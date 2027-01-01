@@ -13,6 +13,8 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.LowPass
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum
+import TauCeti.Analysis.Normed.Group.Pointwise
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Off-diagonal decay of the terms of Bony's paraproducts
@@ -41,7 +43,9 @@ frequencies of the product only involve the frequencies of `S_{j-N} u` close to 
 the smooth symbols vanish to infinite order. Only boundedly many of the blocks `ψₖ(D) u` have
 frequencies close to the sphere; they are split by
 `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_eq_add_and_norm_le`, and the decay follows by
-`TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add`.
+`TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add`. For the boundedly many
+small indices `j`, the decay holds for every `Lʳ` function with spectrum in a ball of radius
+`O(2^j)` (`TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_index_lt`).
 
 ## References
 
@@ -106,7 +110,8 @@ private theorem exists_sum_range_eq_add_and_norm_le (hψ : IsDyadicPartition ψ)
     refine IsVanishingOn.add ?_ (hh.mono (Set.compl_subset_compl.2
       (closedBall_subset_closedBall (le_max_right _ _))))
     rw [← hg₁]
-    refine hψ.isVanishingOn_fourier_sum_fourierMultiplierCLM (fun k hk ξ hξ ↦ ?_) _
+    refine isVanishingOn_fourier_sum_fourierMultiplierCLM (fun k hk ξ hξ ↦ ?_) _
+    refine Complex.ofReal_eq_zero.2 ?_
     by_contra h0
     rw [Finset.mem_range] at hk
     refine hξ (mem_closedBall_zero_iff.2 (le_max_of_le_left ?_))
@@ -117,18 +122,10 @@ private theorem exists_sum_range_eq_add_and_norm_le (hψ : IsDyadicPartition ψ)
       _ = 2 ^ (k + L) * (a / 8) := by rw [pow_add, mul_assoc]
       _ ≤ 2 ^ j * (a / 8) := by gcongr; exacts [one_le_two, by omega]
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The sum of the ball of radius `max (2^j a / 8) (R / (1 + t))` and of the complement of the ball
-of radius `R` avoids the ball of radius `2^j a t / 3`, if `R ≥ 2^j a / 2`. -/
-private theorem closedBall_add_subset_compl_ball {j : ℕ} {a t R : ℝ} (ha : 0 < a) (ht : 0 < t)
-    (ht' : t ≤ 1 / 2) (hR : 2 ^ j * a / 2 ≤ R) {K : Set E} (hK : ∀ η ∈ K, R ≤ ‖η‖) :
-    closedBall (0 : E) (max (2 ^ j * (a / 8)) (R / (1 + t))) + K ⊆
-      (ball 0 (2 ^ j * (a / 3 * t)))ᶜ := by
-  rintro _ ⟨ξ, hξ, η, hη, rfl⟩ h
-  rw [mem_ball_zero_iff] at h
-  rw [mem_closedBall_zero_iff] at hξ
-  have hη' : ‖η‖ ≤ ‖ξ + η‖ + ‖ξ‖ := by
-    simpa using norm_sub_le (ξ + η) ξ
+/-- The radius arithmetic behind the gap in the spectrum of the paraproduct terms: if
+`R ≥ 2^j a / 2` and `0 < t ≤ 1 / 2`, then `2^j a t / 3 ≤ R - max (2^j a / 8) (R / (1 + t))`. -/
+private theorem mul_le_sub_max {j : ℕ} {a t R : ℝ} (ha : 0 < a) (ht : 0 < t) (ht' : t ≤ 1 / 2)
+    (hR : 2 ^ j * a / 2 ≤ R) : 2 ^ j * (a / 3 * t) ≤ R - max (2 ^ j * (a / 8)) (R / (1 + t)) := by
   have hA : 0 < 2 ^ j * a := by positivity
   have h1 : 2 ^ j * (a / 3 * t) + 2 ^ j * (a / 8) ≤ R := by nlinarith
   have h2 : 2 ^ j * (a / 3 * t) + R / (1 + t) ≤ R := by
@@ -137,45 +134,43 @@ private theorem closedBall_add_subset_compl_ball {j : ℕ} {a t R : ℝ} (ha : 0
       rw [le_div_iff₀ (by positivity)]
       nlinarith
     nlinarith [mul_le_mul_of_nonneg_right h4 ht.le]
-  have := hK η hη
   rcases max_cases (2 ^ j * (a / 8)) (R / (1 + t)) with h5 | h5 <;> linarith [h5.1]
 
-/-- Functions with spectrum in the ball of radius `2^j b` have blocks `Δₖ` that decay away from the
-index `j`, if only the indices `j < J` are considered: the blocks with `k ≥ j` see the size of the
-spectrum, and there are finitely many pairs `k < j < J`. -/
-private theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt_or_ge (φ : ContDiffBump (0 : E))
-    (b : ℝ) (M J : ℕ) :
+/-- **Decay of the blocks for boundedly many indices.** For `b : ℝ` and `M J : ℕ` there is `C ≥ 0`,
+depending only on `F`, `φ`, `b`, `M` and `J`, with the following property. If `x ∈ Lʳ` has
+`‖x‖ ≤ P` and its spectrum lies in the closed ball of radius `2^j b` with `j < J`, then
+`‖Δₖ x‖ ≤ C 2^{-M |k - j|} P` for every `k`: the blocks with `k ≥ j + L` vanish, and the remaining
+pairs `(j, k)` lie in a bounded window. -/
+theorem _root_.TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_index_lt
+    (φ : ContDiffBump (0 : E)) (b : ℝ) (M J : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {r : ℝ≥0∞} [Fact (1 ≤ r)] (x : Lp F r (volume : Measure E)) (j : ℕ) (P : ℝ),
       ‖x‖ ≤ P → IsVanishingOn (𝓕 (x : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ →
       j < J → ∀ k : ℕ, ∃ w : Lp F r (volume : Measure E),
         littlewoodPaleyBlock F φ k (x : 𝓢'(E, F)) = w ∧
         ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * P := by
   obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge (F := F) φ b M
-  refine ⟨C₁ + max C₀ 0 * 2 ^ (M * J), by positivity, fun {r} _ x j P hx hball hjJ k ↦ ?_⟩
-  have hP : 0 ≤ P := (norm_nonneg _).trans hx
-  have hpos : 0 ≤ max C₀ 0 * (2 : ℝ) ^ (M * J) := by positivity
-  rcases le_or_gt j k with hjk | hkj
-  · obtain ⟨w, hw, hwn⟩ := h₁ x j P hx hball k hjk
-    exact ⟨w, hw, hwn.trans (by gcongr; linarith)⟩
+  obtain ⟨L, hL⟩ :=
+    exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall (F := F) φ b
+  -- The nonzero blocks have `j < J` and `k < j + L`, so `|k - j|` is at most `W`.
+  obtain ⟨W, hJW, hLW⟩ : ∃ W : ℕ, J ≤ W ∧ L ≤ W := ⟨max J L, le_max_left _ _, le_max_right _ _⟩
+  refine ⟨max C₀ 0 * 2 ^ ((M : ℝ) * W), by positivity, fun {r} _ x j P hx hball hjJ k ↦ ?_⟩
   obtain ⟨w, hw, hwn⟩ := hC₀ k x
-  refine ⟨w, hw, hwn.trans ?_⟩
-  have h1 : (1 : ℝ) ≤ 2 ^ (M * J) * 2 ^ (-(M * |(k : ℝ) - j|)) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_add two_pos]
-    refine Real.one_le_rpow one_le_two ?_
-    have h2 : |(k : ℝ) - j| ≤ J := by
-      rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (mod_cast hkj.le))]
-      have : (j : ℝ) ≤ J := mod_cast hjJ.le
-      linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
-    push_cast
-    nlinarith [(Nat.cast_nonneg M : (0 : ℝ) ≤ M)]
-  calc C₀ * ‖x‖ ≤ max C₀ 0 * 1 * P := by
-        rw [mul_one]
-        gcongr
-        exact le_max_left _ _
-    _ ≤ max C₀ 0 * (2 ^ (M * J) * 2 ^ (-(M * |(k : ℝ) - j|))) * P := by gcongr
-    _ = max C₀ 0 * 2 ^ (M * J) * 2 ^ (-(M * |(k : ℝ) - j|)) * P := by ring
-    _ ≤ _ := by gcongr; linarith
+  refine ⟨w, hw, ?_⟩
+  have h := Real.rpow_mul_le_of_add_le_imp_eq_zero one_le_two (s := 0) (L := W) (x := ‖w‖)
+    (j := j) (k := k) (Nat.cast_nonneg M) (le_max_right C₀ 0) ((norm_nonneg _).trans hx)
+    (fun hjk ↦ ?_) (hwn.trans (mul_le_mul (le_max_left _ _) hx (norm_nonneg _) (le_max_right _ _)))
+    (by rw [zero_mul, Real.rpow_zero, one_mul])
+  · rwa [zero_mul, Real.rpow_zero, one_mul, abs_sub_comm] at h
+  rcases hjk with hjk | hjk
+  · have hjk' : j + L ≤ k := by
+      have : j + W ≤ k := by exact_mod_cast hjk
+      omega
+    have h0 : (w : 𝓢'(E, F)) = ((0 : Lp F r (volume : Measure E)) : 𝓢'(E, F)) := by
+      rw [← hw, Lp.toTemperedDistribution_zero]
+      exact hL j k x hball hjk'
+    rw [Lp.toTemperedDistribution_injective h0, norm_zero]
+  · have : k + W ≤ j := by exact_mod_cast hjk
+    omega
 
 section Product
 
@@ -218,7 +213,8 @@ private theorem exists_norm_apply_le_and_isVanishingOn (hψ : IsDyadicPartition 
     exact (hB.norm_le _ _).trans (mul_le_mul_of_nonneg_right hSn (norm_nonneg g))
   have hSv : IsVanishingOn (𝓕 (S : 𝓢'(E, G)) : 𝓢'(E, G)) (closedBall 0 (2 ^ j * b))ᶜ := by
     rw [hS]
-    refine hψ.isVanishingOn_fourier_sum_fourierMultiplierCLM (fun i hi ξ hξ ↦ ?_) _
+    refine isVanishingOn_fourier_sum_fourierMultiplierCLM (fun i hi ξ hξ ↦ ?_) _
+    refine Complex.ofReal_eq_zero.2 ?_
     by_contra h0
     exact hξ (hts i j (by rw [Finset.mem_range] at hi; omega) (subset_tsupport _ h0))
   refine (hB.isVanishingOn _ _ _ _ (isCompact_closedBall _ _) (hψ.hasCompactSupport j) hSv
@@ -243,6 +239,7 @@ private theorem exists_apply_eq_add_and_norm_le (hψ : IsDyadicPartition ψ) (hN
           ‖y‖ ≤ t ^ M * (C * (‖f‖ * ‖g‖)) ∧
           IsVanishingOn (𝓕 (z : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 (2 ^ j * (a * t))) := by
   obtain ⟨a, ha, hsep⟩ := hψ.exists_forall_exists_separating_radius hN
+  obtain ⟨b, _, hts⟩ := hψ.exists_nonneg_and_tsupport_subset_closedBall
   obtain ⟨J, hJ⟩ := pow_unbounded_of_one_lt (2 / a) (one_lt_two (α := ℝ))
   obtain ⟨C, hC, h⟩ := exists_sum_range_eq_add_and_norm_le (F := G) hψ N M ha
   refine ⟨C, a / 3, J, hC, by positivity, fun {_ _ _} _ _ _ {B} hB f S g j hJj hS hg t ht ht' ↦ ?_⟩
@@ -252,13 +249,18 @@ private theorem exists_apply_eq_add_and_norm_le (hψ : IsDyadicPartition ψ) (hN
     linarith
   have hKR : ∀ η ∈ tsupport (ψ j), R ≤ ‖η‖ :=
     closure_minimal (t := {η : E | R ≤ ‖η‖}) hhigh (isClosed_le continuous_const continuous_norm)
+  have hK : tsupport (ψ j) ⊆ closedBall 0 (2 ^ j * b) \ ball 0 R := fun η hη ↦
+    ⟨hts j j le_rfl hη, by rw [mem_ball_zero_iff, not_lt]; exact hKR η hη⟩
   obtain ⟨y, z, hyz, hy, hz⟩ := h j hlow f t ht ht'
   refine ⟨B y g, B z g, ?_, ?_, ?_⟩
   · rw [Lp.toTemperedDistribution_injective (hS.trans hyz), hB.add_left]
   · exact ((hB.norm_le _ _).trans (mul_le_mul_of_nonneg_right hy (norm_nonneg g))).trans_eq
       (by ring)
-  · exact (hB.isVanishingOn _ _ _ _ (isCompact_closedBall _ _) (hψ.hasCompactSupport j) hz hg).mono
-      (Set.subset_compl_comm.1 (closedBall_add_subset_compl_ball ha ht ht' hR2 hKR))
+  · -- The sum of the two spectra avoids the ball of radius `R - max (2^j a / 8) (R / (1 + t))`.
+    refine (hB.isVanishingOn _ _ _ _ (isCompact_closedBall _ _) (hψ.hasCompactSupport j) hz hg).mono
+      (Set.subset_compl_comm.1 ((Set.add_subset_add subset_rfl hK).trans <|
+        (closedBall_zero_add_diff_ball_subset _ _ _).trans <| (Set.sdiff_subset_compl _ _).trans <|
+          Set.compl_subset_compl.2 (ball_subset_ball (mul_le_sub_max ha ht ht' hR2))))
 
 /-- The decay argument common to the two paraproducts. -/
 private theorem exists_littlewoodPaleyBlock_apply_eq_and_norm_le (φ : ContDiffBump (0 : E))
@@ -276,7 +278,7 @@ private theorem exists_littlewoodPaleyBlock_apply_eq_and_norm_le (φ : ContDiffB
   obtain ⟨C₁, b, hC₁, h₁⟩ := exists_norm_apply_le_and_isVanishingOn (F := F) (G := G) (H := H) hψ N
   obtain ⟨C₂, a, J, hC₂, ha, h₂⟩ :=
     exists_apply_eq_add_and_norm_le (F := F) (G := G) (H := H) hψ hN M
-  obtain ⟨C₃, hC₃, h₃⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt_or_ge (F := F) φ b M J
+  obtain ⟨C₃, hC₃, h₃⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_index_lt (F := F) φ b M J
   obtain ⟨C₄, hC₄, h₄⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add (F := F) φ ha b M
   refine ⟨(C₃ + C₄) * (C₁ + C₂), by positivity, fun {_ _ _} _ _ _ {B} hB f S g j hS hg k ↦ ?_⟩
   obtain ⟨hx, hball⟩ := h₁ hB f S g j hS hg

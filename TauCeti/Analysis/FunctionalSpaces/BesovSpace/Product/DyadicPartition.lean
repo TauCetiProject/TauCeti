@@ -10,7 +10,6 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Product
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Gap
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition
-import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Bony's decomposition of the product, for an arbitrary dyadic partition
@@ -21,14 +20,14 @@ that defines the Besov spaces. Here we compute it with an arbitrary smooth dyadi
 (`TauCeti.IsDyadicPartition`), such as that of an arbitrary smooth cutoff function. Write
 `S_m = ∑_{k < m} ψₖ(D)`.
 
-* `TauCeti.BesovSpace.tendsto_dyadicLowPass_smul_dyadicLowPass`: `S_m u · S_n v → u v` in the
-  tempered distributions as `m, n → ∞`. This rests on the convergence of `S_m u` to `u` in every
-  space `B^{s'}_{p,∞}` below the regularity of `u`
-  (`TauCeti.BesovSpace.exists_toDistr_eq_dyadicLowPass_and_norm_sub_le`).
-* `TauCeti.BesovSpace.dyadicLowPass_smul_dyadicLowPass`: the splitting of `S_M u · S_{M+N} v` into
-  partial sums of the two paraproducts and of the resonant part with gap `N`.
+* `TauCeti.BesovSpace.tendsto_dyadicLowPass_smul_dyadicLowPass`: `S_m u · S'_n v → u v` in the
+  tempered distributions as `m, n → ∞`, where the cut-offs `S'_n` may come from a second dyadic
+  partition. This rests on the convergence of `S_m u` to `u` in every space `B^{s'}_{p,q'}` below
+  the regularity of `u` (`TauCeti.BesovSpace.exists_toDistr_eq_dyadicLowPass_and_norm_sub_le`).
 * `TauCeti.BesovSpace.toDistr_smulL_eq_add_of_hasSum`: `u v = T_u v + T_v u + R(u, v)` if the
-  three series converge.
+  three series converge, by the splitting of `S_M u · S_{M+N} v` into partial sums of the two
+  paraproducts and of the resonant part with gap `N`
+  (`TauCeti.BesovSpace.dyadicLowPass_smul_dyadicLowPass`).
 * `TauCeti.BesovSpace.exists_hasSum_and_toDistr_smulL_eq_add_and_norm_le`: if `ψ` has dyadic gap
   `N`, the three series do converge, to elements of `B^{α+β}_{r,q₁}`, `B^α_{r,q₁}` and
   `B^{α+β}_{r,q₁}` of norm `O(‖u‖ ‖v‖)`. For the partition of a cutoff function equal to `1` on
@@ -52,39 +51,22 @@ open scoped ENNReal SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-  {ψ : ℕ → E → ℝ}
+  {ψ ψ' : ℕ → E → ℝ}
 
 namespace TauCeti.BesovSpace
-
-/-- The cut-offs `S_n` of the bump function `φ` fix an element of a Besov space which is a
-low-frequency cut-off of a dyadic partition, for `n` large. -/
-private theorem eventually_lowPass_eq_dyadicLowPass (hψ : IsDyadicFamily ψ)
-    {φ : ContDiffBump (0 : E)} {s s' : ℝ} {p q q' : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (u : BesovSpace F φ s p q) (m : ℕ) {y : BesovSpace F φ s' p q'}
-    (hy : y.toDistr = (dyadicLowPass hψ m u : 𝓢'(E, F))) :
-    ∀ᶠ n in atTop, y.lowPass n = dyadicLowPass hψ m u := by
-  obtain ⟨L, hL⟩ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley
-    |>.exists_fourierMultiplierCLM_sum_range_eq (F := F) hψ
-  filter_upwards [eventually_ge_atTop (m + L)] with n hn
-  refine Lp.toTemperedDistribution_injective <|
-    ((y.coe_lowPass n).trans ?_).trans (coe_dyadicLowPass hψ m u).symm
-  rw [hy, coe_dyadicLowPass, map_sum]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [Finset.mem_range] at hk
-  simpa only [littlewoodPaleyLowPass_apply, littlewoodPaleyBlock_apply] using
-    (hL k n (by omega) u.toDistr).2
 
 variable {φ : ContDiffBump (0 : E)} {α β : ℝ} {p₁ p₂ r q₁ q₂ : ℝ≥0∞} [Fact (1 ≤ p₁)]
   [Fact (1 ≤ p₂)] [Fact (1 ≤ r)] [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [p₁.HolderTriple p₂ r]
 
-/-- **The product does not depend on the dyadic partition.** Let `α < 0 < α + β`,
-`u ∈ B^α_{p₁,q₁}` and `v ∈ B^β_{p₂,q₂}`. For every smooth dyadic partition `ψ`, the products
-`S_m u · S_n v` of the cut-offs `S_m = ∑_{k < m} ψₖ(D)` converge to `u v` in the tempered
-distributions as `m, n → ∞`. -/
-theorem tendsto_dyadicLowPass_smul_dyadicLowPass (hψ : IsDyadicPartition ψ) (hα : α < 0)
-    (hαβ : 0 < α + β) (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
+/-- **The product does not depend on the dyadic partitions.** Let `α < 0 < α + β`,
+`u ∈ B^α_{p₁,q₁}` and `v ∈ B^β_{p₂,q₂}`. For all smooth dyadic partitions `ψ` and `ψ'`, the products
+`S_m u · S'_n v` of the cut-offs `S_m = ∑_{k < m} ψₖ(D)` and `S'_n = ∑_{k < n} ψ'ₖ(D)` converge to
+`u v` in the tempered distributions as `m, n → ∞`. -/
+theorem tendsto_dyadicLowPass_smul_dyadicLowPass (hψ : IsDyadicPartition ψ)
+    (hψ' : IsDyadicPartition ψ') (hα : α < 0) (hαβ : 0 < α + β) (u : BesovSpace ℂ φ α p₁ q₁)
+    (v : BesovSpace F φ β p₂ q₂) :
     Tendsto (fun x : ℕ × ℕ ↦ ((dyadicLowPass hψ.toIsDyadicFamily x.1 u •
-      dyadicLowPass hψ.toIsDyadicFamily x.2 v : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
+      dyadicLowPass hψ'.toIsDyadicFamily x.2 v : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
       atTop (𝓝 (smulL r hα hαβ u v).toDistr) := by
   -- Give up a little smoothness, so that the cut-offs converge in norm.
   obtain ⟨δ, hδ⟩ : ∃ δ, δ = (α + β) / 4 := ⟨_, rfl⟩
@@ -92,8 +74,8 @@ theorem tendsto_dyadicLowPass_smul_dyadicLowPass (hψ : IsDyadicPartition ψ) (h
   have hαβ' : 0 < α - δ + (β - δ) := by linarith
   have hαδ : α - δ < α := by linarith
   have hβδ : β - δ < β := by linarith
-  obtain ⟨y, hy, hyu⟩ := exists_toDistr_eq_dyadicLowPass_and_tendsto hψ hαδ u
-  obtain ⟨z, hz, hzv⟩ := exists_toDistr_eq_dyadicLowPass_and_tendsto hψ hβδ v
+  obtain ⟨y, hy, hyu⟩ := exists_toDistr_eq_dyadicLowPass_and_tendsto hψ hαδ (q' := ∞) u
+  obtain ⟨z, hz, hzv⟩ := exists_toDistr_eq_dyadicLowPass_and_tendsto hψ' hβδ (q' := ∞) v
   have hB := ((toDistrCLM F φ (α - δ) r ∞).continuous.comp
     (smulL (F := F) (φ := φ) (p₁ := p₁) (p₂ := p₂) (q₁ := ∞) (q₂ := ∞) r hα'
       hαβ').continuous₂).tendsto (inclusionOfLT ℂ φ p₁ q₁ ∞ hαδ u, inclusionOfLT F φ p₂ q₂ ∞ hβδ v)
@@ -112,42 +94,6 @@ theorem tendsto_dyadicLowPass_smul_dyadicLowPass (hψ : IsDyadicPartition ψ) (h
     eventually_lowPass_eq_dyadicLowPass _ v x.2 (hz x.2)] with n h₁ h₂
   rw [h₁, h₂]
 
-omit [Fact (1 ≤ r)] in
-/-- **Bony's decomposition of a product of cut-offs, for an arbitrary dyadic family.** The product
-`S_M u · S_{M+N} v = ∑_{j < M, k < M + N} ψⱼ(D) u · ψₖ(D) v` is the sum of the parts with
-`j + N < k`, with `k + N < j` and with `|j - k| ≤ N`, which are partial sums of the paraproducts and
-of the resonant part. -/
-theorem dyadicLowPass_smul_dyadicLowPass (hψ : IsDyadicFamily ψ) (N M : ℕ)
-    (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
-    (dyadicLowPass hψ M u • dyadicLowPass hψ (M + N) v : Lp F r (volume : Measure E)) =
-      ∑ k ∈ Finset.range (M + N), dyadicLowPass hψ (k - N) u • dyadicBlock hψ k v +
-        ∑ j ∈ Finset.range M, dyadicBlock hψ j u • dyadicLowPass hψ (j - N) v +
-        ∑ j ∈ Finset.range M, dyadicBlock hψ j u •
-          ∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ k v := by
-  have hswap : ∑ k ∈ Finset.range (M + N), ∑ j ∈ Finset.range (k - N),
-      (dyadicBlock hψ j u • dyadicBlock hψ k v : Lp F r (volume : Measure E)) =
-      ∑ j ∈ Finset.range M, ∑ k ∈ Finset.Ico (j + N + 1) (M + N),
-        dyadicBlock hψ j u • dyadicBlock hψ k v :=
-    Finset.sum_comm' fun k j ↦ by simp only [Finset.mem_range, Finset.mem_Ico]; omega
-  have hprod : (dyadicLowPass hψ M u • dyadicLowPass hψ (M + N) v : Lp F r (volume : Measure E)) =
-      ∑ j ∈ Finset.range M, ∑ k ∈ Finset.range (M + N),
-        dyadicBlock hψ j u • dyadicBlock hψ k v := by
-    simp only [dyadicLowPass_apply, Lp.sum_smul, Lp.smul_sum]
-    exact Finset.sum_comm
-  rw [hprod]
-  simp only [dyadicLowPass_apply, Lp.sum_smul, Lp.smul_sum]
-  rw [hswap, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [Finset.mem_range] at hj
-  have hIcc : Finset.Icc (j - N) (j + N) = Finset.Ico (j - N) (j + N + 1) := by
-    ext k
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
-    omega
-  rw [hIcc, Finset.range_eq_Ico, Finset.range_eq_Ico,
-    ← Finset.sum_Ico_consecutive _ (Nat.zero_le (j + N + 1)) (by omega : _ ≤ M + N),
-    ← Finset.sum_Ico_consecutive _ (Nat.zero_le (j - N)) (by omega : _ ≤ j + N + 1)]
-  abel
-
 /-- **Bony's decomposition, for an arbitrary dyadic partition.** Let `α < 0 < α + β`,
 `u ∈ B^α_{p₁,q₁}` and `v ∈ B^β_{p₂,q₂}`, and let `ψ` be a smooth dyadic partition and `N` a natural
 number. If the paraproducts `T_u v = ∑ⱼ S_{j-N} u · ψⱼ(D) v` and `T_v u = ∑ⱼ ψⱼ(D) u · S_{j-N} v`
@@ -164,7 +110,7 @@ theorem toDistr_smulL_eq_add_of_hasSum (hψ : IsDyadicPartition ψ) (N : ℕ) (h
       ∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ.toIsDyadicFamily k v :
         Lp F r (volume : Measure E)) : 𝓢'(E, F))) T₃) :
     (smulL r hα hαβ u v).toDistr = T₁ + T₂ + T₃ := by
-  have hlim := (tendsto_dyadicLowPass_smul_dyadicLowPass (r := r) hψ hα hαβ u v).comp
+  have hlim := (tendsto_dyadicLowPass_smul_dyadicLowPass (r := r) hψ hψ hα hαβ u v).comp
     (prod_atTop_atTop_eq (α := ℕ) (β := ℕ) ▸ tendsto_id.prodMk (tendsto_add_atTop_nat N))
   refine tendsto_nhds_unique hlim (((h₁.tendsto_sum_nat.comp (tendsto_add_atTop_nat N)).add
     h₂.tendsto_sum_nat).add h₃.tendsto_sum_nat |>.congr fun M ↦ ?_)

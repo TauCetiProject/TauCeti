@@ -46,8 +46,8 @@ of the paraproducts are spectrally localized in dyadic annuli
 `TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_lowPass`). In the borderline case
 `2^N φ.rIn = φ.rOut`, for instance `N = 1`, `φ.rIn = 1` and `φ.rOut = 2`, the annuli degenerate to
 balls, but the low-frequency blocks of the terms are still small
-(`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Decay`). The terms of the resonant part
-are only localized in balls of radius `O(2^j)`
+(`TauCeti.Analysis.Distribution.TemperedDistribution.Paraproduct.Decay`). The terms of the resonant
+part are only localized in balls of radius `O(2^j)`
 (`TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_sum_block`), which is why the resonant term
 needs positive total regularity. The products are located with the spectrum of a product of two
 band-limited functions (`MeasureTheory.Lp.isVanishingOn_fourier_smul`).

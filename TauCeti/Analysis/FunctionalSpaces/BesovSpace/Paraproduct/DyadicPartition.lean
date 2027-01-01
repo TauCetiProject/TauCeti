@@ -8,15 +8,16 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Gap
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
-import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Algebra.BigOperators.Finset.DiagonalBand
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Paraproduct.Decay
 import TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AlmostDiagonal
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Ball
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Decay
 import TauCeti.Analysis.Normed.Lp.Holder
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecificLimits.DyadicSum
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Paraproduct and resonant estimates for an arbitrary dyadic partition
@@ -46,6 +47,10 @@ large (`TauCeti.IsDyadicFamily.exists_isDyadicGap`).
   every smooth dyadic family `ψ` (`TauCeti.IsDyadicFamily`)
   (`TauCeti.BesovSpace.exists_hasSum_dyadicBlock_smul_sum_dyadicBlock_and_norm_le`).
 
+For every dyadic family, `TauCeti.BesovSpace.dyadicLowPass_smul_dyadicLowPass` splits the product
+`S_M u · S_{M+N} v` of two cut-offs into partial sums of the two paraproducts and of the resonant
+part.
+
 The Besov spaces are those built from a bump function `φ`, which is unrelated to `ψ`. The
 paraproduct estimates follow from the off-diagonal decay of the blocks of `S_{j-N} u · ψⱼ(D) v` with
 respect to `φ`, and the resonant estimate from the reconstruction of a series with spectra in dyadic
@@ -74,21 +79,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 namespace TauCeti.BesovSpace
 
 section Helpers
-
-/-- The cut-offs `∑_{i < m} ψᵢ(D) u`, `m ≤ j`, only depend on the cut-off `S_{j+L} u` of the bump
-function `φ`. -/
-private theorem exists_coe_dyadicLowPass_eq_sum (hψ : IsDyadicFamily ψ) (φ : ContDiffBump (0 : E)) :
-    ∃ L : ℕ, ∀ {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (u : BesovSpace F φ s p q)
-      (m j : ℕ), m ≤ j → (dyadicLowPass hψ m u : 𝓢'(E, F)) = ∑ i ∈ Finset.range m,
-        fourierMultiplierCLM F (fun ξ ↦ (ψ i ξ : ℂ)) (u.lowPass (j + L) : 𝓢'(E, F)) := by
-  obtain ⟨L, hL⟩ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley
-    |>.exists_fourierMultiplierCLM_sum_range_eq (F := F) hψ
-  refine ⟨L, fun u m j hmj ↦ ?_⟩
-  rw [coe_dyadicLowPass, coe_lowPass, littlewoodPaleyLowPass_apply]
-  simp only [littlewoodPaleyBlock_apply]
-  refine Finset.sum_congr rfl fun i hi ↦ ((hL i _ ?_ u.toDistr).1).symm
-  rw [Finset.mem_range] at hi
-  omega
 
 /-- A series of `Lʳ` functions `gⱼ` with `‖Δₖ gⱼ‖ ≤ C 2^{-M |k - j|} cⱼ`, where `M = ⌊|s|⌋ + 1`,
 converges in `B^s_{r,q}` as soon as `2^{js} cⱼ` is dominated by a sequence in `ℓ^q`. -/
@@ -152,6 +142,30 @@ private theorem exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le
     exists_hasSum_of_norm_littlewoodPaleyBlock_le hC s _ (fun j ↦ hdecay _ _ _ j
       (hL v (j - N) j (Nat.sub_le j N)) (isVanishingOn_fourier_dyadicBlock _ u j)) w hw⟩
 
+/-- If `f ∈ L^{p₁}` represents `u`, the sequence `2^{sj} ‖S_{j+L} u‖ ‖ψⱼ(D) v‖`, with the cut-offs
+of the bump function `φ`, is dominated by an `ℓ^q` sequence of norm `O(‖f‖ ‖v‖)`, for
+`v ∈ B^s_{p₂,q}`. -/
+private theorem exists_lp_lowPass_mul_dyadicBlock_le_of_toDistr_eq {G H : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G] [NormedAddCommGroup H]
+    [NormedSpace ℂ H] [CompleteSpace H] (hψ : IsDyadicFamily ψ) (φ : ContDiffBump (0 : E))
+    (s : ℝ) (L : ℕ) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ {p₁ p₂ q q₁ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ q)]
+      [Fact (1 ≤ q₁)] {t : ℝ} (u : BesovSpace G φ t p₁ q₁) {f : Lp G p₁ (volume : Measure E)},
+      u.toDistr = f → ∀ v : BesovSpace H φ s p₂ q, ∃ w : lp (fun _ : ℕ ↦ ℝ) q,
+        (∀ j : ℕ, 2 ^ (s * j) * (‖u.lowPass (j + L)‖ * ‖dyadicBlock hψ j v‖) ≤ w j) ∧
+          ‖w‖ ≤ A * ‖f‖ * ‖v‖ := by
+  obtain ⟨K, hK, hKv⟩ := exists_norm_weightedDyadicBlocks_le (F := H) hψ φ s
+  set A := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
+  refine ⟨A * K, by positivity, fun {p₁ p₂ q q₁} _ _ _ _ {t} u f hf v ↦
+    ⟨(A * ‖f‖) • lp.toNorm (weightedDyadicBlocks hψ v), fun j ↦ ?_, ?_⟩⟩
+  · rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coe_toNorm,
+      norm_weightedDyadicBlocks_apply, mul_left_comm]
+    gcongr
+    exact norm_lowPass_le_of_toDistr_eq u hf _
+  · rw [norm_smul, Real.norm_of_nonneg (by positivity), lp.norm_toNorm]
+    calc A * ‖f‖ * ‖weightedDyadicBlocks hψ v‖ ≤ A * ‖f‖ * (K * ‖v‖) := by gcongr; exact hKv v
+      _ = A * K * ‖f‖ * ‖v‖ := by ring
+
 /-- For `α < 0`, the sequence `2^{(α+β)j} ‖S_{j+L} u‖ ‖ψⱼ(D) v‖`, with the cut-offs of the bump
 function `φ`, is dominated by an `ℓ^q` sequence of norm `O(‖u‖ ‖v‖)`, for `1/q = 1/q₁ + 1/q₂`. -/
 private theorem exists_lp_lowPass_mul_dyadicBlock_le {G H : Type*} [NormedAddCommGroup G]
@@ -196,7 +210,8 @@ private theorem exists_isVanishingOn_fourier_dyadicBlock_smul_sum (hψ : IsDyadi
   have hv : IsVanishingOn (𝓕 ((∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ k v :
       Lp F p₂ (volume : Measure E)) : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ (j + N) * b'))ᶜ := by
     simp only [Lp.toTemperedDistribution_sum, coe_dyadicBlock]
-    refine hψ.isVanishingOn_fourier_sum_fourierMultiplierCLM (fun k hk ξ hξ ↦ ?_) _
+    refine isVanishingOn_fourier_sum_fourierMultiplierCLM (fun k hk ξ hξ ↦ ?_) _
+    refine Complex.ofReal_eq_zero.2 ?_
     by_contra h0
     exact hξ (hts k _ (Finset.mem_Icc.1 hk).2 (subset_tsupport _ h0))
   have h := Lp.isVanishingOn_fourier_smul_closedBall (r := r) (by positivity) (by positivity) hu hv
@@ -204,6 +219,23 @@ private theorem exists_isVanishingOn_fourier_dyadicBlock_smul_sum (hψ : IsDyadi
     2 ^ j * ((1 + 2 ^ N) * b') by ring] at h
 
 end Helpers
+
+/-- **Bony's decomposition of a product of cut-offs, for an arbitrary dyadic family.** The product
+`S_M u · S_{M+N} v = ∑_{j < M, k < M + N} ψⱼ(D) u · ψₖ(D) v` is the sum of the parts with
+`j + N < k`, with `k + N < j` and with `|j - k| ≤ N`, which are partial sums of the paraproducts and
+of the resonant part. -/
+theorem dyadicLowPass_smul_dyadicLowPass {φ : ContDiffBump (0 : E)} {α β : ℝ}
+    {p₁ p₂ r q₁ q₂ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)]
+    [p₁.HolderTriple p₂ r] (hψ : IsDyadicFamily ψ) (N M : ℕ) (u : BesovSpace ℂ φ α p₁ q₁)
+    (v : BesovSpace F φ β p₂ q₂) :
+    (dyadicLowPass hψ M u • dyadicLowPass hψ (M + N) v : Lp F r (volume : Measure E)) =
+      ∑ k ∈ Finset.range (M + N), dyadicLowPass hψ (k - N) u • dyadicBlock hψ k v +
+        ∑ j ∈ Finset.range M, dyadicBlock hψ j u • dyadicLowPass hψ (j - N) v +
+        ∑ j ∈ Finset.range M, dyadicBlock hψ j u •
+          ∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ k v := by
+  simp only [dyadicLowPass_apply, Lp.sum_smul, Lp.smul_sum]
+  exact Finset.sum_comm.trans
+    (Finset.sum_range_sum_range_add_eq (fun j k ↦ dyadicBlock hψ j u • dyadicBlock hψ k v) N M)
 
 /-- **The paraproduct estimate for a bounded low-frequency factor, for an arbitrary dyadic
 partition** (Bahouri–Chemin–Danchin, Theorem 2.82). Let the smooth dyadic partition `ψ` have dyadic
@@ -223,20 +255,12 @@ theorem exists_hasSum_dyadicLowPass_smul_dyadicBlock_and_norm_le_of_toDistr_eq
           w.toDistr ∧ ‖w‖ ≤ C * ‖f‖ * ‖v‖ := by
   obtain ⟨L, C, hC, hCw⟩ :=
     exists_hasSum_dyadicLowPass_smul_dyadicBlock_and_norm_le (F := F) hψ hN φ β
-  obtain ⟨K, hK, hKv⟩ := exists_norm_weightedDyadicBlocks_le_and_norm_le (F := F) hψ φ β
-  set A := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
-  refine ⟨C * (A * K), by positivity, fun {p₁ p₂ r q q₁} _ _ _ _ _ _ {α} u f hf v ↦ ?_⟩
-  obtain ⟨w, hw, hwn⟩ := hCw (r := r) u v
-    ((A * ‖f‖) • lp.toNorm (weightedDyadicBlocks hψ.toIsDyadicFamily v)) fun j ↦ by
-      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coe_toNorm,
-        norm_weightedDyadicBlocks_apply, mul_left_comm]
-      gcongr
-      exact norm_lowPass_le_of_toDistr_eq u hf _
-  refine ⟨w, hw, hwn.trans ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg (by positivity), lp.norm_toNorm]
-  calc C * (A * ‖f‖ * ‖weightedDyadicBlocks hψ.toIsDyadicFamily v‖)
-      ≤ C * (A * ‖f‖ * (K * ‖v‖)) := by gcongr; exact (hKv v).1
-    _ = C * (A * K) * ‖f‖ * ‖v‖ := by ring
+  obtain ⟨A, hA, hAw⟩ := exists_lp_lowPass_mul_dyadicBlock_le_of_toDistr_eq (G := ℂ) (H := F)
+    hψ.toIsDyadicFamily φ β L
+  refine ⟨C * A, by positivity, fun {p₁ p₂ r q q₁} _ _ _ _ _ _ {α} u f hf v ↦ ?_⟩
+  obtain ⟨a, ha, han⟩ := hAw u hf v
+  obtain ⟨w, hw, hwn⟩ := hCw (r := r) u v a ha
+  exact ⟨w, hw, (hwn.trans (mul_le_mul_of_nonneg_left han hC)).trans_eq (by ring)⟩
 
 /-- **The paraproduct estimate for a bounded low-frequency factor, for an arbitrary dyadic
 partition**, for the paraproduct `T_v u = ∑ⱼ ψⱼ(D) u · S_{j-N} v` whose low-frequency factor is
@@ -255,20 +279,14 @@ theorem exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le_of_toDistr_eq
           w.toDistr ∧ ‖w‖ ≤ C * ‖u‖ * ‖g‖ := by
   obtain ⟨L, C, hC, hCw⟩ :=
     exists_hasSum_dyadicBlock_smul_dyadicLowPass_and_norm_le (F := F) hψ hN φ α
-  obtain ⟨K, hK, hKu⟩ := exists_norm_weightedDyadicBlocks_le_and_norm_le (F := ℂ) hψ φ α
-  set A := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
-  refine ⟨C * (A * K), by positivity, fun {p₁ p₂ r q q₂} _ _ _ _ _ _ u {β} v g hg ↦ ?_⟩
-  obtain ⟨w, hw, hwn⟩ := hCw (r := r) u v
-    ((A * ‖g‖) • lp.toNorm (weightedDyadicBlocks hψ.toIsDyadicFamily u)) fun j ↦ by
-      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coe_toNorm,
-        norm_weightedDyadicBlocks_apply, ← mul_assoc, mul_comm (A * ‖g‖)]
-      gcongr
-      exact norm_lowPass_le_of_toDistr_eq v hg _
-  refine ⟨w, hw, hwn.trans ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg (by positivity), lp.norm_toNorm]
-  calc C * (A * ‖g‖ * ‖weightedDyadicBlocks hψ.toIsDyadicFamily u‖)
-      ≤ C * (A * ‖g‖ * (K * ‖u‖)) := by gcongr; exact (hKu u).1
-    _ = C * (A * K) * ‖u‖ * ‖g‖ := by ring
+  obtain ⟨A, hA, hAw⟩ := exists_lp_lowPass_mul_dyadicBlock_le_of_toDistr_eq (G := F) (H := ℂ)
+    hψ.toIsDyadicFamily φ α L
+  refine ⟨C * A, by positivity, fun {p₁ p₂ r q q₂} _ _ _ _ _ _ u {β} v g hg ↦ ?_⟩
+  obtain ⟨a, ha, han⟩ := hAw v hg u
+  obtain ⟨w, hw, hwn⟩ := hCw (r := r) u v a fun j ↦ by
+    rw [mul_comm ‖dyadicBlock hψ.toIsDyadicFamily j u‖]
+    exact ha j
+  exact ⟨w, hw, (hwn.trans (mul_le_mul_of_nonneg_left han hC)).trans_eq (by ring)⟩
 
 /-- **The paraproduct estimate at negative regularity, for an arbitrary dyadic partition**
 (Bahouri–Chemin–Danchin, Theorem 2.82). Let the smooth dyadic partition `ψ` have dyadic gap `N`, and

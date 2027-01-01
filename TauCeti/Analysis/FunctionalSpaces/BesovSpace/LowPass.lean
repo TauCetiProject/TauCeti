@@ -306,27 +306,25 @@ theorem exists_lp_lowPass_add_le_of_neg (hs : s < 0) (L : ℕ) :
         (∀ j : ℕ, 2 ^ (s * j) * ‖u.lowPass (j + L)‖ ≤ a j) ∧ ‖a‖ ≤ C * ‖u‖ := by
   have hden : 0 ≤ ((2 : ℝ) ^ (-s) - 1)⁻¹ :=
     inv_nonneg.2 (sub_nonneg.2 (Real.one_lt_rpow one_lt_two (neg_pos.2 hs)).le)
-  refine ⟨2 ^ (-s * L) * (2 * (L + 1 : ℕ) * (2 ^ (-s) - 1)⁻¹), by positivity,
-    fun {φ p q} _ _ u ↦ ?_⟩
+  refine ⟨2 ^ (-s * L) * (2 ^ (-s) - 1)⁻¹, by positivity, fun {φ p q} _ _ u ↦ ?_⟩
   obtain ⟨a₀, ha₀, han⟩ := exists_lp_lowPass_sub_le_of_neg hs 0 u
   simp only [Nat.sub_zero] at ha₀
-  obtain ⟨a, ha, han'⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le a₀ (L + 1)
+  -- The bound for `S_{j + L} u` is the bound for `S_j u` read `L` places later.
+  let a : lp (fun _ : ℕ ↦ ℝ) q := ⟨fun j ↦ a₀ (j + L), (memℓp_nat_add_iff L).2 (lp.memℓp a₀)⟩
+  -- The entries of `a`, a shifted sequence built with the anonymous constructor of `lp`.
+  have ha_apply (j : ℕ) : a j = a₀ (j + L) := rfl
   refine ⟨(2 : ℝ) ^ (-s * L) • a, fun j ↦ ?_, ?_⟩
-  · have h0 (i : ℕ) : 0 ≤ a₀ i := (by positivity : (0 : ℝ) ≤ _).trans (ha₀ i)
-    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ha]
+  · rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ha_apply]
     calc 2 ^ (s * j) * ‖u.lowPass (j + L)‖
         = 2 ^ (-s * L) * (2 ^ (s * (j + L : ℕ)) * ‖u.lowPass (j + L)‖) := by
           rw [← mul_assoc, ← Real.rpow_add two_pos]
           push_cast
           ring_nf
-      _ ≤ 2 ^ (-s * L) * ∑ i ∈ Finset.Ico (j - (L + 1)) (j + (L + 1)), a₀ i := by
+      _ ≤ 2 ^ (-s * L) * a₀ (j + L) := by
           gcongr
-          exact (ha₀ _).trans (Finset.single_le_sum (fun i _ ↦ h0 i)
-            (Finset.mem_Ico.2 ⟨by omega, by omega⟩))
+          exact ha₀ _
   · rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_assoc]
     gcongr
-    refine han'.trans ?_
-    rw [mul_assoc (2 * ((L + 1 : ℕ) : ℝ))]
-    gcongr
+    exact (lp.norm_le_of_forall_eq_nat_add L ha_apply).trans han
 
 end TauCeti.BesovSpace
