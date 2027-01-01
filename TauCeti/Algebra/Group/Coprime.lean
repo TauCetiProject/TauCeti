@@ -10,6 +10,7 @@ public import Mathlib.Data.Int.GCD
 public import Mathlib.Data.Nat.Find
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -70,21 +71,6 @@ public section
 
 namespace TauCeti
 
-/-- In a monoid, two elements of exponent dividing `n` are equal when their `f`-th powers agree for
-some `f` coprime to `n`. -/
-@[to_additive
-/-- In an additive monoid, two elements annihilated by `n` are equal when their `f`-th multiples
-agree for some `f` coprime to `n`. -/]
-theorem eq_of_pow_eq_of_pow_eq_one {M : Type*} [Monoid M] {x y : M} {f n : ℕ}
-    (hfn : f.Coprime n) (hxy : x ^ f = y ^ f) (hx : x ^ n = 1) (hy : y ^ n = 1) : x = y := by
-  obtain rfl | hn := eq_or_ne n 0
-  · rw [(Nat.coprime_zero_right f).mp hfn, pow_one, pow_one] at hxy
-    exact hxy
-  obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_of_coprime 1 hfn hn
-  have hself {z : M} (hz : z ^ n = 1) : (z ^ f) ^ m = z := by
-    rw [← pow_mul, pow_eq_pow_mod _ hz, hm, ← pow_eq_pow_mod 1 hz, pow_one]
-  rw [← hself hx, hxy, hself hy]
-
 /-- In a monoid, two elements satisfying `x ^ (n + 1) = x` and `y ^ (n + 1) = y` are equal when
 their `f`-th powers agree for some `f ≠ 0` coprime to `n`. In a monoid with zero, this applies in
 particular whenever each element is either `0` or an `n`-th root of unity. -/
@@ -95,21 +81,31 @@ theorem eq_of_pow_eq_of_pow_succ_eq_self {M : Type*} [Monoid M] {x y : M} {f n :
     (hf0 : f ≠ 0) (hfn : f.Coprime n) (hxy : x ^ f = y ^ f)
     (hx : x ^ (n + 1) = x) (hy : y ^ (n + 1) = y) : x = y := by
   obtain rfl | hn := eq_or_ne n 0
-  · rw [(Nat.coprime_zero_right f).mp hfn, pow_one, pow_one] at hxy
-    exact hxy
+  · rwa [(Nat.coprime_zero_right f).mp hfn, pow_one, pow_one] at hxy
   have hself {z : M} (hz : z ^ (n + 1) = z) (k : ℕ) : z ^ (1 + n * k) = z := by
     induction k with
     | zero => simp
     | succ k ih => rw [mul_add, mul_one, ← add_assoc, pow_add, ih, ← pow_succ', hz]
-  rcases eq_or_ne n 1 with rfl | hn1
-  · have hf : f = 1 + 1 * (f - 1) := by omega
-    rw [← hself hx (f - 1), ← hself hy (f - 1), ← hf, hxy]
-  · obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_of_coprime 1 hfn hn
-    rw [Nat.mod_eq_of_lt (a := 1) (by omega)] at hm
-    have hfm : f * m = 1 + n * (f * m / n) := by
-      have := Nat.div_add_mod (f * m) n
-      omega
-    rw [← hself hx (f * m / n), ← hself hy (f * m / n), ← hfm, pow_mul, pow_mul, hxy]
+  obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_of_coprime 1 hfn hn
+  -- Shifting the inverse `m` of `f` modulo `n` by `n` makes `f * m` positive, also for `n = 1`.
+  have hpos : 1 ≤ f * (m + n) := Nat.mul_pos (Nat.pos_of_ne_zero hf0) (by omega)
+  have hmod : 1 ≡ f * (m + n) [MOD n] := by simp [Nat.ModEq, mul_add, hm]
+  obtain ⟨k, hk⟩ := (Nat.modEq_iff_dvd' hpos).1 hmod
+  have hfm : f * (m + n) = 1 + n * k := by omega
+  rw [← hself hx k, ← hself hy k, ← hfm, pow_mul, pow_mul, hxy]
+
+/-- In a monoid, two elements of exponent dividing `n` are equal when their `f`-th powers agree for
+some `f` coprime to `n`. -/
+@[to_additive
+/-- In an additive monoid, two elements annihilated by `n` are equal when their `f`-th multiples
+agree for some `f` coprime to `n`. -/]
+theorem eq_of_pow_eq_of_pow_eq_one {M : Type*} [Monoid M] {x y : M} {f n : ℕ}
+    (hfn : f.Coprime n) (hxy : x ^ f = y ^ f) (hx : x ^ n = 1) (hy : y ^ n = 1) : x = y := by
+  obtain rfl | hf0 := eq_or_ne f 0
+  · rw [(Nat.coprime_zero_left n).mp hfn, pow_one] at hx hy
+    rw [hx, hy]
+  · exact eq_of_pow_eq_of_pow_succ_eq_self hf0 hfn hxy (by rw [pow_succ, hx, one_mul])
+      (by rw [pow_succ, hy, one_mul])
 
 /-- For coprime `n` and `m`, every element `y` of a group factors as a product of an integer power
 of `y ^ n` and an integer power of `y ^ m`, the exponents being the Bézout coefficients of `n` and

@@ -12,6 +12,9 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.RingTheory.Nilpotent.Defs
+-- Non-public: `TauCeti.zsmul_eq_zsmul_of_modEq` is used in the proof of
+-- `Module.zsmul_eq_zsmul_of_modEq`.
+import TauCeti.Algebra.Group.Pow
 -- Non-public: `TauCeti.isNilpotent_sub_one_of_pow_expChar_pow_eq_one` is the ring-level dictionary
 -- between `p`-power order and unipotence, read here in an endomorphism algebra.
 import TauCeti.Algebra.CharP.Unipotent
@@ -133,7 +136,5 @@ theorem Module.eq_zero_of_nsmul_eq_zero_of_coprime {A M V : Type*} [Semiring A] 
 /-- An integer multiple of an element of a module over a semiring `A` in which `(p : A) = 0`
 only depends on the residue of the integer modulo `p`. -/
 theorem Module.zsmul_eq_zsmul_of_modEq {A M : Type*} [Semiring A] [AddCommGroup M] [Module A M]
-    {p : ℕ} (hp : (p : A) = 0) {m n : ℤ} (h : m ≡ n [ZMOD p]) (x : M) : m • x = n • x := by
-  obtain ⟨c, hc⟩ := h.dvd
-  rw [eq_add_of_sub_eq' hc, add_zsmul, mul_zsmul, natCast_zsmul,
-    Module.nsmul_eq_zero_of_natCast_eq_zero hp, add_zero]
+    {p : ℕ} (hp : (p : A) = 0) {m n : ℤ} (h : m ≡ n [ZMOD p]) (x : M) : m • x = n • x :=
+  TauCeti.zsmul_eq_zsmul_of_modEq (Module.nsmul_eq_zero_of_natCast_eq_zero hp x) h
