@@ -11,9 +11,12 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # The ring of functions on a relative period annulus
@@ -81,6 +84,10 @@ uniform and its power-bounded elements form the unit ball.
   ball.
 * `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
   first `n` coordinates vanish has norm at most `c ^ n`.
+* `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_max`: the image of `x ∈ W(A⁺)` has norm at most
+  `max c ‖[x₀]‖`.
+* `TauCeti.RamifiedWittVector.exists_pos_forall_isUnit_toIntervalRing`: if `x₀` is a unit of
+  `A`, then `x` is invertible on annuli with small exponents.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
 
@@ -390,14 +397,19 @@ theorem isUnit_teichmuller_intervalRing {a : A} (ha : IsUnit a) :
     IsUnit (algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) :=
   (ha.map (boundedTeichmuller _ _ hπ)).map (algebraMap Wᵇ B)
 
+/-- If `f(a) < 1`, then `[a]` lies in the open unit ball of `B_[r,s]`. -/
+theorem norm_teichmuller_intervalRing_lt_one {a : A} (ha : f a < 1) :
+    ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ < 1 := by
+  rw [norm_teichmuller_intervalRing]
+  exact max_lt (Real.rpow_lt_one (apply_nonneg f a) ha hr)
+    (Real.rpow_lt_one (apply_nonneg f a) ha hs)
+
 /-- **Teichmüller representatives of pseudouniformizers are pseudouniformizers**: if `a` is a unit
 of `A` with `f(a) < 1`, then `[a]` is a pseudouniformizer of `B_[r,s]`. -/
 theorem isPseudoUniformizer_teichmuller_intervalRing {a : A} (ha : IsUnit a) (ha1 : f a < 1) :
-    IsPseudoUniformizer (algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) := by
-  refine .of_norm_lt_one (isUnit_teichmuller_intervalRing hpow hπ hc hr hs ha) ?_
-  rw [norm_teichmuller_intervalRing]
-  exact max_lt (Real.rpow_lt_one (apply_nonneg f a) ha1 hr)
-    (Real.rpow_lt_one (apply_nonneg f a) ha1 hs)
+    IsPseudoUniformizer (algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) :=
+  .of_norm_lt_one (isUnit_teichmuller_intervalRing hpow hπ hc hr hs ha)
+    (norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs ha1)
 
 /-- **The norm of `B_[r,s]` is power-multiplicative.** -/
 theorem isPowMul_norm_intervalRing : IsPowMul (‖·‖ : B → ℝ) :=
@@ -524,6 +536,55 @@ theorem norm_toIntervalRing_sub_teichmuller_coeff_zero_le (x : W A') :
   rw [← map_sub]
   simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs
     hA' (n := 1) (x := x - teichmuller (x.coeff 0)) (by simp)
+
+/-- The norm of the image of `x ∈ W(A⁺)` in `B_[r,s]` is at most the maximum of `c` and the norm of
+`[x₀]`. -/
+theorem norm_toIntervalRing_le_max (x : W A') :
+    ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤
+      max c ‖toIntervalRing hpow hπ hc hr hs hA' (teichmuller (x.coeff 0))‖ := by
+  rw [← sub_add_cancel (toIntervalRing hpow hπ hc hr hs hA' x)
+    (toIntervalRing hpow hπ hc hr hs hA' (teichmuller (x.coeff 0)))]
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le_max_right _
+    (norm_toIntervalRing_sub_teichmuller_coeff_zero_le ..))
+
+/-- **Witt vectors with dominant zeroth coordinate are units of `B_[r,s]`.** If `x₀` has an inverse
+`b` in `A` with `f(b) ^ r < c⁻¹` and `f(b) ^ s < c⁻¹`, then `x ∈ W(A⁺)` is a unit of
+`B_[r,s]`. -/
+theorem isUnit_toIntervalRing_of_coeff_zero_mul_eq_one {x : W A'} {b : A}
+    (hb : (x.coeff 0 : A) * b = 1) (hbr : f b ^ r < c⁻¹) (hbs : f b ^ s < c⁻¹) :
+    IsUnit (toIntervalRing hpow hπ hc hr hs hA' x) := by
+  -- `[x₀]` is the dominant term of `x = [x₀] + V y`
+  obtain ⟨y, hy⟩ : ∃ y, x = teichmuller (x.coeff 0) + (verschiebung ^ 1) y :=
+    ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add x 1).symm⟩
+  have hz : toIntervalRing hpow hπ hc hr hs hA' (teichmuller (x.coeff 0)) *
+      algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) = 1 := by
+    rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
+  rw [hy, map_add]
+  refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
+  rw [Units.inv_mk]
+  refine (norm_mul_le _ _).trans_lt <| (mul_le_mul_of_nonneg_left
+    (norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 1 _)
+      (norm_nonneg _)).trans_lt ?_
+  rw [pow_one, ← lt_div_iff₀ hc.1, one_div, norm_teichmuller_intervalRing]
+  exact max_lt hbr hbs
+
+omit hr hs in
+/-- If the zeroth coordinate of `x ∈ W(A⁺)` is a unit of `A`, then there is `R > 0` such that `x` is
+a unit of `B_[r,s]` for all exponents `r` and `s` smaller than `R`. -/
+theorem exists_pos_forall_isUnit_toIntervalRing {x : W A'} (hx : IsUnit (x.coeff 0 : A)) :
+    ∃ R > 0, ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), r < R → s < R →
+      IsUnit (toIntervalRing hpow hπ hc hr hs hA' x) := by
+  obtain ⟨b, hb⟩ := hx.exists_right_inv
+  -- `max (f b) 1 ^ σ` tends to `1 < c⁻¹` for `σ → 0`.
+  have hM : max (f b) 1 ≠ 0 := (one_pos.trans_le (le_max_right _ _)).ne'
+  have h := ((Real.continuous_const_rpow hM).tendsto 0).eventually_lt_const
+    (by rw [Real.rpow_zero]; exact (one_lt_inv₀ hc.1).2 hc.2 : max (f b) 1 ^ (0 : ℝ) < c⁻¹)
+  obtain ⟨R, hR, h⟩ := Metric.eventually_nhds_iff.1 h
+  have hlt (σ : ℝ) (hσ : 0 < σ) (hσR : σ < R) : f b ^ σ < c⁻¹ :=
+    (Real.rpow_le_rpow (apply_nonneg f b) (le_max_left _ _) hσ.le).trans_lt
+      (h (by rwa [Real.dist_0_eq_abs, abs_of_pos hσ]))
+  exact ⟨R, hR, fun hr hs hrR hsR ↦ isUnit_toIntervalRing_of_coeff_zero_mul_eq_one hpow hπ hc hr hs
+    hA' hb (hlt _ hr hrR) (hlt _ hs hsR)⟩
 
 /-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
 ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power

@@ -47,6 +47,7 @@ and `ξ = 1 + [x] + ⋯ + [x] ^ (p - 1)`.
 ## Main results
 
 * `TauCeti.IsLubinTateSeries.frobenius_wittLift`: `F(λ(p)) = λ(p(g(X)))`.
+* `TauCeti.IsLubinTateSeries.distinguishedElement_eq_wittLift`: `ξ = λ(k)` if `g = X k`.
 * `TauCeti.IsLubinTateSeries.frobenius_wittLift_X`: `F(u) = u ξ`.
 * `TauCeti.IsLubinTateSeries.isDistinguished_distinguishedElement`: `ξ` is distinguished.
 * `TauCeti.IsLubinTateSeries.coeff_zero_distinguishedElement`: `ξ₀ = ε(X) ^ (q - 1)` if `π = 0`.
@@ -66,12 +67,6 @@ open IsLocalRing PowerSeries TauCeti.RamifiedWittVector
 
 namespace TauCeti.IsLubinTateSeries
 
-/-- The constant series `π` is a nonzerodivisor of `O⟦X⟧`. -/
-private theorem algebraMap_mem {O : Type*} [CommRing O] (π : O) [Fact (π ∈ nonZeroDivisors O)] :
-    algebraMap O O⟦X⟧ π ∈ nonZeroDivisors O⟦X⟧ :=
-  isRegular_iff_mem_nonZeroDivisors.1 <|
-    isRegular_C_iff.2 <| isRegular_iff_mem_nonZeroDivisors.2 Fact.out
-
 /-- A Lubin–Tate series is `X` times the series with shifted coefficients. -/
 private theorem X_mul_mk_coeff_succ {O : Type*} [CommRing O] [IsLocalRing O]
     {π : O} {n : ℕ} {g : O⟦X⟧} (hg : IsLubinTateSeries π n g) :
@@ -88,8 +83,8 @@ local notation "W" => RamifiedWittVector π
 
 /-- The lift of the identity of `O⟦X⟧`, from Dwork's criterion for the substitution of `g`. -/
 private def universalWittLift : O⟦X⟧ →ₐ[O] W O⟦X⟧ :=
-  dworkLift (algebraMap_mem π) (substAlgHom hg.hasSubst)
-    fun p ↦ by
+  dworkLift (algebraMap_eq (R := O) ▸ C_mem_nonZeroDivisors_iff.2 Fact.out)
+    (substAlgHom hg.hasSubst) fun p ↦ by
       rw [coe_substAlgHom, algebraMap_eq]
       exact hg.C_dvd_subst_sub_pow (Fact.out : maximalIdeal O = _).le p
 
@@ -122,13 +117,8 @@ theorem coeff_zero_wittLift (p : O⟦X⟧) : (hg.wittLift ε p).coeff 0 = ε p :
 @[simp]
 theorem frobenius_wittLift (p : O⟦X⟧) :
     frobenius (hg.wittLift ε p) = hg.wittLift ε (p.subst g) := by
-  have h : frobenius (hg.universalWittLift p) = hg.universalWittLift (p.subst g) := by
-    apply ghostMap_injective (algebraMap_mem π)
-    funext n
-    rw [ghostMap_apply, ghostMap_apply, ghostComponent_frobenius]
-    simp only [universalWittLift, ghostComponent_dworkLift, AlgHom.coe_pow, coe_substAlgHom,
-      Function.iterate_succ_apply]
-  rw [wittLift, AlgHom.comp_apply, ← map_frobenius, h, AlgHom.comp_apply]
+  rw [wittLift, AlgHom.comp_apply, ← map_frobenius, universalWittLift, frobenius_dworkLift,
+    coe_substAlgHom, AlgHom.comp_apply]
 
 /-- The constant coefficient maps the universal lift of `p` to the constant `p(0)`. -/
 private theorem map_constantCoeff_universalWittLift (p : O⟦X⟧) :
@@ -159,6 +149,13 @@ theorem isDistinguished_wittLift {k : O⟦X⟧} (hk : constantCoeff k = π) :
 (`frobenius_wittLift_X`). -/
 def distinguishedElement : W A :=
   hg.wittLift ε (PowerSeries.mk fun n ↦ coeff (n + 1) g)
+
+/-- If `g = X k`, then `ξ = λ(k)`. -/
+theorem distinguishedElement_eq_wittLift {k : O⟦X⟧} (hk : g = X * k) :
+    hg.distinguishedElement ε = hg.wittLift ε k := by
+  have h : PowerSeries.mk (fun n ↦ coeff (n + 1) g) = k :=
+    PowerSeries.ext fun n ↦ by rw [PowerSeries.coeff_mk, hk, coeff_succ_X_mul]
+  rw [distinguishedElement, h]
 
 /-- The element `ξ` is the quotient of `F(u)` by `u = λ(X)`. -/
 theorem frobenius_wittLift_X :
@@ -200,7 +197,8 @@ theorem wittLift_X_eq_twistedTeichmuller {Q : Polynomial O}
     rw [subst_X hQ.hasSubst, ← subst_coe HasSubst.X', ← map_algebraMap_eq_subst_X,
       Algebra.algebraMap_self, PowerSeries.map_id, id]
   have h : hQ.universalWittLift X = twistedTeichmuller Q X :=
-    eq_twistedTeichmuller_of_ghostComponent (algebraMap_mem π) fun n ↦ by
+    eq_twistedTeichmuller_of_ghostComponent
+      (algebraMap_eq (R := O) ▸ C_mem_nonZeroDivisors_iff.2 Fact.out) fun n ↦ by
       rw [universalWittLift, ghostComponent_dworkLift, AlgHom.coe_pow, coe_substAlgHom]
       induction n with
       | zero => rfl

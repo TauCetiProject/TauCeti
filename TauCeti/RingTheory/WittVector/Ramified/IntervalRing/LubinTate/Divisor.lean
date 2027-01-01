@@ -7,10 +7,11 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Distinguished
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Basic
-public import TauCeti.RingTheory.WittVector.Ramified.PowerSeries
+public import TauCeti.RingTheory.WittVector.Ramified.LubinTate.WittLift
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Basic
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.UniversalCover
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -27,9 +28,10 @@ sections of `O(1)` on the relative Fargues–Fontaine curve. The Teichmüller se
 `A` is complete for `f` (`TauCeti.RamifiedWittVector.surjOn_teichmullerSeries`), and `y` is unique
 if `f` is a norm (`TauCeti.RamifiedWittVector.teichmullerSeries_injOn`).
 
-This file computes the divisor of `Θ(y)` if `y` is a unit of `A` with `0 < f(y) < 1` at which `f` is
-multiplicative: it is the divisor of a distinguished element `ξ`. The functions on this divisor form
-the untilt defined by `ξ`, under the conditions on `A⁺` in
+Let `y` be a unit of `A` with `0 < f(y) < 1` at which `f` is multiplicative. This file computes the
+divisor of `Θ(y)` near one exponent `ρ`: on annuli with exponents strictly between `ρ / q` and `q ρ`
+it is the divisor of a distinguished element `ξ` of exponent `ρ`. The functions on the divisor of
+`ξ` form the untilt defined by `ξ`, under the conditions on `A⁺` in
 `TauCeti.RamifiedWittVector.IsDistinguishedAt.isLocalizationAway_quotientToIntervalRingQuotient`.
 
 Let `g` be the Lubin–Tate series with logarithm `ℓ = ∑ X ^ qⁿ / πⁿ`, let `A⁺` be a subalgebra of
@@ -48,8 +50,9 @@ Let `g` be the Lubin–Tate series with logarithm `ℓ = ∑ X ^ qⁿ / πⁿ`, 
 * By `φ` once more, `Θ(y)` is a unit times `u ξ` for exponents larger than `ρ / q`. So for exponents
   strictly between `ρ / q` and `q ρ` it is a unit times `ξ`.
 
-The Frobenius translates of this annulus cover all exponents, and `Θ(y)` is an eigenvector of `φ`.
-So its divisor consists of the Frobenius translates of the divisor of `ξ`.
+The Frobenius translates of these annuli cover all exponents, and `Θ(y)` is an eigenvector of `φ`.
+So one expects that the whole divisor of `Θ(y)` consists of the Frobenius translates of the divisor
+of `ξ`. This global statement is not formalized here.
 
 ## Main results
 
@@ -57,6 +60,8 @@ So its divisor consists of the Frobenius translates of the divisor of `ξ`.
 * `TauCeti.RamifiedWittVector.teichmullerSeries_eq_ramifiedHondaLog`: `Θ(y) = ℓ(u)`.
 * `TauCeti.RamifiedWittVector.associated_teichmullerSeries_distinguishedElement`: `Θ(y)` is a unit
   times `ξ` for exponents strictly between `ρ / q` and `q ρ`.
+* `TauCeti.RamifiedWittVector.isUnit_teichmullerSeries`: `Θ(y)` is a unit for exponents strictly
+  between `ρ / q` and `ρ`.
 * `TauCeti.RamifiedWittVector.exists_isDistinguishedAt_associated_teichmullerSeries`: the same
   statement in terms of `y`, if `A⁺` is complete.
 
@@ -118,17 +123,9 @@ theorem isDistinguishedAt_distinguishedElement_iff (hpow : IsPowMul f)
     hpow _ (Nat.one_le_iff_ne_zero.2 hq)
   have hρ : f ((ε .X : A) ^ (q - 1)) ^ ρ = f (ε .X : A) ^ ((q - 1 : ℕ) * ρ) := by
     rw [hfp, Real.rpow_natCast_mul (apply_nonneg f _)]
-  refine ⟨fun h ↦ ⟨(isUnit_pow_iff hq).1 (h₀ ▸ h.isUnit_coeff_zero), fun a ↦ ?_, ?_⟩,
+  refine ⟨fun h ↦ ⟨(isUnit_pow_iff hq).1 (h₀ ▸ h.isUnit_coeff_zero),
+    hpow.map_mul_of_forall_map_pow_mul hq fun a ↦ h₀ ▸ h.map_coeff_zero_mul a, ?_⟩,
     fun ⟨h₁, h₂, h₃⟩ ↦ ⟨hg.isDistinguished_distinguishedElement ε, ?_, fun a ↦ ?_, ?_⟩⟩
-  · refine (map_mul_le_mul f _ _).antisymm ?_
-    rcases (apply_nonneg f (ε .X : A)).eq_or_lt with h0 | h0
-    · rw [← h0, zero_mul]
-      exact apply_nonneg f _
-    · have h := h.map_coeff_zero_mul a
-      rw [h₀, hfp, ← pow_sub_one_mul hq, ← pow_sub_one_mul hq, mul_assoc, mul_assoc] at h
-      refine le_of_mul_le_mul_left (h.symm.trans_le ?_) (pow_pos h0 (q - 1 - 1))
-      exact (map_mul_le_mul f _ _).trans (mul_le_mul_of_nonneg_right
-        (map_pow_le_pow' hpow.map_one_le_one _ _) (apply_nonneg f _))
   · rw [← hρ, ← h₀, h.map_coeff_zero_rpow]
   · exact h₀ ▸ h₁.pow _
   · rw [h₀, pow_mul_apply_eq_pow_mul f h₂, hfp]
@@ -143,14 +140,9 @@ theorem intervalRingFrobenius_wittLift_X :
 /-- If `f(y) < 1`, then `‖u‖ < 1` on every annulus. -/
 theorem norm_toIntervalRing_wittLift_X_lt_one (hy : f (ε .X : A) < 1) :
     ‖ι[hr, hs] (hg.wittLift ε .X)‖ < 1 := by
-  have h := norm_toIntervalRing_sub_teichmuller_coeff_zero_le hpow hπ hc hr hs hA'
-    (hg.wittLift ε .X)
-  rw [hg.coeff_zero_wittLift] at h
-  rw [← sub_add_cancel (ι[hr, hs] _) (ι[hr, hs] (teichmuller (ε .X)))]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt (h.trans_lt hc.2) ?_)
-  rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
-  exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hy hr)
-    (Real.rpow_lt_one (apply_nonneg f _) hy hs)
+  refine (norm_toIntervalRing_le_max ..).trans_lt (max_lt hc.2 ?_)
+  rw [toIntervalRing_teichmuller, hg.coeff_zero_wittLift]
+  exact norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs hy
 
 variable {ε}
 
@@ -214,10 +206,7 @@ theorem norm_toIntervalRing_wittLift_X_lt (h : IsDistinguishedAt f c ρ (hg.dist
   have h₀ := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   have h₁ := (h.map_coeff_zero_lt_one hc.2 hρ.le).le
   have hξ : ‖ι[hr', hs'] (hg.distinguishedElement ε)‖ ≤ c := by
-    rw [← sub_add_cancel (ι[hr', hs'] _)
-      (ι[hr', hs'] (teichmuller ((hg.distinguishedElement ε).coeff 0)))]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le
-      (norm_toIntervalRing_sub_teichmuller_coeff_zero_le ..) ?_)
+    refine (norm_toIntervalRing_le_max ..).trans (max_le le_rfl ?_)
     rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
     conv_rhs => rw [← h.map_coeff_zero_rpow]
     exact max_le (Real.rpow_le_rpow_of_exponent_ge h₀ h₁ hrρ)
@@ -286,9 +275,8 @@ theorem teichmullerSeries_eq_ramifiedHondaLog (hy : f (ε .X : A) < 1) :
       rw [← map_natCast (algebraMap O B[hr, hs]), hd, map_mul,
         norm_algebraMap_self_mul_intervalRing]
       exact mul_le_of_le_one_right hc.1.le (norm_algebraMap_intervalRing_le_one d)
-    · rw [norm_teichmullerMonomial, zpow_zero, one_mul]
-      exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hy hr)
-        (Real.rpow_lt_one (apply_nonneg f _) hy hs)
+    · rw [teichmullerMonomial_zero_left]
+      exact norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs hy
     · rw [teichmullerMonomial_zero_left, ← toIntervalRing_teichmuller hpow hπ hc hr hs hA']
       simpa only [hg.coeff_zero_wittLift] using
         norm_toIntervalRing_sub_teichmuller_coeff_zero_le hpow hπ hc hr hs hA' (hg.wittLift ε .X)
@@ -335,6 +323,18 @@ theorem associated_teichmullerSeries_distinguishedElement
   (associated_of_frobenius hA' hlog ε (associated_teichmullerSeries_wittLift_X hA' hlog h
     hρr hρs)).trans (associated_unit_mul_left _ _
       (isUnit_toIntervalRing_wittLift_X hA' _ h hrρ hsρ))
+
+include hA' in
+/-- The series `Θ(y)` has no zeros for exponents strictly between `ρ / q` and `ρ`. -/
+theorem isUnit_teichmullerSeries
+    (h : IsDistinguishedAt f c ρ (IsLubinTateSeries.distinguishedElement hg₀ ε))
+    (hρr : ρ < q * r) (hρs : ρ < q * s) (hrρ : r < ρ) (hsρ : s < ρ) :
+    IsUnit (Θ[hr, hs] (ε .X : A)) := by
+  have hρq : ρ < q * ρ :=
+    lt_mul_of_one_lt_left (hr.trans hrρ) (Nat.one_lt_cast.2 Finite.one_lt_card)
+  exact (associated_teichmullerSeries_distinguishedElement hA' hlog h hρr hρs (hrρ.trans hρq)
+    (hsρ.trans hρq)).symm.isUnit
+      (h.isUnit_toIntervalRing hpow hπ hc hr hs hA' fun hmem ↦ (max_lt hrρ hsρ).not_ge hmem.2)
 
 omit hlog in
 /-- **The divisor of `Θ(y)` is that of a distinguished element.** Let `A⁺ ⊆ {f ≤ 1}` be complete and

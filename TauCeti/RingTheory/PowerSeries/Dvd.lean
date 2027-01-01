@@ -70,6 +70,8 @@ a field it has unit leading coefficient.
   one of `R`.
 * `PowerSeries.isRegular_C_iff`, `PowerSeries.isRegular_natCast_iff`: over a commutative
   semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
+* `PowerSeries.C_mem_nonZeroDivisors_iff`: `C r` is in `nonZeroDivisors R⟦X⟧` if and only if `r` is
+  in `nonZeroDivisors R`.
 * `PowerSeries.X_mem_nonZeroDivisors`: `X` is a nonzerodivisor of `R⟦X⟧`.
 * `PowerSeries.X_mul_C_mem_nonZeroDivisors_iff`: `X * C r` is a nonzerodivisor of `R⟦X⟧` if and
   only if `r` is one of `R`.
@@ -154,6 +156,13 @@ variable (R) in
 theorem X_mem_nonZeroDivisors : (X : R⟦X⟧) ∈ nonZeroDivisors R⟦X⟧ :=
   -- `PowerSeries.X` is by definition the variable of the power series in variables from `Unit`.
   MvPowerSeries.X_mem_nonZeroDivisors
+
+/-- A constant series `C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
+@[simp]
+theorem C_mem_nonZeroDivisors_iff {r : R} :
+    (C r : R⟦X⟧) ∈ nonZeroDivisors R⟦X⟧ ↔ r ∈ nonZeroDivisors R := by
+  rw [← monomial_zero_eq_C_apply]
+  exact MvPowerSeries.monomial_mem_nonZeroDivisors
 
 /-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
 theorem X_mul_C_mem_nonZeroDivisors_iff {r : R} :

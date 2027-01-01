@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
@@ -30,6 +30,10 @@ For `a = π` the eigenspace is determined in
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.frobeniusEigenspace`: the functions `b` with `φ(b) = a b`.
+* `TauCeti.RamifiedWittVector.eigenspaceMul`: multiplication by an eigenvector for the eigenvalue
+  `a'`, as an `O`-linear map from the eigenspace for `a` to the one for `a' a`.
+* `TauCeti.RamifiedWittVector.eigenspaceMk`: reduction modulo an ideal, as an `O`-linear map on the
+  eigenspace for `a`.
 
 ## Main results
 
@@ -38,8 +42,13 @@ For `a = π` the eigenspace is determined in
   coefficient algebras preserve eigenvectors.
 * `TauCeti.RamifiedWittVector.mul_mem_frobeniusEigenspace`: products of eigenvectors are
   eigenvectors for the product of the eigenvalues.
-* `TauCeti.RamifiedWittVector.mul_mem_frobeniusEigenspace_iff`: on the fundamental annulus with
-  exponents in `[r, q r]`, division by an eigenvector without zeros on the boundary circle.
+* `TauCeti.RamifiedWittVector.mul_mem_frobeniusEigenspace_iff`: division by an eigenvector whose
+  restriction to `[r, s]` is a nonzerodivisor.
+* `TauCeti.RamifiedWittVector.exact_eigenspaceMul_eigenspaceMk`,
+  `TauCeti.RamifiedWittVector.eigenspaceMk_surjective`: multiplication by an eigenvector `ϑ` and
+  reduction modulo `ϑ` form an exact sequence, and the last map is surjective if `φ - a` is.
+* `TauCeti.RamifiedWittVector.associated_iff_exists_units_mem_frobeniusEigenspace`: eigenvectors
+  with the same divisor.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_of_mem_frobeniusEigenspace`: an eigenvector
   attains its norm on the inner boundary circle.
 * `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: eigenvectors extend
@@ -123,35 +132,140 @@ theorem mul_mem_frobeniusEigenspace {a a' : O} {b b' : B[hr, q*(hr.trans_le hrs)
   simp only [map_mul, mem_frobeniusEigenspace.1 hb, mem_frobeniusEigenspace.1 hb']
   exact mul_mul_mul_comm ..
 
-/-- If an eigenvector of the Frobenius on the fundamental annulus has no zero on the boundary
-circle, then its eigenvalue is invertible there. -/
-theorem isUnit_algebraMap_of_mem_frobeniusEigenspace {a : O} {b : B[hr, q*hr]}
-    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a)
-    (hunit : IsUnit (boundaryRestrict hpow hπ hc hr b)) : IsUnit (algebraMap O B[hr, hr] a) := by
+/-- If the restriction to `[r, s]` of an eigenvector of the Frobenius is a nonzerodivisor, then the
+eigenvalue is invertible there. -/
+theorem isUnit_algebraMap_of_mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]}
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a)
+    (hreg : intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) b ∈
+      nonZeroDivisors B[hr, hr.trans_le hrs]) :
+    IsUnit (algebraMap O B[hr, hr.trans_le hrs] a) := by
   refine (algebraMap_intervalRing_eq_zero_or_isUnit a).elim (fun ha ↦ ?_) id
-  -- For the eigenvalue zero, `b` vanishes on the outer boundary circle and hence everywhere.
+  -- For the eigenvalue zero, `b` vanishes on `[q r, q s]` and hence everywhere.
   rw [mem_frobeniusEigenspace, ha, zero_mul] at hb
-  have hb₀ : b = 0 := eq_zero_of_intervalRingRestrict_eq_zero (≤q*hr) le_rfl
-    ((intervalRingFrobeniusEquiv hpow hπ hc hr hr).injective <| by
-      rw [intervalRingFrobeniusEquiv_apply, hb, map_zero])
-  rwa [ha, ← map_zero (boundaryRestrict hpow hπ hc hr), ← hb₀]
+  have hb₀ : b = 0 := intervalRingRestrict_injective (≤q*hr) (mono hrs) le_rfl <|
+    (intervalRingFrobeniusEquiv hpow hπ hc hr (hr.trans_le hrs)).injective <| by
+      rw [intervalRingFrobeniusEquiv_apply, hb, map_zero, map_zero]
+  rw [hb₀, map_zero] at hreg
+  nontriviality B[hr, hr.trans_le hrs]
+  exact (zero_notMem_nonZeroDivisors hreg).elim
 
 /-- **Division by an eigenvector.** Let `b'` be an eigenvector of the Frobenius for the eigenvalue
-`a'` on the fundamental annulus, which has no zero on the boundary circle. Then `b' b` is an
-eigenvector for the eigenvalue `a' a` exactly when `b` is one for `a`. -/
-theorem mul_mem_frobeniusEigenspace_iff {a a' : O} {b b' : B[hr, q*hr]}
-    (hb' : b' ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a')
-    (hunit : IsUnit (boundaryRestrict hpow hπ hc hr b')) :
-    b' * b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl (a' * a) ↔
-      b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a := by
+`a'`, whose restriction to `[r, s]` is a nonzerodivisor. Then `b' b` is an eigenvector for the
+eigenvalue `a' a` exactly when `b` is one for `a`. -/
+theorem mul_mem_frobeniusEigenspace_iff {a a' : O} {b b' : B[hr, q*(hr.trans_le hrs)]}
+    (hb' : b' ∈ frobeniusEigenspace hpow hπ hc hr hrs a')
+    (hreg : intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) b' ∈
+      nonZeroDivisors B[hr, hr.trans_le hrs]) :
+    b' * b ∈ frobeniusEigenspace hpow hπ hc hr hrs (a' * a) ↔
+      b ∈ frobeniusEigenspace hpow hπ hc hr hrs a := by
   refine ⟨fun h ↦ ?_, mul_mem_frobeniusEigenspace hb'⟩
-  have ha' := isUnit_algebraMap_of_mem_frobeniusEigenspace hb' hunit
-  rw [boundaryRestrict_apply] at hunit
+  have ha' := isUnit_algebraMap_of_mem_frobeniusEigenspace hb' hreg
   rw [mem_frobeniusEigenspace] at hb' h ⊢
-  refine (ha'.mul hunit).mul_left_cancel ?_
+  refine (mul_cancel_left_mem_nonZeroDivisors (mul_mem ha'.mem_nonZeroDivisors hreg)).1 ?_
   simp only [map_mul, hb'] at h
   rw [h]
   exact mul_mul_mul_comm ..
+
+/-! ### Multiplication by an eigenvector and reduction modulo an ideal -/
+
+section Eigenvector
+
+/-- Multiplication by an eigenvector `ϑ` of the Frobenius for the eigenvalue `a'`, as an `O`-linear
+map from the eigenspace for `a` to the eigenspace for `a' a`. -/
+noncomputable def eigenspaceMul {ϑ : B[hr, q*(hr.trans_le hrs)]} {a' : O}
+    (hϑ : ϑ ∈ frobeniusEigenspace hpow hπ hc hr hrs a') (a : O) :
+    frobeniusEigenspace hpow hπ hc hr hrs a →ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs (a' * a) :=
+  (LinearMap.mulLeft O ϑ).restrict fun _ ↦ mul_mem_frobeniusEigenspace hϑ
+
+@[simp]
+theorem coe_eigenspaceMul {ϑ : B[hr, q*(hr.trans_le hrs)]} {a a' : O}
+    (hϑ : ϑ ∈ frobeniusEigenspace hpow hπ hc hr hrs a')
+    (b : frobeniusEigenspace hpow hπ hc hr hrs a) :
+    (eigenspaceMul hϑ a b : B[hr, q*(hr.trans_le hrs)]) = ϑ * b :=
+  (rfl)
+
+/-- Multiplication by an eigenvector is injective if the eigenvector is a nonzerodivisor. -/
+theorem eigenspaceMul_injective {ϑ : B[hr, q*(hr.trans_le hrs)]} {a' : O}
+    (hϑ : ϑ ∈ frobeniusEigenspace hpow hπ hc hr hrs a')
+    (hreg : ϑ ∈ nonZeroDivisors B[hr, q*(hr.trans_le hrs)]) (a : O) :
+    Function.Injective (eigenspaceMul hϑ a) := fun _ _ h ↦
+  Subtype.ext <| (mul_cancel_left_mem_nonZeroDivisors hreg).1 (congrArg Subtype.val h)
+
+variable (hpow hπ hc hr hrs) in
+/-- Reduction modulo an ideal `I` of `B_[r,q s]`, as an `O`-linear map on the eigenspace for `a`. -/
+noncomputable def eigenspaceMk (I : Ideal B[hr, q*(hr.trans_le hrs)]) (a : O) :
+    frobeniusEigenspace hpow hπ hc hr hrs a →ₗ[O] B[hr, q*(hr.trans_le hrs)] ⧸ I :=
+  (Ideal.Quotient.mkₐ O I).toLinearMap.domRestrict (frobeniusEigenspace hpow hπ hc hr hrs a)
+
+@[simp]
+theorem eigenspaceMk_apply {a : O} (I : Ideal B[hr, q*(hr.trans_le hrs)])
+    (b : frobeniusEigenspace hpow hπ hc hr hrs a) :
+    eigenspaceMk hpow hπ hc hr hrs I a b = Ideal.Quotient.mk I b :=
+  (rfl)
+
+/-- **Exactness in the middle.** Let `ϑ` be an eigenvector of the Frobenius for the eigenvalue `a'`
+whose restriction to `[r, s]` is a nonzerodivisor. An eigenvector for the eigenvalue `a' a` is
+divisible by `ϑ` exactly when it is `ϑ` times an eigenvector for `a`. -/
+theorem exact_eigenspaceMul_eigenspaceMk {ϑ : B[hr, q*(hr.trans_le hrs)]} {a' : O}
+    (hϑ : ϑ ∈ frobeniusEigenspace hpow hπ hc hr hrs a')
+    (hreg : intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) ϑ ∈
+      nonZeroDivisors B[hr, hr.trans_le hrs]) (a : O) :
+    Function.Exact (eigenspaceMul hϑ a)
+      (eigenspaceMk hpow hπ hc hr hrs (Ideal.span {ϑ}) (a' * a)) := by
+  refine fun b ↦ ⟨fun hb ↦ ?_, ?_⟩
+  · rw [eigenspaceMk_apply, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hb
+    obtain ⟨d, hd⟩ := hb
+    exact ⟨⟨d, (mul_mem_frobeniusEigenspace_iff hϑ hreg).1 (hd ▸ b.property)⟩,
+      Subtype.ext hd.symm⟩
+  · rintro ⟨d, rfl⟩
+    rw [eigenspaceMk_apply, Ideal.Quotient.eq_zero_iff_mem, coe_eigenspaceMul]
+    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϑ)
+
+/-- **Surjectivity from the vanishing of `H¹`.** Let `ϑ` be an eigenvector of the Frobenius for the
+eigenvalue `a'` whose restriction to `[r, s]` is a unit. If every function on the annulus with
+exponents in `[r, s]` is of the form `φ(x) - a x` for a function `x` on the annulus with exponents
+in `[r, q s]`, then every function is congruent modulo `ϑ` to an eigenvector for the eigenvalue
+`a' a`. -/
+theorem eigenspaceMk_surjective {ϑ : B[hr, q*(hr.trans_le hrs)]} {a a' : O}
+    (hϑ : ϑ ∈ frobeniusEigenspace hpow hπ hc hr hrs a')
+    (hunit : IsUnit (intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) ϑ))
+    (hsurj : Function.Surjective fun x : B[hr, q*(hr.trans_le hrs)] ↦
+      intervalRingFrobenius hpow hπ hc hr (hr.trans_le hrs)
+          (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl x) -
+        a • intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) x) :
+    Function.Surjective (eigenspaceMk hpow hπ hc hr hrs (Ideal.span {ϑ}) (a' * a)) := by
+  intro z
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
+  have ha' := isUnit_algebraMap_of_mem_frobeniusEigenspace hϑ hunit.mem_nonZeroDivisors
+  rw [mem_frobeniusEigenspace] at hϑ
+  -- Correct `b` by a multiple `ϑ d`, where `φ(d) - a d` is prescribed.
+  obtain ⟨d, hd⟩ := (ha'.mul hunit).dvd (a := algebraMap O _ (a' * a) *
+    intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) b -
+      intervalRingFrobenius hpow hπ hc hr (hr.trans_le hrs)
+        (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl b))
+  obtain ⟨d, rfl⟩ := hsurj d
+  refine ⟨⟨b + ϑ * d, mem_frobeniusEigenspace.2 ?_⟩, ?_⟩
+  · simp only [map_add, map_mul, hϑ, Algebra.smul_def] at hd ⊢
+    linear_combination -hd
+  · rw [eigenspaceMk_apply, Ideal.Quotient.mk_eq_mk_iff_sub_mem, add_sub_cancel_left]
+    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϑ)
+
+/-- **Eigenvectors with the same divisor.** Let `ϑ` and `ϑ'` be eigenvectors of the Frobenius for
+the same eigenvalue, such that the restriction of `ϑ` to `[r, s]` is a nonzerodivisor. They have the
+same divisor exactly when `ϑ' = ϑ e` for a unit `e` which is invariant under the Frobenius. -/
+theorem associated_iff_exists_units_mem_frobeniusEigenspace
+    {ϑ ϑ' : B[hr, q*(hr.trans_le hrs)]} {a' : O}
+    (hϑ : ϑ ∈ frobeniusEigenspace hpow hπ hc hr hrs a')
+    (hϑ' : ϑ' ∈ frobeniusEigenspace hpow hπ hc hr hrs a')
+    (hreg : intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) ϑ ∈
+      nonZeroDivisors B[hr, hr.trans_le hrs]) :
+    Associated ϑ ϑ' ↔ ∃ e : (B[hr, q*(hr.trans_le hrs)])ˣ,
+      (e : B[hr, q*(hr.trans_le hrs)]) ∈ frobeniusEigenspace hpow hπ hc hr hrs 1 ∧ ϑ * e = ϑ' := by
+  refine ⟨fun ⟨e, he⟩ ↦ ⟨e, ?_, he⟩, fun ⟨e, _, he⟩ ↦ ⟨e, he⟩⟩
+  rw [← mul_mem_frobeniusEigenspace_iff hϑ hreg, mul_one, he]
+  exact hϑ'
+
+end Eigenvector
 
 /-- Restriction to a smaller annulus maps eigenvectors of the Frobenius to eigenvectors. -/
 theorem intervalRingRestrict_mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]}
