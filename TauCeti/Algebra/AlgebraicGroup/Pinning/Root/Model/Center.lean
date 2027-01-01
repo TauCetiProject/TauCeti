@@ -303,10 +303,10 @@ theorem centerDefiningIdeal_eq_augmentation_iff :
         HopfIdeal.kerOfSurjective M.centerCoordinateMap M.centerCoordinateMap_surjective := by
       rw [M.kerOfSurjective_centerCoordinateMap hZ, h]
       simp
-    rw [HopfIdeal.mem_kerOfSurjective, map_sub, sub_eq_zero, hf] at hmem
-    rw [AlgHomClass.commutes, MonoidAlgebra.of_apply, MonoidAlgebra.coe_algebraMap,
-      Function.comp_apply, MonoidAlgebra.single_inj] at hmem
-    simpa using hmem.resolve_right (by simp) |>.1
+    rw [HopfIdeal.mem_kerOfSurjective, map_sub, sub_eq_zero, hf, AlgHomClass.commutes] at hmem
+    have hx : x ∈ P.rootSpan ℤ ∧ 1 = Coalgebra.counit (R := k) f := by
+      simpa [MonoidAlgebra.single_inj] using hmem
+    exact hx.1
   · refine (CommHopfAlgCat.centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one
       H).mpr fun A g hg ↦ ?_
     have : Subsingleton (X ⧸ P.rootSpan ℤ) := Submodule.Quotient.subsingleton_iff.mpr h

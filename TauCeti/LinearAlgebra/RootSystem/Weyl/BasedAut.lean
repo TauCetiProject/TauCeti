@@ -16,7 +16,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.LinearAlgebra.RootSystem.Base.Basic
-import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.SimpleRoots
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 
