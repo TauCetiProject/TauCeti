@@ -48,6 +48,10 @@ words.
   `TauCeti.TensorWords.linearMap_ext_cons'`: induction on the first letter.
 * `TauCeti.TensorWords.deconcatenation_cons` and `TauCeti.TensorWords.deconcatenation_cons_pow`:
   the cuts of a word starting with given letters.
+* `LinearMap.apply_cons_pow_eq_zero_of_prefix`: vanishing on pure words with a fixed prefix
+  implies vanishing with an arbitrary suffix.
+* `LinearMap.VanishesOnBlock.comp_cons` and `LinearMap.VanishesOnBlock.comp_cons_pow`:
+  precomposing by prepending letters preserves block vanishing.
 
 ## References
 
@@ -191,6 +195,60 @@ theorem cons_pow_apply_one_eq_of (a : M) (n : ℕ) :
 theorem cons_one_eq_of (x : M) : cons R M x 1 = of R M 1 (PiTensorProduct.tprod R ![x]) := by
   rw [one_eq_of_zero, cons_of_tprod]
   exact of_tprod_congr R M fun i ↦ Fin.cases rfl (fun j ↦ j.elim0) i
+
+/-! ### Vanishing on words with a prescribed block -/
+
+/-- If `f` kills every pure tensor word starting with `k` copies of `a`, prepending that prefix to
+any tensor word gives an element killed by `f`. -/
+theorem _root_.LinearMap.apply_cons_pow_eq_zero_of_prefix {a : M} {k : ℕ}
+    (f : TensorWords R M →ₗ[R] N)
+    (hf : ∀ {m : ℕ} (x : Fin m → M), k ≤ m → (∀ i : Fin m, i.val < k → x i = a) →
+      f (of R M m (PiTensorProduct.tprod R x)) = 0)
+    (w : TensorWords R M) : f ((cons R M a ^ k) w) = 0 := by
+  induction k generalizing f with
+  | zero =>
+    have h : f = 0 := linearMap_ext R M fun _ x ↦ hf x (Nat.zero_le _) (by simp)
+    rw [h, LinearMap.zero_apply]
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, ← LinearMap.comp_apply]
+    refine ih (f ∘ₗ cons R M a) ?_
+    intro m x hm hx
+    rw [LinearMap.comp_apply, cons_of_tprod]
+    refine hf _ (Nat.succ_le_succ hm) ?_
+    intro i hi
+    cases i using Fin.cases with
+    | zero => rfl
+    | succ i => exact hx i (Nat.lt_of_succ_lt_succ hi)
+
+/-- Prepending a letter shifts a block in the remaining word one position to the right, so
+precomposition with `cons` preserves vanishing on a block. -/
+theorem _root_.LinearMap.VanishesOnBlock.comp_cons {a : M} {k : ℕ} {f : TensorWords R M →ₗ[R] N}
+    (hf : f.VanishesOnBlock a k) (b : M) : (f ∘ₗ cons R M b).VanishesOnBlock a k := by
+  rw [LinearMap.vanishesOnBlock_iff] at hf ⊢
+  intro m x s hs hx
+  rw [LinearMap.comp_apply, cons_of_tprod]
+  refine hf _ (s + 1) (by omega) ?_
+  intro i hi hi'
+  cases i using Fin.cases with
+  | zero => simp at hi
+  | succ i =>
+    rw [Fin.val_succ] at hi hi'
+    exact hx i (by omega) (by omega)
+
+/-- Precomposition with a map that prepends `j` copies of any letter preserves vanishing on a
+block. -/
+theorem _root_.LinearMap.VanishesOnBlock.comp_cons_pow {a : M} {k : ℕ}
+    {f : TensorWords R M →ₗ[R] N} (hf : f.VanishesOnBlock a k) (b : M) (j : ℕ) :
+    (f ∘ₗ cons R M b ^ j).VanishesOnBlock a k := by
+  induction j with
+  | zero =>
+    rw [pow_zero, Module.End.one_eq_id, LinearMap.comp_id]
+    exact hf
+  | succ j ih =>
+    rw [Module.End.iterate_succ, ← LinearMap.comp_assoc]
+    exact ih.comp_cons b
+
+/-! ### Projections, maps, and recursion -/
 
 /-- A word starting with a letter has zero counit. -/
 @[simp]

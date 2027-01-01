@@ -14,7 +14,9 @@ import Mathlib.Order.PartialSups
 
 The insertion bound for a triangular twist can grow with the number of inputs. For example,
 if a run of `N + 1` inserted letters always kills a term, the `n + 1` gaps allow at most
-`(n + 1) * N` insertions. This is the finiteness issue in Koenig–Külshammer–Ovsienko,
+`(n + 1) * N` insertions
+(`TauCeti.AInfinityAlgebra.isArityInsertionBound_of_m_eq_zero_of_block`). This is
+the finiteness issue in Koenig–Külshammer–Ovsienko,
 *Quasi-hereditary algebras, exact Borel subalgebras, A-infinity-categories and boxes*,
 §5.2 (TM1 and Lemma 5.3), arXiv:1305.2315, and Keller, *Introduction to A-infinity algebras
 and modules*, §7.6.
@@ -76,6 +78,16 @@ theorem arityTwistTaylor_eq_twistTaylor (α : A) (K : ℕ) :
   rw [arityTwistTaylor, ReducedTensorWords.filtrationLimit_of]
 
 variable {𝒜} {α : A} {T : ℕ → ℕ}
+
+/-- If the Koszul twist acts on `α` by a scalar and a block of `N + 1` copies kills every
+operation, each insertion Taylor sum with more than `(n + 1) * N` insertions vanishes
+at positive input length `n`. -/
+theorem isArityInsertionBound_of_m_eq_zero_of_block {c : R} {N : ℕ}
+    (hα : 𝒜.grading.koszulTwist 1 α = c • α)
+    (hm : ∀ {n : ℕ} (x : Fin n → A) (s : ℕ), s + (N + 1) ≤ n →
+      (∀ i : Fin n, s ≤ i.val → i.val < s + (N + 1) → x i = α) → 𝒜.m n x = 0) :
+    𝒜.IsArityInsertionBound α (fun n ↦ (n + 1) * N + 1) :=
+  fun _ _ _ ht z ↦ insertionTaylor_of_eq_zero_of_m_eq_zero_of_block hα hm ht z
 
 /-- Every arity-wise truncation has degree one for the suspended grading. -/
 theorem isHomogeneous_arityTwistTaylor (hα : α ∈ 𝒜.grading.piece 1) (T : ℕ → ℕ) :

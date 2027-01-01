@@ -37,6 +37,7 @@ constraint `d ≤ c` as an explicit `if`.  Coassociativity is then `Finset.sum_c
 ## Main definitions
 
 * `TauCeti.TensorWords`: the direct sum of all tensor powers, the empty one included.
+* `LinearMap.VanishesOnBlock`: a map kills pure words containing a block of a fixed letter.
 * `TauCeti.TensorWords.deconcatenation`: the sum over every cut of a tensor word.
 * `TauCeti.TensorWords.counit`: the length-zero coefficient.
 * `TauCeti.TensorWords.coaugmentation`: the algebra map, bundled as a coalgebra morphism.
@@ -116,6 +117,27 @@ theorem linearMap_ext {N : Type uN} [AddCommMonoid N] [Module R N]
   apply PiTensorProduct.ext
   ext x
   exact h n x
+
+section
+
+variable {R M} {N : Type uN} [AddCommMonoid N] [Module R N]
+
+/-- A map on tensor words vanishes on a block of length `k` of the letter `a` if it kills every
+pure word whose letters at positions `s` through `s + k - 1` are all `a`, for any position `s`
+with `s + k` at most the length of the word. For `k = 0`, this includes every pure word. -/
+def _root_.LinearMap.VanishesOnBlock (f : TensorWords R M →ₗ[R] N) (a : M) (k : ℕ) : Prop :=
+  ∀ ⦃m : ℕ⦄ (x : Fin m → M) (s : ℕ), s + k ≤ m →
+    (∀ i : Fin m, s ≤ i.val → i.val < s + k → x i = a) →
+    f (of R M m (PiTensorProduct.tprod R x)) = 0
+
+/-- The block vanishing condition in terms of the letters of a pure tensor word. -/
+theorem _root_.LinearMap.vanishesOnBlock_iff {a : M} {k : ℕ} {f : TensorWords R M →ₗ[R] N} :
+    f.VanishesOnBlock a k ↔ ∀ {m : ℕ} (x : Fin m → M) (s : ℕ), s + k ≤ m →
+      (∀ i : Fin m, s ≤ i.val → i.val < s + k → x i = a) →
+      f (of R M m (PiTensorProduct.tprod R x)) = 0 :=
+  Iff.rfl
+
+end
 
 /-- Linear maps on two tensor-word factors separated by a module agree if they agree on
 pure words in both factors. -/
