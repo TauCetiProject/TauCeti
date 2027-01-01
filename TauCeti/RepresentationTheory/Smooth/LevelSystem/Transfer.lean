@@ -80,8 +80,8 @@ structure Transfer (T : CosetSpaceCat G ⥤ D) where
 
 namespace Transfer
 
-attribute [reassoc (attr := simp)] transfer_comp_transfer
-attribute [reassoc] transfer_comp_map_homMk transfer_comp_map_homMk_one map_homMk_one_comp_transfer
+attribute [reassoc (attr := simp)] transfer_comp_transfer transfer_comp_map_homMk_one
+attribute [reassoc] transfer_comp_map_homMk map_homMk_one_comp_transfer
 
 variable {T : CosetSpaceCat G ⥤ D} (S : Transfer T)
 
@@ -160,8 +160,7 @@ def CosetSpaceCat.Transfer.homTrace (S : CosetSpaceCat.Transfer T) :
   tr_tr {K L M} h h' x := (ofLinearYonedaEquiv A T Y M).injective <| by simp
   tr_res {K L K' L'} h h' g hK hL x := (ofLinearYonedaEquiv A T Y L').injective <| by
     simp [S.transfer_comp_map_homMk_assoc h h' g hK hL]
-  tr_pull {K L} h x := (ofLinearYonedaEquiv A T Y L).injective <| by
-    simp [S.transfer_comp_map_homMk_one_assoc h]
+  tr_pull {K L} h x := (ofLinearYonedaEquiv A T Y L).injective <| by simp
   pull_tr {K L} h hn _ x := (ofLinearYonedaEquiv A T Y K).injective <| by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       Linear.leftComp_apply, ofLinearYonedaEquiv_res, Representation.relNorm_apply, map_sum,

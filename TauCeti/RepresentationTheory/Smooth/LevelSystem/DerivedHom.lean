@@ -167,12 +167,12 @@ theorem derivedHomToInvariants_comp_derivedInvariantsOfLE {K L : CompactOpenSubg
     exact derivedHomDiagramCompEvaluationIso_hom_app_naturality A F p M
   simp only [NatTrans.comp_app, Functor.whiskerLeft_app] at h₁' h₂'
   simp only [NatTrans.comp_app, Functor.whiskerLeft_app, derivedHomToInvariants_app]
-  -- By definition, `derivedHomColimit` and `derivedInvariantsOfLE` are the functor and the
-  -- transformation in `h₁'`.
+  rw [SmoothRep.derivedInvariantsOfLE_eq]
+  -- By definition, `derivedHomColimit` and `derivedInvariants` are the functors in `h₁'`.
   refine ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
     ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h₁')))).trans ?_
   rw [reassoc_of% h₂', reassoc_of% h₃]
-  -- The same definitions, and the composite defining `derivedHomToInvariants F K hK`.
+  -- The two sides differ by the same definitions.
   rfl
 
 end Basic

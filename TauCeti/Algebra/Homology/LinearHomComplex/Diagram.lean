@@ -80,6 +80,8 @@ lemma linearHomComplexDiagramHomotopy_hom_app {M M' : CochainComplex C ℤ} {ψ 
   (rfl)
 
 /-- The functor `M ↦ (t ↦ Hom^•(F t, M))` on homotopy categories. -/
+-- Exposed: the lemmas below on its values and on the evaluation isomorphism equate morphisms whose
+-- sources and targets agree only through this definition, so they do not typecheck without it.
 @[expose]
 def linearHomComplexDiagramHomotopyFunctor :
     HomotopyCategory C (.up ℤ) ⥤ HomotopyCategory (Tᵒᵖ ⥤ ModuleCat.{v} R) (.up ℤ) :=

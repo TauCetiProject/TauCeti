@@ -76,7 +76,8 @@ variable (K : Subgroup G) [CompactSpace K] (hK : HasUnitProOrder A K)
 /-- For a compact subgroup `K` of invertible pro-order in `A`, the functor `X ↦ X^K` from the
 derived category of smooth representations to that of `A`-modules induced by the exact functor of
 `K`-invariants. -/
--- Exposed: the constructions for exact functors apply to this functor through its definition.
+-- Exposed: the statements below that identify its structure maps with those of the derived functor
+-- of an exact functor, such as `derivedInvariantsOfLE_eq`, only typecheck through this definition.
 @[expose]
 noncomputable def derivedInvariants :
     DerivedCategory (SmoothRep.{w} A G) ⥤ DerivedCategory (ModuleCat.{w} A) :=
@@ -147,8 +148,6 @@ variable {K L M : Subgroup G} [CompactSpace K] [CompactSpace L] [CompactSpace M]
 
 /-- For `K ≤ L`, the map `X^L ⟶ X^K` induced by the inclusions of invariants, natural in the object
 `X` of the derived category. -/
--- Exposed for the same reason as `derivedInvariants`.
-@[expose]
 noncomputable def derivedInvariantsOfLE (h : K ≤ L) :
     derivedInvariants.{w, w'} L hL ⟶ derivedInvariants K hK :=
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
@@ -161,7 +160,7 @@ theorem derivedInvariantsOfLE_eq (h : K ≤ L) :
     have := preservesFiniteColimits_invariantsFunctor.{w} K hK
     have := preservesFiniteColimits_invariantsFunctor.{w} L hL
     derivedInvariantsOfLE.{w, w'} hK hL h = NatTrans.mapDerivedCategory (invariantsInclusion A h) :=
-  rfl
+  (rfl)
 
 /-- The map `X^K ⟶ X^K` for `K ≤ K` is the identity. -/
 @[simp]
