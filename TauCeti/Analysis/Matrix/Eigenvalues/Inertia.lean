@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.LinearAlgebra.Matrix.Block.Extend
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -190,18 +192,24 @@ theorem card_pos_eigenvalues₀_mul_diagonal_mul_conjTranspose_le {m : Type*} [F
   rw [finrank_fintype_fun_eq_card] at hdim
   omega
 
+private theorem re_dotProduct_neg_eigenColumns (hG : G.IsHermitian)
+    {c : {i // hG.eigenvalues i < 0} → 𝕜} (hc : c ≠ 0) :
+    RCLike.re (star (hG.eigenColumns (hG.eigenvalues · < 0) *ᵥ c) ⬝ᵥ
+      G *ᵥ (hG.eigenColumns (hG.eigenvalues · < 0) *ᵥ c)) < 0 := by
+  rw [re_star_dotProduct_mulVec_eigenColumns]
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
+  exact Finset.sum_neg' (fun j _ => mul_nonpos_of_nonpos_of_nonneg j.property.le (sq_nonneg _))
+    ⟨i, Finset.mem_univ _,
+      mul_neg_of_neg_of_pos i.property (pow_pos (norm_pos_iff.2 (by simpa using hi)) 2)⟩
+
 /-- **Negative eigenvalues against nonnegative subspaces.** If the form of the Hermitian matrix
 `G` is nonnegative on a subspace `W`, then the number of negative eigenvalues of `G` plus the
 dimension of `W` is at most the size of `G`. -/
 theorem card_neg_eigenvalues_add_finrank_le (hG : G.IsHermitian) {W : Submodule 𝕜 (ι → 𝕜)}
     (hW : ∀ v ∈ W, 0 ≤ RCLike.re (star v ⬝ᵥ G *ᵥ v)) :
     Fintype.card {i // hG.eigenvalues i < 0} + finrank 𝕜 W ≤ Fintype.card ι := by
-  refine hG.card_add_finrank_le _ fun c hc hcW => (hW _ hcW).not_gt ?_
-  rw [re_star_dotProduct_mulVec_eigenColumns]
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
-  exact Finset.sum_neg' (fun j _ => mul_nonpos_of_nonpos_of_nonneg j.property.le (sq_nonneg _))
-    ⟨i, Finset.mem_univ _,
-      mul_neg_of_neg_of_pos i.property (pow_pos (norm_pos_iff.2 (by simpa using hi)) 2)⟩
+  exact hG.card_add_finrank_le _ fun c hc hcW =>
+    (hW _ hcW).not_gt (hG.re_dotProduct_neg_eigenColumns hc)
 
 open Finset in
 /-- **Eigenvalues below a bound against subspaces.** If the form of the Hermitian matrix `G` is at
@@ -386,11 +394,7 @@ theorem card_neg_eigenvalues_le_of_re_dotProduct_le {H : Matrix κ κ 𝕜} (hH 
   -- `T` maps coordinates in the negative eigenvectors of `H` to vectors where `G` is negative
   let T := C ∘ₗ (hH.eigenColumns (hH.eigenvalues · < 0)).mulVecLin
   have hneg (c) (hc : c ≠ 0) : RCLike.re (star (T c) ⬝ᵥ G *ᵥ T c) < 0 := by
-    refine (h _).trans_lt ?_
-    rw [mulVecLin_apply, re_star_dotProduct_mulVec_eigenColumns]
-    obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
-    exact sum_neg' (fun j _ ↦ mul_nonpos_of_nonpos_of_nonneg j.property.le (sq_nonneg _))
-      ⟨i, mem_univ _, mul_neg_of_neg_of_pos i.property (pow_pos (norm_pos_iff.2 hi) 2)⟩
+    exact (h _).trans_lt (hH.re_dotProduct_neg_eigenColumns hc)
   have hT : Function.Injective T := LinearMap.ker_eq_bot.1 <| LinearMap.ker_eq_bot'.2 fun c hc ↦ by
     by_contra h0
     simpa [hc] using hneg c h0
@@ -409,13 +413,35 @@ theorem card_neg_eigenvalues_conjTranspose_mul_mul (hG : G.IsHermitian) {B : Mat
     #{i | (isHermitian_conjTranspose_mul_mul B hG).eigenvalues i < 0} =
       #{i | hG.eigenvalues i < 0} := by
   have hform (v : ι → 𝕜) :
-      star (B *ᵥ v) ⬝ᵥ G *ᵥ (B *ᵥ v) = star v ⬝ᵥ (Bᴴ * G * B) *ᵥ v := by
-    rw [Matrix.mul_assoc, star_dotProduct_conjTranspose_mul_mulVec, mulVec_mulVec]
+      star (B *ᵥ v) ⬝ᵥ G *ᵥ (B *ᵥ v) = star v ⬝ᵥ (Bᴴ * G * B) *ᵥ v :=
+    (star_dotProduct_conjTranspose_mul_mul_mulVec B G B v v).symm
   refine le_antisymm (card_neg_eigenvalues_le_of_re_dotProduct_le _ hG B.mulVecLin fun v ↦ ?_)
     (card_neg_eigenvalues_le_of_re_dotProduct_le hG _ B⁻¹.mulVecLin fun v ↦ ?_)
   · rw [mulVecLin_apply, hform]
   · rw [mulVecLin_apply, ← hform, mulVec_mulVec, B.mul_nonsing_inv ((isUnit_iff_isUnit_det B).1 hB),
       one_mulVec]
+
+open Finset in
+/-- Adding an identity block to a real symmetric matrix preserves its negative index. -/
+theorem card_neg_eigenvalues_extendByOne {M : Matrix ι ι ℝ} (hM : M.IsHermitian) (f : ι ↪ κ) :
+    #{i | (isHermitian_iff_isSymm.2 ((isHermitian_iff_isSymm.1 hM).extendByOne
+      (f := f))).eigenvalues i < 0} = #{i | hM.eigenvalues i < 0} := by
+  have hE : (extendByOne f M).IsHermitian :=
+    isHermitian_iff_isSymm.2 (isHermitian_iff_isSymm.1 hM).extendByOne
+  refine le_antisymm
+    (hE.card_neg_eigenvalues_le_of_re_dotProduct_le hM (LinearMap.funLeft ℝ ℝ f) fun v ↦ ?_)
+    (hM.card_neg_eigenvalues_le_of_re_dotProduct_le hE
+      (Function.ExtendByZero.linearMap ℝ ℝ f) fun w ↦ ?_)
+  · have hd : (0 : κ → ℝ) ≤ (Set.range f)ᶜ.indicator 1 := by
+      intro x
+      simp [Set.indicator_apply]
+      split <;> simp
+    simp only [star_trivial, RCLike.re_to_real, dotProduct_extendByOne_mulVec]
+    exact le_add_of_nonneg_right (by
+      simpa only [star_trivial] using (PosSemidef.diagonal hd).dotProduct_mulVec_nonneg v)
+  · have h := star_dotProduct_submatrix_mulVec f.injective (extendByOne f M) w
+    rw [submatrix_extendByOne] at h
+    exact (congrArg RCLike.re h.symm).le
 
 end Comparison
 

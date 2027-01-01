@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.ColinDeVerdiere
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.ColinDeVerdiere.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
-import TauCeti.Algebra.Lie.GeneralLinear.Embedding
+import TauCeti.Data.Matrix.Mul
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
-import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
+import TauCeti.LinearAlgebra.Matrix.Block.Extend
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -237,69 +236,20 @@ section Extension
 
 variable [Fintype W] [DecidableEq W] {M : Matrix W W ℝ} {f : W ↪ V}
 
-/-- The matrix with `M a b` at `(f a, f b)`, with `1` at the diagonal entries outside the range of
-`f`, and with `0` elsewhere. -/
-private noncomputable def extendByOne (f : W ↪ V) (M : Matrix W W ℝ) : Matrix V V ℝ :=
-  TauCeti.glEmbedding ℝ f M + diagonal ((Set.range f)ᶜ.indicator 1)
-
-private theorem extendByOne_apply_apply (a b : W) : extendByOne f M (f a) (f b) = M a b := by
-  simp [extendByOne, diagonal_apply]
-
-private theorem extendByOne_apply_of_notMem {x : V} (hx : x ∉ Set.range f) (y : V) :
-    extendByOne f M x y = (1 : Matrix V V ℝ) x y := by
-  rw [extendByOne, Matrix.add_apply,
-    TauCeti.glEmbedding_apply_apply_of_notMem_range_left f M hx, zero_add, diagonal_apply,
-    Matrix.one_apply, Set.indicator_of_mem (Set.mem_compl hx), Pi.one_apply]
-
-private theorem isSymm_extendByOne (hM : M.IsSymm) : (extendByOne f M).IsSymm := by
-  refine IsSymm.add ?_ (isSymm_diagonal _)
-  simpa [TauCeti.glEmbedding_apply] using hM.mul_mul_transpose ((1 : Matrix V V ℝ).submatrix id f)
-
-/-- The quadratic form of the extension. -/
-private theorem dotProduct_extendByOne_mulVec (v : V → ℝ) : v ⬝ᵥ extendByOne f M *ᵥ v =
-    (v ∘ f) ⬝ᵥ M *ᵥ (v ∘ f) + ∑ x, (Set.range f)ᶜ.indicator 1 x * v x ^ 2 := by
-  have h : (1 : Matrix V V ℝ).submatrix f id *ᵥ v = v ∘ f := by
-    ext a
-    simp [mulVec, dotProduct, Matrix.one_apply]
-  have h' : v ᵥ* (1 : Matrix V V ℝ).submatrix id f = v ∘ f := by
-    ext a
-    simp [vecMul, dotProduct, Matrix.one_apply]
-  rw [extendByOne, add_mulVec, dotProduct_add, TauCeti.glEmbedding_apply, ← mulVec_mulVec, h,
-    ← mulVec_mulVec, dotProduct_mulVec, h', dotProduct]
-  congr 1
-  refine sum_congr rfl fun x _ ↦ ?_
-  rw [mulVec_diagonal]
-  ring
-
-private theorem rank_extendByOne_le : (extendByOne f M).rank + Fintype.card W ≤
-    M.rank + Fintype.card V := by
-  classical
-  have h1 : (TauCeti.glEmbedding ℝ f M).rank ≤ M.rank := by
-    rw [TauCeti.glEmbedding_apply]
-    exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
-  have h2 := rank_diagonal_indicator_one (K := ℝ) (Set.range f)ᶜ
-  rw [Fintype.card_compl_set, Set.card_range_of_injective f.injective] at h2
-  have h3 := rank_add_le (TauCeti.glEmbedding ℝ f M) (diagonal ((Set.range f)ᶜ.indicator 1))
-  have h4 := Fintype.card_le_of_embedding f
-  rw [extendByOne]
-  omega
-
 private theorem hasStrongArnold_extendByOne (h : H.HasStrongArnold M) :
     (H.map f).HasStrongArnold (extendByOne f M) := by
   refine hasStrongArnold_iff.2 fun X hX hd he h0 ↦ ?_
   -- the rows of `X` outside the range vanish
   have hrow {x : V} (hx : x ∉ Set.range f) (y : V) : X x y = 0 := by
     have h1 : (extendByOne f M * X) x y = ((1 : Matrix V V ℝ) * X) x y := by
-      simp only [Matrix.mul_apply, extendByOne_apply_of_notMem hx]
+      simp only [Matrix.mul_apply, extendByOne_apply_of_notMem_range_left hx]
     rw [← Matrix.one_mul X, ← h1, h0, Matrix.zero_apply]
   have hsub : X.submatrix f f = 0 := by
     refine hasStrongArnold_iff.1 h _ (hX.submatrix f) (fun a ↦ hd _)
       (fun a b hab ↦ he _ _ (map_adj_apply.2 hab)) ?_
-    ext a b
-    refine Eq.trans ?_ (congrFun (congrFun h0 (f a)) (f b))
-    rw [Matrix.mul_apply, Matrix.mul_apply]
-    exact Fintype.sum_of_injective f f.injective _ _ (fun z hz ↦ by rw [hrow hz, mul_zero])
-      fun c ↦ by rw [extendByOne_apply_apply, submatrix_apply]
+    have hmul := submatrix_mul_of_injective_right (extendByOne f M) X f f f f.injective
+      (fun j k hj ↦ Classical.byContradiction fun h ↦ hj (hrow h _))
+    simpa [h0] using hmul.symm
   ext x y
   by_cases hx : x ∈ Set.range f
   · by_cases hy : y ∈ Set.range f
@@ -311,9 +261,10 @@ private theorem hasStrongArnold_extendByOne (h : H.HasStrongArnold M) :
 
 private theorem isGeneralizedLaplacian_extendByOne (hM : H.IsGeneralizedLaplacian M) :
     (H.map f).IsGeneralizedLaplacian (extendByOne f M) where
-  isHermitian := isHermitian_iff_isSymm.2 (isSymm_extendByOne hM.isSymm)
+  isHermitian := isHermitian_iff_isSymm.2 (hM.isSymm.extendByOne)
   neg_of_adj := by
-    rintro _ _ ⟨-, a, b, hab, rfl, rfl⟩
+    intro x y h
+    obtain ⟨a, b, hab, rfl, rfl⟩ := (map_adj f H x y).1 h
     rw [extendByOne_apply_apply]
     exact hM.neg_of_adj hab
   eq_zero_of_not_adj x y hxy h := by
@@ -323,9 +274,8 @@ private theorem isGeneralizedLaplacian_extendByOne (hM : H.IsGeneralizedLaplacia
         obtain ⟨b, rfl⟩ := hy
         rw [extendByOne_apply_apply]
         exact hM.eq_zero_of_not_adj (fun h ↦ hxy (congrArg f h)) (map_adj_apply.not.1 h)
-      · rw [← (isSymm_extendByOne hM.isSymm).apply, extendByOne_apply_of_notMem hy,
-          Matrix.one_apply_ne' hxy]
-    · rw [extendByOne_apply_of_notMem hx, Matrix.one_apply_ne hxy]
+      · rw [extendByOne_apply_of_notMem_range_right _ hy, Matrix.one_apply_ne hxy]
+    · rw [extendByOne_apply_of_notMem_range_left hx, Matrix.one_apply_ne hxy]
 
 /-- Extending a Colin de Verdière matrix of `H` by ones on the diagonal gives one of the image of
 `H` under an embedding of its vertices. -/
@@ -336,27 +286,7 @@ private theorem extendByOne_mem_colinDeVerdiereMatrices (hM : M ∈ H.colinDeVer
   have hL' := isGeneralizedLaplacian_extendByOne (f := f) hL
   refine (mem_colinDeVerdiereMatrices_iff hL'.isHermitian).2
     ⟨hL', ?_, hasStrongArnold_extendByOne hs⟩
-  rw [← h1]
-  refine le_antisymm
-    (hL'.isHermitian.card_neg_eigenvalues_le_of_re_dotProduct_le hL.isHermitian
-      (LinearMap.funLeft ℝ ℝ f) fun v ↦ ?_)
-    (hL.isHermitian.card_neg_eigenvalues_le_of_re_dotProduct_le hL'.isHermitian
-      (Function.ExtendByZero.linearMap ℝ ℝ f) fun w ↦ ?_)
-  · simp only [star_trivial, RCLike.re_to_real, dotProduct_extendByOne_mulVec]
-    refine le_add_of_nonneg_right (sum_nonneg fun x _ ↦ mul_nonneg ?_ (sq_nonneg _))
-    rw [Set.indicator_apply]
-    split_ifs <;> simp
-  · have hw : Function.ExtendByZero.linearMap ℝ ℝ f w ∘ f = w := by
-      ext a
-      simp [f.injective.extend_apply]
-    have h0 : ∑ x, (Set.range f)ᶜ.indicator 1 x *
-        Function.ExtendByZero.linearMap ℝ ℝ f w x ^ 2 = 0 := by
-      refine sum_eq_zero fun x _ ↦ ?_
-      by_cases hx : x ∈ Set.range f
-      · simp [hx]
-      · simp [Function.extend_apply' w (0 : V → ℝ) x hx]
-    simp only [star_trivial, RCLike.re_to_real, dotProduct_extendByOne_mulVec, hw, h0, add_zero,
-      le_refl]
+  exact (hL.isHermitian.card_neg_eigenvalues_extendByOne f).trans h1
 
 /-- **Subgraphs**: if `G` contains a copy of `H`, that is, if there is an injective homomorphism
 from `H` to `G`, then `μ(H) ≤ μ(G)`. -/

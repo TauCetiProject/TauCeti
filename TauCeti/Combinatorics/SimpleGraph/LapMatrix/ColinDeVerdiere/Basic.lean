@@ -83,8 +83,7 @@ theorem hasStrongArnold_iff : G.HasStrongArnold M ↔
 theorem HasStrongArnold.of_isUnit [DecidableEq V] (hM : IsUnit M) : G.HasStrongArnold M :=
   fun _ _ _ _ h ↦ hM.mul_right_eq_zero.1 h
 
-/-- The strong Arnold hypothesis relative to a graph implies it relative to every graph with more
-edges on the same vertices. -/
+/-- Adding edges on the same vertex set preserves the strong Arnold hypothesis. -/
 theorem HasStrongArnold.mono {G₁ G₂ : SimpleGraph V} (h : G₁ ≤ G₂) (hM : G₁.HasStrongArnold M) :
     G₂.HasStrongArnold M :=
   fun X hX hd he ↦ hM X hX hd fun x y hxy ↦ he x y (h hxy)

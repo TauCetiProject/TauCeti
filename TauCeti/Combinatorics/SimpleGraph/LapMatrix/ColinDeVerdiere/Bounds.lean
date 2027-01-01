@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.ColinDeVerdiere
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.ColinDeVerdiere.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.QuadraticForm
