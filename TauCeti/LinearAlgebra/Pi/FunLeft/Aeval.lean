@@ -12,8 +12,7 @@ public import Mathlib.Order.Filter.Tendsto
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Order.Filter.Germ.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.End.Aeval

@@ -152,6 +152,7 @@ theorem minusculeDiag_mul_diagonal_zpow (π : Kˣ) {n : ℕ} (j : ℕ) (e : Fin 
 
 /-- Stabilization carries `diag(π^{(j)}, 1^{(m - j)})` to `diag(π^{(j)}, 1^{(n - j)})` for
 `j ≤ m ≤ n`. -/
+@[simp]
 theorem stabilizeGL_minusculeDiag (π : Kˣ) {m n j : ℕ} (h : m ≤ n) (hj : j ≤ m) :
     stabilizeGL K h (minusculeDiag π m j) = minusculeDiag π n j := by
   rw [minusculeDiag, minusculeDiag, stabilizeGL_diagonal]
