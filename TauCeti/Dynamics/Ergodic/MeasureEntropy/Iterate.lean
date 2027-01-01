@@ -23,8 +23,8 @@ For the iterate, the length-`m` itinerary under `T^[k]` of the length-`k` itiner
 label `a` one has `h_μ(T^[k], join_k a) = k * h_μ(T, a)`; and for `k > 0` the label `a` is a
 coarsening of `join_k a`. For `k = 0` the itinerary `join_k a` is constant. For the inverse and
 `n > 0`, the length-`n` itinerary under `T.symm`, composed with `T^[n - 1]`, is the length-`n`
-itinerary under `T` read backwards, so every label, measurable or not, has the same entropy rate under `T`
-and `T.symm`.
+itinerary under `T` read backwards, so every label, measurable or not, has the same entropy rate
+under `T` and `T.symm`.
 
 ## Main results
 
