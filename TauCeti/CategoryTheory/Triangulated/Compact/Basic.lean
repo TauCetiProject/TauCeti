@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.ObjectProperty.Coyoneda
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.CategoryTheory.Triangulated.CoproductTriangle
@@ -291,12 +292,6 @@ theorem sigmaComparisonAddHom_surjective_obj₂ (G : T) {J : Type*} (Δ : J → 
   classical
   intro f
   obtain ⟨c, hc⟩ := h₃ (f ≫ Limits.Sigma.map fun j ↦ (Δ j).mor₂)
-  have hπ (j : J) : Sigma.π (fun j ↦ (Δ j).obj₂) j ≫ (Δ j).mor₂ =
-      Limits.Sigma.map (fun j ↦ (Δ j).mor₂) ≫ Sigma.π (fun j ↦ (Δ j).obj₃) j := by
-    refine Sigma.hom_ext _ _ fun k ↦ ?_
-    rcases eq_or_ne k j with rfl | hk
-    · simp
-    · simp [Sigma.ι_π_of_ne_assoc _ hk, Sigma.ι_π_of_ne _ hk]
   -- The components of `f` in the support of `c` account for the image of `f` in the third vertices.
   let d := ∑ j ∈ c.support, DirectSum.of (fun j ↦ G ⟶ (Δ j).obj₂) j
     (f ≫ Sigma.π (fun j ↦ (Δ j).obj₂) j)
@@ -306,7 +301,7 @@ theorem sigmaComparisonAddHom_surjective_obj₂ (G : T) {J : Type*} (Δ : J → 
     simp only [d, map_sum, sigmaComparisonAddHom_of, Preadditive.sum_comp]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hcj : c j = (f ≫ Sigma.π (fun j ↦ (Δ j).obj₂) j) ≫ (Δ j).mor₂ := by
-      rw [← sigmaComparisonAddHom_comp_π G _ c j, hc, Category.assoc, Category.assoc, hπ]
+      rw [← sigmaComparisonAddHom_comp_π G _ c j, hc, Category.assoc, Category.assoc, Sigma.map_π]
     rw [hcj]
     simp only [Category.assoc, Sigma.ι_map]
   -- The remainder comes from the first vertices.
