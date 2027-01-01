@@ -131,10 +131,7 @@ variable (hpow hπ hc hr hs) in
 /-- The **Teichmüller map** `a ↦ [a]`, as a multiplicative map from `A` to `B_[r,s]`. -/
 noncomputable def teichmullerHom : A →*₀ B where
   __ := (algebraMap Wᵇ B : Wᵇ →* B).comp τ
-  map_zero' := by
-    have h := teichmullerMonomial_zero_right (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
-      (hs := hs) 0
-    rwa [teichmullerMonomial_zero_left] at h
+  map_zero' := by simp [← teichmullerMonomial_zero_left]
 
 /-- The defining equation of the Teichmüller map. -/
 @[simp]

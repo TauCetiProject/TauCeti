@@ -41,6 +41,13 @@ increase with `ρ` if `i ≥ 0` and decrease with `ρ` if `i ≤ 0`, independent
   `f(a) c ^ (i / ρ)`; `TauCeti.RamifiedWittVector.circleAbs_teichmuller`,
   `TauCeti.RamifiedWittVector.circleAbs_algebraMap_self`: it is `f(a)` on `[a]` and `c ^ (1 / ρ)`
   on `π`.
+* `TauCeti.RamifiedWittVector.circleAbs_algebraMap`: on bounded vectors, the absolute value is a
+  power of the Gauss norm.
+* `TauCeti.RamifiedWittVector.circleAbs_intervalRingRestrict`,
+  `TauCeti.RamifiedWittVector.circleAbs_intervalRingFrobenius`,
+  `TauCeti.RamifiedWittVector.circleAbs_intervalRingMap`: the absolute values under restriction, the
+  Frobenius and isometric maps of coefficient algebras;
+  `TauCeti.RamifiedWittVector.circleAbs_intervalRingMap_le`: the inequality for contractive maps.
 * `TauCeti.RamifiedWittVector.isNonarchimedean_circleAbs`: the absolute values are nonarchimedean.
 * `TauCeti.RamifiedWittVector.norm_eq_max_circleAbs_rpow`: the norm of `B_[r,s]` is the maximum of
   the absolute values at the endpoints, raised to the powers `r` and `s`.
@@ -67,6 +74,7 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   {F : Type*} [FunLike F A ℝ] [MulRingSeminormClass F A ℝ] {f : F} {c r s : ℝ}
   {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
 
+local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
 /-- The bounded ramified Witt vectors. -/
@@ -141,6 +149,48 @@ theorem isNonarchimedean_circleAbs (ρ : Icc r s) :
     IsNonarchimedean (circleAbs ρ : AbsoluteValue B ℝ) :=
   AbsoluteValue.isNonarchimedean_comp (AbsoluteValue.isNonarchimedean_nonarchRpow _ _ _)
     (injective_coe_intervalRingRestrict ρ)
+
+/-- On bounded vectors, the absolute value is the Gauss norm with exponent `ρ`, raised to the power
+`1 / ρ`. -/
+theorem circleAbs_algebraMap (ρ : Icc r s) (x : Wᵇ) :
+    circleAbs ρ (algebraMap Wᵇ B x) = gaussNorm f c ρ (x : W A) ^ (ρ : ℝ)⁻¹ := by
+  rw [circleAbs_def, AlgHom.commutes, norm_algebraMap_intervalRing, max_self]
+
+/-- **The Frobenius** `B_[q r, q s] → B_[r,s]` raises the absolute values to the power `q` and
+divides the exponents by `q`. -/
+@[simp]
+theorem circleAbs_intervalRingFrobenius (ρ : Icc r s) (x : IntervalRing hpow hπ hc
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) :
+    circleAbs ρ (intervalRingFrobenius hpow hπ hc hr hs x) =
+      circleAbs ⟨q * ρ, mul_le_mul_of_nonneg_left ρ.property.1 (Nat.cast_nonneg _),
+        mul_le_mul_of_nonneg_left ρ.property.2 (Nat.cast_nonneg _)⟩ x ^ q := by
+  have hq : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  rw [circleAbs_def, circleAbs_def, intervalRingRestrict_intervalRingFrobenius,
+    norm_intervalRingFrobenius, ← Real.rpow_mul_natCast (norm_nonneg _), mul_inv_rev,
+    inv_mul_cancel_right₀ hq]
+
+section Map
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [MulRingSeminormClass F' A' ℝ] {f' : F'} {hpow' : IsPowMul f'} {hπ' : algebraMap O A' π = 0}
+  {g : A →ₐ[O] A'}
+
+/-- A contractive map of coefficient algebras does not increase the absolute values. -/
+theorem circleAbs_intervalRingMap_le (hg : ∀ a, f' (g a) ≤ f a) (ρ : Icc r s) (x : B) :
+    circleAbs ρ (intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg x) ≤ circleAbs ρ x := by
+  rw [circleAbs_def, circleAbs_def, ← intervalRingMap_intervalRingRestrict]
+  exact Real.rpow_le_rpow (norm_nonneg _) (norm_intervalRingMap_le hg _)
+    (inv_pos.2 (hr.trans_le ρ.property.1)).le
+
+/-- An isometric map of coefficient algebras preserves the absolute values. -/
+@[simp]
+theorem circleAbs_intervalRingMap (h : ∀ a, f' (g a) = f a) (ρ : Icc r s) (x : B) :
+    circleAbs ρ (intervalRingMap hpow hπ hc hr hs hpow' hπ' g (fun a ↦ (h a).le) x) =
+      circleAbs ρ x := by
+  rw [circleAbs_def, circleAbs_def, ← intervalRingMap_intervalRingRestrict, norm_intervalRingMap h]
+
+end Map
 
 /-- **The absolute value of a Teichmüller monomial** `πⁱ [a]` is `f(a) c ^ (i / ρ)`. -/
 @[simp]

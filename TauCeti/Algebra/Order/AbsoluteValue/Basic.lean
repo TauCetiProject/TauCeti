@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
-public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.FieldSimp
@@ -32,11 +31,6 @@ costs only the factor `c` (`AbsoluteValue.apply_sub_div_mul_le`), and a maximizi
 
 The largest absolute value `⨆ i, v (f i)` of a finite nonzero family is attained at a nonzero member
 (`AbsoluteValue.exists_ne_zero_and_apply_eq_ciSup`).
-
-For nonarchimedean functions, such as nonarchimedean absolute values, there are forms of the
-ultrametric inequality for differences (`IsNonarchimedean.sub_le_max`,
-`IsNonarchimedean.sub_eq_left_of_lt`) and for finite sums with a given bound of the terms
-(`IsNonarchimedean.apply_sum_le_of_forall_le`).
 -/
 
 public section
@@ -131,27 +125,3 @@ theorem exists_ne_zero_and_apply_eq_ciSup {ι R S : Type*} [Finite ι] [Semiring
   exact ⟨i, v.pos_iff.mp ((v.pos hj).trans_le (hi ▸ Finite.le_ciSup (fun i ↦ v (f i)) j)), hi⟩
 
 end AbsoluteValue
-
-namespace IsNonarchimedean
-
-variable {α R : Type*} [LinearOrder R] {f : α → R}
-
-/-- The ultrametric inequality for a difference. -/
-theorem sub_le_max [AddGroup α] (hf : IsNonarchimedean f) (f_neg : ∀ a, f (-a) = f a) (a b : α) :
-    f (a - b) ≤ max (f a) (f b) := by
-  simpa only [sub_eq_add_neg, f_neg] using hf a (-b)
-
-/-- Subtracting an element with a smaller value does not change the value. -/
-theorem sub_eq_left_of_lt [AddGroup α] (hf : IsNonarchimedean f) (f_neg : ∀ a, f (-a) = f a)
-    {a b : α} (h : f b < f a) : f (a - b) = f a := by
-  rw [sub_eq_add_neg]
-  exact hf.add_eq_left_of_lt f_neg (by rwa [f_neg])
-
-/-- The ultrametric inequality for a finite sum: a common bound of the values of the terms, and of
-the value at `0`, is a bound of the value of the sum. -/
-theorem apply_sum_le_of_forall_le [AddCommMonoid α] (hf : IsNonarchimedean f) {ι : Type*}
-    {s : Finset ι} {g : ι → α} {M : R} (h0 : f 0 ≤ M) (h : ∀ i ∈ s, f (g i) ≤ M) :
-    f (∑ i ∈ s, g i) ≤ M :=
-  sum_induction g (f · ≤ M) (fun _ _ ha hb ↦ (hf _ _).trans (max_le ha hb)) h0 h
-
-end IsNonarchimedean

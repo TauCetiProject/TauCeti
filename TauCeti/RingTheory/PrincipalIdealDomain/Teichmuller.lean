@@ -11,10 +11,10 @@ public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.PrincipalIdealDomain
 
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Units.Hom
-import TauCeti.Algebra.Order.AbsoluteValue.Basic
+import TauCeti.Algebra.Order.Ring.IsNonarchimedean
 import TauCeti.Data.Finset.Jumps
 import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 
@@ -24,12 +24,19 @@ import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 Let `R` be a commutative ring with a unit `u` and a multiplicative map `τ : K → R` from a field `K`,
 such as the Teichmüller map of a ring of Witt vectors over `K`. We give a criterion for `R` to be a
 principal ideal ring. Its assumptions say that `R` looks like the ring of functions on a closed
-annulus with parameter `u`: there are two nonarchimedean absolute values `v` and `w` of `R`, one
-for each boundary circle, which agree on the `τ(a)`; and for the topology of the single norm
-`x ↦ max (v x) (w x)`, the finite sums of monomials `uⁱ τ(a)` with `i ∈ ℤ` are dense and principal
-ideals are closed. The map `τ` need not be additive. It is enough that the defect
-`τ(a) - τ(b) - τ(a - b)` has absolute value at most `|u| max(|τ(a)|, |τ(b)|)`, for `v` and for `w`,
-as for Teichmüller representatives.
+annulus with parameter `u`. There are two nonarchimedean absolute values `v` and `w` of `R`, one
+for each boundary circle, with the following properties.
+
+* `|u| < 1`, for `v` and for `w`.
+* No term of a finite sum `∑ᵢ uⁱ τ(aᵢ)` with `i ∈ ℤ` is larger than the sum, for `v` and for `w`.
+* The map `τ` need not be additive, but the defect `τ(a) - τ(b) - τ(a - b)` has absolute value at
+  most `|u| max(|τ(a)|, |τ(b)|)`, for `v` and for `w`, as for Teichmüller representatives.
+* `v` and `w` agree on the `τ(a)`.
+* For the topology of the single norm `x ↦ max (v x) (w x)`, the finite sums of monomials `uⁱ τ(a)`
+  are dense and principal ideals are closed.
+
+The first three properties concern a single absolute value and are collected in
+`Units.IsTeichmullerAbs`.
 
 ## The proof
 
@@ -319,15 +326,13 @@ private theorem exists_isLed_sub_mul (hv : IsTeichmullerAbs u τ v) (hw : IsTeic
     (hd : SumsDense u τ v w) {e : ℤ} (he : e = 1 ∨ e = -1) (k : ℕ)
     (hvw : ∀ i a, 0 ≤ e * i → w (t i a) ≤ v (t i a))
     (hy : IsLed u τ v {i | e * i < 0} δ 1 (y - 1)) (hM : 0 < M) (hx : v x ≤ M) :
-    ∃ q, v q ≤ M ∧ IsLed u τ w {i | k ≤ e * i} δ M q ∧
-      IsLed u τ v {i | e * i < k} δ M (x - q * y) := by
+    ∃ q, IsLed u τ w {i | k ≤ e * i} δ M q ∧ IsLed u τ v {i | e * i < k} δ M (x - q * y) := by
   have hee (i : ℤ) : e * (e * i) = i := by rcases he with rfl | rfl <;> ring
-  have key (n : ℕ) : ∀ x, IsLed u τ v {i | e * i < k + n} δ M x → ∃ q, v q ≤ M ∧
-      IsLed u τ w {i | k ≤ e * i} δ M q ∧ IsLed u τ v {i | e * i < k} δ M (x - q * y) := by
+  have key (n : ℕ) : ∀ x, IsLed u τ v {i | e * i < k + n} δ M x →
+      ∃ q, IsLed u τ w {i | k ≤ e * i} δ M q ∧ IsLed u τ v {i | e * i < k} δ M (x - q * y) := by
     induction n with
     | zero =>
-      exact fun x hx ↦ ⟨0, by simpa using hM.le, .of_le hδ1 hM.le (by simpa using by positivity),
-        by simpa using hx⟩
+      exact fun x hx ↦ ⟨0, .of_le hδ1 hM.le (by simpa using by positivity), by simpa using hx⟩
     | succ n ih =>
       rintro x ⟨hxM, d, hdJ, hxd⟩
       obtain ⟨j, hj⟩ : ∃ j, e * j = k + n := ⟨e * (k + n), hee _⟩
@@ -347,10 +352,10 @@ private theorem exists_isLed_sub_mul (hv : IsTeichmullerAbs u τ v) (hw : IsTeic
           simp only [mem_singleton_iff, mem_ofPred_eq] at hi hl ⊢
           rw [hi, mul_add]
           omega
-      obtain ⟨q, hqv, hqw, h⟩ := ih (x - t j (d j) * y) (by
+      obtain ⟨q, hqw, h⟩ := ih (x - t j (d j) * y) (by
         rw [show x - t j (d j) * y = x - t j (d j) - t j (d j) * (y - 1) by ring]
         exact .sub hv hδv hδ1 h1 (by rwa [mul_one] at h2))
-      refine ⟨t j (d j) + q, (hv.isNonarchimedean _ _).trans (max_le hq hqv), ?_, ?_⟩
+      refine ⟨t j (d j) + q, ?_, ?_⟩
       · exact .add hw hδw hδ1 (.monomial hδ0.le (by simp [hj]) ((hvw j _ (by omega)).trans hq)) hqw
       · rwa [add_mul, ← sub_sub]
   obtain ⟨d, hdx, -⟩ := hd x (δ * M) (mul_pos hδ0 hM)
@@ -415,7 +420,7 @@ private theorem exists_isLed_lt (hv : IsTeichmullerAbs u τ v) (hw : IsTeichmull
     | zero => exact ⟨0, by simpa using hδM, by simp⟩
     | succ n ih =>
       obtain ⟨q, hq, hqv⟩ := ih
-      obtain ⟨q', -, hq'w, hq'⟩ := exists_isLed_sub_mul hv hw hδv hδw hδ0 hδ1.le hd he k hvw hy
+      obtain ⟨q', hq'w, hq'⟩ := exists_isLed_sub_mul hv hw hδv hδw hδ0 hδ1.le hd he k hvw hy
         (mul_pos (pow_pos hδ0 n) hv0) hqv
       have h : w ((q + q') * y) ≤ δ * M := by
         rw [add_mul]
@@ -504,7 +509,7 @@ private theorem exists_isLed_and_isLed (hM : 0 < M) (hxv : v x ≤ M)
   have hδ0 : 0 < δ := (v.pos u.ne_zero).trans_le hδv
   have hδw := huv.trans hδv
   have hinv := unitMonomial_mul_unitMonomial_neg_inv (u := u) (τ := τ) m hb
-  obtain ⟨q₁, -, hq₁, h₁⟩ := exists_isLed_sub_mul hv hw hδv hδw hδ0 hδ1.le hd (.inl rfl) 0
+  obtain ⟨q₁, hq₁, h₁⟩ := exists_isLed_sub_mul hv hw hδv hδw hδ0 hδ1.le hd (.inl rfl) 0
     (fun i a hi ↦ apply_unitMonomial_le_of_nonneg huv hτ (by omega) a)
     (hy.mono fun i ↦ by simp) hM hxv
   have hx₁ : w (t m b * (x - q₁ * y)) ≤ M := by
@@ -515,7 +520,7 @@ private theorem exists_isLed_and_isLed (hM : 0 < M) (hxv : v x ≤ M)
     rw [map_mul]
     refine (mul_le_mul_of_nonneg_left h (w.nonneg _)).trans_eq ?_
     rw [← mul_assoc, ← map_mul, hinv, w.map_one, one_mul]
-  obtain ⟨q₂, -, hq₂, h₂⟩ := exists_isLed_sub_mul hw hv hδw hδv hδ0 hδ1.le
+  obtain ⟨q₂, hq₂, h₂⟩ := exists_isLed_sub_mul hw hv hδw hδv hδ0 hδ1.le
     hd.symm (.inr rfl) 1
     (fun i a hi ↦ apply_unitMonomial_le_of_nonpos huv hτ (by omega) a)
     (y := t m b * y) (hgy.mono fun i ↦ by simp) hM hx₁
