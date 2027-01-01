@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.LocalField.Basic
-public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
+public import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
@@ -45,6 +44,9 @@ series.
 
 ## Main results
 
+* `Representation.IsInvariantSesqForm.isWhittakerGeneric_smoothDual_iff`: if `v ↦ B v` is a
+  bijection onto the smooth dual for an invariant sesquilinear form `B`, the smooth dual is generic
+  for the conjugate of `ψ` if and only if `ρ` is generic for `ψ`.
 * `Representation.rank_whittakerFunctionals_le_one_of_isWhittakerGeneric_smoothDual`: uniqueness if
   the smooth dual is generic.
 * `Representation.rank_whittakerFunctionals_le_one_of_isInvariantSesqForm`: uniqueness for
@@ -66,6 +68,23 @@ public section
 open Matrix Module TauCeti TauCeti.HaarMeasureWithValues TauCeti.UpperUnitriangularGroup
 
 namespace Representation
+
+/-- **Genericity of the smooth dual of a unitary representation.** Let `ρ` be a smooth
+representation of `GLₙ₊₁(R)` with an invariant sesquilinear form `B` for which `v ↦ B v` is a
+bijection onto the smooth dual, as for a nonzero form on an irreducible admissible representation
+(`Representation.IsInvariantSesqForm.toSmoothDual_bijective`). Then the smooth dual is generic for
+the conjugate `ψ'` of a character `ψ` if and only if `ρ` is generic for `ψ`. -/
+theorem IsInvariantSesqForm.isWhittakerGeneric_smoothDual_iff {k R V : Type*} [CommRing k]
+    [StarRing k] [Ring R] [TopologicalSpace R] [IsTopologicalRing R] [AddCommGroup V] [Module k V]
+    {n : ℕ} {ρ : Representation k (GL (Fin (n + 1)) R) V} [IsSmooth ρ] {B : V →ₗ⋆[k] V →ₗ[k] k}
+    (hB : IsInvariantSesqForm ρ B) (hbij : Function.Bijective hB.toSmoothDual)
+    {ψ ψ' : AddChar R kˣ} (hψ : ∀ x, star (ψ x : k) = ψ' x) :
+    IsWhittakerGeneric (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ψ' ↔
+      ρ.IsWhittakerGeneric ψ := by
+  rw [isWhittakerGeneric_iff_ne_bot, isWhittakerGeneric_iff_ne_bot, whittakerFunctionals_def,
+    whittakerFunctionals_def]
+  refine (hB.charEigenspace_dual_smoothDual_eq_bot_iff hbij _ fun u ↦ ?_).not
+  simpa [adjacentChar_apply, AddChar.map_neg_eq_inv] using hψ (-_)
 
 section Field
 
@@ -104,16 +123,15 @@ theorem rank_whittakerFunctionals_le_one_of_isInvariantSesqForm [IsAlgClosed k] 
     (hB : IsInvariantSesqForm ρ B) (hB0 : B ≠ 0) (hψ : ψ ≠ 1)
     (hψ' : ∀ x, star (ψ x : k) = ((ψ x)⁻¹ : kˣ)) :
     Module.rank k (ρ.whittakerFunctionals ψ) ≤ 1 := by
-  have hG := GeneralLinear.hasCofinalUnitProOrder_of_charZero (A := k) F (Fin (n + 1))
-  obtain ⟨U₀, hU₀, h₀, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
-  rw [whittakerFunctionals_def]
-  exact rank_charEigenspace_dual_le_one_of_isInvariantSesqForm hG hρ hB hB0
-    (fun u ↦ by simpa [adjacentChar_apply] using hψ' _)
-    (fun u ↦ rightTranslation_apply_of_mem_commutator hU₀ h₀
-      (upperUnitriangularGroup_le_commutator (by simp) u.property))
-    (τ := GeneralLinearGroup.antitransposeHomeomorph F (n + 1))
-    (by simp [GeneralLinearGroup.antitranspose_mul])
-    fun T hl hr f ↦ apply_congrLeftₗ_antitransposeHomeomorph_eq hψ hl hr f
+  by_cases h : ρ.IsWhittakerGeneric ψ
+  · have hG := GeneralLinear.hasCofinalUnitProOrder_of_charZero (A := k) F (Fin (n + 1))
+    refine rank_whittakerFunctionals_le_one_of_isWhittakerGeneric_smoothDual hρ hψ
+      ((hB.isWhittakerGeneric_smoothDual_iff (hB.toSmoothDual_bijective hρ hG hB0) (ψ := ψ⁻¹)
+        (ψ' := ψ) fun x ↦ ?_).2 (isWhittakerGeneric_inv_iff.2 h))
+    rw [AddChar.inv_apply, AddChar.map_neg_eq_inv, ← hψ', star_star]
+  · rw [isWhittakerGeneric_iff_ne_bot, not_not] at h
+    rw [h, rank_bot]
+    exact zero_le_one
 
 end Field
 

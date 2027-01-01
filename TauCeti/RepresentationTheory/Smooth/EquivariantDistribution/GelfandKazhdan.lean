@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
-public import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
 public import TauCeti.RepresentationTheory.Smooth.Dual.Smoothing
 import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
 import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
-import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 
 /-!
 # The Gelfand–Kazhdan criterion for multiplicity one
@@ -46,9 +44,10 @@ open subgroups of `G`.
   linear forms `ℓ` are proportional.
 * `Representation.rank_charEigenspace_dual_le_one_of_forall_congrLeftₗ_eq`: the bound for the
   dimension.
-* `Representation.rank_charEigenspace_dual_le_one_of_isInvariantSesqForm`: for a unitary character
-  and a representation with a nonzero invariant sesquilinear form, for instance a unitary one, no
-  linear form on the smooth dual is needed.
+
+For a unitary character and a representation with a nonzero invariant sesquilinear form, for
+instance a unitary one, a nonzero `ℓ` gives the form `ℓ'` on the smooth dual, by
+`Representation.IsInvariantSesqForm.charEigenspace_dual_smoothDual_eq_bot_iff`.
 
 ## References
 
@@ -247,46 +246,5 @@ theorem rank_charEigenspace_dual_le_one_of_forall_congrLeftₗ_eq [IsAlgClosed k
       (Subtype.coe_ne_coe.2 hℓ₁) (hmem ℓ₁) (hmem ℓ₂)
     exact ⟨c, Subtype.ext hc.symm⟩
   · exact ⟨0, fun ℓ ↦ ⟨0, by rw [zero_smul, h ℓ]⟩⟩
-
-/-- **The Gelfand–Kazhdan criterion for unitary representations.** Let `τ` be an anti-automorphism
-of `G` which fixes every distribution on `G` that transforms by `χ` under left translation by `H`
-and by `χ⁻¹` under right translation, where `χ` is a unitary character of `H`. Let `ρ` be an
-irreducible admissible representation of `G` over an algebraically closed field with a nonzero
-invariant sesquilinear form. Then the linear forms `ℓ` on `ρ` with `ℓ (ρ(h) v) = χ(h) ℓ(v)` form a
-space of dimension at most one. No condition on the smooth dual is needed: it is the complex
-conjugate of `ρ`. The elements of `H` are supposed to preserve the Haar measures of `G` under right
-translation, which is automatic if `G` is unimodular, and the compact open subgroups of `G` of
-pro-order invertible in `k` to form a neighbourhood basis of `1`. -/
-theorem rank_charEigenspace_dual_le_one_of_isInvariantSesqForm [StarRing k] [IsAlgClosed k]
-    [IsAdmissible ρ] (hG : HasCofinalUnitProOrder k G) (hρ : ρ.IsIrreducible)
-    {B : V →ₗ⋆[k] V →ₗ[k] k} (hB : IsInvariantSesqForm ρ B) (hB0 : B ≠ 0)
-    {H : Subgroup G} {χ : H →* kˣ} (hχ : ∀ h, star (χ h : k) = ((χ h)⁻¹ : kˣ))
-    (hH : ∀ (h : H) (μ : HaarMeasureWithValues k G), rightTranslation k k G (h : G) μ = μ)
-    {τ : G ≃ₜ G} (hτ : ∀ x y, τ (x * y) = τ y * τ x)
-    (hT : ∀ T : compactlySupported k G k →ₗ[k] k,
-      (∀ (h : H) f, T (compactlySupportedRep k G G k (h : G) f) = χ h * T f) →
-      (∀ (h : H) f, T (compactlySupportedRightRep k G k (h : G) f) = ((χ h)⁻¹ : kˣ) * T f) →
-      ∀ f, T (compactlySupported.congrLeftₗ k k τ f) = T f) :
-    Module.rank k (charEigenspace (dual (ρ.comp H.subtype)) χ⁻¹) ≤ 1 := by
-  rcases eq_or_ne (charEigenspace (dual (ρ.comp H.subtype)) χ⁻¹) ⊥ with h | h
-  · rw [h, rank_bot]
-    exact zero_le_one
-  refine rank_charEigenspace_dual_le_one_of_forall_congrLeftₗ_eq hG hρ hH hτ hT ?_
-  obtain ⟨ℓ, hℓ, h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  -- `v ↦ B v` identifies `ρ` with `ρ^∨`, and `ℓ` gives the form `B v ↦ conj (ℓ v)` on `ρ^∨`
-  let e := LinearEquiv.ofBijective hB.toSmoothDual (hB.toSmoothDual_bijective hρ hG hB0)
-  let ℓ' : Dual k ρ.dual.smoothVectors.toSubmodule :=
-    (starRingEnd k).toSemilinearMap ∘ₛₗ (ℓ ∘ₛₗ e.symm.toLinearMap)
-  have hℓ' (v : V) : ℓ' (hB.toSmoothDual v) = star (ℓ v) := by
-    simp [ℓ', e, LinearEquiv.ofBijective_symm_apply_apply, starRingEnd_apply]
-  refine (Submodule.ne_bot_iff _).2 ⟨ℓ',
-    (mem_charEigenspace_dual_iff (V := ρ.dual.smoothVectors.toSubmodule) _ _).2 fun h x ↦ ?_,
-    fun h' ↦ h0 (LinearMap.ext fun v ↦ ?_)⟩
-  · obtain ⟨v, rfl⟩ := e.surjective x
-    have hv : ℓ (ρ (h : G) v) = χ h * ℓ v := by
-      simpa using (mem_charEigenspace_dual_iff _ _).1 hℓ h v
-    rw [LinearEquiv.ofBijective_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
-      ← hB.toSmoothDual_equivariant, hℓ', hℓ', ← hχ, hv, star_mul']
-  · rw [LinearMap.zero_apply, ← star_eq_zero, ← hℓ', h', LinearMap.zero_apply]
 
 end Representation

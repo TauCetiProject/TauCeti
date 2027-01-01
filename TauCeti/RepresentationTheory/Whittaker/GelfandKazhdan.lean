@@ -34,8 +34,9 @@ character `ψ_N(u) = ψ(u₀₁ + u₁₂ + ⋯)` of `N`. The theorem of Gelfand
 distribution on `GLₙ₊₁(F)` which transforms by `ψ_N` under left translation by `N`, and by the
 inverse of `ψ_N` under right translation, is invariant under the reflection of matrices in the
 antidiagonal, an anti-automorphism of `GLₙ₊₁(F)` which preserves `N`. It is the analytic input for
-the uniqueness of Whittaker models of irreducible admissible representations of `GLₙ₊₁(F)`, see
-`TauCeti.RepresentationTheory.Whittaker.Uniqueness`.
+the uniqueness of Whittaker models of irreducible admissible representations `ρ` of `GLₙ₊₁(F)`,
+which `TauCeti.RepresentationTheory.Whittaker.Uniqueness` deduces if the smooth dual of `ρ` is
+generic, or if `ψ` is unitary and `ρ` has a nonzero invariant sesquilinear form.
 
 The characters and the distributions may take values in any field of characteristic zero, and in any
 vector space over it. No continuity of `ψ` is needed: if the kernel of `ψ` is not

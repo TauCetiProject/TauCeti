@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
+public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
@@ -43,6 +44,9 @@ of `1`, as they do over `ℂ` for a locally profinite group.
 * `Representation.IsInvariantSesqForm.toSmoothDual_bijective`: for a nonzero form on an
   irreducible admissible representation, `v ↦ B v` is a bijection onto the smooth dual, if the
   compact open subgroups of invertible pro-order form a neighbourhood basis of `1`.
+* `Representation.IsInvariantSesqForm.charEigenspace_dual_smoothDual_eq_bot_iff`: if `v ↦ B v` is a
+  bijection onto the smooth dual, a character of a subgroup occurs in the linear forms on `ρ` if and
+  only if the conjugate character occurs in the linear forms on the smooth dual.
 
 ## References
 
@@ -87,6 +91,39 @@ theorem toSmoothDual_equivariant [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B) (
   Subtype.ext (hB.dual_apply g v).symm
 
 end SmoothDual
+
+section CommRing
+
+variable {R G V : Type*} [CommRing R] [StarRing R] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module R V] {ρ : Representation R G V}
+  {B : V →ₗ⋆[R] V →ₗ[R] R}
+
+/-- **Equivariant linear forms on the smooth dual.** Let `B` be an invariant sesquilinear form on a
+smooth representation `ρ` for which `v ↦ B v` is a bijection onto the smooth dual, let `H` be a
+group with a homomorphism to `G`, and let `χ` and `χ'` be conjugate characters of `H`, that is,
+`χ'(h) = star (χ(h))`. Then the smooth dual has a nonzero linear form on which `H` acts by `χ'` if
+and only if `ρ` has one on which `H` acts by `χ`. -/
+theorem charEigenspace_dual_smoothDual_eq_bot_iff [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B)
+    (hbij : Function.Bijective hB.toSmoothDual) {H : Type*} [Group H] (φ : H →* G)
+    {χ χ' : H →* Rˣ} (hχ : ∀ h, star (χ h : R) = χ' h) :
+    charEigenspace (dual (ρ.smoothDual.comp φ)) χ' = ⊥ ↔
+      charEigenspace (dual (ρ.comp φ)) χ = ⊥ := by
+  -- A form `ℓ` on `ρ` corresponds to the form `B v ↦ star (ℓ v)` on the smooth dual.
+  let e := LinearEquiv.ofBijective hB.toSmoothDual hbij
+  let E : Dual R V ≃ₗ⋆[R] Dual R ρ.dual.smoothVectors.toSubmodule :=
+    e.arrowCongr (starLinearEquiv R)
+  have hE (ℓ : Dual R V) (v : V) : E ℓ (hB.toSmoothDual v) = star (ℓ v) := by
+    simp [E, e, LinearEquiv.ofBijective_symm_apply_apply]
+  rw [Submodule.eq_bot_iff, Submodule.eq_bot_iff, E.surjective.forall]
+  refine forall_congr' fun ℓ ↦ imp_congr ?_ E.map_eq_zero_iff
+  rw [mem_charEigenspace_dual_iff (V := ρ.dual.smoothVectors.toSubmodule),
+    mem_charEigenspace_dual_iff]
+  refine forall_congr' fun h ↦ e.surjective.forall.trans (forall_congr' fun v ↦ ?_)
+  have hχ' : star (χ h) = χ' h := Units.ext (by rw [Units.coe_star, hχ])
+  rw [LinearEquiv.ofBijective_apply, MonoidHom.comp_apply, ← hB.toSmoothDual_equivariant, hE, hE,
+    ← hχ', ← star_inv, Units.coe_star, ← star_mul', star_inj, MonoidHom.comp_apply]
+
+end CommRing
 
 section Field
 
