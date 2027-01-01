@@ -8,10 +8,16 @@ module
 public import TauCeti.Algebra.Module.ProjectiveCover.Detection
 public import TauCeti.Algebra.Module.ProjectiveCover.Ext
 public import TauCeti.RingTheory.GlobalDimension
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+import TauCeti.Algebra.Module.Projective.Jacobson
+import TauCeti.Algebra.Module.Projective.Range
 import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 
 /-!
-# Global dimension from labelled simple modules
+# Global dimension and projective covers of simple modules
+
+Over a hereditary ring with nilpotent Jacobson radical, every nonzero endomorphism
+of a projective cover of a simple module acts nontrivially on its head.
 
 A projective dimension bound on the simples passes to all modules by detection
 on radical layers. The converse follows by taking the simple modules themselves.
@@ -29,12 +35,41 @@ public section
 
 open CategoryTheory CategoryTheory.Abelian
 
-namespace TauCeti.LabelledCovers
+namespace TauCeti
 
 universe t u v w
 
-variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
-  [IsSemiprimaryRing R]
+variable {R : Type u} [Ring R]
+
+/-- Over a hereditary ring with nilpotent Jacobson radical, a nonzero endomorphism
+of a projective cover of a simple module cannot kill the simple head. -/
+theorem IsProjectiveCover.comp_ne_zero_of_globalDimension_le_one
+    {P S : ModuleCat.{v} R} [Simple S] {π : P ⟶ S} (hπ : IsProjectiveCover π.hom)
+    (hd : globalDimension.{v} R ≤ 1) (hJ : IsNilpotent (Ring.jacobson R))
+    {g : P ⟶ P} (hg : g ≠ 0) : g ≫ π ≠ 0 := by
+  have := hπ.projective
+  have := (projective_iff_hasProjectiveDimensionLE_zero _).mpr
+    (g.hom.range.hasProjectiveDimensionLE_of_globalDimension_le (n := 0) (by simpa using hd))
+  have := g.hom.rangeRestrict.moduleProjective_of_projective_of_surjective
+    g.hom.surjective_rangeRestrict
+  have hg' : g.hom ≠ 0 := fun h ↦ hg (ModuleCat.hom_ext h)
+  have hinj := hπ.isIndecomposableModule.injective_of_projective_range hg'
+  -- Killing the head would make this injection nilpotent.
+  intro h
+  have hker : LinearMap.range g.hom ≤ LinearMap.ker π.hom :=
+    LinearMap.range_le_ker_iff.mpr (ModuleCat.hom_ext_iff.mp h)
+  have hrad := hker.trans hπ.ker_le_jacobson
+  rw [jacobson_eq_jacobson_smul_top_of_projective] at hrad
+  obtain ⟨n, hn⟩ := Ideal.isNilpotent_of_mem_ker_endMapQ _ _ hJ
+    ((Ideal.mem_ker_endMapQ_iff _ _).mpr hrad)
+  apply hg'
+  ext x
+  apply hinj.iterate n
+  simp only [← pow_apply_eq_iterate, hn, LinearMap.zero_apply]
+
+namespace LabelledCovers
+
+variable {I : Type w} (D : LabelledCovers.{u, v} R I) [IsSemiprimaryRing R]
 
 section
 
@@ -74,4 +109,6 @@ theorem le_globalDimension_iff_exists_ext_ne_zero [HasExt.{t} (ModuleCat.{v} R)]
   | zero => simp only [Nat.cast_zero, WithBot.lt_zero_iff_eq_bot, iSup_eq_bot]
   | succ n => simp only [Nat.cast_succ, ENat.WithBot.lt_add_one_iff, iSup_le_iff]
 
-end TauCeti.LabelledCovers
+end LabelledCovers
+
+end TauCeti

@@ -43,8 +43,8 @@ algebra are descended to it in `TauCeti.RepresentationTheory.Quiver.PathAlgebra.
   `TauCeti.neg_one_pow_mul_mem_commutatorSubmodule`: the commutator submodule is closed under
   negation, under integer multiples and under multiplication by signs, even over a semiring of
   scalars.
-* `TauCeti.mul_mem_commutatorSubmodule_comm`: a product is a sum of commutators exactly when its
-  rotation is.
+* `TauCeti.mul_mem_commutatorSubmodule_comm`: a product `x * y` lies in the commutator submodule,
+  the `k`-span of the additive commutators, exactly when its rotation `y * x` does.
 * `TauCeti.commutatorSubmodule_induction`: induction on membership in the commutator submodule,
   with cases for the additive commutators, sums and scalar multiples.
 * `TauCeti.commutatorSubmodule_le_iff`: the commutator submodule lies in a submodule exactly
@@ -58,8 +58,8 @@ algebra are descended to it in `TauCeti.RepresentationTheory.Quiver.PathAlgebra.
   commutator submodule of its target over any semiring of scalars acting on the target.
 * `TauCeti.algEquiv_apply_mem_commutatorSubmodule_iff`: algebra isomorphisms preserve the
   commutator submodule.
-* `TauCeti.commutatorSubmodule_quotient_le_map`: the commutators of a quotient algebra are images
-  of commutators.
+* `TauCeti.commutatorSubmodule_quotient_le_map`: the commutator submodule of the quotient of an
+  algebra by a two-sided ideal lies in the image of the commutator submodule of the algebra.
 * `TauCeti.commutatorSubmodule_pi`: the commutator submodule of a finite product of rings is the
   product of the commutator submodules.
 
@@ -209,7 +209,8 @@ theorem map_mem_commutatorSubmodule_of_ringHom {l B F : Type*} [Semiring l]
   | add y z _ _ hy hz => intro r; rw [smul_add, map_add]; exact add_mem (hy r) (hz r)
   | smul s y _ hy => intro r; rw [smul_smul]; exact hy (r * s)
 
-/-- The commutators of a finite product of rings are the families of commutators. -/
+/-- The commutator submodule of a finite product of rings consists of the families whose components
+lie in the commutator submodules of the factors. -/
 theorem commutatorSubmodule_pi {ι : Type*} [Finite ι] (B : ι → Type*)
     [∀ i, NonUnitalNonAssocRing (B i)] [∀ i, Module k (B i)] :
     commutatorSubmodule k (Π i, B i) =
@@ -379,7 +380,8 @@ theorem algEquiv_apply_mem_commutatorSubmodule_iff {B : Type*} [Ring B] [Algebra
   ⟨fun h ↦ by simpa using map_mem_commutatorSubmodule e.symm h, map_mem_commutatorSubmodule e⟩
 
 variable (k) in
-/-- Every commutator sum of a quotient algebra is the image of a commutator sum of `A`. -/
+/-- Every element of the commutator submodule of the quotient of `A` by a two-sided ideal is the
+image of an element of the commutator submodule of `A`. -/
 theorem commutatorSubmodule_quotient_le_map (I : Ideal A) [I.IsTwoSided] :
     commutatorSubmodule k (A ⧸ I) ≤
       (commutatorSubmodule k A).map (Ideal.Quotient.mkₐ k I).toLinearMap := by

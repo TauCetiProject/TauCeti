@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Restrict
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.UliftPoints
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
-public import TauCeti.RingTheory.Etale.Coordinates
+public import TauCeti.RingTheory.Etale.Coordinates.Basic
 
 import TauCeti.RingTheory.Ideal.Radical
 

@@ -207,7 +207,8 @@ span a finite-dimensional space. -/
 theorem isGFinite_locallyConvexIsotypicProjector_apply (σ : ContRepresentation k G W)
     (hσ : Continuous σ) (v : E) :
     π.toRepresentation.IsGFinite (locallyConvexIsotypicProjector π hπ σ hσ v) := by
-  have := finiteDimensional_span_range_isotypicKernel_comp_mulLeft σ hσ
+  have := finiteDimensional_span_range_comp_mulLeft
+    (isotypicKernel_mem_representativeSubmodule σ hσ) fun h : G ↦ h⁻¹
   refine Representation.IsGFinite.of_apply_eq
     ((ContinuousLinearMap.applyₗ E (RingHom.id k) v).toLinearMap ∘ₗ
       locallyConvexIntegratedOperatorₗ π hπ)

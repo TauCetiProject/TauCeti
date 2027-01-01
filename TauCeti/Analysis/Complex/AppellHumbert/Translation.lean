@@ -91,6 +91,8 @@ each `N_l`, `l ∈ L`, acts by `ψ (l)` for a unitary character `ψ` of `L` is a
 
 * `TauCeti.AppellHumbertData.twistedTranslate`: the twisted translation `T_a`.
 * `TauCeti.AppellHumbertData.ofAddChar`: the datum `(0, ψ)` of a unitary character `ψ` of `L`.
+* `TauCeti.AppellHumbertData.form_eq_iff_exists_eq_add_ofAddChar`: two data have the same form if
+  and only if they differ by the datum of a unitary character.
 * `TauCeti.AppellHumbertData.riemannChar`: the character `exp (2πi E (a, ·))` of `L`.
 * `TauCeti.AppellHumbertData.twistedTranslate_twistedTranslate`,
   `TauCeti.AppellHumbertData.twistedTranslate_twistedTranslate_eq_smul_swap`:
@@ -231,6 +233,28 @@ theorem ofAddChar_pow (ψ : AddChar L Circle) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ, ofAddChar_mul, ih, succ_nsmul]
+
+variable {D D'} in
+/-- **Two data have the same form if and only if they differ by a unitary character** of `L`. -/
+theorem form_eq_iff_exists_eq_add_ofAddChar :
+    D.form = D'.form ↔ ∃ ψ : AddChar L Circle, D = D' + ofAddChar ψ := by
+  refine ⟨fun h ↦ ⟨⟨fun l ↦ D.semichar l / D'.semichar l, ?_, fun l m ↦ ?_⟩, ?_⟩, ?_⟩
+  · simp
+  · rw [D.semichar_add_eq_circleExp_mul_mul, D'.semichar_add_eq_circleExp_mul_mul, h]
+    simp only [mul_assoc, mul_div_mul_left_eq_div, mul_div_mul_comm]
+  · refine AppellHumbertData.ext (h.trans (form_add_ofAddChar D' _).symm) (funext fun l ↦ ?_)
+    rw [semichar_add, semichar_ofAddChar, Pi.mul_apply]
+    exact (mul_div_cancel _ _).symm
+  · rintro ⟨ψ, rfl⟩
+    exact form_add_ofAddChar D' ψ
+
+variable {D D'} in
+/-- Changing the semicharacter with the form fixed multiplies the factor of automorphy by the
+quotient of the semicharacters, which is a unitary character of `L`
+(`TauCeti.AppellHumbertData.form_eq_iff_exists_eq_add_ofAddChar`). -/
+theorem factor_eq_semichar_div_mul_factor_of_form_eq (h : D.form = D'.form) (l : L) (z : V) :
+    D.factor l z = (D.semichar l / D'.semichar l : Circle) * D'.factor l z := by
+  rw [factor_def, factor_def, h, ← mul_assoc, ← Circle.coe_mul, div_mul_cancel]
 
 /-- The unitary character `l ↦ exp (2πi E (a, l))` of `L`, for `a ∈ V` and the Riemann form `E` of
 `D`. -/

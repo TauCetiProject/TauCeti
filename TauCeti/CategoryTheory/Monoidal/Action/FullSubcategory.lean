@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.Restriction
 
 /-!
@@ -34,6 +35,9 @@ The comparison functors of full subcategories are then equivariant, in the sense
   satisfy `P`, with the lineators of `F` (which need not be identities). In particular the
   corestriction `F.toEssImage` of a left-linear functor to its essential image is left-linear,
   again with the lineators of `F`.
+
+A natural transformation between such lifts is left-linear as soon as it is so on the underlying
+objects (`CategoryTheory.ObjectProperty.isLeftLinear_of_hom_app`).
 
 One can also restrict the acting category: a full monoidal subcategory `Q.FullSubcategory` of `C`
 acts on `D` through the inclusion by `CategoryTheory.Functor.restrictMonoidalLeftAction`
@@ -195,6 +199,51 @@ instance leftLinearLift [F.LeftLinear C] : (P.lift F hF).LeftLinear C where
   δₗ_comp_μₗ c X := by ext; exact Functor.LeftLinear.δₗ_comp_μₗ F c X
 
 end lift
+
+section LiftNatTrans
+
+variable {P} {D' : Type*} [Category* D'] [MonoidalLeftAction C D'] {Q : ObjectProperty D'}
+  [Q.IsStableUnderLeftAction C] {F G : D' ⥤ D} [F.LaxLeftLinear C] [G.LaxLeftLinear C]
+  {hF : ∀ X : Q.FullSubcategory, P ((Q.ι ⋙ F).obj X)}
+  {hG : ∀ X : Q.FullSubcategory, P ((Q.ι ⋙ G).obj X)}
+
+/-- **Left-linearity is checked on the underlying objects.** Let `α` be a natural transformation
+between functors `F'` and `G'` of full subcategories which are lifts of `F` and `G`. If the maps
+underlying the lineators of `F'` and `G'` are the lineators of `F` and `G`, and the maps underlying
+`α` are those of a left-linear transformation `β : F ⟶ G`, then `α` is left-linear.
+
+The lax structures on the lifts are arbitrary, and need not be those of `laxLeftLinearLift`. So the
+lemma applies to a functor defined as a lift or as a composite of lifts, by the lemmas on its
+lineators. -/
+theorem isLeftLinear_of_hom_app {iF : (P.lift (Q.ι ⋙ F) hF).LaxLeftLinear C}
+    {iG : (P.lift (Q.ι ⋙ G) hG).LaxLeftLinear C}
+    {α : P.lift (Q.ι ⋙ F) hF ⟶ P.lift (Q.ι ⋙ G) hG} (β : F ⟶ G) [NatTrans.IsLeftLinear β C]
+    (hμF : ∀ (c : C) X, (iF.μₗ c X).hom = μₗ F c X.obj)
+    (hμG : ∀ (c : C) X, (iG.μₗ c X).hom = μₗ G c X.obj)
+    (hα : ∀ X, (α.app X).hom = β.app X.obj) : NatTrans.IsLeftLinear α C where
+  μₗ_comp_app c X := by
+    ext1
+    simp only [FullSubcategory.comp_hom, fullSubcategoryMonoidalLeftActionStruct_actionHomRight,
+      homMk_hom, hα, hμF, hμG, fullSubcategoryMonoidalLeftActionStruct_actionObj_obj,
+      NatTrans.IsLeftLinear.μₗ_comp_app]
+
+/-- The lineators of a composite of lifts are those of the composite, if those of the two lifts are
+the lineators of the original functors. As in `isLeftLinear_of_hom_app`, the lax structures on the
+lifts are arbitrary. -/
+theorem lift_comp_lift_μₗ_hom {E : Type*} [Category* E] [MonoidalLeftAction C E]
+    {R : ObjectProperty E} [R.IsStableUnderLeftAction C] {K : D ⥤ E} [K.LaxLeftLinear C]
+    {hK : ∀ X : P.FullSubcategory, R ((P.ι ⋙ K).obj X)}
+    {iF : (P.lift (Q.ι ⋙ F) hF).LaxLeftLinear C} {iK : (R.lift (P.ι ⋙ K) hK).LaxLeftLinear C}
+    (hμF : ∀ (c : C) X, (iF.μₗ c X).hom = μₗ F c X.obj)
+    (hμK : ∀ (c : C) X, (iK.μₗ c X).hom = μₗ K c X.obj) (c : C) (X : Q.FullSubcategory) :
+    (μₗ (P.lift (Q.ι ⋙ F) hF ⋙ R.lift (P.ι ⋙ K) hK) c X).hom = μₗ (F ⋙ K) c X.obj := by
+  rw [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxLeftLinear.comp_μₗ, FullSubcategory.comp_hom, hμK]
+  -- The lift of `P.ι ⋙ K` acts on a morphism as `K` on the underlying map, by
+  -- `ObjectProperty.ι_obj_lift_map`. The objects of the two sides agree only by definition of the
+  -- lifts, so `hμF` is applied by a term and not by `rw`.
+  exact congrArg (μₗ K c (F.obj X.obj) ≫ K.map ·) (hμF c X)
+
+end LiftNatTrans
 
 section Restrict
 

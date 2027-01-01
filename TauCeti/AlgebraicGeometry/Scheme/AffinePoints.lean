@@ -58,8 +58,10 @@ immersion, and uniqueness of those coordinates for any monomorphic chart.
 
 ## References
 
-* [The Stacks Project, Tag 01JF](https://stacks.math.columbia.edu/tag/01JF), for schemes as
-  functors on rings.
+* A. Krause and T. Nikolaus, *Algebraic Geometry* (lecture notes), Definition 1.8 and Theorem 1.9:
+  the functor of points of a scheme as a functor on rings, and its full faithfulness.
+* [The Stacks Project, Section 26.15 (01JF)](https://stacks.math.columbia.edu/tag/01JF), for the
+  functor of points on all schemes and a representability criterion.
 -/
 
 public section

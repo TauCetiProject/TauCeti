@@ -7,16 +7,12 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
-import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Orbits of sections for an affine group scheme
@@ -27,12 +23,28 @@ an algebra map `q : A → R`. This file describes the orbit of `x` by the orbit 
 `TauCeti.ComoduleAlgebra.orbitAlgHom : A → H` of `q`. The action is the left action
 `g • x = x · g⁻¹`, so the orbit morphism `G ⟶ X` contains the antipode of `H`.
 
+The section of `q` is `AlgHom.toSection q`.
+
+## Main definitions
+
+* `TauCeti.ComoduleAlgebra.HasClosedOrbit`: the orbit of the rational point of `q : A → R` is
+  closed.
+
 ## Main results
 
+* `WithConv.toGroupSection_smul_toSection`: the translate of the section of `q` by the
+  section of `g` is the section of the translate of `q` by `g⁻¹`.
+* `WithConv.hasClosedOrbit_pointAct_iff`: the orbit of a translate is closed exactly
+  when the orbit is closed.
 * `TauCeti.ComoduleAlgebra.orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom`: the orbit morphism of a
   section is the spectrum of its orbit map, composed with the antipode.
 * `TauCeti.ComoduleAlgebra.orbitClosure_eq_zeroLocus_ker_orbitAlgHom`: the orbit closure of a
   section is the zero locus of the kernel of its orbit map.
+* `TauCeti.ComoduleAlgebra.left_apply_mem_orbitClosure_iff_ker_le`: over a field, the rational
+  points in the orbit closure of a rational point.
+* `Set.Nonempty.orbit_subset_zeroLocus`: over a field, an orbit meeting the zero locus of a
+  stable ideal lies in that zero locus. In particular, an orbit meeting the closure of a second
+  orbit lies in that closure (`Set.Nonempty.orbit_subset_orbitClosure`).
 * `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`: over a field, if the orbit is closed,
   `H` and `A` are of finite type, and `H` is geometrically reduced, then `H` is faithfully flat over
   the image of the orbit map.
@@ -87,7 +99,7 @@ theorem orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom
 
 /-- **The orbit closure is the zero locus of the kernel of the orbit map** `A → H`, for the section
 `x` of `X = Spec A` that is given by `q : A → R`. If `H` is flat, this kernel is a stable ideal by
-`coact_mem_map_includeLeft_ker` and `coact_orbitAlgHom`. -/
+`AlgHom.coact_mem_map_includeLeft_ker` and `coact_orbitAlgHom`. -/
 theorem orbitClosure_eq_zeroLocus_ker_orbitAlgHom
     {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐗[R, A]} {q : A →ₐ[R] R}
     (hq : toUnit 𝐗[R, R] ≫ x = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :
@@ -101,6 +113,33 @@ theorem orbitClosure_eq_zeroLocus_ker_orbitAlgHom
     SchemeAction.orbit_def, orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq,
     algSpec_map_left_ofAlgHom]
   exact PrimeSpectrum.closure_range_comap _
+
+/-- Over a field `k`, let the rational points `x` and `y` of `Spec A` correspond to `q` and `r`.
+Then `y` is in the closure of the orbit of `x` if and only if `r` vanishes on the functions that
+vanish on the orbit. -/
+theorem left_apply_mem_orbitClosure_iff_ker_le {k H A : Type u} [Field k] [CommRing H]
+    [HopfAlgebra k H] [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
+    {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]} {q r : A →ₐ[k] k}
+    (hq : toUnit 𝐗[k, k] ≫ x = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op)
+    (hr : toUnit 𝐗[k, k] ≫ y = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom r).op)
+    (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left) :
+    y.left a ∈ SchemeAction.orbitClosure 𝐆[k, H] x ↔
+      RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (r : A →+* k) := by
+  have hy : (toUnit 𝐗[k, k]).left ≫ y.left = Spec.map (CommRingCat.ofHom (r : A →+* k)) :=
+    (Over.comp_left _ _).symm.trans <|
+      (congrArg Over.Hom.left hr).trans (algSpec_map_left_ofAlgHom k r)
+  -- The schemes underlying `𝟙_`, `𝐗[k, k]` and `𝐗[k, A]` are `Spec k`, `Spec k` and `Spec A` by
+  -- definition. The type ascriptions in the proof of `ha` use this.
+  have ha : y.left a = PrimeSpectrum.comap (r : A →+* k) (IsLocalRing.closedPoint k) := by
+    obtain rfl : (toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k) = a :=
+      Subsingleton.elim (α := Spec (.of k)) _ _
+    exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
+      (congrArg (fun f : Spec (.of k) ⟶ Spec (.of A) ↦ f (IsLocalRing.closedPoint k)) hy).trans <|
+        Spec.map_apply _ _
+  rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom hq, ha]
+  refine (PrimeSpectrum.mem_zeroLocus _ _).trans ?_
+  rw [SetLike.coe_subset_coe, PrimeSpectrum.comap_asIdeal,
+    Ideal.eq_bot_of_prime (IsLocalRing.closedPoint k).asIdeal, ← RingHom.ker_eq_comap_bot]
 
 /-- **Closed orbits and faithful flatness.** Let `G = Spec H` be a geometrically reduced affine
 group of finite type over a field `k`, and let `X = Spec A` be of finite type. If the orbit of the
@@ -135,5 +174,117 @@ theorem faithfullyFlat_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H]
     rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq, algSpec_map_left_ofAlgHom]
   rw [Category.assoc, ht, ← Spec.map_comp]
   exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) hS
+
+noncomputable section
+
+/-- The action on the underlying affine scheme of `hopfSpec` for bialgebra sections. -/
+local instance : ModObj ((Spec (.of H)).asOver (Spec (.of R))) 𝐗[R, A] :=
+  specModObj R H A
+
+/-- The translate of the section of `q` by the section of `g` is the section of the translate of `q`
+by `g⁻¹`. -/
+@[simp]
+theorem _root_.WithConv.toGroupSection_smul_toSection (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R] R) :
+    g.toGroupSection • q.toSection = (q.pointAct g⁻¹).toSection := by
+  refine (cancel_epi (toUnit 𝐗[R, R])).1 ?_
+  refine (ModObj.comp_smul _ _ _).trans ?_
+  rw [AlgHom.toUnit_comp_toSection, AlgHom.toUnit_comp_toSection, AlgHom.pointAct_def]
+  have hi : (g⁻¹).ofConv = g.ofConv.comp (HopfAlgebra.antipodeAlgHom R H) :=
+    AlgHom.ext fun h ↦ WithConv.algHom_inv_apply g h
+  simp only [g.toUnit_comp_toGroupSection, hi]
+  -- The group object in `specModObj_smul_map` has underlying scheme `(Spec H).asOver`
+  -- by definition. The local instance above uses precisely this action.
+  exact specModObj_smul_map R H A R g.ofConv q
+
+/-- The inverse section acts by the original convolution point. -/
+@[simp]
+theorem _root_.WithConv.toGroupSection_inv_smul_toSection (g : WithConv (H →ₐ[R] R))
+    (q : A →ₐ[R] R) :
+    g.toGroupSection⁻¹ • q.toSection = (q.pointAct g).toSection := by
+  rw [← WithConv.toGroupSection_inv, WithConv.toGroupSection_smul_toSection, inv_inv]
+
+end
+
+variable (H) in
+/-- The orbit of the rational point of `q : A → R` under the group scheme `Spec H` is closed. -/
+def HasClosedOrbit (q : A →ₐ[R] R) : Prop :=
+  IsClosed (SchemeAction.orbit 𝐆[R, H] q.toSection)
+
+/-- The orbit of `q` is closed exactly when the orbit of the section of `q` is closed. -/
+theorem hasClosedOrbit_iff {q : A →ₐ[R] R} :
+    HasClosedOrbit H q ↔ IsClosed (SchemeAction.orbit 𝐆[R, H] q.toSection) :=
+  Iff.rfl
+
+/-- The orbit of a translate is closed exactly when the orbit is closed. -/
+@[simp]
+theorem _root_.WithConv.hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
+    HasClosedOrbit H (q.pointAct g) ↔ HasClosedOrbit H q := by
+  rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← g.toGroupSection_inv_smul_toSection]
+  -- By definition, `hopfSpec` has underlying scheme `Spec H`. Both sides use its
+  -- group inverse and the action given by `specModObj`.
+  exact iff_of_eq (congrArg IsClosed (SchemeAction.orbit_smul 𝐆[R, H] g.toGroupSection⁻¹
+    q.toSection))
+
+section Field
+
+variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+  [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
+
+/-- Over a field, an orbit meeting the zero locus of a stable ideal lies in that zero locus.
+The intersection point need not be rational. -/
+theorem _root_.Set.Nonempty.orbit_subset_zeroLocus
+    {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]} {J : Ideal A}
+    (h : (SchemeAction.orbit 𝐆[k, H] x ∩ PrimeSpectrum.zeroLocus (J : Set A)).Nonempty)
+    (hJ : ∀ b : A, b ∈ J → Comodule.coact (R := k) (C := H) b ∈
+      J.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] TensorProduct k A H)) :
+    SchemeAction.orbit 𝐆[k, H] x ⊆ PrimeSpectrum.zeroLocus (J : Set A) := by
+  obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
+  obtain ⟨_, hp, hpy⟩ := h
+  obtain ⟨P, rfl⟩ := (SchemeAction.mem_orbit _ _ _).1 hp
+  rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom q.toUnit_comp_toSection,
+    algSpec_map_left_ofAlgHom] at hpy
+  -- The intersection may have no rational point. Undo its translation over H/P.
+  -- By the definition of hopfSpec the underlying scheme is Spec H, so P is a prime of H.
+  let I : Ideal H := (P : PrimeSpectrum H).asIdeal
+  let _ : I.IsPrime := (P : PrimeSpectrum H).isPrime
+  let g := (Ideal.Quotient.mkₐ k I).comp (HopfAlgebra.antipodeAlgHom k H)
+  have hg : J ≤ RingHom.ker (g.comp (orbitAlgHom H q) : A →+* H ⧸ I) := by
+    intro b hb
+    let ψ := (HopfAlgebra.antipodeAlgHom k H).comp (orbitAlgHom H q)
+    let p : Spec (CommRingCat.of H) := P
+    have hmem : (Spec.map (CommRingCat.ofHom (ψ : A →+* H)) p : PrimeSpectrum A) ∈
+        PrimeSpectrum.zeroLocus (J : Set A) := hpy
+    have heq := (congrArg PrimeSpectrum.asIdeal
+      (Spec.map_apply (CommRingCat.ofHom (ψ : A →+* H)) p)).trans
+        (PrimeSpectrum.comap_asIdeal (ψ : A →+* H) p)
+    have hbp := (PrimeSpectrum.mem_zeroLocus _ _).mp hmem hb
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_comap.mp (heq.le hbp))
+  rw [comp_orbitAlgHom] at hg
+  have hq := le_ker_pointAct (H := H) (R := k) (J := J) hJ _ (WithConv.toConv g)⁻¹ hg
+  rw [← AlgHom.pointAct_mul, mul_inv_cancel, AlgHom.pointAct_one] at hq
+  -- Descend to k and translate by the universal H-point.
+  have hu := le_ker_pointAct (H := H) (R := k) (J := J) hJ
+    ((Algebra.ofId k H).comp q) (WithConv.toConv (AlgHom.id k H)) (by
+    intro b hb
+    have hz : algebraMap k (H ⧸ I) (q b) = 0 := hq hb
+    have hb' := (algebraMap k (H ⧸ I)).injective (hz.trans (map_zero _).symm)
+    exact (congrArg (algebraMap k H) hb').trans (map_zero _))
+  rw [← comp_orbitAlgHom, AlgHom.id_comp] at hu
+  refine (SchemeAction.orbit_subset_orbitClosure _ _).trans ?_
+  rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom q.toUnit_comp_toSection]
+  exact PrimeSpectrum.zeroLocus_anti_mono_ideal hu
+
+/-- If an orbit meets the closure of another orbit, it lies in that closure. The intersection
+point need not be rational. -/
+theorem _root_.Set.Nonempty.orbit_subset_orbitClosure
+    {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
+    (h : (SchemeAction.orbit 𝐆[k, H] x ∩ SchemeAction.orbitClosure 𝐆[k, H] y).Nonempty) :
+    SchemeAction.orbit 𝐆[k, H] x ⊆ SchemeAction.orbitClosure 𝐆[k, H] y := by
+  obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 y
+  rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom r.toUnit_comp_toSection] at h ⊢
+  exact h.orbit_subset_zeroLocus
+    (fun _ ↦ (orbitAlgHom H r).coact_mem_map_includeLeft_ker (coact_orbitAlgHom r))
+
+end Field
 
 end TauCeti.ComoduleAlgebra

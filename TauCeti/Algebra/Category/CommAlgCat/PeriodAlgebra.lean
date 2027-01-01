@@ -23,6 +23,8 @@ a functor `CommAlgCat.periodCoeff p k Λ K` to `K`-modules.
 ## Main definitions
 
 * `CommAlgCat.periodAlg`: the functor `b ↦ P_Λ(b) = (Λ ⊗_{W(k)} W(b))^` on `k`-algebras.
+* `CommAlgCat.periodAlg_of_one_tmul_algebraMap`: the class of `1 ⊗ x` for `x : W(k)` is the
+  image of `x` through `Λ`.
 * `CommAlgCat.periodAlgModuleIso`: the underlying `Λ`-module of `P_Λ(b)` is the module-level
   `p`-adic completion of `Λ ⊗_{W(k)} W(b)`; it sends the class of `x` to the class of `x`
   (`CommAlgCat.periodAlgModuleIso_hom_app_of`, `CommAlgCat.periodAlgModuleIso_inv_app_of`).
@@ -55,6 +57,20 @@ noncomputable abbrev periodAlg : CommAlgCat.{v} k ⥤ CommAlgCat.{v} Λ :=
     completedExtendScalars.{u, v, v} (WittVector p k) Λ (Ideal.span {(p : WittVector p k)})
       (Submodule.fg_span_singleton _) ⋙
     ObjectProperty.ι _
+
+/-- The completion of `1 ⊗ x` for a scalar from `W(k)` is its image through `Λ` in the period
+algebra. -/
+theorem periodAlg_of_one_tmul_algebraMap (b : CommAlgCat.{v} k) (x : WittVector p k) :
+    (AdicCompletion.of _ _
+        (1 ⊗ₜ[WittVector p k] algebraMap (WittVector p k) ((wittVector p k).obj b) x) :
+        (periodAlg p k Λ).obj b) = algebraMap Λ _ (algebraMap (WittVector p k) Λ x) := by
+  let T := Λ ⊗[WittVector p k] (wittVector p k).obj b
+  let I : Ideal Λ := (Ideal.span {(p : WittVector p k)}).map (algebraMap (WittVector p k) Λ)
+  -- Unbundle `periodAlg` to use the scalar formula for `AdicCompletion`.
+  change AdicCompletion.of (I.map (algebraMap Λ T)) T _ =
+    algebraMap Λ (AdicCompletion (I.map (algebraMap Λ T)) T) _
+  rw [AdicCompletion.algebraMap_apply, Algebra.TensorProduct.algebraMap_apply,
+    Algebra.algebraMap_self_apply, Algebra.TensorProduct.tmul_one_eq_one_tmul]
 
 /-- The underlying `Λ`-module of the period algebra `P_Λ(b)` is the module-level `p`-adic completion
 of `Λ ⊗_{W(k)} W(b)`, naturally in `b`. -/

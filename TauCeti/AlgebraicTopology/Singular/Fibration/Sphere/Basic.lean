@@ -373,8 +373,9 @@ variable {E : _root_.TopCat.{u}} {p : E ⟶ _root_.TopCat.of (sphere (0 : Euclid
 /-- **The Wang isomorphism of a fibration over a sphere with contractible total space.** For a
 Serre fibration `p : E ⟶ Sⁿ⁺¹` with contractible total space, the reduced homology of the fibre
 `F` over the pole is the homology of the fibre over the centre of the top cell, shifted by `n`:
-`H~q+n(F; R) ≅ Hq(p⁻¹(x₁); R)`. It is the connecting isomorphism `Hq+n+1(E, F) ≅ H~q+n(F)` of the
-pair `(E, F)` followed by `TauCeti.TopCat.sphereFibrationSingularHomologyIso`. -/
+`H~q+n(F; R) ≅ Hq(p⁻¹(x₁); R)`. It is the inverse of the connecting isomorphism
+`Hq+n+1(E, F) ≅ H~q+n(F)` of the pair `(E, F)`, followed by
+`TauCeti.TopCat.sphereFibrationSingularHomologyIso`. -/
 def reducedSingularHomologySphereFibrationIso (h : Fintype.card ι = n + 1 + 1)
     (hp : serreFibrations p) (R : Type u) [Ring R] (q : ℕ) :
     (reducedSingularHomologyFunctor (ModuleCat.of R R) (q + n)).obj

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -17,7 +18,6 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
 import TauCeti.AlgebraicGeometry.VectorBundle.Retract
 import TauCeti.CategoryTheory.MorphismProperty.Finsupp
 import TauCeti.CategoryTheory.Thin
@@ -57,6 +57,8 @@ separate chains `E(-(j/n) x)` of the source. That comparison is not proved here.
   along the divisors `Dᵢ`;
 * `IsIwahoriChain.isEffectiveCartier`: the `Dᵢ` are effective Cartier divisors;
 * `IwahoriBundle D n`: the category of Iwahori bundles;
+* `IwahoriBundle.isElementaryModification_map`: the inclusion `E(d) ⟶ E(d + i)` is an elementary
+  modification along `Dᵢ`;
 * `IwahoriBundle.isIso_stalkFunctor_map`: the inclusion `E(d) ⟶ E(d + i)` is an isomorphism on the
   stalks outside `Dᵢ`;
 * `IwahoriBundle.toFixedRank D n d`: the vector bundle `E(d)`, functorially in `E`;
@@ -244,14 +246,20 @@ instance (E : IwahoriBundle D n) (d : σ →₀ ℤ) : (E.obj.obj d).IsFiniteTyp
 instance (E : IwahoriBundle D n) (f : d ⟶ d') : Mono (E.obj.map f) :=
   E.property.mono_map f
 
+/-- The inclusion `E(d) ⟶ E(d + i)` of members of an Iwahori bundle is an elementary modification
+along the inclusion of `Dᵢ`. -/
+theorem isElementaryModification_map (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
+    (h : d' = d + Finsupp.single i 1) :
+    (E.obj.map f).IsElementaryModification (D i).subschemeι :=
+  ⟨inferInstance, E.property.exists_cokernel_iso i f h⟩
+
 /-- The inclusion `E(d) ⟶ E(d + i)` of members of an Iwahori bundle is an isomorphism on the stalks
 at the points outside `Dᵢ`. -/
 theorem isIso_stalkFunctor_map (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
     (h : d' = d + Finsupp.single i 1) {x : X} (hx : x ∉ (D i).support) :
     IsIso ((Scheme.Modules.stalkFunctor x).map (E.obj.map f)) :=
-  have hf : (E.obj.map f).IsElementaryModification (D i).subschemeι :=
-    ⟨inferInstance, E.property.exists_cokernel_iso i f h⟩
-  hf.isIso_stalkFunctor_map (by rwa [(D i).range_subschemeι, (D i).support.isClosed.closure_eq])
+  (E.isElementaryModification_map i f h).isIso_stalkFunctor_map
+    (by rwa [(D i).range_subschemeι, (D i).support.isClosed.closure_eq])
 
 variable (D n) in
 /-- The vector bundle `E(d)` of rank `n` in an Iwahori bundle `E`. For `d = 0` this is the
@@ -285,6 +293,14 @@ def toFixedRankMap (E : IwahoriBundle D n) (f : d ⟶ d') :
 theorem toFixedRankMap_hom_hom (E : IwahoriBundle D n) (f : d ⟶ d') :
     (E.toFixedRankMap f).hom.hom = E.obj.map f :=
   (rfl)
+
+/-- The inclusion `E(d) ⟶ E(d + i)` of vector bundles is an elementary modification along `Dᵢ`. -/
+theorem isElementaryModification_toFixedRankMap (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
+    (h : d' = d + Finsupp.single i 1) :
+    (E.toFixedRankMap f).hom.hom.IsElementaryModification (D i).subschemeι := by
+  rw [toFixedRankMap_hom_hom]
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
+  exact E.isElementaryModification_map i f h
 
 /-- The inclusions of the members of an Iwahori bundle compose. -/
 @[reassoc (attr := simp)]

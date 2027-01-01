@@ -10,10 +10,12 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.ODE.UniformTime
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Graph
 import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.ContinuousOn.NhdsWithin
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -33,7 +35,9 @@ modelled on a complete space.
 
 * **Existence** (`TauCeti.IsEhresmannConnection.exists_isHorizontalLiftOn`): through every
   interior point `x₀` over `γ t₀` there is a horizontal lift of `γ` on an open interval around
-  `t₀`.
+  `t₀`. The interval can be chosen uniformly for all initial points near `x₀` and all initial
+  times near `t₀` (`TauCeti.IsEhresmannConnection.exists_forall_exists_isHorizontalLiftOn`),
+  which is what lets lifts be continued through an endpoint near which they accumulate.
 * **Local uniqueness** (`TauCeti.IsEhresmannConnection.eventuallyEq_of_isHorizontalLiftOn`): two
   horizontal lifts of `γ` on a neighbourhood of `t₀` with the same interior value at `t₀` agree
   near `t₀`.
@@ -60,9 +64,10 @@ lifts of the coordinate vector fields of `ψ` are `C¹` at `x₀`
 Lipschitz with a single constant on a neighbourhood of `φ x₀`
 (`TauCeti.IsEhresmannConnection.exists_isOpen_lipschitzOnWith_chartLift`). The equation above is
 the horizontal-lift equation `TauCeti.graphLiftField` of the graph connection of `(u, p) ↦ G p` on
-`F × E` along `ψ ∘ γ`: the maximal solutions of `TauCeti.Analysis.ODE.Maximal` give local
-solutions, and uniqueness of its solutions (`TauCeti.ODE_solution_unique_of_eventually_nhdsWithin`)
-gives local uniqueness of lifts.
+`F × E` along `ψ ∘ γ`: the Picard theorem on a common time interval of
+`TauCeti.Analysis.ODE.UniformTime` gives local solutions through all initial points near `x₀` at
+all initial times near `t₀`, and uniqueness of its solutions
+(`TauCeti.ODE_solution_unique_of_eventually_nhdsWithin`) gives local uniqueness of lifts.
 
 Conversely (`TauCeti.IsEhresmannConnection.isHorizontalLiftOn_extChartAt_symm_comp`), let `z`
 solve the equation on a preconnected open set of times containing `t₀`, with
@@ -88,6 +93,14 @@ are the ingredients from which maximal horizontal lifts are glued.
 * `TauCeti.IsHorizontalLiftOn.hasDerivAt_extChartAt_comp` and
   `TauCeti.IsEhresmannConnection.isHorizontalLiftOn_extChartAt_symm_comp`: horizontal lifts are
   the solutions of the lift equation in charts.
+* `TauCeti.IsHorizontalLiftOn.congr_of_eventuallyEq`, `TauCeti.IsHorizontalLiftOn.piecewise`,
+  `TauCeti.IsHorizontalLiftOn.comp`, `TauCeti.IsHorizontalLiftOn.comp_neg` and
+  `TauCeti.IsHorizontalLiftOn.comp_neg_Ioo`: being a horizontal lift is a local property,
+  horizontal lifts agreeing on an overlap of open sets of times glue, and a differentiable
+  reparametrization of time, in particular time reversal, takes horizontal lifts of a path to
+  horizontal lifts of the reparametrized path.
+* `TauCeti.IsEhresmannConnection.exists_forall_exists_isHorizontalLiftOn`: uniform local existence
+  of horizontal lifts, through all points near a given one, on one common interval of times.
 * `TauCeti.IsEhresmannConnection.exists_isHorizontalLiftOn`: local existence of horizontal lifts.
 * `TauCeti.IsEhresmannConnection.eventuallyEq_of_isHorizontalLiftOn`: local uniqueness of
   horizontal lifts.
@@ -107,7 +120,7 @@ are the ingredients from which maximal horizontal lifts are glued.
 public section
 
 open Set Filter Function Bundle
-open scoped Manifold Topology ContDiff NNReal
+open scoped Manifold Topology ContDiff NNReal Pointwise
 
 namespace TauCeti
 
@@ -145,6 +158,59 @@ theorem mono (h : IsHorizontalLiftOn f D γ c s) {s' : Set 𝕜} (hs : s' ⊆ s)
 theorem continuousAt (h : IsHorizontalLiftOn f D γ c s) (ht : t ∈ s) : ContinuousAt c t :=
   (h.mdifferentiableAt ht).continuousAt
 
+/-- Being a horizontal lift on `s` is a condition at each time of `s` separately. -/
+theorem _root_.TauCeti.isHorizontalLiftOn_iff_forall_singleton :
+    IsHorizontalLiftOn f D γ c s ↔ ∀ t ∈ s, IsHorizontalLiftOn f D γ c {t} :=
+  ⟨fun h _ ht ↦ h.mono (singleton_subset_iff.2 ht), fun h ↦
+    ⟨fun t ht ↦ (h t ht).mdifferentiableAt rfl, fun t ht ↦ (h t ht).apply_eq rfl,
+      fun t ht ↦ (h t ht).curveVelocity_mem rfl⟩⟩
+
+/-- **Being a horizontal lift is a local property.** A curve which agrees near every time of `s`
+with a horizontal lift of `γ` on `s` is a horizontal lift of `γ` on `s`. -/
+theorem congr_of_eventuallyEq {c' : 𝕜 → P} (h : IsHorizontalLiftOn f D γ c s)
+    (hc : ∀ t ∈ s, c' =ᶠ[𝓝 t] c) : IsHorizontalLiftOn f D γ c' s := by
+  refine ⟨fun t ht ↦ (h.mdifferentiableAt ht).congr_of_eventuallyEq (hc t ht), fun t ht ↦ ?_,
+    fun t ht ↦ ?_⟩
+  · rw [(hc t ht).eq_of_nhds, h.apply_eq ht]
+  · rw [(hc t ht).curveVelocity_eq, (hc t ht).eq_of_nhds]
+    exact h.curveVelocity_mem ht
+
+/-- **Gluing horizontal lifts.** Two horizontal lifts of `γ` on open sets `s₁` and `s₂` of times
+which agree on `s₁ ∩ s₂` glue to a horizontal lift of `γ` on `s₁ ∪ s₂`. -/
+theorem piecewise {c₁ c₂ : 𝕜 → P} {s₁ s₂ : Set 𝕜} [∀ t, Decidable (t ∈ s₁)]
+    (h₁ : IsHorizontalLiftOn f D γ c₁ s₁) (h₂ : IsHorizontalLiftOn f D γ c₂ s₂) (hs₁ : IsOpen s₁)
+    (hs₂ : IsOpen s₂) (heq : EqOn c₁ c₂ (s₁ ∩ s₂)) :
+    IsHorizontalLiftOn f D γ (s₁.piecewise c₁ c₂) (s₁ ∪ s₂) := by
+  rw [isHorizontalLiftOn_iff_forall_singleton]
+  rintro t (ht | ht)
+  · refine (h₁.mono (singleton_subset_iff.2 ht)).congr_of_eventuallyEq fun _ hu ↦ ?_
+    rw [mem_singleton_iff.1 hu]
+    exact eventually_of_mem (hs₁.mem_nhds ht) fun r hr ↦ piecewise_eq_of_mem _ _ _ hr
+  · -- On `s₂`, the glued curve is `c₂`, since `c₁` and `c₂` agree on `s₁ ∩ s₂`.
+    refine (h₂.mono (singleton_subset_iff.2 ht)).congr_of_eventuallyEq fun _ hu ↦ ?_
+    rw [mem_singleton_iff.1 hu]
+    refine eventually_of_mem (hs₂.mem_nhds ht) fun r hr ↦ ?_
+    by_cases hr₁ : r ∈ s₁
+    · rw [piecewise_eq_of_mem _ _ _ hr₁, heq ⟨hr₁, hr⟩]
+    · exact piecewise_eq_of_notMem _ _ _ hr₁
+
+/-- **Reparametrizing a horizontal lift.** If `c` is a horizontal lift of `γ` on `s`, and `φ` maps
+`s'` into `s` and is differentiable at every time of `s'`, then `c ∘ φ` is a horizontal lift of
+`γ ∘ φ` on `s'`. -/
+theorem comp (h : IsHorizontalLiftOn f D γ c s) {φ : 𝕜 → 𝕜} {s' : Set 𝕜}
+    (hφ : ∀ t ∈ s', DifferentiableAt 𝕜 φ t) (hs : MapsTo φ s' s) :
+    IsHorizontalLiftOn f D (γ ∘ φ) (c ∘ φ) s' := by
+  refine ⟨fun t ht ↦ (h.mdifferentiableAt (hs ht)).comp t (hφ t ht).mdifferentiableAt,
+    fun t ht ↦ h.apply_eq (hs ht), fun t ht ↦ ?_⟩
+  rw [Manifold.curveVelocity_comp (hφ t ht).hasDerivAt (h.mdifferentiableAt (hs ht))]
+  exact Submodule.smul_mem _ _ (h.curveVelocity_mem (hs ht))
+
+/-- **Reversing a horizontal lift.** If `c` is a horizontal lift of `γ` on `s`, then
+`t ↦ c (-t)` is a horizontal lift of `t ↦ γ (-t)` on `-s`. -/
+theorem comp_neg (h : IsHorizontalLiftOn f D γ c s) :
+    IsHorizontalLiftOn f D (fun t ↦ γ (-t)) (fun t ↦ c (-t)) (-s) :=
+  h.comp (fun _ _ ↦ differentiableAt_id.neg) fun _ ht ↦ ht
+
 end IsHorizontalLiftOn
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -176,6 +242,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {B : Type*} [TopologicalSpace B] [ChartedSpace G B]
   {f : P → B} {D : Π x : P, Submodule ℝ (TangentSpace I x)} {γ : ℝ → B} {c c₁ c₂ : ℝ → P}
   {s : Set ℝ} {t t₀ : ℝ}
+
+omit [TopologicalSpace B] in
+/-- **Reversing a horizontal lift on an open interval.** If `c` is a horizontal lift of `γ` on
+`Ioo a b`, then `t ↦ c (-t)` is a horizontal lift of `t ↦ γ (-t)` on `Ioo (-b) (-a)`. -/
+theorem IsHorizontalLiftOn.comp_neg_Ioo {a b : ℝ} (h : IsHorizontalLiftOn f D γ c (Ioo a b)) :
+    IsHorizontalLiftOn f D (fun t ↦ γ (-t)) (fun t ↦ c (-t)) (Ioo (-b) (-a)) := by
+  simpa only [neg_Ioo] using h.comp_neg
 
 namespace IsEhresmannConnection
 
@@ -371,6 +444,59 @@ theorem exists_isOpen_lipschitzOnWith_chartLift {x₀ : P} (hf : ContMDiffAt I J
 
 end Regularity
 
+/-- **Uniform local existence of horizontal lifts.** Let `D` be a `C¹` Ehresmann connection on a
+map `f` which is `C²` at an interior point `x₀` of a source manifold modelled on a complete space.
+Let `γ` be a `C¹` path on an open set `T` of times, and let `x₀` lie over `γ t₀` for some
+`t₀ ∈ T`. Then there are an open interval `(t₀ - τ, t₀ + τ)` contained in `T` and a neighbourhood
+`N` of `x₀` such that every point `y ∈ N` lying over `γ t₁`, for a time `t₁` of that interval, is
+the value at `t₁` of a horizontal lift of `γ` on the whole interval. -/
+theorem exists_forall_exists_isHorizontalLiftOn [CompleteSpace E]
+    (hD : IsEhresmannConnection I J 1 f D) {x₀ : P} (hf : ContMDiffAt I J 2 f x₀)
+    (hx₀I : I.IsInteriorPoint x₀) {T : Set ℝ} (hγ : ContMDiffOn 𝓘(ℝ, ℝ) J 1 γ T) (hT : IsOpen T)
+    (ht₀ : t₀ ∈ T) (hx₀ : f x₀ = γ t₀) :
+    ∃ τ > 0, Ioo (t₀ - τ) (t₀ + τ) ⊆ T ∧ ∃ N ∈ 𝓝 x₀, ∀ t₁ ∈ Ioo (t₀ - τ) (t₀ + τ), ∀ y ∈ N,
+      f y = γ t₁ → ∃ c : ℝ → P, c t₁ = y ∧ IsHorizontalLiftOn f D γ c (Ioo (t₀ - τ) (t₀ + τ)) := by
+  obtain ⟨U, hU, hx₀U, hUt, hUf, K, hK⟩ := hD.exists_isOpen_lipschitzOnWith_chartLift hf hx₀I
+  have hA : LocallyLipschitzOn (univ ×ˢ U) fun q : F × E ↦ hD.chartLift x₀ q.2 :=
+    (hK.comp LipschitzWith.prod_snd.lipschitzOnWith mapsTo_snd_prod).locallyLipschitzOn
+  -- The times of `T` at which `γ` lies in the chart at `f x₀`, where `ψ ∘ γ` is `C¹`.
+  set φ := extChartAt I x₀
+  set ψ := extChartAt J (f x₀)
+  set T₀ := T ∩ γ ⁻¹' ψ.source
+  have hT₀ : IsOpen T₀ := hγ.continuousOn.isOpen_inter_preimage hT (isOpen_extChartAt_source _)
+  have hγ₀ : ContDiffOn ℝ 1 (fun r ↦ ψ (γ r)) T₀ :=
+    (hγ.mono inter_subset_left).contDiffOn_extChartAt_comp fun _ hy ↦ hy.2
+  -- The lift equation in the charts at `x₀` and `f x₀`, on its open domain `S`.
+  set S := graphLiftDomain (univ ×ˢ U) (fun r ↦ ψ (γ r)) T₀
+  set V := graphLiftField (fun q : F × E ↦ hD.chartLift x₀ q.2) (fun r ↦ ψ (γ r))
+  have hS : IsOpen S := isOpen_graphLiftDomain (isOpen_univ.prod hU) hγ₀.continuousOn hT₀
+  have hmem : (t₀, φ x₀) ∈ S :=
+    mem_graphLiftDomain.2 ⟨⟨ht₀, mem_preimage.mpr (hx₀ ▸ mem_extChartAt_source (f x₀))⟩,
+      mem_univ _, hx₀U⟩
+  -- Solutions through all initial states near `φ x₀` at all initial times near `t₀` exist on one
+  -- common interval, with graphs in `S`.
+  obtain ⟨r, hr, τ, hτ, hloc⟩ :=
+    exists_forall_mem_Ioo_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem
+      ((continuousOn_graphLiftField hA.continuousOn hγ₀ hT₀).eventually_continuousAt
+        (hS.mem_nhds hmem))
+      (exists_lipschitzOnWith_graphLiftField (isOpen_univ.prod hU) hA hγ₀ hT₀ hmem)
+      (hS.mem_nhds hmem)
+  have hT₀τ : ∀ t ∈ Ioo (t₀ - τ) (t₀ + τ), t ∈ T₀ := fun t ht ↦ by
+    obtain ⟨z, -, hz⟩ := hloc t₀ ⟨by linarith, by linarith⟩ _ (Metric.mem_closedBall_self hr.le)
+    exact (mem_graphLiftDomain.1 (hz t ht).2).1
+  refine ⟨τ, hτ, fun t ht ↦ (hT₀τ t ht).1, φ.source ∩ φ ⁻¹' Metric.closedBall (φ x₀) r,
+    inter_mem (extChartAt_source_mem_nhds x₀)
+      ((continuousAt_extChartAt x₀).preimage_mem_nhds (Metric.closedBall_mem_nhds _ hr)),
+    fun t₁ ht₁ y hy hyt₁ ↦ ?_⟩
+  obtain ⟨z, hz₁, hz⟩ := hloc t₁ ht₁ _ hy.2
+  have hzy : φ.symm (z t₁) = y := by rw [hz₁, φ.left_inv hy.1]
+  refine ⟨fun t ↦ φ.symm (z t), hzy, ?_⟩
+  refine isHorizontalLiftOn_extChartAt_symm_comp hD hUt hUf isOpen_Ioo isPreconnected_Ioo ht₁
+    (fun t ht ↦ (hT₀τ t ht).2)
+    (fun t ht ↦ (hγ₀.differentiableOn one_ne_zero).differentiableAt (hT₀.mem_nhds (hT₀τ t ht)))
+    (fun t ht ↦ ⟨?_, (mem_graphLiftDomain.1 (hz t ht).2).2.2⟩) (by rw [hzy, hyt₁])
+  simpa only [V, graphLiftField_apply] using (hz t ht).1
+
 /-- **Local existence of horizontal lifts.** Let `D` be a `C¹` Ehresmann connection on a map `f`
 which is `C²` at an interior point `x₀` of a source manifold modelled on a complete space. Let `γ`
 be a `C¹` path on an open set `T` of times, and let `x₀` lie over `γ t₀` for some `t₀ ∈ T`. Then on
@@ -379,39 +505,8 @@ theorem exists_isHorizontalLiftOn [CompleteSpace E] (hD : IsEhresmannConnection 
     {x₀ : P} (hf : ContMDiffAt I J 2 f x₀) (hx₀I : I.IsInteriorPoint x₀) {T : Set ℝ}
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) J 1 γ T) (hT : IsOpen T) (ht₀ : t₀ ∈ T) (hx₀ : f x₀ = γ t₀) :
     ∃ ε > 0, ∃ c : ℝ → P, c t₀ = x₀ ∧ IsHorizontalLiftOn f D γ c (Ioo (t₀ - ε) (t₀ + ε)) := by
-  obtain ⟨U, hU, hx₀U, hUt, hUf, K, hK⟩ := hD.exists_isOpen_lipschitzOnWith_chartLift hf hx₀I
-  have hA : LocallyLipschitzOn (univ ×ˢ U) fun q : F × E ↦ hD.chartLift x₀ q.2 :=
-    (hK.comp LipschitzWith.prod_snd.lipschitzOnWith mapsTo_snd_prod).locallyLipschitzOn
-  -- The times of `T` at which `γ` lies in the chart at `f x₀`, where `ψ ∘ γ` is `C¹`.
-  set ψ := extChartAt J (f x₀)
-  set T₀ := T ∩ γ ⁻¹' ψ.source
-  have hT₀ : IsOpen T₀ := hγ.continuousOn.isOpen_inter_preimage hT (isOpen_extChartAt_source _)
-  have hγ₀ : ContDiffOn ℝ 1 (fun r ↦ ψ (γ r)) T₀ :=
-    (hγ.mono inter_subset_left).contDiffOn_extChartAt_comp fun _ hy ↦ hy.2
-  set S := graphLiftDomain (univ ×ˢ U) (fun r ↦ ψ (γ r)) T₀
-  set V := graphLiftField (fun q : F × E ↦ hD.chartLift x₀ q.2) (fun r ↦ ψ (γ r))
-  have hVL := fun q (hq : q ∈ S) ↦
-    exists_lipschitzOnWith_graphLiftField (isOpen_univ.prod hU) hA hγ₀ hT₀ hq
-  have hmem : (t₀, extChartAt I x₀ x₀) ∈ S :=
-    mem_graphLiftDomain.2 ⟨⟨ht₀, mem_preimage.mpr (hx₀ ▸ mem_extChartAt_source (f x₀))⟩,
-      mem_univ _, hx₀U⟩
-  have hI := (self_mem_odeMaximalInterval_iff (isOpen_graphLiftDomain (isOpen_univ.prod hU)
-    hγ₀.continuousOn hT₀) (continuousOn_graphLiftField hA.continuousOn hγ₀ hT₀) hVL).2 hmem
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 isOpen_odeMaximalInterval t₀ hI
-  rw [Real.ball_eq_Ioo] at hball
-  set z := odeMaximalSolution V S t₀ (extChartAt I x₀ x₀)
-  refine ⟨ε, hε, fun t ↦ (extChartAt I x₀).symm (z t), by
-    simp only [z, odeMaximalSolution_self, extChartAt_to_inv], ?_⟩
-  have hS : ∀ t ∈ Ioo (t₀ - ε) (t₀ + ε), t ∈ T₀ ∧ z t ∈ U := fun t ht ↦ by
-    have h := mem_graphLiftDomain.1
-      (prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval (hball ht))
-    exact ⟨h.1, h.2.2⟩
-  refine isHorizontalLiftOn_extChartAt_symm_comp (t₀ := t₀) hD hUt hUf isOpen_Ioo
-    isPreconnected_Ioo ⟨by linarith, by linarith⟩ (fun t ht ↦ (hS t ht).1.2)
-    (fun t ht ↦ (hγ₀.differentiableOn one_ne_zero).differentiableAt
-      (hT₀.mem_nhds (hS t ht).1)) (fun t ht ↦ ⟨?_, (hS t ht).2⟩)
-    (by simp only [z, odeMaximalSolution_self, extChartAt_to_inv, hx₀])
-  simpa only [V, graphLiftField_apply] using hasDerivAt_odeMaximalSolution hVL (hball ht)
+  obtain ⟨τ, hτ, -, N, hN, h⟩ := hD.exists_forall_exists_isHorizontalLiftOn hf hx₀I hγ hT ht₀ hx₀
+  exact ⟨τ, hτ, h t₀ ⟨by linarith, by linarith⟩ x₀ (mem_of_mem_nhds hN) hx₀⟩
 
 /-- **Local uniqueness of horizontal lifts.** Let `D` be a `C¹` Ehresmann connection on a map `f`.
 Let `γ` be a `C¹` path on a neighbourhood `s` of `t₀`, and let `c₁` and `c₂` be horizontal lifts of
