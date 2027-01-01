@@ -41,8 +41,8 @@ standard-Borel assumption.
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
   Chapter 13.
 
-The finite disintegration is Mathlib's `Measure.condKernel`. For finite measures Mathlib also has
-its uniqueness, `ProbabilityTheory.eq_condKernel_of_measure_eq_compProd`, which is not used here.
+The finite disintegration is Mathlib's `Measure.condKernel`. Its uniqueness among finite kernels is
+Mathlib's `ProbabilityTheory.eq_condKernel_of_measure_eq_compProd`.
 -/
 
 public section
