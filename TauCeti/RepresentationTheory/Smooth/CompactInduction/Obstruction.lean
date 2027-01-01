@@ -142,6 +142,11 @@ theorem toSubmodule_obstructionSubrep {Q : Subgroup G} (X : SubMulAction Q (G �
     (q.obstructionSubrep X).toSubmodule = q.obstructionSpace X :=
   (rfl)
 
+@[simp]
+theorem mem_obstructionSubrep {Q : Subgroup G} {X : SubMulAction Q (G ⧸ H)} {v : V} :
+    v ∈ q.obstructionSubrep X ↔ v ∈ q.obstructionSpace X :=
+  .rfl
+
 variable {q}
 
 /-- An injective intertwiner out of `c-Ind_H^G τ` has zero obstruction space. -/
@@ -165,8 +170,7 @@ theorem map_obstructionSpace_le (φ : IntertwiningMap τ τ') (ψ : Intertwining
   have key {Y : Set (G ⧸ H)} {f : τ.compactInduction.toSubmodule}
       (hf : f ∈ τ.compactInductionIn Y) :
       ∃ f' ∈ τ'.compactInductionIn Y, q' f' = ψ (q f) :=
-    ⟨compactInductionMap φ f, mem_compactInductionIn_iff.2 fun x hx ↦ by
-      rw [compactInductionMap_apply_apply, mem_compactInductionIn_iff.1 hf x hx, map_zero],
+    ⟨compactInductionMap φ f, compactInductionMap_mem_compactInductionIn φ hf,
       (DFunLike.congr_fun h f).symm⟩
   rintro _ ⟨v, hv, rfl⟩
   obtain ⟨⟨f, hf, rfl⟩, f', hf', hff'⟩ := (mem_obstructionSpace_iff q X).1 hv

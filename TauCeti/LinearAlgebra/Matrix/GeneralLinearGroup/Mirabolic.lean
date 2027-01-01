@@ -38,7 +38,7 @@ generation of `GL₂` over a field.
 * `TauCeti.GL2Mirabolic R`: the subgroup of `GL (Fin 2) R` of matrices with lower row `(0, 1)`.
 * `TauCeti.GL2Mirabolic.affineGroupMulEquiv`: the isomorphism `R ⋊ Rˣ ≃* P` sending the affine
   map `x ↦ a x + b` to `!![a, b; 0, 1]`.
-* `TauCeti.integralMirabolicMonoid O K`: the monoid of the matrices `!![a, b; 0, 1]` of `GL₂(K)`
+* `TauCeti.GL2MirabolicPlus O K`: the monoid `P⁺` of the matrices `!![a, b; 0, 1]` of `GL₂(K)`
   with `a` and `b` in the image of `O`, for an `O`-algebra `K`.
 
 ## Main results
@@ -54,8 +54,8 @@ generation of `GL₂` over a field.
 * `TauCeti.GL2Mirabolic.center_sup_eq_gl2Borel`: `Z ⊔ P = B`.
 * `TauCeti.GL2Mirabolic.closure_insert_gl2WeylElement_eq_top`: over a field, `GL₂` is generated
   by `P`, `Z` and `w`.
-* `TauCeti.mem_integralMirabolicMonoid_iff`: membership in the integral monoid is a condition on
-  the matrix entries.
+* `TauCeti.GL2MirabolicPlus.mem_iff`: a mirabolic matrix lies in `P⁺` exactly when its two upper
+  entries come from `O`.
 
 ## References
 
@@ -271,30 +271,40 @@ section Integral
 
 variable (O K : Type*) [CommRing O] [CommRing K] [Algebra O K]
 
-/-- The monoid `P⁺` of the matrices `(a b; 0 1)` of `GL₂(K)` with `a, b ∈ O`: the matrices of the
-mirabolic subgroup whose entries come from `O`. -/
-def integralMirabolicMonoid : Submonoid (GL (Fin 2) K) :=
+/-- The **mirabolic monoid** `P⁺`: the matrices `!![a, b; 0, 1]` of `GL₂(K)` with `a` and `b` in the
+image of `O`. Unlike in the mirabolic subgroup of `GL₂(O)`, the entry `a` need not be a unit
+of `O`. -/
+def GL2MirabolicPlus : Submonoid (GL (Fin 2) K) :=
   (GL2Mirabolic K).toSubmonoid ⊓
     ((algebraMap O K).mapMatrix (m := Fin 2)).range.toSubmonoid.comap (Units.coeHom _)
 
-theorem integralMirabolicMonoid_def :
-    integralMirabolicMonoid O K = (GL2Mirabolic K).toSubmonoid ⊓
+theorem gl2MirabolicPlus_def :
+    GL2MirabolicPlus O K = (GL2Mirabolic K).toSubmonoid ⊓
       ((algebraMap O K).mapMatrix (m := Fin 2)).range.toSubmonoid.comap (Units.coeHom _) :=
   (rfl)
 
-variable {O K} in
-/-- Membership in `P⁺` in terms of the matrix entries. -/
-theorem mem_integralMirabolicMonoid_iff {g : GL (Fin 2) K} :
-    g ∈ integralMirabolicMonoid O K ↔ g 0 0 ∈ (algebraMap O K).range ∧
-      g 0 1 ∈ (algebraMap O K).range ∧ g 1 0 = 0 ∧ g 1 1 = 1 := by
+namespace GL2MirabolicPlus
+
+/-- `P⁺` is a submonoid of the mirabolic subgroup. -/
+theorem le_gl2Mirabolic : GL2MirabolicPlus O K ≤ (GL2Mirabolic K).toSubmonoid :=
+  inf_le_left
+
+variable {O K}
+
+/-- Membership in `P⁺`: a mirabolic matrix whose two upper entries come from `O`. -/
+theorem mem_iff {g : GL (Fin 2) K} :
+    g ∈ GL2MirabolicPlus O K ↔ g ∈ GL2Mirabolic K ∧
+      g 0 0 ∈ (algebraMap O K).range ∧ g 0 1 ∈ (algebraMap O K).range := by
   constructor
   · rintro ⟨h, m, hm⟩
+    exact ⟨h, ⟨m 0 0, congr_fun₂ hm 0 0⟩, ⟨m 0 1, congr_fun₂ hm 0 1⟩⟩
+  · rintro ⟨h, ⟨a, ha⟩, ⟨b, hb⟩⟩
     obtain ⟨h10, h11⟩ := GL2Mirabolic.mem_iff.1 h
-    exact ⟨⟨m 0 0, congr_fun₂ hm 0 0⟩, ⟨m 0 1, congr_fun₂ hm 0 1⟩, h10, h11⟩
-  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩, h10, h11⟩
-    refine ⟨GL2Mirabolic.mem_iff.2 ⟨h10, h11⟩, !![a, b; 0, 1], ?_⟩
+    refine ⟨h, !![a, b; 0, 1], ?_⟩
     ext i j
     fin_cases i <;> fin_cases j <;> simp [ha, hb, h10, h11]
+
+end GL2MirabolicPlus
 
 end Integral
 
