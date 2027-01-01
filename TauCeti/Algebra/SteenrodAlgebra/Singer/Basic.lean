@@ -174,11 +174,13 @@ def directSumEquiv {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, 
 
 @[simp]
 theorem directSumEquiv_single {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M)
-    (r : ℤ) (a : M) : directSumEquiv e (single r a) = DirectSum.of A r ((e r).symm a) :=
-  -- `DirectSum.congrAddEquiv` is by definition `DirectSum.map` of the coordinates.
-  (congrArg (DirectSum.map fun r ↦ (e r).symm.toAddMonoidHom)
-    ((finsuppLEquivDirectSum_single ℤ M ℤ r a).trans (DirectSum.lof_eq_of ..))).trans
-      (DirectSum.map_of (fun r ↦ (e r).symm.toAddMonoidHom) r a)
+    (r : ℤ) (a : M) : directSumEquiv e (single r a) = DirectSum.of A r ((e r).symm a) := by
+  -- The element `t_r ⊗ a` is by definition `Finsupp.single r a`.
+  change DirectSum.congrAddEquiv (fun r ↦ (e r).symm)
+    (finsuppLEquivDirectSum ℤ M ℤ (Finsupp.single r a)) = _
+  rw [finsuppLEquivDirectSum_single, DirectSum.lof_eq_of, ← AddEquiv.coe_toAddMonoidHom,
+    DirectSum.coe_congrAddEquiv, DirectSum.map_of]
+  simp
 
 @[simp]
 theorem directSumEquiv_symm_of {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M)

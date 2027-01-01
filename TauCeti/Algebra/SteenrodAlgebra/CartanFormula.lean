@@ -46,8 +46,8 @@ namespace TauCeti
 open Finset PowerSeries
 
 /-- The *total operation* `x ↦ ∑_i T i x X^i` of a family of additive operators `T i` which satisfy
-the Cartan formula. It is additive and multiplicative. It preserves `1` if `T 0` does, but this is
-not assumed. -/
+the Cartan formula. It is additive and multiplicative. It preserves `1` if and only if `T 0 1 = 1`
+and `T i 1 = 0` for all `i > 0`, which is not assumed. -/
 def totalOperation {R S : Type*} [NonUnitalNonAssocSemiring R] [Semiring S] (T : ℕ → R →+ S)
     (hT : ∀ s x y, T s (x * y) = ∑ ij ∈ antidiagonal s, T ij.1 x * T ij.2 y) : R →ₙ+* S⟦X⟧ where
   toFun x := .mk fun i ↦ T i x
