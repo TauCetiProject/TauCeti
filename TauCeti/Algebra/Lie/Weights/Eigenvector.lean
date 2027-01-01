@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Weights.Killing
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.OfAssociative
+import TauCeti.Algebra.Module.Filtration.GenEigenspace
 import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Graded.Nilpotent
@@ -243,31 +244,15 @@ theorem mem_iSup_eigenspace_of_add_lie_eq_smul {k L V : Type*} [Field k] [LieRin
   have hmono : Antitone F := fun a b hab ↦ iSup₂_le fun m hm ↦
     le_iSup₂_of_le (f := fun (m : ℤ) (_ : a ≤ m) ↦ (toEnd k L V h).eigenspace (m : k)) m
       (hab.trans hm) le_rfl
-  obtain ⟨a, ha⟩ : ∃ a, w ∈ F a := by
-    refine Submodule.iSup_induction (fun n : ℤ ↦ (toEnd k L V h).eigenspace (n : k))
-      (motive := fun v ↦ ∃ a, v ∈ F a) (hh ▸ Submodule.mem_top) (fun m v hv ↦ ⟨m, ?_⟩)
-      ⟨0, zero_mem _⟩ fun v v' ⟨a, ha⟩ ⟨b, hb⟩ ↦ ⟨min a b, ?_⟩
-    · exact Submodule.mem_iSup_of_mem m (Submodule.mem_iSup_of_mem le_rfl hv)
-    · exact add_mem (hmono (min_le_left a b) ha) (hmono (min_le_right a b) hb)
-  have key (j : ℕ) : a + j ≤ n → w ∈ F (a + j) := by
-    induction j with
-    | zero => exact fun _ ↦ by rwa [Nat.cast_zero, add_zero]
-    | succ j ih =>
-      intro hj
-      push_cast at hj ⊢
-      rw [← add_assoc] at hj ⊢
-      have hwj := ih (by omega)
-      have h₁ : ((n : k) - ((a + j : ℤ) : k)) • w ∈ F (a + j + 1) := by
-        have := add_mem (hF _ hwj) (add_comm 1 (a + j : ℤ) ▸
-          lie_mem_iSup_eigenspace_toEnd_add hu' hwj)
-        rwa [sub_add_eq_add_sub, ← add_lie, hw, ← sub_smul] at this
-      refine (Submodule.smul_mem_iff _ ?_).mp h₁
-      rw [sub_ne_zero, Int.cast_injective.ne_iff]
-      omega
-  rcases le_total a n with han | hna
-  · have := key (n - a).toNat (by omega)
-    rwa [Int.toNat_of_nonneg (by omega), add_sub_cancel] at this
-  · exact hmono hna ha
+  have hex : ⨆ a, F a = ⊤ := top_le_iff.mp (hh ▸ iSup_mono fun m ↦
+    le_iSup₂_of_le (f := fun (i : ℤ) (_ : m ≤ i) ↦ (toEnd k L V h).eigenspace (i : k)) m le_rfl
+      le_rfl)
+  refine End.maxGenEigenspace_le_of_apply_sub_smul_mem (f := toEnd k L V (h + u)) hmono hex
+    (c := fun i ↦ (i : k)) (fun i _ v hv ↦ ?_) (fun i hi ↦ ?_)
+    (End.eigenspace_le_maxGenEigenspace (End.mem_eigenspace_iff.mpr hw))
+  · rw [toEnd_apply_apply, add_lie, add_sub_right_comm]
+    exact add_mem (hF i hv) (add_comm 1 i ▸ lie_mem_iSup_eigenspace_toEnd_add hu' hv)
+  · exact (sub_ne_zero.mpr (Int.cast_injective.ne hi.ne')).isUnit
 
 /-- An automorphism whose inverse acts on the `Hₖ` by the coreflection `Hₖ ↦ Hₖ - CMₖᵢ • Hᵢ`
 carries the simultaneous eigenspace of the eigenvalues `χ` into that of the reflected eigenvalues
