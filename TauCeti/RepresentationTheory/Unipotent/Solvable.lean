@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Nilpotent
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.LinearAlgebra.ExtensionBasis
+import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RepresentationTheory.AsGroupHom
 import TauCeti.RepresentationTheory.Unipotent.Quotient
 
 /-!
@@ -102,14 +104,12 @@ private def _root_.Representation.toUpperUnitriangularGroup {n : ℕ}
     (b : Basis (Fin n) K V)
     (h : ∀ g, (LinearMap.toMatrixAlgEquiv b (rho g)).IsUpperUnitriangular) :
     G →* TauCeti.upperUnitriangularGroup (Fin n) K := by
-  let f : G →* Matrix.GeneralLinearGroup (Fin n) K :=
-    (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp rho.asGroupHom
+  let f : G →* Matrix.GeneralLinearGroup (Fin n) K := rho.matrixHom b
   exact
     { toFun := fun g ↦ ⟨f g, by
         apply TauCeti.UpperUnitriangularGroup.mem_iff.mpr
-        simp only [f, MonoidHom.comp_apply, Units.coe_map,
-          Representation.asGroupHom_apply]
-        rw [Matrix.isUpperUnitriangular_def]
+        rw [rho.coe_matrixHom, ← LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+          Matrix.isUpperUnitriangular_def]
         refine ⟨?_, h g |>.apply_diag⟩
         intro i j hji
         apply (h g).isUpperTriangular
@@ -136,8 +136,9 @@ theorem _root_.Representation.isNilpotent_of_injective_of_isUnipotent
   apply hinjective
   apply Units.ext
   apply (LinearMap.toMatrixAlgEquiv b).injective
-  exact congrArg (fun x : TauCeti.upperUnitriangularGroup (Fin n) K ↦
-    ((x : Matrix.GeneralLinearGroup (Fin n) K) : Matrix (Fin n) (Fin n) K)) hgh
+  have hmat : rho.matrixHom b g = rho.matrixHom b h := congrArg Subtype.val hgh
+  simpa [LinearMap.toMatrixAlgEquiv_eq_toMatrix, Representation.asGroupHom_apply] using
+    congrArg Units.val hmat
 
 /-- A group admitting a faithful finite-dimensional representation by unipotent operators is
 solvable. -/

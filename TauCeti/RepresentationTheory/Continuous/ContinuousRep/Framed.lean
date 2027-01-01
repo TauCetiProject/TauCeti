@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.RepresentationTheory.AsGroupHom
 
 /-!
 # Framed continuous representations
@@ -148,14 +149,14 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ] {M : T
 /-- **The frame of a continuous representation** in a finite basis `b`: the matrices of the `ρ g`
 in `b`, a continuous homomorphism into `GL_n(A)`. -/
 def frame (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) : Γ →ₜ* GL n A where
-  toMonoidHom := (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
-    ρ.toRepresentation.asGroupHom
-  continuous_toFun := (MonoidHom.continuous_iff_continuous_val _).2 (ρ.continuous_toMatrix b)
+  toMonoidHom := ρ.toRepresentation.matrixHom b
+  continuous_toFun := (MonoidHom.continuous_iff_continuous_val _).2 <|
+    (ρ.continuous_toMatrix b).congr fun g ↦ (ρ.toRepresentation.coe_matrixHom b g).symm
 
 @[simp]
 theorem coe_frame_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (g : Γ) :
     (frame b ρ g : Matrix n n A) = LinearMap.toMatrix b b (ρ g) :=
-  (rfl)
+  ρ.toRepresentation.coe_matrixHom b g
 
 /-- **A framed representation is the frame of its representation** in the standard basis. -/
 @[simp]

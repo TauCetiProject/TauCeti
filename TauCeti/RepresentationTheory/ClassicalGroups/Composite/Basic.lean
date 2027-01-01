@@ -60,13 +60,6 @@ public section
 open Matrix MvPolynomial TauCeti
 open scoped MatrixGroups TensorProduct
 
-/-- Composing the standard representation of `GL N k` with a homomorphism `f` to `GL N k` gives the
-representation of `f` on column vectors. -/
-theorem MonoidHom.stdRep_comp_eq_ofGL {G k : Type*} [Monoid G] [CommSemiring k] {N : ℕ}
-    (f : G →* GL (Fin N) k) :
-    (stdRep k N).comp f = Representation.ofGL f :=
-  MonoidHom.ext fun g ↦ LinearMap.ext fun v ↦ by simp [Matrix.toLin'_apply']
-
 namespace Representation
 
 /-! ### Representations and their powers as composites -/
