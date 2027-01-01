@@ -6,7 +6,7 @@ Authors: jcguu95
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
-public import TauCeti.Geometry.Manifold.Riemannian.Section
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.PositiveDefinite
 
 /-!
 # Riemannian slices of a positive smooth metric family
@@ -43,22 +43,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 Its inner product is the original family coefficient; see `riemannianMetric_inner`. -/
 def riemannianMetric (p : P) :
     ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _) :=
-  ContMDiffRiemannianMetric.ofPositiveDefiniteSection (g.metric p).toContMDiffSection
-    ((mem_positiveDefiniteBilinearSections _).2
-    ⟨(mem_symmetricBilinearSections _).2 (by
-      intro x v w
-      rw [ContMDiffNondegenerateMetric.toContMDiffSection_apply, metric_apply]
-      exact g.apply_comm (p, x) v w), by
-      intro x v hv
-      rw [ContMDiffNondegenerateMetric.toContMDiffSection_apply, metric_apply]
-      exact hpos (p, x) v hv⟩)
+  (g.metric p).toContMDiffRiemannianMetric fun x v hv ↦ by
+    rw [metric_apply]
+    exact hpos (p, x) v hv
 
 /-- The Riemannian slice uses precisely the original family coefficients. -/
 @[simp]
 theorem riemannianMetric_inner (p : P) (x : M) (v w : TangentSpace I x) :
     (g.riemannianMetric hpos p).inner x v w = g (p, x) v w := by
-  rw [riemannianMetric, ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner,
-    ContMDiffNondegenerateMetric.toContMDiffSection_apply, metric_apply]
+  rw [riemannianMetric, ContMDiffNondegenerateMetric.toContMDiffRiemannianMetric_inner,
+    metric_apply]
 
 /-- The native Riemannian coefficients retain the family's joint smoothness. -/
 theorem contMDiff_riemannianMetric_inner :
