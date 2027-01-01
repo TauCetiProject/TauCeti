@@ -49,8 +49,8 @@ paths from `φ_* b` to `φ_* a` is the image of the class of the torsor of arith
   `TauCeti.FiniteEtaleScheme.ArithmeticPath.continuous_map`: continuity.
 * `TauCeti.FiniteEtaleScheme.Endpoint.map_id`, `TauCeti.FiniteEtaleScheme.Endpoint.map_map`:
   functoriality of the image of endpoints in `φ`.
-* `TauCeti.FiniteEtaleScheme.Endpoint.map_ofSection_sect_apply`: the image of the endpoint of a
-  section `s` of `f` carries the section of fundamental groups of the section `s ≫ φ` of `f'`.
+* `TauCeti.FiniteEtaleScheme.Endpoint.map_ofSection`: the image of the endpoint of a section `s`
+  of `f` is the endpoint of the section `s ≫ φ` of `f'`.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.map_smul`: between image endpoints, the image of
   arithmetic paths is equivariant for `π₁(S, y)`.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.transport_map`: transport along the image path is the
@@ -255,16 +255,15 @@ theorem map_map {ψ : T' ⟶ T''} (hψ : ψ ≫ f'' = f') {χ : T ⟶ T''} (hχ 
     rw [map_sect_apply, map_sect_apply, map_sect_apply, mapAutFiber_mapAutFiber hφψ _ _ h,
       mapAutFiber_mapAutFiber (Category.comp_id χ)]
 
-/-- The image of the endpoint of a section `s` of `f` has the section of fundamental groups
-given by the section `s ≫ φ` of `f'`, as the endpoint of `s ≫ φ` does. -/
-theorem map_ofSection_sect_apply {s : S ⟶ T} (hs : s ≫ f = 𝟙 S) (σ : Aut (fiber y)) :
-    ((ofSection hs y).map φ hφ).sect σ =
-      mapAutFiber (s ≫ φ) (by rw [map_pt, ofSection_pt, Category.assoc]) σ := by
-  rw [map_sect_apply]
-  -- The point of `ofSection hs y` is `y ≫ s` by definition only, so the value of its section is
-  -- substituted by `congrArg`, not by `rw`.
-  exact (congrArg (mapAutFiber φ _) (ofSection_sect_apply hs y σ)).trans
-    (mapAutFiber_mapAutFiber rfl rfl _ _ σ)
+/-- The image of the endpoint of a section `s` of `f` is the endpoint of the section `s ≫ φ`
+of `f'`. -/
+@[simp]
+theorem map_ofSection {s : S ⟶ T} (hs : s ≫ f = 𝟙 S) :
+    (ofSection hs y).map φ hφ = ofSection (b := s ≫ φ) (by rw [Category.assoc, hφ, hs]) y :=
+  Endpoint.ext (Category.assoc _ _ _) fun σ ↦ by
+    rw [map_sect_apply, ofSection_sect_apply, ofSection_sect_apply]
+    exact (congrArg _ (mapAutFiber_mapAutFiber rfl rfl _ (Category.assoc y s φ).symm σ)).trans
+      (mapAutFiber_mapAutFiber (Category.comp_id _) _ _ rfl σ)
 
 attribute [local instance] geometricKernelAction
 
