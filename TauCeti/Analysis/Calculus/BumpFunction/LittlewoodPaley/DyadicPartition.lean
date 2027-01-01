@@ -47,7 +47,8 @@ this form.
 * `TauCeti.IsDyadicFamily.sum_of_forall_mem`: sums of neighbouring pieces form a dyadic family.
 * `TauCeti.IsDyadicPartition.exists_isDyadicFamily_mul_eq`: every dyadic partition has enlarged
   cutoffs `Ψⱼ` with `Ψⱼ ψⱼ = ψⱼ`.
-* `TauCeti.isDyadicPartition_telescope`: the partition of a cutoff function.
+* `TauCeti.IsDyadicTelescope`: the partition of a cutoff function, a dyadic partition by
+  `TauCeti.IsDyadicTelescope.isDyadicPartition`.
 * `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`: the partition of a bump function.
 
 ## References
@@ -249,6 +250,28 @@ section Telescope
 
 /-! ### The dyadic partition of a cutoff function -/
 
+/-- **The dyadic partition of a cutoff function.** The sequence `ψ` is the partition
+`ψ₀ = χ`, `ψⱼ = χ (2^{-j} ·) - χ (2^{1-j} ·)` for `j ≥ 1`, of a smooth function `χ` which is `1` on
+the closed ball of radius `r > 0` and `0` outside the closed ball of radius `R`. It is a smooth
+inhomogeneous dyadic partition (`TauCeti.IsDyadicTelescope.isDyadicPartition`), whose partial sums
+are the dilates `χ (2^{-m} ·)` (`TauCeti.IsDyadicTelescope.sum_range_succ`). The Littlewood–Paley
+partition of a bump function `φ` is the case `χ = φ`, `r = φ.rIn`, `R = φ.rOut`
+(`ContDiffBump.isDyadicTelescope_inhomogeneousLittlewoodPaley`). -/
+structure IsDyadicTelescope (χ : E → ℝ) (r R : ℝ) (ψ : ℕ → E → ℝ) : Prop where
+  /-- The cutoff function is smooth. -/
+  contDiff : ContDiff ℝ ∞ χ
+  /-- The inner radius is positive. -/
+  pos : 0 < r
+  /-- The cutoff function is `1` on the closed ball of radius `r`. -/
+  eq_one (ξ : E) : ‖ξ‖ ≤ r → χ ξ = 1
+  /-- The cutoff function vanishes outside the closed ball of radius `R`. -/
+  eq_zero (ξ : E) : R < ‖ξ‖ → χ ξ = 0
+  /-- The first piece is the cutoff function. -/
+  apply_zero : ψ 0 = χ
+  /-- The other pieces are differences of consecutive dyadic dilates of the cutoff function. -/
+  apply_succ (j : ℕ) (ξ : E) :
+    ψ (j + 1) ξ = χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ)
+
 variable {χ : E → ℝ} {r R : ℝ} {ψ : ℕ → E → ℝ}
 
 /-- The support condition for the pieces `χ (2^{-(j+1)} ·) - χ (2^{-j} ·)`: above `2^{j+1} R` both
@@ -290,47 +313,64 @@ private theorem norm_iteratedFDeriv_telescope_le {k : ℕ} {M : ℝ} (hχ : Cont
   simp only [norm_inv, norm_mul, norm_pow, Real.norm_two, pow_succ, inv_pow, mul_pow]
   field_simp
 
+namespace IsDyadicTelescope
+
+/-- The partial sums of the partition of a cutoff function telescope to a dilate of it. -/
+theorem sum_range_succ (h : IsDyadicTelescope χ r R ψ) (m : ℕ) (ξ : E) :
+    ∑ j ∈ Finset.range (m + 1), ψ j ξ = χ (((2 : ℝ) ^ m)⁻¹ • ξ) := by
+  rw [Finset.sum_range_succ', h.apply_zero]
+  simp_rw [h.apply_succ]
+  rw [Finset.sum_range_sub fun j ↦ χ (((2 : ℝ) ^ j)⁻¹ • ξ)]
+  simp
+
+/-- The cutoff function is supported in the closed ball of radius `R`. -/
+theorem support_subset (h : IsDyadicTelescope χ r R ψ) : Function.support χ ⊆ closedBall 0 R :=
+  fun ξ hξ ↦ mem_closedBall_zero_iff.2 <| le_of_not_gt fun h' ↦ hξ (h.eq_zero ξ h')
+
+/-- The cutoff function has compact support. -/
+theorem hasCompactSupport [ProperSpace E] (h : IsDyadicTelescope χ r R ψ) : HasCompactSupport χ :=
+  .of_support_subset_isCompact (isCompact_closedBall 0 R) h.support_subset
+
+/-- **The piece `ψ_{j+1}` is supported in the annulus `2^j r ≤ ‖ξ‖ ≤ 2^{j+1} R`.** -/
+theorem support_succ_subset (h : IsDyadicTelescope χ r R ψ) (j : ℕ) :
+    Function.support (ψ (j + 1)) ⊆ closedBall 0 (2 ^ (j + 1) * R) \ ball 0 (2 ^ j * r) := by
+  intro ξ hξ
+  rw [Function.mem_support, h.apply_succ] at hξ
+  obtain ⟨h1, h2⟩ := norm_le_and_le_norm_of_telescope_ne_zero h.pos h.eq_one h.eq_zero hξ
+  refine ⟨mem_closedBall_zero_iff.2 h1, fun hb ↦ ?_⟩
+  rw [mem_ball_zero_iff] at hb
+  rw [pow_succ] at h2
+  linarith
+
 /-- The pieces of the partition of a cutoff function sum to `1`: the partial sums telescope to
 `χ (2^{-N} ·)`, which is eventually `1`, and the terms vanish from the same index on. -/
-private theorem hasSum_telescope (hr : 0 < r) (h1 : ∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1) (hψ0 : ψ 0 = χ)
-    (hψ : ∀ j ξ, ψ (j + 1) ξ = χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ)) (ξ : E) :
-    HasSum (fun j ↦ ψ j ξ) 1 := by
+private theorem hasSum (h : IsDyadicTelescope χ r R ψ) (ξ : E) : HasSum (fun j ↦ ψ j ξ) 1 := by
   obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (‖ξ‖ / r) (one_lt_two (α := ℝ))
   have hone {j : ℕ} (hj : N ≤ j) : χ (((2 : ℝ) ^ j)⁻¹ • ξ) = 1 := by
-    refine h1 _ ((norm_inv_smul_le_iff (by positivity)).2 ?_)
-    rw [← div_le_iff₀ hr]
+    refine h.eq_one _ ((norm_inv_smul_le_iff (by positivity)).2 ?_)
+    rw [← div_le_iff₀ h.pos]
     exact hN.le.trans (pow_le_pow_right₀ one_le_two hj)
-  have hsum (n : ℕ) : ∑ j ∈ Finset.range (n + 1), ψ j ξ = χ (((2 : ℝ) ^ n)⁻¹ • ξ) := by
-    rw [Finset.sum_range_succ', hψ0]
-    simp_rw [hψ]
-    rw [Finset.sum_range_sub fun j ↦ χ (((2 : ℝ) ^ j)⁻¹ • ξ)]
-    simp
-  rw [← hone le_rfl, ← hsum N]
+  rw [← hone le_rfl, ← h.sum_range_succ N]
   refine hasSum_sum_of_ne_finset_zero fun j hj ↦ ?_
   rw [Finset.mem_range, not_lt] at hj
   obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-  rw [hψ, hone (by omega), hone (by omega), sub_self]
+  rw [h.apply_succ, hone (by omega), hone (by omega), sub_self]
 
-/-- **The dyadic partition of a cutoff function.** Let `χ` be a smooth function equal to `1` on the
-closed ball of radius `r > 0` and to `0` outside the closed ball of radius `R`. Then
-`ψ₀ = χ`, `ψⱼ = χ (2^{-j} ·) - χ (2^{1-j} ·)` for `j ≥ 1`, is a smooth inhomogeneous dyadic
-partition. -/
-theorem isDyadicPartition_telescope [ProperSpace E] (hχ : ContDiff ℝ ∞ χ) (hr : 0 < r)
-    (h1 : ∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1) (h0 : ∀ ξ, R < ‖ξ‖ → χ ξ = 0) (hψ0 : ψ 0 = χ)
-    (hψ : ∀ j ξ, ψ (j + 1) ξ = χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ)) :
+/-- **The dyadic partition of a cutoff function is a smooth inhomogeneous dyadic partition.** -/
+theorem isDyadicPartition [ProperSpace E] (h : IsDyadicTelescope χ r R ψ) :
     IsDyadicPartition ψ := by
+  obtain ⟨hχ, hr, h1, h0, hψ0, hψ⟩ := id h
   have hψ' (j : ℕ) : ψ (j + 1) =
       fun ξ ↦ χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ) := funext (hψ j)
-  have hball (ξ : E) (hξ : χ ξ ≠ 0) : ‖ξ‖ ≤ R := le_of_not_gt fun h ↦ hξ (h0 ξ h)
   refine ⟨⟨fun j ↦ ?_, ⟨min (r / 2) 1, R, by positivity, fun j ξ hξ ↦ ?_⟩, fun k ↦ ?_⟩,
-    hasSum_telescope hr h1 hψ0 hψ⟩
+    h.hasSum⟩
   · rcases j with _ | j
     · rwa [hψ0]
     · rw [hψ']
       exact (hχ.comp (contDiff_const_smul _)).sub (hχ.comp (contDiff_const_smul _))
   · rcases j with _ | j
     · rw [hψ0] at hξ
-      refine ⟨by simpa using hball ξ hξ, ?_⟩
+      refine ⟨by simpa using h.support_subset hξ, ?_⟩
       rw [pow_zero, one_mul]
       exact (min_le_right _ _).trans (le_add_of_nonneg_right (norm_nonneg ξ))
     · rw [hψ] at hξ
@@ -338,11 +378,8 @@ theorem isDyadicPartition_telescope [ProperSpace E] (hχ : ContDiff ℝ ∞ χ) 
       refine ⟨hle, le_trans ?_ (hge.trans (le_add_of_nonneg_left zero_le_one))⟩
       gcongr
       exact min_le_left _ _
-  · have hcs : HasCompactSupport χ :=
-      HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 R) fun ξ hξ ↦
-        mem_closedBall_zero_iff.2 (hball ξ hξ)
-    have hχk : ContDiff ℝ k χ := hχ.of_le (mod_cast le_top)
-    obtain ⟨M, hM0, hM⟩ := hcs.exists_bound_iteratedFDeriv_of_contDiff hχk
+  · have hχk : ContDiff ℝ k χ := hχ.of_le (mod_cast le_top)
+    obtain ⟨M, hM0, hM⟩ := h.hasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff hχk
     refine ⟨(1 + 2 ^ k) * M, fun j ξ ↦ ?_⟩
     rcases j with _ | j
     · rw [hψ0, pow_zero, one_pow, div_one]
@@ -351,9 +388,23 @@ theorem isDyadicPartition_telescope [ProperSpace E] (hχ : ContDiff ℝ ∞ χ) 
     · rw [hψ']
       exact norm_iteratedFDeriv_telescope_le hχk (hM k le_rfl) j ξ
 
+end IsDyadicTelescope
+
 end Telescope
 
 end TauCeti
+
+/-- The inhomogeneous Littlewood–Paley partition of a bump function is its dyadic partition as a
+cutoff function. -/
+theorem ContDiffBump.isDyadicTelescope_inhomogeneousLittlewoodPaley {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E] (φ : ContDiffBump (0 : E)) :
+    TauCeti.IsDyadicTelescope φ φ.rIn φ.rOut φ.inhomogeneousLittlewoodPaley where
+  contDiff := φ.contDiff
+  pos := φ.rIn_pos
+  eq_one _ hξ := φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 hξ)
+  eq_zero _ hξ := φ.zero_of_le_dist (by simpa using hξ.le)
+  apply_zero := φ.inhomogeneousLittlewoodPaley_zero
+  apply_succ := φ.inhomogeneousLittlewoodPaley_succ_apply
 
 /-- The inhomogeneous Littlewood–Paley partition of a bump function is a smooth inhomogeneous
 dyadic partition. -/
@@ -361,7 +412,4 @@ theorem ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] [HasContDiffBump E]
     (φ : ContDiffBump (0 : E)) :
     TauCeti.IsDyadicPartition φ.inhomogeneousLittlewoodPaley :=
-  TauCeti.isDyadicPartition_telescope φ.contDiff φ.rIn_pos
-    (fun _ hξ ↦ φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 hξ))
-    (fun _ hξ ↦ φ.zero_of_le_dist (by simpa using hξ.le))
-    φ.inhomogeneousLittlewoodPaley_zero φ.inhomogeneousLittlewoodPaley_succ_apply
+  φ.isDyadicTelescope_inhomogeneousLittlewoodPaley.isDyadicPartition

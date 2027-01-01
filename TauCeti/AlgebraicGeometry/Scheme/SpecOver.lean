@@ -279,6 +279,13 @@ instance isIso_map_algebraMap_self (R : Type u) [CommRing R] :
   rw [Spec.map_algebraMap_self]
   infer_instance
 
+/-- The structure morphism `Spec R ↘ Spec R` of `Spec R` over itself is an isomorphism. In
+particular it is proper. -/
+instance isIso_specOverSpec_over (R : Type u) [CommRing R] :
+    IsIso (Spec (.of R) ↘ Spec (.of R)) := by
+  rw [specOverSpec_over]
+  infer_instance
+
 /-- The scheme morphism underlying `Spec.homEquivAlgHom.symm φ` is `Spec.map φ`. -/
 @[simp]
 theorem homEquivAlgHom_symm_apply_val {R A B : Type u}
@@ -581,6 +588,16 @@ so that the instance also applies over a base written as `CommRingCat.of A`. -/
 instance _root_.AlgebraicGeometry.isAffine_algSpec_obj_left {X : (CommAlgCat.{u} R)ᵒᵖ} :
     IsAffine ((algSpec R).obj X).left :=
   isAffine_Spec _
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The spectrum of `S` as an `S`-algebra is the unit of the schemes over `Spec S`. -/
+instance isIso_toUnit_algSpec_self {S : Type u} [CommRing S] :
+    IsIso (toUnit ((algSpec (CommRingCat.of S)).obj (op (CommAlgCat.of S S)))) := by
+  let : (algSpec (CommRingCat.of S)).Braided := braidedAlgSpec
+  let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of S))
+  have he : toUnit ((algSpec (CommRingCat.of S)).obj (op (.of S S))) = e.inv := toUnit_unique _ _
+  rw [he]
+  infer_instance
 
 variable (A) in
 /-- The global sections of the `Spec R`-scheme `Spec A` of an `R`-algebra `A` are `A`. This is

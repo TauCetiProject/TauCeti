@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.HeckeRing.Commensurated
 
 import TauCeti.Algebra.Polynomial.Laurent.MonoidAlgebra
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
+import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 /-!
@@ -20,8 +21,9 @@ import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 For a normal subgroup `N` of a group `G` every double coset `N g N` is the coset `g N`, and products
 of double cosets are products in `G ⧸ N`. So the Hecke ring of `N` in the whole group `G`, with
-coefficients in a commutative semiring `R`, is the group algebra `R[G ⧸ N]`. It is commutative when
-`G ⧸ N` is, in particular when `G` is commutative.
+coefficients in a commutative semiring `R`, is the group algebra `R[G ⧸ N]`, and the Hecke ring of
+`N` in a submonoid `Δ` is the monoid algebra of the image of `Δ` in `G ⧸ N`. These rings are
+commutative when `G ⧸ N` is, in particular when `G` is commutative.
 
 When `N` is the kernel of a surjection `v : G → ℤ`, the group algebra is the Laurent polynomial
 algebra: the double coset of `g` corresponds to `T ^ v(g)`. The example to keep in mind is
@@ -31,6 +33,8 @@ algebra: the double coset of `g` corresponds to `T ^ v(g)`. The example to keep 
 
 * `HeckeCoset.quotientEquiv`: the double cosets of `N` in `G` are the elements of `G ⧸ N`.
 * `HeckeCosetModule.quotientAlgEquiv`: the Hecke ring of `N` in `G` is the group algebra of `G ⧸ N`.
+* `HeckeCosetModule.quotientMapAlgEquiv`: the Hecke ring of `N` in a submonoid `Δ` is the monoid
+  algebra of the image of `Δ` in `G ⧸ N`.
 * `HeckeCosetModule.laurentAlgEquiv`: the Hecke ring of the kernel of a surjection `G → ℤ` is the
   Laurent polynomial algebra.
 * `HeckeCosetModule.algEquivOfSubsingleton`: the Hecke ring of `N` in `G` is `R` when `G ⧸ N` is
@@ -38,12 +42,13 @@ algebra: the double coset of `g` corresponds to `T ^ v(g)`. The example to keep 
 
 ## Main results
 
-* `HeckeCosetModule.mul_comm_of_isMulCommutative_quotient`: the Hecke ring of `N` in `G` is
-  commutative when `G ⧸ N` is.
+* `HeckeCosetModule.mul_comm_of_isMulCommutative_quotient`: the Hecke ring of `N` in a
+  submonoid of `G` is commutative when `G ⧸ N` is.
 * `HeckeCosetModule.mul_comm_of_commGroup`: the Hecke ring of a subgroup of a commutative group is
   commutative.
-* `HeckeCosetModule.coeff_quotientAlgEquiv_apply`, `HeckeCosetModule.coeff_laurentAlgEquiv_apply`:
-  the coefficients of the two presentations are the values of functions on `G`.
+* `HeckeCosetModule.coeff_quotientMapAlgEquiv_apply`,
+  `HeckeCosetModule.coeff_quotientAlgEquiv_apply`, `HeckeCosetModule.coeff_laurentAlgEquiv_apply`:
+  the coefficients of the presentations are the values of functions on `G`.
 
 ## References
 
@@ -84,6 +89,32 @@ theorem quotientEquiv_symm_mk (g : G) :
     (quotientEquiv N).symm (g : G ⧸ N) = mk N N ⟨g, Submonoid.mem_top g⟩ :=
   (rfl)
 
+/-- **The double cosets of a normal subgroup `N` in a submonoid `Δ`** are the elements of the image
+of `Δ` in `G ⧸ N`. -/
+noncomputable def quotientMapEquiv (N : Subgroup G) [N.Normal] (Δ : Submonoid G) :
+    HeckeCoset Δ N N ≃ Δ.map (QuotientGroup.mk' N) :=
+  Equiv.ofBijective (fun D ↦ ⟨quotientEquiv N (D.map le_top le_rfl le_rfl), by
+    induction D using HeckeCoset.induction with | h g =>
+    simpa using Submonoid.mem_map_of_mem (QuotientGroup.mk' N) g.property⟩)
+    ⟨fun _ _ h ↦ map_injective_of_le le_top ((quotientEquiv N).injective (congrArg Subtype.val h)),
+      fun ⟨_, g, hg, h⟩ ↦ ⟨mk N N ⟨g, hg⟩, Subtype.ext (by simpa using h)⟩⟩
+
+/-- `quotientMapEquiv` sends the double coset of `g` to the class of `g`. -/
+@[simp]
+theorem quotientMapEquiv_mk {Δ : Submonoid G} (g : Δ) :
+    quotientMapEquiv N Δ (mk N N g) =
+      ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ :=
+  -- the first component of `quotientMapEquiv N Δ D` is `quotientEquiv N (D.map _ _ _)`
+  Subtype.ext ((congrArg (quotientEquiv N) (map_mk le_top le_rfl le_rfl g)).trans
+    (quotientEquiv_mk _))
+
+/-- The inverse of `quotientMapEquiv` sends the class of `g` to the double coset of `g`. -/
+@[simp]
+theorem quotientMapEquiv_symm_mk {Δ : Submonoid G} (g : Δ) :
+    (quotientMapEquiv N Δ).symm ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ =
+      mk N N g :=
+  (Equiv.symm_apply_eq _).2 (quotientMapEquiv_mk g).symm
+
 end HeckeCoset
 
 namespace HeckeCosetModule
@@ -94,64 +125,107 @@ section Normal
 
 variable (N) [N.Normal]
 
-/-- The Hecke ring of a normal subgroup and the group algebra of the quotient, as modules. -/
-private noncomputable def quotientLinearEquiv :
-    𝕋 (⊤ : Submonoid G) N R ≃ₗ[R] MonoidAlgebra R (G ⧸ N) :=
-  (Finsupp.domLCongr (HeckeCoset.quotientEquiv N)).trans (MonoidAlgebra.coeffLinearEquiv R).symm
+/-- The Hecke ring of a normal subgroup `N` in a submonoid `Δ` and the monoid algebra of the image
+of `Δ` in the quotient by `N`, as modules. -/
+private noncomputable def quotientMapLinearEquiv (Δ : Submonoid G) :
+    𝕋 Δ N R ≃ₗ[R] MonoidAlgebra R (Δ.map (QuotientGroup.mk' N)) :=
+  (Finsupp.domLCongr (HeckeCoset.quotientMapEquiv N Δ)).trans
+    (MonoidAlgebra.coeffLinearEquiv R).symm
 
-private theorem coeff_quotientLinearEquiv (f : 𝕋 (⊤ : Submonoid G) N R) (x : G ⧸ N) :
-    (quotientLinearEquiv N R f).coeff x = f ((HeckeCoset.quotientEquiv N).symm x) :=
-  -- `HeckeCosetModule` is a type synonym of `Finsupp`, and both sides are values of a `Finsupp`
-  rfl
+private theorem quotientMapLinearEquiv_single_mk {Δ : Submonoid G} (g : Δ) (a : R) :
+    quotientMapLinearEquiv N R Δ (single R (HeckeCoset.mk N N g) a) =
+      MonoidAlgebra.single ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ a := by
+  rw [← HeckeCoset.quotientMapEquiv_mk, ← MonoidAlgebra.ofCoeff_single, single_eq_finsuppSingle]
+  -- By definition the equivalence is `MonoidAlgebra.ofCoeff` after `Finsupp.domLCongr`. This cannot
+  -- be rewritten, since its domain is `HeckeCosetModule`, a type synonym of `Finsupp`.
+  exact congrArg MonoidAlgebra.ofCoeff (Finsupp.domLCongr_single _ _ a)
 
-private theorem quotientLinearEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) :
-    quotientLinearEquiv N R (single R (HeckeCoset.mk N N g) a) =
-      MonoidAlgebra.single ((g : G) : G ⧸ N) a := by
-  classical
-  ext x
-  rw [coeff_quotientLinearEquiv, single_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  exact if_congr ((HeckeCoset.quotientEquiv N).eq_symm_apply.trans eq_comm) rfl rfl
-
-private theorem quotientLinearEquiv_mul (f g : 𝕋 (⊤ : Submonoid G) N R) :
-    quotientLinearEquiv N R (f * g) = quotientLinearEquiv N R f * quotientLinearEquiv N R g := by
-  refine LinearMap.map_mul_of_basis (quotientLinearEquiv N R).toLinearMap (fun D E ↦ ?_) f g
+private theorem quotientMapLinearEquiv_mul {Δ : Submonoid G} [IsHeckeTriple Δ N N]
+    (f g : 𝕋 Δ N R) : quotientMapLinearEquiv N R Δ (f * g) =
+      quotientMapLinearEquiv N R Δ f * quotientMapLinearEquiv N R Δ g := by
+  refine LinearMap.map_mul_of_basis (quotientMapLinearEquiv N R Δ).toLinearMap (fun D E ↦ ?_) f g
   induction D using HeckeCoset.induction with | h x =>
   induction E using HeckeCoset.induction with | h y =>
-  simp [single_mul_single_of_mem_normalizer R (N.normalizer_eq_top.ge (mem_top _)),
-    quotientLinearEquiv_single_mk]
+  simp only [single_mul_single_of_mem_normalizer R (N.normalizer_eq_top.ge (mem_top _)),
+    LinearEquiv.coe_toLinearMap, quotientMapLinearEquiv_single_mk, MonoidAlgebra.single_mul_single,
+    _root_.mul_one]
+  exact congrArg (MonoidAlgebra.single · 1) (Subtype.ext (QuotientGroup.mk_mul N (x : G) y))
+
+/-- **The Hecke ring of a normal subgroup `N` of `G` in a submonoid `Δ` is the monoid algebra of the
+image of `Δ` in `G ⧸ N`**, the double coset `N g N` corresponding to the class of `g`. For `Δ = G`
+see `HeckeCosetModule.quotientAlgEquiv`. -/
+noncomputable def quotientMapAlgEquiv (Δ : Submonoid G) [IsHeckeTriple Δ N N] :
+    𝕋 Δ N R ≃ₐ[R] MonoidAlgebra R (Δ.map (QuotientGroup.mk' N)) :=
+  AlgEquiv.ofLinearEquiv (quotientMapLinearEquiv N R Δ) (quotientMapLinearEquiv_mul N R)
+
+/-- `quotientMapAlgEquiv` sends the double coset of `g` to the class of `g`. -/
+@[simp]
+theorem quotientMapAlgEquiv_single_mk {Δ : Submonoid G} [IsHeckeTriple Δ N N] (g : Δ) (a : R) :
+    quotientMapAlgEquiv N R Δ (single R (HeckeCoset.mk N N g) a) =
+      MonoidAlgebra.single ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ a :=
+  quotientMapLinearEquiv_single_mk N R g a
+
+/-- The inverse of `quotientMapAlgEquiv` sends the class of `g` to the double coset of `g`. -/
+@[simp]
+theorem quotientMapAlgEquiv_symm_single_mk {Δ : Submonoid G} [IsHeckeTriple Δ N N] (g : Δ) (a : R) :
+    (quotientMapAlgEquiv N R Δ).symm (MonoidAlgebra.single
+      ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ a) =
+        single R (HeckeCoset.mk N N g) a :=
+  (AlgEquiv.symm_apply_eq _).2 (quotientMapAlgEquiv_single_mk N R g a).symm
+
+/-- The coefficient of `x` in the image of `f` under `quotientMapAlgEquiv` is the coefficient in `f`
+of the double coset corresponding to `x`. -/
+@[simp]
+theorem coeff_quotientMapAlgEquiv_apply {Δ : Submonoid G} [IsHeckeTriple Δ N N] (f : 𝕋 Δ N R)
+    (x : Δ.map (QuotientGroup.mk' N)) :
+    (quotientMapAlgEquiv N R Δ f).coeff x = f ((HeckeCoset.quotientMapEquiv N Δ).symm x) :=
+  -- `HeckeCosetModule` is a type synonym of `Finsupp`, on which the equivalence is `domLCongr`
+  Finsupp.equivMapDomain_apply (HeckeCoset.quotientMapEquiv N Δ) f x
 
 /-- **The Hecke ring of a normal subgroup `N` in the whole group `G` is the group algebra of
 `G ⧸ N`**, the double coset `N g N` corresponding to the class of `g`. -/
 noncomputable def quotientAlgEquiv :
     𝕋 (⊤ : Submonoid G) N R ≃ₐ[R] MonoidAlgebra R (G ⧸ N) :=
-  AlgEquiv.ofLinearEquiv (quotientLinearEquiv N R) (quotientLinearEquiv_mul N R)
-
-/-- The coefficient of `x` in the image of `f` under `quotientAlgEquiv` is the coefficient in `f` of
-the double coset corresponding to `x`. -/
-@[simp]
-theorem coeff_quotientAlgEquiv_apply (f : 𝕋 (⊤ : Submonoid G) N R) (x : G ⧸ N) :
-    (quotientAlgEquiv N R f).coeff x = f ((HeckeCoset.quotientEquiv N).symm x) :=
-  coeff_quotientLinearEquiv N R f x
+  (quotientMapAlgEquiv N R ⊤).trans <| MonoidAlgebra.domCongr R R <|
+    (MulEquiv.submonoidCongr ((MonoidHom.mrange_eq_map _).symm.trans
+      (MonoidHom.mrange_eq_top_of_surjective _ (QuotientGroup.mk'_surjective N)))).trans
+        Submonoid.topEquiv
 
 /-- `quotientAlgEquiv` sends the double coset of `g` to the class of `g`. -/
 @[simp]
 theorem quotientAlgEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) :
     quotientAlgEquiv N R (single R (HeckeCoset.mk N N g) a) =
-      MonoidAlgebra.single ((g : G) : G ⧸ N) a :=
-  quotientLinearEquiv_single_mk N R g a
+      MonoidAlgebra.single ((g : G) : G ⧸ N) a := by
+  rw [quotientAlgEquiv, AlgEquiv.trans_apply, quotientMapAlgEquiv_single_mk,
+    MonoidAlgebra.domCongr_single]
+  -- the isomorphism from the image of `⊤` to `G ⧸ N` forgets the membership proof
+  rfl
+
+/-- The coefficient of `x` in the image of `f` under `quotientAlgEquiv` is the coefficient in `f` of
+the double coset corresponding to `x`. -/
+@[simp]
+theorem coeff_quotientAlgEquiv_apply (f : 𝕋 (⊤ : Submonoid G) N R) (x : G ⧸ N) :
+    (quotientAlgEquiv N R f).coeff x = f ((HeckeCoset.quotientEquiv N).symm x) := by
+  rw [quotientAlgEquiv, AlgEquiv.trans_apply, MonoidAlgebra.coeff_domCongr,
+    coeff_quotientMapAlgEquiv_apply]
+  induction x using QuotientGroup.induction_on with | H g =>
+  -- the isomorphism from `G ⧸ N` to the image of `⊤` only adds the membership proof
+  exact congrArg f ((HeckeCoset.quotientMapEquiv_symm_mk ⟨g, Submonoid.mem_top g⟩).trans
+    (HeckeCoset.quotientEquiv_symm_mk g).symm)
 
 open scoped IsMulCommutative in
-/-- **The Hecke ring of a normal subgroup `N` in the whole group `G` is commutative when `G ⧸ N`
-is**, in particular when `G` is commutative. -/
-theorem mul_comm_of_isMulCommutative_quotient [IsMulCommutative (G ⧸ N)]
-    (f g : 𝕋 (⊤ : Submonoid G) N R) : f * g = g * f := by
-  refine (quotientAlgEquiv N R).injective ?_
-  rw [map_mul, map_mul]
+/-- **The Hecke ring of a normal subgroup `N` of `G` is commutative when `G ⧸ N` is**, for every
+submonoid `Δ` of `G` that contains `N`. -/
+theorem mul_comm_of_isMulCommutative_quotient [IsMulCommutative (G ⧸ N)] {Δ : Submonoid G}
+    [IsHeckeTriple Δ N N] (f g : 𝕋 Δ N R) : f * g = g * f := by
+  refine mapSubmonoidRingHom_injective R (le_top (a := Δ)) ((quotientAlgEquiv N R).injective ?_)
+  simp only [map_mul]
   exact _root_.mul_comm (G := MonoidAlgebra R (G ⧸ N)) _ _
 
-/-- **The Hecke ring of a subgroup `N` in a commutative group `G` is commutative.** -/
-theorem mul_comm_of_commGroup {G : Type*} [CommGroup G] (N : Subgroup G)
-    (f g : 𝕋 (⊤ : Submonoid G) N R) : f * g = g * f :=
+/-- **The Hecke ring of a subgroup `N` of a commutative group `G` is commutative**, for every
+submonoid `Δ` of `G` that contains `N`. -/
+theorem mul_comm_of_commGroup {G : Type*} [CommGroup G] (N : Subgroup G) {Δ : Submonoid G}
+    [IsHeckeTriple Δ N N] (f g : 𝕋 Δ N R) : f * g = g * f :=
   have : IsMulCommutative (G ⧸ N) := ⟨⟨_root_.mul_comm⟩⟩
   mul_comm_of_isMulCommutative_quotient N R f g
 

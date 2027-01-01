@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
@@ -165,8 +165,6 @@ theorem TorusCommHopfAlgCat.nonempty_kottwitzSet_mulEquiv_coinvariants
     [IsGalois E M] (hsplit : SplitsOver E M T.obj) :
     Nonempty (KottwitzSet E T.obj ≃*
       Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) := by
-  have := T.obj.obj.isMulTorsionFree_characterGroup
-    (T.property.geometricallyReduced E T.obj) (T.property.geometricallyConnected E T.obj) M
   obtain ⟨L, _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   have := hfin inferInstance
   exact ⟨torusNormKottwitzMulEquiv (L := L) hsplit hφ⟩

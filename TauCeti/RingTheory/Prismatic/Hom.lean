@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Prismatic.Rigidity
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Maps of prisms

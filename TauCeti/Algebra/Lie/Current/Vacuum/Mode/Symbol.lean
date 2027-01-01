@@ -233,9 +233,8 @@ private theorem HasModeSymbol.ncoeff_currentField {v : VacuumModule Φ hΦ hΦs 
   obtain ⟨M, hNM, hv, hS⟩ : ∃ M : ℕ, N ≤ M ∧
       (∀ i : ℕ, M ≤ i → vacuumMode (m + i) v ∈ I[N]) ∧
         ∀ i : ℕ, M ≤ i → S.coeff (-m - 1 - i) = 0 := by
-    obtain ⟨M, hM⟩ := Filter.eventually_atTop.1 <| (tendsto_vacuumMode_atTop v).eventually <|
-      (hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a).mem_of_mem (i := N) trivial
-    refine ⟨N + (M - m).toNat + (-m - S.order).toNat, by omega, fun i hi ↦ hM _ (by omega),
+    obtain ⟨M, hM⟩ := exists_forall_vacuumMode_add_mem v m N
+    refine ⟨N + M + (-m - S.order).toNat, by omega, fun i hi ↦ hM _ (by omega),
       fun i hi ↦ HahnSeries.coeff_eq_zero_of_lt_order (by omega)⟩
   have hx (i : ℕ) (hi : M ≤ i) :
       (ArcAlgebra.poleArc K L N (SymmetricAlgebra.ι K L x)).coeff (-1 - i) = 0 := by

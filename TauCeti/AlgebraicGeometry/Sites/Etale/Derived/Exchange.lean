@@ -327,7 +327,7 @@ theorem smallEtaleTotalDirectImageBaseChangeMap_paste :
           (j'.smallEtaleDerivedPullbackComp (Λ := Λ) g').inv := by
   simp only [smallEtaleTotalDirectImageBaseChangeMap_def,
     smallEtaleDerivedPullbackSquareIso_hom_paste (Λ := Λ) f f' f'' g g' j j' h k,
-    mateEquiv_whiskerBottom, mateEquiv_whiskerTop]
+    Adjunction.mateEquiv_whiskerBottom, Adjunction.mateEquiv_whiskerTop]
   rw [mateEquiv_vcomp (f.smallEtaleDerivedAdjunction Λ) (f'.smallEtaleDerivedAdjunction Λ)
     (f''.smallEtaleDerivedAdjunction Λ)]
 

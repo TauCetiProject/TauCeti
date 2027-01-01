@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Topology.Connected.Unicoherent.Basic
 import TauCeti.Topology.Connected.Clopen
+import TauCeti.Topology.Connected.Complement
 import TauCeti.Topology.Connected.Unicoherent.Frontier
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Frontier
+import TauCeti.Topology.Frontier.LocallyConnected
 
 /-!
-# The Phragmén–Brouwer property of unicoherent spaces
+# The Phragmén–Brouwer property and separators in unicoherent spaces
 
 In a unicoherent, locally connected space, two disjoint closed sets that do not separate two points
 one at a time do not separate them together: if `x` and `y` lie in one component of `aᶜ` and in one
@@ -33,6 +35,17 @@ so each of these frontiers lies in the frontier of `s` or in that of `t`. The co
 frontier lies in the frontier of `s` cut out of `s` a part that is open and closed in `s`, so they
 do not meet `s`; likewise for `t`. But `q` lies in `s`, in `t` and in `eᶜ`.
 
+A closed set _separates_ two points if they do not lie in one component of its complement; this
+includes the case that one of them lies in the set. In a unicoherent, locally connected space, if a
+closed set separates two points, then so does one of its components. Hence a set that is minimal
+among the closed sets separating two points is preconnected. In place of local connectedness, it is
+enough that the components of the complement of the given closed set are open. On the circle both
+statements fail for the set `{1, -1}` and the points `I` and `-I`, and in the space `X` described
+below they fail for the set `a ∪ b`. In the first statement the set has to be closed. In the square
+`[0, 1] × [0, 1]`, let `s` be the complement of the set that consists of the segments
+`{1 / n} × [0, 1]` for `n ≥ 1` and of the points `(0, 0)` and `(0, 1)`. These two points lie in
+different components of `sᶜ`, but no component of `s` separates them.
+
 None of this holds on the circle: the sets `{1}` and `{-1}` have connected complements, but their
 union does not. In the plane, the sets `ℝ \ {0}` and `{0}` are disjoint and have connected
 complements, but their union separates the plane: their frontiers meet. So do those of two closed
@@ -42,23 +55,55 @@ consist of the vertex, and let `b` consist of a point inside the segment over `0
 unicoherent, and the two parts into which `a ∪ b` cuts this segment lie in one component of `aᶜ` and
 in one component of `bᶜ`, but in different components of `(a ∪ b)ᶜ`.
 
+Conversely, a connected space with the Phragmén–Brouwer property for disjoint closed sets is
+unicoherent if it is locally connected or normal. So for connected, locally connected spaces the
+property characterises unicoherence. If the space is neither locally connected nor normal, the
+converse can fail. Let `X` consist of the points `p`, `q`, `m` and `e n` for `n : ℕ`, where
+a set is open if and only if it contains `m` and all the `e n` whenever it contains `p`, and `m` and
+all but finitely many of the `e n` whenever it contains `q`. The space `X` is connected and has the
+property, but it is the union of the closed connected sets `{p, q, m}` and `{m}ᶜ`, which meet in the
+two closed points `p` and `q`.
+
 ## Main statements
 
 * `IsPreconnected.inter_of_disjoint_frontier`: in a unicoherent, locally connected space, two
   preconnected sets with disjoint frontiers have a preconnected intersection.
 * `Disjoint.mem_connectedComponentIn_compl_union`: the Phragmén–Brouwer property.
+* `IsClosed.exists_isPreconnected_notMem_connectedComponentIn_compl`: in a unicoherent, locally
+  connected space, a closed set that separates two points contains a closed preconnected set that
+  separates them.
+* `IsClosed.exists_notMem_connectedComponentIn_compl_connectedComponentIn`: in a unicoherent,
+  locally connected space, if a closed set separates two points, then so does one of its components.
+* `Minimal.isPreconnected_of_notMem_connectedComponentIn_compl`: in a unicoherent, locally connected
+  space, a set that is minimal among the closed sets separating two points is preconnected.
+* `TauCeti.exists_isPreconnected_notMem_connectedComponentIn_compl`,
+  `TauCeti.exists_notMem_connectedComponentIn_compl_connectedComponentIn`,
+  `Minimal.isPreconnected_of_isOpen_connectedComponentIn_compl`: the same three results in a
+  unicoherent space, for a set `s` such that all components of `sᶜ` are open.
 * `IsPreconnected.compl_union`: in a unicoherent, locally connected space, the union of two sets
   with disjoint frontiers and preconnected complements has a preconnected complement.
 * `IsPreconnected.inter_of_isOpen_of_union_eq_univ`: two open preconnected sets covering a
   unicoherent, locally connected space have a preconnected intersection.
+* `UnicoherentSpace.of_forall_mem_connectedComponentIn_compl_union_of_locallyConnectedSpace`:
+  a connected, locally connected space with the Phragmén–Brouwer property for disjoint closed sets
+  is unicoherent.
+* `TauCeti.unicoherentSpace_iff_forall_mem_connectedComponentIn_compl_union`: a connected, locally
+  connected space is unicoherent if and only if it has this property.
+* `TauCeti.UnicoherentSpace.of_forall_mem_connectedComponentIn_compl_union`: a connected normal
+  space with this property is unicoherent.
 
 ## References
 
-* K. Kuratowski, _Topology_, Volume II, Academic Press, 1968, §57, II, Theorem 3
+The results on separation by a component and on minimal separators are adapted from an earlier Lean
+development by Paulo Duarte.
+
+* K. Kuratowski, _Topology_, Volume II, Academic Press, 1968, §57, II, Theorems 3 and 5, and §57,
+  III, Theorem 1
 * A. H. Stone, _Incidence relations in unicoherent spaces_, Trans. Amer. Math. Soc. 65 (1949),
   427–447, Theorem 1 and §4.2
 
-The results for disjoint closed sets are adapted from an earlier Lean development by Paulo Duarte.
+The results for disjoint closed sets, among them the converse, are adapted from an earlier Lean
+development by Paulo Duarte.
 
 ## Tags
 
@@ -126,6 +171,8 @@ private theorem TauCeti.disjoint_of_frontier_connectedComponentIn_compl_subset
     exact ⟨fun h ↦ (key hnc hnd hz' hw h.1 (subset_inter h.2 (hcq z))).imp_right (·.1 h.2),
       fun h ↦ (key hnc hnd hw hz' h.1 (subset_inter h.2 (hcq w))).imp_right (·.1 h.2)⟩
 
+section Unicoherent
+
 variable [UnicoherentSpace X]
 
 /-- In a unicoherent, locally connected space, two preconnected sets with disjoint frontiers have a
@@ -170,6 +217,95 @@ theorem Disjoint.mem_connectedComponentIn_compl_union (hab : Disjoint (frontier 
   rw [compl_union]
   exact inter_subset_inter (connectedComponentIn_subset _ _) (connectedComponentIn_subset _ _)
 
+/-! ### Separation by a component -/
+
+namespace TauCeti
+
+omit [LocallyConnectedSpace X] in
+/-- In a unicoherent space, let `s` be a set such that all connected components of `sᶜ` are open.
+If `s` separates two points, that is, if they do not lie in the same connected component of `sᶜ`,
+then some closed preconnected subset of `s` separates them. The hypothesis on `s` holds if `s` is
+closed and the space is locally connected, or if `s` is closed and `sᶜ` has only finitely many
+components. -/
+theorem exists_isPreconnected_notMem_connectedComponentIn_compl
+    (hs : ∀ z ∉ s, IsOpen (connectedComponentIn sᶜ z)) (hxy : y ∉ connectedComponentIn sᶜ x) :
+    ∃ k ⊆ s, IsClosed k ∧ IsPreconnected k ∧ y ∉ connectedComponentIn kᶜ x := by
+  by_cases hx : x ∈ s
+  · have hsc : IsClosed s := isOpen_compl_iff.1 <| isOpen_iff_forall_mem_open.2 fun z hz ↦
+      ⟨_, connectedComponentIn_subset _ _, hs z hz, mem_connectedComponentIn hz⟩
+    refine ⟨closure {x}, hsc.mem_iff_closure_subset.1 hx, isClosed_closure,
+      isPreconnected_singleton.closure, ?_⟩
+    simp [connectedComponentIn_eq_empty (notMem_compl_iff.2 (subset_closure (mem_singleton x)))]
+  -- Let `u` be the component of `x` in `sᶜ`, and `v` that of `y` in `uᶜ`; take `frontier v`.
+  set u := connectedComponentIn sᶜ x
+  refine ⟨frontier (connectedComponentIn uᶜ y), fun z hz ↦ by_contra fun hzs ↦ hz.2 ?_,
+    isClosed_frontier, isPreconnected_connectedComponentIn.frontier_connectedComponentIn_compl y,
+    fun hy ↦ connectedComponentIn_subset_of_frontier_subset
+      (disjoint_right.1 (subset_compl_iff_disjoint_right.1 (connectedComponentIn_subset _ _))
+        (mem_connectedComponentIn hx))
+      (frontier_compl _).le hy (mem_connectedComponentIn hxy)⟩
+  -- The component of a point `z ∉ s` in `sᶜ` is open. If it meets `v`, then it is not `u`, so it
+  -- lies in `v`.
+  have hzz := mem_connectedComponentIn (F := sᶜ) hzs
+  obtain ⟨w, hwz, hwv⟩ := mem_closure_iff.1 hz.1 _ (hs z hzs) hzz
+  refine mem_interior.2 ⟨_, ?_, hs z hzs, hzz⟩
+  rw [connectedComponentIn_eq hwv]
+  refine isPreconnected_connectedComponentIn.subset_connectedComponentIn hwz fun p hpz hpu ↦
+    connectedComponentIn_subset _ _ hwv ?_
+  rwa [connectedComponentIn_eq hpz, ← connectedComponentIn_eq hpu] at hwz
+
+omit [LocallyConnectedSpace X] in
+/-- In a unicoherent space, let `s` be a set such that all connected components of `sᶜ` are open.
+If `s` separates two points, that is, if they do not lie in the same connected component of `sᶜ`,
+then some connected component of `s` separates them. -/
+theorem exists_notMem_connectedComponentIn_compl_connectedComponentIn
+    (hs : ∀ z ∉ s, IsOpen (connectedComponentIn sᶜ z)) (hxy : y ∉ connectedComponentIn sᶜ x) :
+    ∃ z ∈ s, y ∉ connectedComponentIn (connectedComponentIn s z)ᶜ x := by
+  obtain ⟨k, hks, -, hk, hky⟩ := exists_isPreconnected_notMem_connectedComponentIn_compl hs hxy
+  obtain ⟨z, hz⟩ : k.Nonempty := ne_empty_iff_nonempty.1 fun h ↦ hky <| by
+    simp [h, connectedComponentIn_univ, PreconnectedSpace.connectedComponent_eq_univ]
+  exact ⟨z, hks hz, fun hy ↦ hky <| connectedComponentIn_mono x
+    (compl_subset_compl.2 (hk.subset_connectedComponentIn hz hks)) hy⟩
+
+end TauCeti
+
+omit [LocallyConnectedSpace X] in
+/-- In a unicoherent space, let `s` be minimal among the closed sets that separate two points `x`
+and `y`, that is, for which `y` does not lie in the connected component of `x` in the complement.
+If all connected components of `sᶜ` are open, then `s` is preconnected. -/
+theorem Minimal.isPreconnected_of_isOpen_connectedComponentIn_compl
+    (hs : Minimal (fun k : Set X ↦ IsClosed k ∧ y ∉ connectedComponentIn kᶜ x) s)
+    (h : ∀ z ∉ s, IsOpen (connectedComponentIn sᶜ z)) : IsPreconnected s := by
+  obtain ⟨k, hks, hkc, hk, hky⟩ :=
+    exists_isPreconnected_notMem_connectedComponentIn_compl h hs.prop.right
+  rwa [← hs.eq_of_subset ⟨hkc, hky⟩ hks]
+
+/-- In a unicoherent, locally connected space, a closed set that separates two points contains a
+closed preconnected set that separates them. -/
+theorem IsClosed.exists_isPreconnected_notMem_connectedComponentIn_compl (hs : IsClosed s)
+    (hxy : y ∉ connectedComponentIn sᶜ x) :
+    ∃ k ⊆ s, IsClosed k ∧ IsPreconnected k ∧ y ∉ connectedComponentIn kᶜ x :=
+  TauCeti.exists_isPreconnected_notMem_connectedComponentIn_compl
+    (fun _ _ ↦ hs.isOpen_compl.connectedComponentIn) hxy
+
+/-- **Separation by a component.** In a unicoherent, locally connected space, if a closed set
+separates two points, then so does one of its connected components. -/
+theorem IsClosed.exists_notMem_connectedComponentIn_compl_connectedComponentIn (hs : IsClosed s)
+    (hxy : y ∉ connectedComponentIn sᶜ x) :
+    ∃ z ∈ s, y ∉ connectedComponentIn (connectedComponentIn s z)ᶜ x :=
+  TauCeti.exists_notMem_connectedComponentIn_compl_connectedComponentIn
+    (fun _ _ ↦ hs.isOpen_compl.connectedComponentIn) hxy
+
+/-- **Irreducible separators are connected.** In a unicoherent, locally connected space, a set that
+is minimal among the closed sets separating two points is preconnected. -/
+theorem Minimal.isPreconnected_of_notMem_connectedComponentIn_compl
+    (hs : Minimal (fun k : Set X ↦ IsClosed k ∧ y ∉ connectedComponentIn kᶜ x) s) :
+    IsPreconnected s :=
+  hs.isPreconnected_of_isOpen_connectedComponentIn_compl
+    fun _ _ ↦ hs.prop.left.isOpen_compl.connectedComponentIn
+
+/-! ### Preconnected complements and intersections -/
+
 namespace IsPreconnected
 
 /-- In a unicoherent, locally connected space, if `a` and `b` are sets with disjoint frontiers and
@@ -189,3 +325,96 @@ theorem inter_of_isOpen_of_union_eq_univ (hs : IsPreconnected s) (ht : IsPreconn
       (disjoint_left.1 (disjoint_frontier_iff_isOpen.2 hto) hxt)
 
 end IsPreconnected
+
+end Unicoherent
+
+/-! ### The converse of the Phragmén–Brouwer property -/
+
+namespace TauCeti
+
+/-- **Converse of the Phragmén–Brouwer property for locally connected spaces.** Let `X` be a
+connected, locally connected space such that, for any two disjoint closed sets `a` and `b`, two
+points that lie in the same connected component of `aᶜ` and in the same connected component of `bᶜ`
+lie in the same connected component of `(a ∪ b)ᶜ`. Then `X` is unicoherent. -/
+theorem UnicoherentSpace.of_forall_mem_connectedComponentIn_compl_union_of_locallyConnectedSpace
+    [ConnectedSpace X]
+    (H : ∀ a b : Set X, IsClosed a → IsClosed b → Disjoint a b → ∀ x y : X,
+      y ∈ connectedComponentIn aᶜ x → y ∈ connectedComponentIn bᶜ x →
+      y ∈ connectedComponentIn (a ∪ b)ᶜ x) : UnicoherentSpace X := by
+  refine .of_forall_isPreconnected_frontier fun s hsc hs x hx ↦ by_contra fun hn ↦ ?_
+  have hwo : IsOpen (connectedComponentIn sᶜ x) := hsc.isOpen_compl.connectedComponentIn
+  have hw : IsPreconnected (connectedComponentIn sᶜ x) := isPreconnected_connectedComponentIn
+  have hxw : x ∈ connectedComponentIn sᶜ x := mem_connectedComponentIn hx
+  have hwc := hs.compl_connectedComponentIn_compl x
+  set w := connectedComponentIn sᶜ x
+  -- Some component `e` of the complement of `closure w` has a frontier that is not preconnected.
+  obtain ⟨y, hy, hfr⟩ :=
+    isClosed_closure.exists_not_isPreconnected_frontier_connectedComponentIn_compl
+      hwo.isClosed_compl hwc (compl_subset_iff_union.1 (compl_subset_compl.2 subset_closure))
+      (by rwa [← sdiff_eq, ← hwo.frontier_eq])
+  have he : IsPreconnected (connectedComponentIn (closure w)ᶜ y) :=
+    isPreconnected_connectedComponentIn
+  have hye : y ∈ connectedComponentIn (closure w)ᶜ y := mem_connectedComponentIn hy
+  have hew := connectedComponentIn_subset (closure w)ᶜ y
+  have hfew := (frontier_connectedComponentIn_compl_subset_frontier (A := closure w) y).trans
+    frontier_closure_subset
+  set e := connectedComponentIn (closure w)ᶜ y
+  -- A point of `frontier e` outside `a ⊆ frontier e` joins `w` to `e` in the complement of `a`.
+  have key {a : Set X} {z : X} (ha : a ⊆ frontier e) (hz : z ∈ frontier e) (hza : z ∉ a) :
+      y ∈ connectedComponentIn aᶜ x := by
+    have hwa : w ⊆ aᶜ := (disjoint_frontier_iff_isOpen.2 hwo).symm.subset_compl_right.trans
+      (compl_subset_compl.2 (ha.trans hfew))
+    have hea : e ⊆ aᶜ :=
+      hew.trans (compl_subset_compl.2 ((ha.trans hfew).trans frontier_subset_closure))
+    exact ((hw.subset_closure (subset_insert z w) (insert_subset (hfew hz).1 subset_closure)).union
+      z (mem_insert z w) (mem_insert z e) (he.subset_closure (subset_insert z e)
+        (insert_subset hz.1 subset_closure))).subset_connectedComponentIn (.inl (.inr hxw))
+      (union_subset (insert_subset hza hwa) (insert_subset hza hea)) (.inr (.inr hye))
+  -- So if `frontier e` splits into `h` and `k`, then `frontier e` does not separate `x` from `y`.
+  refine hfr (isClosed_frontier.isPreconnected_iff_forall_disjoint.2 fun h k hh hk hhk hu
+    ⟨p, hp⟩ ⟨q, hq⟩ ↦ ?_)
+  have hhe := subset_union_left.trans hu.le
+  have hke := subset_union_right.trans hu.le
+  have hxy := H h k hh hk hhk x y (key hhe (hke hq) (disjoint_right.1 hhk hq))
+    (key hke (hhe hp) (disjoint_left.1 hhk hp))
+  rw [hu] at hxy
+  exact connectedComponentIn_subset_of_frontier_subset (V := eᶜ)
+    (fun hxe ↦ hew hxe (subset_closure hxw)) (frontier_compl e).le hxy hye
+
+/-- A connected, locally connected space is unicoherent if and only if it has the Phragmén–Brouwer
+property: for any two disjoint closed sets `a` and `b`, two points that lie in the same connected
+component of `aᶜ` and in the same connected component of `bᶜ` lie in the same connected component of
+`(a ∪ b)ᶜ`. -/
+theorem unicoherentSpace_iff_forall_mem_connectedComponentIn_compl_union [ConnectedSpace X] :
+    UnicoherentSpace X ↔ ∀ a b : Set X, IsClosed a → IsClosed b → Disjoint a b → ∀ x y : X,
+      y ∈ connectedComponentIn aᶜ x → y ∈ connectedComponentIn bᶜ x →
+      y ∈ connectedComponentIn (a ∪ b)ᶜ x :=
+  ⟨fun _ _ _ ha hb hab _ _ ↦
+    (hab.mono ha.frontier_subset hb.frontier_subset).mem_connectedComponentIn_compl_union,
+    .of_forall_mem_connectedComponentIn_compl_union_of_locallyConnectedSpace⟩
+
+omit [LocallyConnectedSpace X] in
+/-- **Converse of the Phragmén–Brouwer property for normal spaces.** Let `X` be a connected normal
+space such that, for any two disjoint closed sets `a` and `b`, two points that lie in the same
+connected component of `aᶜ` and in the same connected component of `bᶜ` lie in the same connected
+component of `(a ∪ b)ᶜ`. Then `X` is unicoherent. -/
+theorem UnicoherentSpace.of_forall_mem_connectedComponentIn_compl_union [ConnectedSpace X]
+    [NormalSpace X]
+    (H : ∀ a b : Set X, IsClosed a → IsClosed b → Disjoint a b → ∀ x y : X,
+      y ∈ connectedComponentIn aᶜ x → y ∈ connectedComponentIn bᶜ x →
+      y ∈ connectedComponentIn (a ∪ b)ᶜ x) : UnicoherentSpace X where
+  isPreconnected_inter s t hsc htc hs ht hst := by
+    by_contra hn
+    obtain ⟨u, v, hu, hv, huv, hsub, ⟨x, hx, hxu⟩, ⟨y, hy, hyv⟩⟩ :=
+      (hsc.inter htc).exists_isOpen_disjoint_of_not_isPreconnected hn
+    -- `t` joins `x` to `y` off `s \ (u ∪ v)`, and `s` joins them off `t \ (u ∪ v)`.
+    have hta : t ⊆ (s \ (u ∪ v))ᶜ := fun z hz hzs ↦ hzs.2 (hsub ⟨hzs.1, hz⟩)
+    have hsb : s ⊆ (t \ (u ∪ v))ᶜ := fun z hz hzt ↦ hzt.2 (hsub ⟨hz, hzt.1⟩)
+    have hxy := H _ _ (hsc.sdiff (hu.union hv)) (htc.sdiff (hu.union hv))
+      ((subset_compl_iff_disjoint_left.1 hta).mono_right sdiff_subset) x y
+      (ht.subset_connectedComponentIn hx.2 hta hy.2) (hs.subset_connectedComponentIn hx.1 hsb hy.1)
+    rw [← union_sdiff_distrib, hst, ← compl_eq_univ_sdiff, compl_compl] at hxy
+    exact disjoint_left.1 huv (isPreconnected_connectedComponentIn.subset_left_of_subset_union hu hv
+      huv (connectedComponentIn_subset _ _) ⟨x, mem_connectedComponentIn (.inl hxu), hxu⟩ hxy) hyv
+
+end TauCeti

@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Isometry
 import Mathlib.Topology.EMetricSpace.Weak
 import Mathlib.Topology.MetricSpace.Pseudo.Real
 import TauCeti.GroupTheory.Divisible.Units
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Topology and continuous homomorphisms in `ℝ≥0`
@@ -29,7 +30,7 @@ The truncation `Real.toNNReal` maps `𝓝[>] 0` into `𝓝[≠] 0`
 `γ ≠ 0` can be read off along a real parameter `y → 0⁺`.
 
 The group `ℝ≥0ˣ` of positive real numbers has `n`-th roots for every `n ≠ 0`
-(`NNReal.instIsRootableByUnitsNat`).
+(`NNReal.instIsRootableByUnitsNat`), and it is connected (`NNReal.instConnectedSpaceUnits`).
 
 A homomorphism from a group to `ℝ≥0` that is bounded on a subgroup is trivial there
 (`MonoidHom.eq_one_of_mem_of_forall_le`); in particular a continuous homomorphism from a
@@ -104,6 +105,13 @@ theorem continuous_mul_inv_add {c : ℝ≥0} (hc : 0 < c) :
 /-- Every positive real number has a positive `n`-th root, for `n ≠ 0`. -/
 instance instIsRootableByUnitsNat : IsRootableBy ℝ≥0ˣ ℕ :=
   TauCeti.isRootableBy_units_nat_of_exists_pow fun n hn u ↦ (powOrderIso n hn).surjective u
+
+/-- The group of positive real numbers is connected. -/
+instance instConnectedSpaceUnits : ConnectedSpace ℝ≥0ˣ := by
+  have h := (isPreconnected_Ioi (a := (0 : ℝ≥0))).preimage_units_val (by simp)
+  rw [Set.eq_univ_of_forall fun u : ℝ≥0ˣ ↦ show u ∈ Units.val ⁻¹' Set.Ioi 0 from u.ne_zero.bot_lt]
+    at h
+  exact { isPreconnected_univ := h, toNonempty := inferInstance }
 
 end NNReal
 
