@@ -89,12 +89,15 @@ theorem temperleyLiebRescale_map_of_as_eq {X Y : TLCat R δ} (h : X.as = Y.as) (
 @[simp]
 theorem temperleyLiebRescale_map_cup :
     c.temperleyLiebRescale.map (cup : (of 0 : TLCat R δ) ⟶ of 2) = (c : R) • cup := by
-  rw [temperleyLiebRescale_map, show (((2 : ℕ) : ℤ) - (0 : ℕ)) / 2 = 1 from rfl, zpow_one]
+  rw [temperleyLiebRescale_map, show (((2 : ℕ) : ℤ) - (0 : ℕ)) / 2 = 1 by norm_num, zpow_one]
 
 @[simp]
 theorem temperleyLiebRescale_map_cap :
     c.temperleyLiebRescale.map (cap : (of 2 : TLCat R δ) ⟶ of 0) = ((c⁻¹ : Rˣ) : R) • cap := by
-  rw [temperleyLiebRescale_map, show (((0 : ℕ) : ℤ) - (2 : ℕ)) / 2 = -1 from rfl, zpow_neg_one]
+  rw [temperleyLiebRescale_map, show (((0 : ℕ) : ℤ) - (2 : ℕ)) / 2 = -1 by norm_num, zpow_neg_one]
+
+-- The functor multiplies a morphism by a scalar by definition, see `temperleyLiebRescale_map`. So
+-- the next two instances are laws of the scalar multiplication on morphisms.
 
 instance : (c.temperleyLiebRescale (δ := δ)).Additive where
   map_add {_ _ f g} := smul_add _ f g
@@ -142,6 +145,8 @@ noncomputable instance : (c.temperleyLiebRescale (δ := δ)).Monoidal :=
         rw [temperleyLiebRescale_map_of_as_eq c (Nat.add_zero X.as)]
         simp }
 
+-- The four comparisons are the identities given in the monoidal structure, by definition.
+
 @[simp]
 theorem temperleyLiebRescale_ε : ε (c.temperleyLiebRescale (δ := δ)) = 𝟙 (𝟙_ (TLCat R δ)) := (rfl)
 
@@ -160,16 +165,22 @@ theorem temperleyLiebRescale_δ (X Y : TLCat R δ) :
 theorem temperleyLiebRescale_mapTensorPowIso_hom (X : TLCat R δ) (n : ℕ) :
     (c.temperleyLiebRescale.mapTensorPowIso X n).hom = 𝟙 (tensorPow X n) := by
   induction n with
-  | zero => rw [Functor.mapTensorPowIso_zero]; exact temperleyLiebRescale_η c
+  | zero =>
+    rw [Functor.mapTensorPowIso_zero]
+    -- `tensorPow X 0` is `𝟙_` by definition.
+    exact temperleyLiebRescale_η c
   | succ n ih =>
     rw [Functor.mapTensorPowIso_succ_hom, ih, temperleyLiebRescale_δ]
-    -- `tensorPow X (n + 1)` is `X ⊗ tensorPow X n` by definition.
+    -- `tensorPow X (n + 1)` is `X ⊗ tensorPow X n` by definition, and the functor is the identity
+    -- on objects by definition.
     exact (Category.id_comp _).trans (whiskerLeft_id X (tensorPow X n))
 
 /-- The inverse of the comparison of the rescaling functor with tensor powers is the identity. -/
 @[simp]
 theorem temperleyLiebRescale_mapTensorPowIso_inv (X : TLCat R δ) (n : ℕ) :
     (c.temperleyLiebRescale.mapTensorPowIso X n).inv = 𝟙 (tensorPow X n) :=
+  -- The comparison and `Iso.refl (tensorPow X n)` have the same source and target, since the
+  -- functor is the identity on objects by definition.
   (Iso.inv_eq_inv _ (Iso.refl (tensorPow X n))).mpr
     (temperleyLiebRescale_mapTensorPowIso_hom c X n)
 
@@ -177,7 +188,28 @@ theorem temperleyLiebRescale_mapTensorPowIso_inv (X : TLCat R δ) (n : ℕ) :
 
 section Comparison
 
-variable {C : Type*} [Category* C] [MonoidalCategory C]
+variable {C : Type*} [Category* C]
+
+-- `c.temperleyLiebRescale` is the identity on objects by definition. So `F` and
+-- `c.temperleyLiebRescale ⋙ F` have the same values on objects, and an isomorphism
+-- `e : F.obj (of 1) ≅ V` is used for both functors.
+
+/-- Postcomposition with the image of an identity morphism `X ⟶ c.temperleyLiebRescale.obj X`. -/
+private theorem comp_map_id_temperleyLiebRescale_obj (F : TLCat R δ ⥤ C) (X : TLCat R δ) {Y : C}
+    (g : Y ⟶ F.obj X) : g ≫ F.map (Y := c.temperleyLiebRescale.obj X) (𝟙 X) = g := by
+  -- The functor `c.temperleyLiebRescale` is the identity on objects by definition, so the morphism
+  -- is the identity of `X`.
+  rw [F.map_id, Category.comp_id]
+
+/-- Precomposition with the image of an identity morphism `c.temperleyLiebRescale.obj X ⟶ X`. -/
+private theorem map_id_temperleyLiebRescale_obj_comp (F : TLCat R δ ⥤ C) (X : TLCat R δ) {Y : C}
+    (g : F.obj X ⟶ Y) : F.map (X := c.temperleyLiebRescale.obj X) (𝟙 X) ≫ g = g :=
+  -- The functor `c.temperleyLiebRescale` is the identity on objects by definition, so the morphism
+  -- is the identity of `X`. Its source is written `c.temperleyLiebRescale.obj X`, and
+  -- `rw [F.map_id]` does not find it in this form.
+  (congrArg (· ≫ g) (F.map_id X)).trans (Category.id_comp g)
+
+variable [MonoidalCategory C]
 
 /-- Precomposition with the rescaling functor does not change the identification of the value on
 `of n` with a tensor power. -/
@@ -190,7 +222,7 @@ theorem temperleyLiebObjIso_temperleyLiebRescale_comp_hom (F : TLCat R δ ⥤ C)
     simp only [mapObjIso_hom, Functor.mapTensorPowIso_comp, Iso.trans_hom, Functor.mapIso_hom,
       temperleyLiebRescale_mapTensorPowIso_hom, Functor.comp_map,
       temperleyLiebRescale_map_of_as_eq c (congrArg TLCat.as (tensorPow_of_one n).symm)]
-    exact congrArg (F.map _ ≫ ·) ((congrArg (· ≫ _) (F.map_id _)).trans (Category.id_comp _))
+    exact congrArg (F.map _ ≫ ·) (map_id_temperleyLiebRescale_obj_comp c F _ _)
   simp only [Functor.temperleyLiebObjIso_hom, h]
 
 /-- The form of `temperleyLiebObjIso_temperleyLiebRescale_comp_hom` for the inverse
@@ -212,13 +244,15 @@ theorem temperleyLiebRescale_comp_sendsSelfDuality (h : SendsSelfDuality F V e) 
     @SendsSelfDuality _ _ _ _ _ _ (of 1) _ (c.temperleyLiebRescale ⋙ F) _ V (P.rescale c) e := by
   have hε : ε (c.temperleyLiebRescale ⋙ F) = ε F := by
     rw [Functor.LaxMonoidal.comp_ε, temperleyLiebRescale_ε]
-    exact (congrArg (ε F ≫ ·) (F.map_id _)).trans (Category.comp_id _)
+    exact comp_map_id_temperleyLiebRescale_obj c F _ (ε F)
   have hη : η (c.temperleyLiebRescale ⋙ F) = η F := by
     rw [Functor.OplaxMonoidal.comp_η, temperleyLiebRescale_η]
-    exact (congrArg (· ≫ η F) (F.map_id _)).trans (Category.id_comp _)
+    exact map_id_temperleyLiebRescale_obj_comp c F _ (η F)
   have hμ : μ (c.temperleyLiebRescale ⋙ F) (of 1) (of 1) = μ F (of 1) (of 1) := by
     rw [Functor.LaxMonoidal.comp_μ, temperleyLiebRescale_μ]
-    exact (congrArg (μ F _ _ ≫ ·) (F.map_id _)).trans (Category.comp_id _)
+    exact comp_map_id_temperleyLiebRescale_obj c F _ (μ F (of 1) (of 1))
+  -- `of 0` is `𝟙_` and `of 2` is `of 1 ⊗ of 1` by definition, and the lemmas on the cup and the cap
+  -- are stated with `of 0` and `of 2`.
   have hcup : c.temperleyLiebRescale.map (η_ (of 1 : TLCat R δ) (of 1)) = (c : R) • η_ _ _ := by
     rw [coevaluation_one]
     exact temperleyLiebRescale_map_cup c
@@ -256,6 +290,8 @@ theorem exists_temperleyLiebRescale_comp_iso (hF : SendsSelfDuality F V e)
     (hG : @SendsSelfDuality _ _ _ _ _ _ (of 1) _ G _ V (P.rescale c) e') :
     ∃ i : c.temperleyLiebRescale ⋙ F ≅ G, NatTrans.IsMonoidal i.hom ∧
       i.hom.app (of 1) = e.hom ≫ e'.inv := by
+  -- The rescaling functor is the identity on objects by definition, so `e` also identifies the
+  -- value of `c.temperleyLiebRescale ⋙ F` on `of 1` with `V`.
   have hF' := c.temperleyLiebRescale_comp_sendsSelfDuality hF
   let := P.rescale c
   have hδ := TLCat.coevaluation_comp_evaluation_of_sendsSelfDuality G hG
@@ -278,6 +314,8 @@ theorem temperleyLiebObjIso_conj_map_of_rescale (hF : SendsSelfDuality F V e)
       ((c ^ (((m : ℤ) - n) / 2) : Rˣ) : R) •
         ((F.temperleyLiebObjIso e n).inv ≫ F.map f ≫ (F.temperleyLiebObjIso e m).hom) := by
   obtain ⟨i, hi, hi'⟩ := hF.exists_temperleyLiebRescale_comp_iso hG
+  -- `i.hom.app (of k)` starts at `F.obj (of k)`, since the rescaling functor is the identity on
+  -- objects by definition.
   have key (k : ℕ) : i.hom.app (of k) ≫ (G.temperleyLiebObjIso e' k).hom =
       (F.temperleyLiebObjIso e k).hom :=
     (i.hom.app_comp_temperleyLiebObjIso_hom (by simp [hi']) k).trans

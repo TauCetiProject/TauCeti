@@ -51,6 +51,7 @@ theorem temperleyLiebAlgHom_asHom (n : ℕ) (x : TLAlg R δ n) :
 /-- The action of the diagram algebra on the tensor power is faithful if the functor is. -/
 theorem temperleyLiebAlgHom_injective [F.Faithful] (n : ℕ) :
     Function.Injective (F.temperleyLiebAlgHom e n) :=
+  -- `temperleyLiebAlgHom` is the composite of these two maps by definition.
   ((F.temperleyLiebObjIso e n).conjAlgEquiv R).injective.comp
     ((F.mapEndAlgHom_injective_iff R (of n)).mpr F.map_injective)
 

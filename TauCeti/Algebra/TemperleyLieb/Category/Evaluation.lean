@@ -87,6 +87,9 @@ noncomputable def temperleyLiebFunctor : TLCat R δ ⥤ ModuleCat.{u} R :=
   letI := b.finTwoPairing q
   TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairing_circle q h)
 
+-- `b.temperleyLiebFunctor q h` is `TLCat.lift _ _ _ _` by definition. The instances, the value at
+-- one boundary point, the self-duality and the uniqueness below are those of `TLCat.lift`.
+
 @[no_expose]
 noncomputable instance : (b.temperleyLiebFunctor q h).Monoidal :=
   letI := b.finTwoPairing q
@@ -147,6 +150,9 @@ matrix `!![0, A; -A⁻¹, 0]`. -/
 noncomputable def temperleyLiebFunctorNeg : TLCat R δ ⥤ ModuleCat.{u} R :=
   letI := b.finTwoPairingNeg A
   TLCat.lift R δ (ModuleCat.of R M) (b.finTwoPairingNeg_circle A h)
+
+-- `b.temperleyLiebFunctorNeg A h` is `TLCat.lift _ _ _ _` by definition. The instances, the value
+-- at one boundary point, the self-duality and the uniqueness below are those of `TLCat.lift`.
 
 @[no_expose]
 noncomputable instance : (b.temperleyLiebFunctorNeg A h).Monoidal :=

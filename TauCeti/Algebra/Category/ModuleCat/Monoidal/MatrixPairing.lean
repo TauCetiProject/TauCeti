@@ -108,6 +108,7 @@ private theorem matrixCap_rTensor_comp_matrixCup_lTensor (h : B * C = 1) :
         (matrixCup b C).lTensor M =
       (TensorProduct.lid R M).symm.toLinearMap ∘ₗ (TensorProduct.rid R M).toLinearMap := by
   refine TensorProduct.ext (b.ext fun k ↦ LinearMap.ext_ring ?_)
+  -- The first and the last term are the values of the two composites at `b k ⊗ₜ 1`, by definition.
   calc (matrixCap b B).rTensor M ((TensorProduct.assoc R M M M).symm (b k ⊗ₜ matrixCup b C 1))
       = ∑ i, B k i ⊗ₜ[R] ∑ j, C i j • b j := by
         simp only [matrixCup_one, TensorProduct.tmul_sum, TensorProduct.tmul_smul, map_sum,
@@ -129,6 +130,7 @@ private theorem matrixCap_lTensor_comp_matrixCup_rTensor (h : C * B = 1) :
   have h' : B.transpose * C.transpose = 1 := by
     rw [← Matrix.transpose_mul, h, Matrix.transpose_one]
   refine TensorProduct.ext (LinearMap.ext_ring (b.ext fun k ↦ ?_))
+  -- The first and the last term are the values of the two composites at `1 ⊗ₜ b k`, by definition.
   calc (matrixCap b B).lTensor M (TensorProduct.assoc R M M M (matrixCup b C 1 ⊗ₜ b k))
       = ∑ j, (∑ i, C.transpose j i • b i) ⊗ₜ[R] B.transpose k j := by
         simp only [matrixCup_one, TensorProduct.sum_tmul, ← TensorProduct.smul_tmul', map_sum,
@@ -153,10 +155,15 @@ noncomputable def matrixPairing (h : B * C = 1) :
     ExactPairing (ModuleCat.of R M) (ModuleCat.of R M) where
   coevaluation' := ModuleCat.ofHom (matrixCup b C)
   evaluation' := ModuleCat.ofHom (matrixCap b B)
+  -- The whiskerings, associators and unitors of `ModuleCat R` are the linear maps of the two lemmas
+  -- by definition.
   coevaluation_evaluation' :=
     ModuleCat.hom_ext (matrixCap_rTensor_comp_matrixCup_lTensor b h)
   evaluation_coevaluation' :=
     ModuleCat.hom_ext (matrixCap_lTensor_comp_matrixCup_rTensor b (mul_eq_one_comm.mp h))
+
+-- The coevaluation and the evaluation of `matrixPairing` are `matrixCup` and `matrixCap` by
+-- definition, so the lemmas below follow from those on the two linear maps.
 
 /-- The coevaluation of `matrixPairing`. -/
 @[simp]
@@ -235,7 +242,8 @@ noncomputable def finTwoPairingNeg (A : Rˣ) : ExactPairing (ModuleCat.of R M) (
     (C := !![0, -(A : R); ((A⁻¹ : Rˣ) : R), 0]) <| by simp [Matrix.one_fin_two]
 
 -- The `simp` lemmas on `finTwoPairing` and `finTwoPairingNeg` have high priority: where `simp` can
--- see through these definitions, it would otherwise use the lemmas on `matrixPairing`.
+-- see through these definitions, it would otherwise use the lemmas on `matrixPairing`. Both are
+-- given by `matrixPairing` by definition, so the proofs start from those lemmas.
 
 /-- The coevaluation of `finTwoPairing`. -/
 @[simp high]
@@ -311,6 +319,8 @@ theorem finTwoPairingNeg_eq_rescale (A : Rˣ) :
   rw [ExactPairing.rescale_evaluation]
   refine ModuleCat.hom_ext (TensorProduct.ext' fun x y ↦ ?_)
   rw [ModuleCat.hom_smul, LinearMap.smul_apply]
+  -- The evaluations are stated on `ModuleCat.of R M ⊗ ModuleCat.of R M`, whose carrier is
+  -- `M ⊗[R] M` by definition. The two lemmas are composed as terms up to this identification.
   refine (finTwoPairingNeg_evaluation_apply_tmul b A x y).trans ?_
   refine Eq.trans ?_ (congrArg (fun r : R ↦ (((-A)⁻¹ : Rˣ) : R) • r)
     (finTwoPairing_evaluation_apply_tmul b (-A ^ 2) x y)).symm

@@ -94,6 +94,8 @@ private theorem mapObjIso_one : mapObjIso F 1 = (ρ_ (F.obj (of 1))).symm := by
   exact (F.map_comp _ _).symm.trans
     ((congrArg F.map (eqToHom_trans (tensorPow_of_one 1).symm _)).trans (F.map_id (of 1)))
 
+-- In the next two lemmas, `Iso.symm` exchanges `hom` and `inv` by definition.
+
 /-- For `n = 1` the isomorphism is the inverse right unitor of `F.obj (of 1)`. -/
 @[simp]
 theorem mapObjIso_one_hom : (mapObjIso F 1).hom = (ρ_ (F.obj (of 1))).inv :=

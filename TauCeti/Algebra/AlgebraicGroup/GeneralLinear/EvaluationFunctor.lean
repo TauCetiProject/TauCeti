@@ -96,6 +96,8 @@ instance : (evaluationFunctor R).Linear R :=
 
 /-! ### The values on objects, the cap and the cup -/
 
+-- The isomorphism `detLiftDataMkIso` is `TLDetCat.PowerData.liftDataMkIso` for `P₂` by definition.
+
 /-- **The value of the evaluation functor at `(n, a)` is `V^⊗n ⊗ det ^ a`.** -/
 theorem evaluationFunctor_obj (X : TLDetCat R (-2 : R)) :
     (evaluationFunctor R).obj X = tensorPowDet R 2 (X.strands, X.detExponent) := by

@@ -69,6 +69,9 @@ noncomputable def evaluationFunctor :
     TLCat R (-2 : R) ⥤ FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) :=
   TLCat.lift R (-2) V₂ (standardPairing_circle R)
 
+-- `evaluationFunctor R` is `TLCat.lift _ _ _ _` by definition. The instances, the value at one
+-- boundary point, the self-duality and the uniqueness below are those of `TLCat.lift`.
+
 noncomputable instance : (evaluationFunctor R).Monoidal :=
   inferInstanceAs (TLCat.lift R (-2) V₂ (standardPairing_circle R)).Monoidal
 
@@ -129,6 +132,8 @@ theorem exists_evaluationFunctor_comp_moduleFiberFunctor_iso :
           ((FGComoduleCat.moduleFiberFunctor R (coordinateHopfAlgebra R 2)).map
               (evaluationFunctorObjIso R).hom ≫ (standardModuleIso R).hom) ≫
             ((Pi.basisFun R (Fin 2)).temperleyLiebFunctorNegObjIso 1 _).inv :=
+  -- `SendsSelfDuality.comp` is stated for the isomorphism `G.mapIso i ≪≫ j`, whose `hom` is
+  -- `G.map i.hom ≫ j.hom` by definition.
   letI := (Pi.basisFun R (Fin 2)).finTwoPairingNeg 1
   (Pi.basisFun R (Fin 2)).temperleyLiebFunctorNeg_unique 1 _ _ _
     ((evaluationFunctor_sendsSelfDuality R).comp (moduleFiberFunctor_sendsSelfDuality R))
