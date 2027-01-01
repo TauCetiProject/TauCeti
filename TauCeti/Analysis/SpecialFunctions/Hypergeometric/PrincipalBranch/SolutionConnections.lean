@@ -13,7 +13,8 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Connection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
-import TauCeti.Analysis.SpecialFunctions.Pow.Negation
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # Connection formulas between Kummer's solutions
@@ -30,19 +31,31 @@ of the Gauss function on the cut plane `1 - z ∈ slitPlane`,
 
 Any three of them are linearly related. This file proves the relations DLMF 15.10.17–15.10.36, whose
 coefficients are quotients of Gamma functions. Interchanging `a` and `b` fixes `w₁, …, w₄` and
-interchanges `w₅` and `w₆`; of two relations that differ by this interchange only the one with `w₅`
-is stated.
+interchanges `w₅` and `w₆`; this carries each relation with `w₅` alone into one with `w₆`.
 
 The relations between `w₁, …, w₄` hold where `z` and `1 - z` lie in the slit plane. Those with `w₅`
-or `w₆` are stated for `z` off the real axis. DLMF prints them for the upper half-plane; on the
-lower half-plane they hold with `i` replaced by `-i` throughout, also in `w₅` and `w₆`. Both cases
+or `w₆` are stated for `z` off the real axis, except 15.10.27, where the phase factors cancel and
+which holds for `z - 1` in the slit plane. DLMF prints these for the upper half-plane; on the lower
+half-plane they hold with `i` replaced by `-i` throughout, also in `w₅` and `w₆`. Both cases
 are covered by one statement, in which a printed phase factor `e^{sπi}` is
 `exp (Real.sign z.im * (s * π * I))`.
 
 Each relation is first proved for Olver's function
 `𝐅 = Complex.regularizedGaussHypergeometric` in place of `F`. In that form it has reciprocal Gamma
 functions and at most one factor `sin (π s) / π` as coefficients, and it holds for all complex
-`a`, `b`, `c`. The relations for `F` need the Gamma functions in the numerators to be finite.
+`a`, `b`, `c`; of two relations that differ by the interchange of `a` and `b` only the one with `w₅`
+is stated for `𝐅`.
+
+The relations for `F` have conditions on the parameters:
+
+* 15.10.17–15.10.20 need `c ∉ ℤ`, 15.10.21–15.10.24 need `c - a - b ∉ ℤ`, and 15.10.25–15.10.28 need
+  `a - b ∉ ℤ`;
+* 15.10.29–15.10.36 need that the third parameters of the two functions on the right, and the
+  argument of the second Gamma function in the numerators (for instance `a - c + 1` in 15.10.29),
+  are not `0, -1, -2, …`.
+
+In every relation the Gamma function of the third parameter of the function on the left is a factor
+of both numerators. It may have a pole: with Lean's value `Γ(-k) = 0` both sides are then `0`.
 
 ## Main results
 
@@ -54,15 +67,17 @@ on the left nothing is written.
   `Complex.regularizedGaussHypergeometric_connection_one` and
   `Complex.regularizedGaussHypergeometric_connection_infty`.
 * `Complex.gaussHypergeometric_w3_eq_w1_w2`, `..._w4_eq_w1_w2`, `..._w5_eq_w1_w2`:
-  DLMF 15.10.17–15.10.20.
+  DLMF 15.10.17–15.10.19, and `Complex.gaussHypergeometric_w6_eq_w1_w2`: DLMF 15.10.20.
 * `Complex.gaussHypergeometric_eq_w3_w4`, `..._w2_eq_w3_w4`, `..._w5_eq_w3_w4`:
-  DLMF 15.10.21–15.10.24.
+  DLMF 15.10.21–15.10.23, and `Complex.gaussHypergeometric_w6_eq_w3_w4`: DLMF 15.10.24.
 * `Complex.gaussHypergeometric_eq_w5_w6`, `..._w2_eq_w5_w6`, `..._w3_eq_w5_w6`, `..._w4_eq_w5_w6`:
   DLMF 15.10.25–15.10.28. The first is also stated separately for the two half-planes, as
   `Complex.gaussHypergeometric_eq_w5_w6_of_im_pos` and
   `Complex.gaussHypergeometric_eq_w5_w6_of_im_neg`.
-* `Complex.gaussHypergeometric_eq_w3_w5`, `..._eq_w4_w5`: DLMF 15.10.29–15.10.32.
-* `Complex.gaussHypergeometric_w2_eq_w3_w5`, `..._w2_eq_w4_w5`: DLMF 15.10.33–15.10.36.
+* `Complex.gaussHypergeometric_eq_w3_w5`, `..._eq_w3_w6`, `..._eq_w4_w5`, `..._eq_w4_w6`:
+  DLMF 15.10.29–15.10.32.
+* `Complex.gaussHypergeometric_w2_eq_w3_w5`, `..._w2_eq_w3_w6`, `..._w2_eq_w4_w5`,
+  `..._w2_eq_w4_w6`: DLMF 15.10.33–15.10.36.
 
 ## References
 
@@ -163,11 +178,6 @@ private theorem phase_add (s x y : ℂ) :
   rw [← exp_add]
   ring_nf
 
-/-- The phase factor times the principal power of `z` is a principal power of `-z`. -/
-private theorem phase_mul_cpow_neg (hz : z.im ≠ 0) (s : ℂ) :
-    exp (Real.sign z.im * (s * π * I)) * z ^ (-s) = (-z) ^ (-s) := by
-  rw [neg_cpow_of_im_ne_zero hz, neg_mul, neg_mul, mul_neg, neg_neg]
-
 /-- The regularized form of **DLMF 15.10.25** off the real axis, `w₁` in terms of `w₅` and `w₆`. -/
 theorem regularizedGaussHypergeometric_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 0) :
     sin (π * (b - a)) / π * regularizedGaussHypergeometric a b c z =
@@ -175,16 +185,16 @@ theorem regularizedGaussHypergeometric_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 0) 
           regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹) -
         (Gamma a * Gamma (c - b))⁻¹ * (exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
           regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) := by
-  rw [phase_mul_cpow_neg hz, phase_mul_cpow_neg hz, regularizedGaussHypergeometric_connection_infty
-    a b c (mem_slitPlane_iff.mpr (.inr (by simpa using hz)))]
+  rw [exp_sign_im_mul_cpow_neg hz, exp_sign_im_mul_cpow_neg hz,
+    regularizedGaussHypergeometric_connection_infty a b c
+      (mem_slitPlane_iff.mpr (.inr (by simpa using hz)))]
   ring
 
 /-- The product of `z ^ (1 - c)` with the expression of `w₅` for the parameters of `w₂`. -/
-private theorem cpow_mul_phase (hz : z.im ≠ 0) (a c : ℂ) :
+private theorem cpow_mul_phase (hz₀ : z ≠ 0) (a c : ℂ) :
     z ^ (1 - c) * (exp (Real.sign z.im * ((a - c + 1) * π * I)) * z ^ (-(a - c + 1))) =
       exp (Real.sign z.im * ((1 - c) * π * I)) *
         (exp (Real.sign z.im * (a * π * I)) * z ^ (-a)) := by
-  have hz₀ : z ≠ 0 := fun h => hz (by rw [h, zero_im])
   rw [show a - c + 1 = 1 - c + a by ring, phase_add, show -a = 1 - c + -(1 - c + a) by ring,
     cpow_add _ _ hz₀]
   ring
@@ -199,6 +209,7 @@ theorem regularizedGaussHypergeometric_w2_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 
         exp (Real.sign z.im * ((1 - c) * π * I)) * (Gamma (1 - b) * Gamma (a - c + 1))⁻¹ *
           (exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
             regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) := by
+  have hz₀ : z ≠ 0 := fun h => hz (by rw [h, zero_im])
   have h := regularizedGaussHypergeometric_eq_w5_w6 (a - c + 1) (b - c + 1) (2 - c) hz
   simp only [show b - c + 1 - (a - c + 1) = b - a by ring,
     show a - c + 1 - (b - c + 1) = a - b by ring,
@@ -208,12 +219,13 @@ theorem regularizedGaussHypergeometric_w2_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 
     regularizedGaussHypergeometric_comm (b - c + 1) b] at h
   linear_combination z ^ (1 - c) * h +
     (Gamma (1 - a) * Gamma (b - c + 1))⁻¹ *
-      regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ * cpow_mul_phase hz a c -
+      regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ * cpow_mul_phase hz₀ a c -
     (Gamma (1 - b) * Gamma (a - c + 1))⁻¹ *
-      regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹ * cpow_mul_phase hz b c
+      regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹ * cpow_mul_phase hz₀ b c
 
-/-- The regularized form of **DLMF 15.10.27** off the real axis, `w₃` in terms of `w₅` and `w₆`. -/
-theorem regularizedGaussHypergeometric_w3_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 0) :
+/-- The regularized form of **DLMF 15.10.27** off the half-line `(-∞, 1]`, `w₃` in terms of `w₅` and
+`w₆`. The phase factors cancel, and for real `z > 1` they are `1`. -/
+theorem regularizedGaussHypergeometric_w3_eq_w5_w6 (a b c : ℂ) (hz : z - 1 ∈ slitPlane) :
     sin (π * (b - a)) / π * regularizedGaussHypergeometric a b (a + b - c + 1) (1 - z) =
       exp (Real.sign z.im * (-a * π * I)) * (Gamma b * Gamma (b - c + 1))⁻¹ *
           (exp (Real.sign z.im * (a * π * I)) * z ^ (-a) *
@@ -222,7 +234,7 @@ theorem regularizedGaussHypergeometric_w3_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 
           (exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
             regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) := by
   have h := regularizedGaussHypergeometric_connection_inv_one_sub a b (a + b - c + 1) (z := 1 - z)
-    (mem_slitPlane_iff.mpr (.inr (by simpa using hz)))
+    (by rwa [neg_sub])
   have hE (x : ℂ) : exp (Real.sign z.im * (-x * π * I)) * exp (Real.sign z.im * (x * π * I)) =
       1 := by
     rw [← phase_add, neg_add_cancel, zero_mul, zero_mul, mul_zero, exp_zero]
@@ -233,19 +245,25 @@ theorem regularizedGaussHypergeometric_w3_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 
     z ^ (-b) * (Gamma a * Gamma (a - c + 1))⁻¹ *
       regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹ * hE b
 
+/-- The powers in the two expressions of `w₅` that differ by Euler's transformation. -/
+private theorem phase_mul_cpow_mul_one_sub_inv_cpow (hz : z.im ≠ 0) (a b c : ℂ) :
+    exp (Real.sign z.im * (a * π * I)) * z ^ (-a) * (1 - z⁻¹) ^ (c - a - b) =
+      (1 - z) ^ (c - a - b) * (exp (Real.sign z.im * ((c - b) * π * I)) * z ^ (-(c - b))) := by
+  have hz' : -z ∈ slitPlane := mem_slitPlane_iff.mpr (.inr (by simpa using hz))
+  rw [exp_sign_im_mul_cpow_neg hz, exp_sign_im_mul_cpow_neg hz, ← neg_cpow_mul_one_sub_inv_cpow hz',
+    mul_right_comm, ← cpow_add _ _ (slitPlane_ne_zero hz')]
+  ring_nf
+
 /-- Euler's transformation at `z⁻¹`: the second expression of `w₅`, DLMF 15.10.15. -/
 private theorem euler_w5 (hz : z.im ≠ 0) (a b c : ℂ) :
     exp (Real.sign z.im * (a * π * I)) * z ^ (-a) *
         regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ =
       (1 - z) ^ (c - a - b) * (exp (Real.sign z.im * ((c - b) * π * I)) * z ^ (-(c - b)) *
         regularizedGaussHypergeometric (c - b) (1 - b) (a - b + 1) z⁻¹) := by
-  have hz' : -z ∈ slitPlane := mem_slitPlane_iff.mpr (.inr (by simpa using hz))
-  rw [phase_mul_cpow_neg hz, phase_mul_cpow_neg hz, regularizedGaussHypergeometric_euler,
-    show a - b + 1 - a = 1 - b by ring, show a - b + 1 - (a - c + 1) = c - b by ring,
-    show 1 - b - (a - c + 1) = c - a - b by ring, regularizedGaussHypergeometric_comm (1 - b),
-    ← neg_cpow_mul_one_sub_inv_cpow hz', show -a = -(c - b) + (c - a - b) by ring,
-    cpow_add _ _ (slitPlane_ne_zero hz')]
-  ring
+  rw [regularizedGaussHypergeometric_euler, show a - b + 1 - a = 1 - b by ring,
+    show a - b + 1 - (a - c + 1) = c - b by ring, show 1 - b - (a - c + 1) = c - a - b by ring,
+    regularizedGaussHypergeometric_comm (1 - b), ← mul_assoc,
+    phase_mul_cpow_mul_one_sub_inv_cpow hz, mul_assoc]
 
 /-- The regularized form of **DLMF 15.10.28** off the real axis, `w₄` in terms of `w₅` and `w₆`. -/
 theorem regularizedGaussHypergeometric_w4_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 0) :
@@ -257,7 +275,8 @@ theorem regularizedGaussHypergeometric_w4_eq_w5_w6 (a b c : ℂ) (hz : z.im ≠ 
         exp (Real.sign z.im * ((a - c) * π * I)) * (Gamma (1 - b) * Gamma (c - b))⁻¹ *
           (exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
             regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) := by
-  have h := regularizedGaussHypergeometric_w3_eq_w5_w6 (c - b) (c - a) c hz
+  have h := regularizedGaussHypergeometric_w3_eq_w5_w6 (c - b) (c - a) c (z := z)
+    (mem_slitPlane_iff.mpr (.inr (by simpa using hz)))
   simp only [show c - b + (c - a) - c + 1 = c - a - b + 1 by ring,
     show c - a - (c - b) = b - a by ring, show c - b - (c - a) = a - b by ring,
     show c - a - c + 1 = 1 - a by ring, show c - b - c + 1 = 1 - b by ring,
@@ -285,9 +304,9 @@ theorem regularizedGaussHypergeometric_w5_eq_w1_w2 (a b c : ℂ) (hz : z.im ≠ 
   have h₁ : (-z) ^ (-a) * (-z) ^ a = 1 := by rw [← cpow_add _ _ hne, neg_add_cancel, cpow_zero]
   have h₂ : (-z) ^ (-a) * (-z) ^ (a - c + 1) =
       exp (Real.sign z.im * ((c - 1) * π * I)) * z ^ (1 - c) := by
-    rw [← cpow_add _ _ hne, ← neg_sub c 1, phase_mul_cpow_neg hz]
+    rw [← cpow_add _ _ hne, ← neg_sub c 1, exp_sign_im_mul_cpow_neg hz]
     ring_nf
-  rw [phase_mul_cpow_neg hz]
+  rw [exp_sign_im_mul_cpow_neg hz]
   linear_combination (-z) ^ (-a) * h +
     (Gamma (a - c + 1) * Gamma (1 - b))⁻¹ * regularizedGaussHypergeometric a b c z * h₁ -
     (Gamma a * Gamma (c - b))⁻¹ *
@@ -318,25 +337,17 @@ theorem regularizedGaussHypergeometric_w5_eq_w3_w4 (a b c : ℂ) (hz : z.im ≠ 
   have h₂ : exp (Real.sign z.im * (a * π * I)) * z ^ (-a) *
         ((1 - z⁻¹) ^ (c - a - b) * z ^ (1 - b)) =
       exp (Real.sign z.im * ((c - b) * π * I)) * (z ^ (1 - c) * (1 - z) ^ (c - a - b)) := by
-    have h₃ := phase_mul_cpow_neg hz (c - b)
-    rw [phase_mul_cpow_neg hz, ← neg_cpow_mul_one_sub_inv_cpow hz',
-      show -a = -(c - b) + (c - a - b) by ring, cpow_add _ _ (slitPlane_ne_zero hz'), ← h₃,
-      show 1 - b = c - b + (1 - c) by ring, cpow_add _ _ hne]
-    have h₄ : z ^ (-(c - b)) * z ^ (c - b) = 1 := by
-      rw [← cpow_add _ _ hne, neg_add_cancel, cpow_zero]
-    linear_combination exp (Real.sign z.im * ((c - b) * π * I)) * (-z) ^ (c - a - b) *
-      (1 - z⁻¹) ^ (c - a - b) * z ^ (1 - c) * h₄
+    have h₃ : z ^ (-(c - b)) * z ^ (1 - b) = z ^ (1 - c) := by
+      rw [← cpow_add _ _ hne]
+      ring_nf
+    rw [← mul_assoc, phase_mul_cpow_mul_one_sub_inv_cpow hz, ← h₃]
+    ring
   rw [euler_w4]
   linear_combination exp (Real.sign z.im * (a * π * I)) * z ^ (-a) * h +
     exp (Real.sign z.im * (a * π * I)) * (Gamma (1 - b) * Gamma (c - b))⁻¹ *
       regularizedGaussHypergeometric a b (a + b - c + 1) (1 - z) * h₁ -
     (Gamma a * Gamma (a - c + 1))⁻¹ *
       regularizedGaussHypergeometric (1 - a) (1 - b) (c - a - b + 1) (1 - z) * h₂
-
-/-- The phase factor in terms of the cosine and the sine. -/
-private theorem phase_eq_cos_add_sin (hz : z.im ≠ 0) (x : ℂ) :
-    exp (Real.sign z.im * (x * π * I)) = cos (π * x) + Real.sign z.im * sin (π * x) * I := by
-  rw [mul_comm x, exp_sign_mul_mul_I hz]
 
 /-- The formula **DLMF 15.10.29** for `c` not an integer, by elimination of `w₂` from the formulas
 for `w₃` and `w₅`. -/
@@ -356,18 +367,20 @@ private theorem eq_w3_w5_of_ne_intCast (hz : z.im ≠ 0) (a b : ℂ) (hc : ∀ n
   have hΓ₁ := inv_Gamma_mul_inv_Gamma_one_sub (c - b)
   have hΓ₂ := inv_Gamma_mul_inv_Gamma_one_sub b
   rw [show 1 - (c - b) = b - c + 1 by ring] at hΓ₁
+  obtain ⟨s, hσ⟩ : ∃ s : ℤˣ, (Real.sign z.im : ℂ) = -(s : ℂ) := by
+    rcases hz.lt_or_gt with h | h
+    · exact ⟨1, by simp [Real.sign_of_neg h]⟩
+    · exact ⟨-1, by simp [Real.sign_of_pos h]⟩
   -- the coefficient of `w₁`
   have h₁ : exp (Real.sign z.im * (b * π * I)) * sin (π * (c - b)) +
       exp (Real.sign z.im * ((b - c) * π * I)) * sin (π * b) = sin (π * c) := by
-    rw [phase_eq_cos_add_sin hz, phase_eq_cos_add_sin hz, ← neg_sub c b, mul_neg, cos_neg, sin_neg,
-      show π * c = π * (c - b) + π * b by ring, sin_add]
-    ring
+    rw [hσ, ← exp_mul_sin_add_exp_mul_sin b c s]
+    ring_nf
   -- the coefficient of `w₂`
   have h₂ : exp (Real.sign z.im * ((b - c) * π * I)) * exp (Real.sign z.im * ((c - 1) * π * I)) =
       -exp (Real.sign z.im * (b * π * I)) := by
-    rw [← phase_add, sub_add_sub_cancel, phase_eq_cos_add_sin hz, phase_eq_cos_add_sin hz,
-      mul_sub_one, cos_sub_pi, sin_sub_pi]
-    ring
+    rw [← phase_add, hσ, ← exp_add_units_mul_pi_mul_I _ s]
+    ring_nf
   refine mul_left_cancel₀ hs ?_
   rw [← inv_mul_eq_div] at hΓ₁ hΓ₂ hs ⊢
   linear_combination
@@ -428,6 +441,7 @@ theorem regularizedGaussHypergeometric_w2_eq_w3_w5 (a b c : ℂ) (hz : z.im ≠ 
         exp (Real.sign z.im * ((b - c) * π * I)) * (Gamma (b - c + 1))⁻¹ *
           (exp (Real.sign z.im * (a * π * I)) * z ^ (-a) *
             regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹) := by
+  have hz₀ : z ≠ 0 := fun h => hz (by rw [h, zero_im])
   have h := regularizedGaussHypergeometric_eq_w3_w5 (a - c + 1) (b - c + 1) (2 - c) hz
   have hE := phase_add (Real.sign z.im) (b - 1) (1 - c)
   simp only [show a - c + 1 - (2 - c) + 1 = a by ring, show 2 - c - (b - c + 1) = 1 - b by ring,
@@ -438,7 +452,7 @@ theorem regularizedGaussHypergeometric_w2_eq_w3_w5 (a b c : ℂ) (hz : z.im ≠ 
   rw [euler_w3]
   linear_combination z ^ (1 - c) * h + exp (Real.sign z.im * ((b - 1) * π * I)) *
       (Gamma (b - c + 1))⁻¹ * regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ *
-      cpow_mul_phase hz a c -
+      cpow_mul_phase hz₀ a c -
     (Gamma (b - c + 1))⁻¹ * (exp (Real.sign z.im * (a * π * I)) * z ^ (-a) *
       regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹) * hE
 
@@ -536,8 +550,7 @@ theorem gaussHypergeometric_w4_eq_w1_w2 (hc : ∀ n : ℤ, c ≠ n) (hz₀ : z �
   simp only [gaussHypergeometric_def]
   linear_combination h
 
-/-- **DLMF 15.10.19** off the real axis: `w₅` in terms of `w₁` and `w₂`.
-Interchanging `a` and `b` gives **DLMF 15.10.20**, for `w₆`. -/
+/-- **DLMF 15.10.19** off the real axis: `w₅` in terms of `w₁` and `w₂`. -/
 theorem gaussHypergeometric_w5_eq_w1_w2 (hc : ∀ n : ℤ, c ≠ n) (hz : z.im ≠ 0) :
     exp (Real.sign z.im * (a * π * I)) * z ^ (-a) *
         gaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ =
@@ -550,6 +563,20 @@ theorem gaussHypergeometric_w5_eq_w1_w2 (hc : ∀ n : ℤ, c ≠ n) (hz : z.im �
     (regularizedGaussHypergeometric_w5_eq_w1_w2 a b c hz) (Gamma (a - b + 1))
   simp only [gaussHypergeometric_def]
   linear_combination h
+
+/-- **DLMF 15.10.20** off the real axis: `w₆` in terms of `w₁` and `w₂`. This is
+**DLMF 15.10.19** with `a` and `b` interchanged. -/
+theorem gaussHypergeometric_w6_eq_w1_w2 (hc : ∀ n : ℤ, c ≠ n) (hz : z.im ≠ 0) :
+    exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
+        gaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹ =
+      Gamma (1 - c) * Gamma (b - a + 1) / (Gamma (b - c + 1) * Gamma (1 - a)) *
+          gaussHypergeometric a b c z +
+        exp (Real.sign z.im * ((c - 1) * π * I)) * Gamma (c - 1) * Gamma (b - a + 1) /
+            (Gamma b * Gamma (c - a)) *
+          (z ^ (1 - c) * gaussHypergeometric (a - c + 1) (b - c + 1) (2 - c) z) := by
+  simpa only [gaussHypergeometric_def, regularizedGaussHypergeometric_comm b a,
+    regularizedGaussHypergeometric_comm (b - c + 1) (a - c + 1)] using
+    gaussHypergeometric_w5_eq_w1_w2 (a := b) (b := a) (c := c) hc hz
 
 /-- **DLMF 15.10.21**: `w₁` in terms of `w₃` and `w₄`. -/
 theorem gaussHypergeometric_eq_w3_w4 (he : ∀ n : ℤ, c - a - b ≠ n) (hz₀ : z ∈ slitPlane)
@@ -579,8 +606,7 @@ theorem gaussHypergeometric_w2_eq_w3_w4 (he : ∀ n : ℤ, c - a - b ≠ n) (hz�
   simp only [gaussHypergeometric_def]
   linear_combination h
 
-/-- **DLMF 15.10.23** off the real axis: `w₅` in terms of `w₃` and `w₄`.
-Interchanging `a` and `b` gives **DLMF 15.10.24**, for `w₆`. -/
+/-- **DLMF 15.10.23** off the real axis: `w₅` in terms of `w₃` and `w₄`. -/
 theorem gaussHypergeometric_w5_eq_w3_w4 (he : ∀ n : ℤ, c - a - b ≠ n) (hz : z.im ≠ 0) :
     exp (Real.sign z.im * (a * π * I)) * z ^ (-a) *
         gaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ =
@@ -595,6 +621,23 @@ theorem gaussHypergeometric_w5_eq_w3_w4 (he : ∀ n : ℤ, c - a - b ≠ n) (hz 
     (regularizedGaussHypergeometric_w5_eq_w3_w4 a b c hz) (Gamma (a - b + 1))
   simp only [gaussHypergeometric_def]
   linear_combination h
+
+/-- **DLMF 15.10.24** off the real axis: `w₆` in terms of `w₃` and `w₄`. This is
+**DLMF 15.10.23** with `a` and `b` interchanged. -/
+theorem gaussHypergeometric_w6_eq_w3_w4 (he : ∀ n : ℤ, c - a - b ≠ n) (hz : z.im ≠ 0) :
+    exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
+        gaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹ =
+      exp (Real.sign z.im * (b * π * I)) * Gamma (b - a + 1) * Gamma (c - a - b) /
+            (Gamma (1 - a) * Gamma (c - a)) *
+          gaussHypergeometric a b (a + b - c + 1) (1 - z) +
+        exp (Real.sign z.im * ((c - a) * π * I)) * Gamma (b - a + 1) * Gamma (a + b - c) /
+            (Gamma b * Gamma (b - c + 1)) *
+          ((1 - z) ^ (c - a - b) *
+            gaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - z)) := by
+  simpa only [gaussHypergeometric_def, add_comm b a, sub_right_comm c b a,
+    regularizedGaussHypergeometric_comm b a,
+    regularizedGaussHypergeometric_comm (c - b) (c - a)] using
+    gaussHypergeometric_w5_eq_w3_w4 (a := b) (b := a) (c := c) (by rwa [sub_right_comm]) hz
 
 /-- **DLMF 15.10.25** off the real axis: `w₁` in terms of `w₅` and `w₆`. -/
 theorem gaussHypergeometric_eq_w5_w6 (hab : ∀ n : ℤ, a - b ≠ n) (hz : z.im ≠ 0) :
@@ -645,8 +688,9 @@ theorem gaussHypergeometric_w2_eq_w5_w6 (hab : ∀ n : ℤ, a - b ≠ n) (hz : z
   simp only [gaussHypergeometric_def]
   linear_combination h
 
-/-- **DLMF 15.10.27** off the real axis: `w₃` in terms of `w₅` and `w₆`. -/
-theorem gaussHypergeometric_w3_eq_w5_w6 (hab : ∀ n : ℤ, a - b ≠ n) (hz : z.im ≠ 0) :
+/-- **DLMF 15.10.27** off the half-line `(-∞, 1]`: `w₃` in terms of `w₅` and `w₆`. The phase factors
+cancel, and for real `z > 1` they are `1`. -/
+theorem gaussHypergeometric_w3_eq_w5_w6 (hab : ∀ n : ℤ, a - b ≠ n) (hz : z - 1 ∈ slitPlane) :
     gaussHypergeometric a b (a + b - c + 1) (1 - z) =
       exp (Real.sign z.im * (-a * π * I)) * Gamma (a + b - c + 1) * Gamma (b - a) /
             (Gamma b * Gamma (b - c + 1)) *
@@ -678,8 +722,7 @@ theorem gaussHypergeometric_w4_eq_w5_w6 (hab : ∀ n : ℤ, a - b ≠ n) (hz : z
   simp only [gaussHypergeometric_def]
   linear_combination h
 
-/-- **DLMF 15.10.29** off the real axis: `w₁` in terms of `w₃` and `w₅`.
-Interchanging `a` and `b` gives **DLMF 15.10.30**, for `w₆`. -/
+/-- **DLMF 15.10.29** off the real axis: `w₁` in terms of `w₃` and `w₅`. -/
 theorem gaussHypergeometric_eq_w3_w5 (hp : ∀ k : ℕ, a - c + 1 ≠ -k)
     (h₃ : ∀ k : ℕ, a + b - c + 1 ≠ -k) (h₅ : ∀ k : ℕ, a - b + 1 ≠ -k) (hz : z.im ≠ 0) :
     gaussHypergeometric a b c z =
@@ -695,8 +738,22 @@ theorem gaussHypergeometric_eq_w3_w5 (hp : ∀ k : ℕ, a - c + 1 ≠ -k)
   simp only [gaussHypergeometric_def]
   linear_combination h
 
-/-- **DLMF 15.10.31** off the real axis: `w₁` in terms of `w₄` and `w₅`.
-Interchanging `a` and `b` gives **DLMF 15.10.32**, for `w₆`. -/
+/-- **DLMF 15.10.30** off the real axis: `w₁` in terms of `w₃` and `w₆`. This is
+**DLMF 15.10.29** with `a` and `b` interchanged. -/
+theorem gaussHypergeometric_eq_w3_w6 (hp : ∀ k : ℕ, b - c + 1 ≠ -k)
+    (h₃ : ∀ k : ℕ, a + b - c + 1 ≠ -k) (h₆ : ∀ k : ℕ, b - a + 1 ≠ -k) (hz : z.im ≠ 0) :
+    gaussHypergeometric a b c z =
+      exp (Real.sign z.im * (a * π * I)) * Gamma c * Gamma (b - c + 1) /
+            (Gamma (a + b - c + 1) * Gamma (c - a)) *
+          gaussHypergeometric a b (a + b - c + 1) (1 - z) +
+        exp (Real.sign z.im * ((a - c) * π * I)) * Gamma c * Gamma (b - c + 1) /
+            (Gamma a * Gamma (b - a + 1)) *
+          (exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
+            gaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) := by
+  simpa only [gaussHypergeometric_def, add_comm b a, regularizedGaussHypergeometric_comm b a] using
+    gaussHypergeometric_eq_w3_w5 (a := b) (b := a) (c := c) hp (by rwa [add_comm b a]) h₆ hz
+
+/-- **DLMF 15.10.31** off the real axis: `w₁` in terms of `w₄` and `w₅`. -/
 theorem gaussHypergeometric_eq_w4_w5 (hp : ∀ k : ℕ, 1 - b ≠ -k) (h₄ : ∀ k : ℕ, c - a - b + 1 ≠ -k)
     (h₅ : ∀ k : ℕ, a - b + 1 ≠ -k) (hz : z.im ≠ 0) :
     gaussHypergeometric a b c z =
@@ -713,8 +770,25 @@ theorem gaussHypergeometric_eq_w4_w5 (hp : ∀ k : ℕ, 1 - b ≠ -k) (h₄ : �
   simp only [gaussHypergeometric_def]
   linear_combination h
 
-/-- **DLMF 15.10.33** off the real axis: `w₂` in terms of `w₃` and `w₅`.
-Interchanging `a` and `b` gives **DLMF 15.10.34**, for `w₆`. -/
+/-- **DLMF 15.10.32** off the real axis: `w₁` in terms of `w₄` and `w₆`. This is
+**DLMF 15.10.31** with `a` and `b` interchanged. -/
+theorem gaussHypergeometric_eq_w4_w6 (hp : ∀ k : ℕ, 1 - a ≠ -k) (h₄ : ∀ k : ℕ, c - a - b + 1 ≠ -k)
+    (h₆ : ∀ k : ℕ, b - a + 1 ≠ -k) (hz : z.im ≠ 0) :
+    gaussHypergeometric a b c z =
+      exp (Real.sign z.im * ((c - b) * π * I)) * Gamma c * Gamma (1 - a) /
+            (Gamma b * Gamma (c - a - b + 1)) *
+          ((1 - z) ^ (c - a - b) *
+            gaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - z)) +
+        exp (Real.sign z.im * (-b * π * I)) * Gamma c * Gamma (1 - a) /
+            (Gamma (b - a + 1) * Gamma (c - b)) *
+          (exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
+            gaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) := by
+  simpa only [gaussHypergeometric_def, sub_right_comm c b a,
+    regularizedGaussHypergeometric_comm b a,
+    regularizedGaussHypergeometric_comm (c - b) (c - a)] using
+    gaussHypergeometric_eq_w4_w5 (a := b) (b := a) (c := c) hp (by rwa [sub_right_comm c b a]) h₆ hz
+
+/-- **DLMF 15.10.33** off the real axis: `w₂` in terms of `w₃` and `w₅`. -/
 theorem gaussHypergeometric_w2_eq_w3_w5 (hp : ∀ k : ℕ, a ≠ -k) (h₃ : ∀ k : ℕ, a + b - c + 1 ≠ -k)
     (h₅ : ∀ k : ℕ, a - b + 1 ≠ -k) (hz : z.im ≠ 0) :
     z ^ (1 - c) * gaussHypergeometric (a - c + 1) (b - c + 1) (2 - c) z =
@@ -730,8 +804,23 @@ theorem gaussHypergeometric_w2_eq_w3_w5 (hp : ∀ k : ℕ, a ≠ -k) (h₃ : ∀
   simp only [gaussHypergeometric_def]
   linear_combination h
 
-/-- **DLMF 15.10.35** off the real axis: `w₂` in terms of `w₄` and `w₅`.
-Interchanging `a` and `b` gives **DLMF 15.10.36**, for `w₆`. -/
+/-- **DLMF 15.10.34** off the real axis: `w₂` in terms of `w₃` and `w₆`. This is
+**DLMF 15.10.33** with `a` and `b` interchanged. -/
+theorem gaussHypergeometric_w2_eq_w3_w6 (hp : ∀ k : ℕ, b ≠ -k) (h₃ : ∀ k : ℕ, a + b - c + 1 ≠ -k)
+    (h₆ : ∀ k : ℕ, b - a + 1 ≠ -k) (hz : z.im ≠ 0) :
+    z ^ (1 - c) * gaussHypergeometric (a - c + 1) (b - c + 1) (2 - c) z =
+      exp (Real.sign z.im * ((a - c + 1) * π * I)) * Gamma (2 - c) * Gamma b /
+            (Gamma (a + b - c + 1) * Gamma (1 - a)) *
+          gaussHypergeometric a b (a + b - c + 1) (1 - z) +
+        exp (Real.sign z.im * ((a - c) * π * I)) * Gamma (2 - c) * Gamma b /
+            (Gamma (b - a + 1) * Gamma (a - c + 1)) *
+          (exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
+            gaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) := by
+  simpa only [gaussHypergeometric_def, add_comm b a, regularizedGaussHypergeometric_comm b a,
+    regularizedGaussHypergeometric_comm (b - c + 1) (a - c + 1)] using
+    gaussHypergeometric_w2_eq_w3_w5 (a := b) (b := a) (c := c) hp (by rwa [add_comm b a]) h₆ hz
+
+/-- **DLMF 15.10.35** off the real axis: `w₂` in terms of `w₄` and `w₅`. -/
 theorem gaussHypergeometric_w2_eq_w4_w5 (hp : ∀ k : ℕ, c - b ≠ -k)
     (h₄ : ∀ k : ℕ, c - a - b + 1 ≠ -k) (h₅ : ∀ k : ℕ, a - b + 1 ≠ -k) (hz : z.im ≠ 0) :
     z ^ (1 - c) * gaussHypergeometric (a - c + 1) (b - c + 1) (2 - c) z =
@@ -747,5 +836,24 @@ theorem gaussHypergeometric_w2_eq_w4_w5 (hp : ∀ k : ℕ, c - b ≠ -k)
     (regularizedGaussHypergeometric_w2_eq_w4_w5 a b c hz) (Gamma (2 - c))
   simp only [gaussHypergeometric_def]
   linear_combination h
+
+/-- **DLMF 15.10.36** off the real axis: `w₂` in terms of `w₄` and `w₆`. This is
+**DLMF 15.10.35** with `a` and `b` interchanged. -/
+theorem gaussHypergeometric_w2_eq_w4_w6 (hp : ∀ k : ℕ, c - a ≠ -k)
+    (h₄ : ∀ k : ℕ, c - a - b + 1 ≠ -k) (h₆ : ∀ k : ℕ, b - a + 1 ≠ -k) (hz : z.im ≠ 0) :
+    z ^ (1 - c) * gaussHypergeometric (a - c + 1) (b - c + 1) (2 - c) z =
+      exp (Real.sign z.im * ((1 - b) * π * I)) * Gamma (2 - c) * Gamma (c - a) /
+            (Gamma (c - a - b + 1) * Gamma (b - c + 1)) *
+          ((1 - z) ^ (c - a - b) *
+            gaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - z)) +
+        exp (Real.sign z.im * (-b * π * I)) * Gamma (2 - c) * Gamma (c - a) /
+            (Gamma (b - a + 1) * Gamma (1 - b)) *
+          (exp (Real.sign z.im * (b * π * I)) * z ^ (-b) *
+            gaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) := by
+  simpa only [gaussHypergeometric_def, sub_right_comm c b a,
+    regularizedGaussHypergeometric_comm (c - b) (c - a),
+    regularizedGaussHypergeometric_comm (b - c + 1) (a - c + 1)] using
+    gaussHypergeometric_w2_eq_w4_w5 (a := b) (b := a) (c := c) hp
+      (by rwa [sub_right_comm c b a]) h₆ hz
 
 end Complex
