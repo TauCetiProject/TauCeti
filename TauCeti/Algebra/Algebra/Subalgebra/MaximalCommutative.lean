@@ -24,7 +24,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Algebra.Spectrum
 -- `AlgHom.exists_units_apply_eq_of_isUnit`: units lift along homomorphisms from an integral
 -- algebra.
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.IntegralClosure.UnitLifting
 
 /-!
 # Commutative subalgebras of maximal dimension
@@ -34,10 +34,15 @@ bounded by `finrank K A`, so among the commutative subalgebras there is one of l
 and such a subalgebra is its own centralizer: an element commuting with all of it generates,
 together with it, a commutative subalgebra, which maximal dimension forces to be it again.
 
-Neither statement needs anything of `A` beyond finite-dimensionality. They become interesting in a
-division algebra, where a commutative subalgebra of maximal dimension is a maximal subfield
+Neither of these two statements needs anything of `A` beyond finite-dimensionality. They become
+interesting in a division algebra, where a commutative subalgebra of maximal dimension is a maximal
+subfield
 (`TauCeti.Algebra.exists_subalgebra_isField_isSeparable_finrank_eq_deg` in
 `TauCeti/Algebra/CentralSimple/MaximalSubfield/Separable.lean`).
+
+If `K` is infinite, then the units of an integral subalgebra which is its own centralizer are a
+maximal commutative subgroup of the units, because they span the subalgebra. This fails over finite
+fields: the units of `𝔽₂ × 𝔽₂`, embedded as the diagonal matrices in `M₂(𝔽₂)`, are trivial.
 
 ## Main results
 
@@ -52,8 +57,8 @@ division algebra, where a commutative subalgebra of maximal dimension is a maxim
 * `Subalgebra.centralizer_eq_self_of_forall_finrank_le`: a commutative subalgebra of maximal
   dimension among the commutative subalgebras containing it, in particular one of maximal
   dimension, is its own centralizer.
-* `Subgroup.eq_range_unitsMap_of_centralizer_le`: the units of a subalgebra which is its own
-  centralizer are a maximal commutative subgroup of the units.
+* `Subgroup.eq_range_unitsMap_of_centralizer_le`: over an infinite field, the units of an integral
+  subalgebra which is its own centralizer are a maximal commutative subgroup of the units.
 
 ## Implementation notes
 
@@ -173,7 +178,8 @@ theorem Subgroup.eq_range_unitsMap_of_centralizer_le {K A B : Type*} [Field K] [
     | add b b' _ _ h h' => rw [map_add]; exact h.add_left h'
     | smul c b _ h => rw [map_smul]; exact h.smul_left c
   obtain ⟨b, hb⟩ := hmem hp
-  obtain ⟨u, hu⟩ := f.exists_units_apply_eq_of_isUnit (b := b) (hb ▸ p.isUnit)
+  obtain ⟨u, hu⟩ :=
+    f.exists_units_apply_eq_of_isUnit (Algebra.IsIntegral.isIntegral b) (hb ▸ p.isUnit)
   exact ⟨u, Units.ext (hu.trans hb)⟩
 
 end

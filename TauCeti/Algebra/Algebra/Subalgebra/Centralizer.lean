@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 import Mathlib.Algebra.Central.TensorProduct
 import TauCeti.Algebra.Group.Center
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Centralizers of subsets of an algebra
@@ -99,7 +100,8 @@ theorem centralizer_range_tensorProductMap {R A B : Type*} (S : Type*) [CommSemi
       rintro _ ⟨_, ⟨b, rfl⟩, rfl⟩
       exact hx _ ⟨1 ⊗ₜ b, by simp⟩
     rw [centralizer_coe_image_includeRight_eq_center_tensorProduct] at h
-    exact h
+    obtain ⟨y, rfl⟩ := h
+    exact ⟨y, Algebra.TensorProduct.map_id_left_restrictScalars_apply S _ y⟩
   · rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
     induction x using TensorProduct.inductionOn with
     | tmul s c =>

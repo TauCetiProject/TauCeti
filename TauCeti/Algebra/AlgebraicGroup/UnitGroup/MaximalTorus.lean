@@ -14,8 +14,8 @@ import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Algebra.Subalgebra.MaximalCommutative
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.Algebra.AlgebraicGroup.UnitGroup.InnerForm
 import TauCeti.Algebra.AlgebraicGroup.UnitGroup.SplitTorus
-import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Maximal tori of unit groups
@@ -35,8 +35,8 @@ torus, but the dual numbers are their own centralizer in themselves.
 
 ## Main results
 
-* `TauCeti.UnitGroup.torus_coordinateHopfAlgebra`: the unit group of a finite étale commutative
-  algebra is a torus.
+* `TauCeti.UnitGroup.torusCommHopfAlgProperty_coordinateHopfAlgebra`: the unit group of a
+  finite étale commutative algebra is a torus.
 * `TauCeti.UnitGroup.isMaximalTorus_kerOfSurjective_map`: the maximal torus of the unit group of `A`
   given by `E`.
 * `TauCeti.UnitGroup.isMaximalTorus_baseChangeHopfIdeal_kerOfSurjective_map`: it is maximal over
@@ -62,7 +62,7 @@ variable {k A E : Type u} [Field k] [Ring A] [Algebra k A] [Module.Finite k A]
 
 variable (k E) in
 /-- **The unit group of a finite étale commutative algebra over a field is a torus.** -/
-theorem torus_coordinateHopfAlgebra :
+theorem torusCommHopfAlgProperty_coordinateHopfAlgebra :
     torusCommHopfAlgProperty k (.of k (coordinateHopfAlgebra k E)) := by
   obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun (AlgebraicClosure k)
     (AlgebraicClosure k ⊗[k] E)
@@ -82,29 +82,21 @@ centralizer. The closed subgroup of the units of `E` is a maximal torus of the u
 `A`. -/
 theorem isMaximalTorus_kerOfSurjective_map :
     HopfIdeal.IsMaximalTorus k (coordinateHopfAlgebra k A)
-      (.kerOfSurjective (map f).hom (map_surjective hf)) := by
+      (.kerOfSurjective (map f).hom (map_surjective_of_injective hf)) := by
   let K := AlgebraicClosure k
   -- The points over `K` are the units of `K ⊗ A`, and those of the torus are the units of `K ⊗ E`.
-  let F := Algebra.TensorProduct.map (.id K K) f
+  let F : K ⊗[k] E →* K ⊗[k] A := Algebra.TensorProduct.map (.id K K) f
+  let φ := (GaloisPoints.equiv k (coordinateHopfAlgebra k A) K).trans (galoisPointsMulEquiv k K A)
+  let φE := (GaloisPoints.equiv k (coordinateHopfAlgebra k E) K).trans (galoisPointsMulEquiv k K E)
   have hcomm (x : WithConv (coordinateHopfAlgebra k E →ₐ[k] K)) :
-      Units.mapEquiv (Algebra.TensorProduct.comm k A K).toMulEquiv
-          (pointsMulEquiv k A K (BialgHom.mapDomain (map f).hom x)) =
-        Units.map (F : K ⊗[k] E →* K ⊗[k] A)
-          (Units.mapEquiv (Algebra.TensorProduct.comm k E K).toMulEquiv
-            (pointsMulEquiv k E K x)) := by
-    rw [BialgHom.mapDomain_apply, pointsMulEquiv_comp_map]
-    ext
-    -- `F` is linear over `K`. As a map it is the tensor product of homomorphisms over `k`.
-    have hF' (t : K ⊗[k] E) : F t = Algebra.TensorProduct.map (.id k K) f t :=
-      (Algebra.TensorProduct.map_restrictScalars_left_apply (.id K K) f t).symm
-    simpa [hF'] using Algebra.TensorProduct.comm_comp_map_apply f (.id k K) _
+      φ (BialgHom.mapDomain (map f).hom x) = Units.map F (φE x) := by
+    rw [MulEquiv.trans_apply, MulEquiv.trans_apply, ← GaloisPoints.map_equiv,
+      galoisPointsMulEquiv_map]
   refine HopfIdeal.isMaximalTorus_of_maximal_points (K := K) _
     ((torusCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
-      (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso (map f) (map_surjective hf)).symm)
-      (torus_coordinateHopfAlgebra k E))
-    (φ := ((pointsMulEquiv k A K).trans
-      (Units.mapEquiv (Algebra.TensorProduct.comm k A K).toMulEquiv)).toMonoidHom)
-    (MulEquiv.injective _) (S := (Units.map (F : K ⊗[k] E →* K ⊗[k] A)).range) ?_
+      (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso (map f) (map_surjective_of_injective hf)).symm)
+      (torusCommHopfAlgProperty_coordinateHopfAlgebra k E))
+    (φ := φ.toMonoidHom) φ.injective (S := (Units.map F).range) ?_
     fun P _ hP ↦ P.eq_range_unitsMap_of_centralizer_le
       (Subalgebra.centralizer_range_tensorProductMap_of_eq K hc).le hP
   rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range]
@@ -113,8 +105,7 @@ theorem isMaximalTorus_kerOfSurjective_map :
   · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
     exact ⟨_, (hcomm x).symm⟩
   · rintro ⟨x, rfl⟩
-    obtain ⟨x, rfl⟩ := ((pointsMulEquiv k E K).trans
-      (Units.mapEquiv (Algebra.TensorProduct.comm k E K).toMulEquiv)).surjective x
+    obtain ⟨x, rfl⟩ := φE.surjective x
     exact ⟨_, ⟨x, rfl⟩, hcomm x⟩
 
 include hc in
@@ -125,7 +116,7 @@ theorem isMaximalTorus_baseChangeHopfIdeal_kerOfSurjective_map (L : Type u) [Fie
     HopfIdeal.IsMaximalTorus L
       (FiniteTypeCommHopfAlgCat.baseChange (K := L) (.of k (coordinateHopfAlgebra k A))).obj
       (CommHopfAlgCat.baseChangeHopfIdeal (K := L)
-        (.kerOfSurjective (map f).hom (map_surjective hf))) := by
+        (.kerOfSurjective (map f).hom (map_surjective_of_injective hf))) := by
   -- This is the statement for `L ⊗ f`, read through the base change of the unit group.
   have hinj : Function.Injective (Algebra.TensorProduct.map (.id L L) f) :=
     Module.Flat.lTensor_preserves_injective_linearMap (M := L) f.toLinearMap hf
@@ -133,7 +124,8 @@ theorem isMaximalTorus_baseChangeHopfIdeal_kerOfSurjective_map (L : Type u) [Fie
     (Subalgebra.centralizer_range_tensorProductMap_of_eq L hc)
   let e := coordinateHopfAlgebraBaseChangeIso k L A
   rw [← CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective e
-    (coordinateHopfAlgebraBaseChangeIso k L E) (map_surjective hf) (map_surjective hinj) (by
+    (coordinateHopfAlgebraBaseChangeIso k L E) (map_surjective_of_injective hf)
+    (map_surjective_of_injective hinj) (by
       rw [← mapBaseChange_tensorProductMap, mapBaseChange_def]
       simp [e])] at h
   let ε : FiniteTypeCommHopfAlgCat.baseChange (K := L) (.of k (coordinateHopfAlgebra k A)) ≅

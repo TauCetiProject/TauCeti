@@ -37,7 +37,9 @@ composition of inner twists. It does depend on `ψ`: if `ψ` is changed by an ou
 
 * `TauCeti.Langlands.LGroup.innerTwistEquiv_trans_conjIso`: changing `ψ` by an inner automorphism
   does not change the isomorphism.
-* `TauCeti.Langlands.LGroup.innerTwistEquiv_trans`: compatibility with composition.
+* `TauCeti.Langlands.LGroup.innerTwistEquiv_self`, `TauCeti.Langlands.LGroup.innerTwistEquiv_symm`
+  and `TauCeti.Langlands.LGroup.innerTwistEquiv_trans`: compatibility with identities, inverses and
+  composition.
 * `TauCeti.Langlands.LGroup.existsUnique_isPinnedIso_comparison`: the pinned isomorphism of dual
   groups, over a field.
 * `TauCeti.Langlands.LGroup.exists_continuousMulEquiv_of_isInnerTwist`: over a field, inner twists
@@ -78,8 +80,8 @@ variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R]
   [Algebra.Smooth R H] [Algebra.Smooth R H'] [Algebra.Smooth R H''] {r : ℕ} {p : Pinning R H r}
   {p' : Pinning R H' r} {p'' : Pinning R H'' r} {N : p.torus.RootModel p.borel D.base.flip}
   {N' : p'.torus.RootModel p'.borel D'.base.flip}
-  {N'' : p''.torus.RootModel p''.borel D''.base.flip} {e : H ≅ H'} {e' : H' ≅ H''} {f : H ≅ H'}
-  {f' : H ≅ H''} (K : Type*) [CommRing K] [Algebra R K] (hψ : IsInnerTwist ψ)
+  {N'' : p''.torus.RootModel p''.borel D''.base.flip} {e : H ≅ H'} {e' : H' ≅ H''} {f₀ : H ≅ H}
+  {f : H ≅ H'} {f' : H ≅ H''} (K : Type*) [CommRing K] [Algebra R K] (hψ : IsInnerTwist ψ)
   (hψ' : IsInnerTwist ψ')
   (he : N.IsPinnedIso N' (RootPairing.Equiv.symm _ _ (D.comparison D' ψ).flip) e)
   (he' : N'.IsPinnedIso N'' (RootPairing.Equiv.symm _ _ (D'.comparison D'' ψ').flip) e')
@@ -116,6 +118,25 @@ theorem innerTwistEquiv_trans
   obtain rfl := (he.trans he').eq hf
   exact MulEquiv.ext fun x ↦ SemidirectProduct.ext (by simp [BialgHom.mapDomain_comp]) (by simp)
 
+/-- **The identity of `G` gives the identity of the L-group.** -/
+theorem innerTwistEquiv_self
+    (hf : N.IsPinnedIso N
+      (RootPairing.Equiv.symm _ _ (D.comparison D (.refl _)).flip) f₀) :
+    innerTwistEquiv K (isInnerTwist_refl _ _) hf L L = .refl _ := by
+  rw [AbsoluteRootData.comparison_self, RootPairing.Equiv.flip_id] at hf
+  obtain rfl := (IsPinnedIso.refl N).symm.eq hf
+  exact MulEquiv.ext fun x ↦ SemidirectProduct.ext (by simp) (by simp)
+
+/-- **The inverse of the isomorphism of L-groups of an inner twist is that of the inverse inner
+twist.** -/
+theorem innerTwistEquiv_symm {f : H' ≅ H}
+    (hf : N'.IsPinnedIso N (RootPairing.Equiv.symm _ _ (D'.comparison D ψ.symm).flip) f) :
+    (innerTwistEquiv K hψ he L L').symm = innerTwistEquiv K hψ.symm hf L' L := by
+  rw [← D.symm_comparison D', RootPairing.Equiv.flip_symm] at hf
+  obtain rfl := he.symm.eq hf
+  rw [changeOfPinning_symm]
+  exact MulEquiv.ext fun x ↦ SemidirectProduct.ext (by simp) (by simp)
+
 end Domain
 
 section Field
@@ -143,21 +164,26 @@ theorem existsUnique_isPinnedIso_comparison (N : p.torus.RootModel p.borel D.bas
   exact ⟨e, he', fun _ hf ↦ hf.eq he'⟩
 
 /-- **Inner twists have isomorphic L-groups**, over a field of characteristic zero. The isomorphism
-is one of topological groups over `W`, and it preserves the section `W → G(K) ⋊ W`. -/
+is one of topological groups, and it is `(g, w) ↦ (e⁻¹(g), w)` for the pinned isomorphism `e` of the
+dual groups over the canonical equivalence of the dual based root data. So it lies over `W`, it
+preserves the section `W → G(K) ⋊ W`, and it is algebraic on the dual group. -/
 theorem exists_continuousMulEquiv_of_isInnerTwist (hψ : IsInnerTwist ψ)
     {N : p.torus.RootModel p.borel D.base.flip} {N' : p'.torus.RootModel p'.borel D'.base.flip}
     (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp φ))
     (L' : N'.PinnedAction ((D'.base.dualGaloisAction D'.basedGaloisAction).comp φ))
     (K : Type*) [CommRing K] [Algebra R K] [TopologicalSpace K] [TopologicalSpace W] :
-    ∃ E : LGroup L.coordinate K ≃ₜ* LGroup L'.coordinate K,
-      (∀ x, (E x).right = x.right) ∧ ∀ w, E (inr w) = inr w := by
+    ∃ (e : H ≅ H') (E : LGroup L.coordinate K ≃ₜ* LGroup L'.coordinate K),
+      N.IsPinnedIso N' (RootPairing.Equiv.symm _ _ (D.comparison D' ψ).flip) e ∧
+        ∀ x, E x = ⟨BialgHom.mapDomain e.inv.hom x.left, x.right⟩ := by
   obtain ⟨e, he, -⟩ := existsUnique_isPinnedIso_comparison N N' ψ
-  refine ⟨{ innerTwistEquiv K hψ he L L' with
+  refine ⟨e, { innerTwistEquiv K hψ he L L' with
     continuous_toFun := continuous_changeOfPinning ..
-    continuous_invFun := ?_ }, fun x ↦ changeOfPinning_right .., fun w ↦ changeOfPinning_inr ..⟩
+    continuous_invFun := ?_ }, he, fun x ↦
+      SemidirectProduct.ext (changeOfPinning_left ..) (changeOfPinning_right ..)⟩
   have h : Continuous (innerTwistEquiv K hψ he L L').symm := by
     rw [changeOfPinning_symm]
     exact continuous_changeOfPinning ..
+  -- The field `invFun` of an equivalence is the function of its inverse by definition.
   exact h
 
 end Field

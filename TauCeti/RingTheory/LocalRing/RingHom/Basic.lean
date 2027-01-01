@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Torsion
-public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 
 import Mathlib.Algebra.Group.Submonoid.Operations
-import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
@@ -44,8 +42,7 @@ A surjective map out of a semilocal ring (one with finitely many maximal ideals)
 on units. This is the semilocal counterpart of Mathlib's
 `IsLocalRing.surjective_units_map_of_local_ringHom`; it needs no unit reflection. By the Chinese
 remainder theorem a lift of a unit can be corrected by an element of the kernel so that it avoids
-every maximal ideal. It follows that units lift along every homomorphism from an integral algebra
-over a field, onto its image (`AlgHom.exists_units_apply_eq_of_isUnit`).
+every maximal ideal.
 
 A surjective unit-reflecting map is `|ker f|`-to-one on units
 (`RingHom.natCard_units_eq_natCard_ker_mul`): the units are exactly the preimage of the units, and
@@ -162,34 +159,6 @@ theorem surjective_units_map_of_surjective [_root_.Finite (MaximalSpectrum R)] (
       exact P.add_mem haP (P.mul_mem_left _ hbP)
   have hfb : f b = 1 := by simpa [mem_ker.mp hk] using congrArg f hkb
   exact ⟨hunit.unit, Units.ext (by simp [ha, hfb, mem_ker.mp hk])⟩
-
-open scoped IsMulCommutative in
-/-- **Units lift along homomorphisms from an integral algebra over a field.** If `B` is an integral
-algebra over a field and the image of `b : B` under a homomorphism `f` is a unit, then a unit of `B`
-has the same image. The algebras need not be commutative. -/
-theorem _root_.AlgHom.exists_units_apply_eq_of_isUnit {K A B : Type*} [Field K] [Ring A]
-    [Algebra K A] [Ring B] [Algebra K B] [Algebra.IsIntegral K B] (f : B →ₐ[K] A) {b : B}
-    (hb : IsUnit (f b)) : ∃ u : Bˣ, f u = f b := by
-  -- Replace `B` by the finite-dimensional commutative algebra `K[b]`, and `A` by its image.
-  let R := Algebra.adjoin K {b}
-  have : Module.Finite K R :=
-    Algebra.finite_adjoin_simple_of_isIntegral (Algebra.IsIntegral.isIntegral b)
-  let g : R →ₐ[K] A := f.comp R.val
-  have : IsMulCommutative g.range := ⟨⟨by
-    rintro ⟨_, x, rfl⟩ ⟨_, y, rfl⟩
-    exact Subtype.ext (by simpa using congrArg g (mul_comm x y))⟩⟩
-  have : Module.Finite K g.range :=
-    .of_surjective g.rangeRestrict.toLinearMap g.rangeRestrict_surjective
-  have : IsArtinianRing R := .of_finite K R
-  have : IsArtinianRing g.range := .of_finite K g.range
-  let x : R := ⟨b, Algebra.self_mem_adjoin_singleton K b⟩
-  have hx : IsUnit (g.rangeRestrict x) :=
-    IsArtinianRing.isUnit_of_mem_nonZeroDivisors <| mem_nonZeroDivisors_iff_right.mpr fun y hy ↦
-      Subtype.ext (hb.mul_left_eq_zero.mp (congrArg Subtype.val hy))
-  obtain ⟨u, hu⟩ := surjective_units_map_of_surjective (g.rangeRestrict : R →+* g.range)
-    g.rangeRestrict_surjective hx.unit
-  exact ⟨Units.map (R.val : R →* B) u, by
-    simpa [g, x] using congrArg (fun z : g.rangeˣ ↦ ((z : g.range) : A)) hu⟩
 
 /-- **Units along a surjective local homomorphism.** If `f : R →+* S` is surjective and reflects
 units, then `|Rˣ| = |ker f| · |Sˣ|`: the units of `R` are the preimage of the units of `S`, and

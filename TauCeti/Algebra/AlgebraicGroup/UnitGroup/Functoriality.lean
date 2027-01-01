@@ -39,8 +39,8 @@ homomorphism `TauCeti.UnitGroup.mapBaseChange` between the extensions to `S` of 
 * `TauCeti.UnitGroup.baseChangeMulEquiv`: extension of scalars on points.
 * `TauCeti.UnitGroup.map`, `TauCeti.UnitGroup.mapIso`: the homomorphism, or isomorphism, of unit
   groups of a homomorphism, or isomorphism, of algebras.
-* `TauCeti.UnitGroup.map_surjective`: over a field, an injective homomorphism of algebras induces a
-  closed immersion.
+* `TauCeti.UnitGroup.map_surjective_of_injective`: over a field, an injective homomorphism of
+  algebras induces a closed immersion.
 * `TauCeti.UnitGroup.map_eq_innerConjugationIso_hom`: conjugation by a unit of `A` induces an inner
   automorphism of the unit group.
 * `TauCeti.UnitGroup.coordinateHopfAlgebraBaseChangeIso`: the unit group commutes with extension of
@@ -450,9 +450,9 @@ end Map
 
 /-- **An injective homomorphism of algebras over a field induces a closed immersion of unit
 groups**: its coordinate map is surjective. -/
-theorem map_surjective {k A B : Type u} [Field k] [Ring A] [Algebra k A] [Module.Finite k A]
-    [Ring B] [Algebra k B] [Module.Finite k B] {f : B →ₐ[k] A} (hf : Function.Injective f) :
-    Function.Surjective (map f).hom := by
+theorem map_surjective_of_injective {k A B : Type u} [Field k] [Ring A] [Algebra k A]
+    [Module.Finite k A] [Ring B] [Algebra k B] [Module.Finite k B] {f : B →ₐ[k] A}
+    (hf : Function.Injective f) : Function.Surjective (map f).hom := by
   -- It suffices that `map f` is an epimorphism, which can be tested on points.
   refine (map f).epi_iff_surjective.mp ⟨fun {K} g h hgh ↦ hom_ext ?_⟩
   have hinj : Function.Injective (Units.map
@@ -460,8 +460,9 @@ theorem map_surjective {k A B : Type u} [Field k] [Ring A] [Algebra k A] [Module
     Units.map_injective (Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hf)
   apply hinj
   rw [← pointsMulEquiv_comp_map, ← pointsMulEquiv_comp_map]
-  exact congrArg (fun t : coordinateHopfAlgebra k A ⟶ K ↦
-    pointsMulEquiv k A K (toConv t.hom.toAlgHom)) hgh
+  simpa only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ofConv_toConv] using
+    congrArg (fun t : coordinateHopfAlgebra k A ⟶ K ↦
+      pointsMulEquiv k A K (toConv t.hom.toAlgHom)) hgh
 
 /-! ### Extension of scalars of the affine group of units -/
 

@@ -49,7 +49,8 @@ variable {k : Type u} [Field k] {ι X Y : Type*} [AddCommGroup X] [AddCommGroup 
   [Algebra.Smooth R H] {p : Pinning R H (n + 1)} {W : Type*} [Group W]
   {φ : W →* Field.absoluteGaloisGroup k}
 
-/-- **The L-group of an inner twist of `GL_{n+1}` is `GL_{n+1}(K) × W`.** -/
+/-- **The L-group of an inner twist of `GL_{n+1}` is `GL_{n+1}(K) × W`.** The isomorphism is
+`(g, w) ↦ (e(g), w)` for an isomorphism `e` of affine groups from the dual group to `GL_{n+1}`. -/
 theorem exists_continuousMulEquiv_generalLinear_of_isInnerTwist
     {G : FiniteTypeCommHopfAlgCat.{u, u} k}
     {ψ : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj ≅
@@ -60,25 +61,30 @@ theorem exists_continuousMulEquiv_generalLinear_of_isInnerTwist
     (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp φ))
     (K : Type*) [CommRing K] [Algebra R K] [TopologicalSpace K] [IsTopologicalRing K]
     [TopologicalSpace W] :
-    ∃ E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin (n + 1)) K × W,
-      (∀ x, (E x).2 = x.right) ∧ ∀ w, E (inr w) = (1, w) := by
+    ∃ (e : H ≅ GeneralLinear.coordinateHopfAlgebra R (n + 1))
+      (E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin (n + 1)) K × W),
+      ∀ x, E x = (GeneralLinear.pointsMulEquiv (n + 1) (BialgHom.mapDomain e.inv.hom x.left),
+        x.right) := by
   let D₀ := GeneralLinear.absoluteRootData k n
   let N₀ : (GeneralLinear.standardPinning R n).torus.RootModel
       (GeneralLinear.standardPinning R n).borel D₀.base.flip := GeneralLinear.dualRootModel R n
   have h₀ : (D₀.base.dualGaloisAction D₀.basedGaloisAction).comp φ = 1 := by
     rw [D₀.basedGaloisAction_eq_one_iff.mpr (GeneralLinear.galoisAction_absoluteRootData k n),
       RootPairing.Base.dualGaloisAction_one, MonoidHom.one_comp]
-  obtain ⟨E, hE, hE'⟩ := exists_continuousMulEquiv_of_isInnerTwist hψ (N₀.trivialLift h₀) L K
-  have hr (x : LGroup L.coordinate K) : (E.symm x).right = x.right := by
-    rw [← hE, E.apply_symm_apply]
-  refine ⟨E.symm.trans (generalLinearContinuousMulEquiv (N₀.trivialLift_coordinate h₀) K),
-    fun x ↦ ?_, fun w ↦ ?_⟩
-  · simp [hr]
-  · rw [ContinuousMulEquiv.trans_apply, ← hE' w, E.symm_apply_apply]
+  obtain ⟨e, E, -, hE⟩ := exists_continuousMulEquiv_of_isInnerTwist hψ (N₀.trivialLift h₀) L K
+  have hE' (x : LGroup L.coordinate K) :
+      E.symm x = ⟨BialgHom.mapDomain e.hom.hom x.left, x.right⟩ := by
+    rw [ContinuousMulEquiv.symm_apply_eq, hE]
+    refine SemidirectProduct.ext ?_ rfl
+    rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
+      e.inv_hom_id]
     simp
+  exact ⟨e.symm, E.symm.trans (generalLinearContinuousMulEquiv (N₀.trivialLift_coordinate h₀) K),
+    fun x ↦ by simp [hE']⟩
 
 /-- **The L-group of the unit group of a central simple algebra `A` of degree `n + 1` is
-`GL_{n+1}(K) × W`**, which is the L-group of `GL_{n+1}`. -/
+`GL_{n+1}(K) × W`**, which is the L-group of `GL_{n+1}`. The isomorphism is `(g, w) ↦ (e(g), w)` for
+an isomorphism `e` of affine groups from the dual group to `GL_{n+1}`. -/
 theorem exists_continuousMulEquiv_generalLinear_of_deg_eq {A : Type u} [Ring A] [Algebra k A]
     [Module.Finite k A] [Algebra.IsCentral k A] [IsSimpleRing A] (hn : Algebra.deg k A = n + 1)
     {D : AbsoluteRootData (.of k (UnitGroup.coordinateHopfAlgebra k A)) ι X Y}
@@ -86,8 +92,10 @@ theorem exists_continuousMulEquiv_generalLinear_of_deg_eq {A : Type u} [Ring A] 
     (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp φ))
     (K : Type*) [CommRing K] [Algebra R K] [TopologicalSpace K] [IsTopologicalRing K]
     [TopologicalSpace W] :
-    ∃ E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin (n + 1)) K × W,
-      (∀ x, (E x).2 = x.right) ∧ ∀ w, E (inr w) = (1, w) :=
+    ∃ (e : H ≅ GeneralLinear.coordinateHopfAlgebra R (n + 1))
+      (E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin (n + 1)) K × W),
+      ∀ x, E x = (GeneralLinear.pointsMulEquiv (n + 1) (BialgHom.mapDomain e.inv.hom x.left),
+        x.right) :=
   let ⟨_, hψ⟩ := UnitGroup.exists_isInnerTwist_generalLinear hn
   exists_continuousMulEquiv_generalLinear_of_isInnerTwist hψ L K
 

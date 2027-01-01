@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AbsoluteRootData
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.InnerForm
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.MaximalTorus
@@ -28,7 +27,6 @@ separable maximal subfields.
 
 ## Main results
 
-* `TauCeti.UnitGroup.exists_isInnerTwist_generalLinear`: `GL₁(A)` is an inner twist of `GLₙ`.
 * `TauCeti.UnitGroup.galoisAction_eq_one`: the Galois action on the based root datum is trivial.
 * `TauCeti.UnitGroup.exists_absoluteRootData_torus_eq`: the absolute root datum for the maximal
   torus given by an étale subalgebra.
@@ -51,17 +49,6 @@ universe u
 
 variable {k A : Type u} [Field k] [Ring A] [Algebra k A] [Module.Finite k A]
   [Algebra.IsCentral k A] [IsSimpleRing A] {n : ℕ}
-
-/-- **The unit group of a central simple algebra `A` of degree `n` is an inner twist of `GLₙ`**,
-through an isomorphism over an algebraic closure. -/
-theorem exists_isInnerTwist_generalLinear (hn : Algebra.deg k A = n) :
-    ∃ e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) (coordinateHopfAlgebra k A) ≅
-      CommHopfAlgCat.baseChange (K := AlgebraicClosure k) (GeneralLinear.coordinateHopfAlgebra k n),
-      IsInnerTwist e := by
-  subst hn
-  obtain ⟨e, he⟩ := exists_iso_generalLinear_of_isSplittingField
-    (Algebra.isSplittingField_of_isSepClosed k A (AlgebraicClosure k))
-  exact ⟨e, isInnerTwist_iff.mpr he⟩
 
 /-- **The absolute Galois group acts trivially on the based root datum of `GL₁(A)`**, for a central
 simple algebra `A` and every absolute root datum of its unit group. -/
@@ -90,7 +77,7 @@ theorem exists_absoluteRootData_torus_eq (hn : Algebra.deg k A = n + 1) {E : Typ
     ∃ D : AbsoluteRootData (.of k (coordinateHopfAlgebra k A))
         (GeneralLinear.DiagonalRootIndex.{u} (n + 1)) (ULift.{u} (Fin (n + 1)) →₀ ℤ)
         (ULift.{u} (Fin (n + 1)) → ℤ),
-      D.torus = .kerOfSurjective (map f).hom (map_surjective hf) ∧
+      D.torus = .kerOfSurjective (map f).hom (map_surjective_of_injective hf) ∧
         D.rootDatum = GeneralLinear.diagonalRootDatum (n + 1) := by
   obtain ⟨e, -⟩ := exists_isInnerTwist_generalLinear hn
   simpa using (GeneralLinear.absoluteRootData k n).exists_torus_eq_rootDatum_eq
@@ -98,8 +85,8 @@ theorem exists_absoluteRootData_torus_eq (hn : Algebra.deg k A = n + 1) {E : Typ
 
 open scoped IsMulCommutative in
 /-- **The unit group of a central division algebra `D` of degree `n + 1` has an absolute root datum
-with the root datum of `GL_{n+1}`**. The torus is the unit group of a separable maximal
-subfield. -/
+with the root datum of `GL_{n+1}`.** The proof uses the torus of a separable maximal subfield. The
+statement with a prescribed torus is `TauCeti.UnitGroup.exists_absoluteRootData_torus_eq`. -/
 theorem exists_absoluteRootData_of_divisionRing {D : Type u} [DivisionRing D] [Algebra k D]
     [Module.Finite k D] [Algebra.IsCentral k D] (hn : Algebra.deg k D = n + 1) :
     ∃ P : AbsoluteRootData (.of k (coordinateHopfAlgebra k D))

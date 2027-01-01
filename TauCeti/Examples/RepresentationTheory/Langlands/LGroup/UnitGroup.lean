@@ -42,8 +42,9 @@ example {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u} [Field R
     {N : p.torus.RootModel p.borel D.base.flip}
     (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp φ))
     (K : Type*) [CommRing K] [Algebra R K] [TopologicalSpace K] [IsTopologicalRing K] :
-    ∃ E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin 2) K × W,
-      (∀ x, (E x).2 = x.right) ∧ ∀ w, E (inr w) = (1, w) :=
+    ∃ (e : H ≅ GeneralLinear.coordinateHopfAlgebra R 2)
+      (E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin 2) K × W),
+      ∀ x, E x = (GeneralLinear.pointsMulEquiv 2 (BialgHom.mapDomain e.inv.hom x.left), x.right) :=
   exists_continuousMulEquiv_generalLinear_of_deg_eq Algebra.deg_quaternionAlgebra L K
 
 end TauCeti.Langlands.LGroup.UnitGroupChecks

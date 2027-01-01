@@ -67,16 +67,6 @@ theorem coe_dualGaloisAction_of_autCongr {ι₂ M₂ N₂ : Type*} [AddCommGroup
   rw [dualGaloisAction_apply, dualGaloisAction_apply, coe_basedAutFlip_apply,
     coe_basedAutFlip_apply, h, Equiv.autFlip_autCongr]
 
-/-- **The dual of a transported base is the transport of the dual base**, along the inverse
-`P.flip ≃ Q.flip` of `e.flip`. -/
-@[simp]
-theorem flip_map_symm_flip {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂]
-    [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) :
-    b.flip.map (Equiv.symm Q.flip P.flip e.flip) = (b.map e).flip := by
-  classical
-  ext i
-  simp
-
 /-- Dualizing the trivial based action gives the trivial action on the dual base. -/
 @[simp]
 theorem dualGaloisAction_one : b.dualGaloisAction (1 : Γ →* b.basedAut) = 1 :=
