@@ -13,7 +13,8 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlace
 
 The adelic points of an algebraic group are the product of its points in the completions at the
 infinite places and its finite adelic points. For `GLₙ` over `K` the factors are groups of matrices:
-the points at an infinite place `w` are `GLₙ(K_w)`, and the finite adelic points are `GLₙ(𝔸_{K,f})`.
+the points at an infinite place `w` are `GLₙ(K_w)`, by
+`TauCeti.GeneralLinear.pointsContinuousMulEquiv`, and the finite adelic points are `GLₙ(𝔸_{K,f})`.
 The finite adeles may be formed for any Dedekind domain `R` with fraction field `K`, while the group
 of adelic points uses an integral extension `B` of `R`, for example `𝓞 ℚ` over `ℤ`; the comparison
 includes this change of the ring of integers. The diagonal rational points become the matrices in
@@ -21,8 +22,6 @@ includes this change of the ring of integers. The diagonal rational points becom
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.infiniteLocalPointsGLContinuousMulEquiv`: the points of `GLₙ` at an
-  infinite place as matrices.
 * `TauCeti.AdelicPoints.finiteAdelicPointsGLContinuousMulEquiv`: the finite adelic points of `GLₙ`
   as matrices, with the finite adeles formed for another ring of integers.
 
@@ -41,43 +40,6 @@ open IsDedekindDomain Matrix NumberField
 namespace TauCeti.AdelicPoints
 
 open GeneralLinear PointTopology
-
-/-! ### The points at an infinite place -/
-
-section Infinite
-
-variable (K : Type*) [Field K] (n : ℕ) (w : InfinitePlace K)
-
-/-- **The points of `GLₙ` at an infinite place as matrices** over the completion. -/
-def infiniteLocalPointsGLContinuousMulEquiv :
-    InfiniteLocalPoints K (coordinateHopfAlgebra K n) w ≃ₜ* GL (Fin n) w.Completion :=
-  pointsContinuousMulEquiv n
-
-variable {K n w}
-
-/-- The matrix of a point at an infinite place is its matrix of coordinates. -/
-@[simp]
-theorem infiniteLocalPointsGLContinuousMulEquiv_apply
-    (g : InfiniteLocalPoints K (coordinateHopfAlgebra K n) w) :
-    infiniteLocalPointsGLContinuousMulEquiv K n w g = pointsMulEquiv n g :=
-  pointsContinuousMulEquiv_apply n g
-
-/-- The point at an infinite place with a given matrix is the point with these coordinates. -/
-@[simp]
-theorem infiniteLocalPointsGLContinuousMulEquiv_symm_apply (M : GL (Fin n) w.Completion) :
-    (infiniteLocalPointsGLContinuousMulEquiv K n w).symm M = (pointsMulEquiv n).symm M :=
-  pointsContinuousMulEquiv_symm_apply n M
-
-/-- The matrix at an infinite place of a rational point is the rational matrix. -/
-theorem infiniteLocalPointsGLContinuousMulEquiv_mapValue
-    (g : WithConv (coordinateHopfAlgebra K n →ₐ[K] K)) :
-    infiniteLocalPointsGLContinuousMulEquiv K n w
-        (AlgHom.mapValue (Algebra.ofId K w.Completion) g) =
-      GeneralLinearGroup.map (algebraMap K w.Completion) (pointsMulEquiv n g) := by
-  rw [infiniteLocalPointsGLContinuousMulEquiv_apply, pointsMulEquiv_mapValue,
-    Algebra.toRingHom_ofId]
-
-end Infinite
 
 /-! ### The finite adelic points -/
 
@@ -135,13 +97,14 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_iff
     g ∈ rationalSubgroupOfInfinitePlacesFinite B K (coordinateHopfAlgebra K n) ↔
       ∃ γ : GL (Fin n) K, (∀ w : InfinitePlace K,
           GeneralLinearGroup.map (algebraMap K w.Completion) γ =
-            infiniteLocalPointsGLContinuousMulEquiv K n w (g.1 w)) ∧
+            pointsContinuousMulEquiv (k := K) (R := w.Completion) n (g.1 w)) ∧
         GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ =
           finiteAdelicPointsGLContinuousMulEquiv R K B n g.2 := by
   rw [mem_rationalSubgroupOfInfinitePlacesFinite_iff,
     (pointsMulEquiv (R := K) (A := K) n).surjective.exists]
   refine exists_congr fun x ↦ and_congr (forall_congr' fun w ↦ ?_) ?_
-  · rw [← infiniteLocalPointsGLContinuousMulEquiv_mapValue, EmbeddingLike.apply_eq_iff_eq]
+  · rw [pointsContinuousMulEquiv_apply, ← Algebra.toRingHom_ofId, ← pointsMulEquiv_mapValue,
+      EmbeddingLike.apply_eq_iff_eq]
   · rw [← finiteAdelicPointsGLContinuousMulEquiv_finiteDiagonal (R := R) (B := B),
       EmbeddingLike.apply_eq_iff_eq]
 

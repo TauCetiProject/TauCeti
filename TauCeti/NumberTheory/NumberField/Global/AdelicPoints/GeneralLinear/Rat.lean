@@ -64,7 +64,7 @@ def ratInfinitePlacesGLContinuousMulEquiv :
       continuous_invFun := GeneralLinearGroup.continuous_mapEquiv
         (ringEquivRealOfIsReal Rat.isReal_infinitePlace).symm
         (isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm.continuous }
-  (e₁.trans (infiniteLocalPointsGLContinuousMulEquiv ℚ n Rat.infinitePlace)).trans e₂
+  (e₁.trans (pointsContinuousMulEquiv (k := ℚ) (R := Rat.infinitePlace.Completion) n)).trans e₂
 
 variable {n}
 
@@ -75,7 +75,8 @@ theorem ratInfinitePlacesGLContinuousMulEquiv_apply
     (g : ∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) :
     ratInfinitePlacesGLContinuousMulEquiv n g =
       GeneralLinearGroup.map (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace)
-        (infiniteLocalPointsGLContinuousMulEquiv ℚ n Rat.infinitePlace (g Rat.infinitePlace)) :=
+        (pointsContinuousMulEquiv (k := ℚ) (R := Rat.infinitePlace.Completion) n
+          (g Rat.infinitePlace)) :=
   Units.ext <| Matrix.ext fun _ _ ↦ ringEquivRealOfIsReal_apply _ _
 
 /-- The point at the infinite place with a given real matrix is the point whose matrix has the
@@ -83,7 +84,7 @@ corresponding entries in the completion. -/
 @[simp]
 theorem ratInfinitePlacesGLContinuousMulEquiv_symm_apply (M : GL (Fin n) ℝ) :
     (ratInfinitePlacesGLContinuousMulEquiv n).symm M Rat.infinitePlace =
-      (infiniteLocalPointsGLContinuousMulEquiv ℚ n Rat.infinitePlace).symm
+      (pointsContinuousMulEquiv (k := ℚ) (R := Rat.infinitePlace.Completion) n).symm
         (GeneralLinearGroup.map
           (ringEquivRealOfIsReal Rat.isReal_infinitePlace).symm.toRingHom M) :=
   (rfl)
