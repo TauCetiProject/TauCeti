@@ -290,10 +290,12 @@ theorem existsUnique_iso_dualCotangentMap_eq [Algebra.FiniteType k H]
         (AddMonoidHom.toMultiplicative φ.toAddMonoidHom)).comp T'.coordinateMap.hom := by
       rw [reindex_coordinateMap, CommHopfAlgCat.hom_comp,
         SplitTorus.hom_characterCoordinateRingIso_hom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
+      -- Both sides are `mapDomainBialgHom` of the homomorphism underlying `φ`.
       rfl
     rw [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply, hφ,
       ← BialgHom.cotangentLinearEquiv_tangentVector, ← BialgHom.cotangentLinearEquiv_tangentVector,
       hΘ, hθ, BialgHom.tangentVector_mapDomainBialgHom_comp]
+    -- Both sides compose `c` with the additive homomorphism underlying `φ`.
     rfl
   have hiff (e : H ≅ K) : (T.comapOfIso e = T'.reindex φ ∧
       ∀ x, Derivation.dualCotangentMap e.hom.hom x = θ x) ↔

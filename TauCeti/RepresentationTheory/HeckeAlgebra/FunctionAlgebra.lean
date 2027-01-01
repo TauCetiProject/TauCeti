@@ -50,8 +50,6 @@ of left cosets.
   and only if they commute on the basis vector of the coset `K` in `A[G ⧸ K]`.
 * `Subgroup.HeckeFunctionAlgebra.commute_of_inv_mem_doubleCoset`: Gelfand's trick, in the form that
   any two Hecke functions commute when an automorphism `τ` of `G` sends every `g⁻¹` into `K g K`.
-* `Subgroup.HeckeFunctionAlgebra.isMulCommutative_of_forall_exists_map_eq_inv`: this holds if `τ`
-  preserves `K` and every double coset of `K` contains an element which `τ` inverts.
 
 ## References
 
@@ -444,21 +442,6 @@ theorem commute_of_inv_mem_doubleCoset (τ : G ≃* G)
     Commute f f' :=
   DFunLike.coe_injective <| by
     rw [coe_mul, coe_mul, f.isHeckeFunction.heckeConv_comm f'.isHeckeFunction τ hτg]
-
-variable (A) in
-/-- **Gelfand's trick, for an automorphism which inverts representatives.** If an automorphism `τ`
-of `G` maps `K` into itself and every double coset of `K` contains an element `t` with `τ t = t⁻¹`,
-then the algebra of Hecke functions is commutative. -/
-theorem isMulCommutative_of_forall_exists_map_eq_inv (τ : G ≃* G) (hK : ∀ k ∈ K, τ k ∈ K)
-    (hτ : ∀ g, ∃ t, τ t = t⁻¹ ∧ g ∈ DoubleCoset.doubleCoset t (K : Set G) K) :
-    IsMulCommutative (K.HeckeFunctionAlgebra A) := by
-  refine ⟨⟨commute_of_inv_mem_doubleCoset τ fun g ↦ ?_⟩⟩
-  obtain ⟨t, ht, hg⟩ := hτ g
-  obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hg
-  refine ⟨(τ b)⁻¹ * a⁻¹, K.mul_mem (K.inv_mem (hK b hb)) (K.inv_mem ha), b⁻¹ * (τ a)⁻¹,
-    K.mul_mem (K.inv_mem hb) (K.inv_mem (hK a ha)), ?_⟩
-  simp only [map_inv, map_mul, ht]
-  group
 
 end Subgroup.HeckeFunctionAlgebra
 

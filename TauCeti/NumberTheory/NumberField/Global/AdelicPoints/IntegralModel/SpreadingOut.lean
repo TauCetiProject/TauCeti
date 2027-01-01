@@ -48,8 +48,6 @@ generic fibres then holds for their extensions too.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgEquiv_enlarge`: isomorphisms
   extend, and two models of the same group become isomorphic.
-* `TauCeti.IntegralModel.SIntegerModel.eventually_level_le_comap`: a homomorphism carries the
-  integral points of one model into those of another at almost all places.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_localPoints_eq`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_globalPoints_eq`: two models of the same
   group have the same integral points outside a finite set of places.
@@ -250,21 +248,6 @@ theorem exists_finset_forall_localPoints_le_comap (M : SIntegerModel R K H S)
   obtain ⟨F, hF, -⟩ := h T Set.subset_union_left
   rw [← M.localPoints_enlarge T v hT hv, ← N.localPoints_enlarge T v hT hv']
   exact localPoints_le_comap _ _ hF v hT hT
-
-/-- Let `M` and `N` be integral models of `G` and `G'` away from `S` and `S'`, where `S \ S'` is
-finite. A homomorphism `G → G'` with coordinate map `φ` carries `M.level v` into `N.level v` at
-almost all places. -/
-theorem eventually_level_le_comap (M : SIntegerModel R K H S) (N : SIntegerModel R K H' S')
-    (hS : (S \ S').Finite) (φ : H' →ₐc[K] H) :
-    ∀ᶠ v in Filter.cofinite, M.level v ≤ (N.level v).comap (BialgHom.mapDomain φ) := by
-  obtain ⟨S₀, h⟩ := M.exists_finset_forall_localPoints_le_comap N φ
-  filter_upwards [S₀.eventually_cofinite_notMem, hS.eventually_cofinite_notMem] with v hv₀ hv
-  by_cases hv' : v ∈ S'
-  · rw [N.level_of_mem hv', Subgroup.comap_top]
-    exact le_top
-  · have hvS : v ∉ S := fun h ↦ hv ⟨h, hv'⟩
-    rw [M.level_of_notMem hvS, N.level_of_notMem hv']
-    exact h v hv₀ hvS hv'
 
 /-- For two integral models of the same affine group, the integral points of the first are contained
 in those of the second at all places outside `S`, `S'` and a finite set. -/
