@@ -15,18 +15,17 @@ import TauCeti.RepresentationTheory.Basic
 # Decomposition of a gerb representation by Galois orbits of weights
 
 A gerb representation `V` is the biproduct of its parts at the finitely many Galois orbits
-that meet its weights. The orbit part `V.orbitPart x` is the image of the projection
-`V.orbitProj x`, so its inclusion and projection are `IsIdempotentElem.imageι` and
-`IsIdempotentElem.imageπ`. The biproduct is indexed by orbits and uses the representative
-`Quotient.out`. For a weight `x`, `mk_mem_weightOrbits_iff` gives the index of its orbit, and
-`orbitPartOutIso` identifies the summand there with `V.orbitPart x`.
+that meet its weights. These orbits are the elements of `V.weightOrbits`. The orbit part
+`V.orbitPart x` is the image of the projection `V.orbitProj x`, so its inclusion and projection
+are `IsIdempotentElem.imageι` and `IsIdempotentElem.imageπ`. The biproduct is indexed by orbits
+and uses the representative `Quotient.out`. For a weight `x`, `mk_mem_weightOrbits_iff` gives the
+index of its orbit, and `orbitPartOutIso` identifies the summand there with `V.orbitPart x`.
 
 ## Main definitions
 
 * `GroupExtension.GerbRep.orbitPart`: the image of the projection onto the orbit of `x`.
 * `GroupExtension.GerbRep.orbitPartIso`: the parts at two elements of one orbit are isomorphic.
 * `GroupExtension.GerbRep.orbitPartOutIso`: the case of the representative `Quotient.out`.
-* `GroupExtension.GerbRep.weightOrbits`: the finite set of Galois orbits that meet the weights.
 * `GroupExtension.GerbRep.orbitDecomposition`: the isomorphism from `V` to the biproduct of its
   orbit parts.
 
@@ -38,8 +37,6 @@ that meet its weights. The orbit part `V.orbitPart x` is the image of the projec
 * `GroupExtension.GerbRep.weights_image_weightProj`, `GroupExtension.GerbRep.weights_orbitPart`:
   the image of a projection has exactly the weights of `V` in the chosen set, with the same
   multiplicities.
-* `GroupExtension.GerbRep.mk_mem_weightOrbits_iff`: the orbit of `x` meets the weights exactly when
-  `x` is a weight.
 
 ## References
 
@@ -85,12 +82,6 @@ theorem completeOrthogonalIdempotents_weightProj {I : Type*} [Fintype I] (s : I 
       id_hom, EquivariantModuleCat.id_hom, LinearMap.id_apply]
     rw [← supportedProj_iUnion _ hd, supportedProj_eq_self hv]
 
-/-- The projection onto a Galois-stable set is an idempotent of the endomorphism ring. -/
-theorem isIdempotentElem_weightProj (s : Set X)
-    (hs : ∀ (σ : K ≃ₐ[F] K) x, ρ σ x ∈ s ↔ x ∈ s) :
-    IsIdempotentElem (End.of (V.weightProj s hs)) :=
-  End.ext (V.weightProj_idem s hs)
-
 /-- The image of the projection onto a Galois-stable set has exactly the weights in that set,
 with the same multiplicities. -/
 @[simp]
@@ -123,11 +114,6 @@ theorem weights_image_weightProj (s : Set X) [DecidablePred (· ∈ s)]
     have h := hπι (hp.imageι.hom.hom u)
     rw [hιπ, supportedProj_of_notMem (hp.imageι.mapsTo x hu) hx] at h
     rw [← hιπ u, h, map_zero]
-
-/-- The projection onto a Galois orbit is an idempotent of the endomorphism ring. -/
-theorem isIdempotentElem_orbitProj (x : X) : IsIdempotentElem (End.of (V.orbitProj x)) := by
-  rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x)]
-  exact V.isIdempotentElem_weightProj _ _
 
 /-- The part of a gerb representation at the Galois orbit of `x`: the image of the projection
 onto that orbit. -/
@@ -164,38 +150,6 @@ theorem weights_orbitPart (x : X) :
   intro _
   simp only [orbitPart, V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x),
     weights_image_weightProj]
-
-/-- The finite set of Galois orbits that meet the weights of a gerb representation. -/
-noncomputable def weightOrbits :
-    letI := MulAction.compHom X ρ
-    Finset (orbitRel.Quotient (K ≃ₐ[F] K) X) := by
-  classical
-  letI := MulAction.compHom X ρ
-  exact V.weights.toFinset.image Quotient.mk''
-
-/-- An orbit belongs to `weightOrbits` exactly when it contains a weight. -/
--- Not a `simp` lemma: for the orbit of a given element, `mk_mem_weightOrbits_iff` is simpler.
-theorem mem_weightOrbits_iff :
-    letI := MulAction.compHom X ρ
-    ∀ o : orbitRel.Quotient (K ≃ₐ[F] K) X, o ∈ V.weightOrbits ↔ ∃ x ∈ V.weights, x ∈ o.orbit := by
-  let := MulAction.compHom X ρ
-  intro o
-  simp only [weightOrbits, Finset.mem_image, Multiset.mem_toFinset, orbitRel.Quotient.mem_orbit]
-
-/-- The orbit of `x` belongs to `weightOrbits` exactly when `x` is a weight. -/
-@[simp]
-theorem mk_mem_weightOrbits_iff (x : X) :
-    letI := MulAction.compHom X ρ
-    (Quotient.mk'' x : orbitRel.Quotient (K ≃ₐ[F] K) X) ∈ V.weightOrbits ↔ x ∈ V.weights := by
-  let := MulAction.compHom X ρ
-  rw [mem_weightOrbits_iff, orbitRel.Quotient.orbit_mk]
-  refine ⟨?_, fun hx ↦ ⟨x, hx, mem_orbit_self x⟩⟩
-  rintro ⟨_, hy, σ, rfl⟩
-  have hσ : σ • x = ρ σ x :=
-    (MulAction.compHom_smul_def ρ σ x).trans (Module.End.smul_def _ _)
-  beta_reduce at hy
-  rw [hσ, ← V.map_weights σ] at hy
-  exact (Multiset.mem_map_of_injective (ρ.apply_bijective σ).injective).mp hy
 
 /-- The projections onto the Galois orbits that meet the weights form a complete orthogonal family
 of idempotents. -/
