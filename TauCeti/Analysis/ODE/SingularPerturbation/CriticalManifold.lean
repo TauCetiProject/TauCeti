@@ -167,20 +167,20 @@ coefficient for the fast displacement can be made arbitrarily small while the co
 for the slow and parameter displacements stays fixed. -/
 theorem exists_norm_sub_fastJacobian_le {ι : Type*} {s : Set ι} {x₀ : ι → E}
     {g : E × F × ℝ → F} {h : E → F}
-    (hg : ∀ t ∈ s, ContDiffAt ℝ 1 g (x₀ t, h (x₀ t), 0))
+    (hg : ∀ t ∈ s, HasStrictFDerivAt g (fderiv ℝ g (x₀ t, h (x₀ t), 0))
+      (x₀ t, h (x₀ t), 0))
     (hQ : IsCompact ((fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) '' s)) :
     ∃ G ≥ (0 : ℝ), ∀ η > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ t ∈ s,
       ContinuousOn g (ball (x₀ t, h (x₀ t), 0) δ) ∧
       ∀ p ∈ ball (x₀ t, h (x₀ t), 0) δ, ∀ q ∈ ball (x₀ t, h (x₀ t), 0) δ,
         ‖g p - g q - fastJacobian g h (x₀ t) (p.2.1 - q.2.1)‖ ≤
           η * ‖p.2.1 - q.2.1‖ + G * (‖p.1 - q.1‖ + ‖p.2.2 - q.2.2‖) := by
-  have hQg : ∀ x ∈ (fun t ↦ ((x₀ t, h (x₀ t), 0) : E × F × ℝ)) '' s, ContDiffAt ℝ 1 g x :=
-    forall_mem_image.2 hg
-  obtain ⟨G₁, hG₁⟩ := hQ.exists_bound_of_continuousOn (f := fderiv ℝ g) fun x hx ↦
-    ((hQg x hx).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
-  refine ⟨1 + |G₁|, by positivity, fun η hη ↦ ?_⟩
-  obtain ⟨δ, hδ, happ⟩ := hQ.exists_approximatesLinearOn_ball
-    (fun x hx ↦ (hQg x hx).hasStrictFDerivAt_fderiv one_ne_zero)
+  have hQg : ∀ x ∈ (fun t ↦ ((x₀ t, h (x₀ t), 0) : E × F × ℝ)) '' s,
+      HasStrictFDerivAt g (fderiv ℝ g x) x := forall_mem_image.2 hg
+  obtain ⟨G₁, r, hr, hLip⟩ := hQ.exists_lipschitzOnWith_cthickening
+    fun x hx ↦ (hQg x hx).exists_lipschitzOnWith
+  refine ⟨1 + (G₁ : ℝ), by positivity, fun η hη ↦ ?_⟩
+  obtain ⟨δ, hδ, happ⟩ := hQ.exists_approximatesLinearOn_ball hQg
     (c := min 1 η.toNNReal) (lt_min one_pos (Real.toNNReal_pos.2 hη))
   refine ⟨δ, hδ, fun t ht ↦ ?_⟩
   have hmem := mem_image_of_mem (fun t ↦ ((x₀ t, h (x₀ t), 0) : E × F × ℝ)) ht
@@ -191,12 +191,14 @@ theorem exists_norm_sub_fastJacobian_le {ι : Type*} {s : Set ι} {x₀ : ι →
   have huε : ‖((u, 0, ε) : E × F × ℝ)‖ ≤ ‖u‖ + ‖ε‖ := by
     simp [Prod.norm_def, max_le_iff]
   have hJ : fastJacobian g h (x₀ t) v = fderiv ℝ g (x₀ t, h (x₀ t), 0) (0, v, 0) := by
-    simp [fastJacobian_eq_fderiv_comp ((hg t ht).differentiableAt one_ne_zero)]
+    simp [fastJacobian_eq_fderiv_comp (hg t ht).hasFDerivAt.differentiableAt]
   have hdiff : p - q = (u, 0, ε) + (0, v, 0) := by ext <;> simp [u, v, ε]
   have h1 := happ _ hmem p hp q hq
   rw [hdiff, map_add, ← hJ] at h1
-  have h2 : ‖fderiv ℝ g (x₀ t, h (x₀ t), 0) (u, 0, ε)‖ ≤ |G₁| * (‖u‖ + ‖ε‖) :=
-    ContinuousLinearMap.le_of_opNorm_le_of_le _ ((hG₁ _ hmem).trans (le_abs_self _)) huε
+  have h2 : ‖fderiv ℝ g (x₀ t, h (x₀ t), 0) (u, 0, ε)‖ ≤ (G₁ : ℝ) * (‖u‖ + ‖ε‖) :=
+    ContinuousLinearMap.le_of_opNorm_le_of_le _ (norm_fderiv_le_of_lipschitzOn ℝ
+      (Filter.mem_of_superset (closedBall_mem_nhds _ hr) (closedBall_subset_cthickening hmem r))
+      hLip) huε
   have h3 : ‖((u, 0, ε) : E × F × ℝ) + (0, v, 0)‖ ≤ ‖u‖ + ‖ε‖ + ‖v‖ :=
     (norm_add_le _ _).trans (add_le_add huε (by simp [Prod.norm_def]))
   have hc1 : ((min 1 η.toNNReal : NNReal) : ℝ) ≤ 1 := by exact_mod_cast min_le_left _ _
@@ -204,9 +206,9 @@ theorem exists_norm_sub_fastJacobian_le {ι : Type*} {s : Set ι} {x₀ : ι →
     (NNReal.coe_le_coe.2 (min_le_right _ _)).trans_eq (Real.coe_toNNReal η hη.le)
   have hu0 : 0 ≤ ‖u‖ + ‖ε‖ := by positivity
   rw [← sub_sub, sub_right_comm] at h1
-  calc _ ≤ (min 1 η.toNNReal : NNReal) * (‖u‖ + ‖ε‖ + ‖v‖) + |G₁| * (‖u‖ + ‖ε‖) :=
+  calc _ ≤ (min 1 η.toNNReal : NNReal) * (‖u‖ + ‖ε‖ + ‖v‖) + (G₁ : ℝ) * (‖u‖ + ‖ε‖) :=
         (norm_le_norm_sub_add _ _).trans (add_le_add (h1.trans (by gcongr)) h2)
-    _ ≤ (1 * (‖u‖ + ‖ε‖) + η * ‖v‖) + |G₁| * (‖u‖ + ‖ε‖) := by rw [mul_add]; gcongr
+    _ ≤ (1 * (‖u‖ + ‖ε‖) + η * ‖v‖) + (G₁ : ℝ) * (‖u‖ + ‖ε‖) := by rw [mul_add]; gcongr
     _ = _ := by dsimp [u, v, ε]; ring
 
 section Regularity

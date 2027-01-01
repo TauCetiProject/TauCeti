@@ -1256,7 +1256,8 @@ open scoped NNReal in
 /-- A Hölder bound on the derivative controls the second difference for two translations
 by the same vector, provided both translation segments stay in the domain. -/
 theorem HolderOnWith.norm_image_sub_sub_sub_le {U : Set E} {f : E → G} {K α : ℝ≥0}
-    (hDf : HolderOnWith K α (fderiv ℝ f) U) (hf : ∀ z ∈ U, DifferentiableAt ℝ f z)
+    {D : E → E →L[ℝ] G} (hDf : HolderOnWith K α D U)
+    (hf : ∀ z ∈ U, HasFDerivWithinAt f (D z) U z)
     {x y v : E} (hx : segment ℝ x (x + v) ⊆ U) (hy : segment ℝ y (y + v) ⊆ U) :
     ‖(f (x + v) - f (y + v)) - (f x - f y)‖ ≤
       (K : ℝ) * dist x y ^ (α : ℝ) * ‖v‖ := by
@@ -1268,13 +1269,14 @@ theorem HolderOnWith.norm_image_sub_sub_sub_le {U : Set E} {f : E → G} {K α :
       simpa only [add_zero] using (mem_segment_translate ℝ y).2 hz
   have hder (z : E) (hz : z ∈ segment ℝ 0 v) :
       HasFDerivWithinAt (fun w ↦ f (x + w) - f (y + w))
-        (fderiv ℝ f (x + z) - fderiv ℝ f (y + z)) (segment ℝ 0 v) z := by
-    have hfx := hf _ (hmem z hz).1
-    have hfy := hf _ (hmem z hz).2
-    exact ((hasFDerivAt_comp_add_left x).2 hfx.hasFDerivAt |>.sub
-      ((hasFDerivAt_comp_add_left y).2 hfy.hasFDerivAt)).hasFDerivWithinAt
+        (D (x + z) - D (y + z)) (segment ℝ 0 v) z := by
+    apply HasFDerivWithinAt.sub
+    · exact (hasFDerivWithinAt_comp_add_left x).2 ((hf _ (hmem z hz).1).mono
+        (by rintro _ ⟨w, hw, rfl⟩; exact (hmem w hw).1))
+    · exact (hasFDerivWithinAt_comp_add_left y).2 ((hf _ (hmem z hz).2).mono
+        (by rintro _ ⟨w, hw, rfl⟩; exact (hmem w hw).2))
   have hb (z : E) (hz : z ∈ segment ℝ 0 v) :
-      ‖fderiv ℝ f (x + z) - fderiv ℝ f (y + z)‖ ≤ (K : ℝ) * dist x y ^ (α : ℝ) := by
+      ‖D (x + z) - D (y + z)‖ ≤ (K : ℝ) * dist x y ^ (α : ℝ) := by
     simpa only [← dist_eq_norm, dist_add_right] using
       hDf.dist_le (hmem z hz).1 (hmem z hz).2
   simpa only [add_zero, sub_zero] using

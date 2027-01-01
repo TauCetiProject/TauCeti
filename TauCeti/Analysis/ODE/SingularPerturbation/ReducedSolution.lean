@@ -64,7 +64,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Along the reduced solution the critical manifold is `C¹` in time, and the reduced curve is
 Lipschitz. -/
-theorem exists_hasDerivWithinAt_criticalManifold_comp (hf : Continuous f)
+theorem exists_hasDerivWithinAt_criticalManifold_comp
+    (hfc : ContinuousOn (fun t ↦ f (x₀ t, h (x₀ t), 0)) (Icc a b))
     (hh : ContDiffOn ℝ 1 h U)
     (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc a b))
     (hx₀U : ∀ t ∈ Icc a b, x₀ t ∈ U) :
@@ -77,9 +78,6 @@ theorem exists_hasDerivWithinAt_criticalManifold_comp (hf : Continuous f)
     refine ⟨0, 0, le_rfl, continuousOn_const, fun t _ ↦ ⟨?_, by simp⟩, fun s hs' t ht ↦ ?_⟩
     · simpa using (HasFDerivWithinAt.of_subsingleton (f' := 0) hs).hasDerivWithinAt
     · simp [hs hs' ht]
-  have hx₀c : ContinuousOn x₀ (Icc a b) := hx₀.continuousOn
-  have hfc : ContinuousOn (fun t ↦ f (x₀ t, h (x₀ t), 0)) (Icc a b) :=
-    hf.comp_continuousOn (hx₀c.prodMk ((hh.continuousOn.comp hx₀c hx₀U).prodMk continuousOn_const))
   have hud : UniqueDiffOn ℝ (Icc a b) := uniqueDiffOn_Icc hab
   have hx₀1 : ContDiffOn ℝ 1 x₀ (Icc a b) := (contDiffOn_one_iff_derivWithin hud).2
     ⟨fun t ht ↦ (hx₀ t ht).differentiableWithinAt,
@@ -274,7 +272,8 @@ private theorem exists_norm_fast_sub_le
         ‖g (p.1, p.2, ε) - fastJacobian g h (x₀ t) (p.2 - h p.1)‖ ≤
           η * ‖p.2 - h p.1‖ + G * ε := by
   obtain ⟨hQ, L, δh, hδh, hL⟩ := isCompact_graph_and_exists_lipschitzOnWith_closedBall hh hx₀
-  obtain ⟨G, hG, hlin⟩ := exists_norm_sub_fastJacobian_le hg hQ
+  obtain ⟨G, hG, hlin⟩ := exists_norm_sub_fastJacobian_le
+    (fun t ht ↦ (hg t ht).hasStrictFDerivAt_fderiv one_ne_zero) hQ
   obtain ⟨δU, hδU, hsubU⟩ := (isCompact_Icc.image_of_continuousOn
     hx₀).exists_cthickening_subset_open hU (image_subset_iff.mpr hx₀U)
   refine ⟨G, hG, fun η hη ↦ ?_⟩

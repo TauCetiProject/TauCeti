@@ -48,5 +48,6 @@ theorem IsCompact.exists_norm_image_add_sub_sub_le {𝕜 E F : Type*} [RCLike �
   have h := (hK.mono (cthickening_mono (min_le_right δ₁ δ₂) s)).holderOnWith
   rw [sub_sub_sub_comm]
   simpa [dist_eq_norm] using h.norm_image_sub_sub_sub_le
-    (fun z hz ↦ (hdiff (cthickening_mono (min_le_left δ₁ δ₂) s hz)).self_of_nhds)
+    (fun z hz ↦ (hdiff (cthickening_mono (min_le_left δ₁ δ₂) s hz)).self_of_nhds.hasFDerivAt
+      |>.hasFDerivWithinAt)
     (hseg hp) (hseg hq)

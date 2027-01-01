@@ -142,7 +142,8 @@ private theorem exists_norm_fast_sub_composite_le
       ∀ ε ∈ Icc 0 R, ‖u‖ ≤ R → ‖v‖ ≤ R → ‖ℓ‖ ≤ R →
       ‖g (x₀ t + u, h (x₀ t) + ℓ + v, ε) - g (x₀ t, h (x₀ t) + ℓ, 0) -
         fastJacobian g h (x₀ t) v‖ ≤ η * ‖v‖ + G * (‖u‖ + ε) := by
-  obtain ⟨G, hG, hlin⟩ := exists_norm_sub_fastJacobian_le hg
+  obtain ⟨G, hG, hlin⟩ := exists_norm_sub_fastJacobian_le
+    (fun t ht ↦ (hg t ht).hasStrictFDerivAt_fderiv one_ne_zero)
     (isCompact_Icc.image_of_continuousOn hPc)
   refine ⟨G, hG, fun η hη ↦ ?_⟩
   obtain ⟨δ, hδ, happ⟩ := hlin η hη
@@ -282,7 +283,8 @@ private theorem norm_fast_remainder_le {k' y z Av ℓ v : F} {η G N M c ε σ u
 
 /-- The bound for the fast error after the initial layer: while all errors are small, the fast
 error is controlled by its initial value, `ε`, and the supremum of the slow error over the past. -/
-private theorem exists_eventually_norm_fast_error_le [CompleteSpace F] (hf : Continuous f)
+private theorem exists_eventually_norm_fast_error_le [CompleteSpace F]
+    (hf : ContinuousOn (fun t ↦ f (x₀ t, h (x₀ t), 0)) (Icc 0 T))
     (hg : Continuous g) (hgU : ∀ x ∈ U, ContDiffAt ℝ 2 g (x, h x, 0))
     (hh : ContDiffOn ℝ 1 h U) (hroot : ∀ x ∈ U, g (x, h x, 0) = 0)
     (hstab : ∀ x ∈ U, Tendsto (fun σ : ℝ ↦ NormedSpace.exp (σ • fastJacobian g h x)) atTop (𝓝 0))
@@ -402,11 +404,12 @@ private theorem exists_eventually_norm_error_le [CompleteSpace F] (hf : LocallyL
           ‖(γ s).2 - h (x₀ s) - (Y (s / ε) - h (x₀ 0))‖ + ε) := by
   rcases lt_or_ge T 0 with hT | hT
   · exact ⟨0, le_rfl, 1, one_pos, .of_forall fun ε s hs ↦ by simp [Icc_eq_empty_of_lt hT] at hs⟩
-  obtain ⟨K₁, hK₁, R₁, hR₁, hfast⟩ := exists_eventually_norm_fast_error_le hf.continuous hg hgU
-    hh hroot hstab hx₀ hx₀U hY hc hYM
-  have hx₀c : ContinuousOn x₀ (Icc 0 T) := hx₀.continuousOn
-  obtain ⟨L, hL, R₂, hR₂, hslow⟩ := exists_norm_slow_sub_le (h := h) hf
-    (hx₀c.prodMk ((hh.continuousOn.comp hx₀c hx₀U).prodMk continuousOn_const))
+  have hx₀c := hx₀.continuousOn
+  have hPc := hx₀c.prodMk ((hh.continuousOn.comp hx₀c hx₀U).prodMk
+    (continuousOn_const (c := (0 : ℝ))))
+  obtain ⟨K₁, hK₁, R₁, hR₁, hfast⟩ := exists_eventually_norm_fast_error_le
+    (hf.continuous.comp_continuousOn hPc) hg hgU hh hroot hstab hx₀ hx₀U hY hc hYM
+  obtain ⟨L, hL, R₂, hR₂, hslow⟩ := exists_norm_slow_sub_le (h := h) hf hPc
   have hM : 0 ≤ M := nonneg_of_mul_nonneg_left
     ((norm_nonneg _).trans (hYM 0 self_mem_Ici)) (Real.exp_pos _)
   -- The growth factor and the constant of the slow error, then of the fast error.
@@ -423,28 +426,27 @@ private theorem exists_eventually_norm_error_le [CompleteSpace F] (hf : LocallyL
       (hsmall t ht).2.2.trans (min_le_left _ _)⟩
   obtain ⟨J, hJ, hJD⟩ := exists_primitive_layer_forcing (T := T) hM hc hε
   have hu := norm_le_of_norm_deriv_le_of_past_sup_le (u := fun t ↦ (γ t).1 - x₀ t) hL
-    (add_nonneg hv₀ hε.le)
-    (fun t ht ↦ (((hγ.hasDerivWithinAt_fst_slowFastField (hsub ht)).sub
-      (hx₀ t (hsub ht))).mono hsub)) (fun t ht ↦ ?_)
+    (add_nonneg hv₀ hε.le) ((hγ.continuousOn.fst.sub hx₀c).mono hsub)
+    (fun t ht ↦ ((hγ.hasDerivWithinAt_fst_slowFastField (hsub (Ico_subset_Icc_self ht))).sub
+      (hx₀ t (hsub (Ico_subset_Icc_self ht)))).mono_of_mem_nhdsWithin
+        (Icc_mem_nhdsGE_of_mem ⟨hs.1.trans ht.1, ht.2⟩)) (fun t ht ↦ ?_)
+    (fun t _ ↦ ((hJ t).const_mul L).continuousAt.continuousWithinAt)
     (fun t _ ↦ ((hJ t).const_mul L).hasDerivWithinAt)
     (D := L * ((M / c + T) * ε)) (fun t ht ↦ ?_) hφ
   · have hu' (t : ℝ) (ht : t ∈ Icc s T) : ‖(γ t).1 - x₀ t‖ ≤ K₂ * (u₀ + v₀ + ε) := by
       exact (hu t ht).trans (two_mul_mul_exp_le (D := M / c + T) hT hL hK₁ (by positivity)
         hε.le hu₀ hv₀ (sub_le_self T hs.1) ((sub_le_self t hs.1).trans ht.2))
     refine fun t ht ↦ ⟨(hu' t ht).trans ?_, ?_⟩
-    · gcongr
-      exact le_add_of_nonneg_right (by positivity)
+    · gcongr; exact le_add_of_nonneg_right (by positivity)
     · refine (hφ t ht _ fun σ hσ ↦ hu' σ ⟨hσ.1, hσ.2.trans ht.2⟩).trans ?_
       have h1 : 0 ≤ K₂ * (u₀ + v₀ + ε) + K₁ * u₀ := by positivity
       linarith
-  · obtain ⟨h1, h2, h3⟩ := hsmall t ht
+  · have ht := Ico_subset_Icc_self ht
+    obtain ⟨h1, h2, h3⟩ := hsmall t ht
     have hbound := hslow t (hsub ht) ((γ t).1 - x₀ t) _ (Y (t / ε) - h (x₀ 0)) ε
       ⟨hε.le, hεR.trans (min_le_right _ _)⟩ (h1.trans (min_le_right _ _))
       (h2.trans (min_le_right _ _)) (h3.trans (min_le_right _ _))
-    have hslow_eq : x₀ t + ((γ t).1 - x₀ t) = (γ t).1 := by abel
-    have hfast_eq : h (x₀ t) + (Y (t / ε) - h (x₀ 0)) +
-        ((γ t).2 - h (x₀ t) - (Y (t / ε) - h (x₀ 0))) = (γ t).2 := by abel
-    rw [hslow_eq, hfast_eq] at hbound
+    simp only [add_assoc (h (x₀ t)), add_sub_cancel] at hbound
     have h4 := mul_le_mul_of_nonneg_left (hYM (t / ε) (div_nonneg (hs.1.trans ht.1) hε.le)) hL
     linarith
   · rw [← mul_sub]
@@ -470,7 +472,9 @@ private theorem exists_eventually_norm_error_le_of_mem_Icc_mul (hf : LocallyLips
   obtain ⟨K₂, hK₂, hlayer⟩ := hf.exists_isIntegralCurveOn_slowFastField_and_dist_le hg hS
     (hY.mono Icc_subset_Ici_self)
   obtain ⟨-, N, hN, -, -, hP⟩ :=
-    exists_hasDerivWithinAt_criticalManifold_comp hf.continuous hh hx₀ hx₀U
+    exists_hasDerivWithinAt_criticalManifold_comp (hf.continuous.comp_continuousOn
+      (hx₀.continuousOn.prodMk ((hh.continuousOn.comp hx₀.continuousOn hx₀U).prodMk
+        continuousOn_const))) hh hx₀ hx₀U
   refine ⟨K₂ + N * S, by positivity, ?_⟩
   filter_upwards [hlayer, self_mem_nhdsWithin,
     (continuous_mul_const S).continuousWithinAt.eventually_lt_const ((zero_mul S).trans_lt hT)]

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.MeanValue.Exp
 import TauCeti.Analysis.Normed.Algebra.Exponential.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall.Bootstrap
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 
 /-!
 # Exponential convergence to a linearly stable equilibrium
@@ -126,18 +127,9 @@ theorem _root_.HasFDerivAt.exists_norm_sub_le_mul_exp_of_tendsto {v : F → F} {
       (hzc.mono ((Icc_subset_Icc_right hτ.2).trans hsub)) (fun σ hσ ↦ ?_) hzM
     · exact ((hY σ (haS.trans hσ)).mono (Ici_subset_Ici.2 (haS.trans hσ))).sub_const y₀
     · simpa [hv0] using (hS σ hσ).1
-  -- On `[a, S]` the solution is bounded.
-  obtain ⟨M₁, hM₁⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc a S)
-    (hzc.mono Icc_subset_Ici_self)
-  refine ⟨max M₁ (2 * (C * ‖Y S - y₀‖)) * Real.exp (c * S), c, hc, fun τ hτ ↦ ?_⟩
-  have hexp : Real.exp (c * S) * Real.exp (-c * τ) = Real.exp (-c * (τ - S)) := by
-    rw [← Real.exp_add]; congr 1; ring
-  rw [mul_assoc, hexp]
-  rcases le_total S τ with h | h
-  · exact (hlate τ h).trans (by gcongr; exact le_max_right _ _)
-  · have h0 : 0 ≤ max M₁ (2 * (C * ‖Y S - y₀‖)) :=
-      le_max_of_le_right (by positivity)
-    refine ((hM₁ τ ⟨hτ, h⟩).trans (le_max_left _ _)).trans (le_mul_of_one_le_right h0 ?_)
-    exact Real.one_le_exp (by nlinarith)
+  have htail := (eventually_ge_atTop S).mono hlate
+  simp only [neg_mul, exp_neg_mul_sub, ← mul_assoc] at htail
+  obtain ⟨M, -, hM⟩ := hzc.norm.exists_forall_le_mul_exp_Ici_of_eventually_le htail
+  exact ⟨M, c, hc, fun τ hτ ↦ by simpa only [neg_mul] using hM τ hτ⟩
 
 end TauCeti
