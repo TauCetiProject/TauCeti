@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ComponentCondition
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import Mathlib.LinearAlgebra.Matrix.Swap
 import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.GeneralLinear
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Form
@@ -119,16 +120,17 @@ private theorem diagonal_mem_linearLieAlgebra :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [vecMul_diagonal]
 
-/-- The matrix `J = !![0, 1; 1, 0]` as an invertible matrix. -/
-private noncomputable def swap : GL (Fin 2) ℝ :=
-  GeneralLinearGroup.mkOfDetNeZero !![0, 1; 1, 0] (by simp [det_fin_two])
-
-private theorem coe_swap : (swap : Matrix (Fin 2) (Fin 2) ℝ) = !![0, 1; 1, 0] := by
-  rw [swap, GeneralLinearGroup.mkOfDetNeZero]
-  simp
+/-- The swap matrix is `J = !![0, 1; 1, 0]`. -/
+private theorem coe_swap :
+    ((GeneralLinearGroup.swap ℝ 0 1 : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) =
+      !![0, 1; 1, 0] := by
+  rw [GeneralLinearGroup.val_swap]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.swap, PEquiv.toMatrix_apply]
 
 /-- `J` lies in `O(1, 1)`. -/
-private theorem swap_mem : swap ∈ unitaryGroupOf !![(0 : ℝ), 1; 1, 0] := by
+private theorem swap_mem :
+    GeneralLinearGroup.swap ℝ 0 1 ∈ unitaryGroupOf !![(0 : ℝ), 1; 1, 0] := by
   rw [mem_iff, coe_swap]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
@@ -145,7 +147,7 @@ theorem not_linearComponentCondition_unitaryGroupOf {𝔞 : Submodule ℝ (Matri
   rw [h𝔞.linearComponentCondition_congr h𝔟 (isClosed_unitaryGroupOf _),
     Subgroup.linearComponentCondition_iff_forall_exists_inv_mul_mem]
   intro h
-  obtain ⟨k, hk, hkg⟩ := h swap swap_mem
+  obtain ⟨k, hk, hkg⟩ := h _ swap_mem
   obtain ⟨hkG, -, hkc⟩ := Subgroup.mem_orthogonalCentralizer.1 hk
   -- `k = diag(a, b)` with `a * b = 1`.
   have hkd := commute_diagonal_iff.1 (hkc _ hY).symm
@@ -156,7 +158,8 @@ theorem not_linearComponentCondition_unitaryGroupOf {𝔞 : Submodule ℝ (Matri
     simp [Matrix.mul_apply, Fin.sum_univ_two, h01, h10] at h1
     simp [det_fin_two, h01, h10, h1]
   -- The determinant is positive on the identity component, and `det J = -1`.
-  have hpos : 0 < ((k⁻¹ * swap : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
+  have hpos : 0 <
+      ((k⁻¹ * GeneralLinearGroup.swap ℝ 0 1 : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
     simpa using det_mul_det_pos_of_mem_connectedComponent
       (G.isPreconnected_ambientConnectedComponentOfOne.subset_connectedComponent (one_mem _) hkg)
   rw [Units.val_mul, det_mul, coe_units_inv, det_nonsing_inv, hdk, coe_swap] at hpos
