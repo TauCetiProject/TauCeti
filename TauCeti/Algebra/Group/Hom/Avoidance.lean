@@ -32,8 +32,9 @@ namespace AddMonoidHom
 
 variable {N ι : Type*} [AddMonoid N]
 
-/-- Add one more map to a family of size `k` once the old values survive multiplication
-by `k!`. -/
+/-- Suppose that `f i` is nonzero and that at some `x`, all `k` maps indexed by `s`
+have values that remain nonzero after multiplication by `k!`. Then there exists
+a point `z` at which every map indexed by `insert i s` is nonzero. -/
 theorem exists_forall_apply_ne_zero_insert [DecidableEq ι]
     {A : ι → Type*} [∀ j, AddMonoid (A j)] (f : ∀ j, N →+ A j)
     {i : ι} {s : Finset ι} (hi : f i ≠ 0)
@@ -107,7 +108,7 @@ namespace Set.Finite
 /-- Suppose the additive map `ev x` depends additively and injectively on the index `x`,
 and multiplication by every positive integer is injective on the indexing monoid.
 Each finite family admits a single element distinguishing its members. The target
-may have torsion. Additive cancellation lets us take differences in its Grothendieck group. -/
+may have torsion and is assumed cancellative. -/
 theorem exists_injOn_apply_of_injective {X V B : Type*} [AddMonoid X] [HasUniqueDiv X]
     [AddMonoid V] [AddCommMonoid B] [IsCancelAdd B] {s : Set X} (hs : s.Finite)
     (ev : X →+ (V →+ B)) (he : Function.Injective ev) :

@@ -265,7 +265,7 @@ theorem pairing_prod_right {M : Type w} [MulOneClass M]
 
 /-- **Regular cocharacters exist**: if each character in a finite set pairs to a nonzero integer
 with some cocharacter, then a single cocharacter pairs to a nonzero integer with all of them. -/
-theorem exists_forall_pairing_ne_zero {s : Set M} (hs : s.Finite)
+theorem exists_forall_pairing_ne_zero {M : Type w} [MulOneClass M] {s : Set M} (hs : s.Finite)
     (h : ∀ m ∈ s, ∃ ψ : M →* Multiplicative ℤ, pairing m ψ ≠ 0) :
     ∃ ψ : M →* Multiplicative ℤ, ∀ m ∈ s, pairing m ψ ≠ 0 := by
   let := hs.to_subtype
@@ -278,11 +278,12 @@ theorem exists_forall_pairing_ne_zero {s : Set M} (hs : s.Finite)
     exact hφ (DFunLike.congr_fun hm (Additive.ofMul φ))
   exact ⟨ψ.toMul, fun m hm ↦ hψ ⟨m, hm⟩⟩
 
-/-- **Averaging a cocharacter over a group of automorphisms.** Let the character `x` of `D(M)` be
-fixed by a subgroup `W` of the automorphisms of `M`. For every cocharacter `ψ` of `D(M)` there is a
+/-- **Averaging over a group of automorphisms.** Let `x : M` be fixed by a subgroup `W`
+of the automorphisms of `M`. For every `ψ : M →* Multiplicative ℤ` there is a
 `W`-invariant cocharacter `ψ'` with `⟨x, ψ'⟩ = |W| ⟨x, ψ⟩`, namely the product of the translates of
 `ψ` if `W` is finite. If `W` is infinite, then `Nat.card W = 0` and `ψ' = 1` has this property. -/
-theorem exists_forall_comp_eq_and_pairing_eq (W : Subgroup (MulAut M)) {x : M}
+theorem exists_forall_comp_eq_and_pairing_eq {M : Type w} [MulOneClass M]
+    (W : Subgroup (MulAut M)) {x : M}
     (hx : ∀ w ∈ W, w x = x) (ψ : M →* Multiplicative ℤ) :
     ∃ ψ' : M →* Multiplicative ℤ, (∀ w ∈ W, ψ'.comp w.toMonoidHom = ψ') ∧
       pairing x ψ' = Nat.card W * pairing x ψ := by

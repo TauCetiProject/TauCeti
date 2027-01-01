@@ -21,10 +21,9 @@ The differential of characters is additive: `Derivation.algEquivSelf_apply_singl
 `Derivation.algEquivSelf_apply_single_inv` and `Derivation.algEquivSelf_apply_single_prod` give the
 values of a tangent vector at products and inverses.
 
-The inverse of `tangentAddHomEquiv` generalizes the rank-one construction from
-`TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent`. It applies
-`derivationToTrivSqZeroExtEquivLift` to the lift sending a monomial of exponent
-`m` to `1 + ε f(m)`. The rank-one case now follows from this equivalence.
+`tangentAddHomEquiv` identifies tangent derivations with additive maps
+`Additive X →+ B` by a `B`-linear equivalence. With exponents in `ℤ` this
+identifies the tangent space of `𝔾ₘ` with `B`.
 
 For an additive character group `X` and a coefficient ring `B`, `tangentLinearEquiv`
 expresses the same correspondence using `ℤ`-linear maps on `X`. Changing the character

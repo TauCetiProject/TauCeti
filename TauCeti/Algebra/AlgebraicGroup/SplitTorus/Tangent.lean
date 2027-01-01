@@ -38,14 +38,6 @@ whether a linear functional is the differential of a character.
   given coordinates.
 * `range_derivationCompLieHom`: in finite rank the cocharacter differentials span the image.
 * `linearIndependent_derivationCompLieHom_cocharacter`: independence under injective differentials.
-
-## References
-
-The inverse coordinate formula generalizes the symplectic similitude computation
-(Forgejo PR #23468, commit 91e17ee9cf11c055b5f1652af50eef99e3660c1a).
-The finite sum formula for `Derivation.algEquivSelf_apply_single` adapts the
-general linear weight computation (Forgejo PR #23639, commit
-302e254ffe4bdecdaa1ac7cfdb38ef58cb6794a1).
 -/
 
 public section
@@ -201,17 +193,30 @@ private theorem algEquivSelf_coordinateDerivation_single (i : I) (x : Multiplica
     FunLike.evalAddMonoidHom_apply] using characterToTangentDual_cocharacter R B
       (Additive.ofMul x) (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative 1
 
+/-- The differential of a cocharacter sends the Laurent tangent vector `v` to
+the tuple whose `j`-th coordinate is the pairing with the `j`-th character acting on `v`.
+The index type may be infinite. -/
+theorem tangentLinearEquiv_derivationComp_cocharacter
+    (ψ : Multiplicative (I →₀ ℤ) →* Multiplicative ℤ) (v : B) (j : I) :
+    tangentLinearEquiv (derivationComp ((BialgHom.id R A).cocharacter ψ)
+      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm v)) j =
+        pairing (Multiplicative.ofAdd (Finsupp.single j 1)) ψ • v := by
+  simpa only [tangentLinearEquiv_apply, characterToTangentDual_apply, toMul_ofMul,
+    pairing_def] using characterToTangentDual_cocharacter R B
+      (.ofMul (.ofAdd (Finsupp.single j 1))) ψ v
+
 /-- The coordinate cocharacter differential is one on its own coordinate and zero on
 the others. The index type may be infinite. -/
 @[simp↓]
-theorem tangentLinearEquiv_derivationComp_cocharacter [DecidableEq I] (i j : I) :
+theorem tangentLinearEquiv_derivationComp_cocharacter_evalAddMonoidHom [DecidableEq I] (i j : I) :
     tangentLinearEquiv (derivationComp
       ((BialgHom.id R A).cocharacter (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative)
       ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)) j =
         if i = j then 1 else 0 := by
-  rw [tangentLinearEquiv_apply, ← coordinateDerivation, algEquivSelf_coordinateDerivation_single,
-    toAdd_ofAdd, Finsupp.single_apply]
-  simp only [Int.cast_ite, Int.cast_one, Int.cast_zero]
+  rw [tangentLinearEquiv_derivationComp_cocharacter, pairing_def, zsmul_one]
+  simp only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+    FunLike.evalAddMonoidHom_apply, Finsupp.single_apply, Int.cast_ite,
+    Int.cast_one, Int.cast_zero]
 
 /-- The tangent basis of a split torus, indexed by its coordinate cocharacters. -/
 def tangentBasis [Finite I] : Module.Basis I B (Derivation R A C) :=
@@ -242,7 +247,8 @@ theorem tangentBasis_apply [Finite I] (i : I) :
   apply (tangentLinearEquiv (R := R) (B := B) (I := I)).injective
   simp only [tangentBasis, Module.Basis.coe_ofEquivFun, LinearEquiv.apply_symm_apply]
   ext j
-  simp only [tangentLinearEquiv_derivationComp_cocharacter, Pi.single_apply, eq_comm]
+  simp only [tangentLinearEquiv_derivationComp_cocharacter_evalAddMonoidHom,
+    Pi.single_apply, eq_comm]
 
 /-- The tangent basis vector of index `i` of a split torus differentiates the character `x` to its
 `i`-th exponent. -/
@@ -336,7 +342,8 @@ theorem linearIndependent_derivationCompLieHom_cocharacter (π : H →ₐc[R] A)
     convert Pi.linearIndependent_single_one I B using 1
     ext i j
     simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap,
-      coordinateDerivation, tangentLinearEquiv_derivationComp_cocharacter, Pi.single_apply, eq_comm]
+      coordinateDerivation, tangentLinearEquiv_derivationComp_cocharacter_evalAddMonoidHom,
+      Pi.single_apply, eq_comm]
   simpa only [Function.comp_def, LieHom.coe_toLinearMap,
     derivationCompLieHom_coordinateDerivation] using
     hw.map' (derivationCompLieHom (B := B) π).toLinearMap (LinearMap.ker_eq_bot.mpr hπ)

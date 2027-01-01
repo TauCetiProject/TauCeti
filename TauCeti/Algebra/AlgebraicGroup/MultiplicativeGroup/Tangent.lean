@@ -37,6 +37,9 @@ even when `B` is noncommutative. For commutative `B`, the tangent Lie bracket va
   dual-number unit `1 + ε b`.
 * `BialgHom.derivationMulEquivTangentKer_derivationComp_tangentLinearEquiv_symm`: the dual-number
   tangent point of a cocharacter's differential at `b` is `Cocharacter.pointsHom` at `1 + ε b`.
+* `TauCeti.MultiplicativeGroup.dualNumberPoint_tangentLinearEquiv_symm` and
+  `BialgHom.dualNumberPoint_derivationComp_tangentLinearEquiv_symm` give the same two
+  evaluations for `Derivation.dualNumberPoint`, with dual numbers over `B` itself.
 * `TauCeti.MultiplicativeGroup.tangent_bracket_eq_zero`: the tangent Lie bracket of `𝔾ₘ`
   vanishes.
 * `TauCeti.MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one`:

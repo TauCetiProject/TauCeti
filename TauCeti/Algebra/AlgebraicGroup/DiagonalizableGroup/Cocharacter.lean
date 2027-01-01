@@ -19,8 +19,9 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
 For a monoid `X` and a bialgebra map `π : H →ₐc[R] R[X]`, each monoid morphism
 `ψ : X →* Multiplicative ℤ` defines a map from `H` to the Laurent polynomial
-bialgebra. It takes a monomial with exponent `x` in the image of `π` to a Laurent
-monomial of exponent `(ψ x).toAdd` with the same coefficient.
+bialgebra. If `π h` is the monomial with coefficient `r` and exponent `x`,
+then this map sends `h` to the Laurent monomial with coefficient `r`
+and exponent `(ψ x).toAdd`.
 
 For a commutative group `X` and a morphism `D(X) → G = Spec H` with coordinate
 map `π`, this construction gives the composite cocharacter `𝔾ₘ → D(X) → G`.
@@ -280,10 +281,10 @@ section
 variable {R : Type u} {H : Type v} {X : Type w} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
 
-/-- **The cocharacters of a diagonalizable group separate the functions on it.** Suppose that `1` is
-the only character of `D(X)` on which all cocharacters are trivial, as for a torus. Then two
-functions on `D(X)` are equal if they have the same pullback to `𝔾ₘ` along every cocharacter. -/
-theorem eq_of_forall_cocharacter_id_apply_eq
+/-- If only the identity of a group `X` pairs trivially with every map to `ℤ`, then
+these maps separate elements of `R[X]`. For a torus this says that two regular functions
+are equal if they have equal pullbacks along every cocharacter. -/
+theorem eq_of_forall_cocharacter_id_apply_eq {X : Type w} [Group X]
     (hX : ∀ x : X, (∀ ψ : X →* Multiplicative ℤ, DiagonalizableGroup.pairing x ψ = 0) → x = 1)
     {a b : MonoidAlgebra R X}
     (h : ∀ ψ : X →* Multiplicative ℤ, (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ a =

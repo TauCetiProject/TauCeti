@@ -22,10 +22,9 @@ the general-position input for choosing elements of a module that avoid finitely
 submodules at once, for instance elements whose images form bases of finitely many fibres
 simultaneously.
 
-Finitely many additive maps of infinite additive order are simultaneously nonzero at some
-element. This follows by induction and the pigeonhole principle, even for maps from a monoid
-into commutative monoids with torsion. Hence the range of a spanning additive map into a
-characteristic-zero vector space contains a vector outside finitely many proper subspaces.
+The range of a spanning additive map into a characteristic-zero vector space
+contains a vector outside any given finite family of proper subspaces. This uses
+`AddMonoidHom.exists_forall_apply_ne_zero` from `TauCeti.Algebra.Group.Hom.Avoidance`.
 This supplies directions in an integral lattice transverse to finitely many cells.
 
 Over an infinite field `k`, finitely many families `a : σ → M` in a `k`-module, with `σ` finite,
