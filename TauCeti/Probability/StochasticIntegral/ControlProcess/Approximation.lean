@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Measure
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Time
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Probability.Process.SimpleProcess.Approximation
@@ -241,9 +241,9 @@ theorem isFiniteMeasure_controlMeasure_controlTime [IsFiniteMeasure P]
     (ae_of_all _ (hA.nonneg ⊥)) (ae_of_all _ (leftValue_controlTime_le A V k))).trans_lt
       (by finiteness)⟩
 
-/-- The integral of `‖U‖²` for the control measure at a localizing time is the squared control
-seminorm of `U` there. The process `U` need not be predictable: only its norm has to be almost
-everywhere measurable for the control measure. -/
+/-- For an s-finite measure `P`, the integral of `‖U‖²` for the control measure at a localizing time
+is the squared control seminorm of `U` there. The process `U` need not be predictable: only its norm
+has to be almost everywhere measurable for the control measure. -/
 theorem lintegral_controlMeasure_controlTime_eq [SFinite P] (hA : B.IsControlProcess X A 𝓕 P)
     (hV : IsControlIntegrable 𝓕 A V) {H : Type*} [ENorm H] {U : ι → Ω → H} (k : ℕ)
     (hU : AEMeasurable (fun q : ι × Ω ↦ ‖U q.1 q.2‖ₑ)
@@ -267,8 +267,8 @@ theorem exists_isApproxSeq [IsFiniteMeasure P] (hA : B.IsControlProcess X A 𝓕
     rw [hA.lintegral_controlMeasure_controlTime_eq hV k
       hV.isStronglyPredictable.measurable_eNorm.aemeasurable]
     exact (P.controlNormSq_controlTime_le A V k).trans_lt (by finiteness)
-  obtain ⟨W, hW⟩ := hV.isStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le hV_lt
-    (ε := fun n ↦ 4⁻¹ ^ n) fun n ↦ by simp
+  obtain ⟨W, hW⟩ := SimpleProcess.exists_seq_forall_lintegral_sub_le (V := fun _ ↦ V)
+    (fun _ ↦ hV.isStronglyPredictable) (fun _ ↦ hV_lt) (ε := fun n ↦ 4⁻¹ ^ n) fun n ↦ by simp
   refine ⟨W, hV, hA, fun k ↦ ?_⟩
   obtain ⟨C, hC, hCW⟩ := hW k
   exact ⟨C, hC, fun n ↦ (hA.lintegral_controlMeasure_controlTime_eq hV k
@@ -286,58 +286,57 @@ theorem exists_seq_tsum_controlNormSq_sub_ne_top [IsFiniteMeasure P]
     ∃ W : ℕ → SimpleProcess E 𝓕, ∀ k, ∑' n,
       P.controlNormSq A (controlTime A (0 : ι → Ω → E) k) (⇑(W n) - U n) ≠ ∞ := by
   have h_fin (k : ℕ) := hA.isFiniteMeasure_controlMeasure_controlTime (.zero (E := E)) k
-  obtain ⟨W, hW⟩ := SimpleProcess.exists_seq_forall_eLpNorm_sub_le
-    (ν := fun k ↦ P.controlMeasure A (controlTime A (0 : ι → Ω → E) k)) one_le_two
-    ENNReal.ofNat_ne_top hU (fun n k ↦
-      let ⟨C, hC⟩ := hU_le n
-      .of_bound ((hU n).stronglyMeasurable_uncurry.mono
-        𝓕.predictable_le_prod).aestronglyMeasurable C (ae_of_all _ fun q ↦ hC q.1 q.2))
-    (ε := fun n ↦ 2⁻¹ ^ n) (by simp)
+  have hU_lt (n k : ℕ) :
+      ∫⁻ q, ‖U n q.1 q.2‖ₑ ^ 2 ∂P.controlMeasure A (controlTime A (0 : ι → Ω → E) k) < ∞ := by
+    obtain ⟨C, hC⟩ := hU_le n
+    have hm : AEStronglyMeasurable (uncurry (U n))
+        (P.controlMeasure A (controlTime A (0 : ι → Ω → E) k)) :=
+      ((hU n).stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable
+    exact hm.memLp_two_iff_lintegral_enorm_sq_lt_top.1
+      (.of_bound hm C (ae_of_all _ fun q ↦ hC q.1 q.2))
+  obtain ⟨W, hW⟩ := SimpleProcess.exists_seq_forall_lintegral_sub_le
+    (ν := fun k ↦ P.controlMeasure A (controlTime A (0 : ι → Ω → E) k)) hU hU_lt
+    (ε := fun n ↦ 4⁻¹ ^ n) fun n ↦ by simp
   refine ⟨W, fun k ↦ ?_⟩
   obtain ⟨C, hC, hCW⟩ := hW k
-  have h_pred (n : ℕ) : IsStronglyPredictable 𝓕 (⇑(W n) - U n) :=
-    (W n).isStronglyPredictable.sub (hU n)
-  refine ne_top_of_le_ne_top (b := ∑' n : ℕ, C ^ 2 * 4⁻¹ ^ n) ?_ (tsum_le_tsum fun n ↦ ?_)
+  refine ne_top_of_le_ne_top (b := ∑' n : ℕ, C * 4⁻¹ ^ n) ?_ (tsum_le_tsum fun n ↦ ?_)
   · rw [ENNReal.tsum_mul_left]
-    exact ENNReal.mul_ne_top (by finiteness) (tsum_geometric_lt_top.2 (by norm_num)).ne
-  · have h_pow : ((2⁻¹ : ℝ≥0∞) ^ n) ^ 2 = 4⁻¹ ^ n := by
-      rw [pow_right_comm (2⁻¹ : ℝ≥0∞) n 2, ← ENNReal.inv_pow]
-      norm_num
-    rw [← hA.lintegral_controlMeasure_controlTime_eq .zero k
-      (h_pred n).measurable_eNorm.aemeasurable, ← h_pow, ← mul_pow]
-    refine le_trans ?_ (pow_le_pow_left₀ zero_le (hCW n) 2)
-    exact (eLpNorm_two_sq_eq_lintegral ((h_pred n).stronglyMeasurable_uncurry.mono
-      𝓕.predictable_le_prod).aestronglyMeasurable).ge
+    exact ENNReal.mul_ne_top hC (tsum_geometric_lt_top.2 (by norm_num)).ne
+  · rw [← hA.lintegral_controlMeasure_controlTime_eq .zero k
+      ((W n).isStronglyPredictable.sub (hU n)).measurable_eNorm.aemeasurable]
+    exact hCW n
 
 /-- For a finite measure, let `V` be integrable with respect to a control process `A` of `X`, and
-let the processes `U n → V` satisfy `‖U n - V‖ ≤ ‖V‖`, for instance truncations of `V`. If the
-squared control seminorms of `W n - U n` tend to `0` at a measurable random time `ρ`, then those of
-`W n - V` tend to `0` at the minimum of `ρ` and of a localizing time of `V`. The processes `U n` and
-`W n` need not be predictable: only the norms of `U n - V` and `W n - U n` have to be jointly
-measurable. -/
+let the processes `U n` tend to `V` along a countably generated filter, with eventually
+`‖U n - V‖ ≤ ‖V‖`, both almost everywhere for the control measure at the `k`-th localizing time of
+`V`; for instance, the `U n` are truncations of `V`. If the squared control seminorms of `W n - U n`
+tend to `0` at a measurable random time `ρ`, then those of `W n - V` tend to `0` at the minimum of
+`ρ` and of that localizing time. The processes `U n` and `W n` need not be predictable: only the
+norms of `U n - V` and `W n - U n` have to be jointly measurable. -/
 theorem tendsto_controlNormSq_min_controlTime_sub [IsFiniteMeasure P]
-    (hA : B.IsControlProcess X A 𝓕 P) (hV : IsControlIntegrable 𝓕 A V) {U W : ℕ → ι → Ω → E}
+    (hA : B.IsControlProcess X A 𝓕 P) (hV : IsControlIntegrable 𝓕 A V) {κ : Type*} {l : Filter κ}
+    [l.IsCountablyGenerated] {U W : κ → ι → Ω → E} (k : ℕ)
     (hUV_meas : ∀ n, Measurable fun p : ι × Ω ↦ ‖(U n - V) p.1 p.2‖ₑ)
-    (hUV : ∀ n t ω, ‖U n t ω - V t ω‖ ≤ ‖V t ω‖)
-    (h_lim : ∀ t ω, Tendsto (U · t ω) atTop (𝓝 (V t ω)))
+    (hUV : ∀ᶠ n in l, ∀ᵐ q ∂P.controlMeasure A (controlTime A V k),
+      ‖U n q.1 q.2 - V q.1 q.2‖ ≤ ‖V q.1 q.2‖)
+    (h_lim : ∀ᵐ q ∂P.controlMeasure A (controlTime A V k),
+      Tendsto (U · q.1 q.2) l (𝓝 (V q.1 q.2)))
     (hWU_meas : ∀ n, Measurable fun p : ι × Ω ↦ ‖(W n - U n) p.1 p.2‖ₑ)
     {ρ : Ω → WithTop ι} (hρ : Measurable ρ)
-    (hWU : Tendsto (fun n ↦ P.controlNormSq A ρ (W n - U n)) atTop (𝓝 0)) (k : ℕ) :
+    (hWU : Tendsto (fun n ↦ P.controlNormSq A ρ (W n - U n)) l (𝓝 0)) :
     Tendsto (fun n ↦ P.controlNormSq A (fun ω ↦ min (ρ ω) (controlTime A V k ω)) (W n - V))
-      atTop (𝓝 0) := by
+      l (𝓝 0) := by
   -- `U n - V` tends to `0` at the localizing time of `V`, by dominated convergence
-  have h_UV : Tendsto (fun n ↦ P.controlNormSq A (controlTime A V k) (U n - V)) atTop (𝓝 0) := by
+  have h_UV : Tendsto (fun n ↦ P.controlNormSq A (controlTime A V k) (U n - V)) l (𝓝 0) := by
     refine Tendsto.congr (fun n ↦ hA.lintegral_controlMeasure_controlTime_eq hV k
       (hUV_meas n).aemeasurable) ?_
     refine tendsto_lintegral_eNorm_sq_of_dominated_convergence (φ := fun q ↦ ‖V q.1 q.2‖) ?_
-      (.of_forall fun n ↦ ((hUV_meas n).pow_const 2).aemeasurable)
-      (.of_forall fun n ↦ ae_of_all _ fun q ↦ ?_)
-      (ae_of_all _ fun q ↦ by simpa using (h_lim q.1 q.2).sub_const (V q.1 q.2))
-    · simp only [eNorm_norm]
-      rw [hA.lintegral_controlMeasure_controlTime_eq hV k
-        hV.isStronglyPredictable.measurable_eNorm.aemeasurable]
-      exact ne_top_of_le_ne_top (by finiteness) (P.controlNormSq_controlTime_le A V k)
-    · simpa using hUV n q.1 q.2
+      (.of_forall fun n ↦ ((hUV_meas n).pow_const 2).aemeasurable) hUV
+      (h_lim.mono fun q hq ↦ by simpa using hq.sub_const (V q.1 q.2))
+    simp only [eNorm_norm]
+    rw [hA.lintegral_controlMeasure_controlTime_eq hV k
+      hV.isStronglyPredictable.measurable_eNorm.aemeasurable]
+    exact ne_top_of_le_ne_top (by finiteness) (P.controlNormSq_controlTime_le A V k)
   simpa only [sub_add_sub_cancel] using P.tendsto_controlNormSq_add
     hA.measurable_stieltjesMeasureOfMono (hρ.min (hA.isStoppingTime_controlTime hV k).measurable')
     hWU_meas hUV_meas

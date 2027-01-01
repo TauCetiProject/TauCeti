@@ -20,8 +20,9 @@ predictable process `V` are available: the stochastic integral `ContinuousLinear
 an almost sure limit of elementary integrals of simple processes, and the Stieltjes integral process
 `ContinuousLinearMap.stieltjesIntegralProcess`, defined path by path. This file proves that, for a
 finite measure, they are indistinguishable whenever both exist, that is, when `V` is `X`-integrable
-and Stieltjes integrable against `X`. The completeness of `G` is needed: otherwise the Stieltjes
-integral is `0` by convention, while the elementary integrals of simple processes are not.
+and almost surely its path is integrable for the path of `X`. The completeness of `G` is needed:
+otherwise the Stieltjes integral is `0` by convention, while the elementary integrals of simple
+processes are not.
 
 An `X`-integrable process need not be Stieltjes integrable against `X`: if `X` is also a martingale,
 the stochastic integral can exist thanks to cancellations between its jumps. Both integrals exist if
@@ -104,13 +105,15 @@ variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTo
   [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedSpace ℝ G] {B : E →L[ℝ] F →L[ℝ] G}
 
 /-- On a path, let `U n → V` with `‖U n‖ ≤ ‖V‖`, where the `U n` have strongly measurable paths and
-`V` is Stieltjes integrable against `X`, and let `A` dominate `‖B‖ |X|` together with its Stieltjes
+the path of `V` is integrable, up to every time, for the variation of the Stieltjes measure of the
+path of `X`, and let `A` dominate `‖B‖ |X|` together with its Stieltjes
 measure. If the simple processes `W n` satisfy `A_{τ-} ∫_{(⊥, τ)} ‖W n - U n‖² dA → 0`, then their
 elementary integrals converge to the Stieltjes integral of `V` at every time `t < τ`. -/
 private theorem HasFiniteVariation.tendsto_integral_apply [CompleteSpace G]
-    (hX : HasFiniteVariation X) (hVX : StieltjesIntegrable V X) {U : ℕ → ι → Ω → E}
+    (hX : HasFiniteVariation X) {ω : Ω}
+    (hVX : ∀ s, (stieltjesMeasureIic (X · ω) s).Integrable (V · ω)) {U : ℕ → ι → Ω → E}
     (hU : ∀ n ω, StronglyMeasurable (U n · ω)) (hU_le : ∀ n t ω, ‖U n t ω‖ ≤ ‖V t ω‖)
-    {ω : Ω} (hU_lim : ∀ t, Tendsto (U · t ω) atTop (𝓝 (V t ω))) {W : ℕ → SimpleProcess E 𝓕}
+    (hU_lim : ∀ t, Tendsto (U · t ω) atTop (𝓝 (V t ω))) {W : ℕ → SimpleProcess E 𝓕}
     {A : ι → Ω → ℝ} (hA : ∀ s, ‖B‖ * TauCeti.variationProcess X ⊥ s ω ≤ A s ω)
     (hdA : stieltjesMeasureOfMono (fun s ↦ ‖B‖ * TauCeti.variationProcess X ⊥ s ω) ≤
       stieltjesMeasureOfMono (A · ω)) {τ : Ω → WithTop ι} {t : ι} (ht : (t : WithTop ι) < τ ω)
@@ -118,7 +121,8 @@ private theorem HasFiniteVariation.tendsto_integral_apply [CompleteSpace G]
       ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, ‖(⇑(W n) - U n) s ω‖ₑ ^ 2
         ∂stieltjesMeasureOfMono (A · ω)) atTop (𝓝 0)) :
     Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (B.stieltjesIntegralProcess V X t ω)) := by
-  have hUX (n : ℕ) : StieltjesIntegrable (U n) X := hVX.mono (hU n) (hU_le n)
+  have hUX (n : ℕ) (s : ι) : (stieltjesMeasureIic (X · ω) s).Integrable (U n · ω) :=
+    (hVX s).norm.mono' (hU n ω).aestronglyMeasurable (ae_of_all _ fun r ↦ hU_le n r ω)
   -- the integrals of `W n - U n` tend to `0` by the control inequality
   have h₁ : Tendsto (fun n ↦ B.stieltjesIntegralProcess (⇑(W n) - U n) X t ω) atTop (𝓝 0) := by
     rw [tendsto_zero_iff_eNorm_tendsto_zero, ← ENNReal.tendsto_pow_nhds_zero_iff two_ne_zero]
@@ -130,20 +134,26 @@ private theorem HasFiniteVariation.tendsto_integral_apply [CompleteSpace G]
       (𝓝 (B.stieltjesIntegralProcess V X t ω)) :=
     (hX.tendstoUniformlyOn_stieltjesIntegralProcess (T := t) (fun s ↦ ‖V s ω‖)
       (.of_forall fun n ↦ (hU n ω).aestronglyMeasurable)
-      (.of_forall fun n ↦ ae_of_all _ fun s ↦ hU_le n s ω) (stieltjesIntegrable_iff.1 hVX ω t).norm
+      (.of_forall fun n ↦ ae_of_all _ fun s ↦ hU_le n s ω) (hVX t).norm
       (ae_of_all _ hU_lim)).tendsto_at self_mem_Iic
-  simpa only [stieltjesIntegralProcess_sub_left ((W _).stieltjesIntegrable X) (hUX _),
-    hX.stieltjesIntegralProcess_simpleProcess, Pi.sub_apply, sub_add_cancel, zero_add]
+  have h_sub (n : ℕ) : B.stieltjesIntegralProcess (⇑(W n) - U n) X t ω =
+      B.stieltjesIntegralProcess (W n) X t ω - B.stieltjesIntegralProcess (U n) X t ω := by
+    simp only [stieltjesIntegralProcess_apply]
+    exact stieltjesIntegral_sub (stieltjesIntegrable_iff.1 ((W n).stieltjesIntegrable X) ω t)
+      (hUX n t)
+  simpa only [h_sub, hX.stieltjesIntegralProcess_simpleProcess, sub_add_cancel, zero_add]
     using h₁.add h₂
 
 /-- **The stochastic integral against a process of finite variation is the Stieltjes integral.** For
 a finite measure, let `X` be strongly adapted with finite variation, and let `V` be `X`-integrable
-and Stieltjes integrable against `X`. If the space `F` of values of `X` and the space `G` of values
-of the integral are complete, then the stochastic integral of `V` against `X` is indistinguishable
-from the integral defined path by path. -/
+and such that almost surely the path of `V` is integrable, up to every time, for the variation of
+the Stieltjes measure of the path of `X`. If the space `F` of values of `X` and the space `G` of
+values of the integral are complete, then the stochastic integral of `V` against `X` is
+indistinguishable from the integral defined path by path. -/
 theorem HasFiniteVariation.stochIntegral_indist_stieltjesIntegralProcess [CompleteSpace G]
     [IsFiniteMeasure P] (hX : HasFiniteVariation X) (hX_adapted : StronglyAdapted 𝓕 X)
-    (hV : B.IsStochIntegrable V X 𝓕 P) (hVX : StieltjesIntegrable V X) :
+    (hV : B.IsStochIntegrable V X 𝓕 P)
+    (hVX : ∀ᵐ ω ∂P, ∀ t, (stieltjesMeasureIic (X · ω) t).Integrable (V · ω)) :
     B.stochIntegral V X 𝓕 P ≡ᵐ[P] B.stieltjesIntegralProcess V X := by
   obtain ⟨A₀, hA₀, hV₀⟩ := isStochIntegrable_iff.1 hV
   have hA₁ := hX.isControlProcess hX_adapted B P
@@ -170,10 +180,11 @@ theorem HasFiniteVariation.stochIntegral_indist_stieltjesIntegralProcess [Comple
       (eventually_lt_controlTime (hA₀.monotone ω) (hV₀.lintegral_ne_top ω) t)).exists
     exact ⟨k, lt_min hk hk'⟩
   · -- the simple processes approximate `V` for the control process `A₀`
-    refine hA₀.tendsto_controlNormSq_min_controlTime_sub hV₀
+    refine hA₀.tendsto_controlNormSq_min_controlTime_sub hV₀ k
       (fun n ↦ ((hU n).sub hV₀.isStronglyPredictable).measurable_eNorm)
-      (fun n t ω ↦ by obtain h | h := hUV n t ω <;> simp [h]) hU_lim
-      (fun n ↦ ((W n).isStronglyPredictable.sub (hU n)).measurable_eNorm) (hρ k).measurable' ?_ k
+      (.of_forall fun n ↦ ae_of_all _ fun q ↦ by obtain h | h := hUV n q.1 q.2 <;> simp [h])
+      (ae_of_all _ fun q ↦ hU_lim q.1 q.2)
+      (fun n ↦ ((W n).isStronglyPredictable.sub (hU n)).measurable_eNorm) (hρ k).measurable' ?_
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (ENNReal.tendsto_atTop_zero_of_tsum_ne_top (hW k)) (fun _ ↦ zero_le) fun n ↦
         Measure.controlNormSq_le_of_le
@@ -183,9 +194,9 @@ theorem HasFiniteVariation.stochIntegral_indist_stieltjesIntegralProcess [Comple
     filter_upwards [ae_all_iff.2 fun k ↦ Measure.ae_tendsto_of_tsum_controlNormSq_ne_top
       (fun t ↦ (hA.adapted t).mono (𝓕.le t) le_rfl) hA.monotone hA.isRightContinuous
       (hρ k).measurable' (fun n ↦ ((W n).isStronglyPredictable.sub (hU n)).measurable_eNorm)
-      (hW k)] with ω hω t
+      (hW k), hVX] with ω hω hVXω t
     obtain ⟨k, hk⟩ := (hρ_lt ω t).exists
-    exact hX.tendsto_integral_apply hVX (fun n _ ↦ (hU n).stronglyMeasurable_path) hU_le
+    exact hX.tendsto_integral_apply hVXω (fun n _ ↦ (hU n).stronglyMeasurable_path) hU_le
       (hU_lim · ω) (fun s ↦ le_add_of_nonneg_left (hA₀.nonneg s ω))
       (h_dA ω ▸ Measure.le_add_left le_rfl) hk (hω k)
 
@@ -198,7 +209,8 @@ theorem HasFiniteVariation.stochIntegral_indist_of_isControlIntegrable [Complete
     (hV : IsControlIntegrable 𝓕 (TauCeti.variationProcess X ⊥) V) :
     B.stochIntegral V X 𝓕 P ≡ᵐ[P] B.stieltjesIntegralProcess V X :=
   hX.stochIntegral_indist_stieltjesIntegralProcess hX_adapted
-    (hX.isStochIntegrable hX_adapted hV B P) (hX.stieltjesIntegrable_of_isControlIntegrable hV)
+    (hX.isStochIntegrable hX_adapted hV B P)
+    (ae_of_all _ (stieltjesIntegrable_iff.1 (hX.stieltjesIntegrable_of_isControlIntegrable hV)))
 
 /-- For a finite measure and complete spaces `F` and `G`, the `G`-valued stochastic integral of a
 predictable process with paths bounded on each interval `[⊥, t]`, against a strongly adapted

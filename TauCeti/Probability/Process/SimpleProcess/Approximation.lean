@@ -29,8 +29,8 @@ of a localizing sequence, and one sequence of simple processes serves all these 
 
 * `TauCeti.SimpleProcess.exists_seq_forall_eLpNorm_sub_le`: approximation of a sequence of processes
   at a prescribed rate in all the spaces `Lᵖ(ν k)`.
-* `MeasureTheory.IsStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le`: the case
-  `p = 2`, with the integrals `∫ ‖W n - V‖² dν k`.
+* `TauCeti.SimpleProcess.exists_seq_forall_lintegral_sub_le`: the case `p = 2`, with the integrals
+  `∫ ‖W n - V n‖² dν k`.
 * `TauCeti.SimpleProcess.exists_seq_forall_tsum_eLpNorm_sub_ne_top`: approximation with summable
   errors.
 
@@ -78,26 +78,26 @@ theorem exists_seq_forall_eLpNorm_sub_le {p : ℝ≥0∞} (hp_one : 1 ≤ p) (hp
   rw [eLpNorm_sub_comm]
   exact (eLpNorm_le_of_measure_le_smul hck).trans (mul_le_mul_right (hW n).le _)
 
-/-- A strongly predictable process `V` with `∫ ‖V‖² dν k < ∞` for countably many finite measures
-`ν k` is approximated by a sequence of simple processes `W n` such that `∫ ‖W n - V‖² dν k` is at
-most `C k * ε n` for every `k` and `n`, with finite constants `C k`, for any prescribed positive
-sequence `ε`. In particular these integrals tend to zero for every `k` if `ε` does. -/
-theorem _root_.MeasureTheory.IsStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le
-    (hV : IsStronglyPredictable 𝓕 V)
-    (hV_lt : ∀ k, ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂ν k < ∞) {ε : ℕ → ℝ≥0∞} (hε : ∀ n, ε n ≠ 0) :
+/-- Strongly predictable processes `V n` with `∫ ‖V n‖² dν k < ∞` for countably many finite
+measures `ν k` are approximated by simple processes `W n` such that `∫ ‖W n - V n‖² dν k` is at most
+`C k * ε n` for every `k` and `n`, with finite constants `C k`, for any prescribed positive sequence
+`ε`. In particular these integrals tend to zero for every `k` if `ε` does. -/
+theorem exists_seq_forall_lintegral_sub_le {V : ℕ → ι → Ω → E}
+    (hV : ∀ n, IsStronglyPredictable 𝓕 (V n))
+    (hV_lt : ∀ n k, ∫⁻ q, ‖V n q.1 q.2‖ₑ ^ 2 ∂ν k < ∞) {ε : ℕ → ℝ≥0∞} (hε : ∀ n, ε n ≠ 0) :
     ∃ W : ℕ → SimpleProcess E 𝓕, ∀ k, ∃ C : ℝ≥0∞, C ≠ ∞ ∧
-      ∀ n, ∫⁻ q, ‖W n q.1 q.2 - V q.1 q.2‖ₑ ^ 2 ∂ν k ≤ C * ε n := by
-  have hVm (k : κ) : AEStronglyMeasurable (uncurry V) (ν k) :=
-    (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable
+      ∀ n, ∫⁻ q, ‖W n q.1 q.2 - V n q.1 q.2‖ₑ ^ 2 ∂ν k ≤ C * ε n := by
+  have hVm (n : ℕ) (k : κ) : AEStronglyMeasurable (uncurry (V n)) (ν k) :=
+    ((hV n).stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable
   obtain ⟨W, hW⟩ := exists_seq_forall_eLpNorm_sub_le (ν := ν) (ε := fun n ↦ ε n ^ ((2 : ℕ)⁻¹ : ℝ))
-    one_le_two ENNReal.ofNat_ne_top (fun _ ↦ hV)
-    (fun _ k ↦ (hVm k).memLp_two_iff_lintegral_enorm_sq_lt_top.2 (hV_lt k)) (by simp [hε])
+    one_le_two ENNReal.ofNat_ne_top hV
+    (fun n k ↦ (hVm n k).memLp_two_iff_lintegral_enorm_sq_lt_top.2 (hV_lt n k)) (by simp [hε])
   refine ⟨W, fun k ↦ ?_⟩
   obtain ⟨C, hC, hCW⟩ := hW k
   refine ⟨C ^ 2, ENNReal.pow_ne_top hC, fun n ↦ ?_⟩
   have h := pow_le_pow_left₀ zero_le (hCW n) 2
   rw [mul_pow, ENNReal.rpow_inv_natCast_pow two_ne_zero,
-    eLpNorm_two_sq_eq_lintegral (((W n).memLp 2 (ν k)).aestronglyMeasurable.sub (hVm k))] at h
+    eLpNorm_two_sq_eq_lintegral (((W n).memLp 2 (ν k)).aestronglyMeasurable.sub (hVm n k))] at h
   simpa only [Pi.sub_apply, uncurry_def] using h
 
 /-- A strongly predictable process `V` which is in `Lᵖ(ν k)` for countably many finite measures

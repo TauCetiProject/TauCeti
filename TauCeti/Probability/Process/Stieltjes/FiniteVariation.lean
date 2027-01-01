@@ -163,20 +163,26 @@ theorem const_smul {𝕜 : Type*} [NormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 
     (hV : StieltjesIntegrable V A) (c : 𝕜) : StieltjesIntegrable (c • V) A :=
   fun ω t ↦ (hV ω t).smul c
 
-/-- A process with strongly measurable paths, whose norm is at most a constant multiple of the norm
-of a Stieltjes integrable process, is Stieltjes integrable. -/
+/-- Let `V` be Stieltjes integrable against `A`. A process `U` is Stieltjes integrable against `A`
+if, for the variation of the Stieltjes measure of each path of `A` up to each time, the path of `U`
+is almost everywhere strongly measurable and its norm is almost everywhere at most a constant
+multiple of the norm of the path of `V`. -/
 theorem of_le_mul {E' : Type*} [NormedAddCommGroup E'] {U : ι → Ω → E'} {c : ℝ}
-    (hV : StieltjesIntegrable V A) (hU : ∀ ω, StronglyMeasurable (U · ω))
-    (h : ∀ t ω, ‖U t ω‖ ≤ c * ‖V t ω‖) : StieltjesIntegrable U A :=
-  fun ω t ↦ ((hV ω t).norm.const_mul c).mono' (hU ω).aestronglyMeasurable
-    (ae_of_all _ fun s ↦ h s ω)
-
-/-- A process with strongly measurable paths, whose norm is at most the norm of a Stieltjes
-integrable process, is Stieltjes integrable. -/
-theorem mono {E' : Type*} [NormedAddCommGroup E'] {U : ι → Ω → E'} (hV : StieltjesIntegrable V A)
-    (hU : ∀ ω, StronglyMeasurable (U · ω)) (h : ∀ t ω, ‖U t ω‖ ≤ ‖V t ω‖) :
+    (hV : StieltjesIntegrable V A)
+    (hU : ∀ ω t, AEStronglyMeasurable (U · ω) (stieltjesMeasureIic (A · ω) t).variation)
+    (h : ∀ ω t, ∀ᵐ s ∂(stieltjesMeasureIic (A · ω) t).variation, ‖U s ω‖ ≤ c * ‖V s ω‖) :
     StieltjesIntegrable U A :=
-  hV.of_le_mul (c := 1) hU fun t ω ↦ (h t ω).trans_eq (one_mul _).symm
+  fun ω t ↦ ((hV ω t).norm.const_mul c).mono' (hU ω t) (h ω t)
+
+/-- Let `V` be Stieltjes integrable against `A`. A process `U` is Stieltjes integrable against `A`
+if, for the variation of the Stieltjes measure of each path of `A` up to each time, the path of `U`
+is almost everywhere strongly measurable and its norm is almost everywhere at most the norm of the
+path of `V`. -/
+theorem mono {E' : Type*} [NormedAddCommGroup E'] {U : ι → Ω → E'} (hV : StieltjesIntegrable V A)
+    (hU : ∀ ω t, AEStronglyMeasurable (U · ω) (stieltjesMeasureIic (A · ω) t).variation)
+    (h : ∀ ω t, ∀ᵐ s ∂(stieltjesMeasureIic (A · ω) t).variation, ‖U s ω‖ ≤ ‖V s ω‖) :
+    StieltjesIntegrable U A :=
+  hV.of_le_mul (c := 1) hU fun ω t ↦ (h ω t).mono fun _ hs ↦ hs.trans_eq (one_mul _).symm
 
 /-- A process which is Stieltjes integrable against two processes with paths of locally bounded
 variation is Stieltjes integrable against their sum. -/

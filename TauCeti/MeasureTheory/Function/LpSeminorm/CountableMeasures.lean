@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Topology.Metrizable.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.Data.ENNReal.CountableDomination
 
 /-!
 # A common dominating measure for countably many finite measures
@@ -50,29 +51,6 @@ namespace TauCeti
 variable {α ε κ κ' : Type*} {mα : MeasurableSpace α} [TopologicalSpace ε]
   [TopologicalSpace.PseudoMetrizableSpace ε] [ENorm ε] [Countable κ] [Countable κ'] {p : ℝ≥0∞}
 
-/-- Countably many finite functions `a n` on a countable type are all dominated by a single finite
-function `w`, up to finite constants which depend on `n`. -/
-private theorem exists_ne_top_forall_le_mul {a : κ' → κ → ℝ≥0∞} (ha : ∀ n k, a n k ≠ ∞) :
-    ∃ w : κ → ℝ≥0∞, (∀ k, w k ≠ ∞) ∧ ∀ n, ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ k, a n k ≤ C * w k := by
-  obtain ⟨e, he⟩ := Countable.exists_injective_nat κ
-  obtain ⟨e', he'⟩ := Countable.exists_injective_nat κ'
-  -- `w k` bounds `a n k` for the finitely many `n` coded before `k`; for a given `n`, only
-  -- finitely many `k` are left
-  have hs (k : κ) : {n | e' n ≤ e k}.Finite := (Set.finite_Iic (e k)).preimage he'.injOn
-  have ht (n : κ') : {k | e k ≤ e' n}.Finite := (Set.finite_Iic (e' n)).preimage he.injOn
-  refine ⟨fun k ↦ 1 + ∑ n ∈ (hs k).toFinset, a n k,
-    fun k ↦ ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, ENNReal.sum_ne_top.2 fun n _ ↦ ha n k⟩,
-    fun n ↦ ⟨1 + ∑ k ∈ (ht n).toFinset, a n k,
-      ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, ENNReal.sum_ne_top.2 fun k _ ↦ ha n k⟩,
-      fun k ↦ ?_⟩⟩
-  rcases le_total (e' n) (e k) with h | h
-  · have hn : a n k ≤ ∑ m ∈ (hs k).toFinset, a m k :=
-      Finset.single_le_sum (f := fun m ↦ a m k) (fun _ _ ↦ zero_le) ((hs k).mem_toFinset.2 h)
-    exact (hn.trans le_add_self).trans (le_mul_of_one_le_left zero_le le_self_add)
-  · have hk : a n k ≤ ∑ j ∈ (ht n).toFinset, a n j :=
-      Finset.single_le_sum (fun _ _ ↦ zero_le) ((ht n).mem_toFinset.2 h)
-    exact (hk.trans le_add_self).trans (le_mul_of_one_le_right zero_le le_self_add)
-
 /-- **A common dominating measure.** If countably many functions `f n` are in `Lᵖ(ν k)` for
 countably many finite measures `ν k`, `p < ∞`, then there is a finite measure `μ` such that every
 `f n` is in `Lᵖ(μ)` and every `ν k` is at most a finite multiple of `μ`. -/
@@ -84,7 +62,7 @@ theorem exists_isFiniteMeasure_memLp_forall_le_smul (hp : p ≠ ∞) {ν : κ �
     rcases eq_or_ne p 0 with rfl | hp0
     · simp
     · exact (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp (hf n k).eLpNorm_lt_top).ne
-  obtain ⟨w, hw, hw_le⟩ := exists_ne_top_forall_le_mul h_int
+  obtain ⟨w, hw, hw_le⟩ := ENNReal.exists_ne_top_forall_le_mul h_int
   -- The weights `δ k` make the masses and the integrals of `‖f n‖ᵖ` summable.
   obtain ⟨δ, hδ, hδ_sum⟩ := ENNReal.exists_pos_tsum_mul_lt_of_countable one_ne_zero
     (fun k ↦ ν k Set.univ + w k) fun k ↦ ENNReal.add_ne_top.2 ⟨measure_ne_top _ _, hw k⟩
