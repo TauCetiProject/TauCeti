@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 public import TauCeti.Topology.Algebra.PointTopology.LeftLogDeriv
 public import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Manifold
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 
 /-!
 # The pullback of an invariant top form along a family of points
@@ -21,7 +22,9 @@ Let `ψ` be a map from `K^d` to `G(K) = WithConv (H →ₐ[k] K)` with different
 pullback of `η` along `ψ` is `f dx₁ ∧ ⋯ ∧ dx_d`, where `f x` is the value of `η` on the `d` tangent
 vectors `(ψ⁻¹ ∂ψ/∂xⱼ)(x)` at the identity (`TauCeti.PointTopology.pullbackCoeff`). Since these
 vectors do not change when `ψ` is translated on the left by a point, neither does `f`
-(`TauCeti.PointTopology.pullbackCoeff_const_mul`).
+(`TauCeti.PointTopology.pullbackCoeff_const_mul`). Under a change of parameters it is multiplied by
+the Jacobian determinant (`TauCeti.PointTopology.pullbackCoeff_comp`), and it is analytic where the
+evaluations of `ψ` are (`TauCeti.PointTopology.analyticAt_pullbackCoeff`).
 
 Functions `t₁, …, t_d ∈ H` are coordinates on `G` near the identity if their classes `dtᵢ` are a
 basis of the cotangent space. In these coordinates the derivative at `x` of `z ↦ (ψ x)⁻¹ * ψ z` is
@@ -40,7 +43,7 @@ nonzero form does not vanish (`TauCeti.PointTopology.pullbackCoeff_symm_ne_zero`
 
 public section
 
-open WithConv
+open Topology WithConv
 open TauCeti.Bialgebra (CotangentSpace TopFormLine cotangentMap)
 open scoped TauCeti.PointTopology
 
@@ -98,6 +101,11 @@ theorem pullbackCoeff_const_mul (η : TopFormLine k H) (g : WithConv (H →ₐ[k
   ext x
   simp only [pullbackCoeff_apply, leftLogDeriv_const_mul]
 
+/-- The coefficient of the pullback at `x` depends only on the germ of `ψ` at `x`. -/
+theorem pullbackCoeff_congr (η : TopFormLine k H) {ψ' : ModelSpace k H K → WithConv (H →ₐ[k] K)}
+    (h : ψ =ᶠ[𝓝 x] ψ') : pullbackCoeff η ψ x = pullbackCoeff η ψ' x := by
+  rw [pullbackCoeff_apply, pullbackCoeff_apply, leftLogDeriv_congr h]
+
 end Coefficient
 
 /-- The derivative at `x` of `z ↦ (ψ x)⁻¹ * ψ z` in the coordinates `t i` of the group, given by the
@@ -127,6 +135,36 @@ theorem pullbackCoeff_eq_mul_det_coordDeriv [Module.Finite k (CotangentSpace k H
     ← LinearMap.det_toMatrix']
   refine congrArg (_ * Matrix.det ·) (Matrix.ext fun i j ↦ ?_)
   rw [Matrix.of_apply, LinearMap.toMatrix'_apply, coordDeriv_apply, Function.comp_apply]
+
+/-- **Change of parameters.** The coefficient of the pullback of `η` along `ψ ∘ φ` is the
+coefficient along `ψ`, at the image point, times the Jacobian determinant of `φ`. -/
+theorem pullbackCoeff_comp [Module.Finite k (CotangentSpace k H)] (η : TopFormLine k H)
+    {φ : ModelSpace k H K → ModelSpace k H K} {φ' : ModelSpace k H K →L[K] ModelSpace k H K}
+    (hψ : ∀ h, DifferentiableAt K (fun z ↦ (ψ z).ofConv h) (φ x)) (hφ : HasFDerivAt φ φ' x) :
+    pullbackCoeff η (fun z ↦ ψ (φ z)) x =
+      pullbackCoeff η ψ (φ x) * LinearMap.det (φ' : ModelSpace k H K →ₗ[K] ModelSpace k H K) := by
+  obtain ⟨t, c, -, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  have h : coordDeriv t (fun z ↦ ψ (φ z)) x =
+      coordDeriv t ψ (φ x) ∘ₗ (φ' : ModelSpace k H K →ₗ[K] ModelSpace k H K) := by
+    ext1 v
+    ext i
+    simp [leftLogDeriv_comp hψ hφ]
+  rw [pullbackCoeff_eq_mul_det_coordDeriv hη, pullbackCoeff_eq_mul_det_coordDeriv hη, h,
+    LinearMap.det_comp, mul_assoc]
+
+/-- **The coefficient of the pullback is analytic** where the evaluations of `ψ` are, for a group of
+finite type. -/
+theorem analyticAt_pullbackCoeff [CompleteSpace K] [Algebra.FiniteType k H] (η : TopFormLine k H)
+    (hψ : ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) x) : AnalyticAt K (pullbackCoeff η ψ) x := by
+  obtain ⟨t, c, -, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  have h : pullbackCoeff η ψ =
+      fun z ↦ algebraMap k K c * (LinearMap.toMatrix' (coordDeriv t ψ z)).det := by
+    ext z
+    rw [pullbackCoeff_eq_mul_det_coordDeriv hη, LinearMap.det_toMatrix']
+  rw [h]
+  refine analyticAt_const.mul (AnalyticAt.matrix_det fun i j ↦ ?_)
+  simpa only [LinearMap.toMatrix'_apply, coordDeriv_apply] using
+    analyticAt_leftLogDeriv_apply hψ (Pi.single j 1) (cotangentMap k H (t i))
 
 /-- The map `coordDeriv t ψ x` is the derivative at `x` of `z ↦ (ψ x)⁻¹ * ψ z` in the coordinates
 `t i`. -/
@@ -168,11 +206,17 @@ theorem det_coordDeriv_symm_ne_zero (ht : LinearIndependent k (cotangentMap k H 
 theorem pullbackCoeff_symm_ne_zero {η : TopFormLine k H} (hη : η ≠ 0)
     (he : e ∈ atlas _ (WithConv (H →ₐ[k] K))) (hx : x ∈ e.target) :
     pullbackCoeff η e.symm x ≠ 0 := by
-  obtain ⟨t, c, ht, rfl⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  obtain ⟨t, c, ht, -, rfl⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   rw [pullbackCoeff_eq_mul_det_coordDeriv rfl]
   refine mul_ne_zero ((map_ne_zero _).2 ?_) (det_coordDeriv_symm_ne_zero ht he hx)
   rintro rfl
   exact hη (zero_smul _ _)
+
+/-- The coefficient of an invariant form in an analytic chart is continuous. -/
+theorem continuousOn_pullbackCoeff_symm (η : TopFormLine k H)
+    (he : e ∈ atlas _ (WithConv (H →ₐ[k] K))) : ContinuousOn (pullbackCoeff η e.symm) e.target :=
+  fun _ hx ↦ (analyticAt_pullbackCoeff η
+    (analyticAt_symm_ofConv_apply he hx)).continuousAt.continuousWithinAt
 
 end Chart
 

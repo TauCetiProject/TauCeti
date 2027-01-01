@@ -50,9 +50,9 @@ The formula in arbitrary coordinates is then a theorem. Let `ψ` be a map from a
 coefficient `f` of `ψ^* η = f dx₁ ∧ ⋯ ∧ dx_d` at `x` is the value of `η` on the `d` tangent vectors
 `(ψ⁻¹ ∂ψ/∂xⱼ)(x)` at the identity (`TauCeti.PointTopology.pullbackCoeff`), and if `ψ` is injective
 on `s` and `f` does not vanish there, then `|η|` restricted to `ψ(s)` is the image of `|f| dx` on
-`s` (`TauCeti.GaugeMeasure.map_restrict_chartMeasure_eq_restrict_gaugeMeasure`). Indeed `ψ` is the left
-translate by `ψ x` of the map `z ↦ (ψ x)⁻¹ * ψ z`, which takes the value `1` at `x`, and `|η|` is
-left-invariant. For a gauge form and the inverse of a chart in the analytic atlas of `G(K)` the
+`s` (`TauCeti.GaugeMeasure.map_restrict_chartMeasure_eq_restrict_gaugeMeasure`). Indeed `ψ` is the
+left translate by `ψ x` of the map `z ↦ (ψ x)⁻¹ * ψ z`, which takes the value `1` at `x`, and `|η|`
+is left-invariant. For a gauge form and the inverse of a chart in the analytic atlas of `G(K)` the
 coefficient never vanishes (`TauCeti.PointTopology.pullbackCoeff_symm_ne_zero`).
 
 The characteristic of `K` is arbitrary.
@@ -105,6 +105,15 @@ private def HasDensityNearOne (μ : Measure (WithConv (H →ₐ[k] K)))
   ∃ U ∈ 𝓝 (1 : WithConv (H →ₐ[k] K)), ∀ s ⊆ U, MeasurableSet s →
     μ s = a * (Measure.pi fun _ ↦ localAddHaar K) ((fun x i ↦ x.ofConv (t i)) '' s)
 
+/-- The property that defines the measure of a gauge form `η`: it is a left Haar measure, and near
+the identity it is `|c|_K dt₁ ⋯ dt_d` whenever `η = c • dt₁ ∧ ⋯ ∧ dt_d`. -/
+private def IsGaugeHaarMeasure [Module.Finite k (CotangentSpace k H)] (η : TopFormLine k H)
+    (μ : Measure (WithConv (H →ₐ[k] K))) : Prop :=
+  μ.IsHaarMeasure ∧ ∀ (t : Fin (Module.finrank k (CotangentSpace k H)) → H) (c : k),
+    LinearIndependent k (cotangentMap k H ∘ t) →
+    η = c • exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) →
+    HasDensityNearOne μ t ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞)
+
 end Density
 
 section Normed
@@ -137,11 +146,13 @@ private theorem exists_mem_nhds_image_coord (hψ : ∀ h, AnalyticAt K (fun z �
   let A := L.toContinuousLinearEquivOfDetNeZero hdet
   have hA : (A : ModelSpace k H K →L[K] ModelSpace k H K) = L :=
     L.coe_toContinuousLinearEquivOfDetNeZero hdet
+  have hA' : ⇑A = coordDeriv t ψ x := by
+    rw [← ContinuousLinearEquiv.coe_coe, hA, LinearMap.coe_toContinuousLinearMap']
   have h : HasStrictFDerivAt (fun z i ↦ ((ψ x)⁻¹ * ψ z).ofConv (t i))
       (A : ModelSpace k H K →L[K] ModelSpace k H K) x := hA ▸ hasStrictFDerivAt_coordDeriv hψ
   obtain ⟨V, hV, -, hinj, hVm⟩ := h.exists_mem_nhds_measure_image_eq_mul_of_isUltrametricDist
     (Measure.pi fun _ ↦ localAddHaar K) (Measure.pi fun _ ↦ localAddHaar K)
-    fun _ ↦ addHaar_image_linearMap_of_isNonarchimedeanLocalField _ (coordDeriv t ψ x) _
+    fun _ ↦ hA' ▸ addHaar_image_linearMap_of_isNonarchimedeanLocalField _ (coordDeriv t ψ x) _
   exact ⟨V, hV, hinj, hVm⟩
 
 /-- **The local formula in coordinates.** If `μ` is left-invariant and `a` times the volume in the
@@ -202,11 +213,7 @@ private theorem hasDensityNearOne_of_chart {μ : Measure (WithConv (H →ₐ[k] 
 /-- A gauge form has a Haar measure, over a normed local field. Any Haar measure is a multiple of
 the volume in a chart at the identity, and we rescale it by the coefficient of `η` in this chart. -/
 private theorem exists_isHaarMeasure_of_normed (η : TopFormLine k H) (hη : η ≠ 0) :
-    ∃ μ : Measure (WithConv (H →ₐ[k] K)), μ.IsHaarMeasure ∧
-      ∀ (t : Fin (Module.finrank k (CotangentSpace k H)) → H) (c : k),
-        LinearIndependent k (cotangentMap k H ∘ t) →
-        η = c • exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) →
-        HasDensityNearOne μ t ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) := by
+    ∃ μ : Measure (WithConv (H →ₐ[k] K)), IsGaugeHaarMeasure η μ := by
   have := isUltrametricDist_of_isValuativeTopology K
   have := FiniteDimensional.proper K (ModelSpace k H K)
   obtain ⟨r, hr, -, C, hC0, hC, hCr⟩ := Lie.exists_measure_image_extChartAt_symm_eq_mul
@@ -237,27 +244,20 @@ section Definition
 /-- A gauge form has a Haar measure which near the identity is the volume in every system of
 algebraic coordinates, weighted by the coefficient of the form. -/
 private theorem exists_isHaarMeasure_hasDensityNearOne [Algebra.Smooth k H] [Field K]
-    [ValuativeRel K] [t : TopologicalSpace K] [IsNonarchimedeanLocalField K] [Algebra k K]
+    [ValuativeRel K] [τ : TopologicalSpace K] [IsNonarchimedeanLocalField K] [Algebra k K]
     [MeasurableSpace K] [BorelSpace K] [MeasurableSpace (WithConv (H →ₐ[k] K))]
     [BorelSpace (WithConv (H →ₐ[k] K))] (η : TopFormLine k H) (hη : η ≠ 0) :
-    ∃ μ : Measure (WithConv (H →ₐ[k] K)), μ.IsHaarMeasure ∧
-      ∀ (t : Fin (Module.finrank k (CotangentSpace k H)) → H) (c : k),
-        LinearIndependent k (cotangentMap k H ∘ t) →
-        η = c • exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) →
-        HasDensityNearOne μ t ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) := by
-  -- The topology `t` is that of the normalized absolute value, for which this is known.
-  have key (t' : TopologicalSpace K) (_ : IsNonarchimedeanLocalField K) (_ : BorelSpace K)
-      (_ : BorelSpace (WithConv (H →ₐ[k] K))) (ht : t' = @normalizedNormedFieldTopology K _ _ t _) :
-      ∃ μ : Measure (WithConv (H →ₐ[k] K)), μ.IsHaarMeasure ∧
-        ∀ (t : Fin (Module.finrank k (CotangentSpace k H)) → H) (c : k),
-          LinearIndependent k (cotangentMap k H ∘ t) →
-          η = c • exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) →
-          HasDensityNearOne μ t
-            ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) := by
-    subst ht
-    let _ := @normalizedNontriviallyNormedField K _ _ t _
+    ∃ μ : Measure (WithConv (H →ₐ[k] K)), IsGaugeHaarMeasure η μ := by
+  -- The topology `τ` is that of the normalized absolute value, for which this is known.
+  have key (τ' : TopologicalSpace K) (_ : IsNonarchimedeanLocalField K) (_ : BorelSpace K)
+      (_ : BorelSpace (WithConv (H →ₐ[k] K))) (hτ : τ' = @normalizedNormedFieldTopology K _ _ τ _) :
+      ∃ μ : Measure (WithConv (H →ₐ[k] K)), IsGaugeHaarMeasure η μ := by
+    subst hτ
+    -- the topology of this normed field is `normalizedNormedFieldTopology` by definition, so the
+    -- instances above are instances for it
+    let _ := @normalizedNontriviallyNormedField K _ _ τ _
     exact exists_isHaarMeasure_of_normed η hη
-  exact key t inferInstance inferInstance inferInstance (normalizedNormedField_topology_eq K).symm
+  exact key τ inferInstance inferInstance inferInstance (normalizedNormedField_topology_eq K).symm
 
 variable [Algebra.Smooth k H] [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Algebra k K]
@@ -313,8 +313,9 @@ theorem exists_mem_nhds_gaugeMeasure_apply {η : TopFormLine k H} {n : ℕ} {t :
       gaugeMeasure K η s = ((normalizedAbsoluteValue K (algebraMap k K c) : ℝ≥0) : ℝ≥0∞) *
         (Measure.pi fun _ ↦ localAddHaar K) ((fun x i ↦ x.ofConv (t i)) '' s) := by
   rcases eq_or_ne η 0 with rfl | h0
-  · have hc : c = 0 := (smul_eq_zero.1 hη.symm).resolve_right fun h ↦
-      (exteriorPower.ιMulti_ne_zero_iff _).2 ht (Subtype.ext h)
+  · rw [ZeroMemClass.coe_zero, eq_comm, smul_eq_zero] at hη
+    have hc : c = 0 := hη.resolve_right fun h ↦ (exteriorPower.ιMulti_ne_zero_iff _).2 ht <|
+      Subtype.ext (by rw [exteriorPower.ιMulti_apply_coe, h, ZeroMemClass.coe_zero])
     exact ⟨univ, univ_mem, fun s _ _ ↦ by simp [hc]⟩
   · -- a nonzero top form that is an exterior product of `n` classes determines `n`
     obtain rfl : Module.finrank k (CotangentSpace k H) = n :=
@@ -362,7 +363,7 @@ theorem gaugeMeasure_smul (c : k) (η : TopFormLine k H) :
   · simp
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, a, ht, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  obtain ⟨t, a, ht, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   have hη' := Bialgebra.coe_eq_smul_ιMulti_iff.2 hη
   have := isHaarMeasure_gaugeMeasure (K := K) h0
   have : IsFiniteMeasureOnCompacts
@@ -426,7 +427,7 @@ theorem map_baseChangePointsContinuousMulEquiv_gaugeMeasure {k' : Type*} [Field 
       gaugeMeasure K (Bialgebra.topFormLineBaseChangeEquiv k H k' (1 ⊗ₜ η)) := by
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, c, ht, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  obtain ⟨t, c, ht, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   have hη' : (1 : k') ⊗ₜ[k] η =
       algebraMap k k' c ⊗ₜ exteriorPower.ιMulti k _ (cotangentMap k H ∘ t) := by
     rw [hη, ← TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
@@ -452,7 +453,7 @@ theorem map_mapDomainContinuousMulEquiv_gaugeMeasure {H' : Type*} [CommRing H']
       (φ.mapDomainContinuousMulEquiv (R := K)) = gaugeMeasure K η := by
   rcases eq_or_ne η 0 with rfl | h0
   · simp
-  obtain ⟨t, c, ht, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  obtain ⟨t, c, ht, -, hη⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   have ht' : LinearIndependent k (cotangentMap k H' ∘ φ ∘ t) := by
     convert ht.map' (φ.cotangentSpaceEquiv : _ →ₗ[k] _) φ.cotangentSpaceEquiv.ker using 1
     ext i
@@ -503,7 +504,7 @@ theorem gaugeMeasure_image_eq_chartMeasure (η : TopFormLine k H) (hs : Measurab
     (hψ : ∀ x ∈ s, ∀ h, AnalyticAt K (fun z ↦ (ψ z).ofConv h) x) (hinj : InjOn ψ s)
     (hη : ∀ x ∈ s, pullbackCoeff η ψ x ≠ 0) :
     gaugeMeasure K η (ψ '' s) = chartMeasure 1 (pullbackCoeff η ψ) s := by
-  obtain ⟨t, c, ht, hc⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
+  obtain ⟨t, c, ht, -, hc⟩ := Bialgebra.exists_eq_smul_ιMulti_cotangentMap η
   have hcont : ContinuousOn ψ s := fun x hx ↦
     (eventually_continuousAt_of_analyticAt_ofConv (hψ x hx)).self_of_nhds.continuousWithinAt
   have himage (r : Set (ModelSpace k H K)) (hr : r ⊆ s) (hrm : MeasurableSet r) :

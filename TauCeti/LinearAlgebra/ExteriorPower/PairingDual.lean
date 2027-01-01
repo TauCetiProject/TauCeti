@@ -97,8 +97,9 @@ def evalDet (δ : Fin n → M →ₗ[R] S) : ⋀[R]^n M →ₗ[R] S :=
 theorem evalDet_ιMulti (δ : Fin n → M →ₗ[R] S) (v : Fin n → M) :
     evalDet δ (ιMulti R n v) = Matrix.det (.of fun i j ↦ δ j (v i)) := by
   rw [evalDet, alternatingMapLinearEquiv_apply_ιMulti, AlternatingMap.compLinearMap_apply,
-    AlternatingMap.restrictScalars_apply]
-  exact Matrix.detRowAlternating_apply _
+    AlternatingMap.restrictScalars_apply, Matrix.detRowAlternating_apply]
+  refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+  rw [Matrix.of_apply, Matrix.of_apply, LinearMap.pi_apply]
 
 /-- Evaluation on linear forms is the pairing with their exterior product. -/
 theorem evalDet_eq_pairingDual (δ : Fin n → Dual R M) :

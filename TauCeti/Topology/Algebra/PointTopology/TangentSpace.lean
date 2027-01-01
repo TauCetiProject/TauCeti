@@ -83,6 +83,27 @@ theorem cotangentDifferential_toCotangent (hI : ∀ a ∈ I, f w a = 0)
     cotangentDifferential hI hf v (I.toCotangent a) = fderiv K (fun z ↦ f z a) w v := by
   simp [cotangentDifferential]
 
+/-- **The chain rule** for a change of parameters `c`. -/
+theorem cotangentDifferential_comp {c : G → F} {c' : G →L[K] F} {u : G}
+    (hI : ∀ a ∈ I, f (c u) a = 0) (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) (c u))
+    (hc : HasFDerivAt c c' u) (hfc : ∀ a, DifferentiableAt K (fun z ↦ f (c z) a) u) (v : G) :
+    cotangentDifferential (f := fun z ↦ f (c z)) hI hfc v = cotangentDifferential hI hf (c' v) := by
+  ext b
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ b
+  have h : HasFDerivAt (fun z ↦ f (c z) a) ((fderiv K (fun z ↦ f z a) (c u)).comp c') u :=
+    (hf a).hasFDerivAt.comp u hc
+  simp [h.fderiv]
+
+/-- The differential depends only on the germ of the family. -/
+theorem cotangentDifferential_congr {g : F → B →ₐ[k] K} (hI : ∀ a ∈ I, f w a = 0)
+    (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) (hI' : ∀ a ∈ I, g w a = 0)
+    (hg : ∀ a, DifferentiableAt K (fun z ↦ g z a) w) (h : f =ᶠ[𝓝 w] g) :
+    cotangentDifferential hI hf = cotangentDifferential hI' hg := by
+  ext v b
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ b
+  have ha : (fun z ↦ f z a) =ᶠ[𝓝 w] fun z ↦ g z a := h.fun_comp (· (a : B))
+  rw [cotangentDifferential_toCotangent, cotangentDifferential_toCotangent, ha.fderiv_eq]
+
 end CotangentDifferential
 
 section Differential
@@ -95,7 +116,7 @@ takes the class of `a` to the derivative of `z ↦ f z a` at `w` in the directio
 noncomputable def pointDifferential (hx : f w = x)
     (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) :
     F →ₗ[K] Module.Dual K (RingHom.ker (x : A →+* K)).Cotangent :=
-  cotangentDifferential (fun _ ha ↦ hx ▸ ha) hf
+  cotangentDifferential (fun _ ha ↦ by simpa [hx] using RingHom.mem_ker.1 ha) hf
 
 /-- The differential evaluated on the class of an element `a` vanishing at `x`. -/
 @[simp]
@@ -126,22 +147,14 @@ theorem pointDifferential_comp {c : G → F}
     (hfc : ∀ a, DifferentiableAt K (fun z ↦ f (c z) a) u) (v : G) :
     pointDifferential (f := fun z ↦ f (c z)) (hu ▸ hx) hfc v = pointDifferential hx hf (c' v) := by
   subst hu
-  ext b
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ b
-  have h : HasFDerivAt (fun z ↦ f (c z) a) ((fderiv K (fun z ↦ f z a) (c u)).comp c') u :=
-    (hf a).hasFDerivAt.comp u hc
-  simp [pointDifferential_toCotangent, h.fderiv]
+  exact cotangentDifferential_comp _ hf hc hfc v
 
 /-- The differential depends only on the germ of the family. -/
 theorem pointDifferential_congr {g : F → A →ₐ[K] K} (hx : f w = x)
     (hf : ∀ a, DifferentiableAt K (fun z ↦ f z a) w) (hx' : g w = x)
     (hg : ∀ a, DifferentiableAt K (fun z ↦ g z a) w) (h : f =ᶠ[𝓝 w] g) :
-    pointDifferential hx hf = pointDifferential hx' hg := by
-  ext v b
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ b
-  rw [pointDifferential_toCotangent, pointDifferential_toCotangent]
-  exact congrArg (fun L : F →L[K] K ↦ L v)
-    (Filter.EventuallyEq.fderiv_eq (Filter.EventuallyEq.fun_comp h (· a)))
+    pointDifferential hx hf = pointDifferential hx' hg :=
+  cotangentDifferential_congr _ hf _ hg h
 
 end Differential
 
