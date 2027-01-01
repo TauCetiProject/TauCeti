@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
@@ -554,11 +555,9 @@ theorem IsHermitian.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg {A W : 
 theorem IsHermitian.frobenius_norm_mul_mul_sub_sq {P : Matrix m m 𝕜} (hP : P.IsHermitian)
     (X : Matrix m n 𝕜) :
     ‖P * (P * X) - X‖ ^ 2 = ‖P * (P * X)‖ ^ 2 + ‖X‖ ^ 2 - 2 * ‖P * X‖ ^ 2 := by
-  have h : RCLike.re ⟪P * (P * X), X⟫_𝕜 = ‖P * X‖ ^ 2 := by
-    nth_rw 1 [← hP.eq]
-    rw [frobenius_inner_conjTranspose_mul_left, inner_self_eq_norm_sq]
-  rw [norm_sub_sq (𝕜 := 𝕜), h]
-  ring
+  have hT : (mulLeftLinearMap n 𝕜 P).IsSymmetric := fun A B ↦ by
+    simpa only [hP.eq, mulLeftLinearMap_apply] using frobenius_inner_conjTranspose_mul_left P A B
+  simpa only [mulLeftLinearMap_apply] using hT.norm_apply_apply_sub_sq X
 
 /-- Left multiplication by a unitary matrix preserves the Frobenius inner product. -/
 @[simp↓]
