@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Descent
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.MonoidAlgebra.MapDomain.Lift
 
 /-!
 # Galois twists of homomorphisms from a diagonalizable group
@@ -33,8 +35,8 @@ the two ingredients of the conditions that define an algebraic 1-cocycle of a ge
 ## Main results
 
 * `BialgHom.galoisTwist_one`, `BialgHom.galoisTwist_mul`: the twists form an action.
-* `BialgHom.galoisTwist_trivial`: for a cocharacter and the trivial action this is
-  `BialgHom.scalarConjCocharacter`.
+* `BialgHom.galoisTwist_trivial`: for the trivial action on the characters this is
+  `BialgHom.scalarConjCoeff`, so for a cocharacter it is `BialgHom.scalarConjCocharacter`.
 * `TauCeti.GaloisPoints.smul_ofDiagonalizable`: evaluation is equivariant.
 * `TauCeti.GaloisPoints.ofDiagonalizable_zpowersMulHom`: for a cocharacter, `ν(d)` is its usual
   value.
@@ -96,12 +98,12 @@ theorem galoisTwist_mul (σ τ : L ≃ₐ[k] L) (rho : Representation ℤ (L ≃
   ext x
   simp [mul_inv_rev]
 
-/-- For a cocharacter and the trivial action on `ℤ`, the twist is the conjugate cocharacter. -/
+/-- For the trivial action on the characters, the twist only acts on the coefficients. -/
 @[simp]
-theorem galoisTwist_trivial (l : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (σ : L ≃ₐ[k] L) :
-    l.galoisTwist σ (Representation.trivial ℤ (L ≃ₐ[k] L) ℤ) = l.scalarConjCocharacter σ := by
+theorem galoisTwist_trivial (σ : L ≃ₐ[k] L) :
+    ν.galoisTwist σ (Representation.trivial ℤ (L ≃ₐ[k] L) X) = ν.scalarConjCoeff σ := by
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  ext n
+  ext x
   simp
 
 /-- The twist of a composite with a homomorphism of groups over `L` is the composite of the
@@ -139,11 +141,7 @@ theorem equiv_symm_ofDiagonalizable_apply (d : Multiplicative X →* Lˣ) (h : H
     (AddMonoidAlgebra.toMultiplicativeBialgEquiv L L X (ν (1 ⊗ₜ h)))
   · rw [MonoidAlgebra.lift_apply']
     simp
-  generalize ν (1 ⊗ₜ h) = y
-  induction y using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | single x a => simp
+  exact AddMonoidAlgebra.lift_toMultiplicative _ _
 
 /-- **Evaluation is equivariant**: `σ (ν d) = (σ ν) (σ d)`. -/
 theorem smul_ofDiagonalizable (σ : L ≃ₐ[k] L) (rho : Representation ℤ (L ≃ₐ[k] L) X)
@@ -163,13 +161,13 @@ theorem smul_ofDiagonalizable (σ : L ≃ₐ[k] L) (rho : Representation ℤ (L 
 @[simp]
 theorem ofDiagonalizable_zpowersMulHom (l : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
     ofDiagonalizable l (zpowersMulHom Lˣ z) = ofCocharacter l z := by
-  have hid : AlgHom.id k L = IsScalarTower.toAlgHom k L L := AlgHom.ext fun _ ↦ rfl
+  have hid := (TauCeti.IsScalarTower.toAlgHom_self k L).symm
+  have hz : zpowersMulHom Lˣ z = zpowersHom Lˣ z := MonoidHom.ext_mint (by simp)
   rw [ofDiagonalizable, MonoidHom.comp_apply, MonoidHom.comp_apply, hid,
     DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom]
   simp only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulEquiv.apply_symm_apply]
-  rw [show zpowersMulHom Lˣ z = zpowersHom Lˣ z from rfl,
-    BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm, ofCocharacter_apply,
-    baseChangeEquiv_symm_apply]
+  rw [hz, BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm,
+    ofCocharacter_apply, baseChangeEquiv_symm_apply]
 
 /-- A homomorphism `f : G' → G` over `k` carries the values of `ν` to those of `f ∘ ν`. -/
 @[simp]

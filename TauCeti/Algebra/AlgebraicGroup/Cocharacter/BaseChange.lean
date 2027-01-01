@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.ScalarConjugation
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 import TauCeti.Algebra.Bialgebra.Hom.Descend
 
@@ -184,48 +185,17 @@ section ScalarConj
 
 variable {S} (σ τ : S ≃ₐ[R] S) (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S)
 
-/-- An automorphism `σ` of `S` over `R` acts on the homomorphisms of coordinate bialgebras
-`ν : S ⊗[R] H → S[X]`, for any exponent monoid `X`, through the coefficients. -/
-noncomputable def scalarConjCoeff {X : Type*} [AddCommMonoid X]
-    (ν : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X) : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X :=
-  (AddMonoidAlgebra.scalarTensorBialgEquiv R S (G := X)).toBialgHom.comp
-    (((AddMonoidAlgebra.scalarTensorBialgEquiv R S (G := X)).symm.toBialgHom.comp ν).scalarConj σ)
-
-/-- On the original coordinate algebra, `σ` acts on the coefficients. -/
-@[simp]
-theorem scalarConjCoeff_one_tmul {X : Type*} [AddCommMonoid X]
-    (ν : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X) (h : H) :
-    ν.scalarConjCoeff σ (1 ⊗ₜ h) =
-      AddMonoidAlgebra.mapRingEquiv X σ.toRingEquiv (ν (1 ⊗ₜ h)) := by
-  simpa [scalarConjCoeff] using
-    AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (ν (1 ⊗ₜ h))
-
-/-- The identity automorphism fixes every such homomorphism. -/
-@[simp]
-theorem scalarConjCoeff_one {X : Type*} [AddCommMonoid X]
-    (ν : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X) : ν.scalarConjCoeff 1 = ν := by
-  ext x : 1
-  simp [scalarConjCoeff]
-
-/-- A product of automorphisms acts by successive transport. -/
-theorem scalarConjCoeff_mul {X : Type*} [AddCommMonoid X]
-    (ν : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X) :
-    ν.scalarConjCoeff (σ * τ) = (ν.scalarConjCoeff τ).scalarConjCoeff σ := by
-  ext x : 1
-  simp [scalarConjCoeff, ← BialgHom.comp_assoc, BialgHom.scalarConj_mul]
-
-/-- The action of `σ` is compatible with a homomorphism of groups over `S`. -/
-theorem scalarConjCoeff_comp {X H' : Type*} [AddCommMonoid X] [Semiring H'] [Bialgebra R H']
-    (ν : S ⊗[R] H →ₐc[S] AddMonoidAlgebra S X) (f : S ⊗[R] H' →ₐc[S] S ⊗[R] H) :
-    (ν.comp f).scalarConjCoeff σ = (ν.scalarConjCoeff σ).comp (f.scalarConj σ) := by
-  rw [scalarConjCoeff, scalarConjCoeff, BialgHom.comp_assoc, ← scalarConj_comp,
-    BialgHom.comp_assoc]
-
 /-- An automorphism `σ` of `S` over `R` acts on the cocharacters `l` of `Spec (S ⊗[R] H)`. The
 cocharacter `σ l` is obtained by applying `σ` to the coefficients of the Laurent polynomials
 `l (1 ⊗ h)`. -/
 noncomputable def scalarConjCocharacter : S ⊗[R] H →ₐc[S] LaurentPolynomial S :=
   l.scalarConjCoeff σ
+
+/-- For `X = ℤ`, the action on the coefficients is the action on cocharacters. -/
+@[simp]
+theorem scalarConjCoeff_eq_scalarConjCocharacter :
+    l.scalarConjCoeff σ = l.scalarConjCocharacter σ :=
+  (rfl)
 
 /-- On the original coordinate algebra, `σ` acts on the coefficients of a cocharacter. -/
 @[simp]
@@ -239,12 +209,8 @@ obtained from the value of `l` at `x` by applying `σ` to the coefficients. -/
 @[simp]
 theorem scalarConjCocharacter_smul (x : S ⊗[R] H) :
     l.scalarConjCocharacter σ (σ • x) =
-      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l x) := by
-  -- `inv_smul_smul` is about the action from `MulAction`, and `rw` does not unify that instance
-  -- with the direct `SMul` instance on the tensor product
-  rw [scalarConjCocharacter, scalarConjCoeff, comp_apply, scalarConj_apply,
-    show σ⁻¹ • σ • x = x from inv_smul_smul σ x]
-  simpa using AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (l x)
+      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l x) :=
+  scalarConjCoeff_smul σ l x
 
 /-- **Automorphisms preserve the pairing of cocharacters and characters.** Over a domain `S`, the
 transported cocharacter takes the same value at the image `σ • x` of a group-like element `x` as
