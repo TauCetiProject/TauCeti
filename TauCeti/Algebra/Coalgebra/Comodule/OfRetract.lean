@@ -51,8 +51,8 @@ def ofRetract : Comodule R C N :=
   ofSurjective r (Function.RightInverse.surjective (LinearMap.congr_fun hri)) _
     (map_comp_coact_of_retract i r hri h)
 
+-- This is not `@[simp]`, because `simp` proves it by `ofSurjective_coact`.
 /-- The coaction of `TauCeti.Comodule.ofRetract`. -/
-@[simp]
 theorem ofRetract_coact :
     letI := ofRetract i r hri h
     coact (R := R) (C := C) (M := N) = TensorProduct.map r LinearMap.id ∘ₗ coact ∘ₗ i :=

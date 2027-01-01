@@ -205,7 +205,7 @@ theorem weightSpace_corestrict_eq_top (E : FGComoduleCat.{u, y, w} R B) :
   classical
   have hE := weightSpace_corestrict (V := E) i.toCoalgHom π.toCoalgHom 1
   have hπ : π.toCoalgHom.comp i.toCoalgHom = ((Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
-      (Bialgebra.counitBialgHom R B)).toCoalgHom := 
+      (Bialgebra.counitBialgHom R B)).toCoalgHom :=
     congrArg BialgHom.toCoalgHom h.comp_eq_unitBialgHom_comp_counitBialgHom
   rw [hπ, weightSpace_unitBialgHom_comp_counitBialgHom, ite_eq_left rfl] at hE
   -- By definition, `(corestrict _).obj E` is the module `E` with the corestricted coaction.
