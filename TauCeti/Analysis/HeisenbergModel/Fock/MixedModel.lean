@@ -28,6 +28,8 @@ finite moments.
 
 ## Main results
 
+* `TauCeti.Fock.MixedModel.slice_eq_slice_zero_heisenbergRep`: `slice a v = slice 0 (ϱ(L a) v)`.
+* `TauCeti.Fock.MixedModel.continuous_slice`: `(a, v) ↦ slice a v` is jointly continuous.
 * `TauCeti.Fock.MixedModel.exists_moment_slice_le`: for all `N`, `M` there is a finite `C` with
   `(1 + ‖a‖) ^ M M_N(slice a v) ≤ C M_{N + M}(v)`.
 * `TauCeti.Fock.MixedModel.hasFiniteMoments_slice`: the values of a vector with finite moments have
@@ -62,6 +64,7 @@ decomposition `ℂ^{ι'} = L ℂ^p + I ℂ^ι + K ℂ^p`: a vector `v` is read a
 `a ↦ slice a v`. The Heisenberg operator of `L a' + I w + K b` translates the argument by `a'`, acts
 by `w` on the value and multiplies by `β₁(2a + a', b)`; the vacuum is read as `exp (-|a|²)` times
 the vacuum. -/
+@[ext]
 structure MixedModel (ε' : ι' → ℤˣ) (ε : ι → ℤˣ) where
   /-- The directions that translate the argument in `ℂ^p`. -/
   L : Matrix ι' p ℂ
@@ -88,6 +91,23 @@ structure MixedModel (ε' : ι' → ℤˣ) (ε : ι → ℤˣ) where
 namespace MixedModel
 
 variable {ε' : ι' → ℤˣ} {ε : ι → ℤˣ} (h : MixedModel p ε' ε)
+
+/-- The slice at `a` is the slice at `0` composed with Heisenberg translation along `L a`. -/
+theorem slice_eq_slice_zero_heisenbergRep (a : p → ℂ) (v : FockSpace ε') :
+    h.slice a v = h.slice 0 (ReproducingModel.heisenbergRep (h.L *ᵥ a) v) := by
+  simpa using (h.slice_heisenbergRep 0 a 0 0 v).symm
+
+/-- The slice map `(a, v) ↦ slice a v` of a mixed model is jointly continuous. -/
+@[fun_prop]
+theorem continuous_slice : Continuous fun q : (p → ℂ) × FockSpace ε' ↦ h.slice q.1 q.2 := by
+  have h_eq : (fun q : (p → ℂ) × FockSpace ε' ↦ h.slice q.1 q.2) =
+      fun q ↦ h.slice 0 (ReproducingModel.heisenbergRep (h.L *ᵥ q.1) q.2) :=
+    funext fun q ↦ h.slice_eq_slice_zero_heisenbergRep q.1 q.2
+  rw [h_eq]
+  exact (h.slice 0).continuous.comp <|
+    ReproducingModel.heisenbergRep.continuous_uncurry.comp <|
+      (Matrix.mulVecLin h.L).continuous_of_finiteDimensional.comp continuous_fst |>.prodMk
+        continuous_snd
 
 open scoped Matrix.Norms.Operator in
 /-- *Rapid decay of the values* of a mixed model: for all `N`, `M` there is a finite `C` with

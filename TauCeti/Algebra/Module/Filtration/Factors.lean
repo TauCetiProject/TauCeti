@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import Mathlib.Algebra.Exact.Basic
-public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
@@ -38,6 +38,10 @@ For a module `M` itself, take the submodule `⊤` of `M`. The factors need not b
   surjective maps, and invariance under linear equivalences.
 * `Submodule.HasFiltrationFactors.add_of_exact`: in a short exact sequence, the factors of the two
   ends are together the factors of a filtration of the middle term.
+* `Submodule.HasFiltrationFactors.prod` and `Submodule.HasFiltrationFactors.pi`: filtrations of the
+  summands give a filtration of the finite direct sum with the combined factors.
+* `Submodule.HasFiltrationFactors.smul_eq_zero_of_mem_prod`: the product of ideals killing the
+  factors kills the filtered module.
 -/
 
 public section
@@ -137,6 +141,36 @@ theorem HasFiltrationFactors.add_of_exact {f : M' →ₗ[A] M} {g : M →ₗ[A] 
   rw [hfg.linearMap_ker_eq, ← map_top]
   exact hs.map hf
 
+/-- Filtrations of `M` with factors `s` and of `M'` with factors `t` give a filtration of `M × M'`
+with factors `s + t`. -/
+theorem HasFiltrationFactors.prod (hs : (⊤ : Submodule A M).HasFiltrationFactors V s)
+    (ht : (⊤ : Submodule A M').HasFiltrationFactors V t) :
+    (⊤ : Submodule A (M × M')).HasFiltrationFactors V (s + t) :=
+  .add_of_exact LinearMap.inl_injective LinearMap.snd_surjective .inl_snd hs ht
+
+/-- For a finite family of modules `M k` with filtrations with factors `s k`, the product of the
+`M k` has a filtration with factors `∑ k, s k`. -/
+theorem HasFiltrationFactors.pi {κ : Type*} [Fintype κ] {M : κ → Type*} [∀ k, AddCommGroup (M k)]
+    [∀ k, Module A (M k)] {s : κ → Multiset ι}
+    (h : ∀ k, (⊤ : Submodule A (M k)).HasFiltrationFactors V (s k)) :
+    (⊤ : Submodule A (∀ k, M k)).HasFiltrationFactors V (∑ k, s k) := by
+  refine Fintype.induction_empty_option (P := fun κ _ ↦ ∀ (M : κ → Type _)
+    [∀ k, AddCommGroup (M k)] [∀ k, Module A (M k)] (s : κ → Multiset ι),
+      (∀ k, (⊤ : Submodule A (M k)).HasFiltrationFactors V (s k)) →
+        (⊤ : Submodule A (∀ k, M k)).HasFiltrationFactors V (∑ k, s k)) ?_ ?_ ?_ κ M s h
+  · intro α β _ e ih M _ _ s h
+    let _ := Fintype.ofEquiv β e.symm
+    rw [← e.sum_comp s]
+    exact (LinearEquiv.piCongrLeft A M e).hasFiltrationFactors_top_iff.mp
+      (ih (fun a ↦ M (e a)) (fun a ↦ s (e a)) fun a ↦ h (e a))
+  · intro M _ _ s _
+    rw [Fintype.sum_empty, hasFiltrationFactors_zero_iff]
+    exact Subsingleton.elim _ _
+  · intro α _ ih M _ _ s h
+    rw [Fintype.sum_option]
+    exact (LinearEquiv.piOptionEquivProd A).symm.hasFiltrationFactors_top_iff.mp
+      ((h none).prod (ih (fun a ↦ M (some a)) (fun a ↦ s (some a)) fun a ↦ h (some a)))
+
 /-- A submodule `N` has a filtration with factors `s` if and only if there is a chain of submodules
 `0 = F 0 ≤ F 1 ≤ ⋯ ≤ F n = N` with `F (j + 1) / F j ≃ V (μ j)` for every `j`, where `s` consists of
 the `μ j`, counted with multiplicity. -/
@@ -170,5 +204,27 @@ theorem hasFiltrationFactors_iff_exists_chain :
       have h := ih (fun j ↦ F j.castSucc) (Fin.init μ) h₀ fun j ↦ hF j.castSucc
       rw [← Fin.snoc_init_self μ, hsnoc]
       exact h.step hle e
+
+section Annihilator
+
+variable {Z : Type*} [CommSemiring Z] [SMul Z A] [Module Z M] [IsScalarTower Z A M]
+  [∀ i, Module Z (V i)] [∀ i, IsScalarTower Z A (V i)]
+
+/-- **A module with a finite filtration is killed by the product of annihilators of its
+factors.** Let `N` have a filtration with factors `V i`, `i ∈ s`, and let `I i` be an ideal of `Z`
+killing `V i`. Then the product of the `I i`, over `i ∈ s` counted with multiplicity, kills `N`. -/
+theorem HasFiltrationFactors.smul_eq_zero_of_mem_prod
+    (hN : N.HasFiltrationFactors V s) {I : ι → Ideal Z}
+    (hI : ∀ i ∈ s, I i ≤ Module.annihilator Z (V i)) {z : Z} (hz : z ∈ (s.map I).prod) {x : M}
+    (hx : x ∈ N) : z • x = 0 := by
+  induction hN generalizing z x with
+  | bot => rw [(mem_bot A).mp hx, smul_zero]
+  | @step P Q s i _ _ e ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, mul_comm] at hz
+    exact smul_eq_zero_of_mem_mul_of_subquotient_equiv e
+      (fun _ ha _ hy ↦ ih (fun j hj ↦ hI j (Multiset.mem_cons_of_mem hj)) ha hy)
+      (hI i (Multiset.mem_cons_self i s)) hz hx
+
+end Annihilator
 
 end Submodule

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Order
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Basic
 import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Interval
@@ -85,5 +85,38 @@ theorem ocneanuTrace_nonneg_iff_of_isSelfAdjoint (z : ℂ) :
       exact hm.symm
     rw [hηc]
     linear_combination hz'
+
+variable {q}
+
+/-- At either symmetric group specialization, the possible values on `q Tᵢ` are zero
+and the reciprocals of the nonzero integers. -/
+theorem ocneanuTrace_nonneg_iff_of_sq_eq_one (hQ : (q : ℂ) ^ 2 = 1) (z : ℂ) :
+    (∀ x : InfiniteTypeAHeckeAlgebra ℂ q, 0 ≤ ocneanuTrace ℂ q z (star x * x)) ↔
+      z = 0 ∨ ∃ d : ℤ, d ≠ 0 ∧ (q : ℂ) * z = (d : ℂ)⁻¹ := by
+  rw [ocneanuTrace_nonneg_iff_of_isSelfAdjoint, hQ, Complex.one_re]
+  have hp : (z + (↑q⁻¹ : ℂ)) / ((q : ℂ) + ↑q⁻¹) = ((q : ℂ) * z + 1) / 2 := by
+    rw [← mul_div_mul_left _ _ q.ne_zero, mul_add, mul_add, q.mul_inv, ← sq, hQ, one_add_one_eq_two]
+  rw [hp]
+  simp only [mem_positiveMarkovSet, min_self, max_self, Set.Icc_self, Set.mem_singleton_iff,
+    wenzlParam_one]
+  constructor
+  · rintro ⟨η, rfl | ⟨d, hd, rfl⟩, h⟩
+    · left
+      apply (mul_eq_zero_iff_right q.ne_zero).mp
+      push_cast at h
+      linear_combination 2 * h
+    · refine Or.inr ⟨d, hd, ?_⟩
+      have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd
+      push_cast at h
+      field_simp at h ⊢
+      linear_combination h
+  · rintro (rfl | ⟨d, hd, hz⟩)
+    · exact ⟨_, Or.inl rfl, by simp [one_add_one_eq_two]⟩
+    · refine ⟨_, Or.inr ⟨d, hd, rfl⟩, ?_⟩
+      have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd
+      rw [hz]
+      push_cast
+      field_simp
+      ring
 
 end TauCeti.InfiniteTypeAHeckeAlgebra

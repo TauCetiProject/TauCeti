@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coset.Defs
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Submodule
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -87,7 +88,8 @@ through `Subrepresentation.ofSubmodule'`, so that its `A[G]`-submodule is that s
 containing `v` (`Representation.cyclicSubrepresentation_le_iff`), and its vectors are the
 `A`-linear combinations of the translates `ρ g v`
 (`Representation.toSubmodule_cyclicSubrepresentation`), whose span is invariant under `ρ`
-(`Representation.apply_mem_span_range_apply`).
+(`Representation.apply_mem_span_range_apply`). Equivalently, they are the images of `v` under
+the monoid algebra (`Representation.mem_cyclicSubrepresentation_iff_exists_asAlgebraHom`).
 
 Restriction along any monoid homomorphism keeps the underlying submodule of a subrepresentation
 (`Subrepresentation.res`), and the restricted subrepresentation carries the restricted
@@ -98,10 +100,15 @@ isomorphism. Restriction of an algebra action along a monoid homomorphism whose 
 algebra keeps the invariant submodules too
 (`AlgHom.mem_invtSubmodule_toMonoidHom_comp_iff_of_span_eq_top`).
 
+For a subgroup `H` of `G`, the translate `ρ g W` of an `H`-stable submodule `W` depends only on the
+coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
+
 ## Main results
 
 * `Subrepresentation.res`
 * `Subrepresentation.toRepresentation_res`
+* `Representation.IntertwiningMap.ker_res`
+* `Subrepresentation.map_eq_map_of_mk_eq`
 * `MonoidHom.resSubrepresentationOrderIso`
 * `MonoidHom.isIrreducible_comp_surjective_iff`
 * `MulEquiv.isIrreducible_comp_equiv_iff`
@@ -114,7 +121,9 @@ algebra keeps the invariant submodules too
 * `Representation.mem_cyclicSubrepresentation_self`
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
+* `Representation.fg_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
+* `Representation.mem_cyclicSubrepresentation_iff_exists_asAlgebraHom`
 * `Representation.mem_of_mem_cyclicSubrepresentation`
 * `Subrepresentation.mem_toSubmodule`
 * `Subrepresentation.toSubmodule_bot`
@@ -156,6 +165,8 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.isSimpleModule_asSubmodule_iff`
 * `Subrepresentation.equivProdOfIsCompl`
 * `Subrepresentation.isIntertwiningMap_projectionOnto`
+* `Representation.IntertwiningMap.equivProdKer`: a retract splits off with complement the kernel
+  of the retraction.
 * `Subrepresentation.exists_isCompl_of_basis`: a subrepresentation spanned by a part of a basis
   has a stable complement, if the other basis vectors span a stable subspace.
 * `Subrepresentation.apply_eq_self_of_disjoint`
@@ -674,9 +685,88 @@ theorem toRepresentation_res (f : H →* K) (σ : Subrepresentation ρ) :
 
 end Res
 
+section Translate
+
+variable {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
+  {ρ : Representation k G V} {H : Subgroup G}
+
+/-- The translate `ρ g W` of an `H`-stable submodule `W` depends only on the coset `g H`. -/
+theorem map_eq_map_of_mk_eq (W : Subrepresentation (ρ.comp H.subtype)) {g g' : G}
+    (h : (g : G ⧸ H) = g') : W.toSubmodule.map (ρ g) = W.toSubmodule.map (ρ g') := by
+  suffices key : ∀ {a b : G}, (a : G ⧸ H) = b →
+      W.toSubmodule.map (ρ a) ≤ W.toSubmodule.map (ρ b) from le_antisymm (key h) (key h.symm)
+  rintro a b hab _ ⟨w, hw, rfl⟩
+  refine ⟨ρ (b⁻¹ * a) w, W.apply_mem_toSubmodule ⟨b⁻¹ * a, QuotientGroup.eq.mp hab.symm⟩ hw, ?_⟩
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+
+end Translate
+
 end Subrepresentation
 
 namespace Representation
+
+section Retract
+
+variable {A G U W : Type*} [Semiring A] [Monoid G] [AddCommGroup U] [Module A U]
+  [AddCommGroup W] [Module A W] {υ : Representation A G U} {σ : Representation A G W}
+
+namespace IntertwiningMap
+
+/-- **A retract splits off.** If `g ∘ f = 1` for intertwining maps `f : υ → σ` and `g : σ → υ`,
+then `σ ≅ υ ⊕ ker g`, by `w ↦ (g w, w - f (g w))`. -/
+noncomputable def equivProdKer (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) : σ.Equiv (υ.prod g.ker.toRepresentation) :=
+  have hgf (u : U) : g (f u) = u := by simpa using congr($h u)
+  have hker (w : W) : w - f (g w) ∈ g.ker.toSubmodule := by
+    simp [hgf]
+  .mk
+    { toFun w := (g w, ⟨w - f (g w), hker w⟩)
+      invFun p := f p.1 + p.2
+      map_add' w w' := by ext <;> simp; abel
+      map_smul' c w := by ext <;> simp [smul_sub]
+      left_inv w := by simp
+      right_inv p := by
+        have hp : g p.2 = 0 := p.2.property
+        ext <;> simp [hgf, hp] }
+    fun γ => LinearMap.ext fun w => by
+      ext
+      · simp [g.isIntertwining]
+      · simp [g.isIntertwining, f.isIntertwining, Subrepresentation.coe_toRepresentation_apply]
+
+@[simp]
+theorem equivProdKer_apply_fst (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (w : W) : (equivProdKer f g h w).1 = g w :=
+  (rfl)
+
+@[simp]
+theorem coe_equivProdKer_apply_snd (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (w : W) : ((equivProdKer f g h w).2 : W) = w - f (g w) :=
+  (rfl)
+
+@[simp]
+theorem equivProdKer_symm_apply (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (p : U × g.ker.toSubmodule) :
+    (equivProdKer f g h).symm p = f p.1 + p.2 :=
+  (rfl)
+
+end IntertwiningMap
+
+end Retract
+
+section Res
+
+variable {k : Type*} [Semiring k] {H K : Type*} [Monoid H] [Monoid K]
+  {V W : Type*} [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
+  {ρ : Representation k K V} {σ : Representation k K W}
+
+/-- The kernel of the restriction of an intertwining map `f` along a monoid homomorphism `φ` is
+the restriction along `φ` of the kernel of `f`. -/
+@[simp]
+theorem IntertwiningMap.ker_res (f : IntertwiningMap ρ σ) (φ : H →* K) :
+    (f.res φ).ker = f.ker.res φ :=
+  SetLike.ext fun _ ↦ by rw [mem_ker, Subrepresentation.mem_res, mem_ker, coe_res]
+
+end Res
 
 section Invariant
 
@@ -719,16 +809,17 @@ section Cyclic
 
 open scoped MonoidAlgebra
 
-variable {A G W : Type*} [CommSemiring A] [Monoid G] [AddCommMonoid W] [Module A W]
-  {ρ : Representation A G W}
-
 /-- The span of the orbit of a vector is invariant under the representation. -/
-theorem apply_mem_span_range_apply (v : W) (g : G) {w : W}
+theorem apply_mem_span_range_apply {A G W : Type*} [Semiring A] [Monoid G] [AddCommMonoid W]
+    [Module A W] {ρ : Representation A G W} (v : W) (g : G) {w : W}
     (hw : w ∈ Submodule.span A (Set.range fun h : G ↦ ρ h v)) :
     ρ g w ∈ Submodule.span A (Set.range fun h : G ↦ ρ h v) := by
   refine (Submodule.map_span_le (ρ g) _ _).2 ?_ (Submodule.mem_map_of_mem hw)
   rintro _ ⟨h, rfl⟩
   exact Submodule.subset_span ⟨g * h, by simp⟩
+
+variable {A G W : Type*} [CommSemiring A] [Monoid G] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A G W}
 
 variable (ρ) in
 /-- The subrepresentation `A[G] · v` generated by a vector `v`: the cyclic `A[G]`-submodule of
@@ -767,11 +858,30 @@ theorem toSubmodule_cyclicSubrepresentation (v : W) :
   exact cyclicSubrepresentation_le_iff (σ := σ).2 <|
     Submodule.subset_span ⟨1, by simp⟩
 
+/-- A finite orbit generates a subrepresentation finite over the ground semiring. -/
+theorem fg_cyclicSubrepresentation {v : W} (hv : (Set.range fun g ↦ ρ g v).Finite) :
+    (ρ.cyclicSubrepresentation v).toSubmodule.FG := by
+  rw [toSubmodule_cyclicSubrepresentation]
+  exact Submodule.fg_span hv
+
 /-- A vector lies in `A[G] · v` exactly when it is an `A`-linear combination of translates of `v`.
 -/
 theorem mem_cyclicSubrepresentation_iff {v w : W} :
     w ∈ cyclicSubrepresentation ρ v ↔ w ∈ Submodule.span A (Set.range fun g ↦ ρ g v) := by
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_cyclicSubrepresentation]
+
+/-- A vector lies in `A[G] · v` exactly when it is the image of `v` under the action of an element
+of the monoid algebra. -/
+theorem mem_cyclicSubrepresentation_iff_exists_asAlgebraHom {v w : W} :
+    w ∈ cyclicSubrepresentation ρ v ↔ ∃ a : A[G], ρ.asAlgebraHom a v = w := by
+  rw [← Subrepresentation.mem_asSubmodule_iff, asSubmodule_cyclicSubrepresentation]
+  exact Submodule.mem_span_singleton (M := ρ.asModule)
+
+/-- Every vector of `A[G] · v` is the image of `v` under an operator in the image of the monoid
+algebra. -/
+theorem exists_mem_range_asAlgebraHom_apply_eq {v w : W} (hw : w ∈ cyclicSubrepresentation ρ v) :
+    ∃ a ∈ ρ.asAlgebraHom.range, a v = w := by
+  simpa using mem_cyclicSubrepresentation_iff_exists_asAlgebraHom.1 hw
 
 /-- Any submodule containing every translate `ρ g v` contains every vector of
 `cyclicSubrepresentation ρ v`. -/

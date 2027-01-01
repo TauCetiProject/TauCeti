@@ -48,6 +48,8 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   `x ∈ 𝔤_μ`.
 * `Submodule.mem_restrictedRootSpace_span_singleton_iff`: for a line `𝔞 = R ∙ H`,
   `x ∈ 𝔤_μ ↔ [H, x] = μ(H) x`.
+* `Submodule.mem_restrictedRootSpace_iff_of_span_eq_top`: membership in `𝔤_μ` can be tested on a
+  family that spans `𝔞`.
 * `Submodule.killingForm_eq_zero_of_mem_restrictedRootSpace`: `B(𝔤_λ, 𝔤_μ) = 0` unless
   `λ + μ = 0`.
 * `Submodule.iSupIndep_restrictedRootSpace`, `Submodule.finite_restrictedRoots`: the restricted
@@ -64,12 +66,17 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   for the sum of the `𝔤_λ` with `λ(X) ≥ 0`.
 * `LieEquiv.twistedKillingForm_eq_zero_of_mem_restrictedRootSpace`: distinct restricted root
   spaces are `B_θ`-orthogonal.
+* `LieEquiv.bilinForm_lie_apply_self_of_mem_restrictedRootSpace`: `B(⁅θ x, x⁆, H) = μ(H) B_θ(x, x)`
+  for `x ∈ 𝔤_μ` and a symmetric `ad`-invariant form `B`.
 * `LieEquiv.exists_isMaximalAbelianInP_mem`: every element of `𝔭` lies in a maximal abelian
   subspace of `𝔭`.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_inf_cartanP`: `𝔞` is its own
   centralizer in `𝔭`.
+* `LieEquiv.IsMaximalAbelianInP.lie_apply_self_mem`: `⁅θ x, x⁆ ∈ 𝔞` for `x ∈ 𝔤_μ`.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_sup`: `𝔤_0 = 𝔪 + 𝔞` with
   `𝔪 = 𝔤_0 ∩ 𝔨`.
+* `LieEquiv.IsMaximalAbelianInP.disjoint_restrictedRootSpace_zero_of_disjoint`: a subspace meeting
+  `𝔨 + 𝔞` trivially meets `𝔤_0` trivially.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_iff`: `𝔤_0 = 𝔞` exactly when
   `𝔪 = 0`.
 * `LieEquiv.IsMaximalAbelianInP.map_of_injective`: the image of a maximal abelian subspace `𝔞` of
@@ -175,6 +182,18 @@ theorem mem_restrictedRootSpace_span_singleton_iff {H : L} {μ : Dual R (R ∙ H
   rw [← SetLike.mk_smul_mk (r := c) (hx := mem_span_singleton_self H), map_smul, smul_eq_mul,
     mul_smul, ← h, coe_smul, smul_lie]
 
+/-- Membership in `𝔤_μ` can be tested on a family that spans `𝔞`: `x ∈ 𝔤_μ` exactly when
+`[v i, x] = μ(v i) x` for every `i`. -/
+theorem mem_restrictedRootSpace_iff_of_span_eq_top {ι : Sort*} {v : ι → 𝔞}
+    (hv : span R (Set.range v) = ⊤) :
+    x ∈ 𝔞.restrictedRootSpace μ ↔ ∀ i, ⁅(v i : L), x⁆ = μ (v i) • x := by
+  refine ⟨fun h i ↦ mem_restrictedRootSpace.mp h (v i),
+    fun h ↦ mem_restrictedRootSpace.mpr fun H ↦ ?_⟩
+  -- the linear maps `H ↦ [H, x]` and `H ↦ μ(H) x` on `𝔞` agree on the spanning family
+  have key : ((ad R L : L →ₗ[R] End R L).flip x).comp 𝔞.subtype = μ.smulRight x :=
+    LinearMap.ext_on_range hv fun i ↦ by simpa using h i
+  simpa using LinearMap.congr_fun key H
+
 /-- An abelian submodule `𝔞` lies in its centralizer `𝔤_0`. -/
 theorem le_restrictedRootSpace_zero (h𝔞 : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :
     𝔞 ≤ 𝔞.restrictedRootSpace 0 :=
@@ -229,14 +248,8 @@ theorem iSupIndep_restrictedRootSpace [IsDomain R] [IsTorsionFree R L] :
 theorem exists_dual_eq_of_iInf_eigenspace_ne_bot [IsDomain R] [IsTorsionFree R L] {χ : 𝔞 → R}
     (hχ : ⨅ H : 𝔞, End.eigenspace (ad R L H) (χ H) ≠ ⊥) : ∃ μ : Dual R 𝔞, ⇑μ = χ := by
   obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp hχ
-  have hH (H : 𝔞) : ⁅(H : L), x⁆ = χ H • x := by
+  exact TauCeti.exists_dual_eq_of_forall_lie_eq_smul hx0 fun H ↦ by
     simpa using (Submodule.mem_iInf _).mp hx H
-  have hcancel {a b : R} (h : a • x = b • x) : a = b :=
-    smul_left_injective R hx0 h
-  refine ⟨{ toFun := χ, map_add' := fun H H' ↦ hcancel ?_, map_smul' := fun c H ↦ hcancel ?_ },
-    rfl⟩
-  · rw [add_smul, ← hH, ← hH, ← hH, coe_add, add_lie]
-  · rw [smul_eq_mul, RingHom.id_apply, mul_smul, ← hH, ← hH, coe_smul, smul_lie]
 
 /-- A Noetherian Lie algebra has finitely many restricted roots for each submodule `𝔞`. -/
 theorem finite_restrictedRoots [IsDomain R] [IsTorsionFree R L] [IsNoetherian R L] :
@@ -348,6 +361,15 @@ theorem twistedKillingForm_eq_zero_of_mem_restrictedRootSpace [NoZeroDivisors R]
   exact killingForm_eq_zero_of_mem_restrictedRootSpace hx
     (apply_mem_restrictedRootSpace_neg h𝔞 hy) (by rwa [← sub_eq_add_neg, sub_ne_zero])
 
+/-- For `x ∈ 𝔤_μ` and a symmetric `ad`-invariant form `B`, the bracket `⁅θ x, x⁆` pairs with
+`H ∈ 𝔞` to `B(⁅θ x, x⁆, H) = μ(H) B_θ(x, x)`, where `B_θ` is the twisted form of `B`. -/
+theorem bilinForm_lie_apply_self_of_mem_restrictedRootSpace {B : LinearMap.BilinForm R L}
+    (hB : B.IsSymm) (hBL : B.lieInvariant L) (hx : x ∈ 𝔞.restrictedRootSpace μ) (H : 𝔞) :
+    B ⁅θ x, x⁆ H = μ H * θ.twistedForm B x x := by
+  have hxH : ⁅x, (H : L)⁆ = -(μ H • x) := by rw [← lie_skew, mem_restrictedRootSpace.mp hx H]
+  rw [← lie_skew, map_neg, LinearMap.neg_apply, hBL x (θ x) H]
+  simp [hxH, hB.eq (θ x) x]
+
 /-! ### Maximal abelian subspaces of `𝔭` -/
 
 variable (θ) in
@@ -382,6 +404,16 @@ theorem restrictedRootSpace_zero_inf_cartanP (h𝔞 : θ.IsMaximalAbelianInP �
   exact (isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).mem_of_forall_lie_eq_zero hxp
     fun t ht ↦ mem_restrictedRootSpace_zero.mp hx0 ⟨t, ht⟩
 
+/-- For an involution `θ`, a maximal abelian subspace `𝔞` of `𝔭` and `x ∈ 𝔤_μ`, the bracket
+`⁅θ x, x⁆` lies in `𝔤_0 ∩ 𝔭 = 𝔞`. -/
+theorem lie_apply_self_mem (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : Function.Involutive θ)
+    (hx : x ∈ 𝔞.restrictedRootSpace μ) : ⁅θ x, x⁆ ∈ 𝔞 := by
+  rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
+  refine mem_inf.mpr ⟨?_, mem_cartanP.mpr ?_⟩
+  · simpa only [neg_add_cancel] using
+      lie_mem_restrictedRootSpace (apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hx) hx
+  · rw [map_lie, hθ x, lie_skew]
+
 /-- The centralizer `𝔤_0` of a maximal abelian subspace `𝔞` of `𝔭` is the sum of `𝔞` and
 `𝔪 = 𝔤_0 ∩ 𝔨`, for an involution when `2` is a unit. This states only the sum; that it is
 direct, as `𝔞 ⊆ 𝔭` and `𝔨` and `𝔭` are complementary
@@ -399,6 +431,16 @@ theorem restrictedRootSpace_zero_eq_sup (h2 : IsUnit (2 : R)) (hθ : Function.In
     (mem_sup_left ⟨add_mem hx hθx, add_apply_mem_fixedSubalgebra hθ x⟩) (mem_sup_right ?_)
   rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
   exact ⟨sub_mem hx hθx, sub_apply_mem_cartanP hθ x⟩
+
+/-- **A complement of `𝔨 + 𝔞` has no zero weight.** If `𝔞` is maximal abelian in `𝔭`, a
+subspace meeting `𝔨 + 𝔞` trivially meets the centralizer `𝔤_0` of `𝔞` trivially. -/
+theorem disjoint_restrictedRootSpace_zero_of_disjoint {𝔫 : Submodule R L}
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
+    (h : Disjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫) :
+    Disjoint (𝔞.restrictedRootSpace 0) 𝔫 :=
+  -- `𝔤_0 = 𝔪 + 𝔞 ⊆ 𝔨 + 𝔞`
+  h.mono_left <| (h𝔞.restrictedRootSpace_zero_eq_sup h2 hθ).trans_le <|
+    sup_le_sup_right inf_le_right _
 
 /-- **`𝔤_0 = 𝔞` exactly when `𝔪 = 0`**: the centralizer of a maximal abelian subspace `𝔞` of
 `𝔭` is `𝔞` itself exactly when `𝔪 = 𝔤_0 ∩ 𝔨` vanishes. -/

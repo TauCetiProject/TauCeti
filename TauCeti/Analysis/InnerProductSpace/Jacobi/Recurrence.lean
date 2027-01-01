@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
 # The Jacobi difference expression and the polynomials of both kinds
@@ -42,6 +44,10 @@ first kind `pₙ` and of the second kind `qₙ` satisfy
 * `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq`: `τ p_z = z p_z` and `τ q_z = e₀ + z q_z`
   when no `aₙ` vanishes; `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq_apply` and
   `TauCeti.JacobiMatrix.jacobiExpr_secondKindSeq_apply` give them at an index `k` with `aₖ ≠ 0`.
+* `TauCeti.JacobiMatrix.jacobiExpr_eq_smul_iff`: when no `aₙ` vanishes, the solutions of
+  `τ u = z u` are the multiples `u₀ p_z`.
+* `TauCeti.JacobiMatrix.firstKindSeq_conj`, `TauCeti.JacobiMatrix.secondKindSeq_conj`:
+  `pₙ(conj z) = conj pₙ(z)` and `qₙ(conj z) = conj qₙ(z)`.
 * `TauCeti.JacobiMatrix.sum_jacobiExpr_mul_sub`: the Green sum
   `∑_{k ≤ n} ((τ γ)ₖ βₖ - γₖ (τ β)ₖ) = W(γ, β)ₙ`.
 * `TauCeti.JacobiMatrix.wronskian_secondKindSeq_firstKindSeq`: the Wronskian of the two kinds,
@@ -251,6 +257,14 @@ theorem natDegree_firstKind_le (a b : ℕ → ℝ) (n : ℕ) : (firstKind a b n)
   rw [firstKind_eq_C_mul_monicThreeTerm]
   exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
 
+/-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
+@[simp]
+theorem coeff_firstKind_self (a b : ℕ → ℝ) (n : ℕ) :
+    (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
+  have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
+  rw [natDegree_monicThreeTerm] at h
+  rw [firstKind_eq_C_mul_monicThreeTerm, coeff_C_mul, h, mul_one]
+
 /-- The three-term relation of the first kind at the index `0`: `X p₀ = a₀ p₁ + b₀ p₀` when
 `a₀ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
 theorem X_mul_firstKind_zero {a : ℕ → ℝ} (h : a 0 ≠ 0) (b : ℕ → ℝ) :
@@ -330,6 +344,47 @@ theorem jacobiExpr_firstKindSeq {a : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) (b : �
       jacobiExpr a b (secondKindSeq a b z) = Pi.single 0 1 + z • secondKindSeq a b z :=
   ⟨funext fun k ↦ jacobiExpr_firstKindSeq_apply (ha k) b z,
     funext fun k ↦ jacobiExpr_secondKindSeq_apply (ha k) b z⟩
+
+/-- The solutions of `τ u = z u` are the multiples of `p_z` when no `aₙ` vanishes: then
+`τ u = z u` exactly when `u = u₀ p_z`, as the recurrence determines `uₙ₊₁` from `uₙ` and `uₙ₋₁`
+(Schmüdgen 2017, Proposition 6.6). -/
+theorem jacobiExpr_eq_smul_iff {a : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) (b : ℕ → ℝ) (z : ℂ)
+    (u : ℕ → ℂ) : jacobiExpr a b u = z • u ↔ u = u 0 • firstKindSeq a b z := by
+  refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
+  · -- Two consecutive entries determine the next one, so induct on pairs of entries.
+    have key (n : ℕ) : u n = u 0 * firstKindSeq a b z n ∧
+        u (n + 1) = u 0 * firstKindSeq a b z (n + 1) := by
+      induction n with
+      | zero =>
+        have h := congrFun hu 0
+        rw [jacobiExpr_apply, jacobiSeq_zero, Pi.smul_apply, smul_eq_mul] at h
+        have ha₀ : (a 0 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ha 0)
+        refine ⟨by rw [firstKindSeq_zero, mul_one], ?_⟩
+        rw [firstKindSeq_one]
+        field_simp
+        linear_combination h
+      | succ n ih =>
+        have h := congrFun hu (n + 1)
+        rw [jacobiExpr_apply, jacobiSeq_succ, Pi.smul_apply, smul_eq_mul, ih.1, ih.2] at h
+        have ha₁ : (a (n + 1) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ha (n + 1))
+        refine ⟨ih.2, ?_⟩
+        rw [firstKindSeq_add_two]
+        field_simp
+        linear_combination h
+    exact funext fun n ↦ (key n).1
+  · rw [hu, map_smul, (jacobiExpr_firstKindSeq ha b z).1, smul_comm]
+
+/-- The polynomials of the first kind have real coefficients: `pₙ(conj z) = conj pₙ(z)`. -/
+@[simp]
+theorem firstKindSeq_conj (a b : ℕ → ℝ) (z : ℂ) (n : ℕ) :
+    firstKindSeq a b (starRingEnd ℂ z) n = starRingEnd ℂ (firstKindSeq a b z n) := by
+  rw [firstKindSeq_apply, firstKindSeq_apply, aeval_conj]
+
+/-- The polynomials of the second kind have real coefficients: `qₙ(conj z) = conj qₙ(z)`. -/
+@[simp]
+theorem secondKindSeq_conj (a b : ℕ → ℝ) (z : ℂ) (n : ℕ) :
+    secondKindSeq a b (starRingEnd ℂ z) n = starRingEnd ℂ (secondKindSeq a b z n) := by
+  rw [secondKindSeq_apply, secondKindSeq_apply, aeval_conj]
 
 /-! ### The Green sum and the Wronskian -/
 

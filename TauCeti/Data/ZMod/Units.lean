@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.OrderOf
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.Units
@@ -44,6 +45,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/Gamma1.lean`, and
   `TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff` in
   `TauCeti/NumberTheory/ModularForms/EisensteinSeries/GammaSet.lean`.
+* `ZMod.map_units_neg_one_ne_one_of_injective`: injective unital maps on units distinguish
+  `-1` from `1` outside moduli one and two.
 * `ZMod.comp_unitsMap_eq_comp_unitsMap_of_comp_mul_left` — a lowered unit homomorphism
   stays lowered after restricting to a multiple of its modulus.
 * `ZMod.exists_unitOfCoprime_eq` — every unit of `ZMod d` is `ZMod.unitOfCoprime` of a natural
@@ -60,17 +63,6 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   representatives. Its consumer is the closure of the moduli of the powering of conjugacy classes
   under `gcd`, which identifies the outer exponent in
   `TauCeti/Algebra/Group/Conj/OuterExponent.lean`.
-* `IsCoprime.exists_isCoprime_sub_mul` — if the integers `a` and `c` are coprime, some translate
-  `a - i c` is coprime to a prescribed integer `l ≠ 0`; it is
-  `ZMod.exists_isCoprime_mul_intCast_eq` at the modulus `|l|`, read at the class of `a` modulo
-  `|c|`. Its consumer is the `T`-factorisation of `Γ₀(N / l)`,
-  `TauCeti.exists_eq_T_zpow_mul_conjScale_mul_T_zpow`, in
-  `TauCeti/NumberTheory/ModularForms/Degeneracy.lean`. The statement is `exists_shift_isCoprime`
-  (:430) of the AINTLIB `LeanModularForms` project
-  (`LeanModularForms/HeckeRIngs/GL2/LevelRaise.lean`, Chris Birkbeck, Apache-2.0,
-  <https://github.com/CBirkbeck/AINTLIB> @ `2baa76f742bdb4fb8ee323fabba41203bd390e08`); the source
-  proves it through a product of primes of `l` (`primeProductCoprime` and two supports), which is
-  not ported.
 * `ZMod.unitOfCoprime_mul` — `ZMod.unitOfCoprime` is multiplicative in its numerator.
 * `ZMod.val_mul_unitOfCoprime` — the least nonnegative representative of `c b` is `b c₀ mod d`
   for a unit `c` and the class of `b`. Its consumer is the positive smoothing of the Stickelberger
@@ -301,21 +293,6 @@ theorem ZMod.exists_isCoprime_mul_intCast_eq (n : ℕ) [NeZero n] (u : (ZMod d)�
     rw [Int.cast_natCast]
     exact this
 
-/-- **A coprime shift.** If `a` and `c` are coprime integers, then some translate `a - i * c` is
-coprime to a prescribed nonzero integer `l`: an integer `t` lifting the unit `a` modulo `|c|` and
-coprime to `|l| * |c|` (`ZMod.exists_isCoprime_mul_intCast_eq`) is such a translate. The
-hypothesis `l ≠ 0` is needed: for `a = 2`, `c = 5` and `l = 0` no `2 - 5 i` is a unit. -/
-theorem IsCoprime.exists_isCoprime_sub_mul {a c l : ℤ} (hac : IsCoprime a c) (hl : l ≠ 0) :
-    ∃ i : ℤ, IsCoprime (a - i * c) l := by
-  have : NeZero l.natAbs := ⟨Int.natAbs_ne_zero.mpr hl⟩
-  obtain ⟨t, ht, hta⟩ := ZMod.exists_isCoprime_mul_intCast_eq l.natAbs
-    (ZMod.unitOfIsCoprime a (by rw [Int.natCast_natAbs]; exact hac.abs_right))
-  rw [ZMod.coe_unitOfIsCoprime, ZMod.intCast_eq_intCast_iff_dvd_sub, Int.natAbs_dvd] at hta
-  obtain ⟨i, hi⟩ := hta
-  refine ⟨i, ?_⟩
-  rw [show a - i * c = t by linear_combination hi, ← IsCoprime.abs_right_iff, ← Int.natCast_natAbs]
-  exact (Nat.cast_mul (α := ℤ) l.natAbs c.natAbs ▸ ht).of_mul_right_left
-
 -- Deliberately not `@[simp]`: the right-hand side needs coprimality proofs for `m` and `n`
 -- separately, which `simp` cannot synthesise from the left-hand side, so Mathlib's `simpNF`
 -- linter reports that the lemma would never apply.
@@ -440,6 +417,14 @@ theorem ZMod.eq_one_of_unitsMap_eq_one_of_coprime {a b : ℕ} (h : a.Coprime b)
 
 namespace ZMod
 
+/-- An injective map on units preserving `1` distinguishes the sign `-1` from `1`
+unless the modulus is one or two. -/
+theorem map_units_neg_one_ne_one_of_injective {n : ℕ} {F M : Type*} [One M]
+    [FunLike F (ZMod n)ˣ M] [OneHomClass F (ZMod n)ˣ M] {f : F}
+    (h₁ : n ≠ 1) (h₂ : n ≠ 2) (hf : Function.Injective f) : f (-1) ≠ 1 := by
+  rw [map_ne_one_iff f hf, Ne, ← Units.val_eq_one, Units.coe_neg_one, ZMod.neg_one_eq_one_iff]
+  exact not_or.mpr ⟨h₁, h₂⟩
+
 /-- **Equality of quotients of integer units.** For integers `a`, `b`, `a'` and `b'` prime to
 `n`, the units `a / b` and `a' / b'` of `ZMod n` agree exactly when `n ∣ a b' - a' b`. -/
 theorem unitOfIsCoprime_div_eq_iff {n : ℕ} {a b a' b' : ℤ} (ha : IsCoprime a n)
@@ -514,3 +499,12 @@ theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (u :
 theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
     ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
   rw [ZMod.castHom_apply, ZMod.unitsMap_val]
+
+/-- At levels greater than two, identifying units up to sign halves their number. -/
+theorem ZMod.two_mul_card_units_quotient_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
+    2 * Nat.card ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) = N.totient := by
+  have : NeZero N := ⟨by omega⟩
+  have : Fact (2 < N) := ⟨hN⟩
+  have hne : (-1 : (ZMod N)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
+  rw [← Subgroup.index, ← Subgroup.card_zpowers_neg_one_of_neg_one_ne_one hne,
+    Subgroup.card_mul_index, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]

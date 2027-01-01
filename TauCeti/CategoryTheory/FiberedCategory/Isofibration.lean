@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Isofibrations
@@ -29,9 +30,20 @@ base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalenc
 * `CategoryTheory.Functor.IsIsofibration.iff_exists_isStronglyCartesian_iso` and
   `CategoryTheory.Functor.IsIsofibration.iff_exists_isStronglyCocartesian_iso`: characterizations
   via strongly cartesian and strongly cocartesian lifts of isomorphisms.
+* `CategoryTheory.Functor.IsIsofibration.isClosedUnderIsomorphisms_ofObj` and
+  `CategoryTheory.Functor.IsIsofibration.iff_isClosedUnderIsomorphisms_ofObj`: the strict image of
+  an isofibration is replete, and the converse for full functors reflecting isomorphisms.
+* `CategoryTheory.Functor.IsIsofibration.of_obj_surjective`: full functors that reflect
+  isomorphisms and are surjective on objects are isofibrations.
+* `CategoryTheory.ObjectProperty.isIsofibration_ι_iff` and
+  `CategoryTheory.ObjectProperty.isIsofibration_ι`: the inclusion of a full subcategory is an
+  isofibration iff the subcategory is replete.
 * `CategoryTheory.Functor.IsIsofibration.of_isFibered` and
   `CategoryTheory.Functor.IsIsofibration.of_isFibered_op`: fibrations and opfibrations are
   isofibrations.
+* `CategoryTheory.Functor.IsIsofibration.isFibered_of_isGroupoid` and
+  `CategoryTheory.Functor.IsIsofibration.isFibered_op_of_isGroupoid`: conversely, an isofibration
+  over a groupoid is a fibration and an opfibration.
 * `CategoryTheory.Functor.IsIsofibration.op_iff`: duality for opposite functors.
 * `CategoryTheory.Functor.IsIsofibration.id`, `comp`, `prod`, `prod_fst`, `prod_snd`: closure
   and basic product projection witnesses.
@@ -111,6 +123,33 @@ lemma iff_exists_isStronglyCartesian_iso (p : 𝒳 ⥤ 𝒮) :
     have : p.IsHomLift e.hom (asIso φ).hom := inferInstanceAs (p.IsHomLift e.hom φ)
     exact ⟨b, asIso φ, inferInstance⟩
 
+/-- The strict image of an isofibration is replete: an object isomorphic to some `p.obj a` is
+equal to some `p.obj b`. -/
+lemma isClosedUnderIsomorphisms_ofObj (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration] :
+    (ObjectProperty.ofObj p.obj).IsClosedUnderIsomorphisms where
+  of_iso := by
+    rintro _ S e ⟨a⟩
+    obtain ⟨b, φ, _⟩ := exists_iso_lift_dom p rfl e
+    exact (ObjectProperty.ofObj_iff _ _).mpr ⟨b, IsHomLift.codomain_eq p e.hom φ.hom⟩
+
+/-- A full functor that reflects isomorphisms is an isofibration iff its strict image is replete,
+that is, iff every object isomorphic to some `p.obj a` is equal to some `p.obj b`. -/
+lemma iff_isClosedUnderIsomorphisms_ofObj (p : 𝒳 ⥤ 𝒮) [p.Full] [p.ReflectsIsomorphisms] :
+    p.IsIsofibration ↔ (ObjectProperty.ofObj p.obj).IsClosedUnderIsomorphisms := by
+  refine ⟨fun _ => isClosedUnderIsomorphisms_ofObj p, fun _ => ⟨fun {a R} e => ?_⟩⟩
+  obtain ⟨b, rfl⟩ := (ObjectProperty.ofObj_iff _ _).mp
+    (ObjectProperty.prop_of_iso _ e.symm (ObjectProperty.ofObj_apply p.obj a))
+  obtain ⟨φ, hφ⟩ := p.map_surjective e.hom
+  have : IsIso (p.map φ) := hφ ▸ e.isIso_hom
+  have : IsIso φ := isIso_of_reflects_iso φ p
+  exact ⟨b, asIso φ, isHomLift_iff_map_eq.mpr hφ⟩
+
+/-- A full functor that reflects isomorphisms and is surjective on objects is an isofibration. -/
+lemma of_obj_surjective (p : 𝒳 ⥤ 𝒮) [p.Full] [p.ReflectsIsomorphisms]
+    (hp : Function.Surjective p.obj) : p.IsIsofibration :=
+  (iff_isClosedUnderIsomorphisms_ofObj p).mpr
+    ⟨fun {_ S} _ _ => (ObjectProperty.ofObj_iff _ _).mpr (hp S)⟩
+
 /-- The opposite of an isofibration is an isofibration. -/
 instance op (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration] : p.op.IsIsofibration where
   exists_iso_lift' {a R} e := by
@@ -158,6 +197,17 @@ instance of_isFibered (p : 𝒳 ⥤ 𝒮) [p.IsFibered] : p.IsIsofibration :=
 /-- Every opfibered functor (`p.op.IsFibered`) is an isofibration. -/
 instance of_isFibered_op (p : 𝒳 ⥤ 𝒮) [p.op.IsFibered] : p.IsIsofibration :=
   of_op p
+
+/-- An isofibration over a groupoid is fibred. -/
+lemma isFibered_of_isGroupoid (p : 𝒳 ⥤ 𝒮) [IsGroupoid 𝒮] [p.IsIsofibration] : p.IsFibered :=
+  (IsFibered.iff_exists_isStronglyCartesian p).mpr fun a R f =>
+    (iff_exists_isStronglyCartesian_iso p).mp inferInstance a R (asIso f)
+
+/-- An isofibration over a groupoid is opfibred. -/
+lemma isFibered_op_of_isGroupoid (p : 𝒳 ⥤ 𝒮) [IsGroupoid 𝒮] [p.IsIsofibration] :
+    p.op.IsFibered :=
+  have : IsGroupoid 𝒮ᵒᵖ := ⟨fun f => (isIso_unop_iff f).1 inferInstance⟩
+  isFibered_of_isGroupoid p.op
 
 /-- The identity functor is an isofibration. -/
 instance id (𝒮 : Type*) [Category* 𝒮] : (𝟭 𝒮).IsIsofibration where
@@ -208,3 +258,18 @@ instance prod_snd (𝒮 𝒯 : Type*) [Category* 𝒮] [Category* 𝒯] :
 end IsIsofibration
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C : Type*} [Category* C] (P : ObjectProperty C)
+
+/-- The inclusion of a full subcategory is an isofibration iff the subcategory is replete. -/
+@[simp]
+lemma isIsofibration_ι_iff : P.ι.IsIsofibration ↔ P.IsClosedUnderIsomorphisms := by
+  rw [Functor.IsIsofibration.iff_isClosedUnderIsomorphisms_ofObj, ofObj_ι_obj]
+
+/-- The inclusion of a replete full subcategory is an isofibration. -/
+instance isIsofibration_ι [P.IsClosedUnderIsomorphisms] : P.ι.IsIsofibration :=
+  P.isIsofibration_ι_iff.mpr inferInstance
+
+end CategoryTheory.ObjectProperty

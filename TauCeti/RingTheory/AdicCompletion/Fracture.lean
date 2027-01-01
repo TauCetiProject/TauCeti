@@ -16,6 +16,7 @@ import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 import TauCeti.Algebra.Module.LocalizedModule.Regular
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.Patching.Flat
 
 /-!
 # The principal localization–completion square
@@ -35,9 +36,11 @@ pullback. Its supersingular corner `(R̂_v)^_p` is the `(p, v)`-adic completion 
 `(R[1/v₁])^_p`, the supersingular coefficients `R̂_{(p, v₁)}` and their overlap
 `(R̂_{v₁}[1/v₁])^_p`.
 
-For a regular element `r`, the pair `(R → R̂, r)` is a glueing pair (Stacks, Remark 15.92.7), so
+For a regular element `r`, the pair `(R → R̂, r)` is a glueing pair (Stacks, Tag 0BNS), so
 the square is the exact square `TauCeti.GlueingPair.exactSquare` of that pair, and the results on
-the native carriers below are derived from it.
+the native carriers below are derived from it. The pair is also a glueing pair, for an arbitrary
+element, whenever `R̂` is flat over `R` (Stacks, Tag 0BNT), for instance when `R` is noetherian
+(`AdicCompletion.glueingPair_of_flat`).
 
 The results use the native `AdicCompletion` and `Localization.Away` carriers. No Noetherian,
 separatedness or completeness hypothesis is imposed on `R`. In particular completion need not
@@ -47,6 +50,8 @@ be faithfully flat: localization retains the part invisible to completion.
 
 * `IsRegular.glueingPair_adicCompletion`: if `f` is a nonzerodivisor, then `R` and its
   `(f)`-adic completion form a glueing pair.
+* `AdicCompletion.glueingPair_of_flat`: if the `(f)`-adic completion of `R` is flat over `R`,
+  then `R` and its completion form a glueing pair.
 * `AdicCompletion.existsUnique_localization_lift`: the localization–completion square of a
   regular element is cartesian.
 * `AdicCompletion.exists_localization_sub_completion`: the difference map onto `R̂[1/r]` is
@@ -62,9 +67,11 @@ be faithfully flat: localization retains the part invisible to completion.
 
 * Douglas–Francis–Henriques–Hill, *Topological Modular Forms*, Chapter 12, §8, for the
   localization/completion square in the comparison of ordinary and supersingular coefficients.
-* The Stacks Project, Section 15.91, formal glueing.
-* [The Stacks Project, Remark 15.92.7](https://stacks.math.columbia.edu/tag/0BNS), the completion
+* [The Stacks Project, Tag 05E5](https://stacks.math.columbia.edu/tag/05E5), formal glueing.
+* [The Stacks Project, Tag 0BNS](https://stacks.math.columbia.edu/tag/0BNS), the completion
   at a nonzerodivisor as a glueing pair.
+* [The Stacks Project, Tag 0BNT](https://stacks.math.columbia.edu/tag/0BNT), the flat
+  completion as a glueing pair.
 -/
 
 public section
@@ -74,7 +81,7 @@ namespace AdicCompletion
 variable {R : Type*} [CommRing R] {r : R}
 
 /-- If `f` is a nonzerodivisor of `R`, then `R` and its `(f)`-adic completion form a glueing pair
-(Stacks, Remark 15.92.7). No noetherian hypothesis is needed: the completion has the same
+(Stacks, Tag 0BNS). No noetherian hypothesis is needed: the completion has the same
 quotients by the powers of `f`, and `f` stays a nonzerodivisor in it, so neither ring has
 `f`-power torsion. -/
 theorem _root_.IsRegular.glueingPair_adicCompletion {f : R} (hf : IsRegular f) :
@@ -85,6 +92,16 @@ theorem _root_.IsRegular.glueingPair_adicCompletion {f : R} (hf : IsRegular f) :
   · rw [hf.isSMulRegular.torsion'_powers_eq_bot,
       hf.adicCompletion.isSMulRegular.torsion'_powers_eq_bot, Submodule.bot_coe, Submodule.bot_coe]
     exact Set.bijOn_singleton.mpr (_root_.map_zero _)
+
+/-- **Flat completions give glueing pairs** (Stacks, Remark 15.93.8, Tag 0BNT). If the
+`(f)`-adic completion `R̂` of `R` is flat over `R`, then `R` and `R̂` form a glueing pair. This
+applies to every element of a noetherian ring, whose completions are flat
+(`AdicCompletion.flat_of_isNoetherian`). Since `R̂` is flat, every `R`-module is then glueable
+for the pair (`TauCeti.GlueingPair.isGlueable_of_flat_algebra`). -/
+theorem glueingPair_of_flat (f : R) [Module.Flat R (AdicCompletion (Ideal.span {f}) R)] :
+    TauCeti.GlueingPair (AdicCompletion (Ideal.span {f}) R) f :=
+  TauCeti.glueingPair_iff_of_flat.mpr
+    (quotientMap_algebraMap_bijective_one (Submodule.fg_span_singleton f))
 
 /-- The localization–completion square of a regular element is cartesian: compatible elements
 of `R[1/r]` and the `(r)`-adic completion come from a unique element of `R`. -/
@@ -115,8 +132,8 @@ theorem exists_localization_sub_completion (r : R)
   let := (Localization.awayMap (algebraMap R (AdicCompletion (Ideal.span {r}) R)) r).toAlgebra
   have := Localization.isScalarTower_awayMap (AdicCompletion (Ideal.span {r}) R) r
   obtain ⟨⟨b, a⟩, h⟩ := TauCeti.surjective_sub_of_quotient_surjective (R₂ := Localization.Away r)
-    (fun n y ↦ by simpa [Ideal.span_singleton_pow, Ideal.map_span] using
-      exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton r) n y) (-z)
+    (fun n y ↦ by simpa only [Ideal.mem_span_singleton] using
+      exists_algebraMap_pow_dvd_sub (t := r) y n) (-z)
   exact ⟨a, b, by rw [← neg_sub, ← neg_neg z]; exact congrArg Neg.neg h⟩
 
 section Completion

@@ -6,14 +6,22 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Hankel
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Bessel.K.Hankel
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.BesselI
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
-# The modified Bessel function `K_ν` as a confluent hypergeometric function
+# The Bessel functions `K_ν` and `H⁽¹⁾_ν` as confluent hypergeometric functions
 
 Macdonald's function `K_ν` (`Complex.besselK`) is Tricomi's function `U(a, b, ·)`
 (`Complex.kummerU`) with `b = 2a` at twice the argument. For every complex order `ν`
@@ -26,10 +34,19 @@ reflection formulas of the Gamma function give the constant of
 `K_ν = (π/2) (I_{−ν} − I_ν) / sin νπ`. Both sides are entire in `ν`, so the identity extends to all
 orders.
 
+By the connection formula `K_ν(-iz) = (πi/2) e^{νπi/2} H⁽¹⁾_ν(z)` (DLMF 10.27.8), this gives
+`H⁽¹⁾_ν(z) = -2 π^{-1/2} i e^{-νπi} (2z)^ν e^{iz} U(ν + ½, 2ν + 1, -2iz)` for `-π/2 < arg z`. With
+`U` taken at `ph(-2iz) = arg z - π/2`, as `Complex.kummerULog` at `log(2z) - πi/2`, both sides are
+analytic on the slit plane, so the formula holds for every `z ≠ 0`.
+
 ## Main results
 
 * `Complex.besselK_eq_kummerU`: DLMF 10.39.6.
 * `Complex.kummerU_eq_besselK`: the same identity solved for `U` (DLMF 13.6.10).
+* `Complex.kummerU_natCast_add_one_eq_modifiedSphericalBesselK`: at the half-odd orders
+  `ν = n + ½`, `U(n + 1, 2n + 2, 2z) = π⁻¹ e^z (2z)^{−n} k_n(z)` on the slit plane, with the
+  modified spherical Bessel function `k_n` and an integer power.
+* `Complex.hankelH1_eq_kummerULog`: `H⁽¹⁾_ν` through Tricomi's function, DLMF 10.16.6.
 
 ## Provenance
 
@@ -38,13 +55,14 @@ The statements and the proof for `2ν ∉ ℤ` are adapted from B. Braams, `lean
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §§10.39, 13.6(iii),
-  <https://dlmf.nist.gov/13.6>.
+* NIST Digital Library of Mathematical Functions, §§10.16, 10.39, 13.6(iii),
+  <https://dlmf.nist.gov/10.16>, <https://dlmf.nist.gov/13.6>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, A K Peters, 1997, Chapter 7, Ex. 10.1.
 -/
 
 public section
 
+open Filter Topology
 open scoped Real
 
 namespace Complex
@@ -56,9 +74,8 @@ private theorem cpow_mul_exp_neg_mul_bracket_eq (ν z : ℂ) :
       (regularizedHGFun {ν + 1 / 2} {2 * ν + 1} (2 * z) / Gamma (-ν + 1 / 2) -
         (2 * z) ^ (1 - (2 * ν + 1)) * regularizedHGFun {-ν + 1 / 2} {2 * -ν + 1} (2 * z) /
           Gamma (ν + 1 / 2)) = √π * (besselI ν z - besselI (-ν) z) * (cos (ν * π) / π) := by
-  have hrefl := inv_Gamma_mul_inv_Gamma_one_sub (ν + 1 / 2)
-  rw [show (1 : ℂ) - (ν + 1 / 2) = -ν + 1 / 2 by ring,
-    show (π : ℂ) * (ν + 1 / 2) = ν * π + π / 2 by ring, sin_add_pi_div_two] at hrefl
+  have hrefl := inv_Gamma_one_half_add_mul_inv_Gamma_one_half_sub ν
+  rw [add_comm _ ν, sub_eq_neg_add, mul_comm _ ν] at hrefl
   have h₁ := cpow_mul_exp_neg_mul_regularizedHGFun_eq_besselI ν z
   have h₂ := cpow_mul_exp_neg_mul_regularizedHGFun_eq_besselI (-ν) z
   have hpow : (2 * z) ^ ν * (2 * z) ^ (1 - (2 * ν + 1)) = (2 * z) ^ (-ν) := by
@@ -94,7 +111,7 @@ private theorem besselK_eq_kummerU_of_two_mul_ne_intCast {ν : ℂ} (hν : ∀ n
   have hsin : sin (π * (2 * ν + 1)) = -(2 * sin (ν * π) * cos (ν * π)) := by
     rw [show (π : ℂ) * (2 * ν + 1) = 2 * (ν * π) + π by ring, sin_add_pi, sin_two_mul]
   have key := cpow_mul_exp_neg_mul_bracket_eq ν z
-  have hsq : (√π : ℂ) * √π = π := by rw [← ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
+  have hsq : (√π : ℂ) * √π = π := mul_self_ofReal_sqrt Real.pi_pos.le
   rw [besselK_eq_div_sin (fun n hn ↦ hν (2 * n) (by push_cast; rw [hn])),
     kummerU_eq_div_sin _ (fun n hn ↦ hν (n - 1) (by push_cast; linear_combination hn)) h2z,
     show ν + 1 / 2 - (2 * ν + 1) + 1 = -ν + 1 / 2 by ring,
@@ -137,8 +154,91 @@ theorem kummerU_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     kummerU (ν + 1 / 2) (2 * ν + 1) (2 * z) =
       (√π : ℂ)⁻¹ * cexp z * (2 * z) ^ (-ν) * besselK ν z := by
   have hpow : (2 * z) ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (mul_ne_zero two_ne_zero hz))
-  have hpi : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
+  have hpi : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
   rw [besselK_eq_kummerU ν hz, cpow_neg, exp_neg]
   field_simp [exp_ne_zero]
+
+/-- The formula of `Complex.hankelH1_eq_kummerULog` where `-iz` has principal argument
+`arg z - π/2`, from that of `K_ν` at `-iz`. -/
+private theorem hankelH1_eq_kummerULog_of_neg_pi_div_two_lt_arg (ν : ℂ) {z : ℂ} (hz : z ≠ 0)
+    (h : -(π / 2) < arg z) :
+    hankelH1 ν z = -(2 * I / √π) * cexp (-(ν * π * I)) * (2 * z) ^ ν * cexp (I * z) *
+      kummerULog (ν + 1 / 2) (2 * ν + 1) (log (2 * z) - π / 2 * I) := by
+  have hlog : log (2 * (-I * z)) = log (2 * z) - π / 2 * I := by
+    apply Complex.ext
+    · simp [log_re]
+    · simp only [sub_im, log_im, arg_ofNat_mul, arg_neg_I_mul hz h]
+      simp
+  have hIz : -I * z ≠ 0 := mul_ne_zero (neg_ne_zero.2 I_ne_zero) hz
+  have hpow : (2 * (-I * z)) ^ ν = (2 * z) ^ ν * cexp (-(ν * π * I / 2)) := by
+    rw [mul_left_comm, neg_I_mul_cpow (by simpa only [arg_ofNat_mul] using h), mul_comm]
+  have hν : cexp (-(ν * π * I)) = cexp (-(ν * π * I / 2)) * cexp (-(ν * π * I / 2)) := by
+    rw [← exp_add]
+    ring_nf
+  have hs : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
+  have hsq : (√π : ℂ) * √π = π := mul_self_ofReal_sqrt Real.pi_pos.le
+  have hc : 2 / (π * I) * √π = -(2 * I / √π) := by
+    rw [← hsq]
+    field_simp
+    linear_combination I_sq
+  rw [hankelH1_eq_besselK ν hz h, besselK_eq_kummerU ν hIz, kummerU_def, hlog, hpow, hν, ← hc,
+    show -(-I * z) = I * z by ring]
+  ring
+
+/-- **`H⁽¹⁾_ν` as Tricomi's function** (DLMF 10.16.6). For every `ν` and every `z ≠ 0`,
+`H⁽¹⁾_ν(z) = -2 π^{-1/2} i e^{-νπi} (2z)^ν e^{iz} U(ν + ½, 2ν + 1, -2iz)`, with principal powers,
+where `U` is taken at `ph(-2iz) = arg z - π/2`. For `arg z ≤ -π/2` this is not the principal branch
+of `U`, so the formula uses `Complex.kummerULog` at `log(2z) - πi/2`. -/
+theorem hankelH1_eq_kummerULog (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    hankelH1 ν z = -(2 * I / √π) * cexp (-(ν * π * I)) * (2 * z) ^ ν * cexp (I * z) *
+      kummerULog (ν + 1 / 2) (2 * ν + 1) (log (2 * z) - π / 2 * I) := by
+  rcases lt_or_ge (-(π / 2)) (arg z) with h | h
+  · exact hankelH1_eq_kummerULog_of_neg_pi_div_two_lt_arg ν hz h
+  -- both sides are analytic on the slit plane, and they agree on the positive axis
+  have h2 {w : ℂ} (hw : w ∈ slitPlane) : 2 * w ∈ slitPlane := by
+    simpa using TauCeti.ofReal_mul_mem_slitPlane two_pos hw
+  have hR : DifferentiableOn ℂ (fun w ↦ -(2 * I / √π) * cexp (-(ν * π * I)) * (2 * w) ^ ν *
+      cexp (I * w) * kummerULog (ν + 1 / 2) (2 * ν + 1) (log (2 * w) - π / 2 * I)) slitPlane :=
+    fun w hw ↦ by
+      have hlog : DifferentiableAt ℂ (fun w ↦ log (2 * w) - π / 2 * I) w :=
+        (DifferentiableAt.clog (f := fun w ↦ 2 * w) (by fun_prop) (h2 hw)).sub_const _
+      exact ((DifferentiableAt.mul (((differentiableAt_const _).mul
+        (DifferentiableAt.cpow_const (by fun_prop) (h2 hw)))) (by fun_prop)).mul
+          ((differentiableAt_const _).kummerULog (differentiableAt_const _)
+            hlog)).differentiableWithinAt
+  refine (analyticOnNhd_hankelH1 ν).eqOn_slitPlane_of_ofReal_pos_eq
+    (hR.analyticOnNhd isOpen_slitPlane) (fun x hx ↦ ?_)
+    (mem_slitPlane_iff_arg.2 ⟨by linarith [Real.pi_pos], hz⟩)
+  exact hankelH1_eq_kummerULog_of_neg_pi_div_two_lt_arg ν (ofReal_ne_zero.2 hx.ne')
+    (by rw [arg_ofReal_of_nonneg hx.le]; simp [Real.pi_pos])
+
+/-- **Tricomi's function at `a = n + 1`, `b = 2n + 2` through `k_n`** (DLMF 13.6.10 with
+10.47.9). On the slit plane, `U(n + 1, 2n + 2, 2z) = π⁻¹ e^z (2z)^{−n} k_n(z)`, where
+`k_n(z) = (π/(2z))^{1/2} K_{n+1/2}(z)` is the modified spherical Bessel function of the third
+kind; the power `(2z)^{−n}` is an integer power. -/
+theorem kummerU_natCast_add_one_eq_modifiedSphericalBesselK (n : ℕ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    kummerU (n + 1) (2 * n + 2) (2 * z) =
+      (π : ℂ)⁻¹ * cexp z * (2 * z) ^ (-(n : ℤ)) * modifiedSphericalBesselK n z := by
+  have hz₀ := slitPlane_ne_zero hz
+  have h2z : 2 * z ≠ 0 := mul_ne_zero two_ne_zero hz₀
+  have harg : (2 * z).arg ≠ π := by
+    simpa only [arg_ofNat_mul] using slitPlane_arg_ne_pi hz
+  have hU := kummerU_eq_besselK ((n : ℂ) + 1 / 2) hz₀
+  rw [show (n : ℂ) + 1 / 2 + 1 / 2 = n + 1 by ring,
+    show 2 * ((n : ℂ) + 1 / 2) + 1 = 2 * n + 2 by ring] at hU
+  -- `(2z)^{−n−½} = (2z)^{−n} (2z)^{−½}` and `(π/(2z))^{½} = √π (2z)^{−½}`
+  have hsplit : (2 * z) ^ (-((n : ℂ) + 1 / 2)) =
+      (2 * z) ^ (-(n : ℤ)) * ((2 * z) ^ (1 / 2 : ℂ))⁻¹ := by
+    rw [neg_add, cpow_add _ _ h2z, cpow_neg, cpow_neg, cpow_natCast, zpow_neg, zpow_natCast]
+  have hpi : (π / (2 * z)) ^ (1 / 2 : ℂ) = (√π : ℂ) * ((2 * z) ^ (1 / 2 : ℂ))⁻¹ := by
+    rw [div_eq_mul_inv, ofReal_mul_cpow Real.pi_pos.le, inv_cpow _ _ harg, Real.sqrt_eq_rpow,
+      ofReal_cpow Real.pi_pos.le]
+    norm_num
+  have hq : (2 * z) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl h2z)
+  have hs : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
+  have hsq : (√π : ℂ) * √π = π := mul_self_ofReal_sqrt Real.pi_pos.le
+  rw [hU, hsplit, modifiedSphericalBesselK_eq_besselK n hz, hpi, ← hsq]
+  field_simp
 
 end Complex

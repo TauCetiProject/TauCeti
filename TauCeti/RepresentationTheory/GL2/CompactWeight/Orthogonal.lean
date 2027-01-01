@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.RepresentationTheory.GKModule.Irreducible
+public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
+public import TauCeti.RepresentationTheory.GKModule.Twist
 public import TauCeti.RepresentationTheory.GL2.CompactCartan.Orthogonal
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Module
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
@@ -29,24 +31,32 @@ multiplies the `X_c`- and `Y_c`-coordinates of a matrix by `z(g) ^ 2` and `z(g) 
 
 The Lie submodules `TauCeti.CompactWeightModule.weightLieSubmodule k μ S` with `-S = S` are
 `O(2)`-stable, so they are `(𝔤𝔩₂(ℂ), O(2))`-modules; this applies to the discrete series
-`D_k(μ)`, whose weights `|ℓ| ≥ k`, `ℓ ≡ k mod 2` form a symmetric set.
+`D_k(μ)`, whose weights `|ℓ| ≥ k`, `ℓ ≡ k mod 2` form a symmetric set. The principal series and the
+irreducible finite-dimensional modules are twists of such modules by the character `det^δ` of `O(2)`
+(`TauCeti.CompactWeightModule.signTwist`).
 
 ## Main definitions
 
 * `TauCeti.CompactWeightModule.orthogonalRep k μ`: the action of `O(2)` on the compact weights.
 * `TauCeti.CompactWeightModule.gkModule k μ`: the `(𝔤𝔩₂(ℂ), O(2))`-module of all compact weights.
-* `TauCeti.CompactWeightModule.weightGKSubmodule k μ S`: the `(𝔤𝔩₂(ℂ), O(2))`-submodule of the
-  vectors supported on a symmetric set `S`.
+* `TauCeti.CompactWeightModule.weightGKSubmodule L`: the `(𝔤𝔩₂(ℂ), O(2))`-submodule given by a Lie
+  submodule `L` of the vectors supported on a symmetric set of weights.
+* `TauCeti.CompactWeightModule.signTwist P δ`: the twist of a `(𝔤𝔩₂(ℂ), O(2))`-submodule `P` by the
+  character `det^δ` of `O(2)`.
 
 ## Main results
 
 * `TauCeti.CompactWeightModule.orthogonalRep_weightVector`: `g • v_ℓ = z(g) ^ (ε ℓ) v_{ε ℓ}`.
+* `TauCeti.CompactWeightModule.orthogonalRep_neg_one_apply`: `-1` acts by `(-1) ^ ε` on the vectors
+  supported on weights `ℓ ≡ ε mod 2`.
 * `TauCeti.CompactWeightModule.aeval_orthogonalRep_eq_zero_iff`: if the roots of `q` among the
   `z(g) ^ ℓ` are those with `ℓ ∈ S`, then `q(g)` kills exactly the vectors supported on `S`.
 * `TauCeti.CompactWeightModule.orthogonalRep_orthogonalDiagonalReflection`: `A` acts by the
   reflection `v_ℓ ↦ v_{-ℓ}`.
 * `TauCeti.CompactWeightModule.orthogonalRep_lie`: covariance,
   `g • ⁅M, v⁆ = ⁅g M g⁻¹, g • v⁆`.
+* `TauCeti.CompactWeightModule.signTwist_ρ_apply_coe`: `g ∈ O(2)` acts on the twist by
+  `(det g) ^ δ • g`.
 * `TauCeti.CompactWeightModule.isIrreducible_submodule_of_reflection`: a nonzero
   `(𝔤𝔩₂(ℂ), O(2))`-submodule `P` is irreducible if every Lie submodule of `P` stable under `A` is
   `⊥` or `P`.
@@ -100,6 +110,33 @@ private theorem orthogonalRep_weightBasis_of_det_eq_one {g : orthogonalGroup (Fi
     (hg : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1) (ℓ : ℤ) :
     orthogonalRep k μ g (weightBasis k μ ℓ) = orthogonalPhase g ^ ℓ • weightBasis k μ ℓ := by
   simp [orthogonalRep_weightVector, orthogonalSign_of_det_eq_one hg]
+
+/-- The action of `O(2)` in the coordinates of the weight vectors depends on neither parameter: two
+vectors with the same coordinates, in `TauCeti.CompactWeightModule k μ` and in
+`TauCeti.CompactWeightModule k' μ'`, have images under `g ∈ O(2)` with the same coordinates. -/
+theorem equivFinsupp_orthogonalRep_congr {k' μ' : ℂ} (g : orthogonalGroup (Fin 2) ℝ)
+    {v : CompactWeightModule k μ} {v' : CompactWeightModule k' μ'}
+    (h : equivFinsupp k μ v = equivFinsupp k' μ' v') :
+    equivFinsupp k μ (orthogonalRep k μ g v) = equivFinsupp k' μ' (orthogonalRep k' μ' g v') := by
+  rw [← sum_smul_weightVector v, ← sum_smul_weightVector v', h]
+  simp
+
+/-- **The central element `-1` of `O(2)` acts by the parity of the weights**: by `(-1) ^ ε` on the
+vectors supported on weights `ℓ ≡ ε mod 2`. -/
+theorem orthogonalRep_neg_one_apply {ε : ZMod 2} {v : CompactWeightModule k μ}
+    (hv : equivFinsupp k μ v ∈ Finsupp.supported ℂ ℂ {ℓ : ℤ | (ℓ : ZMod 2) = ε}) :
+    orthogonalRep k μ (-1) v = (-1 : ℂ) ^ ε.val • v := by
+  conv_rhs => rw [← sum_smul_weightVector v]
+  conv_lhs => rw [← sum_smul_weightVector v]
+  rw [map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun ℓ hℓ ↦ ?_
+  have hε : (ℓ : ZMod 2) = ε := (Finsupp.mem_supported ℂ _).1 hv hℓ
+  have hpow : (-1 : ℂ) ^ ℓ = (-1) ^ ε.val := by
+    rw [← zpow_natCast]
+    refine neg_one_zpow_eq_of_even_sub (even_iff_two_dvd.2 ?_)
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 (by simp [hε])
+  rw [map_smul, orthogonalRep_weightVector, orthogonalSign_neg_one, one_mul,
+    orthogonalPhase_neg_one, hpow, smul_comm]
 
 open Polynomial in
 /-- **The kernel of a polynomial in a rotation**: if the roots of `q` among the powers
@@ -198,23 +235,74 @@ theorem equivFinsupp_orthogonalRep_mem_supported {S : Set ℤ} (hS : ∀ ℓ, -�
         LinearEquiv.symm_apply_apply, orthogonalRep_weightVector, map_smul]) hc hv
   simpa using key
 
-variable (k μ) in
-/-- The `(𝔤𝔩₂(ℂ), O(2))`-submodule of the vectors supported on a set of weights `S` with
-`-S = S` that `X_c` and `Y_c` leave only with coefficient zero: the Lie submodule
-`TauCeti.CompactWeightModule.weightLieSubmodule k μ S` is `O(2)`-stable. -/
-def weightGKSubmodule (S : Set ℤ) (hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → k + ℓ = 0)
-    (hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0) (hS : ∀ ℓ, -ℓ ∈ S ↔ ℓ ∈ S) :
-    GKSubmodule (gkModule k μ) where
-  toLieSubmodule := weightLieSubmodule k μ S hX hY
-  apply_mem g _ hv := mem_weightLieSubmodule.2
-    (equivFinsupp_orthogonalRep_mem_supported hS g (mem_weightLieSubmodule.1 hv))
+/-- **The `(𝔤𝔩₂(ℂ), O(2))`-submodule of the vectors supported on a symmetric set of weights**: a Lie
+submodule `L` that consists of the vectors supported on a set `S` with `-S = S`, such as
+`TauCeti.CompactWeightModule.weightLieSubmodule k μ S`, is `O(2)`-stable. The body is exposed so
+that the `(𝔤𝔩₂(ℂ), O(2))`-modules built from it have `L` as their underlying space. -/
+@[expose]
+def weightGKSubmodule (L : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ))
+    {S : Set ℤ} (hL : ∀ {v}, v ∈ L ↔ equivFinsupp k μ v ∈ Finsupp.supported ℂ ℂ S)
+    (hS : ∀ {ℓ}, -ℓ ∈ S ↔ ℓ ∈ S) : GKSubmodule (gkModule k μ) where
+  toLieSubmodule := L
+  apply_mem g _ hv := hL.2 <| by
+    rw [gkModule_ρ]
+    exact equivFinsupp_orthogonalRep_mem_supported (fun _ ↦ hS) g (hL.1 hv)
 
 /-- The underlying Lie submodule of `TauCeti.CompactWeightModule.weightGKSubmodule`. -/
 @[simp]
-theorem toLieSubmodule_weightGKSubmodule (S : Set ℤ) (hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → k + ℓ = 0)
-    (hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0) (hS : ∀ ℓ, -ℓ ∈ S ↔ ℓ ∈ S) :
-    (weightGKSubmodule k μ S hX hY hS).toLieSubmodule = weightLieSubmodule k μ S hX hY :=
+theorem toLieSubmodule_weightGKSubmodule
+    (L : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)) {S : Set ℤ}
+    (hL : ∀ {v}, v ∈ L ↔ equivFinsupp k μ v ∈ Finsupp.supported ℂ ℂ S)
+    (hS : ∀ {ℓ}, -ℓ ∈ S ↔ ℓ ∈ S) : (weightGKSubmodule L hL hS).toLieSubmodule = L :=
   (rfl)
+
+/-- `O(2)` acts on a `(𝔤𝔩₂(ℂ), O(2))`-submodule of the compact weights through
+`TauCeti.CompactWeightModule.orthogonalRep`. -/
+theorem submodule_gkModule_ρ_apply_coe (P : GKSubmodule (gkModule k μ))
+    (g : orthogonalGroup (Fin 2) ℝ) (v : P.toLieSubmodule) :
+    (((gkModule k μ).submodule P).ρ g v : CompactWeightModule k μ) = orthogonalRep k μ g v := by
+  rw [GKModule.submodule_ρ_apply_coe, gkModule_ρ]
+
+/-! ### Twists by the sign character -/
+
+/-- **The twist of a `(𝔤𝔩₂(ℂ), O(2))`-submodule `P` of the compact weights** by the character
+`det^δ` of `O(2)`: the module `P`, on which `g ∈ O(2)` acts by
+`(det g) ^ δ • TauCeti.CompactWeightModule.orthogonalRep k μ g`. -/
+def signTwist (P : GKSubmodule (gkModule k μ)) (δ : ZMod 2) :
+    GKModule (orthogonalAd (Fin 2)) P.toLieSubmodule :=
+  ((gkModule k μ).submodule P).charTwist (orthogonalSignChar δ)
+
+/-- `TauCeti.CompactWeightModule.signTwist P δ` is the twist of `P` by
+`TauCeti.orthogonalSignChar δ`. -/
+theorem signTwist_def (P : GKSubmodule (gkModule k μ)) (δ : ZMod 2) :
+    signTwist P δ = ((gkModule k μ).submodule P).charTwist (orthogonalSignChar δ) :=
+  (rfl)
+
+/-- `g ∈ O(2)` acts on `TauCeti.CompactWeightModule.signTwist P δ` by `(det g) ^ δ • g`, where `g`
+acts on the compact weights by `TauCeti.CompactWeightModule.orthogonalRep`. -/
+@[simp]
+theorem signTwist_ρ_apply_coe (P : GKSubmodule (gkModule k μ)) (δ : ZMod 2)
+    (g : orthogonalGroup (Fin 2) ℝ) (v : P.toLieSubmodule) :
+    ((signTwist P δ).ρ g v : CompactWeightModule k μ) =
+      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v := by
+  rw [signTwist, GKModule.charTwist_ρ, Representation.charTwist_apply_apply,
+    LieSubmodule.coe_smul, submodule_gkModule_ρ_apply_coe, coe_orthogonalSignChar_apply]
+
+/-- The reflection `A = diag(1, -1)` acts on `TauCeti.CompactWeightModule.signTwist P δ` by
+`(-1) ^ δ` times `TauCeti.CompactWeightModule.reflection`. -/
+theorem signTwist_ρ_orthogonalDiagonalReflection_apply_coe (P : GKSubmodule (gkModule k μ))
+    (δ : ZMod 2) (v : P.toLieSubmodule) :
+    ((signTwist P δ).ρ (orthogonalDiagonalReflection ℝ 1) v : CompactWeightModule k μ) =
+      ((-1 : ℂ) ^ δ.val) • reflection k μ v := by
+  simp [orthogonalRep_orthogonalDiagonalReflection]
+
+/-- `TauCeti.CompactWeightModule.signTwist P δ` is irreducible exactly when `P` is. -/
+@[simp]
+theorem isIrreducible_signTwist_iff {P : GKSubmodule (gkModule k μ)} {δ : ZMod 2} :
+    (signTwist P δ).IsIrreducible ↔ ((gkModule k μ).submodule P).IsIrreducible :=
+  GKModule.isIrreducible_charTwist_iff _ _
+
+/-! ### Irreducibility -/
 
 /-- **Irreducibility from the reflection.** A nonzero `(𝔤𝔩₂(ℂ), O(2))`-submodule `P` of the compact
 weights is an irreducible `(𝔤𝔩₂(ℂ), O(2))`-module when every Lie submodule `N ≤ P` stable under the

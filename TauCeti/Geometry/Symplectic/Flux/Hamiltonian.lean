@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.Endpoint
-public import TauCeti.Geometry.Manifold.DifferentialForm.CylinderTimeForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Cylinder.TimeForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Flow.TimeDependent
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Prod

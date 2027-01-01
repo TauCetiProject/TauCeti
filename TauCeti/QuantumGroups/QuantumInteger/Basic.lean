@@ -63,6 +63,15 @@ theorem pow [NoZeroDivisors M₀] {q : M₀} (hq : IsGenericQuantumParameter q) 
   rw [← pow_mul] at hpow
   exact hq.pow_ne_one (Nat.mul_pos hk hn) hpow
 
+/-- If a natural power of `q` is generic, then so is `q`. -/
+theorem of_pow {q : M₀} {k : ℕ} (h : IsGenericQuantumParameter (q ^ k)) :
+    IsGenericQuantumParameter q := by
+  have hk : k ≠ 0 := by
+    rintro rfl
+    exact h.pow_ne_one one_pos (by simp)
+  refine ⟨ne_zero_pow hk h.ne_zero, fun n hn hpow => ?_⟩
+  exact h.pow_ne_one hn (by rw [pow_right_comm, hpow, one_pow])
+
 /-- The natural powers of a generic quantum parameter are pairwise distinct. -/
 theorem pow_injective [IsRightCancelMulZero M₀] {q : M₀} (hq : IsGenericQuantumParameter q) :
     Function.Injective (q ^ · : ℕ → M₀) := by
@@ -82,6 +91,27 @@ theorem pow_mul_injective [IsRightCancelMulZero M₀] {q c : M₀} (hq : IsGener
   fun _ _ h => hq.pow_injective (mul_right_cancel₀ hc h)
 
 end IsGenericQuantumParameter
+
+section DistribNeg
+
+variable [HasDistribNeg M₀]
+
+/-- If `q` is nonzero and not a root of unity, then neither is `-q`. -/
+theorem IsGenericQuantumParameter.neg {q : M₀} (hq : IsGenericQuantumParameter q) :
+    IsGenericQuantumParameter (-q) := by
+  refine ⟨fun h => hq.ne_zero (by rw [← neg_neg q, h, neg_zero]), fun n hn h => ?_⟩
+  refine hq.pow_ne_one (n := 2 * n) (by omega) ?_
+  rw [pow_mul, ← neg_sq, pow_right_comm, h, one_pow]
+
+/-- If `q ^ d` is nonzero and not a root of unity, then neither is `(-q) ^ d`. -/
+theorem isGenericQuantumParameter_neg_pow {q : M₀} {d : ℕ}
+    (hq : IsGenericQuantumParameter (q ^ d)) : IsGenericQuantumParameter ((-q) ^ d) := by
+  rcases d.even_or_odd with hd | hd
+  · rwa [hd.neg_pow]
+  · rw [hd.neg_pow]
+    exact hq.neg
+
+end DistribNeg
 
 end MonoidWithZero
 
@@ -190,6 +220,20 @@ theorem sub_inv_mul_quantumInteger_natCast (q : K) (n : ℕ) :
     exact (sub_eq_zero.mpr (congrArg (· ^ n) (sub_eq_zero.mp hq))).symm
   · rw [quantumInteger_def, mul_div_cancel₀ _ hq, zpow_neg, zpow_natCast, inv_pow]
 
+/-- `(1 - q⁻²)⁻¹ / [n + 1] = q⁻ⁿ (1 - q^(-2(n + 1)))⁻¹` for `q ≠ 0`, also when a denominator
+vanishes. -/
+theorem inv_quantumInteger_mul_inv {q : K} (hq : q ≠ 0) (n : ℕ) :
+    (quantumInteger q ((n : ℤ) + 1))⁻¹ * (1 - (q ^ 2)⁻¹)⁻¹ =
+      (q ^ n)⁻¹ * (1 - (q ^ (2 * (n + 1)))⁻¹)⁻¹ := by
+  have h := sub_inv_mul_quantumInteger_natCast q (n + 1)
+  push_cast at h
+  have h1 : 1 - (q ^ 2)⁻¹ = q⁻¹ * (q - q⁻¹) := by field_simp
+  rw [← mul_inv, ← mul_inv, h1, mul_left_comm, mul_comm (quantumInteger _ _), h,
+    inv_pow]
+  congr 1
+  field_simp
+  ring
+
 /-- The zeroth quantum integer is zero. -/
 @[simp] theorem quantumInteger_zero (q : K) : quantumInteger q 0 = 0 := by
   simp [quantumInteger]
@@ -275,7 +319,7 @@ theorem quantumInteger_natCast_eq_sum {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) 
   rw [Finset.sum_congr rfl hterm, quantumInteger, div_eq_iff hq, geom_sum₂_mul]
   simp only [zpow_neg, zpow_natCast, inv_pow]
 
-/-- The geometric sum `∑_(i ≤ n) q^(2i)` is `q^n [n + 1]_q`. -/
+/-- If `q - q⁻¹ ≠ 0`, then the geometric sum `∑_(i ≤ n) q^(2i)` is `q^n [n + 1]_q`. -/
 theorem sum_range_pow_two_mul_eq_pow_mul_quantumInteger {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     ∑ i ∈ Finset.range (n + 1), q ^ (2 * i) = q ^ n * quantumInteger q ((n : ℤ) + 1) := by
   have hq0 := ne_zero_of_sub_inv_ne_zero hq
@@ -287,6 +331,19 @@ theorem sum_range_pow_two_mul_eq_pow_mul_quantumInteger {q : K} (hq : q - q⁻¹
   congr 1
   push_cast
   ring
+
+/-- If `q - q⁻¹ ≠ 0`, then `∑ k ≤ n, q^(-2k) = q⁻ⁿ [n + 1]_q`. This is the form of
+`sum_range_pow_two_mul_eq_pow_mul_quantumInteger` with negative exponents. -/
+theorem sum_range_zpow_neg_two_pow_eq_zpow_neg_mul_quantumInteger {q : K}
+    (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), (q ^ (-2 : ℤ)) ^ k =
+      q ^ (-n : ℤ) * quantumInteger q ((n : ℤ) + 1) := by
+  have hq' : q⁻¹ - q⁻¹⁻¹ ≠ 0 := by rwa [inv_inv, ← neg_sub, neg_ne_zero]
+  have h := sum_range_pow_two_mul_eq_pow_mul_quantumInteger hq' n
+  rw [quantumInteger_inv, inv_pow, ← zpow_natCast, ← zpow_neg] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [pow_mul, inv_pow, zpow_neg, zpow_ofNat]
 
 /-- The symmetric quantum integers satisfy the usual three-term recurrence. -/
 theorem quantumInteger_add_one (q : K) (r : ℤ) :

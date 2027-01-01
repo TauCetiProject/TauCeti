@@ -50,7 +50,7 @@ variable [IsProper X.hom] [SmoothOfRelativeDimension 1 X.hom] [GeometricallyConn
 
 section FiberDegree
 
-open scoped FieldValuedPullback
+open scoped PullbackFirstProjection FieldValuedPullback
 
 private lemma eulerDegree_pullback_baseChange_eq_zero {K : Type u} [Field K]
     (h : X ⟶ Y) (g : Spec (.of K) ⟶ S) (a : LineBundleClass (pullback g Y.hom)) :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Linear.CyclicTrace
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Quotient.Basic
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Ideal
 
@@ -46,8 +46,8 @@ object has left dimension zero exactly when it has right dimension zero
 steps.
 
 * The vanishing of left traces of nilpotent endomorphisms implies that of right traces
-  (`TauCeti.rightTrace_eq_zero_of_isNilpotent`), because the right adjoint mate exchanges the two
-  traces and preserves nilpotence (`IsNilpotent.rightAdjointMate`).
+  (`TauCeti.rightTrace_eq_zero_of_forall_leftTrace_eq_zero_of_isNilpotent`), because the right
+  adjoint mate exchanges the two traces and preserves nilpotence (`IsNilpotent.rightAdjointMate`).
 * If every endomorphism of `X` is a scalar plus a nilpotent, then the traces of a loop `f ≫ g` at
   `X` are its scalar `c` times the dimensions of `X`. Since `End (𝟙_ C)` is a module over the
   division ring `k`, `c • leftDim X = 0` exactly when `c = 0` or `leftDim X = 0`, and likewise on
@@ -73,6 +73,11 @@ ideal is the ideal of the scalar-valued cyclic trace `TauCeti.CyclicTrace.ofLeft
   `TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`;
 * `TauCeti.negligibleIdeal`: when left and right negligibility agree, the negligible morphisms
   form a tensor ideal;
+* `TauCeti.negligibleIdeal_eq_top_iff`: this ideal is everything exactly when the identity of the
+  tensor unit is zero, with versions for the left and right negligible ideals;
+* `TauCeti.MonoidalIdeal.le_negligibleIdeal`: if every nonzero endomorphism of the tensor unit is
+  invertible, it contains every tensor ideal other than `⊤`, with versions for the left and right
+  negligible ideals;
 * `TauCeti.leftNegligibleIdeal_eq_rightNegligibleIdeal`: they agree in a spherical category;
 * `TauCeti.leftNegligibleIdeal_eq_rightNegligibleIdeal_of_isKrullSchmidt`: they agree in a
   Krull–Schmidt pivotal category satisfying the hypotheses of Etingof–Ostrik.
@@ -192,6 +197,22 @@ theorem isLeftNegligible_zero (X Y : C) : IsLeftNegligible (0 : X ⟶ Y) :=
 theorem isRightNegligible_zero (X Y : C) : IsRightNegligible (0 : X ⟶ Y) :=
   fun g ↦ by rw [Limits.zero_comp, rightTrace_zero]
 
+/-- An endomorphism of the tensor unit is its own left trace, so it is left negligible only if it is
+zero. -/
+@[simp]
+theorem isLeftNegligible_unit_iff {a : 𝟙_ C ⟶ 𝟙_ C} : IsLeftNegligible a ↔ a = 0 := by
+  refine ⟨fun h ↦ by simpa using h.leftTrace_eq_zero, ?_⟩
+  rintro rfl
+  exact isLeftNegligible_zero _ _
+
+/-- An endomorphism of the tensor unit is its own right trace, so it is right negligible only if it
+is zero. -/
+@[simp]
+theorem isRightNegligible_unit_iff {a : 𝟙_ C ⟶ 𝟙_ C} : IsRightNegligible a ↔ a = 0 := by
+  refine ⟨fun h ↦ by simpa using h.rightTrace_eq_zero, ?_⟩
+  rintro rfl
+  exact isRightNegligible_zero _ _
+
 end ZeroMorphisms
 
 /-! ### The negligible ideals -/
@@ -264,6 +285,73 @@ theorem mem_negligibleIdeal_hom (h : leftNegligibleIdeal C = rightNegligibleIdea
     {f : X ⟶ Y} : f ∈ (negligibleIdeal h).hom X Y ↔ IsLeftNegligible f :=
   Iff.rfl
 
+variable (C) in
+/-- The left negligible ideal is everything exactly when the identity of the tensor unit is zero. -/
+@[simp]
+theorem leftNegligibleIdeal_eq_top_iff : leftNegligibleIdeal C = ⊤ ↔ 𝟙 (𝟙_ C) = 0 := by
+  refine ⟨fun h ↦ isLeftNegligible_unit_iff.1 <| mem_leftNegligibleIdeal_hom.1 <|
+    h ▸ MorphismIdeal.mem_top _, fun h ↦ MorphismIdeal.ext fun _ _ _ ↦ ?_⟩
+  simp only [mem_leftNegligibleIdeal_hom, MorphismIdeal.mem_top, iff_true]
+  exact fun _ ↦ by rw [← Category.comp_id (leftTrace _), h, Limits.comp_zero]
+
+variable (C) in
+/-- The right negligible ideal is everything exactly when the identity of the tensor unit is
+zero. -/
+@[simp]
+theorem rightNegligibleIdeal_eq_top_iff : rightNegligibleIdeal C = ⊤ ↔ 𝟙 (𝟙_ C) = 0 := by
+  refine ⟨fun h ↦ isRightNegligible_unit_iff.1 <| mem_rightNegligibleIdeal_hom.1 <|
+    h ▸ MorphismIdeal.mem_top _, fun h ↦ MorphismIdeal.ext fun _ _ _ ↦ ?_⟩
+  simp only [mem_rightNegligibleIdeal_hom, MorphismIdeal.mem_top, iff_true]
+  exact fun _ ↦ by rw [← Category.comp_id (rightTrace _), h, Limits.comp_zero]
+
+/-- **The negligible tensor ideal is everything exactly when the identity of the tensor unit is
+zero.** -/
+@[simp]
+theorem negligibleIdeal_eq_top_iff (h : leftNegligibleIdeal C = rightNegligibleIdeal C) :
+    negligibleIdeal h = ⊤ ↔ 𝟙 (𝟙_ C) = 0 := by
+  rw [MonoidalIdeal.eq_top_iff_id_tensorUnit_mem, mem_negligibleIdeal_hom,
+    isLeftNegligible_unit_iff]
+
+namespace MonoidalIdeal
+
+variable {J : MonoidalIdeal C}
+
+omit [MonoidalPreadditive C] in
+/-- The left trace of an endomorphism in a tensor ideal lies in the ideal. -/
+theorem leftTrace_mem {X : C} {f : X ⟶ X} (hf : f ∈ J.hom X X) :
+    leftTrace f ∈ J.hom (𝟙_ C) (𝟙_ C) := by
+  rw [leftTrace_def]
+  exact J.comp_mem_left _ (J.comp_mem_right _ (J.whiskerLeft_mem _ hf))
+
+omit [MonoidalPreadditive C] in
+/-- The right trace of an endomorphism in a tensor ideal lies in the ideal. -/
+theorem rightTrace_mem {X : C} {f : X ⟶ X} (hf : f ∈ J.hom X X) :
+    rightTrace f ∈ J.hom (𝟙_ C) (𝟙_ C) := by
+  rw [rightTrace_def]
+  exact J.comp_mem_left _ (J.comp_mem_right _ (J.whiskerRight_mem _ hf))
+
+/-- If every nonzero endomorphism of the tensor unit is invertible, then every tensor ideal other
+than `⊤` consists of left negligible morphisms. -/
+theorem le_leftNegligibleIdeal (hC : ∀ a : 𝟙_ C ⟶ 𝟙_ C, a ≠ 0 → IsIso a) (hJ : J ≠ ⊤) :
+    J.toMorphismIdeal ≤ leftNegligibleIdeal C := fun _ _ _ hf ↦
+  mem_leftNegligibleIdeal_hom.2 fun g ↦
+    eq_zero_of_mem_hom_unit hC hJ (leftTrace_mem (J.comp_mem_right g hf))
+
+/-- If every nonzero endomorphism of the tensor unit is invertible, then every tensor ideal other
+than `⊤` consists of right negligible morphisms. -/
+theorem le_rightNegligibleIdeal (hC : ∀ a : 𝟙_ C ⟶ 𝟙_ C, a ≠ 0 → IsIso a) (hJ : J ≠ ⊤) :
+    J.toMorphismIdeal ≤ rightNegligibleIdeal C := fun _ _ _ hf ↦
+  mem_rightNegligibleIdeal_hom.2 fun g ↦
+    eq_zero_of_mem_hom_unit hC hJ (rightTrace_mem (J.comp_mem_right g hf))
+
+/-- **The negligible tensor ideal contains every tensor ideal other than `⊤`**, if every nonzero
+endomorphism of the tensor unit is invertible. -/
+theorem le_negligibleIdeal (hC : ∀ a : 𝟙_ C ⟶ 𝟙_ C, a ≠ 0 → IsIso a) (hJ : J ≠ ⊤)
+    (h : leftNegligibleIdeal C = rightNegligibleIdeal C) : J ≤ negligibleIdeal h :=
+  toMorphismIdeal_le.1 (le_leftNegligibleIdeal hC hJ)
+
+end MonoidalIdeal
+
 /-- Over a commutative ring `R`, the ideal of the scalar-valued cyclic trace
 `TauCeti.CyclicTrace.ofLeftTrace ev` is the left negligible ideal whenever the evaluation
 `ev : End (𝟙_ C) → R` is injective, for instance when it identifies `End (𝟙_ C)` with `R`. -/
@@ -284,7 +372,7 @@ variable [Preadditive C]
 
 /-- If the left trace vanishes on nilpotent endomorphisms, so does the right trace: the right
 trace of `f` is the left trace of its right adjoint mate, which is nilpotent with `f`. -/
-theorem rightTrace_eq_zero_of_isNilpotent
+theorem rightTrace_eq_zero_of_forall_leftTrace_eq_zero_of_isNilpotent
     (hnil : ∀ (X : C) (f : X ⟶ X), IsNilpotent (End.of f) → leftTrace f = 0) {X : C}
     {f : X ⟶ X} (hf : IsNilpotent (End.of f)) : rightTrace f = 0 := by
   rw [← leftTrace_rightAdjointMate]
@@ -319,7 +407,7 @@ theorem rightTrace_eq_smul_rightDim_of_isNilpotent_sub_smul
     (hnil : ∀ (Z : C) (f : Z ⟶ Z), IsNilpotent (End.of f) → leftTrace f = 0) {X : C}
     {f : X ⟶ X} {c : k} (hf : IsNilpotent (End.of (f - c • 𝟙 X))) :
     rightTrace f = c • rightDim X := by
-  have h := rightTrace_eq_zero_of_isNilpotent hnil hf
+  have h := rightTrace_eq_zero_of_forall_leftTrace_eq_zero_of_isNilpotent hnil hf
   rwa [rightTrace_sub, rightTrace_smul, rightTrace_id, sub_eq_zero] at h
 
 end Semiring

@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Conj
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+import TauCeti.CategoryTheory.Aut.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 
 /-!
@@ -28,10 +32,24 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 
 * `CommHopfAlgCat.innerConjugationIso`: the corresponding coordinate Hopf-algebra
   automorphism.
-* `CommHopfAlgCat.innerConjugationIso_hom_toAlgHom`: its explicit coordinate formula.
+* `CommHopfAlgCat.innerConjugationIso_hom_toAlgHom`: its explicit coordinate formula, and
+  `CommHopfAlgCat.innerConjugationIso_hom_hom`: its underlying bialgebra morphism.
+* `CommHopfAlgCat.innerConjugationIso_eq_refl_iff`: conjugation by a point is trivial exactly when
+  the point is central. In particular, inner automorphisms of a commutative group are trivial
+  (`CommHopfAlgCat.innerConjugationIso_eq_refl`).
+* `CommHopfAlgCat.innerConjugationIso_hom_comp_self_eq_id_iff`: conjugation by a point is an
+  involution exactly when the square of the point is central.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
+  By `CommHopfAlgCat.innerAut_eq_one_iff` the central points are those that act trivially, and
+  by `TauCeti.CommHopfAlgCat.normal_range_innerAut` its range is normal in the automorphism group.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
+* `TauCeti.CommHopfAlgCat.trans_innerConjugationIso` and `TauCeti.CommHopfAlgCat.conjAut_innerAut`:
+  an isomorphism of affine groups carries inner automorphisms to inner automorphisms.
+* `TauCeti.CommHopfAlgCat.mapDomain_innerConjugationIso_hom`: its action on algebra-valued points in
+  terms of `BialgHom.mapDomain`.
+* `CommHopfAlgCat.innerConjugationIso_tensorProduct`: inner conjugation on a product group is
+  the product of the inner conjugations on the factors.
 * `CommHopfAlgCat.mapPointsFunctor_innerConjugationIso_hom`: its natural action on
   algebra-valued points.
 
@@ -73,6 +91,15 @@ theorem innerConjugationIso_hom_toAlgHom
   simp only [innerConjugationIso, _root_.CommHopfAlgCat.isoMk_hom,
     _root_.CommHopfAlgCat.hom_ofHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
 
+/-- The coordinate bialgebra morphism of inner conjugation is the point-conjugation bialgebra
+equivalence. -/
+theorem innerConjugationIso_hom_hom
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (innerConjugationIso H g).hom.hom =
+      (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom :=
+  BialgHom.coe_toAlgHom_injective <| by
+    rw [innerConjugationIso_hom_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+
 /-- Conjugation by the identity point is the identity coordinate Hopf-algebra automorphism. -/
 @[simp]
 theorem innerConjugationIso_one :
@@ -84,6 +111,34 @@ theorem innerConjugationIso_one :
   apply BialgHom.coe_toAlgHom_injective
   simp only [innerConjugationIso_hom_toAlgHom, HopfAlgebra.pointConjugationAlgHom_one,
     Iso.refl_hom, _root_.CommHopfAlgCat.hom_id]
+
+/-- Conjugation by an `R`-valued point is trivial exactly when the point is central, that is, when
+it commutes with the points over every `R`-algebra. -/
+theorem innerConjugationIso_eq_refl_iff
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    innerConjugationIso H g = Iso.refl H ↔ HopfAlgebra.IsCentralPoint g := by
+  refine ⟨fun hg ↦ (HopfAlgebra.isCentralPoint_def g).mpr fun B _ _ φ h ↦ ?_, fun hg ↦ ?_⟩
+  · have hid : HopfAlgebra.pointConjugationAlgHom g = AlgHom.id R H := by
+      simp only [← innerConjugationIso_hom_toAlgHom, hg, Iso.refl_hom,
+        _root_.CommHopfAlgCat.hom_id]
+    have hconj := HopfAlgebra.comp_pointConjugationAlgHom g h
+    rw [hid, AlgHom.comp_id, WithConv.toConv_ofConv, eq_mul_inv_iff_mul_eq] at hconj
+    rw [Subsingleton.elim φ (Algebra.ofId R B)]
+    exact hconj.symm
+  · apply Iso.ext
+    apply _root_.CommHopfAlgCat.hom_ext
+    apply BialgHom.coe_toAlgHom_injective
+    apply WithConv.toConv_injective
+    rw [innerConjugationIso_hom_toAlgHom, HopfAlgebra.toConv_pointConjugationAlgHom,
+      (hg.commute_mapValue (Algebra.ofId R H) _).eq, mul_inv_cancel_right]
+    simp only [Iso.refl_hom, _root_.CommHopfAlgCat.hom_id]
+
+/-- Inner automorphisms of a commutative group, for example of a torus, are trivial. -/
+@[simp]
+theorem innerConjugationIso_eq_refl [Coalgebra.IsCocomm R H]
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    innerConjugationIso H g = Iso.refl H :=
+  (innerConjugationIso_eq_refl_iff H g).mpr (HopfAlgebra.isCentralPoint_of_isCocomm g)
 
 /-- Coordinate pullback reverses the pointwise composition order: the coordinate automorphism for
 conjugation by `g * h` is the composite for `g` followed by the one for `h`. -/
@@ -110,6 +165,14 @@ theorem innerConjugationIso_inv_point
   rw [← Iso.trans_hom, ← innerConjugationIso_mul, inv_mul_cancel,
     innerConjugationIso_one, Iso.refl_hom]
 
+/-- Conjugation by a point is an involution exactly when the square of the point is central. -/
+theorem innerConjugationIso_hom_comp_self_eq_id_iff
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (innerConjugationIso H g).hom ≫ (innerConjugationIso H g).hom = 𝟙 H ↔
+      HopfAlgebra.IsCentralPoint (g * g) := by
+  rw [← innerConjugationIso_eq_refl_iff, innerConjugationIso_mul, Iso.ext_iff, Iso.trans_hom,
+    Iso.refl_hom]
+
 /-- The action of the group `G(R)` on the coordinate ring by inner automorphisms. On points, `g`
 acts by `x ↦ g x g⁻¹`, see
 `TauCeti.CommHopfAlgCat.pointsAction_innerAut`. -/
@@ -129,6 +192,13 @@ noncomputable def innerAut : WithConv (H →ₐ[R] R) →* Aut H where
 theorem innerAut_asIso (g : WithConv (H →ₐ[R] R)) :
     (H.innerAut g).asIso = H.innerConjugationIso g⁻¹ :=
   (rfl)
+
+/-- A point acts trivially by inner automorphisms exactly when it is central. -/
+@[simp]
+theorem innerAut_eq_one_iff (g : WithConv (H →ₐ[R] R)) :
+    H.innerAut g = 1 ↔ HopfAlgebra.IsCentralPoint g := by
+  rw [Aut.ext_iff, innerAut_asIso, Aut.one_asIso, innerConjugationIso_eq_refl_iff]
+  exact ⟨fun h ↦ inv_inv g ▸ h.inv, HopfAlgebra.IsCentralPoint.inv⟩
 
 /-- The inverse coordinate algebra map is point conjugation by the inverse point. -/
 theorem innerConjugationIso_inv_toAlgHom
@@ -176,6 +246,23 @@ theorem mapPointsFunctor_innerConjugationIso_inv
     mapPointsFunctor_innerConjugationIso_hom,
     HopfAlgebra.innerConjugationPointNatIso_inv_point, Iso.symm_hom]
 
+open TensorProduct in
+/-- **Inner conjugation on a product.** Conjugation of `G₁ × G₂` by a point `g` is the product of
+the conjugations by the two components of `g`. -/
+theorem innerConjugationIso_tensorProduct (H K : CommHopfAlgCat.{u} R)
+    (g : HopfAlgebra.points (R := R) (H := of R (H ⊗[R] K)) (CommAlgCat.of R R)) :
+    (of R (H ⊗[R] K)).innerConjugationIso g =
+      tensorProductCongr
+        (H.innerConjugationIso ((includeLeft H K).mapPointsFunctor.app (CommAlgCat.of R R) g))
+        (K.innerConjugationIso
+          ((includeRight H K).mapPointsFunctor.app (CommAlgCat.of R R) g)) := by
+  apply Iso.ext
+  apply tensorProduct_hom_ext
+  · rw [← (includeLeft H K).innerConjugationIso_hom_comp g,
+      includeLeft_comp_tensorProductCongr_hom]
+  · rw [← (includeRight H K).innerConjugationIso_hom_comp g,
+      includeRight_comp_tensorProductCongr_hom]
+
 end CommHopfAlgCat
 
 open CategoryTheory WithConv
@@ -187,34 +274,76 @@ universe w w'
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} {Θ : Type w} [Monoid Θ]
 
+/-- **Inner automorphisms along an isomorphism of affine groups.** Let `e : H ≅ L` be an isomorphism
+of coordinate rings. Then `e` followed by the conjugation by a point `g` of `Spec L` is the
+conjugation by the image of `g` in `Spec H` followed by `e`. -/
+theorem trans_innerConjugationIso {L : _root_.CommHopfAlgCat.{u} R} (e : H ≅ L)
+    (g : WithConv (L →ₐ[R] R)) :
+    e ≪≫ L.innerConjugationIso g =
+      H.innerConjugationIso (BialgHom.mapDomain e.hom.hom g) ≪≫ e := by
+  have hg : BialgHom.mapDomain e.hom.hom g =
+      e.hom.mapPointsFunctor.app (CommAlgCat.of R R) g :=
+    (BialgHom.mapDomain_apply _ g).trans
+      (e.hom.mapPointsFunctor_app_apply (CommAlgCat.of R R) g).symm
+  ext1
+  rw [Iso.trans_hom, Iso.trans_hom, hg]
+  exact (e.hom.innerConjugationIso_hom_comp g).symm
+
+/-- Conjugation by an isomorphism `e` of coordinate rings carries the inner automorphism of a point
+to the inner automorphism of its image. -/
+@[simp]
+theorem conjAut_innerAut {L : _root_.CommHopfAlgCat.{u} R} (e : H ≅ L) (g : WithConv (H →ₐ[R] R)) :
+    e.conjAut (H.innerAut g) = L.innerAut (BialgHom.mapDomain e.inv.hom g) := by
+  have h : e.symm ≪≫ H.innerConjugationIso g⁻¹ =
+      L.innerConjugationIso (BialgHom.mapDomain e.inv.hom g)⁻¹ ≪≫ e.symm := by
+    simpa only [Iso.symm_hom, map_inv] using trans_innerConjugationIso e.symm g⁻¹
+  ext1
+  rw [Iso.conjAut_apply, innerAut_asIso, ← Iso.trans_assoc, h]
+  simp only [innerAut_asIso, Iso.trans_assoc, Iso.symm_self_id, Iso.trans_refl]
+
+/-- The conjugate of an inner automorphism with an automorphism `σ` is the inner automorphism of the
+image of the point under `σ`. -/
+@[simp]
+theorem mul_innerAut_mul_inv (σ : Aut H) (g : WithConv (H →ₐ[R] R)) :
+    σ * H.innerAut g * σ⁻¹ = H.innerAut (BialgHom.mapDomain σ.asIso.inv.hom g) := by
+  rw [← Aut.asIso_conjAut, conjAut_innerAut]
+
+/-- The coordinate isomorphism of conjugation by `g` induces conjugation by `g` on points. -/
+theorem mapDomain_innerConjugationIso_hom (A : Type w') [CommRing A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] R)) (x : WithConv (H →ₐ[R] A)) :
+    BialgHom.mapDomain (H.innerConjugationIso g).hom.hom x =
+      AlgHom.mapValue (Algebra.ofId R A) g * x * (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
+  rw [H.innerConjugationIso_hom_hom, HopfAlgebra.mapDomain_pointConjugationBialgEquiv]
+
+/-- The inverse of the coordinate isomorphism of conjugation by `g` induces conjugation by `g⁻¹` on
+points. -/
+theorem mapDomain_innerConjugationIso_inv (A : Type w') [CommRing A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] R)) (x : WithConv (H →ₐ[R] A)) :
+    BialgHom.mapDomain (H.innerConjugationIso g).inv.hom x =
+      (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ * x * AlgHom.mapValue (Algebra.ofId R A) g := by
+  rw [← Iso.symm_hom, ← H.innerConjugationIso_inv_point, mapDomain_innerConjugationIso_hom, map_inv,
+    inv_inv]
+
 /-- The inner automorphism of `g` acts on points by conjugation with `g`. -/
 @[simp]
 theorem pointsAction_innerAut (A : Type w') [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] R))
     (x : WithConv (H →ₐ[R] A)) :
     pointsAction H.innerAut A g x =
       AlgHom.mapValue (Algebra.ofId R A) g * x * (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
-  rw [← HopfAlgebra.comp_pointConjugationAlgHom]
-  ext h
-  rw [pointsAction_apply_apply, ← map_inv H.innerAut, innerAut_asIso, inv_inv, ofConv_toConv,
-    AlgHom.comp_apply,
-    ← H.innerConjugationIso_hom_toAlgHom, BialgHom.coe_toAlgHom]
+  rw [pointsAction_apply, ← map_inv H.innerAut, innerAut_asIso, inv_inv,
+    mapDomain_innerConjugationIso_hom]
 
 /-- The inner automorphism of the point `θ g` is the conjugate with `θ` of the inner automorphism
 of `g`. -/
 theorem innerAut_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (g : WithConv (H →ₐ[R] R)) :
     H.innerAut (pointsAction ρ R θ g) * ρ θ = ρ θ * H.innerAut g := by
-  have hg : BialgHom.mapDomain ((ρ θ)⁻¹).asIso.hom.hom g⁻¹ = (pointsAction ρ R θ g)⁻¹ := by
-    rw [← map_inv (pointsAction ρ R θ)]
-    exact (pointsAction_apply ρ θ g⁻¹).symm
-  have hpt := ((_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply ((ρ θ)⁻¹).asIso.hom
-    (CommAlgCat.of R R) g⁻¹).trans (BialgHom.mapDomain_apply _ _).symm).trans hg
-  have h' : (ρ θ)⁻¹ * H.innerAut (pointsAction ρ R θ g) = H.innerAut g * (ρ θ)⁻¹ := by
-    ext1
-    apply Iso.ext
-    simp only [Aut.mul_asIso, Iso.trans_hom, innerAut_asIso]
-    exact
-      (congrArg (fun x ↦ (H.innerConjugationIso x).hom ≫ ((ρ θ)⁻¹).asIso.hom) hpt).symm.trans
-        (_root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp ((ρ θ)⁻¹).asIso.hom g⁻¹)
-  rw [← mul_right_inj (ρ θ)⁻¹, ← mul_assoc, h', inv_mul_cancel_right, inv_mul_cancel_left]
+  rw [pointsAction_apply, Aut.inv_asIso, Iso.symm_hom, ← mul_innerAut_mul_inv, inv_mul_cancel_right]
+
+/-- The inner automorphisms given by rational points form a normal subgroup of the automorphism
+group. -/
+instance normal_range_innerAut : H.innerAut.range.Normal where
+  conj_mem := by
+    rintro _ ⟨g, rfl⟩ σ
+    exact ⟨_, (mul_innerAut_mul_inv σ g).symm⟩
 
 end TauCeti.CommHopfAlgCat

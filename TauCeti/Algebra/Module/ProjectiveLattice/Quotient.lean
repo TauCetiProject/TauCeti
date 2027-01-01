@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
+public import TauCeti.Algebra.Module.Submodule.Commensurable
+import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Subquotient
 
 /-!
 # Quotients of finite projective lattices
@@ -23,6 +26,8 @@ This file defines the quotient for any two lattices, as `Λ' ⧸ (Λ ∩ Λ')`, 
 over `B`: the base change `B' ⊗[B] (Λ' ⧸ Λ)` is the quotient of the base changed lattices. Over a
 Noetherian ring of dimension at most one the quotient has finite length.
 
+For the standard lattice `Bᶥ ⊆ Kᶥ` and an ideal `I` of `B`, the reduction modulo `I` is `(B ⧸ I)ᶥ`.
+
 ## Main declarations
 
 * `TauCeti.ProjectiveLattice.RelQuotient Λ' Λ`: the quotient `Λ' ⧸ (Λ ∩ Λ')`.
@@ -30,10 +35,23 @@ Noetherian ring of dimension at most one the quotient has finite length.
   quotient of the base changes of `Λ'` and `Λ`.
 * `TauCeti.ProjectiveLattice.relQuotientAwayNatCastBaseChangeEquiv`: the same for lattices in
   `B[1/n]^ι` and the base change along a ring map `B → B'`.
+* `TauCeti.ProjectiveLattice.standardQuotientEquiv`: the reduction of the standard lattice modulo an
+  ideal `I` is `(B ⧸ I)ᶥ`.
+* `TauCeti.ProjectiveLattice.toPiRelQuotient`: the diagonal map `F → ∏ i, L ⧸ Λ i` for `F ≤ L`,
+  whose kernel is `F ∩ ⋂ i, Λ i` (`TauCeti.ProjectiveLattice.ker_toPiRelQuotient`).
+* `TauCeti.ProjectiveLattice.quotientRangeToPiRelQuotientBaseChangeEquiv`: the cokernel of this
+  map commutes with base change;
+  `TauCeti.ProjectiveLattice.quotientRangeToPiRelQuotientAwayNatCastBaseChangeEquiv` is the case of
+  lattices in `B[1/n]^ι` and a ring map `B → B'`.
+* `TauCeti.ProjectiveLattice.span_range_mk_single_eq_top`: the standard basis vectors span the
+  quotient of the standard lattice by a lattice.
 * `TauCeti.ProjectiveLattice.isFiniteLength_relQuotient`: over a Noetherian ring of dimension at
   most one, the quotient of two lattices has finite length.
+* `TauCeti.ProjectiveLattice.commensurable`: over such a ring, any two lattices are commensurable.
 * `TauCeti.ProjectiveLattice.length_relQuotient_eq_add`: lengths of quotients add up in a chain
   of lattices.
+* `TauCeti.ProjectiveLattice.length_quotient_iInf_add_length_quotient_range_toPiRelQuotient`: the
+  colength in `F` of `F ∩ ⋂ i, Λ i`, in terms of the diagonal map.
 
 ## References
 
@@ -58,8 +76,20 @@ abbrev RelQuotient (Λ' Λ : ProjectiveLattice B K V) : Type _ :=
 /-- The quotient `Λ' ⧸ (Λ ∩ Λ')` is trivial exactly when `Λ' ≤ Λ`. -/
 theorem subsingleton_relQuotient_iff {Λ' Λ : ProjectiveLattice B K V} :
     Subsingleton (RelQuotient Λ' Λ) ↔ Λ' ≤ Λ := by
-  rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top,
-    toSubmodule_le_toSubmodule]
+  rw [Submodule.Subquotient.subsingleton_iff, toSubmodule_le_toSubmodule]
+
+/-- The classes of the standard basis vectors span the quotient of the standard lattice by `Λ`. -/
+theorem span_range_mk_single_eq_top {κ : Type*} [Finite κ] [DecidableEq κ]
+    [FaithfulSMul B K] (Λ : ProjectiveLattice B K (κ → K)) :
+    Submodule.span B (Set.range fun j : κ ↦ (Submodule.Quotient.mk
+      ⟨Pi.single j 1, single_one_mem_standard j⟩ : RelQuotient (standard B K κ) Λ)) = ⊤ := by
+  have h : Submodule.span B (Set.range fun j : κ ↦
+      (⟨Pi.single j 1, single_one_mem_standard j⟩ : (standard B K κ).toSubmodule)) = ⊤ :=
+    (Submodule.span_range_subtype_eq_top_iff _ single_one_mem_standard).2
+      toSubmodule_standard_eq_span.symm
+  rw [← Submodule.range_mkQ, LinearMap.range_eq_map, ← h, Submodule.map_span, ← Set.range_comp]
+  -- Both families send `j` to the class of the `j`-th standard basis vector.
+  rfl
 
 /-- Equal lattices have equal quotients: the identity of `V` induces the isomorphism. -/
 private noncomputable def relQuotientEquivOfEq {Λ₁ Λ₁' Λ₂ Λ₂' : ProjectiveLattice B K V}
@@ -111,6 +141,13 @@ theorem isFiniteLength_relQuotient (Λ' Λ : ProjectiveLattice B K V) :
   · obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     exact (Submodule.Quotient.mk_eq_zero _).mpr (h x x.property)
 
+/-- Over a Noetherian ring `B` of dimension at most one with a localization `K`, any two finite
+projective lattices are commensurable. -/
+theorem commensurable (Λ Λ' : ProjectiveLattice B K V) :
+    Λ.toSubmodule.Commensurable Λ'.toSubmodule :=
+  Submodule.commensurable_def.mpr
+    ⟨isFiniteLength_relQuotient S Λ Λ', isFiniteLength_relQuotient S Λ' Λ⟩
+
 end FiniteLength
 
 /-- For lattices `Λ₁ ≤ Λ₂ ≤ Λ₃`, the length of `Λ₃ ⧸ Λ₁` is the sum of those of `Λ₂ ⧸ Λ₁` and
@@ -121,6 +158,57 @@ theorem length_relQuotient_eq_add {Λ₁ Λ₂ Λ₃ : ProjectiveLattice B K V} 
       Module.length B (RelQuotient Λ₂ Λ₁) + Module.length B (RelQuotient Λ₃ Λ₂) :=
   length_quotient_comap_subtype_eq_add (toSubmodule_le_toSubmodule.mpr h₁₂)
     (toSubmodule_le_toSubmodule.mpr h₂₃)
+
+/-- For lattices `F ≤ L`, the diagonal map from `F` to the product of the quotients
+`L ⧸ (Λ i ∩ L)`. Its kernel is the intersection of `F` with the `Λ i`. -/
+def toPiRelQuotient {κ : Type*} {F L : ProjectiveLattice B K V}
+    (Λ : κ → ProjectiveLattice B K V) (hF : F ≤ L) :
+    F.toSubmodule →ₗ[B] ∀ i, RelQuotient L (Λ i) :=
+  LinearMap.pi fun i ↦ ((Λ i).toSubmodule.comap L.toSubmodule.subtype).mkQ ∘ₗ
+    Submodule.inclusion (toSubmodule_le_toSubmodule.mpr hF)
+
+/-- The components of the diagonal map are the quotient maps `L → L ⧸ (Λ i ∩ L)` restricted to
+`F`. -/
+@[simp]
+theorem toPiRelQuotient_apply {κ : Type*} {F L : ProjectiveLattice B K V}
+    (Λ : κ → ProjectiveLattice B K V) (hF : F ≤ L) (x : F.toSubmodule) (i : κ) :
+    toPiRelQuotient Λ hF x i =
+      Submodule.Quotient.mk (Submodule.inclusion (toSubmodule_le_toSubmodule.mpr hF) x) :=
+  (rfl)
+
+/-- The kernel of the diagonal map is the intersection of `F` with the `Λ i`. -/
+@[simp]
+theorem ker_toPiRelQuotient {κ : Type*} {F L : ProjectiveLattice B K V}
+    (Λ : κ → ProjectiveLattice B K V) (hF : F ≤ L) :
+    LinearMap.ker (toPiRelQuotient Λ hF) =
+      (⨅ i, (Λ i).toSubmodule).comap F.toSubmodule.subtype := by
+  ext x
+  simp [LinearMap.mem_ker, funext_iff, Submodule.Quotient.mk_eq_zero]
+
+/-- For a lattice `F ≤ L` and finitely many lattices `Λ i`, the length of `F ⧸ (F ∩ ⋂ i, Λ i)` and
+the length of the cokernel of the diagonal map `F → ∏ i, L ⧸ (Λ i ∩ L)` add up to the length of the
+product. -/
+theorem length_quotient_iInf_add_length_quotient_range_toPiRelQuotient {κ : Type*} [Fintype κ]
+    {F L : ProjectiveLattice B K V} (Λ : κ → ProjectiveLattice B K V) (hF : F ≤ L) :
+    Module.length B (F.toSubmodule ⧸ (⨅ i, (Λ i).toSubmodule).comap F.toSubmodule.subtype) +
+      Module.length B ((∀ i, RelQuotient L (Λ i)) ⧸ LinearMap.range (toPiRelQuotient Λ hF)) =
+      ∑ i, Module.length B (RelQuotient L (Λ i)) := by
+  rw [toPiRelQuotient]
+  exact Submodule.length_quotient_iInf_add_length_quotient_range _ _
+
+/-- Equal lattices have equal cokernels of the diagonal maps. -/
+private noncomputable def quotientRangeToPiRelQuotientEquivOfEq {κ : Type*}
+    {F F' L L' : ProjectiveLattice B K V} {Λ Λ' : κ → ProjectiveLattice B K V} (hF : F ≤ L)
+    (hF' : F' ≤ L') (eF : F = F') (eL : L = L') (eΛ : ∀ i, Λ i = Λ' i) :
+    ((∀ i, RelQuotient L (Λ i)) ⧸ LinearMap.range (toPiRelQuotient Λ hF)) ≃ₗ[B]
+      (∀ i, RelQuotient L' (Λ' i)) ⧸ LinearMap.range (toPiRelQuotient Λ' hF') :=
+  Submodule.Quotient.equiv _ _
+    (LinearEquiv.piCongrRight fun i ↦ relQuotientEquivOfEq eL (eΛ i)) <| by
+    obtain rfl : Λ = Λ' := funext eΛ
+    subst eF eL
+    rw [← LinearMap.range_comp]
+    refine congrArg LinearMap.range (LinearMap.ext fun x ↦ funext fun i ↦ ?_)
+    simp [relQuotientEquivOfEq_mk, Submodule.inclusion_apply]
 
 section BaseChange
 
@@ -178,6 +266,89 @@ theorem relQuotientBaseChangeEquiv_tmul_mk {f : V →ₗ[K] V'} (hf : IsBaseChan
     Submodule.mapQ_apply]
   exact congrArg _ (Subtype.ext (baseChangeEquiv_tmul S hf Λ' b x))
 
+/-- For finitely many lattices `Λ i ≤ L`, the base change of `∏ i, L ⧸ Λ i` is the product of the
+quotients of the base changed lattices. -/
+private noncomputable def piRelQuotientBaseChangeEquiv {f : V →ₗ[K] V'} (hf : IsBaseChange K' f)
+    {κ : Type*} [Finite κ] {L : ProjectiveLattice B K V} {Λ : κ → ProjectiveLattice B K V}
+    (hΛ : ∀ i, Λ i ≤ L) : B' ⊗[B] (∀ i, RelQuotient L (Λ i)) ≃ₗ[B']
+      ∀ i, RelQuotient (L.baseChange B' S hf) ((Λ i).baseChange B' S hf) :=
+  letI := Fintype.ofFinite κ
+  letI := Classical.decEq κ
+  (TensorProduct.piRight B B' B' _).trans
+    (LinearEquiv.piCongrRight fun i ↦ relQuotientBaseChangeEquiv S hf (hΛ i))
+
+private theorem piRelQuotientBaseChangeEquiv_tmul {f : V →ₗ[K] V'} (hf : IsBaseChange K' f)
+    {κ : Type*} [Finite κ] {L : ProjectiveLattice B K V} {Λ : κ → ProjectiveLattice B K V}
+    (hΛ : ∀ i, Λ i ≤ L) (b : B') (y : ∀ i, RelQuotient L (Λ i)) (i : κ) :
+    piRelQuotientBaseChangeEquiv S hf hΛ (b ⊗ₜ y) i =
+      relQuotientBaseChangeEquiv S hf (hΛ i) (b ⊗ₜ y i) := by
+  simp only [piRelQuotientBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
+    TensorProduct.piRight_apply, TensorProduct.piRightHom_tmul]
+
+/-- The base change of the diagonal map is the diagonal map of the base changed lattices. -/
+private theorem piRelQuotientBaseChangeEquiv_tmul_toPiRelQuotient {f : V →ₗ[K] V'}
+    (hf : IsBaseChange K' f) {κ : Type*} [Finite κ] {F L : ProjectiveLattice B K V}
+    {Λ : κ → ProjectiveLattice B K V} (hF : F ≤ L) (hΛ : ∀ i, Λ i ≤ L) (b : B')
+    (x : F.toSubmodule) :
+    piRelQuotientBaseChangeEquiv S hf hΛ (b ⊗ₜ toPiRelQuotient Λ hF x) =
+      toPiRelQuotient (fun i ↦ (Λ i).baseChange B' S hf) (baseChange_mono S hf hF)
+        (F.baseChangeEquiv B' S hf (b ⊗ₜ x)) := by
+  ext i
+  rw [piRelQuotientBaseChangeEquiv_tmul, toPiRelQuotient_apply, toPiRelQuotient_apply,
+    relQuotientBaseChangeEquiv_tmul_mk]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  simp only [Submodule.coe_inclusion, baseChangeEquiv_tmul]
+
+private theorem map_piRelQuotientBaseChangeEquiv_range_lTensor {f : V →ₗ[K] V'}
+    (hf : IsBaseChange K' f) {κ : Type*} [Finite κ] {F L : ProjectiveLattice B K V}
+    {Λ : κ → ProjectiveLattice B K V} (hF : F ≤ L) (hΛ : ∀ i, Λ i ≤ L) :
+    (LinearMap.range (AlgebraTensorModule.lTensor B' B'
+      ((LinearMap.range (toPiRelQuotient Λ hF)).subtype.restrictScalars B))).map
+        (piRelQuotientBaseChangeEquiv S hf hΛ).toLinearMap =
+      LinearMap.range (toPiRelQuotient (fun i ↦ (Λ i).baseChange B' S hf)
+        (baseChange_mono S hf hF)) := by
+  have he (b : B') := piRelQuotientBaseChangeEquiv_tmul_toPiRelQuotient S hf hF hΛ b
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
+    induction z using TensorProduct.inductionOn with
+    | add z w hz hw => simpa only [map_add] using add_mem hz hw
+    | tmul b x =>
+      obtain ⟨_, x, rfl⟩ := x
+      exact ⟨_, (he b x).symm⟩
+  · rintro _ ⟨y, rfl⟩
+    obtain ⟨z, rfl⟩ := (F.baseChangeEquiv B' S hf).surjective y
+    induction z using TensorProduct.inductionOn with
+    | add z w hz hw => simpa only [map_add] using add_mem hz hw
+    | tmul b x => exact ⟨_, ⟨b ⊗ₜ ⟨_, x, rfl⟩, rfl⟩, he b x⟩
+
+/-- **The cokernel of the diagonal map commutes with base change.** For a lattice `F ≤ L` and
+finitely many lattices `Λ i ≤ L`, the base change to `B'` of the cokernel of `F → ∏ i, L ⧸ Λ i` is
+the cokernel of the diagonal map of the base changed lattices, although the quotient of `F` by the
+intersection of the `Λ i` need not commute with base change. -/
+noncomputable def quotientRangeToPiRelQuotientBaseChangeEquiv {f : V →ₗ[K] V'}
+    (hf : IsBaseChange K' f) {κ : Type*} [Finite κ] {F L : ProjectiveLattice B K V}
+    {Λ : κ → ProjectiveLattice B K V} (hF : F ≤ L) (hΛ : ∀ i, Λ i ≤ L) :
+    B' ⊗[B] ((∀ i, RelQuotient L (Λ i)) ⧸ LinearMap.range (toPiRelQuotient Λ hF)) ≃ₗ[B']
+      (∀ i, RelQuotient (L.baseChange B' S hf) ((Λ i).baseChange B' S hf)) ⧸
+        LinearMap.range (toPiRelQuotient (fun i ↦ (Λ i).baseChange B' S hf)
+          (baseChange_mono S hf hF)) :=
+  (AlgebraTensorModule.tensorQuotientEquiv B' B B' _).trans
+    (Submodule.Quotient.equiv _ _ (piRelQuotientBaseChangeEquiv S hf hΛ)
+      (map_piRelQuotientBaseChangeEquiv_range_lTensor S hf hF hΛ))
+
+/-- The comparison is induced by those of the quotients `L ⧸ Λ i`. -/
+@[simp]
+theorem quotientRangeToPiRelQuotientBaseChangeEquiv_tmul_mk {f : V →ₗ[K] V'}
+    (hf : IsBaseChange K' f) {κ : Type*} [Finite κ] {F L : ProjectiveLattice B K V}
+    {Λ : κ → ProjectiveLattice B K V} (hF : F ≤ L) (hΛ : ∀ i, Λ i ≤ L) (b : B')
+    (y : ∀ i, RelQuotient L (Λ i)) :
+    quotientRangeToPiRelQuotientBaseChangeEquiv S hf hF hΛ (b ⊗ₜ Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk fun i ↦ relQuotientBaseChangeEquiv S hf (hΛ i) (b ⊗ₜ y i) := by
+  rw [quotientRangeToPiRelQuotientBaseChangeEquiv, LinearEquiv.trans_apply,
+    AlgebraTensorModule.tensorQuotientEquiv_apply_tmul, Submodule.Quotient.equiv_apply,
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg _ (funext (piRelQuotientBaseChangeEquiv_tmul S hf hΛ b y))
+
 end BaseChange
 
 section AwayNatCast
@@ -221,6 +392,81 @@ theorem relQuotientAwayNatCastBaseChangeEquiv_tmul_mk
   refine congrArg _ (Subtype.ext (congrArg (b • ·) (funext fun i ↦ ?_)))
   simp [RingHom.algebraMap_toAlgebra]
 
+/-- For a lattice `F ≤ L` and finitely many lattices `Λ i ≤ L` in `B[1/n]^ι`, the cokernel of the
+diagonal map `F → ∏ i, L ⧸ Λ i` commutes with base change along a ring map `f : B →+* B'`. This is
+`TauCeti.ProjectiveLattice.quotientRangeToPiRelQuotientBaseChangeEquiv` for the algebra structures
+defined by `f`. -/
+noncomputable def quotientRangeToPiRelQuotientAwayNatCastBaseChangeEquiv {κ : Type*} [Finite κ]
+    {F L : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ : κ → ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    (hF : F ≤ L) (hΛ : ∀ i, Λ i ≤ L) :
+    letI := f.toAlgebra
+    B' ⊗[B] ((∀ i, RelQuotient L (Λ i)) ⧸ LinearMap.range (toPiRelQuotient Λ hF)) ≃ₗ[B']
+      (∀ i, RelQuotient (L.awayNatCastBaseChange f) ((Λ i).awayNatCastBaseChange f)) ⧸
+        LinearMap.range (toPiRelQuotient (fun i ↦ (Λ i).awayNatCastBaseChange f)
+          (awayNatCastBaseChange_mono f hF)) :=
+  letI := f.toAlgebra
+  letI := (Localization.awayNatCastMap n f).toAlgebra
+  haveI := Localization.isScalarTower_awayNatCastMap n f
+  haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
+  (quotientRangeToPiRelQuotientBaseChangeEquiv (B' := B') (Submonoid.powers (n : B))
+    (.finitePow ι (.linearMap (Localization.Away (n : B)) (Localization.Away (n : B'))))
+      hF hΛ).trans
+      (quotientRangeToPiRelQuotientEquivOfEq _ _ (awayNatCastBaseChange_eq_baseChange f F).symm
+        (awayNatCastBaseChange_eq_baseChange f L).symm
+          fun i ↦ (awayNatCastBaseChange_eq_baseChange f (Λ i)).symm)
+
+/-- The comparison is induced by those of the quotients `L ⧸ Λ i`. -/
+@[simp]
+theorem quotientRangeToPiRelQuotientAwayNatCastBaseChangeEquiv_tmul_mk {κ : Type*} [Finite κ]
+    {F L : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ : κ → ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    (hF : F ≤ L) (hΛ : ∀ i, Λ i ≤ L) (b : B') (y : ∀ i, RelQuotient L (Λ i)) :
+    letI := f.toAlgebra
+    quotientRangeToPiRelQuotientAwayNatCastBaseChangeEquiv f hF hΛ
+        (b ⊗ₜ Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk fun i ↦
+        relQuotientAwayNatCastBaseChangeEquiv f (hΛ i) (b ⊗ₜ y i) := by
+  let := f.toAlgebra
+  let := (Localization.awayNatCastMap n f).toAlgebra
+  have := Localization.isScalarTower_awayNatCastMap n f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
+  rw [quotientRangeToPiRelQuotientAwayNatCastBaseChangeEquiv, LinearEquiv.trans_apply,
+    quotientRangeToPiRelQuotientBaseChangeEquiv_tmul_mk, quotientRangeToPiRelQuotientEquivOfEq,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [LinearEquiv.piCongrRight_apply, relQuotientAwayNatCastBaseChangeEquiv,
+    LinearEquiv.trans_apply]
+
 end AwayNatCast
+
+section Standard
+
+variable {B : Type*} (K : Type*) [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K]
+  (I : Ideal B) (ι : Type*) [Finite ι]
+
+/-- **The reduction of the standard lattice.** For an ideal `I` of `B`, the quotient of the standard
+lattice `Bᶥ ⊆ Kᶥ` by its multiple by `I` is `(B ⧸ I)ᶥ`: both are the base change of `Bᶥ` to
+`B ⧸ I`. -/
+noncomputable def standardQuotientEquiv :
+    ((standard B K ι).toSubmodule ⧸ I • (⊤ : Submodule B (standard B K ι).toSubmodule)) ≃ₗ[B ⧸ I]
+      (ι → B ⧸ I) :=
+  (I.isBaseChange_mkQ_smul_top _).equiv.symm.trans
+    (IsBaseChange.comp_equiv (standardEquiv B K ι).symm _
+      (.finitePow ι (.linearMap B (B ⧸ I)))).equiv
+
+/-- `standardQuotientEquiv` sends the class of the vector of the standard lattice with coordinates
+`x i` to the vector with coordinates `x i` modulo `I`. -/
+@[simp]
+theorem standardQuotientEquiv_mk_standardEquiv (x : ι → B) :
+    standardQuotientEquiv K I ι (Submodule.Quotient.mk (standardEquiv B K ι x)) =
+      fun i ↦ Ideal.Quotient.mk I (x i) := by
+  have h := (I.isBaseChange_mkQ_smul_top _).equiv_symm_apply (standardEquiv B K ι x)
+  rw [Submodule.mkQ_apply] at h
+  rw [standardQuotientEquiv, LinearEquiv.trans_apply, h, IsBaseChange.equiv_tmul, one_smul]
+  ext i
+  simp
+
+end Standard
 
 end TauCeti.ProjectiveLattice

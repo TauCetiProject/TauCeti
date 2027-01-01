@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.DecisionTree.Basic
 public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Pairwise
+import TauCeti.Data.Finset.PairwiseDisjoint
 
 /-!
 # Certificates, sensitivity and block sensitivity
@@ -29,6 +30,11 @@ is the decision-tree complexity. The sensitive single variables at `x` form disj
 blocks, and a certificate at `x` meets every sensitive block at `x`, in distinct variables for
 disjoint blocks. For a decision tree computing `f`, the variables queried on the path of `x` form
 a certificate at `x` with at most as many elements as the depth of the tree.
+
+Two facts about sensitive blocks enter the Nisan–Smolensky bound. A maximal disjoint
+family of small sensitive blocks gives a set meeting all small sensitive blocks at the
+same input. Disjoint sensitive blocks of a restriction can be taken outside
+the fixed set by removing the fixed variables from each block.
 
 ## Main definitions
 
@@ -50,8 +56,19 @@ a certificate at `x` with at most as many elements as the depth of the tree.
   inputs with value `false` and on the inputs with value `true`.
 * `TauCeti.certComplexity_eq_zero_iff`: `C(f) = 0` exactly when `f` is constant.
 * `TauCeti.certComplexityOn_piecewise_le`: fixing a set of variables does not raise `C^(b)(f)`.
+* `TauCeti.sensitivity_extend_le`: fixing all variables outside the range of an embedding does
+  not raise `s(f)`.
 * `TauCeti.blockSensitivityAt_eq_zero_iff`: the block sensitivity at `x` is `0` exactly when `f`
   is constant.
+* `Finset.flipBlock_piecewise_sdiff`: a flip before fixing variables has the same effect
+  as flipping only the remaining variables afterwards.
+* `TauCeti.exists_card_eq_blockSensitivityAt_piecewise`: the block sensitivity of a
+  restriction is witnessed by blocks of the original function outside the fixed set.
+* `TauCeti.blockSensitivityAt_piecewise_le`: fixing variables does not raise block
+  sensitivity at the corresponding input.
+* `TauCeti.blockSensitivity_piecewise_le`: fixing variables cannot raise block sensitivity.
+* `TauCeti.exists_card_le_mul_blockSensitivityAt`: a set of at most
+  `k * blockSensitivityAt f x` variables meets every sensitive block at `x` of size at most `k`.
 * `TauCeti.sensitivity_le_blockSensitivity`: `s(f) ≤ bs(f)`.
 * `TauCeti.blockSensitivity_le_certComplexity`: `bs(f) ≤ C(f)`.
 * `TauCeti.DecisionTree.isCertificate_queriedVars`: the variables that a decision tree queries on
@@ -63,6 +80,9 @@ a certificate at `x` with at most as many elements as the depth of the tree.
 * Harry Buhrman and Ronald de Wolf, *Complexity measures and decision tree complexity: a
   survey*, Theoretical Computer Science 288 (2002), 21–43, Definitions 1 and 2 and
   Proposition 1; their Theorem 9 states the weaker bound `bs(f) ≤ D(f)`.
+* Noam Nisan and Roman Smolensky, depth bound in Buhrman and de Wolf's preprint,
+  Lemmas 5 and 6 and Theorem 12, p. 16. Here the packing argument uses small sensitive
+  blocks directly.
 -/
 
 public section
@@ -130,6 +150,13 @@ theorem flipBlock_flipBlock (x : Fin n → Bool) (B : Finset (Fin n)) :
 theorem flipBlock_filter_ne (x y : Fin n → Bool) : flipBlock x {i | x i ≠ y i} = y := by
   ext i
   cases hx : x i <;> cases hy : y i <;> simp [hx, hy]
+
+/-- Fixing variables in `S` after flipping `B` gives the same input as fixing them first
+and then flipping only the variables of `B` outside `S`. -/
+theorem _root_.Finset.flipBlock_piecewise_sdiff (S B : Finset (Fin n)) (a x : Fin n → Bool) :
+    flipBlock (S.piecewise a x) (B \ S) = S.piecewise a (flipBlock x B) := by
+  ext i
+  by_cases hi : i ∈ S <;> simp [flipBlock_apply, hi]
 
 /-! ### Certificates and certificate complexity -/
 
@@ -366,6 +393,20 @@ theorem exists_sensitivityAt_eq_sensitivity : ∃ x, sensitivityAt f x = sensiti
 theorem sensitivityAt_const (b : Bool) : sensitivityAt (fun _ : Fin n → Bool => b) x = 0 := by
   simp [sensitivityAt_eq_card]
 
+/-- If the variables outside the range of an embedding `e` are fixed to the values of `a`, then the
+sensitivity of the resulting function at `z` is at most that of `f` at `Function.extend e z a`. -/
+theorem sensitivityAt_extend_le {m : ℕ} {e : Fin m ↪ Fin n} {a : Fin n → Bool} {z : Fin m → Bool} :
+    sensitivityAt (fun y => f (Function.extend e y a)) z ≤
+      sensitivityAt f (Function.extend e z a) := by
+  rw [sensitivityAt_eq_card, sensitivityAt_eq_card]
+  refine card_le_card_of_injOn e (fun i hi => ?_) e.injective.injOn
+  simpa [bitFlip_apply, e.injective.extend_update, e.injective.extend_apply] using hi
+
+/-- Fixing all variables outside the range of an embedding `e` does not raise `s(f)`. -/
+theorem sensitivity_extend_le {m : ℕ} {e : Fin m ↪ Fin n} {a : Fin n → Bool} :
+    sensitivity (fun y => f (Function.extend e y a)) ≤ sensitivity f :=
+  sensitivity_le_iff.2 fun _ => sensitivityAt_extend_le.trans (sensitivityAt_le_sensitivity f _)
+
 open Classical in
 variable (f x) in
 /-- The block sensitivity of `f` at `x`: the largest number of pairwise disjoint blocks of
@@ -414,6 +455,23 @@ theorem blockSensitivityAt_le_iff {k : ℕ} :
   simp [blockSensitivityAt]
 
 variable (f x) in
+/-- At most `k * blockSensitivityAt f x` variables suffice to meet every sensitive block
+at `x` of size at most `k`. The bound is local to `x` and includes `k = 0`. -/
+theorem exists_card_le_mul_blockSensitivityAt (k : ℕ) :
+    ∃ S : Finset (Fin n), #S ≤ k * blockSensitivityAt f x ∧
+      ∀ B : Finset (Fin n), #B ≤ k → f (flipBlock x B) ≠ f x → ¬Disjoint B S := by
+  let F : Finset (Finset (Fin n)) := {B | #B ≤ k ∧ f (flipBlock x B) ≠ f x}
+  obtain ⟨𝓑, hsub, hd, hmax⟩ := F.exists_subset_pairwiseDisjoint_forall_disjoint_biUnion_mem
+  have hs (B) (hB : B ∈ 𝓑) : #B ≤ k ∧ f (flipBlock x B) ≠ f x :=
+    (mem_filter.1 (hsub hB)).2
+  refine ⟨𝓑.biUnion id, ?_, fun B hBk hB => ?_⟩
+  · rw [mul_comm]
+    exact (card_biUnion_le_card_mul 𝓑 id k fun B hB => (hs B hB).1).trans
+      (Nat.mul_le_mul_right k (card_le_blockSensitivityAt hd fun B hB => (hs B hB).2))
+  · exact not_disjoint_biUnion_of_forall_disjoint_biUnion_mem hmax
+      (mem_filter.2 ⟨mem_univ B, hBk, hB⟩) (nonempty_of_flipBlock_ne hB)
+
+variable (f x) in
 /-- Some family of pairwise disjoint blocks whose flips change the value of `f` at `x` has
 exactly `blockSensitivityAt f x` members. -/
 theorem exists_card_eq_blockSensitivityAt :
@@ -426,6 +484,39 @@ theorem exists_card_eq_blockSensitivityAt :
       Finset (Finset (Finset (Fin n)))) ⟨∅, by simp⟩ card
   obtain ⟨-, h𝓑, hf⟩ := mem_filter.1 h𝓑
   exact ⟨𝓑, h𝓑, hf, hcard.symm⟩
+
+variable (f S) in
+/-- At the input obtained by fixing `S` to `a`, the original function has a disjoint
+family of sensitive blocks outside `S` as large as the block sensitivity of the
+restriction at `y`. -/
+theorem exists_card_eq_blockSensitivityAt_piecewise (a y : Fin n → Bool) :
+    ∃ 𝓑 : Finset (Finset (Fin n)), (𝓑 : Set (Finset (Fin n))).PairwiseDisjoint id ∧
+      (∀ B ∈ 𝓑, f (flipBlock (S.piecewise a y) B) ≠ f (S.piecewise a y)) ∧
+      (∀ B ∈ 𝓑, Disjoint S B) ∧
+      #𝓑 = blockSensitivityAt (fun z => f (S.piecewise a z)) y := by
+  obtain ⟨𝓑, hd, hs, hcard⟩ :=
+    exists_card_eq_blockSensitivityAt (fun z => f (S.piecewise a z)) y
+  have h (B) (hB : B ∈ 𝓑) : f (flipBlock (S.piecewise a y) (B \ S)) ≠ f (S.piecewise a y) := by
+    rw [S.flipBlock_piecewise_sdiff]
+    exact hs B hB
+  -- Distinct disjoint blocks stay distinct since their remainders are nonempty.
+  have hinj : Set.InjOn (· \ S) (𝓑 : Set (Finset (Fin n))) := by
+    intro B hB C hC heq
+    obtain ⟨i, hi⟩ := nonempty_of_flipBlock_ne (h B hB)
+    have hi' : i ∈ C \ S := (congrArg (i ∈ ·) heq).mp hi
+    exact hd.elim_finset hB hC i (sdiff_subset hi) (sdiff_subset hi')
+  refine ⟨𝓑.image (· \ S), hd.image_finset_of_le (fun _ => sdiff_subset), ?_, ?_, ?_⟩
+  · simpa using h
+  · exact forall_mem_image.2 fun _ _ => disjoint_sdiff
+  · rw [card_image_of_injOn hinj, hcard]
+
+/-- Fixing the variables of `S` to the values of `a` does not raise the block sensitivity
+at the corresponding input. -/
+theorem blockSensitivityAt_piecewise_le {a y : Fin n → Bool} :
+    blockSensitivityAt (fun z => f (S.piecewise a z)) y ≤
+      blockSensitivityAt f (S.piecewise a y) := by
+  obtain ⟨𝓑, hd, hs, -, hcard⟩ := exists_card_eq_blockSensitivityAt_piecewise f S a y
+  exact hcard.ge.trans (card_le_blockSensitivityAt hd hs)
 
 variable (f) in
 /-- The block sensitivity `bs(f)`: the largest block sensitivity at an input. -/
@@ -443,6 +534,12 @@ theorem blockSensitivityAt_le_blockSensitivity :
 theorem blockSensitivity_le_iff {k : ℕ} :
     blockSensitivity f ≤ k ↔ ∀ x, blockSensitivityAt f x ≤ k := by
   simp [blockSensitivity]
+
+/-- Fixing variables cannot increase the block sensitivity of a Boolean function. -/
+theorem blockSensitivity_piecewise_le {a : Fin n → Bool} :
+    blockSensitivity (fun z => f (S.piecewise a z)) ≤ blockSensitivity f :=
+  blockSensitivity_le_iff.2 fun _ =>
+    blockSensitivityAt_piecewise_le.trans (blockSensitivityAt_le_blockSensitivity f _)
 
 variable (f) in
 /-- Some input has block sensitivity exactly `bs(f)`. -/

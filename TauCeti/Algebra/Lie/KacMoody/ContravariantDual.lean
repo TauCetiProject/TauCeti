@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.KacMoody.AntiInvolution
 public import TauCeti.Algebra.Lie.KacMoody.ISupWeightSpace
 public import TauCeti.LinearAlgebra.Projection
 import TauCeti.Algebra.Lie.Dual.Transpose
@@ -30,6 +31,13 @@ The restricted dual is stable under the action, and module homomorphisms act on 
 The equivalence `contravariantRestrictedDualEquivDirectSum` identifies its carrier with
 `⨁ μ, (M_μ)*`; it is itself a weight module. No finite-dimensionality of the original module
 is required.
+
+A bilinear form `B` on `M` is contravariant when `B ⁅x, m⁆ n = -B m ⁅ω x, n⁆`, that is, when
+`m ↦ B m` is a homomorphism from `M` to its contravariant dual. For such a form Cartan elements
+are self-adjoint and `eᵢ`, `fᵢ` are adjoint to each other, the adjoint of an element `u` of the
+enveloping algebra is `chevalleyAntiInvolution R u`
+(`apply_representation_of_contravariant`), and weight spaces of distinct weights are orthogonal
+(`apply_eq_zero_of_mem_weightSpace_of_ne`).
 
 ## References
 
@@ -351,5 +359,82 @@ theorem contravariantRestrictedDualMap_comp (g : M →ₗ⁅K,PresentedLieAlgebr
     contravariantRestrictedDualMap R M (g'.comp g) =
       (contravariantRestrictedDualMap R M g).comp (contravariantRestrictedDualMap R N g') := by
   simp [contravariantRestrictedDualMap]
+
+/-! ## Contravariant forms
+
+A bilinear form `B` on `M` is contravariant when `B ⁅x, m⁆ n = -B m ⁅ω x, n⁆` for the Chevalley
+involution `ω`. -/
+
+section ContravariantForm
+
+variable {R M} {B : LinearMap.BilinForm K M}
+
+omit [LieModule K (PresentedLieAlgebra R) M] in
+/-- Cartan elements are self-adjoint for a contravariant form. -/
+theorem apply_lie_cartanElement_of_contravariant
+    (hB : ∀ x m n, B ⁅x, m⁆ n = -B m ⁅chevalleyInvolution R x, n⁆) (h : H) (m n : M) :
+    B ⁅cartanElement R h, m⁆ n = B m ⁅cartanElement R h, n⁆ := by
+  rw [hB, chevalleyInvolution_cartanElement, neg_lie, map_neg, neg_neg]
+
+omit [LieModule K (PresentedLieAlgebra R) M] in
+/-- The adjoint of the raising generator `eᵢ` for a contravariant form is the lowering generator
+`fᵢ`. -/
+theorem apply_lie_positiveGenerator_of_contravariant
+    (hB : ∀ x m n, B ⁅x, m⁆ n = -B m ⁅chevalleyInvolution R x, n⁆) (i : I) (m n : M) :
+    B ⁅positiveGenerator R i, m⁆ n = B m ⁅negativeGenerator R i, n⁆ := by
+  rw [hB, chevalleyInvolution_positiveGenerator, neg_lie, map_neg, neg_neg]
+
+omit [LieModule K (PresentedLieAlgebra R) M] in
+/-- The adjoint of the lowering generator `fᵢ` for a contravariant form is the raising generator
+`eᵢ`. -/
+theorem apply_lie_negativeGenerator_of_contravariant
+    (hB : ∀ x m n, B ⁅x, m⁆ n = -B m ⁅chevalleyInvolution R x, n⁆) (i : I) (m n : M) :
+    B ⁅negativeGenerator R i, m⁆ n = B m ⁅positiveGenerator R i, n⁆ := by
+  rw [hB, chevalleyInvolution_negativeGenerator, neg_lie, map_neg, neg_neg]
+
+/-- **A contravariant form is contravariant for the enveloping algebra**: the adjoint of an
+element `u` of `U(𝔤)` is its image under the Chevalley anti-involution. -/
+theorem apply_representation_of_contravariant
+    (hB : ∀ x m n, B ⁅x, m⁆ n = -B m ⁅chevalleyInvolution R x, n⁆)
+    (u : UniversalEnvelopingAlgebra K (PresentedLieAlgebra R)) (m n : M) :
+    B (UniversalEnvelopingAlgebra.representation K (PresentedLieAlgebra R) M u m) n =
+      B m (UniversalEnvelopingAlgebra.representation K (PresentedLieAlgebra R) M
+        (chevalleyAntiInvolution R u) n) := by
+  induction u using UniversalEnvelopingAlgebra.induction_ι generalizing m n with
+  | ι x =>
+    rw [UniversalEnvelopingAlgebra.representation_ι_apply, hB, chevalleyAntiInvolution_ι, map_neg,
+      LinearMap.neg_apply, UniversalEnvelopingAlgebra.representation_ι_apply, map_neg]
+  | algebraMap c =>
+    rw [chevalleyAntiInvolution_algebraMap, AlgHom.commutes, Module.algebraMap_end_apply,
+      Module.algebraMap_end_apply, map_smul, LinearMap.smul_apply, map_smul]
+  | add u v hu hv =>
+    rw [map_add, map_add, LinearMap.add_apply, map_add, LinearMap.add_apply, hu, hv, map_add,
+      LinearMap.add_apply, map_add]
+  | mul u v hu hv =>
+    rw [map_mul, chevalleyAntiInvolution_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hu,
+      hv]
+
+/-- A bilinear form for which Cartan elements are self-adjoint, in particular a contravariant
+form, sends a vector of weight `μ` to a functional of weight `μ` in the contravariant dual. -/
+theorem ContravariantDual.symm_apply_mem_weightSpace
+    (hB : ∀ h m n, B ⁅cartanElement R h, m⁆ n = B m ⁅cartanElement R h, n⁆)
+    {μ : Module.Dual K H} {m : M} (hm : m ∈ weightSpace R M μ) :
+    (ContravariantDual.toDual R M).symm (B m) ∈ weightSpace R (ContravariantDual R M) μ := by
+  rw [ContravariantDual.mem_weightSpace_iff]
+  intro h n
+  rw [LinearEquiv.apply_symm_apply, ← hB, KacMoody.mem_weightSpace_iff.mp hm h, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
+
+/-- **Weight spaces of distinct weights are orthogonal** for a bilinear form for which Cartan
+elements are self-adjoint, in particular for a contravariant form. -/
+theorem apply_eq_zero_of_mem_weightSpace_of_ne
+    (hB : ∀ h m n, B ⁅cartanElement R h, m⁆ n = B m ⁅cartanElement R h, n⁆)
+    {μ ν : Module.Dual K H} {m n : M} (hm : m ∈ weightSpace R M μ) (hn : n ∈ weightSpace R M ν)
+    (hne : μ ≠ ν) : B m n = 0 := by
+  have h0 := ContravariantDual.apply_eq_zero_of_ne
+    (ContravariantDual.symm_apply_mem_weightSpace hB hm) hn hne
+  rwa [LinearEquiv.apply_symm_apply] at h0
+
+end ContravariantForm
 
 end TauCeti.KacMoody

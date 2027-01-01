@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Tactic.Positivity.Finset
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The matrix bilinear form on Euclidean space
@@ -35,10 +36,13 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   a coefficient matrix.
 * `TauCeti.PDE.norm_matrixBilinearForm_transpose`: transposing the coefficient matrix does not
   change the operator norm of the attached bilinear form.
+* `TauCeti.PDE.matrixBilinearForm_submatrix_apply`: relabelling the rows and columns of the
+  coefficient matrix relabels the coordinates of both arguments.
 * `TauCeti.PDE.matrixBilinearFormLinear`: the coefficient matrix-to-bilinear-form map as a
   continuous linear map.
 * `TauCeti.PDE.aestronglyMeasurable_norm_matrixBilinearForm_sub`: the deviation
-  `x ↦ ‖a(x) - A‖` of a measurable coefficient field from a constant matrix is measurable.
+  `x ↦ ‖a(x) - A‖` of an a.e. strongly measurable coefficient field from a constant matrix is a.e.
+  strongly measurable.
 * `TauCeti.PDE.continuousOn_of_continuousOn_matrixBilinearForm` and
   `TauCeti.PDE.continuous_of_continuous_matrixBilinearForm`: a coefficient field whose
   bilinear forms vary continuously is continuous.
@@ -57,8 +61,8 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   standard orthonormal basis.
 * `TauCeti.PDE.matrixBilinearForm_eq_sum_inner_transpose`: expansion of the second argument,
   `ηᵀ A ξ = ∑ⱼ ⟪η, cⱼ⟫ ξⱼ` with `cⱼ` the columns of `A`.
-* `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: two-sided bounds
-  `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
+* `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: for a nonempty index type, two-sided
+  bounds `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
 * `TauCeti.PDE.norm_matrixBilinearForm_smul`: the operator norm is absolutely homogeneous in
@@ -136,6 +140,17 @@ lemma norm_matrixBilinearForm_transpose (A : Matrix n n ℝ) :
   congr 1
   ext η ξ
   exact matrixBilinearForm_transpose_apply A η ξ
+
+/-- Relabelling the rows and columns of the coefficient matrix by `σ : m ≃ n` relabels the
+coordinates of both arguments of the bundled matrix bilinear form. -/
+lemma matrixBilinearForm_submatrix_apply {m : Type*} [Fintype m] (σ : m ≃ n) (A : Matrix n n ℝ)
+    (η ξ : EuclideanSpace ℝ m) :
+    matrixBilinearForm (A.submatrix σ σ) η ξ =
+      matrixBilinearForm A (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ η)
+        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ ξ) := by
+  rw [matrixBilinearForm_apply, matrixBilinearForm_apply, LinearIsometryEquiv.ofLp_piLpCongrLeft,
+    LinearIsometryEquiv.ofLp_piLpCongrLeft, ← comp_equiv_symm_dotProduct_reindex_mulVec σ σ]
+  simp
 
 /-- The bundled bilinear form of the symmetric part is the average of the original bilinear
 form and its transpose. -/
@@ -400,6 +415,21 @@ lemma abs_dotProduct_coefficientSymmetricPart_mulVec_le {A : Matrix n n ℝ} {La
   exact (div_le_iff₀' two_pos).2 (by
     simpa [Real.norm_eq_abs] using hsum)
 
+/-- The antisymmetric part `A - Aₛ = (A - Aᵀ) / 2` of a pointwise bounded coefficient matrix
+satisfies the same bilinear upper bound. -/
+lemma abs_dotProduct_sub_coefficientSymmetricPart_mulVec_le {A : Matrix n n ℝ} {Lam : ℝ}
+    (hA : ∀ η ξ : EuclideanSpace ℝ n, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖)
+    (η ξ : EuclideanSpace ℝ n) :
+    |η ⬝ᵥ ((A - coefficientSymmetricPart A) *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖ := by
+  have heq : η ⬝ᵥ ((A - coefficientSymmetricPart A) *ᵥ ξ) =
+      (η ⬝ᵥ (A *ᵥ ξ) - ξ ⬝ᵥ (A *ᵥ η)) / 2 := by
+    rw [Matrix.sub_mulVec, dotProduct_sub, ← matrixBilinearForm_apply (coefficientSymmetricPart A),
+      matrixBilinearForm_coefficientSymmetricPart_apply, matrixBilinearForm_apply,
+      matrixBilinearForm_apply]
+    ring
+  rw [heq, abs_div, abs_two]
+  linarith [abs_sub (η ⬝ᵥ (A *ᵥ ξ)) (ξ ⬝ᵥ (A *ᵥ η)), hA η ξ, hA ξ η, mul_right_comm Lam ‖ξ‖ ‖η‖]
+
 /-- A matrix bilinear form in coordinates: `ηᵀ A ξ = ∑ᵢⱼ ηᵢ ξⱼ Aᵢⱼ`. -/
 lemma matrixBilinearForm_apply_eq_sum (A : Matrix n n ℝ) (η ξ : EuclideanSpace ℝ n) :
     matrixBilinearForm A η ξ = ∑ i, ∑ j, η i * ξ j * A i j := by
@@ -530,8 +560,8 @@ lemma toQuadraticForm'_coefficientSymmetricPart (A : Matrix n n ℝ) (ξ : Eucli
   rw [toQuadraticForm'_apply, toQuadraticForm'_apply, dotProduct_coefficientSymmetricPart_mulVec]
 
 /-- A pointwise absorption estimate for matrix bilinear forms. If the quadratic form is
-bounded below at `g` by `λ ‖g‖²` and the bilinear form at `(q, g)` is bounded by
-`Λ ‖q‖ ‖g‖`, then the cross term in `A(g, z²g + 2zwq)` is absorbed by half of the
+bounded below at `g` by `λ ‖g‖²`, with `λ > 0`, and the bilinear form at `(q, g)` is bounded in
+absolute value by `Λ ‖q‖ ‖g‖`, then the cross term in `A(z²g + 2zwq, g)` is absorbed by half of the
 elliptic term and a multiple of `w²‖q‖²`. -/
 theorem mul_sq_mul_norm_sq_le_matrixBilinearForm_add {A : Matrix n n ℝ} {lam Lam : ℝ}
     (hlam : 0 < lam) (z w : ℝ) (g q : EuclideanSpace ℝ n)

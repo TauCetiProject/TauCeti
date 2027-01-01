@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Equation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Origin
@@ -38,30 +39,38 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
 
 ## Main results
 
-* `Complex.whittakerW_ode`: Whittaker's equation (DLMF 13.14.1) for `W_{κ,μ}`, for all `κ`, `μ`;
+* `Complex.whittakerW_ode`: Whittaker's equation (DLMF 13.14.1) for `W_{κ,μ}` on the slit plane, for
+  all `κ`, `μ`;
 * `Complex.differentiable_whittakerWLog`: `(κ, μ, w) ↦ W_{κ,μ}(e^w)` is entire;
   `Complex.differentiable_whittakerW_left`: `(κ, μ) ↦ W_{κ,μ}(z)` is entire for `z ≠ 0`;
   `Complex.analyticOnNhd_whittakerW`: `W_{κ,μ}` is holomorphic on the slit plane;
 * `Complex.whittakerWLog_log`, `Complex.whittakerW_exp`: the principal sheet of the logarithmic
   plane is the principal branch;
 * `Complex.kummerULog_eq_exp_mul_whittakerWLog`, `Complex.kummerU_eq_exp_mul_cpow_mul_whittakerW`:
-  the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`;
+  the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`, on the
+  logarithmic plane and for `z ≠ 0`;
 * `Complex.whittakerWLog_neg`, `Complex.whittakerW_neg`: symmetry in `μ` on the logarithmic plane
   and on the principal branch for `z ≠ 0` (DLMF 13.14.31);
+* `Complex.hasDerivAt_whittakerW`: the derivative of `W_{κ,μ}` on the slit plane, in terms of
+  `U(½ + μ − κ, 1 + 2μ, z)` and `U(3/2 + μ − κ, 2 + 2μ, z)`;
 * `Complex.tendsto_cpow_mul_whittakerW_nhdsWithin_zero`: the leading term at the origin,
-  `z^{μ−½} W_{κ,μ}(z) → Γ(2μ) / Γ(½ + μ − κ)` for `0 < Re μ`;
-* `Complex.whittakerW_eq_integral`: the Laplace integral DLMF 13.16.5, for `0 < Re (½ + μ − κ)`
-  and `0 < Re z`, and `Complex.whittakerW_eq_integral_Ioi_one`, the same integral over `(1, ∞)`,
+  `z^{μ−½} W_{κ,μ}(z) → Γ(2μ) / Γ(½ + μ − κ)` for `0 < Re μ`, and
+  `Complex.tendsto_cpow_mul_deriv_whittakerW_nhdsWithin_zero`, that of the derivative,
+  `z^{μ+½} W'_{κ,μ}(z) → (½ − μ) Γ(2μ) / Γ(½ + μ − κ)` in the slit plane;
+* `Complex.whittakerW_eq_integral`: the Laplace integral DLMF 13.16.5, moved to `(0, ∞)`, for
+  `0 < Re (½ + μ − κ)` and `0 < Re z`, and `Complex.whittakerW_eq_integral_Ioi_one`, the same
+  integral over `(1, ∞)`,
   `W_{κ,μ}(z) = e^{z/2} z^{½+μ} Γ(½ + μ − κ)⁻¹ ∫₁^∞ t^{μ+κ−½} (t − 1)^{μ−κ−½} e^{−zt} dt`, by
   which `W` is often defined; `Complex.whittakerW_sq_eq_integral`, its form at `z = t²` for real
   `t > 0`, `W_{κ,μ}(t²) = t e^{−t²/2} Γ(½ + μ − κ)⁻¹ ∫₀^∞ x^{μ−κ−½} (x + t)^{μ+κ−½} e^{−tx} dx`;
 * `Complex.whittakerW_sub_half`, `Complex.whittakerW_half_sub` and their logarithmic-plane forms:
-  the elementary cases DLMF 13.18.2, `W_{κ,κ−½}(z) = W_{κ,½−κ}(z) = e^{−z/2} z^κ`.
+  the elementary cases DLMF 13.18.2, `W_{κ,κ−½}(z) = W_{κ,½−κ}(z) = e^{−z/2} z^κ`, the first for
+  every `z` and the second for `z ≠ 0`.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §13.14, <https://dlmf.nist.gov/13.14>, and
-  13.18.2, <https://dlmf.nist.gov/13.18.E2>.
+* NIST Digital Library of Mathematical Functions, §13.14, <https://dlmf.nist.gov/13.14>, 13.16.5,
+  <https://dlmf.nist.gov/13.16.E5>, and 13.18.2, <https://dlmf.nist.gov/13.18.E2>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7, §11.1.
 
 `Complex.whittakerW_sq_eq_integral` is adapted from B. Braams, `lean-SFVK`
@@ -226,11 +235,79 @@ theorem tendsto_cpow_mul_whittakerW_nhdsWithin_zero (κ : ℂ) {μ : ℂ} (hμ :
   rw [whittakerW_def]
   linear_combination (-(cexp (-z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z)) * hpow
 
+/-- **The derivative of Whittaker's `W`** on the slit plane:
+`W'_{κ,μ}(z) = e^{−z/2} z^{μ−½} ((½ + μ − z/2) U(a, b, z) − a z U(a + 1, b + 1, z))`, with
+`a = ½ + μ − κ` and `b = 1 + 2μ`. -/
+theorem hasDerivAt_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (whittakerW κ μ)
+      (cexp (-z / 2) * z ^ (μ - 1 / 2) *
+        ((1 / 2 + μ - z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z -
+          (1 / 2 + μ - κ) * z * kummerU (1 / 2 + μ - κ + 1) (1 + 2 * μ + 1) z)) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  have hprod := hasDerivAt_exp_mul_cpow_mul (-1) (p := 1 / 2 + μ)
+    (hasDerivAt_kummerU (1 / 2 + μ - κ) (1 + 2 * μ) hz) hz
+  simp only [neg_one_mul, neg_div] at hprod
+  convert hprod using 1
+  · funext w
+    rw [whittakerW_def, neg_div]
+  · -- `z^{½+μ} = z · z^{μ−½}`
+    rw [show 1 / 2 + μ = 1 + (μ - 1 / 2) by ring, cpow_add _ _ hz₀, cpow_one, neg_div]
+    field_simp
+    ring
+
+/-- **The leading term of the derivative of Whittaker's `W` at the origin** for `0 < Re μ`:
+`z^{μ+½} W'_{κ,μ}(z) → (½ − μ) Γ(2μ) / Γ(½ + μ − κ)` as `z → 0` in the slit plane, where `W_{κ,μ}`
+is holomorphic. When `½ + μ − κ` is not a nonpositive integer, this is the derivative of the leading
+term `W_{κ,μ}(z) ∼ Γ(2μ) / Γ(½ + μ − κ) · z^{½−μ}` of
+`Complex.tendsto_cpow_mul_whittakerW_nhdsWithin_zero`; otherwise both limits are `0`. -/
+theorem tendsto_cpow_mul_deriv_whittakerW_nhdsWithin_zero (κ : ℂ) {μ : ℂ} (hμ : 0 < μ.re) :
+    Tendsto (fun z => z ^ (μ + 1 / 2) * deriv (whittakerW κ μ) z) (𝓝[slitPlane] 0)
+      (𝓝 ((1 / 2 - μ) * Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹)) := by
+  have hsub : 𝓝[slitPlane] (0 : ℂ) ≤ 𝓝[≠] 0 :=
+    nhdsWithin_mono _ fun z hz => slitPlane_ne_zero hz
+  -- with `a = ½ + μ − κ` and `b = 1 + 2μ`, `z^{μ+½} W'` is
+  -- `(½ + μ − z/2) e^{−z/2} z^{2μ} U(a, b, z) − a e^{−z/2} z^{2μ+1} U(a + 1, b + 1, z)`,
+  -- and the leading terms of `U` give the limit
+  have hb : 1 < (1 + 2 * μ).re := by
+    simp only [add_re, one_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
+    linarith
+  have hU₁ := (tendsto_cpow_mul_kummerU_nhdsWithin_zero (1 / 2 + μ - κ) hb).mono_left hsub
+  have hU₂ := (tendsto_cpow_mul_kummerU_nhdsWithin_zero (1 / 2 + μ - κ + 1) (b := 1 + 2 * μ + 1)
+    (by rw [add_re, one_re]; linarith)).mono_left hsub
+  have hc : Tendsto (fun z : ℂ => 1 / 2 + μ - z / 2) (𝓝[slitPlane] 0) (𝓝 (1 / 2 + μ)) := by
+    have h : Continuous fun z : ℂ => 1 / 2 + μ - z / 2 := by fun_prop
+    simpa using h.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (a := 0))
+  have hE : Tendsto (fun z : ℂ => cexp (-z / 2)) (𝓝[slitPlane] 0) (𝓝 1) := by
+    have h : Continuous fun z : ℂ => cexp (-z / 2) := by fun_prop
+    simpa only [neg_zero, zero_div, exp_zero] using
+      h.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (a := 0))
+  have h := (hc.mul (hE.mul hU₁)).sub ((hE.mul hU₂).const_mul (1 / 2 + μ - κ))
+  -- the limit: `Γ(2μ + 1) = 2μ Γ(2μ)` and `a / Γ(a + 1) = 1 / Γ(a)`
+  have hμ₀ : 2 * μ ≠ 0 := fun h => by simp_all
+  have hΓ := (one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 / 2 + μ - κ)).symm
+  rw [show 1 + 2 * μ - 1 = 2 * μ by ring, show 1 + 2 * μ + 1 - 1 = 2 * μ + 1 by ring,
+    Gamma_add_one _ hμ₀] at h
+  rw [show (1 / 2 - μ) * Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹ =
+      (1 / 2 + μ) * (1 * (Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹)) -
+        (1 / 2 + μ - κ) * (1 * (2 * μ * Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ + 1))⁻¹)) by
+    linear_combination (2 * μ * Gamma (2 * μ)) * hΓ]
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  have hz₀ := slitPlane_ne_zero hz
+  have e₁ : z ^ (2 * μ) = z ^ (μ + 1 / 2) * z ^ (μ - 1 / 2) := by
+    rw [← cpow_add _ _ hz₀]
+    ring_nf
+  have e₂ : z ^ (2 * μ + 1) = z ^ (2 * μ) * z := by rw [cpow_add _ _ hz₀, cpow_one]
+  rw [(hasDerivAt_whittakerW κ μ hz).deriv, e₂, e₁]
+  ring
+
 /-! ### The Laplace integral -/
 
-/-- **The Laplace integral of Whittaker's function** (DLMF 13.16.5): for `0 < Re (½ + μ − κ)` and
-`0 < Re z`,
-`W_{κ,μ}(z) = e^{−z/2} z^{½+μ} Γ(½ + μ − κ)⁻¹ ∫₀^∞ e^{−zt} t^{μ−κ−½} (1 + t)^{μ+κ−½} dt`. -/
+/-- **The Laplace integral of Whittaker's function**: for `0 < Re (½ + μ − κ)` and `0 < Re z`,
+`W_{κ,μ}(z) = e^{−z/2} z^{½+μ} Γ(½ + μ − κ)⁻¹ ∫₀^∞ e^{−zt} t^{μ−κ−½} (1 + t)^{μ+κ−½} dt`. This is
+DLMF 13.16.5,
+`W_{κ,μ}(z) = 2^{−2μ} z^{½+μ} Γ(½ + μ − κ)⁻¹ ∫₁^∞ e^{−zs/2} (s − 1)^{μ−κ−½} (s + 1)^{μ+κ−½} ds`,
+after the substitution `s = 1 + 2t`. -/
 theorem whittakerW_eq_integral {κ μ z : ℂ} (h : 0 < (1 / 2 + μ - κ).re) (hz : 0 < z.re) :
     whittakerW κ μ z = cexp (-z / 2) * z ^ (1 / 2 + μ) * (Gamma (1 / 2 + μ - κ))⁻¹ *
       ∫ t : ℝ in Ioi 0,
@@ -242,7 +319,7 @@ theorem whittakerW_eq_integral {κ μ z : ℂ} (h : 0 < (1 / 2 + μ - κ).re) (h
 /-- **The Laplace integral of Whittaker's function over `(1, ∞)`**: for `0 < Re (½ + μ − κ)` and
 `0 < Re z`,
 `W_{κ,μ}(z) = e^{z/2} z^{½+μ} Γ(½ + μ − κ)⁻¹ ∫₁^∞ t^{μ+κ−½} (t − 1)^{μ−κ−½} e^{−zt} dt`, the form
-of DLMF 13.16.5 after the substitution `t ↦ t − 1`. -/
+of `Complex.whittakerW_eq_integral` after the substitution `t ↦ t − 1`. -/
 theorem whittakerW_eq_integral_Ioi_one {κ μ z : ℂ} (h : 0 < (1 / 2 + μ - κ).re)
     (hz : 0 < z.re) :
     whittakerW κ μ z = cexp (z / 2) * z ^ (1 / 2 + μ) * (Gamma (1 / 2 + μ - κ))⁻¹ *
@@ -270,7 +347,8 @@ theorem whittakerW_eq_integral_Ioi_one {κ μ z : ℂ} (h : 0 < (1 / 2 + μ - κ
 /-- **The Laplace integral of Whittaker's function at a real square**: for real `t > 0` and
 `0 < Re (½ + μ − κ)`,
 `W_{κ,μ}(t²) = t e^{−t²/2} Γ(½ + μ − κ)⁻¹ ∫₀^∞ x^{μ−κ−½} (x + t)^{μ+κ−½} e^{−tx} dx`, the form
-of DLMF 13.16.5 at `z = t²` after the substitution `x = tu`. -/
+of `Complex.whittakerW_eq_integral` at `z = t²`, with integration variable `u`, after the
+substitution `x = tu`. -/
 theorem whittakerW_sq_eq_integral {κ μ : ℂ} (h : 0 < (1 / 2 + μ - κ).re) {t : ℝ} (ht : 0 < t) :
     whittakerW κ μ ((t : ℂ) ^ 2) = t * cexp (-(t : ℂ) ^ 2 / 2) * (Gamma (1 / 2 + μ - κ))⁻¹ *
       ∫ x : ℝ in Ioi 0,

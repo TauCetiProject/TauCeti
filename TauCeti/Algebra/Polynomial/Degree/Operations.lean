@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -43,18 +44,24 @@ that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, whi
 composition with a polynomial of degree at most one does not raise the degree.
 Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger of the degrees of
 `a` and `b` (`Polynomial.natDegree_sq_add_sq`).
+Over a semiring without zero divisors, `Polynomial.natDegree_X_mul_mul_le` bounds the degree of
+`X * A * B` by that of `X * A ^ 2 + B ^ 2`.
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
 most one, and `Polynomial.coeff_zero_prod_one_sub_C_mul_X` that a product of such factors has
 constant term one and so is nonzero over a nontrivial ring
 (`Polynomial.prod_one_sub_C_mul_X_ne_zero`).
+`Polynomial.natDegree_one_sub_X_pow_pow_le` bounds the degree of `(1 - X ^ N) ^ k` by `N * k`.
 `Polynomial.natDegree_sub_smul_le` lowers the degree of `q` below `n + 1` by subtracting the
 multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`;
 `Polynomial.Monic.degree_sub_C_coeff_mul_lt` is its analogue over any ring for a monic `f` of any
 degree, zero included, with the strict bound stated on `degree`.
 `Polynomial.degree_smul_add_smul` shows that a combination `a • f + b • g` of two polynomials of
 the same degree `n` has degree `n` when the leading coefficients do not cancel.
+Over a domain, `Polynomial.max_natDegree_C_mul_add_C_mul` shows that a linear change
+`(a p + b q, c p + d q)` with `a d - b c ≠ 0` of a pair of polynomials keeps the larger of the two
+degrees.
 -/
 
 public section
@@ -166,10 +173,21 @@ theorem _root_.Polynomial.natDegree_one_sub_C_mul_le {S : Type*} [Ring S] (a : S
     (1 - C a * p).natDegree ≤ p.natDegree :=
   (natDegree_sub_le _ _).trans (max_le (by simp) (natDegree_C_mul_le _ _))
 
+/-- The polynomial `1 - a X ^ n` has degree `n` when `a ≠ 0`, including `n = 0`. -/
+theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_pow {S : Type*} [Ring S] {a : S}
+    (ha : a ≠ 0) (n : ℕ) : (1 - C a * X ^ n).natDegree = n := by
+  rw [natDegree_sub, ← C_1, natDegree_sub_C, natDegree_C_mul_X_pow n a ha]
+
 /-- The linear polynomial `1 - t X` has degree at most one. -/
 theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_le {S : Type*} [Ring S] (t : S) :
     (1 - C t * X).natDegree ≤ 1 :=
   (natDegree_one_sub_C_mul_le t X).trans natDegree_X_le
+
+/-- The polynomial `(1 - X ^ N) ^ k` has degree at most `N * k`. -/
+theorem _root_.Polynomial.natDegree_one_sub_X_pow_pow_le {S : Type*} [Ring S] (N k : ℕ) :
+    ((1 - X ^ N : S[X]) ^ k).natDegree ≤ N * k :=
+  mul_comm N k ▸ natDegree_pow_le_of_le k
+    ((natDegree_sub_le _ _).trans (max_le (by simp) (natDegree_X_pow_le N)))
 
 /-- Over a division ring, subtracting from a polynomial `q` of degree at most `n + 1` the multiple
 of a polynomial `f` of degree `n + 1` with the same coefficient of `X ^ (n + 1)` leaves degree at
@@ -257,6 +275,35 @@ theorem _root_.Polynomial.natDegree_comp_C_sub_C_mul_X_le {S : Type*} [Ring S] (
   natDegree_comp_le_of_natDegree_le_one
     (natDegree_sub_le_of_le (natDegree_C a).le ((natDegree_C_mul_le b X).trans natDegree_X_le))
 
+/-- Over a semiring without zero divisors, the degree of `X * A * B` is at most that of
+`X * A ^ 2 + B ^ 2`. -/
+theorem _root_.Polynomial.natDegree_X_mul_mul_le [NoZeroDivisors R] (A B : R[X]) :
+    (X * A * B).natDegree ≤ (X * A ^ 2 + B ^ 2).natDegree := by
+  nontriviality R
+  rcases eq_or_ne A 0 with rfl | hA
+  · simp
+  -- For `A ≠ 0` the degrees of `X * A ^ 2` and `B ^ 2` have different parity, so there is no
+  -- cancellation in their sum.
+  have h₁ : (X * A ^ 2).natDegree = 2 * A.natDegree + 1 := by
+    rw [natDegree_X_mul (pow_ne_zero 2 hA), natDegree_pow]
+  have h₂ : (B ^ 2).natDegree = 2 * B.natDegree := natDegree_pow _ _
+  have h₃ : (X * A * B).natDegree ≤ A.natDegree + 1 + B.natDegree :=
+    natDegree_mul_le.trans (by rw [natDegree_X_mul hA])
+  rcases lt_or_gt_of_ne (by omega : 2 * A.natDegree + 1 ≠ 2 * B.natDegree) with h | h
+  · rw [natDegree_add_eq_right_of_natDegree_lt (by omega)]
+    omega
+  · rw [natDegree_add_eq_left_of_natDegree_lt (by omega)]
+    omega
+
+/-- Nonnegative leading coefficients cannot cancel in a sum of polynomials. -/
+theorem _root_.Polynomial.degree_add_eq_of_leadingCoeff_nonneg [PartialOrder R]
+    [IsOrderedAddMonoid R] {p q : R[X]} (hp : 0 ≤ p.leadingCoeff) (hq : 0 ≤ q.leadingCoeff) :
+    (p + q).degree = max p.degree q.degree := by
+  by_cases h : p.leadingCoeff + q.leadingCoeff = 0
+  · obtain ⟨hp', hq'⟩ := (add_eq_zero_iff_of_nonneg_left hp hq).mp h
+    simp [leadingCoeff_eq_zero.mp hp', leadingCoeff_eq_zero.mp hq']
+  exact degree_add_eq_of_leadingCoeff_add_ne_zero h
+
 /-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
 larger of their degrees. -/
 theorem _root_.Polynomial.natDegree_sq_add_sq [IsFormallyReal R] (a b : R[X]) :
@@ -286,5 +333,25 @@ theorem _root_.Polynomial.natDegree_sq_add_sq [IsFormallyReal R] (a b : R[X]) :
   have h₄ := (hsq a).1
   have h₅ := (hsq b).1
   omega
+
+/-- A linear change `(p, q) ↦ (a p + b q, c p + d q)` with `a d - b c ≠ 0` of a pair of polynomials
+over a domain preserves the larger of their two degrees. -/
+theorem _root_.Polynomial.max_natDegree_C_mul_add_C_mul {S : Type*} [CommRing S]
+    [NoZeroDivisors S] {a b c d : S} (hdet : a * d - b * c ≠ 0) (p q : S[X]) :
+    max (C a * p + C b * q).natDegree (C c * p + C d * q).natDegree =
+      max p.natDegree q.natDegree := by
+  have hle (x y : S) (p q : S[X]) :
+      (C x * p + C y * q).natDegree ≤ max p.natDegree q.natDegree :=
+    (natDegree_add_le _ _).trans (max_le_max (natDegree_C_mul_le _ _) (natDegree_C_mul_le _ _))
+  refine (max_le (hle a b p q) (hle c d p q)).antisymm (max_le ?_ ?_)
+  -- `(a d - b c) p` and `(a d - b c) q` are linear combinations of the new pair
+  · rw [← natDegree_C_mul hdet, show C (a * d - b * c) * p =
+        C d * (C a * p + C b * q) + C (-b) * (C c * p + C d * q) by
+      simp only [map_sub, map_mul, map_neg]; ring]
+    exact hle _ _ _ _
+  · rw [← natDegree_C_mul hdet, show C (a * d - b * c) * q =
+        C (-c) * (C a * p + C b * q) + C a * (C c * p + C d * q) by
+      simp only [map_sub, map_mul, map_neg]; ring]
+    exact hle _ _ _ _
 
 end TauCeti

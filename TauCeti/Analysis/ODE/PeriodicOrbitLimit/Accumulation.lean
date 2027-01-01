@@ -459,7 +459,7 @@ theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral {u : ℕ 
   refine ⟨ψ, hψ, x, fun t ht ↦ hK.isClosed.mem_of_tendsto (hux.tendsto_at ht)
     (Eventually.of_forall fun n ↦ huK (ψ n) t ht), fun t ht ↦ ?_, hux⟩
   have h : HasDerivWithinAt (fun τ ↦ ι (x τ)) (ι (X t (x t))) (Icc 0 1) t :=
-    ((intervalIntegral.hasDerivWithinAt_integral hY ⟨le_rfl, zero_le_one⟩ ht).const_add
+    ((hY.hasDerivWithinAt_integral ⟨le_rfl, zero_le_one⟩ ht).const_add
       (ι (x 0))).congr_of_mem (fun τ hτ ↦ by rw [← hint τ hτ, add_sub_cancel]) ht
   rw [hasDerivWithinAt_iff_isLittleO] at h ⊢
   rw [← Asymptotics.isLittleO_completion_left]

@@ -76,6 +76,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {α β : ℂ} {a
 
 /-! ### Convergence and integrability -/
 
+/-- For `x ≤ b`, the points `y ∈ (a, b)` with `x - y ∈ (0, b - a)` are those of `(a, x)`. -/
+private lemma Ioo_inter_preimage_sub_Ioo (hxb : x ≤ b) :
+    Ioo a b ∩ (fun y ↦ x - y) ⁻¹' Ioo 0 (b - a) = Ioo a x := by
+  rw [preimage_const_sub_Ioo, Ioo_inter_Ioo, sub_zero, min_eq_right hxb,
+    max_eq_left (by linarith)]
+
 /-- For `0 < Re α` and `f` integrable on `(a, b)`, the integral that defines `I^α_{a+} f(x)`
 converges absolutely for almost every `x ∈ (a, b)`. -/
 theorem ae_integrableOn_sub_cpow_smul (hα : 0 < α.re) (hf : IntegrableOn f (Ioo a b)) :
@@ -85,9 +91,9 @@ theorem ae_integrableOn_sub_cpow_smul (hα : 0 < α.re) (hf : IntegrableOn f (Io
     (ContinuousLinearMap.lsmul ℝ ℂ).flip
       (integrable_indicator_Ioo_ofReal_cpow (s := α - 1) (by simp [hα]) (b - a))
   filter_upwards [ae_restrict_of_ae h, ae_restrict_mem measurableSet_Ioo] with x hx hxab
-  simpa only [ConvolutionExistsAt, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
-    convolution_integrand_indicator_Ioo _ f hxab.2.le,
-    integrable_indicator_iff measurableSet_Ioo] using hx
+  have hs := Ioo_inter_preimage_sub_Ioo (a := a) hxab.2.le
+  rw [convolutionExistsAt_indicator_iff (hs ▸ nullMeasurableSet_Ioo), hs] at hx
+  exact hx
 
 /-- For `0 < Re α` the left-sided integral maps functions integrable on `(a, b)` to functions
 integrable on `(a, b)`. -/
@@ -98,10 +104,11 @@ theorem integrableOn_riemannLiouvilleIntegral (hα : 0 < α.re) (hf : Integrable
       (integrable_indicator_Ioo_ofReal_cpow (s := α - 1) (by simp [hα]) (b - a))
   refine (h.integrableOn.smul (Complex.Gamma α)⁻¹).congr ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-  simp only [Pi.smul_apply, convolution_def, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.lsmul_apply, convolution_integrand_indicator_Ioo _ f hx.2.le,
-    integral_indicator measurableSet_Ioo, riemannLiouvilleIntegral_def,
-    intervalIntegral.integral_of_le hx.1.le, integral_Ioc_eq_integral_Ioo]
+  have hs := Ioo_inter_preimage_sub_Ioo (a := a) hx.2.le
+  rw [Pi.smul_apply, convolution_indicator (hs ▸ nullMeasurableSet_Ioo), hs,
+    riemannLiouvilleIntegral_def, intervalIntegral.integral_of_le hx.1.le,
+    integral_Ioc_eq_integral_Ioo]
+  rfl
 
 /-! ### The semigroup law -/
 
@@ -114,24 +121,23 @@ theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrabl
     (hw : IntegrableOn (fun u ↦ (u - x) ^ (α.re + β.re - 1) * ‖f u‖) (Ioo x b)) :
     riemannLiouvilleIntegralRight α b (riemannLiouvilleIntegralRight β b f) x =
       riemannLiouvilleIntegralRight (α + β) b f x := by
-  have hm' : AEStronglyMeasurable ((Iio b).indicator f) (volume.restrict (Ioi x)) := by
-    rwa [aestronglyMeasurable_indicator_iff measurableSet_Iio, Measure.restrict_restrict
-      measurableSet_Iio, Iio_inter_Ioi]
-  have hw' : IntegrableOn (fun t ↦ t ^ (α.re + β.re - 1) * ‖(Iio b).indicator f (x + t)‖)
+  have hc : IntegrableOn (fun u ↦ ((u - x : ℝ) : ℂ) ^ (α + β - 1) • f u) (Ioo x b) := by
+    refine hw.mono' ((Measurable.aestronglyMeasurable (by fun_prop)).smul hm) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+    rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hu.1), Complex.sub_re,
+      Complex.add_re, Complex.one_re]
+  have hc' : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (α + β - 1) • (Iio b).indicator f (x + t))
       (Ioi 0) := by
-    have h : IntegrableOn (fun u ↦ (u - x) ^ (α.re + β.re - 1) * ‖(Iio b).indicator f u‖)
+    have h : IntegrableOn (fun u ↦ ((u - x : ℝ) : ℂ) ^ (α + β - 1) • (Iio b).indicator f u)
         (Ioi x) := by
-      have hi : (fun u ↦ (u - x) ^ (α.re + β.re - 1) * ‖(Iio b).indicator f u‖) =
-          (Iio b).indicator fun u ↦ (u - x) ^ (α.re + β.re - 1) * ‖f u‖ := by
-        ext u
-        rw [norm_indicator_eq_indicator_norm, indicator_mul_right]
-      rwa [hi, integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet, Iio_inter_Ioi]
+      rwa [← indicator_smul, integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet,
+        Iio_inter_Ioi]
     simpa only [add_sub_cancel_right, add_comm x] using
       (integrableOn_Ioi_comp_add_right_iff
-        (f := fun u ↦ (u - x) ^ (α.re + β.re - 1) * ‖(Iio b).indicator f u‖)
+        (f := fun u ↦ ((u - x : ℝ) : ℂ) ^ (α + β - 1) • (Iio b).indicator f u)
         (a := 0) (c := x)).2 (by rwa [zero_add])
   rw [riemannLiouvilleIntegralRight_eq_weylIntegral_indicator α _ hxb, ← weylIntegral_indicator_Iio,
-    weylIntegral_weylIntegral hα hβ hm' hw',
+    weylIntegral_weylIntegral hα hβ hc',
     riemannLiouvilleIntegralRight_eq_weylIntegral_indicator _ f hxb]
 
 /-- **The semigroup law at a point**: for `0 < Re α`, `0 < Re β` and `a ≤ x`,

@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.GaleRyser
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
+import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Elementary
 
@@ -71,15 +74,15 @@ theorem coeff_prod_esymm [DecidableEq σ] {ι : Type*} [Fintype ι] [DecidableEq
     (e : σ →₀ ℕ) :
     (∏ i, esymm σ R (r i)).coeff e =
       #{A ∈ Fintype.piFinset fun i => powersetCard (r i) univ | ∀ k, #{i | k ∈ A i} = e k} := by
-  simp_rw [esymm, prod_univ_sum, coeff_sum, card_filter, Nat.cast_sum]
-  refine sum_congr rfl fun A _ => ?_
-  -- The monomial chosen by `A` has exponent at `k` the number of sets of `A` containing `k`.
-  have hA : ∏ i, ∏ k ∈ A i, (X k : MvPolynomial σ R) = ∏ k, X k ^ #{i | k ∈ A i} := by
-    rw [prod_comm' (t' := univ) (s' := fun k => {i | k ∈ A i}) (by simp)]
-    simp_rw [prod_const]
-  rw [hA, coeff_prod_X_pow, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-  refine if_congr ?_ rfl rfl
-  simp [Finsupp.ext_iff, eq_comm]
+  -- The exponent at `k` counts the chosen sets containing `k`.
+  have hA (A : ι → Finset σ) :
+      ∏ i, ∏ k ∈ A i, (X k : MvPolynomial σ R) = ∏ k, X k ^ #{i | k ∈ A i} := by
+    simpa only [Finset.filter_univ_mem] using
+      Finset.prod_prod_filter_eq_prod_pow_card (univ : Finset ι) univ
+        (X : σ → MvPolynomial σ R) (fun k i => k ∈ A i)
+  simp_rw [esymm, prod_univ_sum, hA]
+  rw [coeff_sum_prod_X_pow_eq_card_filter _ (fun (A : ι → Finset σ) k => #{i | k ∈ A i})]
+  simp only [funext_iff]
 
 /-- **The coefficient of `e_μ` at the sorted monomial of `ν` is `M_{μν}`**, in an alphabet with at
 least as many letters as `ν` has parts. -/
@@ -100,9 +103,7 @@ theorem coeff_esymmPart_eq_zeroOneMatrixCount (μ : n.Partition) {e : σ →₀ 
     (he : e.degree = n) :
     (esymmPart σ R μ).coeff e = μ.zeroOneMatrixCount (weightPartition e he) := by
   -- `e_μ` is symmetric, so its coefficient at `x^e` is the one at the sorted monomial.
-  obtain ⟨hs, -⟩ := mem_symmetricHomogeneousSubmodule.mp
-    (esymmPart_mem_symmetricHomogeneousSubmodule (σ := σ) (R := R) μ)
-  rw [coeff_eq_coeff_partWeight hs he,
+  rw [coeff_eq_coeff_partWeight (esymmPart_isSymmetric R μ) he,
     coeff_partWeight_esymmPart R μ _ (card_parts_weightPartition_le e he)]
 
 variable (σ) in
@@ -127,3 +128,17 @@ theorem msymm_ones (n : ℕ) : msymm σ R (Nat.Partition.ones n) = esymm σ R n 
     Nat.cast_zero, zero_smul]
 
 end TauCeti
+
+/-- Over a nontrivial commutative semiring the elementary products that vanish are exactly
+those having a part larger than the number of variables. -/
+@[simp]
+theorem MvPolynomial.esymmPart_eq_zero_iff {σ R : Type*} [Fintype σ] [CommSemiring R]
+    [Nontrivial R] {n : ℕ} {μ : n.Partition} :
+    esymmPart σ R μ = 0 ↔ ∃ i ∈ μ.parts, Fintype.card σ < i := by
+  refine ⟨fun h => ?_, fun ⟨_, hi, hlt⟩ => esymmPart_eq_zero_of_card_lt hi hlt⟩
+  by_contra! hμ
+  -- The monomial of the conjugate partition occurs exactly once.
+  have hcard : μ.conjugate.parts.card ≤ Fintype.card σ := by
+    rwa [Nat.Partition.card_conjugate_parts, Multiset.sup_le]
+  have hc := TauCeti.coeff_partWeight_esymmPart R μ μ.conjugate hcard
+  simp [h] at hc

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Transitive
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.ProjectiveLine.Basic
@@ -25,8 +25,8 @@ is the scheme-theoretic stabilizer of the line `k e₀` spanned by the first sta
 and the rational points of `SL₂` carry this line onto every line of `k²`: a nonzero vector `v`
 is the first column of a determinant-one matrix.
 
-Over an algebraically closed field the projective orbit scheme of `[e₀]` therefore represents the
-homogeneous quotient `SL₂/B` and is the whole projective line `ℙ¹ = P(k²)`
+The projective orbit scheme of `[e₀]` therefore represents the homogeneous quotient `SL₂/B`. Over an
+algebraically closed field it is the whole projective line `ℙ¹ = P(k²)`
 (`SpecialLinear.Borel.isIso_projectiveOrbitι_single`), so `SL₂/B` is isomorphic, as an fppf sheaf,
 to the sheaf of points of `ℙ¹` (`SpecialLinear.Borel.fppfHomogeneousQuotientIsoProjectiveLine`).
 In particular `SL₂/B` is proper over `k`.
@@ -48,7 +48,8 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
   transitively on the lines of `k²`.
 * `fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: `SL₂/B` is represented by the orbit scheme of
   `[e₀]`.
-* `isIso_projectiveOrbitι_single`: that orbit scheme is the whole projective line.
+* `isIso_projectiveOrbitι_single`: over an algebraically closed field, that orbit scheme is the
+  whole projective line.
 * `fppfHomogeneousQuotientIsoProjectiveLine`: `SL₂/B` is the projective line `ℙ(k²)`, with
   `fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProjectiveLine_hom`
   describing it on cosets.
@@ -117,16 +118,9 @@ theorem exists_span_basePointsRepresentation_single_eq (v : Fin 2 → k) (hv : v
   rw [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] at hM
   rw [SpecialLinear.basePointsRepresentation_eq_mulVec, MulEquiv.apply_symm_apply, hM]
 
-end Field
-
-section AlgClosed
-
-variable {k : Type u} [Field k] [IsAlgClosed k]
-
-variable (k) in
-/-- **`SL₂/B` is represented by the orbit of the line `k e₀`.** Over an algebraically closed
-field, the fppf homogeneous quotient of `SL₂` by its upper-triangular subgroup is isomorphic to
-the sheaf of points of the projective orbit scheme of `[e₀]` in `P(k²)`. -/
+/-- **`SL₂/B` is represented by the orbit of the line `k e₀`.** Over any field, the fppf homogeneous
+quotient of `SL₂` by its upper-triangular subgroup is isomorphic to the sheaf of points of the
+projective orbit scheme of `[e₀]` in `P(k²)`. -/
 noncomputable def fppfHomogeneousQuotientIsoProjectiveOrbitPoints :
     CommHopfAlgCat.fppfHomogeneousQuotient (SpecialLinear.coordinateHopfAlgebra k 2)
         (definingHopfIdeal k) ≅
@@ -136,7 +130,6 @@ noncomputable def fppfHomogeneousQuotientIsoProjectiveOrbitPoints :
     Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints _
       (MultiplicativeGroup.isUnimodular_single k 0)
 
-variable (k) in
 /-- The representing isomorphism of `SL₂/B` restricts to the orbit map of `[e₀]` along the
 projection `SL₂ ⟶ SL₂/B`. -/
 @[reassoc (attr := simp)]
@@ -149,6 +142,12 @@ theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProject
     CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_trans_hom _
       (stabilizerHopfIdeal_span_single_eq_definingHopfIdeal k).symm,
     Comodule.fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom]
+
+end Field
+
+section AlgClosed
+
+variable {k : Type u} [Field k] [IsAlgClosed k]
 
 variable (k) in
 /-- **The flag variety of `SL₂` is the projective line.** Over an algebraically closed field,
@@ -214,7 +213,7 @@ of characteristic zero, a closed subgroup `H` of `SL₂` has a proper homogeneou
 exactly when it is parabolic. Cartier's theorem supplies the smoothness of `H`. -/
 theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_charZero [CharZero k]
     (I : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k 2))
-    {m : M} {hm : IsUnimodular k m}
+    {m : M} {hm : Module.IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient (SpecialLinear.coordinateHopfAlgebra k 2) I ≅
       Comodule.projectiveOrbitPointsSheaf (H := SpecialLinear.coordinateHopfAlgebra k 2) m hm) :
     IsProper (Comodule.projectiveOrbitToSpec (H := SpecialLinear.coordinateHopfAlgebra k 2)

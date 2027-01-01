@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.RingTheory.Flat.Projective
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.CategoryTheory.Monoidal.Grp.Basic
 
 /-!
@@ -39,7 +40,6 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
 * `TauCeti.hopfSpec_obj_eq_asOver`: its bundled identification with the group object on the
   ordinary spectrum.
 * `TauCeti.hopfSpec_obj_tensor_X_left`: the source of its multiplication.
-* `TauCeti.algSpec_map_left_ofAlgHom`: the underlying spectrum map of an algebra morphism.
 * `TauCeti.hopfSpec_map_hom_hom_left`: the underlying spectrum map of a Hopf-algebra morphism.
 * `CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff`: schematic dominance
   of this map corresponds to injectivity of the Hopf-algebra morphism.
@@ -48,6 +48,8 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
   schemes over `Spec R`.
 * `TauCeti.hopfSpec_obj_one_left`, `TauCeti.hopfSpec_obj_mul_left`, and
   `TauCeti.hopfSpec_obj_inv_left`: its three group operations.
+* `TauCeti.GroupScheme.hopfSpecOver H s`: the base change of the group scheme `Spec H` over
+  `Spec R` along a morphism of schemes `s : S ⟶ Spec R`.
 * `CommHopfAlgCat.preimage_unop_comp_eq_of_hopfSpec_map_comp_eq` and
   `CommHopfAlgCat.hom_ext_of_preimage_unop_eq`: coordinate equalities and
   extensionality transported through the full faithfulness of `hopfSpec`.
@@ -126,6 +128,13 @@ lemma hopfSpec_obj_X_left (H : CommHopfAlgCat.{u} R) :
       (Opposite.op H)).X.left = Spec (CommRingCat.of H) :=
   rfl
 
+/-- A Hopf spectrum is quasi-compact. The functor `hopfSpec` hides the spectrum from instance
+search. -/
+instance compactSpace_hopfSpec_obj_X_left (H : CommHopfAlgCat.{u} R) :
+    CompactSpace ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (Opposite.op H)).X.left := by
+  rw [hopfSpec_obj_X_left]
+  infer_instance
+
 /-- The structural morphism of a Hopf spectrum is induced by its algebra structure map. -/
 @[simp↓]
 lemma hopfSpec_obj_X_hom (H : CommHopfAlgCat.{u} R) :
@@ -176,21 +185,6 @@ lemma hopfSpec_obj_tensor_X_left (H : CommHopfAlgCat.{u} R) :
     exact eqToHom_comp_heq _ _
   cases hopfSpec_obj_X_left R H
   exact congrArg (fun k ↦ Limits.pullback k k) (eq_of_heq h)
-
-/-- Applying `algSpec` to an algebra homomorphism has underlying scheme map `Spec.map` of its
-underlying ring homomorphism.
-
-Mathlib's `algSpec_map_left` leaves this map expressed through the `CommAlgCat`/under-category
-equivalence, and no public computation lemma exposes the resulting `Under.Hom.right`. The final
-reduction is therefore definitional and is localized here. -/
-@[simp↓]
-lemma algSpec_map_left_ofAlgHom {A B : Type u} [CommRing A] [CommRing B]
-    [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) :
-    ((AlgebraicGeometry.algSpec (CommRingCat.of R)).map
-      (CommAlgCat.ofHom f).op).left =
-        Spec.map (CommRingCat.ofHom f) := by
-  rw [AlgebraicGeometry.algSpec_map_left, ← AlgHom.toRingHom_eq_coe]
-  rfl
 
 /-- The scheme morphism underlying the `hopfSpec` image of a Hopf-algebra morphism `f` is
 `Spec.map` of its underlying ring homomorphism, over any commutative base ring. -/
@@ -313,6 +307,13 @@ lemma hopfSpec_obj_inv_left (H : CommHopfAlgCat.{u} R) :
   rw [hopfSpec_obj_eq_asOver]
   exact heq_of_eq (algSpec_map_left_ofAlgHom R
     (HopfAlgebra.antipodeAlgHom R H))
+
+/-- The group scheme `Spec H ×_{Spec R} S` over `S`: the base change of the Hopf spectrum of a
+commutative Hopf algebra `H` over `R` along a morphism of schemes `s : S ⟶ Spec R`. The scheme `S`
+need not be affine. -/
+noncomputable abbrev GroupScheme.hopfSpecOver {R : Type u} [CommRing R] (H : Type u) [CommRing H]
+    [HopfAlgebra R H] {S : Scheme.{u}} (s : S ⟶ Spec (CommRingCat.of R)) : Grp (Over S) :=
+  (Over.pullback s).mapGrp.obj ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H)))
 
 /-- A Hopf spectrum is a commutative group object exactly when its coordinate Hopf algebra is
 cocommutative. -/

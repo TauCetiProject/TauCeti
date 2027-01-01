@@ -14,6 +14,8 @@ import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.AddSubmonoidClosure
+import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.RealRoot
 
 /-!
 # The Weyl group of a Cartan datum is a Coxeter group
@@ -57,10 +59,16 @@ on `Y` follows by the perfect pairing.
   `TauCeti.CartanDatum.coweightCoxeterHom_injective`: both actions are faithful.
 * `TauCeti.CartanDatum.orderOf_coreflection_mul_coreflection`: `sᵢ sⱼ` has order exactly `mᵢⱼ`,
   and infinite order when `aᵢⱼ aⱼᵢ ≥ 4`.
+* `TauCeti.CartanDatum.weightAction_wordProd`: the product of a word in the simple reflections
+  acts on `X` by the product of the reflections.
 * `TauCeti.CartanDatum.pairing_weightAction`: the Weyl group preserves the pairing.
 * `TauCeti.CartanDatum.coxeterHom_simple_linearCombination_root`: in a realization of the Cartan
   matrix, simple reflections act on integral combinations of the simple roots by
   `TauCeti.CartanDatum.rootLatticeReflection`.
+* `TauCeti.CartanDatum.weightAction_root_mem_closure_iff`: the sign criterion, that `w αᵢ` is
+  positive exactly when `i` is not a right descent of `w`.
+* `TauCeti.CartanDatum.reflection_weightAction_root_mem_closure`: `sᵢ` keeps every positive real
+  root other than `αᵢ` positive.
 
 ## References
 
@@ -118,6 +126,12 @@ theorem reflection_mul_reflection_pow_coxeterMatrix (i j : ι) :
 theorem isLiftable_coreflection : ArtinGroup.IsLiftable D.coxeterMatrix D.coreflection :=
   (ArtinGroup.isLiftable_iff _ _).mpr
     (D.coxeterMatrix.isLiftable_iff.mp D.coreflection_mul_coreflection_pow_coxeterMatrix).2
+
+/-- **The braid relations on `X`**: the alternating products of length `mᵢⱼ` in the
+simple reflections of `X` agree. -/
+theorem isLiftable_reflection : ArtinGroup.IsLiftable D.coxeterMatrix D.reflection :=
+  (ArtinGroup.isLiftable_iff _ _).mpr
+    (D.coxeterMatrix.isLiftable_iff.mp D.reflection_mul_reflection_pow_coxeterMatrix).2
 
 /-! ### The actions of the Coxeter group -/
 
@@ -189,6 +203,59 @@ private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Fiel
     obtain ⟨c₂, hX₂, hR₂⟩ := hu c₁
     exact ⟨c₂, by rw [map_mul, mul_apply_eq_comp, hX₁, hX₂],
       by rw [map_mul, mul_apply_eq_comp, hR₁, hR₂]⟩
+
+omit [DecidableEq ι] in
+/-- An integral combination of simple roots is nonnegative in the weight lattice exactly when the
+same combination is nonnegative in a realization of the Cartan matrix. -/
+private theorem linearCombination_mem_posRootCone_iff {H : Type*} [AddCommGroup H] [Module ℚ H]
+    (R : CartanRealization (D.cartan.map (Int.cast : ℤ → ℚ)) H) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ R.root c ∈ R.posRootCone ↔
+      Finsupp.linearCombination ℤ D.root c ∈ AddSubmonoid.closure (Set.range D.root) := by
+  rw [D.linearIndependent_root.linearCombination_mem_addSubmonoidClosure_iff,
+    ← (R.root_linearIndependent.restrict_scalars' ℤ).linearCombination_mem_addSubmonoidClosure_iff,
+    R.posRootCone_def, ← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid]
+
+/-- **The sign criterion** for the Coxeter group: `w αᵢ` is a nonnegative integral combination of
+the simple roots exactly when `i` is not a right descent of `w`. -/
+private theorem weightCoxeterHom_root_mem_closure_iff (w : D.coxeterMatrix.Group) (i : ι) :
+    D.weightCoxeterHom w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) ↔
+      ¬D.coxeterMatrix.toCoxeterSystem.IsRightDescent w i := by
+  let R := CartanRealization.ofFinsupp (D.cartan.map (Int.cast : ℤ → ℚ))
+  obtain ⟨c, hX, hR⟩ := D.exists_weightCoxeterHom_linearCombination_eq R w (Finsupp.single i 1)
+  simp only [Finsupp.linearCombination_single, one_smul] at hX hR
+  rw [hX, ← D.linearCombination_mem_posRootCone_iff R, ← hR]
+  exact R.coxeterHom_apply_root_mem_posRootCone_iff
+    (CartanRealization.diag_map_intCast D.cartan_apply_self) D.cartan_eq_zero_iff
+    (fun _ _ ↦ D.cartan_nonpos) w i
+
+/-- A simple reflection `sᵢ` keeps `w αⱼ ≠ αᵢ` nonnegative, for the Coxeter group. -/
+private theorem reflection_weightCoxeterHom_root_mem_closure (w : D.coxeterMatrix.Group) {i j : ι}
+    (h : D.weightCoxeterHom w (D.root j) ∈ AddSubmonoid.closure (Set.range D.root))
+    (hne : D.weightCoxeterHom w (D.root j) ≠ D.root i) :
+    D.reflection i (D.weightCoxeterHom w (D.root j)) ∈
+      AddSubmonoid.closure (Set.range D.root) := by
+  let R := CartanRealization.ofFinsupp (D.cartan.map (Int.cast : ℤ → ℚ))
+  have hdiag := CartanRealization.diag_map_intCast (K := ℚ) D.cartan_apply_self
+  obtain ⟨c, hX, hR⟩ := D.exists_weightCoxeterHom_linearCombination_eq R w (Finsupp.single j 1)
+  obtain ⟨c', hX', hR'⟩ := D.exists_weightCoxeterHom_linearCombination_eq R
+    (D.coxeterMatrix.simple i) c
+  simp only [Finsupp.linearCombination_single, one_smul] at hX hR
+  rw [weightCoxeterHom_simple] at hX'
+  rw [CartanRealization.coxeterHom_simple] at hR'
+  rw [hX] at h hne ⊢
+  rw [hX', ← D.linearCombination_mem_posRootCone_iff R, ← hR',
+    ← R.coe_weylSimple hdiag,
+    ← CartanRealization.weylGroup_smul_def]
+  refine R.weylSimple_smul_mem_posRootCone_of_mem_realRoots D.cartan_apply_self
+    (fun _ _ ↦ D.cartan_nonpos) D.cartan_eq_zero_iff ?_
+    ((D.linearCombination_mem_posRootCone_iff R c).mpr h) fun hc ↦ hne ?_
+  · rw [CartanRealization.mem_realRoots_iff, ← hR]
+    exact ⟨R.weylCoxeterHom D.cartan_apply_self D.cartan_eq_zero_iff w, j, by
+      rw [CartanRealization.weylGroup_smul_def, CartanRealization.coe_weylCoxeterHom]⟩
+  · have : c = Finsupp.single i 1 :=
+      (R.root_linearIndependent.restrict_scalars' ℤ).finsuppLinearCombination_injective
+        (by simpa using hc)
+    simp [this]
 
 /-- **The Coxeter group acts faithfully on the weight lattice**: the only element of the Coxeter
 group of `TauCeti.CartanDatum.coxeterMatrix` acting trivially on `X` is `1`. -/
@@ -267,6 +334,13 @@ theorem coe_weylCoxeterSystem_simple (i : ι) :
     (D.weylCoxeterSystem.simple i : Y ≃ₗ[ℤ] Y) = D.coreflection i := by
   rw [weylCoxeterSystem_simple]
 
+/-- A Weyl group word acts on the coweight lattice by the corresponding product of simple
+reflections. -/
+theorem coe_wordProd_eq_prod_coreflection (w : List ι) :
+    (D.weylCoxeterSystem.wordProd w : Y ≃ₗ[ℤ] Y) = (w.map D.coreflection).prod := by
+  simp only [CoxeterSystem.wordProd, Subgroup.val_list_prod, List.map_map, Function.comp_def,
+    D.coe_weylCoxeterSystem_simple]
+
 /-- The isomorphism from the Coxeter group to the Weyl group matches the simple generators. -/
 @[simp]
 theorem weylCoxeterEquiv_simple (i : ι) :
@@ -302,6 +376,26 @@ theorem weightAction_weylCoxeterSystem_simple (i : ι) :
   rw [weylCoxeterSystem, CoxeterSystem.map_simple, weightAction_weylCoxeterEquiv,
     CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
 
+/-- A product of simple reflections of the Weyl group acts on `X` by the product of the simple
+reflections of `X`. -/
+theorem weightAction_wordProd (ω : List ι) :
+    D.weightAction (D.weylCoxeterSystem.wordProd ω) = (ω.map D.reflection).prod := by
+  rw [CoxeterSystem.wordProd, map_list_prod, List.map_map]
+  exact congrArg List.prod
+    (List.map_congr_left fun i _ => D.weightAction_weylCoxeterSystem_simple i)
+
+/-- Taking the linear combination of simple roots carries a word of root lattice reflections
+to the weight action of that Weyl group word. -/
+theorem linearCombination_root_reflected (w : List ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ D.root ((w.map D.rootLatticeReflection).prod c) =
+      D.weightAction (D.weylCoxeterSystem.wordProd w) (Finsupp.linearCombination ℤ D.root c) := by
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, CoxeterSystem.wordProd_cons,
+      map_mul, D.weightAction_weylCoxeterSystem_simple]
+    rw [← ih, D.reflection_linearCombination_root, D.rootLatticeReflection_apply]
+
 @[simp]
 theorem weightAction_mk_coreflection (i : ι) (h : D.coreflection i ∈ D.weylGroup) :
     D.weightAction ⟨D.coreflection i, h⟩ = D.reflection i := by
@@ -318,6 +412,57 @@ theorem pairing_weightAction (w : D.weylGroup) (x : X) (y : Y) :
   obtain ⟨u, rfl⟩ := D.weylCoxeterEquiv.surjective w
   rw [weightAction_weylCoxeterEquiv, coe_weylCoxeterEquiv_apply,
     pairing_weightCoxeterHom_coweightCoxeterHom]
+
+/-! ### The sign criterion -/
+
+/-- The simple reflection `sᵢ` negates `αᵢ`, so `w sᵢ` sends `αᵢ` to `-w αᵢ`. -/
+theorem weightAction_mul_simple_root (w : D.weylGroup) (i : ι) :
+    D.weightAction (w * D.weylCoxeterSystem.simple i) (D.root i) =
+      -D.weightAction w (D.root i) := by
+  rw [map_mul, mul_apply_eq_comp, weightAction_weylCoxeterSystem_simple, reflection_root_self,
+    map_neg]
+
+/-- **The sign criterion.** `w αᵢ` is a nonnegative combination of the simple roots exactly when
+`i` is not a right descent of `w`. -/
+theorem weightAction_root_mem_closure_iff (w : D.weylGroup) (i : ι) :
+    D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) ↔
+      ¬D.weylCoxeterSystem.IsRightDescent w i := by
+  obtain ⟨u, rfl⟩ := D.weylCoxeterEquiv.surjective w
+  rw [weightAction_weylCoxeterEquiv, weightCoxeterHom_root_mem_closure_iff,
+    CoxeterSystem.IsRightDescent, CoxeterSystem.IsRightDescent, weylCoxeterSystem,
+    CoxeterSystem.map_simple, ← map_mul, CoxeterSystem.length_map, CoxeterSystem.length_map]
+
+/-- **The sign criterion.** `-w αᵢ` is a nonnegative combination of the simple roots exactly when
+`i` is a right descent of `w`. -/
+theorem neg_weightAction_root_mem_closure_iff (w : D.weylGroup) (i : ι) :
+    -D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) ↔
+      D.weylCoxeterSystem.IsRightDescent w i := by
+  rw [← weightAction_mul_simple_root, weightAction_root_mem_closure_iff,
+    ← CoxeterSystem.isRightDescent_iff_not_isRightDescent_mul]
+
+/-- **The sign criterion, positive case.** If `ℓ(w sᵢ) = ℓ(w) + 1`, then `w αᵢ` is a nonnegative
+integral combination of the simple roots. -/
+theorem weightAction_root_mem_closure {w : D.weylGroup} {i : ι}
+    (h : ¬D.weylCoxeterSystem.IsRightDescent w i) :
+    D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) :=
+  (D.weightAction_root_mem_closure_iff w i).mpr h
+
+/-- **The sign criterion, negative case.** If `ℓ(w sᵢ) + 1 = ℓ(w)`, then `-w αᵢ` is a nonnegative
+integral combination of the simple roots. -/
+theorem neg_weightAction_root_mem_closure {w : D.weylGroup} {i : ι}
+    (h : D.weylCoxeterSystem.IsRightDescent w i) :
+    -D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) :=
+  (D.neg_weightAction_root_mem_closure_iff w i).mpr h
+
+/-- **A simple reflection keeps the positive real roots other than its own root positive**: if
+`w αⱼ` is positive and is not `αᵢ`, then `sᵢ w αⱼ` is positive. -/
+theorem reflection_weightAction_root_mem_closure {w : D.weylGroup} {i j : ι}
+    (h : D.weightAction w (D.root j) ∈ AddSubmonoid.closure (Set.range D.root))
+    (hne : D.weightAction w (D.root j) ≠ D.root i) :
+    D.reflection i (D.weightAction w (D.root j)) ∈ AddSubmonoid.closure (Set.range D.root) := by
+  obtain ⟨u, rfl⟩ := D.weylCoxeterEquiv.surjective w
+  rw [weightAction_weylCoxeterEquiv] at h hne ⊢
+  exact D.reflection_weightCoxeterHom_root_mem_closure u h hne
 
 end CartanDatum
 

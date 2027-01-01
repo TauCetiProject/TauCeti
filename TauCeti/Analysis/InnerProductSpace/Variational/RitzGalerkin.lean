@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Ritz–Galerkin approximation of the eigenvalues of a compact form pair
@@ -147,7 +148,8 @@ theorem energy_sum_smul_lt {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} {ε : �
     rw [map_sum]
     simp only [map_smul]
     exact fun h0 ↦ hc (funext (Fintype.linearIndependent_iff.1 hli c h0))
-  have hle := energy_le_mul_norm_sq_of_mem_span hlam hu heq hv
+  have hle := energy_le_mul_norm_sq_of_mem_span (fun i : Fin (n + 1) ↦ hlam i i.is_le) hu
+    (fun i ↦ heq i i.is_le) hv
   have : 0 < ‖P.inclusion (∑ i, c i • u i)‖ ^ 2 := by positivity
   nlinarith
 
@@ -195,7 +197,8 @@ theorem eigenvalue_eq_rayleighMinMax_of_forall_mem (hb : ∀ k, P.inclusion (u k
     Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ hL i i.is_le)
   exact le_antisymm (eigenvalue_le_rayleighMinMax b hb hlam heq ⟨_, hspanL, hspan⟩)
     ((rayleighMinMax_le_iSup hspanL hspan).trans
-      (iSup_rayleigh_span_eq (fun _ hi ↦ hlam hi) hu heq).le)
+      (iSup_rayleigh_span_eq (i := Fin.last n) (fun i ↦ hlam i.is_le)
+        (hu.comp _ Fin.val_injective) fun i ↦ heq i).le)
 
 /-- **Convergence of the Ritz values.** Let `j u₀, j u₁, …` be a Hilbert basis of `H` formed by
 variational eigenvectors with nondecreasing eigenvalues `λₖ`, and let `Lₘ` be submodules of `V`
@@ -227,14 +230,9 @@ theorem tendsto_rayleighMinMax {α : Type*} [Preorder α] {L : α → Submodule 
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (hmono : Monotone L)
     (hdense : Dense (⋃ m, (L m : Set V))) (n : ℕ) :
-    Tendsto (fun m ↦ P.rayleighMinMax (L m) n) atTop (𝓝 (lam n)) := by
-  refine tendsto_rayleighMinMax_of_tendsto_infDist b hb hlam heq fun i _ ↦
-    tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun m ↦ ha.trans_le infDist_nonneg,
-      fun ε hε ↦ ?_⟩
-  obtain ⟨w, hw, hwd⟩ := Metric.mem_closure_iff.1 (hdense (u i)) ε hε
-  obtain ⟨m₀, hm₀⟩ := Set.mem_iUnion.1 hw
-  filter_upwards [eventually_ge_atTop m₀] with m hm
-  exact (infDist_le_dist_of_mem (hmono hm hm₀)).trans_lt hwd
+    Tendsto (fun m ↦ P.rayleighMinMax (L m) n) atTop (𝓝 (lam n)) :=
+  tendsto_rayleighMinMax_of_tendsto_infDist b hb hlam heq fun i _ ↦
+    tendsto_infDist_of_mem_closure_iUnion (fun _ _ h ↦ hmono h) (hdense (u i))
 
 end Eigenvectors
 

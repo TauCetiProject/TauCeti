@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
+public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Frame
+import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
+
+/-!
+# Extension of scalars for Hilbert C⋆-modules
+
+Let `f : B → C` be a unital `⋆`-homomorphism of unital C⋆-algebras. It makes the right Hilbert
+`C`-module `C` a `B`–`C` correspondence, on which `b : B` acts by left multiplication by `f b`
+(`StarAlgHom.leftAction`). For a right Hilbert `B`-module `E`, the interior tensor product `E ⊗_B C`
+for this action is the extension of scalars of `E` along `f`, as a Hilbert C⋆-module.
+
+It is defined as a completion. When `E` is finitely generated no completion is needed: the
+comparison map from the algebraic extension of scalars, `c ⊗ x ↦ x ⊗ c`, is an isomorphism of
+`C`-modules (`TauCeti.InteriorTensorProduct.balancedExtensionEquiv`). In a Parseval frame
+`x₁, …, xₙ` of `E` the inverse is `z ↦ ∑ᵢ (xᵢ ⊗ -)* z ⊗ xᵢ`.
+
+Right modules over `B` are left modules over `Bᵐᵒᵖ`, so the algebraic extension of scalars of `E` is
+`TauCeti.BalancedExtension` along `fᵐᵒᵖ : Bᵐᵒᵖ → Cᵐᵒᵖ`.
+
+For the restriction `f : C(X) → C(S)` to a closed subset and the module `E` of sections of a
+Hermitian vector bundle over `X`, this is the module of sections of the restricted bundle.
+
+## Main declarations
+
+* `TauCeti.InteriorTensorProduct.balancedExtensionMap`: the comparison map from the algebraic
+  extension of scalars to the interior tensor product.
+* `TauCeti.InteriorTensorProduct.balancedExtensionEquiv`: it is an isomorphism for finitely
+  generated `E`.
+* `TauCeti.InteriorTensorProduct.balancedExtensionMap_comp_map`: the comparison map is natural in
+  `E`.
+
+## References
+
+* E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Chapter 4.
+-/
+
+public section
+
+noncomputable section
+
+open MulOpposite CStarModule TauCeti
+
+namespace TauCeti.InteriorTensorProduct
+
+variable {B C E : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+  [CStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [Module Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
+
+variable (f : B →⋆ₐ[ℂ] C)
+
+variable (E) in
+/-- The comparison map `c ⊗ x ↦ x ⊗ c` from the algebraic extension of scalars of `E` along `f` to
+the interior tensor product `E ⊗_B C`. -/
+def balancedExtensionMap :
+    BalancedExtension (RingHom.op (f : B →+* C)) E →ₗ[Cᵐᵒᵖ]
+      InteriorTensorProduct E f.leftAction :=
+  BalancedExtension.lift
+    { toFun x := tmul E f.leftAction x 1
+      map_add' x y := add_tmul x y 1
+      map_smul' b x := by
+        obtain ⟨b, rfl⟩ := op_surjective b
+        simp [op_smul_tmul] }
+
+@[simp]
+theorem balancedExtensionMap_tmul (c : Cᵐᵒᵖ) (x : E) :
+    balancedExtensionMap E f (BalancedExtension.tmul _ c x) = tmul E f.leftAction x (unop c) := by
+  simp [balancedExtensionMap]
+
+section CompleteSpace
+
+variable [CompleteSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [Module Bᵐᵒᵖ F]
+  [CStarModule Bᵐᵒᵖ F] [CompleteSpace F]
+
+/-- The comparison map from the algebraic extension of scalars to the interior tensor product is
+natural for adjointable operators. -/
+theorem balancedExtensionMap_comp_map (T : AdjointableMap Bᵐᵒᵖ E F) :
+    balancedExtensionMap F f ∘ₗ BalancedExtension.map _ T.toCoeffLinearMap =
+      (rTensor f.leftAction T).toCoeffLinearMap ∘ₗ balancedExtensionMap E f :=
+  BalancedExtension.hom_ext fun x ↦ by simp
+
+/-- For a finitely generated Hilbert C⋆-module `E`, the comparison map from the algebraic extension
+of scalars to the interior tensor product `E ⊗_B C` is bijective. -/
+theorem balancedExtensionMap_bijective [Module.Finite Bᵐᵒᵖ E] :
+    Function.Bijective (balancedExtensionMap E f) := by
+  obtain ⟨n, x, hx⟩ := AdjointableMap.exists_isParsevalFrame_of_finite (A := Bᵐᵒᵖ) (E := E)
+  -- The inverse is `z ↦ ∑ i, (x i ⊗ -)* z ⊗ x i`.
+  let g (z : InteriorTensorProduct E f.leftAction) :
+      BalancedExtension (RingHom.op (f : B →+* C)) E :=
+    ∑ i, BalancedExtension.tmul _ (op ((tmulLeft f.leftAction (x i)).adjoint z)) (x i)
+  have hg (z : BalancedExtension (RingHom.op (f : B →+* C)) E) :
+      g (balancedExtensionMap E f z) = z := by
+    induction z using BalancedExtension.induction_on with
+    | tmul c y =>
+      conv_rhs => rw [← isParsevalFrame_iff.1 hx y, BalancedExtension.tmul_sum]
+      simp [g, BalancedExtension.tmul_smul]
+    | add z w hz hw =>
+      conv_rhs => rw [← hz, ← hw]
+      simp only [g, map_add, op_add, BalancedExtension.add_tmul, Finset.sum_add_distrib]
+  -- The other composite is a continuous linear map that is the identity on elementary tensors.
+  let T := ∑ i, (tmulLeft f.leftAction (x i)).comp (tmulLeft f.leftAction (x i)).adjoint
+  have hT (z : InteriorTensorProduct E f.leftAction) : balancedExtensionMap E f (g z) = T z := by
+    simp [g, T]
+  have hT' : T = .id _ _ := AdjointableMap.toContinuousLinearMap_injective <| ext fun y c ↦ by
+    have h := hT (balancedExtensionMap E f (BalancedExtension.tmul _ (op c) y))
+    rw [hg] at h
+    simpa using h.symm
+  exact Function.bijective_iff_has_inverse.2 ⟨g, hg, fun z ↦ by rw [hT, hT']; simp⟩
+
+variable (E) in
+/-- **Algebraic extension of scalars is the interior tensor product.** For a finitely generated
+right Hilbert `B`-module `E` and a unital `⋆`-homomorphism `f : B → C`, the algebraic extension of
+scalars of `E` along `f` is isomorphic to the Hilbert C⋆-module `E ⊗_B C`, by `c ⊗ x ↦ x ⊗ c`. -/
+def balancedExtensionEquiv [Module.Finite Bᵐᵒᵖ E] :
+    BalancedExtension (RingHom.op (f : B →+* C)) E ≃ₗ[Cᵐᵒᵖ]
+      InteriorTensorProduct E f.leftAction :=
+  .ofBijective (balancedExtensionMap E f) (balancedExtensionMap_bijective f)
+
+@[simp]
+theorem balancedExtensionEquiv_apply [Module.Finite Bᵐᵒᵖ E]
+    (z : BalancedExtension (RingHom.op (f : B →+* C)) E) :
+    balancedExtensionEquiv E f z = balancedExtensionMap E f z :=
+  (rfl)
+
+/-- The linear map underlying the isomorphism is the comparison map. -/
+@[simp]
+theorem toLinearMap_balancedExtensionEquiv [Module.Finite Bᵐᵒᵖ E] :
+    (balancedExtensionEquiv E f).toLinearMap = balancedExtensionMap E f :=
+  (rfl)
+
+@[simp]
+theorem balancedExtensionEquiv_symm_tmul [Module.Finite Bᵐᵒᵖ E] (x : E) (c : C) :
+    (balancedExtensionEquiv E f).symm (tmul E f.leftAction x c) =
+      BalancedExtension.tmul _ (op c) x := by
+  simp [LinearEquiv.symm_apply_eq]
+
+/-- The Hilbert C⋆-module `E ⊗_B C` is finitely generated when `E` is. -/
+instance finite_leftAction [Module.Finite Bᵐᵒᵖ E] :
+    Module.Finite Cᵐᵒᵖ (InteriorTensorProduct E f.leftAction) :=
+  .equiv (balancedExtensionEquiv E f)
+
+end CompleteSpace
+
+end TauCeti.InteriorTensorProduct

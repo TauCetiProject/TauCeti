@@ -17,10 +17,13 @@ public import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
+import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 
 /-!
 # Counting residues by a condition on their reduction
@@ -54,6 +57,7 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_comp_natCast_val`: summing a function of the reduction modulo `m ∣ n`.
 * `ZMod.sum_val_filter_castHom_eq_sum_range`: summing a function of the representatives over a
   fibre of the reduction `ZMod (k * m) → ZMod m`.
+* `ZMod.sum_val_sub_filter_cast_eq_sum_range`: the same for a shift `y - c`, with `n = k * m`.
 * `ZMod.sum_inv_val_eq_harmonic`: the reciprocals of the representatives sum to `H_{n-1}`, the
   residue `0` contributing `0⁻¹ = 0`.
 * `ZMod.sum_inv_val_le_one_add_log`: a logarithmic bound for reciprocal representatives.
@@ -75,6 +79,12 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
 * `ZMod.card_filter_castHom_eq`: for `m ∣ n`, each fibre of the reduction `ZMod n → ZMod m` has
   `n / m` elements.
+* `ZMod.card_filter_natCast_mul_eq`: the linear congruence `m x = a` has `gcd(m, n)` solutions
+  modulo `n > 0` if `m` divides `a` in `ZMod n`, and none otherwise.
+* `ZMod.card_filter_two_mul_eq_of_odd`, `ZMod.card_filter_two_mul_eq_of_even`: the equation
+  `2x = a` has one solution modulo an odd `n`, and modulo a positive even `n` it has two solutions
+  or none, according to the parity of `a`.
+* `ZMod.card_filter_even`: half of the residues modulo a positive even `n` are even.
 * `ZMod.card_filter_mul_eq_of_isUnit`: a unit modulo `n` has as many factorisations `a c` as there
   are units modulo `n`.
 * `ZMod.card_filter_mul_eq_zero_prime_sq`: zero has `3p² - 2p` factorisations `a c` modulo `p ^ 2`.
@@ -153,6 +163,22 @@ theorem sum_val_filter_castHom_eq_sum_range {M : Type*} [AddCommMonoid M] {k : �
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
   · rw [Nat.add_mul_div_left _ _ hm, Nat.div_eq_of_lt x.val_lt, zero_add]
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
+
+/-- **Summing shifted representatives over a fibre of the reduction.** Let `n = k * m` with
+`n > 0`. As `y` runs through the residues modulo `n` that reduce to `x : ZMod m`, the
+representatives of `y - c` are `r + m * j` for `j < k`, where `r` is the representative of `x - c`
+modulo `m`. So a function of that representative summed over the fibre is its sum over these. -/
+theorem sum_val_sub_filter_cast_eq_sum_range {M : Type*} [AddCommMonoid M] {k : ℕ} [NeZero n]
+    (h : n = k * m) (c : ZMod n) (x : ZMod m) (f : ℕ → M) :
+    ∑ y : ZMod n with (cast y : ZMod m) = x, f (y - c).val =
+      ∑ j ∈ range k, f ((x - cast c).val + m * j) := by
+  subst h
+  have : NeZero k := ⟨left_ne_zero_of_mul (NeZero.ne (k * m))⟩
+  have : NeZero m := ⟨right_ne_zero_of_mul (NeZero.ne (k * m))⟩
+  rw [← sum_val_filter_castHom_eq_sum_range]
+  refine sum_equiv (Equiv.subRight c) (fun y ↦ ?_) fun y _ ↦ by rw [Equiv.subRight_apply]
+  simp only [mem_filter, mem_univ, true_and, Equiv.subRight_apply]
+  rw [map_sub, castHom_apply, castHom_apply, sub_left_inj]
 
 /-- **Summing the reciprocals of the representatives.** The reciprocals of the least nonnegative
 representatives of the residues modulo `n` sum to the harmonic number `H_{n-1}`; the residue `0`
@@ -263,13 +289,51 @@ theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 
   rw [h, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
 
 /-- **The fibres of the reduction modulo a divisor.** For `m ∣ n`, each fibre of the reduction
-`ZMod n → ZMod m` has `n / m` elements. -/
+`ZMod n → ZMod m` has `n / m` elements. This is the `Finset` form of
+`ZMod.ncard_setOf_castHom_eq`. -/
 theorem card_filter_castHom_eq [NeZero m] [NeZero n] (hmn : m ∣ n) (y : ZMod m) :
     #{x : ZMod n | castHom hmn (ZMod m) x = y} = n / m := by
-  have h := mul_card_filter_natCast_val hmn (· = y)
-  simp only [filter_eq', mem_univ, ↓reduceIte, card_singleton, mul_one] at h
-  simp only [castHom_apply, cast_eq_val]
-  exact Nat.eq_div_of_mul_eq_right (NeZero.ne m) h
+  rw [← Set.ncard_coe_finset, coe_filter_univ]
+  exact ncard_setOf_castHom_eq m (Nat.div_mul_cancel hmn) (NeZero.ne m) y
+
+/-- **Counting the solutions of a linear congruence.** For `n > 0` and a natural number `m`, the
+equation `m x = a` has `gcd(m, n)` solutions modulo `n` if `m` divides `a` in `ZMod n`, and none
+otherwise. -/
+theorem card_filter_natCast_mul_eq [NeZero n] (m : ℕ) (a : ZMod n) [Decidable ((m : ZMod n) ∣ a)] :
+    #{x : ZMod n | (m : ZMod n) * x = a} = if (m : ZMod n) ∣ a then m.gcd n else 0 := by
+  have h := IsAddCyclic.natCard_nsmul_eq m a
+  simp only [nsmul_eq_mul, Nat.card_eq_fintype_card, Fintype.card_subtype, ZMod.card] at h
+  rw [h, Nat.gcd_comm m]
+  refine if_congr ?_ rfl rfl
+  have hr := IsAddCyclic.mem_range_nsmulAddMonoidHom_iff m a
+  rw [Nat.card_zmod, nsmul_eq_mul] at hr
+  rw [← hr, AddMonoidHom.mem_range]
+  simp only [nsmulAddMonoidHom_apply, nsmul_eq_mul, dvd_def, eq_comm]
+
+/-- **Halving modulo an odd number.** For odd `n`, the equation `2x = a` has exactly one solution
+modulo `n`. -/
+theorem card_filter_two_mul_eq_of_odd [NeZero n] (hn : Odd n) (a : ZMod n) :
+    #{x : ZMod n | 2 * x = a} = 1 := by
+  classical
+  have h := card_filter_natCast_mul_eq 2 a
+  rwa [Nat.cast_ofNat, ite_eq_left (isUnit_two_iff.2 hn).dvd, Nat.coprime_two_left.2 hn] at h
+
+/-- **Halving modulo an even number.** For even `n > 0`, the equation `2x = a` has two solutions
+modulo `n` when `a` is even, and none otherwise. -/
+theorem card_filter_two_mul_eq_of_even [NeZero n] (hn : Even n) (a : ZMod n) [Decidable (Even a)] :
+    #{x : ZMod n | 2 * x = a} = if Even a then 2 else 0 := by
+  classical
+  have h := card_filter_natCast_mul_eq 2 a
+  simpa only [Nat.cast_ofNat, ← even_iff_two_dvd, Nat.gcd_eq_left hn.two_dvd] using h
+
+/-- **Half of the residues modulo an even number are even.** -/
+theorem card_filter_even [NeZero n] [DecidablePred fun a : ZMod n ↦ Even a] (hn : Even n) :
+    #{a : ZMod n | Even a} = n / 2 := by
+  have h (a : ZMod n) : Even a ↔ castHom hn.two_dvd (ZMod 2) a = 0 := by
+    obtain ⟨m, hm⟩ := hn.two_dvd
+    rw [even_iff_two_dvd, castHom_eq_zero_iff_natCast_dvd 2 (hm.trans (mul_comm 2 m)).symm,
+      Nat.cast_ofNat]
+  simp only [h, card_filter_castHom_eq hn.two_dvd]
 
 /-- **Factorisations of a unit.** A unit `u` modulo `n` is a product `a c` in as many ways as there
 are units modulo `n`: the factor `a` is any unit, and it determines `c = a⁻¹ u`. -/
@@ -442,14 +506,16 @@ theorem card_filter_range_natCast_add_one_eq (n : ℕ) (a : ZMod d) :
   rw [h, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card n (NeZero.pos d),
     Nat.mod_eq_of_lt (val_lt _)]
 
-/-- For `r ≤ d`, exactly `r` residues `a` modulo `d` have `(a - 1).val < r`. -/
+/-- For `r ≤ d`, exactly `r` residues `a` modulo `d` have `(a - 1).val < r`: this is the translate
+by `1` of `ZMod.ncard_setOf_val_lt`. -/
 theorem card_filter_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :
     #{a : ZMod d | (a - 1).val < r} = r := by
-  -- `a ↦ a - 1` permutes the residues, and the representatives are `0, …, d - 1`.
-  rw [card_filter, ← Equiv.sum_comp (Equiv.addRight (1 : ZMod d))]
-  simp only [Equiv.coe_addRight, add_sub_cancel_right]
-  rw [sum_val_eq_sum_range (fun i => if i < r then 1 else 0), ← card_filter,
-    range_eq_Ico, Ico_filter_lt_of_le_right hr, Nat.card_Ico, Nat.sub_zero]
+  -- `a ↦ a - 1` permutes the residues and carries these onto those with representative below `r`.
+  have h := Set.ncard_preimage_of_injective_subset_range (Equiv.subRight (1 : ZMod d)).injective
+    (s := {x : ZMod d | x.val < r}) (by simp)
+  rw [ncard_setOf_val_lt hr] at h
+  rw [← Set.ncard_coe_finset]
+  simpa using h
 
 /-- For `r ≤ d`, exactly `d - r` residues `a` modulo `d` have `r ≤ (a - 1).val`. -/
 theorem card_filter_not_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :

@@ -17,9 +17,12 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Measure.OpenPartialHomeomorph
+import TauCeti.MeasureTheory.Measure.WithDensity.Compact
 
 /-!
 # Local `Lᵖ` classes
@@ -315,25 +318,10 @@ theorem memLpLoc_withDensity_iff {w : X → ℝ} (hw : ContinuousOn w U)
   simp only [memLpLoc_iff]
   refine forall₂_congr fun K hKU ↦ forall_congr' fun hK ↦ ?_
   rw [restrict_withDensity hK.measurableSet]
-  -- On the compact set `K` the density lies between `c⁻¹` and `C` for positive constants.
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hw.mono hKU)
-  obtain ⟨c, hc⟩ := hK.exists_bound_of_continuousOn
-    ((hw.mono hKU).inv₀ fun x hx ↦ (hpos x (hKU hx)).ne')
-  constructor
-  · refine MemLp.of_measure_le_smul (c := ENNReal.ofReal c) ENNReal.ofReal_ne_top ?_
-    calc μ.restrict K = (μ.restrict K).withDensity 1 := withDensity_one.symm
-      _ ≤ (μ.restrict K).withDensity (ENNReal.ofReal c • fun x ↦ ENNReal.ofReal (w x)) := by
-        refine withDensity_mono (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦ ?_)
-        have hwx := hpos x (hKU hx)
-        have hcx : (w x)⁻¹ ≤ c := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hc x hx)
-        have h1 : 1 ≤ c * w x := by rwa [inv_le_iff_one_le_mul₀' hwx, mul_comm] at hcx
-        simpa [← ENNReal.ofReal_mul ((inv_nonneg.2 hwx.le).trans hcx)] using
-          ENNReal.ofReal_le_ofReal h1
-      _ = _ := withDensity_smul' _ _ ENNReal.ofReal_ne_top
-  · refine MemLp.of_measure_le_smul (c := ENNReal.ofReal C) ENNReal.ofReal_ne_top ?_
-    rw [← withDensity_const]
-    exact withDensity_mono (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦
-      ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (Real.norm_eq_abs _ ▸ hC x hx)))
+  obtain ⟨C, hle, hge⟩ := μ.exists_withDensity_ofReal_le_smul_restrict_and_restrict_le_smul hK
+    (hw.mono hKU) fun x hx ↦ hpos x (hKU hx)
+  exact ⟨fun hf ↦ hf.of_measure_le_smul ENNReal.coe_ne_top hge,
+    fun hf ↦ hf.of_measure_le_smul ENNReal.coe_ne_top hle⟩
 
 end Measurable
 
@@ -346,10 +334,9 @@ theorem MemLpLoc.locallyIntegrableOn [LocallyCompactSpace X] [IsFiniteMeasureOnC
     memLp_one_iff_integrable.1 ((hf.mono_exponent hp) K hK hc)
 
 /-- On a locally closed set, local `L¹` membership is exactly local integrability. -/
-theorem memLpLoc_one_iff_locallyIntegrableOn [LocallyCompactSpace X]
-    [IsFiniteMeasureOnCompacts μ] (hU : IsLocallyClosed U) :
+theorem memLpLoc_one_iff_locallyIntegrableOn [LocallyCompactSpace X] (hU : IsLocallyClosed U) :
     MemLpLoc 1 U f μ ↔ LocallyIntegrableOn f U μ :=
-  ⟨fun hf => hf.locallyIntegrableOn le_rfl hU,
+  ⟨fun hf => (locallyIntegrableOn_iff hU).2 fun K hK hc => memLp_one_iff_integrable.1 (hf K hK hc),
     fun hf _K hK hc => memLp_one_iff_integrable.2 (hf.integrableOn_compact_subset hK hc)⟩
 
 /-- On a locally closed set, a strongly measurable function is locally `Lⁿ`, for a natural number
@@ -360,16 +347,9 @@ theorem memLpLoc_natCast_iff_locallyIntegrableOn_norm_pow [LocallyCompactSpace X
     MemLpLoc n U f μ ↔ LocallyIntegrableOn (fun x ↦ ‖f x‖ ^ n) U μ := by
   rw [memLpLoc_iff, locallyIntegrableOn_iff hU]
   refine forall₃_congr fun K hK hc ↦ ?_
-  have hfK : AEStronglyMeasurable f (μ.restrict K) :=
-    hf.mono_measure (Measure.restrict_mono hK le_rfl)
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp only [Nat.cast_zero, pow_zero]
-    exact iff_of_true (memLp_zero_iff.2
-      ⟨hfK, (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hc.measure_lt_top)⟩)
-      (integrableOn_const hc.measure_lt_top.ne)
-  · rw [← integrable_norm_rpow_iff hfK (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n),
-      IntegrableOn]
-    simp only [ENNReal.toReal_natCast, Real.rpow_natCast]
+  have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hc.measure_lt_top.ne
+  exact (hf.mono_measure (Measure.restrict_mono hK le_rfl)).memLp_natCast_iff_integrable_norm_pow
+    fun _ ↦ measure_ne_top _ _
 
 variable [NormedSpace ℝ F] [NormedSpace ℝ G]
 
@@ -652,31 +632,6 @@ variable {X Y F : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
 section PartialHomeomorph
 
 open Set
-
-variable {s : Set X}
-
-/-- The image of `μ` restricted to a measurable subset `s` of the source of a partial homeomorphism
-`e`, with measurable image, is concentrated on `e '' s`, where `e.symm` is continuous; so `e.symm`
-is almost everywhere measurable for it. -/
-theorem PartialHomeomorph.aemeasurable_symm_map_restrict (e : PartialHomeomorph X Y)
-    (hs : MeasurableSet s) (hse : s ⊆ e.source) (hes : MeasurableSet (e '' s)) :
-    AEMeasurable e.symm ((μ.restrict s).map e) := by
-  have he : AEMeasurable e (μ.restrict s) := (e.continuousOn.mono hse).aemeasurable hs
-  have hconc : ∀ᵐ y ∂(μ.restrict s).map e, y ∈ e '' s :=
-    (ae_map_iff he hes).2 <| ae_restrict_of_forall_mem hs fun x hx ↦ mem_image_of_mem e hx
-  have := (e.continuousOn_symm.mono (e.image_source_eq_target ▸ image_mono hse)).aemeasurable
-    hes (μ := (μ.restrict s).map e)
-  rwa [Measure.restrict_eq_self_of_ae_mem hconc] at this
-
-/-- Pushing `μ` restricted to a measurable subset `s` of the source of a partial homeomorphism `e`,
-with measurable image, forward by `e` and back by `e.symm` recovers `μ.restrict s`. -/
-theorem PartialHomeomorph.map_symm_map_restrict (e : PartialHomeomorph X Y)
-    (hs : MeasurableSet s) (hse : s ⊆ e.source) (hes : MeasurableSet (e '' s)) :
-    ((μ.restrict s).map e).map e.symm = μ.restrict s := by
-  have hleft : e.symm ∘ e =ᵐ[μ.restrict s] id :=
-    ae_restrict_of_forall_mem hs fun x hx ↦ e.left_inv (hse hx)
-  rw [AEMeasurable.map_map_of_aemeasurable (e.aemeasurable_symm_map_restrict hs hse hes)
-    ((e.continuousOn.mono hse).aemeasurable hs), Measure.map_congr hleft, Measure.map_id]
 
 /-- **Transport by a partial homeomorphism.** A partial homeomorphism `e` with measurable source and
 target carries almost everywhere measurability on its source for `μ` to almost everywhere

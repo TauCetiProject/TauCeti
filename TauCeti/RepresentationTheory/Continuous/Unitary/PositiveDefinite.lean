@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Positive-definite functions on groups and unitary representations
@@ -51,7 +52,8 @@ representations on Hilbert spaces.
   continuous exactly when the positive-definite function is continuous, and continuity at the
   identity suffices (`Matrix.PosSemidef.continuous_of_continuousAt_one`).
 * `Matrix.PosSemidef.gnsIsometry` and `Matrix.PosSemidef.gnsEquiv`: the universal property of
-  the GNS representation.
+  the GNS representation, and `Matrix.PosSemidef.unitarilyEquivalent_gnsRepresentation`: its
+  uniqueness up to unitary equivalence.
 * `TauCeti.posSemidef_inv_mul_iff_exists_isUnitary`: a function on a group is positive definite
   exactly when it is a coefficient of a unitary representation on a Hilbert space, and
   `TauCeti.continuous_and_posSemidef_inv_mul_iff_exists_isUnitary`: it is moreover continuous
@@ -187,11 +189,15 @@ theorem norm_gnsVector_sub_sq (g h : G) :
   simp only [inner_gnsVector, inv_mul_cancel]
   ring
 
+/-- Every GNS vector has norm square `re (φ 1)`. -/
+theorem norm_gnsVector_sq (g : G) : ‖hφ.gnsVector g‖ ^ 2 = RCLike.re (φ 1) := by
+  rw [@norm_sq_eq_re_inner 𝕜, hφ.inner_gnsVector, inv_mul_cancel]
+
 /-- For a positive-definite function normalized by `φ 1 = 1`, the GNS vector at the identity is a
 unit vector. -/
 theorem norm_gnsVector_one (hφ1 : φ 1 = 1) : ‖hφ.gnsVector 1‖ = 1 := by
   have h : ‖hφ.gnsVector 1‖ ^ 2 = 1 := by
-    rw [@norm_sq_eq_re_inner 𝕜, hφ.inner_gnsVector, inv_mul_cancel, hφ1, RCLike.one_re]
+    rw [hφ.norm_gnsVector_sq, hφ1, RCLike.one_re]
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h
 
 /-- For a positive-definite function normalized by `φ 1 = 1`, the GNS representation moves the GNS
@@ -374,6 +380,15 @@ theorem gnsEquiv_gnsRepresentation
     (x : hφ.gnsSpace) :
     hφ.gnsEquiv hπ hξ hcyc (hφ.gnsRepresentation g x) = π g (hφ.gnsEquiv hπ hξ hcyc x) := by
   simpa only [coe_gnsEquiv] using hφ.gnsIsometry_gnsRepresentation hπ hξ g x
+
+include hπ hξ in
+/-- **Uniqueness of the GNS representation.** The GNS representation of `φ` is unitarily
+equivalent to every unitary representation with a cyclic vector whose coefficient is `φ`. -/
+theorem unitarilyEquivalent_gnsRepresentation
+    (hcyc : (Submodule.span 𝕜 (Set.range fun g ↦ π g ξ)).topologicalClosure = ⊤) :
+    hφ.gnsRepresentation.UnitarilyEquivalent π :=
+  ContRepresentation.unitarilyEquivalent_iff.2
+    ⟨hφ.gnsEquiv hπ hξ hcyc, hφ.gnsEquiv_gnsRepresentation hπ hξ hcyc⟩
 
 end Universal
 

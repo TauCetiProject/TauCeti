@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
+public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Retract
+import TauCeti.Algebra.Homology.CochainComplex.Double
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 
 /-!
 # Strictly perfect complexes of `𝒪_X`-modules
@@ -27,20 +30,25 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
 
 * `AlgebraicGeometry.Scheme.Modules.isStrictlyPerfect`: the object property on
   `CochainComplex X.Modules ℤ` of bounded complexes with finite locally free terms;
-* `isStrictlyPerfect_iff`, `isStrictlyPerfect_iff_exists_bounds`, and
+* `isStrictlyPerfect_iff`, `isStrictlyPerfect_eq_inf`, `isStrictlyPerfect_iff_exists_bounds`, and
   `isStrictlyPerfect_iff_retract_free`: equivalent characterizations, including the
   Thomason–Trobaugh local summand formulation;
 * `isStrictlyPerfect_zero`, `isStrictlyPerfect_single`, `isStrictlyPerfect_single_iff`,
   `isStrictlyPerfect_double`, and the instances `containsZero_isStrictlyPerfect`,
-  `isStableUnderRetracts_isStrictlyPerfect` and `isStableUnderShift_isStrictlyPerfect`: closure
-  under zero, single and two-term complexes, retracts (hence isomorphisms) and shifts, so that the
-  generic `ObjectProperty` lemmas `prop_of_isZero`, `prop_of_retract`, `prop_of_iso`, `le_shift`
-  and `prop_shift_iff_of_isStableUnderShift` apply;
-* `isStrictlyPerfect_mappingCone`: the mapping cone of a morphism of strictly perfect complexes is
-  strictly perfect (Stacks Tag 08C5);
+  `isStableUnderRetracts_isStrictlyPerfect`, `isStableUnderShift_isStrictlyPerfect` and
+  `isClosedUnderBinaryProducts_isStrictlyPerfect`: closure under zero, single and two-term
+  complexes, retracts (hence isomorphisms), shifts and direct sums, so that the generic
+  `ObjectProperty` lemmas `prop_of_isZero`, `prop_of_retract`, `prop_of_iso`, `le_shift`,
+  `prop_shift_iff_of_isStableUnderShift` and `prop_biprod_of_isClosedUnderBinaryProducts` apply;
+* `isStableUnderMappingCone_isStrictlyPerfect`: the mapping cone of a morphism of strictly perfect
+  complexes is strictly perfect (Stacks Tag 08C5), which is used through
+  `ObjectProperty.prop_mappingCone`;
 * `isStrictlyPerfect_stupidTrunc_embeddingUpIntGE`: the brutal truncation in degrees `≥ m` of a
   bounded above complex with finite locally free terms in degrees `≥ m` is strictly perfect;
-* `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
+* `isStrictlyPerfect_truncLE`: the canonical truncation in degrees `≤ n` of a strictly perfect
+  complex which is exact in degrees `> n` is strictly perfect;
+* `isStrictlyPerfect_restrict` and `isStrictlyPerfect_pullback`: closure under restriction along
+  open immersions and under termwise pullback along arbitrary morphisms;
 * `exists_restrict_free_of_isStrictlyPerfect`: near each point, a strictly perfect complex has
   finite free terms (Stacks Tag 0BCJ);
 * `CochainComplex.exists_finite_free_pullback_of_isStrictlyPerfect`: over an affine scheme,
@@ -91,6 +99,15 @@ theorem isStrictlyPerfect_iff {X : Scheme.{u}} (E : CochainComplex X.Modules ℤ
       CochainComplex.bounded X.Modules E ∧ ∀ i : ℤ, isFiniteLocallyFree X (E.X i) :=
   Iff.rfl
 
+/-- Strictly perfect complexes are the intersection of the bounded complexes with the complexes with
+finite locally free terms. -/
+theorem isStrictlyPerfect_eq_inf (X : Scheme.{u}) :
+    isStrictlyPerfect X =
+      CochainComplex.bounded X.Modules ⊓ termsIn (isFiniteLocallyFree X) (.up ℤ) := by
+  ext E
+  rw [isStrictlyPerfect_iff, ← termsIn_iff (c := .up ℤ)]
+  exact Iff.rfl
+
 /-- A cochain complex is strictly perfect if and only if there exist integers `a ≤ b` outside
 which all terms are zero, and every term is locally free of finite type. -/
 theorem isStrictlyPerfect_iff_exists_bounds {X : Scheme.{u}} (E : CochainComplex X.Modules ℤ) :
@@ -130,43 +147,37 @@ section Closure
 
 variable {X : Scheme.{u}}
 
-/-- The zero cochain complex is strictly perfect. -/
-@[simp]
-theorem isStrictlyPerfect_zero (X : Scheme.{u}) :
-    isStrictlyPerfect X (0 : CochainComplex X.Modules ℤ) := by
-  have hX (i : ℤ) : IsZero ((0 : CochainComplex X.Modules ℤ).X i) :=
-    (eval X.Modules (.up ℤ) i).map_isZero (isZero_zero _)
-  exact ⟨(CochainComplex.bounded_iff_exists_finset_isZero_X X.Modules _).mpr ⟨∅, fun i _ ↦ hX i⟩,
-    fun i ↦ (isFiniteLocallyFree X).prop_of_isZero (hX i)⟩
-
 /-- Strictly perfect complexes contain the zero complex. -/
 instance containsZero_isStrictlyPerfect (X : Scheme.{u}) :
-    (isStrictlyPerfect X).ContainsZero where
-  exists_zero := ⟨0, isZero_zero _, isStrictlyPerfect_zero X⟩
+    (isStrictlyPerfect X).ContainsZero := by
+  rw [isStrictlyPerfect_eq_inf]
+  infer_instance
 
 /-- Strictly perfect complexes are stable under retracts: a retract (direct summand) of a strictly
 perfect complex is strictly perfect. -/
 instance isStableUnderRetracts_isStrictlyPerfect (X : Scheme.{u}) :
-    (isStrictlyPerfect X).IsStableUnderRetracts where
-  of_retract r hF := ⟨(CochainComplex.bounded X.Modules).prop_of_retract r hF.1,
-    fun i ↦ (isFiniteLocallyFree X).prop_of_retract (r.map (eval X.Modules (.up ℤ) i)) (hF.2 i)⟩
+    (isStrictlyPerfect X).IsStableUnderRetracts := by
+  rw [isStrictlyPerfect_eq_inf]
+  infer_instance
 
-/-- A finite locally free `𝒪_X`-module placed in a single degree `n` is strictly perfect. -/
-theorem isStrictlyPerfect_single (n : ℤ) {M : X.Modules} (hM : isFiniteLocallyFree X M) :
-    isStrictlyPerfect X ((single X.Modules (.up ℤ) n).obj M) := by
-  refine ⟨CochainComplex.bounded_single n M, fun i ↦ ?_⟩
-  by_cases h : i = n
-  · subst h
-    exact (isFiniteLocallyFree X).prop_of_iso (singleObjXSelf (.up ℤ) i M).symm hM
-  · exact (isFiniteLocallyFree X).prop_of_isZero (isZero_single_obj_X (.up ℤ) n M i h)
+/-- The zero cochain complex is strictly perfect. -/
+@[simp]
+theorem isStrictlyPerfect_zero (X : Scheme.{u}) :
+    isStrictlyPerfect X (0 : CochainComplex X.Modules ℤ) :=
+  (isStrictlyPerfect X).prop_of_isZero (Limits.isZero_zero _)
 
 /-- A complex concentrated in degree `n` is strictly perfect if and only if its degree-`n` sheaf is
 finite locally free. -/
 @[simp]
 theorem isStrictlyPerfect_single_iff (n : ℤ) (M : X.Modules) :
-    isStrictlyPerfect X ((single X.Modules (.up ℤ) n).obj M) ↔ isFiniteLocallyFree X M :=
-  ⟨fun h ↦ (isFiniteLocallyFree X).prop_of_iso (singleObjXSelf (.up ℤ) n M) (h.2 n),
-    isStrictlyPerfect_single n⟩
+    isStrictlyPerfect X ((single X.Modules (.up ℤ) n).obj M) ↔ isFiniteLocallyFree X M := by
+  rw [isStrictlyPerfect_eq_inf]
+  exact (and_iff_right (CochainComplex.bounded_single n M)).trans termsIn_single_iff
+
+/-- A finite locally free `𝒪_X`-module placed in a single degree `n` is strictly perfect. -/
+theorem isStrictlyPerfect_single (n : ℤ) {M : X.Modules} (hM : isFiniteLocallyFree X M) :
+    isStrictlyPerfect X ((single X.Modules (.up ℤ) n).obj M) :=
+  (isStrictlyPerfect_single_iff n M).mpr hM
 
 /-- A two-term complex of finite locally free sheaves concentrated in adjacent degrees is strictly
 perfect. -/
@@ -174,33 +185,29 @@ theorem isStrictlyPerfect_double {M N : X.Modules} (f : M ⟶ N) {i j : ℤ}
     (hij : (ComplexShape.up ℤ).Rel i j) (hM : isFiniteLocallyFree X M)
     (hN : isFiniteLocallyFree X N) :
     isStrictlyPerfect X (HomologicalComplex.double f hij) := by
-  refine ⟨CochainComplex.bounded_double f hij, fun k ↦ ?_⟩
-  by_cases hki : k = i
-  · subst hki
-    exact (isFiniteLocallyFree X).prop_of_iso (HomologicalComplex.doubleXIso₀ f hij).symm hM
-  · by_cases hkj : k = j
-    · subst hkj
-      exact (isFiniteLocallyFree X).prop_of_iso
-        (HomologicalComplex.doubleXIso₁ f hij (by rintro rfl; simp at hij)).symm hN
-    · exact (isFiniteLocallyFree X).prop_of_isZero
-        (HomologicalComplex.isZero_double_X f hij k hki hkj)
+  rw [isStrictlyPerfect_eq_inf]
+  exact ⟨CochainComplex.bounded_double f hij,
+    (termsIn_double_iff f hij (ComplexShape.ne_of_up_rel hij)).mpr ⟨hM, hN⟩⟩
 
 /-- Strictly perfect complexes are stable under integer shifts: every shift of a strictly perfect
 complex is strictly perfect. -/
 instance isStableUnderShift_isStrictlyPerfect (X : Scheme.{u}) :
-    (isStrictlyPerfect X).IsStableUnderShift ℤ where
-  isStableUnderShiftBy k := ⟨fun E hE ↦ ⟨(CochainComplex.bounded X.Modules).le_shift k E hE.1,
-    fun i ↦ (isFiniteLocallyFree X).prop_of_iso
-      (E.shiftFunctorObjXIso k i (i + k) rfl).symm (hE.2 (i + k))⟩⟩
+    (isStrictlyPerfect X).IsStableUnderShift ℤ := by
+  rw [isStrictlyPerfect_eq_inf]
+  infer_instance
 
 /-- The mapping cone of a morphism between strictly perfect complexes is strictly perfect
 (Stacks Tag 08C5). -/
-theorem isStrictlyPerfect_mappingCone {E F : CochainComplex X.Modules ℤ} (f : E ⟶ F)
-    (hE : isStrictlyPerfect X E) (hF : isStrictlyPerfect X F) :
-    isStrictlyPerfect X (CochainComplex.mappingCone f) :=
-  ⟨CochainComplex.bounded_mappingCone f hE.1 hF.1, fun i ↦
-    (isFiniteLocallyFree X).prop_of_iso (homotopyCofiber.XIsoBiprod f i (i + 1) rfl).symm
-      ((isFiniteLocallyFree X).prop_biprod_of_isClosedUnderBinaryProducts (hE.2 (i + 1)) (hF.2 i))⟩
+instance isStableUnderMappingCone_isStrictlyPerfect (X : Scheme.{u}) :
+    (isStrictlyPerfect X).IsStableUnderMappingCone := by
+  rw [isStrictlyPerfect_eq_inf]
+  infer_instance
+
+/-- Strictly perfect complexes are closed under direct sums. -/
+instance isClosedUnderBinaryProducts_isStrictlyPerfect (X : Scheme.{u}) :
+    (isStrictlyPerfect X).IsClosedUnderBinaryProducts := by
+  rw [isStrictlyPerfect_eq_inf]
+  infer_instance
 
 /-- The brutal truncation in degrees `≥ m` of a complex which vanishes in degrees `> b` and has
 finite locally free terms in degrees `≥ m` is strictly perfect. -/
@@ -216,6 +223,21 @@ theorem isStrictlyPerfect_stupidTrunc_embeddingUpIntGE {E : CochainComplex X.Mod
   · exact (isFiniteLocallyFree X).prop_of_isZero
       (E.isZero_stupidTrunc_X _ i fun k hk ↦ by dsimp at hk; omega)
 
+/-- If a strictly perfect complex is exact in degrees `> n`, its canonical truncation in degrees
+`≤ n` is strictly perfect. -/
+theorem isStrictlyPerfect_truncLE {E : CochainComplex X.Modules ℤ} (hE : isStrictlyPerfect X E)
+    {n : ℤ} (hn : ∀ i, n < i → E.ExactAt i) : isStrictlyPerfect X (E.truncLE n) := by
+  obtain ⟨hb, hfl⟩ := (isStrictlyPerfect_iff E).1 hE
+  obtain ⟨a, b, _, _⟩ := (CochainComplex.bounded_iff _ E).1 hb
+  refine (isStrictlyPerfect_iff _).2
+    ⟨(CochainComplex.bounded_iff _ _).2 ⟨a, n, inferInstance, inferInstance⟩, fun i ↦ ?_⟩
+  obtain hi | rfl | hi := lt_trichotomy i n
+  · exact (isFiniteLocallyFree X).prop_of_iso (E.truncLEXIso n i).symm (hfl i)
+  · exact (isFiniteLocallyFree X).prop_of_iso (E.truncLEXIsoCycles i).symm
+      (E.prop_cycles_of_exactAt_gt (fun _ hS ↦ hS.isFiniteLocallyFree_X₁) b (fun i _ ↦ hfl i) hn
+        le_rfl)
+  · exact (isFiniteLocallyFree X).prop_of_isZero ((E.truncLE n).isZero_of_isStrictlyLE n i)
+
 end Closure
 
 section Functoriality
@@ -226,6 +248,13 @@ theorem isStrictlyPerfect_restrict {X U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmer
     isStrictlyPerfect U (((restrictFunctor j).mapHomologicalComplex (.up ℤ)).obj E) :=
   ⟨(restrictFunctor j).bounded_mapHomologicalComplex hE.1,
     fun i ↦ isFiniteLocallyFree_restrict j (hE.2 i)⟩
+
+/-- Termwise pullback along an arbitrary morphism of schemes preserves strict perfectness. -/
+theorem isStrictlyPerfect_pullback {X Y : Scheme.{u}} (f : X ⟶ Y)
+    {E : CochainComplex Y.Modules ℤ} (hE : isStrictlyPerfect Y E) :
+    isStrictlyPerfect X (((pullback f).mapHomologicalComplex (.up ℤ)).obj E) :=
+  ⟨(pullback f).bounded_mapHomologicalComplex hE.1,
+    fun i ↦ isFiniteLocallyFree_pullback f (hE.2 i)⟩
 
 /-- Every point has an open neighbourhood on which a strictly perfect complex has finite free
 terms: the terms are locally free, and only finitely many of them are nonzero (Stacks, Lemma

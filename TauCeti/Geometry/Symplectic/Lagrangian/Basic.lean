@@ -65,7 +65,8 @@ dimension count but no isotropic/Lagrangian vocabulary, which this file supplies
   `finrank_ker_add_finrank_of_isCoisotropic` gives `dim ker B + dim W = dim V` when `ι` is
   injective with coisotropic image.
 * `TauCeti.SymplecticForm.IsLagrangian.two_mul_finrank`: a Lagrangian subspace is half-dimensional,
-  `2 · dim L = dim V`, and `IsIsotropic.isLagrangian_of_finrank` and
+  `2 · dim L = dim V`, so two Lagrangian subspaces have complementary dimensions
+  (`IsLagrangian.finrank_add_finrank`), and `IsIsotropic.isLagrangian_of_finrank` and
   `IsCoisotropic.isLagrangian_of_finrank` are the converses for an isotropic or coisotropic subspace
   of half the dimension. Isotropic subspaces have at most and coisotropic subspaces at least half
   the dimension (`IsIsotropic.two_mul_finrank_le`, `IsCoisotropic.finrank_le_two_mul_finrank`).
@@ -120,6 +121,11 @@ to `L ⊔ L'` exactly when it is `ω`-orthogonal to `L` and to `L'`. -/
 lemma orthogonal_sup (ω : SymplecticForm V) (L L' : Submodule ℝ V) :
     ω.orthogonal (L ⊔ L') = ω.orthogonal L ⊓ ω.orthogonal L' :=
   Submodule.orthogonalBilin_sup L L'
+
+/-- The complement of a sum of subspaces is the intersection of their complements. -/
+lemma orthogonal_iSup (ω : SymplecticForm V) {ι : Sort*} (H : ι → Submodule ℝ V) :
+    ω.orthogonal (⨆ i, H i) = ⨅ i, ω.orthogonal (H i) :=
+  Submodule.orthogonalBilin_iSup H
 
 /-- A subspace is contained in the complement of its complement. -/
 lemma le_orthogonal_orthogonal : L ≤ ω.orthogonal (ω.orthogonal L) :=
@@ -398,6 +404,39 @@ lemma orthogonal_orthogonal (ω : SymplecticForm V) (L : Submodule ℝ V) :
     ω.orthogonal (ω.orthogonal L) = L :=
   ω.toBilinForm.orthogonal_orthogonal ω.nondegenerate ω.isRefl L
 
+/-- In finite dimension the complement of an intersection is the sum of the complements. -/
+lemma orthogonal_iInf (ω : SymplecticForm V) {ι : Sort*} (H : ι → Submodule ℝ V) :
+    ω.orthogonal (⨅ i, H i) = ⨆ i, ω.orthogonal (H i) := by
+  have h : ω.orthogonal (⨆ i, ω.orthogonal (H i)) = ⨅ i, H i := by
+    simp only [orthogonal_iSup, orthogonal_orthogonal]
+  rw [← h, orthogonal_orthogonal]
+
+section
+
+variable {ι : Type*} {H : ι → Submodule ℝ V} {C : ι → V}
+
+/-- The symplectic orthogonal of the common tangent space is spanned by the individual
+characteristic vectors. -/
+theorem orthogonal_iInf_eq_span_range
+    (hC : ∀ i, ω.orthogonal (H i) = Submodule.span ℝ {C i}) :
+    ω.orthogonal (⨅ i, H i) = Submodule.span ℝ (Set.range C) := by
+  simp only [orthogonal_iInf, hC, Submodule.span_range_eq_iSup]
+
+/-- Pairwise symplectically orthogonal characteristic lines give a coisotropic intersection. -/
+theorem isCoisotropic_iInf_of_pairwise
+    (hC : ∀ i, ω.orthogonal (H i) = Submodule.span ℝ {C i})
+    (hω : Pairwise fun i j ↦ ω (C i) (C j) = 0) :
+    ω.IsCoisotropic (⨅ i, H i) := by
+  rw [isCoisotropic_iff_le]
+  conv_rhs => rw [← ω.orthogonal_orthogonal (⨅ i, H i)]
+  rw [orthogonal_iInf_eq_span_range hC, ← isIsotropic_iff_le, isIsotropic_span_iff]
+  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+  rcases eq_or_ne i j with rfl | h
+  · exact ω.isAlt _
+  · exact hω h
+
+end
+
 /-- **A subspace of codimension at most one is coisotropic.** Its symplectic orthogonal has
 dimension at most one, so it is isotropic, and is therefore contained in its own symplectic
 orthogonal, which is the subspace itself. -/
@@ -424,6 +463,13 @@ lemma IsLagrangian.two_mul_finrank (h : ω.IsLagrangian L) :
   have hf : finrank ℝ (ω.orthogonal L) = finrank ℝ L := by rw [h]
   rw [finrank_orthogonal] at hf
   have := L.finrank_le
+  omega
+
+/-- Two Lagrangian subspaces have complementary dimensions: `dim L + dim L' = dim V`. -/
+lemma IsLagrangian.finrank_add_finrank (h : ω.IsLagrangian L) (h' : ω.IsLagrangian L') :
+    finrank ℝ L + finrank ℝ L' = finrank ℝ V := by
+  have := h.two_mul_finrank
+  have := h'.two_mul_finrank
   omega
 
 /-- An isotropic subspace of half the dimension of the ambient space is Lagrangian. -/

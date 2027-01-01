@@ -14,12 +14,14 @@ public import Mathlib.Data.List.GetD
 The index of the first row containing an entry, `rows.findIdx? (fun row => a ∈ row)`, does not
 change when every entry is relabelled by an injective map. Similarly, the first occurrence index of
 a member of a list is preserved by a map that is injective on the list, and that of any list in a
-list of lists by prepending an entry (`List.idxOf_map_cons_cons`). The first occurrence of the entry
-at an index is not after this index (`List.idxOf_getElem_le`). If the entries of a list are pairwise
-related, then a member occurs before every other element that is not related to it
-(`List.Pairwise.idxOf_lt_idxOf`). If at most one entry of a list satisfies a predicate, then the
-first index whose entry satisfies it is the only one. For instance, in a list of pairwise disjoint
-rows, the first row containing an entry is the only one.
+list of lists by prepending an entry (`List.idxOf_map_cons_cons`). An injective map preserves the
+index of the `n`-th occurrence of every entry (`List.idxOfNth_map_of_injective`). The first
+occurrence of the entry at an index is not after this index (`List.idxOf_getElem_le`). If the
+entries of a list are pairwise related, then a member occurs before every other element that is not
+related to it (`List.Pairwise.idxOf_lt_idxOf`). If at most one entry of a list satisfies a
+predicate, then the first index whose entry satisfies it is the only one. For instance, in a list
+of pairwise disjoint rows, the first row containing an entry is the only one
+(`List.mem_getD_iff_findIdx?_eq_some`).
 -/
 
 public section
@@ -55,6 +57,21 @@ change the first occurrence index of `u`. -/
   by_cases hu : u ∈ l
   · exact idxOf_map_eq_of_injectiveOn l (a :: ·) (by simp) hu
   · rw [idxOf_of_notMem hu, idxOf_of_notMem (by simpa using hu), length_map]
+
+/-- The `n`-th entry of `l.map f` satisfying `p` is at the index of the `n`-th entry of `l`
+satisfying `p ∘ f`. -/
+@[simp]
+theorem findIdxNth_map (f : α → β) (p : β → Bool) (l : List α) (n : ℕ) :
+    (l.map f).findIdxNth p n = l.findIdxNth (p ∘ f) n := by
+  induction l generalizing n with
+  | nil => simp
+  | cons a l ih => simp only [map_cons, findIdxNth_cons, ih, Function.comp_apply]
+
+/-- An injective map preserves the index of the `n`-th occurrence of each entry. -/
+theorem idxOfNth_map_of_injective [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β] {f : α → β}
+    (hf : Function.Injective f) (l : List α) (x : α) (n : ℕ) :
+    (l.map f).idxOfNth (f x) n = l.idxOfNth x n := by
+  simp only [idxOfNth, findIdxNth_map, Function.comp_def, hf.beq_eq]
 
 /-- The first occurrence of the entry at the index `i` is not after `i`. -/
 theorem idxOf_getElem_le [BEq α] [ReflBEq α] {l : List α} {i : ℕ} (hi : i < l.length) :
@@ -101,5 +118,12 @@ theorem apply_getD_iff_findIdx?_eq_some {l : List α} {p : α → Bool} {d : α}
       pairwise_iff_getElem.mp h j i (Nat.lt_trans hj hi) hi hj hpj hp⟩
   · rintro ⟨hi, hp, -⟩
     rwa [getD_eq_getElem l d hi]
+
+/-- In a list of pairwise disjoint rows, the entry `a` lies in row `i` exactly when row `i` is the
+first row containing it. Rows beyond the last one are read as empty. -/
+theorem mem_getD_iff_findIdx?_eq_some {rows : List (List α)} (h : rows.Pairwise Disjoint) {a : α}
+    {i : ℕ} : a ∈ rows.getD i [] ↔ rows.findIdx? (fun row => a ∈ row) = some i := by
+  simpa using apply_getD_iff_findIdx?_eq_some (p := fun row => decide (a ∈ row)) (d := [])
+    (h.imp fun h => by simpa using @h a) (by simp) (i := i)
 
 end List

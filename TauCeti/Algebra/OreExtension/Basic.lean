@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Ore extensions by a skew derivation
@@ -35,9 +36,9 @@ module: `C a` acts coefficientwise on the left, while `X` sends `a Xⁿ` to
 * `TauCeti.OreExtension.eval₂`: evaluation along a coefficient homomorphism at a chosen element.
 * `TauCeti.OreExtension.lift` and `TauCeti.OreExtension.liftAlgHom`: the universal ring and
   `k`-algebra homomorphisms out of the Ore extension.
-* `TauCeti.OreExtension.mapAlgHom` and `TauCeti.OreExtension.mapAlgEquiv`: the algebra
-  homomorphisms and equivalences induced by coefficient maps intertwining the twists and the skew
-  derivations.
+* `TauCeti.OreExtension.mapRingHom`, `TauCeti.OreExtension.mapAlgHom` and
+  `TauCeti.OreExtension.mapAlgEquiv`: the ring homomorphisms, algebra homomorphisms and algebra
+  equivalences induced by coefficient maps intertwining the twists and the skew derivations.
 
 ## Main statements
 
@@ -45,8 +46,13 @@ module: `C a` acts coefficientwise on the left, while `X` sends `a Xⁿ` to
 * `TauCeti.OreExtension.coeff_X_mul_zero` and `coeff_X_mul_succ`: the coefficient recursion
   for left multiplication by the variable.
 * `TauCeti.OreExtension.sum_monomial_eq`: the left-coefficient expansion.
+* `TauCeti.OreExtension.X_pow_mul_C` and `TauCeti.OreExtension.coeff_mul_C`: without a skew
+  derivation, `Xⁿ * C a = C (σⁿ a) * Xⁿ`, so right multiplication by `C b` multiplies the left
+  coefficient in degree `n` on the right by `σⁿ b`.
 * `TauCeti.OreExtension.lift_C`, `TauCeti.OreExtension.lift_X`, and
   `TauCeti.OreExtension.ringHom_ext`: the universal property for ring homomorphisms.
+* `TauCeti.OreExtension.map_smul_of_map_C_smul_of_map_X_smul`: semilinearity of maps of modules can
+  be checked on the coefficients and the variable.
 * `TauCeti.OreExtension.liftAlgHom_C`, `TauCeti.OreExtension.liftAlgHom_X`, and
   `TauCeti.OreExtension.algHom_ext`: the universal property for `k`-algebra homomorphisms.
 
@@ -476,6 +482,12 @@ theorem C_mul (a b : R) : C (σ := σ) (δ := δ) (a * b) = C a * C b := by
 theorem smul_eq_C_mul (a : R) (p : OreExtension σ δ) : a • p = C a * p := by
   rw [← monomial_zero_left, monomial_mul_apply, pow_zero, one_apply_eq_self]
 
+/-- Over a commutative semiring, constants can be exchanged in front of an Ore polynomial. -/
+theorem C_mul_left_comm {R : Type*} [CommSemiring R] [Algebra k R] {σ : R →ₐ[k] R}
+    {δ : SigmaDerivation σ} (a b : R) (p : OreExtension σ δ) :
+    C a * (C b * p) = C b * (C a * p) := by
+  simp only [← smul_eq_C_mul, smul_comm a b]
+
 /-- Left scalar multiplication by `R` associates with multiplication in `R[X; σ, δ]`. -/
 instance instIsScalarTowerSelf : IsScalarTower R (OreExtension σ δ) (OreExtension σ δ) where
   smul_assoc a p q := by rw [smul_eq_C_mul, smul_eq_C_mul, smul_eq_mul, smul_eq_mul, mul_assoc]
@@ -504,8 +516,19 @@ def CRingHom : R →+* OreExtension σ δ where
 @[simp]
 theorem CRingHom_eq_C (a : R) : CRingHom (σ := σ) (δ := δ) a = C a := (rfl)
 
+theorem coe_CRingHom : ⇑(CRingHom : R →+* OreExtension σ δ) = C := (rfl)
+
+/-- The inclusion of the constants is multiplicative on powers. -/
+@[simp]
+theorem C_pow (a : R) (n : ℕ) : C (σ := σ) (δ := δ) (a ^ n) = C a ^ n := by
+  rw [← CRingHom_eq_C, map_pow, CRingHom_eq_C]
+
 theorem CRingHom_injective : Function.Injective (CRingHom (σ := σ) (δ := δ)) :=
   monomial_injective 0
+
+@[simp]
+theorem C_eq_zero {a : R} : C (σ := σ) (δ := δ) a = 0 ↔ a = 0 :=
+  map_eq_zero_iff CRingHom CRingHom_injective
 
 /-- Constants embed into the Ore extension as a `k`-algebra homomorphism. -/
 def CAlgHom : R →ₐ[k] OreExtension σ δ where
@@ -607,6 +630,10 @@ theorem coeff_mul_X_succ (p : OreExtension σ δ) (n : ℕ) :
   | zero => simp
   | add m a p _ _ ih => rw [add_mul, coeff_add, monomial_mul_X, coeff_monomial, ih]; simp
 
+/-- The variable of an Ore extension can be cancelled on the right. -/
+theorem isRightRegular_X : IsRightRegular (X : OreExtension σ δ) := fun p q h ↦
+  OreExtension.ext fun n ↦ by simpa using congr(coeff $h (n + 1))
+
 /-- Right multiplication by `Xᵐ` shifts left coefficients upward by `m`. -/
 @[simp]
 theorem coeff_mul_X_pow_add (p : OreExtension σ δ) (n m : ℕ) :
@@ -614,6 +641,51 @@ theorem coeff_mul_X_pow_add (p : OreExtension σ δ) (n m : ℕ) :
   induction m with
   | zero => simp
   | succ m ih => rw [pow_succ, ← mul_assoc, ← Nat.add_assoc, coeff_mul_X_succ, ih]
+
+/-- The left coefficients of `p * Xᵐ`: those of `p` shifted upward by `m`, and zero below `m`. -/
+theorem coeff_mul_X_pow' (p : OreExtension σ δ) (m n : ℕ) :
+    coeff (p * X ^ m) n = if m ≤ n then coeff p (n - m) else 0 := by
+  split_ifs with h
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h
+    rw [coeff_mul_X_pow_add, Nat.add_sub_cancel]
+  · induction m generalizing n with
+    | zero => omega
+    | succ m ih =>
+      rw [pow_succ, ← mul_assoc]
+      cases n with
+      | zero => exact coeff_mul_X_zero _
+      | succ n => rw [coeff_mul_X_succ, ih n (by omega)]
+
+section ZeroDerivation
+
+/-- Without a skew derivation, `Xⁿ` moves past a constant by twisting it with `σⁿ`. -/
+@[simp]
+theorem X_pow_mul_C (n : ℕ) (a : R) :
+    X (σ := σ) (δ := 0) ^ n * C a = C ((σ : R → R)^[n] a) * X ^ n :=
+  (SemiconjBy.pow_left_iterate (u := X (σ := σ) (δ := 0)) (f := fun a ↦ C a) (φ := σ)
+    (fun a ↦ by simp [SemiconjBy, X_mul_C]) n a).eq
+
+/-- Without a skew derivation, right multiplication of a monomial by a constant twists the
+constant. -/
+theorem monomial_mul_C (n : ℕ) (a b : R) :
+    monomial (σ := σ) (δ := 0) n a * C b = monomial n (a * (σ : R → R)^[n] b) := by
+  rw [← C_mul_X_pow_eq_monomial, mul_assoc, X_pow_mul_C, ← mul_assoc, ← C_mul,
+    C_mul_X_pow_eq_monomial]
+
+/-- Without a skew derivation, right multiplication by `C b` multiplies the left coefficient in
+degree `n` on the right by `σⁿ b`. -/
+@[simp]
+theorem coeff_mul_C (p : OreExtension σ 0) (b : R) (n : ℕ) :
+    coeff (p * C b) n = coeff p n * (σ : R → R)^[n] b := by
+  induction p using induction_on with
+  | zero => simp
+  | add m a p _ _ ih =>
+    simp only [add_mul, coeff_add, monomial_mul_C, coeff_monomial, ih]
+    split_ifs with h
+    · subst h; rfl
+    · simp
+
+end ZeroDerivation
 
 section UniversalProperty
 
@@ -701,6 +773,22 @@ theorem ringHom_ext {f g : OreExtension σ δ →+* S}
   | add n a p _ _ ih =>
       simp only [map_add, ih, ← C_mul_X_pow_eq_monomial, map_mul, map_pow, hC, hX]
 
+/-- An additive map `f` from a module over an Ore extension to a module over `S` is semilinear along
+a ring homomorphism `φ` as soon as it is compatible with the actions of the coefficients and of the
+Ore variable. -/
+theorem map_smul_of_map_C_smul_of_map_X_smul {M N F : Type*} [AddCommMonoid M]
+    [Module (OreExtension σ δ) M] [AddCommMonoid N] [Module S N] [FunLike F M N]
+    [AddMonoidHomClass F M N] (f : F)
+    (φ : OreExtension σ δ →+* S)
+    (hC : ∀ a m, f ((C a : OreExtension σ δ) • m) = φ (C a) • f m)
+    (hX : ∀ m, f ((X : OreExtension σ δ) • m) = φ X • f m) (p : OreExtension σ δ) (m : M) :
+    f (p • m) = φ p • f m := by
+  induction p using induction_on_mul generalizing m with
+  | C a => exact hC a m
+  | X => exact hX m
+  | add p q hp hq => rw [add_smul, map_add, hp, hq, map_add, add_smul]
+  | mul p q hp hq => rw [mul_smul, hp, hq, map_mul, mul_smul]
+
 variable [Algebra k S]
 
 /-- The universal `k`-algebra map from an Ore extension. The chosen image `x` of the variable
@@ -733,30 +821,114 @@ end UniversalProperty
 
 section Map
 
+section RingHom
+
+variable {k' R' : Type*} [CommSemiring k'] [Semiring R'] [Algebra k' R'] {σ' : R' →ₐ[k'] R'}
+  {δ' : SigmaDerivation σ'}
+
+/-- A ring homomorphism of coefficients intertwining the twists and the skew derivations induces a
+ring homomorphism of Ore extensions, which is `f` on the coefficients and fixes the variable. The
+two Ore extensions may have different scalars `k` and `k'`. -/
+def mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a)) (hδ : ∀ a, f (δ a) = δ' (f a)) :
+    OreExtension σ δ →+* OreExtension σ' δ' :=
+  lift (CRingHom.comp f) X fun a ↦ by simp [X_mul_C, hσ, hδ]
+
+@[simp]
+theorem mapRingHom_C (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (a : R) : mapRingHom f hσ hδ (C a) = C (f a) :=
+  lift_C _ _ _ a
+
+@[simp]
+theorem mapRingHom_X (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) : mapRingHom f hσ hδ X = X :=
+  lift_X _ _ _
+
+@[simp]
+theorem mapRingHom_monomial (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (n : ℕ) (a : R) :
+    mapRingHom f hσ hδ (monomial n a) = monomial n (f a) := by
+  simp only [← C_mul_X_pow_eq_monomial, map_mul, map_pow, mapRingHom_C, mapRingHom_X]
+
+/-- The map of Ore extensions induced by `f` applies `f` to every coefficient. -/
+@[simp]
+theorem coeff_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (p : OreExtension σ δ) (n : ℕ) :
+    coeff (mapRingHom f hσ hδ p) n = f (coeff p n) := by
+  induction p using induction_on with
+  | zero => simp
+  | add m a p _ _ hp => simp [hp, coeff_monomial, apply_ite f]
+
+/-- An Ore polynomial is in the range of the map of Ore extensions induced by `f` exactly when its
+coefficients are in the range of `f`. -/
+theorem mem_range_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) {p : OreExtension σ' δ'} :
+    p ∈ Set.range (mapRingHom f hσ hδ) ↔ ∀ n, coeff p n ∈ Set.range f := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨p, rfl⟩ n
+    exact ⟨coeff p n, (coeff_mapRingHom f hσ hδ p n).symm⟩
+  · obtain ⟨q, hq⟩ : p.toFinsupp ∈ Set.range (Finsupp.mapRange f (map_zero f)) := by
+      simpa only [Finsupp.range_mapRange, Set.mem_ofPred_eq, coeff_def] using h
+    refine ⟨⟨q⟩, OreExtension.ext fun n ↦ ?_⟩
+    rw [coeff_mapRingHom, coeff_def, coeff_def, ← hq, Finsupp.mapRange_apply]
+
+/-- The identity of the coefficients induces the identity of the Ore extension. -/
+@[simp]
+theorem mapRingHom_id :
+    mapRingHom (σ := σ) (δ := δ) (RingHom.id R) (fun _ ↦ rfl) (fun _ ↦ rfl) = RingHom.id _ :=
+  ringHom_ext (by simp) (by simp)
+
+/-- The maps of Ore extensions induced by ring homomorphisms are compatible with composition. -/
+theorem mapRingHom_comp {k'' R'' : Type*} [CommSemiring k''] [Semiring R''] [Algebra k'' R'']
+    {σ'' : R'' →ₐ[k''] R''} {δ'' : SigmaDerivation σ''} (g : R' →+* R'') (f : R →+* R')
+    (hσ' : ∀ a, g (σ' a) = σ'' (g a)) (hδ' : ∀ a, g (δ' a) = δ'' (g a))
+    (hσ : ∀ a, f (σ a) = σ' (f a)) (hδ : ∀ a, f (δ a) = δ' (f a)) :
+    (mapRingHom g hσ' hδ').comp (mapRingHom f hσ hδ) =
+      mapRingHom (g.comp f) (fun a ↦ by simp [hσ, hσ']) (fun a ↦ by simp [hδ, hδ']) :=
+  ringHom_ext (by simp) (by simp)
+
+end RingHom
+
 variable {R' : Type*} [Semiring R'] [Algebra k R'] {σ' : R' →ₐ[k] R'} {δ' : SigmaDerivation σ'}
 
 /-- An algebra map of coefficients intertwining the twists and the skew derivations induces a
-`k`-algebra map of Ore extensions, which is `f` on the coefficients and fixes the variable. -/
+`k`-algebra map of Ore extensions, which is `f` on the coefficients and fixes the variable. Its
+underlying ring homomorphism is `TauCeti.OreExtension.mapRingHom`. -/
 def mapAlgHom (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a)) (hδ : ∀ a, f (δ a) = δ' (f a)) :
-    OreExtension σ δ →ₐ[k] OreExtension σ' δ' :=
-  liftAlgHom (CAlgHom.comp f) X fun a ↦ by simp [X_mul_C, hσ, hδ]
+    OreExtension σ δ →ₐ[k] OreExtension σ' δ' where
+  __ := mapRingHom (f : R →+* R') hσ hδ
+  commutes' c :=
+    (congrArg (mapRingHom (f : R →+* R') hσ hδ) (algebraMap_apply c)).trans
+      ((mapRingHom_C (f : R →+* R') hσ hδ _).trans (by simp))
+
+theorem toRingHom_mapAlgHom (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) :
+    (mapAlgHom f hσ hδ : OreExtension σ δ →+* OreExtension σ' δ') =
+      mapRingHom (f : R →+* R') hσ hδ :=
+  (rfl)
 
 @[simp]
 theorem mapAlgHom_C (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
     (hδ : ∀ a, f (δ a) = δ' (f a)) (a : R) : mapAlgHom f hσ hδ (C a) = C (f a) :=
-  liftAlgHom_C _ _ _ a
+  mapRingHom_C (f : R →+* R') hσ hδ a
 
 @[simp]
 theorem mapAlgHom_X (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
     (hδ : ∀ a, f (δ a) = δ' (f a)) :
     mapAlgHom f hσ hδ X = X :=
-  liftAlgHom_X _ _ _
+  mapRingHom_X (f : R →+* R') hσ hδ
 
 @[simp]
 theorem mapAlgHom_monomial (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
     (hδ : ∀ a, f (δ a) = δ' (f a)) (n : ℕ) (a : R) :
-    mapAlgHom f hσ hδ (monomial n a) = monomial n (f a) := by
-  simp only [← C_mul_X_pow_eq_monomial, map_mul, map_pow, mapAlgHom_C, mapAlgHom_X]
+    mapAlgHom f hσ hδ (monomial n a) = monomial n (f a) :=
+  mapRingHom_monomial (f : R →+* R') hσ hδ n a
+
+/-- The map of Ore extensions induced by `f` applies `f` to every coefficient. -/
+@[simp]
+theorem coeff_mapAlgHom (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (p : OreExtension σ δ) (n : ℕ) :
+    coeff (mapAlgHom f hσ hδ p) n = f (coeff p n) :=
+  coeff_mapRingHom (f : R →+* R') hσ hδ p n
 
 /-- An algebra equivalence of coefficients intertwining the twists and the skew derivations
 induces a `k`-algebra equivalence of Ore extensions, which is `e` on the coefficients and fixes
@@ -820,6 +992,23 @@ theorem coeff_neg (p : OreExtension τ ε) (n : ℕ) : coeff (-p) n = -coeff p n
 theorem coeff_sub (p q : OreExtension τ ε) (n : ℕ) :
     coeff (p - q) n = coeff p n - coeff q n := by
   simp [sub_eq_add_neg]
+
+/-- The signs of an Ore extension are constants. -/
+theorem C_neg_one_pow (n : ℕ) : C (σ := τ) (δ := ε) ((-1) ^ n) = (-1) ^ n := by
+  rw [C_pow, map_neg, C_one]
+
+/-- The monomials in `-X`: `a (-X)ⁿ = (a (-1)ⁿ) Xⁿ`. -/
+theorem C_mul_neg_X_pow_eq_monomial (a : S) (n : ℕ) :
+    C a * (-X) ^ n = monomial (σ := τ) (δ := ε) n (a * (-1) ^ n) := by
+  rw [neg_pow, ← C_neg_one_pow, ← mul_assoc, ← C_mul, C_mul_X_pow_eq_monomial]
+
+/-- For the identity twist, the commutator of the variable with an Ore polynomial applies the
+skew derivation to each left coefficient: `X * p - p * X = ∑ ε (aₙ) Xⁿ` for `p = ∑ aₙ Xⁿ`. -/
+theorem coeff_X_mul_sub_mul_X {ε : SigmaDerivation (AlgHom.id k S)}
+    (p : OreExtension (AlgHom.id k S) ε) (n : ℕ) : coeff (X * p - p * X) n = ε (coeff p n) := by
+  cases n with
+  | zero => simp
+  | succ n => simp
 
 end Ring
 

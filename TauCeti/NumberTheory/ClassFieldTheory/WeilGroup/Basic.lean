@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Normalizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Coordinate
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
 /-!
@@ -43,6 +45,8 @@ as groups.
   `weilGroupEquivLocalWeilGroup K : WeilGroup K ≃* localWeilGroup K`.
 * `TauCeti.ClassFieldTheory.weilDegree K : WeilGroup K →* Multiplicative ℤ`: the degree.
 * `TauCeti.ClassFieldTheory.inertiaToWeil K : I_K →* W_K`: the inclusion of inertia.
+* `TauCeti.ClassFieldTheory.weilConj K : G_K →* MulAut (WeilGroup K)`: the action of `G_K` on `W_K`
+  by conjugation. It preserves the degree (`weilDegree_weilConj`).
 
 ## Main results
 
@@ -58,10 +62,16 @@ as groups.
   `TauCeti.ClassFieldTheory.localWeilGroup_ne_top`: `W_K` is dense and proper in `G_K`.
 * `TauCeti.ClassFieldTheory.surjective_weilDegree`, `TauCeti.ClassFieldTheory.ker_weilDegree`:
   the exact sequence `1 → I_K → W_K → ℤ → 1`.
+* `TauCeti.ClassFieldTheory.range_weilDegree_eq_zpowers`: the degree of an element of degree `±1`
+  generates the image of the degree.
 * `TauCeti.ClassFieldTheory.exists_isArithFrobeniusLift_weilToAbsolute`: `W_K` contains an
   arithmetic Frobenius lift.
+* `TauCeti.ClassFieldTheory.inertiaToWeil_conjNormal`: the inclusion of inertia is compatible with
+  conjugation by an element of `W_K`.
 * `TauCeti.ClassFieldTheory.range_inertiaToWeil`: the image of inertia in `W_K` is the kernel of
   the degree.
+* `TauCeti.ClassFieldTheory.exists_eq_inertiaToWeil_mul_zpow`: for `Φ` of degree `1`, each element
+  of `W_K` is `σ Φ ^ n` with `σ` in inertia and `n` its degree.
 * `TauCeti.ClassFieldTheory.unramifiedCoordinate_weilDegree`,
   `TauCeti.ClassFieldTheory.weilDegree_eq_ofAdd_one_iff`: the degree is the unramified coordinate,
   and the elements of degree `1` are the arithmetic Frobenius lifts.
@@ -287,6 +297,15 @@ theorem surjective_weilDegree : Function.Surjective (weilDegree K) := fun n ↦ 
     exact zpow_mem hσ.mem_localWeilGroup _
   exact ⟨w, weilDegree_eq_iff.2 (by rw [hw, map_zpow, isArithFrobeniusLift_def.1 hσ])⟩
 
+variable {K} in
+/-- The degree of an element of degree `±1`, such as an arithmetic or a geometric Frobenius lift,
+generates the image of the degree. -/
+theorem range_weilDegree_eq_zpowers {w : WeilGroup K} (hw : IsUnit (weilDegree K w).toAdd) :
+    (weilDegree K).range = Subgroup.zpowers (weilDegree K w) := by
+  rw [MonoidHom.range_eq_top.mpr (surjective_weilDegree K), eq_comm,
+    (MulEquiv.refl _).zpowers_eq_top_iff_isUnit_toAdd, MulEquiv.refl_apply]
+  exact hw
+
 /-- The Weil group contains an arithmetic Frobenius lift: an element of degree `1`. -/
 theorem exists_isArithFrobeniusLift_weilToAbsolute :
     ∃ w : WeilGroup K, IsArithFrobeniusLift K (weilToAbsolute K w) :=
@@ -314,6 +333,14 @@ theorem weilToAbsolute_inertiaToWeil (σ : inertiaSubgroup K) :
   (rfl)
 
 variable {K} in
+/-- The inclusion of inertia in the Weil group is compatible with conjugation by an element of the
+Weil group. -/
+@[simp]
+theorem inertiaToWeil_conjNormal (w : WeilGroup K) (σ : inertiaSubgroup K) :
+    inertiaToWeil K (MulAut.conjNormal (weilToAbsolute K w) σ) = w * inertiaToWeil K σ * w⁻¹ :=
+  injective_weilToAbsolute K (by simp)
+
+variable {K} in
 /-- An element of inertia has trivial degree in the Weil group. -/
 @[simp]
 theorem weilDegree_inertiaToWeil (σ : inertiaSubgroup K) : weilDegree K (inertiaToWeil K σ) = 1 :=
@@ -324,5 +351,64 @@ the kernel of the degree (`ker_weilDegree`). -/
 theorem range_inertiaToWeil :
     (inertiaToWeil K).range = (inertiaSubgroup K).comap (weilToAbsolute K) :=
   (Subgroup.inclusion_range _).trans (Subgroup.comap_subtype _ _).symm
+
+/-! ### Conjugation by the absolute Galois group -/
+
+/-- The image of the Weil group in the absolute Galois group is normal. -/
+instance normal_range_weilToAbsolute : (weilToAbsolute K).range.Normal :=
+  range_weilToAbsolute K ▸ localWeilGroup_normal K
+
+/-- **The action of `G_K` on its normal subgroup `W_K` by conjugation.** Elements of `G_K` outside
+`W_K` give automorphisms of `W_K` that need not be inner. The lemmas on `MonoidHom.conjNormal`
+compute it. -/
+abbrev weilConj : Field.absoluteGaloisGroup K →* MulAut (WeilGroup K) :=
+  (weilToAbsolute K).conjNormal (injective_weilToAbsolute K)
+
+variable {K}
+
+open scoped IsMulCommutative in
+/-- Conjugation by an element of `G_K` preserves the degree. Since inertia is the kernel of the
+degree, it acts trivially on `W_K / I_K`. -/
+@[simp]
+theorem weilDegree_weilConj (d : Field.absoluteGaloisGroup K) (w : WeilGroup K) :
+    weilDegree K (weilConj K d w) = weilDegree K w := by
+  rw [weilDegree_eq_iff, MonoidHom.apply_conjNormal, map_mul, map_mul, map_inv,
+    mul_inv_cancel_comm, restrictMaximalUnramifiedHom_weilToAbsolute]
+
+/-- The inverse of conjugation by an element of `G_K` preserves the degree. -/
+@[simp]
+theorem weilDegree_weilConj_symm (d : Field.absoluteGaloisGroup K) (w : WeilGroup K) :
+    weilDegree K ((weilConj K d).symm w) = weilDegree K w := by
+  rw [← weilDegree_weilConj d, MulEquiv.apply_symm_apply]
+
+/-- Conjugation by an element of `G_K` preserves inertia. -/
+@[simp]
+theorem weilConj_inertiaToWeil (d : Field.absoluteGaloisGroup K) (σ : inertiaSubgroup K) :
+    weilConj K d (inertiaToWeil K σ) = inertiaToWeil K (MulAut.conjNormal d σ) :=
+  injective_weilToAbsolute K (by simp)
+
+/-- The inverse of conjugation by an element of `G_K` preserves inertia. -/
+@[simp]
+theorem weilConj_symm_inertiaToWeil (d : Field.absoluteGaloisGroup K) (σ : inertiaSubgroup K) :
+    (weilConj K d).symm (inertiaToWeil K σ) =
+      inertiaToWeil K ((MulAut.conjNormal d).symm σ) := by
+  rw [MulEquiv.symm_apply_eq, weilConj_inertiaToWeil, MulEquiv.apply_symm_apply]
+
+/-! ### Decomposition by the degree -/
+
+/-- For `Φ` of degree one, the element `w Φ^(-deg w)` lies in inertia. -/
+theorem weilToAbsolute_mul_zpow_mem_inertiaSubgroup {Φ : WeilGroup K}
+    (hΦ : weilDegree K Φ = .ofAdd 1) (w : WeilGroup K) :
+    weilToAbsolute K (w * Φ ^ (-(weilDegree K w).toAdd)) ∈ inertiaSubgroup K := by
+  rw [← Subgroup.mem_comap, ← ker_weilDegree, MonoidHom.mem_ker, map_mul, map_zpow, hΦ]
+  simp [← ofAdd_zsmul]
+
+/-- **Decomposition by the degree**: for `Φ` of degree one, each element of the Weil group is
+`σ Φ ^ n` with `σ` in inertia and `n` its degree. -/
+theorem exists_eq_inertiaToWeil_mul_zpow {Φ : WeilGroup K} (hΦ : weilDegree K Φ = .ofAdd 1)
+    (w : WeilGroup K) :
+    ∃ σ : inertiaSubgroup K, w = inertiaToWeil K σ * Φ ^ (weilDegree K w).toAdd := by
+  refine ⟨⟨_, weilToAbsolute_mul_zpow_mem_inertiaSubgroup hΦ w⟩, injective_weilToAbsolute K ?_⟩
+  simp
 
 end TauCeti.ClassFieldTheory

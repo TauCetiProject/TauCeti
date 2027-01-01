@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Regularity under almost everywhere continuous maps, finite sums and absolute continuity
@@ -50,6 +51,8 @@ measures given only through a domination bound, such as the variation of a sum o
 
 * `MeasureTheory.Measure.InnerRegular.map_of_continuousOn`: pushforward of an inner regular
   measure along an almost everywhere measurable map continuous on a set of full measure.
+* `MeasureTheory.Measure.InnerRegular.of_map_of_isInducing`: a measure is inner regular if its
+  pushforward along a topologically inducing map is inner regular and carried by the range.
 * `MeasureTheory.Measure.AbsolutelyContinuous.innerRegularWRT`: transfer of inner regularity with
   respect to measurable approximating sets.
 * `MeasureTheory.Measure.AbsolutelyContinuous.outerRegular`,
@@ -61,19 +64,31 @@ measures given only through a domination bound, such as the variation of a sum o
 * `MeasureTheory.Measure.OuterRegular.finsetSum`, `MeasureTheory.Measure.WeaklyRegular.finsetSum`:
   a finite sum of outer (weakly) regular measures is outer (weakly) regular.
 * `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
+* `MeasureTheory.Measure.OuterRegular.exists_isOpen_superset_forall_measure_sdiff_inter_le`:
+  an open approximation with local bounds on the excess over a measurable hull.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
+* `MeasureTheory.Measure.le_of_forall_isCompact_subset`: domination of an inner regular measure
+  carried by `U` can be checked on compact subsets of `U`.
+* `MeasureTheory.Measure.OuterRegular.exists_isGδ_superset_measure_eq_zero`: a null set of an outer
+  regular measure is contained in a null `Gδ` set.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
   finite measure pulls back along an open embedding between Borel spaces.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.map_ofMul`: compact inner regularity on sets of
   finite measure transfers to `Additive α` for Borel spaces.
 * `MeasureTheory.NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq`: a null measurable set
   contains a σ-compact subset of full measure.
+* `IsSigmaCompact.exists_isCompact_subset_measure_ne_zero`: a σ-compact set of nonzero measure
+  contains a compact set of nonzero measure, for every measure.
+* `MeasureTheory.Measure.MutuallySingular.exists_isCompact_subset_isOpen`: mutually singular
+  measures are separated by a compact set and an open set containing it.
 * `MeasureTheory.Measure.dirac.innerRegular`: a Dirac measure is inner regular.
 * `MeasureTheory.Measure.dirac.regular`: a Dirac measure on a `T1` space is regular.
 * `Measurable.exists_isClosed_measure_compl_iUnion_le`: for a weakly regular finite measure, every
   atom `a ⁻¹' {i}` of a measurable label `a` into a finite type contains a closed set `F i`, with
   `μ (⋃ i, F i)ᶜ` arbitrarily small.
+* `MeasurableSet.exists_isClosed_isOpen_measureReal_sdiff_lt`: for a weakly regular measure, a
+  measurable set of finite measure lies between a closed and an open set of nearly the same measure.
 
 ## Provenance
 
@@ -116,6 +131,35 @@ protected theorem InnerRegular.map_of_continuousOn [TopologicalSpace α] {β : T
   exact ⟨hreg.map hf (fun _ ht ↦ hf.nullMeasurableSet_preimage ht)
     (fun _ hK ↦ hK.1.image_of_continuousOn (hcont.mono hK.2)) (fun _ ht ↦ ht)⟩
 
+/-- Inner regularity is reflected by a topologically inducing map `f` between Borel spaces whose
+range has full measure for the pushforward. The range of `f` need not be measurable. -/
+protected theorem InnerRegular.of_map_of_isInducing [TopologicalSpace α] [BorelSpace α]
+    {β : Type*} [MeasurableSpace β] [TopologicalSpace β] [BorelSpace β] {f : α → β}
+    (hf : Topology.IsInducing f) [(μ.map f).InnerRegular] (h : ∀ᵐ y ∂μ.map f, y ∈ range f) :
+    μ.InnerRegular where
+  innerRegular U hU r hr := by
+    have hmeas : Measurable f := hf.continuous.measurable
+    have hpre {s : Set α} (hs : MeasurableSet s) : ∃ t, MeasurableSet t ∧ f ⁻¹' t = s := by
+      rwa [BorelSpace.measurable_eq (X := α), ← hf.comap_borel,
+        ← BorelSpace.measurable_eq (X := β), MeasurableSpace.measurableSet_comap] at hs
+    obtain ⟨C, hC, rfl⟩ := hpre hU
+    -- Remove from `C` a measurable null set containing the complement of the range.
+    let N : Set β := toMeasurable (μ.map f) (range f)ᶜ
+    have hN : μ.map f N = 0 := (measure_toMeasurable _).trans (mem_ae_iff.1 h)
+    rw [← map_apply hmeas hC, ← measure_sdiff_null hN] at hr
+    obtain ⟨K, hKC, hK, hrK⟩ :=
+      (hC.diff (measurableSet_toMeasurable _ _)).exists_lt_isCompact hr
+    have hKrange : K ⊆ range f := fun y hy ↦ not_not.1 fun hy' ↦
+      (hKC hy).2 (subset_toMeasurable _ _ hy')
+    refine ⟨f ⁻¹' K, preimage_mono (hKC.trans sdiff_subset), hf.isCompact_preimage' hK hKrange,
+      hrK.trans_le ?_⟩
+    -- `K` need not be measurable, so compare it with a measurable cover of `f ⁻¹' K`.
+    obtain ⟨D, hD, hDK⟩ := hpre (measurableSet_toMeasurable μ (f ⁻¹' K))
+    calc μ.map f K ≤ μ.map f D := measure_mono fun y hy ↦ by
+          obtain ⟨x, rfl⟩ := hKrange hy
+          exact hDK.symm.subset (subset_toMeasurable _ _ hy)
+      _ = μ (f ⁻¹' K) := by rw [map_apply hmeas hD, hDK, measure_toMeasurable]
+
 /-- If two measures are inner regular for a property `p` of sets stable under binary unions, then
 so is their sum. The proof is adapted from Mathlib's `InnerRegular (μ + ν)` instance. -/
 theorem InnerRegularWRT.add {p q : Set α → Prop} (hp : ∀ s t, p s → p t → p (s ∪ t))
@@ -140,11 +184,60 @@ theorem InnerRegularWRT.add {p q : Set α → Prop} (hp : ∀ s t, p s → p t �
 
 variable [TopologicalSpace α]
 
+/-- Let `μ` be an outer regular measure. Consider a countable family of triples `(C n, W n, e n)`
+with `C n` of finite measure, `W n` open and `e n > 0`. The part of a set `A` in the
+union of the sets `C n ∩ W n` has an open neighborhood `U` such that, for every set `B`, the
+measure of the part of `U` in `B` outside the measurable hull of `A` is at most any common upper
+bound `b` of the numbers `e n` for which `W n` meets `B`. -/
+theorem OuterRegular.exists_isOpen_superset_forall_measure_sdiff_inter_le [OuterRegular μ]
+    {ι : Type*} [Countable ι] {C W : ι → Set α} {e : ι → ℝ≥0∞}
+    (hC : ∀ n, μ (C n) ≠ ∞) (hW : ∀ n, IsOpen (W n)) (he : ∀ n, e n ≠ 0)
+    (A : Set α) :
+    ∃ U, IsOpen U ∧ A ∩ ⋃ n, C n ∩ W n ⊆ U ∧ ∀ (B : Set α) (b : ℝ≥0∞),
+      (∀ n, (W n ∩ B).Nonempty → e n ≤ b) → μ ((U \ toMeasurable μ A) ∩ B) ≤ b := by
+  set H := toMeasurable μ A
+  obtain ⟨c, hc, hc₁⟩ := ENNReal.exists_pos_sum_of_countable' (ε := 1) one_ne_zero ι
+  -- open sets `V n` around `H ∩ C n` with small excess
+  choose V hHV hV _ hμV using fun n ↦ ((measurableSet_toMeasurable μ A).inter
+    (measurableSet_toMeasurable μ (C n))).exists_isOpen_sdiff_lt
+    (measure_ne_top_of_subset inter_subset_right (by rw [measure_toMeasurable]; exact hC n))
+    (mul_ne_zero (hc n).ne' (he n))
+  refine ⟨⋃ n, V n ∩ W n, isOpen_iUnion fun n ↦ (hV n).inter (hW n),
+    fun y ⟨hyA, hy⟩ ↦ ?_, fun B b hb ↦ ?_⟩
+  · obtain ⟨n, hyC, hyW⟩ := mem_iUnion.1 hy
+    exact mem_iUnion.2
+      ⟨n, hHV n ⟨subset_toMeasurable μ A hyA, subset_toMeasurable μ (C n) hyC⟩, hyW⟩
+  have hn (n : ι) : μ (((V n ∩ W n) \ H) ∩ B) ≤ c n * b := by
+    rcases (W n ∩ B).eq_empty_or_nonempty with hWB | hWB
+    · have hempty : ((V n ∩ W n) \ H) ∩ B = ∅ :=
+        subset_empty_iff.1 fun y hy ↦ hWB.subset ⟨hy.1.1.2, hy.2⟩
+      simp [hempty]
+    calc μ (((V n ∩ W n) \ H) ∩ B) ≤ μ (V n \ (H ∩ toMeasurable μ (C n))) :=
+          measure_mono fun y hy ↦ ⟨hy.1.1.1, fun h ↦ hy.1.2 h.1⟩
+      _ ≤ c n * e n := (hμV n).le
+      _ ≤ c n * b := by gcongr; exact hb n hWB
+  rw [iUnion_sdiff, iUnion_inter]
+  calc μ (⋃ n, ((V n ∩ W n) \ H) ∩ B) ≤ ∑' n, c n * b :=
+        (measure_iUnion_le _).trans (tsum_le_tsum hn)
+    _ ≤ b := by
+        rw [ENNReal.tsum_mul_right]
+        exact mul_le_of_le_one_left' hc₁.le
+
 /-- If `ν` is outer regular, then domination by `ν` can be checked on open sets. -/
 theorem OuterRegular.le_of_isOpen [OuterRegular ν] (h : ∀ U, IsOpen U → μ U ≤ ν U) : μ ≤ ν := by
   refine Measure.le_iff'.2 fun A ↦ ?_
   rw [A.measure_eq_iInf_isOpen ν]
   exact le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ (measure_mono hAU).trans (h U hU)
+
+/-- A null set for an outer regular measure is contained in a null `Gδ` set. -/
+theorem OuterRegular.exists_isGδ_superset_measure_eq_zero [OuterRegular μ] {s : Set α}
+    (hs : μ s = 0) : ∃ t, s ⊆ t ∧ IsGδ t ∧ μ t = 0 := by
+  choose U hsU hUo hU using fun n : ℕ =>
+    s.exists_isOpen_lt_of_lt (μ := μ) ((n : ℝ≥0∞) + 1)⁻¹ (by simp [hs])
+  refine ⟨⋂ n, U n, subset_iInter hsU, .iInter_of_isOpen hUo, ?_⟩
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_inv_nat_nhds_zero.comp
+    (Filter.tendsto_add_atTop_nat 1)) fun n => ?_) zero_le
+  simpa using (measure_mono (iInter_subset U n)).trans (hU n).le
 
 /-- The sum of two outer regular measures is outer regular. -/
 instance OuterRegular.add [OuterRegular μ] [OuterRegular ν] : OuterRegular (μ + ν) where
@@ -301,6 +394,27 @@ theorem regular [BorelSpace α] [R1Space α] [μ.Regular] (h : ν ≪ μ) : ν.R
 
 end MeasureTheory.Measure.AbsolutelyContinuous
 
+namespace MeasureTheory.Measure.MutuallySingular
+
+variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ ν : Measure α}
+
+/-- **Separating mutually singular measures.** If `ν ⟂ₘ μ`, with `ν` finite and inner regular for
+compact sets and `μ` outer regular, then for `ε₁ ε₂ ≠ 0` there are a compact `K` carrying all of
+the mass of `ν` up to `ε₁` and an open `U ⊇ K` with `μ U < ε₂`. -/
+theorem exists_isCompact_subset_isOpen [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop]
+    [μ.OuterRegular] (h : ν ⟂ₘ μ) {ε₁ ε₂ : ℝ≥0∞} (hε₁ : ε₁ ≠ 0) (hε₂ : ε₂ ≠ 0) :
+    ∃ K U : Set α, IsCompact K ∧ IsOpen U ∧ K ⊆ U ∧ ν univ < ν K + ε₁ ∧ μ U < ε₂ := by
+  obtain ⟨s, hs, hνs, hμs⟩ := h
+  obtain ⟨K, hKs, hKc, hνK⟩ := hs.compl.exists_isCompact_lt_add (μ := ν) (measure_ne_top _ _) hε₁
+  obtain ⟨U, hKU, hUo, hμU⟩ := K.exists_isOpen_lt_of_lt (μ := μ) ε₂
+    ((measure_mono_null hKs hμs).trans_lt (pos_iff_ne_zero.2 hε₂))
+  refine ⟨K, U, hKc, hUo, hKU, ?_, hμU⟩
+  calc ν univ ≤ ν s + ν sᶜ := measure_univ_le_add_compl s
+    _ = ν sᶜ := by rw [hνs, zero_add]
+    _ < ν K + ε₁ := hνK
+
+end MeasureTheory.Measure.MutuallySingular
+
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α]
@@ -332,7 +446,42 @@ theorem NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq [OpensMeasurableSpa
   refine ⟨t, htu.trans hus, isSigmaCompact_iUnion_of_isCompact _ fun p ↦ hK p.1 p.2, ?_⟩
   exact (ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 htu], hnull⟩).trans hsu
 
+/-- An inner regular measure `ν` carried by a set `U` is at most `ρ` as soon as `ν K ≤ ρ K` for
+every compact `K ⊆ U`. -/
+theorem Measure.le_of_forall_isCompact_subset {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
+    {ν ρ : Measure X} [ν.InnerRegular] {U : Set X} (hν : ν Uᶜ = 0)
+    (h : ∀ K ⊆ U, IsCompact K → ν K ≤ ρ K) : ν ≤ ρ := by
+  refine Measure.le_iff.2 fun s hs ↦ ?_
+  have hV : (toMeasurable ν Uᶜ)ᶜ ⊆ U := compl_subset_comm.1 (subset_toMeasurable ν Uᶜ)
+  have hνV : ν (toMeasurable ν Uᶜ)ᶜᶜ = 0 := by rwa [compl_compl, measure_toMeasurable]
+  rw [← measure_inter_conull hνV,
+    (hs.inter (measurableSet_toMeasurable ν Uᶜ).compl).measure_eq_iSup_isCompact]
+  exact iSup₂_le fun K hK ↦ iSup_le fun hKc ↦
+    (h K (hK.trans (inter_subset_right.trans hV)) hKc).trans
+      (measure_mono (hK.trans inter_subset_left))
+
 end MeasureTheory
+
+/-- A σ-compact set of nonzero measure contains a compact set of nonzero measure. The measure is
+arbitrary: no regularity is needed. -/
+theorem IsSigmaCompact.exists_isCompact_subset_measure_ne_zero {α : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] {μ : Measure α} {s : Set α} (hs : IsSigmaCompact s) (h : μ s ≠ 0) :
+    ∃ K ⊆ s, IsCompact K ∧ μ K ≠ 0 := by
+  obtain ⟨K, hK, rfl⟩ := hs
+  obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null h
+  exact ⟨K n, subset_iUnion K n, hK n, hn.ne'⟩
+
+/-- A measurable set of finite measure lies between a closed set and an open set of nearly the same
+measure, for a weakly regular measure. -/
+theorem MeasurableSet.exists_isClosed_isOpen_measureReal_sdiff_lt {X : Type*} [MeasurableSpace X]
+    [TopologicalSpace X] [OpensMeasurableSpace X] {μ : Measure X} [μ.WeaklyRegular] {A : Set X}
+    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) {η : ℝ} (hη : 0 < η) :
+    ∃ K U, IsClosed K ∧ IsOpen U ∧ K ⊆ A ∧ A ⊆ U ∧ μ.real (A \ K) < η ∧ μ.real (U \ A) < η := by
+  have hη' : ENNReal.ofReal η ≠ 0 := (ENNReal.ofReal_pos.2 hη).ne'
+  obtain ⟨K, hKA, hK, hAK⟩ := hA.exists_isClosed_sdiff_lt hμA hη'
+  obtain ⟨U, hAU, hU, -, hUA⟩ := hA.exists_isOpen_sdiff_lt hμA hη'
+  exact ⟨K, U, hK, hU, hKA, hAU, (ENNReal.lt_ofReal_iff_toReal_lt hAK.ne_top).1 hAK,
+    (ENNReal.lt_ofReal_iff_toReal_lt hUA.ne_top).1 hUA⟩
 
 namespace Measurable
 

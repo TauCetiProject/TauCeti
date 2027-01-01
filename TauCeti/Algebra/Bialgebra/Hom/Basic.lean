@@ -17,6 +17,7 @@ public import TauCeti.Algebra.TensorProduct.Ideal
 with the coercion `CoalgHom.ofClass`. `BialgHom.toCoalgHom_toLinearMap` identifies the linear map
 underlying that coalgebra morphism with the linear map underlying the bialgebra morphism; it
 complements Mathlib's `BialgHom.toAlgHom_toLinearMap`, which concerns the algebra morphism.
+`BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap` compares the two.
 
 `BialgHom.id_toRingHom` and `BialgHom.comp_toRingHom` identify the direct ring-homomorphism
 coercions of the identity and composition. They complement Mathlib's `BialgHom.id_toAlgHom`
@@ -32,6 +33,9 @@ in `ker f ⊗ A + A ⊗ ker f`
 homomorphism as vanishing under the bialgebra morphism.
 
 `Bialgebra.unitBialgHom_apply` evaluates Mathlib's unit bialgebra morphism as the structure map.
+The composite of the unit with the counit is the trivial morphism, and its composites with other
+bialgebra morphisms are trivial (`BialgHom.comp_unitBialgHom_comp_counitBialgHom`,
+`BialgHom.unitBialgHom_comp_counitBialgHom_comp`).
 `BialgHom.comulAlgHom_apply_map` evaluates the comultiplication at the image of a bialgebra
 morphism.
 
@@ -53,6 +57,8 @@ theorem id_toRingHom : (BialgHom.id R A : A →+* A) = RingHom.id A := rfl
 
 variable {R A}
 /-- Forget the coalgebra structure of bialgebra endomorphisms, preserving composition. -/
+-- Twisting modules by a group action needs the underlying algebra map by definition.
+@[expose]
 def toAlgHomMonoidHom : (A →ₐc[R] A) →* (A →ₐ[R] A) where
   toFun := BialgHom.toAlgHom
   map_one' := rfl
@@ -75,6 +81,13 @@ underlying the bialgebra morphism. -/
 theorem toCoalgHom_toLinearMap (f : A →ₐc[R] B) :
     ((f.toCoalgHom : A →ₗc[R] B) : A →ₗ[R] B) = f :=
   rfl
+
+/-- The linear maps underlying the coalgebra morphism and the algebra morphism of a bialgebra
+morphism are equal. -/
+theorem toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap (f : A →ₐc[R] B) :
+    f.toCoalgHom.toLinearMap = (f : A →ₐ[R] B).toLinearMap := by
+  rw [CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap, AlgHom.toLinearMap_eq_coe,
+    toAlgHom_toLinearMap]
 
 /-- The ring homomorphism underlying a composite of bialgebra morphisms is the composite
 of the underlying ring homomorphisms. -/
@@ -146,6 +159,30 @@ namespace BialgHom
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
   [Bialgebra R B]
+
+section Trivial
+
+variable {C : Type*} [Semiring C] [Bialgebra R C]
+
+/-- The composite of the trivial morphism `C → A` with a morphism `A → B` is trivial. -/
+@[simp]
+theorem comp_unitBialgHom_comp_counitBialgHom (f : A →ₐc[R] B) :
+    f.comp ((Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R C)) =
+      (Bialgebra.unitBialgHom R B).comp (Bialgebra.counitBialgHom R C) := by
+  -- There is only one morphism from `R` to a bialgebra.
+  rw [← comp_assoc]
+  exact congrArg (BialgHom.comp · _) ext_of_ring
+
+/-- The composite of a morphism `C → A` with the trivial morphism `A → B` is trivial. -/
+@[simp]
+theorem unitBialgHom_comp_counitBialgHom_comp (f : C →ₐc[R] A) :
+    ((Bialgebra.unitBialgHom R B).comp (Bialgebra.counitBialgHom R A)).comp f =
+      (Bialgebra.unitBialgHom R B).comp (Bialgebra.counitBialgHom R C) := by
+  -- There is only one morphism from a bialgebra to `R`.
+  rw [comp_assoc]
+  exact congrArg _ (Subsingleton.elim _ _)
+
+end Trivial
 
 /-- The comultiplication of `B` at `f a` is `(f ⊗ f) (Δ a)`. -/
 theorem comulAlgHom_apply_map (f : A →ₐc[R] B) (a : A) :

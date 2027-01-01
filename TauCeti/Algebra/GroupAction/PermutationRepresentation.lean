@@ -50,6 +50,8 @@ hypothesis as `faithfulSMul_of_normalClosure_eq_top`.
   bijection `e : α ≃ β`, such as an enumeration of `α`.
 * `Equiv.permutationRepresentation_apply`: it acts by `i ↦ e (g • e.symm i)`.
 * `Equiv.permutationRepresentation_injective`: it is injective when the action is faithful.
+* `Equiv.permutationRepresentation_surjective_iff`: it is surjective exactly when the action induces
+  every permutation of `α`.
 * `Equiv.permutationEmbedding`: the injection `G ↪ Equiv.Perm β`, with
   `Equiv.permutationEmbedding_apply` identifying its values.
 * `Equiv.permutationRepresentation_eq_conj` and
@@ -59,6 +61,8 @@ hypothesis as `faithfulSMul_of_normalClosure_eq_top`.
   given homomorphism `ρ : G →* Equiv.Perm β` recovers `ρ`.
 * `Equiv.card_filter_permutationRepresentation_apply_eq_self`: the permutation of `g` has as many
   fixed indices as `g` has fixed points.
+* `Equiv.range_permutationRepresentation`: the image of the representation is the group of
+  permutations induced by the action, read through the enumeration.
 * `Equiv.ker_permutationRepresentation`, `Equiv.comap_stabilizer_permutationRepresentation` and
   `Equiv.isPretransitive_range_permutationRepresentation_iff`: the kernel, the point stabilisers
   and the transitivity of the representation are those of the action.
@@ -97,6 +101,14 @@ the enumerated points fixes every point, hence is the identity. -/
 theorem permutationRepresentation_injective [FaithfulSMul G α] (e : α ≃ β) :
     Function.Injective (permutationRepresentation (G := G) e) :=
   (e.permCongrHom.toEquiv.comp_injective _).2 MulAction.toPerm_injective
+
+/-- **The representation is surjective exactly when the action induces every permutation** of
+`α`. -/
+@[simp]
+theorem permutationRepresentation_surjective_iff (e : α ≃ β) :
+    Function.Surjective (permutationRepresentation (G := G) e) ↔
+      Function.Surjective (MulAction.toPermHom G α) :=
+  e.permCongrHom.toEquiv.comp_surjective _
 
 /-- **`G` injects into `Equiv.Perm β`**, for an enumeration `e` of the points and a faithful
 action on them. A consumer wanting the isomorphism onto the image instead writes
@@ -146,6 +158,13 @@ theorem card_filter_permutationRepresentation_apply_eq_self [Fintype β] [Decida
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr (e.subtypeEquiv fun x ↦ by simp).symm
 
+/-- **The image of the representation is the group of permutations induced by the action**, read
+through the enumeration. -/
+theorem range_permutationRepresentation (e : α ≃ β) :
+    (permutationRepresentation (G := G) e).range =
+      (MulAction.toPermHom G α).range.map (Equiv.permCongrHom e).toMonoidHom := by
+  rw [permutationRepresentation, MonoidHom.range_comp]
+
 /-- **The kernel does not depend on the enumeration**: it is the kernel of the action. -/
 @[simp]
 theorem ker_permutationRepresentation (e : α ≃ β) :
@@ -167,7 +186,7 @@ theorem comap_stabilizer_permutationRepresentation (e : α ≃ β) (x : α) :
 theorem isPretransitive_range_permutationRepresentation_iff (e : α ≃ β) :
     MulAction.IsPretransitive (permutationRepresentation (G := G) e).range (β) ↔
       MulAction.IsPretransitive G α := by
-  rw [permutationRepresentation, MonoidHom.range_comp, Equiv.isPretransitive_map_permCongrHom_iff,
+  rw [range_permutationRepresentation, Equiv.isPretransitive_map_permCongrHom_iff,
     MulAction.isPretransitive_range_toPermHom_iff]
 
 /-- **A faithful representation has as many elements as `G`**, since it is injective. -/

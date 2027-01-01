@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Spectrum.Prime.Jacobson
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
+import TauCeti.RingTheory.Spectrum.Prime.GenericPoint
 
 /-!
 # Factoring through immersions after a schematic cover
@@ -34,6 +35,9 @@ checks that a morphism is an immersion over opens covering its range. With it, a
 immersion if the target has opens with affine preimages covering the source, on which the maps
 of functions are surjective (`AlgebraicGeometry.IsImmersion.of_surjective_appLE`).
 
+Over an affine open in which the source of an immersion is closed, all functions on the source lift
+(`Scheme.Hom.app_surjective_of_le_coborderRange`).
+
 The construction uses Mathlib's `Scheme.Hom.liftCoborder`, `IsOpenImmersion.lift`,
 `IsClosedImmersion.lift`, and the ideal-sheaf formula `Scheme.Hom.ker_comp`, through
 `Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant`.
@@ -54,6 +58,9 @@ For a Jacobson ring `R` which is not a field and a field `K` containing `R`, the
 (`TauCeti.AlgebraicGeometry.not_isImmersion_SpecMap_algebraMap`): the range of an immersion is
 locally closed, and a locally closed point of a Jacobson space is closed. An example is the generic
 point of `Spec R` for `R` a polynomial ring over a field.
+
+The residue-field points determine maps out of a reduced scheme even when the target is not
+separated (`AlgebraicGeometry.ext_of_forall_fromSpecResidueField_eq`).
 -/
 
 public section
@@ -222,6 +229,25 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
 
+universe u
+
+/-- Morphisms out of a reduced scheme agree if they agree at every residue-field point.
+The target need not be separated. -/
+theorem ext_of_forall_fromSpecResidueField_eq {X Y : Scheme.{u}} [IsReduced X] {f g : X ⟶ Y}
+    (h : ∀ x : X, X.fromSpecResidueField x ≫ f = X.fromSpecResidueField x ≫ g) : f = g := by
+  have hrange : Set.range (𝟙 X : X ⟶ X) ⊆ Set.range (Limits.equalizer.ι f g) := by
+    rintro _ ⟨x, rfl⟩
+    refine ⟨Limits.equalizer.lift (X.fromSpecResidueField x) (h x) default, ?_⟩
+    -- The point on the right is the image of `x` under the identity.
+    change _ = x
+    rw [← Scheme.Hom.comp_apply, Limits.equalizer.lift_ι, Scheme.fromSpecResidueField_apply]
+  obtain ⟨k, hk⟩ :=
+    Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset (𝟙 X) (Limits.equalizer.ι f g) hrange
+  calc
+    f = k ≫ Limits.equalizer.ι f g ≫ f := by rw [← Category.assoc, hk, Category.id_comp]
+    _ = k ≫ Limits.equalizer.ι f g ≫ g := by rw [Limits.equalizer.condition]
+    _ = g := by rw [← Category.assoc, hk, Category.id_comp]
+
 /-- Immersions are stable under precomposition with open immersions. -/
 instance IsImmersion.respectsLeft_isOpenImmersion :
     MorphismProperty.RespectsLeft @IsImmersion @IsOpenImmersion where
@@ -272,6 +298,26 @@ theorem AlgebraicGeometry.IsAffineOpen.preimage_of_isImmersion
   rw [← f.liftCoborder_ι, AlgebraicGeometry.Scheme.Hom.comp_preimage]
   exact hA.preimage f.liftCoborder
 
+/-- Let `i : X ⟶ Y` be an immersion and let `W` be an affine open of `Y` in which `X` is closed.
+Every function on `i⁻¹ W` is the pullback of a function on `W`. -/
+theorem AlgebraicGeometry.Scheme.Hom.app_surjective_of_le_coborderRange
+    {X Y : AlgebraicGeometry.Scheme} (i : X ⟶ Y) [AlgebraicGeometry.IsImmersion i] {W : Y.Opens}
+    (hWa : AlgebraicGeometry.IsAffineOpen W) (hW : W ≤ i.coborderRange) :
+    Function.Surjective (i.app W) := by
+  have hW' : W ≤ i.coborderRange.ι.opensRange := by
+    rwa [AlgebraicGeometry.Scheme.Opens.opensRange_ι]
+  have := i.coborderRange.ι.isIso_app W hW'
+  -- `i.app W` followed by restriction along an equality of opens is the pullback along the
+  -- inclusion and then along the closed immersion `i.liftCoborder`.
+  have h := AlgebraicGeometry.Scheme.Hom.congr_app i.liftCoborder_ι W
+  rw [AlgebraicGeometry.Scheme.Hom.comp_app] at h
+  intro b
+  obtain ⟨a, ha⟩ := i.liftCoborder.app_surjective _ (hWa.preimage_of_isOpenImmersion _ hW')
+    (X.presheaf.map (eqToHom (congrArg (· ⁻¹ᵁ W) i.liftCoborder_ι)).op b)
+  obtain ⟨c, rfl⟩ := (ConcreteCategory.bijective_of_isIso (i.coborderRange.ι.app W)).2 a
+  exact ⟨c, (ConcreteCategory.bijective_of_isIso (X.presheaf.map _)).1
+    ((ConcreteCategory.congr_hom h c).symm.trans ha)⟩
+
 /-- An immersion transfers a finite affine neighbourhood contained in its coborder from the
  target. The source neighbourhood can be chosen inside a prescribed open. -/
 theorem AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion
@@ -313,8 +359,7 @@ theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K]
       ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
   have hloc : IsLocallyClosed ({η} : Set (PrimeSpectrum R)) :=
     hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
-  exact Ring.ne_bot_of_isMaximal_of_not_isField
-    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
-      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR PrimeSpectrum.asIdeal_bot
+  exact PrimeSpectrum.not_isClosed_singleton_bot hR
+    (isClosed_singleton_of_isLocallyClosed_singleton hloc)
 
 end TauCeti.AlgebraicGeometry

@@ -38,7 +38,9 @@ that every member of `W^{1,p}_loc(M; F)` (`TauCeti.MemW1pLocM I p u`) has a weak
   representative, because over each of the countably many charts it does so by uniqueness.
 * `TauCeti.memW1pLocM_iff_exists_hasWeakMFDerivFun`: on such a manifold, `u ∈ W^{1,p}_loc(M; F)`
   exactly when `u` is locally `Lᵖ` and has a weak differential with locally `Lᵖ` chart
-  expressions.
+  expressions. For `p = 1` the weak differential suffices
+  (`TauCeti.memW1pLocM_one_iff_exists_hasWeakMFDerivFun`), since local integrability of the function
+  and of its derivative is part of the definition of a weak derivative.
 
 ## References
 
@@ -59,6 +61,11 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSp
   [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {u : M → F}
   {Du : (x : M) → TangentSpace I x →L[ℝ] F}
 
+/-- A function with a weak differential is in `W^{1,1}_loc(M; F)`. -/
+theorem HasWeakMFDerivFun.memW1pLocM_one [FiniteDimensional ℝ E] (hu : HasWeakMFDerivFun I u Du) :
+    MemW1pLocM I 1 u :=
+  memW1pLocM_iff.2 fun x ↦ (hasWeakMFDerivFun_iff.1 hu x).memW1pLoc_one
+
 variable [I.Boundaryless] {e e' : OpenPartialHomeomorph M H}
 
 omit [MeasureSpace E] in
@@ -77,6 +84,15 @@ theorem chartWeakMFDeriv_eq_chartTangentHom (u : M → F) (e : OpenPartialHomeom
   -- `TangentSpace 𝓘(ℝ, F) (u x)`, which is `F` only after unfolding, so `simp` cannot rewrite
   -- inside it and `rfl` closes the goal.
   rfl
+
+omit [MeasureSpace E] in
+/-- The coefficients of `Du` in a chart `e` of `M` and the preferred chart of a normed space, along
+any `u : M → F`, are the expression of `Du` in `e`. -/
+theorem chartTangentHom_chartAt_eq_chartWeakMFDeriv (u : M → F) (e : OpenPartialHomeomorph M H)
+    (Du : (x : M) → TangentSpace I x →L[ℝ] F) (y₀ : F) :
+    chartTangentHom I 𝓘(ℝ, F) e (chartAt F y₀) u Du = chartWeakMFDeriv I e Du := by
+  rw [chartAt_self_eq]
+  exact funext fun y ↦ (chartWeakMFDeriv_eq_chartTangentHom u e y).symm
 
 omit [MeasureSpace E] in
 /-- In the chart `e` of the `C¹` maximal atlas, the family `x ↦ D (e x) ∘ de_x` has the chart
@@ -269,5 +285,11 @@ theorem memW1pLocM_iff_exists_hasWeakMFDerivFun [SecondCountableTopology M] :
   obtain ⟨Du, hDu⟩ := hu.exists_hasWeakMFDerivFun
   exact ⟨hu.memLpLocM, Du, hDu, fun x ↦ hu.memLpLoc_chartWeakMFDeriv hDu
     (IsManifold.chart_mem_maximalAtlas x)⟩
+
+/-- On a second countable `C¹` manifold without boundary, `W^{1,1}_loc(M; F)` consists of the
+functions that have a weak differential. -/
+theorem memW1pLocM_one_iff_exists_hasWeakMFDerivFun [SecondCountableTopology M] :
+    MemW1pLocM I 1 u ↔ ∃ Du : (x : M) → TangentSpace I x →L[ℝ] F, HasWeakMFDerivFun I u Du :=
+  ⟨fun hu ↦ hu.exists_hasWeakMFDerivFun, fun ⟨_, h⟩ ↦ h.memW1pLocM_one⟩
 
 end TauCeti

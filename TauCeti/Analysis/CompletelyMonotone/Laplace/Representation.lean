@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
@@ -15,10 +17,15 @@ import Mathlib.Probability.Moments.MGFAnalytic
 -- Non-public: `Measure.ext_of_forall_integral_exp_neg_natCast_mul_eq` supplies the
 -- Laplace-determinacy step in the uniqueness proof.
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
+-- Non-public: `mgf_tilted_mul` gives the transform of an exponentially tilted measure.
+import TauCeti.Probability.Moments.Tilted.Basic
 -- Non-public: Markov's inequality supplies the Laplace tail bound.
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 -- Non-public: an integrable function of norm at least one forces a finite measure.
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+-- Non-public: finitely many finite measures are tight, for the early terms of a sequence.
+import TauCeti.MeasureTheory.Measure.Tight.Basic
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Laplace representations for completely monotone functions
@@ -31,9 +38,13 @@ on `[0, ∞)`, and its possibly infinite-measure counterpart on `(0, ∞)`.
 
 * `TauCeti.laplaceTransform`: the Laplace transform of a measure on `ℝ≥0`, with its algebraic
   API and the bridge `TauCeti.laplaceTransform_eq_mgf` to Mathlib's moment-generating function.
+* `TauCeti.laplaceTransform_tilted`: the transform of the tilted measure `μ.tilted (-a ·)` is
+  `t ↦ laplaceTransform μ (a + t) / laplaceTransform μ a`.
 * `TauCeti.measure_compl_closedBall_le_sub_laplaceTransform_div`: a Markov tail bound, controlling
   the mass a finite measure puts far from the origin by the gap between its total mass and its
   Laplace transform at a positive parameter.
+* `TauCeti.isTightMeasureSet_range_of_eventually_sub_laplaceTransform_le`: a sequence of finite
+  measures whose Laplace gaps are eventually small at small positive parameters is tight.
 * `TauCeti.RepresentsLaplace`: the predicate that a finite measure represents a function by its
   Laplace transform on `[0, ∞)`, with `congr`/`add`/`smul`/`unique` API.
 * `TauCeti.representsLaplace_laplaceTransformENN`: every finite measure on `ℝ≥0` is represented
@@ -44,6 +55,8 @@ on `[0, ∞)`, and its possibly infinite-measure counterpart on `(0, ∞)`.
 * `TauCeti.isContinuousCompletelyMonotoneOnIoi_laplaceTransform`,
   `TauCeti.isCompletelyMonotone_laplaceTransform_of_moments`: the easy direction of the
   representation theorem, in the closed-half-line and all-moments forms.
+* `TauCeti.isContinuousCompletelyMonotoneOnIoi_integral_exp_neg_mul`: the same for a mixture of
+  decaying exponentials with a random rate on any finite measure space.
 * `TauCeti.Measure.ext_of_forall_laplaceTransform_natCast_eq`: finite measures are determined
   by their Laplace transforms at the natural numbers.
 
@@ -115,6 +128,14 @@ lemma laplaceTransform_nonneg (μ : Measure ℝ≥0) (t : ℝ) :
   rw [laplaceTransform_eq_mgf]
   exact mgf_nonneg
 
+/-- The Laplace transform does not increase to the right of a parameter at which the exponential
+kernel is integrable. -/
+lemma laplaceTransform_anti {μ : Measure ℝ≥0} {s t : ℝ}
+    (hs : Integrable (fun p : ℝ≥0 => Real.exp (-(s * (p : ℝ)))) μ) (hst : s ≤ t) :
+    laplaceTransform μ t ≤ laplaceTransform μ s :=
+  integral_mono_of_nonneg (.of_forall fun _ => (Real.exp_pos _).le) hs
+    (.of_forall fun p => by simpa only [neg_mul] using p.exp_neg_mul_antitone hst)
+
 /-- Additivity of the Laplace transform in the measure, wherever the kernel is integrable
 against both summands. -/
 lemma laplaceTransform_add_measure (μ ν : Measure ℝ≥0) {t : ℝ}
@@ -139,6 +160,17 @@ lemma laplaceTransform_dirac (x₀ : ℝ≥0) (t : ℝ) :
     laplaceTransform (Measure.dirac x₀) t = Real.exp (-(t * (x₀ : ℝ))) := by
   rw [laplaceTransform_eq_mgf, mgf_dirac', mul_neg]
 
+/-- Tilting by `e^{-ap}` shifts the Laplace transform by `a` and normalizes it at `0`. -/
+@[simp]
+theorem laplaceTransform_tilted (μ : Measure ℝ≥0) (a t : ℝ) :
+    laplaceTransform (μ.tilted fun p ↦ -(a * p)) t =
+      laplaceTransform μ (a + t) / laplaceTransform μ a := by
+  -- This is `TauCeti.mgf_tilted_mul` through `TauCeti.laplaceTransform_eq_mgf`.
+  have h : (fun p : ℝ≥0 ↦ -(a * p)) = (a * (fun p : ℝ≥0 ↦ -(p : ℝ)) ·) := by
+    ext p
+    ring
+  rw [h, laplaceTransform_eq_mgf, laplaceTransform_eq_mgf, mgf_tilted_mul]
+
 /-! ## A Markov tail bound through the Laplace transform -/
 
 /-- The bounded coordinate `p ↦ 1 - e^{-xp}` integrates, against a finite measure, to the gap
@@ -156,6 +188,19 @@ private lemma lintegral_ofReal_one_sub_exp_neg_mul (μ : Measure ℝ≥0) [IsFin
   rw [← ofReal_integral_eq_lintegral_ofReal hint hnonneg,
     integral_sub (integrable_const (1 : ℝ)) hexp, ← laplaceTransform_apply]
   simp
+
+/-- At a positive parameter the Laplace transform is strictly less than the total mass if the
+finite measure gives positive mass to the complement of zero. -/
+lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_measureReal_univ
+    (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ} (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
+    laplaceTransform μ t < μ.real univ := by
+  have hpos : μ (Ioi (0 : ℝ≥0)) ≠ 0 := by
+    rw [← bot_eq_zero (α := ℝ≥0), Ioi_bot, bot_eq_zero]
+    exact hμ.ne'
+  rw [laplaceTransform_eq_mgf, ← Pi.neg_def ((↑) : ℝ≥0 → ℝ), mgf_neg]
+  exact mgf_lt_measureReal_univ_of_nonneg_of_neg
+    (ae_of_all _ fun p ↦ p.coe_nonneg)
+    (by simpa only [Ioi, NNReal.coe_pos] using hpos) (neg_neg_of_pos ht)
 
 /-- **A Markov tail bound through the Laplace transform.** For a finite measure on `ℝ≥0` and
 positive parameters `x` and `R`, the mass outside the closed ball of radius `R` is at most the
@@ -197,6 +242,45 @@ theorem measure_compl_closedBall_le_sub_laplaceTransform_div
       rw [lintegral_ofReal_one_sub_exp_neg_mul μ hx.le]
     _ = ENNReal.ofReal ((μ.real univ - laplaceTransform μ x) / c) :=
       (ENNReal.ofReal_div_of_pos hc_pos).symm
+
+/-- **Tightness from small Laplace gaps.** A sequence of finite measures on `ℝ≥0` is tight if,
+for every `η > 0`, some positive parameter `x` makes the Laplace gap
+`(μ n).real univ - laplaceTransform (μ n) x` at most `η` for all large `n`.
+
+The Markov bound `TauCeti.measure_compl_closedBall_le_sub_laplaceTransform_div` controls the late
+terms outside one closed ball, and `TauCeti.isTightMeasureSet_range_of_finite` handles the
+finitely many early terms. -/
+theorem isTightMeasureSet_range_of_eventually_sub_laplaceTransform_le {μ : ℕ → Measure ℝ≥0}
+    [∀ n, IsFiniteMeasure (μ n)]
+    (h : ∀ η > 0, ∃ x > 0, ∀ᶠ n in atTop, (μ n).real univ - laplaceTransform (μ n) x ≤ η) :
+    IsTightMeasureSet (range μ) := by
+  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε hε ↦ ?_
+  obtain ⟨η, -, hη, hηε⟩ := ENNReal.lt_iff_exists_real_btwn.mp hε
+  rw [ENNReal.ofReal_pos] at hη
+  -- Beyond `N`, the Laplace gap at `x` is at most `η / 2`.
+  obtain ⟨x, hx, hgap⟩ := h (η / 2) (by positivity)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp hgap
+  -- The first `N` measures form a finite, hence tight, set.
+  obtain ⟨K, hK, hKμ⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mp
+    (isTightMeasureSet_range_of_finite fun n : Fin N ↦ μ n) ε hε
+  -- Beyond `N`, the Markov bound at the radius `R` where `1 - e^{-xR} = 1 / 2` applies.
+  set R := Real.log 2 / x with hR_def
+  have hR : 1 - Real.exp (-(x * R)) = 1 / 2 := by
+    rw [hR_def, mul_div_cancel₀ _ hx.ne', Real.exp_neg, Real.exp_log two_pos]
+    norm_num
+  refine ⟨K ∪ Metric.closedBall 0 R, hK.union (isCompact_closedBall _ _), ?_⟩
+  rintro _ ⟨n, rfl⟩
+  rcases lt_or_ge n N with hn | hn
+  · exact (measure_mono (compl_subset_compl.mpr subset_union_left)).trans
+      (hKμ _ ⟨⟨n, hn⟩, rfl⟩)
+  · refine (measure_mono (compl_subset_compl.mpr subset_union_right)).trans <|
+      (measure_compl_closedBall_le_sub_laplaceTransform_div (μ n) hx
+        (div_pos (Real.log_pos one_lt_two) hx)).trans <| le_trans ?_ hηε.le
+    rw [hR]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have := hN n hn
+    rw [div_le_iff₀ (by norm_num)]
+    linarith
 
 /-! ## Easy direction: finite measures give completely monotone Laplace transforms -/
 
@@ -487,6 +571,19 @@ theorem isContinuousCompletelyMonotoneOnIoi_laplaceTransform
   isContinuousCompletelyMonotoneOnIoi_iff.mpr
     ⟨continuousOn_Ici_laplaceTransform μ,
       isCompletelyMonotoneOnIoi_laplaceTransform μ fun _ ht => integrable_exp_neg_mul μ ht.le⟩
+
+/-- A mixture of the exponentials `t ↦ exp (-(t * r))` with a nonnegative random rate `r` is
+completely monotone on the closed half-line: it is the Laplace transform of the law of `r`. -/
+theorem isContinuousCompletelyMonotoneOnIoi_integral_exp_neg_mul {α : Type*}
+    {mα : MeasurableSpace α} {μ : Measure α} [IsFiniteMeasure μ] {r : α → ℝ}
+    (hr : AEMeasurable r μ) (h0 : 0 ≤ᵐ[μ] r) :
+    IsContinuousCompletelyMonotoneOnIoi fun t ↦ ∫ x, Real.exp (-(t * r x)) ∂μ := by
+  refine (isContinuousCompletelyMonotoneOnIoi_laplaceTransform
+    (μ.map fun x ↦ (r x).toNNReal)).congr fun t _ ↦ ?_
+  rw [laplaceTransform_apply, integral_map hr.real_toNNReal
+    (by fun_prop : Continuous fun y : ℝ≥0 ↦ Real.exp (-(t * (y : ℝ)))).aestronglyMeasurable]
+  refine integral_congr_ae (h0.mono fun x hx ↦ ?_)
+  simp only [Real.coe_toNNReal _ hx]
 
 /-- Strong easy direction: with all moments finite, the Laplace transform satisfies the existing
 `IsCompletelyMonotone` predicate using derivatives within `[0, ∞)`. -/

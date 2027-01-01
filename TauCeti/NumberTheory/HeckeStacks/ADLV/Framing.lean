@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
+public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Change of framing for affine Deligne–Lusztig point loci
@@ -26,11 +28,15 @@ carries the locus for `b` onto the locus for `h * b * (σ h)⁻¹`.
 * `TauCeti.ADLV.affineDeligneLusztigSubMulAction`: the `σ`-centralizer of `b`, the stabilizer of
   `b` under twisted conjugation, preserves the locus for `b`. For the loop group of a reductive
   group with Frobenius this is the action of `J_b(F)` on `X_w(b)`.
+* `TauCeti.ADLV.mem_stabilizer_iff_of_coe_eq`: an element `j` of the `σ`-centralizer of `b` fixes
+  the point `gI` of the locus exactly when `g⁻¹ * j * g ∈ I`.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_nonempty`: if a homomorphism `κ` intertwines `σ`
   with `τ` and kills `I`, then a nonempty locus forces `κ b` and `κ w` to be `τ`-twisted
   conjugate. For commutative targets this says that `κ b` and `κ w` have the same image in the
   `τ`-coinvariants; applied to the Kottwitz homomorphism it is the Kottwitz obstruction to
   nonemptiness.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_mk_eq_mk`: the locus is nonempty if `b` is
+  `σ`-conjugate to `w`.
 
 ## References
 
@@ -90,6 +96,14 @@ def twistedConjEquiv (σ : H →* H) (I : Subgroup H) (b w h : H) :
     ((twistedConjEquiv σ I b w h).symm q : H ⧸ I) = h⁻¹ • (q : H ⧸ I) :=
   (rfl)
 
+/-- Replacing `b` by its `σ`-conjugate `h * b * (σ h)⁻¹` conjugates the permutation
+`gI ↦ bσ(g)I` by left multiplication by `h`. -/
+@[simp] theorem twistedTranslation_twistedConj_smul (σ : H ≃* H) {I : Subgroup H}
+    (hI : I.map (σ : H →* H) = I) (b h : H) (q : H ⧸ I) :
+    twistedTranslation σ hI (h * b * (σ h)⁻¹) (h • q) = h • twistedTranslation σ hI b q := by
+  induction q using QuotientGroup.induction_on with | _ g
+  simp [mul_assoc]
+
 /-- An element of the `σ`-centralizer of `b`, the stabilizer of `b` under twisted conjugation,
 preserves the point locus for `b` under left multiplication. -/
 theorem smul_mem_affineDeligneLusztigPoints_iff_of_mem_stabilizer {σ : H →* H}
@@ -118,6 +132,16 @@ def affineDeligneLusztigSubMulAction (σ : H →* H) (I : Subgroup H) (b w : H) 
       affineDeligneLusztigPoints σ I b w :=
   (rfl)
 
+/-- An element `j` of the `σ`-centralizer of `b` fixes the point `gI` exactly when
+`g⁻¹ * j * g ∈ I`. -/
+theorem mem_stabilizer_iff_of_coe_eq {σ : H →* H} {I : Subgroup H} {b w g : H}
+    {p : affineDeligneLusztigSubMulAction σ I b w} (hp : (p : H ⧸ I) = g)
+    {j : @MulAction.stabilizer H H _ σ.twistedConjAction b} :
+    j ∈ MulAction.stabilizer (@MulAction.stabilizer H H _ σ.twistedConjAction b) p ↔
+      g⁻¹ * j * g ∈ I := by
+  rw [SubMulAction.stabilizer_of_subMul, hp, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
+    smul_quotientGroup_mk_eq_self_iff]
+
 /-- If a homomorphism `κ` intertwines `σ` with `τ` and kills `I`, then a nonempty point locus
 forces `κ w` to be a `τ`-twisted conjugate of `κ b`. For a commutative target this says that
 `κ b` and `κ w` agree in the `τ`-coinvariants; for the Kottwitz homomorphism it is the Kottwitz
@@ -132,5 +156,14 @@ theorem exists_twistedConjugate_eq_of_nonempty {A : Type*} [Group A] {σ : H →
   refine ⟨κ g, ?_⟩
   rw [← MonoidHom.map_twistedConjugate κ hκ, hxy]
   simp [(MonoidHom.mem_ker).mp (hI hx), (MonoidHom.mem_ker).mp (hI hy)]
+
+/-- If `b` is `σ`-conjugate to `w`, the point locus for `b` and `w` is nonempty. -/
+theorem affineDeligneLusztigPoints_nonempty_of_mk_eq_mk {σ : H →* H} {I : Subgroup H} {b w : H}
+    (hb : MonoidHom.TwistedConjClasses.mk σ b = MonoidHom.TwistedConjClasses.mk σ w) :
+    (affineDeligneLusztigPoints σ I b w).Nonempty := by
+  obtain ⟨g, hg⟩ := MonoidHom.TwistedConjClasses.mk_eq_mk_iff.mp hb.symm
+  refine ⟨((g⁻¹ : H) : H ⧸ I), mem_affineDeligneLusztigPoints_iff.mpr ⟨g⁻¹, ?_, rfl⟩⟩
+  rw [MonoidHom.twistedConjugate_apply, inv_inv, map_inv, hg]
+  exact DoubleCoset.mem_doubleCoset_self I I w
 
 end TauCeti.ADLV

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Support
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
-import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Envelope
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
@@ -46,19 +45,30 @@ variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
 
 include hι in
 /-- Each labelled socle lies in the costandard submodule of its envelope. -/
-theorem socle_comp_eq_zero_of_not_le [Preorder I] (i j : I) (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
+theorem socle_comp_eq_zero_of_not_le [r : LE I] [Std.Refl r.le] (i j : I)
+    (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
     ι i ≫ f = 0 :=
-  (hι j).hom_eq_zero_of_not_iso (fun e ↦ hj (D.distinct i j e).ge) _
+  socle_comp_eq_zero_of_not_le_of_distinct D.distinct hι i (Std.Refl.refl i) j hj f
 
-include hι in
-/-- The projective support of a costandard is contained in the lower set of its label. -/
-theorem supportedOn_costandard [r : LE I] [∀ i, Injective (E i)] (i : I) :
+/-- The costandard at `i` is supported on the labels at most `i` if the ambient modules
+at excluded labels are injective and contain their labelled simples. -/
+theorem supportedOn_costandard_of_mono [LE I] (i : I)
+    (hu : ∀ j, ¬ j ≤ i → ∃ u : D.L j ⟶ E j, Mono u)
+    (hE : ∀ j, ¬ j ≤ i → Injective (E j)) :
     D.supportedOn {j | j ≤ i} (costandard E i) := by
   refine (D.supportedOn_iff _ _).mpr fun j hj f ↦ ?_
   by_contra hf
-  obtain ⟨g, hg⟩ :=
-    ((D.cover j).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono (hι j)).mp ⟨f, hf⟩
+  obtain ⟨u, hmono⟩ := hu j hj
+  have := hE j hj
+  obtain ⟨g, hg⟩ := (D.cover j).isEssentialEpi.exists_ne_zero_of_mono u ⟨f, hf⟩
   exact hg (costandard_hom_eq_zero E i j hj g)
+
+include hι in
+/-- For a family of injective envelopes the projective support of a costandard is contained
+in the lower set of its label. -/
+theorem supportedOn_costandard [r : LE I] [∀ i, Injective (E i)] (i : I) :
+    D.supportedOn {j | r.le j i} (costandard E i) :=
+  supportedOn_costandard_of_mono i (fun j _ ↦ ⟨ι j, (hι j).mono⟩) (fun _ _ ↦ inferInstance)
 
 variable [r : LE I]
 

@@ -22,7 +22,9 @@ identifies the cohomology `Hⁿ(f(Y), M)` of the open subset `f(Y)` of `X` with 
 
 * `AlgebraicGeometry.Scheme.Modules.cohomologyOnOpensRangeNatIso`: the comparison
   `Hⁿ(f(Y), M) ≅ Hⁿ(Y, M|_Y)`, natural in `M`, and `cohomologyOnOpensRangeIso` its component at
-  a single sheaf of modules.
+  a single sheaf of modules;
+* `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomologyOn_iff`: for an open subset `U`,
+  `Hⁿ(U, M)` vanishes exactly when the cohomology of the pullback of `M` to `U` does.
 -/
 
 public section
@@ -77,7 +79,7 @@ def cohomologyOnOpensRangeNatIso (n : ℕ) :
       (SheafOfModules.toSheaf X.ringCatSheaf ⋙ J.overPullback AddCommGrpCat.{u} f.opensRange)
       ((CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoFunctorH (J.over f.opensRange) n
         (isTerminalTop.isTerminalObj e.inverse)).symm ≪≫
-      (CategoryTheory.cohomologyPresheafEvaluationIsoSheafCongr (J.over f.opensRange)
+      ((J.over f.opensRange).cohomologyPresheafEvaluationIsoSheafCongr
         (Opens.grothendieckTopology Y) e n ⊤).symm) ≪≫
     Functor.isoWhiskerRight (overPullbackSheafCongrIsoRestrict f)
       (CategoryTheory.Sheaf.cohomologyPresheafFunctor (Opens.grothendieckTopology Y) n ⋙
@@ -94,6 +96,16 @@ cohomology of the restriction of `M` along `f`. -/
 def cohomologyOnOpensRangeIso (n : ℕ) :
     cohomologyOn M n f.opensRange ≅ AddCommGrpCat.of (Cohomology (M.restrict f) n) :=
   (cohomologyOnOpensRangeNatIso f n).app M
+
+/-- The cohomology of `M` over an open subset `U` vanishes exactly when the cohomology of the
+pullback of `M` to `U` does. -/
+theorem subsingleton_cohomologyOn_iff (U : X.Opens) (n : ℕ) :
+    Subsingleton (cohomologyOn M n U) ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback U.ι).obj M) n) := by
+  have e := cohomologyOnOpensRangeIso U.ι M n
+  rw [Scheme.Opens.opensRange_ι] at e
+  exact e.addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.trans
+    (subsingleton_cohomology_congr ((Scheme.Modules.restrictFunctorIsoPullback U.ι).app M) n)
 
 end AlgebraicGeometry.Scheme.Modules
 

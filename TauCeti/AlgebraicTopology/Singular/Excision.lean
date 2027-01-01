@@ -697,7 +697,7 @@ private def prodSubspaceSwap :
       ↥(CartesianMonoidalCategory.fst X Y ⁻¹' A ∪ CartesianMonoidalCategory.snd X Y ⁻¹' B) :=
   (Homeomorph.prodComm Y X).subtype fun p ↦ by
     -- Both sides say that the first coordinate lies in `B` or the second lies in `A`.
-    rw [prodSubspace, range_ofSubset_map, range_ofSubset_map]
+    rw [prodSubspace_ofSubset]
     exact Or.comm
 
 /-- The isomorphism of pairs `(B × X ∪ Y × A, Y × A) ≅ (A × Y ∪ X × B, A × Y)` exchanging the

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 public import Mathlib.Topology.MetricSpace.Thickening
@@ -12,6 +13,7 @@ public import TauCeti.Topology.Order.Sublevel
 
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Group.Uniform
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Bounded perturbations of proper maps
@@ -19,6 +21,8 @@ import Mathlib.Analysis.Normed.Group.Uniform
 A continuous map at uniformly bounded distance from a proper map into a proper metric space
 is proper. For example, a uniformly small smooth perturbation of a proper real-valued
 exhaustion function remains proper. The source needs no metric or separation assumptions.
+Likewise a continuous self-map `f` of a proper normed group with `f x - x = o(‖x‖)` at infinity is
+proper (`TauCeti.isProperMap_of_isLittleO_sub_id`).
 Conversely, a proper map into a proper metric space has bounded range exactly when its source is
 compact (`IsProperMap.isBounded_range_iff_compactSpace`), so on a noncompact space a bounded
 function is never an exhaustion.
@@ -61,6 +65,15 @@ theorem _root_.IsProperMap.of_dist_le {X Y : Type*} [TopologicalSpace X] [Metric
     (hK.isClosed.preimage hg) ?_
   intro x hx
   exact Metric.mem_cthickening_of_dist_le (f x) (g x) C K hx (hfg x)
+
+/-- A continuous self-map of a proper normed group whose distance to the identity is of smaller
+order than the norm at infinity is proper. -/
+theorem isProperMap_of_isLittleO_sub_id {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
+    {f : E → E} (hf : Continuous f)
+    (ho : (fun x ↦ f x - x) =o[Filter.cocompact E] fun x ↦ x) : IsProperMap f := by
+  rw [isProperMap_iff_tendsto_cocompact, ← Metric.cobounded_eq_cocompact]
+  rw [← Metric.cobounded_eq_cocompact] at ho
+  exact ⟨hf, tendsto_cobounded_of_isLittleO_sub ho.norm_right⟩
 
 /-- A proper map into a proper pseudometric space has bounded range exactly when its source is
 compact: a bounded range has compact closure, whose inverse image is the whole source, and the

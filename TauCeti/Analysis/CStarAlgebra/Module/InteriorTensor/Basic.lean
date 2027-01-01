@@ -29,6 +29,8 @@ identified in the completion, which is Hausdorff.
   `A`-module, built from `TauCeti.InteriorTensor.core` (`PosSemidefCStarModule.Core`).
 * `TauCeti.InteriorTensorProduct E φ`: its completion, a Hilbert `A`-module (`CStarModule A`,
   `CompleteSpace`).
+* `TauCeti.InteriorTensorProduct.instModuleMulOpposite`: over a unital C⋆-algebra `C`, an
+  interior tensor product with a right Hilbert `C`-module is a right `C`-module.
 * `TauCeti.InteriorTensorProduct.ofTensor : E ⊗[ℂ] F →ₗ[ℂ] E ⊗_B F` and `tmul`, with
   `inner_ofTensor_ofTensor`, `inner_tmul_tmul`, `smul_ofTensor`, `coeff_smul_tmul`.
 * `TauCeti.InteriorTensorProduct.op_smul_tmul`: the balancing identity
@@ -38,6 +40,10 @@ identified in the completion, which is Hausdorff.
 * `TauCeti.InteriorTensorProduct.induction_on`, `TauCeti.InteriorTensorProduct.ext`: closed
   properties and continuous (semi)linear maps out of `E ⊗_B F` are determined on the algebraic
   tensor product, respectively on the elementary tensors.
+* `TauCeti.InteriorTensorProduct.norm_tmul_le`: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖`, for complete `F`.
+* `TauCeti.InteriorTensorProduct.tmulRight E φ y`: the continuous linear map `x ↦ x ⊗ y`.
+* `TauCeti.InteriorTensorProduct.ext_tmul_tmul`: continuous (semi)linear maps out of an iterated
+  interior tensor product `(E ⊗_B M) ⊗_C F` are determined on the elementary tensors `x ⊗ m ⊗ y`.
 * `TauCeti.InteriorTensorProduct.liftCLM`: the universal property of the completion, extending a
   continuous (semi)linear map on `Pre E φ` to `E ⊗_B F`, without changing its operator norm
   (`norm_liftCLM`).
@@ -255,6 +261,14 @@ noncomputable instance instSMul : SMul A (InteriorTensorProduct E φ) :=
 noncomputable instance instCStarModule : CStarModule A (InteriorTensorProduct E φ) :=
   inferInstanceAs (CStarModule A (Completion (Pre E φ)))
 
+/-- Over a unital C⋆-algebra `C`, the interior tensor product `E ⊗_B G` with a right Hilbert
+`C`-module `G` is a right `C`-module. This is `CStarModule.module`. It is an instance for right
+modules only, so that for `C = ℂ` it does not compete with the complex vector space structure. -/
+noncomputable instance instModuleMulOpposite {C G : Type*} [CStarAlgebra C] [PartialOrder C]
+    [StarOrderedRing C] [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul Cᵐᵒᵖ G] [CStarModule Cᵐᵒᵖ G]
+    (ψ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ G G) : Module Cᵐᵒᵖ (InteriorTensorProduct E ψ) :=
+  CStarModule.module Cᵐᵒᵖ (InteriorTensorProduct E ψ)
+
 /-- The algebraic tensor product `E ⊗[ℂ] F` mapped into the interior tensor product. -/
 noncomputable def ofTensor : E ⊗[ℂ] F →ₗ[ℂ] InteriorTensorProduct E φ :=
   (Completion.toComplₗᵢ (𝕜 := ℂ) (E := Pre E φ)).toLinearMap ∘ₗ
@@ -395,6 +409,45 @@ theorem ext {R G : Type*} [Semiring R] {σ : ℂ →+* R} [TopologicalSpace G] [
   ContinuousLinearMap.ext_on
     (Submodule.dense_iff_topologicalClosure_eq_top.2 (topologicalClosure_span_range_tmul E φ))
     (by rintro _ ⟨⟨x, y⟩, rfl⟩; exact h x y)
+
+section Norm
+
+variable [CompleteSpace F]
+
+/-- The norm of an elementary tensor: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖`. -/
+theorem norm_tmul_le (x : E) (y : F) : ‖tmul E φ x y‖ ≤ ‖x‖ * ‖y‖ := by
+  refine le_of_sq_le_sq ?_ (by positivity)
+  rw [CStarModule.norm_sq_eq A, inner_tmul_tmul]
+  refine (AdjointableMap.norm_inner_starHom_apply_le φ _ y y).trans_eq ?_
+  rw [MulOpposite.norm_unop, ← CStarModule.norm_sq_eq Bᵐᵒᵖ]
+  ring
+
+variable (E φ) in
+/-- The continuous linear map `x ↦ x ⊗ y` from `E` to `E ⊗_B F` given by a vector `y : F`. -/
+noncomputable def tmulRight (y : F) : E →L[ℂ] InteriorTensorProduct E φ :=
+  LinearMap.mkContinuous
+    { toFun x := tmul E φ x y
+      map_add' x x' := add_tmul x x' y
+      map_smul' c x := (smul_tmul' c x y).symm } ‖y‖
+    fun x ↦ (norm_tmul_le x y).trans_eq (mul_comm _ _)
+
+@[simp]
+theorem tmulRight_apply (x : E) (y : F) : tmulRight E φ y x = tmul E φ x y := (rfl)
+
+/-- Two continuous (semi)linear maps out of an iterated interior tensor product `(E ⊗_B M) ⊗_C F`
+agree once they agree on the elementary tensors `x ⊗ m ⊗ y`. -/
+theorem ext_tmul_tmul {C M R G : Type*} [NonUnitalCStarAlgebra C] [PartialOrder C]
+    [StarOrderedRing C] [NormedAddCommGroup M] [NormedSpace ℂ M] [SMul Cᵐᵒᵖ M] [CStarModule Cᵐᵒᵖ M]
+    {φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ M M} {χ : C →⋆ₙₐ[ℂ] AdjointableMap A F F}
+    [Semiring R] {σ : ℂ →+* R} [TopologicalSpace G] [AddCommMonoid G] [Module R G] [T2Space G]
+    {f g : InteriorTensorProduct (InteriorTensorProduct E φ) χ →SL[σ] G}
+    (h : ∀ x m y, f (tmul _ χ (tmul E φ x m) y) = g (tmul _ χ (tmul E φ x m) y)) : f = g := by
+  refine ext fun z y ↦ ?_
+  have hz : f.comp (tmulRight _ χ y) = g.comp (tmulRight _ χ y) :=
+    ext fun x m ↦ by simpa using h x m y
+  simpa using DFunLike.congr_fun hz z
+
+end Norm
 
 section Lift
 

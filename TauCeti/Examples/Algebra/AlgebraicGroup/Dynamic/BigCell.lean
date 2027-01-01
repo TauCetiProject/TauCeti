@@ -10,14 +10,18 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Bruhat
 
 /-!
 # Dynamic big-cell examples
 
 A central cocharacter has trivial dynamic unipotent subgroup and full opposite parabolic.
-For the simple coroot of `SL₂`, the product of the upper unitriangular subgroup with
-the lower triangular subgroup has image cut out by invertibility of the lower right entry.
+So its dynamic big cell is the whole group. For the simple coroot of `SL₂`, the product of the
+upper unitriangular subgroup with the lower triangular subgroup has image cut out by invertibility
+of the lower right entry. The inverse of that entry is a function on the cell that does not extend
+to `SL₂`.
 -/
 
 public section
@@ -25,14 +29,18 @@ public section
 open Matrix WithConv
 open TauCeti.Cocharacter
 
+universe u v
+
 namespace TauCeti.Examples
 
 section Central
 
-variable {R H A : Type*} [CommRing R] [CommRing H] [CommRing A]
+variable {R : Type v} {H : Type u} {A : Type*} [CommRing R] [CommRing H] [CommRing A]
   [HopfAlgebra R H] [Algebra R A]
 
-example (l : H →ₐc[R] LaurentPolynomial R)
+/-- A central cocharacter has trivial dynamic unipotent subgroup and full opposite parabolic. -/
+theorem unipotent_eq_bot_and_parabolic_oppositeCocharacter_eq_top_of_forall_commute
+    (l : H →ₐc[R] LaurentPolynomial R)
     (h : ∀ g : WithConv (H →ₐ[R] LaurentPolynomial A),
       Commute (genericPoint A l) g) :
     unipotent A l = ⊥ ∧ parabolic A l.oppositeCocharacter = ⊤ := by
@@ -46,6 +54,22 @@ example (l : H →ₐc[R] LaurentPolynomial R)
   have hdisjoint := disjoint_unipotent_parabolic_oppositeCocharacter (A := A) l
   rw [disjoint_iff, hp, inf_top_eq] at hdisjoint
   exact ⟨hdisjoint, hp⟩
+
+/-- For a central cocharacter the dynamic big cell is the whole group. -/
+example (l : H →ₐc[R] LaurentPolynomial R)
+    (h : ∀ g : WithConv (H →ₐ[R] LaurentPolynomial H), Commute (genericPoint H l) g) :
+    Function.Bijective l.bigCellCoordinateMap := by
+  -- The universal point lies in the opposite parabolic, so `g = 1 * g` factors through the cell.
+  have hid : toConv (AlgHom.id R H) ∈ parabolic H l.oppositeCocharacter := by
+    rw [(unipotent_eq_bot_and_parabolic_oppositeCocharacter_eq_top_of_forall_commute l h).2]
+    trivial
+  obtain ⟨f, hf⟩ := l.exists_comp_bigCellCoordinateMap_eq_iff.mpr
+    ⟨1, one_mem _, _, hid, one_mul _⟩
+  have hf' : l.bigCellCoordinateMap.comp f = AlgHom.id R _ :=
+    l.comp_bigCellCoordinateMap_injective _ (by
+      simp only [AlgHom.comp_assoc, hf, AlgHom.comp_id, AlgHom.id_comp])
+  exact ⟨Function.LeftInverse.injective (DFunLike.congr_fun hf),
+    Function.RightInverse.surjective (DFunLike.congr_fun hf')⟩
 
 end Central
 
@@ -73,11 +97,8 @@ private theorem sl2Coroot_comp_coordinateMap :
 private theorem sl2OppositeCoroot_comp_coordinateMap :
     (sl2Coroot R).oppositeCocharacter.comp (SpecialLinear.coordinateMap R 2).hom =
       GeneralLinear.weightCocharacter (R := R) ![-1, 1] := by
-  have h : (sl2Coroot R).oppositeCocharacter.comp (SpecialLinear.coordinateMap R 2).hom =
-      ((sl2Coroot R).comp (SpecialLinear.coordinateMap R 2).hom).oppositeCocharacter := by
-    simp only [BialgHom.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
-  rw [h, sl2Coroot_comp_coordinateMap, ← BialgHom.powCocharacter_neg_one,
-    GeneralLinear.powCocharacter_weightCocharacter]
+  rw [← BialgHom.oppositeCocharacter_comp, sl2Coroot_comp_coordinateMap,
+    ← BialgHom.powCocharacter_neg_one, GeneralLinear.powCocharacter_weightCocharacter]
   congr 1
   funext i
   fin_cases i <;> norm_num
@@ -151,6 +172,36 @@ theorem exists_unipotent_mul_parabolic_oppositeCocharacter_eq_iff_isUnit_lowerRi
     apply e.injective
     rw [map_mul, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
     exact Subtype.ext hM
+
+/-- For the simple coroot of `SL₂` over a field, the inverse `1 / d` of the lower right entry `d` is
+a function on the dynamic big cell that does not extend to `SL₂`. -/
+example (k : Type u) [Field k] :
+    let ι := (SpecialLinear.simpleCorootCocharacter 1 k 0).bigCellCoordinateMap
+    let d := (GeneralLinear.genericMatrix k 2).map (SpecialLinear.coordinateMap k 2).hom 1 1
+    ∃ a, ι d * a = 1 ∧ a ∉ ι.range := by
+  intro ι d
+  -- The entry `d` is invertible on the cell, since the universal point of the cell is a product.
+  have hunit : IsUnit (ι d) := by
+    have h := (exists_unipotent_mul_parabolic_oppositeCocharacter_eq_iff_isUnit_lowerRight
+      (R := k) (toConv ι)).mp ((BialgHom.exists_comp_bigCellCoordinateMap_eq_iff _).mp
+        ⟨AlgHom.id k _, AlgHom.id_comp _⟩)
+    rwa [SpecialLinear.coe_pointsMulEquiv_apply] at h
+  obtain ⟨a, ha⟩ := hunit.exists_right_inv
+  refine ⟨a, ha, ?_⟩
+  rintro ⟨h, rfl⟩
+  have : ConnectedSpace (PrimeSpectrum (SpecialLinear.coordinateHopfAlgebra k 2)) :=
+    (SpecialLinear.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra
+      k 2).connectedSpace
+  have : Algebra.Smooth k (SpecialLinear.coordinateHopfAlgebra k (1 + 1)) :=
+    SpecialLinear.instSmoothCoordinateHopfAlgebra k 2
+  have hinj : Function.Injective ι := BialgHom.bigCellCoordinateMap_injective _
+  have hd : d * h = 1 := hinj (by rw [map_mul, map_one]; exact ha)
+  -- The entry `d` vanishes at a matrix representing the nontrivial Weyl group element.
+  let w : Matrix.SpecialLinearGroup (Fin 2) k := ⟨!![0, 1; -1, 0], by simp [Matrix.det_fin_two_of]⟩
+  have hw := SpecialLinear.ofConv_pointsMulEquiv_symm_genericMatrix k 2 w 1 1
+  have h₁ := congrArg ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm w).ofConv hd
+  rw [map_mul, map_one, hw] at h₁
+  simp [w] at h₁
 
 end SL2
 

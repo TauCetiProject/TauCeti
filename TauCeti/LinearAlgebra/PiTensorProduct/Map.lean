@@ -17,12 +17,15 @@ tensor maps is the tensor map of the family whose `k`-th factor is the sum of th
 factors. It also records that a tensor map over an empty index type is the identity, that the
 tensor map of factorwise left inverses is a left inverse, that a semilinear tensor map along `σ`
 over an empty index type is `σ` under the scalar identification `PiTensorProduct.isEmptyEquiv`,
-and that a tensor map with a zero factor is zero.
+that a tensor map with a zero factor is zero, that a tensor map with surjective factors is
+surjective, and that scaling every factor of a tensor map scales it by the product of the scalars.
 
 ## Main results
 
 * `TauCeti.PiTensorProduct.map_add_map_eq_map_update`: the sum of two tensor maps whose factors
   agree away from one index.
+* `TauCeti.PiTensorProduct.map_update_tprod`: an endomorphism acting in one slot changes only that
+  entry of a pure tensor.
 * `TauCeti.PiTensorProduct.map_of_isEmpty`: a tensor map over an empty index type is the
   identity.
 * `TauCeti.PiTensorProduct.map_map_of_leftInverse`: factorwise left inverses tensor to a left
@@ -30,6 +33,9 @@ and that a tensor map with a zero factor is zero.
 * `TauCeti.PiTensorProduct.isEmptyEquiv_map`: over an empty index type, a tensor map along
   `σ : R →+* S` is `σ` under the identifications of the tensor products with the scalars.
 * `TauCeti.PiTensorProduct.map_eq_zero_of_eq_zero`: a tensor map with a zero factor is zero.
+* `TauCeti.PiTensorProduct.map_surjective`: a tensor map with surjective factors is surjective.
+* `TauCeti.PiTensorProduct.map_smul_univ`: scaling the `i`-th factor of a tensor map by `c i` for
+  every `i` scales the tensor map by `∏ i, c i`.
 -/
 
 public section
@@ -52,6 +58,17 @@ theorem map_add_map_eq_map_update [DecidableEq ι] (f g : ∀ i, s i →ₗ[R] t
       PiTensorProduct.map (Function.update f k (f k + g k)) := by
   rw [PiTensorProduct.map_update_add, Function.update_eq_self,
     ← Function.eq_update_iff.2 ⟨rfl, fun i hi ↦ (h i hi).symm⟩]
+
+/-- An endomorphism `f` acting in the slot `j` changes only that entry of a pure tensor. This
+precedes `PiTensorProduct.map_tprod` as a simp lemma, which leaves a family with an update. -/
+@[simp high]
+theorem map_update_tprod [DecidableEq ι] (j : ι) (f : s j →ₗ[R] s j) (v : ∀ i, s i) :
+    PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) j f) (PiTensorProduct.tprod R v) =
+      PiTensorProduct.tprod R (Function.update v j (f (v j))) := by
+  rw [PiTensorProduct.map_tprod]
+  congr 1
+  funext i
+  obtain rfl | hi := eq_or_ne i j <;> simp [*]
 
 /-- Over an empty index type, every tensor map of endomorphisms is the identity. -/
 @[simp]
@@ -88,6 +105,24 @@ theorem map_eq_zero_of_eq_zero (f : ∀ i, s i →ₛₗ[σ] u i) {k : ι} (hk :
     PiTensorProduct.map f = 0 := by
   ext v
   simpa using (PiTensorProduct.tprod S).map_coord_zero k (by simp [hk])
+
+/-- A tensor map with surjective factors is surjective. The index type may be infinite. -/
+theorem map_surjective [RingHomSurjective σ] {f : ∀ i, s i →ₛₗ[σ] u i}
+    (hf : ∀ i, Function.Surjective (f i)) : Function.Surjective (PiTensorProduct.map f) := by
+  choose g hg using hf
+  rw [← LinearMap.range_eq_top, PiTensorProduct.map_range_eq_span_tprod, eq_top_iff,
+    ← PiTensorProduct.span_tprod_eq_top]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨q, rfl⟩
+  exact ⟨fun i ↦ g i (q i), by simp only [hg]⟩
+
+/-- Scaling the `i`-th factor of a tensor map by `c i`, for every `i`, scales the tensor map by
+`∏ i, c i`. This is `MultilinearMap.map_smul_univ` for `PiTensorProduct.mapMultilinear`, stated in
+terms of `PiTensorProduct.map`. -/
+theorem map_smul_univ [Fintype ι] (c : ι → S) (f : ∀ i, s i →ₛₗ[σ] u i) :
+    PiTensorProduct.map (fun i ↦ c i • f i) = (∏ i, c i) • PiTensorProduct.map f := by
+  simpa only [PiTensorProduct.mapMultilinear_apply, RingHom.id_apply] using
+    (PiTensorProduct.mapMultilinear R s u).map_smul_univ c f
 
 end semilinear
 

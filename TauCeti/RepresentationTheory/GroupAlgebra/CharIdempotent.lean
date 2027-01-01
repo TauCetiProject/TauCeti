@@ -13,6 +13,11 @@ public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RingTheory.Idempotents.Module
+public import TauCeti.RingTheory.Idempotents.SquareRootOne
+import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.GroupTheory.Exponent
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 
 /-!
 # Character idempotents of a finite group algebra
@@ -67,9 +72,20 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
   pushforward into `O[G]` along a subgroup inclusion `H ≤ G`.
 * `TauCeti.charIdempotent_mul_charIdempotent_of_ne`: over a domain, `e_χ e_ψ = 0` for `χ ≠ ψ`.
 * `TauCeti.charIdempotent_mul`: `e_χ e_ψ = δ_{χψ} e_χ`.
-* `TauCeti.sum_charIdempotent`: for a finite commutative group with enough roots of unity, the
-  character idempotents sum to `1`.
+* `TauCeti.sum_charIdempotent_eq_one_of_sum_inv_apply_eq_ite`: when `#H` is a unit of `O`, a
+  family of characters satisfying column orthogonality has character idempotents summing to `1`.
+* `TauCeti.sum_filter_charIdempotent_eq_halfOneAdd`: filtering such a sum by the value at an
+  involution gives the corresponding sign projector.
+* `TauCeti.sum_charIdempotent`: for a finite commutative group with enough roots of unity in
+  which `#H` is a unit, the character idempotents sum to `1`.
 * `TauCeti.completeOrthogonalIdempotents_charIdempotent`: they form a complete orthogonal family.
+* `TauCeti.MonoidAlgebra.completeOrthogonalIdempotents_mapAlgHom_charIdempotent`: the family
+  stays complete and orthogonal after extending coefficients to any `O`-algebra. Its sum is
+  still `1` (`IsUnit.sum_mapAlgHom_charIdempotent`).
+* `TauCeti.sum_range_charIdempotent_pow` and
+  `TauCeti.completeOrthogonalIdempotents_charIdempotent_pow`: for an injective character `χ` over
+  a domain in which `#H` is a unit, the idempotents of the powers `χ ^ i`, `i < #H`, sum to `1`
+  and form a complete orthogonal family.
 * `TauCeti.mem_charIdempotent_smul_top_iff`: the eigencharacter criterion for the isotypic
   component `e_χ M`.
 * `TauCeti.isInternal_charIdempotent_smul_top`: the isotypic decomposition `M = ⨁_χ e_χ M`.
@@ -82,9 +98,18 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
   (`Representation.asAlgebraHom_charIdempotent_apply_of_mem`).
 * `Representation.asAlgebraHom_charIdempotent_apply_of_mem_of_ne`: over a domain it kills the
   joint eigenspace of every other character.
+* `Representation.eigenspace_eq_iSup_charEigenspace_of_sq_eq_one`: the sign eigenspace of an
+  involution is the sum of the character eigenspaces of that sign when the character
+  idempotents sum to one.
+* `Representation.isInternal_charEigenspace_of_completeOrthogonalIdempotents`: a family of
+  characters whose idempotents form a complete orthogonal family decomposes a representation into
+  their eigensubmodules.
 * `Representation.isInternal_charEigenspace`: for a finite commutative group and a domain with
   enough roots of unity in which `#H` is a unit, a representation is the internal direct sum of
   its character eigensubmodules.
+* `Representation.isInternal_charEigenspace_pow`: for an injective character `χ` over a domain in
+  which `#H` is a unit, a representation is the internal direct sum of the eigensubmodules of the
+  powers `χ ^ i`, `i < #H`.
 
 ## References
 
@@ -242,6 +267,88 @@ theorem charIdempotent_one [Invertible (Fintype.card H : O)] :
     Ring.inverse_invertible]
   simp
 
+/-- **Column orthogonality gives completeness.** If a finite family of characters `χ_j` satisfies
+`∑_j χ_j(a)⁻¹ = #H` for `a = 1` and `∑_j χ_j(a)⁻¹ = 0` otherwise, and `#H` is a unit of `O`, then
+the character idempotents `e_{χ_j}` sum to `1`. -/
+theorem sum_charIdempotent_eq_one_of_sum_inv_apply_eq_ite [DecidableEq H] {ι : Type*}
+    {s : Finset ι} {χ : ι → H →* Oˣ} (hH : IsUnit (Nat.card H : O))
+    (hcol : ∀ a : H, ∑ j ∈ s, (((χ j a)⁻¹ : Oˣ) : O) = if a = 1 then (Nat.card H : O) else 0) :
+    ∑ j ∈ s, charIdempotent (χ j) = 1 := by
+  simp_rw [charIdempotent_eq_sum, ← Finset.smul_sum]
+  rw [Finset.sum_comm]
+  simp only [← Finset.sum_smul, hcol, ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ,
+    ite_true, smul_smul, Ring.inverse_mul_cancel _ hH, one_smul, of_apply, one_def]
+
+/-- If the character idempotents sum to one, those with `χ(c) = ε` sum to `(1 + ε [c]) / 2`
+for any involution `c` and sign `ε`.
+
+The two signs generalize the statements of `BernoulliRegular.plusIdempotent_eq_sum_even` and
+`BernoulliRegular.minusIdempotent_eq_sum_odd` in AINTLIB (Chris Birkbeck, Apache-2.0,
+FltRegularBernoulli, `BernoulliRegular.Idempotents`, revision
+`c3bc9bfafaf32cf281da174a7ec287c1e56acc99`). The proof here uses left translation. -/
+theorem sum_filter_charIdempotent_eq_halfOneAdd [NoZeroDivisors O] [Invertible (2 : O)]
+    {ι : Type*} {s : Finset ι} {χ : ι → H →* Oˣ} {c : H} {ε : O}
+    [DecidablePred fun i ↦ (χ i c : O) = ε]
+    (hs : ∑ i ∈ s, charIdempotent (χ i) = 1) (hc : c ^ 2 = 1) (hε : ε ^ 2 = 1) :
+    ∑ i ∈ s.filter (fun i ↦ (χ i c : O) = ε), charIdempotent (χ i) =
+      halfOneAdd O (ε • single c (1 : O)) := by
+  let a := ε • single c (1 : O)
+  have hsum : halfOneAdd O a • (∑ i ∈ s, charIdempotent (χ i)) = halfOneAdd O a := by
+    rw [hs, smul_eq_mul, mul_one]
+  rw [← hsum, Finset.smul_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hact : a • charIdempotent (χ i) = (ε * (χ i c : O)) • charIdempotent (χ i) := by
+    rw [smul_eq_mul, smul_mul_assoc, single_mul_charIdempotent, smul_smul]
+  have hmul : ε * ε = 1 := pow_two ε ▸ hε
+  symm
+  split_ifs with hi
+  · apply (halfOneAdd_smul_eq_self_iff O).mpr
+    simp only [hact, hi, hmul, one_smul]
+  · have hsq : (χ i c : O) ^ 2 = 1 := by
+      rw [← Units.val_pow_eq_pow_val, ← map_pow, hc, map_one, Units.val_one]
+    have hneg := (sq_eq_sq_iff_eq_or_eq_neg.mp (hsq.trans hε.symm)).resolve_left hi
+    apply (halfOneAdd_smul_eq_zero_iff O).mpr
+    simp only [hact, hneg, mul_neg, hmul, neg_one_smul]
+
+/-- **The powers of a faithful character give a complete family of idempotents**: if
+`χ : H →* Oˣ` is injective, `O` is a domain and `#H` is a unit of `O`, then
+`∑_{i < #H} e_{χ^i} = 1`. The values of `χ` are `#H`-th roots of unity, and the geometric sum of
+each value other than `1` vanishes. -/
+theorem sum_range_charIdempotent_pow [IsDomain O] {χ : H →* Oˣ} (hχ : Function.Injective χ)
+    (hH : IsUnit (Nat.card H : O)) :
+    ∑ i ∈ Finset.range (Nat.card H), charIdempotent (χ ^ i) = 1 := by
+  classical
+  -- The `a`-th column of the powers sums to `#H` at `a = 1` and to `0` elsewhere.
+  refine sum_charIdempotent_eq_one_of_sum_inv_apply_eq_ite (χ := (χ ^ ·)) hH fun a ↦ ?_
+  have hpow (i : ℕ) : ((((χ ^ i) a)⁻¹ : Oˣ) : O) = (((χ a)⁻¹ : Oˣ) : O) ^ i := by simp
+  simp_rw [hpow]
+  split_ifs with ha
+  · simp [ha]
+  · have hne : (((χ a)⁻¹ : Oˣ) : O) ≠ 1 := fun h ↦ ha <| hχ <| by
+      rw [map_one, ← inv_eq_one]
+      exact Units.ext h
+    have hroot : (((χ a)⁻¹ : Oˣ) : O) ^ Nat.card H = 1 := by
+      rw [← Units.val_pow_eq_pow_val, ← map_inv, ← map_pow, pow_card_eq_one', map_one,
+        Units.val_one]
+    exact (geom_sum_eq_zero_iff_pow_eq_one hne _).2 hroot
+
+/-- **The powers of a faithful character give a complete orthogonal family of idempotents**: if
+`χ : H →* Oˣ` is injective, `O` is a domain and `#H` is a unit of `O`, then the idempotents
+`e_{χ^i}`, `i < #H`, form a complete orthogonal family of `O[H]`. The powers `χ ^ i` are distinct,
+since `χ` has order `#H`: its image is a finite subgroup of the units of a domain, hence cyclic. -/
+theorem completeOrthogonalIdempotents_charIdempotent_pow [IsDomain O] {χ : H →* Oˣ}
+    (hχ : Function.Injective χ) (hH : IsUnit (Nat.card H : O)) :
+    CompleteOrthogonalIdempotents fun i : Fin (Nat.card H) ↦ charIdempotent (χ ^ (i : ℕ)) := by
+  have hord : orderOf χ = Nat.card H := by
+    have := isCyclic_of_injective_ringHom ((Units.coeHom O).comp χ) (Units.val_injective.comp hχ)
+    rw [MonoidHom.orderOf_eq_exponent_of_injective hχ, IsCyclic.exponent_eq_card]
+  refine ⟨⟨fun i ↦ isIdempotentElem_charIdempotent _, fun i j hij ↦
+    charIdempotent_mul_charIdempotent_of_ne fun h ↦ hij (Fin.ext ?_)⟩, ?_⟩
+  · exact pow_injOn_Iio_orderOf (by rw [Set.mem_Iio, hord]; exact i.isLt)
+      (by rw [Set.mem_Iio, hord]; exact j.isLt) h
+  · rw [Fin.sum_univ_eq_sum_range (fun i ↦ charIdempotent (χ ^ i))]
+    exact sum_range_charIdempotent_pow hχ hH
+
 section Module
 
 variable {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M] [Module O M]
@@ -279,13 +386,8 @@ theorem sum_charIdempotent (hH : IsUnit (Nat.card H : O)) :
     ∑ χ : H →* Oˣ, charIdempotent χ = 1 := by
   classical
   -- Column orthogonality: the inverse character values at `a` sum to `#H` or `0`.
-  have hcol (a : H) :
-      ∑ χ : H →* Oˣ, (((χ a)⁻¹ : Oˣ) : O) = if a = 1 then (Nat.card H : O) else 0 := by
+  exact sum_charIdempotent_eq_one_of_sum_inv_apply_eq_ite (χ := fun χ ↦ χ) hH fun a ↦ by
     simp [← map_inv]
-  simp_rw [charIdempotent_eq_sum, ← Finset.smul_sum]
-  rw [Finset.sum_comm]
-  simp only [← Finset.sum_smul, hcol, ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ,
-    ite_true, smul_smul, Ring.inverse_mul_cancel _ hH, one_smul, of_apply, one_def]
 
 /-- **The character idempotents form a complete orthogonal family of idempotents** of `O[H]`,
 for a finite commutative group `H` and a domain `O` with enough roots of unity in which `#H` is a
@@ -293,6 +395,24 @@ unit. -/
 theorem completeOrthogonalIdempotents_charIdempotent (hH : IsUnit (Nat.card H : O)) :
     CompleteOrthogonalIdempotents (charIdempotent : (H →* Oˣ) → MonoidAlgebra O H) :=
   ⟨orthogonalIdempotents_charIdempotent, sum_charIdempotent hH⟩
+
+/-- For a finite abelian group split over a domain in which its order is a unit, the character
+idempotents remain a complete orthogonal family after extending coefficients to any algebra. -/
+theorem MonoidAlgebra.completeOrthogonalIdempotents_mapAlgHom_charIdempotent
+    (A : Type*) [Semiring A] [Algebra O A] (hH : IsUnit (Nat.card H : O)) :
+    CompleteOrthogonalIdempotents fun χ : H →* Oˣ ↦
+      mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) := by
+  simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
+    (completeOrthogonalIdempotents_charIdempotent hH).map (mapAlgHom H (Algebra.ofId O A)).toRingHom
+
+/-- After extending coefficients to any `O`-algebra `A`, the character idempotents still sum
+to `1` when the finite abelian group splits over the domain `O` and its order is a unit. -/
+theorem _root_.IsUnit.sum_mapAlgHom_charIdempotent {O A H : Type*} [CommRing O] [Semiring A]
+    [Algebra O A] [CommGroup H] [Fintype H] [IsDomain O]
+    [HasEnoughRootsOfUnity O (Monoid.exponent H)]
+    (hH : IsUnit (Nat.card H : O)) :
+    ∑ χ : H →* Oˣ, mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) = 1 :=
+  (MonoidAlgebra.completeOrthogonalIdempotents_mapAlgHom_charIdempotent A hH).complete
 
 /-- **The isotypic decomposition**: for a finite commutative group `H` and a domain `O` with enough
 roots of unity in which `#H` is a unit, every `O[H]`-module is the internal direct sum of its
@@ -339,6 +459,35 @@ theorem asAlgebraHom_charIdempotent_apply_mem (χ : H →* kˣ) (v : V) :
   simpa only [map_mul, mul_apply_eq_comp, asAlgebraHom_single_one, map_smul, LinearMap.smul_apply]
     using congr(ρ.asAlgebraHom $(single_mul_charIdempotent χ a) v)
 
+/-- If the character idempotents sum to one, the `ε`-eigenspace of an involution `c` is the
+sum of the character eigenspaces with `χ(c) = ε`. -/
+theorem eigenspace_eq_iSup_charEigenspace_of_sq_eq_one [NoZeroDivisors k] [Invertible (2 : k)]
+    {ι : Type*} {s : Finset ι} {χ : ι → H →* kˣ} {c : H} {ε : k}
+    (hs : ∑ i ∈ s, charIdempotent (χ i) = 1) (hc : c ^ 2 = 1) (hε : ε ^ 2 = 1) :
+    End.eigenspace (ρ c) ε = ⨆ i ∈ s, ⨆ (_ : (χ i c : k) = ε), ρ.charEigenspace (χ i) := by
+  classical
+  apply le_antisymm
+  · intro x hx
+    have hinv : Function.Involutive (ρ c) := by
+      have hmul : ρ c * ρ c = 1 := by rw [← map_mul, ← pow_two, hc, map_one]
+      intro y
+      simpa only [mul_apply_eq_comp, one_apply_eq_self] using LinearMap.congr_fun hmul y
+    have hfix : halfOneAdd k (ε • ρ c) x = x := by
+      simpa only [End.coe_eigenProjOfInvolutive_apply, halfOneAdd_def,
+        LinearMap.smul_apply, LinearMap.add_apply, one_apply_eq_self] using
+        congrArg Subtype.val (End.eigenProjOfInvolutive_apply_of_mem hinv (pow_two ε ▸ hε) ⟨x, hx⟩)
+    have hsum := congrArg ρ.asAlgebraHom (sum_filter_charIdempotent_eq_halfOneAdd hs hc hε)
+    rw [map_sum, map_halfOneAdd, map_smul, asAlgebraHom_single_one] at hsum
+    rw [← hsum, LinearMap.sum_apply] at hfix
+    rw [← hfix]
+    refine Submodule.sum_mem _ fun i hi ↦ ?_
+    obtain ⟨his, hiε⟩ := Finset.mem_filter.mp hi
+    exact Submodule.mem_iSup_of_mem i <| Submodule.mem_iSup_of_mem his <|
+      Submodule.mem_iSup_of_mem hiε (ρ.asAlgebraHom_charIdempotent_apply_mem (χ i) x)
+  · refine iSup_le fun i ↦ iSup_le fun _ ↦ iSup_le fun hi ↦ ?_
+    rw [← hi, charEigenspace_def]
+    exact iInf_le _ c
+
 /-- When `#H` is a unit, the character projector of `χ` fixes the joint eigenspace of `χ`. -/
 theorem asAlgebraHom_charIdempotent_apply_of_mem (hH : IsUnit (Nat.card H : k))
     {χ : H →* kˣ} {v : V} (hv : v ∈ ρ.charEigenspace χ) :
@@ -371,7 +520,45 @@ theorem range_asAlgebraHom_charIdempotent (hH : IsUnit (Nat.card H : k)) (χ : H
       asAlgebraHom_charIdempotent_apply_mem ρ χ v)
     fun v hv ↦ ⟨v, asAlgebraHom_charIdempotent_apply_of_mem ρ hH hv⟩
 
+/-- **A complete orthogonal family of character idempotents decomposes a representation**: if the
+idempotents `e_{χ_i}` of a finite family of characters form a complete orthogonal family of
+`k[H]`, then `V` is the internal direct sum of the eigensubmodules `V^(χ_i)`. Completeness forces
+`#H` to be a unit of `k`, since otherwise every `e_{χ_i}` vanishes. -/
+theorem isInternal_charEigenspace_of_completeOrthogonalIdempotents {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {χ : ι → H →* kˣ}
+    (he : CompleteOrthogonalIdempotents fun i ↦ charIdempotent (χ i)) :
+    DirectSum.IsInternal fun i ↦ ρ.charEigenspace (χ i) := by
+  have hH : IsUnit (Nat.card H : k) := by
+    nontriviality k
+    by_contra h
+    have h1 := he.complete
+    simp only [charIdempotent, Ring.inverse_non_unit _ h, zero_smul, Finset.sum_const_zero] at h1
+    exact zero_ne_one h1
+  have hrange (i : ι) :
+      (ρ.asAlgebraHom (charIdempotent (χ i))) • (⊤ : Submodule k V) = ρ.charEigenspace (χ i) :=
+    (Module.End.smul_top_eq_range _).trans (ρ.range_asAlgebraHom_charIdempotent hH _)
+  simpa only [Function.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hrange] using
+    isInternal_smul_top (S := k) (M := V) (he.map ρ.asAlgebraHom.toRingHom)
+
 end Group
+
+section Faithful
+
+variable {k H V : Type*} [CommRing k] [IsDomain k] [Group H] [Finite H] [AddCommGroup V]
+  [Module k V] (ρ : Representation k H V)
+
+/-- **The decomposition by the powers of a faithful character**: if `χ : H →* kˣ` is injective,
+`k` is a domain and `#H` is a unit of `k`, then `V` is the internal direct sum of the
+eigensubmodules `V^(χ^i)` for `i < #H`. Unlike `Representation.isInternal_charEigenspace`, this
+asks for no roots of unity in `k` beyond the values of `χ`. -/
+theorem isInternal_charEigenspace_pow {χ : H →* kˣ} (hχ : Function.Injective χ)
+    (hH : IsUnit (Nat.card H : k)) :
+    DirectSum.IsInternal fun i : Fin (Nat.card H) ↦ ρ.charEigenspace (χ ^ (i : ℕ)) := by
+  have : Fintype H := Fintype.ofFinite H
+  exact ρ.isInternal_charEigenspace_of_completeOrthogonalIdempotents
+    (completeOrthogonalIdempotents_charIdempotent_pow hχ hH)
+
+end Faithful
 
 section CommGroup
 
@@ -386,12 +573,8 @@ complete orthogonal family of idempotents of `End V`, whose images are the `V^χ
 theorem isInternal_charEigenspace [DecidableEq (H →* kˣ)] (hH : IsUnit (Nat.card H : k)) :
     DirectSum.IsInternal ρ.charEigenspace := by
   have : Fintype H := Fintype.ofFinite H
-  have he := (completeOrthogonalIdempotents_charIdempotent hH).map ρ.asAlgebraHom.toRingHom
-  have hrange (χ : H →* kˣ) :
-      (ρ.asAlgebraHom (charIdempotent χ)) • (⊤ : Submodule k V) = ρ.charEigenspace χ :=
-    (Module.End.smul_top_eq_range _).trans (ρ.range_asAlgebraHom_charIdempotent hH χ)
-  simpa only [Function.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hrange] using
-    isInternal_smul_top (S := k) (M := V) he
+  exact ρ.isInternal_charEigenspace_of_completeOrthogonalIdempotents
+    (completeOrthogonalIdempotents_charIdempotent hH)
 
 end CommGroup
 

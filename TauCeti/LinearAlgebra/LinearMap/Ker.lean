@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.Algebra.Module.Submodule.Ker
+public import Mathlib.Algebra.Module.Submodule.Range
 import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.Module.Congruence.Defs
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Kernels of semilinear maps
 
 For semilinear maps over semirings, `LinearMap.sub_mem_ker_iff_eq` detects equality of images
-by membership of a difference in the kernel. Only the source needs additive inverses.
+by membership of a difference in the kernel. Only the source needs additive inverses. If the range
+of `f` meets the kernel of `g` trivially, then `g ∘ f` has the kernel of `f`
+(`LinearMap.ker_comp_eq_ker_of_disjoint`).
 
 Two commuting squares of linear maps whose horizontal sides are linear isomorphisms and which
 share a vertical side paste to a commuting square. In a commuting square `f' ∘ d = e ∘ f` with
@@ -32,6 +38,13 @@ For linear maps `g : M →ₗ[R] N` and `h : M →ₗ[R] N'` over a semiring `R`
 `g` is surjective and its codomain `N` is an additive group, then `g` and `h` identify the same
 pairs of elements of `M` (`LinearMap.apply_eq_iff_of_ker_eq`). If moreover `h` is surjective, the
 two maps identify their codomains (`LinearMap.equivOfSurjectiveOfKerEq`).
+
+If `s ∘ i = id` and `i ∘ s = id - q`, then `i` identifies its source with the kernel of `q`
+(`LinearMap.equivKerOfCompEqIdSub`), with inverse the restriction of `s`.
+
+An invertible change of coordinates does not change a common kernel: if `a * d - b * c` is a unit,
+then `a • f + b • g` and `c • f + d • g` have the same common kernel as `f` and `g`
+(`LinearMap.ker_smul_add_smul_inf_ker_smul_add_smul`).
 -/
 
 public section
@@ -46,6 +59,15 @@ theorem sub_mem_ker_iff_eq {R S M N : Type*} [Semiring R] [Semiring S]
   rw [mem_ker]
   simpa only [AddMonoidHom.mem_ker, toAddMonoidHom_coe] using
     f.toAddMonoidHom.sub_mem_ker_iff (x := x) (y := y)
+
+/-- If the range of `f` meets the kernel of `g` trivially, then `g ∘ f` has the kernel of `f`. -/
+theorem ker_comp_eq_ker_of_disjoint {R₁ R₂ R₃ N₁ N₂ N₃ : Type*} [Semiring R₁] [Semiring R₂]
+    [Semiring R₃] [AddCommMonoid N₁] [Module R₁ N₁] [AddCommMonoid N₂] [Module R₂ N₂]
+    [AddCommMonoid N₃] [Module R₃ N₃] {σ₁₂ : R₁ →+* R₂} [RingHomSurjective σ₁₂] {σ₂₃ : R₂ →+* R₃}
+    {σ₁₃ : R₁ →+* R₃} [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃] {f : N₁ →ₛₗ[σ₁₂] N₂} {g : N₂ →ₛₗ[σ₂₃] N₃}
+    (h : Disjoint (range f) (ker g)) :
+    ker (g.comp f : N₁ →ₛₗ[σ₁₃] N₃) = ker f :=
+  le_antisymm (fun v hv ↦ Submodule.disjoint_def.1 h (f v) ⟨v, rfl⟩ hv) (ker_le_ker_comp f g)
 
 variable {R : Type*} [Semiring R] {M N M' N' : Type*} [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
@@ -171,6 +193,56 @@ theorem equivOfSurjectiveOfKerEq_symm_apply (g : M →ₗ[R] P₁) (h : M →ₗ
   (LinearEquiv.symm_apply_eq _).mpr (equivOfSurjectiveOfKerEq_apply g h hg hh hk x).symm
 
 end EquivOfSurjectiveOfKerEq
+
+section EquivKerOfCompEqIdSub
+
+variable {P₁ P₂ : Type*} [AddCommMonoid P₁] [Module R P₁] [AddCommGroup P₂] [Module R P₂]
+  {i : P₁ →ₗ[R] P₂} {s : P₂ →ₗ[R] P₁} {q : P₂ →ₗ[R] P₂}
+
+/-- A retract cut out by an idempotent is a kernel: if `s ∘ i = id` and `i ∘ s = id - q`, then `i`
+identifies `P₁` with the kernel of `q`, with inverse the restriction of `s`. -/
+def equivKerOfCompEqIdSub (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) : P₁ ≃ₗ[R] ker q :=
+  have hl : Function.LeftInverse s i := DFunLike.congr_fun h
+  (LinearEquiv.ofLeftInverse hl).trans <| LinearEquiv.ofEq _ _ <| by
+    -- `i (s z) = z - q z`: so `z = i (s z)` when `q z = 0`, and `q (i x) = 0` as `s (i x) = x`.
+    have hz (z : P₂) : i (s z) = z - q z := DFunLike.congr_fun hq z
+    ext z
+    refine ⟨?_, fun hqz ↦ ⟨s z, by rw [hz, mem_ker.1 hqz, sub_zero]⟩⟩
+    rintro ⟨x, rfl⟩
+    have h' := hz (i x)
+    rw [hl x] at h'
+    exact mem_ker.2 (sub_eq_self.1 h'.symm)
+
+/-- The identification of `P₁` with the kernel of `q` is `i`. -/
+@[simp]
+theorem coe_equivKerOfCompEqIdSub_apply (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) (x : P₁) :
+    (equivKerOfCompEqIdSub h hq x : P₂) = i x :=
+  (rfl)
+
+/-- The inverse of the identification of `P₁` with the kernel of `q` is the restriction of `s`. -/
+@[simp]
+theorem equivKerOfCompEqIdSub_symm_apply (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) (z : ker q) :
+    (equivKerOfCompEqIdSub h hq).symm z = s z :=
+  (rfl)
+
+end EquivKerOfCompEqIdSub
+
+/-- **Common kernels are invariant under an invertible change of coordinates**: if
+`a * d - b * c` is a unit, then `a • f + b • g` and `c • f + d • g` vanish together exactly where
+`f` and `g` do. -/
+theorem ker_smul_add_smul_inf_ker_smul_add_smul {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (f g : M →ₗ[R] N) {a b c d : R}
+    (h : IsUnit (a * d - b * c)) :
+    ker (a • f + b • g) ⊓ ker (c • f + d • g) = ker f ⊓ ker g := by
+  refine le_antisymm (fun x hx ↦ ?_) (fun x hx ↦ ?_)
+  · have h1 : a • f x + b • g x = 0 := by simpa using hx.1
+    have h2 : c • f x + d • g x = 0 := by simpa using hx.2
+    refine Submodule.mem_inf.2 ⟨?_, ?_⟩ <;> rw [mem_ker, ← h.smul_left_cancel, smul_zero]
+    · linear_combination (norm := module) d • h1 - b • h2
+    · linear_combination (norm := module) a • h2 - c • h1
+  · have h1 : f x = 0 := hx.1
+    have h2 : g x = 0 := hx.2
+    simp [h1, h2]
 
 end LinearMap
 

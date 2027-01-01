@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Big.Teichmuller
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 
 import Mathlib.RingTheory.PowerSeries.Inverse

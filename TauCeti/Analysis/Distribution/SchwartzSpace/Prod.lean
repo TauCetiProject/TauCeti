@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 import Mathlib.Data.Fintype.Option
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 
 /-!
 # Tensor products of Schwartz functions
@@ -33,6 +34,7 @@ estimate from `D × E` to `E` by testing it against `ψ ⊗ u` with `ψ` a fixed
 * `SchwartzMap.prodSMul`: the Schwartz function `(t, x) ↦ ψ t • u x`.
 * `SchwartzMap.prodSMulCLM`: `u ↦ ψ ⊗ u` for a fixed `ψ`, as a continuous linear map.
 * `SchwartzMap.prodSMulRightCLM`: `ψ ↦ ψ ⊗ u` for a fixed `u`, as a continuous linear map.
+* `SchwartzMap.continuous_prodSMul`: `(ψ, u) ↦ ψ ⊗ u` is jointly continuous.
 * `SchwartzMap.prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm`: `ψ ⊗ u` is `u ⊗ ψ` composed
   with the swap `D × E ≃ E × D`.
 * `SchwartzMap.lineDerivOp_prodSMul`: `∂_{(s, a)} (ψ ⊗ u) = (∂_s ψ) ⊗ u + ψ ⊗ ∂_a u`.
@@ -215,6 +217,22 @@ theorem prodSMulRightCLM_apply (u : 𝓢(E, F)) (ψ : 𝓢(D, 𝕜)) :
     prodSMulRightCLM u ψ = prodSMul ψ u :=
   (rfl)
 
+/-- **Joint continuity of the tensor product** of Schwartz functions: `(ψ, u) ↦ ψ ⊗ u` is
+continuous on `𝓢(D, 𝕜) × 𝓢(E, F)`. -/
+theorem continuous_prodSMul : Continuous fun p : 𝓢(D, 𝕜) × 𝓢(E, F) ↦ prodSMul p.1 p.2 := by
+  refine (schwartz_withSeminorms 𝕜 D 𝕜).continuous_bilinear_of_seminorm_le
+    (schwartz_withSeminorms 𝕜 E F) (schwartz_withSeminorms 𝕜 (D × E) F)
+    (LinearMap.mk₂ 𝕜 prodSMul add_prodSMul smul_prodSMul prodSMul_add
+      fun c ψ u ↦ prodSMul_smul ψ c u) fun n ↦
+    ⟨Finset.Iic n, Finset.Iic n, 2 ^ (n.2 + 1), fun ψ u ↦ ?_⟩
+  refine seminorm_le_bound 𝕜 n.1 n.2 _ (mul_nonneg (mul_nonneg (by positivity)
+    (Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _)) (Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _))
+    fun z ↦ (norm_pow_mul_norm_iteratedFDeriv_smul_le_sup ψ u n z).trans ?_
+  rw [mul_assoc]
+  gcongr
+  all_goals
+    exact (Seminorm.finset_sup_le_sum _ _ _).trans_eq (by rw [FunLike.coe_sum, Finset.sum_apply])
+
 section RCLike
 
 variable {𝕂 : Type*} [RCLike 𝕂]
@@ -247,25 +265,24 @@ theorem lineDerivOp_prodSMul (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) (s : D) (a : 
 
 /-- For a finite type `ι`, `u ↦ ∏ᵢ φ i (u i)` is a Schwartz function on `ι → E`: induction on `ι`,
 splitting off one coordinate with `prodSMul`. -/
-private theorem exists_apply_eq_prod (ι : Type*) [Finite ι] :
-    ∀ [Fintype ι] (φ : ι → 𝓢(E, 𝕜)), ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i) := by
-  refine Finite.induction_empty_option (P := fun ι ↦ ∀ [Fintype ι] (φ : ι → 𝓢(E, 𝕜)),
-    ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i)) ?_ ?_ ?_ ι
-  · intro α β e h _ φ
-    have : Fintype α := Fintype.ofEquiv β e.symm
+private theorem exists_apply_eq_prod (ι : Type*) [Fintype ι] (φ : ι → 𝓢(E, 𝕜)) :
+    ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i) := by
+  refine Fintype.induction_empty_option (P := fun ι _ ↦ ∀ φ : ι → 𝓢(E, 𝕜),
+    ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i)) ?_ ?_ ?_ ι φ
+  · intro α β _ e h φ
+    let : Fintype α := Fintype.ofEquiv β e.symm
     obtain ⟨ψ, hψ⟩ := h (φ ∘ e)
     refine ⟨compCLMOfContinuousLinearEquiv ℝ
       (ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ E) e).symm ψ, fun u ↦ ?_⟩
     simp only [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, hψ,
       ContinuousLinearEquiv.piCongrLeft_symm_apply]
     exact e.prod_comp fun i ↦ φ i (u i)
-  · intro _ φ
+  · intro φ
     refine ⟨HasCompactSupport.toSchwartzMap (f := fun _ ↦ (1 : 𝕜))
       Set.subsingleton_of_subsingleton.isCompact contDiff_const, fun u ↦ ?_⟩
     rw [Fintype.prod_empty]
     rfl
-  · intro α _ h inst φ
-    obtain rfl := Subsingleton.elim inst instFintypeOption
+  · intro α _ h φ
     obtain ⟨ψ, hψ⟩ := h fun i ↦ φ (some i)
     refine ⟨compCLMOfContinuousLinearEquiv ℝ
       (ContinuousLinearEquiv.piOptionEquivProd ℝ (M := fun _ : Option α ↦ E))

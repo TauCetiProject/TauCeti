@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Binomial
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.RingTheory.PowerSeries.Binomial
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -55,6 +56,13 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` as `u → 0`.
 * `TauCeti.isBigO_one_add_cpow_sub_sum` — the remainder of the complex binomial series of
   `(1 + z) ^ c` after `K` terms is `O(z ^ K)` as `z → 0`.
+* `TauCeti.isBigO_one_add_mul_cpow_sub_sum` — the scaled binomial remainder for `(1 + j w)^c`
+  is `O(w^K)` after `K` terms along any filter where `w → 0`.
+* `Complex.isBigO_cpow_mul_one_add_mul_cpow_sub_sum` — the remainder of
+  `t^(a - 1) (1 + j t)^c` after `N` terms is `O(‖t‖^(Re a + N - 1))` as `t → 0` through nonzero
+  complex values.
+* `Complex.isBigO_cpow_mul_one_sub_cpow_sub_sum` — the positive real specialization with
+  `j = -1` and Pochhammer coefficients.
 * `Complex.exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le` — the remainder of the series of
   `(1 + u) ^ c` after `N` terms is at most `C * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re)`, with one
   constant `C` for all `u` in a sector `|arg u| ≤ π - δ`, also beyond the disc of convergence.
@@ -68,14 +76,14 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + y) ^ a * (1 + y) ^ b = (1 + y) ^ (a + b)` for the sums of the binomial series.
 * `TauCeti.binomialSeries_sum_natCast` — for a natural number `n` the binomial series sums to
   `(1 + y) ^ n`.
-* `Complex.summable_norm_and_hasSum_rescale_binomialSeries` — the rescaled formal binomial
-  series converges absolutely to the principal complex power.
 * `Real.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) xⁿ = (1 + x) ^ a` for `|x| < 1`.
 * `Real.hasSum_ringChoose_two_mul_mul_pow_two_mul` — its even part,
   `∑ₖ (a choose 2k) x²ᵏ = ((1 + x) ^ a + (1 - x) ^ a) / 2` for `|x| < 1`.
 * `Complex.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) zⁿ = (1 + z) ^ a` on the open unit disk.
 * `TauCeti.differentiable_ringChoose` — the generalized binomial coefficient `Ring.choose r k` is
   an entire function of `r`.
+* `TauCeti.hasDerivAt_ringChoose` — its derivative,
+  `d/dr (r choose k) = ∑_{j < k} (-1) ^ (k - j - 1) / (k - j) * (r choose j)`.
 -/
 
 public section
@@ -191,10 +199,6 @@ at a real or complex argument `q` exactly when `q` lies in the open unit ball. -
 theorem summable_multichoose_mul_geometric_iff_norm_lt_one
     {𝕂 : Type*} [RCLike 𝕂] {r : ℝ} {q : 𝕂} (hr : 0 < r) :
     Summable (fun n : ℕ => ((Ring.multichoose r n : ℝ) : 𝕂) * q ^ n) ↔ ‖q‖ < 1 := by
-  have hcoeff_pos (n : ℕ) : 0 < Ring.multichoose r n := by
-    have h := Ring.factorial_nsmul_multichoose_eq_ascPochhammer r n
-    rw [nsmul_eq_mul, Polynomial.ascPochhammer_smeval_eq_eval] at h
-    exact pos_of_mul_pos_right (h ▸ ascPochhammer_pos n r hr) (by positivity)
   -- At the boundary point `1` the coefficients themselves are not summable: their sum would
   -- bound `(1 - x)⁻ʳ` on `[0, 1)`, which tends to infinity as `x → 1⁻`.
   have hnot : ¬ Summable (fun n : ℕ => Ring.multichoose r n) := by
@@ -210,11 +214,12 @@ theorem summable_multichoose_mul_geometric_iff_norm_lt_one
       (Ioo_mem_nhdsLT zero_lt_one)).exists
     refine hlt.not_ge (hasSum_le (fun n => ?_) (hasSum_multichoose_mul_geometric_of_abs_lt_one
       (abs_lt.2 ⟨by linarith [hx.1], hx.2⟩)) hs.hasSum)
-    exact mul_le_of_le_one_right (hcoeff_pos n).le (pow_le_one₀ hx.1.le hx.2.le)
+    exact mul_le_of_le_one_right (Ring.multichoose_pos hr n).le (pow_le_one₀ hx.1.le hx.2.le)
   rw [← summable_norm_iff]
-  simp_rw [norm_mul, norm_pow, RCLike.norm_ofReal, abs_of_pos (hcoeff_pos _)]
-  refine ⟨fun hs => not_le.1 fun hq => hnot (hs.of_nonneg_of_le (fun n => (hcoeff_pos n).le)
-    fun n => le_mul_of_one_le_right (hcoeff_pos n).le (one_le_pow₀ hq)), fun hq => ?_⟩
+  simp_rw [norm_mul, norm_pow, RCLike.norm_ofReal, abs_of_pos (Ring.multichoose_pos hr _)]
+  refine ⟨fun hs => not_le.1 fun hq => hnot (hs.of_nonneg_of_le
+    (fun n => (Ring.multichoose_pos hr n).le)
+    fun n => le_mul_of_one_le_right (Ring.multichoose_pos hr n).le (one_le_pow₀ hq)), fun hq => ?_⟩
   exact (hasSum_multichoose_mul_geometric_of_abs_lt_one (by simpa using hq)).summable
 
 /-- The remainder of the binomial series of `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` for
@@ -241,6 +246,18 @@ theorem isBigO_one_add_cpow_sub_sum (c : ℂ) (K : ℕ) :
     |>.trans hpow).congr_left fun z ↦ ?_
   simp only [zero_add, FormalMultilinearSeries.partialSum, binomialSeries_apply, List.ofFn_const,
     List.prod_replicate, smul_eq_mul, mul_comm]
+
+/-- Along `w → 0`, subtracting the first `K` terms of the binomial series for `(1 + j w)^c`
+leaves a remainder of order `O(w^K)` for any complex scale `j`. -/
+theorem isBigO_one_add_mul_cpow_sub_sum {α : Type*} {l : Filter α} {w : α → ℂ}
+    (hw : Tendsto w l (𝓝 0)) (j c : ℂ) (K : ℕ) :
+    (fun i ↦ (1 + j * w i) ^ c -
+      ∑ k ∈ Finset.range K, Ring.choose c k * j ^ k * w i ^ k) =O[l] fun i ↦ w i ^ K := by
+  have hjw : Tendsto (fun i ↦ j * w i) l (𝓝 0) := by simpa using hw.const_mul j
+  have hscale : (fun i ↦ (j * w i) ^ K) =O[l] fun i ↦ w i ^ K :=
+    (Asymptotics.isBigO_const_mul_self (j ^ K) _ _).congr_left fun i ↦ (mul_pow _ _ _).symm
+  simpa only [Function.comp_def, mul_pow, mul_assoc] using
+    ((isBigO_one_add_cpow_sub_sum c K).comp_tendsto hjw).trans hscale
 
 /-- The first-order binomial approximation to `(1 + z) ^ n` has remainder `O(z ^ 2)` as
 `z → 0`. -/
@@ -350,6 +367,49 @@ theorem differentiable_ringChoose {𝕜 : Type*} [NontriviallyNormedField 𝕜] 
   simp_rw [Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
   exact (Polynomial.differentiable _).const_mul _
 
+section Deriv
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+
+/-- The derivative of `r ↦ (r choose (k + 1))` at `0` is `(-1) ^ k / (k + 1)`. -/
+private theorem hasDerivAt_ringChoose_succ_zero (k : ℕ) :
+    HasDerivAt (fun r : 𝕜 ↦ Ring.choose r (k + 1)) ((-1) ^ k / (k + 1)) 0 := by
+  have hk : (k : 𝕜) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
+  have h := ((hasDerivAt_id (0 : 𝕜)).mul
+    ((differentiable_ringChoose (𝕜 := 𝕜) k (0 - 1)).hasDerivAt.comp_sub_const 0 1)).div_const
+      ((k : 𝕜) + 1)
+  refine (h.congr_deriv ?_).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
+  · simp
+  · simp [eq_div_iff hk, mul_comm (Ring.choose r (k + 1)), Ring.add_one_mul_choose_add_one]
+
+/-- **The derivative of a generalized binomial coefficient in its upper argument**:
+`d/dr (r choose k) = ∑_{j < k} (-1) ^ (k - j - 1) / (k - j) * (r choose j)`. This is the coefficient
+of `t ^ k` in `d/dr (1 + t) ^ r = log (1 + t) (1 + t) ^ r`. -/
+theorem hasDerivAt_ringChoose (r : 𝕜) (k : ℕ) :
+    HasDerivAt (fun r : 𝕜 ↦ Ring.choose r k)
+      (∑ j ∈ Finset.range k, (-1) ^ (k - j - 1) / ((k : 𝕜) - j) * Ring.choose r j) r := by
+  -- By Chu–Vandermonde `(r + h choose k) = ∑ⱼ (r choose j) (h choose (k - j))`; differentiate at
+  -- `h = 0`, where the term `j = k` is constant.
+  have hsum : HasDerivAt
+      (fun h : 𝕜 ↦ ∑ j ∈ Finset.range (k + 1), Ring.choose r j * Ring.choose h (k - j))
+      (∑ j ∈ Finset.range k, (-1) ^ (k - j - 1) / ((k : 𝕜) - j) * Ring.choose r j) (r - r) := by
+    rw [sub_self]
+    simp_rw [Finset.sum_range_succ, Nat.sub_self, Ring.choose_zero_right]
+    refine (HasDerivAt.fun_sum fun j hj ↦ ?_).add_const _
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt (Finset.mem_range.1 hj)
+    have h := (hasDerivAt_ringChoose_succ_zero (𝕜 := 𝕜) m).const_mul (Ring.choose r j)
+    rw [show j + m + 1 - j = m + 1 by omega, Nat.add_sub_cancel, mul_comm]
+    convert h using 3
+    push_cast
+    ring
+  refine (hsum.comp_sub_const r r).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+  dsimp only
+  rw [← Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ Ring.choose r i * Ring.choose (s - r) j),
+    ← Ring.add_choose_eq k (Commute.all r (s - r)), add_sub_cancel]
+
+end Deriv
+
 end TauCeti
 
 namespace Real
@@ -387,29 +447,6 @@ end Real
 
 namespace Complex
 
-/-- The rescaled formal binomial series converges absolutely to the principal complex power
-`(1 - h * ζ) ^ a` whenever `‖h * ζ‖ < 1`. -/
-theorem summable_norm_and_hasSum_rescale_binomialSeries (a : ℂ) {h ζ : ℂ} (hζ : ‖h * ζ‖ < 1) :
-    Summable (fun n => ‖PowerSeries.coeff n
-      (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n‖) ∧
-      HasSum (fun n => PowerSeries.coeff n
-        (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n) ((1 - h * ζ) ^ a) := by
-  have hF := Complex.one_add_cpow_hasFPowerSeriesOnBall_zero (a := a)
-  have hmem : -(h * ζ) ∈ Metric.eball (0 : ℂ) 1 := by
-    simpa only [mem_eball_zero_iff, ← ofReal_norm, ENNReal.ofReal_lt_one, norm_neg] using hζ
-  have hterm (n : ℕ) : _root_.binomialSeries ℂ a n (fun _ => -(h * ζ)) =
-      PowerSeries.coeff n (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n := by
-    simp only [_root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
-      PowerSeries.coeff_rescale, PowerSeries.binomialSeries_coeff, smul_eq_mul]
-    rw [neg_pow, neg_pow, mul_pow]
-    ring
-  refine ⟨?_, ?_⟩
-  · simpa only [hterm] using (_root_.binomialSeries ℂ a).summable_norm_apply
-      (Metric.eball_subset_eball hF.r_le hmem)
-  · have := hF.hasSum hmem
-    rw [zero_add, ← sub_eq_add_neg] at this
-    simpa only [hterm] using this
-
 /-- **The complex binomial series**: `∑ₙ (a choose n) zⁿ = (1 + z) ^ a` for the principal power,
 for every complex `a` and `‖z‖ < 1`. -/
 theorem hasSum_ringChoose_mul_pow (a : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
@@ -418,6 +455,46 @@ theorem hasSum_ringChoose_mul_pow (a : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
     (by rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one])
   simpa only [zero_add, _root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
     smul_eq_mul] using h
+
+/-- For complex `a`, `c` and `j`, subtracting the first `N` terms
+`(c choose k) j^k t^(a + k - 1)` from `t^(a - 1) (1 + j t)^c` leaves a remainder of order
+`O(‖t‖^(Re a + N - 1))` as `t → 0` through nonzero complex values. -/
+theorem isBigO_cpow_mul_one_add_mul_cpow_sub_sum (a c j : ℂ) (N : ℕ) :
+    (fun t : ℂ ↦ t ^ (a - 1) * (1 + j * t) ^ c -
+        ∑ k ∈ Finset.range N, Ring.choose c k * j ^ k * t ^ (a + k - 1))
+      =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ ((a + N).re - 1) := by
+  have ha : (fun t : ℂ ↦ t ^ (a - 1)) =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ (a.re - 1) := by
+    simpa using isBigO_cpow_rpow (l := 𝓝[≠] 0) (f := fun t : ℂ ↦ t) (g := fun _ ↦ a - 1)
+      isBoundedUnder_const
+  have h := TauCeti.isBigO_one_add_mul_cpow_sub_sum (w := fun t : ℂ ↦ t)
+    (l := 𝓝[≠] 0) (tendsto_id'.2 nhdsWithin_le_nhds) j c N
+  refine (ha.mul h.norm_right).congr' ?_ ?_ <;>
+    filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
+  · simp only [mul_sub, Finset.mul_sum]
+    refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
+    rw [add_sub_right_comm, cpow_add _ _ ht, cpow_natCast]
+    ring
+  · rw [norm_pow, add_re, natCast_re, add_sub_right_comm,
+      Real.rpow_add_natCast (norm_ne_zero_iff.2 ht)]
+
+open scoped Nat in
+/-- For complex `α` and `β`, the remainder of `t^(α - 1) (1 - t)^β` after the first `N` terms
+`(-β)ₛ / s! t^(α + s - 1)` is `O(t^(Re α + N - 1))` as `t → 0⁺`. -/
+theorem isBigO_cpow_mul_one_sub_cpow_sub_sum (α β : ℂ) (N : ℕ) :
+    (fun t : ℝ => (t : ℂ) ^ (α - 1) * (1 - (t : ℂ)) ^ β -
+        ∑ s ∈ Finset.range N, (ascPochhammer ℂ s).eval (-β) / s ! * (t : ℂ) ^ (α + s - 1))
+      =O[𝓝[>] 0] fun t => t ^ ((α + N).re - 1) := by
+  have h0 : Tendsto ofReal (𝓝[>] 0) (𝓝[≠] 0) := by
+    simpa using tendsto_ofReal_nhdsGT_nhdsNE 0
+  refine ((isBigO_cpow_mul_one_add_mul_cpow_sub_sum α β (-1) N).comp_tendsto h0).congr' ?_ ?_
+  · filter_upwards with t
+    simp only [Function.comp_apply, neg_one_mul, ← sub_eq_add_neg]
+    refine congrArg _ (Finset.sum_congr rfl fun s _ ↦ ?_)
+    have hs : (s ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 s.factorial_ne_zero
+    rw [← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow]
+    field_simp
+  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    simp only [Function.comp_apply, norm_real, Real.norm_of_nonneg ht.le]
 
 /-- **The binomial remainder on a sector.** For `δ > 0`, the remainder of the binomial series of
 `(1 + u)^c` after `N` terms is at most a constant times `|u|^N (1 + |u|)^{max 0 (Re c)}`, for all

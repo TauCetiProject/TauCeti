@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.Topology.Maps.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
@@ -61,7 +62,9 @@ and properness of `mostFrobeniiAt F g`, are not proved in this file.
   Frobenii, along it the Frobenius element tends to `g`, and fiberwise approximations along
   `mostFrobeniiAt F (j x)` converge when `j` sends neighborhoods of `x` to neighborhoods of `j x`.
 * `TauCeti.GaloisRep.eventually_mostFrobenii`: a property of all but finitely many finite places
-  of `F` holds at the place of most Frobenius data.
+  of `F` holds at the place of most Frobenius data, and
+  `TauCeti.GaloisRep.eventually_notMem_place`: when `𝓞 F` is a Dedekind domain, as for a number
+  field, the place of most Frobenius data does not contain a given nonzero `x ∈ 𝓞 F`.
 * `TauCeti.GaloisRep.eventually_mostFrobenii_of_isOpenEmbedding`: for an open embedding
   `φ : G_E → G_F` and a map `π` of finite places, if `p` holds for most Frobenius data over `E`,
   then for most Frobenius data `y` over `F`, `p` holds for every datum `x` over `E` with
@@ -115,6 +118,24 @@ theorem mem_mostFrobeniiOf {X : Set D} :
     X ∈ mostFrobeniiOf place frob ↔ ∀ V : Set G, IsOpen V → V.Nonempty →
       ∃ O ⊆ V, IsOpen O ∧ O.Nonempty ∧ ∀ᶠ q in cofinite, ∀ d, place d = q → frob d ∈ O → d ∈ X :=
   Iff.rfl
+
+/-- If the Frobenius elements over the places `w n` lie in decreasing closed sets `S n` whose
+intersection has empty interior, then most Frobenius data have places outside the range of `w`. -/
+theorem eventually_notMem_range_mostFrobeniiOf
+    {w : ℕ → P} {S : ℕ → Set G} (hS : Antitone S) (hclosed : ∀ n, IsClosed (S n))
+    (hthin : interior (⋂ n, S n) = ∅)
+    (hw : ∀ n d, place d = w n → frob d ∈ S n) :
+    ∀ᶠ d in mostFrobeniiOf place frob, place d ∉ Set.range w := by
+  refine mem_mostFrobeniiOf.2 fun V hV hVne ↦ ?_
+  obtain ⟨x, hxV, hx⟩ :=
+    (interior_eq_empty_iff_dense_compl.mp hthin).inter_open_nonempty V hV hVne
+  simp only [Set.mem_compl_iff, Set.mem_iInter, not_forall] at hx
+  obtain ⟨N, hxN⟩ := hx
+  refine ⟨V \ S N, Set.sdiff_subset, hV.sdiff (hclosed N), ⟨x, hxV, hxN⟩, ?_⟩
+  exact ((Set.finite_lt_nat N).image w).eventually_cofinite_notMem.mono fun q hq d hd hdo ↦ by
+    rintro ⟨i, hi⟩
+    have hNi : N ≤ i := le_of_not_gt fun hiN ↦ hq ⟨i, hiN, hi.trans hd⟩
+    exact hdo.2 (hS hNi (hw i d hi.symm))
 
 /-- If all but finitely many places have a property, then so does the place of most data: `place`
 tends to the cofinite filter along the filter of most Frobenii. -/
@@ -259,6 +280,13 @@ Frobenius data over `F`. -/
 theorem eventually_mostFrobenii {R : HeightOneSpectrum (𝓞 F) → Prop}
     (h : ∀ᶠ w in cofinite, R w) : ∀ᶠ x in mostFrobenii F, R x.place :=
   tendsto_place_mostFrobeniiOf.eventually h
+
+/-- If `𝓞 F` is a Dedekind domain, as for a number field, the place of most Frobenius data over `F`
+does not contain a given nonzero `x ∈ 𝓞 F`: only finitely many places contain `x`. -/
+theorem eventually_notMem_place [IsDedekindDomain (𝓞 F)] {x : 𝓞 F} (hx : x ≠ 0) :
+    ∀ᶠ y in mostFrobenii F, x ∉ y.place.asIdeal :=
+  eventually_mostFrobenii <| by
+    simpa only [Set.mem_ofPred_eq] using (finite_setOf_mem_asIdeal hx).eventually_cofinite_notMem
 
 /-- **Transport of most Frobenii along an open embedding.** Let `φ : G_E → G_F` be an open
 embedding and `π` a map from the finite places of `E` to those of `F`. If `p` holds for most

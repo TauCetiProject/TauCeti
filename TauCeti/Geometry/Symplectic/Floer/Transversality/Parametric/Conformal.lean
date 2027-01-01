@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Fredholm.LevelSet.Constraint
 import TauCeti.Analysis.Normed.Group.Lipschitz
+import TauCeti.LinearAlgebra.Prod.Ker
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -81,6 +83,15 @@ it is the perturbed Floer section of the cylinder
   needed
   (`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection`, in the same
   namespace): this covers the rigid products, whose index is `0`.
+* **Finitely many constraints.** Let `γ` be a map from the increments to a finite-dimensional space
+  `G`, `Cⁿ` near `0` with derivative `L` there, such as an incidence condition at marked points. If
+  the constrained universal operator `(h, k) ↦ (D_w h + ∑ kᵢ dᵢ, L h)` is onto `Lᵖ × G`, the same
+  holds for the zeros with `γ x = γ 0` and the constrained linearization, now with
+  `n > max (index D_w - dim G, 0)`
+  (`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod_of_contDiff`,
+  in the namespace `TauCeti.SymplecticForm`), and for index at most `dim G` with `C¹` sections
+  (`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod`, in the
+  same namespace). The unconstrained statement is the case `G = 0`.
 * **Residual regular weights.** On a complete and second countable space of increments, if at
   every zero `(x, c)` in a set `U'` the universal operator is onto and the derivative at `x` of the
   conformal Floer section of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is Fredholm, of index
@@ -638,7 +649,7 @@ variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact
 /-- **The derivative of the perturbed conformal Floer section at the reference map is the
 universal operator.** Let `2 < p < ∞` and let `ρ` have bounded geometry on `U`. Under the
 hypotheses of `TauCeti.SymplecticForm.contDiff_perturbedFloerConformalSection` on
-`W^{1,p}_0(U, V)`, and with the Hamiltonian vector fields of `K_s` and `K_t` differentiable along
+`W^{1,p}_0(U, V)`, and with the Hamiltonian vector field of `K_t` differentiable along
 `w`, the perturbed section is strictly differentiable at `(0, 0)`, with derivative
 `(h, k) ↦ D_w h + ∑ kᵢ dᵢ`, where `D_w` is the `W^{1,p}` realization of the linearized Floer
 operator along `w`. -/
@@ -664,7 +675,6 @@ theorem hasStrictFDerivAt_perturbedFloerConformalSection_zero (hρ : HasBoundedG
       (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     HasStrictFDerivAt (ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d)
       ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).coprod
@@ -684,9 +694,144 @@ theorem hasStrictFDerivAt_perturbedFloerConformalSection_zero (hρ : HasBoundedG
   rw [perturbedFloerConformalSection_eq_fun he hU hJc hGc hGsc hρm hw hwB hJC hJ hJ'K hG hG'K hGs
     hGs'K hKs hδK]
   convert (hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ
-    hJ'K hJ'u hG hG'K hG'u hXs hXt).add_sum_smul_snd 0 fun i ↦
+    hJ'K hJ'u hG hG'K hG'u (.of_forall hXt)).add_sum_smul_snd 0 fun i ↦
       (hT i).hasStrictFDerivAt one_ne_zero using 1
   simp
+
+/-- **Local parametric transversality with finitely many constraints, for every index.** Let
+`2 < p < ∞`, let `ρ` have bounded geometry on `U`, and let the data satisfy the hypotheses of
+`TauCeti.SymplecticForm.hasStrictFDerivAt_perturbedFloerConformalSection_zero`. Let
+`γ : W^{1,p}_0(U, V) → G` be a map to a finite-dimensional space, `Cⁿ` near `0` with derivative `L`
+there, whose level `γ x = γ 0` is a constraint on the increment, such as an incidence condition at
+marked points. Suppose that the linearized Floer operator `D_w` on `W^{1,p}_0(U, V)` is Fredholm,
+that the constrained universal operator `(h, k) ↦ (D_w h + ∑ kᵢ dᵢ, L h)` is onto `Lᵖ × G`, and
+that the conformal Floer sections around `w` of the data `(J, K_s, K_t)` and of every
+`(J, K_s + δKᵢ, K_t)` are `Cⁿ` with `n > max (index D_w - dim G, 0)`. Then there are a
+neighbourhood `U'` of `(0, 0)` and a nowhere dense set `N` of weights such that for every `c ∉ N`,
+every zero `x` of the perturbed section at `c` with `(x, c) ∈ U'` and `γ x = γ 0` is regular for the
+constrained problem: the derivative at `x` of the conformal Floer section around `w` of the
+perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)`, together with that of `γ`, is onto
+`Lᵖ(U, ρ ds dt; V) × G`. For `G = 0` this is
+`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_of_contDiff`, in the
+same namespace. -/
+theorem
+    exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod_of_contDiff
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {Gs' : ι → ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ))
+    (hGsc : ∀ i, ContinuousOn
+      (uncurry (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt))
+      (U ×ˢ Set.univ))
+    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ Set.univ))
+    (hG'c : ContinuousOn (uncurry G') (U ×ˢ Set.univ))
+    (hGs'c : ∀ i, ContinuousOn (uncurry (Gs' i)) (U ×ˢ Set.univ))
+    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L : ℝ≥0} {Ls : ι → ℝ≥0}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'u : UniformEquicontinuous J')
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
+    (hGs : ∀ i z y, HasFDerivAt
+      (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
+    (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
+    (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
+    (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
+    {γ : W1p V U ρ p → G} {L : W1p V U ρ p →L[ℝ] G}
+    (hd : ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).prod L).range ⊔
+      (Submodule.span ℝ (Set.range d)).prod ⊥ = ⊤)
+    {n : ℕ} (hγn : ContDiffAt ℝ n γ 0) (hγ : HasFDerivAt γ L 0)
+    (hS : ContDiff ℝ n (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w))
+    (hSs : ∀ i, ContDiff ℝ n
+      (ω.floerConformalSection ρ (continuousValue p hρ) J (fun z y ↦ Ks z y + δK i z y) Kt w))
+    (hind : ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).index - Module.finrank ℝ G).toNat < n) :
+    ∃ U' ∈ 𝓝 (0 : W1p V U ρ p × (ι → ℝ)), ∃ N : Set (ι → ℝ), IsNowhereDense N ∧
+      ∀ x c, (x, c) ∈ U' →
+        ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d (x, c) = 0 →
+          γ x = γ 0 → c ∉ N →
+            Surjective ((fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J
+              (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x).prod (fderiv ℝ γ x)) := by
+  have he := fst_ae_eq_continuousValue (V := V) hρ hp hpt
+  have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
+  have hf : ContDiff ℝ n
+      (ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d) :=
+    contDiff_perturbedFloerConformalSection_of_contDiff he hU hJc hGc hGsc
+      hρ.isWeight.aemeasurable hw hwB hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK hS hSs
+  -- The constrained universal operator `(h, k) ↦ (D_w h + ∑ kᵢ dᵢ, L h)` at `(0, 0)` is onto.
+  obtain ⟨U', hU', N, hN, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_prod
+    perturbedFloerConformalSection_zero hf.contDiffAt
+    (hasStrictFDerivAt_perturbedFloerConformalSection_zero hρ hp hpt hJc hGc hGsc hJ'c hG'c hGs'c
+      hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXt).hasFDerivAt hγn hγ hFred
+    (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]) hind
+  refine ⟨U', hU', N, hN, fun x c hxc hzero hxγ hcN ↦ ?_⟩
+  -- The derivative of the section in the increment at `(x, c)` is that of the perturbed data.
+  rw [← fderiv_perturbedFloerConformalSection_comp_inl
+    (hf.differentiable (by exact_mod_cast (Nat.zero_lt_of_lt hind).ne') (x, c))]
+  exact hreg x c hxc hzero hxγ hcN
+
+/-- **Local parametric transversality with finitely many constraints, for index at most `dim G`.**
+Let `2 < p < ∞`, let `ρ` have bounded geometry on `U`, and let the data satisfy the hypotheses of
+`TauCeti.SymplecticForm.hasStrictFDerivAt_perturbedFloerConformalSection_zero`. Let
+`γ : W^{1,p}_0(U, V) → G` be a map to a finite-dimensional space, `C¹` near `0` with derivative `L`
+there. Suppose that the linearized Floer operator `D_w` on `W^{1,p}_0(U, V)` is Fredholm of index at
+most `dim G`, and that the constrained universal operator `(h, k) ↦ (D_w h + ∑ kᵢ dᵢ, L h)` is onto
+`Lᵖ × G`. Then there are a neighbourhood `U'` of `(0, 0)` and a nowhere dense set `N` of weights
+such that for every `c ∉ N`, every zero `x` of the perturbed section at `c` with `(x, c) ∈ U'` and
+`γ x = γ 0` is regular for the constrained problem.
+
+The constrained problem has index at most `0`, so the smoothness threshold of Smale's theorem holds
+with no further regularity hypothesis on the Floer sections. -/
+theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {Gs' : ι → ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ))
+    (hGsc : ∀ i, ContinuousOn
+      (uncurry (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt))
+      (U ×ˢ Set.univ))
+    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ Set.univ))
+    (hG'c : ContinuousOn (uncurry G') (U ×ˢ Set.univ))
+    (hGs'c : ∀ i, ContinuousOn (uncurry (Gs' i)) (U ×ˢ Set.univ))
+    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L : ℝ≥0} {Ls : ι → ℝ≥0}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'u : UniformEquicontinuous J')
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
+    (hGs : ∀ i z y, HasFDerivAt
+      (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
+    (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
+    (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
+    (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
+    {γ : W1p V U ρ p → G} {L : W1p V U ρ p →L[ℝ] G}
+    (hd : ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).prod L).range ⊔
+      (Submodule.span ℝ (Set.range d)).prod ⊥ = ⊤)
+    (hγn : ContDiffAt ℝ 1 γ 0) (hγ : HasFDerivAt γ L 0)
+    (hind : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).index ≤ Module.finrank ℝ G) :
+    ∃ U' ∈ 𝓝 (0 : W1p V U ρ p × (ι → ℝ)), ∃ N : Set (ι → ℝ), IsNowhereDense N ∧
+      ∀ x c, (x, c) ∈ U' →
+        ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d (x, c) = 0 →
+          γ x = γ 0 → c ∉ N →
+            Surjective ((fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J
+              (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x).prod (fderiv ℝ γ x)) := by
+  have he := fst_ae_eq_continuousValue (V := V) hρ hp hpt
+  have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
+  refine
+    exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod_of_contDiff
+    hρ hp hpt hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u
+    hKs hδK hXt hFred hd (n := 1) hγn hγ
+    (contDiff_floerConformalSection he hU hJc hGc hJ'c hG'c hρ.isWeight.aemeasurable hw hwB hJC hJ
+      hJ'K hJ'u hG hG'K hG'u)
+    (fun i ↦ contDiff_floerConformalSection he hU hJc (hGsc i) hJ'c (hGs'c i)
+      hρ.isWeight.aemeasurable hw hwB hJC hJ hJ'K hJ'u (hGs i) (hGs'K i) (hGs'u i)) ?_
+  rw [Int.toNat_eq_zero.2 (sub_nonpos.2 hind)]
+  exact Nat.one_pos
 
 /-- **Local parametric transversality for every index.** Let `2 < p < ∞`, let `ρ` have bounded
 geometry on `U`, and let the data satisfy the hypotheses of
@@ -720,7 +865,6 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
       (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
     (hd : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).range ⊔ Submodule.span ℝ (Set.range d) =
@@ -734,23 +878,20 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
         ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d (x, c) = 0 →
           c ∉ N → Surjective (fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J
             (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
-  have he := fst_ae_eq_continuousValue (V := V) hρ hp hpt
-  have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
-  have hf : ContDiff ℝ n
-      (ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d) :=
-    contDiff_perturbedFloerConformalSection_of_contDiff he hU hJc hGc hGsc
-      hρ.isWeight.aemeasurable hw hwB hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK hS hSs
-  -- The universal operator `(h, k) ↦ D_w h + ∑ kᵢ dᵢ` at `(0, 0)` is onto.
-  obtain ⟨U', hU', N, hN, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl
-    perturbedFloerConformalSection_zero hf.contDiffAt
-    (hasStrictFDerivAt_perturbedFloerConformalSection_zero hρ hp hpt hJc hGc hGsc hJ'c hG'c hGs'c
-      hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs hXt).hasFDerivAt hFred
-    (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]) hind
-  refine ⟨U', hU', N, hN, fun x c hxc hzero hcN ↦ ?_⟩
-  -- The derivative of the section in the increment at `(x, c)` is that of the perturbed data.
-  rw [← fderiv_perturbedFloerConformalSection_comp_inl
-    (hf.differentiable (by exact_mod_cast (Nat.zero_lt_of_lt hind).ne') (x, c))]
-  exact hreg x c hxc hzero hcN
+  -- This is the case of no constraint, `G = 0`, where the constrained universal operator is onto.
+  have hd₀ := LinearMap.range_prod_sup_prod_bot_eq_iff (T := Submodule.span ℝ (Set.range d))
+    (f := (ω.floerConformalW1pOperator U ρ p J Ks Kt w : W1p V U ρ p →ₗ[ℝ] _))
+    (g := (0 : W1p V U ρ p →ₗ[ℝ] PUnit.{1})) |>.2 (by rwa [LinearMap.ker_zero, Submodule.map_top])
+  rw [Subsingleton.elim (LinearMap.range (0 : W1p V U ρ p →ₗ[ℝ] PUnit.{1})) ⊤,
+    Submodule.prod_top] at hd₀
+  obtain ⟨U', hU', N, hN, hreg⟩ :=
+    exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod_of_contDiff
+      (γ := fun _ ↦ (0 : PUnit.{1})) hρ hp hpt hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K
+      hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXt hFred hd₀ contDiffAt_const
+      (hasFDerivAt_const _ _) hS hSs
+      (by rwa [Module.finrank_zero_of_subsingleton, Nat.cast_zero, sub_zero])
+  exact ⟨U', hU', N, hN, fun x c hxc hzero hcN y ↦
+    (hreg x c hxc hzero rfl hcN (y, 0)).imp fun _ ↦ congrArg Prod.fst⟩
 
 /-- **Local parametric transversality for index at most `0`.** Let `2 < p < ∞`, let `ρ` have
 bounded geometry on `U`, and let the data satisfy the hypotheses of
@@ -785,7 +926,6 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
       (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
     (hind : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).index ≤ 0)
@@ -800,7 +940,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
   have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
   refine exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_of_contDiff
     hρ hp hpt hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u
-    hKs hδK hXs hXt hFred hd (n := 1)
+    hKs hδK hXt hFred hd (n := 1)
     (contDiff_floerConformalSection he hU hJc hGc hJ'c hG'c hρ.isWeight.aemeasurable hw hwB hJC hJ
       hJ'K hJ'u hG hG'K hG'u)
     (fun i ↦ contDiff_floerConformalSection he hU hJc (hGsc i) hJ'c (hGs'c i)

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Body
 public import Mathlib.Analysis.Convex.Gauge
+import TauCeti.Analysis.Convex.Star
 
 /-!
 # Sublevel sets of the gauge as dilates
@@ -23,7 +24,8 @@ which is closed, this turns bounds on the gauge into membership in a dilate of t
 body, the gauge is also positive away from `0` (`ConvexBody.gauge_pos_iff`). The gauge of the
 preimage of a set under a linear map is the gauge of the set at the image point
 (`LinearMap.gauge_preimage`). The gauge of an absorbent convex set is a convex function on the
-whole space (`Convex.convexOn_gauge`).
+whole space (`Convex.convexOn_gauge`). The gauge of a closed absorbent set star-shaped about zero
+is lower semicontinuous (`IsClosed.lowerSemicontinuous_gauge`).
 
 ## References
 
@@ -38,6 +40,51 @@ The statements of `TauCeti.setOfPred_gauge_le_eq_closure_smul_of_pos` and
 public section
 
 open scoped Pointwise Topology
+
+open Metric Set
+
+/-- If `t` is absorbent and `s` is star-shaped about every point of `t`, then the gauge of `s`
+is subadditive with increments measured by the gauge of `t`.
+Adapted from Mathlib's `gauge_add_le` in
+`Mathlib.Analysis.Convex.Gauge` by Yaël Dillies and Bhavik Mehta. -/
+theorem Absorbent.gauge_add_le_of_forall_starConvex {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {s t : Set E} (ht : Absorbent ℝ t) (h : ∀ z ∈ t, StarConvex ℝ z s) (x y : E) :
+    gauge s (x + y) ≤ gauge s x + gauge t y := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [gauge_empty, gauge_nonneg]
+  have ha := ht.mono (hs.subset_of_forall_starConvex h)
+  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+  obtain ⟨a, ha, ha', u, hu, rfl⟩ :=
+    exists_lt_of_gauge_lt ha (lt_add_of_pos_right (gauge s x) (half_pos hε))
+  obtain ⟨b, hb, hb', v, hv, rfl⟩ :=
+    exists_lt_of_gauge_lt ht (lt_add_of_pos_right (gauge t y) (half_pos hε))
+  refine (gauge_le_of_mem (a := a + b) (by positivity) ?_).trans_lt (by linarith)
+  rw [mem_smul_set_iff_inv_smul_mem₀ (by positivity : a + b ≠ 0), smul_add, add_comm,
+    smul_smul, smul_smul]
+  refine h v hv hu (by positivity) (by positivity) ?_
+  rw [← mul_add, add_comm, inv_mul_cancel₀ (by positivity)]
+
+/-- On an open star-shaped neighbourhood, the strict unit sublevel of the gauge
+recovers the set itself. -/
+theorem StarConvex.gauge_lt_one_iff_mem {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousSMul ℝ E] {s : Set E}
+    (h : StarConvex ℝ 0 s) (hs : IsOpen s) (hne : s.Nonempty) {x : E} :
+    gauge s x < 1 ↔ x ∈ s := by
+  have ha := absorbent_nhds_zero (𝕜 := ℝ) (hs.mem_nhds (h.mem hne))
+  exact ⟨fun hx ↦ by_contra fun hn ↦ hx.not_ge (one_le_gauge_of_notMem h (ha x) hn),
+    gauge_lt_one_of_mem_of_isOpen hs⟩
+
+/-- A bound on the outer radius of an absorbent set gives a lower bound on its gauge. -/
+theorem Absorbent.norm_le_mul_gauge {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {s : Set E} {R : ℝ} (hs : Absorbent ℝ s) (h : s ⊆ closedBall 0 R) (x : E) :
+    ‖x‖ ≤ R * gauge s x := by
+  rcases le_or_gt R 0 with hR | hR
+  · obtain ⟨a, _, y, hy, rfl⟩ := hs.gauge_set_nonempty (x := x)
+    have hyR := mem_closedBall_zero_iff.mp (h hy)
+    have hz := le_antisymm hR ((norm_nonneg _).trans hyR)
+    simp [hz, norm_smul, le_antisymm (hyR.trans hR) (norm_nonneg _)]
+  rw [mul_comm, ← div_le_iff₀ hR, ← gauge_closedBall hR.le]
+  exact gauge_mono hs h x
 
 section TopologicalVectorSpace
 
@@ -101,6 +148,29 @@ theorem Convex.convexOn_gauge {E : Type*} [AddCommGroup E] [Module ℝ E] {s : S
   calc gauge s (a • x + b • y) ≤ gauge s (a • x) + gauge s (b • y) := gauge_add_le hc hs _ _
     _ = a • gauge s x + b • gauge s y := by
       rw [gauge_smul_of_nonneg ha, gauge_smul_of_nonneg hb]
+
+/-- The gauge of a closed absorbent set `T` that is star-shaped about zero, in a real topological
+vector space, is lower semicontinuous: for `r ≥ 0` the set `{x | gauge T x ≤ r}` is the
+intersection of the closed sets `r' • T`, `r' > r`. -/
+theorem IsClosed.lowerSemicontinuous_gauge {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousConstSMul ℝ E] {T : Set E} (hT : IsClosed T)
+    (hc : StarConvex ℝ 0 T) (ha : Absorbent ℝ T) : LowerSemicontinuous (gauge T) := by
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun r ↦ ?_
+  rcases lt_or_ge r 0 with hr | hr
+  · have : gauge T ⁻¹' Set.Iic r = ∅ :=
+      Set.eq_empty_of_forall_notMem fun x hx ↦ hr.not_ge <| (gauge_nonneg x).trans hx
+    rw [this]
+    exact isClosed_empty
+  · have : gauge T ⁻¹' Set.Iic r = ⋂ (r' : ℝ) (_ : r < r'), r' • T := by
+      ext x
+      simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_iInter]
+      refine ⟨fun h r' hr' ↦ ?_, fun h ↦ le_of_forall_gt_imp_ge_of_dense fun r' hr' ↦
+        gauge_le_of_mem (hr.trans hr'.le) (h r' hr')⟩
+      by_contra hx
+      exact (h.trans_lt hr').not_ge (le_gauge_of_notMem hc (ha x) hx)
+    rw [this]
+    exact isClosed_iInter fun r' ↦ isClosed_iInter fun hr' ↦
+      hT.smul_of_ne_zero (hr.trans_lt hr').ne'
 
 /-- For a convex body `K` with `0` in its interior and `0 < t`, the gauge of `x` is at most `t`
 exactly when `x` lies in the dilate `t • K`. -/

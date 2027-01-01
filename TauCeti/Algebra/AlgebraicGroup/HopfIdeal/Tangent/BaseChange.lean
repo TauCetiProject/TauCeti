@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # The Lie algebra of a base-changed closed subgroup
@@ -27,7 +28,9 @@ the subgroup exactly when its extension `1 ⊗ x` belongs to the base-changed su
 
 Without any base change of the ideal, the `K`-valued tangent vectors of the subgroup cut out by
 `J` are spanned over `K` by the coefficient extensions of its tangent vectors, as soon as the
-cotangent space of the subgroup is finite projective.
+cotangent space of the subgroup is finite projective. Conversely, that cotangent space is projective
+as soon as the tangent vectors of the subgroup with values in every coefficient algebra are the
+extension of scalars of one submodule of the Lie algebra of `Spec H`.
 
 ## Main results
 
@@ -44,6 +47,15 @@ cotangent space of the subgroup is finite projective.
 * `TauCeti.HopfIdeal.toSubmodule_lieSubalgebra_eq_span_mapValue`: the coefficient-valued tangent
   vectors of a closed subgroup with finite projective cotangent space are spanned by the
   coefficient extensions of its tangent vectors.
+* `TauCeti.HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff`: in `B ⊗ 𝔤`, the
+  coefficient-valued tangent vectors of a closed subgroup with projective cotangent space are the
+  extension of scalars of its Lie algebra.
+* `CommHopfAlgCat.cotangentDualBaseChangeEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff`: the Lie
+  algebra of `J_K` is the extension of scalars of that of `J`, if the cotangent space of the
+  subgroup is projective. No condition on `k → K` is needed.
+* `TauCeti.HopfIdeal.projective_cotangentSpace_quotient_of_forall_mem_iff`: conversely, a closed
+  subgroup whose coefficient-valued tangent vectors are the extension of scalars of a submodule of
+  the Lie algebra has projective cotangent space.
 
 ## References
 
@@ -167,9 +179,135 @@ theorem toSubmodule_lieSubalgebra_eq_span_mapValue (J : HopfIdeal R H)
     have hd' := key (Submodule.mem_top (x := Derivation.tangentScalarExtensionEquiv.symm
       ((quotientLieEquiv J).symm ⟨d, hd⟩)))
     rwa [Submodule.mem_comap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LieHom.coe_toLinearMap, LinearEquiv.apply_symm_apply, ← quotientLieEquiv_apply_coe,
-      LieEquiv.apply_symm_apply] at hd'
+      LieHom.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      quotientLieHom_quotientLieEquiv_symm] at hd'
   · rintro _ ⟨d, hd, rfl⟩
     exact J.mapValue_mem_lieSubalgebra _ hd
 
+/-- **Coefficient-valued tangent vectors of a closed subgroup, in coordinates.** Let the cotangent
+space of `Spec H` at the identity be finite projective, and that of the closed subgroup cut out by
+`J` projective. When the `B`-valued tangent vectors of `Spec H` are identified with `B ⊗ 𝔤` by
+`Derivation.tangentScalarExtensionEquiv`, those of the subgroup are the extension of scalars of its
+Lie algebra. -/
+theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_iff (J : HopfIdeal R H)
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal))]
+    (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    Derivation.tangentScalarExtensionEquiv x ∈ J.lieSubalgebra (B := B) ↔
+      x ∈ ((J.lieSubalgebra (B := R)).toSubmodule.comap
+        (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap).baseChange B := by
+  have : Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal)) :=
+    Module.Finite.of_surjective (Bialgebra.cotangentSpaceMap
+      (Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal))
+      (Bialgebra.cotangentSpaceMap_surjective Ideal.Quotient.mk_surjective)
+  have hmap : (((J.lieSubalgebra (B := R)).toSubmodule.comap
+      (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap).baseChange B).map
+        (Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).toLinearMap =
+      (J.lieSubalgebra (B := B)).toSubmodule := by
+    rw [toSubmodule_lieSubalgebra_eq_span_mapValue (B := B), Submodule.baseChange_eq_span,
+      Submodule.map_span]
+    congr 1
+    ext d
+    constructor
+    · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
+      exact ⟨_, hy, by simp⟩
+    · rintro ⟨y, hy, rfl⟩
+      obtain ⟨z, rfl⟩ := (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).surjective y
+      exact ⟨_, ⟨z, hy, rfl⟩, by simp⟩
+  rw [← LieSubalgebra.mem_toSubmodule, ← hmap]
+  exact (Submodule.mem_map_equiv _).trans (by rw [LinearEquiv.symm_apply_apply])
+
+universe u v
+
+/-- **Projectivity of the cotangent space of a closed subgroup.** Let the cotangent space of
+`Spec H` at the identity be finite projective, and let `V` be a submodule of its Lie algebra `𝔤`. If
+for every coefficient algebra `B` the `B`-valued tangent vectors of the closed subgroup cut out by
+`J` are the extension of scalars of `V` in `B ⊗ 𝔤`, then the cotangent space of the subgroup is
+projective. This is a converse of
+`TauCeti.HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff`. -/
+theorem projective_cotangentSpace_quotient_of_forall_mem_iff {R : Type u} {H : Type v} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] (J : HopfIdeal R H)
+    (V : Submodule R (Module.Dual R (Bialgebra.CotangentSpace R H)))
+    (h : ∀ (B : Type max u v) [CommRing B] [Algebra R B]
+      (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)),
+      Derivation.tangentScalarExtensionEquiv x ∈ J.lieSubalgebra (B := B) ↔ x ∈ V.baseChange B) :
+    Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal)) := by
+  let W := Bialgebra.CotangentSpace R (H ⧸ J.toIdeal)
+  let ψ := Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal
+  let π : Bialgebra.CotangentSpace R H →ₗ[R] W := Bialgebra.cotangentSpaceMap ψ
+  have hψ : Function.Surjective ψ := Bialgebra.Quotient.mkBialgHom_surjective _
+  have hπ : Function.Surjective π := Bialgebra.cotangentSpaceMap_surjective hψ
+  have hψJ {a : H} : ψ a = 0 ↔ a ∈ J.toIdeal := by
+    rw [Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem]
+  -- Test the hypothesis on the square-zero extension `B` of `R` by `W`.
+  let := TrivSqZeroExt.moduleMulOpposite R W
+  have := TrivSqZeroExt.isCentralScalar_moduleMulOpposite R W
+  let B := _root_.TrivSqZeroExt R W
+  -- The tangent vectors in `V` vanish on `J`, so they factor through `π`.
+  have hker {f : Module.Dual R _} (hf : f ∈ V) : LinearMap.ker π ≤ LinearMap.ker f := by
+    rw [Bialgebra.ker_cotangentSpaceMap_of_surjective hψ]
+    rintro _ ⟨a, ha, rfl⟩
+    have hfa := congrArg (Bialgebra.CounitAlgebra.algEquivSelf R H B)
+      ((mem_lieSubalgebra_iff J _).1 ((h B (1 ⊗ₜ f)).2
+        (Submodule.tmul_mem_baseChange_of_mem _ hf)) a (hψJ.1 ha))
+    rw [Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, one_mul, map_zero,
+      TrivSqZeroExt.algebraMap_eq_inl, ← TrivSqZeroExt.inl_zero] at hfa
+    exact TrivSqZeroExt.inl_injective hfa
+  -- Hence the `W`-component of an element of `B ⊗ V` is the composite of `π` with a map in the
+  -- range of `W* ⊗ W → Hom(W, W)`.
+  have hV {x : B ⊗[R] Module.Dual R _} (hx : x ∈ V.baseChange B) :
+      ∃ t, dualTensorHom R W W t ∘ₗ π =
+        TrivSqZeroExt.sndHom R W ∘ₗ dualTensorHom R _ B (TensorProduct.comm R B _ x) := by
+    rw [Submodule.baseChange, LinearMap.mem_range] at hx
+    obtain ⟨y, rfl⟩ := hx
+    induction y using TensorProduct.inductionOn with
+    | tmul b v =>
+      refine ⟨LinearMap.liftOfSurjective hπ ⟨v, hker v.property⟩ ⊗ₜ b.snd, LinearMap.ext fun w ↦ ?_⟩
+      simp
+    | add y z hy hz =>
+      obtain ⟨s, hs⟩ := hy
+      obtain ⟨t, ht⟩ := hz
+      exact ⟨s + t, by simp only [map_add, LinearMap.add_comp, LinearMap.comp_add, hs, ht]⟩
+  -- The tangent vector `π`, with values in `W ⊆ B`, vanishes on `J`, so it is in `B ⊗ V`.
+  obtain ⟨x, hx⟩ := (Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).surjective
+    (Derivation.cotangentLinearEquiv (TrivSqZeroExt.inrHom R W ∘ₗ π))
+  obtain ⟨t, ht⟩ := hV <| (h B x).1 <| (mem_lieSubalgebra_iff J _).2 fun a ha ↦ by
+    rw [hx, Derivation.cotangentLinearEquiv_apply_apply, LinearMap.comp_apply,
+      Bialgebra.cotangentSpaceMap_cotangentMap, hψJ.2 ha, map_zero, map_zero]
+    -- Both sides are zero; the right one is in the synonym `Bialgebra.CounitAlgebra R H B` of `B`.
+    rfl
+  -- So the identity of `W` is in the range of `W* ⊗ W → Hom(W, W)`.
+  rw [Derivation.tangentScalarExtensionEquiv_eq_dualTensorHom,
+    Derivation.cotangentLinearEquiv.injective.eq_iff] at hx
+  refine .of_one_mem_range_dualTensorHom ⟨t, (LinearMap.cancel_right hπ).1 ?_⟩
+  rw [ht, hx]
+  exact LinearMap.ext fun w ↦ TrivSqZeroExt.snd_inr R (π w)
+
 end TauCeti.HopfIdeal
+
+namespace TauCeti.CommHopfAlgCat
+
+universe u v w
+
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K] [Algebra k K]
+  {H : _root_.CommHopfAlgCat.{v} k} [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)]
+
+/-- **The Lie algebra of a base-changed closed subgroup is the extension of scalars of its Lie
+algebra**, if the cotangent space of the subgroup is projective. Nothing is assumed on `k → K`;
+along an injective map the projectivity of the cotangent space is not needed to test vectors
+`1 ⊗ x`, by `cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff`. -/
+theorem cotangentDualBaseChangeEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+    (J : HopfIdeal k H) [Module.Projective k (Bialgebra.CotangentSpace k (H ⧸ J.toIdeal))]
+    (x : K ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)) :
+    Derivation.cotangentLinearEquiv (B := K) (Derivation.cotangentDualBaseChangeEquiv k K H x) ∈
+        (baseChangeHopfIdeal (K := K) J).lieSubalgebra (B := K) ↔
+      x ∈ ((J.lieSubalgebra (B := k)).toSubmodule.comap
+        (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap).baseChange K := by
+  rw [Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv,
+    tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff,
+    HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff]
+
+end TauCeti.CommHopfAlgCat

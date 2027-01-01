@@ -12,9 +12,9 @@ import TauCeti.Combinatorics.Young.CellPoset
 /-!
 # Schur polynomials as P-partition enumerators
 
-Label the cells of a Young diagram `μ` by any `γ` that increases from left to right along each row
-and decreases from top to bottom down each column. The semistandard Young tableaux of shape `μ` with
-entries below `n` are then the P-partitions of the poset of cells with values in `Fin n`
+Label the cells of a Young diagram `μ` by any `γ` that never decreases from left to right along a
+row and decreases from top to bottom down each column. The semistandard Young tableaux of shape `μ`
+with entries below `n` are then the P-partitions of the poset of cells with values in `Fin n`
 (`TauCeti.BoundedSSYT.pPartitionEquiv`), so the Schur polynomial `s_μ` in `n` variables is the
 P-partition enumerator of the labelled poset of cells.
 
@@ -37,12 +37,12 @@ namespace TauCeti
 open MvPolynomial
 
 /-- **A Schur polynomial is a P-partition enumerator**: for a labelling `γ` of the cells of `μ` that
-increases from left to right along each row and decreases from top to bottom down each column, the
-Schur polynomial `s_μ` in `n` variables is the P-partition enumerator `K_(P,γ)` of the poset `P` of
-cells of `μ`, ordered componentwise. -/
+never decreases from left to right along a row and decreases from top to bottom down each column,
+the Schur polynomial `s_μ` in `n` variables is the P-partition enumerator `K_(P,γ)` of the poset `P`
+of cells of `μ`, ordered componentwise. -/
 theorem diagramSchurPoly_eq_pPartitionEnumerator (n : ℕ) (R : Type*) [CommSemiring R]
-    {μ : YoungDiagram} {L : Type*} [Preorder L] {γ : ↥μ.cells → L}
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    {μ : YoungDiagram} {L : Type*} [LT L] {γ : ↥μ.cells → L}
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → γ d < γ c) :
     diagramSchurPoly n R μ = pPartitionEnumerator (Fin n) R γ := by
   classical
@@ -50,7 +50,6 @@ theorem diagramSchurPoly_eq_pPartitionEnumerator (n : ℕ) (R : Type*) [CommSemi
     Finset.sum_subtype _ (p := IsPPartition γ) (by simp)]
   refine Fintype.sum_equiv (BoundedSSYT.pPartitionEquiv hrow hcol) _ _ fun T => ?_
   simp only [BoundedSSYT.coe_pPartitionEquiv_apply]
-  rw [← BoundedSSYT.prod_pow_weight_eq_prod_cells, monomial_eq, C_1, one_mul,
-    Finsupp.prod_fintype _ _ fun _ => pow_zero _]
+  exact T.monomial_weight_eq_prod_X
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
+public import TauCeti.Data.Finsupp.Weight.Min
 
 /-!
 # Initial forms of Laurent polynomials
@@ -34,9 +35,13 @@ without zero divisors the initial form of a product is the product of the initia
 ## Main results
 
 * `TauCeti.LaurentRing.mem_support_initialForm_iff`: the exponents of the initial form are the
-  exponents of `f` of least weight.
+  exponents of `f` of least weight, that is, of weight `TauCeti.minWeight ν f.coeff.support`
+  (`TauCeti.LaurentRing.mem_support_initialForm_iff_weight_eq_minWeight`).
 * `TauCeti.LaurentRing.coeff_initialForm`: the coefficients of the initial form.
 * `TauCeti.LaurentRing.initialForm_eq_zero_iff`: the initial form vanishes only for `f = 0`.
+* `TauCeti.LaurentRing.initialForm_eq_single_of_forall_lt`: if a single exponent of `f` has least
+  weight, the initial form is the monomial of `f` at that exponent, so it vanishes at no point of
+  the torus (`TauCeti.LaurentRing.aeval_initialForm_ne_zero_of_forall_lt`).
 * `TauCeti.LaurentRing.initialForm_mul`: over a semiring without zero divisors, the initial form of
   a product is the product of the initial forms.
 
@@ -117,6 +122,16 @@ theorem mem_support_initialForm_iff :
     rw [Finsupp.mem_support_iff, not_not]
     exact coeff_initialForm_eq_zero_of_lt hβ hlt
 
+/-- The exponents of the initial form are the exponents whose weight is the least weight
+`TauCeti.minWeight` of the support. -/
+theorem mem_support_initialForm_iff_weight_eq_minWeight :
+    α ∈ (initialForm ν f).coeff.support ↔
+      α ∈ f.coeff.support ∧ Finsupp.weight ν α = minWeight ν f.coeff.support := by
+  rw [mem_support_initialForm_iff]
+  refine and_congr_right fun hα ↦ ?_
+  rw [← Finset.Nonempty.le_minWeight_iff ⟨α, hα⟩]
+  exact (minWeight_le hα).ge_iff_eq'
+
 theorem support_initialForm_subset : (initialForm ν f).coeff.support ⊆ f.coeff.support :=
   fun _ h ↦ (mem_support_initialForm_iff.1 h).1
 
@@ -126,6 +141,33 @@ theorem weight_eq_of_mem_support_initialForm {β : K →₀ ℤ}
     Finsupp.weight ν α = Finsupp.weight ν β := by
   rw [mem_support_initialForm_iff] at hα hβ
   exact le_antisymm (hα.2 β hβ.1) (hβ.2 α hα.1)
+
+/-- If a single exponent `α` of `f` has strictly smaller weight than all the others, the initial
+form of `f` is the monomial of `f` at `α`. -/
+theorem initialForm_eq_single_of_forall_lt (hα : α ∈ f.coeff.support)
+    (h : ∀ β ∈ f.coeff.support, β ≠ α → Finsupp.weight ν α < Finsupp.weight ν β) :
+    initialForm ν f = single α (f.coeff α) := by
+  ext β
+  rw [coeff_single]
+  by_cases hβα : β = α
+  · subst hβα
+    rw [Finsupp.single_eq_same, coeff_initialForm_of_forall_le fun γ hγ ↦ ?_]
+    rcases eq_or_ne γ β with rfl | hγβ
+    · exact le_rfl
+    · exact (h γ hγ hγβ).le
+  · rw [Finsupp.single_eq_of_ne hβα]
+    by_cases hβ : β ∈ f.coeff.support
+    · exact coeff_initialForm_eq_zero_of_lt hα (h β hβ hβα)
+    · exact Finsupp.notMem_support_iff.1 fun h' ↦ hβ (support_initialForm_subset h')
+
+/-- If a single exponent of `f` has strictly smaller weight than all the others, the initial form
+of `f` is a monomial with nonzero coefficient, so it vanishes at no point of the torus. -/
+theorem aeval_initialForm_ne_zero_of_forall_lt (hα : α ∈ f.coeff.support)
+    (h : ∀ β ∈ f.coeff.support, β ≠ α → Finsupp.weight ν α < Finsupp.weight ν β) (x : K → Rˣ) :
+    aeval x (initialForm ν f) ≠ 0 := by
+  rw [initialForm_eq_single_of_forall_lt hα h, Ne, aeval_single_eq_zero_iff,
+    Algebra.algebraMap_self, RingHom.id_apply]
+  exact Finsupp.mem_support_iff.1 hα
 
 @[simp]
 theorem initialForm_zero : initialForm ν (0 : LaurentRing R K) = 0 :=

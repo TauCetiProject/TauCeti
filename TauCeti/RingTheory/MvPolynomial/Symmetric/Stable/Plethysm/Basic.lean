@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.LambdaRing.Special
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
-import Mathlib.RingTheory.MvPolynomial.Tower
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Plethysm of symmetric functions into λ-rings
@@ -23,7 +23,8 @@ singles out. For general `R` the coefficients of `f` pass through the bracket: `
 `eₙ[g] = λⁿ(g)`, `hₙ[g] = (-1)ⁿ λⁿ(-g)`, `pₙ[g] = ψⁿ(g)` for `n ≠ 0`,
 
 where `ψⁿ` is the Adams operation of `Λ`. The plethysm is natural under morphisms of pre-λ
-structures that are `R`-linear, in particular under all morphisms when `R = ℤ`.
+structures that are `R`-linear, in particular under all morphisms when `R = ℤ`, and the coefficients
+may change along a ring homomorphism `R → R'` at the same time.
 
 Since the total operation `λ_t` turns sums into products, `g ↦ (f ↦ f[g])` is a homomorphism
 from the additive group of `B` to the convolution group of specializations
@@ -52,10 +53,16 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
 * `TauCeti.SymmetricFunction.plethysm_of_stableEsymm`,
   `TauCeti.SymmetricFunction.plethysm_of_stableHsymm`,
   `TauCeti.SymmetricFunction.plethysm_of_stablePsum`: `eₙ[g] = λⁿ(g)`, `hₙ[g] = (-1)ⁿ λⁿ(-g)` and
-  `pₙ[g] = ψⁿ(g)`.
+  `pₙ[g] = ψⁿ(g)`; for a partition `μ`,
+  `TauCeti.SymmetricFunction.plethysm_of_stablePsumPart` is `p_μ[g] = ∏ᵢ ψ^(μᵢ)(g)`.
+* `TauCeti.SymmetricFunction.plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two`,
+  `TauCeti.SymmetricFunction.plethysm_of_stableHsymm_two_sub_plethysm_of_stableEsymm_two`:
+  `h₂[g] + e₂[g] = g²` and `h₂[g] - e₂[g] = ψ²(g)`.
 * `TauCeti.SymmetricFunction.plethysm_map_algebraMap`: the coefficients of the outer function
   pass through the bracket.
-* `TauCeti.PreLambdaHom.map_plethysm`, `TauCeti.PreLambdaHom.map_plethysm_int`: naturality.
+* `TauCeti.PreLambdaHom.map_plethysm`, `TauCeti.PreLambdaHom.map_plethysm_int`: naturality;
+  `TauCeti.PreLambdaHom.map_plethysm_eq_plethysm_map` lets the coefficients of the outer function
+  change too.
 * `TauCeti.SymmetricFunction.toConv_plethysm_add`,
   `TauCeti.SymmetricFunction.plethysm_zero_apply`, `TauCeti.SymmetricFunction.plethysm_neg_apply`:
   `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`; in particular
@@ -78,6 +85,10 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
 * D. Knutson, *λ-rings and the representation theory of the symmetric group*, Chapter I.
 * N. A. Loehr and J. B. Remmel, *A computational and combinatorial exposé of plethystic
   calculus*.
+* C. Defant, *EnumerativeCombinatorics* (AxiomMath, Apache-2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/SymmetricFunction/Plethysm/PowerSumCoordinate.lean`, for another
+  formalization of `p_μ[g] = ∏ᵢ ψ^(μᵢ)(g)`, `EnumerativeCombinatorics.plethysm_psumPartFun`.
 -/
 
 public section
@@ -114,6 +125,20 @@ theorem plethysm_esymmAlgHom (g : B) (p : MvPolynomial ℕ R) :
     MvPolynomial.algHom_ext fun r => by simp
   exact DFunLike.congr_fun h p
 
+/-- **The plethysm is natural** in the coefficients and in the λ-ring together: a morphism
+`φ : B → B'` of pre-λ structures that is semilinear over a ring homomorphism `ψ : R → R'` sends
+`f[g]` to `(ψ f)[φ g]`, where `ψ f` is `f` with its coefficients mapped along `ψ`. -/
+theorem _root_.TauCeti.PreLambdaHom.map_plethysm_eq_plethysm_map {R' B' : Type*}
+    [CommRing R'] [CommRing B'] [Algebra R' B'] {Λ' : PreLambdaStructure B'}
+    (φ : PreLambdaHom Λ Λ') (ψ : R →+* R')
+    (h : (algebraMap R' B').comp ψ = (φ : B →+* B').comp (algebraMap R B)) (g : B)
+    (x : SymmetricFunction R) :
+    φ (plethysm R Λ g x) = plethysm R' Λ' (φ g) (map ψ x) := by
+  obtain ⟨p, rfl⟩ := esymmAlgHom_surjective R x
+  rw [map_esymmAlgHom, plethysm_esymmAlgHom, plethysm_esymmAlgHom, ← RingHom.coe_coe φ,
+    map_aeval_eq_aeval_map ψ _ h]
+  simp only [RingHom.coe_coe, φ.map_lambda]
+
 /-- **The coefficients of the outer function pass through the bracket**: for a tower
 `R → R' → B`, the plethysm over `R'` of a symmetric function with coefficients from `R` is its
 plethysm over `R`. -/
@@ -121,8 +146,9 @@ plethysm over `R`. -/
 theorem plethysm_map_algebraMap {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' B]
     [IsScalarTower R R' B] (g : B) (x : SymmetricFunction R) :
     plethysm R' Λ g (map (algebraMap R R') x) = plethysm R Λ g x := by
-  obtain ⟨p, rfl⟩ := esymmAlgHom_surjective R x
-  rw [map_esymmAlgHom, plethysm_esymmAlgHom, plethysm_esymmAlgHom, aeval_map_algebraMap]
+  have h := (PreLambdaHom.id Λ).map_plethysm_eq_plethysm_map (algebraMap R R')
+    (RingHom.ext fun r => by simp [← IsScalarTower.algebraMap_apply]) g x
+  simpa only [PreLambdaHom.coe_id, id_eq] using h.symm
 
 /-- **The plethysm of `pₙ` is the Adams operation**: `pₙ[g] = ψⁿ(g)` for `n ≠ 0`. -/
 @[simp]
@@ -133,6 +159,14 @@ theorem plethysm_of_stablePsum (g : B) {n : ℕ} (hn : n ≠ 0) :
     rw [← esymmAlgHom_lambdaAdamsPoly hn, plethysm_esymmAlgHom, Λ.adams_eq_aeval_lambdaAdamsPoly]
   rw [← h, ← plethysm_map_algebraMap (R := ℤ) (R' := R), map_of, stableSymmetricMap_stablePsum]
 
+/-- **The plethysm of `p_μ` is a product of Adams operations**: `p_μ[g] = ∏ᵢ ψ^(μᵢ)(g)`, the product
+over the parts of `μ`. -/
+@[simp]
+theorem plethysm_of_stablePsumPart (g : B) {n : ℕ} (μ : n.Partition) :
+    plethysm R Λ g (DirectSum.of _ n (stablePsumPart R μ)) =
+      (μ.parts.map fun i => Λ.adams i g).prod :=
+  map_of_stablePsumPart R (plethysm R Λ g) (plethysm_of_stablePsum g) μ
+
 /-! ### Naturality -/
 
 /-- **The plethysm is natural** under morphisms of pre-λ structures that are `R`-linear. -/
@@ -140,11 +174,8 @@ theorem _root_.TauCeti.PreLambdaHom.map_plethysm {B' : Type*} [CommRing B'] [Alg
     {Λ' : PreLambdaStructure B'} (φ : PreLambdaHom Λ Λ')
     (hφ : ∀ r : R, φ (algebraMap R B r) = algebraMap R B' r) (g : B) (x : SymmetricFunction R) :
     φ (plethysm R Λ g x) = plethysm R Λ' (φ g) x := by
-  obtain ⟨p, rfl⟩ := esymmAlgHom_surjective R x
-  let φ' : B →ₐ[R] B' := { φ.toRingHom with commutes' := hφ }
-  have hcoe : ⇑φ' = φ := by rw [AlgHom.coe_mk, φ.coe_toRingHom]
-  rw [plethysm_esymmAlgHom, plethysm_esymmAlgHom, ← hcoe, comp_aeval_apply]
-  simp only [hcoe, φ.map_lambda]
+  rw [φ.map_plethysm_eq_plethysm_map (.id R) (RingHom.ext fun r => (hφ r).symm), map_id,
+    RingHom.id_apply]
 
 /-- **The evaluation `ev_g : Λ_ℤ → B` is natural** under every morphism of pre-λ structures. -/
 theorem _root_.TauCeti.PreLambdaHom.map_plethysm_int {B' : Type*} [CommRing B']
@@ -211,6 +242,26 @@ theorem plethysm_of_stableHsymm (g : B) (n : ℕ) :
   simp only [plethysm_of_stableEsymm, Algebra.smul_def, map_pow, map_neg, map_one] at h
   simp [h, ← mul_assoc, ← mul_pow]
 
+variable (R) in
+/-- **`h₂[g] + e₂[g] = g²`** for the plethysms with any element `g` of an algebra with a pre-λ
+structure. -/
+theorem plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two (g : B) :
+    plethysm R Λ g (DirectSum.of _ 2 (stableHsymm R 2)) +
+      plethysm R Λ g (DirectSum.of _ 2 (stableEsymm R 2)) = g ^ 2 := by
+  have h : Λ.lambda 2 (-g) + (-(g * g) + Λ.lambda 2 g) = 0 := by
+    simpa [Nat.antidiagonal_succ] using (Λ.lambda_add 2 g (-g)).symm
+  rw [plethysm_of_stableHsymm, plethysm_of_stableEsymm]
+  linear_combination h
+
+variable (R) in
+/-- **`h₂[g] - e₂[g] = ψ²(g)`**, the value `p₂[g]` of the second Adams operation at `g`. -/
+theorem plethysm_of_stableHsymm_two_sub_plethysm_of_stableEsymm_two (g : B) :
+    plethysm R Λ g (DirectSum.of _ 2 (stableHsymm R 2)) -
+      plethysm R Λ g (DirectSum.of _ 2 (stableEsymm R 2)) = Λ.adams 2 g := by
+  rw [Λ.adams_two, ← plethysm_of_stableEsymm (R := R) (Λ := Λ) g 2,
+    ← plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two R (Λ := Λ) g]
+  ring
+
 /-! ### Line elements -/
 
 /-- **Plethysm with a line element is evaluation at one variable**: `f[l] = f(l)`. -/
@@ -254,7 +305,7 @@ and a line element `t` of a special λ-ring. Each `λʳ(t g) = tʳ λʳ(g)` carr
 theorem plethysm_mul_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t) (g : B) {n : ℕ}
     (f : stableSymmetricSubmodule R n) :
     plethysm R Λ (t * g) (DirectSum.of _ n f) = t ^ n * plethysm R Λ g (DirectSum.of _ n f) :=
-  apply_eq_pow_mul_apply_of_stableEsymm (fun r => by
+  apply_eq_pow_mul_apply_of_stableEsymm (fun r _ => by
     rw [plethysm_of_stableEsymm, plethysm_of_stableEsymm, mul_comm t,
       hΛ.lambda_mul_of_isLine ht, mul_comm]) f
 

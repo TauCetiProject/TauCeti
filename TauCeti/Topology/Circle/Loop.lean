@@ -54,6 +54,7 @@ on the torus `S¹ × S¹` winding `p` times around the first circle and `q` time
   `unitToCircle t`.
 * `TauCeti.eq_loopOfClosedCurve_of_eqOn_unitToCircle`: a free loop agreeing with a closed curve
   on `unitToCircle` is its `loopOfClosedCurve`.
+* `TauCeti.torusCurve_eq_zpow`: the `(p, q)` curve is `t ↦ (uᵖ, u^q)` for `u = unitToCircle t`.
 -/
 
 public section
@@ -230,6 +231,24 @@ theorem toBasedLoop_apply (f : C(Circle, X)) (t : I) :
     f.toBasedLoop t = f (TauCeti.unitToCircle t) :=
   (rfl)
 
+/-- The loop `t ↦ f(θ e^{2πit})` at `f θ` of a free loop `f : S¹ → X`, started at the point `θ` of
+the circle. For `θ = 1` it is `ContinuousMap.toBasedLoop` (`ContinuousMap.toBasedLoopAt_one`). -/
+def toBasedLoopAt (f : C(Circle, X)) (θ : Circle) : Path (f θ) (f θ) where
+  toFun t := f (θ * TauCeti.unitToCircle t)
+  continuous_toFun := by fun_prop
+  source' := by simp
+  target' := by simp
+
+@[simp]
+theorem toBasedLoopAt_apply (f : C(Circle, X)) (θ : Circle) (t : I) :
+    f.toBasedLoopAt θ t = f (θ * TauCeti.unitToCircle t) :=
+  (rfl)
+
+/-- The loop of a free loop started at `1` is its loop at `f 1`. -/
+theorem toBasedLoopAt_one (f : C(Circle, X)) : f.toBasedLoopAt 1 = f.toBasedLoop := by
+  ext t
+  simp
+
 /-- A free loop is recovered from its loop at `f 1` by `Path.toCircle`. -/
 @[simp]
 theorem toBasedLoop_toCircle (f : C(Circle, X)) : f.toBasedLoop.toCircle = f := by
@@ -278,6 +297,12 @@ def torusCurve (p q : ℤ) : Path ((1 : Circle), (1 : Circle)) (1, 1) where
 theorem torusCurve_apply (p q : ℤ) (t : unitInterval) :
     torusCurve p q t = (Circle.exp (2 * Real.pi * (p * t)), Circle.exp (2 * Real.pi * (q * t))) :=
   (rfl)
+
+/-- The `(p, q)` curve is `t ↦ (uᵖ, u^q)` for `u = exp (2πit)`. -/
+theorem torusCurve_eq_zpow (p q : ℤ) (t : unitInterval) :
+    torusCurve p q t = (unitToCircle t ^ p, unitToCircle t ^ q) := by
+  rw [torusCurve_apply, unitToCircle_apply, ← Circle.exp_intCast_mul, ← Circle.exp_intCast_mul,
+    mul_left_comm, mul_left_comm (q : ℝ)]
 
 /-! ### The gluing of the boundary tori -/
 

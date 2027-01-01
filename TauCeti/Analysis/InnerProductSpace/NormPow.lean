@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.NormPow
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.Homogeneous
 public import Mathlib.LinearAlgebra.Trace
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -20,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Normalize.FDeriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
@@ -79,6 +81,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
   `norm_rpow_smul_id_add_smulRight_le`, `trace_rpow_smul_id_add_smulRight`: the derivative of the
   radial field `x ↦ ‖x‖ ^ p • x` away from zero, its size `O(‖x‖ ^ p)`, and its trace
   `(dim E + p) ‖x‖ ^ p`.
+* `hasFDerivAt_inv_norm_smul_self_of_ne`: the derivative of the unit radial field `x ↦ x / ‖x‖`
+  away from zero.
 * `continuous_norm_rpow_smul_self`: for `p > -1` the radial field is continuous at the origin.
 * `norm_norm_rpow_smul_sub_le`: for `p ≤ 0` the radial field changes by `O(‖a - b‖ ‖b‖ ^ p)`
   between points `a` and `b` with `2 ‖a - b‖ ≤ ‖b‖`.
@@ -119,6 +123,7 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `harmonicOnNhd_norm_sub_rpow_two_sub_finrank`: the radial power with a pole at `a` is harmonic
   away from `a`.
 * `hasFDerivAt_log_norm_of_ne`: the derivative of `x ↦ log ‖x‖` away from zero.
+* `contDiffAt_log_norm_sub`: `x ↦ log ‖x - a‖` is smooth away from `a`.
 * `fderiv_log_norm`, `norm_fderiv_log_norm`, `laplacian_log_norm`: the value of `fderiv` for
   `x ↦ log ‖x‖`, its norm, and the Laplacian, at every point.
 * `norm_gradient_comp_log_norm_sub_log_norm`: the norm of the gradient of
@@ -273,6 +278,20 @@ theorem fderiv_norm_rpow_smul_self_of_ne (p : ℝ) {x : E} (hx : x ≠ 0) :
     fderiv ℝ (fun y : E ↦ ‖y‖ ^ p • y) x =
       ‖x‖ ^ p • ContinuousLinearMap.id ℝ E + ((p * ‖x‖ ^ (p - 2)) • innerSL ℝ x).smulRight x :=
   (hasFDerivAt_norm_rpow_smul_self_of_ne p hx).fderiv
+
+/-- Away from the origin, the derivative of the unit radial field `x ↦ x / ‖x‖` is
+`v ↦ v / ‖x‖ - (⟪x, v⟫ / ‖x‖³) x`. This is the case `p = -1` of
+`hasFDerivAt_norm_rpow_smul_self_of_ne`, with integer powers of the norm. -/
+theorem hasFDerivAt_inv_norm_smul_self_of_ne {x : E} (hx : x ≠ 0) :
+    HasFDerivAt (fun y : E ↦ ‖y‖⁻¹ • y)
+      (‖x‖⁻¹ • ContinuousLinearMap.id ℝ E - (‖x‖ ^ 3)⁻¹ • (innerSL ℝ x).smulRight x) x := by
+  have h := hasFDerivAt_norm_rpow_smul_self_of_ne (-1) hx
+  have h3 : ‖x‖ ^ (-1 - 2 : ℝ) = (‖x‖ ^ 3)⁻¹ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_neg (norm_nonneg _)]
+    norm_num
+  simp only [Real.rpow_neg_one, h3] at h
+  refine h.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  simp [sub_eq_add_neg, smul_smul]
 
 /-- For `p > -1` the radial field `x ↦ ‖x‖ ^ p • x` is continuous, also at the origin, where it
 vanishes. -/
@@ -578,6 +597,12 @@ theorem hasFDerivAt_log_norm_of_ne {x : E} (hx : x ≠ 0) :
   · ext v
     simp only [smul_apply, coe_innerSL_apply, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
     ring
+
+/-- The function `x ↦ log ‖x - a‖` is smooth away from `a`. -/
+theorem contDiffAt_log_norm_sub {n : WithTop ℕ∞} {a x : E} (hx : x ≠ a) :
+    ContDiffAt ℝ n (fun y : E ↦ Real.log ‖y - a‖) x :=
+  (Real.contDiffAt_log.2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hx))).comp x
+    ((contDiffAt_norm ℝ (sub_ne_zero.2 hx)).comp x (contDiffAt_id.sub contDiffAt_const))
 
 /-- The Fréchet derivative of `x ↦ log ‖x‖` is `‖x‖⁻² ⟨x, ·⟩`. At the origin both sides are `0`: the
 function is even, and not differentiable there unless `E` is trivial. -/
@@ -1033,16 +1058,12 @@ private theorem norm_iteratedFDeriv_two_norm_rpow_two_add_sub_le_of_lt_two_mul {
     rw [show 2 + α - 2 = α by ring, abs_of_pos (by linarith : (0 : ℝ) < 2 + α),
       abs_of_pos hα0] at h
     exact h.trans (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity))
-  have hpow {c x : ℝ} (hc : 1 ≤ c) (hx : 0 ≤ x) : (c * x) ^ α ≤ c * x ^ α := by
-    rw [Real.mul_rpow (by linarith) hx]
-    gcongr
-    calc c ^ α ≤ c ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hc hα1
-      _ = c := Real.rpow_one c
   have h3 : ‖a‖ ^ α ≤ 3 * ‖a - b‖ ^ α :=
     (Real.rpow_le_rpow (norm_nonneg _) (by linarith [norm_sub_norm_le a b]) hα0.le).trans
-      (hpow (by norm_num) (norm_nonneg _))
+      (Real.mul_rpow_le_mul_rpow_of_one_le (by norm_num) (norm_nonneg _) hα1)
   have h2 : ‖b‖ ^ α ≤ 2 * ‖a - b‖ ^ α :=
-    (Real.rpow_le_rpow (norm_nonneg _) hab.le hα0.le).trans (hpow (by norm_num) (norm_nonneg _))
+    (Real.rpow_le_rpow (norm_nonneg _) hab.le hα0.le).trans
+      (Real.mul_rpow_le_mul_rpow_of_one_le (by norm_num) (norm_nonneg _) hα1)
   calc _ ≤ _ := norm_sub_le _ _
     _ ≤ 6 * ‖a‖ ^ α + 6 * ‖b‖ ^ α := add_le_add (hB a) (hB b)
     _ ≤ 30 * ‖a - b‖ ^ α := by linarith
@@ -1128,6 +1149,21 @@ theorem trace_rpow_smul_id_add_smulRight (p : ℝ) (x : E) :
     simp [LinearMap.trace_smulRight, mul_comm]
   rw [h]
   linear_combination Real.mul_rpow_sub_two_mul_sq p ‖x‖
+
+/-- Divergence of the unit radial field. At the origin both sides are zero by
+the conventions for the Fréchet derivative and division by zero. -/
+theorem trace_fderiv_normalize (x : E) :
+    LinearMap.trace ℝ E (fderiv ℝ NormedSpace.normalize x) =
+      (Module.finrank ℝ E - 1) / ‖x‖ := by
+  by_cases hx : x = 0
+  · subst x
+    simp
+  have h := fderiv_norm_rpow_smul_self_of_ne (-1) hx
+  simp only [Real.rpow_neg_one] at h
+  unfold NormedSpace.normalize
+  rw [h]
+  simpa only [Real.rpow_neg_one, sub_eq_add_neg, div_eq_mul_inv] using
+    trace_rpow_smul_id_add_smulRight (-1) x
 
 /-- The Laplacian of a real power of the norm is `p (p + dim E - 2) ‖x‖ ^ (p - 2)`. At the origin
 both sides are `2 dim E` for `p = 2` and `0` otherwise. -/

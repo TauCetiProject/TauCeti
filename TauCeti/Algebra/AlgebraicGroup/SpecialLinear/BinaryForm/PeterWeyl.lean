@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Simple
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Simple.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.PeterWeyl
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Frobenius

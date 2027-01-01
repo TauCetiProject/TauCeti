@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
+public import TauCeti.Geometry.Manifold.Lipschitz.Curve
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Locally absolutely continuous curves in a manifold
@@ -35,8 +37,14 @@ almost every parameter.
   `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.if_le` and
   `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.map`: restriction, concatenation
   and images.
+* `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.exists_Icc_mem_nhdsWithin`: compact
+  parameter intervals on which the reading in a chart is absolutely continuous.
+* `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.of_forall_Icc`: local absolute continuity
+  from the closed intervals with endpoints in the parameter set.
 * `TauCeti.Manifold.isLocallyAbsolutelyContinuousCurveOn_modelSpace_iff`: in a normed space this is
   local absolute continuity.
+* `TauCeti.Manifold.IsLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn`: locally
+  Lipschitz curves are locally absolutely continuous.
 * `TauCeti.IsOrientedReparametrization.isLocallyAbsolutelyContinuousCurveOn_iff`: invariance under
   oriented reparametrizations.
 * `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.ae_mdifferentiableAt`: differentiability
@@ -129,15 +137,19 @@ theorem isLocallyAbsolutelyContinuousCurveOn_modelSpace_iff {γ : ℝ → E} (hs
   exact ⟨fun h ↦ .of_forall_exists_mem_nhdsWithin h.2,
     fun h ↦ ⟨h.continuousOn hs, fun t _ ↦ ⟨s, self_mem_nhdsWithin, h⟩⟩⟩
 
+/-- A locally Lipschitz curve is locally absolutely continuous. -/
+theorem IsLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn
+    (h : IsLocallyLipschitzCurveOn I γ s) : IsLocallyAbsolutelyContinuousCurveOn I γ s := by
+  refine ⟨h.continuousOn, fun t ht ↦ ?_⟩
+  obtain ⟨U, hU, K, -, hK⟩ := isLocallyLipschitzCurveOn_iff.1 h t ht
+  exact ⟨U, hU, locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦
+    (hK.mono hab).absolutelyContinuousOnInterval⟩
+
 /-- A `C¹` curve on an interval is locally absolutely continuous. -/
 theorem _root_.ContMDiffOn.isLocallyAbsolutelyContinuousCurveOn
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s) (hs : s.OrdConnected) :
-    IsLocallyAbsolutelyContinuousCurveOn I γ s := by
-  refine ⟨hγ.continuousOn, fun t ht ↦ ?_⟩
-  obtain ⟨-, hd⟩ := contMDiffWithinAt_iff_target.1 (hγ t ht)
-  obtain ⟨K, U, hU, hK⟩ := hd.contDiffWithinAt.exists_lipschitzOnWith hs.convex
-  exact ⟨U, hU, locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦
-    (hK.mono hab).absolutelyContinuousOnInterval⟩
+    IsLocallyAbsolutelyContinuousCurveOn I γ s :=
+  (hγ.isLocallyLipschitzCurveOn hs.convex).isLocallyAbsolutelyContinuousCurveOn
 
 namespace IsLocallyAbsolutelyContinuousCurveOn
 
@@ -148,6 +160,46 @@ theorem continuousOn (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) : Continu
 theorem mono (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hus : u ⊆ s) :
     IsLocallyAbsolutelyContinuousCurveOn I γ u :=
   ⟨h.1.mono hus, fun t ht ↦ (h.2 t (hus ht)).imp fun _ hU ↦ ⟨nhdsWithin_mono t hus hU.1, hU.2⟩⟩
+
+/-- Let `W` be a neighbourhood of the point `γ t` of a locally absolutely continuous curve on an
+interval `s`. Some compact interval contained in `s` is a neighbourhood of `t` within `s`, is mapped
+by `γ` into `W` and into the domain of the chart at `γ t`, and the reading of `γ` in this chart is
+absolutely continuous on it. -/
+theorem exists_Icc_mem_nhdsWithin (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
+    (hs : s.OrdConnected) (ht : t ∈ s) {W : Set M} (hW : W ∈ 𝓝 (γ t)) :
+    ∃ p q, t ∈ Icc p q ∧ Icc p q ∈ 𝓝[s] t ∧ Icc p q ⊆ s ∧
+      MapsTo γ (Icc p q) (W ∩ (extChartAt I (γ t)).source) ∧
+      AbsolutelyContinuousOnInterval (extChartAt I (γ t) ∘ γ) p q := by
+  obtain ⟨U, hU, hac⟩ := h.2 t ht
+  have hW' : γ ⁻¹' (W ∩ (extChartAt I (γ t)).source) ∈ 𝓝[s] t :=
+    h.1 t ht (inter_mem hW (extChartAt_source_mem_nhds (γ t)))
+  obtain ⟨O, hO, htO, hOs⟩ := mem_nhdsWithin.1 (inter_mem hU hW')
+  obtain ⟨a, b, htab, hab, habO⟩ := exists_Icc_mem_subset_of_mem_nhds (hO.mem_nhds htO)
+  obtain ⟨c, d, hcds, -, htcd, hcd⟩ := hs.exists_Icc_mem_nhdsWithin ht ht
+  have hsub : Icc (a ⊔ c) (b ⊓ d) ⊆ O ∩ s := by
+    rw [← Icc_inter_Icc]
+    exact inter_subset_inter habO hcds
+  have htpq : t ∈ Icc (a ⊔ c) (b ⊓ d) := ⟨sup_le htab.1 htcd.1, le_inf htab.2 htcd.2⟩
+  refine ⟨a ⊔ c, b ⊓ d, htpq, ?_, hsub.trans inter_subset_right, fun r hr ↦ (hOs (hsub hr)).2,
+    hac.on_uIcc ?_⟩
+  · rw [← Icc_inter_Icc]
+    exact inter_mem (mem_nhdsWithin_of_mem_nhds hab) hcd
+  · rw [uIcc_of_le (htpq.1.trans htpq.2)]
+    exact fun r hr ↦ (hOs (hsub hr)).1
+
+/-- A curve that is locally absolutely continuous on `[a, b]` for all `a < b` in a set `s` is
+locally absolutely continuous on `s`. The set need not be an interval. -/
+theorem of_forall_Icc
+    (h : ∀ a ∈ s, ∀ b ∈ s, a < b → IsLocallyAbsolutelyContinuousCurveOn I γ (Icc a b)) :
+    IsLocallyAbsolutelyContinuousCurveOn I γ s := by
+  refine ⟨continuousOn_of_forall_Icc fun a ha b hb hab ↦ (h a ha b hb hab).1, fun t ht ↦ ?_⟩
+  obtain ⟨c, hc, d, hd, -, htcd, hnhds⟩ := exists_mem_exists_mem_Icc_mem_nhdsWithin ht ht
+  rcases (htcd.1.trans htcd.2).eq_or_lt with rfl | hcd
+  · refine ⟨Icc c c, hnhds, ?_⟩
+    rw [← uIcc_of_le le_rfl]
+    exact locallyAbsolutelyContinuousOn_uIcc_iff.2 .rfl
+  · obtain ⟨U, hU, hac⟩ := (h c hc d hd hcd).2 t htcd
+    exact ⟨U, nhdsWithin_le_of_mem hnhds hU, hac⟩
 
 /-- Local absolute continuity on `s` only depends on the values of the curve on `s`. -/
 theorem congr (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (he : EqOn δ γ s) :

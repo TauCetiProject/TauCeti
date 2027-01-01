@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.SetTheory.Cardinal.Finite
 
+import Mathlib.GroupTheory.GroupAction.FixedPoints
+
 /-!
 # Automorphisms in a category
 
@@ -19,12 +21,17 @@ This file contains general bookkeeping lemmas for automorphisms of objects in a 
 * `CategoryTheory.Aut.ext_asIso_hom`: automorphisms with the same underlying morphism are equal.
 * `CategoryTheory.Aut.comp_pow_hom_of_comp`: iterating an automorphism that reindexes a
   family of morphisms reindexes that family by the corresponding function iterate.
+* `CategoryTheory.Aut.zpow_asIso_hom_comp_eq`: a morphism invariant under an automorphism is
+  invariant under its integer powers.
+* `CategoryTheory.Aut.asIso_conjAut`: conjugation by the isomorphism of an automorphism `σ` is
+  conjugation by `σ` in the automorphism group.
 * `CategoryTheory.Iso.conjAut_symm_apply`: the inverse of conjugation by `α` is conjugation by
   `α.symm`.
-* `CategoryTheory.Iso.natCard_aut_eq`: isomorphic objects have automorphism groups of the same
-  cardinality.
-* `CategoryTheory.Functor.FullyFaithful.natCard_aut_obj`: a fully faithful functor preserves the
-  cardinality of automorphism groups.
+* `CategoryTheory.Iso.natCard_aut_eq` and `CategoryTheory.Iso.enatCard_aut_eq`: isomorphic objects
+  have automorphism groups of the same cardinality, in `ℕ` and in `ℕ∞`.
+* `CategoryTheory.Functor.FullyFaithful.natCard_aut_obj` and
+  `CategoryTheory.Functor.FullyFaithful.enatCard_aut_obj`: a fully faithful functor preserves the
+  cardinality of automorphism groups, in `ℕ` and in `ℕ∞`.
 * `TauCeti.small_iso`, `TauCeti.small_aut`: if the morphisms `X ⟶ Y` form a `w`-small type, so do
   the isomorphisms `X ≅ Y`; in particular `Aut X` is `w`-small when `X ⟶ X` is, for instance in a
   `w`-locally small category.
@@ -47,9 +54,24 @@ theorem comp_pow_hom_of_comp (γ : Aut X) (F : ι → (Y ⟶ X)) (s : ι → ι)
   | zero => simp
   | succ m ih => simp [pow_succ, reassoc_of% h, ih]
 
+/-- A morphism out of `X` that is invariant under an automorphism is invariant under all of its
+integer powers. -/
+theorem zpow_asIso_hom_comp_eq (γ : Aut X) {q : X ⟶ Y} (h : γ.asIso.hom ≫ q = q) (n : ℤ) :
+    (γ ^ n).asIso.hom ≫ q = q := by
+  -- `(Aut X)ᵐᵒᵖ` acts on `X ⟶ Y` by precomposition; by definition, `h` says that `γ` fixes `q`
+  let _ : MulAction (Aut X)ᵐᵒᵖ (X ⟶ Y) := MulAction.compHom _ (MonoidHom.op (toEnd (X := X)))
+  exact MulAction.mem_fixedBy_zpow (g := MulOpposite.op γ) (a := q) h n
+
 /-- Two automorphisms are equal when their underlying morphisms are. -/
 theorem ext_asIso_hom {a b : Aut X} (h : a.asIso.hom = b.asIso.hom) : a = b :=
   Aut.ext (Iso.ext h)
+
+/-- Conjugation by the isomorphism of an automorphism `σ` is conjugation by `σ` in the automorphism
+group. -/
+@[simp]
+theorem asIso_conjAut (σ τ : Aut X) : σ.asIso.conjAut τ = σ * τ * σ⁻¹ := by
+  ext1
+  simp [Iso.conjAut_apply]
 
 end CategoryTheory.Aut
 
@@ -72,10 +94,19 @@ conjugates `Aut x` onto `Aut y`. -/
 theorem Iso.natCard_aut_eq {X Y : C} (e : X ≅ Y) : Nat.card (Aut X) = Nat.card (Aut Y) :=
   Nat.card_congr (Aut.autMulEquivOfIso e).toEquiv
 
+/-- Isomorphic objects have automorphism groups of the same extended cardinality. -/
+theorem Iso.enatCard_aut_eq {X Y : C} (e : X ≅ Y) : ENat.card (Aut X) = ENat.card (Aut Y) :=
+  ENat.card_congr (Aut.autMulEquivOfIso e).toEquiv
+
 /-- A fully faithful functor preserves the cardinality of automorphism groups. -/
 theorem Functor.FullyFaithful.natCard_aut_obj {F : C ⥤ D} (hF : F.FullyFaithful) (x : C) :
     Nat.card (Aut (F.obj x)) = Nat.card (Aut x) :=
   (Nat.card_congr (hF.autMulEquivOfFullyFaithful x).toEquiv).symm
+
+/-- A fully faithful functor preserves the extended cardinality of automorphism groups. -/
+theorem Functor.FullyFaithful.enatCard_aut_obj {F : C ⥤ D} (hF : F.FullyFaithful) (x : C) :
+    ENat.card (Aut (F.obj x)) = ENat.card (Aut x) :=
+  (ENat.card_congr (hF.autMulEquivOfFullyFaithful x).toEquiv).symm
 
 end CategoryTheory
 

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import TauCeti.RingTheory.DiscreteValuationRing.Basic
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Torsion
+import TauCeti.RingTheory.KrullDimension.LocalRing
 
 /-!
 # Base change of derived complete modules of finite rank over a discrete valuation ring
@@ -46,7 +48,7 @@ derived complete modules, so it is killed by a single power `πᵏ`
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>,
   Apache 2.0, Copyright 2026 Anthropic, PBC. The finite-rank construction and base-change
   argument follow `New.Variety.IsDerivedComplete.baseChange`.
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N).
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N).
 -/
 
 public section
@@ -92,7 +94,9 @@ theorem exists_comp_eq_pow_smul_of_rank_lt_aleph0 (hW : IsDerivedComplete (Ideal
     induction q using Submodule.Quotient.induction_on with
     | H x =>
       obtain ⟨b, hb, hbx⟩ := hdep x
-      obtain ⟨j, c, hc⟩ := IsDiscreteValuationRing.exists_dvd_pow_of_ne_zero_of_not_isUnit hb hπ
+      obtain ⟨j, c, hc⟩ := IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one
+        (IsDiscreteValuationRing.ringKrullDim_eq_one W).le (mem_nonZeroDivisors_of_ne_zero hb)
+        ((IsLocalRing.mem_maximalIdeal π).2 hπ)
       refine ⟨j, ?_⟩
       rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, hc, mul_comm, mul_smul]
       exact Submodule.smul_mem _ c hbx

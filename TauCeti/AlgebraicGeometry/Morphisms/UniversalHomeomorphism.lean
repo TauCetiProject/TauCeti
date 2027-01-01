@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 public import TauCeti.Topology.Sheaves.Homeomorph
+import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
 
 /-!
@@ -18,13 +21,22 @@ import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
 A universal homeomorphism is a scheme morphism whose every base change is a homeomorphism on
 underlying spaces. Such maps are surjective, universally injective and universally closed.
 Conversely, these three properties suffice. Equivalently, a universal homeomorphism is an
-integral, universally injective, surjective morphism.
+integral, universally injective, surjective morphism. It is also the same as an integral morphism
+which is geometrically connected
+(`TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_iff_isIntegralHom_geometricallyConnected`):
+a connected scheme which is integral over a field has only one point. So in the factorization of a
+morphism with geometrically connected fibres through an integral morphism, the second map is a
+universal homeomorphism as soon as the first one is surjective.
 
 This criterion applies to Frobenius without imposing finiteness or reducedness assumptions. It
 also shows that being a universal homeomorphism descends along surjections: if `f ≫ g` is a
 universal homeomorphism and `f` is surjective, so is `g`
 (`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.of_comp_surjective`). This, and the same
 descent for universal closedness, are also instances of `MorphismProperty.HasOfPrecompProperty`.
+
+A universally closed and universally injective morphism factors as a universal homeomorphism onto
+its scheme-theoretic image, followed by a closed immersion
+(`AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage`).
 
 For a ring map `B → R` with `Spec R → Spec B` a universal homeomorphism and any `B`-algebra `C`,
 contraction along `C → R ⊗[B] C` is a homeomorphism of prime spectra
@@ -184,6 +196,27 @@ theorem isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjecti
   exact (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective f).mpr
     ⟨inferInstance, hinj, hsurj⟩
 
+/-- Universal homeomorphisms are geometrically connected: their geometric fibres are one point. -/
+instance (f : X ⟶ Y) [IsUniversalHomeomorphism f] : GeometricallyConnected f :=
+  ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun _ _ y ↦
+    (IsUniversalHomeomorphism.isHomeomorph
+      (pullback.snd f y)).homeomorph.connectedSpace_iff.mpr inferInstance⟩
+
+/-- **Universal homeomorphisms are the integral morphisms with geometrically connected fibres.** -/
+theorem isUniversalHomeomorphism_iff_isIntegralHom_geometricallyConnected (f : X ⟶ Y) :
+    IsUniversalHomeomorphism f ↔ IsIntegralHom f ∧ GeometricallyConnected f := by
+  refine ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, ?_⟩
+  rintro ⟨_, _⟩
+  refine (isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective f).mpr
+    ⟨inferInstance, ⟨fun T Z i₁ i₂ g h ↦ ?_⟩, inferInstance⟩
+  have : IsIntegralHom g := MorphismProperty.of_isPullback h.flip ‹_›
+  have : GeometricallyConnected g := MorphismProperty.of_isPullback h.flip ‹_›
+  -- Two points of `T` with the same image `z` lie in the fibre over `z`, which is one point.
+  intro x x' hx
+  have := (g.fiberToSpecResidueField (g x)).subsingleton_of_isAffine_of_universallyClosed
+    (K := Z.residueField (g x))
+  exact congr($((g.fiberHomeo (g x)).symm.injective.subsingleton.elim ⟨x, rfl⟩ ⟨x', hx.symm⟩).val)
+
 /-- Being a universal homeomorphism is local on the target. -/
 instance isUniversalHomeomorphism_isZariskiLocalAtTarget :
     IsZariskiLocalAtTarget @IsUniversalHomeomorphism.{u} := by
@@ -302,11 +335,34 @@ instance : MorphismProperty.HasOfPrecompProperty @UniversallyClosed @Surjective.
 instance : MorphismProperty.HasOfPrecompProperty @IsUniversalHomeomorphism @Surjective.{u} where
   of_precomp f g _ (_ : IsUniversalHomeomorphism (f ≫ g)) := .of_comp_surjective f g
 
+/-- The factorization of a universally closed and universally injective morphism, for instance of a
+finite universally injective morphism, through its scheme-theoretic image is a universal
+homeomorphism. -/
+instance _root_.AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage (f : X ⟶ Y)
+    [UniversallyClosed f] [UniversallyInjective f] : IsUniversalHomeomorphism f.toImage :=
+  have : UniversallyInjective (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective _).mpr
+    ⟨inferInstance, .of_comp f.toImage f.imageι, .of_universallyClosed_of_isDominant f.toImage⟩
+
 /-- Every isomorphism of schemes is a universal homeomorphism. -/
 instance IsUniversalHomeomorphism.of_isIso (f : X ⟶ Y) [IsIso f] :
     IsUniversalHomeomorphism f :=
   (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective f).mpr
     ⟨inferInstance, inferInstance, inferInstance⟩
+
+/-- A universal homeomorphism `f : X ⟶ Y` onto an affine scheme with `p = 0` on `Y` is `p`-radical
+on global sections. Such an `f` is affine, so `X` is affine and `f` is `Spec` of `f.appTop` up to
+`X ≅ Spec Γ(X)` and `Y ≅ Spec Γ(Y)`; this is
+`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isPRadical` for that ring map. -/
+theorem IsUniversalHomeomorphism.isPRadical_appTop (p : ℕ) [Fact p.Prime] [IsAffine Y]
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] (hY : (p : Γ(Y, ⊤)) = 0) :
+    IsPRadical f.appTop.hom p := by
+  have : IsAffine X := isAffine_of_isAffineHom f
+  have : IsUniversalHomeomorphism (Spec.map f.appTop) := by
+    rw [← MorphismProperty.cancel_left_of_respectsIso @IsUniversalHomeomorphism X.isoSpec.hom,
+      Scheme.isoSpec_hom_naturality]
+    infer_instance
+  exact IsUniversalHomeomorphism.isPRadical p f.appTop hY
 
 /-- The homeomorphism of underlying spaces induced by a universal homeomorphism of schemes. -/
 noncomputable def IsUniversalHomeomorphism.homeomorph

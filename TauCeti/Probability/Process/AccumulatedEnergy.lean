@@ -35,6 +35,11 @@ identifies the stopped cutoff's `(0, T]` square energy with the stopped accumula
 The lower integral retains infinite energy instead of the fallback zero of a nonintegrable
 Bochner integral.
 
+If a predictable real process is bounded on `(0, T]`, then the exponential of half its square
+energy up to `T` is integrable
+(`MeasureTheory.IsStronglyPredictable.integrable_exp_integral_sq_of_ae_abs_le`), which is
+Novikov's condition for bounded integrands.
+
 L² convergence on a time-product measure implies uniform convergence in outer probability
 of the accumulated energies. Restricting the time measure to a horizon gives the
 corresponding convergence up to that horizon. This controls the quadratic normalization
@@ -179,15 +184,13 @@ theorem accumulatedEnergy_finiteEnergyCutoff_le (μ : Measure ℝ≥0)
   split_ifs <;> simp
 
 /-- Up to any horizon with finite original accumulated energy, the finite-energy cutoff has the
-same accumulated energy as the original integrand. -/
-theorem accumulatedEnergy_finiteEnergyCutoff_of_lt_top (μ : Measure ℝ≥0) [NullSingletonClass μ]
+same accumulated energy as the original integrand. The time measure may have atoms. -/
+theorem accumulatedEnergy_finiteEnergyCutoff_of_lt_top (μ : Measure ℝ≥0)
     {H : ℝ≥0 → Ω → E} {t : ℝ≥0} {ω : Ω} (h : μ.accumulatedEnergy H t ω < ∞) :
     μ.accumulatedEnergy (μ.finiteEnergyCutoff H) t ω = μ.accumulatedEnergy H t ω := by
-  rw [μ.accumulatedEnergy_eq_setLIntegral_Ioc _ t ω, μ.accumulatedEnergy_eq_setLIntegral_Ioc H t ω]
-  exact setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
-    have hfe := μ.finiteEnergyCutoff_eqOn h hs.2
-    dsimp only at hfe
-    rw [hfe]
+  simp only [accumulatedEnergy_def]
+  exact setLIntegral_congr_fun measurableSet_Iic fun s hs ↦
+    congrArg (‖·‖ₑ ^ 2) (μ.finiteEnergyCutoff_eqOn h hs)
 
 /-- Product-space L² convergence implies uniform convergence in outer probability over all
 times of the real-valued accumulated square energies obtained via `ENNReal.toReal`. -/
@@ -377,5 +380,26 @@ theorem stronglyAdapted_integral_sq_timeMeasure {H : ℝ≥0 → Ω → ℝ}
     (hH : IsStronglyPredictable ℱ H) :
     StronglyAdapted ℱ (fun t ω ↦ ∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t) :=
   hH.isStronglyPredictable_integral_sq_timeMeasure.isStronglyProgressive.stronglyAdapted
+
+/-- **Novikov's condition for bounded integrands.** If a predictable process `H` is bounded on
+`(0, T]`, then `exp (1/2 ∫ s in (0, T], H s ^ 2)` is integrable. -/
+theorem integrable_exp_integral_sq_of_ae_abs_le {P : Measure Ω} [IsFiniteMeasure P]
+    {H : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {K : ℝ} (hH : IsStronglyPredictable ℱ H)
+    (hK : ∀ᵐ p ∂(TauCeti.Probability.timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
+    Integrable
+      (fun ω ↦ Real.exp ((∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure T) / 2)) P := by
+  have hsec : ∀ᵐ ω ∂P, ∀ᵐ s ∂TauCeti.Probability.timeMeasure T, |H s ω| ≤ K :=
+    Measure.ae_ae_of_ae_prod <| (Measure.measurePreserving_swap (μ := P)
+      (ν := TauCeti.Probability.timeMeasure T)).quasiMeasurePreserving.ae hK
+  refine .of_bound (Real.continuous_exp.comp_stronglyMeasurable
+    (((hH.stronglyAdapted_integral_sq_timeMeasure T).mono (ℱ.le T)).div
+      stronglyMeasurable_const)).aestronglyMeasurable
+    (Real.exp (K ^ 2 * (TauCeti.Probability.timeMeasure T).real Set.univ / 2)) ?_
+  filter_upwards [hsec] with ω hω
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+  gcongr
+  refine (Real.le_norm_self _).trans (norm_integral_le_of_norm_le_const (hω.mono fun s hs ↦ ?_))
+  rw [norm_pow, Real.norm_eq_abs]
+  gcongr
 
 end MeasureTheory.IsStronglyPredictable

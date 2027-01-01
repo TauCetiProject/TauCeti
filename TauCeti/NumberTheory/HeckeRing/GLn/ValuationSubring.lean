@@ -7,11 +7,16 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
-import TauCeti.RepresentationTheory.HeckeAlgebra.Level
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -38,6 +43,24 @@ Combining the symmetrizing right factor over a valuation pair
   operators of `integralGL O F n` on `integralGL O F n`-fixed vectors.
 * `Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL`: the algebra of Hecke functions of
   `(GL n F, integralGL O F n)` over a commutative semiring is commutative.
+* `ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`: the Hecke algebra of level
+  `integralGL O F n` over a commutative ring is commutative.
+* `Valuation.integralGL_integer_eq`: the integral points over the ring of integers of a
+  valuation are those over its valuation subring.
+* `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
+  `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
+
+For a valuation ring `R` with fraction field `K` the file also has:
+
+* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition for a
+  standard parabolic subgroup.
+
+For the ring of integers of a valuation the file also has:
+
+* `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
+  membership in `integralGL v.integer F n` in terms of the entries.
+* `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
+  Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
 
 ## References
 
@@ -163,6 +186,122 @@ instance Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL {A F : Type*} 
   mul_comm :=
     commute_of_inv_mem_doubleCoset inverseTranspose O.exists_inverseTranspose_inv_mem_doubleCoset
 
+/-- **The Hecke algebra of level `GL_n(O)` is commutative**, for a valuation subring `O` of a
+field `F` such that every double coset of `GL_n(O)` in `GL_n(F)` is a finite union of left
+cosets. -/
+instance ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL {A F : Type*} [CommRing A]
+    [Field F] (O : ValuationSubring F)
+    [TauCeti.FiniteStabilizerOrbits (GL n F) (GL n F ⧸ integralGL O F n)] :
+    IsMulCommutative (TauCeti.HeckeAlgebraLevel (GL n F) (integralGL O F n) A) :=
+  (Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv
+    (integralGL O F n) A).toMulEquiv.isMulCommutative.1 ⟨⟨mul_comm⟩⟩
+
+/-- The integral points over the ring of integers `v.integer` of a valuation are the integral
+points over its valuation subring, which has the same elements. -/
+theorem Valuation.integralGL_integer_eq {F Γ₀ : Type*} [Field F]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) :
+    integralGL v.integer F n = integralGL v.valuationSubring F n :=
+  (rfl)
+
+/-- **The Hecke algebra of level `GL_n(𝒪)` is commutative**, for the ring of integers
+`𝒪 = v.integer` of a valuation `v` on a field `F`, such as `𝒪[F]`, when every double coset of
+`GL_n(𝒪)` in `GL_n(F)` is a finite union of left cosets. -/
+instance Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer {A F Γ₀ : Type*}
+    [CommRing A] [Field F] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀)
+    [h : TauCeti.FiniteStabilizerOrbits (GL n F) (GL n F ⧸ integralGL v.integer F n)] :
+    IsMulCommutative (TauCeti.HeckeAlgebraLevel (GL n F) (integralGL v.integer F n) A) := by
+  revert h
+  rw [v.integralGL_integer_eq]
+  intro _
+  infer_instance
+
 end GLnValuation
+
+namespace HeckeRing.GLn
+
+open TauCeti
+
+/-- For a valuation `v` of a field `F` with ring of integers `𝒪`, the group `GL_m(𝒪)` consists of
+the matrices `g ∈ GL_m(F)` such that the entries of `g` and of `g⁻¹` are integral. -/
+theorem mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Field F]
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F} :
+    g ∈ integralGL v.integer F m ↔
+      (∀ i j, (g : Matrix m m F) i j ∈ v.integer) ∧ ∀ i j, (g⁻¹ : GL m F) i j ∈ v.integer := by
+  rw [integralGL, Algebra.algebraMap_ofSubring]
+  exact GeneralLinearGroup.mem_range_map_subtype_iff _
+
+/-- A diagonal matrix lies in `GL_m(𝒪)`, for the ring of integers `𝒪` of a valuation, exactly when
+its diagonal entries have valuation `1`. -/
+theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Field F]
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {t : m → Fˣ} :
+    GeneralLinearGroup.diagonal t ∈ integralGL v.integer F m ↔ ∀ i, v (t i : F) = 1 := by
+  have hent (r : m → Fˣ) : (∀ i j, (GeneralLinearGroup.diagonal r : Matrix m m F) i j ∈ v.integer) ↔
+      ∀ i, v (r i : F) ≤ 1 := by
+    refine ⟨fun h i ↦ by simpa [Valuation.mem_integer_iff] using h i i, fun h i j ↦ ?_⟩
+    rw [GeneralLinearGroup.coe_diagonal_apply, diagonal_apply]
+    split_ifs
+    · exact h i
+    · exact zero_mem _
+  rw [mem_integralGL_integer_iff, ← map_inv, hent, hent, ← forall_and]
+  refine forall_congr' fun i ↦ ?_
+  rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀,
+    inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
+
+/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL_m(K)`, where `K` is the
+fraction field of a valuation ring `R`: every `g` is `k * p` with `k ∈ GL_m(R)` and `p` block upper
+triangular. -/
+theorem _root_.TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup (R : Type*) {K : Type*}
+    [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m K) :
+    ∃ k ∈ integralGL R K m, ∃ p ∈ blockTriangularGroup K b, g = k * p := by
+  obtain ⟨k, hk⟩ := ValuationRing.exists_mul_map_blockTriangular R b (g⁻¹ : GL m K).val
+  exact ⟨GeneralLinearGroup.map (algebraMap R K) k, ⟨k, rfl⟩,
+    (g⁻¹ * GeneralLinearGroup.map (algebraMap R K) k)⁻¹,
+    inv_mem (mem_blockTriangularGroup_iff.2 hk), by group⟩
+
+/-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
+valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and
+`k ∈ GL_m(𝒪)`. -/
+theorem _root_.Valuation.exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [Fintype m]
+    [LinearOrder m] [Field F] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀)
+    (g : GL m F) :
+    ∃ u ∈ upperUnitriangularGroup m F, ∃ t : m → Fˣ, ∃ k ∈ integralGL v.integer F m,
+      g = u * GeneralLinearGroup.diagonal t * k := by
+  obtain ⟨u, hu, t, σ, k, ⟨k, -, rfl⟩, h⟩ :=
+    exists_eq_mul_diagGL_mul_permutationGL_mul v.valuationSubring g
+  refine ⟨u, hu, t, permutationGL σ * _, mul_mem (⟨permutationGL σ, map_permutationGL _ σ⟩) ?_,
+    by rw [h, mul_assoc _ (permutationGL σ)]⟩
+  rw [v.integralGL_integer_eq]
+  exact ⟨k, rfl⟩
+
+/-- **Uniqueness in the Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪`
+of a valuation of a field `F`: the valuations of the entries of the diagonal factor are determined
+by the matrix. -/
+theorem _root_.Valuation.map_eq_of_mul_diagGL_mul_eq {m F : Type*} [Fintype m] [LinearOrder m]
+    [Field F] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀)
+    {u u' k k' : GL m F} {t t' : m → Fˣ} (hu : u ∈ upperUnitriangularGroup m F)
+    (hu' : u' ∈ upperUnitriangularGroup m F) (hk : k ∈ integralGL v.integer F m)
+    (hk' : k' ∈ integralGL v.integer F m)
+    (h : u * GeneralLinearGroup.diagonal t * k = u' * GeneralLinearGroup.diagonal t' * k') (i : m) :
+    v (t i : F) = v (t' i : F) := by
+  wlog hle : v (t' i : F) ≤ v (t i : F) generalizing u u' k k' t t'
+  · exact (this hu' hu hk' hk h.symm (le_of_not_ge hle)).symm
+  refine le_antisymm ?_ hle
+  -- The matrix `t'⁻¹ (u'⁻¹ u) t` lies in `GL_m(𝒪)` and has the diagonal entries `tᵢ / t'ᵢ`.
+  have hmem : GeneralLinearGroup.diagonal t'⁻¹ * (u'⁻¹ * u) * GeneralLinearGroup.diagonal t ∈
+      integralGL v.integer F m := by
+    convert mul_mem hk' (inv_mem hk) using 1
+    rw [map_inv, eq_mul_inv_iff_mul_eq, mul_assoc, mul_assoc, inv_mul_eq_iff_eq_mul, mul_assoc,
+      inv_mul_eq_iff_eq_mul, ← mul_assoc, ← mul_assoc, h]
+  have hui : ((u'⁻¹ * u : GL m F) : Matrix m m F) i i = 1 :=
+    ((isUpperUnitriangular_iff _).1
+      (UpperUnitriangularGroup.mem_iff.1 (mul_mem (inv_mem hu') hu))).2 i
+  have hint := (Valuation.mem_integer_iff ..).1 ((mem_integralGL_integer_iff.1 hmem).1 i i)
+  rwa [Units.val_mul, Units.val_mul _ (u'⁻¹ * u), GeneralLinearGroup.coe_diagonal_apply,
+    GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, hui, mul_one,
+    Pi.inv_apply, Units.val_inv_eq_inv_val, map_mul, map_inv₀,
+    inv_mul_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t' i).ne_zero))] at hint
+
+end HeckeRing.GLn
 
 end

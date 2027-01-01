@@ -163,9 +163,10 @@ closed unit ball is one. -/
 theorem successiveMin_lattice (h : 0 < finrank ℝ (ℝ^n)) :
     ZLattice.successiveMin (lattice n) (ConvexBody.closedUnitBall (ℝ^n)) ⟨0, h⟩ = 1 := by
   have hn : 0 < n := by rwa [finrank_euclideanSpace_fin] at h
-  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm (lattice n) h
-    fun _ hx hx0 ↦ one_le_norm_of_mem_lattice hx hx0)
   have hb0 : EuclideanSpace.single (⟨0, hn⟩ : Fin n) ((1 : ℤ) : ℝ) ≠ 0 := by simp
+  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm (lattice n)
+    ((lattice n).ne_bot_iff.2 ⟨_, single_mem_lattice ⟨0, hn⟩ 1, hb0⟩) h
+    fun _ hx hx0 ↦ one_le_norm_of_mem_lattice hx hx0)
   simpa using ZLattice.firstMinimum_le_norm (lattice n) h (single_mem_lattice ⟨0, hn⟩ 1) hb0
 
 end FlatTorus
@@ -193,11 +194,11 @@ private abbrev proj (n : ℕ) : (ℝ^n) → 𝕋 n :=
 projection. -/
 def flatMetric (n : ℕ) :
     ContMDiffRiemannianMetric 𝓘(ℝ, ℝ^n) ∞ (ℝ^n) (fun x : 𝕋 n ↦ TangentSpace 𝓘(ℝ, ℝ^n) x) :=
-  Submodule.orbitRelQuotientMetric (lattice n)
+  EuclideanAddOrbitSpace.metric (lattice n) (ℝ^n)
 
 /-- The standard flat metric is the descended metric of the integer-lattice orbit space. -/
 theorem flatMetric_def (n : ℕ) :
-    flatMetric n = Submodule.orbitRelQuotientMetric (lattice n) :=
+    flatMetric n = EuclideanAddOrbitSpace.metric (lattice n) (ℝ^n) :=
   (rfl)
 
 /-! ### The flat torus as a Riemannian manifold -/
@@ -207,7 +208,7 @@ instance instMetricSpace : MetricSpace (FlatTorus n) :=
   letI := (lattice n).orbitRelQuotientRiemannianBundle
   letI : IsContinuousRiemannianBundle (ℝ^n) (fun x : 𝕋 n ↦ TangentSpace 𝓘(ℝ, ℝ^n) x) :=
     Bundle.instIsContinuousRiemannianBundle
-      (Submodule.orbitRelQuotientMetric (lattice n)).toContinuousRiemannianMetric
+      (EuclideanAddOrbitSpace.metric (lattice n) (ℝ^n)).toContinuousRiemannianMetric
   (MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℝ^n) (𝕋 n) : MetricSpace (𝕋 n))
 
 instance instChartedSpace : ChartedSpace (ℝ^n) (FlatTorus n) :=
@@ -266,7 +267,7 @@ coordinates. -/
 theorem flatMetric_inner_mk (x v w : ℝ^n) :
     (flatMetric n).inner (mk x) v w = ⟪v, w⟫_ℝ := by
   rw [flatMetric_def, mk]
-  exact Submodule.orbitRelQuotientMetric_inner_mk (lattice n) x v w
+  exact EuclideanAddOrbitSpace.metric_inner_addQuotientMk (lattice n) x v w
 
 theorem mk_surjective : Surjective (mk : (ℝ^n) → FlatTorus n) :=
   Quotient.mk_surjective
@@ -362,7 +363,7 @@ theorem isLocalRiemannianIsometry_mk :
     IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) (mk : (ℝ^n) → FlatTorus n) := by
   -- FlatTorus inherits the orbit-space charts and the named descended bundle.
   rw [mk]
-  exact (lattice n).isLocalRiemannianIsometry_orbitRelQuotient_mk
+  exact EuclideanAddOrbitSpace.isLocalRiemannianIsometry_addQuotientMk (lattice n)
 
 /-- The standard flat torus is Riemannian isometric to the general flat lattice quotient. -/
 def riemannianIsometryFlatQuotient (n : ℕ) :
@@ -370,16 +371,16 @@ def riemannianIsometryFlatQuotient (n : ℕ) :
       (FlatTorus n) (Submodule.FlatQuotient (lattice n)) :=
   -- FlatTorus inherits the orbit-space charts and the named descended bundle.
   letI := (lattice n).orbitRelQuotientRiemannianBundle
-  (WithMetric.riemannianIsometry (Submodule.orbitRelQuotientMetric (lattice n))).symm
+  (WithMetric.riemannianIsometry (EuclideanAddOrbitSpace.metric (lattice n) (ℝ^n))).symm
 
 /-- The identification with the lattice quotient commutes with the Euclidean projections. -/
 @[simp]
 theorem riemannianIsometryFlatQuotient_mk (x : ℝ^n) :
-    riemannianIsometryFlatQuotient n (mk x) = (lattice n).flatQuotientMk x := by
+    riemannianIsometryFlatQuotient n (mk x) = EuclideanAddOrbitSpace.mk (lattice n) (ℝ^n) x := by
   let := (lattice n).orbitRelQuotientRiemannianBundle
-  rw [riemannianIsometryFlatQuotient, mk, Submodule.flatQuotientMk_eq_comp, comp_apply]
+  rw [riemannianIsometryFlatQuotient, mk, EuclideanAddOrbitSpace.mk_eq_comp, comp_apply]
   exact congrFun
-    (WithMetric.coe_riemannianIsometry_symm (Submodule.orbitRelQuotientMetric (lattice n)))
+    (WithMetric.coe_riemannianIsometry_symm (EuclideanAddOrbitSpace.metric (lattice n) (ℝ^n)))
     (proj n x)
 
 /-- The standard flat torus has unit Riemannian volume in every dimension. -/

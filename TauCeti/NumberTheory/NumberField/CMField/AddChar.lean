@@ -35,10 +35,27 @@ For `β` in the maximal real subfield `E⁺`, the character `z ↦ ψ(zβ/2)` of
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint` and
   `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint`: triviality on
   skew-adjoint adeles.
+* `TauCeti.GlobalNumberFields.finiteAdeleAddChar_inv_two_smul_add_star`: `ψ_f` only sees the
+  self-adjoint part, `ψ_f((x + conj x) / 2) = ψ_f(x)`.
+* `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_inv_two_smul_add_star`: the same for `ψ_∞`.
+* `TauCeti.GlobalNumberFields.adeleAddChar_star` and
+  `TauCeti.GlobalNumberFields.adeleAddChar_inv_two_smul_add_star`: conjugation and projection
+  to the self-adjoint part preserve the standard character on the full adeles.
 * `TauCeti.GlobalNumberFields.adeleAddChar_matrixProdTracePairing_conjTranspose`: `ψ(tr(T M*))` is
   `ψ(tr(T* M))` for a matrix `T` over `E` and an adelic matrix `M`.
 * `TauCeti.selfAdjointAdeleAddChar`: the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles.
 * `TauCeti.selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding`: it is trivial on `E⁺`.
+* `TauCeti.continuous_selfAdjointAdeleAddChar`: it is continuous, and
+  `TauCeti.selfAdjointAdeleAddChar_add_apply`: it is additive in `β`.
+
+## Attribution
+
+`TauCeti.continuous_selfAdjointAdeleAddChar` and `TauCeti.selfAdjointAdeleAddChar_add_apply` are
+steps of the Fourier coefficient computation in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from
+https://github.com/lsernau/grh-lean (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -69,6 +86,13 @@ theorem finiteAdeleAddChar_eq_one_of_mem_skewAdjoint {a : 𝔸ᶠ[E]} (ha : a �
   letI : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
   AddChar.map_eq_one_of_mem_skewAdjoint E _ finiteAdeleAddChar_star ha
 
+/-- The standard character `ψ_f` of the finite adeles of a CM field only sees the self-adjoint part:
+`ψ_f((x + conj x) / 2) = ψ_f(x)`. -/
+theorem finiteAdeleAddChar_inv_two_smul_add_star (x : 𝔸ᶠ[E]) :
+    finiteAdeleAddChar E ((2 : E)⁻¹ • (x + star x)) = finiteAdeleAddChar E x :=
+  letI : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
+  AddChar.map_invOf_two_smul_add_star E _ finiteAdeleAddChar_star x
+
 /-- The trace of the infinite adeles of a CM field is invariant under conjugation. -/
 @[simp]
 theorem infiniteAdeleTrace_star (a : InfiniteAdeleRing E) :
@@ -89,6 +113,27 @@ theorem infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint {a : InfiniteAdeleRing E}
     (ha : a ∈ skewAdjoint (InfiniteAdeleRing E)) : infiniteAdeleAddChar E a = 1 :=
   letI : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
   AddChar.map_eq_one_of_mem_skewAdjoint E _ infiniteAdeleAddChar_star ha
+
+/-- The standard character `ψ_∞` of the infinite adeles of a CM field only sees the self-adjoint
+part: `ψ_∞((x + conj x) / 2) = ψ_∞(x)`. -/
+theorem infiniteAdeleAddChar_inv_two_smul_add_star (x : InfiniteAdeleRing E) :
+    infiniteAdeleAddChar E ((2 : E)⁻¹ • (x + star x)) = infiniteAdeleAddChar E x :=
+  letI : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
+  AddChar.map_invOf_two_smul_add_star E _ infiniteAdeleAddChar_star x
+
+/-- The standard additive character on the adeles is invariant under componentwise conjugation. -/
+@[simp]
+theorem adeleAddChar_star (a : 𝔸[E]) :
+    adeleAddChar E (star a.1, star a.2) = adeleAddChar E a := by
+  rw [adeleAddChar_apply, adeleAddChar_apply, infiniteAdeleAddChar_star, finiteAdeleAddChar_star]
+
+/-- The standard additive character on the adeles only sees the self-adjoint part, taken in each
+component: `ψ((a + conj a) / 2) = ψ(a)`. -/
+theorem adeleAddChar_inv_two_smul_add_star (a : 𝔸[E]) :
+    adeleAddChar E ((2 : E)⁻¹ • (a.1 + star a.1), (2 : E)⁻¹ • (a.2 + star a.2)) =
+      adeleAddChar E a := by
+  rw [adeleAddChar_apply, adeleAddChar_apply, infiniteAdeleAddChar_inv_two_smul_add_star,
+    finiteAdeleAddChar_inv_two_smul_add_star]
 
 /-- For a matrix `T` over a CM field and an adelic matrix `M`, given by its archimedean and finite
 components, `ψ(tr(T M*)) = ψ(tr(T* M))` for the standard character `ψ` of the adeles. -/
@@ -159,5 +204,23 @@ theorem selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding (β a : E⁺) :
     finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply]
   simp only [selfAdjointAdeleEmbedding_fst, h_sum, ← AddChar.map_add_eq_mul, neg_add_cancel,
     AddChar.map_zero_eq_one]
+
+/-- The character `z ↦ ψ(zβ/2)` is additive in `β`. -/
+theorem selfAdjointAdeleAddChar_add_apply (β β' : E⁺)
+    (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) :
+    selfAdjointAdeleAddChar E (β + β') z =
+      selfAdjointAdeleAddChar E β z * selfAdjointAdeleAddChar E β' z := by
+  simp only [selfAdjointAdeleAddChar_apply, Subfield.coe_add, map_add, Complex.add_re, mul_add,
+    Finset.sum_add_distrib, neg_add, AddChar.map_add_eq_mul, add_mul]
+  exact mul_mul_mul_comm _ _ _ _
+
+/-- The character `z ↦ ψ(zβ/2)` of the self-adjoint adeles is continuous. -/
+theorem continuous_selfAdjointAdeleAddChar (β : E⁺) :
+    Continuous fun z ↦ (selfAdjointAdeleAddChar E β z : ℂ) := by
+  simp only [selfAdjointAdeleAddChar_apply, Circle.coe_mul]
+  refine Continuous.mul ?_ ?_
+  · exact continuous_subtypeVal.comp (Real.continuous_fourierChar.comp (by fun_prop))
+  · exact continuous_subtypeVal.comp (continuous_finiteAdeleAddChar.comp
+      (continuous_const.mul (continuous_subtypeVal.comp continuous_snd)))
 
 end TauCeti

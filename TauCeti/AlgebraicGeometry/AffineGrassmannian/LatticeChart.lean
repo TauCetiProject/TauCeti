@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.WindowTransition
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Projective
-public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.VaryingRank
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.TensorWindow
 
 /-!
@@ -28,14 +27,17 @@ order at most `N` on commutative `R`-algebras
 may be nonreduced; the quotient of a lattice point need not have constant rank, which is why the
 chart is a coproduct over all ranks. The chart is projective over `Spec R`
 (`TauCeti.AffineGrassmannian.isProjectiveOver_latticeChart`), with structure morphism
-`TauCeti.AffineGrassmannian.latticeChartToSpec`.
+`TauCeti.AffineGrassmannian.latticeChartToSpec`, which is proper
+(`TauCeti.AffineGrassmannian.isProper_latticeChartToSpec`).
 
 Raising the pole order from `N` to `N + 1` is a closed immersion
 `TauCeti.AffineGrassmannian.latticeChartTransition`, assembled from the closed transitions
 `TauCeti.AffineGrassmannian.grassmannianStableWindowTransition` of the rank-`r` summands into the
 rank-`(r + n)` summands. On points it views a lattice of pole order at most `N` as one of pole
 order at most `N + 1`
-(`TauCeti.AffineGrassmannian.latticeChartEquiv_comp_latticeChartTransition`).
+(`TauCeti.AffineGrassmannian.latticeChartEquiv_comp_latticeChartTransition`), and
+`TauCeti.AffineGrassmannian.stableCoproductKernel_comp_latticeChartTransition` describes its effect
+on stable kernels.
 
 The windows are the native Hahn-module lattice quotients; the comparison with Laurent-series
 lattices uses Mathlib's localization algebra structure of `A⸨X⸩` over `A⟦X⟧`, as in
@@ -75,18 +77,15 @@ private theorem rankAtStalk_latticeChartWindow (p : PrimeSpectrum R) :
   rw [rankAtStalk_latticeQuotient, Module.finrank_fin_fun,
     show ((N : ℤ) - -(N : ℤ)).toNat = 2 * N by omega]
 
-/-- The structure morphism of the chart over `Spec R`, descended from its summands, is
-`latticeChartToSpec`. -/
-theorem over_latticeChart : latticeChart R n N ↘ Spec (.of R) = latticeChartToSpec R n N := by
-  rw [over_sigma]
-  exact Sigma.hom_ext _ _ fun r ↦ by
-    rw [Sigma.ι_comp_desc, ι_schemeStableLocusCoproductToSpec,
-      Scheme.IdealSheafData.over_eq_subschemeι_comp, over_scheme]
-
 /-- The chart of pole order `N` is projective over `Spec R`, with structure morphism
-`latticeChartToSpec` (`TauCeti.AffineGrassmannian.over_latticeChart`). -/
+`latticeChartToSpec` (`Module.Grassmannian.over_schemeStableLocusCoproduct`). -/
 instance isProjectiveOver_latticeChart : (latticeChart R n N).IsProjectiveOver R :=
   isProjectiveOver_sigma_schemeStableLocus _ _
+
+/-- The chart of pole order `N` is proper over `Spec R`. -/
+instance isProper_latticeChartToSpec : IsProper (latticeChartToSpec R n N) := by
+  rw [latticeChartToSpec, ← over_schemeStableLocusCoproduct]
+  exact Scheme.IsProjectiveOver.isProper R
 
 variable {R n N}
 
@@ -118,6 +117,15 @@ theorem stableCoproductKernel_latticeChartEquiv
   rw [← stableQuotientEquiv_symm_apply_coe
     (hM := fun p ↦ (rankAtStalk_latticeChartWindow R n N p).le)]
   exact congrArg Subtype.val ((stableQuotientEquiv A _ _ _).symm_apply_apply _)
+
+/-- The stable kernel classified by a point of the chart is the kernel of the lattice of this point
+in the scalar-extended window. -/
+theorem stableCoproductKernel_eq_latticeChartEquiv_symm (f : Spec (.of A) ⟶ latticeChart R n N)
+    (hf : f ≫ latticeChartToSpec R n N = Spec.map (CommRingCat.ofHom (algebraMap R A))) :
+    stableCoproductKernel _ _ f hf =
+      (ProjectiveLattice.boundedTensorEquiv R A (Fin n) N
+        ((latticeChartEquiv R n N A).symm ⟨f, hf⟩)).val := by
+  simp only [← stableCoproductKernel_latticeChartEquiv, Equiv.apply_symm_apply]
 
 /-- The lattice of a point of the chart consists of the vectors of `X ^ (-N) A⟦X⟧ⁿ` whose class
 corresponds to a tensor in the stable kernel classified by the point. -/
@@ -283,6 +291,26 @@ theorem latticeChartEquiv_comp_latticeChartTransition {A : Type u} [CommRing A] 
     ProjectiveLattice.ker_baseChangeMkQ_boundedTensorEquiv_succ]
   -- the window bounds `N + 1` of the two sides agree up to the cast `↑(N + 1) = ↑N + 1`
   rfl
+
+/-- **The chart transition on stable kernels.** The stable kernel of the image of a point `f` under
+the transition is obtained from the stable kernel of `f` by taking the inverse image under the upper
+projection `[-N,N+1) → [-N,N)` of windows and then the image under the lower inclusion
+`[-N,N+1) → [-N-1,N+1)`. -/
+theorem stableCoproductKernel_comp_latticeChartTransition {A : Type u} [CommRing A] [Algebra R A]
+    (f : Spec (.of A) ⟶ latticeChart R n N)
+    (hf : f ≫ latticeChartToSpec R n N = Spec.map (CommRingCat.ofHom (algebraMap R A))) :
+    stableCoproductKernel _ _ (f ≫ latticeChartTransition R n N)
+        (by rw [Category.assoc, latticeChartTransition_toSpec, hf]) =
+      ((stableCoproductKernel _ _ f hf).comap
+        ((latticeQuotientProjection R (Fin n → R) (-(N : ℤ))
+          (by omega : (N : ℤ) ≤ ((N + 1 : ℕ) : ℤ))).baseChange A)).map
+        ((latticeQuotientInclusion R (Fin n → R)
+          (by omega : -((N + 1 : ℕ) : ℤ) ≤ -N) ((N + 1 : ℕ) : ℤ)).baseChange A) := by
+  obtain ⟨Λ, hΛ⟩ := (latticeChartEquiv R n N A).surjective ⟨f, hf⟩
+  obtain rfl : (latticeChartEquiv R n N A Λ).val = f := congrArg Subtype.val hΛ
+  rw [stableCoproductKernel_latticeChartEquiv, ← ProjectiveLattice.boundedTensorEquiv_succ,
+    ← stableCoproductKernel_latticeChartEquiv, stableCoproductKernel_inj]
+  exact latticeChartEquiv_comp_latticeChartTransition Λ
 
 end Transition
 

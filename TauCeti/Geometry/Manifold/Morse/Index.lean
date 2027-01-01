@@ -162,12 +162,7 @@ theorem manifoldMorseIndex_eq_zero_of_isLocalMin
     (hf : ContMDiffAt I 𝓘(ℝ) 1 f x) (hx : I.IsInteriorPoint x) (hmin : IsLocalMin f x) :
     manifoldMorseIndex I f x = 0 := by
   rw [manifoldMorseIndex_def]
-  by_cases hE : FiniteDimensional ℝ E
-  swap
-  · exact morseIndex_eq_zero_of_not_finiteDimensional hE
-  rw [morseIndex_def]
-  exact (QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero _).mp
-    (hf.hessianQuadraticForm_comp_extChartAt_symm_nonneg hx hmin)
+  exact morseIndex_eq_zero_of_nonneg (hf.hessianQuadraticForm_comp_extChartAt_symm_nonneg hx hmin)
 
 /-- The manifold Morse index is unchanged when the manifold model is transported through a
 continuous linear equivalence. -/
@@ -209,6 +204,12 @@ theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
 /-- Points whose Morse indices differ by one are distinct. -/
 theorem ne_of_manifoldMorseIndex_eq_add_one {y : M}
     (h : manifoldMorseIndex I f x = manifoldMorseIndex I f y + 1) : x ≠ y := by
+  rintro rfl
+  omega
+
+/-- Points whose Morse indices differ by two are distinct. -/
+theorem ne_of_manifoldMorseIndex_eq_add_two {y : M}
+    (h : manifoldMorseIndex I f x = manifoldMorseIndex I f y + 2) : x ≠ y := by
   rintro rfl
   omega
 

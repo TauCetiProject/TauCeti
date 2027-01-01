@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
 
 /-!
@@ -33,9 +36,17 @@ diagonalizable affine group is diagonalizable.
   diagonalizable coordinate algebra is again diagonalizable.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.quotient_comap`: the image of a
   diagonalizable closed subgroup under a homomorphism is diagonalizable.
+* `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.quotient_map`: the inverse image of a
+  diagonalizable closed subgroup under a closed immersion is diagonalizable.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.exists_kerOfSurjective_eq`: a closed
   subgroup with diagonalizable coordinate algebra is cut out by the kernel of a surjective
   coordinate map onto a group algebra.
+* `BialgHom.groupLikeSetSpan_quotient_kerOfSurjective_eq_top`: over any commutative ring, the
+  functions on a closed subgroup `D(X)` are spanned by its characters.
+* `BialgHom.baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange`: over any commutative
+  ring, the closed subgroup `D(X)` commutes with base change.
+* `TauCeti.DiagonalizableGroup.moduleFinite_quotient_iff_finite`: a closed subgroup cut out by the
+  kernel of a surjective coordinate map onto `k[X]` is finite exactly when `X` is.
 
 ## References
 
@@ -91,6 +102,20 @@ theorem quotient_comap {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶
     (CommHopfAlgCat.quotientMap_injective_of_comap_le _ J π _
       (HopfIdeal.comap_toIdeal J π.hom).ge) hJ
 
+/-- The inverse image of a diagonalizable closed subgroup under a closed immersion is
+diagonalizable. The closed immersion `Spec G → Spec Q` is given by a surjective coordinate map `π`,
+the subgroup of `Spec Q` is cut out by `J`, and its inverse image by `J.map π.hom`. -/
+theorem quotient_map {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶ G.obj)
+    (hπ : Function.Surjective π.hom) {J : HopfIdeal k Q}
+    (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient Q J)) :
+    DiagonalizableGroup.groupLikeSpannedProperty k
+      (FiniteTypeCommHopfAlgCat.quotient G (J.map π.hom)) := by
+  let q : FiniteTypeCommHopfAlgCat.quotient Q J ⟶
+      FiniteTypeCommHopfAlgCat.quotient G (J.map π.hom) :=
+    ObjectProperty.homMk (CommHopfAlgCat.quotientMap J (J.map π.hom) π le_rfl)
+  exact of_surjective k _ _ q
+    (CommHopfAlgCat.quotientMap_surjective J (J.map π.hom) π le_rfl hπ) hJ
+
 /-- **A diagonalizable closed subgroup is the diagonalizable group of a commutative group.** If
 the Hopf ideal `J` cuts out a closed subgroup whose coordinate algebra is spanned by its
 group-like elements, then `J` is the kernel of a surjective coordinate map onto the group algebra
@@ -111,4 +136,61 @@ theorem exists_kerOfSurjective_eq {H : FiniteTypeCommHopfAlgCat.{u, u} k} {J : H
 
 end DiagonalizableGroup.groupLikeSpannedProperty
 
+namespace DiagonalizableGroup
+
+universe v w x
+
+section CommRing
+
+variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H] {J : HopfIdeal R H}
+  {X : Type w} [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
+  (hJ : HopfIdeal.kerOfSurjective π hπ = J)
+
+include π hπ hJ in
+/-- **A closed diagonalizable subgroup is finite exactly when its character group is.** -/
+theorem moduleFinite_quotient_iff_finite [Nontrivial R] :
+    Module.Finite R (H ⧸ J.toIdeal) ↔ Finite X := by
+  let e := (HopfIdeal.kerLiftBialgEquivOfEq π hπ hJ).toAlgEquiv.toLinearEquiv.trans
+    (MonoidAlgebra.coeffLinearEquiv R)
+  refine (e.toLinearMap.finite_iff_of_bijective e.bijective).trans ?_
+  simp [Module.finite_finsupp_self_iff, not_subsingleton R]
+
+end CommRing
+
+end DiagonalizableGroup
+
 end TauCeti
+
+namespace BialgHom
+
+open TauCeti
+
+/-- The functions on a closed diagonalizable subgroup `D(X)` of an affine group are spanned by its
+characters. -/
+theorem groupLikeSetSpan_quotient_kerOfSurjective_eq_top {R H X : Type*} [CommRing R]
+    [Ring H] [HopfAlgebra R H] [Group X]
+    (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) :
+    Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ (HopfIdeal.kerOfSurjective π hπ).toIdeal)
+      Set.univ = ⊤ :=
+  (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
+    (HopfIdeal.kerLiftBialgEquiv π hπ).toCoalgEquiv).mpr (MonoidAlgebra.groupLikeSetSpan_eq_top R X)
+
+/-- **A closed diagonalizable subgroup commutes with base change.** If `π : H → R[X]` presents a
+closed diagonalizable subgroup `D(X)` of `G`, then the base change of this subgroup to `S` is the
+subgroup `D(X)` of `G_S` presented by the base change `S ⊗ H → S[X]` of `π`. -/
+theorem baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange {R H X : Type*}
+    [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) (S : Type*) [CommRing S] [Algebra R S] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (H := _root_.CommHopfAlgCat.of R H)
+        (HopfIdeal.kerOfSurjective π hπ) =
+      HopfIdeal.kerOfSurjective (π.monoidAlgebraBaseChange S)
+        (monoidAlgebraBaseChange_surjective S hπ) := by
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective]
+  ext y
+  -- `rw` does not see through the carrier `baseChange H` of `S ⊗ H`, so the lemma is applied.
+  refine (HopfIdeal.mem_kerOfSurjective (Bialgebra.TensorProduct.map (.id S S) π) _).trans ?_
+  rw [HopfIdeal.mem_kerOfSurjective, monoidAlgebraBaseChange_def, comp_apply,
+    BialgEquiv.coe_toBialgHom,
+    EmbeddingLike.map_eq_zero_iff (f := MonoidAlgebra.scalarTensorBialgEquiv R S (G := X))]
+
+end BialgHom

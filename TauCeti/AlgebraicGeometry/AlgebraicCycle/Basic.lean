@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AlgebraicCycle.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -25,13 +26,19 @@ This file records basic support and coefficient lemmas for Mathlib's pushforward
   `AlgebraicCycle.support_map_subschemeι_vanishingIdeal_subset`: a pushforward from the closed
   subscheme of an ideal sheaf is supported on the support of the ideal sheaf, which is `Z` for the
   reduced subscheme on a closed subset `Z`.
-* `AlgebraicCycle.finite_preimage_singleton_inter_support` and `AlgebraicCycle.map_add`: a cycle
+* `AlgebraicCycle.finite_preimage_singleton_inter_support`, `AlgebraicCycle.map_add` and
+  `AlgebraicCycle.map_zero`: a cycle
   has finitely many points of nonzero coefficient in each fibre, and the pushforward is additive.
+  `AlgebraicCycle.mapAddMonoidHom` is the pushforward as an additive homomorphism, and
+  `AlgebraicCycle.map_nsmul`, `AlgebraicCycle.map_neg`, `AlgebraicCycle.map_sub` and
+  `AlgebraicCycle.map_zsmul` are the resulting rules for multiples, negatives and differences.
 * `AlgebraicCycle.map_comp`: the pushforward is functorial when the multiplicities are
   multiplicative along composites.
 * `AlgebraicCycle.locallyFinite_support_map` and `AlgebraicCycle.map_locallyFiniteSum`: the
   pushforward preserves local finiteness of families of supports and commutes with locally finite
   sums.
+* `AlgebraicCycle.map_height_apply_of_isPreimmersion`: along a quasi-compact preimmersion which
+  preserves the height of a point, the pushforward transports the coefficient at that point.
 * `AlgebraicCycle.map_height_apply_of_isClosedImmersion`: along a closed immersion, the pushforward
   with height weights transports coefficients, since closed immersions preserve heights and have
   residue degree one. Consequently it is injective, supported on the image of the support and
@@ -39,6 +46,8 @@ This file records basic support and coefficient lemmas for Mathlib's pushforward
   `AlgebraicCycle.support_map_height_of_isClosedImmersion`,
   `AlgebraicCycle.map_height_comp_of_isClosedImmersion`, the last for a closed immersion followed
   by any quasi-compact morphism).
+* `AlgebraicCycle.map_height_single_genericPoint_vanishingIdeal_closure_singleton`: the point cycle
+  `r [v]` is the pushforward of `r` times the fundamental cycle of the reduced closure of `v`.
 -/
 
 public section
@@ -112,6 +121,7 @@ lemma locallyFinite_support_map {ι : Type*} (c : ι → AlgebraicCycle X R)
   exact ⟨x, left_ne_zero_of_mul hx, hzU⟩
 
 /-- The pushforward of cycles is additive. -/
+@[simp]
 lemma map_add (c d : AlgebraicCycle X R) :
     map f wx wy (c + d) = map f wx wy c + map f wx wy d := by
   ext y
@@ -119,6 +129,46 @@ lemma map_add (c d : AlgebraicCycle X R) :
     Pi.add_apply, add_mul]
   exact finsum_mem_add_distrib' (finite_preimage_singleton_inter_support_mul f c _ y)
     (finite_preimage_singleton_inter_support_mul f d _ y)
+
+/-- The pushforward of the zero cycle is zero. -/
+@[simp]
+protected lemma map_zero : map f wx wy (0 : AlgebraicCycle X R) = 0 := by
+  ext y
+  simp [map, Function.locallyFinsupp.map_apply]
+
+/-- The pushforward of cycles along a quasi-compact morphism, as an additive homomorphism. -/
+noncomputable def mapAddMonoidHom : AlgebraicCycle X R →+ AlgebraicCycle Y R where
+  toFun := map f wx wy
+  map_zero' := AlgebraicCycle.map_zero f wx wy
+  map_add' := map_add f wx wy
+
+@[simp]
+lemma coe_mapAddMonoidHom : ⇑(mapAddMonoidHom (R := R) f wx wy) = map f wx wy :=
+  (rfl)
+
+/-- The pushforward of cycles commutes with natural multiples. -/
+@[simp]
+protected lemma map_nsmul (n : ℕ) (c : AlgebraicCycle X R) :
+    map f wx wy (n • c) = n • map f wx wy c :=
+  _root_.map_nsmul (mapAddMonoidHom f wx wy) n c
+
+/-- The pushforward of cycles commutes with negation. -/
+@[simp]
+protected lemma map_neg {R : Type*} [Ring R] (c : AlgebraicCycle X R) :
+    map f wx wy (-c) = -map f wx wy c :=
+  _root_.map_neg (mapAddMonoidHom f wx wy) c
+
+/-- The pushforward of cycles commutes with subtraction. -/
+@[simp]
+protected lemma map_sub {R : Type*} [Ring R] (c d : AlgebraicCycle X R) :
+    map f wx wy (c - d) = map f wx wy c - map f wx wy d :=
+  _root_.map_sub (mapAddMonoidHom f wx wy) c d
+
+/-- The pushforward of cycles commutes with integer multiples. -/
+@[simp]
+protected lemma map_zsmul {R : Type*} [Ring R] (n : ℤ) (c : AlgebraicCycle X R) :
+    map f wx wy (n • c) = n • map f wx wy c :=
+  _root_.map_zsmul (mapAddMonoidHom f wx wy) n c
 
 /-- The pushforward along a quasi-compact morphism of a locally finite sum of cycles is the
 locally finite sum of the pushforwards. -/
@@ -191,6 +241,16 @@ section ClosedImmersion
 
 variable {X W : Scheme.{u}}
 
+/-- Along a quasi-compact preimmersion that preserves the height of `y`, Mathlib's pushforward of
+cycles with height weights transports the coefficient at `y`: preimmersions have residue degree
+one. -/
+lemma map_height_apply_of_isPreimmersion (i : W ⟶ X) [IsPreimmersion i] [QuasiCompact i]
+    {y : W} (hi : height (i y) = height y) (c : AlgebraicCycle W R) :
+    map i height height c (i y) = c y := by
+  rw [map, Function.locallyFinsupp.map_apply, ← Set.image_singleton,
+    i.isEmbedding.injective.preimage_image, finsum_mem_singleton]
+  simp [mapCoeff, hi]
+
 section
 
 variable (i : W ⟶ X) [IsClosedImmersion i]
@@ -198,10 +258,8 @@ variable (i : W ⟶ X) [IsClosedImmersion i]
 /-- Along a closed immersion, Mathlib's pushforward of cycles with height weights transports
 coefficients: closed immersions preserve heights and have residue degree one. -/
 lemma map_height_apply_of_isClosedImmersion (c : AlgebraicCycle W R) (y : W) :
-    map i height height c (i y) = c y := by
-  rw [map, Function.locallyFinsupp.map_apply, ← Set.image_singleton,
-    i.isClosedEmbedding.injective.preimage_image, finsum_mem_singleton]
-  simp [mapCoeff]
+    map i height height c (i y) = c y :=
+  map_height_apply_of_isPreimmersion i (i.height_apply_eq_height y) c
 
 /-- Along a closed immersion, the pushforward with height weights is supported on the image of the
 support. -/
@@ -221,7 +279,32 @@ lemma map_height_injective_of_isClosedImmersion :
   ext y
   rw [← map_height_apply_of_isClosedImmersion i c y, h, map_height_apply_of_isClosedImmersion]
 
+/-- Along a closed immersion, the pushforward with height weights of the point cycle `r [y]` is
+`r [i y]`. -/
+@[simp]
+lemma map_height_single_of_isClosedImmersion [DecidableEq W] [DecidableEq X] (y : W) (r : R) :
+    map i height height (Function.locallyFinsuppWithin.single y r) =
+      Function.locallyFinsuppWithin.single (i y) r := by
+  ext x
+  by_cases hx : x ∈ Set.range i
+  · obtain ⟨z, rfl⟩ := hx
+    simp [map_height_apply_of_isClosedImmersion, Function.locallyFinsuppWithin.single_apply,
+      i.isClosedEmbedding.injective.eq_iff]
+  · rw [map_apply_eq_zero_of_notMem_range i _ _ _ hx, Function.locallyFinsuppWithin.single_apply,
+      ite_eq_right fun h ↦ hx ⟨y, h.symm⟩]
+
 end
+
+open Scheme.IdealSheafData in
+/-- The point cycle `r [v]` is the pushforward of the point cycle of the generic point of the
+reduced closure of `v`. -/
+lemma map_height_single_genericPoint_vanishingIdeal_closure_singleton [DecidableEq X] (v : X)
+    [DecidableEq (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme] (r : R) :
+    map (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι height height
+        (Function.locallyFinsuppWithin.single (genericPoint _) r) =
+      Function.locallyFinsuppWithin.single v r := by
+  rw [map_height_single_of_isClosedImmersion,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton]
 
 /-- The pushforward with height weights along a closed immersion followed by a quasi-compact
 morphism is the composite of the pushforwards: the closed immersion preserves heights and has

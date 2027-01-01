@@ -112,50 +112,18 @@ private theorem smul_mem_sameFramePoints_iff {z : TotalSpace (G × G) (FiberProd
     op k • z ∈ sameFramePoints s t ↔ k ∈ sameFrameSubgroup ρ :=
   (frameAt_smul_eq_frameAt_smul_iff s t hz k.1 k.2).trans mem_sameFrameSubgroup.symm
 
-/-- The fibre over `x` of the pairs with the same frame. -/
-private abbrev SameFrameFiber (x : X) : Type w :=
-  {z : FiberProd s.P t.P x // t.frameAt z.snd = s.frameAt z.fst}
+/-- The elements of `sameFrameSubgroup` keep the points of `sameFramePoints` in it. -/
+private theorem smul_mem_sameFramePoints (z : TotalSpace (G × G) (FiberProd s.P t.P))
+    (hz : z ∈ sameFramePoints s t) (k : G × G) (hk : k ∈ sameFrameSubgroup ρ) :
+    op k • z ∈ sameFramePoints s t :=
+  (smul_mem_sameFramePoints_iff s t hz k).2 hk
 
 variable {s t}
 
-private instance instMulActionSameFrameFiber (x : X) :
-    MulAction (sameFrameSubgroup ρ)ᵐᵒᵖ (SameFrameFiber s t x) where
-  smul k z := ⟨op (k.unop : G × G) • z.val,
-    (frameAt_smul_eq_frameAt_smul_iff s t z.property _ _).2 k.unop.property⟩
-  one_smul z := Subtype.ext (one_smul _ z.val)
-  mul_smul k k' z := Subtype.ext (mul_smul (op (k.unop : G × G)) (op (k'.unop : G × G)) z.val)
-
-private theorem SameFrameFiber.val_smul {x : X} (k : (sameFrameSubgroup ρ)ᵐᵒᵖ)
-    (z : SameFrameFiber s t x) : (k • z).val = op (k.unop : G × G) • z.val :=
-  (rfl)
-
-variable (s t)
-
-/-- The total space of the pairs with the same frame is the set `sameFramePoints`. -/
-private def sameFrameTotalSpaceEquiv :
-    TotalSpace (sameFrameSubgroup ρ) (SameFrameFiber s t) ≃ sameFramePoints s t where
-  toFun p := ⟨⟨p.proj, p.snd.val⟩, p.snd.property⟩
-  invFun p := ⟨p.val.proj, ⟨p.val.snd, p.property⟩⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-private instance instTopologicalSpaceSameFrameTotalSpace :
-    TopologicalSpace (TotalSpace (sameFrameSubgroup ρ) (SameFrameFiber s t)) :=
-  .induced (fun p ↦ (⟨p.proj, p.snd.val⟩ : TotalSpace (G × G) (FiberProd s.P t.P)))
-    inferInstance
-
-/-- The total space of the pairs with the same frame is homeomorphic to `sameFramePoints`. -/
-private def sameFrameTotalSpaceHomeomorph :
-    TotalSpace (sameFrameSubgroup ρ) (SameFrameFiber s t) ≃ₜ sameFramePoints s t :=
-  (sameFrameTotalSpaceEquiv s t).toHomeomorphOfIsInducing <|
-    IsInducing.subtypeVal.of_comp_iff.1 (IsInducing.induced _)
-
-private theorem SameFrameFiber.isInducing_totalSpaceMk (x : X) :
-    IsInducing (TotalSpace.mk x : SameFrameFiber s t x →
-      TotalSpace (sameFrameSubgroup ρ) (SameFrameFiber s t)) :=
-  (IsInducing.induced _).of_comp_iff.1
-    ((FiberBundle.totalSpaceMk_isInducing (G × G) (FiberProd s.P t.P) x).comp
-      IsEmbedding.subtypeVal.isInducing)
+/-- The right action of `sameFrameSubgroup ρ` on the fibres of the pairs with the same frame. -/
+private instance instMulActionReductionFiberSameFramePoints (x : X) :
+    MulAction (sameFrameSubgroup ρ)ᵐᵒᵖ (ReductionFiber (sameFramePoints s t) x) :=
+  reductionFiberMulAction (smul_mem_sameFramePoints s t) x
 
 end SameFrame
 
@@ -179,34 +147,6 @@ private theorem isLocallyTrivialReduction_sameFramePoints
   obtain ⟨U, hU, hxU, p, p', hp, hp', hpp'⟩ := hloc x
   refine ⟨U, hU, hxU, fun y ↦ FiberProd.mk (p y) (p' y), fun y hy ↦ hpp' y hy, ?_⟩
   exact FiberProd.isInducing_diag.continuousOn_iff.2 (hp.prodMk hp')
-
-/-- The fibre bundle of the pairs with the same frame, with fibre `sameFrameSubgroup ρ`. -/
-@[instance_reducible]
-private def sameFrameFiberBundle (hS : IsLocallyTrivialReduction
-      (TotalSpace.proj : TotalSpace (G × G) (FiberProd s.P t.P) → X)
-      (sameFrameSubgroup ρ) (sameFramePoints s t)) :
-    FiberBundle (sameFrameSubgroup ρ) (SameFrameFiber s t) :=
-  hS.atlas.fiberBundleOfHomeomorph (sameFrameTotalSpaceHomeomorph s t) (fun _ ↦ rfl)
-    (SameFrameFiber.isInducing_totalSpaceMk s t)
-
-omit [IsTopologicalGroup G] in
-/-- The pairs with the same frame form a principal `sameFrameSubgroup ρ`-bundle. -/
-private theorem principalBundle_sameFrameFiber (hS : IsLocallyTrivialReduction
-      (TotalSpace.proj : TotalSpace (G × G) (FiberProd s.P t.P) → X)
-      (sameFrameSubgroup ρ) (sameFramePoints s t)) :
-    letI := sameFrameFiberBundle hS
-    PrincipalBundle (sameFrameSubgroup ρ) (SameFrameFiber s t) :=
-  letI := reductionMulAction (H := sameFrameSubgroup ρ) (S := sameFramePoints s t)
-    fun _ hz k hk ↦ (smul_mem_sameFramePoints_iff s t hz k).2 hk
-  hS.atlas.principalBundle_of_homeomorph _ _ _
-    (fun x z k ↦ Subtype.ext
-      (coe_reductionMulAction_smul _ k (sameFrameTotalSpaceHomeomorph s t ⟨x, z⟩)).symm)
-    fun e he z hz k ↦ by
-    rw [hS.atlas_charts] at he
-    obtain ⟨x, rfl⟩ := he
-    rw [reductionMulAction_smul_eq_mk _ k z
-      ((smul_mem_sameFramePoints_iff s t z.property k).2 k.property)]
-    exact congrArg Prod.snd (hS.atlas_trivAt_mk_smul x k z _ hz)
 
 end Bundle
 
@@ -261,8 +201,8 @@ section Comparison
 
 variable [IsTopologicalGroup G] {H : Type w} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   {μ : G × H →* G} {s t : OrthonormalFrameLift F E n G ρ}
-  [FiberBundle (sameFrameSubgroup ρ) (SameFrameFiber s t)]
-  [PrincipalBundle (sameFrameSubgroup ρ) (SameFrameFiber s t)]
+  [FiberBundle (sameFrameSubgroup ρ) (ReductionFiber (sameFramePoints s t))]
+  [PrincipalBundle (sameFrameSubgroup ρ) (ReductionFiber (sameFramePoints s t))]
   (hμ : Continuous μ) (hρμ : ρ.comp μ = ρ.comp (MonoidHom.fst G H))
   (hρn : ∀ g v, ‖WithLp.toLp 2 (ρ g v)‖ = ‖WithLp.toLp 2 v‖)
   (hρc : ∀ v, Continuous fun g ↦ ρ g v)
@@ -274,7 +214,7 @@ variable (s t) in
 frame along its character to `H`. Its point `[r, h]` over `x` records the pair `r = (p, p')` of
 points of `s` and `t` with the same frame, up to `[r • k, h] = [r, χ k * h]`. -/
 private abbrev differenceBundle : X → Type w :=
-  Extend (SameFrameFiber s t) (sameFrameCharacter hμ₁ hker hι)
+  Extend (ReductionFiber (sameFramePoints s t)) (sameFrameCharacter hμ₁ hker hι)
     (continuous_sameFrameCharacter hμ₁ hker hι)
 
 /-- The **comparison map** from the fibre product of `s` with the difference bundle to `t`:
@@ -285,13 +225,16 @@ private def twistMap {x : X} (z : FiberProd s.P (differenceBundle s t hμ₁ hke
       μ (1, (Extend.exists_mk z.snd).choose_spec.choose)) •
     (Extend.exists_mk z.snd).choose.val.snd
 
-private theorem twistMap_mk {x : X} (p : s.P x) (r : SameFrameFiber s t x) (h : H) :
+private theorem twistMap_mk {x : X} (p : s.P x) (r : ReductionFiber (sameFramePoints s t) x)
+    (h : H) :
     twistMap hμ₁ hker hι (FiberProd.mk p (Extend.mk _ _ r h)) =
       op (division G r.val.fst p * μ (1, h)) • r.val.snd := by
-  set r' := (Extend.exists_mk (P := SameFrameFiber s t) (ρ := sameFrameCharacter hμ₁ hker hι)
-    (hρ := continuous_sameFrameCharacter hμ₁ hker hι) (Extend.mk _ _ r h)).choose
-  set h' := (Extend.exists_mk (P := SameFrameFiber s t) (ρ := sameFrameCharacter hμ₁ hker hι)
-    (hρ := continuous_sameFrameCharacter hμ₁ hker hι) (Extend.mk _ _ r h)).choose_spec.choose
+  set r' := (Extend.exists_mk (P := ReductionFiber (sameFramePoints s t))
+    (ρ := sameFrameCharacter hμ₁ hker hι) (hρ := continuous_sameFrameCharacter hμ₁ hker hι)
+    (Extend.mk _ _ r h)).choose
+  set h' := (Extend.exists_mk (P := ReductionFiber (sameFramePoints s t))
+    (ρ := sameFrameCharacter hμ₁ hker hι) (hρ := continuous_sameFrameCharacter hμ₁ hker hι)
+    (Extend.mk _ _ r h)).choose_spec.choose
   have he : Extend.mk _ _ r' h' = Extend.mk (sameFrameCharacter hμ₁ hker hι)
       (continuous_sameFrameCharacter hμ₁ hker hι) r h :=
     (Extend.exists_mk (Extend.mk _ _ r h)).choose_spec.choose_spec
@@ -310,8 +253,9 @@ private theorem twistMap_mk {x : X} (p : s.P x) (r : SameFrameFiber s t x) (h : 
   -- choice depends on `(FiberProd.mk p _).snd`, which `rw [FiberProd.snd_mk]` cannot rewrite, and
   -- `simp only` leaves some occurrences of the choice unabbreviated, so the steps below fail.)
   change op (division G r'.val.fst p * μ (1, h')) • r'.val.snd = _
-  rw [← hk, SameFrameFiber.val_smul, FiberProd.fst_smul, FiberProd.snd_smul, unop_op,
-    division_smul_left, smul_smul, ← op_mul, he, μ.apply_one_mk_mul, hc]
+  rw [← hk, coe_reductionFiberMulAction_smul (smul_mem_sameFramePoints s t) (op k) r',
+    FiberProd.fst_smul, FiberProd.snd_smul, unop_op, division_smul_left, smul_smul, ← op_mul, he,
+    μ.apply_one_mk_mul, hc]
   congr 2
   -- `D (g⁻¹ g') M = g' (g⁻¹ D M)`, as `g⁻¹ g'` is central.
   simp only [unop_op]
@@ -326,7 +270,7 @@ private theorem twistMap_mk {x : X} (p : s.P x) (r : SameFrameFiber s t x) (h : 
 
 /-- Every point of the difference bundle is `[r, h]` for any given `r` over its base point. -/
 private theorem twistMap_eq_of_inl {x : X} (p : s.P x)
-    (q : differenceBundle s t hμ₁ hker hι x) (r : SameFrameFiber s t x) :
+    (q : differenceBundle s t hμ₁ hker hι x) (r : ReductionFiber (sameFramePoints s t) x) :
     twistMap hμ₁ hker hι (FiberProd.mk p q) =
       op (division G r.val.fst p *
         μ (1, division H (Extend.inl _ (continuous_sameFrameCharacter hμ₁ hker hι) r) q)) •
@@ -365,10 +309,11 @@ private theorem continuous_twistMap :
       (⟨z.proj, twistMap hμ₁ hker hι z.snd⟩ : TotalSpace G t.P) := by
   refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
   -- A local section `r` of the pairs with the same frame near the base point of `z₀`.
-  let e := trivializationAt (sameFrameSubgroup ρ) (SameFrameFiber s t) z₀.proj
-  have (y : X) : Nonempty (SameFrameFiber s t y) :=
-    ⟨(FiberBundle.homeomorphAt (sameFrameSubgroup ρ) (SameFrameFiber s t) y).symm 1⟩
-  let r : ∀ y, SameFrameFiber s t y := fun y ↦ e.symm y 1
+  let e := trivializationAt (sameFrameSubgroup ρ) (ReductionFiber (sameFramePoints s t)) z₀.proj
+  have (y : X) : Nonempty (ReductionFiber (sameFramePoints s t) y) :=
+    ⟨(FiberBundle.homeomorphAt (sameFrameSubgroup ρ) (ReductionFiber (sameFramePoints s t))
+      y).symm 1⟩
+  let r : ∀ y, ReductionFiber (sameFramePoints s t) y := fun y ↦ e.symm y 1
   have hr : ContinuousOn (fun y ↦ TotalSpace.mk' (sameFrameSubgroup ρ) y (r y)) e.baseSet :=
     fun _ hy ↦ (e.continuousAt_totalSpaceMk_symm hy 1).continuousWithinAt
   have hr' : ContinuousOn
@@ -457,8 +402,8 @@ theorem exists_twist_equiv_of_forall_exists_continuousOn (s t : OrthonormalFrame
     have h := hpp' y hy
     rw [toFrame_mk, toFrame_mk, OrthonormalFrameBundle.mk_eq_mk_iff] at h
     exact h
-  let := sameFrameFiberBundle hS
-  have := principalBundle_sameFrameFiber hS
+  let := reductionFiberBundle hS
+  have := principalBundle_reductionFiber hS (smul_mem_sameFramePoints s t)
   exact ⟨_, _, _, _, _, _, ⟨twistDifferenceEquiv hμ hρμ hρn hρc hμ₁ hker hι⟩⟩
 
 end

@@ -187,17 +187,9 @@ theorem neg_one_mem_cyclotomicNumbers (ζ : K) (N : ℕ) : -1 ∈ cyclotomicNumb
 
 /-- Every unit that is an integer power of `ζ` is a circular number. -/
 theorem mem_cyclotomicNumbers_of_val_eq_zpow {ζ : K} (N : ℕ) {u : Kˣ} {k : ℤ}
-    (hu : (u : K) = ζ ^ k) : u ∈ cyclotomicNumbers ζ N := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · rw [zpow_zero, Units.val_eq_one] at hu
-    exact hu ▸ one_mem _
-  have hζ : ζ ≠ 0 := by
-    rintro rfl
-    exact u.ne_zero (by rw [hu, zero_zpow _ hk])
-  have hmem : Units.mk0 ζ hζ ∈ cyclotomicNumbers ζ N :=
-    Subgroup.subset_closure (Or.inr (Or.inl rfl))
-  rw [show u = Units.mk0 ζ hζ ^ k from Units.ext (by simp [hu])]
-  exact zpow_mem hmem k
+    (hu : (u : K) = ζ ^ k) : u ∈ cyclotomicNumbers ζ N :=
+  mem_of_val_eq_zpow_mul (x := 1) (fun _ hv ↦ Subgroup.subset_closure (Or.inr (Or.inl hv)))
+    (fun _ hv ↦ Units.val_eq_one.1 hv ▸ one_mem _) (by rw [hu, mul_one])
 
 /-- Every unit that is a power of `ζ` is a circular number. -/
 theorem mem_cyclotomicNumbers_of_val_eq_pow {ζ : K} (N : ℕ) {u : Kˣ} {k : ℕ}
@@ -770,22 +762,22 @@ theorem map_cyclotomicUnits_eq_closure_smoothedCyclotomicUnit [CharZero K]
     (cyclotomicUnits K ζ (p ^ a)).map (Units.map (algebraMap (𝓞 K) K).toMonoidHom) =
       Subgroup.closure {u : Kˣ | (u : K) = -1 ∨ (u : K) = ζ ∨
         ∃ c : ℕ, c.Coprime p ∧ (u : K) = smoothedCyclotomicUnit ζ (p ^ a) c} := by
-  have hζ0 : ζ ≠ 0 := hζ.ne_zero (pow_ne_zero _ hp.out.ne_zero)
   rw [map_cyclotomicUnits_eq_closure_cyclotomicRatio hζ]
   refine le_antisymm ((Subgroup.closure_le _).2 ?_) ((Subgroup.closure_le _).2 ?_)
   · rintro u (hu | hu | ⟨c, hc, hu⟩)
     · exact Subgroup.subset_closure (Or.inl hu)
     · exact Subgroup.subset_closure (Or.inr (Or.inl hu))
-    · refine mem_of_val_eq_zpow_mul hζ0
+    · refine mem_of_val_eq_zpow_mul
         (fun v hv ↦ Subgroup.subset_closure (Or.inr (Or.inl hv)))
         (fun v hv ↦ Subgroup.subset_closure (Or.inr (Or.inr ⟨c, hc, hv⟩)))
         (k := -(((2 : ZMod (p ^ a))⁻¹ * (1 - c)).val : ℤ)) ?_
       rw [hu, smoothedCyclotomicUnit_def, zpow_neg, zpow_natCast,
-        inv_mul_cancel_left₀ (pow_ne_zero _ hζ0)]
+        inv_mul_cancel_left₀
+          (pow_ne_zero _ (hζ.ne_zero (pow_ne_zero _ hp.out.ne_zero)))]
   · rintro u (hu | hu | ⟨c, hc, hu⟩)
     · exact Subgroup.subset_closure (Or.inl hu)
     · exact Subgroup.subset_closure (Or.inr (Or.inl hu))
-    · refine mem_of_val_eq_zpow_mul hζ0
+    · refine mem_of_val_eq_zpow_mul
         (fun v hv ↦ Subgroup.subset_closure (Or.inr (Or.inl hv)))
         (fun v hv ↦ Subgroup.subset_closure (Or.inr (Or.inr ⟨c, hc, hv⟩)))
         (k := (((2 : ZMod (p ^ a))⁻¹ * (1 - c)).val : ℤ)) ?_

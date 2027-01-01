@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Prestack
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 
 /-!
 # Gluing morphisms of quasi-coherent modules along a covering family
@@ -50,48 +52,55 @@ namespace TauCeti.AlgebraicGeometry.Descent
 
 variable {X : Scheme.{u}} {M N : X.Modules}
 
-/-- The family `φ` is a morphism of the canonical descent data of `M` and `N` along `g`, once it
-agrees on the pairwise fibre products. -/
-private noncomputable def descentHom [M.IsQuasicoherent] [N.IsQuasicoherent] {ι : Type v}
+/-- Agreement on a choice of pairwise pullbacks gives a morphism of the canonical descent data
+with components `φ i`. -/
+private lemma exists_descentHom [M.IsQuasicoherent] [N.IsQuasicoherent] {ι : Type v}
     {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X)
     (φ : ∀ i, (Scheme.Modules.pullback (g i)).obj M ⟶ (Scheme.Modules.pullback (g i)).obj N)
-    (hφ : ∀ i j, (Scheme.Modules.pullback (pullback.fst (g i) (g j))).map (φ i) ≫
-        (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app N =
-      (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app M ≫
-        (Scheme.Modules.pullback (pullback.snd (g i) (g j))).map (φ j)) :
-    (qcohPseudofunctor.toDescentData g).obj (⟨M, inferInstance⟩ : QuasicoherentSheaf X) ⟶
-      (qcohPseudofunctor.toDescentData g).obj (⟨N, inferInstance⟩ : QuasicoherentSheaf X) :=
-  Pseudofunctor.DescentData.homMkOfIsPullback (fun i ↦ ObjectProperty.homMk (φ i))
-    (fun i j ↦ IsPullback.of_hasPullback (g i) (g j)) fun i j ↦ by
-      refine (qcohPseudofunctor_toDescentData_obj_hom_comp_iff g
-        (IsPullback.of_hasPullback (g i) (g j)).toCommSq _ _ _ _).2 ?_
-      rw [qcohPseudofunctor_toDescentData_obj_hom]
-      exact hφ i j
+    {P : ι → ι → Scheme.{u}} {a : ∀ i j, P i j ⟶ U i} {b : ∀ i j, P i j ⟶ U j}
+    (h : ∀ i j, IsPullback (a i j) (b i j) (g i) (g j))
+    (hφ : ∀ i j, (Scheme.Modules.pullback (a i j)).map (φ i) ≫
+        (pullbackCompIsoOfCommSq (h i j).toCommSq).hom.app N =
+      (pullbackCompIsoOfCommSq (h i j).toCommSq).hom.app M ≫
+        (Scheme.Modules.pullback (b i j)).map (φ j)) :
+    ∃ ψ : (qcohPseudofunctor.toDescentData g).obj (⟨M, inferInstance⟩ : QuasicoherentSheaf X) ⟶
+      (qcohPseudofunctor.toDescentData g).obj (⟨N, inferInstance⟩ : QuasicoherentSheaf X),
+      ∀ i, (ψ.hom i).hom = φ i := by
+  refine ⟨Pseudofunctor.DescentData.homMkOfIsPullback
+    (fun i ↦ ObjectProperty.homMk (φ i)) h ?_, ?_⟩
+  · intro i j
+    refine (qcohPseudofunctor_toDescentData_obj_hom_comp_iff g (h i j).toCommSq _ _ _ _).2 ?_
+    rw [qcohPseudofunctor_toDescentData_obj_hom]
+    -- The underlying maps of the two `ObjectProperty.homMk` terms are `φ i` and `φ j`.
+    exact hφ i j
+  · intro i
+    exact (congrArg InducedCategory.Hom.hom
+      (Pseudofunctor.DescentData.homMkOfIsPullback_hom _ _ _ i)).trans
+      (ObjectProperty.homMk_hom _)
 
 /-- **Morphisms of quasi-coherent modules glue along fpqc covering families.** Let
 `gᵢ : Uᵢ ⟶ X` be a family generating an fpqc covering sieve and `M`, `N` quasi-coherent modules on
-`X`. Morphisms `φᵢ : gᵢ^* M ⟶ gᵢ^* N` whose pullbacks to every fibre product `Uᵢ ×_X Uⱼ` agree,
-through the comparison of the two composite pullbacks, are the pullbacks of a unique morphism
-`M ⟶ N`. -/
+`X`. Morphisms `φᵢ : gᵢ^* M ⟶ gᵢ^* N` whose pullbacks to a chosen fibre product `Uᵢ ×_X Uⱼ`
+agree for every pair through the comparison of the two composite pullbacks are the pullbacks
+of a unique morphism `M ⟶ N`. -/
 theorem existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology [M.IsQuasicoherent]
     [N.IsQuasicoherent] {ι : Type v}
     {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X) (hg : Sieve.ofArrows U g ∈ Scheme.fpqcTopology X)
     (φ : ∀ i, (Scheme.Modules.pullback (g i)).obj M ⟶ (Scheme.Modules.pullback (g i)).obj N)
-    (hφ : ∀ i j, (Scheme.Modules.pullback (pullback.fst (g i) (g j))).map (φ i) ≫
-        (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app N =
-      (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app M ≫
-        (Scheme.Modules.pullback (pullback.snd (g i) (g j))).map (φ j)) :
+    {P : ι → ι → Scheme.{u}} {a : ∀ i j, P i j ⟶ U i} {b : ∀ i j, P i j ⟶ U j}
+    (h : ∀ i j, IsPullback (a i j) (b i j) (g i) (g j))
+    (hφ : ∀ i j, (Scheme.Modules.pullback (a i j)).map (φ i) ≫
+        (pullbackCompIsoOfCommSq (h i j).toCommSq).hom.app N =
+      (pullbackCompIsoOfCommSq (h i j).toCommSq).hom.app M ≫
+        (Scheme.Modules.pullback (b i j)).map (φ j)) :
     ∃! ψ : M ⟶ N, ∀ i, (Scheme.Modules.pullback (g i)).map ψ = φ i := by
+  obtain ⟨ψ, hψ⟩ := exists_descentHom g φ h hφ
   have hF := qcohPseudofunctor.fullyFaithfulToDescentData g hg
-  have key (i : ι) : (Scheme.Modules.pullback (g i)).map (hF.preimage (descentHom g φ hφ)).hom =
-      φ i :=
+  have key (i : ι) : (Scheme.Modules.pullback (g i)).map (hF.preimage ψ).hom = φ i :=
     (qcohPseudofunctor_map_toFunctor_map_hom (g i).op.toLoc _).symm.trans
       ((congrArg InducedCategory.Hom.hom
-        (Pseudofunctor.DescentData.toDescentData_preimage_hom hF _ i)).trans
-        (congrArg InducedCategory.Hom.hom
-          (Pseudofunctor.DescentData.homMkOfIsPullback_hom _ _ _ i)))
-  exact ⟨_, key, fun ψ hψ ↦ pullback_hom_ext_of_mem_fpqcTopology (M := ⟨M, inferInstance⟩)
-    (N := ⟨N, inferInstance⟩) g hg fun i ↦ (hψ i).trans (key i).symm⟩
+        (Pseudofunctor.DescentData.toDescentData_preimage_hom hF ψ i)).trans (hψ i))
+  exact ⟨_, key, fun _ h ↦ Hom.ext_of_fpqc _ _ g hg fun i ↦ (h i).trans (key i).symm⟩
 
 section LocallyDirected
 
@@ -106,16 +115,7 @@ private lemma modulesPullHom_modulesPullHom_eq [Category* 𝒰.I₀] [𝒰.Local
     {j k : 𝒰.I₀} (h : k ⟶ j) {Y : Scheme.{u}} (a : Y ⟶ 𝒰.X j) (b : 𝒰.X k ⟶ Y) (q : Y ⟶ X)
     (ha : a ≫ 𝒰.f j = q) (hb : b ≫ q = 𝒰.f k) (hab : b ≫ a = 𝒰.trans h) :
     modulesPullHom (modulesPullHom (φ j) a q q ha ha) b (𝒰.f k) (𝒰.f k) hb hb = φ k := by
-  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom,
-    Pseudofunctor.LocallyDiscreteOpToCat.pullHom_pullHom (F := modulesPseudofunctor) (φ j) a q q b
-      (𝒰.f k) (𝒰.f k) ha ha hb hb]
-  have key (c : 𝒰.X k ⟶ 𝒰.X j) (hc : c = 𝒰.trans h) (h₁ h₂ : c ≫ 𝒰.f j = 𝒰.f k) :
-      Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor) (φ j) c (𝒰.f k)
-        (𝒰.f k) h₁ h₂ = φ k := by
-    subst hc
-    rw [← modulesPullHom_eq_pullHom]
-    exact hφ h
-  exact key _ hab _ _
+  simp only [modulesPullHom_modulesPullHom, hab, hφ h]
 
 /-- **Morphisms of quasi-coherent modules glue along a locally directed open cover.** Let `𝒰` be
 a locally directed open cover of `X` and `M`, `N` quasi-coherent modules on `X`. Morphisms
@@ -133,11 +133,11 @@ theorem existsUnique_pullback_map_eq_of_locallyDirected [M.IsQuasicoherent] [N.I
     ∃! ψ : M ⟶ N, ∀ i, (Scheme.Modules.pullback (𝒰.f i)).map ψ = φ i := by
   -- `hφ` says that the restriction `pullHom` of `φ j` along a transition map is `φ i`.
   have hφ' {i j : 𝒰.I₀} (h : i ⟶ j) :
-      modulesPullHom (φ j) (𝒰.trans h) (𝒰.f i) (𝒰.f i) (𝒰.trans_map h) (𝒰.trans_map h) = φ i := by
-    rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, hφ h]
-    simp
+      modulesPullHom (φ j) (𝒰.trans h) (𝒰.f i) (𝒰.f i) (𝒰.trans_map h) (𝒰.trans_map h) = φ i :=
+    (modulesPullHom_eq_iff _ _ _ _ _ _ _).mpr (hφ h)
   refine existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology 𝒰.f
-    (Scheme.zariskiTopology_le_fpqcTopology _ 𝒰.mem_grothendieckTopology) φ fun i j ↦ ?_
+    (Scheme.zariskiTopology_le_fpqcTopology _ 𝒰.mem_grothendieckTopology) φ
+    (fun i j ↦ IsPullback.of_hasPullback (𝒰.f i) (𝒰.f j)) fun i j ↦ ?_
   -- The restrictions of `φ i` and `φ j` to `𝒰.X i ×_X 𝒰.X j` agree on its cover by the `𝒰.X k`
   -- mapping to both, where both are `φ k`.
   have key : modulesPullHom (φ i) (pullback.fst (𝒰.f i) (𝒰.f j)) _ _ rfl rfl =

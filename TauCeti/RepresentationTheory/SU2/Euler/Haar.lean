@@ -10,7 +10,8 @@ public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.Euler.Basic
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Orthogonality
 import Mathlib.MeasureTheory.Measure.FiniteMeasureExt
-import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
@@ -474,6 +475,66 @@ theorem integral_haarProb_eq_setIntegral_eulerBox {f : SU2 → ℂ}
   rw [integral_haarProb_eq_smul_setIntegral_eulerBox hf, Complex.real_smul]
   congr 1
   exact integral_congr_ae (ae_of_all _ fun p ↦ (Complex.real_smul ..).trans (mul_comm _ _))
+
+/-- Integration in Euler angles works even for nonmeasurable functions, since the Euler
+parametrization is injective on the box supporting the measure. -/
+theorem integral_haarProb_eq_integral_eulerMeasure {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (f : SU2 → E) :
+    ∫ g, f g ∂haarProb SU2 = ∫ p, f (euler p.1 p.2.1 p.2.2) ∂eulerMeasure := by
+  have : PolishSpace SU2 := Matrix.isCompact_specialUnitaryGroup.isClosed.polishSpace
+  have := measurableSet_eulerBox.standardBorel
+  have he : MeasurableEmbedding ((fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2) ∘
+      (Subtype.val : eulerBox → ℝ × ℝ × ℝ)) :=
+    (continuous_euler.measurable.comp measurable_subtypeVal).measurableEmbedding
+      bijOn_euler.injOn.injective
+  have hr : eulerMeasure.restrict eulerBox = eulerMeasure := by
+    rw [eulerMeasure_def, Measure.restrict_smul, restrict_withDensity measurableSet_eulerBox,
+      Measure.restrict_restrict measurableSet_eulerBox, inter_self]
+  rw [haarProb_eq_map_eulerMeasure, ← hr, ← map_comap_subtypeVal measurableSet_eulerBox,
+    Measure.map_map continuous_euler.measurable measurable_subtypeVal, he.integral_map,
+    (MeasurableEmbedding.subtypeVal measurableSet_eulerBox).integral_map]
+  rfl
+
+/-- The Haar integral of a function on `SU(2)` whose value in Euler angles is a product
+`u(β) e(γ)` is the spherical average of this product. Independence of the first angle
+forces the product to have period `2π` in the last angle. -/
+theorem integral_haarProb_of_euler_eq_mul {f : SU2 → ℂ} {u e : ℝ → ℂ}
+    (h : ∀ α β γ, f (euler α β γ) = u β * e γ) :
+    ∫ g, f g ∂haarProb SU2 =
+      (4 * π)⁻¹ * ∫ θ in (0 : ℝ)..π, ∫ φ in (0 : ℝ)..2 * π, u θ * e φ * Real.sin θ := by
+  rw [integral_haarProb_eq_integral_eulerMeasure]
+  simp only [h]
+  by_cases hu : ∀ β, u β = 0
+  · simp [hu]
+  obtain ⟨β, hβ⟩ := not_forall.mp hu
+  have hp : Function.Periodic e (2 * π) := fun γ ↦ by
+    apply mul_left_cancel₀ hβ
+    rw [← h 0, ← h (2 * π)]
+    congr 1
+    apply Subtype.ext
+    simp only [euler_def, add_div, mul_div_cancel_left₀ π two_ne_zero, zero_div,
+      torusExp_zero, one_mul, torusExp_add, Submonoid.coe_mul, coe_torusExp_pi,
+      Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_one]
+  have hperiod : ∫ φ in Ico (-(2 * π)) (2 * π), e φ = 2 * ∫ φ in (0 : ℝ)..2 * π, e φ := by
+    have h₂ := hp.intervalIntegral_add_zsmul_eq' 2 (-(2 * π))
+    rw [hp.intervalIntegral_add_eq _ 0, zero_add] at h₂
+    rw [integral_Ico_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+    simpa only [zsmul_eq_mul, Int.cast_ofNat, show -(2 * π) + 2 * (2 * π) = 2 * π by ring] using h₂
+  have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  have hint : (∫ θ in (0 : ℝ)..π, ∫ φ in (0 : ℝ)..2 * π, u θ * e φ * Real.sin θ) =
+      (∫ θ in Set.Ioo 0 π, u θ * Real.sin θ) * ∫ φ in (0 : ℝ)..2 * π, e φ := by
+    rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le Real.pi_pos.le,
+      ← intervalIntegral.integral_mul_const]
+    refine intervalIntegral.integral_congr fun θ _ ↦ ?_
+    simp only [intervalIntegral.integral_mul_const, intervalIntegral.integral_const_mul]
+    ring
+  have hE := integral_eulerMeasure_mul_mul (fun _ ↦ 1) u e
+  simp only [one_mul] at hE
+  rw [hE, hperiod, hint, setIntegral_const,
+    Real.volume_real_Ico_of_le (by positivity), Complex.real_smul]
+  push_cast
+  field_simp
+  ring
 
 /-! ### The Haar measure of `SO(3)` -/
 

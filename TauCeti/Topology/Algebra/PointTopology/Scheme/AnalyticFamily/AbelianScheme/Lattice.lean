@@ -29,8 +29,11 @@ multiplication by `n` on `A` induces multiplication by `n` on the lattice.
 The uniformisation is chosen. Any other one differs from it by a unique `ℂ`-linear isomorphism
 that matches the kernels (`TauCeti.SchemePointTopology.IsUniformization.linearLift` and
 `latticeMap`, for the identity of `A`), so the choice does not matter up to a canonical
-isomorphism. The identifications of `ℂᵍ` with the tangent space of `A` at zero and of `Λ` with the
-first homology group of `A(ℂ)` are not proved here.
+isomorphism. The identifications of `ℂᵍ` with the tangent space of `A(ℂ)` at zero and of `Λ` with
+the first homology group of `A(ℂ)` are `TauCeti.AlgebraicGeometry.AbelianScheme.tangentEquiv` and
+`TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyEquivPeriodLattice`, in the files
+`AnalyticFamily/AbelianScheme/Tangent/Basic.lean` and
+`AnalyticFamily/AbelianScheme/Homology.lean`.
 
 ## Main definitions
 
@@ -49,7 +52,9 @@ first homology group of `A(ℂ)` are not proved here.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeMap_injective`: a homomorphism is
   determined by its map of period lattices.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeMap_mulBy`: multiplication by `n`
-  on `A` acts on the period lattice as multiplication by `n`.
+  on `A` acts on the period lattice as multiplication by `n`;
+  `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeMap_eq_zsmul_iff`: no other endomorphism
+  does.
 
 ## References
 
@@ -89,9 +94,12 @@ theorem mem_periodLattice_iff {v : Fin (A.relativeDimension (IsLocalRing.closedP
     v ∈ A.periodLattice ↔ A.uniformization v = 0 :=
   AddMonoidHom.mem_ker
 
+/-- The kernel of the uniformisation is discrete. -/
+instance discreteTopology_ker_uniformization : DiscreteTopology A.uniformization.ker :=
+  A.isUniformization_uniformization.discreteTopology_ker
+
 /-- The period lattice is discrete. -/
 instance discreteTopology_periodLattice : DiscreteTopology A.periodLattice :=
-  have := A.isUniformization_uniformization.discreteTopology_ker
   inferInstance
 
 /-- The period lattice is a full lattice in `ℂᵍ`. -/
@@ -189,6 +197,14 @@ theorem periodLatticeMap_mulBy (n : ℤ) :
   have : IsMonHom (𝟙 A.toOver ^ n) := A.mulBy_eq_zpow n ▸ A.isMonHom_mulBy n
   simp only [periodLatticeMap_def, toOverHom_homEquivIsMonHom_symm_apply, mulBy_eq_zpow,
     IsUniformization.latticeMap_zpow, IsUniformization.latticeMap_id]
+
+/-- An endomorphism of a complex abelian scheme acts on the period lattice as multiplication by `n`
+exactly when it is multiplication by `n`. -/
+theorem periodLatticeMap_eq_zsmul_iff {f : A ⟶ A} {n : ℤ} :
+    periodLatticeMap f = n • LinearMap.id ↔ toOverHom f = A.mulBy n := by
+  have : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
+  rw [← A.periodLatticeMap_mulBy n, periodLatticeMap_injective.eq_iff, Equiv.eq_symm_apply,
+    Subtype.ext_iff, homEquivIsMonHom_apply_coe]
 
 /-- **The period lattice functor**, from abelian schemes over `Spec ℂ` to abelian groups. -/
 @[expose, simps]

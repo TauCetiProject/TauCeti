@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
@@ -16,7 +17,9 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
 The parametric area of a map from a finite-dimensional Euclidean domain is the integral
 of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Frobenius
-norm of its manifold derivative. In dimension two area is at most energy. Area only depends on
+norm of its manifold derivative. In dimension two area is at most energy.
+For a.e. measurable energy density and finite area, equality holds exactly when the two
+densities agree almost everywhere. Area only depends on
 the germs of the map at almost every point of the carrier, vanishes for constant maps, and is
 invariant under linear changes of parameters.
 If the parametrization is differentiable almost everywhere on the carrier and the outer map is
@@ -38,7 +41,7 @@ noncomputable section
 
 open Bundle MeasureTheory Set
 open Filter Function
-open scoped Bundle ENNReal InnerProductSpace Manifold NNReal
+open scoped Bundle ContDiff ENNReal InnerProductSpace Manifold NNReal
 
 namespace TauCeti
 
@@ -143,6 +146,21 @@ theorem parametricAreaOn_eq_lintegral {ι : Type*} [Fintype ι]
       ∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) := by
   unfold parametricAreaOn
   simp only [riemannianJacobian_eq_normDet]
+
+open Classical in
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- Parametric area in a chosen target metric is the integral of its Jacobian in any
+orthonormal basis of the source. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.parametricAreaOn_eq_lintegral
+    [IsManifold I 1 M] {κ : Type*} [Fintype κ] {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (b : OrthonormalBasis κ ℝ F) (f : F → M) (s : Set F) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     parametricAreaOn I f s) =
+      ∫⁻ x in s, (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+        ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)) := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact TauCeti.parametricAreaOn_eq_lintegral (I := I) b f s
 
 /-- Suppose that almost everywhere on `s`, `f` is differentiable and `g` is differentiable at
 `f x` with differential norm at most `C`. Then the composite area is at most `C ^ dim F` times
@@ -336,6 +354,35 @@ theorem parametricAreaOn_eq_mapDirichletEnergyOn_of_ae
   exact lintegral_congr_ae (h.mono fun x hx ↦ congrArg ENNReal.ofReal
     (by simpa only [riemannianJacobian_eq_normDet] using
       (riemannianJacobian_eq_mapDirichletEnergyDensity_iff b f x).2 hx))
+
+/-- In dimension two, for a.e. measurable energy density, area equals energy precisely
+when area is infinite or the Jacobian equals the energy density almost everywhere. -/
+theorem _root_.AEMeasurable.parametricAreaOn_eq_mapDirichletEnergyOn_iff_eq_top_or_ae_eq
+    {f : F → M} {s : Set F}
+    (hm : AEMeasurable (mapDirichletEnergyDensity I f) (volume.restrict s))
+    (b : OrthonormalBasis (Fin 2) ℝ F) :
+    parametricAreaOn I f s = mapDirichletEnergyOn I f s ↔
+      parametricAreaOn I f s = ⊤ ∨ ∀ᵐ z ∂volume.restrict s,
+        riemannianJacobian (I := I) b.toBasis f z = mapDirichletEnergyDensity I f z := by
+  by_cases ha : parametricAreaOn I f s = ⊤
+  · have hle := parametricAreaOn_le_mapDirichletEnergyOn (I := I) b f s
+    rw [ha] at hle
+    simp [ha, top_unique hle]
+  rw [or_iff_right ha]
+  -- Use the same choice of decidable equality as in the area integral.
+  let : DecidableEq (Fin 2) := Classical.decEq _
+  have hle : (fun z ↦ ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f z))
+      ≤ᵐ[volume.restrict s] fun z ↦ ENNReal.ofReal (mapDirichletEnergyDensity I f z) :=
+    Eventually.of_forall fun z ↦ ENNReal.ofReal_le_ofReal
+      (by simpa only [riemannianJacobian_eq_normDet] using
+        riemannianJacobian_le_mapDirichletEnergyDensity (I := I) b f z)
+  rw [parametricAreaOn_eq_lintegral b, mapDirichletEnergyOn_eq_lintegral]
+  rw [parametricAreaOn_eq_lintegral b] at ha
+  rw [lintegral_eq_iff_ae_eq_of_ae_le ha hm.ennreal_ofReal hle]
+  refine eventually_congr (Eventually.of_forall fun z ↦ ?_)
+  simpa only [riemannianJacobian_eq_normDet] using
+    (ENNReal.ofReal_eq_ofReal_iff (riemannianJacobian_nonneg (I := I) b.toBasis f z)
+      (mapDirichletEnergyDensity_nonneg (I := I) f z))
 
 end TauCeti
 

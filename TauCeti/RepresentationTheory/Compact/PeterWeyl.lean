@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Continuous.Conjugate
 public import TauCeti.RepresentationTheory.Continuous.OrthogonalDecomposition
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Equivalence
 import TauCeti.RepresentationTheory.Compact.UnitaryModel
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # The Peter-Weyl theorem: the matrix coefficients are a Hilbert basis of `L²(G)`
@@ -36,10 +37,10 @@ such a family says nothing about which functions the basis consists of. Both are
   orthonormal basis is therefore `EuclideanSpace.basisFun`, not a further choice.
 * `TauCeti.IsIrrepSkeleton models` says the family `models` is a skeleton of the unitary dual:
   pairwise inequivalent, and exhaustive in the sense that every continuous unitary irreducible
-  representation on a standard model space is carried onto some `models i` by a linear isometry
-  equivalence. Exhaustion is asked for in unitary form, which is no restriction: between
-  irreducible unitary representations Schur's lemma makes every intertwining isomorphism a scalar
-  multiple of an isometry (`ContRepresentation.exists_linearIsometryEquiv_congr_eq`).
+  representation on a standard model space is unitarily equivalent to some `models i`.
+  Exhaustion is asked for in unitary form, which is no restriction: between irreducible unitary
+  representations Schur's lemma makes every intertwining isomorphism a scalar multiple of an
+  isometry (`ContRepresentation.unitarilyEquivalent_of_equiv`).
 * `TauCeti.peterWeylBasis` is a `HilbertBasis`, defined outright rather than existentially, and
   `TauCeti.coe_peterWeylBasis` identifies its elements as the normalized matrix coefficients
   `TauCeti.peterWeylFamily`. The element-level content is therefore available on the nose.
@@ -81,6 +82,7 @@ the span `TauCeti.modelSubmodule` of the matrix coefficients of the models insid
 ## Main definitions
 
 * `TauCeti.IrrepModel`, `TauCeti.IsIrrepSkeleton`: the chosen data and the exhaustion property.
+* `TauCeti.IrrepModel.trivial`: the trivial one-dimensional model.
 * `TauCeti.modelSubmodule`: the span of the models' matrix coefficients in `C(G, 𝕜)`.
 * `TauCeti.peterWeylFamily`: the normalized matrix coefficients, indexed by
   `Σ i, Fin (models i).dim × Fin (models i).dim`.
@@ -96,6 +98,8 @@ the span `TauCeti.modelSubmodule` of the matrix coefficients of the models insid
 * `TauCeti.IrrepModel.dim_pos`: a model has positive dimension, its carrier being nonzero.
 * `TauCeti.IsIrrepSkeleton.matrixCoeff_mem`: every matrix coefficient of a finite-dimensional
   unitary continuous representation is a linear combination of the models' matrix coefficients.
+* `TauCeti.IsIrrepSkeleton.modelSubmodule_eq_representativeSubmodule`: the models' matrix
+  coefficients span the representative ring.
 * `TauCeti.IsIrrepSkeleton.dense_modelSubmodule`: those coefficients are uniformly dense in
   `C(G, 𝕜)`.
 * `TauCeti.IsIrrepSkeleton.exists_nonempty_equiv`: every finite-dimensional irreducible continuous
@@ -167,6 +171,25 @@ noncomputable def oneDimensionalEquiv :
   ((stdOrthonormalBasis 𝕜 𝕜).reindex e).equiv
     (EuclideanSpace.basisFun (Fin 1) 𝕜) (Equiv.refl (Fin 1))
 
+variable (𝕜 G) in
+/-- The **trivial model**: the trivial representation on the standard one-dimensional carrier. -/
+noncomputable def trivial : IrrepModel 𝕜 G where
+  dim := 1
+  rep := ContRepresentation.trivial 𝕜 G (EuclideanSpace 𝕜 (Fin 1))
+  continuous_rep := ContRepresentation.continuous_trivial _ _ _
+  isUnitary := ContRepresentation.isUnitary_trivial
+  isIrreducible := Representation.isIrreducible_of_finrank_eq_one _ (by simp)
+
+/-- The trivial model is one-dimensional. -/
+@[simp]
+theorem trivial_dim : (trivial 𝕜 G).dim = 1 :=
+  (rfl)
+
+/-- Every group element acts on the trivial model as the identity. -/
+@[simp]
+theorem trivial_rep (g : G) : (trivial 𝕜 G).rep g = 1 :=
+  (rfl)
+
 /-- The canonical orthonormal basis of the carrier of a model. -/
 noncomputable def basis (m : IrrepModel 𝕜 G) :
     OrthonormalBasis (Fin m.dim) 𝕜 (EuclideanSpace 𝕜 (Fin m.dim)) :=
@@ -206,25 +229,34 @@ theorem matrixCoeff_mem_modelSubmodule (models : ι → IrrepModel 𝕜 G) (i : 
       modelSubmodule models :=
   Submodule.subset_span ⟨i, v, w, rfl⟩
 
+omit [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] in
+/-- A submodule contains `modelSubmodule models` exactly when it contains every matrix coefficient
+of every model. -/
+theorem modelSubmodule_le_iff {models : ι → IrrepModel 𝕜 G} {N : Submodule 𝕜 C(G, 𝕜)} :
+    modelSubmodule models ≤ N ↔ ∀ i v w,
+      ContRepresentation.matrixCoeff (models i).rep (models i).continuous_rep v w ∈ N :=
+  ⟨fun h i v w ↦ h (matrixCoeff_mem_modelSubmodule models i v w), fun h ↦ Submodule.span_le.2 <| by
+    rintro _ ⟨i, v, w, rfl⟩
+    exact h i v w⟩
+
 /-- **A skeleton of the unitary dual of `G`.** The family `models` is pairwise inequivalent and
 exhausts the finite-dimensional irreducible unitary continuous representations: every one of them
-on a standard model space is carried onto some `models i` by a linear isometry equivalence.
+on a standard model space is unitarily equivalent to some `models i`.
 
 Exhaustion in *unitary* form is no restriction. Between finite-dimensional irreducible unitary
 representations Schur's lemma makes any intertwining isomorphism a scalar multiple of a unitary
-one (`ContRepresentation.exists_linearIsometryEquiv_congr_eq`), so a family exhaustive up
+one (`ContRepresentation.unitarilyEquivalent_of_equiv`), so a family exhaustive up
 to isomorphism is exhaustive up to unitary isomorphism. -/
 structure IsIrrepSkeleton (models : ι → IrrepModel 𝕜 G) : Prop where
   /-- Distinct members of the family are inequivalent. -/
   pairwise_isEmpty_equiv :
     Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep)
-  /-- Every continuous unitary irreducible representation on a standard model space is carried
-  onto a member of the family by a linear isometry equivalence. -/
-  exists_congr_eq (n : ℕ) (π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin n)))
+  /-- Every continuous unitary irreducible representation on a standard model space is unitarily
+  equivalent to a member of the family. -/
+  exists_unitarilyEquivalent (n : ℕ) (π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin n)))
     (hπ : Continuous π) (hu : ContRepresentation.IsUnitary π)
     (hirr : π.toRepresentation.IsIrreducible) :
-    ∃ (i : ι) (e : EuclideanSpace 𝕜 (Fin n) ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (Fin (models i).dim)),
-      ContinuousLinearEquiv.congr e.toContinuousLinearEquiv π = (models i).rep
+    ∃ i : ι, π.UnitarilyEquivalent (models i).rep
 
 namespace IsIrrepSkeleton
 
@@ -241,10 +273,11 @@ theorem matrixCoeff_mem_of_isIrreducible (h : IsIrrepSkeleton models) {V : Type*
     (hirr : π.toRepresentation.IsIrreducible) (v w : V) :
     ContRepresentation.matrixCoeff π hπ v w ∈ modelSubmodule models := by
   set e := (stdOrthonormalBasis 𝕜 V).repr
-  obtain ⟨i, e', hi⟩ := h.exists_congr_eq _ (ContinuousLinearEquiv.congr e.toContinuousLinearEquiv
-      π)
+  obtain ⟨i, hi⟩ := h.exists_unitarilyEquivalent _
+    (ContinuousLinearEquiv.congr e.toContinuousLinearEquiv π)
     (ContinuousLinearEquiv.continuous_congr _ hπ) (hu.congr e)
     (ContinuousLinearEquiv.isIrreducible_congr _ hirr)
+  obtain ⟨e', hi⟩ := ContRepresentation.unitarilyEquivalent_iff_exists_congr_eq.1 hi
   refine Submodule.subset_span ⟨i, e' (e v), e' (e w), ?_⟩
   ext g
   have hg : (models i).rep g = ContinuousLinearEquiv.congr e'.toContinuousLinearEquiv
@@ -261,10 +294,10 @@ theorem exists_nonempty_equiv (h : IsIrrepSkeleton models) {W : Type*} [NormedAd
     (hirr : τ.toRepresentation.IsIrreducible) :
     ∃ i, Nonempty (_root_.ContRepresentation.Equiv τ (models i).rep) := by
   obtain ⟨e, hu⟩ := ContRepresentation.exists_isUnitary_congr_euclideanSpace τ hτ
-  obtain ⟨i, e', hi⟩ := h.exists_congr_eq _ _ (ContinuousLinearEquiv.continuous_congr e hτ) hu
-    (ContinuousLinearEquiv.isIrreducible_congr e hirr)
-  exact ⟨i, ⟨(τ.congrEquiv e).trans (hi ▸ ContRepresentation.congrEquiv _
-    e'.toContinuousLinearEquiv)⟩⟩
+  obtain ⟨i, hi⟩ := h.exists_unitarilyEquivalent _ _ (ContinuousLinearEquiv.continuous_congr e hτ)
+    hu (ContinuousLinearEquiv.isIrreducible_congr e hirr)
+  obtain ⟨f⟩ := hi.nonempty_equiv
+  exact ⟨i, ⟨(τ.congrEquiv e).trans f⟩⟩
 
 omit [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] in
 /-- **A matrix coefficient of a vector in an irreducible invariant subspace is accounted for.**
@@ -331,6 +364,16 @@ theorem matrixCoeff_mem (h : IsIrrepSkeleton models) {V : Type*} [NormedAddCommG
     exact h.matrixCoeff_mem_of_mem_of_isIrreducible hπ hU (hu.subrepresentation hU) hx hirr' w
   have htop : (⊤ : Submodule 𝕜 V) ≤ S := hint.submodule_iSup_eq_top ▸ iSup_le hle
   exact htop Submodule.mem_top w
+
+omit [MeasurableSpace G] [BorelSpace G] in
+/-- **The matrix coefficients of a skeleton span the representative ring.** -/
+theorem modelSubmodule_eq_representativeSubmodule (h : IsIrrepSkeleton models) :
+    modelSubmodule models = representativeSubmodule 𝕜 G := by
+  refine le_antisymm (modelSubmodule_le_iff.2 fun i v w ↦
+    matrixCoeff_mem_representativeSubmodule _ _ v w) fun f hf ↦ ?_
+  obtain ⟨n, π, hπ, hu, v, w, rfl⟩ :=
+    isRepresentative_iff_exists_isUnitary.1 (mem_representativeSubmodule_iff.1 hf)
+  exact h.matrixCoeff_mem hπ hu v w
 
 /-! ### Density -/
 
@@ -659,31 +702,16 @@ section Existence
 
 variable (𝕜 G : Type*) [RCLike 𝕜] [Group G] [TopologicalSpace G]
 
-/-- **Unitary equivalence of models.** Two models are equivalent when some linear isometry
-equivalence of their carriers transports one representation onto the other; by
-`ContRepresentation.congr_refl` and `ContinuousLinearEquiv.congr_congr` this is an
-equivalence relation.
+/-- **Unitary equivalence of models.** Two models are equivalent when their representations are
+unitarily equivalent (`ContRepresentation.UnitarilyEquivalent`), that is, some linear isometry
+equivalence of their carriers transports one representation onto the other.
 
 Asking the carriers to be the standard spaces is what makes this a relation on a *type*, so that
 one representative per class may be chosen; on "all irreducible unitary representations on all
 inner product spaces" there is no such type to quotient. -/
 instance IrrepModel.instSetoid : Setoid (IrrepModel 𝕜 G) where
-  r m m' := ∃ e : EuclideanSpace 𝕜 (Fin m.dim) ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (Fin m'.dim),
-    ContinuousLinearEquiv.congr e.toContinuousLinearEquiv m.rep = m'.rep
-  iseqv :=
-    { refl m := by
-        refine ⟨LinearIsometryEquiv.refl 𝕜 _, ?_⟩
-        rw [LinearIsometryEquiv.toContinuousLinearEquiv_refl, ContRepresentation.congr_refl]
-      symm := by
-        rintro m m' ⟨e, he⟩
-        refine ⟨e.symm, ?_⟩
-        rw [LinearIsometryEquiv.toContinuousLinearEquiv_symm, ← he]
-        simp
-      trans := by
-        rintro m m' m'' ⟨e, he⟩ ⟨f, hf⟩
-        refine ⟨e.trans f, ?_⟩
-        rw [LinearIsometryEquiv.toContinuousLinearEquiv_trans, ← ContinuousLinearEquiv.congr_congr,
-          he, hf] }
+  r m m' := m.rep.UnitarilyEquivalent m'.rep
+  iseqv := ⟨fun _ ↦ .refl _, .symm, .trans⟩
 
 /-- **The unitary dual of `G` in its standard models**: the models of finite-dimensional
 irreducible unitary continuous representations, up to unitary equivalence. This is the index of
@@ -703,7 +731,7 @@ variable (𝕜 G)
 equivalence classes form one.
 
 Pairwise inequivalence is the substance. Distinct classes are inequivalent *unitarily* by
-construction, and `ContRepresentation.exists_linearIsometryEquiv_congr_eq` upgrades that
+construction, and `ContRepresentation.unitarilyEquivalent_of_equiv` upgrades that
 to inequivalence outright, since between irreducible unitary representations every intertwining
 isomorphism can be rescaled to an isometry. Exhaustion is then the tautology that every model
 lies in its own class. -/
@@ -711,9 +739,9 @@ theorem isIrrepSkeleton_model [IsAlgClosed 𝕜] :
     IsIrrepSkeleton (IrrepClass.model (𝕜 := 𝕜) (G := G)) where
   pairwise_isEmpty_equiv i j hne :=
     ⟨fun φ ↦ hne <| Quotient.out_equiv_out.1 <|
-      ContRepresentation.exists_linearIsometryEquiv_congr_eq (Quotient.out i).isUnitary
+      ContRepresentation.unitarilyEquivalent_of_equiv (Quotient.out i).isUnitary
         (Quotient.out j).isUnitary (Quotient.out i).isIrreducible φ⟩
-  exists_congr_eq n π hπ hu hirr := by
+  exists_unitarilyEquivalent n π hπ hu hirr := by
     refine ⟨Quotient.mk _ ⟨n, π, hπ, hu, hirr⟩, ?_⟩
     exact Setoid.symm (Quotient.mk_out (s := IrrepModel.instSetoid 𝕜 G) ⟨n, π, hπ, hu, hirr⟩)
 

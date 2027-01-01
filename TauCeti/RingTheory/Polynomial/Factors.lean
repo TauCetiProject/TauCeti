@@ -20,6 +20,8 @@ import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.Algebra.Polynomial.FieldDivision
+import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
@@ -55,6 +57,11 @@ of the fields `K[X] ⧸ (p)`.
 * `Polynomial.Factors.isCoprime`: distinct factors are coprime.
 * `Polynomial.Factors.associated_prod`: for `f` nonzero and squarefree, the product of its
   distinct monic irreducible factors is associated to `f`.
+* `Polynomial.Factors.isCoprime_iff_forall_not_dvd` and `Polynomial.Factors.gcd_eq_one_iff`
+  characterize coprimality and `gcd x f = 1` by the absence of factors of `f` dividing `x`.
+* `Polynomial.Factors.dvd_iff_forall_dvd` characterizes `f ∣ x` for squarefree `f` by requiring
+  every factor of `f` to divide `x`. For monic squarefree `f`, `Polynomial.Factors.gcd_eq_self_iff`
+  gives the same criterion for `gcd x f = f`.
 * `Polynomial.map_natDegree_normalizedFactors_eq_singleton_iff`: those degrees form a singleton
   exactly when the polynomial is irreducible.
 * `Polynomial.count_one_map_natDegree_normalizedFactors`: a nonzero squarefree polynomial has as
@@ -67,6 +74,8 @@ of the fields `K[X] ⧸ (p)`.
   polynomials is monic and squarefree, and its normalized factors are those polynomials.
 * `Polynomial.aroots_le_of_mem_normalizedFactors`: the roots of a normalized factor of `g`, in any
   domain over the base field, are roots of `g`.
+* `Polynomial.aroots_eq_bind_normalizedFactors`: the roots of `g` in such a domain are the roots of
+  its normalized factors.
 * `Polynomial.filter_aroots_eq_count_normalizedFactors_nsmul_aroots`: the roots of `g` in an
   extension field at which a monic irreducible `p` vanishes are the roots of `p`, repeated with the
   multiplicity of `p` in the normalized factorization of `g`.
@@ -77,6 +86,9 @@ of the fields `K[X] ⧸ (p)`.
   roots there.
 * `Polynomial.pairwise_isCoprime_map_primeFactors`: the images `q.map f` of distinct prime factors
   `q ∈ UniqueFactorizationMonoid.primeFactors P` under `f : K →+* S` are pairwise coprime in `S[X]`.
+* `Polynomial.pairwiseDisjoint_aroots_primeFactors`,
+  `Polynomial.aroots_eq_sum_primeFactors`: distinct prime factors have no common root, and the
+  roots of a squarefree polynomial are the roots of its prime factors.
 * `Polynomial.exists_forall_map_dvd_sub_primeFactors`: Chinese remainder theorem for the prime
   factors of `P` after base change along `f : K →+* S`.
 * `Polynomial.aeval_eq_of_forall_map_dvd_sub_primeFactors`: two polynomials in `S[X]` congruent
@@ -89,6 +101,8 @@ of the fields `K[X] ⧸ (p)`.
   `Polynomial.coe_primeFactorsPermOfMapEq_pow`, and `Polynomial.primeFactorsPermOfMapEq_pow`:
   functoriality of the permutation of `UniqueFactorizationMonoid.primeFactors P` induced by
   automorphisms fixing `P`.
+* `Polynomial.minimalPeriod_primeFactorsPermOfMapEq_eq_one_or_eq`: if `σ ^ p = 1` for a prime
+  `p`, the permutation induced by `σ` has minimal period `1`, at a factor fixed by `σ`, or `p`.
 
 ## Provenance
 
@@ -97,6 +111,9 @@ Adapted, with the author's proofs, from Michael Stoll's `EllipticCurves` project
 `EllipticCurves/Mathlib/Basic.lean`, section `EtaleDecomposition`. The source is written against
 Lean `v4.32.0`; this is a forward port. The section on the roots of the normalized irreducible
 factors is not taken from that source.
+
+The four criteria for coprimality, divisibility and gcd in `Polynomial.Factors` are adapted
+from B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`.
 
 The base-changed Chinese remainder theorem, radical evaluation agreement, and automorphism action
 on `UniqueFactorizationMonoid.primeFactors` are adapted and generalized from
@@ -238,8 +255,8 @@ lemma linearEquivRoots_symm_apply (x : {x : K // f.eval x = 0}) :
 
 /-- Distinct monic irreducible factors of `f` are coprime. -/
 lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[X]) :=
-  p.irreducible.coprime_iff_not_dvd.mpr fun h ↦ hne <| Subtype.ext <|
-    eq_of_monic_of_associated p.monic q.monic (p.irreducible.associated_of_dvd q.irreducible h)
+  TauCeti.Polynomial.isCoprime_of_monicIrreducible_ne (p := ⟨p.val, p.monic, p.irreducible⟩)
+    (q := ⟨q.val, q.monic, q.irreducible⟩) fun h ↦ hne <| Subtype.ext <| Subtype.mk.inj h
 
 /-- A nonzero squarefree polynomial is associated to the product of its distinct monic
 irreducible factors. -/
@@ -272,6 +289,40 @@ lemma exists_dvd_map {L : Type*} [CommSemiring L] (σ : K →+* L) (hf : f ≠ 0
   obtain ⟨g, hgmem, hgdvd⟩ := hq.exists_mem_multiset_dvd (hdvd.trans h1.symm.dvd)
   obtain ⟨p₀, hp₀, rfl⟩ := Multiset.mem_map.mp hgmem
   exact ⟨⟨p₀, (Polynomial.mem_normalizedFactors_iff hf).mp hp₀⟩, hgdvd⟩
+
+/-! The following criteria are adapted from B. Braams, `lean-POLY`,
+`POLY/FactorizationAlgorithms/CantorZassenhaus.lean`. -/
+
+/-- A polynomial `x` is coprime to `f` exactly when no monic irreducible factor of `f` divides
+`x`. -/
+theorem isCoprime_iff_forall_not_dvd (x : K[X]) :
+    IsCoprime x f ↔ ∀ p : f.Factors, ¬ (p : K[X]) ∣ x := by
+  refine ⟨fun h p hp ↦ p.irreducible.not_isUnit (h.isUnit_of_dvd' hp p.dvd), fun h ↦ ?_⟩
+  by_contra hn
+  obtain ⟨p, hi, hm, hx, hf⟩ := exists_monic_irreducible_dvd_of_not_isCoprime hn
+  exact h ⟨p, hi, hm, hf⟩ hx
+
+/-- The gcd of a polynomial `x` with `f` is `1` exactly when no monic irreducible factor of `f`
+divides `x`. -/
+theorem gcd_eq_one_iff [DecidableEq K] (x : K[X]) :
+    gcd x f = 1 ↔ ∀ p : f.Factors, ¬ (p : K[X]) ∣ x := by
+  rw [← normalize_gcd, normalize_eq_one, gcd_isUnit_iff, isCoprime_iff_forall_not_dvd]
+
+/-- For `f` squarefree, `f` divides a polynomial `x` exactly when every monic irreducible factor of
+`f` divides `x`. -/
+theorem dvd_iff_forall_dvd (hsq : Squarefree f) (x : K[X]) :
+    f ∣ x ↔ ∀ p : f.Factors, (p : K[X]) ∣ x := by
+  refine ⟨fun h p ↦ p.dvd.trans h, fun h ↦ ?_⟩
+  have := finite hsq.ne_zero
+  let := Fintype.ofFinite f.Factors
+  exact (associated_prod hsq).symm.dvd_iff_dvd_left.mpr
+    (Finset.prod_dvd_of_coprime (fun p _ q _ hpq ↦ isCoprime hpq) fun p _ ↦ h p)
+
+/-- For `f` monic and squarefree, the gcd of a polynomial `x` with `f` is `f` exactly when every
+monic irreducible factor of `f` divides `x`. -/
+theorem gcd_eq_self_iff [DecidableEq K] (hm : f.Monic) (hsq : Squarefree f) (x : K[X]) :
+    gcd x f = f ↔ ∀ p : f.Factors, (p : K[X]) ∣ x := by
+  rw [gcd_eq_right_iff _ _ hm.normalize_eq_self, dvd_iff_forall_dvd hsq]
 
 end Factors
 
@@ -365,6 +416,19 @@ theorem aroots_le_of_mem_normalizedFactors {S : Type*} [CommRing S] [IsDomain S]
   have hg : g ≠ 0 := by rintro rfl; simp at hp
   exact roots.le_of_dvd (map_ne_zero hg) (Polynomial.map_dvd _ (dvd_of_mem_normalizedFactors hp))
 
+/-- The roots of `g`, counted with multiplicity in any domain over the base field, are the roots
+of its normalized factors. -/
+theorem aroots_eq_bind_normalizedFactors {S : Type*} [CommRing S] [IsDomain S] [Algebra K S]
+    (g : K[X]) : g.aroots S = (normalizedFactors g).bind fun q ↦ q.aroots S := by
+  rcases eq_or_ne g 0 with rfl | hg
+  · simp
+  conv_lhs => rw [← leadingCoeff_mul_prod_normalizedFactors g]
+  rw [aroots_C_mul _ (leadingCoeff_ne_zero.2 hg), aroots, Polynomial.map_multiset_prod,
+    roots_multiset_prod, Multiset.bind_map]
+  simp only [Multiset.mem_map, not_exists, not_and]
+  exact fun q hq h ↦ ((Polynomial.mem_normalizedFactors_iff hg).1 hq).1.ne_zero
+    ((Polynomial.map_eq_zero_iff (algebraMap K S).injective).1 h)
+
 /-- The roots in `L` of `g`, counted with multiplicity, at which a monic irreducible `p` vanishes
 are the roots of `p`, each repeated as often as `p` occurs in the normalized factorization of
 `g`. -/
@@ -375,14 +439,6 @@ theorem filter_aroots_eq_count_normalizedFactors_nsmul_aroots (g : K[X]) {p : K[
   · simp
   have hmem {q : K[X]} (hq : q ∈ normalizedFactors g) :=
     (Polynomial.mem_normalizedFactors_iff hg).1 hq
-  -- The roots of `g` are those of its normalized factors.
-  have haroots : g.aroots L = (normalizedFactors g).bind fun q ↦ q.aroots L := by
-    conv_lhs => rw [← leadingCoeff_mul_prod_normalizedFactors g]
-    rw [aroots_C_mul _ (leadingCoeff_ne_zero.2 hg), aroots, Polynomial.map_multiset_prod,
-      roots_multiset_prod, Multiset.bind_map]
-    simp only [Multiset.mem_map, not_exists, not_and]
-    exact fun q hq h ↦ (hmem hq).1.ne_zero
-      ((Polynomial.map_eq_zero_iff (algebraMap K L).injective).1 h)
   -- At a root of a normalized factor `q`, the polynomial `p` vanishes exactly when `p = q`.
   have hfactor : ∀ q ∈ normalizedFactors g, (q.aroots L).filter (fun a ↦ aeval a p = 0) =
       if q = p then p.aroots L else 0 := fun q hq ↦ by
@@ -392,7 +448,7 @@ theorem filter_aroots_eq_count_normalizedFactors_nsmul_aroots (g : K[X]) {p : K[
     · refine Multiset.filter_eq_nil.2 fun a ha hpa ↦ h ?_
       rw [minpoly.eq_of_irreducible_of_monic hqi (mem_aroots.1 ha).2 hqm,
         minpoly.eq_of_irreducible_of_monic hp hpa hpm]
-  rw [haroots, Multiset.filter_bind, Multiset.bind_congr hfactor]
+  rw [aroots_eq_bind_normalizedFactors, Multiset.filter_bind, Multiset.bind_congr hfactor]
   induction normalizedFactors g using Multiset.induction_on with
   | empty => simp
   | cons q s ih =>
@@ -493,6 +549,30 @@ theorem aeval_eq_of_forall_map_dvd_sub_primeFactors {A : Type*} [Ring A] [Algebr
   have hzero : aeval a (g - g') = 0 := aeval_eq_zero_of_dvd_aeval_eq_zero hdvd ha
   rwa [map_sub, sub_eq_zero] at hzero
 
+section Domain
+
+variable [IsDomain S] [Algebra K S]
+
+/-- Distinct prime factors of `P` have no common root in a domain over the base field. -/
+theorem pairwiseDisjoint_aroots_primeFactors (P : K[X]) :
+    (primeFactors P : Set K[X]).PairwiseDisjoint fun q ↦ q.aroots S := by
+  intro p hp q hq hpq
+  refine Multiset.disjoint_left.mpr fun {a} hap haq ↦ ?_
+  obtain ⟨u, v, h⟩ := pairwise_isCoprime_map_primeFactors (algebraMap K S) P hp hq hpq
+  have := congrArg (eval a) h
+  simp [(mem_aroots.mp hap).2, (mem_aroots.mp haq).2] at this
+
+/-- The roots of a squarefree polynomial `P`, counted with multiplicity in a domain over the base
+field, are the roots of its distinct prime factors. By
+`Polynomial.pairwiseDisjoint_aroots_primeFactors` the summands have no common elements. -/
+theorem aroots_eq_sum_primeFactors {P : K[X]} (hP : Squarefree P) :
+    P.aroots S = ∑ q ∈ primeFactors P, q.aroots S := by
+  rw [aroots_eq_bind_normalizedFactors, ← primeFactors_val_eq_normalizedFactors hP.isRadical,
+    Finset.sum_eq_multiset_sum]
+  simp [Multiset.bind, Multiset.join]
+
+end Domain
+
 end PrimeFactors
 
 section PrimeFactorsEquiv
@@ -588,6 +668,25 @@ theorem primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
     primeFactorsPermOfMapEq (σ ^ n) hPn = (primeFactorsPermOfMapEq σ hP) ^ n := by
   ext q
   simp
+
+/-- An automorphism `σ` with `σ ^ p = 1` for a prime `p` that fixes `P` permutes the prime factors
+of `P` with minimal period `1`, at a factor fixed by `σ`, or `p`. -/
+theorem minimalPeriod_primeFactorsPermOfMapEq_eq_one_or_eq {σ : K ≃+* K} {p : ℕ}
+    (hp : p.Prime) (hσp : σ ^ p = 1) {P : K[X]} (hP : P.map (σ : K →+* K) = P)
+    (q : primeFactors P) :
+    q.val.map (σ : K →+* K) = q.val ∧
+        Function.minimalPeriod (primeFactorsPermOfMapEq σ hP) q = 1 ∨
+      Function.minimalPeriod (primeFactorsPermOfMapEq σ hP) q = p := by
+  have hper : Function.IsPeriodicPt (primeFactorsPermOfMapEq σ hP) p q := by
+    unfold Function.IsPeriodicPt Function.IsFixedPt
+    rw [Equiv.Perm.iterate_eq_pow]
+    apply Subtype.ext
+    rw [coe_primeFactorsPermOfMapEq_pow, hσp, RingAut.one_eq_refl]
+    simp
+  rcases hp.eq_one_or_self_of_dvd _ hper.minimalPeriod_dvd with h | h
+  · refine .inl ⟨?_, h⟩
+    simpa using congrArg Subtype.val (Function.minimalPeriod_eq_one_iff_isFixedPt.mp h)
+  · exact .inr h
 
 end PrimeFactorsAut
 

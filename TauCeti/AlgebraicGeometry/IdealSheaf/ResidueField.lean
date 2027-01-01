@@ -21,7 +21,11 @@ The scheme-theoretic image of a residue-field point is its reduced closure. For 
 this gives the ideal of a reduced point, and its pullback along a closed subscheme containing
 the point is the corresponding residue-field ideal on that subscheme. For a closed point,
 containment in a power of its ideal can be checked at its stalk
-(`IdealSheafData.le_vanishingIdeal_closure_singleton_pow_iff`).
+(`IdealSheafData.le_vanishingIdeal_closure_singleton_pow_iff`). Along any morphism, the
+residue-field ideal of a point pushes forward to that of its image
+(`Hom.map_ker_fromSpecResidueField`). The ideal of a reduced closed subscheme is the product of the
+ideal of a closed point of it and the ideal of the other points, if these form a closed set
+(`IdealSheafData.eq_vanishingIdeal_mul_ker_fromSpecResidueField`).
 
 Adapted from [QPainleve, IdealSheaf/ResidueField](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/ResidueField.lean)
 (Apache-2.0).
@@ -50,6 +54,16 @@ theorem support_ker_fromSpecResidueField_of_isClosed {p : X} (hp : IsClosed ({p}
   rw [ker_fromSpecResidueField_eq_vanishingIdeal, IdealSheafData.coe_support_vanishingIdeal,
     Closeds.coe_mk, hp.closure_eq]
 
+/-- The pushforward of the ideal of the reduced closure of a point is the ideal of the reduced
+closure of its image. The point may be nonclosed. -/
+@[simp]
+theorem Hom.map_ker_fromSpecResidueField (f : X ⟶ Y) (p : X) :
+    (X.fromSpecResidueField p).ker.map f = (Y.fromSpecResidueField (f p)).ker := by
+  rw [ker_fromSpecResidueField_eq_vanishingIdeal, ker_fromSpecResidueField_eq_vanishingIdeal,
+    IdealSheafData.map_vanishingIdeal]
+  exact congrArg _ (Closeds.ext (by rw [Closeds.coe_closure, Closeds.coe_mk, Closeds.coe_mk,
+    closure_image_closure f.continuous, Set.image_singleton]))
+
 /-- Pulling a point ideal back along a morphism missing the closed point gives the unit ideal,
 and conversely. -/
 theorem Hom.comap_ker_fromSpecResidueField_eq_top_iff (i : Y ⟶ X) {p : X}
@@ -76,6 +90,32 @@ theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
     TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
 
 namespace IdealSheafData
+
+/-- The spectrum of the residue field at `p` factors through the closed subscheme of an ideal sheaf
+`I` exactly when `p` lies in that subscheme. -/
+@[simp]
+theorem le_ker_fromSpecResidueField_iff {I : X.IdealSheafData} {p : X} :
+    I ≤ (X.fromSpecResidueField p).ker ↔ p ∈ I.support := by
+  rw [ker_fromSpecResidueField_eq_vanishingIdeal, ← le_support_iff_le_vanishingIdeal,
+    ← SetLike.coe_subset_coe, Closeds.coe_mk, I.support.isClosed.closure_subset_iff,
+    Set.singleton_subset_iff, SetLike.mem_coe]
+
+/-- An ideal sheaf is the unit ideal if its pullback to every residue field is the unit ideal. -/
+theorem eq_top_of_forall_comap_fromSpecResidueField_eq_top (I : X.IdealSheafData)
+    (h : ∀ x : X, I.comap (X.fromSpecResidueField x) = ⊤) : I = ⊤ := by
+  rw [← I.support_eq_bot_iff]
+  apply Closeds.ext
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro x hx
+  have hopen := (I.comap_eq_top_iff (X.fromSpecResidueField x)).mp (h x)
+  let p : Spec (X.residueField x) := default
+  have hp : p ∈ X.fromSpecResidueField x ⁻¹ᵁ I.support.compl := by
+    rw [hopen]
+    exact Opens.mem_top p
+  -- Membership in this inverse image excludes the residue-field point from the support.
+  change X.fromSpecResidueField x p ∉ I.support at hp
+  rw [Scheme.fromSpecResidueField_apply] at hp
+  exact hp hx
 
 /-- An ideal sheaf cosupported at a single point contains a power of the maximal ideal at that
 point whenever its local ring is Noetherian. The unit ideal is included. -/
@@ -113,6 +153,24 @@ theorem le_vanishingIdeal_closure_singleton_pow_iff {x : X} (hx : IsClosed ({x} 
     rwa [← SetLike.mem_coe, coe_support_vanishingIdeal, Closeds.coe_mk, hx.closure_eq]
   rw [stalkIdeal_eq_top_of_notMem_support _ hy', Ideal.top_pow]
   exact le_top
+
+/-- Let `J` be the ideal of a reduced closed subscheme and `q` a closed point of its support such
+that the other points of the support form a closed set. Then `J` is the product of the vanishing
+ideal of the other points and the ideal of `q`. -/
+theorem eq_vanishingIdeal_mul_ker_fromSpecResidueField (J : X.IdealSheafData)
+    [IsReduced J.subscheme] {q : X} (hq : q ∈ J.support) (hqc : IsClosed ({q} : Set X))
+    (hcl : IsClosed ((J.support : Set X) \ {q})) :
+    J = vanishingIdeal ⟨(J.support : Set X) \ {q}, hcl⟩ * (X.fromSpecResidueField q).ker := by
+  have hdisj : Disjoint (vanishingIdeal ⟨(J.support : Set X) \ {q}, hcl⟩).support
+      (X.fromSpecResidueField q).ker.support := by
+    rw [disjoint_iff, ← Closeds.coe_eq_empty, Closeds.coe_inf, coe_support_vanishingIdeal,
+      support_ker_fromSpecResidueField_of_isClosed hqc, Closeds.coe_mk]
+    exact Set.sdiff_inter_self
+  rw [mul_eq_inf_of_disjoint_support hdisj, ker_fromSpecResidueField_eq_vanishingIdeal q,
+    ← vanishingIdeal_sup]
+  refine J.vanishingIdeal_support_of_isReduced.symm.trans (congrArg _ (Closeds.ext ?_))
+  simp only [Closeds.coe_sup, Closeds.coe_mk, hqc.closure_eq,
+    Set.sdiff_union_of_subset (Set.singleton_subset_iff.mpr hq)]
 
 end IdealSheafData
 

@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.FieldTheory.FinTrdeg
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
+public import TauCeti.FieldTheory.AlgebraicClosure
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Mathlib.Order.Minimal
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
@@ -34,12 +36,17 @@ field extension; `TauCeti.lift_kroneckerDimension_eq_of_isAlgebraic` and
 extensions, including finite extensions.
 Invariance under field isomorphisms, in `RingEquiv.lift_kroneckerDimension_eq` and
 `RingEquiv.kroneckerDimension_eq`, follows by treating an isomorphism as an algebraic extension.
-`TauCeti.kroneckerDimension_lt_aleph0_of_fg` shows that a field with `Field.FG` has
-Kronecker dimension strictly below `Cardinal.aleph0`.
+`TauCeti.kroneckerDimension_lt_aleph0_iff` shows that a field has Kronecker dimension strictly
+below `Cardinal.aleph0` exactly when it has finite transcendence degree over its prime field, and
+`TauCeti.kroneckerDimension_lt_aleph0_of_fg` specializes this to fields with `Field.FG`.
 `TauCeti.kroneckerDimension_rat` and `TauCeti.kroneckerDimension_eq_zero_of_finite` compute the
 Kronecker dimension of `ℚ` and of finite fields; measuring from these prime fields gives the
 formulas `TauCeti.kroneckerDimension_eq_trdeg_rat_add_one` in characteristic zero and
 `TauCeti.kroneckerDimension_eq_trdeg_zmod` in characteristic `p`.
+
+For each finite Kronecker dimension, the maximal subfields of that dimension are precisely
+the relatively algebraically closed ones. `Subfield.maximal_iff_of_kroneckerDimension_eq`
+gives Poonen’s maximality test for families containing all such subfields.
 
 ## References
 
@@ -47,7 +54,7 @@ formulas `TauCeti.kroneckerDimension_eq_trdeg_rat_add_one` in characteristic zer
   Ann. of Math. (2) **198** (2023), no. 3, 1203–1227,
   [arXiv:2012.01307](https://arxiv.org/abs/2012.01307).
 * B. Poonen, *Uniform first-order definitions in finitely generated fields*,
-  Duke Math. J. **138** (2007), no. 1, 1–21.
+  Duke Math. J. **138** (2007), no. 1, 1–21, Proposition 4.10.
 -/
 
 public section
@@ -87,18 +94,26 @@ theorem kroneckerDimension_of_isAlgebraic_bot (K : Type*) [Field K]
     kroneckerDimension K = if ringChar K = 0 then 1 else 0 := by
   rw [kroneckerDimension_def, trdeg_eq_zero, zero_add]
 
+/-- A field has Kronecker dimension strictly less than `Cardinal.aleph0` exactly when it has
+finite transcendence degree over its prime subfield. -/
+theorem kroneckerDimension_lt_aleph0_iff (K : Type*) [Field K] :
+    kroneckerDimension K < Cardinal.aleph0 ↔ FinTrdeg ↥(⊥ : Subfield K) K := by
+  rw [finTrdeg_iff_trdeg, kroneckerDimension_def]
+  refine ⟨(le_self_add).trans_lt, fun h ↦ Cardinal.add_lt_aleph0 h ?_⟩
+  split_ifs <;> simp [Cardinal.one_lt_aleph0, Cardinal.aleph0_pos]
+
+/-- A field of finite transcendence degree over its prime subfield has Kronecker dimension
+strictly less than `Cardinal.aleph0`, so it is a natural-number cardinal. -/
+theorem kroneckerDimension_lt_aleph0 (K : Type*) [Field K] [FinTrdeg ↥(⊥ : Subfield K) K] :
+    kroneckerDimension K < Cardinal.aleph0 :=
+  (kroneckerDimension_lt_aleph0_iff K).mpr ‹_›
+
 /-- The Kronecker dimension of a finitely generated field `K` is strictly less than
 `Cardinal.aleph0`, so it is a natural-number cardinal. -/
 theorem kroneckerDimension_lt_aleph0_of_fg (K : Type*) [Field K] [Field.FG K] :
-    kroneckerDimension K < Cardinal.aleph0 := by
-  have : Algebra.EssFiniteType (⊥ : Subfield K) K :=
-    Field.fg_iff_essFiniteType.mp inferInstance
-  have htrdeg : Algebra.trdeg ↥(⊥ : Subfield K) K < Cardinal.aleph0 :=
-    trdeg_lt_aleph0 _ _
-  by_cases h : ringChar K = 0
-  · rw [kroneckerDimension_of_ringChar_eq_zero h]
-    exact Cardinal.add_lt_aleph0 htrdeg Cardinal.one_lt_aleph0
-  · rwa [kroneckerDimension_of_ringChar_ne_zero h]
+    kroneckerDimension K < Cardinal.aleph0 :=
+  have : Algebra.EssFiniteType (⊥ : Subfield K) K := Field.fg_iff_essFiniteType.mp inferInstance
+  kroneckerDimension_lt_aleph0 K
 
 /-- Along a field extension `L / K`, the Kronecker dimension grows by the transcendence degree
 of `L / K`, after lifting to a common cardinal universe. -/
@@ -191,3 +206,58 @@ theorem RingEquiv.lift_kroneckerDimension_eq {K : Type u} {L : Type v} [Field K]
 theorem RingEquiv.kroneckerDimension_eq {K L : Type u} [Field K] [Field L] (e : K ≃+* L) :
     TauCeti.kroneckerDimension K = TauCeti.kroneckerDimension L := by
   simpa only [Cardinal.lift_id] using e.lift_kroneckerDimension_eq
+
+open TauCeti
+
+namespace Subfield
+
+variable {K : Type*} [Field K]
+
+/-- For nested subfields of which the smaller has finite Kronecker dimension, the larger
+is contained in the relative algebraic closure exactly when the two dimensions agree. -/
+theorem le_algebraicClosure_iff_kroneckerDimension_eq (S : Subfield K) {T : Subfield K}
+    (h : S ≤ T) (hS : kroneckerDimension S < Cardinal.aleph0) :
+    T ≤ (algebraicClosure S K).toSubfield ↔ kroneckerDimension T = kroneckerDimension S := by
+  rw [← extendScalars_le_iff h, le_algebraicClosure_iff, ← trdeg_eq_zero_iff]
+  have ht : kroneckerDimension S + Algebra.trdeg S (extendScalars h) = kroneckerDimension T :=
+    kroneckerDimension_add_trdeg S (extendScalars h)
+  simp only [← ht, Cardinal.add_eq_left_iff, max_le_iff, hS.not_ge, false_and, false_or]
+
+/-- The maximal subfields of any fixed finite Kronecker dimension are precisely the relatively
+algebraically closed subfields of that dimension. In dimension one this tests maximality among
+global subfields of a finitely generated field. -/
+theorem maximal_kroneckerDimension_eq_iff (S : Subfield K) (n : ℕ) :
+    Maximal (fun T : Subfield K ↦ kroneckerDimension T = n) S ↔
+      kroneckerDimension S = n ∧ IsIntegrallyClosedIn S K := by
+  rw [← algebraicClosure_eq_bot_iff_isIntegrallyClosedIn]
+  constructor
+  · rintro ⟨hs, hmax⟩
+    refine ⟨hs, bot_unique ?_⟩
+    have he := kroneckerDimension_eq_of_isAlgebraic S (algebraicClosure S K)
+    have hle : (algebraicClosure S K).toSubfield ≤ S :=
+      hmax (he.symm.trans hs) fun x hx ↦ (algebraicClosure S K).algebraMap_mem ⟨x, hx⟩
+    exact fun x hx ↦ IntermediateField.mem_bot.mpr ⟨⟨x, hle hx⟩, rfl⟩
+  · rintro ⟨hs, he⟩
+    refine ⟨hs, fun T ht h ↦ ?_⟩
+    have hfin : kroneckerDimension S < Cardinal.aleph0 := hs.trans_lt Cardinal.natCast_lt_aleph0
+    have hle := (S.le_algebraicClosure_iff_kroneckerDimension_eq h hfin).mpr (ht.trans hs.symm)
+    rwa [he, IntermediateField.bot_toSubfield, algebraMap_ofSubfield, fieldRange_subtype] at hle
+
+/-- Poonen's maximality test. If a family of subfields of dimension `n` contains every
+relatively algebraically closed subfield of that dimension, taking its maximal members
+recovers exactly the latter subfields. This allows the test to compare only members of
+the given family, even when that family omits some subfields of dimension `n`. -/
+theorem maximal_iff_of_kroneckerDimension_eq (S : Subfield K) (n : ℕ)
+    {P : Subfield K → Prop} (hdim : ∀ ⦃T⦄, P T → kroneckerDimension T = n)
+    (hfull : ∀ T : Subfield K, kroneckerDimension T = n → IsIntegrallyClosedIn T K → P T) :
+    Maximal P S ↔ kroneckerDimension S = n ∧ IsIntegrallyClosedIn S K := by
+  rw [← maximal_kroneckerDimension_eq_iff]
+  refine (maximal_iff_maximal_of_imp_of_forall hdim ?_).symm
+  intro T hT
+  have he := kroneckerDimension_eq_of_isAlgebraic T (algebraicClosure T K)
+  have hc : IsIntegrallyClosedIn (algebraicClosure T K) K := .of_isIntegralClosure T
+  exact ⟨(algebraicClosure T K).toSubfield,
+    fun x hx ↦ (algebraicClosure T K).algebraMap_mem ⟨x, hx⟩,
+    hfull _ (he.symm.trans hT) hc⟩
+
+end Subfield

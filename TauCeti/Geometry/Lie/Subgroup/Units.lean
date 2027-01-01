@@ -11,15 +11,16 @@ public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
+import TauCeti.Geometry.Lie.Exponential.Units.Trotter
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 import TauCeti.Geometry.Lie.Subgroup.Immersed.LieAlgebra
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # The Lie algebra and tangent spaces of a subgroup of the units of a normed algebra
@@ -44,10 +45,15 @@ translates `g · 𝔤 = 𝔤 · g`.
 
 ## Main results
 
+* `Subgroup.mem_linearLieAlgebra_of_hasDerivAt` puts the velocity at the identity of a curve
+  in a closed subgroup of units in the linear Lie algebra of that subgroup.
 * `Subgroup.linearLieAlgebra`: the exponential-line set for a complete real normed algebra.
 * `Subgroup.linearLieSubalgebra`: the bundled transported Lie subalgebra.
 * `Subgroup.mem_linearLieSubalgebra_iff` and `Subgroup.coe_linearLieSubalgebra`: membership and
   the carrier equation, for every subgroup.
+* `Subgroup.expUnit_mem_ambientConnectedComponentOfOne`: the exponentials of its elements lie in the
+  identity component of the subgroup, and `Subgroup.expUnit_mem_of_mem_linearLieAlgebra`: they lie
+  in the subgroup.
 * `Subgroup.mem_linearLieAlgebra_comap_iff`: the exponential-line set of the preimage of a
   subgroup under a continuous homomorphism of algebras.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
@@ -122,6 +128,14 @@ theorem mem_linearLieAlgebra_iff :
     x ∈ G.linearLieAlgebra ↔ ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G :=
   Iff.rfl
 
+/-- For a closed subgroup it suffices to check the exponential line at rational times. -/
+theorem _root_.IsClosed.mem_linearLieAlgebra_iff_forall_rat (hc : IsClosed (G : Set Rˣ)) :
+    x ∈ G.linearLieAlgebra ↔ ∀ q : ℚ, TauCeti.expUnit ((q : ℝ) • x) ∈ G := by
+  rw [mem_linearLieAlgebra_iff]
+  refine ⟨fun h q ↦ h _, fun h t ↦ ?_⟩
+  exact Rat.denseRange_cast.induction_on (p := fun r : ℝ ↦ TauCeti.expUnit (r • x) ∈ G) t
+    (hc.preimage (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))) h
+
 /-- In algebra coordinates, the exponential line consists of elements underlying units of the
 subgroup. -/
 theorem mem_linearLieAlgebra_iff_forall_exp :
@@ -155,6 +169,19 @@ theorem neg_mem_linearLieAlgebra (hx : x ∈ G.linearLieAlgebra) :
     -x ∈ G.linearLieAlgebra := by
   simpa only [neg_one_smul] using smul_mem_linearLieAlgebra (-1) hx
 
+/-- The exponential of an element of the linear Lie algebra of a subgroup lies in the identity
+component of the subgroup. -/
+theorem expUnit_mem_ambientConnectedComponentOfOne (hx : x ∈ G.linearLieAlgebra) :
+    TauCeti.expUnit x ∈ G.ambientConnectedComponentOfOne := by
+  simpa using mem_ambientConnectedComponentOfOne_of_continuous
+    (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))
+    (mem_linearLieAlgebra_iff.1 hx) (x₀ := 0) (by simp) 1
+
+/-- The exponential of an element of the linear Lie algebra of a subgroup lies in the subgroup. -/
+theorem expUnit_mem_of_mem_linearLieAlgebra (hx : x ∈ G.linearLieAlgebra) :
+    TauCeti.expUnit x ∈ G :=
+  G.ambientConnectedComponentOfOne_le (expUnit_mem_ambientConnectedComponentOfOne hx)
+
 /-- For a continuous homomorphism `f` of algebras, `y` lies in the exponential-line set of the
 preimage of `G` exactly when `f y` lies in that of `G`. -/
 theorem mem_linearLieAlgebra_comap_iff {S : Type*} [NormedRing S] [NormedAlgebra ℝ S]
@@ -186,6 +213,31 @@ theorem isClosed_linearLieAlgebra (hG : IsClosed (G : Set Rˣ)) :
   rw [hset]
   exact isClosed_iInter fun t => hG.preimage
     (TauCeti.continuous_expUnit.comp (continuous_const_smul t))
+
+open Set Filter Topology NormedSpace in
+/-- If a curve passes through the identity and lies locally in a closed subgroup of units,
+its velocity at zero belongs to the linear Lie algebra of the subgroup. -/
+theorem mem_linearLieAlgebra_of_hasDerivAt {H : Subgroup Rˣ}
+    (hc : IsClosed (H : Set Rˣ)) {x : R} {f : ℝ → R}
+    (hf : HasDerivAt f x 0) (h0 : f 0 = 1)
+    (hm : ∀ᶠ t in 𝓝 (0 : ℝ), ∃ u ∈ H, (u : R) = f t) : x ∈ H.linearLieAlgebra := by
+  let g (s : ℝ) := Function.invFun (Units.val : Rˣ → R) (f s)
+  have hg : ∀ᶠ s in 𝓝 (0 : ℝ), g s ∈ H ∧ (g s : R) = f s := by
+    filter_upwards [hm] with s hs
+    obtain ⟨u, hu, heq⟩ := hs
+    have he : g s = u := by
+      unfold g
+      rw [← heq, Function.leftInverse_invFun Units.val_injective u]
+    rw [he]
+    exact ⟨hu, heq⟩
+  have hg0 : g 0 = 1 := Units.ext (hg.self_of_nhds.2.trans h0)
+  have hd : HasDerivAt (fun s ↦ (g s : R)) x 0 :=
+    hf.congr_of_eventuallyEq (hg.mono fun _ h ↦ h.2)
+  rw [Subgroup.mem_linearLieAlgebra_iff]
+  intro r
+  apply hc.mem_of_tendsto (TauCeti.tendsto_pow_div_of_hasDerivAt hg0 hd r)
+  filter_upwards [(tendsto_const_div_atTop_nhds_zero_nat r).eventually hg] with n hn
+  exact H.pow_mem hn.1 n
 
 end Complete
 

@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.Tactic.Ring
 
@@ -62,10 +63,15 @@ difference in a domain is replaced by cancellation of a regular difference.
 * `TauCeti.linearIndependent_algebraMap_comp_algHom`: distinct `R₀`-algebra homomorphisms
   `R →ₐ[R₀] K`, composed with a faithful algebra map `K →+* L` into a domain `L`, are `L`-linearly
   independent.
+* `TauCeti.span_range_mul_monoidHom_apply_eq_top`: dually, for finitely many distinct
+  homomorphisms `fᵢ : G →* L` into a field and nonzero `cᵢ`, the vectors `(cᵢ fᵢ(g))ᵢ` for
+  `g ∈ G` span `L^ι`.
 * `TauCeti.finite_monoidHom`, `TauCeti.natCard_monoidHom_le`, and
   `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
   homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
   `G →* N` for a monoid `N` embedding multiplicatively into `M` is bijective.
+* `TauCeti.finite_monoidHom_of_injective`, `TauCeti.natCard_monoidHom_le_of_injective`: the same
+  finiteness and bound for homomorphisms into a monoid `N` embedding multiplicatively into `M`.
 * `MonoidHom.index_ker_le_index`: for a pairing `A →* (B →* Mˣ)` into the units of a domain whose
   characters are all trivial on a normal subgroup `K` of the finite group `B`, the kernel has index
   at most `[B : K]`.
@@ -141,6 +147,15 @@ theorem linearIndependent_algebraMap_comp_algHom {R₀ R K L : Type*}
   exact (linearIndependent_monoidHom R L).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
     FaithfulSMul.algebraMap_injective K L (DFunLike.congr_fun h r)
 
+/-- **Dedekind's independence of characters, dual form.** For finitely many distinct monoid
+homomorphisms `fᵢ : G →* L` into a field and nonzero scalars `cᵢ`, the vectors `(cᵢ fᵢ(g))ᵢ` for
+`g ∈ G` span `L^ι`. -/
+theorem span_range_mul_monoidHom_apply_eq_top {ι G L : Type*} [Finite ι] [MulOneClass G]
+    [Field L] {f : ι → G →* L} (hf : Function.Injective f) {c : ι → L} (hc : ∀ i, c i ≠ 0) :
+    Submodule.span L (Set.range fun (g : G) (i : ι) ↦ c i * f i g) = ⊤ :=
+  span_flip_eq_top_iff_linearIndependent.2 <|
+    ((linearIndependent_monoidHom G L).comp f hf).units_smul fun i ↦ Units.mk0 _ (hc i)
+
 variable (G M : Type*) [MulOneClass G] [Finite G] [CommRing M] [IsDomain M]
 
 /-- A finite monoid has only finitely many homomorphisms into a domain: they are linearly
@@ -156,18 +171,30 @@ theorem natCard_monoidHom_le : Nat.card (G →* M) ≤ Nat.card G := by
   rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card] at h
   rwa [← Nat.cast_le (α := Cardinal), Nat.cast_card]
 
+/-- A finite monoid `G` has only finitely many homomorphisms into a monoid `N` that admits an
+injective monoid homomorphism into a domain `M`. -/
+theorem finite_monoidHom_of_injective {G N M : Type*} [MulOneClass G] [Finite G]
+    [MulOneClass N] [CommRing M] [IsDomain M] {ι : N →* M} (hι : Function.Injective ι) :
+    Finite (G →* N) :=
+  .of_injective (ι.comp ·) fun _ _ ↦ (MonoidHom.cancel_left hι).1
+
+/-- **Dedekind's bound**, for homomorphisms from a finite monoid `G` into a monoid `N` that admits
+an injective monoid homomorphism into a domain `M`: there are at most `#G` of them. -/
+theorem natCard_monoidHom_le_of_injective {G N M : Type*} [MulOneClass G] [Finite G]
+    [MulOneClass N] [CommRing M] [IsDomain M] {ι : N →* M} (hι : Function.Injective ι) :
+    Nat.card (G →* N) ≤ Nat.card G :=
+  (Nat.card_le_card_of_injective (ι.comp ·) fun _ _ ↦ (MonoidHom.cancel_left hι).1).trans
+    (natCard_monoidHom_le G M)
+
 /-- Any injective map from a finite monoid `G` into `G →* N`, where `N` admits an injective
 monoid homomorphism into a domain `M`, is bijective (by Dedekind's bound
 `#(G →* N) ≤ #(G →* M) ≤ #G`). -/
 theorem bijective_of_injective_to_monoidHom {G N M : Type*} [MulOneClass G] [Finite G]
     [MulOneClass N] [CommRing M] [IsDomain M] {ι : N →* M} (hι : Function.Injective ι)
     {f : G → (G →* N)} (hf : Function.Injective f) :
-    Function.Bijective f := by
-  have hpost : Function.Injective (fun g : G →* N ↦ ι.comp g) :=
-    fun g₁ g₂ h ↦ MonoidHom.ext fun x ↦ hι (DFunLike.congr_fun h x)
-  have : Finite (G →* N) := .of_injective _ hpost
-  exact hf.bijective_of_nat_card_le
-    ((Nat.card_le_card_of_injective _ hpost).trans (natCard_monoidHom_le G M))
+    Function.Bijective f :=
+  have : Finite (G →* N) := finite_monoidHom_of_injective hι
+  hf.bijective_of_nat_card_le (natCard_monoidHom_le_of_injective hι)
 
 end TauCeti
 
@@ -214,9 +241,8 @@ in the units of a domain `M`, with `B` finite, such that every character `P a` i
 normal subgroup `K` of `B`. Then the left kernel of `P` has index at most `[B : K]`. -/
 theorem index_ker_le_index {A B : Type*} [Group A] [Group B] [Finite B] (P : A →* B →* Mˣ)
     (K : Subgroup B) [K.Normal] (hK : ∀ a, ∀ b ∈ K, P a b = 1) : P.ker.index ≤ K.index := by
-  have hinj : Function.Injective fun χ : B ⧸ K →* Mˣ ↦ (Units.coeHom M).comp χ :=
-    fun χ χ' h ↦ MonoidHom.ext fun b ↦ Units.ext (DFunLike.congr_fun h b)
-  have : Finite (B ⧸ K →* Mˣ) := .of_injective _ hinj
+  have hι : Function.Injective (Units.coeHom M) := Units.val_injective
+  have : Finite (B ⧸ K →* Mˣ) := TauCeti.finite_monoidHom_of_injective hι
   -- Each character in the range of `P` descends to `B ⧸ K`, injectively.
   let F : P.range → (B ⧸ K →* Mˣ) := fun χ ↦ QuotientGroup.lift K χ.val fun b hb ↦ by
     obtain ⟨a, ha⟩ := MonoidHom.mem_range.1 χ.property
@@ -225,7 +251,6 @@ theorem index_ker_le_index {A B : Type*} [Group A] [Group B] [Finite B] (P : A �
   have hF : Function.Injective F := fun χ χ' h ↦ Subtype.ext <| MonoidHom.ext fun b ↦ by
     simpa [F] using DFunLike.congr_fun h (b : B ⧸ K)
   rw [Subgroup.index_ker, K.index_eq_card]
-  exact (Nat.card_le_card_of_injective F hF).trans <|
-    (Nat.card_le_card_of_injective _ hinj).trans (TauCeti.natCard_monoidHom_le _ _)
+  exact (Nat.card_le_card_of_injective F hF).trans (TauCeti.natCard_monoidHom_le_of_injective hι)
 
 end MonoidHom

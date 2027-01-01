@@ -26,9 +26,11 @@ Two general facts about an ergodic action carry the characterisation and are use
 own: an almost invariant function is almost everywhere constant
 (`ErgodicSMul.ae_eq_const_of_forall_ae_eq_comp_smul₀`), and an invariant measure absolutely
 continuous with respect to an ergodic one is a multiple of it
-(`ErgodicSMul.eq_smul_of_absolutelyContinuous`). The reverse direction conditions on a
-measurable almost invariant event and its complement. These conditional probabilities are
-invariant under every scalar map.
+(`ErgodicSMul.eq_smul_of_absolutelyContinuous`). For group actions, the proportionality
+result also holds for σ-finite measures with a finite scalar.
+
+The reverse direction conditions on a measurable almost invariant event and its complement.
+These conditional probabilities are invariant under every scalar map.
 
 Extremality also has an integral form: an ergodic probability measure written as a mixture
 `κ ∘ₘ π` of almost surely invariant probability measures has almost every component equal to
@@ -40,8 +42,10 @@ from a functional representation of an ergodic law.
 * `TauCeti.MeasureTheory.invariantMeasuresOfMeasureUnivEq`, with its membership and convexity
   lemmas; the invariant probability measures are the case of total mass one
 * `ErgodicSMul.ae_eq_const_of_forall_ae_eq_comp_smul₀`
-* `ErgodicSMul.eq_smul_of_absolutelyContinuous`,
-  `ErgodicSMul.eq_of_absolutelyContinuous_measure_univ_eq`, `ErgodicSMul.eq_of_absolutelyContinuous`
+* `ErgodicSMul.eq_smul_of_absolutelyContinuous` for finite measures
+* `ErgodicSMul.eq_smul_of_absolutelyContinuous_of_sigmaFinite` for σ-finite measures
+  under group actions, with a finite scalar
+* `ErgodicSMul.eq_of_absolutelyContinuous_measure_univ_eq`, `ErgodicSMul.eq_of_absolutelyContinuous`
 * `ErgodicSMul.iff_mem_extremePoints_measure_univ_eq`, `ErgodicSMul.iff_mem_extremePoints`
 * `TauCeti.MeasureTheory.smulInvariantMeasure_comp`, `ErgodicSMul.ae_eq_of_comp_eq`: a mixture of
   invariant measures is invariant, and an ergodic probability measure written as such a mixture
@@ -51,7 +55,8 @@ from a functional representation of an ergodic law.
 
 ## References
 
-The proofs of `eq_smul_of_absolutelyContinuous`, `eq_of_absolutelyContinuous_measure_univ_eq`,
+The proofs of `eq_smul_of_absolutelyContinuous`, its σ-finite variant
+`eq_smul_of_absolutelyContinuous_of_sigmaFinite`, `eq_of_absolutelyContinuous_measure_univ_eq`,
 `mem_extremePoints_measure_univ_eq` and `of_mem_extremePoints_measure_univ_eq` are adapted from
 Mathlib's `Mathlib/Dynamics/Ergodic/Extreme.lean` by Yury Kudryashov, transposed from a single
 measure-preserving map to an action; `ae_eq_const_of_forall_ae_eq_comp_smul₀` follows
@@ -90,16 +95,32 @@ theorem convex_invariantMeasuresOfMeasureUnivEq {c : ℝ≥0∞} :
   refine ⟨inferInstance, ?_⟩
   simp [_root_.add_apply, _root_.smul_apply, hν₁u, hν₂u, ← add_mul, hab]
 
+/-- If each scalar preserves almost every measure of a kernel, the mixture is invariant.
+The exceptional set can depend on the scalar. -/
+@[to_additive
+/-- If each translation preserves almost every measure of a kernel, the mixture is invariant.
+The exceptional set can depend on the translation. -/]
+theorem smulInvariantMeasure_comp_of_forall_ae {Z : Type*} {mZ : MeasurableSpace Z}
+    {π : Measure Z} {κ : Kernel Z X}
+    (h : ∀ g : G, ∀ᵐ z ∂π, MeasurePreserving (g • ·) (κ z) (κ z)) :
+    SMulInvariantMeasure G X (κ ∘ₘ π) := by
+  constructor
+  intro g s hs
+  by_cases hπ : π = 0
+  · simp [hπ]
+  have : NeZero π := ⟨hπ⟩
+  obtain ⟨_, hg⟩ := (h g).exists
+  rw [Measure.bind_apply hs κ.aemeasurable, Measure.bind_apply (hg.measurable hs) κ.aemeasurable]
+  exact lintegral_congr_ae ((h g).mono fun _ hz ↦ hz.measure_preimage hs.nullMeasurableSet)
+
 /-- **A mixture of invariant measures is invariant**: if almost every measure of the kernel `κ` is
 `G`-invariant, then so is its mixture `κ ∘ₘ π`. The integral counterpart of the convexity of
 `invariantMeasuresOfMeasureUnivEq`. -/
 theorem smulInvariantMeasure_comp [MeasurableConstSMul G X] {Z : Type*} {mZ : MeasurableSpace Z}
     {π : Measure Z} {κ : Kernel Z X} (hκ : ∀ᵐ z ∂π, SMulInvariantMeasure G X (κ z)) :
     SMulInvariantMeasure G X (κ ∘ₘ π) :=
-  ⟨fun c s hs => by
-    rw [Measure.bind_apply hs κ.aemeasurable,
-      Measure.bind_apply (measurable_const_smul c hs) κ.aemeasurable]
-    exact lintegral_congr_ae (hκ.mono fun z hz => hz.measure_preimage_smul c hs)⟩
+  smulInvariantMeasure_comp_of_forall_ae (mZ := mZ) fun g ↦
+    hκ.mono fun z _hz ↦ measurePreserving_smul g (κ z)
 
 /-- **Conditioning on an invariant event stays in a face.** If `S` is a face of the invariant
 probability measures, then a measure of `S` conditioned on a null measurable, almost invariant
@@ -219,6 +240,33 @@ theorem mem_extremePoints {G : Type*} [SMul G X] [MeasurableConstSMul G X]
     [IsProbabilityMeasure μ] [ErgodicSMul G X μ] :
     μ ∈ extremePoints ℝ≥0∞ (invariantMeasuresOfMeasureUnivEq G X 1) :=
   measure_univ (μ := μ) ▸ mem_extremePoints_measure_univ_eq
+
+/-- For a group action, a σ-finite invariant measure absolutely continuous with respect
+to a σ-finite ergodic measure is a finite scalar multiple of that measure. -/
+theorem eq_smul_of_absolutelyContinuous_of_sigmaFinite
+    (G : Type*) [Group G] [MulAction G X] [MeasurableConstSMul G X]
+    [SigmaFinite μ] [SigmaFinite ν] [ErgodicSMul G X μ] [SMulInvariantMeasure G X ν]
+    (hνμ : ν ≪ μ) : ∃ c : NNReal, ν = c • μ := by
+  by_cases h : μ = 0
+  · refine ⟨0, ?_⟩
+    rw [zero_smul]
+    exact Measure.measure_univ_eq_zero.mp (hνμ (by simp [h]))
+  have : NeZero μ := ⟨h⟩
+  have hinv (g : G) : ν.rnDeriv μ ∘ (g • ·) =ᵐ[μ] ν.rnDeriv μ := by
+    have he : MeasurableEmbedding (g • · : X → X) := measurableEmbedding_const_smul _
+    have hv := he.rnDeriv_map ν μ
+    rw [(measurePreserving_smul g ν).map_eq, (measurePreserving_smul g μ).map_eq] at hv
+    exact hv
+  obtain ⟨c, hc⟩ := ae_eq_const_of_forall_ae_eq_comp_smul₀ G
+    (measurable_rnDeriv ν μ).nullMeasurable hinv
+  obtain ⟨x, hx, hx'⟩ := (hc.and (ν.rnDeriv_lt_top μ)).exists
+  have ht : c ≠ ∞ := (show c < ∞ from (show ν.rnDeriv μ x = c from hx) ▸ hx').ne
+  refine ⟨c.toNNReal, ?_⟩
+  calc
+    ν = μ.withDensity (ν.rnDeriv μ) := (Measure.withDensity_rnDeriv_eq ν μ hνμ).symm
+    _ = μ.withDensity (fun _ ↦ c) := withDensity_congr_ae hc
+    _ = c.toNNReal • μ := by
+      rw [withDensity_const, ← Measure.coe_nnreal_smul, ENNReal.coe_toNNReal ht]
 
 end SMul
 

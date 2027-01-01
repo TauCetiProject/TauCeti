@@ -23,7 +23,7 @@ compares the two connections.
   this way from exactly one section, which gives a complex linear equivalence between sections
   and equivariant functions (`TauCeti.circleEquivariantFunctionEquiv`). It preserves smoothness
   in both directions, at every order (`TauCeti.contMDiff_circleEquivariantFunction_iff`).
-* **Parallel transport.** Along the horizontal lift of a `C²` path `γ` through `(γ t₀, z)`, the
+* **Parallel transport.** Along the horizontal lift of a `C¹` path `γ` through `(γ t₀, z)`, the
   equivariant function of `s` is `z τ⁻¹ s(γ t)`, where `τ` is the transport phase of the line
   along `γ` (`TauCeti.circleEquivariantFunction_horizontalLift`). So `s♯` takes the same value at
   the two ends of the lift exactly when `s(γ t)` is the transport of `s(γ t₀)`
@@ -39,8 +39,8 @@ compares the two connections.
   of the Lie algebra of the circle, where `dπ (V_ξ) = 0` and `a(V_ξ) = ξ`, this is
   `V_ξ s♯ = c i s♯`, where `c` is the coordinate of `ξ` that sends the generator of
   `t ↦ exp (i t)` to `1` (`TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField`).
-  For the generator itself it is `V s♯ = i s♯`
-  (`TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_mfderiv_circleExp`).
+  For the generator itself it is `V s♯ = i s♯`, in namespace `TauCeti`
+  (`mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_circleGroupLieAlgebraGenerator`).
   On a horizontal vector, where `a(w) = 0`, it is `ds♯ (w) = z ∇_{dπ (w)} s`
   (`TauCeti.mvfderiv_circleEquivariantFunction_of_mem_horizontalDistribution`): covariant
   differentiation on the line is horizontal differentiation of equivariant functions.
@@ -62,7 +62,8 @@ character `g • v = g⁻¹ v`. The present file works directly with the trivial
 
 * `TauCeti.contMDiff_circleEquivariantFunction_iff`: `s♯` is `C^n` exactly when `s` is.
 * `TauCeti.circleEquivariantFunction_horizontalLift_eq_iff`: `s♯` takes equal values at the ends
-  of a horizontal lift exactly when `s` is transported along the path.
+  of the horizontal lift of a `C¹` path through a point over its start exactly when `s` is
+  transported along that path.
 * `TauCeti.mvfderiv_circleEquivariantFunction`: `ds♯ = z (∇ s + i a s)`.
 * `TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField`: `V_ξ s♯ = c i s♯`,
   and `V s♯ = i s♯` for the generator of `t ↦ exp (i t)`.
@@ -270,12 +271,12 @@ variable [IsManifold I ∞ M]
 /-- The identification of the trivial circle bundle with the product `M × U(1)`. -/
 local notation "D" => ManifoldTotalSpace.diffeomorphProd ∞ M Circle I (𝓡 1)
 
-/-- **Equivariant functions along horizontal lifts.** Along the horizontal lift of a `C²` path `γ`
+/-- **Equivariant functions along horizontal lifts.** Along the horizontal lift of a `C¹` path `γ`
 through `(γ t₀, z)` for the exact prequantum connection `a = dt - π^* θ / ℏ`, the equivariant
 function of a section `s` is `z τ⁻¹ s(γ t)`, where `τ = exp (-i ∫_{t₀}^t θ / ℏ)` is the transport
 phase of the exact prequantum line along `γ` (`TauCeti.exactPrequantumTransport`). -/
 theorem circleEquivariantFunction_horizontalLift (θ : SmoothForm I M ℝ 1) (ℏ : ℝ) (s : M → ℂ)
-    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) (t₀ : ℝ) (z : Circle) (t : ℝ) :
+    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (t₀ : ℝ) (z : Circle) (t : ℝ) :
     circleEquivariantFunction s
         (PrincipalBundle.horizontalLift (exactPrequantumConnectionForm θ ℏ) γ t₀
           ((D).symm (γ t₀, z)) t) =
@@ -285,11 +286,11 @@ theorem circleEquivariantFunction_horizontalLift (θ : SmoothForm I M ℝ 1) (�
     Circle.coe_mul]
 
 /-- **Parallel transport as constancy along horizontal lifts.** The equivariant function of a
-section `s` takes the same value at the two ends of the horizontal lift of a `C²` path `γ`, from
+section `s` takes the same value at the two ends of the horizontal lift of a `C¹` path `γ`, from
 `t₀` to `t`, exactly when `s(γ t)` is the transport `τ s(γ t₀)` of `s(γ t₀)` along `γ` in the exact
 prequantum line. -/
 theorem circleEquivariantFunction_horizontalLift_eq_iff (θ : SmoothForm I M ℝ 1) (ℏ : ℝ)
-    (s : M → ℂ) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) (t₀ : ℝ) (z : Circle) (t : ℝ) :
+    (s : M → ℂ) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (t₀ : ℝ) (z : Circle) (t : ℝ) :
     circleEquivariantFunction s
         (PrincipalBundle.horizontalLift (exactPrequantumConnectionForm θ ℏ) γ t₀
           ((D).symm (γ t₀, z)) t) = circleEquivariantFunction s ((D).symm (γ t₀, z)) ↔
@@ -379,16 +380,15 @@ omit [IsManifold I ∞ M] in
 /-- **The vertical derivative of an equivariant function, for the generator.** On the fundamental
 vector field `V` of the generator of `t ↦ exp (i t)`, the equivariant function of a section `s`
 differentiable at the base point satisfies `V s♯ = i s♯`. -/
-theorem mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_mfderiv_circleExp
+theorem
+    mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_circleGroupLieAlgebraGenerator
     {s : M → ℂ} {p : P} (hs : MDifferentiableAt I 𝓘(ℝ, ℂ) s (πP p)) :
     mvfderiv (I.prod (𝓡 1)) (circleEquivariantFunction s) p
         (rightFundamentalVectorField (I := 𝓡 1) (G := Circle) (I.prod (𝓡 1))
-          (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) p) =
+          circleGroupLieAlgebraGenerator p) =
       Complex.I * circleEquivariantFunction s p := by
-  have hξ : circleGroupLieAlgebraEquiv (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = 1 := by
-    rw [← circleGroupLieAlgebraEquiv_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
   refine (mvfderiv_circleEquivariantFunction_rightFundamentalVectorField hs _).trans ?_
-  rw [hξ, Complex.ofReal_one, one_mul]
+  rw [circleGroupLieAlgebraEquiv_circleGroupLieAlgebraGenerator, Complex.ofReal_one, one_mul]
 
 /-- **Covariant derivatives are horizontal derivatives.** On a vector `w` at `p = (x, z)` that is
 horizontal for the exact prequantum connection `a = dt - π^* θ / ℏ`, the derivative of the

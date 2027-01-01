@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Dual.Annihilator
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -31,9 +32,16 @@ target.
   `LinearMap.SeparatingLeft.exists_apply_ne_zero_and_apply_ne_zero`: through a left-separating
   sesquilinear map, a nonzero vector pairs nontrivially with some vector, and two nonzero vectors
   pair nontrivially with a common vector.
+* `LinearMap.SeparatingRight.subsingleton_iff_of_injective`: for a right-separating sesquilinear
+  map that is injective in its first variable, one side is trivial exactly when the other is.
+* `LinearMap.SeparatingLeft.injective_of_pairing` and
+  `LinearMap.SeparatingRight.injective_of_pairing`: one half of a pairing-preserving pair of maps is
+  injective if the source pairing is separating on that side.
 * `LinearMap.eq_of_forall_sesq_eq`: a form definite off the origin separates vectors.
 * `LinearMap.exists_linearMap_forall_apply_eq_apply`: every pairing factors through a separating
   form on a finite-dimensional space.
+* `LinearMap.SeparatingRight.surjective`: through a form separating the vectors of a
+  finite-dimensional space, every linear functional on it is a pairing.
 * `LinearMap.bijective_of_apply_self_ne_zero`: on a finite-dimensional space, a form definite off
   the origin is a bijection onto the dual.
 * `LinearMap.SeparatingLeft.exists_forall_apply_eq`: a left-separating bilinear pairing over a
@@ -55,6 +63,8 @@ target.
   separate the vectors of `V`.
 * `LinearMap.eq_sum_dualBasis`: for an involution `σ` and a form separating in its first
   variable, every vector expands in a dual basis of a finite basis.
+* `LinearMap.linearIndependent_of_apply_eq_ite`: a dual family `e` of a family `b` for a form,
+  `B (e i) (b j) = δᵢⱼ`, is linearly independent.
 * `LinearMap.separatingLeft_of_isUnit_toMatrix₂`: for an injective `σ`, a form semilinear for `σ`
   in its first variable with an invertible Gram matrix is left-separating.
 -/
@@ -88,7 +98,37 @@ theorem SeparatingLeft.exists_apply_ne_zero_and_apply_ne_zero (hB : B.Separating
     · exact ⟨v, hxv, hv⟩
   · exact ⟨u, hu, hyu⟩
 
+/-- For a right-separating sesquilinear map that is injective in its first variable, the left space
+is trivial exactly when the right space is. -/
+theorem SeparatingRight.subsingleton_iff_of_injective (hB : B.SeparatingRight)
+    (hB' : Function.Injective B) : Subsingleton M₁ ↔ Subsingleton M₂ := by
+  refine ⟨fun _ ↦ subsingleton_of_forall_eq 0 fun y ↦ hB y fun x ↦ ?_, fun _ ↦ hB'.subsingleton⟩
+  rw [Subsingleton.elim x 0, map_zero₂]
+
 end Separating
+
+section PairingMaps
+
+variable {S₁ S₂ R₁ R₂ M M₁ M₂ N₁ N₂ : Type*} [Semiring S₁] [Semiring S₂] [Semiring R₁]
+  [Semiring R₂] [AddCommMonoid M] [Module S₁ M] [Module S₂ M] [SMulCommClass S₂ S₁ M]
+  [AddCommMonoid N₁] [Module R₁ N₁] [AddCommMonoid N₂] [Module R₂ N₂]
+  {I₁ : R₁ →+* S₁} {I₂ : R₂ →+* S₂} {C : N₁ →ₛₗ[I₁] N₂ →ₛₗ[I₂] M}
+
+/-- If a pair of maps preserves a pairing and the source pairing is left-separating, then the left
+map is injective. The right map need not be linear. -/
+theorem SeparatingLeft.injective_of_pairing [AddCommGroup M₁] [Module R₁ M₁] [AddCommMonoid M₂]
+    [Module R₂ M₂] {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M} (hB : B.SeparatingLeft) {f : M₁ →ₗ[R₁] N₁}
+    {g : M₂ → N₂} (hpair : ∀ x y, C (f x) (g y) = B x y) : Function.Injective f :=
+  (injective_iff_map_eq_zero f).2 fun x hx ↦ hB x fun y ↦ by rw [← hpair, hx, map_zero₂]
+
+/-- If a pair of maps preserves a pairing and the source pairing is right-separating, then the
+right map is injective. The left map need not be linear. -/
+theorem SeparatingRight.injective_of_pairing [AddCommMonoid M₁] [Module R₁ M₁] [AddCommGroup M₂]
+    [Module R₂ M₂] {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M} (hB : B.SeparatingRight) {f : M₁ → N₁}
+    {g : M₂ →ₗ[R₂] N₂} (hpair : ∀ x y, C (f x) (g y) = B x y) : Function.Injective g :=
+  (injective_iff_map_eq_zero g).2 fun y hy ↦ hB y fun x ↦ by rw [← hpair, hy, map_zero]
+
+end PairingMaps
 
 variable {R S M P : Type*} [Semiring R] [CommSemiring S] [AddCommGroup M] [Module R M]
   [AddCommGroup P] [Module S P] {I₁ I₂ : R →+* S}
@@ -121,6 +161,16 @@ theorem exists_linearMap_forall_apply_eq_apply {K V W : Type*} [Field K] [AddCom
     (congrFun (e.apply_symm_apply fun i ↦ S (b i) y) i).symm
   exact LinearMap.congr_fun h x
 
+/-- **Riesz representation for a right-separating form.** If a form `B`, semilinear in the first
+variable for a surjective `I`, separates the vectors of a finite-dimensional space `W`, then every
+linear functional on `W` is `B u` for some `u`. -/
+theorem SeparatingRight.surjective {K V W : Type*} [Field K] [AddCommMonoid V] [Module K V]
+    [AddCommGroup W] [Module K W] [FiniteDimensional K W] {I : K →+* K} [RingHomSurjective I]
+    {B : V →ₛₗ[I] W →ₗ[K] K} (hB : B.SeparatingRight) : Function.Surjective B :=
+  LinearMap.range_eq_top.1 <| Submodule.dualCoannihilator_eq_bot_iff.1 <|
+    (Submodule.eq_bot_iff _).2 fun u hu ↦
+      hB u fun v ↦ (Submodule.mem_dualCoannihilator u).1 hu _ (LinearMap.mem_range_self B v)
+
 /-- **Riesz representation for a form definite off the origin.** On a finite-dimensional space
 `V`, a form `B`, semilinear in the first variable for a surjective `I` and with `B x x ≠ 0` for
 `x ≠ 0`, identifies `V` semilinearly with its dual: every linear functional is `B u` for a unique
@@ -129,15 +179,8 @@ theorem bijective_of_apply_self_ne_zero {K V : Type*} [Field K] [AddCommGroup V]
     [FiniteDimensional K V] {I : K →+* K} [RingHomSurjective I] {B : V →ₛₗ[I] V →ₗ[K] K}
     (hdef : ∀ x : V, x ≠ 0 → B x x ≠ 0) : Function.Bijective B := by
   have hdef' (u : V) (hu : B u u = 0) : u = 0 := not_not.1 fun hne ↦ hdef u hne hu
-  refine ⟨(injective_iff_map_eq_zero B).2 fun u hu ↦ hdef' u (congrArg (· u) hu),
-    LinearMap.range_eq_top.1 ?_⟩
-  apply Submodule.eq_top_of_finrank_eq
-  have hW := Subspace.finrank_add_finrank_dualCoannihilator_eq (LinearMap.range B)
-  have hbot : (LinearMap.range B).dualCoannihilator = ⊥ :=
-    (Submodule.eq_bot_iff _).2 fun u hu ↦
-      hdef' u ((Submodule.mem_dualCoannihilator u).1 hu _ ⟨u, rfl⟩)
-  rw [hbot, finrank_bot, add_zero] at hW
-  rw [hW, Subspace.dual_finrank_eq]
+  exact ⟨(injective_iff_map_eq_zero B).2 fun u hu ↦ hdef' u (congrArg (· u) hu),
+    SeparatingRight.surjective fun u hu ↦ hdef' u (hu u)⟩
 
 /-- **Prescribing finitely many pairings through a left-separating pairing.** Over a field, let `B`
 pair `V` with `W` and separate the vectors of `V`. For any finite linearly independent family `v`
@@ -211,9 +254,7 @@ theorem SeparatingRight.exists_linearMap_apply_eq {K M V : Type*} [Field K] [Add
     [Module K M] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     {P : M →ₗ[K] V →ₗ[K] K} (hP : P.SeparatingRight) :
     ∃ ρ : Module.Dual K V →ₗ[K] M, ∀ ℓ v, P (ρ ℓ) v = ℓ v := by
-  have hPsurj : Function.Surjective P := flip_injective_iff₂.mp <|
-    (injective_iff_map_eq_zero _).mpr fun v hv ↦ hP v fun x ↦ LinearMap.congr_fun hv x
-  obtain ⟨ρ, hρ⟩ := P.exists_rightInverse_of_surjective (range_eq_top.mpr hPsurj)
+  obtain ⟨ρ, hρ⟩ := P.exists_rightInverse_of_surjective (range_eq_top.mpr hP.surjective)
   exact ⟨ρ, fun ℓ v ↦ LinearMap.congr_fun (LinearMap.congr_fun hρ ℓ) v⟩
 
 /-- **Characters of a left-separating pairing separate vectors.** Over a field, let `B` pair `V`
@@ -246,6 +287,14 @@ theorem eq_sum_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft)
     refine b.ext fun k ↦ ?_
     simp [map_sub, map_sum, map_smulₛₗ, hσ₂, he]
   rw [this, LinearMap.zero_apply]
+
+variable {B} in
+/-- A dual family `e` of a family `b`, `B (e i) (b j) = δᵢⱼ`, is linearly independent over `K`. -/
+theorem linearIndependent_of_apply_eq_ite {ι : Type*} [DecidableEq ι] {b e : ι → V}
+    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) : LinearIndependent K e := by
+  refine linearIndependent_iff'.2 fun s g hg j hj ↦ (map_eq_zero_iff σ σ.injective).1 ?_
+  have h := congrArg (fun x ↦ B x (b j)) hg
+  simpa [map_sum, map_smulₛₗ, he, hj] using h
 
 end DualBasis
 

@@ -70,7 +70,8 @@ local systems on `𝓛Q` are pulled back to coefficients for the symplectic homo
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §7.1.
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (Moore loops) and §4
+  (Moore free loops).
 -/
 
 public noncomputable section

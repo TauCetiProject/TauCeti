@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
@@ -22,7 +21,8 @@ therefore vanishes on `U`. The codimension-one points outside `U` are finite, by
 The main results are:
 
 * `SchemeWeilDivisor.finite_support_orderAt`: the orders of a nonzero rational function have
-  finite support;
+  finite support, and `SchemeWeilDivisor.finite_setOf_ord_ne_zero`: the same for the order of any
+  rational function;
 * `WeilDivisor.OrderSystem.ofScheme`: the resulting order system, whose generic
   `OrderSystem.principalDivisor` is the scheme-theoretic principal divisor;
 * `SchemeWeilDivisor.coeff_principalDivisor`: the coefficient of `div g` at `x` is `X.ord g x`;
@@ -71,6 +71,14 @@ lemma finite_support_orderAt (f : Additive X.functionFieldˣ) :
   intro hxU
   exact hx <| by
     simpa only [orderAt_apply, ← ha] using X.ord_of_isUnit haUnit hxU
+
+/-- A rational function on a Noetherian integral scheme has nonzero order at only finitely many
+codimension-one points. The zero function has order zero everywhere by convention. -/
+lemma finite_setOf_ord_ne_zero (f : X.functionField) :
+    {x : CodimensionOnePoint X | X.ord f x ≠ 0}.Finite := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  · simpa [Function.support] using finite_support_orderAt (.ofMul (Units.mk0 f hf))
 
 end
 
@@ -142,23 +150,6 @@ lemma coeff_sub_principalDivisor (D : SchemeWeilDivisor X) (g : Additive X.funct
       WeilDivisor.coeff D x -
         X.ord ((Additive.toMul g : X.functionFieldˣ) : X.functionField) x := by
   rw [WeilDivisor.coeff_sub, coeff_principalDivisor]
-
-/-- Restricting a principal Weil divisor on `X` along a nonempty open immersion `j : U ⟶ X` gives
-the principal Weil divisor of the pulled-back rational function. -/
-theorem pullback_principalDivisor_of_isOpenImmersion {U : Scheme.{u}} (j : U ⟶ X)
-    [IsOpenImmersion j] [Nonempty U] (f : Additive X.functionFieldˣ) :
-    letI : IsIntegral U := isIntegral_of_isOpenImmersion j
-    letI : IsNoetherian U := isNoetherian_of_isOpenImmersion j
-    WeilDivisor.pullback (CodimensionOnePoint.mapOfIsOpenImmersion_injective j)
-        ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor f) =
-      (WeilDivisor.OrderSystem.ofScheme U).principalDivisor
-        (Additive.ofMul (Units.map j.functionFieldMap.hom.toMonoidHom f.toMul)) := by
-  have : IsIntegral U := isIntegral_of_isOpenImmersion j
-  have : IsNoetherian U := isNoetherian_of_isOpenImmersion j
-  ext u
-  rw [WeilDivisor.coeff_pullback, coeff_principalDivisor, coeff_principalDivisor,
-    CodimensionOnePoint.coe_mapOfIsOpenImmersion]
-  exact (j.ord_functionFieldMap_of_isIso_stalkMap (w := u.val) _).symm
 
 end SchemeWeilDivisor
 

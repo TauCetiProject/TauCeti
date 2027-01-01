@@ -41,7 +41,8 @@ isomorphism if the representative is normal or locally of finite type over the f
 public section
 
 open AlgebraicGeometry CategoryTheory Limits Opposite Module
-open scoped TauCeti.AlgebraicGeometry.FieldValuedPullback
+open scoped TauCeti.AlgebraicGeometry.PullbackFirstProjection
+  TauCeti.AlgebraicGeometry.FieldValuedPullback
 
 universe u
 
