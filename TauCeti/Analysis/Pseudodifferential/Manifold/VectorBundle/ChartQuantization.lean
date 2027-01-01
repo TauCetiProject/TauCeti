@@ -77,6 +77,9 @@ quantizations in two charts with the same inverse over the supports of the cutof
   (`OpenPartialHomeomorph.smulLeftCLM_sectionCutoffPushforwardSchwartz`).
 * `OpenPartialHomeomorph.eq_chartCutoffSection_sectionCutoffPushforwardSchwartz`: a section
   vanishing wherever a cutoff `ψ`, read on `M`, is not `1` is rebuilt from its reading through `ψ`.
+* `OpenPartialHomeomorph.chartCutoffSection_quantizeSchwartzValue_eq_sum`: the quantization of a
+  symbol, not necessarily classical, localized in a chart, as a sum of scalar quantizations of its
+  entries.
 * `OpenPartialHomeomorph.isSectionProperlySupported_sectionChartQuantization`: the chart
   quantization is properly supported; pointwise, it vanishes where its output cutoff does
   (`OpenPartialHomeomorph.cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero`).
@@ -289,6 +292,41 @@ theorem eq_chartCutoffSection_sectionCutoffPushforwardSchwartz [FiniteDimensiona
     have h := hs x hsx
     rw [e.cutoffPullback_apply_of_notMem he _ _ hx] at h
     exact zero_ne_one h
+
+/-- **A quantization localized in a chart, in bases.** Let `T` be a symbol with values in
+`V →L[ℂ] W`, and let `w` be a Schwartz function with values `Op(T) (ψ · t(s ∘ e⁻¹))`. Let `(bₖ)` be
+a basis of `V` and `(cₗ)` a basis of `W`, and let `ρ` and `ρ'` be real smooth functions on `M`,
+supported in the base sets of `t` and `t'` and equal to `1` on `e⁻¹(supp ψ)` and `e⁻¹(supp φ)`. Then
+the section `t'⁻¹ ((φ w) ∘ e)` is the sum over `l` and `k` of the cut-off frame sections
+`ρ' t'⁻¹ cₗ` multiplied by the scalar quantizations, localized by `φ` in the chart, of the entries
+`cₗ* ∘ T ∘ bₖ` applied to the cut-off frame coefficients `ρ bₖ*(t s)`. -/
+theorem chartCutoffSection_quantizeSchwartzValue_eq_sum [FiniteDimensional ℂ V]
+    [FiniteDimensional ℂ W] (hF : e.source ⊆ t'.baseSet) (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (bV : Module.Basis ι ℂ V) (bW : Module.Basis κ ℂ W)
+    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : tsupport ρ ⊆ t.baseSet)
+    (hρψ : ∀ y ∈ tsupport ψ, ρ (e.symm y) = 1)
+    {ρ' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ' : tsupport ρ' ⊆ t'.baseSet)
+    (hρ'φ : ∀ y ∈ tsupport φ, ρ' (e.symm y) = 1) (T : Symbol n V W m)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {w : 𝓢(CoordinateSpace n, W)}
+    (hw : ⇑w = quantizeSchwartzValue T.coefficient
+      (e.sectionCutoffPushforwardSchwartz he t ψ hψ s)) :
+    t'.chartCutoffSection he hF φ w = ∑ l, ∑ k,
+      e.complexCutoffPullback he φ (ContMDiffMap.ofContDiff
+        (quantizeSchwartzValue
+          (T.map (Symbol.entryMap (bW.coord l).toContinuousLinearMap (bV k))).coefficient
+          (e.cutoffPushforwardSchwartz he ψ
+            (t.cutoffFrameCoeff ρ hρ (bV.coord k).toContinuousLinearMap s)))
+        (Symbol.contDiff_quantizeSchwartzValue _ _)) • t'.cutoffFrameSection ρ' hρ' (bW l) := by
+  rw [t'.chartCutoffSection_eq_sum he hF φ w ρ' hρ' hρ'φ bW]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [← Finset.sum_smul, ← map_sum]
+  congr 2
+  ext y
+  simp only [ContMDiffMap.coe_sum, ContMDiffMap.coe_ofContDiff, Finset.sum_apply,
+    SchwartzMap.coe_postcompCLM, Function.comp_apply, hw]
+  rw [Symbol.apply_quantizeSchwartzValue_eq_sum T bV]
+  simp_rw [postcompCLM_sectionCutoffPushforwardSchwartz he t ψ hψ hρ hρψ]
 
 end Reading
 

@@ -313,19 +313,9 @@ theorem sectionChartSobolevQuantization_toSectionChartSobolevSpace_eq_sum_chartC
   rw [sectionChartSobolevQuantization_toSectionChartSobolevSpace he t hρ b he' φ t' χ hχ b' hc θ ψ₀
     s ρ₀ hρ₀ s' χ₀ hχ₀ hψ hρψ]
   congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- Expand `wᵢ` in the cut-off frame `χ₀ᵢ s'ᵢ⁻¹ b'_l`, and each coordinate `b'_l*(wᵢ)` in the
-  -- entries of `Tᵢ` applied to the cut-off frame coefficients `ρ₀ᵢ b_k*(sᵢ u)`.
-  rw [(s' i).chartCutoffSection_eq_sum (hc i) (hF i) (θ i) (w i) (χ₀ i) (hχ₀ i) (hχ₀θ i) b']
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [← Finset.sum_smul, ← map_sum]
-  congr 2
-  ext y
-  simp only [ContMDiffMap.coe_sum, ContMDiffMap.coe_ofContDiff, Finset.sum_apply,
-    SchwartzMap.coe_postcompCLM, Function.comp_apply, hw i]
-  refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans (Symbol.apply_quantizeSchwartzValue_eq_sum (T i)
-    b (b'.coord l).toContinuousLinearMap _ y).symm
-  rw [postcompCLM_sectionCutoffPushforwardSchwartz (hc i) (s i) (ψ₀ i) (hψ₀ i) (hρ₀ i) (hρ₀ψ₀ i)]
+  exact Finset.sum_congr rfl fun i _ ↦ ((c i).chartCutoffSection_quantizeSchwartzValue_eq_sum (hc i)
+    (s i) (s' i) (hF i) (θ i) (ψ₀ i) (hψ₀ i) b b' (hρ₀ i) (hρ₀ψ₀ i) (hχ₀ i) (hχ₀θ i) (T i) u
+    (hw i)).symm
 
 /-- **Classical symbols quantize to extensions of pseudodifferential operators.** When the data
 defining `H^r(M; E)` form a chart partition, `cᵢ⁻¹(supp ψ₀ᵢ)` lies in the base set of `sᵢ` and
