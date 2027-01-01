@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LieGroup
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Data
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Geometry.Manifold.Immersion.Differential
 
 /-!
 # Lie group structures at the infinite places
@@ -20,8 +21,6 @@ finite-dimensional and complete. The identity on the local points is a diffeomor
 even when the models come from different automorphic data. For fixed data the same
 holds on the chosen maximal compact subgroup.
 
-The argument for finite dimensionality of the ambient model follows
-`Manifold.IsImmersionAtOfComplement.nonempty_continuousLinearEquiv`.
 The two identity diffeomorphisms follow the construction in
 `TauCeti.GeneralLinear.ClosedImmersion.matrixDiffeomorph`.
 -/
@@ -107,10 +106,8 @@ theorem lieModels_def :
   (rfl)
 
 /-- The real model space for the full group is finite-dimensional. -/
-instance (m : d.LieModels w) : FiniteDimensional ℝ m.E := by
-  have h := m.isLieGroupAtlas.isImmersion.isImmersionAt 1
-  have : FiniteDimensional ℝ (m.E × h.complement) := h.equiv.symm.toLinearEquiv.finiteDimensional
-  exact Module.Finite.of_surjective (LinearMap.fst ℝ m.E h.complement) LinearMap.fst_surjective
+instance (m : d.LieModels w) : FiniteDimensional ℝ m.E :=
+  m.isLieGroupAtlas.isImmersion.finiteDimensional_tangentSpace 1 (by simp)
 
 instance (m : d.LieModels w) : FiniteDimensional ℝ m.F := m.compactSubgroupData.finiteDimensional
 
