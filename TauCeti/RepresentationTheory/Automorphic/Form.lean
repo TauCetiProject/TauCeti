@@ -257,10 +257,7 @@ theorem mem_automorphicFormsSubrepresentation :
 /-- The action of `D` on the space of automorphic forms is smooth: every form has an open level. -/
 instance isSmooth_automorphicFormsSubrepresentation [SeparatelyContinuousMul D] :
     Representation.IsSmooth ((automorphicFormsSubrepresentation I Γ K h hy).toRepresentation.comp
-      (MonoidHom.inr (Subgroup.normalizer (K : Set G)) D)) := by
-  refine Representation.IsSmooth.of_injective (σ := finiteRightTranslate I G D)
-    ⟨(automorphicFormsSubrepresentation I Γ K h hy).toSubmodule.subtype, fun t ↦
-      LinearMap.ext fun v ↦ ?_⟩ (Submodule.injective_subtype _)
-  simp [Subrepresentation.coe_toRepresentation_apply, ← rightTranslate_one_mk]
+      (MonoidHom.inr (Subgroup.normalizer (K : Set G)) D)) :=
+  isSmooth_toRepresentation_comp_inr _
 
 end TauCeti.adelicSmoothFunctions
