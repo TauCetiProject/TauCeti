@@ -88,6 +88,8 @@ continuity, are in `TauCeti.RingTheory.NovikovModule.Tensor.Topology`.
   `TauCeti.NovikovModule.kernelMap_tensorDifferential_tensorDifferential_tensor`: the differential
   of a triple tensor product as a sum of three terms with their Koszul signs, for kernels and on
   tensor products.
+* `TauCeti.NovikovModule.kernelMap_kernelMap_tensorDifferential_tensorDifferential_tensor`: the
+  value of a kernel map on the differential of a triple tensor product, as the same signed sum.
 * `TauCeti.NovikovModule.tensor_eq_zero_iff`: over a ring without zero divisors, a tensor product
   vanishes exactly when one of its factors does.
 
@@ -648,6 +650,32 @@ theorem kernelMap_tensorDifferential_tensorDifferential_tensor
       (tensor_mem_gradeBy ha hb),
     kernelMap_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hD₁₂ hD₁₂fin ha]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply]
+
+include hδ₁ hδ₂ in
+/-- **A kernel map on the differential of a triple tensor product.** For a kernel map `K` out of the
+triple tensor product, `a` of degree `i`, `b` of degree `j` and any `c`, the value of `K` on the
+differential of `(a ⊗ b) ⊗ c` is
+`K ((δ₁ a ⊗ b) ⊗ c) + (-1)^i K ((a ⊗ δ₂ b) ⊗ c) + (-1)^(i + j) K ((a ⊗ b) ⊗ δ₃ c)`. -/
+theorem kernelMap_kernelMap_tensorDifferential_tensorDifferential_tensor
+    {k : (S₁ × S₂) × S₃ → S₀ → R}
+    (hk : ∀ (q : (S₁ × S₂) × S₃) p₀, k q p₀ ≠ 0 → F₀ p₀ ≤ F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 + D)
+    (hkfin : ∀ q, k q ∈ NovikovModule R F₀)
+    (hD : ∀ p q, tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2)
+      (tensorDifferential d₁ δ₁ δ₂) δ₃ p q ≠ 0 →
+        F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 ≤ F₁ p.1.1 + F₂ p.1.2 + F₃ p.2 + C)
+    (hDfin : ∀ p, tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2)
+      (tensorDifferential d₁ δ₁ δ₂) δ₃ p ∈
+        NovikovModule R fun q : (S₁ × S₂) × S₃ => F₁ q.1.1 + F₂ q.1.2 + F₃ q.2)
+    {i j : ℤ} {a : NovikovModule R F₁} (ha : a ∈ gradeBy R F₁ d₁ i)
+    {b : NovikovModule R F₂} (hb : b ∈ gradeBy R F₂ d₂ j) (c : NovikovModule R F₃) :
+    kernelMap hk hkfin (kernelMap hD hDfin (tensor (tensor a b) c)) =
+      kernelMap hk hkfin (tensor (tensor (kernelMap hδ₁ hδ₁fin a) b) c) +
+        (i.negOnePow : R) • kernelMap hk hkfin (tensor (tensor a (kernelMap hδ₂ hδ₂fin b)) c) +
+        ((i + j).negOnePow : R) •
+          kernelMap hk hkfin (tensor (tensor a b) (kernelMap hδ₃ hδ₃fin c)) := by
+  rw [kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD
+    hDfin ha hb c]
+  simp only [map_add, map_smul]
 
 end TripleDifferential
 

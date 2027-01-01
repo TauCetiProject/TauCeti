@@ -60,6 +60,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `hamiltonianGrading_eq_of_nonempty_rigidAssociativitySpace`: the grading of the output.
+* `rigidAssociativitySpace_singleton` and `associativityCount_singleton`: over a single parameter
+  `τ` the rigid pairs are the solutions on the sphere `S_τ`, for the data `K_τ` and `J_τ`.
 * `rigidAssociativitySpace_vadd` and `associativityCount_vadd`: the recapping laws.
 * `finite_setOf_associativityCount_ne_zero_and_area_lt`: finitely many classes with a nonzero count
   below every area level.
@@ -132,6 +134,45 @@ noncomputable def associativityCount : ℕ :=
 theorem associativityCount_def : associativityCount hL hσ hc hHs hHouts d Q K J κ κ' A =
     (rigidAssociativitySpace hL hσ hc hHs hHouts d Q K J κ κ' A).ncard :=
   (rfl)
+
+/-- **The rigid pairs over a single parameter.** The rigid pairs of class `A` over `{τ}` are the
+pairs of `τ` and a map `S_τ → M` which is the restriction of a Floer solution for `K_τ` and `J_τ` of
+index `-d` and class `A`. For `d = 0` these are the solutions of index `0` on the sphere `S_τ`. -/
+theorem rigidAssociativitySpace_singleton (τ : ℝ) :
+    rigidAssociativitySpace hL hσ hc hHs hHouts d {τ} K J κ κ' A =
+      Sigma.mk τ '' {f :
+          C(movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ), M) |
+        ∃ (u : ℝ × ℝ → M)
+          (hu : IsFloerPuncturedSphere σ
+            (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
+            (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) (K τ) (J τ)
+            (fun i ↦ (x i).val) y.val u),
+          hu.associativityIndex hL hσ hc hHs hHouts κ κ' = -d ∧
+            hu.associativityClass hL κ κ' = A ∧ ∀ z, f z = u z} := by
+  ext ⟨τ', f⟩
+  constructor
+  · rintro ⟨rfl, h⟩
+    exact ⟨f, h, rfl⟩
+  · rintro ⟨g, h, hg⟩
+    cases hg
+    exact ⟨rfl, h⟩
+
+/-- **The count over a single parameter.** The number of rigid pairs of class `A` over `{τ}` is the
+number of maps `S_τ → M` which are restrictions of Floer solutions for `K_τ` and `J_τ` of index `-d`
+and class `A`, read as `0` if there are infinitely many. In particular it depends only on the data
+on the sphere `S_τ`. -/
+theorem associativityCount_singleton (τ : ℝ) :
+    associativityCount hL hσ hc hHs hHouts d {τ} K J κ κ' A =
+      {f : C(movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ), M) |
+        ∃ (u : ℝ × ℝ → M)
+          (hu : IsFloerPuncturedSphere σ
+            (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
+            (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) (K τ) (J τ)
+            (fun i ↦ (x i).val) y.val u),
+          hu.associativityIndex hL hσ hc hHs hHouts κ κ' = -d ∧
+            hu.associativityClass hL κ κ' = A ∧ ∀ z, f z = u z}.ncard := by
+  rw [associativityCount_def, rigidAssociativitySpace_singleton,
+    ncard_image_of_injective _ sigma_mk_injective]
 
 variable {hL hσ hc hHs hHouts d Q K J κ κ' A}
 

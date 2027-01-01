@@ -75,6 +75,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `mem_rigidCappedAssociativitySpace`: the elements of the rigid spaces, and
   `rigidCappedAssociativitySpace_vadd`, `rigidCappedAssociativitySpace_vadd_out`: their recapping
   laws.
+* `rigidCappedAssociativitySpace_singleton` and `associativityKernel_singleton`: over a single
+  parameter `τ` the rigid pairs are the solutions on the sphere `S_τ`, and the coefficients are
+  their numbers.
 * `finite_setOf_nonempty_rigidCappedAssociativitySpace_and_le_hamiltonianAction`: only finitely many
   capped outputs of action at least a given level have a rigid pair.
 * `associativityKernel_vadd`: the recapping law of the coefficients, and
@@ -238,6 +241,24 @@ theorem rigidCappedAssociativitySpace_def
         (fun i ↦ (p i).2) p'.2 0 :=
   (rfl)
 
+/-- **The rigid pairs with given capped orbits over a single parameter.** The rigid pairs over `{τ}`
+are the pairs of `τ` and a map `S_τ → M` which is the restriction of a Floer solution for `K_τ` and
+`J_τ` of index `-d` and of class `0` relative to the caps of the `p i` and of `p'`. -/
+theorem rigidCappedAssociativitySpace_singleton (τ : ℝ)
+    (p : ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t))
+    (p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)) :
+    rigidCappedAssociativitySpace hL hσ hc hHs hHouts d {τ} K J p p' =
+      Sigma.mk τ '' {f :
+          C(movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ), M) |
+        ∃ (u : ℝ × ℝ → M)
+          (hu : IsFloerPuncturedSphere σ
+            (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
+            (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) (K τ) (J τ)
+            (fun i ↦ (p i).1.val) p'.1.val u),
+          hu.associativityIndex hL hσ hc hHs hHouts (fun i ↦ (p i).2) p'.2 = -d ∧
+            hu.associativityClass hL (fun i ↦ (p i).2) p'.2 = 0 ∧ ∀ z, f z = u z} := by
+  rw [rigidCappedAssociativitySpace_def, rigidAssociativitySpace_singleton]
+
 /-- **The coefficients of the associativity operator.** The coefficient of the capped orbit `p'` of
 `Hout` at the capped orbits `q = ((p₀, p₁), p₂)` of `H₀`, `H₁` and `H₂` is the number modulo two of
 the rigid pairs `(τ, u)` of the associativity family over the set `Q` of parameters of dimension `d`
@@ -276,6 +297,29 @@ theorem associativityKernel_eq_ncard
       (rigidCappedAssociativitySpace hL hσ hc hHs hHouts d Q K J (associativityInputs q)
         p').ncard := by
   rw [associativityKernel_def, associativityCount_def, rigidCappedAssociativitySpace_def]
+
+/-- **The coefficients over a single parameter.** The coefficient of the associativity operator over
+`{τ}` at the capped orbits `q` and `p'` is the number modulo two of the maps `S_τ → M` which are
+restrictions of Floer solutions for `K_τ` and `J_τ` of index `-d` and of class `0` relative to the
+caps, read as `0` if there are infinitely many. In particular it depends only on the data on the
+sphere `S_τ`. -/
+theorem associativityKernel_singleton (τ : ℝ)
+    (q : (CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 0 t)) ×
+      CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 1 t))) ×
+      CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t)))
+    (p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)) :
+    associativityKernel hL hσ hc hHs hHouts d {τ} K J q p' =
+      {f : C(movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ), M) |
+        ∃ (u : ℝ × ℝ → M)
+          (hu : IsFloerPuncturedSphere σ
+            (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
+            (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) (K τ) (J τ)
+            (fun i ↦ (associativityInputs q i).1.val) p'.1.val u),
+          hu.associativityIndex hL hσ hc hHs hHouts (fun i ↦ (associativityInputs q i).2) p'.2 =
+              -d ∧
+            hu.associativityClass hL (fun i ↦ (associativityInputs q i).2) p'.2 = 0 ∧
+              ∀ z, f z = u z}.ncard := by
+  rw [associativityKernel_def, associativityCount_singleton]
 
 /-- The coefficients of the associativity operator at orbits `x i` and `y` with cap classes `κ i`
 and `κ'` are the counts of `TauCeti.SmoothTwoForm.associativityCount` in the class `0`, modulo

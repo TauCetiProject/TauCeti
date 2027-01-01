@@ -83,6 +83,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   spaces are finite.
 * `natCast_card_onceBrokenAssociativityPair`: their number modulo two in terms of the coefficients
   of the operators and the differentials.
+* `finite_associativityHomotopyBoundary`: there are finitely many boundary points if the rigid
+  spaces are finite.
 * `forall_floerDifferential_associativityOperator_eq_add_iff`: if the rigid spaces are finite, an
   operator of the family commutes with the differentials if and only if the numbers of once-broken
   pairs are even.
@@ -355,6 +357,27 @@ theorem finite_onceBrokenAssociativityPair (hQ : Q ⊆ P)
     simp only [apply_update (fun j ↦ CappedOrbit.hamiltonianAction hσ ha (hHs j)),
       Finset.sum_update_of_mem (Finset.mem_univ i)] at this
     linarith
+  infer_instance
+
+/-- **Finitely many boundary points.** Suppose that the solutions of index `0` on `S_{τ₀}` and
+`S_{τ₁}` and the pairs over `[τ₀, τ₁]` of index `-1` are finite in number for any four capped
+orbits, and that there are finitely many Floer trajectories of index one, up to translation, for any
+two. Then the associativity family over `[τ₀, τ₁]` has finitely many boundary points with the capped
+orbits `p i` and `p'`, so that `Nat.card` is their number. -/
+theorem finite_associativityHomotopyBoundary {τ₀ τ₁ : ℝ} (hI : Icc τ₀ τ₁ ⊆ P)
+    (hrig₀ : ∀ p p',
+      (rigidCappedAssociativitySpace (a := a) hL hσ hc hHs hHouts 0 {τ₀} K J p p').Finite)
+    (hrig₁ : ∀ p p',
+      (rigidCappedAssociativitySpace (a := a) hL hσ hc hHs hHouts 0 {τ₁} K J p p').Finite)
+    (hrig : ∀ p p', (rigidCappedAssociativitySpace (a := a) hL hσ hc hHs hHouts 1 (Icc τ₀ τ₁) K J
+      p p').Finite)
+    (p : ∀ i, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H i t))
+    (p' : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (Hout t)) :
+    Finite (AssociativityHomotopyBoundary hL hσ hc hHs hHouts K J Jin Jout p p' τ₀ τ₁) := by
+  have := (hrig₀ p p').to_subtype
+  have := (hrig₁ p p').to_subtype
+  have := finite_onceBrokenAssociativityPair hL hσ ha hc hHs hHouts hP hK hKin hKout hH hHout hJ
+    hJt hJin hJout hJins hJinper hJint hJouts hJoutper hJoutt hnd hndout htraj htrajout hI hrig p p'
   infer_instance
 
 variable [∀ i, Finite (contractiblePeriodicSolutions

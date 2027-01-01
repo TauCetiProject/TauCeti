@@ -285,9 +285,9 @@ theorem kernelProduct_kernelProduct_sub_kernelProduct_kernelProduct_of_mem_grade
   have hDfin := tensorDifferential_tensorDifferential_mem (d₁ := d₁) (d₂ := d₂) hδ₁fin hδ₂fin hδ₃fin
   rw [kernelProduct_kernelProduct_sub_kernelProduct_kernelProduct hn hfin hn' hfin' hm hmfin hm'
       hmfin' hk hkfin hδ₀ hδ₀fin hD hDfin hassoc,
-    kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD
-      hDfin ha hb c]
-  simp only [map_add, map_smul, add_assoc]
+    kernelMap_kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃
+      hδ₃fin hk hkfin hD hDfin ha hb c]
+  simp only [add_assoc]
 
 section Cohomology
 

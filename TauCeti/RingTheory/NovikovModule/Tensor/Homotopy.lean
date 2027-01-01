@@ -102,19 +102,14 @@ theorem kernelMap_tensor_tensor_sub_kernelMap_tensor_tensor_eq_add
           negOnePowCast R (i + j) •
             kernelMap hk hkfin (tensor (tensor a b) (kernelMap hδ₃ hδ₃fin c))) := by
   classical
-  have hD (p q : (S₁ × S₂) × S₃) (h : tensorDifferential (fun q : S₁ × S₂ ↦ d₁ q.1 + d₂ q.2)
-      (tensorDifferential d₁ δ₁ δ₂) δ₃ p q ≠ 0) :=
-    potential_le_of_tensorDifferential_tensorDifferential_ne_zero hδ₁ hδ₂ hδ₃ h
-  have hDfin := tensorDifferential_tensorDifferential_mem (d₁ := d₁) (d₂ := d₂) hδ₁fin hδ₂fin hδ₃fin
-  have hdiff := congrArg (kernelMap hk hkfin) <|
-    kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD hDfin
-      ha hb c
-  simp only [map_add, map_smul, ← negOnePowCast_eq_intCast] at hdiff
-  rw [← hdiff]
-  refine kernelMap_sub_kernelMap hm hmfin hm' hmfin' hk hkfin hD hDfin hδ₀ hδ₀fin
+  simp only [negOnePowCast_eq_intCast] at h ⊢
+  rw [← kernelMap_kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃
+    hδ₃fin hk hkfin
+    (fun _ _ ↦ potential_le_of_tensorDifferential_tensorDifferential_ne_zero hδ₁ hδ₂ hδ₃)
+    (tensorDifferential_tensorDifferential_mem hδ₁fin hδ₂fin hδ₃fin) ha hb c]
+  refine kernelMap_sub_kernelMap hm hmfin hm' hmfin' hk hkfin _ _ hδ₀ hδ₀fin
     (fun ⟨⟨p₁, p₂⟩, p₃⟩ p₀ ↦ ?_) _
   rw [h, kernelComp_tensorDifferential_tensorDifferential hδ₁fin hδ₂fin hδ₃fin hk]
-  simp only [negOnePowCast_eq_intCast]
 
 /-- **The homotopy equation between two operations with three inputs is an identity between
 kernels.** The equation of
@@ -140,23 +135,20 @@ theorem forall_kernelMap_tensor_tensor_sub_kernelMap_tensor_tensor_eq_add_iff :
   refine ⟨fun h p₁ p₂ p₃ p₀ ↦ ?_, fun h _ _ _ ha _ hb c ↦
     kernelMap_tensor_tensor_sub_kernelMap_tensor_tensor_eq_add hm hmfin hm' hmfin' hk hkfin hδ₁
       hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hδ₀ hδ₀fin h ha hb c⟩
-  have hD (p q : (S₁ × S₂) × S₃) (h : tensorDifferential (fun q : S₁ × S₂ ↦ d₁ q.1 + d₂ q.2)
-      (tensorDifferential d₁ δ₁ δ₂) δ₃ p q ≠ 0) :=
-    potential_le_of_tensorDifferential_tensorDifferential_ne_zero hδ₁ hδ₂ hδ₃ h
-  have hDfin := tensorDifferential_tensorDifferential_mem (d₁ := d₁) (d₂ := d₂) hδ₁fin hδ₂fin hδ₃fin
   have h₁ := h (d₁ p₁) (d₂ p₂) (single p₁ 1) (single_mem_gradeBy d₁ p₁ 1) (single p₂ 1)
     (single_mem_gradeBy d₂ p₂ 1) (single p₃ 1)
-  have hdiff := congrArg (kernelMap hk hkfin) <|
-    kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD hDfin
-      (single_mem_gradeBy d₁ p₁ 1) (single_mem_gradeBy d₂ p₂ 1) (single p₃ 1)
-  simp only [map_add, map_smul, ← negOnePowCast_eq_intCast] at hdiff
-  rw [← hdiff, tensor_single, tensor_single] at h₁
+  simp only [negOnePowCast_eq_intCast] at h₁ ⊢
+  rw [← kernelMap_kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃
+      hδ₃fin hk hkfin
+      (fun _ _ ↦ potential_le_of_tensorDifferential_tensorDifferential_ne_zero hδ₁ hδ₂ hδ₃)
+      (tensorDifferential_tensorDifferential_mem hδ₁fin hδ₂fin hδ₃fin)
+      (single_mem_gradeBy d₁ p₁ 1) (single_mem_gradeBy d₂ p₂ 1) (single p₃ 1),
+    tensor_single, tensor_single] at h₁
   have h₂ := congrFun (congrArg Subtype.val h₁) p₀
   -- Evaluate the two composites as sums over the intermediate generators.
   simp only [Submodule.coe_sub, Submodule.coe_add, Pi.sub_apply, Pi.add_apply, mul_one,
-    kernelMap_apply_val hδ₀, kernelMap_apply_val hk hkfin (kernelMap hD hDfin _),
+    kernelMap_apply_val hδ₀, kernelMap_apply_val hk hkfin (kernelMap _ _ _),
     kernelMap_single_apply_val, one_mul] at h₂
-  simp only [negOnePowCast_eq_intCast]
   rw [h₂, ← kernelComp_tensorDifferential_tensorDifferential hδ₁fin hδ₂fin hδ₃fin hk,
     kernelComp_apply, kernelComp_apply]
 
