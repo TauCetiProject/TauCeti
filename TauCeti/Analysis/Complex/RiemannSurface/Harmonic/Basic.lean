@@ -345,7 +345,7 @@ theorem SubharmonicOn.continuousOn (hu : SubharmonicOn u s) : ContinuousOn u s :
   set c := chartAt ℂ x
   have hxc : x ∈ c.source := mem_chart_source ℂ x
   rw [c.symm.continuousWithinAt_iff_continuousWithinAt_comp_right hxc, c.symm_symm,
-    ContinuousWithinAt, ← c.nhdsWithin_target_inter (c.map_source hxc)]
+    ← continuousWithinAt_inter (c.open_target.mem_nhds (c.map_source hxc)), inter_comm]
   exact (hu c (chart_mem_maximalAtlas x)).continuousOn _
     ⟨c.map_source hxc, by simpa [c.left_inv hxc] using hx⟩
 
