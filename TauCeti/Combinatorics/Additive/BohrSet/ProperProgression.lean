@@ -90,7 +90,9 @@ theorem AddMonoidHom.exists_isProperGAP_forall_norm_le (φ : G →+ UnitAddTorus
     ∃ (v : ι → G) (N : ι → ℕ), IsProperGAP (fun i ↦ (v i : G ⧸ φ.ker)) N ∧
       (∀ x ∈ (φ.ker : Set G) + (symmetricGAP v N : Set G), ∀ i, ‖φ x i‖ ≤ r i) ∧
       (∏ i, r i / Fintype.card ι) * φ.ker.index ≤ ∏ i, (2 * N i + 1 : ℝ) := by
-  -- The torus is the quotient of `ι → ℝ` by the standard lattice `L`.
+  -- The torus is the quotient of `ι → ℝ` by the standard lattice `L`. The instances, the basis and
+  -- the covolume of `L.toIntSubmodule` below are those of the span defining `L`, to which it
+  -- reduces (`Submodule.toAddSubgroup_toIntSubmodule`): both conversions are structure projections.
   let L : AddSubgroup (ι → ℝ) := (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))).toAddSubgroup
   have : DiscreteTopology L :=
     inferInstanceAs (DiscreteTopology (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))))

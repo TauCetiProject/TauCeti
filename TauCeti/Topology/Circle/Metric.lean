@@ -594,15 +594,15 @@ which is `2 * π / |T|` times the distance of `x` from `0` in `AddCircle T`. -/
 theorem _root_.AddCircle.norm_toCircle_sub_one_le {T : ℝ} (x : AddCircle T) :
     ‖(x.toCircle : ℂ) - 1‖ ≤ 2 * π / |T| * ‖x‖ := by
   induction x using QuotientAddGroup.induction_on with | _ t
-  -- The representative of `x` nearest to `0` realizes the norm of `x`.
-  set s : ℝ := t - round (T⁻¹ * t) * T
-  have hs : (t : AddCircle T) = (s : AddCircle T) := by
-    simp [s, ← zsmul_eq_mul, AddCircle.coe_period]
-  rw [AddCircle.norm_eq, hs, AddCircle.toCircle_apply_mk, ← Circle.coe_one, ← Circle.exp_zero,
-    ← Circle.dist_eq_norm_coe_sub]
-  refine (lipschitzWith_one_circleExp.dist_le_mul _ _).trans_eq ?_
-  rw [NNReal.coe_one, one_mul, Real.dist_eq, sub_zero, abs_mul, abs_div,
-    abs_of_pos Real.two_pi_pos]
+  -- The representative `s` of `x` nearest to `0` realizes the norm of `x`.
+  obtain ⟨s, hs, hnorm⟩ : ∃ s : ℝ, (s : AddCircle T) = t ∧ ‖(t : AddCircle T)‖ = |s| :=
+    ⟨t - round (T⁻¹ * t) * T, by simp [← zsmul_eq_mul, AddCircle.coe_period], AddCircle.norm_eq T⟩
+  rw [hnorm, ← hs, AddCircle.toCircle_apply_mk]
+  calc ‖(Circle.exp (2 * π / T * s) : ℂ) - 1‖
+      = dist (Circle.exp (2 * π / T * s)) (Circle.exp 0) := by simp [Circle.dist_eq_norm_coe_sub]
+    _ ≤ 2 * π / |T| * |s| := by
+        simpa [Real.dist_eq, abs_mul, abs_div, abs_of_pos Real.pi_pos] using
+          lipschitzWith_one_circleExp.dist_le_mul (2 * π / T * s) 0
 
 /-- An arc of the circle spanning the angles `Set.Icc a b` has diameter at most `b - a`. -/
 theorem diam_circleExp_image_Icc_le {a b : ℝ} (hab : a ≤ b) :
