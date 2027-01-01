@@ -247,6 +247,10 @@ noncomputable def hochschildEvaluationPairing (n : ℕ) :
 
 variable {k R M}
 
+/- The simp lemmas on values of the pairing state the coercion to functions for maps into `M`. With
+the default coercion the codomain is the carrier of `ModuleCat.of R M`, and `simp` does not find the
+lemma. -/
+
 /-- **The evaluation pairing on classes**: the evaluation of the class of a cocycle `ψ` on the class
 of a cycle `x` is the value on `x` of the `R`-linear map attached to `ψ`, so that
 `[ψ]([∑ r₀ ⊗ r₁ ⊗ ⋯ ⊗ rₙ]) = ∑ r₀ ψ(r₁, …, rₙ)`
@@ -255,7 +259,9 @@ of a cycle `x` is the value on `x` of the `R`-linear map attached to `ψ`, so th
 theorem hochschildEvaluationPairing_homologyπ_homologyπ (n : ℕ)
     (z : (hochschildCommBimoduleCochainComplex k R M).cycles n)
     (x : (hochschildCommChainComplex k R R).cycles n) :
-    hochschildEvaluationPairing k R M n ((hochschildCommBimoduleCochainComplex k R M).homologyπ n z)
+    DFunLike.coe (F := hochschildCommHomology k R R n →ₗ[R] M)
+        (hochschildEvaluationPairing k R M n
+          ((hochschildCommBimoduleCochainComplex k R M).homologyπ n z)).hom
         ((hochschildCommChainComplex k R R).homologyπ n x) =
       hochschildCochainsEquivLinearMap k R M n
         ((hochschildCommBimoduleCochainComplexXIso k R M n).hom
@@ -278,7 +284,8 @@ cycle `x`: it is the value on `x` of the `R`-linear map attached to `ψ`. -/
 theorem hochschildEvaluationPairing_mk_homologyπ (n : ℕ)
     (ψ : hochschildCommBimoduleCocycles k R M n)
     (x : (hochschildCommChainComplex k R R).cycles n) :
-    hochschildEvaluationPairing k R M n (hochschildCommBimoduleCohomology.mk k R M n ψ)
+    DFunLike.coe (F := hochschildCommHomology k R R n →ₗ[R] M)
+        (hochschildEvaluationPairing k R M n (hochschildCommBimoduleCohomology.mk k R M n ψ)).hom
         ((hochschildCommChainComplex k R R).homologyπ n x) =
       hochschildCochainsEquivLinearMap k R M n ψ
         ((hochschildCommChainComplex k R R).iCycles n x) := by

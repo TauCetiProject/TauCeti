@@ -344,8 +344,7 @@ theorem hochschildEvaluationPairing_mk_comp_formsToHochschildCommHomology_eq_of_
     (hochschildEvaluationPairing k A M n (hochschildCommBimoduleCohomology.mk k A M n ψ)).hom ∘ₗ
       formsToHochschildCommHomology k A n = φ := by
   refine exteriorPower_hom_ext fun a ↦ ?_
-  simpa [h, Function.comp_def] using
-    hochschildEvaluationPairing_mk_formsToHochschildCommHomology_smul_ιMulti ψ 1 a
+  simp [h, Function.comp_def]
 
 /- The simp lemmas below state the coercion to functions at the type of linear maps into `M`.
 Elaborated without that type, its codomain is the carrier of `ModuleCat.of A M`, and `simp` does not
