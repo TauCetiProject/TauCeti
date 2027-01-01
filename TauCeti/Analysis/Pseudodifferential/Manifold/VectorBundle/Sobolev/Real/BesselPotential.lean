@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.ChartSobolev
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Real
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Form
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.ComplexStructure
 
 /-!
@@ -42,6 +43,9 @@ This compares two realizations of an elliptic operator written in different mode
 
 ## Main results
 
+* `TauCeti.SquareChartPartition.sectionChartRealSobolevSpaceEquiv_eq_ofSmoothForm`: on smooth
+  `k`-forms the isomorphism `H^s(M; Λᵏ T*M) ≃ H^s(P)` is the inclusion
+  `TauCeti.SquareChartPartition.ofSmoothForm`.
 * `TauCeti.SquareChartPartition.inclusion_sectionChartRealSobolevSpaceEquiv`,
   `TauCeti.SquareChartPartition.sectionChartRealSobolevSpaceEquiv_trans_sobolevSpaceCongr`: the
   isomorphism `H^s(M; E) ≃ H^s(A)` commutes with the inclusions of orders and with the change of the
@@ -188,6 +192,33 @@ theorem sectionChartRealSobolevSpaceEquiv_symm_ofContMDiffSection (s : ℝ)
         (A.ofContMDiffSection s u) = toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u := by
   rw [ContinuousLinearEquiv.symm_apply_eq,
     sectionChartRealSobolevSpaceEquiv_toSectionChartRealSobolevSpace]
+
+/-- The equivalence `H^s(M; Λᵏ T*M) ≃ H^s(P)` sends a smooth `k`-form to its image under the
+inclusion `TauCeti.SquareChartPartition.ofSmoothForm` of the smooth forms. -/
+theorem sectionChartRealSobolevSpaceEquiv_eq_ofSmoothForm {k : ℕ}
+    [∀ x : M, TopologicalSpace
+      (ℂ ⊗[ℝ] (TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))]
+    [∀ x : M, IsComplexificationTopology
+      (TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)]
+    (P : SquareChartPartition ν 𝓘(ℝ, CoordinateSpace n)
+      ((CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)
+      fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) →L[ℝ]
+        DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
+    (t : ι → Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)))
+    [∀ i, MemTrivializationAtlas (t i)] (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).complexification.baseSet)
+    (b : Module.Basis κ ℂ (Complexification (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)))
+    (hb : ∀ j, Complexification.conj _ (b j) = b j)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ)
+    (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
+    P.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s
+        (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s
+          (SmoothBundleForm.toContMDiffSection θ)) =
+      P.ofSmoothForm s θ := by
+  simp
 
 /-- The isomorphisms `H^s(M; E) ≃ H^s(A)` of different orders are compatible with the inclusions
 `H^s ⊆ H^r` of the two scales. -/

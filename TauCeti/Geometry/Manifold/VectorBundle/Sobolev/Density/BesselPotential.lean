@@ -34,7 +34,7 @@ functions. Consequently, for `r ≤ s`, the
 inclusion `H^s ⊆ H^r` has dense range
 (`TauCeti.SquareChartPartition.denseRange_inclusion`). For the identification of Schwartz
 reconstructions with smooth sections of the underlying bundle, see
-`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth`.
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic`.
 
 ## The argument
 

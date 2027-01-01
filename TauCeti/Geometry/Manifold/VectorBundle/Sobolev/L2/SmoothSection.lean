@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
 
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.SobolevPairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.SmoothForm
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Form
 
 /-!
 # Pairings of Sobolev forms with harmonic forms
@@ -118,7 +118,7 @@ theorem eq_zero_of_harmonicPairing_eq_zero {s : ℝ} {α : ι → harmonicForms 
   have hℓ (β : harmonicForms o hkl) : ℓ β =
       ∫ x, alternatingFormInner (TangentSpace I₀ x) k (θ.val x) (β.val.val x)
         ∂riemannianVolume I₀ M := by
-    simp [ℓ, ofSmoothForm_apply]
+    simp [ℓ]
   -- It vanishes on the `α i`, hence on all harmonic forms, and so on `θ`.
   have hℓ₀ : ℓ = 0 := LinearMap.ext_on_range hα fun i ↦ by
     rw [hℓ, ← P.harmonicPairing_ofContMDiffSection_apply s, h]

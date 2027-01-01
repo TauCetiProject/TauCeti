@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 
 /-!
 # Smooth differential forms in the distributional Sobolev spaces
@@ -50,6 +50,7 @@ def ofSmoothForm (s : ℝ) : SmoothForm I M ℝ k →ₗ[ℝ] P.sobolevSpace s :
     (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) k).toLinearMap
 
 /-- A smooth `k`-form is included in `H^s(P)` as a smooth section of `Λᵏ T*M`. -/
+@[simp]
 theorem ofSmoothForm_apply (s : ℝ) (θ : SmoothForm I M ℝ k) :
     P.ofSmoothForm s θ = P.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ) := by
   simp [ofSmoothForm]

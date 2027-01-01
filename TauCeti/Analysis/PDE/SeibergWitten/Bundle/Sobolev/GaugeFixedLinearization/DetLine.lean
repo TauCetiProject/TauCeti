@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.DetLine
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.GaugeFixedLinearization.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.SmoothForm
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Form
 -- Imported last: the order of the imports is the order in which instances are tried, and with this
 -- module first the search for `FiniteDimensional ℝ (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)` fails.
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity
@@ -41,8 +41,8 @@ cokernel of `T` on smooth forms are given by Hodge theory
 ## Main results
 
 * `TauCeti.SpinCStructure.sobolevAbelianDeformationL_ofSmoothForm`,
-  `TauCeti.SpinCStructure.exists_ofSmoothForm_eq`: the inclusions and the two operators `T` form
-  a commuting square with the regularity property.
+  `TauCeti.SpinCStructure.exists_ofSmoothForm_eq_of_sobolevAbelianDeformationL_eq`: the
+  inclusions and the two operators `T` form a commuting square with the regularity property.
 * `TauCeti.SpinCStructure.`
   `sobolevAbelianDeformationDeRhamDetLineEquiv_sobolevAbelianDeformationDetLineEquiv`: on smooth
   forms the identification with de Rham cohomology is that of Hodge theory.
@@ -142,6 +142,7 @@ def deformationTargetFormToSobolev (t : ℝ) : Ω⁰⁺ →ₗ[ℝ] P₃.sobolev
 
 /-- A pair of forms is included in `H^t(ℝ ⊕ Λ⁺_s)` as the smooth section
 `TauCeti.SpinCStructure.deformationTargetEquivSection` of `ℝ ⊕ Λ⁺_s`. -/
+@[simp]
 theorem deformationTargetFormToSobolev_apply (t : ℝ) (p : Ω⁰⁺) :
     s.deformationTargetFormToSobolev hs P₃ hso t p =
       P₃.ofContMDiffSection t (s.deformationTargetEquivSection o hQ b hs hso p) := by
@@ -170,7 +171,8 @@ theorem sobolevAbelianDeformationL_ofSmoothForm (h : t + (1 : ℕ) ≤ r)
     abelianDeformationSection_toContMDiffSection hs hso]
 
 /-- Elliptic regularity for `T`, on smooth forms. -/
-theorem exists_ofSmoothForm_eq (h : t + (1 : ℕ) ≤ r) (x : P₁.sobolevSpace r) (p : Ω⁰⁺)
+theorem exists_ofSmoothForm_eq_of_sobolevAbelianDeformationL_eq (h : t + (1 : ℕ) ≤ r)
+    (x : P₁.sobolevSpace r) (p : Ω⁰⁺)
     (hx : s.sobolevAbelianDeformationL hs P₁ P₃ h x =
       s.deformationTargetFormToSobolev hs P₃ hso t p) :
     ∃ θ, P₁.ofSmoothForm r θ = x := by
@@ -195,7 +197,7 @@ def sobolevAbelianDeformationDetLineEquiv (h : t + (1 : ℕ) = r) :
     (s.sobolevAbelianDeformationL_ofSmoothForm hs P₁ P₃ hso h.le)
     (P₁.ofSmoothForm_injective r) (s.deformationTargetFormToSobolev_injective hs P₃ hso t)
     (s.denseRange_deformationTargetFormToSobolev hs P₃ hso t)
-    (s.exists_ofSmoothForm_eq hs P₁ P₃ hso h.le)
+    (s.exists_ofSmoothForm_eq_of_sobolevAbelianDeformationL_eq hs P₁ P₃ hso h.le)
 
 /-- The identification of the determinant lines of `T` is that of the regularity square of the
 inclusions of smooth forms (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`), for any
