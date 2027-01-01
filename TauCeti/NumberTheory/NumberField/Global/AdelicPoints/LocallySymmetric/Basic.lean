@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
 public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
-import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # Arithmetic locally symmetric spaces

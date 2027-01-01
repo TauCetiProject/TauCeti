@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Covering.Deck
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
@@ -131,6 +130,7 @@ def levelAction (hU : U' ≤ U) [(U'.subgroupOf U).Normal] :
     simp [levelActionAux, mk_mul_of_mem _ _ (inv_mem (Subgroup.mem_subgroupOf.1 hu))]
 
 /-- The class of `u ∈ U` sends `[x, a]_{U'}` to `[x, a u⁻¹]_{U'}`. -/
+@[simp]
 theorem levelAction_smul_mk (hU : U' ≤ U) [(U'.subgroupOf U).Normal] (u : U) (x : E)
     (a : FiniteAdelicPoints R K H) :
     levelAction (E := E) hU (u : U ⧸ U'.subgroupOf U) • mk U' x a =
@@ -138,6 +138,7 @@ theorem levelAction_smul_mk (hU : U' ≤ U) [(U'.subgroupOf U).Normal] (u : U) (
   simp [levelAction, levelActionAux, Subgroup.smul_def, Homeomorph.smul_def]
 
 /-- The action of `U / U'` commutes with the level map to `X_U`. -/
+@[simp]
 theorem levelMap_levelAction_smul (hU : U' ≤ U) [(U'.subgroupOf U).Normal]
     (σ : U ⧸ U'.subgroupOf U) (s : LocallySymmetricSpace E U') :
     levelMap hU (levelAction (E := E) hU σ • s) = levelMap hU s :=
