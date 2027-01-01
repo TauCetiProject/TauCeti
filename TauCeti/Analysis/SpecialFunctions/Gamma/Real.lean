@@ -160,7 +160,8 @@ theorem digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) (n 
   simpa [← Complex.digamma_ofReal] using
     Complex.digamma_apply_add_nat (Complex.ofReal_ne_neg_nat hx) n
 
-/-- The real digamma function at a positive integer, in terms of harmonic numbers. -/
+/-- For every natural number `n`, the real digamma value `ψ(n + 1)` equals the
+`n`th harmonic number minus the Euler–Mascheroni constant. -/
 theorem digamma_nat_add_one (n : ℕ) : digamma (n + 1) = harmonic n - eulerMascheroniConstant := by
   apply Complex.ofReal_injective
   rw [← Complex.digamma_ofReal]

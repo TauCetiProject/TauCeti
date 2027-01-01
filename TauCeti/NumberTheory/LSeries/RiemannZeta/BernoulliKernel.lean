@@ -45,9 +45,11 @@ Mellin transform by `Γ(s)` gives `s ζ(s + 1)`, whose removable singularity at 
 
 * `TauCeti.bernoulliKernel_of_ne_zero`, `TauCeti.bernoulliKernel_zero`: its values.
 * `TauCeti.exp_sub_one_mul_bernoulliKernel`: `(exp t - 1) β(t) = t` for every real `t`.
-* `TauCeti.bernoulliKernel_eq_bernoulliKernel_neg_sub`: the reflection identity.
+* `TauCeti.bernoulliKernel_neg`: the reflection identity.
 * `TauCeti.one_sub_div_add_sq_sub_lt_bernoulliKernel`,
   `TauCeti.bernoulliKernel_lt_one_sub_div_add_sq_sub_add`: strict polynomial bounds for `t ≠ 0`.
+* `TauCeti.one_sub_div_add_sq_sub_le_bernoulliKernel`,
+  `TauCeti.bernoulliKernel_le_one_sub_div_add_sq_sub_add`: polynomial bounds for all real `t`.
 * `TauCeti.analyticOnNhd_bernoulliKernel`: the kernel is real analytic on `ℝ`.
 * `TauCeti.eq_bernoulliKernel_of_continuousAt`: it is the only extension of `t / (exp t - 1)`
   continuous at `0`.
@@ -170,11 +172,16 @@ theorem iteratedDeriv_bernoulliKernel_zero (n : ℕ) :
     push_cast at h hB
     split_ifs at h hB <;> push_cast at hB <;> linarith
 
-/-! ### Reflection and polynomial bounds -/
+/-! ### Reflection and polynomial bounds
 
-/-- Reflection of the Bernoulli kernel: `β(t) = β(-t) - t` for every real `t`. -/
-theorem bernoulliKernel_eq_bernoulliKernel_neg_sub (t : ℝ) :
-    bernoulliKernel t = bernoulliKernel (-t) - t := by
+The two polynomial bounds are the degree-four and degree-six cases of the
+Pólya–Szegő inequalities cited by C. Mortici, *On a sum of the psi function
+with a logarithm* (2011), Section 2, equation (2.2).
+-/
+
+/-- Reflection of the Bernoulli kernel: `β(-t) = β(t) + t` for every real `t`. -/
+@[simp] theorem bernoulliKernel_neg (t : ℝ) :
+    bernoulliKernel (-t) = bernoulliKernel t + t := by
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   have h1 := exp_sub_one_mul_bernoulliKernel t
@@ -183,12 +190,12 @@ theorem bernoulliKernel_eq_bernoulliKernel_neg_sub (t : ℝ) :
     rw [Real.exp_sub_one_eq_one_sub_exp_neg_mul t]
     linear_combination -Real.exp t * h2
   apply mul_left_cancel₀ (Real.exp_sub_one_ne_zero ht)
-  rw [h1, mul_sub, h3]
+  rw [mul_add, h1, h3]
   ring
 
 -- auxExp2_(k+1) is the derivative of auxExp2_k, and likewise for auxExp3.
--- All functions except the last of each chain vanish at zero. On (0, ∞), auxExp2_5 is
--- negative and auxExp3_7 is positive; propagating these signs backwards gives both bounds.
+-- Every function in both chains vanishes at zero. On (0, ∞), auxExp2_5 is negative
+-- and auxExp3_7 is positive; propagating these signs backwards gives both bounds.
 
 private noncomputable def auxExp2_0 (z : ℝ) : ℝ :=
   Real.exp z * (1 - z / 2 + z ^ 2 / 12 - z ^ 4 / 720) - (1 + z / 2 + z ^ 2 / 12 - z ^ 4 / 720)
@@ -300,7 +307,7 @@ private theorem hasDerivAt_auxExp3_6 (z : ℝ) :
     HasDerivAt auxExp3_6 (auxExp3_7 z) z := by
   deriv_by_simp z for auxExp3_6 unfolding [auxExp3_6] [auxExp3_7]
 
--- Each step uses the mean value theorem and the polynomial's value at zero.
+-- Each step uses the mean value theorem and the auxiliary function's value at zero.
 local macro "propagate_deriv_sign " mvt:ident hd:ident f:ident hs:ident : term =>
   `(fun (z : ℝ) (hz : 0 < z) => by
     have h := $mvt hz (fun y _ => ($hd y).continuousAt.continuousWithinAt)
@@ -353,7 +360,7 @@ theorem one_sub_div_add_sq_sub_lt_bernoulliKernel {t : ℝ} (ht : t ≠ 0) :
     1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 < bernoulliKernel t := by
   rcases lt_or_gt_of_ne ht with hneg | hpos
   · have h := one_sub_div_add_sq_sub_lt_bernoulliKernel_of_pos (neg_pos.2 hneg)
-    rw [bernoulliKernel_eq_bernoulliKernel_neg_sub t]
+    rw [bernoulliKernel_neg] at h
     nlinarith
   · exact one_sub_div_add_sq_sub_lt_bernoulliKernel_of_pos hpos
 
@@ -363,9 +370,25 @@ theorem bernoulliKernel_lt_one_sub_div_add_sq_sub_add {t : ℝ} (ht : t ≠ 0) :
     bernoulliKernel t < 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240 := by
   rcases lt_or_gt_of_ne ht with hneg | hpos
   · have h := bernoulliKernel_lt_one_sub_div_add_sq_sub_add_of_pos (neg_pos.2 hneg)
-    rw [bernoulliKernel_eq_bernoulliKernel_neg_sub t]
+    rw [bernoulliKernel_neg] at h
     nlinarith
   · exact bernoulliKernel_lt_one_sub_div_add_sq_sub_add_of_pos hpos
+
+/-- The degree-four Taylor polynomial is a lower bound for the Bernoulli kernel
+on all of `ℝ`, with equality at zero. -/
+theorem one_sub_div_add_sq_sub_le_bernoulliKernel (t : ℝ) :
+    1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 ≤ bernoulliKernel t := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · norm_num [bernoulliKernel_zero]
+  · exact (one_sub_div_add_sq_sub_lt_bernoulliKernel ht).le
+
+/-- The degree-six Taylor polynomial is an upper bound for the Bernoulli kernel
+on all of `ℝ`, with equality at zero. -/
+theorem bernoulliKernel_le_one_sub_div_add_sq_sub_add (t : ℝ) :
+    bernoulliKernel t ≤ 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + t ^ 6 / 30240 := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · norm_num [bernoulliKernel_zero]
+  · exact (bernoulliKernel_lt_one_sub_div_add_sq_sub_add ht).le
 
 /-! ### Exponential decay of the derivatives -/
 

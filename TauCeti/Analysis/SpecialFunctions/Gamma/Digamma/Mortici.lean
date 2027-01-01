@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Polygamma
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Polygamma
 import TauCeti.NumberTheory.LSeries.RiemannZeta.BernoulliKernel
 
 /-!
@@ -66,16 +68,6 @@ private theorem w2_pos {x : ℝ} (hx : 0 ≤ x) : 0 < w2 (1 / (x + 1)) := by
   unfold p2
   positivity
 
-private theorem w3_pos (z : ℝ) : 0 < w3 z := by
-  have h1 : 0 ≤ (2079 / 30240 : ℝ) * (z - 30240 / (4 * 2079)) ^ 2 := by positivity
-  have h2 : 0 ≤ z ^ 2 * (z ^ 2 - 21) ^ 2 / 30240 := by positivity
-  have h : w3 z = (2079 / 30240 : ℝ) * (z - 30240 / (4 * 2079)) ^ 2 +
-      (1 - 30240 / (16 * 2079)) + z ^ 2 * (z ^ 2 - 21) ^ 2 / 30240 := by
-    unfold w3 w2
-    ring
-  rw [h]
-  linarith
-
 private noncomputable def bracketLower (x : ℝ) : ℝ :=
   -1 / (2 * (x + 1)) - 1 / (12 * (x + 1) ^ 2) + 1 / (120 * (x + 1) ^ 4) -
     1 / (252 * (x + 1) ^ 6) - Real.log (w3 (1 / (x + 1)))
@@ -97,8 +89,10 @@ private theorem logarithmic_bracket {x : ℝ} (hx : 0 ≤ x) :
   have hx1 : 0 < x + 1 := by positivity
   have hz : 0 < zz := by positivity
   have he : 0 < Real.exp zz - 1 := sub_pos.2 (Real.one_lt_exp_iff.2 hz)
-  have h2 : w2 zz < bernoulliKernel zz := one_sub_div_add_sq_sub_lt_bernoulliKernel hz.ne'
-  have h3 : bernoulliKernel zz < w3 zz := bernoulliKernel_lt_one_sub_div_add_sq_sub_add hz.ne'
+  have h2 : w2 zz < bernoulliKernel zz := by
+    simpa only [w2] using one_sub_div_add_sq_sub_lt_bernoulliKernel hz.ne'
+  have h3 : bernoulliKernel zz < w3 zz := by
+    simpa only [w3, w2] using bernoulliKernel_lt_one_sub_div_add_sq_sub_add hz.ne'
   have hq : 0 < bernoulliKernel zz := bernoulliKernel_pos zz
   have l2 := Real.log_lt_log (w2_pos hx) h2
   have l3 := Real.log_lt_log hq h3
@@ -113,13 +107,30 @@ private theorem logarithmic_bracket {x : ℝ} (hx : 0 ≤ x) :
   rw [← hzdef]
   constructor <;> linarith [eneg]
 
-private theorem hasDerivAt_rational_combination (e q : ℝ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt
-      (fun t =>
-        ((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) + 1 / (120 * (t + 1) ^ 4) +
-          e / (252 * (t + 1) ^ 6)) -
-        ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
-          q / (720 * t ^ 5)))
+private noncomputable def rationalCombination (e q t : ℝ) : ℝ :=
+  ((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) + 1 / (120 * (t + 1) ^ 4) +
+    e / (252 * (t + 1) ^ 6)) -
+  ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
+    q / (720 * t ^ 5))
+
+private noncomputable def bracketSubBound (e q : ℝ) (w : ℝ → ℝ) (t : ℝ) : ℝ :=
+  rationalCombination e q t - Real.log (w (1 / (t + 1)))
+
+private theorem bracketUpper_sub_upperBound_eq :
+    (fun t => bracketUpper t - upperBound t) = bracketSubBound 0 97 w2 := by
+  funext t
+  unfold bracketUpper upperBound lowerBound bracketSubBound rationalCombination
+  ring
+
+private theorem bracketLower_sub_lowerBound_eq :
+    (fun t => bracketLower t - lowerBound t) = bracketSubBound (-1) 0 w3 := by
+  funext t
+  unfold bracketLower lowerBound bracketSubBound rationalCombination
+  ring
+
+private theorem hasDerivAt_rational_combination (e q : ℝ) {x : ℝ}
+    (hx0 : x ≠ 0) (hx1 : x + 1 ≠ 0) :
+    HasDerivAt (rationalCombination e q)
       ((1 / (2 * (x + 1) ^ 2) + 1 / (6 * (x + 1) ^ 3) - 1 / (30 * (x + 1) ^ 5) -
           e / (42 * (x + 1) ^ 7)) -
         (1 / (12 * x ^ 3) - 1 / (4 * x ^ 4) + 337 / (720 * x ^ 5) -
@@ -127,48 +138,41 @@ private theorem hasDerivAt_rational_combination (e q : ℝ) {x : ℝ} (hx : 0 < 
   have der (c d : ℝ) (n : ℕ) {u : ℝ → ℝ} {u' : ℝ}
       (hu : HasDerivAt u u' x) (hu0 : u x ≠ 0) :
       HasDerivAt (fun t => c / (d * u t ^ n)) (-(c * n * u') / (d * u x ^ (n + 1))) x := by
-    refine ((hu.const_div_pow hu0 (c / d) n).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t => ?_)).congr_deriv ?_
-    · simp only [div_eq_mul_inv, mul_inv_rev]
-      ring
-    · simp only [div_eq_mul_inv, mul_inv_rev]
-      ring
+    simpa only [div_eq_mul_inv, mul_inv_rev, mul_comm, mul_left_comm, mul_assoc, neg_mul,
+      mul_neg] using (hu.const_div_pow hu0 c n).div_const d
   have hy : HasDerivAt (fun t : ℝ => t + 1) 1 x := (hasDerivAt_id' x).add_const 1
-  have u0 := der (-1) 2 1 hy (by positivity)
-  have u1 := der (-1) 12 2 hy (by positivity)
-  have u2 := der 1 120 4 hy (by positivity)
-  have u3 := der e 252 6 hy (by positivity)
-  have a0 := der (-1) 24 2 (hasDerivAt_id' x) (by positivity)
-  have a1 := der 1 12 3 (hasDerivAt_id' x) (by positivity)
-  have a2 := der (-337) 2880 4 (hasDerivAt_id' x) (by positivity)
-  have a3 := der q 720 5 (hasDerivAt_id' x) (by positivity)
+  have u0 := der (-1) 2 1 hy hx1
+  have u1 := der (-1) 12 2 hy hx1
+  have u2 := der 1 120 4 hy hx1
+  have u3 := der e 252 6 hy hx1
+  have a0 := der (-1) 24 2 (hasDerivAt_id' x) hx0
+  have a1 := der 1 12 3 (hasDerivAt_id' x) hx0
+  have a2 := der (-337) 2880 4 (hasDerivAt_id' x) hx0
+  have a3 := der q 720 5 (hasDerivAt_id' x) hx0
   have h := ((((u0.fun_add u1).fun_add u2).fun_add u3).fun_sub
     (((a0.fun_add a1).fun_add a2).fun_add a3))
+  unfold rationalCombination
   simp only [pow_one] at h
   refine h.congr_deriv ?_
   field_simp
   ring
 
-private theorem hasDerivAt_rational_combination_sub_log {w : ℝ → ℝ} {w' e q x : ℝ}
-    (hx : 0 < x) (hw : HasDerivAt w w' (1 / (x + 1))) (hne : w (1 / (x + 1)) ≠ 0) :
-    HasDerivAt
-      (fun t =>
-        (((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
-          1 / (120 * (t + 1) ^ 4) + e / (252 * (t + 1) ^ 6)) -
-        ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
-          q / (720 * t ^ 5))) - Real.log (w (1 / (t + 1))))
+private theorem hasDerivAt_bracketSubBound {w : ℝ → ℝ} {w' e q x : ℝ}
+    (hx0 : x ≠ 0) (hx1 : x + 1 ≠ 0)
+    (hw : HasDerivAt w w' (1 / (x + 1))) (hne : w (1 / (x + 1)) ≠ 0) :
+    HasDerivAt (bracketSubBound e q w)
       (((1 / (2 * (x + 1) ^ 2) + 1 / (6 * (x + 1) ^ 3) - 1 / (30 * (x + 1) ^ 5) -
           e / (42 * (x + 1) ^ 7)) -
         (1 / (12 * x ^ 3) - 1 / (4 * x ^ 4) + 337 / (720 * x ^ 5) -
           5 * q / (720 * x ^ 6))) - (w' * (-1 / (x + 1) ^ 2)) / w (1 / (x + 1))) x := by
-  have hz : HasDerivAt (fun t : ℝ => 1 / (t + 1)) (-1 / (x + 1) ^ 2) x :=
-    ((hasDerivAt_const x (1 : ℝ)).fun_div ((hasDerivAt_id' x).add_const (1 : ℝ))
-      (by positivity)).congr_deriv (by ring)
+  have hz : HasDerivAt (fun t : ℝ => 1 / (t + 1)) (-1 / (x + 1) ^ 2) x := by
+    simpa using (((hasDerivAt_id' x).add_const (1 : ℝ)).const_div_pow hx1 (1 : ℝ) 1)
   have hc : HasDerivAt (fun t => w (1 / (t + 1))) (w' * (-1 / (x + 1) ^ 2)) x :=
     HasDerivAt.comp (h₂ := w) x hw hz
-  exact (hasDerivAt_rational_combination e q hx).fun_sub (hc.log hne)
+  unfold bracketSubBound
+  exact (hasDerivAt_rational_combination e q hx0 hx1).fun_sub (hc.log hne)
 
-private theorem bracketUpper_derivative_identity {x : ℝ} (hx : 0 < x) :
+private theorem bracketUpper_sub_upperBound_derivative_identity {x : ℝ} (hx : 0 < x) :
     (1 / (2 * (x + 1) ^ 2) + 1 / (6 * (x + 1) ^ 3) - 1 / (30 * (x + 1) ^ 5)) -
       (((-1 / 2 + (1 / (x + 1)) / 6 - (1 / (x + 1)) ^ 3 / 180) * (-1 / (x + 1) ^ 2)) / w2 (1 / (x +
           1))) -
@@ -190,27 +194,18 @@ private theorem hasDerivAt_w2 (z : ℝ) : HasDerivAt w2 (-1 / 2 + z / 6 - z ^ 3 
   simp (disch := fun_prop)
   ring
 
-private theorem hasDerivAt_bracketUpper {x : ℝ} (hx : 0 < x) :
+private theorem hasDerivAt_bracketUpper_sub_upperBound {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t => bracketUpper t - upperBound t)
       ((203215 + 1806072 * x + 7011015 * x ^ 2 + 15507080 * x ^ 3 + 21336405 * x ^ 4 +
     18654360 * x ^ 5 + 10086181 * x ^ 6 + 3068760 * x ^ 7 + 399480 * x ^ 8) /
       (720 * x ^ 6 * (x + 1) ^ 5 * p2 x)) x := by
-  have heq : (fun t => bracketUpper t - upperBound t) =
-      (fun t =>
-        (((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
-          1 / (120 * (t + 1) ^ 4) + 0 / (252 * (t + 1) ^ 6)) -
-        ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
-          97 / (720 * t ^ 5))) - Real.log (w2 (1 / (t + 1)))) := by
-    funext t
-    unfold bracketUpper upperBound lowerBound
-    ring
-  rw [heq]
-  refine (hasDerivAt_rational_combination_sub_log (e := 0) (q := 97) hx
+  rw [bracketUpper_sub_upperBound_eq]
+  refine (hasDerivAt_bracketSubBound (e := 0) (q := 97) hx.ne' (by positivity)
     (hasDerivAt_w2 (1 / (x + 1))) (w2_pos hx.le).ne').congr_deriv ?_
-  rw [← bracketUpper_derivative_identity hx]
+  rw [← bracketUpper_sub_upperBound_derivative_identity hx]
   ring
 
-private theorem bracketLower_derivative_identity {x : ℝ} (hx : 0 < x) :
+private theorem bracketLower_sub_lowerBound_derivative_identity {x : ℝ} (hx : 0 < x) :
     (1 / (2 * (x + 1) ^ 2) + 1 / (6 * (x + 1) ^ 3) - 1 / (30 * (x + 1) ^ 5) + 1 / (42 * (x + 1) ^
         7)) -
       (((-1 / 2 + (1 / (x + 1)) / 6 - (1 / (x + 1)) ^ 3 / 180 + (1 / (x + 1)) ^ 5 / 5040) * (-1 / (x
@@ -234,80 +229,58 @@ private theorem hasDerivAt_w3 (z : ℝ) : HasDerivAt w3 (-1 / 2 + z / 6 - z ^ 3 
     ring
   exact (hasDerivAt_w2 z).add hpow
 
-private theorem hasDerivAt_bracketLower {x : ℝ} (hx : 0 < x) :
+private theorem hasDerivAt_bracketLower_sub_lowerBound {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t => bracketLower t - lowerBound t)
       ((-(41516041 + 541694671 * x + 3239782371 * x ^ 2 + 11740823213 * x ^ 3 +
     28702590497 * x ^ 4 + 49842303783 * x ^ 5 + 63001042993 * x ^ 6 +
     58363076023 * x ^ 7 + 39297523314 * x ^ 8 + 18743293086 * x ^ 9 +
     6008274720 * x ^ 10 + 1162203840 * x ^ 11 + 102664800 * x ^ 12)) /
       (5040 * x ^ 5 * (x + 1) ^ 7 * p3 x)) x := by
-  have heq : (fun t => bracketLower t - lowerBound t) =
-      (fun t =>
-        (((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
-          1 / (120 * (t + 1) ^ 4) + (-1) / (252 * (t + 1) ^ 6)) -
-        ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
-          0 / (720 * t ^ 5))) - Real.log (w3 (1 / (t + 1)))) := by
-    funext t
-    unfold bracketLower lowerBound
-    ring
-  rw [heq]
-  refine (hasDerivAt_rational_combination_sub_log (e := (-1)) (q := 0) hx
-    (hasDerivAt_w3 (1 / (x + 1))) (w3_pos (1 / (x + 1))).ne').congr_deriv ?_
-  rw [← bracketLower_derivative_identity hx]
+  rw [bracketLower_sub_lowerBound_eq]
+  have hz : (1 : ℝ) / (x + 1) ≠ 0 := by positivity
+  have hw : w3 (1 / (x + 1)) ≠ 0 := by
+    simpa only [w3, w2] using
+      ((bernoulliKernel_pos _).trans (bernoulliKernel_lt_one_sub_div_add_sq_sub_add hz)).ne'
+  refine (hasDerivAt_bracketSubBound (e := (-1)) (q := 0) hx.ne' (by positivity)
+    (hasDerivAt_w3 (1 / (x + 1))) hw).congr_deriv ?_
+  rw [← bracketLower_sub_lowerBound_derivative_identity hx]
   ring
 
-private theorem tendsto_brackets :
+private theorem tendsto_bracket_sub_bounds :
     Tendsto (fun x => bracketUpper x - upperBound x) atTop (𝓝 0) ∧
       Tendsto (fun x => bracketLower x - lowerBound x) atTop (𝓝 0) := by
-  have term (c d : ℝ) (n : ℕ) (hn : n ≠ 0) (hd : 0 < d) {u : ℝ → ℝ}
+  have term (c d : ℝ) (n : ℕ) (hn : n ≠ 0) {u : ℝ → ℝ}
       (hu : Tendsto u atTop atTop) :
-      Tendsto (fun x => c / (d * u x ^ n)) atTop (𝓝 0) :=
-    (tendsto_const_nhds (x := c)).div_atTop ((hu.atTop_pow₀ hn).const_mul_atTop hd)
+      Tendsto (fun x => c / (d * u x ^ n)) atTop (𝓝 0) := by
+    simpa only [div_eq_mul_inv, mul_inv_rev, mul_comm, mul_left_comm, mul_assoc] using
+      (tendsto_const_nhds (x := c / d)).div_atTop (hu.atTop_pow₀ hn)
   have hx : Tendsto (fun x : ℝ => x) atTop atTop := tendsto_id
   have hy : Tendsto (fun x : ℝ => x + 1) atTop atTop :=
-    tendsto_atTop_mono (fun x : ℝ => le_add_of_nonneg_right zero_le_one) hx
+    tendsto_atTop_add_const_right _ 1 hx
   have hz : Tendsto (fun x : ℝ => 1 / (x + 1)) atTop (𝓝 0) := by
-    simpa using term 1 1 1 (by decide) (by norm_num) hy
+    simpa only [one_mul, one_div] using tendsto_mul_add_inv_atTop_nhds_zero 1 1 one_ne_zero
   have hlog (w : ℝ → ℝ) (hw : ContinuousAt w 0) (hw0 : w 0 = 1) :
       Tendsto (fun x : ℝ => Real.log (w (1 / (x + 1)))) atTop (𝓝 0) := by
     have h : Tendsto (fun x : ℝ => w (1 / (x + 1))) atTop (𝓝 (w 0)) :=
       hw.tendsto.comp hz
     rw [hw0] at h
     simpa using h.log (by norm_num)
-  have hl2 := hlog w2 (by unfold w2; fun_prop) (by norm_num [w2])
-  have hl3 := hlog w3 (by unfold w3 w2; fun_prop) (by norm_num [w3, w2])
   have u0 : Tendsto (fun x : ℝ => (-1) / (2 * (x + 1))) atTop (𝓝 0) := by
-    simpa using term (-1) 2 1 (by decide) (by norm_num) hy
-  have u1 := term (-1) 12 2 (by decide) (by norm_num) hy
-  have u2 := term 1 120 4 (by decide) (by norm_num) hy
-  have u3 := term (-1) 252 6 (by decide) (by norm_num) hy
-  have a0 := term (-1) 24 2 (by decide) (by norm_num) hx
-  have a1 := term 1 12 3 (by decide) (by norm_num) hx
-  have a2 := term (-337) 2880 4 (by decide) (by norm_num) hx
-  have a3 := term 97 720 5 (by decide) (by norm_num) hx
-  constructor
-  · have hU := (((u0.add u1).add u2).sub hl2).sub (((a0.add a1).add a2).add a3)
-    have hUpper : (fun t => bracketUpper t - upperBound t) =
-        (fun t : ℝ => (((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
-          1 / (120 * (t + 1) ^ 4)) - Real.log (w2 (1 / (t + 1)))) -
-          ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4) +
-            97 / (720 * t ^ 5))) := by
-      funext t
-      unfold bracketUpper upperBound lowerBound
-      ring
-    rw [hUpper]
-    simpa only [add_zero, sub_zero] using hU
-  · have hL := ((((u0.add u1).add u2).add u3).sub hl3).sub ((a0.add a1).add a2)
-    have hLower : (fun t => bracketLower t - lowerBound t) =
-        (fun t : ℝ => (((-1) / (2 * (t + 1)) + (-1) / (12 * (t + 1) ^ 2) +
-          1 / (120 * (t + 1) ^ 4) + (-1) / (252 * (t + 1) ^ 6)) -
-            Real.log (w3 (1 / (t + 1)))) -
-          ((-1) / (24 * t ^ 2) + 1 / (12 * t ^ 3) + (-337) / (2880 * t ^ 4))) := by
-      funext t
-      unfold bracketLower lowerBound
-      ring
-    rw [hLower]
-    simpa only [add_zero, sub_zero] using hL
+    simpa using term (-1) 2 1 (by decide) hy
+  have u1 := term (-1) 12 2 (by decide) hy
+  have u2 := term 1 120 4 (by decide) hy
+  have a0 := term (-1) 24 2 (by decide) hx
+  have a1 := term 1 12 3 (by decide) hx
+  have a2 := term (-337) 2880 4 (by decide) hx
+  have limit (e q : ℝ) (w : ℝ → ℝ) (hw : ContinuousAt w 0) (hw0 : w 0 = 1) :
+      Tendsto (bracketSubBound e q w) atTop (𝓝 0) := by
+    have hu := ((u0.add u1).add u2).add (term e 252 6 (by decide) hy)
+    have ha := ((a0.add a1).add a2).add (term q 720 5 (by decide) hx)
+    unfold bracketSubBound rationalCombination
+    simpa only [add_zero, sub_zero] using (hu.sub ha).sub (hlog w hw hw0)
+  rw [bracketUpper_sub_upperBound_eq, bracketLower_sub_lowerBound_eq]
+  exact ⟨limit 0 97 w2 (by unfold w2; fun_prop) (by norm_num [w2]),
+    limit (-1) 0 w3 (by unfold w3 w2; fun_prop) (by norm_num [w3, w2])⟩
 
 private theorem bounds_comparison {x : ℝ} (hx : 0 < x) :
     bracketUpper x < upperBound x ∧ lowerBound x < bracketLower x := by
@@ -316,9 +289,10 @@ private theorem bounds_comparison {x : ℝ} (hx : 0 < x) :
       refine lt_of_tendsto_atTop_of_hasDerivAt_neg
         (f := fun t => -(bracketUpper t - upperBound t))
         (fun y hy => by
-          exact (hasDerivAt_bracketUpper (hx.trans_le hy)).neg.continuousAt.continuousWithinAt)
-        (fun y hy => (hasDerivAt_bracketUpper (hx.trans hy)).neg)
-        (by simpa only [neg_zero] using tendsto_brackets.1.neg) (fun y hy => ?_)
+          have h := hasDerivAt_bracketUpper_sub_upperBound (hx.trans_le hy)
+          exact h.neg.continuousAt.continuousWithinAt)
+        (fun y hy => (hasDerivAt_bracketUpper_sub_upperBound (hx.trans hy)).neg)
+        (by simpa only [neg_zero] using tendsto_bracket_sub_bounds.1.neg) (fun y hy => ?_)
       have hy0 : 0 < y := hx.trans hy
       apply neg_neg_of_pos
       unfold p2
@@ -327,8 +301,11 @@ private theorem bounds_comparison {x : ℝ} (hx : 0 < x) :
   · have hL : 0 < bracketLower x - lowerBound x := by
       refine lt_of_tendsto_atTop_of_hasDerivAt_neg
         (f := fun t => bracketLower t - lowerBound t)
-        (fun y hy => (hasDerivAt_bracketLower (hx.trans_le hy)).continuousAt.continuousWithinAt)
-        (fun y hy => hasDerivAt_bracketLower (hx.trans hy)) tendsto_brackets.2
+        (fun y hy => by
+          have h := hasDerivAt_bracketLower_sub_lowerBound (hx.trans_le hy)
+          exact h.continuousAt.continuousWithinAt)
+        (fun y hy => hasDerivAt_bracketLower_sub_lowerBound (hx.trans hy))
+        tendsto_bracket_sub_bounds.2
         (fun y hy => ?_)
       have hy0 : 0 < y := hx.trans hy
       apply div_neg_of_neg_of_pos
