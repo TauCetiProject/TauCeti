@@ -25,6 +25,8 @@ families of unit vectors. Their entries lie in `[-1, 1]`, so the elliptope is co
 * `TauCeti.mem_elliptope_iff_exists_eq_gram`: the elliptope consists of the Gram matrices of
   families of unit vectors.
 * `TauCeti.isClosed_elliptope`, `TauCeti.isCompact_elliptope`: it is closed and compact.
+* `Matrix.isCompact_setOf_posSemidef_diag_mem`: more generally, the real or complex positive
+  semidefinite matrices whose diagonal entries lie in given compact sets form a compact set.
 
 ## References
 
@@ -74,11 +76,31 @@ theorem mem_elliptope_iff_exists_eq_gram [Fintype ι] {X : Matrix ι ι ℝ} :
   rw [gram_apply, real_inner_self_eq_norm_sq] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
-/-- The elliptope is compact: it is closed, and its entries lie in `[-1, 1]`. -/
-theorem isCompact_elliptope : IsCompact (elliptope ι) := by
-  have hK : IsCompact (Set.pi univ fun _ : ι ↦ Set.pi univ fun _ : ι ↦ Icc (-1 : ℝ) 1) :=
-    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc
-  refine hK.of_isClosed_subset isClosed_elliptope fun X hX i _ j _ ↦ abs_le.1 ?_
-  simpa using hX.1.norm_le_one_of_apply_self_eq_one (hX.2 i) (hX.2 j)
+open scoped ComplexOrder in
+/-- **Positive semidefinite matrices with bounded diagonal.** The real or complex positive
+semidefinite matrices whose diagonal entries lie in given compact sets form a compact set. The index
+type may be infinite. -/
+theorem _root_.Matrix.isCompact_setOf_posSemidef_diag_mem {𝕜 : Type*} [RCLike 𝕜] {B : ι → Set 𝕜}
+    (hB : ∀ i, IsCompact (B i)) :
+    IsCompact {M : Matrix ι ι 𝕜 | M.PosSemidef ∧ ∀ i, M i i ∈ B i} := by
+  choose D hD using fun i ↦ (hB i).isBounded.exists_norm_le
+  have hbox : IsCompact (Set.pi univ fun i : ι ↦ Set.pi univ fun j : ι ↦
+      Metric.closedBall (0 : 𝕜) √(|D i| * |D j|)) :=
+    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_closedBall _ _
+  refine hbox.of_isClosed_subset ?_ fun M hM i _ j _ ↦ ?_
+  · simp only [ofPred_and, ofPred_forall]
+    exact isClosed_setOfPred_posSemidef.inter <| isClosed_iInter fun i ↦
+      (hB i).isClosed.preimage (continuous_id.matrix_elem i i)
+  · have hle (i : ι) : RCLike.re (M i i) ≤ |D i| :=
+      (RCLike.re_le_norm _).trans ((hD i _ (hM.2 i)).trans (le_abs_self _))
+    rw [mem_closedBall_zero_iff]
+    refine Real.le_sqrt_of_sq_le ?_
+    rw [← RCLike.normSq_eq_def']
+    exact (hM.1.normSq_le i j).trans <|
+      mul_le_mul (hle i) (hle j) (RCLike.nonneg_iff.1 hM.1.diag_nonneg).1 (abs_nonneg _)
+
+/-- The elliptope is compact. -/
+theorem isCompact_elliptope : IsCompact (elliptope ι) :=
+  Matrix.isCompact_setOf_posSemidef_diag_mem fun _ ↦ isCompact_singleton
 
 end TauCeti
