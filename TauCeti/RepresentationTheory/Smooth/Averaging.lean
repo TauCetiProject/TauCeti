@@ -99,6 +99,9 @@ Bernstein's notes onto `V^U`.
   normalizes `C` (in particular when `C` is normal).
 * `Convex.smoothAverage_mem`: over a linearly ordered field, the average of a vector lies in every
   convex set containing its orbit.
+* `Representation.apply_eq_zero_of_apply_smoothAverage_eq_zero`: over a linearly ordered field, a
+  linear form which is nonnegative on the orbit of `v` and vanishes on the average of `v` vanishes
+  on `v`.
 
 ## References
 
@@ -655,3 +658,21 @@ theorem Convex.smoothAverage_mem {𝕜 K V : Type*} [Field 𝕜] [LinearOrder �
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
     ← Subgroup.index_eq_card]
   exact mul_inv_cancel₀ (hK.isUnit_index hH).ne_zero
+
+/-- **A linear form detects vectors through their average.** For a smooth representation of a
+compact group over a linearly ordered field, a linear form which is nonnegative on the orbit of `v`
+and vanishes on the average of `v` vanishes on `v`. -/
+theorem Representation.apply_eq_zero_of_apply_smoothAverage_eq_zero {𝕜 K V : Type*} [Field 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Group K] [TopologicalSpace K]
+    [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V] [Module 𝕜 V]
+    {σ : Representation 𝕜 K V} [IsSmooth σ] (hK : TauCeti.HasUnitProOrder 𝕜 K) {f : V →ₗ[𝕜] 𝕜}
+    {v : V} (hf : ∀ k, 0 ≤ f (σ k v)) (h : f (σ.smoothAverage hK v) = 0) : f v = 0 := by
+  have hH := IsSmooth.isOpen_stabilizer (ρ := σ) v
+  have := (σ.stabilizer v).quotient_finite_of_isOpen hH
+  have := Fintype.ofFinite (K ⧸ σ.stabilizer v)
+  rw [σ.smoothAverage_apply_of_le hK hH le_rfl, finsum_eq_sum_of_fintype, Ring.inverse_eq_inv',
+    map_smul, map_sum, smul_eq_zero_iff_right (inv_ne_zero (hK.isUnit_index hH).ne_zero),
+    Finset.sum_eq_zero_iff_of_nonneg fun q _ ↦ hf q.out] at h
+  -- The representative of the trivial coset fixes `v`.
+  have hout : ((1 : K) : K ⧸ σ.stabilizer v).out ∈ σ.stabilizer v := by simp
+  simpa [mem_stabilizer.mp hout] using h (1 : K) (Finset.mem_univ _)

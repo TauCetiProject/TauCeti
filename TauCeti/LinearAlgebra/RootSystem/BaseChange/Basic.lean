@@ -56,8 +56,9 @@ can be written on `κ → S` without tensor products, see
 * `RootPairing.baseChange_pairing`, `RootPairing.baseChange_coroot'_tmul`, and
   `RootPairing.baseChange_root'_tmul`: the pairings and root/coroot forms of the extension on pure
   tensors.
-* `RootPairing.flip_baseChange_coroot'`: the coroot functionals of the extension of the dual pairing
-  are the root functionals of the extension.
+* `RootPairing.toLinearMap_flip_baseChange_apply`, `RootPairing.flip_baseChange_root'` and
+  `RootPairing.flip_baseChange_coroot'`: extension of scalars is compatible with exchanging roots
+  and coroots.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
 * `RootPairing.tmul_mem_corootKer_flip_baseChange`: if every root kills a coweight `z`, every root
@@ -225,12 +226,35 @@ theorem baseChange_root'_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).root' i (a ⊗ₜ y) = a * algebraMap R S (P.root' i y) := by
   simp [root']
 
-/-- The coroot functionals of the extension of the dual pairing are the root functionals of the
-extension. -/
-theorem flip_baseChange_coroot' [Module.Free R M] [Module.Finite R M] (i : ι) :
-    (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i := by
-  ext y
+section Flip
+
+variable [Free R M] [Module.Finite R M]
+
+-- Not `@[simp]`: `simp` already rewrites the pairings of both extensions with
+-- `baseChange_toLinearMap`.
+/-- The pairing of the extension of `P.flip` is that of the extension of `P`, with the arguments
+exchanged. -/
+theorem toLinearMap_flip_baseChange_apply (m : S ⊗[R] M) (n : S ⊗[R] N) :
+    (P.flip.baseChange S).toLinearMap n m = (P.baseChange S).toLinearMap m n := by
+  simpa using (LinearMap.congr_fun₂ (P.toLinearMap.flip_baseChangePairing S) n m).symm
+
+/-- The roots of the extension of `P.flip` are the coroots of the extension of `P`, as linear
+forms. -/
+@[simp]
+theorem flip_baseChange_root' (i : ι) :
+    (P.flip.baseChange S).root' i = (P.baseChange S).coroot' i := by
+  ext
   simp [root']
+
+/-- The coroots of the extension of `P.flip` are the roots of the extension of `P`, as linear
+forms. -/
+@[simp]
+theorem flip_baseChange_coroot' (i : ι) :
+    (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i := by
+  ext
+  simp [root']
+
+end Flip
 
 /-- The Coxeter weights of the extension are those of `P`, mapped to `S`. -/
 @[simp]
