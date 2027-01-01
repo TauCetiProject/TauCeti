@@ -32,16 +32,16 @@ The conorm carries the divisor of a function `z` to the divisor of its image in 
 `F` the order function at `P'` is `e(P' ∣ P)` times the order function at `P`.  Hence it descends
 to a homomorphism of divisor class groups.
 
-For finite `F' / F`, the degree identity `[k' : k] · deg (Con D) = [F' : F] · deg D` is proved here
-from the fundamental identity `∑_{P' ∣ P} e(P' ∣ P) f(P' ∣ P) = [F' : F]`.  It therefore holds
-without a separability hypothesis when `F / k` is an algebraic function field; a second form assumes
-separability of `F' / F` and does not require the function-field hypothesis.  The identity is stated
-cross-multiplied, since the divisibility `[k' : k] ∣ [F' : F]` that turns it into
-`deg (Con D) = n(F'/F) · deg D` needs `F` and `k'` to be linearly disjoint over `k`; under that
-hypothesis the divided form is `degree_conorm`, with `n(F'/F)` the geometric degree of the
-extension.  Stichtenoth's Corollary 3.6.4 is the divided form for every algebraic extension of
-function fields over perfect exact constant fields, also if `[F' : F]` is infinite; only the case of
-finite `[F' : F]` is proved here.
+For finite `F' / F` and algebraic `k' / k`, the degree identity
+`[k' : k] · deg (Con D) = [F' : F] · deg D` is proved here from the fundamental identity
+`∑_{P' ∣ P} e(P' ∣ P) f(P' ∣ P) = [F' : F]`.  It therefore holds without a separability hypothesis
+when `F / k` is an algebraic function field; a second form assumes separability of `F' / F` and does
+not require the function-field hypothesis.  The identity is stated cross-multiplied, since the
+divisibility `[k' : k] ∣ [F' : F]` that turns it into `deg (Con D) = n(F'/F) · deg D` needs `F` and
+`k'` to be linearly disjoint over `k`; under that hypothesis the divided form is `degree_conorm`,
+with `n(F'/F)` the geometric degree of the extension.  Stichtenoth's Corollary 3.6.4 is the divided
+form for every algebraic extension of function fields over perfect exact constant fields, also if
+`[F' : F]` is infinite; only the case of finite `[F' : F]` is proved here.
 
 ## Main definitions
 
@@ -68,9 +68,10 @@ finite `[F' : F]` is proved here.
 * `TauCeti.Divisor.exists_le_conorm`: every divisor of `F' / k'` is bounded above by a conorm.
 * `TauCeti.Divisor.finrank_mul_degree_conorm`: **the degree of a conorm**,
   `[k' : k] · deg (Con D) = [F' : F] · deg D` for a finite extension `F' / F` of an algebraic
-  function field, without a separability hypothesis (Stichtenoth, Corollary 3.1.14).
+  function field with `k' / k` algebraic, without a separability hypothesis (Stichtenoth,
+  Corollary 3.1.14).
 * `TauCeti.Divisor.finrank_mul_degree_conorm_of_isSeparable`: the same identity for an arbitrary
-  lower field when `F' / F` is finite separable.
+  lower field when `F' / F` is finite separable and `k' / k` is algebraic.
 * `TauCeti.Divisor.degree_conorm`: the same identity divided through by `[k' : k]`, for `F` and
   `k'` linearly disjoint over `k`: `deg (Con D) = n(F'/F) · deg D` (Stichtenoth,
   Corollary 3.6.4, for finite `F' / F`).
@@ -315,8 +316,8 @@ variable [Algebra.IsIntegral k k']
 
 /-- **The degree of a conorm for a finite separable extension, cross-multiplied** (Stichtenoth,
 Corollary 3.1.14):
-`[k' : k] · deg (Con D) = [F' : F] · deg D`.  Nothing here is divided, so no divisibility is
-presupposed; dividing through by `[k' : k]` needs
+`[k' : k] · deg (Con D) = [F' : F] · deg D`, for `k' / k` algebraic.  Nothing here is divided, so no
+divisibility is presupposed; dividing through by `[k' : k]` needs
 `TauCeti.finrank_dvd_finrank_of_finrank_constantCompositum_eq`, and the divided identity is
 `TauCeti.Divisor.degree_conorm_of_isSeparable`.
 
@@ -330,7 +331,7 @@ theorem finrank_mul_degree_conorm_of_isSeparable [Algebra.IsSeparable F F'] (D :
     fun _ ↦ Set.Finite.mem_toFinset _
 
 /-- **The degree of a conorm, cross-multiplied** (Stichtenoth, Corollary 3.1.14): for an
-algebraic function field `F / k` and any finite extension `F' / F`,
+algebraic function field `F / k`, any finite extension `F' / F` and `k' / k` algebraic,
 `[k' : k] · deg (Con D) = [F' : F] · deg D`.  No separability or perfectness hypothesis is
 required.
 
@@ -370,8 +371,8 @@ multiplies degrees by `n(F'/F)`.
 This is Stichtenoth's Corollary 3.6.4 for finite `[F' : F]`.  His statement assumes perfect exact
 constant fields and also covers infinite algebraic `F' / F`, which the hypotheses here exclude.  The
 cross-multiplied `TauCeti.Divisor.finrank_mul_degree_conorm` (Corollary 3.1.14) is the form that
-holds without linear disjointness, and this is that identity divided through by `[k' : k]`.  No
-separability or perfectness hypothesis is required.
+holds without linear disjointness, for `k' / k` algebraic, and this is that identity divided through
+by `[k' : k]`.  No separability or perfectness hypothesis is required.
 
 The hypothesis `h` is supplied by
 `TauCeti.finrank_constantCompositum_eq_finrank_of_isSeparable` whenever `k' / k` is finite
