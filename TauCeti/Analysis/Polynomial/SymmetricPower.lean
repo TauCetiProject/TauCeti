@@ -44,6 +44,7 @@ Both halves are elementary, but neither is formal:
 
 * `Sym.continuous_coeffEquiv_comp_ofFn`: the coefficients depend continuously on an
   ordered tuple of roots.
+* `Sym.continuous_coeffEquiv`: they depend continuously on the unordered tuple.
 * `TauCeti.Polynomial.analyticAt_coeff_prod_X_sub_C` and
   `Sym.analyticAt_coeffEquiv_ofFn`: the same forward coefficient map is analytic over any
   nontrivially normed field.
@@ -270,6 +271,12 @@ theorem continuous_coeffEquiv_comp_ofFn :
   simp only [coeffEquiv_ofFn_apply]
   exact TauCeti.Polynomial.continuous_coeff_prod_X_sub_C Finset.univ i
 
+/-- The elementary symmetric chart is continuous: the coefficients of a monic polynomial depend
+continuously on the unordered tuple of its roots. -/
+@[continuity, fun_prop]
+theorem continuous_coeffEquiv : Continuous (coeffEquiv K n) :=
+  Sym.continuous_iff_comp_ofFn.2 continuous_coeffEquiv_comp_ofFn
+
 /-- **Cauchy's bound** on the symmetric power: the points of an unordered tuple are bounded by one
 more than the sup-norm of its elementary symmetric chart, because each of them is a root of the
 monic polynomial those coordinates present. -/
@@ -318,8 +325,7 @@ Continuity of the inverse is the classical continuity of the roots of a monic po
 coefficients; it comes from `Sym.isProperMap_coeffEquiv_comp_ofFn`, and hence from Cauchy's
 bound. -/
 noncomputable def coeffHomeomorph : Sym K n ≃ₜ (Fin n → K) :=
-  (coeffEquiv K n).toHomeomorphOfContinuousClosed
-    (Sym.continuous_iff_comp_ofFn.2 continuous_coeffEquiv_comp_ofFn) isClosedMap_coeffEquiv
+  (coeffEquiv K n).toHomeomorphOfContinuousClosed continuous_coeffEquiv isClosedMap_coeffEquiv
 
 /-- The chart homeomorphism is the chart equivalence. -/
 @[simp]
