@@ -46,6 +46,8 @@ to composing the maps over `X` which they give, up to homotopy
 * `TauCeti.MooreOverMap.ofTrack`: the identity of `D`, as a map over `X` between two homotopic maps.
 * `TauCeti.MooreOverMap.ofComp`: a map `φ` of parameter spaces, as a map over `X` from `θ₁ ∘ φ` to
   `θ₁`.
+* `TauCeti.MooreOverMap.ofCompEq`: a map `φ` of parameter spaces with `θ₁ ∘ φ = θ₀`, as a map over
+  `X` from `θ₀` to `θ₁`.
 * `TauCeti.MooreOverMap.Homotopic`: homotopic maps over `X`.
 * `TauCeti.MooreOverMap.pathMap`: the induced map of pulled-back based path fibrations.
 
@@ -168,12 +170,32 @@ theorem path_ofTrack {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) : (ofTrack H).
   ext1 d
   simp [ofTrack]
 
-/-- A map `φ` of parameter spaces as a map over `X` from `θ₁ ∘ φ` to `θ₁`, with constant paths. -/
-def ofComp (φ : C(D, D')) (θ₁ : C(D', X)) : MooreOverMap (θ₁.comp φ) θ₁ where
+/-- A map `φ` of parameter spaces with `θ₁ ∘ φ = θ₀` as a map over `X` from `θ₀` to `θ₁`, with
+constant paths. -/
+def ofCompEq (φ : C(D, D')) (h : θ₁.comp φ = θ₀) : MooreOverMap θ₀ θ₁ where
   toMap := φ
-  path := ⟨fun d ↦ MoorePath.refl (θ₁ (φ d)), by fun_prop⟩
+  path := ⟨fun d ↦ MoorePath.refl (θ₀ d), by fun_prop⟩
   source_path := by simp
-  target_path := by simp
+  target_path d := by simpa using (DFunLike.congr_fun h d).symm
+
+@[simp]
+theorem toMap_ofCompEq (φ : C(D, D')) (h : θ₁.comp φ = θ₀) : (ofCompEq φ h).toMap = φ := (rfl)
+
+@[simp]
+theorem path_ofCompEq (φ : C(D, D')) (h : θ₁.comp φ = θ₀) (d : D) :
+    (ofCompEq φ h).path d = MoorePath.refl (θ₀ d) := (rfl)
+
+/-- The map over `X` given by the identity of the parameter space is the identity. -/
+@[simp]
+theorem ofCompEq_id : ofCompEq (.id D) θ₀.comp_id = .id θ₀ := by
+  ext1
+  · simp
+  · ext1 d
+    simp
+
+/-- A map `φ` of parameter spaces as a map over `X` from `θ₁ ∘ φ` to `θ₁`, with constant paths. -/
+def ofComp (φ : C(D, D')) (θ₁ : C(D', X)) : MooreOverMap (θ₁.comp φ) θ₁ :=
+  ofCompEq φ rfl
 
 @[simp]
 theorem toMap_ofComp (φ : C(D, D')) (θ₁ : C(D', X)) : (ofComp φ θ₁).toMap = φ := (rfl)
@@ -184,19 +206,46 @@ theorem path_ofComp (φ : C(D, D')) (θ₁ : C(D', X)) (d : D) :
 
 /-- The identity of the parameter space is the identity map over `X`. -/
 @[simp]
-theorem ofComp_id (θ₀ : C(D, X)) : ofComp (.id D) θ₀ = .id θ₀ := by
+theorem ofComp_id (θ₀ : C(D, X)) : ofComp (.id D) θ₀ = .id θ₀ :=
+  ofCompEq_id
+
+/-- Maps over `X` with constant paths compose to the map given by the composite of the maps of
+parameter spaces. -/
+theorem ofCompEq_comp_ofCompEq {φ : C(D, D')} {ψ : C(D', D'')} (h : θ₁.comp φ = θ₀)
+    (h' : θ₂.comp ψ = θ₁) :
+    (ofCompEq ψ h').comp (ofCompEq φ h) =
+      ofCompEq (ψ.comp φ) (by rw [← ContinuousMap.comp_assoc, h', h]) := by
+  ext1
+  · simp
+  · ext1 d
+    simp [← DFunLike.congr_fun h d]
+
+/-- A composite of maps of parameter spaces is the composite of the maps over `X`. -/
+theorem ofComp_comp (φ : C(D, D')) (ψ : C(D', D'')) (θ₂ : C(D'', X)) :
+    (ofComp ψ θ₂).comp (ofComp φ (θ₂.comp ψ)) = ofComp (ψ.comp φ) θ₂ :=
+  ofCompEq_comp_ofCompEq _ _
+
+/-- Following the tracks of a homotopy `H` to `θ₁ ∘ φ` and then applying a map `ψ` with
+`θ₂ ∘ ψ = θ₁` is following the tracks of `H` and applying `ψ ∘ φ`. -/
+theorem ofCompEq_comp_ofHomotopy {φ : C(D, D')} {ψ : C(D', D'')} (h : θ₂.comp ψ = θ₁)
+    (H : θ₀.Homotopy (θ₁.comp φ)) :
+    (ofCompEq ψ h).comp (ofHomotopy φ H) =
+      ofHomotopy (ψ.comp φ) (H.cast rfl (by rw [← ContinuousMap.comp_assoc, h])) := by
   ext1
   · simp
   · ext1 d
     simp
 
-/-- A composite of maps of parameter spaces is the composite of the maps over `X`. -/
-theorem ofComp_comp (φ : C(D, D')) (ψ : C(D', D'')) (θ₂ : C(D'', X)) :
-    (ofComp ψ θ₂).comp (ofComp φ (θ₂.comp ψ)) = ofComp (ψ.comp φ) θ₂ := by
+/-- Applying a map `φ` with `θ₁ ∘ φ = θ₀`, and then a map `ψ` along the tracks of a homotopy `H`, is
+applying `ψ ∘ φ` along the tracks of `H ∘ φ`. -/
+theorem ofHomotopy_comp_ofCompEq {φ : C(D, D')} {ψ : C(D', D'')} (h : θ₁.comp φ = θ₀)
+    (H : θ₁.Homotopy (θ₂.comp ψ)) :
+    (ofHomotopy ψ H).comp (ofCompEq φ h) =
+      ofHomotopy (ψ.comp φ) ((H.compContinuousMap φ).cast h (ContinuousMap.comp_assoc ..)) := by
   ext1
   · simp
   · ext1 d
-    simp
+    simp [← DFunLike.congr_fun h d]
 
 /-- The map over `X` given by `φ` and a homotopy `H` from `θ₀` to `θ₁ ∘ φ` follows the tracks of `H`
 and then applies `φ`. -/
@@ -376,6 +425,20 @@ theorem homotopic_ofComp_comp_ofTrack {φ φ' : C(D, D')} (G : φ.Homotopy φ') 
       by simp, fun z ↦ ?_⟩, fun d ↦ ⟨by simp, ?_⟩, fun d ↦ ⟨by simp, by simp⟩⟩
   · simp [K, -unitInterval.coe_symm_eq, Set.projIcc_val]
   · simpa using (K.mooreTrack d).truncate_length
+
+/-- **Homotopies over `X` from a homotopy of maps of parameter spaces**: let `G` be a homotopy from
+`φ` to `φ'`, and suppose that `θ₁ ∘ φ = θ₀`. Then applying `φ'` along the images under `θ₁` of the
+tracks of `G` is homotopic to applying `φ` with constant paths. The images of the tracks are given
+as the tracks of any homotopy `H` with values `θ₁ ∘ G`. -/
+theorem homotopic_ofHomotopy_ofCompEq {φ φ' : C(D, D')} (G : φ.Homotopy φ') (h : θ₁.comp φ = θ₀)
+    (H : θ₀.Homotopy (θ₁.comp φ')) (hH : ∀ x, H x = θ₁ (G x)) :
+    (ofHomotopy φ' H).Homotopic (ofCompEq φ h) := by
+  subst h
+  obtain rfl : H = (ContinuousMap.Homotopy.refl θ₁).comp G := by
+    ext x
+    simpa using hH x
+  rw [← ofComp_comp_ofTrack]
+  exact homotopic_ofComp_comp_ofTrack G θ₁
 
 /-- Homotopic maps over `X` up to Moore paths induce maps of pulled-back based path fibrations which
 are homotopic through maps commuting with the Moore loops at the base point. -/

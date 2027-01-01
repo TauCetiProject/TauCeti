@@ -71,6 +71,8 @@ carriers (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.precompose`).
 
 * `TauCeti.Manifold.cyclicDiscreteEnergy_cyclicDistanceCutSampleBrokenGeodesicHomotopy_le`: the
   energy does not increase along the slide.
+* `TauCeti.Manifold.succ_mul_cyclicDiscreteEnergy_sample_brokenGeodesicLoop_le`: sampling a broken
+  geodesic does not raise the energy per unit of period.
 * `TauCeti.Manifold.isCoherentCompactApprox_cyclicDiscreteEnergyCocone`: the energy carriers
   approximate the free loop space coherently on compact sets.
 * `TauCeti.Manifold.isWeakHomotopyEquivalence_desc_cyclicDiscreteEnergyCocone`,
@@ -163,6 +165,31 @@ theorem cyclicDiscreteEnergy_cyclicDistanceCutSampleBrokenGeodesicHomotopy_le {n
     _ ≤ 1 / 2 * ((1 - s) * ∑ i, d i ^ 2 + s * ∑ i, d i ^ 2) := by gcongr
     _ = cyclicDiscreteEnergy 1 q.val := by rw [hE]; ring
 
+/-- **Sampling a broken geodesic does not raise the energy per unit of period.** The energy for unit
+steps of the `m + 1` equally spaced samples of the closed broken geodesic through a tuple `q` with
+`n + 1` edges shorter than `r` is at most `(n + 1) / (m + 1)` times the energy of `q`. -/
+theorem succ_mul_cyclicDiscreteEnergy_sample_brokenGeodesicLoop_le {n : ℕ} (q : Fin (n + 1) → M)
+    (h : ∀ i, dist (q i) (q (i - 1)) < r) (m : ℕ) :
+    ((m : ℝ) + 1) *
+        cyclicDiscreteEnergy 1 ((brokenGeodesicLoop hr n q h).toMoorePath.sample (m + 1)) ≤
+      ((n : ℝ) + 1) * cyclicDiscreteEnergy 1 q := by
+  have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  set L : ℝ := ∑ i, dist (q i) (q (i - 1))
+  -- The tuple lies in the distance cut whose cut-offs are its own edges.
+  have hmem := sample_cyclicDistanceCutBrokenGeodesic_mem_cyclicDistanceCut hr h
+    (δ' := fun _ : Fin (m + 1) ↦ L / (m + 1)) (fun _ ↦ by
+      push_cast
+      rw [mul_div_cancel₀ _ hm.ne']) ⟨q, mem_cyclicDistanceCut.2 fun _ ↦ le_rfl⟩
+  rw [cyclicDistanceCutBrokenGeodesic_apply] at hmem
+  have hE := cyclicDiscreteEnergy_le_of_mem_cyclicDistanceCut (τ := 1) (fun _ ↦ zero_le_one) hmem
+  have hCS := sq_sum_dist_le_cyclicDiscreteEnergy (τ := 1) (fun _ ↦ one_pos) q
+  simp only [Pi.one_apply, div_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, mul_one] at hE hCS
+  push_cast at hE hCS
+  calc _ ≤ ((m : ℝ) + 1) * (1 / 2 * (((m : ℝ) + 1) * (L / (m + 1)) ^ 2)) := by gcongr
+    _ = L ^ 2 / 2 := by field_simp
+    _ ≤ _ := by linarith
+
 variable {c : ℝ}
 
 /-- **Fine samples have small energy.** For `(n + 1)² < m + 1`, the `m + 1` equally spaced samples
@@ -175,20 +202,18 @@ theorem sample_cyclicDistanceCutBrokenGeodesic_mem_cyclicDiscreteEnergyStrictSub
       cyclicDiscreteEnergyStrictSublevel 1 c := by
   have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
   have hnm' : ((n : ℝ) + 1) ^ 2 < (m : ℝ) + 1 := by exact_mod_cast hnm
-  have hmem := sample_cyclicDistanceCutBrokenGeodesic_mem_cyclicDistanceCut hr (fun _ ↦ hc)
-    (δ' := fun _ : Fin (m + 1) ↦ ((n : ℝ) + 1) * √(2 * c) / (m + 1)) (fun _ ↦ by
-      push_cast
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-        mul_div_cancel₀ _ hm.ne']
-      push_cast
-      exact le_rfl) q
-  rw [mem_cyclicDiscreteEnergyStrictSublevel]
-  refine (cyclicDiscreteEnergy_le_of_mem_cyclicDistanceCut (fun _ ↦ zero_le_one) hmem).trans_lt ?_
-  simp only [div_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    div_pow, mul_pow, Real.sq_sqrt (show 0 ≤ 2 * c by positivity)]
-  push_cast
-  calc _ = ((n : ℝ) + 1) ^ 2 * c / (m + 1) := by field_simp
-    _ < c := by rw [div_lt_iff₀ hm, mul_comm c]; gcongr
+  have hq := cyclicDiscreteEnergy_le_of_mem_cyclicDistanceCut (τ := 1) (fun _ ↦ zero_le_one)
+    q.property
+  simp only [Pi.one_apply, div_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, Real.sq_sqrt (show 0 ≤ 2 * c by positivity)] at hq
+  push_cast at hq
+  rw [mem_cyclicDiscreteEnergyStrictSublevel, cyclicDistanceCutBrokenGeodesic_apply,
+    ← mul_lt_mul_iff_right₀ hm]
+  calc _ ≤ ((n : ℝ) + 1) * cyclicDiscreteEnergy 1 q.val :=
+        succ_mul_cyclicDiscreteEnergy_sample_brokenGeodesicLoop_le hr _ _ m
+    _ ≤ ((n : ℝ) + 1) * (1 / 2 * (((n : ℝ) + 1) * (2 * c))) := by gcongr
+    _ = ((n : ℝ) + 1) ^ 2 * c := by ring
+    _ < _ := by gcongr
 
 /-! ### The cocone of broken geodesics over the energy carriers -/
 
@@ -214,6 +239,22 @@ theorem cyclicDiscreteEnergyCocone_ι_app_hom_apply (hc : √(2 * c) < r) (n : �
   (cyclicDistanceCutBrokenGeodesic_apply hr (δ := fun _ ↦ √(2 * c)) (fun _ ↦ hc) _).trans <| by
     congr 1
     exact coe_cyclicDiscreteEnergyToDistanceCut_app_apply _ _ _ _ _
+
+/-- **The cocones of broken geodesics for different radii and cut-offs agree**: a tuple which lies
+in the energy carriers of both cut-offs has the same closed broken geodesic for both. -/
+theorem cyclicDiscreteEnergyCocone_ι_app_hom_eq (hc : √(2 * c) < r) {r' : ℝ}
+    (hr' : ∀ q : M, IsNormalDomain I M q (ball 0 r')) {c' : ℝ} (hc' : √(2 * c') < r') {n : ℕ}
+    {q : Fin (n + 1) → M} (h : q ∈ cyclicDiscreteEnergyStrictSublevel 1 c)
+    (h' : q ∈ cyclicDiscreteEnergyStrictSublevel 1 c') :
+    ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom ⟨q, h⟩ =
+      ((cyclicDiscreteEnergyCocone hr' hc').ι.app n).hom ⟨q, h'⟩ := by
+  have hd {b : ℝ} (hb : q ∈ cyclicDiscreteEnergyStrictSublevel 1 b) (i : Fin (n + 1)) :
+      dist (q i) (q (i - 1)) ≤ √(2 * b) :=
+    mem_cyclicDistanceCut.1
+      (cyclicDiscreteEnergyStrictSublevel_one_subset_cyclicDistanceCut b hb) i
+  rw [cyclicDiscreteEnergyCocone_ι_app_hom_apply hr hc n ⟨q, h⟩ fun i ↦ (hd h i).trans_lt hc,
+    cyclicDiscreteEnergyCocone_ι_app_hom_apply hr' hc' n ⟨q, h'⟩ fun i ↦ (hd h' i).trans_lt hc']
+  exact brokenGeodesicLoop_eq_brokenGeodesicLoop hr hr' n q _ _
 
 /-- **Repeating the base vertex does not change the broken geodesic**: the leg of the cocone at the
 stage `n + 1` at `(q₀, q₀, q₁, …, qₙ)` is the leg at the stage `n` at `(q₀, …, qₙ)`. -/

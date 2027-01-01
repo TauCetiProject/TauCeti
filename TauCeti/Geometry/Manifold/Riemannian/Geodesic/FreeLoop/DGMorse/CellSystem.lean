@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Interleaving
 
 /-!
 # DG Morse homology of the free loop space over every commutative ring
@@ -22,7 +23,7 @@ an arbitrary commutative ring, such as `ℤ`, as the direct limit
 
 `HMₚ(𝓛M; 𝓕) = colimₙ HMₚ(Wₙ; 𝓕)`,
 
-and proves that, for a fixed cut-off, it does not depend on the other choices.
+and proves that it depends neither on the cut-off nor on the other choices.
 
 The direct limit in `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit`
 uses maps between the stages which count continuation trajectories. Such counts are available for
@@ -42,6 +43,15 @@ in the DG local system (`TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunc
 induced by the direct maps of the identities of the regions, and these isomorphisms are compatible
 with each other: the one from a system to itself is the identity, and they compose.
 
+For two cut-offs `c ≤ c'`, which may belong to different normal radii, the inclusions of the regions
+for `c` in those for `c'` induce an isomorphism between the DG Morse homologies, natural in the DG
+local system (`TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorIsoOfLE`). The inclusions
+are not homotopy equivalences, but the two sequences of regions are interleaved over `𝓛M`: finely
+sampled, the broken geodesics of energy less than `c'` become broken geodesics of energy less than
+`c` with more vertices (`TauCeti.Manifold.exists_homotopic_iterate_freeLoopRegionInclusion`). So the
+homology depends only on the Riemannian manifold, the loop `γ₀` and the DG local system
+(`TauCeti.Manifold.FreeLoopDGMorseCellSystem.nonempty_homologyFunctor_iso`).
+
 The direct limit and these isomorphisms are the constructions of
 `TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit` for an arbitrary
 sequence of regions. The universal property, the description of the elements and the invariance
@@ -53,12 +63,12 @@ When `1` is the only unit of the ring, the homology is that of the DG Morse syst
 cited above (`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`), by the
 comparison for arbitrary sequences of regions
 (`TauCeti.DGMorseRegionDatum.CellChains.directSystemLimitIso`). So the homology of these does not
-depend on the DG Morse data either
+depend on the cut-off and the DG Morse data either
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.nonempty_homologyFunctor_iso`).
 
-The independence of the cut-off, and the comparison with the homology of spaces over `𝓛M` when the
-ring has other units than `1`, are not proved here. When `1` is the only unit, the latter is proved
-for DG Morse systems in
+The independence of the Riemannian metric, and the comparison with the homology of spaces over `𝓛M`
+when the ring has other units than `1`, are not proved here. When `1` is the only unit, the latter
+is proved for DG Morse systems in
 `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit.Fibration`.
 
 ## Main definitions
@@ -70,7 +80,10 @@ for DG Morse systems in
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem.toHomology`: the map to it from the DG Morse homology
   of a finite approximation.
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorIso`: the isomorphism between the DG
-  Morse homologies of two systems.
+  Morse homologies of two systems with the same cut-off.
+* `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorMapOfLE`,
+  `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorIsoOfLE`: the map raising the cut-off,
+  and the isomorphism it gives.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.toCellSystem`: the cell system of a DG Morse system, over
   a ring whose only unit is `1`.
 
@@ -79,6 +92,9 @@ for DG Morse systems in
 * `TauCeti.Manifold.exists_freeLoopDGMorseCellSystem`,
   `TauCeti.Manifold.exists_nonempty_freeLoopDGMorseCellSystem`: existence over every commutative
   ring.
+* `TauCeti.Manifold.FreeLoopDGMorseCellSystem.isIso_homologyFunctorMapOfLE`,
+  `TauCeti.Manifold.FreeLoopDGMorseCellSystem.nonempty_homologyFunctor_iso`: independence of the
+  cut-off.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`: comparison with the direct
   limit along counts of continuation trajectories.
 
@@ -166,6 +182,91 @@ map of the identity
 abbrev homologyFunctorIso (p : ℤ) : S.homologyFunctor.{uM} p ≅ S'.homologyFunctor p :=
   directLimitHomologyIso S.cellChains S'.cellChains S.isSublevelRegion S'.isSublevelRegion _ (-p)
 
+/-! ### Independence of the cut-off -/
+
+section Cutoff
+
+variable {r' r'' : ℝ} {hr' : ∀ q : M, IsNormalDomain I M q (ball 0 r')}
+  {hr'' : ∀ q : M, IsNormalDomain I M q (ball 0 r'')} {c' c'' : ℝ} {hc' : √(2 * c') < r'}
+  {hc'' : √(2 * c'') < r''} (T : FreeLoopDGMorseCellSystem hr' hc' γ₀ k)
+  (U : FreeLoopDGMorseCellSystem hr'' hc'' γ₀ k)
+
+open scoped Classical in
+/-- **Raising the cut-off**: the map, natural in the DG local system, from the DG Morse homology for
+a cut-off `c` to the one for a cut-off `c' ≥ c`, induced by the inclusions of the regions
+(`TauCeti.Manifold.freeLoopRegionInclusion`). The normal radii may be different. It is an
+isomorphism (`isIso_homologyFunctorMapOfLE`). -/
+def homologyFunctorMapOfLE (hcc' : c ≤ c') (p : ℤ) :
+    S.homologyFunctor.{uM} p ⟶ T.homologyFunctor p :=
+  directLimitHomologyMap S.cellChains T.cellChains S.isSublevelRegion T.isSublevelRegion
+    (fun n ↦ freeLoopRegionInclusion hr hc hr' hc' hcc' n (pathComponent γ₀))
+    (fun n ↦ freeLoopRegionInclusion_comp_repeatFirstVertex_homotopic hr hc hr' hc' hcc' n _) (-p)
+
+open scoped Classical in
+/-- On the finite approximations, the map raising the cut-off is the direct map of the inclusion of
+the regions. -/
+@[reassoc (attr := simp)]
+theorem toHomology_comp_homologyFunctorMapOfLE (hcc' : c ≤ c') (n : ℕ) (p : ℤ) :
+    S.toHomology.{uM} n p ≫ S.homologyFunctorMapOfLE T hcc' p =
+      (S.cellChains n).directHomologyMap (T.cellChains n) (T.isSublevelRegion n)
+        (freeLoopRegionInclusion hr hc hr' hc' hcc' n (pathComponent γ₀)) (-p) ≫
+          T.toHomology n p :=
+  toDirectLimitHomology_comp_map ..
+
+open scoped Classical in
+/-- For equal cut-offs, the map raising the cut-off is the isomorphism for two choices of DG Morse
+data. -/
+theorem homologyFunctorMapOfLE_refl (p : ℤ) :
+    S.homologyFunctorMapOfLE.{uM} S' le_rfl p = (S.homologyFunctorIso S' p).hom :=
+  directLimitHomology_hom_ext fun n ↦ by
+    rw [toHomology_comp_homologyFunctorMapOfLE, toDirectLimitHomology_comp_iso_hom,
+      freeLoopRegionInclusion_self]
+
+open scoped Classical in
+/-- The maps raising the cut-off compose. -/
+@[reassoc]
+theorem homologyFunctorMapOfLE_comp (hcc' : c ≤ c') (hcc'' : c' ≤ c'') (p : ℤ) :
+    S.homologyFunctorMapOfLE.{uM} T hcc' p ≫ T.homologyFunctorMapOfLE U hcc'' p =
+      S.homologyFunctorMapOfLE U (hcc'.trans hcc'') p :=
+  directLimitHomology_hom_ext fun n ↦ by
+    rw [toHomology_comp_homologyFunctorMapOfLE_assoc, toHomology_comp_homologyFunctorMapOfLE,
+      toHomology_comp_homologyFunctorMapOfLE, directHomologyMap_comp_assoc,
+      freeLoopRegionInclusion_comp_freeLoopRegionInclusion]
+
+open scoped Classical in
+/-- **Raising the cut-off does not change the DG Morse homology**, for every DG local system over
+every commutative ring: the sequences of regions for the two cut-offs are interleaved over the free
+loop space (`TauCeti.Manifold.exists_homotopic_iterate_freeLoopRegionInclusion`). -/
+instance isIso_homologyFunctorMapOfLE (hcc' : c ≤ c') (p : ℤ) :
+    IsIso (S.homologyFunctorMapOfLE.{uM} T hcc' p) :=
+  isIso_directLimitHomologyMap_of_interleaving _ _ _ _ _ _
+    (exists_homotopic_iterate_freeLoopRegionInclusion hr hc hr' hc' hcc' S.cutoff_pos
+      fun _ hγ ↦ (pathComponent_congr hγ).subset) _
+
+/-- **The DG Morse homology of the free loop space does not depend on the energy cut-off**: for
+`c ≤ c'`, the isomorphism, natural in the DG local system, between the DG Morse homologies of two DG
+Morse cell systems with cut-offs `c` and `c'`, induced by the inclusions of the regions. The normal
+radii, the DG Morse data and the cell chains may all be different. -/
+def homologyFunctorIsoOfLE (hcc' : c ≤ c') (p : ℤ) :
+    S.homologyFunctor.{uM} p ≅ T.homologyFunctor p :=
+  asIso (S.homologyFunctorMapOfLE T hcc' p)
+
+@[simp]
+theorem homologyFunctorIsoOfLE_hom (hcc' : c ≤ c') (p : ℤ) :
+    (S.homologyFunctorIsoOfLE.{uM} T hcc' p).hom = S.homologyFunctorMapOfLE T hcc' p :=
+  (rfl)
+
+/-- **The DG Morse homology of the free loop space depends only on the Riemannian manifold, the base
+loop and the DG local system**: any two DG Morse cell systems at the same base loop, for arbitrary
+normal radii and energy cut-offs, have isomorphic DG Morse homologies, naturally in the DG local
+system, over every commutative ring. -/
+theorem nonempty_homologyFunctor_iso (p : ℤ) :
+    Nonempty (S.homologyFunctor.{uM} p ≅ T.homologyFunctor p) :=
+  (le_total c c').elim (fun h ↦ ⟨S.homologyFunctorIsoOfLE T h p⟩)
+    fun h ↦ ⟨(T.homologyFunctorIsoOfLE S h p).symm⟩
+
+end Cutoff
+
 end FreeLoopDGMorseCellSystem
 
 /-! ### Comparison with counts of continuation trajectories -/
@@ -216,19 +317,15 @@ theorem toHomology_comp_homologyFunctorIsoCellSystem_inv (n : ℕ) (p : ℤ) :
   rw [toHomology_eq_toDirectLimitFunctor]
   exact toDirectLimitHomology_comp_directSystemLimitIso_inv ..
 
-/-- **The DG Morse homology of a DG Morse system depends only on its cut-off**, over a ring whose
-only unit is `1`: two DG Morse systems with the same cut-off, and with arbitrary DG Morse data and
-direct map data, have isomorphic DG Morse homologies, naturally in the DG local system. -/
-theorem nonempty_homologyFunctor_iso {S S' : FreeLoopDGMorseSystem hr k γ₀}
-    (h : S.cutoff = S'.cutoff) (p : ℤ) :
+/-- **The DG Morse homology of a DG Morse system does not depend on the system**, over a ring whose
+only unit is `1`: two DG Morse systems at the same base loop, with arbitrary normal radii, cut-offs,
+DG Morse data and direct map data, have isomorphic DG Morse homologies, naturally in the DG local
+system. -/
+theorem nonempty_homologyFunctor_iso {r' : ℝ} {hr' : ∀ q : M, IsNormalDomain I M q (ball 0 r')}
+    (S' : FreeLoopDGMorseSystem hr' k γ₀) (p : ℤ) :
     Nonempty (S.homologyFunctor.{uM} p ≅ S'.homologyFunctor p) := by
-  suffices H : ∀ {c c' : ℝ} (hc : √(2 * c) < r) (hc' : √(2 * c') < r) (_ : c = c')
-      (T : FreeLoopDGMorseCellSystem hr hc γ₀ k) (T' : FreeLoopDGMorseCellSystem hr hc' γ₀ k),
-      Nonempty (T.homologyFunctor.{uM} p ≅ T'.homologyFunctor p) by
-    obtain ⟨e⟩ := H _ _ h S.toCellSystem S'.toCellSystem
-    exact ⟨S.homologyFunctorIsoCellSystem p ≪≫ e ≪≫ (S'.homologyFunctorIsoCellSystem p).symm⟩
-  rintro c _ hc _ rfl T T'
-  exact ⟨T.homologyFunctorIso T' p⟩
+  obtain ⟨e⟩ := S.toCellSystem.nonempty_homologyFunctor_iso S'.toCellSystem p
+  exact ⟨S.homologyFunctorIsoCellSystem p ≪≫ e ≪≫ (S'.homologyFunctorIsoCellSystem p).symm⟩
 
 end FreeLoopDGMorseSystem
 
