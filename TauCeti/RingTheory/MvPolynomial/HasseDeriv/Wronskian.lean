@@ -179,7 +179,7 @@ theorem exists_genWronskian_ne_zero {K : Type*} [Field K] [CharZero K]
     ∃ D : Fin m → σ →₀ ℕ, (∀ k, (D k).degree ≤ k) ∧ genWronskian D f ≠ 0 := by
   classical
   -- Carry the family to one variable by a Kronecker substitution separating its exponents.
-  obtain ⟨e, he⟩ := exists_injOn_weight (univ.biUnion fun l ↦ (f l).support)
+  obtain ⟨e, -, he⟩ := exists_injOn_weight (univ.biUnion fun l ↦ (f l).support)
   set g : Fin m → Polynomial K := fun l ↦ aeval (fun s ↦ (Polynomial.X : Polynomial K) ^ e s) (f l)
   have hg : LinearIndependent K g := linearIndependent_aeval_X_pow he
     (fun l ν hν ↦ mem_biUnion.mpr ⟨l, mem_univ l, hν⟩) hf

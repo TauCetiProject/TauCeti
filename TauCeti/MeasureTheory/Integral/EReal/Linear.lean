@@ -36,6 +36,8 @@ set: otherwise both integrals would be `⊥`.
   a difference of almost everywhere measurable functions, under the conditions above;
 * `MeasureTheory.erealIntegral_add_of_ne_bot`: the integral of a sum of almost everywhere measurable
   functions when neither integral is `⊥`;
+* `MeasureTheory.le_erealIntegral_add`: the sum of the integrals is at most the integral of the sum,
+  without conditions on the integrals;
 * `MeasureTheory.EIntegrable.add`, `MeasureTheory.EIntegrable.sub`: sums and differences of
   `EIntegrable` functions are `EIntegrable` if no indeterminate form appears in the integrals;
 * `MeasureTheory.erealIntegral_coe_mul`: the integral of a real multiple of a function with a
@@ -147,6 +149,18 @@ theorem erealIntegral_add_of_ne_bot (hf : AEMeasurable f μ) (hg : AEMeasurable 
     erealIntegral μ (fun x ↦ f x + g x) = erealIntegral μ f + erealIntegral μ g :=
   erealIntegral_add hf hg (.inl (eintegrable_of_erealIntegral_ne_bot hf hf_bot)) (.inl hf_bot)
     (.inr hg_bot)
+
+/-- **Superadditivity of the integral.** For almost everywhere measurable `f` and `g`, the sum of
+the integrals is at most the integral of `f + g`, whatever the two integrals are: if one of them is
+`⊥`, then so is their sum. The inequality may be strict: if both parts of a real function `f` have
+infinite integral, then the integrals of `f` and `-f` are `⊥`, and that of `f + -f` is `0`. -/
+theorem le_erealIntegral_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    erealIntegral μ f + erealIntegral μ g ≤ erealIntegral μ (fun x ↦ f x + g x) := by
+  by_cases hf_bot : erealIntegral μ f = ⊥
+  · simp [hf_bot]
+  by_cases hg_bot : erealIntegral μ g = ⊥
+  · simp [hg_bot]
+  exact (erealIntegral_add_of_ne_bot hf hg hf_bot hg_bot).ge
 
 /-- For almost everywhere measurable `f` and `g`, the integral of `f + g` is the sum of the
 integrals if the integral of `g` is finite, whatever the integral of `f` is. -/

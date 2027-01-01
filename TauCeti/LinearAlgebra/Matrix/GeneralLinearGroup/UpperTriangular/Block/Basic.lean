@@ -46,6 +46,8 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
+* `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: every element of the Levi subgroup is
+  block diagonal with invertible blocks.
 * `TauCeti.BlockTriangularGroup.reindex`: the isomorphism of block triangular groups given by a
   relabelling of the indices.
 * `TauCeti.BlockTriangularGroup.det_diagBlock_inclusion`: for a monotone ranking, the determinants
@@ -227,6 +229,13 @@ theorem diagBlocks_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
     diagBlocks R b (blockDiagonalHom R b g) = g := by
   rw [← leviSubgroupMulEquiv_leviProjection, blockDiagonalHom_def, MonoidHom.comp_apply,
     leviProjection_inclusion, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
+
+/-- **Every element of the Levi subgroup is block diagonal with invertible blocks**: the
+homomorphism from `∏ₐ GL {i // b i = a} R` to the Levi subgroup that sends a family of blocks to the
+block diagonal matrix is surjective. -/
+theorem _root_.TauCeti.leviProjection_comp_blockDiagonalHom_surjective :
+    Function.Surjective ((leviProjection b R).comp (blockDiagonalHom R b)) := fun g ↦
+  ⟨leviSubgroupMulEquiv R b g, by simp [blockDiagonalHom_def]⟩
 
 /-- The diagonal blocks of the invertible block triangular matrices are arbitrary. -/
 theorem diagBlocks_surjective : Function.Surjective (diagBlocks R b) :=

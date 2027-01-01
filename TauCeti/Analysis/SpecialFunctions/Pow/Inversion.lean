@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -21,6 +21,7 @@ plane, the derivative of `w ↦ w^s u(w⁻¹)` follows from the chain rule.
 
 ## Main results
 
+* `Complex.one_add_ofReal_div_cpow` splits `(1 + x/z)^s` for real `x` and `z` in the slit plane.
 * `Complex.one_sub_inv_cpow`: `(1 − z⁻¹)^p = (z − 1)^p z^{−p}` for `z ≠ 0`.
 * `Complex.neg_cpow_mul_one_sub_inv_cpow`: `(-z)^p (1 - z⁻¹)^p = (1 - z)^p` for `-z` in the slit
   plane.
@@ -38,23 +39,33 @@ open Real
 
 namespace Complex
 
+/-- For `z` in the slit plane and real `x`, `arg (x + z) − arg z` lies in `(−π, π]`, so that
+`(1 + x/z)^s = (x + z)^s z^{−s}` with principal powers. -/
+theorem one_add_ofReal_div_cpow {z : ℂ} (hz : z ∈ slitPlane) (x : ℝ) (s : ℂ) :
+    (1 + x / z) ^ s = (x + z) ^ s * z ^ (-s) := by
+  have hz0 := slitPlane_ne_zero hz
+  have him : ((x : ℂ) + z).im = z.im := by simp
+  have hzarg := mem_slitPlane_iff_arg.1 hz
+  have harg : arg (x + z) + arg z⁻¹ ∈ Set.Ioc (-π) π := by
+    by_cases h : z.im = 0
+    · have hzero := arg_eq_zero_iff.mpr ⟨((mem_slitPlane_iff.mp hz).resolve_right
+        (not_not.mpr h)).le, h⟩
+      rw [arg_inv, ite_eq_right hzarg.1, hzero, neg_zero, add_zero]
+      exact arg_mem_Ioc _
+    · refine Set.Ioo_subset_Ioc_self (arg_add_arg_mem_Ioo_of_im_mul_nonpos
+        (mem_slitPlane_iff.mpr (.inr (him ▸ h))) (inv_mem_slitPlane_iff.mpr hz) ?_)
+      rw [him, inv_im, ← mul_div_assoc, mul_neg, ← sq]
+      exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (normSq_nonneg _)
+  have hbase : 1 + x / z = (x + z) * z⁻¹ := by field_simp; ring
+  rw [hbase, mul_cpow harg, inv_cpow _ _ hzarg.1, cpow_neg]
+
 /-- The principal power of `1 − z⁻¹` splits as `(1 − z⁻¹)^p = (z − 1)^p z^{−p}` for every `z ≠ 0`.
 (At `z = 0` and `p ≠ 0` the left side is `1` and the right side is `0`.) -/
 theorem one_sub_inv_cpow {z : ℂ} (hz : z ≠ 0) (p : ℂ) :
     (1 - z⁻¹) ^ p = (z - 1) ^ p * z ^ (-p) := by
   by_cases h₁ : z - 1 ∈ slitPlane
-  · have hπ := slitPlane_arg_ne_pi (mem_slitPlane_of_sub_one_mem_slitPlane h₁)
-    -- `z − 1` and `z` have the same imaginary part, so their arguments have the same sign.
-    have harg : arg (z - 1) + arg z⁻¹ ∈ Set.Ioc (-π) π := by
-      simp only [arg_inv, hπ, ite_false]
-      rcases le_or_gt 0 z.im with h | h
-      · have h₁ : 0 ≤ arg (z - 1) := arg_nonneg_iff.mpr (by simpa using h)
-        have h₀ : 0 ≤ arg z := arg_nonneg_iff.mpr h
-        constructor <;> linarith [arg_le_pi (z - 1), lt_of_le_of_ne (arg_le_pi z) hπ]
-      · have h₁ : arg (z - 1) < 0 := arg_neg_iff.mpr (by simpa using h)
-        have h₀ : arg z < 0 := arg_neg_iff.mpr h
-        constructor <;> linarith [neg_pi_lt_arg (z - 1), neg_pi_lt_arg z]
-    rw [show 1 - z⁻¹ = (z - 1) * z⁻¹ by field_simp, mul_cpow harg, inv_cpow _ _ hπ, cpow_neg]
+  · have h := one_add_ofReal_div_cpow (mem_slitPlane_of_sub_one_mem_slitPlane h₁) (-1) p
+    simpa only [ofReal_neg, ofReal_one, neg_div, one_div, ← sub_eq_add_neg, neg_add_eq_sub] using h
   · -- otherwise `z` is a nonzero real number `x ≤ 1`, and one of `x`, `(x − 1) / x` is
     -- nonnegative, so the arguments of `(x − 1) / x` and `x` add up to `0` or `π`
     have him : z.im = 0 := by
@@ -80,16 +91,10 @@ theorem one_sub_inv_cpow {z : ℂ} (hz : z ≠ 0) (p : ℂ) :
 in the slit plane. -/
 theorem neg_cpow_mul_one_sub_inv_cpow {z : ℂ} (hz : -z ∈ slitPlane) (p : ℂ) :
     (-z) ^ p * (1 - z⁻¹) ^ p = (1 - z) ^ p := by
-  have hz₀ : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
-  have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_of_neg_mem_slitPlane hz)
-  have hi := one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz
-  have h := one_sub_inv_cpow hne p
-  have harg : 1 - (1 - z)⁻¹ = (1 - z⁻¹)⁻¹ :=
-    eq_inv_of_mul_eq_one_left (TauCeti.one_sub_mul_one_sub_inv_eq_one hz₀ (inv_mul_cancel₀ hne))
-  have heq : (1 - z⁻¹) ^ p = ((-z) ^ p)⁻¹ * (1 - z) ^ p := by
-    simpa only [harg, inv_cpow _ _ (slitPlane_arg_ne_pi hi), sub_sub_cancel_left, cpow_neg,
-      mul_inv, inv_inv] using congrArg Inv.inv h
-  exact (eq_inv_mul_iff_mul_eq₀ (cpow_ne_zero_iff.mpr (.inl (slitPlane_ne_zero hz)))).mp heq
+  have h := one_add_ofReal_div_cpow hz 1 p
+  rw [ofReal_one, one_div, inv_neg, ← sub_eq_add_neg, ← sub_eq_add_neg, cpow_neg] at h
+  rw [h, mul_left_comm, mul_inv_cancel₀ (cpow_ne_zero_iff.mpr (.inl (slitPlane_ne_zero hz))),
+    mul_one]
 
 /-- The derivative of `w ↦ w^s u(w⁻¹)` at a point `z` of the slit plane where `u` is
 differentiable at `z⁻¹`: it is `z^{s−1} (s u(z⁻¹) − z⁻¹ u′(z⁻¹))`. -/

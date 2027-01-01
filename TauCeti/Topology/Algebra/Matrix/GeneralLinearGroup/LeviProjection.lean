@@ -90,6 +90,11 @@ theorem continuousLeviProjection_apply (p : blockTriangularGroup R b) :
     continuousLeviProjection b R p = leviProjection b R p :=
   (rfl)
 
+/-- The continuous Levi projection sends exactly the block upper unitriangular matrices to `1`. -/
+theorem continuousLeviProjection_eq_one_iff (p : blockTriangularGroup R b) :
+    continuousLeviProjection b R p = 1 ↔ (p : GL m R) ∈ unitriangularSubgroup b R := by
+  rw [continuousLeviProjection_apply, leviProjection_eq_one_iff]
+
 /-- The function underlying the continuous Levi projection is the Levi projection. -/
 @[simp]
 theorem coe_continuousLeviProjection :
@@ -116,6 +121,13 @@ theorem isClosed_leviSubgroup [T1Space R] : IsClosed (leviSubgroup b R : Set (GL
   convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b i ≠ b j) (0 : Matrix m m R)).preimage
     Units.continuous_val
   exact Set.ext fun _ ↦ mem_leviSubgroup b
+
+omit [LinearOrder α] in
+/-- The Levi subgroup is locally compact if `GL m R` is and the points of `R` are closed, for
+instance over a locally compact Hausdorff ring. -/
+instance locallyCompactSpace_leviSubgroup [T1Space R] [LocallyCompactSpace (GL m R)] :
+    LocallyCompactSpace (leviSubgroup b R) :=
+  isClosed_leviSubgroup.locallyCompactSpace
 
 omit [LinearOrder α] in
 /-- The block upper unitriangular matrices for `b'` in the Levi subgroup of `b` form a locally

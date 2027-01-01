@@ -35,6 +35,8 @@ The higher coefficients of a homomorphism from `𝔾ₐ` are not tangent vectors
 homomorphisms from `𝔾ₐ` have the same coefficients in all degrees less than `n`, then the difference
 of their coefficients in degree `n` is a tangent vector
 (`BialgHom.exists_comp_cotangentMap_eq_coeff_sub`).
+In particular, if all coefficients of a homomorphism in the positive degrees below `n` vanish, then
+those of degree `n ≥ 1` define a tangent vector (`BialgHom.exists_dual_cotangentSpace_eq_coeff`).
 
 The tangent normalization is `TauCeti.AdditiveGroup.gaTangentLinearEquiv`. The application to
 root subgroups follows `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint`. The
@@ -272,5 +274,27 @@ theorem exists_comp_cotangentMap_eq_coeff_sub {R H : Type*} [CommRing R] [CommRi
   exact ⟨(Bialgebra.distributionsOneEquiv R H ⟨_, hmem⟩).snd, LinearMap.ext fun a ↦ by
     rw [LinearMap.comp_apply, Bialgebra.snd_distributionsOneEquiv_cotangentMap, ofConv_toConv, h₁,
       mul_zero, sub_zero]⟩
+
+/-- **The lowest positive coefficient of a homomorphism `x : 𝔾ₐ → G` is a tangent vector.** Let
+`n ≥ 1`. If the coefficients of `a ∘ x` in the positive degrees below `n` vanish for every function
+`a` on `G`, then the coefficient in degree `n` is a linear functional on the cotangent space of `G`
+at the identity. For `n = 1` there is no condition on the coefficients, and the functional is the
+differential of `x` at the unit tangent vector. -/
+theorem exists_dual_cotangentSpace_eq_coeff {R H : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] (x : H →ₐc[R] SymmetricAlgebra R R) {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ m ≠ 0, m < n → ∀ a, coeff R m (x a) = 0) :
+    ∃ D : Module.Dual R (Bialgebra.CotangentSpace R H),
+      ∀ a, D (Bialgebra.cotangentMap R H a) = coeff R n (x a) := by
+  -- Compare `x` with the trivial homomorphism.
+  have h₀ := eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero.mp
+    (rfl : (Bialgebra.unitBialgHom R (SymmetricAlgebra R R)).comp
+      (Bialgebra.counitBialgHom R H) = _)
+  obtain ⟨D, hD⟩ := exists_comp_cotangentMap_eq_coeff_sub (x := x)
+    (x' := (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) fun m hm a ↦ by
+      obtain rfl | hm₀ := eq_or_ne m 0
+      · simp only [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
+      · rw [h m hm₀ hm, h₀ m hm₀]
+  exact ⟨D, fun a ↦ (LinearMap.congr_fun hD a).trans <|
+    (congrArg (coeff R n (x a) - ·) (h₀ n hn a)).trans (sub_zero _)⟩
 
 end BialgHom

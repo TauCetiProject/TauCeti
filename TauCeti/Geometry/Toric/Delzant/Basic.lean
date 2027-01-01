@@ -116,6 +116,8 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 * `TauCeti.Toric.isSmoothVertex_of_forall_apply_eq`: when the normals form a lattice basis, a
   point at which every constraint is active is a smooth vertex.
 * `TauCeti.Toric.IsDelzant.isPrimitive`: the facet normals of a Delzant polytope are primitive.
+* `TauCeti.Toric.IsDelzant.injective`: distinct facets of a Delzant polytope have distinct
+  normals.
 * `TauCeti.Toric.IsDelzant.exists_basis_apply_zero`: every facet normal of a Delzant polytope is
   the first vector of a lattice basis.
 * `TauCeti.Toric.IsDelzant.facetPairing_ne_zero`: for an injective lattice map, the facet
@@ -554,6 +556,23 @@ theorem ne_zero (j : ι) : u j ≠ 0 := fun h0 ↦ by
   obtain ⟨b, hb⟩ := hΔ.isSmoothVertex 0 hext
   have hj : j ∈ activeSet (facetPairing i u) c 0 := by simp [mem_activeSet, hcj]
   exact b.ne_zero ⟨j, hj⟩ ((hb ⟨j, hj⟩).trans h0)
+
+/-- **Distinct facets of a Delzant polytope have distinct normals.** If two facets had the same
+normal, each would be active wherever the other is, contradicting irredundancy. -/
+theorem injective : Function.Injective u := by
+  intro j k hjk
+  obtain ⟨x, hx, hxj⟩ := hΔ.irredundant j
+  obtain ⟨y, hy, hyk⟩ := hΔ.irredundant k
+  have hcj : x (i (u j)) = c j := mem_activeSet.1 (hxj ▸ mem_singleton j)
+  have hck : y (i (u k)) = c k := mem_activeSet.1 (hyk ▸ mem_singleton k)
+  have hle₁ := mem_facetPolyhedron.1 hx k
+  have hle₂ := mem_facetPolyhedron.1 hy j
+  rw [← hjk, hcj] at hle₁
+  rw [hjk, hck] at hle₂
+  have hk : k ∈ activeSet (facetPairing i u) c x :=
+    mem_activeSet.2 (by rw [facetPairing_apply, ← hjk, hcj]; exact le_antisymm hle₂ hle₁)
+  rw [hxj] at hk
+  exact (mem_singleton_iff.1 hk).symm
 
 /-- For an injective lattice map, the facet pairings of a Delzant polytope are nonzero. -/
 theorem facetPairing_ne_zero (hi : Function.Injective i) (j : ι) : facetPairing i u j ≠ 0 :=

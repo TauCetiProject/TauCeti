@@ -101,12 +101,8 @@ theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrde
   -- Conjugation by the powers of `diag(1, ϖ⁻¹, ϖ⁻², …)` contracts the upper unitriangular group.
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
   let ϖ : Fˣ := Units.mk0 (π : F) fun h ↦ hπ.ne_zero (Subtype.ext h)
-  let s (i : Fin n) : Fˣ := (ϖ ^ (i : ℕ))⁻¹
-  have hs ⦃i j : Fin n⦄ (hij : i < j) : IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Fˣ) : F) := by
-    have h : s i * (s j)⁻¹ = ϖ ^ ((j : ℕ) - i) := by
-      rw [inv_inv, pow_sub _ (Fin.le_def.mp hij.le), mul_comm]
-    rw [h, Units.val_pow_eq_pow_val, isTopologicallyNilpotent_pow_iff (Nat.sub_ne_zero_of_lt hij)]
-    exact hπ.isTopologicallyNilpotent_coe
+  have hϖ : IsTopologicallyNilpotent (ϖ : F) := hπ.isTopologicallyNilpotent_coe
+  obtain ⟨s, hs⟩ := hϖ.exists_forall_lt_isTopologicallyNilpotent_mul_inv (ι := Fin n)
   obtain ⟨J, hJc, hJ⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP F (Fin n) p
   have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.mp hJc
   have : IsTopologicalGroup J := inferInstanceAs (IsTopologicalGroup J.toSubgroup)

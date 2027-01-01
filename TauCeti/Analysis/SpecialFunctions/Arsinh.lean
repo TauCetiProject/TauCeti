@@ -166,6 +166,10 @@ end TauCeti
 
 namespace Real
 
+/-- Hyperbolic sine maps the positive half-line onto itself. -/
+@[simp] theorem image_sinh_Ioi_zero : sinh '' Set.Ioi 0 = Set.Ioi 0 := by
+  simpa using sinhOrderIso.image_Ioi 0
+
 /-- The hyperbolic cosine of a doubled inverse hyperbolic sine:
 `cosh (2 arsinh x) = 1 + 2 x²` for every real `x`. -/
 theorem cosh_two_mul_arsinh (x : ℝ) : cosh (2 * arsinh x) = 1 + 2 * x ^ 2 := by

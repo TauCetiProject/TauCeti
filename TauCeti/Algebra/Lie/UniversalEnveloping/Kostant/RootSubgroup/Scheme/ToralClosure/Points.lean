@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Schem
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Presentation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.SchemePoints
 
 /-!
 # Points of the toral Kostant closure
@@ -269,32 +270,6 @@ theorem kostantToralGroupScheme_X_left :
   congrArg (fun G : Grp (Over (Spec (CommRingCat.of ℤ))) ↦ G.X.left)
     (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt)
 
-/-- Including a scheme-valued point of the toral closure into `GLₙ` precomposes its algebra point
-with the quotient coordinate map. -/
-private theorem mapMulEquivOfPresentation_comp_kostantToralGroupSchemeι (A : Type) [CommRing A]
-    (q : WithConv (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-      (kostantToralDefiningIdeal e h ρ M hM hnil b wt) →ₐ[ℤ] A)) :
-    CommHopfAlgCat.mapMulEquivOfPresentation _ A
-        (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt) q ≫
-        (kostantToralGroupSchemeι e h ρ M hM hnil b wt).hom.hom =
-      GeneralLinear.groupSchemePointMulEquiv n A
-        ((CommHopfAlgCat.Hom.mapPointsFunctor
-          (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-            (kostantToralDefiningIdeal e h ρ M hM hnil b wt))).app (CommAlgCat.of ℤ A) q) := by
-  rw [kostantToralGroupSchemeι_def, CommHopfAlgCat.quotientSpecι_def]
-  exact CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain (R := ℤ) A
-    (GeneralLinear.groupScheme_def ℤ n)
-    (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt)
-    (GeneralLinear.groupSchemePointMulEquiv n A)
-    (CommHopfAlgCat.mapMulEquivOfPresentation _ A
-      (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt))
-    (GeneralLinear.groupSchemePointMulEquiv_apply_left n A)
-    (CommHopfAlgCat.mapMulEquivOfPresentation_apply_left _ A
-      (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt)
-      (kostantToralGroupScheme_X_left e h ρ M hM hnil b wt))
-    (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-      (kostantToralDefiningIdeal e h ρ M hM hnil b wt)) q
-
 /-- The matrix of an included scheme-valued point of the toral closure is the matrix of its algebra
 point, read in the ambient coordinate Hopf algebra. -/
 theorem schemePointsMulEquiv_mapMulEquivOfPresentation_comp_kostantToralGroupSchemeι
@@ -309,10 +284,15 @@ theorem schemePointsMulEquiv_mapMulEquivOfPresentation_comp_kostantToralGroupSch
         ((CommHopfAlgCat.Hom.mapPointsFunctor
           (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
             (kostantToralDefiningIdeal e h ρ M hM hnil b wt))).app (CommAlgCat.of ℤ A) q) := by
-  rw [mapMulEquivOfPresentation_comp_kostantToralGroupSchemeι]
-  -- The quotient point carries the coercion of a `GrpCat` element, which `rw` will not identify
-  -- with the plain convolution point the general-linear comparison is stated for.
-  exact GeneralLinear.schemePointsMulEquiv_groupSchemePointMulEquiv (R := ℤ) n A _
+  let P : GeneralLinear.IntegralPointsPresentation n
+      (kostantToralDefiningIdeal e h ρ M hM hnil b wt) A :=
+    ⟨_, kostantToralPointsSubgroup_def e h ρ M hM hnil b wt A⟩
+  refine (P.schemePointsMulEquiv_comp_quotientSpecι
+    (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt)
+    (by rw [kostantToralGroupSchemeι_def, eqToHom_refl, Category.id_comp]) _).trans ?_
+  rw [GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_mapMulEquivOfPresentation]
+  -- `CommHopfAlgCat.quotientPointsHom` is by definition the map of points in the statement.
+  exact P.coe_mulEquiv_apply (A := CommAlgCat.of ℤ A) q
 
 end SchemePoints
 

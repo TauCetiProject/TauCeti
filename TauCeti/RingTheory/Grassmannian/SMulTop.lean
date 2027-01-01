@@ -10,7 +10,7 @@ import TauCeti.Algebra.Module.PseudoCoherent.RegularSequence
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RingTheory.Flat.QuotientIdeal
+import TauCeti.RingTheory.Flat.Quotient.Ideal
 import TauCeti.RingTheory.Grassmannian.BaseChange
 
 /-!
