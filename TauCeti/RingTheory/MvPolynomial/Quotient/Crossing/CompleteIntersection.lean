@@ -19,15 +19,17 @@ import TauCeti.RingTheory.Syntomic.CohenMacaulay
 
 Let `J` be a finite type and `A = R[X_i, Y_i : i ∈ J] / (X_i Y_i : i ∈ J)` the crossing algebra
 `TauCeti.CrossingAlgebra R J`. The `|J|` relations `X_i Y_i` form a weakly regular sequence in the
-polynomial ring in `2 |J|` variables, which is regular when `R` is nontrivial, and `A` has Krull
-dimension `dim R + |J|` over a noetherian ring `R`. So `A` is a relative global complete
-intersection over `R` of relative dimension `|J|`, and it is Cohen–Macaulay when `R` is.
+polynomial ring in `2 |J|` variables (`TauCeti.crossingIdeal_eq_span`), which is regular when `R` is
+nontrivial, and `A` has Krull dimension `dim R + |J|` over a noetherian ring `R`. The fibre of `A`
+at a prime of `R` is the crossing algebra over the residue field
+(`TauCeti.CrossingAlgebra.baseChangeEquiv`), which has dimension `|J|`. So `A` is a relative global
+complete intersection over `R` of relative dimension `|J|`, and it is Cohen–Macaulay when `R` is.
 
 ## Main results
 
-* `TauCeti.isWeaklyRegular_map_X_inl_mul_X_inr`, `TauCeti.isRegular_map_X_inl_mul_X_inr`: the
-  products `X_i Y_i`, for distinct indices, form a weakly regular sequence, and a regular sequence
-  when `R` is nontrivial.
+* `List.Nodup.isWeaklyRegular_map_X_inl_mul_X_inr` and
+  `List.Nodup.isRegular_map_X_inl_mul_X_inr`: the products `X_i Y_i`, for distinct indices, form a
+  weakly regular sequence, and a regular sequence when `R` is nontrivial.
 * `TauCeti.CrossingAlgebra.ringKrullDim_eq_add`: the Krull dimension is `dim R + |J|`, and
   `TauCeti.CrossingAlgebra.ringKrullDim_eq_of_field`: over a field it is `|J|`.
 * `TauCeti.CrossingAlgebra.isStandardSyntomicOfRelativeDimension`: the crossing algebra is a
@@ -70,7 +72,7 @@ theorem isSMulRegular_X_inl_mul_X_inr {s : Set J} {i : J} (hi : i ∉ s) :
 
 /-- The products `X_i Y_i`, for `i` in a list of distinct indices, form a weakly regular
 sequence. -/
-theorem isWeaklyRegular_map_X_inl_mul_X_inr {l : List J} (hl : l.Nodup) :
+theorem _root_.List.Nodup.isWeaklyRegular_map_X_inl_mul_X_inr {l : List J} (hl : l.Nodup) :
     IsWeaklyRegular (MvPolynomial (J ⊕ J) R)
       (l.map fun i ↦ (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)) :=
   isWeaklyRegular_map_of_nodup (fun s _ i hi ↦ by
@@ -79,10 +81,10 @@ theorem isWeaklyRegular_map_X_inl_mul_X_inr {l : List J} (hl : l.Nodup) :
 
 /-- **The relations of the crossing algebra form a regular sequence.** Over a nontrivial ring the
 products `X_i Y_i`, for `i` in a list of distinct indices, form a regular sequence. -/
-theorem isRegular_map_X_inl_mul_X_inr [Nontrivial R] {l : List J} (hl : l.Nodup) :
+theorem _root_.List.Nodup.isRegular_map_X_inl_mul_X_inr [Nontrivial R] {l : List J} (hl : l.Nodup) :
     RingTheory.Sequence.IsRegular (MvPolynomial (J ⊕ J) R)
       (l.map fun i ↦ (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)) := by
-  refine isRegular_ring_iff.2 ⟨isWeaklyRegular_map_X_inl_mul_X_inr hl, ?_⟩
+  refine isRegular_ring_iff.2 ⟨hl.isWeaklyRegular_map_X_inl_mul_X_inr, ?_⟩
   have hle : Ideal.ofList (l.map fun i ↦
       (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)) ≤ crossingIdeal R J := by
     rw [Ideal.ofList, Ideal.span_le, crossingIdeal_eq_span]
@@ -117,7 +119,8 @@ theorem ringKrullDim_eq_of_field (k : Type*) [Field k] [Finite J] :
 /-! ### Complete intersection and Cohen–Macaulay properties -/
 
 /-- **The crossing algebra is a relative global complete intersection.** It is flat over `R`,
-presented by `2 |J|` generators and `|J|` relations, and all its fibres have dimension `|J|`. -/
+has a finite presentation with `|J|` more generators than relations, and its nontrivial fibres have
+Krull dimension `|J|`. -/
 theorem isStandardSyntomicOfRelativeDimension [Finite J] :
     Algebra.IsStandardSyntomicOfRelativeDimension (Nat.card J) R (CrossingAlgebra R J) := by
   let P := (_root_.Algebra.Presentation.naive

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.MvPolynomial.Monomial.Quadratic
 import TauCeti.LinearAlgebra.Basis.AdaptedSubmodule
 import TauCeti.RingTheory.MvPolynomial.Basic
@@ -279,8 +280,8 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A] {f g : CrossingAlgebra
     (hx : ∀ i, f (x R i) = g (x R i)) (hy : ∀ i, f (y R i) = g (y R i)) : f = g := by
   refine Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext ?_)
   rintro (i | i)
-  · exact hx i
-  · exact hy i
+  · simpa only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, mk_X_inl] using hx i
+  · simpa only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, mk_X_inr] using hy i
 
 variable (R J) in
 /-- The coordinates generate the crossing algebra. -/
@@ -314,17 +315,20 @@ noncomputable def basisMonomials :
   ((MvPolynomial.basisMonomials (J ⊕ J) R).adaptedQuotient restrictScalars_crossingIdeal).reindex
     (Equiv.subtypeEquivRight fun m ↦ by simp [or_iff_not_imp_left])
 
+variable (R J) in
 /-- The basis vectors are the classes of the monomials. -/
 @[simp]
-theorem basisMonomials_apply
-    (m : {m : J ⊕ J →₀ ℕ // ∀ i, m (Sum.inl i) = 0 ∨ m (Sum.inr i) = 0}) :
-    basisMonomials R J m = π (monomial (m : J ⊕ J →₀ ℕ) 1) := by
+theorem coe_basisMonomials :
+    ⇑(basisMonomials R J) =
+      fun m : {m : J ⊕ J →₀ ℕ // ∀ i, m (Sum.inl i) = 0 ∨ m (Sum.inr i) = 0} ↦
+        π (monomial (m : J ⊕ J →₀ ℕ) 1) := by
+  ext m
   simp [basisMonomials]
 
 /-- The coordinates of the class of a polynomial are its coefficients at the monomials divisible by
 no `X_i Y_i`. -/
 @[simp]
-theorem basisMonomials_repr_mk (f : MvPolynomial (J ⊕ J) R)
+theorem _root_.MvPolynomial.crossingAlgebra_basisMonomials_repr_mk (f : MvPolynomial (J ⊕ J) R)
     (m : {m : J ⊕ J →₀ ℕ // ∀ i, m (Sum.inl i) = 0 ∨ m (Sum.inr i) = 0}) :
     (basisMonomials R J).repr (π f) m = f.coeff m := by
   rw [← Ideal.Quotient.mk_eq_mk]
@@ -350,17 +354,20 @@ noncomputable def congr (e : J ≃ J') : CrossingAlgebra R J ≃ₐ[R] CrossingA
 
 /-- Reindexing sends `x i` to `x (e i)`. -/
 @[simp]
-theorem congr_x (e : J ≃ J') (i : J) : congr R e (x R i) = x R (e i) := by
+theorem _root_.Equiv.crossingAlgebra_congr_x (e : J ≃ J') (i : J) :
+    congr R e (x R i) = x R (e i) := by
   rw [congr, AlgEquiv.ofAlgHom_apply, lift_x]
 
 /-- Reindexing sends `y i` to `y (e i)`. -/
 @[simp]
-theorem congr_y (e : J ≃ J') (i : J) : congr R e (y R i) = y R (e i) := by
+theorem _root_.Equiv.crossingAlgebra_congr_y (e : J ≃ J') (i : J) :
+    congr R e (y R i) = y R (e i) := by
   rw [congr, AlgEquiv.ofAlgHom_apply, lift_y]
 
 /-- The inverse of reindexing is reindexing along the inverse equivalence. -/
 @[simp]
-theorem congr_symm (e : J ≃ J') : (congr R e).symm = congr R e.symm := by
+theorem _root_.Equiv.crossingAlgebra_congr_symm (e : J ≃ J') :
+    (congr R e).symm = congr R e.symm := by
   refine AlgEquiv.coe_toAlgHom_injective ?_
   ext i <;> simp [AlgEquiv.symm_apply_eq]
 
@@ -414,40 +421,36 @@ section Torus
 private theorem smul_x_mul_smul_y (c : J → Rˣ) (i : J) : (c i • x R i) * ((c i)⁻¹ • y R i) = 0 := by
   rw [smul_mul_smul_comm, x_mul_y_self, smul_zero]
 
-/-- The endomorphism `x i ↦ c i • x i`, `y i ↦ (c i)⁻¹ • y i`. -/
-private noncomputable def torusHom (c : J → Rˣ) : CrossingAlgebra R J →ₐ[R] CrossingAlgebra R J :=
-  lift (fun i ↦ c i • x R i) (fun i ↦ (c i)⁻¹ • y R i) (smul_x_mul_smul_y c)
-
-private theorem torusHom_mul (c d : J → Rˣ) :
-    torusHom (R := R) (c * d) = (torusHom c).comp (torusHom d) := by
-  ext i <;>
-    simp only [torusHom, AlgHom.comp_apply, lift_x, lift_y, Units.smul_def, map_smul, smul_smul,
-      Pi.mul_apply, mul_inv, Units.val_mul]
-  · rw [mul_comm]
-  · rw [mul_comm]
-
-private theorem torusHom_one : torusHom (R := R) (1 : J → Rˣ) = AlgHom.id R _ := by
-  ext i <;> simp [torusHom]
+variable (R J) in
+/-- The endomorphisms `x i ↦ c i • x i`, `y i ↦ (c i)⁻¹ • y i`, as a monoid homomorphism in `c`. -/
+private noncomputable def torusHom :
+    (J → Rˣ) →* (CrossingAlgebra R J →ₐ[R] CrossingAlgebra R J) where
+  toFun c := lift (fun i ↦ c i • x R i) (fun i ↦ (c i)⁻¹ • y R i) (smul_x_mul_smul_y c)
+  map_one' := by ext i <;> simp
+  map_mul' c d := by
+    ext i <;>
+      simp only [AlgHom.mul_apply, lift_x, lift_y, Units.smul_def, map_smul, smul_smul,
+        Pi.mul_apply, mul_inv, Units.val_mul]
+    · rw [mul_comm]
+    · rw [mul_comm]
 
 variable (R J) in
 /-- **The torus action.** A family `c` of units acts on the crossing algebra by
 `x i ↦ c i • x i` and `y i ↦ (c i)⁻¹ • y i`. -/
-noncomputable def torusAction : (J → Rˣ) →* (CrossingAlgebra R J ≃ₐ[R] CrossingAlgebra R J) where
-  toFun c := .ofAlgHom (torusHom c) (torusHom c⁻¹)
-    (by rw [← torusHom_mul, mul_inv_cancel, torusHom_one])
-    (by rw [← torusHom_mul, inv_mul_cancel, torusHom_one])
-  map_one' := AlgEquiv.coe_toAlgHom_injective torusHom_one
-  map_mul' c d := AlgEquiv.coe_toAlgHom_injective (torusHom_mul c d)
+noncomputable def torusAction : (J → Rˣ) →* (CrossingAlgebra R J ≃ₐ[R] CrossingAlgebra R J) :=
+  (AlgEquiv.algHomUnitsEquiv R _).toMonoidHom.comp (torusHom R J).toHomUnits
 
 /-- The torus scales `x i` by `c i`. -/
 @[simp]
 theorem torusAction_x (c : J → Rˣ) (i : J) : torusAction R J c (x R i) = c i • x R i := by
-  simp [torusAction, torusHom]
+  rw [torusAction, AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply]
+  simp [torusHom]
 
 /-- The torus scales `y i` by `(c i)⁻¹`. -/
 @[simp]
 theorem torusAction_y (c : J → Rˣ) (i : J) : torusAction R J c (y R i) = (c i)⁻¹ • y R i := by
-  simp [torusAction, torusHom]
+  rw [torusAction, AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply]
+  simp [torusHom]
 
 end Torus
 
@@ -459,7 +462,8 @@ noncomputable def isEmptyAlgEquiv [IsEmpty J] : CrossingAlgebra R J ≃ₐ[R] R 
 
 /-- For an empty index type, a class is sent to the constant coefficient of a representative. -/
 @[simp]
-theorem isEmptyAlgEquiv_mk [IsEmpty J] (f : MvPolynomial (J ⊕ J) R) :
+theorem _root_.MvPolynomial.crossingAlgebra_isEmptyAlgEquiv_mk [IsEmpty J]
+    (f : MvPolynomial (J ⊕ J) R) :
     isEmptyAlgEquiv R J (π f) = constantCoeff f := by
   rw [eq_C_of_isEmpty f]
   simp [isEmptyAlgEquiv]

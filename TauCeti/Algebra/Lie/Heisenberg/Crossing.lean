@@ -301,7 +301,7 @@ noncomputable def quotientCrossingTwoSidedIdealEquiv :
 
 /-- On representatives, `quotientCrossingTwoSidedIdealEquiv` is `toCrossingAlgebra`. -/
 @[simp]
-theorem quotientCrossingTwoSidedIdealEquiv_coe (u : U𝔥) :
+theorem _root_.UniversalEnvelopingAlgebra.quotientCrossingTwoSidedIdealEquiv_coe (u : U𝔥) :
     quotientCrossingTwoSidedIdealEquiv R J (u : (crossingTwoSidedIdeal R J).ringCon.Quotient) =
       toCrossingAlgebra R J u :=
   (AlgEquiv.ofBijective_apply _ _ _).trans (RingCon.liftₐ_mk _ _ _ _)
@@ -311,7 +311,8 @@ theorem quotientCrossingTwoSidedIdealEquiv_coe (u : U𝔥) :
 theorem quotientCrossingTwoSidedIdealEquiv_symm_x (i : J) :
     (quotientCrossingTwoSidedIdealEquiv R J).symm (CrossingAlgebra.x R i) =
       ((ι e[i] : U𝔥) : (crossingTwoSidedIdeal R J).ringCon.Quotient) := by
-  rw [AlgEquiv.symm_apply_eq, quotientCrossingTwoSidedIdealEquiv_coe,
+  rw [AlgEquiv.symm_apply_eq,
+    _root_.UniversalEnvelopingAlgebra.quotientCrossingTwoSidedIdealEquiv_coe,
     toCrossingAlgebra_ι_of_heisenbergX]
 
 /-- The inverse of `quotientCrossingTwoSidedIdealEquiv` sends `y i` to the class of `f i`. -/
@@ -319,7 +320,8 @@ theorem quotientCrossingTwoSidedIdealEquiv_symm_x (i : J) :
 theorem quotientCrossingTwoSidedIdealEquiv_symm_y (i : J) :
     (quotientCrossingTwoSidedIdealEquiv R J).symm (CrossingAlgebra.y R i) =
       ((ι f[i] : U𝔥) : (crossingTwoSidedIdeal R J).ringCon.Quotient) := by
-  rw [AlgEquiv.symm_apply_eq, quotientCrossingTwoSidedIdealEquiv_coe,
+  rw [AlgEquiv.symm_apply_eq,
+    _root_.UniversalEnvelopingAlgebra.quotientCrossingTwoSidedIdealEquiv_coe,
     toCrossingAlgebra_ι_of_heisenbergY]
 
 /-! ### Equivariance -/
