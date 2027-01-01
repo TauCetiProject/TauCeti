@@ -118,6 +118,19 @@ theorem prodEquiv_symm_apply (n : ℕ) (y : E.NilGroup.{w} n × E.SmallKGroup.{w
         SmallKGroup.map E.isConflationExact_nilpotentPairZeroSection n y.2 :=
   MonoidHom.mulEquivKerProdOfRightInverse_symm_apply ..
 
+/-- The decomposition sends an element of `Nil_n(E)` to itself in the first component. -/
+@[simp]
+theorem prodEquiv_coe (n : ℕ) (y : E.NilGroup.{w} n) :
+    prodEquiv E n (y : E.nilpotentPair.SmallKGroup n) = (y, 1) := by
+  simp [← MulEquiv.eq_symm_apply]
+
+/-- The decomposition sends the image of an element of `K_n(E)` under `x ↦ (x, 0)` to that element
+in the second component. -/
+@[simp]
+theorem prodEquiv_map_zeroSection (n : ℕ) (x : E.SmallKGroup.{w} n) :
+    prodEquiv E n (SmallKGroup.map E.isConflationExact_nilpotentPairZeroSection n x) = (1, x) := by
+  simp [← MulEquiv.eq_symm_apply]
+
 /-! ### Conflation-exact functors -/
 
 section Map
@@ -183,6 +196,7 @@ theorem map_eq_of_iso (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact 
   rw [coe_map, coe_map, SmallKGroup.map_eq_of_iso _ hG.nilpotentPairMap (NilpotentPair.mapIso α)]
 
 /-- **Naturality of the decomposition** `K_n(E.nilpotentPair) ≃ Nil_n(E) × K_n(E)`. -/
+@[simp]
 theorem prodEquiv_map (hF : E.IsConflationExact E' F) (n : ℕ)
     (x : E.nilpotentPair.SmallKGroup.{w} n) :
     prodEquiv E' n (SmallKGroup.map hF.nilpotentPairMap n x) =

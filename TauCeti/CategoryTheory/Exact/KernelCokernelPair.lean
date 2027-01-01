@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ShortComplex.Biproduct
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Kernels
 public import TauCeti.CategoryTheory.Limits.Shapes.Kernels
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
 # Kernel–cokernel pairs
@@ -48,7 +49,9 @@ category with homology the notion coincides with Mathlib's
 * `TauCeti.IsKernelCokernelPair.map`: a functor preserving the two relevant (co)limits carries
   kernel–cokernel pairs to kernel–cokernel pairs, and
   `TauCeti.IsKernelCokernelPair.of_map`: a functor reflecting the relevant (co)limits
-  reflects them.
+  reflects them. With zero objects,
+  `TauCeti.IsKernelCokernelPair.of_map_of_reflectsLimit_cospan_of_reflectsColimit_span`
+  asks for this on the pullback and the pushout against `0` instead.
 * `TauCeti.IsKernelCokernelPair.op`, `TauCeti.isKernelCokernelPair_op_iff` and
   `TauCeti.isKernelCokernelPair_unop_iff`: the notion is self-dual, which is what makes the
   Bühler axioms transport to the opposite category.
@@ -288,6 +291,25 @@ theorem of_map {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ D
     IsKernelCokernelPair S :=
   ⟨⟨isLimitOfReflects F ((isLimitMapConeForkEquiv' F S.zero).symm h.fIsKernel)⟩,
     ⟨isColimitOfReflects F ((isColimitMapCoconeCoforkEquiv' F S.zero).symm h.gIsCokernel)⟩⟩
+
+open ZeroObject in
+/-- A functor reflecting the pullback of `S.g` along `0 ⟶ S.X₃` and the pushout of `S.f` along
+`S.X₁ ⟶ 0` detects kernel–cokernel pairs, since these are the kernel of `S.g` and the cokernel of
+`S.f`. -/
+theorem of_map_of_reflectsLimit_cospan_of_reflectsColimit_span [HasZeroObject C]
+    {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] [HasZeroObject D]
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] [ReflectsLimit (cospan S.g (0 : 0 ⟶ S.X₃)) F]
+    [ReflectsColimit (span S.f (0 : S.X₁ ⟶ 0)) F]
+    (h : IsKernelCokernelPair (S.map F)) : IsKernelCokernelPair S := by
+  have h₀ : IsZero (F.obj 0) := F.map_isZero (isZero_zero C)
+  have hf : IsPullback (F.map S.f) (F.map (0 : S.X₁ ⟶ 0)) (F.map S.g) (F.map (0 : 0 ⟶ S.X₃)) :=
+    (IsPullback.of_isLimit_kernelFork h.fIsKernel).of_iso (Iso.refl _) (Iso.refl _)
+      ((isZero_zero D).iso h₀) (Iso.refl _) (by simp) (h₀.eq_of_tgt _ _) (by simp)
+      ((isZero_zero D).eq_of_src _ _)
+  have hg : IsPushout (F.map S.f) (F.map (0 : S.X₁ ⟶ 0)) (F.map S.g) (F.map (0 : 0 ⟶ S.X₃)) := by
+    simpa using h.isPushout_of_isZero h₀
+  exact ⟨⟨(hf.of_map F (by simp)).isLimitKernelForkOfIsZero (isZero_zero C)⟩,
+    ⟨(hg.of_map F (by simp)).isColimitCokernelCoforkOfIsZero (isZero_zero C)⟩⟩
 
 /-- A short complex whose first morphism is an isomorphism and whose last object is zero is a
 kernel–cokernel pair: an isomorphism is an inflation. -/

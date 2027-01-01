@@ -87,9 +87,8 @@ variable {C} in
 theorem isNilpotentEndomorphism_of_mono {A B : Endofunctor.Algebra (𝟭 C)} (f : A ⟶ B) [Mono f.f]
     (hB : isNilpotentEndomorphism C B) : isNilpotentEndomorphism C A := by
   obtain ⟨n, hn⟩ := hB
-  have h : f.f ≫ B.str = A.str ≫ f.f := by simpa only [Functor.id_map] using f.h
   refine ⟨n, End.ext ((cancel_mono f.f).1 ?_)⟩
-  rw [← End.pow_asHom_comm_of_comp_eq (End.of B.str) (End.of A.str) h, hn]
+  rw [← Endofunctor.Algebra.f_comp_endOf_str_pow_asHom, hn]
   simp
 
 variable {C} in
@@ -97,9 +96,8 @@ variable {C} in
 theorem isNilpotentEndomorphism_of_epi {A B : Endofunctor.Algebra (𝟭 C)} (f : A ⟶ B) [Epi f.f]
     (hA : isNilpotentEndomorphism C A) : isNilpotentEndomorphism C B := by
   obtain ⟨n, hn⟩ := hA
-  have h : f.f ≫ B.str = A.str ≫ f.f := by simpa only [Functor.id_map] using f.h
   refine ⟨n, End.ext ((cancel_epi f.f).1 ?_)⟩
-  rw [End.pow_asHom_comm_of_comp_eq (End.of B.str) (End.of A.str) h, hn]
+  rw [Endofunctor.Algebra.f_comp_endOf_str_pow_asHom, hn]
   simp
 
 variable {C} in
@@ -134,13 +132,10 @@ instance {J : Type*} [Category* J] [Finite J] :
           rw [Functor.id_map]
           exact (End.pow_asHom_comm_of_comp_eq (End.of A.str) (End.of A.str) rfl N).symm }
     have ht : t = 0 := p.isLimit.hom_ext fun j ↦ by
-      have h : (p.π.app j).f ≫ (p.diag.obj j).str = A.str ≫ (p.π.app j).f := by
-        simpa only [Functor.id_map, Functor.const_obj_obj] using (p.π.app j).h
       ext
-      rw [Endofunctor.Algebra.comp_f,
-        ← End.pow_asHom_comm_of_comp_eq (End.of (p.diag.obj j).str) (End.of A.str) h,
-        pow_eq_zero_of_le (hN j) (hn j)]
-      simp
+      have h := Endofunctor.Algebra.f_comp_endOf_str_pow_asHom (p.π.app j) N
+      rw [pow_eq_zero_of_le (hN j) (hn j)] at h
+      simpa using h.symm
     exact ⟨N, End.ext (congrArg Endofunctor.Algebra.Hom.f ht)⟩
 
 /-- The category of **nilpotent pairs** `(x, θ)` of an object `x` of a preadditive category `C` and
@@ -243,11 +238,8 @@ variable {F}
 /-- Isomorphic functors induce isomorphic functors on nilpotent pairs. -/
 @[expose, simps!]
 def mapIso {G : C ⥤ D} [G.PreservesZeroMorphisms] (e : F ≅ G) : map F ≅ map G :=
-  -- On carriers and on underlying morphisms `map F` is `F` by definition, so the two conditions are
-  -- naturality squares of `e`.
-  NatIso.ofComponents (fun A ↦ ObjectProperty.isoMk _
-    (Endofunctor.Algebra.isoMk (e.app A.obj.a) (e.hom.naturality A.obj.str).symm))
-    fun f ↦ (forget D).map_injective (e.hom.naturality f.hom.f)
+  NatIso.ofComponents (fun A ↦ ObjectProperty.isoMk _ ((Functor.mapEndAlgebraIso e).app A.obj))
+    fun f ↦ ObjectProperty.hom_ext _ ((Functor.mapEndAlgebraIso e).hom.naturality f.hom)
 
 variable (C) in
 /-- The identity functor induces the identity on nilpotent pairs. -/

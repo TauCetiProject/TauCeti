@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Endofunctor.NilpotentPair
 public import TauCeti.CategoryTheory.Exact.Created
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
-import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # The exact category of nilpotent pairs
@@ -67,15 +66,11 @@ theorem isExtensionClosed_isNilpotentEndomorphism :
     obtain ⟨m, hm⟩ := (isNilpotentEndomorphism_iff _).1 h₁
     obtain ⟨n, hn⟩ := (isNilpotentEndomorphism_iff _).1 h₃
     have hK := E.isKernelCokernelPair _ ((created_conflation_iff _).1 hS)
-    have hf : S.f.f ≫ S.X₂.str = S.X₁.str ≫ S.f.f := by
-      simpa only [Functor.id_map] using S.f.h
-    have hg : S.g.f ≫ S.X₃.str = S.X₂.str ≫ S.g.f := by
-      simpa only [Functor.id_map] using S.g.h
     have hgn : (End.of S.X₂.str ^ n).asHom ≫ S.g.f = 0 := by
-      rw [← End.pow_asHom_comm_of_comp_eq (End.of S.X₃.str) (End.of S.X₂.str) hg, hn]
+      rw [← Endofunctor.Algebra.f_comp_endOf_str_pow_asHom, hn]
       simp
     have hfm : S.f.f ≫ (End.of S.X₂.str ^ m).asHom = 0 := by
-      rw [End.pow_asHom_comm_of_comp_eq (End.of S.X₂.str) (End.of S.X₁.str) hf, hm]
+      rw [Endofunctor.Algebra.f_comp_endOf_str_pow_asHom, hm]
       simp
     obtain ⟨l, hl⟩ : ∃ l, l ≫ S.f.f = (End.of S.X₂.str ^ n).asHom :=
       ⟨hK.lift _ hgn, hK.lift_f _ hgn⟩
@@ -145,9 +140,9 @@ variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D] [HasB
 forgetting the endomorphism is. -/
 theorem isConflationExact_nilpotentPair_iff (G : D ⥤ NilpotentPair C) [G.Additive] :
     E'.IsConflationExact E.nilpotentPair G ↔
-      E'.IsConflationExact E (G ⋙ NilpotentPair.forget C) := by
-  refine ⟨fun hG ↦ hG.comp E.isConflationExact_nilpotentPairForget, fun hG ↦ ⟨fun hS ↦ ?_⟩⟩
-  simpa only [nilpotentPair_conflation_iff, ShortComplex.map_comp] using hG.map_conflation hS
+      E'.IsConflationExact E (G ⋙ NilpotentPair.forget C) :=
+  (isConflationExact_comp_iff E.isConflationExact_nilpotentPairForget
+    E.reflectsConflations_nilpotentPairForget).symm
 
 variable (E) in
 /-- The functor `x ↦ (x, 0)` is conflation-exact. -/

@@ -45,6 +45,8 @@ finite-colimit exactness.
 * `TauCeti.ExactStructure.ReflectsConflations`: a functor detects the distinguished
   conflations among short complexes, with the corresponding composition, natural-isomorphism and
   duality API (`TauCeti.ExactStructure.ReflectsConflations.op`).
+* `TauCeti.ExactStructure.isConflationExact_comp_iff`: conflation-exactness of a functor is
+  detected after composing with a functor that preserves and reflects conflations.
 * `TauCeti.ExactStructure.ReflectsConflations.isDeflation_of_isDeflation_map`: a fully faithful
   functor which reflects conflations reflects the deflations whose kernels lie in its essential
   image.
@@ -264,6 +266,15 @@ theorem conflation_map_iff {E : ExactStructure C} {E' : ExactStructure D} {F : C
     (hF' : E.ReflectsConflations E' F) (S : ShortComplex C) :
     E'.Conflation (S.map F) ↔ E.Conflation S :=
   ⟨hF'.reflects_conflation, hF.map_conflation⟩
+
+/-- If a functor `H` both preserves and reflects conflations, a functor `F` into its source is
+conflation-exact exactly when `F ⋙ H` is. -/
+theorem isConflationExact_comp_iff {E : ExactStructure C} {E' : ExactStructure D}
+    {E'' : ExactStructure K} {F : C ⥤ D} {H : D ⥤ K} [F.Additive] [H.Additive]
+    (hH : E'.IsConflationExact E'' H) (hH' : E'.ReflectsConflations E'' H) :
+    E.IsConflationExact E'' (F ⋙ H) ↔ E.IsConflationExact E' F := by
+  refine ⟨fun h ↦ ⟨fun hS ↦ hH'.reflects_conflation ?_⟩, fun hF ↦ hF.comp hH⟩
+  simpa only [ShortComplex.map_comp] using h.map_conflation hS
 
 /-- Every additive functor preserves split conflations. -/
 theorem isConflationExact_split (F : C ⥤ D) [F.Additive] :

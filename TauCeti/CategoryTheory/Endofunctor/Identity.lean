@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import TauCeti.CategoryTheory.Aut.Conjugation
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # Algebras of the identity functor: objects with an endomorphism
@@ -31,18 +32,22 @@ functor `(x, θ) ↦ (F x, F θ)` on pairs (`CategoryTheory.Functor.mapEndAlgebr
   isomorphism of algebras.
 * `CategoryTheory.Endofunctor.Algebra.autOfEndMulEquivStabilizer`: the automorphisms of `(x, θ)`
   are the stabilizer of `θ` under conjugation.
-* `CategoryTheory.Functor.mapEndAlgebra`: the functor on pairs induced by a functor.
+* `CategoryTheory.Functor.mapEndAlgebra`: the functor on pairs induced by a functor, with the
+  isomorphisms `CategoryTheory.Functor.mapEndAlgebraIso`, `CategoryTheory.Functor.mapEndAlgebraId`
+  and `CategoryTheory.Functor.mapEndAlgebraComp` expressing that it is functorial.
 
 ## Main results
 
 * `CategoryTheory.Endofunctor.Algebra.carrierIso_conj_endOf_str`,
   `CategoryTheory.Endofunctor.Algebra.carrierIso_conj`: an isomorphism of pairs conjugates one
   endomorphism into the other.
+* `CategoryTheory.Endofunctor.Algebra.f_comp_endOf_str_pow_asHom`: a morphism of pairs intertwines
+  the powers of the endomorphisms.
 -/
 
 public section
 
-universe v v' u u'
+universe v v' v'' u u' u''
 
 namespace CategoryTheory.Endofunctor.Algebra
 
@@ -59,6 +64,11 @@ abbrev ofEnd (x : C) (θ : End x) : Algebra (𝟭 C) where
 @[simp]
 theorem ofEnd_eta (A : Algebra (𝟭 C)) : ofEnd A.a (End.of A.str) = A :=
   rfl
+
+/-- A morphism of pairs `(x, θ) ⟶ (y, θ')` intertwines `θ ^ n` and `θ' ^ n`. -/
+theorem f_comp_endOf_str_pow_asHom {A B : Algebra (𝟭 C)} (f : A ⟶ B) (n : ℕ) :
+    f.f ≫ (End.of B.str ^ n).asHom = (End.of A.str ^ n).asHom ≫ f.f :=
+  End.pow_asHom_comm_of_comp_eq _ _ (by simpa only [Functor.id_map] using f.h) n
 
 /-- An isomorphism `e : x ≅ y` conjugating `θ` into `θ'` is an isomorphism of pairs
 `(x, θ) ≅ (y, θ')`. -/
@@ -159,5 +169,33 @@ homomorphism `F.mapEnd`. -/
 theorem endOf_mapEndAlgebra_obj_str (F : C ⥤ D) (A : Algebra (𝟭 C)) :
     End.of (F.mapEndAlgebra.obj A).str = F.mapEnd A.a (End.of A.str) :=
   rfl
+
+/-- The functor on pairs induced by `F` acts on carriers by `F`. -/
+@[simp]
+theorem mapEndAlgebra_comp_forget (F : C ⥤ D) :
+    F.mapEndAlgebra ⋙ Algebra.forget (𝟭 D) = Algebra.forget (𝟭 C) ⋙ F :=
+  rfl
+
+/-- Isomorphic functors induce isomorphic functors on pairs. -/
+@[expose, simps!]
+def mapEndAlgebraIso {F G : C ⥤ D} (e : F ≅ G) : F.mapEndAlgebra ≅ G.mapEndAlgebra :=
+  -- On carriers and on underlying morphisms `F.mapEndAlgebra` is `F` by definition, so the two
+  -- conditions are naturality squares of `e`.
+  NatIso.ofComponents (fun A ↦ Algebra.isoMk (e.app A.a) (e.hom.naturality A.str).symm)
+    fun f ↦ Algebra.Hom.ext (e.hom.naturality f.f)
+
+variable (C) in
+/-- The identity functor induces the identity on pairs. -/
+@[expose, simps!]
+def mapEndAlgebraId : (𝟭 C).mapEndAlgebra ≅ 𝟭 (Algebra (𝟭 C)) :=
+  -- Both functors send `(x, θ)` to `(x, θ)` by definition.
+  Iso.refl _
+
+/-- A composite of functors induces the composite of the functors on pairs. -/
+@[expose, simps!]
+def mapEndAlgebraComp {K : Type u''} [Category.{v''} K] (F : C ⥤ D) (G : D ⥤ K) :
+    (F ⋙ G).mapEndAlgebra ≅ F.mapEndAlgebra ⋙ G.mapEndAlgebra :=
+  -- Both functors send `(x, θ)` to `(G (F x), G (F θ))` by definition.
+  Iso.refl _
 
 end CategoryTheory.Functor

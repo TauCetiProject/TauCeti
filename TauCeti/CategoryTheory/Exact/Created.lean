@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Functor
-import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
@@ -69,27 +68,12 @@ private theorem hasLimit_cospan_comp {X Y Z : A} {p : Y ⟶ X} (g : Z ⟶ X)
 variable [Preadditive A] [HasZeroObject A] [U.PreservesZeroMorphisms]
   [CreatesLimitsOfShape WalkingCospan U] [CreatesColimitsOfShape WalkingSpan U]
 
-omit [HasBinaryBiproducts C] in
-open ZeroObject in
-/-- A short complex whose image is a kernel–cokernel pair is one, because kernels and cokernels are
-pullbacks and pushouts against a zero object. -/
-private theorem isKernelCokernelPair_of_map {S : ShortComplex A}
-    (h : IsKernelCokernelPair (S.map U)) : IsKernelCokernelPair S := by
-  have h₀ : IsZero (U.obj 0) := U.map_isZero (isZero_zero A)
-  have hf : IsPullback (U.map S.f) (U.map (0 : S.X₁ ⟶ 0)) (U.map S.g) (U.map (0 : 0 ⟶ S.X₃)) :=
-    (IsPullback.of_isLimit_kernelFork h.fIsKernel).of_iso (Iso.refl _) (Iso.refl _)
-      ((isZero_zero C).iso h₀) (Iso.refl _) (by simp) (h₀.eq_of_tgt _ _) (by simp)
-      ((isZero_zero C).eq_of_src _ _)
-  have hg : IsPushout (U.map S.f) (U.map (0 : S.X₁ ⟶ 0)) (U.map S.g) (U.map (0 : 0 ⟶ S.X₃)) := by
-    simpa using h.isPushout_of_isZero h₀
-  exact ⟨⟨(hf.of_map U (by simp)).isLimitKernelForkOfIsZero (isZero_zero A)⟩,
-    ⟨(hg.of_map U (by simp)).isColimitCokernelCoforkOfIsZero (isZero_zero A)⟩⟩
-
 variable (E U) in
 /-- The short complexes of `A` whose image under `U` is a conflation of `E`. -/
 private def createdConflationClass : ConflationClass A where
   Conflation S := E.Conflation (S.map U)
-  isKernelCokernelPair _ hS := isKernelCokernelPair_of_map (E.isKernelCokernelPair _ hS)
+  isKernelCokernelPair _ hS :=
+    (E.isKernelCokernelPair _ hS).of_map_of_reflectsLimit_cospan_of_reflectsColimit_span U
   isClosedUnderIsomorphisms := ⟨fun e hS ↦ E.conflation_of_iso (U.mapShortComplex.mapIso e) hS⟩
 
 open ZeroObject in
@@ -188,9 +172,9 @@ theorem reflectsConflations_created : (E.created U).ReflectsConflations E U wher
 `G ⋙ U` is conflation-exact. -/
 theorem isConflationExact_created_iff {K : Type u''} [Category.{v''} K] [Preadditive K]
     [HasZeroObject K] [HasBinaryBiproducts K] {E' : ExactStructure K} (G : K ⥤ A) [G.Additive] :
-    E'.IsConflationExact (E.created U) G ↔ E'.IsConflationExact E (G ⋙ U) := by
-  refine ⟨fun hG ↦ hG.comp (E.isConflationExact_created U), fun hG ↦ ⟨fun hS ↦ ?_⟩⟩
-  simpa only [created_conflation_iff, ShortComplex.map_comp] using hG.map_conflation hS
+    E'.IsConflationExact (E.created U) G ↔ E'.IsConflationExact E (G ⋙ U) :=
+  (isConflationExact_comp_iff (E.isConflationExact_created U)
+    (E.reflectsConflations_created U)).symm
 
 end ExactStructure
 
