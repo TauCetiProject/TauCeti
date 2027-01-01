@@ -31,6 +31,24 @@ meets (`TauCeti.IsComponentFamily.subset_of_isPreconnected`), and is closed when
 A locally finite, pairwise disjoint family of closed connected sets is the family of connected
 components of its union (`LocallyFinite.isComponentFamily_iUnion`), and so is a pairwise disjoint
 family of open connected sets (`TauCeti.isComponentFamily_iUnion_of_isOpen`).
+
+For a continuous self-map of `s` over a projection that is injective on each component,
+`TauCeti.IsComponentFamily.eqOn_id_iff_image_inter_nonempty` characterizes pointwise fixation by
+intersection of each component with its image. The image is preconnected, so a meeting point
+puts it in the same component. Injectivity on that component suffices for pointwise equality.
+
+In the boundary-relative induction for surfaces, two disjoint closed connected sides of a cut
+form a component family on their union. The criterion applies if the lift preserves that union
+and lies over the identity there, and the cut projection is injective on each side. In a Hausdorff
+cut surface, continuity of the lift supplies a fixed point on each side that meets the closure of
+the fixed part of the old boundary.
+
+## References
+
+The PaperLib contributors use covering uniqueness to propagate fixed points along the sides of
+a rectangle in the annular covering strip.
+[AlexanderSeam.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Topology/SurfaceMappingClass/AlexanderSeam.lean#L440-L481)
+([Apache License, Version 2.0](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/LICENSE)).
 -/
 
 public section
@@ -117,6 +135,23 @@ theorem subset_of_isPreconnected {t : Set X} (ht : IsPreconnected t) (hts : t �
   obtain ⟨e, he⟩ := h.exists_equiv
   rw [he] at hxa ⊢
   exact ht.subset_carrierIn hts hxt hxa
+
+/-- A continuous self-map `f` of `s` with `q ∘ f = q` on `s` and `q` injective on each
+component fixes `s` pointwise if and only if each component meets its image. -/
+theorem eqOn_id_iff_image_inter_nonempty {Y : Type*} {f : X → X} {q : X → Y}
+    (hf : ContinuousOn f s) (hm : MapsTo f s s) (hq : EqOn (q ∘ f) q s)
+    (hi : ∀ a, InjOn q (U a)) : EqOn f id s ↔ ∀ a, (f '' U a ∩ U a).Nonempty := by
+  constructor
+  · intro hfix a
+    rw [(hfix.mono (h.subset a)).image_eq_self, inter_self]
+    exact h.nonempty a
+  · intro hmeet x hx
+    obtain ⟨a, hxa⟩ := (h.existsUnique_mem hx).exists
+    obtain ⟨y, hy, hya⟩ := hmeet a
+    have hsub : f '' U a ⊆ U a :=
+      h.subset_of_isPreconnected ((h.isPreconnected a).image f (hf.mono (h.subset a)))
+        ((image_mono (h.subset a)).trans hm.image_subset) hy hya
+    exact hi a (hsub (mem_image_of_mem f hxa)) hxa (hq hx)
 
 /-- The sets of the family of connected components of a closed set are closed. -/
 theorem isClosed (hs : IsClosed s) (a : ι) : IsClosed (U a) := by
