@@ -28,6 +28,8 @@ its primitive generator.
 
 ## Main statements
 
+* `TauCeti.Toric.IsIntegralLattice.latticePoints_rayCone`: the lattice points of the cone spanned by
+  a primitive vector are its natural multiples.
 * `TauCeti.Toric.IsPrimitiveGenerator.latticePoints_eq_multiples`: the lattice points of a ray are
   the natural multiples of its primitive generator.
 * `TauCeti.Toric.IsToricCone.isCompletelyFundamental_latticePoints_iff`: the completely fundamental
@@ -49,25 +51,31 @@ namespace TauCeti.Toric
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} {σ : PointedCone ℝ V}
 
+/-- For an integral lattice, the lattice points of the cone `ℝ≥0 v` spanned by a primitive vector
+`v` are the natural multiples of `v`. -/
+theorem IsIntegralLattice.latticePoints_rayCone (hi : IsIntegralLattice i) {v : N}
+    (hv : IsPrimitive v) : (rayCone i v).latticePoints i = AddSubmonoid.multiples v := by
+  refine le_antisymm (fun n hn => ?_)
+    (AddSubmonoid.multiples_le.2 (PointedCone.mem_latticePoints.2 (mem_rayCone_self i v)))
+  rw [PointedCone.mem_latticePoints, rayCone_def] at hn
+  obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 <|
+    (hi.mem_span_singleton_iff_mem_zmultiples hv).1 (PointedCone.hull_le_span ℝ _ hn)
+  -- An integral functional with the value `1` at `v` is nonnegative on the cone.
+  obtain ⟨f, hf⟩ := isPrimitive_def.1 hv
+  have hk : 0 ≤ k := by
+    simpa [hf] using hi.apply_nonneg_of_mem_hull_image (u := f.toAddMonoidHom) (S := {v})
+      (n := k • v) (by simp [hf]) (by simpa using hn)
+  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hk
+  exact ⟨m, by simp⟩
+
 /-- For an integral lattice, the lattice points of a salient ray are the natural multiples of its
 primitive generator. -/
 theorem IsPrimitiveGenerator.latticePoints_eq_multiples {ρ : ToricRay σ} {v : N}
     (hv : IsPrimitiveGenerator i ρ v) (hi : IsIntegralLattice i)
     (hρ : (ρ.toPointedCone : ConvexCone ℝ V).Salient) :
     ρ.toPointedCone.latticePoints i = AddSubmonoid.multiples v := by
-  refine le_antisymm (fun n hn => ?_)
-    (AddSubmonoid.multiples_le.2 (PointedCone.mem_latticePoints.2 hv.mem))
-  rw [PointedCone.mem_latticePoints,
-    ρ.eq_hull_singleton hρ hv.mem (hv.isPrimitive.map_ne_zero hi.injective)] at hn
-  obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 <|
-    (hi.mem_span_singleton_iff_mem_zmultiples hv.isPrimitive).1 (PointedCone.hull_le_span ℝ _ hn)
-  -- An integral functional with the value `1` at `v` is nonnegative on the ray.
-  obtain ⟨f, hf⟩ := isPrimitive_def.1 hv.isPrimitive
-  have hk : 0 ≤ k := by
-    simpa [hf] using hi.apply_nonneg_of_mem_hull_image (u := f.toAddMonoidHom) (S := {v})
-      (n := k • v) (by simp [hf]) (by simpa using hn)
-  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hk
-  exact ⟨m, by simp⟩
+  rw [ρ.eq_hull_singleton hρ hv.mem (hv.isPrimitive.map_ne_zero hi.injective), ← rayCone_def,
+    hi.latticePoints_rayCone hv.isPrimitive]
 
 namespace IsToricCone
 

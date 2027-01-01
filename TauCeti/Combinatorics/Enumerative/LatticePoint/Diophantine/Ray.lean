@@ -52,11 +52,6 @@ namespace Matrix
 
 variable {κ ι : Type*} [Fintype ι] {Φ : Matrix κ ι ℤ}
 
-omit [Fintype ι] in
-private theorem natCast_compLeft_injective :
-    Function.Injective ((Nat.castAddMonoidHom ℤ).compLeft ι) :=
-  fun _ _ h => funext fun i => by simpa using congrFun h i
-
 /-- The lattice points of the solution cone are the natural solutions, so a vector of natural
 numbers is completely fundamental among the former if and only if it is among the latter. -/
 private theorem isCompletelyFundamental_latticePoints_solutionCone_iff {β : ι → ℕ} :
@@ -64,7 +59,8 @@ private theorem isCompletelyFundamental_latticePoints_solutionCone_iff {β : ι 
         Set (ι → ℤ)) ((Nat.castAddMonoidHom ℤ).compLeft ι β) ↔
       IsCompletelyFundamental (Φ.solutionMonoid : Set (ι → ℕ)) β := by
   rw [latticePoints_solutionCone, AddSubmonoid.coe_map]
-  exact isCompletelyFundamental_image_iff natCast_compLeft_injective
+  exact isCompletelyFundamental_image_iff (f := (Nat.castAddMonoidHom ℤ).compLeft ι)
+    Nat.cast_injective.comp_left
 
 /-- A lattice point of the solution cone is a natural solution. -/
 private theorem exists_natCast_eq_of_mem_solutionCone {v : ι → ℤ}
@@ -104,7 +100,8 @@ theorem isCompletelyFundamental_solutionMonoid_iff_exists_mem_toricRay {β : ι 
   · rw [intCast_compLeft_natCast_compLeft]
     exact natCast_mem_solutionCone_iff.2 hβ'
   · obtain ⟨β', hβ', rfl⟩ := exists_natCast_eq_of_mem_solutionCone hw
-    exact h m β' hβ' (natCast_compLeft_injective (hm.trans (map_nsmul _ m β').symm))
+    exact h m β' hβ' ((Nat.cast_injective (R := ℤ)).comp_left
+      (hm.trans (map_nsmul _ m β').symm))
 
 /-- The completely fundamental solutions generate the solution cone. -/
 theorem hull_image_setOf_isCompletelyFundamental_solutionMonoid (Φ : Matrix κ ι ℤ) :

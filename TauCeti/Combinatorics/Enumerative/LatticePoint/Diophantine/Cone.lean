@@ -19,6 +19,7 @@ import TauCeti.Geometry.Toric.Algebraic.Cone.RationalDuality
 import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
 # The cone of nonnegative solutions of an integer system
@@ -102,11 +103,11 @@ theorem natCast_mem_solutionCone_iff {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
   exact and_iff_right fun i => Nat.cast_nonneg _
 
 omit [Fintype ι] in
-/-- The coordinatewise casts from `ℕ` to `ℤ` and from `ℤ` to `ℝ` compose to the cast from `ℕ` to
-`ℝ`. -/
-theorem intCast_compLeft_natCast_compLeft (α : ι → ℕ) :
-    (Int.castAddHom ℝ).compLeft ι ((Nat.castAddMonoidHom ℤ).compLeft ι α) =
-      fun i => (α i : ℝ) := by
+/-- The coordinatewise casts from `ℕ` to `ℤ` and from `ℤ` to `R` compose to the cast from `ℕ` to
+`R`. -/
+theorem intCast_compLeft_natCast_compLeft {R : Type*} [AddGroupWithOne R] (α : ι → ℕ) :
+    (Int.castAddHom R).compLeft ι ((Nat.castAddMonoidHom ℤ).compLeft ι α) =
+      fun i => (α i : R) := by
   ext
   simp
 
@@ -139,11 +140,11 @@ theorem isToricCone_solutionCone (Φ : Matrix κ ι ℤ) :
   refine ⟨?_, ConvexCone.salient_nonneg.anti fun _ hx => (mem_solutionCone.1 hx).1⟩
   -- The kernel of `Φ` is cut out by finitely many rows `k ∈ t`, so the cone is cut out by the
   -- coordinates and by these rows of `Φ` and of `-Φ`.
-  obtain ⟨t, ht⟩ := Finset.exists_inf_le fun k : κ =>
-    LinearMap.ker (LinearMap.proj (φ := fun _ => ℝ) k ∘ₗ (Φ.map (Int.cast : ℤ → ℝ)).mulVecLin)
+  obtain ⟨t, ht⟩ := TauCeti.exists_finset_iInf_ker_eq fun k : κ =>
+    LinearMap.proj (φ := fun _ => ℝ) k ∘ₗ (Φ.map (Int.cast : ℤ → ℝ)).mulVecLin
   replace ht (x : ι → ℝ) : (∀ k ∈ t, (Φ.map (Int.cast : ℤ → ℝ) *ᵥ x) k = 0) ↔
-      ∀ k, (Φ.map (Int.cast : ℤ → ℝ) *ᵥ x) k = 0 :=
-    ⟨fun hx k => ht k (by simpa [Submodule.mem_finsetInf] using hx), fun hx k _ => hx k⟩
+      ∀ k, (Φ.map (Int.cast : ℤ → ℝ) *ᵥ x) k = 0 := by
+    simpa [Submodule.mem_iInf] using SetLike.ext_iff.1 ht x
   let c (i : ι) : (ι → ℤ) →+ ℤ := Pi.evalAddMonoidHom _ i
   let r (k : κ) : (ι → ℤ) →+ ℤ := (Pi.evalAddMonoidHom _ k).comp Φ.mulVecLin.toAddMonoidHom
   have hc (i : ι) (x : ι → ℝ) : h.realCharacter (c i) x = x i :=
@@ -288,7 +289,7 @@ theorem exists_mem_solutionMonoid_forall_support_subset {Φ : Matrix κ ι ℤ}
     simpa [i] using (mem_solutionCone.1 (hF.le (PointedCone.mem_latticePoints.1 hm))).1 j
   obtain ⟨α, hα, rfl⟩ : n ∈ Φ.solutionMonoid.map ((Nat.castAddMonoidHom ℤ).compLeft ι) :=
     latticePoints_solutionCone Φ ▸ PointedCone.latticePoints_mono hF.le i hn
-  refine ⟨α, hα, intCast_compLeft_natCast_compLeft α ▸ PointedCone.mem_latticePoints.1 hn,
+  refine ⟨α, hα, intCast_compLeft_natCast_compLeft (R := ℝ) α ▸ PointedCone.mem_latticePoints.1 hn,
     fun x hx j hj => ?_⟩
   -- The lattice points generate `F`, so a coordinate vanishing on all of them vanishes on `F`.
   obtain ⟨s, hs⟩ := isLatticeRational_iff.1 ((isToricCone_solutionCone Φ).of_isFaceOf hF).rational
