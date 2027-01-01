@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.AffineSpace.Independent
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
@@ -20,7 +21,11 @@ dimension one is the line `AffineSubspace.mk' p (k ∙ v)` through a point `p` i
 direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`), whose points are the points
 `t • v +ᵥ p` (`AffineSubspace.mem_mk'_span_singleton_iff`), each for a single parameter `t`
 (`TauCeti.smul_vadd_left_injective`). A set is contained in a line if and only if any three of its
-points are (`TauCeti.collinear_iff_forall_triple`).
+points are (`TauCeti.collinear_iff_forall_triple`). For a nontrivial ring `K` that is an algebra
+over a field `k`, the line of `ι → K` spanned by a line of `ι → k` has no further points with
+coordinates in `k` (`AffineSubspace.algebraMap_comp_mem_mk'_span_singleton_iff`), so distinct lines
+of `ι → k` span distinct lines of `ι → K`
+(`AffineSubspace.mk'_span_singleton_eq_of_algebraMap_comp_eq`).
 
 Adding a point outside its affine span to a nonempty set with a finite-dimensional vector span
 raises the dimension of the vector span by exactly one
@@ -89,11 +94,55 @@ theorem exists_eq_mk'_span_singleton {s : AffineSubspace k P}
   obtain ⟨p, hp⟩ := (nonempty_iff_ne_bot s).2 fun h ↦ hne (h ▸ direction_bot k V P)
   exact ⟨p, v, hv0, by rw [← eq_span_singleton_of_mem_of_finrank_eq_one hs hv hv0, mk'_eq hp]⟩
 
+end AffineSubspace
+
+namespace AffineSubspace
+
+section Ring
+
+variable {k V P : Type*} [Ring k] [AddCommGroup V] [Module k V] [AffineSpace V P]
+
 /-- The points of the line `mk' p (k ∙ v)` are the points `t • v +ᵥ p`. -/
 theorem mem_mk'_span_singleton_iff {p q : P} {v : V} :
     q ∈ mk' p (k ∙ v) ↔ ∃ t : k, t • v +ᵥ p = q := by
   rw [mem_mk', Submodule.mem_span_singleton]
   exact exists_congr fun t ↦ by rw [eq_comm, ← eq_vadd_iff_vsub_eq, eq_comm]
+
+end Ring
+
+variable {k K ι : Type*} [Field k] [Ring K] [Nontrivial K] [Algebra k K]
+
+/-- Let `K` be a nontrivial ring that is an algebra over a field `k`. A point `x` of `ι → k` lies on
+the line through `p` in the direction `v` exactly when its image in `ι → K` lies on the line over
+`K` through the image of `p` in the direction of the image of `v`. So the line over `K` spanned by
+a line over `k` contains no further points with coordinates in `k`. -/
+theorem algebraMap_comp_mem_mk'_span_singleton_iff {p v x : ι → k} :
+    algebraMap k K ∘ x ∈ mk' (algebraMap k K ∘ p) (K ∙ (algebraMap k K ∘ v)) ↔
+      x ∈ mk' p (k ∙ v) := by
+  simp only [mem_mk'_span_singleton_iff, vadd_eq_add]
+  refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨s, hs⟩ ↦ ⟨algebraMap k K s, by
+    subst hs
+    ext
+    simp [Algebra.smul_def]⟩⟩
+  -- Applying a `k`-linear form `ℓ : K → k` with `ℓ 1 = 1` to the coordinates of `ht` gives a
+  -- parameter in `k`.
+  obtain ⟨ℓ, hℓ⟩ := Module.Projective.exists_dual_eq_one k (one_ne_zero (α := K))
+  refine ⟨ℓ t, funext fun i ↦ ?_⟩
+  have hti : v i • t + p i • 1 = algebraMap k K (x i) := by
+    simpa [Algebra.smul_def, Algebra.commutes] using congrFun ht i
+  simpa [hℓ, Algebra.algebraMap_eq_smul_one, mul_comm] using congrArg ℓ hti
+
+/-- Let `K` be a nontrivial ring that is an algebra over a field `k`. Distinct lines of `ι → k`
+span distinct lines of `ι → K`: if the lines over `K` through the images of `p` and `q` in the
+directions of the images of `v` and `w` agree, then so do the lines over `k` through `p` and `q`
+in the directions `v` and `w`. -/
+theorem mk'_span_singleton_eq_of_algebraMap_comp_eq {p q v w : ι → k}
+    (h : mk' (algebraMap k K ∘ p) (K ∙ (algebraMap k K ∘ v)) =
+      mk' (algebraMap k K ∘ q) (K ∙ (algebraMap k K ∘ w))) :
+    mk' p (k ∙ v) = mk' q (k ∙ w) :=
+  SetLike.ext fun _ ↦ by
+    rw [← algebraMap_comp_mem_mk'_span_singleton_iff (K := K), h,
+      algebraMap_comp_mem_mk'_span_singleton_iff]
 
 end AffineSubspace
 
