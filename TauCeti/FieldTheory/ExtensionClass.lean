@@ -230,6 +230,11 @@ theorem isSeparable_mk_iff (L : Type v) [Field L] [Algebra K L] [Module.Finite K
 theorem isSeparable_self : (self K).IsSeparable := by
   rw [self, isSeparable_mk_iff]; infer_instance
 
+/-- Every finite extension class of a perfect field is separable. -/
+@[simp]
+theorem isSeparable [PerfectField K] (c : FiniteExtensionClass K) : c.IsSeparable :=
+  c.induction_on fun L _ _ _ ↦ (isSeparable_mk_iff L).2 inferInstance
+
 /-- The cardinality `#Aut_K(L)` of the `K`-automorphism group of a representative `L` of `c`. -/
 def natCardAut (c : FiniteExtensionClass K) : ℕ :=
   c.lift (fun L _ _ _ ↦ Nat.card (L ≃ₐ[K] L)) fun _ _ _ _ _ _ _ _ e ↦

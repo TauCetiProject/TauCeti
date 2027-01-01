@@ -338,13 +338,10 @@ theorem fieldCount_two :
     fieldCount 2 P ξ η =
       {K : Embedded A | finrank ℚ K.val = 2 ∧ ξ < discr K.val ∧ (discr K.val : ℝ) < η ∧
         P K.toFiniteExtensionClass}.ncard := by
-  -- every class over `ℚ` is separable, as `ℚ` has characteristic zero
-  have hsep (c : FiniteExtensionClass ℚ) : c.IsSeparable :=
-    c.induction_on fun L _ _ _ ↦ by rw [isSeparable_mk_iff]; infer_instance
-  -- so every quadratic class has weight `1`
+  -- every class over the perfect field `ℚ` is separable, so every quadratic class has weight `1`
   have hw : ∑ᶠ c ∈ fieldCountSet 2 P ξ η, c.autWeight = ∑ᶠ c ∈ fieldCountSet 2 P ξ η, 1 :=
     finsum_mem_congr rfl fun c hc ↦
-      autWeight_eq_one_of_finrank_eq_two (hsep c) (mem_fieldCountSet.mp hc).1
+      autWeight_eq_one_of_finrank_eq_two c.isSeparable (mem_fieldCountSet.mp hc).1
   rw [fieldCount_def, ← finsum_one, ← hw, ← ncard_toFiniteExtensionClass_preimage (A := A)]
   congr 1
   ext K
