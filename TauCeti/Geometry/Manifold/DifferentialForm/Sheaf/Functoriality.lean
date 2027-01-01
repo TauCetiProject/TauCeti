@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Sheaf.Resolution
-public import TauCeti.Topology.Sheaves.Cohomology.Comap
+public import TauCeti.Topology.Sheaves.ConstantSheaf
 import TauCeti.CategoryTheory.Sites.Limits
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
-import TauCeti.Topology.Sheaves.ClosedEmbedding
 
 /-!
 # Functoriality of the sheaves of smooth forms
@@ -27,8 +25,12 @@ functorial in two ways.
   subset `U` of `N` back to `f⁻¹ U`.
 
 Both commute with the exterior derivative, and both are compatible with the inclusion of the
-constant sheaf into the `0`-forms. So they are morphisms of the de Rham resolutions of constant
-sheaves, which is what makes the comparison of sheaf cohomology with de Rham cohomology natural.
+constant sheaf into the `0`-forms. So they are morphisms of the de Rham complexes of sheaves,
+augmented by the constant sheaves. If the manifolds are smooth and the coefficient spaces are
+complete, the augmented complexes are resolutions
+(`TauCeti.smoothDeRhamSheafComplex.exact_augmentation_d`,
+`TauCeti.exactAt_smoothDeRhamSheafComplex_succ`), and the comparison of sheaf cohomology with
+de Rham cohomology is natural.
 
 ## Main declarations
 
@@ -36,6 +38,9 @@ sheaves, which is what makes the comparison of sheaf cohomology with de Rham coh
   coefficients.
 * `TauCeti.smoothFormSheaf.comap`, `TauCeti.smoothDeRhamSheafComplex.comap`: pullback along a
   smooth map.
+* `TauCeti.smoothFormSheaf.mapCoeff_id`, `TauCeti.smoothFormSheaf.mapCoeff_comp`,
+  `TauCeti.smoothFormSheaf.comap_id`, `TauCeti.smoothFormSheaf.comap_comp`: functoriality, with the
+  same statements for `TauCeti.smoothDeRhamSheafComplex`.
 * `TauCeti.smoothFormSheaf.constantSheaf_map_comp_ofConstantSheaf`,
   `TauCeti.smoothFormSheaf.ofConstantSheaf_comp_comap`: compatibility with constants.
 
@@ -85,6 +90,21 @@ theorem mapCoeff_hom_app_apply [IsManifold I 1 M] (L : F →L[ℝ] G) (k : ℕ)
     (mapCoeff I M L k).hom.app U φ = SmoothForm.mapCoeff L φ :=
   (rfl)
 
+/-- Change of coefficients along the identity is the identity. -/
+@[simp]
+theorem mapCoeff_id [IsManifold I 1 M] (k : ℕ) :
+    mapCoeff I M (ContinuousLinearMap.id ℝ F) k = 𝟙 (smoothFormSheaf I M F k) :=
+  Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun φ ↦
+    (mapCoeff_hom_app_apply I M _ k U φ).trans (LinearMap.congr_fun SmoothForm.mapCoeff_id φ)
+
+/-- Change of coefficients along a composite is the composite of the changes of coefficients. -/
+theorem mapCoeff_comp [IsManifold I 1 M] {G' : Type w} [NormedAddCommGroup G'] [NormedSpace ℝ G']
+    (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (k : ℕ) :
+    mapCoeff I M (L'.comp L) k = mapCoeff I M L k ≫ mapCoeff I M L' k := by
+  refine Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun φ ↦ ?_
+  rw [Sheaf.comp_hom_app_apply]
+  exact (mapCoeff_hom_app_apply I M _ k U φ).trans (SmoothForm.mapCoeff_mapCoeff L' L φ).symm
+
 /-- The exterior derivative commutes with change of coefficients. -/
 @[reassoc]
 theorem d_comp_mapCoeff [IsManifold I 2 M] (L : F →L[ℝ] G) (k : ℕ) :
@@ -111,6 +131,24 @@ theorem smoothDeRhamSheafComplex.mapCoeff_f [IsManifold I 2 M] (L : F →L[ℝ] 
     (smoothDeRhamSheafComplex.mapCoeff I M L).f k = smoothFormSheaf.mapCoeff I M L k :=
   (rfl)
 
+/-- Change of coefficients along the identity on the de Rham complex of sheaves is the identity. -/
+@[simp]
+theorem smoothDeRhamSheafComplex.mapCoeff_id [IsManifold I 2 M] :
+    smoothDeRhamSheafComplex.mapCoeff I M (ContinuousLinearMap.id ℝ F) =
+      𝟙 (smoothDeRhamSheafComplex I M F) :=
+  HomologicalComplex.hom_ext _ _ fun k ↦
+    (mapCoeff_f I M _ k).trans (smoothFormSheaf.mapCoeff_id I M k)
+
+/-- Change of coefficients along a composite on the de Rham complex of sheaves is the composite of
+the changes of coefficients. -/
+theorem smoothDeRhamSheafComplex.mapCoeff_comp [IsManifold I 2 M] {G' : Type w}
+    [NormedAddCommGroup G'] [NormedSpace ℝ G'] (L' : G →L[ℝ] G') (L : F →L[ℝ] G) :
+    smoothDeRhamSheafComplex.mapCoeff I M (L'.comp L) =
+      smoothDeRhamSheafComplex.mapCoeff I M L ≫ smoothDeRhamSheafComplex.mapCoeff I M L' :=
+  HomologicalComplex.hom_ext _ _ fun k ↦ by
+    rw [HomologicalComplex.comp_f, mapCoeff_f, mapCoeff_f, mapCoeff_f]
+    exact smoothFormSheaf.mapCoeff_comp I M L' L k
+
 /-- On global sections of the de Rham complex of sheaves, change of coefficients is
 `TauCeti.SmoothForm.mapCoeff` on the forms on `M`. -/
 theorem smoothDeRhamSheafComplex.mapCoeff_f_hom_app_globalSectionsEquiv_symm [IsManifold I 2 M]
@@ -129,11 +167,13 @@ end Coeff
 
 section Comap
 
-variable {E E' : Type u} {H H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E E' : Type v} {H H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I : ModelWithCorners ℝ E H} {I' : ModelWithCorners ℝ E' H'}
   {M N : Type u} [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
-  (F : Type u) [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → N} (hf : ContMDiff I I' ∞ f)
+  {E'' : Type v} {H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+  {I'' : ModelWithCorners ℝ E'' H''} {P : Type u} [TopologicalSpace P] [ChartedSpace H'' P]
+  (F : Type w) [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → N} (hf : ContMDiff I I' ∞ f)
 
 namespace smoothFormSheaf
 
@@ -141,7 +181,7 @@ namespace smoothFormSheaf
 `Ω^k_N(-; F) ⟶ f_* Ω^k_M(-; F)` sending a form on an open subset `U` of `N` to its pullback to
 `f⁻¹ U`. -/
 def comap [IsManifold I 1 M] [IsManifold I' 1 N] (k : ℕ) : smoothFormSheaf I' N F k ⟶
-    (TopCat.Sheaf.pushforward AddCommGrpCat.{u} (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
+    (TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w} (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
       (smoothFormSheaf I M F k) :=
   ObjectProperty.homMk
     { app U := AddCommGrpCat.ofHom (SmoothForm.mpullback
@@ -169,14 +209,44 @@ theorem comap_hom_app_apply [IsManifold I 1 M] [IsManifold I' 1 N] (k : ℕ) (U 
       ((U : Set N).restrictPreimage f) (ContMDiff.restrictPreimage hf U) φ :=
   (rfl)
 
+/-- Pullback along the identity is the identity. The direct image along the identity of a sheaf is
+the sheaf itself, by definition (`TopCat.Sheaf.pushforward_obj_of_eq_id`). -/
+@[simp]
+theorem comap_id [IsManifold I 1 M] (k : ℕ) :
+    comap F (contMDiff_id (I := I) (M := M)) k = 𝟙 (smoothFormSheaf I M F k) :=
+  Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun φ ↦
+    (comap_hom_app_apply F contMDiff_id k U.unop φ).trans
+      (LinearMap.congr_fun (SmoothForm.mpullback_id (M := (U.unop : Opens M))) φ)
+
+/-- Pullback along `g ∘ f` is pullback along `g` followed by pullback along `f`. The direct image
+along `g ∘ f` is the direct image along `g` of that along `f`, by definition
+(`TopCat.Sheaf.pushforward_obj_of_eq_comp`). -/
+theorem comap_comp [IsManifold I 1 M] [IsManifold I' 1 N] [IsManifold I'' 1 P] {g : N → P}
+    (hg : ContMDiff I' I'' ∞ g) (k : ℕ) :
+    comap F (hg.comp hf) k = comap F hg k ≫
+      (TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w} (TopCat.ofHom ⟨g, hg.continuous⟩)).map
+        (comap F hf k) := by
+  refine Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun φ ↦ ?_
+  let V : Opens N := ⟨g ⁻¹' (U.unop : Opens P), (U.unop : Opens P).isOpen.preimage hg.continuous⟩
+  have hfg := SmoothForm.mpullback_mpullback _ _ (ContMDiff.restrictPreimage hf V)
+    (ContMDiff.restrictPreimage hg (U.unop : Opens P)) φ
+  rw [← comap_hom_app_apply F hg k U.unop φ] at hfg
+  -- The sections over `U` of a direct image along `g` are the sections over `V = g⁻¹ U`, by
+  -- definition (`TopCat.Presheaf.pushforward_map_app'`).
+  exact (comap_hom_app_apply F (hg.comp hf) k U.unop φ).trans <| hfg.symm.trans <|
+    (comap_hom_app_apply F hf k V _).symm.trans
+      (Sheaf.comp_hom_app_apply (comap F hg k) ((TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w}
+        (TopCat.ofHom ⟨g, hg.continuous⟩)).map (comap F hf k)) φ).symm
+
 /-- The exterior derivative commutes with pullback. -/
 @[reassoc]
 theorem d_comp_comap [IsManifold I 2 M] [IsManifold I' 2 N] (k : ℕ) :
     d I' N F k ≫ comap F hf (k + 1) = comap F hf k ≫
-      (TopCat.Sheaf.pushforward AddCommGrpCat.{u} (TopCat.ofHom ⟨f, hf.continuous⟩)).map
+      (TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w} (TopCat.ofHom ⟨f, hf.continuous⟩)).map
         (d I M F k) := by
   refine Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun φ ↦ ?_
-  rw [Sheaf.comp_hom_app_apply, Sheaf.comp_hom_app_apply]
+  rw [Sheaf.comp_hom_app_apply, Sheaf.comp_hom_app_apply, TopCat.Sheaf.pushforward_map,
+    TopCat.Presheaf.pushforward_map_app']
   have h := SmoothForm.mextDerivₗ_mpullback _ (ContMDiff.restrictPreimage hf (U.unop : Opens N)) k φ
   refine ((congrArg _ (d_hom_app_apply I' N F k U φ)).trans ?_).trans
     (d_hom_app_apply I M F k (op ⟨f ⁻¹' (U.unop : Opens N), _⟩) _).symm
@@ -189,7 +259,7 @@ end smoothFormSheaf
 morphism from the de Rham complex of sheaves of `N` to the direct image of that of `M`. -/
 def smoothDeRhamSheafComplex.comap [IsManifold I 2 M] [IsManifold I' 2 N] :
     smoothDeRhamSheafComplex I' N F ⟶
-      ((TopCat.Sheaf.pushforward AddCommGrpCat.{u}
+      ((TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w}
         (TopCat.ofHom ⟨f, hf.continuous⟩)).mapHomologicalComplex _).obj
           (smoothDeRhamSheafComplex I M F) where
   f k := smoothFormSheaf.comap F hf k
@@ -204,6 +274,25 @@ theorem smoothDeRhamSheafComplex.comap_f [IsManifold I 2 M] [IsManifold I' 2 N] 
     (smoothDeRhamSheafComplex.comap F hf).f k = smoothFormSheaf.comap F hf k :=
   (rfl)
 
+/-- Pullback along the identity on the de Rham complex of sheaves is the identity. -/
+@[simp]
+theorem smoothDeRhamSheafComplex.comap_id [IsManifold I 2 M] :
+    smoothDeRhamSheafComplex.comap F (contMDiff_id (I := I) (M := M)) =
+      𝟙 (smoothDeRhamSheafComplex I M F) :=
+  HomologicalComplex.hom_ext _ _ fun k ↦
+    (comap_f F contMDiff_id k).trans (smoothFormSheaf.comap_id F k)
+
+/-- Pullback along `g ∘ f` on the de Rham complexes of sheaves is pullback along `g` followed by
+pullback along `f`. -/
+theorem smoothDeRhamSheafComplex.comap_comp [IsManifold I 2 M] [IsManifold I' 2 N]
+    [IsManifold I'' 2 P] {g : N → P} (hg : ContMDiff I' I'' ∞ g) :
+    smoothDeRhamSheafComplex.comap F (hg.comp hf) = smoothDeRhamSheafComplex.comap F hg ≫
+      ((TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w}
+        (TopCat.ofHom ⟨g, hg.continuous⟩)).mapHomologicalComplex _).map
+          (smoothDeRhamSheafComplex.comap F hf) :=
+  HomologicalComplex.hom_ext _ _ fun k ↦
+    (comap_f F (hg.comp hf) k).trans (smoothFormSheaf.comap_comp F hf hg k)
+
 /-- On global sections of the de Rham complexes of sheaves, pullback is the pullback along `f` of
 the forms on `N`. -/
 theorem smoothDeRhamSheafComplex.comap_f_hom_app_globalSectionsEquiv_symm [IsManifold I 2 M]
@@ -213,6 +302,7 @@ theorem smoothDeRhamSheafComplex.comap_f_hom_app_globalSectionsEquiv_symm [IsMan
       (globalSectionsEquiv I M F k).symm (SmoothForm.mpullback f hf φ) := by
   rw [comap_f, globalSectionsEquiv_symm_eq, globalSectionsEquiv_symm_eq,
     smoothFormSheaf.globalSectionsEquiv_symm_apply, smoothFormSheaf.globalSectionsEquiv_symm_apply]
+  -- The open subset `f⁻¹ ⊤` of `M` is `⊤` by definition.
   exact (smoothFormSheaf.comap_hom_app_apply F hf k ⊤ _).trans
     (SmoothForm.mpullback_mpullback_of_comp_eq (ContMDiff.restrictPreimage hf (⊤ : Opens N))
       contMDiff_subtypeVal (contMDiff_subtypeVal (U := (⊤ : Opens M))) hf rfl φ)
@@ -238,16 +328,18 @@ theorem constantSheaf_map_comp_ofConstantSheaf {F G : Type u} [NormedAddCommGrou
         (AddCommGrpCat.ofHom (L : F →+ G)) ≫ ofConstantSheaf I M G =
       ofConstantSheaf I M F ≫ mapCoeff I M L 0 := by
   refine constantSheaf_hom_ext _ (NatTrans.ext (funext fun U ↦ AddCommGrpCat.ext fun (c : F) ↦ ?_))
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    toSheafify_comp_constantSheaf_map_hom_assoc, NatTrans.comp_app, NatTrans.comp_app,
-    NatTrans.comp_app, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, ofConstantSheaf_hom_app_toSheafify_app]
+  -- The map of constant sheaves sends the constant `c` to the constant `L c`.
+  have hL := ConcreteCategory.congr_hom (NatTrans.congr_app (toSheafify_comp_constantSheaf_map_hom
+    (Opens.grothendieckTopology (TopCat.of M)) (AddCommGrpCat.ofHom (L : F →+ G))) U) c
   have h : SmoothForm.ofFunction (ContMDiffMap.const (L c) : C^∞⟮I, (U.unop : Opens M); 𝓘(ℝ, G), G⟯)
       = SmoothForm.mapCoeff L (SmoothForm.ofFunction (ContMDiffMap.const c)) := by
     ext x v
     simp
-  exact h.trans ((mapCoeff_hom_app_apply I M L 0 U _).symm.trans (congrArg _
-    (ofConstantSheaf_hom_app_toSheafify_app I M F U c).symm))
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hL
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Sheaf.comp_hom_app_apply, hL]
+  refine (ofConstantSheaf_hom_app_toSheafify_app I M G U (L c)).trans ?_
+  refine (h.trans (mapCoeff_hom_app_apply I M L 0 U _).symm).trans ?_
+  exact congrArg _ (ofConstantSheaf_hom_app_toSheafify_app I M F U c).symm
 
 section Comap
 
@@ -265,19 +357,20 @@ theorem ofConstantSheaf_comp_comap (F : Type u) [NormedAddCommGroup F] [NormedSp
         (TopCat.Sheaf.pushforward AddCommGrpCat.{u} (TopCat.ofHom ⟨f, hf.continuous⟩)).map
           (ofConstantSheaf I M F) := by
   refine constantSheaf_hom_ext _ (NatTrans.ext (funext fun U ↦ AddCommGrpCat.ext fun (c : F) ↦ ?_))
-  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, Sheaf.comp_hom_app_apply, Sheaf.comp_hom_app_apply,
-    ofConstantSheaf_hom_app_toSheafify_app]
+  -- The pullback of constants sends the constant `c` on `U` to the constant `c` on `f⁻¹ U`.
+  have hc := TopCat.Hom.constantSheafComap_hom_app_toSheafify_app
+    (TopCat.ofHom ⟨f, hf.continuous⟩) (AddCommGrpCat.of F) U.unop c
   have h : SmoothForm.mpullback _ (ContMDiff.restrictPreimage hf (U.unop : Opens N))
       (SmoothForm.ofFunction (ContMDiffMap.const c)) = SmoothForm.ofFunction (ContMDiffMap.const c :
         C^∞⟮I, (⟨f ⁻¹' (U.unop : Opens N), (U.unop : Opens N).isOpen.preimage hf.continuous⟩ :
           Opens M); 𝓘(ℝ, F), F⟯) := by
     ext x v
     simp
-  refine (comap_hom_app_apply F hf 0 U.unop _).trans
-    (h.trans ((ofConstantSheaf_hom_app_toSheafify_app I M F _ c).symm.trans ?_))
-  exact congrArg _ (TopCat.Hom.constantSheafComap_hom_app_toSheafify_app
-    (TopCat.ofHom ⟨f, hf.continuous⟩) (AddCommGrpCat.of F) U.unop c).symm
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Sheaf.comp_hom_app_apply,
+    TopCat.Sheaf.pushforward_map, TopCat.Presheaf.pushforward_map_app']
+  refine (congrArg _ (ofConstantSheaf_hom_app_toSheafify_app I' N F U c)).trans ?_
+  refine ((comap_hom_app_apply F hf 0 U.unop _).trans h).trans ?_
+  exact (ofConstantSheaf_hom_app_toSheafify_app I M F _ c).symm.trans (congrArg _ hc.symm)
 
 end Comap
 

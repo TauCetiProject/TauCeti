@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Geometry.Manifold.DeRham.ComplexCoefficients
 public import TauCeti.Geometry.Manifold.DifferentialForm.Sheaf.Cohomology
 
@@ -57,15 +56,74 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-/-- For surjective additive homomorphisms `f` and `g` with the same kernel, the equivalence of their
-targets through the quotient by the kernel sends `f a` to `g a`. -/
-private theorem liftEquiv_symm_trans_liftEquiv_apply {A B C : Type*} [AddCommGroup A]
-    [AddCommGroup B] [AddCommGroup C] {f : A →+ B} {g : A →+ C} (hf : Function.Surjective f)
-    (hg : Function.Surjective g) (h : f.ker = g.ker) (a : A) :
-    (QuotientAddGroup.liftEquiv f.ker hf rfl).symm.trans (QuotientAddGroup.liftEquiv f.ker hg h)
-      (f a) = g a := by
-  rw [AddEquiv.trans_apply, ← QuotientAddGroup.liftEquiv_mk f.ker hf rfl a,
-    AddEquiv.symm_apply_apply, QuotientAddGroup.liftEquiv_mk]
+/-! ### Classes of the kernel of the exterior derivative
+
+The class maps on `TauCeti.closedForms` and `TauCeti.complexClosedForms`, read on the kernel of
+`TauCeti.mextDerivₗ`, in the form `TauCeti.SmoothForm.sheafClassEquiv` needs. -/
+
+section KerClass
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 2 M]
+
+namespace deRhamCohomology
+
+/-- The de Rham class of an element of the kernel of the exterior derivative. -/
+private def kerClass (n : ℕ) :
+    LinearMap.ker (mextDerivₗ I n : SmoothForm I M ℝ n →ₗ[ℝ] SmoothForm I M ℝ (n + 1)) →+
+      deRhamCohomology I M n :=
+  AddMonoidHom.mk'
+    (fun φ ↦ mk I n ⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).2 φ.property⟩)
+    fun _ _ ↦ by rw [← map_add]; rfl
+
+private theorem kerClass_surjective (n : ℕ) : Function.Surjective (kerClass I (M := M) n) :=
+  fun x ↦ by
+    obtain ⟨φ, rfl⟩ := mk_surjective I n x
+    exact ⟨⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 φ.property⟩, rfl⟩
+
+private theorem kerClass_zero_eq_zero_iff
+    (φ : LinearMap.ker (mextDerivₗ I 0 : SmoothForm I M ℝ 0 →ₗ[ℝ] SmoothForm I M ℝ (0 + 1))) :
+    kerClass I 0 φ = 0 ↔ φ.val = 0 :=
+  (mk_eq_zero_iff I 0 _).trans <| by rw [exactForms_zero, Submodule.mem_bot]
+
+private theorem kerClass_succ_eq_zero_iff (n : ℕ) (φ : LinearMap.ker
+      (mextDerivₗ I (n + 1) : SmoothForm I M ℝ (n + 1) →ₗ[ℝ] SmoothForm I M ℝ (n + 1 + 1))) :
+    kerClass I (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M ℝ n, mextDerivₗ I n ψ = φ.val :=
+  (mk_eq_zero_iff I (n + 1) _).trans <| by rw [exactForms_succ, LinearMap.mem_range]
+
+end deRhamCohomology
+
+namespace complexDeRhamCohomology
+
+/-- The complex de Rham class of an element of the kernel of the exterior derivative. -/
+private def kerClass (n : ℕ) :
+    LinearMap.ker (mextDerivₗ I n : SmoothForm I M ℂ n →ₗ[ℝ] SmoothForm I M ℂ (n + 1)) →+
+      complexDeRhamCohomology I M n :=
+  AddMonoidHom.mk' (fun φ ↦ mk I n ⟨φ.val, (mem_complexClosedForms I _).2 φ.property⟩)
+    fun _ _ ↦ by rw [← map_add]; rfl
+
+private theorem kerClass_surjective (n : ℕ) : Function.Surjective (kerClass I (M := M) n) :=
+  fun x ↦ by
+    obtain ⟨φ, rfl⟩ := mk_surjective I n x
+    exact ⟨⟨φ.val, (mem_complexClosedForms I _).1 φ.property⟩, rfl⟩
+
+private theorem kerClass_zero_eq_zero_iff
+    (φ : LinearMap.ker (mextDerivₗ I 0 : SmoothForm I M ℂ 0 →ₗ[ℝ] SmoothForm I M ℂ (0 + 1))) :
+    kerClass I 0 φ = 0 ↔ φ.val = 0 :=
+  (mk_eq_zero_iff I 0 _).trans <| by rw [complexExactForms_zero, Submodule.mem_bot]
+
+private theorem kerClass_succ_eq_zero_iff (n : ℕ) (φ : LinearMap.ker
+      (mextDerivₗ I (n + 1) : SmoothForm I M ℂ (n + 1) →ₗ[ℝ] SmoothForm I M ℂ (n + 1 + 1))) :
+    kerClass I (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M ℂ n, mextDerivₗ I n ψ = φ.val :=
+  (mk_eq_zero_iff I (n + 1) _).trans <| by
+    simp only [complexExactForms_succ, LinearMap.mem_range, complexMextDerivₗ_apply]
+
+end complexDeRhamCohomology
+
+end KerClass
+
+/-! ### The de Rham theorem -/
 
 section DeRham
 
@@ -80,28 +138,6 @@ variable [HasSheafify (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{
 
 namespace deRhamCohomology
 
-/-- The class in `Hⁿ(M, ℝ)` of an element of `TauCeti.closedForms`. -/
-private def closedFormsSheafClass (n : ℕ) : closedForms I M n →+
-    Sheaf.H ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).obj
-      (AddCommGrpCat.of ℝ)) n :=
-  (SmoothForm.sheafClass I M ℝ n).comp (Submodule.inclusion fun φ hφ ↦ LinearMap.mem_ker.2
-    ((mem_closedForms_iff_mextDerivₗ_eq_zero I φ).1 hφ)).toAddMonoidHom
-
-private theorem closedFormsSheafClass_surjective (n : ℕ) :
-    Function.Surjective (closedFormsSheafClass I (M := M) n) := fun x ↦ by
-  obtain ⟨φ, rfl⟩ := SmoothForm.sheafClass_surjective I M ℝ n x
-  exact ⟨⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).2 φ.property⟩, rfl⟩
-
-private theorem closedFormsSheafClass_eq_zero_iff (n : ℕ) (φ : closedForms I M n) :
-    closedFormsSheafClass I n φ = 0 ↔ φ.val ∈ exactForms I M n := by
-  cases n with
-  | zero =>
-    rw [exactForms_zero, Submodule.mem_bot]
-    exact SmoothForm.sheafClass_zero_eq_zero_iff I M ℝ _
-  | succ n =>
-    rw [exactForms_succ, LinearMap.mem_range]
-    exact SmoothForm.sheafClass_succ_eq_zero_iff I M ℝ _
-
 /-- **The de Rham theorem.** On a finite-dimensional, Hausdorff and `σ`-compact smooth manifold `M`,
 possibly with boundary or corners, de Rham cohomology is the cohomology of the constant sheaf `ℝ`:
 `Hⁿ_dR(M) ≃ Hⁿ(M, ℝ)` for every `n`. The equivalence sends the de Rham class of a closed form to its
@@ -109,11 +145,8 @@ class `TauCeti.SmoothForm.sheafClass` in sheaf cohomology. -/
 def sheafCohomologyEquiv (n : ℕ) : deRhamCohomology I M n ≃+
     Sheaf.H ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).obj
       (AddCommGrpCat.of ℝ)) n :=
-  (QuotientAddGroup.liftEquiv (mk I (M := M) n).toAddMonoidHom.ker
-      (φ := (mk I (M := M) n).toAddMonoidHom) (mk_surjective I n) rfl).symm.trans
-    (QuotientAddGroup.liftEquiv _ (closedFormsSheafClass_surjective I n)
-      (AddSubgroup.ext fun φ ↦ (mk_eq_zero_iff I n φ).trans
-        (closedFormsSheafClass_eq_zero_iff I n φ).symm))
+  SmoothForm.sheafClassEquiv I M ℝ (kerClass I) (kerClass_surjective I)
+    (kerClass_zero_eq_zero_iff I) (kerClass_succ_eq_zero_iff I) n
 
 /-- `TauCeti.deRhamCohomology.sheafCohomologyEquiv` sends the de Rham class of a closed form to its
 class in sheaf cohomology. -/
@@ -121,7 +154,7 @@ class in sheaf cohomology. -/
 theorem sheafCohomologyEquiv_mk (n : ℕ) (φ : closedForms I M n) :
     sheafCohomologyEquiv I n (mk I n φ) = SmoothForm.sheafClass I M ℝ n
       ⟨φ.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 φ.property⟩ :=
-  liftEquiv_symm_trans_liftEquiv_apply (f := (mk I (M := M) n).toAddMonoidHom) _ _ _ φ
+  SmoothForm.sheafClassEquiv_apply I M ℝ (kerClass I) _ _ _ n ⟨φ.val, _⟩
 
 /-- The inverse of `TauCeti.deRhamCohomology.sheafCohomologyEquiv` sends the class of a closed form
 in sheaf cohomology to its de Rham class. -/
@@ -146,29 +179,6 @@ end deRhamCohomology
 
 namespace complexDeRhamCohomology
 
-/-- The class in `Hⁿ(M, ℂ)` of an element of `TauCeti.complexClosedForms`. -/
-private def closedFormsSheafClass (n : ℕ) : complexClosedForms I M n →+
-    Sheaf.H ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).obj
-      (AddCommGrpCat.of ℂ)) n :=
-  (SmoothForm.sheafClass I M ℂ n).comp <| AddMonoidHom.mk'
-    (fun φ ↦ ⟨φ.val, LinearMap.mem_ker.2 ((mem_complexClosedForms I _).1 φ.property)⟩)
-    fun _ _ ↦ rfl
-
-private theorem closedFormsSheafClass_surjective (n : ℕ) :
-    Function.Surjective (closedFormsSheafClass I (M := M) n) := fun x ↦ by
-  obtain ⟨φ, rfl⟩ := SmoothForm.sheafClass_surjective I M ℂ n x
-  exact ⟨⟨φ.val, (mem_complexClosedForms I _).2 φ.property⟩, rfl⟩
-
-private theorem closedFormsSheafClass_eq_zero_iff (n : ℕ) (φ : complexClosedForms I M n) :
-    closedFormsSheafClass I n φ = 0 ↔ φ.val ∈ complexExactForms I M n := by
-  cases n with
-  | zero =>
-    rw [complexExactForms_zero, Submodule.mem_bot]
-    exact SmoothForm.sheafClass_zero_eq_zero_iff I M ℂ _
-  | succ n =>
-    simp only [complexExactForms_succ, LinearMap.mem_range, complexMextDerivₗ_apply]
-    exact SmoothForm.sheafClass_succ_eq_zero_iff I M ℂ _
-
 /-- **The de Rham theorem with complex coefficients.** On a finite-dimensional, Hausdorff and
 `σ`-compact smooth manifold `M`, possibly with boundary or corners, de Rham cohomology with complex
 coefficients is the cohomology of the constant sheaf `ℂ`: `Hⁿ_dR(M; ℂ) ≃ Hⁿ(M, ℂ)` for every `n`.
@@ -177,11 +187,8 @@ The equivalence sends the de Rham class of a closed complex-valued form to its c
 def sheafCohomologyEquiv (n : ℕ) : complexDeRhamCohomology I M n ≃+
     Sheaf.H ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).obj
       (AddCommGrpCat.of ℂ)) n :=
-  (QuotientAddGroup.liftEquiv (mk I (M := M) n).toAddMonoidHom.ker
-      (φ := (mk I (M := M) n).toAddMonoidHom) (mk_surjective I n) rfl).symm.trans
-    (QuotientAddGroup.liftEquiv _ (closedFormsSheafClass_surjective I n)
-      (AddSubgroup.ext fun φ ↦ (mk_eq_zero_iff I n φ).trans
-        (closedFormsSheafClass_eq_zero_iff I n φ).symm))
+  SmoothForm.sheafClassEquiv I M ℂ (kerClass I) (kerClass_surjective I)
+    (kerClass_zero_eq_zero_iff I) (kerClass_succ_eq_zero_iff I) n
 
 /-- `TauCeti.complexDeRhamCohomology.sheafCohomologyEquiv` sends the de Rham class of a closed
 complex-valued form to its class in sheaf cohomology. -/
@@ -189,7 +196,7 @@ complex-valued form to its class in sheaf cohomology. -/
 theorem sheafCohomologyEquiv_mk (n : ℕ) (φ : complexClosedForms I M n) :
     sheafCohomologyEquiv I n (mk I n φ) =
       SmoothForm.sheafClass I M ℂ n ⟨φ.val, (mem_complexClosedForms I _).1 φ.property⟩ :=
-  liftEquiv_symm_trans_liftEquiv_apply (f := (mk I (M := M) n).toAddMonoidHom) _ _ _ φ
+  SmoothForm.sheafClassEquiv_apply I M ℂ (kerClass I) _ _ _ n ⟨φ.val, _⟩
 
 /-- The inverse of `TauCeti.complexDeRhamCohomology.sheafCohomologyEquiv` sends the class of a
 closed complex-valued form in sheaf cohomology to its de Rham class. -/

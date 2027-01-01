@@ -209,6 +209,7 @@ def augmentation :
 
 /-- The degree-zero term of the de Rham complex of sheaves is the sheaf of `0`-forms, and the
 augmentation is the inclusion of the constant sheaf into it. -/
+@[simp]
 theorem augmentation_eq : augmentation I M F = smoothFormSheaf.ofConstantSheaf I M F :=
   (rfl)
 

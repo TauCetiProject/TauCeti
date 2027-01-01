@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.Geometry.Manifold.Sheaf.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Diffeomorph
-public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
@@ -174,6 +173,15 @@ def globalSectionsEquiv : (smoothFormSheaf I M F k).obj.obj (op ⊤) ≃+ Smooth
   (SmoothForm.mpullbackEquiv ℝ
     (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl)).symm.toAddEquiv
 
+/-- The smooth form of a global section is its pullback along the identification of `M` with the
+open subset `⊤`. -/
+@[simp]
+theorem globalSectionsEquiv_apply (s : SmoothForm I (⊤ : Opens M) F k) :
+    globalSectionsEquiv I M F k s =
+      SmoothForm.mpullback (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl).symm
+        (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl).symm.contMDiff s :=
+  SmoothForm.mpullbackEquiv_symm_apply ℝ _ s
+
 /-- The global section of a smooth form is its pullback along the inclusion of the open subset
 `⊤`. -/
 @[simp]
@@ -246,8 +254,18 @@ def globalSectionsEquiv (k : ℕ) :
     ((smoothDeRhamSheafComplex I M F).X k).obj.obj (op ⊤) ≃+ SmoothForm I M F k :=
   smoothFormSheaf.globalSectionsEquiv I M F k
 
+/-- The global sections of the degree-`k` term of the de Rham complex of sheaves are identified with
+the smooth forms as those of the sheaf of `k`-forms. This is stated for the equivalences and not for
+their values, since `simp` does not recognize the values: it rewrites the space of the sheaf in
+their types. -/
+@[simp]
+theorem globalSectionsEquiv_eq (k : ℕ) :
+    globalSectionsEquiv I M F k = smoothFormSheaf.globalSectionsEquiv I M F k :=
+  (rfl)
+
 /-- The global section of a smooth form in the de Rham complex of sheaves is its global section in
-the sheaf of smooth forms. -/
+the sheaf of smooth forms. This is `TauCeti.smoothDeRhamSheafComplex.globalSectionsEquiv_eq` on
+values, with the right-hand side a section of the sheaf of forms, for use with `rw`. -/
 theorem globalSectionsEquiv_symm_eq (k : ℕ) (φ : SmoothForm I M F k) :
     (globalSectionsEquiv I M F k).symm φ = (smoothFormSheaf.globalSectionsEquiv I M F k).symm φ :=
   (rfl)

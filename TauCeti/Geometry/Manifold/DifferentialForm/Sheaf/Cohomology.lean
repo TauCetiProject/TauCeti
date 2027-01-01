@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Sheaf.Functoriality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Sheaf.Module
+public import TauCeti.Topology.Sheaves.Cohomology.Comap
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # The class of a closed form in sheaf cohomology
@@ -36,6 +38,8 @@ In particular scalars acting on `F` are compatible with their action on the cons
 * `TauCeti.SmoothForm.sheafClass_surjective`, `TauCeti.SmoothForm.sheafClass_zero_eq_zero_iff`,
   `TauCeti.SmoothForm.sheafClass_succ_eq_zero_iff`: every class is the class of a closed form, and
   the forms of class zero.
+* `TauCeti.SmoothForm.sheafClassEquiv`: a family of quotients of the closed forms by the exact ones
+  is the cohomology of the constant sheaf.
 * `TauCeti.SmoothForm.sheafClass_mpullback`, `TauCeti.SmoothForm.sheafClass_mapCoeff`,
   `TauCeti.SmoothForm.sheafClass_smul`: naturality in smooth maps and in the coefficients.
 
@@ -177,8 +181,11 @@ theorem sheafClass_smul {S : Type*} [Monoid S] [DistribMulAction S F] [Continuou
         rw [LinearMap.mem_ker, smul_eq_mapCoeff, mextDerivₗ_mapCoeff, hφ, map_zero]⟩ =
       Sheaf.H.map ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{u}).map
         (AddCommGrpCat.ofHom (DistribSMul.toAddMonoidHom F c))) n (sheafClass I M F n ⟨φ, hφ⟩) := by
+  have hc : ((c • ContinuousLinearMap.id ℝ F : F →L[ℝ] F) : F →+ F) =
+      DistribSMul.toAddMonoidHom F c :=
+    AddMonoidHom.ext fun x ↦ by simp
   have h := sheafClass_mapCoeff I M (c • ContinuousLinearMap.id ℝ F) hφ
-  simp only [← smul_eq_mapCoeff] at h
+  simp only [← smul_eq_mapCoeff, hc] at h
   exact h
 
 end Class
@@ -270,6 +277,48 @@ theorem sheafClass_succ_eq_zero_iff {n : ℕ} (φ : LinearMap.ker
   exact exists_congr fun ψ ↦ (Eq.congr_left
     (smoothDeRhamSheafComplex.d_hom_app_globalSectionsEquiv_symm I M F n ψ)).trans
       (EmbeddingLike.apply_eq_iff_eq _)
+
+section Equiv
+
+variable {A : ℕ → Type*} [∀ n, AddCommGroup (A n)]
+  (c : ∀ n, LinearMap.ker (mextDerivₗ I n : SmoothForm I M F n →ₗ[ℝ] SmoothForm I M F (n + 1)) →+
+    A n)
+  (hc : ∀ n, Function.Surjective (c n)) (hc₀ : ∀ φ, c 0 φ = 0 ↔ φ.val = 0)
+  (hc₁ : ∀ n φ, c (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M F n, mextDerivₗ I n ψ = φ.val)
+
+/-- **The de Rham theorem for coefficients in a real Banach space `F`.** Let `c n` be surjective
+additive maps from the closed `F`-valued `n`-forms to groups `A n`, such that the forms of class
+zero are the exact ones, that is, only zero if `n = 0`. Then `A n ≃ Hⁿ(M, F)`, on a
+finite-dimensional, Hausdorff and `σ`-compact smooth manifold `M`. The equivalence sends `c n φ` to
+the class `TauCeti.SmoothForm.sheafClass` of `φ`. -/
+def sheafClassEquiv (n : ℕ) : A n ≃+
+    Sheaf.H ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).obj
+      (AddCommGrpCat.of F)) n :=
+  ((c n).toIntLinearMap.equivOfSurjectiveOfKerEq (sheafClass I M F n).toIntLinearMap (hc n)
+    (sheafClass_surjective I M F n) <| Submodule.ext fun φ ↦ by
+      rw [LinearMap.mem_ker, LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap,
+        AddMonoidHom.coe_toIntLinearMap]
+      cases n with
+      | zero => exact (hc₀ φ).trans (sheafClass_zero_eq_zero_iff I M F φ).symm
+      | succ n => exact (hc₁ n φ).trans (sheafClass_succ_eq_zero_iff I M F φ).symm).toAddEquiv
+
+/-- `TauCeti.SmoothForm.sheafClassEquiv` sends the class `c n φ` of a closed form `φ` to its class
+in sheaf cohomology. -/
+@[simp]
+theorem sheafClassEquiv_apply (n : ℕ)
+    (φ : LinearMap.ker (mextDerivₗ I n : SmoothForm I M F n →ₗ[ℝ] SmoothForm I M F (n + 1))) :
+    sheafClassEquiv I M F c hc hc₀ hc₁ n (c n φ) = sheafClass I M F n φ :=
+  LinearMap.equivOfSurjectiveOfKerEq_apply (c n).toIntLinearMap _ (hc n) _ _ φ
+
+/-- The inverse of `TauCeti.SmoothForm.sheafClassEquiv` sends the class of a closed form `φ` in
+sheaf cohomology to `c n φ`. -/
+@[simp]
+theorem sheafClassEquiv_symm_sheafClass (n : ℕ)
+    (φ : LinearMap.ker (mextDerivₗ I n : SmoothForm I M F n →ₗ[ℝ] SmoothForm I M F (n + 1))) :
+    (sheafClassEquiv I M F c hc hc₀ hc₁ n).symm (sheafClass I M F n φ) = c n φ := by
+  rw [AddEquiv.symm_apply_eq, sheafClassEquiv_apply]
+
+end Equiv
 
 end Comparison
 
