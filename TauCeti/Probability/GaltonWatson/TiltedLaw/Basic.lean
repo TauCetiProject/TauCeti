@@ -35,7 +35,7 @@ that identification needs simply generated laws and is not part of this file.
 
 * `TauCeti.Probability.tiltedLaw_eq_zero_iff`: it is the zero measure exactly when `Φ(t)` is `0` or
   `∞`.
-* `TauCeti.Probability.tiltedLaw_top_eq_one`: when `Φ(∞)` is finite, tilts at `∞` and `1`
+* `TauCeti.Probability.tiltedLaw_top_eq_tiltedLaw_one`: when `Φ(∞)` is finite, tilts at `∞` and `1`
   yield the same measure.
 * `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`,
   `TauCeti.Probability.isProbabilityMeasure_tiltedLaw_iff`: it is a probability measure exactly when
@@ -106,7 +106,7 @@ theorem tiltedLaw_eq_zero_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞} :
 
 /-- If the generating series is finite at `∞`, all positive-index weights vanish, so tilting at
 `∞` gives the same measure as tilting at `1`. Both measures vanish when the weights vanish. -/
-theorem tiltedLaw_top_eq_one {w : ℕ → ℝ≥0∞} (hΦ : ∑' k, w k * ∞ ^ k ≠ ∞) :
+theorem tiltedLaw_top_eq_tiltedLaw_one {w : ℕ → ℝ≥0∞} (hΦ : ∑' k, w k * ∞ ^ k ≠ ∞) :
     tiltedLaw w ∞ = tiltedLaw w 1 := by
   have hterm (k : ℕ) : w k * ∞ ^ k = w k * (1 : ℝ≥0∞) ^ k := by
     rcases eq_or_ne k 0 with rfl | hk

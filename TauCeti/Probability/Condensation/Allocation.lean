@@ -38,6 +38,8 @@ when the generating series is infinite at every nonzero parameter.
 * `TauCeti.Condensation.allocationZ_ne_top`: the normalizer is finite when the weights
   `w 0, …, w b` are finite.
 * `TauCeti.Condensation.allocationLaw_singleton`: the atom formula.
+* `TauCeti.Condensation.lintegral_allocationLaw` and `TauCeti.Condensation.integral_allocationLaw`:
+  integrals against the law as normalized weighted sums over the allocations.
 * `TauCeti.Condensation.isProbabilityMeasure_allocationLaw_iff` and
   `TauCeti.Condensation.allocationLaw_eq_zero_iff`: `allocationLaw w n b` is a probability measure
   when its normalizer is neither `0` nor `∞`, and the zero measure otherwise.
@@ -46,6 +48,8 @@ when the generating series is infinite at every nonzero parameter.
   `c` and `q`.
 * `MeasureTheory.Measure.sumCond_eq_allocationLaw`: the product measure of any `μ` on `ℕ`,
   conditioned on the total, is the allocation with weights `k ↦ μ {k}`.
+* `TauCeti.Condensation.allocationLaw_eq_sumCond_sum_smul_dirac`: the allocation law as the product
+  measure of the weight measure `∑ w_k δ_k`, conditioned on the total.
 * `TauCeti.Condensation.allocationLaw_eq_cond`: conditioning a product of tilted laws gives the
   allocation law when the generating series is finite at the nonzero tilt parameter.
 
@@ -174,6 +178,32 @@ theorem allocationLaw_singleton (w : ℕ → ℝ≥0∞) (n b : ℕ) (y : Fin n 
   simp only [Set.indicator_singleton, Finset.sum_pi_single', Finset.Nat.mem_antidiagonalTuple,
     ite_div, ENNReal.zero_div]
 
+/-- The integral of `f` against the allocation law is the sum of `f y * ∏ i, w (y i)` over the
+words `y` of sum `b`, divided by the normalizer. -/
+theorem lintegral_allocationLaw (w : ℕ → ℝ≥0∞) (n b : ℕ) (f : (Fin n → ℕ) → ℝ≥0∞) :
+    ∫⁻ y, f y ∂allocationLaw w n b =
+      (∑ y ∈ Finset.Nat.antidiagonalTuple n b, f y * ∏ i, w (y i)) / allocationZ w n b := by
+  rw [allocationLaw_def, lintegral_smul_measure, lintegral_finsetSum_measure, smul_eq_mul,
+    ENNReal.div_eq_inv_mul]
+  simp only [lintegral_smul_measure, lintegral_dirac, smul_eq_mul, mul_comm]
+
+/-- The Bochner integral of `f` against the allocation law is the sum of `(∏ i, w (y i)) • f y` over
+the words `y` of sum `b`, divided by the normalizer, with the weights and the normalizer taken in
+`ℝ`. Both sides vanish when `allocationZ w n b` is `0` or `∞`. -/
+theorem integral_allocationLaw {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (w : ℕ → ℝ≥0∞) (n b : ℕ) (f : (Fin n → ℕ) → E) :
+    ∫ y, f y ∂allocationLaw w n b =
+      (allocationZ w n b).toReal⁻¹ •
+        ∑ y ∈ Finset.Nat.antidiagonalTuple n b, (∏ i, w (y i)).toReal • f y := by
+  rw [allocationLaw_def, integral_smul_measure, ENNReal.toReal_inv]
+  by_cases hZ : allocationZ w n b = ∞
+  · simp [hZ]
+  have hw : ∀ y ∈ Finset.Nat.antidiagonalTuple n b, ∏ i, w (y i) ≠ ∞ := by
+    rwa [allocationZ_def, ← ne_eq, ENNReal.sum_ne_top] at hZ
+  rw [integral_finsetSum_measure fun y hy ↦
+    (integrable_dirac eNorm_lt_top).smul_measure (hw y hy)]
+  simp only [integral_smul_measure, integral_dirac]
+
 /-- The product measure of `n` copies of `μ` conditioned on the total `b` is the allocation of `b`
 balls in `n` boxes with weights `k ↦ μ {k}`. This holds for every measure `μ` on `ℕ`. When the words
 of sum `b` have mass `0` or `∞`, both sides are the zero measure. -/
@@ -185,7 +215,9 @@ theorem _root_.MeasureTheory.Measure.sumCond_eq_allocationLaw (μ : Measure ℕ)
     TauCeti.pi_singleton (fun _ : Fin n ↦ μ) y, allocationLaw_singleton]
   simp only [Set.mem_ofPred_eq, ENNReal.div_eq_inv_mul]
 
-private theorem allocationLaw_eq_sumCond (w : ℕ → ℝ≥0∞) (n b : ℕ) :
+/-- The weighted allocation of `b` balls in `n` boxes is the product measure of `n` copies of the
+weight measure `∑ w_k δ_k` conditioned on the total `b`. No finiteness of the weights is needed. -/
+theorem allocationLaw_eq_sumCond_sum_smul_dirac (w : ℕ → ℝ≥0∞) (n b : ℕ) :
     allocationLaw w n b = sumCond (Measure.sum fun k ↦ w k • Measure.dirac k) n b := by
   rw [Measure.sumCond_eq_allocationLaw]
   simp only [Measure.sum_smul_dirac_singleton]
@@ -193,7 +225,7 @@ private theorem allocationLaw_eq_sumCond (w : ℕ → ℝ≥0∞) (n b : ℕ) :
 /-- Under `allocationLaw w n b`, almost every word has sum `b`. -/
 theorem ae_sum_eq_allocationLaw (w : ℕ → ℝ≥0∞) (n b : ℕ) :
     ∀ᵐ y ∂allocationLaw w n b, ∑ i, y i = b := by
-  rw [allocationLaw_eq_sumCond, sumCond_def]
+  rw [allocationLaw_eq_sumCond_sum_smul_dirac, sumCond_def]
   exact ae_cond_mem (s := {y : Fin n → ℕ | ∑ i, y i = b}) MeasurableSet.of_discrete
 
 /-- The total mass of the allocation law is the normalizer divided by itself. -/
@@ -232,6 +264,19 @@ theorem allocationLaw_one (w : ℕ → ℝ≥0∞) (b : ℕ) :
     have hprod : ∏ i : Fin 1, w (![b] i) = w b := by simp
     rw [hprod, smul_smul, ENNReal.inv_mul_cancel h₀ htop, one_smul]
 
+/-- With no balls, the law is the point mass at the allocation that puts zero in every box. It is
+the zero measure when `w 0 ^ n` is `0` or `∞`. -/
+@[simp]
+theorem allocationLaw_zero_right (w : ℕ → ℝ≥0∞) (n : ℕ) :
+    allocationLaw w n 0 = if w 0 ^ n = 0 ∨ w 0 ^ n = ∞ then 0 else Measure.dirac 0 := by
+  split_ifs with h
+  · exact allocationLaw_eq_zero_iff.mpr (by rwa [allocationZ_zero_right])
+  · obtain ⟨h₀, htop⟩ := not_or.mp h
+    rw [allocationLaw_def, allocationZ_zero_right, Finset.Nat.antidiagonalTuple_zero_right,
+      Finset.sum_singleton]
+    simp only [Pi.zero_apply, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    rw [smul_smul, ENNReal.inv_mul_cancel h₀ htop, one_smul]
+
 /-- The law `allocationLaw w n b` is a probability measure exactly when its normalizer is neither
 `0` nor `∞`. -/
 theorem isProbabilityMeasure_allocationLaw_iff {w : ℕ → ℝ≥0∞} {n b : ℕ} :
@@ -252,7 +297,7 @@ theorem isProbabilityMeasure_allocationLaw {w : ℕ → ℝ≥0∞} {n b : ℕ} 
 /-- The law `allocationLaw w n b` is the zero measure or a probability measure. -/
 instance isZeroOrProbabilityMeasure_allocationLaw (w : ℕ → ℝ≥0∞) (n b : ℕ) :
     IsZeroOrProbabilityMeasure (allocationLaw w n b) := by
-  rw [allocationLaw_eq_sumCond]
+  rw [allocationLaw_eq_sumCond_sum_smul_dirac]
   infer_instance
 
 /-- Tilting the weights by `c * q ^ k`, with `c` and `q` finite and nonzero, does not change the law
@@ -277,7 +322,7 @@ coordinates. -/
 theorem allocationLaw_map_piCongrLeft (w : ℕ → ℝ≥0∞) (n b : ℕ) (σ : Equiv.Perm (Fin n)) :
     (allocationLaw w n b).map (MeasurableEquiv.piCongrLeft (fun _ ↦ ℕ) σ) =
       allocationLaw w n b := by
-  rw [allocationLaw_eq_sumCond]
+  rw [allocationLaw_eq_sumCond_sum_smul_dirac]
   exact sumCond_map_piCongrLeft n b σ
 
 /-! ### Conditioning at a tilted law -/
@@ -310,7 +355,7 @@ theorem allocationLaw_eq_cond {w : ℕ → ℝ≥0∞} {s : ℝ≥0∞} (hs : s 
   · subst s
     have hle : (1 : ℝ≥0∞) ≤ ∞ := le_top
     have hΦ1 := ne_top_of_le_ne_top hΦ (ENNReal.monotone_tsum_mul_pow w hle)
-    rw [tiltedLaw_top_eq_one hΦ]
+    rw [tiltedLaw_top_eq_tiltedLaw_one hΦ]
     exact allocationLaw_eq_cond_of_ne_top one_ne_zero ENNReal.one_ne_top hΦ1 n b
   · exact allocationLaw_eq_cond_of_ne_top hs hst hΦ n b
 

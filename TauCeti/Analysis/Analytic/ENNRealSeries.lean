@@ -155,15 +155,8 @@ theorem tsum_factorial_mul_pow_eq_top {s : ℝ≥0∞} (hs : s ≠ 0) :
   by_contra h
   have hr := le_radius_of_tsum_coe_mul_pow_ne_top (a := fun k ↦ (k.factorial : ℝ≥0))
     (t := s) (by simpa only [ENNReal.coe_natCast] using h)
-  have hz : (FormalMultilinearSeries.ofScalars ℝ fun k : ℕ ↦ (k.factorial : ℝ)).radius = 0 := by
-    apply FormalMultilinearSeries.ofScalars_radius_eq_zero_of_tendsto
-    have hratio (k : ℕ) : ‖(k.succ.factorial : ℝ)‖ / ‖(k.factorial : ℝ)‖ = (k : ℝ) + 1 := by
-      simp only [Real.norm_eq_abs, Nat.abs_cast, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
-      rw [abs_of_nonneg (by positivity)]
-      exact mul_div_cancel_right₀ _ (by positivity)
-    simpa only [hratio] using tendsto_atTop_add_const_right _ 1
-      (tendsto_natCast_atTop_atTop (R := ℝ))
-  exact hs (nonpos_iff_eq_zero.mp (by simpa only [NNReal.coe_natCast, hz] using hr))
+  simp only [NNReal.coe_natCast, FormalMultilinearSeries.ofScalars_factorial_radius_eq_zero] at hr
+  exact hs (nonpos_iff_eq_zero.mp hr)
 
 /-- If the power series `∑ a_k t^k` with coefficients in `[0, ∞]` is finite at `T`, then
 `∑ k a_k s^k` is finite for every `s < T`. -/

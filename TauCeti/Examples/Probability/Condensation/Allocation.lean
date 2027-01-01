@@ -31,24 +31,24 @@ public section
 open MeasureTheory ProbabilityTheory TauCeti.Condensation TauCeti.Probability
 open scoped ENNReal Nat
 
+namespace TauCeti.Examples.Allocation
+
 /-- The allocations of two balls in three boxes are the rotations of `[2, 0, 0]` and those of
 `[1, 1, 0]`. -/
 example : (Finset.Nat.antidiagonalTuple 3 2).image List.ofFn =
     (Finset.range 3).image [2, 0, 0].rotate ∪ (Finset.range 3).image [1, 1, 0].rotate := by
   decide
 
-/-- There are six allocations of two balls in three boxes. -/
-example : allocationZ (fun _ ↦ 1) 3 2 = 6 := by
+/-- There are six allocations of two balls in three boxes: the normalizer of the constant weights
+`1` is `6`. -/
+theorem allocationZ_one_three_two : allocationZ (fun _ ↦ 1) 3 2 = 6 := by
   have hcard : (Finset.Nat.antidiagonalTuple 3 2).card = 6 := by decide
   simp [allocationZ_def, hcard]
 
 /-- In the uniform allocation of two balls in three boxes, the first box contains both balls with
 probability `1 / 6`. -/
 example : allocationLaw (fun _ ↦ 1) 3 2 {y | y 0 = 2} = 1 / 6 := by
-  have hZ : allocationZ (fun _ ↦ 1) 3 2 = 6 := by
-    have hcard : (Finset.Nat.antidiagonalTuple 3 2).card = 6 := by decide
-    simp [allocationZ_def, hcard]
-  rw [allocationLaw_apply, hZ, Finset.sum_eq_single ![2, 0, 0]]
+  rw [allocationLaw_apply, allocationZ_one_three_two, Finset.sum_eq_single ![2, 0, 0]]
   · have hmem : ![2, 0, 0] ∈ ({y : Fin 3 → ℕ | y 0 = 2} : Set (Fin 3 → ℕ)) := by decide
     rw [Set.indicator_of_mem hmem]
     simp
@@ -103,3 +103,5 @@ example : allocationLaw (fun _ ↦ 1) 1 1 ≠ sumCond (tiltedLaw (fun _ ↦ 1) 0
     simp
   rw [hright]
   exact hleft
+
+end TauCeti.Examples.Allocation

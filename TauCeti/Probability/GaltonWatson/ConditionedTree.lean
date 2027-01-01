@@ -322,7 +322,7 @@ theorem sizeConditionedLaw_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞} (
   refine ⟨h, ?_, offspringMean_tiltedLaw w t⟩
   by_cases ht' : t = ⊤
   · subst t
-    rw [tiltedLaw_top_eq_one hΦ'] at h ⊢
+    rw [tiltedLaw_top_eq_tiltedLaw_one hΦ'] at h ⊢
     exact finite_case 1 one_ne_zero ENNReal.one_ne_top h
   · exact finite_case t ht ht' h
 
