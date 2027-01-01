@@ -168,17 +168,6 @@ theorem IsHarmonicYangMills.comp_fderiv_of_isConformalMap (hd : finrank ℝ E = 
   exact fun x => h.comp_fderiv_of_injOn hd (hΦ.mono (hV x)) (fun y hy => hconf y (hV x hy))
     (hmaps.mono_left (hV x)) (hinj x)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Pulling back a potential by a `C²` change of variables `e` and then by its inverse gives back
-the potential. -/
-private theorem comp_fderiv_comp_fderiv_symm (e : OpenPartialHomeomorph E E)
-    (he : ContDiffOn ℝ 2 e e.source) (he' : ContDiffOn ℝ 2 e.symm e.target) {y : E}
-    (hy : y ∈ e.target) :
-    (A (e (e.symm y)) ∘L fderiv ℝ e (e.symm y)) ∘L fderiv ℝ e.symm y = A y := by
-  have hd := e.symm.differentiableAt_and_differentiableAt_symm_of_contDiffOn he' he two_ne_zero hy
-  rw [ContinuousLinearMap.comp_assoc, e.fderiv_comp_fderiv_symm hy hd.2 hd.1,
-    ContinuousLinearMap.comp_id, e.right_inv hy]
-
 /-- **Conformal invariance of the Yang–Mills equation in dimension four**, as an equivalence for
 bijections: if a `C²` map `Φ` with conformal derivative maps `Ω'` bijectively onto `Ω`, then the
 pullback `x ↦ A (Φ x) ∘ DΦ(x)` is a harmonic potential on `Ω'` exactly when `A` is one on `Ω`. -/
@@ -190,9 +179,13 @@ theorem isHarmonicYangMills_comp_fderiv_iff_of_isConformalMap (hd : finrank ℝ 
   refine ⟨fun h => ?_, fun h => h.comp_fderiv_of_isConformalMap hd hΦ hconf hbij.mapsTo⟩
   obtain ⟨e, rfl, hes, het, he', hec⟩ := hΦ.exists_openPartialHomeomorph_of_isConformalMap
     two_ne_zero Ω'.isOpen rfl hconf hbij
-  exact (h.comp_fderiv_of_isConformalMap hd he' hec (het ▸ hes ▸ e.symm.mapsTo)).congr_ae
-    ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy =>
-      comp_fderiv_comp_fderiv_symm e (hes ▸ hΦ) (het ▸ he') (het ▸ hy))
+  refine (h.comp_fderiv_of_isConformalMap hd he' hec (het ▸ hes ▸ e.symm.mapsTo)).congr_ae
+    ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy => ?_)
+  have hy' : y ∈ e.target := het ▸ hy
+  exact e.comp_fderiv_comp_fderiv_symm A hy'
+    ((hΦ.differentiableOn two_ne_zero).differentiableAt
+      (Ω'.isOpen.mem_nhds (hes ▸ e.map_target hy')))
+    ((he'.differentiableOn two_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hy))
 
 /-! ### The energy -/
 
@@ -222,10 +215,14 @@ theorem energy_comp_fderiv_of_isConformalMap (hd : finrank ℝ E = 4) (hΦ : Con
   refine le_antisymm (energy_comp_fderiv_le hd hΦ hconf hbij) ?_
   obtain ⟨e, rfl, hes, het, he', hec⟩ := hΦ.exists_openPartialHomeomorph_of_isConformalMap
     two_ne_zero Ω'.isOpen rfl hconf hbij
-  exact (energy_congr_ae ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy =>
-      comp_fderiv_comp_fderiv_symm e (hes ▸ hΦ) (het ▸ he') (het ▸ hy))).symm.trans_le
+  refine (energy_congr_ae ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy => ?_)).trans_le
     (energy_comp_fderiv_le (A := fun x => A (e x) ∘L fderiv ℝ e x) hd he' hec
       (het ▸ hes ▸ e.symm.bijOn))
+  have hy' : y ∈ e.target := het ▸ hy
+  exact (e.comp_fderiv_comp_fderiv_symm A hy'
+    ((hΦ.differentiableOn two_ne_zero).differentiableAt
+      (Ω'.isOpen.mem_nhds (hes ▸ e.map_target hy')))
+    ((he'.differentiableOn two_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hy))).symm
 
 /-! ### Inversions -/
 
