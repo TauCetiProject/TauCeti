@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -43,6 +44,8 @@ simple roots of `P` is a hypothesis too.
   is the identity.
 * `TauCeti.Pinning.characterAction_injective_of_rootGroups`: a pinned automorphism is determined by
   its action on the characters of `T`.
+* `TauCeti.Pinning.baseChange_characterAction_injective_of_rootGroups`: the same for the base change
+  of a pinning to a Noetherian ring with connected spectrum.
 
 ## References
 
@@ -119,5 +122,18 @@ theorem characterAction_injective_of_rootGroups (P : Pinning R L r)
     Function.Injective P.characterAction :=
   P.characterAction_injective_of_comapOfIso_injective
     (P.comapOfIso_injective_of_rootGroups D b hb)
+
+omit [IsNoetherianRing R] in
+/-- **A pinned automorphism of a base change is determined by its action on the characters**, in
+every characteristic, if the base change is to a Noetherian ring with connected spectrum. The
+root groups are only needed over the original base ring, which need not be Noetherian. -/
+theorem baseChange_characterAction_injective_of_rootGroups (P : Pinning R L r)
+    {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q)
+    (b : Q.Base) (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i)) (S : Type u)
+    [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)] [IsNoetherianRing S] :
+    Function.Injective (P.baseChange S).characterAction :=
+  (P.baseChange S).characterAction_injective_of_rootGroups
+    ((P.baseChange_torus S).symm ▸ D.baseChange S) b
+    fun i hi ↦ (P.isSimpleRoot_baseChange_iff S _).mpr (hb i hi)
 
 end TauCeti.Pinning

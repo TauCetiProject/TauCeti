@@ -41,8 +41,8 @@ As in `TauCeti.SplitMaximalTorus.comapOfIso`, isomorphisms are written on coordi
 An isomorphism of root data carries the base of `P` to some base of `Q`. A unique element of the
 Weyl group of `Q` carries this base to the given one, so after composition with it the isomorphism
 is one of based root data. The isomorphism theorem for pinned groups
-(`TauCeti.SplitMaximalTorus.RootModel.existsUnique_pinning_comapOfIso_eq_reindex`) lifts the
-composite, and the element of the Weyl group lifts to an inner automorphism.
+(`TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedIso`) lifts the composite, and the
+element of the Weyl group lifts to an inner automorphism.
 
 ## Main definitions
 
@@ -106,11 +106,11 @@ theorem exists_comapOfIso_eq_reindex (e : P.Equiv Q) :
   obtain ⟨p, rfl, rfl⟩ := T.exists_pinning hH hB hBT
   obtain ⟨q, rfl, rfl⟩ := T'.exists_pinning hL hB' hBT'
   obtain ⟨w, hw, -⟩ := (b.map e).existsUnique_map_eq c
-  obtain ⟨f, hf, -⟩ := M.existsUnique_pinning_comapOfIso_eq_reindex N
+  obtain ⟨f, hf, -⟩ := M.existsUnique_isPinnedIso N
     (RootPairing.Equiv.comp (w : Q.Aut) e) (by rw [RootPairing.Base.map_comp, hw])
   replace hf : q.torus.comapOfIso f =
       p.torus.reindex (M.characterCongr N (RootPairing.Equiv.comp (w : Q.Aut) e)) := by
-    rw [← Pinning.comapOfIso_torus, hf, Pinning.reindex_torus]
+    rw [← Pinning.comapOfIso_torus, isPinnedIso_iff.mp hf, Pinning.reindex_torus]
   obtain ⟨g, hg⟩ := N.exists_stabilizerAutHom_innerAut_eq w⁻¹
   rw [stabilizerAutHom_eq_iff] at hg
   refine ⟨_, (comapOfIso_trans_eq_reindex hg hf).trans (congrArg p.torus.reindex ?_)⟩
