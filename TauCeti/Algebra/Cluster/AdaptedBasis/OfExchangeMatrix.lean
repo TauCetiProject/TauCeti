@@ -31,6 +31,11 @@ common divisor (`TauCeti.ExchangeMatrix.latticeToFZ_fzToLattice_symmetrizer`). H
 recovered together with `s` exactly when `K` is empty or the entries of `s` have greatest common
 divisor one (`TauCeti.ExchangeMatrix.latticeToFZ_fzToLattice_eq_reindex_iff`).
 
+A vector lies in the unfrozen sublattice exactly when its frozen coordinates vanish
+(`TauCeti.ExchangeMatrix.mem_fzToLatticeDatum_unfrozen_iff`), and in the dual sublattice exactly
+when each coordinate is divisible by its weight
+(`TauCeti.ExchangeMatrix.mem_fzToLatticeDatum_dualSublattice_iff`).
+
 Relabelling the rows and columns of `B` gives an isomorphic skew lattice datum
 (`TauCeti.ExchangeMatrix.fzToLatticeDatumReindex`).
 
@@ -39,6 +44,8 @@ Relabelling the rows and columns of `B` gives an isomorphic skew lattice datum
 * M. Gross, P. Hacking and S. Keel, *Birational geometry of cluster algebras*, §2.
 * M. Gross, P. Hacking, S. Keel and M. Kontsevich, *Canonical bases for cluster
   algebras*, §1.3 and Appendix A.
+* S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
+  §2.
 * The dependence of the round trip on the greatest common divisor of the symmetrizer was
   observed by ericastor in the unmerged Tau Ceti pull request
   [#58004](https://github.com/TauCetiProject/TauCeti/pull/58004).
@@ -73,6 +80,13 @@ theorem fzToLatticeWeight_row (k : K) :
 theorem fzToLatticeWeight_of_notMem_range {i : I} (hi : i ∉ Set.range row) :
     B.fzToLatticeWeight i = 1 :=
   Function.extend_apply' _ _ i hi
+
+/-- At a mutable index the weight times the symmetrizer is the least common multiple. -/
+theorem natCast_fzToLatticeWeight_row_mul_symmetrizer (k : K) :
+    (B.fzToLatticeWeight (row k) : ℤ) * B.symmetrizer k = B.symmetrizerLcm := by
+  rw [fzToLatticeWeight_row]
+  nth_rw 2 [← Int.natAbs_of_nonneg (B.symmetrizer_pos k).le]
+  rw [← Nat.cast_mul, Nat.div_mul_cancel (B.natAbs_symmetrizer_dvd_symmetrizerLcm k)]
 
 theorem fzToLatticeWeight_pos (i : I) : 0 < B.fzToLatticeWeight i := by
   by_cases hi : i ∈ Set.range row
@@ -114,12 +128,8 @@ private theorem weight_mul_latticeQuiver_weight (i : I) :
     (B.fzToLatticeWeight i : ℚ) * B.latticeQuiver.weight i = B.symmetrizerLcm := by
   by_cases hi : i ∈ Set.range row
   · obtain ⟨k, rfl⟩ := hi
-    have h : ((B.symmetrizerLcm / (B.symmetrizer k).natAbs * (B.symmetrizer k).natAbs : ℕ) : ℤ) =
-        B.symmetrizerLcm := by
-      rw [Nat.div_mul_cancel (B.natAbs_symmetrizer_dvd_symmetrizerLcm k)]
-    rw [Nat.cast_mul, Int.natAbs_of_nonneg (B.symmetrizer_pos k).le] at h
-    rw [B.latticeQuiver.weight_row, fzToLatticeWeight_row, ← Int.cast_natCast, ← Int.cast_mul]
-    exact congrArg Int.cast h
+    rw [B.latticeQuiver.weight_row, ← Int.cast_natCast, ← Int.cast_mul]
+    exact congrArg Int.cast (B.natCast_fzToLatticeWeight_row_mul_symmetrizer k)
   · rw [B.fzToLatticeWeight_of_notMem_range hi, B.latticeQuiver.weight_frozen ⟨i, hi⟩]
     simp [latticeQuiver]
 
@@ -176,6 +186,19 @@ theorem fzToLattice_unfrozenIndex : B.fzToLattice.unfrozenIndex = Set.range row 
 theorem fzToLattice_weight : B.fzToLattice.weight = B.fzToLatticeWeight :=
   SkewLatticeDatum.AdaptedBasis.ofBasis_weight ..
 
+/-- A vector lies in the unfrozen sublattice exactly when its frozen coordinates vanish. -/
+theorem mem_fzToLatticeDatum_unfrozen_iff {x : I → ℤ} :
+    x ∈ B.fzToLatticeDatum.unfrozen ↔ ∀ i ∉ Set.range row, x i = 0 := by
+  rw [B.fzToLattice.mem_unfrozen_iff, fzToLattice_basis, fzToLattice_unfrozenIndex]
+  simp only [Pi.basisFun_repr, ne_eq, not_imp_comm]
+
+/-- A vector lies in the dual sublattice exactly when each coordinate is divisible by its
+weight. -/
+theorem mem_fzToLatticeDatum_dualSublattice_iff {x : I → ℤ} :
+    x ∈ B.fzToLatticeDatum.dualSublattice ↔ ∀ i, (B.fzToLatticeWeight i : ℤ) ∣ x i := by
+  rw [B.fzToLattice.mem_dualSublattice_iff, fzToLattice_basis, fzToLattice_weight]
+  simp only [Pi.basisFun_repr]
+
 private theorem fzToLatticeDatum_form (i j : I) :
     B.fzToLatticeDatum.form (Pi.basisFun ℤ I i) (Pi.basisFun ℤ I j) = B.latticeForm i j :=
   SkewLatticeDatum.ofBasis_form_basis ..
@@ -199,6 +222,15 @@ theorem fzToLatticeDatum_form_single_row [DecidableEq I] (k : K) (i : I) :
     B.fzToLatticeDatum.form (Pi.single (row k) 1) (Pi.single i 1) =
       B.matrix i k / B.fzToLatticeWeight i := by
   simpa only [Pi.basisFun_apply] using B.fzToLatticeDatum_form_basisFun_row k i
+
+/-- Pairing a frozen basis vector with a mutable one gives the negated entry of the exchange
+matrix. -/
+@[simp]
+theorem fzToLatticeDatum_form_single_of_notMem_range_row [DecidableEq I] {i : I}
+    (hi : i ∉ Set.range row) (k : K) :
+    B.fzToLatticeDatum.form (Pi.single i 1) (Pi.single (row k) 1) = -(B.matrix i k : ℚ) := by
+  rw [SkewLatticeDatum.form_skew, fzToLatticeDatum_form_single_row,
+    B.fzToLatticeWeight_of_notMem_range hi, Nat.cast_one, div_one]
 
 /-- The form vanishes on pairs of frozen basis vectors. -/
 @[simp]

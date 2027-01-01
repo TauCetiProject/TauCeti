@@ -94,6 +94,9 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, almost-everywhere measurable and
   almost-everywhere odd `g` with null zero set, and negation-invariant `μ`.
+* `MeasureTheory.integral_eq_two_smul_setIntegral_Ioi_of_even` — the whole-line integral is twice
+  the positive half-line integral for almost-everywhere even integrands and negation-invariant
+  measures on `ℝ` with no atom at zero.
 * `MeasureTheory.setIntegral_halfSpace_of_even` — `∫ y in {y | 0 ≤ L y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, nonzero `L : E →L[ℝ] ℝ`, and additive
   Haar measure `μ`.
@@ -336,6 +339,20 @@ theorem setIntegral_setOf_nonneg_of_even {G F : Type*} [MeasurableSpace G] [Invo
       ((hmp.integrable_comp_emb measurableEmbedding_neg).2 hP).congr hφN
     rw [← integrableOn_univ, ← Set.union_compl_self N, hNc]
     exact hN.union hP
+
+/-- The integral of an almost-everywhere even function against a negation-invariant measure on
+`ℝ` is twice its integral over the positive half-line if the measure has no atom at zero. -/
+theorem integral_eq_two_smul_setIntegral_Ioi_of_even {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] (h0 : μ {0} = 0)
+    {f : ℝ → E} (heven : ∀ᵐ x ∂μ, f (-x) = f x) :
+    ∫ x, f x ∂μ = (2 : ℝ) • ∫ x in Set.Ioi 0, f x ∂μ := by
+  have hhalf : ∫ x in Set.Ici 0, f x ∂μ = (2 : ℝ)⁻¹ • ∫ x, f x ∂μ := by
+    simpa only [Set.Ici_def] using
+      setIntegral_setOf_nonneg_of_even heven (g := fun x ↦ x)
+        measurable_id.aemeasurable (.of_forall fun _ ↦ rfl)
+        (by simpa only [Set.ofPred_eq_eq_singleton] using h0)
+  rw [integral_Ici_eq_integral_Ioi' h0] at hhalf
+  rw [hhalf, smul_inv_smul₀ two_ne_zero]
 
 /-- Integrating an almost-everywhere even function against an additive Haar measure over the
 closed half-space `{y : E | 0 ≤ L y}` defined by any nonzero continuous linear functional
