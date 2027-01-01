@@ -193,6 +193,13 @@ theorem tau_comm (w : LinExt P n) {i j : ℕ} (hij : i + 1 < j) :
   simp only [val_tau_of_not_lt _ hj hwj', val_tau_of_not_lt _ hi hwi', w.val_tau_of_not_lt hi hwi,
     w.val_tau_of_not_lt hj hwj, ← trans_assoc, ← Perm.mul_def, hswap]
 
+/-- The operators `τ_i` commute with the change of the number of letters to an equal one. -/
+@[simp]
+theorem tau_cast {m : ℕ} (w : LinExt P m) (h : m = n) (i : ℕ) :
+    (w.cast h).tau i = (w.tau i).cast h := by
+  subst h
+  simp
+
 /-- The operator `τ_i` as a permutation of the linear extensions of `P`. -/
 noncomputable def tauPerm (P : Type*) [Preorder P] (n i : ℕ) : Perm (LinExt P n) :=
   Function.Involutive.toPerm (fun w => w.tau i) fun w => w.tau_tau i

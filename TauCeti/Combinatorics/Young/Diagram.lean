@@ -98,7 +98,8 @@ minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`),
 sum of the contents of the cells (`YoungDiagram.sum_cellContent_transpose`), the product of
 `n + j - i` over the cells is the same whether the subtraction is truncated or not
 (`YoungDiagram.natCast_prod_cells_add_sub`), and `YoungDiagram.transposeCellsEquiv` identifies the
-cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Likewise
+cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates, which is an
+isomorphism for the componentwise order (`YoungDiagram.transposeCellsOrderIso`).  Likewise
 `YoungDiagram.sdiffBotCellsEquiv` identifies the cells of the skew shape `μ / ⊥` with those of `μ`,
 and `YoungDiagram.sigmaRowCellsEquiv` enumerates the cells of `μ` row by row.  Deleting the first
 `q` rows gives `YoungDiagram.dropRows μ q`, whose membership, row lengths, and column lengths are
@@ -787,6 +788,22 @@ theorem transposeCellsEquiv_apply (μ : YoungDiagram) (c : ↥μ.transpose.cells
 theorem transposeCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
     μ.transposeCellsEquiv.symm c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mpr c.property⟩ :=
   (rfl)
+
+/-- Swapping the two coordinates is an isomorphism from the poset of cells of the transpose `μᵗ` to
+the poset of cells of `μ`. -/
+def transposeCellsOrderIso (μ : YoungDiagram) : ↥μ.transpose.cells ≃o ↥μ.cells where
+  toEquiv := μ.transposeCellsEquiv
+  map_rel_iff' := by simp [← Subtype.coe_le_coe]
+
+@[simp]
+theorem transposeCellsOrderIso_apply (μ : YoungDiagram) (c : ↥μ.transpose.cells) :
+    μ.transposeCellsOrderIso c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mp c.property⟩ := by
+  simp [transposeCellsOrderIso]
+
+@[simp]
+theorem transposeCellsOrderIso_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
+    μ.transposeCellsOrderIso.symm c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mpr c.property⟩ := by
+  simp [transposeCellsOrderIso]
 
 /-- The cells of the skew shape `μ / ⊥` are the cells of `μ`. -/
 def sdiffBotCellsEquiv (μ : YoungDiagram) :
