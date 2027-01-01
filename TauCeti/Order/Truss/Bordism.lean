@@ -35,7 +35,7 @@ also shows that bordisms compose and have identities; the resulting category is 
   on either side to some element on the other, and relates endpoints on the same side.
 * `OneTruss.IsBordism.rel_of_toFrame_le_of_toFrame_le_right`,
   `OneTruss.IsBordism.rel_of_toFrame_le_of_toFrame_le_left`:
-  the elements related to a given element of a finite bordism form a convex set in the frame order.
+  the elements related to a fixed element form a frame-convex set on the finite side.
 * `OneTruss.IsBordism.regFun`: the function `reg^R : reg S → reg T` of a bordism `R`, sending a
   regular element of `S` to the regular element of `T` related to it
   (`OneTruss.IsBordism.rel_iff_eq_regFun`).
@@ -262,32 +262,6 @@ theorem rel_iff_singRel (h : t.IsBordism s R) {a : T} {b : S} :
       obtain rfl := hS b₁
       exact h₁
 
-/-- Related elements of a bordism of finite 1-trusses form a convex set in the frame order of the
-target. -/
-lemma rel_of_toFrame_le_of_toFrame_le_right (h : t.IsBordism s R) {a : T}
-    {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
-    (hb' : s.toFrame b' ≤ s.toFrame b'') : R a b' := by
-  rw [h.rel_iff_singRel] at h₁ h₂ ⊢
-  rw [singRel_iff] at h₁ h₂ ⊢
-  intro c
-  exact ⟨fun hca => ((h₁ c).1 hca).trans hb, fun hac => hb'.trans ((h₂ c).2 hac)⟩
-
-/-- Related elements of a bordism of finite 1-trusses form a convex set in the frame order of the
-source. -/
-lemma rel_of_toFrame_le_of_toFrame_le_left (h : t.IsBordism s R) {c : S}
-    {b b' b'' : T} (h₁ : R b c) (h₂ : R b'' c) (hb : t.toFrame b ≤ t.toFrame b')
-    (hb' : t.toFrame b' ≤ t.toFrame b'') : R b' c := by
-  rw [h.rel_iff_singRel] at h₁ h₂ ⊢
-  rw [singRel_iff] at h₁ h₂ ⊢
-  intro d
-  refine ⟨fun hdb' => ?_, fun hb'd => ?_⟩
-  · rcases le_total (t.toFrame d) (t.toFrame b) with hdb | _
-    · exact (h₁ d).1 hdb
-    · exact (h₂ d).1 (hdb'.trans hb')
-  · rcases le_total (t.toFrame b'') (t.toFrame d) with hb''d | _
-    · exact (h₂ d).2 hb''d
-    · exact (h₁ d).2 (hb.trans hb'd)
-
 omit [Finite T] in
 /-- The singular function of a bordism to a finite 1-truss is monotone for the frame orders and
 sends singular endpoints to the endpoints on the same side. -/
@@ -325,6 +299,42 @@ lemma exists_rel_left (h : t.IsBordism s R) (b : S) : ∃ a, R a b := by
   · exact ⟨a₁, hbb ▸ h₁⟩
   obtain ⟨c, hc⟩ := s.exists_lt_of_mem_sing (notMem_reg_iff.1 hb) hbb
   exact (h.existsUnique_reg c (s.mem_reg_of_lt hc)).exists.imp fun _ h' => h.mono le_rfl h'.2 hc.le
+
+omit [Finite T] in
+/-- The elements related to a fixed source element form a frame-convex set in the finite target. -/
+lemma rel_of_toFrame_le_of_toFrame_le_right (h : t.IsBordism s R) {a : T}
+    {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
+    (hb' : s.toFrame b' ≤ s.toFrame b'') : R a b' := by
+  rcases hb.eq_or_lt with heq | hlt
+  · obtain rfl := s.toFrame.injective heq
+    exact h₁
+  rcases hb'.eq_or_lt with heq | hlt'
+  · obtain rfl := s.toFrame.injective heq
+    exact h₂
+  obtain ⟨a', ha'⟩ := h.exists_rel_left b'
+  rcases lt_trichotomy (t.toFrame a') (t.toFrame a) with ha | ha | ha
+  · exact (h.bimono ha hlt ⟨ha', h₁⟩).elim
+  · obtain rfl := t.toFrame.injective ha
+    exact ha'
+  · exact (h.bimono ha hlt' ⟨h₂, ha'⟩).elim
+
+omit [Finite S] in
+/-- The elements related to a fixed target element form a frame-convex set in the finite source. -/
+lemma rel_of_toFrame_le_of_toFrame_le_left (h : t.IsBordism s R) {c : S}
+    {b b' b'' : T} (h₁ : R b c) (h₂ : R b'' c) (hb : t.toFrame b ≤ t.toFrame b')
+    (hb' : t.toFrame b' ≤ t.toFrame b'') : R b' c := by
+  rcases hb.eq_or_lt with heq | hlt
+  · obtain rfl := t.toFrame.injective heq
+    exact h₁
+  rcases hb'.eq_or_lt with heq | hlt'
+  · obtain rfl := t.toFrame.injective heq
+    exact h₂
+  obtain ⟨c', hc'⟩ := h.exists_rel_right b'
+  rcases lt_trichotomy (s.toFrame c') (s.toFrame c) with hc | hc | hc
+  · exact (h.bimono hlt hc ⟨h₁, hc'⟩).elim
+  · obtain rfl := s.toFrame.injective hc
+    exact hc'
+  · exact (h.bimono hlt' hc ⟨hc', h₂⟩).elim
 
 omit [Finite T] in
 /-- A bordism from a 1-truss with at most one element to a finite 1-truss relates every pair. -/
@@ -606,14 +616,13 @@ variable {U : Type w} [PartialOrder U] {u : OneTruss U} {R' : S → U → Prop} 
 def compFiber (R : T → S → Prop) (R' : S → U → Prop) (a : T) (c : U) : Set S := {b | R a b ∧ R' b c}
 
 omit [PartialOrder T] [PartialOrder S] [PartialOrder U] [Finite S] in
-/-- Membership in the composite fiber means that both relations connect through the element. -/
+/-- Membership in the composite fiber unfolds to the two relations at the intermediate element. -/
 lemma mem_compFiber {a : T} {c : U} {b : S} : b ∈ compFiber R R' a c ↔ R a b ∧ R' b c := Iff.rfl
 
 namespace IsBordism
 
-/-- For composable bordisms of finite 1-trusses, the composite fiber is convex in the frame order
-of the middle 1-truss. -/
-lemma mem_compFiber_of_toFrame_le_of_toFrame_le [Finite T] [Finite U] (h : t.IsBordism s R)
+/-- For composable bordisms with a finite middle 1-truss, the composite fiber is frame-convex. -/
+lemma mem_compFiber_of_toFrame_le_of_toFrame_le (h : t.IsBordism s R)
     (h' : s.IsBordism u R') {a : T} {c : U} {b b' b'' : S} (h₁ : b ∈ compFiber R R' a c)
     (h₂ : b'' ∈ compFiber R R' a c) (hb : s.toFrame b ≤ s.toFrame b')
     (hb' : s.toFrame b' ≤ s.toFrame b'') : b' ∈ compFiber R R' a c :=
