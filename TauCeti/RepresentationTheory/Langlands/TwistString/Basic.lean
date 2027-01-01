@@ -36,12 +36,6 @@ def twistString (n : ℕ) : Multiset ℤ :=
 theorem twistString_def (n : ℕ) :
     twistString n = (range (n + 1)).map fun j : ℕ => (n : ℤ) - 2 * j := (rfl)
 
-/-- The twists, listed by the elements of `Fin (n + 1)`. -/
-theorem twistString_eq_map_univ (n : ℕ) :
-    twistString n = Finset.univ.val.map fun j : Fin (n + 1) ↦ (n : ℤ) - 2 * (j : ℕ) := by
-  simp [twistString_def, range, List.ofFn_eq_map, ← List.map_coe_finRange_eq_range,
-    Function.comp_def, -List.ofFn_succ]
-
 /-- A block contributes as many twists as its dimension. -/
 @[simp] theorem card_twistString (n : ℕ) : (twistString n).card = n + 1 := by
   simp [twistString_def]

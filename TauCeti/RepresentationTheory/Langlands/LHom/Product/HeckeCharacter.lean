@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.DeterminantSatake
 public import TauCeti.RepresentationTheory.Langlands.LHom.Product.WeakLift
+import TauCeti.Data.Fintype.Fin
 
 /-!
 # Weak lifts of families of Hecke characters
@@ -28,7 +29,7 @@ far as it concerns almost all places.
 * `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_detRepresentation_iff`: weak lifts of Hecke
   characters along the direct sum.
 * `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_detRepresentation`: the case of `μ ∘ det`.
-* `TauCeti.Langlands.LHom.isPiWeakLift_kronecker_detRepresentation`: products of Hecke characters.
+* `TauCeti.Langlands.LHom.isPiWeakLift_kroneckerPi_detRepresentation`: products of Hecke characters.
 
 ## References
 
@@ -78,14 +79,14 @@ theorem isPiWeakLift_blockDiagonal_detRepresentation (μ : HeckeCharacter K) (n 
     push_cast
     ring
   rw [heckeSatake_singleton_eq_heckeSatake_map_normPow, heckeSatake_map_degree_one,
-    twistString_eq_map_univ]
-  simp only [Multiset.map_map, Function.comp_def, hexp]
+    twistString_def, Multiset.map_map, Multiset.map_map, ← Fin.univ_val_map_eq_map_range]
+  simp only [Function.comp_def, hexp]
 
 /-- **Products of Hecke characters are weak lifts along the tensor product**: the Hecke character
 `∏ i, χ i` is a weak lift of the family `χ` along the tensor product `∏ i, GL₁ → GL₁`. -/
-theorem isPiWeakLift_kronecker_detRepresentation [Fintype ι] [DecidableEq ι]
+theorem isPiWeakLift_kroneckerPi_detRepresentation [Fintype ι] [DecidableEq ι]
     (χ : ι → HeckeCharacter K) :
-    (kronecker ℂ W (Equiv.ofUnique (ι → Fin 1) (Fin 1))).IsPiWeakLift Φ
+    (kroneckerPi ℂ W (Equiv.ofUnique (ι → Fin 1) (Fin 1))).IsPiWeakLift Φ
       (fun i ↦ (χ i).detRepresentation (Fin 1)) ((∏ i, χ i).detRepresentation (Fin 1)) := by
   refine (isPiWeakLift_iff_of_eventually <| eventually_all.2 fun i ↦
     eventually_hasSatakeParameterAt_detRepresentation_fin_one (χ i)).2 ?_

@@ -29,9 +29,10 @@ product `π₁ ⊠ π₂`. Nothing is claimed about the existence of automorphic
 
 The main theorem compares lifts of one representation with lifts of a family. Let `φ i` be
 L-homomorphisms from the L-group of `GL_k` to the L-groups of the `GL_{n i}`, and let `π i` be a
-weak lift of `ρ` along `φ i`. Then `P` is a weak lift of `ρ` along `β ∘ (φ i)ᵢ` exactly if it is a
-weak lift of the family `π` along `β`. So a lift along a direct sum `⨁ i, φ i` is found by lifting
-along the `φ i` and forming an isobaric sum.
+weak lift of `ρ` along `φ i`. Suppose that at almost all places `ρ` has Satake parameters and there
+are Frobenius elements. Then `P` is a weak lift of `ρ` along `β ∘ (φ i)ᵢ` exactly if it is a weak
+lift of the family `π` along `β`. So a lift along a direct sum `⨁ i, φ i` is found by lifting along
+the `φ i` and forming an isobaric sum.
 
 ## Main definitions
 
@@ -48,7 +49,7 @@ along the `φ i` and forming an isobaric sum.
   lifts depend only on the class of `β` up to conjugation, and on the representations up to
   isomorphism.
 * `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_iff`,
-  `TauCeti.Langlands.LHom.isPiWeakLift_kronecker_iff`: weak lifts along direct sums and tensor
+  `TauCeti.Langlands.LHom.isPiWeakLift_kroneckerPi_iff`: weak lifts along direct sums and tensor
   products in terms of Satake parameters.
 
 ## References
@@ -205,10 +206,11 @@ theorem IsPiWeakLift.comp_pi (hβ : β.IsPiWeakLift Φ π P) (hφ : ∀ i, (φ i
   simpa using hβ _ (fun i ↦ hφ i t ht w hw) w hw
 
 /-- **Lifting along a composite with a product.** Let the `π i` be weak lifts of `ρ` along
-L-homomorphisms `φ i`, and suppose that there are Frobenius elements at almost all places. Then `P`
-is a weak lift of `ρ` along `β ∘ (φ i)ᵢ` exactly if it is a weak lift of the family `π` along `β`.
-In particular, the weak lifts of `ρ` along the direct sum of the `φ i` are the representations with
-the Satake parameters of the isobaric sum of the `π i` at almost all places. -/
+L-homomorphisms `φ i`, and suppose that at almost all places there are Frobenius elements and `ρ`
+has Satake parameters; for a nonempty family the latter is automatic. Then `P` is a weak lift of `ρ`
+along `β ∘ (φ i)ᵢ` exactly if it is a weak lift of the family `π` along `β`. In particular, the weak
+lifts of `ρ` along the direct sum of the `φ i` are the representations with the Satake parameters of
+the isobaric sum of the `π i` at almost all places. -/
 theorem isWeakLift_comp_pi_iff (hφ : ∀ i, (φ i).IsWeakLift Φ ρ (π i))
     (hρ : ∀ᶠ v in cofinite, ∃ t, ρ.HasSatakeParameterAt v t)
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
@@ -243,11 +245,11 @@ theorem isPiWeakLift_blockDiagonal_iff {e : (Σ i, Fin (n i)) ≃ Fin m} :
 
 /-- **Weak lifts along the tensor product.** At almost all places where there are Frobenius
 elements, the Satake parameter of `P` is the Kronecker product of Satake parameters of the `π i`. -/
-theorem isPiWeakLift_kronecker_iff {e : (∀ i, Fin (n i)) ≃ Fin m} :
-    (kronecker ℂ W e).IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
+theorem isPiWeakLift_kroneckerPi_iff {e : (∀ i, Fin (n i)) ≃ Fin m} :
+    (kroneckerPi ℂ W e).IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
       (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧ ((Φ v).Nonempty → P.HasSatakeParameterAt v
         (e.reindexGL ℂ (GeneralLinearGroup.kroneckerPiHom ℂ (fun i ↦ Fin (n i)) t))) := by
-  simp only [isPiWeakLift_iff, piGeneralLinearHom_kronecker_apply, Set.Nonempty,
+  simp only [isPiWeakLift_iff, piGeneralLinearHom_kroneckerPi_apply, Set.Nonempty,
     forall_exists_index]
 
 end Forms

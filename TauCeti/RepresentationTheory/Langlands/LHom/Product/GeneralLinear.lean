@@ -28,7 +28,7 @@ products `GL₂ × GL₂ → GL₄` and `GL₂ × GL₃ → GL₆`.
 
 * `TauCeti.Langlands.LHom.piGeneralLinearHom`: the matrix part of an L-homomorphism from the L-group
   of `∏ i, GL_{n i}` to the L-group of `GL_m`.
-* `TauCeti.Langlands.LHom.blockDiagonal`, `TauCeti.Langlands.LHom.kronecker`: the direct sum and the
+* `TauCeti.Langlands.LHom.blockDiagonal`, `TauCeti.Langlands.LHom.kroneckerPi`: the direct sum and the
   tensor product.
 
 ## Main results
@@ -36,12 +36,12 @@ products `GL₂ × GL₂ → GL₄` and `GL₂ × GL₃ → GL₆`.
 * `TauCeti.Langlands.LHom.generalLinearHom_comp_pi_apply`: the matrix part of `β ∘ (φ i)ᵢ` is
   `(t, w) ↦ β((φ i (t, w))ᵢ, w)`.
 * `TauCeti.Langlands.LHom.piGeneralLinearHom_blockDiagonal_apply`,
-  `TauCeti.Langlands.LHom.piGeneralLinearHom_kronecker_apply`: the matrix parts of the direct sum
+  `TauCeti.Langlands.LHom.piGeneralLinearHom_kroneckerPi_apply`: the matrix parts of the direct sum
   and the tensor product are the block diagonal matrix and the Kronecker product.
 * `TauCeti.Langlands.LHom.isAdmissible_blockDiagonal`,
-  `TauCeti.Langlands.LHom.isAdmissible_kronecker`: both are admissible.
+  `TauCeti.Langlands.LHom.isAdmissible_kroneckerPi`: both are admissible.
 * `TauCeti.Langlands.LHom.blockDiagonal_comp_pi_comap`,
-  `TauCeti.Langlands.LHom.kronecker_comp_pi_comap`: direct sums and tensor products of
+  `TauCeti.Langlands.LHom.kroneckerPi_comp_pi_comap`: direct sums and tensor products of
   L-homomorphisms are compatible with pull-back along `W' → W`.
 
 ## References
@@ -87,7 +87,7 @@ variable (β : LHom (piAction.{u, u} fun i ↦ (1 : W →* Aut (coordinateHopfAl
 
 /-- **The point homomorphism of an L-homomorphism from the L-group of `∏ i, GL_{n i}`** is
 `(t, w) ↦ (β(t, w), w)`. -/
-theorem generalLinearContinuousMulEquiv_pointHom_pi_apply
+theorem generalLinearContinuousMulEquiv_pointHom_eq_piGeneralLinearHom
     (x : LGroup (piAction.{u, u} fun i ↦ (1 : W →* Aut (coordinateHopfAlgebra E (n i)))) E) :
     LGroup.generalLinearContinuousMulEquiv rfl E (β.pointHom x) =
       (β.piGeneralLinearHom (LGroup.piGeneralLinearContinuousMulEquiv (fun _ ↦ rfl) E x),
@@ -112,13 +112,8 @@ theorem piGeneralLinearHom_comp_apply
     (ψ : LHom (1 : W →* Aut (coordinateHopfAlgebra E m)) (1 : W →* Aut (coordinateHopfAlgebra E l)))
     (x : (∀ i, GL (Fin (n i)) E) × W) :
     (ψ.comp β).piGeneralLinearHom x = ψ.generalLinearHom (β.piGeneralLinearHom x, x.2) := by
-  obtain ⟨y, rfl⟩ :=
-    (LGroup.piGeneralLinearContinuousMulEquiv (R := E) (fun _ ↦ rfl) E).surjective x
-  have h := (ψ.comp β).generalLinearContinuousMulEquiv_pointHom_pi_apply y
-  rw [pointHom_comp, ContinuousMonoidHom.comp_toFun, generalLinearContinuousMulEquiv_pointHom_apply,
-    generalLinearContinuousMulEquiv_pointHom_pi_apply, pointHom_right] at h
-  rw [show (LGroup.piGeneralLinearContinuousMulEquiv _ E y).2 = y.right by simp]
-  exact (congrArg Prod.fst h).symm
+  simp [piGeneralLinearHom_apply, generalLinearHom_apply, BialgHom.mapDomain_comp, mul_assoc,
+    -BialgHom.mapDomain_apply]
 
 /-- Conjugating an L-homomorphism by a point of `GL_m` conjugates its matrix part. -/
 @[simp]
@@ -136,15 +131,13 @@ theorem generalLinearHom_comp_pi_apply
       (1 : W →* Aut (coordinateHopfAlgebra E (n i)))) (x : GL (Fin k) E × W) :
     (β.comp (pi φ)).generalLinearHom x =
       β.piGeneralLinearHom (fun i ↦ (φ i).generalLinearHom x, x.2) := by
-  obtain ⟨y, rfl⟩ := (LGroup.generalLinearContinuousMulEquiv (R := E) rfl E).surjective x
-  have h := (β.comp (pi φ)).generalLinearContinuousMulEquiv_pointHom_apply y
-  rw [pointHom_comp, ContinuousMonoidHom.comp_toFun,
-    generalLinearContinuousMulEquiv_pointHom_pi_apply,
-    LGroup.piGeneralLinearContinuousMulEquiv_apply] at h
-  simp only [piProj_pointHom_pi, ← LGroup.fst_generalLinearContinuousMulEquiv,
-    generalLinearContinuousMulEquiv_pointHom_apply, pointHom_right] at h
-  rw [show (LGroup.generalLinearContinuousMulEquiv _ E y).2 = y.right by simp]
-  exact (congrArg Prod.fst h).symm
+  have h : BialgHom.mapDomain (pi φ).hom.hom ((pointsMulEquiv k).symm x.1) * (pi φ).cocycle x.2 =
+      matrixTuplePoint fun i ↦ (φ i).generalLinearHom x :=
+    GeneralLinear.eq_matrixTuplePoint fun i ↦ by
+      simpa [generalLinearHom_apply, -BialgHom.mapDomain_apply, -pi_hom] using
+        congr($(piProj_pointHom_pi φ ⟨(pointsMulEquiv k).symm x.1, x.2⟩ i).left)
+  rw [generalLinearHom_apply, piGeneralLinearHom_apply, ← h]
+  simp [BialgHom.mapDomain_comp, mul_assoc, -BialgHom.mapDomain_apply, -pi_hom]
 
 end MatrixPart
 
@@ -165,10 +158,10 @@ def blockDiagonal (e : (Σ i, Fin (n i)) ≃ Fin m) :
 variable (E W) in
 /-- **The tensor product of the standard representations of the factors of `∏ i, GL_{n i}`**, as an
 L-homomorphism to the L-group of `GL_m` for `m = ∏ i, n i`. The bijection `e` lists the basis. -/
-def kronecker (e : (∀ i, Fin (n i)) ≃ Fin m) :
+def kroneckerPi (e : (∀ i, Fin (n i)) ≃ Fin m) :
     LHom (piAction.{u, u} fun i ↦ (1 : W →* Aut (coordinateHopfAlgebra E (n i))))
       (1 : W →* Aut (coordinateHopfAlgebra E m)) :=
-  ofEquivariant (CommHopfAlgCat.ofHom (GeneralLinear.kroneckerBialgHom e)) fun w ↦ by simp
+  ofEquivariant (CommHopfAlgCat.ofHom (GeneralLinear.kroneckerPiBialgHom e)) fun w ↦ by simp
 
 @[simp]
 theorem blockDiagonal_hom (e : (Σ i, Fin (n i)) ≃ Fin m) :
@@ -181,12 +174,12 @@ theorem blockDiagonal_cocycle (e : (Σ i, Fin (n i)) ≃ Fin m) :
   ofEquivariant_cocycle ..
 
 @[simp]
-theorem kronecker_hom (e : (∀ i, Fin (n i)) ≃ Fin m) :
-    (kronecker E W e).hom = CommHopfAlgCat.ofHom (GeneralLinear.kroneckerBialgHom e) :=
+theorem kroneckerPi_hom (e : (∀ i, Fin (n i)) ≃ Fin m) :
+    (kroneckerPi E W e).hom = CommHopfAlgCat.ofHom (GeneralLinear.kroneckerPiBialgHom e) :=
   ofEquivariant_hom ..
 
 @[simp]
-theorem kronecker_cocycle (e : (∀ i, Fin (n i)) ≃ Fin m) : (kronecker E W e).cocycle = 1 :=
+theorem kroneckerPi_cocycle (e : (∀ i, Fin (n i)) ≃ Fin m) : (kroneckerPi E W e).cocycle = 1 :=
   ofEquivariant_cocycle ..
 
 variable [IsTopologicalRing E]
@@ -203,12 +196,12 @@ theorem piGeneralLinearHom_blockDiagonal_apply (e : (Σ i, Fin (n i)) ≃ Fin m)
 
 /-- **The matrix part of the tensor product** is the Kronecker product. -/
 @[simp]
-theorem piGeneralLinearHom_kronecker_apply (e : (∀ i, Fin (n i)) ≃ Fin m)
+theorem piGeneralLinearHom_kroneckerPi_apply (e : (∀ i, Fin (n i)) ≃ Fin m)
     (x : (∀ i, GL (Fin (n i)) E) × W) :
-    (kronecker E W e).piGeneralLinearHom x =
+    (kroneckerPi E W e).piGeneralLinearHom x =
       e.reindexGL E (GeneralLinearGroup.kroneckerPiHom E (fun i ↦ Fin (n i)) x.1) := by
-  rw [piGeneralLinearHom_apply, kronecker_hom, kronecker_cocycle,
-    _root_.CommHopfAlgCat.hom_ofHom, GeneralLinear.pointsMulEquiv_mapDomain_kroneckerBialgHom]
+  rw [piGeneralLinearHom_apply, kroneckerPi_hom, kroneckerPi_cocycle,
+    _root_.CommHopfAlgCat.hom_ofHom, GeneralLinear.pointsMulEquiv_mapDomain_kroneckerPiBialgHom]
   simp [-BialgHom.mapDomain_apply]
 
 /-- The pull-back of the direct sum of the L-homomorphisms `φ i` along `κ : W' → W` is the direct
@@ -223,12 +216,12 @@ theorem blockDiagonal_comp_pi_comap {A : _root_.CommHopfAlgCat.{u} E} {σ : W �
 
 /-- The pull-back of the tensor product of the L-homomorphisms `φ i` along `κ : W' → W` is the
 tensor product of their pull-backs. -/
-theorem kronecker_comp_pi_comap {A : _root_.CommHopfAlgCat.{u} E} {σ : W →* Aut A}
+theorem kroneckerPi_comp_pi_comap {A : _root_.CommHopfAlgCat.{u} E} {σ : W →* Aut A}
     {W' : Type*} [Group W'] [TopologicalSpace W'] (e : (∀ i, Fin (n i)) ≃ Fin m)
     (φ : ∀ i, LHom σ (1 : W →* Aut (coordinateHopfAlgebra E (n i)))) (κ : W' →ₜ* W) :
     -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
-    ((kronecker E W e).comp (pi φ)).comap κ =
-      (kronecker E W' e).comp (pi fun i ↦ (φ i).comap κ) :=
+    ((kroneckerPi E W e).comp (pi φ)).comap κ =
+      (kroneckerPi E W' e).comp (pi fun i ↦ (φ i).comap κ) :=
   comp_pi_comap φ κ (by simp) fun w ↦ by simp
 
 end Forms
@@ -246,7 +239,7 @@ theorem isAdmissible_blockDiagonal (e : (Σ i, Fin (n i)) ≃ Fin m) :
 
 /-- The tensor product is an admissible L-homomorphism. -/
 @[simp]
-theorem isAdmissible_kronecker (e : (∀ i, Fin (n i)) ≃ Fin m) : (kronecker E W e).IsAdmissible :=
+theorem isAdmissible_kroneckerPi (e : (∀ i, Fin (n i)) ≃ Fin m) : (kroneckerPi E W e).IsAdmissible :=
   isAdmissible_ofEquivariant ..
 
 end Admissible

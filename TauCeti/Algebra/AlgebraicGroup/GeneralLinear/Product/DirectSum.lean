@@ -27,12 +27,12 @@ product are `Σ i, Fin (n i)` and `∀ i, Fin (n i)`. A list `e` of the basis, t
 ## Main definitions
 
 * `TauCeti.GeneralLinear.blockDiagonalBialgHom`: the direct sum.
-* `TauCeti.GeneralLinear.kroneckerBialgHom`: the tensor product.
+* `TauCeti.GeneralLinear.kroneckerPiBialgHom`: the tensor product.
 
 ## Main results
 
 * `TauCeti.GeneralLinear.pointsMulEquiv_mapDomain_blockDiagonalBialgHom` and
-  `TauCeti.GeneralLinear.pointsMulEquiv_mapDomain_kroneckerBialgHom`: the values on points.
+  `TauCeti.GeneralLinear.pointsMulEquiv_mapDomain_kroneckerPiBialgHom`: the values on points.
 
 ## References
 
@@ -110,7 +110,7 @@ theorem pointsMulEquiv_mapDomain_blockDiagonalBialgHom {A : Type*} [CommRing A] 
 
 /-- **The tensor product `∏ᵢ GLₙᵢ → GLₗ`** of the standard representations of the factors, on
 coordinate Hopf algebras, for a list `e` of the basis of the tensor product. -/
-def kroneckerBialgHom (e : (∀ i, Fin (n i)) ≃ Fin l) :
+def kroneckerPiBialgHom (e : (∀ i, Fin (n i)) ≃ Fin l) :
     coordinateHopfAlgebra R l →ₐc[R] coordinateHopfAlgebraPi R n :=
   coordinateBialgHomOfMultiplicative R l (reindex e e (kroneckerPi factorMatrix))
     (by
@@ -124,17 +124,17 @@ def kroneckerBialgHom (e : (∀ i, Fin (n i)) ≃ Fin l) :
 /-- The tensor product maps the generic matrix of `GLₗ` to the Kronecker product of the generic
 matrices of the factors. -/
 @[simp]
-theorem map_genericMatrix_kroneckerBialgHom (e : (∀ i, Fin (n i)) ≃ Fin l) :
-    (genericMatrix R l).map (kroneckerBialgHom (R := R) e) =
+theorem map_genericMatrix_kroneckerPiBialgHom (e : (∀ i, Fin (n i)) ≃ Fin l) :
+    (genericMatrix R l).map (kroneckerPiBialgHom (R := R) e) =
       reindex e e (kroneckerPi fun i ↦ (genericMatrix R (n i)).map (includeGLFactor R n i).hom) :=
   map_genericMatrix_coordinateBialgHomOfMultiplicative ..
 
 /-- **The tensor product on points** is the Kronecker product. -/
 -- Match the image of the point before `BialgHom.mapDomain_apply` unfolds it.
 @[simp↓]
-theorem pointsMulEquiv_mapDomain_kroneckerBialgHom {A : Type*} [CommRing A] [Algebra R A]
+theorem pointsMulEquiv_mapDomain_kroneckerPiBialgHom {A : Type*} [CommRing A] [Algebra R A]
     (e : (∀ i, Fin (n i)) ≃ Fin l) (x : WithConv (coordinateHopfAlgebraPi R n →ₐ[R] A)) :
-    pointsMulEquiv l (BialgHom.mapDomain (kroneckerBialgHom e) x) =
+    pointsMulEquiv l (BialgHom.mapDomain (kroneckerPiBialgHom e) x) =
       e.reindexGL A (GeneralLinearGroup.kroneckerPiHom A (fun i ↦ Fin (n i)) fun i ↦
         pointsMulEquiv (n i) (BialgHom.mapDomain (includeGLFactor R n i).hom x)) := by
   refine Units.ext ?_
@@ -142,6 +142,6 @@ theorem pointsMulEquiv_mapDomain_kroneckerBialgHom {A : Type*} [CommRing A] [Alg
   simp only [← map_factorMatrix]
   rw [← map_kroneckerPi]
   ext i j
-  simp [kroneckerBialgHom]
+  simp [kroneckerPiBialgHom]
 
 end TauCeti.GeneralLinear
