@@ -5,22 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Collapse
-import TauCeti.Algebra.Algebra.Hom
-import Mathlib.Analysis.CStarAlgebra.Spectrum
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Basic
+public import Mathlib.Algebra.Star.Prod
+public import Mathlib.Algebra.Star.StarAlgHom
+import TauCeti.Algebra.Algebra.Prod
 
 /-!
-# The universal C⋆-algebra of collapsed balanced projections
+# The character pair of the balanced projection algebra
 
-Outside the real interval `[0, 1)`, the balanced projection relations of Freyd et al.,
-*A new polynomial invariant of knots and links*, p. 245, force the generators in every
-C⋆-representation to coincide. The two scalar characters together realize the universal
-C⋆-algebra as `ℂ × ℂ`, with generator `(1, 0)`.
-
-The source is the algebraic presentation, so a representation is an algebra homomorphism
-sending the generators to self-adjoint idempotents. The factor through the character pair
-is a unital ⋆-homomorphism. In particular the maximum of the two absolute character
-values is the sharp uniform bound on the norm in all such representations.
+For the balanced relations of Freyd et al., *A new polynomial invariant of knots and links*,
+p. 245, the two constant characters give a surjection onto `R × R` at every parameter.
+An algebra representation sending all generators to a single self-adjoint element factors
+uniquely through this pair by a unital ⋆-homomorphism.
 -/
 
 public section
@@ -49,48 +45,27 @@ theorem characterPair_surjective : Function.Surjective (characterPair τ) := by
   refine ⟨a • e τ 0 + b • (1 - e τ 0), ?_⟩
   simp [characterPair_apply]
 
-/-- The character pair itself represents the generators by projections at every parameter. -/
-theorem isStarProjection_characterPair_e [StarRing R] (i : ℕ) :
-    IsStarProjection (characterPair τ (e τ i)) := by
-  refine ⟨(isIdempotentElem_e i).map _, ?_⟩
-  simp [IsSelfAdjoint, Prod.star_def]
+variable [Star R] {A F : Type*} [Ring A] [StarRing A] [Algebra R A] [StarModule R A]
+  [FunLike F (BalancedProjectionAlgebra R τ) A] [AlgHomClass F R (BalancedProjectionAlgebra R τ) A]
+  (φ : F)
 
-variable {t : ℂ} {A F : Type*} [CStarAlgebra A] [FunLike F (BalancedProjectionAlgebra ℂ t) A]
-  [AlgHomClass F ℂ (BalancedProjectionAlgebra ℂ t) A] (φ : F)
-
-/-- **Universal property of the collapsed balanced projection algebra.** Outside the real
-interval `[0, 1)`, each C⋆-representation by projections factors uniquely through the
-character pair by a unital ⋆-homomorphism. -/
-theorem existsUnique_starAlgHom_characterPair
-    (hφ : ∀ i, IsSelfAdjoint (φ (e t i)))
-    (ht : t ∉ ((↑) : ℝ → ℂ) '' Set.Ico 0 1) :
-    ∃! ψ : ℂ × ℂ →⋆ₐ[ℂ] A, ∀ x, ψ (characterPair t x) = φ x := by
-  have hp (i) : IsStarProjection (φ (e t i)) := ⟨(isIdempotentElem_e i).map φ, hφ i⟩
-  have hf : ∀ x y, characterPair t x = characterPair t y → φ x = φ y := by
-    intro x y h
-    simp only [characterPair_apply, Prod.mk.injEq] at h
-    rw [map_eq_character_smul_add_character_smul φ hp ht x,
-      map_eq_character_smul_add_character_smul φ hp ht y, h.1, h.2]
-  let f := (characterPair t).descend characterPair_surjective (AlgHom.ofClass φ) hf
-  have hcomp (x) : f (characterPair t x) = φ x := AlgHom.descend_apply ..
-  have happly (z : ℂ × ℂ) :
-      f z = z.1 • φ (e t 0) + z.2 • (1 - φ (e t 0)) := by
-    obtain ⟨x, rfl⟩ := characterPair_surjective (τ := t) z
-    rw [hcomp, map_eq_character_smul_add_character_smul φ hp ht, characterPair_apply]
-  have hstar (z : ℂ × ℂ) : f (star z) = star (f z) := by
-    simp [happly, star_smul, (hφ 0).star_eq]
+/-- If all generators have the same self-adjoint image, the representation factors uniquely
+through the character pair by a unital ⋆-homomorphism. -/
+theorem existsUnique_starAlgHom_characterPair_of_map_e_eq
+    (he : ∀ i, φ (e τ i) = φ (e τ 0)) (hφ : IsSelfAdjoint (φ (e τ 0))) :
+    ∃! ψ : R × R →⋆ₐ[R] A, ∀ x, ψ (characterPair τ x) = φ x := by
+  let f : R × R →ₐ[R] A := (AlgHom.prodEquivIsIdempotentElem A).symm
+    ⟨φ (e τ 0), (isIdempotentElem_e 0).map φ⟩
+  have happly (z : R × R) :
+      f z = z.1 • φ (e τ 0) + z.2 • (1 - φ (e τ 0)) := by
+    simp [f, Algebra.smul_def]
+  have hcomp (x) : f (characterPair τ x) = φ x := by
+    rw [happly, characterPair_apply, map_eq_character_smul_add_character_smul_of_map_e_eq φ he x]
+  have hstar (z : R × R) : f (star z) = star (f z) := by
+    simp [happly, star_smul, hφ.star_eq]
   refine ⟨{ f with map_star' := hstar }, hcomp, fun ψ hψ ↦ ?_⟩
   exact StarAlgHom.ext fun z ↦ by
-    obtain ⟨x, rfl⟩ := characterPair_surjective (τ := t) z
+    obtain ⟨x, rfl⟩ := characterPair_surjective (τ := τ) z
     exact (hψ x).trans (hcomp x).symm
-
-/-- The universal C⋆-seminorm in the collapse regime is attained by the character pair. -/
-theorem norm_map_le_norm_characterPair
-    (hφ : ∀ i, IsSelfAdjoint (φ (e t i)))
-    (ht : t ∉ ((↑) : ℝ → ℂ) '' Set.Ico 0 1) (x : BalancedProjectionAlgebra ℂ t) :
-    ‖φ x‖ ≤ ‖characterPair t x‖ := by
-  obtain ⟨ψ, hψ, -⟩ := existsUnique_starAlgHom_characterPair φ hφ ht
-  rw [← hψ]
-  exact NonUnitalStarAlgHom.norm_apply_le ψ _
 
 end TauCeti.BalancedProjectionAlgebra
