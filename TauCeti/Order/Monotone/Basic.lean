@@ -142,6 +142,9 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   strictly monotone on `s ∩ Ici a` with `a ∈ s`, then `f a < f x` for all `x ∈ s` with `x ≠ a`.
 * `TauCeti.le_of_forall_le_eq_of_forall_ge_eq`: if `f = c` on `Iic a` and `f = d` on `Ici b`
   with `c ≠ d`, then `a ≤ b`.
+
+Comparing values of a monotone map first, and then using a tie-breaking relation, recovers the
+original comparison on a comparable pair (`Monotone.lt_or_eq_and_iff_le`).
 -/
 
 public section
@@ -384,6 +387,21 @@ theorem AntitoneOn.exists_antitone_eqOn_Iio {α β : Type*} [Preorder α] [PredO
     {f : α → β} {c : α} (hf : AntitoneOn f (Iio c)) :
     ∃ g : α → β, Antitone g ∧ EqOn f g (Iio c) :=
   hf.dual_right.exists_monotone_eqOn_Iio
+
+/-- Comparing values of a monotone map first, and then using a tie-breaking relation that agrees
+with the original comparison on equal values, recovers the comparison on a comparable pair. -/
+theorem Monotone.lt_or_eq_and_iff_le {X T : Type*} [Preorder X] [PartialOrder T]
+    {p : X → T} (hp : Monotone p) {x y : X} {R : Prop}
+    (hxy : x ≤ y ∨ y ≤ x) (hR : p x = p y → (R ↔ x ≤ y)) :
+    (p x < p y ∨ p x = p y ∧ R) ↔ x ≤ y := by
+  constructor
+  · rintro (h | ⟨he, hr⟩)
+    · exact hxy.resolve_right fun hyx => h.not_ge (hp hyx)
+    · exact (hR he).1 hr
+  · intro h
+    rcases (hp h).eq_or_lt with he | hl
+    · exact .inr ⟨he, (hR he).2 h⟩
+    · exact .inl hl
 
 namespace TauCeti
 

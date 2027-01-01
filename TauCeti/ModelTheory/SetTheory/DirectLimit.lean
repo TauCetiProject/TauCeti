@@ -7,6 +7,7 @@ module
 
 public import Mathlib.ModelTheory.DirectLimit
 public import TauCeti.ModelTheory.SetTheory.ZFC
+import TauCeti.ModelTheory.Basic
 
 /-!
 # Membership properties of direct limits for the language of set theory
@@ -66,7 +67,7 @@ theorem eq_of_forall_relMap_mem_iff
   obtain ⟨k, hik, hjk⟩ := directed_of (· ≤ ·) i j
   rw [← of_f (hij := hik), ← of_f (hij := hjk)] at h ⊢
   refine congrArg (of Language.set ι G f k) (hext k _ _ fun c ↦ ?_)
-  simpa only [set.relMap_mem_map_iff] using h (of Language.set ι G f k c)
+  simpa only [StrongHomClass.relMap_pair_iff] using h (of Language.set ι G f k c)
 
 /-- A direct limit of models of Extensionality satisfies Extensionality. -/
 theorem realize_extensionality (hext : ∀ i, G i ⊨ set.extensionality) :
@@ -94,8 +95,8 @@ theorem small_relMap_mem [Small.{u} ι]
     obtain ⟨l, b, rfl⟩ := exists_of y
     obtain ⟨k, hik, hlk⟩ := directed_of (· ≤ ·) i l
     rw [← of_f (hij := hik), ← of_f (hij := hlk)] at hy
-    exact ⟨⟨⟨k, hik⟩, ⟨f l k hlk b, (set.relMap_mem_map_iff (of Language.set ι G f k) _ _).1 hy⟩⟩,
-      of_f⟩
+    have hrel := (StrongHomClass.relMap_pair_iff (of Language.set ι G f k) Language.mem _ _).1 hy
+    exact ⟨⟨⟨k, hik⟩, ⟨f l k hlk b, hrel⟩⟩, of_f⟩
 
 /-- Membership in a direct limit is well-founded whenever a compatible family of embeddings maps
 the system into a structure whose membership relation is well-founded. -/
@@ -105,6 +106,7 @@ theorem wellFounded_relMap_mem_of_lift {P : Type*} [Language.set.Structure P]
     (hk : ∀ i l hil x, k l (f i l hil x) = k i x) :
     WellFounded fun x y : DirectLimit G f ↦ RelMap Language.mem ![x, y] :=
   let g := DirectLimit.lift Language.set ι G f k hk
-  Subrelation.wf (fun {_ _} hxy ↦ (set.relMap_mem_map_iff g _ _).2 hxy) (InvImage.wf g hwf)
+  Subrelation.wf (fun {_ _} hxy ↦ (StrongHomClass.relMap_pair_iff g Language.mem _ _).2 hxy)
+    (InvImage.wf g hwf)
 
 end FirstOrder.Language.DirectLimit

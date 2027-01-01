@@ -22,6 +22,8 @@ The complement of the range of the inclusion `Subtype.val : sᶜ → α` is `s`
 from the inclusion of the open part `sᶜ`.
 The image of `W \ B` is `f '' W \ A` when `f z ∈ A ↔ z ∈ B` holds for each `z ∈ W`
 (`TauCeti.image_sdiff_of_mem_iff`).
+The left summand meets the range of a map of sums in the image under its left component
+(`Set.range_inl_inter_range_sumMap`).
 The file also describes the smallest set stable under an involution containing a given set.
 A set disjoint from its
 preimage under an involution extends to a set that meets every two-element orbit exactly once
@@ -64,6 +66,19 @@ theorem image_sdiff_of_mem_iff {α β : Type*} {f : α → β} {W B : Set α} {A
 end TauCeti
 
 namespace Set
+
+/-- The left summand meets the range of a map of sums exactly in the image under the left
+component of that map. -/
+theorem range_inl_inter_range_sumMap {α α' β β' : Type*} (φ : α → α') (ψ : β → β') :
+    range (Sum.inl : α' → α' ⊕ β') ∩ range (Sum.map φ ψ) = range (Sum.inl ∘ φ) := by
+  ext z
+  constructor
+  · rintro ⟨⟨_, rfl⟩, ⟨x | x, hx⟩⟩
+    · exact ⟨x, hx⟩
+    · cases hx
+  · rintro ⟨x, rfl⟩
+    exact ⟨⟨φ x, rfl⟩, ⟨.inl x, rfl⟩⟩
+
 
 /-- The complement of the range of the inclusion of `sᶜ` is `s`. -/
 theorem compl_range_subtypeVal_compl {α : Type*} {s : Set α} :
