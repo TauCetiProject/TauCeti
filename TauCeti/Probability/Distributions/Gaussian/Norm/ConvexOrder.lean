@@ -182,7 +182,7 @@ theorem integrable_and_integral_comp_seminorm_sq_le (hμ : μ[id] = 0) (hp : Con
     exact (aemeasurable_restrict_of_measurable_subtype measurableSet_Ici
       (lowerSemicontinuous_restrict_iff.2 hφc).measurable).aestronglyMeasurable
   have h := (convexOrderLE_map_seminorm_sq hμ hp hv).integrable_and_integral_le_of_convexOn
-    isClosed_Ici hs hs' hφ hφc ((integrable_map_measure (hφm hs') hm').2 hφv)
+    isClosed_Ici hs' hφ hφc ((integrable_map_measure (hφm hs') hm').2 hφv)
   rwa [integrable_map_measure (hφm hs) hm, integral_map hm (hφm hs),
     integral_map hm' (hφm hs')] at h
 

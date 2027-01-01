@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
-public import TauCeti.Probability.RandomSums.CoefficientLaw
+public import Mathlib.Probability.Distributions.Gaussian.Basic
+public import Mathlib.Probability.HasLaw
+public import TauCeti.Probability.RandomSums.Norm
+import TauCeti.MeasureTheory.Integral.Pi.Mean
 import TauCeti.Probability.Distributions.Gaussian.Norm.SecondMoment
 import TauCeti.Probability.Distributions.Gaussian.Pi
-import TauCeti.Probability.RandomSums.CoefficientLaw.Gaussian
 import TauCeti.Probability.RandomSums.Norm.Seminorm
 import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -18,14 +20,15 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 # Sharp moments of finite Gaussian sums in terms of the second moment
 
 Let `S = ∑ i, aᵢ xᵢ` be a finite sum of vectors in a seminormed space over `ℝ` or `ℂ` whose
-coefficients are, on any probability space, independent with a common standard Gaussian law: real
-standard Gaussian, or circular Gaussian with second absolute moment one. With `v = 𝔼 ‖S‖²`,
+coefficients are, on any probability space, independent with a common centred Gaussian law `ν`. Over
+`ℂ` this may be any centred Gaussian law on the plane, for instance a circular one. With
+`v = 𝔼 ‖S‖²`,
 
 `𝔼 ‖S‖ ^ (2k) ≤ (2k - 1)‼ v ^ k` and `𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)`
 
-for every real `δ` with `2 δ v < 1`. A single real Gaussian coefficient with a nonzero vector
-attains equality in both bounds, so over `ℝ` the constants are optimal. For the exponential bound
-this is `ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal`.
+for every real `δ` with `2 δ v < 1`. A single real Gaussian coefficient of positive variance with a
+nonzero vector attains equality in both bounds, so over `ℝ` the constants are optimal. For the
+exponential bound this is `ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal`.
 
 The coefficient vector is a centred Gaussian measure on a finite-dimensional real space for either
 scalar field, and `z ↦ ‖∑ i, zᵢ xᵢ‖` is a continuous seminorm on it
@@ -35,11 +38,11 @@ through `MeasureTheory.Measure.lawNorm`.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_two_mul_pow_le_of_isStandardGaussianLaw`: the
-  sharp even moments.
-* `ProbabilityTheory.iIndepFun.integrable_exp_mul_norm_sq_sum_smul_of_isStandardGaussianLaw`,
-  `ProbabilityTheory.iIndepFun.integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw`: the
-  sharp exponential square bound.
+* `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_two_mul_pow_le_of_isGaussian`: the sharp even
+  moments.
+* `ProbabilityTheory.iIndepFun.integrable_exp_mul_norm_sq_sum_smul_of_isGaussian`,
+  `ProbabilityTheory.iIndepFun.integral_exp_mul_norm_sq_sum_smul_le_of_isGaussian`: the sharp
+  exponential square bound.
 
 ## References
 
@@ -58,56 +61,51 @@ namespace ProbabilityTheory.iIndepFun
 variable {Ω 𝕜 ι E : Type*} [RCLike 𝕜] [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 variable [MeasurableSpace Ω] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {μ : Measure Ω} {ν : Measure 𝕜}
-  {a : ι → Ω → 𝕜}
+  [IsGaussian ν] {a : ι → Ω → 𝕜}
 
 /-- **Sharp even moments of Gaussian sums.** For independent real or complex coefficients `aᵢ`
-with a common standard Gaussian law and vectors `xᵢ` in a seminormed space, the sum
+with a common centred Gaussian law and vectors `xᵢ` in a seminormed space, the sum
 `S = ∑ i, aᵢ xᵢ` satisfies `𝔼 ‖S‖ ^ (2k) ≤ (2k - 1)‼ (𝔼 ‖S‖²) ^ k` for every natural number `k`,
 stated for the powers of the `L^(2k)` and `L²` norms. -/
-theorem eLpNorm_sum_smul_two_mul_pow_le_of_isStandardGaussianLaw (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw) (x : ι → E) (k : ℕ) :
+theorem eLpNorm_sum_smul_two_mul_pow_le_of_isGaussian (hi : iIndepFun a μ)
+    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0) (x : ι → E) (k : ℕ) :
     eLpNorm (fun ω ↦ ∑ i, a i ω • x i) (2 * k : ℕ) μ ^ (2 * k) ≤
       (2 * k - 1 : ℕ)‼ * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ ^ (2 * k) := by
-  have := hν.isProbabilityMeasure
-  have := hν.isGaussian
   rw [hi.eLpNorm_sum_smul_eq_lawNorm ha, hi.eLpNorm_sum_smul_eq_lawNorm ha]
   simpa only [Seminorm.coe_restrictScalars, Measure.eLpNorm_synthesisSeminorm] using
-    IsGaussian.eLpNorm_seminorm_two_mul_pow_le hν.integral_id_pi_eq_zero
+    IsGaussian.eLpNorm_seminorm_two_mul_pow_le (integral_id_pi_eq_zero fun _ ↦ hν)
       ((synthesisSeminorm 𝕜 x).restrictScalars ℝ).continuous_of_finiteDimensional k
 
 /-- **Exponential square integrability of Gaussian sums.** For independent real or complex
-coefficients `aᵢ` with a common standard Gaussian law and vectors `xᵢ` in a seminormed space, let
+coefficients `aᵢ` with a common centred Gaussian law and vectors `xᵢ` in a seminormed space, let
 `v = (ν.lawNorm 2 x) ^ 2` be the second moment of the norm of `∑ i, aᵢ xᵢ`. Then
 `exp (δ ‖∑ i, aᵢ xᵢ‖²)` is integrable for every real `δ` with `2 δ v < 1`. -/
-theorem integrable_exp_mul_norm_sq_sum_smul_of_isStandardGaussianLaw (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw) (x : ι → E) {δ : ℝ}
+theorem integrable_exp_mul_norm_sq_sum_smul_of_isGaussian (hi : iIndepFun a μ)
+    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0) (x : ι → E) {δ : ℝ}
     (hsmall : 2 * δ * (ν.lawNorm 2 x).toReal ^ 2 < 1) :
     Integrable (fun ω ↦ exp (δ * ‖∑ i, a i ω • x i‖ ^ 2)) μ := by
-  have := hν.isProbabilityMeasure
-  have := hν.isGaussian
   rw [← Measure.integral_synthesisSeminorm_sq] at hsmall
   simpa only [Function.comp_def, Seminorm.coe_restrictScalars, synthesisSeminorm_apply] using
     (hi.hasLaw_pi ha).integrable_comp (IsGaussian.integrable_exp_mul_seminorm_sq
-      hν.integral_id_pi_eq_zero
+      (integral_id_pi_eq_zero fun _ ↦ hν)
       ((synthesisSeminorm 𝕜 x).restrictScalars ℝ).continuous_of_finiteDimensional hsmall)
 
 /-- **Sharp exponential square bound for Gaussian sums.** For independent real or complex
-coefficients `aᵢ` with a common standard Gaussian law and vectors `xᵢ` in a seminormed space, let
+coefficients `aᵢ` with a common centred Gaussian law and vectors `xᵢ` in a seminormed space, let
 `v = (ν.lawNorm 2 x) ^ 2` be the second moment of the norm of `∑ i, aᵢ xᵢ`. Then
 `𝔼 exp (δ ‖∑ i, aᵢ xᵢ‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for every real `δ` with `2 δ v < 1`. -/
-theorem integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw) (x : ι → E) {δ : ℝ}
+theorem integral_exp_mul_norm_sq_sum_smul_le_of_isGaussian (hi : iIndepFun a μ)
+    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν[id] = 0) (x : ι → E) {δ : ℝ}
     (hsmall : 2 * δ * (ν.lawNorm 2 x).toReal ^ 2 < 1) :
     ∫ ω, exp (δ * ‖∑ i, a i ω • x i‖ ^ 2) ∂μ ≤
       (√(1 - 2 * δ * (ν.lawNorm 2 x).toReal ^ 2))⁻¹ := by
-  have := hν.isProbabilityMeasure
-  have := hν.isGaussian
   rw [← Measure.integral_synthesisSeminorm_sq] at hsmall ⊢
   have hc := ((synthesisSeminorm 𝕜 x).restrictScalars ℝ).continuous_of_finiteDimensional
   have h := (hi.hasLaw_pi ha).integral_comp
     (f := fun z ↦ exp (δ * (synthesisSeminorm 𝕜 x).restrictScalars ℝ z ^ 2))
     (Continuous.aestronglyMeasurable (by fun_prop))
   simpa only [Function.comp_def, Seminorm.coe_restrictScalars, synthesisSeminorm_apply] using
-    h.trans_le (IsGaussian.integral_exp_mul_seminorm_sq_le hν.integral_id_pi_eq_zero hc hsmall)
+    h.trans_le (IsGaussian.integral_exp_mul_seminorm_sq_le (integral_id_pi_eq_zero fun _ ↦ hν) hc
+      hsmall)
 
 end ProbabilityTheory.iIndepFun

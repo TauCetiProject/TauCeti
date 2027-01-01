@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Normed.Group.Seminorm
 
 /-!
 # One-sided directional derivatives of a seminorm
@@ -40,6 +41,8 @@ with the chain rule.
 * `Seminorm.hasDerivWithinAt_add_smul`: the right derivative along a line exists.
 * `Seminorm.abs_derivWithin_add_smul_le`: it is at most `p y` in absolute value.
 * `Seminorm.neg_derivWithin_add_smul_neg_le`: the comparison of opposite directions.
+* `Seminorm.neg_le_derivWithin_add_smul_mul_sq_add`: a lower bound for the sum of the derivatives in
+  opposite directions, weighted with the squares of the seminorm at `a + b` and `a - b`.
 * `Seminorm.hasDerivWithinAt_cos_smul_add_sin_smul`: the right derivative along a rotation.
 * `Seminorm.abs_map_cos_smul_add_sin_smul_sub_le`: the increment of a seminorm along a rotation.
 -/
@@ -81,6 +84,29 @@ theorem neg_derivWithin_add_smul_neg_le (x y : E) :
   simp only [neg_smul, ← smul_neg, neg_Ioi, neg_zero] at h
   rw [h, neg_neg]
   exact (p.convexOn.comp_add_smul x y).leftDeriv_le_rightDeriv_of_mem_interior (by simp)
+
+/-- The one-sided derivatives of a seminorm at `x` in the directions `-y` and `y`, weighted with the
+squares of the seminorm at `a + b` and at `a - b`, have a sum of at least `-(4 * p a * p b * p y)`.
+For equal weights the sum is nonnegative, and the two weights differ by at most
+`4 * p a * p b`. -/
+theorem neg_le_derivWithin_add_smul_mul_sq_add (x y a b : E) :
+    -(4 * (p a * p b) * p y) ≤
+      derivWithin (fun s : ℝ ↦ p (x + s • -y)) (Ioi 0) 0 * p (a + b) ^ 2 +
+        derivWithin (fun s : ℝ ↦ p (x + s • y)) (Ioi 0) 0 * p (a - b) ^ 2 := by
+  have h1 := TauCeti.abs_map_add_sq_sub_map_sub_sq_le p a b
+  have h2 := p.neg_derivWithin_add_smul_neg_le x y
+  have h4 := p.abs_derivWithin_add_smul_le x y
+  have h5 := p.abs_derivWithin_add_smul_le x (-y)
+  rw [map_neg_eq_map] at h5
+  set D := derivWithin (fun s : ℝ ↦ p (x + s • y)) (Ioi 0) 0
+  set D' := derivWithin (fun s : ℝ ↦ p (x + s • -y)) (Ioi 0) 0
+  have h3 : |D' - D| ≤ 2 * p y := (abs_sub _ _).trans (by linarith)
+  have h6 := mul_le_mul h3 h1 (abs_nonneg _) (by positivity)
+  rw [← abs_mul] at h6
+  have h7 := neg_le_of_abs_le h6
+  have h8 := mul_nonneg (neg_le_iff_add_nonneg.1 h2)
+    (add_nonneg (sq_nonneg (p (a + b))) (sq_nonneg (p (a - b))))
+  linarith
 
 /-! ### Rotations -/
 

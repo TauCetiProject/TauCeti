@@ -10,6 +10,7 @@ import Mathlib.Analysis.Convex.Approximation
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Order.PartialSups
+import TauCeti.Analysis.Convex.Distance
 import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
@@ -30,8 +31,11 @@ direction tests the order with `x`, `-x` and the convex functions `x ↦ (x - t)
 `ConvexOn.integral_le_integral_of_integral_max_sub_zero_le`, which approximates a convex function
 by maxima of its tangent lines.
 
-Integrability under the larger law suffices to test the order. If finite measures `μ ≤cx ν` are
-concentrated on a closed set `s` and `φ` is convex and lower semicontinuous on `s`, then `φ` is a
+A closed convex set that carries the larger law carries the smaller one, if the latter is finite
+(`TauCeti.ConvexOrderLE.ae_mem_of_isClosed_of_convex`): test the order with the distance to the set.
+
+Integrability under the larger law suffices to test the order. Let `μ ≤cx ν` be finite measures, `ν`
+concentrated on a closed set `s`, and `φ` convex and lower semicontinuous on `s`. Then `φ` is a
 supremum of countably many affine functions on `s`, and Fatou's lemma transfers integrability and
 the inequality of the means from `ν` to `μ`
 (`TauCeti.ConvexOrderLE.integrable_and_integral_le_of_convexOn`). The case `s = ℝ` is the strong
@@ -55,8 +59,11 @@ convolution gives that of the convex order, `TauCeti.ConvexOrderLE.conv`.
 * `TauCeti.convexOrderLE_iff_quantile`: the lower quantile integral form,
   `∫ u in Ioo 0 p, ν.quantile u ≤ ∫ u in Ioo 0 p, μ.quantile u` for every level `p ∈ [0, 1]`.
 * `TauCeti.ConvexOrderLE.integrable_and_integral_le`: the strong form.
-* `TauCeti.ConvexOrderLE.integrable_and_integral_le_of_convexOn`: for laws concentrated on a closed
-  set, the same holds for functions that are convex and lower semicontinuous on that set only.
+* `TauCeti.ConvexOrderLE.ae_mem_of_isClosed_of_convex`: a closed convex set carrying the larger law
+  carries the smaller one.
+* `TauCeti.ConvexOrderLE.integrable_and_integral_le_of_convexOn`: if the larger law is concentrated
+  on a closed set, the strong form holds for functions that are convex and lower semicontinuous on
+  that set only.
 * `TauCeti.ConvexOrderLE.increasingConvexOrderLE`: the convex order implies the increasing convex
   order, and `TauCeti.convexOrderLE_iff_increasingConvexOrderLE_and_integral_id_eq` characterises
   it as the increasing convex order with equal means.
@@ -110,14 +117,37 @@ theorem ConvexOrderLE.integral_le (h : ConvexOrderLE μ ν) {φ : ℝ → ℝ}
     ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν :=
   h.2.2 φ hconv hφμ hφν
 
-/-- **The convex order tested on a closed set.** Let `μ ≤cx ν` be finite measures concentrated on a
-closed set `s`, and let `φ` be convex and lower semicontinuous on `s`. If `φ` is integrable under
-`ν`, then it is integrable under `μ`, and `∫ φ dμ ≤ ∫ φ dν`. No convex extension of `φ` to the line
-is required: for `s = [0, ∞)` the function `x ↦ -√x` is admissible. -/
+/-- **Supports in the convex order.** Let `μ ≤cx ν` with `μ` finite. If `ν` is concentrated on a
+closed convex set `s`, then so is `μ`. For `s = ∅` this says that `μ = 0` if `ν = 0`. -/
+theorem ConvexOrderLE.ae_mem_of_isClosed_of_convex [IsFiniteMeasure μ] (h : ConvexOrderLE μ ν)
+    {s : Set ℝ} (hs : IsClosed s) (hsc : Convex ℝ s) (hνs : ∀ᵐ x ∂ν, x ∈ s) : ∀ᵐ x ∂μ, x ∈ s := by
+  -- A nonnegative convex function that vanishes `ν`-a.e. also vanishes `μ`-a.e.
+  have key {φ : ℝ → ℝ} (hφ : ConvexOn ℝ univ φ) (h0 : 0 ≤ φ) (hφμ : Integrable φ μ)
+      (hφν : φ =ᵐ[ν] 0) : φ =ᵐ[μ] 0 := by
+    have h1 := h.integral_le hφ hφμ ((integrable_zero ℝ ℝ ν).congr hφν.symm)
+    rw [integral_eq_zero_of_ae hφν] at h1
+    exact (integral_eq_zero_iff_of_nonneg h0 hφμ).1 (h1.antisymm (integral_nonneg h0))
+  rcases s.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
+  · exact (key (convexOn_const 1 convex_univ) (fun _ ↦ zero_le_one) (integrable_const 1)
+      (hνs.mono fun _ hx ↦ hx.elim)).mono fun _ hx ↦ (one_ne_zero hx).elim
+  -- Apply this to the distance to `s`, which is at most the distance to `y`.
+  have hint : Integrable (fun x ↦ Metric.infDist x s) μ := by
+    refine (h.integrable_left.sub (integrable_const y)).mono
+      (Metric.continuous_infDist_pt s).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+    rw [Real.norm_of_nonneg Metric.infDist_nonneg]
+    exact Metric.infDist_le_dist_of_mem hy
+  exact (key hsc.convexOn_infDist (fun _ ↦ Metric.infDist_nonneg) hint
+    (hνs.mono fun _ hx ↦ Metric.infDist_zero_of_mem hx)).mono
+      fun _ hx ↦ (hs.mem_iff_infDist_zero ⟨y, hy⟩).2 hx
+
+/-- **The convex order tested on a closed set.** Let `μ ≤cx ν` be finite measures with `ν`
+concentrated on a closed set `s`, and let `φ` be convex and lower semicontinuous on `s`. If `φ` is
+integrable under `ν`, then it is integrable under `μ`, and `∫ φ dμ ≤ ∫ φ dν`. No convex extension of
+`φ` to the line is required: for `s = [0, ∞)` the function `x ↦ -√x` is admissible. -/
 theorem ConvexOrderLE.integrable_and_integral_le_of_convexOn [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] (h : ConvexOrderLE μ ν) {s : Set ℝ} (hs : IsClosed s)
-    (hμs : ∀ᵐ x ∂μ, x ∈ s) (hνs : ∀ᵐ x ∂ν, x ∈ s) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s φ)
-    (hφc : LowerSemicontinuousOn φ s) (hφν : Integrable φ ν) :
+    (hνs : ∀ᵐ x ∂ν, x ∈ s) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s φ) (hφc : LowerSemicontinuousOn φ s)
+    (hφν : Integrable φ ν) :
     Integrable φ μ ∧ ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν := by
   -- On `s` the function `φ` is the supremum of countably many affine functions `g i`.
   obtain ⟨l, c, hle, hsup⟩ := hφ.real_sSup_of_nat_affine_eq hs hφc
@@ -147,7 +177,7 @@ theorem ConvexOrderLE.integrable_and_integral_le_of_convexOn [IsFiniteMeasure μ
   have hF₀ (N : ℕ) : 0 ≤ᵐ[μ] fun x ↦ partialSups g N x - g 0 x :=
     .of_forall fun x ↦ sub_nonneg.2 (le_partialSups_of_le g N.zero_le x)
   have hlim : ∀ᵐ x ∂μ, Tendsto (fun N ↦ partialSups g N x - g 0 x) atTop (𝓝 (φ x - g 0 x)) := by
-    filter_upwards [hμs] with x hx
+    filter_upwards [h.ae_mem_of_isClosed_of_convex hs hφ.1 hνs] with x hx
     have hbdd : BddAbove (range fun i ↦ g i x) := ⟨φ x, forall_mem_range.2 fun i ↦ hle i ⟨x, hx⟩⟩
     have h1 := tendsto_atTop_ciSup (partialSups fun i ↦ g i x).monotone
       (bddAbove_range_partialSups.2 hbdd)
@@ -235,7 +265,7 @@ integrable under `ν` is integrable under `μ`, and `∫ φ dμ ≤ ∫ φ dν`.
 theorem ConvexOrderLE.integrable_and_integral_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ConvexOrderLE μ ν) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ univ φ) (hφν : Integrable φ ν) :
     Integrable φ μ ∧ ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν :=
-  h.integrable_and_integral_le_of_convexOn isClosed_univ (by simp) (by simp) hφ
+  h.integrable_and_integral_le_of_convexOn isClosed_univ (by simp) hφ
     (ConvexOn.continuousOn isOpen_univ hφ).lowerSemicontinuousOn hφν
 
 /-- The convex order is transitive on probability measures. -/
