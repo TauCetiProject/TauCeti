@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.GaugeOrbit
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Linearization
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Basic
-public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Circle
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.OneForm
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.GaugeFixedLinearization.Slice
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.SmoothData
 import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.IsolatedOrbit
@@ -37,16 +35,12 @@ is `TauCeti.SeibergWitten.eventually_exists_sobolevCircleTransform_circleExp_eq_
 
 Only the injectivity of `ℒ` is used, and the spinor `ψ₀` may vanish. If `ψ₀ = 0`, the first
 component `2 div θ♯` of `ℒ` has integral zero, so `ℒ` is not surjective; it can then be injective
-only if its index, the expected dimension, is negative. If `ψ₀` is not identically zero, the
-equations are cut out transversally at `c₀` modulo gauge and the expected dimension is zero, then
-`ℒ` is bijective.
+only if its index, the expected dimension, is negative. If `ψ₀` is not identically zero and the
+expected dimension is zero, then `ℒ` has index zero, so it is injective exactly when it is
+bijective, that is, when the equations are cut out transversally at `c₀` modulo gauge.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.MonopoleConfiguration.sobolevCircleTransform_sobolevCoordinates`: the
-  action of a gauge transformation on the `H^r` coordinates of a configuration.
-* `TauCeti.SpinCStructure.MonopoleConfiguration.sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff`:
-  the solutions are the zeros of the Seiberg–Witten map in `H^r` coordinates.
 * `TauCeti.SpinCStructure.eventually_exists_smul_eq_of_injective`: the solutions near `c₀` are gauge
   equivalent to `c₀`.
 * `TauCeti.SpinCStructure.eventually_eq_gaugeOrbit_of_injective`: the same for gauge orbits.
@@ -143,75 +137,6 @@ namespace MonopoleConfiguration
 
 omit [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
-/-- A gauge transformation acts on the `H^r` coordinates, with one-forms as sections of the
-cotangent bundle, by the formula `(a, ψ) ↦ (a - 2 λ_u, u ψ)`. -/
-theorem sobolevCircleTransform_sobolevCoordinates
-    {κ : Type*} [Fintype κ]
-    (B : SquareChartPartition κ I₀ ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
-      fun x : X ↦ (TangentSpace I₀ x →L[ℝ] Trivial X ℝ x) →L[ℝ] DensityBundle I₀ X x)
-    (A₀ : s.DetConnection I₀) (u : C^∞⟮I₀, X; 𝓡 1, Circle⟯)
-    (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
-    SeibergWitten.sobolevCircleTransform (F := o.HalfSpinModel hQ b ρ hρ 1)
-        (W := fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x) B P₂ r u
-        (P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r A₀ c).1,
-          (sobolevCoordinates P₁ P₂ r A₀ c).2) =
-      ((P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r A₀ (u • c)).1,
-        (sobolevCoordinates P₁ P₂ r A₀ (u • c)).2) : B.sobolevSpace r × P₂.sobolevSpace r) := by
-  have hψ : (u • c).spinor = u.circleSMulSectionEquiv c.spinor := ContMDiffSection.ext fun x ↦ by
-    rw [spinor_smul_apply, ContMDiffMap.circleSMulSectionEquiv_apply]
-  rw [SeibergWitten.sobolevCircleTransform_apply]
-  refine Prod.ext ?_ ?_
-  · have h : SmoothForm.degreeOneEquiv ((-2 : ℝ) • u.circleLogDeriv) =
-        (-2 : ℝ) • SmoothForm.degreeOneEquiv u.circleLogDeriv :=
-      ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp
-    simp only [sobolevCoordinates_fst, SquareChartPartition.sobolevOneFormEquiv_ofContMDiffSection,
-      relativeOneForm_connection_smul, SeibergWitten.sobolevCircleLogDeriv_def, map_add, h]
-    rw [_root_.map_smul, neg_smul, sub_eq_add_neg]
-  · simp only [sobolevCoordinates_snd, hψ,
-      SquareChartPartition.sobolevSpaceMapEquiv_ofContMDiffSection]
-
-omit [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
-/-- The one-form coordinate of a smooth configuration is the class of a smooth section of the
-cotangent bundle. -/
-private theorem sobolevOneFormEquiv_sobolevCoordinates_mem_range
-    {κ : Type*} [Fintype κ]
-    (B : SquareChartPartition κ I₀ ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
-      fun x : X ↦ (TangentSpace I₀ x →L[ℝ] Trivial X ℝ x) →L[ℝ] DensityBundle I₀ X x)
-    (A₀ : s.DetConnection I₀) (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
-    P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r A₀ c).1 ∈
-      Set.range (B.ofContMDiffSection r) := by
-  rw [sobolevCoordinates_fst, SquareChartPartition.sobolevOneFormEquiv_ofContMDiffSection]
-  exact Set.mem_range_self _
-
-/-- **Solutions are the zeros of the Seiberg–Witten map in Sobolev coordinates**: a smooth
-configuration solves the equations with perturbation `η` exactly when the Seiberg–Witten map on
-Sobolev spaces vanishes at its `H^r` coordinates and at the class of `η⁺`. -/
-theorem sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff
-    {κ₃ κ₄ : Type*} [Fintype κ₃] [Fintype κ₄]
-    (P₃ : SquareChartPartition κ₃ I₀ (Λ⁺ →L[ℝ] ℝ)
-      fun x ↦ s.selfDualTwoFormBundle o hQ b x →L[ℝ] DensityBundle I₀ X x)
-    (P₄ : SquareChartPartition κ₄ I₀ (o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
-      fun x ↦ s.halfSpinorBundle o hQ b ρ hρ (-1) x →L[ℝ] DensityBundle I₀ X x)
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h' : r - 1 + 1 ≤ r) (A₀ : s.DetConnection I₀)
-    (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
-    sobolevMonopoleMap hs P₁ P₃ hr h' (leviCivitaConnection I₀ X) hLC A₀.isConnectionForm rfl P₂ P₄
-      (sobolevCoordinates P₁ P₂ r A₀ c, P₃.ofContMDiffSection (r - 1)
-        (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))) = 0 ↔
-      c.IsSolution hs hLC η := by
-  have hA := coe_eq_add_mpullback_relativeOneForm (A₀ := A₀) (A := c.connection)
-  have h : sobolevCoordinates P₁ P₂ r A₀ c = (P₁.ofContMDiffSection r
-      (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ c.connection)),
-      P₂.ofContMDiffSection r c.spinor) :=
-    Prod.ext (sobolevCoordinates_fst ..) (sobolevCoordinates_snd ..)
-  rw [h, sobolevMonopoleMap_ofContMDiffSection_eq_zero_iff hs P₁ P₃ hr h' _ hLC A₀.isConnectionForm
-    (relativeOneForm A₀ c.connection) (hA ▸ c.connection.isConnectionForm) rfl P₂ P₄ c.spinor _,
-    isSolution_def]
-  congr! 2
-  exact hA.symm
-
-omit [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
 /-- **From Sobolev coordinates to gauge orbits.** Let `S` be a gauge-invariant condition on
 configurations which implies the condition `Z` on their coordinates relative to the connection of
 `c₀`. Suppose that the pairs near the coordinates of `c₀`, all of whose gauge transforms satisfy
@@ -250,9 +175,13 @@ private theorem eventually_exists_smul_eq_of_sobolevCoordinates {κ : Type*} [Fi
       Prod.ext ((P₁.sobolevOneFormEquiv B r).map_zero) rfl
     rwa [Function.comp_apply, Function.comp_apply, Equiv.symm_apply_apply, h₀, hT₀] at this
   have hT (g : C^∞⟮I₀, X; ℝ⟯) (c) :=
-    sobolevCircleTransform_sobolevCoordinates P₁ P₂ B c₀.connection g.circleExp c (r := r)
+    sobolevCircleTransform_sobolevCoordinates P₁ P₂ B r c₀.connection g.circleExp c
+  have hmem (c) : P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r c₀.connection c).1 ∈
+      Set.range (B.ofContMDiffSection r) := by
+    rw [sobolevCoordinates_fst, SquareChartPartition.sobolevOneFormEquiv_ofContMDiffSection]
+    exact Set.mem_range_self _
   filter_upwards [ht.eventually h] with c hc hsol
-  obtain ⟨g, hg⟩ := hc (sobolevOneFormEquiv_sobolevCoordinates_mem_range P₁ P₂ B _ _) fun g ↦ by
+  obtain ⟨g, hg⟩ := hc (hmem _) fun g ↦ by
     have h₁ := hZ _ (hS g.circleExp _ hsol)
     refine (congrArg Z (Prod.ext ?_ ?_)).mp h₁
     · exact ((ContinuousLinearEquiv.symm_apply_eq _).2 (congrArg Prod.fst (hT g _))).symm
@@ -332,7 +261,8 @@ theorem eventually_exists_smul_eq_of_injective (hr : 2 < r)
       c₀.connection.isConnectionForm rfl P₂ P₄ (p, P₃.ofContMDiffSection (r - 1)
         (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))) = 0)
     (fun u _ h ↦ (isSolution_smul_iff u).2 h)
-    (fun _ h ↦ (sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff P₁ P₂ P₃ P₄ hr' h' _ _).2 h)
+    (fun c h ↦ (sobolevMonopoleMap_sobolevCoordinates_eq_zero_iff hs P₁ P₃ hr' h' _ hLC rfl P₂ P₄
+      c₀.connection c).2 h)
     (eventually_exists_sobolevCircleTransform_eq_of_injective P₁ P₂ P₀ B P₃ P₄ hr' h' _ c₀.spinor _
       hinj)
 
