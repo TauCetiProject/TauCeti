@@ -17,6 +17,16 @@ root dart and is excluded. Each disk has `2 * p + 3 * n - 3` edges by Euler's fo
 is finite and its cardinality is `TauCeti.triangulationCount n p`, the count on that fixed dart
 type up to relabellings fixing the root. When `2 * p + 3 * n < 4`, the set is empty.
 
+## Main definitions
+
+* `TauCeti.diskSet`, `TauCeti.triangulationCount`: the set of these maps and their number.
+
+## Main statements
+
+* `TauCeti.mem_diskSet_iff`: the members of `diskSet n p` are the classes of the planar
+  triangulations of the `p`-gon on the dart type with `2 * p + 3 * n - 3` edges.
+* `TauCeti.ncard_diskSet`: `diskSet n p` is finite with `triangulationCount n p` elements.
+
 ## References
 
 * M. Krikun, *Explicit enumeration of triangulations with multiple boundaries*, Electron. J.
@@ -87,36 +97,56 @@ theorem triangulationCount_eq_zero_of_lt {n p : ℕ} (h : 2 * p + 3 * n < 4) :
     triangulationCount n p = 0 := by
   simp [triangulationCount, h.not_ge]
 
-/-- The edge index of a disk in the finite rooted map type is determined by `n` and `p`. -/
-private theorem eq_disk_edgeIndex {n p k : ℕ} {c : RootedClassOf k}
-    (hc : RootedMap.ofClass c ∈ diskSet n p) : k + 4 = 2 * p + 3 * n := by
-  obtain ⟨hP, hT, hV⟩ := (ofClass_mem_diskSet_iff c).1 hc
-  have hE := c.rep.edgeCount_add_faceDegree_add_three hP.eulerChar_eq_two hT.faceDegree_eq_three
+/-- Membership in the disk set of the class of a map with `k + 1` edges, with the condition on
+the number of vertices replaced by the condition `k + 1 = 2 * p + 3 * n - 3` on the number of
+edges. -/
+theorem ofClass_mk_mem_diskSet_iff_add_four_eq {n p k : ℕ}
+    (M : {M : CombinatorialMap (Fin (2 * (k + 1))) // M.IsConnected}) :
+    RootedMap.ofClass (RootedClass.mk (rootDart k) M) ∈ diskSet n p ↔
+      M.val.IsPlanar ∧ M.val.IsSimpleBoundaryTriangulation (rootDart k) p ∧
+        k + 4 = 2 * p + 3 * n := by
+  rw [ofClass_mk_mem_diskSet_iff]
+  refine and_congr_right fun hP ↦ and_congr_right fun hT ↦ ?_
+  have hE := M.val.edgeCount_add_faceDegree_add_three hP.eulerChar_eq_two hT.faceDegree_eq_three
   rw [edgeCount_fin, hT.faceDegree_root] at hE
   omega
+
+/-- A rooted class of maps with `k + 1` edges in `diskSet n p` has `2 * p + 3 * n - 3` edges. -/
+theorem add_four_eq_of_ofClass_mem_diskSet {n p k : ℕ} {c : RootedClassOf k}
+    (hc : RootedMap.ofClass c ∈ diskSet n p) : k + 4 = 2 * p + 3 * n := by
+  rw [← c.mk_rep, ofClass_mk_mem_diskSet_iff_add_four_eq] at hc
+  exact hc.2.2
+
+/-- The members of the disk set are the classes of the planar triangulations of the `p`-gon with
+simple boundary that have `k + 1 = 2 * p + 3 * n - 3` edges. -/
+theorem mem_diskSet_iff {n p : ℕ} {b : RootedMap} :
+    b ∈ diskSet n p ↔ ∃ k, k + 4 = 2 * p + 3 * n ∧
+      ∃ M : {M : CombinatorialMap (Fin (2 * (k + 1))) // M.IsConnected},
+        M.val.IsPlanar ∧ M.val.IsSimpleBoundaryTriangulation (rootDart k) p ∧
+          RootedMap.ofClass (RootedClass.mk (rootDart k) M) = b := by
+  refine ⟨fun hb ↦ ?_, ?_⟩
+  · cases b with
+    | vertexMap => simp at hb
+    | @ofClass k c =>
+      have hc := (ofClass_mem_diskSet_iff c).1 hb
+      exact ⟨k, add_four_eq_of_ofClass_mem_diskSet hb, ⟨c.rep, c.isConnected_rep⟩, hc.1, hc.2.1,
+        congrArg _ c.mk_rep⟩
+  · rintro ⟨k, hk, M, hP, hT, rfl⟩
+    exact (ofClass_mk_mem_diskSet_iff_add_four_eq M).2 ⟨hP, hT, hk⟩
 
 /-- If the required edge count is below one, the disk set is empty. -/
 theorem diskSet_eq_empty_of_lt {n p : ℕ} (h : 2 * p + 3 * n < 4) :
     diskSet n p = ∅ := by
-  refine eq_empty_iff_forall_notMem.2 fun b ↦ ?_
-  cases b with
-  | vertexMap => simp
-  | ofClass c =>
-    intro hc
-    have := eq_disk_edgeIndex hc
-    omega
+  refine eq_empty_iff_forall_notMem.2 fun b hb ↦ ?_
+  obtain ⟨k, hk, -⟩ := mem_diskSet_iff.1 hb
+  omega
 
 /-- There are no rooted polygon triangulations of perimeter zero. -/
 @[simp]
 theorem diskSet_zero_right (n : ℕ) : diskSet n 0 = ∅ := by
-  refine eq_empty_iff_forall_notMem.2 fun b ↦ ?_
-  cases b with
-  | vertexMap => simp
-  | ofClass c =>
-    intro hc
-    have hT := ((ofClass_mem_diskSet_iff c).1 hc).2.1
-    rw [← isTriangulationOfPolygon_toLocallyFiniteMap_iff] at hT
-    exact LocallyFiniteMap.not_isTriangulationOfPolygon_zero hT
+  refine eq_empty_iff_forall_notMem.2 fun b hb ↦ ?_
+  obtain ⟨k, -, M, -, hT, -⟩ := mem_diskSet_iff.1 hb
+  exact not_isSimpleBoundaryTriangulation_zero hT
 
 /-- The rooted-map index is one less than the edge count. Relabelling between the two dart types
 preserves the root and the boundary condition. -/
@@ -155,7 +185,7 @@ theorem ncard_diskSet (n p : ℕ) :
         cases b with
         | vertexMap => simp at hb
         | @ofClass j c =>
-          have hIndex := eq_disk_edgeIndex hb
+          have hIndex := add_four_eq_of_ofClass_mem_diskSet hb
           have hj : j = k := by dsimp [k]; omega
           subst j
           exact ⟨c, hb, rfl⟩
@@ -164,12 +194,9 @@ theorem ncard_diskSet (n p : ℕ) :
     have hLift (M : {M : CombinatorialMap (Fin (2 * (k + 1))) // M.IsConnected}) :
         M.val.IsPlanar ∧ M.val.IsSimpleBoundaryTriangulation (rootDart k) p ↔
           RootedClass.mk (rootDart k) M ∈ S := by
-      rw [Set.mem_ofPred, ofClass_mk_mem_diskSet_iff]
-      refine ⟨fun ⟨hP, hT⟩ ↦ ⟨hP, hT, ?_⟩, fun hM ↦ ⟨hM.1, hM.2.1⟩⟩
-      have hE := M.val.edgeCount_add_faceDegree_add_three hP.eulerChar_eq_two hT.faceDegree_eq_three
-      rw [edgeCount_fin, hT.faceDegree_root] at hE
-      dsimp [k] at hE
-      omega
+      rw [Set.mem_ofPred, ofClass_mk_mem_diskSet_iff_add_four_eq]
+      have hk : k + 4 = 2 * p + 3 * n := by dsimp [k]; omega
+      simp only [hk, and_true]
     let e := RootedClass.equivSubtype
       (Q := fun M ↦ M.IsPlanar ∧ M.IsSimpleBoundaryTriangulation (rootDart k) p)
       (fun {_} hM ↦ hM.1.isConnected) hLift
@@ -177,7 +204,7 @@ theorem ncard_diskSet (n p : ℕ) :
     rw [hImage]
     refine ⟨(Set.toFinite S).image _, ?_⟩
     rw [ncard_image_of_injective S (fun _ _ hEq ↦ by cases hEq; rfl)]
-    rw [triangulationCount_eq_natCard h]
+    rw [triangulationCount_eq_natCard h, ← Nat.card_coe_set_eq S]
     exact hCard.trans (natCard_rootedDisk_eq_natCard h)
   · have hlt : 2 * p + 3 * n < 4 := Nat.lt_of_not_ge h
     rw [diskSet_eq_empty_of_lt hlt, triangulationCount_eq_zero_of_lt hlt]

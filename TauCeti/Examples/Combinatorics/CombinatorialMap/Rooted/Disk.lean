@@ -11,56 +11,19 @@ import TauCeti.Combinatorics.CombinatorialMap.Rooted.Disk
 /-!
 # Small rooted triangulations of a polygon
 
-A monogon needs an inner vertex. The single edge fills the digon with no inner vertices, and
-the loop around a pendant edge fills the monogon with one inner vertex. The triangle is the
-unique triangulation of the triangle with no inner vertices.
+A monogon needs an inner vertex. The triangle is the unique triangulation of the triangle with no
+inner vertices: a map on six darts whose root face is a simple triangle is the triangle up to a
+relabelling that fixes the root. The counts of the digon without inner vertices and of the monogon
+with one inner vertex are `TauCeti.triangulationCount_zero_two` and
+`TauCeti.triangulationCount_one_one`.
 -/
 
 namespace TauCeti.Examples
 
-open Function Equiv Equiv.Perm CombinatorialMap SmallMaps SimpleBoundaryMap
+open Function Equiv Equiv.Perm CombinatorialMap SimpleBoundaryMap
 
 example : triangulationCount 0 1 = 0 :=
   triangulationCount_eq_zero_of_lt (by decide)
-
-example : triangulationCount 0 2 = 1 := by
-  rw [triangulationCount_eq_natCard (n := 0) (p := 2) (by decide), Nat.card_eq_one_iff_exists]
-  refine ⟨RootedClass.mk _
-    ⟨singleEdge, isPlanar_singleEdge, isSimpleBoundaryTriangulation_singleEdge⟩, fun c ↦ ?_⟩
-  have hDegree := (isSimpleBoundaryTriangulation_iff_sameCycle.1 c.out.property.2).1
-  rw [facePerm_def] at hDegree
-  have hClassify : ∀ (σ α : Perm (Fin 2)), IsPerfectMatching α →
-      (σ * α).cycleLenOf 0 = 2 → σ = 1 ∧ α = swap 0 1 := by decide
-  obtain ⟨hσ, hα⟩ := hClassify _ _ c.out.val.isPerfectMatching_α hDegree
-  have hMap : c.out.val = singleEdge := by
-    apply CombinatorialMap.ext
-    · simp [hσ, singleEdge, ofFinTwo]
-    · simp [hα, singleEdge, ofFinTwo]
-  rw [← c.mk_out]
-  exact congrArg (RootedClass.mk _) (Subtype.ext hMap)
-
-example : triangulationCount 1 1 = 1 := by
-  rw [triangulationCount_eq_natCard (n := 1) (p := 1) (by decide), Nat.card_eq_one_iff_exists]
-  refine ⟨RootedClass.mk _ ⟨monogon, isPlanar_monogon, isSimpleBoundaryTriangulation_monogon⟩,
-    fun c ↦ ?_⟩
-  obtain ⟨hRoot, hOther, _⟩ := isSimpleBoundaryTriangulation_iff_sameCycle.1 c.out.property.2
-  rw [facePerm_def] at hRoot hOther
-  have hClassify : ∀ (σ α : Perm (Fin 4)), IsPerfectMatching α →
-      (σ * α).cycleLenOf 0 = 1 →
-      (∀ d, ¬ (σ * α).SameCycle d 0 → (σ * α).cycleLenOf d = 3) →
-      ∃ τ : Perm (Fin 4), τ 0 = 0 ∧ τ.permCongr σ = monogon.σ ∧ τ.permCongr α = monogon.α := by
-    rw [monogon_σ, monogon_α]
-    let (σ α : Perm (Fin 4)) : Decidable (∃ τ : Perm (Fin 4), τ 0 = 0 ∧
-        τ.permCongr σ = swap 0 2 * swap 2 1 ∧
-        τ.permCongr α = swap 0 1 * swap 2 3) := Fintype.decidableExistsFintype
-    decide
-  obtain ⟨τ, hτ, hσ, hα⟩ := hClassify _ _ c.out.val.isPerfectMatching_α hRoot hOther
-  have hMap : c.out.val.transport τ = monogon := by
-    apply CombinatorialMap.ext
-    · rw [transport_σ, hσ]
-    · rw [transport_α, hα]
-  rw [← c.mk_out]
-  exact RootedClass.mk_eq_mk_iff.2 ⟨τ, hτ, (smul_eq_transport _ _).trans hMap⟩
 
 /-- Root-preserving labelling of a simple triangular face by its darts and their
 opposites, starting with the root at `0`. -/
@@ -116,80 +79,73 @@ private theorem exists_transport_triangle_labels {M : CombinatorialMap (Fin 6)}
     rw [h2]
     exact (he 2 0).symm
 
-/-- The two possibilities for the face permutation whose root cycle is `0, 2, 4`, when all
-cycles have length three. -/
-private theorem triangle_facePerm_cases {φ : Perm (Fin 6)} (h02 : φ 0 = 2) (h24 : φ 2 = 4)
-    (hPeriod : ∀ d, minimalPeriod φ d = 3) :
-    φ = swap 0 2 * swap 2 4 * (swap 1 3 * swap 3 5) ∨ φ = triangle.facePerm := by
-  have hIter (d : Fin 6) : φ (φ (φ d)) = d := by
-    simpa only [hPeriod d, iterate_succ_apply', iterate_zero, id_eq] using
-      (iterate_minimalPeriod (f := (φ : Fin 6 → Fin 6)) (x := d))
-  have h40 : φ 4 = 0 := by simpa only [h02, h24] using hIter 0
-  have hFree (d : Fin 6) : φ d ≠ d := by
-    intro hd
-    have hOne : minimalPeriod φ d = 1 := minimalPeriod_eq_one_iff_isFixedPt.2 hd
-    rw [hPeriod d] at hOne
-    contradiction
-  have hRest (d : Fin 6) (h0 : d ≠ 0) (h2 : d ≠ 2) (h4 : d ≠ 4) :
-      φ d = 1 ∨ φ d = 3 ∨ φ d = 5 := by
-    have hn0 : φ d ≠ 0 := fun h ↦ h4 (φ.injective (h.trans h40.symm))
-    have hn2 : φ d ≠ 2 := fun h ↦ h0 (φ.injective (h.trans h02.symm))
-    have hn4 : φ d ≠ 4 := fun h ↦ h2 (φ.injective (h.trans h24.symm))
+/-- A rotation that sends the darts `1`, `3`, `5` to `2`, `4`, `0`, the dart `0` neither to `1` nor
+to `3`, and the dart `2` not to `3`, is the rotation of the triangle. -/
+private theorem eq_triangle_σ {σ : Perm (Fin 6)} (h1 : σ 1 = 2) (h3 : σ 3 = 4) (h5 : σ 5 = 0)
+    (h01 : σ 0 ≠ 1) (h03 : σ 0 ≠ 3) (h23 : σ 2 ≠ 3) : σ = triangle.σ := by
+  have hne {a b : Fin 6} (hab : a ≠ b) : σ a ≠ σ b := σ.injective.ne hab
+  have h0 : σ 0 = 5 := by
+    have := hne (show (0 : Fin 6) ≠ 1 by decide)
+    have := hne (show (0 : Fin 6) ≠ 3 by decide)
+    have := hne (show (0 : Fin 6) ≠ 5 by decide)
     omega
-  have hDarts : ∀ d : Fin 6, d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 5 := by decide
-  have hTail {a b : Fin 6} (h1a : φ 1 = a)
-      (hChoices : φ a = 1 ∨ φ a = a ∨ φ a = b) : φ a = b ∧ φ b = 1 := by
-    rcases hChoices with hBack | hFix | hStep
-    · have hReturn := hIter 1
-      rw [h1a, hBack, h1a] at hReturn
-      exact (hFree 1 (h1a.trans hReturn)).elim
-    · exact (hFree a hFix).elim
-    · exact ⟨hStep, by simpa only [h1a, hStep] using hIter 1⟩
-  rcases hRest 1 (by decide) (by decide) (by decide) with h11 | h13 | h15
-  · exact (hFree 1 h11).elim
-  · obtain ⟨h35, h51⟩ := hTail h13 (hRest 3 (by decide) (by decide) (by decide))
-    refine Or.inl (Equiv.ext fun d ↦ ?_)
-    rcases hDarts d with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      first | rw [h02] | rw [h13] | rw [h24] | rw [h35] | rw [h40] | rw [h51]
-    all_goals decide
-  · have hChoices := hRest 5 (by decide) (by decide) (by decide)
-    rw [or_comm (a := φ 5 = 3)] at hChoices
-    obtain ⟨h53, h31⟩ := hTail h15 hChoices
-    refine Or.inr (Equiv.ext fun d ↦ ?_)
-    rcases hDarts d with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      first | rw [h02] | rw [h15] | rw [h24] | rw [h31] | rw [h40] | rw [h53]
-    all_goals rw [facePerm_def, triangle_σ, triangle_α]; decide
+  have h2 : σ 2 = 1 := by
+    have := hne (show (2 : Fin 6) ≠ 0 by decide)
+    have := hne (show (2 : Fin 6) ≠ 1 by decide)
+    have := hne (show (2 : Fin 6) ≠ 3 by decide)
+    have := hne (show (2 : Fin 6) ≠ 5 by decide)
+    omega
+  have h4 : σ 4 = 3 := by
+    have := hne (show (4 : Fin 6) ≠ 0 by decide)
+    have := hne (show (4 : Fin 6) ≠ 1 by decide)
+    have := hne (show (4 : Fin 6) ≠ 2 by decide)
+    have := hne (show (4 : Fin 6) ≠ 3 by decide)
+    have := hne (show (4 : Fin 6) ≠ 5 by decide)
+    omega
+  rw [triangle_σ]
+  refine Equiv.ext fun d ↦ ?_
+  fin_cases d
+  exacts [h0.trans (by decide), h1.trans (by decide), h2.trans (by decide), h3.trans (by decide),
+    h4.trans (by decide), h5.trans (by decide)]
 
-/-- A triangulation of the triangle on six darts is the triangle map up to a relabelling that
-fixes the root. -/
+/-- A map on six darts whose root face is a simple triangle is the triangle map up to a relabelling
+that fixes the root. -/
 public theorem exists_transport_eq_triangle {M : CombinatorialMap (Fin 6)}
-    (hT : M.IsSimpleBoundaryTriangulation 0 3) :
+    (hT : M.IsSimpleFace 0 3) :
     ∃ τ : Perm (Fin 6), τ 0 = 0 ∧ M.transport τ = triangle := by
-  have hSimple := (isSimpleBoundaryTriangulation_iff_isSimpleFace.1 hT).1
-  obtain ⟨τ, hτ, hA, hF0, hF2⟩ := exists_transport_triangle_labels hSimple
-  let N := M.transport τ
-  have hτ' : τ.symm 0 = 0 := τ.symm_apply_eq.2 hτ.symm
-  have htN : N.IsSimpleBoundaryTriangulation 0 3 := by
-    simpa only [N, isSimpleBoundaryTriangulation_transport_iff, hτ'] using hT
-  have hPeriod (d : Fin 6) : minimalPeriod N.facePerm d = 3 := by
-    rw [← N.faceDegree_def]
-    exact htN.forall_faceDegree_eq_three d
-  refine ⟨τ, hτ, ?_⟩
-  rcases triangle_facePerm_cases hF0 hF2 hPeriod with hBad | hGood
-  · have hσ := N.facePerm_mul_α
-    rw [hBad, hA, triangle_α] at hσ
-    have hCycle : N.σ.SameCycle 0 2 := by rw [← hσ]; decide
-    have hFace : N.faceOf 2 = N.faceOf 0 := by rw [← hF0, faceOf_facePerm]
-    have hVertex := N.vertexOf_eq_vertexOf_iff.2 hCycle
-    have hDart := (htN.hasSimpleBoundary.vertexOf_eq_vertexOf_iff hFace).1 hVertex
-    exact False.elim ((by decide : (0 : Fin 6) ≠ 2) hDart)
-  · exact N.ext_facePerm hGood hA
+  obtain ⟨τ, hτ, hA, hF0, hF2⟩ := exists_transport_triangle_labels hT
+  refine ⟨τ, hτ, CombinatorialMap.ext ?_ hA⟩
+  generalize hN : M.transport τ = N at hA hF0 hF2 ⊢
+  have hTN : N.IsSimpleFace 0 3 := by
+    rw [← hN, isSimpleFace_transport_iff, τ.symm_apply_eq.2 hτ.symm]
+    exact hT
+  have hF4 : N.facePerm 4 = 0 := by
+    have hp : minimalPeriod N.facePerm 0 = 3 := (N.faceDegree_def 0).symm.trans hTN.faceDegree_eq
+    simpa only [hp, iterate_succ_apply', iterate_zero, id_eq, hF0, hF2] using
+      iterate_minimalPeriod (f := (N.facePerm : Fin 6 → Fin 6)) (x := 0)
+  have h2 : N.faceOf 2 = N.faceOf 0 := by rw [← hF0, faceOf_facePerm]
+  have h4 : N.faceOf 4 = N.faceOf 0 := by rw [← hF2, faceOf_facePerm, h2]
+  have hσ1 : N.σ 1 = 2 := by
+    rwa [facePerm_apply, show N.α 0 = 1 by rw [hA, triangle_α]; decide] at hF0
+  have hσ3 : N.σ 3 = 4 := by
+    rwa [facePerm_apply, show N.α 2 = 3 by rw [hA, triangle_α]; decide] at hF2
+  have hσ5 : N.σ 5 = 0 := by
+    rwa [facePerm_apply, show N.α 4 = 5 by rw [hA, triangle_α]; decide] at hF4
+  -- The darts `0`, `2`, `4` of the root face start at different vertices, so the rotation does not
+  -- send one of them to the dart that it sends to another one.
+  have hne {a b c : Fin 6} (ha : N.faceOf a = N.faceOf 0) (hb : N.faceOf b = N.faceOf 0)
+      (hcb : N.σ c = b) (hab : a ≠ b) : N.σ a ≠ c := fun h ↦
+    hab (N.hasSimpleBoundary_iff.1 hTN.hasSimpleBoundary a b ha hb (by
+      rw [← hcb, ← h, vertexOf_σ, vertexOf_σ]))
+  exact eq_triangle_σ hσ1 hσ3 hσ5 (hne rfl h2 hσ1 (by decide)) (hne rfl h4 hσ3 (by decide))
+    (hne h2 h4 hσ3 (by decide))
 
 example : triangulationCount 0 3 = 1 := by
   rw [triangulationCount_eq_natCard (n := 0) (p := 3) (by decide), Nat.card_eq_one_iff_exists]
   refine ⟨RootedClass.mk _ ⟨triangle, isPlanar_triangle, isSimpleBoundaryTriangulation_triangle⟩,
     fun c ↦ ?_⟩
-  obtain ⟨τ, hτ, hMap⟩ := exists_transport_eq_triangle c.out.property.2
+  obtain ⟨τ, hτ, hMap⟩ := exists_transport_eq_triangle
+    (isSimpleBoundaryTriangulation_iff_isSimpleFace.1 c.out.property.2).1
   rw [← c.mk_out]
   exact RootedClass.mk_eq_mk_iff.2 ⟨τ, hτ, (smul_eq_transport _ _).trans hMap⟩
 

@@ -205,6 +205,16 @@ theorem equivSubtype_mk {Q : CombinatorialMap D → Prop} {S : RootedClass P r �
   -- The quotient maps and the subtype equivalence compute on representatives.
   rfl
 
+/-- The inverse equivalence sends the class of a map that satisfies `S` to the class of the same
+map, with its property `Q`. -/
+@[simp]
+theorem equivSubtype_symm_mk {Q : CombinatorialMap D → Prop} {S : RootedClass P r → Prop}
+    (hQP : ∀ ⦃M⦄, Q M → P M) (hS : ∀ M : {M // P M}, Q M.val ↔ S (mk r M))
+    (M : {M // P M}) (h : S (mk r M)) :
+    (equivSubtype hQP hS).symm ⟨mk r M, h⟩ = mk r ⟨M.val, (hS M).2 h⟩ := by
+  refine (Equiv.symm_apply_eq _).2 (Subtype.ext ?_)
+  rw [equivSubtype_mk]
+
 /-- The degree of the root face of a rooted class, that is, of the face of the root. -/
 noncomputable def rootFaceDegree : RootedClass P r → ℕ :=
   lift (fun M ↦ M.val.faceDegree r) fun M M' τ hr hτ ↦ by

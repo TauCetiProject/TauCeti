@@ -23,7 +23,7 @@ import TauCeti.Combinatorics.PermutationTriple.Decidable
   exchanges the two darts at this vertex and fixes the other two darts.
 * Two disjoint triangles, one of whose four faces is the hole, satisfy the definition with `m = 3`
   and three inner vertices, but have `6` edges and not `2 m + 3 p - 3 = 12`: the count of edges
-  needs planarity.
+  needs Euler characteristic `2`, and here it is `4`.
 * A square split along a diagonal is a triangulation of the `4`-gon. Its mirror image with the same
   root has a triangle as root face; with the opposite root it is again a triangulation of the
   `4`-gon.
@@ -61,30 +61,23 @@ def monogon : CombinatorialMap (Fin 4) :=
   ofFacePerm (swap 1 2 * swap 2 3) (swap 0 1 * swap 2 3)
     (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)
 
-/-- The monogon's rotation has a cycle on darts `0`, `2`, `1` and fixes dart `3`. -/
-theorem monogon_σ : monogon.σ = swap 0 2 * swap 2 1 := by
-  rw [monogon, ofFacePerm_σ]
-  decide
-
-/-- The monogon's edge involution pairs darts `0` and `1`, and darts `2` and `3`. -/
-theorem monogon_α : monogon.α = swap 0 1 * swap 2 3 := by
-  rw [monogon, ofFacePerm_α]
-
 /-- The map `monogon` is planar. -/
 theorem isPlanar_monogon : monogon.IsPlanar := by
-  rw [isPlanar_iff_ofTwo, monogon_σ, monogon_α]
+  rw [isPlanar_iff_ofTwo, monogon, ofFacePerm_σ, ofFacePerm_α]
   decide +kernel
 
 /-- The map `monogon` is a triangulation of the `1`-gon with simple boundary. -/
 theorem isSimpleBoundaryTriangulation_monogon : monogon.IsSimpleBoundaryTriangulation 0 1 := by
-  rw [isSimpleBoundaryTriangulation_iff_sameCycle, facePerm_def, monogon_σ, monogon_α]
+  rw [isSimpleBoundaryTriangulation_iff_sameCycle, monogon, ofFacePerm_σ, facePerm_ofFacePerm]
   decide +kernel
 
 -- It has one inner vertex and one triangle.
 example : (monogon.boundaryVertices (monogon.faceOf 0))ᶜ.ncard = 1 ∧ monogon.faceCount = 2 := by
   have hE := monogon.two_mul_edgeCount
-  have hp := isSimpleBoundaryTriangulation_monogon.edgeCount_add_three isPlanar_monogon
-  have hF := isSimpleBoundaryTriangulation_monogon.faceCount_add_one isPlanar_monogon
+  have hp := isSimpleBoundaryTriangulation_monogon.edgeCount_add_three
+    isPlanar_monogon.eulerChar_eq_two
+  have hF := isSimpleBoundaryTriangulation_monogon.faceCount_add_one
+    isPlanar_monogon.eulerChar_eq_two
   rw [Nat.card_fin] at hE
   omega
 
@@ -125,8 +118,10 @@ theorem isSimpleBoundaryTriangulation_triangle : triangle.IsSimpleBoundaryTriang
 -- It has no inner vertex, and one face besides the hole.
 example : (triangle.boundaryVertices (triangle.faceOf 0))ᶜ.ncard = 0 ∧ triangle.faceCount = 2 := by
   have hE := triangle.two_mul_edgeCount
-  have hp := isSimpleBoundaryTriangulation_triangle.edgeCount_add_three isPlanar_triangle
-  have hF := isSimpleBoundaryTriangulation_triangle.faceCount_add_one isPlanar_triangle
+  have hp := isSimpleBoundaryTriangulation_triangle.edgeCount_add_three
+    isPlanar_triangle.eulerChar_eq_two
+  have hF := isSimpleBoundaryTriangulation_triangle.faceCount_add_one
+    isPlanar_triangle.eulerChar_eq_two
   rw [Nat.card_fin] at hE
   omega
 
@@ -191,7 +186,7 @@ example : (twoTriangles.boundaryVertices (twoTriangles.faceOf 0))ᶜ.ncard = 3 �
   simp only [Prod.mk.injEq] at h
   have hV := isSimpleBoundaryTriangulation_twoTriangles.vertexCount_eq
   refine ⟨by omega, fun hM ↦ ?_⟩
-  have := isSimpleBoundaryTriangulation_twoTriangles.edgeCount_add_three hM
+  have := isSimpleBoundaryTriangulation_twoTriangles.edgeCount_add_three hM.eulerChar_eq_two
   omega
 
 /-! ### A square split along a diagonal -/
