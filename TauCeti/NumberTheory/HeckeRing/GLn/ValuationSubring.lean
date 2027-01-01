@@ -57,11 +57,14 @@ For the ring of integers of a valuation the file also has:
   membership in `integralGL v.integer F n` in terms of the entries.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
-* `HeckeRing.GLn.range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ`: the
-  Iwasawa decomposition in a standard Levi subgroup.
-* `HeckeRing.GLn.leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ`: the Iwasawa
-  decomposition `GL_m(F) = M N GL_m(R)` for a standard parabolic subgroup `M N` and a valuation
-  ring `R` with fraction field `F`.
+
+For a valuation ring `R` with fraction field `F` the file also has these Iwasawa decompositions:
+
+* `HeckeRing.GLn.leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ`:
+  `GL_m(F) = M N GL_m(R)` for a standard parabolic subgroup `M N`.
+* `HeckeRing.GLn.range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ`:
+  `M = M' (N' ∩ M) M(R)` for a standard Levi subgroup `M` and a ranking `b'` with a finer partition,
+  with Levi subgroup `M'` and block upper unitriangular group `N'`.
 
 ## References
 

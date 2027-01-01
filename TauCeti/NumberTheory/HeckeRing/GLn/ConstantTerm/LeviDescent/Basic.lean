@@ -53,14 +53,16 @@ The normalized descent, for `δ = δ_P^{1/2}`, is in
 ## Main results
 
 * `HeckeRing.GLn.leviDescent_one`, `HeckeRing.GLn.leviDescentLevi_one`: descent preserves the unit.
-* `HeckeRing.GLn.leviDescentLevi_leviDescent_apply`: descent in stages, with the product of the
-  weights.
+* `HeckeRing.GLn.leviDescentLevi_leviDescent_apply`,
+  `HeckeRing.GLn.leviDescentLevi_leviDescentLevi_apply`: descent in stages, from `GL_m(K)` and from
+  a standard Levi subgroup, with the product of the weights.
 * `HeckeRing.GLn.leviDescent_id_diagGL`: the values of the descent to the diagonal torus are
   constant terms, multiplied by the weight.
 * `HeckeRing.GLn.leviDescentLevi_leviDescent_diagGL`: the values of the descent to the diagonal
   torus through `M` are constant terms, multiplied by both weights, if the weight for `M` is trivial
   on the upper unitriangular matrices in `M`.
-* `HeckeRing.GLn.leviDescent_const_apply`: for `M = GL_m(K)`, descent only multiplies by the weight.
+* `HeckeRing.GLn.leviDescent_const_apply`, `HeckeRing.GLn.leviDescentLevi_self_apply`: descent from
+  `GL_m(K)` or from `M` to itself only multiplies by the weight.
 
 ## References
 
@@ -171,6 +173,42 @@ theorem leviDescentLevi_one (h : ∀ i j, b' i = b' j → b i = b j) {δ : leviS
     leviDescentLevi h δ hδ
       (1 : ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A) = 1 :=
   parabolicDescent_one _ _ _ _
+
+/-- Descent from a standard Levi subgroup to itself is multiplication by the weight. -/
+@[simp]
+theorem leviDescentLevi_self_apply {b : m → β} {δ : leviSubgroup b K →* A}
+    (hδ : ∀ g : leviSubgroup b K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
+    (f : ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A)
+    (g : leviSubgroup b K) : leviDescentLevi (fun _ _ ↦ id) δ hδ f g = δ g * f g := by
+  have key := (parabolicDescent_apply _ _ _ _ _ _).symm.trans (parabolicDescent_bot_apply
+    (φ := Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq fun _ _ ↦ id)) δ hδ f g)
+  rw [leviDescentLevi_apply, unitriangularSubgroup_subgroupOf_leviSubgroup_self, key]
+  exact congrArg (δ g * f ·) (Subtype.ext (Subgroup.coe_inclusion _ _))
+
+/-- **Descent between standard Levi subgroups in stages.** Let `b'` be a ranking whose partition is
+finer than that of a labelling `b`, and let `b''` be a ranking finer than `b'`, with Levi subgroups
+`M'' ≤ M' ≤ M`. If the weight `δ` is trivial on the block upper unitriangular matrices for `b''` in
+`M'`, then descent from `M` to `M'` followed by descent from `M'` to `M''` is descent from `M` to
+`M''` with the product of the weights. -/
+theorem leviDescentLevi_leviDescentLevi_apply {γ : Type*} [LinearOrder γ] {b'' : m → γ}
+    (h : ∀ i j, b' i = b' j → b i = b j) (h' : ∀ i j, b' i < b' j → b'' i < b'' j)
+    {δ : leviSubgroup b' K →* A}
+    (hδ : ∀ g : leviSubgroup b' K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
+    (hδN : ∀ g : leviSubgroup b' K, (g : GL m K) ∈ unitriangularSubgroup b'' K → δ g = 1)
+    {δ' : leviSubgroup b'' K →* A}
+    (hδ' : ∀ g : leviSubgroup b'' K, (g : GL m K) ∈ integralGL R K m → δ' g = 1)
+    {δ'' : leviSubgroup b'' K →* A} (hδδ : ∀ g, δ'' g =
+      δ (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h')) g) * δ' g)
+    (f : ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A)
+    (g : leviSubgroup b'' K) :
+    leviDescentLevi (eq_imp_eq_of_lt_imp_lt h') δ' hδ' (leviDescentLevi h δ hδ f) g =
+      leviDescentLevi (fun i j hij ↦ h i j (eq_imp_eq_of_lt_imp_lt h' i j hij)) δ''
+        (fun g hg ↦ by simp [hδδ, hδ (Subgroup.inclusion _ g) hg, hδ' g hg]) f g :=
+  -- As in `leviDescentLevi_leviDescent_apply`, the composite of the inclusions `M'' → M' → M` is
+  -- the inclusion of `M''` by definition, and so are the levels.
+  parabolicDescent_parabolicDescent_apply
+    (φ := Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq h)) _ _ _ hδ _ _ hδ'
+    (unitriangularSubgroup_subgroupOf_leviSubgroup_eq_sup h h') hδN hδδ f g
 
 end Levi
 

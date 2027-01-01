@@ -40,9 +40,11 @@ its descent to `M`.
 
 ## Main results
 
-* `HeckeRing.GLn.normalizedLeviDescent_const_apply`: for `M = GL_m(F)`, normalized descent does not
-  change the function.
-* `HeckeRing.GLn.normalizedLeviDescentLevi_normalizedLeviDescent`: descent in stages.
+* `HeckeRing.GLn.normalizedLeviDescent_const_apply`, `HeckeRing.GLn.normalizedLeviDescentLevi_self`:
+  normalized descent from `GL_m(F)` or from `M` to itself does not change the function.
+* `HeckeRing.GLn.normalizedLeviDescentLevi_normalizedLeviDescent`,
+  `HeckeRing.GLn.normalizedLeviDescentLevi_normalizedLeviDescentLevi`: descent in stages, from
+  `GL_m(F)` and from a standard Levi subgroup.
 * `HeckeRing.GLn.normalizedLeviDescent_id_diagGL`: the values of the descent to the diagonal torus
   are normalized constant terms.
 * `HeckeRing.GLn.normalizedLeviDescentLevi_normalizedLeviDescent_diagGL`: the normalized constant
@@ -84,6 +86,12 @@ private theorem halfModulus_apply (s : Aˣ) (g : leviSubgroup b F) : halfModulus
 private theorem halfModulus_eq_one (s : Aˣ) (g : leviSubgroup b F)
     (hg : (g : GL m F) ∈ integralGL 𝒪[F] F m) : halfModulus b s g = 1 := by
   rw [halfModulus_apply, Units.blockModulusChar_eq_one_of_mem_range_map s hg, Units.val_one]
+
+/-- The weight is trivial on block upper unitriangular matrices for any ranking. -/
+private theorem halfModulus_eq_one_of_mem_unitriangularSubgroup (s : Aˣ) (g : leviSubgroup b F)
+    (hg : (g : GL m F) ∈ unitriangularSubgroup b' F) : halfModulus b s g = 1 := by
+  rw [halfModulus_apply, Units.blockModulusChar_def, Subgroup.modulusChar_apply_eq_one _ _ _ s
+    (conjModulus_unitriangularSubgroup_eq_one_of_mem (b' := b') hg), Units.val_one]
 
 /-- The weight `δ_{Q ∩ M}^{1/2}` of the normalized descent from the Levi subgroup `M` of `b`, on the
 Levi subgroup of a finer ranking `b'` with parabolic subgroup `Q`, for the unit `s`. -/
@@ -187,9 +195,43 @@ theorem normalizedLeviDescentLevi_normalizedLeviDescent (h : ∀ i j, b i < b j 
   ext g
   rw [normalizedLeviDescentLevi, normalizedLeviDescent, normalizedLeviDescent,
     leviDescentLeviAlgHom_apply, leviDescentAlgHom_apply, leviDescentAlgHom_apply]
-  refine leviDescentLevi_leviDescent_apply h _ (fun g hg ↦ ?_) _ (halfModulus_eq_mul h s) f g
-  rw [halfModulus_apply, Units.blockModulusChar_def, Subgroup.modulusChar_apply_eq_one _ _ _ s
-    (conjModulus_unitriangularSubgroup_eq_one_of_mem (b' := b') hg), Units.val_one]
+  exact leviDescentLevi_leviDescent_apply h _ (halfModulus_eq_one_of_mem_unitriangularSubgroup s) _
+    (halfModulus_eq_mul h s) f g
+
+/-- Normalized descent from a standard Levi subgroup to itself is the identity. -/
+@[simp]
+theorem normalizedLeviDescentLevi_self (s : Aˣ)
+    (f : ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A) :
+    normalizedLeviDescentLevi (fun _ _ ↦ id) s f = f := by
+  ext g
+  have hs : (halfModulusLevi (b := b) (fun _ _ ↦ id) s g : A) = 1 := by
+    have key := halfModulus_eq_mul (A := A) (b := b) (fun _ _ ↦ id) s g
+    rw [show Subgroup.inclusion _ g = g from Subtype.ext (Subgroup.coe_inclusion _ _),
+      halfModulus_apply] at key
+    exact (Units.mul_right_inj _).1 (key.symm.trans (mul_one _).symm)
+  rw [normalizedLeviDescentLevi, leviDescentLeviAlgHom_apply, leviDescentLevi_self_apply, hs,
+    one_mul]
+
+/-- **Normalized descent between standard Levi subgroups in stages.** For rankings `b''` finer than
+`b'` and `b'` finer than `b`, with Levi subgroups `M'' ≤ M' ≤ M`, normalized descent from `M` to
+`M'` followed by normalized descent from `M'` to `M''` is normalized descent from `M` to `M''`. -/
+@[simp]
+theorem normalizedLeviDescentLevi_normalizedLeviDescentLevi {γ : Type*} [LinearOrder γ]
+    {b'' : m → γ} (h : ∀ i j, b i < b j → b' i < b' j) (h' : ∀ i j, b' i < b' j → b'' i < b'' j)
+    (s : Aˣ) (f : ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A) :
+    normalizedLeviDescentLevi h' s (normalizedLeviDescentLevi h s f) =
+      normalizedLeviDescentLevi (fun i j hij ↦ h' i j (h i j hij)) s f := by
+  ext g
+  simp only [normalizedLeviDescentLevi, leviDescentLeviAlgHom_apply]
+  refine leviDescentLevi_leviDescentLevi_apply _ h' _ (fun g hg ↦ ?_) _ (fun g ↦ ?_) f g
+  · have key := halfModulus_eq_mul (A := A) h s g
+    rw [halfModulus_eq_one_of_mem_unitriangularSubgroup s g hg,
+      halfModulus_eq_one_of_mem_unitriangularSubgroup (b := b) (b' := b'') s _ hg, one_mul] at key
+    exact key.symm
+  · -- Multiply by the weight for `b`, which is a unit: both sides are the weight for `b''`.
+    have key := halfModulus_eq_mul (A := A) (fun i j hij ↦ h' i j (h i j hij)) s g
+    rw [halfModulus_eq_mul h' s g, halfModulus_eq_mul h s, mul_assoc] at key
+    exact ((Units.mul_right_inj _).1 key).symm
 
 end Descent
 
