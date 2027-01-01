@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Corner.BaseChange
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 public import TauCeti.Algebra.Module.GradedModule.Internal
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.Module.GradedModule.Quotient
 import TauCeti.RingTheory.Idempotents.Corner.Grading
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange.Grading
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
@@ -64,24 +63,20 @@ variable [DirectSum.Decomposition (gradedPiece P n Λ)]
 /-- The grading inherited by the cyclotomic corner from source sequence `i` to target `j`. -/
 def sequenceCornerGrading :
     InternalGrading k (cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))) ℤ :=
-  (InternalGrading.ofDecomposition (gradedPiece P n Λ)).submodule _
-    ((InternalGrading.isHomogeneous_ofDecomposition_piece_iff _ _).2
-      (isHomogeneous_cornerSubmodule (mkAlgHom_e_mem_gradedPiece j)
-        (mkAlgHom_e_mem_gradedPiece i)))
+  cornerSubmoduleGrading (mkAlgHom_e_mem_gradedPiece j) (mkAlgHom_e_mem_gradedPiece i)
 
 /-- The pieces of the induced grading are the restricted word-degree spans. -/
 @[simp]
 theorem sequenceCornerGrading_piece (d : ℤ) :
     (sequenceCornerGrading P Λ i j).piece d = sequenceCornerGradedPiece P Λ i j d := by
-  ext x
-  rw [sequenceCornerGrading, InternalGrading.mem_submodule_piece,
-    InternalGrading.ofDecomposition_piece, mem_sequenceCornerGradedPiece_iff]
+  rw [sequenceCornerGrading, cornerSubmoduleGrading_piece, sequenceCornerGradedPiece_def]
 
 /-- The restricted word-degree spans form an internal direct sum of the corner. -/
 theorem isInternal_sequenceCornerGradedPiece :
     DirectSum.IsInternal (sequenceCornerGradedPiece P Λ i j) := by
-  rw [← funext (sequenceCornerGrading_piece P Λ i j)]
-  exact (sequenceCornerGrading P Λ i j).isInternal
+  rw [funext (sequenceCornerGradedPiece_def P Λ i j)]
+  exact isInternal_comap_cornerSubmodule (mkAlgHom_e_mem_gradedPiece j)
+    (mkAlgHom_e_mem_gradedPiece i)
 
 end Grading
 

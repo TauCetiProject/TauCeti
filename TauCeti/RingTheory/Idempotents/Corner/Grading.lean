@@ -8,7 +8,8 @@ module
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
-import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.Algebra.Module.GradedModule.Internal
+public import Mathlib.Algebra.Module.Projective
 
 /-!
 # Grading a corner at a homogeneous idempotent
@@ -49,22 +50,49 @@ theorem map_codRestrict_mulLeftRight_piece {e f : A} (he : IsIdempotentElem e)
       SetLike.mul_mem_graded (SetLike.mul_mem_graded he₀ hy) hf₀
   · exact fun hx ↦ ⟨x, hx, LinearMap.IsProj.codRestrict_apply_cod _ _⟩
 
-variable [AddMonoid ι] [DecidableEq ι] {𝒜 : ι → Submodule R A}
+variable [AddZeroClass ι] [DecidableEq ι] {𝒜 : ι → Submodule R A}
   [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
 
 /-- The corner cut out by two degree-zero elements is a homogeneous submodule. -/
 theorem isHomogeneous_cornerSubmodule {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0) :
     DirectSum.SetLike.IsHomogeneous 𝒜 (cornerSubmodule R a b) := by
-  have hf : LinearMap.IsHomogeneous (LinearMap.mulLeftRight R (a, b)) 𝒜 𝒜 0 := by
-    apply LinearMap.isHomogeneous_def.2
-    intro j z hz
-    simpa only [LinearMap.mulLeftRight_apply, zero_add, add_zero] using
-      SetLike.mul_mem_graded (SetLike.mul_mem_graded ha₀ hz) hb₀
   rw [cornerSubmodule_def]
-  exact (InternalGrading.isHomogeneous_ofDecomposition_piece_iff 𝒜 _).1
-    (LinearMap.IsHomogeneous.isHomogeneous_range
-      (G := .ofDecomposition 𝒜) (H := .ofDecomposition 𝒜) (r := 0)
-      (by simpa only [InternalGrading.ofDecomposition_piece] using hf))
+  rintro d _ ⟨x, rfl⟩
+  refine ⟨DirectSum.decompose 𝒜 x d, DirectSum.map_decompose_restrict 𝒜 𝒜
+    (LinearMap.mulLeftRight R (a, b)) ?_ d x⟩
+  intro j z hz
+  simpa only [LinearMap.mulLeftRight_apply, zero_add, add_zero] using
+    SetLike.mul_mem_graded (SetLike.mul_mem_graded ha₀ hz) hb₀
+
+variable {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0)
+
+include ha₀ hb₀
+
+/-- The ambient degrees restricted to a corner form an internal direct sum. -/
+theorem isInternal_comap_cornerSubmodule :
+    DirectSum.IsInternal (fun d ↦ (𝒜 d).comap (cornerSubmodule R a b).subtype) :=
+  DirectSum.isInternal_comap 𝒜 _ (cornerSubmodule R a b).subtype Subtype.val_injective
+    (fun _ _ ↦ Iff.rfl) fun d x ↦
+      ⟨⟨_, isHomogeneous_cornerSubmodule ha₀ hb₀ d x.property⟩, rfl⟩
+
+/-- The grading inherited by the corner `aAb` from two degree-zero elements. -/
+def cornerSubmoduleGrading : InternalGrading R (cornerSubmodule R a b) ι where
+  piece d := (𝒜 d).comap (cornerSubmodule R a b).subtype
+  isInternal := isInternal_comap_cornerSubmodule ha₀ hb₀
+
+/-- Each corner degree is the restriction of the corresponding ambient degree. -/
+@[simp]
+theorem cornerSubmoduleGrading_piece (d : ι) :
+    (cornerSubmoduleGrading ha₀ hb₀).piece d =
+      (𝒜 d).comap (cornerSubmodule R a b).subtype := (rfl)
+
+/-- If the corner is projective, so is each ambient degree restricted to it. -/
+theorem projective_comap_cornerSubmodule [Module.Projective R (cornerSubmodule R a b)] (d : ι) :
+    Module.Projective R ((𝒜 d).comap (cornerSubmodule R a b).subtype) := by
+  rw [← cornerSubmoduleGrading_piece ha₀ hb₀]
+  exact Module.Projective.directSum_iff.mp
+    (Module.Projective.of_equiv' (DirectSum.decomposeLinearEquiv
+      (cornerSubmoduleGrading ha₀ hb₀).piece)) d
 
 end TauCeti
 

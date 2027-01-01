@@ -67,16 +67,15 @@ instance instFiniteSequenceCornerGradedPiece (d : ℤ) :
 /-- Each degree of a cyclotomic sequence corner is projective over the coefficients. -/
 instance instProjectiveSequenceCornerGradedPiece (d : ℤ) :
     Module.Projective k (sequenceCornerGradedPiece P Λ i j d) := by
-  rw [← sequenceCornerGrading_piece]
   have : Module.Projective k
       (cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))) := by
     rw [cornerSubmodule_def]
     exact LinearMap.IsIdempotentElem.projective_range
       (isProj_mulLeftRight_cornerSubmodule k (isIdempotentElem_mkAlgHom_e P n Λ j)
         (isIdempotentElem_mkAlgHom_e P n Λ i)).isIdempotentElem
-  exact Module.Projective.directSum_iff.mp
-    (Module.Projective.of_equiv' (DirectSum.decomposeLinearEquiv
-      (sequenceCornerGrading P Λ i j).piece)) d
+  rw [sequenceCornerGradedPiece_def]
+  exact projective_comap_cornerSubmodule (mkAlgHom_e_mem_gradedPiece j)
+    (mkAlgHom_e_mem_gradedPiece i) d
 
 end Grading
 
