@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Logistic growth
@@ -299,18 +300,15 @@ theorem tendsto_atTop_zero_of_isIntegralCurveOn_logisticField {r K : ℝ} (hr : 
     {x : ℝ → ℝ} (hx : IsIntegralCurveOn x (fun _ ↦ logisticField r K) (Ici 0))
     (h0 : x 0 / K < 1) : Tendsto x atTop (𝓝 0) := by
   rcases eq_or_ne K 0 with rfl | hK
-  · -- The field is linear and the solution is `t ↦ x 0 * exp (r t)`.
-    have hexp : IsIntegralCurveOn (fun t ↦ x 0 * Real.exp (r * t))
-        (fun _ ↦ logisticField r 0) (Ici 0) := fun t _ ↦
-      ((hasDerivAt_const_mul r).exp.const_mul (x 0)).hasDerivWithinAt.congr_deriv (by
-        simp only [logisticField_def, div_zero]
-        ring)
-    have h := hx.eqOn_of_contDiffAt hexp isPreconnected_Ici
-      (fun _ _ ↦ (contDiff_logisticField r 0).contDiffAt) (mem_Ici.2 le_rfl) (by simp)
+  · -- The field is linear and the solution is `t ↦ exp (r t) • x 0`.
+    have h (t : ℝ) (ht : 0 ≤ t) : x t = Real.exp (r * t) • x 0 := by
+      have hsub : uIcc 0 t ⊆ Ici 0 := fun s hs ↦ (uIcc_of_le ht ▸ hs).1
+      simpa only [sub_zero] using eq_exp_smul_of_hasDerivWithinAt_smul (c := r) (s := 0)
+        fun s hs ↦ ((hx s (hsub hs)).mono hsub).congr_deriv (by simp [logisticField_def])
     have hlim := (Real.tendsto_exp_atBot.comp
-      (tendsto_id.const_mul_atTop_of_neg hr)).const_mul (x 0)
-    rw [mul_zero] at hlim
-    exact hlim.congr' (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
+      (tendsto_id.const_mul_atTop_of_neg hr)).smul_const (x 0)
+    rw [zero_smul] at hlim
+    exact hlim.congr' (eventually_ge_atTop 0 |>.mono fun t ht ↦ (h t ht).symm)
   · have hD (t : ℝ) (ht : 0 ≤ t) : x 0 + (K - x 0) * Real.exp (-(r * t)) ≠ 0 := by
       rcases hK.lt_or_gt with hK | hK
       · exact (logisticSolution_denom_neg hr.le hK ((div_lt_one_of_neg hK).1 h0).le ht).ne
