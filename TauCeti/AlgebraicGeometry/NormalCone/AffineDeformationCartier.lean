@@ -17,7 +17,7 @@ parameter quotient has exactly this ideal sheaf, so the divisor is the scheme-th
 fibre of the affine deformation.
 
 Adapted from [GromovWitten, DeformationSpecialization.lean](
-  https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Cones/DeformationSpecialization.lean#L220-L282)
+  https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Cones/DeformationSpecialization.lean#L220-L293)
 (Apache 2.0).
 -/
 
@@ -94,5 +94,25 @@ instance isClosedImmersion_specialFiberι : IsClosedImmersion (specialFiberι I)
 theorem ker_specialFiberι : (specialFiberι I).ker = parameterDivisor I := by
   rw [specialFiberι_def, Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, Ideal.mk_ker,
     parameterDivisor_def]
+
+/-- The special fibre is the closed subscheme cut out by the parameter Cartier divisor. -/
+noncomputable def specialFiberCartierIso :
+    Spec (.of (I.extendedReesAlgebra ⧸ Ideal.span {tInv I})) ≅
+      (parameterDivisor I).subscheme := by
+  let hker : (parameterDivisor I).subschemeι.ker = (specialFiberι I).ker := by
+    rw [Scheme.IdealSheafData.ker_subschemeι, ker_specialFiberι]
+  let e := IsClosedImmersion.lift (parameterDivisor I).subschemeι (specialFiberι I) hker.le
+  have he : e ≫ (parameterDivisor I).subschemeι = specialFiberι I :=
+    IsClosedImmersion.lift_fac _ _ _
+  haveI : IsIso e :=
+    IsClosedImmersion.isIso_of_ker_eq (specialFiberι I)
+      (parameterDivisor I).subschemeι e he hker.symm
+  exact asIso e
+
+/-- The Cartier subscheme inclusion composed with `specialFiberCartierIso` is the fibre map. -/
+@[reassoc (attr := simp)]
+theorem specialFiberCartierIso_hom_ι :
+    (specialFiberCartierIso I).hom ≫ (parameterDivisor I).subschemeι = specialFiberι I := by
+  exact IsClosedImmersion.lift_fac _ _ _
 
 end Ideal.extendedReesAlgebra
