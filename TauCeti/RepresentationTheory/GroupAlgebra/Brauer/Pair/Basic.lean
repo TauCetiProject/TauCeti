@@ -291,6 +291,24 @@ theorem smul_le_smul_iff {P P' : BrauerPair R G p} (g : G) : g • P ≤ g • P
 
 /-! ### The pair of a block of `G` -/
 
+/-- The isomorphism `G ≃* C_G(⊥)` onto the centralizer of the first component of a block's pair:
+`Subgroup.centralizerBotEquiv`, whose type is stated with `{1}`, transported along
+`Subgroup.coe_bot`. -/
+private def centralizerCoeBotEquiv : G ≃* Subgroup.centralizer ((⊥ : Subgroup G) : Set G) :=
+  Subgroup.centralizerBotEquiv.trans (MulEquiv.subgroupCongr (by rw [Subgroup.coe_bot]))
+
+private theorem subtype_comp_centralizerCoeBotEquiv :
+    (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype.comp
+      centralizerCoeBotEquiv.toMonoidHom = MonoidHom.id G := by
+  ext g
+  simp [centralizerCoeBotEquiv]
+
+private theorem centralizerCoeBotEquiv_symm_toMonoidHom :
+    centralizerCoeBotEquiv.symm.toMonoidHom =
+      (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype := by
+  ext c
+  simpa using congr($subtype_comp_centralizerCoeBotEquiv (centralizerCoeBotEquiv.symm c)).symm
+
 variable (p) in
 /-- The Brauer pair `(1, e_B)` of a block `B` of `R[G]`, read through `C_G(1) = G`. The Brauer pairs
 containing it are the *`B`-Brauer pairs*. -/
@@ -298,7 +316,7 @@ noncomputable def ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
     (hb : IsBlockIdempotent b) : BrauerPair R G p where
   subgroup := ⊥
   isPGroup := .of_bot
-  block := Subalgebra.centerCongr (domCongr R R Subgroup.centralizerBotEquiv) b
+  block := Subalgebra.centerCongr (domCongr R R centralizerCoeBotEquiv) b
   isBlockIdempotent := hb.domCongr _
 
 @[simp]
@@ -308,16 +326,13 @@ theorem subgroup_ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
 @[simp]
 theorem idempotent_ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
     (hb : IsBlockIdempotent b) : (ofBlock p hb).idempotent = b := by
-  have h : (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype.comp
-      Subgroup.centralizerBotEquiv.toMonoidHom = MonoidHom.id G :=
-    MonoidHom.ext Subgroup.coe_centralizerBotEquiv
-  have h' : mapDomainRingHom R (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype
-      (domCongr R R Subgroup.centralizerBotEquiv (b : MonoidAlgebra R G)) = b := by
-    rw [domCongr_eq_mapDomainRingHom, ← RingHom.comp_apply, ← mapDomainRingHom_comp, h,
-      mapDomainRingHom_id, RingHom.id_apply]
+  have h : mapDomainRingHom R (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype
+      (domCongr R R centralizerCoeBotEquiv (b : MonoidAlgebra R G)) = b := by
+    rw [domCongr_eq_mapDomainRingHom, ← RingHom.comp_apply, ← mapDomainRingHom_comp,
+      subtype_comp_centralizerCoeBotEquiv, mapDomainRingHom_id, RingHom.id_apply]
   -- The `subgroup` and `block` fields hold by definition of `ofBlock`, and the coercion of the
   -- block to the group algebra is `Subalgebra.centerCongr_apply_coe`.
-  exact (idempotent_def (ofBlock p hb)).trans h'
+  exact (idempotent_def (ofBlock p hb)).trans h
 
 /-- A block is determined by its Brauer pair `(1, e_B)`. -/
 @[simp]
@@ -348,13 +363,11 @@ theorem exists_eq_ofBlock {P : BrauerPair R G p} (hP : P.subgroup = ⊥) :
       P = ofBlock p hb := by
   obtain ⟨Q, hQ, f, hf⟩ := P
   obtain rfl : Q = ⊥ := hP
-  refine ⟨_, hf.domCongr Subgroup.centralizerBotEquiv.symm, ?_⟩
+  refine ⟨_, hf.domCongr centralizerCoeBotEquiv.symm, ?_⟩
   ext1
   · exact (subgroup_ofBlock _).symm
-  · have h : (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype =
-        Subgroup.centralizerBotEquiv.symm.toMonoidHom :=
-      MonoidHom.ext fun c => (Subgroup.centralizerBotEquiv_symm_apply c).symm
-    rw [idempotent_ofBlock, idempotent_def, h, ← domCongr_eq_mapDomainRingHom (k := R)]
+  · rw [idempotent_ofBlock, idempotent_def, ← centralizerCoeBotEquiv_symm_toMonoidHom,
+      ← domCongr_eq_mapDomainRingHom (k := R)]
     exact (Subalgebra.centerCongr_apply_coe _ f).symm
 
 end Semiring
