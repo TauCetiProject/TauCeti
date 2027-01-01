@@ -66,6 +66,8 @@ the general theory of formal adjoints attaches to `∇`
 * `CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothCovariantDerivative`: for a metric
   connection, `∇*` is a formal adjoint of `∇` for the Hilbert–Schmidt metric on `T*M ⊗ V` and the
   Riemannian volume.
+* `IsMetricCompatible.integral_hilbertSchmidtInner_eq_zero_of_smoothFormalAdjoint_eq_zero`: a
+  one-form in the kernel of `∇*` is `L²`-orthogonal to the range of `∇`.
 * `CovariantDerivative.IsMetricCompatible.formalAdjoint_smoothCovariantDerivative`,
   `CovariantDerivative.IsMetricCompatible.formalAdjoint_smoothFormalAdjoint`: the formal adjoint of
   `∇` is `∇*`, and that of `∇*` is `∇`.
@@ -235,6 +237,24 @@ theorem isFormalAdjoint_smoothCovariantDerivative (hcov : cov.IsMetricCompatible
   rcases hσα with hσc | hαc
   · exact (hcov.integral_inner_formalAdjoint α.contMDiff σ.contMDiff hσc).symm
   · exact (hcov.integral_inner_formalAdjoint_of_isCompact_left α.contMDiff σ.contMDiff hαc).symm
+
+omit [IsContinuousRiemannianBundle F V] in
+/-- **The kernel of `∇*` is orthogonal to the range of `∇`.** For a metric connection `∇` on a
+Riemannian vector bundle over a Riemannian manifold without boundary, a smooth one-form `α` with
+`∇*α = 0` and a smooth section `σ`, one of them compactly supported, `∫ ⟪α, ∇σ⟫ dV = 0`. -/
+theorem integral_hilbertSchmidtInner_eq_zero_of_smoothFormalAdjoint_eq_zero
+    (hcov : cov.IsMetricCompatible)
+    {α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯}
+    (hα : cov.smoothFormalAdjoint (leviCivitaConnection I M) α = 0) (σ : Cₛ^∞⟮I; F, V⟯)
+    (hc : IsCompact α.tsupport ∨ IsCompact σ.tsupport) :
+    ∫ x, (α x).hilbertSchmidtInner (cov σ x) ∂riemannianVolume I M = 0 := by
+  rw [α.tsupport_def, σ.tsupport_def] at hc
+  have h : ∫ x, ⟪cov.formalAdjoint (leviCivitaConnection I M) α x, σ x⟫ ∂riemannianVolume I M =
+      ∫ x, (α x).hilbertSchmidtInner (cov σ x) ∂riemannianVolume I M :=
+    hc.elim (hcov.integral_inner_formalAdjoint_of_isCompact_left α.contMDiff σ.contMDiff)
+      (hcov.integral_inner_formalAdjoint α.contMDiff σ.contMDiff)
+  rw [← h, ← coe_smoothFormalAdjoint, hα]
+  simp
 
 /-- **The formal adjoint of a connection is `∇*`**: for a metric connection on a Riemannian
 vector bundle over a Riemannian manifold without boundary, the formal adjoint of

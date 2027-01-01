@@ -32,7 +32,8 @@ degree by one and replaces the coefficients by their forward differences. Over `
 basis is a partition of unity on `[0, 1]`, so this bounds the derivative of a Bernstein
 approximation by the largest difference quotient of the sampled function. Each basis polynomial
 satisfies `X (1 - X) b'ₙ,ᵥ = (ν - n X) bₙ,ᵥ`, the identity behind the recurrence of the central
-moments of the Bernstein basis.
+moments of the Bernstein basis; differentiating it gives a three-term recurrence for the higher
+derivatives of `bₙ,ᵥ`.
 
 ## Main statements
 
@@ -40,7 +41,10 @@ moments of the Bernstein basis.
 * `bernsteinPolynomial.succ_mul_succ_succ`, `bernsteinPolynomial.succ_sub_mul_succ`: the products of
   the basis polynomials with `X` and `1 - X`.
 * `bernsteinPolynomial.sum_choose_smul`: the identity above, over a commutative ring.
+* `bernsteinPolynomial.sum_eval`: the values of the Bernstein basis at a point sum to `1`.
 * `bernsteinPolynomial.X_mul_one_sub_X_mul_derivative`: `X (1 - X) b'ₙ,ᵥ = (ν - n X) bₙ,ᵥ`.
+* `bernsteinPolynomial.X_mul_one_sub_X_mul_iterate_derivative_add_two`: the three-term recurrence
+  between consecutive derivatives of `bₙ,ᵥ`.
 * `bernsteinPolynomial.derivative_sum_smul`: the derivative of a Bernstein sum.
 * `bernsteinPolynomial.iterate_derivative_sum_smul`: the iterated derivatives of a Bernstein sum.
 * `bernsteinPolynomial.sum_smul_eq_sum_fwdDiff`: the monomial coefficients of a Bernstein sum.
@@ -101,6 +105,12 @@ theorem succ_sub_mul_succ (n k : ℕ) :
   rw [hp]
   linear_combination -(X ^ k * (1 - X) ^ (n - k) * (1 - X)) * hc
 
+/-- The values of the Bernstein basis of degree `n` at a point sum to `1`: the evaluated form of
+Mathlib's `bernsteinPolynomial.sum`. -/
+theorem sum_eval (n : ℕ) (x : R) :
+    ∑ ν ∈ range (n + 1), (bernsteinPolynomial R n ν).eval x = 1 := by
+  rw [← eval_finsetSum, bernsteinPolynomial.sum, eval_one]
+
 /-- The binomial moments of the Bernstein polynomials:
 `∑_{ν ≤ n} C(ν, k) • bernsteinPolynomial R n ν = C(n, k) • X ^ k`. -/
 theorem sum_choose_smul (n k : ℕ) :
@@ -134,6 +144,29 @@ theorem X_mul_one_sub_X_mul_derivative (n ν : ℕ) :
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hνn
   rw [bernsteinPolynomial, Nat.add_sub_cancel_left, ← map_natCast C ((ν + l).choose ν),
     X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow, Nat.cast_add]
+
+/-- **The three-term recurrence of the derivatives of a Bernstein polynomial**:
+`X (1 - X) b⁽ᵏ⁺²⁾ = (ν - n X - (k + 1) (1 - 2X)) b⁽ᵏ⁺¹⁾ - (k + 1) (n - k) b⁽ᵏ⁾` for `b = bₙ,ᵥ`,
+obtained by differentiating `X (1 - X) b' = (ν - n X) b`. -/
+theorem X_mul_one_sub_X_mul_iterate_derivative_add_two (n ν k : ℕ) :
+    X * (1 - X) * derivative^[k + 2] (bernsteinPolynomial R n ν) =
+      ((ν : R[X]) - (n : R[X]) * X - ((k : R[X]) + 1) * (1 - 2 * X)) *
+          derivative^[k + 1] (bernsteinPolynomial R n ν) -
+        ((k : R[X]) + 1) * ((n : R[X]) - (k : R[X])) *
+          derivative^[k] (bernsteinPolynomial R n ν) := by
+  induction k with
+  | zero =>
+    have h := congrArg derivative (X_mul_one_sub_X_mul_derivative R n ν)
+    simp only [derivative_mul, derivative_sub, derivative_natCast, derivative_X, derivative_one,
+      map_natCast] at h
+    simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, Nat.cast_zero]
+    linear_combination h
+  | succ k ih =>
+    have h := congrArg derivative ih
+    simp only [derivative_mul, derivative_sub, derivative_add, derivative_natCast, derivative_X,
+      derivative_one, derivative_ofNat, ← Function.iterate_succ_apply' (⇑derivative)] at h
+    push_cast
+    linear_combination h
 
 /-- The derivative of a Bernstein sum is the Bernstein sum of one degree less of the forward
 differences of its coefficients, times the degree:

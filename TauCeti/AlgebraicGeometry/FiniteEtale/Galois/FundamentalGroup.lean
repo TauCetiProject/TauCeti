@@ -85,16 +85,6 @@ namespace TauCeti.FiniteEtaleScheme
 
 variable (K Ω : Type u) [Field K] [Field Ω] [Algebra K Ω]
 
-/-- The forward functor of the finite étale anti-equivalence, followed by the inclusion, is
-Mathlib's `algSpec` on finite étale algebras. The definitions involved are not exposed, so this
-is an equation of functors obtained by rewriting with
-`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor` and `spec_comp_ι`. -/
-private theorem functor_comp_ι :
-    (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).functor ⋙
-        (finiteEtaleSchemeProperty (Spec (.of K))).ι =
-      (CommAlgCat.finiteEtale (CommRingCat.of K)).ι.op ⋙ algSpec (CommRingCat.of K) := by
-  rw [finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor, spec_comp_ι]
-
 variable [IsSepClosed Ω]
 
 /-- The comparison `fiberIsoFiniteEtaleFiber` on underlying types: a lift of the geometric point
@@ -107,8 +97,9 @@ private noncomputable def fiberCompInclIsoFiniteEtaleFiber :
     Functor.isoWhiskerRight (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.symm
       _ ≪≫
     Functor.isoWhiskerLeft (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse
-      (Functor.isoWhiskerRight (eqToIso (functor_comp_ι K)) _ ≪≫ Functor.associator _ _ _ ≪≫
-        algSpecCompCoyonedaIso (.of K) Ω)
+      (Functor.isoWhiskerRight
+          (eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (R := .of K))) _ ≪≫
+        Functor.associator _ _ _ ≪≫ algSpecCompCoyonedaIso (.of K) Ω)
 
 /-- **The geometric fibre of a finite étale scheme over a field is its set of `Ω`-points.**
 The geometric fibre functor of finite étale `K`-schemes at `Spec Ω ⟶ Spec K` is isomorphic to
@@ -129,7 +120,8 @@ private theorem fiberCompInclIsoFiniteEtaleFiber_hom_app_apply
     (fiberCompInclIsoFiniteEtaleFiber K Ω).hom.app X y =
       AlgebraicGeometry.algSpecHomEquivAlgHom _ (.of K Ω) ((fiberCompInclIso _).hom.app X y ≫
         ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.inv.app X).hom ≫
-          eqToHom (Functor.congr_obj (functor_comp_ι K) _)) := by
+          eqToHom (Functor.congr_obj
+            (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (R := .of K)) _)) := by
   refine (?_ : _ = (algSpecCompCoyonedaIso (.of K) Ω).hom.app _ _).trans
     (algSpecCompCoyonedaIso_hom_app_apply (.of K) Ω _ _)
   simp [fiberCompInclIsoFiniteEtaleFiber]

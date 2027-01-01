@@ -160,6 +160,14 @@ is. -/
 theorem isIso_iff {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) : IsIso φ ↔ IsIso φ.hom.hom :=
   (isIso_iff_of_reflects_iso φ (forget ha c n x)).symm
 
+/-- Composites of morphisms of global shtukas are computed on every bundle. -/
+-- Not a `simp` lemma: the `simp` lemmas on composites in full subcategories, inserters and chains
+-- already prove it.
+@[reassoc]
+theorem comp_hom_hom_app {E F G : GlobalShtuka ha c n x} (φ : E ⟶ F) (ψ : F ⟶ G)
+    (j : Fin (m + 1)) : (φ ≫ ψ).hom.hom.app j = φ.hom.hom.app j ≫ ψ.hom.hom.app j := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, ModificationChain.comp_app]
+
 /-- Morphisms of global shtukas commute with the Frobenius isomorphisms. -/
 @[reassoc]
 theorem frobeniusIso_hom_app_last {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
@@ -230,6 +238,15 @@ theorem isoMk_hom_hom_hom {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain
 @[simp]
 theorem isoMk_inv_hom_hom {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain) (h) :
     (isoMk e h).inv.hom.hom = e.inv := (rfl)
+
+/-- If an isomorphism of global shtukas is given by `b` on the `j`-th bundles, its inverse is given
+by the inverse of `b`. -/
+theorem inv_hom_hom_app_eq {E F : GlobalShtuka ha c n x} (e : E ≅ F) (j : Fin (m + 1))
+    (b : (E.chain.bundle j).obj ≅ (F.chain.bundle j).obj) (h : e.hom.hom.hom.app j = b.hom) :
+    e.inv.hom.hom.app j = b.inv :=
+  -- The components of `mapIso` are `e.hom.hom.hom.app j` and `e.inv.hom.hom.app j`, by definition.
+  (Iso.inv_eq_inv ((forget ha c n x ⋙ ModificationChain.bundleFunctor n _ j ⋙
+    FixedRank.toFiniteLocallyFree _ n).mapIso e) b).mpr h
 
 /-- Two morphisms of global shtukas are equal if they agree on all bundles. -/
 @[ext]
@@ -321,6 +338,17 @@ def ofBundle : FixedRank X n ⥤ GlobalShtuka ha c n x :=
 @[simp] theorem ofBundle_map_hom_hom {V W : FixedRank X n} (g : V ⟶ W) :
     ((ofBundle ha c n x).map g).hom.hom = (ModificationChain.const n (legsCompl c x)).map
       ((FixedRank.pullback (pullback.snd S.hom f)).map g) := (rfl)
+
+/-- On every bundle, the image of a morphism `g` under `ofBundle` is the pullback of `g`. -/
+-- Not a `simp` lemma: `ofBundle_map_hom_hom` already applies to the left-hand side.
+theorem ofBundle_map_hom_hom_app {V W : FixedRank X n} (g : V ⟶ W) (j : Fin (m + 1)) :
+    ((ofBundle ha c n x).map g).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).map g.hom := by
+  rw [ofBundle_map_hom_hom, ModificationChain.const_map_app]
+  -- The bundles on the two sides agree by definition (`FixedRank.pullback_obj_obj`), so that the
+  -- morphisms `eqToHom` in `FixedRank.pullback_map_hom` are identities. As the types agree only by
+  -- unfolding, `rw` does not find these morphisms.
+  exact (FixedRank.pullback_map_hom _ g).trans ((Category.id_comp _).trans (Category.comp_id _))
 
 section Restrict
 

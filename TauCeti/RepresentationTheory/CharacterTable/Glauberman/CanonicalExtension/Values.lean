@@ -73,7 +73,8 @@ theorem IsCanonicalExtension.apply_pow {χ : Γ → k} {ψ : Γ ⋊[φ] S → k}
     (hψ : IsCanonicalExtension φ χ ψ) {j : ℕ} (hj : j.Coprime (Nat.card (Γ ⋊[φ] S))) :
     IsCanonicalExtension φ (fun g => χ (g ^ j)) fun x => ψ (x ^ j) := by
   obtain ⟨hirr, hinl, n, ρ, hρ, hdet⟩ := isCanonicalExtension_iff.1 hψ
-  have hirr' := apply_pow_mem_irreducibleCharacters hirr hj
+  have hirr' := apply_pow_mem_irreducibleCharacters hirr
+    (hj.coprime_dvd_right Group.exponent_dvd_nat_card)
   obtain ⟨m, ρ', -, hρ'⟩ := mem_irreducibleCharacters_iff.1 hirr'
   refine isCanonicalExtension_iff.2 ⟨hirr', ?_, m, ρ', hρ', fun s => ?_⟩
   · funext g

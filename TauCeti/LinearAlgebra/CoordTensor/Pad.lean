@@ -31,9 +31,12 @@ that are unchanged by padding.
 * `TauCeti.CoordTensor.coeff_pad`: the coordinates of `pad h T` are those of `T`, read through
   `padEquiv`.
 * `TauCeti.CoordTensor.coeff_pad_eq_zero_iff`: padding does not change whether a tensor is zero.
+* `TauCeti.CoordTensor.pad_mk_comp_padEquiv_symm`: every family of coordinates in the format of a
+  padded tensor is the padding of a tensor.
 * `TauCeti.CoordTensor.pad_one`, `TauCeti.CoordTensor.pad_mul`,
   `TauCeti.CoordTensor.pad_npowRec`: padding preserves the unit tensor, Kronecker products and
   Kronecker powers.
+* `TauCeti.CoordTensor.restrictLE.pad`: padding preserves restriction.
 * `TauCeti.CoordTensor.pad_refl`, `TauCeti.CoordTensor.pad_pad`: padding to the same set does
   nothing, and padding twice is padding once.
 -/
@@ -156,6 +159,18 @@ theorem coeff_pad_eq_zero_iff [Zero F] : (pad h T).coeff = 0 ↔ T.coeff = 0 := 
   simp only [funext_iff, Pi.zero_apply, coeff_pad]
   exact ⟨fun hx y => by simpa using hx ((padEquiv h T).symm y), fun hy x => hy _⟩
 
+/-- **Every tensor in the format of a padded tensor is itself padded.** A family `f` of
+coordinates in the format of `pad h T`, read on the index tuples of `T` through `padEquiv`, is a
+tensor on `S` whose padding is `f`. -/
+theorem pad_mk_comp_padEquiv_symm (f : (∀ s, Fin ((pad h T).dim s)) → F) :
+    pad h ⟨T.dim, f ∘ (padEquiv h T).symm⟩ = ⟨(pad h T).dim, f⟩ := by
+  -- By the definition of `pad`, the format of a padded tensor depends only on that of the tensor.
+  have hdim : (pad h ⟨T.dim, f ∘ (padEquiv h T).symm⟩).dim = (pad h T).dim := rfl
+  refine CoordTensor.ext hdim fun x => ?_
+  rw [coeff_pad]
+  refine congrArg f ((Equiv.symm_apply_eq _).2 (funext fun s => ?_))
+  rw [padEquiv_apply, padEquiv_apply, Fin.cast_cast]
+
 /-- Padding the unit tensor gives the unit tensor. -/
 @[simp]
 theorem pad_one [One F] : pad h (1 : CoordTensor F S) = 1 := by
@@ -221,13 +236,13 @@ theorem pad_mk_comp_npowRecPadEquiv_symm [One F] [Mul F] (k : ℕ)
     (f : (∀ s, Fin ((npowRec k (pad h T)).dim s)) → F) :
     pad h ⟨(npowRec k T).dim, f ∘ (npowRecPadEquiv h T k).symm⟩ =
       ⟨(npowRec k (pad h T)).dim, f⟩ := by
-  -- By the definition of `pad`, the format of a padded tensor depends only on that of the tensor.
-  have hdim : (pad h ⟨(npowRec k T).dim, f ∘ (npowRecPadEquiv h T k).symm⟩).dim =
-      (pad h (npowRec k T)).dim := rfl
-  refine CoordTensor.ext (hdim.trans (by rw [pad_npowRec])) fun x => ?_
-  rw [coeff_pad]
-  refine congrArg f ((Equiv.symm_apply_eq _).2 (funext fun s => ?_))
-  rw [padEquiv_apply, npowRecPadEquiv_apply, Fin.cast_cast]
+  -- Read `f` in the format of `pad h (npowRec k T)`.
+  have hdim := congrArg CoordTensor.dim (pad_npowRec h T k)
+  have hf : f ∘ (npowRecPadEquiv h T k).symm =
+      (fun x => f fun s => Fin.cast (congrFun hdim s) (x s)) ∘ (padEquiv h (npowRec k T)).symm :=
+    funext fun y => congrArg f (funext fun s => npowRecPadEquiv_symm_apply h T k y s)
+  rw [hf, pad_mk_comp_padEquiv_symm]
+  exact CoordTensor.ext hdim fun _ => rfl
 
 /-- Padding to the same set does nothing. -/
 @[simp]
@@ -247,5 +262,28 @@ theorem pad_pad {S'' : Finset X} (h' : S' ⊆ S'') :
     · by_cases hs' : (s : X) ∈ S' <;> simp [pad, hs, hs']
   · rw [coeff_pad, coeff_pad, coeff_pad]
     exact congrArg T.coeff (funext fun s => Fin.ext (by simp))
+
+/-- **Padding preserves restriction.** If `U` is a restriction of `T` on `S`, then `pad h U` is a
+restriction of `pad h T` on `S' ⊇ S`. -/
+theorem restrictLE.pad [CommSemiring F] {U : CoordTensor F S} (hUT : U.restrictLE T) :
+    (pad h U).restrictLE (pad h T) := by
+  obtain ⟨A, hA⟩ := restrictLE_iff.1 hUT
+  -- The matrices are the `A s` at the sites `s` of `S`, and the `1 × 1` identity elsewhere.
+  let B : ∀ s : S', Matrix (Fin ((CoordTensor.pad h U).dim s))
+      (Fin ((CoordTensor.pad h T).dim s)) F := fun s i j =>
+    if hs : (s : X) ∈ S then
+      A ⟨s, hs⟩ (Fin.cast (dim_pad_of_mem h U hs) i) (Fin.cast (dim_pad_of_mem h T hs) j)
+    else 1
+  refine restrictLE_iff.2 ⟨B, funext fun x => ?_⟩
+  rw [coeff_pad, hA, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
+  refine Fintype.sum_equiv (padEquiv h T).symm _ _ fun y => ?_
+  rw [coeff_pad, Equiv.apply_symm_apply, Matrix.kroneckerPi_apply, Matrix.kroneckerPi_apply]
+  congr 1
+  -- The product over `S'` is the product over `S`: the factors at the sites of `S' \ S` are `1`.
+  refine Fintype.prod_of_injective (fun s : S => (⟨s, h s.property⟩ : S'))
+    (Subtype.map_injective h Function.injective_id) _ _ (fun s hs => ?_) fun s => ?_
+  · have hs' : (s : X) ∉ S := fun hS => hs ⟨⟨s, hS⟩, rfl⟩
+    simp [B, hs']
+  · simp [B, padEquiv_symm_apply_of_mem h T y (s := ⟨s, h s.property⟩) s.property]
 
 end TauCeti.CoordTensor

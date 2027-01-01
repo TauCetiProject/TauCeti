@@ -12,18 +12,17 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.Tactic.Algebraize
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
-import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
-import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
+import TauCeti.RingTheory.MvPowerSeries.RegularSequence
 
 /-!
 # Extending the coefficient field of a power series ring
 
 For a field extension `K` of `k` and finitely many variables, the coefficientwise map
 `k⟦X₁, …, Xₙ⟧ → K⟦X₁, …, Xₙ⟧` is faithfully flat (`RingHom.faithfullyFlat_mvPowerSeries_map`).
-It is a local homomorphism of regular local rings that sends the variables, which generate the
-maximal ideal of `k⟦X₁, …, Xₙ⟧`, to the variables of `K⟦X₁, …, Xₙ⟧`. These form a regular system
-of parameters of `K⟦X₁, …, Xₙ⟧`, hence a regular sequence, and the local criterion for flatness
-along a regular sequence (`Module.Flat.of_isWeaklyRegular_map_algebraMap`) gives flatness.
+It is a local homomorphism of Noetherian local rings that sends the variables, which generate the
+maximal ideal of `k⟦X₁, …, Xₙ⟧`, to the variables of `K⟦X₁, …, Xₙ⟧`. These form a regular sequence
+(`MvPowerSeries.isWeaklyRegular_map_X`), and the local criterion for flatness along a regular
+sequence (`Module.Flat.of_isWeaklyRegular_map_algebraMap`) gives flatness.
 
 When `K` is infinite over `k`, the ring `K⟦X₁, …, Xₙ⟧` is not the base change
 `K ⊗[k] k⟦X₁, …, Xₙ⟧`, so flatness does not follow from base change. Through the Cohen
@@ -66,14 +65,11 @@ theorem faithfullyFlat_mvPowerSeries_map (f : k →+* K) : (map (σ := σ) f).Fa
     congr 1
     ext
     simp [hl]
-  -- In the regular local ring `K⟦X⟧` of dimension `n`, the `n` variables form a regular sequence.
-  have hcard : Nat.card σ ≤ (maximalIdeal (MvPowerSeries σ K)).spanFinrank := by
-    simp [TauCeti.MvPowerSeries.spanFinrank_maximalIdeal]
+  -- The variables of `K⟦X⟧` form a regular sequence.
   have hreg : IsWeaklyRegular (MvPowerSeries σ K)
       ((l.map X).map (algebraMap (MvPowerSeries σ k) (MvPowerSeries σ K))) := by
     rw [List.map_map]
-    convert (TauCeti.IsRegularLocalRing.isRegular_map_of_span_range_eq_maximalIdeal
-      maximalIdeal_eq_span_range_X.symm hcard (Finset.nodup_toList _)).toIsWeaklyRegular using 2
+    convert isWeaklyRegular_map_X (R := K) l (Finset.nodup_toList _) using 2
     funext i
     exact map_X f i
   have : IsLocalHom (algebraMap (MvPowerSeries σ k) (MvPowerSeries σ K)) := map.isLocalHom f

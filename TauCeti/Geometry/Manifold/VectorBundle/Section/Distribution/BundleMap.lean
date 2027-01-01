@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
+public import TauCeti.Topology.FiberBundle.TotalSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -53,7 +54,12 @@ compactly supported smooth functions `φ` into tests `φ s` of `V`
 (`TauCeti.BundleTest.smulSectionCLM`), and so contracts a functional `T` on the tests of `V`, for
 `V = B*` a distribution density with values in `B`, to the scalar distribution density
 `φ ↦ T (φ s)` (`TauCeti.BundleTest.smulSectionDualCLM`), supported in the support of `T`
-(`TauCeti.BundleTest.dsupport_smulSectionDualCLM_subset`).
+(`TauCeti.BundleTest.dsupport_smulSectionDualCLM_subset`). More generally the transpose `T ∘ ϕ` by a
+smooth bundle map `ϕ` is supported in the support of `T`
+(`TauCeti.BundleTest.dsupport_precompCompactConvergenceCLM_mapCLM_subset`), contracting it with
+`s` is contracting `T` with `ϕ s`
+(`TauCeti.BundleTest.smulSectionDualCLM_precompCompactConvergenceCLM_mapCLM`), and it sends point
+masses to point masses (`TauCeti.BundleTest.precompCompactConvergenceCLM_mapCLM_delta`).
 
 The action is functorial (`TauCeti.BundleDistribution.mapCLM_comp`,
 `TauCeti.BundleDistribution.mapCLM_id`), and it is linear over the smooth functions in the bundle
@@ -173,6 +179,17 @@ theorem mapCLM_eq_localOperatorCLM :
   ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by
     rw [mapCLM_apply, localOperatorCLM_apply, ContMDiffSection.mapLinearMap_apply]
 
+/-- Composing a functional with the action of a smooth bundle map on tests is the transpose of the
+local operator `ContMDiffSection.mapLinearMap`. -/
+theorem precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM {U : Type*} [AddCommGroup U]
+    [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousConstSMul ℝ U] :
+    (mapCLM ϕ hϕ).precompCompactConvergenceCLM U =
+      localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun _ _ ↦
+        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ := by
+  ext T s
+  rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, localOperatorDualCLM_apply,
+    mapCLM_eq_localOperatorCLM]
+
 end Map
 
 section RightInverse
@@ -201,6 +218,38 @@ theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap {U :
 
 end RightInverse
 
+/-! ### Transposes of bundle maps: supports and point masses -/
+
+section Transpose
+
+variable {U : Type*} [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U]
+  [ContinuousConstSMul ℝ U] (ϕ : ∀ x, V x →ₗ[ℝ] W x)
+  (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
+    (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G W)))
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+/-- The transpose `T ∘ ϕ` of a functional `T` on the tests of `W` by a smooth bundle map `ϕ` from
+`V` to `W` is supported in the support of `T`. -/
+theorem dsupport_precompCompactConvergenceCLM_mapCLM_subset
+    (T : BundleTest I G W →L_c[ℝ] U) :
+    dsupport ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) ⊆ dsupport ⇑T := by
+  have h : ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) = ⇑T ∘ ⇑(mapCLM ϕ hϕ) :=
+    funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ T s
+  rw [h]
+  exact dsupport_comp_subset_dsupport _ (closure_mapCLM_ne_zero_subset ϕ hϕ)
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+/-- **The transpose of a point mass** `δ_x ℓ` by a smooth bundle map `ϕ` is the point mass
+`δ_x (ℓ ∘ ϕ x)`. -/
+theorem precompCompactConvergenceCLM_mapCLM_delta (x : M) (ℓ : W x →L[ℝ] U) :
+    (mapCLM ϕ hϕ).precompCompactConvergenceCLM U (delta (I := I) (F := G) x ℓ) =
+      delta (I := I) (F := F) x (ℓ ∘L fiberCLM ϕ hϕ.continuous x) := by
+  ext s
+  rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, delta_apply, delta_apply,
+    mapCLM_apply, ContinuousLinearMap.comp_apply, fiberCLM_apply]
+
+end Transpose
+
 /-! ### Multiplying scalar tests by a section, and contracting with a section -/
 
 section SmulSection
@@ -223,9 +272,8 @@ omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 theorem closure_smulSectionCLM_ne_zero_subset (s : Cₛ^∞⟮I; F, V⟯)
     (φ : BundleTest I ℝ (Trivial M ℝ)) :
     closure {x | smulSectionCLM s φ x ≠ 0} ⊆ closure {x | φ x ≠ 0} :=
-  closure_mono fun x hx ↦ by
-    rw [mem_ofPred_eq, smulSectionCLM_apply] at hx
-    exact left_ne_zero_of_smul hx
+  -- `smulSectionCLM s` is by definition `mapCLM` of the bundle map `r ↦ r • s x`.
+  closure_mapCLM_ne_zero_subset _ _ φ
 
 variable {U : Type*} [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U]
   [ContinuousConstSMul ℝ U]
@@ -270,11 +318,22 @@ theorem smulSectionDualCLM_eq_localOperatorDualCLM (s : Cₛ^∞⟮I; F, V⟯) :
 omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 /-- The contraction of `T` with a smooth section is supported in the support of `T`. -/
 theorem dsupport_smulSectionDualCLM_subset (s : Cₛ^∞⟮I; F, V⟯) (T : BundleTest I F V →L_c[ℝ] U) :
-    dsupport ⇑(smulSectionDualCLM s T) ⊆ dsupport ⇑T := by
-  have h : ⇑(smulSectionDualCLM s T) = ⇑T ∘ ⇑(smulSectionCLM s) :=
-    funext fun φ ↦ smulSectionDualCLM_apply s T φ
-  rw [h]
-  exact dsupport_comp_subset_dsupport _ (closure_smulSectionCLM_ne_zero_subset s)
+    dsupport ⇑(smulSectionDualCLM s T) ⊆ dsupport ⇑T :=
+  -- `smulSectionDualCLM s` is by definition the transpose of the bundle map `r ↦ r • s x`.
+  dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+/-- **Contracting the transpose of a bundle map with a section**: `⟨T ∘ ϕ, s⟩ = ⟨T, ϕ s⟩`, for a
+smooth section `s` of `V`. -/
+theorem smulSectionDualCLM_precompCompactConvergenceCLM_mapCLM (ϕ : ∀ x, V x →ₗ[ℝ] W x)
+    (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
+      (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G W))) (s : Cₛ^∞⟮I; F, V⟯)
+    (T : BundleTest I G W →L_c[ℝ] U) :
+    smulSectionDualCLM s ((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) =
+      smulSectionDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ s) T := by
+  ext φ
+  simp only [smulSectionDualCLM_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+  exact congrArg T (BundleTest.ext fun x ↦ by simp)
 
 end SmulSection
 

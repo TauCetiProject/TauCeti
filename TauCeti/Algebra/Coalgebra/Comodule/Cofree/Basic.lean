@@ -35,6 +35,8 @@ explicitly. This follows the convention already used for `Comodule.trivial` and
 
 * `TauCeti.Comodule.cofree`: the cofree right `C`-comodule structure on `M ⊗[R] C`.
 * `TauCeti.Comodule.cofreeCounit`: the counit projection `M ⊗[R] C → M`, `m ⊗ c ↦ ε(c) m`.
+* `TauCeti.Comodule.mem_of_coact_mem_range`: a vector whose coaction lies in the image of `p ⊗ C`,
+  for a submodule `p`, lies in `p`.
 * `TauCeti.Comodule.Hom.cofreeMap`: the functoriality of the cofree comodule in `M`, sending an
   `R`-linear map `f : M → N` to the comodule morphism `f ⊗ id`.
 * `TauCeti.Comodule.Hom.cofreeUnit`: the coaction `P → P ⊗[R] C` of a comodule `P`, viewed as a
@@ -155,6 +157,18 @@ private theorem assoc_comp_cofreeCoact_rTensor_comp_cofreeCoact :
 end CoalgebraStruct
 
 variable [Coalgebra R C]
+
+/-- A vector whose coaction lies in the image of `p ⊗ C`, for a submodule `p`, lies in `p`. If
+`R` is a commutative ring and `C` is flat over `R`, it even lies in a subcomodule contained in `p`
+(`TauCeti.Subcomodule.mem_core_iff_coact_mem_range`). -/
+theorem mem_of_coact_mem_range [Comodule R C M] {p : Submodule R M} {m : M}
+    (h : coact (R := R) (C := C) m ∈ LinearMap.range (p.subtype.rTensor C)) : m ∈ p := by
+  obtain ⟨t, ht⟩ := h
+  -- The counit projection of `p ⊗ C` takes values in `p`, and it sends `coact m` to `m`.
+  have e := LinearMap.congr_fun (cofreeCounit_comp_rTensor (C := C) p.subtype) t
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, ht, cofreeCounit_def, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, rid_lTensor_counit_coact] at e
+  exact e ▸ Subtype.property _
 
 variable (R C M) in
 /-- The cofree (coinduced) right `C`-comodule structure on `M ⊗[R] C`, with coaction

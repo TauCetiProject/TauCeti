@@ -13,9 +13,11 @@ public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Data.ZMod.QuotientRing
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Reduction
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -61,6 +63,11 @@ proof is independent of the source's.
 
 ## Main results
 
+* `Matrix.SpecialLinearGroup.mulVec_dotProduct_adjugate_transpose_mulVec`: the standard and dual
+  actions preserve the dot product. The reversed pairing is
+  `Matrix.SpecialLinearGroup.adjugate_transpose_mulVec_dotProduct_mulVec`.
+* `Matrix.SpecialLinearGroup.adjugate_transpose_adjugate_transpose`: the inverse transpose
+  is involutive.
 * `Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`: surjective reduction in every finite
   size.
   `Matrix.SpecialLinearGroup.map_intCast_zmod_prod_surjective` is the two-modulus form for `SL₂`:
@@ -81,6 +88,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_ker_map_quotientMk_iff`,
   `Matrix.SpecialLinearGroup.ker_map_quotientMk_mono`: the same entrywise description modulo an
   ideal `I`, and monotonicity of these kernels in `I`.
+  `Matrix.SpecialLinearGroup.kerMap` is the homomorphism between these kernels induced by a ring
+  homomorphism carrying one ideal into the other.
   `Matrix.SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk` and
   `Matrix.SpecialLinearGroup.apply_self_sub_one_mem_of_mem_ker_map_quotientMk` read off the
   off-diagonal and diagonal entries.
@@ -95,6 +104,8 @@ proof is independent of the source's.
   quotient rings is `Matrix.SpecialLinearGroup.mapEquiv` of Mathlib's `Ideal.quotientEquiv`.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
+* `Matrix.SpecialLinearGroup.comap_toGL_range_map`: along any ring hom `R →+* S`, the image of
+  `SL(n, R)` is the intersection of `SL(n, S)` with the image of `GL(n, R)`.
 * `Matrix.SpecialLinearGroup.map_neg`, `Matrix.SpecialLinearGroup.map_neg_one`, and
   `Matrix.SpecialLinearGroup.map_zpowers_neg_one`: for `n` of even cardinality,
   `map f (-g) = -map f g`, `map f (-1) = -1`, and
@@ -158,6 +169,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one` and
   `Matrix.SpecialLinearGroup.center_eq_zpowers_neg_one`: the centre of `SL₂` is `{±I}`, i.e.
   `Subgroup.zpowers (-1)`, when `R` has no zero divisors.
+* `Matrix.SpecialLinearGroup.neg_one_ne_one_of_neZero_two`: `-I ≠ I` in `SL(n, R)` when
+  `(2 : R) ≠ 0`, for `n` nonempty of even cardinality.
 * `Matrix.SpecialLinearGroup.not_exists_isComplement'_center`: over any commutative ring `R` with
   `(2 : R) ≠ 0`, the centre of `SL₂(R)` admits no complement in `SL₂(R)`.
 * `Matrix.SpecialLinearGroup.finite_center`: the centre of `SL(n, R)` is finite when `R` has no
@@ -199,6 +212,28 @@ open scoped MatrixGroups
 variable {d : ℕ}
 
 namespace Matrix.SpecialLinearGroup
+
+section Adjugate
+
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
+/-- The standard and dual actions of a special linear matrix preserve the dot product. -/
+@[simp] theorem mulVec_dotProduct_adjugate_transpose_mulVec (A : SpecialLinearGroup ι R)
+    (u w : ι → R) : A.val *ᵥ u ⬝ᵥ A.val.adjugateᵀ *ᵥ w = u ⬝ᵥ w := by
+  rw [dotProduct_mulVec, vecMul_transpose, mulVec_mulVec, adjugate_mul, A.det_coe, one_smul,
+    one_mulVec]
+
+/-- The dual and standard actions preserve the dot product in the opposite order. -/
+@[simp] theorem adjugate_transpose_mulVec_dotProduct_mulVec (A : SpecialLinearGroup ι R)
+    (u w : ι → R) : A.val.adjugateᵀ *ᵥ u ⬝ᵥ A.val *ᵥ w = u ⬝ᵥ w := by
+  rw [dotProduct_comm, A.mulVec_dotProduct_adjugate_transpose_mulVec, dotProduct_comm]
+
+/-- Taking the transpose of the adjugate twice fixes a special linear matrix. -/
+@[simp] theorem adjugate_transpose_adjugate_transpose (A : SpecialLinearGroup ι R) :
+    A.val.adjugateᵀ.adjugateᵀ = A.val := by
+  rw [adjugate_transpose, transpose_transpose, ← A.coe_inv, ← coe_inv, inv_inv]
+
+end Adjugate
 
 /-- Extending scalars from ℤ commutes with the action on column vectors. -/
 theorem cast_mulVec {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
@@ -282,6 +317,34 @@ theorem mem_range_map_iff {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [F
       apply hf
       rw [RingHom.map_det, RingHom.mapMatrix_apply, hmap, g.property, map_one]
     exact ⟨⟨Matrix.of A, hdet⟩, Subtype.ext hmap⟩
+
+/-- Along a ring hom `f : R →+* S`, the image of `GL(n, R)` in `GL(n, S)` meets `SL(n, S)` in the
+image of `SL(n, R)`. -/
+theorem comap_toGL_range_map {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]
+    [DecidableEq n] (f : R →+* S) :
+    (GeneralLinearGroup.map (n := n) f).range.comap toGL = (map (n := n) f).range := by
+  ext g
+  rw [Subgroup.mem_comap]
+  constructor
+  · rintro ⟨A, hA⟩
+    rcases isEmpty_or_nonempty n with _ | ⟨⟨i⟩⟩
+    · exact ⟨1, Subsingleton.elim _ _⟩
+    -- Rescaling a column of `A` by `(det A)⁻¹`, which `f` sends to `1`, does not change `f(A)`.
+    have hdet : Units.map (f : R →* S) (GeneralLinearGroup.det A) = 1 := by
+      rw [← GeneralLinearGroup.map_det, hA, coeToGL_det]
+    obtain ⟨B, hB⟩ : A * GeneralLinearGroup.diagonal (Pi.mulSingle i (GeneralLinearGroup.det A)⁻¹) ∈
+        (toGL (n := n) (R := R)).range := by
+      rw [range_toGL_eq_ker_det, MonoidHom.mem_ker, map_mul, TauCeti.det_diagGL_mulSingle,
+        mul_inv_cancel]
+    have hdiag : (fun j => Units.map (f : R →* S)
+        (Pi.mulSingle (M := fun _ => Rˣ) i (GeneralLinearGroup.det A)⁻¹ j)) = 1 := by
+      funext j
+      rw [Pi.apply_mulSingle (fun _ => Units.map (f : R →* S)) (fun _ => map_one _), map_inv, hdet,
+        inv_one, Pi.mulSingle_one]
+    exact ⟨B, toGL_injective <| by
+      rw [toGL_map, hB, map_mul, hA, TauCeti.map_diagGL, hdiag, map_one, mul_one]⟩
+  · rintro ⟨A, rfl⟩
+    exact ⟨toGL A, (toGL_map f A).symm⟩
 
 /-- Right multiplication of row vectors by `g ∈ SL(n, R)` is inverted by `g⁻¹`. -/
 theorem vecMul_eq_iff_eq_vecMul_inv {R : Type*} [CommRing R] {n : Type*} [Fintype n]
@@ -663,16 +726,13 @@ theorem card_center_le_two [NoZeroDivisors R] :
   rw [h, Nat.card_coe_set_eq]
   exact (Set.ncard_insert_le _ _).trans (by simp)
 
-/-- `-I ≠ I` in `SL₂` is exactly `(2 : R) ≠ 0`, read off the `(0,0)` entry. Stated as a helper so
-the `@[simp]` lemmas below can take `[NeZero (2 : R)]`, which simp's discharger can settle by
-typeclass synthesis, rather than an explicit hypothesis, which it cannot. -/
-private theorem neg_one_ne_one_of_neZero_two [NeZero (2 : R)] :
-    (-1 : SpecialLinearGroup (Fin 2) R) ≠ 1 := fun h ↦ by
-  have h00 := congrArg (fun g : SpecialLinearGroup (Fin 2) R ↦
-    (g : Matrix (Fin 2) (Fin 2) R) 0 0) h
-  simp only [Fin.isValue, SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one,
-    Matrix.neg_apply, one_apply_eq] at h00
-  exact NeZero.ne (2 : R) (by linear_combination -h00)
+/-- `-I ≠ I` in `SL(n, R)` if `(2 : R) ≠ 0`, for a nonempty index type of even cardinality. It is
+stated separately from `neg_one_eq_one_iff` so that the `@[simp]` lemmas below can take
+`[NeZero (2 : R)]`, which simp's discharger can settle by typeclass synthesis, rather than an
+explicit hypothesis, which it cannot. -/
+theorem neg_one_ne_one_of_neZero_two {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+    [Fact (Even (Fintype.card n))] [NeZero (2 : R)] : (-1 : SpecialLinearGroup n R) ≠ 1 :=
+  neg_one_eq_one_iff.not.2 (TauCeti.neg_one_ne_one_of_two_ne_zero two_ne_zero)
 
 /-- **Non-splitting of `SL₂(R)` over its centre.** Over any commutative ring `R` with
 `(2 : R) ≠ 0`, the centre of `SL₂(R)` admits no complement in `SL₂(R)`: every central element
@@ -1019,6 +1079,46 @@ theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : 
     [CommRing A] {I J : Ideal A} (h : I ≤ J) :
     (map (n := ι) (Ideal.Quotient.mk I)).ker ≤ (map (Ideal.Quotient.mk J)).ker :=
   ker_map_mono (by rwa [Ideal.mk_ker, Ideal.mk_ker])
+
+/-- A ring homomorphism `f` carrying `I` into `J` carries the principal congruence subgroup of
+level `I` into that of level `J`. -/
+theorem map_mem_ker_map_quotientMk {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] {I : Ideal A} {J : Ideal B} {f : A →+* B} (h : I ≤ J.comap f)
+    {g : SpecialLinearGroup ι A} (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) :
+    map f g ∈ (map (Ideal.Quotient.mk J)).ker :=
+  mem_ker_map_quotientMk_iff.2 fun i j ↦ by
+    simpa [Matrix.one_apply, apply_ite f] using h (mem_ker_map_quotientMk_iff.1 hg i j)
+
+/-- The homomorphism between principal congruence subgroups induced by a ring homomorphism `f`
+carrying `I` into `J`: it applies `f` to the entries. -/
+def kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    {I : Ideal A} {J : Ideal B} (f : A →+* B) (h : I ≤ J.comap f) :
+    (map (n := ι) (Ideal.Quotient.mk I)).ker →* (map (n := ι) (Ideal.Quotient.mk J)).ker :=
+  ((map f).comp (Subgroup.subtype _)).codRestrict _ fun g ↦
+    map_mem_ker_map_quotientMk h g.property
+
+@[simp]
+theorem coe_kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    {I : Ideal A} {J : Ideal B} (f : A →+* B) (h : I ≤ J.comap f)
+    (g : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    (kerMap f h g : SpecialLinearGroup ι B) = map f (g : SpecialLinearGroup ι A) :=
+  (rfl)
+
+/-- The identity ring homomorphism induces the identity of a principal congruence subgroup. -/
+@[simp]
+theorem kerMap_id {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A] {I : Ideal A} :
+    kerMap (RingHom.id A) (Ideal.comap_id I).ge =
+      MonoidHom.id (map (n := ι) (Ideal.Quotient.mk I)).ker :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by simp
+
+/-- The homomorphisms between principal congruence subgroups compose according to the ring
+homomorphisms. -/
+@[simp]
+theorem kerMap_kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B C : Type*} [CommRing A]
+    [CommRing B] [CommRing C] {I : Ideal A} {J : Ideal B} {K : Ideal C} (g : B →+* C) (f : A →+* B)
+    (hg : J ≤ K.comap g) (hf : I ≤ J.comap f) (x : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    kerMap g hg (kerMap f hf x) = kerMap (g.comp f) (hf.trans (Ideal.comap_mono hg)) x :=
+  Subtype.ext <| by simp [← map_comp_map]
 
 section Congruence
 

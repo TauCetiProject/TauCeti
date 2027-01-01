@@ -9,19 +9,21 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Convexity of relative entropy
 
-For a fixed finite reference measure `ρ`, relative entropy is convex in the measure being
-compared to `ρ`, and in both finite measures jointly it is sublinear and hence jointly convex
-(`TauCeti.klDiv_add_le` and `TauCeti.klDiv_smul_add_smul_smul_add_smul_le`). On its finite-value
-domain in the first argument it is strictly convex: mixing two distinct finite measures with
-positive weights gives strictly less than their weighted entropies. This is the uniqueness
-mechanism for entropy minimization over convex sets of measures, in particular sets with
-prescribed marginals.
+For a fixed finite reference measure `ρ`, relative entropy is convex in the measure being compared
+to `ρ`, and in both finite measures jointly it is sublinear and hence jointly convex
+(`MeasureTheory.Measure.convexOn_klDiv_left`, `TauCeti.klDiv_add_le` and
+`TauCeti.klDiv_smul_add_smul_smul_add_smul_le`). On its finite-value domain in the first argument
+it is strictly convex: mixing two distinct finite measures with positive weights gives strictly
+less than their weighted entropies. This is the uniqueness mechanism for entropy minimization over
+convex sets of measures, in particular sets with prescribed marginals
+(`TauCeti.eq_of_klDiv_le_of_le_klDiv_smul_add_smul`).
 
 The statements use Mathlib's finite-measure I-divergence `InformationTheory.klDiv`, including
 its mass correction. Neither normalization nor a topology on the measurable carrier is needed.
@@ -31,6 +33,8 @@ values to be finite. Equality for an interior mixture holds exactly when the mea
 For absolutely continuous measures, relative entropy is the integral of
 `InformationTheory.klFun` of the Radon–Nikodym density. Strict convexity of this integrand
 on `[0, ∞)` forces those densities to agree almost everywhere in the equality case.
+`TauCeti.mul_klDiv_add_mul_klDiv_eq_lintegral_klFun` writes a weighted sum of two relative entropies
+from the same measure as a single integral of this form.
 
 `MeasureTheory.Measure.integral_log_sum_le` gives an integral log-sum inequality for a.e.
 nonnegative integrable densities when the first vanishes almost everywhere where the second does
@@ -148,15 +152,8 @@ variable [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ρ]
 /-- The entropy integrand of a mixture is the entropy integrand of the mixture of densities. -/
 private theorem klFun_rnDeriv_smul_add_smul :
     (fun x ↦ klFun ((a • μ + b • ν).rnDeriv ρ x).toReal) =ᵐ[ρ]
-      fun x ↦ klFun (a * (μ.rnDeriv ρ x).toReal + b * (ν.rnDeriv ρ x).toReal) := by
-  filter_upwards [Measure.rnDeriv_add' (a • μ) (b • ν) ρ,
-    Measure.rnDeriv_smul_left' μ ρ a, Measure.rnDeriv_smul_left' ν ρ b,
-    Measure.rnDeriv_lt_top μ ρ, Measure.rnDeriv_lt_top ν ρ] with x hadd hμ hν hμfin hνfin
-  simp only [Pi.add_apply, Pi.smul_apply, ENNReal.smul_def, smul_eq_mul] at hadd hμ hν
-  simp only [Measure.coe_nnreal_smul] at hadd hμ hν
-  rw [hadd, hμ, hν, ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.coe_ne_top hμfin.ne)
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top hνfin.ne)]
-  simp
+      fun x ↦ klFun (a * (μ.rnDeriv ρ x).toReal + b * (ν.rnDeriv ρ x).toReal) :=
+  (Measure.toReal_rnDeriv_smul_add_smul μ ν ρ a b).fun_comp klFun
 
 /-- The pointwise convexity inequality for the entropy density of a mixture. -/
 private theorem klFun_rnDeriv_smul_add_smul_le (hab : a + b = 1) :
@@ -172,12 +169,18 @@ end Densities
 
 variable [IsFiniteMeasure μ] [IsFiniteMeasure ν] [IsFiniteMeasure ρ]
 
-/-- Integrating the weighted entropy densities gives the weighted endpoint entropies. -/
-private theorem lintegral_weighted_klFun_rnDeriv (hμac : μ ≪ ρ) (hνac : ν ≪ ρ) :
-    (∫⁻ x, ENNReal.ofReal
-      (a * klFun (μ.rnDeriv ρ x).toReal + b * klFun (ν.rnDeriv ρ x).toReal) ∂ρ) =
-        a * klDiv μ ρ + b * klDiv ν ρ := by
-  rw [klDiv_eq_lintegral_klFun_of_ac hμac, klDiv_eq_lintegral_klFun_of_ac hνac]
+/-- A weighted sum of two relative entropies from the same finite measure is the integral of the
+weighted sum of the entropy densities. Absolute continuity is needed only for a measure whose weight
+is not `0`. -/
+theorem mul_klDiv_add_mul_klDiv_eq_lintegral_klFun (hμac : a ≠ 0 → μ ≪ ρ) (hνac : b ≠ 0 → ν ≪ ρ) :
+    a * klDiv μ ρ + b * klDiv ν ρ = ∫⁻ x, ENNReal.ofReal
+      (a * klFun (μ.rnDeriv ρ x).toReal + b * klFun (ν.rnDeriv ρ x).toReal) ∂ρ := by
+  have key (c : ℝ≥0) (η : Measure α) [IsFiniteMeasure η] (h : c ≠ 0 → η ≪ ρ) :
+      c * klDiv η ρ = c * ∫⁻ x, ENNReal.ofReal (klFun (η.rnDeriv ρ x).toReal) ∂ρ := by
+    rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    rw [klDiv_eq_lintegral_klFun_of_ac (h hc)]
+  rw [key a μ hμac, key b ν hνac]
   simp_rw [ENNReal.ofReal_add
     (mul_nonneg a.coe_nonneg (klFun_nonneg ENNReal.toReal_nonneg))
     (mul_nonneg b.coe_nonneg (klFun_nonneg ENNReal.toReal_nonneg)),
@@ -204,9 +207,29 @@ theorem klDiv_smul_add_smul_le (hab : a + b = 1) :
   have hμac := (klDiv_ne_top_iff.1 hμ).1
   have hνac := (klDiv_ne_top_iff.1 hν).1
   rw [klDiv_eq_lintegral_klFun_of_ac ((hμac.smul_left a).add_left (hνac.smul_left b)),
-    ← lintegral_weighted_klFun_rnDeriv hμac hνac]
+    mul_klDiv_add_mul_klDiv_eq_lintegral_klFun (fun _ ↦ hμac) (fun _ ↦ hνac)]
   exact lintegral_mono_ae ((klFun_rnDeriv_smul_add_smul_le hab).mono fun _ hx ↦
     ENNReal.ofReal_le_ofReal hx)
+
+/-- Relative entropy with respect to a fixed finite measure is a convex function on the convex set
+of finite measures, with values in `ℝ≥0∞`. -/
+theorem _root_.MeasureTheory.Measure.convexOn_klDiv_left (ρ : Measure α) [IsFiniteMeasure ρ] :
+    ConvexOn ℝ≥0 {μ : Measure α | IsFiniteMeasure μ} fun μ ↦ klDiv μ ρ := by
+  refine ⟨fun μ (_ : IsFiniteMeasure μ) ν (_ : IsFiniteMeasure ν) a b _ _ _ ↦
+    (inferInstance : IsFiniteMeasure (a • μ + b • ν)), ?_⟩
+  intro μ (_ : IsFiniteMeasure μ) ν (_ : IsFiniteMeasure ν) a b _ _ hab
+  simpa only [ENNReal.smul_def, smul_eq_mul] using
+    klDiv_smul_add_smul_le (μ := μ) (ν := ν) (ρ := ρ) hab
+
+/-- Relative entropy with respect to a fixed finite measure is a convex function on the convex set
+of probability measures, with values in `ℝ≥0∞`. -/
+theorem _root_.MeasureTheory.Measure.convexOn_klDiv_left_isProbabilityMeasure (ρ : Measure α)
+    [IsFiniteMeasure ρ] :
+    ConvexOn ℝ≥0 {μ : Measure α | IsProbabilityMeasure μ} fun μ ↦ klDiv μ ρ := by
+  refine ρ.convexOn_klDiv_left.subset (fun μ (_ : IsProbabilityMeasure μ) ↦
+    (inferInstance : IsFiniteMeasure μ)) ?_
+  intro μ (_ : IsProbabilityMeasure μ) ν (_ : IsProbabilityMeasure ν) a b _ _ hab
+  exact ⟨by simp [← ENNReal.coe_add, hab]⟩
 
 /-- **Strict convexity of relative entropy on its finite-value domain.** Two distinct finite
 measures with finite entropy against a finite reference have a strict convexity inequality
@@ -222,7 +245,8 @@ theorem klDiv_smul_add_smul_lt (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
     rw [← klDiv_eq_lintegral_klFun_of_ac hac]
     exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨by finiteness, by finiteness⟩) hle
   refine lt_of_le_of_ne hle fun heq ↦ hne ?_
-  rw [klDiv_eq_lintegral_klFun_of_ac hac, ← lintegral_weighted_klFun_rnDeriv hμac hνac] at heq
+  rw [klDiv_eq_lintegral_klFun_of_ac hac,
+    mul_klDiv_add_mul_klDiv_eq_lintegral_klFun (fun _ ↦ hμac) (fun _ ↦ hνac)] at heq
   have heqae := (lintegral_eq_iff_ae_eq_of_ae_le hfin (by fun_prop)
     ((klFun_rnDeriv_smul_add_smul_le hab).mono fun _ hx ↦ ENNReal.ofReal_le_ofReal hx)).1 heq
   have hdens : μ.rnDeriv ρ =ᵐ[ρ] ν.rnDeriv ρ := by
@@ -241,6 +265,18 @@ theorem klDiv_smul_add_smul_lt (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
     exact (ENNReal.toReal_eq_toReal_iff' hμfin.ne hνfin.ne).1 hreal
   rw [← Measure.withDensity_rnDeriv_eq μ ρ hμac, ← Measure.withDensity_rnDeriv_eq ν ρ hνac,
     withDensity_congr_ae hdens]
+
+/-- **Uniqueness of minimizers of relative entropy.** Let `μ`, `ν` and `ρ` be finite measures. If
+the relative entropies of `μ` and `ν` with respect to `ρ` are at most a finite number `m`, and that
+of some mixture of `μ` and `ν` with positive weights of sum `1` is at least `m`, then `μ = ν`. -/
+theorem eq_of_klDiv_le_of_le_klDiv_smul_add_smul (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
+    {m : ℝ≥0∞} (hm : m ≠ ∞) (hμ : klDiv μ ρ ≤ m) (hν : klDiv ν ρ ≤ m)
+    (hmix : m ≤ klDiv (a • μ + b • ν) ρ) : μ = ν := by
+  by_contra hne
+  refine (klDiv_smul_add_smul_lt ha hb hab (ne_top_of_le_ne_top hm hμ)
+    (ne_top_of_le_ne_top hm hν) hne).not_ge (le_trans ?_ hmix)
+  calc a * klDiv μ ρ + b * klDiv ν ρ ≤ a * m + b * m := by gcongr
+    _ = m := by rw [← add_mul, ← ENNReal.coe_add, hab, ENNReal.coe_one, one_mul]
 
 /-- For positive mixture weights and finite endpoint entropies, equality in the entropy
 convexity inequality holds exactly when the measures are equal. -/
@@ -396,6 +432,35 @@ theorem mul_lintegral_enorm_sub_add_two_mul_klDiv_le (t : ℝ≥0) :
   simpa only [ENNReal.ofReal_toReal hμx.ne, ENNReal.ofReal_toReal hνx.ne] using
     mul_enorm_sub_add_two_mul_ofReal_klFun_le (μ.rnDeriv ρ x).toReal_nonneg
       (ν.rnDeriv ρ x).toReal_nonneg t
+
+/-- **Near-minimizers of relative entropy have close densities.** Suppose that the relative
+entropies of finite measures `μ` and `ν` with respect to a finite measure `ρ` exceed a finite
+number `m` by at most `t ^ 2`, and that the relative entropy of their midpoint is at least
+`m - c * t ^ 2`. Then the densities of `μ` and `ν` with respect to `ρ` are within
+`t * (μ univ + ν univ + 2 + 2 * c)` of each other in `L¹(ρ)`. -/
+theorem lintegral_enorm_toReal_rnDeriv_sub_le_of_klDiv_le {m : ℝ≥0∞} (hm : m ≠ ∞) {t c : ℝ≥0}
+    (hμ : klDiv μ ρ ≤ m + t ^ 2) (hν : klDiv ν ρ ≤ m + t ^ 2)
+    (hmid : m ≤ klDiv ((2⁻¹ : ℝ≥0) • μ + (2⁻¹ : ℝ≥0) • ν) ρ + c * t ^ 2) :
+    ∫⁻ x, ‖(μ.rnDeriv ρ x).toReal - (ν.rnDeriv ρ x).toReal‖ₑ ∂ρ ≤
+      t * (μ univ + ν univ + 2 + 2 * c) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · -- Both entropies are at most that of the midpoint, so the measures agree by strict convexity.
+    simp only [ENNReal.coe_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero,
+      mul_zero] at hμ hν hmid
+    obtain rfl : μ = ν := eq_of_klDiv_le_of_le_klDiv_smul_add_smul (by simp) (by simp)
+      (by rw [← two_mul, mul_inv_cancel₀ two_ne_zero]) hm hμ hν hmid
+    simp
+  set E := ∫⁻ x, ‖(μ.rnDeriv ρ x).toReal - (ν.rnDeriv ρ x).toReal‖ₑ ∂ρ
+  set ζ := (2⁻¹ : ℝ≥0) • μ + (2⁻¹ : ℝ≥0) • ν
+  -- Bound the midpoint below and the endpoints above, then cancel `2 * m` and `t`.
+  have hE : (t : ℝ≥0∞) * E + 2 * m ≤ t * (t * (μ univ + ν univ + 2 + 2 * c)) + 2 * m :=
+    calc (t : ℝ≥0∞) * E + 2 * m ≤ t * E + 2 * (klDiv ζ ρ + c * t ^ 2) := by gcongr
+      _ = t * E + 2 * klDiv ζ ρ + 2 * c * t ^ 2 := by ring
+      _ ≤ t ^ 2 * (μ univ + ν univ) + (m + t ^ 2) + (m + t ^ 2) + 2 * c * t ^ 2 :=
+          add_le_add_left ((mul_lintegral_enorm_sub_add_two_mul_klDiv_le t).trans (by gcongr)) _
+      _ = _ := by ring
+  exact (ENNReal.mul_le_mul_iff_right (by simpa using ht) (by simp)).1
+    (ENNReal.le_of_add_le_add_right (by finiteness) hE)
 
 /-! ### Subadditivity and joint convexity -/
 

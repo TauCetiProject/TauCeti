@@ -49,8 +49,7 @@ theorem in `(α, γ)` extend it to all parameters.
 
 public section
 
-open Filter Set
-open scoped Topology
+open Set
 
 namespace Complex
 
@@ -86,26 +85,16 @@ theorem regularizedAppellF1_transform_16_16_8 (a b b' c : ℂ) {x y : ℂ}
     regularizedAppellF1 a b b' c x y = (1 - x) ^ (-b) * (1 - y) ^ (-b') *
       regularizedAppellF1 (c - a) b b' c (x / (x - 1)) (y / (y - 1)) := by
   have h' := mem_appellDomain1_div_sub_one h
-  -- Both sides are analytic in `(α, γ)`, as compositions of the jointly analytic `𝐅₁`.
-  have hF : AnalyticOnNhd ℂ (fun p : ℂ × ℂ => regularizedAppellF1 p.1 b b' p.2 x y) univ :=
-    fun _ _ => analyticAt_fst.regularizedAppellF1 analyticAt_const analyticAt_const analyticAt_snd
-      analyticAt_const analyticAt_const h
   have hG : AnalyticOnNhd ℂ (fun p : ℂ × ℂ => (1 - x) ^ (-b) * (1 - y) ^ (-b') *
       regularizedAppellF1 (p.2 - p.1) b b' p.2 (x / (x - 1)) (y / (y - 1))) univ :=
     fun _ _ => analyticAt_const.mul ((analyticAt_snd.sub analyticAt_fst).regularizedAppellF1
       analyticAt_const analyticAt_const analyticAt_snd analyticAt_const analyticAt_const h')
-  -- Near `(α, γ) = (1, 2)`, both sides are Euler integrals.
-  have hpos : ∀ᶠ p : ℂ × ℂ in 𝓝 (1, 2), 0 < p.1.re ∧ p.1.re < p.2.re := by
-    apply ((isOpen_lt continuous_const (continuous_re.comp continuous_fst)).inter
-      (isOpen_lt (continuous_re.comp continuous_fst) (continuous_re.comp continuous_snd))).mem_nhds
-    norm_num
-  have heq := hF.eq_of_eventuallyEq hG (hpos.mono fun p hp => by
-    have hca : 0 < (p.2 - p.1).re := by rw [sub_re]; exact sub_pos.mpr hp.2
-    have hcac : (p.2 - p.1).re < p.2.re := by rw [sub_re]; linarith [hp.1]
-    simp only [regularizedAppellF1_eq_eulerIntegral h hp.1 hp.2,
-      regularizedAppellF1_eq_eulerIntegral h' hca hcac]
-    exact appellF1EulerIntegral_transform_16_16_8 p.1 b b' p.2 h)
-  exact congrFun heq (a, c)
+  refine regularizedAppellF1_eq_of_eq_eulerIntegral a b b' c h hG ?_
+  intro p ha hac
+  have hca : 0 < (p.2 - p.1).re := by rw [sub_re]; exact sub_pos.mpr hac
+  have hcac : (p.2 - p.1).re < p.2.re := by rw [sub_re]; linarith
+  simp only [regularizedAppellF1_eq_eulerIntegral h' hca hcac]
+  exact appellF1EulerIntegral_transform_16_16_8 p.1 b b' p.2 h
 
 /-- **The transformation of `F₁` under `(x, y) ↦ (x / (x - 1), y / (y - 1))`** (DLMF 16.16.8,
 first equality): for all complex parameters and `(x, y) ∈ appellDomain1`,

@@ -264,12 +264,7 @@ theorem modulusOfSmoothness_of_nonpos (hr : r ≠ 0) (ht : t ≤ 0) :
     μ.modulusOfSmoothness p r f t = 0 := by
   refine le_antisymm (modulusOfSmoothness_le_iff.2 fun h hh ↦ ?_) bot_le
   obtain rfl : h = 0 := norm_le_zero_iff.1 (hh.trans ht)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
-  have hzero : Δ_[(0 : G)] f = 0 := by
-    ext x
-    simp [fwdDiff]
-  rw [Function.iterate_succ_apply, hzero,
-    Function.iterate_fixed (by ext; simp [fwdDiff]), eLpNorm_zero]
+  rw [TauCeti.fwdDiff_iter_zero_step f hr, eLpNorm_zero]
 
 /-- The modulus of order `0` at `t ≥ 0` is the `Lᵖ` seminorm of `f`. -/
 @[simp]

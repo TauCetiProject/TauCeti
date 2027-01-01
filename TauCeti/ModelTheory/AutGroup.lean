@@ -52,6 +52,8 @@ discrete space `A ↪[L] M` is continuous.
 * `FirstOrder.Language.mem_autGroup_iff` — a permutation is an automorphism exactly when it
   commutes with the functions and preserves and reflects the relations;
 * `FirstOrder.Language.mem_autGroup_iff_forall_relMap` — the relational case;
+* `FirstOrder.Language.autGroup_sum` — the automorphisms for the sum of two languages are the common
+  automorphisms;
 * `FirstOrder.Language.isClosed_autGroup` — with the discrete topology on `M`, the automorphism
   group is closed, so it is Polish when `M` is countable;
 * `FirstOrder.Language.autGroup_eq_top` — in a language without symbols every permutation is an
@@ -164,6 +166,27 @@ theorem autGroupEquiv_mul (σ τ : L.autGroup M) :
 theorem autGroupEquiv_inv (σ : L.autGroup M) :
     autGroupEquiv L M σ⁻¹ = (autGroupEquiv L M σ).symm :=
   (rfl)
+
+/-! ### Expansions -/
+
+/-- The automorphisms of a structure in the sum of two languages are the permutations that are
+automorphisms for both languages. -/
+theorem autGroup_sum {L' : Language} [L'.Structure M] :
+    (L.sum L').autGroup M = L.autGroup M ⊓ L'.autGroup M := by
+  ext σ
+  simp only [Subgroup.mem_inf, mem_autGroup_iff]
+  refine ⟨fun h => ⟨⟨fun f => ?_, fun R => ?_⟩, ⟨fun f => ?_, fun R => ?_⟩⟩,
+    fun h => ⟨fun f => ?_, fun R => ?_⟩⟩
+  · simpa only [funMap_sumInl] using h.1 (.inl f)
+  · simpa only [relMap_sumInl] using h.2 (.inl R)
+  · simpa only [funMap_sumInr] using h.1 (.inr f)
+  · simpa only [relMap_sumInr] using h.2 (.inr R)
+  · rcases f with f | f
+    · simpa only [funMap_sumInl] using h.1.1 f
+    · simpa only [funMap_sumInr] using h.2.1 f
+  · rcases R with R | R
+    · simpa only [relMap_sumInl] using h.1.2 R
+    · simpa only [relMap_sumInr] using h.2.2 R
 
 /-! ### Languages without symbols -/
 

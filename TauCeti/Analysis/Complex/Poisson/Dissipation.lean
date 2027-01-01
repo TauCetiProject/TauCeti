@@ -17,10 +17,10 @@ import TauCeti.Topology.Algebra.InfiniteSum.Real
 # Entropy and Fourier energy along the Poisson semigroup
 
 For positive trigonometric polynomials, bound the growth of the logarithmic moment norm
-along the curve `q(t) = 1 + (p - 1) exp(2t)`. The bound compares the entropy of `u^q`
-with twice the Fourier energy of `u^(q/2)`, where `u` is the Poisson average at time `t`.
-This is the comparison needed to deduce hypercontractivity from the circle logarithmic
-Sobolev inequality.
+along the curves `q(t) = 1 + (p - 1) exp(2ct)`, for real `c`. The bound compares `c` times
+the entropy of `u^q` with twice the Fourier energy of `u^(q/2)`, where `u` is the Poisson
+average at time `t`. This is the comparison needed to deduce hypercontractivity at rate `c`
+from a circle logarithmic Sobolev inequality with constant `c`.
 
 The generator in `Finset.hasDerivWithinAt_log_lpNorm_poissonDilation_re_sum_fourier`
 acts on the initial polynomial. We identify its pairing after dilation with the spectral
@@ -137,16 +137,17 @@ theorem exists_hasDerivWithinAt_log_lpNorm_poissonDilation_le
   rw [div_mul_eq_mul_div, sub_div]
   exact sub_le_sub_left ((div_le_iff₀' (pow_pos (zero_lt_one.trans_le hqt) 2)).mpr hle) _
 
-/-- **Growth along the hypercontractive exponent curve.** For a strictly positive
-trigonometric polynomial, the average rate of change of the logarithmic norm over
-`[0,T]` is at most the normalized difference between entropy and twice the Fourier
-energy at some intermediate time. The energy series converges at that time. -/
+/-- **Growth along a hypercontractive exponent curve.** Let `c` be real and
+`q(t) = 1 + (p - 1) exp(2ct)`. For a strictly positive trigonometric polynomial, the average
+rate of change of `log ‖u_t‖_{q(t)}` over `[0,T]` is at most the normalized difference between
+`c` times entropy and twice the Fourier energy at some intermediate time. The energy series
+converges at that time. -/
 theorem exists_log_lpNorm_poissonDilation_sub_div_le
     (hpos : ∀ x : UnitAddCircle, 0 < (∑ n ∈ s, a n * AddCircle.fourier n x).re)
-    {p T : ℝ} (hp : 1 ≤ p) (hT : 0 < T) :
+    (c : ℝ) {p T : ℝ} (hp : 1 ≤ p) (hT : 0 < T) :
     let f := fun y : UnitAddCircle ↦ (∑ n ∈ s, a n * AddCircle.fourier n y).re
     let u := fun t : ℝ ↦ poissonDilation (Real.exp (-t)) f
-    let q := fun t : ℝ ↦ 1 + (p - 1) * Real.exp (2 * t)
+    let q := fun t : ℝ ↦ 1 + (p - 1) * Real.exp (2 * c * t)
     ∃ t ∈ Set.Ioo 0 T,
       let v := fun x ↦ u t x ^ (q t / 2)
       let e := fun n : ℤ ↦ (n.natAbs : ℝ) *
@@ -154,12 +155,12 @@ theorem exists_log_lpNorm_poissonDilation_sub_div_le
       Summable e ∧
         (Real.log (lpNorm (u T) (.ofReal (q T)) AddCircle.haarAddCircle) -
           Real.log (lpNorm f (.ofReal p) AddCircle.haarAddCircle)) / T ≤
-        2 * (q t - 1) * (AddCircle.haarAddCircle.entropy (fun x ↦ v x ^ 2) - 2 * ∑' n, e n) /
-          (q t ^ 2 * ∫ x, v x ^ 2 ∂AddCircle.haarAddCircle) := by
+        2 * (q t - 1) * (c * AddCircle.haarAddCircle.entropy (fun x ↦ v x ^ 2) -
+          2 * ∑' n, e n) / (q t ^ 2 * ∫ x, v x ^ 2 ∂AddCircle.haarAddCircle) := by
   intro f u q
   let F (t : ℝ) := Real.log (lpNorm (u t) (.ofReal (q t)) AddCircle.haarAddCircle)
-  have hq (t) : HasDerivAt q (2 * (q t - 1)) t := by
-    refine (((Real.hasDerivAt_exp_mul 2 t).const_mul (p - 1)).const_add 1).congr_deriv ?_
+  have hq (t) : HasDerivAt q (2 * c * (q t - 1)) t := by
+    refine (((Real.hasDerivAt_exp_mul (2 * c) t).const_mul (p - 1)).const_add 1).congr_deriv ?_
     unfold q
     ring
   have hq1 (t) : 1 ≤ q t :=

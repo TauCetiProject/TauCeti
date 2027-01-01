@@ -10,12 +10,14 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
+public import Mathlib.Topology.JacobsonSpace
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.Topology.Sheaves.Stalks.ClosedPoints
 
 /-!
 # Pullback along a flat morphism of ringed spaces is exact
@@ -49,7 +51,12 @@ flatness of `G₃` this fails: pulling back `0 → 𝒪 → 𝒪 → 𝒪/(t) �
 If the stalk maps of a family of morphisms to `X` are faithfully flat at points mapping onto `X`,
 then the pullbacks are jointly faithful
 (`TauCeti.SheafOfModules.jointlyFaithful_pullback_of_faithfullyFlat`): the maps `m ↦ 1 ⊗ m` from the
-stalks of a module to those of its pullbacks are injective.
+stalks of a module to those of its pullbacks are injective. On a Jacobson space `X` it is enough
+that the closed points are covered
+(`TauCeti.SheafOfModules.jointlyFaithful_pullback_of_faithfullyFlat_closedPoints`), since sections
+of a sheaf are determined by their germs at closed points. At a point with faithfully flat stalk map
+the stalk of the pullback vanishes exactly when that of the module does
+(`TauCeti.SheafOfModules.subsingleton_stalk_pullback_iff_of_faithfullyFlat`).
 
 ## References
 
@@ -62,7 +69,7 @@ stalks of a module to those of its pullbacks are injective.
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory Opposite TopologicalSpace
 open CategoryTheory.Limits (PreservesFiniteLimits)
 open SheafOfModules (pullback mono_iff_forall_injective_stalkMapCommRing)
 
@@ -148,30 +155,78 @@ theorem toPullbackStalk_injective_of_faithfullyFlat (G : SheafOfModules.{u} (rin
     (pullbackStalk_isBaseChange φ G y).liftBaseChange_injective).mpr
       (Module.FaithfullyFlat.tensorProduct_mk_injective _)
 
+/-- If the stalk map `𝒪_{X,f(y)} → 𝒪_{Y,y}` is faithfully flat, then the stalk at `y` of the
+pullback of a sheaf of modules vanishes if and only if its stalk at `f y` does. So along a morphism
+with faithfully flat stalk maps, the support of `f^* G` is the preimage of the support of `G`. -/
+theorem subsingleton_stalk_pullback_iff_of_faithfullyFlat
+    (G : SheafOfModules.{u} (ringCatSheaf 𝒪X)) (y : Y)
+    (hφ : (ringStalkMap φ y).hom.FaithfullyFlat) :
+    Subsingleton ↑(TopCat.Presheaf.stalk ((pullback φ).obj G).val.presheaf y) ↔
+      Subsingleton ↑(TopCat.Presheaf.stalk G.val.presheaf (f y)) := by
+  let := stalkAlgebra φ y
+  let := pullbackStalkModule φ G y
+  have := pullbackStalk_isScalarTower φ G y
+  -- Faithful flatness of a ring map is faithful flatness of the algebra it defines.
+  have : Module.FaithfullyFlat _ _ := hφ
+  rw [← (pullbackStalk_isBaseChange φ G y).equiv.toEquiv.subsingleton_congr]
+  exact Module.FaithfullyFlat.subsingleton_tensorProduct_iff_right _ _
+
+/-- If two morphisms of sheaves of modules on `X` have the same pullback to `Y`, then the germs of
+the images of a section agree at the points `f y` at which the stalk map `𝒪_{X,f(y)} → 𝒪_{Y,y}` is
+faithfully flat. -/
+theorem germ_val_app_eq_of_pullback_map_eq {G G' : SheafOfModules.{u} (ringCatSheaf 𝒪X)}
+    {g g' : G ⟶ G'} (h : (pullback φ).map g = (pullback φ).map g') {y : Y}
+    (hφ : (ringStalkMap φ y).hom.FaithfullyFlat) {U : Opens X} (hy : f y ∈ U)
+    (m : G.val.obj (op U)) :
+    TopCat.Presheaf.germ G'.val.presheaf U (f y) hy (g.val.app (op U) m) =
+      TopCat.Presheaf.germ G'.val.presheaf U (f y) hy (g'.val.app (op U) m) := by
+  -- The two morphisms agree on the stalks at `f y`, since the stalk of `G'` there embeds in that of
+  -- its pullback. Stalk maps send germs to germs.
+  have hs (a : ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))) :
+      PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val a =
+        PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g'.val a := by
+    apply toPullbackStalk_injective_of_faithfullyFlat φ G' y hφ
+    rw [toPullbackStalk_naturality_apply, toPullbackStalk_naturality_apply, h]
+  exact (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪X.obj) _ _ _ hy m).symm.trans
+    ((hs _).trans (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪X.obj) _ _ _ hy m))
+
+section JointlyFaithful
+
+variable {ι : Type*} {Z : ι → TopCat.{u}}
+  {𝒪Z : ∀ i, Sheaf (Opens.grothendieckTopology (Z i)) CommRingCat.{u}} {p : ∀ i, Z i ⟶ X}
+  (ψ : ∀ i, ringCatSheaf 𝒪X ⟶
+    ((Opens.map (p i)).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf (𝒪Z i)))
+
 /-- **Faithfully flat pullbacks are jointly faithful.** Let `(p i, ψ i)` be a family of morphisms
 of ringed spaces to `(X, 𝒪_X)` such that every point of `X` is the image of a point at which the
 stalk map is faithfully flat. Then two morphisms of sheaves of modules on `X` are equal as soon as
 their pullbacks are. -/
-theorem jointlyFaithful_pullback_of_faithfullyFlat {ι : Type*} {Z : ι → TopCat.{u}}
-    {𝒪Z : ∀ i, Sheaf (Opens.grothendieckTopology (Z i)) CommRingCat.{u}} {p : ∀ i, Z i ⟶ X}
-    (ψ : ∀ i, ringCatSheaf 𝒪X ⟶
-      ((Opens.map (p i)).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf (𝒪Z i)))
+theorem jointlyFaithful_pullback_of_faithfullyFlat
     (hψ : ∀ x, ∃ i z, p i z = x ∧ (ringStalkMap (ψ i) z).hom.FaithfullyFlat) :
     JointlyFaithful fun i ↦ pullback (ψ i) where
   map_injective {G G'} g g' h := by
-    -- The two morphisms agree on stalks, since the stalks of `G'` embed in those of its pullbacks.
-    have hs (x : X) (m : ↑(TopCat.Presheaf.stalk G.val.presheaf x)) :
-        PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) x g.val m =
-          PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) x g'.val m := by
-      obtain ⟨i, z, rfl, hz⟩ := hψ x
-      apply toPullbackStalk_injective_of_faithfullyFlat (ψ i) G' z hz
-      rw [toPullbackStalk_naturality_apply, toPullbackStalk_naturality_apply, h i]
-    -- So they agree on sections: these are determined by their germs, and stalk maps send germs to
-    -- germs.
+    -- Sections are determined by their germs.
     ext U m
     refine TopCat.Presheaf.section_ext ⟨G'.val.presheaf, G'.isSheaf⟩ U.unop _ _ fun x hx ↦ ?_
-    exact (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪X.obj) x _ _ hx m).symm.trans
-      ((hs x _).trans (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪X.obj) x _ _ hx m))
+    obtain ⟨i, z, rfl, hz⟩ := hψ x
+    exact germ_val_app_eq_of_pullback_map_eq (ψ i) (h i) hz hx m
+
+/-- **On a Jacobson space, faithful flatness over the closed points suffices.** Let `(p i, ψ i)` be
+a family of morphisms of ringed spaces to `(X, 𝒪_X)`, with `X` a Jacobson space, such that every
+closed point of `X` is the image of a point at which the stalk map is faithfully flat. Then two
+morphisms of sheaves of modules on `X` are equal as soon as their pullbacks are. The modules need
+not be quasi-coherent. -/
+theorem jointlyFaithful_pullback_of_faithfullyFlat_closedPoints [JacobsonSpace X]
+    (hψ : ∀ x ∈ closedPoints X, ∃ i z, p i z = x ∧ (ringStalkMap (ψ i) z).hom.FaithfullyFlat) :
+    JointlyFaithful fun i ↦ pullback (ψ i) where
+  map_injective {G G'} g g' h := by
+    ext U m
+    refine TopCat.Presheaf.section_ext_closedPoints ⟨G'.val.presheaf, G'.isSheaf⟩ U.unop _ _
+      fun x hx hxc ↦ ?_
+    obtain ⟨i, z, rfl, hz⟩ := hψ x hxc
+    exact germ_val_app_eq_of_pullback_map_eq (ψ i) (h i) hz hx m
+
+end JointlyFaithful
 
 end SheafOfModules
 

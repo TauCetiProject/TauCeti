@@ -31,6 +31,8 @@ only, and at `⊥` the sampled value is `f ⊥`.
   above every point of `s` strictly below `t`.
 * `Finset.leftStep_insert_of_le`, `Finset.leftStep_insert_of_lt`: the effect of inserting a point.
 * `Finset.leftStep_eq_of_covBy`: if `t` covers `p ∈ s`, the left step at `t` is `p`.
+* `Finset.leftStep_eq_of_strictMonoOn`: along an increasing enumeration of `insert ⊥ s`, the left
+  step at each point but the first is the previous point.
 
 ## Provenance
 
@@ -120,5 +122,17 @@ theorem leftStep_insert_of_forall_lt (hs : ∀ j ∈ s, j < a) (h : a < t) :
 /-- If `t` covers a point `p` of the finite set, the left step at `t` is `p`. -/
 theorem leftStep_eq_of_covBy (hp : p ∈ s) (h : p ⋖ t) : leftStep s t = p :=
   (h.le_of_lt (leftStep_lt h.lt.ne_bot)).antisymm (le_leftStep hp h.lt)
+
+/-- If `u 0 < u 1 < ⋯ < u n` are the points of `insert ⊥ s`, the left step at `u (i + 1)` is
+`u i`. -/
+theorem leftStep_eq_of_strictMonoOn (s : Finset ι) {u : ℕ → ι} {n i : ℕ}
+    (hu : StrictMonoOn u (Set.Iic n)) (hus : u '' Set.Iic n = insert ⊥ (s : Set ι)) (hi : i < n) :
+    leftStep s (u (i + 1)) = u i := by
+  refine le_antisymm (leftStep_le_iff.2 fun j hj hji ↦ ?_) ?_
+  · obtain ⟨m, hm, rfl⟩ := hus.ge (Set.mem_insert_of_mem ⊥ (mem_coe.2 hj))
+    exact hu.monotoneOn hm hi.le (Nat.le_of_lt_succ ((hu.lt_iff_lt hm hi).1 hji))
+  · obtain h | h := hus.le (Set.mem_image_of_mem u hi.le)
+    · exact h ▸ bot_le
+    · exact le_leftStep h (hu hi.le hi i.lt_succ_self)
 
 end Finset

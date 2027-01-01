@@ -164,7 +164,8 @@ theorem exists_pairing_eq_of_mem_ker_mumfordClass {c d : LineBundleClass G.left}
   obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective
     (pairing c (fst G G) (snd G G) * LineBundleClass.pullback (snd G G).left d⁻¹)
   -- `L` is acyclic on the slices `G × {b}` for `b` outside the finite group `K(c)(K)`.
-  have : Finite (pairingKernel c (𝟙_ (Over (Spec (.of K))))) := finite_pairingKernel_of_isAmple G hc
+  have : Finite (pairingKernel c (𝟙_ (Over (Spec (.of K))))) :=
+    finite_pairingKernel_of_isRelativelyAmple G (hc.isRelativelyAmple _) (𝟙 _)
   let F : Set G.left := Set.range fun b : pairingKernel c (𝟙_ (Over (Spec (.of K)))) ↦
     b.val.left (IsLocalRing.closedPoint K)
   have hfib := (snd G G).left.subsingleton_cohomology_fiber_of_finite L.obj

@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Algebraic.Basic
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenvalue
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
-import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
-import TauCeti.Combinatorics.Young.Transcendental
 import TauCeti.Data.Multiset.Fintype
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenpolynomial
@@ -233,20 +230,6 @@ section Specialization
 variable {S k : Type*} [CommRing S] [Field k] [Algebra S k]
 variable {A B : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDomain B]
 
-omit [IsDomain A] in
-/-- For `r = 1`, the difference `e_μ - e_ν` of the eigenvalues of `D_N^1` is a unit of `A` when `μ`
-strictly dominates `ν`, for a local homomorphism `ψ` to a field under which the specialized
-eigenvalues `∑_i (ψ q)^{μ_i} (ψ t)^{N - 1 - i}` separate the diagrams of `μ` and `ν`. -/
-private theorem isUnit_eigenvalue_one_sub (ψ : A →+* k) [IsLocalHom ψ] {q t : A}
-    {μ ν : n.Partition} (hμν : μ.StrictlyDominates ν)
-    (h : ∑ i : Fin N, ψ q ^ (ofPartition μ).rowLen i * ψ t ^ (N - 1 - (i : ℕ)) =
-        ∑ i : Fin N, ψ q ^ (ofPartition ν).rowLen i * ψ t ^ (N - 1 - (i : ℕ)) →
-      ofPartition μ = ofPartition ν) :
-    IsUnit (eigenvalue q t N 1 μ - eigenvalue q t N 1 ν) := by
-  refine isUnit_of_map_unit ψ _ (IsUnit.mk0 _ fun h0 ↦
-    (Nat.Partition.strictlyDominates_iff.1 hμν).2 (ofPartition_injective (h ?_)))
-  rwa [map_sub, map_eigenvalue, map_eigenvalue, eigenvalue_one, eigenvalue_one, sub_eq_zero] at h0
-
 /-- **The Macdonald polynomials at `t = q` are the Schur polynomials.** Let `P` be the Macdonald
 polynomial of `μ` in `N` variables with parameters `φ q, φ t`, that is, an eigenvector of `D_N^1` of
 the form `m_μ + ∑_{ν ◁ μ} c_ν m_ν`. If `ψ` is a local homomorphism to a field with `ψ t = ψ q`
@@ -264,10 +247,8 @@ theorem exists_map_eq_and_map_eq_schurPoly (φ : A →+* B) (ψ : A →+* k) [Is
     ⟨fun ν ↦ (kostkaNumber μ ν : k), by simp, fun ν h ↦ dominates_of_kostkaNumber_ne_zero
       fun h0 ↦ h (by simp [h0]), schurPoly_eq_sum_kostkaNumber_smul_msymm k μ⟩
     ⟨_, by rw [hqt]; exact difference_q_q_schurPoly (ψ q) 1 μ⟩
-  have hμ := (Nat.Partition.strictlyDominates_iff.1 hμν).1.card_parts_le.trans hν
-  exact isUnit_eigenvalue_one_sub ψ hμν fun h ↦ eq_of_sum_pow_betaNumber_eq hq
-    ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
-    (by simpa only [betaNumber_def, hqt, ← pow_add] using h)
+  rw [← isUnit_eigenvalue_sub_map_iff ψ, hqt]
+  exact isUnit_eigenvalue_one_sub_of_injOn (eigenvalue_one_q_q_injOn hq) hν hμν
 
 /-- **The Macdonald polynomials at `t = 1` are the monomial symmetric polynomials.** Let `P` be the
 Macdonald polynomial of `μ` in `N` variables with parameters `φ q, φ t`, that is, an eigenvector of
@@ -287,10 +268,8 @@ theorem exists_map_eq_and_map_eq_msymm [CharZero S] (φ : A →+* B) (ψ : A →
   refine exists_map_eq_and_map_eq_of_difference_eq φ ψ (fun ν hν hμν ↦ ?_) hP hPe
     ⟨Pi.single μ 1, by simp, fun ν h ↦ ?_, by simp [Pi.single_apply]⟩
     ⟨_, by rw [ht]; exact difference_t_one_msymm (ψ q) 1 μ⟩
-  · have hμ := (Nat.Partition.strictlyDominates_iff.1 hμν).1.card_parts_le.trans hν
-    exact isUnit_eigenvalue_one_sub ψ hμν fun h ↦ eq_of_sum_pow_rowLen_eq hq
-      ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
-      (by simpa only [ht, one_pow, mul_one] using h)
+  · rw [← isUnit_eigenvalue_sub_map_iff ψ, ht]
+    exact isUnit_eigenvalue_one_sub_of_injOn (eigenvalue_one_t_one_injOn hq) hν hμν
   · obtain rfl : ν = μ := by_contra fun hne ↦ h (Pi.single_eq_of_ne hne _)
     exact ν.dominates_refl
 

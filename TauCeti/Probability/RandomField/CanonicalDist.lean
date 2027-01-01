@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # The canonical pseudometric of a random field
@@ -31,6 +31,9 @@ from it is therefore the one for second-order fields.
   pseudometric space structure on `T` whose distance is `canonicalDist f P`.
 
 ## Main results
+
+* `TauCeti.canonicalDist_sub_const`: subtracting the same random variable from every value of
+  a field does not change its canonical distance.
 
 * `TauCeti.IsSecondOrderField.canonicalDist_eq_dist`: for a second-order field, `d(s, t)` is the
   distance in `L²(P)` between `f s` and `f t`.
@@ -96,6 +99,13 @@ the canonical distance of the field restricted to a subset is that of the field.
 theorem canonicalDist_comp {S : Type*} (f : T → Ω → ℝ) (P : Measure Ω) (g : S → T) (s t : S) :
     canonicalDist (fun x ↦ f (g x)) P s t = canonicalDist f P (g s) (g t) :=
   (rfl)
+
+/-- Subtracting the same random variable `c` from every value of a field does not change its
+canonical distance. -/
+@[simp]
+theorem canonicalDist_sub_const (f : T → Ω → ℝ) (P : Measure Ω) (c : Ω → ℝ) (s t : T) :
+    canonicalDist (fun x ω ↦ f x ω - c ω) P s t = canonicalDist f P s t := by
+  simp only [canonicalDist_def, sub_sub_sub_cancel_right]
 
 /-- The square of the canonical distance is the mean square increment. -/
 theorem canonicalDist_sq (f : T → Ω → ℝ) (P : Measure Ω) (s t : T) :

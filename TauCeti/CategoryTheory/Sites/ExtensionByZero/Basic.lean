@@ -45,6 +45,9 @@ of the restricted sheaf in `TauCeti.CategoryTheory.Sites.SheafCohomology.Over`.
 * `TauCeti.CategoryTheory.SheafExtensionByZero.preservesFiniteLimits_sheafPullback`: left
   exactness of Mathlib's canonical extension functor for sheaves with values in a category with
   a zero object and finite limits, assuming left exact sheafification.
+* `TauCeti.CategoryTheory.SheafExtensionByZero.mono_sheafAdjunctionContinuous_counit_app`: the
+  counit of extension by zero of sheaves is a monomorphism, for coefficients with an initial object,
+  `InitialMonoClass` and left exact sheafification.
 
 ## References
 
@@ -69,6 +72,16 @@ instance SheafExtensionByZero.preservesFiniteLimits_sheafPullback {C : Type*} [C
     PreservesFiniteLimits ((Over.forget X).sheafPullback D (J.over X) J) :=
   _root_.CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful
     (.ofFullyFaithful (Over.forget X)) (overForget_essImage_of_hom X) (J.over X) J
+
+/-- The counit of extension by zero of sheaves from the slice over a subterminal object is a
+monomorphism. In particular, this applies to extension from a lower interval on a preorder site. -/
+instance SheafExtensionByZero.mono_sheafAdjunctionContinuous_counit_app {C : Type*} [Category* C]
+    (X : C) [(Over.forget X).Full] {D : Type v} [Category.{w} D]
+    [HasInitial D] [InitialMonoClass D]
+    (J : GrothendieckTopology C) [HasSheafify J D] (F : Sheaf J D) :
+    Mono (((Over.forget X).sheafAdjunctionContinuous D (J.over X) J).counit.app F) :=
+  _root_.CategoryTheory.Functor.mono_sheafAdjunctionContinuous_counit_app_of_fullyFaithful
+    (.ofFullyFaithful (Over.forget X)) (overForget_essImage_of_hom X) (J.over X) J F
 
 variable {P : Type u} [Preorder P] (U : P)
 
