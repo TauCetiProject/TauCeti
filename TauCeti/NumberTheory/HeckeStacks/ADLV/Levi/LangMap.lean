@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.LoopQuotient
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.WittVector.FractionRing
@@ -69,6 +71,8 @@ dimension for this pair of lattices. Other lattices are compared with these.
 * `TauCeti.ADLV.dimension_preimage_wittLangMap_add`: if the inclusion of a subfunctor `Y` is a
   fieldwise embedding, then its preimage under the twisted Lang map has dimension
   `dim Y + length (Λ ⧸ Λ') - d`, where `d = ∑ i, max (-ν i) 0` for the Newton slopes `ν i`.
+* `TauCeti.ADLV.wittFrobeniusMulVec_inverseTranspose_kronecker_vec`: the map `X ↦ A σ(X) D⁻¹` on
+  matrices is of the form `x ↦ b σ(x)`.
 * `TauCeti.ADLV.dimension_preimage_wittLangMap_inverseTranspose_kronecker_add`: the case of the
   unipotent radical of a maximal parabolic subgroup of `GL_(m+n)`, where the slopes are `ν i - μ j`.
 
@@ -481,6 +485,23 @@ end Field
 /-! ### Maximal parabolics -/
 
 section MaximalParabolic
+
+open scoped Kronecker in
+/-- The map `X ↦ A σ(X) D⁻¹` on matrices is `x ↦ b σ(x)` on the vectors of their entries, for
+`b = (D⁻¹)ᵀ ⊗ A`. -/
+theorem wittFrobeniusMulVec_inverseTranspose_kronecker_vec {k : Type u} [CommRing k] {m n : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (r : ℕ) (A : GL m (𝕃 k))
+    (D : GL n (𝕃 k)) (S : Type*) [CommRing S] [Algebra k S] (X : Matrix m n (𝕃 S)) :
+    wittFrobeniusMulVec r
+        (GeneralLinearGroup.kroneckerHom (GeneralLinearGroup.inverseTranspose D, A)) S (vec X) =
+      vec ((wittMapGL S A).val * X.map (Localization.awayNatCastMap p
+        ((WittVector.frobenius : 𝕎 S →+* 𝕎 S) ^ r)) * ((wittMapGL S D)⁻¹).val) := by
+  have h : (wittMapGL S (GeneralLinearGroup.kroneckerHom (GeneralLinearGroup.inverseTranspose D, A))
+      ).val = ((wittMapGL S D)⁻¹).valᵀ ⊗ₖ (wittMapGL S A).val := by
+    simp only [wittMapGL_def, GeneralLinearGroup.map_kroneckerHom,
+      GeneralLinearGroup.map_inverseTranspose, GeneralLinearGroup.coe_kroneckerHom,
+      GeneralLinearGroup.coe_inverseTranspose]
+  rw [wittFrobeniusMulVec_def, h, kronecker_mulVecSemilinear_vec, transpose_transpose]
 
 variable {m n : Type v} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 

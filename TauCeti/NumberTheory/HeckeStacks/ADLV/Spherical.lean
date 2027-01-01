@@ -10,8 +10,6 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Locus
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Translate
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 import TauCeti.Algebra.CharP.Lemmas
@@ -77,8 +75,6 @@ to the category of perfect `k`-algebras of characteristic `p`.
 * `TauCeti.ADLV.wittFrobeniusMulVec_wittMapGL`: the map `x ↦ b σ(x)` over an algebra only depends
   on the image of `b` over an intermediate algebra.
 * `TauCeti.ADLV.compLeft_wittFrobeniusMulVec`: base change commutes with `x ↦ b σ(x)`.
-* `TauCeti.ADLV.wittFrobeniusMulVec_inverseTranspose_kronecker_vec`: the map `X ↦ A σ(X) D⁻¹` on
-  matrices is of the form `x ↦ b σ(x)`.
 * `TauCeti.ADLV.wittFrobeniusTwist_le_iff`: `bσ(Λ) ≤ Λ'` means that `b σ(x) ∈ Λ'` for `x ∈ Λ`.
 * `TauCeti.ADLV.wittFrobeniusTwist_wittFrobeniusTwist`: the composition of two Frobenius twists.
 * `TauCeti.ADLV.wittFrobeniusTwist_bijective`: over a perfect ring with `p = 0`, the Frobenius
@@ -407,23 +403,6 @@ theorem compLeft_wittFrobeniusMulVec {S T : Type*} [CommRing S] [CommRing T] [Al
         ((Localization.awayNatCastMap p (WittVector.map (f : S →+* T))).compLeft ι x) := by
   rw [wittFrobeniusMulVec_apply, wittFrobeniusMulVec_apply, compLeft_wittMapGL_mulVec]
   exact congrArg _ (funext fun i ↦ WittVector.awayNatCastMap_map_frobenius_pow _ r (x i))
-
-open scoped Kronecker in
-/-- The map `X ↦ A σ(X) D⁻¹` on matrices is `x ↦ b σ(x)` on the vectors of their entries, for
-`b = (D⁻¹)ᵀ ⊗ A`. -/
-theorem wittFrobeniusMulVec_inverseTranspose_kronecker_vec {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (r : ℕ) (A : GL ι (Localization.Away (p : 𝕎 k))) (D : GL κ (Localization.Away (p : 𝕎 k)))
-    (S : Type*) [CommRing S] [Algebra k S] (X : Matrix ι κ (Localization.Away (p : 𝕎 S))) :
-    wittFrobeniusMulVec r
-        (GeneralLinearGroup.kroneckerHom (GeneralLinearGroup.inverseTranspose D, A)) S (vec X) =
-      vec ((wittMapGL S A).val * X.map (Localization.awayNatCastMap p
-        ((WittVector.frobenius : 𝕎 S →+* 𝕎 S) ^ r)) * ((wittMapGL S D)⁻¹).val) := by
-  have h : (wittMapGL S (GeneralLinearGroup.kroneckerHom (GeneralLinearGroup.inverseTranspose D, A))
-      ).val = ((wittMapGL S D)⁻¹).valᵀ ⊗ₖ (wittMapGL S A).val := by
-    simp only [wittMapGL_def, GeneralLinearGroup.map_kroneckerHom,
-      GeneralLinearGroup.map_inverseTranspose, GeneralLinearGroup.coe_kroneckerHom,
-      GeneralLinearGroup.coe_inverseTranspose]
-  rw [wittFrobeniusMulVec_def, h, kronecker_mulVecSemilinear_vec, transpose_transpose]
 
 /-- The lattice `bσ(Λ')` is contained in `Λ` exactly when `x ↦ b σ(x)` maps `Λ'` to `Λ`. -/
 theorem wittFrobeniusTwist_le_iff [FaithfulSMul (𝕎 k) (Localization.Away (p : 𝕎 k))] {r : ℕ}
