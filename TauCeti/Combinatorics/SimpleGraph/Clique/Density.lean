@@ -36,6 +36,7 @@ variable {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] {s : Finset V}
 
 /-- A finset is a clique exactly when its ordered adjacent pairs are all the ordered pairs of
 distinct elements. -/
+@[simp]
 theorem interedges_self_eq_offDiag_iff :
     G.interedges s s = s.offDiag ↔ G.IsClique s := by
   simp only [Finset.ext_iff, Prod.forall, mk_mem_interedges_iff, mem_offDiag, isClique_iff,
@@ -44,6 +45,7 @@ theorem interedges_self_eq_offDiag_iff :
     fun h a b ↦ ⟨fun ⟨ha, hb, hab⟩ ↦ ⟨ha, hb, hab.ne⟩, fun ⟨ha, hb, hab⟩ ↦ ⟨ha, hb, h ha hb hab⟩⟩⟩
 
 /-- A finset is independent exactly when it has no ordered adjacent pairs. -/
+@[simp]
 theorem interedges_self_eq_empty_iff :
     G.interedges s s = ∅ ↔ G.IsIndepSet s := by
   simp only [Finset.eq_empty_iff_forall_notMem, Prod.forall, mk_mem_interedges_iff,

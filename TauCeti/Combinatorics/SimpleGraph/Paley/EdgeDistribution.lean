@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Density
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ExpanderMixing
+import TauCeti.Combinatorics.SimpleGraph.Clique.Density
+import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.Combinatorics.SimpleGraph.Density
+import TauCeti.Combinatorics.SimpleGraph.Paley.Clique
 import TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum
 import TauCeti.Data.Nat.Cast.Field
 
@@ -38,11 +43,22 @@ The hypothesis `q ≡ 1 (mod 4)` is needed: for any other odd `q` the Paley grap
 over `𝔽₇` with `S = T = 𝔽₇` one has `e(S, T) = 42`, while `|42 - 49/2| = 35/2` exceeds
 `(√7 + 2) · 7/2`.
 
+Some edge counts are exact. All of `F` spans `q (q - 1) / 2` ordered adjacent pairs, with
+discrepancy `q / 2`, and a subfield with `k` elements over which `F` has even degree is a clique, so
+it spans `k (k - 1)`. When `q = m²`, an independent set with `m` elements attains the sharper bound.
+
 ## Main results
 
 * `TauCeti.abs_card_interedges_paleyGraph_sub_le'`: the expander mixing lemma for the Paley
   graph, `|e(S, T) - (q - 1) s t / (2 q)| ≤ (√q + 1)/2 · √(s t (1 - s/q) (1 - t/q))`.
 * `TauCeti.abs_card_interedges_paleyGraph_sub_le`: `|e(S, T) - s t / 2| ≤ (√q + 2) √(s t) / 2`.
+* `TauCeti.card_interedges_paleyGraph_univ_univ` and
+  `TauCeti.abs_card_interedges_paleyGraph_univ_univ_sub`: `e(F, F) = q (q - 1) / 2`, and
+  `|e(F, F) - q² / 2| = q / 2`.
+* `TauCeti.card_interedges_paleyGraph_image_algebraMap`: a subfield with `k` elements over which `F`
+  has even degree spans `k (k - 1)` ordered adjacent pairs.
+* `TauCeti.abs_card_interedges_paleyGraph_sub_eq_of_isIndepSet`: for `q = m²`, an independent set
+  with `m` elements attains the bound `TauCeti.abs_card_interedges_paleyGraph_sub_le'`.
 
 ## References
 
@@ -113,5 +129,63 @@ theorem abs_card_interedges_paleyGraph_sub_le (hF : Nat.card F % 4 = 1) (S T : F
   have hst : 0 ≤ s * t / (2 * q) := by positivity
   rw [abs_le] at h ⊢
   constructor <;> linarith [h.1, h.2]
+
+/-! ### Exact edge counts -/
+
+/-- **The edge count of the Paley graph.** For a finite field with `q ≡ 1 (mod 4)` elements there
+are `q (q - 1) / 2` ordered adjacent pairs of vertices. -/
+theorem card_interedges_paleyGraph_univ_univ {F : Type*} [Field F] [Fintype F] [DecidableEq F]
+    (hF : Nat.card F % 4 = 1) :
+    #((paleyGraph F).interedges univ univ) = Nat.card F * ((Nat.card F - 1) / 2) := by
+  -- `paleyGraph_isSRGWith` is stated for the instance `Fintype.ofFinite F`.
+  have h := @paleyGraph_isSRGWith F _ _ _ hF
+  rw [Subsingleton.elim (Fintype.ofFinite F) ‹Fintype F›] at h
+  rw [card_interedges_univ_univ, h.regular.two_mul_card_edgeFinset, Nat.card_eq_fintype_card]
+
+/-- For a finite field with `q ≡ 1 (mod 4)` elements, the number of ordered adjacent pairs of
+vertices of the Paley graph differs from `q² / 2` by `q / 2`. -/
+theorem abs_card_interedges_paleyGraph_univ_univ_sub {F : Type*} [Field F] [Fintype F]
+    [DecidableEq F] (hF : Nat.card F % 4 = 1) :
+    |(#((paleyGraph F).interedges univ univ) : ℝ) - Nat.card F * Nat.card F / 2| =
+      Nat.card F / 2 := by
+  have h : (#((paleyGraph F).interedges univ univ) : ℝ) - Nat.card F * Nat.card F / 2 =
+      -(Nat.card F / 2) := by
+    rw [card_interedges_paleyGraph_univ_univ hF, Nat.cast_mul, Nat.cast_sub_one_div_two (by omega)]
+    ring
+  rw [h, abs_neg, abs_of_nonneg (by positivity)]
+
+/-- **The edge count of a subfield.** If `F / K` is an extension of finite fields of even degree and
+`K` has `k` elements, the image of `K` spans `k (k - 1)` ordered adjacent pairs in the Paley graph
+of `F`. -/
+theorem card_interedges_paleyGraph_image_algebraMap {K : Type*} [Field K] [Fintype K] [Algebra K F]
+    (h : Even (Module.finrank K F)) :
+    #((paleyGraph F).interedges (univ.image (algebraMap K F)) (univ.image (algebraMap K F))) =
+      Fintype.card K * (Fintype.card K - 1) := by
+  have hK : (paleyGraph F).IsClique (univ.image (algebraMap K F)) := by
+    simpa using isClique_paleyGraph_range_algebraMap h
+  rw [hK.card_interedges_self, card_image_of_injective _ (algebraMap K F).injective, card_univ]
+
+/-- **Independent sets of maximal size attain the expander mixing bound.** If `F` has `q = m²`
+elements and `S` is an independent set of the Paley graph with `m` elements, then
+`abs_card_interedges_paleyGraph_sub_le'` is an equality for `S = T`. Both sides are
+`(q - 1) / 2`. -/
+theorem abs_card_interedges_paleyGraph_sub_eq_of_isIndepSet {S : Finset F}
+    (hS : (paleyGraph F).IsIndepSet S) (hq : Nat.card F = #S ^ 2) :
+    |(#((paleyGraph F).interedges S S) : ℝ) - ((Nat.card F : ℝ) - 1) / 2 * #S * #S / Nat.card F| =
+      (√(Nat.card F) + 1) / 2 * √(#S * #S * (1 - #S / Nat.card F) * (1 - #S / Nat.card F)) := by
+  have hm : (1 : ℝ) ≤ #S := by
+    have : 0 < #S ^ 2 := hq ▸ Nat.card_pos
+    exact_mod_cast Nat.pos_of_ne_zero (by rintro h; simp [h] at this)
+  have he : #((paleyGraph F).interedges S S) = 0 := by simpa using hS
+  have hq' : (Nat.card F : ℝ) = #S ^ 2 := by exact_mod_cast hq
+  rw [he, hq', Nat.cast_zero, zero_sub, abs_neg]
+  set m : ℝ := (#S : ℝ)
+  have hcentre : (m ^ 2 - 1) / 2 * m * m / m ^ 2 = (m ^ 2 - 1) / 2 := by field_simp
+  have hradicand : m * m * (1 - m / m ^ 2) * (1 - m / m ^ 2) = (m - 1) ^ 2 := by field_simp
+  have hsqrt_q : √(m ^ 2) = m := Real.sqrt_sq (by linarith)
+  have hsqrt_radicand : √((m - 1) ^ 2) = m - 1 := Real.sqrt_sq (by linarith)
+  have hnonneg : 0 ≤ (m ^ 2 - 1) / 2 := by nlinarith
+  rw [hcentre, hradicand, hsqrt_q, hsqrt_radicand, abs_of_nonneg hnonneg]
+  ring
 
 end TauCeti

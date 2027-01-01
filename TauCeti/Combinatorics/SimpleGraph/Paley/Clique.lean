@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
-import Mathlib.FieldTheory.Finite.GaloisField
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.Clique.Transitive
 import TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum
@@ -112,10 +111,15 @@ theorem isClique_paleyGraph_range_algebraMap {K : Type*} [Field K] [Algebra K F]
   exact paleyGraph_adj.2 ⟨hab, .inl (map_sub (algebraMap K F) a b ▸
     FiniteField.isSquare_algebraMap_iff.2 (.inr h))⟩
 
+omit [Finite F] in
 /-- In a finite field with `q = m²` elements, the Paley graph has a clique with `m` elements,
-namely the subfield over which `F` has degree `2`. -/
+namely the subfield over which `F` has degree `2`. For infinite `F` the hypothesis reads `m = 0`,
+and the empty set is such a clique. -/
 private theorem exists_isClique_paleyGraph_card_eq {m : ℕ} (hm : m ^ 2 = Nat.card F) :
     ∃ s : Finset F, (paleyGraph F).IsClique (s : Set F) ∧ #s = m := by
+  cases finite_or_infinite F
+  swap
+  · exact ⟨∅, by simp, by simpa [eq_comm] using hm⟩
   have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F (ringChar F)⟩
   let := ZMod.algebra F (ringChar F)
   have hf := FiniteField.pow_finrank_eq_natCard (ringChar F) F
@@ -138,12 +142,14 @@ private theorem exists_isClique_paleyGraph_card_eq {m : ℕ} (hm : m ^ 2 = Nat.c
   · simpa using isClique_paleyGraph_range_algebraMap (F := F) (h2 ▸ even_two)
   · rw [card_map, card_univ, ← Nat.card_eq_fintype_card, GaloisField.card _ _ hk0]
 
+omit [Finite F] in
 /-- **Square orders.** For a finite field with `q ≡ 1 (mod 4)` elements and `q = m²`, the
 independence number and the clique number of the Paley graph are both `m`: the subfield with `m`
 elements is a clique, and the square-root bound is attained. -/
 theorem indepNum_eq_and_cliqueNum_eq_of_sq (hF : Nat.card F % 4 = 1) {m : ℕ}
     (hm : m ^ 2 = Nat.card F) :
     (paleyGraph F).indepNum = m ∧ (paleyGraph F).cliqueNum = m := by
+  have : Finite F := Nat.finite_of_card_ne_zero (by omega)
   rw [← cliqueNum_paleyGraph_eq_indepNum hF, and_self]
   refine le_antisymm ?_ ?_
   · have h := (indepNum_le_sqrt_and_cliqueNum_le_sqrt hF).2
