@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.ShotNoise.Basic
+import TauCeti.MeasureTheory.Integral.Exp.SubOne
 import TauCeti.Probability.PointProcess.Poisson.Cumulants
 import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
 
@@ -63,21 +64,23 @@ theorem iteratedDeriv_cgf_markedShotNoise (h : IsPoissonRandomMeasure P N (r •
     (t : ℝ) {n : ℕ} (hn : n ≠ 0) (θ : ℝ) :
     iteratedDeriv n (cgf (markedShotNoise g N t) P) θ =
       r * ∫ p, g p ^ n * exp (θ * g p) ∂(volume.prod ν) := by
-  have hT := measurePreserving_sub_left_mark ν t
-  have hf := (hT.integrable_comp_of_integrable hg).smul_measure_nnreal (c := r)
-  have hb := Measure.ae_smul_measure (hT.quasiMeasurePreserving.ae hC) r
-  rw [Function.comp_def] at hf
-  rw [markedShotNoise_def, h.iteratedDeriv_cgf_integral hf hb hn,
-    integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
-  exact congrArg ((r : ℝ) * ·) (hT.hasLaw.integral_comp
-    ((by fun_prop : Continuous fun y : ℝ ↦ y ^ n * exp (θ * y)).comp_aestronglyMeasurable hg.1))
+  rw [funext (h.cgf_markedShotNoise hg hC t), iteratedDeriv_const_mul_field,
+    hg.iteratedDeriv_integral_exp_mul_sub_one hC hn]
 
-/-- Campbell's formula for the cumulant of any positive order of marked Poisson shot noise. -/
+/-- Campbell's cumulant formula for marked Poisson shot noise. At order zero both sides
+vanish since the time-mark measure has zero or infinite mass and the integral is totalized. -/
 theorem iteratedDeriv_cgf_markedShotNoise_zero (h : IsPoissonRandomMeasure P N (r • volume.prod ν))
     (hg : Integrable g (volume.prod ν)) (hC : ∀ᵐ p ∂volume.prod ν, |g p| ≤ C)
-    (t : ℝ) {n : ℕ} (hn : n ≠ 0) :
+    (t : ℝ) (n : ℕ) :
     iteratedDeriv n (cgf (markedShotNoise g N t) P) 0 =
       r * ∫ p, g p ^ n ∂(volume.prod ν) := by
-  simpa using h.iteratedDeriv_cgf_markedShotNoise hg hC t hn 0
+  by_cases hn : n = 0
+  · rw [hn, iteratedDeriv_zero, h.cgf_markedShotNoise hg hC]
+    simp only [zero_mul, exp_zero, sub_self, integral_zero, mul_zero, pow_zero, integral_const]
+    by_cases hν : SFinite ν
+    · rw [← Set.univ_prod_univ, measureReal_prod_prod]
+      simp [measureReal_def]
+    · simp [Measure.prod_eq_zero_of_not_sfinite hν]
+  · simpa using h.iteratedDeriv_cgf_markedShotNoise hg hC t hn 0
 
 end TauCeti.Probability.IsPoissonRandomMeasure
