@@ -511,7 +511,7 @@ theorem toContinuousLinearMap_schattenClassCongr (V : F ≃ₗᵢ[𝕜] F') (W :
 
 /-- The inverse of `X ↦ V X W⁻¹` is `Y ↦ V⁻¹ Y W`. -/
 @[simp]
-theorem symm_schattenClassCongr (V : F ≃ₗᵢ[𝕜] F') (W : E ≃ₗᵢ[𝕜] E') :
+theorem schattenClassCongr_symm (V : F ≃ₗᵢ[𝕜] F') (W : E ≃ₗᵢ[𝕜] E') :
     (V.schattenClassCongr W).symm = V.symm.schattenClassCongr (p := p) W.symm :=
   LinearIsometryEquiv.ext fun _ ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <|
     OperatorGauge.Carrier.ext <| by ext; simp

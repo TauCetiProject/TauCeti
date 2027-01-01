@@ -426,6 +426,13 @@ theorem trace_conjContinuousAlgEquiv (e : E ≃L[𝕜] F) (T : E →L[𝕜] E) :
         (e.symm : F →L[𝕜] E).comp_comp_mem_traceClass h (e : E →L[𝕜] F)
     rw [trace_of_notMem hT, trace_of_notMem hT']
 
+/-- The simp-normal form of `ContinuousLinearMap.trace_conjContinuousAlgEquiv`:
+`Tr (e T e⁻¹) = Tr T` for a continuous linear equivalence `e`. -/
+@[simp]
+theorem trace_comp_comp_symm (e : E ≃L[𝕜] F) (T : E →L[𝕜] E) :
+    ((e : E →L[𝕜] F) ∘L T ∘L (e.symm : F →L[𝕜] E)).trace = T.trace := by
+  rw [← ContinuousLinearEquiv.conjContinuousAlgEquiv_apply, trace_conjContinuousAlgEquiv]
+
 /-! ### Finite dimension -/
 
 /-- **The trace in finite dimension.** On a finite-dimensional space every operator is trace

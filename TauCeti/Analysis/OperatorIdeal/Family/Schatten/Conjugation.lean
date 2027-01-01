@@ -73,21 +73,11 @@ variable {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] [CompleteSpace E']
   [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F'] [CompleteSpace F']
 
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- A linear isometric equivalence has operator norm at most one. -/
-private theorem nnnorm_coe_le_one (U : E ≃ₗᵢ[𝕜] F) : ‖(U : E →L[𝕜] F)‖₊ ≤ 1 := by
-  rw [← toContinuousLinearMap_toLinearIsometry, ← NNReal.coe_le_coe, coe_nnNorm,
-    NNReal.coe_one]
-  exact U.toLinearIsometry.norm_toContinuousLinearMap_le
-
 /-- **Conjugation preserves the trace**: `Tr (V X V⁻¹) = Tr X`. -/
 theorem trace_toContinuousLinearMap_schattenClassCongr (V : E ≃ₗᵢ[𝕜] F)
     (X : SchattenClass 𝕜 p E E) :
     (V.schattenClassCongr V X).toContinuousLinearMap.trace = X.toContinuousLinearMap.trace := by
-  simpa only [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply,
-    ← LinearIsometryEquiv.toContinuousLinearEquiv_symm, toContinuousLinearMap_schattenClassCongr]
-    using ContinuousLinearMap.trace_conjContinuousAlgEquiv V.toContinuousLinearEquiv
-      X.toContinuousLinearMap
+  simp
 
 /-! ### Continuity in the ideal norm -/
 
@@ -102,7 +92,13 @@ theorem tendsto_schattenClassCongr_apply {ι : Type*} {l : Filter ι} {V : ι �
   rw [tendsto_iff_tendsto_schattenGauge_sub]
   simpa only [toContinuousLinearMap_schattenClassCongr] using
     tendsto_schattenGauge_comp_comp_sub_comp_comp p (by simpa using X.gauge_lt_top)
-      (fun i ↦ nnnorm_coe_le_one (V i)) (fun i ↦ nnnorm_coe_le_one (W i).symm)
+      (C := 1) (D := 1)
+      (fun i ↦ by
+        rw [← toContinuousLinearMap_toLinearIsometry]
+        exact mod_cast (V i).toLinearIsometry.norm_toContinuousLinearMap_le)
+      (fun i ↦ by
+        rw [← toContinuousLinearMap_toLinearIsometry]
+        exact mod_cast (W i).symm.toLinearIsometry.norm_toContinuousLinearMap_le)
       (fun y ↦ by simpa using hV y) fun x ↦ by simpa [adjoint_eq_symm] using hW x
 
 /-- **Norm-continuous orbits.** If `a ↦ V a` and `a ↦ W a` are strongly continuous, then for
