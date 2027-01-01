@@ -427,7 +427,8 @@ theorem secondPageXZeroOneEquiv_torusToSecondPage (a b : Fˣ) :
       map_mkH1OfIsTrivial, Representation.IsIntertwiningMap.toRes_hom_apply]
     simp
   rw [secondPageXZeroOneEquiv, AddEquiv.trans_apply, h,
-    groupHomology.mkH1OfIsTrivial_apply, Group.IsAbelianization.h1AddEquiv_H1π_single, zpow_one, MonoidHom.id_apply]
+    groupHomology.mkH1OfIsTrivial_apply,
+    Group.IsAbelianization.h1AddEquiv_H1π_single, zpow_one, MonoidHom.id_apply]
 
 /-- **The integral term `E²_(0,2)`.** For infinite `F`, it is
 `⋀²Fˣ × (Fˣ ⊗ Fˣ) / ⟨a ⊗ b + b ⊗ a⟩`. On classes coming from the torus the isomorphism is

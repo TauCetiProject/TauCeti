@@ -281,17 +281,24 @@ theorem _root_.MulEquiv.subsingleton_groupHomology (e : G ≃* H) {n : ℕ}
 /-- **Naturality of `Group.IsAbelianization.h1AddEquiv`**: for abelianizations `f : G →* A` and
 `g : H →* B`, the map `H₁(G, ℤ) → H₁(H, ℤ)` induced by `φ : G →* H` is the map `A → B` induced by
 `φ`. -/
-theorem _root_.Group.IsAbelianization.h1AddEquiv_map {G H A B : Type} [Group G] [Group H] [Group A]
-    [Group B] {f : G →* A} {g : H →* B} (hf : Group.IsAbelianization f)
+@[simp]
+theorem _root_.Group.IsAbelianization.h1AddEquiv_map {G H : Type} {A B : Type*} [Group G] [Group H]
+    [Group A] [Group B] {f : G →* A} {g : H →* B} (hf : Group.IsAbelianization f)
     (hg : Group.IsAbelianization g) (φ : G →* H) (y : H1 (Rep.trivial ℤ G ℤ)) :
     hg.h1AddEquiv (map φ (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ φ).toRes 1 y) =
       (hf.map hg φ).toAdditive (hf.h1AddEquiv y) := by
   obtain ⟨a, rfl⟩ := hf.h1AddEquiv.symm.surjective y
   obtain ⟨x, hx⟩ := hf.surjective a.toMul
-  rw [← ofMul_toMul a, ← hx, AddEquiv.apply_symm_apply, hf.h1AddEquiv_symm_ofMul,
-    ← mkH1OfIsTrivial_apply, map_mkH1OfIsTrivial, Representation.IsIntertwiningMap.toRes_hom_apply,
-    MonoidHom.toAdditive_apply_apply, toMul_ofMul, Group.Abelianization.map_of,
-    mkH1OfIsTrivial_apply, hg.h1AddEquiv_H1π_single]
+  obtain rfl : Additive.ofMul (f x) = a := congrArg Additive.ofMul hx
+  -- the class of `[x]` goes to the class of `[φ x]`
+  have h : map φ (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ φ).toRes 1
+      (hf.h1AddEquiv.symm (Additive.ofMul (f x))) =
+        hg.h1AddEquiv.symm (Additive.ofMul (g (φ x))) := by
+    rw [hf.h1AddEquiv_symm_ofMul, hg.h1AddEquiv_symm_ofMul, ← mkH1OfIsTrivial_apply,
+      ← mkH1OfIsTrivial_apply, map_mkH1OfIsTrivial,
+      Representation.IsIntertwiningMap.toRes_hom_apply]
+    simp
+  rw [h, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
   simp
 
 end IsTrivial
