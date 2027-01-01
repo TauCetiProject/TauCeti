@@ -24,9 +24,10 @@ coprime sequence `b`, since each prime divides exactly one `b m`.
 
 For `a : ℤ` with `-a` not a square, the critical orbit `x n = f^[n] 0` of `f t = t ^ 2 + a` has
 nonzero terms and is rigidly divisible: if `m` is the least index with `p ∣ x m` and `e` is the
-exponent of `p` in `x m`, then `x (m + j) ≡ x j` modulo `p ^ (e + 1)` for `j ≥ 1`. Hence the
-terms of the orbit are products over divisors of pairwise coprime integers, which are the Möbius
-quotients `∏ d ∣ n, x (n / d) ^ μ d` of the orbit.
+exponent of `p` in `x m`, then `x (m + j) ≡ x j` modulo `p ^ (e + 1)` for `j ≥ 1`. Stoll's
+adjusted critical orbit `c` is `c 1 = -a` and `c n = x n` for `n ≠ 1`; it has the same absolute
+values as `x`. Hence the terms of `c` are products over divisors of pairwise coprime integers,
+which are the Möbius quotients `∏ d ∣ n, c (n / d) ^ μ d` of `c`.
 
 ## Main results
 
@@ -36,9 +37,12 @@ quotients `∏ d ∣ n, x (n / d) ^ μ d` of the orbit.
 * `TauCeti.exists_padicValInt_iterate_sq_add_eq_ite`,
   `TauCeti.exists_factorization_natAbs_iterate_sq_add_eq_ite`: the valuations along the orbit.
 * `TauCeti.exists_prod_divisors_eq_of_prod_divisors_eq_natAbs`: restoring the signs.
-* `TauCeti.exists_prod_divisors_eq_iterate_sq_add_isCoprime`: Stoll's lemma.
+* `TauCeti.exists_padicValInt_ite_neg_iterate_sq_add_eq_ite`: the valuations along Stoll's
+  adjusted critical orbit.
+* `TauCeti.exists_prod_divisors_eq_iterate_sq_add_isCoprime`: Stoll's lemma, for Stoll's adjusted
+  critical orbit (`c 1 = -a`).
 * `TauCeti.cast_eq_prod_pow_moebius_of_prod_divisors_eq_iterate_sq_add`: such factors are the
-  Möbius quotients of the orbit.
+  Möbius quotients of Stoll's adjusted critical orbit.
 
 ## References
 
@@ -282,17 +286,60 @@ theorem exists_prod_divisors_eq_of_prod_divisors_eq_natAbs {x : ℕ → ℤ}
       rw [hbB k hk, hB]) n hn
   exact_mod_cast h
 
-/-- **Stoll's lemma.** If `-a` is not a square, the terms of the critical orbit of `t ^ 2 + a`
-are products over divisors of pairwise coprime integers. -/
+/-- The adjusted critical orbit of `t ^ 2 + a`, with first term `-a`, has the same absolute
+values as the critical orbit. -/
+theorem natAbs_ite_neg_iterate_sq_add (a : ℤ) (n : ℕ) :
+    (if n = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[n] 0).natAbs =
+      ((fun t : ℤ ↦ t ^ 2 + a)^[n] 0).natAbs := by
+  split_ifs with h
+  · subst h
+    simp
+  · rfl
+
+/-- Let `c 1 = -a` and `c n = (t ↦ t ^ 2 + a)^[n] 0` for `n ≠ 1`. A prime `p` dividing some
+`c n`, `n ≥ 1`, has an index `m ≥ 1` such that, for `n ≥ 1`, the `p`-adic valuation of `c n` is
+that of `c m` when `m ∣ n`, and `0` otherwise. -/
+theorem exists_padicValInt_ite_neg_iterate_sq_add_eq_ite {a : ℤ} {p : ℕ} (hp : p.Prime)
+    (hdvd : ∃ n, 0 < n ∧ (p : ℤ) ∣ (if n = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[n] 0)) :
+    let c : ℕ → ℤ := fun n ↦ if n = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[n] 0
+    ∃ m, 0 < m ∧ (p : ℤ) ∣ c m ∧
+      ∀ n, 0 < n → padicValInt p (c n) = if m ∣ n then padicValInt p (c m) else 0 := by
+  let x : ℕ → ℤ := fun n ↦ (fun t : ℤ ↦ t ^ 2 + a)^[n] 0
+  let c : ℕ → ℤ := fun n ↦ if n = 1 then -a else x n
+  have habs : ∀ n, (c n).natAbs = (x n).natAbs := natAbs_ite_neg_iterate_sq_add a
+  have hd : ∀ n, (p : ℤ) ∣ c n ↔ (p : ℤ) ∣ x n := fun n ↦ by
+    rw [Int.ofNat_dvd_left, Int.ofNat_dvd_left, habs]
+  have hv : ∀ n, padicValInt p (c n) = padicValInt p (x n) := fun n ↦ by
+    by_cases h : n = 1
+    · subst h
+      simp [c, x, padicValInt]
+    · simp [c, h]
+  obtain ⟨n, hn, hpn⟩ := hdvd
+  obtain ⟨m, hm, hpm, h⟩ := exists_padicValInt_iterate_sq_add_eq_ite hp ⟨n, hn, (hd n).1 hpn⟩
+  refine ⟨m, hm, (hd m).2 hpm, fun k hk ↦ ?_⟩
+  dsimp only
+  rw [hv, hv]
+  exact h k hk
+
+/-- **Stoll's lemma.** Let `c 1 = -a` and `c n = (t ↦ t ^ 2 + a)^[n] 0` for `n ≠ 1`, the adjusted
+critical orbit of `t ^ 2 + a`. If `-a` is not a square, the terms of `c` are products over
+divisors of pairwise coprime integers. -/
 theorem exists_prod_divisors_eq_iterate_sq_add_isCoprime {a : ℤ} (ha : ¬IsSquare (-a)) :
-    ∃ b : ℕ → ℤ, (∀ n, 0 < n → ∏ d ∈ n.divisors, b d = (fun t : ℤ ↦ t ^ 2 + a)^[n] 0) ∧
+    ∃ b : ℕ → ℤ, (∀ n, 0 < n → ∏ d ∈ n.divisors, b d =
+      if n = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[n] 0) ∧
       ∀ m n, m ≠ n → IsCoprime (b m) (b n) := by
   obtain ⟨bN, hprod, hcop⟩ := exists_prod_divisors_eq_coprime_of_rigid
     (c := fun n ↦ ((fun t : ℤ ↦ t ^ 2 + a)^[n] 0).natAbs)
     (fun n hn ↦ Int.natAbs_ne_zero.2 (iterate_sq_add_ne_zero ha hn))
     (fun _ hp h ↦ exists_factorization_natAbs_iterate_sq_add_eq_ite ha hp h)
+  have habs : ∀ n, (if n = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[n] 0).natAbs =
+      ((fun t : ℤ ↦ t ^ 2 + a)^[n] 0).natAbs := natAbs_ite_neg_iterate_sq_add a
   obtain ⟨b, hnat, hb⟩ := exists_prod_divisors_eq_of_prod_divisors_eq_natAbs
-    (fun n hn ↦ iterate_sq_add_ne_zero ha hn) hprod
+    (x := fun n ↦ if n = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[n] 0)
+    (fun n hn ↦ Int.natAbs_ne_zero.1 (by
+      rw [habs]
+      exact Int.natAbs_ne_zero.2 (iterate_sq_add_ne_zero ha hn)))
+    (fun n hn ↦ (hprod n hn).trans (habs n).symm)
   refine ⟨b, hb, fun m n hmn ↦ ?_⟩
   rw [Int.isCoprime_iff_gcd_eq_one]
   -- `Int.gcd` is the `Nat.gcd` of the absolute values
@@ -300,20 +347,27 @@ theorem exists_prod_divisors_eq_iterate_sq_add_isCoprime {a : ℤ} (ha : ¬IsSqu
   rw [hnat, hnat]
   exact hcop m n hmn
 
-/-- A sequence whose products over divisors are the terms of the critical orbit of `t ^ 2 + a`,
-for `-a` not a square, is the sequence of Möbius quotients of the orbit. -/
+/-- Let `c 1 = -a` and `c n = (t ↦ t ^ 2 + a)^[n] 0` for `n ≠ 1`, the adjusted critical orbit of
+`t ^ 2 + a`. If `-a` is not a square, a sequence whose products over divisors are the terms of
+`c` is the sequence of Möbius quotients of `c`. -/
 theorem cast_eq_prod_pow_moebius_of_prod_divisors_eq_iterate_sq_add {a : ℤ}
     (ha : ¬IsSquare (-a)) {b : ℕ → ℤ}
-    (hb : ∀ n, 0 < n → ∏ d ∈ n.divisors, b d = (fun t : ℤ ↦ t ^ 2 + a)^[n] 0) {n : ℕ}
+    (hb : ∀ n, 0 < n → ∏ d ∈ n.divisors, b d =
+      if n = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[n] 0) {n : ℕ}
     (hn : 0 < n) :
     (b n : ℚ) = ∏ d ∈ n.divisorsAntidiagonal,
-      (((fun t : ℤ ↦ t ^ 2 + a)^[d.2] 0 : ℤ) : ℚ) ^ μ d.1 := by
-  have hb0 : ∀ k, 0 < k → b k ≠ 0 := fun k hk h ↦ iterate_sq_add_ne_zero ha hk
+      ((if d.2 = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[d.2] 0 : ℤ) : ℚ) ^ μ d.1 := by
+  have hc0 : ∀ k, 0 < k → (if k = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[k] 0) ≠ 0 := by
+    intro k hk
+    rw [← Int.natAbs_ne_zero, natAbs_ite_neg_iterate_sq_add, Int.natAbs_ne_zero]
+    exact iterate_sq_add_ne_zero ha hk
+  have hb0 : ∀ k, 0 < k → b k ≠ 0 := fun k hk h ↦ hc0 k hk
     (by rw [← hb k hk]; exact Finset.prod_eq_zero (Nat.mem_divisors_self k hk.ne') h)
   exact ((ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq_of_ne_zero
-    (f := fun k ↦ (b k : ℚ)) (g := fun k ↦ (((fun t : ℤ ↦ t ^ 2 + a)^[k] 0 : ℤ) : ℚ))
+    (f := fun k ↦ (b k : ℚ))
+    (g := fun k ↦ ((if k = 1 then -a else (fun t : ℤ ↦ t ^ 2 + a)^[k] 0 : ℤ) : ℚ))
     (fun k hk ↦ by exact_mod_cast hb0 k hk)
-    (fun k hk ↦ by exact_mod_cast iterate_sq_add_ne_zero ha hk)).1
+    (fun k hk ↦ by exact_mod_cast hc0 k hk)).1
     (fun k hk ↦ by exact_mod_cast hb k hk) n hn).symm
 
 end TauCeti
