@@ -19,8 +19,8 @@ import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # Binomial coefficients and inverse factorials
@@ -155,15 +155,18 @@ theorem cast_centralBinom_succ {K : Type*} [DivisionSemiring K] [CharZero K] (n 
 /-- The ratio recurrence of the normalized central binomial coefficients:
 `2 (n + 1) · C(2n + 2, n + 1) / 4 ^ (n + 1) = (2n + 1) · C(2n, n) / 4 ^ n`. -/
 theorem two_mul_succ_mul_centralBinom_succ_div_four_pow_succ
-    {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    {K : Type*} [DivisionSemiring K] [NeZero (2 : K)] (n : ℕ) :
     2 * ((n : K) + 1) * ((n + 1).centralBinom / 4 ^ (n + 1)) =
       (2 * n + 1) * (n.centralBinom / 4 ^ n) := by
-  have h : ((n : K) + 1) * ((n + 1).centralBinom : K) =
-      2 * (2 * n + 1) * (n.centralBinom : K) := by
-    exact_mod_cast Nat.succ_mul_centralBinom_succ n
-  rw [pow_succ]
-  field_simp
-  linear_combination 2 * h
+  have h4 : (4 : K) ≠ 0 := mt TauCeti.four_eq_zero_iff_two_eq_zero.1 two_ne_zero
+  have h : 2 * (n + 1) * (n + 1).centralBinom = ((2 * n + 1) * n.centralBinom) * 4 := by
+    rw [mul_assoc 2, Nat.succ_mul_centralBinom_succ n]
+    ring
+  have hK : 2 * ((n : K) + 1) * ((n + 1).centralBinom : K) =
+      ((2 * n + 1) * (n.centralBinom : K)) * 4 := by
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat] using
+      congrArg (Nat.cast : ℕ → K) h
+  rw [← mul_div_assoc, ← mul_div_assoc, hK, pow_succ, mul_div_mul_right _ _ h4]
 
 /-- The coefficients of the Cauchy product of the exponential series with the series
 `∑ (n + 1)!⁻¹ (-x)ⁿ`: `∑_{i + j = n} (i!)⁻¹ ((j + 1)!)⁻¹ (-1)ʲ = ((n + 1)!)⁻¹`, in a division ring
