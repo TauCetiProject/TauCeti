@@ -152,8 +152,8 @@ instance isFiniteMeasure_comap_subtypeVal {s : Set α} [CompactSpace s] :
     exact (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top)⟩
 
 /-- Let `f : α → β` intertwine `e : α → α` with a map `φ : β → β` that preserves `μ`, in the sense
-that `f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)` for every set `s`. Then `e` preserves the pullback of `μ` along
-`f`. No hypothesis on `f` is needed for the pullback to be defined: otherwise it is the zero
+that `f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)` for every set `s`. Then `e` preserves the pullback of `μ`
+along `f`. No hypothesis on `f` is needed for the pullback to be defined: otherwise it is the zero
 measure. -/
 theorem map_comap_eq_self_of_image_preimage {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure β} {f : α → β} {e : α → α} {φ : β → β} (he : Measurable e) (hφ : Measurable φ)

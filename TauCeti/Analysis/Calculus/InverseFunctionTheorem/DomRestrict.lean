@@ -38,8 +38,9 @@ and is the identity on a neighbourhood of the points of `S` outside `s`, then `i
 `f'` at `x`, has strict derivative `f'⁻¹` at `f x` (`HasStrictFDerivAt.hasStrictFDerivAt_invFunOn`).
 
 The same applies to a map between spaces `X` and `Y` that are embedded in `E` and `F`, the first one
-openly, such as groups of units: if it is given in these coordinates by a map with invertible strict derivatives,
-it is a local homeomorphism (`Topology.IsOpenEmbedding.isLocalHomeomorph_of_hasStrictFDerivAt`).
+openly, such as groups of units: if it is given in these coordinates by a map with invertible strict
+derivatives, it is a local homeomorphism
+(`Topology.IsOpenEmbedding.isLocalHomeomorph_of_hasStrictFDerivAt`).
 -/
 
 public section
@@ -80,8 +81,8 @@ theorem HasStrictFDerivAt.hasStrictFDerivAt_invFunOn {f : E → F} {f' : E ≃L[
   hf.to_local_left_inverse (eventually_of_mem hs fun _ hy ↦ hinj.leftInvOn_invFunOn hy)
 
 /-- A map `Φ : X → Y` that is given by `f`, in the coordinates of an open embedding `ι : X → E` and
-an embedding `κ : Y → F`, is a local homeomorphism if `f` has an invertible strict derivative at every point of
-the range of `ι`. -/
+an embedding `κ : Y → F`, is a local homeomorphism if `f` has an invertible strict derivative at
+every point of the range of `ι`. -/
 theorem Topology.IsOpenEmbedding.isLocalHomeomorph_of_hasStrictFDerivAt {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {ι : X → E} {κ : Y → F} (hι : IsOpenEmbedding ι)
     (hκ : IsEmbedding κ) {Φ : X → Y} {f : E → F} {f' : X → E ≃L[𝕜] F}
