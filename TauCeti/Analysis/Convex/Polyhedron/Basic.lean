@@ -43,6 +43,8 @@ polyhedron is assembled.
 * `TauCeti.convex_setOf_mem_and_forall_le` and `TauCeti.convex_setOf_forall_le`: the points of an
   affine subspace, or of the whole space, that satisfy a family of affine inequalities form a
   convex set, also for an infinite family.
+* `TauCeti.isConvexPolyhedron_setOf_apply_eq`: the level set of a continuous affine functional
+  is a convex polyhedron.
 * `TauCeti.IsConvexPolyhedron.isClosed` and `TauCeti.IsConvexPolyhedron.convex`: a convex
   polyhedron is closed and convex, which is what its name claims.
 * `TauCeti.IsConvexPolyhedron.inter`: an intersection of two convex polyhedra is one.

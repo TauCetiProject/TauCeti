@@ -34,7 +34,9 @@ convex polyhedra. A polytope has finitely many vertices and is their convex hull
 extreme subset, in particular every face, is the polytope spanned by the vertices it contains. In
 a finite-dimensional space the polytopes are the bounded convex polyhedra, so the face theory of
 polyhedra applies to them; in particular a vertex is the same thing as a face with one point
-(`TauCeti.IsConvexPolyhedron.exposedPoints_eq_extremePoints`).
+(`TauCeti.IsConvexPolyhedron.exposedPoints_eq_extremePoints`). Convex polytopes are closed
+under intersection with convex polyhedra; in particular, the intersection of a convex polytope
+with a hyperplane is again a convex polytope.
 
 Mathlib's `Convexity.IsPolytope` is the corresponding notion in an abstract convex space. A module
 does not carry a canonical convex-space structure as an instance, and Mathlib's theory of extreme
@@ -52,6 +54,10 @@ is stated with the latter. `Set.isPolytope_iff_isConvexPolytope` says that the t
   extreme subsets, in particular finitely many faces.
 * `Set.IsConvexPolytope.mem_toExposed_of_forall_extremePoints_le`: a functional maximal at a
   point among all vertices is maximal there on the whole polytope.
+* `Set.IsConvexPolytope.inter_isConvexPolyhedron`: the intersection of a convex polytope with a
+  convex polyhedron is a convex polytope.
+* `Set.IsConvexPolytope.inter_hyperplane`: the intersection of a convex polytope with a hyperplane
+  is a convex polytope.
 * `Set.IsConvexPolytope.ncard_extremePoints_eq_two`: a polytope of dimension one has exactly
   two vertices.
 * `Set.IsConvexPolytope.isConvexPolyhedron` and
