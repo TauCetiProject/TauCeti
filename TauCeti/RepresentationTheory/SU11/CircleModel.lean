@@ -447,8 +447,8 @@ private theorem integral_fourier_natCast_circleAct (g : SU11) (n : ℕ) :
     (by fun_prop : Differentiable ℂ fun z : ℂ ↦ z ^ n)).circleAverage_poissonKernel_smul hw
   have hcirc {f : ℂ → ℂ} :
       Real.circleAverage f 0 1 = ∫ θ : 𝕋, f (AddCircle.fourier 1 θ) ∂haarAddCircle := by
-    simpa only [ofReal_one, one_mul, add_zero, AddCircle.fourier_one] using
-      (integral_haarAddCircle_comp_toCircle (T := 2 * π) f 0 1).symm
+    simpa only [AddCircle.fourier_one] using
+      (integral_haarAddCircle_comp_toCircle_zero_one (T := 2 * π) f).symm
   rw [hcirc] at hpoisson
   simp only [← fourier_one_pow_apply, fourier_circleAct]
   rw [← hcirc (f := fun z ↦ diskAct g z ^ n), hpow.circleAverage, ← hpoisson]

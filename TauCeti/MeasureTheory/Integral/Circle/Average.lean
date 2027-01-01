@@ -25,6 +25,8 @@ over whose concentric circles `f` is continuous. When `f` has interior singulari
 
 `CircleIntegrable.ofReal` casts circle-integrable real data to an `RCLike` field, the step that
 feeds real boundary data into complex-valued circle integrals such as the Herglotz–Riesz integral.
+`ContinuousOn.circleIntegrable_comp_mul` shows that the dilations `z ↦ f (a * z)`, `‖a‖ ≤ 1`, of a
+function that is continuous on a closed disc centred at zero are circle integrable.
 
 For a real-valued circle-integrable function that is almost everywhere nonnegative on one period,
 `CircleIntegrable.lintegral_ofReal_circleMap` expresses the lower Lebesgue integral over `(0, 2π]`
@@ -67,6 +69,14 @@ theorem CircleIntegrable.lintegral_ofReal_circleMap {f : ℂ → ℝ} {c : ℂ} 
   rw [← ofReal_integral_eq_lintegral_ofReal hint h0,
     ← intervalIntegral.integral_of_le two_pi_pos.le, circleAverage_def, smul_eq_mul,
     ← mul_assoc, mul_inv_cancel₀ two_pi_pos.ne', one_mul]
+
+/-- If `f` is continuous on the closed disc of radius `|R|` centred at zero and `‖a‖ ≤ 1`, then the
+dilation `z ↦ f (a * z)` is circle integrable over the circle of radius `R` centred at zero. -/
+theorem ContinuousOn.circleIntegrable_comp_mul {E : Type*} [NormedAddCommGroup E] {f : ℂ → E}
+    {R : ℝ} (hf : ContinuousOn f (closedBall 0 |R|)) {a : ℂ} (ha : ‖a‖ ≤ 1) :
+    CircleIntegrable (fun z ↦ f (a * z)) 0 R :=
+  (hf.comp (by fun_prop) fun _ hz ↦
+    balanced_closedBall_zero.smul_mem ha (sphere_subset_closedBall hz)).circleIntegrable'
 
 /-- If `f : ℂ → E` is continuous on a set `s` that is a neighbourhood of `sphere c |R|`, then
 `Real.circleAverage f c` is continuous at `R` (including when `f` has singularities inside
