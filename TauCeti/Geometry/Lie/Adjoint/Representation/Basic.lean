@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Continuous.Transport
 public import TauCeti.Topology.Algebra.Lie.Automorphism
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
@@ -33,6 +34,8 @@ then derives joint smoothness of the action by evaluation.
   subgroup of `GL(𝔤)`.
 * `TauCeti.Lie.continuous_det_Ad`: `det (Ad g)` is continuous in `g`.
 * `TauCeti.Lie.det_Ad_pos`: `det (Ad g) > 0` for `g` in a connected subgroup.
+* `TauCeti.Lie.det_tangentAd`: the adjoint actions on the tangent space at the identity and on
+  left-invariant derivations have the same determinant.
 * `TauCeti.Lie.continuous_repr_Ad`: the coordinates of `Ad g Y` in a real basis of the Lie algebra
   are continuous in `g`.
 * `TauCeti.Lie.continuous_continuousAdjointRepresentation_apply`: the joint action, read through
@@ -194,5 +197,15 @@ theorem det_Ad_pos {K : Subgroup G} (hK : IsPreconnected (K : Set G)) {g : G} (h
   obtain ⟨x, -, hx⟩ := hK.intermediate_value hg K.one_mem
     (continuous_det_Ad (I := I)).continuousOn ⟨hle, h1 ▸ zero_le_one⟩
   exact (Ad (I := I) x).toLinearEquiv.isUnit_det'.ne_zero hx
+
+omit [T2Space G] in
+/-- The adjoint actions on the tangent space at the identity and on left-invariant derivations have
+the same determinant. -/
+theorem det_tangentAd (g : G) :
+    LinearMap.det (tangentAd (I := I) g).toLinearEquiv.toLinearMap =
+      LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap :=
+  (LinearMap.det_eq_of_comp_eq (leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))).toLinearEquiv
+    (LinearMap.ext fun D ↦ leftInvariantDerivationLieEquivGroupLieAlgebra_Ad g D)).symm
 
 end TauCeti.Lie

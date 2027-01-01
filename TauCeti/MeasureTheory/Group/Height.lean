@@ -42,8 +42,8 @@ of `H` is summable over `Γ`, the subgroup `A` is central, and some continuous h
 on `Γ` restricts to a proper map on `A`. In the application to automorphic forms
 (`TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_of_memLp`) `G` is the group of adelic
 points of a reductive group over a number field, `Γ` the group of rational points, and the
-homomorphism is given by the idele norms of the rational characters. That it is proper on `A` is a
-hypothesis there.
+homomorphism is the Harish-Chandra map, given by the idele norms of the rational characters. That it
+is proper on `A` is a hypothesis there.
 
 The file also defines the space of measurable functions of moderate growth with respect to `H`.
 

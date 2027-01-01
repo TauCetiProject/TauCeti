@@ -14,7 +14,7 @@ import TauCeti.Geometry.Lie.RealReductive.Unimodular
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.RepresentationTheory.Automorphic.ConvolutionIdentity
-import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
+import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.GroupAction.CommutingAction
 
 /-!
