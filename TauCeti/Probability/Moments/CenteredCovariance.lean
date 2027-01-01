@@ -43,8 +43,13 @@ The covariance identity, positivity, compactness, diagonal sum and trace norm ne
 * `TauCeti.inner_centeredCovariance_eq_covarianceBilin`: the bilinear form of `C` is Mathlib's
   centered covariance form `ProbabilityTheory.covarianceBilin` of the law of `X`;
   `TauCeti.inner_centeredCovariance_id_eq_covarianceBilin` is the case of the identity on `H`.
+* `TauCeti.det_centeredCovariance_id`: the determinant of `C` is that of the covariance matrix in an
+  orthonormal basis.
 * `TauCeti.centeredCovariance_add_const`, `TauCeti.centeredCovariance_const_smul`: invariance under
   translation, and scaling by `a²`.
+* `TauCeti.centeredCovariance_map_id`: `C` depends only on the law of `X`.
+* `TauCeti.centeredCovariance_clm_comp`, `TauCeti.centeredCovariance_cle_comp`: a linear image
+  `B X` has centered covariance `B C B†`.
 * `TauCeti.centeredCovariance_apply`: `C x = E ⟪X - m, x⟫ (X - m)`.
 * `TauCeti.integral_rankOne_sub_integral`: `C = E (X - m) ⊗ (X - m)`.
 * `TauCeti.centeredCovariance_const`: a constant random element has covariance `0`.
@@ -143,6 +148,15 @@ theorem centeredCovariance_trace (X : Ω → H) (hX : AEStronglyMeasurable X μ)
         (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) :=
   ⟨isCompactOperator_centeredCovariance μ X, hasSum_inner_centeredCovariance μ hX b⟩
 
+/-- The centered covariance operator depends only on the law: that of `X` under `μ` is that of the
+identity under `μ.map X`. -/
+theorem centeredCovariance_map_id {X : Ω → H} (hX : AEMeasurable X μ) :
+    centeredCovariance (μ.map X) id = centeredCovariance μ X := by
+  have hmean : ∫ y, id y ∂μ.map X = ∫ ω, X ω ∂μ := integral_map hX aestronglyMeasurable_id
+  rw [centeredCovariance_def, centeredCovariance_def, hmean,
+    AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
+  simp only [Function.comp_def, id_eq]
+
 variable [IsFiniteMeasure μ]
 
 /-- The law of the centered random element `X - E X` has a finite second moment. -/
@@ -189,6 +203,51 @@ Mathlib's centered covariance form `ProbabilityTheory.covarianceBilin ν`. -/
 theorem inner_centeredCovariance_id_eq_covarianceBilin (ν : Measure H) [IsFiniteMeasure ν]
     (x y : H) : ⟪centeredCovariance ν id x, y⟫ = covarianceBilin ν x y := by
   rw [inner_centeredCovariance_eq_covarianceBilin ν aemeasurable_id, Measure.map_id]
+
+/-- In an orthonormal basis `b`, the determinant of the centered covariance operator of a finite
+measure is that of the covariance matrix `(covarianceBilin ν (b i) (b j))`. -/
+theorem det_centeredCovariance_id {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : OrthonormalBasis ι ℝ H) (ν : Measure H) [IsFiniteMeasure ν] :
+    LinearMap.det (centeredCovariance ν id : H →ₗ[ℝ] H) =
+      Matrix.det (Matrix.of fun i j ↦ covarianceBilin ν (b i) (b j)) := by
+  rw [← LinearMap.det_toMatrix b.toBasis]
+  congr 1
+  ext i j
+  rw [LinearMap.toMatrix_apply, b.coe_toBasis_repr_apply, b.repr_apply_apply, b.coe_toBasis,
+    Matrix.of_apply, ContinuousLinearMap.coe_coe, real_inner_comm,
+    inner_centeredCovariance_id_eq_covarianceBilin, covarianceBilin_comm]
+
+omit [TopologicalSpace.SeparableSpace H] in
+/-- The centered covariance operator of a linear image `B X` is `B C B†`, where `C` is that of
+`X`. -/
+theorem centeredCovariance_clm_comp {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℝ H']
+    [CompleteSpace H'] [MeasurableSpace H'] [BorelSpace H'] {X : Ω → H} (hX : MemLp X 2 μ)
+    (B : H →L[ℝ] H') :
+    centeredCovariance μ (fun ω ↦ B (X ω)) = B ∘L centeredCovariance μ X ∘L B.adjoint := by
+  refine ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ ?_
+  rw [inner_centeredCovariance_apply μ (X := fun ω ↦ B (X ω)) (B.comp_memLp' hX),
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ← ContinuousLinearMap.adjoint_inner_right, inner_centeredCovariance_apply μ hX,
+    B.integral_comp_comm (hX.integrable one_le_two)]
+  simp_rw [← map_sub, ContinuousLinearMap.adjoint_inner_right]
+
+/-- The centered covariance operator of the image `B X` under a continuous linear equivalence is
+`B C B†`, where `C` is that of `X`. Unlike `centeredCovariance_clm_comp`, this needs no finite
+second moment, since `B X` has one exactly when `X` does. -/
+theorem centeredCovariance_cle_comp {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℝ H']
+    [CompleteSpace H'] [MeasurableSpace H'] [BorelSpace H'] {X : Ω → H} (hX : AEMeasurable X μ)
+    (B : H ≃L[ℝ] H') :
+    centeredCovariance μ (fun ω ↦ B (X ω)) =
+      (B : H →L[ℝ] H') ∘L centeredCovariance μ X ∘L (B : H →L[ℝ] H').adjoint := by
+  by_cases h2 : MemLp X 2 μ
+  · exact centeredCovariance_clm_comp μ h2 (B : H →L[ℝ] H')
+  have : TopologicalSpace.SeparableSpace H' :=
+    B.surjective.denseRange.separableSpace B.continuous
+  have h2' : ¬ MemLp (fun ω ↦ B (X ω)) 2 μ := fun h ↦ h2 <| by
+    simpa [Function.comp_def] using (B.symm : H' →L[ℝ] H).comp_memLp' h
+  rw [centeredCovariance_of_not_memLp μ hX h2, centeredCovariance_of_not_memLp μ
+    (X := fun ω ↦ B (X ω)) (B.continuous.measurable.comp_aemeasurable hX) h2']
+  simp
 
 /-- The centered covariance operator maps `x` to `E ⟪X - m, x⟫ (X - m)`. -/
 theorem centeredCovariance_apply {X : Ω → H} (hX : MemLp X 2 μ) (x : H) :

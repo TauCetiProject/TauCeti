@@ -46,6 +46,8 @@ sum of squares of a linear model are in `TauCeti.Statistics.LinearModel.Residual
   `TauCeti.IsCenteredWithCovariance.covariance_inner_add`,
   `TauCeti.IsCenteredWithCovariance.variance_inner_add`: means, covariances and variances of the
   coordinates of `μ + ε`, and the mean of an affine function of `μ + ε`.
+* `TauCeti.IsCenteredWithCovariance.of_pairwise_covariance_eq_zero`: a vector of pairwise
+  uncorrelated coordinates of mean `0` and variance `v` has covariance operator `v • id`.
 * `TauCeti.IsCenteredWithCovariance.comp`: a linear image `B ε` is centred with covariance
   operator `B S B†`.
 * `TauCeti.IsCenteredWithCovariance.comp_linearIsometryEquiv`: a surjective linear isometry
@@ -227,6 +229,37 @@ theorem const_smul (h : IsCenteredWithCovariance ε S P) (c : ℝ) :
 theorem inv_smul_of_sq_smul {c : ℝ} (h : IsCenteredWithCovariance ε (c ^ 2 • S) P) (hc : c ≠ 0) :
     IsCenteredWithCovariance (c⁻¹ • ε) S P := by
   simpa [smul_smul, inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 hc)] using h.const_smul c⁻¹
+
+/-- A random vector of `EuclideanSpace ℝ ι` whose coordinates are square integrable and pairwise
+uncorrelated, with mean `0` and the same variance `v`, is centred with covariance operator
+`v • id`. Independent coordinates are the main example. -/
+theorem of_pairwise_covariance_eq_zero {ι : Type*} [Fintype ι] [IsFiniteMeasure P] {X : ι → Ω → ℝ}
+    {v : ℝ} (hX : ∀ i, MemLp (X i) 2 P) (h0 : ∀ i, ∫ ω, X i ω ∂P = 0)
+    (hv : ∀ i, Var[X i; P] = v) (hcov : Pairwise fun i j ↦ cov[X i, X j; P] = 0) :
+    IsCenteredWithCovariance (fun ω ↦ WithLp.toLp 2 fun i ↦ X i ω) (v • LinearMap.id) P where
+  memLp := MemLp.of_eval_piLp hX
+  integral_inner u := by
+    simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
+    rw [integral_finsetSum _ fun i _ ↦ ((hX i).integrable one_le_two).mul_const _]
+    simp [integral_mul_const, h0]
+  integral_inner_mul_inner u w := by
+    classical
+    have hmul (i j : ι) : ∫ ω, X i ω * X j ω ∂P = if i = j then v else 0 := by
+      split_ifs with hij
+      · subst hij
+        rw [← hv i, ← covariance_self (hX i).aemeasurable]
+        simp [covariance, h0]
+      · simpa [covariance, h0] using hcov hij
+    have hexp (ω : Ω) : ⟪u, WithLp.toLp 2 fun i ↦ X i ω⟫ * ⟪w, WithLp.toLp 2 fun i ↦ X i ω⟫ =
+        ∑ i, ∑ j, u i * w j * (X i ω * X j ω) := by
+      simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Finset.sum_mul_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    have hint (i j : ι) : Integrable (fun ω ↦ u i * w j * (X i ω * X j ω)) P :=
+      ((hX i).integrable_mul (hX j)).const_mul _
+    simp_rw [hexp]
+    rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
+    simp_rw [integral_finsetSum _ fun j _ ↦ hint _ j, integral_const_mul, hmul]
+    simp [PiLp.inner_apply, mul_comm, mul_left_comm]
 
 /-- The image of a centred random vector under a linear map `B` is centred with covariance
 operator `B S B†`. -/

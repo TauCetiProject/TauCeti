@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
+import Mathlib.MeasureTheory.Measure.Sub
 
 /-!
-# Small integrals against dominated measures
+# Integrals against dominated measures
+
+## Small integrals
 
 A function with finite nonnegative integral has uniformly small integrals against measures
 that are dominated by a fixed measure and have small total mass. The quantitative estimate
@@ -17,6 +20,19 @@ It applies without measurability of the function, using the lower Lebesgue integ
 
 This estimate controls the cost of completing partial transport plans when the cost has
 an integrable marginal envelope, rather than a uniform bound.
+
+## The bathtub principle
+
+Let `μ` be dominated by `ν` on a set `I`, with at least the total mass `ν I`. If `f ≤ c` on `I` and
+`c ≤ f` outside `I`, then `∫⁻ x in I, f x ∂ν ≤ ∫⁻ x, f x ∂μ`
+(`TauCeti.setLIntegral_le_lintegral_of_restrict_le`): among the measures dominated by `ν`, filling
+the sublevel set `I` of `f` is cheapest. For `ν = M • volume` the competitors are the measures with
+a density at most `M`. The comparison of `I` with another set `s`, the case `μ = ν.restrict s`, is
+`TauCeti.setLIntegral_le_of_measure_le`.
+
+## References
+
+* E. H. Lieb and M. Loss, *Analysis*, 2nd ed., AMS, 2001, Theorem 1.14 (bathtub principle).
 -/
 
 public section
@@ -59,5 +75,35 @@ theorem exists_lintegral_le_mul_measure_add_of_ne_top
       gcongr
       · exact (lintegral_mono fun x ↦ ENNReal.coe_le_coe.mpr (hC x)).trans_eq (lintegral_const _)
       · exact (lintegral_mono' hν le_rfl).trans hres.le
+
+/-- **The bathtub principle for dominated measures.** If `μ ≤ ν` on the measurable set `I`, the
+total mass of `μ` is at least `ν I < ∞`, `f ≤ c` holds `ν`-almost everywhere on `I` and `c ≤ f`
+holds `μ`-almost everywhere outside `I`, then `∫⁻ x in I, f x ∂ν ≤ ∫⁻ x, f x ∂μ`. The function `f`
+need not be measurable. -/
+theorem setLIntegral_le_lintegral_of_restrict_le {ν : Measure X} {I : Set X}
+    (hI : MeasurableSet I) (hfin : ν I ≠ ∞) (hμν : μ.restrict I ≤ ν.restrict I)
+    (hmass : ν I ≤ μ univ) {c : ℝ≥0∞} (hle : ∀ᵐ x ∂ν, x ∈ I → f x ≤ c)
+    (hge : ∀ᵐ x ∂μ, x ∉ I → c ≤ f x) : ∫⁻ x in I, f x ∂ν ≤ ∫⁻ x, f x ∂μ := by
+  have hμI : μ I ≤ ν I := by simpa using hμν univ
+  have : IsFiniteMeasure (μ.restrict I) := ⟨by simpa using hμI.trans_lt hfin.lt_top⟩
+  -- The mass of `ν` on `I` that `μ` leaves unused, and the mass of `μ` outside `I`.
+  set ρ := ν.restrict I - μ.restrict I
+  have hρ : ρ + μ.restrict I = ν.restrict I := Measure.sub_add_cancel_of_le hμν
+  have hρmass : ρ univ ≤ μ Iᶜ := by
+    rw [Measure.sub_apply MeasurableSet.univ hμν, Measure.restrict_apply_univ,
+      Measure.restrict_apply_univ, tsub_le_iff_left, measure_add_measure_compl hI]
+    exact hmass
+  have hρle : ∀ᵐ x ∂ρ, f x ≤ c :=
+    (Measure.absolutelyContinuous_of_le Measure.sub_le).ae_le ((ae_restrict_iff' hI).2 hle)
+  calc ∫⁻ x in I, f x ∂ν = ∫⁻ x, f x ∂ρ + ∫⁻ x in I, f x ∂μ := by
+        rw [← hρ, lintegral_add_measure]
+    _ ≤ c * μ Iᶜ + ∫⁻ x in I, f x ∂μ := by
+        gcongr
+        exact ((lintegral_mono_ae hρle).trans_eq (lintegral_const c)).trans (by gcongr)
+    _ ≤ ∫⁻ x in Iᶜ, f x ∂μ + ∫⁻ x in I, f x ∂μ := by
+        gcongr
+        rw [← setLIntegral_const]
+        exact lintegral_mono_ae ((ae_restrict_iff' hI.compl).2 hge)
+    _ = ∫⁻ x, f x ∂μ := by rw [add_comm, lintegral_add_compl _ hI]
 
 end TauCeti
