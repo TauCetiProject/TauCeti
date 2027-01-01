@@ -18,10 +18,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 # Word degrees in cyclotomic sequence corners
 
 Compression by the two sequence idempotents preserves word-degree spans for arbitrary
-parameters. When the ambient spans form a direct sum, they induce a corner grading,
-adapting the affine construction in `KLR.Corner.Dimension`. The comparison under scalar
-extension adapts the compression argument of `KLR.Cyclotomic.Content.BaseChange.Grading`
-to two possibly distinct idempotents.
+parameters. When the ambient spans form a direct sum, `TauCeti.cornerSubmoduleGrading`
+restricts the grading to the corner, as in the affine case in `KLR.Corner.Dimension`.
+The comparison under scalar extension adapts the compression argument of
+`KLR.Cyclotomic.Content.BaseChange.Grading` to two possibly distinct idempotents.
 -/
 
 public section

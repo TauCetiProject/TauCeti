@@ -11,7 +11,12 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
-# Grading a corner at a homogeneous idempotent
+# Gradings of two-sided corners
+
+For any degree-zero elements `a` and `b`, `TauCeti.cornerSubmoduleGrading` gives `aAb` an
+internal grading by restricting the ambient pieces. If both elements are idempotent,
+compression maps each piece onto its restriction even when the ambient pieces do not
+form a direct sum.
 
 The corner `eAe` of a degree-zero idempotent in a graded algebra inherits the ambient grading.
 Its homogeneous components are the ambient components of its elements. Centrality is needed
@@ -79,8 +84,7 @@ theorem cornerSubmoduleGrading_piece (d : ι) :
     (cornerSubmoduleGrading ha₀ hb₀).piece d =
       (𝒜 d).comap (cornerSubmodule R a b).subtype := by
   rw [cornerSubmoduleGrading, InternalGrading.submodule_piece,
-    InternalGrading.ofDecomposition_piece]
-  rfl
+    InternalGrading.ofDecomposition_piece, LinearMap.restrictScalars_self]
 
 /-- The ambient degrees restricted to a corner form an internal direct sum. -/
 theorem isInternal_comap_cornerSubmodule :

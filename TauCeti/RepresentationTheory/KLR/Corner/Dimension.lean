@@ -46,8 +46,8 @@ theorem mem_sequenceCornerGrading_piece_iff {d : ℤ}
     {x : cornerSubmodule k (e (P := P) j) (e i)} :
     x ∈ (sequenceCornerGrading P i j).piece d ↔
       (x : QuiverHeckeAlgebra P n) ∈ gradedPiece P n d := by
-  rw [sequenceCornerGrading, cornerSubmoduleGrading_piece]
-  exact Iff.rfl
+  rw [sequenceCornerGrading, cornerSubmoduleGrading_piece, Submodule.mem_comap,
+    Submodule.subtype_apply]
 
 /-- A normal form in the sequence corner has the degree of its crossing permutation plus
 the weighted degree of its dot monomial. -/

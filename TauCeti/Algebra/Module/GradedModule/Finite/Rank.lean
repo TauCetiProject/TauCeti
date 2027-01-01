@@ -12,14 +12,16 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Algebra.DirectSum.Component
 
 /-!
-# Ranks of the pieces of a finitely generated graded module
+# Ranks and projectivity of graded pieces
 
 The pieces of a finitely generated module with an internal grading are finitely generated. Over a
 nontrivial semiring, only finitely many of them have nonzero `Module.finrank`.
+The pieces also inherit projectivity from the ambient module without any finiteness assumption.
 
 ## Main results
 
 * `TauCeti.InternalGrading.moduleFinite_piece`: the pieces are finitely generated.
+* `TauCeti.InternalGrading.projective_piece`: the pieces of a projective module are projective.
 * `TauCeti.InternalGrading.finite_support_finrank_piece`: only finitely many have nonzero rank.
 * `TauCeti.InternalGrading.moduleFinite_of_piece_eq_bot`: conversely, a module whose pieces are
   finitely generated and vanish outside a finite set of degrees is finitely generated.
