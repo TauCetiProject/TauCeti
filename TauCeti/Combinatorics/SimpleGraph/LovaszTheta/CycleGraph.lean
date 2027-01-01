@@ -7,13 +7,18 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Regular
+import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Sandwich
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Symmetry
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThreeForms
+import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -36,6 +41,8 @@ division by `1 + cos π = 0`.
 * `SimpleGraph.lovaszTheta_cycleGraph_five`: `ϑ(C₅) = √5`.
 * `SimpleGraph.lovaszTheta_compl_cycleGraph`: `ϑ(Cₙᶜ) = (1 + cos (π / n)) / cos (π / n)` for odd
   `n ≥ 3`.
+* `SimpleGraph.lovaszTheta_cycleGraph_mul_two_sub_smallestEigenvalue`: every cycle `Cₙ`, `n ≥ 3`,
+  odd or even, attains the ratio bound `SimpleGraph.lovaszTheta_mul_le`.
 
 ## Implementation notes
 
@@ -258,5 +265,33 @@ theorem lovaszTheta_compl_cycleGraph (hn : Odd n) (h₃ : 3 ≤ n) :
   have hn0 : (n : ℝ) ≠ 0 := by positivity
   field_simp at h ⊢
   linarith
+
+/-- **Cycles attain the ratio bound.** For `n ≥ 3`, odd or even, the cycle `Cₙ` with smallest
+adjacency eigenvalue `λₙ` satisfies `ϑ(Cₙ) (2 - λₙ) = n (-λₙ)`, so the ratio bound
+`SimpleGraph.lovaszTheta_mul_le` is an equality for `Cₙ`, with the degree `d = 2`. -/
+theorem lovaszTheta_cycleGraph_mul_two_sub_smallestEigenvalue [NeZero n] (h₃ : 3 ≤ n) :
+    (cycleGraph n).lovaszTheta * (2 - (cycleGraph n).smallestEigenvalue) =
+      n * -(cycleGraph n).smallestEigenvalue := by
+  rcases n.even_or_odd with ⟨m, hm⟩ | hn
+  · -- Here `α(Cₙ) = n / 2`, so `α(Cₙ) (2 - λₙ) ≥ n (-λₙ)` because `λₙ ≥ -2`.
+    have hreg := isRegularOfDegree_cycleGraph h₃
+    refine le_antisymm (by simpa using lovaszTheta_mul_le hreg) ?_
+    have hα : (m : ℝ) ≤ (cycleGraph n).lovaszTheta := by
+      have h := (cycleGraph n).indepNum_le_lovaszTheta
+      rwa [indepNum_cycleGraph (by omega), show n / 2 = m by omega] at h
+    have hev : -2 ≤ (cycleGraph n).smallestEigenvalue := by
+      obtain ⟨j, -, hj⟩ := Multiset.mem_map.1
+        (adjSpectrum_cycleGraph h₃ ▸ (cycleGraph n).smallestEigenvalue_mem_adjSpectrum)
+      linarith [neg_one_le_cos (2 * π * j / n)]
+    have hev₀ := (cycleGraph n).smallestEigenvalue_nonpos
+    have hnm : (n : ℝ) = m + m := by exact_mod_cast hm
+    rw [hnm]
+    nlinarith [mul_le_mul_of_nonneg_right hα
+      (by linarith : 0 ≤ 2 - (cycleGraph n).smallestEigenvalue),
+      mul_nonneg m.cast_nonneg (by linarith : 0 ≤ 2 + (cycleGraph n).smallestEigenvalue)]
+  · have hc : 0 < cos (π / n) := TauCeti.cos_pi_div_pos (x := n) (by exact_mod_cast h₃)
+    rw [lovaszTheta_cycleGraph hn h₃, smallestEigenvalue_cycleGraph_of_odd hn h₃]
+    field_simp
+    ring
 
 end SimpleGraph

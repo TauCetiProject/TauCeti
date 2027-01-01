@@ -6,22 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.LinearAlgebra.Matrix.Circulant
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
 
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BipartiteSpectrum
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph.BoxProd
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph.StrongCube
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Kneser
-import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Regular
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Sandwich
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ShannonCapacity
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.StrongProduct
@@ -31,9 +28,9 @@ import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.CompleteMultipartite
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Uniqueness
-import TauCeti.Data.Finset.ProdSlice
 import TauCeti.Examples.Combinatorics.SimpleGraph.Coloring.Fractional
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.Circulant
 
 /-!
 # Examples for the Lovász theta function and the Shannon capacity
@@ -44,7 +41,6 @@ examples where a conclusion fails for a graph that does not satisfy the hypothes
 * **The pentagon.** Two explicit matrices certify `ϑ(C₅) = √5`: a positive semidefinite matrix
   `B` of trace `1` that vanishes on the edges and has entry sum `√5`, and a matrix `A` that is `1`
   off the edges and satisfies `A ≤ √5 • 1`. The sandwich `2 < √5 < 3` is strict on both sides.
-  The ratio bound is attained by every odd cycle.
 * **The path on three vertices** has `ϑ(P₃) = ϑ(P₃ᶜ) = 2`, so the complement inequality
   `n ≤ ϑ(G) ϑ(Gᶜ)` can be strict. Equality holds for vertex-transitive graphs, but not for all
   graphs.
@@ -109,15 +105,46 @@ the edges and `1` elsewhere. -/
 noncomputable def pentagonDual : Matrix (Fin 5) (Fin 5) ℝ :=
   circulant ![1, 1 - (5 - √5) / 2, 1, 1, 1 - (5 - √5) / 2]
 
-/-- A symmetric circulant matrix on `Fin 5` whose square is a positive multiple of itself is
-positive semidefinite. -/
-private theorem posSemidef_circulant_of_mulVec {v : Fin 5 → ℝ} (hv : ∀ i, v (-i) = v i) {κ : ℝ}
-    (hκ : 0 < κ) (h : circulant v *ᵥ v = κ • v) : (circulant v).PosSemidef := by
-  have hM : (circulant v)ᴴ * circulant v = κ • circulant v := by
-    rw [conjTranspose_circulant, show star (fun i ↦ v (-i)) = v from funext fun i ↦ by simp [hv],
-      circulant_mul, h, circulant_smul]
-  rw [← inv_smul_smul₀ hκ.ne' (circulant v), ← hM]
-  exact (posSemidef_conjTranspose_mul_self _).smul (inv_nonneg.2 hκ.le)
+/-- The entries of the semidefinite certificate: `1 / 5` on the diagonal, `0` on the edges of the
+pentagon and `(√5 - 1) / 10` at the other pairs. -/
+@[simp]
+theorem pentagonPrimal_apply (i j : Fin 5) : pentagonPrimal i j =
+    if i = j then 1 / 5 else if (cycleGraph 5).Adj i j then 0 else (√5 - 1) / 10 := by
+  have h : i - j = 0 ∧ i = j ∨ (i - j = 1 ∨ i - j = 4) ∧ i ≠ j ∧ (cycleGraph 5).Adj i j ∨
+      (i - j = 2 ∨ i - j = 3) ∧ i ≠ j ∧ ¬(cycleGraph 5).Adj i j := by decide +revert
+  rcases h with ⟨h, rfl⟩ | ⟨h | h, hne, hadj⟩ | ⟨h | h, hne, hadj⟩ <;>
+    simp [pentagonPrimal, circulant_apply, *]
+
+/-- The entries of the eigenvalue certificate: `1 - (5 - √5) / 2` on the edges of the pentagon and
+`1` elsewhere. -/
+@[simp]
+theorem pentagonDual_apply (i j : Fin 5) : pentagonDual i j =
+    if (cycleGraph 5).Adj i j then 1 - (5 - √5) / 2 else 1 := by
+  have h : (i - j = 1 ∨ i - j = 4) ∧ (cycleGraph 5).Adj i j ∨
+      (i - j = 0 ∨ i - j = 2 ∨ i - j = 3) ∧ ¬(cycleGraph 5).Adj i j := by decide +revert
+  rcases h with ⟨h | h, hadj⟩ | ⟨h | h | h, hadj⟩ <;>
+    simp [pentagonDual, circulant_apply, h, hadj]
+
+/-- The semidefinite certificate for the pentagon vanishes on the edges. -/
+theorem pentagonPrimal_apply_of_adj {i j : Fin 5} (h : (cycleGraph 5).Adj i j) :
+    pentagonPrimal i j = 0 := by
+  simp [h, h.ne]
+
+/-- The eigenvalue certificate for the pentagon is `1` off the edges. -/
+theorem pentagonDual_apply_of_not_adj {i j : Fin 5} (h : ¬(cycleGraph 5).Adj i j) :
+    pentagonDual i j = 1 := by
+  simp [h]
+
+/-- The semidefinite certificate for the pentagon has trace `1`. -/
+@[simp]
+theorem trace_pentagonPrimal : pentagonPrimal.trace = 1 := by
+  simp [Matrix.trace]
+
+/-- The entries of the semidefinite certificate for the pentagon sum to `√5`. -/
+theorem sum_pentagonPrimal : ∑ i, ∑ j, pentagonPrimal i j = √5 := by
+  simp only [pentagonPrimal, Fin.sum_univ_five, circulant_apply]
+  simp
+  ring
 
 /-- The semidefinite certificate for the pentagon is positive semidefinite. -/
 theorem posSemidef_pentagonPrimal : pentagonPrimal.PosSemidef := by
@@ -126,8 +153,8 @@ theorem posSemidef_pentagonPrimal : pentagonPrimal.PosSemidef := by
   -- matrix with the eigenvalues `0` and `(5 - √5) / 10`.
   set v : Fin 5 → ℝ := ![1 / 5, 0, (√5 - 1) / 10, (√5 - 1) / 10, 0]
   have hM : (circulant fun i ↦ v i - √5 / 25).PosSemidef := by
-    refine posSemidef_circulant_of_mulVec (κ := (5 - √5) / 10) (fun i ↦ by fin_cases i <;> rfl)
-      (by nlinarith [Real.sqrt_nonneg 5]) (funext fun i ↦ ?_)
+    refine posSemidef_circulant_of_mulVec_eq_smul (κ := (5 - √5) / 10)
+      (fun i ↦ by fin_cases i <;> rfl) (by nlinarith [Real.sqrt_nonneg 5]) (funext fun i ↦ ?_)
     fin_cases i <;>
     · simp [v, mulVec, dotProduct, Fin.sum_univ_five, circulant_apply]
       linarith
@@ -150,8 +177,8 @@ theorem posSemidef_sqrt_five_smul_one_sub_pentagonDual :
     fin_cases i <;> simp <;> ring
   rw [h]
   -- The eigenvalues of this circulant matrix are `0` and `(5 √5 - 5) / 2`.
-  refine posSemidef_circulant_of_mulVec (κ := (5 * √5 - 5) / 2) (fun i ↦ by fin_cases i <;> rfl)
-    (by nlinarith [Real.sqrt_nonneg 5]) (funext fun i ↦ ?_)
+  refine posSemidef_circulant_of_mulVec_eq_smul (κ := (5 * √5 - 5) / 2)
+    (fun i ↦ by fin_cases i <;> rfl) (by nlinarith [Real.sqrt_nonneg 5]) (funext fun i ↦ ?_)
   fin_cases i <;>
   · simp [mulVec, dotProduct, Fin.sum_univ_five, circulant_apply]
     linarith
@@ -159,20 +186,11 @@ theorem posSemidef_sqrt_five_smul_one_sub_pentagonDual :
 -- The two matrices certify `ϑ(C₅) = √5`: `B` from below, through the semidefinite form of `ϑ`,
 -- and `A` from above, through the eigenvalue form.
 example : (cycleGraph 5).lovaszTheta = √5 := by
-  -- On the edges `i - j` is `1` or `4`, and elsewhere it is `0`, `2` or `3`.
-  have hadj (i j : Fin 5) : (cycleGraph 5).Adj i j ↔ i - j = 1 ∨ i - j = 4 := by decide +revert
-  have hnadj (i j : Fin 5) (h : ¬(cycleGraph 5).Adj i j) : i - j = 0 ∨ i - j = 2 ∨ i - j = 3 := by
-    decide +revert
   refine le_antisymm ((cycleGraph 5).lovaszTheta_le_of_posSemidef_smul_one_sub
-    (A := pentagonDual) (fun i j h ↦ ?_) posSemidef_sqrt_five_smul_one_sub_pentagonDual) ?_
-  · rcases hnadj i j h with h | h | h <;> simp [pentagonDual, circulant_apply, h]
-  have hsum : ∑ i, ∑ j, pentagonPrimal i j = √5 := by
-    simp [pentagonPrimal, Fin.sum_univ_five, circulant_apply]
-    ring
-  rw [← hsum]
-  refine sum_le_lovaszTheta posSemidef_pentagonPrimal
-    (by simp [pentagonPrimal, Matrix.trace, circulant_apply]) fun i j h ↦ ?_
-  rcases (hadj i j).1 h with h | h <;> simp [pentagonPrimal, circulant_apply, h]
+    (fun _ _ ↦ pentagonDual_apply_of_not_adj) posSemidef_sqrt_five_smul_one_sub_pentagonDual) ?_
+  rw [← sum_pentagonPrimal]
+  exact sum_le_lovaszTheta posSemidef_pentagonPrimal trace_pentagonPrimal
+    fun _ _ ↦ pentagonPrimal_apply_of_adj
 
 -- Both inequalities of the sandwich `α ≤ ϑ ≤ χ(Gᶜ)` are strict: `2 < √5 < 3`.
 example : (cycleGraph 5).indepNum = 2 ∧ (2 : ℝ) < (cycleGraph 5).lovaszTheta ∧
@@ -181,18 +199,6 @@ example : (cycleGraph 5).indepNum = 2 ∧ (2 : ℝ) < (cycleGraph 5).lovaszTheta
   rw [lovaszTheta_cycleGraph_five, Real.lt_sqrt (by norm_num), Real.sqrt_lt' (by norm_num),
     ← chromaticNumber_congr e, chromaticNumber_cycleGraph_of_odd 5 (by norm_num) (by decide)]
   exact ⟨indepNum_cycleGraph (by decide), by norm_num, by norm_num, rfl⟩
-
--- Every odd cycle attains the ratio bound `ϑ (d - λₙ) ≤ n (-λₙ)`, with `d = 2` and
--- `λₙ = -2 cos (π / n)`.
-example {n : ℕ} [NeZero n] (hodd : Odd n) (hn : 3 ≤ n) :
-    (cycleGraph n).lovaszTheta * ((2 : ℕ) - (cycleGraph n).smallestEigenvalue) =
-      Fintype.card (Fin n) * -(cycleGraph n).smallestEigenvalue := by
-  have hc : 0 < cos (π / n) := cos_pi_div_pos (x := n) (by exact_mod_cast hn)
-  rw [lovaszTheta_cycleGraph hodd hn, smallestEigenvalue_cycleGraph_of_odd hodd hn,
-    Fintype.card_fin]
-  push_cast
-  field_simp
-  ring
 
 /-! ### The path on three vertices -/
 
@@ -209,7 +215,8 @@ theorem lovaszTheta_compl_pathGraph_three : (pathGraph 3)ᶜ.lovaszTheta = 2 := 
     have h₃ : (pathGraph 3).CliqueFree 3 :=
       Colorable.cliqueFree (IsBipartite.pathGraph 3) (by norm_num)
     have h₂ : (pathGraph 3).IsClique ({0, 1} : Finset (Fin 3)) := by decide
-    exact le_antisymm (Nat.lt_succ_iff.1 h₃.cliqueNum_lt) h₂.card_le_cliqueNum
+    have hcard : #({0, 1} : Finset (Fin 3)) = 2 := card_pair (by decide)
+    exact le_antisymm (Nat.lt_succ_iff.1 h₃.cliqueNum_lt) (hcard ▸ h₂.card_le_cliqueNum)
   rw [lovaszTheta_eq_indepNum_of_colorable_compl
     (IsBipartite.pathGraph 3).isPerfect.compl.colorable_compl_indepNum, h]
   norm_num
@@ -228,24 +235,11 @@ example : ¬(pathGraph 3).IsVertexTransitive := fun h ↦ by
 
 /-! ### Other cycles -/
 
-/-- `cos (π / 7)` is a root of `8 x ^ 3 - 4 x ^ 2 - 4 x + 1`. -/
-private theorem cos_pi_div_seven_cubic :
-    8 * cos (π / 7) ^ 3 - 4 * cos (π / 7) ^ 2 - 4 * cos (π / 7) + 1 = 0 := by
-  have hpos : 0 < cos (π / 7) := cos_pi_div_pos (by norm_num)
-  -- With `θ = π / 7`, `cos (4 θ) = -cos (3 θ)`, a quartic equation with the factor `x + 1`.
-  have h : cos (2 * (2 * (π / 7))) = -cos (3 * (π / 7)) := by
-    rw [← cos_pi_sub]
-    congr 1
-    ring
-  rw [cos_two_mul, cos_two_mul, cos_three_mul] at h
-  refine (mul_eq_zero.1 ?_).resolve_left (by positivity : cos (π / 7) + 1 ≠ 0)
-  linear_combination h
-
 -- `ϑ(C₇) = 7 cos (π / 7) / (1 + cos (π / 7))` is `3.3177` to four places. It lies strictly between
 -- `α(C₇) = 3` and the number `4` of cliques covering `C₇`.
 example : |(cycleGraph 7).lovaszTheta - 3.3177| < 1 / 20000 ∧ (cycleGraph 7).indepNum = 3 := by
   refine ⟨?_, indepNum_cycleGraph (by decide)⟩
-  have hc := cos_pi_div_seven_cubic
+  have hc := cubic_root_cos_pi_div_seven
   have h₁ : (1 : ℝ) / 2 < cos (π / 7) := by
     rw [← cos_pi_div_three]
     exact cos_lt_cos_of_nonneg_of_le_pi (by positivity) (by linarith [pi_pos])
@@ -343,34 +337,18 @@ example : (cycleGraph 5 ⊠ cycleGraph 5).IsRegularOfDegree 8 :=
   h.strongProd h
 
 -- The strong square of the pentagon has `ϑ = √5 · √5 = 5`, attained by the independent set
--- `{(i, 2i)}`.
+-- `{(i, 2i)}`. The box product `C₅ □ C₅` has the larger independence number `10`.
 example : (cycleGraph 5 ⊠ cycleGraph 5).lovaszTheta = 5 ∧
-    (cycleGraph 5 ⊠ cycleGraph 5).indepNum = 5 := by
+    (cycleGraph 5 ⊠ cycleGraph 5).indepNum = 5 ∧ (cycleGraph 5 □ cycleGraph 5).indepNum = 10 := by
   have h : (cycleGraph 5 ⊠ cycleGraph 5).lovaszTheta = 5 := by
     rw [lovaszTheta_strongProd, lovaszTheta_cycleGraph_five, Real.mul_self_sqrt (by norm_num)]
-  refine ⟨h, le_antisymm (by exact_mod_cast h ▸ indepNum_le_lovaszTheta _) ?_⟩
+  refine ⟨h, le_antisymm (by exact_mod_cast h ▸ indepNum_le_lovaszTheta _) ?_,
+    indepNum_boxProd_cycleGraph_five⟩
   have hs : (cycleGraph 5 ⊠ cycleGraph 5).IsIndepSet
       (univ.image fun i : Fin 5 ↦ (i, 2 * i) : Finset (Fin 5 × Fin 5)) := by decide
-  exact hs.card_le_indepNum
-
--- The box product `C₅ □ C₅` has the larger independence number `10`, attained by the pairs
--- `(i, i)` and `(i, i + 2)`: an independent set meets each of the five copies of `C₅` in at most
--- two vertices.
-example : (cycleGraph 5 □ cycleGraph 5).indepNum = 10 := by
-  apply le_antisymm
-  · obtain ⟨s, hs⟩ := (cycleGraph 5 □ cycleGraph 5).exists_isNIndepSet_indepNum
-    rw [← hs.card_eq, ← sum_card_prodSlice]
-    refine (sum_le_card_nsmul univ _ 2 fun i _ ↦ ?_).trans (by simp)
-    have hi : (cycleGraph 5).IsIndepSet (s.prodSlice i : Set (Fin 5)) := by
-      rw [coe_prodSlice]
-      exact (boxProdRight _ _ i).toHom.isIndepSet_preimage hs.isIndepSet
-    exact hi.card_le_indepNum.trans_eq (indepNum_cycleGraph (by decide))
-  · have hs : (cycleGraph 5 □ cycleGraph 5).IsIndepSet
-        (({0, 2} ×ˢ univ).image fun p : Fin 5 × Fin 5 ↦ (p.2, p.2 + p.1) :
-          Finset (Fin 5 × Fin 5)) := by
-      simp only [isIndepSet_iff, Set.Pairwise, mem_coe, boxProd_adj]
-      decide
-    exact hs.card_le_indepNum
+  have hcard : #(univ.image fun i : Fin 5 ↦ (i, 2 * i)) = 5 := by
+    rw [card_image_of_injective _ fun _ _ h ↦ congrArg Prod.fst h, card_univ, Fintype.card_fin]
+  exact hcard ▸ hs.card_le_indepNum
 
 /-! ### The Shannon capacity -/
 
