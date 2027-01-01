@@ -36,9 +36,7 @@ point, so that it is a classical solution, and agrees with the `L²` Duhamel sol
 * **Smoothness in space** (`TauCeti.contDiff_waveForcedSolution`). `u(t)` is `C^∞` on `E`.
 * **Joint regularity** (`TauCeti.contDiff_uncurry_waveForcedSolution`). `(t, x) ↦ u(t, x)` is `C²`
   on `ℝ × E`. Since `∂ₜ²u = Δu + G` and `G` is only continuous in time, this is the natural order
-  of joint regularity. With the free solution, which is `C^∞` (`TauCeti.contDiff_waveSolution`),
-  the solution `TauCeti.waveSolution f g + u` of the Cauchy problem with Schwartz data is a
-  classical `C²` solution.
+  of joint regularity.
 * **The time derivatives** (`TauCeti.hasDerivAt_waveForcedSolution`,
   `TauCeti.deriv_waveForcedSolution`, `TauCeti.hasDerivAt_integral_waveSolution_sub`).
   `∂ₜu(t, x) = ∫₀ᵗ w_s(t - s, x) ds`, where `w_s` is the free solution with data `(G(s), 0)`, and
@@ -48,6 +46,12 @@ point, so that it is a classical solution, and agrees with the `L²` Duhamel sol
   (`TauCeti.laplacian_waveForcedSolution`).
 * **The Cauchy data** (`TauCeti.waveForcedSolution_time_zero`,
   `TauCeti.deriv_waveForcedSolution_time_zero`). `u(0, x) = 0` and `∂ₜu(0, x) = 0`.
+* **The Cauchy problem with Schwartz data**
+  (`TauCeti.contDiff_uncurry_waveSolution_add_waveForcedSolution`,
+  `TauCeti.deriv_deriv_waveSolution_add_waveForcedSolution`,
+  `TauCeti.hasDerivAt_waveSolution_add_waveForcedSolution_time_zero`). With the free solution, which
+  is `C^∞` (`TauCeti.contDiff_waveSolution`), the sum `TauCeti.waveSolution f g + u` is a classical
+  `C²` solution of the equation with the initial velocity `g`.
 * **Agreement with the `L²` solution**
   (`TauCeti.waveForcedSolution_ae_eq_integral_waveSinPropagator`,
   `TauCeti.waveSolution_add_waveForcedSolution_ae_eq_waveDuhamelSolution`). At every time,
@@ -498,6 +502,38 @@ theorem contDiff_uncurry_waveForcedSolution [CompleteSpace F] {G : ℝ → 𝓢(
   simp_rw [(hΦ.directional hΨ y).fderiv_fourierInv_apply (hΨ.directional hΘ y) hd _ z,
     contDiff_zero]
   exact ((hΦ.directional hΨ y).directional (hΨ.directional hΘ y) z).continuous_fourierInv
+
+/-! ### The solution of the Cauchy problem -/
+
+/-- **The constructed solution is classical**: for Schwartz data `f, g` and forcing `G` continuous
+into the Schwartz space, `waveSolution f g + waveForcedSolution G` is jointly `C²`. -/
+theorem contDiff_uncurry_waveSolution_add_waveForcedSolution [CompleteSpace F] {G : ℝ → 𝓢(E, F)}
+    (f g : 𝓢(E, F)) (hG : Continuous G) :
+    ContDiff ℝ 2 (Function.uncurry (waveSolution f g + waveForcedSolution G)) :=
+  ((contDiff_waveSolution f g).of_le (by simp)).add
+    (contDiff_uncurry_waveForcedSolution hG)
+
+/-- `waveSolution f g + waveForcedSolution G` satisfies the forced wave equation at every point. -/
+theorem deriv_deriv_waveSolution_add_waveForcedSolution [CompleteSpace F] {G : ℝ → 𝓢(E, F)}
+    (f g : 𝓢(E, F)) (hG : Continuous G) (t : ℝ) (x : E) :
+    deriv (fun s ↦ deriv (fun r ↦ (waveSolution f g + waveForcedSolution G) r x) s) t =
+      Δ ((waveSolution f g + waveForcedSolution G) t) x + G t x := by
+  have h (s : ℝ) := (hasDerivAt_waveSolution f g s x).fun_add (hasDerivAt_waveForcedSolution hG s x)
+  have hu : ContDiff ℝ 2 (waveSolution f g t) :=
+    ((contDiff_waveSolution f g).comp (contDiff_prodMk_right t)).of_le (by simp)
+  have hv : ContDiff ℝ 2 (waveForcedSolution G t) :=
+    (contDiff_waveForcedSolution hG t).of_le (by simp)
+  simp only [Pi.add_apply, (h _).deriv]
+  rw [hu.contDiffAt.laplacian_add hv.contDiffAt, add_assoc, laplacian_waveSolution]
+  exact ((hasDerivAt_waveSolution g (Δ f) t x).fun_add
+    (hasDerivAt_integral_waveSolution_sub hG t x)).deriv
+
+/-- `waveSolution f g + waveForcedSolution G` has the initial velocity `g`. -/
+theorem hasDerivAt_waveSolution_add_waveForcedSolution_time_zero [CompleteSpace F]
+    {G : ℝ → 𝓢(E, F)} (f g : 𝓢(E, F)) (hG : Continuous G) (x : E) :
+    HasDerivAt (fun t ↦ (waveSolution f g + waveForcedSolution G) t x) (g x) 0 := by
+  simpa [waveSolution_time_zero] using
+    (hasDerivAt_waveSolution f g 0 x).fun_add (hasDerivAt_waveForcedSolution hG 0 x)
 
 /-! ### Agreement with the `L²` solution -/
 
