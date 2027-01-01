@@ -10,11 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+public import TauCeti.Algebra.Coalgebra.Comodule.Character
 public import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
-import TauCeti.Algebra.Coalgebra.Comodule.Character
 import TauCeti.RingTheory.Finiteness.Pi
 
 /-!
@@ -157,6 +157,13 @@ is finite free: the character `g ↦ det (Ad g)`, as a group-like element of `H`
 noncomputable def adjointDeterminant : GroupLike R H :=
   letI := adjointComodule (R := R) (H := H)
   Comodule.determinantGroupLike R H (Module.Dual R (Bialgebra.CotangentSpace R H))
+
+/-- The adjoint determinant is the determinant character of the adjoint comodule. -/
+theorem adjointDeterminant_def :
+    adjointDeterminant R H =
+      letI := adjointComodule (R := R) (H := H)
+      Comodule.determinantGroupLike R H (Module.Dual R (Bialgebra.CotangentSpace R H)) :=
+  (rfl)
 
 variable {R H} {A : Type*} [CommRing A] [Algebra R A]
 

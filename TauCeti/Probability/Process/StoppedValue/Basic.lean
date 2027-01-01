@@ -111,6 +111,11 @@ For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is
 the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
 (`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
 
+The value of a progressive process with almost surely nondecreasing paths at a stopping time which
+is almost surely between `r` and `T` lies between its values at `r` and at `T`, so it is integrable
+as soon as these two are
+(`MeasureTheory.IsStronglyProgressive.integrable_stoppedValue_of_ae_monotone`).
+
 A random time may be infinite, and then `X_τ 1_{τ < ∞}` is the meaningful value of a process `X` at
 `τ`. For a measurable `τ`, a bounded strongly measurable process and a finite measure this variable
 is integrable (`MeasureTheory.integrable_indicator_stoppedValue_of_norm_le`). Restricting `τ` to an
@@ -968,6 +973,23 @@ theorem apply_toNat_min_eq_add_sum_indicator {G : Type*} [AddCommGroup G] (τ : 
   abel
 
 end NatTime
+
+/-- A progressive process with almost surely nondecreasing paths is integrable at every stopping
+time which is almost surely between `r` and `T`, as soon as its values at `r` and at `T` are
+integrable. -/
+theorem IsStronglyProgressive.integrable_stoppedValue_of_ae_monotone {ι Ω : Type*} [LinearOrder ι]
+    [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [BorelSpace ι] {m : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι m}
+    {X : ι → Ω → ℝ} (hX : IsStronglyProgressive ℱ X) (hmono : ∀ᵐ ω ∂P, Monotone (X · ω))
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {r T : ι} (hrτ : ∀ᵐ ω ∂P, r ≤ τ ω)
+    (hτT : ∀ᵐ ω ∂P, τ ω ≤ T) (hr : Integrable (X r) P) (hT : Integrable (X T) P) :
+    Integrable (stoppedValue X τ) P := by
+  have hmeas : AEStronglyMeasurable (stoppedValue X τ) P :=
+    ((hX.stronglyMeasurable_stoppedValue hτ).mono hτ.measurableSpace_le).aestronglyMeasurable
+  refine integrable_of_le_of_le hmeas (g₁ := X r) (g₂ := X T) ?_ ?_ hr hT
+  · filter_upwards [hmono, hrτ, hτT] with ω hω h1 h2
+    exact hω ((WithTop.le_untopA_iff (ne_top_of_le_ne_top WithTop.coe_ne_top h2)).2 h1)
+  · filter_upwards [hmono, hτT] with ω hω h using hω (WithTop.untopA_le h)
 
 section IndicatorNeTop
 

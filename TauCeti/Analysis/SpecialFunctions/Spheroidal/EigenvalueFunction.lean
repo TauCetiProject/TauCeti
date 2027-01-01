@@ -53,6 +53,8 @@ convergence is infinite.
 * `TauCeti.differentiable_factorEigenvalueFunction`: `F_j` is entire in `(λ, γ²)`.
 * `TauCeti.factorEigenvalueFunction_eq_zero_iff_exists_eqOn`: `F_j = 0` if and only if `g_j` is a
   multiple of `h` in the unit disc.
+* `TauCeti.factorSeries_ode_of_differentiable`: if `g_j` is entire, it solves the factor equation
+  everywhere.
 * `TauCeti.factorEigenvalueFunction_eq_zero_iff`: `F_j = 0` if and only if `g_j` is entire.
 
 ## References
@@ -233,6 +235,16 @@ private theorem exists_analyticAt_of_eqOn_mul_factorRegular {c ζ : ℂ}
     rw [notMem_closure_iff_nhdsWithin_eq_bot.1 hζ]
     exact eventually_bot
 
+/-- If the power series solution of parity `j` is entire, it solves the factor equation
+everywhere. -/
+theorem factorSeries_ode_of_differentiable (hf : Differentiable ℂ (factorSeries m lam c2 j))
+    (z : ℂ) :
+    (1 - z ^ 2) * deriv (deriv (factorSeries m lam c2 j)) z -
+        2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 :=
+  AnalyticOnNhd.spheroidal_factor_equation_of_eventually (fun z _ ↦ hf.analyticAt z)
+    isPreconnected_univ (mem_univ 0) (eventually_factorSeries_ode m lam c2 j) (mem_univ z)
+
 /-- **The zeros of the eigenvalue functions.** The eigenvalue function `F_j(λ, γ²)` vanishes if and
 only if the power series solution of parity `j` is an entire function. For `j ≥ 2` both statements
 are true, since both functions are zero. -/
@@ -269,8 +281,6 @@ theorem factorEigenvalueFunction_eq_zero_iff :
   · intro hf
     exact ⟨_, (AnalyticOnNhd.eqOn_mul_factorRegular (fun z _ ↦ hf.analyticAt z)
       (convex_ball 1 2).isPreconnected (mem_ball_self two_pos) subset_rfl
-      (.of_forall fun z ↦ AnalyticOnNhd.spheroidal_factor_equation_of_eventually
-        (fun z _ ↦ hf.analyticAt z) isPreconnected_univ (mem_univ _)
-        (eventually_factorSeries_ode m lam c2 j) (mem_univ z))).mono ball_zero_one_subset⟩
+      (.of_forall (factorSeries_ode_of_differentiable hf))).mono ball_zero_one_subset⟩
 
 end TauCeti

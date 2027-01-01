@@ -50,6 +50,7 @@ This file is about the Iwahori–Weyl group only. The statements on `I` and `φ`
 * `RootPairing.Base.isStraight_iff_forall_alcoveShift_nonneg` and
   `RootPairing.Base.isStraight_iff_alcoveShift`: **an element is straight exactly when it is
   fundamental for its Newton point.**
+* `RootPairing.Base.toLinearMap_twoWeylVector_dominantNewtonPoint_nonneg`: `0 ≤ ⟨2ρ, ν⁺⟩`.
 * `RootPairing.Base.toLinearMap_twoWeylVector_dominantNewtonPoint_le` and
   `RootPairing.Base.isStraight_iff_iwahoriWeylLength_eq`: **the length is at least `⟨2ρ, ν⁺⟩`, with
   equality exactly for the straight elements.**
@@ -371,6 +372,18 @@ theorem iwahoriWeylLength_twistedNorm_of_isNormTranslation (b : P.Base)
   rw [twistedNorm_eq_cocharacterTranslation h, ← Int.cast_natCast, hl,
     b.dominantNewtonPoint_eq_tmul h]
   simp [twoWeylVector_baseChange, hn]
+
+omit [P.IsReduced] [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+  [DecidableEq P.rationalRootSystem.Component] in
+/-- The number `⟨2ρ, ν⁺⟩` is nonnegative, for the dominant Newton point `ν⁺` of `w` and the sum `2ρ`
+of the positive roots. -/
+theorem toLinearMap_twoWeylVector_dominantNewtonPoint_nonneg (b : P.Base) :
+    0 ≤ (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+      (b.dominantNewtonPoint σ w) := by
+  refine toLinearMap_twoWeylVector_nonneg _ _ ((mem_dominantChamber_flip_iff _ _ _).2 fun i hi ↦ ?_)
+  rw [← flip_baseChange_coroot']
+  exact (mem_dominantChamber _ _ _).1 (b.dominantNewtonPoint_mem_dominantChamber σ w) i
+    (by simpa using hi)
 
 /-- **The length of `w` is at least `⟨2ρ, ν⁺⟩`**, for the dominant Newton point `ν⁺` of `w` and the
 sum `2ρ` of the positive roots. -/

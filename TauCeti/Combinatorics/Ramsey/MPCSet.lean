@@ -42,8 +42,8 @@ their basic API.
 
 * `TauCeti.mpcRow_mono`, `TauCeti.mpcSet_mono`: rows and sets grow with `p`.
 * `TauCeti.mpcRow_zero_left`: for `p = 0`, the `j`-th row is `{c * x j}`.
-* `TauCeti.one_le_and_le_of_forall_mem_mpcSet`: if an `(m, p, c)`-set lies in `[1, n]`, then
-  `1 ≤ c ≤ n` and each generator lies in `[1, n]`.
+* `TauCeti.one_le_and_le_of_forall_mem_mpcSet`: if `m ≥ 1` and an `(m, p, c)`-set lies in
+  `[1, n]`, then `1 ≤ c ≤ n` and each generator lies in `[1, n]`.
 * `TauCeti.mpcRow_smul`, `TauCeti.mpcSet_smul`: scaling the generators by `d` scales each row and
   the whole set by `d`.
 * `TauCeti.natCast_mul_mem_mpcRow_mul`, `TauCeti.natCast_mul_mem_mpcSet_mul`: multiplying an
@@ -142,8 +142,9 @@ theorem mpcRow_zero_left (c : ℕ) (x : Fin m → ℤ) (j : Fin m) :
 theorem natCast_mul_mem_mpcRow (x : Fin m → ℤ) (j : Fin m) : (c : ℤ) * x j ∈ mpcRow p c x j :=
   mpcRow_mono (Nat.zero_le p) x j (by rw [mpcRow_zero_left]; exact Set.mem_singleton _)
 
-/-- If an `(m, p, c)`-set lies in `[1, n]`, then `c ≥ 1`, each generator lies in `[1, n]`, and
-`c ≤ n`, because `c * x j` lies in the row `j`. -/
+/-- If an `(m, p, c)`-set lies in `[1, n]` and `j` is the index of one of its rows, then `c ≥ 1`,
+the generator `x j` lies in `[1, n]`, and `c ≤ n`, because `c * x j` lies in the row `j`. For
+`m = 0` there is no row, the set is empty, and `c` can be any natural number. -/
 theorem one_le_and_le_of_forall_mem_mpcSet {x : Fin m → ℤ} {n : ℤ}
     (hx : ∀ z ∈ mpcSet p c x, 1 ≤ z ∧ z ≤ n) (j : Fin m) :
     1 ≤ c ∧ 1 ≤ x j ∧ x j ≤ n ∧ c ≤ n := by
