@@ -9,8 +9,10 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Acyclic
 public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Adjunction
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Linear
+public import TauCeti.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
 import TauCeti.CategoryTheory.Adjunction.Linear
+import TauCeti.CategoryTheory.Triangulated.HomotopyLimit
 
 /-!
 # Vanishing of the scalar telescope for derived internal Hom
@@ -20,9 +22,10 @@ sheaves of `R`-modules, compatibly with the tensor product. The derived category
 the induced linear structure.
 
 The scalar telescope of an object is the fibre of the product–difference map of its
-tower of multiplications by a scalar. A linear left adjoint to derived internal Hom gives
-the comparison of the scalar towers and preservation of their products.
-Thus a zero telescope in the second variable gives a zero telescope for derived internal Hom.
+tower of multiplications by a scalar. Derived internal Hom is linear and preserves products in the
+second variable, since it has a linear left adjoint.
+By `CategoryTheory.Functor.isZero_of_distTriang_towerDifference_smul`, a zero telescope in the
+second variable gives a zero telescope for derived internal Hom.
 This is `CategoryTheory.Sheaf.isZero_telescope_derivedInternalHom`. It assumes the countable
 products of the two constant families that occur, and no completeness of the first variable.
 
@@ -82,25 +85,6 @@ theorem _root_.CategoryTheory.Sheaf.isZero_telescope_derivedInternalHom
   have : PreservesLimitsOfSize.{0, 0} H := adj.rightAdjoint_preservesLimits
   have : H.Additive := adj.right_adjoint_additive
   have : H.Linear S := adj.right_adjoint_linear _
-  let α : Functor.ofOpSequence (X := fun _ ↦ L) (fun _ ↦ x • 𝟙 L) ⋙ H ⟶
-      Functor.ofOpSequence (X := fun _ ↦ Z) (fun _ ↦ x • 𝟙 Z) :=
-    NatTrans.ofOpSequence (fun _ ↦ e.hom)
-      (fun n ↦ by
-        -- The successor maps in both towers are scalar multiples of the identity.
-        simp only [Functor.comp_map, Functor.ofOpSequence_map_homOfLE_succ]
-        -- The successor lemma leaves `ofOpSequence.obj` in the implicit endpoints of `H.map`.
-        -- Both families are constant, so expose their values for the linearity rewrites.
-        change H.map (x • 𝟙 L) ≫ e.hom = e.hom ≫ (x • 𝟙 Z)
-        rw [H.map_smul x (𝟙 L), H.map_id]
-        rw [Linear.smul_comp _ _ _ x (𝟙 (H.obj L)) e.hom, Linear.comp_smul _ _ _ e.hom x (𝟙 Z),
-          Category.id_comp, Category.comp_id])
-  have : IsIso α := by
-    apply (NatTrans.isIso_iff_isIso_app _).mpr
-    intro i
-    -- At i.unop the component of ofOpSequence reduces to the constant value e.hom.
-    change IsIso e.hom
-    exact e.isIso_hom
-  exact (Triangle.isZero₁_iff_isIso₂ _ hZ).mpr
-    (Functor.isIso_towerDifference_of_map H α ((Triangle.isZero₁_iff_isIso₂ _ hL).mp hA))
+  exact H.isZero_of_distTriang_towerDifference_smul x e hL hZ hA
 
 end TauCeti.SheafOfModules

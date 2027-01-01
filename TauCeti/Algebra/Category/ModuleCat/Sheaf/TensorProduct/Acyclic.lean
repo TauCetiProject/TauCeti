@@ -32,8 +32,6 @@ namespace SheafOfModules
 acyclic complexes, since these sheaves are flat. -/
 theorem acyclic_tensorRight_of_ofObj_freeYonedaFunctor_obj
     {C : Type u} [SmallCategory C] {J : GrothendieckTopology C} (R : Sheaf J CommRingCat.{u})
-    [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-    [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     (G : SheafOfModules.{u} (ringCatSheaf R))
     (hG : ObjectProperty.ofObj (SheafOfModules.freeYonedaFunctor (ringCatSheaf R)).obj G)
     (E : CochainComplex (SheafOfModules.{u} (ringCatSheaf R)) ℤ) (hE : E.Acyclic) :

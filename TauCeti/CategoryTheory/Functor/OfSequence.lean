@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
 import TauCeti.CategoryTheory.Functor.InverseSystem
 
@@ -24,7 +25,9 @@ arrows (`CategoryTheory.Functor.isColimitOfPreservesOfSequence`). In a concrete 
 transitions of the sequence functor of a single endomorphism `φ` are the iterates of `φ`
 (`CategoryTheory.Functor.ofSequence_map_homOfLE_apply_eq_iterate`). A property of morphisms that
 contains the identities and is stable under composition holds for all transitions once it holds for
-the arrows of the sequence (`CategoryTheory.MorphismProperty.ofSequence_map_mem`).
+the arrows of the sequence (`CategoryTheory.MorphismProperty.ofSequence_map_mem`). The
+terms of an inverse sequence functor have a product when the underlying family has one
+(`CategoryTheory.Functor.hasProduct_ofOpSequence_obj`).
 -/
 
 public section
@@ -94,6 +97,14 @@ theorem map_ofOpSequence_map {D : Type*} [Category* D] (F : C ⥤ D) (f : ∀ n,
     F.map ((ofOpSequence f).map φ) =
       (ofOpSequence (X := fun n ↦ F.obj (X n)) fun n ↦ F.map (f n)).map φ :=
   congrArg Quiver.Hom.unop (F.op.map_ofSequence_map (fun n ↦ (f n).op) φ.unop)
+
+open Limits Opposite in
+/-- The terms of the inverse sequence functor of a sequence of morphisms `X (n + 1) ⟶ X n` have a
+product when the family `X` has one. -/
+instance hasProduct_ofOpSequence_obj (f : ∀ n, X (n + 1) ⟶ X n) [h : HasProduct X] :
+    HasProduct fun n : ℕ ↦ (ofOpSequence f).obj (op n) :=
+  -- `(ofOpSequence f).obj (op n)` is `X n` by definition.
+  h
 
 end CategoryTheory.Functor
 

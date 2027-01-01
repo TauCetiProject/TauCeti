@@ -36,8 +36,6 @@ products is needed for this.
 ## Main declarations
 
 * `CategoryTheory.Functor.towerDifference`: the product–difference map `1 - s` of a tower.
-* `CategoryTheory.Functor.hasProduct_ofOpSequence_obj`: the product needed for the tower of a
-  sequence of morphisms comes from the underlying family.
 * `CategoryTheory.Functor.towerDifference_naturality`: it is natural in morphisms of towers.
 * `CategoryTheory.Functor.exists_comp_towerDifference_eq`: if every morphism from `T` to a term
   lifts along the transitions from the index `k` on, the equation `x ≫ F.towerDifference = y` has a
@@ -45,8 +43,8 @@ products is needed for this.
 * `CategoryTheory.Functor.map_towerDifference_comp_piComparison`: an additive functor carries the
   product–difference map of a tower to the one of the image tower, through the comparison of the
   products.
-* `CategoryTheory.Functor.isIso_towerDifference_of_map`: invertibility passes to any tower
-  isomorphic to the image under an additive functor preserving the product.
+* `CategoryTheory.Functor.isIso_towerDifference_of_preservesLimit`: invertibility passes to any
+  tower isomorphic to the image under an additive functor preserving the product.
 * `CategoryTheory.Functor.coneOfTowerDifference`: a morphism into the product killed by the
   product–difference map is a cone over the tower.
 * `CategoryTheory.Functor.isLimitConeOfTowerDifference`,
@@ -82,14 +80,6 @@ universe v u
 namespace Functor
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-/-- The terms of the tower given by a sequence of morphisms `X (n + 1) ⟶ X n` have a product
-when the family `X` has one. -/
-instance hasProduct_ofOpSequence_obj {C : Type*} [Category* C] {X : ℕ → C}
-    (f : ∀ n, X (n + 1) ⟶ X n) [h : HasProduct X] :
-    HasProduct fun n : ℕ ↦ (ofOpSequence f).obj (op n) :=
-  -- `(ofOpSequence f).obj (op n)` is `X n` by definition.
-  h
 
 section Difference
 
@@ -242,7 +232,7 @@ lemma map_towerDifference_comp_piComparison {D : Type*} [Category* D] [Preadditi
 
 /-- An additive functor preserving the product of a tower carries invertibility of its
 product–difference map to any tower isomorphic to the image tower. -/
-theorem isIso_towerDifference_of_map {D : Type*} [Category* D] [Preadditive D]
+theorem isIso_towerDifference_of_preservesLimit {D : Type*} [Category* D] [Preadditive D]
     (H : C ⥤ D) [H.Additive] {F : ℕᵒᵖ ⥤ C} {G : ℕᵒᵖ ⥤ D}
     [HasProduct fun n : ℕ ↦ F.obj (op n)] [HasProduct fun n : ℕ ↦ G.obj (op n)]
     [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H]
