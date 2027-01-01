@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isomorphism
 
 import TauCeti.Geometry.Lie.AutomaticSmoothness
-import TauCeti.Geometry.Lie.ContinuousFunctor
+import TauCeti.Geometry.Lie.Tangent.ContinuousMulEquiv
 
 /-!
 # Toric orbifolds under an isomorphism of the torus
@@ -66,12 +66,9 @@ theorem IsToricOrbifoldPresentation.comp_continuousMulEquiv
     σ.IsToricOrbifoldPresentation I ((κ : T →* T').comp π) μ' := by
   have hκ : ContMDiff IT IT' ∞ (κ : T →* T') :=
     Lie.contMDiff_of_continuous_monoidHom (κ : T →* T') κ.continuous
-  have : T2Space T := IT.t2Space_of_lieGroup ∞
-  have : T2Space T' := IT'.t2Space_of_lieGroup ∞
   have hdκ : Bijective ((κ : T →* T').groupLieAlgebraMap IT IT') :=
-    (ContinuousMonoidHom.bijective_lieMap_iff_bijective_groupLieAlgebraMap
-      (ContinuousMonoidHom.ofClass κ)).1 <|
-        funext (κ.lieEquiv_apply (I := IT) (I' := IT')) ▸ (κ.lieEquiv IT IT').bijective
+    funext (κ.groupLieAlgebraLieEquiv_apply (I := IT) (I' := IT')) ▸
+      (κ.groupLieAlgebraLieEquiv IT IT').bijective
   have hd : ((κ : T →* T').comp π).groupLieAlgebraMap I IT' =
       ((κ : T →* T').groupLieAlgebraMap IT IT').comp (π.groupLieAlgebraMap I IT) :=
     MonoidHom.groupLieAlgebraMap_comp _ _ (hκ.mdifferentiableAt (by simp))
@@ -98,8 +95,7 @@ theorem IsToricOrbifoldPresentation.comp_continuousMulEquiv
       finrank_eq := by
         rw [h.finrank_eq]
         congr 1
-        exact (LinearEquiv.ofBijective ((κ : T →* T').groupLieAlgebraMap IT IT').toLinearMap
-          hdκ).finrank_eq }
+        exact (κ.groupLieAlgebraLieEquiv IT IT').toLinearEquiv.finrank_eq }
 
 end Presentation
 
