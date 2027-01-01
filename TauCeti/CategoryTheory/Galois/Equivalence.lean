@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Galois.Equivalence
+public import TauCeti.CategoryTheory.Galois.FiberFunctorIso
 public import TauCeti.CategoryTheory.Galois.Topology
 
 /-!
@@ -14,11 +15,13 @@ public import TauCeti.CategoryTheory.Galois.Topology
 For a fibre functor `F` on a Galois category `C`, Mathlib's
 `CategoryTheory.PreGaloisCategory.functorToContAction F` is an equivalence from `C` to finite
 sets with a continuous action of the fundamental group `Aut F`; it sends `X` to the fibre
-`F.obj X`, on which `Aut F` acts by evaluation. For any fundamental group `G` of `F`
-(`CategoryTheory.PreGaloisCategory.IsFundamentalGroup`), such as a Galois group, restricting along
-the isomorphism of topological groups `G ≃ₜ* Aut F`
-(`CategoryTheory.PreGaloisCategory.toAutContinuousMulEquiv`) gives an equivalence of `C` with finite
-continuous `G`-sets in which `G` acts on each fibre through its given action
+`F.obj X`, on which `Aut F` acts by evaluation. Restricting along an isomorphism of topological
+groups `G ≃ₜ* Aut F` gives an equivalence of `C` with finite continuous `G`-sets
+(`CategoryTheory.PreGaloisCategory.functorToContActionEquivOfContinuousMulEquiv`). For any
+fundamental group `G` of `F` (`CategoryTheory.PreGaloisCategory.IsFundamentalGroup`), such as a
+Galois group, there is such an isomorphism
+(`CategoryTheory.PreGaloisCategory.toAutContinuousMulEquiv`), and `G` acts on each fibre through its
+given action
 (`CategoryTheory.PreGaloisCategory.functorToContActionEquivOfIsFundamentalGroup`). This file
 also compares the functors `functorToContAction F` for two fibre functors, that is, for two base
 points.
@@ -34,11 +37,18 @@ arbitrary functors `F F' : C ⥤ FintypeCat`.
 
 ## Main definitions
 
+* `CategoryTheory.PreGaloisCategory.functorToContActionEquivOfContinuousMulEquiv F θ`: the
+  equivalence `C ≌ ContAction FintypeCat G` for an isomorphism `θ : G ≃ₜ* Aut F`.
 * `CategoryTheory.PreGaloisCategory.functorToContActionEquivOfIsFundamentalGroup F G`: the
   equivalence `C ≌ ContAction FintypeCat G` for a fundamental group `G` of `F`.
 * `CategoryTheory.Iso.functorToContActionIso γ`: for `γ : F ≅ F'`, the natural isomorphism
   `functorToContAction F ≅ functorToContAction F' ⋙ ContAction.res _ γ.continuousConjAut`, with
   components `γ.app X`.
+* `CategoryTheory.Iso.compFunctorToContActionResIso e ρ π h`: for a functor `P : D ⥤ C` and
+  `e : P ⋙ F ≅ F'` compatible with the actions of a group `G` on the fibres of `F` through `ρ` and
+  on those of `F'` through `π`, the natural isomorphism
+  `P ⋙ functorToContAction F ⋙ ContAction.res _ ρ ≅ functorToContAction F' ⋙ ContAction.res _ π`,
+  with components `e.app Y`.
 
 ## References
 
@@ -50,13 +60,60 @@ public section
 
 open CategoryTheory PreGaloisCategory FintypeCatDiscrete
 
-universe u₁ u₂ w
+universe u₁ u₂ u₃ u₄ w
 
 namespace CategoryTheory.PreGaloisCategory
 
-variable {C : Type u₁} [Category.{u₂} C] [GaloisCategory C] (F : C ⥤ FintypeCat.{w})
-  [FiberFunctor F] (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [CompactSpace G] [∀ X, MulAction G (F.obj X)] [IsFundamentalGroup F G]
+variable {C : Type u₁} [Category.{u₂} C] (F : C ⥤ FintypeCat.{w})
+
+section OfContinuousMulEquiv
+
+variable [PreGaloisCategory C] [FiberFunctor F] {G : Type*} [Group G] [TopologicalSpace G]
+  (θ : G ≃ₜ* Aut F)
+
+/-- **The equivalence with finite continuous `G`-sets given by an isomorphism `G ≃ₜ* Aut F`.** For a
+fibre functor `F` on a pre-Galois category `C` and an isomorphism of topological groups `θ` from `G`
+to `Aut F`, `C` is equivalent to finite sets with a continuous action of `G`. It is
+`functorToContAction F` followed by restriction along `θ`, so it sends `X` to the fibre `F.obj X`,
+on which `G` acts through `θ`. -/
+@[expose] noncomputable def functorToContActionEquivOfContinuousMulEquiv :
+    C ≌ ContAction FintypeCat.{w} G :=
+  have := FiberFunctor.galoisCategory F
+  (functorToContAction F).asEquivalence.trans (ContAction.resEquiv _ θ)
+
+/-- The functor of `functorToContActionEquivOfContinuousMulEquiv F θ` is `functorToContAction F`
+followed by restriction along `θ`. Not `@[simp]`, since the lemmas below describe its values. -/
+theorem functorToContActionEquivOfContinuousMulEquiv_functor :
+    (functorToContActionEquivOfContinuousMulEquiv F θ).functor =
+      functorToContAction F ⋙ ContAction.res _ θ.toContinuousMonoidHom :=
+  (rfl)
+
+/-- In `functorToContActionEquivOfContinuousMulEquiv F θ`, the finite `G`-set attached to `X` has
+underlying set the fibre `F.obj X`. -/
+@[simp]
+theorem functorToContActionEquivOfContinuousMulEquiv_functor_obj_obj_V (X : C) :
+    ((functorToContActionEquivOfContinuousMulEquiv F θ).functor.obj X).obj.V = F.obj X :=
+  (rfl)
+
+/-- In `functorToContActionEquivOfContinuousMulEquiv F θ`, an element `g` of `G` acts on the fibre
+`F.obj X` as the automorphism `θ g` of `F`. -/
+@[simp]
+theorem functorToContActionEquivOfContinuousMulEquiv_functor_obj_obj_ρ_apply (X : C) (g : G)
+    (a : F.obj X) : (((functorToContActionEquivOfContinuousMulEquiv F θ).functor.obj X).obj.ρ
+      g).asHom a = θ g • a :=
+  (rfl)
+
+/-- On a morphism `f`, the functor of `functorToContActionEquivOfContinuousMulEquiv F θ` is the
+induced map `F.map f` of fibres. -/
+@[simp]
+theorem functorToContActionEquivOfContinuousMulEquiv_functor_map_hom_hom {X Y : C} (f : X ⟶ Y) :
+    ((functorToContActionEquivOfContinuousMulEquiv F θ).functor.map f).hom.hom = F.map f :=
+  (rfl)
+
+end OfContinuousMulEquiv
+
+variable [GaloisCategory C] [FiberFunctor F] (G : Type*) [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] [CompactSpace G] [∀ X, MulAction G (F.obj X)] [IsFundamentalGroup F G]
 
 /-- **The equivalence with finite continuous `G`-sets.** For a fibre functor `F` on a Galois
 category `C` and a fundamental group `G` of `F`, `C` is equivalent to finite sets with a continuous
@@ -65,7 +122,7 @@ action of `G`. It is `functorToContAction F` followed by restriction along
 acts through its given action. -/
 @[expose] noncomputable def functorToContActionEquivOfIsFundamentalGroup :
     C ≌ ContAction FintypeCat.{w} G :=
-  (functorToContAction F).asEquivalence.trans (ContAction.resEquiv _ (toAutContinuousMulEquiv F G))
+  functorToContActionEquivOfContinuousMulEquiv F (toAutContinuousMulEquiv F G)
 
 /-- In `functorToContActionEquivOfIsFundamentalGroup F G`, the finite `G`-set attached to `X` has
 underlying set the fibre `F.obj X`. -/
@@ -99,24 +156,58 @@ namespace CategoryTheory.Iso
 
 variable {C : Type u₁} [Category.{u₂} C] {F F' : C ⥤ FintypeCat.{w}}
 
+section Comp
+
+variable {D : Type u₃} [Category.{u₄} D] {P : D ⥤ C} {F' : D ⥤ FintypeCat.{w}} {G : Type*}
+  [Group G] [TopologicalSpace G] (e : P ⋙ F ≅ F') (ρ : G →ₜ* Aut F) (π : G →ₜ* Aut F')
+  (h : ∀ (g : G) {Y : D} (y : F.obj (P.obj Y)), π g • e.hom.app Y y = e.hom.app Y (ρ g • y))
+
+/-- **Fibres of a functor between categories with functors to finite sets.** Let `G` act on the
+fibres of `F` through `ρ` and on those of `F'` through `π`, and let `e : P ⋙ F ≅ F'` be compatible
+with these actions. Then `P` followed by the functor which sends `X` to the `G`-set `F.obj X` is the
+functor which sends `Y` to the `G`-set `F'.obj Y`. -/
+noncomputable def compFunctorToContActionResIso :
+    P ⋙ functorToContAction F ⋙ ContAction.res _ ρ ≅ functorToContAction F' ⋙ ContAction.res _ π :=
+  NatIso.ofComponents
+    (fun Y ↦ ObjectProperty.isoMk _ (Action.mkIso (e.app Y) fun g ↦ by
+      ext y
+      -- An element of an automorphism group acts through its component on the fibre, by definition.
+      exact (h g y).symm))
+    fun α ↦ by
+      ext : 2
+      -- The maps underlying the two images of `α` are `F.map (P.map α)` and `F'.map α` by
+      -- definition.
+      exact e.hom.naturality α
+
+/-- The component of `e.compFunctorToContActionResIso ρ π h` at `Y` is `e.hom.app Y` on the
+fibres. -/
+@[simp]
+lemma compFunctorToContActionResIso_hom_app_hom_hom (Y : D) :
+    ((e.compFunctorToContActionResIso ρ π h).hom.app Y).hom.hom = e.hom.app Y :=
+  (rfl)
+
+/-- The inverse component of `e.compFunctorToContActionResIso ρ π h` at `Y` is `e.inv.app Y` on the
+fibres. -/
+@[simp]
+lemma compFunctorToContActionResIso_inv_app_hom_hom (Y : D) :
+    ((e.compFunctorToContActionResIso ρ π h).inv.app Y).hom.hom = e.inv.app Y :=
+  (rfl)
+
+end Comp
+
 /-- **Change of base point.** A natural isomorphism `γ : F ≅ F'` of functors to finite sets, such
 as a path between two fibre functors, identifies
 `functorToContAction F` with `functorToContAction F'` followed by restriction along conjugation by
 `γ`, `Aut F ≃ₜ* Aut F'`. The component at `X` is the bijection `γ.app X` of fibres, which is
-equivariant because `γ.conjAut σ` has component `γ.app X ⁻¹ ≫ σ.app X ≫ γ.app X` at `X`. -/
+equivariant because `γ.conjAut σ` has component `γ.app X ⁻¹ ≫ σ.app X ≫ γ.app X` at `X`. This is the
+case `P = 𝟭 C` of `compFunctorToContActionResIso`. -/
 noncomputable def functorToContActionIso (γ : F ≅ F') :
     functorToContAction F ≅
       functorToContAction F' ⋙ ContAction.res _ γ.continuousConjAut.toContinuousMonoidHom :=
-  NatIso.ofComponents
-    (fun X ↦ ObjectProperty.isoMk _ (Action.mkIso (γ.app X) fun σ ↦ by
-      -- Mathlib's `functorToAction` has no lemma for the action of `σ` on a fibre, which is
-      -- `σ.asIso.hom.app X` by definition; `ContAction.res` acts through `γ.continuousConjAut`.
-      change σ.asIso.hom.app X ≫ γ.hom.app X =
-        γ.hom.app X ≫ (γ.continuousConjAut σ).asIso.hom.app X
-      simp [conjAut_apply]))
-    fun f ↦ by
-      ext : 2
-      exact γ.hom.naturality f
+  -- Composition with `𝟭 C` and restriction along the identity of `Aut F` change neither the finite
+  -- sets nor the actions, by definition.
+  compFunctorToContActionResIso (P := 𝟭 C) γ (.id _) γ.continuousConjAut.toContinuousMonoidHom
+    fun σ _ y ↦ by simpa using γ.conjAut_smul_hom_app σ y
 
 /-- The component of `γ.functorToContActionIso` at `X` is `γ.app X` on the fibres. -/
 @[simp]
