@@ -24,6 +24,8 @@ with a derivation `D'` of `Û_S` as soon as both are continuous and correspond o
 particular it intertwines the extension of the vector field `h d/dt`, for a Laurent series `h` over
 `R`, with the vector field given by the image of `h` over `S`.
 
+Convergent series of derivations of `Û`, with coefficients in `Û`, extend termwise to `S ⊗[R] Û`.
+
 ## Main results
 
 * `TauCeti.CurrentAlgebra.baseChangeHom_tmul_vectorFieldDerivation`: the comparison of currents
@@ -32,6 +34,8 @@ particular it intertwines the extension of the vector field `h d/dt`, for a Laur
   for derivations.
 * `completedEnvelopingBaseChangeHom_baseChange_vectorFieldCompletedEnvelopingDerivation`: the case
   of vector fields.
+* `TauCeti.CurrentAlgebra.hasSum_completedEnvelopingBaseChangeHom_baseChange_derivation`: the
+  extension of a convergent series of derivations.
 
 ## References
 
@@ -154,5 +158,25 @@ theorem completedEnvelopingBaseChangeHom_baseChange_vectorFieldCompletedEnvelopi
     simp
   rw [vectorFieldCompletedEnvelopingDerivation_envelopingι, hE, hE,
     baseChangeHom_tmul_vectorFieldDerivation, vectorFieldCompletedEnvelopingDerivation_envelopingι]
+
+local notation "E" => completedEnvelopingBaseChangeHom S Φ hΦ hΦs a
+
+variable (S) in
+/-- **The extension of a convergent series of derivations.** If the series `∑ zₚ δₚ` of derivations
+of `Û`, with coefficients `zₚ` in `Û`, converges pointwise to the derivation `D`, then the series
+`∑ (1 ⊗ zₚ) (S ⊗ δₚ)` converges pointwise to `S ⊗ D`, in the completed enveloping algebra over
+`S`. -/
+theorem hasSum_completedEnvelopingBaseChangeHom_baseChange_derivation {ι : Type*} {z : ι → Û}
+    {δ : ι → derivationLieAlgebra R Û} {D : derivationLieAlgebra R Û}
+    (h : ∀ x, HasSum (fun p ↦ z p * (δ p : Module.End R Û) x) ((D : Module.End R Û) x))
+    (y : S ⊗[R] Û) :
+    HasSum (fun p ↦ E (1 ⊗ₜ z p *
+        (derivationLieAlgebra.baseChange S (δ p) : Module.End S (S ⊗[R] Û)) y))
+      (E ((derivationLieAlgebra.baseChange S D : Module.End S (S ⊗[R] Û)) y)) := by
+  induction y using TensorProduct.inductionOn with
+  | add y w hy hw => simpa only [map_add, mul_add] using hy.add hw
+  | tmul s x =>
+    simpa only [derivationLieAlgebra.baseChange_tmul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+      using hasSum_completedEnvelopingBaseChangeHom_tmul S s (h x)
 
 end TauCeti.CurrentAlgebra

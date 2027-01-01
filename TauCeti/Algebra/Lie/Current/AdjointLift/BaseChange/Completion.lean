@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Basic
 public import TauCeti.Algebra.Lie.Current.BaseChange.Completion
+public import TauCeti.Algebra.Lie.Current.BaseChange.Derivation
+public import TauCeti.Algebra.Lie.Derivation.InnerCorrection
 public import TauCeti.Topology.Algebra.Module.CoefficientwiseContinuous
-
+import TauCeti.Algebra.Central.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
 # Loops with coefficients in an algebra acting on the completed enveloping algebra
@@ -52,6 +55,10 @@ A loop over `S` need not preserve `Û ⊆ S ⊗[R] Û`: on the generators it is 
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul`:
   a loop `g` over `R` acts on `S ⊗[R] Û` by `s ⊗ x ↦ s ⊗ g · x`.
 * `TauCeti.CurrentAlgebra.map_baseChangeLoopCompletedEnvelopingAut`: the action is natural in `S`.
+* `TauCeti.CurrentAlgebra.isInnerCorrection_baseChange_of_hasSum`: if the terms of a convergent
+  series of derivations of `Û`, with central coefficients fixed by the loops, have inner corrections
+  over `S` and the corresponding series of corrections converges, then its sum is an inner
+  correction of the extension of the limit.
 
 ## References
 
@@ -65,8 +72,10 @@ public section
 noncomputable section
 
 open scoped LaurentSeries TensorProduct
-open TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι algHom_ext_envelopingι)
+open TauCeti.UniversalEnvelopingAlgebra Topology
+open LieAlgebra (ofProd)
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι algHom_ext_envelopingι
+  ofProd_eq_add_smul_centralElement)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
 -- `R`-algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
@@ -93,6 +102,9 @@ local notation "cS" => twoCocycleOfBilinear S (S ⊗[R] 𝔤) ΦS hΦS hΦsS
 local notation "UR" => CentralQuotient R (centralElement cR) a
 local notation "US" => CentralQuotient S (centralElement cS) aS
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+-- The enveloping algebras of the two central extensions.
+local notation "UER" => UniversalEnvelopingAlgebra R (LieAlgebra.ofTwoCocycle cR)
+local notation "UES" => UniversalEnvelopingAlgebra S (LieAlgebra.ofTwoCocycle cS)
 -- The loops over `R` preserving `Φ`, as loops with coefficients in `S`.
 local notation "bS" =>
   Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId R S))
@@ -104,6 +116,41 @@ local notation "ρS" => MaurerCartanAction.completedEnvelopingAut
 
 /-! ### Loops over the base ring -/
 
+-- The commutator bracket, for homomorphisms of Lie algebras into the enveloping algebras.
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **The comparison of the enveloping algebras of the central extensions commutes with loops over
+`R`.** -/
+theorem extensionEnvelopingBaseChangeHom_tmul_loopMaurerCartanAction
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : S) (b : UER) :
+    extensionEnvelopingBaseChangeHom S Φ hΦ hΦs
+        (s ⊗ₜ (loopMaurerCartanAction R H Φ).universalEnvelopingAut hΦ hΦs g b) =
+      (baseChangeLoopMaurerCartanAction S Φ).universalEnvelopingAut hΦS hΦsS (bS g)
+        (extensionEnvelopingBaseChangeHom S Φ hΦ hΦs (s ⊗ₜ b)) := by
+  let : Algebra R UES := Algebra.compHom _ (algebraMap R S)
+  have : IsScalarTower R S UES := .of_algebraMap_eq fun _ ↦ rfl
+  have h : (extensionEnvelopingBaseChangeHom S Φ hΦ hΦs).comp (Algebra.TensorProduct.map (.id S S)
+        ((loopMaurerCartanAction R H Φ).universalEnvelopingAut hΦ hΦs g : UER →ₐ[R] UER)) =
+      ((baseChangeLoopMaurerCartanAction S Φ).universalEnvelopingAut hΦS hΦsS
+        (bS g) : UES →ₐ[S] UES).comp (extensionEnvelopingBaseChangeHom S Φ hΦ hΦs) := by
+    refine Algebra.TensorProduct.ext_ring
+      (UniversalEnvelopingAlgebra.hom_ext R (LieHom.ext fun x ↦ ?_))
+    obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd cR).surjective x
+    have hr (r : R) (y : UER) : (1 : S) ⊗ₜ[R] (r • y) = algebraMap R S r • (1 ⊗ₜ y) := by
+      rw [TensorProduct.tmul_smul, algebraMap_smul]
+    rw [ofProd_eq_add_smul_centralElement, map_add, map_add, map_smul, map_smul]
+    simp only [LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply,
+      AlgHom.restrictScalars_apply, Algebra.TensorProduct.includeRight_apply,
+      Algebra.TensorProduct.map_tmul, map_one, AlgEquiv.coe_toAlgHom,
+      MaurerCartanAction.universalEnvelopingAut_ι_centralElement,
+      MaurerCartanAction.universalEnvelopingAut_ι_ofProd, TensorProduct.tmul_sub, map_sub, hr,
+      map_smul, extensionEnvelopingBaseChangeHom_tmul_ι, one_smul, extensionBaseChange_ofProd,
+      extensionBaseChange_centralElement, map_zero, loopMaurerCartanAction_toMonoidHom_apply,
+      loopMaurerCartanAction_logDeriv, baseChangeLoopMaurerCartanAction_toMonoidHom_apply,
+      baseChangeLoopMaurerCartanAction_logDeriv, Derivation.coe_adjointFormStabilizerMap,
+      baseChangeLoopAdjoint_mapValue_baseChangeHom_tmul, baseChangeLoopLogDeriv_mapValue,
+      residueProductPairing_baseChangeHom_one_tmul]
+  simpa using AlgHom.congr_fun h (s ⊗ₜ b)
+
 /-- **The comparison of enveloping algebras commutes with loops over `R`.** -/
 theorem envelopingBaseChangeHom_tmul_loopMaurerCartanAction
     (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : S) (b : UR) :
@@ -111,29 +158,10 @@ theorem envelopingBaseChangeHom_tmul_loopMaurerCartanAction
         (s ⊗ₜ (loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a g b) =
       (baseChangeLoopMaurerCartanAction S Φ).envelopingAut hΦS hΦsS aS (bS g)
         (envelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ b)) := by
-  let : Algebra R US := Algebra.compHom _ (algebraMap R S)
-  have : IsScalarTower R S US := .of_algebraMap_eq fun _ ↦ rfl
-  have h : (envelopingBaseChangeHom S Φ hΦ hΦs a).comp
-        (Algebra.TensorProduct.map (.id S S)
-          ((loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a g : UR →ₐ[R] UR)) =
-      ((baseChangeLoopMaurerCartanAction S Φ).envelopingAut hΦS hΦsS aS (bS g) : US →ₐ[S] US).comp
-        (envelopingBaseChangeHom S Φ hΦ hΦs a) := by
-    refine Algebra.TensorProduct.ext_ring <| algHom_ext_envelopingι _ _ fun u ↦ ?_
-    have hr (r : R) :
-        (1 : S) ⊗ₜ[R] algebraMap R UR r = algebraMap S (S ⊗[R] UR) (algebraMap R S r) :=
-      (Algebra.TensorProduct.algebraMap_apply' r).symm.trans
-        (IsScalarTower.algebraMap_apply R S (S ⊗[R] UR) r)
-    simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      AlgEquiv.coe_toAlgHom, TensorProduct.tmul_sub, map_sub, hr, AlgHom.commutes,
-      envelopingBaseChangeHom_tmul_envelopingι,
-      MaurerCartanAction.envelopingAut_envelopingι, loopMaurerCartanAction_toMonoidHom_apply,
-      loopMaurerCartanAction_logDeriv,
-      baseChangeLoopMaurerCartanAction_toMonoidHom_apply, baseChangeLoopMaurerCartanAction_logDeriv,
-      Derivation.coe_adjointFormStabilizerMap, baseChangeLoopAdjoint_mapValue_baseChangeHom_tmul,
-      baseChangeLoopLogDeriv_mapValue, residueProductPairing_baseChangeHom_one_tmul]
-    simp only [map_mul]
-  exact AlgHom.congr_fun h (s ⊗ₜ b)
+  obtain ⟨b, rfl⟩ := CentralQuotient.mk_surjective _ _ b
+  rw [← MaurerCartanAction.mk_universalEnvelopingAut, envelopingBaseChangeHom_tmul_mk,
+    envelopingBaseChangeHom_tmul_mk, extensionEnvelopingBaseChangeHom_tmul_loopMaurerCartanAction,
+    MaurerCartanAction.mk_universalEnvelopingAut]
 
 /-- **The comparison of completed enveloping algebras commutes with loops over `R`**, for every
 `R`-algebra `S`. -/
@@ -405,6 +433,51 @@ theorem map_baseChangeLoopCompletedEnvelopingRingAut {T : Type*} [CommRing T] [A
         (Algebra.TensorProduct.map φ (.id R Û) z) := by
   rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
     baseChangeLoopCompletedEnvelopingRingAut_apply, map_baseChangeLoopCompletedEnvelopingAut]
+
+local notation "E" => completedEnvelopingBaseChangeHom S Φ hΦ hΦs a
+
+/-- **Inner corrections of a convergent series of derivations.** Let a monoid `M` act on
+`S ⊗[R] Û` through loops with coefficients in `S` which fix the elements `1 ⊗ zₚ`, for central
+elements `zₚ` of `Û`. Let the series `∑ zₚ δₚ` of derivations of `Û` converge pointwise to the
+derivation `D`. If `cₚ` is an inner correction of `S ⊗ δₚ` and the series `∑ (1 ⊗ zₚ) cₚ(g)`
+converges to `b g` in the completed enveloping algebra over `S`, for every `g`, then `b` is an
+inner correction of `S ⊗ D`. -/
+theorem isInnerCorrection_baseChange_of_hasSum {M ι : Type*} [Monoid M]
+    (f : M →* Derivation.adjointFormStabilizer S⸨X⸩ Φ) {z : ι → Subalgebra.center R Û}
+    (hz : ∀ g p, baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a (f g) (1 ⊗ₜ (z p : Û)) =
+      1 ⊗ₜ (z p : Û))
+    {δ : ι → derivationLieAlgebra R Û} {D : derivationLieAlgebra R Û}
+    (hD : ∀ x, HasSum (fun p ↦ (z p : Û) * (δ p : Module.End R Û) x) ((D : Module.End R Û) x))
+    {c : ι → M → S ⊗[R] Û}
+    (hc : ∀ p, derivationLieAlgebra.IsInnerCorrection
+      ((baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a).comp f)
+      (derivationLieAlgebra.baseChange S (δ p)) (c p))
+    {b : M → S ⊗[R] Û} (hb : ∀ g, HasSum (fun p ↦ E (1 ⊗ₜ (z p : Û) * c p g)) (E (b g))) :
+    derivationLieAlgebra.IsInnerCorrection
+      ((baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a).comp f)
+      (derivationLieAlgebra.baseChange S D) b := by
+  -- Give `S ⊗[R] Û` the topology of the completed enveloping algebra over `S`.
+  let : TopologicalSpace (S ⊗[R] Û) := .induced E inferInstance
+  have hE : IsInducing E := .induced E
+  have : IsTopologicalRing (S ⊗[R] Û) := isTopologicalRing_induced E
+  have : T2Space (S ⊗[R] Û) :=
+    .of_injective_continuous (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
+      hE.continuous
+  let z' (p : ι) : Subalgebra.center S (S ⊗[R] Û) :=
+    ⟨1 ⊗ₜ (z p : Û), Algebra.TensorProduct.tmul_mem_center_baseChange 1 (z p).property⟩
+  refine .of_hasSum (fun g ↦ hE.continuous_iff.2 ?_)
+    (δ := fun p ↦ z' p • derivationLieAlgebra.baseChange S (δ p))
+    (b := fun p g ↦ (z' p : S ⊗[R] Û) * c p g)
+    (fun p ↦ (hc p).center_smul (z' p) fun g ↦ ?_) (fun x ↦ (hE.hasSum_iff _ _).1 ?_)
+      fun g ↦ (hE.hasSum_iff _ _).1 (hb g)
+  · simpa only [Function.comp_def, MonoidHom.comp_apply,
+      baseChangeLoopCompletedEnvelopingRingAut_apply,
+      completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut] using
+        (MaurerCartanAction.continuous_completedEnvelopingAut
+          (baseChangeLoopMaurerCartanAction S Φ) _ _ _ (f g)).comp hE.continuous
+  · rw [MonoidHom.comp_apply, baseChangeLoopCompletedEnvelopingRingAut_apply, hz]
+  · simpa only [Function.comp_def, derivationLieAlgebra.center_smul_apply, z'] using
+      hasSum_completedEnvelopingBaseChangeHom_baseChange_derivation S hD x
 
 end Projective
 
