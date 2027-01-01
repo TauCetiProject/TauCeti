@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLi
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import TauCeti.RepresentationTheory.Smooth.Induction.Spherical
@@ -24,9 +25,11 @@ semiring and `r` a unit of `A`. For characters `χ₁`, `χ₂` of `Fˣ` with va
 
 `φ(!![a, b; 0, d] g) = χ₁(a) χ₂(d) r ^ (v(d) - v(a)) φ(g)`,
 
-and `GL₂(F)` acts by right translation. For `r ^ 2 = q` the factor `r ^ (v(d) - v(a))` is
-`|a/d|^{1/2}`, the square root of the modulus character of the Borel subgroup, and `I(χ₁, χ₂)` is
-the normalized induction of `χ₁ ⊗ χ₂`.
+and `GL₂(F)` acts by right translation. For `A = ℂ` and `r = √q` the factor `r ^ (v(d) - v(a))` is
+`|a/d|^{1/2}`, the positive square root of the modulus character of the Borel subgroup, and
+`I(χ₁, χ₂)` is the usual normalized induction of `χ₁ ⊗ χ₂`. For the other square root `r = -√q` the
+factor is `ε(a) ε(d) |a/d|^{1/2}`, where `ε` is the unramified character of `Fˣ` with the value `-1`
+at the uniformizers, and `I(χ₁, χ₂)` is the usual normalized induction of `ε χ₁ ⊗ ε χ₂`.
 
 The definition is for `A` and `F` in arbitrary universes. For a ring `A` in the universe of `F`,
 `TauCeti.gl2SmoothPrincipalSeriesIso` identifies `I(χ₁, χ₂)` with the value of the functor
@@ -102,7 +105,8 @@ theorem gl2InducingChar_mk (a d : Fˣ) (b : F) :
 
 /-- For smooth characters `χ₁` and `χ₂` of `Fˣ`, the character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)` of the
 Borel subgroup is smooth. -/
-theorem IsSmoothCharacter.coprod_comp_diag (h₁ : IsSmoothCharacter χ₁)
+theorem IsSmoothCharacter.coprod_comp_diag {F : Type*} [CommRing F] [TopologicalSpace F]
+    [IsTopologicalRing F] {χ₁ χ₂ : Fˣ →* Aˣ} (h₁ : IsSmoothCharacter χ₁)
     (h₂ : IsSmoothCharacter χ₂) :
     IsSmoothCharacter ((χ₁.coprod χ₂).comp (GL2Borel.diag (R := F))) := by
   have h (i : Fin 2) : Continuous
@@ -131,7 +135,8 @@ abbrev GL2SmoothPrincipalSeriesSpace : Type _ :=
 variable (r χ₁ χ₂) in
 /-- **The normalized principal series** `I(χ₁, χ₂)` of `GL₂(F)`: the action of `GL₂(F)` on
 `TauCeti.GL2SmoothPrincipalSeriesSpace r χ₁ χ₂` by right translation. The normalization is the usual
-one if `r ^ 2` is the order of the residue field. -/
+one if `r` is the positive square root of the order of the residue field. The negative square root
+twists `χ₁` and `χ₂` by the unramified character with the value `-1` at the uniformizers. -/
 abbrev gl2SmoothPrincipalSeries : Representation A (GL (Fin 2) F)
     (GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) :=
   ((ofLinearCharacter (gl2InducingChar r χ₁ χ₂)).coind
@@ -161,27 +166,6 @@ theorem isLocallyConstant_gl2SmoothPrincipalSeries
 
 /-! ### The spherical vector -/
 
-omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- The diagonal entries of an upper triangular matrix in `GL₂(𝒪[F])` are units of `𝒪[F]`. -/
-private theorem valuation_eq_one_of_mk_mem_integralGL {a d : Fˣ} {b : F}
-    (hp : GL2Borel.mk a d b ∈ integralGL 𝒪[F] F (Fin 2)) :
-    valuation F (a : F) = 1 ∧ valuation F (d : F) = 1 := by
-  have h {g : GL (Fin 2) F} (hg : g ∈ integralGL 𝒪[F] F (Fin 2)) (i : Fin 2) :
-      valuation F (g.val i i) ≤ 1 := by
-    obtain ⟨M, -, hM⟩ := mem_integralGL_iff.1 hg
-    rw [← hM]
-    exact (M i i).property
-  have h' := inv_mem hp
-  rw [GL2Borel.inv_mk] at h'
-  have h₀ := h hp 0
-  have h₁ := h hp 1
-  have h₀' := h h' 0
-  have h₁' := h h' 1
-  simp only [GL2Borel.coe_mk, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Units.val_inv_eq_inv_val, map_inv₀] at h₀ h₁ h₀' h₁'
-  exact ⟨h₀.antisymm ((inv_le_one₀ (by simp [pos_iff_ne_zero])).1 h₀'),
-    h₁.antisymm ((inv_le_one₀ (by simp [pos_iff_ne_zero])).1 h₁')⟩
-
 /-- If `χ₁` and `χ₂` are unramified, then the inducing character is trivial on the upper triangular
 matrices in `GL₂(𝒪[F])`. -/
 theorem gl2InducingChar_eq_one_of_mem_integralGL (h₁ : unitFiltration F 0 ≤ χ₁.ker)
@@ -189,18 +173,14 @@ theorem gl2InducingChar_eq_one_of_mem_integralGL (h₁ : unitFiltration F 0 ≤ 
     (hp : (p : GL (Fin 2) F) ∈ integralGL 𝒪[F] F (Fin 2)) : gl2InducingChar r χ₁ χ₂ p = 1 := by
   obtain ⟨p, hpB⟩ := p
   obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 hpB
-  obtain ⟨ha, hd⟩ := valuation_eq_one_of_mk_mem_integralGL hp
+  have ha : valuation F (a : F) = 1 := by
+    simpa using map_apply_self_eq_one_of_mem_integralGL_integer hpB hp 0
+  have hd : valuation F (d : F) = 1 := by
+    simpa using map_apply_self_eq_one_of_mem_integralGL_integer hpB hp 1
   rw [gl2InducingChar_mk, h₁ ((mem_unitFiltration_zero a).2 ha),
     h₂ ((mem_unitFiltration_zero d).2 hd), (normalizedValuation_eq_one_iff a).2 ha,
     (normalizedValuation_eq_one_iff d).2 hd]
   simp
-
-omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- The Iwasawa decomposition of `GL₂(F)`. -/
-private theorem exists_mem_GL2Borel_mul_mem_integralGL (g : GL (Fin 2) F) :
-    ∃ h ∈ GL2Borel F, ∃ k ∈ integralGL 𝒪[F] F (Fin 2), g = h * k := by
-  have h := exists_mem_blockTriangularGroup_mul_mem_integralGL (id : Fin 2 → Fin 2) g
-  rwa [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at h
 
 /-- **The spherical vector of an unramified principal series.** If `χ₁` and `χ₂` are trivial on
 `𝒪[F]ˣ`, then for every `a` there is exactly one vector of `I(χ₁, χ₂)` which is fixed by `GL₂(𝒪[F])`
@@ -211,7 +191,8 @@ theorem existsUnique_gl2SmoothPrincipalSeries_spherical (h₁ : unitFiltration F
       integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ ∧
         φ.val.val 1 = a :=
   existsUnique_smoothVectors_coind_le_stabilizer_val_one_eq _
-    exists_mem_GL2Borel_mul_mem_integralGL (isOpen_integralGL_integer F (Fin 2)) fun p hp ↦ by
+    exists_mem_upperTriangularGroup_mul_mem_integralGL
+    (isOpen_integralGL_integer F (Fin 2)) fun p hp ↦ by
       simp [gl2InducingChar_eq_one_of_mem_integralGL h₁ h₂ hp]
 
 /-- A vector of the principal series fixed by `GL₂(𝒪[F])` is determined by its value at `1`. This
@@ -221,7 +202,8 @@ theorem gl2SmoothPrincipalSeries_ext_of_spherical {φ φ' : GL2SmoothPrincipalSe
     (hφ' : integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ')
     (h : φ.val.val 1 = φ'.val.val 1) : φ = φ' := by
   rw [Subrepresentation.stabilizer_toRepresentation] at hφ hφ'
-  exact Subtype.ext (coindV_eq_of_val_one_eq _ exists_mem_GL2Borel_mul_mem_integralGL hφ hφ' h)
+  exact Subtype.ext
+    (coindV_eq_of_val_one_eq _ exists_mem_upperTriangularGroup_mul_mem_integralGL hφ hφ' h)
 
 /-- A vector of the principal series fixed by `GL₂(𝒪[F])` takes the same value on `GL₂(𝒪[F])` as at
 `1`. -/
@@ -240,40 +222,35 @@ theorem gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical
     (ha : a ∈ unitFiltration F 0) (hd : d ∈ unitFiltration F 0) :
     ((χ₁ a * χ₂ d : Aˣ) : A) * φ.val.val 1 = φ.val.val 1 := by
   rw [mem_unitFiltration_zero] at ha hd
-  have ha' : algebraMap 𝒪[F] F ⟨a, ha.le⟩ = a := rfl
-  have hd' : algebraMap 𝒪[F] F ⟨d, hd.le⟩ = d := rfl
   have hk : GL2Borel.mk a d 0 ∈ integralGL 𝒪[F] F (Fin 2) := by
-    refine mem_integralGL_iff.2 ⟨!![⟨a, ha.le⟩, 0; 0, ⟨d, hd.le⟩], ?_, ?_⟩
-    · rw [Matrix.det_fin_two_of, mul_zero, sub_zero, Valuation.Integers.isUnit_iff_valuation_eq_one
-        (Valuation.integer.integers (valuation F)), map_mul, map_mul]
-      exact (congrArg₂ _ ha hd).trans (one_mul 1)
-    · ext i j
-      fin_cases i <;> fin_cases j <;> simp [ha', hd']
+    rw [← GL2Borel.coe_torusHom (a, d), GL2Borel.coe_torusHom_eq_diagonal]
+    exact diagGL_mem_integralGL_integer_iff.2 (Fin.forall_fin_two.2 ⟨ha, hd⟩)
   have h := gl2SmoothPrincipalSeries_val_val_mk_mul φ a d 0 1
-  rw [mul_one, gl2SmoothPrincipalSeries_val_val_eq_of_mem_integralGL hφ hk,
-    (normalizedValuation_eq_one_iff a).2 ha, (normalizedValuation_eq_one_iff d).2 hd, sub_self,
-    zpow_zero, mul_one] at h
-  exact h.symm
+  rw [mul_one, gl2SmoothPrincipalSeries_val_val_eq_of_mem_integralGL hφ hk] at h
+  simpa [(normalizedValuation_eq_one_iff a).2 ha, (normalizedValuation_eq_one_iff d).2 hd]
+    using h.symm
 
 /-! ### Comparison with normalized parabolic induction -/
 
-variable (χ₁ χ₂) in
 /-- The character `χ₁ ⊗ χ₂` of the diagonal torus of `GL₂(F)`, written as the Levi subgroup of the
 upper triangular Borel subgroup. -/
-def gl2LeviChar : leviSubgroup (id : Fin 2 → Fin 2) F →* Aˣ :=
+def gl2LeviChar {F : Type*} [CommRing F] (χ₁ χ₂ : Fˣ →* Aˣ) :
+    leviSubgroup (id : Fin 2 → Fin 2) F →* Aˣ :=
   (χ₁.coprod χ₂).comp <| GL2Borel.diag.comp <| Subgroup.inclusion <|
     leviSubgroup_le_blockTriangularGroup.trans
       (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le
 
 /-- The character `χ₁ ⊗ χ₂` is smooth if `χ₁` and `χ₂` are. -/
-theorem isSmoothCharacter_gl2LeviChar (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoothCharacter χ₂) :
+theorem isSmoothCharacter_gl2LeviChar {F : Type*} [CommRing F] [TopologicalSpace F]
+    [IsTopologicalRing F] {χ₁ χ₂ : Fˣ →* Aˣ} (h₁ : IsSmoothCharacter χ₁)
+    (h₂ : IsSmoothCharacter χ₂) :
     IsSmoothCharacter (gl2LeviChar χ₁ χ₂) :=
   (h₁.coprod_comp_diag h₂).comp (continuous_subtypeVal.subtype_mk _)
 
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- The inflation of `χ₁ ⊗ χ₂` to the Borel subgroup is `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)`. -/
 @[simp]
-theorem gl2LeviChar_leviProjection (p : blockTriangularGroup F (id : Fin 2 → Fin 2)) :
+theorem gl2LeviChar_leviProjection {F : Type*} [CommRing F] {χ₁ χ₂ : Fˣ →* Aˣ}
+    (p : blockTriangularGroup F (id : Fin 2 → Fin 2)) :
     gl2LeviChar χ₁ χ₂ (leviProjection id F p) = (χ₁.coprod χ₂) (GL2Borel.diag (Subgroup.inclusion
       (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p)) := by
   rw [gl2LeviChar, MonoidHom.comp_apply, MonoidHom.comp_apply]
@@ -339,10 +316,21 @@ def gl2SmoothPrincipalSeriesIso (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoot
       right_inv _ := rfl }
     fun g ↦ by ext; rfl
 
-/-- The comparison with normalized parabolic induction is the identity on functions. -/
+/-- The comparison with normalized parabolic induction is the identity on functions. Not tagged
+`@[simp]`, because `simp` rewrites the objects in the type of the left-hand side (`simpNF`). -/
 theorem gl2SmoothPrincipalSeriesIso_hom_hom_hom_apply_val_val (h₁ : IsSmoothCharacter χ₁)
     (h₂ : IsSmoothCharacter χ₂) (φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) (g : GL (Fin 2) F) :
     ((gl2SmoothPrincipalSeriesIso h₁ h₂).hom.hom.hom φ).val.val g = φ.val.val g :=
+  (rfl)
+
+/-- The inverse of the comparison with normalized parabolic induction is the identity on
+functions. Not tagged `@[simp]`, for the same reason as
+`TauCeti.gl2SmoothPrincipalSeriesIso_hom_hom_hom_apply_val_val`. -/
+theorem gl2SmoothPrincipalSeriesIso_inv_hom_hom_apply_val_val (h₁ : IsSmoothCharacter χ₁)
+    (h₂ : IsSmoothCharacter χ₂)
+    (φ : ((SmoothRep.normalizedParabolicIndGL.{u, u, 0, u} A (id : Fin 2 → Fin 2) r).obj
+      (isSmoothCharacter_gl2LeviChar h₁ h₂).smoothRep).obj) (g : GL (Fin 2) F) :
+    ((gl2SmoothPrincipalSeriesIso h₁ h₂).inv.hom.hom φ).val.val g = φ.val.val g :=
   (rfl)
 
 end Comparison

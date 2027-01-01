@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.NumberTheory.LocalField.RegularizedIntegral
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GL2.PrincipalSeries
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 
 /-!
 # The standard intertwining operator for the principal series of `GL₂`
@@ -33,7 +34,8 @@ rank-one formula of Gindikin and Karpelevich. For example, the factor is `3/4` f
 `z = -1`.
 
 The Haar measure `μ` on `F` is arbitrary. The square root `r` of `q` in the normalization is either
-of the two complex ones.
+of the two complex ones. For the negative one, `I(χ₁, χ₂)` is the usual principal series of the
+twists of `χ₁` and `χ₂` by the unramified character with the value `-1` at the uniformizers.
 
 ## Main definitions
 
@@ -106,11 +108,8 @@ theorem gl2SmoothPrincipalSeries_weyl_mul_units (hr : (r : ℂ) ^ 2 = Nat.card �
     rw [normalizedValuation_neg, map_inv, toAdd_inv]
   have hχ : χ₁ (-u⁻¹) = χ₁ (-1) * (χ₁ u)⁻¹ := by rw [← map_inv, ← map_mul, neg_one_mul]
   rw [GL2Borel.weyl_mul_upperRightHom, mul_assoc, gl2SmoothPrincipalSeries_val_val_mk_mul,
-    inv_normalizedAbsoluteValue_eq hr, hv, hχ, sub_neg_eq_add, zpow_add, div_apply, div_eq_mul_inv,
-    mul_assoc (GL2WeylElement F * _)]
-  generalize φ.val.val (GL2WeylElement F * upperRightHom ((u⁻¹ : Fˣ) : F) *
-    (GL2WeylElement F * g)) = y
-  push_cast
+    inv_normalizedAbsoluteValue_eq hr, hv, hχ, mul_assoc (GL2WeylElement F * _)]
+  push_cast [div_apply, Units.val_div_eq_div_val, sub_neg_eq_add, zpow_add₀ r.ne_zero]
   ring
 
 /-- **The integrand near infinity**: `φ(w n(x) g) = (χ₂/χ₁)(x) |x|⁻¹ χ₁(-1) φ(g)` for all `x`
@@ -160,8 +159,8 @@ private theorem regularizedIntegral_gl2SmoothPrincipalSeries_mk_mul
     regularizedIntegral_comp_mul_left (f := fun x ↦ f (x + t)) (a⁻¹ * d),
     (hasCharacterTail_gl2SmoothPrincipalSeries_weyl_mul φ hr g).regularizedIntegral_comp_add_right
       (isLocallyConstant_gl2SmoothPrincipalSeries_weyl_mul φ g).continuous,
-    inv_normalizedAbsoluteValue_eq hr, smul_eq_mul, smul_eq_mul, ← mul_assoc, map_mul, map_inv,
-    toAdd_mul, toAdd_inv]
+    inv_normalizedAbsoluteValue_eq hr]
+  simp only [smul_eq_mul, map_mul, map_inv, toAdd_mul, toAdd_inv]
   generalize (normalizedValuation F a).toAdd = m
   generalize (normalizedValuation F d).toAdd = n
   have hz : (r : ℂ) ^ (m - n) * ((r : ℂ) ^ (-m + n) * (r : ℂ) ^ (-m + n)) = (r : ℂ) ^ (n - m) := by
@@ -200,6 +199,7 @@ def gl2Intertwiner (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) (μ : Measure F) [μ.
         simp [mul_assoc] }
 
 /-- The value of the standard intertwining operator, as a regularized integral. -/
+@[simp]
 theorem gl2Intertwiner_apply_val_val (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) (μ : Measure F)
     [μ.IsAddHaarMeasure] (φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) (g : GL (Fin 2) F) :
     (gl2Intertwiner χ₁ χ₂ hr μ φ).val.val g = regularizedIntegral (χ₂ / χ₁) μ fun x ↦
@@ -247,16 +247,6 @@ end Operator
 
 section Spherical
 
-omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- For `x ∈ 𝒪[F]`, the matrix `w n(x)` lies in `GL₂(𝒪[F])`. -/
-private theorem weyl_mul_upperRightHom_mem_integralGL {x : F} (hx : x ∈ 𝒪[F]) :
-    GL2WeylElement F * upperRightHom x ∈ integralGL 𝒪[F] F (Fin 2) := by
-  have hx' : algebraMap 𝒪[F] F ⟨x, hx⟩ = x := rfl
-  refine mem_integralGL_iff.2 ⟨!![0, 1; 1, ⟨x, hx⟩], by simp [Matrix.det_fin_two], ?_⟩
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [upperRightHom, Matrix.mul_apply, Fin.sum_univ_two, hx']
-
 /-- For a spherical vector `φ`, the function `x ↦ φ(w n(x))` is equal to its tail on the elements
 `u` with `v(u) ≤ 0`. -/
 private theorem val_val_weyl_mul_units_of_spherical (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
@@ -266,7 +256,7 @@ private theorem val_val_weyl_mul_units_of_spherical (hr : (r : ℂ) ^ 2 = Nat.ca
     φ.val.val (GL2WeylElement F * upperRightHom (u : F) * 1) =
       ((χ₂ / χ₁) u : ℂ) * ((normalizedAbsoluteValue F u : ℚ≥0) : ℂ)⁻¹ * φ.val.val 1 := by
   have hw : GL2WeylElement F * 1 ∈ integralGL 𝒪[F] F (Fin 2) := by
-    simpa using weyl_mul_upperRightHom_mem_integralGL (zero_mem 𝒪[F])
+    simpa using gl2WeylElement_mul_upperRightHom_mem_integralGL_integer_iff.2 (zero_mem 𝒪[F])
   have hneg : (χ₁ (-1) : ℂ) * φ.val.val 1 = φ.val.val 1 := by
     simpa using gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical hφ (a := -1) (d := 1)
       (by simp) (one_mem _)
@@ -275,7 +265,7 @@ private theorem val_val_weyl_mul_units_of_spherical (hr : (r : ℂ) ^ 2 = Nat.ca
     exact neg_nonneg.2 hu
   rw [gl2SmoothPrincipalSeries_weyl_mul_units φ hr,
     gl2SmoothPrincipalSeries_val_val_eq_of_mem_integralGL hφ
-    (mul_mem (weyl_mul_upperRightHom_mem_integralGL hu') hw), hneg]
+    (mul_mem (gl2WeylElement_mul_upperRightHom_mem_integralGL_integer_iff.2 hu') hw), hneg]
 
 /-- For a spherical vector `φ`, the dilation difference of `x ↦ φ(w n(x))` at a uniformizer is a
 multiple of the indicator function of `𝒪[F]`. -/
@@ -294,7 +284,7 @@ private theorem dilationSub_spherical (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
   have hval {y : F} (hy : y ∈ 𝒪[F]) :
       φ.val.val (GL2WeylElement F * upperRightHom y * 1) = φ.val.val 1 := by
     rw [mul_one, gl2SmoothPrincipalSeries_val_val_eq_of_mem_integralGL hφ
-      (weyl_mul_upperRightHom_mem_integralGL hy)]
+      (gl2WeylElement_mul_upperRightHom_mem_integralGL_integer_iff.2 hy)]
   ext x
   rw [dilationSub_apply, hz, hϖq, smul_eq_mul]
   by_cases hx : x ∈ 𝒪[F]
@@ -312,9 +302,9 @@ private theorem dilationSub_spherical (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
       omega
     have hq : (Nat.card 𝓀[F] : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (natCard_residueField_pos (K := F)).ne'
     rw [Set.indicator_of_notMem hx, val_val_weyl_mul_units_of_spherical hr hφ hv.le,
-      ← Units.val_mul, val_val_weyl_mul_units_of_spherical hr hφ hv', ← hz, map_mul,
-      Units.val_mul, Units.val_mul, map_mul, NNRat.cast_mul, hϖq, mul_inv, inv_inv]
-    field_simp [((χ₂ / χ₁) ϖ).ne_zero]
+      ← Units.val_mul, val_val_weyl_mul_units_of_spherical hr hφ hv', ← hz]
+    simp only [map_mul, Units.val_mul, NNRat.cast_mul, hϖq]
+    field_simp
     ring
 
 /-- If `χ₁` and `χ₂` agree at one uniformizer and `I(χ₁, χ₂)` has a spherical vector which is
@@ -371,14 +361,6 @@ theorem gl2Intertwiner_apply_val_val_one_of_spherical (hr : (r : ℂ) ^ 2 = Nat.
       Valuation.isOpen_integer.measurableSet, hψ', Complex.real_smul, smul_eq_mul]
   ring
 
-/-- The standard intertwining operator maps spherical vectors to spherical vectors. -/
-theorem integralGL_le_stabilizer_gl2Intertwiner (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
-    (μ : Measure F) [μ.IsAddHaarMeasure] {φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂}
-    (hφ : integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ) :
-    integralGL 𝒪[F] F (Fin 2) ≤
-      (gl2SmoothPrincipalSeries r χ₂ χ₁).stabilizer (gl2Intertwiner χ₁ χ₂ hr μ φ) := fun k hk ↦ by
-  rw [mem_stabilizer, ← IntertwiningMap.isIntertwining, mem_stabilizer.1 (hφ hk)]
-
 /-- **The composite of the two standard intertwining operators on a spherical vector.** If
 `φ ∈ I(χ₁, χ₂)` is fixed by `GL₂(𝒪[F])` and `z = χ₁(ϖ) / χ₂(ϖ)` for a uniformizer `ϖ`, then
 `I(χ₁, χ₂) → I(χ₂, χ₁) → I(χ₁, χ₂)` multiplies `φ` by `μ(𝒪[F])² c(z) c(z⁻¹)`, where
@@ -391,8 +373,9 @@ theorem gl2Intertwiner_gl2Intertwiner_of_spherical (hr : (r : ℂ) ^ 2 = Nat.car
       ((μ.real 𝒪[F] : ℂ) ^ 2 *
         ((1 - (Nat.card 𝓀[F] : ℂ)⁻¹ * ((χ₁ ϖ : ℂ) / χ₂ ϖ)) / (1 - (χ₁ ϖ : ℂ) / χ₂ ϖ)) *
         ((1 - (Nat.card 𝓀[F] : ℂ)⁻¹ * ((χ₂ ϖ : ℂ) / χ₁ ϖ)) / (1 - (χ₂ ϖ : ℂ) / χ₁ ϖ))) • φ := by
-  have hJ := integralGL_le_stabilizer_gl2Intertwiner hr μ hφ
-  refine gl2SmoothPrincipalSeries_ext_of_spherical (integralGL_le_stabilizer_gl2Intertwiner hr μ hJ)
+  have hJ := hφ.trans ((gl2Intertwiner χ₁ χ₂ hr μ).stabilizer_le φ)
+  refine gl2SmoothPrincipalSeries_ext_of_spherical
+    (hJ.trans ((gl2Intertwiner χ₂ χ₁ hr μ).stabilizer_le _))
     (hφ.trans (le_stabilizer_smul _ _ φ)) ?_
   rw [gl2Intertwiner_apply_val_val_one_of_spherical hr μ hϖ hJ,
     gl2Intertwiner_apply_val_val_one_of_spherical hr μ hϖ hφ]

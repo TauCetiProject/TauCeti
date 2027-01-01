@@ -117,22 +117,9 @@ theorem HasCharacterTail.comp_mul_left (hf : HasCharacterTail ψ c f) (a : Kˣ) 
     HasCharacterTail ψ (((ψ a : ℂ) * ((normalizedAbsoluteValue K a : ℚ≥0) : ℂ)⁻¹) • c)
       fun x ↦ f (a * x) := by
   filter_upwards [(tendsto_cocompact_mul_left₀ a.ne_zero).eventually hf] with x hx u hu
-  rw [hx (a * u) (by rw [Units.val_mul, hu]), smul_smul, map_mul, map_mul, Units.val_mul,
-    NNRat.cast_mul, mul_inv]
-  congr 1
-  ring
-
-/-- Inversion tends to `0` at infinity. -/
-private theorem tendsto_inv_cocompact_nhds_zero :
-    Tendsto (fun x : K ↦ x⁻¹) (cocompact K) (𝓝 0) := by
-  refine fun s hs ↦ mem_map.2 ?_
-  obtain ⟨γ, hγ⟩ := (IsValuativeTopology.mem_nhds_zero_iff s).1 hs
-  have hγc := (IsNonarchimedeanLocalField.isCompact_closedBall K
-    (γ : ValueGroupWithZero K)⁻¹).compl_mem_cocompact
-  filter_upwards [hγc] with x hx
-  refine hγ ?_
-  rw [Set.mem_ofPred_eq, map_inv₀]
-  exact inv_lt_of_inv_lt₀ (pos_iff_ne_zero.2 γ.ne_zero) (not_le.1 hx)
+  rw [hx (a * u) (by rw [Units.val_mul, hu])]
+  simp only [map_mul, Units.val_mul, NNRat.cast_mul]
+  module
 
 /-- A function which in the coordinate `y = x⁻¹` is `ψ(x) |x|⁻¹ g(y)`, with `g` constant equal to
 `c` near `0`, has tail `ψ` with coefficient `c`. -/
@@ -267,9 +254,9 @@ private theorem eq_sum_dilationSub_add (a : Kˣ) (x : K) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ, dilationSub_apply, smul_sub, smul_smul, ← pow_succ, ← mul_assoc,
-      ← pow_succ', add_assoc, sub_add_cancel]
-    exact ih
+    rw [Finset.sum_range_succ, dilationSub_apply, ← mul_assoc, ← pow_succ']
+    refine ih.trans ?_
+    module
 
 variable [MeasurableSpace K] [BorelSpace K] {μ : Measure K} [μ.IsAddHaarMeasure]
 
@@ -278,24 +265,25 @@ theorem HasCharacterTail.integrable_dilationSub (hf : HasCharacterTail ψ c f) (
     (a : Kˣ) : Integrable (dilationSub ψ a f) μ :=
   (hfc.dilationSub a).integrable_of_hasCompactSupport (hf.hasCompactSupport_dilationSub a)
 
+/-- The change of variables `x ↦ a x` in an integral, with the complex scalar `|a|⁻¹`. -/
+private theorem integral_comp_units_mul_left (a : Kˣ) (f : K → E) :
+    ∫ x, f (a * x) ∂μ = ((normalizedAbsoluteValue K a : ℚ≥0) : ℂ)⁻¹ • ∫ x, f x ∂μ := by
+  rw [Measure.integral_comp_mul_left_addHaar μ a.ne_zero, ← Complex.coe_smul, Complex.ofReal_inv,
+    Complex.ofReal_nnratCast]
+
 /-- For an integrable function, `∫ D_a f = (1 - ψ(a)⁻¹) ∫ f`. -/
 theorem integral_dilationSub (hf : Integrable f μ) (a : Kˣ) :
     ∫ x, dilationSub ψ a f x ∂μ = (1 - (ψ a : ℂ)⁻¹) • ∫ x, f x ∂μ := by
   have ha : ((normalizedAbsoluteValue K a : ℚ≥0) : ℂ) ≠ 0 :=
     NNRat.cast_ne_zero.2 ((normalizedAbsoluteValue K).ne_zero a.ne_zero)
-  have ha' : (((normalizedAbsoluteValue K a : ℚ≥0) : ℝ)⁻¹ • ∫ x, f x ∂μ) =
-      ((normalizedAbsoluteValue K a : ℚ≥0) : ℂ)⁻¹ • ∫ x, f x ∂μ := by
-    rw [← Complex.coe_smul]
-    push_cast
-    rfl
   have hfa : Integrable (fun x ↦ f (a * x)) μ := by
     refine (integrable_map_equiv (MeasurableEquiv.mulLeft₀ (a : K) a.ne_zero) f).1 ?_
     rw [MeasurableEquiv.coe_mulLeft₀, Measure.map_units_mul_left_addHaar]
     exact hf.smul_measure_nnreal
   simp only [dilationSub_apply]
-  rw [integral_sub hf (hfa.fun_smul _), integral_smul,
-    Measure.integral_comp_mul_left_addHaar μ a.ne_zero, ha', smul_smul,
-    mul_assoc, mul_inv_cancel₀ ha, mul_one, sub_smul, one_smul]
+  rw [integral_sub hf (hfa.fun_smul _), integral_smul, integral_comp_units_mul_left]
+  match_scalars
+  field_simp
 
 /-- The integrals of `D_a f` and `D_b f` are proportional:
 `(1 - ψ(b)⁻¹) ∫ D_a f = (1 - ψ(a)⁻¹) ∫ D_b f`. Both sides are the integral of `D_a D_b f`. -/
@@ -387,9 +375,7 @@ theorem regularizedIntegral_comp_mul_left (b : Kˣ) :
     ext x
     simp only [dilationSub_apply, mul_left_comm]
   simp only [regularizedIntegral, h]
-  rw [Measure.integral_comp_mul_left_addHaar μ b.ne_zero, ← Complex.coe_smul, smul_comm]
-  push_cast
-  rfl
+  rw [integral_comp_units_mul_left, smul_comm]
 
 /-- **Translation invariance.** For continuous `f` with tail `ψ`, the regularized integral of
 `x ↦ f(x + t)` is that of `f`. -/
@@ -425,13 +411,29 @@ theorem HasCharacterTail.regularizedIntegral_comp_add_right (hf : HasCharacterTa
   · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (B.add_mem hx htB)]
   · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt (B.add_mem_cancel_right htB).1 hx)]
 
+/-- The dilation by `a ^ i` with the factor `(p |a|) ^ i` multiplies a lower integral by `p ^ i`. -/
+private theorem lintegral_pow_mul_comp_pow_mul_left (a : Kˣ) {p : ℝ≥0∞} (hp : p ≠ ∞)
+    (g : K → ℝ≥0∞) (i : ℕ) :
+    ∫⁻ x, (p * ((normalizedAbsoluteValue K a : ℝ≥0) : ℝ≥0∞)) ^ i * g (a ^ i * x) ∂μ =
+      p ^ i * ∫⁻ x, g x ∂μ := by
+  have ha : ((normalizedAbsoluteValue K a : ℝ≥0) : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.2 (coe_normalizedAbsoluteValue_ne_zero a.ne_zero)
+  have hi : ((normalizedAbsoluteValue K a : ℝ≥0) : ℝ≥0∞) ^ i *
+      ((normalizedAbsoluteValue K ((a : K) ^ i) : ℝ≥0) : ℝ≥0∞)⁻¹ = 1 := by
+    rw [map_pow, NNRat.cast_pow, ENNReal.coe_pow]
+    exact ENNReal.mul_inv_cancel (pow_ne_zero i ha) (by finiteness)
+  rw [lintegral_const_mul' _ _ (by finiteness),
+    Measure.lintegral_comp_mul_left_addHaar μ (pow_ne_zero i a.ne_zero)]
+  calc
+    _ = p ^ i * (((normalizedAbsoluteValue K a : ℝ≥0) : ℝ≥0∞) ^ i *
+          ((normalizedAbsoluteValue K ((a : K) ^ i) : ℝ≥0) : ℝ≥0∞)⁻¹) * ∫⁻ x, g x ∂μ := by ring
+    _ = _ := by rw [hi, mul_one]
+
 /-- **Integrability from the tail.** A continuous function with tail `ψ` is integrable if
 `|ψ(a)| > 1` for some `a` with `|a| < 1`, that is, if `ψ` decays at infinity. -/
 theorem HasCharacterTail.integrable (hf : HasCharacterTail ψ c f) (hfc : Continuous f) {a : Kˣ}
     (ha : normalizedAbsoluteValue K (a : K) < 1) (hψ : 1 < ‖(ψ a : ℂ)‖) : Integrable f μ := by
   set r : ℂ := (ψ a : ℂ)⁻¹ * ((normalizedAbsoluteValue K a : ℚ≥0) : ℂ) with hr
-  have ha0 : ((normalizedAbsoluteValue K a : ℝ≥0) : ℝ≥0∞) ≠ 0 :=
-    ENNReal.coe_ne_zero.2 (coe_normalizedAbsoluteValue_ne_zero a.ne_zero)
   have hψ1 : ‖(ψ a : ℂ)⁻¹‖ < 1 := by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ hψ
   have hnorm : ‖((normalizedAbsoluteValue K a : ℚ≥0) : ℂ)‖ = (normalizedAbsoluteValue K a : ℝ) := by
     simp only [Complex.norm_nnratCast]
@@ -460,10 +462,8 @@ theorem HasCharacterTail.integrable (hf : HasCharacterTail ψ c f) (hfc : Contin
   refine ⟨hfc.aestronglyMeasurable, (lintegral_mono hle).trans_lt ?_⟩
   have hterm (i : ℕ) : ∫⁻ x, ‖r‖ₑ ^ i * ‖dilationSub ψ a f (a ^ i * x)‖ₑ ∂μ =
       ‖(ψ a : ℂ)⁻¹‖ₑ ^ i * ∫⁻ x, ‖dilationSub ψ a f x‖ₑ ∂μ := by
-    rw [lintegral_const_mul' _ _ (by finiteness), Measure.lintegral_comp_mul_left_addHaar μ
-      (pow_ne_zero i a.ne_zero) fun y ↦ ‖dilationSub ψ a f y‖ₑ, ← mul_assoc, hre, mul_pow, map_pow,
-      NNRat.cast_pow, ENNReal.coe_pow, mul_assoc (_ ^ i),
-      ENNReal.mul_inv_cancel (pow_ne_zero i ha0) (by finiteness), mul_one]
+    simp only [hre]
+    exact lintegral_pow_mul_comp_pow_mul_left a eNorm_ne_top (fun x ↦ ‖dilationSub ψ a f x‖ₑ) i
   have hmeas (i : ℕ) :
       AEMeasurable (fun x ↦ ‖r‖ₑ ^ i * ‖dilationSub ψ a f (a ^ i * x)‖ₑ) μ :=
     (((hfc.dilationSub a).comp (continuous_const_mul _)).eNorm.measurable.const_mul _).aemeasurable
