@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Module.Span
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Scalar reproducing kernels and minimal-norm interpolation
@@ -366,6 +367,15 @@ theorem integral_kerFun_apply (hint : Integrable (fun x ↦ kerFun H x 1) μ) (y
     (∫ x, kerFun H x 1 ∂μ) y = ∫ x, kernel H y x 1 ∂μ := by
   rw [← eval_apply, ← (eval H y).integral_comp_comm hint]
   simp only [eval_apply, kerFun_apply]
+
+/-- For a probability measure, the variance of the kernel vectors is the integral of the
+kernel diagonal minus the squared norm of the mean vector. -/
+theorem _root_.MeasureTheory.MemLp.integral_norm_kerFun_sub_sq [IsProbabilityMeasure μ]
+    (hK : MemLp (fun x ↦ kerFun H x (1 : ℝ)) 2 μ) :
+    ∫ x, ‖kerFun H x (1 : ℝ) - ∫ y, kerFun H y (1 : ℝ) ∂μ‖ ^ 2 ∂μ =
+      (∫ x, kernel H x x 1 ∂μ) - ‖∫ x, kerFun H x (1 : ℝ) ∂μ‖ ^ 2 := by
+  rw [hK.integral_norm_sub_integral_sq]
+  simp [kernel_self_one_eq_norm_sq]
 
 /-- The squared norm of `∫ K(·, x) dμ(x) - n⁻¹ ∑ᵢ K(·, P i)`, the difference between the integral of
 the kernel vectors and their average over the points `P i`, for a real RKHS whose kernel vectors

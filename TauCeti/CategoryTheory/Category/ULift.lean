@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Category.ULift
 public import Mathlib.CategoryTheory.Products.Basic
 
 /-!
-# Strict functor identities for `AsSmall`
+# Functors between a category and `AsSmall`
 
 Composing `AsSmall.up : C ⥤ AsSmall.{w} C` with `AsSmall.down` is strictly the identity functor
 `𝟭 C` (`CategoryTheory.AsSmall.up_comp_down`), so conjugating a functor `F : C ⥤ D` by
@@ -18,6 +18,10 @@ Composing `AsSmall.up : C ⥤ AsSmall.{w} C` with `AsSmall.down` is strictly the
 factors and lowering them again, in either order, is strictly the identity
 (`CategoryTheory.AsSmall.prod_up_comp_prod_down`, `CategoryTheory.AsSmall.prod_down_comp_prod_up`),
 with independent lift universes for the two factors.
+
+Both `AsSmall.up` and `AsSmall.down` are equivalences of categories, as the two functors of
+`AsSmall.equiv` (`CategoryTheory.AsSmall.isEquivalence_up`,
+`CategoryTheory.AsSmall.isEquivalence_down`).
 -/
 
 public section
@@ -25,6 +29,16 @@ public section
 universe w w₁ w₂ v v₁ v₂ u u₁ u₂
 
 namespace CategoryTheory.AsSmall
+
+/-- The functor `AsSmall.up : C ⥤ AsSmall.{w} C` is an equivalence of categories. -/
+instance isEquivalence_up (C : Type u) [Category.{v} C] :
+    (AsSmall.up : C ⥤ AsSmall.{w} C).IsEquivalence :=
+  AsSmall.equiv.isEquivalence_functor
+
+/-- The functor `AsSmall.down : AsSmall.{w} C ⥤ C` is an equivalence of categories. -/
+instance isEquivalence_down (C : Type u) [Category.{v} C] :
+    (AsSmall.down : AsSmall.{w} C ⥤ C).IsEquivalence :=
+  AsSmall.equiv.isEquivalence_inverse
 
 /-- Composing `AsSmall.up : C ⥤ AsSmall.{w} C` with `AsSmall.down` is strictly the identity
 functor `𝟭 C`. -/

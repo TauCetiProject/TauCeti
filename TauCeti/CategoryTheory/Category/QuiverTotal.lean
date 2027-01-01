@@ -423,6 +423,16 @@ open Set
 
 variable {C D : Type*} [Category C] [Category D]
 
+/-- A functor sends the composite of two total arrows to the composite of their images. -/
+@[simp]
+theorem mapTotal_comp (F : C ⥤ D) (a b : Quiver.Total C) (h : a.right = b.left) :
+    F.toPrefunctor.mapTotal (a.comp b h) =
+      (F.toPrefunctor.mapTotal a).comp (F.toPrefunctor.mapTotal b) (congrArg F.obj h) := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨z, w, g⟩ := b
+  cases h
+  simp
+
 /-- **Fibre sums along a fully faithful functor.** Let `F : C ⥤ D` be fully faithful, `g` a
 function on the objects of `C` with values in a commutative additive monoid, and `e : F x ≅ y`,
 where only finitely many arrows out of `x` have their target in the support of `g`. Summing `g`

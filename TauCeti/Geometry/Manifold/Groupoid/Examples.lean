@@ -53,6 +53,8 @@ objects and total arrows by pulling charts back along their object and arrow hom
   `Codiscrete M`.
 * `TauCeti.PairGroupoid.contMDiff_objects_iff`, `TauCeti.PairGroupoid.contMDiff_arrows_iff`:
   smoothness of maps into the objects and into the arrows of the pair groupoid.
+* `TauCeti.PairGroupoid.bijective_mfderiv_source_prod_target`: for the pair groupoid, `(ds, dt)` is
+  a linear isomorphism at every arrow.
 * `TauCeti.OneObjectGroupoid.instChartedSpaceObjects`,
   `TauCeti.OneObjectGroupoid.instChartedSpaceArrows`,
   `TauCeti.OneObjectGroupoid.arrowDiffeomorph`, `TauCeti.OneObjectGroupoid.isLieGroupoid`: smooth
@@ -301,6 +303,28 @@ theorem contMDiff_arrows_iff {a : Y → Quiver.Total (Codiscrete M)} :
   exact and_congr (contMDiff_congr fun y ↦ by simp) (contMDiff_congr fun y ↦ by simp)
 
 end Maps
+
+/-- An arrow of the pair groupoid is a pair of objects, its source and its target; so at every arrow
+the differentials of the source and target maps form a linear isomorphism `(ds, dt)`. -/
+theorem bijective_mfderiv_source_prod_target (I : ModelWithCorners 𝕜 E H)
+    (a : Quiver.Total (Codiscrete M)) :
+    Function.Bijective
+      ((mfderiv (I.prod I) I
+          (Quiver.Total.left : Quiver.Total (Codiscrete M) → Codiscrete M) a).prod
+        (mfderiv (I.prod I) I
+          (Quiver.Total.right : Quiver.Total (Codiscrete M) → Codiscrete M) a)) := by
+  let D : Quiver.Total (Codiscrete M) ≃ₘ^1⟮I.prod I, I.prod I⟯ Codiscrete M × Codiscrete M :=
+    ((arrowDiffeomorph I 1 M).trans (Diffeomorph.prodComm I I M M 1)).trans
+      ((objectDiffeomorph I 1 M).symm.prodCongr (objectDiffeomorph I 1 M).symm)
+  have hD : ⇑D = fun b ↦ (b.left, b.right) := funext fun b ↦ by simp [D]
+  obtain ⟨hs, ht⟩ : ContMDiff (I.prod I) I 1
+      (Quiver.Total.left : Quiver.Total (Codiscrete M) → Codiscrete M) ∧
+      ContMDiff (I.prod I) I 1 (Quiver.Total.right : Quiver.Total (Codiscrete M) → Codiscrete M) :=
+    contMDiff_arrows_iff.1 contMDiff_id
+  rw [← mfderiv_prodMk (hs.mdifferentiable one_ne_zero a) (ht.mdifferentiable one_ne_zero a)]
+  have hbij := (D.mfderivToContinuousLinearEquiv one_ne_zero a).bijective
+  rw [← ContinuousLinearEquiv.coe_coe, D.mfderivToContinuousLinearEquiv_coe one_ne_zero] at hbij
+  rwa [hD] at hbij
 
 end Smooth
 

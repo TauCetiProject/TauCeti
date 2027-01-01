@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.RingTheory.Isocrystal.Monodromy.Basic
 
 /-!
 # `(φ, N)`-modules with a lattice
@@ -51,6 +52,7 @@ lattices `tᵐ B_dR⁺` for different `m`.
 * `TauCeti.PhiNLatticeModule.latticeFunctor`: the lattice as a functor to `A`-modules.
 * `TauCeti.PhiNLatticeModule.isoMk`: an isomorphism from a linear equivalence matching the
   lattices.
+* `TauCeti.PhiNLatticeModule.zeroMonodromy M`: the module `M` with its monodromy replaced by zero.
 * `TauCeti.PhiNLatticeModule.trivialLine u`: the unit isocrystal with the lattice spanned by
   `u ⊗ 1`.
 
@@ -62,6 +64,8 @@ lattices `tᵐ B_dR⁺` for different `m`.
   its scalar extension maps the source lattice onto the target lattice.
 * `TauCeti.PhiNLatticeModule.rationalizationEquiv_comp_baseChange_latticeMap`: the isomorphism
   `B ⊗[A] Λ ≃ B ⊗[L] M` is natural.
+* `TauCeti.PhiNLatticeModule.isNilpotent_monodromy`: the monodromy is nilpotent if `L` is
+  algebraic over a subring `E` and `c` is an element of `E` which is not a root of unity.
 * `TauCeti.PhiNLatticeModule.finrank_lattice`: the lattice has rank `dim_L M`.
 * `TauCeti.PhiNLatticeModule.lattice_eq_bot_iff`: the lattice is zero exactly when `M` is.
 * `TauCeti.PhiNLatticeModule.lattice_trivialLine_eq_iff`: the lattices `A (u ⊗ 1)` and
@@ -80,6 +84,7 @@ lattices `tᵐ B_dR⁺` for different `m`.
 public section
 
 open CategoryTheory Module TensorProduct
+open scoped TauCeti.FiniteIsocrystal
 
 universe u v w
 
@@ -259,6 +264,24 @@ def forgetToFiniteIsocrystal : PhiNLatticeModule.{u} σ c A B ⥤ FiniteIsocryst
 
 instance : (forgetToFiniteIsocrystal (σ := σ) (c := c) (A := A) (B := B)).Faithful where
   map_injective h := hom_ext (congrArg FiniteIsocrystal.Hom.hom h)
+
+/-! ### Nilpotence of the monodromy -/
+
+/-- **The monodromy is nilpotent** if `E → L` is injective, `L` is algebraic over `E`, and `c` is
+the image of an element of `E` which is not a root of unity. -/
+theorem isNilpotent_monodromy [FaithfulSMul E L] [Algebra.IsAlgebraic E L] {e : E}
+    (he : ¬IsOfFinOrder e) (hc : algebraMap E L e = c) (M : PhiNLatticeModule.{u} σ c A B) :
+    IsNilpotent M.monodromy :=
+  ⟨_, pow_finrank_eq_zero_of_frobenius_monodromy_of_isAlgebraic (φ := M.frobeniusEquiv) he
+    fun x ↦ by simpa [hc] using M.monodromy_frobenius x⟩
+
+/-! ### Forgetting the monodromy -/
+
+/-- The `(φ, N)`-module with a lattice obtained from `M` by replacing its monodromy by zero. -/
+abbrev zeroMonodromy (M : PhiNLatticeModule.{u} σ c A B) : PhiNLatticeModule.{u} σ c A B where
+  __ := M
+  monodromy := 0
+  monodromy_frobenius _ := by simp
 
 /-! ### The lattice and its scalar extension -/
 
