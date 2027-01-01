@@ -216,7 +216,7 @@ theorem pi_toFiber_bijective (hA : Function.Bijective (AlgHom.pi fun ψ : A →�
     refine Ideal.isCoprime_iff_exists.2 ⟨1 - e, ?_, e, ?_, sub_add_cancel 1 e⟩
     · simp [I, RingHom.mem_ker, he']
     · simp [I, RingHom.mem_ker, he', Ne.symm h]
-  have hbot : (⨅ ψ, I ψ) = ⊥ := eq_bot_iff.2 fun a ha ↦
+  have hbot : (⨅ ψ, I ψ) = ⊥ := eq_bot_iff.2 fun a ha ↦ (Submodule.mem_bot A).2 <|
     hA.1 (funext fun ψ ↦ by simpa [I, RingHom.mem_ker] using Submodule.mem_iInf _ |>.1 ha ψ)
   refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, fun z ↦ ?_⟩
   · have hv₀ (ψ : A →ₐ[k] k) : ψ.toFiber V v = 0 := by
