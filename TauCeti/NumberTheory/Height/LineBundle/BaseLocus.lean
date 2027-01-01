@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.NumberTheory.Height.LineBundle.WeilHeight
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.Topology.Sets.Closeds
 import TauCeti.Topology.Sets.OpenCover
 
 /-!
