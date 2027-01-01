@@ -35,8 +35,9 @@ indices, spectral windows and eigenvectors at once:
   `θ i < -1`, in increasing order, and the following ones to `-2`;
 * away from `[-2, 2]` there are eventually no eigenvalues other than those near the outliers;
 * the compression `Uᴴ P U` of the spectral projector `P` of `H_N + U Θ Uᴴ` on a neighbourhood of the
-  outlier of `t`, `|t| > 1`, tends to the diagonal matrix with entries `1 - 1 / t ^ 2` at the
-  indices `i` with `θ i = t`, and `0` at the others. Spikes may coincide: the projector gives the
+  outlier of `t`, `|t| > 1`, whose closure is disjoint from `[-2, 2]` and contains no outlier of a
+  spike `θ i ≠ t`, tends to the diagonal matrix with entries `1 - 1 / t ^ 2` at the indices `i` with
+  `θ i = t`, and `0` at the others. Spikes may coincide: the projector gives the
   limit for the whole eigenspace of a repeated spike;
 * for unit eigenvectors at the outlier of `t`, the sum of the squared overlaps with the columns `uᵢ`
   such that `θ i = t` tends to `1 - 1 / t ^ 2`; the overlaps with all other columns vanish, and so
@@ -96,32 +97,19 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- Almost surely, every open set that meets `(-2, 2)` eventually contains more than `r` eigenvalues
 of `gaussianEnsemble β N (G n)`, `N = n + 1`, for every `r`. -/
-private theorem ae_forall_eventually_exists_card_gaussianEnsemble
+private theorem ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
-    ∀ᵐ ω ∂P, ∀ V : Set ℝ, IsOpen V → (V ∩ Ioo (-2) 2).Nonempty → ∀ r : ℕ, ∀ᶠ n in atTop,
-      ∃ J : Finset (Fin (Fintype.card (Fin (n + 1)))), r < J.card ∧
-        ∀ j ∈ J, (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀ j ∈ V := by
+    ∀ᵐ ω ∂P, ∀ (V : Set ℝ) [DecidablePred (· ∈ V)], IsOpen V → (V ∩ Ioo (-2) 2).Nonempty →
+      ∀ r : ℕ, ∀ᶠ n in atTop, r < Finset.card
+        {j | (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀ j ∈ V} := by
   filter_upwards [ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw (β := β) hG]
-    with ω hω V hV ⟨x, hx⟩ r
-  -- Choose `r + 1` points of the support in `V`, with disjoint open neighbourhoods `W`.
-  obtain ⟨S, hSV, hS⟩ := (infinite_of_mem_nhds x
-    ((hV.inter isOpen_Ioo).mem_nhds hx)).exists_subset_card_eq (r + 1)
-  obtain ⟨W, hW, hWS⟩ := S.finite_toSet.t2_separation
-  have hev : ∀ᶠ n in atTop, ∀ y ∈ S, ∃ j,
-      (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀ j ∈ W y ∩ V := by
-    refine (Finset.eventually_all S).2 fun y hy ↦
-      eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure hω (x := y) ?_
-        (((hW y).2.inter hV).mem_nhds ⟨(hW y).1, (hSV hy).1⟩)
-    simpa using Ioo_subset_Icc_self (hSV hy).2
-  filter_upwards [hev] with n hn
-  choose! j hj using hn
-  refine ⟨S.image j, ?_, fun i hi ↦ ?_⟩
-  · rw [Finset.card_image_of_injOn fun y hy y' hy' h ↦ ?_, hS]
-    · exact r.lt_succ_self
-    · by_contra hne
-      exact Set.disjoint_left.1 (hWS hy hy' hne) (hj y hy).1 (h ▸ (hj y' hy').1)
-  · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hi
-    exact (hj y hy).2
+    with ω hω V _ hV ⟨x, hx⟩ r
+  refine eventually_lt_card_eigenvalues₀_mem_of_tendsto_spectralMeasure hω hV ?_
+  -- The support `[-2, 2]` of the semicircle law contains infinitely many points of `V`.
+  rw [((infinite_of_mem_nhds x ((hV.inter isOpen_Ioo).mem_nhds hx)).mono
+    (inter_subset_inter_right V fun y hy ↦ ?_)).encard_eq]
+  · exact ENat.natCast_lt_top r
+  · simpa using Ioo_subset_Icc_self hy
 
 /-- The support `[a - 2√v, a + 2√v]` of the standard semicircle law is `[-2, 2]`. -/
 private theorem edges_eq :
@@ -179,13 +167,13 @@ theorem ae_forall_tendsto_eigenvalues₀_gaussianEnsemble_add
         (isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω) (U n)
           θ).eigenvalues₀ ⟨j, h⟩ else 0) atTop
       (𝓝 (if h : j < r then max (θ ⟨j, h⟩) 1 + (max (θ ⟨j, h⟩) 1)⁻¹ else 2)) := by
-  filter_upwards [ae_forall_eventually_exists_card_gaussianEnsemble (β := β) hG,
+  filter_upwards [ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble (β := β) hG,
     ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU] with ω hbulk ⟨hb, _, hiso, _⟩ j
   refine (congrArg (Tendsto _ atTop <| 𝓝 ·) ?_).mp
     (tendsto_eigenvalues₀_of_tendsto_resolvent_semicircleReal (a := 0) (v := 1)
       (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω))
       (fun n ↦ isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω)
-        (U n) θ) hb (fun y hy r ↦ ?_) (fun x hx ↦ hiso x fun h ↦ h.2.not_gt hx)
+        (U n) θ) hb (fun _ y hy ↦ ?_) (fun x hx ↦ hiso x fun h ↦ h.2.not_gt hx)
       (by simpa using hθ) (j := j)
       ((eventually_ge_atTop j).mono fun n hn ↦ ?_))
   · simp
@@ -193,8 +181,7 @@ theorem ae_forall_tendsto_eigenvalues₀_gaussianEnsemble_add
     have hne : (Ioi y ∩ Ioo (-2) 2).Nonempty := by
       obtain ⟨t, ht, ht₂⟩ := exists_between (max_lt hy (by norm_num : (-2 : ℝ) < 2))
       exact ⟨t, (le_max_left _ _).trans_lt ht, (le_max_right _ _).trans_lt ht, ht₂⟩
-    filter_upwards [hbulk (Ioi y) isOpen_Ioi hne r] with n ⟨J, hJ, hJy⟩
-    exact hJ.trans_le (Finset.card_le_card fun i hi ↦ (Finset.mem_filter_univ i).2 (hJy i hi))
+    simpa only [mem_Ioi] using hbulk (Ioi y) isOpen_Ioi hne _
   · have h : j < Fintype.card (Fin (n + 1)) := by simpa using Nat.lt_succ_of_le hn
     exact ⟨h, by rw [dite_eq_left h]⟩
 
@@ -214,13 +201,13 @@ theorem ae_forall_tendsto_eigenvalues₀_rev_gaussianEnsemble_add
         (isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω) (U n)
           θ).eigenvalues₀ (Fin.rev ⟨j, h⟩) else 0) atTop
       (𝓝 (if h : j < r then min (θ ⟨j, h⟩) (-1) + (min (θ ⟨j, h⟩) (-1))⁻¹ else -2)) := by
-  filter_upwards [ae_forall_eventually_exists_card_gaussianEnsemble (β := β) hG,
+  filter_upwards [ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble (β := β) hG,
     ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU] with ω hbulk ⟨_, hb, hiso, _⟩ j
   refine (congrArg (Tendsto _ atTop <| 𝓝 ·) ?_).mp
     (tendsto_eigenvalues₀_rev_of_tendsto_resolvent_semicircleReal (a := 0) (v := 1)
       (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω))
       (fun n ↦ isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω)
-        (U n) θ) hb (fun y hy r ↦ ?_) (fun x hx ↦ hiso x fun h ↦ h.1.not_gt hx)
+        (U n) θ) hb (fun _ y hy ↦ ?_) (fun x hx ↦ hiso x fun h ↦ h.1.not_gt hx)
       (by simpa using hθ) (j := j)
       ((eventually_ge_atTop j).mono fun n hn ↦ ?_))
   · simp
@@ -228,8 +215,7 @@ theorem ae_forall_tendsto_eigenvalues₀_rev_gaussianEnsemble_add
     have hne : (Iio y ∩ Ioo (-2) 2).Nonempty := by
       obtain ⟨t, ht₂, ht⟩ := exists_between (lt_min hy (by norm_num : (-2 : ℝ) < 2))
       exact ⟨t, ht.trans_le (min_le_left _ _), ht₂, ht.trans_le (min_le_right _ _)⟩
-    filter_upwards [hbulk (Iio y) isOpen_Iio hne r] with n ⟨J, hJ, hJy⟩
-    exact hJ.trans_le (Finset.card_le_card fun i hi ↦ (Finset.mem_filter_univ i).2 (hJy i hi))
+    simpa only [mem_Iio] using hbulk (Iio y) isOpen_Iio hne _
   · have h : j < Fintype.card (Fin (n + 1)) := by simpa using Nat.lt_succ_of_le hn
     exact ⟨h, by rw [dite_eq_left h]⟩
 

@@ -40,15 +40,13 @@ For the overlaps the largest eigenvalue of `H k` need not converge: it suffices 
 
 The function `s` is usually the real resolvent transform `∫ (t - x)⁻¹ dμ(t)` of a limiting spectral
 law `μ`, and the isotropic law is usually proved off the real axis, where the resolvent is bounded.
-`TauCeti.tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds` transfers it to the real points
-above the edge: near such a point the isotropic resolvents are eventually Lipschitz in the spectral
-parameter with a common constant, since every eigenvalue eventually stays away from it.
+`Matrix.tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds` in
+`TauCeti.Analysis.Matrix.Resolvent.Stability` transfers it to the real points above the edge, since
+every eigenvalue eventually stays away from such a point.
 
-The isotropic law at real points and two of the limits are cases of a single column in finite-rank
-theorems: the isotropic law in `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds`,
-the limit of the largest eigenvalue in `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, and the
-limit of the overlap above the edge in
-`TauCeti.tendsto_sum_sq_mul_norm_star_col_dotProduct_sq_of_tendsto_resolvent`.
+Two of the limits are cases of a single column in finite-rank theorems: the limit of the largest
+eigenvalue in `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, and the limit of the overlap
+above the edge in `TauCeti.tendsto_sum_sq_mul_norm_star_col_dotProduct_sq_of_tendsto_resolvent`.
 
 The vectors `u k` need not be unit vectors, which matters for spiked sample covariance matrices,
 where they are the random rows of the data matrix. An application consists of the convergence of the
@@ -58,8 +56,6 @@ and for the Marchenko–Pastur law in `TauCeti.Probability.Distributions.Marchen
 
 ## Main results
 
-* `TauCeti.tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds`: the isotropic law at a real
-  point above the edge follows from the isotropic law at nearby spectral parameters.
 * `TauCeti.tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent`: the limit of the
   largest eigenvalue.
 * `TauCeti.tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent`: the limit of the squared overlap
@@ -115,28 +111,6 @@ variable {κ : Type*} {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)
   {b θ ρ x : ℝ} {s : ℝ → ℝ}
 
 include hH
-
-/-- **The isotropic law extends to the real axis above the edge.** Let the eigenvalues of the
-Hermitian matrices `H k` eventually lie below every `y > b`, and let `b < x`. If the isotropic
-resolvents `uᴴ (H k - z)⁻¹ u` tend to `m z` for the spectral parameters `z` of some filter
-converging to `x`, and if `m` tends to `m₀` along that filter, then `uᴴ (H k - x)⁻¹ u` tends to
-`m₀`. The typical filter is `𝓝[{z | 0 < z.im}] x`. The vectors `u k` need not be bounded. -/
-theorem tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds
-    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hx : b < x)
-    {l' : Filter 𝕜} [l'.NeBot] (hl' : l' ≤ 𝓝 (x : 𝕜)) {m : 𝕜 → 𝕜} {m₀ : 𝕜}
-    (hiso : ∀ᶠ z in l', Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) l (𝓝 (m z)))
-    (hm : Tendsto m l' (𝓝 m₀)) :
-    Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : 𝕜) • 1)⁻¹ *ᵥ u k) l (𝓝 m₀) := by
-  obtain ⟨y, hby, hyx⟩ := exists_between hx
-  -- This is the case of a single column.
-  have h := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds hH
-    (U := fun k ↦ replicateCol Unit (u k)) (sub_pos.2 hyx)
-    ((hb y hby).mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j])
-    hl' (hiso.mono fun z hz ↦ by
-      simpa only [conjTranspose_replicateCol_mul_mul_replicateCol] using
-        hz.smul_const (1 : Matrix Unit Unit 𝕜)) (hm.smul_const 1)
-  simpa only [conjTranspose_replicateCol_mul_mul_replicateCol, Matrix.smul_apply,
-    Matrix.one_apply_eq, smul_eq_mul, mul_one] using tendsto_iff_tendsto_apply.1 h () ()
 
 /-- The derivative of the secular sum tends to the derivative of the limiting transform at every
 real point above the edge. -/
@@ -241,8 +215,7 @@ theorem tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent
     rintro rfl
     exact hs'.symm (by simpa using h)
   refine ((h.const_mul (θ ^ 2)⁻¹).congr fun k ↦ ?_).trans_eq (by rw [mul_inv])
-  rw [Fintype.sum_unique, inv_mul_cancel_left₀ (pow_ne_zero 2 hθ)]
-  rfl
+  rw [Fintype.sum_unique, inv_mul_cancel_left₀ (pow_ne_zero 2 hθ), col_replicateCol]
 
 /-- **The overlap of a top eigenvector at the edge in the limit** (Benaych-Georges–Nadakuditi,
 Theorem 2.3). Let the isotropic resolvents `uᴴ (H k - x)⁻¹ u` of the Hermitian matrices `H k` tend

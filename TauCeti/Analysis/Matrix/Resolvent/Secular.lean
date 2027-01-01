@@ -44,8 +44,6 @@ derivative of that transform.
   `uᴴ (A - z • 1)⁻¹ u = ∑ j, ‖b j‖ ^ 2 / (λ j - z)`;
 * `Matrix.IsHermitian.star_inv_sub_smul_one_mulVec_dotProduct` — the spectral expansion
   `‖(A - z • 1)⁻¹ u‖ ^ 2 = ∑ j, ‖b j‖ ^ 2 / ‖λ j - z‖ ^ 2`;
-* `Matrix.IsHermitian.im_star_dotProduct_inv_sub_smul_one_mulVec` — the Ward identity
-  `Im (uᴴ (A - z • 1)⁻¹ u) = Im z * ‖(A - z • 1)⁻¹ u‖ ^ 2`;
 * `Matrix.IsHermitian.mem_spectrum_add_smul_vecMulVec_iff` — the secular equation in spectral
   form;
 * `Matrix.IsHermitian.norm_star_dotProduct_sq_eq_inv` — the squared overlap of a unit eigenvector
@@ -108,24 +106,6 @@ theorem star_inv_sub_smul_one_mulVec_dotProduct {z : 𝕜} (hz : z ∉ spectrum 
     star_eq_conjTranspose, star_dotProduct_mul_diagonal_mul_conjTranspose_mulVec]
   push_cast
   simp_rw [inv_mul_eq_div]
-
-/-- **The Ward identity in the state `u`.** The imaginary part of the quadratic form
-`uᴴ (A - z • 1)⁻¹ u` of the resolvent of a Hermitian matrix is `Im z * ‖(A - z • 1)⁻¹ u‖ ^ 2`. -/
-theorem im_star_dotProduct_inv_sub_smul_one_mulVec (u : n → 𝕜) (z : 𝕜) :
-    RCLike.im (star u ⬝ᵥ (A - z • 1)⁻¹ *ᵥ u) =
-      RCLike.im z * RCLike.re (star ((A - z • 1)⁻¹ *ᵥ u) ⬝ᵥ (A - z • 1)⁻¹ *ᵥ u) := by
-  by_cases hz : z ∈ spectrum 𝕜 A
-  · -- At an eigenvalue the inverse is `0` by convention.
-    have h : (A - z • 1)⁻¹ = 0 := nonsing_inv_apply_not_isUnit _ fun h ↦ hz (by
-      rw [spectrum.mem_resolventSet_iff, Algebra.algebraMap_eq_smul_one, IsUnit.sub_iff]
-      exact (isUnit_iff_isUnit_det _).2 h)
-    simp [h]
-  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec hz, hA.star_inv_sub_smul_one_mulVec_dotProduct hz,
-    map_sum, ← RCLike.ofReal_sum, RCLike.ofReal_re, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [div_eq_mul_inv, RCLike.im_ofReal_mul, RCLike.inv_im, map_sub, RCLike.ofReal_im, zero_sub,
-    neg_neg, RCLike.normSq_eq_def']
-  ring
 
 /-- **The secular equation in spectral form.** For a Hermitian `A`, real `c`, and a real `μ`
 that is not an eigenvalue of `A`, `μ` is an eigenvalue of `A + c • u uᴴ` exactly when

@@ -11,6 +11,8 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.SecularEquation
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
@@ -46,11 +48,17 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
 * `Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_sub_smul_le`: the error of the first-order
   expansion `Uᴴ R_A(ρ) U + (z - ρ) Uᴴ R_A(ρ)² U` of the compressed resolvent `Uᴴ R_A(z) U` at a real
   `ρ` away from the eigenvalues, as a multiple of the norm of its derivative `Uᴴ R_A(ρ)² U`.
+* `Matrix.IsHermitian.conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: at a real `ρ` the compressed
+  square `Uᴴ R_A(ρ)² U` is the Gram matrix of `R_A(ρ) U`.
+* `Matrix.IsHermitian.abs_im_mul_l2_opNorm_inv_sub_smul_one_mul_sq_le`: the bound
+  `|Im z| ‖R_A(z) U‖ ^ 2 ≤ ‖Uᴴ R_A(z) U‖` from the Ward identity.
 * `Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_le`: a bound for the difference
   `Uᴴ R_A(z) U - Uᴴ R_A(z₀) U` as a multiple of `‖R_A(z₀) U‖ ^ 2`.
 * `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds`: limits of the compressed
   resolvents `Uᴴ R_A(z) U` extend from parameters `z` near `z₀` to `z₀` itself, if the eigenvalues
   of the Hermitian matrices eventually stay away from `z₀`. The matrices `U` need not be bounded.
+  `Matrix.tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds` is the case of a single
+  column, for the scalars `uᴴ R_A(z) u`.
 * `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: for Hermitian matrices whose
   eigenvalues eventually stay away from `ρ`, if the compressed resolvents `Uᴴ R_A(x) U` tend to
   `L x` at every real `x` near `ρ` and `L` is differentiable at `ρ`, then `Uᴴ R_A(ρ)² U` tends to
@@ -180,11 +188,12 @@ end Matrix.IsHermitian
 open Matrix in
 /-- At a real parameter `ρ`, the compressed square `Uᴴ (A - ρ)⁻² U` of the resolvent of a Hermitian
 matrix `A` is the Gram matrix of `(A - ρ)⁻¹ U`. -/
-private theorem Matrix.IsHermitian.conjTranspose_mul_inv_mul_self_mul {𝕜 n m : Type*} [RCLike 𝕜]
-    [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.IsHermitian) (U : Matrix n m 𝕜) (ρ : ℝ) :
+theorem Matrix.IsHermitian.conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 n m : Type*}
+    [RCLike 𝕜] [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.IsHermitian)
+    (U : Matrix n m 𝕜) (ρ : ℝ) :
     Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U =
       ((A - (ρ : 𝕜) • 1)⁻¹ * U)ᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * U) := by
-  rw [conjTranspose_mul, hA.conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
+  rw [conjTranspose_mul, (hA.isHermitian_inv_sub_ofReal_smul_one ρ).eq]
   simp only [Matrix.mul_assoc]
 
 open Matrix in
@@ -207,14 +216,14 @@ theorem Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_sub_smul_le {𝕜 
   have h₁ := Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq hiff
   have h₂ := Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq hiff.symm
   have hR' := hA.l2_opNorm_inv_sub_smul_one_le_inv hδ' hz
-  have hR : (A - (ρ : 𝕜) • 1)⁻¹ᴴ = (A - (ρ : 𝕜) • 1)⁻¹ := by
-    rw [hA.conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
+  have hR : (A - (ρ : 𝕜) • 1)⁻¹ᴴ = (A - (ρ : 𝕜) • 1)⁻¹ := hA.isHermitian_inv_sub_ofReal_smul_one ρ
   rw [← neg_sub, ← neg_sub z, neg_smul, neg_inj] at h₂
   set R := (A - (ρ : 𝕜) • 1)⁻¹
   set R' := (A - z • 1)⁻¹
   set c := z - ρ
   -- With `W = R U`, the compressed square is `Wᴴ W` and the remainder is `c² • Wᴴ R' W`.
-  have hS : Uᴴ * (R * R) * U = (R * U)ᴴ * (R * U) := hA.conjTranspose_mul_inv_mul_self_mul U ρ
+  have hS : Uᴴ * (R * R) * U = (R * U)ᴴ * (R * U) :=
+    hA.conjTranspose_mul_inv_sub_smul_one_mul_self_mul U ρ
   have h : R' - R - c • (R * R) = c ^ 2 • (R * R' * R) := by
     rw [h₁, ← smul_sub, ← Matrix.sub_mul, h₂, Matrix.smul_mul, smul_smul, sq]
   have hrem : Uᴴ * R' * U - Uᴴ * R * U - c • (Uᴴ * (R * R) * U) =
@@ -235,21 +244,6 @@ variable {𝕜 n m : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m
 
 include hA
 
-open scoped ComplexConjugate in
-/-- The resolvent of a Hermitian matrix is normal, so `(A - z)⁻¹ᴴ U` and `(A - z)⁻¹ U` have the same
-norm. -/
-private theorem l2_opNorm_conjTranspose_inv_sub_smul_one_mul (z : 𝕜) :
-    ‖(A - z • 1)⁻¹ᴴ * U‖ = ‖(A - z • 1)⁻¹ * U‖ := by
-  have hcomm : Commute (A - conj z • 1) (A - z • 1) :=
-    ((Commute.refl A).sub_right ((Commute.one_right A).smul_right z)).sub_left
-      ((Commute.one_left _).smul_left _)
-  have h : (A - z • 1)⁻¹ * (A - z • 1)⁻¹ᴴ = (A - z • 1)⁻¹ᴴ * (A - z • 1)⁻¹ := by
-    rw [hA.conjTranspose_inv_sub_smul_one, ← mul_inv_rev, ← mul_inv_rev, hcomm.eq]
-  refine (mul_self_inj (norm_nonneg _) (norm_nonneg _)).1 ?_
-  rw [← l2_opNorm_conjTranspose_mul_self, ← l2_opNorm_conjTranspose_mul_self, conjTranspose_mul,
-    conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, Matrix.mul_assoc,
-    ← Matrix.mul_assoc _ _ U, h, Matrix.mul_assoc _ _ U]
-
 /-- **Compressed resolvents at two parameters.** For a Hermitian matrix `A` whose eigenvalues have
 distance at least `δ > 0` from `z₀` and at least `δ' > 0` from `z`, the norm of the difference of
 the compressed resolvents `Uᴴ (A - z)⁻¹ U` and `Uᴴ (A - z₀)⁻¹ U` is at most
@@ -263,7 +257,7 @@ theorem norm_conjTranspose_mul_inv_mul_sub_le {δ δ' : ℝ} {z₀ z : 𝕜} (h�
     (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ' hz))
     (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ hz₀)))
   have hR := hA.l2_opNorm_inv_sub_smul_one_le_inv hδ' hz
-  have hRU := hA.l2_opNorm_conjTranspose_inv_sub_smul_one_mul U z
+  have hRU := l2_opNorm_conjTranspose_mul_of_isStarNormal (hA.isStarNormal_inv_sub_smul_one z) U
   set R := (A - z • 1)⁻¹
   set W := (A - z₀ • 1)⁻¹ * U
   have hsub : Uᴴ * R * U - Uᴴ * (A - z₀ • 1)⁻¹ * U = (z - z₀) • ((Rᴴ * U)ᴴ * W) := by
@@ -284,10 +278,13 @@ theorem norm_conjTranspose_mul_inv_mul_sub_le {δ δ' : ℝ} {z₀ z : 𝕜} (h�
   rwa [l2_opNorm_conjTranspose, hRU]
 
 open scoped ComplexConjugate in
-/-- **A bound from the Ward identity.** The squared norm of `(A - z)⁻¹ U` is at most `|Im z|⁻¹`
-times the norm of the compressed resolvent `Uᴴ (A - z)⁻¹ U`. -/
-private theorem abs_im_mul_l2_opNorm_inv_sub_smul_one_mul_sq_le {z : 𝕜} (hz : RCLike.im z ≠ 0) :
+/-- **A bound from the Ward identity.** For a Hermitian matrix `A`, the squared norm of
+`(A - z)⁻¹ U` times `|Im z|` is at most the norm of the compressed resolvent `Uᴴ (A - z)⁻¹ U`. -/
+theorem abs_im_mul_l2_opNorm_inv_sub_smul_one_mul_sq_le (z : 𝕜) :
     |RCLike.im z| * ‖(A - z • 1)⁻¹ * U‖ ^ 2 ≤ ‖Uᴴ * (A - z • 1)⁻¹ * U‖ := by
+  by_cases hz : RCLike.im z = 0
+  · rw [hz, abs_zero, zero_mul]
+    exact norm_nonneg _
   have hz' : RCLike.im (conj z) ≠ 0 := by simpa using hz
   have hres := hA.inv_sub_smul_one_sub_inv_sub_smul_one_eq hz' hz
   rw [← hA.conjTranspose_inv_sub_smul_one] at hres
@@ -325,7 +322,7 @@ private theorem norm_sub_mul_l2_opNorm_inv_sub_smul_one_mul_sq_le {δ ρ : ℝ} 
   have h₂ := hA.norm_conjTranspose_mul_inv_mul_sub_le U hδ hρ (half_pos hδ) (hgap hw')
   have hS : ‖Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U‖ =
       ‖(A - (ρ : 𝕜) • 1)⁻¹ * U‖ ^ 2 := by
-    rw [hA.conjTranspose_mul_inv_mul_self_mul, l2_opNorm_conjTranspose_mul_self, sq]
+    rw [hA.conjTranspose_mul_inv_sub_smul_one_mul_self_mul, l2_opNorm_conjTranspose_mul_self, sq]
   rw [← hS] at h₂ ⊢
   set S := Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U
   set F := fun y : 𝕜 ↦ Uᴴ * (A - y • 1)⁻¹ * U
@@ -383,7 +380,7 @@ private theorem exists_eventually_l2_opNorm_inv_sub_smul_one_mul_sq_le [Fintype 
     filter_upwards [hgap, hzM.norm.eventually_le_const (lt_add_one _)] with k hk hk'
     have hzk := (hH k).sub_le_norm_eigenvalues_sub hk hzδ
     rw [sub_half] at hzk
-    have h₁ := (hH k).abs_im_mul_l2_opNorm_inv_sub_smul_one_mul_sq_le (U k) him
+    have h₁ := (hH k).abs_im_mul_l2_opNorm_inv_sub_smul_one_mul_sq_le (U k) z₀
     have h₂ := (hH k).norm_conjTranspose_mul_inv_mul_sub_le (U k) hδ hk (half_pos hδ) hzk
     have h₃ : ‖z - z₀‖ * (δ / 2)⁻¹ ≤ 1 := by
       rwa [← div_eq_mul_inv, div_le_one₀ (half_pos hδ)]
@@ -440,9 +437,8 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds (hδ : 
   refine tendsto_iff_tendsto_apply.2 fun i j ↦ ?_
   have hsub (z : 𝕜) (k : κ) : ((U k).submatrix id ![i, j])ᴴ * (H k - z • 1)⁻¹ *
       (U k).submatrix id ![i, j] =
-        ((U k)ᴴ * (H k - z • 1)⁻¹ * U k).submatrix ![i, j] ![i, j] := by
-    ext a b
-    simp only [conjTranspose_submatrix, Matrix.mul_apply, submatrix_apply, id]
+        ((U k)ᴴ * (H k - z • 1)⁻¹ * U k).submatrix ![i, j] ![i, j] :=
+    conjTranspose_submatrix_id_mul_mul_submatrix_id _ _ _
   have hc : Continuous fun A : Matrix m m 𝕜 ↦ A.submatrix ![i, j] ![i, j] :=
     continuous_id.matrix_submatrix _ _
   have h := tendsto_iff_tendsto_apply.1 (tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_finite hH
@@ -451,6 +447,23 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds (hδ : 
     ((hc.tendsto _).comp hM₀)) 0 1
   simp only [hsub] at h
   simpa using h
+
+/-- **Limits of isotropic resolvents extend to spectral parameters away from the spectrum.** This is
+the case of a single column `u k` of
+`Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds`, for the scalars
+`uᴴ (H k - z)⁻¹ u`. The vectors `u k` need not be bounded. -/
+theorem Matrix.tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds {u : ∀ k, ι k → 𝕜}
+    (hδ : 0 < δ) (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - z₀‖) [l'.NeBot]
+    (hl' : l' ≤ 𝓝 z₀) {s : 𝕜 → 𝕜} {s₀ : 𝕜}
+    (hs : ∀ᶠ z in l', Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) l (𝓝 (s z)))
+    (hs₀ : Tendsto s l' (𝓝 s₀)) :
+    Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z₀ • 1)⁻¹ *ᵥ u k) l (𝓝 s₀) := by
+  have h := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds hH
+    (U := fun k ↦ replicateCol Unit (u k)) hδ hgap hl' (hs.mono fun z hz ↦ by
+      simpa only [conjTranspose_replicateCol_mul_mul_replicateCol] using
+        hz.smul_const (1 : Matrix Unit Unit 𝕜)) (hs₀.smul_const 1)
+  simpa only [conjTranspose_replicateCol_mul_mul_replicateCol, Matrix.smul_apply,
+    Matrix.one_apply_eq, smul_eq_mul, mul_one] using tendsto_iff_tendsto_apply.1 h () ()
 
 end Extension
 
@@ -562,7 +575,8 @@ theorem Matrix.ne_zero_of_tendsto_conjTranspose_mul_inv_sub_smul_one_mul {𝕜 �
   -- compressed square of the resolvent at `ρ`, which tends to `0`.
   have hdiff := squeeze_zero_norm' ((hgap.and hgap').mono fun k hk ↦
     ((hH k).norm_conjTranspose_mul_inv_mul_sub_le (U k) hδ hk.1 hδ' hk.2).trans_eq (by
-      rw [sq, ← l2_opNorm_conjTranspose_mul_self, ← (hH k).conjTranspose_mul_inv_mul_self_mul]))
+      rw [sq, ← l2_opNorm_conjTranspose_mul_self,
+        ← (hH k).conjTranspose_mul_inv_sub_smul_one_mul_self_mul]))
     (by simpa using hS.norm.const_mul (‖(x : 𝕜) - ρ‖ * (1 + ‖(x : 𝕜) - ρ‖ * δ'⁻¹)))
   have h₀ := tendsto_nhds_unique (hx.sub hs.self_of_nhds) hdiff
   rw [← sub_smul, smul_eq_zero_iff_left one_ne_zero, sub_eq_zero] at h₀

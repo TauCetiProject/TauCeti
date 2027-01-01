@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Measure.Support
 
+import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.MeasureTheory.Measure.Portmanteau
 
@@ -36,6 +38,8 @@ to `x` and `-x`.
 
 * `Matrix.eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure`: every neighbourhood of
   a point of the support of a weak spectral limit eventually contains an eigenvalue.
+* `Matrix.eventually_lt_card_eigenvalues₀_mem_of_tendsto_spectralMeasure`: an open set that contains
+  more than `r` points of the support eventually contains more than `r` eigenvalues.
 * `Matrix.eventually_lt_eigenvalues₀_zero_of_tendsto_spectralMeasure`,
   `Matrix.eventually_eigenvalues₀_card_sub_one_lt_of_tendsto_spectralMeasure`: the largest
   eigenvalue eventually exceeds every `c` below a point of the support, and the smallest is
@@ -74,6 +78,33 @@ theorem eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure
   filter_upwards [ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support h hx hU]
     with i hi
   exact (hA i).spectralMeasure_pos_iff.1 hi
+
+/-- **Counting eigenvalues from a weak spectral limit.** If the empirical spectral measures of a
+family of Hermitian matrices converge weakly to `μ`, then an open set that contains more than `r`
+points of the support of `μ` eventually contains more than `r` eigenvalues, counted with
+multiplicity. -/
+theorem eventually_lt_card_eigenvalues₀_mem_of_tendsto_spectralMeasure
+    (h : Tendsto (fun i ↦ (A i).spectralMeasure (hA i)) l (𝓝 μ)) {V : Set ℝ}
+    [DecidablePred (· ∈ V)] (hV : IsOpen V) {r : ℕ}
+    (hr : (r : ℕ∞) < (V ∩ (μ : Measure ℝ).support).encard) :
+    ∀ᶠ i in l, r < Finset.card {k | (hA i).eigenvalues₀ k ∈ V} := by
+  -- Choose `r + 1` points of the support in `V`, with disjoint open neighbourhoods `W`.
+  obtain ⟨T, hTV, hT⟩ := Set.exists_subset_encard_eq (Order.add_one_le_of_lt hr)
+  lift T to Finset ℝ using Set.finite_of_encard_eq_coe (k := r + 1) (by exact_mod_cast hT)
+  rw [Set.encard_coe_eq_coe_finsetCard] at hT
+  replace hT : T.card = r + 1 := by exact_mod_cast hT
+  obtain ⟨W, hW, hWT⟩ := T.finite_toSet.t2_separation
+  have hev : ∀ᶠ i in l, ∀ y ∈ T, ∃ k, (hA i).eigenvalues₀ k ∈ W y ∩ V :=
+    (Finset.eventually_all T).2 fun y hy ↦
+      eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure h (hTV hy).2
+        (((hW y).2.inter hV).mem_nhds ⟨(hW y).1, (hTV hy).1⟩)
+  filter_upwards [hev] with i hi
+  choose! k hk using hi
+  rw [← Nat.add_one_le_iff, ← hT]
+  refine Finset.card_le_card_of_injOn k (fun y hy ↦ (Finset.mem_filter_univ _).2 (hk y hy).2)
+    fun y hy y' hy' hyy' ↦ ?_
+  by_contra hne
+  exact Set.disjoint_left.1 (hWT hy hy' hne) (hk y hy).1 (hyy' ▸ (hk y' hy').1)
 
 /-- **Lower bound for the largest eigenvalue from a weak spectral limit.** If the empirical
 spectral measures converge weakly to `μ` and `x` lies in the support of `μ`, then for every

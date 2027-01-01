@@ -42,7 +42,8 @@ matrix `A`, `Matrix.conjTranspose_replicateCol_mul_mul_replicateCol` computes th
 column has this form (`Matrix.replicateCol_col_default`).
 `Matrix.smul_vecMulVec_star_eq_mul_diagonal_mul` writes the rank-one matrix
 `c • vecMulVec u (star w)` as the product of the column `u`, the `1 × 1` diagonal matrix of `c` and
-the row `wᴴ`.
+the row `wᴴ`. For such products with any number of columns, `Matrix.neg_add_mul_diagonal_mul` writes
+the negative of `A + U * diagonal d * V` as `-A + U * diagonal (-d) * V`.
 -/
 
 public section
@@ -163,6 +164,13 @@ theorem mul_of_label_eq_of_label_mul {R m n p ι : Type*} [AddCommMonoid R] [Mul
 theorem col_replicateCol {ι m R : Type*} (v : m → R) (j : ι) : (replicateCol ι v).col j = v := by
   ext i
   rw [col_apply, replicateCol_apply]
+
+/-- The negative of a perturbation `A + U * diagonal d * V` of `A` is the perturbation
+`-A + U * diagonal (-d) * V` of `-A`. -/
+theorem neg_add_mul_diagonal_mul {ι m n R : Type*} [Fintype ι] [DecidableEq ι]
+    [NonUnitalNonAssocRing R] (A : Matrix m n R) (U : Matrix m ι R) (d : ι → R) (V : Matrix ι n R) :
+    -(A + U * diagonal d * V) = -A + U * diagonal (fun i ↦ -d i) * V := by
+  simp only [← diagonal_neg, Matrix.mul_neg, Matrix.neg_mul, neg_add]
 
 section SingleColumn
 

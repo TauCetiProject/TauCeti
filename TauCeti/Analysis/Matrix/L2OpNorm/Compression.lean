@@ -7,22 +7,31 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 
+import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.RowCol
+
 /-!
 # Operator norms of compressions
 
 Euclidean operator norm bounds for products of rectangular matrices of bounded norm, and for the
-compressions `Vᴴ X W` of a matrix `X` by matrices `V` and `W` of bounded norm.
+compressions `Vᴴ X W` of a matrix `X` by matrices `V` and `W` of bounded norm. Gram matrices `Vᴴ V`
+control the norms of their factors, `‖V‖ ^ 2 = ‖Vᴴ V‖`.
 
 ## Main results
 
 * `Matrix.l2_opNorm_mul_le_of_le`: `‖X Y‖ ≤ c d` from bounds for the factors.
 * `Matrix.l2_opNorm_conjTranspose_mul_mul_le`: `‖Vᴴ X W‖ ≤ d c d'` from bounds for the factors.
+* `Matrix.l2_opNorm_conjTranspose_mul_of_isStarNormal`: `‖Nᴴ U‖ = ‖N U‖` for a normal matrix `N`.
+* `Matrix.conjTranspose_replicateCol_mul_replicateCol_self`: the Gram matrix of a single column `u`
+  is the scalar `∑ i, ‖u i‖ ^ 2`.
 * `Filter.Tendsto.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self`: matrices with
   convergent Gram matrices are eventually bounded in norm.
 * `Filter.Eventually.tendsto_conjTranspose_mul_zero`: products `Vᴴ Y` of bounded matrices `V` and
   matrices `Y` of norm tending to `0` tend to `0`.
 * `Filter.Eventually.tendsto_conjTranspose_mul_mul_zero`: compressions of matrices of norm tending
   to `0` by bounded matrices tend to `0`.
+* `Matrix.tendsto_conjTranspose_sub_mul_sub`: limits of Gram matrices do not change when matrices of
+  norm tending to `0` are added.
 -/
 
 public section
@@ -48,6 +57,25 @@ theorem l2_opNorm_conjTranspose_mul_mul_le {n' m' : Type*} [Fintype n'] [Decidab
   classical
   exact l2_opNorm_mul_le_of_le
     (l2_opNorm_mul_le_of_le ((l2_opNorm_conjTranspose V).trans_le hV) hX) hW
+
+/-- For a normal matrix `N`, the products `Nᴴ U` and `N U` have the same norm. -/
+theorem l2_opNorm_conjTranspose_mul_of_isStarNormal {N : Matrix n n 𝕜} (hN : IsStarNormal N)
+    (U : Matrix n m 𝕜) : ‖Nᴴ * U‖ = ‖N * U‖ := by
+  -- The two products have the same Gram matrix.
+  have hgram : (Nᴴ * U)ᴴ * (Nᴴ * U) = (N * U)ᴴ * (N * U) := by
+    have h : N * Nᴴ = Nᴴ * N := (star_comm_self' N).symm
+    calc (Nᴴ * U)ᴴ * (Nᴴ * U) = Uᴴ * (N * Nᴴ) * U := by
+          simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+      _ = (N * U)ᴴ * (N * U) := by simp only [h, conjTranspose_mul, Matrix.mul_assoc]
+  refine (mul_self_inj (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [← l2_opNorm_conjTranspose_mul_self, ← l2_opNorm_conjTranspose_mul_self, hgram]
+
+omit [DecidableEq m] in
+/-- The Gram matrix of the single column `u` is the scalar `∑ i, ‖u i‖ ^ 2`. In particular it is `1`
+for a unit vector `u`. -/
+theorem conjTranspose_replicateCol_mul_replicateCol_self {ι : Type*} [Unique ι] [DecidableEq ι]
+    (u : n → 𝕜) : (replicateCol ι u)ᴴ * replicateCol ι u = ((∑ i, ‖u i‖ ^ 2 : ℝ) : 𝕜) • 1 := by
+  rw [conjTranspose_replicateCol_mul_replicateCol, ofReal_sum_norm_sq_eq_dotProduct_star_self]
 
 /-- If the Gram matrices `(V k)ᴴ * V k` of matrices with a fixed column type converge, then the
 matrices `V k` are eventually bounded in norm. -/
@@ -79,5 +107,22 @@ theorem _root_.Filter.Eventually.tendsto_conjTranspose_mul_mul_zero {κ m' : Typ
   exact squeeze_zero_norm' (hV.mp (hW.mono fun k hk' hk ↦
     l2_opNorm_conjTranspose_mul_mul_le hk le_rfl hk'))
     (by simpa using (hX.const_mul d).mul_const d')
+
+/-- If the Gram matrices of `X k` tend to `C` and the norms of `Y k` tend to `0`, then the Gram
+matrices of `Y k - X k` tend to `C` as well. -/
+theorem tendsto_conjTranspose_sub_mul_sub {κ : Type*} {l : Filter κ} {ι : κ → Type*}
+    [∀ k, Fintype (ι k)] {X Y : ∀ k, Matrix (ι k) m 𝕜} {C : Matrix m m 𝕜}
+    (hC : Tendsto (fun k ↦ (X k)ᴴ * X k) l (𝓝 C)) (hY : Tendsto (fun k ↦ ‖Y k‖) l (𝓝 0)) :
+    Tendsto (fun k ↦ (Y k - X k)ᴴ * (Y k - X k)) l (𝓝 C) := by
+  obtain ⟨c, hc⟩ := hC.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self
+  have h₁ := hc.tendsto_conjTranspose_mul_zero hY
+  have h₂ := (hY.eventually_le_const one_pos).tendsto_conjTranspose_mul_zero hY
+  have h₃ := (continuous_id.matrix_conjTranspose.tendsto 0).comp h₁
+  have h := ((h₂.sub h₁).sub h₃).add hC
+  rw [sub_zero, id, conjTranspose_zero, sub_zero, zero_add] at h
+  refine h.congr fun k ↦ ?_
+  simp only [Function.comp_apply, id, conjTranspose_sub, conjTranspose_mul,
+    conjTranspose_conjTranspose, Matrix.sub_mul, Matrix.mul_sub]
+  abel
 
 end Matrix

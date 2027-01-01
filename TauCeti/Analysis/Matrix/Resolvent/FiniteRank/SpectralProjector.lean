@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.Stability
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
-import TauCeti.LinearAlgebra.Matrix.SecularEquation
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Order.LeftRight
 
@@ -40,12 +42,15 @@ linear equations up to small errors. Its boundedness follows from the same kind 
 `s' ρ₀ ≠ 0`, since the products `(H k - ρ₀)⁻¹ U k` are bounded. By compactness it tends to the
 unique solution in the limit.
 
-The same equations hold with `P` replaced by a matrix whose columns are approximate eigenvectors of
-`B k` at `ρ₀`. For unit eigenvectors `e k` of `B k` whose eigenvalues tend to `ρ₀`, they give the
-limits of the overlaps with the columns of `U k`: the overlaps with the columns `i` whose secular
-equation is not solved by `ρ₀` tend to `0`, and the squared overlaps with the other columns have a
-sum that tends to `s ρ₀ ^ 2 / s' ρ₀`. Unlike the limits for the projectors, these do not require the
-other eigenvalues of `B k` near `ρ₀` to tend to `ρ₀`.
+The equations for `P U` are a case of two equations for the compression `(U k)ᴴ X` of any matrix
+`X` with the rows of `B k` and any columns, whose error terms contain `(B k - ρ₀) X`. Together with
+an identity for the Gram matrix of the columns of `Θ (U k)ᴴ X`, `Θ = diagonal θ`, they give the
+limits of `(U k)ᴴ X` when the columns of `X` are approximate eigenvectors of `B k` at `ρ₀` with
+convergent Gram matrices. For unit eigenvectors `e k` of `B k` whose eigenvalues tend to `ρ₀` these
+are the limits of the overlaps with the columns of `U k`: the overlaps with the columns `i` whose
+secular equation is not solved by `ρ₀` tend to `0`, and the squared overlaps with the other columns
+have a sum that tends to `s ρ₀ ^ 2 / s' ρ₀`. Unlike the limits for the projectors, these do not
+require the other eigenvalues of `B k` near `ρ₀` to tend to `ρ₀`.
 
 ## Main results
 
@@ -56,6 +61,8 @@ other eigenvalues of `B k` near `ρ₀` to tend to `ρ₀`.
 * `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent`: the limit on a
   neighbourhood whose closure isolates `ρ₀` from the other outliers, under the sign conditions on
   the secular functions `1 + θ i * s x` that locate the outliers.
+* `TauCeti.tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul`: the limits for matrices `X` of
+  approximate eigenvectors at `ρ₀`.
 * `TauCeti.tendsto_norm_star_col_dotProduct_sq_zero_of_tendsto_resolvent`,
   `TauCeti.tendsto_sum_norm_star_col_dotProduct_sq_of_tendsto_resolvent`: the limits of the squared
   overlaps of outlier eigenvectors with the columns of `U k`.
@@ -115,25 +122,6 @@ private theorem gram_equation {n q : Type*} [Fintype n] [DecidableEq n]
       sub_self, zero_add]
   rw [h, conjTranspose_mul (R * U), conjTranspose_mul R, hR.eq]
   simp only [Matrix.mul_assoc]
-
-omit [∀ k, DecidableEq (ι k)] in
-/-- If the Gram matrices of `X k` tend to `C` and the norms of `Y k` tend to `0`, then the Gram
-matrices of `Y k - X k` tend to `C` as well. -/
-private theorem tendsto_conjTranspose_sub_mul_sub {q : Type*} [Fintype q] [DecidableEq q]
-    {X Y : ∀ k, Matrix (ι k) q 𝕜} {C : Matrix q q 𝕜} (hC : Tendsto (fun k ↦ (X k)ᴴ * X k) l (𝓝 C))
-    (hY : Tendsto (fun k ↦ ‖Y k‖) l (𝓝 0)) :
-    Tendsto (fun k ↦ (Y k - X k)ᴴ * (Y k - X k)) l (𝓝 C) := by
-  classical
-  obtain ⟨c, hc⟩ := hC.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self
-  have h₁ := hc.tendsto_conjTranspose_mul_zero hY
-  have h₂ := (hY.eventually_le_const one_pos).tendsto_conjTranspose_mul_zero hY
-  have h₃ := (continuous_id.matrix_conjTranspose.tendsto 0).comp h₁
-  have h := ((h₂.sub h₁).sub h₃).add hC
-  rw [sub_zero, id, conjTranspose_zero, sub_zero, zero_add] at h
-  refine h.congr fun k ↦ ?_
-  simp only [Function.comp_apply, id, conjTranspose_sub, conjTranspose_mul,
-    conjTranspose_conjTranspose, Matrix.sub_mul, Matrix.mul_sub]
-  abel
 
 /-- The two projector equations. Let `R` be Hermitian and inverse to `A - ρ`, let `P` be the
 spectral projector of `B = A + U Θ Uᴴ` on `Ω`, and let `(B - ρ) G = 1 - P`. The equations relate the
@@ -249,12 +237,9 @@ include hM₂ in
 /-- The product `R U` is bounded, since `(R U)ᴴ (R U) = Uᴴ R² U` converges. Here the matrices `R k`
 need only be Hermitian. -/
 private theorem exists_eventually_norm_resolvent_mul_le (hRh : ∀ᶠ k in l, (R k).IsHermitian) :
-    ∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w := by
-  refine ⟨√(‖(s' : 𝕜) • (1 : Matrix m m 𝕜)‖ + 1), ?_⟩
-  filter_upwards [hRh, hM₂.norm.eventually_le_const (lt_add_one _)] with k hRk hk
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [sq, ← l2_opNorm_conjTranspose_mul_self, conjTranspose_mul, hRk.eq]
-  simpa only [Matrix.mul_assoc] using hk
+    ∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w :=
+  Tendsto.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self
+    (hM₂.congr' (hRh.mono fun k hk ↦ by simp only [conjTranspose_mul, hk.eq, Matrix.mul_assoc]))
 
 include hR hM hM₂
 
@@ -288,20 +273,28 @@ private theorem exists_eventually_norm_conjTranspose_mul_le (hs' : s' ≠ 0) {c�
         rw [add_sub_cancel_right]
     _ ≤ _ := norm_sub_le_of_le hk₁ ((l2_opNorm_mul _ _).trans (by gcongr))
 
+/-- If the matrices `X k` and the products `(H k + U Θ Uᴴ - ρ) X` are bounded, then `(U k)ᴴ X` is
+bounded. -/
+private theorem exists_eventually_norm_conjTranspose_mul_le_of_norm_le (hs' : s' ≠ 0)
+    {q : κ → Type*} [∀ k, Fintype (q k)] [∀ k, DecidableEq (q k)] {X : ∀ k, Matrix (ι k) (q k) 𝕜}
+    {r c d : ℝ} (hr : ∀ᶠ k in l, ‖R k‖ ≤ r) (hX : ∀ᶠ k in l, ‖X k‖ ≤ c)
+    (hd : ∀ᶠ k in l, ‖(H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k‖ ≤ d) :
+    ∃ D, ∀ᶠ k in l, ‖(U k)ᴴ * X k‖ ≤ D := by
+  obtain ⟨w, hw⟩ := exists_eventually_norm_resolvent_mul_le hM₂ (hR.mono fun _ h ↦ h.2)
+  replace hw := hw.mono fun k hk ↦ (l2_opNorm_conjTranspose _).trans_le hk
+  refine exists_eventually_norm_conjTranspose_mul_le hR hM hM₂ hs' (c₁ := w * d)
+    (c₂ := w * (r * d + c)) (hw.mp (hd.mono fun k hdk hk ↦ l2_opNorm_mul_le_of_le hk hdk)) ?_
+  filter_upwards [hr, hw, hd, hX] with k hrk hk hdk hXk
+  exact l2_opNorm_mul_le_of_le hk (norm_sub_le_of_le (l2_opNorm_mul_le_of_le hrk hdk) hXk)
+
 /-- If `X k` are bounded Hermitian matrices such that the products `(H k + U Θ Uᴴ - ρ) X` are
 bounded, then `X U` is bounded. -/
 private theorem exists_eventually_norm_mul_le (hs' : s' ≠ 0) {X : ∀ k, Matrix (ι k) (ι k) 𝕜}
     {r c d : ℝ} (hr : ∀ᶠ k in l, ‖R k‖ ≤ r) (hX : ∀ᶠ k in l, (X k).IsHermitian ∧ ‖X k‖ ≤ c)
     (hd : ∀ᶠ k in l, ‖(H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k‖ ≤ d) :
     ∃ D, ∀ᶠ k in l, ‖X k * U k‖ ≤ D := by
-  obtain ⟨w, hw⟩ := exists_eventually_norm_resolvent_mul_le hM₂ (hR.mono fun _ h ↦ h.2)
-  replace hw := hw.mono fun k hk ↦ (l2_opNorm_conjTranspose _).trans_le hk
-  obtain ⟨D, hD⟩ := exists_eventually_norm_conjTranspose_mul_le hR hM hM₂ hs' (X := X)
-    (c₁ := w * d) (c₂ := w * (r * d + c))
-    (hw.mp (hd.mono fun k hdk hk ↦ l2_opNorm_mul_le_of_le hk hdk)) (by
-      filter_upwards [hr, hw, hd, hX] with k hrk hk hdk hXk
-      exact l2_opNorm_mul_le_of_le hk
-        (norm_sub_le_of_le (l2_opNorm_mul_le_of_le hrk hdk) hXk.2))
+  obtain ⟨D, hD⟩ := exists_eventually_norm_conjTranspose_mul_le_of_norm_le hR hM hM₂ hs' hr
+    (hX.mono fun _ h ↦ h.2) hd
   refine ⟨D, hD.mp (hX.mono fun k hXk hk ↦ ?_)⟩
   rwa [← l2_opNorm_conjTranspose, conjTranspose_mul, hXk.1.eq]
 
@@ -357,16 +350,6 @@ variable (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ
 
 include hH
 
-omit [Fintype m] [DecidableEq m] in
-/-- At a real point at positive distance from the spectra, the resolvents are Hermitian inverses. -/
-private theorem eventually_sub_smul_one_mul_inv_eq_one (hδ : 0 < δ)
-    (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ₀ : 𝕜)‖) :
-    ∀ᶠ k in l, (H k - (ρ₀ : 𝕜) • 1) * (H k - (ρ₀ : 𝕜) • 1)⁻¹ = 1 ∧
-      (H k - (ρ₀ : 𝕜) • 1)⁻¹.IsHermitian :=
-  hgap.mono fun k hk ↦ ⟨mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1
-    (isUnit_sub_smul_one_of_notMem_spectrum ((hH k).notMem_spectrum_of_forall_le_norm_sub hδ hk))),
-    by rw [IsHermitian, (hH k).conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]⟩
-
 /-- The compressed spectral projector at an outlier: the case `f = 1` of
 `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`. The product of
 the projector and `U k` is also bounded. -/
@@ -386,7 +369,8 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hδ : 0 < δ)
   set R := fun k ↦ (H k - (ρ₀ : 𝕜) • 1)⁻¹
   -- The resolvents of `H k` at `ρ₀` are Hermitian and bounded by `δ⁻¹`.
   have hR : ∀ᶠ k in l, (H k - (ρ₀ : 𝕜) • 1) * R k = 1 ∧ (R k).IsHermitian :=
-    eventually_sub_smul_one_mul_inv_eq_one hH hδ hgap
+    hgap.mono fun k hk ↦ ⟨(hH k).sub_smul_one_mul_inv_of_forall_le_norm_sub hδ hk,
+      (hH k).isHermitian_inv_sub_ofReal_smul_one ρ₀⟩
   have hr : ∀ᶠ k in l, ‖R k‖ ≤ δ⁻¹ :=
     hgap.mono fun k hk ↦ (hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ hk
   have hM₂ := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH hδ hgap hiso hs
@@ -541,10 +525,14 @@ section Eigenvectors
 
 variable {q : Type*} [Fintype q] [DecidableEq q] {X : ∀ k, Matrix (ι k) q 𝕜} {C : Matrix q q 𝕜}
 
-/-- Let the columns of `X k` be approximate eigenvectors of `B k = H k + U Θ Uᴴ`, `Θ = diagonal θ`,
-at `ρ₀`, and let their Gram matrices tend to `C`. Then `(1 + s ρ₀ • Θ) (Uᴴ X)` tends to `0`, and the
-Gram matrices of the columns of `Θ (Uᴴ X)` tend to `s'⁻¹ • C`. -/
-private theorem tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul (hδ : 0 < δ)
+/-- **Approximate eigenvectors at an outlier.** Let the eigenvalues of the Hermitian matrices `H k`
+eventually have distance at least `δ > 0` from `ρ₀`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at
+every real `x` in a neighbourhood of `ρ₀`, and let `s` have derivative `s' ≠ 0` at `ρ₀`. Let the
+columns of `X k` be approximate eigenvectors of `B k = H k + U Θ Uᴴ`, `Θ = diagonal θ`, at `ρ₀`, in
+the sense that `(B k - ρ₀) X` tends to `0` in norm, and let their Gram matrices `Xᴴ X` tend to `C`.
+Then `(1 + s ρ₀ • Θ) (Uᴴ X)` tends to `0`, and the Gram matrices of the columns of `Θ (Uᴴ X)` tend
+to `s'⁻¹ • C`. The matrices `U k` need not be bounded. -/
+theorem tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul (hδ : 0 < δ)
     (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ₀ : 𝕜)‖) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ₀,
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hs : HasDerivAt s s' ρ₀) (hs' : s' ≠ 0)
@@ -559,7 +547,8 @@ private theorem tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul (hδ : 0 <
   set R := fun k ↦ (H k - (ρ₀ : 𝕜) • 1)⁻¹
   set Y := fun k ↦ Θ * ((U k)ᴴ * X k)
   have hR : ∀ᶠ k in l, (H k - (ρ₀ : 𝕜) • 1) * R k = 1 ∧ (R k).IsHermitian :=
-    eventually_sub_smul_one_mul_inv_eq_one hH hδ hgap
+    hgap.mono fun k hk ↦ ⟨(hH k).sub_smul_one_mul_inv_of_forall_le_norm_sub hδ hk,
+      (hH k).isHermitian_inv_sub_ofReal_smul_one ρ₀⟩
   have hr : ∀ᶠ k in l, ‖R k‖ ≤ δ⁻¹ :=
     hgap.mono fun k hk ↦ (hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ hk
   have hM := hiso.self_of_nhds
@@ -569,13 +558,8 @@ private theorem tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul (hδ : 0 <
   have hRD : Tendsto (fun k ↦ ‖R k * D k‖) l (𝓝 0) :=
     squeeze_zero' (.of_forall fun k ↦ norm_nonneg _)
       (hr.mono fun k hk ↦ l2_opNorm_mul_le_of_le hk le_rfl) (mul_zero δ⁻¹ ▸ hX.const_mul δ⁻¹)
-  obtain ⟨a, ha⟩ := exists_eventually_norm_conjTranspose_mul_le hR hM hM₂ hs' (X := X) (Θ := Θ)
-    (c₁ := w * 1) (c₂ := w * (1 + c)) (by
-      filter_upwards [hw, hX.eventually_le_const one_pos] with k hk hDk
-      exact l2_opNorm_mul_le_of_le ((l2_opNorm_conjTranspose _).trans_le hk) hDk) (by
-      filter_upwards [hw, hRD.eventually_le_const one_pos, hc] with k hk hDk hck
-      exact l2_opNorm_mul_le_of_le ((l2_opNorm_conjTranspose _).trans_le hk)
-        (norm_sub_le_of_le hDk hck))
+  obtain ⟨a, ha⟩ := exists_eventually_norm_conjTranspose_mul_le_of_norm_le hR hM hM₂ hs'
+    (q := fun _ ↦ q) hr hc (hX.eventually_le_const one_pos)
   have hY : ∀ᶠ k in l, ‖Y k‖ ≤ ‖Θ‖ * a := ha.mono fun k hk ↦ l2_opNorm_mul_le_of_le le_rfl hk
   constructor
   · have hsub := (hM.sub_const ((s ρ₀ : 𝕜) • 1)).norm
@@ -586,8 +570,8 @@ private theorem tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul (hδ : 0 <
     refine h.congr' (hR.mono fun k hk ↦ ?_)
     have halg (M : Matrix m m 𝕜) (V : Matrix m q 𝕜) :
         V + M * (Θ * V) - (M - (s ρ₀ : 𝕜) • 1) * (Θ * V) = (1 + (s ρ₀ : 𝕜) • Θ) * V := by
-      rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, add_sub_assoc, sub_sub_cancel,
-        Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul]
+      simp only [Matrix.sub_mul, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul]
+      abel
     rw [← (compression_equations Θ hk.1 hk.2 (X k)).1]
     exact halg _ _
   · -- The Gram matrix of `R D - X` also tends to `C`, since `R D` tends to `0`.
@@ -597,9 +581,12 @@ private theorem tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul (hδ : 0 <
     have h := (hE.sub (hY.tendsto_conjTranspose_mul_mul_zero hY hsub)).const_smul (s' : 𝕜)⁻¹
     rw [sub_zero] at h
     refine h.congr' (hR.mono fun k hk ↦ ?_)
-    rw [← gram_equation Θ hk.1 hk.2 (X k), ← Matrix.sub_mul, ← Matrix.mul_sub, sub_sub_cancel,
-      Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
-      inv_smul_smul₀ (RCLike.ofReal_ne_zero.2 hs')]
+    have halg (M : Matrix m m 𝕜) (V : Matrix m q 𝕜) :
+        Vᴴ * M * V - Vᴴ * (M - (s' : 𝕜) • 1) * V = (s' : 𝕜) • (Vᴴ * V) := by
+      simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
+      abel
+    rw [← gram_equation Θ hk.1 hk.2 (X k)]
+    exact (congrArg _ (halg _ _)).trans (inv_smul_smul₀ (RCLike.ofReal_ne_zero.2 hs') _)
 
 variable {e : ∀ k, ι k → 𝕜} {μ : κ → ℝ}
 
@@ -624,13 +611,18 @@ private theorem tendsto_star_col_dotProduct_of_tendsto_resolvent (hδ : 0 < δ)
     have hk₂ : ‖replicateCol Unit (e k)‖ ≤ 1 := by
       rw [← sq_le_one_iff₀ (norm_nonneg _), sq, ← l2_opNorm_conjTranspose_mul_self, hk₁]
       exact l2_opNorm_one_le
-    rw [← replicateCol_mulVec, sub_mulVec, hk, smul_mulVec, one_mulVec, ← sub_smul,
-      replicateCol_smul, ← RCLike.ofReal_sub, norm_smul, RCLike.norm_ofReal]
+    have hres : (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ - (ρ₀ : 𝕜) • 1) *
+        replicateCol Unit (e k) = ((μ k - ρ₀ : ℝ) : 𝕜) • replicateCol Unit (e k) := by
+      rw [← replicateCol_mulVec, ← replicateCol_smul, sub_mulVec, hk]
+      simp only [smul_mulVec, one_mulVec, RCLike.ofReal_sub, sub_smul]
+    rw [hres, norm_smul, RCLike.norm_ofReal]
     exact mul_le_of_le_one_right (abs_nonneg _) hk₂
   obtain ⟨h₁, h₂⟩ := tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul hH hδ hgap hiso hs hs' hX
     (tendsto_const_nhds.congr' (hX₁.mono fun k hk ↦ hk.symm))
   have hcol (k : κ) (i : m) :
-      ((U k)ᴴ * replicateCol Unit (e k)) i () = star ((U k).col i) ⬝ᵥ e k := rfl
+      ((U k)ᴴ * replicateCol Unit (e k)) i () = star ((U k).col i) ⬝ᵥ e k := by
+    simpa only [Matrix.mul_one, one_mulVec, col_replicateCol] using
+      conjTranspose_mul_mul_apply (U k) 1 (replicateCol Unit (e k)) i ()
   refine ⟨fun i ↦ (tendsto_iff_tendsto_apply.1 h₁ i ()).congr fun k ↦ ?_,
     (((RCLike.continuous_re.tendsto _).comp (tendsto_iff_tendsto_apply.1 h₂ () ())).congr
       fun k ↦ ?_).trans_eq ?_⟩
@@ -640,10 +632,12 @@ private theorem tendsto_star_col_dotProduct_of_tendsto_resolvent (hδ : 0 < δ)
   · have h : ((diagonal (fun i ↦ (θ i : 𝕜)) * ((U k)ᴴ * replicateCol Unit (e k)))ᴴ *
         (diagonal (fun i ↦ (θ i : 𝕜)) * ((U k)ᴴ * replicateCol Unit (e k)))) () () =
           ((∑ i, θ i ^ 2 * ‖star ((U k).col i) ⬝ᵥ e k‖ ^ 2 : ℝ) : 𝕜) := by
-      rw [Matrix.mul_apply, RCLike.ofReal_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [conjTranspose_apply, diagonal_mul, hcol, RCLike.star_def, RCLike.conj_mul, norm_mul,
-        RCLike.norm_ofReal, ← RCLike.ofReal_pow, mul_pow, sq_abs]
+      have hG := conjTranspose_mul_mul_apply
+        (diagonal (fun i ↦ (θ i : 𝕜)) * ((U k)ᴴ * replicateCol Unit (e k))) 1
+        (diagonal (fun i ↦ (θ i : 𝕜)) * ((U k)ᴴ * replicateCol Unit (e k))) () ()
+      rw [Matrix.mul_one, one_mulVec, ← ofReal_sum_norm_sq_eq_dotProduct_star_self] at hG
+      rw [hG]
+      simp only [col_apply, diagonal_mul, hcol, norm_mul, RCLike.norm_ofReal, mul_pow, sq_abs]
     rw [Function.comp_apply, h, RCLike.ofReal_re]
   · rw [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, ← RCLike.ofReal_inv,
       RCLike.ofReal_re]

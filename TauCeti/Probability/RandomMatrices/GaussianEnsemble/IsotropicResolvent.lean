@@ -66,6 +66,9 @@ carried out in `TauCeti.Probability.RandomMatrices.GaussianEnsemble.FinitelyMany
 * `lipschitzWith_star_dotProduct_inv_add_smul_gaussianEnsemble_sub_smul_one_mulVec`:
   for a Hermitian matrix `D`, the form `uᴴ (D + s H - z)⁻¹ v` is
   `‖u‖ ‖v‖ |Im z|⁻² |s| √2 / √N`-Lipschitz in the array.
+* `TauCeti.Probability.ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec`: for
+  deterministic bounded vectors with `uᴴ w → b`, almost surely `uᴴ (H_N - z)⁻¹ w → b m(z)` at a
+  fixed non-real `z`.
 * `TauCeti.Probability.ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul`:
   for deterministic matrices `U_N` with a fixed number of columns such that `Uᴴ U → M`, almost
   surely `Uᴴ (H_N - z)⁻¹ U → m(z) • M` at every non-real `z`.
@@ -263,11 +266,15 @@ theorem lipschitzWith_star_dotProduct_inv_add_smul_gaussianEnsemble_sub_smul_one
         rw [Real.norm_eq_abs z.im]
         ring
 
-/-- Let `u n` and `w n` be deterministic bounded vectors whose inner products converge. At every
-non-real `z`, almost surely the sesquilinear forms `uᴴ (H_N - z)⁻¹ w` of the resolvents of
+/-- **The isotropic semicircle law for two vectors.** Let each array `G n` have independent standard
+Gaussian coordinates, with any coupling across `n`, and let `u n` and `w n` be deterministic bounded
+vectors whose inner products `uᴴ w` converge; their norms need not converge. At every non-real `z`,
+almost surely the sesquilinear forms `uᴴ (H_N - z)⁻¹ w` of the resolvents of
 `H_N = gaussianEnsemble β N (G n)`, `N = n + 1`, tend to the limit of `uᴴ w` times the resolvent
-transform of the semicircle law at `z`. -/
-private theorem ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
+transform of the semicircle law at `z`. If the Gram matrices of the vectors converge,
+`TauCeti.Probability.ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul`
+gives the limits almost surely for all non-real `z` at once. -/
+theorem ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
     {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     {u w : ∀ n : ℕ, Fin (n + 1) → ℂ} {c d : ℝ≥0} (hu : ∀ n, ‖WithLp.toLp 2 (u n)‖₊ ≤ c)
@@ -310,7 +317,10 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mu
     ∀ᵐ ω ∂P, ∀ z : ℂ, z.im ≠ 0 → Tendsto (fun n ↦
         (U n)ᴴ * (gaussianEnsemble β (n + 1) (G n ω) - z • 1)⁻¹ * U n) atTop
       (𝓝 (resolventTransform (semicircleReal 0 1 : Measure ℝ) z • M)) := by
-  have hentry := tendsto_iff_tendsto_apply.1 hU
+  have hentry (i j : m) :
+      Tendsto (fun n ↦ star ((U n).col i) ⬝ᵥ (U n).col j) atTop (𝓝 (M i j)) :=
+    (tendsto_iff_tendsto_apply.1 hU i j).congr fun n ↦ by
+      simpa only [Matrix.mul_one, one_mulVec] using conjTranspose_mul_mul_apply (U n) 1 (U n) i j
   have hbdd (i : m) : ∃ c : ℝ≥0, ∀ n, ‖WithLp.toLp 2 ((U n).col i)‖₊ ≤ c := by
     obtain ⟨c, hc⟩ := (hentry i i).norm.bddAbove_range
     refine ⟨NNReal.sqrt c.toNNReal, fun n ↦ ?_⟩

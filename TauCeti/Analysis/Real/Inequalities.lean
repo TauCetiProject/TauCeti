@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Order.Monotone.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Tactic.FieldSimp
@@ -37,6 +38,7 @@ import Mathlib.Tactic.Ring
 * `Real.le_mul_of_add_sq_div_le`: at `α = δ / c > 0`, the bound
   `D + r² / (2α) ≤ δ² / (2α) + α c² / 2` gives `D ≤ c δ`, the parameter choice that balances the
   two terms of a quadratic error estimate.
+* `Real.monotoneOn_add_div_Ici_sqrt`: for `v ≥ 0`, `t + v / t` is monotone in `t ≥ √v`.
 -/
 
 public section
@@ -158,5 +160,20 @@ theorem mul_one_sub_mul_sq_le_of_triangle {a b D t : ℝ}
     exact le_antisymm (le_of_mul_le_mul_left (by linarith [sq_nonneg (a - t * D)]) ht) hsq
   rw [heq, ha, ← one_sub_mul, abs_mul, abs_of_nonneg hD, abs_of_pos ht]
   exact ⟨rfl, rfl⟩
+
+/-- For `v ≥ 0` the function `t ↦ t + v / t` is monotone on `[√v, ∞)`. For `v = 1` see also
+`TauCeti.strictMonoOn_add_inv`. -/
+theorem monotoneOn_add_div_Ici_sqrt {v : ℝ} (hv : 0 ≤ v) :
+    MonotoneOn (fun t ↦ t + v / t) (Set.Ici √v) := by
+  intro s (hs : √v ≤ s) t _ hst
+  rcases ((sqrt_nonneg _).trans hs).eq_or_lt with rfl | hs₀
+  · simpa using add_nonneg hst (div_nonneg hv hst)
+  have ht₀ := hs₀.trans_le hst
+  have h := (sqrt_le_iff.1 hs).2
+  have hsub : t + v / t - (s + v / s) = (t - s) * (s * t - v) / (s * t) := by
+    field_simp
+    ring
+  exact sub_nonneg.1 (hsub ▸ div_nonneg (mul_nonneg (sub_nonneg.2 hst) (by nlinarith))
+    (by positivity))
 
 end Real

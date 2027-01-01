@@ -314,9 +314,10 @@ theorem ae_tendsto_iSup_eigenvalues_gaussianEnsemble {β : ℕ} {Ω : Type*} [Me
   exact Real.summable_exp_nat_mul_of_ge (f := fun n ↦ (n : ℝ) + 1) (neg_neg_of_pos hc)
     fun n ↦ by linarith
 
-/-- **The smallest eigenvalue of the GOE and GUE tends to `-2` almost surely.** This is the limit of
-the largest eigenvalue for the arrays `-G n`, which have the same laws. No relation between the
-arrays for different `n` is assumed. -/
+/-- **The smallest eigenvalue of the GOE and GUE tends to `-2` almost surely.** It is the negative
+of the largest eigenvalue for the array `-G n`, which has the same law as `G n`, so its limit is the
+negative of the limit `2` of the largest eigenvalue. No relation between the arrays for different
+`n` is assumed. -/
 theorem ae_tendsto_iInf_eigenvalues_gaussianEnsemble {β : ℕ} {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
