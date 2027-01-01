@@ -15,6 +15,10 @@ public import TauCeti.Algebra.Quaternion.Splitting.SqAddSq
 returns the identity for a singular matrix. Negation preserves this value and conjugation
 inverts it. Under the conic equation the map is multiplicative on quaternions of nonzero
 norm in the field.
+
+The definition of `TauCeti.quaternionSplittingPGL` is adapted from the connection set
+`lpsSet` in `ASGT/ExpanderGraphs/Constructions.lean` of B. Braams, `lean-ASGT`
+(<https://github.com/bjbraams/lean-ASGT>).
 -/
 
 public section
