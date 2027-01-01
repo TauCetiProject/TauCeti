@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 /-!
 # Spreading out from a principal localization
 
-Let `S = A[1/r]` be a principal localization of a commutative ring `A`. A property that holds over
+Let `S = A[1/r]` be a principal localization of a commutative semiring `A`. A property that holds over
 every `S`-algebra in which a nonzero `s : S` is a unit then holds over every `A`-algebra in which a
 suitable nonzero `a : A` is a unit, because such an algebra is an algebra over `S`.
 
@@ -23,13 +23,13 @@ suitable nonzero `a : A` is a unit, because such an algebra is an algebra over `
 
 public section
 
-/-- **Spreading out from a principal localization.** Let `S` be a localization of `A` away from `r`
-and let `s` be a nonzero element of `S`. There is a nonzero element `a` of `A` such that every
+/-- **Spreading out from a principal localization.** Let `S` be a localization of a
+commutative semiring `A` away from `r`, and let `s` be a nonzero element of `S`. There is a nonzero element `a` of `A` such that every
 commutative `A`-algebra `B` in which `a` is a unit is an algebra over `S`, compatibly with the
 structure over `A`, and `s` is a unit in `B`. -/
-theorem IsLocalization.Away.exists_ne_zero_forall_exists_algebra_isUnit {A S : Type*} [CommRing A]
-    [CommRing S] [Algebra A S] (r : A) [IsLocalization.Away r S] {s : S} (hs : s ≠ 0) :
-    ∃ a : A, a ≠ 0 ∧ ∀ (B : Type*) [CommRing B] [Algebra A B], IsUnit (algebraMap A B a) →
+theorem IsLocalization.Away.exists_ne_zero_forall_exists_algebra_isUnit {A S : Type*}
+    [CommSemiring A] [CommSemiring S] [Algebra A S] (r : A) [IsLocalization.Away r S] {s : S}
+    (hs : s ≠ 0) : ∃ a : A, a ≠ 0 ∧ ∀ (B : Type*) [CommSemiring B] [Algebra A B], IsUnit (algebraMap A B a) →
       ∃ _ : Algebra S B, IsScalarTower A S B ∧ IsUnit (algebraMap S B s) := by
   obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj r s
   have hr : IsUnit (algebraMap A S r) := IsLocalization.Away.algebraMap_isUnit r

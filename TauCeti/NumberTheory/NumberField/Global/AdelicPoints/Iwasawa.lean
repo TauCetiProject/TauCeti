@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Iwasawa.SpreadingOut
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Dynamic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.SpreadingOut
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.FiniteSupport
@@ -38,7 +39,7 @@ Local decompositions can be assembled into an adelic one. Let `U_v ≤ G(K_v)` b
 contain the restricting subgroups `M.level v` at almost all `v`. These are the integral points
 `M(𝒪_v)` for `v ∉ S`, and all of `G(K_v)` for `v ∈ S`. If `G(K_v) = U_v P(λ)(K_v)` at every `v`,
 then `G(𝔸_{K,f}) = (∏_v U_v) P(λ)(𝔸_{K,f})`. This is a general fact about products of subgroups
-(`SIntegerModel.productLevel_mul_productLevel_eq_univ`). By the local result only finitely many of
+(`SIntegerModel.mem_productLevel_mul_productLevel_iff`). By the local result only finitely many of
 the hypotheses on the `U_v` have to be checked
 (`SIntegerModel.exists_finset_forall_productLevel_mul_parabolic_eq_univ`).
 
@@ -206,13 +207,10 @@ theorem exists_finset_forall_productLevel_mul_parabolic_eq_univ [Algebra.Smooth 
         (parabolic (FiniteAdeleRing R K) l : Set (FiniteAdelicPoints R K H)) = Set.univ := by
   have h := eventually_cofinite.mp (M.eventually_level_mul_parabolic_eq_univ hl)
   refine ⟨h.toFinset, fun U hUM hU ↦ ?_⟩
-  have hP : parabolic (FiniteAdeleRing R K) l =
-      productLevel fun v ↦ parabolic (v.adicCompletion K) l := by
-    simp only [← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
-    exact quotientPointsSubgroup_finiteAdeleRing_eq_productLevel (H := .of K H) _
-  rw [hP]
-  refine M.productLevel_mul_productLevel_eq_univ (h.subset fun v hv ↦
-    of_not_not fun hv' ↦ hv (hUM v (h.mem_toFinset.not.mpr hv'))) fun v ↦ ?_
+  rw [parabolic_finiteAdeleRing_eq_productLevel]
+  refine Set.eq_univ_of_forall fun g ↦ (M.mem_productLevel_mul_productLevel_iff (h.subset fun v hv ↦
+    of_not_not fun hv' ↦ hv (hUM v (h.mem_toFinset.not.mpr hv')))).mpr fun v ↦
+      Set.eq_univ_iff_forall.mp ?_ _
   by_cases hv : v ∈ h.toFinset
   · exact hU v hv
   · -- Outside the finite set the decomposition holds for `M.level v`, hence for `U v`.

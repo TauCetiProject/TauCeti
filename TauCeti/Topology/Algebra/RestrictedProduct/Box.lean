@@ -47,6 +47,8 @@ Monticone.
   `Πʳ i, [R i, A i]` when every `C i` is open and `A i ⊆ C i` cofinitely, and compact in
   `Πʳ i, [R i, A i]_[𝓕]` when every `C i` is compact and `C i ⊆ A i` `𝓕`-eventually, with no
   openness assumption on `A i`.
+* `RestrictedProduct.box_mul_box`: the product of two boxes is the box of coordinatewise products,
+  if `𝓕`-eventually the first factor contains `A i` and the second contains `1`.
 * `RestrictedProduct.isClopen_forall_imp_mem`: the points of `Πʳ i, [R i, A i]` whose coordinates
   at a given set of indices lie in the reference sets form a clopen set, if these reference sets
   are clopen.
@@ -285,6 +287,36 @@ inversion preimages. See `RestrictedProduct.inv_box` for the `simp`-normal point
 theorem preimage_inv_box [∀ i, Inv (G i)] [∀ i, InvMemClass (S i) (G i)] (C : ∀ i, Set (G i)) :
     Inv.inv ⁻¹' (box C : Set (Πʳ i, [G i, B i]_[𝓕])) = box (fun i ↦ Inv.inv ⁻¹' C i) := by
   simp
+
+open scoped Pointwise in
+/-- **The product of two boxes** in a restricted product is the box of coordinatewise products, if
+the factors of the first box contain the reference sets and those of the second contain `1`, for
+`𝓕`-eventually all indices. Every point of the larger box is then the product of two elements of the
+restricted product, because at almost all indices the second factor can be chosen to be `1`. -/
+@[to_additive
+  /-- **The sum of two boxes** in a restricted product is the box of coordinatewise sums, if the
+  factors of the first box contain the reference sets and those of the second contain `0`, for
+  `𝓕`-eventually all indices. Every point of the larger box is then the sum of two elements of the
+  restricted product, because at almost all indices the second summand can be chosen to be `0`. -/]
+theorem box_mul_box [∀ i, MulOneClass (G i)] [∀ i, SubmonoidClass (S i) (G i)]
+    {C D : ∀ i, Set (G i)} (hC : ∀ᶠ i in 𝓕, (B i : Set (G i)) ⊆ C i) (hD : ∀ᶠ i in 𝓕, 1 ∈ D i) :
+    (box C * box D : Set (Πʳ i, [G i, B i]_[𝓕])) = box fun i ↦ C i * D i := by
+  refine Subset.antisymm ?_ fun x hx ↦ ?_
+  · rintro _ ⟨c, hc, d, hd, rfl⟩ i
+    exact mul_mem_mul (hc i) (hd i)
+  · have h (i : ι) : ∃ c ∈ C i, ∃ d ∈ D i, c * d = x i ∧
+        (x i ∈ C i → 1 ∈ D i → c = x i ∧ d = 1) := by
+      by_cases hi : x i ∈ C i ∧ 1 ∈ D i
+      · exact ⟨x i, hi.1, 1, hi.2, mul_one _, fun _ _ ↦ ⟨rfl, rfl⟩⟩
+      · obtain ⟨c, hc, d, hd, hcd⟩ := hx i
+        exact ⟨c, hc, d, hd, hcd, fun h₁ h₂ ↦ absurd ⟨h₁, h₂⟩ hi⟩
+    choose c hc d hd hcd h1 using h
+    have hev : ∀ᶠ i in 𝓕, c i ∈ B i ∧ d i ∈ B i := by
+      filter_upwards [hC, hD, x.eventually] with i hCi hDi hxi
+      obtain ⟨hci, hdi⟩ := h1 i (hCi hxi) hDi
+      exact ⟨hci ▸ hxi, hdi ▸ one_mem _⟩
+    exact ⟨⟨c, hev.mono fun _ h ↦ h.1⟩, hc, ⟨d, hev.mono fun _ h ↦ h.2⟩, hd,
+      RestrictedProduct.ext _ _ hcd⟩
 
 /-- Preimage of a box under scalar action in a restricted product is the box of coordinatewise
 scalar-action preimages. -/
