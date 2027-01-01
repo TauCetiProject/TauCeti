@@ -22,7 +22,7 @@ write `‖x_w‖_w` for the normalized absolute value of its component at the in
 `ℓ(x)_w = log ‖x_w‖_w - (m_w / n) ∑_v log ‖x_v‖_v`,
 
 the vector of archimedean logarithms `TauCeti.GlobalNumberFields.ideleInfiniteLog` projected to `W`
-along the vector `(m_w)_w` by `TauCeti.hyperplaneProjection`
+along the vector `(m_w)_w` by `TauCeti.unitLogProjection`
 (`TauCeti.GlobalNumberFields.ideleHyperplaneLog`). It sees only the
 infinite components. On the principal idele of a unit `u` of `𝓞 K` it is the logarithmic embedding
 of `u`, so it carries the totally positive units at a level onto their logarithmic lattice. It
@@ -74,7 +74,13 @@ infinite place `w` is `log ‖x_w‖_w - (m_w / [K : ℚ]) ∑_v log ‖x_v‖_v
 normalized absolute value at `w` and `m_w` the multiplicity of `w`. -/
 def ideleHyperplaneLog :
     Additive (IdeleGroup (𝓞 K) K) →+ singleParityCheckCode ℝ (InfinitePlace K) :=
-  (hyperplaneProjection K).toAddMonoidHom.comp ideleInfiniteLog
+  (unitLogProjection K).toAddMonoidHom.comp ideleInfiniteLog
+
+/-- `ideleHyperplaneLog` is the projection to the sum-zero hyperplane of the vector of logarithms
+over all infinite places. -/
+theorem ideleHyperplaneLog_eq_unitLogProjection (x : Additive (IdeleGroup (𝓞 K) K)) :
+    ideleHyperplaneLog x = unitLogProjection K (ideleInfiniteLog x) :=
+  (rfl)
 
 /-- The coordinates of `ideleHyperplaneLog`. -/
 @[simp]
@@ -83,14 +89,13 @@ theorem coe_ideleHyperplaneLog_apply (x : IdeleGroup (𝓞 K) K) (w : InfinitePl
       Real.log (completionNormalizedAbsValue w (w.ideleInfiniteCoord x)) -
         (w.mult / finrank ℚ K : ℝ) *
           ∑ v, Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord x)) := by
-  rw [ideleHyperplaneLog, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-    coe_hyperplaneProjection_apply]
+  rw [ideleHyperplaneLog_eq_unitLogProjection, coe_unitLogProjection_apply]
   simp only [ideleInfiniteLog_apply]
 
 /-- The archimedean logarithm is continuous. -/
 @[fun_prop]
 theorem continuous_ideleHyperplaneLog : Continuous (ideleHyperplaneLog (K := K)) :=
-  (hyperplaneProjection K).continuous_of_finiteDimensional.comp continuous_ideleInfiniteLog
+  (unitLogProjection K).continuous_of_finiteDimensional.comp continuous_ideleInfiniteLog
 
 /-- **The archimedean logarithm of a global unit is its logarithmic embedding.** -/
 @[simp]

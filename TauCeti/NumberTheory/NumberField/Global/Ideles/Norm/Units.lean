@@ -52,6 +52,12 @@ Each coordinate is the logarithm of the normalized local absolute value. -/
 def ideleLog : Additive (IdeleGroup (𝓞 K) K) →+ logSpace K :=
   (LinearMap.funLeft ℝ ℝ Subtype.val).toAddMonoidHom.comp ideleInfiniteLog
 
+/-- `ideleLog` is the restriction of the vector of logarithms over all infinite places to the
+places other than the distinguished one. -/
+theorem ideleLog_eq_ideleInfiniteLog (x : Additive (IdeleGroup (𝓞 K) K)) :
+    ideleLog x = fun w ↦ ideleInfiniteLog x w.val :=
+  (rfl)
+
 /-- The coordinate formula for the logarithmic idele map. -/
 @[simp]
 theorem ideleLog_apply (x : IdeleGroup (𝓞 K) K) (w : {w : InfinitePlace K // w ≠ w₀}) :
