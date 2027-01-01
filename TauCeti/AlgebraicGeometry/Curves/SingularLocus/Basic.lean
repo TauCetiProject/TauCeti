@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
+
+import TauCeti.AlgebraicGeometry.Modules.Differentials.FittingIdeal
 
 /-!
 # The relative singular locus
@@ -137,24 +138,9 @@ theorem _root_.AlgebraicGeometry.Scheme.singularLocus_ideal_top_Spec (A : CommRi
     [PureRelativeDimension 1 (Spec A ↘ Spec (.of R))] :
     ((Spec A).singularLocus R).ideal ⟨⊤, isAffineOpen_top _⟩ =
       (fittingIdeal A Ω[A⁄R] 1).map (Scheme.ΓSpecIso A).inv.hom := by
-  let : Algebra R Γ(Spec A, ⊤) :=
-    (((Spec A).baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
-  have : IsScalarTower R A Γ(Spec A, ⊤) := .of_algebraMap_eq fun r ↦
-    Scheme.baseRingToStructurePresheaf_Spec_app_apply R A (op ⊤) r
-  -- `A → Γ(Spec A, ⊤)` is an isomorphism, so `Ω` of the global sections is the base change
-  -- of `Ω[A⁄R]`, and Fitting ideals commute with base change.
-  have hmap : algebraMap A Γ(Spec A, ⊤) = (Scheme.ΓSpecIso A).inv.hom := by
-    have h : (homOfLE le_top : (⊤ : (Spec A).Opens) ⟶ ⊤) = 𝟙 _ := rfl
-    rw [IsAffineOpen.algebraMap_Spec_obj, h, op_id, CategoryTheory.Functor.map_id,
-      Category.comp_id]
-  have hbij : Function.Bijective (algebraMap A Γ(Spec A, ⊤)) := by
-    rw [hmap]
-    exact ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso A).inv
-  have : Algebra.FormallyEtale A Γ(Spec A, ⊤) :=
-    .of_equiv (AlgEquiv.ofBijective (Algebra.ofId A Γ(Spec A, ⊤)) hbij)
-  have := finiteType_sections_of_locallyOfFiniteType R (Spec A) ⟨⊤, isAffineOpen_top _⟩
-  rw [Scheme.singularLocus_ideal, ← hmap]
-  exact (KaehlerDifferential.isBaseChange_of_formallyEtale R A Γ(Spec A, ⊤)).fittingIdeal_eq_map 1
+  rw [Scheme.singularLocus_def, fittingIdeal_relativeDifferentials_Spec R A,
+    Scheme.IdealSheafData.ofIdealTop_ideal]
+  simp
 
 variable {R X} in
 /-- At a point `x` of an affine open `W` whose ring of functions is standard smooth of relative

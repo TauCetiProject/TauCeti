@@ -262,8 +262,6 @@ theorem _root_.IsConj.of_mapValue_of_subsingleton_nonabelianH1 {R : Type u} {H :
         (GaloisPoints.equiv _ _ L).toMonoidHom = (GaloisPoints.equiv R H L).toMonoidHom.comp
           (BialgHom.mapDomain (HopfIdeal.mkPointCentralizer {g})) :=
     MonoidHom.ext (GaloisPoints.map_equiv _)
-  have hi : Function.Injective i :=
-    GaloisPoints.map_injective_iff.2 (HopfIdeal.mapDomain_mkPointCentralizer_injective {g} L)
   have hrange : (i : GaloisPoints R (CommHopfAlgCat.quotient (.of R H)
       (HopfIdeal.pointCentralizer {g})) L →* GaloisPoints R H L).range =
       Subgroup.centralizer {GaloisPoints.ofRational R H L g} := by
@@ -279,8 +277,8 @@ theorem _root_.IsConj.of_mapValue_of_subsingleton_nonabelianH1 {R : Type u} {H :
     exact MonoidHom.map_isConj (GaloisPoints.equiv R H L).toMonoidHom h
   obtain ⟨t, ht⟩ := (NonabelianH1.conjInvariant_eq_one_iff
     (fun γ ↦ GaloisPoints.smul_ofRational γ g) hrange (fun γ ↦ GaloisPoints.map_smul _ γ)
-    (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-      continuous_of_discreteTopology hi fun _ _ ↦ isOpen_discrete _).isEmbedding
+    (GaloisPoints.isEmbedding_map_of_surjective
+      (CommHopfAlgCat.mkQuotient_surjective (.of R H) (HopfIdeal.pointCentralizer {g})))
     (δ' := ⟨_, hg'⟩)).1 (Subsingleton.elim _ _)
   refine isConj_iff.2 ⟨(GaloisPoints.fixedPointsEquiv R H L).symm t,
     GaloisPoints.ofRational_injective R H L ?_⟩
