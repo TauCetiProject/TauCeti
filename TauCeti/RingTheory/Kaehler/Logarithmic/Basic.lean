@@ -491,7 +491,10 @@ theorem map_map {R'' S'' N'' : Type*} [CommRing R''] [CommRing S''] [CommMonoid 
   exact congr($h ω)
 
 /-- If both `algebraMap S S'` and `φ : N →* N'` are surjective, then the induced map on
-logarithmic Kähler differentials is surjective. -/
+logarithmic Kähler differentials is surjective.
+
+This adapts the proof of `KaehlerDifferential.map_surjective_of_surjective` to logarithmic
+Kähler differentials. -/
 theorem map_surjective_of_surjective (hS : Function.Surjective (algebraMap S S'))
     (hφ_surj : Function.Surjective φ) :
     Function.Surjective (map R R' φ hφ hT) := by

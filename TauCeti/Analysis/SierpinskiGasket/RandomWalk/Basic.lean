@@ -218,6 +218,12 @@ theorem scaledCrossingTime_def (n : ℕ) (ω : ℕ → ↥(vertices n)) :
     scaledCrossingTime n ω = ((crossingTime n ω).untopD 0 : ℕ) / 5 ^ n :=
   (rfl)
 
+/-- The scaled crossing time is nonnegative. -/
+theorem scaledCrossingTime_nonneg (n : ℕ) (ω : ℕ → ↥(vertices n)) :
+    0 ≤ scaledCrossingTime n ω := by
+  rw [scaledCrossingTime_def]
+  positivity
+
 @[fun_prop]
 theorem measurable_scaledCrossingTime (n : ℕ) : Measurable (scaledCrossingTime n) := by
   rw [funext (scaledCrossingTime_def n)]

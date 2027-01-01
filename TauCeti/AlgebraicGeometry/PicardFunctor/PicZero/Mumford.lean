@@ -30,8 +30,9 @@ at two points `x`, `y` is `⟨a, x y⟩ ⟨a, x⟩⁻¹ ⟨a, y⟩⁻¹`. A triv
 multiplicative in its second argument (`LineBundleClass.pairing_mul_right_of_cubeClass_eq_one`).
 
 On an abelian scheme the cube class of every line bundle is trivial by the theorem of the cube
-(`LineBundleClass.cubeClass_eq_one` over a field); the results below are stated for an arbitrary
-monoid scheme under this hypothesis, as for `TauCeti.GroupScheme.mumfordPicardHom`.
+(`LineBundleClass.cubeClass_eq_one` over a locally Noetherian base); the results below are stated
+for an arbitrary monoid scheme under this hypothesis, as for
+`TauCeti.GroupScheme.mumfordPicardHom`.
 
 ## Main results
 

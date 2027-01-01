@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
-import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 
 /-!
 # The generalized associated Legendre equation

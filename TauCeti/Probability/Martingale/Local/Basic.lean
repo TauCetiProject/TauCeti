@@ -21,7 +21,6 @@ import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.WithTop
 
 /-!
 # Local martingales and local submartingales
@@ -57,8 +56,9 @@ martingale.
 * `ProbabilityTheory.IsLocalMartingale.exists_stronglyAdapted_isCadlag_indist`: for a complete
   filtration, a local martingale with values in a Banach space is indistinguishable from an adapted
   local martingale with càdlàg paths.
-* `ProbabilityTheory.locally_martingale_uniformIntegrable_iff`: a process with càdlàg paths is a
-  local martingale iff it is locally a uniformly integrable martingale.
+* `ProbabilityTheory.locally_martingale_uniformIntegrable_iff`: for a finite measure and a time
+  index on which `atTop` is countably generated, a process with càdlàg paths and values in a Banach
+  space is a local martingale iff it is locally a uniformly integrable martingale.
 
 ## Provenance
 
@@ -282,37 +282,18 @@ section UniformIntegrable
 
 variable [CompleteSpace E] [IsFiniteMeasure P] [(atTop : Filter ι).IsCountablyGenerated]
 
-/-- A local martingale with values in a Banach space is locally a uniformly integrable
-martingale. -/
+/-- For a finite measure and a time index on which `atTop` is countably generated, a local
+martingale with values in a Banach space is locally a uniformly integrable martingale. -/
 theorem IsLocalMartingale.locally_martingale_uniformIntegrable (hX : IsLocalMartingale X 𝓕 P) :
     Locally (fun Y ↦ Martingale Y 𝓕 P ∧ UniformIntegrable Y 1 P) 𝓕 X P := by
-  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
-  obtain ⟨T, hTmono, hTtop, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
-  have hTloc : IsLocalizingSequence 𝓕 (fun n _ ↦ T n) P :=
-    { isStoppingTime n := by simp [IsStoppingTime]
-      mono := ae_of_all _ fun _ ↦ hTmono
-      tendsto_top := ae_of_all _ fun _ ↦ hTtop }
-  refine locally_iff_stopIndicator.2 ⟨_, hTloc.min hτ, fun n ↦ ?_⟩
-  obtain ⟨w, hw⟩ := hT n
-  have hM : Martingale (stopIndicator (τ n) X) 𝓕 P := (h n).1
-  have hstage : stopIndicator (min (fun n _ ↦ T n) τ n) X =
-      stopIndicator (fun _ ↦ T n) (stopIndicator (τ n) X) :=
-    (stopIndicator_stopIndicator _ _ _).symm
-  rw [hstage]
-  generalize stopIndicator (τ n) X = M at hM
-  by_cases hbot : ⊥ < T n
-  · have hstop : stopIndicator (fun _ ↦ T n) M = fun t ↦ M (min w t) := by
-      ext t ω
-      rw [stopIndicator_apply, ite_eq_left hbot, hw t, WithTop.untopA, WithTop.untopD_coe]
-    rw [hstop]
-    -- The martingale frozen at time `w` is closed by its value `M w`.
-    exact ⟨hM.const_min w, (hM.uniformIntegrable_Iic le_rfl ENNReal.one_ne_top
-      (memLp_one_iff_integrable.2 (hM.integrable w))).comp fun t ↦ ⟨min w t, min_le_left w t⟩⟩
-  · rw [not_bot_lt_iff.1 hbot, stopIndicator_const_bot]
-    exact ⟨martingale_zero E 𝓕 P, uniformIntegrable_const le_rfl ENNReal.one_ne_top .zero⟩
+  refine hX.mono_of_comp_min fun M hM w ↦ ?_
+  -- The martingale frozen at time `w` is closed by its value `M w`.
+  exact ⟨hM.1.const_min w, (hM.1.uniformIntegrable_Iic le_rfl ENNReal.one_ne_top
+    (memLp_one_iff_integrable.2 (hM.1.integrable w))).comp fun t ↦ ⟨min w t, min_le_left w t⟩⟩
 
-/-- A process with càdlàg paths is a local martingale iff it is locally a uniformly integrable
-martingale. -/
+/-- For a finite measure and a time index on which `atTop` is countably generated, a process with
+càdlàg paths and values in a Banach space is a local martingale iff it is locally a uniformly
+integrable martingale. -/
 theorem locally_martingale_uniformIntegrable_iff (hX : ∀ ω, IsCadlag (X · ω)) :
     Locally (fun Y ↦ Martingale Y 𝓕 P ∧ UniformIntegrable Y 1 P) 𝓕 X P ↔
       IsLocalMartingale X 𝓕 P :=

@@ -216,7 +216,7 @@ theorem integral_cutoffCurrent_add_extDeriv_wedge_eq (e : Module.Basis (Fin (2 +
     ∫ x, wedge (cutoffCurrent χ b α x + extDeriv b x) (ζ x) e ∂e.addHaar =
       ∫ x, wedge (cutoffPhaseForm χ b α x) (extDeriv ζ x) (e ∘ Fin.cast (by omega)) ∂e.addHaar := by
   have h := e.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (by omega)
-    (contDiff_cutoffPhaseForm hα hb hχ hχ₀) hζ hc
+    (fun _ _ ↦ (contDiff_cutoffPhaseForm hα hb hχ hχ₀).contDiffAt) hζ hc
   -- The index cast `1 + 1 + n = 2 + n` is the identity.
   have e₁ : ⇑e ∘ Fin.cast (show 1 + 1 + n = 2 + n by omega) = ⇑e := rfl
   rw [e₁, pow_one, neg_neg, one_mul] at h
