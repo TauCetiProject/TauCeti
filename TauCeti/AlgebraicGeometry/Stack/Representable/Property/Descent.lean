@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Local
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
+import TauCeti.AlgebraicGeometry.Stack.OfSheaf.TwoFiberProduct
 
 /-!
 # Fpqc descent of representable properties of morphisms of stacks
@@ -110,27 +111,11 @@ theorem of_forall_exists_isFpqcCover {f : X ⟶ Y} (hf : IsRepresentableBySpaces
   have sq' : IsPullback (Limits.pullback.snd (Scheme.fppfTopology.yoneda.map q) α).hom
       (Limits.pullback.fst (Scheme.fppfTopology.yoneda.map q) α).hom α.hom (yoneda.map q) :=
     (sq.map (sheafToPresheaf Scheme.fppfTopology (Type u))).flip
-  refine Spaces.DescendsAlongFpqcCovers.of_isPullback q sq' hF
-    (StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap ?_)
-  -- The fibre product `W ×_T F` of sheaves presents `W ×_T (T ×_Y X)`, which is `W ×_Y X`.
-  let q' : (StackInGroupoids.ofScheme W).toSchPseudofunctor ⟶
-      (StackInGroupoids.ofScheme T).toSchPseudofunctor :=
-    StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map q)
-  let α' : (StackInGroupoids.ofSheaf F).toSchPseudofunctor ⟶
-      (StackInGroupoids.ofScheme T).toSchPseudofunctor := StackInGroupoids.ofSheafMap α
-  let i : α' ≅ φ ≫ twoFiberProduct.fst.{u + 1, u} y f := eqToIso hα.symm
-  let e := StackInGroupoids.ofSheafMapCompIsoOfEq sq.w
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-      ((twoFiberProduct.lift.{u + 1, u} _ _ _ _ e).app S).toFunctor.IsEquivalence :=
-    (StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app e).1 sq S.as.unop
-  have h₁ : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} q'
-      (twoFiberProduct.fst.{u + 1, u} y f)) :=
-    (representableProperty_fst_fst_iff q' y f).2 hq
-  have h₂ : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} q' α') :=
-    (representableProperty_iff_of_sourceEquiv (twoFiberProduct.mapRight.{u + 1, u} q' φ i)
-      (twoFiberProduct.mapRightCompFst.{u + 1, u} q' φ i).symm).2 h₁
-  exact (representableProperty_iff_of_sourceEquiv _
-    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ e).symm).2 h₂
+  -- The fibre product `W ×_T F` of sheaves presents `W ×_Y X`.
+  obtain ⟨φ', hφ', hα'⟩ := StackInGroupoids.exists_presentation_pullback φ hφ hα q (Iso.refl _)
+  exact Spaces.DescendsAlongFpqcCovers.of_isPullback q sq' hF
+    (StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap
+      ((representableProperty_iff_of_sourceEquiv φ' (eqToIso hα'.symm)).2 hq))
 
 /-- **Descent along a morphism with local lifts.** Let `f : X ⟶ Y` be representable by algebraic
 spaces and let `g : Z ⟶ Y` be a morphism such that every `y : T ⟶ Y` from a scheme lifts to `Z`

@@ -28,6 +28,9 @@ constructions recover the adjoint datum.
 
 * `TauCeti.Shimura.PureDatum.toConnected`: the connected Shimura datum of a member of a pure Shimura
   datum, on a semisimple group with the same adjoint group.
+* `TauCeti.Shimura.PureDatum.toConnected_mapPoint`: a morphism of data `f` carries the connected
+  datum of a member `h` to that of its image `f(h)`, through a compatible morphism of adjoint
+  groups.
 * `TauCeti.Shimura.PureDatum.toConnectedDerived`: the case of the derived group.
 * `TauCeti.Shimura.ConnectedDatum.toPureDatum`: the pure Shimura datum on the adjoint group.
 * `TauCeti.Shimura.PureDatum.adjointIsoToPureDatum`: the comparison with the adjoint datum.
@@ -123,6 +126,24 @@ theorem adjointCongr_toConnected (e' : G'.obj.centerQuotient.obj ≅ G.obj.cente
   simp only [ConnectedDatum.adjointCongr_X, toConnected_X,
     ShimuraData.ConnectedConjugacyClass.map_ofHom, Iso.trans_hom,
     ← (Fℝ).map_comp_assoc, Category.assoc]
+
+/-- **Connected data of members along a morphism of data.** Let `f : (G, X) → (G', X')` be a
+morphism of pure Shimura data and `g : G^ad → G'^ad` a homomorphism of adjoint groups compatible
+with `f` and the projections. If isomorphisms `e : H^ad ≅ G'^ad` and `e' : H^ad ≅ G^ad` are
+compatible with `g`, then `f` carries the connected datum of a member `h` of `X` to that of
+`f(h)`. -/
+theorem toConnected_mapPoint {D E : PureDatum} (f : D ⟶ E)
+    (g : E.G.obj.centerQuotient.obj ⟶ D.G.obj.centerQuotient.obj)
+    (hg : g ≫ D.G.obj.centerQuotientι = E.G.obj.centerQuotientι ≫ f.comap)
+    (e : G.obj.centerQuotient.obj ≅ E.G.obj.centerQuotient.obj)
+    (e' : G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj)
+    (he : e.hom ≫ g = e'.hom) (h : D.Point) :
+    E.toConnected e (f.mapPoint h) = D.toConnected e' h := by
+  refine ConnectedDatum.ext ?_
+  rw [toConnected_X, toConnected_X, Hom.coe_mapPoint, ← he]
+  have hR := congrArg (CommHopfAlgCat.baseChangeMap (K := ℝ)) hg
+  simp only [CommHopfAlgCat.baseChangeMap_comp] at hR
+  simp only [CommHopfAlgCat.baseChangeMap_comp, Category.assoc, reassoc_of% hR]
 
 end toConnected
 

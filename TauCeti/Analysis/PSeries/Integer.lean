@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Summable
-import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -50,17 +50,9 @@ theorem summable_inv_intCast_add_pow (hk : 2 ≤ k) (w : ℂ) :
 theorem tsum_inv_intCast_add_pow_eq_zero (hk : k < 2) (w : ℂ) :
     ∑' m : ℤ, (((m : ℂ) + w) ^ k)⁻¹ = 0 := by
   refine tsum_eq_zero_of_not_summable fun h ↦ ?_
-  -- along `m = n + N` with `N > −Re w` no term vanishes
-  obtain ⟨N, hN⟩ := exists_nat_gt (-w.re)
-  have hinj : Function.Injective fun n : ℕ ↦ ((n + N : ℕ) : ℤ) := fun a b h ↦ by simpa using h
-  refine not_summable_norm_zpow_neg_add_mul (v := 1) (w := w + N) hk (fun n h0 ↦ ?_)
-    ((h.comp_injective hinj).norm.congr fun n ↦ ?_)
-  · have hre := congrArg re h0
-    simp only [add_re, natCast_re, one_mul, zero_re] at hre
-    linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  · rw [Function.comp_apply, zpow_neg, zpow_natCast]
-    push_cast
-    ring_nf
+  refine not_summable_norm_zpow_neg_add_mul (k := k) (v := 1) (w := w) (by exact_mod_cast hk)
+    (Or.inr one_ne_zero) ((h.comp_injective Nat.cast_injective).norm.congr fun n ↦ ?_)
+  rw [Function.comp_apply, Int.cast_natCast, one_mul, add_comm, zpow_neg, zpow_natCast]
 
 /-- **Duplication formula**: `2^k ∑_m (m + 2w)^{−k} = ∑_m (m + w)^{−k} + ∑_m (m + w + ½)^{−k}`.
 For `k < 2` the series diverge and both sides are `0` by convention. -/

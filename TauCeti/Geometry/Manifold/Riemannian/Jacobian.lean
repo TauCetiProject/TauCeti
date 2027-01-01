@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.OrientedJacobian
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Along
 public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
@@ -25,6 +26,11 @@ of a `C¹` map or a weak differential of a Sobolev map. The *Jacobian*
 and `f x`: the factor by which `Df x` multiplies the Riemannian volume forms
 (`TauCeti.riemannianVolumeForm_comp_eq_orientedJacobianAlong_mul`), and the only such factor
 (`TauCeti.eq_orientedJacobianAlong_of_riemannianVolumeForm_comp_eq`). It is signed.
+
+As an identity of differential forms, the pullback of the volume form of `N` along `Df` is
+`J_f vol_M` (`TauCeti.pullbackAlong_riemannianVolumeForm_apply`), and `J_f` is determined by it
+(`TauCeti.pullbackAlong_riemannianVolumeForm_apply_eq_smul_iff`). For `Df = mfderiv f` this computes
+`TauCeti.mpullback` of the volume form (`TauCeti.mpullback_riemannianVolumeForm_apply`).
 
 ## Main results
 
@@ -135,6 +141,31 @@ theorem eq_orientedJacobianAlong_of_riemannianVolumeForm_comp_eq {x : M} {c : �
   rw [riemannianVolumeForm_apply, riemannianVolumeForm_apply] at hc
   exact (oM.orientationAt x).eq_orientedJacobian_of_volumeForm_comp_eq (oN.orientationAt (f x))
     (Df x).toLinearMap hv hc
+
+/-- **Pullback of the volume form.** For every family `Df` of linear maps along `f`, the pullback of
+the Riemannian volume form of `N` along `Df` is the Jacobian times the volume form of `M`, at every
+point. -/
+theorem pullbackAlong_riemannianVolumeForm_apply (x : M) :
+    RoughForm.pullbackAlong f Df (riemannianVolumeForm oN) x =
+      orientedJacobianAlong oM oN f Df x • riemannianVolumeForm oM x := by
+  ext v
+  rw [RoughForm.pullbackAlong_apply, smul_apply, smul_eq_mul]
+  exact riemannianVolumeForm_comp_eq_orientedJacobianAlong_mul x v
+
+/-- The Jacobian at `x` is the only coefficient of the pullback of the volume form of `N` along `Df`
+with respect to the volume form of `M`. -/
+theorem pullbackAlong_riemannianVolumeForm_apply_eq_smul_iff {x : M} {c : ℝ} :
+    RoughForm.pullbackAlong f Df (riemannianVolumeForm oN) x = c • riemannianVolumeForm oM x ↔
+      orientedJacobianAlong oM oN f Df x = c := by
+  rw [pullbackAlong_riemannianVolumeForm_apply (oM := oM),
+    smul_left_inj (riemannianVolumeForm_apply_ne_zero oM x)]
+
+/-- The pullback of the volume form of `N` along a map `f` is the Jacobian of `mfderiv f` times the
+volume form of `M`. -/
+theorem mpullback_riemannianVolumeForm_apply (x : M) :
+    mpullback I J f (riemannianVolumeForm oN) x =
+      orientedJacobianAlong oM oN f (fun x ↦ mfderiv I J f x) x • riemannianVolumeForm oM x := by
+  rw [← RoughForm.pullbackAlong_mfderiv, pullbackAlong_riemannianVolumeForm_apply]
 
 /-- Reversing the orientation of the source negates the Jacobian. -/
 @[simp]

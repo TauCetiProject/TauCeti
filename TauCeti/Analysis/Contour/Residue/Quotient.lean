@@ -44,6 +44,8 @@ that `TauCeti.Contour.hasCauchyPV_half_residue_of_simple_pole` and
 
 * `TauCeti.Contour.residue_div_of_zero_deriv_ne_zero` — `residue (g / h) z₀ = g z₀ / deriv h z₀`
   at a simple zero `z₀` of `h`.
+* `TauCeti.Contour.tendsto_sub_mul_add_div_of_hasDerivAt` — the limit behind it: if `H` and `g` are
+  continuous at `z₀`, then `(z − z₀) · (H z + g z / h z) → g z₀ / h' z₀`.
 * `TauCeti.Contour.residue_inv_of_zero_deriv_ne_zero` — the numerator-free case
   `residue (fun z => (h z)⁻¹) z₀ = (deriv h z₀)⁻¹`.
 * `TauCeti.Contour.meromorphicOrderAt_div_of_zero_deriv_ne_zero` — a simple zero of the denominator
@@ -61,9 +63,12 @@ theorems' right-hand sides are evaluated with.
 
 ## Implementation notes
 
-The derivative hypothesis is phrased with Mathlib's `deriv` rather than a bundled `HasDerivAt`
-witness, so that the statement reads as the textbook formula `g z₀ / h'(z₀)`; `AnalyticAt`
-supplies differentiability, so a `HasDerivAt` witness converts with `HasDerivAt.deriv`.
+The derivative hypothesis of the residue and order theorems is phrased with Mathlib's `deriv` rather
+than a bundled `HasDerivAt` witness, so that the statement reads as the textbook formula
+`g z₀ / h'(z₀)`; `AnalyticAt` supplies differentiability, so a `HasDerivAt` witness converts with
+`HasDerivAt.deriv`.
+The limit `TauCeti.Contour.tendsto_sub_mul_add_div_of_hasDerivAt` assumes no analyticity, and takes
+the witness.
 
 ## References
 
@@ -90,6 +95,18 @@ private theorem tendsto_sub_div_of_hasDerivAt {c : ℂ} (hd : HasDerivAt h c z�
   refine Tendsto.congr' (Eventually.of_forall fun z => ?_) (hd.tendsto_slope.inv₀ hc)
   rw [slope_def_field, hh0, sub_zero, inv_div]
 
+/-- **The residue limit at a simple zero of the denominator.** Let `H` and `g` be continuous at
+`z₀`, and let `h` vanish at `z₀` with derivative `c ≠ 0`. Then `(z − z₀) · (H z + g z / h z)` tends
+to `g z₀ / c`. No analyticity is needed. -/
+theorem tendsto_sub_mul_add_div_of_hasDerivAt {H : ℂ → ℂ} {c : ℂ} (hH : ContinuousAt H z₀)
+    (hg : ContinuousAt g z₀) (hd : HasDerivAt h c z₀) (hh0 : h z₀ = 0) (hc : c ≠ 0) :
+    Tendsto (fun z => (z - z₀) * (H z + g z / h z)) (𝓝[≠] z₀) (𝓝 (g z₀ / c)) := by
+  have hsub : ContinuousAt (fun z => (z - z₀) * H z) z₀ := by fun_prop
+  have hlim := (hsub.tendsto.mono_left nhdsWithin_le_nhds).add
+    ((hg.tendsto.mono_left nhdsWithin_le_nhds).mul (tendsto_sub_div_of_hasDerivAt hd hh0 hc))
+  rw [sub_self, zero_mul, zero_add, ← div_eq_mul_inv] at hlim
+  exact hlim.congr fun z => by ring
+
 /-- **The residue of a quotient at a simple zero of the denominator.** If `g` and `h` are analytic
 at `z₀` with `h z₀ = 0` and `deriv h z₀ ≠ 0`, then
 
@@ -101,17 +118,11 @@ data `h z₀ = 0` and `deriv h z₀ ≠ 0` at the denominator's zero, no Laurent
 theorem residue_div_of_zero_deriv_ne_zero (hg : AnalyticAt ℂ g z₀) (hh : AnalyticAt ℂ h z₀)
     (hh0 : h z₀ = 0) (hh' : deriv h z₀ ≠ 0) :
     residue (fun z => g z / h z) z₀ = g z₀ / deriv h z₀ := by
-  have hquot : Tendsto (fun z => (z - z₀) / h z) (𝓝[≠] z₀) (𝓝 (deriv h z₀)⁻¹) :=
-    tendsto_sub_div_of_hasDerivAt hh.differentiableAt.hasDerivAt hh0 hh'
-  have hgc : Tendsto g (𝓝[≠] z₀) (𝓝 (g z₀)) :=
-    hg.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-  have hkey : Tendsto (fun z => g z * ((z - z₀) / h z)) (𝓝[≠] z₀) (𝓝 (g z₀ / deriv h z₀)) := by
-    rw [div_eq_mul_inv]
-    exact hgc.mul hquot
   have hmero : MeromorphicAt (fun z => g z / h z) z₀ :=
     hg.meromorphicAt.fun_div hh.meromorphicAt
-  exact residue_eq_of_tendsto_sub_mul hmero
-    (Tendsto.congr' (Eventually.of_forall fun z => by ring) hkey)
+  refine residue_eq_of_tendsto_sub_mul hmero ?_
+  simpa only [zero_add] using tendsto_sub_mul_add_div_of_hasDerivAt (H := fun _ => 0)
+    continuousAt_const hg.continuousAt hh.differentiableAt.hasDerivAt hh0 hh'
 
 /-- **The residue of a reciprocal at a simple zero.** The numerator-free case of
 `TauCeti.Contour.residue_div_of_zero_deriv_ne_zero`: at a zero of `h` with non-vanishing
