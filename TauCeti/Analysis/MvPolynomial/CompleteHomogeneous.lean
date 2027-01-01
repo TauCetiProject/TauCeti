@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import Mathlib.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
@@ -16,13 +17,16 @@ import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 For numbers `z₁, …, zₙ` in a normed field, the complete homogeneous symmetric polynomials `hₘ(z)`
 are the coefficients of the power series `∏ᵢ (1 - zᵢ X)⁻¹`, whose radius of convergence is
 `(maxᵢ ‖zᵢ‖)⁻¹`. So the growth of `hₘ(z)` bounds every `zᵢ`, with no cancellation between different
-`zᵢ` of the same absolute value: if `hₘ(z) = o(r ^ m)`, then `‖zᵢ‖ < r` for every `i`.
+`zᵢ` of the same absolute value: if `hₘ(z) = o(r ^ m)` for some `r > 0`, then `‖zᵢ‖ < r` for every
+`i`.
 
 The proof multiplies the series by the factors `1 - zⱼ X` for `j ≠ i`, which preserves the growth
 condition and leaves the geometric series `∑ₘ zᵢ ^ m Xᵐ`.
 
 ## Main results
 
+* `TauCeti.coeff_mul_one_sub_C_mul_X_isLittleO`: multiplication by `1 - a X` preserves the power
+  series with coefficients `o(r ^ n)`.
 * `TauCeti.norm_lt_of_eval_hsymm_isLittleO`: the bound.
 -/
 
@@ -35,23 +39,30 @@ namespace TauCeti
 variable {ι 𝕜 : Type*} [Fintype ι] [NormedField 𝕜] {z : ι → 𝕜} {r : ℝ}
 
 /-- Multiplication by `1 - a X` preserves the power series with coefficients `o(r ^ n)`. -/
-private theorem coeff_mul_one_sub_C_mul_X_isLittleO (hr : 0 < r) {P : PowerSeries 𝕜}
+theorem coeff_mul_one_sub_C_mul_X_isLittleO {P : PowerSeries 𝕜}
     (hP : (fun n ↦ PowerSeries.coeff n P) =o[atTop] fun n ↦ r ^ n) (a : 𝕜) :
     (fun n ↦ PowerSeries.coeff n (P * (1 - PowerSeries.C a * PowerSeries.X))) =o[atTop]
       fun n ↦ r ^ n := by
-  have hshift : (fun n : ℕ ↦ r ^ (n - 1)) =O[atTop] fun n ↦ r ^ n := by
-    refine IsBigO.of_bound r⁻¹ ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
-    rw [norm_pow, norm_pow, Real.norm_of_nonneg hr.le, ← pow_sub_one_mul (by lia : n ≠ 0) r,
-      mul_comm (r ^ (n - 1)), inv_mul_cancel_left₀ hr.ne']
-  refine (hP.sub (((hP.comp_tendsto (tendsto_sub_atTop_nat 1)).trans_isBigO
-    hshift).const_mul_left a)).congr' ((eventually_ge_atTop 1).mono fun n hn ↦ ?_) .rfl
+  have hP' : (fun n ↦ PowerSeries.coeff (n - 1) P) =o[atTop] fun n ↦ r ^ n := by
+    rcases eq_or_ne r 0 with rfl | hr
+    · -- almost all coefficients of `P` are zero
+      have h0 : (fun n : ℕ ↦ (0 : ℝ) ^ n) =ᶠ[atTop] fun _ ↦ 0 :=
+        (eventually_ne_atTop 0).mono fun n hn ↦ zero_pow hn
+      rw [isLittleO_congr .rfl h0, isLittleO_zero_right_iff] at hP ⊢
+      exact (tendsto_sub_atTop_nat 1).eventually hP
+    · refine (hP.comp_tendsto (tendsto_sub_atTop_nat 1)).trans_isBigO
+        (.of_bound ‖r‖⁻¹ ((eventually_ge_atTop 1).mono fun n hn ↦ ?_))
+      rw [Function.comp_apply, ← pow_sub_one_mul (by lia : n ≠ 0) r, norm_mul, mul_comm ‖_‖ ‖r‖,
+        inv_mul_cancel_left₀ (norm_ne_zero_iff.2 hr)]
+  refine (hP.sub (hP'.const_mul_left a)).congr' ((eventually_ge_atTop 1).mono fun n hn ↦ ?_) .rfl
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp only [Function.comp_apply]
+  beta_reduce
   rw [mul_sub, mul_one, map_sub, mul_left_comm, PowerSeries.coeff_C_mul,
     PowerSeries.coeff_succ_mul_X, Nat.add_sub_cancel]
 
 /-- **The growth of `hₘ(z)` bounds every `zᵢ`.** If the values `hₘ(z)` of the complete homogeneous
-symmetric polynomials at a finite family `z` are `o(r ^ m)`, then `‖zᵢ‖ < r` for every `i`. -/
+symmetric polynomials at a finite family `z` are `o(r ^ m)` for some `r > 0`, then `‖zᵢ‖ < r` for
+every `i`. -/
 theorem norm_lt_of_eval_hsymm_isLittleO [DecidableEq ι] (hr : 0 < r)
     (h : (fun m ↦ MvPolynomial.eval z (MvPolynomial.hsymm ι 𝕜 m)) =o[atTop] fun m ↦ r ^ m)
     (i : ι) : ‖z i‖ < r := by
@@ -62,7 +73,7 @@ theorem norm_lt_of_eval_hsymm_isLittleO [DecidableEq ι] (hr : 0 < r)
     | empty => simpa [H, MvPolynomial.coe_aeval_eq_eval] using h
     | insert j s hj ih =>
       rw [prod_insert hj, mul_comm (1 - _), ← mul_assoc]
-      exact coeff_mul_one_sub_C_mul_X_isLittleO hr ih (z j)
+      exact coeff_mul_one_sub_C_mul_X_isLittleO ih (z j)
   -- removing the factors with `j ≠ i` leaves the geometric series of `z i`
   have hgeom : H * ∏ j ∈ univ.erase i, (1 - PowerSeries.C (z j) * PowerSeries.X) =
       PowerSeries.mk (z i ^ ·) := by

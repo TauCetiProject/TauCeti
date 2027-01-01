@@ -18,6 +18,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.GroupTheory.Index.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
@@ -60,6 +61,8 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
   diagonal matrices with entries in `Rˣ` and the transvections over `R` lie in `GL_ι(R)`.
 * `HeckeRing.GLn.leftCornerGL_mem_integralGL`: so do the matrices `[[g, x], [0, 1]]` with
   `g ∈ GL_n(R)` and `x` integral.
+* `HeckeRing.GLn.relIndex_conjAct_inv_integralGL_eq`: for an invertible diagonal matrix `d`, the
+  double cosets of `d` and `d⁻¹` have the same degree.
 * `HeckeRing.GLn.diag_mem_range_unitsMap_of_mem_integralGL`: the diagonal entries of an upper
   triangular matrix in `GL_ι(R)` are units of `R`, if `R → K` is injective.
 * `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
@@ -162,6 +165,24 @@ theorem image_inverseTranspose_integralGL :
   rw [Set.image_eq_preimage_of_inverse GeneralLinearGroup.inverseTranspose_inverseTranspose
     GeneralLinearGroup.inverseTranspose_inverseTranspose]
   exact Set.ext fun _ ↦ inverseTranspose_mem_integralGL_iff
+
+open scoped Pointwise in
+/-- **`K₀ d K₀` and `K₀ d⁻¹ K₀` have the same degree** for every invertible diagonal matrix `d`,
+where `K₀ = GL_ι(R)`: `[K₀ : K₀ ∩ d⁻¹ K₀ d] = [K₀ : K₀ ∩ d K₀ d⁻¹]`, as inverse transpose preserves
+`K₀` and inverts `d`. -/
+theorem relIndex_conjAct_inv_integralGL_eq (d : ι → Kˣ) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal d)⁻¹ • integralGL R K ι).relIndex
+        (integralGL R K ι) =
+      (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • integralGL R K ι).relIndex
+        (integralGL R K ι) := by
+  have h := Subgroup.relIndex_conjAct_smul_map_of_injective
+    (f := (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom)
+    GeneralLinearGroup.inverseTranspose.injective (GeneralLinearGroup.diagonal d) (integralGL R K ι)
+  have hσ : (integralGL R K ι).map
+      (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom = integralGL R K ι :=
+    SetLike.coe_injective image_inverseTranspose_integralGL
+  rwa [hσ, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, TauCeti.inverseTranspose_diagGL,
+    ← Pi.inv_def, map_inv] at h
 
 /-- Membership in an `integralGL` double coset is preserved by `inverseTranspose`. -/
 theorem inverseTranspose_mem_doubleCoset_integralGL_iff {g h : GL ι K} :

@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -81,8 +82,10 @@ character `ψ`.
   representation are locally constant.
 * `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`: the constraint on the
   support of a Whittaker function of a smooth representation on the diagonal torus.
-* `Representation.IsWhittakerGeneric.eventually_apply_eq_one`: for `n ≥ 1`, a smooth representation
-  can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`.
+* `Representation.IsWhittakerGeneric.eventually_apply_eq_one`,
+  `Representation.IsWhittakerGeneric.isLocallyConstant_addChar`: for `n ≥ 1`, a smooth
+  representation can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`,
+  and hence locally constant.
 
 ## References
 
@@ -642,6 +645,12 @@ theorem IsWhittakerGeneric.eventually_apply_eq_one [ContinuousNeg R] [NoZeroDivi
   obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero ρ ψ w
   filter_upwards [hU] with y hy
   simpa using hψU ⟨ℓ, hℓ⟩ 1 (by simpa using hw) ⟨0, NeZero.pos n⟩ y hy
+
+/-- If a smooth representation of `GLₙ₊₁(R)`, `n ≥ 1`, has a nonzero Whittaker functional for `ψ`,
+then `ψ` is locally constant. -/
+theorem IsWhittakerGeneric.isLocallyConstant_addChar [IsTopologicalAddGroup R] [NoZeroDivisors k]
+    [NeZero n] (h : ρ.IsWhittakerGeneric ψ) : IsLocallyConstant ψ :=
+  AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero h.eventually_apply_eq_one
 
 variable [IsTopologicalRing R]
 

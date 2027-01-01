@@ -30,7 +30,7 @@ applies this to left-separating forms using `TauCeti.BilinForm.IsIsometry.det_sq
 For right multiplication by `g ∈ GLₙ(K)` on `m × n` matrices, whose determinant is `(det g) ^ m`,
 the pushforward is `Matrix.GeneralLinearGroup.map_mul_right_addHaar` and the change of variables in
 an integral is `Matrix.GeneralLinearGroup.integral_comp_mul_right_addHaar`. For the action of `g` on
-column vectors it is `Matrix.GeneralLinearGroup.integral_comp_smul_addHaar`.
+column vectors it is `Matrix.GeneralLinearGroup.setIntegral_comp_smul_addHaar`.
 
 ## References
 
@@ -139,13 +139,15 @@ theorem integral_comp_mul_right_addHaar {E : Type*} [NormedAddCommGroup E] [Norm
 
 omit [Fintype m] [MeasurableSpace (Matrix m n K)] [BorelSpace (Matrix m n K)] in
 /-- **Change of variables for the action of `GLₙ(K)` on column vectors**: substituting `g x` for `x`
-in the integral of a function on `Kⁿ` divides it by `|det g|`. -/
-theorem integral_comp_smul_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+in the integral of a function over a set `s ⊆ Kⁿ` divides it by `|det g|`. -/
+theorem setIntegral_comp_smul_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace (n → K)] [BorelSpace (n → K)] (g : GL n K) (μ : Measure (n → K))
-    [μ.IsAddHaarMeasure] (f : (n → K) → E) :
-    ∫ x, f (g • x) ∂μ = (distribHaarChar K (det g))⁻¹ • ∫ x, f x ∂μ := by
-  rw [integral_comp_smul_eq_inv_distribHaarChar_smul, distribHaarChar_eq_distribHaarChar_det,
-    NNReal.smul_def, NNReal.coe_inv]
+    [μ.IsAddHaarMeasure] (f : (n → K) → E) (s : Set (n → K)) :
+    ∫ x in (g • ·) ⁻¹' s, f (g • x) ∂μ = (distribHaarChar K (det g))⁻¹ • ∫ x in s, f x ∂μ := by
+  have he : MeasurableEmbedding (g • · : (n → K) → n → K) :=
+    (Homeomorph.smul g).measurableEmbedding
+  rw [← he.setIntegral_map, Measure.map_smul_eq_inv_distribHaarChar_smul,
+    distribHaarChar_eq_distribHaarChar_det, Measure.restrict_smul, integral_smul_nnreal_measure]
 
 end Matrix.GeneralLinearGroup
 

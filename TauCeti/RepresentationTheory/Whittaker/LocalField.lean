@@ -109,9 +109,9 @@ continuous. -/
 theorem IsWhittakerGeneric.continuous_addChar
     {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [ρ.IsSmooth] [NeZero n]
     (h : ρ.IsWhittakerGeneric (Circle.toUnits.compAddChar ψ)) : Continuous ψ := by
-  refine (AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero ?_).continuous
-  filter_upwards [h.eventually_apply_eq_one] with x hx
-  exact Circle.ext (by simpa using congrArg Units.val hx)
+  refine (IsLocallyConstant.desc ψ Circle.toUnits ?_ fun x y hxy ↦ Circle.ext ?_).continuous
+  · simpa only [MonoidHom.coe_compAddChar] using h.isLocallyConstant_addChar
+  · simpa using congrArg Units.val hxy
 
 end Independence
 

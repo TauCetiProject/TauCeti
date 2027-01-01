@@ -8,16 +8,19 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.NumberTheory.LocalField.Topology
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
@@ -47,6 +50,10 @@ maximal ideal, is open and compact as well.
   of `GL_n(𝒪[F])` has valuation zero.
 * `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
+* `HeckeRing.GLn.smul_mem_valuationBox_iff`: `GL_n(𝒪[F])` preserves the boxes `(P ^ m)^n`.
+* `HeckeRing.GLn.exists_mem_integralGL_smul_eq_add_single_dotProduct`,
+  `HeckeRing.GLn.exists_valuationBox_forall_exists_mem_smul_eq_add_single_dotProduct`: the matrix
+  `1 + eᵢ ᵗc` is integral for `c ∈ P^n`, and close to `1` for `c` small.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`, `HeckeRing.GLn.isCompact_map_iwahori_integer`: the
   Iwahori subgroup of `GL_n(F)` is open and compact.
 * `TauCeti.HasUnitProOrder.map_iwahori_integer`,
@@ -61,7 +68,7 @@ maximal ideal, is open and compact as well.
 
 public section
 
-open Matrix TauCeti ValuativeRel
+open Matrix TauCeti Topology ValuativeRel
 
 universe u
 
@@ -131,6 +138,79 @@ theorem exists_forall_le_toAdd_normalizedValuation_of_row_mem (i : n) {E : Set (
     rw [Units.val_mul (_ * k), Matrix.row_mul_eq_vecMul_row]
   rw [mul_inv_cancel_right] at h
   exact (congr_fun h i).trans (by simp [GeneralLinearGroup.coe_diagonal_apply])
+
+section CoordinateBox
+
+variable {F n}
+
+/-- The matrices in `GL_n(𝒪[F])` preserve the coordinate boxes. -/
+theorem smul_mem_valuationBox_iff {k : GL n F} (hk : k ∈ integralGL 𝒪[F] F n) {m : ℤ} {x : n → F} :
+    k • x ∈ valuationBox F n m ↔ x ∈ valuationBox F n m := by
+  have key {k : GL n F} (hk : k ∈ integralGL 𝒪[F] F n) {x : n → F} (hx : x ∈ valuationBox F n m) :
+      k • x ∈ valuationBox F n m := by
+    obtain ⟨k, rfl⟩ := hk
+    refine mem_valuationBox.2 fun i ↦ ?_
+    rw [Units.smul_def, smul_eq_mulVec]
+    refine (valuation F).map_sum_le fun j _ ↦ ?_
+    rw [map_mul]
+    exact (mul_le_mul' (k i j).property (mem_valuationBox.1 hx j)).trans_eq (one_mul _)
+  exact ⟨fun h ↦ by simpa using key (inv_mem hk) h, key hk⟩
+
+/-- For `c ∈ P^n` the map `x ↦ x + (c ⬝ᵥ x) eᵢ` is given by a matrix in `GL_n(𝒪[F])`. -/
+theorem exists_mem_integralGL_smul_eq_add_single_dotProduct (i : n) {c : n → F}
+    (hc : c ∈ valuationBox F n 1) :
+    ∃ g ∈ integralGL 𝒪[F] F n, ∀ x, g • x = x + Pi.single (M := fun _ ↦ F) i (c ⬝ᵥ x) := by
+  have hc' (j : n) : valuation F (c j) < 1 :=
+    ((mem_valuationBox.1 hc j).trans_eq (zpow_one _)).trans_lt uniformizer_lt_one
+  let c₀ (j : n) : 𝒪[F] := ⟨c j, (Valuation.mem_integer_iff _ _).2 (hc' j).le⟩
+  have hu : IsUnit (1 + c₀ i) := by
+    have hm : -c₀ i ∈ 𝓂[F] := neg_mem ((valuation F).mem_maximalIdeal_iff.2 (hc' i))
+    simpa using IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
+      ((IsLocalRing.mem_maximalIdeal _).1 hm)
+  let g := oneSubVecMulVecGL (-hu.unit) (Pi.single i 1) (-c₀) (by simp)
+  have hg : (GeneralLinearGroup.map (algebraMap 𝒪[F] F) g : Matrix n n F) =
+      1 - vecMulVec (Pi.single i 1) (-c) := by
+    ext j k
+    rw [GeneralLinearGroup.map_apply]
+    rcases eq_or_ne j i with rfl | hj <;> rcases eq_or_ne j k with rfl | hk <;>
+      simp [g, vecMulVec_apply, Algebra.algebraMap_ofSubring, c₀, *]
+  refine ⟨_, ⟨g, rfl⟩, fun x ↦ ?_⟩
+  rw [Units.smul_def, hg, smul_eq_mulVec, one_sub_vecMulVec_mulVec]
+  simp [← Pi.single_smul]
+
+/-- The matrices of the maps `x ↦ x + (c ⬝ᵥ x) eᵢ` lie in a given neighbourhood of `1` in `GL_n(F)`
+when `c` is small. -/
+theorem exists_valuationBox_forall_exists_mem_smul_eq_add_single_dotProduct (i : n)
+    {U : Set (GL n F)} (hU : U ∈ 𝓝 1) : ∃ r : ℤ, ∀ c ∈ valuationBox F n r, ∃ g ∈ U,
+      ∀ x, g • x = x + Pi.single (M := fun _ ↦ F) i (c ⬝ᵥ x) := by
+  let X := valuationBox F n 1
+  have h1 (c : X) : 1 + c.val i ≠ 0 := fun h ↦ by
+    have hlt := ((mem_valuationBox.1 c.property i).trans_eq (zpow_one _)).trans_lt
+      uniformizer_lt_one
+    rw [eq_neg_of_add_eq_zero_right h] at hlt
+    simp at hlt
+  let f (c : X) : GL n F :=
+    oneSubVecMulVecGL (-Units.mk0 _ (h1 c)) (Pi.single i 1) (-c.val) (by simp)
+  have hi : Continuous fun c : X ↦ c.val i := (continuous_apply i).comp continuous_subtypeVal
+  have hneg : Continuous fun c : X ↦ -c.val := continuous_subtypeVal.neg
+  have hcont : Continuous f := by
+    refine Units.continuous_iff.2 ⟨?_, ?_⟩
+    · simp only [Function.comp_def, f, coe_oneSubVecMulVecGL]
+      exact continuous_const.sub (continuous_const.matrix_vecMulVec hneg)
+    · simp only [f, coe_oneSubVecMulVecGL_inv, inv_neg, Units.val_neg, Units.val_inv_eq_inv_val,
+        Units.val_mk0]
+      exact continuous_const.sub (continuous_const.matrix_vecMulVec
+        (((continuous_const.add hi).inv₀ h1).neg.smul hneg))
+  have h0 : f 0 = 1 := Units.ext (by simp [f])
+  have : f ⁻¹' U ∈ 𝓝 0 := hcont.continuousAt.preimage_mem_nhds (by rwa [h0])
+  obtain ⟨s, hs, hsU⟩ := (mem_nhds_subtype _ _ _).1 this
+  obtain ⟨r, -, hr⟩ := (hasBasis_nhds_zero_valuationBox F n).mem_iff.1 hs
+  refine ⟨max r 1, fun c hc ↦ ⟨f ⟨c, valuationBox_anti (le_max_right r 1) hc⟩,
+    hsU (hr (valuationBox_anti (le_max_left r 1) hc)), fun x ↦ ?_⟩⟩
+  rw [Units.smul_def, coe_oneSubVecMulVecGL, smul_eq_mulVec, one_sub_vecMulVec_mulVec]
+  simp [← Pi.single_smul]
+
+end CoordinateBox
 
 section Iwahori
 

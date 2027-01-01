@@ -75,6 +75,50 @@ namespace Representation
 variable {F V : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] [AddCommGroup V] [Module ℂ V] {n : ℕ}
 
+/-- The Cauchy–Schwarz inequality for `H (v, ρ(dₘ) v)`, where `dₘ = diag(π ^ m, 1, …, 1)`, in which
+Shintani's formula gives the value of the Whittaker functional `H v` at `ρ(dₘ) v`. -/
+private theorem norm_eval_hsymm_div_sq_le
+    {ρ : Representation ℂ (GL (Fin (n + 2)) F) V} {ψ : AddChar F ℂˣ}
+    {H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ} {ϖ : 𝒪[F]} {π : Fˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap 𝒪[F] F ϖ = π) (hψ : ∀ x : 𝒪[F], ψ (algebraMap 𝒪[F] F x) = 1)
+    (hψ' : ∃ x : 𝒪[F], ψ ((π : F)⁻¹ * algebraMap 𝒪[F] F x) ≠ 1) (hHs : H.IsPosSemidef) {v : V}
+    (hH : H v ∈ ρ.whittakerFunctionals ψ) (hHv : 0 < (H v v).re)
+    (hv : v ∈ weightSpace (ρ.comp (integralGL 𝒪[F] F (Fin (n + 2))).subtype) 1)
+    (z : Fin (n + 2) → ℂˣ)
+    (hT : ∀ j ≤ n + 2, ρ.doubleCosetOperator (integralGL 𝒪[F] F (Fin (n + 2)))
+      (minusculeDiag π (n + 2) j) v = ((√(Nat.card 𝓀[F]) : ℂ) ^ (j * (n + 2 - j)) *
+        (Finset.univ.val.map fun i ↦ (z i : ℂ)).esymm j) • v) (m : ℕ) :
+    (‖MvPolynomial.eval (fun i ↦ (z i : ℂ)) (MvPolynomial.hsymm (Fin (n + 2)) ℂ m)‖ /
+        √(Nat.card 𝓀[F]) ^ m) ^ 2 ≤ (Nat.card 𝓀[F] : ℝ) ^ (m * n) *
+      (H (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))) v)
+        (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))) v)).re / (H v v).re := by
+  set d : GL (Fin (n + 2)) F := GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))
+  set a := MvPolynomial.eval (fun i ↦ (z i : ℂ)) (MvPolynomial.hsymm (Fin (n + 2)) ℂ m)
+  set r := √(Nat.card 𝓀[F] : ℝ)
+  have hr : 0 < r := Real.sqrt_pos.2 (Nat.cast_pos.2 Nat.card_pos)
+  have hq : (Nat.card 𝓀[F] : ℝ) = r ^ 2 := (Real.sq_sqrt (Nat.cast_nonneg _)).symm
+  set s : ℂˣ := Units.mk0 (r : ℂ) (Complex.ofReal_ne_zero.2 hr.ne')
+  have hs : (s : ℂ) ^ 2 = Nat.card 𝓀[F] := by
+    rw [Units.val_mk0, ← Complex.ofReal_pow, ← hq, Complex.ofReal_natCast]
+  -- Shintani's formula
+  have hSh : r ^ ((n + 1) * m) * ‖H v (ρ d v)‖ = ‖a‖ * ‖H v v‖ := by
+    have h := whittakerMap_apply_diagonal_mulSingle_pow_eq_hsymm hϖ hπ hψ hψ' ⟨H v, hH⟩ hv hs z hT m
+    rw [whittakerMap_apply_apply, mul_assoc, Units.eq_inv_mul_iff_mul_eq,
+      Units.val_pow_eq_pow_val] at h
+    simpa [s, abs_of_pos hr] using congrArg (‖·‖) h
+  have hCS : ‖H v (ρ d v)‖ ^ 2 ≤ (H v v).re * (H (ρ d v) (ρ d v)).re :=
+    H.norm_apply_sq_le_re_apply_self_mul (fun u w ↦ (hHs.isSymm.eq w u).symm)
+      (fun u ↦ (Complex.nonneg_iff.1 (hHs.nonneg u)).1) v (ρ d v)
+  have hle : ‖a‖ * (H v v).re ≤ r ^ ((n + 1) * m) * ‖H v (ρ d v)‖ :=
+    (mul_le_mul_of_nonneg_left (Complex.re_le_norm _) (norm_nonneg a)).trans_eq hSh.symm
+  rw [hq, div_pow, div_le_div_iff₀ (by positivity) hHv]
+  refine le_of_mul_le_mul_right ?_ hHv
+  calc ‖a‖ ^ 2 * (H v v).re * (H v v).re = (‖a‖ * (H v v).re) ^ 2 := by ring
+    _ ≤ (r ^ ((n + 1) * m) * ‖H v (ρ d v)‖) ^ 2 := by gcongr
+    _ = (r ^ ((n + 1) * m)) ^ 2 * ‖H v (ρ d v)‖ ^ 2 := mul_pow _ _ 2
+    _ ≤ (r ^ ((n + 1) * m)) ^ 2 * ((H v v).re * (H (ρ d v) (ρ d v)).re) := by gcongr
+    _ = _ := by ring
+
 /-- The upper bound for a representation of `GLₙ₊₂(F)` whose form is only invariant under the
 matrices `[[a, x], [0, 1]]`, for an additive character of conductor exponent `0`. -/
 private theorem norm_lt_sqrt_of_apply_ne_zero
@@ -104,43 +148,13 @@ private theorem norm_lt_sqrt_of_apply_ne_zero
   have hHv : 0 < (H v v).re := by
     have h0 : H v v ≠ 0 := fun h ↦ hφv (hHφ φ hφ hφB v h)
     exact (Complex.pos_iff.1 ((hHs.nonneg v).lt_of_ne' h0)).1
-  set s : ℂˣ := Units.mk0 (√(Nat.card 𝓀[F]) : ℂ) (Complex.ofReal_ne_zero.2 hr.ne')
-  have hs : (s : ℂ) ^ 2 = Nat.card 𝓀[F] := by
-    simp only [s, Units.val_mk0]
-    rw [Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
   set a : ℕ → ℂ := fun m ↦
     MvPolynomial.eval (fun i ↦ (z i : ℂ)) (MvPolynomial.hsymm (Fin (n + 2)) ℂ m)
   refine norm_lt_of_eval_hsymm_isLittleO (z := fun i ↦ (z i : ℂ)) hr ?_ i
   have hlim := (hsum v (mem_weightSpace_comp_subgroup_subtype_one_iff.1
     hv)).tendsto_atTop_zero.div_const (H v v).re
   rw [zero_div] at hlim
-  -- the Cauchy–Schwarz inequality bounds `hₘ(z) / q ^ (m / 2)`
-  have hle (m : ℕ) : (‖a m‖ / √(Nat.card 𝓀[F]) ^ m) ^ 2 ≤ (Nat.card 𝓀[F] : ℝ) ^ (m * n) *
-      (H (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))) v)
-        (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))) v)).re / (H v v).re := by
-    have hSh := whittakerMap_apply_diagonal_mulSingle_pow_eq_hsymm hϖ hπ hψ hψ' ⟨H v, hHψ v⟩ hv hs
-      z hT m
-    rw [whittakerMap_apply_apply, mul_assoc, Units.eq_inv_mul_iff_mul_eq, Units.val_pow_eq_pow_val]
-      at hSh
-    replace hSh := congrArg (‖·‖ ^ 2) hSh
-    have hCS := H.norm_apply_sq_le_re_apply_self_mul (fun u w ↦ (hHs.isSymm.eq w u).symm)
-      (fun u ↦ (Complex.nonneg_iff.1 (hHs.nonneg u)).1) v
-      (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))) v)
-    have hre : (H v v).re ^ 2 ≤ ‖H v v‖ ^ 2 :=
-      pow_le_pow_left₀ hHv.le (Complex.re_le_norm _) 2
-    simp only [norm_mul, mul_pow, norm_pow, s, Units.val_mk0, Complex.norm_real,
-      Real.norm_of_nonneg hr.le] at hSh
-    rw [← pow_mul, mul_comm _ 2, pow_mul, Real.sq_sqrt hq.le] at hSh
-    rw [div_pow, ← pow_mul, mul_comm m 2, pow_mul, Real.sq_sqrt hq.le, div_le_div_iff₀
-      (pow_pos hq m) hHv]
-    refine le_of_mul_le_mul_right ?_ hHv
-    calc ‖a m‖ ^ 2 * (H v v).re * (H v v).re = ‖a m‖ ^ 2 * (H v v).re ^ 2 := by ring
-      _ ≤ ‖a m‖ ^ 2 * ‖H v v‖ ^ 2 := by gcongr
-      _ ≤ (Nat.card 𝓀[F] : ℝ) ^ ((n + 1) * m) * ((H v v).re *
-          (H (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))) v)
-            (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))) v)).re) :=
-        hSh.symm.trans_le (mul_le_mul_of_nonneg_left hCS (pow_pos hq _).le)
-      _ = _ := by ring
+  have hle (m : ℕ) := norm_eval_hsymm_div_sq_le hϖ hπ hψ hψ' hHs (hHψ v) hHv hv z hT m
   have hsq : Tendsto (fun m ↦ (‖a m‖ / √(Nat.card 𝓀[F]) ^ m) ^ 2) atTop (𝓝 0) :=
     squeeze_zero (fun m ↦ sq_nonneg _) hle hlim
   refine .of_norm_left <| (Asymptotics.isLittleO_iff_tendsto fun m h ↦

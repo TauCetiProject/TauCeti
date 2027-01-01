@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
-public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Model
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
@@ -20,6 +19,7 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.AddChar.StableIntegral
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
 import TauCeti.NumberTheory.LocalField.Haar.Character
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Averaging.Integral
 import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.RepresentationTheory.Whittaker.LocalField
@@ -97,6 +97,11 @@ private noncomputable def columnChar (n : ℕ) (ψ : AddChar F Circle) :
   map_one' := by rw [toAdd_one, Pi.zero_apply, AddChar.map_zero_eq_one, map_one]
   map_mul' x y := by rw [toAdd_mul, Pi.add_apply, AddChar.map_add_eq_mul, map_mul]
 
+omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+private theorem coe_columnChar_apply (ψ : AddChar F Circle) (x : Multiplicative (Fin (n + 1) → F)) :
+    (columnChar n ψ x : ℂ) = (ψ⁻¹ (x.toAdd (Fin.last n)) : Circle) :=
+  rfl
+
 /-- The homomorphism `x ↦ [[1, A x], [0, 1]]`. -/
 private noncomputable def columnHom (A : GL (Fin n) F) :
     Multiplicative (Fin n → F) →* GL (Fin (n + 1)) F where
@@ -105,6 +110,11 @@ private noncomputable def columnHom (A : GL (Fin n) F) :
   map_mul' x y := by
     rw [toAdd_mul, leftCornerGL_mul_leftCornerGL, mul_one, Units.val_one, one_mulVec, smul_add,
       add_comm (A • x.toAdd)]
+
+omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+private theorem columnHom_apply (A : GL (Fin n) F) (x : Multiplicative (Fin n → F)) :
+    columnHom A x = leftCornerGL 1 (A • x.toAdd) :=
+  rfl
 
 /-- The action `x ↦ ψ(xₙ)⁻¹ ρ [[1, A x], [0, 1]]` of the last column. -/
 private noncomputable def columnRep (ρ : Representation ℂ (GL (Fin (n + 2)) F) V)
@@ -117,8 +127,8 @@ private theorem columnRep_apply (ρ : Representation ℂ (GL (Fin (n + 2)) F) V)
     (ψ : AddChar F Circle) (A : GL (Fin (n + 1)) F) (x : Fin (n + 1) → F) (v : V) :
     columnRep ρ ψ A (.ofAdd x) v =
       ((ψ⁻¹ (x (Fin.last n)) : Circle) : ℂ) • ρ (leftCornerGL 1 (A • x)) v := by
-  rw [columnRep, charTwist_apply_apply]
-  rfl
+  rw [columnRep, charTwist_apply_apply, coe_columnChar_apply, MonoidHom.comp_apply, columnHom_apply,
+    toAdd_ofAdd]
 
 omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- The fixed vectors of `columnRep` are the eigenvectors of the last column for `ψ(xₙ)`. -/
@@ -150,8 +160,8 @@ private theorem isSmooth_columnRep (ρ : Representation ℂ (GL (Fin (n + 2)) F)
   have h2 : Tendsto (fun x : Multiplicative (Fin (n + 1) → F) ↦ x.toAdd (Fin.last n)) (𝓝 1)
       (𝓝 0) := ((_root_.continuous_apply _).comp continuous_toAdd).tendsto' _ _ rfl
   filter_upwards [h2 h] with x hx
-  rw [SetLike.mem_coe, MonoidHom.mem_ker]
-  simp_all [columnChar, AddChar.map_neg_eq_inv]
+  rw [SetLike.mem_coe, MonoidHom.mem_ker, Units.ext_iff, coe_columnChar_apply, AddChar.inv_apply',
+    Set.mem_ofPred.1 hx, inv_one, Circle.coe_one, Units.val_one]
 
 variable [MeasurableSpace F] [BorelSpace F]
 
@@ -165,8 +175,11 @@ private theorem exists_average (μ : Measure (Fin (n + 1) → F)) [μ.IsAddHaarM
         ∫ x in (valuationBox F (Fin (n + 1)) r : Set (Fin (n + 1) → F)),
             φ (columnRep ρ ψ A (.ofAdd x) v) ∂μ =
           (μ.real (valuationBox F (Fin (n + 1)) r) : ℂ) * φ (e v)) ∧
-      ∀ (φ : V →ₗ[ℂ] ℂ) (v : V), (∀ x ∈ valuationBox F (Fin (n + 1)) r,
-        φ (columnRep ρ ψ A (.ofAdd x) v) = φ v) → φ (e v) = φ v := by
+      (∀ (φ : V →ₗ[ℂ] ℂ) (v : V), (∀ x ∈ valuationBox F (Fin (n + 1)) r,
+        φ (columnRep ρ ψ A (.ofAdd x) v) = φ v) → φ (e v) = φ v) ∧
+      (∀ v, e (e v) = e v) ∧
+      ∀ B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ, (∀ x v w, B (columnRep ρ ψ A (.ofAdd x) v)
+        (columnRep ρ ψ A (.ofAdd x) w) = B v w) → ∀ v w, B v (e w) = B (e v) w := by
   have := isSmooth_columnRep ρ hψ A
   let K : Subgroup (Multiplicative (Fin (n + 1) → F)) :=
     AddSubgroup.toSubgroup (valuationBox F (Fin (n + 1)) r)
@@ -176,17 +189,19 @@ private theorem exists_average (μ : Measure (Fin (n + 1) → F)) [μ.IsAddHaarM
     ⟨fun g ↦ map_add_right_eq_self μ g.toAdd⟩
   have hK : HasUnitProOrder ℂ K := hasUnitProOrder_of_algebra ℂ
   refine ⟨smoothAverage ((columnRep ρ ψ A).comp K.subtype) hK, fun x hx v ↦ ?_, fun φ v ↦ ?_,
-    fun φ v hφ ↦ ?_⟩
+    fun φ v hφ ↦ ?_, smoothAverage_smoothAverage _ hK, fun B hB v w ↦ ?_⟩
   · exact apply_smoothAverage_apply ((columnRep ρ ψ A).comp K.subtype) hK ⟨.ofAdd x, hx⟩ v
   · exact (columnRep ρ ψ A).setIntegral_apply_apply_eq_measureReal_smul_smoothAverage
       (G := Multiplicative (Fin (n + 1) → F)) μ K hK φ v
   · exact map_smoothAverage_of_forall_apply_eq _ hK φ fun k ↦ hφ k.val.toAdd k.property
+  · exact isSelfAdjoint_smoothAverage ((columnRep ρ ψ A).comp K.subtype) hK B
+      (fun k ↦ hB k.val.toAdd) w v
 
-/-- **The average of a semidefinite form.** With the projector `e` of `exists_average`, the integral
+/-- **The average of an invariant form.** With the projector `e` of `exists_average`, the integral
 of `B (v, τ x w)` is the volume of the box times `B (e v, e w)`. -/
 private theorem exists_average_apply (μ : Measure (Fin (n + 1) → F)) [μ.IsAddHaarMeasure]
     (ρ : Representation ℂ (GL (Fin (n + 2)) F) V) [ρ.IsSmooth] {ψ : AddChar F Circle}
-    (hψ : Continuous ψ) (A : GL (Fin (n + 1)) F) {B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ} (hBs : B.IsSymm)
+    (hψ : Continuous ψ) (A : GL (Fin (n + 1)) F) {B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
     (hB : ∀ x v w, B (ρ (leftCornerGL 1 x) v) (ρ (leftCornerGL 1 x) w) = B v w) (r : ℤ) :
     ∃ e : V →ₗ[ℂ] V,
       (∀ x ∈ valuationBox F (Fin (n + 1)) r, ∀ v, columnRep ρ ψ A (.ofAdd x) (e v) = e v) ∧
@@ -196,12 +211,10 @@ private theorem exists_average_apply (μ : Measure (Fin (n + 1) → F)) [μ.IsAd
       (∀ v w, B (e v) (e w) = B (e v) w) ∧
       ∀ (φ : V →ₗ[ℂ] ℂ) (v : V), (∀ x ∈ valuationBox F (Fin (n + 1)) r,
         φ (columnRep ρ ψ A (.ofAdd x) v) = φ v) → φ (e v) = φ v := by
-  obtain ⟨e, he, hint, hφ⟩ := exists_average μ ρ hψ A r
-  have h1 (v w : V) : B (e v) (e w) = B (e v) w := hφ (B (e v)) w fun x hx ↦ by
-    conv_lhs => rw [← he x hx v]
-    exact apply_columnRep_columnRep hB ψ A x _ _
-  refine ⟨e, he, fun v w ↦ ?_, h1, hφ⟩
-  rw [hint, ← hBs.eq, ← h1, hBs.eq]
+  obtain ⟨e, he, hint, hφ, hidem, hadj⟩ := exists_average μ ρ hψ A r
+  replace hadj := hadj B (apply_columnRep_columnRep hB ψ A)
+  refine ⟨e, he, fun v w ↦ ?_, fun v w ↦ by rw [hadj, hidem], hφ⟩
+  rw [hint, ← hadj, hidem]
 
 /-! ### Stability -/
 
@@ -266,16 +279,18 @@ private theorem setIntegral_apply_columnRep_eq (hB : IsCornerScaled ρ B s) (hψ
       ∫ x in ((A • ·) ⁻¹' (valuationBox F (Fin (n + 1)) R : Set (Fin (n + 1) → F))) ∩
         valuationBox F (Fin (n + 1)) (-ψ.conductorExponent - r),
           B v (columnRep ρ ψ 1 (.ofAdd x) w) ∂μ := by
+  have hL : IsCompact ((A • ·) ⁻¹' (valuationBox F (Fin (n + 1)) R : Set (Fin (n + 1) → F))) :=
+    (Homeomorph.smul A).isClosedEmbedding.isCompact_preimage (isCompact_valuationBox R)
+  have hc : Continuous fun x ↦ B v (ρ (leftCornerGL 1 x) w) :=
+    ((ρ.isLocallyConstant_orbit w).comp (B v)).continuous.comp
+      (Continuous.leftCornerGL (f := fun _ ↦ 1) continuous_const continuous_id)
   have key := setIntegral_addChar_mul_eq_setIntegral_inter μ (ψ := ψ⁻¹)
     (hψ.inv.congr fun x ↦ (AddChar.inv_apply' ψ x).symm) (by simpa)
     (Fin.last n) r (L := (valuationBox F (Fin (n + 1)) R).comap
       (DistribSMul.toAddMonoidHom (Fin (n + 1) → F) A))
-    ((Homeomorph.smul A).isClosedEmbedding.isCompact_preimage (isCompact_valuationBox R))
-    (f := fun x ↦ B v (ρ (leftCornerGL 1 x) w)) ?_ ?_
+    hL.measurableSet (hc.continuousOn.integrableOn_compact hL) ?_
   · simp only [columnRep_apply, map_smul, smul_eq_mul, one_smul]
     rwa [AddChar.conductorExponent_inv] at key
-  · exact ((ρ.isLocallyConstant_orbit w).comp (B v)).continuous.comp
-      (Continuous.leftCornerGL (f := fun _ ↦ 1) continuous_const continuous_id)
   · intro c hc
     obtain ⟨g, hg, hgx, hgA, hgv, hgw⟩ := h c hc
     refine ⟨g, absDet_eq_one_of_mem_integralGL hg, hgx, fun x ↦ ?_, fun x _ ↦ ?_⟩
@@ -359,7 +374,7 @@ private theorem exists_isStableForm (hB : IsCornerScaled ρ B s) (hψ : Continuo
 
 /-- The values of a stable form are given by averages over a large box. -/
 private theorem IsStableForm.exists_average {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
-    (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hBs : B.IsSymm)
+    (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s)
     (hψ : Continuous ψ) (v w : V) (y : Fin (n + 1) → F) :
     ∃ (e : V →ₗ[ℂ] V) (c : ℝ), 0 < c ∧ S v w = c * B (e v) (e w) ∧ S w v = c * B (e w) (e v) ∧
       S v v = c * B (e v) (e v) ∧ S v (ρ (leftCornerGL 1 y) w) =
@@ -372,8 +387,7 @@ private theorem IsStableForm.exists_average {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] 
   obtain ⟨m, hm, h1, h2, h3, h4⟩ := ((eventually_ge_atTop (-m₀).toNat).and ((hS v w 1).and
     ((hS w v 1).and ((hS v v 1).and (hS v (ρ (leftCornerGL 1 y) w) 1))))).exists
   have hy : y ∈ valuationBox F (Fin (n + 1)) (-m) := valuationBox_anti (by omega) (hm₀ rfl)
-  obtain ⟨e, he, hint, heB, hφ⟩ := exists_average_apply μ ρ hψ 1 hBs
-    hB.apply_leftCornerGL_one (-m)
+  obtain ⟨e, he, hint, heB, hφ⟩ := exists_average_apply μ ρ hψ 1 hB.apply_leftCornerGL_one (-m)
   simp only [one_smul, Set.preimage_id', hint] at h1 h2 h3 h4
   refine ⟨e, _, ?_, h1.symm, h2.symm, h3.symm, h4.symm, he y hy, heB,
     fun φ u hu ↦ hφ φ u fun x _ ↦ ?_⟩
@@ -386,19 +400,19 @@ private theorem IsStableForm.isPosSemidef {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] �
     (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hBs : B.IsPosSemidef)
     (hψ : Continuous ψ) : S.IsPosSemidef where
   eq v w := by
-    obtain ⟨e, c, -, h1, h2, -⟩ := hS.exists_average μ hB hBs.isSymm hψ v w 0
+    obtain ⟨e, c, -, h1, h2, -⟩ := hS.exists_average μ hB hψ v w 0
     rw [h1, h2, map_mul, hBs.isSymm.eq, Complex.conj_ofReal]
   nonneg v := by
-    obtain ⟨e, c, hc, h1, -⟩ := hS.exists_average μ hB hBs.isSymm hψ v v 0
+    obtain ⟨e, c, hc, h1, -⟩ := hS.exists_average μ hB hψ v v 0
     rw [h1]
     exact mul_nonneg (by exact_mod_cast hc.le) (hBs.nonneg _)
 
 /-- The stable form transforms under the last column by `ψ(yₙ)`. -/
 private theorem IsStableForm.apply_leftCornerGL_one {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
-    (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hBs : B.IsPosSemidef)
-    (hψ : Continuous ψ) (v w : V) (y : Fin (n + 1) → F) :
+    (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hψ : Continuous ψ) (v w : V)
+    (y : Fin (n + 1) → F) :
     S v (ρ (leftCornerGL 1 y) w) = (ψ (y (Fin.last n)) : ℂ) * S v w := by
-  obtain ⟨e, c, -, h1, -, -, h2, he, heB, -⟩ := hS.exists_average μ hB hBs.isSymm hψ v w y
+  obtain ⟨e, c, -, h1, -, -, h2, he, heB, -⟩ := hS.exists_average μ hB hψ v w y
   have h3 := apply_columnRep_columnRep hB.apply_leftCornerGL_one ψ 1 y (e v) w
   rw [he, columnRep_apply, one_smul, map_smul, smul_eq_mul, AddChar.inv_apply', Circle.coe_inv,
     inv_mul_eq_iff_eq_mul₀ (Circle.coe_ne_zero _)] at h3
@@ -408,17 +422,17 @@ private theorem IsStableForm.apply_leftCornerGL_one {S : V →ₗ⋆[ℂ] V →�
 private theorem IsStableForm.apply_self_eq_zero {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
     (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hBs : B.IsPosSemidef)
     (hψ : Continuous ψ) {v : V} (hv : B v v = 0) : S v v = 0 := by
-  obtain ⟨e, c, -, h1, -, -, -, -, heB, -⟩ := hS.exists_average μ hB hBs.isSymm hψ v v 0
+  obtain ⟨e, c, -, h1, -, -, -, -, heB, -⟩ := hS.exists_average μ hB hψ v v 0
   rw [h1, heB, hBs.apply_eq_zero_of_apply_self_eq_zero hv, mul_zero]
 
 /-- A linear form that transforms under the last column by `ψ(xₙ)` and vanishes on the null vectors
 of `B` vanishes on those of the stable form. -/
 private theorem IsStableForm.apply_eq_zero {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
-    (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s) (hBs : B.IsPosSemidef)
+    (hS : IsStableForm μ ρ ψ B S) (hB : IsCornerScaled ρ B s)
     (hψ : Continuous ψ) {φ : V →ₗ[ℂ] ℂ} (hφ : ∀ x v, φ (ρ (leftCornerGL 1 x) v) =
       (ψ (x (Fin.last n)) : ℂ) * φ v) (hφB : ∀ v, B v v = 0 → φ v = 0) {v : V} (hv : S v v = 0) :
     φ v = 0 := by
-  obtain ⟨e, c, hc, h1, -, -, -, -, -, he⟩ := hS.exists_average μ hB hBs.isSymm hψ v v 0
+  obtain ⟨e, c, hc, h1, -, -, -, -, -, he⟩ := hS.exists_average μ hB hψ v v 0
   rw [← he φ v fun x ↦ hφ x v]
   refine hφB _ ((mul_eq_zero.1 (h1.symm.trans hv)).resolve_left ?_)
   exact_mod_cast hc.ne'
@@ -435,48 +449,22 @@ private theorem IsStableForm.isCornerScaled {S : V →ₗ⋆[ℂ] V →ₗ[ℂ] 
   have hlast (x : Fin (n + 1) → F) : (A • x) (Fin.last n) = x (Fin.last n) := by
     rw [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_castSucc]
     simp [A]
-  have hm : MeasurableSet (valuationBox F (Fin (n + 1)) (-m) : Set (Fin (n + 1) → F)) :=
-    (isOpen_valuationBox _).measurableSet
-  have hm' : MeasurableSet ((A • ·) ⁻¹' (valuationBox F (Fin (n + 1)) (-m) :
-      Set (Fin (n + 1) → F))) := (continuous_const_smul A).measurable hm
   have hpt (x : Fin (n + 1) → F) : B (ρ (leftCornerGL A 0) v)
       (columnRep ρ ψ 1 (.ofAdd (A • x)) (ρ (leftCornerGL A 0) w)) =
         ((absDet A : ℝ) : ℂ) ^ s * B v (columnRep ρ ψ 1 (.ofAdd x) w) := by
     rw [hB.apply_columnRep_one, columnRep_apply, columnRep_apply, inv_smul_smul, one_smul, hlast]
   have hdet : ((absDet A : ℝ) : ℂ) ≠ 0 := coe_absDet_ne_zero A
-  have hsub := integral_comp_smul_addHaar A μ ((valuationBox F (Fin (n + 1)) (-m) :
-    Set (Fin (n + 1) → F)).indicator fun x ↦ B (ρ (leftCornerGL A 0) v)
-      (columnRep ρ ψ 1 (.ofAdd x) (ρ (leftCornerGL A 0) w)))
+  have hsub := setIntegral_comp_smul_addHaar A μ (fun x ↦ B (ρ (leftCornerGL A 0) v)
+    (columnRep ρ ψ 1 (.ofAdd x) (ρ (leftCornerGL A 0) w))) (valuationBox F (Fin (n + 1)) (-m))
   simp only [one_smul, Set.preimage_id'] at h1
-  rw [integral_indicator hm, h1] at hsub
-  have hind : ∀ x, (valuationBox F (Fin (n + 1)) (-m) : Set (Fin (n + 1) → F)).indicator
-      (fun x ↦ B (ρ (leftCornerGL A 0) v) (columnRep ρ ψ 1 (.ofAdd x) (ρ (leftCornerGL A 0) w)))
-        (A • x) = ((A • ·) ⁻¹' (valuationBox F (Fin (n + 1)) (-m) :
-          Set (Fin (n + 1) → F))).indicator
-            (fun x ↦ ((absDet A : ℝ) : ℂ) ^ s * B v (columnRep ρ ψ 1 (.ofAdd x) w)) x := by
-    intro x
-    by_cases hx : A • x ∈ valuationBox F (Fin (n + 1)) (-m)
-    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (s := (A • ·) ⁻¹' _) hx, hpt]
-    · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (s := (A • ·) ⁻¹' _) hx]
-  simp only [hind] at hsub
-  rw [integral_indicator hm', integral_const_mul, h2, ← absDet_apply, NNReal.smul_def,
-    Complex.real_smul, NNReal.coe_inv, Complex.ofReal_inv, eq_inv_mul_iff_mul_eq₀ hdet] at hsub
+  simp only [hpt] at hsub
+  rw [h1, integral_const_mul, h2, ← absDet_apply, NNReal.smul_def, Complex.real_smul,
+    NNReal.coe_inv, Complex.ofReal_inv, eq_inv_mul_iff_mul_eq₀ hdet] at hsub
   have hdetA : absDet A = absDet a := by rw [absDet_apply, det_leftCornerGL, absDet_apply]
   rw [MonoidHom.comp_apply, ← leftCornerGL_zero, ← hsub, hdetA]
   ring
 
 /-! ### Summability for `GL₂` -/
-
-omit [MeasurableSpace F] [BorelSpace F] in
-/-- The modulus of `diag(ϖ ^ m, 1, …, 1)`. -/
-private theorem absDet_diagonal_mulSingle {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) (n m : ℕ) :
-    ((absDet (GeneralLinearGroup.diagonal
-      (Pi.mulSingle 0 (ϖ ^ m) : Fin (n + 1) → Fˣ)) : ℝ) : ℂ) =
-        ((Nat.card 𝓀[F] : ℂ) ^ m)⁻¹ := by
-  rw [absDet_diagGL, Finset.prod_eq_single 0 (fun i _ hi ↦ by
-    rw [Pi.mulSingle_eq_of_ne hi, map_one]) (by simp), Pi.mulSingle_eq_same, map_pow,
-    distribHaarChar_of_isUniformizer hϖ]
-  simp
 
 section GL2
 
@@ -560,7 +548,8 @@ private theorem IsStableForm.apply_leftCornerGL_powGL {μ : Measure (Fin 1 → F
     rw [← h1, ← integral_const_mul]
     congr 1 with x
     have hdet : ((absDet (powGL ϖ m) : ℝ) : ℂ) ^ s = ((Nat.card 𝓀[F] : ℂ) ^ (m * s))⁻¹ := by
-      rw [powGL, absDet_diagonal_mulSingle hϖ 0 m, inv_pow, pow_mul]
+      rw [powGL, absDet_diagonal_mulSingle_pow hϖ, pow_mul]
+      simp
     rw [hB.apply_columnRep_one, hdet]
   · obtain ⟨g, hg, hgx⟩ :=
       exists_mem_integralGL_smul_eq_add_single_dotProduct (F := F) (Fin.last 0) hc
@@ -573,7 +562,7 @@ private theorem IsStableForm.summable {μ : Measure (Fin 1 → F)} [μ.IsAddHaar
     {v : V} (hv : ∀ k ∈ integralGL 𝒪[F] F (Fin 2), σ k v = v) :
     Summable fun m : ℕ ↦ (Nat.card 𝓀[F] : ℝ) ^ (m * s) *
       (S (σ (leftCornerGL (powGL ϖ m) 0) v) (σ (leftCornerGL (powGL ϖ m) 0) v)).re := by
-  choose e he hint heB _ using fun m : ℕ ↦ exists_average_apply μ σ hψ (powGL ϖ m)⁻¹ hBs.isSymm
+  choose e he hint heB _ using fun m : ℕ ↦ exists_average_apply μ σ hψ (powGL ϖ m)⁻¹
     hB.apply_leftCornerGL_one (-ψ.conductorExponent - 1)
   have hq : (Nat.card 𝓀[F] : ℂ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
   have hval (m : ℕ) : S (σ (leftCornerGL (powGL ϖ m) 0) v) (σ (leftCornerGL (powGL ϖ m) 0) v) =
@@ -604,22 +593,6 @@ end GL2
 
 /-! ### The general case -/
 
-omit [MeasurableSpace F] [BorelSpace F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F] in
-private theorem leftCornerGL_diagonal_mulSingle (ϖ : Fˣ) (n m : ℕ) :
-    leftCornerGL (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (ϖ ^ m) : Fin (n + 1) → Fˣ)) 0 =
-      GeneralLinearGroup.diagonal (Pi.mulSingle 0 (ϖ ^ m) : Fin (n + 2) → Fˣ) := by
-  rw [leftCornerGL_diagGL]
-  congr 1
-  ext i
-  induction i using Fin.lastCases with
-  | last => rw [Fin.snoc_last, Pi.mulSingle_eq_of_ne (Fin.last_pos.ne')]
-  | cast i =>
-    rw [Fin.snoc_castSucc]
-    rcases eq_or_ne i 0 with rfl | hi
-    · rw [Pi.mulSingle_eq_same, Fin.castSucc_zero, Pi.mulSingle_eq_same]
-    · rw [Pi.mulSingle_eq_of_ne hi, Pi.mulSingle_eq_of_ne (Fin.castSucc_ne_zero_iff.2 hi)]
-
 /-- The inductive form of the main theorem, for semidefinite forms that scale by `|det a| ^ s`. -/
 private theorem exists_form_of_isCornerScaled (hψ : Continuous ψ) (hψ1 : ψ ≠ 1) {ϖ : Fˣ}
     (hϖ : IsUniformizer F ϖ) (hBs : B.IsPosSemidef) (hB : IsCornerScaled ρ B s) :
@@ -638,18 +611,18 @@ private theorem exists_form_of_isCornerScaled (hψ : Continuous ψ) (hψ1 : ψ �
     obtain ⟨S, hS⟩ := exists_isStableForm μ hB hψ hψ1
     have hSs := hS.isPosSemidef μ hB hBs hψ
     refine ⟨S, hSs, fun v ↦ mem_whittakerFunctionals_iff_comp_stabilizeGL.2
-      ⟨fun x w ↦ hS.apply_leftCornerGL_one μ hB hBs hψ v w x, ?_⟩,
-      fun v ↦ hS.apply_self_eq_zero μ hB hBs hψ, fun φ hφ hφB v ↦ hS.apply_eq_zero μ hB hBs hψ
+      ⟨fun x w ↦ hS.apply_leftCornerGL_one μ hB hψ v w x, ?_⟩,
+      fun v ↦ hS.apply_self_eq_zero μ hB hBs hψ, fun φ hφ hφB v ↦ hS.apply_eq_zero μ hB hψ
         (mem_whittakerFunctionals_iff_comp_stabilizeGL.1 hφ).1 hφB, fun v hv ↦ ?_⟩
     · rw [whittakerFunctionals_fin_one]
       exact Submodule.mem_top
-    · simpa only [powGL, leftCornerGL_diagonal_mulSingle, add_zero] using
+    · simpa only [powGL, leftCornerGL_diagGL_mulSingle, Fin.castSucc_zero, add_zero] using
         hS.summable hB hBs hψ hψ1 hϖ hv
   | succ n ih =>
     let μ : Measure (Fin (n + 2) → F) := Measure.addHaar
     obtain ⟨S, hS⟩ := exists_isStableForm μ hB hψ hψ1
     have hSs := hS.isPosSemidef μ hB hBs hψ
-    have hS1 := hS.apply_leftCornerGL_one μ hB hBs hψ
+    have hS1 := hS.apply_leftCornerGL_one μ hB hψ
     have : IsSmooth (ρ.comp (stabilizeGL F (Nat.le_succ (n + 2)))) := IsSmooth.comp
       ((continuous_id.leftCornerGL continuous_const).congr fun g ↦ leftCornerGL_zero g)
     obtain ⟨H, hHs, hHW, hHB, hHφ, hH⟩ := ih (ρ := ρ.comp (stabilizeGL F (Nat.le_succ (n + 2))))
@@ -664,12 +637,12 @@ private theorem exists_form_of_isCornerScaled (hψ : Continuous ψ) (hψ1 : ψ �
     refine ⟨H, hHs, fun v ↦ mem_whittakerFunctionals_iff_comp_stabilizeGL.2 ⟨hH1 v, hHW v⟩,
       fun v hv ↦ hHB v (hS.apply_self_eq_zero μ hB hBs hψ hv), fun φ hφ hφB ↦ ?_, fun v hv ↦ ?_⟩
     · have h := mem_whittakerFunctionals_iff_comp_stabilizeGL.1 hφ
-      exact hHφ φ h.2 fun v ↦ hS.apply_eq_zero μ hB hBs hψ h.1 hφB
+      exact hHφ φ h.2 fun v ↦ hS.apply_eq_zero μ hB hψ h.1 hφB
     · have h := hH v fun k hk ↦ by
         rw [MonoidHom.comp_apply, ← leftCornerGL_zero]
         exact hv _ (by simpa using leftCornerGL_mem_integralGL hk 0)
-      simpa only [MonoidHom.comp_apply, ← leftCornerGL_zero, leftCornerGL_diagonal_mulSingle,
-        add_right_comm s 1 n, add_assoc] using h
+      simpa only [MonoidHom.comp_apply, ← leftCornerGL_zero, leftCornerGL_diagGL_mulSingle,
+        Fin.castSucc_zero, add_right_comm s 1 n, add_assoc] using h
 
 omit [MeasurableSpace F] [BorelSpace F] in
 /-- **A positive semidefinite form whose partial evaluations are Whittaker functionals.** Let `ρ`

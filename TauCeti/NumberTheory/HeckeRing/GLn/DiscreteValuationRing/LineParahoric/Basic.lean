@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.Index.Pointwise
 import TauCeti.LinearAlgebra.Matrix.DotProduct.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -493,30 +494,18 @@ theorem relIndex_conjAct_inv_lineParahoric_eq (hϖ : Irreducible ϖ)
         lineParahoric R K i).relIndex (lineParahoric R K i) =
       (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) •
           lineParahoric R K i).relIndex (lineParahoric R K i) := by
-  have hσJ := map_inverseTranspose_lineParahoric (i := i) hϖ hπ
-  -- inverse transpose carries `d J d⁻¹` to `d⁻¹ (t J t⁻¹) d`
-  have hσ : (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • lineParahoric R K i).map
-        (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom =
-      ConjAct.toConjAct (GeneralLinearGroup.diagonal d)⁻¹ •
-        ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) •
-          lineParahoric R K i := by
-    have hd : GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.diagonal d) =
-        (GeneralLinearGroup.diagonal d)⁻¹ := by
-      rw [inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
-    ext g
-    rw [← hσJ, Subgroup.mem_map_equiv, Subgroup.mem_conjAct_smul_iff,
-      Subgroup.mem_conjAct_smul_iff, Subgroup.mem_map_equiv,
-      GeneralLinearGroup.inverseTranspose_symm, inv_inv, map_mul, map_mul, map_inv, hd, inv_inv]
+  have h := Subgroup.relIndex_conjAct_smul_map_of_injective
+    (f := (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom)
+    GeneralLinearGroup.inverseTranspose.injective (GeneralLinearGroup.diagonal d)
+    (lineParahoric R K i)
   -- `t` commutes with `d`
   have hcomm : (GeneralLinearGroup.diagonal d)⁻¹ * GeneralLinearGroup.diagonal (Pi.mulSingle i π) =
       GeneralLinearGroup.diagonal (Pi.mulSingle i π) * (GeneralLinearGroup.diagonal d)⁻¹ := by
     rw [← map_inv, ← map_mul, ← map_mul, mul_comm]
-  rw [← Subgroup.relIndex_map_map_of_injective
-      (f := (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom)
-      (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • lineParahoric R K i)
-      (lineParahoric R K i) (GeneralLinearGroup.inverseTranspose (n := ι) (A := K)).injective,
-    hσ, hσJ, smul_smul, ← ConjAct.toConjAct_mul, hcomm, ConjAct.toConjAct_mul, ← smul_smul,
-    Subgroup.relIndex_pointwise_smul]
+  rwa [map_inverseTranspose_lineParahoric hϖ hπ, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    inverseTranspose_diagGL, ← Pi.inv_def, map_inv,
+    smul_smul, ← ConjAct.toConjAct_mul, hcomm, ConjAct.toConjAct_mul, ← smul_smul,
+    Subgroup.relIndex_pointwise_smul] at h
 
 variable (R) in
 /-- A lift to `GL_ι(R)` of an element of `GL_ι(k)`. -/

@@ -10,8 +10,6 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # The averaging projector as an integral

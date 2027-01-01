@@ -18,6 +18,7 @@ import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 import TauCeti.LinearAlgebra.JordanChevalley.Matrix
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
@@ -274,10 +275,8 @@ theorem HasSatakeParameter.exists_diagonal (h : ρ.HasSatakeParameter R t) :
   obtain ⟨z, hz⟩ := GeneralLinearGroup.exists_isConj_diagonal_of_isSemisimple
     (A := t) (by rw [toLin'_apply']; exact h.isSemisimple) (IsAlgClosed.splits _)
   refine ⟨z, h.congr_isConj hz, ?_⟩
-  obtain ⟨g, hg⟩ := isConj_iff.1 hz
-  rw [← charpoly_diagonal, ← GeneralLinearGroup.coe_diagonal_apply, ← hg,
-    ← charpoly_units_conj g]
-  simp
+  rw [← charpoly_eq_of_isConj (IsConj.units_val_iff.2 hz), GeneralLinearGroup.coe_diagonal_apply,
+    charpoly_diagonal]
 
 /-- **Existence of the Satake parameter.** A representation has a Satake parameter exactly if the
 spherical Hecke algebra acts on its nonzero space of fixed vectors through a character. -/

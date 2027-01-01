@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The central coset and the inversion formula in the local Hecke ring of `GL_n`
@@ -48,8 +47,6 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 
 ## Main results
 
-* `HeckeRing.GLn.relIndex_conjAct_inv_minusculeDiag_eq`: `K η_j K` and `K η_j⁻¹ K` have the same
-  degree.
 * `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`: `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`.
 * `HeckeRing.GLn.single_inv_minusculeDiag_eq`: `[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`.
 * `HeckeRing.GLn.heckeLinearEquiv_inv_single_minusculeCoset`:
@@ -88,30 +85,6 @@ theorem minusculeDiag_self_mem_center (π : Kˣ) (n : ℕ) :
     minusculeDiag π n n ∈ Subgroup.center (GL (Fin n) K) := by
   rw [minusculeDiag_of_le π le_rfl, GeneralLinearGroup.center_eq_range_scalar]
   exact ⟨π, rfl⟩
-
-open scoped Pointwise in
-/-- **`K η_j K` and `K η_j⁻¹ K` have the same degree**, where `K = GL_n(R)`:
-`[K : K ∩ η_j⁻¹ K η_j] = [K : K ∩ η_j K η_j⁻¹]`, as inverse transpose preserves `K` and inverts
-`η_j`. -/
-theorem relIndex_conjAct_inv_minusculeDiag_eq {R : Type*} [CommRing R] [Algebra R K] (π : Kˣ)
-    (n j : ℕ) :
-    (ConjAct.toConjAct (minusculeDiag π n j)⁻¹ • integralGL R K (Fin n)).relIndex
-        (integralGL R K (Fin n)) =
-      (ConjAct.toConjAct (minusculeDiag π n j) • integralGL R K (Fin n)).relIndex
-        (integralGL R K (Fin n)) := by
-  set σ : GL (Fin n) K ≃* GL (Fin n) K := GeneralLinearGroup.inverseTranspose
-  have hσK : (integralGL R K (Fin n)).map σ.toMonoidHom = integralGL R K (Fin n) :=
-    SetLike.coe_injective image_inverseTranspose_integralGL
-  have hσ : (ConjAct.toConjAct (minusculeDiag π n j) • integralGL R K (Fin n)).map σ.toMonoidHom =
-      ConjAct.toConjAct (minusculeDiag π n j)⁻¹ • integralGL R K (Fin n) := by
-    ext g
-    rw [Subgroup.mem_map_equiv, Subgroup.mem_conjAct_smul_iff, Subgroup.mem_conjAct_smul_iff,
-      GeneralLinearGroup.inverseTranspose_symm, ← inverseTranspose_mem_integralGL_iff, inv_inv,
-      map_mul, map_mul, map_inv, inverseTranspose_minusculeDiag, inv_inv,
-      GeneralLinearGroup.inverseTranspose_inverseTranspose]
-  rw [← hσ]
-  nth_rw 2 [← hσK]
-  exact Subgroup.relIndex_map_map_of_injective _ _ σ.injective
 
 /-- `η_n η_j⁻¹ = diag(1^{(j)}, π^{(n - j)})` is the conjugate of `η_{n - j}` by the permutation
 matrix of the reversal `i ↦ n - 1 - i`. -/

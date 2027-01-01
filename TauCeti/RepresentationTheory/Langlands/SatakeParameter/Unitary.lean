@@ -96,7 +96,7 @@ private theorem conj_esymm_eq (hB : ρ.IsInvariantSesqForm B) (hB0 : ∀ v, B v 
     rw [minusculeDiag_of_le π le_rfl, ← doubleCosetOperator_minusculeDiag_apply_of_le ρ π le_rfl hv,
       hT le_rfl, Nat.sub_self, mul_zero, pow_zero, one_mul]
   have hadj := ρ.sesqForm_doubleCosetOperator_left_eq_right_inv hB
-    (relIndex_conjAct_inv_minusculeDiag_eq (R := R) π n j) hv hv
+    (minusculeDiag_def π n j ▸ relIndex_conjAct_inv_integralGL_eq (R := R) _) hv hv
   -- move `ρ (η_n)⁻¹` to the first variable
   rw [doubleCosetOperator_inv_minusculeDiag_apply ρ π j hv, ← hB.apply (minusculeDiag π n n) v,
     self_inv_apply, hn, hT hj, hT (n.sub_le j)] at hadj

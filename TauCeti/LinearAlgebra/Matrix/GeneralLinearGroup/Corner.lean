@@ -476,6 +476,17 @@ theorem leftCornerGL_diagGL (u : Fin n → Aˣ) :
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
     simp [(Fin.castSucc_ne_last _).symm]
 
+/-- The left corner matrix `L(d, 0)` of `d = diag(1, …, a, …, 1)` is the diagonal matrix with the
+same entry `a` in the same position. -/
+theorem leftCornerGL_diagGL_mulSingle (i : Fin n) (a : Aˣ) :
+    leftCornerGL (GeneralLinearGroup.diagonal (Pi.mulSingle i a)) 0 =
+      GeneralLinearGroup.diagonal (Pi.mulSingle i.castSucc a) := by
+  rw [leftCornerGL_diagGL]
+  congr 1
+  ext j
+  induction j using Fin.lastCases <;>
+    simp [Pi.mulSingle_apply, Fin.castSucc_inj, (Fin.castSucc_ne_last _).symm]
+
 /-- The right corner matrix `R(d, 0)` of a diagonal matrix `d` is diagonal, with first entry
 `1`. -/
 theorem rightCornerGL_diagGL (u : Fin n → Aˣ) :
