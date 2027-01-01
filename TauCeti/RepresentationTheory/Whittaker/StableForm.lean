@@ -27,7 +27,7 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# A semidefinite form on a unitary representation of `GLₙ` with values in Whittaker functionals
+# A semidefinite form on a representation of `GLₙ₊₂` with values in Whittaker functionals
 
 Let `F` be a nonarchimedean local field with residue field of `q` elements, `ψ` a nontrivial
 additive character of `F`, and `ρ` a smooth representation of `GLₙ₊₂(F)` with a positive
