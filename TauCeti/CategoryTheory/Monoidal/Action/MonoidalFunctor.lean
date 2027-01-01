@@ -34,19 +34,7 @@ statement is therefore for any two actions that are equal to the restrictions al
 
 public section
 
-namespace CategoryTheory
-
-/-- Two actions are equal if their data are, that is, the action on objects and on morphisms and the
-structure isomorphisms. -/
-theorem MonoidalCategory.MonoidalLeftAction.ext_toMonoidalLeftActionStruct {C D : Type*}
-    [Category* C] [MonoidalCategory C] [Category* D] {a b : MonoidalLeftAction C D}
-    (h : a.toMonoidalLeftActionStruct = b.toMonoidalLeftActionStruct) : a = b := by
-  cases a
-  cases b
-  cases h
-  rfl
-
-namespace Functor
+namespace CategoryTheory.Functor
 
 open MonoidalCategory MonoidalLeftAction
 
@@ -136,6 +124,4 @@ theorem leftLinearOfCompIso_μₗ (b : B) (X : C) :
   exact (restrictLeftLinearOfCompIso_μₗ F θ b X).trans
     ((Category.id_comp _).trans (Category.comp_id _)).symm
 
-end Functor
-
-end CategoryTheory
+end CategoryTheory.Functor

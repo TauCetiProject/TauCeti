@@ -29,7 +29,7 @@ isomorphism if `e` is, so that `C` also acts on the iso-inserter of `F` and `G`,
 * `CategoryTheory.Inserter.isLeftLinear_τ`: the universal transformation `F X ⟶ G X` is left-linear;
 * `CategoryTheory.Inserter.leftLinearLift`: the functor into the inserter given by a left-linear
   functor `H` and a left-linear transformation `H ⋙ F ⟶ H ⋙ G` is left-linear, with the lineators
-  of `H`;
+  of `H`. If `H` is lax left-linear, so is the lift (`CategoryTheory.Inserter.laxLeftLinearLift`);
 * `CategoryTheory.Inserter.isStableUnderLeftAction_isIso`: the iso-inserter is stable under the
   action. So it has the action of `ObjectProperty.fullSubcategoryMonoidalLeftAction`, for which its
   projection to `D` is left-linear;
@@ -154,11 +154,39 @@ variable [F.LeftLinear C] [G.LaxLeftLinear C]
 instance isLeftLinear_τ : NatTrans.IsLeftLinear (τ F G) C where
   μₗ_comp_app c X := by simp
 
-variable {J : Type*} [Category* J] [MonoidalLeftAction C J] (H : J ⥤ D) [H.LeftLinear C]
+variable {J : Type*} [Category* J] [MonoidalLeftAction C J] (H : J ⥤ D)
 
 section Lift
 
-variable (η : H ⋙ F ⟶ H ⋙ G) [NatTrans.IsLeftLinear η C]
+private theorem lift_μₗ_comm [H.LaxLeftLinear C] (η : H ⋙ F ⟶ H ⋙ G) [NatTrans.IsLeftLinear η C]
+    (c : C) (j : J) :
+    F.map (μₗ H c j) ≫ η.app (c ⊙ₗ j) =
+      (δₗ F c (H.obj j) ≫ c ⊴ₗ η.app j ≫ μₗ G c (H.obj j)) ≫ G.map (μₗ H c j) := by
+  have h := NatTrans.IsLeftLinear.μₗ_comp_app η c j
+  rw [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxLeftLinear.comp_μₗ, Category.assoc] at h
+  rw [Category.assoc, Category.assoc, ← h, Functor.LeftLinear.δₗ_comp_μₗ_assoc]
+
+variable (η : H ⋙ F ⟶ H ⋙ G)
+
+/-- The functor into the inserter given by a lax left-linear functor `H` and a left-linear
+transformation `H ⋙ F ⟶ H ⋙ G` is lax left-linear, with the lineators of `H`. -/
+-- The morphism of `D` underlying `(lift F G H η).map f` is `H.map f`, and the action is that on
+-- `D`, by definition. So the axioms are those of `H`, here and in `leftLinearLift`.
+instance laxLeftLinearLift [H.LaxLeftLinear C] [NatTrans.IsLeftLinear η C] :
+    (lift F G H η).LaxLeftLinear C where
+  μₗ c j := { hom := μₗ H c j, comm := by exact lift_μₗ_comm H η c j }
+  μₗ_naturality_left f j := hom_ext (μₗ_naturality_left H f j)
+  μₗ_naturality_right c _ _ f := hom_ext (μₗ_naturality_right H c f)
+  μₗ_associativity c c' j := hom_ext (μₗ_associativity H c c' j)
+  μₗ_unitality j := hom_ext (μₗ_unitality H j)
+
+/-- The lineator `μₗ` of a lift is that of the underlying functor. -/
+@[simp]
+theorem lift_μₗ_hom [H.LaxLeftLinear C] [NatTrans.IsLeftLinear η C] (c : C) (j : J) :
+    (μₗ (lift F G H η) c j).hom = μₗ H c j :=
+  (rfl)
+
+variable [H.LeftLinear C] [NatTrans.IsLeftLinear η C]
 
 private theorem lift_δₗ_comm (c : C) (j : J) :
     F.map (δₗ H c j) ≫ δₗ F c (H.obj j) ≫ c ⊴ₗ η.app j ≫ μₗ G c (H.obj j) =
@@ -173,24 +201,19 @@ private theorem lift_δₗ_comm (c : C) (j : J) :
 
 /-- The functor into the inserter given by a left-linear functor `H` and a left-linear
 transformation `H ⋙ F ⟶ H ⋙ G` is left-linear, with the lineators of `H`. -/
-instance leftLinearLift : (lift F G H η).LeftLinear C :=
-  -- The morphism of `D` underlying `(lift F G H η).map f` is `H.map f`, and the action is that on
-  -- `D`, by definition. So the axioms are those of `H`.
-  .ofIso _ (fun c j ↦ mkIso (Functor.LeftLinear.μₗIso H c j).symm (by exact lift_δₗ_comm H η c j))
-    (fun _ _ f j ↦ hom_ext (δₗ_naturality_left H f j))
-    (fun c _ _ f ↦ hom_ext (δₗ_naturality_right H c f))
-    (fun c c' j ↦ hom_ext (δₗ_associativity H c c' j))
-    (fun j ↦ hom_ext (δₗ_unitality_hom H j))
-
-/-- The lineator `μₗ` of a lift is that of the underlying functor. -/
-@[simp]
-theorem lift_μₗ_hom (c : C) (j : J) : (μₗ (lift F G H η) c j).hom = μₗ H c j :=
-  congrArg Hom.hom (Functor.LeftLinear.ofIso_μₗ (lift F G H η) _ _ _ _ _ c j)
+instance leftLinearLift : (lift F G H η).LeftLinear C where
+  δₗ c j := { hom := δₗ H c j, comm := by exact lift_δₗ_comm H η c j }
+  δₗ_naturality_left f j := hom_ext (δₗ_naturality_left H f j)
+  δₗ_naturality_right c _ _ f := hom_ext (δₗ_naturality_right H c f)
+  δₗ_associativity c c' j := hom_ext (δₗ_associativity H c c' j)
+  δₗ_unitality_inv j := hom_ext (δₗ_unitality_inv H j)
+  μₗ_comp_δₗ c j := hom_ext (Functor.LeftLinear.μₗ_comp_δₗ H c j)
+  δₗ_comp_μₗ c j := hom_ext (Functor.LeftLinear.δₗ_comp_μₗ H c j)
 
 /-- The lineator `δₗ` of a lift is that of the underlying functor. -/
 @[simp]
 theorem lift_δₗ_hom (c : C) (j : J) : (δₗ (lift F G H η) c j).hom = δₗ H c j :=
-  congrArg Hom.hom (Functor.LeftLinear.ofIso_δₗ (lift F G H η) _ _ _ _ _ c j)
+  (rfl)
 
 end Lift
 
@@ -215,8 +238,25 @@ instance isLeftLinear_structureIso_hom :
     NatTrans.IsLeftLinear (structureIso F G).hom C where
   μₗ_comp_app c X := by simp
 
-variable {J : Type*} [Category* J] [MonoidalLeftAction C J] (H : J ⥤ D) [H.LeftLinear C]
-  (η : H ⋙ F ≅ H ⋙ G) [NatTrans.IsLeftLinear η.hom C]
+variable {J : Type*} [Category* J] [MonoidalLeftAction C J] (H : J ⥤ D)
+  (η : H ⋙ F ≅ H ⋙ G)
+
+/-- The functor into the iso-inserter given by a lax left-linear functor `H` and a left-linear
+isomorphism `H ⋙ F ≅ H ⋙ G` is lax left-linear, with the lineators of `H`. -/
+instance laxLeftLinearLift [H.LaxLeftLinear C] [NatTrans.IsLeftLinear η.hom C] :
+    (lift H η).LaxLeftLinear C :=
+  -- This is the definition of `lift H η`.
+  inferInstanceAs ((ObjectProperty.lift _ (Inserter.lift F G H η.hom) _).LaxLeftLinear C)
+
+/-- The lineator `μₗ` of a lift is that of the underlying functor. -/
+@[simp]
+theorem lift_μₗ_hom_hom [H.LaxLeftLinear C] [NatTrans.IsLeftLinear η.hom C] (c : C) (j : J) :
+    (μₗ (lift H η) c j).hom.hom = μₗ H c j :=
+  -- The lineators of `lift H η` are those of the lift to the full subcategory, by definition.
+  (congrArg Hom.hom (ObjectProperty.lift_μₗ_hom _ (Inserter.lift F G H η.hom) _ c j)).trans
+    (lift_μₗ_hom H η.hom c j)
+
+variable [H.LeftLinear C] [NatTrans.IsLeftLinear η.hom C]
 
 /-- The functor into the iso-inserter given by a left-linear functor `H` and a left-linear
 isomorphism `H ⋙ F ≅ H ⋙ G` is left-linear, with the lineators of `H`. -/
@@ -224,15 +264,12 @@ instance leftLinearLift : (lift H η).LeftLinear C :=
   -- This is the definition of `lift H η`.
   inferInstanceAs ((ObjectProperty.lift _ (Inserter.lift F G H η.hom) _).LeftLinear C)
 
-/-- The lineator `μₗ` of a lift is that of the underlying functor. -/
-@[simp]
-theorem lift_μₗ_hom_hom (c : C) (j : J) : (μₗ (lift H η) c j).hom.hom = μₗ H c j :=
-  lift_μₗ_hom H η.hom c j
-
 /-- The lineator `δₗ` of a lift is that of the underlying functor. -/
 @[simp]
 theorem lift_δₗ_hom_hom (c : C) (j : J) : (δₗ (lift H η) c j).hom.hom = δₗ H c j :=
-  lift_δₗ_hom H η.hom c j
+  -- As for `lift_μₗ_hom_hom`.
+  (congrArg Hom.hom (ObjectProperty.lift_δₗ_hom _ (Inserter.lift F G H η.hom) _ c j)).trans
+    (lift_δₗ_hom H η.hom c j)
 
 end IsoInserter
 

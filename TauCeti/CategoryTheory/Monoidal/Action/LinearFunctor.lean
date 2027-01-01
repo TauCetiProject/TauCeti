@@ -242,8 +242,10 @@ def ofIso (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙�
   μₗ_comp_δₗ c d := (e c d).inv_hom_id
   δₗ_comp_μₗ c d := (e c d).hom_inv_id
 
+/-! The next two lemmas are not `simp` lemmas. A functor for which the instance is given by `ofIso`
+has its own lemmas on the lineators, and these two would rewrite the left-hand sides of those. -/
+
 /-- The oplax lineators of `ofIso` are the given isomorphisms. -/
-@[simp]
 lemma ofIso_δₗ (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
     (naturality_left : ∀ ⦃c c' : C⦄ (f : c ⟶ c') (d : D),
       F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)
@@ -259,7 +261,6 @@ lemma ofIso_δₗ (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) �
   (rfl)
 
 /-- The lax lineators of `ofIso` are the inverses of the given isomorphisms. -/
-@[simp]
 lemma ofIso_μₗ (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
     (naturality_left : ∀ ⦃c c' : C⦄ (f : c ⟶ c') (d : D),
       F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)

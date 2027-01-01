@@ -19,7 +19,8 @@ Let a monoidal category `C` act on the left on a category `D`. Then `C` acts on 
 * `CategoryTheory.Functor.whiskeringLeftLeftLinear`: restriction along a functor `G : K ⥤ J` is
   left-linear, with identity lineators;
 * `CategoryTheory.Functor.whiskeringRightLeftLinear`: composition with a left-linear functor `H` is
-  left-linear, with the lineators of `H` at every object of `J`.
+  left-linear, with the lineators of `H` at every object of `J`. The same holds for lax and for
+  oplax left-linear functors (`whiskeringRightLaxLeftLinear`, `whiskeringRightOplaxLeftLinear`).
 
 The construction is the analogue for actions of Mathlib's pointwise monoidal structure on a functor
 category (`CategoryTheory.Monoidal.functorCategoryMonoidal`).
@@ -85,14 +86,27 @@ theorem whiskeringLeft_δₗ (G : K ⥤ J) (c : C) (F : J ⥤ D) :
 
 section WhiskeringRight
 
-variable {C D} {D' : Type*} [Category* D'] [MonoidalLeftAction C D'] (H : D ⥤ D') [H.LeftLinear C]
+variable {C D} {D' : Type*} [Category* D'] [MonoidalLeftAction C D'] (H : D ⥤ D')
 
 variable (C) in
-/-- Composition with a left-linear functor `H` is left-linear for the pointwise actions. At an
-object `j` its lineators are those of `H` at `F.obj j`. -/
-instance whiskeringRightLeftLinear : ((whiskeringRight J D D').obj H).LeftLinear C where
+/-- Composition with a lax left-linear functor `H` is lax left-linear for the pointwise actions. At
+an object `j` its lineators are those of `H` at `F.obj j`. -/
+instance whiskeringRightLaxLeftLinear [H.LaxLeftLinear C] :
+    ((whiskeringRight J D D').obj H).LaxLeftLinear C where
   μₗ c F := { app j := μₗ H c (F.obj j) }
+
+variable (C) in
+/-- Composition with an oplax left-linear functor `H` is oplax left-linear for the pointwise
+actions. At an object `j` its lineators are those of `H` at `F.obj j`. -/
+instance whiskeringRightOplaxLeftLinear [H.OplaxLeftLinear C] :
+    ((whiskeringRight J D D').obj H).OplaxLeftLinear C where
   δₗ c F := { app j := δₗ H c (F.obj j) }
+  δₗ_unitality_inv F := by ext; simp
+
+variable (C) in
+/-- Composition with a left-linear functor `H` is left-linear for the pointwise actions. -/
+instance whiskeringRightLeftLinear [H.LeftLinear C] :
+    ((whiskeringRight J D D').obj H).LeftLinear C where
   μₗ_comp_δₗ c F := by ext j; exact LeftLinear.μₗ_comp_δₗ H c (F.obj j)
   δₗ_comp_μₗ c F := by ext j; exact LeftLinear.δₗ_comp_μₗ H c (F.obj j)
 
@@ -100,13 +114,13 @@ variable {J}
 
 /-- The components of the lineator `μₗ` of composition with `H` are lineators of `H`. -/
 @[simp]
-theorem whiskeringRight_μₗ_app (c : C) (F : J ⥤ D) (j : J) :
+theorem whiskeringRight_μₗ_app [H.LaxLeftLinear C] (c : C) (F : J ⥤ D) (j : J) :
     (μₗ ((whiskeringRight J D D').obj H) c F).app j = μₗ H c (F.obj j) :=
   (rfl)
 
 /-- The components of the lineator `δₗ` of composition with `H` are lineators of `H`. -/
 @[simp]
-theorem whiskeringRight_δₗ_app (c : C) (F : J ⥤ D) (j : J) :
+theorem whiskeringRight_δₗ_app [H.OplaxLeftLinear C] (c : C) (F : J ⥤ D) (j : J) :
     (δₗ ((whiskeringRight J D D').obj H) c F).app j = δₗ H c (F.obj j) :=
   (rfl)
 

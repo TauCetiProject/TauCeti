@@ -353,29 +353,36 @@ theorem tensorPullbackIsoOfEq_refl_hom_comp_whiskerLeft (L : InvertibleSheaf X) 
         (pullbackToFiniteLocallyFree p).obj L ◁ φ.hom = (tensorPullbackIsoOfEq w L φ).hom := by
   simpa using tensorPullbackIsoOfEq_hom_naturality_right w (Iso.refl _) φ L (𝟙 A) φ.hom (by simp)
 
-/-- The action of line bundles on `X` through their pullbacks to `Q` is the one by tensoring with
-the finite locally free sheaves underlying these pullbacks. -/
-private theorem restrictMonoidalLeftAction_finiteLocallyFree (q : Q ⟶ X) :
-    (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) =
-      (pullbackToFiniteLocallyFree q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) := by
-  let G := pullbackToFiniteLocallyFree q
+/-- The action of line bundles on finite locally free sheaves is the one by tensoring with the
+underlying finite locally free sheaves. -/
+private theorem action_eq_restrictMonoidalLeftAction (Q : Scheme.{u}) :
+    (inferInstance : MonoidalLeftAction (InvertibleSheaf Q) (FiniteLocallyFreeSheaf Q)) =
+      (toFiniteLocallyFree Q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) := by
+  let G := toFiniteLocallyFree Q
   apply MonoidalLeftAction.ext_toMonoidalLeftActionStruct
   -- The actions on objects and on morphisms are the same by definition.
   refine congrArg₂ (fun α l ↦ MonoidalLeftActionStruct.mk _ _ _ _ α l) ?_ ?_
   · funext L L' A
     ext1
-    refine (Functor.restrictMonoidalLeftAction_actionAssocIso_hom (pullback q) L L' A).trans
-      (.trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' A).symm)
-    rw [comp_δ, toFiniteLocallyFree_δ, Category.comp_id, FiniteLocallyFreeSheaf.actionAssocIso_eq]
+    refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' A).symm
+    rw [toFiniteLocallyFree_δ, id_actionHomLeft]
     -- The associator of the tensor product acting on itself is `α_`, by definition.
-    rfl
+    exact congr(($(FiniteLocallyFreeSheaf.actionAssocIso_eq L L' A)).hom).trans
+      (Category.id_comp _).symm
   · funext A
     ext1
-    refine (Functor.restrictMonoidalLeftAction_actionUnitIso_hom (pullback q) A).trans
-      (.trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G A).symm)
-    rw [comp_η, toFiniteLocallyFree_η, Category.comp_id, FiniteLocallyFreeSheaf.actionUnitIso_eq]
+    refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G A).symm
+    rw [toFiniteLocallyFree_η, id_actionHomLeft]
     -- As above, for the unitor `λ_`.
-    rfl
+    exact congr(($(FiniteLocallyFreeSheaf.actionUnitIso_eq A)).hom).trans
+      (Category.id_comp _).symm
+
+/-- The action of line bundles on `X` through their pullbacks to `Q` is the one by tensoring with
+the finite locally free sheaves underlying these pullbacks. -/
+private theorem restrictMonoidalLeftAction_finiteLocallyFree (q : Q ⟶ X) :
+    (pullback q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) =
+      (pullbackToFiniteLocallyFree q).restrictMonoidalLeftAction (FiniteLocallyFreeSheaf Q) := by
+  rw [Functor.restrictMonoidalLeftAction_comp, ← action_eq_restrictMonoidalLeftAction]
 
 /-- For a morphism `g : P ⟶ Q` over `X`, pullback of finite locally free sheaves along `g` is
 left-linear for the actions of line bundles on `X` through their pullbacks to `Q` and to `P`. -/

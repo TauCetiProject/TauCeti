@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
-public import TauCeti.AlgebraicGeometry.VectorBundle.LineBundleAction
+public import TauCeti.AlgebraicGeometry.LineBundle.ModulesAction
+public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
 public import TauCeti.CategoryTheory.Monoidal.Action.FunctorCategory
 public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
 public import TauCeti.CategoryTheory.Shift.Translation

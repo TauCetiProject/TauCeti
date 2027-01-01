@@ -14,8 +14,10 @@ import TauCeti.CategoryTheory.Monoidal.Action.Pairing
 # Action functors of a monoidal left action
 
 For a left action of a monoidal category `C` on a category `D`, this file records how the
-action functors `actionLeft D c : D ⥤ D` compose and invert.
+action functors `actionLeft D c : D ⥤ D` compose and invert. It also contains an extensionality
+lemma for actions.
 
+* `ext_toMonoidalLeftActionStruct`: two actions are equal if their data are equal.
 * `actionLeftTensorIso` identifies the action functor of `c ⊗ c'` with the composite
   `actionLeft D c' ⋙ actionLeft D c`, with components the associator `αₗ c c'`. In particular
   a left action of a monoid `M` (that is, of `Discrete M`) satisfies `T (h * g) ≅ T g ⋙ T h`.
@@ -31,6 +33,16 @@ action functors `actionLeft D c : D ⥤ D` compose and invert.
 public section
 
 namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+/-- Two actions are equal if their data are, that is, the action on objects and on morphisms and the
+structure isomorphisms. -/
+theorem ext_toMonoidalLeftActionStruct {C D : Type*} [Category* C] [MonoidalCategory C]
+    [Category* D] {a b : MonoidalLeftAction C D}
+    (h : a.toMonoidalLeftActionStruct = b.toMonoidalLeftActionStruct) : a = b := by
+  cases a
+  cases b
+  cases h
+  rfl
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] (D : Type*) [Category* D]
   [MonoidalLeftAction C D]

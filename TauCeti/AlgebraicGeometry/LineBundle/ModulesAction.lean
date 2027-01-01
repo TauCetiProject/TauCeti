@@ -113,18 +113,45 @@ the comparison `g^* L_Q ≅ L_P`. -/
 theorem pullbackTensorModulesIsoOfEq_hom (L : InvertibleSheaf X) (M : Q.Modules) :
     (pullbackTensorModulesIsoOfEq w L M).hom =
       δ (Scheme.Modules.pullback g) ((pullback q).obj L).obj M ≫
-        (pullbackToModulesCompIsoOfEq w).hom.app L ▷ (Scheme.Modules.pullback g).obj M :=
-  (Functor.tensorObjIso_hom _ _).trans
-    ((Functor.tensorObjHom_id_right _ _).trans (congrArg (_ ≫ ·) (tensorHom_id _ _)))
+        (pullbackToModulesCompIsoOfEq w).hom.app L ▷ (Scheme.Modules.pullback g).obj M := by
+  rw [pullbackTensorModulesIsoOfEq, Functor.tensorObjIso_hom, Functor.tensorObjHom_id_right,
+    Iso.app_hom, Iso.refl_hom, tensorHom_id]
 
 /-- The inverse of `pullbackTensorModulesIsoOfEq` is the comparison `L_P ≅ g^* L_Q`, followed by the
 tensor comparison of `g^*`. -/
 theorem pullbackTensorModulesIsoOfEq_inv (L : InvertibleSheaf X) (M : Q.Modules) :
     (pullbackTensorModulesIsoOfEq w L M).inv =
       (pullbackToModulesCompIsoOfEq w).inv.app L ▷ (Scheme.Modules.pullback g).obj M ≫
-        μ (Scheme.Modules.pullback g) ((pullback q).obj L).obj M :=
-  (Functor.tensorObjIso_inv _ _).trans
-    ((Functor.tensorObjHom_id_left _ _).trans (congrArg (· ≫ _) (tensorHom_id _ _)))
+        μ (Scheme.Modules.pullback g) ((pullback q).obj L).obj M := by
+  rw [pullbackTensorModulesIsoOfEq, Functor.tensorObjIso_inv, Functor.tensorObjHom_id_left,
+    Iso.app_inv, Iso.refl_inv, tensorHom_id]
+
+/-- The action of line bundles on modules is the one by tensoring with the underlying modules. -/
+private theorem modulesAction_eq_restrictMonoidalLeftAction (Q : Scheme.{u}) :
+    modulesAction (X := Q) = (toFiniteLocallyFree Q ⋙
+      (Scheme.Modules.isFiniteLocallyFree Q).ι).restrictMonoidalLeftAction Q.Modules := by
+  let G := toFiniteLocallyFree Q ⋙ (Scheme.Modules.isFiniteLocallyFree Q).ι
+  have hδ (L L' : InvertibleSheaf Q) : δ G L L' = 𝟙 _ := by
+    rw [comp_δ, toFiniteLocallyFree_δ, ObjectProperty.ι_δ]
+    exact Category.comp_id _
+  have hη : η G = 𝟙 _ := by
+    rw [comp_η, toFiniteLocallyFree_η, ObjectProperty.ι_η]
+    exact Category.comp_id _
+  apply MonoidalLeftAction.ext_toMonoidalLeftActionStruct
+  -- The actions on objects and on morphisms are the same by definition.
+  refine congrArg₂ (fun α l ↦ MonoidalLeftActionStruct.mk _ _ _ _ α l) ?_ ?_
+  · funext L L' M
+    ext1
+    refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' M).symm
+    rw [hδ, id_actionHomLeft]
+    -- The associator of the tensor product acting on itself is `α_`, by definition.
+    exact (Category.id_comp _).symm
+  · funext M
+    ext1
+    refine .trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G M).symm
+    rw [hη, id_actionHomLeft]
+    -- As above, for the unitor `λ_`.
+    exact (Category.id_comp _).symm
 
 /-- The action of line bundles on `X` through their pullbacks to `Q` is the one by tensoring with
 the modules underlying these pullbacks. -/
@@ -132,24 +159,8 @@ private theorem restrictMonoidalLeftAction_modules (q : Q ⟶ X) :
     (pullback q).restrictMonoidalLeftAction Q.Modules =
       (pullbackToFiniteLocallyFree q ⋙
         (Scheme.Modules.isFiniteLocallyFree Q).ι).restrictMonoidalLeftAction Q.Modules := by
-  let G := pullbackToFiniteLocallyFree q ⋙ (Scheme.Modules.isFiniteLocallyFree Q).ι
-  apply MonoidalLeftAction.ext_toMonoidalLeftActionStruct
-  -- The actions on objects and on morphisms are the same by definition.
-  refine congrArg₂ (fun α l ↦ MonoidalLeftActionStruct.mk _ _ _ _ α l) ?_ ?_
-  · funext L L' M
-    ext1
-    refine (Functor.restrictMonoidalLeftAction_actionAssocIso_hom (pullback q) L L' M).trans
-      (.trans ?_ (Functor.restrictMonoidalLeftAction_actionAssocIso_hom G L L' M).symm)
-    rw [pullbackToFiniteLocallyFree_comp_ι_δ, actionAssocIso_modules]
-    -- The associator of the tensor product acting on itself is `α_`, by definition.
-    rfl
-  · funext M
-    ext1
-    refine (Functor.restrictMonoidalLeftAction_actionUnitIso_hom (pullback q) M).trans
-      (.trans ?_ (Functor.restrictMonoidalLeftAction_actionUnitIso_hom G M).symm)
-    rw [pullbackToFiniteLocallyFree_comp_ι_η, actionUnitIso_modules]
-    -- As above, for the unitor `λ_`.
-    rfl
+  rw [modulesAction_eq_restrictMonoidalLeftAction, Functor.restrictMonoidalLeftAction_comp,
+    Functor.restrictMonoidalLeftAction_comp, Functor.restrictMonoidalLeftAction_comp]
 
 /-- For a morphism `g : P ⟶ Q` over `X`, pullback of modules along `g` is left-linear for the
 actions of line bundles on `X` through their pullbacks to `Q` and to `P`. -/
