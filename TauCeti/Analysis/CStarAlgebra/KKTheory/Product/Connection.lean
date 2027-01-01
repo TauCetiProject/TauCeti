@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Graded
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Multiplier
 import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.Frame
 import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Column
 import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Map
@@ -23,6 +24,12 @@ Definition 18.3.1) if for every homogeneous `x` of degree `∂x` both `T_x F₂ 
 grading operator of `E`, the two conditions are stated for all `x` at once as compactness of
 `T_x F₂ - G T_{S x}` and `F₂ T_x* - T_{S x}* G`.
 
+Connections stand in for the operator `1 ⊗ F₂`, which is not defined on `E ⊗_D F` unless `F₂`
+commutes with `φ`: `x ⊗ y ↦ x ⊗ F₂ y` does not respect the balancing `x d ⊗ y = x ⊗ φ(d) y`. An
+`F₂`-connection agrees with `1 ⊗ F₂` on each `T_x` up to module-compact operators, and the
+operator of a Kasparov product of two Kasparov modules over `E` and `F` is required to be an
+`F₂`-connection.
+
 Connections exist when `E` is countably generated and the graded commutators of `F₂` with `φ` are
 module-compact. For a countable Parseval frame `ξ` of `E`, both
 `G₀ = ∑ i, T_{ξ i} F₂ T_{S (ξ i)}*` and `G₁ = ∑ i, T_{S (ξ i)} F₂ T_{ξ i}*` are connections, and
@@ -34,15 +41,17 @@ graded, `φ` is graded and `F₂` is odd.
 * `TauCeti.InteriorTensorProduct.IsConnection`: connections, with `isConnection_iff_even_odd`
   (the conditions on homogeneous vectors), `IsConnection.add`, `IsConnection.smul`,
   `IsConnection.adjoint`, `IsConnection.of_sub_mem_compactOperator` (changing `G` by a
-  module-compact operator) and `IsConnection.of_sub_mem` (changing `F₂` by a locally compact
-  operator).
+  module-compact operator) and `IsConnection.of_sub_mul_mem_of_mul_sub_mem` (changing `F₂` by an
+  operator `K` with `K φ(d)` and `φ(d) K` module-compact for every `d`).
 * `TauCeti.InteriorTensorProduct.exists_isConnection`: connections exist; they can be chosen
   self-adjoint when `F₂` is, and odd when `F₂` is odd for a grading of `F`.
-* `TauCeti.InteriorTensorProduct.IsConnection.rTensor_mul_sub_mul_rTensor_mem`: a connection
-  graded commutes with `k ⊗ 1` modulo compact operators, for `k` module-compact.
-* `TauCeti.InteriorTensorProduct.IsConnection.sub_mul_rTensor_mem` and
-  `TauCeti.InteriorTensorProduct.IsConnection.rTensor_mul_sub_mem`: two connections for the same
-  `F₂` agree modulo locally compact operators.
+* `IsConnection.rTensor_mul_sub_mul_rTensor_mem_compactOperator`: a connection graded commutes
+  with `k ⊗ 1` modulo module-compact operators, for `k` module-compact.
+* `IsConnection.isConnection_iff`: for complete `E` and an `F₂`-connection `G`, the
+  `F₂`-connections are the operators `G'` for which `(G' - G) (k ⊗ 1)` and `(k ⊗ 1) (G' - G)` are
+  module-compact for every module-compact `k` (`IsConnection.sub_mul_rTensor_mem_compactOperator`,
+  `IsConnection.rTensor_mul_sub_mem_compactOperator` and
+  `IsConnection.of_sub_mul_rTensor_mem_compactOperator`).
 
 ## References
 
@@ -73,11 +82,13 @@ where `T_x` is the creation operator and `S` the grading operator of `E`. -/
 structure IsConnection (F₂ : AdjointableMap A F F)
     (G : AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)) : Prop where
   /-- `T_x F₂ - G T_{S x}` is module-compact. -/
-  tmulLeft_mem : ∀ x : E, (tmulLeft φ x).comp F₂ - G.comp (tmulLeft φ (S x)) ∈
-    compactOperator A F (InteriorTensorProduct E φ)
+  tmulLeft_comp_sub_mem_compactOperator : ∀ x : E,
+    (tmulLeft φ x).comp F₂ - G.comp (tmulLeft φ (S x)) ∈
+      compactOperator A F (InteriorTensorProduct E φ)
   /-- `F₂ T_x* - T_{S x}* G` is module-compact. -/
-  adjoint_mem : ∀ x : E, F₂.comp (tmulLeft φ x).adjoint - (tmulLeft φ (S x)).adjoint.comp G ∈
-    compactOperator A (InteriorTensorProduct E φ) F
+  comp_adjoint_tmulLeft_sub_mem_compactOperator : ∀ x : E,
+    F₂.comp (tmulLeft φ x).adjoint - (tmulLeft φ (S x)).adjoint.comp G ∈
+      compactOperator A (InteriorTensorProduct E φ) F
 
 variable {φ S} {F₂ F₂' : AdjointableMap A F F}
   {G G' : AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)}
@@ -96,8 +107,8 @@ theorem isConnection_iff_even_odd :
         F₂.comp (tmulLeft φ x).adjoint + (tmulLeft φ x).adjoint.comp G ∈
           compactOperator A (InteriorTensorProduct E φ) F := by
   refine ⟨fun hG ↦ ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩, fun ⟨he, ho⟩ ↦ ?_⟩
-  · have h₁ := hG.tmulLeft_mem x
-    have h₂ := hG.adjoint_mem x
+  · have h₁ := hG.tmulLeft_comp_sub_mem_compactOperator x
+    have h₂ := hG.comp_adjoint_tmulLeft_sub_mem_compactOperator x
     rw [CStarModuleGrading.mem_even.mp hx] at h₁ h₂
     exact ⟨h₁, h₂⟩
   · have e₁ : (tmulLeft φ x).comp F₂ + G.comp (tmulLeft φ x) =
@@ -107,7 +118,8 @@ theorem isConnection_iff_even_odd :
         F₂.comp (tmulLeft φ x).adjoint - (tmulLeft φ (S x)).adjoint.comp G :=
       AdjointableMap.ext fun y ↦ by simp [CStarModuleGrading.mem_odd.mp hx, tmulLeft_neg]
     rw [e₁, e₂]
-    exact ⟨hG.tmulLeft_mem x, hG.adjoint_mem x⟩
+    exact ⟨hG.tmulLeft_comp_sub_mem_compactOperator x,
+      hG.comp_adjoint_tmulLeft_sub_mem_compactOperator x⟩
   have hx (x : E) : tmulLeft φ x = tmulLeft φ (S.evenPart x) + tmulLeft φ (S.oddPart x) := by
     rw [← tmulLeft_add, S.evenPart_add_oddPart]
   have hSx (x : E) :
@@ -127,7 +139,7 @@ namespace IsConnection
 
 /-- A connection may be described by the two creation conditions for `(F₂, G)` and
 `(F₂*, G*)`. -/
-theorem of_tmulLeft_mem
+theorem of_tmulLeft_comp_sub_mem_compactOperator
     (h : ∀ x : E, (tmulLeft φ x).comp F₂ - G.comp (tmulLeft φ (S x)) ∈
       compactOperator A F (InteriorTensorProduct E φ))
     (h' : ∀ x : E, (tmulLeft φ x).comp F₂.adjoint - G.adjoint.comp (tmulLeft φ (S x)) ∈
@@ -140,28 +152,30 @@ theorem of_tmulLeft_mem
 /-- The adjoint of an `F₂`-connection is an `F₂*`-connection. -/
 protected theorem adjoint (hG : IsConnection φ S F₂ G) :
     IsConnection φ S F₂.adjoint G.adjoint := by
-  refine of_tmulLeft_mem (fun x ↦ ?_) fun x ↦ ?_
+  refine of_tmulLeft_comp_sub_mem_compactOperator (fun x ↦ ?_) fun x ↦ ?_
   · simpa only [adjoint_sub, adjoint_comp, adjoint_adjoint] using
-      adjoint_mem_compactOperator (hG.adjoint_mem x)
-  · simpa only [adjoint_adjoint] using hG.tmulLeft_mem x
+      adjoint_mem_compactOperator (hG.comp_adjoint_tmulLeft_sub_mem_compactOperator x)
+  · simpa only [adjoint_adjoint] using hG.tmulLeft_comp_sub_mem_compactOperator x
 
 /-- The sum of an `F₂`-connection and an `F₂'`-connection is an `(F₂ + F₂')`-connection. -/
 protected theorem add (hG : IsConnection φ S F₂ G) (hG' : IsConnection φ S F₂' G') :
     IsConnection φ S (F₂ + F₂') (G + G') := by
   refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩
   · rw [AdjointableMap.comp_add, AdjointableMap.add_comp, add_sub_add_comm]
-    exact add_mem (hG.tmulLeft_mem x) (hG'.tmulLeft_mem x)
+    exact add_mem (hG.tmulLeft_comp_sub_mem_compactOperator x)
+      (hG'.tmulLeft_comp_sub_mem_compactOperator x)
   · rw [AdjointableMap.add_comp, AdjointableMap.comp_add, add_sub_add_comm]
-    exact add_mem (hG.adjoint_mem x) (hG'.adjoint_mem x)
+    exact add_mem (hG.comp_adjoint_tmulLeft_sub_mem_compactOperator x)
+      (hG'.comp_adjoint_tmulLeft_sub_mem_compactOperator x)
 
 /-- A multiple `c • G` of an `F₂`-connection is a `(c • F₂)`-connection. -/
 protected theorem smul (c : ℂ) (hG : IsConnection φ S F₂ G) :
     IsConnection φ S (c • F₂) (c • G) := by
   refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩
   · rw [AdjointableMap.comp_smul, AdjointableMap.smul_comp, ← smul_sub]
-    exact Submodule.smul_mem _ c (hG.tmulLeft_mem x)
+    exact Submodule.smul_mem _ c (hG.tmulLeft_comp_sub_mem_compactOperator x)
   · rw [AdjointableMap.smul_comp, AdjointableMap.comp_smul, ← smul_sub]
-    exact Submodule.smul_mem _ c (hG.adjoint_mem x)
+    exact Submodule.smul_mem _ c (hG.comp_adjoint_tmulLeft_sub_mem_compactOperator x)
 
 /-- An operator differing from an `F₂`-connection by a module-compact operator is an
 `F₂`-connection. -/
@@ -174,17 +188,19 @@ theorem of_sub_mem_compactOperator (hG : IsConnection φ S F₂ G)
           (G' - G).comp (tmulLeft φ (S x)) := by
       rw [AdjointableMap.sub_comp, sub_sub_sub_cancel_right]
     rw [e]
-    exact sub_mem (hG.tmulLeft_mem x) (comp_mem_compactOperator_right h _)
+    exact sub_mem (hG.tmulLeft_comp_sub_mem_compactOperator x)
+      (comp_mem_compactOperator_right h _)
   · have e : F₂.comp (tmulLeft φ x).adjoint - (tmulLeft φ (S x)).adjoint.comp G' =
         (F₂.comp (tmulLeft φ x).adjoint - (tmulLeft φ (S x)).adjoint.comp G) -
           (tmulLeft φ (S x)).adjoint.comp (G' - G) := by
       rw [AdjointableMap.comp_sub, sub_sub_sub_cancel_right]
     rw [e]
-    exact sub_mem (hG.adjoint_mem x) (comp_mem_compactOperator_left _ h)
+    exact sub_mem (hG.comp_adjoint_tmulLeft_sub_mem_compactOperator x)
+      (comp_mem_compactOperator_left _ h)
 
-/-- A connection for `F₂` is a connection for every `F₂'` differing from `F₂` by a locally compact
-operator. -/
-theorem of_sub_mem (hG : IsConnection φ S F₂ G)
+/-- An `F₂`-connection is an `F₂'`-connection for every `F₂'` such that `(F₂' - F₂) φ(d)` and
+`φ(d) (F₂' - F₂)` are module-compact for every `d`. -/
+theorem of_sub_mul_mem_of_mul_sub_mem (hG : IsConnection φ S F₂ G)
     (h₁ : ∀ d, (F₂' - F₂) * φ d ∈ compactOperator A F F)
     (h₂ : ∀ d, φ d * (F₂' - F₂) ∈ compactOperator A F F) : IsConnection φ S F₂' G := by
   have key (x : E) : (tmulLeft φ x).comp (F₂' - F₂) ∈
@@ -194,11 +210,14 @@ theorem of_sub_mem (hG : IsConnection φ S F₂ G)
     have h₄ : (tmulLeft φ x).comp (F₂' - F₂).adjoint ∈
         compactOperator A F (InteriorTensorProduct E φ) := by
       refine tmulLeft_comp_mem_compactOperator x (F₂' - F₂).adjoint fun d ↦ ?_
-      have e : φ d * (F₂' - F₂).adjoint = ((F₂' - F₂) * φ (star d)).adjoint := by
-        rw [← star_eq_adjoint, ← star_eq_adjoint, star_mul, ← map_star φ, star_star]
+      have e : (φ d).comp (F₂' - F₂).adjoint = ((F₂' - F₂) * φ (star d)).adjoint := by
+        rw [← AdjointableMap.mul_def, ← star_eq_adjoint, ← star_eq_adjoint, star_mul,
+          ← map_star φ, star_star]
       rw [e]
       exact adjoint_mem_compactOperator (h₁ (star d))
-    refine ⟨tmulLeft_comp_mem_compactOperator x (F₂' - F₂) h₂, ?_⟩
+    refine ⟨tmulLeft_comp_mem_compactOperator x (F₂' - F₂) fun d ↦ ?_, ?_⟩
+    · rw [← AdjointableMap.mul_def]
+      exact h₂ d
     have h := adjoint_mem_compactOperator h₄
     rwa [adjoint_comp, adjoint_adjoint] at h
   refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩
@@ -208,19 +227,19 @@ theorem of_sub_mem (hG : IsConnection φ S F₂ G)
       rw [AdjointableMap.comp_sub]
       abel
     rw [e]
-    exact add_mem (hG.tmulLeft_mem x) (key x).1
+    exact add_mem (hG.tmulLeft_comp_sub_mem_compactOperator x) (key x).1
   · have e : F₂'.comp (tmulLeft φ x).adjoint - (tmulLeft φ (S x)).adjoint.comp G =
         (F₂.comp (tmulLeft φ x).adjoint - (tmulLeft φ (S x)).adjoint.comp G) +
           (F₂' - F₂).comp (tmulLeft φ x).adjoint := by
       rw [AdjointableMap.sub_comp]
       abel
     rw [e]
-    exact add_mem (hG.adjoint_mem x) (key x).2
+    exact add_mem (hG.comp_adjoint_tmulLeft_sub_mem_compactOperator x) (key x).2
 
 /-- A connection graded commutes with `k ⊗ 1` modulo module-compact operators, for every
 module-compact `k`: `(k ⊗ 1) G - G (γ k ⊗ 1)` is module-compact. -/
-theorem rTensor_mul_sub_mul_rTensor_mem [CompleteSpace E] (hG : IsConnection φ S F₂ G)
-    {k : AdjointableMap Dᵐᵒᵖ E E} (hk : k ∈ compactOperator Dᵐᵒᵖ E E) :
+theorem rTensor_mul_sub_mul_rTensor_mem_compactOperator [CompleteSpace E]
+    (hG : IsConnection φ S F₂ G) {k : AdjointableMap Dᵐᵒᵖ E E} (hk : k ∈ compactOperator Dᵐᵒᵖ E E) :
     rTensor φ k * G - G * rTensor φ (S.operatorGrading k) ∈
       compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ) := by
   let Φ : AdjointableMap Dᵐᵒᵖ E E →ₗ[ℂ]
@@ -246,16 +265,16 @@ theorem rTensor_mul_sub_mul_rTensor_mem [CompleteSpace E] (hG : IsConnection φ 
     simp only [sub_apply, mul_apply_eq_comp, comp_apply, add_apply, map_sub]
     abel
   rw [h]
-  have h₂ := hG.adjoint_mem (S y)
+  have h₂ := hG.comp_adjoint_tmulLeft_sub_mem_compactOperator (S y)
   rw [S.apply_apply] at h₂
   refine add_mem (comp_mem_compactOperator_left _ ?_)
-    (comp_mem_compactOperator_right (hG.tmulLeft_mem x) _)
+    (comp_mem_compactOperator_right (hG.tmulLeft_comp_sub_mem_compactOperator x) _)
   rw [← neg_sub]
   exact neg_mem h₂
 
 /-- Two `F₂`-connections differ by an operator which is compact after composition with `k ⊗ 1`,
 for every module-compact `k`. -/
-theorem sub_mul_rTensor_mem [CompleteSpace E] (hG : IsConnection φ S F₂ G)
+theorem sub_mul_rTensor_mem_compactOperator [CompleteSpace E] (hG : IsConnection φ S F₂ G)
     (hG' : IsConnection φ S F₂ G') {k : AdjointableMap Dᵐᵒᵖ E E}
     (hk : k ∈ compactOperator Dᵐᵒᵖ E E) :
     (G - G') * rTensor φ k ∈
@@ -271,7 +290,8 @@ theorem sub_mul_rTensor_mem [CompleteSpace E] (hG : IsConnection φ S F₂ G)
   refine map_mem_compactOperator Φ hΦ (fun x y ↦ ?_) hk
   have hx : (G - G').comp (tmulLeft φ x) ∈
       compactOperator A F (InteriorTensorProduct E φ) := by
-    have h := sub_mem (hG'.tmulLeft_mem (S x)) (hG.tmulLeft_mem (S x))
+    have h := sub_mem (hG'.tmulLeft_comp_sub_mem_compactOperator (S x))
+      (hG.tmulLeft_comp_sub_mem_compactOperator (S x))
     rwa [S.apply_apply, sub_sub_sub_cancel_left, ← AdjointableMap.sub_comp] at h
   have e : Φ (rankOne Dᵐᵒᵖ x y) = ((G - G').comp (tmulLeft φ x)).comp
       (tmulLeft φ y).adjoint := by
@@ -282,19 +302,78 @@ theorem sub_mul_rTensor_mem [CompleteSpace E] (hG : IsConnection φ S F₂ G)
 
 /-- `(k ⊗ 1) (G - G')` is module-compact for two `F₂`-connections `G`, `G'` and every
 module-compact `k`. -/
-theorem rTensor_mul_sub_mem [CompleteSpace E] (hG : IsConnection φ S F₂ G)
+theorem rTensor_mul_sub_mem_compactOperator [CompleteSpace E] (hG : IsConnection φ S F₂ G)
     (hG' : IsConnection φ S F₂ G') {k : AdjointableMap Dᵐᵒᵖ E E}
     (hk : k ∈ compactOperator Dᵐᵒᵖ E E) :
     rTensor φ k * (G - G') ∈
       compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ) := by
   have h := adjoint_mem_compactOperator
-    (hG.adjoint.sub_mul_rTensor_mem hG'.adjoint (adjoint_mem_compactOperator hk))
+    (hG.adjoint.sub_mul_rTensor_mem_compactOperator hG'.adjoint (adjoint_mem_compactOperator hk))
   have e : rTensor φ k * (G - G') =
       ((G.adjoint - G'.adjoint) * rTensor φ k.adjoint).adjoint := by
     simp only [← star_eq_adjoint, ← rTensorStarAlgHom_apply, ← map_star, star_mul, star_sub,
       star_star]
   rw [e]
   exact h
+
+/-- For complete `E`, an operator `H` with `H (k ⊗ 1)` module-compact for every module-compact `k`
+is module-compact after composition with every `T_x`. -/
+private theorem comp_tmulLeft_mem_compactOperator [CompleteSpace E]
+    {H : AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)}
+    (h : ∀ k ∈ compactOperator Dᵐᵒᵖ E E, H * rTensor φ k ∈
+      compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ))
+    (x : E) : H.comp (tmulLeft φ x) ∈ compactOperator A F (InteriorTensorProduct E φ) := by
+  obtain ⟨u, rfl⟩ := exists_rankOne_self_apply_eq (A := Dᵐᵒᵖ) x
+  rw [← rTensor_comp_tmulLeft (rankOne Dᵐᵒᵖ u u) u, ← AdjointableMap.comp_assoc,
+    ← AdjointableMap.mul_def]
+  exact comp_mem_compactOperator_right (h _ (rankOne_mem_compactOperator u u)) _
+
+/-- Conversely, for complete `E`, an operator `G'` such that `(G' - G) (k ⊗ 1)` and
+`(k ⊗ 1) (G' - G)` are module-compact for every module-compact `k` is an `F₂`-connection along
+with `G`. -/
+theorem of_sub_mul_rTensor_mem_compactOperator [CompleteSpace E] (hG : IsConnection φ S F₂ G)
+    (h₁ : ∀ k ∈ compactOperator Dᵐᵒᵖ E E, (G' - G) * rTensor φ k ∈
+      compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ))
+    (h₂ : ∀ k ∈ compactOperator Dᵐᵒᵖ E E, rTensor φ k * (G' - G) ∈
+      compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)) :
+    IsConnection φ S F₂ G' := by
+  have h₂' : ∀ k ∈ compactOperator Dᵐᵒᵖ E E, (G'.adjoint - G.adjoint) * rTensor φ k ∈
+      compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ) := fun k hk ↦ by
+    have h := adjoint_mem_compactOperator (h₂ _ (adjoint_mem_compactOperator hk))
+    have e : (G'.adjoint - G.adjoint) * rTensor φ k =
+        (rTensor φ k.adjoint * (G' - G)).adjoint := by
+      simp only [← star_eq_adjoint, ← rTensorStarAlgHom_apply, ← map_star, star_mul, star_sub,
+        star_star]
+    rw [e]
+    exact h
+  refine of_tmulLeft_comp_sub_mem_compactOperator (fun x ↦ ?_) fun x ↦ ?_
+  · have e : (tmulLeft φ x).comp F₂ - G'.comp (tmulLeft φ (S x)) =
+        ((tmulLeft φ x).comp F₂ - G.comp (tmulLeft φ (S x))) -
+          (G' - G).comp (tmulLeft φ (S x)) := by
+      rw [AdjointableMap.sub_comp, sub_sub_sub_cancel_right]
+    rw [e]
+    exact sub_mem (hG.tmulLeft_comp_sub_mem_compactOperator x)
+      (comp_tmulLeft_mem_compactOperator h₁ (S x))
+  · have e : (tmulLeft φ x).comp F₂.adjoint - G'.adjoint.comp (tmulLeft φ (S x)) =
+        ((tmulLeft φ x).comp F₂.adjoint - G.adjoint.comp (tmulLeft φ (S x))) -
+          (G'.adjoint - G.adjoint).comp (tmulLeft φ (S x)) := by
+      rw [AdjointableMap.sub_comp, sub_sub_sub_cancel_right]
+    rw [e]
+    exact sub_mem (hG.adjoint.tmulLeft_comp_sub_mem_compactOperator x)
+      (comp_tmulLeft_mem_compactOperator h₂' (S x))
+
+/-- For complete `E` and an `F₂`-connection `G`, an operator `G'` is an `F₂`-connection if and
+only if `(G' - G) (k ⊗ 1)` and `(k ⊗ 1) (G' - G)` are module-compact for every module-compact
+`k`. -/
+theorem isConnection_iff [CompleteSpace E] (hG : IsConnection φ S F₂ G) :
+    IsConnection φ S F₂ G' ↔
+      (∀ k ∈ compactOperator Dᵐᵒᵖ E E, (G' - G) * rTensor φ k ∈
+        compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)) ∧
+      ∀ k ∈ compactOperator Dᵐᵒᵖ E E, rTensor φ k * (G' - G) ∈
+        compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ) :=
+  ⟨fun hG' ↦ ⟨fun _ hk ↦ hG'.sub_mul_rTensor_mem_compactOperator hG hk,
+    fun _ hk ↦ hG'.rTensor_mul_sub_mem_compactOperator hG hk⟩,
+    fun h ↦ hG.of_sub_mul_rTensor_mem_compactOperator h.1 h.2⟩
 
 end IsConnection
 
@@ -450,7 +529,8 @@ private theorem tmulLeft_comp_sub_frameSum_mem
       compactOperator A F (InteriorTensorProduct E φ) := by
   set a : ι → D := fun i ↦ unop (inner Dᵐᵒᵖ (ξ i) x) with ha
   set y : Finset ι → E := fun s ↦ ∑ i ∈ s, rankOne Dᵐᵒᵖ (ξ i) (ξ i) x with hy
-  have hylim : Tendsto y atTop (𝓝 x) := hsum x
+  have hylim : Tendsto y atTop (𝓝 x) := by
+    simpa only [HasSum, SummationFilter.unconditional_filter, hy] using hsum x
   set P : Finset ι → AdjointableMap A F (InteriorTensorProduct E φ) := fun s ↦
     ∑ i ∈ s, (tmulLeft φ (ξ i)).comp (φ (a i) * F₂ - F₂ * φ (γD (a i))) with hP
   set Q : Finset ι → AdjointableMap A F (InteriorTensorProduct E φ) := fun s ↦
@@ -503,7 +583,7 @@ private theorem isConnection_frameSum
     (h₁ : ∀ z, HasSum (fun i ↦ (tmulLeft φ (ξ i)) ((tmulLeft φ (ξ i)).adjoint z)) z)
     (h₂ : ∀ z, HasSum (fun i ↦ (tmulLeft φ (S (ξ i))) ((tmulLeft φ (S (ξ i))).adjoint z)) z) :
     IsConnection φ S F₂ (frameSum F₂ h₁ h₂) := by
-  refine IsConnection.of_tmulLeft_mem
+  refine IsConnection.of_tmulLeft_comp_sub_mem_compactOperator
     (fun x ↦ tmulLeft_comp_sub_frameSum_mem S hF hsum h₁ h₂ x) fun x ↦ ?_
   have h := tmulLeft_comp_sub_frameSum_mem (ξ := fun i ↦ S (ξ i)) S
     (adjoint_mul_sub_mem hF) (S.hasSum_rankOne_apply hsum) h₂
