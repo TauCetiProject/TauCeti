@@ -194,7 +194,8 @@ theorem reverse_reindex {ι' : Type u'} [Fintype ι'] [DecidableEq ι'] {N' : Fu
 theorem reverse_map {L : Type v'} [CommSemiring L] (f : K →+* L) :
     (Q.map f).reverse = Q.reverse.map f :=
   RSymbols.ext <| funext₃ fun a b c ↦ by
-    simp only [reverse_toPreRSymbols, PreRSymbols.reverse_R, map_R, map_Rinv]
+    simp only [reverse_toPreRSymbols, PreRSymbols.reverse_R, toPreRSymbols_map,
+      PreRSymbols.map_R, PreRSymbols.map_Rinv]
 
 end RSymbols
 

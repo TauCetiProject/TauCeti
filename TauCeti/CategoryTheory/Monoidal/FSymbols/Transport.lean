@@ -746,19 +746,6 @@ def map (f : K →+* L) (Q : RSymbols P) : RSymbols (P.map f) where
 theorem toPreRSymbols_map (f : K →+* L) (Q : RSymbols P) :
     (Q.map f).toPreRSymbols = Q.toPreRSymbols.map f := (rfl)
 
-theorem map_R (f : K →+* L) (Q : RSymbols P) (a b c : ι) :
-    (Q.map f).R a b c = (Q.R a b c).map f := (rfl)
-
-theorem map_Rinv (f : K →+* L) (Q : RSymbols P) (a b c : ι) :
-    (Q.map f).Rinv a b c = (Q.Rinv a b c).map f := (rfl)
-
-theorem map_id_R (Q : RSymbols P) : (Q.map (RingHom.id K)).R = Q.R :=
-  Q.toPreRSymbols.map_id_R
-
-theorem map_map_R (f : K →+* L) (g : L →+* L') (Q : RSymbols P) :
-    ((Q.map f).map g).R = (Q.map (g.comp f)).R := by
-  simp only [toPreRSymbols_map, PreRSymbols.map_map_R]
-
 /-- Relabeling R-symbols commutes with base change. -/
 theorem map_reindex_R (f : K →+* L) (σ : N.Equiv N') (Q : RSymbols P) :
     ((Q.reindex σ).map f).R = ((Q.map f).reindex σ).R := by
@@ -767,13 +754,14 @@ theorem map_reindex_R (f : K →+* L) (σ : N.Equiv N') (Q : RSymbols P) :
 
 /-- Base change along `RingHom.id` preserves the full R-symbol structure. -/
 theorem map_id (Q : RSymbols P) : cast (congrArg RSymbols P.map_id) (Q.map (RingHom.id K)) = Q := by
-  exact (Q.map (RingHom.id K)).cast_eq_of_R_eq P.map_id Q.map_id_R
+  exact (Q.map (RingHom.id K)).cast_eq_of_R_eq P.map_id Q.toPreRSymbols.map_id_R
 
 /-- Iterated base change of R-symbols agrees with base change along `RingHom.comp`. -/
 theorem map_map (f : K →+* L) (g : L →+* L') (Q : RSymbols P) :
     cast (congrArg RSymbols (P.map_map f g)) ((Q.map f).map g) =
       Q.map (g.comp f) := by
-  exact ((Q.map f).map g).cast_eq_of_R_eq (P.map_map f g) (map_map_R f g Q)
+  exact ((Q.map f).map g).cast_eq_of_R_eq (P.map_map f g)
+    (by simp only [toPreRSymbols_map, PreRSymbols.map_map_R])
 
 /-- Base change `map` commutes with relabeling `reindex` after transporting the F-symbol index. -/
 theorem map_reindex (f : K →+* L) (σ : N.Equiv N') (Q : RSymbols P) :
