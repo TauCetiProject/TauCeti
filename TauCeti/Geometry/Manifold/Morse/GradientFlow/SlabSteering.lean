@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Dynamics.Flow.TimeDependent.Cutoff
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow.Graph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithGradient
@@ -92,20 +91,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → ℝ} {c : ℝ}
 
 variable {k : ℕ}
-
-omit [FiniteDimensional ℝ E] in
-/-- In a level-adapted chart, the first component of a tangent vector `u` is `-df(u)`. -/
-private theorem PartialDiffeomorph.fst_mfderiv_eq_neg_mvfderiv {n : ℕ∞ω}
-    (Φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × V) M (ℝ × V) n) (hn : n ≠ 0)
-    (hΦ : ∀ y ∈ Φ.source, (Φ y).1 = c - f y) {x : M} (hx : x ∈ Φ.source) (u : TangentSpace I x) :
-    (mfderiv I 𝓘(ℝ, ℝ × V) Φ x u : ℝ × V).1 = -mvfderiv I f x u := by
-  have h1 := (Φ.mdifferentiableAt hn hx).mvfderiv_fst_apply u
-  have h2 : (fun y ↦ (Φ y).1) =ᶠ[𝓝 x] fun y ↦ c - f y := by
-    filter_upwards [Φ.open_source.mem_nhds hx] with y hy
-    exact hΦ y hy
-  rw [h2.mvfderiv_eq, mvfderiv_const_sub, neg_apply] at h1
-  -- The tangent space of `ℝ × V` is `ℝ × V`, so `mvfderiv` of `Φ` is its `mfderiv`.
-  exact h1.symm
 
 omit [FiniteDimensional ℝ E] in
 /-- **The Banach family of changes along the levels.** Adding `-df(X) • (0, d)` to a `C^k` field `X`

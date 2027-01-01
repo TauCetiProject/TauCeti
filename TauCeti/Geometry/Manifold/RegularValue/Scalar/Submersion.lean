@@ -47,7 +47,9 @@ comparison.
 Without the explicit formulas, the submersion theorem gives *level-adapted* charts: near a point
 `x` where `df ≠ 0`, a function which is `C^n` near `x`, `1 ≤ n`, is up to sign and a constant the
 first coordinate of a `C^n` partial diffeomorphism onto an open subset of `ℝ × V`, for any normed
-space `V` of dimension `dim E - 1` (`ContMDiffOn.exists_partialDiffeomorph_fst_eq_sub`).
+space `V` of dimension `dim E - 1` (`ContMDiffOn.exists_partialDiffeomorph_fst_eq_sub`). In such a
+chart the first component of a tangent vector `u` is `-df(u)`
+(`PartialDiffeomorph.fst_mfderiv_eq_neg_mvfderiv`).
 
 ## Main declarations
 
@@ -60,6 +62,8 @@ space `V` of dimension `dim E - 1` (`ContMDiffOn.exists_partialDiffeomorph_fst_e
   `TauCeti.preimage_coe_scalarSubmersionChartAt_source`: on a regular level, the chart is the
   preferred level chart.
 * `ContMDiffOn.exists_partialDiffeomorph_fst_eq_sub`: level-adapted charts at regular points.
+* `PartialDiffeomorph.fst_mfderiv_eq_neg_mvfderiv`: the first component of the derivative of a
+  level-adapted chart is `-df`.
 
 ## References
 
@@ -464,3 +468,19 @@ theorem ContMDiffOn.exists_partialDiffeomorph_fst_eq_sub {E H M : Type*} [Normed
   exact ((contMDiffOn_const.sub hf).isSubmersionAtOfComplement_of_hasRightInverse_mfderiv hs hxs hn
     (ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional hsurj)
     (ContinuousLinearEquiv.ofFinrankEq hker)).exists_partialDiffeomorph_fst_eq
+
+/-- In a level-adapted chart `Φ`, one whose first coordinate is `c - f`, the first component of a
+tangent vector `u` is `-df(u)`. -/
+theorem PartialDiffeomorph.fst_mfderiv_eq_neg_mvfderiv {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞ω} {f : M → ℝ}
+    {c : ℝ} (Φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × V) M (ℝ × V) n) (hn : n ≠ 0)
+    (hΦ : ∀ y ∈ Φ.source, (Φ y).1 = c - f y) {x : M} (hx : x ∈ Φ.source) (u : TangentSpace I x) :
+    (mfderiv I 𝓘(ℝ, ℝ × V) Φ x u : ℝ × V).1 = -mvfderiv I f x u := by
+  have h1 := (Φ.mdifferentiableAt hn hx).mvfderiv_fst_apply u
+  have h2 : (fun y ↦ (Φ y).1) =ᶠ[𝓝 x] fun y ↦ c - f y := by
+    filter_upwards [Φ.open_source.mem_nhds hx] with y hy
+    exact hΦ y hy
+  rw [h2.mvfderiv_eq, TauCeti.mvfderiv_const_sub, neg_apply] at h1
+  -- The tangent space of `ℝ × V` is `ℝ × V`, so `mvfderiv` of `Φ` is its `mfderiv`.
+  exact h1.symm
