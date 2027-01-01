@@ -35,6 +35,8 @@ expectation zero as soon as one member is read exactly once, through a factor of
 singleton edges in the moment method for random matrices.
 The product of independent square-integrable variables in a normed ring whose open sets
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
+Under any measure, a variable in `Lᵖ` with `1 ≤ p < ∞` that is independent of some other variable is
+integrable (`ProbabilityTheory.IndepFun.integrable_of_memLp`).
 Conversely for sums: under a finite measure, if `Y` and `Z` are independent and a.e.
 strongly measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for
 `p = ∞`), then `Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
@@ -224,6 +226,18 @@ theorem integral_fun_prod_comp_eq_zero {Ω κ ι β 𝕜 : Type*} [MeasurableSpa
 end ProbabilityTheory.iIndepFun
 
 namespace ProbabilityTheory.IndepFun
+
+/-- A random variable in `Lᵖ` with `1 ≤ p < ∞` that is independent of some other one is integrable,
+under any measure: either the variable vanishes almost everywhere, or the measure is a probability
+measure. For `p = ∞` this fails, as a nonzero constant under an infinite measure shows. -/
+theorem integrable_of_memLp {Ω E F : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSpace F]
+    {X : Ω → E} {Y : Ω → F} {p : ℝ≥0∞} (hXY : IndepFun X Y μ) (hX : MemLp X p μ) (hp : 1 ≤ p)
+    (hp' : p ≠ ∞) : Integrable X μ := by
+  by_cases h0 : ∀ᵐ ω ∂μ, X ω = 0
+  · exact (integrable_zero Ω E μ).congr (h0.mono fun _ h ↦ h.symm)
+  · have := hX.isProbabilityMeasure_of_indepFun X Y (one_pos.trans_le hp).ne' hp' h0 hXY
+    exact hX.integrable hp
 
 /-- Independence is preserved by taking the squared norms of both variables. -/
 theorem norm_sq {Ω E F : Type*} [MeasurableSpace Ω] [SeminormedAddGroup E]
