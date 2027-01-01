@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.IndefiniteUnitary.Complexification
 public import TauCeti.Algebra.Lie.SpecialLinear.Automorphism
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 
 /-!
@@ -98,40 +99,27 @@ by the Lie automorphism `X ↦ g X g⁻¹`. -/
 def specialAdjoint :
     ProjectiveIndefiniteUnitaryGroup p q ℂ →*
       (specialIndefiniteUnitaryLieAlgebra p q ≃ₗ⁅ℝ⁆ specialIndefiniteUnitaryLieAlgebra p q) where
-  toFun γ :=
-    { toFun := fun X ↦ ⟨innerAut γ X,
-        (innerAut_mem_specialIndefiniteUnitaryLieAlgebra_iff γ).mpr X.property⟩
-      invFun := fun X ↦ ⟨innerAut γ⁻¹ X,
-        (innerAut_mem_specialIndefiniteUnitaryLieAlgebra_iff γ⁻¹).mpr X.property⟩
-      left_inv := fun X ↦ by
-        apply Subtype.ext
-        dsimp only
-        rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
-      right_inv := fun X ↦ by
-        apply Subtype.ext
-        dsimp only
-        rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
-      map_add' := fun X Y ↦ Subtype.ext (map_add (innerAut γ) (X : Matrix _ _ ℂ) Y)
-      map_smul' := fun r X ↦ Subtype.ext (by
-        -- Real scalar multiplication on complex matrices is scalar multiplication by the
-        -- corresponding complex number.
-        change innerAut γ (r • (X : Matrix (p ⊕ q) (p ⊕ q) ℂ)) =
-          r • innerAut γ (X : Matrix (p ⊕ q) (p ⊕ q) ℂ)
-        rw [← Complex.coe_smul, map_smul, Complex.coe_smul])
-      map_lie' := fun {X Y} ↦ Subtype.ext (by
-        simp only [LieSubalgebra.coe_bracket, Ring.lie_def, map_sub, map_mul]) }
+  toFun γ := ((innerAut γ).restrictScalars ℝ).toLieEquiv.ofSubalgebras _ _ <|
+    LieSubalgebra.map_eq_of_mem _
+      (fun _ hX ↦ (innerAut_mem_specialIndefiniteUnitaryLieAlgebra_iff γ).mpr hX)
+      (fun _ hX ↦ (innerAut_mem_specialIndefiniteUnitaryLieAlgebra_iff γ).mp (by
+        simpa using hX))
   map_one' := by
-    ext X
-    simp
+    refine LieEquiv.ext fun X ↦ Subtype.ext ?_
+    simp only [LieEquiv.ofSubalgebras_apply, AlgEquiv.toLieEquiv_apply,
+      AlgEquiv.coe_restrictScalars, map_one, AlgEquiv.one_apply, LieEquiv.one_eq_refl,
+      LieEquiv.refl_apply]
   map_mul' γ δ := by
-    ext X
-    simp [LieEquiv.mul_eq_trans]
+    refine LieEquiv.ext fun X ↦ Subtype.ext ?_
+    simp only [LieEquiv.mul_eq_trans, LieEquiv.trans_apply, LieEquiv.ofSubalgebras_apply,
+      AlgEquiv.toLieEquiv_apply, AlgEquiv.coe_restrictScalars, map_mul, AlgEquiv.mul_apply]
 
 /-- The adjoint action on `𝔰𝔲(p, q)` is conjugation on the underlying matrices. -/
 @[simp]
 theorem coe_specialAdjoint_apply (X : specialIndefiniteUnitaryLieAlgebra p q) :
-    (specialAdjoint p q γ X : Matrix (p ⊕ q) (p ⊕ q) ℂ) = innerAut γ X :=
-  (rfl)
+    (specialAdjoint p q γ X : Matrix (p ⊕ q) (p ⊕ q) ℂ) = innerAut γ X := by
+  simp only [specialAdjoint, MonoidHom.coe_mk, OneHom.coe_mk, LieEquiv.ofSubalgebras_apply,
+    AlgEquiv.toLieEquiv_apply, AlgEquiv.coe_restrictScalars]
 
 /-- Conjugation on `𝔰𝔩` restricts to the adjoint action on `𝔰𝔲(p, q)`. -/
 @[simp]

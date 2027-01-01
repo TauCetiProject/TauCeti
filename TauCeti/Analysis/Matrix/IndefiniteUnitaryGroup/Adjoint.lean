@@ -87,47 +87,42 @@ theorem specialAdjoint_eq_normedExp_ad (g : indefiniteUnitaryGroup p q ℂ)
     innerAut_mk, GeneralLinearGroup.innerAut_apply,
     Matrix.coe_units_inv, hg, Matrix.exp_neg, hf]
 
-theorem specialAdjoint_mem_adjointGroup_of_val_eq_exp (g : indefiniteUnitaryGroup p q ℂ)
+-- The exponential step in the proof of `range_specialAdjoint`.
+private theorem specialAdjoint_mem_adjointGroup_of_val_eq_exp (g : indefiniteUnitaryGroup p q ℂ)
     {L : Matrix (p ⊕ q) (p ⊕ q) ℂ} (hL : L ∈ indefiniteUnitaryLieAlgebra p q)
     (hg : ((g : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) = NormedSpace.exp L) :
     specialAdjoint p q (g : ProjectiveIndefiniteUnitaryGroup p q ℂ) ∈
       LieAlgebra.adjointGroup ℝ (specialIndefiniteUnitaryLieAlgebra p q) := by
-  rcases isEmpty_or_nonempty (p ⊕ q) with hn | hn
-  · let X : specialIndefiniteUnitaryLieAlgebra p q := 0
-    have hX : ((g : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
-        NormedSpace.exp (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) := Subsingleton.elim _ _
-    rw [specialAdjoint_eq_normedExp_ad g X hX]
-    exact LieAlgebra.normedExp_ad_mem_adjointGroup X
-  · -- Remove the scalar part of `L`; its exponential is a scalar that does not affect conjugation.
-    obtain ⟨X, c, -, hLc⟩ := exists_eq_add_smul_one_of_mem_indefiniteUnitaryLieAlgebra hL
-    let k : indefiniteUnitaryGroup p q ℂ :=
-      expU ⟨X, indefiniteUnitaryLieAlgebra_def p q ▸
-        specialIndefiniteUnitaryLieAlgebra_le X.property⟩
-    have hk : ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
-        NormedSpace.exp (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) := coe_expU _
-    let d : ℂ := NormedSpace.exp c
-    have hgk : ((g : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
-        d • ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) := by
-      have hS : c • (1 : Matrix (p ⊕ q) (p ⊕ q) ℂ) = Matrix.scalar (p ⊕ q) c :=
-        (Matrix.smul_one_eq_diagonal c).trans (Matrix.scalar_apply c).symm
-      have hcomm : Commute (X : Matrix (p ⊕ q) (p ⊕ q) ℂ)
-          (c • (1 : Matrix (p ⊕ q) (p ⊕ q) ℂ)) :=
-        (Commute.one_right _).smul_right c
-      rw [hg, hk, hLc, NormedSpace.exp_add_of_commute hcomm, hS, Matrix.exp_scalar,
-        Matrix.mul_smul, Matrix.mul_one]
-    have hunit : (g : GL (p ⊕ q) ℂ) =
-        (NormedSpace.isUnit_exp c).unit • (k : GL (p ⊕ q) ℂ) := by
-      apply Units.ext
-      rw [Units.val_smul]
-      exact hgk.trans (congrArg (· • ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ))
-        (NormedSpace.isUnit_exp c).unit_spec.symm)
-    have heq : specialAdjoint p q (g : ProjectiveIndefiniteUnitaryGroup p q ℂ) =
-        specialAdjoint p q (k : ProjectiveIndefiniteUnitaryGroup p q ℂ) := by
-      refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
-      simp only [coe_specialAdjoint_apply, innerAut_mk, hunit,
-        GeneralLinearGroup.innerAut_units_smul]
-    rw [heq, specialAdjoint_eq_normedExp_ad k X hk]
-    exact LieAlgebra.normedExp_ad_mem_adjointGroup X
+  -- Remove the scalar part of `L`; its exponential is a scalar that does not affect conjugation.
+  obtain ⟨X, c, -, hLc⟩ := exists_eq_add_smul_one_of_mem_indefiniteUnitaryLieAlgebra hL
+  let k : indefiniteUnitaryGroup p q ℂ :=
+    expU ⟨X, indefiniteUnitaryLieAlgebra_def p q ▸
+      specialIndefiniteUnitaryLieAlgebra_le X.property⟩
+  have hk : ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
+      NormedSpace.exp (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) := coe_expU _
+  let d : ℂ := NormedSpace.exp c
+  have hgk : ((g : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
+      d • ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ) := by
+    have hS : c • (1 : Matrix (p ⊕ q) (p ⊕ q) ℂ) = Matrix.scalar (p ⊕ q) c :=
+      (Matrix.smul_one_eq_diagonal c).trans (Matrix.scalar_apply c).symm
+    have hcomm : Commute (X : Matrix (p ⊕ q) (p ⊕ q) ℂ)
+        (c • (1 : Matrix (p ⊕ q) (p ⊕ q) ℂ)) :=
+      (Commute.one_right _).smul_right c
+    rw [hg, hk, hLc, NormedSpace.exp_add_of_commute hcomm, hS, Matrix.exp_scalar,
+      Matrix.mul_smul, Matrix.mul_one]
+  have hunit : (g : GL (p ⊕ q) ℂ) =
+      (NormedSpace.isUnit_exp c).unit • (k : GL (p ⊕ q) ℂ) := by
+    apply Units.ext
+    rw [Units.val_smul]
+    exact hgk.trans (congrArg (· • ((k : GL (p ⊕ q) ℂ) : Matrix (p ⊕ q) (p ⊕ q) ℂ))
+      (NormedSpace.isUnit_exp c).unit_spec.symm)
+  have heq : specialAdjoint p q (g : ProjectiveIndefiniteUnitaryGroup p q ℂ) =
+      specialAdjoint p q (k : ProjectiveIndefiniteUnitaryGroup p q ℂ) := by
+    refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
+    simp only [coe_specialAdjoint_apply, innerAut_mk, hunit,
+      GeneralLinearGroup.innerAut_units_smul]
+  rw [heq, specialAdjoint_eq_normedExp_ad k X hk]
+  exact LieAlgebra.normedExp_ad_mem_adjointGroup X
 
 /-- **The image of the adjoint representation of `PU(p, q)` is the adjoint group of `𝔰𝔲(p, q)`.** -/
 @[simp]

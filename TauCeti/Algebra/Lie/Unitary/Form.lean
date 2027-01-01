@@ -210,7 +210,8 @@ theorem coe_unitaryLiePart_add_I_smul_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1)
     ZeroMemClass.coe_zero, add_zero]
 
 /-- For an involution `J`, conjugating the conjugate transpose by `J` conjugates the trace. -/
-theorem trace_mul_conjTranspose_mul (hJJ : J * J = 1) (X : Matrix n n ℂ) :
+theorem trace_mul_conjTranspose_mul {R : Type*} [CommSemiring R] [StarRing R]
+    {J : Matrix n n R} (hJJ : J * J = 1) (X : Matrix n n R) :
     (J * Xᴴ * J).trace = star X.trace := by
   rw [Matrix.trace_mul_cycle, hJJ, Matrix.one_mul, Matrix.trace_conjTranspose]
 

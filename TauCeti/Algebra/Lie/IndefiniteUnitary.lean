@@ -184,10 +184,12 @@ theorem conjTranspose_mem_specialIndefiniteUnitaryLieAlgebra {X : Matrix (p ⊕ 
 
 /-- Every element of `𝔲(p, q)` is an element of `𝔰𝔲(p, q)` plus a purely imaginary scalar
 multiple of the identity. -/
-theorem exists_eq_add_smul_one_of_mem_indefiniteUnitaryLieAlgebra [Nonempty (p ⊕ q)]
+theorem exists_eq_add_smul_one_of_mem_indefiniteUnitaryLieAlgebra
     {L : Matrix (p ⊕ q) (p ⊕ q) ℂ} (hL : L ∈ indefiniteUnitaryLieAlgebra p q) :
     ∃ (X : specialIndefiniteUnitaryLieAlgebra p q) (c : ℂ), star c = -c ∧
       L = (X : Matrix (p ⊕ q) (p ⊕ q) ℂ) + c • (1 : Matrix (p ⊕ q) (p ⊕ q) ℂ) := by
+  rcases isEmpty_or_nonempty (p ⊕ q) with hn | hn
+  · exact ⟨0, 0, by simp, Subsingleton.elim _ _⟩
   have hcard : (Fintype.card (p ⊕ q) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   let c : ℂ := (Fintype.card (p ⊕ q) : ℂ)⁻¹ * L.trace
   let S : Matrix (p ⊕ q) (p ⊕ q) ℂ := c • 1

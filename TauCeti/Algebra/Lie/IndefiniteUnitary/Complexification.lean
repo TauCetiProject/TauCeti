@@ -146,8 +146,13 @@ theorem isBaseChange_specialIndefiniteUnitaryIncl :
   obtain ⟨AB, hAB, hu⟩ :=
     existsUnique_add_I_smul_specialIndefiniteUnitaryLieAlgebra (p := p) (q := q)
       (mem_sl_iff.mp X.property)
-  refine ⟨AB, Subtype.ext hAB.symm, fun Y hY ↦ hu Y ?_⟩
-  exact (congrArg Subtype.val hY).symm
+  refine ⟨AB, ?_, fun Y hY ↦ hu Y ?_⟩
+  · apply Subtype.ext
+    push_cast
+    simpa only [coe_specialIndefiniteUnitaryIncl] using hAB.symm
+  · have h := congrArg (fun Z : sl (p ⊕ q) ℂ ↦ (Z : Matrix (p ⊕ q) (p ⊕ q) ℂ)) hY
+    push_cast at h
+    simpa only [coe_specialIndefiniteUnitaryIncl] using h.symm
 
 /-- **The centralizer of `𝔰𝔲(p, q)` in the complex matrices consists of the scalars.** -/
 theorem mem_range_scalar_of_forall_mem_specialIndefiniteUnitaryLieAlgebra_commute
