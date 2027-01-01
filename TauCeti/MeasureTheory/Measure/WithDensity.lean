@@ -109,14 +109,15 @@ requiring the reference measure itself to be sigma-finite.
   density in `ℝ≥0`.
 * `MeasureTheory.ae_of_forall_lintegral_ne_top_ae_restrict`: weighted σ-finite localization
   principle reducing a global a.e. goal to restrictions of finite weighted mass.
-* `MeasureTheory.withDensity_withDensity_inv`: weighting by `f` and then by `f⁻¹` restricts `μ` to
-  the set where `f` is neither `0` nor `∞`. This contains Mathlib's
+* `MeasureTheory.withDensity_withDensity_inv`: for an a.e. measurable `f`, weighting by `f` and
+  then by `f⁻¹` restricts `μ` to the set where `f` is neither `0` nor `∞`. This contains Mathlib's
   `MeasureTheory.withDensity_inv_same₀`, for which `f` is almost everywhere in `(0, ∞)`.
-* `MeasureTheory.absolutelyContinuous_self_withDensity_iff`: `μ ≪ μ.withDensity f` if and only if
-  `f` is almost everywhere nonzero. For the density `f⁻¹` the condition is that `f` is almost
-  everywhere finite (`MeasureTheory.absolutelyContinuous_self_withDensity_inv_iff`).
-* `MeasureTheory.ae_ne_top_of_sigmaFinite_withDensity`: the density of a σ-finite weighted measure
-  is almost everywhere finite.
+* `MeasureTheory.absolutelyContinuous_self_withDensity_iff`: for an a.e. measurable `f`,
+  `μ ≪ μ.withDensity f` if and only if `f` is almost everywhere nonzero. For the density `f⁻¹` the
+  condition is that `f` is almost everywhere finite
+  (`MeasureTheory.absolutelyContinuous_self_withDensity_inv_iff`).
+* `MeasureTheory.ae_ne_top_of_sigmaFinite_withDensity`: if the measure weighted by an a.e.
+  measurable density is σ-finite, the density is almost everywhere finite.
 * `MeasureTheory.withDensity_eq_iff_of_sigmaFinite_withDensity`: two a.e. measurable densities
   presenting the same sigma-finite weighted measure agree almost everywhere against the reference
   measure.
@@ -624,8 +625,8 @@ theorem ae_of_forall_lintegral_ne_top_ae_restrict {α : Type*} [MeasurableSpace 
   rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets (μ.withDensity w)]
   exact (ae_restrict_iUnion_iff _ _).2 hae_n
 
-/-- Weighting a measure by `f` and then by `f⁻¹` restricts it to the set where `f` is neither `0`
-nor `∞`. -/
+/-- For an almost everywhere measurable `f`, weighting a measure by `f` and then by `f⁻¹` restricts
+it to the set where `f` is neither `0` nor `∞`. -/
 theorem withDensity_withDensity_inv {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
     (μ.withDensity f).withDensity f⁻¹ = μ.restrict {x | f x ≠ 0 ∧ f x ≠ ∞} := by
@@ -638,8 +639,8 @@ theorem withDensity_withDensity_inv {α : Type*} [MeasurableSpace α] {μ : Meas
   · simp [h0]
   by_cases htop : f x = ∞ <;> simp [h0, htop, ENNReal.mul_inv_cancel]
 
-/-- If `f` is almost everywhere finite, weighting a measure by `f` and then by `f⁻¹` restricts it to
-the set where `f` is nonzero. -/
+/-- If `f` is almost everywhere measurable and almost everywhere finite, weighting a measure by `f`
+and then by `f⁻¹` restricts it to the set where `f` is nonzero. -/
 theorem withDensity_withDensity_inv_of_ae_ne_top {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hf_top : ∀ᵐ x ∂μ, f x ≠ ∞) :
     (μ.withDensity f).withDensity f⁻¹ = μ.restrict {x | f x ≠ 0} := by
@@ -648,22 +649,23 @@ theorem withDensity_withDensity_inv_of_ae_ne_top {α : Type*} [MeasurableSpace �
   filter_upwards [hf_top] with x hx
   exact and_iff_left hx
 
-/-- A measure is absolutely continuous with respect to its weighted measure by `f` if and only if
-`f` is almost everywhere nonzero. -/
+/-- For an almost everywhere measurable `f`, a measure is absolutely continuous with respect to its
+weighted measure by `f` if and only if `f` is almost everywhere nonzero. -/
 theorem absolutelyContinuous_self_withDensity_iff {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
     μ ≪ μ.withDensity f ↔ ∀ᵐ x ∂μ, f x ≠ 0 := by
   refine ⟨fun h ↦ h.ae_le ?_, withDensity_absolutelyContinuous' hf⟩
   exact (ae_withDensity_iff' hf).2 (ae_of_all _ fun _ ↦ id)
 
-/-- A measure is absolutely continuous with respect to its weighted measure by `f⁻¹` if and only if
-`f` is almost everywhere finite. -/
+/-- For an almost everywhere measurable `f`, a measure is absolutely continuous with respect to its
+weighted measure by `f⁻¹` if and only if `f` is almost everywhere finite. -/
 theorem absolutelyContinuous_self_withDensity_inv_iff {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
     μ ≪ μ.withDensity (fun x ↦ (f x)⁻¹) ↔ ∀ᵐ x ∂μ, f x ≠ ∞ := by
   simpa using absolutelyContinuous_self_withDensity_iff hf.fun_inv
 
-/-- If a weighted measure is σ-finite, its density is almost everywhere finite. -/
+/-- If the measure weighted by an almost everywhere measurable density is σ-finite, the density is
+almost everywhere finite. -/
 theorem ae_ne_top_of_sigmaFinite_withDensity {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) [SigmaFinite (μ.withDensity f)] : ∀ᵐ x ∂μ, f x ≠ ∞ :=
   ae_of_forall_lintegral_ne_top_ae_restrict fun _ _ hs ↦

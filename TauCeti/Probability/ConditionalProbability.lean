@@ -170,17 +170,24 @@ theorem measure_smul_cond {μ : Measure Ω} {s : Set Ω} (hs : μ s ≠ ∞) :
   · rw [h0, zero_smul, Measure.restrict_eq_zero.2 h0]
   · rw [cond, smul_smul, ENNReal.mul_inv_cancel h0 hs, one_smul]
 
-/-- Weighting a conditional measure by the inverse of its density with respect to the original
-measure recovers the restriction to the event. The event may have mass zero. -/
+/-- For an event of finite mass, weighting the conditional measure by the inverse of its density
+with respect to the original measure recovers the restriction to the event. The event need not be
+measurable and may have mass zero. -/
 theorem _root_.MeasureTheory.Measure.withDensity_inv_rnDeriv_cond (μ : Measure Ω) {s : Set Ω}
-    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) :
+    (hμs : μ s ≠ ∞) :
     μ[|s].withDensity (μ[|s].rnDeriv μ)⁻¹ = μ.restrict s := by
-  have hf : AEMeasurable (s.indicator fun _ ↦ (μ s)⁻¹) μ := aemeasurable_const.indicator₀ hs
+  -- Replacing `s` by its measurable hull changes neither side.
+  wlog hs : MeasurableSet s generalizing s
+  · have hres := Measure.restrict_toMeasurable hμs
+    have hcond : μ[|toMeasurable μ s] = μ[|s] := by rw [cond, cond, measure_toMeasurable, hres]
+    rw [← hcond, ← hres]
+    exact this (by rwa [measure_toMeasurable]) (measurableSet_toMeasurable _ _)
+  have hf : Measurable (s.indicator fun _ ↦ (μ s)⁻¹) := measurable_const.indicator hs
   have hdens : μ[|s] = μ.withDensity (s.indicator fun _ ↦ (μ s)⁻¹) := by
-    rw [withDensity_indicator₀ hs, withDensity_const, cond]
+    rw [withDensity_indicator hs, withDensity_const, cond]
   have : μ[|s].HaveLebesgueDecomposition μ := by
-    rw [hdens, withDensity_congr_ae hf.ae_eq_mk]
-    exact Measure.haveLebesgueDecomposition_withDensity μ hf.measurable_mk
+    rw [hdens]
+    exact Measure.haveLebesgueDecomposition_withDensity μ hf
   have hrn := Measure.withDensity_rnDeriv_eq μ[|s] μ cond_absolutelyContinuous
   have : SigmaFinite (μ.withDensity (μ[|s].rnDeriv μ)) := by
     rw [hrn]
@@ -188,7 +195,7 @@ theorem _root_.MeasureTheory.Measure.withDensity_inv_rnDeriv_cond (μ : Measure 
   rw [Measure.withDensity_inv_rnDeriv cond_absolutelyContinuous]
   refine Measure.restrict_congr_set ?_
   filter_upwards [(withDensity_eq_iff_of_sigmaFinite_withDensity
-    (Measure.measurable_rnDeriv _ _).aemeasurable hf).1 (hrn.trans hdens)] with x hx
+    (Measure.measurable_rnDeriv _ _).aemeasurable hf.aemeasurable).1 (hrn.trans hdens)] with x hx
   simp [hx, hμs]
 
 /-- The product of two conditional measures is the product of the restrictions, rescaled by the

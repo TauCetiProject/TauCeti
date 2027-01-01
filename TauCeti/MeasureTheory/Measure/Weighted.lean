@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Probability.Kernel.WithDensity
 public import TauCeti.MeasureTheory.Measure.NatCast
+import TauCeti.MeasureTheory.Integral.Lebesgue.SetOfEqZero
 import TauCeti.MeasureTheory.Measure.Decomposition.WithDensity
 
 /-!
@@ -146,14 +147,6 @@ theorem restrict_mutuallySingular_weighted {μ : Measure α} {w : α → ℝ≥0
   simpa using (restrict_mutuallySingular_withDensity hw.coe_nnreal_ennreal).mono_ac .rfl
     weighted_absolutelyContinuous_withDensity
 
-/-- If the total weight is zero, the restriction of the base measure to the zero set of the weight
-is the base measure. -/
-private theorem restrict_eq_self_of_lintegral_eq_zero {μ : Measure α} {w : α → ℝ≥0}
-    (hw : AEMeasurable w μ) (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ = 0) :
-    μ.restrict {x | w x = 0} = μ :=
-  restrict_eq_self_of_ae_mem <|
-    ((lintegral_eq_zero_iff' hw.coe_nnreal_ennreal).1 h0).mono fun _ hx => by simpa using hx
-
 /-- For an almost everywhere measurable weight with finite total weight `Z`, the base measure is its
 restriction to the zero set of the weight plus the weighted measure with density `Z / w`. A zero
 total weight is allowed: then the weighted measure is zero and `w = 0` almost everywhere. -/
@@ -162,8 +155,9 @@ theorem eq_restrict_add_withDensity_weighted {μ : Measure α} {w : α → ℝ�
     μ = μ.restrict {x | w x = 0} +
       (μ.weighted w).withDensity fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x := by
   rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
-  · rw [weighted_eq_zero_of_lintegral_eq_zero h0, withDensity_zero_left, add_zero,
-      restrict_eq_self_of_lintegral_eq_zero hw h0]
+  · have hres : μ.restrict {x | w x = 0} = μ := by
+      simpa using restrict_setOf_eq_zero_eq_self_of_lintegral_eq_zero hw.coe_nnreal_ennreal h0
+    rw [weighted_eq_zero_of_lintegral_eq_zero h0, withDensity_zero_left, add_zero, hres]
   have hdiv : (fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x) =
       (∫⁻ y, (w y : ℝ≥0∞) ∂μ) • (fun x => (w x : ℝ≥0∞))⁻¹ :=
     funext fun _ => div_eq_mul_inv _ _
@@ -193,8 +187,9 @@ theorem singularPart_weighted_right {μ : Measure α} {w : α → ℝ≥0} (hw :
     (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
     μ.singularPart (μ.weighted w) = μ.restrict {x | w x = 0} := by
   rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
-  · rw [weighted_eq_zero_of_lintegral_eq_zero h0, singularPart_zero_right,
-      restrict_eq_self_of_lintegral_eq_zero hw h0]
+  · have hres : μ.restrict {x | w x = 0} = μ := by
+      simpa using restrict_setOf_eq_zero_eq_self_of_lintegral_eq_zero hw.coe_nnreal_ennreal h0
+    rw [weighted_eq_zero_of_lintegral_eq_zero h0, singularPart_zero_right, hres]
   rw [weighted_eq_withDensity μ hw, singularPart_self_withDensity
     (hw.coe_nnreal_ennreal.const_mul _)
     (ae_of_all _ fun _ => ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 h0) ENNReal.coe_ne_top)]

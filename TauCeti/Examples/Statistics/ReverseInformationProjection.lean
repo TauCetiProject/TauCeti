@@ -21,10 +21,10 @@ The reverse information projection of `P` on a null hypothesis is the measure wi
 with respect to `P`, for a numeraire `X`. The mass of the projection can be smaller than `1`, even
 if `P` is a probability measure.
 
-* For the null `{Q}` and an alternative `P ≪ Q`, a numeraire is the likelihood ratio `dP/dQ`. If `P`
-  is the conditional law of `Q` given an event `A` with `Q A ≠ 0`, the projection is the restriction
-  of `Q` to `A`, of mass `Q A`. The identity between measures also holds if `Q A = 0`: then `Q[|A]`
-  and the restriction are both zero.
+* For probability measures `P ≪ Q`, a numeraire for the null `{Q}` and the alternative `P` is the
+  likelihood ratio `dP/dQ`. If `P` is the conditional law of `Q` given an event `A` with `Q A ≠ 0`,
+  the projection is the restriction of `Q` to `A`, of mass `Q A`. The identity between measures also
+  holds if `Q A = 0`: then `Q[|A]` and the restriction are both zero.
 * For the null `{δ_false}` on `Bool` and the fair Bernoulli law, the function with value `1` at
   `false` and `∞` at `true` is a numeraire. The projection is `δ_false / 2`, of mass `1/2`, which is
   the bound of `TauCeti.withDensity_inv_univ_le`. The alternative is not absolutely continuous with
@@ -42,9 +42,9 @@ namespace TauCeti.Examples.ReverseInformationProjection
 
 /-- The projection of the conditional law `Q[|A]` on the null `{Q}` is the restriction of `Q` to
 `A`. -/
-example {𝓧 : Type*} [MeasurableSpace 𝓧] (Q : Measure 𝓧) [IsFiniteMeasure Q] {A : Set 𝓧}
-    (hA : MeasurableSet A) : Q[|A].withDensity (Q[|A].rnDeriv Q)⁻¹ = Q.restrict A :=
-  Q.withDensity_inv_rnDeriv_cond hA.nullMeasurableSet (measure_ne_top Q A)
+example {𝓧 : Type*} [MeasurableSpace 𝓧] (Q : Measure 𝓧) [IsFiniteMeasure Q] (A : Set 𝓧) :
+    Q[|A].withDensity (Q[|A].rnDeriv Q)⁻¹ = Q.restrict A :=
+  Q.withDensity_inv_rnDeriv_cond (measure_ne_top Q A)
 
 /-! ### An infinite numeraire -/
 
