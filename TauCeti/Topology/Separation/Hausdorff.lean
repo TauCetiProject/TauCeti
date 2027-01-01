@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Separation.Hausdorff
 
 /-!
-# Closed equalizers, limits of coincidences and compact sets in Hausdorff spaces
+# Closed equalizers, limits of coincidences, compact sets and closed covers in Hausdorff spaces
 
 Mathlib's `isClosed_eq` shows that the locus `{ x : X | f x = g x }` where two continuous maps into
 a Hausdorff space agree is closed. Intersecting over one or two arbitrary index types (possibly
@@ -39,6 +39,10 @@ Mathlib's `ContinuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE` upgrades agre
 neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluating at the point gives
 `ContinuousAt.eq_of_eventuallyEq_nhdsNE`.
 
+The Hausdorff property can be checked on the members of a locally finite closed cover, in particular
+on two closed subspaces that cover the space. Closedness is needed: the line with two origins is the
+union of two open subspaces homeomorphic to `ℝ`, but it is not Hausdorff.
+
 ## Main results
 
 * `TauCeti.isClosed_forall_eq`: `{ x : X | ∀ i, f i x = g i x }` is closed for continuous maps
@@ -68,6 +72,10 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   misses `a` and contains all points of `K` close to `x`.
 * `ContinuousAt.eq_of_eventuallyEq_nhdsNE`: two maps into a Hausdorff space continuous at a
   non-isolated point `x` that agree on a punctured neighbourhood of `x` agree at `x`.
+* `LocallyFinite.t2Space_of_iUnion_eq_univ`: a space covered by a locally finite family of closed
+  Hausdorff subspaces is Hausdorff.
+* `IsClosed.t2Space_of_union_eq_univ`: a space that is the union of two closed Hausdorff subspaces
+  is Hausdorff.
 -/
 
 public section
@@ -220,3 +228,30 @@ theorem ContinuousAt.eq_of_eventuallyEq_nhdsNE {X Y : Type*} [TopologicalSpace X
     [TopologicalSpace Y] [T2Space Y] {f g : X → Y} {x : X} [(𝓝[≠] x).NeBot]
     (hf : ContinuousAt f x) (hg : ContinuousAt g x) (h : f =ᶠ[𝓝[≠] x] g) : f x = g x :=
   ((hf.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hg).1 h).self_of_nhds
+
+/-- A space covered by a locally finite family of closed subsets, each of them Hausdorff as a
+subspace, is Hausdorff. -/
+theorem LocallyFinite.t2Space_of_iUnion_eq_univ {X ι : Type*} [TopologicalSpace X]
+    {s : ι → Set X} [∀ i, T2Space (s i)] (hs : LocallyFinite s) (hc : ∀ i, IsClosed (s i))
+    (h : ⋃ i, s i = Set.univ) : T2Space X := by
+  have hd : Set.diagonal X = ⋃ i, Prod.map (↑) (↑) '' Set.diagonal (s i) := by
+    ext ⟨x, y⟩
+    have := Set.mem_iUnion.1 (h.ge (Set.mem_univ x))
+    simp only [Set.mem_diagonal_iff, Set.mem_iUnion, Set.mem_image, Prod.exists, Prod.map_apply,
+      Prod.mk.injEq, Subtype.exists]
+    grind
+  rw [t2_iff_isClosed_diagonal, hd]
+  refine ((hs.preimage_continuous continuous_fst).subset fun i ↦ ?_).isClosed_iUnion fun i ↦ ?_
+  · rintro _ ⟨x, -, rfl⟩
+    exact x.fst.property
+  · have := (hc i).isClosedEmbedding_subtypeVal
+    exact (this.prodMap this).isClosedMap _ isClosed_diagonal
+
+/-- A space that is the union of two closed subsets, each of them Hausdorff as a subspace, is
+Hausdorff. -/
+theorem IsClosed.t2Space_of_union_eq_univ {X : Type*} [TopologicalSpace X] {s t : Set X}
+    [T2Space s] [T2Space t] (hs : IsClosed s) (ht : IsClosed t) (h : s ∪ t = Set.univ) :
+    T2Space X :=
+  have : ∀ b : Bool, T2Space (cond b s t : Set X) := Bool.rec ‹_› ‹_›
+  (locallyFinite_of_finite _).t2Space_of_iUnion_eq_univ (Bool.rec ht hs)
+    (Set.union_eq_iUnion.symm.trans h)

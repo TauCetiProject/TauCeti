@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Connected.Clopen
-public import Mathlib.Topology.Separation.Basic
 public import Mathlib.SetTheory.Cardinal.Continuum
 import Mathlib.Topology.Sets.VietorisTopology
+import TauCeti.Data.Set.Inclusion
 
 /-!
 # Topological bases, second countability and cardinality
@@ -19,6 +18,7 @@ the basic open sets containing it. An open-cover criterion also establishes seco
 of a preconnected space from second-countable pieces with countably many neighbours.
 Open neighbourhood bases at all points, such as the balls of a metric, together form a basis of the
 topology. In a second-countable space, the neighbourhoods of a compact set have a countable basis.
+The union of two separable subspaces is separable, whether or not they are open.
 
 ## Main results
 
@@ -28,6 +28,7 @@ topology. In a second-countable space, the neighbourhoods of a compact set have 
   second countable, covering `SetLike` carriers as well as `Set` subtypes.
 * `TauCeti.secondCountableTopology_of_isOpen_cover`: a preconnected space covered by open
   second-countable subsets, each meeting only countably many cover members, is second countable.
+* `TauCeti.separableSpace_union`: the union of two separable subspaces is a separable subspace.
 * `TauCeti.secondCountableTopology_union`: the union of two open second-countable subsets is
   second countable.
 * `TauCeti.secondCountableTopology_of_preimage_isOpen_cover`: a preconnected space mapping into a
@@ -221,6 +222,15 @@ theorem secondCountableTopology_of_preimage_isOpen_cover [PreconnectedSpace E]
       (fun j₁ _ j₂ _ hne ↦ (hSd i.val hne).preimage _)
       (fun j _ ↦ (hSo i.val j).preimage continuous_subtypeVal)
       (fun j ⟨e, he, he'⟩ ↦ ⟨⟨e, he⟩, he'⟩)
+
+/-- The union of two subsets that are separable in the subspace topology is separable in the
+subspace topology. -/
+instance separableSpace_union {X : Type*} [TopologicalSpace X] {s t : Set X} [SeparableSpace s]
+    [SeparableSpace t] : SeparableSpace ↥(s ∪ t) :=
+  have hf : Surjective (Sum.elim (inclusion (subset_union_left (s := s) (t := t)))
+      (inclusion subset_union_right)) :=
+    range_eq_univ.1 <| (Sum.elim_range _ _).trans (range_inclusion_union_range_inclusion s t)
+  hf.denseRange.separableSpace (by fun_prop)
 
 /-- The union of two open subsets that are second countable in the subspace topology is second
 countable. -/

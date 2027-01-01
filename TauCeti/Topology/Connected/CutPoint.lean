@@ -29,6 +29,8 @@ the closure of the other.
 * `IsPreconnected.exists_mem_isPreconnected_compl_singleton`: in a preconnected space, if the
   complement of a preconnected set is the union of two separated sets, then each of them that is
   nonempty and contained in a compact set contains a non-cut point.
+* `IsPreconnected.exists_mem_isPreconnected_sdiff_singleton`: the same for a preconnected subset `D`
+  of a space and a preconnected subset of `D`; the compact set has to lie in `D`.
 * `Set.Separates.exists_separates_isPreconnected_compl_singleton`: in a preconnected space, a
   preconnected set that separates two points, and whose complement is contained in a compact set,
   separates two non-cut points.
@@ -52,7 +54,7 @@ the closure of the other.
 
 public section
 
-open Set
+open Set Topology
 
 namespace TauCeti
 
@@ -134,6 +136,34 @@ theorem _root_.IsPreconnected.exists_mem_isPreconnected_compl_singleton [Preconn
     fun {y z _} hyz hzw ↦ haa y z hyz (subset_closure hzw)
   obtain ⟨z, hz⟩ := han m
   exact (hab m).ge (.inl (haa m ⟨z, hau' m hz⟩ hz (subset_closure (hm ⟨z, hau' m hz⟩ hz)))) rfl
+
+/-- A point `z` of a subspace `D` is a non-cut point of `D` if and only if `D \ {z}` is
+preconnected. -/
+theorem isPreconnected_compl_singleton_iff_isPreconnected_sdiff {D : Set X} {z : D} :
+    IsPreconnected ({z}ᶜ : Set D) ↔ IsPreconnected (D \ {(z : X)}) := by
+  rw [← IsInducing.subtypeVal.isPreconnected_image, image_val_compl, image_singleton]
+
+/-- **Existence of non-cut points on one side, in a subspace.** Let `c` be a preconnected subset of
+a preconnected set `D`, and let `D \ c` be the union of two sets `u` and `v`, neither of which meets
+the closure of the other. If `u` is nonempty and contained in a compact subset of `D`, then there is
+a point `y ∈ u` for which `D \ {y}` is preconnected. -/
+theorem _root_.IsPreconnected.exists_mem_isPreconnected_sdiff_singleton {D : Set X}
+    (hD : IsPreconnected D) (hc : IsPreconnected c) (hcD : c ⊆ D) (h : D \ c = u ∪ v)
+    (huv : Disjoint (closure u) v) (hvu : Disjoint u (closure v)) (hun : u.Nonempty)
+    (hK : IsCompact K) (huK : u ⊆ K) (hKD : K ⊆ D) : ∃ y ∈ u, IsPreconnected (D \ {y}) := by
+  have := isPreconnected_iff_preconnectedSpace.1 hD
+  have hval := IsInducing.subtypeVal (t := D)
+  have hc' : IsPreconnected (Subtype.val ⁻¹' c : Set D) := by
+    rwa [← hval.isPreconnected_image, Subtype.image_preimage_coe, inter_eq_right.2 hcD]
+  have h' : (Subtype.val ⁻¹' c : Set D)ᶜ = Subtype.val ⁻¹' u ∪ Subtype.val ⁻¹' v := by
+    ext z
+    simpa using Set.ext_iff.1 h z
+  obtain ⟨y, hy, hy'⟩ := hc'.exists_mem_isPreconnected_compl_singleton h'
+    ((huv.preimage _).mono_left (continuous_subtypeVal.closure_preimage_subset u))
+    ((hvu.preimage _).mono_right (continuous_subtypeVal.closure_preimage_subset v))
+    (hun.preimage' (by simpa using huK.trans hKD))
+    (hval.isCompact_preimage' hK (by simpa using hKD)) (preimage_mono huK)
+  exact ⟨y, hy, isPreconnected_compl_singleton_iff_isPreconnected_sdiff.1 hy'⟩
 
 /-- In a preconnected space, let `s` be a preconnected set whose complement is contained in a
 compact set, for instance any preconnected set if the space is compact. If `s` separates two points,
