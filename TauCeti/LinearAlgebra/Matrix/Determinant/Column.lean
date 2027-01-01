@@ -229,12 +229,12 @@ theorem _root_.AddMonoidHom.map_coeff_columnDet_smul_of_lower_eq_zero {S M M' : 
       simp only [coeff_mul, Finset.sum_smul, map_sum, mul_smul]
     rw [columnDet_succ_column_zero, finsetSum_coeff, Finset.sum_smul, map_sum,
       Fin.sum_univ_succ, Finset.sum_eq_zero fun i _ ↦ ?_, add_zero]
-    · rw [Fin.val_zero, pow_zero, one_smul, hmul, List.ofFn_succ, List.prod_cons, coeff_mul,
-        Finset.sum_smul]
+    · rw [Fin.succAbove_zero, Fin.val_zero, pow_zero, one_smul, hmul, List.ofFn_succ,
+        List.prod_cons, coeff_mul, Finset.sum_smul]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
       rw [hdiag, mul_smul]
       congr 1
-      exact ih (N.submatrix (Fin.succAbove 0) Fin.succ) (fun i ↦ G i.succ)
+      exact ih (N.submatrix Fin.succ Fin.succ) (fun i ↦ G i.succ)
         (fun i j v ↦ hdiag i.succ j v)
         (fun i k hik ↦ hlower i.succ k.succ (Fin.succ_lt_succ_iff.2 hik)) x.2 v
     · rw [AddMonoidAlgebra.coeff_smul_apply, smul_assoc, ← smul_comm, hmul]

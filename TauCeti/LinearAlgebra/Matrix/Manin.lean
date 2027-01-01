@@ -113,21 +113,28 @@ theorem IsManin.updateCol [DecidableEq n] (hM : M.IsManin) (j : n) {v : m → R}
     · rw [(hvM i' i l hl).eq, (hvM i i' l hl).eq, sub_self, sub_self]
     · exact hM.cross i l i' l'
 
+/-- Adding an element to the diagonal of a matrix does not change the commutator of two entries that
+commute with this element. -/
+theorem diagonal_const_add_apply_mul_sub_mul [DecidableEq n] {M : Matrix n n R} {c : R}
+    {i j k l : n} (hij : Commute c (M i j)) (hkl : Commute c (M k l)) :
+    letI N : Matrix n n R := diagonal (fun _ ↦ c) + M
+    N i j * N k l - N k l * N i j = M i j * M k l - M k l * M i j := by
+  have hd (i j : n) {x : R} (hx : Commute c x) : Commute (diagonal (fun _ ↦ c) i j) x := by
+    rw [diagonal_apply]
+    split_ifs
+    exacts [hx, Commute.zero_left x]
+  simp only [Matrix.add_apply, add_mul, mul_add, (hd i j hkl).eq, (hd k l hij).eq,
+    (hd i j (hd k l (Commute.refl c)).symm).eq]
+  abel
+
 variable [Fintype n]
 
 /-- Adding the scalar matrix of an element that commutes with the entries of a Manin matrix gives a
 Manin matrix. -/
 theorem IsManin.scalar_add [DecidableEq n] {M : Matrix n n R} (hM : M.IsManin) {c : R}
     (hc : ∀ i j, Commute c (M i j)) : (scalar n c + M).IsManin := by
-  have hd (i j : n) {x : R} (hx : Commute c x) : Commute (scalar n c i j) x := by
-    rw [scalar_apply, diagonal_apply]
-    split_ifs
-    exacts [hx, Commute.zero_left x]
-  have hcomm (i j i' j' : n) : (scalar n c + M) i j * (scalar n c + M) i' j' -
-      (scalar n c + M) i' j' * (scalar n c + M) i j = M i j * M i' j' - M i' j' * M i j := by
-    simp only [Matrix.add_apply, add_mul, mul_add, (hd i j (hc i' j')).eq, (hd i' j' (hc i j)).eq,
-      (hd i j (hd i' j' (Commute.refl c)).symm).eq]
-    abel
+  rw [scalar_apply]
+  have hcomm (i j i' j' : n) := diagonal_const_add_apply_mul_sub_mul (hc i j) (hc i' j')
   exact ⟨fun i i' j ↦
       sub_eq_zero.1 ((hcomm i j i' j).trans (sub_eq_zero.2 (hM.commute_col i i' j))),
     fun i j i' j' ↦ by rw [hcomm, hcomm, hM.cross i j i' j']⟩

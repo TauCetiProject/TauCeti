@@ -248,25 +248,32 @@ def vacuumCartanProjection (hβ : IsLeviCharacter h β) : V →ₗ[K] A :=
     (LieSubalgebra.mulEquiv _ _ (isCompl_negLoops_borelLoops Φ hΦ hΦs hβ)).symm.toLinearMap ∘ₗ
     (vacuumPBWEquiv Φ hΦ hΦs a).symm.toLinearMap
 
-/-- The action of the currents of nonnegative weight. -/
-private def borelAction (h : L) : UniversalEnvelopingAlgebra K (borelLoops Φ hΦ hΦs h) →ₐ[K]
-    CentralQuotient K (centralElement c) a :=
+/-- The action of the currents whose coefficients have weights `≥ i`. -/
+private def layerAction (h : L) {i : ℤ} (hi : 0 ≤ i) :
+    UniversalEnvelopingAlgebra K (layerLoops Φ hΦ hΦs h hi) →ₐ[K]
+      CentralQuotient K (centralElement c) a :=
   (negativeEnvelopingHom Φ hΦ hΦs a).comp
-    (UniversalEnvelopingAlgebra.map K (borelLoops Φ hΦ hΦs h).incl)
+    (UniversalEnvelopingAlgebra.map K (layerLoops Φ hΦ hΦs h hi).incl)
+
+/-- The action of the currents of nonnegative weight. -/
+private abbrev borelAction (h : L) := layerAction Φ hΦ hΦs a h le_rfl
 
 /-- The action of the currents of negative weight. -/
-private def negAction (h : L) : UniversalEnvelopingAlgebra K (negLoops Φ hΦ hΦs h) →ₐ[K]
-    CentralQuotient K (centralElement c) a :=
-  (negativeEnvelopingHom Φ hΦ hΦs a).comp
-    (UniversalEnvelopingAlgebra.map K (negLoops Φ hΦ hΦs h).incl)
+private abbrev negAction (h : L) := layerAction Φ hΦ hΦs a (-h) zero_le_one
 
 variable {Φ hΦ hΦs a}
+
+omit [CharZero K] in
+private theorem layerAction_apply {h : L} {i : ℤ} {hi : 0 ≤ i} (u) :
+    layerAction Φ hΦ hΦs a h hi u = negativeEnvelopingHom Φ hΦ hΦs a
+      (UniversalEnvelopingAlgebra.map K (layerLoops Φ hΦ hΦs h hi).incl u) := by
+  rw [layerAction, AlgHom.comp_apply]
 
 private theorem vacuumCartanProjection_smul_smul (hβ : IsLeviCharacter h β) (u v) :
     vacuumCartanProjection D a hβ (negAction Φ hΦ hΦs a h u • borelAction Φ hΦ hΦs a h v • Ω) =
       Coalgebra.counit (R := K) u •
         UniversalEnvelopingAlgebra.lift K (loopCharacter D Φ hΦ hΦs hβ) v := by
-  rw [negAction, borelAction, AlgHom.comp_apply, AlgHom.comp_apply, ← mul_smul, ← map_mul,
+  rw [layerAction_apply, layerAction_apply, ← mul_smul, ← map_mul,
     vacuumCartanProjection]
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, vacuumPBWEquiv_symm_smul_vacuum,
     LieSubalgebra.mulEquiv_symm_mul, TensorProduct.map_tmul, TensorProduct.lid_tmul,
@@ -284,19 +291,11 @@ private theorem vacuumCartanProjection_borelAction (hβ : IsLeviCharacter h β) 
   simpa using vacuumCartanProjection_smul_smul (a := a) D hβ 1 v
 
 omit [CharZero K] in
-private theorem borelAction_ι_mul_smul {n : ℕ} {x : L}
-    (hx : negativeMode Φ hΦ hΦs n x ∈ borelLoops Φ hΦ hΦs h) (u) (v : V) :
-    borelAction Φ hΦ hΦs a h (UniversalEnvelopingAlgebra.ι K ⟨_, hx⟩ * u) • v =
-      ι[x, -(n : ℤ) - 1] • borelAction Φ hΦ hΦs a h u • v := by
-  rw [map_mul, mul_smul, borelAction, AlgHom.comp_apply, map_ι, LieSubalgebra.coe_incl,
-    negativeEnvelopingHom_ι_negativeMode]
-
-omit [CharZero K] in
-private theorem negAction_ι_mul_smul {n : ℕ} {x : L}
-    (hx : negativeMode Φ hΦ hΦs n x ∈ negLoops Φ hΦ hΦs h) (u) (v : V) :
-    negAction Φ hΦ hΦs a h (UniversalEnvelopingAlgebra.ι K ⟨_, hx⟩ * u) • v =
-      ι[x, -(n : ℤ) - 1] • negAction Φ hΦ hΦs a h u • v := by
-  rw [map_mul, mul_smul, negAction, AlgHom.comp_apply, map_ι, LieSubalgebra.coe_incl,
+private theorem layerAction_ι_mul_smul {h : L} {i : ℤ} {hi : 0 ≤ i} {n : ℕ} {x : L}
+    (hx : negativeMode Φ hΦ hΦs n x ∈ layerLoops Φ hΦ hΦs h hi) (u) (v : V) :
+    layerAction Φ hΦ hΦs a h hi (UniversalEnvelopingAlgebra.ι K ⟨_, hx⟩ * u) • v =
+      ι[x, -(n : ℤ) - 1] • layerAction Φ hΦ hΦs a h hi u • v := by
+  rw [map_mul, mul_smul, layerAction_apply, map_ι, LieSubalgebra.coe_incl,
     negativeEnvelopingHom_ι_negativeMode]
 
 /-- Every vector is a sum of ordered products. -/
@@ -309,7 +308,8 @@ private theorem ordered_induction (hβ : IsLeviCharacter h β) {q : V → Prop}
     (LieSubalgebra.mulEquiv _ _ (isCompl_negLoops_borelLoops Φ hΦ hΦs hβ)).surjective u
   induction t using TensorProduct.inductionOn with
   | tmul u v =>
-    rw [LieSubalgebra.mulEquiv_tmul, vacuumPBWEquiv_apply, map_mul, mul_smul]
+    rw [LieSubalgebra.mulEquiv_tmul, vacuumPBWEquiv_apply, map_mul, mul_smul, ← layerAction_apply,
+      ← layerAction_apply]
     exact smul_smul u v
   | add t t' ht ht' => simpa only [map_add] using add _ _ ht ht'
 
@@ -325,7 +325,7 @@ private theorem triangular_induction (hβ : IsLeviCharacter h β) {q : V → Pro
   | add u u' hu hu' => simpa only [map_add, add_smul] using add _ _ hu hu'
   | smul r u hu => simpa only [map_smul, smul_assoc] using smul r _ hu
   | mode n x hx u hu =>
-    rw [negAction_ι_mul_smul]
+    rw [layerAction_ι_mul_smul]
     exact neg n x (weightVectors_subset _ _ hx) _ hu
 
 omit [CharZero K] in
@@ -346,7 +346,7 @@ theorem vacuumCartanProjection_smul_eq_zero_of_neg (hβ : IsLeviCharacter h β) 
   induction v using ordered_induction hβ with
   | add v w hv hw => rw [smul_add, map_add, hv, hw, add_zero]
   | smul_smul u v =>
-    rw [← negAction_ι_mul_smul hmem, vacuumCartanProjection_smul_smul,
+    rw [← layerAction_ι_mul_smul hmem, vacuumCartanProjection_smul_smul,
       Bialgebra.counit_mul, UniversalEnvelopingAlgebra.counit_ι, zero_mul, zero_smul]
 
 /-- The Cartan projection on the modes of nonnegative weight, applied to a vector of the submodule
@@ -357,7 +357,7 @@ private theorem vacuumCartanProjection_smul_borelAction (hβ : IsLeviCharacter h
       modeValue β D n x * vacuumCartanProjection D a hβ (borelAction Φ hΦ hΦs a h u • Ω) := by
   have hmem : negativeMode Φ hΦ hΦs n x ∈ borelLoops Φ hΦ hΦs h :=
     negativeMode_mem_layerLoops le_rfl hx n
-  rw [← borelAction_ι_mul_smul hmem, vacuumCartanProjection_borelAction,
+  rw [← layerAction_ι_mul_smul hmem, vacuumCartanProjection_borelAction,
     vacuumCartanProjection_borelAction, map_mul, UniversalEnvelopingAlgebra.lift_ι_apply,
     loopCharacter_apply, currentValue_negativeMode]
 
@@ -402,7 +402,7 @@ private theorem mode_smul_mem_borelVectors (n : ℕ) {x : L}
     (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer 0) {v : V} (hv : v ∈ borelVectors h) :
     ι[x, -(n : ℤ) - 1] • v ∈ borelVectors h := by
   obtain ⟨u, rfl⟩ := mem_borelVectors_iff.1 hv
-  rw [← borelAction_ι_mul_smul (negativeMode_mem_layerLoops le_rfl hx n)]
+  rw [← layerAction_ι_mul_smul (negativeMode_mem_layerLoops le_rfl hx n)]
   exact borelAction_smul_mem _
 
 private theorem vacuumCartanProjection_smul_of_mem (hβ : IsLeviCharacter h β) (n : ℕ) {x : L}
@@ -434,7 +434,7 @@ theorem vacuumCartanProjection_vacuumTranslation (hβ : IsLeviCharacter h β) (v
     | mode n x hx u hu =>
       have hx := weightVectors_subset h 0 hx
       have hu' := borelAction_smul_mem (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) (h := h) u
-      rw [borelAction_ι_mul_smul, vacuumTranslation_envelopingι_single_neg_sub_one_tmul_smul]
+      rw [layerAction_ι_mul_smul, vacuumTranslation_envelopingι_single_neg_sub_one_tmul_smul]
       refine ⟨add_mem (mode_smul_mem_borelVectors n hx hu.1)
         (Submodule.smul_mem _ _ (mode_smul_mem_borelVectors _ hx hu')), ?_⟩
       rw [map_add, LinearMap.map_smul, vacuumCartanProjection_smul_of_mem D hβ n hx hu.1,
@@ -478,7 +478,7 @@ theorem vacuumCartanProjection_zero_mode_smul_eq_zero (hβ : IsLeviCharacter h �
       have hxy : ⁅x, y⁆ ∈ (LieFiltration.ofEigenspaceAd K h).layer 0 := by
         simpa using (LieFiltration.ofEigenspaceAd K h).lie_mem hx₀ hy
       have hu' := borelAction_smul_mem (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) (h := h) u
-      rw [borelAction_ι_mul_smul, hcomm]
+      rw [layerAction_ι_mul_smul, hcomm]
       refine ⟨add_mem (mode_smul_mem_borelVectors n hy hu.1) (mode_smul_mem_borelVectors n hxy hu'),
         ?_⟩
       rw [map_add, vacuumCartanProjection_smul_of_mem D hβ n hy hu.1, hu.2,
@@ -557,7 +557,7 @@ private theorem apply_borelAction_smul (hβ : IsLeviCharacter h β) {q : V →�
   | mode n x hx u hu =>
     obtain ⟨j, hj⟩ := hx
     rw [zero_add, Int.cast_natCast] at hj
-    rw [borelAction_ι_mul_smul, map_mul, UniversalEnvelopingAlgebra.lift_ι_apply,
+    rw [layerAction_ι_mul_smul, map_mul, UniversalEnvelopingAlgebra.lift_ι_apply,
       loopCharacter_apply, currentValue_negativeMode, modeValue_apply]
     refine ⟨mode_smul_mem_nonnegVectors hj n hu.1, ?_⟩
     cases j with
