@@ -61,6 +61,8 @@ since translations and inversion are continuous.
   of `k`-points of an affine group scheme is closed.
 * `CommHopfAlgCat.Hom.isClosed_stabilizer`: the centralizer of a homomorphism of affine group
   schemes in the group of `k`-points of its target is closed.
+* `CommHopfAlgCat.Hom.isClosed_setOf_smul_eq`: the set of `k`-points that conjugate one homomorphism
+  of affine group schemes into another is closed.
 
 ## References
 
@@ -236,3 +238,20 @@ theorem CommHopfAlgCat.Hom.isClosed_stabilizer {k : Type*} [CommRing k] [Topolog
   rw [SetLike.mem_coe, Set.mem_ofPred_eq, AlgHom.mapValue_apply]
   exact (h.mem_stabilizer_iff_commute_universal g).trans <| by
     rw [TauCeti.HopfAlgebra.extendPoint_apply]
+
+open CategoryTheory in
+open scoped TauCeti.PointTopology in
+/-- **Transporters of homomorphisms are closed.** The `k`-points of `Spec H` that conjugate a
+homomorphism `h` from `Spec L` to `Spec H` into another homomorphism `h'` form a closed set. Here
+`k` is Hausdorff and `L` is projective as a `k`-module, as in
+`CommHopfAlgCat.Hom.isClosed_stabilizer`. -/
+theorem CommHopfAlgCat.Hom.isClosed_setOf_smul_eq {k : Type*} [CommRing k] [TopologicalSpace k]
+    [T2Space k] {H L : CommHopfAlgCat k} [Module.Projective k L] (h h' : H ⟶ L) :
+    IsClosed {g : WithConv (H →ₐ[k] k) | g • h = h'} := by
+  obtain h0 | ⟨g₀, rfl⟩ := Set.eq_empty_or_nonempty {g : WithConv (H →ₐ[k] k) | g • h = h'}
+  · exact h0 ▸ isClosed_empty
+  -- The set is a left coset of the stabilizer.
+  have hset : {g : WithConv (H →ₐ[k] k) | g • h = g₀ • h} =
+      (g₀⁻¹ * ·) ⁻¹' (MulAction.stabilizer (WithConv (H →ₐ[k] k)) h : Set _) :=
+    Set.ext fun g ↦ by simp [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
+  exact hset ▸ h.isClosed_stabilizer.preimage (continuous_const_mul g₀⁻¹)
