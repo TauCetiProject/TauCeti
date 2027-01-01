@@ -63,19 +63,15 @@ namespace TwistedConjClasses
 
 /-- The isomorphism `ψ⁻¹ : G'(L) ≃* G(L)`, between the groups of algebra homomorphisms. -/
 private noncomputable def pointsEquiv : WithConv (H' →ₐ[k] L) ≃* WithConv (H →ₐ[k] L) :=
-  (_root_.CommHopfAlgCat.ofIso e).formPointsMulEquiv L
+  (equiv k H' L).trans ((mapOverEquiv e.symm).trans (equiv k H L).symm)
 
 private theorem pointsEquiv_apply (c : WithConv (H' →ₐ[k] L)) :
     pointsEquiv e c = (equiv k H L).symm (mapOver e.inv (equiv k H' L c)) := by
-  ext a
-  rw [pointsEquiv, BialgEquiv.formPointsMulEquiv_apply, equiv_symm_mapOver_apply,
-    baseChangeEquiv_apply, MulEquiv.symm_apply_apply]
-  exact congrArg _ (_root_.CommHopfAlgCat.ofIso_symm_apply e _)
+  simp [pointsEquiv]
 
 private theorem pointsEquiv_symm_apply (d : WithConv (H →ₐ[k] L)) :
     (pointsEquiv e).symm d = (equiv k H' L).symm (mapOver e.hom (equiv k H L d)) := by
-  rw [MulEquiv.symm_apply_eq, pointsEquiv_apply, MulEquiv.apply_symm_apply,
-    mapOver_inv_mapOver_hom, MulEquiv.symm_apply_apply]
+  simp [pointsEquiv]
 
 include h in
 /-- The isomorphism `ψ⁻¹` carries `σ` to `x ↦ b σ(x) b⁻¹`. -/
