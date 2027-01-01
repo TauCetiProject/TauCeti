@@ -27,7 +27,7 @@ For a group over an algebraically closed field of characteristic zero with an ou
 
 namespace TauCeti.Langlands.LGroup.ChangeOfPinningChecks
 
-open CategoryTheory SplitMaximalTorus.RootModel
+open _root_.CategoryTheory SplitMaximalTorus.RootModel
 
 universe v
 
