@@ -211,7 +211,7 @@ private theorem exists_normalCone_cornerChop_eq_normalCone [Finite ι] (hi : IsI
       normalCone i (cornerChopNormal u s) (cornerChopSupport c s ε) y = normalCone i u c x := by
   have := hi.finiteDimensional
   have hsv := hΔ.isSmoothVertex v hv
-  rw [hΔ.normalCone_le_normalCone_iff hi (extremePoints_subset hv) hx, ← hs] at hvx
+  rw [normalCone_le_normalCone_iff (extremePoints_subset hv) hx, ← hs] at hvx
   -- Some vertex of the chopped polytope lies on the facets through `x`.
   have hne : (facetFace i (cornerChopNormal u s) (cornerChopSupport c s ε)
       (some '' activeSet (facetPairing i u) c x)).Nonempty := by
@@ -287,7 +287,7 @@ theorem IsDelzant.normalFan_cornerChop [Finite ι] (hi : IsIntegralLattice i)
   -- Only `v` lies on all the facets through `v`.
   have hle {y : StrongDual ℝ V} (hy : y ∈ facetPolyhedron i u c) :
       normalCone i u c v ≤ normalCone i u c y ↔ y = v := by
-    rw [hΔ.normalCone_le_normalCone_iff hi hvP hy]
+    rw [normalCone_le_normalCone_iff hvP hy]
     refine ⟨fun h ↦ hsv.eq_of_forall_apply_eq hi fun j hj ↦ ?_, fun h ↦ h ▸ subset_rfl⟩
     have hj' : j ∈ activeSet (facetPairing i u) c y := h hj
     rwa [mem_activeSet, facetPairing_apply] at hj'
