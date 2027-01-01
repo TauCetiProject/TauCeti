@@ -515,13 +515,14 @@ theorem firstOrderTransportIso_transportComp_hom_app (g : q ⟶ r) (fg : p ⟶ r
     infinitesimalOperLiftTransportIso_transportComp_hom_app]
   simp only [NatTrans.naturality_assoc]
 
-/-- The identification of the transport functors given by the composite of a morphism `ψ` of
-infinitesimal systems and of a comparison `φ` is the composite of those of `ψ` and of `φ`. -/
-theorem firstOrderTransportIso_hom_comp_hom_app {S' : InfinitesimalOperSystem hΦ hΦs h}
-    (ψ : S'.Hom S) (M : (relativeDiscreteCentralCharacterModules.{u}
+/-- The identification of the transport functors given by the composite of a morphism `ψ` between
+the equivariant lifts of two infinitesimal systems and of a comparison `φ` is the composite of those
+of `ψ` and of `φ`. The morphism need not respect the isomorphisms of the reductions. -/
+theorem firstOrderTransportIso_comp_hom_app {S' : InfinitesimalOperSystem hΦ hΦs h}
+    (ψ : S'.lift.Hom S.lift) (M : (relativeDiscreteCentralCharacterModules.{u}
       (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
-    (firstOrderTransportIso (S := S') (ψ.hom.comp φ) f).hom.app M =
-      (ψ.hom.actionTransportIso f).hom.app M ≫ (firstOrderTransportIso φ f).hom.app M := by
+    (firstOrderTransportIso (S := S') (ψ.comp φ) f).hom.app M =
+      (ψ.actionTransportIso f).hom.app M ≫ (firstOrderTransportIso φ f).hom.app M := by
   simp only [firstOrderTransportIso_eq,
     EquivariantGroupoidLift.Hom.actionTransportIso_eq_transportIso]
   rw [EquivariantGroupoidLift.Hom.comp_transportIso]

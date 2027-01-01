@@ -529,7 +529,7 @@ theorem hom_comp {S' : InfinitesimalOperSystem hΦ hΦs h} (ψ : S'.Hom S) {f : 
     (hf : φ.IsCompatibleWithReductionAt f) :
     IsCompatibleWithReductionAt (S := S') (ψ.hom.comp φ) f := by
   refine (isCompatibleWithReductionAt_iff _).2 fun M ↦ ?_
-  rw [firstOrderTransportIso_hom_comp_hom_app, Functor.map_comp, Category.assoc,
+  rw [firstOrderTransportIso_comp_hom_app, Functor.map_comp, Category.assoc,
     φ.isCompatibleWithReductionAt_iff.1 hf M]
   exact ψ.map_hom_comp_iso f M
 
@@ -694,8 +694,8 @@ theorem ArtinianOperFirstOrderRefinement.toJet_firstOrderTransportIso_hom_app
       (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
     ((L.toJet n).comparison.firstOrderTransportIso f).hom.app M =
       (L.comparison.firstOrderTransportIso f).hom.app M :=
-  (InfinitesimalOperSystem.Comparison.firstOrderTransportIso_hom_comp_hom_app L.comparison f
-    (L.lift.toJetLiftInfinitesimalHom n) M).trans
+  (InfinitesimalOperSystem.Comparison.firstOrderTransportIso_comp_hom_app L.comparison f
+    (L.lift.toJetLiftInfinitesimalHom n).hom M).trans
       ((congrArg (· ≫ _) (L.lift.toJetLiftInfinitesimalHom_hom_actionTransportIso_hom_app n f
         M)).trans (Category.id_comp _))
 

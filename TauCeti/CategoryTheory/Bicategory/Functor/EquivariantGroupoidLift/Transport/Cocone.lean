@@ -80,7 +80,7 @@ noncomputable def toCocone (c : L.TransportCocone P) :
         (L.actionTransportComp g h gh hgh).inv.app X := by
       rw [Pseudofunctor.compIso_hom, L.transportPseudofunctor_mapComp' g h gh hgh,
         L.actionTransportComp_eq_transportComp]
-      rfl
+      simp only [Cat.Hom.isoMk_hom, Iso.symm_hom, NatTrans.toCatHom₂_toNatTrans]
     rw [hX]
     exact ((((P _).mapIso ((L.actionTransportComp g h gh hgh).app X)).inv_comp_eq).2
       (c.iso_comp_hom_app g h gh hgh X).symm).symm
