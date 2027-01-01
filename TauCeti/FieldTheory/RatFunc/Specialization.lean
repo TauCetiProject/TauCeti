@@ -71,6 +71,8 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
 * `TauCeti.RationalSpecialization.div_mem_regularSubring` and
   `TauCeti.RationalSpecialization.eval_div_of_eval_ne_zero`: dividing by a function with nonzero
   value at `t` preserves regularity at `t` and divides the values.
+* `TauCeti.RationalSpecialization.eval_zpow_mul_of_eval_ne_zero`: multiplying by an integral power
+  of such a function multiplies the value at `t` by that power of its value.
 * `TauCeti.RationalSpecialization.coeff_specialize`,
   `TauCeti.RationalSpecialization.specialize_map_subtype`,
   `TauCeti.RationalSpecialization.specialize_add` and
@@ -390,6 +392,24 @@ theorem eval_div_of_eval_ne_zero {t : K} {f g : RatFunc K}
       simpa [hg0] using mul_mem hfg (mem_regularSubring_of_eval_ne_zero h))
     rw [eval_eq_zero_of_notMem_regularSubring hf, eval_eq_zero_of_notMem_regularSubring hfg,
       zero_div]
+
+/-- Total evaluation commutes with multiplication by an integral power of a function with nonzero
+value at `t`. At a pole of `f` both sides are `0`. -/
+theorem eval_zpow_mul_of_eval_ne_zero {t : K} {f g : RatFunc K}
+    (h : RatFunc.eval (RingHom.id K) t g ≠ 0) (n : ℤ) :
+    RatFunc.eval (RingHom.id K) t (g ^ n * f) =
+      RatFunc.eval (RingHom.id K) t g ^ n * RatFunc.eval (RingHom.id K) t f := by
+  have hg0 : g ≠ 0 := by rintro rfl; simp at h
+  induction n generalizing f with
+  | zero => simp
+  | succ n ih =>
+    have hmul := eval_div_of_eval_ne_zero (f := g * f) h
+    rw [mul_div_cancel_left₀ f hg0, eq_div_iff h] at hmul
+    rw [zpow_add_one₀ hg0, zpow_add_one₀ h, mul_assoc, ih, ← hmul, mul_assoc,
+      mul_comm (RatFunc.eval _ _ f)]
+  | pred n ih =>
+    rw [zpow_sub_one₀ hg0, zpow_sub_one₀ h, mul_assoc, ← div_eq_inv_mul, ih,
+      eval_div_of_eval_ne_zero h, mul_assoc, div_eq_inv_mul]
 
 /-- Evaluation at `t` of a polynomial expression in a function `r` regular at `t` is the
 polynomial evaluated at the value of `r`. -/
