@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.Algebra.MvPolynomial.Map
 
 /-!
 # Galois descent of polynomials up to a scalar
@@ -25,7 +24,7 @@ coefficient `1`, so it is fixed by the Galois group and has its coefficients in 
 So a polynomial `R` over `K` that is not a scalar multiple of a polynomial over `k` has a conjugate
 `R' = map τ R` that is not associated to it. If `R` is irreducible, so is `R'`, of the same total
 degree, and `R'` vanishes at every point of `k^σ` where `R` does, because `τ` fixes `k`
-(`MvPolynomial.eval_algebraMap_comp_map`). The statement
+(Mathlib's `MvPolynomial.map_eval`). The statement
 `MvPolynomial.exists_irreducible_totalDegree_eq_not_associated` records these properties of `R'`,
 not that it is a conjugate of `R`. This is how zero sets of
 polynomials over the algebraic closure of a field `k` of characteristic zero are compared with the
@@ -91,11 +90,10 @@ theorem exists_eq_C_mul_map_iff_forall_associated_map [IsGalois k K] {R : MvPoly
       exact (InfiniteGalois.mem_range_algebraMap_iff_fixed _).mpr (hfix n)
     exact ⟨R.coeff m, f, by rw [hf, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hm, C_1, one_mul]⟩
 
-/-- **A conjugate factor.** Let `K / k` be a Galois extension and `R` an irreducible polynomial
-over `K` that is not a scalar multiple of a polynomial with coefficients in `k`. Then there is an
-irreducible polynomial `R'` over `K` of the same total degree, not associated to `R`, that vanishes
-at every point of `k^σ` at which `R` vanishes. The proof takes for `R'` a Galois conjugate
-`map τ R` of `R`; the statement records only the properties listed. -/
+/-- **A second irreducible polynomial vanishing at the `k`-points.** Let `K / k` be a Galois
+extension and `R` an irreducible polynomial over `K` that is not a scalar multiple of a polynomial
+with coefficients in `k`. Then there is an irreducible polynomial `R'` over `K` of the same total
+degree, not associated to `R`, that vanishes at every point of `k^σ` at which `R` vanishes. -/
 theorem exists_irreducible_totalDegree_eq_not_associated [IsGalois k K] {R : MvPolynomial σ K}
     (hR : Irreducible R)
     (hdesc : ∀ (c : K) (f : MvPolynomial σ k), R ≠ C c * map (algebraMap k K) f) :
@@ -108,6 +106,9 @@ theorem exists_irreducible_totalDegree_eq_not_associated [IsGalois k K] {R : MvP
     exact hdesc c f hcf
   refine ⟨map (τ : K →+* K) R, ?_, totalDegree_map_of_injective R τ.injective, hτ, fun x hx ↦ ?_⟩
   · simpa [mapEquiv_apply] using hR.map (mapEquiv σ (τ : K ≃+* K))
-  · rw [eval_algebraMap_comp_map, hx, map_zero]
+  · have hx' : algebraMap k K ∘ x = (τ : K →+* K) ∘ (algebraMap k K ∘ x) := by
+      ext i
+      exact (τ.commutes (x i)).symm
+    rw [hx', ← map_eval, hx, map_zero]
 
 end MvPolynomial
