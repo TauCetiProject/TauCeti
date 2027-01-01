@@ -35,7 +35,7 @@ holomorphic extension past the two boundary lines, and the asymptotics at the co
 bounds on `|u'|` for a bigon `u`, and `TauCeti.StripSobolev.IsHolomorphicRectangle` for a rectangle.
 They hold for the lens `tanh (θ z / 2)`. For an embedded bigon in `ℂ` with analytic corners they are
 derived in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Bigon`, and for an embedded
-rectangle in `ℂ` with analytic corners and sides in
+rectangle in `ℂ` with analytic sides and analytic corners of openings in `(0, π)` in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Rectangle`. They are not derived for a
 bigon or a rectangle in a Heegaard surface.
 

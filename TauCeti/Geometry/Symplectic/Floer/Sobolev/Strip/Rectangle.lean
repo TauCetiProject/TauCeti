@@ -38,7 +38,7 @@ This file proves regularity for the maps `v` which satisfy the hypotheses collec
 the diagonal at one parameter `ζ` with `0 < Im ζ < 1` only, is transverse to the divisor `V_x` of
 the pairs containing `x` for every `x`, and near each end consists of two holomorphic sheets which
 converge to distinct corners of angles in `(0, π)`. The fibre maps above have these properties when
-the rectangle has analytic sides and analytic corners, as shown in
+the rectangle has analytic sides and analytic corners of openings in `(0, π)`, as shown in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Rectangle`. The two points of the
 pair are not holomorphic functions on the strip: they are exchanged around `ζ`.
 
@@ -339,7 +339,8 @@ branch parameter `ζ`, where `0 < Im ζ < 1`, when it is holomorphic in the elem
 coordinates, meets the diagonal only at `ζ`, is transverse to the divisor `V_x` of the pairs
 containing `x` for every `x`, and has two convex corners at each end. The model is the unordered
 fibre `z ↦ u⁻¹(z)` of a double cover `u` of the strip by an embedded rectangle with analytic sides
-and corners (`exists_isHolomorphicRectangle_of_isJordanCurve_frontier`, in
+and analytic corners of openings in `(0, π)`
+(`exists_isHolomorphicRectangle_of_isJordanCurve_frontier`, in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Rectangle`). -/
 structure IsHolomorphicRectangle (v : ℂ → Sym ℂ 2) (ε : ℝ) (ζ : ℂ) : Prop where
   /-- The strip contains a neighbourhood of `0 ≤ Im z ≤ 1`. -/

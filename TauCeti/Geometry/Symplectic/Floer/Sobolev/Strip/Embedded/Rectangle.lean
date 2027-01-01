@@ -34,8 +34,11 @@ boundary lines of the strip to a holomorphic rectangle
 corners and sides is regular: the linearization of the Cauchy–Riemann equation at `v` is onto, and
 its kernel is the line spanned by the derivative of `v`.
 
-The result is stated for every map `v` from the closed strip to `Sym² ℂ` with the properties of the
-unordered fibres which the proof uses; the double cover `u` does not occur in it.
+The extension `TauCeti.StripSobolev.exists_eqOn_isHolomorphicRectangle` is stated for every map `v`
+from the closed strip to `Sym² ℂ` with the properties of the unordered fibres which the proof uses;
+the double cover `u` does not occur in it.
+`TauCeti.StripSobolev.exists_isHolomorphicRectangle_of_isJordanCurve_frontier` applies it to the
+unordered fibres of the double cover `u`, which its conclusion provides.
 
 **The proof.** Near a pair of distinct points the two points of an unordered pair are holomorphic
 functions of its elementary symmetric coordinates, so `v` consists of two sheets near every point of
@@ -65,9 +68,9 @@ diagram this is a condition on the complex structure near the intersection point
 In the namespace `TauCeti.StripSobolev`:
 
 * `exists_eqOn_isHolomorphicRectangle`: strips of pairs in an embedded domain with analytic corners
-  extend to holomorphic rectangles.
+  of openings in `(0, π)` extend to holomorphic rectangles.
 * `exists_isHolomorphicRectangle_of_isJordanCurve_frontier`: the holomorphic rectangle of a Jordan
-  rectangle with analytic corners and sides.
+  rectangle with analytic sides and analytic corners of openings in `(0, π)`.
 
 ## References
 

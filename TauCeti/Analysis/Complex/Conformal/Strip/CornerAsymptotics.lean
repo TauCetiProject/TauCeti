@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.AnalyticCorner
 public import TauCeti.Topology.JordanCurve.Basic
-import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.Conformal.Jordan.Strip

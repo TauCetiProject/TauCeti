@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.Convex.Topology
 
 /-!
 # Extending holomorphic functions past the boundary lines of a strip
