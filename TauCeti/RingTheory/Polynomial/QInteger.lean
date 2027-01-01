@@ -38,6 +38,8 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
   `[p]_{b ^ (m / p)} = 0` for every prime `p` dividing `m`.
 * `TauCeti.isDistinguishedAt_qInteger_one_add_X`: `[p]_{1 + X}` is distinguished at every ideal
   containing `p`.
+* `TauCeti.isEisensteinAt_qInteger_one_add_X`: `[p]_{1 + X}` is Eisenstein at `(p)` over a domain
+  in which `p` is prime.
 * `TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow`: in every ring,
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
 * `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every ring,
@@ -209,6 +211,13 @@ theorem isDistinguishedAt_qInteger_one_add_X [CommRing R] {I : Ideal R} (hI : (p
     (QCrys.qInteger (1 + X : R[X]) p).IsDistinguishedAt I := by
   simpa [qInteger_one_add_X_eq_cyclotomic_comp_X_add_one] using
     cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hI 1
+
+/-- Over a domain in which `p` is a prime element, the polynomial `[p]_{1 + X} = Φ_p(X + 1)` is
+Eisenstein at `(p)`. -/
+theorem isEisensteinAt_qInteger_one_add_X [CommRing R] [IsDomain R] (hpR : Prime (p : R)) :
+    (QCrys.qInteger (1 + X : R[X]) p).IsEisensteinAt (Ideal.span {(p : R)}) := by
+  simpa [qInteger_one_add_X_eq_cyclotomic_comp_X_add_one] using
+    cyclotomic_prime_pow_comp_X_add_one_isEisensteinAt_of_prime p hpR 0
 
 /-- For a prime `p` and an element `q` of a ring,
 `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`. For commutative rings this is the case
