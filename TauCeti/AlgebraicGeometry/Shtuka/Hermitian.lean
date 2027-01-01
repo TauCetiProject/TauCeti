@@ -44,7 +44,7 @@ morphisms of shtukas preserve the forms. The moduli problem uses the isomorphism
   isomorphisms from those of chains;
 * `TauCeti.AlgebraicGeometry.HermitianShtuka.lift`: functors into the category of hermitian
   shtukas;
-* `TauCeti.AlgebraicGeometry.HermitianShtuka.constant`: the constant shtuka without legs of
+* `TauCeti.AlgebraicGeometry.HermitianShtuka.ofBundle`: the constant shtuka without legs of
   a hermitian bundle on `X'`.
 
 ## References
@@ -261,31 +261,32 @@ of `E`: its bundle is the pullback `E_S` of `E` to `S × X'`, with the canonical
 `(Frob_S × id)^* E_S ≅ E_S`. -/
 -- The body is exposed because the statements of its lemmas typecheck only by unfolding it.
 @[expose]
-def constant (ha : Nat.card k = p ^ a) (x : Fin 0 → (S ⟶ Over.mk (ν ≫ f))) :
+def ofBundle (ha : Nat.card k = p ^ a) (x : Fin 0 → (S ⟶ Over.mk (ν ≫ f))) :
     HermitianBundle σ L n ⥤ HermitianShtuka σ f L n ha x :=
   lift
     (HermitianBundle.pullbackSnd σ f L n S ⋙
-      HermitianChain.singleFunctor _ L n fun i ↦ graphSection (x i))
+      HermitianChain.const _ L n fun i ↦ graphSection (x i))
     -- Every bundle of a chain of length `0` is the given one by definition.
     (HermitianBundle.pullbackSndTwistIso σ f L n S ha)
 
 /-- The chain of the constant shtuka of `E` consists of the pullback of `E`. -/
 @[simp]
-theorem constant_obj_chain (ha : Nat.card k = p ^ a) (x : Fin 0 → (S ⟶ Over.mk (ν ≫ f)))
-    (E : HermitianBundle σ L n) : ((constant ha x).obj E).chain =
-      .single (fun i ↦ graphSection (x i)) ((HermitianBundle.pullbackSnd σ f L n S).obj E) := (rfl)
+theorem ofBundle_obj_chain (ha : Nat.card k = p ^ a) (x : Fin 0 → (S ⟶ Over.mk (ν ≫ f)))
+    (E : HermitianBundle σ L n) : ((ofBundle ha x).obj E).chain =
+      (HermitianChain.const _ L n fun i ↦ graphSection (x i)).obj
+        ((HermitianBundle.pullbackSnd σ f L n S).obj E) := (rfl)
 
 /-- The Frobenius isomorphism of the constant shtuka of `E` is the canonical one. -/
 @[simp]
-theorem constant_obj_frobeniusIso (ha : Nat.card k = p ^ a) (x : Fin 0 → (S ⟶ Over.mk (ν ≫ f)))
-    (E : HermitianBundle σ L n) : ((constant ha x).obj E).frobeniusIso =
+theorem ofBundle_obj_frobeniusIso (ha : Nat.card k = p ^ a) (x : Fin 0 → (S ⟶ Over.mk (ν ≫ f)))
+    (E : HermitianBundle σ L n) : ((ofBundle ha x).obj E).frobeniusIso =
       (HermitianBundle.pullbackSndTwistIso σ f L n S ha).app E := Iso.ext rfl
 
 /-- The morphism of constant shtukas given by `φ` is the pullback of `φ`. -/
 @[simp]
-theorem constant_map_hom_hom (ha : Nat.card k = p ^ a) (x : Fin 0 → (S ⟶ Over.mk (ν ≫ f)))
-    {E F : HermitianBundle σ L n} (φ : E ⟶ F) : ((constant ha x).map φ).hom.hom =
-      HermitianChain.singleMap (fun i ↦ graphSection (x i))
+theorem ofBundle_map_hom_hom (ha : Nat.card k = p ^ a) (x : Fin 0 → (S ⟶ Over.mk (ν ≫ f)))
+    {E F : HermitianBundle σ L n} (φ : E ⟶ F) : ((ofBundle ha x).map φ).hom.hom =
+      (HermitianChain.const _ L n fun i ↦ graphSection (x i)).map
         ((HermitianBundle.pullbackSnd σ f L n S).map φ) :=
   (rfl)
 

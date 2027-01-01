@@ -27,8 +27,7 @@ consist of isomorphisms over open subschemes, these contain the bundles `E♭_i`
   bundles, and their morphisms;
 * `TauCeti.AlgebraicGeometry.HermitianChain.isoMk`: isomorphisms of chains from isometries;
 * `TauCeti.AlgebraicGeometry.HermitianChain.bundleFunctor`: the `j`-th hermitian bundle;
-* `TauCeti.AlgebraicGeometry.HermitianChain.singleFunctor`: a hermitian bundle as a chain of
-  length `0`.
+* `TauCeti.AlgebraicGeometry.HermitianChain.const`: a hermitian bundle as a chain of length `0`.
 
 ## References
 
@@ -72,7 +71,7 @@ structure HermitianChain (τ : InvolutionOver w) (L : FiniteLocallyFreeSheaf X) 
   isElementaryModification_right (i : Fin r) :
     (right i).hom.IsElementaryModification (γ i ≫ τ.hom)
   /-- The forms of `E_i` and `E_{i + 1}` induce the same map from `E♭_i` to its conjugate dual. -/
-  left_form_comm (i : Fin r) :
+  form_comm (i : Fin r) :
     left i ≫ (bundle i.castSucc).obj.form.hom ≫
         (τ.duality L).dual.map (left i).op =
       right i ≫ (bundle i.succ).obj.form.hom ≫
@@ -169,34 +168,24 @@ def bundleFunctor (j : Fin (r + 1)) :
   obj E := E.bundle j
   map φ := φ.app j
 
-variable (γ : Fin 0 → (T ⟶ Z))
-
-/-- The chain of length `0` of a single hermitian bundle. -/
-@[expose, simps bundle]
-def single (E : HermitianBundle τ L n) : HermitianChain τ L n γ where
-  bundle _ := E
-  -- There is no index `i : Fin 0`, so the choices for `E♭_i` do not matter.
-  lower _ := (HermitianBundle.toFixedRank τ L n).obj E
-  left _ := 𝟙 E.obj.carrier
-  right _ := 𝟙 E.obj.carrier
-  isElementaryModification_left i := i.elim0
-  isElementaryModification_right i := i.elim0
-  left_form_comm i := i.elim0
-
-/-- The morphism of chains of length `0` given by a morphism of hermitian bundles. -/
-@[expose, simps app]
-def singleMap {E F : HermitianBundle τ L n} (φ : E ⟶ F) : single γ E ⟶ single γ F where
-  app _ := φ
-  lowerApp _ := (HermitianBundle.toFixedRank τ L n).map φ
-  left_comm i := i.elim0
-  right_comm i := i.elim0
-
 variable (τ L n) in
-/-- A single hermitian bundle as a chain of length `0`, as a functor. -/
-@[expose, simps]
-def singleFunctor : HermitianBundle τ L n ⥤ HermitianChain τ L n γ where
-  obj := single γ
-  map := singleMap γ
+/-- The functor sending a hermitian bundle `E` to the chain of length `0` that consists of `E`. -/
+@[expose, simps obj_bundle map_app]
+def const (γ : Fin 0 → (T ⟶ Z)) : HermitianBundle τ L n ⥤ HermitianChain τ L n γ where
+  obj E :=
+    { bundle _ := E
+      -- There is no index `i : Fin 0`, so the choices for `E♭_i` do not matter.
+      lower _ := (HermitianBundle.toFixedRank τ L n).obj E
+      left _ := 𝟙 E.obj.carrier
+      right _ := 𝟙 E.obj.carrier
+      isElementaryModification_left i := i.elim0
+      isElementaryModification_right i := i.elim0
+      form_comm i := i.elim0 }
+  map φ :=
+    { app _ := φ
+      lowerApp _ := (HermitianBundle.toFixedRank τ L n).map φ
+      left_comm i := i.elim0
+      right_comm i := i.elim0 }
   map_id _ := hom_ext fun _ ↦ rfl
   map_comp _ _ := hom_ext fun _ ↦ rfl
 

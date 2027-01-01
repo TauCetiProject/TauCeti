@@ -644,7 +644,7 @@ theorem pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_ap
 
 /-- On components, `pullbackCompIsoId` is the comparison along `f ≫ g = 𝟙 X` followed by the
 comparison for the identity. -/
-theorem pullbackCompIsoId_hom_app_eq {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X)
+theorem pullbackCompIsoId_hom_app_eq_pullbackCompIsoOfEq_hom_app_comp {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X)
     (E : FiniteLocallyFreeSheaf X) :
     (pullbackCompIsoId h).hom.app E =
       (pullbackCompIsoOfEq h).hom.app E ≫ (pullbackId X).hom.app E := by
@@ -674,7 +674,8 @@ theorem pullback_map_pullbackCompIsoOfEq_hom_app_comp_of_comp_eq_id {f : X ⟶ Y
     (pullback f).map ((pullbackCompIsoOfEq hgh).hom.app E) ≫ (pullbackCompIsoOfEq hk).hom.app E =
       (pullbackCompIsoId hfg).hom.app ((pullback h).obj E) := by
   rw [pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app hfg hgh hk
-    (Category.id_comp h), pullbackCompIsoOfEq_id_comp_hom_app, pullbackCompIsoId_hom_app_eq]
+    (Category.id_comp h), pullbackCompIsoOfEq_id_comp_hom_app,
+    pullbackCompIsoId_hom_app_eq_pullbackCompIsoOfEq_hom_app_comp]
 
 /-- For mutually inverse `f` and `g`, the two identifications of `f^* g^* f^* E` with `f^* E`
 agree. -/
@@ -716,7 +717,8 @@ theorem pullbackCompIsoOfCommSq_hom_app_comp_map_hom_app_comp_pullbackCompIsoId
   have h₂ := pullbackCompIsoOfCommSq_hom_app_of_eq_id rfl rfl
     ⟨(Category.comp_id t).trans (Category.id_comp t).symm⟩ E
   rw [pullbackIsoIdOfEq_rfl, pullbackIsoIdOfEq_rfl] at h₂
-  rw [pullbackCompIsoId_hom_app_eq, pullbackCompIsoId_hom_app_eq, Functor.map_comp, ← h₂,
+  rw [pullbackCompIsoId_hom_app_eq_pullbackCompIsoOfEq_hom_app_comp,
+    pullbackCompIsoId_hom_app_eq_pullbackCompIsoOfEq_hom_app_comp, Functor.map_comp, ← h₂,
     reassoc_of% h₁]
 
 /-! For a commutative square `t ≫ r = l ≫ b`, a morphism `e : b^* E ⟶ F` induces the morphism

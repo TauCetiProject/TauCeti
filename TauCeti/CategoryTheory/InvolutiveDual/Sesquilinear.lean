@@ -52,7 +52,8 @@ carried over to the duals by currying.
   (`TauCeti.SesquilinearDuality.doubleDual_app_comp_map_eq_iff`);
 * `TauCeti.SesquilinearDuality.HermitianSpace`: objects with a nondegenerate hermitian form;
 * `TauCeti.SesquilinearDuality.EquivariantStructure`: the structure on a functor that commutes with
-  the involutions and the values;
+  the involutions and the values, with `TauCeti.SesquilinearDuality.EquivariantStructure.refl` for
+  the identity functor;
 * `TauCeti.SesquilinearDuality.EquivariantStructure.dualComparison`: the map `G (D E) ⟶ D' (G E)`;
 * `TauCeti.SesquilinearDuality.EquivariantStructure.mapHermitianSpace`: the functor on hermitian
   spaces, with `TauCeti.SesquilinearDuality.EquivariantStructure.mapHermitianSpaceIsoId` for the
@@ -448,35 +449,35 @@ theorem flip_mapPairing {E F : C} (b : σ.conj.obj E ⊗ F ⟶ σ.value) :
       simp only [Functor.comp_obj, Functor.id_obj, Functor.map_comp, Category.assoc,
         whisker_exchange_assoc, μ_natural_right_assoc]
 
-/-- Images of pairings under composites: if `α : H ∘ G ≅ K` is a monoidal isomorphism that is
+/-- Images of pairings under composites: if `α : H ∘ G ⟶ K` is a monoidal transformation that is
 compatible with the isomorphisms `θ` and the identifications of the values of `G`, `H` and `K`, it
 identifies the image of a pairing under `K` with its image under `G` and then `H`. -/
 theorem conj_map_tensorHom_comp_mapPairing {B : Type*} [Category* B] [MonoidalCategory B]
     [SymmetricCategory B] {ρ : SesquilinearDuality B} {H : D ⥤ B} [H.Braided]
     (e' : EquivariantStructure τ ρ H) {K : C ⥤ B} [K.Braided] (e'' : EquivariantStructure σ ρ K)
-    (α : G ⋙ H ≅ K) [NatTrans.IsMonoidal α.hom]
-    (hconj : ∀ E, ρ.conj.map (α.hom.app E) ≫ e''.conjIso.hom.app E =
-      e'.conjIso.hom.app (G.obj E) ≫ H.map (e.conjIso.hom.app E) ≫ α.hom.app (σ.conj.obj E))
-    (hvalue : α.hom.app σ.value ≫ e''.valueIso.hom = H.map e.valueIso.hom ≫ e'.valueIso.hom)
+    (α : G ⋙ H ⟶ K) [NatTrans.IsMonoidal α]
+    (hconj : ∀ E, ρ.conj.map (α.app E) ≫ e''.conjIso.hom.app E =
+      e'.conjIso.hom.app (G.obj E) ≫ H.map (e.conjIso.hom.app E) ≫ α.app (σ.conj.obj E))
+    (hvalue : α.app σ.value ≫ e''.valueIso.hom = H.map e.valueIso.hom ≫ e'.valueIso.hom)
     {E F : C} (b : σ.conj.obj E ⊗ F ⟶ σ.value) :
-    (ρ.conj.map (α.hom.app E) ⊗ₘ α.hom.app F) ≫ e''.mapPairing b =
+    (ρ.conj.map (α.app E) ⊗ₘ α.app F) ≫ e''.mapPairing b =
       e'.mapPairing (e.mapPairing b) := by
   -- `α` is monoidal, natural at `b`, and compatible with the values.
-  have tensor : (α.hom.app (σ.conj.obj E) ⊗ₘ α.hom.app F) ≫ μ K (σ.conj.obj E) F ≫ K.map b ≫
+  have tensor : (α.app (σ.conj.obj E) ⊗ₘ α.app F) ≫ μ K (σ.conj.obj E) F ≫ K.map b ≫
       e''.valueIso.hom = μ H (G.obj (σ.conj.obj E)) (G.obj F) ≫ H.map (μ G (σ.conj.obj E) F) ≫
         H.map (G.map b) ≫ H.map e.valueIso.hom ≫ e'.valueIso.hom := by
-    have hμ := NatTrans.IsMonoidal.tensor (τ := α.hom) (σ.conj.obj E) F
+    have hμ := NatTrans.IsMonoidal.tensor (τ := α) (σ.conj.obj E) F
     simp only [comp_μ, Category.assoc] at hμ
     rw [← hvalue, ← reassoc_of% hμ]
     simp only [← Functor.comp_map, NatTrans.naturality_assoc]
-  calc (ρ.conj.map (α.hom.app E) ⊗ₘ α.hom.app F) ≫ e''.mapPairing b
-    _ = (ρ.conj.map (α.hom.app E) ≫ e''.conjIso.hom.app E) ▷ H.obj (G.obj F) ≫
-          K.obj (σ.conj.obj E) ◁ α.hom.app F ≫ μ K (σ.conj.obj E) F ≫ K.map b ≫
+  calc (ρ.conj.map (α.app E) ⊗ₘ α.app F) ≫ e''.mapPairing b
+    _ = (ρ.conj.map (α.app E) ≫ e''.conjIso.hom.app E) ▷ H.obj (G.obj F) ≫
+          K.obj (σ.conj.obj E) ◁ α.app F ≫ μ K (σ.conj.obj E) F ≫ K.map b ≫
             e''.valueIso.hom := by
       rw [mapPairing_def, tensorHom_def, comp_whiskerRight, Category.assoc, Category.assoc]
       simp only [Functor.comp_obj, whisker_exchange_assoc]
     _ = (e'.conjIso.hom.app (G.obj E) ≫ H.map (e.conjIso.hom.app E)) ▷ H.obj (G.obj F) ≫
-          (α.hom.app (σ.conj.obj E) ⊗ₘ α.hom.app F) ≫ μ K (σ.conj.obj E) F ≫ K.map b ≫
+          (α.app (σ.conj.obj E) ⊗ₘ α.app F) ≫ μ K (σ.conj.obj E) F ≫ K.map b ≫
             e''.valueIso.hom := by
       rw [hconj, tensorHom_def, comp_whiskerRight, comp_whiskerRight, comp_whiskerRight]
       simp only [Category.assoc]
@@ -485,22 +486,33 @@ theorem conj_map_tensorHom_comp_mapPairing {B : Type*} [Category* B] [MonoidalCa
       simp only [Functor.comp_obj, Functor.map_comp, Category.assoc, comp_whiskerRight,
         μ_natural_left_assoc]
 
-/-- The image of a pairing under a functor isomorphic to the identity: if `α : T ≅ 𝟭` is a monoidal
-isomorphism that is compatible with `θ` and with the identification of the values, it identifies a
-pairing with its image under `T`. -/
+/-- The structure on the identity functor. -/
+@[expose, simps]
+def refl (σ : SesquilinearDuality C) : EquivariantStructure σ σ (𝟭 C) where
+  conjIso := σ.conj.leftUnitor ≪≫ σ.conj.rightUnitor.symm
+  isMonoidal := by
+    rw [Iso.trans_hom, Iso.symm_hom]
+    infer_instance
+  map_conjIso_comp E := by simp
+  valueIso := Iso.refl _
+  conjIso_comp_valueIso := by simp
+
+/-- The image of a pairing under the identity functor is the pairing. -/
+@[simp]
+theorem refl_mapPairing {E F : C} (b : σ.conj.obj E ⊗ F ⟶ σ.value) :
+    (refl σ).mapPairing b = b := by
+  simp [mapPairing_def]
+
+/-- The image of a pairing under a functor with a transformation to the identity: if `α : T ⟶ 𝟭` is
+a monoidal transformation that is compatible with `θ` and with the identification of the values, the
+image of a pairing under `T` is the pairing applied to the images of both arguments under `α`. -/
 theorem conj_map_tensorHom_comp {T : C ⥤ C} [T.Braided] (e : EquivariantStructure σ σ T)
-    (α : T ≅ 𝟭 C) [NatTrans.IsMonoidal α.hom]
-    (hconj : ∀ E, e.conjIso.hom.app E ≫ α.hom.app (σ.conj.obj E) = σ.conj.map (α.hom.app E))
-    (hvalue : α.hom.app σ.value = e.valueIso.hom) {E F : C} (b : σ.conj.obj E ⊗ F ⟶ σ.value) :
-    (σ.conj.map (α.hom.app E) ⊗ₘ α.hom.app F) ≫ b = e.mapPairing b := by
-  have tensor : μ T (σ.conj.obj E) F ≫ α.hom.app (σ.conj.obj E ⊗ F) =
-      α.hom.app (σ.conj.obj E) ⊗ₘ α.hom.app F := by
-    simpa only [id_μ, Category.comp_id] using
-      NatTrans.IsMonoidal.tensor (τ := α.hom) (σ.conj.obj E) F
-  have natural : T.map b ≫ α.hom.app σ.value = α.hom.app (σ.conj.obj E ⊗ F) ≫ b := by
-    simpa only [Functor.id_map] using α.hom.naturality b
-  rw [mapPairing_def, ← hvalue, natural, reassoc_of% tensor, ← hconj]
-  simp only [tensorHom_def, comp_whiskerRight, Category.assoc, Functor.id_obj]
+    (α : T ⟶ 𝟭 C) [NatTrans.IsMonoidal α]
+    (hconj : ∀ E, e.conjIso.hom.app E ≫ α.app (σ.conj.obj E) = σ.conj.map (α.app E))
+    (hvalue : α.app σ.value = e.valueIso.hom) {E F : C} (b : σ.conj.obj E ⊗ F ⟶ σ.value) :
+    (σ.conj.map (α.app E) ⊗ₘ α.app F) ≫ b = e.mapPairing b := by
+  simpa using e.conj_map_tensorHom_comp_mapPairing (refl σ) (refl σ) (T.rightUnitor.hom ≫ α)
+    (by simp [hconj]) (by simp [hvalue]) b
 
 variable [MonoidalClosed C] [MonoidalClosed D]
 
@@ -596,7 +608,7 @@ def mapHermitianSpaceIsoId {T : C ⥤ C} [T.Braided] (e : EquivariantStructure �
   SymmetricSpace.natIsoMk (Functor.isoWhiskerLeft (SymmetricSpace.forget _ _) α) fun V ↦
     -- The underlying object of `e.mapHermitianSpace.obj V` is `T V` by definition.
     (HermitianSpace.comp_form_comp_map_eq_iff (V := e.mapHermitianSpace.obj V) (W := V) _).mpr <|
-      (e.conj_map_tensorHom_comp α hconj hvalue _).trans
+      (e.conj_map_tensorHom_comp α.hom hconj hvalue _).trans
         (e.pairing_mapHermitianSpace_obj_form V).symm
 
 /-- An isomorphism `α : H ∘ G ≅ K` as in `conj_map_tensorHom_comp_mapPairing` is an isometry on
@@ -616,7 +628,7 @@ def mapHermitianSpaceCompIso {B : Type*} [Category* B] [MonoidalCategory B]
       (e.mapHermitianSpace.obj V)) (W := e''.mapHermitianSpace.obj V) _).mpr ?_
     -- The underlying objects of the spaces are `H (G V)` and `K V` by definition.
     refine (congrArg (_ ≫ ·) (e''.pairing_mapHermitianSpace_obj_form V)).trans ?_
-    refine (e.conj_map_tensorHom_comp_mapPairing e' e'' α hconj hvalue _).trans ?_
+    refine (e.conj_map_tensorHom_comp_mapPairing e' e'' α.hom hconj hvalue _).trans ?_
     exact ((e'.pairing_mapHermitianSpace_obj_form _).trans
       (congrArg e'.mapPairing (e.pairing_mapHermitianSpace_obj_form V))).symm
 

@@ -17,9 +17,10 @@ public import TauCeti.CategoryTheory.InvolutiveDual.Sesquilinear
 Let `w : Z ⟶ X` be a morphism of schemes and `σ` an involution of `Z` over `X`, and let `L` be a
 line bundle on `X`. A _hermitian bundle_ of rank `n` on `Z` with values in `L` is a vector bundle
 `E` of rank `n` with an isomorphism `h : E ≅ σ^*(E^∨) ⊗ w^* L` that is its own `σ`-conjugate
-transpose, `h = (σ^* h)^∨ ⊗ w^* L`. In the applications `X` is a curve, `ν : X' ⟶ X` a double cover
-with its involution, `Z = S × X'`, and hermitian bundles on `Z` are the `S`-points of the stack of
-bundles for a unitary (similitude) group.
+transpose, `h = (σ^* h)^∨ ⊗ w^* L`. In the applications `X` is a curve, `ν : X' ⟶ X` an étale double
+cover with its involution and `Z = S × X'`. Hermitian bundles on `Z` and their isometries are then
+the `S`-points of the stack of hermitian bundles with values in the fixed line bundle `L`, which is
+the stack of bundles for a unitary group.
 
 We take the form to be an isomorphism `E ≅ 𝓗om(σ^* E, w^* L)`, so that hermitian bundles are the
 hermitian spaces (`TauCeti.SesquilinearDuality.HermitianSpace`) of a sesquilinear duality on vector
@@ -37,6 +38,9 @@ both base change in `S` and the Frobenius twist.
 * `TauCeti.AlgebraicGeometry.HermitianBundle`: hermitian bundles of rank `n`, with the
   form-preserving morphisms, and `TauCeti.AlgebraicGeometry.HermitianBundle.mk` from a form with an
   invariant pairing;
+* `TauCeti.AlgebraicGeometry.HermitianBundle.homMk` and
+  `TauCeti.AlgebraicGeometry.HermitianBundle.isoMk`: morphisms and isometries from maps of the
+  vector bundles that preserve the pairings;
 * `TauCeti.AlgebraicGeometry.HermitianBundle.pullback`: pullback along equivariant morphisms, with
   its compatibilities `TauCeti.AlgebraicGeometry.HermitianBundle.pullbackIsoIdOfEq` with the
   identity and `TauCeti.AlgebraicGeometry.HermitianBundle.pullbackCompIsoOfEq` with composition;
@@ -152,6 +156,51 @@ def mk (E : FixedRank Z n) (form : E.obj ≅ (σ.duality L).dual.obj (Opposite.o
       app_comp_map_form := ((σ.duality L).doubleDual_app_comp_map_eq_iff _ _).mpr h }
   property := E.property
 
+/-- Two morphisms of hermitian bundles are equal if they agree on the vector bundles. -/
+@[ext]
+theorem hom_ext {E F : HermitianBundle σ L n} {φ ψ : E ⟶ F} (h : φ.hom.hom = ψ.hom.hom) : φ = ψ :=
+  ObjectProperty.hom_ext _ (SymmetricSpace.hom_ext h)
+
+/-- Morphisms of hermitian bundles preserve the pairings. -/
+@[reassoc]
+theorem conj_map_tensorHom_comp_pairing {E F : HermitianBundle σ L n} (φ : E ⟶ F) :
+    ((σ.duality L).conj.map φ.hom.hom ⊗ₘ φ.hom.hom) ≫
+        SesquilinearDuality.pairing F.obj.form.hom =
+      SesquilinearDuality.pairing E.obj.form.hom :=
+  (SesquilinearDuality.HermitianSpace.comp_form_comp_map_eq_iff _).mp φ.hom.hom_comp_form_comp_map
+
+/-- The morphism of hermitian bundles given by a morphism of vector bundles that preserves the
+pairings. -/
+def homMk {E F : HermitianBundle σ L n} (f : E.obj.carrier ⟶ F.obj.carrier)
+    (hf : ((σ.duality L).conj.map f ⊗ₘ f) ≫ SesquilinearDuality.pairing F.obj.form.hom =
+      SesquilinearDuality.pairing E.obj.form.hom) : E ⟶ F :=
+  ObjectProperty.homMk <| SymmetricSpace.homMk f <|
+    (SesquilinearDuality.HermitianSpace.comp_form_comp_map_eq_iff f).mpr hf
+
+/-- The morphism of vector bundles underlying `homMk` is the given one. -/
+@[simp]
+theorem homMk_hom_hom {E F : HermitianBundle σ L n} (f : E.obj.carrier ⟶ F.obj.carrier) (hf) :
+    (homMk f hf).hom.hom = f := (rfl)
+
+/-- The isometry of hermitian bundles given by an isomorphism of vector bundles that preserves the
+pairings. -/
+def isoMk {E F : HermitianBundle σ L n} (e : E.obj.carrier ≅ F.obj.carrier)
+    (he : ((σ.duality L).conj.map e.hom ⊗ₘ e.hom) ≫ SesquilinearDuality.pairing F.obj.form.hom =
+      SesquilinearDuality.pairing E.obj.form.hom) : E ≅ F :=
+  ObjectProperty.isoMk _ <| SymmetricSpace.isoMk e <|
+    (SesquilinearDuality.HermitianSpace.comp_form_comp_map_eq_iff e.hom).mpr he
+
+/-- The morphism of vector bundles underlying `isoMk` is the given one. -/
+@[simp]
+theorem isoMk_hom_hom_hom {E F : HermitianBundle σ L n} (e : E.obj.carrier ≅ F.obj.carrier) (he) :
+    (isoMk e he).hom.hom.hom = e.hom := (rfl)
+
+/-- The morphism of vector bundles underlying the inverse of `isoMk` is the inverse of the given
+one. -/
+@[simp]
+theorem isoMk_inv_hom_hom {E F : HermitianBundle σ L n} (e : E.obj.carrier ≅ F.obj.carrier) (he) :
+    (isoMk e he).inv.hom.hom = e.inv := (rfl)
+
 /-- The form of a hermitian bundle as an isomorphism `E ≅ (σ^* E)^∨ ⊗ w^* L`. -/
 def formIso (E : HermitianBundle σ L n) :
     E.obj.carrier ≅ dual ((pullback σ.hom).obj E.obj.carrier) ⊗ (pullback w).obj L :=
@@ -197,8 +246,7 @@ def pullbackIsoIdOfEq {g : Z ⟶ Z} (hid : g = 𝟙 Z) (hg : g ≫ w = w)
         (fun E ↦ pullbackCompIsoOfCommSq_hom_app_of_eq_id hid hid ⟨h⟩ E)
         (pullbackIsoIdOfEq_hom_app_pullback_obj hid hg L)).app E.obj))
     -- Morphisms of hermitian bundles are determined by those of the underlying vector bundles.
-    fun φ ↦ ObjectProperty.hom_ext _ <| SymmetricSpace.hom_ext
-      ((FiniteLocallyFreeSheaf.pullbackIsoIdOfEq hid).hom.naturality φ.hom.hom)
+    fun φ ↦ hom_ext ((FiniteLocallyFreeSheaf.pullbackIsoIdOfEq hid).hom.naturality φ.hom.hom)
 
 /-- On the underlying vector bundles, `pullbackIsoIdOfEq` is the comparison of the pullback with the
 identity. -/
@@ -233,9 +281,7 @@ def pullbackCompIsoOfEq {f : W ⟶ Y} {g : Y ⟶ Z} {k : W ⟶ Z} (hfg : f ≫ g
         (pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app hfg hg hf hk
           L).symm).app E.obj))
     -- Morphisms of hermitian bundles are determined by those of the underlying vector bundles.
-    fun φ ↦ ObjectProperty.hom_ext _ <|
-      SymmetricSpace.hom_ext
-        ((FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hfg).hom.naturality φ.hom.hom)
+    fun φ ↦ hom_ext ((FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hfg).hom.naturality φ.hom.hom)
 
 /-- On the underlying vector bundles, `pullbackCompIsoOfEq` is the comparison of the pullbacks. -/
 @[simp]
@@ -278,6 +324,17 @@ def frobeniusTwist (ha : Nat.card k = p ^ a) :
     (partialFrobenius (IsPullback.of_hasPullback S.hom (ν ≫ f)).flip ha)
     (partialFrobenius_fst_assoc _ ha _)
     (partialFrobenius_comp_mapSnd ha S.hom σ.hom (σ.hom_comp_assoc f)).symm
+
+/-- The pairing of the Frobenius twist of `E` is the pullback of the pairing of `E` along
+`Frob_S × id`. -/
+theorem pairing_frobeniusTwist_obj_form (ha : Nat.card k = p ^ a)
+    (E : HermitianBundle (σ.baseChange S.hom f) L n) :
+    SesquilinearDuality.pairing ((frobeniusTwist ha).obj E).obj.form.hom =
+      (InvolutionOver.pullbackStructure
+        (partialFrobenius_fst_assoc (IsPullback.of_hasPullback S.hom (ν ≫ f)).flip ha ν)
+        (partialFrobenius_comp_mapSnd ha S.hom σ.hom (σ.hom_comp_assoc f)).symm L).mapPairing
+          (SesquilinearDuality.pairing E.obj.form.hom) :=
+  pairing_pullback_obj_form _ _ _ E
 
 variable (σ f L n S) in
 /-- The pullback of hermitian bundles from `X'` to `S × X'`. -/
