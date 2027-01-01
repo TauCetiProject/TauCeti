@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Picard.JacobianMap
+public import TauCeti.AlgebraicGeometry.Curves.Picard.JacobianMap.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Reflection.Rotation
 
 /-!
@@ -100,6 +100,14 @@ noncomputable def coverJacobianReflection :
   jacobianMap (coverCurveReflection hgen hy hS hR hnegR).hom (comp_over _ _)
     (coverCurveOrigin_over hgen hy hS hR hnegR)
 
+/-- The reflection of `J_m` is the homomorphism induced by `w`, for any rational point of `C_m`. -/
+theorem coverJacobianReflection_eq_jacobianMap
+    {x₀ : Spec (.of F) ⟶ (coverCurve hgen hy hS hR hnegR).toScheme}
+    (hx₀ : x₀ ≫ ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) = 𝟙 _) :
+    coverJacobianReflection hgen hy hS hR hnegR =
+      jacobianMap (coverCurveReflection hgen hy hS hR hnegR).hom (comp_over _ _) hx₀ :=
+  jacobianMap_eq_jacobianMap ..
+
 /-- **The reflection of `J_m` is induced by `w`**: the Abel–Jacobi morphism of `C_m` based at
 `(O, 1)` carries `w` to the reflection of `J_m`. -/
 @[reassoc]
@@ -144,6 +152,17 @@ noncomputable def coverReflectionTwistJacobianReflection :
   jacobianMap (coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN htrace).hom
     (comp_over _ _) (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace)
 
+/-- The reflection of `J_m^δ` is the homomorphism induced by `w'`, for any rational point of
+`C_m^δ`. -/
+theorem coverReflectionTwistJacobianReflection_eq_jacobianMap
+    {x₀ : Spec (.of F) ⟶ (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme}
+    (hx₀ : x₀ ≫ ((coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme ↘
+      Spec (.of F)) = 𝟙 _) :
+    coverReflectionTwistJacobianReflection hgen hy hS hR hnegR hξ hN htrace =
+      jacobianMap (coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN htrace).hom
+        (comp_over _ _) hx₀ :=
+  jacobianMap_eq_jacobianMap ..
+
 /-- **The reflection of `J_m^δ` is induced by `w'`**: the Abel–Jacobi morphism of `C_m^δ` based at
 `(O, 1)` carries `w'` to the reflection of `J_m^δ`. -/
 @[reassoc]
@@ -178,6 +197,17 @@ noncomputable def coverReflectionTwistJacobianRotation (ζ : rootsOfUnity m M) :
   jacobianMap (coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ).hom
     (comp_over _ _) (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace)
 
+/-- The rotation of `J_m^δ` is the homomorphism induced by `u'_ζ`, for any rational point of
+`C_m^δ`. -/
+theorem coverReflectionTwistJacobianRotation_eq_jacobianMap (ζ : rootsOfUnity m M)
+    {x₀ : Spec (.of F) ⟶ (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme}
+    (hx₀ : x₀ ≫ ((coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme ↘
+      Spec (.of F)) = 𝟙 _) :
+    coverReflectionTwistJacobianRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ =
+      jacobianMap (coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ).hom
+        (comp_over _ _) hx₀ :=
+  jacobianMap_eq_jacobianMap ..
+
 /-- **The rotation of `J_m^δ` is induced by `u'_ζ`**: for any rational point `x₀` of `C_m^δ`, the
 Abel–Jacobi morphism based at `x₀` followed by the rotation of `J_m^δ` is `u'_ζ` followed by the
 Abel–Jacobi morphism based at `u'_ζ(x₀)`. -/
@@ -196,7 +226,7 @@ theorem abelJacobi_comp_coverReflectionTwistJacobianRotation (ζ : rootsOfUnity 
           (coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ).hom
           (Spec (.of F))) ≫
         abelJacobi _ hy₀ (jacobianRepresentableBy _) := by
-  rw [coverReflectionTwistJacobianRotation, jacobianMap_eq_jacobianMap _ _ _ hx₀]
+  rw [coverReflectionTwistJacobianRotation_eq_jacobianMap _ _ _ _ _ _ _ _ _ _ hx₀]
   exact abelJacobi_comp_jacobianMap _ _ _ _ hxy
 
 /-- **The rotation of `J_m^δ` by `1` is the identity.** -/
