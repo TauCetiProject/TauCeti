@@ -32,6 +32,12 @@ has a bag whose edges form a balanced separator. So, for such weights, small bal
 exist when the line graph has small treewidth. The condition on the weights is needed in both
 results on edges, since deleting edges keeps every vertex.
 
+All weights of sets, including the total `W`, are sums `∑ᶠ`, which are `0` by convention when
+infinitely many terms are nonzero, even if the series converges. This matters only for the results
+on edges: there `G` has finitely many edges, but it may have infinitely many isolated vertices. The
+condition that no vertex has weight more than `W / 2` then forces all but finitely many weights to
+be `0`. In the results on vertices, `G` is finite.
+
 In both cases every vertex `v` of `G` is assigned a node of the tree: one whose bag contains `v`, or
 one whose bag contains all edges at `v`, which form a clique of the line graph. The bag is that of
 an anchored centroid of the tree for this assignment
@@ -95,7 +101,11 @@ theorem HasTreewidthLE.exists_forall_isFlap_finsum_le_half (h : G.HasTreewidthLE
 /-- **Balanced bags of the line graph.** Let the vertices of a graph `G` have nonnegative weights,
 none of them more than half of the total. A tree decomposition of the line graph of `G` over a
 finite tree has a bag such that every component of `G` without the edges in this bag has at most
-half of the total weight. -/
+half of the total weight.
+
+The total weight is a sum `∑ᶠ`, which is `0` by convention when infinitely many weights are nonzero.
+So if `G` has infinitely many vertices, the condition `hw'` on the weights forces all but finitely
+many of them to be `0`. -/
 theorem TreeDecomposition.exists_forall_connectedComponent_deleteEdges_finsum_le_half [Finite ι]
     (D : G.lineGraph.TreeDecomposition ι) (hw : 0 ≤ w) (hw' : ∀ v, w v ≤ (∑ᶠ v, w v) / 2) :
     ∃ i, ∀ C : (G.deleteEdges (Subtype.val '' (D.bag i : Set G.edgeSet))).ConnectedComponent,
@@ -143,7 +153,11 @@ theorem TreeDecomposition.exists_forall_connectedComponent_deleteEdges_finsum_le
 
 /-- Let the vertices of a graph `G` have nonnegative weights, none of them more than half of the
 total. If the line graph of `G` has treewidth at most `k`, then there is a set of at most `k + 1`
-edges such that every component of `G` without these edges has at most half of the total weight. -/
+edges such that every component of `G` without these edges has at most half of the total weight.
+
+The total weight is a sum `∑ᶠ`, which is `0` by convention when infinitely many weights are nonzero.
+So if `G` has infinitely many vertices, the condition `hw'` on the weights forces all but finitely
+many of them to be `0`. -/
 theorem HasTreewidthLE.exists_forall_connectedComponent_deleteEdges_finsum_le_half
     (h : G.lineGraph.HasTreewidthLE k) (hw : 0 ≤ w) (hw' : ∀ v, w v ≤ (∑ᶠ v, w v) / 2) :
     ∃ F : Finset (Sym2 V), (F : Set (Sym2 V)) ⊆ G.edgeSet ∧ F.card ≤ k + 1 ∧
