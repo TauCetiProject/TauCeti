@@ -151,6 +151,7 @@ theorem mem_brevePoints_iff {v : HeightOneSpectrum R} (hv : v ∉ S)
 
 /-- A point of `G(K_v)` lies in `𝓗(𝒪_v)` exactly when its image in `G(Breve K_v)` lies in
 `𝓗(𝒪[Breve K_v])`. -/
+@[simp]
 theorem mapValue_mem_brevePoints_iff {v : HeightOneSpectrum R} (hv : v ∉ S)
     {x : AdelicPoints.LocalPoints R K H v} :
     AlgHom.mapValue (IsScalarTower.toAlgHom K (v.adicCompletion K) (Breve (v.adicCompletion K))) x ∈

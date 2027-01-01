@@ -41,6 +41,8 @@ A closed subgroup of a compact group is compact; the instance
 * `ContinuousMulEquiv.subgroupMap`: a subgroup is topologically isomorphic to its image under an
   isomorphism of topological groups; `ContinuousMulEquiv.ofSubgroups` allows a specified target
   subgroup.
+* `ContinuousMulEquiv.subgroupCongr`: equal subgroups are topologically isomorphic, by the identity
+  on elements, with its additive form `ContinuousAddEquiv.addSubgroupCongr`.
 * `ContinuousMulEquiv.quotientCongr`: the induced isomorphism of quotient topological groups, with
   its additive form `ContinuousAddEquiv.quotientCongr`.
 
@@ -152,6 +154,30 @@ theorem coe_subgroupMap_apply (e : G ≃ₜ* H) (K : Subgroup G) (g : K) :
 @[simp]
 theorem coe_subgroupMap_symm_apply (e : G ≃ₜ* H) (K : Subgroup G)
     (h : K.map ((e : G ≃* H) : G →* H)) : ((e.subgroupMap K).symm h : G) = e.symm h :=
+  (rfl)
+
+/-- Equal subgroups are isomorphic as topological groups, by the identity on elements. This is
+`MulEquiv.subgroupCongr` together with the continuity of both directions. -/
+@[to_additive /-- Equal additive subgroups are isomorphic as topological additive groups, by the
+identity on elements. This is `AddEquiv.addSubgroupCongr` together with the continuity of both
+directions. -/]
+def subgroupCongr {A B : Subgroup G} (h : A = B) : A ≃ₜ* B where
+  toMulEquiv := MulEquiv.subgroupCongr h
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
+
+/-- `ContinuousMulEquiv.subgroupCongr` is the identity on elements. -/
+@[to_additive (attr := simp) /-- `ContinuousAddEquiv.addSubgroupCongr` is the identity on
+elements. -/]
+theorem coe_subgroupCongr_apply {A B : Subgroup G} (h : A = B) (a : A) :
+    (subgroupCongr h a : G) = a :=
+  (rfl)
+
+/-- The inverse of `ContinuousMulEquiv.subgroupCongr` belongs to the reversed equality. -/
+@[to_additive (attr := simp) /-- The inverse of `ContinuousAddEquiv.addSubgroupCongr` belongs to
+the reversed equality. -/]
+theorem subgroupCongr_symm {A B : Subgroup G} (h : A = B) :
+    (subgroupCongr h).symm = subgroupCongr h.symm :=
   (rfl)
 
 /-- A topological group isomorphism carrying `A` onto `B` restricts to a topological group

@@ -67,10 +67,10 @@ private noncomputable def pointsEquiv : WithConv (H' →ₐ[k] L) ≃* WithConv 
 
 private theorem pointsEquiv_apply (c : WithConv (H' →ₐ[k] L)) :
     pointsEquiv e c = (equiv k H L).symm (mapOver e.inv (equiv k H' L c)) := by
-  rw [← Iso.symm_hom, ← mapOverEquiv_apply, mapOverEquiv_def, MulEquiv.trans_apply,
-    MulEquiv.trans_apply, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply]
-  -- The equivalence of `e.symm` is the inverse of that of `e` by definition.
-  rfl
+  ext a
+  rw [pointsEquiv, BialgEquiv.formPointsMulEquiv_apply, equiv_symm_mapOver_apply,
+    baseChangeEquiv_apply, MulEquiv.symm_apply_apply]
+  exact congrArg _ (_root_.CommHopfAlgCat.ofIso_symm_apply e _)
 
 private theorem pointsEquiv_symm_apply (d : WithConv (H →ₐ[k] L)) :
     (pointsEquiv e).symm d = (equiv k H' L).symm (mapOver e.hom (equiv k H L d)) := by

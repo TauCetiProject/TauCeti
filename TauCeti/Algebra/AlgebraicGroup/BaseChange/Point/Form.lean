@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
+public import TauCeti.Algebra.Bialgebra.Equiv
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
@@ -100,9 +100,7 @@ theorem twistedMapValue_apply (γ : H ≃ₐc[k] H) (φ : B →ₐ[k] B) (x : Wi
 theorem twistedMapValue_refl (φ : B →ₐ[k] B) :
     (BialgEquiv.refl k H).twistedMapValue φ = AlgHom.mapValue φ := by
   ext x h
-  rw [twistedMapValue_apply, AlgHom.mapValue_apply, WithConv.ofConv_toConv, AlgHom.comp_apply]
-  -- The inverse of the identity equivalence is the identity by definition.
-  rfl
+  simp
 
 /-- The composite of two twisted endomorphisms. -/
 theorem twistedMapValue_comp (γ δ : H ≃ₐc[k] H) (φ ψ : B →ₐ[k] B) :
@@ -193,18 +191,33 @@ theorem formPointsMulEquiv_symm : (e.formPointsMulEquiv B).symm = e.symm.formPoi
   obtain ⟨y, rfl⟩ := (e.formPointsMulEquiv B).surjective x
   have hy := e.baseChangePointsMulEquiv_formPointsMulEquiv_apply y (e (1 ⊗ₜ h))
   rw [symm_apply_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul] at hy
-  rw [MulEquiv.symm_apply_apply, formPointsMulEquiv_apply]
-  -- `e.symm.symm` is `e` by definition.
-  exact hy.symm
+  rw [MulEquiv.symm_apply_apply, formPointsMulEquiv_apply, symm_symm, hy]
+
+/-- The isomorphism on points of a composite is the composite of the isomorphisms on points. -/
+theorem formPointsMulEquiv_trans {H'' : Type*} [Semiring H''] [Bialgebra k H'']
+    (e' : L ⊗[k] H' ≃ₐc[L] L ⊗[k] H'') :
+    (e.trans e').formPointsMulEquiv B =
+      (e.formPointsMulEquiv B).trans (e'.formPointsMulEquiv B) := by
+  ext x h
+  rw [MulEquiv.trans_apply, formPointsMulEquiv_apply, formPointsMulEquiv_apply,
+    baseChangePointsMulEquiv_formPointsMulEquiv_apply, symm_trans_apply]
+
+/-- `formPointsMulEquiv` is natural in the values, for homomorphisms of `L`-algebras. For
+homomorphisms which act on `L` by an automorphism see `formPointsMulEquiv_comp_mapValue`. -/
+theorem mapValue_formPointsMulEquiv {C : Type*} [CommSemiring C] [Algebra L C] [Algebra k C]
+    [IsScalarTower k L C] (f : B →ₐ[L] C) (x : WithConv (H →ₐ[k] B)) :
+    AlgHom.mapValue (f.restrictScalars k) (e.formPointsMulEquiv B x) =
+      e.formPointsMulEquiv C (AlgHom.mapValue (f.restrictScalars k) x) := by
+  ext h
+  rw [formPointsMulEquiv_apply, ← AlgHom.mapValue_baseChangePointsMulEquiv]
+  simp
 
 /-- The trivial form satisfies the condition `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))` for the trivial
 automorphism `γ`. -/
-theorem refl_symm_one_tmul (σ : L ≃ₐ[k] L) (h : H) :
+theorem refl_symm_one_tmul_eq_smul (σ : L ≃ₐ[k] L) (h : H) :
     (BialgEquiv.refl L (L ⊗[k] H)).symm (1 ⊗ₜ BialgEquiv.refl k H h) =
       σ • (BialgEquiv.refl L (L ⊗[k] H)).symm (1 ⊗ₜ h) := by
-  -- The inverse of the identity equivalence is the identity by definition.
-  change (1 : L) ⊗ₜ[k] h = σ • ((1 : L) ⊗ₜ[k] h)
-  rw [TensorProduct.smul_tmul', AlgEquiv.smul_def, map_one]
+  simp
 
 /-- The condition `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))` says that the scalar conjugate of `e⁻¹` by `σ`
 is the composite of `e⁻¹` with the scalar extension of `γ`. -/
@@ -242,11 +255,29 @@ def formPointsContinuousMulEquiv : WithConv (H →ₐ[k] B) ≃ₜ* WithConv (H'
     e.symm.mapDomainContinuousMulEquiv).trans
       PointTopology.baseChangePointsContinuousMulEquiv.symm
 
+/-- `formPointsContinuousMulEquiv` is `formPointsMulEquiv` on points. -/
 @[simp]
 theorem formPointsContinuousMulEquiv_apply (x : WithConv (H →ₐ[k] B)) :
     e.formPointsContinuousMulEquiv B x = e.formPointsMulEquiv B x := by
   ext h
   simp [formPointsContinuousMulEquiv]
+
+/-- The identity identifies the points of `Spec H` with themselves, as a topological monoid. -/
+@[simp]
+theorem formPointsContinuousMulEquiv_refl :
+    (BialgEquiv.refl L (L ⊗[k] H)).formPointsContinuousMulEquiv B = ContinuousMulEquiv.refl _ := by
+  ext x : 1
+  rw [formPointsContinuousMulEquiv_apply, formPointsMulEquiv_refl, MulEquiv.refl_apply,
+    ContinuousMulEquiv.refl_apply]
+
+/-- The isomorphism of topological monoids of a composite is the composite of the isomorphisms. -/
+theorem formPointsContinuousMulEquiv_trans {H'' : Type*} [Semiring H''] [Bialgebra k H'']
+    (e' : L ⊗[k] H' ≃ₐc[L] L ⊗[k] H'') :
+    (e.trans e').formPointsContinuousMulEquiv B =
+      (e.formPointsContinuousMulEquiv B).trans (e'.formPointsContinuousMulEquiv B) := by
+  ext x : 1
+  simp only [ContinuousMulEquiv.trans_apply, formPointsContinuousMulEquiv_apply,
+    formPointsMulEquiv_trans, MulEquiv.trans_apply]
 
 /-- The inverse of `formPointsContinuousMulEquiv` belongs to the inverse isomorphism. -/
 @[simp]
@@ -330,9 +361,7 @@ def fixedPointsContinuousMulEquiv (hγ : ∀ h, e.symm (1 ⊗ₜ γ h) = σ • 
   (ContinuousMonoidHom.equivRangeOfIsEmbedding
     ⟨e.formPointsHom j, (e.isEmbedding_formPointsHom hj).continuous⟩
       (e.isEmbedding_formPointsHom hj)).trans <|
-    (ContinuousMulEquiv.refl _).ofSubgroups _ _ <|
-      (congrArg (Subgroup.map · _) ContinuousMulEquiv.toMonoidHom_refl).trans <|
-        (Subgroup.map_id _).trans (e.range_formPointsHom hγ hφ hj.injective hfix)
+    ContinuousMulEquiv.subgroupCongr (e.range_formPointsHom hγ hφ hj.injective hfix)
 
 @[simp]
 theorem coe_fixedPointsContinuousMulEquiv
@@ -342,10 +371,9 @@ theorem coe_fixedPointsContinuousMulEquiv
     (x : WithConv (H →ₐ[k] A)) :
     (e.fixedPointsContinuousMulEquiv hγ hφ hj hfix x : WithConv (H' →ₐ[k] B)) =
       e.formPointsHom j x := by
-  simp only [fixedPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
-  exact (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans <|
-    (ContinuousMulEquiv.refl_apply _ _).trans <|
-      congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
+  rw [fixedPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.coe_subgroupCongr_apply]
+  exact congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
 
 /-- The point of `G(A)` corresponding to a fixed point `y` of `G'(B)` has in `B` the values of the
 point of `G(B)` corresponding to `y`. -/

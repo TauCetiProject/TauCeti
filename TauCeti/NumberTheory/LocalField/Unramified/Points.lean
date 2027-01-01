@@ -13,7 +13,6 @@ import TauCeti.GroupTheory.FixedSubgroup.Coset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
-import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
@@ -143,18 +142,15 @@ noncomputable def rationalPointsContinuousMulEquiv :
     WithConv (H →ₐ[E] E) ≃ₜ*
       fixedSubgroup (G := WithConv (H →ₐ[E] Breve E))
         (mapValue (frobenius E : Breve E →ₐ[E] Breve E)) :=
-  -- On elements, `Algebra.ofId` is `algebraMap`, the coercion of `frobenius E` to a homomorphism is
-  -- `frobenius E`, and the automorphism `1` is the identity, all by definition.
   ((BialgEquiv.refl E (E ⊗[E] H)).fixedPointsContinuousMulEquiv (σ := 1)
     (γ := BialgEquiv.refl E H) (j := Algebra.ofId E (Breve E))
-    (φ := (frobenius E : Breve E →ₐ[E] Breve E)) (BialgEquiv.refl_symm_one_tmul 1)
-    (fun s ↦ (frobenius E).commutes s) (isClosedEmbedding_algebraMap E).isEmbedding
-    (fixedPoints_frobenius E)).trans <|
-      (ContinuousMulEquiv.refl _).ofSubgroups _ _ <|
-        (congrArg (Subgroup.map · _) ContinuousMulEquiv.toMonoidHom_refl).trans <|
-          (Subgroup.map_id _).trans <|
-            congrArg (fixedSubgroup (G := WithConv (H →ₐ[E] Breve E)))
-              (BialgEquiv.twistedMapValue_refl _)
+    (φ := (frobenius E : Breve E →ₐ[E] Breve E)) (BialgEquiv.refl_symm_one_tmul_eq_smul 1)
+    (fun s ↦ by rw [AlgEquiv.coe_toAlgHom, AlgEquiv.commutes, AlgEquiv.one_apply])
+    (by simpa only [Algebra.coe_ofId] using (isClosedEmbedding_algebraMap E).isEmbedding)
+    (by simpa only [Algebra.coe_ofId, AlgEquiv.coe_toAlgHom] using fixedPoints_frobenius E)).trans <|
+      ContinuousMulEquiv.subgroupCongr <|
+        congrArg (fixedSubgroup (G := WithConv (H →ₐ[E] Breve E)))
+          (BialgEquiv.twistedMapValue_refl _)
 
 /-- The isomorphism `rationalPointsContinuousMulEquiv` is the inclusion of `G(E)` into
 `G(Breve E)`. -/
@@ -162,11 +158,9 @@ noncomputable def rationalPointsContinuousMulEquiv :
 theorem coe_rationalPointsContinuousMulEquiv (x : WithConv (H →ₐ[E] E)) :
     (rationalPointsContinuousMulEquiv E H x : WithConv (H →ₐ[E] Breve E)) =
       mapValue (Algebra.ofId E (Breve E)) x := by
-  simp only [rationalPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
-  refine (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans <|
-    (ContinuousMulEquiv.refl_apply _ _).trans <|
-      (BialgEquiv.coe_fixedPointsContinuousMulEquiv _ _ _ _ _ x).trans ?_
-  rw [BialgEquiv.formPointsHom_apply, BialgEquiv.formPointsMulEquiv_refl, MulEquiv.refl_apply]
+  rw [rationalPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.coe_subgroupCongr_apply, BialgEquiv.coe_fixedPointsContinuousMulEquiv,
+    BialgEquiv.formPointsHom_apply, BialgEquiv.formPointsMulEquiv_refl, MulEquiv.refl_apply]
 
 /-- The inverse of `rationalPointsContinuousMulEquiv` sends a Frobenius-fixed point of
 `G(Breve E)` to the point of `G(E)` whose values map to its values in `Breve E`. -/
@@ -276,6 +270,13 @@ theorem twistedFrobenius_apply (x : WithConv (H →ₐ[k] Breve E)) (h : H) :
       MaxUnramifiedCompletion.frobenius E (x.ofConv (γ.symm h)) := by
   rw [twistedFrobenius_def, twistedMapValue_apply, AlgEquiv.coe_toAlgHom,
     AlgEquiv.restrictScalars_apply]
+
+/-- Without a twist, `twistedFrobenius` is composition with the arithmetic Frobenius. -/
+@[simp]
+theorem twistedFrobenius_refl :
+    (BialgEquiv.refl k H).twistedFrobenius E =
+      AlgHom.mapValue ((MaxUnramifiedCompletion.frobenius E).restrictScalars k).toAlgHom := by
+  rw [twistedFrobenius_def, twistedMapValue_refl]
 
 variable {γ E} in
 /-- A point `x` is fixed by the twisted Frobenius exactly when `x ∘ γ = σ ∘ x`. -/
