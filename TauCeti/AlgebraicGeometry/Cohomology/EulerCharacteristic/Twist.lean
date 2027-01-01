@@ -293,7 +293,7 @@ private theorem twistFunction_sub_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- The step of the induction of Snapper's theorem at a point `ξ` of a set `T`: if the twists of
 the coherent modules supported in `T` with vanishing stalk at `ξ` are polynomials of degree less
 than `n`, then so are the differences of the twists of a coherent module supported in `T`. -/
-private theorem twistFunction_sub_mem [IsNoetherian X] {ι : Type*} [Fintype ι] [DecidableEq ι]
+private theorem twistFunction_sub_mem {ι : Type*} [Fintype ι] [DecidableEq ι]
     (a : ι → LineBundleClass X) (M : X.Modules) [M.IsFinitePresentation] (T : Set X) (ξ : X)
     (hM : {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ T) {n : ℕ}
     (hsmall : ∀ (E : X.Modules) [E.IsFinitePresentation],
@@ -301,6 +301,7 @@ private theorem twistFunction_sub_mem [IsNoetherian X] {ι : Type*} [Fintype ι]
         twistFunction k E a ∈ polynomialFunctionLT ι n) (i : ι) :
     (fun v ↦ twistFunction k M a (v + Pi.single i 1) - twistFunction k M a v) ∈
       polynomialFunctionLT ι n := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective (a i)
   obtain ⟨U, hξU, ⟨e⟩⟩ := exists_restrict_iso_tensor M L ξ
   have hML : {x : X | Nontrivial ((M ⊗ L.obj).presheaf.stalk x)} ⊆ T :=
