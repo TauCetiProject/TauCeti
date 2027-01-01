@@ -58,6 +58,8 @@ action of `G`.
   compact open subgroup, also when its pro-order is not invertible.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq`: `χ_G` does not depend on `U₀`.
+* `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_of_coe_eq_image`: an automorphism multiplies
+  the volumes of compact open subgroups by its modulus.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_eq_zpow`: if conjugation by `g`
   has modulus `q ^ k`, for a natural number `q` whose image in `A` is a unit `u`, then
   `χ_G(g) = u ^ (-k)`.
@@ -308,45 +310,64 @@ section Modulus
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [Semiring A]
   {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀)
 
-/-- **The character of right translation in terms of the modulus of conjugation.** If conjugation by
-`g` has modulus `q ^ k` and `u` is a unit of `A` with `u = q`, then `χ_G(g) = u ^ (-k)`. -/
-theorem rightTranslationCharacter_apply_eq_zpow {q : ℕ} {u : Aˣ} (hu : (u : A) = q) {g : G}
-    {k : ℤ} (hk : ContinuousAut.modulus G (ContinuousAut.conj g) = (q : ℚ≥0) ^ k) :
-    rightTranslationCharacter A hU₀ h g = u ^ (-k) := by
+/-- **An automorphism multiplies volumes by its modulus.** If the automorphism `φ` has modulus
+`q ^ k` and `u` is a unit of `A` with `u = q`, then the volume of `φ(U)` is `u ^ k` times the volume
+of `U`, for every compact open subgroup `U` and every `A`-valued Haar measure. No condition on the
+pro-order of `U` is needed. -/
+theorem apply_toCompactOpens_of_coe_eq_image (μ : HaarMeasureWithValues A G) {q : ℕ} {u : Aˣ}
+    (hu : (u : A) = q) {φ : ContinuousAut G} {k : ℤ}
+    (hk : ContinuousAut.modulus G φ = (q : ℚ≥0) ^ k) {U V : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) (hV : IsCompact (V : Set G)) (hVφ : (V : Set G) = φ '' U) :
+    μ (V.toCompactOpens hV) = (u ^ k : Aˣ) * μ (U.toCompactOpens hU) := by
   -- If `q = 0`, the unit `u` is `0`, so `A` is trivial.
   obtain rfl | hq := eq_or_ne q 0
   · have : Subsingleton A := subsingleton_of_zero_eq_one <| (isUnit_zero_iff.1 <| by
       simpa [hu] using u.isUnit)
     exact Subsingleton.elim _ _
-  let U : CompactOpenSubgroup G := ⟨U₀, hU₀⟩
-  let V : OpenSubgroup G := (ContinuousAut.conj g⁻¹ • U).toOpenSubgroup
-  have hV : (V : Subgroup G) = ConjAct.toConjAct g⁻¹ • (U₀ : Subgroup G) :=
-    ContinuousAut.conj_smul_compactOpenSubgroup_toSubgroup g⁻¹ U
-  have hmap : (U₀ : Subgroup G).map (ContinuousAut.conj g⁻¹).toMulEquiv.toMonoidHom = V :=
-    (ContinuousAut.smul_compactOpenSubgroup_toSubgroup (ContinuousAut.conj g⁻¹) U).symm
-  -- The numerator and the denominator of the index formula have the ratio `q ^ (-k)`.
-  have hab : ((U₀ : Subgroup G).relIndex V : ℚ≥0) =
-      (q : ℚ≥0) ^ (-k) * (V : Subgroup G).relIndex U₀ := by
-    have hne : ((V : Subgroup G).relIndex U₀ : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2
-      (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact V.isOpen hU₀)
-    have hratio := ContinuousAut.modulus_apply_eq_indexRatio (ContinuousAut.conj g⁻¹) U₀.isOpen hU₀
-    rw [hmap, map_inv, map_inv, hk, ← zpow_neg, Subgroup.indexRatio_def] at hratio
+  have hmap : (U : Subgroup G).map φ.toMulEquiv.toMonoidHom = V := SetLike.coe_injective hVφ.symm
+  -- The indices of `V ⊓ U` in `V` and in `U` have the ratio `q ^ k`.
+  have hab : ((U : Subgroup G).relIndex V : ℚ≥0) =
+      (q : ℚ≥0) ^ k * (V : Subgroup G).relIndex U := by
+    have hne : ((V : Subgroup G).relIndex U : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2
+      (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact V.isOpen hU)
+    have hratio := ContinuousAut.modulus_apply_eq_indexRatio φ U.isOpen hU
+    rw [hmap, hk, Subgroup.indexRatio_def] at hratio
     exact ((eq_div_iff hne).1 hratio).symm
-  refine Units.ext ?_
-  rw [coe_rightTranslationCharacter_apply_eq_relIndex, ← hV]
-  suffices ((U₀ : Subgroup G).relIndex V : A) =
-      (u ^ (-k) : Aˣ) * ((V : Subgroup G).relIndex U₀ : A) by
-    rw [this, Ring.mul_inverse_cancel_right _ _ (h.isUnit_relIndex_openSubgroup hU₀ V)]
-  obtain ⟨n, hn | hn⟩ := (-k).eq_nat_or_neg
+  have hW : IsCompact ((V ⊓ U : OpenSubgroup G) : Set G) :=
+    hU.of_isClosed_subset (V ⊓ U).isClosed fun _ h ↦ h.2
+  rw [μ.apply_toCompactOpens_eq_relIndex_smul hV hW inf_le_left,
+    μ.apply_toCompactOpens_eq_relIndex_smul hU hW inf_le_right, OpenSubgroup.toSubgroup_inf,
+    Subgroup.inf_relIndex_left, Subgroup.inf_relIndex_right, nsmul_eq_mul, nsmul_eq_mul,
+    ← mul_assoc]
+  refine congrArg (· * _) ?_
+  obtain ⟨n, hn | hn⟩ := k.eq_nat_or_neg
   · rw [hn, zpow_natCast] at hab
-    have key : (U₀ : Subgroup G).relIndex V = q ^ n * (V : Subgroup G).relIndex U₀ :=
+    have key : (U : Subgroup G).relIndex V = q ^ n * (V : Subgroup G).relIndex U :=
       mod_cast hab
     simp [hn, key, hu]
   · rw [hn, zpow_neg, zpow_natCast, eq_inv_mul_iff_mul_eq₀ (by positivity)] at hab
-    have key : q ^ n * (U₀ : Subgroup G).relIndex V = (V : Subgroup G).relIndex U₀ :=
+    have key : q ^ n * (U : Subgroup G).relIndex V = (V : Subgroup G).relIndex U :=
       mod_cast hab
     rw [hn, zpow_neg, Units.eq_inv_mul_iff_mul_eq]
     simp [← key, hu]
+
+/-- **The character of right translation in terms of the modulus of conjugation.** If conjugation by
+`g` has modulus `q ^ k` and `u` is a unit of `A` with `u = q`, then `χ_G(g) = u ^ (-k)`. -/
+theorem rightTranslationCharacter_apply_eq_zpow {q : ℕ} {u : Aˣ} (hu : (u : A) = q) {g : G}
+    {k : ℤ} (hk : ContinuousAut.modulus G (ContinuousAut.conj g) = (q : ℚ≥0) ^ k) :
+    rightTranslationCharacter A hU₀ h g = u ^ (-k) := by
+  let U : CompactOpenSubgroup G := ⟨U₀, hU₀⟩
+  let V := ContinuousAut.conj g⁻¹ • U
+  -- The right translate `U₀ g` is the left translate by `g` of `V = g⁻¹ U₀ g`.
+  have hcoset : op g • U₀.toCompactOpens hU₀ =
+      g • V.toOpenSubgroup.toCompactOpens V.isCompact := by
+    rw [ContinuousAut.toCompactOpens_conj_smul_compactOpenSubgroup, inv_inv, smul_comm,
+      smul_inv_smul]
+  refine Units.ext ?_
+  rw [coe_rightTranslationCharacter_apply, hcoset, apply_smul,
+    apply_toCompactOpens_of_coe_eq_image _ hu (φ := ContinuousAut.conj g⁻¹) (k := -k)
+      (by rw [map_inv, map_inv, hk, zpow_neg]) hU₀ _
+      (ContinuousAut.coe_smul_compactOpenSubgroup _ U), normalized_apply_self, mul_one]
 
 /-- If every conjugation of `G` has modulus `1`, the character of right translation is trivial:
 right translations preserve the Haar measures with values in `A`. -/

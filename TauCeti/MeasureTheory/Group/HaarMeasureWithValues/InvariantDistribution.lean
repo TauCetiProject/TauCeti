@@ -64,6 +64,9 @@ translation.
 * `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`:
   **uniqueness of invariant distributions** over a commutative semiring, in the form that invariant
   functionals are proportional to the integral.
+* `TauCeti.HaarMeasureWithValues.ker_integral_eq_coinvariantsKer`: if a compact open subgroup has
+  unit volume, the test functions of integral `0` are the sums of differences `g • f - f`, so
+  integration identifies the coinvariants of `C_c^∞(G, M)` with `M`.
 * `TauCeti.HaarMeasureWithValues.coe_equivDualInvariants_rightTranslation`: the identification
   intertwines right translation of Haar measures with right translation of test functions.
 * `TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`: the
@@ -86,7 +89,7 @@ open TopologicalSpace LocallyConstant MulOpposite
 
 namespace TauCeti.HaarMeasureWithValues
 
-variable {R A G : Type*} [Group G] [TopologicalSpace G]
+variable {R A G M : Type*} [Group G] [TopologicalSpace G]
 
 /-! ### Haar measures are the invariant finitely additive functions -/
 
@@ -172,6 +175,75 @@ theorem apply_mul_apply_toCompactOpens_eq_apply_mul_integral [IsTopologicalGroup
           CompactOpensAddContent.integral_compactOpenIndicator, smul_eq_mul, smul_eq_mul, mul_one]
 
 end Unique
+
+/-! ### Coinvariants of test functions -/
+
+section Coinvariants
+
+variable [CommRing A] [AddCommGroup M] [Module A M] [T2Space G] [IsTopologicalGroup G]
+  {U₀ : OpenSubgroup G}
+
+open scoped Pointwise in
+/-- Modulo translations, a test function invariant under right translation by a compact open
+subgroup `W` is the indicator of `W` times the sum of its values on the cosets of `W`. -/
+private theorem exists_sub_compactOpenIndicator_mem_coinvariantsKer (W : OpenSubgroup G)
+    (hW : IsCompact (W : Set G)) (φ : G ⧸ (W : Subgroup G) →₀ M) :
+    (⟨(compactlySupportedRightInvariantEquiv (R := A) W hW).symm φ,
+          compactlySupportedRightInvariant_le_compactlySupported _ (Subtype.property _)⟩ -
+        ⟨compactOpenIndicator (W.toCompactOpens hW) (φ.sum fun _ m ↦ m),
+          compactOpenIndicator_mem_compactlySupported _ _⟩ : compactlySupported A G M) ∈
+      Representation.Coinvariants.ker (compactlySupportedRep A G G M) := by
+  classical
+  -- Both terms are additive in `φ`, so it suffices to consider the indicator of one coset `g W`.
+  induction φ using Finsupp.induction_linear with
+  | zero => convert Submodule.zero_mem _; ext x; simp
+  | add φ ψ hφ hψ =>
+    convert Submodule.add_mem _ hφ hψ using 1
+    ext x
+    rw [Finsupp.sum_add_index' (fun _ ↦ rfl) fun _ _ _ ↦ rfl]
+    simp [compactOpenIndicator_add, add_sub_add_comm]
+  | single q m =>
+    convert Representation.Coinvariants.sub_mem_ker (ρ := compactlySupportedRep A G G M) q.out
+      ⟨compactOpenIndicator (W.toCompactOpens hW) m,
+        compactOpenIndicator_mem_compactlySupported _ _⟩ using 1
+    rw [compactlySupportedRep_apply_compactOpenIndicator, Finsupp.sum_single_index rfl]
+    congr 1
+    ext x
+    rw [compactlySupportedRightInvariantEquiv_symm_apply, Finsupp.single_apply]
+    by_cases hx : (x : G ⧸ (W : Subgroup G)) = q
+    · rw [ite_eq_left hx, compactOpenIndicator_of_mem
+        ((W.mem_out_smul_toCompactOpens_iff hW q x).2 hx)]
+    · rw [ite_eq_right hx, compactOpenIndicator_of_notMem
+        (mt (W.mem_out_smul_toCompactOpens_iff hW q x).1 hx)]
+
+/-- **The coinvariants of test functions.** Let `μ` be a Haar measure for which a compact open
+subgroup has unit volume. A test function with values in an `A`-module has integral `0` if and only
+if it is a sum of differences `g • f - f` of a test function `f` and a left translate of it. -/
+theorem ker_integral_eq_coinvariantsKer (μ : HaarMeasureWithValues A G)
+    (hU₀ : IsCompact (U₀ : Set G)) (hμ : IsUnit (μ (U₀.toCompactOpens hU₀))) :
+    LinearMap.ker (μ.integral (M := M)) =
+      Representation.Coinvariants.ker (compactlySupportedRep A G G M) := by
+  refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.2 ?_)
+  · obtain ⟨V, hV⟩ := exists_openSubgroup_forall_mul_eq (mem_compactlySupported.1 f.property)
+    let W := V ⊓ U₀
+    have hWc : IsCompact (W : Set G) := hU₀.of_isClosed_subset W.isClosed fun _ h ↦ h.2
+    have hW : IsUnit (μ (W.toCompactOpens hWc)) := by
+      rw [μ.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc inf_le_right, nsmul_eq_mul] at hμ
+      exact isUnit_of_mul_isUnit_right hμ
+    let F : compactlySupportedRightInvariant A M (W : Subgroup G) := ⟨f.val,
+      mem_compactlySupportedRightInvariant.2 ⟨mem_compactlySupported.1 f.property,
+        fun u hu x ↦ (hV u hu.1 x).2⟩⟩
+    have hsum := exists_sub_compactOpenIndicator_mem_coinvariantsKer (A := A) W hWc
+      (compactlySupportedRightInvariantEquiv W hWc F)
+    have h0 : ((compactlySupportedRightInvariantEquiv W hWc F).sum fun _ m ↦ m) = 0 :=
+      hW.smul_eq_zero.1 <| (μ.integral_eq_smul_sum W hWc F).symm.trans hf
+    convert hsum using 1
+    ext x
+    simp [h0, F]
+  · rintro _ ⟨⟨g, f⟩, rfl⟩
+    simp [μ.integral_compactlySupportedRep]
+
+end Coinvariants
 
 /-! ### Haar measures are the invariant distributions -/
 

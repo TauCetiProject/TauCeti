@@ -187,7 +187,6 @@ theorem blockScalarModulus_eq_one {a : α → Fˣ} (ha : a ∈ blockCompactModCe
 theorem blockScalarModulus_comp_symm {n : Type*} [Fintype n] [DecidableEq n] (e : m ≃ n)
     (a : α → Fˣ) :
     blockScalarModulus F (b ∘ e.symm) a = blockScalarModulus F b a := by
-  simp only [blockScalarModulus_eq_prod, Finset.prod_filter]
-  exact Fintype.prod_equiv (e.prodCongr e).symm _ _ fun p ↦ by simp
+  simp only [blockScalarModulus_def, blockRadicalAdDet_blockScalar_comp_symm]
 
 end TauCeti

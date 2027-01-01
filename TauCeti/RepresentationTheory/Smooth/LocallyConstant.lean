@@ -228,6 +228,13 @@ theorem locallyConstantRep_apply_mk_one_of_mem {H : Subgroup G} {h : G} (hh : h 
   rw [locallyConstantRep_apply_mk, mul_one]
   exact congrArg f (QuotientGroup.eq.2 (by simpa using hh))
 
+/-- On `G ⧸ H`, translation by an element of the normal core of `H`, for instance a central element
+of `G` in `H`, is the identity. -/
+theorem locallyConstantRep_apply_of_mem_normalCore {H : Subgroup G} {g : G} (hg : g ∈ H.normalCore)
+    (f : LocallyConstant (G ⧸ H) M) : locallyConstantRep R G (G ⧸ H) M g f = f := by
+  rw [Subgroup.normalCore_eq_ker, ← inv_mem_iff, MonoidHom.mem_ker] at hg
+  exact LocallyConstant.ext fun x ↦ congrArg f (Equiv.congr_fun hg x)
+
 /-- Pullback along `G ⧸ H → G ⧸ K` sends constant functions to constant functions. -/
 @[simp]
 theorem locallyConstantRepQuotientComap_const {H K : Subgroup G} (h : H ≤ K) (m : M) :

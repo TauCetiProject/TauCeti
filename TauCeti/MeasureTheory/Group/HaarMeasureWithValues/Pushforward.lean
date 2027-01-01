@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Pushforward
+import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 /-!
 # Transport of Haar measures and Hecke algebras along isomorphisms of topological groups
@@ -29,6 +30,8 @@ affine group over the finite adeles and the restricted product of its local poin
 ## Main results
 
 * `TauCeti.HaarMeasureWithValues.integral_pushforward`: `∫ f d(e_* μ) = ∫ (f ∘ e) dμ`.
+* `TauCeti.HaarMeasureWithValues.pushforward_eq_smul_of_modulus_eq_zpow`: an automorphism of `G`
+  scales Haar measures by the inverse of its modulus.
 * `TauCeti.HaarMeasureWithValues.comapₗ_convolution_pushforward`: pullback along `e` is
   multiplicative for convolution.
 * `TauCeti.HeckeAlgebra.congr_normalizedIndicator`: `congr e μ` sends `e_U` to `e_{e(U)}`.
@@ -86,6 +89,23 @@ theorem pushforward_apply_toCompactOpens (μ : HaarMeasureWithValues A G) {V : O
   exact h x
 
 end AddCommMonoid
+
+/-- **The modulus of an automorphism scales Haar measures.** If the automorphism `φ` of `G` has
+modulus `q ^ k` and `u` is a unit of `A` with `u = q`, then `φ_* μ = u ^ (-k) • μ` for every
+`A`-valued Haar measure `μ`. -/
+theorem pushforward_eq_smul_of_modulus_eq_zpow [Semiring A] [NonarchimedeanGroup G]
+    [WeaklyLocallyCompactSpace G] [T2Space G] {q : ℕ} {u : Aˣ} (hu : (u : A) = q)
+    {φ : ContinuousAut G} {k : ℤ} (hk : ContinuousAut.modulus G φ = (q : ℚ≥0) ^ k)
+    (μ : HaarMeasureWithValues A G) :
+    μ.pushforward φ = ((u ^ (-k) : Aˣ) : A) • μ := by
+  refine ext_of_forall_le ⊤ fun W hW _ ↦ ?_
+  let V := φ⁻¹ • (⟨W, hW⟩ : CompactOpenSubgroup G)
+  rw [μ.pushforward_apply_toCompactOpens φ (V := V.toOpenSubgroup) V.isCompact hW fun x ↦ by
+      rw [CompactOpenSubgroup.mem_toOpenSubgroup, ContinuousAut.mem_smul_compactOpenSubgroup_iff,
+        ← ContinuousAut.inv_apply, inv_inv, CompactOpenSubgroup.mem_mk],
+    μ.apply_toCompactOpens_of_coe_eq_image hu (φ := φ⁻¹) (k := -k) (by rw [map_inv, hk, zpow_neg])
+      hW _ (ContinuousAut.coe_smul_compactOpenSubgroup _ _),
+    toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply, smul_eq_mul]
 
 variable [CommSemiring A]
 

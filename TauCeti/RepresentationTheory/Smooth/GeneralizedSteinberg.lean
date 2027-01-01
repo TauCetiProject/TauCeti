@@ -190,6 +190,13 @@ theorem generalizedSteinberg_apply_mk (J : Set T.simple) (g : G)
       Submodule.Quotient.mk (locallyConstantRep R G _ M g f) :=
   (rfl)
 
+/-- The normal core of `P_J`, which contains the central elements of `G` in `P_J`, acts trivially on
+the generalized Steinberg representation `Sp_J(M)`. -/
+theorem generalizedSteinberg_apply_of_mem_normalCore {J : Set T.simple} {g : G}
+    (hg : g ∈ (T.standardParabolic J).normalCore) (v) : T.generalizedSteinberg R M J g v = v := by
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ v
+  rw [generalizedSteinberg_apply_mk, locallyConstantRep_apply_of_mem_normalCore hg]
+
 section Mk
 
 variable (T R M) in

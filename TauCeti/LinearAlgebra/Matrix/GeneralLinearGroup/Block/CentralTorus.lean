@@ -126,4 +126,13 @@ theorem blockRadicalAdDet_blockScalar (u : α → Rˣ) :
   simp [GeneralLinearGroup.det_scalar, Fintype.card_subtype,
     div_eq_mul_inv, mul_pow, ← pow_mul, mul_comm]
 
+open BlockTriangularGroup in
+/-- Relabelling the indices does not change the adjoint determinant of a block-scalar matrix. -/
+@[simp]
+theorem blockRadicalAdDet_blockScalar_comp_symm (e : m ≃ n) (u : α → Rˣ) :
+    blockRadicalAdDet R (b ∘ e.symm) (blockScalar (b ∘ e.symm) u) =
+      blockRadicalAdDet R b (blockScalar b u) := by
+  simp only [blockRadicalAdDet_blockScalar, Finset.prod_filter]
+  exact Fintype.prod_equiv (e.prodCongr e).symm _ _ fun p ↦ by simp
+
 end TauCeti

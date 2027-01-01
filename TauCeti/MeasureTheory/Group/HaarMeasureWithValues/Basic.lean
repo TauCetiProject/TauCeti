@@ -51,6 +51,8 @@ multiplied by its volume of `U₀`.
   compact open subgroup `W`, then `μ K` is the number of those cosets times `μ W`.
 * `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_relIndex_smul`: `μ U = [U : W] • μ W` for
   compact open subgroups `W ≤ U`.
+* `TauCeti.HaarMeasureWithValues.ext_of_forall_le`: Haar measures which agree on the
+  compact open subgroups contained in some open subgroup are equal.
 * `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_inverse_mul`: `μ W = [U₀ : W]⁻¹ * μ U₀`
   for an open subgroup `W ≤ U₀` when `U₀` has invertible pro-order.
 * `TauCeti.HaarMeasureWithValues.hasUnitProOrder_of_isUnit`: a compact open subgroup whose volume
@@ -289,6 +291,22 @@ theorem apply_toCompactOpens_eq_relIndex_smul {U W : OpenSubgroup G} (hU : IsCom
     μ (U.toCompactOpens hU) = (W : Subgroup G).relIndex U • μ (W.toCompactOpens hW) := by
   rw [μ.apply_eq_ncard_smul _ W hW (OpenSubgroup.forall_mul_mem_toCompactOpens hU h),
     OpenSubgroup.ncard_image_mk_toCompactOpens hU W]
+
+/-- Haar measures which agree on the compact open subgroups contained in some open subgroup `U₀` are
+equal. No condition on the pro-order is needed. -/
+theorem ext_of_forall_le (U₀ : OpenSubgroup G) {μ ν : HaarMeasureWithValues A G}
+    (h : ∀ (W : OpenSubgroup G) (hW : IsCompact (W : Set G)),
+      W ≤ U₀ → μ (W.toCompactOpens hW) = ν (W.toCompactOpens hW)) : μ = ν :=
+  ext fun K ↦ by
+    obtain hK | ⟨k, hk⟩ := (K : Set G).eq_empty_or_nonempty
+    · obtain rfl : K = ⊥ := CompactOpens.ext hK
+      simp
+    obtain ⟨W, hW, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem U₀
+    -- `W` is compact, since its translate `k W` is a closed subset of `K`.
+    have hWc : IsCompact (W : Set G) :=
+      (Homeomorph.mulLeft k).isClosedEmbedding.isCompact_preimage K.isCompact
+        |>.of_isClosed_subset W.isClosed fun w hw ↦ hKW k hk w hw
+    rw [μ.apply_eq_ncard_smul K W hWc hKW, ν.apply_eq_ncard_smul K W hWc hKW, h W hWc hW]
 
 end Cosets
 
