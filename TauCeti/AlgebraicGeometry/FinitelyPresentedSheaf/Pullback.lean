@@ -15,15 +15,15 @@ import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Colimits
 Pullback of sheaves of modules along any morphism of schemes preserves finite presentation
 (`AlgebraicGeometry.Scheme.Modules.isFinitePresentation_pullback`), so it restricts to an additive
 functor `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.pullback f` on finitely presented
-sheaves, whose composite with the inclusion into module sheaves is the ordinary pullback. It
-preserves epimorphisms. Along a
-flat morphism it preserves monomorphisms of the underlying module sheaves
+sheaves, whose composite with the inclusion into module sheaves is the ordinary pullback. It is
+right exact (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.preservesFiniteColimits_pullback`).
+Along a flat morphism it preserves monomorphisms of the underlying module sheaves
 (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.mono_pullback_map_hom`).
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
@@ -75,15 +75,15 @@ lemma toModules_map_pullback_map (f : X ⟶ Y) {M N : FinitelyPresentedSheaf Y} 
       (Scheme.Modules.pullback f).map ((toModules Y).map φ) :=
   (rfl)
 
-/-- Pullback of finitely presented sheaves preserves epimorphisms. -/
-instance (f : X ⟶ Y) : (pullback f).PreservesEpimorphisms where
-  preserves φ _ := by
-    have h : Epi ((toModules X).map ((pullback f).map φ)) := by
-      rw [toModules_map_pullback_map]
-      -- `toModules Y` preserves the epimorphism `φ` because it preserves finite colimits, by the
-      -- instance in `FinitelyPresentedSheaf/Colimits.lean`.
-      exact Functor.map_epi (Scheme.Modules.pullback f) ((toModules Y).map φ)
-    exact (toModules X).epi_of_epi_map h
+/-- Pullback of finitely presented sheaves along any morphism is right exact: finite colimits of
+finitely presented sheaves are computed in the category of all sheaves of modules, where pullback is
+a left adjoint. -/
+instance preservesFiniteColimits_pullback (f : X ⟶ Y) : PreservesFiniteColimits (pullback f) :=
+  have : PreservesFiniteColimits (pullback f ⋙ toModules X) :=
+    preservesFiniteColimits_of_natIso
+      (NatIso.ofComponents (fun M ↦ eqToIso (toModules_obj_pullback_obj f M).symm) :
+        toModules Y ⋙ Scheme.Modules.pullback f ≅ pullback f ⋙ toModules X)
+  preservesFiniteColimits_of_reflects_of_preserves (pullback f) (toModules X)
 
 /-- Pullback of finitely presented sheaves is additive. -/
 instance (f : X ⟶ Y) : (pullback f).Additive := by

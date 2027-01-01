@@ -39,8 +39,9 @@ Fulton, *Intersection Theory*, proof of Proposition 1.4(a)).
 
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_fiberι`: the embedding of the fibre over a point
   with a field as local ring induces isomorphisms of local rings.
-* `AlgebraicGeometry.Scheme.Hom.flat_fiberι_genericPoint`: the embedding of the generic fibre over
-  an integral scheme is flat.
+* `AlgebraicGeometry.Scheme.Hom.flat_fiberι`: the embedding of such a fibre is flat, for instance
+  that of the generic fibre over an integral scheme
+  (`AlgebraicGeometry.Scheme.Hom.flat_fiberι_genericPoint`).
 * `AlgebraicGeometry.Scheme.Hom.ker_stalkMap_fiberι`: the kernel of `𝒪_{X,x} ⟶ 𝒪_{f⁻¹(y),z}` is
   `m_y 𝒪_{X,x}`; if `𝒪_{f⁻¹(y),z}` is a field, this is the maximal ideal of `𝒪_{X,x}`
   (`AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_eq`).
@@ -96,10 +97,16 @@ instance isIso_stalkMap_fiberι_genericPoint [IsIntegral Y] (f : X ⟶ Y)
     (x : f.fiber (genericPoint Y)) : IsIso ((f.fiberι (genericPoint Y)).stalkMap x) :=
   f.isIso_stalkMap_fiberι (Field.toIsField Y.functionField) x
 
+/-- If the local ring of `Y` at `y` is a field, the embedding of the fibre over `y` is flat. -/
+theorem flat_fiberι (f : X ⟶ Y) {y : Y} (hy : IsField (Y.presheaf.stalk y)) : Flat (f.fiberι y) :=
+  .of_stalkMap _ fun x ↦
+    have := f.isIso_stalkMap_fiberι hy x
+    .of_bijective (ConcreteCategory.bijective_of_isIso _)
+
 /-- The embedding of the fibre over the generic point of an integral scheme is flat. -/
 instance flat_fiberι_genericPoint [IsIntegral Y] (f : X ⟶ Y) :
     Flat (f.fiberι (genericPoint Y)) :=
-  .of_stalkMap _ fun _ ↦ .of_bijective (ConcreteCategory.bijective_of_isIso _)
+  f.flat_fiberι (Field.toIsField Y.functionField)
 
 section StalkKernel
 

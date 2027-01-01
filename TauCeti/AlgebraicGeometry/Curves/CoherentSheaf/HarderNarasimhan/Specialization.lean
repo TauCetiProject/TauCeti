@@ -9,13 +9,12 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.DedekindDomain.Basic
-public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.HarderNarasimhan.Polygon
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.FiberClass
-import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Colimits
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Flat
+import TauCeti.RingTheory.PruferDomain.Dedekind
 
 /-!
 # Specialization of Harder–Narasimhan polygons
@@ -52,7 +51,8 @@ are not compared here with those of the geometric fibres.
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.isLocallyConstant_total_fiberHNType`: the total
-  class is locally constant in a flat family.
+  class is locally constant in a flat family. Over a connected base all fibres have the same class
+  (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass_pullback_fiberι_eq`).
 * `exists_epi_pullback_fiberι_curveSheafClass_eq` and
   `exists_mono_pullback_fiberι_curveSheafClass_eq`, in the namespace
   `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf`: specialization of quotients and of subsheaves.
@@ -79,7 +79,7 @@ namespace TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
 
 section FiberType
 
-variable {X S : Scheme.{u}} [IsLocallyNoetherian X] (f : X ⟶ S)
+variable {X S : Scheme.{u}} (f : X ⟶ S)
   [∀ s, letI := f.fiberOverSpecResidueField s; (f.fiber s).IsCurveOver (S.residueField s)]
 
 /-- The **Harder–Narasimhan type of a fibre**: for a morphism `f : X ⟶ S` whose fibres are curves
@@ -87,12 +87,14 @@ over the residue fields and a coherent sheaf `E` on `X`, the Harder–Narasimhan
 restriction of `E` to the fibre over `s`, over the residue field of `s`. -/
 noncomputable def fiberHNType (E : FinitelyPresentedSheaf X) (s : S) : CurveSheafClass.HNType :=
   letI := f.fiberOverSpecResidueField s
+  haveI := Scheme.IsCurveOver.isNoetherian (S.residueField s) (f.fiber s)
   hnType (S.residueField s) ((pullback (f.fiberι s)).obj E)
 
 /-- The type of the fibre over `s` is the Harder–Narasimhan type of the pullback to the fibre. -/
 theorem fiberHNType_def (E : FinitelyPresentedSheaf X) (s : S) :
     fiberHNType f E s =
       letI := f.fiberOverSpecResidueField s
+      haveI := Scheme.IsCurveOver.isNoetherian (S.residueField s) (f.fiber s)
       hnType (S.residueField s) ((pullback (f.fiberι s)).obj E) :=
   (rfl)
 
@@ -100,14 +102,30 @@ theorem fiberHNType_def (E : FinitelyPresentedSheaf X) (s : S) :
 theorem fiberHNType_congr {E F : FinitelyPresentedSheaf X} (e : E ≅ F) (s : S) :
     fiberHNType f E s = fiberHNType f F s := by
   let _ := f.fiberOverSpecResidueField s
+  have := Scheme.IsCurveOver.isNoetherian (S.residueField s) (f.fiber s)
   rw [fiberHNType_def, fiberHNType_def, hnType_congr _ ((pullback (f.fiberι s)).mapIso e)]
 
 /-- The total class of the type of a fibre is the class of the restriction to the fibre. -/
+@[simp]
 theorem total_fiberHNType (E : FinitelyPresentedSheaf X) (s : S) :
     (fiberHNType f E s).total =
       letI := f.fiberOverSpecResidueField s
       curveSheafClass (S.residueField s) ((pullback (f.fiberι s)).obj E) := by
   rw [fiberHNType_def, total_hnType]
+
+/-- The polygon of the type of a fibre ends at the point given by the rank and the degree of the
+restriction to the fibre. -/
+@[simp]
+theorem polygon_fiberHNType_genericRank (E : FinitelyPresentedSheaf X) (s : S) :
+    (fiberHNType f E s).polygon
+        ((Scheme.Modules.pullback (f.fiberι s)).obj ((toModules X).obj E)).genericRank =
+      letI := f.fiberOverSpecResidueField s
+      ((Scheme.Modules.pullback (f.fiberι s)).obj ((toModules X).obj E)).eulerDegree
+        (S.residueField s) := by
+  let _ := f.fiberOverSpecResidueField s
+  have := Scheme.IsCurveOver.isNoetherian (S.residueField s) (f.fiber s)
+  simpa only [fiberHNType_def, toModules_obj_pullback_obj] using
+    polygon_hnType_genericRank (S.residueField s) ((pullback (f.fiberι s)).obj E)
 
 /-- **Rank and degree are locally constant in a flat family.** Let `f : X ⟶ S` be proper and flat
 over a locally Noetherian scheme, with curves over the residue fields as fibres. If the coherent
@@ -125,6 +143,18 @@ theorem isLocallyConstant_total_fiberHNType [IsLocallyNoetherian S] [IsProper f]
   simpa only [total_fiberHNType, curveSheafClass_def, toModules_obj_pullback_obj] using
     f.isLocallyConstant_curveSheafClass_fiber ((toModules X).obj E) hE
 
+variable {f} in
+/-- All fibres of a flat family over a connected locally Noetherian scheme have the same rank and
+degree. -/
+theorem curveSheafClass_pullback_fiberι_eq [IsLocallyNoetherian S] [PreconnectedSpace S]
+    [IsProper f] [Flat f] {E : FinitelyPresentedSheaf X}
+    (hE : ((toModules X).obj E).IsFlatOver f) (s t : S) :
+    letI := fun s ↦ f.fiberOverSpecResidueField s
+    curveSheafClass (S.residueField s) ((pullback (f.fiberι s)).obj E) =
+      curveSheafClass (S.residueField t) ((pullback (f.fiberι t)).obj E) := by
+  rw [← total_fiberHNType, ← total_fiberHNType]
+  exact (isLocallyConstant_total_fiberHNType f hE).apply_eq_of_preconnectedSpace s t
+
 end FiberType
 
 /-! ### Specialization over a Dedekind domain -/
@@ -132,23 +162,10 @@ end FiberType
 section Specialization
 
 variable {R : Type u} [CommRing R] [IsDedekindDomain R]
-  {X : Scheme.{u}} [IsLocallyNoetherian X] (f : X ⟶ Spec (.of R)) [IsProper f] [Flat f]
+  {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) [IsProper f] [Flat f]
   [∀ s, letI := f.fiberOverSpecResidueField s
     (f.fiber s).IsCurveOver ((Spec (.of R)).residueField s)]
 
-omit [IsLocallyNoetherian X] in
-variable {f} in
-/-- All fibres of a flat family over a Dedekind domain have the same class. -/
-private lemma curveSheafClass_pullback_fiberι_eq {E : FinitelyPresentedSheaf X}
-    (hE : ((toModules X).obj E).IsFlatOver f) (s t : Spec (.of R)) :
-    letI := fun s ↦ f.fiberOverSpecResidueField s
-    curveSheafClass ((Spec (.of R)).residueField s) ((pullback (f.fiberι s)).obj E) =
-      curveSheafClass ((Spec (.of R)).residueField t) ((pullback (f.fiberι t)).obj E) := by
-  have := LocallyOfFiniteType.isLocallyNoetherian f
-  rw [← total_fiberHNType, ← total_fiberHNType]
-  exact (isLocallyConstant_total_fiberHNType f hE).apply_eq_of_preconnectedSpace s t
-
-omit [IsLocallyNoetherian X] in
 /-- **Specialization of quotients.** Let `X` be a proper flat family of curves over a Dedekind
 domain `R` and `E` a coherent sheaf on `X`. For every coherent quotient `Q` of the generic fibre of
 `E` and every point `s`, the fibre `E_s` has a coherent quotient of the same rank and degree as `Q`.
@@ -176,7 +193,6 @@ theorem exists_epi_pullback_fiberι_curveSheafClass_eq (E : FinitelyPresentedShe
 
 variable {f} {E : FinitelyPresentedSheaf X} (hE : ((toModules X).obj E).IsFlatOver f)
 
-omit [IsLocallyNoetherian X] in
 include hE in
 /-- **Specialization of subsheaves.** Let `X` be a proper flat family of curves over a Dedekind
 domain `R` and `E` a coherent sheaf on `X` which is flat over the base. For every coherent subsheaf
@@ -209,6 +225,7 @@ theorem forall_le_slope_fiberHNType_genericPoint (s : Spec (.of R)) {t : WithTop
     (h : ∀ c ∈ (fiberHNType f E s).classes, t ≤ c.slope) :
     ∀ c ∈ (fiberHNType f E (genericPoint (Spec (.of R)))).classes, t ≤ c.slope := by
   let _ := fun s ↦ f.fiberOverSpecResidueField s
+  have := LocallyOfFiniteType.isLocallyNoetherian f
   rw [fiberHNType_def, forall_le_slope_hnType_iff] at h ⊢
   intro Q q _ hQ
   obtain ⟨Q₀, p, _, hp⟩ := exists_epi_pullback_fiberι_curveSheafClass_eq f E q s
@@ -225,6 +242,7 @@ fibre over every slope is at most that of the fibre over any point `s`. -/
 theorem excess_fiberHNType_genericPoint_le (s : Spec (.of R)) :
     (fiberHNType f E (genericPoint (Spec (.of R)))).excess ≤ (fiberHNType f E s).excess := by
   let _ := fun s ↦ f.fiberOverSpecResidueField s
+  have := LocallyOfFiniteType.isLocallyNoetherian f
   intro t
   have key (s : Spec (.of R)) := isGreatest_excess_hnType ((Spec (.of R)).residueField s)
     ((pullback (f.fiberι s)).obj E) t
@@ -246,7 +264,6 @@ theorem polygon_fiberHNType_genericPoint_le (s : Spec (.of R)) :
     ((isLocallyConstant_total_fiberHNType f hE).apply_eq_of_preconnectedSpace _ s))).2
     (excess_fiberHNType_genericPoint_le hE s)
 
-omit [IsLocallyNoetherian X] in
 include hE in
 /-- **Semistability generizes.** In a flat family `E` of coherent sheaves on a proper flat family of
 curves over a Dedekind domain `R`, the generic fibre of `E` is semistable if the fibre over some

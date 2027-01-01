@@ -71,7 +71,7 @@ variable {U X : Scheme.{u}} (j : U ⟶ X)
 for instance a quasi-compact open immersion or the embedding of a generic fibre, let `G` be a
 quasi-coherent `𝒪_X`-module and `q : j^* G ⟶ Q` a quasi-coherent quotient. Then `q` is the pullback
 of a quasi-coherent quotient `p : G ⟶ Q'`: there is an isomorphism `j^* Q' ≅ Q` carrying `j^* p` to
-`q`. The module `Q'` is the image of `G ⟶ j_* Q`, so it is a submodule of `j_* Q`. -/
+`q`. Moreover `Q'` embeds into `j_* Q`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_epi_pullback_iso_mono_pushforward
     [Mono j] [Flat j] [QuasiCompact j] {G : X.Modules} [G.IsQuasicoherent] {Q : U.Modules}
     [Q.IsQuasicoherent] (q : (Scheme.Modules.pullback j).obj G ⟶ Q) [Epi q] :

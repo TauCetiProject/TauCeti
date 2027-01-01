@@ -165,11 +165,12 @@ theorem isIso_pushforwardBaseChange_app_of_isAffineHom (H : IsPullback g' f' f g
         (.inl (i.val.2.property.preimage f)))
 
 /-- For a flat quasi-compact monomorphism `f`, for instance the embedding of a generic fibre, the
-counit `f^* f_* M ⟶ M` is an isomorphism at every quasi-coherent `M`. This is flat base change along
-the cartesian square of `f` with itself, whose other two sides are identities. -/
+counit `f^* f_* M ⟶ M` is an isomorphism at every quasi-coherent `M`. -/
 theorem isIso_pullbackPushforwardAdjunction_counit_app_of_mono (f : X ⟶ S) [Mono f] [Flat f]
     [QuasiCompact f] (M : X.Modules) [M.IsQuasicoherent] :
     IsIso ((pullbackPushforwardAdjunction f).counit.app M) := by
+  -- This is flat base change along the cartesian square of `f` with itself, whose other two sides
+  -- are identities.
   have H : IsPullback (𝟙 X) (𝟙 X) f f := IsKernelPair.id_of_mono f
   have := isIso_pushforwardBaseChange_app H M
   have := (pullbackPushforwardAdjunction (𝟙 X)).isEquivalence_right_of_isEquivalence_left

@@ -161,6 +161,8 @@ theorem eventually_free_stalk_and_finrank_stalk_eq (M : X.Modules) [M.IsFinitePr
       Module.finrank (X.presheaf.stalk y) (M.presheaf.stalk y) =
         Module.finrank (X.presheaf.stalk x) (M.presheaf.stalk x) := by
   obtain ⟨U, hxU, hU⟩ := (M.exists_isFiniteLocallyFree_restrict_iff_free_stalk x).2 ‹_›
+  -- `U.ι y` is by definition the point `y` of `X` (`Scheme.Opens.ι_apply`). The stalks at the two
+  -- are identified here and at the end of the proof.
   have hfree (y : U) : Module.Free (X.presheaf.stalk (U.ι y)) (M.presheaf.stalk (U.ι y)) :=
     (M.exists_isFiniteLocallyFree_restrict_iff_free_stalk (U.ι y)).1 ⟨U, y.property, hU⟩
   let E : FiniteLocallyFreeSheaf U.toScheme := ⟨(pullback U.ι).obj M,

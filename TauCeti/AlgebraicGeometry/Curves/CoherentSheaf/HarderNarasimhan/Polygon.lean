@@ -85,7 +85,7 @@ private lemma excessHom_nonneg_of_le_slope {t : ℚ} (h : t ≤ slope k F) :
     exact ((isNonzeroEffective_curveSheafClass_iff k).2 hF).coe_le_slope_iff.1 h
 
 /-- A subsheaf `G` of a semistable sheaf `F` has `deg G - t rk G` at most the positive part of
-`deg F - t rk F`: if `t ≤ μ(F)`, then `t` is at most the slope of `F / G`. -/
+`deg F - t rk F`. -/
 private lemma excessHom_le_max_of_isSemistable (hF : IsSemistable k F) (t : ℚ) (i : G ⟶ F)
     [Mono i] : excessHom k t (AbelianK0.of G) ≤ max (excessHom k t (AbelianK0.of F)) 0 := by
   rw [le_max_iff, or_iff_not_imp_right, not_le]
@@ -96,6 +96,7 @@ private lemma excessHom_le_max_of_isSemistable (hF : IsSemistable k F) (t : ℚ)
     rw [excessHom_of, sub_pos] at h
     rw [slope_def]
     exact ((isNonzeroEffective_curveSheafClass_iff k).2 hG).coe_le_slope_iff.2 h.le
+  -- Since `t ≤ μ(F)`, it is at most the slope of `F / G`.
   rw [AbelianK0.of_eq_add_of_cokernel i, map_add, le_add_iff_nonneg_right]
   by_cases hQ : IsZero (cokernel i)
   · rw [AbelianK0.of_eq_zero_of_isZero hQ, map_zero]

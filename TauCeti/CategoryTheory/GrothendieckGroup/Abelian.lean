@@ -232,13 +232,13 @@ end KernelCokernel
 
 /-- Let `l` be a homomorphism from abelian `K₀` to an ordered additive monoid. In a short exact
 sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, if `l` is at most `a` on the classes of the subobjects of `X₁` and
-at most `b` on those of `X₃`, it is at most `a + b` on those of `X₂`: a subobject `Y` of `X₂` is an
-extension of its image in `X₃` by `Y ∩ X₁`. -/
+at most `b` on those of `X₃`, it is at most `a + b` on those of `X₂`. -/
 theorem map_of_le_add_of_mono {G : Type*} [AddCommMonoid G] [Preorder G] [IsOrderedAddMonoid G]
     (l : AbelianK0 C →+ G) {S : ShortComplex C} (hS : S.ShortExact) {a b : G}
     (ha : ∀ ⦃Y : C⦄ (f : Y ⟶ S.X₁) [Mono f], l (of Y) ≤ a)
     (hb : ∀ ⦃Y : C⦄ (f : Y ⟶ S.X₃) [Mono f], l (of Y) ≤ b) {Y : C} (f : Y ⟶ S.X₂) [Mono f] :
     l (of Y) ≤ a + b := by
+  -- `Y` is an extension of its image in `X₃` by `Y ∩ X₁`.
   have := hS.mono_f
   let i : kernel (f ≫ S.g) ⟶ S.X₁ := hS.exact.lift (kernel.ι (f ≫ S.g) ≫ f) (by simp)
   have : Mono i := mono_of_mono_fac (hS.exact.lift_f _ _)

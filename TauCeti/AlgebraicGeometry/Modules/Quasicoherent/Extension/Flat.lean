@@ -9,36 +9,38 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
-import Mathlib.RingTheory.Flat.TorsionFree
+public import TauCeti.RingTheory.PruferDomain.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.Fibers.Stalk
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Basic
+import TauCeti.RingTheory.PruferDomain.Flat
 
 /-!
 # Flat extension of quotients from the generic fibre
 
-Let `R` be a Dedekind domain, let `f : X ⟶ Spec R` be a morphism with `X` locally Noetherian, and
-let `G` be a finitely presented `𝒪_X`-module. Every quasi-coherent quotient `Q` of the restriction
-of `G` to the generic fibre of `f` extends to a finitely presented quotient `G₀` of `G` which is
-flat over `R` (`AlgebraicGeometry.Scheme.Modules.exists_epi_isFlatOver_pullback_fiberι_iso`).
+Let `R` be a Prüfer domain, for instance a Dedekind domain or a valuation ring. Let `f : X ⟶ Spec R`
+be a morphism with `X` locally Noetherian, and let `G` be a finitely presented `𝒪_X`-module. Every
+quasi-coherent quotient `Q` of the restriction of `G` to the generic fibre of `f` extends to a
+finitely presented quotient `G₀` of `G` which is flat over `R`
+(`AlgebraicGeometry.Scheme.Modules.exists_epi_isFlatOver_pullback_fiberι_iso`).
 
 Let `j : X_η ⟶ X` be the embedding of the generic fibre. Then `G₀` is the image of `G ⟶ j_* Q`. It
 restricts to `Q` because `j` is a flat quasi-compact monomorphism; it need not be an open immersion.
 It is flat because it is a submodule of `j_* Q`: nonzero elements of `R` act invertibly on `j_* Q`,
-so `G₀` is torsion-free over `R`. Both steps hold for every flat quasi-compact monomorphism `j` into
-`X` with image in the generic fibre, and are stated in that generality.
+so `G₀` is torsion-free over `R`, and torsion-free modules over a Prüfer domain are flat. Both
+steps hold for every flat quasi-compact monomorphism `j` into `X` with image in the generic fibre,
+and are stated in that generality.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.isFlatOver_of_mono_pushforward`: over a Dedekind domain,
+* `AlgebraicGeometry.Scheme.Modules.isFlatOver_of_mono_pushforward`: over a Prüfer domain,
   submodules of a module pushed forward from the generic fibre are flat.
 * `AlgebraicGeometry.Scheme.Modules.exists_epi_isFlatOver_pullback_iso`: extension of quotients
-  along a flat quasi-compact monomorphism with image over the generic point of a Dedekind domain.
+  along a flat quasi-compact monomorphism with image over the generic point of a Prüfer domain.
 * `AlgebraicGeometry.Scheme.Modules.exists_epi_isFlatOver_pullback_fiberι_iso`: extension of
   quotients from the generic fibre.
 
@@ -75,17 +77,20 @@ private lemma Modules.eq_zero_of_appLE_smul_eq_zero [IsDomain R] {f : X ⟶ Spec
   have h' := congrArg (i.app V) h
   rw [Hom.app_smul, map_zero, TauCeti.AlgebraicGeometry.pushforward_obj_smul] at h'
   rw [map_zero]
+  -- The sections of `j_* Q` over `V` are by definition those of `Q` over `j ⁻¹ᵁ V`. The unit
+  -- acts on the latter.
   exact (hu.smul_eq_zero (M := Γ(Q, j ⁻¹ᵁ V))).1 h'
 
-/-- **Flatness of submodules of a pushforward from the generic fibre.** Let `R` be a Dedekind domain
+/-- **Flatness of submodules of a pushforward from the generic fibre.** Let `R` be a Prüfer domain
 and `f : X ⟶ Spec R` a morphism. If `j : U ⟶ X` maps `U` into the fibre over the generic point, then
 every submodule of `j_* Q` is flat over `R`, for every `𝒪_U`-module `Q`. -/
-theorem Modules.isFlatOver_of_mono_pushforward [IsDedekindDomain R] {f : X ⟶ Spec (.of R)}
-    {j : U ⟶ X} (hj : ∀ u, f (j u) = genericPoint (Spec (.of R))) {Q : U.Modules} {N : X.Modules}
-    (i : N ⟶ (pushforward j).obj Q) [Mono i] : N.IsFlatOver f := by
+theorem Modules.isFlatOver_of_mono_pushforward [IsDomain R] [TauCeti.IsPruferDomain R]
+    {f : X ⟶ Spec (.of R)} {j : U ⟶ X} (hj : ∀ u, f (j u) = genericPoint (Spec (.of R)))
+    {Q : U.Modules} {N : X.Modules} (i : N ⟶ (pushforward j).obj Q) [Mono i] : N.IsFlatOver f := by
+  -- With this instance the structure morphism `X ↘ Spec R` is `f` by definition.
   let : X.Over (Spec (.of R)) := ⟨f⟩
   refine (isFlatOver_over_iff R N).2 fun x ↦ ?_
-  rw [IsDedekindDomain.flat_iff_torsion_eq_bot, ← Submodule.isTorsionFree_iff_torsion_eq_bot]
+  suffices Module.IsTorsionFree R (N.presheaf.stalk x) from TauCeti.flat_of_isPruferDomain
   refine .of_smul_eq_zero fun r a h ↦ or_iff_not_imp_left.2 fun hr ↦ ?_
   obtain ⟨W, hxW, m, rfl⟩ := N.presheaf.exists_germ_eq a
   let y : W := ⟨x, hxW⟩
@@ -108,14 +113,14 @@ theorem Modules.isFlatOver_of_mono_pushforward [IsDedekindDomain R] {f : X ⟶ S
   rw [map_zero, Modules.map_smul, hres] at e
   rw [← N.presheaf.germ_res_apply k x hxV, eq_zero_of_appLE_smul_eq_zero hj i hr e, map_zero]
 
-/-- **Flat extension of quotients.** Let `R` be a Dedekind domain, `f : X ⟶ Spec R` a morphism with
+/-- **Flat extension of quotients.** Let `R` be a Prüfer domain, `f : X ⟶ Spec R` a morphism with
 `X` locally Noetherian, and `j : U ⟶ X` a flat quasi-compact monomorphism, for instance an open
 immersion, with image in the fibre over the generic point. For a finitely presented `𝒪_X`-module
 `G`, every quasi-coherent quotient `q : j^* G ⟶ Q` is the pullback of a finitely presented quotient
 `p : G ⟶ G₀` which is flat over `R`: there is an isomorphism `j^* G₀ ≅ Q` carrying `j^* p` to `q`.
 -/
-theorem Modules.exists_epi_isFlatOver_pullback_iso [IsDedekindDomain R] [IsLocallyNoetherian X]
-    {f : X ⟶ Spec (.of R)} {j : U ⟶ X} [Mono j] [Flat j] [QuasiCompact j]
+theorem Modules.exists_epi_isFlatOver_pullback_iso [IsDomain R] [TauCeti.IsPruferDomain R]
+    [IsLocallyNoetherian X] {f : X ⟶ Spec (.of R)} {j : U ⟶ X} [Mono j] [Flat j] [QuasiCompact j]
     (hj : ∀ u, f (j u) = genericPoint (Spec (.of R))) {G : X.Modules} [G.IsFinitePresentation]
     {Q : U.Modules} [Q.IsQuasicoherent] (q : (pullback j).obj G ⟶ Q) [Epi q] :
     ∃ (G₀ : X.Modules) (_ : G₀.IsFinitePresentation) (p : G ⟶ G₀) (_ : Epi p)
@@ -124,12 +129,12 @@ theorem Modules.exists_epi_isFlatOver_pullback_iso [IsDedekindDomain R] [IsLocal
   exact ⟨G₀, isFinitePresentation_of_epi p, p, inferInstance, e,
     isFlatOver_of_mono_pushforward hj i, he⟩
 
-/-- **Flat extension of quotients of the generic fibre.** Let `R` be a Dedekind domain and
+/-- **Flat extension of quotients of the generic fibre.** Let `R` be a Prüfer domain and
 `f : X ⟶ Spec R` a morphism with `X` locally Noetherian. For a finitely presented `𝒪_X`-module `G`,
 every quasi-coherent quotient `q : G_η ⟶ Q` of the restriction of `G` to the generic fibre is the
 restriction of a finitely presented quotient `p : G ⟶ G₀` which is flat over `R`: there is an
 isomorphism `(G₀)_η ≅ Q` carrying the restriction of `p` to `q`. -/
-theorem Modules.exists_epi_isFlatOver_pullback_fiberι_iso [IsDedekindDomain R]
+theorem Modules.exists_epi_isFlatOver_pullback_fiberι_iso [IsDomain R] [TauCeti.IsPruferDomain R]
     [IsLocallyNoetherian X] (f : X ⟶ Spec (.of R))
     {G : X.Modules} [G.IsFinitePresentation]
     {Q : (f.fiber (genericPoint (Spec (.of R)))).Modules} [Q.IsQuasicoherent]
