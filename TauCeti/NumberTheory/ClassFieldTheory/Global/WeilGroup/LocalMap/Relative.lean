@@ -159,10 +159,11 @@ theorem exists_eq_conj_relativeLocalWeilMap (h : IsLocalWeilMap κ φ)
       (relativeGlobalWeilExtension K L).inl c * relativeLocalWeilMap K L v w (e g) *
         ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
   obtain ⟨ψ, hψ, hinl⟩ := isLocalWeilMap_iff_exists.1 h
-  obtain ⟨c, hc⟩ := ClassFieldTheory.exists_eq_conj_relativeLocalWeilMap K L v w
-    (ψ.comp (e : _ ≃* _).symm.toMonoidHom) fun b ↦ by
-      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, e.coe_symm, e.symm.coe_toMulEquiv,
-        e.symm.map_inl, hinl]
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
+    isKerConj_relativeLocalWeilMap_of_forall_apply_inl_eq K L v w
+      (ψ.comp (e : _ ≃* _).symm.toMonoidHom) fun b ↦ by
+        rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, e.coe_symm, e.symm.coe_toMulEquiv,
+          e.symm.map_inl, hinl]
   refine ⟨c, fun g ↦ ?_⟩
   rw [← hc, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← e.coe_toMulEquiv,
     MulEquiv.symm_apply_apply, hψ]
