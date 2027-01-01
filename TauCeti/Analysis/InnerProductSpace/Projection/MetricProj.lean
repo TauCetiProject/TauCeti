@@ -68,6 +68,8 @@ computes it onto a closed ball and onto a subspace with an orthogonal projection
   In set form this is `TauCeti.nearestPoints_eq_singleton_metricProj`. One direction,
   `TauCeti.metricProj_eq_of_forall_inner_sub_sub_nonpos`, holds for every set, neither complete
   nor convex.
+* `TauCeti.metricProj_add_of_forall_add_mem`: the metric projection onto a nonempty complete convex
+  set commutes with the translations preserving the set.
 * `TauCeti.isMinOn_norm_sub_iff_metricProj_eq`: the metric projection is the unique minimizer
   of the distance to `x`, and `TauCeti.isMinOn_norm_sq_div_two_add_inner_iff`: the metric
   projection of `-w` is the unique minimizer of `y ↦ ‖y‖ ^ 2 / 2 + ⟪w, y⟫`.
@@ -238,6 +240,17 @@ theorem eq_metricProj_of_norm_sub_eq_infDist (hc : IsComplete K) (hK : Convex �
     (hy : y ∈ K) (h : ‖x - y‖ = infDist x K) : y = metricProj K x :=
   ((metricProj_eq_iff ⟨y, hy⟩ hc hK).2
     ⟨hy, inner_sub_sub_nonpos_of_norm_sub_eq_infDist hK hy h⟩).symm
+
+/-- **The metric projection commutes with the translations preserving the set.** If the translations
+by `v` and `-v` map a nonempty complete convex set `K` into itself, then
+`metricProj K (x + v) = metricProj K x + v`. -/
+theorem metricProj_add_of_forall_add_mem (hne : K.Nonempty) (hc : IsComplete K) (hK : Convex ℝ K)
+    {v : E} (hv : ∀ y ∈ K, y + v ∈ K) (hv' : ∀ y ∈ K, y - v ∈ K) (x : E) :
+    metricProj K (x + v) = metricProj K x + v := by
+  refine metricProj_eq_of_forall_inner_sub_sub_nonpos
+    (hv _ (metricProj_mem hne hc hK x)) fun z hz ↦ ?_
+  rw [add_sub_add_right_eq_sub, sub_add_eq_sub_sub_swap]
+  exact inner_sub_metricProj_sub_metricProj_nonpos hc hK x (hv' z hz)
 
 /-- For a nonempty complete convex set the set of nearest points consists of the metric
 projection alone. -/

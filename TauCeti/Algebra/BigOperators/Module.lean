@@ -37,6 +37,8 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `Finset.sum_range_one_sub_div_smul_sub`: summation by parts with the Cesàro weights `1 - t / n`.
 * `Finset.sum_range_add_one_nsmul_sub_add_two`: summation by parts for the differences
   `f i - f (i + 2)` with the weights `i + 1`.
+* `Finset.sum_range_smul_add_one_sub_smul`: summation by parts around a cycle, without boundary
+  terms.
 * `TauCeti.sum_smul_sub_sum_smul`: weights summing to one centre points at their weighted mean,
   `∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`.
 * `TauCeti.sum_smul_sub_eq_sum_erase`: for weights summing to one, the weighted sum minus a point
@@ -128,6 +130,17 @@ theorem sum_range_add_one_nsmul_sub_add_two {M : Type*} [AddCommGroup M] (f : �
   | succ n ih =>
     rw [sum_range_succ, ih, sum_range_succ]
     module
+
+/-- **Summation by parts around a cycle.** If `a n • v n = a 0 • v 0`, then the sum of the
+differences `a (j + 1) • v (j + 1) - b j • v j` over the edges `j → j + 1`, `j < n`, is the sum of
+`(a j - b j) • v j` over the vertices. -/
+theorem sum_range_smul_add_one_sub_smul {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (a b : ℕ → R) (v : ℕ → M) {n : ℕ} (h : a n • v n = a 0 • v 0) :
+    ∑ j ∈ range n, (a (j + 1) • v (j + 1) - b j • v j) = ∑ j ∈ range n, (a j - b j) • v j := by
+  have hsum := sum_range_sub (fun j ↦ a j • v j) n
+  rw [h, sub_self] at hsum
+  rw [← sub_eq_zero, ← sum_sub_distrib, ← hsum]
+  exact sum_congr rfl fun j _ ↦ by rw [sub_smul]; abel
 
 end Finset
 

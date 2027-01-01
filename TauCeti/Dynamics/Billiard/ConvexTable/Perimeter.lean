@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.PeriodicConfiguration
 public import TauCeti.Dynamics.Billiard.PeriodicPolygon
+import TauCeti.Algebra.BigOperators.Module
 import TauCeti.Data.ZMod.FinEquiv
 
 /-!
@@ -144,25 +145,17 @@ theorem hasFDerivAt_configurationPerimeter_comp {E : Type*} [NormedAddCommGroup 
   have h := HasFDerivAt.fun_sum (u := Finset.range q) fun j _ =>
     T.hasFDerivAt_chordLength_comp (hS j) (hS (j + 1)) (T.apply_ne_of_mem_Ioo (hgap j))
   refine h.congr_fderiv ?_
-  let g : ℕ → StrongDual ℝ E := fun j =>
-    ⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫ • S' j
-  have h₃ : g q = g 0 := by
+  have hw : ⟪deriv T (S x q), T.chordDir (S x (q - 1)) (S x q)⟫ • S' q =
+      ⟪deriv T (S x 0), T.chordDir (S x (0 - 1)) (S x 0)⟫ • S' 0 := by
     have hd := T.chordDir_add_natCast_of_mem_quasiPeriodicSequences hper (0 - 1) 0
     have hτ := T.deriv_add_natCast_of_mem_quasiPeriodicSequences hper 0
     rw [zero_add, sub_add_eq_add_sub, zero_add] at hd
     rw [zero_add] at hτ
-    simp only [g, Nat.cast_zero]
     rw [hd, hτ, hS']
-  have h₄ : ∑ j ∈ Finset.range q, g (j + 1) = ∑ j ∈ Finset.range q, g j := by
-    rw [← sub_eq_zero, ← Finset.sum_sub_distrib, Finset.sum_range_sub, h₃, sub_self]
-  have h₅ (j : ℕ) : g (j + 1) =
-      ⟪deriv T (S x (j + 1)), T.chordDir (S x j) (S x (j + 1))⟫ • S' (j + 1) := by
-    simp only [g]
-    push_cast
-    rw [add_sub_cancel_right]
-  rw [Finset.sum_sub_distrib, ← Finset.sum_congr rfl fun j _ => h₅ j, h₄,
-    ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun j _ => (sub_smul _ _ _).symm
+  simpa using Finset.sum_range_smul_add_one_sub_smul
+    (fun j : ℕ => ⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫)
+    (fun j : ℕ => ⟪deriv T (S x j), T.chordDir (S x j) (S x (j + 1))⟫)
+    (fun j : ℕ => S' j) (by simpa using hw)
 
 section Coordinates
 

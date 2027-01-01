@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Algebra.Affine
 public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Data.Int.ModEq
 import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.Algebra.AddConstMap
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # Configurations of type `(p, q)`
@@ -40,8 +43,10 @@ The shift of the index by `m` and the translation by `n ℓ` combine into
 (`TauCeti.configurationShift_natCast_zero_eq_configurationShift_zero_natCast`). For coprime `p` and
 `q` an element `(m, n)` fixes a sequence only if it is a multiple of `(q, -p)`
 (`TauCeti.configurationShift_eq_self_iff`), so the quotient of `ℤ × ℤ` by these multiples acts
-freely. The possibly degenerate configurations, the points of `cl D_{p,q}`, whose first vertex lies
-in `[0, ℓ]` form a compact set
+freely. The possibly degenerate configurations, the points of `cl D_{p,q}`, form a convex set
+(`TauCeti.convex_closedBirkhoffConfigurations`), and a vertex can be moved between its neighbours
+without leaving it (`TauCeti.add_smul_vertexIndicator_mem_closedBirkhoffConfigurations`). Those
+whose first vertex lies in `[0, ℓ]` form a compact set
 (`TauCeti.isCompact_closedBirkhoffConfigurations_inter`), and every sequence has a translate with
 first vertex there (`TauCeti.exists_configurationShift_zero_mem_Icc`).
 
@@ -198,6 +203,19 @@ theorem isClosed_closedBirkhoffConfigurations :
       (isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop) (by fun_prop))
   exact h₁.inter h₂
 
+/-- `cl D_{p,q}` is convex. -/
+theorem convex_closedBirkhoffConfigurations :
+    Convex ℝ (closedBirkhoffConfigurations ℓ p q) := by
+  intro s hs s' hs' a b ha hb hab
+  refine ⟨fun j => ?_, fun j => ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hs.1 j, hs'.1 j]
+    linear_combination (p * ℓ) * hab
+  · have h₁ := hs.2 j
+    have h₂ := hs'.2 j
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    obtain rfl : b = 1 - a := by linarith
+    constructor <;> nlinarith [h₁.1, h₁.2, h₂.1, h₂.2]
+
 /-- Moving a point of `cl D_{p,q}` towards a point of `D_{p,q}` enters `D_{p,q}` at once. -/
 theorem lineMap_mem_birkhoffConfigurations {s' : ℤ → ℝ}
     (hs : s ∈ closedBirkhoffConfigurations ℓ p q) (hs' : s' ∈ birkhoffConfigurations ℓ p q)
@@ -212,6 +230,57 @@ theorem lineMap_mem_birkhoffConfigurations {s' : ℤ → ℝ}
     have h₂ := hs'.2 j
     rw [h, h]
     constructor <;> nlinarith [h₁.1, h₁.2, h₂.1, h₂.2, ht.1, ht.2]
+
+/-- The direction in the space of sequences which moves the vertices `s j` with `j ≡ i` modulo `q`
+at unit speed and fixes all others. -/
+def vertexIndicator (q : ℕ) (i : ℤ) : ℤ → ℝ := fun j => if (q : ℤ) ∣ j - i then 1 else 0
+
+theorem vertexIndicator_apply (q : ℕ) (i j : ℤ) :
+    vertexIndicator q i j = if (q : ℤ) ∣ j - i then 1 else 0 :=
+  (rfl)
+
+theorem periodic_vertexIndicator (q : ℕ) (i : ℤ) :
+    Function.Periodic (vertexIndicator q i) (q : ℤ) :=
+  fun j => by simp [vertexIndicator_apply, add_sub_right_comm j (q : ℤ) i]
+
+/-- Moving the `i`-th vertex, and with it the vertices `s j` with `j ≡ i` modulo `q`, between its
+neighbours keeps a configuration in `cl D_{p,q}`. -/
+theorem add_smul_vertexIndicator_mem_closedBirkhoffConfigurations
+    (hs : s ∈ closedBirkhoffConfigurations ℓ p q) {i : ℤ} {t : ℝ}
+    (h₁ : s i + t ∈ Icc (s (i - 1)) (s (i - 1) + ℓ))
+    (h₂ : s (i + 1) ∈ Icc (s i + t) (s i + t + ℓ)) :
+    s + t • vertexIndicator q i ∈ closedBirkhoffConfigurations ℓ p q := by
+  obtain ⟨hper, hgap⟩ := mem_closedBirkhoffConfigurations.1 hs
+  have hmul (j a : ℤ) : s (j + q * a) = s j + a * (p * ℓ) := by
+    rw [mul_comm, apply_add_mul_of_mem_quasiPeriodicSequences hper]
+  refine mem_closedBirkhoffConfigurations.2
+    ⟨mem_quasiPeriodicSequences.2 fun j => ?_, fun j => ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, periodic_vertexIndicator q i j,
+      mem_quasiPeriodicSequences.1 hper j]
+    ring
+  have hj₀ := hgap j
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, vertexIndicator_apply]
+  by_cases hj : (q : ℤ) ∣ j - i <;> by_cases hj₁ : (q : ℤ) ∣ j + 1 - i
+  · -- Both vertices move, so the gap does not change.
+    simp only [ite_eq_left hj, ite_eq_left hj₁, mul_one]
+    constructor <;> linarith [hj₀.1, hj₀.2]
+  · -- The vertex `j` moves and the next one does not.
+    obtain ⟨a, ha⟩ := hj
+    obtain rfl : j = i + q * a := by linarith
+    have h := hmul (i + 1) a
+    rw [add_right_comm] at h
+    simp only [add_sub_cancel_left, dvd_mul_right, ite_true, ite_eq_right hj₁, h, hmul i a, mul_one,
+      mul_zero, add_zero]
+    constructor <;> linarith [h₂.1, h₂.2]
+  · -- The vertex `j + 1` moves and the previous one does not.
+    have hj' := hj₁
+    obtain ⟨a, ha⟩ := hj₁
+    obtain rfl : j = i - 1 + q * a := by linarith
+    have h := hmul i a
+    rw [show i + q * a = i - 1 + q * a + 1 by ring] at h
+    simp only [ite_eq_right hj, ite_eq_left hj', h, hmul (i - 1) a, mul_one, mul_zero, add_zero]
+    constructor <;> linarith [h₁.1, h₁.2]
+  · simpa only [ite_eq_right hj, ite_eq_right hj₁, mul_zero, add_zero] using hj₀
 
 /-- **`cl D_{p,q}` is the closure of `D_{p,q}`**, for `0 < p < q`. -/
 theorem closure_birkhoffConfigurations (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) :
@@ -402,19 +471,23 @@ theorem mul_add_mul_eq_zero_of_configurationShift_eq_self (hℓ : ℓ ≠ 0)
     linarith
   exact_mod_cast h₃
 
+/-- For `p` and `q` coprime, shifting the index by `m` and translating by `n ℓ` fixes every sequence
+with `s (j + q) = s j + p ℓ` if `m p + n q = 0`. -/
+theorem configurationShift_eq_self_of_mul_add_mul_eq_zero (hpq : p.Coprime q)
+    (hs : s ∈ quasiPeriodicSequences ℓ p q) {m n : ℤ} (h : m * p + n * q = 0) :
+    configurationShift ℓ m n s = s := by
+  obtain ⟨a, rfl, rfl⟩ := (Nat.isCoprime_iff_coprime.2 hpq).mul_add_mul_eq_zero_iff.1 h
+  exact configurationShift_mul_neg_mul hs a
+
 /-- For `p` and `q` coprime, a shift by `m` and translation by `n ℓ` fixes a sequence with
 `s (j + q) = s j + p ℓ` exactly when `(m, n)` is a multiple of `(q, -p)`: the group generated by the
 shift and the translation, subject to `σ^q = d^p`, acts freely. -/
-theorem configurationShift_eq_self_iff (hℓ : ℓ ≠ 0) (hq : 0 < q) (hpq : p.Coprime q)
+theorem configurationShift_eq_self_iff (hℓ : ℓ ≠ 0) (hpq : p.Coprime q)
     (hs : s ∈ quasiPeriodicSequences ℓ p q) {m n : ℤ} :
     configurationShift ℓ m n s = s ↔ ∃ a : ℤ, m = a * q ∧ n = -(a * p) := by
   constructor
-  · intro h
-    have h₀ := mul_add_mul_eq_zero_of_configurationShift_eq_self hℓ hs h
-    obtain ⟨a, rfl⟩ : (q : ℤ) ∣ m :=
-      IsCoprime.dvd_of_dvd_mul_right (Nat.isCoprime_iff_coprime.2 hpq.symm) ⟨-n, by linarith⟩
-    have hq' : (q : ℤ) ≠ 0 := by exact_mod_cast hq.ne'
-    exact ⟨a, mul_comm _ _, mul_right_cancel₀ hq' (by linarith)⟩
+  · exact fun h => (Nat.isCoprime_iff_coprime.2 hpq).mul_add_mul_eq_zero_iff.1
+      (mul_add_mul_eq_zero_of_configurationShift_eq_self hℓ hs h)
   · rintro ⟨a, rfl, rfl⟩
     exact configurationShift_mul_neg_mul hs a
 
