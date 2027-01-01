@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DirichletCharacter.Padic.Lift
-public import TauCeti.NumberTheory.Padics.AddChar.PadicTest
-public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Basic
+public import TauCeti.NumberTheory.Padics.AddChar.PrimePower
+public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Weight
 public import TauCeti.NumberTheory.Padics.Measure.Smoothing.PadicUnit
 
 /-!
@@ -106,11 +106,8 @@ theorem map_twistedSmoothedMeasure_apply (χ : DirichletCharacter K (p ^ n)) (u 
     φ (χ.twistedSmoothedMeasure hj u f) =
       twistedSmoothedMeasure (χ.ringHomComp φ) (j := φ.comp j) hφj u
         ((⟨φ, hφ⟩ : C(K, L)).comp f) := by
-  rw [twistedSmoothedMeasure_apply, twistedSmoothedMeasure_apply,
-    map_extendCoefficients_apply j _ hj φ hφ hφj, primePowerCharacter_ringHomComp χ φ hφ]
-  congr 1
-  ext x
-  simp
+  rw [twistedSmoothedMeasure_eq_weight, twistedSmoothedMeasure_eq_weight,
+    map_weight_extendCoefficients_apply j _ hj φ hφ hφj, primePowerCharacter_ringHomComp χ φ hφ]
 
 end CoefficientMap
 
@@ -121,13 +118,13 @@ namespace AddChar
 /-- Weight the extended smoothing measure by the additive character `e` at frequency `c`. -/
 def additiveTwistedSmoothedMeasure (e : AddChar (ZMod (p ^ n)) K) (hj : ∀ a, ‖j a‖ ≤ B)
     (c : ZMod (p ^ n)) (u : ℤ_[p]ˣ) : D(ℤ_[p], K) :=
-  weight (e.mulShift c).padicTest (extendCoefficients j hj (padicSmoothedMeasure u))
+  weight (e.mulShift c).primePowerAddChar (extendCoefficients j hj (padicSmoothedMeasure u))
 
 /-- The additive twist is the shifted character weight of the extended smoothing measure. -/
 theorem additiveTwistedSmoothedMeasure_eq_weight (e : AddChar (ZMod (p ^ n)) K)
     (c : ZMod (p ^ n)) (u : ℤ_[p]ˣ) :
     e.additiveTwistedSmoothedMeasure hj c u =
-      weight (e.mulShift c).padicTest (extendCoefficients j hj (padicSmoothedMeasure u)) :=
+      weight (e.mulShift c).primePowerAddChar (extendCoefficients j hj (padicSmoothedMeasure u)) :=
   (rfl)
 
 /-- Evaluation of the additive twist on an arbitrary continuous test. -/
@@ -135,7 +132,7 @@ theorem additiveTwistedSmoothedMeasure_eq_weight (e : AddChar (ZMod (p ^ n)) K)
 theorem additiveTwistedSmoothedMeasure_apply (e : AddChar (ZMod (p ^ n)) K) (c : ZMod (p ^ n))
     (u : ℤ_[p]ˣ) (f : C(ℤ_[p], K)) :
     e.additiveTwistedSmoothedMeasure hj c u f =
-      extendCoefficients j hj (padicSmoothedMeasure u) ((e.mulShift c).padicTest * f) := by
+      extendCoefficients j hj (padicSmoothedMeasure u) ((e.mulShift c).primePowerAddChar * f) := by
   rw [additiveTwistedSmoothedMeasure_eq_weight, weight_apply]
 
 @[simp]
@@ -154,8 +151,16 @@ theorem additiveTwistedSmoothedMeasure_zero_frequency (e : AddChar (ZMod (p ^ n)
 theorem additiveTwistedSmoothedMeasure_trivial (c : ZMod (p ^ n)) (u : ℤ_[p]ˣ) :
     (1 : AddChar (ZMod (p ^ n)) K).additiveTwistedSmoothedMeasure hj c u =
       extendCoefficients j hj (padicSmoothedMeasure u) := by
-  have h : ((1 : AddChar (ZMod (p ^ n)) K).mulShift c).padicTest = 1 := by ext x; simp
+  have h : ((1 : AddChar (ZMod (p ^ n)) K).mulShift c).primePowerAddChar = 1 := by ext x; simp
   rw [additiveTwistedSmoothedMeasure, h, weight_one]
+
+/-- Adding frequencies amounts to applying their two character weights successively. -/
+theorem additiveTwistedSmoothedMeasure_add (e : AddChar (ZMod (p ^ n)) K)
+    (c d : ZMod (p ^ n)) (u : ℤ_[p]ˣ) :
+    e.additiveTwistedSmoothedMeasure hj (c + d) u =
+      weight (e.mulShift c).primePowerAddChar (e.additiveTwistedSmoothedMeasure hj d u) := by
+  simp only [additiveTwistedSmoothedMeasure_eq_weight, ← mulShift_mul e c d,
+    primePowerAddChar_mul, weight_mul]
 
 /-- Raising the residue level of an additive character reduces its frequency to the old level. -/
 @[simp]
@@ -165,7 +170,7 @@ theorem additiveTwistedSmoothedMeasure_changeLevel {m : ℕ} (h : m ≤ n)
         (e.compAddMonoidHom (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) :
           ZMod (p ^ n) →+ ZMod (p ^ m))) hj c u =
       e.additiveTwistedSmoothedMeasure hj (ZMod.cast c) u := by
-  simp only [additiveTwistedSmoothedMeasure_eq_weight, padicTest_mulShift_comp_castHom h]
+  simp only [additiveTwistedSmoothedMeasure_eq_weight, primePowerAddChar_mulShift_comp_castHom h]
 
 /-- Coefficient transport of an additive twist also transports its finite additive character. -/
 theorem map_additiveTwistedSmoothedMeasure_apply {L : Type*} [NormedCommRing L] [CompleteSpace L]
@@ -175,10 +180,14 @@ theorem map_additiveTwistedSmoothedMeasure_apply {L : Type*} [NormedCommRing L] 
     φ (e.additiveTwistedSmoothedMeasure hj c u f) =
       (φ.toMonoidHom.compAddChar e).additiveTwistedSmoothedMeasure (j := φ.comp j) hφj c u
         ((⟨φ, hφ⟩ : C(K, L)).comp f) := by
-  rw [additiveTwistedSmoothedMeasure_apply, additiveTwistedSmoothedMeasure_apply,
-    map_extendCoefficients_apply j _ hj φ hφ hφj]
-  congr 1
-  ext x
-  simp [MonoidHom.coe_compAddChar]
+  have hshift : φ.toMonoidHom.compAddChar (e.mulShift c) =
+      (φ.toMonoidHom.compAddChar e).mulShift c := by
+    ext x
+    simp [MonoidHom.coe_compAddChar]
+  rw [additiveTwistedSmoothedMeasure_eq_weight, additiveTwistedSmoothedMeasure_eq_weight,
+    map_weight_extendCoefficients_apply j _ hj φ hφ hφj, ← hshift]
+  have hmap := (e.mulShift c).primePowerAddChar_compAddChar φ.toMonoidHom hφ
+  rw [show (φ.toMonoidHom.compAddChar (e.mulShift c)).primePowerAddChar =
+      (⟨φ, hφ⟩ : C(K, L)).comp (e.mulShift c).primePowerAddChar from hmap]
 
 end AddChar

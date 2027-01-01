@@ -25,35 +25,50 @@ namespace AddChar
 variable {p n : ℕ} [Fact p.Prime] {M : Type*} [Monoid M] [TopologicalSpace M]
 
 /-- Pull back a finite additive character along reduction modulo `p ^ n`. -/
-def padicTest (e : AddChar (ZMod (p ^ n)) M) : C(ℤ_[p], M) :=
+def primePowerAddChar (e : AddChar (ZMod (p ^ n)) M) : C(ℤ_[p], M) :=
   ⟨fun x ↦ e (toZModPow n x), (continuous_of_discreteTopology (f := e)).comp
     (continuous_toZModPow n)⟩
 
 @[simp]
-theorem padicTest_apply (e : AddChar (ZMod (p ^ n)) M) (x : ℤ_[p]) :
-    e.padicTest x = e (toZModPow n x) := (rfl)
+theorem primePowerAddChar_apply (e : AddChar (ZMod (p ^ n)) M) (x : ℤ_[p]) :
+    e.primePowerAddChar x = e (toZModPow n x) := (rfl)
 
 @[simp]
-theorem padicTest_one : (1 : AddChar (ZMod (p ^ n)) M).padicTest = 1 := by
+theorem primePowerAddChar_one : (1 : AddChar (ZMod (p ^ n)) M).primePowerAddChar = 1 := by
   ext x
   simp
 
+/-- The lift sends products of additive characters to pointwise products. -/
+@[simp]
+theorem primePowerAddChar_mul {S : Type*} [CommMonoid S] [TopologicalSpace S] [ContinuousMul S]
+    (e e' : AddChar (ZMod (p ^ n)) S) :
+    (e * e').primePowerAddChar = e.primePowerAddChar * e'.primePowerAddChar := by
+  ext x
+  simp
+
+/-- A continuous coefficient homomorphism commutes with the additive lift. -/
+theorem primePowerAddChar_compAddChar {N : Type*} [Monoid N] [TopologicalSpace N]
+    (e : AddChar (ZMod (p ^ n)) M) (φ : M →* N) (hφ : Continuous φ) :
+    (φ.compAddChar e).primePowerAddChar = (⟨φ, hφ⟩ : C(M, N)).comp e.primePowerAddChar := by
+  ext x
+  simp [MonoidHom.coe_compAddChar]
+
 /-- Pulling an additive character back to a higher residue level gives the same test. -/
 @[simp]
-theorem padicTest_comp_castHom {m : ℕ} (h : m ≤ n) (e : AddChar (ZMod (p ^ m)) M) :
+theorem primePowerAddChar_comp_castHom {m : ℕ} (h : m ≤ n) (e : AddChar (ZMod (p ^ m)) M) :
     (e.compAddMonoidHom (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) :
-      ZMod (p ^ n) →+ ZMod (p ^ m))).padicTest = e.padicTest := by
+      ZMod (p ^ n) →+ ZMod (p ^ m))).primePowerAddChar = e.primePowerAddChar := by
   ext x
   simp [ZMod.castHom_apply, cast_toZModPow m n h]
 
 /-- Increasing the residue level of a shifted additive character reduces its frequency
 to the original level. -/
 @[simp]
-theorem padicTest_mulShift_comp_castHom {m : ℕ} {S : Type*} [CommMonoid S]
+theorem primePowerAddChar_mulShift_comp_castHom {m : ℕ} {S : Type*} [CommMonoid S]
     [TopologicalSpace S] (h : m ≤ n) (e : AddChar (ZMod (p ^ m)) S) (c : ZMod (p ^ n)) :
     ((e.compAddMonoidHom
       (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) : ZMod (p ^ n) →+ ZMod (p ^ m))).mulShift
-        c).padicTest = (e.mulShift (ZMod.cast c)).padicTest := by
+        c).primePowerAddChar = (e.mulShift (ZMod.cast c)).primePowerAddChar := by
   ext x
   simp [ZMod.castHom_apply, ZMod.cast_mul (pow_dvd_pow p h), cast_toZModPow m n h]
 

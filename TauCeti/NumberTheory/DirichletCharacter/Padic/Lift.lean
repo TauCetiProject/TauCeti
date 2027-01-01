@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.DirichletCharacter.Basic
 public import TauCeti.NumberTheory.Padics.Measure.Multiples
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 
 /-!
 # Continuous lifts of Dirichlet characters of p-power level
@@ -58,9 +60,10 @@ theorem primePowerCharacter_eq_zero_of_not_isUnit [NeZero n]
     (χ : DirichletCharacter R (p ^ n)) {x : ℤ_[p]} (hx : ¬IsUnit x) :
     χ.primePowerCharacter x = 0 := by
   rw [primePowerCharacter_apply]
-  exact (χ.compLocalHom (toZModPow n)).map_nonunit hx
+  exact χ.map_nonunit ((isUnit_map_iff (toZModPow n) x).not.mpr hx)
 
-theorem primePowerCharacter_one_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) :
+/-- The lift of the principal character takes the value one on units. -/
+theorem primePowerCharacter_principal_apply_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) :
     (1 : DirichletCharacter R (p ^ n)).primePowerCharacter x = 1 := by
   rw [primePowerCharacter_apply]
   exact MulChar.one_apply (hx.map (toZModPow n))
@@ -78,11 +81,11 @@ theorem primePowerCharacter_changeLevel {m : ℕ} [NeZero m] (h : m ≤ n)
     (χ : DirichletCharacter R (p ^ m)) :
     (χ.changeLevel (pow_dvd_pow p h)).primePowerCharacter = χ.primePowerCharacter := by
   have : NeZero n := ⟨((Nat.pos_of_ne_zero (NeZero.ne m)).trans_le h).ne'⟩
-  have hpull : (χ.changeLevel (pow_dvd_pow p h)).compLocalHom (toZModPow n) =
-      χ.compLocalHom (toZModPow m) :=
-    MulChar.ext fun u ↦ primePowerCharacter_changeLevel_apply_unit h χ u
   ext x
-  exact DFunLike.congr_fun hpull x
+  by_cases hx : IsUnit x
+  · simpa only [hx.unit_spec] using primePowerCharacter_changeLevel_apply_unit h χ hx.unit
+  · rw [primePowerCharacter_eq_zero_of_not_isUnit _ hx,
+      primePowerCharacter_eq_zero_of_not_isUnit _ hx]
 
 /-- At positive level the principal character lifts to the indicator of the units. -/
 theorem primePowerCharacter_principal_positiveLevel {A : Type*} [CommRing A]
@@ -92,7 +95,8 @@ theorem primePowerCharacter_principal_positiveLevel {A : Type*} [CommRing A]
   ext x
   by_cases hx : IsUnit x
   · have hnd := mt PadicInt.not_isUnit_iff_dvd.mpr (not_not_intro hx)
-    simp [primePowerCharacter_one_of_isUnit hx, AbstractMeasure.pMultiplesIndicator_eq_zero hnd]
+    simp [primePowerCharacter_principal_apply_of_isUnit hx,
+      AbstractMeasure.pMultiplesIndicator_eq_zero hnd]
   · simp [primePowerCharacter_eq_zero_of_not_isUnit _ hx,
       AbstractMeasure.pMultiplesIndicator_eq_one (PadicInt.not_isUnit_iff_dvd.mp hx)]
 
@@ -121,7 +125,7 @@ variable {S : Type*} [CommSemiring S] [TopologicalSpace S] [ContinuousMul S]
 def primePowerArithmeticCharacter (χ : DirichletCharacter S (p ^ n)) (k : ℕ) :
     ℤ_[p]ˣ →ₜ* S :=
   let finite : (ZMod (p ^ n))ˣ →ₜ* S :=
-    ⟨(Units.coeHom S).comp χ.toUnitHom, continuous_of_discreteTopology⟩
+    (⟨χ.toUnitHom, continuous_of_discreteTopology⟩ : (ZMod (p ^ n))ˣ →ₜ* Sˣ).unitsVal
   let scalar : ℤ_[p] →ₜ* S :=
     ⟨(algebraMap ℤ_[p] S).toMonoidHom, continuous_algebraMap ℤ_[p] S⟩
   finite.comp (unitsToZModPow n) * scalar.comp (unitsPowCharacter p k)
@@ -132,12 +136,9 @@ theorem primePowerArithmeticCharacter_apply (χ : DirichletCharacter S (p ^ n)) 
     χ.primePowerArithmeticCharacter k u =
       χ (toZModPow n (u : ℤ_[p])) * algebraMap ℤ_[p] S (u : ℤ_[p]) ^ k := by
   simp only [primePowerArithmeticCharacter, mul_apply, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply]
-  -- Expose only the constructor projections so the homomorphism evaluation lemmas apply.
-  change ((Units.coeHom S).comp χ.toUnitHom) (unitsToZModPow n u) *
-    (algebraMap ℤ_[p] S).toMonoidHom (unitsPowCharacter p k u) = _
-  rw [MonoidHom.comp_apply, Units.coeHom_apply, MulChar.coe_toUnitHom,
-    coe_unitsToZModPow_apply, RingHom.coe_toMonoidHom, unitsPowCharacter_apply, map_pow]
+    Function.comp_apply, ContinuousMonoidHom.unitsVal_apply, ContinuousMonoidHom.coe_mk,
+    MulChar.coe_toUnitHom, coe_unitsToZModPow_apply, RingHom.coe_toMonoidHom,
+    unitsPowCharacter_apply, map_pow]
 
 /-- On units the lift is compatible with every change of level, including from modulus one. -/
 @[simp]
