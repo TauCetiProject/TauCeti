@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Over
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 
 /-!
@@ -61,31 +60,6 @@ theorem IsParabolicOverAlgClosed.baseChange {k K : Type u} [Field k] [Field K] [
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {I : HopfIdeal k H}
 
-/-- **A parabolic subgroup over a field is a parabolic subgroup over the base.** If the base change
-of `I` to an algebraic closure of `k` is a parabolic subgroup, then `I` cuts out a smooth closed
-subgroup whose base change to every algebraically closed field over `k` is a parabolic subgroup.
-This is the converse of `TauCeti.HopfIdeal.IsParabolicOver.isParabolic`. -/
-theorem IsParabolic.isParabolicOver (hI : IsParabolic k H I) : IsParabolicOver k H I := by
-  refine (isParabolicOver_iff k H I).mpr
-    ⟨(smoothCommHopfAlgProperty_iff _).mp hI.smooth, fun K _ _ _ ↦ ?_⟩
-  -- Embed the algebraic closure into `K` and change the base in two steps.
-  let φ : AlgebraicClosure k →ₐ[k] K := IsAlgClosed.lift
-  let : Algebra (AlgebraicClosure k) K := φ.toAlgebra
-  have : IsScalarTower k (AlgebraicClosure k) K :=
-    IsScalarTower.of_algebraMap_eq fun x ↦ (φ.commutes x).symm
-  let H' : FiniteTypeCommHopfAlgCat.{u, u} k :=
-    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
-  have h := ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k H I).mp hI).baseChange (K := K)
-  exact FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv
-      (E := AlgebraicClosure k) k K H' I ▸
-    h.comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso k K H').symm
-
-/-- Over a field, a closed subgroup is a parabolic subgroup over the base exactly when it is a
-parabolic subgroup, that is, exactly when its base change to an algebraic closure is a parabolic
-subgroup. -/
-theorem isParabolicOver_iff_isParabolic : IsParabolicOver k H I ↔ IsParabolic k H I :=
-  ⟨IsParabolicOver.isParabolic, IsParabolic.isParabolicOver⟩
-
 /-- Over an algebraically closed field, a closed subgroup is a parabolic subgroup over the base
 exactly when it is a parabolic subgroup, that is, smooth and containing a Borel subgroup. -/
 theorem isParabolicOver_iff_isParabolicOverAlgClosed [IsAlgClosed k] :
@@ -99,5 +73,27 @@ theorem isParabolicOver_iff_isParabolicOverAlgClosed [IsAlgClosed k] :
     ObjectProperty.isoMk _ H.baseChangeSelfIso.symm
   exact CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective_baseChangeSelfIso_inv I ▸
     (hI.geometricFiber k).comapOfIso e
+
+/-- **A parabolic subgroup over a field is a parabolic subgroup over the base.** If the base change
+of `I` to an algebraic closure of `k` is a parabolic subgroup, then `I` cuts out a smooth closed
+subgroup whose base change to every algebraically closed field over `k` is a parabolic subgroup.
+This is the converse of `TauCeti.HopfIdeal.IsParabolicOver.isParabolic`. -/
+theorem IsParabolic.isParabolicOver (hI : IsParabolic k H I) : IsParabolicOver k H I := by
+  refine (isParabolicOver_iff k H I).mpr
+    ⟨(smoothCommHopfAlgProperty_iff _).mp hI.smooth, fun K _ _ _ ↦ ?_⟩
+  -- Embed the algebraic closure into `K` and change the base in two steps.
+  let φ : AlgebraicClosure k →ₐ[k] K := IsAlgClosed.lift
+  let : Algebra (AlgebraicClosure k) K := φ.toAlgebra
+  have : IsScalarTower k (AlgebraicClosure k) K :=
+    IsScalarTower.of_algebraMap_eq fun x ↦ (φ.commutes x).symm
+  exact (isParabolicOver_iff_isParabolicOverAlgClosed.mpr
+    ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k H I).mp hI)).geometricFiber_of_baseChange
+      K
+
+/-- Over a field, a closed subgroup is a parabolic subgroup over the base exactly when it is a
+parabolic subgroup, that is, exactly when its base change to an algebraic closure is a parabolic
+subgroup. -/
+theorem isParabolicOver_iff_isParabolic : IsParabolicOver k H I ↔ IsParabolic k H I :=
+  ⟨IsParabolicOver.isParabolic, IsParabolic.isParabolicOver⟩
 
 end TauCeti.HopfIdeal
