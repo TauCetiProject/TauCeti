@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.PosetPolytope.Volume
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Triangulation
 import TauCeti.Data.Fin.Tuple.Spacing
+import TauCeti.Order.Fin.Rev
 
 /-!
 # Sorting cells as staircase simplices
@@ -58,16 +59,6 @@ open TopologicalCombinatorics
 
 variable {n : ℕ}
 
-/-- Reading a sorting cell along the reversed word: a tuple is monotone along the word
-`σ (n - 1), …, σ 0` exactly when it is antitone along `σ`. -/
-private lemma monotone_comp_symm_trans_revPerm_iff (σ : Equiv.Perm (Fin n)) (g : Fin n → ℝ) :
-    Monotone (g ∘ (σ.symm.trans Fin.revPerm).symm) ↔ Antitone (g ∘ σ) := by
-  constructor
-  · intro h a b hab
-    simpa using h (Fin.rev_le_rev.2 hab)
-  · intro h a b hab
-    simpa using h (Fin.rev_le_rev.2 hab)
-
 /-- **Staircase simplices are translated sorting cells.** A point lies in the staircase simplex
 with base vector `v` and step order `σ` exactly when it has the coordinate sum of `v` and its
 partial sums `zⱼ = x₀ + ⋯ + xⱼ`, less the partial sums `bⱼ` of `v`, form a point of the sorting
@@ -79,7 +70,9 @@ theorem mem_convexHull_kuhnSimplex_iff_mem_sortingCell {v : Fin (n + 1) → ℤ}
       ∑ i, x i = ∑ i, (v i : ℝ) ∧
         (fun j : Fin n ↦ prefixSum (j.val + 1) x - ((prefixSum (j.val + 1) v : ℤ) : ℝ)) ∈
           sortingCell (σ.symm.trans Fin.revPerm) := by
-  rw [mem_convexHull_kuhnSimplex_iff, mem_sortingCell, monotone_comp_symm_trans_revPerm_iff]
+  have hσ : ⇑(σ.symm.trans Fin.revPerm).symm = σ ∘ Fin.rev := by ext; simp
+  rw [mem_convexHull_kuhnSimplex_iff, mem_sortingCell, hσ, ← Function.comp_assoc,
+    Fin.monotone_comp_rev_iff]
   refine and_congr_right fun _ ↦ and_congr ?_ Iff.rfl
   simp only [Set.mem_Icc, Pi.le_def, Pi.zero_apply, Pi.one_apply, sub_nonneg,
     sub_le_iff_le_add', ← forall_and]
