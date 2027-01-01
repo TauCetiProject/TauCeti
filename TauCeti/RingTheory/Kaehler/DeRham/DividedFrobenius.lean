@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 import TauCeti.RingTheory.Derivation.AddPow
+import TauCeti.RingTheory.Kaehler.MapSemilinear
 
 /-!
 # The divided Frobenius on the de Rham complex of a `δ`-ring
@@ -58,71 +59,50 @@ variable (p : ℕ) [hp : Fact p.Prime] (A : Type*) [CommRing A] [DeltaRing p A]
 
 /-! ### Construction -/
 
-/-- The group `Ω[A⁄ℤ]`, on which `A` acts through its Frobenius lift. -/
-private def FrobeniusTwist (_ : ℕ) (A : Type*) [CommRing A] : Type _ := Ω[A⁄ℤ]
-
-private noncomputable instance : AddCommGroup (FrobeniusTwist p A) :=
-  inferInstanceAs (AddCommGroup Ω[A⁄ℤ])
-
-/-- The identity map from `Ω[A⁄ℤ]` to its Frobenius twist. -/
-private noncomputable def toTwist : Ω[A⁄ℤ] ≃+ FrobeniusTwist p A :=
-  AddEquiv.refl _
-
-private noncomputable instance : Module A (FrobeniusTwist p A) :=
-  Module.compHom Ω[A⁄ℤ] (DeltaRing.frobenius p A)
-
-private theorem smul_toTwist (a : A) (ω : Ω[A⁄ℤ]) :
-    a • toTwist p A ω = toTwist p A (DeltaRing.frobenius p A a • ω) :=
-  rfl
-
 /-- The additive map `b ↦ b ^ (p - 1) db + d (δ b)`. -/
-private noncomputable def twistedAdd : A →+ FrobeniusTwist p A :=
-  .mk' (fun b ↦ toTwist p A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b))) fun x y ↦ by
-    rw [← map_add, DeltaRing.delta_add, map_add (D ℤ A) (_ + _) (DeltaRing.addCorrection ..),
+private noncomputable def twistedAdd : A →+ Ω[A⁄ℤ] :=
+  .mk' (fun b ↦ b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) fun x y ↦ by
+    rw [DeltaRing.delta_add, map_add (D ℤ A) (_ + _) (DeltaRing.addCorrection ..),
       Derivation.map_addCorrection, map_add (D ℤ A) (DeltaRing.delta p x)]
-    congr 1
     abel
 
 private theorem twistedAdd_apply (b : A) :
-    twistedAdd p A b = toTwist p A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) :=
+    twistedAdd p A b = b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b) :=
   rfl
 
-/-- The derivation `b ↦ b ^ (p - 1) db + d (δ b)`, for the action of `A` through `φ`. -/
-private noncomputable def twistedD : Derivation ℤ A (FrobeniusTwist p A) :=
-  .mk' (twistedAdd p A).toIntLinearMap fun x y ↦ by
-    simp only [AddMonoidHom.coe_toIntLinearMap, twistedAdd_apply, smul_toTwist, ← map_add]
-    congr 1
-    simp only [DeltaRing.delta_mul, DeltaRing.frobenius_apply, map_add, Derivation.leibniz,
-      Derivation.leibniz_pow, Derivation.map_natCast, ← Nat.cast_smul_eq_nsmul A, smul_zero,
-      add_zero]
-    have hx (z : A) : z ^ p = z ^ (p - 1) * z := (pow_sub_one_mul hp.out.ne_zero z).symm
-    rw [hx, hx, mul_pow]
-    module
-
-private theorem twistedD_apply (b : A) :
-    twistedD p A b = toTwist p A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) :=
-  rfl
+/-- The Leibniz rule for `twistedAdd`, with `A` acting through the Frobenius lift. -/
+private theorem twistedAdd_mul (x y : A) :
+    twistedAdd p A (x * y) = DeltaRing.frobenius p A x • twistedAdd p A y +
+      DeltaRing.frobenius p A y • twistedAdd p A x := by
+  simp only [twistedAdd_apply, DeltaRing.delta_mul, DeltaRing.frobenius_apply, map_add,
+    Derivation.leibniz, Derivation.leibniz_pow, Derivation.map_natCast,
+    ← Nat.cast_smul_eq_nsmul A, smul_zero, add_zero]
+  have hx (z : A) : z ^ p = z ^ (p - 1) * z := (pow_sub_one_mul hp.out.ne_zero z).symm
+  rw [hx, hx, mul_pow]
+  module
 
 /-- The **divided Frobenius on one-forms**: the map `Ω[A⁄ℤ] → Ω[A⁄ℤ]`, semilinear for the Frobenius
 lift `φ`, with `db ↦ b ^ (p - 1) db + d (δ b)`. -/
-noncomputable def dividedFrobeniusOne : Ω[A⁄ℤ] →ₛₗ[DeltaRing.frobenius p A] Ω[A⁄ℤ] where
-  toFun ω := (toTwist p A).symm ((twistedD p A).liftKaehlerDifferential ω)
-  map_add' ω η := by rw [map_add, map_add]
-  map_smul' a ω := by
-    rw [LinearMap.map_smul, AddEquiv.symm_apply_eq, ← smul_toTwist, AddEquiv.apply_symm_apply]
+noncomputable def dividedFrobeniusOne : Ω[A⁄ℤ] →ₛₗ[DeltaRing.frobenius p A] Ω[A⁄ℤ] :=
+  liftSemilinear (DeltaRing.frobenius p A).toIntAlgHom (twistedAdd p A).toIntLinearMap
+    (twistedAdd_mul p A)
 
 /-- The divided Frobenius on one-forms sends `db` to `b ^ (p - 1) db + d (δ b)`. -/
 @[simp]
 theorem dividedFrobeniusOne_D (b : A) :
     dividedFrobeniusOne p A (D ℤ A b) =
-      b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b) := by
-  refine (toTwist p A).symm_apply_eq.mpr ?_
-  rw [Derivation.liftKaehlerDifferential_comp_D, twistedD_apply]
+      b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b) :=
+  liftSemilinear_D _ _ (twistedAdd_mul p A) b
 
 /-- The **divided Frobenius** of a `δ`-ring `A`: the ring endomorphism `Φ` of `⋀_A Ω[A⁄ℤ]` with
 `Φ a = φ a` for `a ∈ A` and `Φ (db) = b ^ (p - 1) db + d (δ b)`. -/
 noncomputable def dividedFrobenius : ExteriorAlgebra A Ω[A⁄ℤ] →+* ExteriorAlgebra A Ω[A⁄ℤ] :=
   ExteriorAlgebra.semilinearMap (dividedFrobeniusOne p A)
+
+/-- `dividedFrobenius` is the ring endomorphism induced by the semilinear map
+`dividedFrobeniusOne`. -/
+theorem dividedFrobenius_eq_semilinearMap :
+    dividedFrobenius p A = ExteriorAlgebra.semilinearMap (dividedFrobeniusOne p A) := (rfl)
 
 /-! ### Characterization -/
 

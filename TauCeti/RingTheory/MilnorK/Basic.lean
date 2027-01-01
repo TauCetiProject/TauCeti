@@ -677,8 +677,10 @@ theorem descend_ofUnit_map (u : Rˣ) :
 theorem descend_comp_map : (descend hf φ hφ).comp (map f) = φ :=
   ringHom_ext fun u ↦ by rw [RingHom.comp_apply, map_ofUnit, descend_ofUnit_map]
 
-/-- The descent of `φ` takes the value `φ x` on the image of `x` under the map induced by `f`. -/
-@[simp]
+/-- The descent of `φ` takes the value `φ x` on the image of `x` under the map induced by `f`.
+The simp lemma fires before the argument is simplified, which would rewrite `map f x` when `x` is a
+symbol or itself an image. -/
+@[simp↓]
 theorem descend_map (x : MilnorK R) : descend hf φ hφ (map f x) = φ x :=
   RingHom.congr_fun (descend_comp_map hf φ hφ) x
 

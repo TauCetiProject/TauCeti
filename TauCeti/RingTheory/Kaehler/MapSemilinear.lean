@@ -26,14 +26,21 @@ Mathlib's `KaehlerDifferential.map` is functoriality for a *tower* `[Algebra A B
 the target unfolded into `f`-semilinearity — which is exactly the statement that survives
 outside the `letI` scope.
 
+In the same way, `liftSemilinear` is the semilinear form of Mathlib's
+`Derivation.liftKaehlerDifferential`: it turns an `R`-linear map `d : A → M` into a `B`-module with
+`d (x * y) = f x • d y + f y • d x` into an `f`-semilinear map `Ω[A⁄R] → M`.
+
 ## Main definitions
 
+* `KaehlerDifferential.liftSemilinear f d hd : Ω[A⁄R] →ₛₗ[f.toRingHom] M`
 * `KaehlerDifferential.mapSemilinear f : Ω[A⁄R] →ₛₗ[f.toRingHom] Ω[B⁄R]`
 * `KaehlerDifferential.mapSemilinearEquiv e : Ω[A⁄R] ≃ₛₗ[e] Ω[B⁄R]`: the semilinear
   equivalence along an algebra isomorphism `e`.
 
 ## Main results
 
+* `KaehlerDifferential.liftSemilinear_D`, `eq_liftSemilinear`: `liftSemilinear f d hd` is the only
+  `f`-semilinear map that sends `D x` to `d x`.
 * `KaehlerDifferential.mapSemilinear_D`: `mapSemilinear f (D x) = D (f x)`. This
   characterises the map: `Ω[A⁄R]` is spanned by the range of `D` (`span_range_derivation`), so
   two semilinear maps agreeing there are equal by `LinearMap.ext_on`.
@@ -70,6 +77,46 @@ variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
   [Algebra R A] [Algebra R B] [Algebra R C]
 
 public section
+
+section Lift
+
+variable {B M : Type*} [Semiring B] [Algebra R B] [AddCommGroup M] [Module R M] [Module B M]
+  [IsScalarTower R B M] (f : A →ₐ[R] B) (d : A →ₗ[R] M)
+  (hd : ∀ x y, d (x * y) = f x • d y + f y • d x)
+
+/-- **The semilinear map out of the Kähler differentials given by a twisted derivation.** Let
+`f : A →ₐ[R] B` and let `M` be a `B`-module. An `R`-linear map `d : A → M` with
+`d (x * y) = f x • d y + f y • d x` induces the `f`-semilinear map `Ω[A⁄R] → M` with `D x ↦ d x`.
+
+This is `Derivation.liftKaehlerDifferential` for the action of `A` on `M` through `f`. That action
+is only a local instance here, so the statement also makes sense if `M` has another action
+of `A`, for instance if `f` is an endomorphism of `A`. -/
+noncomputable def liftSemilinear : Ω[A⁄R] →ₛₗ[f.toRingHom] M :=
+  letI : Module A M := Module.compHom M f.toRingHom
+  haveI : IsScalarTower R A M := .of_algebraMap_smul fun r m ↦
+    (congrArg (· • m) (f.commutes r)).trans (algebraMap_smul B r m)
+  let L : Ω[A⁄R] →ₗ[A] M := (Derivation.mk' d hd).liftKaehlerDifferential
+  { toFun := L
+    map_add' := L.map_add
+    -- The local action of `A` on `M` unfolds to acting through `f`.
+    map_smul' := L.map_smul }
+
+/-- `liftSemilinear f d hd` sends `D x` to `d x`. -/
+@[simp]
+theorem liftSemilinear_D (x : A) : liftSemilinear f d hd (D R A x) = d x :=
+  letI : Module A M := Module.compHom M f.toRingHom
+  haveI : IsScalarTower R A M := .of_algebraMap_smul fun r m ↦
+    (congrArg (· • m) (f.commutes r)).trans (algebraMap_smul B r m)
+  (Derivation.mk' d hd).liftKaehlerDifferential_comp_D x
+
+/-- `liftSemilinear f d hd` is the only `f`-semilinear map with `D x ↦ d x`. -/
+theorem eq_liftSemilinear {g : Ω[A⁄R] →ₛₗ[f.toRingHom] M} (hg : ∀ x, g (D R A x) = d x) :
+    g = liftSemilinear f d hd :=
+  LinearMap.ext_on (span_range_derivation R A) <| by
+    rintro _ ⟨x, rfl⟩
+    rw [hg, liftSemilinear_D]
+
+end Lift
 
 /-- **The map of Kähler differentials along an `R`-algebra homomorphism** `f : A →ₐ[R] B`,
 characterised by `mapSemilinear f (D x) = D (f x)`. It is `f`-semilinear:
