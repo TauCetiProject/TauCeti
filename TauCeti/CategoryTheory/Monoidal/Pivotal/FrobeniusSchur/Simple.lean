@@ -20,7 +20,9 @@ pivotal transposition `g ↦ φ_V⁻¹ ∘ gᘁ`
 (`TauCeti.frobeniusSchurEnd_homTensorPowTwoLinearEquiv_symm`). So if the endomorphisms of `V`
 are the scalars and transposition multiplies an isomorphism `V ≅ Vᘁ` by a sign, then `ν₂(V)` is
 that sign (`TauCeti.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`), over any commutative
-ring `k` and without kernels.
+ring `k` and without kernels. Over a field such a sign always exists, so a self-dual `V` with
+scalar endomorphisms has `ν₂(V) = 1` or `ν₂(V) = -1`
+(`TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective`).
 
 In a `k`-linear pivotal category with kernels, Schur's lemma controls this hom space whenever `V`
 and `Vᘁ` are simple (which holds automatically for `Vᘁ` when `C` is abelian, by the instance
@@ -45,6 +47,8 @@ valid in arbitrary characteristic.
   transposition on `Vᘁ ⟶ V`;
 * `TauCeti.frobeniusSchurIndicator_two_eq_of_pivotalTranspose`: `ν₂(V)` is the sign of an
   isomorphism `V ≅ Vᘁ` under pivotal transposition when `V` has scalar endomorphisms;
+* `TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective`: over a field,
+  `ν₂(V) = ±1` when `V ≅ Vᘁ` and `V` has scalar endomorphisms;
 * `TauCeti.frobeniusSchurIndicator_two_eq_zero_of_isEmpty_iso` and
   `TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_nonempty_iso`: the non-self-dual
   and self-dual cases for `ν₂(V)`;
@@ -131,6 +135,18 @@ theorem frobeniusSchurIndicator_two_eq_of_pivotalTranspose {k : Type w} [CommRin
     LinearMap.trace_id, Module.finrank_self]
   simp
 
+/-- Over a field `k`, if `V ≅ Vᘁ` and the endomorphisms of `V` are the scalars `k`, then
+`ν₂(V) = 1` or `ν₂(V) = -1`: pivotal transposition multiplies the isomorphism by a sign. -/
+theorem frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective {k : Type w} [Field k]
+    [Linear k C] [MonoidalLinear k C] {V : C} (e : V ≅ Vᘁ)
+    (hV : Function.Bijective (algebraMap k (End V))) :
+    frobeniusSchurIndicator k V 2 = 1 ∨ frobeniusSchurIndicator k V 2 = -1 := by
+  obtain ⟨s, hs⟩ :=
+    (PivotalCategory.pivotalIso (C := C)).exists_sign_pivotalTranspose_of_surjective e hV.2
+  rw [pivotalIso_hom_app] at hs
+  rw [frobeniusSchurIndicator_two_eq_of_pivotalTranspose e hs hV]
+  rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+
 end Transpose
 
 section Pivotal
@@ -165,11 +181,7 @@ theorem frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_nonempty_iso
     End.bijective_algebraMap_iff.2 ⟨fun f ↦ by
       obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k f.asHom
       exact ⟨c, End.ext (by rw [End.algebraMap_asHom, hc])⟩, Simple.not_isZero V⟩
-  obtain ⟨s, hs⟩ :=
-    (PivotalCategory.pivotalIso (C := C)).exists_sign_pivotalTranspose_of_surjective e hV.2
-  rw [pivotalIso_hom_app] at hs
-  rw [frobeniusSchurIndicator_two_eq_of_pivotalTranspose e hs hV]
-  rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+  exact frobeniusSchurIndicator_two_eq_one_or_eq_neg_one_of_bijective e hV
 
 /-- **Ng–Schauenburg trichotomy**: for a simple object `V` (with `Vᘁ` simple and `V ⟶ V`
 finite-dimensional over an algebraically closed field `k`), the second Frobenius–Schur indicator
