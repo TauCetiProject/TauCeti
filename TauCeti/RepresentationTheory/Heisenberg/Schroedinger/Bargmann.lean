@@ -9,8 +9,10 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.EntireHilbertSpace
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.GeneratingFunction
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Lp
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
-import TauCeti.Analysis.HeisenbergModel.Fock.HilbertBasis
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
+public import TauCeti.Analysis.HeisenbergModel.Fock.HilbertBasis
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Reindex
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Parseval
 
 /-!
 # The Bargmann transform of the line in the Hermite basis
@@ -41,13 +43,17 @@ on functions of `ζ` (`TauCeti.fockHeisenbergAction`).
 
 ## Main results
 
+* `TauCeti.hermiteBargmannTransform_hermiteFunctionLp` and
+  `TauCeti.hermiteBargmannTransform_symm_monomialBasis`: the correspondence between the Hermite
+  and monomial bases.
 * `TauCeti.representative_hermiteBargmannTransform_hermiteFunctionLp`: `(B ψₙ)(ζ) = ζⁿ / √n!`.
 * `TauCeti.representative_hermiteBargmannTransform`: `(B f)(ζ) = ∫ G_ζ(u) f(u) du`.
 * `TauCeti.fockHeisenbergAction_one`, `TauCeti.fockHeisenbergAction_mul`: the operators
   `fockHeisenbergAction p` are an action of the Heisenberg group.
-* `TauCeti.integral_coherentState_mul_schroedinger`: the intertwining identity for the integral
-  transform of an arbitrary function.
-* `TauCeti.representative_hermiteBargmannTransform_of_ae_eq`: the intertwining identity on `L²(ℝ)`.
+* `TauCeti.integral_coherentState_mul_cexp_mul_comp_add`: the intertwining identity for the
+  integral transform of an arbitrary function.
+* `TauCeti.representative_hermiteBargmannTransform_eq_fockHeisenbergAction`: the intertwining
+  identity on `L²(ℝ)`.
 
 ## Implementation notes
 
@@ -83,17 +89,20 @@ entire functions of one variable that sends the Hermite function `ψₙ` to `ζ�
 (`TauCeti.representative_hermiteBargmannTransform_hermiteFunctionLp`). It is the integral transform
 with kernel `TauCeti.coherentState` (`TauCeti.representative_hermiteBargmannTransform`). -/
 def hermiteBargmannTransform : Lp ℂ 2 (volume : Measure ℝ) ≃ₗᵢ[ℂ] bargmannSpace (Fin 1) :=
-  (hermiteHilbertBasis ℂ).repr.trans
-    ((monomialBasis (Fin 1)).reindex (Finsupp.uniqueEquiv 0)).repr.symm
+  (hermiteHilbertBasis ℂ).equiv (monomialBasis (Fin 1)) (Finsupp.uniqueEquiv 0).symm
 
 /-- The Bargmann transform sends `ψₙ` to the `n`-th vector of the monomial basis. -/
-private theorem hermiteBargmannTransform_hermiteFunctionLp (n : ℕ) :
+theorem hermiteBargmannTransform_hermiteFunctionLp (n : ℕ) :
     hermiteBargmannTransform (hermiteFunctionLp ℂ n) =
       monomialBasis (Fin 1) (Finsupp.single 0 n) := by
-  classical
-  rw [hermiteBargmannTransform, LinearIsometryEquiv.trans_apply, ← coe_hermiteHilbertBasis,
-    HilbertBasis.repr_self, HilbertBasis.repr_symm_single, HilbertBasis.reindex_apply]
-  congr 1
+  rw [hermiteBargmannTransform, ← coe_hermiteHilbertBasis, HilbertBasis.equiv_apply_basis,
+    Finsupp.uniqueEquiv_symm_apply]
+
+/-- The inverse Bargmann transform sends the `n`-th monomial basis vector to `ψₙ`. -/
+theorem hermiteBargmannTransform_symm_monomialBasis (n : ℕ) :
+    hermiteBargmannTransform.symm (monomialBasis (Fin 1) (Finsupp.single 0 n)) =
+      hermiteFunctionLp ℂ n :=
+  hermiteBargmannTransform.symm_apply_eq.mpr (hermiteBargmannTransform_hermiteFunctionLp n).symm
 
 /-- The Bargmann transform of the Hermite function `ψₙ` is `ζ ↦ ζⁿ / √n!`. -/
 @[simp]
@@ -109,19 +118,17 @@ theorem representative_hermiteBargmannTransform (f : Lp ℂ 2 (volume : Measure 
     (z : Fin 1 → ℂ) :
     representative (hermiteBargmannTransform f) z = ∫ u, coherentState (z 0) u * f u := by
   -- apply the evaluation at `z` after `B` to the Hermite expansion of `f`
-  have h := ((hermiteHilbertBasis ℂ).hasSum_repr f).mapL
+  have h := (hasSum_hermiteFunctionLp_expansion f).mapL
     ((evalCLM z).comp (hermiteBargmannTransform : _ →L[ℂ] bargmannSpace (Fin 1)))
-  simp only [ContinuousLinearMap.comp_apply, map_smul, coe_hermiteHilbertBasis, smul_eq_mul,
+  simp only [ContinuousLinearMap.comp_apply, map_smul, smul_eq_mul,
     LinearIsometryEquiv.coe_coe'', evalCLM_apply,
     representative_hermiteBargmannTransform_hermiteFunctionLp] at h
   simp only [mul_comm (coherentState _ _)]
   refine h.unique ((hasSum_integral_mul_hermiteFunction_mul_pow (Lp.memLp f) (z 0)).congr_fun
     fun n ↦ ?_)
-  rw [HilbertBasis.repr_apply_apply, coe_hermiteHilbertBasis, L2.inner_def]
-  congr 1
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_hermiteFunctionLp (𝕜 := ℂ) n] with u hu
-  rw [hu, RCLike.inner_apply, coe_algebraMap, conj_ofReal]
+  have hn := inner_hermiteFunctionLp_toLp (𝕜 := ℂ) (Lp.memLp f) n
+  rw [Lp.toLp_coeFn] at hn
+  simp only [hn, Complex.real_smul, mul_comm (hermiteFunction n _ : ℂ)]
 
 /-! ### The action of the Heisenberg group -/
 
@@ -154,30 +161,23 @@ theorem fockHeisenbergAction_one (F : ℂ → ℂ) : fockHeisenbergAction 1 F = 
 theorem fockHeisenbergAction_mul (p q : HeisenbergGroup ℝ) (F : ℂ → ℂ) :
     fockHeisenbergAction (p * q) F = fockHeisenbergAction p (fockHeisenbergAction q F) := by
   ext ζ
-  have h2 : (Real.sqrt 2 : ℂ) ≠ 0 := by simp
-  have hsq : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
   simp only [fockHeisenbergAction_apply, HeisenbergGroup.mul_x, HeisenbergGroup.mul_y,
     HeisenbergGroup.mul_z]
   rw [← mul_assoc, ← Complex.exp_add]
   push_cast
   congr 2
-  · field_simp
-    simp only [hsq]
-    ring_nf
-    simp only [hsq, I_sq]
-    ring
+  · field_simp [Complex.ofReal_sqrt_ne_zero two_pos]
+    linear_combination
+      4 * (I * (p.x * q.y - q.x * p.y) - p.x * q.x - p.y * q.y) * Complex.sq_ofReal_sqrt_two -
+        8 * (p.y : ℂ) * q.y * I_sq
   · ring
 
 /-- **The intertwining identity for the Bargmann kernel**: for every function `f` on the line, the
 integral transform of `u ↦ e^{i(z + yu)} f(u + x)` is `fockHeisenbergAction (x, y, z)` applied to
 the integral transform of `f`. -/
-theorem integral_coherentState_mul_schroedinger (p : HeisenbergGroup ℝ) (f : ℝ → ℂ) (ζ : ℂ) :
+theorem integral_coherentState_mul_cexp_mul_comp_add (p : HeisenbergGroup ℝ) (f : ℝ → ℂ) (ζ : ℂ) :
     ∫ u, coherentState ζ u * (cexp ((p.z + p.y * u : ℝ) * I) * f (u + p.x)) =
       fockHeisenbergAction p (fun η ↦ ∫ u, coherentState η u * f u) ζ := by
-  have h2 : (Real.sqrt 2 : ℂ) ≠ 0 := by simp
-  have hsq : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
   rw [fockHeisenbergAction_apply, ← integral_const_mul,
     ← integral_add_right_eq_self (fun u : ℝ ↦ _ * (coherentState _ u * f u)) p.x]
   congr 1 with u
@@ -187,23 +187,22 @@ theorem integral_coherentState_mul_schroedinger (p : HeisenbergGroup ℝ) (f : �
     ← Complex.exp_add]
   congr 2
   push_cast
-  field_simp
-  simp only [hsq]
-  ring_nf
-  simp only [hsq, I_sq]
-  ring
+  field_simp [Complex.ofReal_sqrt_ne_zero two_pos]
+  linear_combination
+    (2 * (p.y : ℂ) ^ 2 - 2 * p.x ^ 2 - 4 * I * p.x * p.y - 8 * p.x * Real.sqrt 2 * ζ) *
+      Complex.sq_ofReal_sqrt_two + 4 * (p.y : ℂ) ^ 2 * I_sq
 
 /-- **The Bargmann transform intertwines the Schrödinger operators with
 `fockHeisenbergAction`**: if `g ∈ L²(ℝ)` is `U(x, y, z) f`, that is `g(u) = e^{i(z + yu)} f(u + x)`
 for almost every `u`, then `B g = fockHeisenbergAction (x, y, z) (B f)`. -/
-theorem representative_hermiteBargmannTransform_of_ae_eq (p : HeisenbergGroup ℝ)
+theorem representative_hermiteBargmannTransform_eq_fockHeisenbergAction (p : HeisenbergGroup ℝ)
     {f g : Lp ℂ 2 (volume : Measure ℝ)}
     (h : g =ᵐ[volume] fun u ↦ cexp ((p.z + p.y * u : ℝ) * I) * f (u + p.x)) (z : Fin 1 → ℂ) :
     representative (hermiteBargmannTransform g) z =
       fockHeisenbergAction p
         (fun ζ ↦ representative (hermiteBargmannTransform f) fun _ ↦ ζ) (z 0) := by
   simp only [representative_hermiteBargmannTransform]
-  rw [← integral_coherentState_mul_schroedinger]
+  rw [← integral_coherentState_mul_cexp_mul_comp_add]
   refine integral_congr_ae ?_
   filter_upwards [h] with u hu
   rw [hu]
