@@ -90,6 +90,8 @@ independence is Mathlib's `Ideal.iSupIndep_primaryComponent`.
   finite `S`-module into an `I`-power-torsion module is killed by a power of `I`.
 * `Ideal.exists_mem_torsionBySet_prod_of_mem_iSup_primaryComponent`: a sum of elements of the
   primary components of ideals `p i` is killed by a finite product of the `p i`.
+* `Ideal.exists_notMem_smul_eq_zero_of_mem_iSup_primaryComponent`: such a sum, for ideals `p i`
+  not contained in a prime `P`, is killed by an element outside `P`.
 * `Ideal.iSupIndep_primaryComponent_of_pairwise_isCoprime`: the primary components of pairwise
   coprime ideals are independent.
 * `Ideal.mem_iSup_primaryComponent_iff`: for pairwise coprime ideals `p i`, an element is a sum of
@@ -517,6 +519,18 @@ theorem exists_mem_torsionBySet_prod_of_mem_iSup_primaryComponent {x : M}
     rw [Multiset.map_add, Multiset.prod_add]
     exact add_mem (torsionBySet_le_torsionBySet_of_subset Ideal.mul_le_left hs)
       (torsionBySet_le_torsionBySet_of_subset Ideal.mul_le_right ht)
+
+/-- An element of a sum of primary components of ideals `p i`, none of which is contained in the
+prime ideal `P`, is killed by an element outside `P`. -/
+theorem exists_notMem_smul_eq_zero_of_mem_iSup_primaryComponent {P : Ideal R} [P.IsPrime]
+    (hp : ∀ i, ¬p i ≤ P) {x : M} (hx : x ∈ ⨆ i, (p i).primaryComponent M) :
+    ∃ s ∉ P, s • x = 0 := by
+  obtain ⟨t, ht⟩ := exists_mem_torsionBySet_prod_of_mem_iSup_primaryComponent hx
+  have hle : ¬(t.map p).prod ≤ P := by
+    rw [IsPrime.multiset_prod_map_le _ ‹_›]
+    exact fun ⟨i, _, hi⟩ ↦ hp i hi
+  obtain ⟨s, hs, hsP⟩ := not_le_iff_exists_mem_notMem.mp hle
+  exact ⟨s, hsP, (mem_torsionBySet_iff _ _).mp ht ⟨s, hs⟩⟩
 
 /-- **Primary components for pairwise coprime ideals are independent.** -/
 theorem iSupIndep_primaryComponent_of_pairwise_isCoprime (hp : Pairwise (_root_.IsCoprime on p)) :
