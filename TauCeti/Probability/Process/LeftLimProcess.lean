@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Topology.Order.Announces
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
@@ -48,6 +49,8 @@ finitely many jumps of norm larger than a given `c > 0`.
 
 * `MeasureTheory.tendsto_coe_Iio_leftLimProcess`, `MeasureTheory.leftLimProcess_eq_of_tendsto`:
   `X₋ t` is the limit of `X s` along the times `s < t`.
+* `MeasureTheory.inseparable_leftLimProcess_of_tendsto`: the same in a preregular space, up to
+  inseparability.
 * `MeasureTheory.leftLimProcess_eq_pred`: `X₋ t = X (Order.pred t)` in discrete time, and in
   particular `X₋ n = X (n - 1)` on `ℕ` (`MeasureTheory.leftLimProcess_nat`). In densely ordered
   time, `X₋` is given by `Function.leftLim` (`MeasureTheory.leftLimProcess_eq_leftLim`).
@@ -58,6 +61,8 @@ finitely many jumps of norm larger than a given `c > 0`.
   a path converge to the value of `X₋` at `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
+* `MeasureTheory.stopIndicator_sub_leftLimProcess`: the jumps of `1_{τ > ⊥} X^τ` are the jumps of
+  `X` up to `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyProgressive_jump`: the jumps of a strongly adapted càdlàg
   process form a strongly progressive process.
 * `IsCadlag.finite_setOf_lt_norm_jump`: up to any time, a càdlàg path has only finitely many jumps
@@ -209,15 +214,26 @@ theorem tendsto_stoppedValue_leftLimProcess [OrderBot ι] {σ : ℕ → Ω → W
     simp only [stoppedValue_of_eq (hu _).symm]
     exact (tendsto_coe_Iio_leftLimProcess hX).comp hlim
 
-/-- If a path converges to `l` along the times strictly before `t`, and there are such times, then
-the left-limit process at `t` is `l`. -/
-theorem leftLimProcess_eq_of_tendsto [T2Space E] {l : E} (ht : ¬ IsMin t)
-    (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l)) : leftLimProcess X t ω = l := by
+omit [TopologicalSpace ι] [OrderTopology ι] in
+/-- In a preregular space, if a path converges to `l` along the times strictly before `t`, and there
+are such times, then the left-limit process at `t` is inseparable from `l`. In a Hausdorff space the
+two are equal: `MeasureTheory.leftLimProcess_eq_of_tendsto`. -/
+theorem inseparable_leftLimProcess_of_tendsto [R1Space E] {l : E} (ht : ¬ IsMin t)
+    (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l)) : Inseparable (leftLimProcess X t ω) l := by
+  let _ : TopologicalSpace ι := Preorder.topology ι
+  have : OrderTopology ι := ⟨rfl⟩
   have : Nonempty (Iio t) := nonempty_subtype.2 (not_isMin_iff.1 ht)
-  refine tendsto_nhds_unique (tendsto_coe_Iio_leftLimProcess ?_) h
+  refine tendsto_nhds_unique_inseparable (tendsto_coe_Iio_leftLimProcess ?_) h
   by_cases hcov : ∃ s, s ⋖ t
   · exact ⟨l, by simp [nhdsLT_eq_bot_iff.2 (.inr hcov)]⟩
   · exact ⟨l, (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).1 h⟩
+
+omit [TopologicalSpace ι] [OrderTopology ι] in
+/-- If a path converges to `l` along the times strictly before `t`, and there are such times, then
+the left-limit process at `t` is `l`. -/
+theorem leftLimProcess_eq_of_tendsto [T2Space E] {l : E} (ht : ¬ IsMin t)
+    (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l)) : leftLimProcess X t ω = l :=
+  (inseparable_leftLimProcess_of_tendsto ht h).eq
 
 /-- At a time which is not isolated on the left, the left-limit process is the topological left
 limit of the path. -/
@@ -345,6 +361,41 @@ theorem StronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
 end Predictable
 
 section Jump
+
+/-- There is no jump at a time `t` if the path converges to its value at `t` along the times
+strictly before `t`. -/
+theorem eNorm_sub_leftLimProcess_eq_zero_of_tendsto [SeminormedAddCommGroup E] {X : ι → Ω → E}
+    {t : ι} {ω : Ω} (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 (X t ω))) :
+    ‖X t ω - leftLimProcess X t ω‖ₑ = 0 := by
+  by_cases ht : IsMin t
+  · simp [leftLimProcess_of_isMin ht]
+  · rw [← eDist_eq_eNorm_sub]
+    exact EMetric.inseparable_iff.1 (inseparable_leftLimProcess_of_tendsto ht h).symm
+
+/-- **The jumps of a stopped process.** The jumps of `1_{τ > ⊥} X^τ` are those of `X` up to the time
+`τ`, included, and the stopped process has no jump after `τ`. No regularity of the paths is
+needed. -/
+theorem stopIndicator_sub_leftLimProcess [OrderBot ι] [TopologicalSpace E] [T2Space E] [AddGroup E]
+    (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    stopIndicator τ X t ω - leftLimProcess (stopIndicator τ X) t ω =
+      if (t : WithTop ι) ≤ τ ω then X t ω - leftLimProcess X t ω else 0 := by
+  split_ifs with h
+  · rcases eq_or_ne t ⊥ with rfl | ht
+    · simp only [leftLimProcess_bot, sub_self]
+    · have hle (s : ι) (hs : s ≤ t) : stopIndicator τ X s ω = X s ω :=
+        stopIndicator_apply_of_le ((WithTop.coe_lt_coe.2 (bot_lt_iff_ne_bot.2 ht)).trans_le h)
+          ((WithTop.coe_le_coe.2 hs).trans h)
+      rw [hle t le_rfl, leftLimProcess_congr hle]
+  · rw [not_le] at h
+    obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.1 h.ne_top
+    have hrt : r < t := WithTop.coe_lt_coe.1 (hr ▸ h)
+    let _ : TopologicalSpace ι := Preorder.topology ι
+    have : OrderTopology ι := ⟨rfl⟩
+    -- The path is constant on `[r, t]`, where `r = τ ω < t`.
+    rw [sub_eq_zero, eq_comm]
+    refine leftLimProcess_eq_of_tendsto (not_isMin_iff.2 ⟨r, hrt⟩) (tendsto_const_nhds.congr' ?_)
+    filter_upwards [eventually_ge_atTop (⟨r, hrt⟩ : Iio t)] with s hs
+    exact stopIndicator_apply_eq_of_le (hr ▸ WithTop.coe_le_coe.2 hs) s.property.le
 
 /-- Up to any time, a càdlàg path has only finitely many jumps `X s - X₋ s` of norm larger than
 `c > 0`. The jump at a time with an immediate predecessor is measured from the value there. -/

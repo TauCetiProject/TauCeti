@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.ContinuousLinearMap
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
@@ -422,13 +423,13 @@ section Duality
 /-- The pairing of a matrix `f` over `R(H)` with a matrix `x` over `C(H)`: the scalar matrix
 `[f i j (x p q)]`, with rows `(i, p)` and columns `(j, q)`, has norm at most `‖f‖ ‖x‖`. -/
 theorem norm_ofMatrix_apply_le (f : Matrix m n (RowHilbertSpace H)) (x : Matrix k l H) :
-    ‖ofMatrix (Matrix.of fun (i : m × k) (j : n × l) ↦ toCLM (f i.1 j.1) (x i.2 j.2))‖ ≤
+    ‖ofMatrix (kroneckerMap (fun g a ↦ toCLM g a) f x)‖ ≤
       matrixNorm f * matrixNorm (x.map (ColumnHilbertSpace.of H)) := by
   have hf := matrixNorm_nonneg f
   have hx := matrixNorm_nonneg (x.map (ColumnHilbertSpace.of H))
   refine (norm_ofMatrix_le_iff_forall_sum_norm_sq_le (by positivity)).2 fun v ↦ ?_
-  have h (i : m) (p : k) : ∑ j : n × l, (Matrix.of fun (i : m × k) (j : n × l) ↦
-      toCLM (f i.1 j.1) (x i.2 j.2)) (i, p) j * v j =
+  have h (i : m) (p : k) : ∑ j : n × l,
+      kroneckerMap (fun g a ↦ toCLM g a) f x (i, p) j * v j =
         ∑ j, toCLM (f i j) (∑ q, v (j, q) • x p q) := by
     simp [Fintype.sum_prod_type, mul_comm]
   rw [Fintype.sum_prod_type, Finset.sum_comm]
@@ -450,8 +451,8 @@ completely bounded norm of that map: it is at most `c` exactly when
 theorem matrixNorm_le_iff_forall_column {f : Matrix m n (RowHilbertSpace H)} {c : ℝ}
     (hc : 0 ≤ c) :
     matrixNorm f ≤ c ↔ ∀ (k l : ℕ) (x : Matrix (Fin k) (Fin l) H),
-      ‖ofMatrix (Matrix.of fun (i : m × Fin k) (j : n × Fin l) ↦
-        toCLM (f i.1 j.1) (x i.2 j.2))‖ ≤ c * matrixNorm (x.map (ColumnHilbertSpace.of H)) := by
+      ‖ofMatrix (kroneckerMap (fun g a ↦ toCLM g a) f x)‖ ≤
+        c * matrixNorm (x.map (ColumnHilbertSpace.of H)) := by
   refine ⟨fun h k l x ↦ (norm_ofMatrix_apply_le f x).trans
     (mul_le_mul_of_nonneg_right h (matrixNorm_nonneg _)), fun h ↦ ?_⟩
   refine (matrixNorm_le_iff hc).2 fun ξ ↦ ?_
@@ -496,17 +497,10 @@ it when `H` is a Hilbert space (`RowHilbertSpace.exists_forall_eq_toCLM_apply`).
 theorem ColumnHilbertSpace.matrixNorm_le_iff_forall_row {x : Matrix m n H} {c : ℝ} (hc : 0 ≤ c) :
     matrixNorm (x.map (of H)) ≤ c ↔
       ∀ (k l : ℕ) (f : Matrix (Fin k) (Fin l) (RowHilbertSpace H)),
-        ‖ofMatrix (Matrix.of fun (i : m × Fin k) (j : n × Fin l) ↦
-          RowHilbertSpace.toCLM (f i.2 j.2) (x i.1 j.1))‖ ≤ c * matrixNorm f := by
+        ‖ofMatrix (kroneckerMap (fun a g ↦ RowHilbertSpace.toCLM g a) x f)‖ ≤
+          c * matrixNorm f := by
   refine ⟨fun h k l f ↦ ?_, fun h ↦ ?_⟩
-  · have hx : (Matrix.of fun (i : m × Fin k) (j : n × Fin l) ↦
-        RowHilbertSpace.toCLM (f i.2 j.2) (x i.1 j.1)).submatrix
-          (Equiv.prodComm (Fin k) m) (Equiv.prodComm (Fin l) n) =
-        Matrix.of fun (i : Fin k × m) (j : Fin l × n) ↦
-          RowHilbertSpace.toCLM (f i.1 j.1) (x i.2 j.2) := by
-      ext i j
-      simp
-    rw [← norm_ofMatrix_submatrix_equiv _ (Equiv.prodComm (Fin k) m) (Equiv.prodComm (Fin l) n), hx]
+  · rw [norm_ofMatrix_kroneckerMap_swap (fun g a ↦ RowHilbertSpace.toCLM g a)]
     refine (RowHilbertSpace.norm_ofMatrix_apply_le f x).trans ?_
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_right h (matrixNorm_nonneg _)
