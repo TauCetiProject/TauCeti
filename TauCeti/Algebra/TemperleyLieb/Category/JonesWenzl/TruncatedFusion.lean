@@ -25,7 +25,7 @@ over every commutative ring, and over a field `ℓ` is the quantum order of `δ`
 If `a + b < n`, this is the fusion rule `TauCeti.TLCat.fusionIso` of the envelope. That rule also
 computes `X_a ⊗ X_b` for `a + b = n`, and there the summand `X_n` becomes zero in the quotient. The
 remaining tensor products follow from these by the general theorem
-`CategoryTheory.MonoidalCategory.nonempty_tensor_iso_truncated`.
+`TauCeti.nonempty_tensor_iso_biproduct`.
 
 ## Main definitions
 
@@ -37,9 +37,9 @@ remaining tensor products follow from these by the general theorem
 * `TauCeti.TLCat.nonempty_quotientJonesWenzl_last_tensor_iso`,
   `TauCeti.TLCat.nonempty_quotientJonesWenzl_tensor_last_iso`: the tensor product of `X_a` with the
   last object `X_(n - 1)`, in either order, is `X_(n - 1 - a)`.
-* `TauCeti.TLCat.nonempty_quotientJonesWenzl_tensor_iso`: the truncated fusion rules.
-* `TauCeti.TLCat.nonempty_quotientJonesWenzl_tensor_iso_of_quantumOrder_eq`: the truncated fusion
-  rules over a field, in terms of the quantum order.
+* `TauCeti.TLCat.nonempty_quotientJonesWenzl_tensor_iso_biproduct`: the truncated fusion rules.
+* `TauCeti.TLCat.nonempty_quotientJonesWenzl_tensor_iso_biproduct_of_quantumOrder_eq`: the truncated
+  fusion rules over a field, in terms of the quantum order.
 
 ## References
 
@@ -86,6 +86,18 @@ theorem quotientFusionIso_hom_comp_π (a b : ℕ)
   simp only [quotientFusionIso, Iso.trans_hom, Category.assoc, Functor.mapIso_hom,
     Functor.mapBiproduct_hom, biproduct.lift_π, Functor.Monoidal.μIso_hom, Functor.map_comp]
 
+/-- The inverse of `quotientFusionIso` on a summand is the image of the inverse of `fusionIso` on
+it. -/
+@[reassoc (attr := simp)]
+theorem ι_comp_quotientFusionIso_inv (a b : ℕ)
+    (h : ∀ k ∈ Finset.Icc 1 (a + b), IsUnit (qInt R δ k)) (j : Fin (min a b + 1)) :
+    biproduct.ι _ j ≫ (quotientFusionIso a b h).inv =
+      (toMonoidalQuotient (envelopeNegligibleIdeal R δ)).map
+          (biproduct.ι _ j ≫ (fusionIso a b h).inv) ≫
+        Functor.OplaxMonoidal.δ (toMonoidalQuotient (envelopeNegligibleIdeal R δ)) _ _ := by
+  simp only [quotientFusionIso, Iso.trans_inv, Category.assoc, Functor.mapIso_inv,
+    Functor.mapBiproduct_inv, biproduct.ι_desc_assoc, Functor.Monoidal.μIso_inv, Functor.map_comp]
+
 /-- The images of `X_0, …, X_n` in the quotient, as a sequence with the junk value `𝟙_` after
 `X_n`. -/
 private noncomputable def quotientSeq (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (a : ℕ) :
@@ -110,26 +122,16 @@ private theorem quotientSeq_fusion (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R
     quotientFusionIso a b (isUnit_qInt_of_le hab h) ≪≫
     biproduct.mapIso fun j ↦ eqToIso (quotientSeq_of_le h (by lia)).symm⟩
 
-private theorem quotientSeq_zero (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
-    Nonempty (quotientSeq h 0 ≅ 𝟙_ _) := by
-  rw [quotientSeq_of_le h n.zero_le, jonesWenzlObj_zero]
-  exact ⟨(toMonoidalQuotient (envelopeNegligibleIdeal R δ)).mapIso
-      (Functor.Monoidal.εIso (Karoubi.toEnvelope (TLCat R δ))).symm ≪≫
-    (Functor.Monoidal.εIso (toMonoidalQuotient (envelopeNegligibleIdeal R δ))).symm⟩
-
 private theorem isZero_quotientSeq (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
     (h0 : qInt R δ (n + 1) = 0) : IsZero (quotientSeq h n) := by
   rw [quotientSeq_of_le h le_rfl]
   exact (isZero_toMonoidalQuotient_toEnvelope_jonesWenzlObj_iff h).2 h0
 
 private theorem quotientSeq_hom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) {a b : ℕ}
-    (ha : a ≤ n) (hb : b ≤ n) (hab : a ≠ b) :
+    (ha : a < n) (hb : b < n) (hab : a ≠ b) :
     Subsingleton (quotientSeq h a ⟶ quotientSeq h b) := by
-  rw [quotientSeq_of_le h ha, quotientSeq_of_le h hb]
-  have := subsingleton_of_forall_eq _ (jonesWenzlObj_hom_eq_zero hab
-    (ha := isUnit_qInt_of_le ha h) (hb := isUnit_qInt_of_le hb h))
-  exact (Karoubi.toEnvelope (TLCat R δ) ⋙
-    toMonoidalQuotient (envelopeNegligibleIdeal R δ)).map_surjective.subsingleton
+  rw [quotientSeq_val h ⟨a, ha⟩, quotientSeq_val h ⟨b, hb⟩]
+  exact subsingleton_quotientJonesWenzl_hom h (Fin.ne_of_val_ne hab)
 
 private theorem quotientSeq_end (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) {a : ℕ}
     (ha : a < n) : IsDedekindFiniteMonoid (End (quotientSeq h a)) := by
@@ -166,16 +168,16 @@ theorem nonempty_quotientJonesWenzl_tensor_last_iso
 `a, b < n` the tensor product `X_a ⊗ X_b` in the quotient is the biproduct of the objects `X_c` over
 `c = |a - b|, |a - b| + 2, …, min (a + b) (2 n - 2 - a - b)`. Here `|a - b|` is written
 `max a b - min a b`, and the last index is `|a - b| + 2 min (min a b) (n - 1 - max a b)`. -/
-theorem nonempty_quotientJonesWenzl_tensor_iso
+theorem nonempty_quotientJonesWenzl_tensor_iso_biproduct
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (h0 : qInt R δ (n + 1) = 0) (a b : Fin n) :
     Nonempty (quotientJonesWenzl h a ⊗ quotientJonesWenzl h b ≅
       ⨁ fun k : Fin (min (min (a : ℕ) b) (n - 1 - max (a : ℕ) b) + 1) ↦
         quotientJonesWenzl h ⟨max (a : ℕ) b - min (a : ℕ) b + 2 * k, by lia⟩) := by
   obtain _ | n := n
   · exact a.elim0
-  obtain ⟨e⟩ := nonempty_tensor_iso_truncated (quotientSeq_fusion h) (isZero_quotientSeq h h0)
+  obtain ⟨e⟩ := nonempty_tensor_iso_biproduct (quotientSeq_fusion h) (isZero_quotientSeq h h0)
     (fun k hk ↦ quotientSeq_hom h (by lia) (by lia) (by lia))
-    (fun k hk ↦ quotientSeq_end h (by lia)) (quotientSeq_zero h)
+    (fun k hk ↦ quotientSeq_end h (by lia))
     (Nat.le_of_lt_succ a.isLt) (Nat.le_of_lt_succ b.isLt)
   exact ⟨(eqToIso (quotientSeq_val h a).symm ⊗ᵢ eqToIso (quotientSeq_val h b).symm) ≪≫ e ≪≫
     biproduct.mapIso fun k ↦ eqToIso (quotientSeq_val h ⟨max (a : ℕ) b - min (a : ℕ) b + 2 * k,
@@ -189,7 +191,7 @@ variable {K : Type u} [Field K] {δ : K} {n : ℕ}
 
 /-- **The truncated fusion rules over a field**, of any characteristic, if `[n + 1]` is the first
 quantum integer that vanishes at `δ`. -/
-theorem nonempty_quotientJonesWenzl_tensor_iso_of_quantumOrder_eq
+theorem nonempty_quotientJonesWenzl_tensor_iso_biproduct_of_quantumOrder_eq
     (h : quantumOrder δ = (n + 1 : ℕ)) (a b : Fin n) :
     Nonempty (quotientJonesWenzl
         (isUnit_qInt_of_lt_quantumOrder (h ▸ Nat.cast_lt.2 n.lt_succ_self)) a ⊗
@@ -198,7 +200,7 @@ theorem nonempty_quotientJonesWenzl_tensor_iso_of_quantumOrder_eq
       ⨁ fun k : Fin (min (min (a : ℕ) b) (n - 1 - max (a : ℕ) b) + 1) ↦ quotientJonesWenzl
         (isUnit_qInt_of_lt_quantumOrder (h ▸ Nat.cast_lt.2 n.lt_succ_self))
         ⟨max (a : ℕ) b - min (a : ℕ) b + 2 * k, by lia⟩) :=
-  nonempty_quotientJonesWenzl_tensor_iso _ (qInt_eq_zero_of_quantumOrder_eq h) a b
+  nonempty_quotientJonesWenzl_tensor_iso_biproduct _ (qInt_eq_zero_of_quantumOrder_eq h) a b
 
 end Field
 

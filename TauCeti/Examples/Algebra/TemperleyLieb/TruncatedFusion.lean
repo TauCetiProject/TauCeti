@@ -39,9 +39,10 @@ theorem isUnit_qInt_loop_one : ∀ k ∈ Finset.Icc 1 2, IsUnit (qInt R (1 : R) 
 theorem nonempty_tensor_iso_loop_one :
     Nonempty (quotientJonesWenzl (isUnit_qInt_loop_one (R := R)) 1 ⊗
       quotientJonesWenzl (isUnit_qInt_loop_one (R := R)) 1 ≅
-        quotientJonesWenzl (isUnit_qInt_loop_one (R := R)) 0) :=
-  nonempty_quotientJonesWenzl_last_tensor_iso (n := 1) isUnit_qInt_loop_one
+        quotientJonesWenzl (isUnit_qInt_loop_one (R := R)) 0) := by
+  have e := nonempty_quotientJonesWenzl_last_tensor_iso (n := 1) (isUnit_qInt_loop_one (R := R))
     (by simp [qInt_add_two, qInt_one]) 1
+  rwa [show Fin.last 1 = 1 by decide, show Fin.rev (1 : Fin (1 + 1)) = 0 by decide] at e
 
 section Golden
 
@@ -83,9 +84,14 @@ theorem nonempty_tensor_iso_golden :
       quotientJonesWenzl (isUnit_qInt_of_golden hδ) 2 ≅
         quotientJonesWenzl (isUnit_qInt_of_golden hδ) 0 ⊞
           quotientJonesWenzl (isUnit_qInt_of_golden hδ) 2) := by
-  obtain ⟨e⟩ := nonempty_quotientJonesWenzl_tensor_iso (isUnit_qInt_of_golden hδ)
+  obtain ⟨e⟩ := nonempty_quotientJonesWenzl_tensor_iso_biproduct (isUnit_qInt_of_golden hδ)
     (qInt_five_of_golden hδ) 2 2
-  exact ⟨e ≪≫ biproductFinTwoIso _⟩
+  -- The number of summands is the closed numeral `min (min 2 2) (4 - 1 - max 2 2) + 1`, which
+  -- evaluates to `2`. The equalities of indices `2 - 2 + 2 * k`, for `k = 0, 1`, with `0` and `2`
+  -- are proved by `decide`.
+  exact ⟨e ≪≫ biproductFinTwoIso _ ≪≫
+    biprod.mapIso (eqToIso (congrArg (quotientJonesWenzl (isUnit_qInt_of_golden hδ)) (by decide)))
+      (eqToIso (congrArg (quotientJonesWenzl (isUnit_qInt_of_golden hδ)) (by decide)))⟩
 
 end Golden
 

@@ -11,8 +11,6 @@ public import TauCeti.CategoryTheory.Monoidal.Envelope.Ideal
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Additive
 public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
-import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.ClebschGordan
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Generation
 
 /-!
@@ -56,6 +54,10 @@ a pivotal structure on the envelope.
   units, then `X_m` is zero in the quotient exactly when `[m + 1] = 0`.
 * `TauCeti.TLCat.bijective_algebraMap_end_quotientJonesWenzl`: the endomorphisms of these objects
   are the scalars, over every commutative ring.
+* `TauCeti.TLCat.subsingleton_quotientJonesWenzl_hom`: there are no nonzero morphisms between
+  distinct ones, over every commutative ring.
+* `TauCeti.TLCat.nonempty_quotientJonesWenzl_zero_iso_tensorUnit`: the image of `X_0` is the tensor
+  unit.
 * `TauCeti.TLCat.isSplitSimpleFamily_quotientJonesWenzl`: over a local ring, the images of
   `X_0, …, X_(n - 1)` form a split simple family of the quotient. So over a field the quotient is an
   abelian category, by `TauCeti.IsSplitSimpleFamily.abelian`.
@@ -64,8 +66,9 @@ a pivotal structure on the envelope.
 * `TauCeti.TLCat.simple_iff_existsUnique_iso_quotientJonesWenzl` and
   `TauCeti.TLCat.card_simpleClasses_negligibleQuotient`: over a field, the classification of the
   simple objects, and their number `n`.
-* `TauCeti.TLCat.nonempty_quotientJonesWenzl_last_tensor_one_iso`: the truncated fusion rule
-  `X_(n - 1) ⊗ X_1 ≅ X_(n - 2)` for `n ≥ 2`, over every commutative ring.
+
+The tensor products of these objects are computed in
+`TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.TruncatedFusion`.
 
 ## References
 
@@ -148,6 +151,26 @@ theorem bijective_algebraMap_end_quotientJonesWenzl
   exact (h (a + 1) (by simp)).mul_left_eq_zero.1
     ((isLeftNegligible_smul_jonesWenzlHom_iff ha).1 h0)
 
+/-- **There are no nonzero morphisms between `X_a` and `X_b` in the quotient**, for distinct
+`a, b < n`, when `[1], …, [n]` are units. -/
+theorem subsingleton_quotientJonesWenzl_hom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    {a b : Fin n} (hab : a ≠ b) :
+    Subsingleton (quotientJonesWenzl h a ⟶ quotientJonesWenzl h b) := by
+  have := subsingleton_of_forall_eq _ (jonesWenzlObj_hom_eq_zero (Fin.val_ne_of_ne hab)
+    (ha := isUnit_qInt_of_le a.isLt.le h) (hb := isUnit_qInt_of_le b.isLt.le h))
+  exact (Karoubi.toEnvelope (TLCat R δ) ⋙
+    toMonoidalQuotient (envelopeNegligibleIdeal R δ)).map_surjective.subsingleton
+
+/-- The image of `X_0` in the quotient is the tensor unit. -/
+theorem nonempty_quotientJonesWenzl_zero_iso_tensorUnit
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (hn : 0 < n) :
+    Nonempty (quotientJonesWenzl h ⟨0, hn⟩ ≅ 𝟙_ (NegligibleQuotient R δ)) := by
+  let K := Karoubi.toEnvelope (TLCat R δ)
+  let Q := toMonoidalQuotient (envelopeNegligibleIdeal R δ)
+  -- The index `((⟨0, hn⟩ : Fin n) : ℕ)` is `0` by definition.
+  exact ⟨Q.mapIso (K.mapIso (eqToIso (jonesWenzlObj_zero _)) ≪≫ (Functor.Monoidal.εIso K).symm) ≪≫
+    (Functor.Monoidal.εIso Q).symm⟩
+
 /-- A property of objects of the quotient that is stable under retracts and finite products and
 holds for `X_0, …, X_(n - 1)` holds for the image of every object `of m`, when `[1], …, [n]` are
 units and `[n + 1] = 0`. -/
@@ -191,28 +214,11 @@ nonzero morphisms between distinct ones, and every object is a finite biproduct 
 theorem isSplitSimpleFamily_quotientJonesWenzl [IsLocalRing R]
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (h0 : qInt R δ (n + 1) = 0) :
     IsSplitSimpleFamily R (quotientJonesWenzl h) := by
-  let Q := toMonoidalQuotient (envelopeNegligibleIdeal R δ)
   refine .of_forall_prop (bijective_algebraMap_end_quotientJonesWenzl h)
-    (fun a b hab ↦ ?_) fun P _ _ hP Y ↦ ?_
-  · have := subsingleton_of_forall_eq _ (jonesWenzlObj_hom_eq_zero (Fin.val_ne_of_ne hab)
-      (ha := isUnit_qInt_of_le a.isLt.le h) (hb := isUnit_qInt_of_le b.isLt.le h))
-    exact (Karoubi.toEnvelope (TLCat R δ) ⋙ Q).map_surjective.subsingleton
-  · obtain ⟨Y⟩ := Y
-    exact (P.inverseImage Q).prop_of_toEnvelope (fun X ↦ prop_quotient_of h h0 P hP X.as) Y
-
-/-- **The truncated fusion rule**: if `[1], …, [n + 2]` are units and `[n + 3] = 0`, then
-`X_(n + 1) ⊗ X_1 ≅ X_n` in the quotient. In the envelope the tensor product is
-`X_n ⊞ X_(n + 2)`, and `X_(n + 2)` becomes zero in the quotient. -/
-theorem nonempty_quotientJonesWenzl_last_tensor_one_iso
-    (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) (h0 : qInt R δ (n + 2 + 1) = 0) :
-    Nonempty (quotientJonesWenzl h ⟨n + 1, by lia⟩ ⊗ quotientJonesWenzl h ⟨1, by lia⟩ ≅
-      quotientJonesWenzl h ⟨n, by lia⟩) := by
-  let Q := toMonoidalQuotient (envelopeNegligibleIdeal R δ)
-  have := Q.isIso_map_biprod_fst_of_isZero
-    ((Karoubi.toEnvelope (TLCat R δ)).obj (jonesWenzlObj n (isUnit_qInt_of_le (by lia) h))) _
-    ((isZero_toMonoidalQuotient_toEnvelope_jonesWenzlObj_iff h).2 h0)
-  exact ⟨Functor.Monoidal.μIso Q _ _ ≪≫ Q.mapIso (clebschGordanIso n h) ≪≫
-    asIso (Q.map biprod.fst)⟩
+    (fun a b hab ↦ subsingleton_quotientJonesWenzl_hom h hab) fun P _ _ hP Y ↦ ?_
+  obtain ⟨Y⟩ := Y
+  exact (P.inverseImage (toMonoidalQuotient (envelopeNegligibleIdeal R δ))).prop_of_toEnvelope
+    (fun X ↦ prop_quotient_of h h0 P hP X.as) Y
 
 end CommRing
 

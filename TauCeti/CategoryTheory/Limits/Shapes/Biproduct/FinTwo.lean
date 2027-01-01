@@ -12,12 +12,14 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
 # Biproducts indexed by `Fin 2`
 
 A biproduct indexed by `Fin 2` is a binary biproduct
-(`CategoryTheory.Limits.biproductFinTwoIso`).
+(`TauCeti.biproductFinTwoIso`).
 -/
 
 public section
 
-namespace CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits
+
+namespace TauCeti
 
 universe v u
 
@@ -36,9 +38,17 @@ noncomputable def biproductFinTwoIso (f : Fin 2 → C) [HasBiproduct f]
     · simp
     · simp
 
-@[simp]
-theorem biproductFinTwoIso_hom (f : Fin 2 → C) [HasBiproduct f] [HasBinaryBiproduct (f 0) (f 1)] :
-    (biproductFinTwoIso f).hom = biprod.lift (biproduct.π f 0) (biproduct.π f 1) := (rfl)
+@[reassoc (attr := simp)]
+theorem biproductFinTwoIso_hom_fst (f : Fin 2 → C) [HasBiproduct f]
+    [HasBinaryBiproduct (f 0) (f 1)] :
+    (biproductFinTwoIso f).hom ≫ biprod.fst = biproduct.π f 0 := by
+  simp [biproductFinTwoIso]
+
+@[reassoc (attr := simp)]
+theorem biproductFinTwoIso_hom_snd (f : Fin 2 → C) [HasBiproduct f]
+    [HasBinaryBiproduct (f 0) (f 1)] :
+    (biproductFinTwoIso f).hom ≫ biprod.snd = biproduct.π f 1 := by
+  simp [biproductFinTwoIso]
 
 @[reassoc (attr := simp)]
 theorem biproductFinTwoIso_inv_π_zero (f : Fin 2 → C) [HasBiproduct f]
@@ -52,4 +62,28 @@ theorem biproductFinTwoIso_inv_π_one (f : Fin 2 → C) [HasBiproduct f]
     (biproductFinTwoIso f).inv ≫ biproduct.π f 1 = biprod.snd := by
   simp [Iso.inv_comp_eq]
 
-end CategoryTheory.Limits
+@[reassoc (attr := simp)]
+theorem ι_zero_biproductFinTwoIso_hom (f : Fin 2 → C) [HasBiproduct f]
+    [HasBinaryBiproduct (f 0) (f 1)] :
+    biproduct.ι f 0 ≫ (biproductFinTwoIso f).hom = biprod.inl := by
+  apply biprod.hom_ext <;> simp
+
+@[reassoc (attr := simp)]
+theorem ι_one_biproductFinTwoIso_hom (f : Fin 2 → C) [HasBiproduct f]
+    [HasBinaryBiproduct (f 0) (f 1)] :
+    biproduct.ι f 1 ≫ (biproductFinTwoIso f).hom = biprod.inr := by
+  apply biprod.hom_ext <;> simp
+
+@[reassoc (attr := simp)]
+theorem inl_biproductFinTwoIso_inv (f : Fin 2 → C) [HasBiproduct f]
+    [HasBinaryBiproduct (f 0) (f 1)] :
+    biprod.inl ≫ (biproductFinTwoIso f).inv = biproduct.ι f 0 := by
+  simp [Iso.comp_inv_eq]
+
+@[reassoc (attr := simp)]
+theorem inr_biproductFinTwoIso_inv (f : Fin 2 → C) [HasBiproduct f]
+    [HasBinaryBiproduct (f 0) (f 1)] :
+    biprod.inr ≫ (biproductFinTwoIso f).inv = biproduct.ι f 1 := by
+  simp [Iso.comp_inv_eq]
+
+end TauCeti
