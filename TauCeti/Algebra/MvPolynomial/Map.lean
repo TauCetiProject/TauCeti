@@ -31,6 +31,9 @@ Mathlib's `MvPolynomial.eval₂_comp` in reverse.
 An automorphism `e` of a `k`-algebra `L` acts on `MvPolynomial σ L` through
 `AddMonoidAlgebra.mapAlgAut`; as a ring automorphism it is `MvPolynomial.map e`
 (`MvPolynomial.toRingAut_mapAlgAut_apply`).
+
+The value of `map τ p` for a `k`-algebra map `τ`, at a point with coordinates in `k`, is the image
+under `τ` of the value of `p` (`MvPolynomial.eval_algebraMap_comp_map`).
 -/
 
 public section
@@ -113,5 +116,17 @@ theorem toRingAut_mapAlgAut_apply {k L : Type*} [CommSemiring k] [CommSemiring L
   -- `AddMonoidAlgebra.mapAlgEquiv _ _ e`, so the goal is `mapAlgEquiv_apply` after `change`.
   change MvPolynomial.mapAlgEquiv σ e p = _
   exact mapAlgEquiv_apply σ e p
+
+/-- The value of `map τ p` for a `k`-algebra map `τ : K → L`, at a point of `k^σ`, is the image
+under `τ` of the value of `p` there. For an automorphism `τ` of `K`, this says that the value of a
+conjugate of `p` at a `k`-point is the conjugate of the value. -/
+theorem eval_algebraMap_comp_map {k K L F : Type*} [CommSemiring k] [CommSemiring K]
+    [CommSemiring L] [Algebra k K] [Algebra k L] [FunLike F K L] [AlgHomClass F k K L] (τ : F)
+    (p : MvPolynomial σ K) (x : σ → k) :
+    eval (algebraMap k L ∘ x) (map (τ : K →+* L) p) = τ (eval (algebraMap k K ∘ x) p) := by
+  have hx : algebraMap k L ∘ x = fun i ↦ (τ : K →+* L) (algebraMap k K (x i)) :=
+    funext fun _ ↦ (AlgHomClass.commutes τ _).symm
+  rw [eval_map, hx, eval₂_hom_apply, RingHom.coe_coe]
+  rfl
 
 end MvPolynomial

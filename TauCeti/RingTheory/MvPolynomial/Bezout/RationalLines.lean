@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Bezout.Lines
 public import TauCeti.RingTheory.MvPolynomial.GaloisDescent
-import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
@@ -20,9 +19,10 @@ multiple of a polynomial with coefficients in `k`, then at most `(deg R)²` line
 zero set of `R`, that is, consist of points `x ∈ k³` with `R(x) = 0`. For `R` of degree `1` this is
 at most one line, and for `R` of degree `2` at most four.
 
-Indeed `R` has a Galois conjugate `R'`, irreducible of the same degree and not associated to `R`,
-that vanishes at every point of `k³` where `R` does
-(`MvPolynomial.exists_irreducible_totalDegree_eq_not_associated`). A line of `k³` through `p` in
+Indeed there is a polynomial `R'` over `K`, irreducible of the same degree and not associated to
+`R`, that vanishes at every point of `k³` where `R` does
+(`MvPolynomial.exists_irreducible_totalDegree_eq_not_associated`; its proof takes for `R'` a Galois
+conjugate of `R`). A line of `k³` through `p` in
 the direction `v` spans the line of `K³` through `p` in the direction `v`, which contains no
 further points of `k³` (`AffineSubspace.algebraMap_comp_mem_mk'_span_singleton_iff`), so distinct
 lines of `k³` span distinct lines of `K³`. As `k` is infinite, the spanned line lies in the zero

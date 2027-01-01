@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Map
 
 /-!
 # Galois descent of polynomials up to a scalar
@@ -24,20 +25,20 @@ coefficient `1`, so it is fixed by the Galois group and has its coefficients in 
 So a polynomial `R` over `K` that is not a scalar multiple of a polynomial over `k` has a conjugate
 `R' = map τ R` that is not associated to it. If `R` is irreducible, so is `R'`, of the same total
 degree, and `R'` vanishes at every point of `k^σ` where `R` does, because `τ` fixes `k`
-(`MvPolynomial.exists_irreducible_totalDegree_eq_not_associated`). This is how zero sets of
+(`MvPolynomial.eval_algebraMap_comp_map`). The statement
+`MvPolynomial.exists_irreducible_totalDegree_eq_not_associated` records these properties of `R'`,
+not that it is a conjugate of `R`. This is how zero sets of
 polynomials over the algebraic closure of a field `k` of characteristic zero are compared with the
 `k`-points they contain: the `k`-points of the zero set of such an `R` lie in the zero set of two
 non-associated irreducible polynomials.
 
 ## Main results
 
-* `MvPolynomial.eval_comp_algebraMap_map_algEquiv`: the value of a conjugate `map τ R` at a point
-  of `k^σ` is the conjugate of the value.
 * `MvPolynomial.exists_eq_C_mul_map_iff_forall_associated_map`: a polynomial over `K` is a scalar
   multiple of one over `k` exactly when it is associated to all of its Galois conjugates.
-* `MvPolynomial.exists_irreducible_totalDegree_eq_not_associated`: an irreducible polynomial that
-  is not a scalar multiple of one over `k` has an irreducible conjugate of the same degree, not
-  associated to it, that vanishes on its `k`-points.
+* `MvPolynomial.exists_irreducible_totalDegree_eq_not_associated`: for an irreducible polynomial
+  `R` that is not a scalar multiple of one over `k`, there is an irreducible polynomial of the same
+  degree, not associated to `R`, that vanishes on the `k`-points of `R`.
 -/
 
 public section
@@ -45,21 +46,6 @@ public section
 namespace MvPolynomial
 
 variable {σ k K : Type*}
-
-section CommSemiring
-
-variable [CommSemiring k] [CommSemiring K] [Algebra k K]
-
-/-- The value of the conjugate `map τ R` of a polynomial under a `k`-algebra automorphism `τ` of
-`K`, at a point of `k^σ`, is the image under `τ` of the value of `R` there. -/
-theorem eval_comp_algebraMap_map_algEquiv (τ : K ≃ₐ[k] K) (R : MvPolynomial σ K) (x : σ → k) :
-    eval (algebraMap k K ∘ x) (map (τ : K →+* K) R) = τ (eval (algebraMap k K ∘ x) R) := by
-  rw [eval_map, eval, coe_eval₂Hom, ← RingHom.coe_coe τ, eval₂_comp_left, RingHom.comp_id]
-  congr 1
-  ext i
-  simp
-
-end CommSemiring
 
 variable [Field k] [Field K] [Algebra k K]
 
@@ -108,7 +94,8 @@ theorem exists_eq_C_mul_map_iff_forall_associated_map [IsGalois k K] {R : MvPoly
 /-- **A conjugate factor.** Let `K / k` be a Galois extension and `R` an irreducible polynomial
 over `K` that is not a scalar multiple of a polynomial with coefficients in `k`. Then there is an
 irreducible polynomial `R'` over `K` of the same total degree, not associated to `R`, that vanishes
-at every point of `k^σ` at which `R` vanishes. It is a Galois conjugate of `R`. -/
+at every point of `k^σ` at which `R` vanishes. The proof takes for `R'` a Galois conjugate
+`map τ R` of `R`; the statement records only the properties listed. -/
 theorem exists_irreducible_totalDegree_eq_not_associated [IsGalois k K] {R : MvPolynomial σ K}
     (hR : Irreducible R)
     (hdesc : ∀ (c : K) (f : MvPolynomial σ k), R ≠ C c * map (algebraMap k K) f) :
@@ -121,6 +108,6 @@ theorem exists_irreducible_totalDegree_eq_not_associated [IsGalois k K] {R : MvP
     exact hdesc c f hcf
   refine ⟨map (τ : K →+* K) R, ?_, totalDegree_map_of_injective R τ.injective, hτ, fun x hx ↦ ?_⟩
   · simpa [mapEquiv_apply] using hR.map (mapEquiv σ (τ : K ≃+* K))
-  · rw [eval_comp_algebraMap_map_algEquiv, hx, map_zero]
+  · rw [eval_algebraMap_comp_map, hx, map_zero]
 
 end MvPolynomial
