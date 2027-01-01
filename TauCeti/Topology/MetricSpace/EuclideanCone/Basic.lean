@@ -203,6 +203,19 @@ theorem radius_eq_zero_iff {x : EuclideanCone Z} : radius x = 0 ↔ x = vertex :
       exact Option.some_ne_none _
     simp [h, hr]
 
+/-- The points of radius one are precisely the unit representatives of directions. -/
+theorem radius_eq_one_iff {x : EuclideanCone Z} :
+    radius x = 1 ↔ ∃ z, x = mk 1 z := by
+  constructor
+  · intro h
+    cases x with
+    | vertex => simp at h
+    | mk r z hr =>
+      rw [radius_mk, max_eq_left hr.le] at h
+      exact ⟨z, by rw [h]⟩
+  · rintro ⟨z, rfl⟩
+    simp
+
 @[simp]
 theorem mk_eq_vertex_iff {r : ℝ} {z : Z} : mk r z = vertex ↔ r ≤ 0 := by
   rw [← radius_eq_zero_iff, radius_mk, max_eq_right_iff]
