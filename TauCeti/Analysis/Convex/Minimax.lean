@@ -280,13 +280,9 @@ private theorem exists_pos_weights_forall_le_sum {ι : Type*} [Fintype ι] [None
   have hrS : (r : ℝ) ≤ c / S := by
     rw [le_div_iff₀ hS, mul_comm, Finset.sum_mul]
     exact hcr.le
-  have hcoe : ((∑ i, ((w i / S).toNNReal : ℝ≥0∞) * g i x : ℝ≥0∞) : EReal) =
-      ∑ i, ((w i / S : ℝ) : EReal) * g i x := by
-    rw [EReal.coe_ennreal_finsetSum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [EReal.coe_ennreal_mul, ENNReal.ofNNReal_toNNReal, EReal.coe_ennreal_ofReal,
-      max_eq_left (hwS i).le]
-  rw [← EReal.coe_ennreal_le_coe_ennreal_iff, hcoe, EReal.coe_nnreal_eq_coe_real]
+  simp only [ENNReal.ofNNReal_toNNReal]
+  rw [← EReal.coe_ennreal_le_coe_ennreal_iff,
+    EReal.coe_ennreal_finsetSum_ofReal_mul fun i _ ↦ (hwS i).le, EReal.coe_nnreal_eq_coe_real]
   exact (EReal.coe_le_coe_iff.2 hrS).trans hsum
 
 /-- **Minimax theorem for finitely many convex functions.** For a finite nonempty family of convex

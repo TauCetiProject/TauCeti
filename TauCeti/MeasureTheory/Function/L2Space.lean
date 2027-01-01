@@ -413,7 +413,7 @@ functions with `⟪c(x), d(x)⟫` real almost everywhere. Then
 for Hölder conjugate exponents `r` and `r'`. The seminorms on the right may be infinite. -/
 theorem L2.enorm_im_inner_le_of_ae_im_inner_eq_zero {r r' : ℝ≥0∞} [r.HolderTriple r' 1]
     (a b : Lp E 2 μ) {c d : α → E} (hc : AEStronglyMeasurable c μ)
-    (hd : AEStronglyMeasurable d μ) (hcd : ∀ᵐ x ∂μ, RCLike.im ⟪c x, d x⟫_𝕜 = 0) :
+    (hcd : ∀ᵐ x ∂μ, RCLike.im ⟪c x, d x⟫_𝕜 = 0) :
     ‖RCLike.im ⟪a, b⟫_𝕜‖ₑ ≤
       eLpNorm (⇑a - c) r μ * eLpNorm b r' μ + eLpNorm c r μ * eLpNorm (⇑b - d) r' μ := by
   have ha := Lp.aestronglyMeasurable a
@@ -433,8 +433,8 @@ theorem L2.enorm_im_inner_le_of_ae_im_inner_eq_zero {r r' : ℝ≥0∞} [r.Holde
         lintegral_mono_ae (hcd.mono fun x hx ↦ hpt hx)
     _ = (∫⁻ x, ‖(⇑a - c) x‖ₑ * ‖b x‖ₑ ∂μ) + ∫⁻ x, ‖c x‖ₑ * ‖(⇑b - d) x‖ₑ ∂μ :=
         lintegral_add_left' ((ha.sub hc).eNorm.mul hb.eNorm) _
-    _ ≤ _ := add_le_add (TauCeti.lintegral_enorm_mul_enorm_le (ha.sub hc) hb)
-        (TauCeti.lintegral_enorm_mul_enorm_le hc (hb.sub hd))
+    _ ≤ _ := add_le_add (TauCeti.lintegral_enorm_mul_enorm_le _ _)
+        (TauCeti.lintegral_enorm_mul_enorm_le _ _)
 
 /-- For a square-integrable real function `h`, integration against `h` is Lipschitz on
 `Lp ℝ 2 μ`, with constant the `L²` norm of `h`: it is the inner product with `h`. -/
