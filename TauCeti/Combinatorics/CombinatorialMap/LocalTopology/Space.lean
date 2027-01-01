@@ -232,11 +232,12 @@ theorem ballCylinder_subset_ballCylinder (T : LocalMap) {r R : ℕ} (h : r ≤ R
 radius-zero cylinder, which is the whole space. -/
 theorem hasBasis_nhds_ballCylinder (T : LocalMap) :
     (𝓝 T).HasBasis (fun _ : ℕ ↦ True) (fun r ↦ ballCylinder r (T.ball r)) := by
-  have hp := Topology.IsInducing.subtypeVal
-    (t := {b : ℕ → RootedMap | ∀ r, RootedMap.ball r (b (r + 1)) = b r})
+  have hp : Topology.IsInducing fun (S : LocalMap) (r : ℕ) ↦ S.ball r := by
+    simp only [ball_def]
+    exact Topology.IsInducing.subtypeVal (t := Set.ofPred _)
   simpa only [ballCylinder_def, preimage_singleton] using
-    hp.hasBasis_nhds_of_forall_map_eq (p := fun r (S : LocalMap) ↦ S.ball r)
-      (f := fun r _ _ ↦ RootedMap.ball r) (fun _ _ h S ↦ S.ball_ball h) T
+    hp.hasBasis_nhds_of_forall_map_eq (f := fun r _ _ ↦ RootedMap.ball r)
+      (fun _ _ h S ↦ S.ball_ball h) T
 
 /-- The ball cylinders, indexed by a radius and a finite rooted map, form a countable
 topological basis. -/
