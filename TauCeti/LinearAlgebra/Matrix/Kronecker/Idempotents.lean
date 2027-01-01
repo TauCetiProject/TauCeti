@@ -31,6 +31,7 @@ equipartite graphs.
 
 ## Main results
 
+* `IsIdempotentElem.kronecker`: the Kronecker product of two idempotent matrices is idempotent.
 * `CompleteOrthogonalIdempotents.kronecker`: the Kronecker products of two complete orthogonal
   families of idempotent matrices form a complete orthogonal family.
 * `Matrix.IsIdempotentElem.rank_kronecker`: the rank of a Kronecker product of idempotent
@@ -44,14 +45,23 @@ open scoped Kronecker
 
 variable {R ι κ m n : Type*} [CommSemiring R] [Fintype ι] [Fintype κ] [Fintype m] [Fintype n]
 
+/-- The Kronecker product of two idempotent matrices is idempotent. -/
+theorem IsIdempotentElem.kronecker {A : Type*} [NonUnitalCommSemiring A] {e : Matrix m m A}
+    {f : Matrix n n A} (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
+    IsIdempotentElem (e ⊗ₖ f) := by
+  rw [IsIdempotentElem]
+  ext ⟨i, j⟩ ⟨k, l⟩
+  -- `Matrix.mul_kronecker_mul` is stated for unital semirings only.
+  simp_rw [Matrix.mul_apply, kroneckerMap_apply, Fintype.sum_prod_type, mul_mul_mul_comm,
+    ← Finset.sum_mul_sum, ← Matrix.mul_apply, he.eq, hf.eq]
+
 /-- The Kronecker products `e i ⊗ₖ f j` of two complete orthogonal families of idempotent matrices
 form a complete orthogonal family of idempotent matrices indexed by `ι × κ`. -/
 theorem CompleteOrthogonalIdempotents.kronecker [DecidableEq m] [DecidableEq n]
     {e : ι → Matrix m m R} {f : κ → Matrix n n R}
     (he : CompleteOrthogonalIdempotents e) (hf : CompleteOrthogonalIdempotents f) :
     CompleteOrthogonalIdempotents fun p : ι × κ ↦ e p.1 ⊗ₖ f p.2 where
-  idem p := by
-    rw [IsIdempotentElem, ← mul_kronecker_mul, (he.idem p.1).eq, (hf.idem p.2).eq]
+  idem p := (he.idem p.1).kronecker (hf.idem p.2)
   ortho p q hpq := by
     dsimp only
     rw [← mul_kronecker_mul]

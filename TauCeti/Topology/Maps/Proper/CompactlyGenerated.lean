@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.ContinuousMap.CocompactMap
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Topology.Compactness.Compact
 
@@ -31,6 +32,9 @@ target is compactly coherent.
 A family of points `a : ι → X` with `a → ∞`, that is, such that every compact set contains `aᵢ` for
 finitely many `i` only, has closed range if `X` is a `T₁` compactly coherent space
 (`Filter.Tendsto.isClosed_range_of_cofinite_cocompact`).
+
+A bundled cocompact map into a Hausdorff compactly coherent space is proper
+(`CocompactMap.isProperMap`).
 -/
 
 public section
@@ -108,3 +112,9 @@ theorem _root_.ContinuousOn.isCompact_image_inter_preimage_of_comp (hf : Continu
   exact (hgf L hL).image_of_continuousOn (hf.mono Set.inter_subset_left)
 
 end Comp
+
+/-- A cocompact map into a Hausdorff compactly coherent space, for instance a locally compact
+Hausdorff space, is proper. -/
+theorem _root_.CocompactMap.isProperMap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [T2Space Y] [CompactlyCoherentSpace Y] (f : CocompactMap X Y) : IsProperMap f :=
+  isProperMap_iff_tendsto_cocompact.2 ⟨map_continuous f, cocompact_tendsto f⟩

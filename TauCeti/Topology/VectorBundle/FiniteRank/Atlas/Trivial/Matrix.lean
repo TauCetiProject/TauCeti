@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Tensor
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
@@ -28,16 +30,27 @@ bundle (`TauCeti.FiniteRankAtlas.trivialGLIso`), and every automorphism arises f
 Over a weakly locally compact space, a path of invertible matrices gives a homotopy of
 automorphisms.
 
+A bundle `B` which is a direct summand of a trivial bundle, through `i : B ⟶ 𝕜ⁿ` and
+`r : 𝕜ⁿ ⟶ B` with `i ≫ r = 𝟙 B`, is described by the idempotent matrix `e` of the projection
+`r ≫ i`: the sections of `B` are the column range of `e`, the rank of `B` at `x` is the rank of
+`e(x)`, and tensor products of summands correspond to Kronecker products of matrices.
+
 ## Main definitions
 
 * `TauCeti.FiniteRankAtlas.trivialMatrixHom`: matrices of continuous functions as bundle maps.
 * `TauCeti.FiniteRankAtlas.trivialGLIso`: invertible matrices of continuous functions as
   automorphisms of a trivial bundle.
+* `TauCeti.FiniteRankAtlas.Section.equivRangeMulVecLin`: the sections of a direct summand of a
+  trivial bundle as the column range of an idempotent matrix.
 
 ## Main results
 
 * `TauCeti.FiniteRankAtlas.pullbackMap_trivialMatrixHom`: compatibility with pullback.
 * `TauCeti.FiniteRankAtlas.tensorHom_trivialMatrixHom_comp`: compatibility with tensor products.
+* `TauCeti.FiniteRankAtlas.rank_eq_rank_map_of_split`: the rank of a direct summand of a trivial
+  bundle is the rank of its idempotent matrix.
+* `TauCeti.FiniteRankAtlas.exists_split_tensor`: the tensor product of two direct summands of
+  trivial bundles is the direct summand of the Kronecker product of their matrices.
 * `TauCeti.FiniteRankAtlas.finiteRankAtlasHomotopic_trivialGLIso`: matrices joined by a path of
   invertible matrices give homotopic automorphisms.
 
@@ -167,6 +180,96 @@ theorem tensorHom_trivialMatrixHom_comp (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
   exact hl.trans <| hr.symm.trans <|
     congrArg ((trivialMatrixHom (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N))).fiberMap x)
       (hT _ _ x v).symm
+
+/-- On sections, the morphism of a matrix of functions is matrix-vector multiplication. -/
+@[simp] theorem trivialConstSectionEquiv_map_trivialMatrixHom (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
+    (s : (trivial 𝕜 X (.const X m)).Section) :
+    trivialConstSectionEquiv n (Section.map (trivialMatrixHom M) s) =
+      M *ᵥ trivialConstSectionEquiv m s := by
+  ext i x
+  rw [trivialConstSectionEquiv_apply_apply, Section.map_apply, fiberMap_trivialMatrixHom]
+  simp only [Matrix.mulVec, dotProduct, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_mul,
+    Pi.mul_apply, trivialConstSectionEquiv_apply_apply]
+  -- By unification of the fibres, see `trivialMatrixHom`.
+  rfl
+
+section Split
+
+/-! ### Direct summands of trivial bundles -/
+
+variable {B D : FiniteRankAtlas 𝕜 X} {i : B ⟶ trivial 𝕜 X (.const X n)}
+  {r : trivial 𝕜 X (.const X n) ⟶ B} {e : Matrix (Fin n) (Fin n) C(X, 𝕜)}
+
+/-- If a bundle `B` is a direct summand of the trivial bundle of rank `n`, with projection
+`r ≫ i` given by the matrix `e`, then the sections of `B` are the column range of `e`. -/
+noncomputable def Section.equivRangeMulVecLin (hir : i ≫ r = 𝟙 B)
+    (hri : r ≫ i = trivialMatrixHom e) : B.Section ≃ₗ[C(X, 𝕜)] LinearMap.range e.mulVecLin :=
+  have hinv : Function.LeftInverse (Section.map r) (Section.map i) := fun s ↦ by
+    rw [← LinearMap.comp_apply, ← Section.map_comp, hir, Section.map_id, LinearMap.id_apply]
+  (LinearEquiv.ofInjective ((trivialConstSectionEquiv n).toLinearMap ∘ₗ Section.map i)
+    ((trivialConstSectionEquiv n).injective.comp hinv.injective)).trans <| .ofEq _ _ <| by
+      have h : e.mulVecLin ∘ₗ (trivialConstSectionEquiv n).toLinearMap =
+          ((trivialConstSectionEquiv n).toLinearMap ∘ₗ Section.map i) ∘ₗ Section.map r := by
+        rw [LinearMap.comp_assoc, ← Section.map_comp, hri]
+        exact LinearMap.ext fun s ↦ (trivialConstSectionEquiv_map_trivialMatrixHom e s).symm
+      rw [← LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hinv.surjective), ← h,
+        LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
+
+/-- The column attached to a section of `B` is the section it defines of the trivial bundle. -/
+@[simp] theorem Section.coe_equivRangeMulVecLin_apply (hir : i ≫ r = 𝟙 B)
+    (hri : r ≫ i = trivialMatrixHom e) (s : B.Section) :
+    (Section.equivRangeMulVecLin hir hri s : Fin n → C(X, 𝕜)) =
+      trivialConstSectionEquiv n (Section.map i s) :=
+  (rfl)
+
+/-- The section of `B` attached to a column in the range of `e` is the projection to `B` of the
+section it defines of the trivial bundle. -/
+@[simp] theorem Section.equivRangeMulVecLin_symm_apply (hir : i ≫ r = 𝟙 B)
+    (hri : r ≫ i = trivialMatrixHom e) (v : LinearMap.range e.mulVecLin) :
+    (Section.equivRangeMulVecLin hir hri).symm v =
+      Section.map r ((trivialConstSectionEquiv n).symm v) := by
+  obtain ⟨s, rfl⟩ := (Section.equivRangeMulVecLin hir hri).surjective v
+  rw [LinearEquiv.symm_apply_apply, Section.coe_equivRangeMulVecLin_apply,
+    LinearEquiv.symm_apply_apply, ← LinearMap.comp_apply, ← Section.map_comp, hir, Section.map_id,
+    LinearMap.id_apply]
+
+/-- If a bundle `B` is a direct summand of a trivial bundle, with projection `r ≫ i` given by the
+matrix `e`, then the rank of `B` at `x` is the rank of the matrix of values of `e` at `x`. -/
+theorem rank_eq_rank_map_of_split (hir : i ≫ r = 𝟙 B) (hri : r ≫ i = trivialMatrixHom e)
+    (x : X) : B.rank x = Matrix.rank (e.map (· x)) := by
+  have hx : Function.LeftInverse (r.fiberMap x) (i.fiberMap x) := fun v ↦ by
+    rw [← LinearMap.comp_apply, ← fiberMap_comp, hir, fiberMap_id, LinearMap.id_apply]
+  have hrank : Module.finrank 𝕜 (LinearMap.range (i.fiberMap x ∘ₗ r.fiberMap x)) = B.rank x := by
+    rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hx.surjective),
+      LinearMap.finrank_range_of_inj hx.injective, Module.finrank_fin_fun]
+  have he : (e.map (· x)).mulVecLin = i.fiberMap x ∘ₗ r.fiberMap x := by
+    rw [← fiberMap_comp, hri, fiberMap_trivialMatrixHom]
+  rw [← Matrix.finrank_range_mulVecLin, he]
+  -- By unification of the fibres, see `trivialMatrixHom`.
+  exact hrank.symm
+
+/-- If `B` and `D` are direct summands of trivial bundles, with projections given by the matrices
+`e` and `f`, then `B ⊗ D` is a direct summand of a trivial bundle, with projection given by the
+Kronecker product of `e` and `f`. -/
+theorem exists_split_tensor {j : D ⟶ trivial 𝕜 X (.const X m)}
+    {s : trivial 𝕜 X (.const X m) ⟶ D} {f : Matrix (Fin m) (Fin m) C(X, 𝕜)}
+    (hir : i ≫ r = 𝟙 B) (hri : r ≫ i = trivialMatrixHom e)
+    (hjs : j ≫ s = 𝟙 D) (hsj : s ≫ j = trivialMatrixHom f) :
+    ∃ (k : tensor B D ⟶ trivial 𝕜 X (.const X (n * m)))
+      (t : trivial 𝕜 X (.const X (n * m)) ⟶ tensor B D), k ≫ t = 𝟙 _ ∧
+        t ≫ k = trivialMatrixHom (reindex finProdFinEquiv finProdFinEquiv (e ⊗ₖ f)) := by
+  -- The product of two constant functions is constant by definition.
+  let τ : tensor (trivial 𝕜 X (.const X n)) (trivial 𝕜 X (.const X m)) ≅
+      trivial 𝕜 X (.const X (n * m)) := tensorTrivialIso (.const X n) (.const X m)
+  have hτ : tensorHom (trivialMatrixHom e) (trivialMatrixHom f) ≫ τ.hom =
+      τ.hom ≫ trivialMatrixHom (reindex finProdFinEquiv finProdFinEquiv (e ⊗ₖ f)) :=
+    tensorHom_trivialMatrixHom_comp e f
+  refine ⟨tensorHom i j ≫ τ.hom, τ.inv ≫ tensorHom r s, ?_, ?_⟩
+  · rw [Category.assoc, Iso.hom_inv_id_assoc, tensorHom_comp_tensorHom, hir, hjs, id_tensorHom_id]
+  · rw [Category.assoc, ← Category.assoc (tensorHom r s), tensorHom_comp_tensorHom, hri, hsj, hτ,
+      Iso.inv_hom_id_assoc]
+
+end Split
 
 /-- The automorphism of the trivial bundle of rank `n` given by an invertible matrix of continuous
 functions. -/
