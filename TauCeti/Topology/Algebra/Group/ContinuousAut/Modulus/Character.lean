@@ -48,6 +48,8 @@ is a character `P →* Aˣ`, written `Subgroup.modulusChar` here. There are two 
 * `Subgroup.modulusChar_apply_eq_one_of_mem`: the character is trivial on the elements of `N` that
   lie in a compact open subgroup of `N`.
 * `Subgroup.isSmoothCharacter_modulusChar`: the character is smooth.
+* `ContinuousMulEquiv.modulusChar_eq_modulusChar`: the character is invariant under isomorphisms of
+  the ambient topological group.
 
 ## References
 
@@ -183,6 +185,20 @@ theorem val_modulusChar_eq_conjModulus {K : Type*} [DivisionSemiring K] {u : Kˣ
   have hq₀ : ((q : ℚ≥0).num : K) ≠ 0 := by simp [← hu]
   rw [modulusChar_apply, conjModulus_eq_zpow_modulusExponent hP hq h, Units.val_zpow_eq_zpow_val,
     hu, NNRat.cast_zpow_of_ne_zero _ _ hq₀, NNRat.cast_natCast]
+
+/-- **The modulus character is invariant under isomorphisms.** Let `e : G ≃ₜ* G'` carry the
+subgroup `N` onto `N'`, and let `P` and `P'` normalize `N` and `N'`. Then the modulus characters of
+`P` and `P'` agree at elements that correspond under `e`. -/
+theorem _root_.ContinuousMulEquiv.modulusChar_eq_modulusChar {G' : Type*} [Group G']
+    [TopologicalSpace G'] [SeparatelyContinuousMul G'] {N' P' : Subgroup G'}
+    [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N'] (hP' : P' ≤ normalizer (N' : Set G'))
+    (h' : ∀ p : P', ∃ k : ℤ, N'.conjModulus (inclusion hP' p) = (q : ℚ≥0) ^ k) (e : G ≃ₜ* G')
+    (he : N.map ((e : G ≃* G') : G →* G') = N') {A : Type*} [Monoid A] (u : Aˣ) {p : P} {p' : P'}
+    (hp : e p = p') : N'.modulusChar hP' hq h' u p' = N.modulusChar hP hq h u p := by
+  obtain ⟨k, hk⟩ := h p
+  rw [modulusChar_apply_of_conjModulus_eq hP hq h u hk]
+  exact modulusChar_apply_of_conjModulus_eq hP' hq h' u <|
+    (e.conjModulus_eq_conjModulus he (m := inclusion hP p) (m' := inclusion hP' p') hp).trans hk
 
 variable (N) in
 /-- If the conjugation modulus of `p` is the inverse of a natural number `n`, then so is the value

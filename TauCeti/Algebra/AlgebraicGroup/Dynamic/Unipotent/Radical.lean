@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 
@@ -42,6 +43,8 @@ of `𝔾ₘ`, one has `P(λ) = G` and `U(λ) = α_p`, while the `k`-unipotent ra
   `R_u(P(λ))` is the inverse image of `R_u(Z(λ))` under the limit morphism.
 * `BialgHom.unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_iff`: `U(λ)` is
   the `k`-unipotent radical of `P(λ)` exactly when that of `Z(λ)` is trivial.
+* `BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff`: the same statement for closed
+  subgroups of `G`.
 * `BialgHom.isComplement_unipotentRadicalDefiningIdeal_leviDefiningHopfIdeal_map_parabolic`: if the
   `k`-unipotent radical of `Z(λ)` is trivial, then `Z(λ)` is a complement of the `k`-unipotent
   radical of `P(λ)`.
@@ -125,6 +128,25 @@ theorem unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_iff
     (G := FiniteTypeCommHopfAlgCat.quotient H (parabolicDefiningHopfIdeal l))
     (parabolicLimitToLeviCoordinateMap l) (faithfullyFlat_parabolicLimitToLeviCoordinateMap l)
     (isUnipotentRadicalCandidate_kernelHopfIdeal_parabolicLimitToLeviCoordinateMap l)
+
+/-- **The dynamic unipotent subgroup is the unipotent radical of the dynamic parabolic, as a closed
+subgroup of the ambient group, exactly when the unipotent radical of the dynamic Levi is trivial.**
+-/
+theorem unipotentRadical_parabolicDefiningHopfIdeal_eq_iff
+    [Algebra.Smooth k H] (l : H →ₐc[k] LaurentPolynomial k) :
+    HopfIdeal.unipotentRadical (parabolicDefiningHopfIdeal l) = l.unipotentDefiningHopfIdeal ↔
+      FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+          (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) =
+        HopfIdeal.augmentation k
+          (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) := by
+  rw [← unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_iff,
+    HopfIdeal.unipotentRadical_def]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← h]
+    exact (HopfIdeal.map_comapOfSurjective _ _ _).symm
+  · rw [h]
+    exact HopfIdeal.comapOfSurjective_map_mkBialgHom
+      (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l)
 
 /-- **The dynamic Levi is a complement of the unipotent radical of the dynamic parabolic when its
 own unipotent radical is trivial.** Let `G` be a smooth affine group of finite type over a field

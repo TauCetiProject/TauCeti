@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
@@ -35,20 +37,27 @@ reductive. Then for `p ∈ P(A)`
 
 The main example is a parabolic subgroup `P = M ⋉ N` of a reductive group, with unipotent radical
 `N`. For a local field `k` the normalized absolute value of this determinant is the modulus
-character of `P(k)`. This file proves the identity in three forms. Over an arbitrary field `P` may
-be any smooth connected group and `N` a normal subgroup whose base change to an algebraic closure is
-the unipotent radical there; the existence of such an `N` is a hypothesis. Over a perfect field the
-unipotent radical `N` of `P` has this property. Over an arbitrary field `P = P(λ)` is the parabolic
-subgroup defined by a cocharacter `λ` of a smooth group, `N = U(λ)`, and the centralizer `Z(λ)` is
-assumed to be reductive.
+character of `P(k)`. This file proves the identity for any smooth normal subgroup `N` with reductive
+quotient, for instance one with a reductive complement, and then in three cases. Over an arbitrary
+field `P` may be any smooth connected group and `N` a normal subgroup whose base change to an
+algebraic closure is the unipotent radical there; the existence of such an `N` is a hypothesis. Over
+a perfect field the unipotent radical `N` of `P` has this property. Over an arbitrary field
+`P = P(λ)` is the parabolic subgroup defined by a cocharacter `λ` of a smooth group, `N = U(λ)`, and
+the centralizer `Z(λ)` is assumed to be reductive.
 
 ## Main declarations
 
 * `TauCeti.reductiveCommHopfAlgProperty.det_adjointRepresentation_eq_one`: the adjoint
   representation of a reductive group has determinant one.
+* `TauCeti.FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_mul_of_kernelHopfIdeal_eq`: the
+  adjoint determinant of an extension by a smooth group is multiplicative.
 * `TauCeti.reductiveCommHopfAlgProperty.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq`: the
   adjoint determinant of an extension of a reductive group by a smooth group `N` is the determinant
   on `Lie N`.
+* `TauCeti.reductiveCommHopfAlgProperty.det_adjointRepresentation_eq_of_coinvariants`: the same for
+  a smooth normal subgroup `N` of `P` with `P ⧸ N` reductive.
+* `TauCeti.reductiveCommHopfAlgProperty.coinvariants_of_isComplement`: `P ⧸ N` is reductive if `N`
+  has a reductive complement.
 * `TauCeti.FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_of_baseChangeHopfIdeal_eq`: the
   case of the geometric unipotent radical, over any field.
 * `TauCeti.FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical`: the case of the
@@ -71,6 +80,23 @@ namespace TauCeti
 universe u w
 
 variable {k : Type u} [Field k] {A : Type w} [CommRing A] [Algebra k A]
+
+/-- **The adjoint determinant of an extension.** Let `f` be the coordinate map of a quotient
+homomorphism `P → M` with smooth kernel `N` cut out by `I`. For every point `p` of `P` with image
+`m` in `M`, `det (Ad p | Lie P) = det (Ad p | Lie N) * det (Ad m | Lie M)`. -/
+theorem FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_mul_of_kernelHopfIdeal_eq
+    {M P : FiniteTypeCommHopfAlgCat.{u, u} k} (f : M.obj ⟶ P.obj)
+    (hf : Function.Injective f.hom) {I : HopfIdeal k P}
+    (hker : CommHopfAlgCat.kernelHopfIdeal f = I) (hI : I.IsNormal)
+    [Algebra.Smooth k (CommHopfAlgCat.quotient P.obj I)] (p : WithConv (P →ₐ[k] A)) :
+    LinearMap.det (Derivation.adjointRepresentation k P A p) =
+      LinearMap.det (hI.adjointRepresentation A p) *
+        LinearMap.det (Derivation.adjointRepresentation k M A (BialgHom.mapDomain f.hom p)) := by
+  subst hker
+  have hsmooth := (_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal f
+    ((CommHopfAlgCat.Hom.faithfullyFlat_iff_injective f).mpr hf)).mpr inferInstance
+  exact CommHopfAlgCat.det_adjointRepresentation_eq_mul f
+    (derivationCompLieHom_surjective_of_formallySmooth _ hsmooth.formallySmooth) p
 
 namespace reductiveCommHopfAlgProperty
 
@@ -101,12 +127,47 @@ theorem det_adjointRepresentation_eq_of_kernelHopfIdeal_eq
     [Algebra.Smooth k (CommHopfAlgCat.quotient P.obj I)] (p : WithConv (P →ₐ[k] A)) :
     LinearMap.det (Derivation.adjointRepresentation k P A p) =
       LinearMap.det (hI.adjointRepresentation A p) := by
-  subst hker
-  have hsmooth := (_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal f
-    ((CommHopfAlgCat.Hom.faithfullyFlat_iff_injective f).mpr hf)).mpr inferInstance
-  rw [CommHopfAlgCat.det_adjointRepresentation_eq_mul f
-    (derivationCompLieHom_surjective_of_formallySmooth _ hsmooth.formallySmooth) p]
-  exact (congrArg _ (hM.det_adjointRepresentation_eq_one _)).trans (mul_one _)
+  rw [FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_mul_of_kernelHopfIdeal_eq f hf hker hI,
+    hM.det_adjointRepresentation_eq_one, mul_one]
+
+/-- **The adjoint determinant is computed on a smooth normal subgroup with reductive quotient.** Let
+`N` be a smooth normal closed subgroup of `P` such that `P ⧸ N` is reductive. Then
+`det (Ad p | Lie P) = det (Ad p | Lie N)` for every point `p` of `P`. -/
+theorem det_adjointRepresentation_eq_of_coinvariants {P : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {N : HopfIdeal k P} (hN : N.IsNormal)
+    (hM : reductiveCommHopfAlgProperty k ⟨CommHopfAlgCat.coinvariants hN,
+      (finiteTypeCommHopfAlgProperty_iff _).mpr hN.finiteType_coinvariants⟩)
+    [Algebra.Smooth k (CommHopfAlgCat.quotient P.obj N)] (p : WithConv (P →ₐ[k] A)) :
+    LinearMap.det (Derivation.adjointRepresentation k P A p) =
+      LinearMap.det (hN.adjointRepresentation A p) :=
+  hM.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq (CommHopfAlgCat.coinvariantsι hN)
+    (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN).injective
+    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hN) hN p
+
+/-- An affine group with a smooth normal subgroup `N` such that `P ⧸ N` is reductive is smooth. -/
+theorem smooth_of_coinvariants {P : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {N : HopfIdeal k P} (hN : N.IsNormal)
+    (hM : reductiveCommHopfAlgProperty k ⟨CommHopfAlgCat.coinvariants hN,
+      (finiteTypeCommHopfAlgProperty_iff _).mpr hN.finiteType_coinvariants⟩)
+    [hs : Algebra.Smooth k (CommHopfAlgCat.quotient P.obj N)] : Algebra.Smooth k P := by
+  have := hM.smooth
+  rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hN] at hs
+  exact CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal
+    (CommHopfAlgCat.coinvariantsι hN) (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN) hs
+
+/-- **The quotient by a normal subgroup with a reductive complement is reductive.** If `L` is a
+complement of the normal subgroup `N` of `P` and `L` is reductive, then `P ⧸ N` is reductive, since
+`L → P ⧸ N` is an isomorphism. -/
+theorem coinvariants_of_isComplement {P : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {N L : HopfIdeal k P}
+    (hL : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient P L))
+    (hN : N.IsNormal) (hNL : N.IsComplement L) :
+    reductiveCommHopfAlgProperty k ⟨CommHopfAlgCat.coinvariants hN,
+      (finiteTypeCommHopfAlgProperty_iff _).mpr hN.finiteType_coinvariants⟩ :=
+  have : IsIso (CommHopfAlgCat.coinvariantsι hN ≫ CommHopfAlgCat.mkQuotient P.obj L) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (HopfIdeal.isComplement_iff.mp hNL)
+  (reductiveCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
+    (asIso (CommHopfAlgCat.coinvariantsι hN ≫ CommHopfAlgCat.mkQuotient P.obj L)).symm) hL
 
 /-- **The adjoint determinant of the parabolic subgroup of a cocharacter**, over any field. Let `λ`
 be a cocharacter of a smooth affine group of finite type, given by `l` on coordinates, whose
@@ -160,9 +221,7 @@ theorem FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_of_baseChangeHopfI
       (ObjectProperty.isoMk _ (CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq (K := K) hN
         hrad).symm)
       (reductive_coinvariants_unipotentRadical PK (hconnected.baseChange k K P.obj))
-  exact hM.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq (CommHopfAlgCat.coinvariantsι hN)
-    (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN).injective
-    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hN) hN p
+  exact hM.det_adjointRepresentation_eq_of_coinvariants hN p
 
 /-- **The adjoint determinant is computed on the unipotent radical.** Let `P` be a smooth connected
 affine group of finite type over a perfect field, for instance a parabolic subgroup of a reductive
