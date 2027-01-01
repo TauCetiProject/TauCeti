@@ -308,18 +308,23 @@ theorem coe_sub (f g : Hom B C) : ⇑(f - g) = f - g := (rfl)
 theorem coe_smul (c : R) (f : Hom B C) : ⇑(c • f) = c • ⇑f := (rfl)
 
 /-- The zero morphism sends every vector to zero. -/
+@[simp]
 theorem zero_apply (x : M) : (0 : Hom B C) x = 0 := (rfl)
 
 /-- A sum of morphisms is evaluated pointwise. -/
+@[simp]
 theorem add_apply (f g : Hom B C) (x : M) : (f + g) x = f x + g x := (rfl)
 
 /-- A negated morphism is evaluated pointwise. -/
+@[simp]
 theorem neg_apply (f : Hom B C) (x : M) : (-f) x = -f x := (rfl)
 
 /-- A difference of morphisms is evaluated pointwise. -/
+@[simp]
 theorem sub_apply (f g : Hom B C) (x : M) : (f - g) x = f x - g x := (rfl)
 
 /-- A scalar multiple of a morphism is evaluated pointwise. -/
+@[simp]
 theorem smul_apply (c : R) (f : Hom B C) (x : M) : (c • f) x = c • f x := (rfl)
 
 /-- Weak-module morphisms form an additive group under pointwise operations. -/
@@ -341,7 +346,7 @@ theorem add_comp (g g' : Hom C D) (f : Hom B C) : (g + g').comp f = g.comp f + g
 @[simp]
 theorem comp_add (g : Hom C D) (f f' : Hom B C) : g.comp (f + f') = g.comp f + g.comp f' := by
   ext x
-  simp [comp_apply, add_apply]
+  simp [comp_apply]
 
 /-- Composing the zero morphism on the left gives zero. -/
 @[simp]
@@ -351,7 +356,7 @@ theorem zero_comp (f : Hom B C) : (0 : Hom C D).comp f = 0 := (rfl)
 @[simp]
 theorem comp_zero (g : Hom C D) : g.comp (0 : Hom B C) = 0 := by
   ext x
-  simp [comp_apply, zero_apply]
+  simp [comp_apply]
 
 /-- Composition is compatible with scalar multiplication of the second morphism. -/
 @[simp]
@@ -362,7 +367,7 @@ theorem smul_comp (c : R) (g : Hom C D) (f : Hom B C) : (c • g).comp f = c •
 @[simp]
 theorem comp_smul (c : R) (g : Hom C D) (f : Hom B C) : g.comp (c • f) = c • g.comp f := by
   ext x
-  simp [comp_apply, smul_apply]
+  simp [comp_apply]
 
 end Hom
 end TauCeti.FormalVertexAxioms.WeakModule
