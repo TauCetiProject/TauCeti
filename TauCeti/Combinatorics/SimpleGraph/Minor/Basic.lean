@@ -208,9 +208,13 @@ theorem IsMinor.top_fin_succ {s T : Set V} {t : ℕ}
     (M'.pairwise_disjoint.disjoint_fin_cons fun i ↦ hdis.mono_right (hM' i)) ?_ ?_⟩
   · intro i
     cases i using Fin.cases
-    exacts [hT, M'.connected _]
+    · rw [Fin.cons_zero]
+      exact hT
+    · rw [Fin.cons_succ]
+      exact M'.connected _
   · intro i j hij
-    cases i using Fin.cases <;> cases j using Fin.cases
+    cases i using Fin.cases <;> cases j using Fin.cases <;>
+      simp only [Fin.cons_zero, Fin.cons_succ]
     · exact absurd rfl hij.ne
     · exact hT' _
     · obtain ⟨u, hu, x, hx, hux⟩ := hT' _

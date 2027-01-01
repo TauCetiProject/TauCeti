@@ -151,8 +151,10 @@ theorem isMinor_top_of_two_pow_mul_natCard_le [Finite V] [Nonempty V] {t : ℕ}
     refine (ih (V := N) (G := G.induce N) ?_).top_fin_succ hT hdis hadj
     -- the degrees in `N` sum to twice the number of edges inside `N`
     have hdeg' (x : N) : 2 ^ (s + 1) ≤ (G.induce N).degree x := by
-      rw [← ncard_neighborSet, neighborSet_induce]
-      exact (hdeg x x.property).trans_eq (Set.ncard_subtype (· ∈ N) (G.neighborSet x)).symm
+      rw [← ncard_neighborSet, neighborSet_induce,
+        ← Set.ncard_image_of_injective _ Subtype.val_injective, Subtype.image_preimage_coe,
+        Set.inter_comm]
+      exact hdeg x x.property
     have hsum := card_nsmul_le_sum univ _ _ fun x _ ↦ hdeg' x
     simp only [sum_degrees_eq_twice_card_edges, card_univ, edgeFinset_card,
       Set.fintypeCard_eq_ncard, smul_eq_mul, pow_succ] at hsum
