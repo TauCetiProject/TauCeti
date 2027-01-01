@@ -192,12 +192,6 @@ section Quotient
 variable {ι' : Type v'} {Y' : Type w'} [AddCommGroup Y']
   {Q : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'}
 
-/-- The homomorphism of characters is injective, written multiplicatively. -/
-private theorem toMultiplicative_weightMap_injective {φ : Q.Hom P}
-    (hφ : Function.Injective φ.weightMap) :
-    Function.Injective φ.weightMap.toAddMonoidHom.toMultiplicative :=
-  (AddMonoidHom.toMultiplicative_injective_iff _).mpr hφ
-
 /-- The cokernel of the homomorphism of characters is finite, because the ranks are equal. -/
 private theorem finite_quotient_range_weightMap {φ : Q.Hom P}
     (hφ : Function.Injective φ.weightMap) :
@@ -272,13 +266,15 @@ theorem connectedSpace_tensorProduct_centralQuotient (E : Type u) [Field E] [Alg
     ConnectedSpace (PrimeSpectrum (E ⊗[R] D.centralQuotient hconn φ hφ)) := by
   have := hconn (AlgebraicClosure E)
   have := connectedSpace_primeSpectrum_tensorProduct_of_tower R E (AlgebraicClosure E) H
-  exact (D.isCentralIsogeny_centralQuotientι hconn φ hφ).isIsogeny.connectedSpace_tensorProduct E
+  exact (D.centralQuotientι hconn φ hφ).hom.toAlgHom
+    |>.connectedSpace_primeSpectrum_tensorProduct_of_faithfullyFlat
+      (D.isCentralIsogeny_centralQuotientι hconn φ hφ).faithfullyFlat E
 
 /-- **The split maximal torus of the central quotient**: the image of `T`, with the characters of
 `Q`. -/
 noncomputable def centralQuotientTorus :
     SplitMaximalTorus R (D.centralQuotient hconn φ hφ).obj r :=
-  have hφ' := toMultiplicative_weightMap_injective hφ
+  have hφ' := (AddMonoidHom.toMultiplicative_injective_iff φ.weightMap.toAddMonoidHom).mpr hφ
   have hn := (D.isCentral_torusKernel hconn φ).isNormal
   T.ofIsogeny (fun k _ _ _ _ hg ↦ have := hconn k; have := IsAlgClosed.instInfinite (K := k)
       D.mem_range_mapDomain_of_forall_commute hg)
@@ -307,8 +303,10 @@ theorem centralQuotientTorus_coordinateMap :
 theorem mapDomainBialgHom_comp_centralQuotientTorus_coordinateMap :
     (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
       (D.centralQuotientTorus hconn φ hφ).coordinateMap.hom =
-        T.coordinateMap.hom.comp (D.centralQuotientι hconn φ hφ).hom :=
-  mapDomainBialgHom_comp_ofIsogeny_coordinateMap _ _ _ _ _ _ _
+        T.coordinateMap.hom.comp (D.centralQuotientι hconn φ hφ).hom := by
+  rw [centralQuotientTorus_coordinateMap, centralQuotientι_def, CommHopfAlgCat.hom_comp,
+    CommHopfAlgCat.hom_comp, ← BialgHom.comp_assoc, ← BialgHom.comp_assoc,
+    BialgHom.mapDomainBialgHom_comp_quotientDiagonalizableMap]
 
 /-- On functions, the projection onto the central quotient restricts to the homomorphism of tori
 given by `φ`. -/
@@ -323,7 +321,7 @@ theorem mapDomainBialgHom_centralQuotientTorus_coordinateMap_apply
 /-- **The root groups of the central quotient**, for the root datum `Q`: the images of those of
 `G`. -/
 noncomputable def centralQuotientRootGroups : (D.centralQuotientTorus hconn φ hφ).RootGroups Q :=
-  D.ofCentralIsogeny (D.isCentralIsogeny_centralQuotientι hconn φ hφ) (fun _ ↦ inferInstance) φ
+  D.ofCentralIsogeny (D.isCentralIsogeny_centralQuotientι hconn φ hφ) φ
     (D.mapDomainBialgHom_comp_centralQuotientTorus_coordinateMap hconn φ hφ)
 
 /-- The root groups of the central quotient are those of `G`, followed by the projection. -/
@@ -331,7 +329,7 @@ noncomputable def centralQuotientRootGroups : (D.centralQuotientTorus hconn φ h
 theorem centralQuotientRootGroups_rootHom (i : ι') :
     (D.centralQuotientRootGroups hconn φ hφ).rootHom i =
       D.centralQuotientι hconn φ hφ ≫ D.rootHom (φ.indexEquiv i) :=
-  D.ofCentralIsogeny_rootHom _ _ φ _ i
+  D.ofCentralIsogeny_rootHom _ φ _ i
 
 /-- On points, the root groups of the central quotient are the images of those of `G`. -/
 @[simp]
@@ -339,7 +337,7 @@ theorem centralQuotientRootGroups_rootPoints {A : Type*} [CommRing A] [Algebra R
     (a : Multiplicative A) :
     (D.centralQuotientRootGroups hconn φ hφ).rootPoints i a =
       (D.centralQuotientι hconn φ hφ).hom.mapDomain (D.rootPoints (φ.indexEquiv i) a) :=
-  D.ofCentralIsogeny_rootPoints _ _ φ _ i a
+  D.ofCentralIsogeny_rootPoints _ φ _ i a
 
 /-- **The central quotient is reductive** if the root datum is reduced. -/
 theorem reductiveCommHopfAlgPropertyOver_centralQuotient [P.IsReduced] :

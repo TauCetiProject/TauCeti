@@ -12,11 +12,9 @@ import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Basic
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Support
+import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.LinearAlgebra.TensorProduct.Tower
-import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -256,18 +254,12 @@ theorem eq_bot_of_forall_map_includeRight_eq_bot (hI : I.FG) [Module.Flat R (A �
   have hker : LinearMap.ker (Quotient.mkₐ R I).toLinearMap = I.restrictScalars R := by
     ext x
     simp [Quotient.eq_zero_iff_mem]
-  have hex : Function.Exact (I.restrictScalars R).subtype (Quotient.mkₐ R I).toLinearMap := by
-    rw [LinearMap.exact_iff, hker, Submodule.range_subtype]
   -- The fibre of `I` at `p` vanishes, because `A ⧸ I` is flat.
   have : Subsingleton (p.asIdeal.ResidueField ⊗[R] I.restrictScalars R) := by
     rw [← hker]
-    refine LinearMap.subsingleton_tensorProduct_ker (Quotient.mkₐ_surjective R _)
-      ((injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_)
-    rw [LinearMap.baseChange_eq_lTensor] at hz
-    have hz' : z ∈ (I.map (Algebra.TensorProduct.includeRight :
-        A →ₐ[R] p.asIdeal.ResidueField ⊗[R] A)).restrictScalars R :=
-      (map_includeRight_eq I).ge ((lTensor_exact _ hex (Quotient.mkₐ_surjective R I) z).mp hz)
-    rwa [h p, Submodule.restrictScalars_mem, mem_bot] at hz'
+    exact LinearMap.subsingleton_tensorProduct_ker (Quotient.mkₐ_surjective R _) <|
+      (RingHom.injective_iff_ker_eq_bot _).mpr <|
+        (ker_tensorProduct_map_id_quotient I).trans ((rightTensorIdeal_def ..).trans (h p))
   exact (TensorProduct.AlgebraTensorModule.cancelBaseChange R p.asIdeal.ResidueField κ κ
     (I.restrictScalars R)).symm.toEquiv.subsingleton
 
@@ -282,27 +274,10 @@ theorem AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero {R B : Type*} [CommRing R] 
     (hker : RingHom.ker (ε : B →+* R) = Ideal.span S)
     (h : ∀ p : PrimeSpectrum R, ∀ s ∈ S, (1 : p.asIdeal.ResidueField) ⊗ₜ[R] s = 0) :
     RingHom.ker (ε : B →+* R) = ⊥ := by
-  have : Module.Finite B (RingHom.ker (ε : B →+* R)) := Module.Finite.iff_fg.mpr hfg
-  rw [← Submodule.subsingleton_iff_eq_bot,
-    Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct (R := B)]
-  intro q
-  let K := q.asIdeal.ResidueField
-  let p : PrimeSpectrum R := ⟨q.asIdeal.comap (algebraMap R B), inferInstance⟩
-  -- The classes `1 ⊗ s` vanish in `κ(q) ⊗[R] B`, since `R → κ(q)` factors through `κ(p)`.
-  have hK (s : B) (hs : s ∈ S) : (1 : K) ⊗ₜ[R] s = 0 := by
-    let f : p.asIdeal.ResidueField →ₐ[R] K :=
-      Ideal.ResidueField.mapₐ p.asIdeal q.asIdeal (Algebra.ofId R B) rfl
-    simpa using congrArg (f.toLinearMap.rTensor B) (h p s hs)
-  -- Project them to the direct summand `ker ε`.
-  have hq (s : RingHom.ker (ε : B →+* R)) (hs : (s : B) ∈ S) : (1 : K) ⊗ₜ[B] s = 0 := by
-    simpa [ε.augmentationProjection_of_mem_ker s.property] using congrArg
-      (TensorProduct.mapOfCompatibleSMul B R R K _ ∘ₗ ε.augmentationProjection.lTensor K)
-      (hK s hs)
-  have hspan : Submodule.span B (Subtype.val ⁻¹' S : Set (RingHom.ker (ε : B →+* R))) = ⊤ := by
-    rw [hker]
-    exact Submodule.span_span_coe_preimage
-  have hzero : TensorProduct.mk B K (RingHom.ker (ε : B →+* R)) 1 = 0 :=
-    LinearMap.ext_on hspan fun s hs ↦ hq s hs
-  have hid : (LinearMap.id : K ⊗[B] RingHom.ker (ε : B →+* R) →ₗ[K] _) = 0 :=
-    LinearMap.ext_one_tmul fun m ↦ LinearMap.congr_fun hzero m
-  exact subsingleton_of_forall_eq 0 fun z ↦ LinearMap.congr_fun hid z
+  have : Module.Flat R (B ⧸ RingHom.ker (ε : B →+* R)) :=
+    .of_linearEquiv (Ideal.quotientKerAlgEquivOfSurjective
+      fun r ↦ ⟨algebraMap R B r, ε.commutes r⟩).toLinearEquiv
+  refine Ideal.eq_bot_of_forall_map_includeRight_eq_bot (R := R) hfg fun p ↦ ?_
+  rw [hker, Ideal.map_span, Ideal.span_eq_bot]
+  rintro _ ⟨s, hs, rfl⟩
+  exact h p s hs

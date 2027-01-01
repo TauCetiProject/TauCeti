@@ -14,7 +14,10 @@ public import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.LinearAlgebra.BilinearForm.SumSelf
+import TauCeti.LinearAlgebra.BilinearMap.Saturation
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
@@ -107,6 +110,10 @@ every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_co
 * `RootPairing.finite_quotient_rootSpan_iff_finite_quotient_corootSpan`: the root lattice has finite
   index in the character lattice exactly when the coroot lattice has finite index in the
   cocharacter lattice.
+* `RootPairing.finite_quotient_rootSpan_of_corootKer_eq_bot`: if only the character `0` pairs to
+  zero with all coroots, then the root lattice has finite index in the character lattice.
+* `RootPairing.Hom.injective_weightMap_of_finite_quotient_rootSpan`: then a morphism to this root
+  datum from one of the same rank is injective on characters.
 * `RootPairing.finite_quotient_corootSpan` and `RootPairing.finiteIndex_toAddSubgroup_corootSpan`:
   for a root datum with finitely many roots spanning the character lattice, the coroot lattice has
   finite index in the cocharacter lattice.
@@ -318,6 +325,46 @@ theorem finite_quotient_rootSpan_iff_finite_quotient_corootSpan {M N : Type*} [A
   -- `RootPairing.rootSpan_flip`, and conversely.
   ⟨P.finite_quotient_corootSpan_of_finite_quotient_rootSpan,
     P.flip.finite_quotient_corootSpan_of_finite_quotient_rootSpan⟩
+
+/-- **The root lattice of a semisimple root datum has finite index in the character lattice**: if
+there are finitely many roots and only the character `0` pairs to zero with all coroots, then the
+quotient is finite. -/
+theorem finite_quotient_rootSpan_of_corootKer_eq_bot {M N : Type*} [AddCommGroup M]
+    [AddCommGroup N] [Finite ι] (P : RootPairing ι ℤ M N) (hP : P.corootKer = ⊥) :
+    Finite (M ⧸ P.rootSpan ℤ) := by
+  have : Module.Finite ℤ M := .of_injective (LinearMap.pi P.coroot') <|
+    LinearMap.ker_eq_bot.mp <| by rw [LinearMap.ker_pi, ← corootKer_def, hP]
+  -- By duality, only the cocharacter `0` pairs to zero with all roots.
+  have hflip {y : N} (hy : y ∈ P.flip.corootKer) : y = 0 :=
+    P.flip.eq_zero_of_mem_corootKer_of_forall_mem_corootKer_flip hy fun x hx ↦ by
+      rw [(Submodule.mem_bot ℤ).mp (hP.le hx), map_zero]
+  refine Module.finite_of_fg_torsion _ fun x ↦ ?_
+  induction x using Submodule.Quotient.induction_on with | H x => ?_
+  obtain ⟨m, hm, hmx⟩ := P.toLinearMap.exists_smul_mem_span_range_of_forall_eq_zero (v := P.root)
+    (LinearMap.IsPerfPair.bijective_left P.toLinearMap).injective (x := x) fun y hy ↦ by
+      rw [hflip (mem_corootKer.mpr hy), map_zero]
+  exact ⟨⟨m, mem_nonZeroDivisors_of_ne_zero hm⟩, (Submodule.Quotient.mk_eq_zero _).mpr hmx⟩
+
+/-- A morphism of root data of the same rank is injective on characters if the root lattice of the
+target has finite index in the character lattice, for instance if the target is semisimple
+(`RootPairing.finite_quotient_rootSpan_of_corootKer_eq_bot`). The source need not be assumed
+semisimple. -/
+theorem Hom.injective_weightMap_of_finite_quotient_rootSpan {ι₂ M N M₂ N₂ : Type*} [AddCommGroup M]
+    [AddCommGroup N] [AddCommGroup M₂] [AddCommGroup N₂] {P : RootPairing ι ℤ M N}
+    {P₂ : RootPairing ι₂ ℤ M₂ N₂} (f : P.Hom P₂) [Module.Finite ℤ M]
+    (hrank : finrank ℤ M = finrank ℤ M₂) (h : Finite (M₂ ⧸ P₂.rootSpan ℤ)) :
+    Function.Injective f.weightMap := by
+  have : IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  have hle : P₂.rootSpan ℤ ≤ LinearMap.range f.weightMap := by
+    rw [rootSpan, span_le]
+    rintro _ ⟨i, rfl⟩
+    exact ⟨P.root (f.indexEquiv.symm i), by
+      rw [f.root_weightMap_apply P P₂, _root_.Equiv.apply_symm_apply]⟩
+  -- The quotient module is by definition the quotient by the underlying additive subgroup.
+  have : Finite (M₂ ⧸ (P₂.rootSpan ℤ).toAddSubgroup) := h
+  have : (P₂.rootSpan ℤ).toAddSubgroup.FiniteIndex := AddSubgroup.finiteIndex_of_finite_quotient
+  exact LinearMap.injective_of_finiteIndex_range
+    (AddSubgroup.finiteIndex_of_le (toAddSubgroup_mono hle)) hrank
 
 /-- **The coroot lattice has finite index in the cocharacter lattice** of a root datum with
 finitely many roots spanning the character lattice: the root lattice then has index one in the

@@ -17,12 +17,14 @@ import TauCeti.RingTheory.LocalProperties.Fiber
 /-!
 # The cotangent space and additive subgroups of distinct weights
 
-Let `D(X) → G` be a closed immersion of a diagonalizable group into an affine group `G` over a
+Let `D(X) → G` be a homomorphism from a diagonalizable group to an affine group `G` over a
 commutative ring `R` whose cotangent space at the identity is finite, and let `x i : 𝔾ₐ → G` be
-finitely many closed immersions which `D(X)` normalizes through distinct nontrivial characters
-`α i`. This file proves that the restriction map from the cotangent space of `G` at the identity to
-the product of those of `D(X)` and of the copies of `𝔾ₐ` is surjective. So these subgroups are
-independent to first order. The cotangent space of `G` need not be projective.
+finitely many homomorphisms which `D(X)` normalizes through distinct nontrivial characters `α i`.
+Suppose that each of these homomorphisms is surjective on cotangent spaces at the identity, as
+closed immersions are (`TauCeti.Bialgebra.cotangentSpaceMap_surjective`). This file proves that the
+restriction map from the cotangent space of `G` at the identity to the product of those of `D(X)`
+and of the copies of `𝔾ₐ` is surjective. So these subgroups are independent to first order. The
+cotangent space of `G` need not be projective.
 
 By Nakayama's lemma it is enough to prove this on the fibres at the primes of `R`. Over a field the
 dual statement is that the images of `Lie D(X)` and of the `Lie 𝔾ₐ` in `Lie G` are independent, and
@@ -99,7 +101,8 @@ additive subgroups of distinct nontrivial weights is injective. -/
 private theorem dualMap_baseChange_cotangentSpaceFamilyMap_injective
     [Module.Finite R (CotangentSpace R H)]
     {ι : Type*} [Finite ι] {x : ι → H →ₐc[R] SymmetricAlgebra R R} {α : ι → X}
-    (hπ : Function.Surjective π) (hxs : ∀ i, Function.Surjective (x i))
+    (hπ : Function.Surjective (cotangentSpaceMap π))
+    (hxs : ∀ i, Function.Surjective (cotangentSpaceMap (x i)))
     (hx : ∀ i, (x i).HasConjugationWeight π (α i)) (hα : Function.Injective α)
     (hα₁ : ∀ i, α i ≠ 1) :
     Function.Injective ((π.cotangentSpaceFamilyMap x).baseChange S).dualMap := by
@@ -130,20 +133,23 @@ private theorem dualMap_baseChange_cotangentSpaceFamilyMap_injective
 end BaseChange
 
 /-- **Additive subgroups of distinct weights are independent to first order.** Let `D(X) → G` be a
-closed immersion into an affine group over a commutative ring whose cotangent space at the identity
-is finite, and let `x i : 𝔾ₐ → G` be finitely many closed immersions which `D(X)` normalizes through
-distinct nontrivial characters `α i`. Then the cotangent space of `G` at the identity maps onto the
-product of those of `D(X)` and of the copies of `𝔾ₐ`. -/
+homomorphism to an affine group over a commutative ring whose cotangent space at the identity is
+finite, and let `x i : 𝔾ₐ → G` be finitely many homomorphisms which `D(X)` normalizes through
+distinct nontrivial characters `α i`. If each of them is surjective on cotangent spaces at the
+identity, for instance a closed immersion, then the cotangent space of `G` at the identity maps onto
+the product of those of `D(X)` and of the copies of `𝔾ₐ`. -/
 theorem cotangentSpaceFamilyMap_surjective_of_hasConjugationWeight {R : Type u} {H : Type v}
     {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
     [Module.Finite R (CotangentSpace R H)] [CommGroup X]
     {ι : Type*} [Finite ι] {π : H →ₐc[R] MonoidAlgebra R X}
-    {x : ι → H →ₐc[R] SymmetricAlgebra R R} {α : ι → X} (hπ : Function.Surjective π)
-    (hxs : ∀ i, Function.Surjective (x i)) (hx : ∀ i, (x i).HasConjugationWeight π (α i))
+    {x : ι → H →ₐc[R] SymmetricAlgebra R R} {α : ι → X}
+    (hπ : Function.Surjective (cotangentSpaceMap π))
+    (hxs : ∀ i, Function.Surjective (cotangentSpaceMap (x i)))
+    (hx : ∀ i, (x i).HasConjugationWeight π (α i))
     (hα : Function.Injective α) (hα₁ : ∀ i, α i ≠ 1) :
     Function.Surjective (π.cotangentSpaceFamilyMap x) := by
   have : Module.Finite R (CotangentSpace R (MonoidAlgebra R X)) :=
-    .of_surjective _ (cotangentSpaceMap_surjective hπ)
+    .of_surjective _ hπ
   refine (LinearMap.surjective_iff_forall_surjective_lTensor_residueField _).mpr fun p ↦ ?_
   rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.dualMap_injective_iff]
   exact dualMap_baseChange_cotangentSpaceFamilyMap_injective _ hπ hxs hx hα hα₁

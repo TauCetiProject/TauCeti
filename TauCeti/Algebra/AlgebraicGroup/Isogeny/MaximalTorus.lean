@@ -16,12 +16,8 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-import TauCeti.Algebra.Group.TypeTags.Hom
-import TauCeti.Algebra.MonoidAlgebra.Finite
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.GroupTheory.Divisible.FiniteKernel
-import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Isogenies and split maximal tori
@@ -33,9 +29,6 @@ the proof, let `g` be a geometric point of `G` such that `f g` centralizes `T'`.
 points of `T` form a divisible group and the kernel of `f` is finite, so `g` centralizes `T`
 (`MonoidHom.commute_of_commute_map_of_isRootableBy`), and `g` is in `T`.
 
-Over a nonzero ring, if `T` and `T'` have the same rank, then the homomorphism `T → T'` is injective
-on characters.
-
 Over a field of characteristic zero, let `G' → G` be an isogeny from a connected group to a
 reductive group. It induces an isomorphism of Lie algebras, so the Lie algebra does not see its
 kernel. A maximal torus does: the kernel is central, hence contained in every maximal torus of `G'`.
@@ -45,8 +38,6 @@ torus `T → G` lifts to a homomorphism `T → G'`.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.ofIsogeny`: the split maximal torus `T'` of `G'`.
-* `TauCeti.CommHopfAlgCat.IsIsogeny.injective_of_mapDomainBialgHom_comp_eq`: the injectivity on
-  characters, for a split torus `T'` which need not be maximal.
 * `TauCeti.CommHopfAlgCat.IsIsogeny.isIso_of_comp_eq_coordinateMap`: in characteristic zero, an
   isogeny from a connected group to a reductive group is an isomorphism if a split maximal torus
   lifts along it.
@@ -119,41 +110,7 @@ theorem SplitMaximalTorus.ofIsogeny_coordinateMap :
     (T.ofIsogeny hcent hf π hπ p h).coordinateMap = π :=
   ofCentralizer_coordinateMap _ _ _
 
-/-- The isogeny `f` restricts to the homomorphism `T → T'` given by `p`, for `T'` the split maximal
-torus `SplitMaximalTorus.ofIsogeny`. -/
-theorem SplitMaximalTorus.mapDomainBialgHom_comp_ofIsogeny_coordinateMap :
-    (MonoidAlgebra.mapDomainBialgHom R p).comp
-      (T.ofIsogeny hcent hf π hπ p h).coordinateMap.hom = T.coordinateMap.hom.comp f.hom := by
-  rw [ofIsogeny_coordinateMap, h]
-
 end OfIsogeny
-
-/-- Let an isogeny `G → G'` over a nonzero ring restrict to a homomorphism `T → T'`, where `T` is a
-closed subgroup of `G`, and where `T` and `T'` are split tori of the same rank, with characters `X`
-and `X'`. Then the homomorphism is injective on characters, because its cokernel on characters is
-finite. -/
-theorem CommHopfAlgCat.IsIsogeny.injective_of_mapDomainBialgHom_comp_eq {R : Type u} [CommRing R]
-    [Nontrivial R] {H K : _root_.CommHopfAlgCat.{u} R} {f : K ⟶ H}
-    (hf : CommHopfAlgCat.IsIsogeny f) {X X' : Type*} [AddCommGroup X] [AddCommGroup X']
-    [Module.Finite ℤ X] [Module.Free ℤ X'] [Module.Finite ℤ X']
-    (hrank : Module.finrank ℤ X' = Module.finrank ℤ X)
-    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)} (hπ : Function.Surjective π)
-    {π' : K →ₐc[R] MonoidAlgebra R (Multiplicative X')} {p : Multiplicative X' →* Multiplicative X}
-    (h : (MonoidAlgebra.mapDomainBialgHom R p).comp π' = π.comp f.hom) : Function.Injective p := by
-  have hq : (MonoidAlgebra.mapDomainBialgHom R p).toAlgHom.Finite := by
-    refine .of_comp_finite (f := π'.toAlgHom) ?_
-    rw [← BialgHom.comp_toAlgHom, h, BialgHom.comp_toAlgHom]
-    exact .comp (.of_surjective _ hπ) hf.finite
-  have hp := (MonoidAlgebra.mapDomainRingHom_finite_iff_finite_quotient R p).mp
-    (MonoidAlgebra.mapDomainBialgHom_toRingHom R p ▸ hq)
-  -- Write `p` as a `ℤ`-linear map between the additive groups of characters.
-  obtain ⟨p, rfl⟩ := AddMonoidHom.toMultiplicative.surjective p
-  obtain ⟨p, rfl⟩ : ∃ q : X' →ₗ[ℤ] X, q.toAddMonoidHom = p :=
-    ⟨p.toIntLinearMap, AddMonoidHom.ext fun x ↦ congrFun p.coe_toIntLinearMap x⟩
-  refine (AddMonoidHom.toMultiplicative_injective_iff _).mpr ?_
-  rw [LinearMap.toAddMonoidHom_coe]
-  exact LinearMap.injective_of_finiteIndex_range
-    (LinearMap.finite_quotient_range_toMultiplicative_iff.mp hp) hrank
 
 end TauCeti
 

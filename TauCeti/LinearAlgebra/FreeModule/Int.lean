@@ -130,13 +130,14 @@ theorem finiteIndex_range_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] 
   have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
   exact AddSubgroup.finiteIndex_of_finite_quotient
 
-/-- A `ℤ`-linear map from a finitely generated free abelian group to a finitely generated abelian
-group of the same rank is injective if its image has finite index. -/
-theorem injective_of_finiteIndex_range [Module.Free ℤ M] [Module.Finite ℤ M] [Module.Finite ℤ N]
+/-- A `ℤ`-linear map from a finitely generated free abelian group to an abelian group of the same
+rank is injective if its image has finite index. -/
+theorem injective_of_finiteIndex_range [Module.Free ℤ M] [Module.Finite ℤ M]
     {f : M →ₗ[ℤ] N} (hf : (range f).toAddSubgroup.FiniteIndex)
     (hrank : Module.finrank ℤ M = Module.finrank ℤ N) : Function.Injective f := by
   -- The quotient module is by definition the quotient by the underlying additive subgroup.
   have : Finite (N ⧸ range f) := (range f).toAddSubgroup.finite_quotient_of_finiteIndex
+  have : Module.Finite ℤ N := .of_submodule_quotient (range f)
   have h₀ : Module.finrank ℤ (N ⧸ range f) = 0 :=
     Module.finrank_eq_zero_iff_isTorsion.mpr Module.isTorsion_of_finite
   have h₁ := (range f).finrank_quotient_add_finrank

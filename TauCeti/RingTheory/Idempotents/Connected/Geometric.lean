@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -63,6 +64,8 @@ The scheme-theoretic counterparts, for schemes in a single universe, are
   connected algebra and a geometrically connected algebra is connected.
 * `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_tower`: connectedness of
   `K ⊗[R] A` descends to `k ⊗[R] A` for a faithfully flat algebra `K` over `k`.
+* `AlgHom.connectedSpace_primeSpectrum_tensorProduct_of_faithfullyFlat`: connectedness of
+  `k ⊗[R] B` descends to `k ⊗[R] A` along a faithfully flat homomorphism `A → B` of `R`-algebras.
 
 ## References
 
@@ -218,5 +221,21 @@ theorem connectedSpace_primeSpectrum_tensorProduct_of_tower (R k K A : Type*) [C
   exact (Algebra.TensorProduct.includeRight : k ⊗[R] A →ₐ[k] K ⊗[k] (k ⊗[R] A)).toRingHom
     |>.connectedSpace_primeSpectrum_of_injective
       (Module.FaithfullyFlat.tensorProduct_mk_injective _)
+
+/-- **Connected base changes descend along faithfully flat algebra homomorphisms.** Let `f : A → B`
+be a faithfully flat homomorphism of commutative `R`-algebras, and let `k` be a commutative
+`R`-algebra. If the spectrum of `k ⊗[R] B` is connected, then so is that of `k ⊗[R] A`. -/
+theorem _root_.AlgHom.connectedSpace_primeSpectrum_tensorProduct_of_faithfullyFlat
+    {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (f : A →ₐ[R] B) (hf : f.toRingHom.FaithfullyFlat) (k : Type*) [CommRing k] [Algebra R k]
+    [ConnectedSpace (PrimeSpectrum (k ⊗[R] B))] : ConnectedSpace (PrimeSpectrum (k ⊗[R] A)) := by
+  let := f.toAlgebra
+  have : IsScalarTower R A B := .of_algHom f
+  have : Module.FaithfullyFlat A B := RingHom.faithfullyFlat_algebraMap_iff.mp hf
+  have : ConnectedSpace (PrimeSpectrum (B ⊗[R] k)) := (PrimeSpectrum.homeomorphOfRingEquiv
+    (Algebra.TensorProduct.comm R k B).toRingEquiv).connectedSpace_iff.mp ‹_›
+  have := connectedSpace_primeSpectrum_tensorProduct_of_tower R A B k
+  exact (PrimeSpectrum.homeomorphOfRingEquiv
+    (Algebra.TensorProduct.comm R A k).toRingEquiv).connectedSpace_iff.mp ‹_›
 
 end TauCeti

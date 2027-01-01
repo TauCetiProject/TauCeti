@@ -10,9 +10,12 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.RingTheory.Finiteness.Finsupp
 public import Mathlib.RingTheory.FiniteType
+import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Finite morphisms of group algebras
@@ -54,6 +57,11 @@ in `AddSubgroup.closure (S : Set G)` (for any abelian group `G`) is finite over 
 If the group algebra of a commutative group over a nonzero ring is a quotient of an algebra of
 finite type, then the group is finitely generated
 (`TauCeti.MonoidAlgebra.finite_additive_of_surjective`).
+
+For abelian groups of the same rank, with `M` free of finite rank, a homomorphism `p` for which
+`R[N]` is finite over `R[M]` is injective
+(`TauCeti.MonoidAlgebra.injective_of_mapDomainRingHom_finite`). So a finite homomorphism of split
+tori of the same rank is an isogeny.
 -/
 
 public section
@@ -157,6 +165,23 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
   let := (mapDomainRingHom R p).toModule
   have := p.isScalarTower_mapDomain (R := R)
   exact Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R M) (MonoidAlgebra R N)
+
+/-- Let `p : X' → X` be a homomorphism of abelian groups of the same rank, where `X'` is free of
+finite rank. If `R[X]` is finite over `R[X']` through `p`, for a nonzero commutative ring `R`, then
+`p` is injective: its cokernel is finite. -/
+theorem injective_of_mapDomainRingHom_finite (R : Type*) [CommRing R] [Nontrivial R]
+    {X X' : Type*} [AddCommGroup X] [AddCommGroup X'] [Module.Free ℤ X'] [Module.Finite ℤ X']
+    (hrank : Module.finrank ℤ X' = Module.finrank ℤ X) {p : Multiplicative X' →* Multiplicative X}
+    (hp : (mapDomainRingHom R p).Finite) : Function.Injective p := by
+  have hfin := (mapDomainRingHom_finite_iff_finite_quotient R p).mp hp
+  -- Write `p` as a `ℤ`-linear map between the additive groups.
+  obtain ⟨p, rfl⟩ := AddMonoidHom.toMultiplicative.surjective p
+  obtain ⟨p, rfl⟩ : ∃ q : X' →ₗ[ℤ] X, q.toAddMonoidHom = p :=
+    ⟨p.toIntLinearMap, AddMonoidHom.ext fun x ↦ congrFun p.coe_toIntLinearMap x⟩
+  refine (AddMonoidHom.toMultiplicative_injective_iff _).mpr ?_
+  rw [LinearMap.toAddMonoidHom_coe]
+  exact LinearMap.injective_of_finiteIndex_range
+    (LinearMap.finite_quotient_range_toMultiplicative_iff.mp hfin) hrank
 
 /-- If the group algebra `k[X]` of a commutative group `X` over a nontrivial ring `k` is a quotient
 of a `k`-algebra of finite type, then `X` is finitely generated. So over a nontrivial base the

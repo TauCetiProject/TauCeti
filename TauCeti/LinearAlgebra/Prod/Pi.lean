@@ -76,11 +76,12 @@ theorem comp_baseChange_prod_pi [Fintype ι] (ψ : S ⊗[R] (W × ∀ i, U i) �
   simp [h, baseChange_comp, baseChange_sum]
 
 /-- Linear maps on a base change of `W × ∀ i, U i` are equal if their components are. -/
-theorem ext_baseChange_prod_pi [Finite ι] [Module R M] [IsScalarTower R S M]
-    {φ ψ : S ⊗[R] (W × ∀ i, U i) →ₗ[S] M}
+theorem ext_baseChange_prod_pi [Finite ι] {φ ψ : S ⊗[R] (W × ∀ i, U i) →ₗ[S] M}
     (h₁ : φ ∘ₗ (inl R W (∀ i, U i)).baseChange S = ψ ∘ₗ (inl R W (∀ i, U i)).baseChange S)
     (h₂ : ∀ i, φ ∘ₗ (inr R W (∀ i, U i) ∘ₗ single R U i).baseChange S =
       ψ ∘ₗ (inr R W (∀ i, U i) ∘ₗ single R U i).baseChange S) : φ = ψ := by
+  let := Module.compHom M (algebraMap R S)
+  have := IsScalarTower.of_compHom R S M
   refine TensorProduct.AlgebraTensorModule.curry_injective
     (ext_ring (prod_ext (LinearMap.ext fun w ↦ ?_) (pi_ext' fun i ↦ LinearMap.ext fun w ↦ ?_)))
   · simpa using congr($h₁ (1 ⊗ₜ w))

@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull.Commutative
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Tangent
@@ -43,8 +44,9 @@ be perfect, and `G` is not assumed to be smooth.
 The proof considers the Zariski closure `Z` of the generated subgroup. The rational points of `Z`
 separate the functions on `Z`, so `Z` is geometrically reduced and therefore smooth
 (`TauCeti.HopfIdeal.smooth_quotient_vanishingIdeal`). Its Lie algebra contains the images of `Lie T`
-and `Lie Kᵢ`, so it is `Lie G`. A smooth closed subgroup of a connected group with the same Lie
-algebra is the whole group.
+and `Lie Kᵢ`, so it is `Lie G`. In particular `G` has the dimension of `Lie G`, so it is smooth, and
+for this step `G` need not be connected. A smooth closed subgroup of a connected group with the same
+Lie algebra is the whole group.
 
 There is also a version for groups over a commutative ring `R` with projective cotangent space, and
 points with values in a field `E` over `R`. Here the span condition is only needed over `R`.
@@ -72,6 +74,10 @@ topological space.
 * `TauCeti.HopfIdeal.range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal`: the Lie algebra
   of the closure contains the image of `Lie K`, if a Zariski dense subgroup of `K(k)` maps into the
   given subgroup.
+* `TauCeti.HopfIdeal.lieSubalgebra_vanishingIdeal_sup_iSup_map_eq_top`: if the images of `Lie T` and
+  of all `Lie Kᵢ` span `Lie G`, then the closure of the generated subgroup has the Lie algebra of
+  `G`.
+* `TauCeti.HopfIdeal.smooth_of_range_dualCotangentMap_sup_iSup_eq_top`: then `G` is smooth.
 * `TauCeti.HopfIdeal.vanishingIdeal_sup_iSup_map_eq_bot`: the density theorem over a field.
 * `TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot`: the density
   theorem for groups over a commutative ring.
@@ -133,20 +139,23 @@ theorem range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal {φ : H →
   rw [← mem_bot (R := k), ← hT]
   exact mem_vanishingIdeal_map.mp (vanishingIdeal_antitone h hx)
 
-/-- **Zariski density from the Lie algebra.** Let `G` be a connected affine group of finite type
-over a field `k`, and let `T → G` and `Kᵢ → G` be homomorphisms of affine groups, given by `π` and
-`x i`. If the images of `Lie T` and of all `Lie Kᵢ` span `Lie G`, then Zariski dense subgroups of
-`T(k)` and `Kᵢ(k)` together generate a Zariski dense subgroup of `G`. -/
-theorem vanishingIdeal_sup_iSup_map_eq_bot [Algebra.FiniteType k H]
-    [ConnectedSpace (PrimeSpectrum H)] {ι : Sort*} {K : ι → Type*} [∀ i, CommRing (K i)]
-    [∀ i, HopfAlgebra k (K i)] {π : H →ₐc[k] L} {x : ∀ i, H →ₐc[k] K i}
-    (h : LinearMap.range (Derivation.dualCotangentMap π) ⊔
-      ⨆ i, LinearMap.range (Derivation.dualCotangentMap (x i)) = ⊤)
-    {S : Subgroup (WithConv (L →ₐ[k] k))} (hS : vanishingIdeal S = ⊥)
-    {T : ∀ i, Subgroup (WithConv (K i →ₐ[k] k))} (hT : ∀ i, vanishingIdeal (T i) = ⊥) :
-    vanishingIdeal (S.map π.mapDomain ⊔ ⨆ i, (T i).map (x i).mapDomain) = ⊥ := by
-  refine eq_bot_of_lieSubalgebra_eq_top (H := _root_.CommHopfAlgCat.of k H)
-    (.of_connectedSpace k _) _ ?_
+section Span
+
+variable {ι : Sort*} {K : ι → Type*} [∀ i, CommRing (K i)] [∀ i, HopfAlgebra k (K i)]
+  {π : H →ₐc[k] L} {x : ∀ i, H →ₐc[k] K i}
+  (h : LinearMap.range (Derivation.dualCotangentMap π) ⊔
+    ⨆ i, LinearMap.range (Derivation.dualCotangentMap (x i)) = ⊤)
+  {S : Subgroup (WithConv (L →ₐ[k] k))} (hS : vanishingIdeal S = ⊥)
+  {T : ∀ i, Subgroup (WithConv (K i →ₐ[k] k))} (hT : ∀ i, vanishingIdeal (T i) = ⊥)
+include h hS hT
+
+/-- Let `T → G` and `Kᵢ → G` be homomorphisms of affine groups over a field `k`, given by `π` and
+`x i`, such that the images of `Lie T` and of all `Lie Kᵢ` span `Lie G`. Then Zariski dense
+subgroups of `T(k)` and `Kᵢ(k)` together generate a subgroup of `G(k)` whose Zariski closure has the
+same Lie algebra as `G`. -/
+theorem lieSubalgebra_vanishingIdeal_sup_iSup_map_eq_top :
+    (vanishingIdeal (S.map π.mapDomain ⊔ ⨆ i, (T i).map (x i).mapDomain)).lieSubalgebra (B := k) =
+      ⊤ := by
   rw [← LieSubalgebra.toSubmodule_inj, LieSubalgebra.top_toSubmodule]
   refine Submodule.comap_injective_of_surjective
     (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).surjective ?_
@@ -154,6 +163,30 @@ theorem vanishingIdeal_sup_iSup_map_eq_bot [Algebra.FiniteType k H]
   exact sup_le (range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal hS le_sup_left)
     (iSup_le fun i ↦ range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal (hT i)
       (le_sup_of_le_right (le_iSup_of_le i le_rfl)))
+
+variable [Algebra.FiniteType k H]
+
+/-- **Smoothness from the Lie algebra.** Let `G` be an affine group of finite type over a field `k`,
+and let `T → G` and `Kᵢ → G` be homomorphisms from affine groups with Zariski dense subgroups of
+rational points. If the images of `Lie T` and of all `Lie Kᵢ` span `Lie G`, then `G` is smooth. The
+group `G` need not be connected. -/
+theorem smooth_of_range_dualCotangentMap_sup_iSup_eq_top : Algebra.Smooth k H := by
+  refine smooth_of_finrank_lie_le_finrank_quotientLie
+    (vanishingIdeal (S.map π.mapDomain ⊔ ⨆ i, (T i).map (x i).mapDomain)) ?_
+  rw [(quotientLieEquiv (B := k) _).toLinearEquiv.finrank_eq,
+    lieSubalgebra_vanishingIdeal_sup_iSup_map_eq_top h hS hT,
+    LieSubalgebra.topEquiv.toLinearEquiv.finrank_eq]
+
+/-- **Zariski density from the Lie algebra.** Let `G` be a connected affine group of finite type
+over a field `k`, and let `T → G` and `Kᵢ → G` be homomorphisms of affine groups, given by `π` and
+`x i`. If the images of `Lie T` and of all `Lie Kᵢ` span `Lie G`, then Zariski dense subgroups of
+`T(k)` and `Kᵢ(k)` together generate a Zariski dense subgroup of `G`. -/
+theorem vanishingIdeal_sup_iSup_map_eq_bot [ConnectedSpace (PrimeSpectrum H)] :
+    vanishingIdeal (S.map π.mapDomain ⊔ ⨆ i, (T i).map (x i).mapDomain) = ⊥ :=
+  eq_bot_of_lieSubalgebra_eq_top (H := _root_.CommHopfAlgCat.of k H) (.of_connectedSpace k _) _
+    (lieSubalgebra_vanishingIdeal_sup_iSup_map_eq_top h hS hT)
+
+end Span
 
 end Field
 

@@ -10,12 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
-import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Connected.Generated
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 
 /-!
 # Rational points of a group with a split maximal torus and root groups
@@ -26,9 +25,11 @@ infinite field over `R` such that `G_E` is connected. Then the subgroup of `G(E)
 all `x_i(E)` generate is Zariski dense in `G_E`. In particular `G(E)` is Zariski dense in `G_E`, and
 a homomorphism from `G_E` to an affine group over `E` is determined by its values on `T(E)` and
 `x_i(E)`. As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, Zariski dense means that only the
-zero function vanishes on the subgroup. An affine group with a Zariski dense set of rational points
-is reduced, so it follows that a connected group over a field with root groups is smooth, and so is
-every connected fibre `G_k`.
+zero function vanishes on the subgroup.
+
+Every fibre `G_k` is smooth, also if it is not connected: over an algebraic closure, the Zariski
+closure of the subgroup that the torus and the root groups generate is smooth and has the Lie
+algebra of `G_k` (`TauCeti.HopfIdeal.smooth_of_range_dualCotangentMap_sup_iSup_eq_top`).
 
 Split reductive group schemes have root groups by [SGA 3, Exposé XXII, Théorème 1.1], which is not
 proved here. The results below do not assume that `G` is reductive. Of the axioms in
@@ -54,8 +55,8 @@ map and the identity of `𝔾ₘ` agree on rational points.
 * `TauCeti.SplitMaximalTorus.RootGroups.connectedSpace_baseChange_of_vanishingIdeal_eq_bot`:
   conversely, over any field `E`, the group `G_E` is connected if `T(E)` and the `x_i(E)` generate a
   Zariski dense subgroup.
-* `TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth_baseChange`: a connected fibre `G_k` is
-  smooth. `TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth` is the case where `R` is a field.
+* `TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth_baseChange`: every fibre `G_k` is smooth.
+  `TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth` is the case where `R` is a field.
 
 ## References
 
@@ -201,49 +202,36 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
 variable (D : T.RootGroups P)
-variable (k : Type u) [Field k] [Algebra R k] [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))]
+variable (k : Type u) [Field k] [Algebra R k]
 
 include D
 
-/-- **The connected fibres of a group with a split maximal torus and root groups are smooth.** Let
-`G` be of finite type over `R` with projective cotangent space. If `k` is a field over `R` and `G_k`
-is connected, then `G_k` is smooth: over an algebraic closure the rational points are Zariski dense,
-so `G_k` is geometrically reduced. -/
+/-- **The fibres of a group with a split maximal torus and root groups are smooth.** Let `G` be of
+finite type over `R` with projective cotangent space, and let `k` be a field over `R`. Then `G_k` is
+smooth: over an algebraic closure the closed subgroup that the torus and the root groups generate is
+smooth and has the Lie algebra of `G_k`. The fibre need not be connected. -/
 theorem algebraSmooth_baseChange : Algebra.Smooth k (k ⊗[R] H) := by
   let E := AlgebraicClosure k
-  let e := (Algebra.TensorProduct.cancelBaseChange R k E E H).toRingEquiv
-  have hconn : ConnectedSpace (PrimeSpectrum (E ⊗[k] (k ⊗[R] H))) :=
-    (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange k E
-      (CommHopfAlgCat.baseChange (K := k) H)).mp (.of_connectedSpace k _)
-  have : ConnectedSpace (PrimeSpectrum (E ⊗[R] H)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv e).surjective.connectedSpace
-      (PrimeSpectrum.homeomorphOfRingEquiv e).continuous
-  have : IsReduced (E ⊗[R] H) := by
-    have h := isRadical_vanishingIdeal (⊤ : Subgroup (WithConv (E ⊗[R] H →ₐ[E] E)))
-    rwa [D.vanishingIdeal_top_baseChange E, HopfIdeal.bot_toIdeal, Ideal.isRadical_bot_iff] at h
-  have : Algebra.IsGeometricallyReduced k (k ⊗[R] H) :=
-    (Algebra.isGeometricallyReduced_field_iff k (k ⊗[R] H)).mpr
-      (isReduced_of_injective e e.injective)
-  exact (smoothCommHopfAlgProperty_iff (CommHopfAlgCat.baseChange (K := k) H)).mp
-    (smoothCommHopfAlgProperty_of_geometricallyReduced k _ (.of_isGeometricallyReduced _))
+  have : Algebra.Smooth E (CommHopfAlgCat.baseChange (K := E) H) :=
+    smooth_of_range_dualCotangentMap_sup_iSup_eq_top (D.baseChange E).range_sup_iSup_range_eq_top
+      SplitTorus.vanishingIdeal_top fun _ ↦ AdditiveGroup.vanishingIdeal_top
+  have : Algebra.Smooth E (E ⊗[k] (k ⊗[R] H)) :=
+    .of_equiv ((CommHopfAlgCat.baseChangeAlgEquiv (K := E) H).trans
+      (Algebra.TensorProduct.cancelBaseChange R k E E H).symm)
+  exact .of_smooth_tensorProduct_of_faithfullyFlat E
 
 end Fibers
 
 section Smooth
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-variable [ConnectedSpace (PrimeSpectrum H)]
 variable {T : SplitMaximalTorus k H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
 
-/-- **A connected affine group of finite type over a field with a split maximal torus and root
-groups is smooth.** -/
-theorem algebraSmooth (D : T.RootGroups P) : Algebra.Smooth k H := by
-  let e := Algebra.TensorProduct.lid k H
-  have : ConnectedSpace (PrimeSpectrum (k ⊗[k] H)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv e.symm.toRingEquiv).surjective.connectedSpace
-      (PrimeSpectrum.homeomorphOfRingEquiv e.symm.toRingEquiv).continuous
+/-- **An affine group of finite type over a field with a split maximal torus and root groups is
+smooth.** It need not be connected. -/
+theorem algebraSmooth (D : T.RootGroups P) : Algebra.Smooth k H :=
   have := D.algebraSmooth_baseChange k
-  exact .of_equiv e
+  .of_equiv (Algebra.TensorProduct.lid k H)
 
 end Smooth
 

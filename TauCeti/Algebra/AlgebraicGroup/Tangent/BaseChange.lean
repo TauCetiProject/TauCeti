@@ -48,8 +48,9 @@ along an arbitrary affine `S' = Spec S → Spec R`, including the reduction maps
   bialgebra morphisms `A → A'`.
 * `BialgHom.dualCotangentMap_comp_cotangentSpaceBaseChangeEquiv_symm`: the same for the
   differentials of a morphism and of its base change, on duals of cotangent spaces.
-* `BialgHom.dualCotangentMap_baseChange_injective_of_surjective`: the differential of a closed
-  immersion is injective after every base change.
+* `BialgHom.dualCotangentMap_baseChange_injective_of_surjective`: if a morphism is surjective on
+  cotangent spaces, for instance a closed immersion, then its differential is injective after every
+  base change.
 * `TauCeti.Bialgebra.baseChange_cotangentMap_mul`: the base change of the universal displacement
   satisfies the Leibniz rule for the action through the counit of `S ⊗[R] A`.
 
@@ -251,12 +252,22 @@ theorem _root_.BialgHom.dualCotangentMap_comp_cotangentSpaceBaseChangeEquiv_symm
   simp [← cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap]
 
 variable (S) in
-/-- The differential of a closed immersion is injective after every base change. -/
+/-- If a morphism is surjective on cotangent spaces, for instance a closed immersion
+(`TauCeti.Bialgebra.cotangentSpaceMap_surjective`), then its differential is injective after every
+base change. -/
 theorem _root_.BialgHom.dualCotangentMap_baseChange_injective_of_surjective (φ : A →ₐc[R] A')
-    (hφ : Function.Surjective φ) : Function.Injective
-      (Derivation.dualCotangentMap (_root_.Bialgebra.TensorProduct.map (.id S S) φ)) :=
-  BialgHom.dualCotangentMap_injective_of_surjective _
-    (Algebra.TensorProduct.map_surjective (AlgHom.id S S) φ.toAlgHom Function.surjective_id hφ)
+    (hφ : Function.Surjective (cotangentSpaceMap φ)) : Function.Injective
+      (Derivation.dualCotangentMap (_root_.Bialgebra.TensorProduct.map (.id S S) φ)) := by
+  rw [Derivation.dualCotangentMap_eq_dualMap]
+  refine LinearMap.dualMap_injective_of_surjective
+    (.of_comp (g := cotangentSpaceBaseChangeEquiv R S A) ?_)
+  have h : cotangentSpaceMap (_root_.Bialgebra.TensorProduct.map (.id S S) φ) ∘
+      cotangentSpaceBaseChangeEquiv R S A =
+        cotangentSpaceBaseChangeEquiv R S A' ∘ (cotangentSpaceMap φ).baseChange S :=
+    funext fun z ↦ (cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap φ z).symm
+  rw [h]
+  exact (cotangentSpaceBaseChangeEquiv R S A').surjective.comp
+    (LinearMap.lTensor_surjective S hφ)
 
 end Map
 
