@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.ParabolicCylinder
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Weber's parabolic cylinder function as a Whittaker function
@@ -50,14 +51,6 @@ open scoped Real
 
 namespace Complex
 
-/-- `(z²/2)^s = z^{2s} / 2^s` for `z ≠ 0` with `-π/2 < arg z ≤ π/2`: the principal powers in the
-Whittaker functions at `z²/2`. -/
-private theorem sq_div_two_cpow {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z)
-    (h₂ : arg z ≤ π / 2) (s : ℂ) : (z ^ 2 / 2) ^ s = z ^ (2 * s) * 2 ^ (-s) := by
-  rw [cpow_def_of_ne_zero (div_ne_zero (pow_ne_zero 2 hz) two_ne_zero), log_sq_div_two hz h₁ h₂,
-    cpow_def_of_ne_zero hz, cpow_def_of_ne_zero two_ne_zero, ← exp_add]
-  ring_nf
-
 /-- **DLMF 13.18.11** at `μ = ¼`: `W_{-a/2,¼}(z²/2) = 2^{a/2} z^{1/2} U(a, z)` for
 `-π/2 < arg z ≤ π/2`. -/
 theorem whittakerW_one_fourth_eq_parabolicCylinderU (a : ℂ) {z : ℂ} (h₁ : -(π / 2) < arg z)
@@ -76,7 +69,7 @@ theorem whittakerW_one_fourth_eq_parabolicCylinderU (a : ℂ) {z : ℂ} (h₁ : 
     rw [show (2 * (3 / 4) : ℂ) = 1 / 2 + 1 by norm_num, cpow_add _ _ hz, cpow_one]
   rw [whittakerW_def, show (1 : ℂ) + 2 * (1 / 4) = 3 / 2 by norm_num,
     show (1 / 2 : ℂ) + 1 / 4 - -(a / 2) = a / 2 + 3 / 4 by ring,
-    show (1 / 2 : ℂ) + 1 / 4 = 3 / 4 by norm_num, sq_div_two_cpow hz h₁ h₂, hz',
+    show (1 / 2 : ℂ) + 1 / 4 = 3 / 4 by norm_num, sq_div_two_cpow h₁ h₂, hz',
     kummerU_three_halves_eq_parabolicCylinderU a hz h₁ h₂, ← h2]
   rw [mul_div_assoc', div_eq_iff hz]
   linear_combination z ^ (1 / 2 : ℂ) * z * 2 ^ (-(3 / 4) : ℂ) * 2 ^ (a / 2 + 3 / 4) *
@@ -112,8 +105,6 @@ theorem whittakerM_neg_one_fourth_eq_parabolicCylinderU {a : ℂ}
     whittakerM (-(a / 2)) (-(1 / 4)) (z ^ 2 / 2) =
       2 ^ (a / 2 - 1) * Gamma (a / 2 + 3 / 4) * z ^ (1 / 2 : ℂ) *
         (parabolicCylinderU a z + parabolicCylinderU a (-z)) / √π := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · norm_num [whittakerM_def]
   have h2 : (2 : ℂ) ^ (-(1 / 4) : ℂ) * 2 ^ (a / 2 - 3 / 4) = 2 ^ (a / 2 - 1) := by
     rw [← cpow_add _ _ two_ne_zero]
     ring_nf
@@ -123,7 +114,7 @@ theorem whittakerM_neg_one_fourth_eq_parabolicCylinderU {a : ℂ}
   have h := Gamma_one_half_mul_regularizedHGFun ha z
   rw [whittakerM_def, show (1 : ℂ) + 2 * -(1 / 4) = 1 / 2 by norm_num,
     show (1 / 2 : ℂ) + -(1 / 4) - -(a / 2) = a / 2 + 1 / 4 by ring,
-    show (1 / 2 : ℂ) + -(1 / 4) = 1 / 4 by norm_num, sq_div_two_cpow hz h₁ h₂,
+    show (1 / 2 : ℂ) + -(1 / 4) = 1 / 4 by norm_num, sq_div_two_cpow h₁ h₂,
     show (2 * (1 / 4) : ℂ) = 1 / 2 by norm_num, ← h2]
   linear_combination exp (-(z ^ 2 / 2 / 2)) * (z ^ (1 / 2 : ℂ) * 2 ^ (-(1 / 4) : ℂ)) * h +
     2 ^ (-(1 / 4) : ℂ) * 2 ^ (a / 2 - 3 / 4) * Gamma (a / 2 + 3 / 4) * z ^ (1 / 2 : ℂ) *
@@ -152,7 +143,7 @@ theorem whittakerM_one_fourth_eq_parabolicCylinderU {a : ℂ}
     eq_div_iff_mul_eq hz] at h
   rw [whittakerM_def, show (1 : ℂ) + 2 * (1 / 4) = 3 / 2 by norm_num,
     show (1 / 2 : ℂ) + 1 / 4 - -(a / 2) = a / 2 + 3 / 4 by ring,
-    show (1 / 2 : ℂ) + 1 / 4 = 3 / 4 by norm_num, sq_div_two_cpow hz h₁ h₂, hz', ← h2,
+    show (1 / 2 : ℂ) + 1 / 4 = 3 / 4 by norm_num, sq_div_two_cpow h₁ h₂, hz', ← h2,
     eq_div_iff_mul_eq (by simp [Real.pi_ne_zero, Real.pi_nonneg])]
   linear_combination exp (-(z ^ 2 / 2 / 2)) * (z ^ (1 / 2 : ℂ) * 2 ^ (-(3 / 4) : ℂ)) * h +
     2 ^ (-(3 / 4) : ℂ) * 2 ^ (a / 2 - 5 / 4) * Gamma (a / 2 + 1 / 4) * z ^ (1 / 2 : ℂ) *
