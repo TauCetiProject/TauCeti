@@ -9,11 +9,12 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.InformationTheory.Hellinger.Integral
+public import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
-import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
 # The Hellinger affinity and the squared Hellinger distance
@@ -163,17 +164,14 @@ theorem hellingerAffinity_eq_toReal_hellingerIntegral (P Q : Measure X) [SigmaFi
 
 /-- The Hellinger affinity is the integral of the square root of the density of the
 absolutely continuous part of `P` with respect to `Q`. -/
-theorem hellingerAffinity_eq_integral_sqrt_rnDeriv (P Q : Measure X) [SigmaFinite P]
-    [SigmaFinite Q] : hellingerAffinity P Q = ∫ x, √(P.rnDeriv Q x).toReal ∂Q := by
+theorem _root_.MeasureTheory.Measure.hellingerAffinity_eq_integral_sqrt_rnDeriv
+    (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] :
+    hellingerAffinity P Q = ∫ x, √(P.rnDeriv Q x).toReal ∂Q := by
   rw [hellingerAffinity_eq_toReal_hellingerIntegral,
-    hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl (by norm_num)),
-    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _)
-      (Measure.measurable_sqrt_toReal_rnDeriv P Q).aestronglyMeasurable]
-  congr 1
-  refine lintegral_congr_ae ?_
-  filter_upwards [P.rnDeriv_lt_top Q] with x hx
-  rw [Real.sqrt_eq_rpow, ENNReal.toReal_rpow,
-    ENNReal.ofReal_toReal (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hx.ne)]
+    hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl (by norm_num))]
+  simpa using toReal_lintegral_rpow_half_mul (P.measurable_rnDeriv Q).aemeasurable
+    (g := fun _ ↦ 1) aemeasurable_const (P.rnDeriv_lt_top Q)
+    (ae_of_all _ fun _ ↦ ENNReal.one_lt_top)
 
 /-- At order `1/2`, the Hellinger integral of finite measures is the Hellinger affinity. -/
 theorem hellingerIntegral_one_half (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
@@ -359,6 +357,22 @@ theorem sqHellinger_eq_zero_iff : sqHellinger P Q = 0 ↔ P = Q := by
   rw [Pi.zero_apply, sq_eq_zero_iff, sub_eq_zero,
     Real.sqrt_inj ENNReal.toReal_nonneg ENNReal.toReal_nonneg] at hx
   exact (ENNReal.toReal_eq_toReal_iff' hPx hQx).mp hx
+
+/-- The mean square-root likelihood increment is the negative squared distance between
+the two square-root densities in `L²(μ)`, even if `P` has a singular part relative to `Q`. -/
+theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.integral_two_mul_sqrt_rnDeriv_sub_one
+    {μ : Measure X} [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    ∫ x, 2 * (√(P.rnDeriv Q x).toReal - 1) ∂Q =
+      -‖(P.memLp_two_sqrt_toReal_rnDeriv μ).toLp -
+        (Q.memLp_two_sqrt_toReal_rnDeriv μ).toLp‖ ^ 2 := by
+  have hi := (P.memLp_two_sqrt_toReal_rnDeriv Q).integrable one_le_two
+  rw [integral_const_mul, integral_sub hi (integrable_const 1), ← MemLp.toLp_sub,
+    L2.norm_sq_eq_integral_sq_of_ae_eq (MemLp.coeFn_toLp _)]
+  change _ = -(∫ x, (√(P.rnDeriv μ x).toReal - √(Q.rnDeriv μ x).toReal) ^ 2 ∂μ)
+  rw [← sqHellinger_eq_integral hP hQ, sqHellinger_def,
+    P.hellingerAffinity_eq_integral_sqrt_rnDeriv]
+  simp only [integral_const, probReal_univ, one_smul]
+  ring
 
 end Probability
 

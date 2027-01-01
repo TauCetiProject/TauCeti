@@ -56,7 +56,7 @@ mean by at least `t` with probability at most `Var[f] / (n t²)`.
 * `TauCeti.measure_pi_le_abs_sum_sub_integral_le` — Chebyshev's inequality for the sum of the
   centred variables `g (u i) - ∫ g dν`, with the variance bounded by `‖g‖²` in `L²(ν)`.
 * `TauCeti.measure_pi_le_norm_sum_le_eLpNorm_one` — Markov's inequality for the sum of the variables
-  `f (u i)`, in terms of the norm of `f` in `L¹(ν)`.
+  `f i (u i)`, in terms of their respective `L¹(μ i)` norms.
 -/
 
 public section
@@ -206,35 +206,28 @@ theorem measure_pi_le_abs_sum_sub_integral_le (g : Ω → ℝ) {ε : ℝ} (hε :
   simp only [← Finset.sum_sub_distrib] at h
   exact h.trans (by gcongr)
 
-/-- **Markov's inequality for a sum of coordinates.** Under the product of copies of a probability
-measure `ν`, the sum `∑ i, f (u i)` over `m` coordinates is at least `ε` in norm with
-probability at most `m ‖f‖_{L¹(ν)} / ε`. The norm is infinite if `f` is not almost everywhere
-strongly measurable, and then the bound is trivial. -/
+/-- **Markov's inequality for a sum of coordinates.** The probability that the norm of the
+sum reaches `ε` is bounded by the sum of the coordinate `L¹` norms divided by `ε`. -/
 theorem measure_pi_le_norm_sum_le_eLpNorm_one {F : Type*} [NormedAddCommGroup F]
-    (f : Ω → F) {ε : ℝ} (hε : 0 < ε) :
-    (Measure.pi fun _ : ι ↦ ν) {u | ε ≤ ‖∑ i, f (u i)‖} ≤
-      Fintype.card ι * eLpNorm f 1 ν / ENNReal.ofReal ε := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [hε.not_ge]
-  by_cases hf : AEStronglyMeasurable f ν
-  swap
-  · simp [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.top_div]
-  have hmp (i : ι) := measurePreserving_eval (fun _ : ι ↦ ν) i
-  have hnorm (i : ι) : eLpNorm (fun u : ι → Ω ↦ f (u i)) 1 (Measure.pi fun _ ↦ ν) =
-      eLpNorm f 1 ν := eLpNorm_comp_measurePreserving hf (hmp i)
-  have hsum : eLpNorm (fun u : ι → Ω ↦ ∑ i, f (u i)) 1 (Measure.pi fun _ ↦ ν) ≤
-      Fintype.card ι * eLpNorm f 1 ν := by
-    have h := eLpNorm_sum_le (p := 1) (μ := Measure.pi fun _ : ι ↦ ν) (s := Finset.univ)
-      (f := fun i (u : ι → Ω) ↦ f (u i)) le_rfl
-    simp only [hnorm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
-    exact (eLpNorm_congr_ae (.of_forall fun u ↦ by simp)).trans_le h
+    [∀ i, IsProbabilityMeasure (μ i)] (f : ∀ i, E i → F) {ε : ℝ} (hε : 0 < ε) :
+    Measure.pi μ {u | ε ≤ ‖∑ i, f i (u i)‖} ≤
+      (∑ i, eLpNorm (f i) 1 (μ i)) / ENNReal.ofReal ε := by
+  have hnorm (i : ι) : eLpNorm (fun u : ∀ i, E i ↦ f i (u i)) 1 (Measure.pi μ) ≤
+      eLpNorm (f i) 1 (μ i) := by
+    by_cases hf : AEStronglyMeasurable (f i) (μ i)
+    · exact (eLpNorm_comp_measurePreserving hf (measurePreserving_eval μ i)).le
+    · simp [eLpNorm_of_not_aestronglyMeasurable hf]
   rw [ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.2 hε).ne') (.inl ENNReal.ofReal_ne_top),
     mul_comm]
-  refine le_trans ?_ hsum
-  have h := mul_meas_ge_le_pow_eLpNorm' (Measure.pi fun _ : ι ↦ ν) one_ne_zero ENNReal.one_ne_top
-    (f := fun u : ι → Ω ↦ ∑ i, f (u i)) (ENNReal.ofReal ε)
-  simpa only [ENNReal.toReal_one, ENNReal.rpow_one, ← ofReal_norm,
-    ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] using h
+  have h := mul_meas_ge_le_pow_eLpNorm' (Measure.pi μ) one_ne_zero ENNReal.one_ne_top
+    (f := fun u ↦ ∑ i, f i (u i)) (ENNReal.ofReal ε)
+  simp only [ENNReal.toReal_one, ENNReal.rpow_one, ← ofReal_norm,
+    ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] at h
+  refine h.trans ?_
+  have hs := eLpNorm_sum_le (p := 1) (μ := Measure.pi μ) (s := Finset.univ)
+    (f := fun i (u : ∀ i, E i) ↦ f i (u i)) le_rfl
+  exact (eLpNorm_congr_ae (.of_forall fun u ↦ by simp)).trans_le
+    (hs.trans (Finset.sum_le_sum fun i _ ↦ hnorm i))
 
 end WeakLaw
 

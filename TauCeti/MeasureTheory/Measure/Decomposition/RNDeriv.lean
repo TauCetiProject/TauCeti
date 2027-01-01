@@ -343,8 +343,8 @@ theorem ae_sqrt_toReal_rnDeriv_eq_zero_iff (ν κ : Measure α) [SigmaFinite ν]
   filter_upwards [rnDeriv_lt_top ν κ] with x hx
   rw [Real.sqrt_eq_zero ENNReal.toReal_nonneg, ENNReal.toReal_eq_zero_iff, or_iff_left hx.ne]
 
-/-- The density chain rule holds wherever the intermediate density is nonzero, even
-without absolute continuity of the measures. -/
+/-- The density chain rule holds at `κ`-almost every point where `dν/dκ ≠ 0`, even without
+absolute continuity of the measures. -/
 theorem ae_rnDeriv_mul_rnDeriv_of_ne_zero (μ ν κ : Measure α) [SigmaFinite μ]
     [SigmaFinite ν] [SigmaFinite κ] :
     ∀ᵐ x ∂κ, ν.rnDeriv κ x ≠ 0 → μ.rnDeriv ν x * ν.rnDeriv κ x = μ.rnDeriv κ x := by

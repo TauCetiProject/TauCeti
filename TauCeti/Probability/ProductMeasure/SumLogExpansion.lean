@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Probability.Moments.Sample.Convergence
 import TauCeti.Probability.Moments.Tail.Basic
 
@@ -53,27 +54,6 @@ namespace MeasureTheory.MemLp
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
   {W : ℕ → X → ℝ} {g : X → ℝ}
 
-/-- The second-order Taylor bound for `2 log (1 + w / 2)` at `w = 0`. -/
-private theorem abs_two_mul_log_sub_le {δ w : ℝ} (hδ : δ ≤ 1) (hw : |w| ≤ δ) :
-    |2 * Real.log (1 + w / 2) - w + w ^ 2 / 4| ≤ δ * w ^ 2 := by
-  have h2 : |-(w / 2)| = |w| / 2 := by rw [abs_neg, abs_div, abs_two]
-  have h := Real.abs_log_sub_add_sum_range_le (x := -(w / 2)) (by rw [h2]; linarith) 2
-  rw [h2] at h
-  have hle : (|w| / 2) ^ (2 + 1) / (1 - |w| / 2) ≤ |w| ^ 3 / 4 := by
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [pow_nonneg (abs_nonneg w) 3]
-  have heq : 2 * Real.log (1 + w / 2) - w + w ^ 2 / 4 =
-      2 * ((∑ i ∈ Finset.range 2, (-(w / 2)) ^ (i + 1) / (i + 1)) + Real.log (1 - -(w / 2))) := by
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, sub_neg_eq_add]
-    push_cast
-    ring
-  rw [heq, abs_mul, abs_two]
-  have h3 : |w| ^ 3 ≤ δ * w ^ 2 := by
-    rw [pow_succ', ← sq_abs w]
-    gcongr
-  have h4 : 0 ≤ |w| ^ 3 := by positivity
-  linarith [h.trans hle]
-
 /-- The Taylor remainders of `2 log (1 + W n / 2)` sum to `o(1)` in probability. -/
 private theorem tendstoInProbability_sum_remainder (hg : MemLp g 2 P)
     (hlim : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 2 P) atTop (𝓝 0)) :
@@ -114,7 +94,7 @@ private theorem tendstoInProbability_sum_remainder (hg : MemLp g 2 P)
   have h2 : ε ≤ δ * ∑ i, W n (x i) ^ 2 := by
     refine hx.trans ((Finset.abs_sum_le_sum_abs _ _).trans ?_)
     rw [Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ ↦ abs_two_mul_log_sub_le (min_le_left _ _) (hcon.1 i)
+    exact Finset.sum_le_sum fun i _ ↦ Real.abs_two_mul_log_sub_le (min_le_left _ _) (hcon.1 i)
   nlinarith
 
 /-- **Quadratic expansion of a sum of logarithms.** Let `x` be a sample of size `n` from `P`, let
@@ -133,7 +113,7 @@ theorem tendstoInProbability_sum_two_mul_log_one_add_sub {c : ℝ} (hg : MemLp g
     TendstoInProbability (fun n ↦ Measure.pi fun _ : Fin n ↦ P)
       (fun (n : ℕ) x ↦ ∑ i, 2 * Real.log (1 + W n (x i) / 2) - (√n)⁻¹ * ∑ i, g (x i)) atTop
       (c - (∫ x, g x ^ 2 ∂P) / 4) := by
-  have h := ((tendstoInProbability_sum_sub hg hlim hmean).add
+  have h := (((hg.integrable one_le_two).tendstoInProbability_sum_sub hlim hmean).add
     ((tendstoInProbability_sum_sq hg hlim).const_smul (-(4 : ℝ)⁻¹))).add
       (tendstoInProbability_sum_remainder hg hlim)
   have hc : c + -(4 : ℝ)⁻¹ • (∫ x, g x ^ 2 ∂P) + 0 = c - (∫ x, g x ^ 2 ∂P) / 4 := by

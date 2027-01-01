@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Algebra.Order.Field.GeomSum
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
 # Elementary bounds for the real logarithm
@@ -438,6 +439,19 @@ theorem geom_sum_le_pow_div_log {x : ℝ} (hx : 1 < x) (J : ℕ) :
     ∑ j ∈ Finset.range J, x ^ j ≤ x ^ J / log x :=
   (TauCeti.geom_sum_le_pow_div_sub_one hx J).trans <| div_le_div_of_nonneg_left (by positivity)
     (log_pos hx) (log_le_sub_one_of_pos (zero_lt_one.trans hx))
+
+/-- The second-order Taylor bound for `2 log (1 + w / 2)` at `w = 0`. -/
+theorem abs_two_mul_log_sub_le {δ w : ℝ} (hδ : δ ≤ 1) (hw : |w| ≤ δ) :
+    |2 * log (1 + w / 2) - w + w ^ 2 / 4| ≤ δ * w ^ 2 := by
+  have h2 : |-(w / 2)| = |w| / 2 := by rw [abs_neg, abs_div, abs_two]
+  have h := abs_neg_log_one_sub_sub_sum_Icc_le (x := -(w / 2)) (by rw [h2]; linarith) 2
+  rw [h2, sub_neg_eq_add] at h
+  norm_num [Finset.sum_Icc_succ_top] at h
+  have h3 : |w| ^ 3 ≤ δ * w ^ 2 := by
+    rw [pow_succ', ← sq_abs w]
+    gcongr
+  rw [abs_le] at h ⊢
+  constructor <;> linarith [pow_nonneg (abs_nonneg w) 3]
 
 end Real
 

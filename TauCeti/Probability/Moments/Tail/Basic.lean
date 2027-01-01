@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.Algebra.Order.Ring.Abs
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Power-law tails under integrable perturbations
@@ -251,19 +253,6 @@ namespace MeasureTheory.MemLp
 
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} {W : ℕ → X → ℝ} {g : X → ℝ}
 
-/-- If `|w| > δ`, then `r w` is far from `y` or `y` is large. -/
-private theorem le_abs_sub_or_lt_sq {δ r w y : ℝ} (hr : 0 ≤ r) (hw : δ < |w|) :
-    δ / 2 * r ≤ |r * w - y| ∨ δ ^ 2 / 4 * r ^ 2 < y ^ 2 := by
-  by_contra! hcon
-  have hpos := (abs_nonneg _).trans_lt hcon.1
-  have h1 : |y| ≤ δ / 2 * r :=
-    abs_le_of_sq_le_sq (hcon.2.trans_eq (by ring)) hpos.le
-  have h2 : |r| * |w| ≤ |r * w - y| + |y| := by
-    rw [← abs_mul]
-    simpa using abs_add_le (r * w - y) y
-  rw [abs_of_nonneg hr] at h2
-  nlinarith [mul_le_mul_of_nonneg_left hw.le hr]
-
 /-- If `√n W n → g` in `L²(P)`, then for any fixed positive threshold `δ`,
 `n P(|W n| > δ) → 0`. -/
 theorem tendsto_mul_measure_lt_abs (hg : MemLp g 2 P)
@@ -286,20 +275,14 @@ theorem tendsto_mul_measure_lt_abs (hg : MemLp g 2 P)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
     (.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
-  have hfin : P {x | a * n < g x ^ 2} ≠ ∞ := by
-    have h := (memLp_one_iff_integrable.2 hg.integrable_sq).meas_ge_lt_top'_eNorm
-      one_ne_zero ENNReal.one_ne_top
-      (ε := ENNReal.ofReal (a * n)) (by positivity) (by simp)
-    exact ((measure_mono fun x hx ↦ show ENNReal.ofReal (a * n) ≤ ‖g x ^ 2‖ₑ by
-      rw [← ofReal_norm, Real.norm_of_nonneg (sq_nonneg _)]
-      exact ENNReal.ofReal_le_ofReal (le_of_lt hx)).trans_lt h).ne
+  have hfin := (hg.integrable_sq.measure_gt_lt_top (ε := a * n) (by positivity)).ne
   have hV := mul_meas_ge_le_pow_eLpNorm' P two_ne_zero ENNReal.ofNat_ne_top
     (f := (fun x ↦ √n * W n x) - g) (ENNReal.ofReal (δ / 2 * √n))
   have hpow : ENNReal.ofReal (δ / 2 * √n) ^ (2 : ℝ≥0∞).toReal = ENNReal.ofReal a * n := by
-    rw [ENNReal.toReal_ofNat, ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity), mul_pow,
-      Real.sq_sqrt n.cast_nonneg, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast, ha]
-    congr 2
-    ring
+    rw [ENNReal.ofReal_mul (by positivity)]
+    simp [mul_pow, ENNReal.ofReal_sqrt_sq, ← ENNReal.ofReal_pow (show 0 ≤ δ / 2 by positivity),
+      div_pow, ha]
+    norm_num
   rw [hpow, ENNReal.toReal_ofNat, ENNReal.rpow_two] at hV
   rw [ENNReal.le_div_iff_mul_le (.inl hA) (.inl ENNReal.ofReal_ne_top), mul_comm, ← mul_assoc]
   have hsub : {x | δ < |W n x|} ⊆
@@ -307,8 +290,11 @@ theorem tendsto_mul_measure_lt_abs (hg : MemLp g 2 P)
         {x | a * n < g x ^ 2} := fun x hx ↦ by
     simp only [mem_union, mem_ofPred_eq, Real.eNorm_eq_ofReal_abs, Pi.sub_apply,
       ENNReal.ofReal_le_ofReal_iff (abs_nonneg _)]
-    simpa only [ha, Real.sq_sqrt n.cast_nonneg] using
-      le_abs_sub_or_lt_sq (Real.sqrt_nonneg n) hx (y := g x)
+    have hw : 2 * (δ / 2 * √n) ≤ |√n * W n x| := by
+      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+      linarith [mul_le_mul_of_nonneg_left (show δ ≤ |W n x| from le_of_lt hx) (Real.sqrt_nonneg n)]
+    simpa only [ha, mul_pow, div_pow, Real.sq_sqrt n.cast_nonneg, show (2 : ℝ) ^ 2 = 4 by norm_num]
+      using TauCeti.le_abs_sub_or_lt_sq hw (y := g x)
   calc ENNReal.ofReal a * n * P {x | δ < |W n x|}
       ≤ ENNReal.ofReal a * n * (P _ + P _) := by
         gcongr

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -284,3 +285,36 @@ theorem MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure {α E ι
     simp_rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hf.aestronglyMeasurable.restrict]
     simpa [ENNReal.zero_rpow_of_pos (inv_pos.2 hp')] using
       (tendsto_setLIntegral_zero hfin h).ennrpow_const (1 / p.toReal)
+
+
+variable {X : Type*} [MeasurableSpace X] {P : Measure X} {W : ℕ → X → ℝ} {g : X → ℝ}
+
+/-- Eventually `√n W n - g`, hence `W n`, is square integrable. -/
+theorem MeasureTheory.MemLp.eventually_memLp_of_tendsto_eLpNorm_sqrt_mul (hg : MemLp g 2 P)
+    (hlim : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 2 P) atTop (𝓝 0)) :
+    ∀ᶠ n in atTop, MemLp (W n) 2 P := by
+  filter_upwards [hlim.eventually_lt_const ENNReal.zero_lt_top, eventually_gt_atTop 0] with n hn h0
+  have hn' : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 (Nat.cast_pos.2 h0)).ne'
+  have h := (((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hn).add hg).const_mul (√(n : ℝ))⁻¹
+  refine h.ae_eq (.of_forall fun x ↦ ?_)
+  simp [inv_mul_cancel_left₀ hn']
+
+/-- If `√n W n` converges to `g` in `L¹` and `n ∫ W n` converges to a finite limit,
+then `g` has integral zero. -/
+theorem Filter.Tendsto.integral_eq_zero_of_sqrt_mul {c : ℝ}
+    (hlim : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 1 P) atTop (𝓝 0))
+    (hmean : Tendsto (fun n : ℕ ↦ n * ∫ x, W n x ∂P) atTop (𝓝 c)) : ∫ x, g x ∂P = 0 := by
+  by_cases hg : Integrable g P
+  swap
+  · exact integral_undef hg
+  have hW : ∀ᶠ n : ℕ in atTop, Integrable (fun x ↦ √n * W n x) P := by
+    filter_upwards [hlim.eventually_lt_const ENNReal.zero_lt_top] with n hn
+    have hr := memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hn)
+    simpa using hr.add hg
+  have h0 := (tendsto_inv_atTop_zero.comp
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)).mul hmean
+  rw [zero_mul] at h0
+  refine tendsto_nhds_unique (tendsto_integral_of_L1' g hW hlim)
+    (h0.congr fun n ↦ ?_)
+  rw [integral_const_mul, ← mul_assoc]
+  simp [← div_eq_inv_mul]

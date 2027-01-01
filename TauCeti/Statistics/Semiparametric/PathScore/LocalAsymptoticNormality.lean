@@ -27,8 +27,8 @@ normal with mean `-‖g‖² / 2` and variance `‖g‖²`, which is the reason 
 
 The proof applies `MeasureTheory.MemLp.tendstoInProbability_sum_two_mul_log_one_add_sub` to
 `W n = 2 (√(dQ_t/dP) - 1)`, `t = 1 / √n`. Differentiability in quadratic mean gives `√n W n → g` in
-`L²(P)`. The means are `∫ W n dP = -‖√q_t - √q_0‖²` in `L²` of the reference measure, the squared
-Hellinger distance of `Q t` and `P`, which is `‖g‖² / (4 n)` to first order.
+`L²(P)`. The means are `∫ W n dP = -‖√q_t - √q_0‖²` in `L²` of the reference measure. This is the
+negative squared Hellinger distance of `Q t` and `P`, with leading term `-‖g‖² / (4 n)`.
 
 For the Gaussian shift `Q t = N(t, 1)`, with score `g x = x`, the expansion holds without remainder:
 the log likelihood ratio of a sample is `n^{-1/2} ∑ i, x i - 1 / 2`.
@@ -61,7 +61,7 @@ variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {Q : ℝ → Measure X
 /-- The normalized increments `2 √n (√(dQ_t/dQ_0) - 1)`, `t = 1 / √n`, converge to the score in
 `L²(Q 0)`. -/
 theorem HasPathScore.tendsto_eLpNorm_sqrt_rnDeriv [SigmaFinite ν]
-    [∀ t, IsFiniteMeasure (Q t)] (h : HasPathScore ν Q g) :
+    [∀ t, SigmaFinite (Q t)] (h : HasPathScore ν Q g) :
     Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n *
       (2 * (√((Q (√n)⁻¹).rnDeriv (Q 0) x).toReal - 1))) - g) 2 (Q 0)) atTop (𝓝 0) := by
   have ht : Tendsto (fun n : ℕ ↦ (√(n : ℝ))⁻¹) atTop (𝓝[>] 0) :=
@@ -78,8 +78,11 @@ theorem HasPathScore.tendsto_eLpNorm_sqrt_rnDeriv [SigmaFinite ν]
   rw [Function.comp_apply, hconst, ← eLpNorm_sqrt_toReal_rnDeriv_smul (h.absolutelyContinuous 0)]
   refine eLpNorm_mono_ae ?_ ?_
   · refine (aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff (h.absolutelyContinuous 0)).2 ?_
+    have hg : AEStronglyMeasurable g (Q 0) := by
+      apply (aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff (h.absolutelyContinuous 0)).1
+      simpa only [smul_eq_mul, mul_comm] using h.aestronglyMeasurable_mul_sqrt
     exact (((measurable_sqrt_toReal_rnDeriv _ _).sub_const 1).const_mul 2 |>.const_mul
-      _).aestronglyMeasurable.sub h.memLp.aestronglyMeasurable
+      _).aestronglyMeasurable.sub hg
   filter_upwards [ae_sqrt_toReal_rnDeriv_mul_sqrt_toReal_rnDeriv
     (Q (√n)⁻¹) (Q 0) ν] with x hx
   by_cases hx0 : (Q 0).rnDeriv ν x = 0
@@ -94,7 +97,6 @@ private theorem HasPathScore.tendsto_mul_integral_sqrt_rnDeriv [SigmaFinite ν]
     [∀ t, IsProbabilityMeasure (Q t)] (h : HasPathScore ν Q g) :
     Tendsto (fun n : ℕ ↦ n * ∫ x, 2 * (√((Q (√n)⁻¹).rnDeriv (Q 0) x).toReal - 1) ∂Q 0) atTop
       (𝓝 (-(∫ x, g x ^ 2 ∂Q 0) / 4)) := by
-  set S := fun t ↦ (memLp_two_sqrt_toReal_rnDeriv (Q t) ν).toLp
   set G := h.memLp_mul_sqrt.toLp
   have ht : Tendsto (fun n : ℕ ↦ (√(n : ℝ))⁻¹) atTop (𝓝[>] 0) :=
     tendsto_inv_atTop_nhdsGT_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
@@ -111,21 +113,8 @@ private theorem HasPathScore.tendsto_mul_integral_sqrt_rnDeriv [SigmaFinite ν]
     ring
   rw [hlimit] at hlim
   refine hlim.congr fun n ↦ ?_
-  -- `∫ 2 (√(dQ_t/dQ_0) - 1) dQ_0 = 2 (∫ √(q_t q_0) dν - 1) = -‖S t - S 0‖²`
-  have hint (t : ℝ) : ∫ x, 2 * (√((Q t).rnDeriv (Q 0) x).toReal - 1) ∂Q 0 =
-      -‖S t - S 0‖ ^ 2 := by
-    have hnorm : ‖S t - S 0‖ ^ 2 = TauCeti.sqHellinger (Q t) (Q 0) := by
-      rw [TauCeti.sqHellinger_eq_integral (h.absolutelyContinuous t) (h.absolutelyContinuous 0),
-        ← MemLp.toLp_sub]
-      exact L2.norm_sq_eq_integral_sq_of_ae_eq (MemLp.coeFn_toLp _)
-    have hi : Integrable (fun x ↦ √((Q t).rnDeriv (Q 0) x).toReal) (Q 0) :=
-      (memLp_two_sqrt_toReal_rnDeriv (Q t) (Q 0)).integrable one_le_two
-    rw [integral_const_mul, integral_sub hi (integrable_const 1), hnorm,
-      TauCeti.sqHellinger_def, TauCeti.hellingerAffinity_eq_integral_sqrt_rnDeriv]
-    simp only [integral_const, probReal_univ, one_smul]
-    ring
-  rw [hint, Function.comp_apply, slope_def_module, sub_zero, inv_inv, norm_smul, mul_pow,
-    Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt n.cast_nonneg, mul_neg]
+  rw [(h.absolutelyContinuous _).integral_two_mul_sqrt_rnDeriv_sub_one (h.absolutelyContinuous 0)]
+  simp [slope_def_module, norm_smul, mul_pow, Real.sq_sqrt n.cast_nonneg]
 
 /-- **Local asymptotic normality along a differentiable path** (van der Vaart, Theorem 7.2 and
 Lemma 25.14). Let `t ↦ Q t` be a path of probability measures with score `g`, and let `x` be a
