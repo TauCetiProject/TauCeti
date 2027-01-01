@@ -53,9 +53,15 @@ an explicit exterior conformal map. The closed region `P_n` bounded by `H_n`, th
   interior of `P_n` is a Jordan domain, and `P_n` has frontier `H_n`.
 * `TauCeti.ball_subset_interior_hypocycloidRegion`: `P_n` contains a disc of radius
   `(n - 2) / (n - 1)` about `0`.
+* `TauCeti.norm_hypocycloidMap_eq_iff`: for `n ≠ 1` and `|z| = 1`, the radius `|Φ_n(z)|` equals
+  `n / (n - 1)` exactly when `z^n = 1`.
+* `TauCeti.image_hypocycloid_inter_sphere`: for `n ≥ 2`, the scaled hypocycloid `((n - 1)/n) H_n`
+  meets the unit circle exactly at the `n`-th roots of unity.
 * `TauCeti.rollingCircle_eq_mul_hypocycloidMap`: the description of `H_n` by a rolling circle.
 * `TauCeti.image_hypocycloid_four_eq`: the scaled astroid `(3/4) H_4` is the curve
   `|x|^(2/3) + |y|^(2/3) = 1`.
+* `TauCeti.image_hypocycloid_four_inter_sphere`: the scaled astroid meets the unit circle
+  exactly at `±1` and `±i`.
 
 ## References
 
@@ -403,11 +409,11 @@ theorem norm_hypocycloidMap_eq_iff (hn : n ≠ 1) (hz : ‖z‖ = 1) :
   push_cast at he
   have hn' := natCast_sub_one_ne_zero hn
   have hpow : z ^ ((1 : ℤ) - n) = z := by
-    field_simp at he
-    exact he
+    rw [one_div, inv_mul_eq_div] at he
+    exact (div_left_inj₀ hn').mp he
   rw [zpow_sub₀ hz0, zpow_one, zpow_natCast] at hpow
-  field_simp at hpow
-  exact hpow.symm
+  apply mul_left_cancel₀ hz0
+  exact ((div_eq_iff (pow_ne_zero n hz0)).mp hpow).symm.trans (mul_one z).symm
 
 /-- For `n ≥ 2`, after scaling the cusp radius to one, the hypocycloid meets the unit circle
 precisely at the `n`-th roots of unity. This includes `n = 2`, where the scaled
@@ -493,7 +499,7 @@ theorem image_hypocycloid_four_eq :
     refine ⟨_, ⟨_, hu, rfl⟩, ?_⟩
     rw [hypocycloidMap_four_of_norm_eq_one hu, pow_three_cubeRoot, pow_three_cubeRoot, re_add_im]
 
-/-- The four cusps of the scaled astroid are the endpoints of the coordinate diameters. -/
+/-- The scaled astroid `(3/4) H_4` meets the unit circle exactly at `1`, `-1`, `i` and `-i`. -/
 theorem image_hypocycloid_four_inter_sphere :
     ((fun z ↦ 3 / 4 * z) '' hypocycloid 4) ∩ sphere 0 1 = {1, -1, I, -I} := by
   rw [show (3 / 4 : ℂ) = (((4 : ℕ) : ℂ) - 1) / (4 : ℕ) by norm_num,
