@@ -55,6 +55,8 @@ subextensions of bounded degree are unramified outside `S`.
   `K_S` exactly when it is unramified outside `S`.
 * `TauCeti.RestrictedRamification.maxUnramifiedOutside_le_iff`: `K_S` lies in an intermediate
   field `M` exactly when every finite subextension unramified outside `S` does.
+* `TauCeti.RestrictedRamification.comap_maxUnramifiedOutside`: `K_S` is compatible with embeddings
+  of the ambient field.
 * `TauCeti.RestrictedRamification.maxUnramifiedOutside_univ`: for `S` the set of all finite places,
   `K_S` is the algebraic closure of `K` in `Ω`.
 * `TauCeti.RestrictedRamification.isGalois_maxUnramifiedOutside`: `K_S / K` is Galois when
@@ -184,6 +186,26 @@ theorem mem_maxUnramifiedOutside_iff {S : Set (HeightOneSpectrum (𝓞 K))} {x :
   have h := adjoin_le_maxUnramifiedOutside_iff (K := K) (S := S) {x}
   simp only [Finset.coe_singleton, adjoin_simple_le_iff] at h
   exact h
+
+/-- **`K_S` and embeddings.** For a `K`-embedding `f : Ω' → Ω`, the maximal extension unramified
+outside `S` in `Ω'` is the preimage under `f` of the one in `Ω`. -/
+theorem comap_maxUnramifiedOutside {S : Set (HeightOneSpectrum (𝓞 K))} {Ω' : Type*} [Field Ω']
+    [Algebra K Ω'] (f : Ω' →ₐ[K] Ω) :
+    (maxUnramifiedOutside K Ω S).comap f = maxUnramifiedOutside K Ω' S := by
+  ext x
+  rw [mem_comap, mem_maxUnramifiedOutside_iff, mem_maxUnramifiedOutside_iff]
+  constructor
+  · rintro ⟨E, hxE, _, hE⟩
+    have hx : IsIntegral K x := (isIntegral_algHom_iff f f.injective).1
+      (isIntegral_iff.1 (IsIntegral.of_finite K (⟨f x, hxE⟩ : E)))
+    have hle : K⟮x⟯.map f ≤ E := by
+      rw [adjoin_map, Set.image_singleton]
+      exact adjoin_simple_le_iff.2 hxE
+    exact ⟨K⟮x⟯, mem_adjoin_simple_self K x, adjoin.finiteDimensional hx, fun v hv ↦
+      (Ideal.isUnramifiedIn_map_iff v.asIdeal _ f).1 (isUnramifiedIn_of_le hle (hE v hv))⟩
+  · rintro ⟨E, hxE, _, hE⟩
+    exact ⟨E.map f, ⟨x, hxE, rfl⟩, (E.equivMap f).toLinearEquiv.finiteDimensional,
+      fun v hv ↦ (Ideal.isUnramifiedIn_map_iff v.asIdeal E f).2 (hE v hv)⟩
 
 /-- **The finite subextensions of `K_S`.** A finite subextension `L` of `Ω / K` lies in `K_S`
 exactly when it is unramified at every finite place outside `S`. -/
