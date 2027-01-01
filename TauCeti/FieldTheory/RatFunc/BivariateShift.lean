@@ -40,6 +40,10 @@ quotient `p(n) / q(n)` of polynomials in `n` alone.
 * `TauCeti.RatFunc₂.polyShift_polyShift`, `TauCeti.RatFunc₂.eval_polyShift`: shifts of
   polynomials compose additively, and `P(n + s, k + t)` takes the value `P(x₀ + s, x₁ + t)` at `x`;
   at a point of `ℕ × ℤ` and for `s ∈ ℕ` this is `TauCeti.RatFunc₂.evalNK_polyShift`.
+* `TauCeti.RatFunc₂.irreducible_polyShift_iff`: a shift of a polynomial is irreducible if and
+  only if the polynomial is.
+* `TauCeti.exists_evalNK_ne_zero`: in characteristic zero a nonzero polynomial has a nonzero value
+  on `ℕ × ℤ`.
 * `TauCeti.RatFunc₂.polyShift_eq_zero_iff`: a shift of a polynomial vanishes only if the
   polynomial does.
 * `TauCeti.RatFunc₂.polyShift_injective`: the shift of polynomials, followed by the embedding
@@ -80,6 +84,17 @@ abbrev RatFunc₂ (K : Type*) [CommRing K] : Type _ := FractionRing (MvPolynomia
 `k = X 1`. -/
 abbrev evalNK {K : Type*} [CommRing K] (n : ℕ) (k : ℤ) (P : MvPolynomial (Fin 2) K) : K :=
   MvPolynomial.eval ![(n : K), (k : K)] P
+
+/-- Over a domain of characteristic zero a nonzero polynomial has a nonzero value on `ℕ × ℤ`. -/
+theorem exists_evalNK_ne_zero {K : Type*} [CommRing K] [IsDomain K] [CharZero K]
+    {D : MvPolynomial (Fin 2) K} (hD : D ≠ 0) :
+    ∃ (n : ℕ) (k : ℤ), evalNK n k D ≠ 0 := by
+  obtain ⟨x, -, hx⟩ := MvPolynomial.exists_natCast_eval_ne_zero_of_degreeOf_le hD fun _ ↦ le_rfl
+  refine ⟨x 0, x 1, ?_⟩
+  have he : ![(x 0 : K), ((x 1 : ℤ) : K)] = fun i ↦ (x i : K) := by
+    ext i
+    fin_cases i <;> simp
+  rwa [evalNK, he]
 
 namespace RatFunc₂
 
@@ -197,6 +212,12 @@ theorem polyN_injective : Function.Injective (polyN (K := K)) := by
 theorem polyShift_eq_zero_iff {s t : ℤ} {P : MvPolynomial (Fin 2) K} :
     polyShift s t P = 0 ↔ P = 0 :=
   map_eq_zero_iff _ (Function.LeftInverse.injective (polyShift_neg_polyShift s t))
+
+/-- The shifts of a polynomial are irreducible if and only if the polynomial is. -/
+@[simp]
+theorem irreducible_polyShift_iff {s t : ℤ}
+    {Q : MvPolynomial (Fin 2) K} : Irreducible (polyShift s t Q) ↔ Irreducible Q := by
+  rw [polyShift_eq_taylor, irreducible_taylor_iff]
 
 /-- The value of a shifted polynomial at a point of `ℕ × ℤ`: `P(n + s, k + t)` at `(n, k)` is
 `P` at `(n + s, k + t)`, for `s : ℕ` and `t : ℤ`. -/

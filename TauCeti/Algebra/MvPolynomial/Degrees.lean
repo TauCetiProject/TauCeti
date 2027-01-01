@@ -390,6 +390,13 @@ section NoZeroDivisors
 
 variable {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
 
+/-- A divisor of a nonzero polynomial has no larger degree in any variable. -/
+theorem degreeOf_le_of_dvd_of_isDomain (i : σ) {f g : MvPolynomial σ R} (h : f ∣ g) (hg : g ≠ 0) :
+    f.degreeOf i ≤ g.degreeOf i := by
+  obtain ⟨q, rfl⟩ := h
+  rw [degreeOf_mul_eq (left_ne_zero_of_mul hg) (right_ne_zero_of_mul hg)]
+  exact Nat.le_add_right _ _
+
 /-- Associated multivariate polynomials over a semiring without zero divisors have the same total
 degree, since they divide each other. -/
 theorem _root_.Associated.totalDegree_eq {p q : MvPolynomial σ R} (h : Associated p q) :
