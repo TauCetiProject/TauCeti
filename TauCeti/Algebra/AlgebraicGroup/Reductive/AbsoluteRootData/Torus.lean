@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 public import TauCeti.LinearAlgebra.RootSystem.Empty
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Torus
 
 /-!
 # The absolute root datum of a torus
@@ -29,6 +30,9 @@ action on `X^*(S)`. In particular it is nontrivial for a torus which is not spli
 * `TauCeti.AbsoluteRootData.galoisAction_ofTorus_smul`: the Galois action on the
   based root datum is the action on the characters.
 * `TauCeti.AbsoluteRootData.nonempty_of_torus`: every torus has an absolute root datum.
+* `TauCeti.AbsoluteRootData.isEmpty_iff_torus`: a reductive group is a torus exactly when its root
+  datum has no roots.
+* `TauCeti.AbsoluteRootData.torusObjIso`: a torus is the maximal torus of each of its root data.
 
 ## References
 
@@ -110,5 +114,29 @@ theorem nonempty_of_torus (hH : torusCommHopfAlgProperty k H) :
         (CommHopfAlgCat.quotient H.obj ⊥)))) :=
   let ⟨E, hE⟩ := hH.exists_finiteGalois_split
   ⟨ofTorus hH E hE⟩
+
+/-- **A reductive group is a torus exactly when its root datum has no roots.** -/
+theorem isEmpty_iff_torus {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    (D : AbsoluteRootData H ι X Y) : IsEmpty ι ↔ torusCommHopfAlgProperty k H := by
+  rw [D.reductive.torus_iff_absoluteRoots_eq_empty D.torus D.isMaximalTorus_baseChange,
+    ← D.image_range_root, Set.image_eq_empty, Set.range_eq_empty_iff]
+
+/-- For a root datum of a torus, the inclusion of the maximal torus is an isomorphism. -/
+noncomputable def torusObjIso {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    (D : AbsoluteRootData H ι X Y) (hH : torusCommHopfAlgProperty k H) :
+    (⟨H, hH⟩ : TorusCommHopfAlgCat k) ≅ D.torusObj :=
+  have : IsIso (CommHopfAlgCat.mkQuotient H.obj D.torus) := by
+    rw [D.isMaximalTorus.eq_bot hH, ← CommHopfAlgCat.quotientBotIso_inv]
+    infer_instance
+  let e : H.obj ≅ CommHopfAlgCat.quotient H.obj D.torus :=
+    asIso (CommHopfAlgCat.mkQuotient H.obj D.torus)
+  ObjectProperty.isoMk _ (ObjectProperty.isoMk _ e)
+
+/-- The isomorphism of a torus with the maximal torus of its root datum is the quotient map of
+coordinate rings. -/
+@[simp]
+theorem torusObjIso_hom_hom_hom {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    (D : AbsoluteRootData H ι X Y) (hH : torusCommHopfAlgProperty k H) :
+    (D.torusObjIso hH).hom.hom.hom = CommHopfAlgCat.mkQuotient H.obj D.torus := (rfl)
 
 end TauCeti.AbsoluteRootData

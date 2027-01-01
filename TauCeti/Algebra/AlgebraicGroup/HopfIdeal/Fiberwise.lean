@@ -7,13 +7,12 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
-import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
-# Trivial closed subgroups, fibre by fibre
+# Trivial and full closed subgroups, fibre by fibre
 
 Let `N = Spec (H / J)` be a closed subgroup, of finite type over the base ring `R`, of an affine
 group scheme `Spec H`. If every fibre of `N` over a point of `Spec R` is trivial, then `N` is
@@ -24,6 +23,9 @@ the kernel of the counit, a split surjection onto `R`, so its formation commutes
 The fibre of `I` at a point of `N` lying over `p` is therefore a quotient of a base change of the
 augmentation ideal of the fibre `N_p`, so it vanishes, and `I = 0` by Nakayama's lemma.
 
+The same argument for `J` in place of `I` shows that a closed subgroup which is flat and finitely
+presented is the whole group if it is the whole group in every fibre.
+
 Triviality of a fibre passes to larger residue fields, so over a local domain of dimension at most
 one, for example a discrete valuation ring, it is enough to look at the generic fibre and at the
 special fibre. If `N` is finite over a local ring, then `I` is a finite module over the base, and
@@ -33,6 +35,8 @@ the special fibre is enough.
 
 * `TauCeti.HopfIdeal.eq_augmentation_of_forall_residueField`: a closed subgroup of finite type with
   trivial fibres is trivial.
+* `TauCeti.HopfIdeal.eq_bot_of_forall_residueField`: a closed subgroup which is flat and cut out by
+  finitely many equations is the whole group if its fibres are.
 * `TauCeti.HopfIdeal.eq_augmentation_of_dimensionLEOne`: over a local domain of dimension at most
   one it is enough that the generic fibre and the special fibre are trivial.
 * `TauCeti.HopfIdeal.eq_augmentation_of_finite`: over a local ring a finite closed subgroup is
@@ -83,22 +87,38 @@ theorem eq_augmentation_of_forall_residueField (J : HopfIdeal R H)
   let I : Ideal N := RingHom.ker (Bialgebra.counitAlgHom R N : N →+* R)
   have : Module.Finite N I :=
     Module.Finite.iff_fg.mpr (AlgHom.fg_ker_of_finiteType (Bialgebra.counitAlgHom R N))
-  rw [← augmentation_quotient_eq_bot_iff, ← toIdeal_eq_bot_iff, augmentation_toIdeal,
-    ← Submodule.subsingleton_iff_eq_bot,
-    Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct (R := N)]
-  intro q
-  let κ := q.asIdeal.ResidueField
-  have hκ := J.baseChangeHopfIdeal_eq_augmentation_of_algHom
-    (Ideal.ResidueField.mapₐ (q.asIdeal.comap (algebraMap R N)) q.asIdeal (Algebra.ofId R N) rfl)
-    (h (q.comap (algebraMap R N)))
   have hI : I.restrictScalars R = LinearMap.ker (Coalgebra.counit (R := R) (A := N)) := by
     ext x
     simp [I]
-  have : Subsingleton (κ ⊗[R] I.restrictScalars R) := by
-    rw [hI]
-    exact J.subsingleton_tensorProduct_ker_counit hκ
-  exact ((TensorProduct.mapOfCompatibleSMul_surjective N R R κ I).comp
-    (((I.restrictScalarsEquiv R N).restrictScalars R).lTensor κ).surjective).subsingleton
+  rw [← augmentation_quotient_eq_bot_iff, ← toIdeal_eq_bot_iff, augmentation_toIdeal,
+    ← Submodule.subsingleton_iff_eq_bot]
+  refine Module.subsingleton_of_forall_subsingleton_residueField_tensorProduct (R := R) N fun p ↦ ?_
+  have := J.subsingleton_tensorProduct_ker_counit (h p)
+  rw [← hI] at this
+  exact (((I.restrictScalarsEquiv R N).restrictScalars R).lTensor _).symm.injective.subsingleton
+
+/-- **A flat closed subgroup which is everything in each fibre is everything.** Let `Spec (H / J)`
+be a closed subgroup, flat over the base `R` and cut out by finitely many equations, of an affine
+group scheme. If it is equal to the whole group in every fibre over `Spec R`, then `J = 0`. -/
+theorem eq_bot_of_forall_residueField (J : HopfIdeal R H) (hJ : J.toIdeal.FG)
+    [Module.Flat R (H ⧸ J.toIdeal)]
+    (h : ∀ p : PrimeSpectrum R, baseChangeHopfIdeal (K := p.asIdeal.ResidueField) J = ⊥) :
+    J = ⊥ := by
+  have : Module.Finite H J.toIdeal := Module.Finite.iff_fg.mpr hJ
+  rw [← toIdeal_eq_bot_iff, ← Submodule.subsingleton_iff_eq_bot]
+  refine Module.subsingleton_of_forall_subsingleton_residueField_tensorProduct (R := R) H fun p ↦ ?_
+  let f : H →ₗ[R] H ⧸ J.toIdeal := (H.mkQuotient J).hom.toAlgHom.toLinearMap
+  have hf : LinearMap.ker f = J.toIdeal.restrictScalars R := by
+    ext x
+    simp [f, Ideal.Quotient.eq_zero_iff_mem]
+  have := LinearMap.subsingleton_tensorProduct_ker (A := p.asIdeal.ResidueField) (f := f)
+    (H.mkQuotient_surjective J) <| (injective_iff_map_eq_zero _).mpr fun z hz ↦ by
+      have hz : z ∈ baseChangeHopfIdeal (K := p.asIdeal.ResidueField) J :=
+        (mem_baseChangeHopfIdeal_iff _ _).mpr hz
+      rwa [h, mem_bot] at hz
+  rw [hf] at this
+  exact (((J.toIdeal.restrictScalarsEquiv R H).restrictScalars R).lTensor _).symm.injective
+    |>.subsingleton
 
 /-- **A finite closed subgroup over a local ring is trivial if its special fibre is.** The subgroup
 need not be flat. -/
