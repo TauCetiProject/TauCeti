@@ -81,6 +81,17 @@ theorem of_le (h : IsContMDiffFirstIntegral I J r R U F) (hr : r' ≤ r) :
     IsContMDiffFirstIntegral I J r' R U F :=
   ⟨h.isFirstIntegral, h.contMDiffOn.of_le hr⟩
 
+/-- Only the values on `U` matter. -/
+theorem congr (h : IsContMDiffFirstIntegral I J r R U F) {G : M → N} (hG : EqOn F G U) :
+    IsContMDiffFirstIntegral I J r R U G :=
+  ⟨h.isFirstIntegral.congr hG, h.contMDiffOn.congr fun _ hx ↦ (hG hx).symm⟩
+
+/-- A pair of first integrals of class `C^r` is a first integral of class `C^r`. -/
+theorem prodMk (h : IsContMDiffFirstIntegral I J r R U F) {G : M → P}
+    (hG : IsContMDiffFirstIntegral I K r R U G) :
+    IsContMDiffFirstIntegral I (J.prod K) r R U fun x ↦ (F x, G x) :=
+  ⟨h.isFirstIntegral.prodMk hG.isFirstIntegral, h.contMDiffOn.prodMk hG.contMDiffOn⟩
+
 /-- A `C^r` function of a first integral of class `C^r` is a first integral of class `C^r`. -/
 theorem comp_left (h : IsContMDiffFirstIntegral I J r R U F) {V : Set N} {g : N → P}
     (hg : ContMDiffOn J K r g V) (hV : MapsTo F U V) :
@@ -90,6 +101,11 @@ theorem comp_left (h : IsContMDiffFirstIntegral I J r R U F) {V : Set N} {g : N 
 end IsContMDiffFirstIntegral
 
 namespace IsRegularFirstIntegral
+
+/-- A regular first integral on `U` is one on every subset of `U` that contains `S`. -/
+theorem mono (h : IsRegularFirstIntegral I J R U S F) (hVU : V ⊆ U) (hSV : S ⊆ V) :
+    IsRegularFirstIntegral I J R V S F :=
+  ⟨h.toIsContMDiffFirstIntegral.mono hVU, hSV, h.isRegularPoint⟩
 
 theorem mono_right (h : IsRegularFirstIntegral I J R U S F) (hS : S' ⊆ S) :
     IsRegularFirstIntegral I J R U S' F :=

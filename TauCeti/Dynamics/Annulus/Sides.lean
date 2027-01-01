@@ -515,21 +515,29 @@ private theorem sides_graph (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (h�
       upperSide {z : AddCircle ℓ × Y | z.2 = ψ z.1} = {z | ψ z.1 < z.2} := by
   have hC : IsRotationalInvariantCurve id {z : AddCircle ℓ × Y | z.2 = ψ z.1} :=
     isRotationalInvariantCurve_graph hℓ hψ (image_id _)
-  have hlow' : ∀ z ∈ {z : AddCircle ℓ × Y | z.2 = ψ z.1}, ¬ IsMin z.2 := fun z hz ↦
-    (show z.2 = ψ z.1 from hz) ▸ hlow z.1
-  have hup' : ∀ z ∈ {z : AddCircle ℓ × Y | z.2 = ψ z.1}, ¬ IsMax z.2 := fun z hz ↦
-    (show z.2 = ψ z.1 from hz) ▸ hup z.1
+  have hlow' : ∀ z ∈ {z : AddCircle ℓ × Y | z.2 = ψ z.1}, ¬ IsMin z.2 := by
+    intro z hz
+    rw [mem_ofPred_eq] at hz
+    rw [hz]
+    exact hlow z.1
+  have hup' : ∀ z ∈ {z : AddCircle ℓ × Y | z.2 = ψ z.1}, ¬ IsMax z.2 := by
+    intro z hz
+    rw [mem_ofPred_eq] at hz
+    rw [hz]
+    exact hup z.1
   have h := hC.isSidePair_lowerSide_upperSide hℓ hj hlow' hup'
   obtain ⟨a, b, q, -, ha, hq, hqb⟩ := hC.exists_heights hlow' hup'
   have h1 (z : AddCircle ℓ × Y) (hz : z.2 < ψ z.1) : z ∈ lowerSide {z | z.2 = ψ z.1} :=
     ⟨(z.1, min a z.2), mem_connectedComponentIn_of_vertical hj (right_mem_Icc.2 (min_le_right _ _))
-      (left_mem_Icc.2 (min_le_right _ _)) fun x hx hxC ↦
-        (hx.2.trans_lt hz).ne (show x = ψ z.1 from hxC),
+      (left_mem_Icc.2 (min_le_right _ _)) fun x hx hxC ↦ by
+        rw [mem_ofPred_eq] at hxC
+        exact (hx.2.trans_lt hz).ne hxC,
       fun c hc ↦ (min_le_left _ _).trans_lt (ha c hc)⟩
   have h2 (z : AddCircle ℓ × Y) (hz : ψ z.1 < z.2) : z ∈ upperSide {z | z.2 = ψ z.1} :=
     ⟨(z.1, max b z.2), mem_connectedComponentIn_of_vertical hj (left_mem_Icc.2 (le_max_right _ _))
-      (right_mem_Icc.2 (le_max_right _ _)) fun x hx hxC ↦
-        (hz.trans_le hx.1).ne' (show x = ψ z.1 from hxC),
+      (right_mem_Icc.2 (le_max_right _ _)) fun x hx hxC ↦ by
+        rw [mem_ofPred_eq] at hxC
+        exact (hz.trans_le hx.1).ne' hxC,
       fun c hc ↦ ((hq c hc).trans_lt hqb).trans_le (le_max_left _ _)⟩
   constructor
   · refine Subset.antisymm (fun z hz ↦ ?_) h1

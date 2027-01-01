@@ -39,6 +39,8 @@ relates, also when the trajectory or the leaf that joins them leaves `U` in betw
   orbit of every point of `U`, and the functions whose level sets in `U` are mapped into themselves.
 * `TauCeti.isFirstIntegral_mapRel_iff_of_invOn`: two maps that are inverse to each other on `U` have
   the same first integrals on `U`.
+* `TauCeti.IsFirstIntegral.comp_right_of_reversing`: a map that reverses `S` into `T` pulls first
+  integrals of `T` back to first integrals of `S`.
 * `TauCeti.isFirstIntegral_flowRel_iff_eqOn`: on an invariant set, the first integrals of a family
   are the common first integrals of its maps.
 * `TauCeti.isFirstIntegral_flowRel_smul_iff_orbit`,
@@ -199,6 +201,15 @@ theorem isFirstIntegral_mapRel_iff_of_invOn (h : InvOn T' T U U) :
   · simpa only [h.1 hx] using (hF (T x) hTx (by rwa [h.1 hx])).symm
   · simpa only [h.2 hx] using (hF (T' x) hTx (by rwa [h.2 hx])).symm
 
+/-- **Time reversal.** Let `p` reverse the map `S` into `T`, that is `T (p (S x)) = p x` whenever
+`x` and `S x` lie in `V`. Then `p` pulls first integrals of `T` back to first integrals of `S`. -/
+theorem IsFirstIntegral.comp_right_of_reversing (h : IsFirstIntegral (mapRel T) U F) {W : Type*}
+    {S : W → W} {V : Set W} {p : W → X} (hp : MapsTo p V U)
+    (hT : ∀ x ∈ V, S x ∈ V → T (p (S x)) = p x) : IsFirstIntegral (mapRel S) V (F ∘ p) := by
+  refine (isFirstIntegral_flip_iff.2 h).comp_right hp ?_
+  rintro x hx _ hy rfl
+  exact hT x hx hy
+
 /-- A bijection of `X` and its inverse have the same first integrals on every set, invariant or
 not. -/
 @[simp]
@@ -252,10 +263,11 @@ theorem IsFirstIntegral.mapRel_of_flowRel (h : IsFirstIntegral (flowRel D φ) U 
     IsFirstIntegral (mapRel (φ t)) (U ∩ D t) F :=
   isFirstIntegral_mapRel_iff.2 fun x hx hφ ↦ isFirstIntegral_flowRel_iff.1 h t x hx hφ.1
 
-/-- The relation of an action of an additive group is the orbit relation. -/
-theorem flowRel_vadd_iff_orbitRel {G : Type*} [AddGroup G] [AddAction G X] {x y : X} :
-    flowRel (fun _ ↦ univ) (fun (g : G) (x : X) ↦ g +ᵥ x) x y ↔ AddAction.orbitRel G X y x := by
-  simp [AddAction.orbitRel_apply, AddAction.mem_orbit_iff]
+/-- The relation of an action of a group is the orbit relation. -/
+@[to_additive /-- The relation of an action of an additive group is the orbit relation. -/]
+theorem flowRel_smul_iff_orbitRel {G : Type*} [Group G] [MulAction G X] {x y : X} :
+    flowRel (fun _ ↦ univ) (fun (g : G) (x : X) ↦ g • x) x y ↔ MulAction.orbitRel G X y x := by
+  simp [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
 
 /-- **First integrals of an action are constant on trajectories**: on an invariant set `U`, the
 first integrals of an action, for instance of a group or of a monoid, are the functions which are

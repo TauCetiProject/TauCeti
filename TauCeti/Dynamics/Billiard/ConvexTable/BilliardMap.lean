@@ -725,15 +725,12 @@ cylinder, `T (I (T x)) = I x` with `I(s, δ) = (s, π - δ)`. -/
 theorem billiardMap_billiardMap_fst_pi_sub {x : AddCircle ℓ × ℝ} (hx : x.2 ∈ Ioo 0 Real.pi) :
     T.billiardMap ((T.billiardMap x).1, Real.pi - (T.billiardMap x).2) = (x.1, Real.pi - x.2) := by
   obtain ⟨θ, δ⟩ := x
+  have hδ : δ ∈ Ioo 0 Real.pi := hx
   obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
   have h := T.billiardMap_mk (T.billiardLift (s, δ)).1
-    (T.pi_sub_billiardLift_snd_mem_Ioo (s := s) hx)
-  rw [T.billiardLift_billiardLift_fst_pi_sub hx, AddCircle.coe_add_period] at h
-  have h1 := T.billiardMap_mk s hx
-  -- `QuotientAddGroup.mk s` is the coercion of `s` to `AddCircle ℓ` by definition.
-  change T.billiardMap ((T.billiardMap ((s : AddCircle ℓ), δ)).1,
-    Real.pi - (T.billiardMap ((s : AddCircle ℓ), δ)).2) = _
-  rw [h1]
+    (T.pi_sub_billiardLift_snd_mem_Ioo (s := s) hδ)
+  rw [T.billiardLift_billiardLift_fst_pi_sub hδ, AddCircle.coe_add_period] at h
+  rw [T.billiardMap_mk s hδ]
   exact h
 
 /-! ### The circle -/

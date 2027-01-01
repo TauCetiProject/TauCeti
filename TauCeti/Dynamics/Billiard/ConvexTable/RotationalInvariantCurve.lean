@@ -63,7 +63,7 @@ theorem isRotationalInvariantCurve_closedBilliardHomeomorph
   have himg : Prod.map id ((↑) : Icc 0 Real.pi → ℝ) '' (Prod.map id (↑) ⁻¹' C) = C :=
     image_preimage_eq_of_subset fun z hz ↦ ⟨(z.1, ⟨z.2, Ioo_subset_Icc_self (hCA hz).2⟩), rfl⟩
   refine .of_image (.prodMap .id .subtypeVal) ?_ (himg.symm ▸ hC)
-  exact fun z hz ↦ (T.billiardMap_coe_eq (hCA hz).2).symm
+  exact fun z hz ↦ (T.billiardMap_eq_closedBilliardHomeomorph (hCA hz).2).symm
 
 omit [Fact (0 < ℓ)] in
 /-- A curve in the open cylinder is a graph if its trace in the closed cylinder is one. -/

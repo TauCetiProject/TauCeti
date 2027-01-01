@@ -17,7 +17,8 @@ Let `γ` be a convex table of perimeter `ℓ` with billiard ball map `T` in the 
 trajectory gives a billiard trajectory: `I ∘ T = T⁻¹ ∘ I`, that is, `T (I (T x)) = I x` on `A`
 (`TauCeti.ConvexTable.billiardMap_billiardMap_fst_pi_sub`). So if `F` is a first integral of `T` on
 a set `U ⊆ A`, then `F ∘ I` is a first integral of `T` on `I(U)`
-(`TauCeti.ConvexTable.isFirstIntegral_comp_pi_sub`). The set `U` need not be invariant.
+(`TauCeti.ConvexTable.isFirstIntegral_comp_pi_sub`), by the general statement
+`TauCeti.IsFirstIntegral.comp_right_of_reversing`. The set `U` need not be invariant.
 
 The open sets between two invariant curves, which `T` maps onto themselves, are in
 `TauCeti.Dynamics.Billiard.ConvexTable.InvariantRegion`.
@@ -39,14 +40,10 @@ theorem isFirstIntegral_comp_pi_sub (hU : U ⊆ univ ×ˢ Ioo 0 Real.pi)
     (hF : IsFirstIntegral (mapRel T.billiardMap) U F) :
     IsFirstIntegral (mapRel T.billiardMap) ((fun x ↦ (x.1, Real.pi - x.2)) '' U)
       (F ∘ fun x ↦ (x.1, Real.pi - x.2)) := by
-  rw [isFirstIntegral_iff]
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
-  have hx' := (hU hx).2
-  have hyx : T.billiardMap y = x := by
-    have h := T.billiardMap_billiardMap_fst_pi_sub (x := (x.1, Real.pi - x.2))
-      (sub_mem_Ioo_zero_iff_right.2 hx')
-    rw [mapRel_iff.1 hxy] at h
-    simpa using h
-  simpa using (hF.apply_eq hy hx (mapRel_iff.2 hyx)).symm
+  refine hF.comp_right_of_reversing ?_ ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    simpa using hx
+  · rintro _ ⟨x, hx, rfl⟩ -
+    exact T.billiardMap_billiardMap_fst_pi_sub (sub_mem_Ioo_zero_iff_right.2 (hU hx).2)
 
 end TauCeti.ConvexTable
