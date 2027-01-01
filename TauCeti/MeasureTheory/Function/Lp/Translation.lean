@@ -80,7 +80,9 @@ for a `C¹` function, and needs no integrability of the function itself.
   `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere strong
   measurability and almost everywhere equality.
 * `MeasureTheory.tendsto_measure_preimage_add_right_symmDiff_nhds_zero`: a set of finite measure
-  moves continuously in measure under translation.
+  moves continuously in measure under translation, and
+  `MeasureTheory.measurable_measure_preimage_add_right_symmDiff`: the measure lost under
+  translation of a measurable set depends measurably on the translation.
 * `MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub`: translation increments of the
   indicator of a set of finite measure tend to zero, for every `p < ∞`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_comp_add_sub`: translation increments of an `Lᵖ` function
@@ -400,6 +402,15 @@ theorem _root_.MeasureTheory.tendsto_measure_preimage_add_right_symmDiff_nhds_ze
   simpa [T] using tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
     (Filter.Eventually.of_forall fun h ↦ measurePreserving_add_right mu h)
     (measurePreserving_add_right mu 0) hs hμs
+
+omit [mu.IsAddRightInvariant] in
+/-- The measure of the symmetric difference of a measurable set `s` and its translate by `h`
+depends measurably on `h`. -/
+theorem _root_.MeasureTheory.measurable_measure_preimage_add_right_symmDiff [MeasurableAdd₂ E]
+    [SFinite mu] {s : Set E} (hs : MeasurableSet s) :
+    Measurable fun h : E ↦ mu (((fun x ↦ x + h) ⁻¹' s) ∆ s) :=
+  measurable_measure_prodMk_left (((measurable_snd.add measurable_fst) hs).symmDiff
+    (measurable_snd hs))
 
 /-- Translation increments of the indicator of a set of finite measure tend to zero in `Lᵖ` as the
 translation tends to zero, for every `p < ∞`: the increment is supported on the symmetric
