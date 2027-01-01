@@ -178,6 +178,22 @@ variable [AddCommMonoid E] [Module k E] [Coalgebra k E]
 variable [AddCommMonoid K] [Module k K] [Coalgebra k K]
 variable {χ : GroupLike k D} {ψ : GroupLike k E} {f : C →ₗc[k] D} {g : C →ₗc[k] E}
 
+/-- When the big cell is dense, any nonzero function of weights `χ` and `ψ` spans all
+functions of these weights. -/
+theorem exists_smul_eq_of_mem_leftWeightSubcomodule_of_ne_zero
+    (hfg : Function.Injective
+      (TensorProduct.map (f : C →ₗ[k] D) (g : C →ₗ[k] E) ∘ₗ Coalgebra.comul))
+    {v w : C} (hv : v ∈ χ.leftWeightSubcomodule f)
+    (hvψ : (g : C →ₗ[k] E).lTensor C (Coalgebra.comul v) = v ⊗ₜ[k] (ψ : E))
+    (hw : w ∈ χ.leftWeightSubcomodule f)
+    (hwψ : (g : C →ₗ[k] E).lTensor C (Coalgebra.comul w) = w ⊗ₜ[k] (ψ : E))
+    (hw₀ : w ≠ 0) : ∃ a : k, a • w = v := by
+  have hε : Coalgebra.counit (R := k) w ≠ 0 := fun h ↦
+    hw₀ (eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfg hw hwψ h)
+  have h := counit_smul_eq_counit_smul_of_mem_leftWeightSubcomodule hfg hv hvψ hw hwψ
+  refine ⟨(Coalgebra.counit (R := k) w)⁻¹ * Coalgebra.counit (R := k) v, ?_⟩
+  rw [← smul_smul, ← h, inv_smul_smul₀ hε]
+
 /-- **The highest weight of an induced module.** Over a field, let `(f ⊗ g) ∘ Δ` be injective,
 and let `r : D →ₗc[k] K` and `s : E →ₗc[k] K` be coalgebra morphisms with `r ∘ f = s ∘ g`, the
 restrictions of functions to a subgroup `T` of both `B` and `U`. If a nonzero function on `G`

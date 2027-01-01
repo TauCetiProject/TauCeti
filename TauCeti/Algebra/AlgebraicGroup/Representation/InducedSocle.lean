@@ -135,13 +135,9 @@ theorem mem_of_le_leftWeightSubcomodule_of_ne_bot {v : C} (hv : v ∈ χ.leftWei
   obtain ⟨w, hwW, hw, hwg⟩ := hE.exists_mem_ne_zero_lTensor_coact_eq_tmul_one g hW₀
   -- Both are vectors of weight the trivial character `1` of `U`.
   rw [← val_one (R := k)] at hvg hwg
-  have hε : Coalgebra.counit (R := k) w ≠ 0 := fun h ↦
-    hw (eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfg (hW hwW) hwg h)
-  have h := counit_smul_eq_counit_smul_of_mem_leftWeightSubcomodule hfg hv hvg (hW hwW) hwg
-  have hvw : v = (Coalgebra.counit (R := k) w)⁻¹ • Coalgebra.counit (R := k) v • w := by
-    rw [← h, smul_smul, inv_mul_cancel₀ hε, one_smul]
-  rw [hvw]
-  exact SMulMemClass.smul_mem _ (SMulMemClass.smul_mem _ hwW)
+  obtain ⟨a, rfl⟩ := exists_smul_eq_of_mem_leftWeightSubcomodule_of_ne_zero
+    hfg hv hvg (hW hwW) hwg hw
+  exact SMulMemClass.smul_mem a hwW
 
 /-- **The induced module is indecomposable.** Let `B = Spec D` and `U = Spec E` be group schemes
 over a field mapping to `G = Spec C` through `f` and `g`, with `U` unipotent and `B × U → G`
