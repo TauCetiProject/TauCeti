@@ -57,6 +57,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   exponent `N`, with `M` depending on `N`.
 * `TauCeti.GroupHeight.exists_forall_mem_mul_le`: multiplication by a compact set changes a height
   by a bounded factor.
+* `TauCeti.GroupHeight.exists_forall_mem_pow_le`: the height of `x ^ m` is at most `C ^ (m + 1)`,
+  for `x` in a compact set.
 * `TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`: on `G × S` with `S` compact, a height on a
   product is comparable to its restriction to the first factor.
 * `TauCeti.GroupHeight.exists_forall_mem_mk_one_le`: in particular `K (x, 1) ≤ C * K (x, y)` for
@@ -270,6 +272,19 @@ theorem exists_forall_mem_mul_le {K : Set G} (hK : IsCompact K) :
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hk (H.nonneg x)) hC.le
   exact ⟨C * A, mul_pos hC hA, fun k hk x ↦ ⟨⟨hl (h₁ hk) x, by simpa using hl (h₂ hk) (k * x)⟩,
     hr (h₁ hk) x, by simpa using hr (h₂ hk) (x * k)⟩⟩
+
+/-- **The height of a power** grows at most exponentially in the exponent, uniformly on a compact
+set. -/
+theorem exists_forall_mem_pow_le {K : Set G} (hK : IsCompact K) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ x ∈ K, ∀ m : ℕ, H (x ^ m) ≤ C ^ (m + 1) := by
+  obtain ⟨C, -, h⟩ := H.exists_forall_mem_mul_le hK
+  refine ⟨max C (H 1), le_max_of_le_right (H.one_le 1), fun x hx m ↦ ?_⟩
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ' x, pow_succ' _ (m + 1)]
+    exact (h x hx _).1.1.trans (mul_le_mul (le_max_left _ _) ih (H.nonneg _)
+      (le_max_of_le_right (H.nonneg 1)))
 
 /-- **A height on a product is comparable to its restriction to the first factor** as long as the
 second variable stays in a compact set. -/

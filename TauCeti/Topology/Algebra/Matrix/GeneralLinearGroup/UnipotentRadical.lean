@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
 import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The topology of the block upper unitriangular subgroup
@@ -41,6 +42,7 @@ isomorphism of topological groups from the additive group of the rectangular mat
   conjugation and translation in the coordinate `u - 1`.
 * `TauCeti.locallyCompactSpace_strictBlockTriangularSubmodule`,
   `TauCeti.locallyCompactSpace_unitriangularSubgroup`: `𝔫` and `N` are locally compact if `R` is.
+* `TauCeti.isClosed_unitriangularSubgroup`: `N` is closed in `GL m R` if `R` is a T₁ space.
 -/
 
 public section
@@ -118,6 +120,17 @@ theorem unitriangularHomeomorph_mul (u v : unitriangularSubgroup b R) :
       ((mem_unitriangularSubgroup b).1 u.property).blockTriangular.strictMulLeftRight
         blockTriangular_one (unitriangularHomeomorph R b v) + unitriangularHomeomorph R b u :=
   Subtype.ext <| by simp [Matrix.mul_sub]
+
+variable (R b) in
+omit [IsTopologicalRing R] in
+/-- The block upper unitriangular group is closed in the general linear group. -/
+theorem isClosed_unitriangularSubgroup [T1Space R] :
+    IsClosed (unitriangularSubgroup b R : Set (GL m R)) := by
+  have h : (unitriangularSubgroup b R : Set (GL m R)) =
+      {g : GL m R | ∀ i j, b j ≤ b i → (g : Matrix m m R) i j = (1 : Matrix m m R) i j} :=
+    Set.ext fun g ↦ (mem_unitriangularSubgroup b).trans blockUnitriangular_iff_forall_le
+  rw [h]
+  exact (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b j ≤ b i) 1).preimage Units.continuous_val
 
 /-- The block upper unitriangular group over a locally compact ring is locally compact. -/
 instance locallyCompactSpace_unitriangularSubgroup [LocallyCompactSpace R] :
