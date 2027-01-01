@@ -100,12 +100,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### Left-invariant functions on the orbit space -/
 
-/-- A left `Γ`-invariant function may be evaluated at the representative of an orbit. -/
-theorem apply_out_mk (hf : f ∈ leftInvariant I Γ) (x : G × D) :
-    f.val (Quotient.mk (orbitRel Γ (G × D)) x).out = f.val x :=
-  TauCeti.MulAction.apply_out_mk_of_smul_invariant (G := Γ) (F := f.val)
-    (fun γ x ↦ mem_leftInvariant_iff.1 hf γ γ.property x) x
-
 /-- Right translation by `y` on the orbit space is right multiplication by `y` on
 representatives, for a left `Γ`-invariant function. -/
 theorem apply_out_op_smul (hf : f ∈ leftInvariant I Γ) (y : G × D)
