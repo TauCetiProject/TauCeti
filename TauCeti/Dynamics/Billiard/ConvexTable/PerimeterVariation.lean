@@ -71,6 +71,18 @@ theorem perimeterVariation_def (q : ℕ) (s u : ℤ → ℝ) :
         ⟪deriv T (s j), T.closedChordDir (s j) (s (j + 1))⟫ * u j) :=
   (rfl)
 
+/-- The first variation is additive in the direction. -/
+theorem perimeterVariation_add (q : ℕ) (s u v : ℤ → ℝ) :
+    T.perimeterVariation q s (u + v) = T.perimeterVariation q s u + T.perimeterVariation q s v := by
+  simp only [perimeterVariation_def, ← Finset.sum_add_distrib, Pi.add_apply]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- The first variation is homogeneous in the direction. -/
+theorem perimeterVariation_smul (q : ℕ) (s : ℤ → ℝ) (c : ℝ) (u : ℤ → ℝ) :
+    T.perimeterVariation q s (c • u) = c * T.perimeterVariation q s u := by
+  simp only [perimeterVariation_def, Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
 /-- **The derivative of the perimeter within `cl D_{p,q}`** along a differentiable family of
 configurations, whose sides may be collapsed. -/
 theorem hasFDerivWithinAt_configurationPerimeter_comp {E : Type*} [NormedAddCommGroup E]

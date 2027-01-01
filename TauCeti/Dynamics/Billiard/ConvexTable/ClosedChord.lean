@@ -47,8 +47,8 @@ namespace ConvexTable
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {s t : ℝ}
 
 /-- The direction of the chord from `γ(s)` to `γ(t)`, `s ≤ t ≤ s + ℓ`, **extended to collapsed
-chords** by the limits of the directions of nearby chords: the tangent `τ(s)` for `t = s` and `-τ(s)`
-for `t = s + ℓ`. -/
+chords** by the limits of the directions of nearby chords: the tangent `τ(s)` for `t = s` and
+`-τ(s)` for `t = s + ℓ`. -/
 def closedChordDir (s t : ℝ) : ℂ :=
   if t = s then deriv T s else if t = s + ℓ then -deriv T s else T.chordDir s t
 
@@ -64,6 +64,14 @@ theorem closedChordDir_self_add_period (s : ℝ) : T.closedChordDir s (s + ℓ) 
 theorem closedChordDir_of_mem_Ioo (h : t ∈ Ioo s (s + ℓ)) :
     T.closedChordDir s t = T.chordDir s t := by
   simp [closedChordDir, h.1.ne', h.2.ne]
+
+/-- The extended chord direction is a unit vector. -/
+theorem norm_closedChordDir (h : t ∈ Icc s (s + ℓ)) : ‖T.closedChordDir s t‖ = 1 := by
+  rcases h.1.eq_or_lt with rfl | h₁
+  · rw [closedChordDir_self, T.norm_deriv]
+  rcases h.2.eq_or_lt with rfl | h₂
+  · rw [closedChordDir_self_add_period, norm_neg, T.norm_deriv]
+  · rw [T.closedChordDir_of_mem_Ioo ⟨h₁, h₂⟩, T.norm_chordDir (T.apply_ne_of_mem_Ioo ⟨h₁, h₂⟩)]
 
 /-- The extended chord direction is invariant under translating both ends by a multiple of the
 period. -/

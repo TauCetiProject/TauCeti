@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Topology.Connected.PathConnected
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.InnerProductSpace.Dual
@@ -168,24 +167,15 @@ private theorem exists_uniform_rate (hKc : IsClosed K) (hK : Convex ℝ K)
 omit [CompleteSpace E] in
 /-- If `W` increases at the rate at least `ρ` along the segment from `x` to `x + s v`, then
 `W (x + s v) ≥ W x + ρ s`. -/
-private theorem add_mul_le_of_forall_le {ρ s : ℝ} {x v : E}
-    (hW : ∀ x ∈ K, HasFDerivWithinAt W (W' x) K x) (hs : 0 ≤ s)
-    (hK : ∀ t ∈ Icc 0 s, x + t • v ∈ K) (hρ : ∀ t ∈ Icc 0 s, ρ ≤ W' (x + t • v) v) :
-    W x + ρ * s ≤ W (x + s • v) := by
-  have hd (t : ℝ) (ht : t ∈ Icc 0 s) :
-      HasDerivWithinAt (fun t ↦ W (x + t • v)) (W' (x + t • v) v) (Icc 0 s) t := by
-    have h₁ : HasDerivWithinAt (fun t : ℝ ↦ x + t • v) v (Icc 0 s) t := by
-      simpa using (((hasDerivAt_id t).smul_const v).const_add x).hasDerivWithinAt
-    exact (hW _ (hK t ht)).comp_hasDerivWithinAt t h₁ hK
-  have hd' (t : ℝ) (ht : t ∈ interior (Icc 0 s)) :
-      HasDerivAt (fun t ↦ W (x + t • v)) (W' (x + t • v) v) t :=
-    (hd t (interior_subset ht)).hasDerivAt (mem_interior_iff_mem_nhds.1 ht)
-  have h := (convex_Icc 0 s).mul_sub_le_image_sub_of_le_deriv
-    (fun t ht ↦ (hd t ht).continuousWithinAt)
-    (fun t ht ↦ (hd' t ht).differentiableAt.differentiableWithinAt) (C := ρ)
-    (fun t ht ↦ (hd' t ht).deriv ▸ hρ t (interior_subset ht)) 0 ⟨le_rfl, hs⟩ s ⟨hs, le_rfl⟩ hs
-  simp only [zero_smul, add_zero, sub_zero] at h
-  linarith
+private theorem add_mul_le_of_forall_le {ρ s : ℝ} {x v : E} (hK : Convex ℝ K)
+    (hW : ∀ x ∈ K, HasFDerivWithinAt W (W' x) K x) (hs : 0 ≤ s) (hx : x ∈ K) (hxs : x + s • v ∈ K)
+    (hρ : ∀ t ∈ Icc 0 s, ρ ≤ W' (x + t • v) v) : W x + ρ * s ≤ W (x + s • v) := by
+  obtain ⟨z, hz, h⟩ := domain_mvt hW hK hx hxs
+  rw [segment_eq_image'] at hz
+  obtain ⟨t, ht, rfl⟩ := hz
+  have := hρ (t * s) ⟨mul_nonneg ht.1 hs, mul_le_of_le_one_left hs ht.2⟩
+  simp only [add_sub_cancel_left, smul_smul, map_smul, smul_eq_mul] at h
+  nlinarith
 
 /-- **The deformation.** If there is no stationary point with `W ≤ c`, then `K` can be deformed in
 itself so that `W` does not decrease along the deformation and the final map raises it by a fixed
@@ -216,7 +206,7 @@ private theorem exists_deformation (hKc : IsClosed K) (hK : Convex ℝ K)
       add_smul_projStep_mem hKc hK hx ⟨hr.1, hr.2.trans (hsτ.trans hτ.2)⟩
     refine ⟨hmem _ ⟨hs₀, le_rfl⟩, ?_⟩
     rcases le_or_gt (W x) (c + ρ) with hxc | hxc
-    · exact add_mul_le_of_forall_le hW hs₀ hmem fun r hr ↦
+    · exact add_mul_le_of_forall_le hK hW hs₀ hx (hmem _ ⟨hs₀, le_rfl⟩) fun r hr ↦
         hrate x hx hxc r ⟨hr.1, hr.2.trans hsτ⟩
     · have : χ x = 0 := by
         have : (c + ρ - W x) / ρ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hρ.le
