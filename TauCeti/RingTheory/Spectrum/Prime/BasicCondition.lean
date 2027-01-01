@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Topology.LocallyClosed
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Homeomorph.SetCongr
+import TauCeti.Topology.Spectral.ConstructibleTopology
 
 /-!
 # Basic locally closed conditions on a prime spectrum
@@ -22,6 +23,11 @@ import TauCeti.Topology.Homeomorph.SetCongr
 A basic condition on a commutative ring `A` is a pair `(a, s)` of an ideal `a` and an element
 `s`. It denotes the locally closed subset `V(a) ∩ D(s)` of `Spec A`. Its coordinate ring is
 `(A ⧸ a)[1/s]`, the localization of the quotient away from the image of `s`.
+
+Finite unions of basic conditions with finitely generated ideals are constructible, and the prime
+spectrum is compact for the constructible topology. So infinitely many such conditions have a
+common prime as soon as any finitely many of them do. This is applied to the conditions
+`f x ∈ P ↔ x ∈ P` for a self-map `f` of the ring.
 
 ## Main definitions
 
@@ -65,6 +71,8 @@ A basic condition on a commutative ring `A` is a pair `(a, s)` of an ideal `a` a
 * `TauCeti.BasicCondition.exists_disjoint_refinement`: finitely many basic conditions with
   finitely generated ideals have a finite refinement into pairwise disjoint basic conditions that
   cover `Spec A`.
+* `Ideal.exists_isPrime_mem_forall_apply_mem_iff`: for a self-map `f` of `A`, a prime `P` with
+  `f x ∈ P ↔ x ∈ P` for all `x` in a set exists as soon as one exists for each finite subset.
 
 ## References
 
@@ -426,5 +434,36 @@ theorem _root_.PrimeSpectrum.BasicConstructibleSetData.toSet_eq_carrier {A : Typ
     C.toSet = (⟨Ideal.span (Set.range C.g), C.f⟩ : BasicCondition A).carrier := by
   rw [BasicConstructibleSetData.toSet, BasicCondition.carrier, zeroLocus_span,
     basicOpen_eq_zeroLocus_compl, Set.sdiff_eq]
+
+/-! ### Compactness -/
+
+/-- **Compactness for primes stable on a set.** Let `a` be an element and `f` a self-map of a
+commutative semiring `A`. If for every finite subset `t` of `X` some prime containing `a` satisfies
+`f x ∈ P ↔ x ∈ P` for all `x ∈ t`, then some prime containing `a` does so for all `x ∈ X`. -/
+theorem _root_.Ideal.exists_isPrime_mem_forall_apply_mem_iff {A : Type*} [CommSemiring A] (a : A)
+    (f : A → A) (X : Set A) (h : ∀ t : Finset A, ↑t ⊆ X →
+      ∃ P : Ideal A, P.IsPrime ∧ a ∈ P ∧ ∀ x ∈ t, f x ∈ P ↔ x ∈ P) :
+    ∃ P : Ideal A, P.IsPrime ∧ a ∈ P ∧ ∀ x ∈ X, f x ∈ P ↔ x ∈ P := by
+  -- Each condition cuts out a constructible subset of `Spec A`.
+  let T (x : Option X) : Set (PrimeSpectrum A) := x.elim (basicOpen a)ᶜ fun x ↦
+    (basicOpen (f x) ∩ basicOpen x.val) ∪ ((basicOpen (f x))ᶜ ∩ (basicOpen x.val)ᶜ)
+  have hT (x : X) (P : PrimeSpectrum A) :
+      P ∈ T (some x) ↔ (f x ∈ P.asIdeal ↔ x.val ∈ P.asIdeal) := by
+    simp only [T, Option.elim_some, Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff,
+      SetLike.mem_coe, mem_basicOpen]
+    tauto
+  have ha (P : PrimeSpectrum A) : P ∈ T none ↔ a ∈ P.asIdeal := by
+    simp only [T, Option.elim_none, Set.mem_compl_iff, SetLike.mem_coe, mem_basicOpen, not_not]
+  obtain ⟨P, hP⟩ := IsConstructible.nonempty_iInter (T := T)
+    (Option.forall.2 ⟨isConstructible_basicOpen.compl, fun _ ↦
+      (isConstructible_basicOpen.inter isConstructible_basicOpen).union
+        (isConstructible_basicOpen.compl.inter isConstructible_basicOpen.compl)⟩)
+    fun t ↦ by
+      classical
+      obtain ⟨P, hP, haP, hPt⟩ := h (t.eraseNone.image Subtype.val) (by simp)
+      refine ⟨⟨P, hP⟩, Set.mem_iInter₂.2 (Option.forall.2 ⟨fun _ ↦ (ha _).2 haP, fun x hx ↦ ?_⟩)⟩
+      exact (hT x _).2 (hPt _ (Finset.mem_image_of_mem _ (Finset.mem_eraseNone.2 hx)))
+  rw [Set.mem_iInter] at hP
+  exact ⟨P.asIdeal, P.isPrime, (ha P).1 (hP none), fun x hx ↦ (hT ⟨x, hx⟩ P).1 (hP (some ⟨x, hx⟩))⟩
 
 end TauCeti

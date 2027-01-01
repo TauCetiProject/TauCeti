@@ -19,7 +19,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.FixedPrime
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 import TauCeti.RingTheory.Ideal.Pointwise
-import TauCeti.RingTheory.Spectrum.Prime.Action
+import TauCeti.RingTheory.Spectrum.Prime.BasicCondition
 
 /-!
 # Primes above `p` fixed by complex conjugation in the `p`-Hilbert class field

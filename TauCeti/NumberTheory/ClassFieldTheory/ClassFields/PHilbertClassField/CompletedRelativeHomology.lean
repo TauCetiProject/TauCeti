@@ -101,7 +101,7 @@ the kernel of restriction to a given finite Galois extension `E` of `F` inside `
 private theorem toLevel_comp_mk_stabilizer_eq_zero_of_ker_le {E : Type*} [Field E] [NumberField E]
     [Algebra F E] [Algebra K E] [Algebra H E] [Algebra E L] [IsScalarTower K H E]
     [IsScalarTower H E L] [IsScalarTower K E L] [IsScalarTower F K E] [IsScalarTower F E L]
-    [IsGalois F E] [IsGalois F L] (hodd : Odd p) (P : Ideal (𝓞 L)) [P.IsPrime]
+    [Normal F E] [IsGalois F L] (hodd : Odd p) (P : Ideal (𝓞 L)) [P.IsPrime]
     (hur : ∀ Q : Ideal (𝓞 L), Q.IsPrime → Q.under (𝓞 K) ≠ P.under (𝓞 K) →
       Q.inertia Gal(L/K) = ⊥)
     (M : Rep.{w} R Gal(L/F)) (J : Ideal R)
@@ -112,6 +112,8 @@ private theorem toLevel_comp_mk_stabilizer_eq_zero_of_ker_le {E : Type*} [Field 
     {σ : Gal(L/F)} (hσ : ∀ x : H, σ (algebraMap H L x) = algebraMap H L x) :
     RelativeBarH1.toLevel J N (stabilizer Gal(L/F) P) M ∘ₗ RelativeBarH1.mk _ M σ = 0 := by
   have : IsGalois K L := .tower_top_of_isGalois F K L
+  have : Algebra.IsSeparable F E := Algebra.isSeparable_tower_bot_of_isSeparable F E L
+  have : IsGalois F E := ⟨⟩
   have : IsGalois K E := .tower_top_of_isGalois F K E
   let r : Gal(L/F) →* Gal(E/F) := AlgEquiv.restrictNormalHom E
   -- The level at `N` is the relative homology of a quotient `q` of `Gal(E/F)`.
