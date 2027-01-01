@@ -72,7 +72,7 @@ theorem homogeneousCochainsLinearEquiv_cupCochain [LocallyCompactSpace G]
   apply congrArg₂ (fun u v ↦ P.bil u v)
   · apply congrArg (resolutionEval X (m + 1) a.val)
     funext i
-    exact Fin.partialProd_comp_castAdd g i
+    exact Fin.partialProd_comp_castAdd g (by omega) i
   · rw [← resolutionEval_mul_left_of_forall_ρ_eq b.property]
     apply congrArg (resolutionEval Y (n + 1) b.val)
     funext j
@@ -103,7 +103,8 @@ theorem resolutionCup_homogenization
       (List.ofFn ((fun i : Fin (m + n) ↦ (x i.castSucc)⁻¹ * x i.succ) ∘
         Fin.castAdd n)).prod =
         (x 0)⁻¹ * x ⟨m, by omega⟩ := by
-    rw [← Fin.partialProd_last_eq_prod_ofFn, ← Fin.partialProd_comp_castAdd]
+    rw [← Fin.partialProd_last_eq_prod_ofFn,
+      ← Fin.partialProd_comp_castAdd (h := by omega)]
     have h := congrFun (Fin.partialProd_left_inv x) ⟨m, by omega⟩
     simp only [Pi.smul_apply, smul_eq_mul] at h
     rw [← h, inv_mul_cancel_left]
