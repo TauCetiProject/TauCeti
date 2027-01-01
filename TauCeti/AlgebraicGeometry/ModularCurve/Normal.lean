@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 public import TauCeti.AlgebraicGeometry.ModularCurve.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Smooth
@@ -60,6 +61,8 @@ smooth over `Ell/B`, for instance étale, is normal when `B` is.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_congr` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_iff_of_iso`: normality does not
   depend on the choice of representing schemes, and is invariant under isomorphism of problems.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.IsNormal.restrict`: the restriction of a
+  normal problem along a smooth morphism `B' ⟶ B`, for instance an open immersion, is normal.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_of_isRegularOfDim`: a problem which
   is regular of dimension `d` is normal.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_of_smooth`: over a normal base, a
@@ -167,6 +170,21 @@ theorem isNormal_iff_of_iso {Q : ModuliProblem B} (D' : Q.RelRepData) (e : P ≅
     D.IsNormal ↔ D'.IsNormal := by
   rw [← (D.ofIso e).isNormal_congr D']
   simp only [isNormal_def, ofIso_rep]
+
+variable {D} in
+/-- **Normality passes to smooth base changes of the base scheme.** If `𝒫` is normal over `Ell/B`
+and `p : B' ⟶ B` is smooth, for instance an open immersion, then the restriction of `𝒫` to
+`Ell/B'` is normal. -/
+theorem IsNormal.restrict (hn : D.IsNormal) {B' : Scheme.{u}} (p : B' ⟶ B) [Smooth p] :
+    (D.restrict p).IsNormal := by
+  obtain ⟨Q, U, DQ, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  refine ((D.restrict p).isNormal_iff_of_representableBy (restrictRepresentableBy p R)
+    (DQ.restrict p) (he.restrict p) (hs.restrict p)).mpr ?_
+  have := D.isNormal_def.mp hn R DQ he
+  have : Smooth (U.pullbackHom p).base :=
+    MorphismProperty.of_isPullback (P := @Smooth) (U.isPullback_pullbackHom_base p).flip ‹_›
+  rw [restrict_rep]
+  exact D.isNormalScheme_rep_of_hom (U.pullbackHom p)
 
 /-- **A regular problem is normal.** If `𝒫` is regular of dimension `d` (KM 4.12), then `𝒫` is
 normal: both are tested on an étale surjective rigidifier, which exists over every base. -/

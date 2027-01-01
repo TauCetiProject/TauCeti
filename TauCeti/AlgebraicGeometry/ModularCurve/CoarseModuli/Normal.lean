@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Glue
 public import TauCeti.AlgebraicGeometry.ModularCurve.Normal
 public import TauCeti.AlgebraicGeometry.ModularCurve.YFull
-import TauCeti.Algebra.Group.MulOpposite
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Normal
+import TauCeti.Data.Finite.Opposite
 
 /-!
 # Coarse moduli schemes of normal moduli problems are normal
@@ -30,11 +30,9 @@ is such a rigidifier, and `𝕄(𝒫, [Γ(N)])` is the representing scheme of `�
 
 Over an arbitrary base `B`, the coarse moduli scheme is glued from coarse moduli schemes over
 `B[1/3]` and `B[1/4]`
-(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_isPullback_basicOpen_three_four`). Over `B[1/N]`,
-the rigidifier `[Γ(N)]` is represented by `Y_full(N)` over `B[1/N]`, which also represents `[Γ(N)]`
-over `Ell/B` (`TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveRepresentableByOfBasicOpen`).
-This problem is étale over `Ell/B`, though not surjective unless `N` is invertible on `B`, so the
-normality of `𝒫` over `Ell/B` applies to it directly, without restricting `𝒫` to `B[1/N]`.
+(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_isPullback_basicOpen_three_four`), and normality
+is local. The restriction of `𝒫` to `B[1/N]` is normal because `B[1/N] ⟶ B` is an open immersion,
+hence smooth (`TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.IsNormal.restrict`).
 
 ## Main results
 
@@ -55,7 +53,7 @@ universe u v
 
 namespace TauCeti.AlgebraicGeometry.CoarseModuliData
 
-open ModuliProblem InvariantQuotient
+open ModuliProblem ModuliProblem.RelRepData InvariantQuotient
 
 variable {B : Scheme.{u}} {P : ModuliProblem B} (C : CoarseModuliData P) (D : P.RelRepData)
   (hD : D.HasProperty @IsAffineHom)
@@ -97,25 +95,16 @@ private theorem isNormalScheme_M_of_natCast_ne_zero {N : ℕ} (h3 : 3 ≤ N)
     hasProperty_etale_gammaNaiveRelRepData (hasProperty_surjective_gammaNaiveRelRepData hN)
     actsTransitivelyOnGeometricPoints_gammaNaiveAction (gammaNaiveRepresentableBy B h3)
 
-omit hD in
-/-- Over `B[1/N]`, for `N ≥ 3`, the simultaneous moduli scheme `𝕄(𝒫, [Γ(N)])` of the restriction
-of a normal problem `𝒫` is normal: it is `𝕄(𝒫, δ)` for the rigidifier `δ = [Γ(N)]` over `Ell/B`,
-which is represented by `Y_full(N)` over `B[1/N]` and is étale over `Ell/B`. -/
-private theorem isNormalScheme_rep_restrict_yFull (hn : D.IsNormal) {N : ℕ} (h3 : 3 ≤ N) :
-    IsNormalScheme ((D.restrict (B.basicOpen (N : Γ(B, ⊤))).ι).rep
-      (EllObj.yFull (B.basicOpen (N : Γ(B, ⊤))) N h3)).left := by
-  have : NeZero N := ⟨by omega⟩
-  rw [RelRepData.restrict_rep]
-  exact D.isNormal_def.mp hn (gammaNaiveRepresentableByOfBasicOpen (gammaNaiveRepresentableBy _ h3))
-    (gammaNaiveRelRepData (N := N)) hasProperty_etale_gammaNaiveRelRepData
-
 /-- **Coarse moduli schemes of normal problems are normal** (Katz–Mazur 8.1.2). Let `𝒫` be a
 relatively representable moduli problem over `Ell/B` which is affine over `Ell/B`. If `𝒫` is normal,
 then every coarse moduli scheme of `𝒫` is a normal scheme. Nothing is assumed about `B`. -/
 theorem isNormalScheme_M (hn : D.IsNormal) : IsNormalScheme C.M := by
   obtain ⟨C', C₁, C₂, ι₁, ι₂, -, e₁, e₂, -⟩ := exists_isPullback_basicOpen_three_four D hD
-  have := isNormalScheme_rep_restrict_yFull D hn (N := 3) le_rfl
-  have := isNormalScheme_rep_restrict_yFull D hn (N := 4) (Nat.le_succ 3)
+  have := (isNormal_def _).mp (hn.restrict (B.basicOpen ((3 : ℕ) : Γ(B, ⊤))).ι)
+    (gammaNaiveRepresentableBy _ le_rfl) gammaNaiveRelRepData hasProperty_etale_gammaNaiveRelRepData
+  have := (isNormal_def _).mp (hn.restrict (B.basicOpen ((4 : ℕ) : Γ(B, ⊤))).ι)
+    (gammaNaiveRepresentableBy _ (Nat.le_succ 3)) gammaNaiveRelRepData
+    hasProperty_etale_gammaNaiveRelRepData
   have := C₁.isNormalScheme_M_of_natCast_ne_zero _ (hD.restrict _) le_rfl
     B.natCast_residueField_basicOpen_natCast_ne_zero
   have := C₂.isNormalScheme_M_of_natCast_ne_zero _ (hD.restrict _) (N := 4) (Nat.le_succ 3)
