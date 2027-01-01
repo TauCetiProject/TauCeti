@@ -684,6 +684,10 @@ private def orbitLength : ℕ → ℕ
   | 2 => 36
   | _ => 1
 
+private theorem natCard_le_prod_orbitLength :
+    Nat.card TitsGroup ≤ ∏ i ∈ Finset.range 3, orbitLength i :=
+  natCard_le.trans_eq (by simp [Finset.prod_range_succ, orbitLength])
+
 private theorem orbitLength_le : ∀ i,
     orbitLength i ≤ (orbit (TitsGroup.stabilizerChain basePoint i) (basePoint i)).ncard
   | 0 => ncard_orbit_stabilizerChain_zero.ge
@@ -702,19 +706,20 @@ private theorem orbitLength_le : ∀ i,
 theorem ncard_orbit_stabilizerChain_one :
     (orbit (TitsGroup.stabilizerChain basePoint 1) (basePoint 1)).ncard = 312 :=
   TitsGroup.ncard_orbit_stabilizerChain_eq_of_natCard_le basePoint (k := 3)
-    (fun i _ ↦ orbitLength_le i) natCard_le (by decide)
+    (fun i _ ↦ orbitLength_le i) natCard_le_prod_orbitLength (by decide)
 
 /-- The third basic orbit of the Tits group model, the orbit of `4` under the stabilizer of `0`
 and `64`, has `36` points. -/
 theorem ncard_orbit_stabilizerChain_two :
     (orbit (TitsGroup.stabilizerChain basePoint 2) (basePoint 2)).ncard = 36 :=
   TitsGroup.ncard_orbit_stabilizerChain_eq_of_natCard_le basePoint (k := 3)
-    (fun i _ ↦ orbitLength_le i) natCard_le (by decide)
+    (fun i _ ↦ orbitLength_le i) natCard_le_prod_orbitLength (by decide)
 
 /-- The points `0, 64, 4` form a base of the Tits group model: only the identity fixes all
 three. -/
 theorem stabilizerChain_three_eq_bot : TitsGroup.stabilizerChain basePoint 3 = ⊥ :=
-  TitsGroup.stabilizerChain_eq_bot_of_natCard_le basePoint (fun i _ ↦ orbitLength_le i) natCard_le
+  TitsGroup.stabilizerChain_eq_bot_of_natCard_le basePoint (fun i _ ↦ orbitLength_le i)
+    natCard_le_prod_orbitLength
 
 end
 
