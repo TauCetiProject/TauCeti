@@ -10,7 +10,6 @@ public import TauCeti.Probability.MarkovChain.Product.LogSobolev
 public import TauCeti.Probability.MarkovChain.Product.SpectralGap
 import Mathlib.Tactic.NormNum
 import TauCeti.Examples.Probability.MarkovChain.Comparison
-import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.LogSobolev.Redraw
 
@@ -31,7 +30,8 @@ constant `Real.twoPointConstant` and `π_min` for the least mass of a state.
 * *A point mass among the factors.* On `Bool × Bool`, let both coordinates be redrawn with
   probability `1/2`, the first from the point mass at `false` and the second from the uniform law.
   Then `α = 1/4`, while the least of the two numbers `α_i / 2` is `0`. So the formula
-  `α = min_i w_i α_i` needs factor laws that are not point masses.
+  `α = min_i w_i α_i` needs factor laws that are not point masses. In general the least is taken
+  over the coordinates whose law is not a point mass.
 * *A coordinate that never moves.* If some coordinate has weight `0` and its factor law is not a
   point mass, then `α = 0`.
 
@@ -57,38 +57,38 @@ namespace TauCeti.Examples.LogSobolevProduct
 /-! ### States of mass zero -/
 
 /-- The law `(0, 3/10, 7/10)` on `Fin 3`. -/
-def degenerateLaw : Measure (Fin 3) := bernoulliMeasure 1 2 threeTenths
+def zeroMassLaw : Measure (Fin 3) := bernoulliMeasure 1 2 threeTenths
 
-instance : IsProbabilityMeasure degenerateLaw := by
-  unfold degenerateLaw; infer_instance
+instance : IsProbabilityMeasure zeroMassLaw := by
+  unfold zeroMassLaw; infer_instance
 
-/-- The masses of `degenerateLaw` are `0`, `3/10` and `7/10`. -/
-theorem degenerateLaw_real (i : Fin 3) : degenerateLaw.real {i} = ![0, 3 / 10, 7 / 10] i := by
-  rw [degenerateLaw, bernoulliMeasure_real_apply _ (measurableSet_singleton i)]
+/-- The masses of `zeroMassLaw` are `0`, `3/10` and `7/10`. -/
+theorem zeroMassLaw_real (i : Fin 3) : zeroMassLaw.real {i} = ![0, 3 / 10, 7 / 10] i := by
+  rw [zeroMassLaw, bernoulliMeasure_real_apply _ (measurableSet_singleton i)]
   fin_cases i <;> simp
   norm_num
 
 /-- The chain redrawing from `(0, 3/10, 7/10)` has logarithmic Sobolev constant
 `c(3/10) = (2/5) / log (7/3)`: the state of mass zero does not count. -/
-theorem logSobolevConstant_const_degenerateLaw :
-    (Kernel.const (Fin 3) degenerateLaw).logSobolevConstant degenerateLaw =
+theorem logSobolevConstant_const_zeroMassLaw :
+    (Kernel.const (Fin 3) zeroMassLaw).logSobolevConstant zeroMassLaw =
       2 / 5 / Real.log (7 / 3) := by
-  rw [Kernel.logSobolevConstant_const_of_forall_le _ (x := 1) (by norm_num [degenerateLaw_real])
-    fun y hy ↦ ?_, degenerateLaw_real, Real.twoPointConstant_of_ne (by norm_num)]
+  rw [Kernel.logSobolevConstant_const_of_forall_le _ (x := 1) (by norm_num [zeroMassLaw_real])
+    fun y hy ↦ ?_, zeroMassLaw_real, Real.twoPointConstant_of_ne (by norm_num)]
   · norm_num
-  · simp only [degenerateLaw_real] at hy ⊢
+  · simp only [zeroMassLaw_real] at hy ⊢
     fin_cases y
     · simp at hy
     all_goals norm_num
 
 /-- The formula `α = c(π_min)` for the redrawing chain fails for the law `(0, 3/10, 7/10)`, which
 does not charge every state: the right side is `c(0) = 0`. -/
-example : Real.twoPointConstant (⨅ x, degenerateLaw.real {x}) <
-    (Kernel.const (Fin 3) degenerateLaw).logSobolevConstant degenerateLaw := by
-  have h0 : ⨅ x, degenerateLaw.real {x} = 0 :=
-    le_antisymm ((ciInf_le (Set.finite_range _).bddBelow 0).trans_eq (by simp [degenerateLaw_real]))
+example : Real.twoPointConstant (⨅ x, zeroMassLaw.real {x}) <
+    (Kernel.const (Fin 3) zeroMassLaw).logSobolevConstant zeroMassLaw := by
+  have h0 : ⨅ x, zeroMassLaw.real {x} = 0 :=
+    le_antisymm ((ciInf_le (Set.finite_range _).bddBelow 0).trans_eq (by simp [zeroMassLaw_real]))
       (Real.iInf_nonneg fun _ ↦ measureReal_nonneg)
-  rw [h0, Real.twoPointConstant_zero, logSobolevConstant_const_degenerateLaw]
+  rw [h0, Real.twoPointConstant_zero, logSobolevConstant_const_zeroMassLaw]
   have := Real.log_pos (by norm_num : (1 : ℝ) < 7 / 3)
   positivity
 
@@ -130,15 +130,35 @@ instance : ∀ i, IsMarkovKernel (factorChain i)
   | false => inferInstanceAs (IsMarkovKernel (Kernel.const (Fin 3) (uniformOn Set.univ)))
   | true => inferInstanceAs (IsMarkovKernel (twoStateChain threeTenths oneTenth))
 
+/-- The first factor law is the uniform law on three points. -/
+@[simp]
+theorem factorLaw_false : factorLaw false = uniformOn (Set.univ : Set (Fin 3)) := (rfl)
+
+/-- The second factor law is the law `(1/4, 3/4)` on two points. -/
+@[simp]
+theorem factorLaw_true : factorLaw true = twoStateEquilibrium threeTenths oneTenth := (rfl)
+
+/-- The first factor chain redraws uniformly from three points. -/
+@[simp]
+theorem factorChain_false :
+    factorChain false = Kernel.const (Fin 3) (uniformOn (Set.univ : Set (Fin 3))) := (rfl)
+
+/-- The second factor chain is the two-state chain with switching probabilities `3/10` and
+`1/10`. -/
+@[simp]
+theorem factorChain_true : factorChain true = twoStateChain threeTenths oneTenth := (rfl)
+
 /-- Neither factor law is a point mass. -/
 theorem factorLaw_real_lt_one : ∀ i x, (factorLaw i).real {x} < 1
   | false, x => by
-    rw [factorLaw, uniformOn_univ_real_singleton (x : Fin 3)]
+    rw [factorLaw_false, uniformOn_univ_real_singleton (x : Fin 3)]
     norm_num
-  | true, x => by
-    cases x
-    · exact twoStateEquilibrium_threeTenths_oneTenth_real_false.trans_lt (by norm_num)
-    · exact twoStateEquilibrium_threeTenths_oneTenth_real_true.trans_lt (by norm_num)
+  | true, false => by
+    rw [factorLaw_true, twoStateEquilibrium_threeTenths_oneTenth_real_false]
+    norm_num
+  | true, true => by
+    rw [factorLaw_true, twoStateEquilibrium_threeTenths_oneTenth_real_true]
+    norm_num
 
 /-- The chain redrawing uniformly from three points has logarithmic Sobolev constant
 `c(1/3) = 1 / (3 log 2)`. -/
@@ -162,35 +182,37 @@ coordinate with weight `v` has logarithmic Sobolev constant
 theorem logSobolevConstant_coordinateKernel_factorChain (w : Bool → ℝ≥0) :
     (Kernel.coordinateKernel w factorChain).logSobolevConstant (Measure.pi factorLaw) =
       min (w false / (3 * Real.log 2)) (w true / (5 * Real.log 3)) := by
-  have h₀ : (factorChain false).logSobolevConstant (factorLaw false) = 1 / (3 * Real.log 2) :=
-    logSobolevConstant_const_uniformOn_univ
-  have h₁ : (factorChain true).logSobolevConstant (factorLaw true) = 1 / (5 * Real.log 3) :=
-    logSobolevConstant_twoStateChain_threeTenths_oneTenth
   rw [Kernel.logSobolevConstant_coordinateKernel _ _ _ factorLaw_real_lt_one,
     ← Finset.inf'_univ_eq_ciInf]
-  simp [h₀, h₁, div_eq_mul_inv, min_comm]
+  simp [logSobolevConstant_const_uniformOn_univ,
+    logSobolevConstant_twoStateChain_threeTenths_oneTenth, div_eq_mul_inv, min_comm]
 
 /-- The product chain that moves the three-point coordinate with weight `u` and the two-point
 coordinate with weight `v` has spectral gap `min u (2 v / 5)`. -/
 theorem spectralGap_coordinateKernel_factorChain (w : Bool → ℝ≥0) :
     (Kernel.coordinateKernel w factorChain).spectralGap (Measure.pi factorLaw) =
       min (w false : ℝ) (2 * w true / 5) := by
-  have h₀ : (factorChain false).spectralGap (factorLaw false) = 1 :=
-    spectralGap_const_uniformOn_univ
-  have h₁ : (factorChain true).spectralGap (factorLaw true) = 2 / 5 :=
-    MarkovChainComparison.spectralGap_threeTenths_oneTenth
   rw [Kernel.spectralGap_coordinateKernel _ _ _ factorLaw_real_lt_one,
     ← Finset.inf'_univ_eq_ciInf]
-  simp [h₀, h₁, min_comm]
+  simp [spectralGap_const_uniformOn_univ,
+    MarkovChainComparison.spectralGap_threeTenths_oneTenth, min_comm]
   ring_nf
 
 /-- The weights `7/25` for the three-point coordinate and `18/25` for the two-point one. -/
 def factorWeight (i : Bool) : ℝ≥0 := if i then 18 / 25 else 7 / 25
 
+/-- The three-point coordinate has weight `7/25`. -/
+@[simp]
+theorem factorWeight_false : factorWeight false = 7 / 25 := by simp [factorWeight]
+
+/-- The two-point coordinate has weight `18/25`. -/
+@[simp]
+theorem factorWeight_true : factorWeight true = 18 / 25 := by simp [factorWeight]
+
 instance : IsMarkovKernel (Kernel.coordinateKernel factorWeight factorChain) :=
   Kernel.isMarkovKernel_coordinateKernel _ _ <| by
     rw [← NNReal.coe_inj]
-    norm_num [factorWeight]
+    norm_num
 
 /-- With the weights `7/25` and `18/25` the logarithmic Sobolev constant of the product chain is
 `(18/25) / (5 log 3)`, the weighted constant of the two-point coordinate. That of the three-point
@@ -208,7 +230,7 @@ example :
     linarith
   refine ⟨?_, h⟩
   rw [logSobolevConstant_coordinateKernel_factorChain]
-  simpa [factorWeight] using h.le
+  simpa using h.le
 
 /-- With the weights `7/25` and `18/25` the spectral gap of the product chain is `7/25`, the
 weighted gap of the three-point coordinate. That of the two-point coordinate, `(18/25) (2/5)`, is
@@ -218,105 +240,75 @@ example :
         7 / 25 ∧
       (7 / 25 : ℝ) < 18 / 25 * (2 / 5) := by
   rw [spectralGap_coordinateKernel_factorChain]
-  norm_num [factorWeight]
+  norm_num
 
 /-! ### A point mass among the factors -/
 
 /-- The factor laws of the second product: the point mass at `false` and the uniform law on two
 points. -/
-def pointMassLaw (i : Bool) : Measure Bool :=
+def diracUniformLaw (i : Bool) : Measure Bool :=
   if i then twoStateEquilibrium half half else Measure.dirac false
 
-instance (i : Bool) : IsProbabilityMeasure (pointMassLaw i) := by
-  unfold pointMassLaw; split_ifs <;> infer_instance
+instance (i : Bool) : IsProbabilityMeasure (diracUniformLaw i) := by
+  unfold diracUniformLaw; split_ifs <;> infer_instance
+
+/-- The first factor law of the second product is the point mass at `false`. -/
+@[simp]
+theorem diracUniformLaw_false : diracUniformLaw false = Measure.dirac false := by
+  simp [diracUniformLaw]
+
+/-- The second factor law of the second product is the uniform law on two points. -/
+@[simp]
+theorem diracUniformLaw_true : diracUniformLaw true = twoStateEquilibrium half half := by
+  simp [diracUniformLaw]
 
 /-- The chain redrawing from the uniform law on two points has logarithmic Sobolev constant
 `1/2`. -/
-theorem logSobolevConstant_const_pointMassLaw_true :
-    (Kernel.const Bool (pointMassLaw true)).logSobolevConstant (pointMassLaw true) = 1 / 2 := by
-  have h (x : Bool) : (pointMassLaw true).real {x} = 1 / 2 :=
-    twoStateEquilibrium_half_half_real x
-  rw [Kernel.logSobolevConstant_const _ fun x ↦ by norm_num [h]]
-  simp only [h, ciInf_const, Real.twoPointConstant_half]
+theorem logSobolevConstant_const_diracUniformLaw_true :
+    (Kernel.const Bool (diracUniformLaw true)).logSobolevConstant (diracUniformLaw true) =
+      1 / 2 := by
+  rw [diracUniformLaw_true,
+    Kernel.logSobolevConstant_const _ fun x ↦ by norm_num [twoStateEquilibrium_half_half_real]]
+  simp only [twoStateEquilibrium_half_half_real, ciInf_const, Real.twoPointConstant_half]
 
 /-- The chain on `Bool × Bool` that redraws a coordinate chosen by a fair coin, the first from the
 point mass at `false` and the second from the uniform law, has logarithmic Sobolev constant `1/4`:
 the first coordinate is almost surely constant and plays no role. -/
-theorem logSobolevConstant_coordinateKernel_pointMassLaw :
+theorem logSobolevConstant_coordinateKernel_diracUniformLaw :
     (Kernel.coordinateKernel (fun _ ↦ 1 / 2) fun i ↦
-      Kernel.const Bool (pointMassLaw i)).logSobolevConstant (Measure.pi pointMassLaw) = 1 / 4 := by
-  obtain ⟨g, hg⟩ := Measure.exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one
-    (pointMassLaw true) fun x ↦ (twoStateEquilibrium_half_half_real x).trans_lt (by norm_num)
-  refine le_antisymm ?_ ?_
-  · -- Functions of the second coordinate alone: twice the product constant is at most `1/2`.
-    have h := (Kernel.forall_mul_entropy_sq_le_dirichletForm_coordinateKernel_iff _ _ _ _).1
-      (Kernel.logSobolevConstant_mul_entropy_sq_le_dirichletForm
-        (Kernel.coordinateKernel (fun _ ↦ 1 / 2) fun i ↦ Kernel.const Bool (pointMassLaw i))
-        (Measure.pi pointMassLaw)) true
-    have h2 := Kernel.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm
-      (Kernel.const Bool (pointMassLaw true)) (pointMassLaw true) ⟨g, hg⟩
-      (c := 2 * (Kernel.coordinateKernel (fun _ ↦ 1 / 2) fun i ↦
-        Kernel.const Bool (pointMassLaw i)).logSobolevConstant (Measure.pi pointMassLaw))
-      fun f ↦ by have := h f; push_cast at this; linarith
-    rw [logSobolevConstant_const_pointMassLaw_true] at h2
-    linarith
-  · refine Kernel.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm _ _
-      ⟨fun x ↦ g (x true), ?_⟩
-      (Kernel.mul_entropy_sq_le_dirichletForm_coordinateKernel _ _ _ (Bool.forall_bool.2 ⟨?_, ?_⟩))
-    · rwa [(measurePreserving_eval pointMassLaw true).entropy_comp (g := fun y ↦ g y ^ 2)
-        Measurable.of_discrete.aemeasurable]
-    · -- Entropy vanishes under a point mass.
-      intro f
-      simp [pointMassLaw]
-    · intro f
-      have := Kernel.logSobolevConstant_mul_entropy_sq_le_dirichletForm
-        (Kernel.const Bool (pointMassLaw true)) (pointMassLaw true) f
-      rw [logSobolevConstant_const_pointMassLaw_true] at this
-      push_cast
-      linarith
+      Kernel.const Bool (diracUniformLaw i)).logSobolevConstant (Measure.pi diracUniformLaw) =
+        1 / 4 := by
+  have : Nonempty {i // ∀ x, (diracUniformLaw i).real {x} < 1} :=
+    ⟨true, fun x ↦ by norm_num [twoStateEquilibrium_half_half_real]⟩
+  rw [Kernel.logSobolevConstant_coordinateKernel_eq_iInf_subtype, iInf_congr (g := fun _ ↦ 1 / 4),
+    ciInf_const]
+  rintro ⟨i, hi⟩
+  cases i
+  · simpa using hi false
+  · rw [logSobolevConstant_const_diracUniformLaw_true]
+    norm_num
 
 /-- The formula `α = min_i w_i α_i` for products fails when some factor law is a point mass: the
 right side is `0` here. -/
 example :
     ⨅ i, ((1 / 2 : ℝ≥0) : ℝ) *
-        (Kernel.const Bool (pointMassLaw i)).logSobolevConstant (pointMassLaw i) <
+        (Kernel.const Bool (diracUniformLaw i)).logSobolevConstant (diracUniformLaw i) <
       (Kernel.coordinateKernel (fun _ ↦ 1 / 2) fun i ↦
-        Kernel.const Bool (pointMassLaw i)).logSobolevConstant (Measure.pi pointMassLaw) := by
-  rw [logSobolevConstant_coordinateKernel_pointMassLaw]
-  exact (ciInf_le (Set.finite_range _).bddBelow false).trans_lt (by simp [pointMassLaw])
+        Kernel.const Bool (diracUniformLaw i)).logSobolevConstant (Measure.pi diracUniformLaw) := by
+  rw [logSobolevConstant_coordinateKernel_diracUniformLaw]
+  exact (ciInf_le (Set.finite_range _).bddBelow false).trans_lt (by simp)
 
 /-! ### A coordinate that never moves -/
 
 /-- If a coordinate has weight `0` and its factor law is not a point mass, the logarithmic Sobolev
-constant of the product chain is `0`: a function of that coordinate alone has zero Dirichlet form
-and can have positive entropy. -/
+constant of the product chain is `0`. -/
 example {ι : Type*} [Fintype ι] [DecidableEq ι] {T : ι → Type*} [∀ i, Fintype (T i)]
     [∀ i, MeasurableSpace (T i)] [∀ i, MeasurableSingletonClass (T i)] (w : ι → ℝ≥0)
-    (κ : ∀ i, Kernel (T i) (T i)) (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)]
-    {i : ι} (hπ : ∀ x, (π i).real {x} < 1) (hi : w i = 0) :
+    (κ : ∀ i, Kernel (T i) (T i)) [∀ i, IsFiniteKernel (κ i)] (π : ∀ i, Measure (T i))
+    [∀ i, IsProbabilityMeasure (π i)] {i : ι} (hπ : ∀ x, (π i).real {x} < 1) (hi : w i = 0) :
     (Kernel.coordinateKernel w κ).logSobolevConstant (Measure.pi π) = 0 := by
-  obtain ⟨g, hg⟩ := (π i).exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one hπ
-  have hE : (Kernel.coordinateKernel w κ).dirichletForm (Measure.pi π) (fun x ↦ g (x i)) = 0 := by
-    refine (Kernel.dirichletForm_eq_zero_iff _ _ _).2 fun x y ↦ ?_
-    by_cases hxy : x i = y i
-    · simp [hxy]
-    -- No step leads from `x` to a state `y` with a different coordinate `i`.
-    suffices h : Kernel.coordinateKernel w κ x {y} = 0 by
-      rw [measureReal_def (μ := Kernel.coordinateKernel w κ x), h, ENNReal.toReal_zero, mul_zero]
-    rw [Kernel.coordinateKernel_apply, FunLike.coe_sum, Finset.sum_apply]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rcases eq_or_ne j i with rfl | hj
-    · simp [hi]
-    · have hempty : Function.update x j ⁻¹' {y} = ∅ :=
-        Set.preimage_singleton_eq_empty.2 fun ⟨b, hb⟩ ↦ hxy <| by
-          rw [← hb, Function.update_of_ne hj.symm]
-      rw [smul_apply, Measure.map_apply (measurable_update x) (measurableSet_singleton y),
-        hempty, measure_empty, smul_zero]
   refine le_antisymm ?_ (Kernel.logSobolevConstant_nonneg _ _)
-  have h := (Kernel.coordinateKernel w κ).logSobolevConstant_le_dirichletForm_div_entropy_sq
-    (Measure.pi π) (f := fun x ↦ g (x i)) (by
-      rwa [(measurePreserving_eval π i).entropy_comp (g := fun y ↦ g y ^ 2)
-        Measurable.of_discrete.aemeasurable])
-  rwa [hE, zero_div] at h
+  rw [Kernel.logSobolevConstant_coordinateKernel_eq_iInf_subtype]
+  exact (ciInf_le (Set.finite_range _).bddBelow ⟨i, hπ⟩).trans_eq (by simp [hi])
 
 end TauCeti.Examples.LogSobolevProduct

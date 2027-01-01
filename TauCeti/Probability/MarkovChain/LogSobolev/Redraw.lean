@@ -317,15 +317,4 @@ theorem logSobolevConstant_const (hπ : ∀ x, 0 < π.real {x}) :
   exact logSobolevConstant_const_of_forall_le π (hπ x).ne' fun y _ ↦
     hx.trans_le (ciInf_le (finite_range _).bddBelow y)
 
-/-- For the uniform law on three points, `α = c(1/3) = 1 / (3 log 2)` and `γ = 1`. -/
-example (π : Measure (Fin 3)) [IsProbabilityMeasure π] (hπ : ∀ x, π.real {x} = 1 / 3) :
-    (Kernel.const (Fin 3) π).logSobolevConstant π = 1 / (3 * Real.log 2) ∧
-      (Kernel.const (Fin 3) π).spectralGap π = 1 := by
-  refine ⟨?_, spectralGap_const π fun x ↦ by norm_num [hπ x]⟩
-  rw [logSobolevConstant_const π fun x ↦ by norm_num [hπ x]]
-  simp only [hπ, ciInf_const]
-  rw [Real.twoPointConstant_of_ne (by norm_num), show (1 - 1 / 3) / (1 / 3) = (2 : ℝ) by norm_num]
-  field_simp
-  norm_num
-
 end ProbabilityTheory.Kernel
