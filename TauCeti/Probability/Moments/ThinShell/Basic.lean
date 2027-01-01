@@ -21,7 +21,8 @@ For an isotropic probability measure in dimension `n`, the squared radius has me
 With finite fourth moment and positive dimension, its variance controls both the mean
 square deviation of the radius from `√n` and the largest mixed third moment of a unit
 coordinate with the squared radius. The latter quantity enters the comparison of the
-isotropic constant with the thin-shell width.
+isotropic constant with the thin-shell width. These quantities are invariant under surjective
+linear isometries, so they can be computed in any orthonormal basis.
 
 We use the normalizations of Eldan and Klartag, *Approximately Gaussian marginals and the
 hyperplane conjecture*, §1. The comparisons use only moment assumptions. In particular
@@ -96,6 +97,25 @@ theorem thinShellVar_eq_variance (μ : Measure E)
     μ.thinShellVar = variance (fun x ↦ ‖x‖ ^ 2) μ := by
   rw [thinShellVar_def, variance_eq_integral hm, hmean]
 
+section Isometry
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace E]
+  [BorelSpace F]
+
+/-- A surjective linear isometry preserves the thin-shell variance. -/
+@[simp] theorem thinShellVar_map_linearIsometryEquiv (μ : Measure E) (U : E ≃ₗᵢ[ℝ] F) :
+    (μ.map U).thinShellVar = μ.thinShellVar := by
+  have hU : MeasurableEmbedding U := U.toHomeomorph.measurableEmbedding
+  simp only [thinShellVar_def, hU.integral_map, U.norm_map, U.toLinearEquiv.finrank_eq]
+
+/-- A surjective linear isometry preserves the thin-shell width. -/
+@[simp] theorem thinShellWidth_map_linearIsometryEquiv (μ : Measure E) (U : E ≃ₗᵢ[ℝ] F) :
+    (μ.map U).thinShellWidth = μ.thinShellWidth := by
+  have hU : MeasurableEmbedding U := U.toHomeomorph.measurableEmbedding
+  simp only [thinShellWidth_def, hU.integral_map, U.norm_map, U.toLinearEquiv.finrank_eq]
+
+end Isometry
+
 end MeasureTheory.Measure
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
@@ -137,6 +157,20 @@ theorem MeasureTheory.Measure.directionalThinShellWidth_le_div (μ : Measure E) 
     rcases le_total 0 (∫ x, ⟪x, (u : E)⟫ * ‖x‖ ^ 2 ∂μ) with hu | hu
     · exact ⟨u, hu⟩
     · exact ⟨-u, by simpa [inner_neg_right, neg_mul, integral_neg] using hu⟩
+
+/-- A surjective linear isometry preserves the directional thin-shell width. -/
+@[simp] theorem MeasureTheory.Measure.directionalThinShellWidth_map_linearIsometryEquiv
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F] [BorelSpace E]
+    [BorelSpace F] (μ : Measure E) (U : E ≃ₗᵢ[ℝ] F) :
+    (μ.map U).directionalThinShellWidth = μ.directionalThinShellWidth := by
+  have hU : MeasurableEmbedding U := U.toHomeomorph.measurableEmbedding
+  simp only [Measure.directionalThinShellWidth_def, hU.integral_map, U.norm_map,
+    U.toLinearEquiv.finrank_eq]
+  congr 1
+  let e : Metric.sphere (0 : E) 1 ≃ Metric.sphere (0 : F) 1 :=
+    U.toEquiv.subtypeEquiv fun x ↦ by simp
+  refine (e.iSup_congr fun u ↦ ?_).symm
+  simp [e]
 
 /-- The directional parameter is the normalized norm of the third moment vector.
 This lets one estimate a single mixed moment by the dual norm inequality. -/
@@ -244,6 +278,22 @@ theorem MeasureTheory.Measure.thinShellVar_le_mul_poincareConstant (μ : Measure
 namespace TauCeti.IsCenteredWithCovariance
 
 variable {μ : Measure E} [FiniteDimensional ℝ E] [IsProbabilityMeasure μ]
+
+/-- In isotropic position in dimension `n` the thin-shell width is at most `√(2 n)`. -/
+theorem thinShellWidth_le_sqrt (h : IsCenteredWithCovariance id LinearMap.id μ) :
+    μ.thinShellWidth ≤ √(2 * finrank ℝ E) := by
+  have h2 : Integrable (fun x : E ↦ ‖x‖ ^ 2) μ := h.memLp.integrable_norm_pow two_ne_zero
+  have hmean : ∫ x, ‖x‖ ^ 2 ∂μ = finrank ℝ E := by simpa using h.integral_norm_sq
+  rw [Measure.thinShellWidth_def]
+  refine Real.sqrt_le_sqrt ?_
+  calc ∫ x, (‖x‖ - √(finrank ℝ E)) ^ 2 ∂μ ≤ ∫ x, (‖x‖ ^ 2 + finrank ℝ E) ∂μ := by
+        refine integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
+          (h2.add (integrable_const _)) (.of_forall fun x ↦ ?_)
+        have := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (finrank ℝ E))
+        nlinarith [mul_nonneg (norm_nonneg x) (Real.sqrt_nonneg (finrank ℝ E))]
+    _ = 2 * finrank ℝ E := by
+        rw [integral_add h2 (integrable_const _), hmean]
+        simp [two_mul]
 
 /-- In isotropic position the thin-shell variance is the variance of the squared radius. -/
 theorem thinShellVar_eq_variance (h : IsCenteredWithCovariance id LinearMap.id μ) :

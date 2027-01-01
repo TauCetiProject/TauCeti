@@ -17,6 +17,7 @@ import TauCeti.Analysis.Convex.SupportingChord
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Topology.Order.OpenInterval
 
@@ -61,6 +62,7 @@ position, centred with the identity as covariance operator, which again has a lo
 
 * `MeasureTheory.Measure.HasLogConcaveDensity.conv`,
   `MeasureTheory.Measure.HasLogConcaveDensity.prod`,
+  `MeasureTheory.Measure.HasLogConcaveDensity.pi`,
   `MeasureTheory.Measure.HasLogConcaveDensity.map_linearMap`,
   `MeasureTheory.Measure.HasLogConcaveDensity.map_affineMap`: stability under convolution,
   products, marginals and surjective affine maps.
@@ -438,6 +440,25 @@ theorem HasLogConcaveDensity.prod [SFinite σ]
   exact ⟨_, (hf.comp measurable_fst).mul (hg.comp measurable_snd),
     (hfc.comp_affineMap (LinearMap.fst ℝ E F).toAffineMap).mul
       (hgc.comp_affineMap (LinearMap.snd ℝ E F).toAffineMap), prod_withDensity hf hg⟩
+
+/-- A finite product of measures with log-concave densities has a log-concave joint density. -/
+theorem HasLogConcaveDensity.pi {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, MeasurableSpace (E i)] [∀ i, AddCommGroup (E i)] [∀ i, Module ℝ (E i)]
+    {μ ρ : ∀ i, Measure (E i)} [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ρ i)]
+    (hμ : ∀ i, (μ i).HasLogConcaveDensity (ρ i)) :
+    (Measure.pi μ).HasLogConcaveDensity (Measure.pi ρ) := by
+  choose f hf hfc hμf using hμ
+  have (i : ι) : SigmaFinite ((ρ i).withDensity (f i)) := hμf i ▸ inferInstance
+  have hpi : Measure.pi μ = (Measure.pi ρ).withDensity (∏ i, fun x ↦ f i (x i)) := by
+    rw [funext hμf, pi_withDensity ρ hf]
+    congr 1 with x
+    simp
+  rw [hpi]
+  have hm : Measurable (∏ i, fun x : ∀ i, E i ↦ f i (x i)) := by
+    rw [Finset.prod_fn]
+    exact Finset.measurable_prod _ fun i _ ↦ (hf i).comp (measurable_pi_apply i)
+  exact .of_withDensity hm
+    (.finsetProd fun i _ ↦ (hfc i).comp_affineMap (LinearMap.proj i).toAffineMap)
 
 /-- The first marginal has a log-concave density if the reference measure in the
 second factor satisfies Prékopa–Leindler. -/
