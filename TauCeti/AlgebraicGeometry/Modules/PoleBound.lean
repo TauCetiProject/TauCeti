@@ -73,7 +73,8 @@ of `I`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedByDiv`: bounds by a difference of divisors;
 * `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedByDiv.comp`,
   `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedByDiv.comp_of_mono`: differences of divisors
-  add under composition;
+  add under composition, if `I ⊗ I' ≅ I * I'` for the ideals `I` and `I'` bounding the poles, or if
+  the three modules are finite locally free;
 * `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedByDiv_iff_pullback_map_eq_zero`: if the poles
   are bounded by `I`, and `N ⊗ J ⟶ N` and `N ⟶ j_* j^* N` are monomorphisms, the poles are bounded
   by `I` divided by `J` exactly when a morphism vanishes on `V(J)`;
@@ -380,9 +381,11 @@ theorem hasPolesBoundedByDiv_mul_right_iff [Flat j] {K : X.IdealSheafData}
   · rintro ⟨g, hg⟩
     exact ⟨_, (key g).mpr hg⟩
 
-/-- **The bound only depends on the difference of the divisors.** Let `K` and `K'` be ideal sheaves
-of effective Cartier divisors. If `I * K = I' * K'` and `J * K = J' * K'`, then a bound by `I`
-divided by `J` is the same as a bound by `I'` divided by `J'`. -/
+/-- **The bound only depends on the difference of the divisors.** Let `j` be flat, and let `K` and
+`K'` be ideal sheaves of effective Cartier divisors such that `N ⊗ K ⟶ N` and `N ⊗ K' ⟶ N` are
+monomorphisms, for instance because `N` is a vector bundle. If `I * K = I' * K'` and
+`J * K = J' * K'`, then a bound by `I` divided by `J` is the same as a bound by `I'` divided by
+`J'`. -/
 theorem hasPolesBoundedByDiv_iff_of_mul_eq [Flat j] {I' J' K K' : X.IdealSheafData}
     (hK : K.IsEffectiveCartier) (hK' : K'.IsEffectiveCartier) [Mono (K.tensorSheafι N)]
     [Mono (K'.tensorSheafι N)] (hI : I * K = I' * K') (hJ : J * K = J' * K') :

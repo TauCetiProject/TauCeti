@@ -24,6 +24,9 @@ one leg `x`, the modification `E ⤳ 𝒪ⁿ` satisfies `⋀ʳ E ⊆ (⋀ʳ 𝒪
 equality for `r = n`. For a modification over a field these are the inequalities saying that its
 relative position at `x` is at most `ω` in the dominance order.
 
+In the dominance order `ω ≤ ω'` means that the partial sums of `ω` are at most those of `ω'`, with
+equal totals. This is `TauCeti.Dominates ω ω'`, in which the smaller coweight comes first.
+
 The coefficients of the divisors may be negative, and then the bounds require zeros. The definition
 makes sense for all integral vectors `ω_i`, but it has this meaning only for dominant ones. It uses
 the exterior powers of the standard representation and the inverse of the determinant. The points
@@ -40,8 +43,10 @@ made here: over nonreduced bases these conditions could be weaker.
   section;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianMinorBounded_preimage_bdGrassmannianReindex`: coweights
   add up along diagonals;
-* `TauCeti.AlgebraicGeometry.BDGrassmannian.Point.exists_forall_isMinorBounded_map_iff`: being
-  bounded by coweights is a closed condition on the base `T`, if `T ×_B X` is quasi-compact.
+* `TauCeti.AlgebraicGeometry.BDGrassmannian.Point.IsMinorBounded.exists_forall_map_iff`,
+  `TauCeti.AlgebraicGeometry.BDGrassmannian.Point.exists_forall_isMinorBounded_map_iff`: being
+  bounded by coweights is a closed condition on the base `T`, for points bounded by some other
+  coweights, and for all points if `T ×_B X` is quasi-compact.
 
 ## References
 
@@ -164,7 +169,9 @@ lemma Point.isMinorBounded_mk {x : I → (T ⟶ Over.mk f)}
         C.toModificationChain :=
   Iff.of_eq (lift_mk _ _ x C)
 
-/-- **Bounds on the minors are monotone in the dominance order** on the coweights. -/
+/-- **Bounds on the minors are monotone in the dominance order** on the coweights: a point with
+minors bounded by `ω` has minors bounded by `ω'` if `Dominates (ω i) (ω' i)` for all `i`, that is,
+if the partial sums of `ω_i` are at most those of `ω'_i`, with equal totals. -/
 theorem Point.IsMinorBounded.mono {c : Point f p n T} (hc : c.IsMinorBounded ω)
     (h : ∀ i, Dominates (ω i) (ω' i)) : c.IsMinorBounded ω' := by
   obtain ⟨x, C, rfl⟩ := c.exists_mk_eq
@@ -181,7 +188,8 @@ theorem Point.IsMinorBounded.mono {c : Point f p n T} (hc : c.IsMinorBounded ω)
   · ext1 j
     simp only [minorLegsIdeal_neg, hn]
 
-/-- The unit points have minors bounded by `ω` if all `ω_i` dominate the coweight `0`. -/
+/-- The unit points have minors bounded by `ω` if `Dominates 0 (ω i)` for all `i`, that is, if the
+partial sums of `ω_i` are nonnegative and its total is `0`. -/
 theorem Point.isMinorBounded_unit (h : ∀ i, Dominates 0 (ω i)) (x : I → (T ⟶ Over.mk f)) :
     (Point.unit p n x).IsMinorBounded ω := by
   refine IsMinorBounded.mono (ω := 0) ?_ h
@@ -227,14 +235,70 @@ theorem Point.IsMinorBounded.map {c : Point f p n T} (hc : c.IsMinorBounded ω) 
   rw [minorLegsIdeal_comp, minorLegsIdeal_comp]
   exact (isMinorBounded_mk.mp hc).pullback (baseChangeMap f φ) _
 
+/-- The closed condition of `Point.exists_forall_isMinorBounded_map_iff`, for a point given by legs
+and a framed chain with some bounds `∑ m_{r, i} Γ_{x_i}` on the poles of the `r`-th exterior powers
+of the modifications and, for `r = n`, of their inverses. -/
+private theorem exists_forall_isMinorBounded_map_mk_iff {x : I → (T ⟶ Over.mk f)}
+    {C : FramedModificationChain n (legsCompl p x)} {m : ℕ → I → ℕ}
+    (hm : ∀ r j, (FiniteLocallyFreeSheaf.toModuleHom (FiniteLocallyFreeSheaf.exteriorPowerOpenHom r
+      (C.modification j).hom)).HasPolesBoundedBy (legsIdeal p x (m r) j))
+    (hm' : ∀ j, (FiniteLocallyFreeSheaf.toModuleHom (FiniteLocallyFreeSheaf.exteriorPowerOpenHom n
+      (C.modification j).inv)).HasPolesBoundedBy (legsIdeal p x (m n) j)) (ω : I → Fin n → ℤ) :
+    ∃ K : T.left.IdealSheafData, ∀ ⦃T' : Over B⦄ (φ : T' ⟶ T),
+      ((Point.mk x C).map φ).IsMinorBounded ω ↔ K ≤ φ.left.ker := by
+  have := SmoothOfRelativeDimension.smooth 1 f
+  have hmul (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :
+      minorLegsIdeal p x ω r j * legsIdeal p x (m r) j =
+        legsIdeal p x ((fun i ↦ (prefixSum r (ω i)).toNat) + m r) j :=
+    (legsIdeal_add p x _ _ j).symm
+  have hle (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :
+      minorLegsIdeal p x ω r j * legsIdeal p x (m r) j ≤ legsIdeal p x (m r) j :=
+    (hmul ω r j).trans_le (legsIdeal_antitone p x (le_add_of_nonneg_left zero_le) j)
+  have hC (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :
+      (minorLegsIdeal p x ω r j * legsIdeal p x (m r) j).IsRelativeEffectiveCartier
+        (pullback.fst T.hom f) := by
+    rw [hmul]
+    exact isRelativeEffectiveCartier_legsIdeal p x _ j
+  have (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :
+      IsFinite ((minorLegsIdeal p x ω r j * legsIdeal p x (m r) j).subschemeι ≫
+        pullback.fst T.hom f) := by
+    rw [hmul]
+    infer_instance
+  have (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :=
+    locallyOfFinitePresentation_subschemeι_comp_of_isEffectiveCartier
+      (hC ω r j).isEffectiveCartier (f := pullback.fst T.hom f)
+  obtain ⟨K, hK⟩ := ModificationChain.exists_forall_isMinorBounded_pullback_iff
+    (L := fun r ↦ legsIdeal p x (m r)) (hC ω n) (hC (-ω))
+    (fun r j ↦ (hm r j).mono (hle ω r j)) fun j ↦ (hm' j).mono (hle (-ω) n j)
+  refine ⟨K, fun T' φ ↦ ?_⟩
+  rw [Point.map_mk, Point.isMinorBounded_mk, baseChange_def, minorLegsIdeal_comp,
+    minorLegsIdeal_comp]
+  exact hK (isPullback_baseChangeMap f φ) _
+
 /-- **Bounds on the minors are closed conditions.** Let `c` be a point of the Beilinson–Drinfeld
-Grassmannian over `T`, with `T ×_B X` quasi-compact. For all coweights `ω` there is an ideal sheaf
+Grassmannian over `T` with minors bounded by some coweights `ω'`. For all coweights `ω` there is an
+ideal sheaf `K` on `T` such that the pullback of `c` along `φ : T' ⟶ T` has minors bounded by `ω` if
+and only if `φ` factors through `V(K)`. -/
+theorem Point.IsMinorBounded.exists_forall_map_iff {c : Point f p n T} (hc : c.IsMinorBounded ω')
+    (ω : I → Fin n → ℤ) : ∃ K : T.left.IdealSheafData, ∀ ⦃T' : Over B⦄ (φ : T' ⟶ T),
+      (c.map φ).IsMinorBounded ω ↔ K ≤ φ.left.ker := by
+  obtain ⟨x, C, rfl⟩ := c.exists_mk_eq
+  have h := ModificationChain.isMinorBounded_iff.mp (isMinorBounded_mk.mp hc)
+  refine exists_forall_isMinorBounded_map_mk_iff (m := fun r i ↦ (prefixSum r (ω' i)).natAbs)
+    (fun r j ↦ ((h j).1 r).hasPolesBoundedBy.mono ?_)
+    (fun j ↦ (h j).2.hasPolesBoundedBy.mono ?_) ω
+  · rw [minorLegsIdeal_def]
+    exact legsIdeal_antitone p x (fun i ↦ by dsimp only; omega) j
+  · rw [minorLegsIdeal_neg]
+    exact legsIdeal_antitone p x (fun i ↦ by dsimp only; omega) j
+
+/-- **Bounds on the minors are closed conditions** if `T ×_B X` is quasi-compact. Let `c` be any
+point of the Beilinson–Drinfeld Grassmannian over `T`. For all coweights `ω` there is an ideal sheaf
 `K` on `T` such that the pullback of `c` along `φ : T' ⟶ T` has minors bounded by `ω` if and only if
 `φ` factors through `V(K)`. -/
 theorem Point.exists_forall_isMinorBounded_map_iff [CompactSpace ↥(pullback T.hom f)]
     (c : Point f p n T) (ω : I → Fin n → ℤ) : ∃ K : T.left.IdealSheafData, ∀ ⦃T' : Over B⦄
       (φ : T' ⟶ T), (c.map φ).IsMinorBounded ω ↔ K ≤ φ.left.ker := by
-  have := SmoothOfRelativeDimension.smooth 1 f
   obtain ⟨x, C, rfl⟩ := c.exists_mk_eq
   -- For every `r`, the poles of the `r`-th exterior powers are bounded by a multiple `m r` of the
   -- graphs of the legs.
@@ -243,33 +307,8 @@ theorem Point.exists_forall_isMinorBounded_map_iff [CompactSpace ↥(pullback T.
       (eventually_hasPolesBoundedBy_legsIdeal
         (FiniteLocallyFreeSheaf.exteriorPowerOpenHom r (C.modification j).inv))).exists
   choose m hm using hm
-  have hmul (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :
-      minorLegsIdeal p x ω r j * legsIdeal p x (fun _ ↦ m r) j =
-        legsIdeal p x ((fun i ↦ (prefixSum r (ω i)).toNat) + fun _ ↦ m r) j :=
-    (legsIdeal_add p x _ _ j).symm
-  have hle (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :
-      minorLegsIdeal p x ω r j * legsIdeal p x (fun _ ↦ m r) j ≤ legsIdeal p x (fun _ ↦ m r) j :=
-    (hmul ω r j).trans_le (legsIdeal_antitone p x (le_add_of_nonneg_left zero_le) j)
-  have hC (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :
-      (minorLegsIdeal p x ω r j * legsIdeal p x (fun _ ↦ m r) j).IsRelativeEffectiveCartier
-        (pullback.fst T.hom f) := by
-    rw [hmul]
-    exact isRelativeEffectiveCartier_legsIdeal p x _ j
-  have (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :
-      IsFinite ((minorLegsIdeal p x ω r j * legsIdeal p x (fun _ ↦ m r) j).subschemeι ≫
-        pullback.fst T.hom f) := by
-    rw [hmul]
-    infer_instance
-  have (ω : I → Fin n → ℤ) (r : ℕ) (j : Fin k) :=
-    locallyOfFinitePresentation_subschemeι_comp_of_isEffectiveCartier
-      (hC ω r j).isEffectiveCartier (f := pullback.fst T.hom f)
-  obtain ⟨K, hK⟩ := ModificationChain.exists_forall_isMinorBounded_pullback_iff
-    (L := fun r ↦ legsIdeal p x fun _ ↦ m r) (hC ω n) (hC (-ω))
-    (fun r j ↦ (hm r j).1.mono (hle ω r j)) fun j ↦ (hm n j).2.mono (hle (-ω) n j)
-  refine ⟨K, fun T' φ ↦ ?_⟩
-  rw [Point.map_mk, Point.isMinorBounded_mk, baseChange_def, minorLegsIdeal_comp,
-    minorLegsIdeal_comp]
-  exact hK (isPullback_baseChangeMap f φ) _
+  exact exists_forall_isMinorBounded_map_mk_iff (m := fun r _ ↦ m r) (fun r j ↦ (hm r j).1)
+    (fun j ↦ (hm n j).2) ω
 
 end
 
@@ -297,7 +336,9 @@ variable {f p n} in
 lemma mem_bdGrassmannianMinorBounded_obj_iff {T : (Over B)ᵒᵖ} {c : (bdGrassmannian f p n).obj T} :
     c ∈ (bdGrassmannianMinorBounded f p n ω).obj T ↔ Point.IsMinorBounded ω c := (Iff.rfl)
 
-/-- The subfunctors bounded by coweights grow with the coweights in the dominance order. -/
+/-- The subfunctors bounded by coweights grow with the coweights in the dominance order: the one for
+`ω` is contained in the one for `ω'` if `Dominates (ω i) (ω' i)` for all `i`, that is, if the
+partial sums of `ω_i` are at most those of `ω'_i`, with equal totals. -/
 theorem bdGrassmannianMinorBounded_mono (h : ∀ i, Dominates (ω i) (ω' i)) :
     bdGrassmannianMinorBounded f p n ω ≤ bdGrassmannianMinorBounded f p n ω' :=
   fun _ _ hc ↦ mem_bdGrassmannianMinorBounded_obj_iff.mpr <|
@@ -316,8 +357,8 @@ theorem bdGrassmannianMinorBounded_zero :
     ModificationChain.isMinorBounded_top_iff fun _ ↦ inferInstance,
     ModificationChain.isPoleBounded_top_iff fun _ ↦ inferInstance]
 
-/-- The unit section lies in the subfunctor bounded by `ω` if all `ω_i` dominate the coweight
-`0`. -/
+/-- The unit section lies in the subfunctor bounded by `ω` if `Dominates 0 (ω i)` for all `i`, that
+is, if the partial sums of `ω_i` are nonnegative and its total is `0`. -/
 theorem range_bdGrassmannianUnit_le_bdGrassmannianMinorBounded (h : ∀ i, Dominates 0 (ω i)) :
     Subfunctor.range (bdGrassmannianUnit f p n) ≤ bdGrassmannianMinorBounded f p n ω :=
   (bdGrassmannianMinorBounded_zero f p n).symm.trans_le (bdGrassmannianMinorBounded_mono f p n h)

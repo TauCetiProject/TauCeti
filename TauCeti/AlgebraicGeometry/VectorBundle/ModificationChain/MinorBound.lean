@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.OpenHom
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.PoleBound
+public import TauCeti.AlgebraicGeometry.VectorBundle.Pole.ExteriorPower
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.FittingIdeal
 import TauCeti.Order.Fin.Induction
@@ -24,9 +24,9 @@ opposite bound, so that `⋀ⁿ φ_j` is an isomorphism `⋀ⁿ E_j ≅ (⋀ⁿ 
 
 Consider two lattices over a discrete valuation ring with uniformizer `t`, and let `s_r` be the sum
 of the first `r` entries of a dominant coweight of `GL_n`. For the ideals `I_r = (t ^ a_r)` and
-`J_r = (t ^ b_r)`, where `a_r, b_r ≥ 0` and `a_r - b_r = s_r`, these conditions say that the relative
-position of the lattices is at most this coweight in the dominance order. For instance, `a_r` and
-`b_r` can be the positive and the negative part of `s_r`.
+`J_r = (t ^ b_r)`, where `a_r, b_r ≥ 0` and `a_r - b_r = s_r`, these conditions say that the
+relative position of the lattices is at most this coweight in the dominance order. For instance,
+`a_r` and `b_r` can be the positive and the negative part of `s_r`.
 
 ## Main declarations
 
@@ -69,17 +69,6 @@ universe u
 
 variable {X Y : Scheme.{u}} {n k : ℕ} {U V : Fin k → X.Opens}
 
-/-- The first exterior power of a morphism `φ : E|_U ⟶ F|_U` of vector bundles has the same bounds as
-`φ`. -/
-@[simp]
-theorem FiniteLocallyFreeSheaf.hasPolesBoundedByDiv_exteriorPowerOpenHom_one_iff {U : X.Opens}
-    {E F : FiniteLocallyFreeSheaf X} {φ : (FiniteLocallyFreeSheaf.pullback (ι U)).obj E ⟶
-      (FiniteLocallyFreeSheaf.pullback (ι U)).obj F} {I J : X.IdealSheafData} :
-    (toModuleHom (exteriorPowerOpenHom 1 φ)).HasPolesBoundedByDiv I J ↔
-      (toModuleHom φ).HasPolesBoundedByDiv I J :=
-  hasPolesBoundedByDiv_toModuleHom_iff_of_iso ((exteriorPowerOneIso X).app E)
-    ((exteriorPowerOneIso X).app F) (exteriorPowerOpenHom_one_comp φ)
-
 namespace ModificationChain
 
 variable {I J I' J' : ℕ → Fin k → X.IdealSheafData}
@@ -103,8 +92,8 @@ theorem isMinorBounded_iff {C : ModificationChain n U} : isMinorBounded I J C �
     (toModuleHom (exteriorPowerOpenHom n (C.modification j).inv)).HasPolesBoundedByDiv
       (J n j) (I n j) := Iff.rfl
 
-/-- **Bounds on the minors bound the modifications**: if a chain satisfies the bounds given by `I` and
-`J`, the poles of its `j`-th modification are bounded by `I 1 j` divided by `J 1 j`. -/
+/-- **Bounds on the minors bound the modifications**: if a chain satisfies the bounds given by `I`
+and `J`, the poles of its `j`-th modification are bounded by `I 1 j` divided by `J 1 j`. -/
 theorem isMinorBounded.hasPolesBoundedByDiv_modification {C : ModificationChain n U}
     (hC : isMinorBounded I J C) (j : Fin k) :
     (toModuleHom (C.modification j).hom).HasPolesBoundedByDiv (I 1 j) (J 1 j) :=
@@ -211,19 +200,6 @@ theorem isMinorBounded_restrict_iff_of_eq {C : ModificationChain n U} (h : ∀ j
   obtain rfl : V = U := funext h
   exact (isMinorBounded I J).prop_iff_of_iso (restrictRefl.app C)
 
-/-- The bounds on the exterior powers of the pullback of a morphism `φ` on opens are those on the
-pullbacks of the exterior powers of `φ`. -/
-private theorem hasPolesBoundedByDiv_exteriorPowerOpenHom_pullbackOpenHom_iff {U : X.Opens}
-    {W : Y.Opens} (g : Y ⟶ X) (h : W ≤ g ⁻¹ᵁ U) {E F : FiniteLocallyFreeSheaf X}
-    (φ : (FiniteLocallyFreeSheaf.pullback (ι U)).obj E ⟶
-      (FiniteLocallyFreeSheaf.pullback (ι U)).obj F) (r : ℕ) {I J : Y.IdealSheafData} :
-    (toModuleHom (exteriorPowerOpenHom r (g.pullbackOpenHom h φ))).HasPolesBoundedByDiv I J ↔
-      (toModuleHom (g.pullbackOpenHom h (exteriorPowerOpenHom r φ))).HasPolesBoundedByDiv I J :=
-  (hasPolesBoundedByDiv_toModuleHom_iff_of_iso
-    ((FiniteLocallyFreeSheaf.pullbackExteriorPowerIso g r).app E)
-    ((FiniteLocallyFreeSheaf.pullbackExteriorPowerIso g r).app F)
-    (pullbackOpenHom_exteriorPowerOpenHom g h r φ)).symm
-
 /-- Pullback of chains along `g : Y ⟶ X` keeps the bounds on the minors, with the ideals replaced by
 their inverse images. This requires the `g^* I_{r, j}` and `g^* J_{n, j}` to be the inverse image
 ideals, which holds when these ideals and their inverse images are ideals of effective Cartier
@@ -277,8 +253,8 @@ theorem isMinorBounded.composite {C : ModificationChain n U} (hC : isMinorBounde
       exact hl₂.toModuleHom_comp h₂
 
 /-- **Forgetting intermediate bundles.** If a chain satisfies the bounds on the minors given by `I`
-and `J`, then the chain `E_{s 0} ⤳ ⋯ ⤳ E_{s k'}` satisfies those given by the products of the `I r l`
-and of the `J r l` with `s j ≤ l < s (j + 1)`. -/
+and `J`, then the chain `E_{s 0} ⤳ ⋯ ⤳ E_{s k'}` satisfies those given by the products of the
+`I r l` and of the `J r l` with `s j ≤ l < s (j + 1)`. -/
 theorem isMinorBounded.coarsen {C : ModificationChain n U} (hC : isMinorBounded I J C)
     {k' : ℕ} {V : Fin k' → X.Opens} (s : Fin (k' + 1) →o Fin (k + 1))
     (hV : ∀ (j : Fin k') (l : Fin k), s j.castSucc ≤ l.castSucc → l.castSucc < s j.succ →
