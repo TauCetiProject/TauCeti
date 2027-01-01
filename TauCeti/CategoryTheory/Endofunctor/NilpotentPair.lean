@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.CategoryTheory.Endofunctor.Identity
 public import TauCeti.CategoryTheory.Endofunctor.Limits
+import Mathlib.Data.Fintype.Order
 import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
@@ -46,7 +47,8 @@ with the forgetful functors and with the sections.
 ## Main results
 
 * `TauCeti.isNilpotentEndomorphism_of_mono`, `TauCeti.isNilpotentEndomorphism_of_epi`: nilpotency
-  passes to subobjects and to quotients of pairs.
+  passes to subobjects and to quotients of pairs. It also passes to limits over diagrams with
+  finitely many objects, which is an instance.
 
 ## References
 
@@ -85,7 +87,7 @@ variable {C} in
 theorem isNilpotentEndomorphism_of_mono {A B : Endofunctor.Algebra (𝟭 C)} (f : A ⟶ B) [Mono f.f]
     (hB : isNilpotentEndomorphism C B) : isNilpotentEndomorphism C A := by
   obtain ⟨n, hn⟩ := hB
-  have h : f.f ≫ B.str = A.str ≫ f.f := f.h
+  have h : f.f ≫ B.str = A.str ≫ f.f := by simpa only [Functor.id_map] using f.h
   refine ⟨n, End.ext ((cancel_mono f.f).1 ?_)⟩
   rw [← End.pow_asHom_comm_of_comp_eq (End.of B.str) (End.of A.str) h, hn]
   simp
@@ -95,7 +97,7 @@ variable {C} in
 theorem isNilpotentEndomorphism_of_epi {A B : Endofunctor.Algebra (𝟭 C)} (f : A ⟶ B) [Epi f.f]
     (hA : isNilpotentEndomorphism C A) : isNilpotentEndomorphism C B := by
   obtain ⟨n, hn⟩ := hA
-  have h : f.f ≫ B.str = A.str ≫ f.f := f.h
+  have h : f.f ≫ B.str = A.str ≫ f.f := by simpa only [Functor.id_map] using f.h
   refine ⟨n, End.ext ((cancel_epi f.f).1 ?_)⟩
   rw [End.pow_asHom_comm_of_comp_eq (End.of B.str) (End.of A.str) h, hn]
   simp
@@ -108,7 +110,8 @@ theorem isNilpotentEndomorphism_mapEndAlgebra_obj {D : Type u'} [Category.{v'} D
   obtain ⟨n, hn⟩ := hA
   have h : F.mapEnd A.a (End.of A.str) ^ n = 0 := by
     rw [← map_pow, hn]
-    exact End.ext (F.map_zero _ _)
+    ext
+    simp
   rw [isNilpotentEndomorphism_iff, Functor.endOf_mapEndAlgebra_obj_str]
   exact ⟨n, h⟩
 
@@ -116,6 +119,29 @@ theorem isNilpotentEndomorphism_mapEndAlgebra_obj {D : Type u'} [Category.{v'} D
 instance [HasZeroObject C] : (isNilpotentEndomorphism C).ContainsZero where
   exists_zero := ⟨_, isZero_zero _, 1, End.ext <|
     ((Endofunctor.Algebra.forget (𝟭 C)).map_isZero (isZero_zero _)).eq_of_src _ _⟩
+
+/-- A limit of nilpotent pairs over a diagram with finitely many objects is nilpotent. -/
+instance {J : Type*} [Category* J] [Finite J] :
+    (isNilpotentEndomorphism C).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le A := by
+    rintro ⟨p⟩
+    choose n hn using p.prop_diag_obj
+    obtain ⟨N, hN⟩ := Finite.exists_le n
+    -- The endomorphism `θ ^ N` of the pair `(x, θ)` vanishes after each projection of the limit.
+    let t : A ⟶ A :=
+      { f := (End.of A.str ^ N).asHom
+        h := by
+          rw [Functor.id_map]
+          exact (End.pow_asHom_comm_of_comp_eq (End.of A.str) (End.of A.str) rfl N).symm }
+    have ht : t = 0 := p.isLimit.hom_ext fun j ↦ by
+      have h : (p.π.app j).f ≫ (p.diag.obj j).str = A.str ≫ (p.π.app j).f := by
+        simpa only [Functor.id_map, Functor.const_obj_obj] using (p.π.app j).h
+      ext
+      rw [Endofunctor.Algebra.comp_f,
+        ← End.pow_asHom_comm_of_comp_eq (End.of (p.diag.obj j).str) (End.of A.str) h,
+        pow_eq_zero_of_le (hN j) (hn j)]
+      simp
+    exact ⟨N, End.ext (congrArg Endofunctor.Algebra.Hom.f ht)⟩
 
 /-- The category of **nilpotent pairs** `(x, θ)` of an object `x` of a preadditive category `C` and
 a nilpotent endomorphism `θ` of `x`; a morphism `(x, θ) ⟶ (y, θ')` is an arrow `f : x ⟶ y` with
@@ -189,20 +215,25 @@ def map (F : C ⥤ D) [F.PreservesZeroMorphisms] : NilpotentPair C ⥤ Nilpotent
   (isNilpotentEndomorphism D).lift ((isNilpotentEndomorphism C).ι ⋙ F.mapEndAlgebra)
     fun A ↦ isNilpotentEndomorphism_mapEndAlgebra_obj F A.property
 
+/-- The functor induced by `F` acts on underlying objects by `F`. -/
+@[simp]
+theorem map_comp_forget (F : C ⥤ D) [F.PreservesZeroMorphisms] :
+    map F ⋙ forget D = forget C ⋙ F :=
+  rfl
+
 instance (F : C ⥤ D) [F.Additive] : (map F).Additive :=
-  have : (map F ⋙ forget D).Additive := inferInstanceAs (forget C ⋙ F).Additive
+  have : (map F ⋙ forget D).Additive := by
+    rw [map_comp_forget]
+    infer_instance
   Functor.additive_of_comp_faithful _ (forget D)
 
 variable (F : C ⥤ D) [F.PreservesZeroMorphisms]
 
-/-- The functor induced by `F` acts on underlying objects by `F`. -/
-@[simp]
-theorem map_comp_forget : map F ⋙ forget D = forget C ⋙ F :=
-  rfl
-
 /-- The functors `x ↦ (x, 0)` are compatible with the functor induced by `F`. -/
 @[expose, simps!]
 def zeroSectionCompMapIso : zeroSection C ⋙ map F ≅ F ⋙ zeroSection D :=
+  -- The pairs `(F x, F 0)` and `(F x, 0)` have carrier `F x` by definition, so the two conditions
+  -- are equations between morphisms of `D`.
   NatIso.ofComponents (fun x ↦ ObjectProperty.isoMk _ (Endofunctor.Algebra.isoMk
     (Iso.refl (F.obj x)) (comp_zero.trans ((Category.comp_id _).trans (F.map_zero x x)).symm)))
     fun _ ↦ (forget D).map_injective ((Category.comp_id _).trans (Category.id_comp _).symm)
@@ -212,6 +243,8 @@ variable {F}
 /-- Isomorphic functors induce isomorphic functors on nilpotent pairs. -/
 @[expose, simps!]
 def mapIso {G : C ⥤ D} [G.PreservesZeroMorphisms] (e : F ≅ G) : map F ≅ map G :=
+  -- On carriers and on underlying morphisms `map F` is `F` by definition, so the two conditions are
+  -- naturality squares of `e`.
   NatIso.ofComponents (fun A ↦ ObjectProperty.isoMk _
     (Endofunctor.Algebra.isoMk (e.app A.obj.a) (e.hom.naturality A.obj.str).symm))
     fun f ↦ (forget D).map_injective (e.hom.naturality f.hom.f)
@@ -220,12 +253,14 @@ variable (C) in
 /-- The identity functor induces the identity on nilpotent pairs. -/
 @[expose, simps!]
 def mapId : map (𝟭 C) ≅ 𝟭 (NilpotentPair C) :=
+  -- Both functors send `(x, θ)` to `(x, θ)` by definition.
   Iso.refl _
 
 variable (F) in
 /-- A composite of functors induces the composite of the functors on nilpotent pairs. -/
 @[expose, simps!]
 def mapComp (G : D ⥤ K) [G.PreservesZeroMorphisms] : map (F ⋙ G) ≅ map F ⋙ map G :=
+  -- Both functors send `(x, θ)` to `(G (F x), G (F θ))` by definition.
   Iso.refl _
 
 end Map

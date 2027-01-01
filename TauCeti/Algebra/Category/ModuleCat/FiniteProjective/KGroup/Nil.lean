@@ -117,8 +117,7 @@ theorem prodEquiv_map (f : R →+* S) (n : ℕ)
     NilGroup.prodEquiv.{u} _ n (SmallKGroup.map.{u}
         f.isConflationExact_finiteProjectiveModulesExtendScalars.nilpotentPairMap n x) =
       (map f n).prodMap (AlgebraicKGroup.map f n) (NilGroup.prodEquiv.{u} _ n x) := by
-  rw [AlgebraicKGroup.map_def]
-  exact NilGroup.prodEquiv_map.{u} _ n x
+  rw [AlgebraicKGroup.map_def, map_def, NilGroup.prodEquiv_map.{u}]
 
 /-- On `Nil_0`, the map of `f : R →+* S` sends the class of `(P, ν)` to the class of
 `(S ⊗_R P, S ⊗_R ν)`. -/

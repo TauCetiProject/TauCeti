@@ -67,8 +67,10 @@ theorem isExtensionClosed_isNilpotentEndomorphism :
     obtain ⟨m, hm⟩ := (isNilpotentEndomorphism_iff _).1 h₁
     obtain ⟨n, hn⟩ := (isNilpotentEndomorphism_iff _).1 h₃
     have hK := E.isKernelCokernelPair _ ((created_conflation_iff _).1 hS)
-    have hf : S.f.f ≫ S.X₂.str = S.X₁.str ≫ S.f.f := S.f.h
-    have hg : S.g.f ≫ S.X₃.str = S.X₂.str ≫ S.g.f := S.g.h
+    have hf : S.f.f ≫ S.X₂.str = S.X₁.str ≫ S.f.f := by
+      simpa only [Functor.id_map] using S.f.h
+    have hg : S.g.f ≫ S.X₃.str = S.X₂.str ≫ S.g.f := by
+      simpa only [Functor.id_map] using S.g.h
     have hgn : (End.of S.X₂.str ^ n).asHom ≫ S.g.f = 0 := by
       rw [← End.pow_asHom_comm_of_comp_eq (End.of S.X₃.str) (End.of S.X₂.str) hg, hn]
       simp
@@ -80,9 +82,6 @@ theorem isExtensionClosed_isNilpotentEndomorphism :
     refine (isNilpotentEndomorphism_iff _).2 ⟨m + n, End.ext ?_⟩
     rw [pow_add, End.mul_asHom, ← hl, Category.assoc, hfm]
     simp
-
-instance : (isNilpotentEndomorphism C).IsClosedUnderBinaryProducts :=
-  (split C).isExtensionClosed_isNilpotentEndomorphism.isClosedUnderBinaryProducts
 
 /-- **The exact structure on nilpotent pairs**: a short complex of nilpotent pairs is a conflation
 when its underlying short complex is a conflation of `E`. -/
@@ -146,21 +145,24 @@ variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D] [HasB
 forgetting the endomorphism is. -/
 theorem isConflationExact_nilpotentPair_iff (G : D ⥤ NilpotentPair C) [G.Additive] :
     E'.IsConflationExact E.nilpotentPair G ↔
-      E'.IsConflationExact E (G ⋙ NilpotentPair.forget C) :=
-  ⟨fun hG ↦ hG.comp E.isConflationExact_nilpotentPairForget, fun hG ↦
-    ⟨fun hS ↦ (nilpotentPair_conflation_iff _).2 (hG.map_conflation hS)⟩⟩
+      E'.IsConflationExact E (G ⋙ NilpotentPair.forget C) := by
+  refine ⟨fun hG ↦ hG.comp E.isConflationExact_nilpotentPairForget, fun hG ↦ ⟨fun hS ↦ ?_⟩⟩
+  simpa only [nilpotentPair_conflation_iff, ShortComplex.map_comp] using hG.map_conflation hS
 
 variable (E) in
 /-- The functor `x ↦ (x, 0)` is conflation-exact. -/
 theorem isConflationExact_nilpotentPairZeroSection :
     E.IsConflationExact E.nilpotentPair (NilpotentPair.zeroSection C) :=
-  (isConflationExact_nilpotentPair_iff _).2 .id
+  (isConflationExact_nilpotentPair_iff _).2
+    (.of_iso .id (eqToIso NilpotentPair.zeroSection_comp_forget.symm))
 
 /-- **The functor on nilpotent pairs induced by a conflation-exact functor is conflation-exact.** -/
 theorem IsConflationExact.nilpotentPairMap {F : C ⥤ D} [F.Additive]
     (hF : E.IsConflationExact E' F) :
     E.nilpotentPair.IsConflationExact E'.nilpotentPair (NilpotentPair.map F) :=
-  (isConflationExact_nilpotentPair_iff _).2 (E.isConflationExact_nilpotentPairForget.comp hF)
+  (isConflationExact_nilpotentPair_iff _).2
+    ((E.isConflationExact_nilpotentPairForget.comp hF).of_iso
+      (eqToIso (NilpotentPair.map_comp_forget F).symm))
 
 end ExactStructure
 

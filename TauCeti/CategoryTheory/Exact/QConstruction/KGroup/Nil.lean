@@ -218,9 +218,7 @@ theorem coe_ofPair (A : NilpotentPair C) :
     (ofPair.{w} E A : E.nilpotentPair.SmallKGroup 0) =
       SmallKGroup.exactK0MulEquiv E.nilpotentPair (.ofAdd
         (ExactK0.of A - ExactK0.of ((NilpotentPair.zeroSection C).obj A.obj.a))) := by
-  rw [ofPair, coe_prodEquiv_apply_fst, SmallKGroup.map_exactK0MulEquiv,
-    SmallKGroup.map_exactK0MulEquiv, ExactK0.map_of, ExactK0.map_of, ← map_inv, ← map_mul,
-    ← ofAdd_neg, ← ofAdd_add, ← sub_eq_add_neg, NilpotentPair.forget_obj]
+  simp [ofPair, sub_eq_add_neg]
 
 /-- **The class of `(x, 0)` is trivial.** -/
 @[simp]
@@ -243,7 +241,7 @@ theorem closure_range_ofPair :
         Subgroup.closure (Set.range (ofPair.{w} E)) := by
     induction x using ExactK0.induction_on with
     | zero => simp
-    | of A => exact Subgroup.subset_closure ⟨A, rfl⟩
+    | of A => exact Subgroup.subset_closure ⟨A, by rw [ofPair]⟩
     | add a b ha hb => simpa only [ofAdd_add, map_mul, Prod.fst_mul] using mul_mem ha hb
     | neg a ha => simpa only [ofAdd_neg, map_inv, Prod.fst_inv] using inv_mem ha
   refine (Subgroup.eq_top_iff' _).2 fun y ↦ ?_
@@ -259,7 +257,7 @@ theorem map_ofPair {E} {F : C ⥤ D} [F.Additive] (hF : E.IsConflationExact E' F
   have h := congrArg Prod.fst (prodEquiv_map hF 0
     (SmallKGroup.exactK0MulEquiv _ (.ofAdd (.of A))))
   rw [SmallKGroup.map_exactK0MulEquiv, ExactK0.map_of] at h
-  exact h.symm
+  rw [ofPair, ofPair, h, MonoidHom.coe_prodMap, Prod.map_fst]
 
 end KZero
 

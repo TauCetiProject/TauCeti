@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Functor
-import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
 # The exact structure created by a functor
 
-Let `U : A ⥤ C` be an additive functor and `E` an exact structure on `C`. If `U` creates kernels,
-cokernels, pullbacks and pushouts, then the short complexes of `A` whose image under `U` is a
-conflation of `E` form an exact structure `E.created U` on `A`.
+Let `U : A ⥤ C` be a functor between additive categories that preserves zero morphisms, and `E` an
+exact structure on `C`. If `U` creates pullbacks and pushouts, then the short complexes of `A` whose
+image under `U` is a conflation of `E` form an exact structure `E.created U` on `A`. Kernels and
+cokernels need no separate assumption, being pullbacks and pushouts against a zero object.
 
 This is the exact structure that objects with additional structure inherit from their underlying
 objects, as soon as the limits and colimits in Quillen's axioms are computed on underlying objects.
@@ -64,48 +66,63 @@ private theorem hasLimit_cospan_comp {X Y Z : A} {p : Y ⟶ X} (g : Z ⟶ X)
   have := E.hasPullbacks_deflations.hasPullback (U.map g) hp
   hasLimit_of_iso (F := cospan (U.map p) (U.map g)) (cospanCompIso U p g).symm
 
-variable [Preadditive A] [U.Additive] [CreatesLimitsOfShape WalkingParallelPair U]
-  [CreatesColimitsOfShape WalkingParallelPair U]
+variable [Preadditive A] [HasZeroObject A] [U.PreservesZeroMorphisms]
+  [CreatesLimitsOfShape WalkingCospan U] [CreatesColimitsOfShape WalkingSpan U]
+
+omit [HasBinaryBiproducts C] in
+open ZeroObject in
+/-- A short complex whose image is a kernel–cokernel pair is one, because kernels and cokernels are
+pullbacks and pushouts against a zero object. -/
+private theorem isKernelCokernelPair_of_map {S : ShortComplex A}
+    (h : IsKernelCokernelPair (S.map U)) : IsKernelCokernelPair S := by
+  have h₀ : IsZero (U.obj 0) := U.map_isZero (isZero_zero A)
+  have hf : IsPullback (U.map S.f) (U.map (0 : S.X₁ ⟶ 0)) (U.map S.g) (U.map (0 : 0 ⟶ S.X₃)) :=
+    (IsPullback.of_isLimit_kernelFork h.fIsKernel).of_iso (Iso.refl _) (Iso.refl _)
+      ((isZero_zero C).iso h₀) (Iso.refl _) (by simp) (h₀.eq_of_tgt _ _) (by simp)
+      ((isZero_zero C).eq_of_src _ _)
+  have hg : IsPushout (U.map S.f) (U.map (0 : S.X₁ ⟶ 0)) (U.map S.g) (U.map (0 : 0 ⟶ S.X₃)) := by
+    simpa using h.isPushout_of_isZero h₀
+  exact ⟨⟨(hf.of_map U (by simp)).isLimitKernelForkOfIsZero (isZero_zero A)⟩,
+    ⟨(hg.of_map U (by simp)).isColimitCokernelCoforkOfIsZero (isZero_zero A)⟩⟩
 
 variable (E U) in
 /-- The short complexes of `A` whose image under `U` is a conflation of `E`. -/
 private def createdConflationClass : ConflationClass A where
   Conflation S := E.Conflation (S.map U)
-  isKernelCokernelPair _ hS := (E.isKernelCokernelPair _ hS).of_map U
+  isKernelCokernelPair _ hS := isKernelCokernelPair_of_map (E.isKernelCokernelPair _ hS)
   isClosedUnderIsomorphisms := ⟨fun e hS ↦ E.conflation_of_iso (U.mapShortComplex.mapIso e) hS⟩
 
-/-- A morphism whose image is an inflation has a cokernel, which `U` preserves. -/
+open ZeroObject in
+/-- A morphism whose image is an inflation has a cokernel, its pushout along the morphism to `0`,
+which `U` preserves. -/
 private theorem createdConflationClass_isInflation_iff {X Y : A} (i : X ⟶ Y) :
     (createdConflationClass E U).IsInflation i ↔ E.IsInflation (U.map i) := by
   rw [ConflationClass.isInflation_iff]
   refine ⟨fun ⟨_, _, _, h⟩ ↦ E.isInflation_f h, fun h ↦ ?_⟩
-  obtain ⟨_, _, _, hS⟩ := (ConflationClass.isInflation_iff _ _).1 h
-  have : HasCokernel (U.map i) := ⟨⟨⟨_, (E.isKernelCokernelPair _ hS).gIsCokernel⟩⟩⟩
-  have : HasColimit (parallelPair i 0 ⋙ U) := hasColimit_of_iso (U.mapParallelPairZeroIso i)
-  have : HasCokernel i := hasColimit_of_created _ U
-  exact ⟨cokernel i, cokernel.π i, cokernel.condition i,
-    E.conflation_of_isColimit_of_isInflation (isColimitMapCoconeCoforkEquiv' U
-      (cokernel.condition i) (isColimitOfPreserves U (cokernelIsCokernel i))) h⟩
+  have := hasColimit_span_comp (0 : X ⟶ 0) h
+  have : HasPushout i (0 : X ⟶ 0) := hasColimit_of_created _ U
+  exact ⟨_, pushout.inl i 0, by rw [pushout.condition, zero_comp],
+    E.conflation_of_isColimit_of_isInflation (((IsPushout.of_hasPushout i 0).map U)
+      |>.isColimitCokernelCoforkOfIsZero (U.map_isZero (isZero_zero A))) h⟩
 
-/-- A morphism whose image is a deflation has a kernel, which `U` preserves. -/
+open ZeroObject in
+/-- A morphism whose image is a deflation has a kernel, its pullback along the morphism from `0`,
+which `U` preserves. -/
 private theorem createdConflationClass_isDeflation_iff {Y Z : A} (p : Y ⟶ Z) :
     (createdConflationClass E U).IsDeflation p ↔ E.IsDeflation (U.map p) := by
   rw [ConflationClass.isDeflation_iff]
   refine ⟨fun ⟨_, _, _, h⟩ ↦ E.isDeflation_g h, fun h ↦ ?_⟩
-  obtain ⟨_, _, _, hS⟩ := (ConflationClass.isDeflation_iff _ _).1 h
-  have : HasKernel (U.map p) := ⟨⟨⟨_, (E.isKernelCokernelPair _ hS).fIsKernel⟩⟩⟩
-  have : HasLimit (parallelPair p 0 ⋙ U) := hasLimit_of_iso (U.mapParallelPairZeroIso p).symm
-  have : HasKernel p := hasLimit_of_created _ U
-  exact ⟨kernel p, kernel.ι p, kernel.condition p,
-    E.conflation_of_isLimit_of_isDeflation (isLimitMapConeForkEquiv' U
-      (kernel.condition p) (isLimitOfPreserves U (kernelIsKernel p))) h⟩
+  have := hasLimit_cospan_comp (0 : 0 ⟶ Z) h
+  have : HasPullback p (0 : 0 ⟶ Z) := hasLimit_of_created _ U
+  exact ⟨_, pullback.fst p 0, by rw [pullback.condition, comp_zero],
+    E.conflation_of_isLimit_of_isDeflation (((IsPullback.of_hasPullback p 0).map U)
+      |>.isLimitKernelForkOfIsZero (U.map_isZero (isZero_zero A))) h⟩
 
-variable [HasZeroObject A] [HasBinaryBiproducts A] [CreatesLimitsOfShape WalkingCospan U]
-  [CreatesColimitsOfShape WalkingSpan U]
+variable [HasBinaryBiproducts A]
 
 variable (E U) in
-/-- **The exact structure created by a functor** `U : A ⥤ C` that creates kernels, cokernels,
-pullbacks and pushouts: a short complex of `A` is a conflation when its image under `U` is a
+/-- **The exact structure created by a functor** `U : A ⥤ C` that creates pullbacks and
+pushouts: a short complex of `A` is a conflation when its image under `U` is a
 conflation of `E`. -/
 noncomputable def created : ExactStructure A where
   toConflationClass := createdConflationClass E U
@@ -157,15 +174,15 @@ theorem created_isDeflation_iff {Y Z : A} (p : Y ⟶ Z) :
     (E.created U).IsDeflation p ↔ E.IsDeflation (U.map p) :=
   createdConflationClass_isDeflation_iff p
 
-variable (E U)
+variable (E U) [U.Additive]
 
 /-- The functor `U` is conflation-exact for the exact structure it creates. -/
 theorem isConflationExact_created : (E.created U).IsConflationExact E U where
-  map_conflation hS := hS
+  map_conflation hS := (created_conflation_iff _).1 hS
 
 /-- The functor `U` reflects the conflations of the exact structure it creates. -/
 theorem reflectsConflations_created : (E.created U).ReflectsConflations E U where
-  reflects_conflation hS := hS
+  reflects_conflation hS := (created_conflation_iff _).2 hS
 
 /-- A functor `G` into `A` is conflation-exact for the exact structure created by `U` exactly when
 `G ⋙ U` is conflation-exact. -/

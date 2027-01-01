@@ -15,22 +15,26 @@ public import TauCeti.CategoryTheory.Inserter.Limits
 public import TauCeti.CategoryTheory.Limits.FullSubcategory
 
 /-!
-# Limits of algebras and colimits of coalgebras
+# Limits and colimits of algebras and coalgebras
 
 The forgetful functor from the algebras of an endofunctor creates all limits that exist in the base
 category, and so does the one from the algebras of a pointed endofunctor. Dually, the forgetful
 functors from the coalgebras of an endofunctor and of a copointed endofunctor create all colimits.
-Nothing is assumed about the endofunctor. In the other direction, the forgetful functor from the
-algebras creates the colimits that the endofunctor preserves, and the one from the coalgebras
-creates the limits that it preserves. For a monad and a comonad these are Mathlib's
+Nothing is assumed about the endofunctor. For a monad and a comonad these are Mathlib's
 `Monad.forgetCreatesLimits` and `Comonad.forgetCreatesColimit`.
+
+In the other direction, the forgetful functor from the algebras creates the colimits that the
+endofunctor preserves, and the one from the coalgebras creates the limits that it preserves. For a
+monad and a comonad the corresponding results in Mathlib are `Monad.forgetCreatesColimit` and
+`Comonad.forgetCreatesLimit`.
 
 An algebra is an object of the inserter of the endofunctor and the identity, whose projection
 creates limits since the identity preserves them. The unit law of a pointed endofunctor is an
 equality of two natural transformations into the projection, so it passes to these limits.
 
-If the endofunctor is an additive functor on a preadditive category, its algebras and its coalgebras
-have a zero object and binary biproducts whenever the base category does.
+If the endofunctor preserves zero morphisms, its algebras and its coalgebras have a zero object
+whenever the base category does. If it is an additive functor on a preadditive category, the same
+holds for binary biproducts.
 
 ## Main results
 
@@ -86,7 +90,8 @@ preserves. -/
 noncomputable instance Algebra.forgetCreatesColimit (T : C ⥤ C) (K : J ⥤ Algebra T)
     [h : PreservesColimit (K ⋙ forget T) T] : CreatesColimit K (forget T) :=
   have : (toInserter T).IsEquivalence := (inserterEquivalence T).isEquivalence_functor
-  have : PreservesColimit ((K ⋙ toInserter T) ⋙ Inserter.proj T (𝟭 C)) T := h
+  have : PreservesColimit ((K ⋙ toInserter T) ⋙ Inserter.proj T (𝟭 C)) T := by
+    rwa [Functor.assoc, toInserter_comp_proj]
   createsColimitOfNatIso (eqToIso (toInserter_comp_proj T))
 
 /-- The forgetful functor from the coalgebras of an endofunctor `T` creates every limit that `T`
@@ -94,7 +99,8 @@ preserves. -/
 noncomputable instance Coalgebra.forgetCreatesLimit (T : C ⥤ C) (K : J ⥤ Coalgebra T)
     [h : PreservesLimit (K ⋙ forget T) T] : CreatesLimit K (forget T) :=
   have : (toInserter T).IsEquivalence := (inserterEquivalence T).isEquivalence_functor
-  have : PreservesLimit ((K ⋙ toInserter T) ⋙ Inserter.proj (𝟭 C) T) T := h
+  have : PreservesLimit ((K ⋙ toInserter T) ⋙ Inserter.proj (𝟭 C) T) T := by
+    rwa [Functor.assoc, toInserter_comp_proj]
   createsLimitOfNatIso (eqToIso (toInserter_comp_proj T))
 
 /-- The forgetful functor from the algebras of an endofunctor `T` creates colimits of every shape
@@ -107,28 +113,35 @@ that `T` preserves. -/
 noncomputable instance Coalgebra.forgetCreatesLimitsOfShape (T : C ⥤ C)
     [PreservesLimitsOfShape J T] : CreatesLimitsOfShape J (forget T) where
 
+section ZeroObject
+
+open ZeroObject
+
+variable [HasZeroMorphisms C] [HasZeroObject C] (T : C ⥤ C) [T.PreservesZeroMorphisms]
+
+/-- The algebras of an endofunctor that preserves zero morphisms have a zero object. -/
+instance Algebra.hasZeroObject : HasZeroObject (Algebra T) where
+  zero := ⟨{ a := 0, str := 0 },
+    fun _ ↦ ⟨⟨⟨{ f := 0 }⟩, fun _ ↦ Hom.ext ((isZero_zero C).eq_of_src _ _)⟩⟩,
+    fun _ ↦ ⟨⟨⟨{ f := 0 }⟩, fun _ ↦ Hom.ext ((isZero_zero C).eq_of_tgt _ _)⟩⟩⟩
+
+/-- The coalgebras of an endofunctor that preserves zero morphisms have a zero object. -/
+instance Coalgebra.hasZeroObject : HasZeroObject (Coalgebra T) where
+  zero := ⟨{ V := 0, str := 0 },
+    fun _ ↦ ⟨⟨⟨{ f := 0 }⟩, fun _ ↦ Hom.ext ((isZero_zero C).eq_of_src _ _)⟩⟩,
+    fun _ ↦ ⟨⟨⟨{ f := 0 }⟩, fun _ ↦ Hom.ext ((isZero_zero C).eq_of_tgt _ _)⟩⟩⟩
+
+end ZeroObject
+
 section Preadditive
 
 variable [Preadditive C] (T : C ⥤ C) [T.Additive]
-
-/-- The algebras of an additive endofunctor of a category with a zero object have a zero object. -/
-instance Algebra.hasZeroObject [HasZeroObject C] : HasZeroObject (Algebra T) :=
-  have : HasTerminal (Algebra T) :=
-    hasLimitsOfShape_of_hasLimitsOfShape_createsLimitsOfShape (forget T)
-  hasZeroObject_of_hasTerminal_object
 
 /-- The algebras of an additive endofunctor have the binary biproducts of the base category. -/
 instance Algebra.hasBinaryBiproducts [HasBinaryBiproducts C] : HasBinaryBiproducts (Algebra T) :=
   have : HasBinaryProducts (Algebra T) :=
     hasLimitsOfShape_of_hasLimitsOfShape_createsLimitsOfShape (forget T)
   .of_hasBinaryProducts
-
-/-- The coalgebras of an additive endofunctor of a category with a zero object have a zero
-object. -/
-instance Coalgebra.hasZeroObject [HasZeroObject C] : HasZeroObject (Coalgebra T) :=
-  have : HasInitial (Coalgebra T) :=
-    hasColimitsOfShape_of_hasColimitsOfShape_createsColimitsOfShape (forget T)
-  hasZeroObject_of_hasInitial_object
 
 /-- The coalgebras of an additive endofunctor have the binary biproducts of the base category. -/
 instance Coalgebra.hasBinaryBiproducts [HasBinaryBiproducts C] :
