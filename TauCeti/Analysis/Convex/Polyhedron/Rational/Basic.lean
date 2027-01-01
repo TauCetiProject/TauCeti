@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Toric.Algebraic.RationalFunctional
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
-import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Topology.Algebra.ContinuousAffineMap
 
 /-!
 # Rational-normal affine polyhedra
@@ -203,10 +203,9 @@ theorem HasRationalOffsets.preimage {P : RationalAffinePolyhedron h} (hP : P.Has
   intro j
   obtain ⟨q, hq⟩ := (P.rational_linear j).exists_rat_apply_of_mem_nsmulSaturation hf0
   obtain ⟨r, hr⟩ := hP j
-  have hdec : P.inequality j (f 0) =
-      (P.inequality j).toAffineMap.linear (f 0) + P.inequality j 0 :=
-    (P.inequality j).toAffineMap.apply_eq_linear_add_apply_zero (f 0)
-  exact ⟨q + r, by simp [RationalAffinePolyhedron.preimage, hdec, hq, hr]⟩
+  refine ⟨q + r, ?_⟩
+  simp [RationalAffinePolyhedron.preimage,
+    (P.inequality j).apply_eq_linear_add_apply_zero (f 0), hq, hr]
 
 end RationalAffinePolyhedron
 

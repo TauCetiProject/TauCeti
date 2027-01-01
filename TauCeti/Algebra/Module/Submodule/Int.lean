@@ -19,11 +19,16 @@ vectors of a sublattice of `ℤ^m` supported on one coordinate are the multiples
 The saturation of `L` by the nonzero integers consists of the vectors with a positive natural
 multiple in `L`.
 
+An additive map of additive groups has the same range, as an additive submonoid, as the `ℤ`-linear
+map it defines.
+
 ## Main results
 
 * `Submodule.exists_smul_mem_iff_dvd`: `a • x ∈ L` exactly when `d ∣ a`, for some `d : ℕ`.
 * `Submodule.toAddSubmonoid_saturation_nonZeroDivisors_int`: the saturation of `L` by the nonzero
   integers is `L.toAddSubmonoid.nsmulSaturation`.
+* `AddMonoidHom.mrange_toIntLinearMap`: the range of `f.toIntLinearMap`, as an additive submonoid,
+  is the range of `f`.
 -/
 
 public section
@@ -56,3 +61,10 @@ theorem toAddSubmonoid_saturation_nonZeroDivisors_int {X : Type*} [AddCommGroup 
     exact ⟨n, by exact_mod_cast hn.ne', by rwa [natCast_zsmul]⟩
 
 end Submodule
+
+/-- The range of an additive map regarded as a `ℤ`-linear map, as an additive submonoid, is the
+range of the additive map. -/
+@[simp]
+theorem AddMonoidHom.mrange_toIntLinearMap {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    (f : M →+ N) : AddMonoidHom.mrange f.toIntLinearMap = AddMonoidHom.mrange f :=
+  SetLike.coe_injective <| by rw [coe_mrange, coe_mrange, coe_toIntLinearMap]

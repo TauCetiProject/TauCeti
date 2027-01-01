@@ -92,6 +92,13 @@ theorem isRationalPolytope_iff_isLatticePolytope_saturation :
 theorem isRationalPolytope_empty : L.IsRationalPolytope 𝕜 (∅ : Set E) :=
   isLatticePolytope_empty.isRationalPolytope
 
+/-- A point is a rational polytope exactly when it is a rational point. -/
+@[simp]
+theorem isRationalPolytope_singleton_iff {x : E} :
+    L.IsRationalPolytope 𝕜 {x} ↔ x ∈ L.toAddSubmonoid.nsmulSaturation := by
+  rw [isRationalPolytope_iff_isLatticePolytope_saturation, isLatticePolytope_singleton_iff,
+    ← mem_toAddSubmonoid, toAddSubmonoid_saturation_nonZeroDivisors_int]
+
 namespace IsRationalPolytope
 
 /-- A rational polytope is convex. -/

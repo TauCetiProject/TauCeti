@@ -25,8 +25,7 @@ the bounded rational polyhedra.
 
 The theorem is the rational form of `TauCeti.isConvexPolyhedron_iff_convexHull_add_hull`. Both
 directions reduce to the corresponding theorem for cones,
-`TauCeti.Toric.IsIntegralLattice.isLatticeRational_iff_exists_dual_image`, in `V × ℝ` with the
-lattice `N × ℤ`.
+`TauCeti.isRationalPolyhedron_coe_iff`, in `V × ℝ` with the lattice `N × ℤ`.
 
 ## Main results
 
@@ -47,8 +46,9 @@ lattice `N × ℤ`.
   before by Colin Defant, `EnumerativeCombinatorics.isRationalPolytope_iff_exists_hPolyhedron` in
   `EnumerativeCombinatorics/Polyhedral/RationalPolytope.lean` of
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
-  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0), by Fourier–Motzkin elimination.
-  The proof here goes through the duality of lattice-rational cones instead.
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0). That proof uses Fourier–Motzkin
+  elimination in one direction and the Krein–Milman theorem in the other. The proof here goes
+  through the duality of lattice-rational cones instead.
 -/
 
 public section
@@ -115,6 +115,8 @@ theorem Toric.IsLatticeRational.isRationalPolyhedron_setOf_prod_one_mem
     {C : PointedCone ℝ (V × ℝ)} (hC : IsLatticeRational (i.prodMap (Int.castAddHom ℝ)) C)
     (h : IsIntegralLattice i) : IsRationalPolyhedron h {x | (x, (1 : ℝ)) ∈ C} := by
   have h' := h.prod isIntegralLattice_castAddHom
+  -- The slice is the preimage of `C` under `x ↦ (x, 1)`, by `ContinuousAffineMap.prod_apply`, which
+  -- holds by `rfl`.
   refine (hC.isRationalPolyhedron h').preimage
     ((ContinuousAffineMap.id ℝ V).prod (ContinuousAffineMap.const ℝ V 1))
     (IsRationalLinearMap.of_integral_compatible h h' (AddMonoidHom.inl N ℤ) _ fun n => ?_)
@@ -143,7 +145,7 @@ theorem isRationalPolyhedron_iff_exists_eq_add :
       have hk : 0 < k := by simpa using hpos
       lift k to ℕ using hk.le
       have hk' : (k : ℝ) ≠ 0 := by simpa using hk.ne'
-      rw [LinearMap.range_toAddSubmonoid]
+      rw [LinearMap.range_toAddSubmonoid, AddMonoidHom.mrange_toIntLinearMap]
       exact AddSubmonoid.mem_nsmulSaturation.2
         ⟨k, by simpa using hk, n, by simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hk']⟩
     · intro x hx
@@ -156,7 +158,7 @@ theorem isRationalPolyhedron_iff_exists_eq_add :
       exact (hP'.convex.mem_homogenization_one_iff hP'.isClosed).symm
   · rintro ⟨_, _, hQ, hC, rfl⟩
     obtain ⟨S, hS, rfl⟩ := Submodule.isRationalPolytope_iff.1 hQ
-    rw [LinearMap.range_toAddSubmonoid] at hS
+    rw [LinearMap.range_toAddSubmonoid, AddMonoidHom.mrange_toIntLinearMap] at hS
     obtain ⟨D, rfl⟩ := isLatticeRational_iff.1 hC
     have hfin : ((·, (1 : ℝ)) '' (S : Set V) ∪ (·, (0 : ℝ)) '' (i '' D)).Finite := toFinite _
     rw [← PointedCone.setOf_prod_one_mem_hull_image_union_image_eq, ← hfin.coe_toFinset]
@@ -178,20 +180,12 @@ theorem _root_.Submodule.IsRationalPolytope.isRationalPolyhedron
 @[simp]
 theorem isRationalPolyhedron_singleton_iff {x : V} :
     IsRationalPolyhedron h {x} ↔ x ∈ (AddMonoidHom.mrange i).nsmulSaturation := by
-  refine ⟨fun hx => ?_, fun hx => ?_⟩
-  · obtain ⟨Q, C, hQ, -, hQC⟩ := isRationalPolyhedron_iff_exists_eq_add.1 hx
-    obtain ⟨S, hS, rfl⟩ := Submodule.isRationalPolytope_iff.1 hQ
-    rw [LinearMap.range_toAddSubmonoid] at hS
-    obtain ⟨p, hp⟩ : (S : Set V).Nonempty := by
-      have hne := hQC ▸ singleton_nonempty x
-      exact (convexHull_nonempty_iff (𝕜 := ℝ)).1 hne.of_add_left
-    have hpx : p + 0 ∈ ({x} : Set V) := hQC ▸ add_mem_add (subset_convexHull ℝ _ hp) C.zero_mem
-    rw [add_zero, mem_singleton_iff] at hpx
-    exact hpx ▸ hS hp
-  · rw [← convexHull_singleton (𝕜 := ℝ) x]
-    refine ((finite_singleton x).isRationalPolytope_convexHull ℝ ?_).isRationalPolyhedron h
-    rw [LinearMap.range_toAddSubmonoid]
-    exact singleton_subset_iff.2 hx
+  rw [← AddMonoidHom.mrange_toIntLinearMap, ← LinearMap.range_toAddSubmonoid,
+    ← Submodule.isRationalPolytope_singleton_iff (𝕜 := ℝ)]
+  refine ⟨fun hx => ?_, fun hx => hx.isRationalPolyhedron h⟩
+  obtain ⟨Q, C, hQ, -, hQC⟩ := isRationalPolyhedron_iff_exists_eq_add.1 hx
+  have hne : Q.Nonempty := (hQC ▸ singleton_nonempty x).of_add_left
+  rwa [← hne.subset_singleton_iff.1 (hQC ▸ subset_add_left Q C.zero_mem)]
 
 /-- The vertices of a rational polyhedron are rational points. -/
 theorem IsRationalPolyhedron.extremePoints_subset (hP : IsRationalPolyhedron h P) :
@@ -212,7 +206,7 @@ theorem _root_.Submodule.isRationalPolytope_iff_isRationalPolyhedron_and_isBound
     fun ⟨hP, hb⟩ => Submodule.isRationalPolytope_iff_extremePoints_subset.2 ⟨?_, ?_⟩⟩
   · exact isConvexPolytope_iff_isConvexPolyhedron_and_isBounded.2
       ⟨hP.isRationalNormalPolyhedron.isConvexPolyhedron, hb⟩
-  · rw [LinearMap.range_toAddSubmonoid]
+  · rw [LinearMap.range_toAddSubmonoid, AddMonoidHom.mrange_toIntLinearMap]
     exact hP.extremePoints_subset
 
 end TauCeti

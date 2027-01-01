@@ -84,6 +84,15 @@ theorem isLatticePolytope_iff : L.IsLatticePolytope 𝕜 P ↔
 theorem isLatticePolytope_empty : L.IsLatticePolytope 𝕜 (∅ : Set E) :=
   isLatticePolytope_iff.2 ⟨∅, by simp⟩
 
+/-- A point is a lattice polytope exactly when it is a lattice point. -/
+@[simp]
+theorem isLatticePolytope_singleton_iff {x : E} : L.IsLatticePolytope 𝕜 {x} ↔ x ∈ L := by
+  refine ⟨fun h => ?_, fun hx => isLatticePolytope_iff.2 ⟨{x}, by simpa using hx, by simp⟩⟩
+  obtain ⟨S, hSL, hS⟩ := isLatticePolytope_iff.1 h
+  have hne : (S : Set E).Nonempty := convexHull_nonempty_iff.1 (hS ▸ Set.singleton_nonempty x)
+  rw [hne.subset_singleton_iff.1 (hS ▸ subset_convexHull 𝕜 _)] at hSL
+  exact Set.singleton_subset_iff.1 hSL
+
 namespace IsLatticePolytope
 
 /-- A lattice polytope is convex. -/

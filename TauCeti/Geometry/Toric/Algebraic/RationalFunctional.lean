@@ -9,9 +9,6 @@ public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import Mathlib.Data.Rat.Cast.Order
 import Mathlib.LinearAlgebra.Matrix.Dual
-import TauCeti.Algebra.Group.AddSubgroup.RationalSpan
-import TauCeti.LinearAlgebra.Basis.IntSpan
-import TauCeti.LinearAlgebra.Basis.RangeSpan
 
 /-!
 # Rational functionals of an integral lattice
@@ -178,16 +175,6 @@ theorem comp_extend (hf : IsRationalFunctional h' f') (h : IsIntegralLattice i)
 end Maps
 
 end IsRationalFunctional
-
-/-- A vector is a rational point for `ℤ^ι` exactly when its coordinates are rational. -/
-theorem mem_nsmulSaturation_mrange_intCast_compLeft_iff {ι : Type*} [Finite ι] {x : ι → ℝ} :
-    x ∈ (AddMonoidHom.mrange ((Int.castAddHom ℝ).compLeft ι)).nsmulSaturation ↔
-      ∃ q : ι → ℚ, (fun j => (q j : ℝ)) = x := by
-  simp only [AddSubmonoid.mem_nsmulSaturation, AddMonoidHom.mem_mrange, ← AddMonoidHom.mem_range]
-  rw [← AddSubgroup.mem_rat_span_iff_exists_nsmul_mem,
-    TauCeti.range_intCast_compLeft_eq_span_int_basisFun, Submodule.coe_toAddSubgroup,
-    Submodule.span_span_of_tower]
-  simp [(Pi.basisFun ℝ ι).mem_span_range_iff_forall_repr_mem, Classical.skolem, funext_iff]
 
 /-- The rational functionals for `ℤ^ι` are the dot products with rational vectors. -/
 theorem isRationalFunctional_intCast_compLeft_iff {ι : Type*} [Fintype ι]
