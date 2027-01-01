@@ -13,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint

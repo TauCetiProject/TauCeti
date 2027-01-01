@@ -19,8 +19,8 @@ Let `C` be a coalgebra over a commutative ring `R`, and let `π : C → R[X]` be
 coalgebras whose two corestrictions of the comultiplication of `C` agree. For instance `C` is the
 coordinate ring of an affine group `G`, and `π` is the coordinate map of a homomorphism from the
 diagonalizable group `D(X)` to the center of `G`. Then the projection of a `C`-comodule `V` onto its
-vectors of weight `x : X` is an endomorphism of the comodule `V`. So these projections are
-idempotents in the center of the category of finitely generated comodules.
+vectors of weight `x : X` is an endomorphism of the comodule `V`. For fixed `x` these projections
+form an idempotent in the center of the category of finitely generated comodules.
 
 The images of this idempotent form the functor `V ↦ V_x`. Since `V_x` is a direct summand of the
 comodule `V`, naturally in `V`, the functor preserves exact sequences, and also linearly split ones,
@@ -103,9 +103,9 @@ noncomputable def centralWeightProj : CatCenter (FGComoduleCat.{u, v, w} R C) :=
                   Comodule.coactComponent (Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap) :=
               LinearMap.ext fun v ↦ by
                 simp [Comodule.convolutionAction_apply, Comodule.coactComponent_apply]
-            rw [h]
-            exact (LinearMap.coactComponentEndOfCentral _
-              (lid_rTensor_comp_comul_monoidCoeff π hπ x)).map_coact }
+            have hc := (LinearMap.coactComponentEndOfCentral (M := V) _
+              (lid_rTensor_comp_comul_monoidCoeff π hπ x)).map_coact
+            rwa [LinearMap.coactComponentEndOfCentral_toLinearMap, ← h] at hc }
       naturality _ _ f := ConcreteCategory.hom_ext _ _ fun v ↦
         (f.hom.map_convolutionAction
           (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) v).symm }
@@ -165,14 +165,14 @@ theorem weightFunctorπ_app_weightFunctorι_app (V : FGComoduleCat.{u, v, w} R C
       (centralWeightProj π hπ x).app V :=
   CatCenter.imageπ_imageι _ V
 
+-- The next two lemmas and `range_weightFunctorι_app` are not `@[simp]`: their left-hand sides are
+-- not in normal form, because `simp` rewrites `(𝟭 _).obj V` inside the types.
 /-- The composite `V_x → V → V_x` is the identity, on elements. -/
-@[simp]
 theorem weightFunctorι_app_weightFunctorπ_app_apply (v : (weightFunctor π hπ x).obj V) :
     (weightFunctorπ π hπ x).app V ((weightFunctorι π hπ x).app V v) = v :=
   ConcreteCategory.congr_hom (weightFunctorι_app_weightFunctorπ_app V) v
 
 /-- The composite `V → V_x → V` is the action of the coefficient at `x`. -/
-@[simp]
 theorem weightFunctorπ_app_weightFunctorι_app_apply (v : V) :
     (weightFunctorι π hπ x).app V ((weightFunctorπ π hπ x).app V v) =
       Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) v :=
@@ -184,10 +184,8 @@ theorem weightFunctorι_app_injective : Function.Injective ((weightFunctorι π 
   Function.LeftInverse.injective weightFunctorι_app_weightFunctorπ_app_apply
 
 /-- The image of `V_x → V` is the weight space of `x`. -/
-@[simp]
 theorem range_weightFunctorι_app :
-    @Set.range V ((weightFunctor π hπ x).obj V) ((weightFunctorι π hπ x).app V) =
-      weightSpace V π x := by
+    Set.range ((weightFunctorι π hπ x).app V) = (weightSpace V π x : Set V) := by
   refine Set.Subset.antisymm ?_ fun v hv ↦
     ⟨_, (weightFunctorπ_app_weightFunctorι_app_apply v).trans
       (convolutionAction_convPrecomp_monoidCoeff_of_mem hv)⟩

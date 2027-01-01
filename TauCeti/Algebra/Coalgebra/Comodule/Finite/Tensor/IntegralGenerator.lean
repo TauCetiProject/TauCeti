@@ -80,9 +80,8 @@ theorem _root_.BialgHom.exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] 
     eqToIso (by rw [hgf]) ≪≫ corestrictBialgHomId R C
   obtain ⟨K, ε, hε, hK, E, hE, hKE⟩ := h (F.obj V)
     ((f.toCoalgHom.isProjective_corestrict_obj_iff V).mpr hV)
-  -- `G` changes neither the underlying modules nor the underlying maps, so it preserves exactness.
   refine ⟨(G.mapHomologicalComplex _).obj K, G.map ε ≫ i.hom.app V,
-    (hε.map G fun h ↦ h).comp_iso (incl.mapIso (i.app V)), fun n ↦ ?_,
+    (hε.corestrict g.toCoalgHom).comp_iso (incl.mapIso (i.app V)), fun n ↦ ?_,
     E.map g.toCoalgHom.toLinearMap, hE.map _, fun n ↦ ?_⟩
   · exact tensorThickHull_le_iff.mpr
       ((tensorThickHull W).prop_of_iso (i.app W).symm (tensorThickHull_self W)) _

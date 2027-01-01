@@ -152,7 +152,8 @@ theorem comp_eq_unitBialgHom_comp_counitBialgHom_iff [Monoid X] {B : Type*} [Sem
     [Bialgebra R B] {π : C →ₐc[R] MonoidAlgebra R X} {f : B →ₐc[R] C} :
     π.comp f = (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B) ↔
       ∀ b, f b ∈ weightSpace C π.toCoalgHom 1 := by
-  refine ⟨fun h b ↦ coalgHom_apply_mem_weightSpace f.toCoalgHom (congrArg BialgHom.toCoalgHom h)
+  refine ⟨fun h b ↦ coalgHom_apply_mem_weightSpace f.toCoalgHom
+    (by rw [← BialgHom.comp_toCoalgHom, h])
     (weightSpace_self_one_eq_top_iff (π := (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
       (Bialgebra.counitBialgHom R B)) |>.mpr rfl ▸ Submodule.mem_top),
     fun h ↦ BialgHom.ext fun b ↦ ?_⟩

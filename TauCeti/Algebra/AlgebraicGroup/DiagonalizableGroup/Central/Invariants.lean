@@ -39,7 +39,7 @@ The property of being such a quotient is stable under extension of scalars.
 
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient`: `i` presents the quotient by the image of a
   homomorphism from `D(X)` to the center.
-* `TauCeti.DiagonalizableGroup.IsCentralQuotient.invariants`: the functor `V ↦ V^{D(X)}`.
+* `TauCeti.DiagonalizableGroup.IsCentralQuotient.invariantsFunctor`: the functor `V ↦ V^{D(X)}`.
 
 ## Main results
 
@@ -48,12 +48,12 @@ The property of being such a quotient is stable under extension of scalars.
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient.existsUnique_comp_iff`: the universal property.
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient.exists_corestrict_iso`: a representation of `G` of
   weight `1` comes from the quotient.
-* `TauCeti.DiagonalizableGroup.IsCentralQuotient.invariantsCompCorestrictIso`,
-  `TauCeti.DiagonalizableGroup.IsCentralQuotient.corestrictCompInvariantsIso`: invariants and
+* `TauCeti.DiagonalizableGroup.IsCentralQuotient.invariantsFunctorCompCorestrictIso`,
+  `TauCeti.DiagonalizableGroup.IsCentralQuotient.corestrictCompInvariantsFunctorIso`: invariants and
   restriction.
-* `TauCeti.DiagonalizableGroup.IsCentralQuotient.exact_invariants_map`,
-  `TauCeti.DiagonalizableGroup.IsCentralQuotient.isLinearlySplitExact_invariants_map`: the functor
-  of invariants is exact.
+* `TauCeti.DiagonalizableGroup.IsCentralQuotient.exact_invariantsFunctor_map`,
+  `TauCeti.DiagonalizableGroup.IsCentralQuotient.isLinearlySplitExact_invariantsFunctor_map`:
+  the functor of invariants is exact.
 
 ## References
 
@@ -153,6 +153,8 @@ theorem baseChange (A : Type*) [CommRing A] [Algebra R A] :
   isCentralPoint := h.isCentralPoint.monoidAlgebraBaseChange A
   injective := by
     obtain ⟨r, hr⟩ := h.exists_leftInverse
+    -- As a map, the morphism of bialgebras is that of coalgebras
+    -- (`Bialgebra.TensorProduct.map_toCoalgHom`).
     exact (Coalgebra.TensorProduct.leftInverse_map
       (i := .id A A) (r := .id) (fun _ ↦ rfl) hr).injective
   range_eq := by
@@ -221,8 +223,8 @@ theorem full_corestrict : (corestrict.{u, y, v, w} i.toCoalgHom).Full :=
 
 /-- **The functor of invariants**, which sends a representation `V` of `G` to the representation
 `V^{D(X)}` of the quotient. It is the weight functor for the trivial weight, lifted along the fully
-faithful restriction functor: see `invariantsCompCorestrictIso`. -/
-noncomputable def invariants : FGComoduleCat.{u, v, w} R C ⥤ FGComoduleCat.{u, y, w} R B :=
+faithful restriction functor: see `invariantsFunctorCompCorestrictIso`. -/
+noncomputable def invariantsFunctor : FGComoduleCat.{u, v, w} R C ⥤ FGComoduleCat.{u, y, w} R B :=
   haveI := h.full_corestrict
   Functor.essImage.liftFunctor (weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul 1)
     (corestrict i.toCoalgHom) fun V ↦
@@ -230,8 +232,8 @@ noncomputable def invariants : FGComoduleCat.{u, v, w} R C ⥤ FGComoduleCat.{u,
 
 /-- As a representation of `G`, the representation `V^{D(X)}` is the direct summand of `V` that
 consists of the vectors of trivial weight. -/
-noncomputable def invariantsCompCorestrictIso :
-    h.invariants ⋙ corestrict.{u, y, v, w} i.toCoalgHom ≅
+noncomputable def invariantsFunctorCompCorestrictIso :
+    h.invariantsFunctor ⋙ corestrict.{u, y, v, w} i.toCoalgHom ≅
       weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul 1 :=
   haveI := h.full_corestrict
   Functor.essImage.liftFunctorCompIso _ _ _
@@ -259,45 +261,48 @@ theorem corestrictCompWeightFunctorIso_hom_app (E : FGComoduleCat.{u, y, w} R B)
   simp [corestrictCompWeightFunctorIso]
 
 /-- The functor of invariants is left inverse to restriction along `G → Q`. -/
-noncomputable def corestrictCompInvariantsIso :
-    corestrict.{u, y, v, w} i.toCoalgHom ⋙ h.invariants ≅ 𝟭 _ :=
+noncomputable def corestrictCompInvariantsFunctorIso :
+    corestrict.{u, y, v, w} i.toCoalgHom ⋙ h.invariantsFunctor ≅ 𝟭 _ :=
   haveI := h.full_corestrict
   Functor.fullyFaithfulCancelRight (corestrict i.toCoalgHom) <|
-    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ h.invariantsCompCorestrictIso ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ h.invariantsFunctorCompCorestrictIso ≪≫
       h.corestrictCompWeightFunctorIso ≪≫ (Functor.leftUnitor _).symm
 
-/-- After restriction to `G`, the comparison `corestrictCompInvariantsIso` is the identification of
-the invariants with the vectors of trivial weight, followed by their inclusion. -/
+/-- After restriction to `G`, the comparison `corestrictCompInvariantsFunctorIso` is the
+identification of the invariants with the vectors of trivial weight, followed by their inclusion. -/
 @[reassoc, simp]
-theorem corestrict_map_corestrictCompInvariantsIso_hom_app (E : FGComoduleCat.{u, y, w} R B) :
-    (corestrict i.toCoalgHom).map (h.corestrictCompInvariantsIso.hom.app E) =
-      h.invariantsCompCorestrictIso.hom.app ((corestrict i.toCoalgHom).obj E) ≫
+theorem corestrict_map_corestrictCompInvariantsFunctorIso_hom_app
+    (E : FGComoduleCat.{u, y, w} R B) :
+    (corestrict i.toCoalgHom).map (h.corestrictCompInvariantsFunctorIso.hom.app E) =
+      h.invariantsFunctorCompCorestrictIso.hom.app ((corestrict i.toCoalgHom).obj E) ≫
         (weightFunctorι π.toCoalgHom h.map_comul_eq_comm_map_comul 1).app
           ((corestrict i.toCoalgHom).obj E) := by
-  simp [corestrictCompInvariantsIso]
+  simp [corestrictCompInvariantsFunctorIso]
 
 /-- **The functor of invariants preserves exact sequences.** -/
-theorem exact_invariants_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V} {g : V ⟶ W}
-    (hfg : Function.Exact f g) : Function.Exact (h.invariants.map f) (h.invariants.map g) :=
+theorem exact_invariantsFunctor_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V} {g : V ⟶ W}
+    (hfg : Function.Exact f g) :
+    Function.Exact (h.invariantsFunctor.map f) (h.invariantsFunctor.map g) :=
   -- Restriction to the group changes neither the underlying modules nor the underlying maps.
-  exact_map_of_retract (G := h.invariants ⋙ corestrict i.toCoalgHom)
-    (.ofIso h.invariantsCompCorestrictIso) (exact_weightFunctor_map hfg)
+  exact_map_of_retract (G := h.invariantsFunctor ⋙ corestrict i.toCoalgHom)
+    (.ofIso h.invariantsFunctorCompCorestrictIso) (exact_weightFunctor_map hfg)
 
 /-- The functor of invariants is additive. -/
-instance : h.invariants.{u, v, w, x, y}.Additive :=
-  have := Functor.additive_of_iso h.invariantsCompCorestrictIso.symm
-  Functor.additive_of_comp_faithful h.invariants (corestrict i.toCoalgHom)
+instance : h.invariantsFunctor.{u, v, w, x, y}.Additive :=
+  have := Functor.additive_of_iso h.invariantsFunctorCompCorestrictIso.symm
+  Functor.additive_of_comp_faithful h.invariantsFunctor (corestrict i.toCoalgHom)
 
 /-- The functor of invariants preserves linearly split exact sequences. -/
-theorem isLinearlySplitExact_invariants_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V}
+theorem isLinearlySplitExact_invariantsFunctor_map {U V W : FGComoduleCat.{u, v, w} R C} {f : U ⟶ V}
     {g : V ⟶ W} (hfg : IsLinearlySplitExact f g) :
-    IsLinearlySplitExact (h.invariants.map f) (h.invariants.map g) :=
+    IsLinearlySplitExact (h.invariantsFunctor.map f) (h.invariantsFunctor.map g) :=
   i.toCoalgHom.isLinearlySplitExact_corestrict_iff.mp
-    (hfg.weightFunctor.map_of_retract (.ofIso h.invariantsCompCorestrictIso))
+    (hfg.weightFunctor.map_of_retract (.ofIso h.invariantsFunctorCompCorestrictIso))
 
 /-- A representation with only one weight, which is not trivial, has no invariants. -/
-theorem isZero_invariants_obj {V : FGComoduleCat.{u, v, w} R C} {x : X}
-    (hV : weightSpace V π.toCoalgHom x = ⊤) (hx : x ≠ 1) : Limits.IsZero (h.invariants.obj V) := by
+theorem isZero_invariantsFunctor_obj {V : FGComoduleCat.{u, v, w} R C} {x : X}
+    (hV : weightSpace V π.toCoalgHom x = ⊤) (hx : x ≠ 1) :
+    Limits.IsZero (h.invariantsFunctor.obj V) := by
   have h₀ (v : (weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul 1).obj V) : v = 0 :=
     weightFunctorι_app_injective <| ((Submodule.mem_bot R).mp <|
       weightSpace_eq_bot_of_eq_top hV hx.symm ▸ range_weightFunctorι_app.le ⟨v, rfl⟩).trans
@@ -305,20 +310,21 @@ theorem isZero_invariants_obj {V : FGComoduleCat.{u, v, w} R C} {x : X}
   have : Subsingleton
       (incl.obj ((weightFunctor π.toCoalgHom h.map_comul_eq_comm_map_comul 1).obj V)) :=
     subsingleton_of_forall_eq 0 h₀
-  have e := ComoduleCat.isoToLinearEquiv R C (incl.mapIso (h.invariantsCompCorestrictIso.app V))
+  have e := ComoduleCat.isoToLinearEquiv R C
+    (incl.mapIso (h.invariantsFunctorCompCorestrictIso.app V))
   -- By definition, corestriction does not change the underlying module.
-  have : Subsingleton (h.invariants.obj V) := e.toEquiv.subsingleton
+  have : Subsingleton (h.invariantsFunctor.obj V) := e.toEquiv.subsingleton
   exact isZero_of_subsingleton _
 
 /-- The matrix coefficients of `V^{D(X)}`, as functions on the group, are matrix coefficients of
 `V`. -/
-theorem matrixCoefficientSubmodule_invariants_le (V : FGComoduleCat.{u, v, w} R C) :
-    (Comodule.matrixCoefficientSubmodule (R := R) (C := B) (M := h.invariants.obj V)).map
+theorem matrixCoefficientSubmodule_invariantsFunctor_le (V : FGComoduleCat.{u, v, w} R C) :
+    (Comodule.matrixCoefficientSubmodule (R := R) (C := B) (M := h.invariantsFunctor.obj V)).map
       i.toCoalgHom.toLinearMap ≤
         Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := V) := by
   rw [← i.toCoalgHom.matrixCoefficientSubmodule_corestrict]
   -- By definition, `(corestrict _).obj V` is the module `V` with the corestricted coaction.
-  exact (matrixCoefficientSubmodule_eq_of_iso (h.invariantsCompCorestrictIso.app V)).trans_le
+  exact (matrixCoefficientSubmodule_eq_of_iso (h.invariantsFunctorCompCorestrictIso.app V)).trans_le
     (matrixCoefficientSubmodule_weightFunctor_obj_le V)
 
 end IsCentralQuotient
