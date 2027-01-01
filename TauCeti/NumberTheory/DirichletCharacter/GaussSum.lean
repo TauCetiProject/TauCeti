@@ -120,7 +120,7 @@ theorem gaussSum_mul_gaussSum_inv_eq_neg_one_mul_card_of_isPrimitive
         _ = _ := by rw [χ.apply_neg_one_mul_self, one_mul]
     _ = _ := by rw [hprod]
 
-/-- For a primitive Dirichlet character `χ` modulo `n`,
+/-- For a primitive Dirichlet character `χ` of positive modulus `n` and a residue `a`,
 `τ(χ) · 𝓕(χ⁻¹)(a) = n · χ(a)`, where `τ(χ)` is the Gauss sum against the standard additive
 character. -/
 theorem IsPrimitive.gaussSum_mul_dft_inv {n : ℕ} [NeZero n] {χ : DirichletCharacter ℂ n}

@@ -14,21 +14,19 @@ import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 # Twisted periods of cusp forms are values of twisted `L`-functions
 
 Let `f` be a cusp form on `Γ₁(N)`. By the translation formula
-`TauCeti.cuspIntegral_vadd_mul_pow_zero_infty` from
+`TauCeti.cuspIntegral_vadd` from
 `TauCeti.NumberTheory.ModularForms.GeodesicIntegral.BetweenCusps`, the integral of
 `f(z) (z - x)^j dz` along the vertical geodesic from a rational cusp `x` to `i∞` is the period
-from `0` to `i∞` of the translate `f(z + x)`. Combining these over the residues modulo `m`, the
-periods of a twist of `f` by a function `Φ` modulo `m` are finite combinations of vertical periods
-of `f`.
+from `0` to `i∞` of `f(z + x) z^j`. Combining these over the residues modulo `m` expresses
+vertical periods of the twist by a function `Φ` as finite combinations of shifted periods of `f`.
 
-For a primitive Dirichlet character `χ` modulo `m`, with Gauss sum
-`τ(χ) = ∑ₐ χ(a) e^{2πia/m}`,
-this gives
+If `f` has positive weight and `χ` is a primitive Dirichlet character modulo `m`, then
+with Gauss sum `τ(χ) = ∑ₐ χ(a) e^{2πia/m}`, this gives
 
 `∑_{a mod m} χ(a) · 2πi ∫_{i∞}^{a/m} f(z) (z - a/m)^j dz`
 `= τ(χ) · j! / (-2πi)^j · L(f ⊗ χ⁻¹, j + 1)`.
 
-These identities express the twisted critical values of cusp forms through periods.
+These identities express twisted L-values, including critical values, through periods.
 
 ## Main results
 
@@ -47,18 +45,21 @@ public section
 
 open UpperHalfPlane hiding I
 open Complex MeasureTheory Set OnePoint CongruenceSubgroup Matrix.SpecialLinearGroup
+open Matrix.GeneralLinearGroup (upperRightHom upperRightHom_apply)
 open scoped ModularForm Nat Real MatrixGroups ZMod
 
 namespace TauCeti
 
 /-! ### Twists by functions modulo `m` -/
 
-variable {N m L : ℕ} [NeZero N] [NeZero m] [NeZero L] {k : ℤ}
+variable {N m L : ℕ} [NeZero N] [NeZero m] {k : ℤ}
 
-omit [NeZero L] in
 /-- **Periods of a twist.** For any function `Φ` modulo `m`, the vertical period
 `∫₀^{i∞} (f ⊗ Φ)(z) zʲ dz` equals
-`m⁻¹ ∑ₐ 𝓕Φ(a) ∫_{a/m}^{i∞} f(z) (z - a/m)ʲ dz`. -/
+`m⁻¹ ∑ₐ 𝓕Φ(a) ∫_{a/m}^{i∞} f(z) (z - a/m)ʲ dz` for a cusp form `f` of any weight
+on `Γ₁(N)`, any natural exponent `j`, and a level `L` divisible by `N * m` and `m * m`.
+The level `N` and the modulus `m` are positive. In `a/m`, use the least nonnegative
+representative of the residue `a` modulo `m`. -/
 theorem cuspIntegral_twist_mul_pow_zero_infty
     (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (Φ : ZMod m → ℂ)
     (hNL : N * m ∣ L) (hML : m * m ∣ L) (j : ℕ) :
@@ -78,12 +79,9 @@ theorem cuspIntegral_twist_mul_pow_zero_infty
         (Ioi 0) := by
     intro a _
     rw [SlashAction.slash_one, resToImagAxis_smul]
-    have : NeZero (N * m * m) := ⟨by simp [NeZero.ne]⟩
-    obtain ⟨Ψ, hΨ⟩ := CuspForm.exists_twist_eq_vadd (L := N * m * m) f ⟨m, rfl⟩ ⟨N, by ring⟩ a
     have hi : IntegrableOn (resToImagAxis (T a)) (Ioi 0) := by
-      simpa only [T, hΨ] using
-        integrableOn_resToImagAxis_mul_pow (CuspForm.twist Ψ (L := N * m * m) ⟨m, rfl⟩
-          ⟨N, by ring⟩ f) j
+      simpa only [T, Rat.cast_div, Rat.cast_natCast] using
+        integrableOn_resToImagAxis_vadd_mul_pow f ((a.val : ℚ) / m) j
     exact hi.const_mul _
   have hsum := cuspIntegral_sum (g := (1 : GL (Fin 2) ℚ)) Finset.univ hint
   simp only [one_smul] at hsum
@@ -92,9 +90,23 @@ theorem cuspIntegral_twist_mul_pow_zero_infty
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [cuspIntegral_smul]
   congr 1
-  have ht := cuspIntegral_vadd_mul_pow_zero_infty (f : ℍ → ℂ) ((a.val : ℚ) / m) j
-  push_cast at ht
-  exact ht
+  let x : ℚ := (a.val : ℚ) / m
+  have h0 : (upperRightHom x : GL (Fin 2) ℚ) • ((0 : ℚ) : OnePoint ℚ) = (x : OnePoint ℚ) := by
+    simp [OnePoint.smul_some_eq_ite, upperRightHom_apply]
+  have hinf : (upperRightHom x : GL (Fin 2) ℚ) • (∞ : OnePoint ℚ) = ∞ := by
+    simp [OnePoint.smul_infty_eq_ite, upperRightHom_apply]
+  have hshift : (fun z : ℍ ↦ f ((x : ℝ) +ᵥ z) * ((((x : ℝ) +ᵥ z : ℍ) : ℂ) - x) ^ j) =
+      T a := by
+    funext z
+    have hz : (((x : ℝ) +ᵥ z : ℍ) : ℂ) - x = (z : ℂ) := by
+      rw [UpperHalfPlane.coe_vadd]
+      push_cast
+      ring
+    rw [hz]
+    simp only [T, x, Rat.cast_div, Rat.cast_natCast]
+  have ht := cuspIntegral_vadd (fun z ↦ f z * ((z : ℂ) - x) ^ j) x ((0 : ℚ) : OnePoint ℚ) ∞
+  rw [hshift, h0, hinf] at ht
+  simpa only [x, Rat.cast_div, Rat.cast_natCast] using ht
 
 /-! ### Primitive Dirichlet characters -/
 
@@ -102,9 +114,11 @@ theorem cuspIntegral_twist_mul_pow_zero_infty
 a primitive Dirichlet character modulo `m`. The combination
 `∑ₐ χ(a) · 2πi ∫_{i∞}^{a/m} f(z) (z - a/m)ʲ dz` is
 `τ(χ) · j! / (-2πi)ʲ` times the value at
-`j + 1` of the `L`-function of the twist of `f` by `χ⁻¹`, taken at any level `L` admissible for
-the twist. The identity holds for every natural number `j`, not only at critical values. -/
-theorem sum_dirichletCharacter_mul_cuspIntegral_eq_L (hk : 0 < k)
+`j + 1` of the `L`-function of the twist of `f` by `χ⁻¹`, taken at level `L` with
+`N * m ∣ L` and `m * m ∣ L`. The integers `N`, `m` and `L` are positive, and `j` is any
+natural number. In `a/m`, use the least nonnegative representative of the residue `a`
+modulo `m`. The factor `τ(χ)` is the Gauss sum against the standard additive character. -/
+theorem sum_dirichletCharacter_mul_cuspIntegral_eq_L [NeZero L] (hk : 0 < k)
     (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) {χ : DirichletCharacter ℂ m}
     (hχ : χ.IsPrimitive) (hNL : N * m ∣ L) (hML : m * m ∣ L) (j : ℕ) :
     ∑ a : ZMod m, χ a * (2 * π * I) *

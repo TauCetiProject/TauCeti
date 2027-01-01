@@ -529,8 +529,9 @@ theorem iterate_pderiv_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (a : R) :
     simp [Nat.descFactorial_succ]
     ring
 
-/-- For distinct indices `a` and `i`, the `d`-th iterated partial derivative along `Xᵢ` of
-`c X_a^l X_i^r` is `c r(r - 1) ⋯ (r - d + 1) X_a^l X_i^(r - d)`. -/
+/-- Over a commutative semiring, for distinct indices `a` and `i`, the `d`-fold iterated
+partial derivative with respect to `Xᵢ` of `c X_a^l X_i^r` is `c (r)₍d₎ X_a^l X_i^(r - d)`.
+Here `(r)₍d₎` is the natural descending factorial, which vanishes when `d > r`. -/
 theorem iterate_pderiv_C_mul_X_pow_mul_X_pow {a i : σ} (hai : a ≠ i) (c : R) (l r d : ℕ) :
     (pderiv i)^[d] (C c * X a ^ l * X i ^ r : MvPolynomial σ R) =
       C (c * (r.descFactorial d : R)) * X a ^ l * X i ^ (r - d) := by

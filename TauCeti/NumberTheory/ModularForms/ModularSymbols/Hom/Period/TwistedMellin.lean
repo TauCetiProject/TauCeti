@@ -17,10 +17,10 @@ import TauCeti.Data.Nat.Choose.Basic
 
 Let `f` be a cusp form of weight `w + 2` on a finite-index subgroup `Γ` of `SL(2, ℤ)`. For
 `j ≤ w`, the differential functional `λ_{j,x}(P) = (j!/w!) (∂_Y^{w-j} P)(1, -x)`, where
-`Y = X 1`, applied to `ψ_f({b} - {a})\) gives `2πi ∫_a^b f(z) (z - x)^j dz`.
-Summing these values against a primitive Dirichlet character, and using the integral twisted
-Mellin formula of `TauCeti.NumberTheory.ModularForms.Twist.Period`, expresses twisted values of
-`L`-functions through the period symbol.
+`Y = X 1`, applied to `ψ_f({b} - {a})`, gives `2πi ∫_a^b f(z) (z - x)^j dz`.
+For `Γ = Γ₁(N)`, summing these values against a primitive Dirichlet character
+and using `TauCeti.NumberTheory.ModularForms.Twist.Period` expresses twisted
+`L`-values through the period symbol.
 
 ## Main results
 
@@ -45,13 +45,15 @@ open scoped Nat Real MatrixGroups
 
 namespace TauCeti
 
-variable {m : ℕ} [NeZero m] {k : ℤ}
+variable {k : ℤ}
 
 section Symbol
 
-/-- For `j ≤ w`, the differential functional `λ_{j,x}(P) = (j!/w!) (∂_Y^{w-j} P)(1, -x)`,
+/-- For natural exponents `j ≤ w` and a complex shift `x`, the differential functional
+`λ_{j,x}(P) = (j!/w!) (∂_Y^{w-j} P)(1, -x)`,
 with `Y = X 1`, applied to the period symbol `ψ_f({b} - {a})` of a cusp form `f` of weight
-`w + 2` on a finite-index subgroup of `SL(2, ℤ)`, gives `2πi ∫_a^b f(z) (z - x)ʲ dz`. -/
+`w + 2` on a finite-index subgroup of `SL(2, ℤ)`, gives `2πi ∫_a^b f(z) (z - x)ʲ dz`
+for rational cusps `a` and `b`, including infinity. -/
 theorem ModularSymbol.eval_iterate_pderiv_periodSymbol {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
     {w j : ℕ} (hk : k = w + 2)
     (f : CuspForm (Γ.map (mapGL ℝ)) k) (hj : j ≤ w) (x : ℂ) (a b : OnePoint ℚ) :
@@ -90,12 +92,15 @@ theorem ModularSymbol.eval_iterate_pderiv_periodSymbol {Γ : Subgroup SL(2, ℤ)
     have hjl : j < l := by simp only [Finset.mem_range] at hnot; omega
     simp [Nat.descFactorial_eq_zero_iff_lt.mpr (show w - l < w - j by omega)]
 
-/-- **The twisted Mellin formula for the period symbol.** For a primitive Dirichlet character `χ`
-modulo `m` and `j ≤ w`, applying `λ_{j,a/m}(P) = (j!/w!) (∂_Y^{w-j} P)(1, -a/m)` to
-`ψ_f({a/m} - {∞})` and summing against `χ` gives
-`τ(χ) · j! / (-2πi)ʲ · L(f ⊗ χ⁻¹, j + 1)`. -/
+/-- **The twisted Mellin formula for the period symbol.** Let `f` be a cusp form of weight
+`w + 2` on `Γ₁(N)` and `χ` a primitive Dirichlet character modulo `m`. For `j ≤ w`, applying
+`λ_{j,a/m}(P) = (j!/w!) (∂_Y^{w-j} P)(1, -a/m)`, where `Y = X 1`, to `ψ_f({a/m} - {∞})`
+and summing against `χ` gives `τ(χ) · j! / (-2πi)ʲ · L(f ⊗ χ⁻¹, j + 1)`. Here `a/m` uses
+the least nonnegative representative of `a`, and `τ(χ)` is the Gauss sum against the standard
+additive character. The twist is taken at level `L` with `N * m ∣ L` and `m * m ∣ L`,
+where `N`, `m` and `L` are positive. -/
 theorem ModularSymbol.sum_dirichletCharacter_mul_eval_iterate_pderiv_periodSymbol
-    {N L : ℕ} [NeZero N] [NeZero L] {w j : ℕ} (hk : k = w + 2)
+    {N m L : ℕ} [NeZero N] [NeZero m] [NeZero L] {w j : ℕ} (hk : k = w + 2)
     (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)
     {χ : DirichletCharacter ℂ m} (hχ : χ.IsPrimitive) (hNL : N * m ∣ L) (hML : m * m ∣ L)
     (hj : j ≤ w) :

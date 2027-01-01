@@ -57,7 +57,7 @@ cusp form transforms under `SL(2, ℤ)` up to periods.
 * `TauCeti.cuspIntegral_same`, `TauCeti.cuspIntegral_symm`: `∫_a^a = 0` and `∫_b^a = -∫_a^b`.
 * `TauCeti.cuspIntegral_slash`: the substitution `z ↦ γ • z`,
   `∫_a^b (F ∣[2] γ)(z) dz = ∫_{γ • a}^{γ • b} F(z) dz`.
-* `TauCeti.cuspIntegral_vadd_mul_pow_zero_infty`: translation of vertical periods.
+* `TauCeti.cuspIntegral_vadd`: translation by a rational shift between any two cusps.
 * `TauCeti.cuspIntegral_slash_of_det_neg`: the substitution `z ↦ D • z` for `det D < 0`,
   `∫_a^b (F ∣[2] D)(z) dz = -conj (∫_{D • a}^{D • b} F(z) dz)`; for the reflection
   `J = diag(-1, 1)`, `τ ↦ -conj τ`, the cusps `J • a`, `J • b` are `-a`, `-b`.
@@ -375,27 +375,18 @@ section Translation
 
 open Matrix.GeneralLinearGroup (upperRightHom)
 
-/-- **Translation of vertical periods.** For a rational `x`, integrating `F(z + x) zʲ dz` from
-`0` to `i∞` is the same as integrating `F(z) (z - x)ʲ dz` from `x` to `i∞`. -/
-theorem cuspIntegral_vadd_mul_pow_zero_infty (F : ℍ → ℂ) (x : ℚ) (j : ℕ) :
-    cuspIntegral (fun z : ℍ ↦ F ((x : ℝ) +ᵥ z) * (z : ℂ) ^ j)
-        ((0 : ℚ) : OnePoint ℚ) ∞ =
-      cuspIntegral (fun z : ℍ ↦ F z * ((z : ℂ) - x) ^ j) (x : OnePoint ℚ) ∞ := by
-  have hshift : ((fun z : ℍ ↦ F z * ((z : ℂ) - x) ^ j) ∣[(2 : ℤ)]
-        (upperRightHom x : GL (Fin 2) ℚ)) =
-        fun z : ℍ ↦ F ((x : ℝ) +ᵥ z) * (z : ℂ) ^ j := by
+/-- Translating the integrand by a rational shift `x` translates both endpoints `a` and `b`
+of the cusp integral by the action of the upper triangular unipotent matrix for `x`. -/
+theorem cuspIntegral_vadd (G : ℍ → ℂ) (x : ℚ) (a b : OnePoint ℚ) :
+    cuspIntegral (fun z ↦ G ((x : ℝ) +ᵥ z)) a b =
+      cuspIntegral G (upperRightHom x • a) (upperRightHom x • b) := by
+  have hshift : G ∣[(2 : ℤ)] (upperRightHom x : GL (Fin 2) ℚ) =
+      fun z ↦ G ((x : ℝ) +ᵥ z) := by
     funext z
-    rw [ModularForm.rat_slash_upperRightHom_apply, UpperHalfPlane.coe_vadd]
-    push_cast
-    ring_nf
+    exact ModularForm.rat_slash_upperRightHom_apply 2 x G z
   have hdet : 0 < ((upperRightHom x : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ).det := by
     simp [Matrix.det_fin_two]
   rw [← hshift, cuspIntegral_slash _ hdet]
-  have h0 : (upperRightHom x : GL (Fin 2) ℚ) • ((0 : ℚ) : OnePoint ℚ) = (x : OnePoint ℚ) := by
-    simp [OnePoint.smul_some_eq_ite, Matrix.GeneralLinearGroup.upperRightHom_apply]
-  have hinf : (upperRightHom x : GL (Fin 2) ℚ) • (∞ : OnePoint ℚ) = ∞ := by
-    simp [OnePoint.smul_infty_eq_ite, Matrix.GeneralLinearGroup.upperRightHom_apply]
-  rw [h0, hinf]
 
 end Translation
 

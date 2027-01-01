@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 public import TauCeti.NumberTheory.ModularForms.GeodesicIntegral.BetweenCusps
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
 # Periods of cusp forms are values of their `L`-functions
@@ -49,10 +51,11 @@ namespace TauCeti
 variable {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic] {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
   [CuspFormClass F Γ k]
 
-/-- The period integrand of a cusp form of any weight along the imaginary axis is integrable,
-for every exponent. -/
-theorem integrableOn_resToImagAxis_mul_pow {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic]
-    {k : ℤ} {F : Type*} [FunLike F ℍ ℂ] [CuspFormClass F Γ k] (f : F) (j : ℕ) :
+include Γ k in
+/-- For a cusp form `f` of any weight on an arithmetic subgroup, the product of `f` and
+the `j`th power of the argument is integrable on the positive imaginary axis for every
+natural exponent `j`. -/
+theorem integrableOn_resToImagAxis_mul_pow (f : F) (j : ℕ) :
     IntegrableOn (resToImagAxis (fun τ : ℍ ↦ f τ * (τ : ℂ) ^ j)) (Ioi 0) := by
   by_cases hk : 0 < k
   · have h : IntegrableOn
@@ -73,6 +76,22 @@ theorem integrableOn_resToImagAxis_mul_pow {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.
       simp [this]
     rw [hz, resToImagAxis_zero]
     exact integrableOn_zero
+
+open Matrix.GeneralLinearGroup in
+open scoped Pointwise in
+include Γ k in
+/-- For a cusp form `f` of any weight on an arithmetic subgroup, the product of its rational
+translate by `x` and the `j`th power of the argument is integrable on the positive imaginary
+axis for every natural exponent `j`. -/
+theorem integrableOn_resToImagAxis_vadd_mul_pow (f : F) (x : ℚ) (j : ℕ) :
+    IntegrableOn (resToImagAxis (fun z : ℍ ↦ f ((x : ℝ) +ᵥ z) * (z : ℂ) ^ j)) (Ioi 0) := by
+  have : ((ConjAct.toConjAct (upperRightHom (x : ℝ))⁻¹) • Γ).IsArithmetic := by
+    have h := Subgroup.IsArithmetic.conj Γ (upperRightHom x)⁻¹
+    have hmap : map (Rat.castHom ℝ) (upperRightHom x) = upperRightHom (x : ℝ) := by
+      exact map_upperRightHom (Rat.castHom ℝ) x
+    rwa [map_inv, hmap] at h
+  simpa only [CuspForm.coe_translate, ModularForm.slash_upperRightHom_apply] using
+    integrableOn_resToImagAxis_mul_pow (CuspForm.translate f (upperRightHom (x : ℝ))) j
 
 /-- **Periods are completed `L`-values**: the period `∫₀^{i∞} f(τ) τⁿ dτ` of a cusp form `f` of
 positive weight on an arithmetic subgroup is `iⁿ⁺¹ Λ(f, n + 1)`, for Mathlib's completed

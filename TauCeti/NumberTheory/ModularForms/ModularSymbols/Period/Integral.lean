@@ -454,8 +454,9 @@ theorem cuspIntegral_periodIntegrand_add_adjacent [Γ.IsArithmetic] [CuspFormCla
     (fun _ hg ↦ tendsto_periodIntegrand_slash f hk P hg) α β γ
 
 open MvPolynomial in
-/-- **Expansion of a shifted period** of any exponent `j ≤ w`: for a cusp form of weight `w + 2`,
-`∫_α^β f(z) (z - τ)ʲ dz = ∑_{l ≤ j} (j choose l) (-τ)^{j-l} ∫_α^β f(z) zˡ dz`. -/
+/-- **Expansion of a shifted period** of any exponent `j ≤ w`: for a cusp form `f` of weight `w + 2`
+on an arithmetic subgroup, a complex shift `x` and cusps `a` and `b`,
+`∫_a^b f(z) (z - x)ʲ dz = ∑_{l ≤ j} (j choose l) (-x)^{j-l} ∫_a^b f(z) zˡ dz`. -/
 theorem cuspIntegral_mul_sub_pow_of_le [Γ.IsArithmetic] [CuspFormClass F Γ k] {j : ℕ} (f : F)
     (hk : k = w + 2) (hj : j ≤ w) (x : ℂ) (a b : OnePoint ℚ) :
     cuspIntegral (fun z : ℍ ↦ f z * ((z : ℂ) - x) ^ j) a b =
@@ -503,7 +504,6 @@ theorem cuspIntegral_mul_sub_pow [Γ.IsArithmetic] [CuspFormClass F Γ k] (f : F
       ∑ j ∈ Finset.range (w + 1),
         (w.choose j : ℂ) * (-τ) ^ (w - j) * cuspIntegral (fun z ↦ f z * (z : ℂ) ^ j) α β := by
   exact cuspIntegral_mul_sub_pow_of_le f hk le_rfl τ α β
-
 
 end CommSemiring
 
