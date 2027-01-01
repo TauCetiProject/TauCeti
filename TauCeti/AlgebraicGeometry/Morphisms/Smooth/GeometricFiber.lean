@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.ResidueField
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.AlgebraicGeometry.Morphisms.SmoothFiber
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 
 /-!
@@ -42,20 +43,11 @@ whose geometric fibres `X ×_Y Spec κ(y)ᵃˡᵍ` are smooth is smooth. -/
 theorem Smooth.of_forall_smooth_geometricFiber [LocallyOfFinitePresentation f] [Flat f]
     (h : ∀ y : Y, Smooth (pullback.snd f (Y.fromSpecAlgebraicClosure y))) : Smooth f := by
   refine Smooth.of_smooth_fiberToSpecResidueField f fun y ↦ ?_
-  let i : Spec (.of (AlgebraicClosure (Y.residueField y))) ⟶ Spec (Y.residueField y) :=
-    Spec.map (CommRingCat.ofHom (algebraMap (Y.residueField y) _))
-  have Hi : IsPullback (pullback.fst (f.fiberToSpecResidueField y) i)
-      (pullback.snd (f.fiberToSpecResidueField y) i) (f.fiberToSpecResidueField y) i :=
-    .of_hasPullback _ i
-  -- The geometric fibre is the base change of the fibre along the field extension `i`.
-  have H := (Hi.flip.paste_vert (IsPullback.of_hasPullback f (Y.fromSpecResidueField y)).flip).flip
-  rw [show i ≫ Y.fromSpecResidueField y = Y.fromSpecAlgebraicClosure y from
-    (Y.fromSpecAlgebraicClosure_def y).symm] at H
-  have hy := h y
-  have : Smooth (pullback.snd (f.fiberToSpecResidueField y) i) := by
-    rw [← H.isoPullback_hom_snd]
-    infer_instance
-  exact MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact Hi.flip this
+  -- The geometric fibre is the base change of the fibre along a field extension.
+  obtain ⟨_, _, H⟩ := (IsPullback.of_hasPullback f
+    (Y.fromSpecAlgebraicClosure y)).exists_isPullback_fiberToSpecResidueField
+  have hy := MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact H.flip (h y)
+  rwa [Y.fromSpecAlgebraicClosure_apply y (IsLocalRing.closedPoint _)] at hy
 
 /-- A morphism of schemes is smooth exactly when it is flat and locally of finite presentation and
 its geometric fibres are smooth. -/
