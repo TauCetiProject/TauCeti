@@ -22,6 +22,8 @@ import Mathlib.Tactic.Group
   `inv_mul_eq_inv_mul_iff_mul_eq_mul` gives the equivalent `a * d = c * b`.
 * `TauCeti.eq_of_mul_mul_self`: in a semigroup, an `x` with `x * f * x = x` is determined by
   `x * f` and `f * x`; this gives uniqueness of generalized inverses such as antipodes.
+* `TauCeti.eq_of_mul_mul_self_of_commute`: in a semigroup, an element has at most one group
+  inverse, an `x` commuting with `a` with `a * x * a = a` and `x * a * x = x`.
 * `TauCeti.apply_iterate_eq_pow_mul`: a monoid-valued function that scales by `a` along a self-map
   `φ` scales by `a ^ n` along `φ^[n]`.
 * `TauCeti.apply_pow_mul_eq_pow_mul`: if `h (a * x) = b * h x` for all `x`, then
@@ -78,6 +80,19 @@ theorem eq_of_mul_mul_self {M : Type*} [Semigroup M] {f x y : M} (hx : x * f * x
     (hy : y * f * y = y) (hl : x * f = y * f) (hr : f * x = f * y) : x = y :=
   calc x = y * (f * y) := by rw [← hr, ← mul_assoc, ← hl, hx]
     _ = y := by rw [← mul_assoc, hy]
+
+/-- **Uniqueness of the group inverse.** In a semigroup, there is at most one `x` commuting with
+`a` such that `a * x * a = a` and `x * a * x = x`. -/
+@[to_additive /-- In an additive semigroup, there is at most one `x` commuting with `a` such that
+`a + x + a = a` and `x + a + x = x`. -/]
+theorem eq_of_mul_mul_self_of_commute {M : Type*} [Semigroup M] {a x y : M}
+    (hx₁ : a * x * a = a) (hx₂ : x * a * x = x) (hx : Commute a x) (hy₁ : a * y * a = a)
+    (hy₂ : y * a * y = y) (hy : Commute a y) : x = y := by
+  -- both `a * x` and `a * y` equal `(a * y) * (a * x)`
+  have h : a * x = a * y :=
+    calc a * x = a * y * (a * x) := by rw [← mul_assoc, hy₁]
+      _ = a * y := by rw [hy.eq, hx.eq, mul_assoc, ← mul_assoc a x a, hx₁]
+  exact eq_of_mul_mul_self hx₂ hy₂ (by rw [← hx.eq, h, hy.eq]) h
 
 /-- A function that scales by `a` along `φ` scales by `a ^ n` along `φ^[n]`. -/
 @[to_additive /-- A function that shifts by `a` along `φ` shifts by `n • a` along `φ^[n]`. -/]
