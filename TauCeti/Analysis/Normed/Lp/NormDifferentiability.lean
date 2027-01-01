@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Convex.GenericDifferentiability
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -44,9 +43,6 @@ point of Fréchet differentiability.
   spaces.
 * `lp.exists_forall_hasLineDerivAt_norm_one_iff`: for nontrivial inner product spaces, the `ℓ¹` norm
   is Gâteaux differentiable exactly at the points with no zero entry.
-* `lp.isGδ_setOf_forall_apply_ne_zero`, `lp.dense_setOf_forall_apply_ne_zero`: for a countable
-  index set, nontrivial real normed spaces `E i` and `1 ≤ p`, the points of `lp E p` with no zero
-  entry form a dense `G_δ` set.
 * `lp.not_differentiableAt_norm_one`: if infinitely many of the spaces are nontrivial, then the `ℓ¹`
   norm is nowhere Fréchet differentiable.
 
@@ -68,13 +64,6 @@ variable {ι : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
 section NormedSpace
 
 variable [∀ i, NormedSpace ℝ (E i)] {x v : lp E 1}
-
-/-- A second difference of the norm of `E i` is at most that of the norm of the `ℓ¹` sum. -/
-private theorem secondDiff_norm_apply_le (x v : lp E 1) (i : ι) :
-    ‖x i + v i‖ + ‖x i - v i‖ - 2 * ‖x i‖ ≤ ‖x + v‖ + ‖x - v‖ - 2 * ‖x‖ :=
-  le_hasSum (((hasSum_norm_one (x + v)).add (hasSum_norm_one (x - v))).sub
-    ((hasSum_norm_one x).mul_left 2)) i fun _ _ ↦
-      sub_nonneg.2 (TauCeti.two_mul_norm_le_norm_add_norm_of_add_eq (add_add_sub_cancel _ _ _))
 
 /-- If, for every `i`, the norm of `E i` has derivative `f' i` at `x i` along `v i`, then the norm
 of the `ℓ¹` sum has derivative `∑' i, f' i` at `x` along `v`. -/
@@ -166,42 +155,5 @@ theorem exists_forall_hasLineDerivAt_norm_one_iff [∀ i, Nontrivial (E i)] :
         (hasLineDerivAt_norm_one_of_inner fun i hi ↦ (h i hi).elim).lineDifferentiableAt
 
 end InnerProductSpace
-
-section NonzeroEntries
-
-variable {p : ℝ≥0∞} [Fact (1 ≤ p)] [Countable ι]
-
-/-- For a countable index set, the points of `lp E p` with no zero entry form a `G_δ` set. -/
-theorem isGδ_setOf_forall_apply_ne_zero : IsGδ {x : lp E p | ∀ i, x i ≠ 0} := by
-  rw [ofPred_forall]
-  exact .iInter_of_isOpen fun i ↦
-    isOpen_ne_fun (lp.lipschitzWith_one_eval p i).continuous continuous_const
-
-/-- For a countable family of nontrivial real normed spaces `E i`, the points of `lp E p` with no
-zero entry are dense. -/
-theorem dense_setOf_forall_apply_ne_zero [∀ i, NormedSpace ℝ (E i)] [∀ i, Nontrivial (E i)] :
-    Dense {x : lp E p | ∀ i, x i ≠ 0} := by
-  -- Let `w` have no zero entry. For each `i` at most one `x + t • w` vanishes at `i`, so
-  -- `x + t • w` has no zero entry for `t` outside a countable set. Unlike a Baire category
-  -- argument, this does not need the spaces `E i` to be complete.
-  obtain ⟨ε, hε, c, hc, -⟩ := NNReal.exists_pos_sum_of_countable one_ne_zero ι
-  choose w hw using fun i ↦ exists_norm_eq (E i) (ε i).coe_nonneg
-  have hwp : Memℓp w p := by
-    refine Memℓp.of_exponent_ge (memℓp_gen ?_) (Fact.out : 1 ≤ p)
-    simpa [hw] using NNReal.summable_coe.2 hc.summable
-  have hw₀ (i : ι) : w i ≠ 0 := norm_pos_iff.1 (by rw [hw]; exact_mod_cast hε i)
-  intro x
-  have hcount : {t : ℝ | ∃ i, x i + t • w i = 0}.Countable := by
-    rw [ofPred_exists]
-    refine countable_iUnion fun i ↦ Subsingleton.countable fun s hs t ht ↦ ?_
-    exact smul_left_injective ℝ (hw₀ i) (add_left_cancel (hs.trans ht.symm))
-  have hline : Continuous fun t : ℝ ↦ x + t • (⟨w, hwp⟩ : lp E p) := by fun_prop
-  have hmem := hline.range_subset_closure_image_dense (hcount.dense_compl ℝ) (mem_range_self 0)
-  rw [zero_smul, add_zero] at hmem
-  refine closure_mono ?_ hmem
-  rintro _ ⟨t, ht, rfl⟩ i hi
-  exact ht ⟨i, hi⟩
-
-end NonzeroEntries
 
 end lp
