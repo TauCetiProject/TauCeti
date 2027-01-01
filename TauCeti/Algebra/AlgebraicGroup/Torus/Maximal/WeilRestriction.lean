@@ -75,7 +75,9 @@ private theorem isMaximalTorus_conjugate {H : _root_.CommHopfAlgCat.{u} L} [Alge
       (CommHopfAlgCat.conjugateMap_surjective τ (CommHopfAlgCat.mkQuotient_surjective H T)) =
         CommHopfAlgCat.baseChangeHopfIdeal (K := Ω) T := by
     ext x
-    exact (mem_kerOfSurjective _ _).trans (CommHopfAlgCat.mem_baseChangeHopfIdeal_iff T x).symm
+    rw [mem_kerOfSurjective, CommHopfAlgCat.hom_conjugateMap]
+    -- `conjugate τ H` is by definition `baseChange H`, for the algebra structure given by `τ`.
+    exact (CommHopfAlgCat.mem_baseChangeHopfIdeal_iff T x).symm
   exact hker ▸ h
 
 omit [Algebra.IsSeparable K L] in
@@ -87,16 +89,18 @@ private theorem baseChangeHopfIdeal_weilRestriction (H : _root_.CommHopfAlgCat.{
       kerOfSurjective (CommHopfAlgCat.baseChangeMap (K := Ω) (_root_.CommHopfAlgCat.ofHom
         (Algebra.WeilRestriction.mapBialgHom K L (CommHopfAlgCat.mkQuotient H T).hom))).hom
         (CommHopfAlgCat.baseChangeMap_surjective _
-          (CommHopfAlgCat.mapBialgHom_mkQuotient_surjective K T)) := by
-  rw [weilRestriction_eq_kerOfSurjective K T
-    (CommHopfAlgCat.mapBialgHom_mkQuotient_surjective K T),
+          (Algebra.WeilRestriction.mapBialgHom_surjective
+            (CommHopfAlgCat.mkQuotient_surjective H T))) := by
+  rw [weilRestriction_eq_kerOfSurjective K T,
     CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective]
   ext x
   rw [mem_kerOfSurjective, CommHopfAlgCat.hom_baseChangeMap]
   exact mem_kerOfSurjective _ _
 
-/-- **The Weil restriction of a maximal torus is a maximal torus**, over every extension of the base
-field. -/
+/-- **The Weil restriction of a maximal torus is a maximal torus.** If a closed subgroup `T` of `G`
+is a maximal torus over an algebraic closure of `L`, then `Res_{L/K} T` is a maximal torus of
+`Res_{L/K} G` over every extension `Ω` of `K`. It is not enough that `T` is a maximal torus over
+`L`. -/
 theorem IsMaximalTorus.baseChange_weilRestriction {H : _root_.CommHopfAlgCat.{u} L}
     [Algebra.FiniteType L H] {T : HopfIdeal L H} (hT : IsMaximalTorus (AlgebraicClosure L)
       (CommHopfAlgCat.baseChange (K := AlgebraicClosure L) H)
@@ -108,12 +112,13 @@ theorem IsMaximalTorus.baseChange_weilRestriction {H : _root_.CommHopfAlgCat.{u}
   refine .of_baseChange_of_isAlgebraic (L := AlgebraicClosure Ω)
     ((isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (AlgebraicClosure Ω)).mpr ?_)
   have := Algebra.IsFiniteSplit.finite_algHom K (AlgebraicClosure Ω) L
-  have hp := CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection K L
+  have := CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection K L
     (AlgebraicClosure Ω) H
-  have hq := CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection K L
+  have := CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection K L
     (AlgebraicClosure Ω) (CommHopfAlgCat.quotient H T)
   rw [baseChangeHopfIdeal_weilRestriction]
-  exact isMaximalTorus_kerOfSurjective_of_isIso _ _ _ _
+  exact isMaximalTorus_kerOfSurjective_of_forall_factor
+    (ConcreteCategory.bijective_of_isIso _).2 (ConcreteCategory.bijective_of_isIso _).1 _ _
     (CommHopfAlgCat.conjugateProjection_naturality K L (AlgebraicClosure Ω) _)
     (isMaximalTorus_conjugate hT)
 

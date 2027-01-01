@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.WeilRestriction
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Product
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Product
 import TauCeti.Algebra.AlgebraicGroup.WeilRestriction.Splitting
 
 /-!
@@ -87,6 +88,19 @@ theorem weilRestrictionCharacterEquiv_apply (x : Field.absoluteGaloisGroup K ⧸
         (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU (CommHopfAlgCat.quotient H T) s x) :=
   (rfl)
 
+/-- The family of characters of `T` attached to a character `χ` of `Res_{L/K} T` is the one given by
+`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv`, after the pullback along the isomorphism of
+`Res_{L/K} T` with the closed subgroup of `Res_{L/K} G`. -/
+theorem weilRestrictionCharacterEquiv_symm_apply
+    (χ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient
+      (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K))) :
+    (weilRestrictionCharacterEquiv σ hU T s).symm χ =
+      (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU (CommHopfAlgCat.quotient H T) s).symm
+        (CommHopfAlgCat.additiveCharacterMap
+          (CommHopfAlgCat.quotientWeilRestrictionIso K H T).hom χ) := by
+  rw [weilRestrictionCharacterEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    CommHopfAlgCat.additiveCharacterLinearEquiv_symm_apply, Iso.symm_inv]
+
 /-- **The characters of `Res_{L/K} T` are the Galois module induced from the characters of `T`.**
 See `TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul`. -/
 theorem weilRestrictionCharacterEquiv_symm_smul (γ : Field.absoluteGaloisGroup K)
@@ -96,9 +110,7 @@ theorem weilRestrictionCharacterEquiv_symm_smul (γ : Field.absoluteGaloisGroup 
     (weilRestrictionCharacterEquiv σ hU T s).symm (γ • χ) t =
       (absoluteGaloisGroupExtendEquiv K L σ hU).symm ((U.monomialHom s γ).left t) •
         (weilRestrictionCharacterEquiv σ hU T s).symm χ (γ⁻¹ • t) := by
-  rw [weilRestrictionCharacterEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, CommHopfAlgCat.additiveCharacterLinearEquiv_symm_apply,
-    CommHopfAlgCat.additiveCharacterLinearEquiv_symm_apply,
+  rw [weilRestrictionCharacterEquiv_symm_apply, weilRestrictionCharacterEquiv_symm_apply,
     CommHopfAlgCat.additiveCharacterMap_smul,
     CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul]
 
@@ -123,11 +135,6 @@ injective. -/
 private theorem factorCharacter_injective [Algebra.IsSeparable K L]
     {H : _root_.CommHopfAlgCat.{u} L} (T : HopfIdeal L H)
     (τ : L →ₐ[K] AlgebraicClosure K) : Function.Injective (factorCharacter K T τ) := by
-  let _ := (τ : L →+* AlgebraicClosure K).toAlgebra
-  have : IsScalarTower K L (AlgebraicClosure K) := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
-  have hp : Function.Injective (CommHopfAlgCat.conjugateProjection K L (AlgebraicClosure K)
-      (CommHopfAlgCat.quotient H T) τ).hom :=
-    Function.LeftInverse.injective Algebra.WeilRestriction.factorInclusion_factorProjection
   have hi : Function.Injective (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure K)
       (CommHopfAlgCat.quotientWeilRestrictionIso K H T).inv).hom :=
     CommHopfAlgCat.baseChangeMap_injective _
@@ -135,7 +142,7 @@ private theorem factorCharacter_injective [Algebra.IsSeparable K L]
   intro χ ψ h
   have h' := congrArg GroupLike.val h
   rw [factorCharacter, BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike] at h'
-  exact GroupLike.val_injective (hp (hi h'))
+  exact GroupLike.val_injective (CommHopfAlgCat.conjugateProjection_injective K L _ _ τ (hi h'))
 
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} L} {T : HopfIdeal L H.obj}
   (hT : torusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.quotient H T))
@@ -161,6 +168,8 @@ private noncomputable def factorRestriction (τ : L →ₐ[K] AlgebraicClosure K
       (GroupLike (AlgebraicClosure K)
         (CommHopfAlgCat.conjugate τ (CommHopfAlgCat.quotient H.obj T))) :=
   letI := (τ : L →+* AlgebraicClosure K).toAlgebra
+  -- `conjugate τ H` is by definition `baseChange H`, for the algebra structure given by `τ`. The
+  -- same identification is used for `T`, here and below.
   (CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction (span_groupLike_conjugate hT τ)
 
 omit [FiniteDimensional K L] in
@@ -194,7 +203,7 @@ private theorem characterRestriction_comp_conjugateProjection [Algebra.IsSeparab
       CommHopfAlgCat.mapBialgHom_mkQuotient_comp_quotientWeilRestrictionIso_inv]
   have h' := congrArg _root_.CommHopfAlgCat.Hom.hom h
   rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.hom_baseChangeMap] at h'
+    CommHopfAlgCat.hom_baseChangeMap, CommHopfAlgCat.hom_conjugateMap] at h'
   exact h'
 
 /-- The characters of `T` over the algebraic closure of `L`, as characters of the conjugate `T_τ`,
@@ -254,7 +263,9 @@ private theorem val_factorCharacter_conjugateCharacter
   have : IsScalarTower L (AlgebraicClosure L) (AlgebraicClosure K) := .of_algebraMap_eq' rfl
   have : IsScalarTower K L (AlgebraicClosure K) := .of_algebraMap_eq fun x ↦
     ((φ.comp (IsScalarTower.toAlgHom K L (AlgebraicClosure L))).commutes x).symm
-  rw [factorCharacter, BialgHom.val_mapGroupLike]
+  rw [factorCharacter, BialgHom.val_mapGroupLike, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply, CommHopfAlgCat.hom_conjugateProjection]
+  -- The underlying element of `conjugateCharacter` is given by `groupLikeScalarTowerEquiv`.
   refine congrArg _ ((congrArg _ (val_groupLikeScalarTowerEquiv _ χ)).trans ?_)
   exact Algebra.WeilRestriction.factorProjection_map
     (IsScalarTower.toAlgHom L (AlgebraicClosure L) (AlgebraicClosure K)) χ.val

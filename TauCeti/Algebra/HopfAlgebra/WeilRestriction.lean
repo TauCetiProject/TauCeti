@@ -76,6 +76,8 @@ compatible with `B → S`, compatibly with rational diagonals, morphisms, value 
 * `TauCeti.Algebra.WeilRestriction.mapBialgHom` and
   `TauCeti.Algebra.WeilRestriction.pointsMulEquiv_mapDomain_mapBialgHom`: the bialgebra map of
   Weil restrictions induced by a bialgebra map, and its effect on points.
+* `TauCeti.Algebra.WeilRestriction.mapBialgHom_surjective`: the Weil restriction preserves closed
+  immersions of affine group schemes.
 * `TauCeti.Algebra.WeilRestriction.universalPointBialgHom`: the universal point
   `H → B ⊗[A] WeilRestriction A B H` as a bialgebra map over `B`, the coordinate map of the
   homomorphism `(Res_{B/A} G)_B → G`, which sends the base change `B ⊗[A] g` of a point
@@ -357,6 +359,12 @@ theorem mapBialgHom_toAlgHom (φ : H₁ →ₐc[B] H₂) :
 @[simp]
 theorem mapBialgHom_apply (φ : H₁ →ₐc[B] H₂) (x : WeilRestriction A B H₁) :
     mapBialgHom A B φ x = map A B (φ : H₁ →ₐ[B] H₂) x := (rfl)
+
+/-- **The Weil restriction of affine group schemes preserves closed immersions**: if `φ` is
+surjective, then so is `WeilRestriction.mapBialgHom φ`. -/
+theorem mapBialgHom_surjective {φ : H₁ →ₐc[B] H₂} (hφ : Function.Surjective φ) :
+    Function.Surjective (mapBialgHom A B φ) :=
+  map_surjective (φ := (φ : H₁ →ₐ[B] H₂)) hφ
 
 /-- The identity bialgebra map induces the identity of the Weil restriction. -/
 @[simp]

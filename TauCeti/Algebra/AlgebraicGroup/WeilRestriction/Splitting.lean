@@ -43,8 +43,11 @@ in terms of `PiTensorProduct`, is `TauCeti.Algebra.WeilRestriction.baseChangeSpl
 
 * `TauCeti.CommHopfAlgCat.conjugateProjection_naturality`: the projections to the conjugates are
   natural in the group.
+* `TauCeti.CommHopfAlgCat.conjugateProjection_injective`: their coordinate maps are injective.
 * `TauCeti.CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection`: together they are an
   isomorphism.
+* `TauCeti.CommHopfAlgCat.includeFactor_comp_baseChangeWeilRestrictionIso_inv`: the components of
+  the splitting are the projections to the conjugates.
 * `TauCeti.CommHopfAlgCat.baseChangeWeilRestrictionIso_inv_includeFactor_conjugateInclude`: the
   projections to the conjugates in terms of the universal point.
 * `iteratedTensorProductPointsMulEquiv_mapDomain_baseChangeWeilRestrictionIso_inv`, in the same
@@ -117,10 +120,17 @@ theorem conjugate_algHom_ext {τ : B →ₐ[K] Ω} {H : _root_.CommHopfAlgCat.{v
 
 /-- The homomorphism of conjugates along `τ` given by a homomorphism of affine groups over `B`: its
 base change along `τ`. -/
-@[expose] noncomputable def conjugateMap (τ : B →ₐ[K] Ω) {H H' : _root_.CommHopfAlgCat.{v} B}
+noncomputable def conjugateMap (τ : B →ₐ[K] Ω) {H H' : _root_.CommHopfAlgCat.{v} B}
     (f : H ⟶ H') : conjugate τ H ⟶ conjugate τ H' :=
   letI := (τ : B →+* Ω).toAlgebra
   baseChangeMap (K := Ω) f
+
+/-- The homomorphism of conjugates along `τ` is the base change `id ⊗ f`, where `Ω` is a `B`-algebra
+through `τ`. -/
+theorem hom_conjugateMap (τ : B →ₐ[K] Ω) {H H' : _root_.CommHopfAlgCat.{v} B} (f : H ⟶ H') :
+    letI := (τ : B →+* Ω).toAlgebra
+    (conjugateMap τ f).hom = Bialgebra.TensorProduct.map (.id Ω Ω) f.hom :=
+  (rfl)
 
 /-- The map of conjugates extends the map of coordinate algebras over `B`. -/
 @[simp]
@@ -138,7 +148,7 @@ theorem conjugateMap_id (τ : B →ₐ[K] Ω) (H : _root_.CommHopfAlgCat.{v} B) 
   baseChangeMap_id H
 
 /-- The map of conjugates given by a composite is the composite. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem conjugateMap_comp (τ : B →ₐ[K] Ω) {H H' H'' : _root_.CommHopfAlgCat.{v} B} (f : H ⟶ H')
     (g : H' ⟶ H'') : conjugateMap τ (f ≫ g) = conjugateMap τ f ≫ conjugateMap τ g :=
   letI := (τ : B →+* Ω).toAlgebra
@@ -153,17 +163,28 @@ theorem conjugateMap_surjective (τ : B →ₐ[K] Ω) {H H' : _root_.CommHopfAlg
 end Conjugate
 
 variable (K : Type u) (B : Type w) (Ω : Type u) [CommRing K] [CommRing B]
-  [Algebra K B] [Module.Finite K B] [Module.Projective K B] [Field Ω] [Algebra K Ω]
-  (H : _root_.CommHopfAlgCat.{u} B)
+  [Algebra K B] [Module.Finite K B] [Module.Projective K B] (H : _root_.CommHopfAlgCat.{u} B)
+
+section Projection
+
+variable [CommRing Ω] [Algebra K Ω]
 
 /-- The coordinate map of the projection `(Res_{B/K} G)_Ω → G_τ` to the conjugate of `G` along `τ`:
 the base change along `τ` of the universal point of the Weil restriction. This is
 `Algebra.WeilRestriction.factorProjection`, where `Ω` is a `B`-algebra through `τ`. -/
-@[expose] noncomputable def conjugateProjection (τ : B →ₐ[K] Ω) :
+noncomputable def conjugateProjection (τ : B →ₐ[K] Ω) :
     conjugate τ H ⟶ baseChange (K := Ω) (.of K (Algebra.WeilRestriction K B H)) :=
   letI := (τ : B →+* Ω).toAlgebra
   haveI : IsScalarTower K B Ω := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
   _root_.CommHopfAlgCat.ofHom (Algebra.WeilRestriction.factorProjection K B H Ω)
+
+/-- The projection to the conjugate along `τ` is `Algebra.WeilRestriction.factorProjection`, where
+`Ω` is a `B`-algebra through `τ`. -/
+theorem hom_conjugateProjection (τ : B →ₐ[K] Ω) :
+    letI := (τ : B →+* Ω).toAlgebra
+    haveI : IsScalarTower K B Ω := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+    (conjugateProjection K B Ω H τ).hom = Algebra.WeilRestriction.factorProjection K B H Ω :=
+  (rfl)
 
 /-- The projection to the conjugate `G_τ` sends a function `h` on `G` to the image of its value
 `universalPoint K B H h` under `τ`. -/
@@ -173,6 +194,7 @@ theorem conjugateProjection_conjugateInclude (τ : B →ₐ[K] Ω) (h : H) :
       Algebra.TensorProduct.map τ (.id K _) (Algebra.WeilRestriction.universalPoint K B H h) := by
   let _ := (τ : B →+* Ω).toAlgebra
   have : IsScalarTower K B Ω := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  rw [hom_conjugateProjection, conjugateInclude_apply]
   exact Algebra.WeilRestriction.factorProjection_one_tmul h
 
 variable {H} in
@@ -200,22 +222,28 @@ theorem conjugateProjection_naturality {H' : _root_.CommHopfAlgCat.{u} B} (f : H
   rw [conjugateProjection_conjugateInclude] at hr
   exact hl.trans hr.symm
 
-variable [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)]
+end Projection
 
-/-- The product of the projections of `(Res_{B/K} G)_Ω` to the conjugates of `G`. -/
-private noncomputable def splittingHom :
-    haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
-    iteratedTensorProduct Ω (fun τ : B →ₐ[K] Ω ↦ conjugate τ H) ⟶
-      baseChange (K := Ω) (.of K (Algebra.WeilRestriction K B H)) :=
-  haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
-  iteratedTensorProductDesc Ω _ (conjugateProjection K B Ω H)
+section Splitting
 
-private theorem iteratedTensorProductPointsMulEquiv_mapDomain_splittingHom {T : Type v}
+variable [Field Ω] [Algebra K Ω] [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)]
+
+/-- The coordinate map of the projection to a conjugate is injective. In fact the projection has a
+section, `Algebra.WeilRestriction.factorInclusion`. -/
+theorem conjugateProjection_injective (τ : B →ₐ[K] Ω) :
+    Function.Injective (conjugateProjection K B Ω H τ).hom := by
+  let _ := (τ : B →+* Ω).toAlgebra
+  have : IsScalarTower K B Ω := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  rw [hom_conjugateProjection]
+  exact Function.LeftInverse.injective Algebra.WeilRestriction.factorInclusion_factorProjection
+
+private theorem iteratedTensorProductPointsMulEquiv_mapDomain_conjugateProjection {T : Type v}
     [CommRing T] [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
     (p : WithConv (Ω ⊗[K] Algebra.WeilRestriction K B H →ₐ[Ω] T)) (τ : B →ₐ[K] Ω) (h : H) :
     haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
     (iteratedTensorProductPointsMulEquiv Ω (.of Ω T) (fun τ : B →ₐ[K] Ω ↦ conjugate τ H)
-        (BialgHom.mapDomain (splittingHom K B Ω H).hom p) τ).ofConv (conjugateInclude τ H h) =
+        (BialgHom.mapDomain (iteratedTensorProductDesc Ω _ (conjugateProjection K B Ω H)).hom p)
+          τ).ofConv (conjugateInclude τ H h) =
       (Algebra.IsFiniteSplit.algHomTensorProductEquivPi K Ω B H T
         (Algebra.WeilRestriction.homEquiv K B H T
           ((p.ofConv.restrictScalars K).comp Algebra.TensorProduct.includeRight)) τ : H →+* T)
@@ -233,14 +261,16 @@ private theorem iteratedTensorProductPointsMulEquiv_mapDomain_splittingHom {T : 
   | tmul b r =>
     simpa [TensorProduct.smul_tmul', Algebra.smul_def] using map_smul p.ofConv (τ b) (1 ⊗ₜ r)
 
-private theorem bijective_mapDomain_splittingHom (A : CommAlgCat.{u} Ω) :
-    Function.Bijective (BialgHom.mapDomain (A := A) (splittingHom K B Ω H).hom) := by
+private theorem bijective_mapDomain_iteratedTensorProductDesc (A : CommAlgCat.{u} Ω) :
+    haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
+    Function.Bijective (BialgHom.mapDomain (A := A)
+      (iteratedTensorProductDesc Ω _ (conjugateProjection K B Ω H)).hom) := by
   have := Algebra.IsFiniteSplit.finite_algHom K Ω B
   let e := iteratedTensorProductPointsMulEquiv Ω A (fun τ : B →ₐ[K] Ω ↦ conjugate τ H)
   refine (e.bijective.of_comp_iff' _).mp ?_
   let _ : Algebra K A := Algebra.compHom A (algebraMap K Ω)
   have : IsScalarTower K Ω A := .of_algebraMap_eq' rfl
-  have he := iteratedTensorProductPointsMulEquiv_mapDomain_splittingHom K B Ω H (T := A)
+  have he := iteratedTensorProductPointsMulEquiv_mapDomain_conjugateProjection K B Ω H (T := A)
   let E := Algebra.IsFiniteSplit.algHomTensorProductEquivPi K Ω B H A
   refine ⟨fun p q hpq ↦ ?_, fun g ↦ ?_⟩
   · -- A point of the extended Weil restriction is determined by its restriction to the Weil
@@ -264,18 +294,16 @@ private theorem bijective_mapDomain_splittingHom (A : CommAlgCat.{u} Ω) :
     rw [ofConv_toConv, hr, Equiv.apply_symm_apply]
     exact congrArg (fun c ↦ (c τ : H →+* A) h) (E.apply_symm_apply c)
 
-private theorem isIso_splittingHom : IsIso (splittingHom K B Ω H) :=
-  isIso_of_bijective_points _ fun A _ _ ↦ by
-    simpa only [← BialgHom.mapDomain_apply] using
-      bijective_mapDomain_splittingHom K B Ω H (.of Ω A)
-
 /-- **Over a splitting field `Ω` the group `Res_{B/K} G` is the product of the conjugates of `G`**,
 through the projections `conjugateProjection`: the map of coordinate algebras that they define on
 the tensor product of the coordinate algebras of the conjugates is an isomorphism. -/
 theorem isIso_iteratedTensorProductDesc_conjugateProjection :
     haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
     IsIso (iteratedTensorProductDesc Ω _ (conjugateProjection K B Ω H)) :=
-  isIso_splittingHom K B Ω H
+  haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
+  isIso_of_bijective_points _ fun A _ _ ↦ by
+    simpa only [← BialgHom.mapDomain_apply] using
+      bijective_mapDomain_iteratedTensorProductDesc K B Ω H (.of Ω A)
 
 /-- **The splitting of a Weil restriction.** If `Ω ⊗[K] B` is a finite product of copies of the
 field `Ω`, then the Weil restriction `Res_{B/K} G` of an affine group `G` over `B` becomes over `Ω`
@@ -284,8 +312,18 @@ noncomputable def baseChangeWeilRestrictionIso :
     haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
     baseChange (K := Ω) (.of K (Algebra.WeilRestriction K B H)) ≅
       iteratedTensorProduct Ω (fun τ : B →ₐ[K] Ω ↦ conjugate τ H) :=
-  haveI := isIso_splittingHom K B Ω H
-  (asIso (splittingHom K B Ω H)).symm
+  haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
+  haveI := isIso_iteratedTensorProductDesc_conjugateProjection K B Ω H
+  (asIso (iteratedTensorProductDesc Ω _ (conjugateProjection K B Ω H))).symm
+
+/-- The component of the splitting at `τ` is the projection to the conjugate along `τ`. -/
+@[reassoc (attr := simp)]
+theorem includeFactor_comp_baseChangeWeilRestrictionIso_inv (τ : B →ₐ[K] Ω) :
+    haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
+    includeFactor Ω (fun τ : B →ₐ[K] Ω ↦ conjugate τ H) τ ≫
+      (baseChangeWeilRestrictionIso K B Ω H).inv = conjugateProjection K B Ω H τ :=
+  haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
+  CommHopfAlgCat.includeFactor_iteratedTensorProductDesc Ω _ (conjugateProjection K B Ω H) τ
 
 /-- The projection of `(Res_{B/K} G)_Ω` to the conjugate `G_τ` sends a function `h` on `G` to the
 image of its value `universalPoint K B H h` under `τ`. -/
@@ -297,9 +335,8 @@ theorem baseChangeWeilRestrictionIso_inv_includeFactor_conjugateInclude (τ : B 
       Algebra.TensorProduct.map τ (.id K _)
         (Algebra.WeilRestriction.universalPoint K B H h) := by
   have := Algebra.IsFiniteSplit.finite_algHom K Ω B
-  rw [← conjugateProjection_conjugateInclude]
-  exact congr($(CommHopfAlgCat.includeFactor_iteratedTensorProductDesc Ω _
-    (conjugateProjection K B Ω H) τ).hom _)
+  rw [← _root_.CommHopfAlgCat.comp_apply, includeFactor_comp_baseChangeWeilRestrictionIso_inv,
+    conjugateProjection_conjugateInclude]
 
 /-- **The splitting on points.** Let `T` be an algebra over `Ω`. A `T`-valued point `p` of
 `Res_{B/K} G` is a map `H → B ⊗[K] T`. The component of `p` at `τ` is the composite of this map
@@ -315,6 +352,8 @@ theorem iteratedTensorProductPointsMulEquiv_mapDomain_baseChangeWeilRestrictionI
       (Algebra.IsFiniteSplit.algHomTensorProductEquivPi K Ω B H T
         (Algebra.WeilRestriction.homEquiv K B H T
           ((p.ofConv.restrictScalars K).comp Algebra.TensorProduct.includeRight)) τ : H →+* T) h :=
-  iteratedTensorProductPointsMulEquiv_mapDomain_splittingHom K B Ω H p τ h
+  iteratedTensorProductPointsMulEquiv_mapDomain_conjugateProjection K B Ω H p τ h
+
+end Splitting
 
 end TauCeti.CommHopfAlgCat

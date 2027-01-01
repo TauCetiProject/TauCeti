@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.Algebra.Bialgebra.Equiv
 
 /-!
 # Products of tori
@@ -62,20 +63,13 @@ theorem torusCommHopfAlgProperty.tensorProduct (k : Type u) [Field k]
 theorem torusCommHopfAlgProperty.iteratedTensorProduct {k : Type u} [Field k] {ι : Type*} [Finite ι]
     {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k} (hH : ∀ i, torusCommHopfAlgProperty k (H i)) :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) := by
-  have hbase (X : CommHopfAlgCat.{u} k) (e : X ≃ₐ[k] k) :
-      ∃ h, torusCommHopfAlgProperty k ⟨X, h⟩ := by
-    -- Every element of `X` is a scalar, so the counit is the given isomorphism.
-    have he : ⇑(Bialgebra.counitBialgHom k X) = e := funext fun x ↦ by
-      obtain ⟨c, rfl⟩ : ∃ c, algebraMap k X c = x := ⟨e x, e.injective (e.commutes _)⟩
-      rw [e.commutes, Bialgebra.counitBialgHom_apply, Bialgebra.counit_algebraMap,
-        Algebra.algebraMap_self_apply]
-    have hb : Function.Bijective (Bialgebra.counitBialgHom k X) := he ▸ e.bijective
-    exact ⟨(finiteTypeCommHopfAlgProperty_iff X).2 (.equiv inferInstance e.symm),
-      (torusCommHopfAlgProperty k).prop_of_iso
-        (ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk (.ofBijective _ hb)).symm)
-        (splitTorusCommHopfAlgProperty_trivial k).torus⟩
   obtain ⟨h, hP⟩ := CommHopfAlgCat.iteratedTensorProduct_induction k (fun i ↦ (H i).obj)
-    (P := fun X ↦ ∃ h, torusCommHopfAlgProperty k ⟨X, h⟩) hbase
+    (P := fun X ↦ ∃ h, torusCommHopfAlgProperty k ⟨X, h⟩)
+    (fun X e ↦ ⟨(finiteTypeCommHopfAlgProperty_iff X).2 (.equiv inferInstance e.symm),
+      (torusCommHopfAlgProperty k).prop_of_iso
+        (ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk <|
+          Bialgebra.counitBialgEquivOfSurjective fun x ↦ ⟨e x, e.injective (e.commutes _)⟩).symm)
+        (splitTorusCommHopfAlgProperty_trivial k).torus⟩)
     (fun X Y ⟨hX, hPX⟩ ⟨hY, hPY⟩ ↦ ⟨_, tensorProduct k ⟨X, hX⟩ ⟨Y, hY⟩ hPX hPY⟩)
     fun i ↦ ⟨(H i).property, hH i⟩
   rwa [show FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H = ⟨_, h⟩ from

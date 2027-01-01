@@ -38,28 +38,21 @@ namespace TauCeti
 variable (K : Type u) {B : Type w} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite K B]
   [Module.Projective K B]
 
-/-- The coordinate map of `Res_{B/K} T → Res_{B/K} G`, for a closed subgroup `T` of `G`, is
-surjective. -/
-theorem _root_.CommHopfAlgCat.mapBialgHom_mkQuotient_surjective {H : _root_.CommHopfAlgCat.{v} B}
-    (I : HopfIdeal B H) : Function.Surjective
-      (Algebra.WeilRestriction.mapBialgHom K B (CommHopfAlgCat.mkQuotient H I).hom) :=
-  fun x ↦ (Algebra.WeilRestriction.map_surjective (A := K)
-    (φ := (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom)
-    (CommHopfAlgCat.mkQuotient_surjective H I) x).imp fun y hy ↦
-      (Algebra.WeilRestriction.mapBialgHom_apply _ y).trans hy
-
 /-- **The Weil restriction of a closed subgroup**: the Hopf ideal of `Res_{B/K} T` in
 `Res_{B/K} G`, for the closed subgroup `T` of `G` cut out by `I`. -/
 noncomputable def HopfIdeal.weilRestriction {H : _root_.CommHopfAlgCat.{v} B}
     (I : HopfIdeal B H) : HopfIdeal K (Algebra.WeilRestriction K B H) :=
-  .kerOfSurjective _ (CommHopfAlgCat.mapBialgHom_mkQuotient_surjective K I)
+  .kerOfSurjective _
+    (Algebra.WeilRestriction.mapBialgHom_surjective (CommHopfAlgCat.mkQuotient_surjective H I))
 
 /-- The ideal of `Res_{B/K} T` is the kernel of the restriction of functions from `Res_{B/K} G` to
 `Res_{B/K} T`. -/
 theorem HopfIdeal.weilRestriction_eq_kerOfSurjective {H : _root_.CommHopfAlgCat.{v} B}
-    (I : HopfIdeal B H) (h : Function.Surjective
-      (Algebra.WeilRestriction.mapBialgHom K B (CommHopfAlgCat.mkQuotient H I).hom)) :
-    I.weilRestriction K = .kerOfSurjective _ h :=
+    (I : HopfIdeal B H) :
+    I.weilRestriction K =
+      .kerOfSurjective (Algebra.WeilRestriction.mapBialgHom K B (CommHopfAlgCat.mkQuotient H I).hom)
+        (Algebra.WeilRestriction.mapBialgHom_surjective
+          (CommHopfAlgCat.mkQuotient_surjective H I)) :=
   (rfl)
 
 /-- A function on `Res_{B/K} G` lies in the ideal of `Res_{B/K} T` exactly when its restriction to
@@ -87,7 +80,7 @@ noncomputable def quotientWeilRestrictionIso :
   Hom.quotientKerOfSurjectiveIso
     (ofHom
       (TauCeti.Algebra.WeilRestriction.mapBialgHom K B (mkQuotient H I).hom))
-    (CommHopfAlgCat.mapBialgHom_mkQuotient_surjective K I)
+    (TauCeti.Algebra.WeilRestriction.mapBialgHom_surjective (mkQuotient_surjective H I))
 
 /-- The identification of the quotient with the coordinate Hopf algebra of `Res_{B/K} T` is
 compatible with the maps from the coordinate Hopf algebra of `Res_{B/K} G`. -/
@@ -101,7 +94,7 @@ theorem mkQuotient_comp_quotientWeilRestrictionIso_hom :
 
 /-- The inverse of the identification is compatible with the maps from the coordinate Hopf algebra
 of `Res_{B/K} G`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem mapBialgHom_mkQuotient_comp_quotientWeilRestrictionIso_inv :
     ofHom
         (TauCeti.Algebra.WeilRestriction.mapBialgHom K B (mkQuotient H I).hom) ≫

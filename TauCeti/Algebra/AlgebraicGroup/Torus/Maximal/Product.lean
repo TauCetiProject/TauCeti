@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.Torus.Product
 
@@ -22,8 +22,8 @@ of the base field, such as Weil restrictions.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.isMaximalTorus_kerOfSurjective_of_isIso`: a product of maximal tori is a
-  maximal torus.
+* `TauCeti.HopfIdeal.isMaximalTorus_kerOfSurjective_of_forall_factor`: a product of maximal tori is
+  a maximal torus.
 
 ## References
 
@@ -38,22 +38,35 @@ namespace TauCeti.HopfIdeal
 
 universe u
 
-/-- **A product of maximal tori is a maximal torus.** Let `G` be the product of the groups `G i`,
-and `T` the product of the groups `T i`, through projections with coordinate maps `p i` and `q i`.
-Let `T → G` be a homomorphism with surjective coordinate map `f` that is the product of the
-homomorphisms `T i → G i` with coordinate maps `g i`. If every `T i` is a maximal torus of `G i`,
-then `T` is a maximal torus of `G`. -/
-theorem isMaximalTorus_kerOfSurjective_of_isIso {k : Type u} [Field k] {ι : Type*} [Finite ι]
-    {H A : ι → _root_.CommHopfAlgCat.{u} k} {G S : _root_.CommHopfAlgCat.{u} k}
+/-- **A product of maximal tori is a maximal torus.** Let `T → G` be a homomorphism with surjective
+coordinate map `f`, and let `G → G i` and `T → T i` be homomorphisms with coordinate maps `p i` and
+`q i` that are compatible with homomorphisms `T i → G i` with coordinate maps `g i`. If `G` is the
+product of the `G i`, and `T` the product of the `T i`, and if every `T i` is a maximal torus of
+`G i`, then `T` is a maximal torus of `G`. It is enough that `G → ∏ i, G i` is a closed immersion
+and that the coordinate map of `T → ∏ i, T i` is injective. -/
+theorem isMaximalTorus_kerOfSurjective_of_forall_factor {k : Type u} [Field k] {ι : Type*}
+    [Finite ι] {H A : ι → _root_.CommHopfAlgCat.{u} k} {G S : _root_.CommHopfAlgCat.{u} k}
     [Algebra.FiniteType k G] [∀ i, Algebra.FiniteType k (H i)]
-    (p : ∀ i, H i ⟶ G) [IsIso (iteratedTensorProductDesc k H p)]
-    (q : ∀ i, A i ⟶ S) [IsIso (iteratedTensorProductDesc k A q)]
+    {p : ∀ i, H i ⟶ G} (hp : Function.Surjective (iteratedTensorProductDesc k H p).hom)
+    {q : ∀ i, A i ⟶ S} (hq : Function.Injective (iteratedTensorProductDesc k A q).hom)
     {g : ∀ i, H i ⟶ A i} (hg : ∀ i, Function.Surjective (g i).hom)
     {f : G ⟶ S} (hf : Function.Surjective f.hom) (h : ∀ i, p i ≫ f = g i ≫ q i)
     (hI : ∀ i, IsMaximalTorus k (H i) (kerOfSurjective (g i).hom (hg i))) :
     IsMaximalTorus k G (kerOfSurjective f.hom hf) := by
-  have hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient (.of k G)
-      (kerOfSurjective f.hom hf)) := by
+  have hpq : iteratedTensorProductDesc k H p ≫ f =
+      iteratedTensorProductMap k g ≫ iteratedTensorProductDesc k A q :=
+    iteratedTensorProduct_hom_ext k H fun i ↦ by
+      rw [includeFactor_iteratedTensorProductDesc_assoc, h,
+        includeFactor_iteratedTensorProductMap_assoc, includeFactor_iteratedTensorProductDesc]
+  have hpq' (y) : f.hom ((iteratedTensorProductDesc k H p).hom y) =
+      (iteratedTensorProductDesc k A q).hom ((iteratedTensorProductMap k g).hom y) := by
+    rw [← CommHopfAlgCat.comp_apply, hpq, CommHopfAlgCat.comp_apply]
+  refine isMaximalTorus_of_comap_le_of_le_iSup_map p hI ?_ (fun i x hx ↦ ?_) fun x hx ↦ ?_
+  · -- The map from `T` to the product of the `T i` is an isomorphism.
+    have hq' : Function.Surjective (iteratedTensorProductDesc k A q).hom := fun y ↦ by
+      obtain ⟨x, rfl⟩ := (hf.comp hp) y
+      exact ⟨_, (hpq' x).symm⟩
+    have := (ConcreteCategory.isIso_iff_bijective (iteratedTensorProductDesc k A q)).mpr ⟨hq, hq'⟩
     have hA (i : ι) : torusCommHopfAlgProperty k ⟨A i, (finiteTypeCommHopfAlgProperty_iff _).2
         (.of_surjective (g i).hom.toAlgHom (hg i))⟩ :=
       (torusCommHopfAlgProperty k).prop_of_iso
@@ -62,33 +75,25 @@ theorem isMaximalTorus_kerOfSurjective_of_isIso {k : Type u} [Field k] {ι : Typ
       (eqToIso (FiniteTypeCommHopfAlgCat.iteratedTensorProduct_obj k _) ≪≫
         asIso (iteratedTensorProductDesc k A q) ≪≫ (Hom.quotientKerOfSurjectiveIso f hf).symm))
       (.iteratedTensorProduct hA)
-  have hq (i : ι) : q i ≫ inv (iteratedTensorProductDesc k A q) = includeFactor k A i := by
-    rw [IsIso.comp_inv_eq, includeFactor_iteratedTensorProductDesc]
-  refine isMaximalTorus_of_comap_le_of_le_iSup_map p hI hT (fun i x hx ↦ ?_) ?_
-  · -- The projection of `T` to `T i` has a section, so its coordinate map `q i` is injective.
-    rw [mem_comap, mem_kerOfSurjective, ← CommHopfAlgCat.comp_apply, h] at hx
-    have hx' := congrArg (inv (iteratedTensorProductDesc k A q) ≫ projectFactor k A i).hom hx
-    rwa [← CommHopfAlgCat.comp_apply, Category.assoc, reassoc_of% hq,
-      includeFactor_projectFactor_self, Category.comp_id, map_zero, ← mem_kerOfSurjective] at hx'
-  · -- The quotient map of `G` by the supremum factors through `f`, because it does on every factor.
+  · -- The embedding of a factor has a retraction, so `q i` is injective.
+    rw [mem_comap, mem_kerOfSurjective, ← CommHopfAlgCat.comp_apply, h, CommHopfAlgCat.comp_apply,
+      ← includeFactor_iteratedTensorProductDesc k A q i, CommHopfAlgCat.comp_apply] at hx
+    have hx' := congrArg (projectFactor k A i).hom ((map_eq_zero_iff _ hq).mp hx)
+    rwa [← CommHopfAlgCat.comp_apply, includeFactor_projectFactor_self, CommHopfAlgCat.id_apply,
+      map_zero, ← mem_kerOfSurjective] at hx'
+  · -- The kernel of a product of surjections is generated by the kernels of the factors.
+    obtain ⟨y, rfl⟩ := hp x
+    rw [mem_kerOfSurjective, hpq', map_eq_zero_iff _ hq] at hx
     let J : HopfIdeal k G := ⨆ i, (kerOfSurjective (g i).hom (hg i)).map (p i).hom
-    have hle (i : ι) : (kerOfSurjective (g i).hom (hg i)).map (p i).hom ≤ J :=
-      le_sSup (Set.mem_range_self i)
-    let d (i : ι) : A i ⟶ quotient G J :=
-      (Hom.quotientKerOfSurjectiveIso (g i) (hg i)).inv ≫
-        TauCeti.CommHopfAlgCat.liftQuotient _ (p i ≫ mkQuotient G J) fun x hx ↦
-          (mkQuotient_eq_zero_iff G J _).mpr (map_le_iff.mp (hle i) hx)
-    have hd : f ≫ inv (iteratedTensorProductDesc k A q) ≫ iteratedTensorProductDesc k A d =
-        mkQuotient G J := by
-      rw [← cancel_epi (iteratedTensorProductDesc k H p)]
-      refine iteratedTensorProduct_hom_ext k H fun i ↦ ?_
-      rw [← Category.assoc, includeFactor_iteratedTensorProductDesc, reassoc_of% h,
-        reassoc_of% hq, ← Category.assoc (includeFactor k H i),
-        includeFactor_iteratedTensorProductDesc, includeFactor_iteratedTensorProductDesc,
-        Hom.comp_quotientKerOfSurjectiveIso_inv_assoc]
-      exact mkQuotient_comp_liftQuotient _ _ _
-    intro x hx
-    rw [mem_kerOfSurjective] at hx
-    rw [← mkQuotient_eq_zero_iff, ← hd, CommHopfAlgCat.comp_apply, hx, map_zero]
+    have hJ : RingHom.ker ((iteratedTensorProductMap k g).hom :
+        iteratedTensorProduct k H →+* iteratedTensorProduct k A) ≤ J.toIdeal.comap
+          ((iteratedTensorProductDesc k H p).hom : iteratedTensorProduct k H →+* G) := by
+      rw [ker_iteratedTensorProductMap k g hg]
+      refine iSup_le fun i ↦ Ideal.map_le_iff_le_comap.mpr fun z hz ↦ ?_
+      have hi : (kerOfSurjective (g i).hom (hg i)).map (p i).hom ≤ J :=
+        le_sSup (Set.mem_range_self i)
+      have hz' : (p i).hom z ∈ J := map_le_iff.mp hi ((mem_kerOfSurjective _ _).mpr hz)
+      rwa [← includeFactor_iteratedTensorProductDesc_apply k H p i z] at hz'
+    exact hJ (RingHom.mem_ker.mpr hx)
 
 end TauCeti.HopfIdeal
