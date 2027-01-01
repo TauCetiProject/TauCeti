@@ -94,10 +94,10 @@ theorem isLeviCharacter_slDiagonalMap [HasUniqueDiv R] (b : Fin (m + 1) → A) :
     rw [Module.End.mem_eigenspace_iff, LieAlgebra.ad_apply, ← LieHom.map_lie,
       lie_single_of_mem_diagonalCartan (diagonal_mem_diagonalCartan _), map_smul]
     simp only [diagonal_apply_eq, neg_sub_neg, Int.cast_sub, Int.cast_natCast]
-  map_lie_left x := by
+  apply_lie_left_eq_zero x := by
     simp only [slDiagonalMap_apply, coe_lie_slProjection_diagonal_apply, sub_self, zero_mul,
       zero_smul, sum_const_zero]
-  map_lie x y hx hy := by
+  apply_lie_eq_zero x y hx hy := by
     have hdiag {x : sl (Fin (m + 1)) R}
         (hx : ⁅slProjection R (Fin (m + 1)) (diagonal fun i ↦ -(i.val : R)), x⁆ = 0) :
         x ∈ specialLinearDiagonal m R := by

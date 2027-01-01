@@ -29,7 +29,7 @@ For a commutative algebra `A` and Mathlib's `D : Derivation R A A` this is the r
 (`Derivation.toSigmaDerivation_derivationEquivDerivationLieAlgebra`). It acts on `A`, with `X`
 acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.smul_eq_sum`), and more
 generally with `X` acting by `D + a` for a fixed `a : A` (`Derivation.shiftedOperatorRingEnd`), or
-by `Y + D` for a central variable `Y` (`Derivation.translatedOperatorRingEnd`). It is functorial in
+by `Y + D` for a central variable `Y` (`Derivation.operatorRingEndPolynomial`). It is functorial in
 `A` (`Derivation.OperatorRing.map`).
 
 ## References
@@ -174,7 +174,7 @@ theorem shiftedOperatorRingEnd_apply_one {a : A} (ha : D a = 0) (P : D.OperatorR
 /-- The action of the differential operators `P = ∑ aᵢ Xⁱ` on `A` with the variable translated by a
 central variable `Y`: the homomorphism `P ↦ ∑ aᵢ (Y + D)ⁱ` to the polynomials in `Y` whose
 coefficients are endomorphisms of `A`. -/
-noncomputable def translatedOperatorRingEnd : D.OperatorRing →ₐ[R] Polynomial (Module.End R A) :=
+noncomputable def operatorRingEndPolynomial : D.OperatorRing →ₐ[R] Polynomial (Module.End R A) :=
   liftAlgHom (Polynomial.CAlgHom.comp (Algebra.lmul R A))
     (Polynomial.X + Polynomial.C (D : A →ₗ[R] A)) fun a ↦ by
       have h : (D : A →ₗ[R] A) * Algebra.lmul R A a =
@@ -186,37 +186,37 @@ noncomputable def translatedOperatorRingEnd : D.OperatorRing →ₐ[R] Polynomia
         Polynomial.C_add, add_assoc]
 
 @[simp]
-theorem translatedOperatorRingEnd_C (a : A) :
-    D.translatedOperatorRingEnd (C a) = Polynomial.C (Algebra.lmul R A a) := by
-  simp [translatedOperatorRingEnd]
+theorem operatorRingEndPolynomial_C (a : A) :
+    D.operatorRingEndPolynomial (C a) = Polynomial.C (Algebra.lmul R A a) := by
+  simp [operatorRingEndPolynomial]
 
 @[simp]
-theorem translatedOperatorRingEnd_X :
-    D.translatedOperatorRingEnd X = Polynomial.X + Polynomial.C (D : A →ₗ[R] A) := by
-  simp [translatedOperatorRingEnd]
+theorem operatorRingEndPolynomial_X :
+    D.operatorRingEndPolynomial X = Polynomial.X + Polynomial.C (D : A →ₗ[R] A) := by
+  simp [operatorRingEndPolynomial]
 
 /-- The coefficients of `∑ aᵢ (Y + D)ⁱ` as operators on `A`, by the binomial theorem. -/
-theorem coeff_translatedOperatorRingEnd_apply {P : D.OperatorRing} {n : ℕ} (hP : P.natDegree ≤ n)
-    (j : ℕ) (b : A) : (D.translatedOperatorRingEnd P).coeff j b =
+theorem coeff_operatorRingEndPolynomial_apply {P : D.OperatorRing} {n : ℕ} (hP : P.natDegree ≤ n)
+    (j : ℕ) (b : A) : (D.operatorRingEndPolynomial P).coeff j b =
       ∑ l ∈ Finset.range (n + 1), l.choose j • (coeff P l * D^[l - j] b) := by
   conv_lhs => rw [eq_sum_fin_monomial (B := P) (n := n + 1) fun i hi ↦
     coeff_eq_zero_of_natDegree_lt (by omega)]
   rw [map_sum, Polynomial.finsetSum_coeff, LinearMap.sum_apply,
     ← Fin.sum_univ_eq_sum_range (fun l ↦ l.choose j • (coeff P l * D^[l - j] b))]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, translatedOperatorRingEnd_C,
-    translatedOperatorRingEnd_X, Polynomial.coeff_C_mul, Polynomial.coeff_X_add_C_pow,
+  rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, operatorRingEndPolynomial_C,
+    operatorRingEndPolynomial_X, Polynomial.coeff_C_mul, Polynomial.coeff_X_add_C_pow,
     mul_apply_eq_comp, mul_apply_eq_comp]
   simp [pow_apply_eq_iterate, iterate_map_nsmul, natCast_apply_eq_smul, -nsmul_eq_mul]
 
 /-- Applied to `1`, the coefficients of `∑ aᵢ (Y + D)ⁱ` are the coefficients `aᵢ`. -/
 @[simp]
-theorem coeff_translatedOperatorRingEnd_apply_one (P : D.OperatorRing) (j : ℕ) :
-    (D.translatedOperatorRingEnd P).coeff j 1 = coeff P j := by
+theorem coeff_operatorRingEndPolynomial_apply_one (P : D.OperatorRing) (j : ℕ) :
+    (D.operatorRingEndPolynomial P).coeff j 1 = coeff P j := by
   have hD (k : ℕ) (hk : k ≠ 0) : D^[k] 1 = 0 := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
     rw [Function.iterate_succ_apply, D.map_one_eq_zero, iterate_map_zero]
-  rw [coeff_translatedOperatorRingEnd_apply D (le_max_left P.natDegree j),
+  rw [coeff_operatorRingEndPolynomial_apply D (le_max_left P.natDegree j),
     Finset.sum_eq_single_of_mem j (by simp)]
   · simp
   · intro l _ hl

@@ -144,11 +144,12 @@ def negativeLoopSubalgebra (S : LieSubalgebra R L) : LieSubalgebra R N where
 variable {Φ hΦ hΦs}
 
 /-- A negative current lies in `negativeLoopSubalgebra` when its coefficients lie in `S`. -/
+@[simp]
 theorem mem_negativeLoopSubalgebra_iff {S : LieSubalgebra R L} {z : N} :
     z ∈ negativeLoopSubalgebra Φ hΦ hΦs S ↔ ∀ n, negativeModeCoeff Φ hΦ hΦs n z ∈ S := Iff.rfl
 
 /-- A mode lies in `negativeLoopSubalgebra` exactly when its coefficient lies in `S`. -/
-@[simp]
+@[simp high]
 theorem negativeMode_mem_negativeLoopSubalgebra_iff {S : LieSubalgebra R L} {n : ℕ} {x : L} :
     negativeMode Φ hΦ hΦs n x ∈ negativeLoopSubalgebra Φ hΦ hΦs S ↔ x ∈ S := by
   rw [mem_negativeLoopSubalgebra_iff]

@@ -57,8 +57,9 @@ No condition on the level is needed.
   intertwines translation with the derivation.
 * `TauCeti.CurrentAlgebra.eq_vacuumCartanProjection`: these properties determine the Cartan
   projection.
-* `TauCeti.CurrentAlgebra.map_vacuumCartanProjection`, `TauCeti.CurrentAlgebra.map_harishChandraHom`:
-  the Cartan projection and the Harish-Chandra homomorphism are natural in the differential algebra.
+* `TauCeti.CurrentAlgebra.map_vacuumCartanProjection`,
+  `TauCeti.CurrentAlgebra.map_harishChandraHom`: the Cartan projection and the Harish-Chandra
+  homomorphism are natural in the differential algebra.
 * `TauCeti.CurrentAlgebra.vacuumCartanProjection_center_smul`: the Cartan projection is linear over
   the center.
 * `TauCeti.CurrentAlgebra.harishChandraHom_centerDerivation`: the Harish-Chandra homomorphism is a
@@ -106,7 +107,7 @@ variable {Φ hΦ hΦs} in
 private theorem mem_layerLoops_iff {h : L} {i : ℤ} {hi : 0 ≤ i} {z : N} :
     z ∈ layerLoops Φ hΦ hΦs h hi ↔
       ∀ n, negativeModeCoeff Φ hΦ hΦs n z ∈ (LieFiltration.ofEigenspaceAd K h).layer i := by
-  simp [mem_negativeLoopSubalgebra_iff]
+  simp
 
 omit [CharZero K] in
 variable {Φ hΦ hΦs} in
@@ -162,7 +163,7 @@ private def loopCharacter (hβ : IsLeviCharacter h β) : borelLoops Φ hΦ hΦs 
       (p := fun z ↦ currentValue β D Φ hΦ hΦs z = 0) (map_zero _)
       (fun _ _ h h' ↦ by rw [map_add, h, h', add_zero]) (fun n x hx y hy ↦ ?_)
       (mem_layerLoops_iff.1 z.property) (mem_layerLoops_iff.1 w.property)
-    rw [currentValue_negativeMode, modeValue_apply, hβ.map_lie_of_mem_layer_zero hx hy,
+    rw [currentValue_negativeMode, modeValue_apply, hβ.apply_lie_eq_zero_of_mem_layer_zero hx hy,
       iterate_map_zero, smul_zero]
 
 private theorem loopCharacter_apply (hβ : IsLeviCharacter h β) (z : borelLoops Φ hΦ hΦs h) :
@@ -378,7 +379,8 @@ theorem vacuumCartanProjection_smul_of_lie_eq_zero (hβ : IsLeviCharacter h β) 
       vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hy,
       vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hy,
       show -(n : ℤ) - 1 + (-(k : ℤ) - 1) = -((n + k + 1 : ℕ) : ℤ) - 1 by push_cast; ring,
-      vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ (lie_mem_layer_neg_one hx hy), mul_zero, add_zero]
+      vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ (lie_mem_layer_neg_one hx hy), mul_zero,
+      add_zero]
 
 /-- The vectors generated from the vacuum by the currents of nonnegative weight. -/
 private def borelVectors (h : L) : Submodule K V :=
@@ -481,7 +483,7 @@ theorem vacuumCartanProjection_zero_mode_smul_eq_zero (hβ : IsLeviCharacter h �
         ?_⟩
       rw [map_add, vacuumCartanProjection_smul_of_mem D hβ n hy hu.1, hu.2,
         vacuumCartanProjection_smul_of_mem D hβ n hxy hu']
-      simp [modeValue_apply, hβ.map_lie_of_mem_layer_zero hx₀ hy]
+      simp [modeValue_apply, hβ.apply_lie_eq_zero_of_mem_layer_zero hx₀ hy]
   | neg n y hy v _ =>
     rw [hcomm, map_add, vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ hy,
       vacuumCartanProjection_smul_eq_zero_of_neg D hβ _ (lie_mem_layer_neg_one hx hy), add_zero]
@@ -531,9 +533,9 @@ private theorem apply_smul_eq_zero_of_pos {q : V →ₗ[K] A} (hq₀ : ∀ v, q 
   | add v w _ _ hv hw => rw [smul_add, map_add, hv, hw, add_zero]
 
 variable {D} in
-/-- A linear map that satisfies the rule for the modes of the centralizer of `h` and kills the image
-of the zeroth mode of `h` is given on `u • s` by the character of the currents of nonnegative weight,
-if `s` is killed by the zeroth mode of `h`. -/
+/-- Let a linear map satisfy the rule for the modes of the centralizer of `h` and kill the image of
+the zeroth mode of `h`. If `s` is killed by the zeroth mode of `h`, then the map is given on `u • s`
+by the character of the currents of nonnegative weight. -/
 private theorem apply_borelAction_smul (hβ : IsLeviCharacter h β) {q : V →ₗ[K] A}
     (hq : ∀ (n : ℕ) (x : L), ⁅h, x⁆ = 0 → ∀ v,
       q (ι[x, -(n : ℤ) - 1] • v) = (n.factorial : K)⁻¹ • D^[n] (β x) * q v)
