@@ -19,7 +19,8 @@ induces a connected (in particular nonempty) subgraph of `G`, and adjacent verti
 branch sets joined by an edge of `G`. The graph `H` is a *minor* of `G`, written `G.IsMinor H`,
 when such a model exists. On finite graphs this is the usual notion of a graph obtained from `G`
 by deleting edges, deleting isolated vertices and contracting edges (A. E. Brouwer and
-W. H. Haemers, *Spectra of Graphs*, Springer, 2012, Section 7.2).
+W. H. Haemers, *Spectra of Graphs*, Springer, 2012, Section 7.2), as proved in
+`TauCeti.Combinatorics.SimpleGraph.Minor.Steps`.
 
 Only `IsMinor.finite` and `IsMinor.card_le` assume a finite vertex type. The degree formulation
 of the `K_{1,3}` criterion assumes local finiteness.
@@ -37,6 +38,8 @@ of the `K_{1,3}` criterion assumes local finiteness.
   vertices inducing a connected subgraph of `H` induces a connected subgraph of `G`.
 * `SimpleGraph.IsMinor.of_injective`, `SimpleGraph.IsContained.isMinor`: an injective
   homomorphism `H →g G`, in particular a copy of `H` in `G`, makes `H` a minor of `G`.
+* `SimpleGraph.MinorModel.isContained`: conversely, a minor model whose branch sets have at most
+  one vertex each gives a copy of `H` in `G`.
 * `SimpleGraph.IsMinor.refl`, `SimpleGraph.IsMinor.trans`: being a minor is reflexive and
   transitive.
 * `SimpleGraph.IsMinor.card_le`: a minor of a finite graph has at most as many vertices.
@@ -163,6 +166,16 @@ theorem IsMinor.of_injective (f : H →g G) (hf : Function.Injective f) : G.IsMi
 theorem IsContained.isMinor (h : H ⊑ G) : G.IsMinor H :=
   let ⟨f⟩ := h
   IsMinor.of_injective f.toHom f.injective
+
+/-- If every branch set of a minor model of `H` in `G` has at most one vertex, then `G` contains
+`H`. -/
+theorem MinorModel.isContained (M : G.MinorModel H) (hM : ∀ w, (M.branch w).Subsingleton) :
+    H ⊑ G := by
+  choose f hf using M.nonempty_branch
+  refine ⟨⟨⟨f, fun {a b} hab ↦ ?_⟩, fun a b (hab : f a = f b) ↦
+    M.eq_of_mem_branch (hf a) (hab ▸ hf b)⟩⟩
+  obtain ⟨x, hx, y, hy, hxy⟩ := M.exists_adj a b hab
+  rwa [hM a (hf a) hx, hM b (hf b) hy]
 
 /-- Every graph is a minor of itself. -/
 @[refl]
