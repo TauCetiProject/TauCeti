@@ -13,7 +13,7 @@ public import TauCeti.Analysis.SpecialFunctions.CantorFunction
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CantorSet
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SymmetricCantor
 
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -24,9 +24,9 @@ import TauCeti.Topology.Instances.CantorSet
 /-!
 # The middle-thirds system and the Cantor measure
 
-The maps `x ↦ x / 3` and `x ↦ (2 + x) / 3` of `ℝ` form an iterated function system whose attractor
-is Mathlib's middle-thirds `cantorSet`. This file identifies its coding map and its self-similar
-measure with equal weights.
+The maps `x ↦ x / 3` and `x ↦ (2 + x) / 3` of `ℝ` form the iterated function system
+`TauCeti.cantorIFS`, whose attractor is Mathlib's middle-thirds `cantorSet`. This file identifies
+its coding map and its self-similar measure with equal weights.
 
 The coding map sends a Boolean sequence `ω` to the number whose ternary digits are `2` where `ω` is
 `true` and `0` where it is `false`, which is Mathlib's `cantorSetEquivNatToBool.symm`. The
@@ -37,18 +37,13 @@ restriction to the Cantor set of the Hausdorff measure of dimension `s = log 2 /
 normalising factor, and it gives every set `t` mass at most `(diam t) ^ s`. Consequently
 `|C x - C y| ≤ |x - y| ^ s` for all `x` and `y`.
 
-## Main definitions
-
-* `TauCeti.cantorIFS`: the system of the maps `x ↦ x / 3` and `x ↦ (2 + x) / 3`.
-
 ## Main statements
 
-* `TauCeti.isAttractor_cantorIFS`, `TauCeti.isCodingMap_cantorIFS`: its attractor and its coding
-  map.
+* `TauCeti.isCodingMap_cantorIFS`: the coding map of `cantorIFS`.
 * `TauCeti.map_infinitePi_cantorSetEquivNatToBool_symm`: the Cantor measure is the law of the number
   with independent uniform ternary digits in `{0, 2}`.
-* `TauCeti.isSelfSimilarMeasure_cantorStieltjesFunction_measure`: the Cantor measure is its
-  self-similar measure with equal weights.
+* `TauCeti.isSelfSimilarMeasure_cantorStieltjesFunction_measure`: the Cantor measure is the
+  self-similar measure of `cantorIFS` with equal weights.
 * `TauCeti.cantorStieltjesFunction_measure_eq_hausdorffMeasure_restrict`: the Cantor measure is the
   restriction of a Hausdorff measure.
 * `TauCeti.cantorStieltjesFunction_measure_le_ediam_rpow`,
@@ -70,46 +65,6 @@ open Metric MeasureTheory ProbabilityTheory Set
 open scoped Topology
 
 namespace TauCeti
-
-/-- The iterated function system of the maps `x ↦ x / 3` and `x ↦ (2 + x) / 3` of `ℝ`, with both
-ratios equal to `1/3`. Its attractor is the middle-thirds Cantor set. -/
-noncomputable def cantorIFS : IFS Bool ℝ :=
-  symmetricCantorIFS (1 / 3) (by norm_num) (by norm_num)
-
-/-- The middle-thirds system is the symmetric Cantor system of ratio `1/3`, in its normal form
-`x ↦ 1 / 3 * x`, `x ↦ 1 / 3 * x + (1 - 1 / 3)`. -/
-theorem cantorIFS_def :
-    cantorIFS = symmetricCantorIFS (1 / 3) (by norm_num) (by norm_num) := (rfl)
-
-@[simp]
-theorem cantorIFS_false : cantorIFS false = fun x ↦ x / 3 := by
-  ext x
-  rw [cantorIFS_def, symmetricCantorIFS_false]
-  ring
-
-@[simp]
-theorem cantorIFS_true : cantorIFS true = fun x ↦ (2 + x) / 3 := by
-  ext x
-  rw [cantorIFS_def, symmetricCantorIFS_true]
-  ring
-
-@[simp]
-theorem cantorIFS_ratio (b : Bool) : cantorIFS.ratio b = 3⁻¹ := by
-  rw [cantorIFS_def, symmetricCantorIFS_ratio, one_div, Real.toNNReal_inv, Real.toNNReal_ofNat]
-
-/-- The maps `x ↦ x / 3` and `x ↦ (2 + x) / 3` form a similarity system. -/
-theorem isSimilarity_cantorIFS : cantorIFS.IsSimilarity := by
-  rw [cantorIFS_def]
-  exact isSimilarity_symmetricCantorIFS _ _
-
-/-- The attractor of `cantorIFS` is the middle-thirds Cantor set. -/
-theorem isAttractor_cantorIFS : cantorIFS.IsAttractor cantorSet where
-  isCompact := isCompact_cantorSet
-  nonempty := ⟨0, zero_mem_cantorSet⟩
-  iUnion_image_eq := by
-    conv_rhs => rw [cantorSet_eq_union_halves]
-    ext x
-    simp
 
 /-- The coding map of `cantorIFS` sends a Boolean sequence to the number with the ternary digits `2`
 where the sequence is `true` and `0` where it is `false`. -/

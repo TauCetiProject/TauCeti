@@ -9,11 +9,13 @@ public import Mathlib.Topology.Instances.CantorSet
 import Mathlib.Topology.Algebra.GroupWithZero
 
 /-!
-# Endpoints and ternary expansions of the middle-thirds Cantor set
+# Stages, endpoints and ternary expansions of the middle-thirds Cantor set
 
 Elementary facts about Mathlib's middle-thirds construction `preCantorSet` and its intersection
 `cantorSet`, complementing `Mathlib.Topology.Instances.CantorSet`.
 
+* A point `x` lies in a stage exactly when `3 * x` or `3 * x - 2` lies in the previous stage
+  (`TauCeti.mem_preCantorSet_succ_iff`).
 * The right endpoint `1` of the unit interval lies in every stage and in the Cantor set
   (`TauCeti.one_mem_preCantorSet`, `TauCeti.one_mem_cantorSet`), the counterparts of Mathlib's
   `zero_mem_preCantorSet` and `zero_mem_cantorSet`.
@@ -30,6 +32,17 @@ public section
 open Set
 
 namespace TauCeti
+
+/-- A point lies in a stage of the middle-thirds construction exactly when the map of the left or of
+the right third onto the unit interval sends it to the previous stage. This is Mathlib's recursion
+`preCantorSet_succ`, with preimages instead of images. -/
+theorem mem_preCantorSet_succ_iff {n : ℕ} {x : ℝ} : x ∈ preCantorSet (n + 1) ↔
+    3 * x ∈ preCantorSet n ∨ 3 * x - 2 ∈ preCantorSet n := by
+  rw [preCantorSet_succ, mem_union]
+  refine or_congr ⟨?_, fun h ↦ ⟨_, h, by ring⟩⟩ ⟨?_, fun h ↦ ⟨_, h, by ring⟩⟩ <;>
+  · rintro ⟨y, hy, rfl⟩
+    convert hy using 1
+    ring
 
 /-- The right endpoint `1` of the unit interval lies in every stage of the middle-thirds
 construction. -/
