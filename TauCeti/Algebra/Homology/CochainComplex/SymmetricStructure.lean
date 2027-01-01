@@ -54,6 +54,8 @@ preserves both predicates.
 * `CochainComplex.SymmetricStructure.isStrict_iff_isPerfPair`: a structure is strict exactly when
   all its pairings are perfect, and `CochainComplex.SymmetricStructure.IsStrict.isPoincare`: a
   strict structure is Poincaré.
+* `CochainComplex.SymmetricStructure.IsStrict.isReflexive`: every term of a strict structure is
+  reflexive, hence finite-dimensional over a field.
 * `CochainComplex.SymmetricStructure.adjoint_comap`,
   `CochainComplex.SymmetricStructure.isStrict_comap_iff` and
   `CochainComplex.SymmetricStructure.isPoincare_comap_iff`: the adjoint of a pullback, and the
@@ -224,6 +226,13 @@ theorem isStrict_iff_isPerfPair :
   refine ⟨fun hS p q h ↦ ⟨hS p q h, ?_⟩, fun hS p q h ↦ (hS p q h).bijective_left⟩
   rw [flip_pairing]
   exact (MulAction.bijective (ε * (p * q).negOnePow)).comp (hS q p _)
+
+variable {S} in
+/-- Every term of a strict structure is a reflexive module, since it is in perfect pairing with
+another term. Over a field this makes every term finite-dimensional. -/
+theorem IsStrict.isReflexive (hS : S.IsStrict) (p : ℤ) : Module.IsReflexive R (C.X p) :=
+  have := S.isStrict_iff_isPerfPair.1 hS p (n - p) (by omega)
+  .of_isPerfPair (S.pairing p (n - p) _)
 
 section Comap
 
