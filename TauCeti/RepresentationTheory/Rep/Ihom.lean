@@ -370,9 +370,35 @@ theorem map_unitIsoSelf_inv_comp_ihomPrecomp (M : Rep.{u} k H) :
     (resFunctor f).map (MonoidalClosed.unitIsoSelf (X := M)).inv ≫
         f.ihomPrecomp (𝟙 (res f (𝟙_ (Rep.{u} k H)))) M =
       (MonoidalClosed.unitIsoSelf (X := res f M)).inv :=
+  -- Both sides send `m` to `a ↦ a • m`. The restriction of the unit `𝟙_ (Rep k H)` is the unit
+  -- `𝟙_ (Rep k G)` by definition, and the composite is evaluated by definition.
   Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun m ↦ LinearMap.ext fun a ↦
     ((f.ihomPrecomp_hom_apply (𝟙 _) M _ a).trans (unitIsoSelf_inv_hom_apply M m a)).trans
       (unitIsoSelf_inv_hom_apply (res f M) m a).symm
+
+/-- `MonoidHom.ihomPrecomp` is natural in the representation `M`: precomposition commutes with
+postcomposition. -/
+@[reassoc]
+theorem map_ihom_map_comp_ihomPrecomp (φ : A ⟶ res f B) {M M' : Rep.{t} k H} (ψ : M ⟶ M') :
+    (resFunctor f).map ((Rep.ihom B).map ψ) ≫ f.ihomPrecomp φ M' =
+      f.ihomPrecomp φ M ≫ (Rep.ihom A).map ((resFunctor f).map ψ) :=
+  -- Both sides send `ℓ` to `ψ ∘ ℓ ∘ φ` by definition, as in `ihomPrecomp_comp`.
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <|
+    LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
+
+/-- `MonoidHom.ihomPrecomp` is natural in the representation `B`: restriction along `f` carries
+precomposition with `φ : A ⟶ B` to precomposition with the restriction of `φ`. -/
+@[reassoc]
+theorem map_pre_app_comp_ihomPrecomp {A B : Rep.{u} k H} (φ : A ⟶ B) (M : Rep.{u} k H) :
+    (resFunctor f).map ((MonoidalClosed.pre φ).app M) ≫ f.ihomPrecomp (𝟙 (res f A)) M =
+      f.ihomPrecomp (𝟙 (res f B)) M ≫
+        (MonoidalClosed.pre ((resFunctor f).map φ)).app (res f M) :=
+  -- Both sides send `ℓ` to `ℓ ∘ φ`, because `ihomPrecomp (𝟙 _)` does not change the linear map, by
+  -- definition. `pre_app_hom_apply` evaluates the two precompositions. It is applied as a term, as
+  -- the internal-hom carrier of the composites is presented through the bundled representation.
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun ℓ ↦ LinearMap.ext fun a ↦
+    (pre_app_hom_apply φ M ℓ a).trans
+      (pre_app_hom_apply ((resFunctor f).map φ) (res f M) ℓ a).symm
 
 /-- `MonoidHom.ihomPrecomp` is natural in both representations: restriction along `f` carries
 the map `ℓ ↦ ψ ∘ ℓ ∘ φ` from `Homₖ(B, M)` to `Homₖ(A, M')` to the corresponding map for the
@@ -384,19 +410,14 @@ theorem map_pre_app_comp_ihom_map_comp_ihomPrecomp {A B : Rep.{u} k H} (φ : A �
       f.ihomPrecomp (𝟙 (res f B)) M ≫
         (MonoidalClosed.pre ((resFunctor f).map φ)).app (res f M) ≫
           (ihom (res f A)).map ((resFunctor f).map ψ) :=
-  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun ℓ ↦ LinearMap.ext fun a ↦
-    congrArg ψ.hom ((pre_app_hom_apply φ M ℓ a).trans
-      (pre_app_hom_apply ((resFunctor f).map φ) (res f M) ℓ a).symm)
-
-/-- `MonoidHom.ihomPrecomp` is natural in the representation `M`: precomposition commutes with
-postcomposition. -/
-@[reassoc]
-theorem map_ihom_map_comp_ihomPrecomp (φ : A ⟶ res f B) {M M' : Rep.{t} k H} (ψ : M ⟶ M') :
-    (resFunctor f).map ((Rep.ihom B).map ψ) ≫ f.ihomPrecomp φ M' =
-      f.ihomPrecomp φ M ≫ (Rep.ihom A).map ((resFunctor f).map ψ) :=
-  -- Both sides send `ℓ` to `ψ ∘ ℓ ∘ φ` by definition, as in `ihomPrecomp_comp`.
-  Rep.hom_ext <| Representation.IntertwiningMap.ext <|
-    LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
+  -- The square for `ψ`, then the square for `φ`. They are composed as terms, because `rw` does not
+  -- see the source of `ihomPrecomp` as the restriction functor applied to an object.
+  (congrArg (· ≫ f.ihomPrecomp (𝟙 (res f A)) M') ((resFunctor f).map_comp _ _)).trans <|
+    (Category.assoc _ _ _).trans <|
+      (congrArg ((resFunctor f).map ((MonoidalClosed.pre φ).app M) ≫ ·)
+        (f.map_ihom_map_comp_ihomPrecomp (𝟙 (res f A)) ψ)).trans
+          (f.map_pre_app_comp_ihomPrecomp_assoc φ M
+            ((ihom (res f A)).map ((resFunctor f).map ψ)))
 
 variable (N : Type t) [AddCommGroup N] [Module k N]
 

@@ -79,49 +79,6 @@ structure IsTateNakayamaTriple (X A : Rep ℤ G) (α : groupCohomology ((ihom X)
   isZero_H1 (S : Subgroup G) :
     Limits.IsZero (groupCohomology (Rep.res S.subtype ((ihom X).obj A)) 1)
 
-/-- The comparison of ordinary with Tate cohomology in degree two is natural in the coefficients. -/
-private theorem isoGroupCohomology_inv_map {H : Type} [Group H] [Fintype H]
-    {M N : Rep ℤ H} (φ : M ⟶ N) (y : groupCohomology M 2) :
-    ((_root_.TateCohomology.isoGroupCohomology 2).app N).inv
-        (groupCohomology.map (MonoidHom.id H) φ 2 y) =
-      (tateCohomologyFunctor 2).map φ
-        (((_root_.TateCohomology.isoGroupCohomology 2).app M).inv y) :=
-  -- `groupCohomology.functor ℤ H 2` acts on morphisms by `map (MonoidHom.id H)`, by definition.
-  NatTrans.naturality_apply (_root_.TateCohomology.isoGroupCohomology 2).inv φ y
-
-/-- Restriction of a class of `H²(G, Hom(X, A))` is natural in `X` and in `A`. -/
-private theorem map_ihomPrecomp_map_pre_comp_ihom_map {H : Type} [Group H] (f : H →* G)
-    {X X' A A' : Rep ℤ G} (φ : X' ⟶ X) (ψ : A ⟶ A') (α : groupCohomology ((ihom X).obj A) 2) :
-    groupCohomology.map f (f.ihomPrecomp (𝟙 (Rep.res f X')) A') 2
-        (groupCohomology.map (MonoidHom.id G)
-          ((MonoidalClosed.pre φ).app A ≫ (ihom X').map ψ) 2 α) =
-      groupCohomology.map (MonoidHom.id H)
-        ((MonoidalClosed.pre ((resFunctor f).map φ)).app (Rep.res f A) ≫
-          (ihom (Rep.res f X')).map ((resFunctor f).map ψ)) 2
-        (groupCohomology.map f (f.ihomPrecomp (𝟙 (Rep.res f X)) A) 2 α) := by
-  let χ : Rep.res (MonoidHom.id G) ((ihom X).obj A) ⟶ (ihom X').obj A' :=
-    (MonoidalClosed.pre φ).app A ≫ (ihom X').map ψ
-  let χ' : Rep.res (MonoidHom.id H) ((ihom (Rep.res f X)).obj (Rep.res f A)) ⟶
-      (ihom (Rep.res f X')).obj (Rep.res f A') :=
-    (MonoidalClosed.pre ((resFunctor f).map φ)).app (Rep.res f A) ≫
-      (ihom (Rep.res f X')).map ((resFunctor f).map ψ)
-  have h₁ := groupCohomology.map_comp (A := (ihom X).obj A) (B := (ihom X').obj A')
-    (C := (ihom (Rep.res f X')).obj (Rep.res f A')) (MonoidHom.id G) f χ
-    (f.ihomPrecomp (𝟙 (Rep.res f X')) A') 2
-  have h₂ := groupCohomology.map_comp (A := (ihom X).obj A)
-    (B := (ihom (Rep.res f X)).obj (Rep.res f A))
-    (C := (ihom (Rep.res f X')).obj (Rep.res f A')) f (MonoidHom.id H)
-    (f.ihomPrecomp (𝟙 (Rep.res f X)) A) χ' 2
-  -- `(MonoidHom.id G).comp f` and `f.comp (MonoidHom.id H)` are both `f`, by definition.
-  have h := groupCohomology.map_congr (A := (ihom X).obj A)
-    (B := (ihom (Rep.res f X')).obj (Rep.res f A'))
-    (f := (MonoidHom.id G).comp f) (g := f.comp (MonoidHom.id H))
-    (φ := (resFunctor f).map χ ≫ f.ihomPrecomp (𝟙 (Rep.res f X')) A')
-    (ψ := (resFunctor (MonoidHom.id H)).map (f.ihomPrecomp (𝟙 (Rep.res f X)) A) ≫ χ') rfl
-    (congrArg (fun t ↦ t.hom.toLinearMap)
-      (f.map_pre_app_comp_ihom_map_comp_ihomPrecomp φ ψ)) 2
-  exact ConcreteCategory.congr_hom (h₁.symm.trans (h.trans h₂)) α
-
 namespace IsTateNakayamaTriple
 
 variable {X A : Rep ℤ G} {α : groupCohomology ((ihom X).obj A) 2} {H : Type} [Group H]
@@ -150,7 +107,7 @@ private theorem cupEv_bijective_of_mulEquiv {K : Type} [Group K] [Fintype H] [Fi
   have h₁ : (I.app _).inv (groupCohomology.map (e : H →* K)
       ((e : H →* K).ihomPrecomp (𝟙 _) A) 2 β) =
         (tateCohomologyFunctor 2).map ((e : H →* K).ihomPrecomp (𝟙 _) A) ((I.app _).inv y) := by
-    refine Eq.trans (congrArg (I.app _).inv ?_) (isoGroupCohomology_inv_map _ y)
+    refine Eq.trans (congrArg (I.app _).inv ?_) (isoGroupCohomology_inv_map _ 2 y)
     -- The pair `(e, ihomPrecomp)` is the composite of `(e, 𝟙)` and `(id, ihomPrecomp)`: the two
     -- homomorphisms and the two linear maps agree by definition.
     exact ConcreteCategory.congr_hom ((groupCohomology.map_congr rfl rfl 2).trans
@@ -235,8 +192,9 @@ theorem of_iso (hα : IsTateNakayamaTriple X A α) {X' A' : Rep ℤ G} (eX : X' 
     refine (congrArg Function.Bijective (funext fun x ↦ ?_)).mpr
       (hA.comp ((hα.cupEv_bijective S r r' h).comp hX))
     exact (congrArg (cupEv (Rep.res S.subtype X') (Rep.res S.subtype A') r 2 r' h x)
-      ((congrArg _ (map_ihomPrecomp_map_pre_comp_ihom_map S.subtype eX.hom eA.hom α)).trans
-        (isoGroupCohomology_inv_map _ _))).trans
+      ((congrArg _ (groupCohomology.map_ihomPrecomp_map_pre_comp_ihom_map_apply S.subtype 2
+        eX.hom eA.hom α)).trans
+        (isoGroupCohomology_inv_map _ 2 _))).trans
       (cupEv_map_pre_comp_ihom_map ((resFunctor S.subtype).map eX.hom)
         ((resFunctor S.subtype).map eA.hom) r 2 r' h x _)
   isZero_H1 S := by
@@ -313,7 +271,7 @@ theorem isTateNakayamaTriple_trivial [Finite G] (A : Rep ℤ G) (u : groupCohomo
         (MonoidalClosed.unitIsoSelf (X := Rep.res S.subtype A)).inv 2 v) =
         (tateCohomologyFunctor 2).map (MonoidalClosed.unitIsoSelf (X := Rep.res S.subtype A)).inv
           ((I.app _).inv v) :=
-      isoGroupCohomology_inv_map _ v
+      isoGroupCohomology_inv_map _ 2 v
     have hiso := ConcreteCategory.bijective_of_isIso
       ((tateCohomologyFunctor r').map (λ_ (Rep.res S.subtype A)).hom)
     refine (congrArg Function.Bijective (funext fun x ↦ ?_)).mpr

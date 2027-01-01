@@ -61,6 +61,8 @@ invariants of its conjugate through the resulting map in degree two.
   is `groupCohomology.map` along `e.symm`. For a class of `Hⁿ(H, N)`, restricting it along `e` and
   then applying the construction gives the class back
   (`TauCeti.TateCohomology.map_isoGroupCohomology_inv_map`).
+* `TauCeti.TateCohomology.isoGroupCohomology_inv_map`: in positive degrees the comparison with
+  ordinary group cohomology is natural in the coefficients.
 * `TauCeti.TateCohomology.map_comp_isoGroupHomology_hom`: in degrees at most `-2` it is
   `groupHomology.map` along `e`; `TauCeti.TateCohomology.map_comp_negSuccIso_hom` restates this
   through `TauCeti.TateCohomology.negSuccIso`, which `TauCeti.TateCohomology.negSuccIso_hom`
@@ -720,6 +722,17 @@ theorem map_inner (g : G) (M : Rep R G) (n : ℤ) :
 
 end Inner
 
+/-- The comparison of ordinary with Tate cohomology in positive degrees is natural in the
+coefficients. -/
+theorem isoGroupCohomology_inv_map [Fintype G] {X Y : Rep R G} (f : X ⟶ Y) (n : ℕ) [NeZero n]
+    (x : groupCohomology X n) :
+    ((_root_.TateCohomology.isoGroupCohomology n).app Y).inv
+        (groupCohomology.map (MonoidHom.id G) f n x) =
+      (tateCohomologyFunctor (n : ℤ)).map f
+        (((_root_.TateCohomology.isoGroupCohomology n).app X).inv x) :=
+  -- `groupCohomology.functor R G n` acts on morphisms by `map (MonoidHom.id G)`, by definition.
+  NatTrans.naturality_apply (_root_.TateCohomology.isoGroupCohomology n).inv f x
+
 /-- A morphism `f` of representations of a finite group sends the Tate class of `x` to the
 Tate class of `c` exactly when it sends `x` to `c` in ordinary group cohomology. -/
 theorem map_isoGroupCohomology_inv_app_eq_iff [Fintype G] {X Y : Rep R G} (f : X ⟶ Y)
@@ -731,7 +744,7 @@ theorem map_isoGroupCohomology_inv_app_eq_iff [Fintype G] {X Y : Rep R G} (f : X
   let e := _root_.TateCohomology.isoGroupCohomology (R := R) (G := G) n
   have h : ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app X x) =
       e.inv.app Y (groupCohomology.map (MonoidHom.id _) f n x) :=
-    (e.inv.naturality_apply f x).symm
+    (isoGroupCohomology_inv_map f n x).symm
   rw [h]
   exact (e.app Y).symm.toLinearEquiv.injective.eq_iff
 
