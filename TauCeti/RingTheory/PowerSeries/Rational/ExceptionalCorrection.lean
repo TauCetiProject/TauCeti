@@ -39,6 +39,8 @@ The corrected coefficients `2, 1, 3, 4, 7, …` are the Lucas numbers, and the r
   that of `Q` if and only if `f₁` is the exceptional correction.
 * `PowerSeries.mk_sub_coeff_div_mul_coe`: if `(∑ f(n) Xⁿ) * Q = P`, then subtracting the
   coefficients of `P / Q` from `f` leaves the coefficients of the fraction of `P % Q` by `Q`.
+  `PowerSeries.mk_sub_coeff_mul_coe` is the version over every ring, for subtracting the
+  coefficients of any polynomial.
 * `PowerSeries.mul_coe_eq_mod_iff`: for `f * Q = P` with `Q ≠ 0`, the sum of `f` and the exceptional
   correction is the only power series `g` with `g * Q = P % Q`.
   `PowerSeries.coeff_eq_coeff_iff_notMem_support_exceptionalCorrection`: the coefficients of `f` and
@@ -172,14 +174,22 @@ theorem coeff_eq_coeff_iff_notMem_support_exceptionalCorrection (hQ : Q ≠ 0)
   rw [(mul_coe_eq_mod_iff hQ hf).1 hg, map_add, Polynomial.coeff_coe, add_eq_left,
     Polynomial.notMem_support_iff]
 
+/-- If `(∑ f(n) Xⁿ) * Q = P`, then subtracting from `f` the coefficients of a polynomial `S`
+replaces the numerator `P` by `P - S * Q`. -/
+theorem mk_sub_coeff_mul_coe {R : Type*} [Ring R] {f : ℕ → R} {P Q : R[X]}
+    (hf : mk f * (Q : R⟦X⟧) = P) (S : R[X]) :
+    mk (fun n ↦ f n - S.coeff n) * (Q : R⟦X⟧) = (P - S * Q : R[X]) := by
+  have hmk : mk (fun n ↦ f n - S.coeff n) = mk f - (S : R⟦X⟧) := by
+    ext n
+    simp
+  rw [hmk, sub_mul, hf]
+  simp only [← Polynomial.coeToPowerSeries.ringHom_apply, map_sub, map_mul]
+
 /-- If `∑ f(n) Xⁿ` is the fraction of `P` by `Q`, then subtracting from `f` the coefficients of the
 quotient `P / Q` leaves the coefficients of the fraction of the remainder `P % Q` by `Q`. -/
 theorem mk_sub_coeff_div_mul_coe {f : ℕ → K} (hf : mk f * (Q : K⟦X⟧) = P) :
     mk (fun n ↦ f n - (P / Q).coeff n) * (Q : K⟦X⟧) = (P % Q : K[X]) := by
-  rw [← add_coe_exceptionalCorrection_mul_coe hf]
-  congr 1
-  ext n
-  simp [sub_eq_add_neg]
+  rw [mk_sub_coeff_mul_coe hf, EuclideanDomain.mod_eq_sub_mul_div, mul_comm Q]
 
 /-- **The finite prefix of a rational power series**: let `f * Q = P` with `Q ≠ 0`. For a polynomial
 `f₁`, the series `f + f₁` is a fraction with denominator `Q` and a numerator of degree less than
