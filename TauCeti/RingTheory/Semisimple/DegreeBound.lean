@@ -17,9 +17,10 @@ polynomial in `k[X]` of degree less than `n`, then a simple `R`-module `V` has r
 over its endomorphism division ring `E = End_R(V)`. In particular, `V` is finite over `E` and
 the natural action map from `R` to `End_E(V)` is surjective.
 
-The proof uses finite interpolation from Jacobson density to realize the shift on a
-linearly independent family. An annihilating polynomial of the shift gives a relation
-among that family by applying it to the first vector.
+The proof uses finite interpolation from Jacobson density
+(`LinearIndependent.exists_smul_eq`) to realize the shift on a linearly independent family.
+Applying an annihilating polynomial of the shift to the first vector gives a relation among
+that family.
 
 ## References
 
@@ -57,25 +58,19 @@ theorem rank_moduleEnd_lt_of_bounded_algebraicity {n : ℕ}
       simpa only [w, dite_eq_left hi] using hr ⟨i, hprev⟩
   let : Module k V := Module.compHom V (algebraMap k R)
   have := IsScalarTower.of_compHom k R V
-  let c : k →+* Module.End R V := algebraMap k (Module.End R V)
-  have hc (a : k) (x : V) : c a • x = algebraMap k R a • x := by
-    simp only [c, algebraMap_smul]
+  have hvk : LinearIndependent k v := hv.restrict_scalars' k
   obtain ⟨f, hf, hd, heval⟩ := h r
   rw [aeval_eq_sum_range' hd] at heval
   have hsum := congrArg (fun x : R ↦ x • v ⟨0, hn⟩) heval
   rw [Finset.sum_smul, zero_smul, ← Fin.sum_univ_eq_sum_range] at hsum
-  have hrel : ∑ i : Fin n, c (f.coeff i) • v i = 0 := calc
+  have hrel : ∑ i : Fin n, f.coeff i • v i = 0 := calc
     _ = ∑ i : Fin n, (f.coeff i • r ^ (i : ℕ)) • v ⟨0, hn⟩ := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [hc, Algebra.smul_def, mul_smul, hpow i i.isLt]
+      rw [smul_assoc, hpow i i.isLt]
     _ = 0 := hsum
-  have hcoeff := (Fintype.linearIndependent_iff.mp hv) _ hrel
-  apply hf
-  ext i
-  rw [coeff_zero]
-  by_cases hi : i < n
-  · exact c.injective ((hcoeff ⟨i, hi⟩).trans c.map_zero.symm)
-  · exact coeff_eq_zero_of_natDegree_lt (hd.trans_le (Nat.le_of_not_gt hi))
+  have hcoeff := Fintype.linearIndependent_iff.mp hvk _ hrel
+  exact hf (by simpa only [coeff_natDegree, leadingCoeff_eq_zero]
+    using hcoeff ⟨f.natDegree, hd⟩)
 
 /-- Let `R` be a `k`-algebra over a field and `V` a simple `R`-module. If every element of `R`
 has a nonzero annihilating polynomial in `k[X]` of degree less than `n`, then `V` is finite over
@@ -83,8 +78,7 @@ its endomorphism division ring. -/
 theorem finite_moduleEnd_of_bounded_algebraicity {n : ℕ}
     (h : ∀ r : R, ∃ f : k[X], f ≠ 0 ∧ f.natDegree < n ∧ aeval r f = 0) :
     Module.Finite (Module.End R V) V :=
-  Module.rank_lt_aleph0_iff.mp
-    ((rank_moduleEnd_lt_of_bounded_algebraicity (V := V) h).trans Cardinal.natCast_lt_aleph0)
+  Module.finite_of_rank_lt_nat (rank_moduleEnd_lt_of_bounded_algebraicity (V := V) h)
 
 /-- Let `R` be a `k`-algebra over a field and `V` a simple `R`-module. If every element of `R`
 has a nonzero annihilating polynomial in `k[X]` of degree less than `n`, the finite dimension
