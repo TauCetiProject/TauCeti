@@ -20,10 +20,12 @@ import TauCeti.RingTheory.RingHom.Flat
 This file develops interactions between flatness and localization for modules, algebras, and ring
 homomorphisms.
 
-A localization of an `R`-flat `S`-module `M` at any submonoid `T` of `S` remains flat over `R`
+Let `R` and `S` act on a module `M` by commuting actions. If `M` is flat over `R`, then so is its
+localization at any submonoid `T` of `S`, provided that the localization map is `R`-linear
 (`IsLocalizedModule.flat`). More generally, if `T₁ ≤ T₂` are submonoids of `S` and a localization
-of `M` at `T₁` is flat over `R`, then so is any localization at `T₂`
-(`IsLocalizedModule.flat_of_le`), and in particular for algebra localizations
+of `M` at `T₁` is flat over `R`, then so is any localization at `T₂` to which it maps `R`-linearly
+(`IsLocalizedModule.flat_of_le`). Both apply to modules over an `R`-algebra `S`, and in particular
+to localizations of `S` itself
 (`Module.Flat.of_isLocalization_of_le`, `Module.Flat.localization_atPrime_of_le`).
 
 For a ring homomorphism `f : R →+* S` and primes `q` of `S` and `p = q.comap f` of `R`, the local
@@ -51,10 +53,10 @@ base-changed module cases (`Module.Flat.of_isLocalization_tensorProduct`,
 
 ## Main results
 
-* `IsLocalizedModule.flat`: a localization of an `R`-flat `S`-module at any submonoid of `S` is
-  flat over `R`.
+* `IsLocalizedModule.flat`: an `R`-linear localization of an `R`-flat module at any submonoid of a
+  commutative semiring `S` whose action commutes with that of `R` is flat over `R`.
 * `IsLocalizedModule.flat_of_le`: for submonoids `T₁ ≤ T₂` of `S`, if a localization of `M` at
-  `T₁` is flat over `R`, then any localization at `T₂` is flat over `R`.
+  `T₁` is flat over `R`, then so is any localization at `T₂` to which it maps `R`-linearly.
 * `Module.Flat.of_isLocalization_of_le`: for submonoids `M ≤ N` of `S`, if a localization at `M`
   is flat over `R`, then any localization at `N` is flat over `R`.
 * `Module.Flat.localization_atPrime_of_le`: if `S_m` is flat over `R`, then `S_q` is flat over `R`
@@ -93,29 +95,62 @@ namespace IsLocalizedModule
 
 open TensorProduct
 
-variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
-  [AddCommMonoid M] [Module S M]
+variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [AddCommMonoid M] [Module S M]
 
-/-- A localization of an `R`-flat `S`-module at a submonoid of `S` is flat over `R`. -/
-theorem flat [Module R M] [IsScalarTower R S M]
-    {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module S M'] [IsScalarTower R S M']
-    [Module.Flat R M] (T : Submonoid S) (f : M →ₗ[S] M') [IsLocalizedModule T f] :
+/-- Let `M` be a module over `R` and `S` with commuting actions, flat over `R`. If an `S`-linear
+localization map `f : M → M'` at a submonoid of `S` is also `R`-linear, then `M'` is flat over `R`.
+In particular this applies if `S` is an `R`-algebra acting compatibly on `M` and `M'`. -/
+theorem flat [Module R M] [SMulCommClass R S M]
+    {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module S M'] [SMulCommClass R S M']
+    [Module.Flat R M] (T : Submonoid S) (f : M →ₗ[S] M') [IsLocalizedModule T f]
+    (hf : ∀ (r : R) (m : M), f (r • m) = r • f m) :
     Module.Flat R M' := by
+  -- `M` and `M'` are modules over the `R`-algebra `R ⊗[ℕ] S`, and `f` is linear over it.
+  let : Module (R ⊗[ℕ] S) M := TensorProduct.Algebra.module
+  let : Module (R ⊗[ℕ] S) M' := TensorProduct.Algebra.module
+  let : Algebra S (R ⊗[ℕ] S) := Algebra.TensorProduct.rightAlgebra
+  have : IsScalarTower R (R ⊗[ℕ] S) M :=
+    .of_algebraMap_smul (R := R) (A := R ⊗[ℕ] S) fun r m ↦ by
+      simp [Algebra.TensorProduct.algebraMap_apply, TensorProduct.Algebra.smul_def]
+  have : IsScalarTower R (R ⊗[ℕ] S) M' :=
+    .of_algebraMap_smul (R := R) (A := R ⊗[ℕ] S) fun r m ↦ by
+      simp [Algebra.TensorProduct.algebraMap_apply, TensorProduct.Algebra.smul_def]
+  have : IsScalarTower S (R ⊗[ℕ] S) M :=
+    .of_algebraMap_smul (R := S) (A := R ⊗[ℕ] S) fun s m ↦ by
+      simp [Algebra.TensorProduct.right_algebraMap_apply, TensorProduct.Algebra.smul_def]
+  have : IsScalarTower S (R ⊗[ℕ] S) M' :=
+    .of_algebraMap_smul (R := S) (A := R ⊗[ℕ] S) fun s m ↦ by
+      simp [Algebra.TensorProduct.right_algebraMap_apply, TensorProduct.Algebra.smul_def]
+  let g : M →ₗ[R ⊗[ℕ] S] M' :=
+    { toFun := f
+      map_add' := map_add f
+      map_smul' a m := by
+        induction a using TensorProduct.inductionOn with
+        | tmul r s => simp [TensorProduct.Algebra.smul_def, hf]
+        | add a b ha hb => simp_all [add_smul] }
+  have hg : g.restrictScalars S = f := LinearMap.ext fun _ ↦ rfl
+  have : IsLocalizedModule T (g.restrictScalars S) := by rwa [hg]
+  have : IsLocalizedModule (Algebra.algebraMapSubmonoid (R ⊗[ℕ] S) T) g := .of_restrictScalars T g
   rw [Module.Flat.iff_lTensor_injectiveₛ]
   intro P _ _ N
-  rw [← AlgebraTensorModule.coe_lTensor (A := S),
-    ← IsLocalizedModule.map_lTensor (A := S) T N.subtype f]
-  exact IsLocalizedModule.map_injective T _ _ _
-    (Module.Flat.lTensor_preserves_injective_linearMap N.subtype Subtype.val_injective)
+  rw [← AlgebraTensorModule.coe_lTensor (A := R ⊗[ℕ] S),
+    ← IsLocalizedModule.map_lTensor (A := R ⊗[ℕ] S) (Algebra.algebraMapSubmonoid _ T) N.subtype g]
+  refine IsLocalizedModule.map_injective _ _ _ _ ?_
+  rw [AlgebraTensorModule.coe_lTensor]
+  exact Module.Flat.lTensor_preserves_injective_linearMap N.subtype Subtype.val_injective
 
-/-- Let `T₁ ≤ T₂` be submonoids of an `R`-algebra `S`. If a localization `M₁` of an `S`-module `M`
-at `T₁` is flat over `R`, then any localization `M₂` of `M` at `T₂` is flat over `R`. -/
+/-- Let `T₁ ≤ T₂` be submonoids of `S`, and let `M₁` and `M₂` be localizations of an `S`-module `M`
+at `T₁` and `T₂`, with actions of `R` that commute with those of `S` and are respected by the
+canonical map `M₁ → M₂`. If `M₁` is flat over `R`, then so is `M₂`. -/
 theorem flat_of_le {T₁ T₂ : Submonoid S} (h : T₁ ≤ T₂)
-    {M₁ M₂ : Type*} [AddCommMonoid M₁] [Module R M₁] [Module S M₁] [IsScalarTower R S M₁]
-    [AddCommMonoid M₂] [Module R M₂] [Module S M₂] [IsScalarTower R S M₂]
+    {M₁ M₂ : Type*} [AddCommMonoid M₁] [Module R M₁] [Module S M₁] [SMulCommClass R S M₁]
+    [AddCommMonoid M₂] [Module R M₂] [Module S M₂] [SMulCommClass R S M₂]
     (f₁ : M →ₗ[S] M₁) (f₂ : M →ₗ[S] M₂) [IsLocalizedModule T₁ f₁] [IsLocalizedModule T₂ f₂]
-    [Module.Flat R M₁] : Module.Flat R M₂ :=
-  IsLocalizedModule.flat T₂ (IsLocalizedModule.liftOfLE T₁ T₂ h f₁ f₂)
+    [Module.Flat R M₁] (hR : ∀ (r : R) (x : M₁),
+      IsLocalizedModule.liftOfLE T₁ T₂ h f₁ f₂ (r • x) =
+        r • IsLocalizedModule.liftOfLE T₁ T₂ h f₁ f₂ x) :
+    Module.Flat R M₂ :=
+  IsLocalizedModule.flat T₂ (IsLocalizedModule.liftOfLE T₁ T₂ h f₁ f₂) hR
 
 end IsLocalizedModule
 
@@ -129,14 +164,8 @@ theorem exists_algebra_isScalarTower_faithfullyFlat {S T : Type*} [CommSemiring 
     [IsLocalization.AtPrime K q] :
     ∃ _ : Algebra K T, IsScalarTower S K T ∧ Module.FaithfullyFlat K T := by
   have : IsLocalRing K := isLocalRing K q
-  have hu (s : q.primeCompl) : IsUnit (algebraMap S T s) :=
-    IsLocalRing.notMem_maximalIdeal.1 fun h ↦
-      s.property ((Ideal.mem_of_liesOver (IsLocalRing.maximalIdeal T) q _).2 h)
-  let alg : Algebra K T := (IsLocalization.lift hu).toAlgebra
-  have : IsScalarTower S K T := .of_algebraMap_eq' (IsLocalization.lift_comp hu).symm
+  obtain ⟨alg, _, _⟩ := exists_algebra_isScalarTower_isLocalHom_of_liesOver (S := K) T q
   have : Module.Flat K T := (Module.flat_iff_of_isLocalization K q.primeCompl T).2 ‹_›
-  have : IsLocalHom (algebraMap K T) :=
-    isLocalHom_lift q hu (Ideal.over_def (IsLocalRing.maximalIdeal T) q).le
   exact ⟨alg, inferInstance, .of_flat_of_isLocalHom⟩
 
 end IsLocalization.AtPrime
@@ -196,7 +225,7 @@ theorem flat_localizedModule_quotient_iff {R B : Type*} [CommSemiring R] [CommRi
       Module.Flat R (C ⧸ I.map (algebraMap B C)) :=
   let D := C ⧸ I.map (algebraMap B C)
   have : IsLocalizedModule P (IsScalarTower.toAlgHom B (B ⧸ I) D).toLinearMap :=
-    IsLocalizedModule.restrictScalars P (Algebra.linearMap (B ⧸ I) D)
+    isLocalizedModule_iff_isLocalization.mpr inferInstance
   Module.Flat.equiv_iff
     ((IsLocalizedModule.iso P (IsScalarTower.toAlgHom B (B ⧸ I) D).toLinearMap).restrictScalars R)
 
@@ -217,6 +246,7 @@ theorem of_isLocalization_of_le {M N : Submonoid S} (h : M ≤ N) (B C : Type*) 
     [IsScalarTower R S C] [IsLocalization M B] [IsLocalization N C] [Module.Flat R B] :
     Module.Flat R C :=
   IsLocalizedModule.flat_of_le h (Algebra.linearMap S B) (Algebra.linearMap S C)
+    (LinearMap.map_smul_of_tower _)
 
 /-- Let `q ≤ m` be primes of an `R`-algebra `S`. If `S_m` is flat over `R`, then its localization
 `S_q` is flat over `R`. -/
@@ -260,7 +290,7 @@ theorem of_isPushout_isLocalizedModule {A B C D : Type*} [CommSemiring A] [CommS
   have hle : Algebra.algebraMapSubmonoid D V ≤ U := by
     rw [Algebra.algebraMapSubmonoid, Submonoid.map_le_iff_le_comap]
     exact h
-  exact IsLocalizedModule.flat_of_le hle (f.baseChange D) g
+  exact IsLocalizedModule.flat_of_le hle (f.baseChange D) g (LinearMap.map_smul_of_tower _)
 
 /-- Let `M` be a submonoid of `S` and `N` a submonoid of `R' ⊗[R] S` containing the image of `M`
 under `includeRight`. If a localization `L` of `S` at `M` is flat over `R`, then any localization
@@ -275,15 +305,11 @@ theorem of_isLocalization_tensorProduct {R S R' : Type*} [CommSemiring R] [CommS
     [IsLocalization N L'] :
     Module.Flat R' L' := by
   let : Algebra S (R' ⊗[R] S) := Algebra.TensorProduct.rightAlgebra
-  let g : (R' ⊗[R] S) ⊗[S] S →ₗ[R' ⊗[R] S] L' :=
-    (Algebra.linearMap (R' ⊗[R] S) L').comp
-      (AlgebraTensorModule.rid S (R' ⊗[R] S) (R' ⊗[R] S)).toLinearMap
-  have : IsLocalizedModule N g :=
-    (IsLocalizedModule.comp_iff_of_bijective_right N _
-      (AlgebraTensorModule.rid S (R' ⊗[R] S) (R' ⊗[R] S)).bijective).2 inferInstance
   exact of_isPushout_isLocalizedModule (A := R) (B := R') (C := S) (D := R' ⊗[R] S)
-    (V := M) (U := N) (by rwa [Algebra.TensorProduct.algebraMap_eq_includeRight])
-    (Algebra.linearMap S L) g
+    (V := M) (U := N)
+    (by rwa [Algebra.TensorProduct.algebraMap_eq_includeRight, ← AlgHom.toRingHom_eq_coe])
+    (Algebra.linearMap S L) ((Algebra.linearMap (R' ⊗[R] S) L').comp
+      (AlgebraTensorModule.rid S (R' ⊗[R] S) (R' ⊗[R] S)).toLinearMap)
 
 /-- Let `q` be a prime of the base change `R' ⊗[R] S`, and `q₀` its preimage in `S`. If `S_{q₀}` is
 flat over `R`, then the local ring of `R' ⊗[R] S` at `q` is flat over `R'`. -/
@@ -326,13 +352,9 @@ theorem baseChange_localizedModule_of_le_comap {R A B S M : Type*}
       (by ext s; simp [g, RingHom.algebraMap_toAlgebra])
   let eP : (B ⊗[R] S) ⊗[A ⊗[R] S] P₀ ≃ₗ[B ⊗[R] S] P :=
     AlgebraTensorModule.cancelBaseChange S (A ⊗[R] S) (B ⊗[R] S) (B ⊗[R] S) M
-  let ψ : (B ⊗[R] S) ⊗[A ⊗[R] S] P₀ →ₗ[B ⊗[R] S] LocalizedModule U P :=
-    (LocalizedModule.mkLinearMap U P).comp eP.toLinearMap
-  have : IsLocalizedModule U ψ :=
-    (IsLocalizedModule.comp_iff_of_bijective_right U _ eP.bijective).2 inferInstance
   exact of_isPushout_isLocalizedModule (A := A) (B := B) (C := A ⊗[R] S) (D := B ⊗[R] S)
     (V := V) (U := U) (by rwa [RingHom.algebraMap_toAlgebra])
-    (LocalizedModule.mkLinearMap V P₀) ψ
+    (LocalizedModule.mkLinearMap V P₀) ((LocalizedModule.mkLinearMap U P).comp eP.toLinearMap)
 
 end Pushout
 
