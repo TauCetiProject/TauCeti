@@ -167,6 +167,13 @@ theorem algebraMap_algebraMap_integer_breve (x : 𝒪[E]) :
     algebraMap 𝒪[Breve E] (Breve E) (algebraMap 𝒪[E] 𝒪[Breve E] x) = algebraMap E (Breve E) x :=
   (Algebra.algebraMap_ofSubsemiring_apply _ _).trans (Valuation.HasExtension.val_algebraMap _)
 
+/-- An element of `E` is integral if and only if its image in `Breve E` is integral. -/
+@[simp]
+theorem algebraMap_mem_integer_breve_iff {x : E} :
+    algebraMap E (Breve E) x ∈ 𝒪[Breve E] ↔ x ∈ 𝒪[E] := by
+  simpa only [Valuation.mem_integer_iff] using
+    Valuation.HasExtension.val_map_le_one_iff (valuation E) (valuation (Breve E)) x
+
 /-- An element of `𝒪[E]` is irreducible if and only if its image in `𝒪[Breve E]` is irreducible. -/
 @[simp]
 theorem irreducible_algebraMap_integer_breve_iff {π : 𝒪[E]} :
