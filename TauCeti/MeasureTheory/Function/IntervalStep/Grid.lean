@@ -17,10 +17,12 @@ import TauCeti.Topology.Order.Interval.Grid
 
 Let `u 0 ≤ u 1 ≤ ⋯ ≤ u k` be a grid in a preorder and let `f` take values in an additive
 commutative group. The step function `TauCeti.gridStep f u k b` samples `f` on `[u 0, b]` at the
-last of the points `u 0, …, u k` before the argument, and vanishes outside `[u 0, b]`. It is defined
-as the initial value `f (u 0)` on `[u 0, b]` plus the increments `f (u (i + 1)) - f (u i)` on the
-nested tails `[u (i + 1), b]`. A linear operation applied to such a step function is therefore
-controlled by the increments of `f` along the grid, that is, by its variation.
+last of the points `u 0, …, u k` at or before the argument, and vanishes outside `[u 0, b]`. It is
+defined as the initial value `f (u 0)` on `[u 0, b]` plus the increments `f (u (i + 1)) - f (u i)`
+on the nested tails `[u (i + 1), b]`. This is used to estimate linear operations on functions with
+normed values. Suppose that the image of the function equal to `c` on an interval and to zero
+elsewhere always has norm at most `C ‖c‖`. Then the image of the step function has norm at most `C`
+times the sum of `‖f (u 0)‖` and the variation of `f` along the grid.
 
 ## Main results
 
@@ -30,7 +32,8 @@ controlled by the increments of `f` along the grid, that is, by its variation.
   each point of `I` where `f` is continuous within `I`, and to zero outside `I`.
 * `LocallyBoundedVariationOn.exists_ae_tendsto_gridStep`: if `f` has locally bounded variation on
   `I`, then the step functions converge almost everywhere to the function equal to `f` on `I` and to
-  zero outside `I`, for every measure for which points are null sets.
+  zero outside `I`, for every measure for which points are null sets. The topology of the target may
+  be coarser than that of its extended distance.
 
 Unlike the uniform sampling `MeasureTheory.intervalStep`, the grids may be arbitrary and the
 interval need not be bounded or closed.
@@ -62,7 +65,8 @@ theorem gridStep_def (f : α → E) (u : ℕ → α) (k : ℕ) (b : α) :
     gridStep f u k b = ((Icc (u 0) b).indicator fun _ ↦ f (u 0)) +
       ∑ i ∈ Finset.range k, (Icc (u (i + 1)) b).indicator fun _ ↦ f (u (i + 1)) - f (u i) := (rfl)
 
-/-- On `[u 0, b]` the step function takes the value of `f` at the last grid point before `ξ`. -/
+/-- On `[u 0, b]` the step function takes the value of `f` at the last of the grid points
+`u 0, …, u k` at or before `ξ`. -/
 theorem _root_.Monotone.gridStep_eq [DecidableLE α] (hu : Monotone u) (f : α → E) (k : ℕ)
     (hξ : ξ ∈ Icc (u 0) b) :
     gridStep f u k b ξ = f (u (Nat.findGreatest (fun i ↦ u i ≤ ξ) k)) := by
@@ -80,11 +84,16 @@ theorem _root_.Monotone.gridStep_of_notMem (hu : Monotone u) (f : α → E) (k :
 /-- Step functions on grids are strongly measurable. -/
 @[fun_prop]
 theorem stronglyMeasurable_gridStep [TopologicalSpace α] [OrderClosedTopology α]
-    [MeasurableSpace α] [OpensMeasurableSpace α] [TopologicalSpace E] [ContinuousAdd E]
+    [MeasurableSpace α] [OpensMeasurableSpace α] [TopologicalSpace E]
     (f : α → E) (u : ℕ → α) (k : ℕ) (b : α) : StronglyMeasurable (gridStep f u k b) := by
-  rw [gridStep_def]
-  exact (stronglyMeasurable_const.indicator measurableSet_Icc).add
-    (Finset.stronglyMeasurable_sum _ fun _ _ ↦ stronglyMeasurable_const.indicator measurableSet_Icc)
+  -- The step function is simple, so addition on `E` need not be continuous.
+  have h : gridStep f u k b = ⇑((SimpleFunc.const α (f (u 0))).restrict (Icc (u 0) b) +
+      ∑ i ∈ Finset.range k,
+        (SimpleFunc.const α (f (u (i + 1)) - f (u i))).restrict (Icc (u (i + 1)) b)) := by
+    ext ξ
+    simp [gridStep_def, measurableSet_Icc, ← Function.const_def]
+  rw [h]
+  exact SimpleFunc.stronglyMeasurable _
 
 end Preorder
 
@@ -108,7 +117,7 @@ theorem _root_.Set.OrdConnected.exists_tendsto_gridStep {E : Type*} [AddCommGrou
   · rw [indicator_of_notMem hξ]
     refine tendsto_const_nhds.congr fun n ↦ ((hu n).gridStep_of_notMem f _ fun h ↦ hξ ?_).symm
     exact hI.out (hmem n 0) (hmem n (k n)) h
-  -- The last grid point before `ξ` tends to `ξ`.
+  -- The last grid point at or before `ξ` tends to `ξ`.
   let j (n : ℕ) : ℕ := Nat.findGreatest (fun i ↦ u n i ≤ ξ) (k n)
   have hdist : ∀ᶠ n : ℕ in atTop, dist (u n (j n)) ξ ≤ 1 / ((n : ℝ) + 1) := by
     filter_upwards [hev ξ hξ] with n hn
@@ -134,8 +143,9 @@ theorem _root_.Set.OrdConnected.exists_tendsto_gridStep {E : Type*} [AddCommGrou
 grids in `I` the step functions of `f` converge to the function equal to `f` on `I` and to zero
 elsewhere, almost everywhere for a given measure for which points are null sets. -/
 theorem _root_.LocallyBoundedVariationOn.exists_ae_tendsto_gridStep {E : Type*}
-    [AddCommGroup E] [PseudoEMetricSpace E] {f : ℝ → E} (hf : LocallyBoundedVariationOn f I)
-    (hI : I.OrdConnected) (hne : I.Nonempty) (μ : Measure ℝ) [NullSingletonClass μ] :
+    [AddCommGroup E] [TopologicalSpace E] [WeakPseudoEMetricSpace E] {f : ℝ → E}
+    (hf : LocallyBoundedVariationOn f I) (hI : I.OrdConnected) (hne : I.Nonempty)
+    (μ : Measure ℝ) [NullSingletonClass μ] :
     ∃ (k : ℕ → ℕ) (u : ℕ → ℕ → ℝ), (∀ n, Monotone (u n)) ∧ (∀ n i, u n i ∈ I) ∧
       ∀ᵐ ξ ∂μ, Tendsto (fun n ↦ gridStep f (u n) (k n) (u n (k n)) ξ) atTop
         (𝓝 (I.indicator f ξ)) := by

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.Find
 
 /-!
-# Telescoping up to the last index before a point
+# Telescoping up to the last grid point at or before a point
 
 Let `u` be a monotone sequence and `ξ` a point. The indices `i < k` with `u (i + 1) ≤ ξ` form an
 initial segment, so the successive differences of a function `F` at these indices telescope:

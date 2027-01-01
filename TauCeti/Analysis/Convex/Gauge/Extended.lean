@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.EGauge
 public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.Analysis.RCLike.Basic
-import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.AbsConvex
 
 /-!
@@ -21,8 +20,9 @@ proves:
 * `AbsConvex.egauge_add_le` and `AbsConvex.egauge_sum_le`: over `ℝ` or `ℂ`, the extended gauge of an
   absolutely convex set is subadditive. For finite sums, which may be empty, the set must be
   nonempty.
-* `TauCeti.egauge_unitClosedBall`: over a densely normed field, such as `ℚ`, `ℝ` or `ℂ`, the
-  extended gauge of the closed unit ball of a seminormed space is the extended norm.
+* `Seminorm.egauge_unitClosedBall`: over a densely normed field, such as `ℚ`, `ℝ` or `ℂ`, the
+  extended gauge of the closed unit ball of a seminorm is the seminorm. For the norm of a seminormed
+  space this is `TauCeti.egauge_unitClosedBall`.
 * `TauCeti.eNorm_le_mul_egauge`: if `s` lies in the closed ball of radius `r ≠ 0`, then the
   extended norm is at most `r` times the extended gauge of `s`.
 
@@ -59,31 +59,44 @@ theorem egauge_sum_le (hs : AbsConvex 𝕜 s) (hne : s.Nonempty) {ι : Type*} (t
 
 end AbsConvex
 
+/-- Over a densely normed field, the extended gauge of the closed unit ball of a seminorm is the
+seminorm. -/
+@[simp]
+theorem Seminorm.egauge_unitClosedBall {𝕜 E : Type*} [DenselyNormedField 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] (p : Seminorm 𝕜 E) (x : E) :
+    egauge 𝕜 (p.closedBall 0 1) x = (p x).toNNReal := by
+  refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_)
+    (p.le_egauge_unitClosedBall x)
+  -- A dilate by a scalar of norm between `p x` and `p x + ε` contains `x`, also when `p x = 0`.
+  obtain ⟨c, hxc, hc⟩ :=
+    NormedField.exists_lt_nnNorm_lt 𝕜 (lt_add_of_pos_right (p x).toNNReal hε)
+  have hxc' : p x < ‖c‖ := by
+    simpa only [coe_nnNorm] using (Real.toNNReal_lt_iff_lt_coe (apply_nonneg p x)).1 hxc
+  refine (egauge_le_of_mem_smul (c := c) ?_).trans ?_
+  · rw [Seminorm.smul_closedBall_zero ((apply_nonneg p x).trans_lt hxc'), mul_one,
+      Seminorm.mem_closedBall_zero]
+    exact hxc'.le
+  · rw [eNorm_eq_nnNorm]
+    exact_mod_cast hc.le
+
 namespace TauCeti
 
 /-- If `s` lies in the closed ball of radius `r ≠ 0`, then the extended norm is at most `r` times
 the extended gauge of `s`. -/
-theorem eNorm_le_mul_egauge {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E]
-    [NormedSpace 𝕜 E] {s : Set E} {r : ℝ≥0} (hr : r ≠ 0) (hs : s ⊆ closedBall 0 r) (x : E) :
-    ‖x‖ₑ ≤ r * egauge 𝕜 s x := by
-  rw [← ENNReal.div_le_iff' (by simpa using hr) ENNReal.coe_ne_top]
-  exact (div_le_egauge_closedBall 𝕜 r x).trans (egauge_anti 𝕜 hs x)
+theorem eNorm_le_mul_egauge {𝕜 E : Type*} [SeminormedAddGroup 𝕜] [SeminormedAddGroup E]
+    [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] {s : Set E} {r : ℝ≥0} (hr : r ≠ 0)
+    (hs : s ⊆ closedBall 0 r) (x : E) : ‖x‖ₑ ≤ r * egauge 𝕜 s x := by
+  rw [← ENNReal.div_le_iff' (by simpa using hr) ENNReal.coe_ne_top, le_egauge_iff]
+  rintro c ⟨y, hy, rfl⟩
+  have hyr : ‖y‖ₑ ≤ r := by
+    simpa [eNorm_eq_nnNorm, ← NNReal.coe_le_coe] using hs hy
+  exact ENNReal.div_le_of_le_mul (eNorm_smul_le.trans (by gcongr))
 
 /-- Over a densely normed field, the extended gauge of the closed unit ball of a seminormed space is
 the extended norm. -/
 @[simp]
 theorem egauge_unitClosedBall {𝕜 E : Type*} [DenselyNormedField 𝕜] [SeminormedAddCommGroup E]
     [NormedSpace 𝕜 E] (x : E) : egauge 𝕜 (closedBall 0 1) x = ‖x‖ₑ := by
-  refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_)
-    (le_egauge_unitClosedBall 𝕜 x)
-  -- A dilate by a scalar of norm between `‖x‖` and `‖x‖ + ε` contains `x`, also when `‖x‖ = 0`.
-  obtain ⟨c, hxc, hc⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (lt_add_of_pos_right ‖x‖₊ hε)
-  have hxc' : ‖x‖ < ‖c‖ := by simpa only [coe_nnNorm] using NNReal.coe_lt_coe.2 hxc
-  have hc0 : c ≠ 0 := norm_pos_iff.1 ((norm_nonneg x).trans_lt hxc')
-  refine (egauge_le_of_mem_smul (c := c) ?_).trans ?_
-  · rw [smul_closedBall' hc0, smul_zero, mul_one, mem_closedBall_zero_iff]
-    exact hxc'.le
-  · rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm]
-    exact_mod_cast hc.le
+  simpa [eNorm_eq_nnNorm] using (normSeminorm 𝕜 E).egauge_unitClosedBall x
 
 end TauCeti

@@ -25,6 +25,8 @@ gauge is then stronger than bounded variation in the operator norm.
 
 ## Main results
 
+* `Set.Nonempty.gaugeVariationOn_eq_zero_of_subsingleton_image`: for nonempty `D`, a function that
+  is constant on `s` has zero variation on `s`.
 * `TauCeti.gaugeVariationOn_unitClosedBall`: over a densely normed field, such as `ℚ`, `ℝ` or `ℂ`,
   and for the closed unit ball of a seminormed space, `gaugeVariationOn` is Mathlib's
   `eVariationOn` on every linear order.
@@ -49,14 +51,14 @@ gauge is then stronger than bounded variation in the operator norm.
 public noncomputable section
 
 open Metric Set
-open scoped ENNReal NNReal ComplexOrder
+open scoped ENNReal NNReal ComplexOrder Pointwise
 
 namespace TauCeti
 
 section Definition
 
 variable {α : Type*} [Preorder α] {𝕜 E : Type*} [ENorm 𝕜] [Sub E] [SMul 𝕜 E]
-  {D : Set E} {f g : α → E} {s t : Set α}
+  {D D' : Set E} {f g : α → E} {s t : Set α}
 
 variable (𝕜) in
 /-- The variation of `f` on `s` with increments measured by the extended gauge of `D`: the
@@ -146,36 +148,47 @@ theorem _root_.Set.EqOn.gaugeVariationNorm_eq (h : EqOn f g s) :
 theorem gaugeVariationNorm_empty (f : α → E) : gaugeVariationNorm 𝕜 D f ∅ = 0 := by
   simp [gaugeVariationNorm_def]
 
-end Definition
-
-section Anti
-
-variable {α : Type*} [Preorder α] {𝕜 E : Type*} [NNNorm 𝕜] [Sub E] [SMul 𝕜 E]
-  {D D' : Set E} {f : α → E} {s : Set α}
-
 /-- The gauge variation decreases when the set defining the gauge grows. -/
 theorem gaugeVariationOn_anti (h : D ⊆ D') :
-    gaugeVariationOn 𝕜 D' f s ≤ gaugeVariationOn 𝕜 D f s :=
-  gaugeVariationOn_le_iff.2 fun n _ hu hus ↦
-    (Finset.sum_le_sum fun _ _ ↦ egauge_anti 𝕜 h _).trans (hu.sum_le_gaugeVariationOn hus n)
+    gaugeVariationOn 𝕜 D' f s ≤ gaugeVariationOn 𝕜 D f s := by
+  -- Mathlib's `egauge_anti` assumes `NNNorm 𝕜`, so compare the infima over dilates directly.
+  have hle (x : E) : egauge 𝕜 D' x ≤ egauge 𝕜 D x := by
+    unfold egauge
+    exact biInf_mono fun _ hc ↦ smul_set_mono h hc
+  exact gaugeVariationOn_le_iff.2 fun n _ hu hus ↦
+    (Finset.sum_le_sum fun _ _ ↦ hle _).trans (hu.sum_le_gaugeVariationOn hus n)
 
 /-- The variation norm decreases when the set defining the gauge grows. -/
 theorem gaugeVariationNorm_anti (h : D ⊆ D') :
-    gaugeVariationNorm 𝕜 D' f s ≤ gaugeVariationNorm 𝕜 D f s :=
-  add_le_add (iSup₂_mono fun _ _ ↦ egauge_anti 𝕜 h _) (gaugeVariationOn_anti h)
+    gaugeVariationNorm 𝕜 D' f s ≤ gaugeVariationNorm 𝕜 D f s := by
+  refine add_le_add (iSup₂_mono fun _ _ ↦ ?_) (gaugeVariationOn_anti h)
+  unfold egauge
+  exact biInf_mono fun _ hc ↦ smul_set_mono h hc
 
-end Anti
+end Definition
 
 section Constant
 
-variable {α : Type*} [Preorder α] {𝕜 E : Type*} [NormedDivisionRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
-  {D : Set E} {s : Set α}
+variable {α : Type*} [Preorder α] {𝕜 E : Type*} [TopologicalSpace 𝕜] [ESeminormedAddMonoid 𝕜]
+  [AddGroup E] [SMulWithZero 𝕜 E] {D : Set E} {f : α → E} {s : Set α}
+
+/-- A function that is constant on `s` has zero variation on `s` in the gauge of a nonempty set. -/
+theorem _root_.Set.Nonempty.gaugeVariationOn_eq_zero_of_subsingleton_image (hD : D.Nonempty)
+    (hf : (f '' s).Subsingleton) : gaugeVariationOn 𝕜 D f s = 0 := by
+  have h0 : egauge 𝕜 D 0 = 0 := by
+    have h : (0 : E) ∈ (0 : 𝕜) • D := by rw [zero_smul_set hD, mem_zero]
+    unfold egauge
+    exact nonpos_iff_eq_zero.1 (le_of_le_of_eq (iInf₂_le (0 : 𝕜) h) eNorm_zero)
+  refine nonpos_iff_eq_zero.1 (gaugeVariationOn_le_iff.2 fun n u _ hus ↦ ?_)
+  refine (Finset.sum_eq_zero fun i _ ↦ ?_).le
+  rw [hf (mem_image_of_mem f (hus (i + 1))) (mem_image_of_mem f (hus i)), sub_self, h0]
 
 /-- A constant function has zero variation in the gauge of a nonempty set. -/
 @[simp]
 theorem _root_.Set.Nonempty.gaugeVariationOn_const (hD : D.Nonempty) (c : E) (s : Set α) :
-    gaugeVariationOn 𝕜 D (fun _ ↦ c) s = 0 := by
-  simp [gaugeVariationOn_def, egauge_zero_right 𝕜 hD]
+    gaugeVariationOn 𝕜 D (fun _ ↦ c) s = 0 :=
+  hD.gaugeVariationOn_eq_zero_of_subsingleton_image <|
+    subsingleton_singleton.anti (image_subset_iff.2 fun _ _ ↦ mem_singleton c)
 
 /-- On a nonempty set, the variation norm of a constant function in the gauge of a nonempty set `D`
 is the gauge of its value. -/
@@ -188,23 +201,22 @@ theorem _root_.Set.Nonempty.gaugeVariationNorm_const (hD : D.Nonempty) (c : E) (
 @[simp]
 theorem _root_.Set.Nonempty.gaugeVariationOn_singleton (hD : D.Nonempty) (f : α → E) (x : α) :
     gaugeVariationOn 𝕜 D f {x} = 0 :=
-  (eqOn_singleton.2 rfl : EqOn f (fun _ ↦ f x) {x}).gaugeVariationOn_eq.trans
-    (hD.gaugeVariationOn_const _ _)
+  hD.gaugeVariationOn_eq_zero_of_subsingleton_image (subsingleton_singleton.image f)
 
 /-- On a singleton, the variation norm in the gauge of a nonempty set `D` is the gauge of the value
 of the function. -/
 @[simp]
 theorem _root_.Set.Nonempty.gaugeVariationNorm_singleton (hD : D.Nonempty) (f : α → E) (x : α) :
-    gaugeVariationNorm 𝕜 D f {x} = egauge 𝕜 D (f x) :=
-  (eqOn_singleton.2 rfl : EqOn f (fun _ ↦ f x) {x}).gaugeVariationNorm_eq.trans
-    (hD.gaugeVariationNorm_const _ (singleton_nonempty x))
+    gaugeVariationNorm 𝕜 D f {x} = egauge 𝕜 D (f x) := by
+  rw [gaugeVariationNorm_def, hD.gaugeVariationOn_singleton, add_zero, iSup_singleton]
 
 end Constant
 
 section Seminormed
 
-variable {α : Type*} [LinearOrder α] {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E]
-  [NormedSpace 𝕜 E] {D : Set E} {f : α → E} {s : Set α}
+variable {α : Type*} [LinearOrder α] {𝕜 E : Type*} [SeminormedAddGroup 𝕜]
+  [SeminormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] {D : Set E} {f : α → E}
+  {s : Set α}
 
 /-- If `D` lies in the closed ball of radius `r ≠ 0`, then the norm variation is at most `r` times
 the variation in the gauge of `D`. -/
