@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import TauCeti.LinearAlgebra.Determinant.Quotient
 import TauCeti.RingTheory.Adjoin.Unit
 
 /-!
@@ -77,21 +78,6 @@ section Discriminant
 
 variable (E : Subalgebra K A) (t : E.toSubmonoid.units)
 
-/-- The elements of `T` lie in `E`. -/
-theorem val_mem_of_units : (t : Aˣ).val ∈ E :=
-  t.property.1
-
-/-- The elements of `T` are units of `E`. -/
-theorem isUnit_mk_of_units : IsUnit (⟨(t : Aˣ), E.val_mem_of_units t⟩ : E) :=
-  ⟨⟨_, ⟨(t : Aˣ)⁻¹.val, t.property.2⟩, Subtype.ext (by simp), Subtype.ext (by simp)⟩, rfl⟩
-
-omit t in
-/-- Every unit of `E` is an element of `T`. -/
-theorem exists_units_val_eq_of_isUnit {e : E} (he : IsUnit e) :
-    ∃ t : E.toSubmonoid.units, (t : Aˣ).val = e := by
-  obtain ⟨v, rfl⟩ := he
-  exact ⟨⟨Units.map (E.val : E →* A) v, v.val.property, v⁻¹.val.property⟩, rfl⟩
-
 /-- Left multiplication by an element of `E` preserves `E`. -/
 theorem le_comap_mulLeft {x : A} (hx : x ∈ E) :
     E.toSubmodule ≤ E.toSubmodule.comap (LinearMap.mulLeft K x) :=
@@ -101,7 +87,8 @@ theorem le_comap_mulLeft {x : A} (hx : x ∈ E) :
 theorem le_comap_id_sub_mulLeftRight :
     E.toSubmodule ≤ E.toSubmodule.comap
       (LinearMap.id - LinearMap.mulLeftRight K ((t : Aˣ)⁻¹.val, (t : Aˣ).val)) :=
-  fun _ ha ↦ E.sub_mem ha (E.mul_mem (E.mul_mem t.property.2 ha) t.property.1)
+  fun _ ha ↦ E.sub_mem ha (E.mul_mem (E.mul_mem (E.inv_val_mem_of_mem_units t.property) ha)
+    (E.val_mem_of_mem_units t.property))
 
 /-- The **Weyl discriminant** `det (1 - Ad(t)⁻¹ | A ⧸ E)` of a unit `t` of `A` that lies in the
 subalgebra `E` together with its inverse. -/
@@ -125,8 +112,8 @@ theorem weylDiscriminant_ne_zero_iff [FiniteDimensional K (A ⧸ E.toSubmodule)]
         (t : Aˣ).val * (a - (t : Aˣ)⁻¹.val * a * (t : Aˣ).val) := by
       simp [mul_sub, mul_assoc]
     rw [h]
-    refine ⟨fun ha ↦ E.mul_mem t.property.1 ha, fun ha ↦ ?_⟩
-    simpa using E.mul_mem t.property.2 ha
+    refine ⟨fun ha ↦ E.mul_mem (E.val_mem_of_mem_units t.property) ha, fun ha ↦ ?_⟩
+    simpa using E.mul_mem (E.inv_val_mem_of_mem_units t.property) ha
   refine ⟨fun H a ha ↦ ?_, fun H a ha ↦ ?_⟩
   · refine (Submodule.Quotient.mk_eq_zero _).1 (H (Submodule.Quotient.mk a) ?_)
     rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero]
@@ -165,7 +152,7 @@ theorem exists_bimodule_projection [IsMulCommutative E] {t : E.toSubmonoid.units
   let δ : A →ₗ[K] A := LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val
   have hδ (a : A) : δ a = (t : Aˣ).val * a - a * (t : Aˣ).val := rfl
   have hcomm (e : E) : (t : Aˣ).val * e = e * (t : Aˣ).val :=
-    setLike_mul_comm (s := E) (E.val_mem_of_units t) e.property
+    setLike_mul_comm (s := E) (E.val_mem_of_mem_units t.property) e.property
   have hker : LinearMap.ker δ = E.toSubmodule := by
     ext a
     rw [LinearMap.mem_ker, hδ, sub_eq_zero]
@@ -208,29 +195,23 @@ theorem det_add_mulLeft_sub_mulRight_mul_norm [IsMulCommutative E] {P : A →ₗ
     (hP : ∀ e : E, P e = e) (t : E.toSubmonoid.units) :
     LinearMap.det (E.val.toLinearMap ∘ₗ P +
         (LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val)) *
-        Algebra.norm K (⟨(t : Aˣ), E.val_mem_of_units t⟩ : E) =
+        Algebra.norm K (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E) =
       E.weylDiscriminant t * Algebra.norm K (t : Aˣ).val := by
-  set ψ := E.val.toLinearMap ∘ₗ P +
-    (LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val)
-  have hψ (a : A) : ψ a = P a + ((t : Aˣ).val * a - a * (t : Aˣ).val) := rfl
-  have hE (e : E) : ψ e = e := by
-    rw [hψ, hP, setLike_mul_comm (s := E) (E.val_mem_of_units t) e.property, sub_self, add_zero]
-  have hle : E.toSubmodule ≤ E.toSubmodule.comap ψ := fun e he ↦ by
-    rw [Submodule.mem_comap, hE ⟨e, he⟩]
-    exact he
-  have hres : ψ.restrict hle = LinearMap.id := LinearMap.ext fun e ↦ Subtype.ext (hE e)
-  have hmapQ : E.toSubmodule.mapQ E.toSubmodule ψ hle =
-      E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_mulLeft (E.val_mem_of_units t)) ∘ₗ
+  have ht : (t : Aˣ).val ∈ E := E.val_mem_of_mem_units t.property
+  have hle : E.toSubmodule ≤ E.toSubmodule.comap
+      (LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val) :=
+    fun _ ha ↦ E.sub_mem (E.mul_mem ht ha) (E.mul_mem ha ht)
+  have hmapQ : E.toSubmodule.mapQ E.toSubmodule _ hle =
+      E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_mulLeft ht) ∘ₗ
         E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_id_sub_mulLeftRight t) := by
     rw [← Submodule.mapQ_comp]
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun a ↦ ?_)
-    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mapQ_apply,
-      Submodule.Quotient.eq, hψ]
-    convert (P a).property using 1
+    congr 1
+    ext a
     simp [mul_sub, mul_assoc]
-  rw [LinearMap.det_eq_det_mul_det E.toSubmodule ψ hle, hres, LinearMap.det_id, one_mul, hmapQ,
-    LinearMap.det_comp, ← weylDiscriminant_def,
-    E.norm_coe_eq_mul_det_mapQ_mulLeft (⟨(t : Aˣ), E.val_mem_of_units t⟩ : E)]
+  rw [add_comm, LinearMap.det_add_eq_det_mapQ (p := E.toSubmodule)
+      (fun a ha ↦ sub_eq_zero.2 (setLike_mul_comm (s := E) ht ha)) (fun a ↦ (P a).property)
+      (fun a ha ↦ congrArg Subtype.val (hP ⟨a, ha⟩)) hle, hmapQ,
+    LinearMap.det_comp, ← weylDiscriminant_def, E.norm_coe_eq_mul_det_mapQ_mulLeft ⟨_, ht⟩]
   ring
 
 end Projection
@@ -246,7 +227,8 @@ element of `T`, then conjugation by `n⁻¹` preserves `E`. -/
 theorem inv_mul_mul_mem_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant t ≠ 0)
     (hn : n * t * n⁻¹ = (t' : Aˣ)) {a : A} (ha : a ∈ E) : (n⁻¹ : Aˣ) * a * n ∈ E := by
   refine E.mem_of_commute_of_weylDiscriminant_ne_zero ht ?_
-  have h : Commute (n * t * n⁻¹ : Aˣ).val a := hn ▸ setLike_mul_comm (s := E) t'.property.1 ha
+  have h : Commute (n * t * n⁻¹ : Aˣ).val a :=
+    hn ▸ setLike_mul_comm (s := E) (E.val_mem_of_mem_units t'.property) ha
   have h' := congrArg (fun b ↦ (n⁻¹ : Aˣ).val * b * n) h.eq
   simpa [Commute, SemiconjBy, mul_assoc] using h'
 

@@ -128,9 +128,10 @@ theorem isOpen_units_subgroupOf_normalizer {t : E.toSubmonoid.units}
     have hnt : (n : Aˣ).val * (t : Aˣ).val = (t' : Aˣ).val * (n : Aˣ).val := by
       rw [← Units.val_mul, ← Units.val_mul]
       simp [t']
-    have h1 := hPr (n : Aˣ) ⟨(t : Aˣ), E.val_mem_of_units t⟩
-    have h2 := hPl ⟨(t' : Aˣ), E.val_mem_of_units t'⟩ (n : Aˣ)
-    have h3 : (⟨(t : Aˣ), E.val_mem_of_units t⟩ : E) = ⟨(t' : Aˣ), E.val_mem_of_units t'⟩ := by
+    have h1 := hPr (n : Aˣ) ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩
+    have h2 := hPl ⟨(t' : Aˣ), E.val_mem_of_mem_units t'.property⟩ (n : Aˣ)
+    have h3 : (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E) =
+        ⟨(t' : Aˣ), E.val_mem_of_mem_units t'.property⟩ := by
       refine hn.mul_left_cancel ((h1.symm.trans ((congrArg P hnt).trans h2)).trans ?_)
       exact Subtype.ext (setLike_mul_comm (s := E) (Subtype.property _) (Subtype.property _))
     rw [SetLike.mem_coe, Subgroup.mem_subgroupOf, mem_units_iff_val_mem]
@@ -145,18 +146,9 @@ omit [ValuativeRel K] [IsNonarchimedeanLocalField K] [IsMulCommutative E] in
 /-- The torus `T` is closed in `Aˣ`. -/
 theorem isClosed_units [IsTopologicalRing K] [T2Space K] :
     IsClosed (E.toSubmonoid.units : Set Aˣ) := by
-  have : T2Space A := ModuleTopology.t2Space (Module.finBasis K A)
-  have : ContinuousAdd A := IsModuleTopology.toContinuousAdd K A
-  have : ContinuousSMul K A := IsModuleTopology.toContinuousSMul K A
-  obtain ⟨S, hS⟩ := E.toSubmodule.exists_isCompl
-  have h : (E.toSubmonoid.units : Set Aˣ) =
-      {x : Aˣ | E.toSubmodule.projection S hS (x : A) = (x : A)} := by
-    ext x
-    rw [SetLike.mem_coe, E.mem_units_iff_val_mem, mem_ofPred_eq]
-    exact (Submodule.projection_eq_self_iff hS _).symm
-  rw [h]
-  exact isClosed_eq ((IsModuleTopology.continuous_of_linearMap _).comp Units.continuous_val)
-    Units.continuous_val
+  have h : (E.toSubmonoid.units : Set Aˣ) = Units.val ⁻¹' (E.toSubmodule : Set A) :=
+    Set.ext fun _ ↦ E.mem_units_iff_val_mem
+  exact h ▸ E.toSubmodule.isClosed_of_isModuleTopology.preimage Units.continuous_val
 
 section Fibre
 
@@ -164,7 +156,7 @@ variable {K A : Type*} [Field K] [Ring A] [Algebra K A] {E : Subalgebra K A}
 
 private theorem coe_projection_smul_mul {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (s : E.toSubmonoid.units) (x : Aˣ) (g : A) :
-    P ((s • x : Aˣ) * g) = (⟨(s : Aˣ), E.val_mem_of_units s⟩ : E) * P (x * g) := by
+    P ((s • x : Aˣ) * g) = (⟨(s : Aˣ), E.val_mem_of_mem_units s.property⟩ : E) * P (x * g) := by
   rw [Subgroup.smul_def, smul_eq_mul, Units.val_mul, mul_assoc, ← hPl]
 
 /-- A coset `c` of `T` in `N(T)` is determined by the orbit of `c⁻¹ x` under `T`. -/
@@ -235,9 +227,9 @@ private theorem tsum_fiber_eq {P : A →ₗ[K] E}
   let j (c : m ⁻¹' C) : Θ ⁻¹' {(x₁⁻¹ * t₁ * x₁, p)} :=
     ⟨⟨(τ c • m c, t c), by
       refine ⟨?_, E.weylDiscriminant_conj_ne_zero ht₁ rfl⟩
-      rw [show P ((τ c • m c : Aˣ) * g) = ⟨(p : Aˣ), E.val_mem_of_units p⟩ from
+      rw [show P ((τ c • m c : Aˣ) * g) = ⟨(p : Aˣ), E.val_mem_of_mem_units p.property⟩ from
         Subtype.ext (hmu c c.property)]
-      exact E.isUnit_mk_of_units p⟩, by
+      exact (E.unitsEquivUnitsType p).isUnit⟩, by
       refine Prod.ext ((hΘ _).1.trans ?_)
         (Subtype.ext (Units.ext ((hΘ _).2.trans (hmu c c.property))))
       simp only [m, Subgroup.smul_def, smul_eq_mul, t]
@@ -306,9 +298,8 @@ private theorem exists_partition [MeasurableSpace Aˣ] [BorelSpace Aˣ] {P : A �
       rw [mem_ofPred_eq, Units.mul_inv]
       exact (hP 1).symm ▸ isUnit_one⟩
   have hVs (g : Aˣ) (s : E.toSubmonoid.units) (x : Aˣ) : s • x ∈ V g ↔ x ∈ V g := by
-    obtain ⟨v, hv⟩ := E.isUnit_mk_of_units s
-    rw [mem_ofPred_eq, coe_projection_smul_mul hPl, ← hv, Units.isUnit_units_mul]
-    rfl
+    rw [mem_ofPred_eq, coe_projection_smul_mul hPl]
+    exact (E.unitsEquivUnitsType s).isUnit_units_mul _
   refine ⟨disjointed fun n ↦ V (g n), fun n ↦ g n,
     MeasurableSet.disjointed fun n ↦ (hV _).measurableSet, fun n s x ↦ ?_,
     fun n x hx ↦ disjointed_subset _ n hx, fun F x ↦ ?_⟩
@@ -320,14 +311,10 @@ private theorem exists_partition [MeasurableSpace Aˣ] [BorelSpace Aˣ] {P : A �
 
 section Formula
 
+open scoped IsMulCommutative
+
 variable [MeasurableSpace Aˣ] [BorelSpace Aˣ] (μ : Measure Aˣ) [μ.IsHaarMeasure]
   (ν : Measure E.toSubmonoid.units) [ν.IsHaarMeasure]
-
-omit [BorelSpace Aˣ] [ν.IsHaarMeasure] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] [FiniteDimensional K A] [TopologicalSpace A]
-  [IsModuleTopology K A] in
-private theorem isMulRightInvariant_units [ν.IsMulLeftInvariant] : ν.IsMulRightInvariant :=
-  ⟨fun t ↦ by simpa only [mul_comm'] using map_mul_left_eq_self ν t⟩
 
 omit [IsMulCommutative E] in
 private theorem measurable_mul_conj_mul {f b : Aˣ → ℝ≥0∞} (hf : Measurable f) (hb : Measurable b) :
@@ -375,7 +362,6 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
           C.indicator 1 ((c.out : Aˣ)⁻¹ * x) := by
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
   have : LocallyCompactSpace E.toSubmonoid.units := isClosed_units.locallyCompactSpace
-  have := isMulRightInvariant_units ν
   obtain ⟨Θ, hΘ, hloc, hform⟩ := exists_isLocalHomeomorph_conj_prod hPl g (μ.prod ν)
   let G (q : Aˣ × E.toSubmonoid.units) : ℝ≥0∞ := f (q.1⁻¹ * q.2 * q.1) * C.indicator β q.1
   have hG : Measurable G := by
@@ -393,7 +379,9 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
       ⟨z.val.val.2, z.val.property.2, z.val.val.1,
         (hΘ z.val).1.symm.trans (congrArg Prod.fst z.property)⟩)⟩
     simp
-  · choose! u hu using fun x hx ↦ E.exists_units_val_eq_of_isUnit (hCg x hx)
+  · have hex (x) (hx : x ∈ C) : ∃ u : E.toSubmonoid.units, (u : Aˣ).val = P (x * g) :=
+      ⟨E.unitsEquivUnitsType.symm (hCg x hx).unit, rfl⟩
+    choose! u hu using hex
     have hG' (p) (z : Θ ⁻¹' {(x⁻¹ * t * x, p)}) :
         G z.val = f (x⁻¹ * t * x) * C.indicator β z.val.val.1 :=
       congrArg (fun v ↦ f v * C.indicator β z.val.val.1)
@@ -437,7 +425,6 @@ theorem lintegral_weylDiscriminant_mul_lintegral_orbitalMeasure {f : Aˣ → ℝ
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
   have : IsClosed (E.toSubmonoid.units : Set Aˣ) := isClosed_units
   have : LocallyCompactSpace E.toSubmonoid.units := this.locallyCompactSpace
-  have := isMulRightInvariant_units ν
   have : HasOrbitCutoff ν Aˣ := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed ν
   have := QuotientGroup.countable_of_isOpen (isOpen_units_subgroupOf_normalizer ht₀)
   have hβ := isOrbitCutoff_orbitCutoff (X := Aˣ) ν

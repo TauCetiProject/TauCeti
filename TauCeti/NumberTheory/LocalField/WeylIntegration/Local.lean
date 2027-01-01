@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Haar.UnitGroup
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.Determinant.Quotient
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.RingTheory.NormTrace.Prod
 import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
@@ -64,46 +65,26 @@ variable {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Rin
 /-- The Weyl discriminant is a continuous function on the torus. -/
 theorem continuous_weylDiscriminant (E : Subalgebra K A) : Continuous E.weylDiscriminant := by
   obtain ⟨S, hS⟩ := E.toSubmodule.exists_isCompl
-  let P : A →ₗ[K] A := E.toSubmodule.projection S hS
-  have hP (e : A) (he : e ∈ E) : P e = e := Submodule.projection_apply_of_mem_left hS he
-  have hPE (a : A) : P a ∈ E := Submodule.projection_apply_mem hS a
-  let φ (t : E.toSubmonoid.units) : A →ₗ[K] A :=
-    LinearMap.mulLeft K (t : Aˣ)⁻¹.val * LinearMap.mulRight K (t : Aˣ).val
-  -- Extend the action on `A ⧸ E` by the identity of `E`.
-  have hD (t : E.toSubmonoid.units) : E.weylDiscriminant t =
-      LinearMap.det (P + (1 - P) * (1 - φ t)) := by
-    set ψ := P + (1 - P) * (1 - φ t)
-    have hψ (a : A) : ψ a = P a + ((a - (t : Aˣ)⁻¹.val * (a * (t : Aˣ).val)) -
-      P (a - (t : Aˣ)⁻¹.val * (a * (t : Aˣ).val))) := rfl
-    have hE (e : A) (he : e ∈ E) : ψ e = e := by
-      have hmem : (t : Aˣ)⁻¹.val * (e * (t : Aˣ).val) ∈ E :=
-        E.mul_mem t.property.2 (E.mul_mem he t.property.1)
-      rw [hψ, hP e he, hP _ (E.sub_mem he hmem), sub_self, add_zero]
-    have hle : E.toSubmodule ≤ E.toSubmodule.comap ψ := fun e he ↦ by
-      rw [Submodule.mem_comap, hE e he]
-      exact he
-    have hres : ψ.restrict hle = LinearMap.id :=
-      LinearMap.ext fun e ↦ Subtype.ext (hE e e.property)
-    rw [LinearMap.det_eq_det_mul_det E.toSubmodule ψ hle, hres, LinearMap.det_id, one_mul,
-      weylDiscriminant_def]
-    congr 1
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun a ↦ ?_)
-    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mapQ_apply,
-      Submodule.Quotient.eq, hψ]
-    have h : P (a - (t : Aˣ)⁻¹.val * (a * (t : Aˣ).val)) - P a ∈ E.toSubmodule :=
-      E.sub_mem (hPE _) (hPE _)
-    convert h using 1
-    simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearMap.mulLeftRight_apply, mul_assoc]
-    abel
   have hl : Continuous (LinearMap.mulLeft K : A → Module.End K A) :=
     IsModuleTopology.continuous_of_linearMap (LinearMap.mul K A)
   have hr : Continuous (LinearMap.mulRight K : A → Module.End K A) :=
     IsModuleTopology.continuous_of_linearMap (LinearMap.mul K A).flip
-  have hφ : Continuous φ :=
-    (hl.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)).mul
-      (hr.comp (Units.continuous_val.comp continuous_subtypeVal))
-  exact (continuous_linearMap_det.comp (continuous_const.add
-    (continuous_const.mul (continuous_const.sub hφ)))).congr fun t ↦ (hD t).symm
+  have hφ : Continuous fun t : E.toSubmonoid.units ↦
+      (LinearMap.id - LinearMap.mulLeftRight K ((t : Aˣ)⁻¹.val, (t : Aˣ).val) :
+        Module.End K A) := by
+    refine continuous_const.sub (((hr.comp (Units.continuous_val.comp continuous_subtypeVal)).mul
+      (hl.comp (Units.continuous_coe_inv.comp continuous_subtypeVal))).congr fun t ↦ ?_)
+    ext a
+    simp
+  -- The discriminant is the determinant of the compression of `1 - Ad(t)⁻¹` to a complement of `E`.
+  let c : Module.End K A →ₗ[K] Module.End K S :=
+    (LinearMap.lcomp K S S.subtype).comp (LinearMap.compRight K (S.projectionOnto _ hS.symm))
+  have hc (f : Module.End K A) : c f = S.projectionOnto _ hS.symm ∘ₗ f ∘ₗ S.subtype := rfl
+  have : ContinuousAdd (Module.End K S) := IsModuleTopology.toContinuousAdd K (Module.End K S)
+  refine (continuous_linearMap_det.comp
+    ((IsModuleTopology.continuous_of_linearMap c).comp hφ)).congr fun t ↦ ?_
+  rw [weylDiscriminant_def, LinearMap.det_mapQ_of_isCompl hS, Function.comp_apply,
+    Function.comp_apply, hc]
 
 omit [IsTopologicalRing K] in
 /-- The absolute value of the Weyl discriminant is a continuous function on the torus. -/
@@ -171,10 +152,11 @@ private theorem det_conjProjDeriv_one_sq {P : A →ₗ[K] E} (hP : ∀ e : E, P 
 private theorem det_conjProjDeriv_mul_norm_sq {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} {x : Aˣ} (hx : IsUnit (P (x * g)))
     (t : E.toSubmonoid.units) :
-    (LinearMap.det (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_units t⟩) *
-        (Algebra.norm K (x : A) * Algebra.norm K (⟨(t : Aˣ), E.val_mem_of_units t⟩ : E))) ^ 2 =
+    (LinearMap.det (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩) *
+        (Algebra.norm K (x : A) *
+          Algebra.norm K (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E))) ^ 2 =
       (E.weylDiscriminant t * (Algebra.norm K (t : Aˣ).val * Algebra.norm K (P (x * g)))) ^ 2 := by
-  set e : E := ⟨(t : Aˣ), E.val_mem_of_units t⟩
+  set e : E := ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩
   -- The map `a ↦ P (a x g) / P (x g)` is a projection.
   obtain ⟨v, hv⟩ := hx
   let Q : A →ₗ[K] E := LinearMap.mulLeft K v⁻¹.val ∘ₗ P ∘ₗ LinearMap.mulRight K (x * g)
@@ -187,11 +169,8 @@ private theorem det_conjProjDeriv_mul_norm_sq {P : A →ₗ[K] E}
         (LinearMap.mulLeft K (P (x * g))) ∘ₗ conjProjDeriv Q 1 1 e := by
     refine LinearMap.ext fun p ↦ ?_
     simp [conjProjDeriv_apply, hQ, ← hv, mul_assoc]
-  have hx0 : LinearMap.det (LinearMap.mulRight K (x : A)) ≠ 0 := by
-    have h : LinearMap.mulRight K (x : A) ∘ₗ LinearMap.mulRight K x⁻¹.val = LinearMap.id :=
-      LinearMap.ext fun a ↦ by simp
-    intro h0
-    simpa [h0] using congrArg LinearMap.det h
+  have hx0 : LinearMap.det (LinearMap.mulRight K (x : A)) ≠ 0 :=
+    (x.mulRightLinearEquiv K).isUnit_det'.ne_zero
   have hxinv : LinearMap.det (LinearMap.mulLeft K x⁻¹.val) * Algebra.norm K (x : A) = 1 := by
     rw [show LinearMap.det (LinearMap.mulLeft K x⁻¹.val) = Algebra.norm K x⁻¹.val from rfl,
       ← map_mul, Units.inv_mul, map_one]
@@ -216,7 +195,7 @@ private theorem det_conjProjDeriv_mul_norm_sq {P : A →ₗ[K] E}
 private theorem det_conjProjDeriv_ne_zero {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} {x : Aˣ} {t : E.toSubmonoid.units}
     (hx : IsUnit (P (x * g))) (ht : E.weylDiscriminant t ≠ 0) :
-    LinearMap.det (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_units t⟩) ≠ 0 := by
+    LinearMap.det (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩) ≠ 0 := by
   intro h0
   have h := det_conjProjDeriv_mul_norm_sq hPl hx t
   rw [h0, zero_mul, zero_pow two_ne_zero] at h
@@ -269,16 +248,17 @@ private theorem hasStrictFDerivAt_conjProj [CompleteSpace K] (P : A →ₗ[K] E)
 /-- The inclusion of `Aˣ × T` in `A × E`. -/
 private def unitsProdHom (E : Subalgebra K A) : Aˣ × E.toSubmonoid.units →* A × E :=
   (Units.coeHom A).prodMap
-    (((Units.coeHom A).comp E.toSubmonoid.units.subtype).codRestrict E E.val_mem_of_units)
+    (((Units.coeHom A).comp E.toSubmonoid.units.subtype).codRestrict E
+      fun t ↦ E.val_mem_of_mem_units t.property)
 
 omit [FiniteDimensional K A] [CompleteSpace A] in
 private theorem unitsProdHom_apply (p : Aˣ × E.toSubmonoid.units) :
-    unitsProdHom E p = ((p.1 : A), ⟨(p.2 : Aˣ), E.val_mem_of_units p.2⟩) :=
+    unitsProdHom E p = ((p.1 : A), ⟨(p.2 : Aˣ), E.val_mem_of_mem_units p.2.property⟩) :=
   rfl
 
 private theorem isOpenEmbedding_unitsProdHom : IsOpenEmbedding (unitsProdHom E) := by
   refine Units.isOpenEmbedding_val.prodMap (g := fun t : E.toSubmonoid.units ↦
-    (⟨(t : Aˣ), E.val_mem_of_units t⟩ : E)) ⟨?_, ?_⟩
+    (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E)) ⟨?_, ?_⟩
   · exact (Units.isOpenEmbedding_val.isEmbedding.comp .subtypeVal).of_comp
       (by fun_prop) continuous_subtypeVal
   · convert Units.isOpenEmbedding_val.isOpen_range.preimage (continuous_subtypeVal (p := (· ∈ E)))
@@ -297,7 +277,7 @@ private theorem normalizedAbsoluteValue_det_conjProjDeriv {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} {x : Aˣ} (hx : IsUnit (P (x * g)))
     (t : E.toSubmonoid.units) :
     (normalizedAbsoluteValue K (LinearMap.det
-        (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_units t⟩)) : ℝ≥0) *
+        (conjProjDeriv P g x ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩)) : ℝ≥0) *
       (normalizedAbsoluteValue K (Algebra.norm K (unitsProdHom E (x, t))) : ℝ≥0) =
     (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) * (normalizedAbsoluteValue K
       (Algebra.norm K ((x⁻¹.val * (t : Aˣ) * x, P (x * g)) : A × E)) : ℝ≥0) := by
@@ -328,11 +308,13 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
     have hPc : Continuous P := P.continuous_of_finiteDimensional
     refine (Units.isOpen.preimage (f := fun p : Aˣ × E.toSubmonoid.units ↦ P (p.1 * g))
       (by fun_prop)).inter (isOpen_ne.preimage (E.continuous_weylDiscriminant.comp continuous_snd))
-  choose τ hτ using fun p : U ↦ E.exists_units_val_eq_of_isUnit p.property.1
+  let τ (p : U) : E.toSubmonoid.units :=
+    E.unitsEquivUnitsType.symm p.property.1.unit
+  have hτ (p : U) : (τ p : Aˣ).val = P (p.val.1 * g) := rfl
   let Θ (p : U) : Aˣ × E.toSubmonoid.units := (p.val.1⁻¹ * p.val.2 * p.val.1, τ p)
   let θ (p : A × E) : A × E := (Ring.inverse p.1 * p.2 * p.1, P (p.1 * g))
   let L (p : Aˣ × E.toSubmonoid.units) : A × E →L[K] A × E :=
-    (conjProjDeriv P g p.1 ⟨(p.2 : Aˣ), E.val_mem_of_units p.2⟩).toContinuousLinearMap
+    (conjProjDeriv P g p.1 ⟨(p.2 : Aˣ), E.val_mem_of_mem_units p.2.property⟩).toContinuousLinearMap
   have hΘ (p : U) : unitsProdHom E (Θ p) =
       (p.val.1⁻¹.val * (p.val.2 : Aˣ) * p.val.1, P (p.val.1 * g)) :=
     Prod.ext rfl (Subtype.ext (hτ p))
