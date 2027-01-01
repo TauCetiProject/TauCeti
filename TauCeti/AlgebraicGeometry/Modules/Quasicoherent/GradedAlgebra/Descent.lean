@@ -73,131 +73,6 @@ namespace TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra
 
 variable {X Y : Scheme.{u}} {B C : GradedQuasicoherentAlgebra X}
 
-/-! ### Homogeneous components of morphisms between pullbacks
-
-The lemmas of `Pullback.lean` state the components of pulled-back algebras on the carriers
-`A.obj.X n`, while the components of morphisms of graded algebras live on the carriers
-`A.obj.toMon.X n`. The two agree only after unfolding `CommMon.toMon`, which defeats `rw` and
-`simp`, so the statements are restated here on the carriers `A.obj.toMon.X n`. -/
-
-/-- `pullback_obj_obj_X` on the carriers of the underlying monoid. -/
-private lemma pullback_obj_toMon_X (f : Y ⟶ X) (A : GradedQuasicoherentAlgebra X) (n : ℕ) :
-    ((pullback f).obj A).obj.toMon.X n = (Scheme.Modules.pullback f).obj (A.obj.toMon.X n) :=
-  pullback_obj_obj_X f A n
-
-/-- `pullback_map_hom_hom_hom` on the carriers of the underlying monoid. -/
-private lemma pullback_map_hom_hom_hom' (f : Y ⟶ X) (g : B ⟶ C) (n : ℕ) :
-    ((pullback f).map g).hom.hom.hom n =
-      eqToHom (pullback_obj_toMon_X f B n) ≫ (Scheme.Modules.pullback f).map (g.hom.hom.hom n) ≫
-        eqToHom (pullback_obj_toMon_X f C n).symm :=
-  pullback_map_hom_hom_hom f g n
-
-/-- `pullbackCompIsoOfCommSq_hom_app_hom_hom_hom` on the carriers of the underlying monoid. -/
-private lemma pullbackCompIsoOfCommSq_hom_app_hom_hom_hom' {W Z V : Scheme.{u}} {t : Y ⟶ W}
-    {l : Y ⟶ Z} {r : W ⟶ V} {b : Z ⟶ V} (sq : CommSq t l r b) (A : GradedQuasicoherentAlgebra V)
-    (n : ℕ) :
-    ((pullbackCompIsoOfCommSq sq).hom.app A).hom.hom.hom n =
-      eqToHom ((pullback_obj_toMon_X t _ n).trans (congrArg _ (pullback_obj_toMon_X r A n))) ≫
-        (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app (A.obj.toMon.X n) ≫
-          eqToHom ((pullback_obj_toMon_X l _ n).trans
-            (congrArg _ (pullback_obj_toMon_X b A n))).symm :=
-  pullbackCompIsoOfCommSq_hom_app_hom_hom_hom sq A n
-
-/-- `pullback_obj_one` on the carriers of the underlying monoid. -/
-private lemma pullback_obj_toMon_one (f : Y ⟶ X) (A : GradedQuasicoherentAlgebra X) :
-    ((pullback f).obj A).obj.toMon.one =
-      (Scheme.Modules.pullbackObjUnitIso f).inv ≫
-        (Scheme.Modules.pullback f).map A.obj.toMon.one ≫
-          eqToHom (pullback_obj_toMon_X f A 0).symm :=
-  pullback_obj_one f A
-
-/-- `pullback_obj_mul` on the carriers of the underlying monoid. -/
-private lemma pullback_obj_toMon_mul (f : Y ⟶ X) (A : GradedQuasicoherentAlgebra X) (i j : ℕ) :
-    ((pullback f).obj A).obj.toMon.mul i j =
-      (eqToHom (pullback_obj_toMon_X f A i) ⊗ₘ eqToHom (pullback_obj_toMon_X f A j)) ≫
-        inv (δ (Scheme.Modules.pullback f) (A.obj.toMon.X i) (A.obj.toMon.X j)) ≫
-          (Scheme.Modules.pullback f).map (A.obj.toMon.mul i j) ≫
-            eqToHom (pullback_obj_toMon_X f A (i + j)).symm :=
-  pullback_obj_mul f A i j
-
-/-- The degree-`n` component `f^* Bₙ ⟶ f^* Cₙ` of a morphism `φ : f^* B ⟶ f^* C` of graded
-algebras, as a morphism of pulled-back modules. -/
-private noncomputable def pullbackHomComponent (f : Y ⟶ X)
-    (φ : (pullback f).obj B ⟶ (pullback f).obj C) (n : ℕ) :
-    (Scheme.Modules.pullback f).obj (B.obj.toMon.X n) ⟶
-      (Scheme.Modules.pullback f).obj (C.obj.toMon.X n) :=
-  eqToHom (pullback_obj_toMon_X f B n).symm ≫ φ.hom.hom.hom n ≫
-    eqToHom (pullback_obj_toMon_X f C n)
-
-/-- The components of the pullback of a morphism of graded algebras are the pullbacks of its
-components. -/
-private lemma pullbackHomComponent_pullback_map (f : Y ⟶ X) (g : B ⟶ C) (n : ℕ) :
-    pullbackHomComponent f ((pullback f).map g) n =
-      (Scheme.Modules.pullback f).map (g.hom.hom.hom n) := by
-  simp only [pullbackHomComponent, pullback_map_hom_hom_hom', Category.assoc,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, eqToHom_trans, Category.comp_id]
-
-/-- A morphism of graded algebras between pullbacks is determined by its components. -/
-private lemma eq_of_pullbackHomComponent_eq {f : Y ⟶ X}
-    {φ φ' : (pullback f).obj B ⟶ (pullback f).obj C}
-    (h : ∀ n, pullbackHomComponent f φ n = pullbackHomComponent f φ' n) : φ = φ' := by
-  refine hom_ext _ _ fun n ↦ ?_
-  have hn := h n
-  rwa [pullbackHomComponent, pullbackHomComponent, cancel_epi, cancel_mono] at hn
-
-/-- The components of a morphism `f^* B ⟶ f^* C` of graded algebras preserve the pulled-back
-unit. -/
-private lemma pullback_map_one_comp_pullbackHomComponent (f : Y ⟶ X)
-    (φ : (pullback f).obj B ⟶ (pullback f).obj C) :
-    (Scheme.Modules.pullback f).map B.obj.toMon.one ≫ pullbackHomComponent f φ 0 =
-      (Scheme.Modules.pullback f).map C.obj.toMon.one := by
-  have h := Mon.one_map φ.hom.hom
-  rw [pullback_obj_toMon_one, pullback_obj_toMon_one] at h
-  rw [← cancel_epi (Scheme.Modules.pullbackObjUnitIso f).inv,
-    ← cancel_mono (eqToHom (pullback_obj_toMon_X f C 0).symm)]
-  simpa only [pullbackHomComponent, Category.assoc, eqToHom_trans, eqToHom_refl,
-    Category.comp_id, eqToHom_trans_assoc, Category.id_comp] using h
-
-/-- The components of a morphism `f^* B ⟶ f^* C` of graded algebras preserve the pulled-back
-homogeneous multiplications, written through the inverse tensor comparisons of pullback. -/
-private lemma pullback_map_mul_comp_pullbackHomComponent (f : Y ⟶ X)
-    (φ : (pullback f).obj B ⟶ (pullback f).obj C) (i j : ℕ) :
-    inv (δ (Scheme.Modules.pullback f) (B.obj.toMon.X i) (B.obj.toMon.X j)) ≫
-        (Scheme.Modules.pullback f).map (B.obj.toMon.mul i j) ≫
-          pullbackHomComponent f φ (i + j) =
-      (pullbackHomComponent f φ i ⊗ₘ pullbackHomComponent f φ j) ≫
-        inv (δ (Scheme.Modules.pullback f) (C.obj.toMon.X i) (C.obj.toMon.X j)) ≫
-          (Scheme.Modules.pullback f).map (C.obj.toMon.mul i j) := by
-  have h := Mon.map_mul φ.hom.hom i j
-  rw [pullback_obj_toMon_mul, pullback_obj_toMon_mul] at h
-  rw [← cancel_epi (eqToHom (pullback_obj_toMon_X f B i) ⊗ₘ eqToHom (pullback_obj_toMon_X f B j)),
-    ← cancel_mono (eqToHom (pullback_obj_toMon_X f C (i + j)).symm)]
-  simp only [pullbackHomComponent, Category.assoc, eqToHom_trans, eqToHom_refl,
-    Category.comp_id, tensorHom_comp_tensorHom_assoc, eqToHom_trans_assoc, Category.id_comp]
-  simpa only [Category.assoc, tensorHom_comp_tensorHom_assoc] using h.symm
-
-/-- Compatibility of morphisms of graded algebras on a fibre product gives compatibility of their
-components, as morphisms of modules. -/
-private lemma pullback_map_pullbackHomComponent_comp {Z W : Scheme.{u}} {f : Y ⟶ X}
-    {f' : W ⟶ X} {a : Z ⟶ Y} {b : Z ⟶ W} (sq : CommSq a b f f')
-    {φ : (pullback f).obj B ⟶ (pullback f).obj C} {φ' : (pullback f').obj B ⟶ (pullback f').obj C}
-    (h : (pullback a).map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app C =
-      (pullbackCompIsoOfCommSq sq).hom.app B ≫ (pullback b).map φ') (n : ℕ) :
-    (Scheme.Modules.pullback a).map (pullbackHomComponent f φ n) ≫
-        (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app (C.obj.toMon.X n) =
-      (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app (B.obj.toMon.X n) ≫
-        (Scheme.Modules.pullback b).map (pullbackHomComponent f' φ' n) := by
-  have hn := congrArg (fun k ↦ k.hom.hom.hom n) h
-  simp only [comp_hom_hom_hom, pullback_map_hom_hom_hom',
-    pullbackCompIsoOfCommSq_hom_app_hom_hom_hom'] at hn
-  simp only [pullbackHomComponent, Functor.map_comp, eqToHom_map, Category.assoc]
-  rw [← cancel_epi (eqToHom ((pullback_obj_toMon_X a _ n).trans
-      (congrArg _ (pullback_obj_toMon_X f B n)))),
-    ← cancel_mono (eqToHom ((pullback_obj_toMon_X b _ n).trans
-      (congrArg _ (pullback_obj_toMon_X f' C n))).symm)]
-  simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
-    Category.id_comp, Category.comp_id] using hn
-
 /-! ### Descent of morphisms -/
 
 variable {ι : Type v} {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X)
@@ -218,7 +93,7 @@ algebras.** A morphism of graded algebras whose pullbacks along every member of 
 generating an fpqc covering sieve are isomorphisms is an isomorphism. -/
 theorem isIso_of_fpqc (φ : B ⟶ C) (h : ∀ i, IsIso ((pullback (g i)).map φ)) : IsIso φ := by
   refine isIso_of_isIso_hom_hom_hom φ fun n ↦ Scheme.Modules.Hom.isIso_of_fpqc _ g hg fun i ↦ ?_
-  rw [← pullbackHomComponent_pullback_map, pullbackHomComponent]
+  rw [← pullbackHomComponent_pullback_map, pullbackHomComponent_def]
   infer_instance
 
 include hg in
