@@ -22,7 +22,7 @@ couples. Consequently a pairing satisfying every `μ_n` induces pairings on all 
 associated spectral sequences, each page's pairing being induced on homology by the previous one,
 and each differential `d_r` is a graded derivation for it. These pairings are natural.
 
-The grading is an arbitrary additive commutative group `κ`, and the sign is determined by an
+The grading is an arbitrary additive commutative group `κ`, and the sign is determined by a
 function `ℓ : κ → ℤ`. For the usual cohomological bigrading,
 `κ = ℤ × ℤ` and `ℓ (s, t) = s + t`.
 
@@ -128,6 +128,7 @@ lemma isLeibniz_iff (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) :
 graded Leibniz rule. -/
 theorem isMassey_zero_iff (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) :
     φ.IsMassey ℓ 0 ↔ φ.IsLeibniz ℓ := by
+  rw [isMassey_iff, isLeibniz_iff]
   constructor
   · intro hφ p q t p' q' t' hpq hp hq ht h₁ h₂ x y
     obtain ⟨w, hw, hj⟩ := hφ (p₁ := p + c) (q₁ := q + c) (t₁ := t + c)
@@ -161,7 +162,8 @@ lemma mul_mem_ker_d (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
     (hx : x ∈ LinearMap.ker (X₁.shortComplex p).g.hom)
     (hy : y ∈ LinearMap.ker (X₂.shortComplex q).g.hom) :
     φ.mul hpq x y ∈ LinearMap.ker (X.shortComplex t).g.hom := by
-  rw [LinearMap.mem_ker, hφ hpq (add_assoc p c b) (add_assoc q c b) (add_assoc t c b)
+  rw [LinearMap.mem_ker, (isLeibniz_iff ℓ φ).mp hφ hpq
+    (add_assoc p c b) (add_assoc q c b) (add_assoc t c b)
     (by rw [← hpq]; abel) (by rw [← hpq]; abel)]
   have hx' : (X₁.d (add_assoc p c b)).hom x = 0 := hx
   have hy' : (X₂.d (add_assoc q c b)).hom y = 0 := hy
@@ -182,7 +184,8 @@ private lemma pair_d_right (hφ : φ.IsLeibniz ℓ) {p q₀ q t₀ t : κ}
     (x : X₁.E p) (hx : (X₁.d (add_assoc p c b)).hom x = 0) (w : X₂.E q₀) :
     φ.mul hpq x ((X₂.d hq).hom w) =
       (X.d ht).hom ((Int.negOnePow (ℓ p) : ℤ) • φ.mul ht₀ x w) := by
-  rw [map_zsmul, hφ ht₀ (add_assoc p c b) hq ht (by rw [← ht, ← ht₀]; abel) hpq]
+  rw [map_zsmul, (isLeibniz_iff ℓ φ).mp hφ ht₀ (add_assoc p c b) hq ht
+    (by rw [← ht, ← ht₀]; abel) hpq]
   simp only [hx, map_zero, LinearMap.zero_apply, zero_add, smul_smul, Int.units_coe_mul_self,
     one_smul]
 
@@ -190,7 +193,8 @@ private lemma pair_d_left (hφ : φ.IsLeibniz ℓ) {p₀ p q t₀ t : κ}
     (hp : p₀ + c + b = p) (ht₀ : p₀ + q = t₀) (hpq : p + q = t) (ht : t₀ + c + b = t)
     (w : X₁.E p₀) (y : X₂.E q) (hy : (X₂.d (add_assoc q c b)).hom y = 0) :
     φ.mul hpq ((X₁.d hp).hom w) y = (X.d ht).hom (φ.mul ht₀ w y) := by
-  rw [hφ ht₀ hp (add_assoc q c b) ht hpq (by rw [← ht, ← ht₀]; abel)]
+  rw [(isLeibniz_iff ℓ φ).mp hφ ht₀ hp (add_assoc q c b) ht hpq
+    (by rw [← ht, ← ht₀]; abel)]
   simp only [hy, map_zero, smul_zero, add_zero]
 
 private lemma cyclePair_apply (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
@@ -202,7 +206,7 @@ private lemma cyclePair_apply (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q
   rw [LinearMap.compr₂_apply]
   apply congrArg (X.derivedClass t)
   apply Subtype.ext
-  change (LinearMap.ker (X.shortComplex t).g.hom).subtype _ = _
+  rw [← Submodule.subtype_apply]
   exact Eq.trans (LinearMap.codRestrict₂_apply _ _ _ _ x y)
     (LinearMap.domRestrict₁₂_apply _ _ _ x y)
 
@@ -231,7 +235,8 @@ private lemma cyclePair_boundary_left (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq
     (pair_d_left hφ (by abel) rfl hpq (by rw [← hpq]; abel) w _ y.property)
 
 /-- The pairing induced on the derived couples by a pairing satisfying the graded Leibniz rule:
-it sends the classes of two cycles to the class of their product. -/
+it sends the classes of two cycles to the class of their product. The new degree `b'` of the
+map `j` is specified by `b' + a = b`. -/
 def derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) :
     Pairing (X₁.derived b' hb) (X₂.derived b' hb) (X.derived b' hb) where
   mul := fun {p q _} hpq ↦
@@ -322,6 +327,7 @@ private lemma derived_j_eq_mul_derivedClass_iff (hφ : φ.IsLeibniz ℓ)
 
 private lemma isMassey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ)
     (H : φ.IsMassey ℓ (m + 1)) : (derived hφ b' hb).IsMassey ℓ m := by
+  rw [isMassey_iff]
   intro p q t p₁ q₁ t₁ p₂ q₂ t₂ hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
   obtain ⟨x, rfl⟩ := X₁.derivedClass_surjective p x
   obtain ⟨y, rfl⟩ := X₂.derivedClass_surjective q y
@@ -338,7 +344,8 @@ private lemma isMassey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a =
   have f₃ : t₁ - a + b = t₂ := by rw [← hb, ← ht₂]; abel
   have hx' := (X₁.derived_k_derivedClass_eq_iPow_toDerivedD_iff b' hb m ap hp₁ e₁ x u).1 hx
   have hy' := (X₂.derived_k_derivedClass_eq_iPow_toDerivedD_iff b' hb m aq hq₁ e₂ y v).1 hy
-  obtain ⟨w, hw, hj⟩ := H hpq e₁ e₂ e₃ f₁ f₂ f₃ h₁ h₂ x y u v hx' hy'
+  obtain ⟨w, hw, hj⟩ :=
+    (isMassey_iff ℓ φ _).mp H hpq e₁ e₂ e₃ f₁ f₂ f₃ h₁ h₂ x y u v hx' hy'
   refine ⟨(X.toDerivedD at').hom w, ?_, ?_⟩
   · apply X.derivedDι_injective (t + c)
     -- Apply the elementwise identities across the derived-couple wrapper.
@@ -351,6 +358,7 @@ private lemma isMassey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a =
 
 private lemma isMassey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ)
     (H : (derived hφ b' hb).IsMassey ℓ m) : φ.IsMassey ℓ (m + 1) := by
+  rw [isMassey_iff]
   intro p q t p₁ q₁ t₁ p₂ q₂ t₂ hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
   let x' : LinearMap.ker (X₁.shortComplex p).g.hom :=
     ⟨x, mem_ker_of_k_eq X₁ m hp₁ x u hx⟩
@@ -364,7 +372,8 @@ private lemma isMassey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : 
   have f₃ : t₁ + a + b' = t₂ := by rw [← ht₂, ← hb]; abel
   have hx' := (X₁.derived_k_derivedClass_eq_iPow_toDerivedD_iff b' hb m rfl e₁ hp₁ x' u).2 hx
   have hy' := (X₂.derived_k_derivedClass_eq_iPow_toDerivedD_iff b' hb m rfl e₂ hq₁ y' v).2 hy
-  obtain ⟨w', hw', hj'⟩ := H hpq e₁ e₂ e₃ f₁ f₂ f₃ h₁ h₂
+  obtain ⟨w', hw', hj'⟩ :=
+    (isMassey_iff ℓ (derived hφ b' hb) m).mp H hpq e₁ e₂ e₃ f₁ f₂ f₃ h₁ h₂
     (X₁.derivedClass p x') (X₂.derivedClass q y')
     ((X₁.toDerivedD (rfl : p₁ + a = p₁ + a)).hom u)
     ((X₂.toDerivedD (rfl : q₁ + a = q₁ + a)).hom v) hx' hy'
@@ -383,7 +392,7 @@ private lemma isMassey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : 
 
 /-- **Massey's theorem**: if a pairing satisfies the graded Leibniz rule, then it satisfies
 Massey's condition `μ_{m+1}` if and only if the induced pairing of derived couples satisfies
-`μ_m`. -/
+`μ_m`. The new degree `b'` of the map `j` is specified by `b' + a = b`. -/
 theorem isMassey_succ_iff_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ) :
     φ.IsMassey ℓ (m + 1) ↔ (derived hφ b' hb).IsMassey ℓ m := by
   exact ⟨isMassey_derived hφ b' hb m, isMassey_succ_of_derived hφ b' hb m⟩
@@ -463,8 +472,9 @@ namespace Pairing
 
 variable {X₁ X₂ X Y₁ Y₂ Y : ExactCouple (ModuleCat.{v} R) a b c}
 
-/-- Morphisms of exact couples compatible with pairings induce, on derived couples, morphisms
-compatible with the derived pairings. -/
+/-- If the three morphisms intertwine `φ` and `ψ`, their derived morphisms intertwine the
+derived pairings. Both pairings satisfy the graded Leibniz rule for the same sign function
+`ℓ`, and `b' + a = b` specifies the derived degree. -/
 theorem derived_naturality {ℓ : κ → ℤ} {φ : Pairing X₁ X₂ X} (hφ : φ.IsLeibniz ℓ)
     {ψ : Pairing Y₁ Y₂ Y} (hψ : ψ.IsLeibniz ℓ)
     (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂) (f : X ⟶ Y)
@@ -488,8 +498,8 @@ theorem derived_naturality {ℓ : κ → ℤ} {φ : Pairing X₁ X₂ X} (hφ : 
   congr 1
   exact Subtype.ext (hf hpq x y)
 
-/-- The pairings induced on all iterated derived couples are natural in morphisms of exact
-couples compatible with the pairings. -/
+/-- If the three morphisms intertwine `φ` and `ψ`, their iterates intertwine the iterated
+pairings. Both pairings satisfy every Massey condition for the same sign function `ℓ`. -/
 theorem iterate_naturality (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X)
     (hφ : ∀ n, φ.IsMassey ℓ n)
     (ψ : Pairing Y₁ Y₂ Y) (hψ : ∀ n, ψ.IsMassey ℓ n)
