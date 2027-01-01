@@ -295,9 +295,10 @@ theorem sum_basis_smul_tangentBaseChangeLieEquiv {ι : Type*} [Fintype ι] (b : 
       Bialgebra.CounitAlgebra.algEquivSelf_map, Derivation.algEquivSelf_mapValueLinear_apply,
       Algebra.ofId_apply, Module.Basis.coord_apply, mul_comm (b _), ← Algebra.smul_def, b.sum_repr]
   let e := (tangentBaseChangeLieEquiv (R := R) (K := K) (H := H)).toLinearEquiv
+  -- `e` is linear for the scalar action in the Lie algebra structure of the tangent vectors. This is
+  -- the action on derivations only after unfolding instances, so `map_smul` does not rewrite here.
   refine (Finset.sum_congr rfl fun i _ ↦ (e.map_smul (b i) _).symm).trans ?_
-  rw [← map_sum, h]
-  exact LieEquiv.apply_symm_apply _ D
+  rw [← map_sum, h, LieEquiv.coe_toLinearEquiv, LieEquiv.apply_symm_apply]
 
 /-- **The comparison of tangent vectors is natural in the monoid**: for a bialgebra morphism
 `φ : H →ₐc[R] L`, extending the pullback of a `K`-valued tangent vector `d` of `L` along `φ`

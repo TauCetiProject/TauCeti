@@ -21,6 +21,8 @@ on the points with values in every commutative `k`-algebra.
 
 * `TauCeti.GeneralLinear.ClosedImmersion.coord_inverseTransposeCoordinateIso_iff`: an endomorphism
   is inverse transpose in given matrix coordinates if it is so on the universal point.
+* `TauCeti.GeneralLinear.ClosedImmersion.map_transpose_onPoints_mapDomain_mul_mul`: the matrix
+  `φ(x)ᵀ * S * x` of a point `x` is the image of this matrix for the universal point.
 * `TauCeti.GeneralLinear.ClosedImmersion.transpose_onPoints_mapDomain_mul_mul_eq`: an endomorphism
   which is the inverse adjoint for a form on the universal point is so on every point.
 * `TauCeti.GeneralLinear.ClosedImmersion.coord_conj_inverseTransposeCoordinateIso`: an endomorphism
@@ -64,6 +66,22 @@ theorem coord_inverseTransposeCoordinateIso_iff :
   simpa only [BialgHom.mapDomain_apply_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
     AlgHom.id_apply] using (h x).symm
 
+/-- The matrix `φ(x)ᵀ * S * x` of a point `x`, with values in any commutative `k`-algebra, is the
+image of this matrix for the universal point, the identity of `H`. -/
+theorem map_transpose_onPoints_mapDomain_mul_mul (φ : H →ₐc[k] H)
+    (S : Matrix (Fin e.dim) (Fin e.dim) k) {A : Type*} [CommRing A] [Algebra k A]
+    (x : WithConv (H →ₐ[k] A)) :
+    ((e.onPoints H (BialgHom.mapDomain φ (toConv (AlgHom.id k H)))).valᵀ *
+      S.map (algebraMap k H) * (e.onPoints H (toConv (AlgHom.id k H))).val).map x.ofConv =
+        (e.onPoints A (BialgHom.mapDomain φ x)).valᵀ * S.map (algebraMap k A) *
+          (e.onPoints A x).val := by
+  have hS : (S.map (algebraMap k H)).map x.ofConv = S.map (algebraMap k A) := by
+    ext i j
+    simp
+  rw [e.onPoints_mapDomain_eq_map A φ x, e.onPoints_eq_map A x, GeneralLinearGroup.val_map_apply,
+    GeneralLinearGroup.val_map_apply, RingHom.coe_coe, ← hS, ← transpose_map, Matrix.map_mul,
+    Matrix.map_mul]
+
 /-- **The inverse-adjoint equation on all points.** If `φ` is the inverse adjoint for the form `S`
 on the universal point, then `φ(x)ᵀ * S * x = S` for the points `x` with values in every commutative
 `k`-algebra, in any universe. -/
@@ -74,12 +92,9 @@ theorem transpose_onPoints_mapDomain_mul_mul_eq {S : Matrix (Fin e.dim) (Fin e.d
     {A : Type*} [CommRing A] [Algebra k A] (x : WithConv (H →ₐ[k] A)) :
     (e.onPoints A (BialgHom.mapDomain φ x)).valᵀ * S.map (algebraMap k A) * (e.onPoints A x).val =
       S.map (algebraMap k A) := by
-  have hS : (S.map (algebraMap k H)).map x.ofConv = S.map (algebraMap k A) := by
-    ext i j
-    simp
-  rw [e.onPoints_mapDomain_eq_map A φ x, e.onPoints_eq_map A x, GeneralLinearGroup.val_map_apply,
-    GeneralLinearGroup.val_map_apply, RingHom.coe_coe, ← hS, ← transpose_map, ← Matrix.map_mul,
-    ← Matrix.map_mul, h]
+  rw [← map_transpose_onPoints_mapDomain_mul_mul, h]
+  ext i j
+  simp
 
 /-- If `φ` is the inverse adjoint for the form `Pᵀ * P`, then it is inverse transpose after the
 change of basis with `P`. -/

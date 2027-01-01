@@ -189,9 +189,11 @@ theorem exists_posDef_conjTranspose_mul_mul_eq {K : Subgroup (GL ι 𝕜)}
     (hK : IsCompact (K : Set (GL ι 𝕜))) :
     ∃ M : Matrix ι ι 𝕜, M.PosDef ∧ ∀ g ∈ K, g.valᴴ * M * g.val = M := by
   obtain ⟨c, hc⟩ := exists_conj_smul_le_unitarySubgroup hK
-  exact ⟨c.valᴴ * c.val, .conjTranspose_mul_self _ (mulVec_injective_of_isUnit c.isUnit),
-    fun g hg ↦ (Units.conj_mem_unitarySubgroup_iff c g).1
-      (hc (Subgroup.smul_mem_pointwise_smul g (MulAut.conj c) K hg))⟩
+  refine ⟨c.valᴴ * c.val, .conjTranspose_mul_self _ (mulVec_injective_of_isUnit c.isUnit),
+    fun g hg ↦ ?_⟩
+  have h := hc (Subgroup.smul_mem_pointwise_smul g (MulAut.conj c) K hg)
+  rwa [MulAut.smul_def, Units.conj_mem_unitarySubgroup_iff, star_eq_conjTranspose,
+    star_eq_conjTranspose] at h
 
 open scoped Matrix.Norms.L2Operator in
 /-- An element of a compact complex matrix subgroup with nonnegative real spectrum is the

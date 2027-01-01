@@ -135,15 +135,13 @@ private theorem transpose_mul_mul_eq_of_forall_mem [ConnectedSpace (PrimeSpectru
   have hS : (S.map (algebraMap ℝ H)).map p = S.map ((↑) : ℝ → ℂ) := by
     ext i j
     simp
-  have h : ((e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))).valᵀ *
-      S.map (algebraMap ℝ H) * (e.onPoints H (toConv (AlgHom.id ℝ H))).val).map p =
-        (S.map (algebraMap ℝ H)).map p := by
-    have h₁ := congrArg Units.val (e.onPoints_eq_map ℂ (toConv p))
-    have h₂ := congrArg Units.val (e.onPoints_mapDomain_eq_map ℂ θ.hom.hom (toConv p))
-    rw [mem_twistedRealPointsSubgroup_iff_mapDomain_eq.1 hp', val_onPoints_mapValue_conj] at h₂
-    rw [GeneralLinearGroup.val_map_apply, RingHom.coe_coe, ofConv_toConv] at h₁ h₂
-    rw [Matrix.map_mul, Matrix.map_mul, transpose_map, ← h₁, ← h₂, hS]
-    exact hinv (toConv p) hp'
+  have hconj : ((e.onPoints ℂ (toConv p)).val.map (starRingEnd ℂ))ᵀ =
+      (e.onPoints ℂ (toConv p)).valᴴ := by
+    ext i j
+    simp
+  have h := e.map_transpose_onPoints_mapDomain_mul_mul θ.hom.hom S (toConv p)
+  rw [mem_twistedRealPointsSubgroup_iff_mapDomain_eq.1 hp', val_onPoints_mapValue_conj, hconj,
+    Complex.coe_algebraMap, hinv _ hp', ← hS, ofConv_toConv] at h
   exact congrFun₂ h i j
 
 /-- **An automorphism which is inverse transpose in some matrix coordinates is a Cartan

@@ -28,9 +28,10 @@ the point
 exp(b d) : H → B,   h ↦ ∑ₙ ε(Dⁿ h) / n! * bⁿ
 ```
 
-of `G` with values in `B`. No finiteness or smoothness of `H` is needed, and `B` need not be
-commutative, except in the statements about products of points. The series converges
-because every function `h` lies in a finite-dimensional subcomodule of `H`. This is stable under
+of `G` with values in `B`. No finiteness or smoothness of `H` is needed. The definition, the series,
+the scaling of `d` and the velocity at `0` do not need `B` to be commutative. The value at `0`, the
+group laws, naturality and the comparison with `expPointAt` are stated for commutative `B`, for
+which the points form a monoid. The series converges because every function `h` lies in a finite-dimensional subcomodule of `H`. This is stable under
 `D`, so `ε(Dⁿ h)` grows at most geometrically with `n`.
 
 If `D` is locally nilpotent, then the series is a finite sum, and the exponential is the algebraic
