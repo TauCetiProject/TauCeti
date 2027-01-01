@@ -35,9 +35,8 @@ of `ψ_n(h_k)`, the sum of the `m_ν` over the partitions `ν` of `n k` with all
   the `m_(nμ)` over the partitions `μ` of `k`.
 * `TauCeti.SymmetricFunction.adams_of_stableEsymm`: `ψ_n(e_k) = m_(nᵏ)`.
 * `TauCeti.SymmetricFunction.monomialBasis_repr_adams`: the monomial coordinates of `ψ_n(f)` are
-  those of `f`, carried along `μ ↦ nμ`; pointwise,
-  `TauCeti.SymmetricFunction.monomialBasis_repr_adams_scale` and
-  `TauCeti.SymmetricFunction.monomialBasis_repr_adams_eq_zero`.
+  those of `f`, carried along `μ ↦ nμ`; they vanish at the partitions with a part not divisible by
+  `n` (`TauCeti.SymmetricFunction.monomialBasis_repr_adams_eq_zero`).
 
 ## References
 
@@ -64,6 +63,14 @@ theorem stableSymmetricAdams_stableMsymm (μ : k.Partition) :
     stableSymmetricAdams R n k (stableMsymm R μ) = stableMsymm R (μ.scale n) :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
 
+/-- **`ψ_n(e_k) = m_(nᵏ)`**, degree by degree: the Adams operation sends the elementary symmetric
+function to the monomial symmetric function of the partition with `k` parts equal to `n`. -/
+@[simp]
+theorem stableSymmetricAdams_stableEsymm (k : ℕ) :
+    stableSymmetricAdams R n k (stableEsymm R k) =
+      stableMsymm R ((Nat.Partition.ones k).scale n) := by
+  rw [← stableMsymm_ones, stableSymmetricAdams_stableMsymm]
+
 namespace SymmetricFunction
 
 /-- **`ψ_n(m_μ) = m_(nμ)`**: the Adams operation multiplies the parts of the partition of a monomial
@@ -77,7 +84,7 @@ monomial symmetric function of the partition with `k` parts equal to `n`. -/
 theorem adams_of_stableEsymm (k : ℕ) :
     adams R n (of _ k (stableEsymm R k)) =
       of _ (n * k) (stableMsymm R ((Nat.Partition.ones k).scale n)) := by
-  rw [← stableMsymm_ones, adams_of_stableMsymm]
+  rw [adams_of, stableSymmetricAdams_stableEsymm]
 
 /-- **The monomial expansion of `ψ_n(h_k)`**: it is the sum of the monomial symmetric functions
 `m_(nμ)` over the partitions `μ` of `k`. -/
@@ -137,11 +144,6 @@ theorem monomialBasis_repr_adams (f : SymmetricFunction R) :
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap, hμ,
         Module.Basis.repr_self, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
   exact LinearMap.congr_fun h f
-
-/-- The monomial coordinate of `ψ_n(f)` at `nμ` is the coordinate of `f` at `μ`. -/
-theorem monomialBasis_repr_adams_scale (f : SymmetricFunction R) (μ : k.Partition) :
-    (monomialBasis R).repr (adams R n f) ⟨n * k, μ.scale n⟩ = (monomialBasis R).repr f ⟨k, μ⟩ := by
-  simp
 
 /-- The monomial coordinate of `ψ_n(f)` at a partition with a part not divisible by `n` is zero. In
 particular it is zero at the partitions of the numbers not divisible by `n`. -/

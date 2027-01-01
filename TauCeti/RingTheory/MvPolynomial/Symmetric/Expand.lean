@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Combinatorics.Enumerative.Partition.Scale
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary.Monomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
 
 /-!
@@ -21,6 +23,7 @@ parts of `μ`. The substitution `xᵢ ↦ xᵢⁿ` of `MvPolynomial.expand n` mu
 ## Main results
 
 * `TauCeti.expand_msymm`: `m_μ(x₀ⁿ, x₁ⁿ, …) = m_(nμ)(x₀, x₁, …)` for `n ≠ 0`.
+* `TauCeti.expand_esymm`: `e_k(x₀ⁿ, x₁ⁿ, …) = m_(nᵏ)(x₀, x₁, …)` for `n ≠ 0`, the case `μ = (1ᵏ)`.
 
 ## References
 
@@ -64,5 +67,13 @@ theorem expand_msymm {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring 
     rw [h] at hmem
     obtain ⟨r, -, hr⟩ := Multiset.mem_map.1 hmem
     exact absurd (hr ▸ dvd_mul_right n r) hi
+
+/-- **Raising the variables of an elementary symmetric polynomial to the `n`-th power** gives the
+monomial symmetric polynomial of the partition with `k` parts equal to `n`:
+`e_k(x₀ⁿ, x₁ⁿ, …) = m_(nᵏ)(x₀, x₁, …)` for `n ≠ 0`. -/
+@[simp]
+theorem expand_esymm {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R] (n : ℕ) [NeZero n]
+    (k : ℕ) : expand n (esymm σ R k) = msymm σ R ((Nat.Partition.ones k).scale n) := by
+  rw [← msymm_ones, expand_msymm]
 
 end TauCeti

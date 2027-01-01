@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Speciali
 import TauCeti.Combinatorics.Enumerative.Partition.Small
 import TauCeti.Combinatorics.Enumerative.PerfectMatching.Pairing
 import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.PowerSum
 
 /-!
@@ -70,14 +70,12 @@ letter `i` occurs `w i` times in total. -/
 private theorem stableMsymmBasis_repr_of_eq_plethysm {y : stableSymmetricSubmodule ℤ 4}
     (hy : of _ 4 y = plethysm ℤ (symmetricFunction (binomial ℤ)) (of _ 2 (stableHsymm ℤ 2))
       (of _ 2 (stableHsymm ℤ 2))) {d : ℕ} (γ : Nat.Partition 4) (w : Fin d → ℕ)
-    (hγ : γ.parts = List.ofFn w) (hw : (List.ofFn w).Pairwise (· ≥ ·)) :
+    (hsort : γ.parts.sort (· ≥ ·) = List.ofFn w) :
     (stableMsymmBasis ℤ 4).repr y γ =
       Fintype.card {t : Sym (Sym (Fin d) 2) 2 //
         ∀ i, ((t : Multiset (Sym (Fin d) 2)).bind (↑)).count i = w i} := by
-  have hd : γ.parts.card = d := by rw [hγ, Multiset.coe_card, List.length_ofFn]
-  have hsort : γ.parts.sort (· ≥ ·) = List.ofFn w := by
-    rw [hγ, Multiset.coe_sort]
-    exact List.mergeSort_eq_self _ hw
+  have hd : γ.parts.card = d := by
+    simpa only [Multiset.length_sort, List.length_ofFn] using congrArg List.length hsort
   have h := monomialBasis_repr_plethysm_stableHsymm_of_stableHsymm 2 2 γ hd.le
   rw [← hy, monomialBasis_repr_apply, of_eq_same, Nat.card_eq_fintype_card] at h
   refine h.trans (congrArg Nat.cast (Fintype.card_congr (Equiv.subtypeEquivRight fun t => ?_)))
@@ -101,24 +99,20 @@ theorem plethysm_hsymm_two_hsymm_two_eq_msymm :
   simp only [map_add, map_nsmul, stableMsymmBasis_repr_stableMsymm, _root_.add_apply,
     _root_.smul_apply, Finsupp.single_apply, Nat.Partition.ext_iff, Nat.Partition.ones_parts]
   rcases γ.sort_parts_four with h | h | h | h | h
-  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![4] (hγ _ h) (by decide), hγ _ h]
+  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![4] h, hγ _ h]
     decide +kernel
-  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![3, 1] (hγ _ h) (by decide), hγ _ h]
+  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![3, 1] h, hγ _ h]
     decide +kernel
-  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![2, 2] (hγ _ h) (by decide), hγ _ h]
+  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![2, 2] h, hγ _ h]
     decide +kernel
-  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![2, 1, 1] (hγ _ h) (by decide), hγ _ h]
+  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![2, 1, 1] h, hγ _ h]
     decide +kernel
-  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![1, 1, 1, 1] (hγ _ h) (by decide), hγ _ h]
+  · rw [stableMsymmBasis_repr_of_eq_plethysm hy γ ![1, 1, 1, 1] h, hγ _ h]
     decide +kernel
 
 /-- There are three partitions of four points into two pairs, as many as the coefficient of
 `m_(1,1,1,1)` in `h₂[h₂]`. -/
-example : Nat.card (Finpartition.partCardSubMulAction (Fin 4) 2) = 3 := by
-  have e : PerfectMatching (Fin 4) ≃ Finpartition.partCardSubMulAction (Fin 4) 2 :=
-    PerfectMatching.pairingEquiv.trans (Equiv.subtypeEquivRight fun _ =>
-      Finpartition.isPairing_iff.trans Finpartition.mem_partCardSubMulAction.symm)
-  rw [← Nat.card_congr e, Nat.card_eq_fintype_card]
-  decide +kernel
+example : Nat.card (Finpartition.partCardSubMulAction (Fin 4) 2) = 3 :=
+  Finpartition.natCard_partCardSubMulAction_two (m := 2) (Fintype.card_fin 4)
 
 end TauCeti.Examples

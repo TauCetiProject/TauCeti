@@ -22,7 +22,9 @@ its inverse sends a point to the unique other point of its block.
 pulls back along the inverse of a relabelling equivalence. For a permutation `σ` this is the
 action of `σ` on partitions (`TauCeti.PerfectMatching.toFinpartition_congr_perm`), so `σ` fixes as
 many partitions into pairs as perfect matchings
-(`Equiv.Perm.natCard_partCardSubMulAction_two_smul_eq_self_eq_natCard_perfectMatching`).
+(`Equiv.Perm.natCard_partCardSubMulAction_two_smul_eq_self_eq_natCard_perfectMatching`), and there
+are `(2 * m - 1)‼` partitions of `2 * m` points into pairs
+(`Finpartition.natCard_partCardSubMulAction_two`).
 
 The conversion and its characteristic block formulas require no order on the underlying
 finite type. Noncrossing compatibility is developed in
@@ -32,6 +34,7 @@ finite type. Noncrossing compatibility is developed in
 public section
 
 open Finset
+open scoped Nat
 
 namespace Finpartition
 
@@ -183,18 +186,34 @@ theorem pairingEquiv_apply_coe (D : PerfectMatching α) :
 theorem pairingEquiv_symm_apply (P : {P : Finpartition (univ : Finset α) // P.IsPairing}) :
     pairingEquiv.symm P = P.property.toPerfectMatching := (rfl)
 
+/-- Perfect matchings are equivalent to the partitions all of whose parts have two elements, as
+elements of `Finpartition.partCardSubMulAction`. -/
+def partCardSubMulActionEquiv : PerfectMatching α ≃ Finpartition.partCardSubMulAction α 2 :=
+  pairingEquiv.trans (Equiv.subtypeEquivRight fun _ ↦
+    Finpartition.isPairing_iff.trans Finpartition.mem_partCardSubMulAction.symm)
+
+/-- The forward conversion of the equivalence is the orbit partition. -/
+@[simp]
+theorem partCardSubMulActionEquiv_apply_coe (D : PerfectMatching α) :
+    (partCardSubMulActionEquiv D).val = D.toFinpartition := (rfl)
+
+/-- **The number of partitions into pairs**: a type with `2 * m` elements has exactly
+`(2 * m - 1)‼ = 1 · 3 · 5 ⋯ (2 * m - 1)` partitions into two-element blocks. -/
+theorem _root_.Finpartition.natCard_partCardSubMulAction_two {m : ℕ}
+    (hα : Fintype.card α = 2 * m) :
+    Nat.card (Finpartition.partCardSubMulAction α 2) = (2 * m - 1)‼ := by
+  rw [← Nat.card_congr partCardSubMulActionEquiv, Nat.card_eq_fintype_card,
+    card_perfectMatching α hα]
+
 /-- A permutation fixes as many partitions into pairs as perfect matchings. -/
 theorem _root_.Equiv.Perm.natCard_partCardSubMulAction_two_smul_eq_self_eq_natCard_perfectMatching
     (σ : Equiv.Perm α) :
     Nat.card {P : Finpartition.partCardSubMulAction α 2 // σ • P = P} =
       Nat.card {D : PerfectMatching α // congr σ D = D} := by
-  let e : PerfectMatching α ≃ Finpartition.partCardSubMulAction α 2 :=
-    pairingEquiv.trans (Equiv.subtypeEquivRight fun _ ↦
-      Finpartition.isPairing_iff.trans Finpartition.mem_partCardSubMulAction.symm)
-  have he (D : PerfectMatching α) : (e D).val = D.toFinpartition := pairingEquiv_apply_coe D
-  have hσ (D : PerfectMatching α) : e (congr σ D) = σ • e D := Subtype.ext <| by
-    rw [he, toFinpartition_congr_perm, SubMulAction.val_smul, he]
-  refine (Nat.card_congr (e.subtypeEquiv fun D ↦ ?_)).symm
+  have hσ (D : PerfectMatching α) :
+      partCardSubMulActionEquiv (congr σ D) = σ • partCardSubMulActionEquiv D :=
+    Subtype.ext <| by simp [toFinpartition_congr_perm]
+  refine (Nat.card_congr (partCardSubMulActionEquiv.subtypeEquiv fun D ↦ ?_)).symm
   rw [← hσ, EmbeddingLike.apply_eq_iff_eq]
 
 end Finite
