@@ -43,7 +43,9 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
   from a homomorphism of rings exactly when `b` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.pointsHom_cocharacter_mul_rootPoints`: the cocharacter of a
   coweight acts on a root group through the pairing of the root with the coweight.
-* `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints`: the case of a coroot.
+* `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints` and
+  `TauCeti.SplitMaximalTorus.RootGroups.commutatorElement_corootPoints_rootPoints`: the case of a
+  coroot, and the commutator of a coroot and a root group.
 * `TauCeti.SplitMaximalTorus.RootGroups.conjugate_rootPoints`: conjugation by the generic point of
   the cocharacter of `ψ` multiplies the parameter of `x_i` by the power `t ^ ⟨α_i, ψ⟩`.
 * `TauCeti.SplitMaximalTorus.RootGroups.hasOppositeRootRelation` and
@@ -51,6 +53,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
   groups, for algebras in any universe.
 * `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the same relation in the other
   order.
+* `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mem_of_range_rootPoints_le`: a group of points
+  which contains two opposite root groups contains the values of the coroot.
 * `TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`: homomorphisms from `G`
   which agree on `T` and `x_i` agree on `x_{-i}`.
 
@@ -164,6 +168,15 @@ theorem corootPoints_mul_rootPoints (i j : ι) (c : Aˣ) (a : A) :
       D.rootPoints i (.ofAdd (↑(c ^ P.pairing i j) * a)) * T.corootPoints P j c := by
   rw [corootPoints_def, pointsHom_cocharacter_mul_rootPoints, P.root_coroot_eq_pairing]
 
+open scoped commutatorElement in
+/-- The commutator of a value of a coroot and a point of a root group:
+`[α_j^∨(c), x_i(a)] = x_i((c ^ ⟨α_i, α_j^∨⟩ - 1) a)`. -/
+theorem commutatorElement_corootPoints_rootPoints (i j : ι) (c : Aˣ) (a : A) :
+    ⁅T.corootPoints P j c, D.rootPoints i (.ofAdd a)⁆ =
+      D.rootPoints i (.ofAdd ((↑(c ^ P.pairing i j) - 1) * a)) := by
+  rw [commutatorElement_def, D.corootPoints_mul_rootPoints, mul_inv_cancel_right, sub_one_mul]
+  simp [sub_eq_add_neg]
+
 /-- **Conjugation of a root group by a cocharacter of the torus.** If `λ` is the cocharacter of `ψ`,
 then `λ(t) x_i(a) λ(t)⁻¹ = x_i(t ^ ⟨α_i, ψ⟩ a)` over Laurent polynomials in `t`. -/
 theorem conjugate_rootPoints (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ)
@@ -236,6 +249,19 @@ theorem opposite_mul_rootPoints (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
         D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) := by
   have h := congrArg (·⁻¹) <| D.rootPoints_mul_opposite i (-a) (-b) c (by rw [hc]; ring)
   simpa only [mul_inv_rev, ← map_inv, ← ofAdd_neg, neg_neg, mul_neg, mul_assoc] using h
+
+/-- A group of points which contains `x_i(A)` and `x_{-i}(A)` contains the values of the coroot
+`α_i^∨`. -/
+theorem corootPoints_mem_of_range_rootPoints_le (i : ι) {K : Subgroup (WithConv (H →ₐ[R] A))}
+    (hi : (D.rootPoints (A := A) i).range ≤ K)
+    (hi' : (D.rootPoints (A := A) (P.reflectionPerm i i)).range ≤ K) (c : Aˣ) :
+    T.corootPoints P i c ∈ K := by
+  have hx (a : A) : D.rootPoints i (.ofAdd a) ∈ K := hi ⟨_, rfl⟩
+  have hy (a : A) : D.rootPoints (P.reflectionPerm i i) (.ofAdd a) ∈ K := hi' ⟨_, rfl⟩
+  have h := D.rootPoints_mul_opposite i (c - 1 : A) 1 c (by ring)
+  rw [← mul_inv_eq_iff_eq_mul, ← inv_mul_eq_iff_eq_mul] at h
+  rw [← h]
+  exact mul_mem (inv_mem (hy _)) (mul_mem (mul_mem (hx _) (hy _)) (inv_mem (hx _)))
 
 section Hom
 
