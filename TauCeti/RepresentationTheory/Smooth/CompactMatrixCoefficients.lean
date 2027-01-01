@@ -70,13 +70,15 @@ admissible.
 * `Representation.HasCompactMatrixCoefficientsModCenter.of_surjective` and
   `Representation.HasCompactMatrixCoefficientsModCenter.of_injective`: the same for compactness
   modulo the centre.
-* `Representation.HasCompactMatrixCoefficientsModCenter.finite_support_apply_inv_out`: for an open
-  subgroup `H` that contains the centre, the function `x ↦ l (ρ(x⁻¹) w)` on `G ⧸ H` has finite
-  support. One finite set serves for all `w` in a finitely generated submodule, by
+* `Representation.HasCompactMatrixCoefficientsModCenter.finite_support_apply_inv_out`: for a smooth
+  linear form `l` and an open subgroup `H` that contains the centre, the function
+  `x ↦ l (ρ(x⁻¹) w)` on the chosen representatives of `G ⧸ H` has finite support. One finite set
+  serves for all `w` in a finitely generated submodule, by
   `exists_finset_forall_mem_apply_inv_out_eq_zero` in the same namespace.
-* `exists_finset_eventually_matrixCoefficient_conj`, also in this namespace: if `x⁻¹ h x` leaves every compact set modulo the centre as `h → g` and `x` does, then for `h` near
-  `g` the function `x ↦ l (ρ(x⁻¹ h x) v)` on the chosen representatives of `G ⧸ H` does not depend
-  on `h`, and it vanishes outside a finite set.
+* `exists_finset_eventually_matrixCoefficient_conj`, also in this namespace: for the same `l` and
+  `H`, if `x⁻¹ h x` leaves every compact set modulo the centre as `h → g` and `x` does, then for `h`
+  near `g` the function `x ↦ l (ρ(x⁻¹ h x) v)` on the chosen representatives of `G ⧸ H` does not
+  depend on `h`, and it vanishes outside a finite set.
 * `Representation.hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
   representation on a projective module (for instance over a field) is compact exactly when the
   group is compact.
@@ -180,8 +182,10 @@ theorem HasCompactMatrixCoefficientsModCenter.finite_support_apply_inv_out
   exact subset_closure ⟨x.out⁻¹, by simpa [matrixCoefficient_apply] using hx, rfl⟩
 
 variable {ρ} in
-/-- A finitely generated submodule only sees finitely many cosets: there is a finite set of cosets
-outside which the matrix coefficients `l (ρ(x⁻¹) w)` of all its elements `w` vanish. -/
+/-- Let `ρ` be compact modulo the centre, `l` a smooth linear form and `H` an open subgroup that
+contains the centre. For a finitely generated submodule `W` there is a finite set of cosets in
+`G ⧸ H` such that `l (ρ(x⁻¹) w) = 0` for all `w ∈ W` and the chosen representative `x` of every
+other coset. -/
 theorem HasCompactMatrixCoefficientsModCenter.exists_finset_forall_mem_apply_inv_out_eq_zero
     [HasCompactMatrixCoefficientsModCenter ρ] (H : OpenSubgroup G) (hH : Subgroup.center G ≤ H)
     {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors) {W : Submodule A V} (hW : W.FG) :

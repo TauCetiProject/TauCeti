@@ -40,12 +40,13 @@ For the proof, let `f` be a test function supported near `g` and fixed by left t
 `K`. On the vectors fixed by `K`, the operator of `f` is the sum over `x` of the operators of rank
 one `w ↦ l(ρ(x⁻¹) w) ρ(f) ρ(x) v`, of trace `∫ f(h) φ(x⁻¹ h x) dμ(h)`. For `h` close to `g` the
 value `φ(x⁻¹ h x)` is `φ(x⁻¹ g x)`, for all `x` at once
-(`Representation.HasCompactMatrixCoefficientsModCenter.exists_finset_eventually_matrixCoefficient_conj`).
+(`exists_finset_eventually_matrixCoefficient_conj` in the namespace
+`Representation.HasCompactMatrixCoefficientsModCenter`).
 
 ## Main results
 
-* `Representation.HasCompactMatrixCoefficientsModCenter.hasCharacterValueAt_finsum_matrixCoefficient`:
-  the formula for the character.
+* `hasCharacterValueAt_finsum_matrixCoefficient` in the namespace
+  `Representation.HasCompactMatrixCoefficientsModCenter`: the formula for the character.
 
 ## References
 
