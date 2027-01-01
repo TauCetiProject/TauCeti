@@ -62,6 +62,16 @@ theorem IsDimensionSequence.eq_or_eq_of_length_eq_four {w : List ℕ} (h : IsDim
     · simp only [List.length_cons] at hl
       omega
 
+/-- A dimension sequence with at most four terms has period two. Longer ones need not: the
+six-term sequence `[1, 2, 2, 2, 1, 4]` does not. -/
+theorem IsDimensionSequence.rotate_two_of_length_le_four {w : List ℕ}
+    (h : IsDimensionSequence w) (hl : w.length ≤ 4) : w.rotate 2 = w := by
+  have h₂ : 2 ≤ w.length := h.two_le_length
+  obtain h₂ | h₃ | h₄ : w.length = 2 ∨ w.length = 3 ∨ w.length = 4 := by omega
+  · rw [h.eq_of_length_eq_two h₂]; decide
+  · rw [h.eq_of_length_eq_three h₃]; decide
+  · obtain rfl | rfl := h.eq_or_eq_of_length_eq_four h₄ <;> decide
+
 /-- Every five-term dimension sequence is a rotation of the Schofield sequence.
 See Dowbor–Ringel–Simson, LNM 832 (1980), §2, p. 236. -/
 theorem IsDimensionSequence.exists_rotate_of_length_eq_five {w : List ℕ}
