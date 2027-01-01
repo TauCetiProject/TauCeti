@@ -220,6 +220,35 @@ lemma proj_app_map_lift_app_map (j : Fin (k + 1)) (X : LocallyDiscrete Cᵒᵖ) 
     ((proj.{u', v'} r j).app X).toFunctor.map (((lift r a e).app X).toFunctor.map f) =
       ((a j).app X).toFunctor.map f := (rfl)
 
+/-- The `j`-th components of the naturality isomorphisms of `lift r a e` are the naturality
+isomorphisms of `a j`. -/
+@[simp]
+lemma proj_app_map_lift_naturality_hom_app (j : Fin (k + 1)) {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (x : K.obj X) :
+    ((proj.{u', v'} r j).app Y).toFunctor.map (((lift r a e).naturality f).hom.toNatTrans.app x) =
+      ((a j).naturality f).hom.toNatTrans.app x := (rfl)
+
+/-- The `j`-th components of the inverses of the naturality isomorphisms of `lift r a e` are the
+inverses of the naturality isomorphisms of `a j`. -/
+@[simp]
+lemma proj_app_map_lift_naturality_inv_app (j : Fin (k + 1)) {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (x : K.obj X) :
+    ((proj.{u', v'} r j).app Y).toFunctor.map (((lift r a e).naturality f).inv.toNatTrans.app x) =
+      ((a j).naturality f).inv.toNatTrans.app x := (rfl)
+
+/-- Pullback along `f` of automorphisms of the image of `x` under `lift r a e`, read through the
+naturality isomorphism of `lift r a e`. On the `j`-th objects it is pullback of automorphisms of the
+image of `x` under `a j`, read through the naturality isomorphism of `a j`. -/
+lemma mapAut_proj_app_autMulEquivOfIso_lift_naturality (j : Fin (k + 1)) {X Y : LocallyDiscrete Cᵒᵖ}
+    (f : X ⟶ Y) (x : K.obj X) (φ : Aut (((lift r a e).app X).toFunctor.obj x)) :
+    ((proj.{u', v'} r j).app Y).toFunctor.mapAut _
+        (Aut.autMulEquivOfIso ((Cat.Hom.toNatIso ((lift r a e).naturality f)).app x).symm
+          (((isoChain.{u', v'} r).map f).toFunctor.mapAut _ φ)) =
+      Aut.autMulEquivOfIso ((Cat.Hom.toNatIso ((a j).naturality f)).app x).symm
+        ((M.map f).toFunctor.mapAut _ (((proj.{u', v'} r j).app X).toFunctor.mapAut _ φ)) :=
+  -- As for `isoInserter.mapAut_forget_app_autMulEquivOfIso_lift_naturality`.
+  Functor.mapAut_autMulEquivOfIso _ _ _
+
 /-- The `j`-th object of `lift r a e` is `a j`. -/
 def liftCompProj (j : Fin (k + 1)) : lift r a e ≫ proj.{u', v'} r j ≅ a j :=
   let p : isoChain.{u', v'} r ⟶ pi.{0} fun _ : Fin (k + 1) ↦ M := isoInserter.forget.{u', v'} _ _

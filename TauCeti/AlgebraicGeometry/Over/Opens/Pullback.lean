@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
@@ -24,6 +26,8 @@ Let `X` and `T` be schemes over `B`. For an open subscheme `V` of `X`, the preim
 * `TauCeti.AlgebraicGeometry.preimageSndIso_hom_comp_map`,
   `TauCeti.AlgebraicGeometry.preimageSndIso_hom_comp_fiberProduct_map_app`: it is compatible with
   the morphisms to `T ×_B X`;
+* `TauCeti.AlgebraicGeometry.isSchemeTheoreticallyDominant_fiberProduct_map_overOpensι_app_iff`:
+  `T ×_B V` is scheme-theoretically dense in `T ×_B X` if and only if the preimage of `V` is;
 * `TauCeti.AlgebraicGeometry.commSq_preimageSndIso`: it is natural in `X` and `V`.
 -/
 
@@ -65,6 +69,17 @@ lemma preimageSndIso_hom_comp_fiberProduct_map_app (V : X.left.Opens) :
       (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι := by
   rw [Over.fiberProduct_map_app]
   exact preimageSndIso_hom_comp_map T V
+
+/-- For an open subscheme `V` of `X`, the inclusion of `T ×_B V` in `T ×_B X` is
+scheme-theoretically dominant if and only if the inclusion of the preimage of `V` is. -/
+lemma isSchemeTheoreticallyDominant_fiberProduct_map_overOpensι_app_iff {V : X.left.Opens} :
+    IsSchemeTheoreticallyDominant (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T) ↔
+      IsSchemeTheoreticallyDominant (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι := by
+  rw [← preimageSndIso_hom_comp_fiberProduct_map_app T V]
+  -- The values of `Over.fiberProduct B` are fibre products only by definition, so the lemma is
+  -- applied as a term.
+  exact (MorphismProperty.cancel_left_of_respectsIso @IsSchemeTheoreticallyDominant
+    (preimageSndIso T V).hom _).symm
 
 section Functoriality
 

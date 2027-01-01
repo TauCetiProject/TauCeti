@@ -50,6 +50,7 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
   `Over.map Z'.hom` with `Over.map p.left ⋙ Over.map Z.hom`.
 * `CategoryTheory.Over.map_obj_hom_of_comp`: a lift of a structure map remains a lift
   after composing to the base.
+* `CategoryTheory.Over.preservesLimitsOfShape_map`: `Over.map y` preserves connected limits.
 * `CategoryTheory.Over.Hom.exists_comp_eq_iff`: a morphism over `S` factors through another one
   exactly when the underlying morphisms do.
 * `CategoryTheory.Over.isPullback_pullback_map_left`: base change of a morphism over `S` is a
@@ -78,7 +79,7 @@ public section
 
 open CategoryTheory.Limits
 
-universe w v u
+universe w' w v u
 
 namespace CategoryTheory
 
@@ -96,6 +97,15 @@ theorem map_obj_hom_of_comp {C : Type u} [Category.{v} C] {S S' T : C}
     {Z : Over T} {a : Z.left ⟶ S'} (ha : a ≫ r = Z.hom) :
     a ≫ p = ((Over.map q).obj Z).hom :=
   Category.comp_eq_of_comp_eq ha hq (Over.map_obj_hom (f := q) (U := Z)).symm
+
+/-- Composition with a morphism `y : Y ⟶ X`, as a functor from `Over Y` to `Over X`, preserves
+connected limits, for instance pullbacks. -/
+instance preservesLimitsOfShape_map {C : Type u} [Category.{v} C] {J : Type w} [Category.{w'} J]
+    [IsConnected J] {X Y : C} (y : Y ⟶ X) : PreservesLimitsOfShape J (Over.map y) := by
+  have : PreservesLimitsOfShape J (Over.map y ⋙ Over.forget X) := by
+    rw [Over.mapForget_eq]
+    infer_instance
+  exact preservesLimitsOfShape_of_reflects_of_preserves (Over.map y) (Over.forget X)
 
 /-- A commutative square with a side over `S` remains commutative after composing to `S`. -/
 theorem Hom.comp_hom_eq_of_comm {C : Type u} [Category.{v} C] {S A B : C}
