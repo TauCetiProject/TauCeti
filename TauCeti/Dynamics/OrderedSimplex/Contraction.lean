@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Dynamics.OrderedSimplex.Word
 
+import Mathlib.Algebra.Order.Field.GeomSum
 import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.On
 import TauCeti.Analysis.Convex.Cone.HilbertProjectiveDist
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -46,6 +47,9 @@ metric is comparable with the norm.
   `8 (d + 1)² ρ^|u|`.
 * `TauCeti.eventual_contraction`: there are `D ≥ 1` and `0 < ρ < 1` with
   `‖D F_u (x)‖ ≤ D ρ^|u|` for all words `u` and all `x ∈ Δ`.
+* `TauCeti.norm_fderivWithin_wordDelay_le_sum`, `TauCeti.norm_fderivWithin_wordDelay_le`: the
+  derivative of the delay `T_u` within `Δ` is bounded by a partial geometric sum and, uniformly in
+  `u`, by a constant depending only on `d`.
 
 ## References
 
@@ -468,6 +472,18 @@ theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → �
   simpa using (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn ℝ
     (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
 
+/-- The contraction ratio `(40 d + 39) / (40 d + 41)` of the word maps is less than one. -/
+theorem contractionRatio_lt_one (d : ℕ) :
+    ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) < 1 := by
+  rw [div_lt_one (by positivity)]
+  linarith
+
+/-- The uniform bound for the derivatives of word delays is nonnegative. -/
+theorem contractionBound_nonneg (d : ℕ) :
+    0 ≤ 2 * (8 * ((d : ℝ) + 1) ^ 2) /
+      (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))) :=
+  div_nonneg (by positivity) (sub_pos.2 (contractionRatio_lt_one d)).le
+
 /-- **Eventual uniform contraction** (Gamburd–Magee–Ronan 2019, Proposition 45): there are `D ≥ 1`
 and `0 < ρ < 1`, depending only on `d`, such that the derivative within the ordered simplex of every
 word map `F_u` has norm at most `D ρ^|u|`. Explicit constants are given in
@@ -478,8 +494,7 @@ theorem eventual_contraction (d : ℕ) :
   refine ⟨8 * (d + 1) ^ 2, (40 * d + 39) / (40 * d + 41), ?_, by positivity, ?_,
     fun u x hx => norm_fderivWithin_wordMap_le u hx⟩
   · nlinarith [(d.cast_nonneg : (0 : ℝ) ≤ d)]
-  · rw [div_lt_one (by positivity)]
-    linarith
+  · exact contractionRatio_lt_one d
 
 /-- The derivative within the ordered simplex of the delay of a word is bounded by a partial
 geometric sum whose ratio comes from the contraction of the word maps. -/
@@ -523,11 +538,12 @@ theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → 
       2 * (8 * ((d : ℝ) + 1) ^ 2) /
         (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))) := by
   refine (norm_fderivWithin_wordDelay_le_sum u hx).trans ?_
-  have hρ : ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) < 1 := by
-    rw [div_lt_one (by positivity)]
-    linarith
-  rw [le_div_iff₀ (sub_pos.2 hρ), mul_assoc, geom_sum_mul_neg]
-  have hp : 0 ≤ ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ u.length := by positivity
-  nlinarith
+  have hg := geom_sum_Ico_le_of_lt_one (m := 0) (n := u.length)
+    (x := (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41))
+    (by positivity) (contractionRatio_lt_one d)
+  rw [pow_zero, ← Finset.range_eq_Ico] at hg
+  have hD : (0 : ℝ) ≤ 2 * (8 * ((d : ℝ) + 1) ^ 2) := by positivity
+  refine (mul_le_mul_of_nonneg_left hg hD).trans_eq ?_
+  ring
 
 end TauCeti

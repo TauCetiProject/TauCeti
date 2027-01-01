@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.OrderedSimplex.Transfer
+public import TauCeti.Dynamics.OrderedSimplex.Transfer.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
@@ -14,23 +14,24 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv
-public import TauCeti.Dynamics.OrderedSimplex.Contraction
+import TauCeti.Dynamics.OrderedSimplex.Contraction
+import TauCeti.Topology.Algebra.InfiniteSum.PiProd
 
 /-!
 # The Ionescu-Tulcea–Marinescu inequality for the simplex transfer operator
 
-The iterates of the transfer operator `L_s` preserve continuously differentiable functions on the
-ordered simplex `Δ`. For `Re s > 1` they satisfy the two-norm inequality
+For `Re s > 1`, the iterates of the transfer operator `L_s` preserve continuously differentiable
+functions on the ordered simplex `Δ`. They satisfy the two-norm inequality
 `‖D (L_s^m f) w‖ ≤ C ‖s‖ L_{Re s}^m ‖f‖ w + D ρ^m L_{Re s}^m ‖Df‖ w`,
 with `0 < ρ < 1` and constants independent of `s`, `m`, `f` and `w`. This inequality is the input
 for the spectral analysis of the transfer operators on `C¹(Δ; ℂ)`.
 
 ## Main results
 
-* `TauCeti.norm_fderivWithin_wordDelay_le`: the derivatives of the delays of all words are
-  uniformly bounded on the ordered simplex.
-* `TauCeti.exists_norm_fderivWithin_transferOp_iterate_le`: the iterates preserve `C¹` functions
-  and satisfy the Ionescu-Tulcea–Marinescu inequality.
+* `TauCeti.norm_fderivWithin_transferOp_iterate_le`: for `Re s > 1`, the derivative of `L_s^m f`
+  satisfies the two-norm inequality with explicit constants.
+* `TauCeti.exists_norm_fderivWithin_transferOp_iterate_le`: for `Re s > 1`, the iterates preserve
+  `C¹` functions and satisfy the Ionescu-Tulcea–Marinescu inequality.
 
 ## References
 
@@ -151,16 +152,15 @@ private theorem hasFDerivWithinAt_tsum_exp_wordDelay_mul {s : ℂ} (hs : 1 < s.r
   obtain ⟨K₁, hK₁⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn
     (hf.continuousOn_fderivWithin hu le_rfl)
   set C : ℝ := 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)))
-  have _hC : 0 ≤ C := by
-    apply div_nonneg (by positivity)
-    rw [sub_nonneg, div_le_one (by positivity)]
-    linarith
+  have hC : 0 ≤ C := contractionBound_nonneg d
   set B : (Fin m → ℕ × Fin d) → ℝ := fun u =>
     ∏ i : Fin m, ((((u i).1 : ℝ) + 3) / 2) ^ (-s.re)
   set M : ℝ := C * ‖s‖ * max K₀ 0 +
     (8 * ((d : ℝ) + 1) ^ 2) * ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) ^ m * max K₁ 0
   have hU : Summable fun u => B u * M :=
-    (summable_prod_add_three_div_two_rpow hs m).mul_right M
+    (Summable.prod_pi_of_nonneg (ι := Fin m) (κ := fun _ => ℕ × Fin d)
+      (fun _ => summable_add_three_div_two_rpow (d := d) hs)
+      (fun _ _ => by positivity)).mul_right M
   have hbound : ∀ u, ∀ x ∈ orderedSimplex d,
       ‖wordTermDeriv (List.ofFn u) s f x‖ ≤ B u * M := by
     intro u x hx
@@ -174,11 +174,7 @@ private theorem hasFDerivWithinAt_tsum_exp_wordDelay_mul {s : ℂ} (hs : 1 < s.r
     · exact add_le_add
         (mul_le_mul_of_nonneg_left ((hK₀ _ hux).trans (le_max_left _ _)) (by positivity))
         (mul_le_mul_of_nonneg_left ((hK₁ _ hux).trans (le_max_left _ _)) (by positivity))
-    · have hρ : ((40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)) < 1 := by
-        rw [div_lt_one (by positivity)]
-        linarith
-      have hC : 0 ≤ C := div_nonneg (by positivity) (sub_pos.2 hρ).le
-      exact add_nonneg (mul_nonneg (mul_nonneg hC (norm_nonneg _)) (norm_nonneg _))
+    · exact add_nonneg (mul_nonneg (mul_nonneg hC (norm_nonneg _)) (norm_nonneg _))
         (mul_nonneg (by positivity) (norm_nonneg _))
   refine ⟨fun w hw => ?_, continuousOn_tsum
     (fun u => continuousOn_wordTermDeriv (List.ofFn u) s hf) hU hbound⟩
@@ -262,12 +258,12 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     (summable_norm_exp_wordDelay_mul (f := fun y =>
       (‖fderivWithin ℝ f (orderedSimplex d) y‖ : ℂ)) (C := K₁) hs
         (fun y hy => by simpa using hK₁ y hy) m hw).congr hn₁
-  have hr₀ := transferOp_iterate_ofReal_re (h := fun y => ‖f y‖) hs
+  have hr₀ := transferOp_iterate_ofReal (h := fun y => ‖f y‖) hs
     (fun y hy => by simpa using hK₀ y hy) m hw
-  have hr₁ := transferOp_iterate_ofReal_re (h := fun y =>
+  have hr₁ := transferOp_iterate_ofReal (h := fun y =>
     ‖fderivWithin ℝ f (orderedSimplex d) y‖) hs
     (fun y hy => by simpa using hK₁ y hy) m hw
-  rw [hr₀, hr₁]
+  rw [hr₀, hr₁, Complex.ofReal_re, Complex.ofReal_re]
   have hle : ∀ u : Fin m → ℕ × Fin d,
       ‖wordTermDeriv (List.ofFn u) s f w‖ ≤
         C * ‖s‖ * (e u * ‖f (wordMap (List.ofFn u) w)‖) +
@@ -287,8 +283,9 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
   rw [(hs₀.mul_left (C * ‖s‖)).tsum_add (hs₁.mul_left (D * ρ ^ m)), tsum_mul_left,
     tsum_mul_left]
 
-/-- **The Ionescu-Tulcea–Marinescu inequality.** The iterates of the transfer operator preserve
-continuously differentiable functions on the ordered simplex. Their derivatives satisfy a two-norm
+/-- **The Ionescu-Tulcea–Marinescu inequality.** For `Re s > 1`, the iterates of the transfer
+operator preserve continuously differentiable functions on the ordered simplex. Their derivatives
+satisfy a two-norm
 inequality, and their values are dominated by the operator at the real part of the parameter,
 with constants independent of the parameter, the iterate, the function and the point. -/
 theorem exists_norm_fderivWithin_transferOp_iterate_le (d : ℕ) :
@@ -314,11 +311,8 @@ theorem exists_norm_fderivWithin_transferOp_iterate_le (d : ℕ) :
     dsimp [D]
     linarith
   have hρ0 : 0 < ρ := by dsimp [ρ]; positivity
-  have hρ1 : ρ < 1 := by
-    dsimp [ρ]
-    rw [div_lt_one (by positivity)]
-    linarith
-  have hC : 0 ≤ C := div_nonneg (by dsimp [D]; positivity) (sub_pos.2 hρ1).le
+  have hρ1 : ρ < 1 := contractionRatio_lt_one d
+  have hC : 0 ≤ C := contractionBound_nonneg d
   refine ⟨C, D, ρ, hC, hD, hρ0, hρ1, fun s hs f hf m => ?_⟩
   obtain ⟨K₀, hK₀⟩ := (isCompact_orderedSimplex d).exists_bound_of_continuousOn hf.continuousOn
   exact ⟨(transferOp_iterate_derivative hs hf m).1, fun w hw =>
