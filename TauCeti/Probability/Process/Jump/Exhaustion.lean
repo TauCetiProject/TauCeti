@@ -141,7 +141,7 @@ theorem jumpSet_nat (X : ℕ → Ω → E) :
 
 /-- The jump set of the process `ξ 1_{[[S, ∞[[}` is the part of the graph of `S` on the event
 `{ξ ≠ 0}`, without the least time. -/
-theorem jumpSet_singleJump [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [T2Space E] [Zero E]
+theorem jumpSet_singleJump [OrderBot ι] [T2Space E] [Zero E]
     (S : Ω → WithTop ι) (ξ : Ω → E) :
     jumpSet (singleJump S ξ) = stochGraph S ∩ Ioi ⊥ ×ˢ {ω | ξ ω ≠ 0} := by
   ext ⟨t, ω⟩

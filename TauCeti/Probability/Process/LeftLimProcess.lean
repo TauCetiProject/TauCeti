@@ -447,7 +447,7 @@ theorem StronglyAdapted.isStronglyProgressive_jump [OrderBot ι] [TopologicalSpa
 strongly predictable process. -/
 theorem IsStronglyPredictable.isStronglyPredictable_jump [OrderBot ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
-    [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [AddGroup E] [ContinuousSub E]
+    [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [Sub E] [ContinuousSub E]
     {X : ι → Ω → E} (hX : IsStronglyPredictable 𝓕 X)
     (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
     IsStronglyPredictable 𝓕 fun t ω ↦ X t ω - leftLimProcess X t ω :=

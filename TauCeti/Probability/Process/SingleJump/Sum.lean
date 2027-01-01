@@ -243,17 +243,21 @@ theorem tendsto_sumSingleJump_nhdsLT [LinearOrder ι] [TopologicalSpace ι] [Ord
 /-- At a time `t` which is not the least one, the left-limit process of a single-jump process is
 `ξ 1_{S < t}`. -/
 theorem leftLimProcess_singleJump {E : Type*} [Zero E] [TopologicalSpace E] [T2Space E]
-    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] (S : Ω → WithTop ι) (ξ : Ω → E)
-    (ht : ¬ IsMin t) : leftLimProcess (singleJump S ξ) t ω = {ω | S ω < t}.indicator ξ ω :=
-  leftLimProcess_eq_of_tendsto_of_covBy ht (tendsto_singleJump_nhdsLT S ξ t ω)
+    [LinearOrder ι] (S : Ω → WithTop ι) (ξ : Ω → E)
+    (ht : ¬ IsMin t) : leftLimProcess (singleJump S ξ) t ω = {ω | S ω < t}.indicator ξ ω := by
+  let _ : TopologicalSpace ι := Preorder.topology ι
+  have : OrderTopology ι := ⟨rfl⟩
+  exact leftLimProcess_eq_of_tendsto_of_covBy ht (tendsto_singleJump_nhdsLT S ξ t ω)
     fun _ hs ↦ singleJump_of_covBy S ξ ω hs
 
 /-- For locally finite times, the left-limit process of a sum of single jumps is, at a time `t`
 which is not the least one, the sum of the jumps which occur strictly before `t`. -/
-theorem leftLimProcess_sumSingleJump [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-    [ContinuousAdd E] [T2Space E] (hT : {k | T k ω ≤ t}.Finite) (ht : ¬ IsMin t) :
-    leftLimProcess (sumSingleJump T ξ) t ω = ∑' k, {ω | T k ω < t}.indicator (ξ k) ω :=
-  leftLimProcess_eq_of_tendsto_of_covBy ht (tendsto_sumSingleJump_nhdsLT hT)
+theorem leftLimProcess_sumSingleJump [LinearOrder ι] [ContinuousAdd E] [T2Space E]
+    (hT : {k | T k ω ≤ t}.Finite) (ht : ¬ IsMin t) :
+    leftLimProcess (sumSingleJump T ξ) t ω = ∑' k, {ω | T k ω < t}.indicator (ξ k) ω := by
+  let _ : TopologicalSpace ι := Preorder.topology ι
+  have : OrderTopology ι := ⟨rfl⟩
+  exact leftLimProcess_eq_of_tendsto_of_covBy ht (tendsto_sumSingleJump_nhdsLT hT)
     fun _ hs ↦ sumSingleJump_of_covBy hs
 
 end LeftValue
