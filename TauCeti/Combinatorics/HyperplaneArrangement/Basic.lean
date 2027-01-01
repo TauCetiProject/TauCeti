@@ -365,14 +365,6 @@ theorem hyperplane_nonempty (A : Arrangement K ι d) (i : ι) : (A.hyperplane i)
 
 variable {A} in
 omit [Finite ι] in
-/-- The dimension of a flat is at most the dimension of the ambient space. -/
-theorem finrank_vectorSpan_le_card (X : A.IntersectionPoset) :
-    Module.finrank K (vectorSpan K (ofDual X.val)) ≤ Fintype.card d :=
-  (Submodule.finrank_mono (le_top : vectorSpan K (ofDual X.val) ≤ ⊤)).trans_eq
-    ((finrank_top _ _).trans (Module.finrank_fintype_fun_eq_card K))
-
-variable {A} in
-omit [Finite ι] in
 /-- The whole space, as an element of the intersection poset, has dimension `Fintype.card d`. -/
 theorem finrank_vectorSpan_space :
     Module.finrank K (vectorSpan K (ofDual (IntersectionPoset.space A).val)) = Fintype.card d := by

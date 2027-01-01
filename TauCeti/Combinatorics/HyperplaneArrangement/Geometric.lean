@@ -8,12 +8,12 @@ module
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Order.Atoms
-import Mathlib.Order.Monotone.Basic
 public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.Order.ModularLattice
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
 public import TauCeti.Order.Grade
 import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Order.Grade.Height
 import TauCeti.Order.ModularLattice.Grade
 
@@ -113,13 +113,8 @@ of the corresponding linear forms. -/
 theorem normal_mem_span_iff_normalDual_mem (A : Arrangement K ι d) {s : Set ι} {i : ι} :
     A.normal i ∈ span K (A.normal '' s) ↔ A.normalDual i ∈ span K (A.normalDual '' s) := by
   classical
-  rw [span_normalDual_eq_map, normalDual_def, Submodule.mem_map]
-  constructor
-  · intro h
-    exact ⟨A.normal i, h, rfl⟩
-  · rintro ⟨v, hv, hvi⟩
-    have hv' : v = A.normal i := (dotProductEquiv K d).injective hvi
-    exact hv' ▸ hv
+  rw [span_normalDual_eq_map, normalDual_def, Submodule.mem_map_equiv,
+    LinearEquiv.symm_apply_apply]
 
 /-! ### Hyperplanes containing a set -/
 
@@ -166,21 +161,15 @@ theorem normalSpan_antitone [Finite ι] (A : Arrangement K ι d) :
 
 variable {A : Arrangement K ι d}
 
-/-- If a nonempty set is contained in a hyperplane, the normal of that hyperplane is orthogonal to
+/-- If a set is contained in a hyperplane, the normal of that hyperplane is orthogonal to
 every direction of the set. -/
-theorem dotProduct_eq_zero_of_subset_hyperplane {s : Set (d → K)} (hs : s.Nonempty) {i : ι}
+theorem dotProduct_eq_zero_of_subset_hyperplane {s : Set (d → K)} {i : ι}
     (h : s ⊆ A.hyperplane i) {v : d → K} (hv : v ∈ vectorSpan K s) :
     A.normal i ⬝ᵥ v = 0 := by
-  obtain ⟨p, hp⟩ := hs
-  rw [vectorSpan_eq_span_vsub_set_right K hp] at hv
-  refine span_induction (p := fun w _ ↦ A.normal i ⬝ᵥ w = 0) ?_ ?_ ?_ ?_ hv
-  · rintro _ ⟨q, hq, rfl⟩
-    simp [vsub_eq_sub, dotProduct_sub, mem_hyperplane.1 (h hp), mem_hyperplane.1 (h hq)]
-  · simp
-  · intro x y _ _ hx hy
-    simp [dotProduct_add, hx, hy]
-  · intro c x _ hx
-    simp [dotProduct_smul, hx]
+  rw [vectorSpan_def] at hv
+  refine Matrix.dotProduct_eq_zero_of_mem_span ?_ hv
+  rintro _ ⟨q, hq, p, hp, rfl⟩
+  simp [vsub_eq_sub, dotProduct_sub, mem_hyperplane.1 (h hp), mem_hyperplane.1 (h hq)]
 
 /-- A vector lies in the direction of a nonempty flat exactly when it is orthogonal to every
 normal of a set of hyperplanes cutting out the flat. -/
@@ -189,7 +178,7 @@ theorem mem_vectorSpan_flat {B : Finset ι} (hB : (A.flat B).Nonempty) {v : d �
   obtain ⟨p, hp⟩ := hB
   constructor
   · exact fun hv i hi ↦
-      dotProduct_eq_zero_of_subset_hyperplane ⟨p, hp⟩ (subset_flat_iff.1 le_rfl i hi) hv
+      dotProduct_eq_zero_of_subset_hyperplane (subset_flat_iff.1 le_rfl i hi) hv
   · intro hv
     have hp' : p + v ∈ A.flat B := by
       simp only [mem_flat] at hp ⊢
@@ -253,7 +242,7 @@ of the normals of any set of hyperplanes cutting out the flat. -/
 theorem normal_mem_span_of_flat_subset {B : Finset ι} (hB : (A.flat B).Nonempty) {i : ι}
     (h : A.flat B ⊆ A.hyperplane i) : A.normal i ∈ span K (A.normal '' (B : Set ι)) :=
   (normal_mem_span_iff_forall_dotProduct_eq_zero hB).2 fun _ hv ↦
-    dotProduct_eq_zero_of_subset_hyperplane hB h hv
+    dotProduct_eq_zero_of_subset_hyperplane h hv
 
 /-- If a normal is orthogonal to the direction of a nonempty set and the set meets the corresponding
 hyperplane, then the set is contained in the hyperplane. -/
@@ -474,7 +463,8 @@ omit [Finite ι] in
 /-- The codimension and the dimension of a flat add up to the dimension of the ambient space. -/
 theorem codim_add_finrank (X : A.IntersectionPoset) :
     codim X + finrank K (vectorSpan K (ofDual X.val)) = Fintype.card d :=
-  Nat.sub_add_cancel (finrank_vectorSpan_le_card X)
+  Nat.sub_add_cancel
+    ((Submodule.finrank_le _).trans_eq (Module.finrank_fintype_fun_eq_card K))
 
 omit [Finite ι] in
 /-- The whole space has codimension zero. -/
