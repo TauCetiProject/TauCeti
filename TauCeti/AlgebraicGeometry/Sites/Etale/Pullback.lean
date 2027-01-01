@@ -25,7 +25,9 @@ import TauCeti.CategoryTheory.Sites.Pullback.OneHypercoverDense
 For a morphism of schemes `f : X ⟶ Y`, base change `f.smallEtaleBaseChange : Y.Etale ⥤ X.Etale`
 preserves finite limits and covering sieves, giving direct image `f.smallEtalePushforward A` and
 (via the dense affine étale subsite `AffineEtale.Spec Y` when `A` has `u`-small limits/colimits and
-weak sheafification) inverse image `f.smallEtalePullback A`:
+weak sheafification) inverse image `f.smallEtalePullback A`. The existence of the left adjoint holds
+for restriction along any continuous functor out of a small étale site
+(`isRightAdjoint_sheafPushforwardContinuous_smallEtaleTopology`).
 
 * **Pseudofunctoriality**: `smallEtalePullbackId`, `smallEtalePullbackComp`,
   `smallEtalePullbackSquareIso`,
@@ -69,6 +71,18 @@ universe u
 open CategoryTheory Limits MorphismProperty
 
 namespace AlgebraicGeometry.Scheme
+
+/-- For a category `A` with `u`-small limits and colimits such that `K` admits weak sheafification
+in `A`, restriction of sheaves along any continuous functor `v : S.Etale ⥤ D` from the small étale
+site of `S` to a `u`-locally small site `(D, K)` has a left adjoint. The category `S.Etale` need not
+be essentially small; the proof replaces it by the dense affine étale site of `S`. -/
+theorem isRightAdjoint_sheafPushforwardContinuous_smallEtaleTopology {S : Scheme.{u}}
+    {D : Type*} [Category* D] [LocallySmall.{u} D] (v : S.Etale ⥤ D) (A : Type*) [Category* A]
+    (K : GrothendieckTopology D) [v.IsContinuous (smallEtaleTopology S) K]
+    [HasLimitsOfSize.{u, u} A] [HasColimitsOfSize.{u, u} A] [HasWeakSheafify K A] :
+    (v.sheafPushforwardContinuous A (smallEtaleTopology S) K).IsRightAdjoint :=
+  Functor.isRightAdjoint_sheafPushforwardContinuous_of_isOneHypercoverDense.{u}
+    (AffineEtale.Spec S) v A (AffineEtale.topology S) (smallEtaleTopology S) K
 
 namespace Hom
 
@@ -251,9 +265,7 @@ instance isRightAdjoint_smallEtalePushforward (f : X ⟶ Y) {A : Type*} [Categor
     [HasLimitsOfSize.{u, u} A] [HasColimitsOfSize.{u, u} A]
     [HasWeakSheafify (smallEtaleTopology X) A] :
     (f.smallEtalePushforward A).IsRightAdjoint :=
-  Functor.isRightAdjoint_sheafPushforwardContinuous_of_isOneHypercoverDense.{u}
-    (AffineEtale.Spec Y) f.smallEtaleBaseChange A (AffineEtale.topology Y) (smallEtaleTopology Y)
-    (smallEtaleTopology X)
+  isRightAdjoint_sheafPushforwardContinuous_smallEtaleTopology f.smallEtaleBaseChange A _
 
 /-- When `j : X ⟶ Y` is étale, `j.smallEtalePushforward A` has a left adjoint for any category
 `A`. -/

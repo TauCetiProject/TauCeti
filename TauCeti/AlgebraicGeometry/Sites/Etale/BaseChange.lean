@@ -36,6 +36,10 @@ Grothendieck topology on `Y.Etale`; if `f` is also a monomorphism (for instance 
 `f.smallEtaleMap` is closed under morphisms into it (`smallEtaleMap_essImage`). When `X` is empty,
 `f.smallEtaleBaseChange` is isomorphic to the constant functor at `Etale.mk (𝟙 X)`.
 
+For étale morphisms, the comparisons of the functors `smallEtaleMap` for `𝟙 X` and `j ≫ k` are
+conjugate to those of the functors `smallEtaleBaseChange` (`conjugateEquiv_smallEtaleMapId_inv`,
+`conjugateEquiv_smallEtaleMapComp_hom`).
+
 We also give projection lemmas for `smallEtaleBaseChangeCongr` and for `smallEtaleBaseChangeComp`
 along an arbitrary factorization `fg = f ≫ g`, the action of `smallEtaleBaseChangeComp` on lifts
 into pullbacks, and the induced equivalence
@@ -558,6 +562,40 @@ theorem smallEtaleBaseChangeComp_inv_app_left_snd {X Y Z : Scheme.{u}} (f : X �
     dsimp% ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫ pullback.snd V.hom fg =
       pullback.snd (pullback.snd V.hom g) f :=
   MorphismProperty.Over.w ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V)
+
+/-- The comparison `(𝟙 X).smallEtaleMap ≅ 𝟭` of postcomposition functors is conjugate to the
+comparison `(𝟙 X).smallEtaleBaseChange ≅ 𝟭` of base change functors. -/
+theorem conjugateEquiv_smallEtaleMapId_inv (X : Scheme.{u}) :
+    conjugateEquiv (𝟙 X : X ⟶ X).smallEtaleMapBaseChangeAdj .id (smallEtaleMapId X).inv =
+      (smallEtaleBaseChangeId X).hom := by
+  ext V : 2
+  rw [conjugateEquiv_adjunction_id]
+  apply Etale.hom_ext
+  rw [Etale.comp_left, smallEtaleMapId_inv_app_left, smallEtaleMapBaseChangeAdj_counit_app_left,
+    smallEtaleBaseChangeId_hom_app_left]
+  -- The identity is on `((𝟙 X).smallEtaleBaseChange.obj V).left` and the projection starts at
+  -- `pullback V.hom (𝟙 X)`. The simp lemma `smallEtaleBaseChange_obj_left` cannot rewrite the first
+  -- into the second, as the types of the morphisms depend on it and it is not a `dsimp` lemma.
+  exact Category.id_comp _
+
+/-- The comparison `(j ≫ k).smallEtaleMap ≅ j.smallEtaleMap ⋙ k.smallEtaleMap` of postcomposition
+functors is conjugate to the comparison of the base change functors along `j`, `k` and `j ≫ k`. -/
+theorem conjugateEquiv_smallEtaleMapComp_hom {X Y Z : Scheme.{u}} (j : X ⟶ Y) (k : Y ⟶ Z)
+    [Etale j] [Etale k] :
+    conjugateEquiv (j.smallEtaleMapBaseChangeAdj.comp k.smallEtaleMapBaseChangeAdj)
+        (j ≫ k).smallEtaleMapBaseChangeAdj (smallEtaleMapComp j k).hom =
+      (smallEtaleBaseChangeComp j k).inv := by
+  ext V : 2
+  apply ((j ≫ k).smallEtaleMapBaseChangeAdj.homEquiv _ _).symm.injective
+  rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, conjugateEquiv_counit,
+    Adjunction.comp_counit_app]
+  apply Etale.hom_ext
+  simp only [Etale.comp_left, smallEtaleMapComp_hom_app_left, smallEtaleMap_map_left,
+    smallEtaleMapBaseChangeAdj_counit_app_left]
+  -- As above, `smallEtaleBaseChange_obj_left` cannot rewrite the object of the identity, on which
+  -- the types of the morphisms depend, so `simp` cannot match `id_comp`.
+  exact (Category.id_comp _).trans
+    (smallEtaleBaseChangeComp_inv_app_left_fst j k (j ≫ k) rfl V).symm
 
 /-- The forward component of `f.smallEtaleBaseChangeComp g` at `V : Z.Etale` sends the lift
 `(v, x)` into the single pullback `V ×_Z X` to the lift `(z, x)` into the iterated pullback
