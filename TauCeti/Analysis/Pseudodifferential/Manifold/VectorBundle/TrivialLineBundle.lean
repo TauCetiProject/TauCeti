@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Trivial
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Pseudodifferential operators on functions as operators on the trivial line bundle
@@ -148,24 +149,14 @@ of the operator corresponding to `P` exactly when it is one of `P`, read as a fu
 theorem hasEigenvector_trivialLineBundleAlgEquiv_iff {z : ℂ}
     {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯} :
     (trivialLineBundleAlgEquiv n M P).HasEigenvector z s ↔
-      P.HasEigenvector z (trivialEquiv s) := by
-  rw [Module.End.hasEigenvector_iff, Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff,
-    Module.End.mem_eigenspace_iff, Ne, Ne, EmbeddingLike.map_eq_zero_iff]
-  refine and_congr_left' ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;>
-  · ext x
-    simpa using congr($h x)
+      P.HasEigenvector z (trivialEquiv s) :=
+  Module.End.hasEigenvector_conjAlgEquiv_iff _
 
 /-- **The trivial line bundle has the same eigenvalues.** -/
 @[simp]
 theorem hasEigenvalue_trivialLineBundleAlgEquiv_iff {z : ℂ} :
-    (trivialLineBundleAlgEquiv n M P).HasEigenvalue z ↔ P.HasEigenvalue z := by
-  refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-  · obtain ⟨s, hs⟩ := hz.exists_hasEigenvector
-    exact Module.End.hasEigenvalue_of_hasEigenvector
-      (hasEigenvector_trivialLineBundleAlgEquiv_iff.1 hs)
-  · obtain ⟨f, hf⟩ := hz.exists_hasEigenvector
-    exact Module.End.hasEigenvalue_of_hasEigenvector (x := trivialEquiv.symm f)
-      (hasEigenvector_trivialLineBundleAlgEquiv_iff.2 (by rwa [LinearEquiv.apply_symm_apply]))
+    (trivialLineBundleAlgEquiv n M P).HasEigenvalue z ↔ P.HasEigenvalue z :=
+  Module.End.hasEigenvalue_conjAlgEquiv_iff _
 
 variable [T2Space M]
 

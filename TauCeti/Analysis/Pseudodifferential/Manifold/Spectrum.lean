@@ -425,10 +425,34 @@ private theorem IsClassicalElliptic.trivialLineBundleAlgEquiv_mem :
   trivialLineBundleAlgEquiv_mem_sectionClassicalPseudodifferentialOperators_iff.2
     (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
 
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [BorelSpace M]
+  [IsFiniteMeasure μ] in
+/-- The fibre inner product of the trivial line bundle `M × ℂ` is that of `ℂ`, so the `L²` pairing
+of the operator on sections corresponding to `P` with a section is the pairing of `P` with the
+sections read as functions. -/
+private theorem integral_inner_trivialLineBundleAlgEquiv
+    (s t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯) :
+    ∫ x, inner ℂ (trivialLineBundleAlgEquiv n M P s x) (t x) ∂μ =
+      ∫ x, inner ℂ (P (ContMDiffSection.trivialEquiv s) x)
+        (ContMDiffSection.trivialEquiv t x) ∂μ := by
+  simp only [trivialLineBundleAlgEquiv_apply_apply, ContMDiffSection.trivialEquiv_apply]
+
 section SelfAdjoint
 
 variable (hPP : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
   ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (P v x) ∂μ)
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [BorelSpace M]
+  [IsFiniteMeasure μ] in
+include hPP in
+/-- The operator on sections of the trivial line bundle corresponding to a formally self-adjoint `P`
+is formally self-adjoint. -/
+private theorem integral_inner_trivialLineBundleAlgEquiv_eq
+    (s t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯) :
+    ∫ x, inner ℂ (trivialLineBundleAlgEquiv n M P s x) (t x) ∂μ =
+      ∫ x, inner ℂ (s x) (trivialLineBundleAlgEquiv n M P t x) ∂μ := by
+  rw [integral_inner_trivialLineBundleAlgEquiv, hPP]
+  simp only [trivialLineBundleAlgEquiv_apply_apply, ContMDiffSection.trivialEquiv_apply]
 
 include hμ hPe hm hPP
 
@@ -443,8 +467,7 @@ theorem IsClassicalElliptic.hasEigenvalue_iff_mem_spectrum {z : ℂ} :
     ← AlgEquiv.spectrum_eq (trivialLineBundleAlgEquiv n M) P]
   exact (isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff.2
     hPe).hasEigenvalue_iff_mem_spectrum hμ inferInstance hPe.trivialLineBundleAlgEquiv_mem hm
-      fun u v ↦ by
-        simpa using hPP (ContMDiffSection.trivialEquiv u) (ContMDiffSection.trivialEquiv v)
+      (integral_inner_trivialLineBundleAlgEquiv_eq hPP)
 
 /-- **The spectrum of a self-adjoint elliptic operator is real.** On a compact manifold, let `P` be
 a formally self-adjoint elliptic classical pseudodifferential operator of order `m > 0` on
@@ -455,8 +478,7 @@ theorem IsClassicalElliptic.spectrum_subset_range_ofReal :
   rw [← AlgEquiv.spectrum_eq (trivialLineBundleAlgEquiv n M) P]
   exact (isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff.2
     hPe).spectrum_subset_range_ofReal hμ inferInstance hPe.trivialLineBundleAlgEquiv_mem hm
-      fun u v ↦ by
-        simpa using hPP (ContMDiffSection.trivialEquiv u) (ContMDiffSection.trivialEquiv v)
+      (integral_inner_trivialLineBundleAlgEquiv_eq hPP)
 
 /-- **The spectrum of a self-adjoint elliptic operator is discrete.** On a compact manifold, let `P`
 be a formally self-adjoint elliptic classical pseudodifferential operator of order `m > 0` on
@@ -468,8 +490,7 @@ theorem IsClassicalElliptic.finite_inter_spectrum {s : Set ℂ} (hs : Bornology.
   rw [← AlgEquiv.spectrum_eq (trivialLineBundleAlgEquiv n M) P]
   exact (isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff.2
     hPe).finite_inter_spectrum hμ inferInstance hPe.trivialLineBundleAlgEquiv_mem hm
-      (fun u v ↦ by
-        simpa using hPP (ContMDiffSection.trivialEquiv u) (ContMDiffSection.trivialEquiv v)) hs
+      (integral_inner_trivialLineBundleAlgEquiv_eq hPP) hs
 
 /-- **The eigenvalues of a self-adjoint elliptic operator are discrete.** On a compact manifold
 modelled on `ℝⁿ`, with a finite measure `μ` that has a smooth positive density, let `P` be a
@@ -497,7 +518,9 @@ theorem IsClassicalElliptic.spectrum_subset_Ici_zero_of_nonneg
   rw [← AlgEquiv.spectrum_eq (trivialLineBundleAlgEquiv n M) P]
   exact (isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff.2
     hPe).spectrum_subset_Ici_zero_of_nonneg hμ inferInstance hPe.trivialLineBundleAlgEquiv_mem hm
-      fun u ↦ by simpa using hnonneg (ContMDiffSection.trivialEquiv u)
+      fun u ↦ by
+        rw [integral_inner_trivialLineBundleAlgEquiv]
+        exact hnonneg _
 
 end SmoothSpectrum
 

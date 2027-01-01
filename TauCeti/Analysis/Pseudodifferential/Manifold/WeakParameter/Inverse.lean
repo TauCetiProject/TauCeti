@@ -558,8 +558,9 @@ private theorem exists_norm_chartReading_zero_le_of_nonneg
   obtain ⟨k, hk, hkP⟩ := exists_pos_mul_norm_toL2_le (μ := μ) hc hnonneg
   refine ⟨|C| * (k⁻¹ * D), fun r u ↦ (hC _).trans ?_⟩
   have h := hkP r (hR r r.property) (Ring.inverse (1 - (r : ℂ) • P) u)
-  have hQu : (1 - (r : ℂ) • P) (Ring.inverse (1 - (r : ℂ) • P) u) = u :=
-    congr($(Ring.mul_inverse_cancel _ (hu r)) u)
+  have hQu : (1 - (r : ℂ) • P) (Ring.inverse (1 - (r : ℂ) • P) u) = u := by
+    simpa only [mul_apply_eq_comp, one_apply_eq_self] using
+      congr($(Ring.mul_inverse_cancel _ (hu r)) u)
   rw [hQu, mul_comm, ← le_div_iff₀ hk, div_eq_inv_mul] at h
   rw [mul_assoc, mul_assoc]
   exact mul_le_mul (le_abs_self C) (h.trans (mul_le_mul_of_nonneg_left (hD u) (by positivity)))
@@ -642,8 +643,9 @@ theorem IsClassicalElliptic.resolvent_inv_mem_weakParameterPseudodifferentialOpe
     hR hd hδ hseg hb using 2 with r
   have hr : (r : ℂ) ≠ 0 := fun h ↦ h0 (h ▸ r.property)
   have h := spectrum.units_smul_resolvent_self (r := (Units.mk0 (r : ℂ) hr)⁻¹) (a := P)
-  rw [inv_inv, inv_smul_eq_iff] at h
-  simpa [resolvent, Units.smul_def] using h
+  rw [inv_inv, inv_smul_eq_iff, Units.smul_def, Units.smul_def, Units.val_inv_eq_inv_val,
+    Units.val_mk0, resolvent.eq_1 ((r : ℂ) • P), map_one] at h
+  exact h
 
 end Nonneg
 

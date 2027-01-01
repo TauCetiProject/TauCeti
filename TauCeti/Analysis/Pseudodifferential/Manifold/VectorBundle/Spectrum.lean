@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
-import TauCeti.Analysis.InnerProductSpace.Symmetric.Pair
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
@@ -122,10 +121,9 @@ and assumes that the corresponding realization has compact resolvent. This is th
   `TauCeti.IsSectionClassicalElliptic.spectrum_subset_range_ofReal`,
   `TauCeti.IsSectionClassicalElliptic.finite_inter_spectrum`: for a formally self-adjoint elliptic
   operator of positive order, this spectrum consists of eigenvalues, is real, and is discrete.
-* `TauCeti.integral_inner_eq_of_forall_im_integral_inner_eq_zero`: an operator with a real quadratic
-  form, for instance a nonnegative one, is formally self-adjoint.
 * `TauCeti.IsSectionClassicalElliptic.spectrum_subset_Ici_zero_of_nonneg`: the spectrum on
-  smooth sections lies in `[0, ∞)` if the operator is nonnegative.
+  smooth sections lies in `[0, ∞)` if the operator is nonnegative, which makes it formally
+  self-adjoint (`ContMDiffSection.integral_inner_eq_of_forall_im_integral_inner_eq_zero`).
 
 ## References
 
@@ -707,8 +705,10 @@ theorem IsSectionClassicalElliptic.resolvent_sectionChartSobolevRealization_toLp
       hρψ P hm.le (_root_.resolvent P z u)⟩
   rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le hP,
     ← map_smul, ← map_sub] at h
-  have hu : z • _root_.resolvent P z u - P (_root_.resolvent P z u) = u :=
-    congr($(Ring.mul_inverse_cancel _ hzP) u)
+  have hu : z • _root_.resolvent P z u - P (_root_.resolvent P z u) = u := by
+    have h := congr($(Ring.mul_inverse_cancel _ hzP) u)
+    rwa [← _root_.resolvent, mul_apply_eq_comp, LinearMap.sub_apply,
+      Module.algebraMap_end_apply, one_apply_eq_self] at h
   rwa [hu] at h
 
 section SelfAdjoint
@@ -721,6 +721,31 @@ variable (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
 
 include hμ hE hP hPe hm hPP
 
+/-- Chart and frame data of `E` in which the realization of a formally self-adjoint elliptic
+operator of positive order is self-adjoint, has a resolvent point, and has the same spectrum as the
+operator on smooth sections. -/
+private theorem
+    IsSectionClassicalElliptic.exists_spectrum_eq_spectrum_sectionChartSobolevRealization :
+    ∃ (N : ℕ) (c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n))
+      (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
+      (t : Fin N → Trivialization V (π V E)) (_ : ∀ i, MemTrivializationAtlas (t i))
+      (ρ : Fin N → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+      (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
+      (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((c i).symm y) = 1),
+      let b := Module.finBasis ℂ V
+      IsSelfAdjoint (sectionChartSobolevRealization hμ hc ψ t ρ hρ b hψ hρψ hc ψ t ρ hρ b hψ hρψ P
+          hm.le) ∧
+        (sectionChartSobolevRealization hμ hc ψ t ρ hρ b hψ hρψ hc ψ t ρ hρ b hψ hρψ P
+          hm.le).continuousResolventSet.Nonempty ∧
+        spectrum ℂ P = (sectionChartSobolevRealization hμ hc ψ t ρ hρ b hψ hρψ hc ψ t ρ hρ b hψ hρψ
+          P hm.le).spectrum := by
+  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, hA, -⟩ :=
+    hPe.exists_sectionChartSobolevRealization hμ hE hP hm hPP
+  exact ⟨N, c, hc, ψ, t, inferInstance, ρ, hρ, hψ, hρψ, hA, ⟨_, hA.I_mem_continuousResolventSet⟩,
+    hPe.spectrum_eq_spectrum_sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ hP hm
+      ⟨_, hA.I_mem_continuousResolventSet⟩⟩
+
 /-- **The spectrum of a self-adjoint elliptic operator consists of eigenvalues.** On a compact
 manifold, let `E` be a bundle with a smooth Hermitian metric and `P : Γ(E) → Γ(E)` a formally
 self-adjoint elliptic classical pseudodifferential operator of order `m > 0`. If `z` is not an
@@ -728,12 +753,9 @@ eigenvalue of `P`, then `z - P` is bijective on the smooth sections of `E`. -/
 theorem IsSectionClassicalElliptic.hasEigenvalue_iff_mem_spectrum {z : ℂ} :
     Module.End.HasEigenvalue P z ↔ z ∈ spectrum ℂ P := by
   refine ⟨Module.End.HasEigenvalue.mem_spectrum, fun hz ↦ ?_⟩
-  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, hA, -⟩ :=
-    hPe.exists_sectionChartSobolevRealization hμ hE hP hm hPP
-  have h₀ : (sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ hc ψ t ρ hρ _ hψ hρψ P
-      hm.le).continuousResolventSet.Nonempty := ⟨_, hA.I_mem_continuousResolventSet⟩
-  rw [hPe.spectrum_eq_spectrum_sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ hP hm h₀,
-    mem_spectrum_sectionChartSobolevRealization_iff hμ hc ψ t ρ hρ _ hψ hρψ P hm h₀] at hz
+  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, -, h₀, hPA⟩ :=
+    hPe.exists_spectrum_eq_spectrum_sectionChartSobolevRealization hμ hE hP hm hPP
+  rw [hPA, mem_spectrum_sectionChartSobolevRealization_iff hμ hc ψ t ρ hρ _ hψ hρψ P hm h₀] at hz
   exact hPe.hasEigenvalue_of_ker_subScalar_ne_bot hμ hc ψ t ρ hρ _ hψ hρψ hP hm hz
 
 /-- **The spectrum of a self-adjoint elliptic operator is real.** On a compact manifold, let `E` be
@@ -742,10 +764,9 @@ classical pseudodifferential operator of order `m > 0`. Then `z - P` is bijectiv
 sections of `E` for every `z ∉ ℝ`. -/
 theorem IsSectionClassicalElliptic.spectrum_subset_range_ofReal :
     spectrum ℂ P ⊆ Set.range Complex.ofReal := by
-  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, hA, -⟩ :=
-    hPe.exists_sectionChartSobolevRealization hμ hE hP hm hPP
-  rw [hPe.spectrum_eq_spectrum_sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ hP hm
-    ⟨_, hA.I_mem_continuousResolventSet⟩]
+  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, hA, -, hPA⟩ :=
+    hPe.exists_spectrum_eq_spectrum_sectionChartSobolevRealization hμ hE hP hm hPP
+  rw [hPA]
   exact hA.spectrum_subset_range_ofReal
 
 /-- **The spectrum of a self-adjoint elliptic operator is discrete.** On a compact manifold, let `E`
@@ -754,11 +775,9 @@ classical pseudodifferential operator of order `m > 0`. Then `z - P` fails to be
 smooth sections of `E` for only finitely many `z` in any bounded set. -/
 theorem IsSectionClassicalElliptic.finite_inter_spectrum {s : Set ℂ} (hs : Bornology.IsBounded s) :
     (s ∩ spectrum ℂ P).Finite := by
-  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, hA, -⟩ :=
-    hPe.exists_sectionChartSobolevRealization hμ hE hP hm hPP
-  have h₀ : (sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ hc ψ t ρ hρ _ hψ hρψ P
-      hm.le).continuousResolventSet.Nonempty := ⟨_, hA.I_mem_continuousResolventSet⟩
-  rw [hPe.spectrum_eq_spectrum_sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ hP hm h₀]
+  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, -, h₀, hPA⟩ :=
+    hPe.exists_spectrum_eq_spectrum_sectionChartSobolevRealization hμ hE hP hm hPP
+  rw [hPA]
   exact finite_inter_spectrum_sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ P hm h₀ hs
 
 /-- **The eigenvalues of a self-adjoint elliptic operator are discrete.** On a compact manifold
@@ -776,20 +795,6 @@ theorem IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul {s 
 
 end SelfAdjoint
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Operators with a real quadratic form are formally self-adjoint.** If `∫ ⟪P u, u⟫ dμ` is real
-for every smooth section `u` of a Hermitian bundle over a compact manifold, then
-`∫ ⟪P u, v⟫ dμ = ∫ ⟪u, P v⟫ dμ` for all smooth sections `u` and `v`. In particular this holds if
-`0 ≤ ∫ ⟪P u, u⟫ dμ` for every `u`. -/
-theorem integral_inner_eq_of_forall_im_integral_inner_eq_zero
-    (hreal : ∀ u, (∫ x, ⟪P u x, u x⟫_ℂ ∂μ).im = 0) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ := by
-  have h := LinearMap.forall_inner_eq_inner_iff_forall_im_inner_eq_zero
-    (S := ContMDiffSection.toLp 2 μ ∘ₗ P) (T := ContMDiffSection.toLp 2 μ)
-  simp only [LinearMap.comp_apply, ContMDiffSection.inner_toLp] at h
-  exact h.2 hreal u v
-
 include hμ in
 /-- **The spectrum of a nonnegative elliptic operator lies in `[0, ∞)`.** On a compact manifold, let
 `E` be a bundle with a smooth Hermitian metric and `P : Γ(E) → Γ(E)` an elliptic classical
@@ -801,8 +806,8 @@ theorem IsSectionClassicalElliptic.spectrum_subset_Ici_zero_of_nonneg
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hm : 0 < m) (hnonneg : ∀ u, 0 ≤ ∫ x, ⟪P u x, u x⟫_ℂ ∂μ) : spectrum ℂ P ⊆ Set.Ici 0 := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hPP := integral_inner_eq_of_forall_im_integral_inner_eq_zero (μ := μ) (P := P)
-    fun u ↦ (Complex.nonneg_iff.1 (hnonneg u)).2.symm
+  have hPP := ContMDiffSection.integral_inner_eq_of_forall_im_integral_inner_eq_zero (μ := μ)
+    (P := P) fun u ↦ (Complex.nonneg_iff.1 (hnonneg u)).2.symm
   intro z hz
   obtain ⟨u, hu⟩ :=
     ((hPe.hasEigenvalue_iff_mem_spectrum hμ hE hP hm hPP).2 hz).exists_hasEigenvector
