@@ -20,8 +20,8 @@ a linear functional `μ` on `𝔞`, the restricted root space `𝔤_μ` consists
 `Submodule.restrictedRoots`; here `𝔞` and `𝔤_μ` are subspaces of the matrix algebra, not of `𝔤`.
 
 When `𝔞` consists of commuting symmetric matrices in `𝔤`, `𝔤` is the sum of the `𝔤_μ`, by
-`Submodule.iSup_inf_restrictedRootSpace`. If moreover `G` is stable under transposition, `Z ↦ Zᵀ`
-maps `𝔤_μ` onto `𝔤_{-μ}`, so the negative of a restricted root is one.
+`Submodule.iSup_inf_restrictedRootSpace`. If moreover `𝔤` is stable under transposition, as it is
+when `G` is, `Z ↦ Zᵀ` maps `𝔤_μ` onto `𝔤_{-μ}`, so the negative of a restricted root is one.
 
 For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ - H₂₂)`, with the matrix units
 `E₁₂` and `E₂₁` as root vectors.

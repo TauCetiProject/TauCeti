@@ -9,9 +9,10 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Matrix
+import TauCeti.Algebra.Lie.Weights.Eigenvector
+import TauCeti.Analysis.InnerProductSpace.Trace.Commutator
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedReflection
 import TauCeti.LinearAlgebra.BilinearForm.Coroot
-import TauCeti.LinearAlgebra.BilinearForm.SkewAdjoint
 import TauCeti.LinearAlgebra.Matrix.NonnegEigenspaces
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -37,8 +38,8 @@ condition on the components of `G`.
 The element `Y ∈ 𝔞` is the one with `tr (Y * H) = tr (ad H | 𝔮)` for all `H ∈ 𝔞`. Let `X ∈ 𝔮` be a
 root vector for `μ`. Then `T = X * Xᵀ - Xᵀ * X` lies in `𝔞`, and `tr (Y * T)` is a positive multiple
 of `μ Y`. On the other hand `ad T` is the commutator of `ad X`, which preserves `𝔮`, with its
-adjoint `ad Xᵀ` for the trace form. So its trace on `𝔮` is nonnegative, and vanishes only if
-`ad Xᵀ` preserves `𝔮` too (`LinearMap.BilinForm.trace_mul_commutator_nonneg`), in which case
+adjoint `ad Xᵀ` for the trace form. So its trace on `𝔮` is positive unless `ad Xᵀ` preserves `𝔮` too
+(`LinearMap.BilinForm.trace_restrict_commutator_pos`), in which case the trace is zero and
 `Xᵀ ∈ 𝔮`. Hence `0 ≤ μ Y`, with equality only if `Xᵀ ∈ 𝔮`. Since `𝔮` contains `X` or `Xᵀ` for
 every root vector `X`, this says that the root vectors in `𝔮` are those with `0 ≤ μ Y`.
 
@@ -89,6 +90,20 @@ theorem mem_nonnegEigenspaces_ad_iff_of_mem_restrictedRootSpace {μ : Dual ℝ �
   End.mem_nonnegEigenspaces_iff_of_hasEigenvector ⟨End.mem_eigenspace_iff.2 <| by
     rw [ad_apply, Ring.lie_def, (mem_restrictedRootSpace.1 hZ).2 Y], hZ0⟩
 
+/-- A subspace `p` of the Lie algebra of `G` that is stable under `ad H` for all `H ∈ 𝔞`, where `𝔞`
+consists of commuting symmetric matrices, lies in `q` if all the root vectors in `p`, including
+those for the root `0`, lie in `q`. -/
+private theorem le_of_forall_mem_restrictedRootSpace (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') {p q : Submodule ℝ (Matrix m m ℝ)}
+    (hp : p ≤ G.linearLieSubalgebra.toSubmodule) (hlie : ∀ H ∈ 𝔞, ∀ Z ∈ p, ⁅H, Z⁆ ∈ p)
+    (h : ∀ (μ : Dual ℝ 𝔞), ∀ Z ∈ G.restrictedRootSpace 𝔞 μ, Z ∈ p → Z ≠ 0 → Z ∈ q) : p ≤ q := by
+  simp only [Ring.lie_def] at hlie
+  rw [← Submodule.iSup_inf_restrictedRootSpace hs hc p hlie]
+  refine iSup_le fun μ Z ⟨hZ, hZμ⟩ ↦ ?_
+  rcases eq_or_ne Z 0 with rfl | hZ0
+  · exact zero_mem _
+  · exact h μ Z (by rw [restrictedRootSpace_def]; exact ⟨hp hZ, hZμ⟩) hZ hZ0
+
 /-- **`𝔮_Y` is the sum of the restricted root spaces `𝔤_μ` with `0 ≤ μ Y`**, for a space `𝔞` of
 commuting symmetric matrices in the Lie algebra of `G` and `Y ∈ 𝔞`. -/
 theorem inf_nonnegEigenspaces_ad_eq_iSup (hs : ∀ H ∈ 𝔞, H.IsSymm)
@@ -96,24 +111,17 @@ theorem inf_nonnegEigenspaces_ad_eq_iSup (hs : ∀ H ∈ 𝔞, H.IsSymm)
     G.linearLieSubalgebra.toSubmodule ⊓ (ad ℝ (Matrix m m ℝ) Y).nonnegEigenspaces =
       ⨆ (μ : Dual ℝ 𝔞) (_ : 0 ≤ μ Y), G.restrictedRootSpace 𝔞 μ := by
   set N := (ad ℝ (Matrix m m ℝ) Y).nonnegEigenspaces
-  -- `H ∈ 𝔞` commutes with `Y`, so it lies in `N`, which is closed under multiplication.
-  have hN (H : Matrix m m ℝ) (hH : H ∈ 𝔞) (Z : Matrix m m ℝ) (hZ : Z ∈ N) : H * Z - Z * H ∈ N := by
-    have hH' := End.mem_nonnegEigenspaces_mulLeft_sub_mulRight_of_commute (R := ℝ)
-      (hc Y Y.property H hH)
-    have had := congrFun (ad_eq_lmul_left_sub_lmul_right (R := ℝ) (Matrix m m ℝ)) Y
-    simp only [N, had] at hZ ⊢
-    exact sub_mem (End.mul_mem_nonnegEigenspaces_mulLeft_sub_mulRight hH' hZ)
-      (End.mul_mem_nonnegEigenspaces_mulLeft_sub_mulRight hZ hH')
-  refine le_antisymm ?_ (iSup₂_le fun μ hμ Z hZ ↦ ?_)
-  · rw [← Submodule.iSup_inf_restrictedRootSpace hs hc (G.linearLieSubalgebra.toSubmodule ⊓ N)
-      fun H hH Z hZ ↦ ⟨G.linearLieSubalgebra.lie_mem (mem_linearLieSubalgebra_iff.2 (hle H hH))
-        hZ.1, hN H hH Z hZ.2⟩]
-    refine iSup_le fun μ Z ⟨⟨hZ, hZY⟩, hZμ⟩ ↦ ?_
-    rcases eq_or_ne Z 0 with rfl | hZ0
-    · exact zero_mem _
-    have hZ' : Z ∈ G.restrictedRootSpace 𝔞 μ := restrictedRootSpace_def G 𝔞 μ ▸ ⟨hZ, hZμ⟩
-    exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem
-      ((mem_nonnegEigenspaces_ad_iff_of_mem_restrictedRootSpace hZ' hZ0 Y).1 hZY) hZ')
+  -- `H ∈ 𝔞` commutes with `Y`, so it lies in `N`, which is closed under the bracket.
+  have hN (H : Matrix m m ℝ) (hH : H ∈ 𝔞) : H ∈ N :=
+    End.ker_le_nonnegEigenspaces _ <| by
+      rw [LinearMap.mem_ker, ad_apply, ← commute_iff_lie_eq]
+      exact hc Y Y.property H hH
+  refine le_antisymm (le_of_forall_mem_restrictedRootSpace hs hc inf_le_left
+    (fun H hH Z hZ ↦ ⟨G.linearLieSubalgebra.lie_mem (mem_linearLieSubalgebra_iff.2 (hle H hH)) hZ.1,
+      lie_mem_nonnegEigenspaces_ad (hN H hH) hZ.2⟩) fun μ Z hZ hZY hZ0 ↦ ?_)
+    (iSup₂_le fun μ hμ Z hZ ↦ ?_)
+  · exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem
+      ((mem_nonnegEigenspaces_ad_iff_of_mem_restrictedRootSpace hZ hZ0 Y).1 hZY.2) hZ)
   · rcases eq_or_ne Z 0 with rfl | hZ0
     · exact zero_mem _
     exact ⟨mem_linearLieSubalgebra_iff.2 (mem_restrictedRootSpace.1 hZ).1,
@@ -240,6 +248,40 @@ theorem inf_nonnegEigenspaces_ad_eq_iff
   exact ⟨fun h ↦ (key (hXs.commute_of_mem_nonnegEigenspaces_ad hYs (h ▸ hself hX).2)).1 h,
     fun h ↦ (key ((h X hX).1 (Commute.refl X))).2 h⟩
 
+/-- Let `𝔮` be a Lie subalgebra of the real matrices containing `X` and `T = X * Xᵀ - Xᵀ * X`. The
+trace of `ad T` on `𝔮` is nonnegative, and if it is zero then `ad Xᵀ` preserves `𝔮`. -/
+private theorem trace_ad_nonneg_and_lie_transpose_mem {𝔮 : LieSubalgebra ℝ (Matrix m m ℝ)}
+    {X : Matrix m m ℝ} (hX : X ∈ 𝔮) (hT : X * Xᵀ - Xᵀ * X ∈ 𝔮) :
+    0 ≤ LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨_, hT⟩) ∧
+      (LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨_, hT⟩) = 0 → ∀ Z ∈ 𝔮, ⁅Xᵀ, Z⁆ ∈ 𝔮) := by
+  set f := ad ℝ (Matrix m m ℝ) X
+  set g := ad ℝ (Matrix m m ℝ) Xᵀ
+  have hf : ∀ Z ∈ 𝔮.toSubmodule, f Z ∈ 𝔮.toSubmodule := fun Z hZ ↦ by
+    rw [ad_apply]
+    exact 𝔮.lie_mem hX hZ
+  have had : ad ℝ (Matrix m m ℝ) (X * Xᵀ - Xᵀ * X) = f ∘ₗ g - g ∘ₗ f := by
+    rw [← Ring.lie_def, LieHom.map_lie, Ring.lie_def, End.mul_eq_comp, End.mul_eq_comp]
+  have hfg : ∀ Z ∈ 𝔮.toSubmodule, (f ∘ₗ g - g ∘ₗ f) Z ∈ 𝔮.toSubmodule := fun Z hZ ↦ by
+    rw [← had, ad_apply]
+    exact 𝔮.lie_mem hT hZ
+  have htr : LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨_, hT⟩) =
+      LinearMap.trace ℝ 𝔮.toSubmodule ((f ∘ₗ g - g ∘ₗ f).restrict hfg) :=
+    congrArg (LinearMap.trace ℝ 𝔮) <| LinearMap.ext fun Z ↦ Subtype.ext <| by
+      rw [LinearMap.coe_restrict_apply, ← had, ad_apply, ad_apply, LieSubalgebra.coe_bracket]
+  rw [htr]
+  by_cases hg : ∀ Z ∈ 𝔮.toSubmodule, g Z ∈ 𝔮.toSubmodule
+  · -- The trace of the commutator of the restrictions of `f` and `g` to `𝔮` is zero.
+    refine ⟨?_, fun _ Z hZ ↦ by
+      simpa only [g, ad_apply, LieSubalgebra.mem_toSubmodule] using hg Z hZ⟩
+    rw [← LinearMap.restrict_sub (f := f ∘ₗ g) (g := g ∘ₗ f) (fun _ hZ ↦ hf _ (hg _ hZ))
+      (fun _ hZ ↦ hg _ (hf _ hZ)), LinearMap.restrict_comp hg hf, LinearMap.restrict_comp hf hg,
+      map_sub, LinearMap.trace_comp_comm', sub_self]
+  · have h := LinearMap.BilinForm.trace_restrict_commutator_pos (TauCeti.isSymm_reTraceForm ℝ m m)
+      (TauCeti.posDef_reTraceForm ℝ m m) (T := f) (S := g) (fun Z W ↦ by
+        simpa only [f, g, ad_apply, conjTranspose_eq_transpose_of_trivial] using
+          TauCeti.reTraceForm_lie_apply X Z W) hf hfg hg
+    exact ⟨h.le, fun h0 ↦ (h.ne' h0).elim⟩
+
 namespace IsMaximalAbelianSymmetric
 
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
@@ -253,45 +295,31 @@ private theorem exists_forall_nonneg_and_transpose_mem
     {𝔮 : LieSubalgebra ℝ (Matrix m m ℝ)} (h𝔞𝔮 : ∀ H ∈ 𝔞, H ∈ 𝔮) :
     ∃ Y : 𝔞, ∀ (μ : Dual ℝ 𝔞) (X : Matrix m m ℝ), X ∈ G.restrictedRootSpace 𝔞 μ → X ∈ 𝔮 → X ≠ 0 →
       0 ≤ μ Y ∧ (μ ≠ 0 → μ Y = 0 → Xᵀ ∈ 𝔮) := by
-  set B := TauCeti.reTraceForm ℝ m m
-  have hB : B.IsSymm := TauCeti.isSymm_reTraceForm ℝ m m
-  have hpos : B.toQuadraticMap.PosDef := TauCeti.posDef_reTraceForm ℝ m m
-  -- `p` is the orthogonal projection to `𝔮`, and `Y` represents `H ↦ tr (p * ad H)`.
-  obtain ⟨p, hpi, hp, hp𝔮, hpx⟩ := B.exists_isIdempotentElem_isAdjointPair hB hpos 𝔮.toSubmodule
+  -- `Y` represents the linear form `χ`, whose value at `H` is the trace of `ad H` on `𝔮`.
+  let χ : Dual ℝ 𝔞 := LinearMap.trace ℝ 𝔮 ∘ₗ (ad ℝ 𝔮 : 𝔮 →ₗ[ℝ] End ℝ 𝔮) ∘ₗ
+    Submodule.inclusion (show 𝔞 ≤ 𝔮.toSubmodule from h𝔞𝔮)
+  have hχ (H : Matrix m m ℝ) (hH : H ∈ 𝔞) :
+      χ ⟨H, hH⟩ = LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨H, h𝔞𝔮 H hH⟩) := by
+    simp only [χ, LinearMap.comp_apply, LieHom.coe_toLinearMap]
+    exact congrArg (fun A : 𝔮 ↦ LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 A))
+      (Subtype.ext (Submodule.coe_inclusion _ _))
   obtain ⟨Y, hY⟩ := LinearMap.BilinForm.exists_forall_apply_eq
-    (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic
-    (LinearMap.trace ℝ _ ∘ₗ LinearMap.mulLeft ℝ p ∘ₗ (ad ℝ (Matrix m m ℝ) : _ →ₗ[ℝ] _) ∘ₗ
-      𝔞.subtype)
+    (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic χ
   refine ⟨Y, fun μ X hX hX𝔮 hX0 ↦ ?_⟩
   obtain ⟨hXG, hXμ⟩ := mem_restrictedRootSpace.1 hX
-  set T : 𝔞 := ⟨_, h𝔞.mul_transpose_sub_mem hXG (hstar X hXG) hXμ⟩
-  -- `μ Y * tr (X * Xᵀ) = tr (T * Y) = tr (p * [ad X, ad Xᵀ])`.
-  have hT : μ Y * (X * Xᵀ).trace = LinearMap.trace ℝ _ (p * (ad ℝ (Matrix m m ℝ) X *
-      ad ℝ (Matrix m m ℝ) Xᵀ - ad ℝ (Matrix m m ℝ) Xᵀ * ad ℝ (Matrix m m ℝ) X)) := by
-    have h1 := hY T
+  have hT𝔞 := h𝔞.mul_transpose_sub_mem hXG (hstar X hXG) hXμ
+  -- `μ Y * tr (X * Xᵀ) = tr (T * Y) = χ T` for `T = X * Xᵀ - Xᵀ * X`.
+  have hT : μ Y * (X * Xᵀ).trace = LinearMap.trace ℝ 𝔮 (ad ℝ 𝔮 ⟨_, h𝔞𝔮 _ hT𝔞⟩) := by
+    have h1 := hY ⟨_, hT𝔞⟩
     rw [TauCeti.reTraceForm_apply, conjTranspose_eq_transpose_of_trivial,
-      (h𝔞.isSymm T T.property).eq, RCLike.re_to_real, trace_mul_comm] at h1
-    rw [← trace_commutator_mul_of_commutator_eq_smul (hXμ Y), ← Ring.lie_def (ad ℝ _ X),
-      ← LieHom.map_lie, Ring.lie_def]
-    exact h1
-  have hpair : LinearMap.IsAdjointPair B B (ad ℝ (Matrix m m ℝ) X) (ad ℝ (Matrix m m ℝ) Xᵀ) :=
-    fun Z W ↦ by
-      simpa only [ad_apply, conjTranspose_eq_transpose_of_trivial] using
-        TauCeti.reTraceForm_lie_apply X Z W
-  have hstab {A : Matrix m m ℝ} (hA : A ∈ 𝔮) :
-      p * ad ℝ (Matrix m m ℝ) A * p = ad ℝ (Matrix m m ℝ) A * p :=
-    LinearMap.ext fun Z ↦ hpx _ (𝔮.lie_mem hA (hp𝔮 Z))
-  have hXX := trace_mul_transpose_pos hX0
-  refine ⟨nonneg_of_mul_nonneg_left (hT ▸ B.trace_mul_commutator_nonneg hB hpos hpi hp hpair
-    (hstab hX𝔮)) hXX, fun hμ0 h0 ↦ ?_⟩
-  rw [h0, zero_mul, eq_comm, B.trace_mul_commutator_eq_zero_iff hB hpos hpi hp hpair (hstab hX𝔮)]
-    at hT
+      (h𝔞.isSymm _ hT𝔞).eq, RCLike.re_to_real, trace_mul_comm] at h1
+    rw [← trace_commutator_mul_of_commutator_eq_smul (hXμ Y), h1, hχ]
+  obtain ⟨hnonneg, hzero⟩ := trace_ad_nonneg_and_lie_transpose_mem hX𝔮 (h𝔞𝔮 _ hT𝔞)
+  rw [← hT] at hnonneg hzero
+  refine ⟨nonneg_of_mul_nonneg_left hnonneg (trace_mul_transpose_pos hX0), fun hμ0 h0 ↦ ?_⟩
   -- `ad Xᵀ` preserves `𝔮`, which contains some `H ∈ 𝔞` with `μ H ≠ 0`.
   obtain ⟨H, hH⟩ := DFunLike.ne_iff.1 hμ0
-  have h2 : ⁅Xᵀ, (H : Matrix m m ℝ)⁆ ∈ 𝔮 := by
-    have h := LinearMap.congr_fun hT H
-    simp only [mul_apply_eq_comp, hpx _ (h𝔞𝔮 H H.property), ad_apply] at h
-    exact h ▸ hp𝔮 _
+  have h2 := hzero (by rw [h0, zero_mul]) H (h𝔞𝔮 H H.property)
   rw [Ring.lie_def, ← neg_sub, (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul
     (hXμ H), neg_neg] at h2
   exact (𝔮.toSubmodule.smul_mem_iff hH).1 h2
@@ -322,14 +350,10 @@ theorem exists_eq_nonnegEigenspaces_of_le
   obtain ⟨Y, hY⟩ := h𝔞.exists_forall_nonneg_and_transpose_mem hstar h𝔞𝔮
   refine ⟨Y, Y.property, ?_⟩
   rw [inf_nonnegEigenspaces_ad_eq_iSup h𝔞.isSymm h𝔞.commute h𝔞.mem_linearLieAlgebra]
-  refine le_antisymm ?_ (iSup₂_le fun μ hμ Z hZ ↦ ?_)
-  · rw [← Submodule.iSup_inf_restrictedRootSpace h𝔞.isSymm h𝔞.commute 𝔮.toSubmodule
-      fun H hH Z hZ ↦ 𝔮.lie_mem (h𝔞𝔮 H hH) hZ]
-    refine iSup_le fun μ Z ⟨hZ, hZμ⟩ ↦ ?_
-    rcases eq_or_ne Z 0 with rfl | hZ0
-    · exact zero_mem _
-    have hZ' : Z ∈ G.restrictedRootSpace 𝔞 μ := restrictedRootSpace_def G 𝔞 μ ▸ ⟨h𝔮 hZ, hZμ⟩
-    exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem (hY μ Z hZ' hZ hZ0).1 hZ')
+  refine le_antisymm (le_of_forall_mem_restrictedRootSpace h𝔞.isSymm h𝔞.commute h𝔮
+    (fun H hH Z hZ ↦ 𝔮.lie_mem (h𝔞𝔮 H hH) hZ) fun μ Z hZ hZ𝔮 hZ0 ↦ ?_)
+    (iSup₂_le fun μ hμ Z hZ ↦ ?_)
+  · exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem (hY μ Z hZ hZ𝔮 hZ0).1 hZ)
   · rcases eq_or_ne Z 0 with rfl | hZ0
     · exact zero_mem _
     rcases le_or_gt 0 (μ H₀) with h0 | h0
