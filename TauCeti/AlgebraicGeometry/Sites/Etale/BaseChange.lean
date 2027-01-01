@@ -420,6 +420,14 @@ theorem smallEtaleBaseChangeCongr_hom_app_left_snd {X Y : Scheme.{u}} {f f' : X 
       pullback.snd V.hom f :=
   MorphismProperty.Over.w ((smallEtaleBaseChangeCongr h).hom.app V)
 
+/-- `smallEtaleMapCongr` at `rfl` is the identity natural isomorphism. -/
+@[simp]
+theorem smallEtaleMapCongr_refl {X Y : Scheme.{u}} (j : X ⟶ Y) [Etale j] :
+    smallEtaleMapCongr (rfl : j = j) = Iso.refl j.smallEtaleMap := by
+  ext W : 3
+  apply Etale.hom_ext
+  exact smallEtaleMapCongr_hom_app_left rfl W
+
 /-- `smallEtaleBaseChangeCongr` at `rfl` is the identity natural isomorphism. -/
 @[simp]
 theorem smallEtaleBaseChangeCongr_refl {X Y : Scheme.{u}} (f : X ⟶ Y) :

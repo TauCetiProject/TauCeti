@@ -81,14 +81,7 @@ instance isRightAdjoint_sheafPushforwardContinuous_smallEtaleMap {A : Type*} [Ca
     [HasWeakSheafify (smallEtaleTopology Y) A] :
     (j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
       (smallEtaleTopology Y)).IsRightAdjoint :=
-  have := Functor.isEquivalence_of_isOneHypercoverDense.{u}
-    (AffineEtale.Spec X) (AffineEtale.topology X) (smallEtaleTopology X) A
-  have := Functor.isContinuous_comp (AffineEtale.Spec X) j.smallEtaleMap
-    (AffineEtale.topology X) (smallEtaleTopology X) (smallEtaleTopology Y)
-  have := Functor.isRightAdjoint_sheafPushforwardContinuous_of_essentiallySmall.{u}
-    (AffineEtale.Spec X ⋙ j.smallEtaleMap) A (AffineEtale.topology X) (smallEtaleTopology Y)
-  Functor.isRightAdjoint_sheafPushforwardContinuous_of_isEquivalence j.smallEtaleMap A
-    (smallEtaleTopology X) (smallEtaleTopology Y) (AffineEtale.topology X) (AffineEtale.Spec X)
+  isRightAdjoint_sheafPushforwardContinuous_smallEtaleTopology j.smallEtaleMap A _
 
 variable (A : Type*) [Category* A]
   [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
@@ -105,6 +98,14 @@ noncomputable def smallEtaleExtensionByZeroAdjunction :
     j.smallEtaleExtensionByZero A ⊣ j.smallEtalePullback A :=
   (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X)
     (smallEtaleTopology Y)).ofNatIsoRight (j.smallEtalePullbackIsoMapPushforward A).symm
+
+/-- The adjunction `j_! ⊣ j^*` is the adjunction of `j_!` with restriction along `j.smallEtaleMap`,
+transported along the identification of `j^*` with that restriction. -/
+theorem smallEtaleExtensionByZeroAdjunction_def :
+    j.smallEtaleExtensionByZeroAdjunction A =
+      (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X)
+        (smallEtaleTopology Y)).ofNatIsoRight (j.smallEtalePullbackIsoMapPushforward A).symm :=
+  (rfl)
 
 end Definition
 
