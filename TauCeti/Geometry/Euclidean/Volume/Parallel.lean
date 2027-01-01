@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Analysis.Calculus.Deriv.Slope
-import TauCeti.Analysis.Convex.Measure
+import TauCeti.Geometry.Euclidean.Volume.Convex
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -190,47 +190,6 @@ theorem tendsto_volume_real_add_smul_closedBall_div {A : AffineSubspace ℝ E} {
       (ENNReal.mul_ne_top hKg.isBounded.cthickening.measure_lt_top.ne
         measure_closedBall_lt_top.ne) h
 
-/-- The closure of a convex subset `K` of an affine subspace `A` has the same Euclidean Hausdorff
-measure as `K`, in the dimension of `A`: the relative frontier of `K` is null. -/
-private theorem euclideanHausdorffMeasure_closure_of_convex {A : AffineSubspace ℝ E} {K : Set E}
-    (hKc : Convex ℝ K) (hKA : K ⊆ A) :
-    μHE[finrank ℝ A.direction] (closure K) = μHE[finrank ℝ A.direction] K := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨q, hq⟩
-  · simp
-  have hclA : closure K ⊆ A := closure_minimal hKA A.isClosed_of_finiteDimensional
-  lift q to A using hKA hq
-  have : Nonempty A := ⟨q⟩
-  -- In the coordinates `v ↦ v +ᵥ q` on `A` this is `Convex.addHaar_frontier`.
-  have hconv : Convex ℝ ((fun v : A.direction ↦ ((v +ᵥ q : A) : E)) ⁻¹' K) :=
-    (hKc.translate_preimage_left (q : E)).linear_preimage A.direction.subtype
-  have h := measure_closure_of_null_frontier (hconv.addHaar_frontier volume)
-  rwa [(A.isometry_coe_vadd q).isEmbedding.closure_eq_preimage_closure_image,
-    image_preimage_eq_of_subset (hKA.trans (A.range_coe_vadd q).symm.subset),
-    A.volume_preimage_coe_vadd q, A.volume_preimage_coe_vadd q, inter_eq_left.2 hKA,
-    inter_eq_left.2 hclA] at h
-
-/-- An unbounded convex subset `K` of an affine subspace `A` has Euclidean Hausdorff measure `0`
-or `∞` in the dimension of `A`, so its real-valued measure is `0`. -/
-private theorem euclideanHausdorffMeasure_real_eq_zero_of_not_isBounded
-    {A : AffineSubspace ℝ E} {K : Set E} (hKc : Convex ℝ K) (hKA : K ⊆ A)
-    (hKb : ¬ Bornology.IsBounded K) :
-    (μHE[finrank ℝ A.direction] : Measure E).real K = 0 := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨q, hq⟩
-  · simp
-  lift q to A using hKA hq
-  have : Nonempty A := ⟨q⟩
-  set S := (fun v : A.direction ↦ ((v +ᵥ q : A) : E)) ⁻¹' K
-  have hconv : Convex ℝ S :=
-    (hKc.translate_preimage_left (q : E)).linear_preimage A.direction.subtype
-  have hSb : ¬ Bornology.IsBounded S := fun h ↦ hKb <| by
-    simpa only [S, image_preimage_eq_of_subset (hKA.trans (A.range_coe_vadd q).symm.subset)] using
-      (A.isometry_coe_vadd q).lipschitzWith.isBounded_image h
-  rw [measureReal_def, ← inter_eq_left.2 hKA, ← A.volume_preimage_coe_vadd q,
-    ENNReal.toReal_eq_zero_iff, hconv.addHaar_eq_zero_iff_interior_eq_empty]
-  refine (interior S).eq_empty_or_nonempty.imp_right fun hi ↦ ?_
-  by_contra hfin
-  exact hSb ((Measure.isBounded_iff_measure_ne_top_of_convex volume hconv hi).2 hfin)
-
 /-- **Minkowski content of a convex subset of an affine subspace.** If `K` is convex and lies in an
 affine subspace `A`, the volume of `K + t • closedBall 0 1` divided by the volume of the ball of
 radius `t` in the orthogonal complement of the direction of `A` tends to the Euclidean Hausdorff
@@ -241,29 +200,18 @@ theorem _root_.Convex.tendsto_volume_real_add_smul_closedBall_div {A : AffineSub
     Tendsto (fun t : ℝ ↦ volume.real (K + t • closedBall (0 : E) 1) /
         volume.real (closedBall (0 : A.directionᗮ) t))
       (𝓝[>] 0) (𝓝 ((μHE[finrank ℝ A.direction] : Measure E).real K)) := by
+  have hball (t : ℝ) : Convex ℝ (t • closedBall (0 : E) 1) := (convex_closedBall 0 1).smul t
   by_cases hKb : Bornology.IsBounded K
-  · -- The upper bound is the parallel volume of the compact set `closure K`.
-    have hupper := TauCeti.tendsto_volume_real_add_smul_closedBall_div hKb.isCompact_closure
-      (closure_minimal hKA A.isClosed_of_finiteDimensional)
-    rw [measureReal_def, euclideanHausdorffMeasure_closure_of_convex hKc hKA, ← measureReal_def] at hupper
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper ?_ ?_
-    all_goals filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    · rw [le_div_iff₀ (measureReal_closedBall_pos volume _ ht)]
-      simpa only [measureReal_def, ENNReal.toReal_mul] using ENNReal.toReal_mono
-        (hKb.add (isBounded_closedBall.smul₀ t)).measure_lt_top.ne
-        (euclideanHausdorffMeasure_mul_volume_closedBall_le_volume_add_smul_closedBall hKA t)
-    · gcongr
-      · exact (hKb.isCompact_closure.add ((isCompact_closedBall 0 1).smul t)).measure_lt_top.ne
-      · exact subset_closure
-  · rw [euclideanHausdorffMeasure_real_eq_zero_of_not_isBounded hKc hKA hKb]
-    refine tendsto_const_nhds.congr fun t ↦ ?_
-    -- The parallel set is an unbounded convex subset of the whole space.
-    have h := euclideanHausdorffMeasure_real_eq_zero_of_not_isBounded (A := ⊤)
-      (hKc.add ((convex_closedBall (0 : E) 1).smul t)) (subset_univ _) fun h ↦
-        hKb (h.subset (subset_add_left K (zero_mem_smul_set (mem_closedBall_self zero_le_one))))
-    rw [AffineSubspace.direction_top, finrank_top,
-      InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at h
-    rw [h, zero_div]
+  · -- The compact set `closure K` has the same measure and the same parallel volumes.
+    simpa only [measureReal_def, hKc.addHaar_closure_add volume (hball _),
+      hKc.euclideanHausdorffMeasure_closure_of_subset_affineSubspace hKA] using
+      TauCeti.tendsto_volume_real_add_smul_closedBall_div hKb.isCompact_closure
+        (closure_minimal hKA A.isClosed_of_finiteDimensional)
+  · have hzero (t : ℝ) : volume.real (K + t • closedBall (0 : E) 1) = 0 :=
+      (hKc.add (hball t)).addHaar_real_eq_zero_of_not_isBounded volume fun h ↦ hKb
+        (h.subset (subset_add_left K (zero_mem_smul_set (mem_closedBall_self zero_le_one))))
+    simp [hzero,
+      hKc.euclideanHausdorffMeasure_real_eq_zero_of_subset_affineSubspace_of_not_isBounded hKA hKb]
 
 /-- A subset of an affine subspace of positive codimension has parallel volume `0` at radius
 `0`. -/

@@ -20,6 +20,7 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.DiamFrontier
+import TauCeti.Geometry.Euclidean.Volume.Convex
 import TauCeti.MeasureTheory.Function.Coarea.Lipschitz
 import TauCeti.Topology.MetricSpace.Thickening
 
@@ -332,18 +333,9 @@ theorem _root_.Convex.hasDerivWithinAt_volume_real_add_smul_closedBall {K : Set 
     (hKc : Convex ℝ K) (hK : Bornology.IsBounded K) (hKi : (interior K).Nonempty) :
     HasDerivWithinAt (fun t : ℝ => volume.real (K + t • closedBall (0 : E) 1))
       (μHE[finrank ℝ E - 1] (frontier K)).toReal (Ici 0) 0 := by
-  -- The parallel sets of `K` and of its closure differ by subsets of null frontiers.
-  have hV (t : ℝ) : volume (K + t • closedBall (0 : E) 1) =
-      volume (closure K + t • closedBall (0 : E) 1) := by
-    have hS : Convex ℝ (K + t • closedBall (0 : E) 1) :=
-      hKc.add ((convex_closedBall 0 1).smul t)
-    refine le_antisymm (measure_mono (add_subset_add_right subset_closure)) ?_
-    rw [← measure_closure_of_null_frontier (hS.addHaar_frontier volume)]
-    refine measure_mono ?_
-    rintro _ ⟨k, hk, b, hb, rfl⟩
-    exact map_mem_closure₂ continuous_add hk (subset_closure hb) fun _ ha _ hb => add_mem_add ha hb
+  -- `K` and its closure have the same frontier and the same parallel volumes.
   rw [← hKc.frontier_closure]
-  simp only [measureReal_def, hV]
+  simp only [measureReal_def, ← hKc.addHaar_closure_add volume ((convex_closedBall 0 1).smul _)]
   exact hasDerivWithinAt_volume_real_add_smul_closedBall_of_isCompact hKc.closure
     hK.isCompact_closure (hKi.mono (interior_mono subset_closure))
 
