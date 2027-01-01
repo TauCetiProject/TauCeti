@@ -62,6 +62,10 @@ disjoint hits of the vertices of the coarser one.
   different point at every step.
 * `MeasureTheory.Adapted.isStoppingTime_disjointHits`: for an adapted process, the successive
   disjoint hits of a measurable set are stopping times.
+* `TauCeti.Probability.disjointHits_one_of_mem`: for a path starting in `A`, the second disjoint
+  hit is the first visit to a point of `A` other than the starting point.
+* `TauCeti.Probability.disjointHits_ne_top`: a path that is in `A` away from each given point
+  infinitely often has only finite disjoint hits of `A`.
 
 ## References
 
@@ -111,6 +115,19 @@ the path is in `A` away from `ω t`. -/
 theorem disjointHits_succ_of_eq (h : disjointHits A ω k = t) :
     disjointHits A ω (k + 1) = hittingAfter ω (A \ {ω t}) (t + 1) := by
   rw [disjointHits, h, WithTop.recTopCoe_natCast]
+
+/-- A path starting in `A` makes its initial disjoint hit at time zero. -/
+theorem disjointHits_zero_of_mem (h0 : ω 0 ∈ A) : disjointHits A ω 0 = 0 := by
+  rw [disjointHits_zero, hittingAfter_eq_start h0, WithTop.coe_zero]
+
+/-- For a path starting in `A`, the second disjoint hit of `A` is the first visit to a point of
+`A` other than the starting point. -/
+theorem disjointHits_one_of_mem (h0 : ω 0 ∈ A) :
+    disjointHits A ω 1 = hittingAfter ω (A \ {ω 0}) 0 := by
+  have hz : disjointHits A ω 0 = ((0 : ℕ) : WithTop ℕ) := by
+    simpa only [Nat.cast_zero] using disjointHits_zero_of_mem h0
+  rw [disjointHits_succ_of_eq hz, Nat.zero_add]
+  exact MeasureTheory.hittingAfter_succ_of_notMem (u := fun k (η : ℕ → S) ↦ η k) (by simp)
 
 /-- After a missing disjoint hit, the next one is missing too. -/
 theorem disjointHits_succ_of_eq_top (h : disjointHits A ω k = ⊤) :
@@ -510,6 +527,31 @@ theorem durations_eq_one (hA : ∀ k, ω k ∈ A) (hω : ∀ k, ω (k + 1) ≠ �
     durations A ω k = 1 := by
   rw [durations_of_eq (disjointHits_eq_natCast hA hω k) (disjointHits_eq_natCast hA hω (k + 1)),
     Nat.add_sub_cancel_left]
+/-! ### Finiteness -/
+
+/-- At a finite disjoint hit of `A`, the path is in `A`. -/
+theorem mem_of_disjointHits_eq_natCast (h : disjointHits A ω k = t) : ω t ∈ A := by
+  rw [← skeleton_of_eq h]
+  exact skeleton_mem (by rw [h]; exact WithTop.natCast_ne_top t)
+
+/-- If a path is in `A` away from each given point infinitely often, then every disjoint hit of
+`A` occurs in finite time. -/
+theorem disjointHits_ne_top (hω : ∀ y, {t | ω t ∈ A \ {y}}.Infinite) (k : ℕ) :
+    disjointHits A ω k ≠ ⊤ := by
+  induction k with
+  | zero =>
+    obtain ⟨s, hs⟩ := (hω (ω 0)).nonempty
+    have hle : disjointHits A ω 0 ≤ s := by
+      rw [disjointHits_zero]
+      exact hittingAfter_le_of_mem (Nat.zero_le s) hs.1
+    exact ne_top_of_le_ne_top WithTop.coe_ne_top hle
+  | succ k ih =>
+    obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast ih
+    obtain ⟨s, hs, hts⟩ := (hω (ω t)).exists_gt t
+    have hle : disjointHits A ω (k + 1) ≤ s := by
+      rw [disjointHits_succ_of_eq ht]
+      exact hittingAfter_le_of_mem (Nat.succ_le_of_lt hts) hs
+    exact ne_top_of_le_ne_top WithTop.coe_ne_top hle
 
 /-! ### Stopping times and measurability -/
 
