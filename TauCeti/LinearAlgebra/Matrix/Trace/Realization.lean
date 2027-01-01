@@ -22,6 +22,8 @@ arbitrary finite index types.
 
 ## Main results
 
+* `Matrix.exists_algHom_trace_eq_sum`: a finite family of matrix representations has a block sum,
+  whose trace is the sum of the traces.
 * `LinearMap.exists_algHom_trace_eq_pi_matrix` realizes the form by matrices indexed by any
   finite type whose cardinality is its value at one.
 
@@ -45,6 +47,21 @@ noncomputable section
 
 open Matrix Fintype Finset LinearMap
 
+/-- **Block sums of matrix representations.** A finite family of matrix representations of an
+algebra `B` has a block sum, whose trace is the sum of the traces. It can be indexed by every finite
+type whose cardinality is the sum of the sizes. -/
+theorem Matrix.exists_algHom_trace_eq_sum {F B L ι N : Type*} [CommSemiring F] [Semiring B]
+    [Algebra F B] [Semiring L] [Algebra F L] [Fintype ι] {m : ι → Type*} [∀ i, Fintype (m i)]
+    [∀ i, DecidableEq (m i)] [Fintype N] [DecidableEq N]
+    (hN : Fintype.card N = ∑ i, Fintype.card (m i)) (φ : ∀ i, B →ₐ[F] Matrix (m i) (m i) L) :
+    ∃ ψ : B →ₐ[F] Matrix N N L, ∀ b, (ψ b).trace = ∑ i, (φ i b).trace := by
+  classical
+  let e : (Σ i, m i) ≃ N := Fintype.equivOfCardEq (Fintype.card_sigma.trans hN.symm)
+  refine ⟨((reindexAlgEquiv F L e).toAlgHom.comp (blockDiagonal'AlgHom m F L)).comp
+    (AlgHom.pi φ), fun b ↦ ?_⟩
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, coe_reindexAlgEquiv, trace_reindex_self,
+    blockDiagonal'AlgHom_apply, trace_blockDiagonal', AlgHom.pi_apply]
+
 namespace LinearMap
 
 variable {k : Type*} [CommSemiring k]
@@ -65,9 +82,6 @@ theorem exists_algHom_trace_eq_pi_matrix [CharZero k]
   let _ := Fintype.ofFinite ι
   let c (i : ι) := if h : Nonempty (n i) then (hnat i (Classical.choice h)).choose else 0
   obtain ⟨w, hw, hτw⟩ := τ.exists_apply_eq_sum_mul_trace_of_map_mul_comm hcomm
-  let κ := Σ p : Σ i : ι, Fin (c i), n p.1
-  let blocks : (Π i, Matrix (n i) (n i) k) →ₐ[k] Matrix κ κ k :=
-    (blockDiagonal'AlgHom _ k k).comp (AlgHom.pi fun p ↦ Pi.evalAlgHom k _ p.1)
   have hτ (z : Π i, Matrix (n i) (n i) k) :
       τ z = ∑ i, c i * (z i).trace := by
     rw [hτw]
@@ -78,20 +92,18 @@ theorem exists_algHom_trace_eq_pi_matrix [CharZero k]
       simp only [c, dite_eq_left hi]
     · have : IsEmpty (n i) := not_nonempty_iff.mp hi
       simp [Matrix.trace, Matrix.diag]
-  have htrace (z : Π i, Matrix (n i) (n i) k) : (blocks z).trace = τ z := by
-    simp only [blocks, AlgHom.comp_apply, blockDiagonal'AlgHom_apply]
-    rw [trace_blockDiagonal', hτ, Fintype.sum_sigma]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp only [AlgHom.pi_apply, Pi.evalAlgHom_apply]
+  have htrace (z : Π i, Matrix (n i) (n i) k) :
+      ∑ p : Σ i : ι, Fin (c i), (z p.1).trace = τ z := by
+    rw [hτ, Fintype.sum_sigma]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
     simpa only [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using
       (Finset.sum_const (s := Finset.univ (α := Fin (c i))) (z i).trace)
-  have hcard : Fintype.card κ = Fintype.card N := by
+  have hcard : Fintype.card N = ∑ p : Σ i : ι, Fin (c i), Fintype.card (n p.1) := by
     apply Nat.cast_injective (R := k)
-    rw [← hone, ← htrace, map_one, Matrix.trace_one]
-  let φ := (reindexAlgEquiv k k (Fintype.equivOfCardEq hcard)).toAlgHom.comp blocks
-  refine ⟨φ, fun z ↦ ?_⟩
-  simpa only [φ, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    coe_reindexAlgEquiv, trace_reindex_self] using htrace z
+    rw [← hone, ← htrace, Nat.cast_sum]
+    simp only [Pi.one_apply, Matrix.trace_one]
+  obtain ⟨φ, hφ⟩ := Matrix.exists_algHom_trace_eq_sum hcard
+    fun p ↦ Pi.evalAlgHom k (fun i ↦ Matrix (n i) (n i) k) p.1
+  exact ⟨φ, fun z ↦ (hφ z).trans (htrace z)⟩
 
 end LinearMap
