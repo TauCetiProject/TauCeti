@@ -139,6 +139,11 @@ theorem toLinearMap_neg_form : (-X).form.toLinearMap = -X.form.toLinearMap :=
 theorem neg_form_apply (x y : X.carrier) : (-X).form x y = -X.form x y := by
   simp
 
+/-- Negation does not change the rank. -/
+@[simp]
+theorem finrank_neg : Module.finrank R (-X).carrier = Module.finrank R X.carrier := by
+  rw [neg_carrier]
+
 instance : InvolutiveNeg J.NonsingularSymmetricForm where
   neg_neg X := NonsingularSymmetricForm.ext rfl (heq_of_eq (by ext; simp))
 
@@ -153,20 +158,31 @@ instance : InvolutiveNeg J.NonsingularSymmetricForm where
   formTranspose_form := formTranspose_prodForm X.formTranspose_form Y.formTranspose_form
 
 /-- The underlying module of an orthogonal sum is the product. -/
-@[simp]
+-- Not a `simp` lemma: rewriting the module inside `Module.finrank R (X.orthogonalSum Y).carrier`
+-- or `(X.orthogonalSum Y).form x y` would prevent `finrank_orthogonalSum` or
+-- `orthogonalSum_form_apply` from applying.
 theorem orthogonalSum_carrier :
     (X.orthogonalSum Y).carrier = .of R (X.carrier × Y.carrier) :=
   rfl
 
 /-- The form of an orthogonal sum is the orthogonal sum of the forms. -/
-@[simp]
 theorem orthogonalSum_form : (X.orthogonalSum Y).form = J.prodForm X.form Y.form :=
   rfl
 
 /-- The values of an orthogonal sum of forms. -/
+@[simp]
 theorem orthogonalSum_form_apply (x y : X.carrier × Y.carrier) :
     (X.orthogonalSum Y).form x y = X.form x.1 y.1 + Y.form x.2 y.2 :=
   prodForm_apply X.form Y.form x y
+
+/-- Over a ring with the strong rank condition, the rank of an orthogonal sum of forms on free
+modules is the sum of the ranks. -/
+@[simp]
+theorem finrank_orthogonalSum [StrongRankCondition R] [Module.Free R X.carrier]
+    [Module.Free R Y.carrier] : Module.finrank R (X.orthogonalSum Y).carrier =
+      Module.finrank R X.carrier + Module.finrank R Y.carrier := by
+  rw [orthogonalSum_carrier]
+  exact Module.finrank_prod
 
 /-! ### Isometries -/
 
@@ -198,6 +214,12 @@ theorem IsIsometric.trans (h : IsIsometric X Y) (h' : IsIsometric Y Z) : IsIsome
   obtain ⟨g, hg⟩ := h
   obtain ⟨g', hg'⟩ := h'
   exact ⟨g.trans g', fun x y ↦ by simp [hg, hg']⟩
+
+/-- Isometric forms have the same rank. -/
+theorem IsIsometric.finrank_eq (h : IsIsometric X Y) :
+    Module.finrank R X.carrier = Module.finrank R Y.carrier := by
+  obtain ⟨g, -⟩ := h
+  exact g.finrank_eq
 
 /-- Two forms are isometric if and only if their negatives are. -/
 @[simp]

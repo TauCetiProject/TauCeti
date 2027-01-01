@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.PruferDomain
 public import TauCeti.LinearAlgebra.BilinearForm.Localization
+import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 
 /-!
 # Descent of Lagrangians over Prüfer domains
@@ -19,6 +21,11 @@ argument in the proof of Knebusch and Scharlau (1971), Lemma 1.4, as cited by Ca
 
 Contraction means preimage along `x ↦ 1 ⊗ₜ x`, so it works even for modules with torsion.
 Testing orthogonality on generators avoids any symmetry or perfection assumption.
+
+Descent from the fraction field also shows that symmetric forms with a Lagrangian can be cancelled
+from orthogonal sums (`LinearMap.BilinForm.exists_isLagrangian_of_exists_isLagrangian_prod`): if `B`
+and `C` are forms on finite modules, `C` is symmetric, and `C` and `B ⊕ C` have Lagrangians, then so
+does `B`. Over the fraction field, this is `LinearMap.BilinForm.IsLagrangian.map_fst_inf_prod`.
 -/
 
 public section
@@ -69,5 +76,23 @@ theorem exists_isLagrangian_baseChange_iff (K : Type*) [CommSemiring K] [Algebra
     exact ⟨_, hV.comap_mk p⟩
   · rintro ⟨L, hL⟩
     exact ⟨_, hL.baseChange_of_isLocalization K p⟩
+
+/-! ### Cancellation of Lagrangians -/
+
+/-- **Cancellation of Lagrangians** over a Prüfer domain, for instance a field or a Dedekind domain:
+let `B` and `C` be bilinear forms on finite modules, where `C` is symmetric. If `C` and the
+orthogonal sum `B ⊕ C` have Lagrangians, then `B` has a Lagrangian. -/
+theorem exists_isLagrangian_of_exists_isLagrangian_prod {N : Type*} [AddCommGroup N] [Module R N]
+    [Module.Finite R N] {C : LinearMap.BilinForm R N} (hC : C.IsSymm)
+    (h : ∃ L, (B.prod C).IsLagrangian L) (h' : ∃ L, C.IsLagrangian L) : ∃ L, B.IsLagrangian L := by
+  let K := FractionRing R
+  rw [← exists_isLagrangian_baseChange_iff K (nonZeroDivisors R)] at h h' ⊢
+  obtain ⟨L, hL⟩ := h
+  obtain ⟨L', hL'⟩ := h'
+  let e := TauCeti.bilinFormBaseChangeProdIsometry K B C
+  have he : ((B.baseChange K).prod (C.baseChange K)).IsLagrangian
+      (L.map e.toLinearEquiv.toLinearMap) :=
+    ⟨exists_isCompl _, by rw [← e.map_orthogonal, hL.orthogonal_eq]⟩
+  exact ⟨_, he.map_fst_inf_prod (isSymm_baseChange K hC).isRefl hL'⟩
 
 end LinearMap.BilinForm
