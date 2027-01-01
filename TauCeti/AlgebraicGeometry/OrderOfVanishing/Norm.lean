@@ -153,7 +153,7 @@ private theorem ord_norm_eq_finsum_of_isAffineOpen_of_ne_zero
   -- Fulton's Appendix A.3 over the primes above `p`.
   have H := TauCeti.ordFrac_norm_eq_finprod_primesOver
     (K := Y.functionField) (A := Y.presheaf.stalk y) p
-    (fun q ↦ X.presheaf.stalk (x q)) hr
+    (fun q ↦ X.presheaf.stalk (x q)) r
   have hord (q : p.primesOver Γ(X, f ⁻¹ᵁ V)) : Ring.ordFrac (X.presheaf.stalk (x q)) r =
       ↑(Multiplicative.ofAdd (X.ord r (x q))) := by
     -- Explicitly unfold `ordHom` to the stalk's `ordFrac`, with dimension bound from `hq1`.

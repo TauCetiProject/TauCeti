@@ -20,6 +20,7 @@ import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.OrderOfVanishing.Basic
+import TauCeti.RingTheory.QuasiFinite.Basic
 
 /-!
 # The order of a norm
@@ -42,10 +43,10 @@ Appendix A.3):
 
 Together they give `ord_A N_{L/K}(b) = Σ_m [κ(B_m) : κ(A)] ord_{B_m}(b)`, the coefficient identity
 behind the pushforward of principal divisors along finite maps (Fulton, Proposition 1.4(b)).
-`TauCeti.ordFrac_norm_eq_finprod` states it for every nonzero `r` in `L`, multiplicatively in
-`ℤᵐ⁰`, with the orders taken in arbitrary localizations `R m` of `B` at its maximal ideals (such as
-the local rings of a scheme at the points of a fibre) and the residue degree read as the `A`-length
-of `B ⧸ m`. The orders are transported from `B_m` to `R m` by `TauCeti.Ring.ord_ringEquiv`.
+`TauCeti.ordFrac_norm_eq_finprod` states it for every `r` in `L`, multiplicatively in `ℤᵐ⁰`, with
+the orders taken in arbitrary localizations `R m` of `B` at its maximal ideals (such as the local
+rings of a scheme at the points of a fibre) and the residue degree read as the `A`-length of
+`B ⧸ m`. The orders are transported from `B_m` to `R m` by `TauCeti.Ring.ord_ringEquiv`.
 `TauCeti.ordFrac_norm_eq_finprod_of_isLocalization` is the same identity when `B` is a localization
 of a commutative semiring `B₀` and the orders are taken in localizations of `B₀` at the primes
 `m ∩ B₀`.
@@ -203,18 +204,53 @@ theorem ordFrac_norm_algebraMap_eq_finprod {b : B} (hb : b ≠ 0) :
     Nat.cast_sum, Nat.cast_mul, nsmul_eq_mul, mul_comm, ofAdd_sum]
   exact map_prod (WithZero.coeMonoidHom (α := Multiplicative ℤ)) _ _
 
+omit [IsNoetherianRing A] [Ring.KrullDimLE 1 A] [IsLocalRing A] in
+variable (A) in
+/-- The residue rings of a finite `A`-algebra `B` at its maximal ideals have finite length over
+`A`. -/
+private lemma length_quotient_maximalSpectrum_ne_top (m : MaximalSpectrum B) :
+    Module.length A (B ⧸ m.asIdeal) ≠ ⊤ := by
+  have : (m.asIdeal.under A).IsMaximal :=
+    Ideal.isMaximal_comap_of_isIntegral_of_isMaximal
+      (algebraMap A B) (algebraMap_isIntegral_iff.mpr inferInstance) m.asIdeal
+  let := Ideal.Quotient.field (m.asIdeal.under A)
+  have : Module.Finite (A ⧸ m.asIdeal.under A) (B ⧸ m.asIdeal) := .of_restrictScalars_finite A _ _
+  rw [Module.length_eq_of_surjective (R := A ⧸ m.asIdeal.under A) Ideal.Quotient.mk_surjective]
+  exact Module.length_ne_top
+
+omit [IsFractionRing B L] in
 /-- **The order of a norm** (Fulton, *Intersection Theory*, Appendix A.3). Let `A` be a local
-Noetherian domain of dimension at most one with fraction field `K`, `B` a domain finite over `A`
-with fraction field `L`, and `R m` a localization of `B` at each maximal ideal `m`. For `r ≠ 0`
-in `L`, `ord_A N_{L/K}(r) = Σ_m [B ⧸ m : κ(A)] ord_{R m}(r)`, written multiplicatively in `ℤᵐ⁰`,
-with the residue degree read as the `A`-length of `B ⧸ m`. This is the coefficient identity behind
-the pushforward of principal divisors along finite maps (Fulton, Proposition 1.4(b)). -/
-theorem ordFrac_norm_eq_finprod {r : L} (hr : r ≠ 0) :
+Noetherian domain of dimension at most one with fraction field `K`, `B` a ring finite over `A`, and
+`R m` a localization of `B` at each maximal ideal `m`, all with the same fraction field `L`; then
+`B` is a domain with fraction field `L`. For `r` in `L`,
+`ord_A N_{L/K}(r) = Σ_m [B ⧸ m : κ(A)] ord_{R m}(r)`, written multiplicatively in `ℤᵐ⁰`, with the
+residue degree read as the `A`-length of `B ⧸ m`. This is the coefficient identity behind the
+pushforward of principal divisors along finite maps (Fulton, Proposition 1.4(b)). -/
+theorem ordFrac_norm_eq_finprod (r : L) :
     Ring.ordFrac A (Algebra.norm K r) =
       ∏ᶠ m, Ring.ordFrac (R m) r ^ (Module.length A (B ⧸ m.asIdeal)).toNat := by
   have : IsDomain A := .of_faithfulSMul A K
-  have : IsDomain B := .of_faithfulSMul B L
+  -- `L` is also the fraction field of `B`: an element of `B` that vanishes in `L` vanishes in each
+  -- `R m`, so `B` embeds in `L`, and any `R m` is a localization of `B` with fraction field `L`.
+  have hB : Function.Injective (algebraMap B L) := (injective_iff_map_eq_zero _).mpr fun b hb ↦
+    eq_zero_of_localization b fun J hJ ↦ by
+      let m : MaximalSpectrum B := ⟨J, hJ⟩
+      rw [IsScalarTower.algebraMap_apply B (R m) L,
+        map_eq_zero_iff _ (IsFractionRing.injective (R m) L),
+        IsLocalization.map_eq_zero_iff m.asIdeal.primeCompl] at hb
+      rwa [IsLocalization.map_eq_zero_iff J.primeCompl]
+  have : IsDomain B := hB.isDomain _
+  obtain ⟨m⟩ : Nonempty (MaximalSpectrum B) := inferInstance
+  have : IsFractionRing B L := IsFractionRing.of_isLocalization_of_isFractionRing
+    m.asIdeal.primeCompl (R m) L m.asIdeal.primeCompl_le_nonZeroDivisors
   have : ∀ m, IsDomain (R m) := fun m ↦ .of_faithfulSMul (R m) L
+  have : Module.Finite K L := IsFractionRing.finiteDimensional_of_finite A B K L
+  rcases eq_or_ne r 0 with rfl | hr
+  · -- Both sides are `0`: `B ⧸ m` has finite nonzero length.
+    have : Finite (MaximalSpectrum B) := finite_maximalSpectrum_of_isIntegral_of_quasiFinite A
+    rw [Algebra.norm_zero, map_zero, finprod_eq_zero _ m _ (Set.toFinite _)]
+    rw [map_zero, zero_pow (ENat.toNat_pos Module.length_pos.ne'
+      (length_quotient_maximalSpectrum_ne_top A m)).ne']
   obtain ⟨b, c, hc, rfl⟩ := IsFractionRing.div_surjective (A := B) r
   have hc0 : c ≠ 0 := nonZeroDivisors.ne_zero hc
   have hb0 : b ≠ 0 := by rintro rfl; simp at hr
@@ -222,7 +258,6 @@ theorem ordFrac_norm_eq_finprod {r : L} (hr : r ≠ 0) :
   have hfin (x : B) (hx : x ≠ 0) :
       Function.HasFiniteMulSupport fun m ↦ Ring.ordFrac (R m) (algebraMap B L x) ^ d m :=
     (finite_setOf_mem_maximalSpectrum A hx).subset (mulSupport_ordFrac_pow_subset R x d)
-  have : Module.Finite K L := IsFractionRing.finiteDimensional_of_finite A B K L
   simp_rw [div_eq_mul_inv, map_mul, Algebra.norm_inv, map_inv₀, mul_pow, inv_pow]
   rw [finprod_mul_distrib (hfin b hb0) ?_, finprod_inv_distrib,
     ordFrac_norm_algebraMap_eq_finprod R hb0, ordFrac_norm_algebraMap_eq_finprod R hc0]
@@ -249,7 +284,7 @@ orders are taken in localizations `R m` of `B₀` at the primes `m ∩ B₀`, wi
 compatibly with the maps from `B₀`. This is the form met on a scheme finite over an affine
 neighbourhood of a point: `B₀` is the ring of the affine preimage, `B` its semilocalization over the
 point, and `R m` the local rings of the points of the fibre. -/
-theorem ordFrac_norm_eq_finprod_of_isLocalization {r : L} (hr : r ≠ 0) :
+theorem ordFrac_norm_eq_finprod_of_isLocalization (r : L) :
     Ring.ordFrac A (Algebra.norm K r) =
       ∏ᶠ m, Ring.ordFrac (R m) r ^ (Module.length A (B ⧸ m.asIdeal)).toNat := by
   -- Each `R m` is a localization of `B` at `m`, through `B_m ≃ₐ[B₀] R m`.
@@ -265,18 +300,7 @@ theorem ordFrac_norm_eq_finprod_of_isLocalization {r : L} (hr : r ≠ 0) :
   have (m : MaximalSpectrum B) : IsScalarTower B (R m) L := .of_algebraMap_eq' <|
     IsLocalization.ringHom_ext S <| RingHom.ext fun x ↦ by
       simp +zetaDelta [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply]
-  -- `L` is also the fraction field of `B`: an element of `B` that vanishes in `L` vanishes in each
-  -- `R m`, so `B` embeds in `L`, and any `R m` is a localization of `B` with fraction field `L`.
-  have hB : Function.Injective (algebraMap B L) := (injective_iff_map_eq_zero _).mpr fun b hb ↦
-    eq_zero_of_localization b fun J _ ↦ by
-      rw [IsScalarTower.algebraMap_apply B (R ⟨J, ‹_›⟩) L,
-        map_eq_zero_iff _ (IsFractionRing.injective (R ⟨J, ‹_›⟩) L)] at hb
-      simpa [RingHom.algebraMap_toAlgebra] using hb
-  have : IsDomain B := hB.isDomain _
-  obtain ⟨m⟩ : Nonempty (MaximalSpectrum B) := inferInstance
-  have : IsFractionRing B L := IsFractionRing.of_isLocalization_of_isFractionRing
-    m.asIdeal.primeCompl (R m) L m.asIdeal.primeCompl_le_nonZeroDivisors
-  exact ordFrac_norm_eq_finprod R hr
+  exact ordFrac_norm_eq_finprod R r
 
 end BaseRing
 
