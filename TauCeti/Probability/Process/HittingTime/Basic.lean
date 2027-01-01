@@ -24,7 +24,9 @@ Postcomposing a process `u` with a state-space map `f` pulls back the target set
 state space preserves the hitting time of a singleton. In discrete time, a process outside the
 target at time `m` hits it after time `m` exactly when it hits it after time `m + 1`
 (`MeasureTheory.hittingAfter_succ_of_notMem`), and likewise for hitting times before a horizon
-(`MeasureTheory.hittingBtwn_succ_of_notMem`). The event `MeasureTheory.firstCrossingSet` that a
+(`MeasureTheory.hittingBtwn_succ_of_notMem`). Between two consecutive times the hitting time and the
+value of the process at it are given by a case distinction (`MeasureTheory.hittingBtwn_add_one`,
+`MeasureTheory.stoppedValue_hittingBtwn_add_one`). The event `MeasureTheory.firstCrossingSet` that a
 process first reaches a height at a given time is measurable at that time for an adapted process
 with countable time, and on linearly ordered time these events are pairwise disjoint. On `ℕ` they
 cover the event that the height is reached by a given time
@@ -72,6 +74,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
 * `MeasureTheory.hittingAfter_succ_of_notMem`, `MeasureTheory.hittingBtwn_succ_of_notMem`:
   starting the search one step later does not change the hitting time of a set the process is
   not in.
+* `MeasureTheory.hittingBtwn_add_one`, `MeasureTheory.stoppedValue_hittingBtwn_add_one`: the hitting
+  time between `m` and `m + 1`, and the value of the process at it.
 * `MeasureTheory.firstCrossingSet`, `MeasureTheory.Adapted.measurableSet_firstCrossingSet`,
   `MeasureTheory.pairwise_disjoint_firstCrossingSet`, `MeasureTheory.biUnion_firstCrossingSet`:
   the event of first reaching a height at a given time, with its measurability, disjointness and
@@ -283,6 +287,22 @@ theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
     · exact hlt
   · exact iff_of_true ((Function.hittingBtwn_le _ _ _ _).trans hi)
       ((Function.hittingBtwn_le _ _ _ _).trans hi)
+
+/-- The hitting time of `s` between `m` and `m + 1` is `m` if the process is in `s` at time `m`, and
+`m + 1` otherwise. -/
+theorem hittingBtwn_add_one [Decidable (u m ω ∈ s)] :
+    Function.hittingBtwn (u · ω) s m (m + 1) = if u m ω ∈ s then m else m + 1 := by
+  split_ifs with h
+  · exact (hittingBtwn_eq_iff_of_mem le_rfl m.le_succ h).2 fun j hj hjm ↦ absurd hjm hj.not_gt
+  · rw [← hittingBtwn_succ_of_notMem h, Function.hittingBtwn_of_le le_rfl]
+
+/-- The value of a process at its hitting time of `s` between `m` and `m + 1` is the value at time
+`m` if that lies in `s`, and the value at time `m + 1` otherwise. -/
+theorem stoppedValue_hittingBtwn_add_one [Decidable (u m ω ∈ s)] :
+    stoppedValue u (fun ω ↦ (↑(Function.hittingBtwn (u · ω) s m (m + 1)) : WithTop ℕ)) ω =
+      if u m ω ∈ s then u m ω else u (m + 1) ω := by
+  rw [stoppedValue_of_eq (ω := ω) (congrArg Nat.cast hittingBtwn_add_one)]
+  split_ifs <;> rfl
 
 end DiscreteTime
 
