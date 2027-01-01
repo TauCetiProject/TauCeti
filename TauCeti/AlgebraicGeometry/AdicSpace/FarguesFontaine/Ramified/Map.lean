@@ -156,20 +156,11 @@ section Map
 variable (h' : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P' hI')) (g : R →ₐ[O] R')
   (hg : (Ideal.span {g ϖ}).radical = (Ideal.span {ϖ'}).radical)
 
-/-- `W_π(R)` as a Huber pair with plus ring all of `W_π(R)`. -/
-private abbrev wittPair [IsHuberRing (W R)] : Pair (W R) where
-  plus := ⊤
-  isRingOfIntegralElements :=
-    (eq_top_iff.mpr fun a _ ↦ mem_powerBoundedSubring.mpr (hI.isPowerBounded a) :
-      powerBoundedSubring (W R) = ⊤) ▸ isRingOfIntegralElements_powerBoundedSubring _
-
 /-- The morphism `𝒴' ⟶ Spa(W_π(R), W_π(R))` obtained from the inclusion of `𝒴'` into
 `Spa(W_π(R'), W_π(R'))` by changing the target along `W_π(g)` with `AdicSpace.homSpaMap`. This does
 not need a morphism `Spa(W_π(R'), W_π(R')) ⟶ Spa(W_π(R), W_π(R))`. -/
 private def ramifiedSpaMap : ramifiedSpaYPreAdicSpace P' hI' ⟶ ramifiedSpaPreAdicSpace P hI :=
-  have : IsHuberRing (W R) := ⟨⟨P⟩⟩
-  AdicSpace.homSpaMap (X := ⟨_, (isAdic_ramifiedSpaYPreAdicSpace_iff P' hI').mpr h'⟩) P
-    (wittPair hI) le_top
+  AdicSpace.homSpaMap (X := ⟨_, (isAdic_ramifiedSpaYPreAdicSpace_iff P' hI').mpr h'⟩) P ⊤ _ le_top
     (RamifiedWittVector.map g : W R →ₐ[O] W R').toRingHom
     (continuous_map hI hI' g (hg.le (Ideal.le_radical (Ideal.mem_span_singleton_self _))))
     (fun _ _ ↦ Subring.mem_top _) (ramifiedSpaYι P' hI')
@@ -178,13 +169,11 @@ private theorem presentationLimitAppTop_ramifiedSpaMap :
     presentationLimitAppTop P ⊤ _ _ (ramifiedSpaMap P P' hI hI' h' g hg) =
       (presentationLimitAppTop P' ⊤ _ _ (ramifiedSpaYι P' hI')).comp
         (RamifiedWittVector.map g : W R →ₐ[O] W R').toRingHom :=
-  have : IsHuberRing (W R) := ⟨⟨P⟩⟩
-  AdicSpace.presentationLimitAppTop_homSpaMap P (wittPair hI) ..
+  AdicSpace.presentationLimitAppTop_homSpaMap P ⊤ ..
 
 private theorem ramifiedSpaMap_base_val (y : ramifiedSpaY π ϖ') :
     ((ramifiedSpaMap P P' hI hI' h' g hg).base y).val =
       comap (RamifiedWittVector.map g : W R →ₐ[O] W R').toRingHom y.val :=
-  have : IsHuberRing (W R) := ⟨⟨P⟩⟩
   (AdicSpace.homSpaMap_base_val ..).trans (congrArg _ (ramifiedSpaYι_base_apply_val P' hI' y))
 
 private theorem range_ramifiedSpaMap_subset :
