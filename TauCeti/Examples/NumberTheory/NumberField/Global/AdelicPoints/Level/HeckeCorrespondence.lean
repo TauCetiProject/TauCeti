@@ -20,7 +20,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.
   have `[U : U ∩ gUg⁻¹]` points and those of the second `[U : U ∩ g⁻¹Ug]` points.
 * For `GL₂` over a number field `K`, `U = GL₂(Ô)` and `g = diag(1, t)`, where `t` is an integral
   finite idele with ideal `N`, the level `U ∩ gUg⁻¹` is `K₀(N)`
-  (`IsDedekindDomain.FiniteAdeleRing.mackeySubgroup_diagonal_range_integralGL`). If `N = 𝔭` is a
+  (`IsDedekindDomain.FiniteAdeleRing.mackeySubgroup_diagonal_level0`). If `N = 𝔭` is a
   maximal ideal, the double coset `UgU` has degree `N(𝔭) + 1`; over `ℚ` this is the degree `p + 1`
   of the Hecke operator `T_p`. The correspondence of `diag(t, 1)` is the same, as the permutation
   matrix lies in `U`.
@@ -76,7 +76,7 @@ example (v : HeightOneSpectrum (𝓞 K)) (t : integralFiniteIdeles (𝓞 K) K)
   classical
   calc
     _ = (level0 K v.asIdeal).relIndex (integralGL K (Fin 2)).range := by
-      rw [mackeySubgroup_diagonal_range_integralGL, ht]
+      rw [← level0_top, mackeySubgroup_diagonal_level0, ht, Ideal.mul_top]
     _ = (GL2K0 (completedIdeal K v.asIdeal)).index := by
       rw [level0_def, MonoidHom.range_eq_map,
         Subgroup.relIndex_map_map_of_injective _ _ (integralGL_injective K (Fin 2)),
