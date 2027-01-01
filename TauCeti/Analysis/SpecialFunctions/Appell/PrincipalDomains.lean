@@ -160,21 +160,13 @@ theorem one_sub_mul_ofReal_mem_slitPlane_of_mem_appellDomain2 {x y : ℂ}
 `v y = 1 - x u` for some `v ∈ [0, 1]`. -/
 theorem one_sub_div_one_sub_mul_ofReal_mem_slitPlane {x y : ℂ} (h : (x, y) ∈ appellDomain2)
     {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) : 1 - y / (1 - x * u) ∈ slitPlane := by
-  have hw := slitPlane_ne_zero (one_sub_mul_ofReal_mem_slitPlane_of_mem_appellDomain2 h hu)
-  by_contra hn
-  rw [mem_slitPlane_iff, not_or, not_lt, not_not] at hn
-  set r : ℝ := (1 - y / (1 - x * u)).re
-  have hz : 1 - y / (1 - x * u) = r := Complex.ext rfl (by simpa using hn.2)
-  have hr1 : (0 : ℝ) < 1 - r := by linarith [hn.1]
-  have hr1' : ((1 - r : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 hr1.ne'
-  have hy : y = ((1 - r : ℝ) : ℂ) * (1 - x * u) := by
-    rw [← div_eq_iff hw, ofReal_sub, ofReal_one, ← hz, sub_sub_cancel]
-  have h0 := mem_appellDomain2.1 h u hu (1 - r)⁻¹
-    ⟨(inv_pos.2 hr1).le, inv_le_one_of_one_le₀ (by linarith [hn.1])⟩
-  have h1 : 1 - (u : ℂ) * x - ((1 - r)⁻¹ : ℝ) * y = 0 := by
-    rw [hy, ofReal_inv, inv_mul_cancel_left₀ hr1']
-    ring
-  exact zero_notMem_slitPlane (h1 ▸ h0)
+  rw [← inv_div, TauCeti.one_sub_inv_mem_slitPlane_iff]
+  rintro ⟨v, hv, he⟩
+  have hy : y ≠ 0 := by
+    rintro rfl
+    exact ofReal_ne_zero.2 hv.1.ne' (he.trans (div_zero _))
+  apply slitPlane_ne_zero (mem_appellDomain2.1 h u hu v (Ioc_subset_Icc_self hv))
+  rw [(eq_div_iff hy).1 he, mul_comm x, sub_self]
 
 /-- `appellDomain2` is star-shaped about the origin. -/
 theorem starConvex_appellDomain2 : StarConvex ℝ 0 appellDomain2 := by

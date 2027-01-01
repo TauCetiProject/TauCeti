@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Complex.SlitPlane
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Basic.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -114,10 +115,8 @@ theorem eulerIntegral_add_natCast_left (a b c z : ℂ) (n : ℕ) :
           (1 - z * t) ^ (-a) * ((1 - z * t)⁻¹) ^ n := by
   -- `1 - z t` vanishes for at most one `t`
   have h0 : ∀ᵐ t : ℝ, 1 - z * t ≠ 0 := by
-    refine Set.Subsingleton.measure_zero (fun t ht s hs => ?_) volume
-    simp only [mem_compl_iff, mem_ofPred_eq, not_not, sub_eq_zero] at ht hs
-    have hz : z ≠ 0 := left_ne_zero_of_mul (ht ▸ one_ne_zero)
-    exact ofReal_injective (mul_left_cancel₀ hz (ht.symm.trans hs))
+    rw [ae_iff]
+    simpa [mul_comm z] using (subsingleton_one_sub_ofReal_mul_eq_zero z).measure_zero volume
   rw [eulerIntegral_def]
   congr 1
   refine intervalIntegral.integral_congr_ae (h0.mono fun t ht _ => ?_)

@@ -314,21 +314,29 @@ theorem appellF2EulerIntegral_swap (a : ℂ) {b b' c c' x y : ℂ} (hb : 0 < b.r
 theorem appellF2EulerIntegral_eq_gaussIntegral (a b c : ℂ) {b' c' x y : ℂ} (hb' : 0 < b'.re)
     (hbc' : b'.re < c'.re) (hxy : (x, y) ∈ appellDomain2) :
     appellF2EulerIntegral a b b' c c' x y = appellF2GaussIntegral a b b' c c' x y := by
-  rw [appellF2EulerIntegral_def, appellF2GaussIntegral_def,
-    mul_right_comm (Gamma b), mul_assoc (_ * _), mul_inv, mul_assoc,
+  have norm_eq : (Gamma b * Gamma b' * Gamma (c - b) * Gamma (c' - b'))⁻¹ =
+      (Gamma b * Gamma (c - b))⁻¹ * (Gamma b' * Gamma (c' - b'))⁻¹ := by
+    rw [← mul_inv]
+    congr 1
+    ring
+  rw [appellF2EulerIntegral_def, appellF2GaussIntegral_def, norm_eq,
+    mul_assoc (Gamma b * Gamma (c - b))⁻¹,
     ← intervalIntegral.integral_const_mul (Gamma b' * Gamma (c' - b'))⁻¹]
   congr 1
   refine intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun u hu => ?_
   have hu := Ioo_subset_Icc_self hu
-  -- the inner integral is Euler's integral for the Gauss function
   rw [regularizedGaussHypergeometric_eq_eulerIntegral
-      (one_sub_div_one_sub_mul_ofReal_mem_slitPlane hxy hu) hb' hbc', eulerIntegral_def,
-    mul_left_comm (_ ^ (-a)), mul_left_comm _ (Gamma b' * Gamma (c' - b'))⁻¹,
-    ← mul_assoc _ (_ ^ (-a)), ← intervalIntegral.integral_const_mul
-      ((u : ℂ) ^ (b - 1) * (1 - (u : ℂ)) ^ (c - b - 1) * (1 - x * u) ^ (-a))]
-  congr 1
-  refine intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun v hv => ?_
-  rw [one_sub_mul_sub_mul_cpow_of_mem_appellDomain2 hxy hu (Ioo_subset_Icc_self hv)]
+    (one_sub_div_one_sub_mul_ofReal_mem_slitPlane hxy hu) hb' hbc', eulerIntegral_def]
+  -- Factor the weight in u out of the inner integral.
+  trans (Gamma b' * Gamma (c' - b'))⁻¹ * ∫ v : ℝ in 0..1,
+    ((u : ℂ) ^ (b - 1) * (1 - (u : ℂ)) ^ (c - b - 1) * (1 - x * u) ^ (-a)) *
+    ((v : ℂ) ^ (b' - 1) * (1 - (v : ℂ)) ^ (c' - b' - 1) *
+      (1 - y / (1 - x * u) * v) ^ (-a))
+  · congr 1
+    refine intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun v hv => ?_
+    rw [one_sub_mul_sub_mul_cpow_of_mem_appellDomain2 hxy hu (Ioo_subset_Icc_self hv)]
+    ring
+  rw [intervalIntegral.integral_const_mul]
   ring
 
 /-- **Joint holomorphy of Euler's integral for `F₂`.** The map
