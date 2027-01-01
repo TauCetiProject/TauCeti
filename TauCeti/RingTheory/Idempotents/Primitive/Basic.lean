@@ -155,8 +155,8 @@ theorem IsPrimitiveIdempotent.of_map {B : Type v} [NonUnitalNonAssocSemiring B] 
 
 /-- Primitivity transports along an isomorphism: a decomposition of `σ e` pulls back along
 `σ.symm` to a decomposition of `e`. -/
-theorem IsPrimitiveIdempotent.map {B : Type v} [NonUnitalNonAssocSemiring B] (σ : A ≃+* B)
-    (he : IsPrimitiveIdempotent e) : IsPrimitiveIdempotent (σ e) :=
+theorem IsPrimitiveIdempotent.map {B : Type v} [NonUnitalNonAssocSemiring B]
+    (he : IsPrimitiveIdempotent e) (σ : A ≃+* B) : IsPrimitiveIdempotent (σ e) :=
   of_map σ.symm σ.symm.injective (by simpa using he)
 
 end NonUnitalNonAssocSemiring

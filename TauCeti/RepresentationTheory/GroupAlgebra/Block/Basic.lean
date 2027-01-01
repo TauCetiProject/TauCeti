@@ -77,7 +77,7 @@ idempotents. -/
 theorem IsBlockIdempotent.domCongr [CommSemiring R] [Monoid G] {G' : Type*} [Monoid G']
     (σ : G ≃* G') {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) :
     IsBlockIdempotent (Subalgebra.centerCongr (MonoidAlgebra.domCongr R R σ) b) :=
-  IsPrimitiveIdempotent.map (Subalgebra.centerCongr (MonoidAlgebra.domCongr R R σ)).toRingEquiv hb
+  IsPrimitiveIdempotent.map hb (Subalgebra.centerCongr (MonoidAlgebra.domCongr R R σ)).toRingEquiv
 
 /-- **Existence of the block decomposition.** Over an Artinian commutative ring `R`, for a finite
 group (or monoid) `G`, the centre of `R[G]` is a finite `R`-module, hence an Artinian ring, and so
