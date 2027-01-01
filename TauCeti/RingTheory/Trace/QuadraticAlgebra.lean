@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.RingTheory.QuadraticAlgebra
+import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.Signature
 
 /-!
@@ -102,19 +103,8 @@ private theorem det_toMatrix_traceForm_compl₂_lmul_neg [CommRing R] [LinearOrd
     (LinearMap.BilinForm.toMatrix (basis a b)
       ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂
         (Algebra.lmul R (QuadraticAlgebra R a b) h))).det < 0 := by
-  have : h.re ≠ 0 ∨ h.im ≠ 0 := by
-    by_contra! H
-    exact hh (QuadraticAlgebra.ext H.1 H.2)
-  have hP : 0 < (2 * h.re + b * h.im) ^ 2 - discr a b * h.im ^ 2 := by
-    rcases this with h1 | h1
-    · rcases eq_or_ne h.im 0 with h2 | h2
-      · simpa [h2] using sq_pos_of_ne_zero (mul_ne_zero two_ne_zero h1)
-      · nlinarith [sq_nonneg (2 * h.re + b * h.im), sq_pos_of_ne_zero h2]
-    · nlinarith [sq_nonneg (2 * h.re + b * h.im), sq_pos_of_ne_zero h1]
-  have hN : 4 * norm h = (2 * h.re + b * h.im) ^ 2 - discr a b * h.im ^ 2 := by
-    rw [norm_def, discr_def]; ring
   rw [det_traceForm_compl₂_lmul_toMatrix_basis]
-  exact mul_neg_of_neg_of_pos hd (by linarith)
+  exact mul_neg_of_neg_of_pos hd (norm_pos_of_discr_neg hd hh)
 
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 

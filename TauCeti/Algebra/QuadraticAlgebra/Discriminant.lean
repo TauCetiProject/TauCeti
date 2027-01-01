@@ -14,10 +14,12 @@ import Mathlib.Tactic.Linarith
 
 A ring map commutes with the discriminant (`QuadraticAlgebra.map_discr`). Over an ordered ring,
 a nonpositive discriminant makes the norm nonnegative
-(`QuadraticAlgebra.norm_nonneg_of_discr_nonpos`), as for `ℚ(√d)` with `d < 0`. Over `ℤ`, a
-nonpositive discriminant forces every unit to have norm `1`
-(`QuadraticAlgebra.norm_eq_one_of_discr_nonpos`), a negative discriminant forces every unit to be
-`±1` or have `im = ±1` (`QuadraticAlgebra.units_re_or_im_of_discr_lt_zero`). Mathlib's
+(`QuadraticAlgebra.norm_nonneg_of_discr_nonpos`), as for `ℚ(√d)` with `d < 0`, and a negative
+discriminant makes the norm of every nonzero element positive
+(`QuadraticAlgebra.norm_pos_of_discr_neg`). Over `ℤ`, a nonpositive discriminant forces every
+unit to have norm `1` (`QuadraticAlgebra.norm_eq_one_of_discr_nonpos`), a negative discriminant
+forces every unit to be `±1` or have `im = ±1`
+(`QuadraticAlgebra.units_re_or_im_of_discr_lt_zero`). Mathlib's
 `QuadraticAlgebra.Int.isUnit_iff_eq_one_or_neg_one` covers the case `discr a b < -4`, where only
 `±1` remain. Over an ordered ring, a negative discriminant leaves no `R`-algebra map from
 `QuadraticAlgebra R a b` to `R` (`QuadraticAlgebra.isEmpty_algHom_of_discr_neg`).
@@ -39,6 +41,20 @@ theorem norm_nonneg_of_discr_nonpos {R : Type*} [CommRing R] [LinearOrder R]
     0 ≤ norm z := by
   have := im_sq_mul_discr z
   nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg z.im) h, sq_nonneg (trace z)]
+
+/-- **The norm is positive when the discriminant is negative.** Over an ordered ring, if
+`b² + 4a < 0` then every nonzero element of `QuadraticAlgebra R a b` has positive norm, since
+`4 * norm z = trace z ^ 2 - discr a b * z.im ^ 2`. -/
+theorem norm_pos_of_discr_neg {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b : R} (hd : discr a b < 0) {z : QuadraticAlgebra R a b}
+    (hz : z ≠ 0) : 0 < norm z := by
+  have h4 := four_mul_norm_eq z
+  rcases eq_or_ne z.im 0 with him | him
+  · have hre : z.re ≠ 0 := fun hre ↦ hz (QuadraticAlgebra.ext hre him)
+    have : 0 < trace z ^ 2 := by
+      simpa [trace_def, him] using sq_pos_of_ne_zero (mul_ne_zero two_ne_zero hre)
+    nlinarith
+  · nlinarith [sq_nonneg (trace z), sq_pos_of_ne_zero him]
 
 /-- Over an ordered ring `R`, if `discr a b < 0` there is no `R`-algebra map from
 `QuadraticAlgebra R a b` to `R`: the image `r` of `ω` would satisfy `(2r - b)² = discr a b`. -/
