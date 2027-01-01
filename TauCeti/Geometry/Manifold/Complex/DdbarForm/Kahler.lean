@@ -121,9 +121,8 @@ theorem isKahlerMetric_potentialMetric : IsKahlerMetric (potentialMetric u hu hp
 theorem fundamentalForm_potentialMetric
     (h : ∀ x (v w : E), (potentialMetric u hu hpsh).inner x (I • v) (I • w) =
       (potentialMetric u hu hpsh).inner x v w) :
-    (potentialMetric u hu hpsh).fundamentalForm h = ddbarSmoothForm u hu := by
-  obtain ⟨_, hω⟩ := (potentialMetric u hu hpsh).exists_fundamentalForm_eq_of_inner_eq
+    (potentialMetric u hu hpsh).fundamentalForm h = ddbarSmoothForm u hu :=
+  ContMDiffRiemannianMetric.fundamentalForm_eq_of_inner_eq _ h
     (potentialMetric_inner_eq_eval₂ hu hpsh)
-  exact hω
 
 end TauCeti

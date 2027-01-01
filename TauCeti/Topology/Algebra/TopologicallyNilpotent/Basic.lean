@@ -44,6 +44,7 @@ parity `n` has.
   indiscrete.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
+* `TauCeti.isRadical_topologicalNilradical` : the topological nilradical is a radical ideal.
 * `TauCeti.isClosed_topologicalNilradical` : the topological nilradical is closed in a linearly
   topologised commutative ring with continuous translations.
 * `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
@@ -177,14 +178,19 @@ theorem isTopologicallyNilpotent_pow_iff {a : M} {m : ℕ} (hm : m ≠ 0) :
 
 end Absorb
 
+/-- One is topologically nilpotent exactly when it specializes to zero. -/
+theorem TauCeti.isTopologicallyNilpotent_one_iff_specializes {R : Type*} [MonoidWithZero R]
+    [TopologicalSpace R] : IsTopologicallyNilpotent (1 : R) ↔ (1 : R) ⤳ 0 := by
+  rw [specializes_iff_pure]
+  simp only [IsTopologicallyNilpotent, one_pow, Tendsto, Filter.map_const]
+
 /-- **`1` is not topologically nilpotent** in a topological ring whose topology is not indiscrete,
 for instance in a nonzero Hausdorff ring. -/
 theorem not_isTopologicallyNilpotent_one (R : Type*) [Ring R] [TopologicalSpace R]
     [SeparatelyContinuousAdd R] [SeparatelyContinuousMul R] [NontrivialTopology R] :
     ¬IsTopologicallyNilpotent (1 : R) := by
   intro h
-  have h1 : (1 : R) ⤳ 0 := specializes_iff_pure.mpr <| by
-    simpa only [IsTopologicallyNilpotent, one_pow, Tendsto, Filter.map_const] using h
+  have h1 := TauCeti.isTopologicallyNilpotent_one_iff_specializes.mp h
   -- translating and scaling `1 ⤳ 0` gives `x ⤳ y` for all `x` and `y`
   have hs (x y : R) : x ⤳ y := by
     simpa using (h1.map (continuous_const_mul (x - y))).map (continuous_add_const y)
@@ -206,6 +212,17 @@ theorem Prod.isTopologicallyNilpotent_iff {x : M × N} :
     Prod.snd_zero]
 
 end Prod
+
+/-- The topological nilradical of a linearly topologized ring is a radical ideal. Compare
+`isTopologicallyNilpotent_pow_iff`, which needs multiplication to be separately continuous. -/
+theorem TauCeti.isRadical_topologicalNilradical (R : Type*) [CommRing R] [TopologicalSpace R]
+    [IsLinearTopology R R] : (topologicalNilradical R).IsRadical := by
+  rintro a ⟨n, hn⟩
+  rw [IsTopologicallyNilpotent.mem_topologicalNilradical_iff] at hn ⊢
+  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.2 fun J hJ ↦ ?_
+  obtain ⟨k, hk⟩ := hn.exists_pow_mem_of_mem_nhds hJ
+  rw [← pow_mul] at hk
+  filter_upwards [eventually_ge_atTop (n * k)] with i hi using J.pow_mem_of_pow_mem hk hi
 
 section Jacobson
 

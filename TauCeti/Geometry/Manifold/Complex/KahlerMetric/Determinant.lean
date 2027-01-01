@@ -218,6 +218,7 @@ theorem contDiffAt_logDet {b : ι → E} (hb : LinearIndependent ℂ b) {ψ : E 
     simpa only [modelWithCornersSelf_restrictScalars] using hψ.restrictScalars ℝ
   have hre : ContDiffAt ℝ ∞ (fun w ↦ (g.metricMatrix b ψ w).det.re) w :=
     Complex.reCLM.contDiff.contDiffAt.comp w (g.contDiffAt_det_metricMatrix b hψℝ)
+  rw [funext (g.logDet_def b ψ)]
   exact hre.log (det_metricMatrix_re_pos hg hb (hψ.mdifferentiableAt (by simp)) hinj).ne'
 
 omit [FiniteDimensional ℂ E] in

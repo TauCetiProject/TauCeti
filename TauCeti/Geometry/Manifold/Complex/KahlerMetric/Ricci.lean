@@ -181,8 +181,9 @@ private theorem inChartAt_ricciRoughForm (x₀ : M) {z : E} (hz : z ∈ (chartAt
   rw [← FinVec.etaExpand_eq v]
   refine (RoughForm.inChartAt_apply _ x₀ z _).trans ?_
   simp only [modelWithCornersSelf_coe, range_id, mfderivWithin_univ]
-  refine Eq.trans ?_ (ricciRoughForm_apply_mfderiv hg (finBasis ℂ E)
-    (contMDiffAt_symm_of_mem_maximalAtlas hc hz) hinj (v 0) (v 1))
+  refine Eq.trans ?_ ((ricciRoughForm_apply_mfderiv hg (finBasis ℂ E)
+    (contMDiffAt_symm_of_mem_maximalAtlas hc hz) hinj (v 0) (v 1)).trans
+      (_root_.neg_apply _ _).symm)
   -- Both sides apply the derivative of `c.symm` at `z` to each of the vectors `v 0` and `v 1`.
   exact congrArg (g.ricciRoughForm (c.symm z)) (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩))
 
@@ -238,8 +239,9 @@ theorem ricciForm_apply_mfderiv (b : Basis ι ℂ E) {ψ : E → M} {w : E}
     (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) (u v : E) :
     (g.ricciForm hg).val (ψ w)
         ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w u, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w v] =
-      -ddbarForm E (g.logDet b ψ) w ![u, v] :=
-  ricciRoughForm_apply_mfderiv hg b hψ hinj u v
+      -ddbarForm E (g.logDet b ψ) w ![u, v] := by
+  rw [val_ricciForm]
+  exact ricciRoughForm_apply_mfderiv hg b hψ hinj u v
 
 /-- **The Ricci form is independent of the chart.** In every chart `e` of the holomorphic atlas and
 for every basis `b`, it is `-i∂∂bar` of the function `log det H` of that chart. -/
@@ -265,9 +267,10 @@ theorem val_ricciForm_apply_of_mem_maximalAtlas (b : Basis ι ℂ E) {e : OpenPa
   obtain ⟨a', ha'⟩ := hbij.surjective (v 1)
   have h₁ := ricciForm_apply_mfderiv hg b hψ hbij.injective a a'
   have h₂ := ddbarForm_comp_apply hu (hψ.of_le (by simp)) a a'
-  rw [ddbarForm_congr_of_eventuallyEq hcomp] at h₂
-  rw [ha, ha'] at h₁ h₂
-  rw [h₂] at h₁
+  -- The pullback rule is stated with the complex derivative, which is the real one.
+  have hd := (hψ.mdifferentiableAt (by simp)).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ
+  rw [ddbarForm_congr_of_eventuallyEq hcomp, ← hd, ← hd, ha, ha'] at h₂
+  rw [ha, ha', h₂] at h₁
   -- `h₁` evaluates forms on the tangent space of `M`, which is `E` by definition.
   exact h₁.trans (_root_.neg_apply _ _).symm
 

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.LeviForm.Basic
 public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Analysis.Complex.QuadraticLeviForm
+import TauCeti.Analysis.Complex.LogOneAddNormSq
 
 /-!
 # The Fubini–Study form is the Levi form of `log ‖z‖²`
@@ -41,17 +40,12 @@ the homogeneous Fubini–Study Hermitian form at `z`. -/
 theorem leviForm_log_norm_sq_apply {z : E} (hz : z ≠ 0) (v w : E) :
     leviForm (fun y ↦ Real.log (‖y‖ ^ 2)) z v w =
       (Real.pi : ℂ) * fubiniStudyHermitian ℂ z v w := by
-  have hn : ‖z‖ ^ 2 ≠ 0 := by simpa using hz
-  have hn' : (‖z‖ : ℂ) ≠ 0 := by simpa using hz
-  have h2 : iteratedDeriv 2 Real.log (‖z‖ ^ 2) = -((‖z‖ ^ 2) ^ 2)⁻¹ := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one, Real.deriv_log', deriv_inv]
-  have h := leviForm_scalar_comp_apply (f := fun y : E ↦ ‖y‖ ^ 2) (x := z)
-    (Real.contDiffAt_log.2 hn) (contDiff_norm_sq ℂ).contDiffAt v w
-  simp only [Function.comp_def] at h
+  have hn : (‖z‖ : ℂ) ≠ 0 := by simpa using hz
   have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  rw [h, Real.deriv_log, h2, leviForm_norm_sq, fubiniStudyHermitian_apply]
-  simp [extendRCLike_fderiv_norm_sq, inner_conj_symm, map_ofNat]
+  -- This is the case `C = 0` of the Levi form of `log (‖z‖² + C)`.
+  have h := leviForm_log_norm_sq_add_apply (C := 0) (x := z) (by simpa using hz) v w
+  simp only [add_zero, ofReal_zero] at h
+  rw [h, fubiniStudyHermitian_apply]
   field_simp
-  ring
 
 end TauCeti

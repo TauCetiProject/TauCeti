@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Basic
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.SesquilinearForm.Star
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
-public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.Dimension.CardEqFinrank
 

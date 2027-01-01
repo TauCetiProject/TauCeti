@@ -69,8 +69,11 @@ theorem ricciForm_eq_zero_of_fundamentalForm_eq
   have hconst : g.logDet (finBasis ℂ E) ψ = fun _ ↦ g.logDet (finBasis ℂ E) ψ 0 := by
     funext y
     rw [g.logDet_def, g.logDet_def, hM, hM]
+  have hinj : Function.Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ z) := by
+    rw [funext (hd z)]
+    exact Function.injective_id
   have h := Bundle.ContMDiffRiemannianMetric.ricciForm_apply_mfderiv hg (finBasis ℂ E) (hψ z)
-    (fun a b hab ↦ (hd z a).symm.trans (hab.trans (hd z b))) v w
+    hinj v w
   rw [hconst, ddbarForm_const, hd, hd, Pi.zero_apply, _root_.zero_apply, neg_zero] at h
   -- `h` is stated for vectors of `E`, which is by definition the tangent space of `E / L` at `ψ z`.
   exact (SmoothBundleForm.eval₂_apply _ _ v w).trans

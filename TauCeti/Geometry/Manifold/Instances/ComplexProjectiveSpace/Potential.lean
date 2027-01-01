@@ -60,9 +60,11 @@ theorem ddbarForm_log_norm_sq_affineVector (k : Fin (n + 1)) (z v w : Fin n → 
     (contDiff_norm_sq ℂ).contDiffAt.log (by simpa using h0)
   -- The Levi form of `log ‖a(z)‖²` is `π` times the Hermitian form of `ω_FS`.
   have hlevi := leviForm_comp_apply hlog (contDiff_affineVector (𝕜 := ℂ) (n := n) k).contDiffAt v w
-  rw [fderiv_affineVector, leviForm_log_norm_sq_apply h0] at hlevi
+  rw [fderiv_affineVector, leviForm_log_norm_sq_apply h0, Function.comp_def] at hlevi
   rw [ddbarForm_apply_of_contMDiffAt (contDiff_log_norm_sq_affineVector k).contDiffAt.contMDiffAt,
     manifoldLeviForm_eq_leviForm, eval₂_fubiniStudyForm_mfderiv_affineParam]
+  -- `hlevi` is stated for vectors of `Fin n → ℂ`, and the goal for tangent vectors of that space at
+  -- `z`, which are the same by definition, so `hlevi` is applied by congruence.
   refine (congrArg (fun a : ℂ ↦ 2 * a.im) hlevi).trans ?_
   simp only [im_ofReal_mul]
   ring
