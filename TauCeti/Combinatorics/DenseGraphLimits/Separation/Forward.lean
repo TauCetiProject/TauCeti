@@ -34,7 +34,7 @@ all homomorphism densities implies cut distance zero — is the inverse counting
 * L. Lovász, *Large Networks and Graph Limits*, AMS Colloquium Publications 60 (2012),
   Lemma 10.23 and Theorem 11.3 (forward direction).
 * S. Janson, *Graphons, cut norm and distance, couplings and rearrangements*, NYJM Monographs 4
-  (2013), Lemma 7.2 and Theorem 8.10 (forward direction).
+  (2013), (C.3) in the proof of Lemma C.2, and Theorem 8.10, (ii) implies (iv).
 -/
 
 public section

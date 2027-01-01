@@ -26,6 +26,7 @@ taken along the straight segment (DLMF §7.2):
 * `TauCeti.hasDerivAt_fresnelC`, `TauCeti.hasDerivAt_fresnelS`, `TauCeti.deriv_fresnelC`,
   `TauCeti.deriv_fresnelS`: `C′ = cos(πz²/2)` and `S′ = sin(πz²/2)`, with value `0` at `0`; all
   the functions above are entire.
+* `TauCeti.hasDerivAt_fresnelTail`, `TauCeti.deriv_fresnelTail`: `ℱ′ = −e^{πiz²/2}`.
 * `TauCeti.fresnelC_conj`, `TauCeti.fresnelS_conj`: the conjugation symmetries.
 * Special values and symmetry identities: `C` and `S` are odd, `ℱ(0) = (1 + i)/2`,
   `ℱ(z) + ℱ(−z) = 1 + i`, and `f(0) = g(0) = ½`.
@@ -142,11 +143,24 @@ theorem deriv_fresnelC : deriv fresnelC = fun z => Complex.cos (π * z ^ 2 / 2) 
 theorem deriv_fresnelS : deriv fresnelS = fun z => Complex.sin (π * z ^ 2 / 2) :=
   funext fun z => (hasDerivAt_fresnelS z).deriv
 
+/-- `ℱ′(z) = −e^{πiz²/2}`. -/
+theorem hasDerivAt_fresnelTail (z : ℂ) :
+    HasDerivAt fresnelTail (-cexp (π * I * z ^ 2 / 2)) z := by
+  rw [funext fresnelTail_def]
+  refine (((hasDerivAt_fresnelC z).fun_add ((hasDerivAt_fresnelS z).const_mul I)).const_sub
+    ((1 + I) / 2)).congr_deriv ?_
+  rw [show (π : ℂ) * I * z ^ 2 / 2 = π * z ^ 2 / 2 * I by ring, Complex.exp_mul_I]
+  ring
+
 /-- `ℱ` is entire. -/
 @[fun_prop]
-theorem differentiable_fresnelTail : Differentiable ℂ fresnelTail := by
-  rw [funext fresnelTail_def]
-  fun_prop
+theorem differentiable_fresnelTail : Differentiable ℂ fresnelTail :=
+  fun z => (hasDerivAt_fresnelTail z).differentiableAt
+
+/-- `ℱ′ = −e^{πiz²/2}`, as a function. -/
+@[simp]
+theorem deriv_fresnelTail : deriv fresnelTail = fun z => -cexp (π * I * z ^ 2 / 2) :=
+  funext fun z => (hasDerivAt_fresnelTail z).deriv
 
 /-- The auxiliary function `f` is entire. -/
 @[fun_prop]

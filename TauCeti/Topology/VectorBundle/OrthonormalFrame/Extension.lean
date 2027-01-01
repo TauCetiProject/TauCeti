@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.FiberBundle.Principal.Extension
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Basic
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Fiber
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 
 /-!
 # Extending a lift of the orthonormal frame bundle along a structure group homomorphism
@@ -43,10 +45,13 @@ extending along `τ ∘ σ` (`TauCeti.OrthonormalFrameLift.extendCompEquiv`).
 
 ## Main results
 
-* `TauCeti.OrthonormalFrameLift.toFrame_extend_inl` and
-  `TauCeti.OrthonormalFrameLift.frameAt_extend_inl`: the frame of `[p, 1]` is the frame of `p`.
+* `TauCeti.OrthonormalFrameLift.toFrame_extend_inl`,
+  `TauCeti.OrthonormalFrameLift.frameAt_extend_inl` and
+  `TauCeti.OrthonormalFrameLift.frameFiber_extend_inl`: the frame of `[p, 1]` is the frame of `p`.
 * `TauCeti.OrthonormalFrameLift.toFrame_extend_mk`: the frame of `[p, h]` is the frame of `p`
   composed with `ρ' h`.
+* `TauCeti.OrthonormalFrameLift.fiberOrientation_extend`: if `ρ'` has positive determinants, the
+  extension induces the same orientation of every fibre.
 
 ## References
 
@@ -189,6 +194,26 @@ theorem frameAt_extend_inl {x : X} (p : s.P x) :
   have h := ((s.extend σ hσ hσρ hρ'n hρ'c).toFrame_mk (Extend.inl σ hσ p)).symm.trans
     ((s.toFrame_extend_inl σ hσ hσρ hρ'n hρ'c x p).trans (s.toFrame_mk p))
   exact OrthonormalFrameBundle.mk_eq_mk_iff.1 h
+
+/-- **The frame of `[p, 1]`** in the extension of a lift is the frame of `p`, as points of the
+orthonormal frame principal bundle. -/
+@[simp]
+theorem frameFiber_extend_inl {x : X} (p : s.P x) :
+    (s.extend σ hσ hσρ hρ'n hρ'c).frameFiber x (Extend.inl σ hσ p) = s.frameFiber x p :=
+  OrthonormalFrameBundle.Fiber.ext ((frame_frameFiber _ _).trans
+    ((s.frameAt_extend_inl σ hσ hσρ hρ'n hρ'c p).trans (frame_frameFiber s p).symm))
+
+/-- If `H` acts by transformations of positive determinant, **the extension of a lift induces the
+same orientation** of every fibre as the lift, since the frame of `[p, 1]` is the frame of `p`. -/
+theorem fiberOrientation_extend (hρ' : ∀ h, 0 < (LinearEquiv.det (ρ' h) : ℝ))
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
+    (s.extend σ hσ hσρ hρ'n hρ'c).fiberOrientation o x = s.fiberOrientation o x := by
+  obtain ⟨p⟩ := s.nonempty_P x
+  have hρ (g : G) : 0 < (LinearEquiv.det (ρ g) : ℝ) := by
+    rw [← hσρ]
+    exact hρ' (σ g)
+  rw [(s.extend σ hσ hσρ hρ'n hρ'c).fiberOrientation_eq_map_frameAt hρ' o (Extend.inl σ hσ p),
+    frameAt_extend_inl, s.fiberOrientation_eq_map_frameAt hρ o p]
 
 end Construction
 

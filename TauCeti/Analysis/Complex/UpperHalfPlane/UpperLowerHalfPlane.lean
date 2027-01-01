@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
+public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Topology.Connected.Pi
+import TauCeti.Topology.Connected.Sign
 
 /-!
 # The Möbius action of `GL(2, ℝ)` on `ℍ^± = ℂ ∖ ℝ`
@@ -40,6 +45,8 @@ so `GL(2, ℝ)^+` acts transitively on `ℍ` with stabilizer `ℝ^× SO(2) ∩ G
 * `TauCeti.UpperLowerHalfPlane.smul_I_eq_I_iff` and
   `TauCeti.UpperLowerHalfPlane.smul_I_eq_I_iff_exists_rotation`: the stabilizer of `i` is
   `ℝ^× SO(2)`.
+* `TauCeti.UpperLowerHalfPlane.mem_stabilizer_I_iff_exists_specialOrthogonalGroup`: the same with
+  Mathlib's group `Matrix.specialOrthogonalGroup (Fin 2) ℝ`.
 * `TauCeti.UpperLowerHalfPlane.sectionGL`: the continuous section `x + i y ↦ !![y, x; 0, 1]`.
 * `TauCeti.UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I`: on `ℍ` it is a section of the
   orbit map at `i` of `UpperHalfPlane.glAction`.
@@ -48,6 +55,10 @@ so `GL(2, ℝ)^+` acts transitively on `ℍ` with stabilizer `ℝ^× SO(2) ∩ G
 * `TauCeti.UpperLowerHalfPlane.exists_det_pos_smul_I_eq` and
   `TauCeti.UpperLowerHalfPlane.gl_smul_I_eq_I_iff_smul_I_eq_I_of_det_pos`: transitivity of
   `GL(2, ℝ)^+` on `ℍ` and its stabilizer of `i`.
+* `TauCeti.UpperLowerHalfPlane.connectedComponents_mk_eq_mk_iff`: the connected components of `ℍ^±`
+  are the two half-planes.
+* `TauCeti.UpperLowerHalfPlane.mem_stabilizer_connectedComponents_iff`: their stabilizer is
+  `GL(2, ℝ)^+`.
 -/
 
 public section
@@ -129,6 +140,12 @@ theorem continuous_smul_left (z : UpperLowerHalfPlane) :
     Continuous fun g : GL (Fin 2) ℝ ↦ g • z :=
   continuous_id.smul continuous_const
 
+/-- The change of coordinates `diag(1, -1)` acts by negation, exchanging the half-planes. -/
+@[simp]
+theorem coe_diagGL_one_neg_one_smul (z : UpperLowerHalfPlane) :
+    ((GeneralLinearGroup.diagonal ![(1 : ℝˣ), -1] • z : UpperLowerHalfPlane) : ℂ) = -(z : ℂ) := by
+  simp [coe_smul, num, denom, div_neg]
+
 /-- The point of `ℍ^±` given by a point of the upper half-plane. -/
 def ofUpperHalfPlane (τ : ℍ) : UpperLowerHalfPlane := mk τ τ.im_ne_zero
 
@@ -138,6 +155,20 @@ theorem coe_ofUpperHalfPlane (τ : ℍ) : ((ofUpperHalfPlane τ : UpperLowerHalf
 
 theorem ofUpperHalfPlane_injective : Function.Injective ofUpperHalfPlane :=
   fun _ _ h ↦ UpperHalfPlane.ext (congrArg coe h)
+
+/-- The inclusion `ℍ → ℍ^±` is continuous. -/
+@[fun_prop]
+theorem continuous_ofUpperHalfPlane : Continuous ofUpperHalfPlane :=
+  isEmbedding_coe.continuous_iff.2 (UpperHalfPlane.continuous_coe.congr fun τ ↦
+    (coe_ofUpperHalfPlane τ).symm)
+
+/-- The upper half-plane embeds as an open subset of the double half-plane. -/
+theorem isOpenEmbedding_ofUpperHalfPlane : Topology.IsOpenEmbedding ofUpperHalfPlane := by
+  have ho : Topology.IsOpenEmbedding ((↑) : UpperLowerHalfPlane → ℂ) :=
+    -- The double half-plane has the subtype topology on the complement of the real axis.
+    IsOpen.isOpenEmbedding_subtypeVal (isOpen_ne_fun Complex.continuous_im continuous_const)
+  apply Topology.IsOpenEmbedding.of_comp _ ho
+  simpa only [Function.comp_def, coe_ofUpperHalfPlane] using UpperHalfPlane.isOpenEmbedding_coe
 
 /-- For positive determinant the raw action agrees with `UpperHalfPlane.glAction` on `ℍ`. -/
 theorem ofUpperHalfPlane_smul_of_det_pos {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) (τ : ℍ) :
@@ -184,11 +215,23 @@ theorem fold_smul (g : GL (Fin 2) ℝ) (z : UpperLowerHalfPlane) : fold (g • z
 /-- The point `i` of `ℍ^±`. -/
 def I : UpperLowerHalfPlane := ofUpperHalfPlane UpperHalfPlane.I
 
+/-- The point `i` of `ℍ` is the point `i` of `ℍ^±`. -/
+@[simp]
+theorem ofUpperHalfPlane_I : ofUpperHalfPlane UpperHalfPlane.I = I := (rfl)
+
 @[simp]
 theorem coe_I : ((I : UpperLowerHalfPlane) : ℂ) = Complex.I := (rfl)
 
 @[simp]
 theorem fold_I : fold I = UpperHalfPlane.I := fold_ofUpperHalfPlane _
+
+/-- The determinant-one section of the upper half-plane also lifts its inclusion into
+the double half-plane through the raw orbit map. -/
+@[simp]
+theorem mapGL_toSL2R_smul_I (τ : ℍ) :
+    SpecialLinearGroup.mapGL ℝ τ.toSL2R • I = ofUpperHalfPlane τ := by
+  rw [← ofUpperHalfPlane_I, ← ofUpperHalfPlane_smul_of_det_pos (by simp),
+    SpecialLinearGroup.mapGL_smul, toSL2R_smul_I]
 
 /-- An element of `GL(2, ℝ)` fixes `i` in the raw action exactly when it has the form
 `!![a, b; -b, a]`. -/
@@ -222,6 +265,24 @@ theorem smul_I_eq_I_iff_exists_rotation (g : GL (Fin 2) ℝ) :
   · rintro ⟨r, -, θ, h⟩
     simp [h, SpecialLinearGroup.coe_rotation]
 
+/-- The stabilizer of `i` in the raw action is `ℝ^× SO(2)`, with `SO(2)` Mathlib's
+`Matrix.specialOrthogonalGroup (Fin 2) ℝ`. -/
+theorem mem_stabilizer_I_iff_exists_specialOrthogonalGroup {g : GL (Fin 2) ℝ} :
+    g ∈ MulAction.stabilizer (GL (Fin 2) ℝ) I ↔
+      ∃ r : ℝˣ, ∃ k ∈ specialOrthogonalGroup (Fin 2) ℝ,
+        (g : Matrix (Fin 2) (Fin 2) ℝ) = (r : ℝ) • k := by
+  rw [MulAction.mem_stabilizer_iff]
+  constructor
+  · intro h
+    obtain ⟨r, hr, θ, hg⟩ := (smul_I_eq_I_iff_exists_rotation g).1 h
+    refine ⟨Units.mk0 r hr, _, ?_, hg⟩
+    rw [mem_specialOrthogonalGroup_fin_two_iff]
+    simp [SpecialLinearGroup.coe_rotation]
+  · rintro ⟨r, k, hk, hg⟩
+    obtain ⟨h₁, h₂, -⟩ := mem_specialOrthogonalGroup_fin_two_iff.1 hk
+    rw [smul_I_eq_I_iff, hg]
+    simp [h₁, h₂]
+
 /-- The matrix `!![y, x; 0, 1]` attached to `z = x + i y` in `ℍ^±`. -/
 def sectionGL (z : UpperLowerHalfPlane) : GL (Fin 2) ℝ where
   val := !![(z : ℂ).im, (z : ℂ).re; 0, 1]
@@ -251,6 +312,11 @@ theorem coe_sectionGL_inv (z : UpperLowerHalfPlane) :
 theorem det_sectionGL (z : UpperLowerHalfPlane) : (sectionGL z).det.val = (z : ℂ).im := by
   simp [GeneralLinearGroup.val_det_apply, det_fin_two]
 
+/-- On the upper half-plane, the matrix `!![y, x; 0, 1]` has positive determinant `y`. -/
+theorem det_sectionGL_ofUpperHalfPlane_pos (τ : ℍ) :
+    0 < (sectionGL (ofUpperHalfPlane τ)).det.val := by
+  simpa [det_sectionGL] using τ.im_pos
+
 @[simp]
 theorem sectionGL_smul_I (z : UpperLowerHalfPlane) : sectionGL z • I = z := by
   ext
@@ -274,6 +340,48 @@ theorem continuous_sectionGL : Continuous sectionGL := by
 /-- The raw action of `GL(2, ℝ)` on `ℍ^±` is transitive. -/
 instance instIsPretransitive : MulAction.IsPretransitive (GL (Fin 2) ℝ) UpperLowerHalfPlane :=
   .of_orbit fun z ↦ ⟨sectionGL z, sectionGL_smul_I z⟩
+
+/-- **The connected components of `ℍ^±`** are the upper and the lower half-plane: two points lie in
+the same component exactly when their imaginary parts have the same sign. -/
+theorem connectedComponents_mk_eq_mk_iff {z w : UpperLowerHalfPlane} :
+    (z : ConnectedComponents UpperLowerHalfPlane) = w ↔
+      (0 < (z : ℂ).im ↔ 0 < (w : ℂ).im) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- The imaginary part has no zero, so its sign is constant on a component.
+    have him : Continuous fun z : UpperLowerHalfPlane ↦ (z : ℂ).im := by fun_prop
+    rw [← sign_eq_one_iff, ← sign_eq_one_iff,
+      isPreconnected_connectedComponent.sign_eq_of_continuousOn him.continuousOn
+        (fun z _ ↦ z.im_ne_zero) (ConnectedComponents.coe_eq_coe'.1 h) mem_connectedComponent]
+  · -- The two half-planes are convex. By definition `ℍ^±` is the subtype of `{z : ℂ | z.im ≠ 0}`.
+    rcases z.im_ne_zero.lt_or_gt with hz | hz
+    · have hw := (not_lt.1 (mt h.2 hz.not_gt)).lt_of_ne w.im_ne_zero
+      exact (convex_halfSpace_im_lt 0).isPreconnected.connectedComponents_mk_eq
+        (s := {z : ℂ | z.im ≠ 0}) (fun _ h ↦ h.ne) hz hw
+    · exact (convex_halfSpace_im_gt 0).isPreconnected.connectedComponents_mk_eq
+        (s := {z : ℂ | z.im ≠ 0}) (fun _ h ↦ h.ne') hz (h.1 hz)
+
+/-- The double half-plane has exactly two connected components. -/
+theorem natCard_connectedComponents : Nat.card (ConnectedComponents UpperLowerHalfPlane) = 2 := by
+  refine natCard_connectedComponents_eq_two_of_mem_connectedComponent_iff_mul_pos
+    (f := fun z : UpperLowerHalfPlane ↦ (z : ℂ).im) ?_ (a := I) (by simp)
+    (b := GeneralLinearGroup.diagonal ![(1 : ℝˣ), -1] • I) (by simp)
+  intro x y
+  rw [← ConnectedComponents.coe_eq_coe', connectedComponents_mk_eq_mk_iff, mul_pos_iff]
+  have hx := x.im_ne_zero.lt_or_gt
+  have hy := y.im_ne_zero.lt_or_gt
+  grind
+
+/-- The stabilizer in `GL(2, ℝ)` of a connected component of `ℍ^±` is the group of matrices of
+positive determinant. -/
+theorem mem_stabilizer_connectedComponents_iff {g : GL (Fin 2) ℝ}
+    {c : ConnectedComponents UpperLowerHalfPlane} :
+    g ∈ MulAction.stabilizer (GL (Fin 2) ℝ) c ↔ 0 < g.det.val := by
+  obtain ⟨z, rfl⟩ := ConnectedComponents.surjective_coe c
+  rw [MulAction.mem_stabilizer_iff, ConnectedComponents.smul_mk, connectedComponents_mk_eq_mk_iff,
+    im_smul_pos_iff, mul_pos_iff]
+  have hdet := g.det.ne_zero.lt_or_gt
+  have hz := z.im_ne_zero.lt_or_gt
+  grind
 
 /-- `GL(2, ℝ) ⧸ ℝ^× SO(2)` is homeomorphic to `ℍ^±` through `g ↦ g • i`. Here `ℝ^× SO(2)` is
 the stabilizer of `i` (`smul_I_eq_I_iff_exists_rotation`); the inverse is induced by the
@@ -312,17 +420,15 @@ theorem quotientStabilizerHomeomorph_symm_apply (z : UpperLowerHalfPlane) :
 orbit map `g ↦ g • i` of `UpperHalfPlane.glAction`, its determinant `y` being positive. -/
 theorem sectionGL_ofUpperHalfPlane_smul_I (τ : ℍ) :
     sectionGL (ofUpperHalfPlane τ) • UpperHalfPlane.I = τ := by
-  have hpos : 0 < (sectionGL (ofUpperHalfPlane τ)).det.val := by
-    simpa [det_sectionGL] using τ.im_pos
   refine ofUpperHalfPlane_injective ?_
-  rw [ofUpperHalfPlane_smul_of_det_pos hpos]
+  rw [ofUpperHalfPlane_smul_of_det_pos (det_sectionGL_ofUpperHalfPlane_pos τ)]
   exact sectionGL_smul_I _
 
 /-- `GL(2, ℝ)^+` acts transitively on the upper half-plane: the section `x + i y ↦
 !![y, x; 0, 1]` has positive determinant on `ℍ`. -/
 theorem exists_det_pos_smul_I_eq (τ : ℍ) :
     ∃ g : GL (Fin 2) ℝ, 0 < g.det.val ∧ g • UpperHalfPlane.I = τ :=
-  ⟨_, by simpa [det_sectionGL] using τ.im_pos, sectionGL_ofUpperHalfPlane_smul_I τ⟩
+  ⟨_, det_sectionGL_ofUpperHalfPlane_pos τ, sectionGL_ofUpperHalfPlane_smul_I τ⟩
 
 /-- The stabilizer of `i` in `GL(2, ℝ)^+` for `UpperHalfPlane.glAction` is the positive
 determinant part of the raw stabilizer `ℝ^× SO(2)`. -/
@@ -330,6 +436,91 @@ theorem gl_smul_I_eq_I_iff_smul_I_eq_I_of_det_pos {g : GL (Fin 2) ℝ} (hg : 0 <
     g • UpperHalfPlane.I = UpperHalfPlane.I ↔ g • I = I := by
   rw [I, ← ofUpperHalfPlane_smul_of_det_pos hg]
   exact ofUpperHalfPlane_injective.eq_iff.symm
+
+/-! ## Products of double half-planes -/
+
+section Pi
+
+open Set Topology
+
+variable {ι : Type*}
+
+local notation "C" => GeneralLinearGroup.diagonal ![(1 : ℝˣ), -1]
+
+/-- The full orbit map is a quotient map onto the product of double half-planes.
+In particular every sign pattern occurs. -/
+theorem isQuotientMap_pi_smul_const_I :
+    IsQuotientMap (fun g : ι → GL (Fin 2) ℝ ↦ g • (fun _ : ι ↦ I)) := by
+  refine IsQuotientMap.of_inverse (Continuous.piMap fun _ : ι ↦ continuous_sectionGL)
+    (Continuous.piMap fun _ : ι ↦ continuous_smul_left I) ?_
+  intro z
+  funext i
+  simp only [Pi.smul_apply', Pi.map_apply, sectionGL_smul_I]
+
+/-- The product of double half-planes has one component for each sign pattern. -/
+theorem natCard_connectedComponents_pi [Finite ι] :
+    Nat.card (ConnectedComponents (ι → UpperLowerHalfPlane)) = 2 ^ Nat.card ι := by
+  rw [Nat.card_congr ConnectedComponents.piEquiv, Nat.card_fun,
+    UpperLowerHalfPlane.natCard_connectedComponents]
+
+/-- Two tuples lie in the same component exactly when the signs of their imaginary parts
+agree in each coordinate. -/
+theorem mem_connectedComponent_pi_iff {x y : ι → UpperLowerHalfPlane} :
+    x ∈ connectedComponent y ↔ ∀ i, (0 < (x i : ℂ).im ↔ 0 < (y i : ℂ).im) := by
+  simp only [← ConnectedComponents.coe_eq_coe', ConnectedComponents.pi_coe_eq_coe_iff,
+    connectedComponents_mk_eq_mk_iff]
+
+/-- The positive component is the product of upper half-planes. -/
+@[simp]
+theorem mem_connectedComponent_const_I_iff {z : ι → UpperLowerHalfPlane} :
+    z ∈ connectedComponent (fun _ ↦ I) ↔ ∀ i, 0 < (z i : ℂ).im := by
+  simp [mem_connectedComponent_pi_iff]
+
+/-- Simultaneously changing coordinates by `diag(1, -1)` selects the all-lower component. -/
+@[simp]
+theorem mem_connectedComponent_const_diagGL_smul_I_iff {z : ι → UpperLowerHalfPlane} :
+    z ∈ connectedComponent (fun _ ↦ C • I) ↔ ∀ i, (z i : ℂ).im < 0 := by
+  rw [mem_connectedComponent_pi_iff]
+  refine forall_congr' fun i ↦ ?_
+  have h : ¬0 < ((C • I : UpperLowerHalfPlane) : ℂ).im := by simp [not_lt_of_ge zero_le_one]
+  rw [iff_false_intro h, iff_false, not_lt]
+  exact ⟨fun h ↦ h.lt_of_ne (z i).im_ne_zero, le_of_lt⟩
+
+/-- Inclusion of the product of upper half-planes parametrizes the positive component. -/
+theorem range_piMap_ofUpperHalfPlane :
+    range (Pi.map fun _ : ι ↦ ofUpperHalfPlane) = connectedComponent (fun _ ↦ I) := by
+  ext z
+  rw [mem_connectedComponent_const_I_iff]
+  constructor
+  · rintro ⟨τ, rfl⟩ i
+    simpa using (τ i).im_pos
+  · intro hz
+    exact ⟨fun i ↦ ⟨z i, hz i⟩, funext fun i ↦ UpperLowerHalfPlane.ext (by simp)⟩
+
+/-- Negating all coordinates parametrizes the all-lower component. -/
+theorem range_piMap_diagGL_smul_ofUpperHalfPlane :
+    range (Pi.map fun _ : ι ↦ fun τ : ℍ ↦ C • ofUpperHalfPlane τ) =
+      connectedComponent (fun _ ↦ C • I) := by
+  let e := Homeomorph.piCongrRight fun _ : ι ↦ Homeomorph.smul
+    (α := UpperLowerHalfPlane) C
+  have he (z : ι → UpperLowerHalfPlane) : e z = fun i ↦ C • z i := by
+    funext i
+    simp only [e, Homeomorph.piCongrRight_apply, Homeomorph.smul_apply]
+  have hcomp : Pi.map (fun _ : ι ↦ fun τ : ℍ ↦ C • ofUpperHalfPlane τ) =
+      e ∘ Pi.map (fun _ ↦ ofUpperHalfPlane) := by
+    funext τ i
+    simp only [Function.comp_apply, he, Pi.map_apply]
+  rw [hcomp, range_comp, range_piMap_ofUpperHalfPlane, e.image_connectedComponent, he]
+
+/-- For a nonempty index type the all-upper and all-lower components are disjoint. -/
+theorem disjoint_connectedComponent_const_I_diagGL_smul_I [Nonempty ι] :
+    Disjoint (connectedComponent (fun _ : ι ↦ I)) (connectedComponent (fun _ ↦ C • I)) := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  apply connectedComponent_disjoint
+  rw [Ne, connectedComponent_eq_iff_mem, mem_connectedComponent_const_diagGL_smul_I_iff]
+  exact fun h ↦ (not_lt_of_ge zero_le_one) (by simpa using h i)
+
+end Pi
 
 end UpperLowerHalfPlane
 

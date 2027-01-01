@@ -356,6 +356,13 @@ theorem coe_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) (g : infiniteAdel
       ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map (Φ.infiniteAdeleToComplex w) :=
   infiniteAdelicUnitaryGroup.coe_projAlong _ _ g
 
+/-- The determinant of `Φ.unitaryAt w s g` is that of `g` read through `Φ_w`. -/
+theorem val_det_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) (g : infiniteAdelicUnitaryGroup E s) :
+    (GeneralLinearGroup.det (Φ.unitaryAt w s g : GL ι ℂ) : ℂ) =
+      Φ.infiniteAdeleToComplex w (GeneralLinearGroup.det (g : GL ι (InfiniteAdeleRing E))) := by
+  simp only [GeneralLinearGroup.val_det_apply, coe_unitaryAt, RingHom.map_det,
+    RingHom.mapMatrix_apply]
+
 /-- The component `G_∞(s) → U(diag s)(ℂ)` at `w` read through `Φ_w` is continuous. -/
 @[fun_prop]
 theorem continuous_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) :

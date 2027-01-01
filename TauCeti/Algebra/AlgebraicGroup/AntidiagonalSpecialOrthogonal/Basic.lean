@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.DetKernel.Basic
 
 /-!
 # The special orthogonal group of the antidiagonal form
@@ -539,34 +540,16 @@ section BaseChange
 
 variable (K : Type max u v) [CommRing K] [Algebra R K]
 
-/-- The defining ideal is the span of the form relations and the determinant-one relation. -/
-private theorem definingHopfIdeal_toIdeal_eq_span_union (S : Type*) [CommRing S] :
-    (definingHopfIdeal S l).toIdeal =
-      Ideal.span (ConstantForm.relationSet S l (formMatrix S l) ∪
-        {(GeneralLinear.determinantGroupLike S l :
-          GeneralLinear.coordinateHopfAlgebra S l) - 1}) := by
-  rw [definingHopfIdeal_toIdeal, Ideal.span_union]
-
 /-- The general-linear base-change isomorphism carries the base-changed defining Hopf ideal of
 `SO_l^J` onto the defining Hopf ideal over the new base. -/
 theorem map_baseChangeHopfIdeal_definingHopfIdeal :
     (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (definingHopfIdeal R l)).map
         (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K l).hom.hom =
       definingHopfIdeal K l := by
-  refine CommHopfAlgCat.map_baseChangeHopfIdeal_of_toIdeal_eq_span
-    (definingHopfIdeal R l) (definingHopfIdeal K l)
-    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K l)
-    (definingHopfIdeal_toIdeal_eq_span_union l R)
-    (definingHopfIdeal_toIdeal_eq_span_union l K) ?_
-  rw [Set.image_union, ConstantForm.image_relationSet_baseChange
-    (map_formMatrix R l _ (map_zero _) (map_one _))]
-  congr 1
-  · have hdet :=
-      GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_determinantGroupLike R K l
-    simp only [Set.image_singleton, TensorProduct.tmul_sub,
-      ← Algebra.TensorProduct.one_def, map_sub, map_one]
-    congr 1
-    exact congrArg (fun x ↦ x - 1) hdet
+  rw [definingHopfIdeal_def, definingHopfIdeal_def, ← ConstantForm.detKernelHopfIdeal_def,
+    ← ConstantForm.detKernelHopfIdeal_def]
+  exact ConstantForm.map_baseChangeHopfIdeal_detKernelHopfIdeal
+    (map_formMatrix R l (algebraMap R K) (map_zero _) (map_one _))
 
 /-- **Base change of `SO_l^J`**: scalar extension of its coordinate Hopf algebra along `R → K` is
 canonically the coordinate Hopf algebra of `SO_l^J` over `K`. -/

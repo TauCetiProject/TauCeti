@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
 # Bounds for real-linear maps out of the complex line
@@ -23,16 +24,15 @@ continuous family `x ↦ re ⬝ P x + im ⬝ Q x` are continuous
 one is determined by its value at `1`: it is `w ↦ conj w • L 1`, the image of `L 1` under
 `ContinuousLinearMap.antilinearOfOneL`
 (`ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear`).
-For a real bilinear map `B` on `ℂ` with `B 1 I = B I 1`, the trace `B a a + B (I a) (I a)` over the
-orthogonal pair `a, I a` is `‖a‖²` times the trace over `1, I`
-(`ContinuousLinearMap.apply_add_apply_I_mul_eq_norm_sq_smul`).
 
 Multiplication by `c : ℂ` is a similarity of ratio `‖c‖`, so precomposing a real-linear map with
 it multiplies the operator norm by `‖c‖`
 (`ContinuousLinearMap.norm_comp_restrictScalars_smulRight_one`). Conversely, if `L I = A (L 1)`
 for an endomorphism `A` with `A² = -1` and `‖A‖ ≤ M`, then `L` is complex linear for `A`, and its
 value at any `a` controls its value at `1`: `‖a‖ * ‖L 1‖ ≤ (1 + M) * ‖L a‖`
-(`ContinuousLinearMap.norm_mul_norm_apply_one_le_of_apply_I_eq`).
+(`ContinuousLinearMap.norm_mul_norm_apply_one_le_of_apply_I_eq`). When `A` is
+multiplication by `I` on a complex vector space, `L` is conformal: `‖L z‖ = ‖z‖ * ‖L 1‖`
+(`ContinuousLinearMap.norm_apply_eq_mul_norm_apply_one_of_apply_I_eq`).
 
 A combination `a • reCLM ± b • imCLM` of the real and imaginary parts has operator norm at most
 `|a| + |b|` (`Complex.norm_smul_reCLM_add_smul_imCLM_le`,
@@ -129,22 +129,6 @@ theorem _root_.Continuous.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smul
   ⟨((apply ℝ V (1 : ℂ)).continuous.comp hD).congr fun x ↦ by simp [h x],
     ((apply ℝ V Complex.I).continuous.comp hD).congr fun x ↦ by simp [h x]⟩
 
-/-- For a real bilinear map `B` on `ℂ` with `B 1 I = B I 1`, the trace over the orthogonal pair
-`a, I a` is `‖a‖²` times the trace over `1, I`. -/
-theorem apply_add_apply_I_mul_eq_norm_sq_smul {V : Type*} [SeminormedAddCommGroup V]
-    [NormedSpace ℝ V] (B : ℂ →L[ℝ] ℂ →L[ℝ] V) (hB : B 1 Complex.I = B Complex.I 1) (a : ℂ) :
-    B a a + B (Complex.I * a) (Complex.I * a) = ‖a‖ ^ 2 • (B 1 1 + B Complex.I Complex.I) := by
-  obtain ⟨p, q, rfl⟩ : ∃ p q : ℝ, a = p • (1 : ℂ) + q • Complex.I :=
-    ⟨a.re, a.im, by simp⟩
-  have hIa : Complex.I * (p • (1 : ℂ) + q • Complex.I) = (-q) • (1 : ℂ) + p • Complex.I := by
-    simp [Complex.ext_iff]
-  have hn : ‖p • (1 : ℂ) + q • Complex.I‖ ^ 2 = p ^ 2 + q ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    simp [sq]
-  rw [hIa, hn]
-  simp only [map_add, map_smul, add_apply, smul_apply, hB]
-  module
-
 /-- Precomposing a real-linear map out of the complex plane with multiplication by `c`, a
 similarity of ratio `‖c‖`, multiplies its operator norm by `‖c‖`. -/
 theorem norm_comp_restrictScalars_smulRight_one {V : Type*} [SeminormedAddCommGroup V]
@@ -184,6 +168,14 @@ theorem norm_mul_norm_apply_one_le_of_apply_I_eq {V : Type*} [SeminormedAddCommG
     smul_eq_mul, inv_mul_cancel₀ ha, one_mul, norm_inv] at h
   calc ‖a‖ * ‖L 1‖ ≤ ‖a‖ * ((1 + M) * ‖L a‖ * ‖a‖⁻¹) := by gcongr
     _ = (1 + M) * ‖L a‖ := by field_simp
+
+/-- **A real-linear map out of `ℂ` with `L I = I • L 1` is conformal**: it scales norms by
+`‖L 1‖`. -/
+theorem norm_apply_eq_mul_norm_apply_one_of_apply_I_eq {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedSpace ℂ V] [LinearMap.CompatibleSMul ℂ V ℝ ℂ] {L : ℂ →L[ℝ] V}
+    (hL : L Complex.I = Complex.I • L 1) (z : ℂ) : ‖L z‖ = ‖z‖ * ‖L 1‖ := by
+  obtain ⟨L', rfl⟩ := L.exists_restrictScalars_eq_iff_apply_I_eq.2 hL
+  simpa [norm_smul] using congr(‖$(L'.map_smul z 1)‖)
 
 end ContinuousLinearMap
 

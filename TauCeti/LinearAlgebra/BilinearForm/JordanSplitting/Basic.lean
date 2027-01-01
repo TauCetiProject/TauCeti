@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Nakayama
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.SesquilinearForm.TorsionFree
@@ -149,6 +150,12 @@ structure IsJordanSplitting (B : BilinForm R M) (π : R) (N : ℕ → Submodule 
   /-- The `i`-th constituent is `π ^ i`-modular. -/
   isModular : ∀ i, (B.restrict (N i)).IsModular (π ^ i)
 
+/-- The same splitting works for the transposed form. -/
+theorem IsJordanSplitting.flip {π : R} {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) :
+    B.flip.IsJordanSplitting π N :=
+  ⟨h.isInternal, fun i j hij x hx y hy ↦ h.apply_eq_zero j i hij.symm y hy x hx,
+    fun i ↦ by rw [← flip_restrict]; exact (h.isModular i).flip⟩
+
 /-- A Jordan splitting is transported by a linear equivalence, mapping every constituent. -/
 theorem IsJordanSplitting.congr {M' : Type*} [AddCommMonoid M'] [Module R M'] {π : R}
     {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) (e : M ≃ₗ[R] M') :
@@ -185,11 +192,8 @@ theorem IsJordanSplitting.map_isometryEquiv {M' : Type*} [AddCommMonoid M'] [Mod
     {B' : BilinForm R M'} {π : R} {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N)
     (e : B.IsometryEquiv B') :
     B'.IsJordanSplitting π (fun i ↦ (N i).map e.toLinearEquiv.toLinearMap) := by
-  have he : LinearMap.BilinForm.congr e.toLinearEquiv B = B' := LinearMap.ext₂ fun x y ↦ by
-    obtain ⟨x, rfl⟩ := e.toLinearEquiv.surjective x
-    obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective y
-    rw [congr_apply, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
-    exact (e.map_app y x).symm
+  have he : LinearMap.BilinForm.congr e.toLinearEquiv B = B' :=
+    congr_eq_iff.2 fun x y ↦ e.map_app y x
   have h' := h.congr e.toLinearEquiv
   rwa [he] at h'
 
@@ -442,6 +446,37 @@ section Uniqueness
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M} {π : R}
   {N : ℕ → Submodule R M}
 
+/-- A vector of the `π ^ m`-modular constituent `N m` of a Jordan splitting which pairs into
+`π ^ (m + e) R` with the whole constituent is `π ^ e` times a vector of it. -/
+theorem IsJordanSplitting.exists_eq_smul_of_forall_dvd
+    (h : B.IsJordanSplitting π N) (hπ : π ∈ nonZeroDivisors R) {m e : ℕ} {u : M} (hu : u ∈ N m)
+    (hdvd : ∀ z ∈ N m, π ^ (m + e) ∣ B u z) : ∃ w : N m, u = π ^ e • (w : M) := by
+  obtain ⟨w, hw⟩ := (h.isModular m).exists_eq_smul_of_forall_dvd (pow_mem hπ m)
+    (pow_mem hπ e) (x := ⟨u, hu⟩) fun z ↦ by
+      rw [← pow_add, restrict_apply, domRestrict_apply]
+      exact hdvd z z.property
+  exact ⟨w, by simpa using congrArg Subtype.val hw⟩
+
+open scoped Pointwise
+
+/-- A vector pairing into `π ^ j R` has its component of index `i` divisible by
+`π ^ (j - i)` in that constituent. -/
+theorem IsJordanSplitting.mem_iSup_smul_of_forall_dvd (h : B.IsJordanSplitting π N)
+    (hπ : π ∈ nonZeroDivisors R) {j : ℕ} {x : M} (hx : ∀ y, π ^ j ∣ B x y) :
+    x ∈ ⨆ i, π ^ (j - i) • N i := by
+  classical
+  obtain ⟨f, rfl⟩ := (Submodule.mem_iSup_iff_exists_dfinsupp' N x).mp
+    (h.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top)
+  refine Submodule.dfinsuppSum_mem _ _ _ fun i _ ↦ le_iSup (fun k ↦ π ^ (j - k) • N k) i ?_
+  by_cases hi : j ≤ i
+  · simp [Nat.sub_eq_zero_of_le hi]
+  obtain ⟨z, hz⟩ := h.exists_eq_smul_of_forall_dvd hπ (f i).property (e := j - i) fun y hy ↦ by
+    rw [Nat.add_sub_cancel' (by omega : i ≤ j)]
+    have hy' := hx (⟨y, hy⟩ : N i)
+    rwa [h.apply_dfinsuppSum] at hy'
+  rw [hz]
+  exact Submodule.smul_mem_pointwise_smul _ _ _ z.property
+
 /-- **A vector pairing into `π ^ j R` lies in the constituents of index at least `j`, modulo `π`.**
 If `π` is a non-zero-divisor and every value `B x y` is divisible by `π ^ j`, then `x` is the sum
 of a vector of the constituents of index at least `j` of a Jordan splitting and a vector of `π M`.
@@ -449,22 +484,17 @@ of a vector of the constituents of index at least `j` of a Jordan splitting and 
 theorem IsJordanSplitting.mem_biSup_sup_smul_top (h : B.IsJordanSplitting π N)
     (hπ : π ∈ nonZeroDivisors R) {j : ℕ} {x : M} (hx : ∀ y, π ^ j ∣ B x y) :
     x ∈ (⨆ i ∈ Set.Ici j, N i) ⊔ Ideal.span {π} • ⊤ := by
-  classical
-  obtain ⟨f, rfl⟩ := (Submodule.mem_iSup_iff_exists_dfinsupp' N x).mp
-    (h.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top)
-  refine Submodule.dfinsuppSum_mem _ _ _ fun i _ ↦ ?_
+  suffices (⨆ i, π ^ (j - i) • N i) ≤ (⨆ i ∈ Set.Ici j, N i) ⊔ Ideal.span {π} • ⊤ from
+    this (h.mem_iSup_smul_of_forall_dvd hπ hx)
+  refine iSup_le fun i ↦ ?_
   by_cases hi : j ≤ i
-  · exact Submodule.mem_sup_left
-      (le_iSup₂ (f := fun i (_ : i ∈ Set.Ici j) ↦ N i) i (Set.mem_Ici.mpr hi) (f i).property)
-  refine Submodule.mem_sup_right ?_
-  -- The components of index `i < j` are divisible by `π`: against `N i`, the vector pairs as its
-  -- `i`-th component does, so these values are divisible by `π ^ (i + 1)`.
-  obtain ⟨z, hz⟩ :=
-    (h.isModular i).exists_eq_smul_of_forall_dvd (pow_mem hπ i) hπ (x := f i) fun y ↦ by
-      rw [← pow_succ, restrict_apply, domRestrict_apply, ← h.apply_dfinsuppSum f i y]
-      exact (pow_dvd_pow π (by omega)).trans (hx y)
-  rw [hz, Submodule.coe_smul]
-  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self π) Submodule.mem_top
+  · rw [Nat.sub_eq_zero_of_le hi, pow_zero, one_smul]
+    exact le_sup_of_le_left (le_iSup₂ (f := fun i (_ : i ∈ Set.Ici j) ↦ N i) i hi)
+  refine le_sup_of_le_right ?_
+  intro z hz
+  obtain ⟨w, _, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists ..).mp hz
+  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton.mpr (dvd_pow_self π (by omega)))
+    Submodule.mem_top
 
 /-- The constituents of index at least `j` of a Jordan splitting have rank at most that of the
 constituents of index at least `j` of any other Jordan splitting. By Nakayama's lemma, the second
@@ -590,7 +620,7 @@ theorem IsJordanSplitting.degree_ranks_eq_finrank [IsLocalRing R] [Module.Flat R
     [Module.Finite R M] (h : B.IsJordanSplitting π N) : h.ranks.degree = finrank R M := by
   classical
   have := h.free; have := h.finite
-  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal h.isInternal h.hasFiniteSupport,
+  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal h.isInternal,
     finsum_eq_sum_of_support_subset _ (s := h.ranks.support) fun i hi ↦ by simpa using hi,
     Finsupp.degree_apply]
   simp only [ranks_apply]
@@ -624,17 +654,6 @@ private theorem IsJordanSplitting.apply_eq_zero_of_mem_of_mem_biSup
   have hdisj : Disjoint ({k} : Set ℕ) s := Set.disjoint_singleton_left.mpr hk
   exact ⟨B.apply_eq_zero_of_mem_biSup h.apply_eq_zero hdisj (by simpa using hu) hv,
     B.apply_eq_zero_of_mem_biSup h.apply_eq_zero hdisj.symm hv (by simpa using hu)⟩
-
-/-- A vector of the `π ^ m`-modular constituent `N m` of a Jordan splitting which pairs into
-`π ^ (m + e) R` with the whole constituent is `π ^ e` times a vector of it. -/
-private theorem IsJordanSplitting.exists_eq_smul_of_forall_dvd
-    (h : B.IsJordanSplitting π N) (hπ : π ∈ nonZeroDivisors R) {m e : ℕ} {u : M} (hu : u ∈ N m)
-    (hdvd : ∀ z ∈ N m, π ^ (m + e) ∣ B u z) : ∃ w : N m, u = π ^ e • (w : M) := by
-  obtain ⟨w, hw⟩ := (h.isModular m).exists_eq_smul_of_forall_dvd (pow_mem hπ m)
-    (pow_mem hπ e) (x := ⟨u, hu⟩) fun z ↦ by
-      rw [← pow_add, restrict_apply, domRestrict_apply]
-      exact hdvd z z.property
-  exact ⟨w, by simpa using congrArg Subtype.val hw⟩
 
 /-- Vectors of the constituents of index below `m` of a Jordan splitting which pair into `π ^ j R`
 with these constituents pair with each other into `π ^ (2 * j + 1 - m) R`: for `m ≤ j` since their

@@ -29,7 +29,9 @@ the form here holds over every ring. At the indicator vector of a vertex set `S`
 form counts the edges from `S` to its complement. At an entrywise product `a ψ` over a commutative
 ring the Laplacian form is `∑_v a_v² ψ_v (L ψ)_v + ∑_{xy ∈ E} (a_x - a_y)² ψ_x ψ_y`; for an
 eigenvector `ψ` the second sum is the deviation of the form from the eigenvalue, the remainder
-in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadler.
+whose vanishing gives the equality case in the proof of the weak nodal domain theorem of Davies,
+Gladwell, Leydold and Stadler. For a general symmetric matrix the corresponding identity is
+`Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul`.
 
 ## Main results
 
@@ -58,8 +60,10 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.1.
-* E. B. Davies, J. Leydold and P. F. Stadler, *Discrete nodal domain theorems*, Linear Algebra
-  Appl. 336 (2001), 51–60, Lemma 1 (the form at a product).
+* E. B. Davies, G. M. L. Gladwell, J. Leydold and P. F. Stadler, *Discrete nodal domain
+  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Lemma 1 (the form at a product), numbered as
+  in the preprint of Davies, Leydold and Stadler,
+  [arXiv:math/0009120v1](https://arxiv.org/abs/math/0009120v1).
 -/
 
 public section

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 public import TauCeti.RingTheory.Derivation.LogDeriv
@@ -41,7 +41,8 @@ the space of opers, and opers have no automorphisms. Explicitly, the gauge trans
 `ψ = 1` and `c = -a` this is `q = b + a² + a'`.
 
 The scalar differential operators of opers, and the existence and uniqueness of the canonical form
-which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar`.
+which follow from them, are in
+`TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar.Basic`.
 
 ## Main definitions
 
@@ -53,6 +54,8 @@ which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneral
 
 * `Derivation.matrixGauge_GL2Borel_mk`: the entries of the gauge transform of a `2 × 2` matrix by an
   upper triangular one.
+* `TauCeti.ProjectiveGeneralLinear.not_isOper_zero`: for `n ≥ 2` the trivial connection is not an
+  oper.
 * `TauCeti.ProjectiveGeneralLinear.IsOper.exists_pointGauge_eq_tangentOfMatrix`: if `n` is
   invertible, every `PGLₙ`-oper is given, up to an upper triangular gauge transformation, by a
   matrix of trace zero with ones on the subdiagonal.
@@ -63,7 +66,9 @@ which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneral
 * `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff`: the
   gauge transformations to canonical form.
 * `TauCeti.ProjectiveGeneralLinear.exists_isOper_pointGauge`: over a differential field with a
-  nonzero derivation every `PGL₂`-connection is gauge equivalent to an oper.
+  nonzero derivation every `PGL₂`-connection is gauge equivalent to an oper. For `PGLₙ`, in
+  characteristic zero, this is
+  `TauCeti.ProjectiveGeneralLinear.exists_isOper_pointGauge_pointOfMatrix`.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff`: if `2` is not a zero divisor,
   opers in canonical form have no automorphisms and are pairwise not isomorphic. The isomorphisms
   over any `B` are in `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff_exists`.
@@ -200,6 +205,14 @@ theorem isOper_tangentOfMatrix_two_iff {A : Matrix (Fin 2) (Fin 2) B} :
   rw [isOper_tangentOfMatrix_iff, Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit (A i j)),
     Fin.forall_fin_one, Fin.succ_zero_eq_one, Fin.castSucc_zero]
   exact and_iff_right (isUpperHessenberg_fin_iff.2 fun i j hij ↦ by omega)
+
+/-- For `n ≥ 2` the trivial connection on the trivial `PGLₙ`-torsor is not an oper. -/
+theorem not_isOper_zero [Nontrivial B] {m : ℕ} (hm : m ≠ 0) :
+    ¬ IsOper (0 : Derivation R (coordinateHopfAlgebra (m + 1) R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra (m + 1) R) B)) := by
+  rw [← map_zero (tangentOfMatrix (R := R) (B := B) (m + 1)), isOper_tangentOfMatrix_iff,
+    Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit ((0 : Matrix _ _ B) i j))]
+  exact fun h ↦ not_isUnit_zero (h.2 ⟨0, Nat.pos_of_ne_zero hm⟩)
 
 @[simp]
 theorem isOper_operTangent (q : B) : IsOper (operTangent R q) := by
@@ -465,15 +478,9 @@ theorem exists_pointGauge_smul_map_eq_operTangent {R' C : Type*} [CommRing R'] [
     Matrix.GeneralLinearGroup.map σ g, mul_mem (GL2Borel.mk_mem _ _ _) ?_, ?_⟩
   · rw [GL2Borel.mem_iff] at hg ⊢
     simp [hg]
-  rw [map_mul, Derivation.pointGauge_mul, pointGauge_pointOfMatrix_tangentOfMatrix,
-    D.matrixGauge_smul_map D' hσ, ← pointGauge_smul_operMatrix]
-  congr 1
-  rw [pointGauge_pointOfMatrix_tangentOfMatrix, operTangent_def, tangentOfMatrix_eq_iff] at h
-  obtain ⟨c, hc⟩ := h
-  rw [tangentOfMatrix_eq_iff, hc]
-  refine ⟨v * σ c, ?_⟩
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [scalar_apply]
+  rw [operTangent_def] at h
+  rw [map_mul, Derivation.pointGauge_mul, pointGauge_pointOfMatrix_smul_map 2 D D' hσ h,
+    map_operMatrix, pointGauge_smul_operMatrix]
 
 end Gauge
 

@@ -89,11 +89,11 @@ section Free
 
 variable {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
   {H₁ : Type*} [TopologicalSpace H₁] {I₁ : ModelWithCorners ℝ E₁ H₁} [I₁.Boundaryless]
-  {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace H₁ M₁] [IsManifold I₁ ∞ M₁] [T2Space M₁]
+  {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace H₁ M₁] [IsManifold I₁ ∞ M₁]
   [MulAction G M₁] [ContMDiffSMul I I₁ ∞ G M₁]
   {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
   {H₂ : Type*} [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂} [I₂.Boundaryless]
-  {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] [T2Space M₂]
+  {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
   [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
   {σ₁ : SmoothTwoForm I₁ M₁} {μ₁ : M₁ → Module.Dual ℝ (GroupLieAlgebra I G)}
   {σ₂ : SmoothTwoForm I₂ M₂} {μ₂ : M₂ → Module.Dual ℝ (GroupLieAlgebra I G)}
@@ -104,7 +104,7 @@ section AngleMaps
 
 variable {U : Set (StrongDual ℝ E)} {s₁ : StrongDual ℝ E → M₁} {s₂ : StrongDual ℝ E → M₂}
 
-omit [I₁.Boundaryless] [T2Space M₁] [I₂.Boundaryless] [T2Space M₂] in
+omit [I₁.Boundaryless] [I₂.Boundaryless] in
 /-- **Comparing two angle maps.** Let `s₁` and `s₂` be smooth isotropic sections of the moment
 maps `μ₁` and `μ₂` over the same open set `U ⊆ 𝔤*`, through points with trivial stabilizers, on
 manifolds of dimension `2 dim G`. Then there is a partial diffeomorphism `Φ` from the open set
@@ -155,7 +155,7 @@ theorem exists_partialDiffeomorph_comp_torusAngleMap_eq [Nonempty M₁]
     hΦloc.partialDiffeomorphOfInjOn_source hW hΦinj, fun p hp ↦
       (congrFun (hΦloc.coe_partialDiffeomorphOfInjOn hW hΦinj) _).trans (hΦΨ hp)⟩
 
-omit [I₁.Boundaryless] [T2Space M₁] [I₂.Boundaryless] [T2Space M₂] in
+omit [I₁.Boundaryless] [I₂.Boundaryless] in
 /-- **Comparing two angle maps, symplectically.** If `Φ ∘ Ψ₁ = Ψ₂` on `𝔤 × U` for the angle maps of
 two smooth isotropic sections over `U`, then `Φ` pulls `σ₂` back to `σ₁` at every point
 `Ψ₁(X, c)` of its source: in angle coordinates both forms are the canonical form
@@ -205,7 +205,7 @@ theorem eval₂_mfderiv_of_comp_torusAngleMap_eq
   rw [hL₂ c hc] at e₂
   exact e₂.trans e₁.symm
 
-omit [TopologicalSpace M₁] [T2Space M₁] [TopologicalSpace M₂] [T2Space M₂] in
+omit [TopologicalSpace M₁] [TopologicalSpace M₂] in
 /-- **The comparison of two angle maps is equivariant.** If `Φ ∘ Ψ₁ = Ψ₂` on `𝔤 × U` for the angle
 maps of two maps `s₁`, `s₂` over `U`, and `G` is connected, then the set `Ψ₁(𝔤 × U)` is
 `G`-invariant and `Φ (g • y) = g • Φ y` on it: every `g` is an exponential `exp Z`, which

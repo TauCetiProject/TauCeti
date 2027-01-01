@@ -158,6 +158,17 @@ lemma mapA_mk (p : R[X]) :
     W.mapA S (AdjoinRoot.mk W.f p) = AdjoinRoot.mk (W⁄S).toAffine.f (p.map (algebraMap R S)) :=
   AdjoinRoot.map_mk _ _
 
+/-- Base change of the cubic quotient algebra acts on scalars as `algebraMap R S`. -/
+@[simp]
+lemma mapA_of (r : R) :
+    W.mapA S (AdjoinRoot.of W.f r) = AdjoinRoot.of (W⁄S).toAffine.f (algebraMap R S r) :=
+  AdjoinRoot.map_of _ _ _ _ _
+
+/-- Base change of the cubic quotient algebra sends the root `T` of `f` to the root `T`. -/
+@[simp]
+lemma mapA_root : W.mapA S (AdjoinRoot.root W.f) = AdjoinRoot.root (W⁄S).toAffine.f :=
+  AdjoinRoot.map_root _ _ _ _
+
 /-- Base change of the cubic quotient algebra along an isomorphism of commutative rings is
 bijective. -/
 lemma bijective_mapA_of_bijective_algebraMap (h : Function.Bijective (algebraMap R S)) :

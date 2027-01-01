@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.Algebra.BigOperators.Group.Finset.Attach
 
@@ -37,6 +36,10 @@ of `I_D`, inverting gives `[𝒪_X(D + E)] = [𝒪_X(D)] * [𝒪_X(E)]`, which i
   equivalence when `J` is effective Cartier;
 * `Scheme.IdealSheafData.isIso_sheafMul`: the multiplication `sheafMul I J` out of the monoidal
   tensor product is an isomorphism when `J` is effective Cartier;
+* `HasZeroIdeal.comp`: if the first map has effective Cartier zero ideal `I` and the second
+  has zero ideal `J`, their composite has zero ideal `J * I`.
+* `HasZeroIdeal.exists_iso_comp_eq`: two morphisms out of the same module with the same effective
+  Cartier zero ideal differ by an isomorphism of their targets.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_toInvertibleSheaf_congr`: the line-bundle class of
   an effective Cartier divisor depends only on its ideal sheaf;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_toInvertibleSheaf_mul`: the line-bundle class of
@@ -48,6 +51,8 @@ of `I_D`, inverting gives `[𝒪_X(D + E)] = [𝒪_X(D)] * [𝒪_X(E)]`, which i
 
 ## References
 
+* The zero ideal product law and comparison of targets are adapted from Richard Eager's
+  unpublished Lean formalization of Grassmannians.
 * The Stacks Project, *Divisors*, Section *Effective Cartier divisors* (Tag 01WQ): the sum
   `D + E` is cut out by `I_D I_E`, and `𝒪_X(D + E) ≅ 𝒪_X(D) ⊗ 𝒪_X(E)`.
 * The construction of the multiplication map follows the Cartier divisor version
@@ -243,7 +248,50 @@ theorem nonempty_tensor_sheaf_iso_unit
     ← ObjectProperty.tensorObj_obj (SheafOfModules.isInvertible X) L hI.toInvertibleSheaf,
     ← LineBundleClass.mk_eq_one_iff, LineBundleClass.mk_tensorObj, hL, mul_inv_cancel]
 
+variable {X : Scheme.{u}}
+
+/-- If `J` is an effective Cartier ideal, then the inclusion `I * J ⟶ I` has zero ideal `J`. -/
+lemma hasZeroIdeal_sheafHomOfLE (K : X.IdealSheafData) {I J : X.IdealSheafData}
+    (hJ : J.IsEffectiveCartier) (h : K ≤ I) (hK : K = I * J) :
+    (K.sheafHomOfLE h).HasZeroIdeal J := by
+  have := isIso_sheafMul (I := I) hJ
+  exact K.hasZeroIdeal_sheafHomOfLE_of_isIso_sheafMul h hK
+
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.Modules.Hom
+
+open MonoidalCategory
+
+variable {X : Scheme.{u}} {A B C : X.Modules} {I J : X.IdealSheafData}
+
+namespace HasZeroIdeal
+
+/-- If the first map has effective Cartier zero ideal `I` and the second has zero ideal `J`, the
+composite has zero ideal `J * I`. -/
+lemma comp {u : A ⟶ B} {v : B ⟶ C} (hu : u.HasZeroIdeal I) (hv : v.HasZeroIdeal J)
+    (hI : I.IsEffectiveCartier) : HasZeroIdeal (u ≫ v) (J * I) := by
+  have := Scheme.IdealSheafData.isIso_sheafMul (I := J) hI
+  exact hu.comp_of_isIso_sheafMul hv
+
+/-- Two morphisms out of `A` with the same effective Cartier zero ideal differ by an isomorphism of
+their targets. -/
+lemma exists_iso_comp_eq {u : A ⟶ B} {v : A ⟶ C} (hu : u.HasZeroIdeal I) (hv : v.HasZeroIdeal I)
+    (hI : I.IsEffectiveCartier) : ∃ e : B ≅ C, u ≫ e.hom = v := by
+  obtain ⟨i, rfl⟩ := hasZeroIdeal_iff.mp hu
+  obtain ⟨j, rfl⟩ := hasZeroIdeal_iff.mp hv
+  have := hI.isInvertible_sheaf
+  let e : B ≅ C := (tensorRight I.sheaf).preimageIso (i.symm ≪≫ j)
+  -- The forward map of a lifted isomorphism is the lift of its forward map. The tensor
+  -- functor acts on morphisms by right whiskering.
+  have he : e.hom ▷ I.sheaf = i.inv ≫ j.hom := (tensorRight I.sheaf).map_preimage _
+  refine ⟨e, ?_⟩
+  rw [Category.assoc, ← Scheme.IdealSheafData.tensorSheafι_naturality, he]
+  simp
+
+end HasZeroIdeal
+
+end AlgebraicGeometry.Scheme.Modules.Hom
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 

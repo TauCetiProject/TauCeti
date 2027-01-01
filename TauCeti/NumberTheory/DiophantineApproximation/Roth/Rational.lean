@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.OnePoint
 public import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.Height.Rat
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.FinitePlace.InfinitePlace
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.Padics.AbsoluteValue
 
@@ -44,36 +42,21 @@ theorem Rat.finite_setOfPred_mul_prod_onePointApprox_le (S : Finset ℕ) (hS : �
     {x : ℚ | v.val.onePointApprox x a * ∏ p ∈ S, (w p).onePointApprox x (b p) ≤
       C * mulHeight₁ x ^ (-κ)}.Finite := by
   classical
-  let P (p : S) : Nat.Primes := ⟨p.val, hS p p.property⟩
-  let u (p : S) := FinitePlace.mk ((HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm (P p))
-  have hu : Function.Injective u :=
-    FinitePlace.mk_injective.comp (Equiv.injective _ |>.comp
-      (fun _ _ h ↦ Subtype.ext (congrArg (fun q : Nat.Primes ↦ q.val) h)))
-  let f (p : S) := (u p).val
-  have hf : Function.Injective f := Subtype.val_injective.comp hu
-  have hoff : ¬∃ p, f p = infinitePlace.val := fun ⟨p, h⟩ ↦
-    (u p).val_ne_infinitePlace_val infinitePlace h
-  let W := Function.extend f (fun p ↦ w p.val) (fun _ ↦ v.val)
-  let α := Function.extend f (fun p ↦ b p.val) (fun _ ↦ a)
-  have hW (p : S) : W (u p).val = w p.val := hf.extend_apply _ _ p
-  have hα (p : S) : α (u p).val = b p.val := hf.extend_apply _ _ p
-  have hWInf : W infinitePlace.val = v.val := Function.extend_apply' _ _ _ hoff
-  have hαInf : α infinitePlace.val = a := Function.extend_apply' _ _ _ hoff
+  obtain ⟨u, idx, hi, hi₀, hu⟩ :=
+    S.exists_finitePlace_embedding_of_prime hS (fun p ↦ w p) fun p ↦ hw p p.property
+  let W (z : AbsoluteValue ℚ ℝ) := (idx z).elim v.val (fun p ↦ w p)
+  let α (z : AbsoluteValue ℚ ℝ) := (idx z).elim a (fun p ↦ b p)
   have hinf : ∀ z ∈ ({infinitePlace} : Finset (InfinitePlace ℚ)), (W z.val).LiesOver z.val := by
-    simp only [mem_singleton, forall_eq, hWInf]
+    simp only [mem_singleton, forall_eq, W, hi₀, Option.elim_none]
     exact InfinitePlace.liesOver_iff_comap_eq.mpr (Subsingleton.elim _ _)
-  have hfin : ∀ z ∈ S.attach.image u, (W z.val).LiesOver z.val := by
-    simp only [forall_mem_image]
-    intro p _
-    have : Fact p.val.Prime := ⟨hS p p.property⟩
-    rw [hW, Nat.Primes.finitePlace_mk_val_eq_padic]
-    exact ((w p).liesOver_padic_iff p).mpr (hw p p.property)
-  refine (finite_setOf_prod_onePointApprox_le_const {infinitePlace} (S.attach.image u)
+  have hfin : ∀ z ∈ S.attach.map u, (W z.val).LiesOver z.val := by
+    simpa only [forall_mem_map, mem_attach, forall_const, W, hi, Option.elim_some] using hu
+  refine (finite_setOf_prod_onePointApprox_le_const {infinitePlace} (S.attach.map u)
     W hinf hfin α hκ C).subset fun x hx ↦ ?_
-  rw [Set.mem_ofPred_eq, prod_image hu.injOn]
-  simp only [hW, hα, eq_ratCast]
+  rw [Set.mem_ofPred_eq, prod_map]
+  simp only [W, α, hi, Option.elim_some, eq_ratCast]
   rw [prod_attach S (fun p ↦ (w p).onePointApprox x (b p))]
-  simpa [hWInf, hαInf, isReal_infinitePlace.mult_eq_one] using hx
+  simpa [hi₀, isReal_infinitePlace.mult_eq_one] using hx
 
 /-- **p-adic Roth theorem for integers** (Bombieri–Gubler 6.2.6). At any extension
 of the p-adic absolute value, only finitely many integers approximate a fixed algebraic

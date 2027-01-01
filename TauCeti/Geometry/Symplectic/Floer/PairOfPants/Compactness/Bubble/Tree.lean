@@ -122,13 +122,14 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation
       (∀ x v, J z x v = J₀ x v) ∧ ∃ η > 0, IsBubbleTree ω
         (fun _ z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
         (fun _ z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) J₀ e η
-        (w ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) :=
-  exists_strictMono_forall_mem_exists_isBubbleTree hω he he_inj hΩ hJ
+        (w ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
+  obtain ⟨φ, hφ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree hω he he_inj hΩ hJ
     (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs 1
       α).mono (prod_mono hΩS subset_rfl))
     (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs
       Complex.I α).mono (prod_mono hΩS subset_rfl))
-    hJt hJc hB hw hfl hint hZ hJ₀ hf hm hm₀
+    hJt hJc hB hw hfl hint hZ hJ₀ hf hm hm₀ (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
+  exact ⟨φ, hφ, fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩⟩
 
 /-- **Gromov–Floer compactness for families of Floer pairs of pants cylindrical in the fixed end
 charts, with a bubble tree at every bubbling point.** Let `ω` be a nondegenerate two-form on a
@@ -270,14 +271,14 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical_f
         fun q hq ↦ hDS hq.2).imp fun _ h p hp z hz ↦ h (p, z) ⟨hp, hz⟩)
       hpφ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n)) hZ
       (fun q hq ↦ ⟨hp₀S ⟨hq.1, hZ hq.2⟩, trivial, hZ hq.2⟩) (fun z hz ↦ hJ₀ p₀ hp₀ z (hZ hz))
-      hint_v hm
-      fun z hz ↦ hδ.trans_le (hδm z hz)
+      hint_v hm (fun z hz ↦ hδ.trans_le (hδm z hz)) (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
   have hχt := hχ.tendsto_atTop
   exact ⟨φ ∘ χ, hφ.comp hχ, p₀, hp₀, hpφ.comp hχt, Z, v, m, hZ, hcard,
     fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε),
     fun L hL hLS ↦ (hbd L hL hLS).imp fun _ h n ↦ h (χ n), hv, hconv.comp_tendsto hχt,
     fun y hy ↦ (hpt y hy).comp hχt, fun α ↦ (hdconv α).comp_tendsto hχt, hvfl, hint_v, hδm,
-    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE, htree⟩
+    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE,
+    fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩⟩
 
 /-- **Gromov–Floer compactness for Floer pairs of pants in a closed manifold, with a bubble tree at
 every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let `K`,

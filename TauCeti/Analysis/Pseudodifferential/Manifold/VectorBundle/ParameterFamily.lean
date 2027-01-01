@@ -66,7 +66,11 @@ operator topologies as soon as the operators themselves do.
   real `s ≥ 0` and `r`, the isomorphisms `A_y^{-s} : H^r(M; E) ≃ H^{r + s m}(M; E)` extending the
   spectral powers from smooth sections depend continuously on `y` in the operator norm
   (`continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow` in the namespace
-  `TauCeti.IsSectionClassicalElliptic`).
+  `TauCeti.IsSectionClassicalElliptic`), and so do their inverses
+  `A_y^s : H^{r + s m}(M; E) ≃ H^r(M; E)`
+  (`continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_posPow` in the same namespace). The
+  existence of these isomorphisms and their continuity are combined in
+  `TauCeti.IsSectionClassicalElliptic.exists_continuous_negPow_posPow`.
 
 ## The argument
 
@@ -105,6 +109,16 @@ two consecutive such orders, and the complex interpolation of operators on the S
 (`TauCeti.exists_opNorm_le_mul_rpow_mul_rpow_of_toSectionChartSobolevSpace`) bounds the norm of
 `A_y^{-θ} - A_{y₀}^{-θ}` there by its norms at those two orders.
 
+Families that are continuous for the coefficient and remainder seminorms of their local symbols
+satisfy the continuity assumption at every order
+(`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_sectionChartSobolevExtension`), and
+the result for their powers is in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Classical`. So do
+families of differential operators `A_y` such that `A_y u` depends continuously on `y` in the `C^∞`
+topology for every smooth section `u`, smooth families among them, by
+`TauCeti.continuous_sectionChartSobolevExtension_of_mem_differentialOperators_of_continuous_apply`,
+and the combined result for their powers is in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.DifferentialOperator`.
 Families in which the density varies with `y` reduce to this case by a change of density
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Density`). Families
 conjugated by invertible operators of order `0` are
@@ -1062,6 +1076,81 @@ theorem IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_o
         (hpos y) (hker y) k hw₀]
   rw [ContinuousLinearMap.comp_apply, hG₀, ContinuousLinearEquiv.coe_coe, hLθ y w₀ w₁ hw₁,
     hL y u w₁ (by rw [hw₁, hw₀, ← mul_apply_eq_comp, ← LinearPMap.negPow_add (hpos y), hs])]
+
+include hA h hpos hker hP hPe in
+/-- **Continuity of the positive fractional powers on the Sobolev scale in a parameter.** On a
+compact manifold, let `y ↦ P y` be a family of elliptic classical pseudodifferential operators
+`Γ(E) → Γ(E)` of order `m > 0` whose extensions `H^r(M; E) → H^{r - m}(M; E)` depend continuously
+on `y` in the operator norm for every real `r`, and whose realizations `A y` in `L²(E, μ)` are
+self-adjoint with compact resolvent and strictly positive. Let `s ≥ 0` and `r` be real, and let
+`L y : H^{r + s m}(M; E) → H^r(M; E)` extend the spectral power `A_y^s` from smooth sections:
+if `u` and `v` are smooth and `A_y^s u = v`, then `L y u = v`. Then `L y` depends continuously on
+`y` in the operator norm. -/
+theorem IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_posPow
+    (hc : ∀ r, Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y) r
+      (r - m)) (s : ℝ≥0) (r : ℝ)
+    (L : X → sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) →L[ℂ]
+      sectionChartSobolevSpace he ψ t ρ hρ b r)
+    (hL : ∀ y, ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+          hm.le).posPow (hA y) (h y) s
+          ⟨_, (hA y).toLp_mem_domain_posPow_sectionChartSobolevRealization (h y) (hpos y) (hP y)
+            (hker y) s u⟩ = ContMDiffSection.toLp 2 μ v →
+        L y (toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) u) =
+          toSectionChartSobolevSpace he ψ t ρ hρ b r v) :
+    Continuous L := by
+  -- `L y` is the inverse of the isomorphism `N y` extending `A_y^{-s}`, which is continuous in `y`.
+  choose N hN _ using fun y ↦
+    (hPe y).existsUnique_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm
+      (hA y) (h y) (hpos y) (hker y) (hP y) s r
+  have hNc := continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm hA h hpos hker hP
+    hPe hc s r (fun y ↦ (N y).toContinuousLinearMap) fun y ↦ (hN y).1
+  refine (hNc.clm_inverse fun y ↦ ContinuousLinearMap.isInvertible_equiv).congr fun y ↦
+    LinearMap.rangeClosure_ext _ fun u ↦ ?_
+  obtain ⟨v, hv⟩ := (hPe y).exists_toLp_eq_posPow_sectionChartSobolevRealization_toLp hm (hA y)
+    (h y) (hpos y) (hker y) (hP y) s u
+  rw [ContinuousLinearMap.inverse_equiv, hL y u v hv.symm]
+  exact (hN y).2 u v hv.symm
+
+include hP hPe in
+/-- **The powers of a continuous family of elliptic operators, on the Sobolev scale.** On a compact
+manifold, let `y ↦ P y` be a family of elliptic classical pseudodifferential operators
+`Γ(E) → Γ(E)` of order `m > 0` whose extensions `H^r(M; E) → H^{r - m}(M; E)` depend continuously
+on `y` in the operator norm for every real `r`, and whose realizations `A y` in `L²(E, μ)` are
+self-adjoint with compact resolvent and strictly positive. For all real `s ≥ 0` and `r` there are
+isomorphisms `L y : H^r(M; E) ≃ H^{r + s m}(M; E)` that extend the spectral powers `A_y^{-s}` from
+smooth sections and whose inverses extend `A_y^s`, and both `L y` and `(L y)⁻¹` depend continuously
+on `y` in the operator norm. -/
+theorem IsSectionClassicalElliptic.exists_continuous_negPow_posPow
+    (hc : ∀ r, Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y) r
+      (r - m)) (s : ℝ≥0) (r : ℝ) :
+    ∃ L : X → sectionChartSobolevSpace he ψ t ρ hρ b r ≃L[ℂ]
+        sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m),
+      (∀ y, ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+        ContMDiffSection.toLp 2 μ v =
+            (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+              hm.le).negPow (hA y) (h y) s (ContMDiffSection.toLp 2 μ u) →
+          L y (toSectionChartSobolevSpace he ψ t ρ hρ b r u) =
+            toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) v) ∧
+      (∀ y, ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+            hm.le).posPow (hA y) (h y) s
+            ⟨_, (hA y).toLp_mem_domain_posPow_sectionChartSobolevRealization (h y) (hpos y) (hP y)
+              (hker y) s u⟩ = ContMDiffSection.toLp 2 μ v →
+          (L y).symm (toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) u) =
+            toSectionChartSobolevSpace he ψ t ρ hρ b r v) ∧
+      Continuous (fun y ↦ (L y : sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ]
+        sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m))) ∧
+      Continuous fun y ↦ ((L y).symm : sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) →L[ℂ]
+        sectionChartSobolevSpace he ψ t ρ hρ b r) := by
+  choose L hL _ using fun y ↦
+    (hPe y).existsUnique_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm
+      (hA y) (h y) (hpos y) (hker y) (hP y) s r
+  exact ⟨L, fun y ↦ (hL y).1, fun y ↦ (hL y).2,
+    continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm hA h hpos hker hP hPe hc s
+      r _ fun y ↦ (hL y).1,
+    continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_posPow hm hA h hpos hker hP hPe hc s
+      r _ fun y ↦ (hL y).2⟩
 
 end SobolevScale
 

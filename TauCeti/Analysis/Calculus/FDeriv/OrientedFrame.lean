@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt
+import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt.Basic
 
 /-!
 # Measurable oriented frames on images of regular parametrizations

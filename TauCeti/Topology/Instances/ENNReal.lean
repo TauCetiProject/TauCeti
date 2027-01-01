@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Normed.Group.Uniform
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Topology.Algebra.Order.Field
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Limits of `ℝ≥0∞`-valued functions
@@ -22,6 +25,7 @@ finitely many `ℝ≥0∞`-valued families.
 
 * `TauCeti.tendsto_nhds_zero_of_le_enorm_mul`: a quantity dominated near `0` by `‖h‖ₑ` times a
   finite constant vanishes as `h → 0`.
+* `ENNReal.tendsto_pow_nhds_zero_iff`: `uᵢ ^ n → 0` if and only if `uᵢ → 0`, for `n ≠ 0`.
 * `ENNReal.tendsto_mul_add_pow_mul_of_tendsto_zero`: `C (b + cᵢ)^k cᵢ → 0` when `cᵢ → 0` and
   `C`, `b` are finite.
 * `TauCeti.tendsto_of_le_add_of_le_add`: a family within `wᵢ` of `b` from both sides converges
@@ -44,9 +48,13 @@ finitely many `ℝ≥0∞`-valued families.
   a filter on which `m i → m₀ > 0` and `s i → a`, for finite `M`.
 * `ENNReal.sum_liminf_le_liminf_sum`: the sum of the lower limits of finitely many `ℝ≥0∞`-valued
   families is at most the lower limit of their sum, extending Mathlib's `ENNReal.le_liminf_add`.
+* `ENNReal.limsup_div_pow_le_of_eventually_le_comp_add`: a fixed argument shift does not affect
+  comparison of upper limits after normalization by a power.
 * `ENNReal.le_add_of_forall_one_lt_le_add_mul`: if `a ≤ b + t c` for every `t > 1`, then
   `a ≤ b + c`.
 * `ENNReal.tendsto_inv_natCast_add_nhds_zero`: `((k : ℝ≥0∞) + c)⁻¹` converges to `0` as `k → ∞`.
+* `ENNReal.exists_seq_add_eq_one_tendsto_one_zero`: sequences of weights `a n + b n = 1` with
+  `a n → 1` and `b n → 0`, where `a n ≥ 1 / 2` and `b n ≠ 0`.
 * `ENNReal.tendsto_const_div_atTop_nhds_zero_nat`: `c / n → 0` for finite `c`.
 * `ENNReal.le_of_forall_pos_le_add_ofReal_mul`: if `a ≤ b + ε C` for every `ε > 0`, with `C`
   finite, then `a ≤ b`.
@@ -62,6 +70,15 @@ finitely many `ℝ≥0∞`-valued families.
   real projection `fun z ↦ (c z).toReal`.
 * `Continuous.exists_forall_le_coe_of_ne_top`: on a compact space, a continuous `ℝ≥0∞`-valued
   function that avoids `∞` is bounded above by a finite `ℝ≥0` constant.
+* `Filter.Tendsto.ofReal_sub_le_liminf`: if `v → y` and `u` is eventually below each number above
+  `x`, then `(y - x)⁺ ≤ liminf (v - u)⁺`.
+* `Filter.Tendsto.limsup_eq_of_liminf_ofReal_sub_le`: if moreover `x ≤ y` and
+  `liminf (v - u)⁺ ≤ y - x`, then `limsup u = x`.
+* `ContinuousOn.ennreal_ofReal_comp_toReal`: `x ↦ ENNReal.ofReal (φ x.toReal)` is continuous on
+  `(0, ∞)` if `φ` is.
+* `ENNReal.iInf_eventually_le_eq_limsup` and `ENNReal.iInf_frequently_le_eq_liminf`: the infimum
+  of `d : ℝ≥0` eventually (respectively frequently) bounding `f : α → ℝ≥0∞` is `limsup f`
+  (respectively `liminf f`).
 
 ## References
 
@@ -76,6 +93,40 @@ namespace TauCeti
 
 open scoped ENNReal NNReal Topology
 
+open Filter in
+/-- An eventual bound by a fixed translate gives a bound on upper limits after division by
+the same power of the argument. -/
+theorem _root_.ENNReal.limsup_div_pow_le_of_eventually_le_comp_add {u v : ℝ → ℝ≥0∞} {c : ℝ}
+    (n : ℕ) (h : ∀ᶠ r in atTop, u r ≤ v (r + c)) :
+    limsup (fun r ↦ u r / ENNReal.ofReal r ^ n) atTop ≤
+      limsup (fun r ↦ v r / ENNReal.ofReal r ^ n) atTop := by
+  let f (r : ℝ) := v r / ENNReal.ofReal r ^ n
+  let w (r : ℝ) := ENNReal.ofReal ((1 + c / r) ^ n)
+  have hw : Tendsto w atTop (𝓝 1) := by
+    have hd := (tendsto_id : Tendsto (fun r : ℝ ↦ r) atTop atTop).const_div_atTop c
+    simpa only [w, id_eq, add_zero, one_pow, ENNReal.ofReal_one] using
+      ENNReal.tendsto_ofReal ((hd.const_add 1).pow n)
+  have hs : limsup (f ∘ (· + c)) atTop = limsup f atTop := by
+    rw [limsup_comp, map_add_atTop_eq]
+  have hle : ∀ᶠ r : ℝ in atTop, u r / ENNReal.ofReal r ^ n ≤ f (r + c) * w r := by
+    filter_upwards [h, eventually_gt_atTop (0 : ℝ), eventually_gt_atTop (-c)] with r hr hr0 hrc
+    have hp : 0 < r + c := by linarith
+    have hden : ENNReal.ofReal (r + c) ^ n ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.mpr hp).ne'
+    calc
+      _ ≤ v (r + c) / ENNReal.ofReal r ^ n := by gcongr
+      _ = f (r + c) * w r := by
+        dsimp only [f, w]
+        rw [one_add_div hr0.ne', div_pow, ENNReal.ofReal_div_of_pos (pow_pos hr0 _),
+          ENNReal.ofReal_pow hp.le, ENNReal.ofReal_pow hr0.le,
+          ENNReal.div_mul_div_cancel hden (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)]
+  refine (limsup_le_limsup hle).trans ?_
+  have hb : limsup (fun r ↦ (f ∘ (· + c)) r * w r) atTop ≤ _ :=
+    ENNReal.limsup_mul_le' (u := f ∘ (· + c)) (v := w) (f := atTop)
+      (Or.inr (hw.limsup_eq.trans_ne ENNReal.one_ne_top))
+      (Or.inr (hw.limsup_eq.trans_ne one_ne_zero))
+  rw [hw.limsup_eq, mul_one, hs] at hb
+  simpa only [f, Function.comp_def] using hb
+
 variable {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
 
 /-- A quantity dominated, for `h` near `0`, by `‖h‖ₑ` times a finite constant vanishes as `h → 0`.
@@ -87,6 +138,15 @@ theorem tendsto_nhds_zero_of_le_enorm_mul {G : E → ℝ≥0∞} {C : ℝ≥0∞
     continuous_eNorm.tendsto' 0 0 (by simp)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (by simpa using ENNReal.Tendsto.mul_const h0 (Or.inr hC)) (.of_forall fun _ => zero_le) hG
+
+/-- For `n ≠ 0`, the powers `uᵢ ^ n` of a family in `[0, ∞]` tend to `0` if and only if the family
+tends to `0`. -/
+theorem _root_.ENNReal.tendsto_pow_nhds_zero_iff {ι : Type*} {l : Filter ι} {u : ι → ℝ≥0∞} {n : ℕ}
+    (hn : n ≠ 0) :
+    Filter.Tendsto (fun i ↦ u i ^ n) l (𝓝 0) ↔ Filter.Tendsto u l (𝓝 0) := by
+  have h : Filter.Tendsto u l (𝓝 0) ↔ Filter.Tendsto (fun i ↦ u i ^ n) l (𝓝 (0 ^ n)) :=
+    (ENNReal.powOrderIso n hn).toHomeomorph.isEmbedding.tendsto_nhds_iff
+  rw [h, zero_pow hn]
 
 /-- In `ℝ≥0∞`, a family that is within `wᵢ` of a fixed value `b` from both sides converges to `b`
 when `wᵢ → 0`. -/
@@ -279,6 +339,18 @@ protected theorem _root_.ENNReal.tendsto_inv_natCast_add_nhds_zero (c : ℝ≥0�
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ENNReal.tendsto_inv_nat_nhds_zero
     (fun _ ↦ zero_le) fun _ ↦ ENNReal.inv_le_inv.mpr le_self_add
 
+/-- There are weights `a n` and `b n` of sum `1` for convex combinations, such that `a n` converges
+to `1` and `b n` converges to `0`, with `a n` at least `1 / 2` and `b n` nonzero. -/
+theorem _root_.ENNReal.exists_seq_add_eq_one_tendsto_one_zero :
+    ∃ a b : ℕ → ℝ≥0∞, (∀ n, 2⁻¹ ≤ a n) ∧ (∀ n, b n ≠ 0) ∧ (∀ n, a n + b n = 1) ∧
+      Filter.Tendsto a Filter.atTop (𝓝 1) ∧ Filter.Tendsto b Filter.atTop (𝓝 0) := by
+  have hb := ENNReal.tendsto_inv_natCast_add_nhds_zero 2
+  have hle (n : ℕ) : ((n : ℝ≥0∞) + 2)⁻¹ ≤ 2⁻¹ := ENNReal.inv_le_inv.2 le_add_self
+  refine ⟨fun n ↦ 1 - ((n : ℝ≥0∞) + 2)⁻¹, fun n ↦ ((n : ℝ≥0∞) + 2)⁻¹, fun n ↦ ?_, fun n ↦ by simp,
+    fun n ↦ tsub_add_cancel_of_le ((hle n).trans (by simp)), ?_, hb⟩
+  · exact ENNReal.one_sub_inv_two.symm.trans_le (tsub_le_tsub_left (hle n) 1)
+  · simpa using ENNReal.Tendsto.sub tendsto_const_nhds hb (.inl ENNReal.one_ne_top)
+
 /-- For finite `c`, the sequence `c / n` tends to `0` in `ℝ≥0∞`. -/
 theorem _root_.ENNReal.tendsto_const_div_atTop_nhds_zero_nat {c : ℝ≥0∞} (hc : c ≠ ∞) :
     Filter.Tendsto (fun n : ℕ ↦ c / n) Filter.atTop (𝓝 0) := by
@@ -402,5 +474,64 @@ theorem _root_.Continuous.exists_forall_le_coe_of_ne_top {Z : Type*} [Topologica
   refine ⟨Real.toNNReal M, fun z ↦ ?_⟩
   rw [← ENNReal.ofReal_toReal (hfin z), ← ENNReal.ofReal_coe_nnreal]
   exact ENNReal.ofReal_le_ofReal ((hM (Set.mem_range_self z)).trans (Real.le_coe_toNNReal M))
+
+/-- If `v` converges to `y` and `u` is eventually below each number above `x`, then `(y - x)⁺`
+bounds from below the lower limit of `(v - u)⁺`. -/
+theorem _root_.Filter.Tendsto.ofReal_sub_le_liminf {ι : Type*} {l : Filter ι} {u v : ι → ℝ}
+    {x y : ℝ} (hv : Filter.Tendsto v l (𝓝 y)) (hu : ∀ c > x, ∀ᶠ i in l, u i < c) :
+    ENNReal.ofReal (y - x) ≤ Filter.liminf (fun i ↦ ENNReal.ofReal (v i - u i)) l := by
+  refine (Filter.le_liminf_iff').2 fun c hc ↦ ?_
+  lift c to ℝ≥0 using hc.ne_top
+  rw [ENNReal.lt_ofReal_iff_toReal_lt ENNReal.coe_ne_top, ENNReal.coe_toReal] at hc
+  filter_upwards [hu (x + (y - x - c) / 2) (by linarith),
+    hv.eventually_const_lt (show y - (y - x - c) / 2 < y by linarith)] with i h1 h2
+  rw [← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
+
+/-- If `v` converges to `y ≥ x`, if `u` is eventually below each number above `x`, and if the
+lower limit of `(v - u)⁺` is at most `y - x`, then the upper limit of `u` is `x`. -/
+theorem _root_.Filter.Tendsto.limsup_eq_of_liminf_ofReal_sub_le {ι : Type*} {l : Filter ι}
+    {u v : ι → ℝ} {x y : ℝ} (hv : Filter.Tendsto v l (𝓝 y)) (hxy : x ≤ y)
+    (hu : ∀ c > x, ∀ᶠ i in l, u i < c)
+    (h : Filter.liminf (fun i ↦ ENNReal.ofReal (v i - u i)) l ≤ ENNReal.ofReal (y - x)) :
+    Filter.limsup u l = x := by
+  have hfreq (c : ℝ) (hc : c < x) : ∃ᶠ i in l, c ≤ u i := by
+    -- Otherwise the lower limit of `(v - u)⁺` is at least `y - c > y - x`.
+    refine fun hlt ↦ (((hv.ofReal_sub_le_liminf fun c' hc' ↦
+      hlt.mono fun i hi ↦ (not_le.1 hi).trans hc').trans h).not_gt ?_)
+    exact (ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)
+  have hbdd : Filter.IsBoundedUnder (· ≤ ·) l u :=
+    ⟨x + 1, (hu _ (lt_add_one _)).mono fun _ ↦ le_of_lt⟩
+  have hcob : Filter.IsCoboundedUnder (· ≤ ·) l u := .of_frequently_ge (hfreq _ (sub_one_lt _))
+  exact le_antisymm ((Filter.limsup_le_iff hcob hbdd).2 hu)
+    ((Filter.le_limsup_iff' hcob hbdd).2 hfreq)
+
+/-- If `φ : ℝ → ℝ` is continuous on `(0, ∞)`, then so is its positive part, as a function on
+`ℝ≥0∞`. -/
+theorem _root_.ContinuousOn.ennreal_ofReal_comp_toReal {φ : ℝ → ℝ}
+    (hφ : ContinuousOn φ (Set.Ioi 0)) :
+    ContinuousOn (fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) (Set.Ioo 0 ∞) :=
+  ENNReal.continuous_ofReal.comp_continuousOn (hφ.comp
+    (ENNReal.continuousOn_toReal.mono fun _ hx ↦ hx.2.ne)
+    fun _ hx ↦ ENNReal.toReal_pos hx.1.ne' hx.2.ne)
+
+/-- The infimum of exponents `d : ℝ≥0` that eventually bound `f : α → ℝ≥0∞` along `l` equals
+`limsup f l`. -/
+theorem _root_.ENNReal.iInf_eventually_le_eq_limsup {α : Type*} (f : α → ℝ≥0∞) (l : Filter α) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l, f a ≤ d), (d : ℝ≥0∞)) = Filter.limsup f l := by
+  refine le_antisymm ?_ ?_
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd => ?_
+    exact iInf₂_le d ((Filter.eventually_lt_of_limsup_lt hd).mono fun _ h => h.le)
+  · exact le_iInf₂ fun _ hd => Filter.limsup_le_of_le (by isBoundedDefault) hd
+
+/-- The infimum of exponents `d : ℝ≥0` that frequently bound `f : α → ℝ≥0∞` along `l` equals
+`liminf f l`. -/
+theorem _root_.ENNReal.iInf_frequently_le_eq_liminf {α : Type*} (f : α → ℝ≥0∞) (l : Filter α) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l, f a ≤ d), (d : ℝ≥0∞)) = Filter.liminf f l := by
+  refine le_antisymm ?_ ?_
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd => ?_
+    exact iInf₂_le d ((Filter.frequently_lt_of_liminf_lt (by isBoundedDefault) hd).mono
+      fun _ h => h.le)
+  · exact le_iInf₂ fun _ hd => Filter.liminf_le_of_frequently_le' hd
 
 end TauCeti

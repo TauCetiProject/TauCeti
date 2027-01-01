@@ -173,7 +173,7 @@ theorem
   have h1 : MemLp (fun _ : ℝ => (1 : ℝ)) 2 (volume.restrict (Ioo (0 : ℝ) 1)) := memLp_const 1
   obtain ⟨u, hu, huniq⟩ :=
     PDE.existsUnique_firstOrder_mem_w1p0Submodule_and_neg_mul_iteratedGradient_eq_of_Ioo
-      ENNReal.ofNat_ne_top zero_lt_one measurable_stepCoefficient.aestronglyMeasurable one_pos
+      ENNReal.ofNat_ne_top measurable_stepCoefficient.aestronglyMeasurable one_pos
       (ae_of_all _ one_le_stepCoefficient) (MemLp.toLp _ h1)
   have hiff (v : Wkp volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 2) :
       (∀ᵐ x ∂volume.restrict (Ioo (0 : ℝ) 1),

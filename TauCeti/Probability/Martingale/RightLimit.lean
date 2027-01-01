@@ -10,11 +10,13 @@ public import TauCeti.Probability.Process.RightLimit
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.Quasimartingale
+import TauCeti.Probability.Martingale.TotallyBounded
 import TauCeti.Probability.Process.Filtration.RightCont
 import TauCeti.Topology.Order.LeftRight
 
 /-!
-# Right limits of martingales along a countable set of times
+# One-sided limits of martingales along a countable set of times
 
 Let `X` be a martingale with values in a Banach space, for a filtration `ℱ` indexed by a linear
 order and a finite measure `μ`, and let `T` be a countable set of times. For `t < u`, almost surely,
@@ -26,8 +28,12 @@ the space.
 
 If `ℱ` is right-continuous, the right limit is almost surely `X t` in both cases: the process of the
 right limits of `X` along `T` is a modification of `X`. Under the usual conditions, if `T` is dense
-and contains every time isolated on the right, and if almost every path of `X` has one-sided limits
-along `T` at all times simultaneously, this gives a càdlàg modification.
+and contains every time isolated on the right, this gives a càdlàg modification, since almost every
+path of `X` has one-sided limits along `T` at all times simultaneously. For a real submartingale
+these limits come from the upcrossing inequality, which has no analogue in a Banach space. But the
+paths of `X` along `T` are almost surely relatively compact up to every time, so their convergence
+can be tested on the real submartingales `‖X - e‖`, for `e` in a countable set. Such a set `T`
+exists when the linear order is second countable.
 
 ## Main results
 
@@ -35,13 +41,28 @@ along `T` at all times simultaneously, this gives a càdlàg modification.
   decreases to `t` along a countable set.
 * `MeasureTheory.Martingale.rightLimWithin_ae_eq`: for a right-continuous filtration, the right
   limit at `t` is almost surely `X t`.
-* `MeasureTheory.Martingale.exists_isCadlag_ae_eq`: the càdlàg modification, under the conditions
-  above.
+* `MeasureTheory.Martingale.ae_forall_exists_tendsto_nhdsGT`,
+  `MeasureTheory.Martingale.ae_forall_exists_tendsto_nhdsLT`: almost every path has right and left
+  limits along a countable set, at all times simultaneously.
+* `MeasureTheory.Martingale.exists_isCadlag_modification`: the càdlàg modification of an arbitrary
+  martingale with values in a Banach space.
 
 ## References
 
 * I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, Springer, 1991,
   Chapter 1, §1.3 (Continuous-Time Martingales).
+
+## Provenance
+
+The existence of the one-sided limits, by the relative compactness of the paths and the real
+submartingales `‖X - e‖`, and the statement of
+`MeasureTheory.Martingale.exists_isCadlag_modification` follow brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/Quasimartingale/CadlagModificationBanach.lean` by Rémy Degenne,
+declarations `right_limit_of_mem_vectorRegularitySet`, `left_limit_of_mem_vectorRegularitySet` and
+`Martingale.exists_isCadlag_modification`. The proofs are not copied, and the set of times here need
+not have a least element.
 -/
 
 public section
@@ -51,10 +72,45 @@ open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Martingale
 
-variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι]
   {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
   {ℱ : Filtration ι mΩ} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {X : ι → Ω → E} {T : Set ι} {t u : ι}
+
+section OneSidedLimits
+
+variable [OrderClosedTopology ι]
+
+/-- **Right limits of the paths of a martingale.** Along a countable set of times, almost every path
+of a martingale with values in a Banach space has a limit from the right at all times
+simultaneously. -/
+theorem ae_forall_exists_tendsto_nhdsGT (hX : Martingale X ℱ μ) (hT : T.Countable) :
+    ∀ᵐ ω ∂μ, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y) := by
+  obtain ⟨D, hD, hlim⟩ := hX.exists_countable_ae_exists_tendsto_iff_forall_norm_sub hT
+  have hnorm := (ae_ball_iff hD).2 fun e _ ↦
+    (hX.sub (martingale_const ℱ μ e)).submartingale_norm.ae_forall_exists_tendsto_nhdsGT hT
+  filter_upwards [hlim, hnorm] with ω hω hnω t
+  obtain h | ⟨d, -, htd⟩ := (T ∩ Ioi t).eq_empty_or_nonempty
+  · simp [h]
+  · refine (hω d _ ?_).2 fun e he ↦ hnω e he t
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htd)]
+      with s hs hsd using ⟨hs.1, hsd.le⟩
+
+/-- **Left limits of the paths of a martingale.** Along a countable set of times, almost every path
+of a martingale with values in a Banach space has a limit from the left at all times
+simultaneously. -/
+theorem ae_forall_exists_tendsto_nhdsLT (hX : Martingale X ℱ μ) (hT : T.Countable) :
+    ∀ᵐ ω ∂μ, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio t] t) (𝓝 y) := by
+  obtain ⟨D, hD, hlim⟩ := hX.exists_countable_ae_exists_tendsto_iff_forall_norm_sub hT
+  have hnorm := (ae_ball_iff hD).2 fun e _ ↦
+    (hX.sub (martingale_const ℱ μ e)).submartingale_norm.ae_forall_exists_tendsto_nhdsLT hT
+  filter_upwards [hlim, hnorm] with ω hω hnω t
+  refine (hω t _ ?_).2 fun e he ↦ hnω e he t
+  exact mem_of_superset self_mem_nhdsWithin (inter_subset_inter_right T Iio_subset_Iic_self)
+
+end OneSidedLimits
+
+variable [OrderTopology ι]
 
 /-- Doob's maximal inequality for the oscillation on the right of `t`: if `Z` is known in the
 right-continuous past of `t`, the probability that `‖X s - Z‖ ≥ ε` for times `s` of `T` arbitrarily
@@ -138,17 +194,15 @@ theorem rightLimWithin_ae_eq [ℱ.IsRightContinuous] (hX : Martingale X ℱ μ) 
   filter_upwards [hlim, hX.condExp_ae_eq hu.2.le] with ω hω h
   exact hω.rightLimWithin_eq.trans h
 
-/-- **Càdlàg modification of a martingale.** Assume the usual conditions. Let `T` be a countable
-dense set of times which contains the times isolated on the right. A martingale with values in a
-Banach space, almost all of whose paths have one-sided limits along `T` at every time, has a
-modification which is a martingale and all of whose paths are càdlàg. -/
-theorem exists_isCadlag_ae_eq [ℱ.IsRightContinuous] [ℱ.IsComplete μ] (hX : Martingale X ℱ μ)
-    (hT : T.Countable) (hTd : Dense T) (hT' : ∀ t, 𝓝[>] t = ⊥ → t ∈ T)
-    (hright : ∀ᵐ ω ∂μ, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y))
-    (hleft : ∀ᵐ ω ∂μ, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio t] t) (𝓝 y)) :
+/-- **Càdlàg modification of a martingale.** Under the usual conditions, every martingale with
+values in a Banach space, indexed by a second countable linear order, has a modification which is a
+martingale and all of whose paths are càdlàg. -/
+theorem exists_isCadlag_modification [SecondCountableTopology ι] [ℱ.IsRightContinuous]
+    [ℱ.IsComplete μ] (hX : Martingale X ℱ μ) :
     ∃ Y : ι → Ω → E, Martingale Y ℱ μ ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[μ] X t := by
-  obtain ⟨Y, hY, hcad, hYX⟩ :=
-    hX.stronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin hT hTd hT' hright hleft
+  obtain ⟨T, hT, hTd, hT'⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  obtain ⟨Y, hY, hcad, hYX⟩ := hX.stronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin hT hTd hT'
+    (hX.ae_forall_exists_tendsto_nhdsGT hT) (hX.ae_forall_exists_tendsto_nhdsLT hT)
   have hmod (t : ι) : Y t =ᵐ[μ] X t :=
     EventuallyEq.trans (hYX.mono fun ω hω ↦ hω t) (hX.rightLimWithin_ae_eq hT t)
   exact ⟨Y, hX.congr hY fun t ↦ (hmod t).symm, hcad, hmod⟩

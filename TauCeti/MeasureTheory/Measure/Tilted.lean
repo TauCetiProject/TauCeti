@@ -27,6 +27,10 @@ members of concrete families of distributions.
   compute images of tilts of Lebesgue measure under dilations.
 * `MeasureTheory.Measure.tilted_add_const`: adding a constant to the potential does not change
   the tilt.
+* `MeasureTheory.Measure.tilted_ne_zero_iff`: a tilt is nonzero exactly when the reference measure
+  is nonzero and the exponential weight is integrable.
+* `MeasureTheory.Measure.smul_le_and_le_smul_tilted`: tilting a finite measure by a function with
+  values in `[a, b]` gives a measure comparable to it.
 * `MeasureTheory.Measure.pi_tilted`: tilting each factor of a finite product measure is tilting
   the product by the sum of the coordinate potentials, so that a coordinatewise tilt of the
   single-site measures of a lattice field is a tilt of its product law.
@@ -269,6 +273,37 @@ factor `exp c`. No integrability is needed, since without it both tilts are zero
 theorem tilted_add_const {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ) (c : ℝ) :
     μ.tilted (fun x ↦ f x + c) = μ.tilted f := by
   simp only [Measure.tilted, exp_add, integral_mul_const, mul_div_mul_right _ _ (exp_pos c).ne']
+
+/-- A tilt of `μ` by `f` is nonzero exactly when `μ` is nonzero and `exp f` is `μ`-integrable. -/
+theorem tilted_ne_zero_iff {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ} :
+    μ.tilted f ≠ 0 ↔ μ ≠ 0 ∧ Integrable (fun x ↦ exp (f x)) μ := by
+  refine ⟨fun h ↦ ⟨?_, by_contra fun hf ↦ h (tilted_of_not_integrable hf)⟩, fun ⟨h0, hf⟩ ↦ ?_⟩
+  · rintro rfl
+    exact h (tilted_zero_measure f)
+  · have : NeZero μ := ⟨h0⟩
+    have := isProbabilityMeasure_tilted hf
+    exact IsProbabilityMeasure.ne_zero _
+
+/-- Tilting a finite measure by a function with values in `[a, b]` gives a comparable measure. The
+normalising constant `log ∫ exp f` shifts both exponents, so their difference is still `b - a`. -/
+theorem smul_le_and_le_smul_tilted {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] {f : α → ℝ} {a b : ℝ} (hf : AEMeasurable f μ)
+    (h : ∀ᵐ x ∂μ, f x ∈ Set.Icc a b) :
+    ENNReal.ofReal (Real.exp (a - Real.log (∫ x, Real.exp (f x) ∂μ))) • μ ≤ μ.tilted f ∧
+      μ.tilted f ≤ ENNReal.ofReal (Real.exp (b - Real.log (∫ x, Real.exp (f x) ∂μ))) • μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
+  have hZ : 0 < ∫ x, Real.exp (f x) ∂μ := integral_exp_pos <|
+    .of_mem_Icc (Real.exp a) (Real.exp b) (by fun_prop) <| h.mono fun x hx ↦
+      ⟨Real.exp_le_exp.2 hx.1, Real.exp_le_exp.2 hx.2⟩
+  have hexp : μ.tilted f = μ.withDensity fun x ↦
+      ENNReal.ofReal (Real.exp (f x - Real.log (∫ x, Real.exp (f x) ∂μ))) := by
+    simp_rw [Measure.tilted, Real.exp_sub, Real.exp_log hZ]
+  rw [hexp]
+  simpa using smul_le_and_le_smul_withDensity_exp (ρ := μ) (f := 0)
+    (g := fun x ↦ f x - Real.log (∫ x, Real.exp (f x) ∂μ))
+    (a := a - Real.log (∫ x, Real.exp (f x) ∂μ)) (b := b - Real.log (∫ x, Real.exp (f x) ∂μ))
+    (h.mono fun x hx ↦ by simpa using hx)
 
 /-- A probability measure with density `c * exp (f x)` with respect to `μ` is the tilt of `μ` by
 `f`: the normalizing constant `∫ exp f ∂μ` of the tilt is forced to be `c⁻¹`. -/

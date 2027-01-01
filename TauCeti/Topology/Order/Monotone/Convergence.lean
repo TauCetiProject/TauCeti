@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Topology.Order.LiminfLimsup
 public import Mathlib.Topology.Order.MonotoneConvergence
+public import TauCeti.Topology.Order.OrderClosed
+import TauCeti.Topology.Order.LeftRight
 
 /-!
-# Monotone convergence on a closed half-line and along finite exhaustions
+# Monotone convergence on a closed half-line, along finite exhaustions, and in compact sets
 
 A function that is monotone and bounded above on a closed half-line `[a, ∞)` tends at infinity to
 its supremum over that half-line, and dually for antitone functions bounded below. These are the
@@ -21,6 +24,18 @@ Along a monotone exhaustion of the domain by nonempty `Finset`s, the finite maxi
 bounded above increase and tend to the supremum of the function. This reduces a supremum over a
 domain exhausted by finite subsets, such as a countable one, to a limit of finite maxima.
 
+Without any completeness of the order, a monotone family that eventually stays in a compact set
+converges, as soon as the upper and lower rays `[x, ∞)` and `(-∞, x]` are closed: each of its
+cluster points is an upper bound of its values below every other upper bound, so there is only one.
+This is the compactness form of monotone convergence used for monotone iteration in ordered function
+spaces, such as spaces of continuous functions with the pointwise order, which are not
+conditionally complete.
+
+Monotone functions `b n` that converge on a dense set `D` to a function `f` need not converge at the
+other points, even where `f` is right-continuous. If `f` is right-continuous at `t`, and `t ∈ D` in
+case `t` is isolated on the right, then `b n t` is eventually below each value above `f t`. Under
+the same conditions at `s < t`, it is eventually above each value below `f s`.
+
 ## Main results
 
 * `TauCeti.tendsto_atTop_ciSup_of_monotoneOn_Ici` — a function monotone and bounded above on
@@ -31,6 +46,12 @@ domain exhausted by finite subsets, such as a countable one, to a limit of finit
   functions monotone on `[a, ∞)` whose sum is bounded above there converges.
 * `TauCeti.tendsto_finset_sup'_ciSup` — along a monotone family of nonempty `Finset`s covering
   the domain, the maxima of a function bounded above tend to its supremum.
+* `Monotone.exists_tendsto_of_isCompact` — a monotone family that eventually lies in a compact set
+  converges to the least upper bound of its values.
+* `Dense.eventually_lt_of_tendsto_of_monotone`, `Dense.eventually_gt_of_tendsto_of_monotone` —
+  eventual bounds at a point for monotone functions converging on a dense set.
+* `Dense.limsup_mem_Icc_of_tendsto_of_monotone` — the upper limit at `t` of monotone functions
+  converging on a dense set to `f` lies between `f s` and `f t`, for `s < t`.
 -/
 
 public section
@@ -105,3 +126,72 @@ theorem tendsto_finset_sup'_ciSup {T : Type*} [ConditionallyCompleteLattice α]
     exact tendsto_bot
 
 end TauCeti
+
+/-- **A monotone family in a compact set converges.** In a partial order whose upper and lower rays
+are closed, a monotone family indexed by a directed order which eventually lies in a compact set `K`
+converges to a point of `K`, and that limit is the least upper bound of its values. -/
+theorem Monotone.exists_tendsto_of_isCompact {ι α : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [Nonempty ι] [TopologicalSpace α] [PartialOrder α] [ClosedIicTopology α] [ClosedIciTopology α]
+    {f : ι → α} {K : Set α} (hf : Monotone f) (hK : IsCompact K) (hfK : ∀ᶠ i in atTop, f i ∈ K) :
+    ∃ x ∈ K, IsLUB (Set.range f) x ∧ Tendsto f atTop (𝓝 x) := by
+  -- A cluster point of a monotone family is the least upper bound of its values; this is the
+  -- order dual of `MapClusterPt.isGLB_range_of_antitone`.
+  have hlub {y : α} (hy : MapClusterPt y atTop f) : IsLUB (Set.range f) y :=
+    MapClusterPt.isGLB_range_of_antitone (Y := αᵒᵈ) hy hf.dual_right
+  obtain ⟨x, hxK, hx⟩ := hK.exists_mapClusterPt (tendsto_principal.2 hfK)
+  exact ⟨x, hxK, hlub hx,
+    hK.tendsto_nhds_of_unique_mapClusterPt hfK fun y _ hy ↦ (hlub hy).unique (hlub hx)⟩
+
+namespace Dense
+
+variable {ι κ α : Type*} [LinearOrder ι] [TopologicalSpace ι] {l : Filter κ} {b : κ → ι → α}
+  {f : ι → α} {D : Set ι} {s t : ι}
+
+/-- Let monotone functions converge to `f` on a dense set, which contains `t` if `t` is isolated on
+the right. If `f` is right-continuous at `t`, then the functions are at `t` eventually below every
+value above `f t`. -/
+theorem eventually_lt_of_tendsto_of_monotone [ClosedIicTopology ι] [LinearOrder α]
+    [TopologicalSpace α] [ClosedIciTopology α] (hD : Dense D) (ht : 𝓝[>] t = ⊥ → t ∈ D)
+    (hb : ∀ᶠ n in l, Monotone (b n)) (hf : ContinuousWithinAt f (Ioi t) t)
+    (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d))) {c : α} (hc : f t < c) :
+    ∀ᶠ n in l, b n t < c := by
+  obtain ⟨d, hdD, htd, hdc⟩ := hD.exists_mem_Ici_apply_mem ht hf (Iio_mem_nhds hc)
+  filter_upwards [hb, (hbf d hdD).eventually_lt_const hdc] with n hn hnd
+  exact (hn htd).trans_lt hnd
+
+/-- Let monotone functions converge to `f` on a dense set, which contains `s` if `s` is isolated on
+the right. If `f` is right-continuous at `s`, then the functions are at every `t > s` eventually
+above every value below `f s`. -/
+theorem eventually_gt_of_tendsto_of_monotone [ClosedIicTopology ι] [ClosedIciTopology ι]
+    [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] (hD : Dense D)
+    (hs : 𝓝[>] s = ⊥ → s ∈ D)
+    (hb : ∀ᶠ n in l, Monotone (b n)) (hf : ContinuousWithinAt f (Ioi s) s)
+    (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d))) (hst : s < t) {c : α} (hc : c < f s) :
+    ∀ᶠ n in l, c < b n t := by
+  obtain ⟨d, hdD, hdt, hdc⟩ := hD.exists_mem_Ico_apply_mem hs hst hf (Ioi_mem_nhds hc)
+  filter_upwards [hb, (hbf d hdD).eventually_const_lt hdc] with n hn hnd
+  exact hnd.trans_le (hn hdt.2.le)
+
+/-- Let monotone functions converge to `f` on a dense set, which contains those of the points
+`s < t` that are isolated on the right. If `f` is right-continuous at `s` and at `t`, then the upper
+limit of the functions at `t` lies between `f s` and `f t`. -/
+theorem limsup_mem_Icc_of_tendsto_of_monotone [ClosedIicTopology ι] [ClosedIciTopology ι]
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
+    [ClosedIciTopology α] [l.NeBot]
+    (hD : Dense D) (hs : 𝓝[>] s = ⊥ → s ∈ D) (ht : 𝓝[>] t = ⊥ → t ∈ D)
+    (hb : ∀ᶠ n in l, Monotone (b n)) (hfs : ContinuousWithinAt f (Ioi s) s)
+    (hft : ContinuousWithinAt f (Ioi t) t) (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d)))
+    (hst : s < t) : limsup (b · t) l ∈ Icc (f s) (f t) := by
+  have hbdd : IsBoundedUnder (· ≤ ·) l (b · t) := by
+    obtain ⟨d, hdD, htd, -⟩ := hD.exists_mem_Ici_apply_mem ht hft univ_mem
+    exact (hbf d hdD).isBoundedUnder_le.mono_le (hb.mono fun n hn ↦ hn htd)
+  have hcob : IsCoboundedUnder (· ≤ ·) l (b · t) := by
+    obtain ⟨d, hdD, hdt, -⟩ := hD.exists_mem_Ico_apply_mem hs hst hfs univ_mem
+    exact ((hbf d hdD).isBoundedUnder_ge.mono_ge
+      (hb.mono fun n hn ↦ hn hdt.2.le)).isCoboundedUnder_le
+  exact ⟨(le_limsup_iff hcob hbdd).2 fun c hc ↦
+      (hD.eventually_gt_of_tendsto_of_monotone hs hb hfs hbf hst hc).frequently,
+    (limsup_le_iff hcob hbdd).2 fun c hc ↦
+      hD.eventually_lt_of_tendsto_of_monotone ht hb hft hbf hc⟩
+
+end Dense

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.SU2.Weyl.Integration
 import TauCeti.RepresentationTheory.Compact.Circle
+import TauCeti.Topology.Circle.AddCircle
 public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.Analysis.Fourier.AddCircle
 
@@ -104,18 +105,6 @@ theorem weyl_integration_formula_circle {f : SU2 → ℂ} (hf : Continuous f)
     ∫ g, f g ∂haarProb SU2 = (1 / 2 : ℂ) *
       ∫ z : Circle, f (torusHom z) * (Complex.normSq ((z : ℂ) - ↑z⁻¹) : ℂ)
         ∂haarProb Circle := by
-  let e : Multiplicative (AddCircle (2 * Real.pi)) →* Circle :=
-    AddCircle.toCircle_addChar.toMonoidHom
-  have he : MeasurePreserving e (haarProb (Multiplicative (AddCircle (2 * Real.pi))))
-      (haarProb Circle) := MonoidHom.measurePreserving
-    AddCircle.continuous_toCircle
-    (by
-      intro z
-      obtain ⟨θ, hθ⟩ := (AddCircle.homeomorphCircle (T := 2 * Real.pi)
-        (by positivity)).surjective z
-      exact ⟨Multiplicative.ofAdd θ, (AddCircle.homeomorphCircle_apply _ θ).symm.trans hθ⟩)
-    (by simp)
-  have hmap := he.comp (measurePreserving_ofAdd_haarAddCircle (T := 2 * Real.pi))
   have hmeas : MeasurableEmbedding (fun θ : AddCircle (2 * Real.pi) ↦
       AddCircle.toCircle θ) := by
     convert (AddCircle.homeomorphCircle (T := 2 * Real.pi) (by positivity)).measurableEmbedding
@@ -124,9 +113,8 @@ theorem weyl_integration_formula_circle {f : SU2 → ℂ} (hf : Continuous f)
     exact (AddCircle.homeomorphCircle_apply _ θ).symm
   rw [weyl_integration_formula_addCircle hf hconj]
   congr 1
-  simpa only [e, Function.comp_apply, AddChar.toMonoidHom_apply, AddCircle.toCircle_addChar,
-    AddChar.coe_mk, toAdd_ofAdd] using hmap.integral_comp hmeas
-      (fun z : Circle ↦ f (torusHom z) * (Complex.normSq ((z : ℂ) - ↑z⁻¹) : ℂ))
+  exact (measurePreserving_toCircle_haarAddCircle (2 * Real.pi)).integral_comp hmeas
+    (fun z : Circle ↦ f (torusHom z) * (Complex.normSq ((z : ℂ) - ↑z⁻¹) : ℂ))
 
 /-- **Weyl integration on the maximal torus itself.** The difference of the diagonal
 entries is the Weyl denominator, and its squared modulus has Haar average two. -/
@@ -136,16 +124,12 @@ theorem weyl_integration_formula_torus {f : SU2 → ℂ} (hf : Continuous f)
       ∫ t : torus, f (t : SU2) *
         (Complex.normSq (((t : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 0 -
           ((t : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 1 1) : ℂ) ∂haarProb torus := by
-  have hmap : MeasurePreserving torusContinuousMulEquiv (haarProb Circle)
-      (haarProb torus) := MonoidHom.measurePreserving
-    (f := torusContinuousMulEquiv.toMulEquiv.toMonoidHom)
-    (μ := haarProb Circle) (ν := haarProb torus)
-    torusContinuousMulEquiv.continuous torusContinuousMulEquiv.surjective (by simp)
   rw [weyl_integration_formula_circle hf hconj]
   congr 1
   simpa only [torusContinuousMulEquiv_apply, coe_torusHom, torusMatrix_apply_zero_zero,
     torusMatrix_apply_one_one, Circle.coe_inv] using
-    hmap.integral_comp torusContinuousMulEquiv.toHomeomorph.measurableEmbedding
+    measurePreserving_torusContinuousMulEquiv.integral_comp
+      torusContinuousMulEquiv.toHomeomorph.measurableEmbedding
       (fun t : torus ↦ f (t : SU2) *
         (Complex.normSq (((t : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 0 -
           ((t : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 1 1) : ℂ))

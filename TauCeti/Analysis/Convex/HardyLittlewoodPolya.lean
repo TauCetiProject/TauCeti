@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.PermutationOrbit
 
 /-!
@@ -26,9 +27,9 @@ For real vectors `x y : ι → ℝ` on a finite index type, majorization `x ≺ 
 The set of vectors majorized by `y` is convex, since every largest subset sum
 `TauCeti.maxSubsetSum i` is subadditive and positively homogeneous, and it contains every
 rearrangement of `y`; so it contains the convex hull of the rearrangements, over every linearly
-ordered semiring. Conversely, Rado's theorem for decreasing tuples on `Fin n`
-(`TauCeti.mem_convexHull_range_comp_perm_iff_of_antitone`) transports to an arbitrary finite index
-type along an enumeration that sorts both vectors. By Birkhoff's theorem the convex hull of the
+ordered semiring. Conversely, this convex hull is closed under Robin Hood transfers by
+permutation invariance and convexity, so `TauCeti.Majorizes.mem_of_forall_robinHood_mem`
+gives the reverse inclusion. By Birkhoff's theorem the convex hull of the
 rearrangements of `y` is the set of images of `y` under doubly stochastic matrices
 (`Matrix.image_mulVec_doublyStochastic`), which gives the Hardy–Littlewood–Pólya theorem.
 
@@ -38,9 +39,11 @@ stochastic averaging (`ConvexOn.sum_map_mulVec_le_of_mem_doublyStochastic`); its
 form for antitone tuples on `Fin n` is `TauCeti.sum_comp_le_of_prefixSum_le_of_sum_eq`.
 Conversely, the convex functions `t ↦ max (t - c) 0` detect every largest subset sum
 (`TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`), and `t ↦ t`, `t ↦ -t` detect the total.
-For strictly convex `φ`, equality holds in Karamata's inequality only for rearrangements: write
-`x` as a convex combination of rearrangements of `y`; equality forces equality in Jensen's
-inequality at every coordinate, so every rearrangement of positive weight agrees with `x`.
+Suppose `φ` is strictly convex on a set containing every rearrangement of `y` and is constant
+on these rearrangements. Then it takes the value `φ y` at `x ≺ y` exactly when `x` is a
+rearrangement of `y`. Indeed, strict Jensen forces every
+rearrangement of positive weight in a convex combination representing `x` to agree with `x`.
+Applying this to `z ↦ ∑ i, φ (z i)` gives the equality case of Karamata's inequality.
 
 ## Main results
 
@@ -54,6 +57,9 @@ inequality at every coordinate, so every rearrangement of positive weight agrees
 * `TauCeti.majorizes_iff_exists_doublyStochastic`: the Hardy–Littlewood–Pólya theorem.
 * `TauCeti.Majorizes.sum_le_sum_of_convexOn`: Karamata's inequality.
 * `TauCeti.majorizes_iff_forall_convexOn`: majorization is the order tested by convex functions.
+* `TauCeti.Majorizes.map_eq_map_iff_of_strictConvexOn`: if `φ` is strictly convex on a set
+  containing every rearrangement of `y` and constant on those rearrangements, equality under
+  majorization characterizes the rearrangements of `y`.
 * `TauCeti.Majorizes.sum_eq_sum_iff_of_strictConvexOn`: for strictly convex `φ`, equality holds
   in Karamata's inequality exactly when `x` is a rearrangement of `y`.
 
@@ -120,30 +126,22 @@ end OrderedSemiring
 
 /-! ### Rado's theorem and the Hardy–Littlewood–Pólya theorem -/
 
-/-- **Rado's theorem.** A real vector `x` lies in the convex hull of the rearrangements `y ∘ σ`
+/-- **Rado's theorem.** A vector `x` lies in the convex hull of the rearrangements `y ∘ σ`
 of `y` exactly when `x` is majorized by `y`. -/
-theorem mem_convexHull_range_comp_perm_iff_majorizes (x y : ι → ℝ) :
-    x ∈ convexHull ℝ (Set.range fun σ : Equiv.Perm ι ↦ y ∘ σ) ↔ Majorizes x y := by
+theorem mem_convexHull_range_comp_perm_iff_majorizes {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] (x y : ι → R) :
+    x ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ y ∘ σ) ↔ Majorizes x y := by
   refine ⟨majorizes_of_mem_convexHull_range_comp_perm, fun h ↦ ?_⟩
-  -- Enumerate `ι` by `Fin n` and sort both vectors decreasingly there, where Rado's theorem for
-  -- antitone tuples applies; then undo the sorting and the enumeration.
-  set e := (Fintype.equivFin ι).symm
-  set σ := Tuple.sortDesc (x ∘ e)
-  set τ := Tuple.sortDesc (y ∘ e)
-  have hsort : Majorizes ((x ∘ e) ∘ σ) ((y ∘ e) ∘ τ) := by
-    simpa only [majorizes_comp_perm_left_iff, majorizes_comp_perm_right_iff] using
-      (majorizes_comp_equiv_iff e).2 h
-  have hmem := (mem_convexHull_range_comp_perm_iff_of_antitone (Tuple.antitone_sortDesc _)
-    (Tuple.antitone_sortDesc _)).2 ((majorizes_iff_prefixSum_of_antitone
-      (Tuple.antitone_sortDesc _) (Tuple.antitone_sortDesc _)).1 hsort)
-  rwa [σ.comp_perm_mem_convexHull_range_comp_perm_iff,
-    ← τ.comp_perm_mem_convexHull_range_comp_perm_iff, Equiv.comp_mem_convexHull_range_comp_perm_iff,
-    Equiv.comp_mem_convexHull_range_comp_perm_iff] at hmem
+  classical
+  exact h.mem_of_forall_robinHood_mem
+    (fun _ hz _ _ _ ↦ robinHood_mem_convexHull_range_comp_perm hz)
+    (subset_convexHull R _ ⟨1, rfl⟩)
 
-/-- **The Hardy–Littlewood–Pólya theorem.** A real vector `x` is majorized by `y` exactly when
+/-- **The Hardy–Littlewood–Pólya theorem.** A vector `x` is majorized by `y` exactly when
 `x = D *ᵥ y` for a doubly stochastic matrix `D`. -/
-theorem majorizes_iff_exists_doublyStochastic [DecidableEq ι] (x y : ι → ℝ) :
-    Majorizes x y ↔ ∃ D ∈ doublyStochastic ℝ ι, x = D *ᵥ y := by
+theorem majorizes_iff_exists_doublyStochastic {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [DecidableEq ι] (x y : ι → R) :
+    Majorizes x y ↔ ∃ D ∈ doublyStochastic R ι, x = D *ᵥ y := by
   rw [← mem_convexHull_range_comp_perm_iff_majorizes, ← image_mulVec_doublyStochastic]
   simp only [Set.mem_image, SetLike.mem_coe, eq_comm]
 
@@ -180,36 +178,38 @@ theorem majorizes_iff_forall_convexOn (x y : ι → ℝ) :
           exact h _ hφ
       _ = maxSubsetSum i y := hc
 
-/-- **Equality case of Karamata's inequality.** If `x` is majorized by `y` and `φ` is strictly
-convex on a set `s` containing the coordinates of `y`, then `∑ i, φ (x i) = ∑ i, φ (y i)` exactly
-when `x` is a rearrangement `y ∘ σ` of `y`. -/
-theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {β : Type*} [AddCommGroup β] [PartialOrder β]
-    [IsOrderedAddMonoid β] [Module ℝ β] [IsStrictOrderedModule ℝ β] {x y : ι → ℝ}
-    (hxy : Majorizes x y) {s : Set ℝ} {φ : ℝ → β} (hφ : StrictConvexOn ℝ s φ)
-    (hy : ∀ i, y i ∈ s) :
-    ∑ i, φ (x i) = ∑ i, φ (y i) ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
-  refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ hσ ▸ Equiv.sum_comp σ fun i ↦ φ (y i)⟩
-  -- Write `x` as a convex combination of rearrangements `y ∘ τ k` of `y`.
+/-- Suppose `φ` is strictly convex on a set containing every rearrangement of `y` and is constant
+on those rearrangements. For `x` majorized by `y`, `φ x = φ y` exactly when `x` is a rearrangement
+of `y`. -/
+theorem Majorizes.map_eq_map_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [IsStrictOrderedModule 𝕜 β] {x y : ι → 𝕜} (hxy : Majorizes x y)
+    {s : Set (ι → 𝕜)} {φ : (ι → 𝕜) → β} (hφ : StrictConvexOn 𝕜 s φ)
+    (hy : ∀ σ : Equiv.Perm ι, y ∘ σ ∈ s) (hsym : ∀ σ : Equiv.Perm ι, φ (y ∘ σ) = φ y) :
+    φ x = φ y ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
+  refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ hσ ▸ hsym σ⟩
   obtain ⟨κ, _, w, z, hw₀, hw₁, hz, hx⟩ :=
     mem_convexHull_iff_exists_fintype.1 ((mem_convexHull_range_comp_perm_iff_majorizes x y).2 hxy)
   choose τ hτ using hz
-  have hxi (i : ι) : x i = ∑ k, w k • y (τ k i) := by
-    simp [← hx, ← hτ]
-  have hmem (i : ι) : ∀ k ∈ (univ : Finset κ), y (τ k i) ∈ s := fun _ _ ↦ hy _
-  -- Jensen's inequality at every coordinate, with equality after summing over the coordinates.
-  have hle (i : ι) : φ (x i) ≤ ∑ k, w k • φ (y (τ k i)) := by
-    rw [hxi i]
-    exact hφ.convexOn.map_sum_le (fun k _ ↦ hw₀ k) hw₁ (hmem i)
-  have htot : ∑ i, ∑ k, w k • φ (y (τ k i)) = ∑ i, φ (y i) := by
-    rw [sum_comm]
-    simp_rw [← smul_sum, Equiv.sum_comp (τ _) fun i ↦ φ (y i), ← sum_smul, hw₁, one_smul]
-  have heq := (sum_eq_sum_iff_of_le fun i _ ↦ hle i).1 (h.trans htot.symm)
-  obtain ⟨k₀, hk₀⟩ : ∃ k, w k ≠ 0 := by
-    by_contra! h₀
-    simp [h₀] at hw₁
-  refine ⟨τ k₀, funext fun i ↦ ?_⟩
-  have hi := heq i (mem_univ i)
-  rw [hxi i] at hi ⊢
-  exact ((hφ.map_sum_eq_iff' (fun k _ ↦ hw₀ k) hw₁ (hmem i)).1 hi k₀ (mem_univ _) hk₀).symm
+  simp only at hτ
+  have hmem (k : κ) : z k ∈ s := hτ k ▸ hy (τ k)
+  have hval (k : κ) : φ (z k) = φ y := hτ k ▸ hsym (τ k)
+  have hall := (hφ.map_sum_eq_iff' (fun k _ ↦ hw₀ k) hw₁ fun k _ ↦ hmem k).1 (by
+    simp only [hx, hval, ← sum_smul, hw₁, one_smul, h])
+  obtain ⟨k, hk, hne⟩ := exists_ne_zero_of_sum_ne_zero (hw₁.trans_ne one_ne_zero)
+  exact ⟨τ k, (hx.symm.trans (hall k hk hne).symm).trans (hτ k).symm⟩
+
+/-- **Equality case of Karamata's inequality.** If `x` is majorized by `y` and `φ` is strictly
+convex on a set `s` containing the coordinates of `y`, then `∑ i, φ (x i) = ∑ i, φ (y i)` exactly
+when `x` is a rearrangement `y ∘ σ` of `y`. -/
+theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [IsStrictOrderedModule 𝕜 β] {x y : ι → 𝕜}
+    (hxy : Majorizes x y) {s : Set 𝕜} {φ : 𝕜 → β} (hφ : StrictConvexOn 𝕜 s φ)
+    (hy : ∀ i, y i ∈ s) :
+    ∑ i, φ (x i) = ∑ i, φ (y i) ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
+  exact hxy.map_eq_map_iff_of_strictConvexOn hφ.sum_pi
+    (fun σ ↦ Set.mem_univ_pi.mpr fun i ↦ hy (σ i))
+    (fun σ ↦ Equiv.sum_comp σ fun i ↦ φ (y i))
 
 end TauCeti

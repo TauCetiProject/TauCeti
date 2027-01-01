@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
+import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RepresentationTheory.SU11.CircleModel
 
 /-!
 # Generating functions of the matrix elements `𝔓^τ_{mn}(cosh t)` and the degree
@@ -27,6 +29,9 @@ the behaviour under a change of the degree `τ`.
 
 * `TauCeti.SU11.hasSum_boostMatrixElement_fourier`: the generating function
   `Σ_k 𝔓^τ_{n+k,n}(cosh t) e^{-ikθ} = A_t(θ)^{τ+n} A_t(-θ)^{τ-n}`.
+* `TauCeti.SU11.boostMatrixElement_eq_iteratedDeriv`: at the degree `-k/2`, `k ∈ ℤ`, the matrix
+  elements `𝔓^{-k/2}_{k/2+j', k/2+j}(cosh t)` with `j', j ∈ ℕ` are the Taylor coefficients at `0` of
+  `z ↦ (cosh(t/2) z + sinh(t/2))^j (sinh(t/2) z + cosh(t/2))^{-k-j}`.
 * `TauCeti.SU11.hasSum_boostMatrixElement_row` and
   `TauCeti.SU11.hasSum_boostMatrixElement_row_alternating`: the row sums
   `Σ_k 𝔓^τ_{n+k,n}(cosh t) = e^{τt}` and `Σ_k (-1)^k 𝔓^τ_{n+k,n}(cosh t) = e^{-τt}`.
@@ -119,6 +124,49 @@ theorem hasSum_boostMatrixElement_fourier (τ : ℂ) (n t θ : ℝ) :
     push_cast
     ring_nf
   · simp only [generator, boostFactor_def, ← exp_neg, neg_neg, ofReal_neg, neg_mul]
+
+/-! ### Taylor coefficients -/
+
+/-- **Matrix elements as Taylor coefficients.** At the degree `-k/2`, `k ∈ ℤ`, and the second index
+`k/2 + j`, `j ∈ ℕ`, the matrix elements with first index `k/2 + j'`, `j' ∈ ℕ`, are the Taylor
+coefficients at `0` of the generating function
+`z ↦ (cosh(t/2) z + sinh(t/2))^j (sinh(t/2) z + cosh(t/2))^{-k-j}`. -/
+theorem boostMatrixElement_eq_iteratedDeriv (k : ℤ) (j' j : ℕ) (t : ℝ) :
+    boostMatrixElement (-(k : ℂ) / 2) (k / 2 + j') (k / 2 + j) t =
+      iteratedDeriv j' (fun z : ℂ ↦ ((Real.cosh (t / 2) : ℂ) * z + Real.sinh (t / 2)) ^ j *
+        ((Real.sinh (t / 2) : ℂ) * z + Real.cosh (t / 2)) ^ (-(k + j))) 0 / j'.factorial := by
+  set B : ℂ → ℂ := fun z ↦ ((Real.cosh (t / 2) : ℂ) * z + Real.sinh (t / 2)) ^ j *
+    ((Real.sinh (t / 2) : ℂ) * z + Real.cosh (t / 2)) ^ (-(k + j)) with hB
+  -- The second base does not vanish on the closed unit disc.
+  have hne {z : ℂ} (hz : ‖z‖ ≤ 1) : (Real.sinh (t / 2) : ℂ) * z + Real.cosh (t / 2) ≠ 0 := by
+    simpa only [circleDenominator_def, entryA_boost, entryB_boost, Complex.conj_ofReal] using
+      circleDenominator_ne_zero (boost t) hz
+  have hd : DifferentiableOn ℂ B (Metric.closedBall 0 1) :=
+    DifferentiableOn.mul (by fun_prop) (DifferentiableOn.zpow (by fun_prop)
+      (Or.inl fun z hz ↦ hne (mem_closedBall_zero_iff.1 hz)))
+  -- On the unit circle the function with coefficients `𝔓` is `w ^ (-j) * B w`.
+  have hgen (θ : ℝ) : generator (-(k : ℂ) / 2) (k / 2 + j) t (circleMap 0 1 θ) =
+      circleMap 0 1 θ ^ (-(j : ℤ)) * B (circleMap 0 1 θ) := by
+    have hw : circleMap 0 1 θ ≠ 0 := circleMap_ne_center one_ne_zero
+    have hfac : circleMap 0 1 θ ^ (-(j : ℤ)) *
+        ((Real.cosh (t / 2) : ℂ) * circleMap 0 1 θ + Real.sinh (t / 2)) ^ j =
+          ((Real.cosh (t / 2) : ℂ) + Real.sinh (t / 2) * (circleMap 0 1 θ)⁻¹) ^ j := by
+      rw [zpow_neg, zpow_natCast, ← inv_pow, ← mul_pow]
+      congr 1
+      field_simp
+    simp only [generator, hB]
+    rw [show -(k : ℂ) / 2 + ((k / 2 + j : ℝ) : ℂ) = (j : ℕ) by push_cast; ring,
+      show -(k : ℂ) / 2 - ((k / 2 + j : ℝ) : ℂ) = ((-(k + j) : ℤ) : ℂ) by push_cast; ring,
+      cpow_natCast, cpow_intCast, ← mul_assoc, hfac,
+      add_comm ((Real.sinh (t / 2) : ℂ) * circleMap 0 1 θ)]
+  have h := zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn
+    (fun z ↦ (z - 0) ^ (-(j : ℤ)) • B z) 0 (R := 1) one_ne_zero (j' - j)
+  rw [circleLaurentCoeff_sub_zpow_smul_apply, sub_neg_eq_add, sub_add_cancel,
+    hd.circleLaurentCoeff_natCast_eq_iteratedDeriv one_pos j'] at h
+  rw [show ((k : ℝ) / 2 + j') = k / 2 + j + ((j' - j : ℤ) : ℝ) by push_cast; ring,
+    ← fourierCoeffOn_generator_circleMap]
+  simp only [hgen]
+  simpa only [sub_zero, one_zpow, one_smul, smul_eq_mul, div_eq_inv_mul] using h.symm
 
 /-! ### Row sums -/
 

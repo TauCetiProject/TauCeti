@@ -15,9 +15,10 @@ import Mathlib.Topology.UniformSpace.CompleteSeparated
 # Tensor currents and their coefficientwise completion
 
 The canonical map from tensor currents `R((t)) ⊗[R] V` to `V`-valued Laurent series
-preserves the order filtration. For free coefficients it is a uniform embedding, and its
+preserves the order filtration. For projective coefficients it is a uniform embedding, and its
 image is dense because it contains all Laurent monomials. The target is Hausdorff and complete
-even when `V` is not finitely generated.
+even when `V` is not finitely generated. For finitely presented coefficients the map is injective as
+well, so the tensor currents are Hausdorff.
 
 Consequently, over a nontrivial commutative ring with free coefficients, the order topology
 on tensor currents is complete exactly when `V` is finitely generated. Over a field this says
@@ -66,9 +67,15 @@ theorem isInducing_tensorProductToHahnModule :
   ext N u
   simp
 
+/-- The order topology on tensor currents is Hausdorff over a finitely presented coefficient
+module. -/
+instance [Module.FinitePresentation R V] : T2Space (currentAlgebra R V) :=
+  (IsEmbedding.mk (isInducing_tensorProductToHahnModule R V)
+    _root_.HahnModule.tensorProductToHahnModule_bijective.1).t2Space
+
 /-- Tensor currents embed uniformly into vector-valued Laurent series. In particular, this
 comparison preserves and reflects Cauchy filters. -/
-theorem isUniformEmbedding_tensorProductToHahnModule [Module.Free R V] :
+theorem isUniformEmbedding_tensorProductToHahnModule [Module.Projective R V] :
     IsUniformEmbedding (_root_.HahnModule.tensorProductToHahnModule ℤ R V) where
   toIsUniformInducing := AddMonoidHom.isUniformInducing_of_isInducing
     (isInducing_tensorProductToHahnModule R V)

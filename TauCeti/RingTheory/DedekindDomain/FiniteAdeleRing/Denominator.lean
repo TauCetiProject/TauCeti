@@ -6,18 +6,47 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.LinearAlgebra.Matrix.Integer
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
+import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
-# Classes of adelic vectors with a common denominator
+# Common denominators of adelic vectors and matrices
+
+A compact set of matrices in `GL_n(𝔸_f)` has a common denominator: one nonzero element of `R`
+clears the denominators of all entries of these matrices and of their inverses. For the matrices
+of `GL_n(K)` in the set this bounds the denominators of the entries in the usual sense.
+
+The vectors over `K` that lie in a compact set of finite adelic vectors have a common denominator,
+so they lie in a finitely generated `R`-submodule of `Kⁱ`.
 
 Multiplication by an integral non-zero-divisor `β`, followed by reduction modulo `(β)`,
 identifies the classes of a subgroup of bounded-denominator vectors modulo integrality
 with a subgroup of the product of the residue rings. This gives divisibility, not just
 an upper bound, for the number of classes. The classes can index a sum of translates
 of an integral lattice vacuum.
+
+## Main declarations
+
+* `IsDedekindDomain.FiniteAdeleRing.exists_forall_entriesAndInv_mul_mem_integralAdeles`,
+  `IsDedekindDomain.FiniteAdeleRing.exists_forall_entriesAndInv_mul_mem_range`: the common
+  denominator of a compact set of invertible matrices, over the finite adeles and for the rational
+  matrices in the set.
+* `IsDedekindDomain.FiniteAdeleRing.exists_forall_den_dvd_of_isCompact`: over `ℚ`, the
+  denominators `Matrix.den` of these matrices and of their inverses divide one positive integer.
+* `IsDedekindDomain.FiniteAdeleRing.relIndex_piIntegralAdeles_dvd_card`,
+  `IsDedekindDomain.FiniteAdeleRing.exists_finset_sub_mem_piIntegralAdeles`: the number of classes
+  of vectors with a common denominator modulo integral vectors.
+
+## References
+
+* A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
+  (1963), Lemma 4.3, p. 17 (denominators of matrices).
 -/
 
 public section
@@ -26,6 +55,25 @@ namespace IsDedekindDomain.FiniteAdeleRing
 
 variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K]
+
+/-- **Compact sets of finite adelic vectors bound denominators.** The vectors with coordinates in
+`K` that lie in a compact set of vectors over the finite adeles all belong to one finitely generated
+`R`-submodule of `ι → K`. -/
+theorem exists_fg_forall_mem_of_isCompact [Finite ι] {S : Set (ι → 𝔸ᶠ[R, K])} (hS : IsCompact S) :
+    ∃ Γ : Submodule R (ι → K), Γ.FG ∧
+      ∀ q : ι → K, algebraMap K 𝔸ᶠ[R, K] ∘ q ∈ S → q ∈ Γ := by
+  obtain ⟨b, hb, h⟩ := mul_nonZeroDivisor_mem_integralAdeles_of_isCompact
+    (isCompact_iUnion fun i ↦ hS.image (continuous_apply i))
+  refine ⟨.pi Set.univ fun _ ↦ .span R {(algebraMap R K b)⁻¹},
+    Submodule.fg_pi fun _ ↦ Submodule.fg_span_singleton _, fun q hq i _ ↦ ?_⟩
+  have hi : algebraMap K 𝔸ᶠ[R, K] (q i) * algebraMap R 𝔸ᶠ[R, K] b ∈ integralAdeles R K :=
+    h _ (Set.mem_iUnion.2 ⟨i, _, hq, rfl⟩)
+  rw [IsScalarTower.algebraMap_apply R K, ← map_mul,
+    algebraMap_mem_integralAdeles_iff] at hi
+  obtain ⟨r, hr⟩ := hi
+  refine Submodule.mem_span_singleton.2 ⟨r, ?_⟩
+  rw [Algebra.smul_def, hr,
+    mul_inv_cancel_right₀ (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb)]
 
 /-- With common integral denominator `β`, the relative index of integral vectors in `L`
 divides the cardinality of the `ι`-fold product of `Ô/(β)`. -/
@@ -83,5 +131,48 @@ theorem exists_finset_sub_mem_piIntegralAdeles [Ring.HasFiniteQuotients R] [Fini
     rintro y ⟨hy, hxy⟩
     obtain ⟨q, -, rfl⟩ := Finset.mem_map.mp hy
     exact congrArg e ((he q).symm.trans ((hm _).1 hxy))
+
+section GeneralLinearGroup
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- **A compact set of invertible matrices over the finite adeles has a common denominator**: some
+non-zero-divisor `d` in `R` makes all entries of `d g` and `d g⁻¹` integral, for every `g` in the
+set. -/
+theorem exists_forall_entriesAndInv_mul_mem_integralAdeles {C : Set (GL ι 𝔸ᶠ[R, K])}
+    (hC : IsCompact C) :
+    ∃ d ∈ nonZeroDivisors R, ∀ g ∈ C, ∀ s,
+      g.entriesAndInv s * algebraMap R 𝔸ᶠ[R, K] d ∈ integralAdeles R K := by
+  obtain ⟨d, hd, h⟩ := mul_nonZeroDivisor_mem_integralAdeles_of_isCompact (isCompact_iUnion fun s ↦
+    hC.image ((continuous_apply s).comp Matrix.GeneralLinearGroup.continuous_entriesAndInv))
+  exact ⟨d, hd, fun g hg s ↦ h _ (Set.mem_iUnion.2 ⟨s, g, hg, rfl⟩)⟩
+
+/-- **The rational matrices in a compact set have bounded denominators**: for a compact set `C` in
+`GL_n(𝔸_f)`, some non-zero-divisor `d` in `R` makes all entries of `d γ` and `d γ⁻¹` elements of
+`R`, for every `γ` in `GL_n(K)` that lies in `C`. -/
+theorem exists_forall_entriesAndInv_mul_mem_range {C : Set (GL ι 𝔸ᶠ[R, K])} (hC : IsCompact C) :
+    ∃ d ∈ nonZeroDivisors R, ∀ γ : GL ι K,
+      Matrix.GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[R, K]) γ ∈ C → ∀ s,
+        γ.entriesAndInv s * algebraMap R K d ∈ (algebraMap R K).range := by
+  obtain ⟨d, hd, h⟩ := exists_forall_entriesAndInv_mul_mem_integralAdeles hC
+  refine ⟨d, hd, fun γ hγ s ↦ ?_⟩
+  rw [← algebraMap_mem_integralAdeles_iff, map_mul, ← IsScalarTower.algebraMap_apply]
+  simpa only [Matrix.GeneralLinearGroup.entriesAndInv_map, Function.comp_apply] using h _ hγ s
+
+/-- **Bounded denominators over `ℚ`**: for a compact set `C` in `GL_n(𝔸_f)`, the denominators of `γ`
+and `γ⁻¹`, for `γ` in `GL_n(ℚ)` that lies in `C`, all divide one positive integer. -/
+theorem exists_forall_den_dvd_of_isCompact {C : Set (GL ι 𝔸ᶠ[ℤ, ℚ])} (hC : IsCompact C) :
+    ∃ d : ℕ, d ≠ 0 ∧ ∀ γ : GL ι ℚ,
+      Matrix.GeneralLinearGroup.map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]) γ ∈ C →
+        (γ : Matrix ι ι ℚ).den ∣ d ∧ (↑γ⁻¹ : Matrix ι ι ℚ).den ∣ d := by
+  obtain ⟨d, hd, h⟩ := exists_forall_entriesAndInv_mul_mem_range hC
+  refine ⟨d.natAbs, Int.natAbs_ne_zero.2 (nonZeroDivisors.ne_zero hd), fun γ hγ ↦ ?_⟩
+  have hdvd (s) : (γ.entriesAndInv s).den ∣ d.natAbs := by
+    obtain ⟨z, hz⟩ := h γ hγ s
+    exact Int.natCast_dvd.1 ((Rat.den_dvd_iff_exists_mul_intCast_eq _ _).2 ⟨z, hz.symm⟩)
+  simpa only [Sum.forall, Prod.forall, Matrix.GeneralLinearGroup.entriesAndInv_inl,
+    Matrix.GeneralLinearGroup.entriesAndInv_inr, ← Matrix.den_dvd_iff] using hdvd
+
+end GeneralLinearGroup
 
 end IsDedekindDomain.FiniteAdeleRing

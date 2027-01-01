@@ -16,11 +16,16 @@ Let `π : G ⟶ X` be a group scheme over a scheme `X` whose structure morphism 
 `k` be a natural number. The function algebra `π_* 𝒪_G` is a quasi-coherent sheaf on `X`, and its
 relative Grassmannian `G(k, π_* 𝒪_G)` parametrises the locally free rank-`k` quotients of
 `π_* 𝒪_G`. This file cuts out the closed subscheme of `G(k, π_* 𝒪_G)` over which the universal
-submodule is a Hopf ideal (`CategoryTheory.Over.grassmannianHopfIdealLocus`). This locus is
-intended to parametrise the closed subgroup schemes of `G` that are finite locally free of rank `k`
-over the base; over an affine base this classification is
-`Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`, and over a general base it is not
-yet proved.
+submodule is a Hopf ideal (`CategoryTheory.Over.grassmannianHopfIdealLocus`). This locus
+parametrises the closed subgroup schemes of the base changes of `G` that are finite locally free of
+rank `k`; over an affine base this classification is
+`Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`. Over a general base, a morphism to
+the locus is determined by the subgroup scheme it classifies
+(`CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`), every such subgroup scheme of `G`
+itself is classified by exactly one section of the locus
+(`CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`), and
+for every `X`-scheme `T` the morphisms `T ⟶ L` over `X` correspond to such subgroup schemes of the
+base change `G ×_X T` (`CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv`).
 
 Over an affine open `U` of `X`, the sections of `π_* 𝒪_G` are the coordinate Hopf algebra
 `Γ(G ×_X Spec Γ(X, U), ⊤)` of the base change of `G` to `U`
@@ -35,6 +40,9 @@ the Grassmannian of the coordinate Hopf algebra of `G ×_X Spec Γ(X, U)`
 (`CategoryTheory.Over.comap_grassmannianι_grassmannianHopfIdealLocus`). When `π_* 𝒪_G` is of finite
 type the locus is proper over `X`, as a closed subscheme of the relative Grassmannian
 (`AlgebraicGeometry.Scheme.Modules.isProper_grassmannianToBase`); instance inference finds this.
+When `π_* 𝒪_G` is of finite presentation, for instance when `π` is finite and locally of finite
+presentation, the locus is locally of finite presentation over `X`
+(`CategoryTheory.Over.locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase`).
 
 ## Main definitions
 
@@ -49,6 +57,8 @@ type the locus is proper over `X`, as a closed subscheme of the relative Grassma
 * `CategoryTheory.Over.grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff`: **the universal
   property on points**; a point over an affine open `U` lies in the locus exactly when its image in
   `A ⊗[Γ(X, U)] Γ(G ×_X Spec Γ(X, U), ⊤)` underlies a two-sided Hopf ideal.
+* `CategoryTheory.Over.locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase`:
+  the locus is locally of finite presentation over `X` when `π_* 𝒪_G` is of finite presentation.
 
 ## References
 
@@ -125,5 +135,17 @@ theorem grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff (U : X.affineOpen
           I.IsTwoSided ∧ I.IsHopfIdeal A := by
   rw [grassmannianHopfIdealLocus_def]
   exact Scheme.Modules.grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff _ k _ _ _ _ U N
+
+/-- The Hopf-ideal locus of a group scheme whose function algebra `π_* 𝒪_G` is of finite
+presentation, for instance a group scheme finite and locally of finite presentation over `X`
+(`AlgebraicGeometry.Scheme.Hom.isFinitePresentation_pushforwardStructureAlgebra`), is locally of
+finite presentation over `X`. -/
+instance locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase
+    [G.hom.pushforwardStructureAlgebra.X.IsFinitePresentation] :
+    LocallyOfFinitePresentation ((G.grassmannianHopfIdealLocus k).subschemeι ≫
+      Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) := by
+  rw [grassmannianHopfIdealLocus_def]
+  exact Scheme.Modules.locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase
+    _ k _ _ _ _
 
 end CategoryTheory.Over

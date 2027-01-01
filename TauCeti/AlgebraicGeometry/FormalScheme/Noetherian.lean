@@ -56,6 +56,8 @@ noetherian (EGA I, Ch. 0, 7.2.6).
   subschemes, which are noetherian when quasi-compact (`isNoetherian_restrict`).
 * `TauCeti.FormalScheme.isNoetherianRing_stalk`: the stalks of a locally noetherian formal scheme
   are noetherian local rings.
+* `TauCeti.FormalScheme.IsAffineOpen.flat_germ`: for an affine formal open `U` of a locally
+  noetherian formal scheme, the maps from `Γ(X, U)` to the stalks at the points of `U` are flat.
 * `TauCeti.FormalScheme.isOpen_setOf_germ_mem_nonZeroDivisors`: the locus where a section is a
   nonzerodivisor is open.
 * `TauCeti.FormalScheme.isLocallyNoetherian_toFormalScheme_iff`,
@@ -233,6 +235,31 @@ theorem IsAffineOpen.isNoetherianRing [X.IsLocallyNoetherian] {U : Opens X}
     (hU : X.IsAffineOpen U) : IsNoetherianRing (X.presheaf.obj (op U)) :=
   isLocallyNoetherian_iff_forall_isAffineOpen.mp ‹_› U hU
 
+/-- For an affine formal open `U` of a locally noetherian formal scheme and `x ∈ U`, the map
+`Γ(X, U) → O_{X, x}` taking germs is flat. -/
+theorem IsAffineOpen.flat_germ [X.IsLocallyNoetherian] {U : Opens X} (hU : X.IsAffineOpen U)
+    {x : X} (hx : x ∈ U) : (X.presheaf.germ U x hx).hom.Flat := by
+  obtain ⟨B, _, _, _, _, f, hf, hU⟩ := (isAffineOpen_def X U).mp hU
+  have := isNoetherianRing_of_isOpenImmersion f
+  obtain ⟨z, rfl⟩ : x ∈ Set.range f.base := hU ▸ hx
+  -- the germ of a section over the preimage of `U`, which is all of `Spf B`, is a flat map
+  have hflat (V : Opens (Spf B)) (hV : V = ⊤) (hz : z ∈ V) :
+      ((Spf B).presheaf.germ V z hz).hom.Flat := by
+    subst hV
+    exact Spf.flat_germ_top z
+  have hc : IsIso (f.c.app (op U)) := PresheafedSpace.IsOpenImmersion.c_iso' f.toHom ⊤
+    (Opens.ext (hU.symm.trans Set.image_univ.symm))
+  let e := LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv f z
+  have h : (X.presheaf.germ U (f.base z) hx).hom = e.symm.toRingHom.comp
+      (((Spf B).presheaf.germ ((Opens.map f.base).obj U) z hx).hom.comp (f.c.app (op U)).hom) :=
+    RingHom.ext fun s ↦ ((RingEquiv.symm_apply_eq e).mpr
+      ((LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply f z _).trans
+        (LocallyRingedSpace.stalkMap_germ_apply f U z hx s)).symm).symm
+  have hpre : f.base ⁻¹' (U : Set X) = Set.univ := Set.preimage_eq_univ_iff.mpr hU.le
+  rw [h]
+  exact .comp (.comp (.of_bijective (ConcreteCategory.bijective_of_isIso (f.c.app (op U))))
+    (hflat _ (Opens.ext hpre) hx)) (.of_bijective e.symm.bijective)
+
 /-- The source of an open immersion into a locally noetherian formal scheme is locally
 noetherian. -/
 theorem IsLocallyNoetherian.of_isOpenImmersion {Y : FormalScheme.{u}} [X.IsLocallyNoetherian]
@@ -273,17 +300,11 @@ theorem isOpen_setOf_germ_mem_nonZeroDivisors [X.IsLocallyNoetherian] {U : Opens
   obtain ⟨p, rfl⟩ := hfV.ge hxV
   have hfU (q : Spf.carrier A) : f.base q ∈ U := hVU (hfV.le ⟨q, rfl⟩)
   -- the section `t` pulls back to the global section given by some `a ∈ A`
-  have hle : ⊤ ≤ (Opens.map f.base).obj U := fun q _ ↦ hfU q
-  obtain ⟨a, ha⟩ : ∃ a : A, (Spf.topSectionsIso A).inv a =
-      (Spf A).presheaf.map (homOfLE hle).op (f.c.app (op U) t) :=
-    ⟨_, ConcreteCategory.congr_hom (Spf.topSectionsIso A).hom_inv_id _⟩
+  obtain ⟨a, ha⟩ := Spf.exists_stalkMap_germ_eq_germ_topSectionsIso_inv f hfU t
   have hgerm (q : Spf.carrier A) : LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv f q
       (X.presheaf.germ U (f.base q) (hfU q) t) =
-        (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) := by
-    rw [ha]
-    exact (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply f q _).trans <|
-      (LocallyRingedSpace.stalkMap_germ_apply f U q (hfU q) t).trans
-      (TopCat.Presheaf.germ_res_apply (Spf A).presheaf (homOfLE hle) q trivial _).symm
+        (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) :=
+    (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply f q _).trans (ha q)
   have hiff (q : Spf.carrier A) : X.presheaf.germ U (f.base q) (hfU q) t ∈ nonZeroDivisors _ ↔
       (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) ∈ nonZeroDivisors _ := by
     rw [← hgerm, ← isSMulRegular_iff_mem_nonZeroDivisors, ← isSMulRegular_iff_mem_nonZeroDivisors,

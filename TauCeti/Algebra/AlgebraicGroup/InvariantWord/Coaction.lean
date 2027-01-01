@@ -62,14 +62,6 @@ variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [_root_.HopfAlgebra
   (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
     fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
 
-omit [CommRing H] [_root_.HopfAlgebra k H] in
-/-- An invariant function at the crossed cocycle of a point `p` of `Spec A` is the image under `p`
-of its value at the universal crossed cocycle. -/
-private theorem val_homEquiv (F : cocycleInvariants N φ hφ η) {S : CommAlgCat.{a} k} (p : A ⟶ S) :
-    F.val S (e.homEquiv p) = p.hom (F.val A (e.homEquiv (𝟙 A))) :=
-  (congrArg (F.val S) ((e.homEquiv_eq p).trans (crossedCocycleFunctor_map_eq_map _ _ _ p _))).trans
-    ((mem_cocycleInvariants.1 F.property).1 p _).symm
-
 /-- The value of an invariant function at the universal crossed cocycle is a coinvariant. -/
 private theorem val_homEquiv_id_mem_coinvariants (F : cocycleInvariants N φ hφ η) :
     letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
@@ -96,12 +88,9 @@ private theorem homEquiv_symm_smul_apply {a : A}
     ((e.homEquiv (Y := S)).symm (n • c)).hom a = ((e.homEquiv (Y := S)).symm c).hom a := by
   let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
   obtain ⟨g, hg⟩ : ∃ g : WithConv (H →ₐ[k] S), (ν.app S).hom g = n⁻¹ := hν S n⁻¹
-  have h := gaugeAction_act_homEquiv_symm N φ hφ ν η e c g
-  rw [hg, inv_inv] at h
-  exact (AlgHom.congr_fun h a).symm.trans <|
-    (AlgHom.congr_fun (NaturalAction.pointAct_toComoduleAlgebra
-      (gaugeAction N φ hφ ν η e) _ g) a).symm.trans
-        (pointAct_apply_of_mem_coinvariants ha _ g)
+  have h := (e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (c := c) (d := n • c) (g := g)).mpr
+    (by rw [hg, inv_inv])
+  exact (AlgHom.congr_fun h a).symm.trans (pointAct_apply_of_mem_coinvariants ha _ g)
 
 /-- **Gauge invariant functions are coinvariants.** If `Spec A` represents the crossed cocycles,
 and if each gauge transformation comes from a point of `Spec H`, then the algebra of the gauge

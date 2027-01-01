@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.StableTransversality
 public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import TauCeti.Geometry.Manifold.Flow.HittingTime
@@ -80,6 +81,8 @@ by the local uniqueness of hitting times of a transverse section
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`: the Morse–Smale condition, with
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_unstableSet_inter_stableSet_isManifold`:
   the space of trajectories from `a` to `b` is a smooth manifold of dimension `ind a - ind b`.
+* `TauCeti.IsAdaptedPseudoGradient.isMorseSmale_iff_hasTransverseStableSets`: the Morse–Smale
+  condition is `Flow.HasTransverseStableSets` for the flow of the pseudo-gradient.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.neg`: reversing a Morse–Smale pseudo-gradient
   gives a Morse–Smale pseudo-gradient.
 * `span_mtangentConeAt_unstableSet_sup_span_mtangentConeAt_stableSet_self` (in the namespace
@@ -375,6 +378,18 @@ theorem IsMorseSmale.of_forall {hX : IsAdaptedPseudoGradient f X}
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) y) = ⊤) :
     hX.IsMorseSmale :=
   h
+
+/-- A pseudo-gradient adapted to `f` is Morse–Smale exactly when its flow has transverse stable
+sets: the limits of its trajectories are critical points of `f`. -/
+theorem isMorseSmale_iff_hasTransverseStableSets (hX : IsAdaptedPseudoGradient f X) :
+    hX.IsMorseSmale ↔ hX.flow.HasTransverseStableSets 𝓘(ℝ, E) := by
+  have hcrit {x : M} (hx : ∀ t, hX.flow t x = x) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 :=
+    by_contra fun h ↦ hX.ne_zero_of_mfderiv_ne_zero h <|
+      (forall_globalFlow_eq_self_iff (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField x).1
+        fun t ↦ by rw [globalFlow_apply, ← hX.flow_apply, hx]
+  rw [Flow.hasTransverseStableSets_def]
+  exact ⟨fun h _ _ _ hp hq ↦ h (hcrit (Flow.fixed_of_mem_unstableSet hp))
+      (hcrit (Flow.fixed_of_mem_stableSet hq)) ⟨hp, hq⟩, fun h _ _ _ _ _ hy ↦ h hy.1 hy.2⟩
 
 /-- **The Morse–Smale condition is only a condition between intermediate indices.** Let `f` be a
 Morse function on a manifold of dimension `n`. A pseudo-gradient adapted to `f` is Morse–Smale as

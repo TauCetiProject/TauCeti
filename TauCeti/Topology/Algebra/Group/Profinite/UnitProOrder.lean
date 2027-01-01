@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 public import TauCeti.Algebra.Algebra.NatCast
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
@@ -60,6 +61,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.hasUnitProOrder_iff_forall_profiniteOrder_ne_zero`,
   `TauCeti.hasUnitProOrder_iff_forall_dvd_profiniteOrder`: equivalence with every prime dividing
   `TauCeti.profiniteOrder U` casting to a unit of `A`.
+* `TauCeti.hasUnitProOrder_of_algebra`, `IsCompact.hasUnitProOrder_of_algebra`: compact groups and
+  compact subgroups have invertible pro-order in characteristic zero.
 * `TauCeti.HasUnitProOrder.of_isOpen`, `TauCeti.HasUnitProOrder.openSubgroup`,
   `OpenSubgroup.hasUnitProOrder_and_isUnit_index_iff`: open-subgroup inheritance and the index
   multiplicativity equivalence on compact groups.
@@ -68,6 +71,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
   `TauCeti.HasUnitProOrder.subgroup_of_forall_mem_nhds_one`.
 * `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding of topological groups
   into a profinite group.
+* `TauCeti.HasUnitProOrder.comap`, `TauCeti.HasUnitProOrder.comap_subtype`: the preimage of a
+  compact open subgroup under an embedding of topological groups, and its trace on a subgroup.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for
   compact pro-`p` groups when `IsUnit (p : A)`, and the exact criterion for nontrivial profinite
   pro-`p` groups.
@@ -80,6 +85,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
   coinitiality characterizations of `HasCofinalUnitProOrder`.
 * `TauCeti.HasCofinalUnitProOrder.exists_openNormalSubgroup`: if `G` has cofinal invertible
   pro-order in `A`, then every compact subgroup has an open normal subgroup of invertible pro-order.
+* `TauCeti.HasCofinalUnitProOrder.isTopologicalGroup`: a group with separately continuous
+  multiplication and cofinal unit pro-order is a topological group.
 * `TauCeti.HasCofinalUnitProOrder.nonarchimedeanGroup`,
   `TauCeti.HasCofinalUnitProOrder.locallyCompactSpace`: a topological group with cofinal unit
   pro-order is nonarchimedean and locally compact.
@@ -164,6 +171,17 @@ algebra over a characteristic-zero semifield `K`, for instance in every `ℚ`-al
 theorem hasUnitProOrder_of_algebra (K : Type*) [Semifield K] [CharZero K] [Algebra K A]
     [SeparatelyContinuousMul U] [CompactSpace U] : HasUnitProOrder A U :=
   fun _ ↦ isUnit_natCast_of_ne_zero K Nat.card_pos.ne'
+
+/-- Every compact subgroup of a group with separately continuous multiplication has invertible
+pro-order in any algebra over a characteristic-zero semifield `K`. The subgroup may be bundled, for
+instance as an `OpenSubgroup`. -/
+theorem _root_.IsCompact.hasUnitProOrder_of_algebra [SeparatelyContinuousMul U] {S : Type*}
+    [SetLike S U] [SubgroupClass S U] {V : S} (hV : IsCompact (V : Set U)) (K : Type*)
+    [Semifield K] [CharZero K] [Algebra K A] : HasUnitProOrder A V :=
+  have := isCompact_iff_compactSpace.1 hV
+  have : SeparatelyContinuousMul V :=
+    Topology.IsInducing.separatelyContinuousMul (SubgroupClass.subtype V) .subtypeVal
+  TauCeti.hasUnitProOrder_of_algebra K
 
 /-- Invertible pro-order is preserved along semiring homomorphisms. -/
 theorem HasUnitProOrder.map {B : Type w} [Semiring B] (hU : HasUnitProOrder A U) (f : A →+* B) :
@@ -489,6 +507,26 @@ theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [T
   (hU.subgroup f.range).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
+/-- The preimage of a compact open subgroup of invertible pro-order under an embedding of
+topological groups has invertible pro-order. -/
+theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [TotallyDisconnectedSpace G] [Group Γ] [TopologicalSpace Γ]
+    {U₀ : OpenSubgroup G} (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
+    {f : Γ →* G} (hf : Topology.IsEmbedding f) :
+    HasUnitProOrder A (U₀.comap f hf.continuous) := by
+  have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
+  have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
+  exact h.of_isEmbedding (f := f.subgroupComap U₀.toSubgroup)
+    ((hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
+
+/-- The trace of a compact open subgroup of invertible pro-order on any subgroup has invertible
+pro-order. -/
+theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {U₀ : OpenSubgroup G}
+    (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : Subgroup G) :
+    HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) :=
+  h.comap hU₀ (f := H.subtype) .subtypeVal
+
 end Subgroups
 
 /-! ### Pro-`p` groups -/
@@ -621,6 +659,12 @@ theorem HasCofinalUnitProOrder.directedOn_ge (hG : HasCofinalUnitProOrder A G) :
   rintro K₁ - K₂ -
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (K₁ ⊓ K₂)
   exact ⟨K, ⟨hKc, hKu⟩, le_inf_iff.mp hK⟩
+
+/-- A group with separately continuous multiplication and `HasCofinalUnitProOrder A G` is a
+topological group. -/
+theorem HasCofinalUnitProOrder.isTopologicalGroup [SeparatelyContinuousMul G]
+    (hG : HasCofinalUnitProOrder A G) : IsTopologicalGroup G :=
+  isTopologicalGroup_of_hasBasis_openSubgroup hG.hasBasis_nhds_one
 
 /-- A topological group with `HasCofinalUnitProOrder A G` is nonarchimedean. -/
 theorem HasCofinalUnitProOrder.nonarchimedeanGroup [IsTopologicalGroup G]

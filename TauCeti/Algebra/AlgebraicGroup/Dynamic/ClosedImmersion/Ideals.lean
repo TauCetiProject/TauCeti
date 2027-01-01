@@ -69,8 +69,7 @@ theorem leviDefiningHopfIdeal_eq_map_of_surjective
   rw [leviDefiningHopfIdeal_def, leviDefiningHopfIdeal_def, HopfIdeal.map_sup,
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l,
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l.oppositeCocharacter,
-    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg,
-    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
+    oppositeCocharacter_comp]
 
 /-- The dynamic unipotent subgroup of a closed subgroup is the scheme-theoretic inverse
 image of the ambient dynamic unipotent subgroup. -/
@@ -89,6 +88,30 @@ theorem unipotentDefiningHopfIdeal_eq_map_of_surjective
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   simp only [HopfIdeal.mem_map_iff_of_surjective hφ, BialgHom.mapDomain_apply_apply,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+
+/-- For a cocharacter factoring through a closed subgroup, the defining ideal of its
+dynamic parabolic in that subgroup is the image of the ambient defining ideal. -/
+theorem parabolicDefiningHopfIdeal_liftBialgHom
+    {I : HopfIdeal R H} {l : H →ₐc[R] LaurentPolynomial R}
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
+    parabolicDefiningHopfIdeal (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI) =
+      (parabolicDefiningHopfIdeal l).map (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
+  simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
+    parabolicDefiningHopfIdeal_eq_map_of_surjective _
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
+      (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
+
+/-- For a cocharacter factoring through a closed subgroup, the defining ideal of its
+dynamic Levi in that subgroup is the image of the ambient defining ideal. -/
+theorem leviDefiningHopfIdeal_liftBialgHom
+    {I : HopfIdeal R H} {l : H →ₐc[R] LaurentPolynomial R}
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
+    leviDefiningHopfIdeal (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI) =
+      (leviDefiningHopfIdeal l).map (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
+  simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
+    leviDefiningHopfIdeal_eq_map_of_surjective _
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
+      (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
 
 /-- Pulling back the defining ideal of the dynamic parabolic of a closed subgroup `Z` along
 `H → O(Z)` gives the ideal of `Z ∩ P_G(λ)`: the image of that parabolic under `Z ↪ G` is the

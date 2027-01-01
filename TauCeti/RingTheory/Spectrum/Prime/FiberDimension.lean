@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalRing.Module
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
@@ -31,10 +31,12 @@ if all closed points specializing a prime `p` have fibre dimension `k`, then so 
 how a constant rank condition checked at closed points of a scheme of finite type over a field
 propagates to all points.
 
-Over a local ring, the dimension of the closed fibre of a finite module is its minimal number of
-generators, by Nakayama's lemma. It follows that the rank of a submodule `N` of a finite module is
-at most the rank of its base change to a field, or to any domain, if the quotient by `N` is flat.
-The submodule `N` need not be finite or free.
+Over a local ring `R`, the dimension of the closed fibre of a finite module is its minimal number of
+generators, by Nakayama's lemma. It follows that base change to an `R`-algebra `S` with `𝔪_R S ≠ S`,
+for instance along a local homomorphism, preserves the minimal number of generators
+(`TauCeti.Module.spanFinrank_top_tensorProduct_of_map_maximalIdeal_ne_top`). It also follows that
+the rank of a submodule `N` of a finite module is at most the rank of its base change to a field, or
+to any domain, if the quotient by `N` is flat. The submodule `N` need not be finite or free.
 
 The base-change and Jacobson statements use the fibre-dimension characterization of Fitting
 ideals.
@@ -126,6 +128,30 @@ theorem Module.spanFinrank_top_eq_finrank_tensorProduct {R : Type*} [CommRing R]
     ← (Submodule.topEquiv.baseChange R (IsLocalRing.ResidueField R) (⊤ : Submodule R M)
       M).finrank_eq, finrank_eq_spanFinrank_of_free (R := IsLocalRing.ResidueField R),
     spanFinrank_top_eq_of_residueField (⊤ : Submodule R M) Module.Finite.fg_top]
+
+/-- A finite module `M` over a local ring `R` and its base change to an `R`-algebra `S` with
+`𝔪_R S ≠ S` have the same minimal number of generators. The hypothesis holds for every local
+homomorphism `R → S` of local rings, flat or not. -/
+theorem TauCeti.Module.spanFinrank_top_tensorProduct_of_map_maximalIdeal_ne_top {R : Type*}
+    [CommRing R] [IsLocalRing R] (S : Type*) [CommSemiring S] [Algebra R S]
+    (h : (IsLocalRing.maximalIdeal R).map (algebraMap R S) ≠ ⊤) (M : Type*) [AddCommMonoid M]
+    [Module R M] [Module.Finite R M] :
+    (⊤ : Submodule S (S ⊗[R] M)).spanFinrank = (⊤ : Submodule R M).spanFinrank := by
+  let : CommRing S := (algebraMap R S).commSemiringToCommRing
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  refine le_antisymm ?_ ?_
+  · rw [← Submodule.baseChange_top]
+    exact Module.Finite.fg_top.spanFinrank_baseChange_le
+  -- Compare the fibres at the residue field of a maximal ideal of `S` containing `𝔪_R S`.
+  obtain ⟨n, _, hn⟩ := Ideal.exists_le_maximal _ h
+  let : Field (S ⧸ n) := Ideal.Quotient.field n
+  have : IsLocalHom (algebraMap R (S ⧸ n)) := ⟨fun r hr ↦ by_contra fun h ↦ hr.ne_zero <|
+    Ideal.Quotient.eq_zero_iff_mem.2 <|
+      hn (Ideal.mem_map_of_mem _ ((IsLocalRing.mem_maximalIdeal r).2 h))⟩
+  rw [Module.spanFinrank_top_eq_finrank_tensorProduct M (S ⧸ n),
+    ← (AlgebraTensorModule.cancelBaseChange R S (S ⧸ n) (S ⧸ n) M).finrank_eq,
+    Module.finrank_eq_spanFinrank_of_free, ← Submodule.baseChange_top]
+  exact Module.Finite.fg_top.spanFinrank_baseChange_le
 
 /-- Let `N` be a submodule of a finite module, with flat quotient. Then the rank of `N` is at most
 the rank of its base change to any domain `K`, for example the dimension if `K` is a field. -/

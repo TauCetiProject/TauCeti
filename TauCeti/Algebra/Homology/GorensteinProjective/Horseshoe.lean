@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.GorensteinProjective.Projective
 public import TauCeti.CategoryTheory.Exact.Biproduct
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # The positive horseshoe step for complete resolutions

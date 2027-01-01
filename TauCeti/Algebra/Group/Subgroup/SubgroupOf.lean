@@ -10,7 +10,13 @@ public import Mathlib.Logic.Equiv.Basic
 import Mathlib.GroupTheory.QuotientGroup.Defs
 
 /-!
-# Splitting a subgroup along a complement
+# Subgroups seen inside another subgroup
+
+For subgroups `H` and `K` of `G`, `H.subgroupOf K` is the subgroup `H ∩ K` of `K`. This file shows
+that `subgroupOf K` commutes with suprema of subgroups of `K` (`Subgroup.subgroupOf_iSup`), and
+splits a subgroup along a complement.
+
+## Splitting a subgroup along a complement
 
 Let `i : M →* G` meet the subgroup `N` only in `i(1)`, and let `δ : D → M` be injective. If a
 subgroup `Γ` contains every `i(δ d)` and every element of `Γ` lies in some `N i(δ d)⁻¹`, then
@@ -19,12 +25,22 @@ subgroup `Γ` contains every `i(δ d)` and every element of `Γ` lies in some `N
 
 ## References
 
-The statement and proof are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
+The statement and proof of the splitting are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
 (`New.exists_equiv_prod_subgroupOf`).
 -/
 
 public section
+
+/-- The supremum of a family of subgroups of `P`, seen inside `P`, is the supremum of the subgroups
+seen inside `P`. -/
+@[to_additive /-- The supremum of a family of additive subgroups of `P`, seen inside `P`, is the
+supremum of the additive subgroups seen inside `P`. -/]
+theorem Subgroup.subgroupOf_iSup {G : Type*} [Group G] {ι : Sort*} {K : ι → Subgroup G}
+    {P : Subgroup G} (h : ∀ i, K i ≤ P) :
+    (⨆ i, K i).subgroupOf P = ⨆ i, (K i).subgroupOf P :=
+  map_injective P.subtype_injective <| by
+    simp only [map_iSup, map_subgroupOf_eq_of_le, h, iSup_le h]
 
 /-- **Splitting a subgroup along a complement.** Let `i : M →* G` meet the subgroup `N` only in
 `i(1)`, and let `δ : D → M` be injective. If the subgroup `Γ` contains every `i(δ d)` and every

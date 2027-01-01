@@ -16,7 +16,7 @@ public import Mathlib.CategoryTheory.Triangulated.Opposite.Pretriangulated
 
 For a Frobenius exact category `C`, the additive equivalence from the stable category of `Cᵒᵖ`
 to the opposite of the stable category of `C` is a triangle equivalence. Here the source carries
-Happel's triangulation for the opposite Frobenius exact structure `E.op`, while the target carries
+the triangulation for the opposite Frobenius exact structure `E.op`, while the target carries
 Mathlib's opposite triangulation `CategoryTheory.Pretriangulated.Opposite`, whose shift by `n` is
 the opposite of shift by `-n` and whose distinguished triangles are the opposites of
 distinguished triangles in the stable category of `C` without additional signs.
@@ -184,8 +184,8 @@ theorem map_stableConflationTriangle_op_mem_distTriang
   exact hE.stableDistinguishedTriangles_isomorphic (hE.stableConflationTriangle_mem S hS)
     (hE.mapStableConflationTriangleOpIso S hS).symm
 
-/-- The opposite stable comparison functor preserves distinguished triangles for Happel's
-triangulation on the source and Mathlib's opposite triangulation on the target. -/
+/-- The opposite stable comparison functor preserves distinguished triangles for the triangulation
+of the stable category on the source and Mathlib's opposite triangulation on the target. -/
 theorem projectiveStableOpFunctorIsTriangulated :
     letI := hE.stableHasShift
     letI := hE.op.stableHasShift

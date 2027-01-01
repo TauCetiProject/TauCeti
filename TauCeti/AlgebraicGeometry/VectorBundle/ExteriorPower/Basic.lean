@@ -38,6 +38,8 @@ At each point, taking an exterior power commutes with passing to the stalk.
   `⋀ⁿ E` at `x` is `(E.rank x).choose n`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one`: if `E` has
   constant rank `r`, then `⋀ʳ E` has rank one;
+* `FiniteLocallyFreeSheaf.isZero_exteriorPower_obj_iff_forall_rank_lt`: the vanishing criterion
+  for `⋀ⁿ E` in terms of the rank of `E` at each point;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.mono_exteriorPower_map`: when the local rings
   of `X` are domains, `⋀ⁿ φ` is a monomorphism for every monomorphism `φ`.
 
@@ -150,12 +152,6 @@ theorem exteriorPowerStalkEquiv_naturality {E F : FiniteLocallyFreeSheaf X}
           (fun i ↦ E.obj.presheaf.germ U x h (s i)) :=
   E.obj.exteriorPowerStalkEquiv_germ_mk (R := X.sheaf) x n U h s
 
-/-- The exterior power of a finite locally free `𝒪_X`-module is of finite type. -/
-instance isFiniteType_exteriorPower (n : ℕ) (M : X.Modules) [M.IsLocallyFree]
-    [M.IsFinitePresentation] :
-    ((SheafOfModules.exteriorPower X.sheaf n).obj M : X.Modules).IsFiniteType :=
-  inferInstanceAs (((exteriorPower X n).obj ⟨M, inferInstance, inferInstance⟩).obj.IsFiniteType)
-
 /-- The exterior power of a free sheaf, expressed in the finite locally free category. -/
 noncomputable def exteriorPowerFreeIso (X : Scheme.{u}) (I : Type u) [LinearOrder I] [Finite I]
     (n : ℕ) :
@@ -222,6 +218,14 @@ theorem rank_exteriorPower_apply (n : ℕ) (E : FiniteLocallyFreeSheaf X) (x : X
 theorem rank_exteriorPower_eq_one {k : ℕ} {E : FiniteLocallyFreeSheaf X} (hk : ∀ x, E.rank x = k)
     (x : X) : ((exteriorPower X k).obj E).rank x = 1 := by
   rw [rank_exteriorPower_apply, hk, Nat.choose_self]
+
+/-- The `n`-th exterior power of a finite locally free sheaf vanishes exactly when the rank
+of the sheaf is less than `n` at every point. -/
+theorem isZero_exteriorPower_obj_iff_forall_rank_lt (E : FiniteLocallyFreeSheaf X) (n : ℕ) :
+    Limits.IsZero ((SheafOfModules.exteriorPower X.sheaf n).obj E.obj) ↔ ∀ x, E.rank x < n := by
+  rw [← exteriorPower_obj_obj]
+  refine (isZero_obj_iff_forall_rank_eq_zero ((exteriorPower X n).obj E)).trans ?_
+  simp only [rank_exteriorPower_apply, Nat.choose_eq_zero_iff]
 
 end FiniteLocallyFreeSheaf
 

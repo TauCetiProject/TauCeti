@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Semisimple
@@ -22,7 +23,9 @@ public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.Algebra.Coalgebra.Comodule.Eigenvalue
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.Algebra.Coalgebra.Comodule.LocallyFinite
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -56,7 +59,10 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
   `TauCeti.Comodule.basePointsRepresentation_apply_eq_tensorComponent`: the action of base-valued
   points on the original comodule, computed by contracting the coefficient leg of the coaction.
 * `TauCeti.Comodule.lid_endOfPoint`: the equivalence `R ⊗[R] M ≃ₗ[R] M` intertwines the two actions
-  of a base-valued point.
+  of a base-valued point; `TauCeti.Comodule.basePointsRepresentation_eq_conj_endOfPoint` states this
+  as a conjugation of endomorphisms.
+* `TauCeti.Comodule.isLocallyFinite_basePointsRepresentation`: over a noetherian ring, base-valued
+  points act by locally finite endomorphisms.
 * `TauCeti.Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation`: a base-valued point
   preserves a submodule exactly when it preserves its scalar extension along the identity.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_iff`: a base-valued point acts unipotently on
@@ -176,6 +182,23 @@ theorem lid_endOfPoint (g : WithConv (H →ₐ[R] R)) (x : R ⊗[R] M) :
     TensorProduct.lid R M (endOfPoint M g.ofConv x) =
       basePointsRepresentation (H := H) M g (TensorProduct.lid R M x) := by
   rw [basePointsRepresentation_apply, ← TensorProduct.lid_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- The action of a base-valued point on a comodule `M` is conjugate, under the canonical
+equivalence `R ⊗[R] M ≃ₗ[R] M`, to its action on the scalar extension of `M` along the identity. -/
+theorem basePointsRepresentation_eq_conj_endOfPoint (g : WithConv (H →ₐ[R] R)) :
+    basePointsRepresentation (H := H) M g = (TensorProduct.lid R M).conj (endOfPoint M g.ofConv) :=
+  LinearMap.ext fun m ↦ by
+    rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
+
+/-- Over a noetherian ring, a base-valued point acts on every comodule by a locally finite
+endomorphism. -/
+theorem isLocallyFinite_basePointsRepresentation {R H M : Type*} [CommRing R] [IsNoetherianRing R]
+    [Semiring H] [HopfAlgebra R H] [AddCommGroup M] [Module R M] [Comodule R H M]
+    (g : WithConv (H →ₐ[R] R)) :
+    LinearMap.IsLocallyFinite (basePointsRepresentation (H := H) M g) :=
+  (Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite.mp
+    (isLocallyFinite_endOfPoint g.ofConv)).of_surjective
+      (TensorProduct.lid R M).surjective (lid_endOfPoint g)
 
 /-- A base-valued point preserves the scalar extension of a submodule along the identity exactly
 when it preserves the submodule. -/
@@ -318,10 +341,8 @@ theorem isNilpotent_endOfPoint_sub_one_iff (g : WithConv (H →ₐ[R] R)) :
     IsNilpotent (endOfPoint M g.ofConv - 1) ↔
       IsNilpotent (basePointsRepresentation (H := H) M g - 1) := by
   let e := (TensorProduct.lid R M).conjRingEquiv
-  have h : basePointsRepresentation (H := H) M g = e (endOfPoint M g.ofConv) :=
-    LinearMap.ext fun m ↦ by
-      rw [LinearEquiv.conjRingEquiv_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
-  rw [h, ← map_one e, ← map_sub e, IsNilpotent.map_iff e.injective]
+  rw [basePointsRepresentation_eq_conj_endOfPoint, ← LinearEquiv.conjRingEquiv_apply_eq_conj,
+    ← map_one e, ← map_sub e, IsNilpotent.map_iff e.injective]
 
 end BasePointsUnipotent
 

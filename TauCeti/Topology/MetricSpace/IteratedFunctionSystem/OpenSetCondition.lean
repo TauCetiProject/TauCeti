@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.StoppingWords
 
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Disjoint
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -19,7 +20,12 @@ itself and whose images `F i '' U` are pairwise disjoint. This is the separation
 which the attractor of a similarity system has positive Hausdorff measure in its similarity
 dimension (the theorem of Moran and Hutchinson).
 
-This file proves the facts about the condition that hold in every metric space.
+The *strong open set condition* for a set `K` (in applications, the attractor of `F`), defined as
+`TauCeti.IFS.StrongOpenSetCondition`, asks in addition that `U` meet `K`. It implies the open set
+condition (`TauCeti.IFS.StrongOpenSetCondition.openSetCondition`). A system of at most one map
+satisfies it for every nonempty `K` (`TauCeti.IFS.strongOpenSetCondition_of_subsingleton`).
+
+This file proves the facts about the open set condition that hold in every metric space.
 
 * Each map sends every thickening of an attractor into itself
   (`TauCeti.IFS.IsAttractor.mapsTo_thickening`), since the maps are `1`-Lipschitz.
@@ -66,27 +72,46 @@ theorem openSetCondition_iff :
       Pairwise (Disjoint on fun i ↦ F i '' U) :=
   Iff.rfl
 
+variable (F) in
+/-- An iterated function system satisfies the *strong open set condition* for a set `K` (in
+applications, the attractor of `F`) if some open set `U` that meets `K` is sent into itself by every
+map, with pairwise disjoint images `F i '' U`. -/
+def StrongOpenSetCondition (K : Set X) : Prop :=
+  ∃ U : Set X, IsOpen U ∧ (U ∩ K).Nonempty ∧ (∀ i, MapsTo (F i) U U) ∧
+    Pairwise (Disjoint on fun i ↦ F i '' U)
+
+theorem strongOpenSetCondition_iff :
+    F.StrongOpenSetCondition K ↔ ∃ U : Set X, IsOpen U ∧ (U ∩ K).Nonempty ∧
+      (∀ i, MapsTo (F i) U U) ∧ Pairwise (Disjoint on fun i ↦ F i '' U) :=
+  Iff.rfl
+
+/-- The strong open set condition implies the open set condition, with the same open set. -/
+theorem StrongOpenSetCondition.openSetCondition (h : F.StrongOpenSetCondition K) :
+    F.OpenSetCondition :=
+  let ⟨U, hUo, hU₀, hU, hdisj⟩ := h
+  ⟨U, hUo, hU₀.mono inter_subset_left, hU, hdisj⟩
+
+/-- A system of at most one map satisfies the strong open set condition for every nonempty set `K`,
+with the whole space as the open set. If a system of one map has an attractor, this applies to it;
+the attractor is then the fixed point of the map (`TauCeti.IFS.isAttractor_singleton_iff`). -/
+theorem strongOpenSetCondition_of_subsingleton [Subsingleton ι] (hK : K.Nonempty) :
+    F.StrongOpenSetCondition K :=
+  ⟨univ, isOpen_univ, by simpa using hK, fun _ ↦ mapsTo_univ _ _, Subsingleton.pairwise⟩
+
 /-- If every map is injective on `U` and sends it into itself, with pairwise disjoint images
 `F i '' U`, then the images of `U` under two words neither of which is a prefix of the other are
 disjoint. -/
 theorem disjoint_wordMap_image (hinj : ∀ i, InjOn (F i) U) (hU : ∀ i, MapsTo (F i) U U)
     (hdisj : Pairwise (Disjoint on fun i ↦ F i '' U)) {v w : List ι} (hvw : ¬v <+: w)
     (hwv : ¬w <+: v) : Disjoint (F.wordMap v '' U) (F.wordMap w '' U) := by
-  induction v generalizing w with
-  | nil => exact absurd (List.nil_prefix (l := w)) hvw
-  | cons i v ih =>
-    cases w with
-    | nil => exact absurd (List.nil_prefix (l := i :: v)) hwv
-    | cons j w =>
-      rw [wordMap_cons, wordMap_cons, image_comp, image_comp]
-      by_cases hij : i = j
-      · subst hij
-        simp only [List.cons_prefix_cons, true_and] at hvw hwv
-        rw [disjoint_iff_inter_eq_empty, ← (hinj i).image_inter
-          (F.mapsTo_wordMap hU v).image_subset (F.mapsTo_wordMap hU w).image_subset,
-          (ih hvw hwv).inter_eq, image_empty]
-      · exact (hdisj hij).mono (image_mono (F.mapsTo_wordMap hU v).image_subset)
-          (image_mono (F.mapsTo_wordMap hU w).image_subset)
+  -- View `F` as a system over the graph with one vertex, on which every list of edges is a walk.
+  let G : GraphIFS Unit ι X := { F with src := fun _ ↦ (), tgt := fun _ ↦ () }
+  have hG (w : List ι) : G.IsWalk () () w := by
+    induction w with
+    | nil => exact .nil ()
+    | cons i w ih => exact .cons i ih
+  exact GraphIFS.disjoint_wordMap_image (G := G) (U := fun _ ↦ U) hinj hU
+    (fun i j hij _ ↦ hdisj hij) (hG v) (hG w) hvw hwv
 
 /-- If every map is injective on `U` and sends it into itself, with pairwise disjoint images
 `F i '' U`, then at every scale the images of `U` under the stopping words are pairwise disjoint. -/

@@ -54,7 +54,8 @@ such sums.
   `TauCeti.FramedHermitianSpace.frame_sum_snd_inv_mul_fromRows`: the coordinates of the first block
   of columns of `V ⊕ V′` in its frame.
 * `TauCeti.infiniteAdelicUnitaryGroup.reindexGL_mem_iff`: reindexing an invertible matrix along
-  `e` with `s ∘ e.symm = t` carries `G_∞(s)` onto `G_∞(t)`.
+  `e` with `s ∘ e.symm = t` carries `G_∞(s)` onto `G_∞(t)`, and
+  `TauCeti.finiteAdelicUnitaryGroup.reindexGL_mem_iff`: reindexing carries `G_f(ι)` onto `G_f(κ)`.
 * `TauCeti.adelicUnitaryGroup.mem_sumElim_iff`: the components of the elements of `G(Sum.elim s s′)`
   are the unitary matrices of the block-diagonal forms.
 * `TauCeti.adelicUnitaryGroup.fromBlocksGL_mem_iff`: `(diag(g_∞, g′_∞), diag(g_f, g′_f))` lies in
@@ -116,6 +117,13 @@ theorem infiniteAdelicUnitaryGroup.reindexGL_mem_iff {E : Type*} [Field E] [Char
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+/-- **Reindexed elements of `G_f(κ)`.** Reindexing an invertible matrix along `e : ι ≃ κ` gives a
+point of `G_f(κ)` exactly when the matrix lies in `G_f(ι)`. -/
+theorem finiteAdelicUnitaryGroup.reindexGL_mem_iff (e : ι ≃ κ) {g : GL ι 𝔸ᶠ[E]} :
+    e.reindexGL _ g ∈ finiteAdelicUnitaryGroup E κ ↔ g ∈ finiteAdelicUnitaryGroup E ι := by
+  rw [finiteAdelicUnitaryGroup, ← Equiv.map_reindexGL_unitarySubgroup e,
+    Equiv.mem_map_reindexGL_iff, Equiv.reindexGL_symm_apply_reindexGL]
 
 /-! ### Block-diagonal and reindexed elements of the adelic unitary groups -/
 
@@ -194,9 +202,7 @@ theorem reindexGL_mem_iff (e : ι ≃ κ) {g : GL ι (InfiniteAdeleRing E) × GL
     (e.reindexGL _ g.1, e.reindexGL _ g.2) ∈ adelicUnitaryGroup E (s ∘ e.symm) ↔
       g ∈ adelicUnitaryGroup E s := by
   rw [Subgroup.mem_prod, Subgroup.mem_prod, infiniteAdelicUnitaryGroup.reindexGL_mem_iff e rfl,
-    finiteAdelicUnitaryGroup,
-    ← Equiv.map_reindexGL_unitarySubgroup e, Equiv.mem_map_reindexGL_iff,
-    Equiv.reindexGL_symm_apply_reindexGL]
+    finiteAdelicUnitaryGroup.reindexGL_mem_iff]
 
 variable (E) in
 /-- The isomorphism `G(s) ≃* G(s ∘ e.symm)` reindexing both components of an adelic matrix along
@@ -228,6 +234,31 @@ theorem coe_reindexEquiv_symm (e : ι ≃ κ) (g : adelicUnitaryGroup E (s ∘ e
       (e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).1,
         e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2) :=
   (rfl)
+
+variable (E) in
+/-- The isomorphism `G(s) ≃* G(t)` reindexing both components of an adelic matrix along
+`e : ι ≃ κ`, for signs with `s ∘ e.symm = t`; its inverse reindexes along `e.symm`. -/
+def reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t) :
+    adelicUnitaryGroup E s ≃* adelicUnitaryGroup E t :=
+  (reindexEquiv E e s).trans (MulEquiv.subgroupCongr (congrArg (adelicUnitaryGroup E) h))
+
+/-- `reindexEquivOfEq E e h` reindexes both components along `e`. -/
+@[simp]
+theorem coe_reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    (g : adelicUnitaryGroup E s) :
+    (reindexEquivOfEq E e h g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]) =
+      (e.reindexGL _ (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1,
+        e.reindexGL _ (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2) := by
+  simp [reindexEquivOfEq, MulEquiv.subgroupCongr_apply]
+
+/-- The inverse of `reindexEquivOfEq E e h` reindexes both components along `e.symm`. -/
+@[simp]
+theorem coe_reindexEquivOfEq_symm (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    (g : adelicUnitaryGroup E t) :
+    ((reindexEquivOfEq E e h).symm g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) =
+      (e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).1,
+        e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2) := by
+  simp [reindexEquivOfEq, MulEquiv.subgroupCongr_symm_apply]
 
 end adelicUnitaryGroup
 

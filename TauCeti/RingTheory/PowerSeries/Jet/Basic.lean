@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Algebra.Hom.Pi
+import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 public import Mathlib.RingTheory.PowerSeries.Substitution
@@ -34,7 +36,8 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 * `PowerSeries.jet N`: the `R`-algebra map `R⟦X⟧ → R[X]/(X ^ N)`, `f ↦ trunc N f`.
 * `PowerSeries.aevalOfPowEqZero`: evaluation of a power series at an element `x` of a possibly
   noncommutative algebra with `x ^ n = 0`, through the `n`-jet;
-  `PowerSeries.aevalOfPowEqZero_subst` evaluates a substitution `f.subst a`.
+  `PowerSeries.aevalOfPowEqZero_subst` evaluates a substitution `f.subst a`, and
+  `PowerSeries.aevalOfPowEqZero_comp_of_comp_eq` is naturality for intertwined endomorphisms.
 * `PowerSeries.tprodOneSubCMulXPow` is the infinite Euler denominator product
   `∏_{d ≥ 1} (1 - a_d X ^ d)`, which agrees with the finite one up to `N` through degree `N`
   (`PowerSeries.jet_tprodOneSubCMulXPow`).
@@ -53,7 +56,8 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 * `PowerSeries.eq_of_forall_jet_eq` and `PowerSeries.exists_forall_jet_eq`: `R⟦X⟧` is the inverse
   limit of the rings `R[X]/(X ^ N)`; `PowerSeries.eq_of_forall_jet_succ_eq` uses only the positive
   jets.
-* `PowerSeries.map_jet`: jets are natural in the coefficient ring.
+* `PowerSeries.jetMap`: change of coefficients on jets, compatible with taking jets
+  (`PowerSeries.map_jet`) and with truncation (`PowerSeries.algHomOfDvd_jetMap`).
 * `PowerSeries.jetConstantCoeff` takes the constant coefficient of a positive jet. It has nilpotent
   kernel, reflects units, and commutes with truncation. At length one it gives the algebra
   equivalence `PowerSeries.jetOneAlgEquiv` with the coefficient ring.
@@ -369,9 +373,8 @@ theorem ker_jetConstantCoeff (n : ℕ) :
 /-- Evaluation at zero is a nilpotent thickening on truncated polynomial rings. -/
 theorem isNilpotent_ker_jetConstantCoeff (n : ℕ) :
     IsNilpotent (RingHom.ker (jetConstantCoeff R n)) := by
-  refine ⟨n + 1, ?_⟩
-  rw [ker_jetConstantCoeff, Ideal.span_singleton_pow, Ideal.zero_eq_bot,
-    Ideal.span_singleton_eq_bot, ← mk_X, ← map_pow, mk_self]
+  rw [ker_jetConstantCoeff, Ideal.isNilpotent_span_singleton]
+  exact ⟨n + 1, by rw [← mk_X, ← map_pow, mk_self]⟩
 
 /-- A truncated polynomial is a unit exactly when its constant term is a unit.
 Use `isUnit_map_iff` with this instance. -/
@@ -461,12 +464,40 @@ theorem exists_algHom_forall_jet_comp_eq {k A : Type*} [CommSemiring k] [Semirin
     (fun _ _ h ↦ eq_of_forall_jet_eq fun N ↦ congrFun h N)
     fun a ↦ exists_forall_jet_eq (fun N ↦ φ N a) fun N ↦ congr($(hφ N) a)
 
+/-- The coefficient map on jets of length `N` induced by `φ`. -/
+noncomputable abbrev jetMap {S : Type*} [CommRing S] (φ : R →+* S) (N : ℕ) :
+    AdjoinRoot (Polynomial.X ^ N : R[X]) →+* AdjoinRoot (Polynomial.X ^ N : S[X]) :=
+  AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp)
+
 /-- **Jets are natural in the coefficient ring.** For a ring homomorphism `φ : R →+* S`, the image
 in `S[X]/(X ^ N)` of the `N`-jet of `f` is the `N`-jet of the image of `f`. -/
-theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
-    AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp) (jet R N f) =
-      jet S N (map φ f) := by
+@[simp] theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
+    jetMap φ N (jet R N f) = jet S N (map φ f) := by
   rw [jet_apply, AdjoinRoot.map_mk, jet_apply, trunc_map]
+
+variable (R N) in
+/-- The identity on coefficients induces the identity on jets. -/
+@[simp] theorem jetMap_id : jetMap (RingHom.id R) N = RingHom.id _ := by
+  apply RingHom.ext
+  intro x
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [map_jet, map_id, id_eq, RingHom.id_apply]
+
+variable (N) in
+/-- Composing coefficient changes on jets agrees with changing coefficients once. -/
+theorem jetMap_comp {S T : Type*} [CommRing S] [CommRing T] (φ : R →+* S) (ψ : S →+* T) :
+    (jetMap ψ N).comp (jetMap φ N) = jetMap (ψ.comp φ) N :=
+  AdjoinRoot.map_comp_map φ ψ _ _ _ _ _
+
+/-- Changing coefficients of a jet commutes with truncation to any shorter length. -/
+theorem algHomOfDvd_jetMap {S : Type*} [CommRing S] (φ : R →+* S) {M : ℕ} (h : N ≤ M)
+    (x : AdjoinRoot (Polynomial.X ^ M : R[X])) :
+    AdjoinRoot.algHomOfDvd S (Polynomial.X ^ M : S[X]) (Polynomial.X ^ N)
+      (pow_dvd_pow Polynomial.X h) (jetMap φ M x) =
+    jetMap φ N (AdjoinRoot.algHomOfDvd R (Polynomial.X ^ M : R[X]) (Polynomial.X ^ N)
+      (pow_dvd_pow Polynomial.X h) x) := by
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [map_jet, algHomOfDvd_jet h, algHomOfDvd_jet h, map_jet]
 
 open scoped TensorProduct in
 /-- For any commutative `R`-algebra `S`, base change on jets sends `jet f ⊗ s` to the jet of
@@ -551,6 +582,16 @@ theorem map_aevalOfPowEqZero {B : Type*} [Semiring B] [Algebra R B] (φ : A →�
     φ (aevalOfPowEqZero x hx f) =
       aevalOfPowEqZero (n := n) (φ x) (by rw [← map_pow, hx, map_zero]) f := by
   rw [aevalOfPowEqZero_apply, aevalOfPowEqZero_apply, Polynomial.aeval_algHom_apply]
+
+/-- A linear map intertwining two nilpotent endomorphisms intertwines every power series in them.
+The two exponents may differ. -/
+theorem aevalOfPowEqZero_comp_of_comp_eq {M M₂ : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid M₂] [Module R M₂] {l : M →ₗ[R] M₂} {g : Module.End R M} {g₂ : Module.End R M₂}
+    (h : g₂ ∘ₗ l = l ∘ₗ g) {m n : ℕ} (hg : g ^ m = 0) (hg₂ : g₂ ^ n = 0) (f : R⟦X⟧) :
+    aevalOfPowEqZero g₂ hg₂ f ∘ₗ l = l ∘ₗ aevalOfPowEqZero g hg f := by
+  rw [aevalOfPowEqZero_congr hg (pow_eq_zero_of_le (le_max_left m n) hg),
+    aevalOfPowEqZero_congr hg₂ (pow_eq_zero_of_le (le_max_right m n) hg₂),
+    aevalOfPowEqZero_apply, aevalOfPowEqZero_apply, Module.End.aeval_comp_of_comp_eq h]
 
 /-- Evaluation at an element with a vanishing power turns substitution of a series `a` without
 constant term into polynomial evaluation of the truncation at the value of `a`. -/
