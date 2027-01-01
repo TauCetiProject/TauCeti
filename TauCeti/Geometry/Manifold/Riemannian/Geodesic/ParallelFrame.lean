@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.AlongCurve
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Topology.Order.Interval.Section
 
 /-!
 # Parallel fields along geodesics
@@ -68,47 +69,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
+private def smoothParallelAt {γ : ℝ → M} (P : ∀ t, TangentSpace I (γ t)) (t : ℝ) : Prop :=
+  ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun u ↦ TotalSpace.mk' E (γ u) (P u)) t ∧
+    alongCurve (leviCivitaConnection I M) γ P t = 0
+
 omit [I.Boundaryless] [T2Space M] in
-/-- Gluing a parallel field on `[l, τ]` and a parallel field on `[m, r]`, `l ≤ m < τ ≤ r`, which
-agree at `τ`, gives a parallel field on `[l, r]` equal to the first one on `[l, τ]`. -/
-private theorem exists_parallel_glue {γ : ℝ → M}
-    {l m τ r : ℝ} (hlm : l ≤ m) (hmτ : m < τ) (hτr : τ ≤ r) {P L : ∀ t, TangentSpace I (γ t)}
-    (hP : ∀ t ∈ Icc l τ, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ P t = 0)
-    (hL : ∀ t ∈ Icc m r, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (L t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ L t = 0) (hPL : P τ = L τ) :
-    ∃ G : ∀ t, TangentSpace I (γ t), EqOn G P (Icc l τ) ∧ ∀ t ∈ Icc l r,
-      ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (G t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ G t = 0 := by
-  have hagree (t : ℝ) (ht : t ∈ Icc m τ) : P t = L t :=
-    (isMetricCompatible_leviCivitaConnection I).eq_of_alongCurve_eq_zero_of_mdifferentiableAt
-      isPreconnected_Icc
-      (fun u hu ↦ (hP u ⟨hlm.trans hu.1, hu.2⟩).1.mdifferentiableAt (by simp))
-      (fun u hu ↦ (hL u ⟨hu.1, hu.2.trans hτr⟩).1.mdifferentiableAt (by simp))
-      (fun u hu ↦ (hP u ⟨hlm.trans hu.1, hu.2⟩).2)
-      (fun u hu ↦ (hL u ⟨hu.1, hu.2.trans hτr⟩).2) ⟨hmτ.le, le_rfl⟩ ht hPL
-  let G : ∀ t, TangentSpace I (γ t) := fun t ↦ if t ≤ τ then P t else L t
-  have hlocal (t : ℝ) (X : ∀ t, TangentSpace I (γ t)) (hGX : ∀ᶠ u in 𝓝 t, G u = X u)
-      (hX : ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (X t)) t ∧
-        alongCurve (leviCivitaConnection I M) γ X t = 0) :
-      ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (G t)) t ∧
-        alongCurve (leviCivitaConnection I M) γ G t = 0 := by
-    refine ⟨hX.1.congr_of_eventuallyEq
-      (hGX.mono fun u ↦ congrArg (TotalSpace.mk' E (γ u))), ?_⟩
-    rw [alongCurve_congr (leviCivitaConnection I M) γ G hGX]
-    exact hX.2
-  refine ⟨G, fun t ht ↦ ite_eq_left ht.2, fun t ht ↦ ?_⟩
-  rcases lt_trichotomy t τ with hlt | rfl | hgt
-  · exact hlocal t P ((eventually_lt_nhds hlt).mono fun u hu ↦ by simp [G, hu.le])
-      (hP t ⟨ht.1, hlt.le⟩)
-  · refine hlocal t L ((eventually_gt_nhds hmτ).mono fun u hu ↦ ?_) (hL t ⟨hmτ.le, hτr⟩)
-    by_cases hu' : u ≤ t
-    · simp only [G, hu', ↓reduceIte]
-      exact hagree u ⟨hu.le, hu'⟩
-    · simp only [G, hu', ↓reduceIte]
-  · exact hlocal t L ((eventually_gt_nhds hgt).mono fun u hu ↦ by
-      simp [G, not_le.2 hu])
-      (hL t ⟨by linarith, ht.2⟩)
+private theorem smoothParallelAt_congr {γ : ℝ → M} {P L : ∀ t, TangentSpace I (γ t)} {t : ℝ}
+    (heq : ∀ᶠ u in 𝓝 t, P u = L u) (hP : smoothParallelAt P t) : smoothParallelAt L t := by
+  have hLP := heq.mono fun _ h ↦ h.symm
+  refine ⟨hP.1.congr_of_eventuallyEq (hLP.mono fun u ↦ congrArg (TotalSpace.mk' E (γ u))), ?_⟩
+  exact (alongCurve_congr (leviCivitaConnection I M) γ L hLP).trans hP.2
+
+omit [I.Boundaryless] [T2Space M] in
+private theorem smoothParallelAt_unique {γ : ℝ → M} {m τ : ℝ} {P L : ∀ t, TangentSpace I (γ t)}
+    (hP : ∀ t ∈ Icc m τ, smoothParallelAt P t) (hL : ∀ t ∈ Icc m τ, smoothParallelAt L t)
+    (hPL : P τ = L τ) (t : ℝ) (ht : t ∈ Icc m τ) : P t = L t :=
+  (isMetricCompatible_leviCivitaConnection I).eq_of_alongCurve_eq_zero_of_mdifferentiableAt
+    isPreconnected_Icc (fun u hu ↦ (hP u hu).1.mdifferentiableAt (by simp))
+    (fun u hu ↦ (hL u hu).1.mdifferentiableAt (by simp)) (fun u hu ↦ (hP u hu).2)
+    (fun u hu ↦ (hL u hu).2) ⟨ht.1.trans ht.2, le_rfl⟩ ht hPL
 
 /-- Uniform local parallel fields on a compact subinterval of an open-interval geodesic. -/
 private theorem IsGeodesicCurveOn.exists_pos_forall_exists_parallel {γ : ℝ → M}
@@ -164,37 +143,9 @@ private theorem IsGeodesicCurveOn.exists_parallel_right {γ : ℝ → M}
       ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
       alongCurve (leviCivitaConnection I M) γ P t = 0 := by
   obtain ⟨ρ, hρ, hloc⟩ := hγ.exists_pos_forall_exists_parallel a b hab hca hbd
-  have hstep (k : ℕ) : ∃ P : ∀ t, TangentSpace I (γ t), P a = w ∧
-      ∀ t ∈ Icc (a - ρ / 2) (min (a + k * (ρ / 2)) b),
-        ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-        alongCurve (leviCivitaConnection I M) γ P t = 0 := by
-    induction k with
-    | zero =>
-      obtain ⟨L, hLa, hL⟩ := hloc a ⟨le_rfl, hab⟩ w
-      refine ⟨L, hLa, fun t ht ↦ hL t ⟨by linarith [ht.1], ?_⟩⟩
-      have := ht.2
-      simp only [CharP.cast_eq_zero, zero_mul, add_zero, min_eq_left hab] at this
-      linarith
-    | succ k ih =>
-      obtain ⟨P, hPa, hP⟩ := ih
-      set τ := min (a + k * (ρ / 2)) b
-      have hτ : τ ∈ Icc a b := ⟨le_min (by nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]) hab,
-        min_le_right _ _⟩
-      obtain ⟨L, hLτ, hL⟩ := hloc τ hτ (P τ)
-      obtain ⟨G, hGP, hG⟩ := exists_parallel_glue (le_max_left (a - ρ / 2) (τ - ρ))
-        (max_lt (by linarith [hτ.1]) (by linarith)) (by linarith) hP
-        (fun t ht ↦ hL t ⟨le_trans (le_max_right _ _) ht.1, ht.2⟩) hLτ.symm
-      refine ⟨G, (hGP ⟨by linarith, hτ.1⟩).trans hPa, fun t ht ↦ hG t ⟨ht.1, ?_⟩⟩
-      have h2 : min (a + ↑(k + 1) * (ρ / 2)) b ≤ τ + ρ / 2 := by
-        rw [← min_add_add_right]
-        exact min_le_min (by push_cast; linarith) (by linarith)
-      linarith [ht.2]
-  obtain ⟨k, hk⟩ := exists_nat_gt ((b - a) / (ρ / 2))
-  obtain ⟨P, hPa, hP⟩ := hstep k
-  have hkb : min (a + k * (ρ / 2)) b = b :=
-    min_eq_right (by linarith [(div_lt_iff₀ (by positivity : (0 : ℝ) < ρ / 2)).mp hk])
-  exact ⟨ρ / 2, by positivity, P, hPa,
-    fun t ht ↦ hP t ⟨ht.1, by rw [hkb]; exact ht.2⟩⟩
+  exact ⟨ρ / 2, half_pos hρ, exists_section_Icc_of_uniform_local (Q := smoothParallelAt)
+    (fun {_ _ _} heq hP ↦ smoothParallelAt_congr heq hP) hab hρ
+    (fun {_ _ _ _} _ _ ↦ smoothParallelAt_unique) hloc w⟩
 
 /-- Along a geodesic on an open interval, every tangent vector at `γ τ`, with
 `τ ∈ [a, b]`, extends to a smooth parallel field on `[a, b]`. -/
@@ -232,11 +183,15 @@ private theorem IsGeodesicCurveOn.exists_parallel_Ioo {γ : ℝ → M} {c d : �
     funext t
     rw [zero_sub, zero_sub, neg_neg]
   obtain ⟨Q, hQτ, hQ⟩ := (congrArg ParallelOn hdouble).mp hback
-  obtain ⟨G, hGQ, hG⟩ := exists_parallel_glue
-    (le_max_left a (τ - δ)) (max_lt haτ (by linarith)) hτ.2 hQ
-    (fun t ht ↦ hP t ⟨(le_max_right _ _).trans ht.1, ht.2⟩)
-    (hQτ.trans hPτ.symm)
-  exact ⟨G, (hGQ ⟨hτ.1, le_rfl⟩).trans hQτ, hG⟩
+  let m := max a (τ - δ)
+  have hP' (t : ℝ) (ht : t ∈ Icc m b) : smoothParallelAt P t :=
+    hP t ⟨(le_max_right _ _).trans ht.1, ht.2⟩
+  have heq := smoothParallelAt_unique (m := m)
+    (fun t ht ↦ hQ t ⟨(le_max_left _ _).trans ht.1, ht.2⟩)
+    (fun t ht ↦ hP' t ⟨ht.1, ht.2.trans hτ.2⟩) (hQτ.trans hPτ.symm)
+  obtain ⟨G, hGQ, _, hG⟩ := exists_section_Icc_of_eqOn_overlap (Q := smoothParallelAt)
+    (fun {_ _ _} heq hP ↦ smoothParallelAt_congr heq hP) (max_lt haτ (by linarith)) hQ hP' heq
+  exact ⟨G, (hGQ τ ⟨hτ.1, le_rfl⟩).trans hQτ, hG⟩
 
 /-- Along a geodesic, any tangent vector at `γ τ`, with `τ ∈ [a, b] ⊆ interior s`,
 extends to a smooth parallel field on `[a, b]`. -/

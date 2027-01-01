@@ -40,7 +40,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   target, using within derivatives; `fderiv_chartMetric_apply` is its interior form.
 * `IsLeviCivitaConnection.christoffelMap_apply_eq_christoffelSecondKind`: the Christoffel map of a
   Levi-Civita connection is given by the Christoffel symbols of the second kind of the chart
-  metric.
+  metric; `IsLeviCivitaConnection.christoffelSecondKind_eq_christoffelMap_flip` is the bundled
+  form of this identity at an interior chart point.
 * `IsLeviCivitaConnection.christoffelSymbol_eq_fderivWithin`: the inverse-matrix index formula
   throughout the chart domain; `christoffelSymbol_eq` is its interior form.
 * `IsLeviCivitaConnection.christoffelSymbol_eventuallyEq`: near a point, the scalar Christoffel
@@ -193,6 +194,17 @@ theorem IsLeviCivitaConnection.christoffelMap_apply_eq_christoffelSecondKind
         h.isMetricCompatible.fderiv_chartMetric_apply b hk hy hint u v w)
   rw [← hA, ContinuousLinearMap.flip_apply]
 
+/-- At an interior chart point, the second-kind Christoffel map of the chart metric is the
+Christoffel map of the Levi-Civita connection with the direction and field slots exchanged. -/
+theorem IsLeviCivitaConnection.christoffelSecondKind_eq_christoffelMap_flip
+    (h : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hy : y ∈ (extChartAt I x₀).source)
+    (hint : extChartAt I x₀ y ∈ interior (range I)) :
+    christoffelSecondKind (g.chartMetric x₀) (extChartAt I x₀ y) =
+      (christoffelMap b (cov.isCovariantDerivativeOn
+        (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) y).flip := by
+  ext u v
+  exact (h.christoffelMap_apply_eq_christoffelSecondKind b hk hy hint v u).symm
+
 /-- On the target of a chart of a boundaryless manifold, the Christoffel map of a
 Levi-Civita connection is the flipped second-kind Christoffel map of its chart metric.
 The flip exchanges the conventional direction-first order with the connection API's
@@ -208,12 +220,9 @@ theorem IsLeviCivitaConnection.christoffelMap_extChartAt_symm_eq
   let e := extChartAt I x₀
   have hsrc := e.map_target hz
   have hint : e (e.symm z) ∈ interior (range I) := by simp [I.range_eq_univ]
-  ext v u
-  have h := hcov.christoffelMap_apply_eq_christoffelSecondKind b hk hsrc hint v u
-  -- The comparison theorem writes out the chart in the Christoffel argument.
-  have he : extChartAt I x₀ (e.symm z) = z := e.right_inv hz
-  rw [he] at h
-  exact h
+  have h := hcov.christoffelSecondKind_eq_christoffelMap_flip b hk hsrc hint
+  rw [e.right_inv hz] at h
+  simpa only [ContinuousLinearMap.flip_flip] using congrArg ContinuousLinearMap.flip h.symm
 
 /-- **The index formula on the whole chart domain.** The coordinate partial derivatives are
 Fréchet derivatives within the chart target, so the formula includes boundary and corner points

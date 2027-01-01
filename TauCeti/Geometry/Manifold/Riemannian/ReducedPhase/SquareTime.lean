@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Coordinates
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Reduced phase at backward square time
@@ -51,6 +52,16 @@ theorem squareTimeChartMetric_apply
     squareTimeChartMetric g T x z =
       (g (T - z.1 ^ 2)).toNondegenerateMetric.chartMetric x z.2 :=
   (rfl)
+
+omit [T2Space M] in
+/-- The square-time chart metric is invertible on the chart target, including its boundary. -/
+theorem isInvertible_squareTimeChartMetric
+    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    (T : ℝ) (x : M) (z : ℝ × E) (hz : z.2 ∈ (extChartAt I x).target) :
+    (squareTimeChartMetric g T x z).IsInvertible := by
+  rw [squareTimeChartMetric_apply]
+  exact ContinuousLinearMap.isInvertible_of_separatingLeft
+    ((g (T - z.1 ^ 2)).toNondegenerateMetric.nondegenerate_chartMetric hz).1
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- Jointly continuous metric coefficients remain continuous in a spatial chart after the

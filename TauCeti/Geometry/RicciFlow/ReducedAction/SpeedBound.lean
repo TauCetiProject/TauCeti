@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.RicciFlow.Equation
 public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Curve.MetricVariation
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Geometry.RicciFlow.Curve.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Curve
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.Real.Sqrt
@@ -35,7 +36,7 @@ to its endpoints by continuity. All curvature bounds are explicit hypotheses.
 
 public noncomputable section
 
-open Bundle CovariantDerivative Set TauCeti.WithMetric
+open Bundle CovariantDerivative Filter Set TauCeti.WithMetric
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
@@ -52,7 +53,7 @@ variable [FiniteDimensional ℝ E] [T2Space M]
 derivative given by the scalar-curvature differential minus the Ricci quadratic term. -/
 theorem hasDerivAt_regularizedReducedEnergy_of_regularizedReducedEulerCovector_eq_zero
     {S : Set ℝ} {s : ℝ}
-    (hflow : IsRicciFlowOn g S) (hs : T - s ^ 2 ∈ interior S)
+    (hflow : IsRicciFlowOn g S) (hs : ∀ᶠ r in 𝓝 s, T - r ^ 2 ∈ S)
     (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ s)
     (hEL : regularizedReducedEulerCovector I g T γ s = 0) :
     HasDerivAt (regularizedReducedEnergy g T γ)
@@ -61,34 +62,35 @@ theorem hasDerivAt_regularizedReducedEnergy_of_regularizedReducedEulerCovector_e
           (curveVelocity I γ s)) s := by
   let G := g (T - s ^ 2)
   let v := curveVelocity I γ s
-  have hone : (1 : ℕ∞ω) ≤ ∞ := by simp
-  have hg := (hflow.isSmoothMetricFamilyOn.contMDiffAt
-    (mem_interior_iff_mem_nhds.mp hs) (γ s)).of_le hone
-  have hmetric : HasDerivAt (fun r ↦ (g (T - r ^ 2)).inner (γ s) v v)
-      (4 * s * G.ricciTensor (γ s) v v) s := by
-    simpa only [G, ContMDiffRiemannianMetric.ricciTensor_def] using
-      v.hasDerivAt_inner_comp_squareTime (g := g) (T := T) (s := s) v
-        (by simpa only [ContMDiffRiemannianMetric.ricciTensor_def] using
-          (hflow.isRicciFlowAt hs).hasDerivAt (γ s) v v)
-  have hd := hasDerivAt_movingMetric_speed_sq_comp
-    (g := g) (τ := fun r ↦ T - r ^ 2) (by simp) hγ
-    (contDiffAt_const.sub (contDiffAt_id.pow 2)) hg hmetric
+  have hτ : HasDerivAt (fun r : ℝ ↦ T - r ^ 2) (-2 * s) s := by
+    convert (hasDerivAt_pow 2 s).const_sub T using 1
+    ring
+  have hv := (hγ.contMDiffAt_curveVelocityLift (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
+  rw [funext (curveVelocityLift_apply (I := I) γ)] at hv
+  have hd := hflow.hasDerivAt_inner_alongCurve hτ hs hv hv
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨G.toRiemannianMetric⟩
   let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hone
+    IsContMDiffRiemannianBundle.of_le (by simp : (1 : ℕ∞ω) ≤ ∞)
   have hELv := DFunLike.congr_fun hEL v
   rw [regularizedReducedEulerCovector_apply, LinearMap.zero_apply] at hELv
   have hELv' : inner ℝ v (acceleration (leviCivitaConnection I M) γ s) +
       4 * s * G.ricciTensor (γ s) v v -
       2 * s ^ 2 * mvfderiv I G.scalarCurvature (γ s) v = 0 := by
     simpa only [G.ricciTensor_def] using hELv
-  have hsymm := real_inner_comm (acceleration (leviCivitaConnection I M) γ s) v
   rw [funext (regularizedReducedEnergy_def g T γ)]
+  dsimp only at hd
   refine hd.congr_deriv ?_
-  -- The Euler pairing uses the inputs in the opposite order.
-  rw [hsymm] at hELv'
-  dsimp only [G, v] at hELv' ⊢
-  linarith only [hELv']
+  let c := G.leviCivitaConnection (by simp)
+  have hc : c = leviCivitaConnection I M := G.leviCivitaConnection_def (by simp)
+  have ha : alongCurve c γ (curveVelocity I γ) s =
+      acceleration (leviCivitaConnection I M) γ s := by rw [hc, acceleration_def]
+  -- Name the frozen connection and velocity before rewriting both covariant terms.
+  change -2 * G.ricciTensor (γ s) v v * (-2 * s) +
+    (G.inner (γ s) (alongCurve c γ (curveVelocity I γ) s) v +
+      G.inner (γ s) v (alongCurve c γ (curveVelocity I γ) s)) = _
+  simp only [ha, ← G.inner_riemannianBundle]
+  rw [← real_inner_comm (acceleration (leviCivitaConnection I M) γ s) v]
+  linear_combination 2 * hELv'
 
 private theorem energy_derivative_le {s L K C e dR R : ℝ}
     (hs : 0 ≤ s) (hsL : s ≤ L) (hK : 0 ≤ K) (hC : 0 ≤ C) (he : 0 ≤ e)
@@ -133,9 +135,9 @@ theorem regularizedReducedEnergy_add_one_le_mul_exp_of_regularizedReducedEulerCo
     (hc.mono (Icc_subset_Icc_right hs.2)) continuousOn_const intervalIntegrable_const
     (fun r hr ↦ by
       have hrL := Ioo_subset_Ioo_right hs.2 hr
-      have ht : T - r ^ 2 ∈ interior (Icc (T - L ^ 2) T) := by
-        rw [interior_Icc]
-        exact Real.mapsTo_sub_sq_Ioo hrL
+      have ht : ∀ᶠ q in 𝓝 r, T - q ^ 2 ∈ Icc (T - L ^ 2) T := by
+        filter_upwards [Ioo_mem_nhds hrL.1 hrL.2] with q hq
+        exact Ioo_subset_Icc_self (Real.mapsTo_sub_sq_Ioo hq)
       exact (hasDerivAt_regularizedReducedEnergy_of_regularizedReducedEulerCovector_eq_zero
         hflow ht (hγ₂ r hrL) (hEL r hrL)).add_const 1)
     (fun r hr ↦ by
