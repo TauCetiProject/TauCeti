@@ -7,6 +7,8 @@ module
 
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Strictly positive elements and the modulus
@@ -35,6 +37,11 @@ conjugation by `a` maps `K ∩ N` into itself.
 
 * `Subgroup.IsStrictlyPositive.mul_left`, `Subgroup.IsStrictlyPositive.pow`: products with positive
   elements whose images commute, and powers.
+* `Subgroup.IsStrictlyPositive.eventually_forall_inv_pow_mul_mul_mem`: a neighbourhood of `1`
+  contains the conjugates of `K ∩ N'` by all high powers of `(φ a)⁻¹`.
+* `Subgroup.IsStrictlyPositive.eventually_pow_mul_mul_inv_mem`,
+  `Subgroup.IsStrictlyPositive.eventually_forall_pow_mul_mul_inv_mem`: all high powers of `φ a`
+  conjugate a given element of `N` into `K ∩ N`, and all of `C ∩ N` if `C` is compact and `K` open.
 * `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`,
   `Subgroup.modulusChar_mul_relIndex_eq_one_of_subset_mul`: for `K ∩ N` compact open in `N`, the
   index `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
@@ -51,7 +58,7 @@ conjugation by `a` maps `K ∩ N` into itself.
 
 public section
 
-open Topology
+open Filter Topology
 open scoped Pointwise
 
 namespace Subgroup
@@ -94,6 +101,39 @@ theorem IsStrictlyPositive.pow (ha : K.IsStrictlyPositive N N' φ a) {n : ℕ} (
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [Nat.succ_eq_add_one, pow_succ]
   exact ha.mul_left (pow_mem ha.mem_positiveSubmonoid n) ((Commute.self_pow a n).map φ)
+
+/-- For a strictly positive element `a`, every neighbourhood of the identity contains the conjugates
+by `(φ a ^ k)⁻¹` of all elements of `K ∩ N'`, for all large `k`. -/
+theorem IsStrictlyPositive.eventually_forall_inv_pow_mul_mul_mem
+    (ha : K.IsStrictlyPositive N N' φ a) {U : Set G} (hU : U ∈ 𝓝 1) :
+    ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
+  obtain ⟨j, hj⟩ := ha.exists_inv_pow_mul_mul_mem U hU
+  filter_upwards [eventually_ge_atTop j] with k hk n' hn'
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  simpa only [pow_add, mul_inv_rev, mul_assoc] using
+    hj _ (inv_pow_mul_mul_mem_of_mem_positiveSubmonoid ha.mem_positiveSubmonoid i hn')
+
+/-- For a strictly positive element `a` and `n ∈ N`, the conjugates of `n` by `φ a ^ k` lie in
+`K ∩ N` for all large `k` (depending on `n`). -/
+theorem IsStrictlyPositive.eventually_pow_mul_mul_inv_mem (ha : K.IsStrictlyPositive N N' φ a)
+    {n : G} (hn : n ∈ N) : ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N :=
+  let ⟨j, hj⟩ := ha.exists_pow_mul_mul_inv_mem n hn
+  (eventually_ge_atTop j).mono fun _ hk ↦ Set.pow_mul_mul_inv_mem_of_le
+    (mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1 hk hj
+
+/-- **Uniform contraction on compact sets.** Let `a` be strictly positive for the open subgroup `K`.
+For every compact set `C`, the conjugates by `φ a ^ k` of all elements of `C ∩ N` lie in `K ∩ N` for
+all large `k` (depending on `C`). -/
+theorem IsStrictlyPositive.eventually_forall_pow_mul_mul_inv_mem [SeparatelyContinuousMul G]
+    (ha : K.IsStrictlyPositive N N' φ a) (hK : IsOpen (K : Set G)) {C : Set G} (hC : IsCompact C) :
+    ∀ᶠ k : ℕ in atTop, ∀ n ∈ C ∩ N, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N := by
+  simpa only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulAut.conj_apply,
+    mem_toSubmonoid] using
+    hC.eventually_forall_apply_mem (H := N) (W := ⟨K, hK⟩) (L := (K ⊓ N).toSubmonoid)
+      (f := fun k : ℕ ↦ (MulAut.conj (φ a ^ k)).toMonoidHom) (l := atTop)
+      (.of_forall fun k _ hn ↦
+        pow_mul_mul_inv_mem_of_mem_positiveSubmonoid ha.mem_positiveSubmonoid k hn)
+      fun _ hn ↦ ha.eventually_pow_mul_mul_inv_mem hn.2
 
 section Modulus
 
