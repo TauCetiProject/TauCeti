@@ -26,13 +26,18 @@ restriction to `U` is.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.iteratedSliceEquiv`: the slice over `V` is
-  the small étale site of `V`.
+* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.isDenseSubsite_iteratedSliceEquiv_inverse`:
+  the equivalence `CategoryTheory.MorphismProperty.Over.iteratedSliceEquiv` between the slice over
+  `V` and the small étale site of `V` identifies their topologies.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.isContinuous_compose` and
   `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.isCocontinuous_compose`: composition with
   an étale morphism is continuous and cocontinuous.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.overSheafEquiv`: sheaves on the slice over
   `V` are sheaves on the small étale site of `V`.
+* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.coversTop_of_surjectiveOnPoints` and
+  `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.isIso_iff_isIso_compose`: if `V ⟶ F` is
+  étale and surjective on points, then `V` covers `F`, and isomorphisms of sheaves are detected
+  on `V`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.etaleRestrict`: the functor from schemes étale over `U`
   to algebraic spaces étale over `F`, for an étale morphism `h_U ⟶ F`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.overEtaleSheafEquiv`: sheaves on the slice over `U` are
@@ -64,87 +69,42 @@ section Slice
 variable (V : SmallEtale F)
 
 /-- **Localization.** For an algebraic space `V` étale over `F`, the slice of the small étale site
-of `F` over `V` is the small étale site of `V`. -/
--- Exposed so that the objects and morphisms in its image reduce in dependent types.
-@[expose]
-def iteratedSliceEquiv : CategoryTheory.Over V ≌ SmallEtale V.left :=
-  MorphismProperty.Over.iteratedSliceEquiv V
-
-@[simp]
-theorem iteratedSliceEquiv_functor_obj_left (W : CategoryTheory.Over V) :
-    ((iteratedSliceEquiv V).functor.obj W).left = W.left.left :=
-  (rfl)
-
-@[simp]
-theorem iteratedSliceEquiv_functor_obj_hom (W : CategoryTheory.Over V) :
-    ((iteratedSliceEquiv V).functor.obj W).hom = W.hom.left :=
-  (rfl)
-
-@[simp]
-theorem iteratedSliceEquiv_functor_map_left {W W' : CategoryTheory.Over V} (φ : W ⟶ W') :
-    ((iteratedSliceEquiv V).functor.map φ).left = φ.left.left :=
-  (rfl)
-
-@[simp]
-theorem iteratedSliceEquiv_inverse_obj_left (W : SmallEtale V.left) :
-    ((iteratedSliceEquiv V).inverse.obj W).left = (compose V.hom V.prop).obj W :=
-  (rfl)
-
-@[simp]
-theorem iteratedSliceEquiv_inverse_obj_hom_left (W : SmallEtale V.left) :
-    ((iteratedSliceEquiv V).inverse.obj W).hom.left = W.hom :=
-  (rfl)
-
-@[simp]
-theorem iteratedSliceEquiv_inverse_map_left {W W' : SmallEtale V.left} (φ : W ⟶ W') :
-    ((iteratedSliceEquiv V).inverse.map φ).left = (compose V.hom V.prop).map φ :=
-  (rfl)
-
-/-- The inverse of `iteratedSliceEquiv V`, followed by the functor forgetting the morphism to `V`,
-is composition with the étale morphism `V ⟶ F`. -/
-def iteratedSliceEquivInverseCompForgetIso :
-    (iteratedSliceEquiv V).inverse ⋙ CategoryTheory.Over.forget V ≅ compose V.hom V.prop :=
-  MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V
-
-@[simp]
-theorem iteratedSliceEquivInverseCompForgetIso_hom_app_left (W : SmallEtale V.left) :
-    ((iteratedSliceEquivInverseCompForgetIso V).hom.app W).left = 𝟙 W.left :=
-  MorphismProperty.Over.iteratedSliceBackwardCompForgetIso_hom_app_left V W
-
-@[simp]
-theorem iteratedSliceEquivInverseCompForgetIso_inv_app_left (W : SmallEtale V.left) :
-    ((iteratedSliceEquivInverseCompForgetIso V).inv.app W).left = 𝟙 W.left :=
-  MorphismProperty.Over.iteratedSliceBackwardCompForgetIso_inv_app_left V W
-
-/-- The equivalence `iteratedSliceEquiv V` identifies the étale topology on the small étale site of
-`V` with the localized topology on the slice over `V`. -/
+of `F` over `V` is the small étale site of `V`, by `MorphismProperty.Over.iteratedSliceEquiv V`.
+This equivalence identifies the étale topology on the small étale site of `V` with the localized
+topology on the slice. -/
 instance isDenseSubsite_iteratedSliceEquiv_inverse :
-    (iteratedSliceEquiv V).inverse.IsDenseSubsite (smallEtaleTopology V.left)
+    (MorphismProperty.Over.iteratedSliceEquiv V).inverse.IsDenseSubsite (smallEtaleTopology V.left)
       ((smallEtaleTopology F).over V) where
   functorPushforward_mem_iff {W S} := by
     obtain ⟨ι, Z, φ, rfl⟩ := S.exists_eq_ofArrows
     rw [Sieve.functorPushforward_ofArrows, GrothendieckTopology.mem_over_iff,
       Sieve.overEquiv_ofArrows, ofArrows_mem_smallEtaleTopology_iff,
       ofArrows_mem_smallEtaleTopology_iff]
-    simp only [iteratedSliceEquiv_inverse_map_left]
-    -- Both sides are now about the same morphisms of algebraic spaces, by `compose_map_left`, but
-    -- their targets are written differently: as `W.left` and as `((compose _ _).obj W).left`.
+    -- Both sides are now about the same morphisms of algebraic spaces, by
+    -- `MorphismProperty.Over.iteratedSliceBackward_map_left_left`, but their targets are written
+    -- differently: as `W.left` and as `((iteratedSliceBackward V).obj W).left.left`.
     exact Iff.rfl
 
 /-- For `V` étale over `F`, composition with `V ⟶ F` is continuous. -/
 instance isContinuous_compose_hom :
     (compose V.hom V.prop).IsContinuous (smallEtaleTopology V.left) (smallEtaleTopology F) :=
-  have := Functor.isContinuous_comp (iteratedSliceEquiv V).inverse (CategoryTheory.Over.forget V)
-    (smallEtaleTopology V.left) ((smallEtaleTopology F).over V) (smallEtaleTopology F)
-  Functor.isContinuous_of_iso (iteratedSliceEquivInverseCompForgetIso V)
+  have := Functor.isContinuous_comp (MorphismProperty.Over.iteratedSliceEquiv V).inverse
+    (CategoryTheory.Over.forget V) (smallEtaleTopology V.left) ((smallEtaleTopology F).over V)
+    (smallEtaleTopology F)
+  Functor.isContinuous_of_iso
+    (F₁ := (MorphismProperty.Over.iteratedSliceEquiv V).inverse ⋙ CategoryTheory.Over.forget V)
+    (MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V)
     (smallEtaleTopology V.left) (smallEtaleTopology F)
 
 /-- For `V` étale over `F`, composition with `V ⟶ F` is cocontinuous. -/
 instance isCocontinuous_compose_hom :
     (compose V.hom V.prop).IsCocontinuous (smallEtaleTopology V.left) (smallEtaleTopology F) :=
-  have := isCocontinuous_comp (L := smallEtaleTopology F) (iteratedSliceEquiv V).inverse
-    (CategoryTheory.Over.forget V) (smallEtaleTopology V.left) ((smallEtaleTopology F).over V)
-  Functor.IsCocontinuous.of_iso (iteratedSliceEquivInverseCompForgetIso V)
+  have := isCocontinuous_comp (L := smallEtaleTopology F)
+    (MorphismProperty.Over.iteratedSliceEquiv V).inverse (CategoryTheory.Over.forget V)
+    (smallEtaleTopology V.left) ((smallEtaleTopology F).over V)
+  Functor.IsCocontinuous.of_iso
+    (F := (MorphismProperty.Over.iteratedSliceEquiv V).inverse ⋙ CategoryTheory.Over.forget V)
+    (MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V)
 
 end Slice
 
@@ -177,7 +137,7 @@ variable (V : SmallEtale F) (A : Type v) [Category.{w} A]
 site of `V`. -/
 noncomputable abbrev overSheafEquiv :
     Sheaf ((smallEtaleTopology F).over V) A ≌ Sheaf (smallEtaleTopology V.left) A :=
-  (iteratedSliceEquiv V).sheafCongr _ _ A
+  (MorphismProperty.Over.iteratedSliceEquiv V).sheafCongr _ _ A
 
 /-- Restricting a sheaf on `F` to the slice over `V`, and regarding it as a sheaf on the small étale
 site of `V`, is precomposing it with composition along `V ⟶ F`. -/
@@ -186,24 +146,57 @@ noncomputable def overPullbackCompOverSheafEquivIso :
       (compose V.hom V.prop).sheafPushforwardContinuous A (smallEtaleTopology V.left)
         (smallEtaleTopology F) :=
   letI := isContinuous_compose_hom V
-  Functor.sheafPushforwardContinuousComp' (iteratedSliceEquivInverseCompForgetIso V) A
+  Functor.sheafPushforwardContinuousComp'
+    (F := (MorphismProperty.Over.iteratedSliceEquiv V).inverse)
+    (FG := compose (G := F) V.hom V.prop)
+    (MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V) A
     (smallEtaleTopology V.left) ((smallEtaleTopology F).over V) (smallEtaleTopology F)
 
 @[simp]
 theorem overPullbackCompOverSheafEquivIso_hom_app_hom_app (P : Sheaf (smallEtaleTopology F) A)
     (W : (SmallEtale V.left)ᵒᵖ) :
     ((overPullbackCompOverSheafEquivIso V A).hom.app P).hom.app W =
-      P.obj.map ((iteratedSliceEquivInverseCompForgetIso V).inv.app W.unop).op :=
+      P.obj.map ((MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V).inv.app W.unop).op :=
   letI := isContinuous_compose_hom V
-  Functor.sheafPushforwardContinuousComp'_hom_app_hom_app ..
+  Functor.sheafPushforwardContinuousComp'_hom_app_hom_app
+    (F := (MorphismProperty.Over.iteratedSliceEquiv V).inverse)
+    (FG := compose (G := F) V.hom V.prop) ..
 
 @[simp]
 theorem overPullbackCompOverSheafEquivIso_inv_app_hom_app (P : Sheaf (smallEtaleTopology F) A)
     (W : (SmallEtale V.left)ᵒᵖ) :
     ((overPullbackCompOverSheafEquivIso V A).inv.app P).hom.app W =
-      P.obj.map ((iteratedSliceEquivInverseCompForgetIso V).hom.app W.unop).op :=
+      P.obj.map ((MorphismProperty.Over.iteratedSliceBackwardCompForgetIso V).hom.app W.unop).op :=
   letI := isContinuous_compose_hom V
-  Functor.sheafPushforwardContinuousComp'_inv_app_hom_app ..
+  Functor.sheafPushforwardContinuousComp'_inv_app_hom_app
+    (F := (MorphismProperty.Over.iteratedSliceEquiv V).inverse)
+    (FG := compose (G := F) V.hom V.prop) ..
+
+variable {V}
+
+/-- If the étale morphism `V ⟶ F` is surjective on points, every algebraic space étale over `F` is
+covered by spaces with a morphism to `V` over `F`. -/
+theorem coversTop_of_surjectiveOnPoints (h : SurjectiveOnPoints V.hom.hom) :
+    (smallEtaleTopology F).CoversTop fun _ : Unit ↦ V := fun T ↦ by
+  refine (mem_smallEtaleTopology_iff _).2 fun p ↦ ?_
+  let W := (baseChange T.hom).obj V
+  have hW : SurjectiveOnPoints W.hom.hom := MorphismProperty.of_isPullback
+    ((isPullback_baseChange T.hom V).map toPresheaf) h
+  obtain ⟨q, hq⟩ := SurjectiveOnPoints.iff_surjective_map.1 hW p
+  exact ⟨(compose T.hom T.prop).obj W, MorphismProperty.Over.homMk W.hom, q,
+    ⟨⟨⟩, ⟨(composeBaseChangeAdj T.hom T.prop).counit.app V⟩⟩, hq⟩
+
+variable {A} in
+/-- **Isomorphisms of sheaves are detected on an étale cover.** If the étale morphism `V ⟶ F` is
+surjective on points, a morphism of sheaves on the small étale site of `F` is an isomorphism if and
+only if its restriction to the small étale site of `V` is. -/
+theorem isIso_iff_isIso_compose (h : SurjectiveOnPoints V.hom.hom)
+    {P Q : Sheaf (smallEtaleTopology F) A} (φ : P ⟶ Q) :
+    IsIso φ ↔ IsIso (((compose V.hom V.prop).sheafPushforwardContinuous A
+      (smallEtaleTopology V.left) (smallEtaleTopology F)).map φ) := by
+  rw [Sheaf.isIso_iff_of_coversTop (coversTop_of_surjectiveOnPoints h), Unique.forall_iff,
+    ← isIso_iff_of_reflects_iso _ (overSheafEquiv V A).functor]
+  exact NatIso.isIso_map_iff (overPullbackCompOverSheafEquivIso V A) φ
 
 end Sheaves
 
@@ -265,32 +258,79 @@ noncomputable abbrev overEtaleSheafEquiv :
     Sheaf ((smallEtaleTopology F).over (.mk a ha)) A ≌ Sheaf U.smallEtaleTopology A :=
   (overSheafEquiv (.mk a ha) A).trans (etaleSheafEquiv U A).symm
 
+/-- `overEtaleSheafEquiv a ha A` restricts a sheaf on the slice over `h_U` to the schemes étale
+over `U`. -/
+theorem overEtaleSheafEquiv_functor_obj_obj
+    (Q : Sheaf ((smallEtaleTopology F).over (.mk a ha)) A) :
+    ((overEtaleSheafEquiv a ha A).functor.obj Q).obj = (ofEtale U ⋙ toSmallEtale _ ⋙
+      MorphismProperty.Over.iteratedSliceBackward (SmallEtale.mk a ha)).op ⋙ Q.obj :=
+  etaleSheafEquiv_inverse_obj_obj U A _
+
 /-- Restricting a sheaf on `F` to the slice over `h_U`, and regarding it as a sheaf on the small
 étale site of the scheme `U`, is precomposing it with `etaleRestrict a ha`. -/
 noncomputable def overPullbackCompOverEtaleSheafEquivIso :
     (smallEtaleTopology F).overPullback A (.mk a ha) ⋙ (overEtaleSheafEquiv a ha A).functor ≅
       (etaleRestrict a ha).sheafPushforwardContinuous A U.smallEtaleTopology
         (smallEtaleTopology F) :=
+  letI := Functor.isContinuous_comp (toSmallEtale _) (compose a ha)
+    (smallEtaleSchemeTopology (ofScheme.obj U)) (smallEtaleTopology _) (smallEtaleTopology F)
   (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (overPullbackCompOverSheafEquivIso (.mk a ha) A) _ ≪≫
-      Functor.isoWhiskerLeft _ (eqToIso (etaleSheafEquiv_inverse U A)) ≪≫
-        -- both functors are precomposition with the composite functor `etaleRestrict a ha`
-        Iso.refl ((etaleRestrict a ha).sheafPushforwardContinuous A U.smallEtaleTopology
-          (smallEtaleTopology F))
+    Functor.isoWhiskerLeft _ (eqToIso (etaleSheafEquiv_inverse U A)) ≪≫
+      Functor.isoWhiskerRight (overPullbackCompOverSheafEquivIso (.mk a ha) A) _ ≪≫
+        (Functor.associator _ _ _).symm ≪≫
+          Functor.isoWhiskerRight (Functor.sheafPushforwardContinuousComp (toSmallEtale _)
+            (compose a ha) A (smallEtaleSchemeTopology (ofScheme.obj U))
+              (smallEtaleTopology (ofScheme.obj U)) (smallEtaleTopology F)) _ ≪≫
+            Functor.sheafPushforwardContinuousComp' (eqToIso (etaleRestrict_def a ha).symm) A
+              U.smallEtaleTopology (smallEtaleSchemeTopology (ofScheme.obj U))
+                (smallEtaleTopology F)
 
-omit [HasLimitsOfSize.{0, 0} A] in
-variable {a} in
-/-- If the étale morphism `a : h_U ⟶ F` is surjective on points, every algebraic space étale over
-`F` is covered by spaces with a morphism to `h_U` over `F`. -/
-theorem coversTop_of_surjectiveOnPoints (h : SurjectiveOnPoints a.hom) :
-    (smallEtaleTopology F).CoversTop fun _ : Unit ↦ SmallEtale.mk a ha := fun V ↦ by
-  refine (mem_smallEtaleTopology_iff _).2 fun p ↦ ?_
-  let W := (baseChange V.hom).obj (.mk a ha)
-  have hW : SurjectiveOnPoints W.hom.hom := MorphismProperty.of_isPullback
-    ((IsPullback.of_hasPullback a V.hom).map toPresheaf) h
-  obtain ⟨q, hq⟩ := SurjectiveOnPoints.iff_surjective_map.1 hW p
-  exact ⟨(compose V.hom V.prop).obj W, MorphismProperty.Over.homMk W.hom, q,
-    ⟨⟨⟩, ⟨(composeBaseChangeAdj V.hom V.prop).counit.app (.mk a ha)⟩⟩, hq⟩
+/-- On a scheme `W` étale over `U`, the comparison is restriction along the isomorphism between
+`h_W ⟶ h_U ⟶ F` and the object of the slice over `h_U` corresponding to `W`. -/
+@[simp]
+theorem overPullbackCompOverEtaleSheafEquivIso_hom_app_hom_app
+    (P : Sheaf (smallEtaleTopology F) A) (W : U.Etaleᵒᵖ) :
+    ((overPullbackCompOverEtaleSheafEquivIso a ha A).hom.app P).hom.app W =
+      eqToHom (Functor.congr_obj (overEtaleSheafEquiv_functor_obj_obj a ha A
+          (((smallEtaleTopology F).overPullback A (.mk a ha)).obj P)) W) ≫
+        P.obj.map ((MorphismProperty.Over.iteratedSliceBackwardCompForgetIso
+          (SmallEtale.mk a ha)).inv.app ((ofEtale U ⋙ toSmallEtale _).obj W.unop)).op := by
+  simp only [overPullbackCompOverEtaleSheafEquivIso, Iso.trans_hom, Iso.symm_hom,
+    Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom, eqToIso.hom, eqToIso.inv,
+    NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app, Functor.comp_map, Functor.comp_obj, eqToHom_app, Category.id_comp,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.eqToHom_hom,
+    Functor.sheafPushforwardContinuous_map_hom_app,
+    overPullbackCompOverSheafEquivIso_hom_app_hom_app,
+    Functor.sheafPushforwardContinuousComp_hom_app_hom_app,
+    Functor.sheafPushforwardContinuousComp'_hom_app_hom_app]
+  -- The remaining factors are identities, by the definition of `etaleRestrict`.
+  erw [Category.id_comp, P.obj.map_id, Category.comp_id, Category.comp_id]
+  rfl
+
+/-- The inverse of the comparison is restriction along the inverse isomorphism; see
+`overPullbackCompOverEtaleSheafEquivIso_hom_app_hom_app`. -/
+@[simp]
+theorem overPullbackCompOverEtaleSheafEquivIso_inv_app_hom_app
+    (P : Sheaf (smallEtaleTopology F) A) (W : U.Etaleᵒᵖ) :
+    ((overPullbackCompOverEtaleSheafEquivIso a ha A).inv.app P).hom.app W =
+      P.obj.map ((MorphismProperty.Over.iteratedSliceBackwardCompForgetIso
+          (SmallEtale.mk a ha)).hom.app ((ofEtale U ⋙ toSmallEtale _).obj W.unop)).op ≫
+        eqToHom (Functor.congr_obj (overEtaleSheafEquiv_functor_obj_obj a ha A
+          (((smallEtaleTopology F).overPullback A (.mk a ha)).obj P)) W).symm := by
+  simp only [overPullbackCompOverEtaleSheafEquivIso, Iso.trans_inv, Iso.symm_inv,
+    Functor.isoWhiskerLeft_inv, Functor.isoWhiskerRight_inv, eqToIso.hom, eqToIso.inv,
+    NatTrans.comp_app, Functor.associator_hom_app, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app, Functor.comp_map, Functor.comp_obj, eqToHom_app, Category.assoc,
+    Category.id_comp, Category.comp_id,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.eqToHom_hom,
+    Functor.sheafPushforwardContinuous_map_hom_app,
+    overPullbackCompOverSheafEquivIso_inv_app_hom_app,
+    Functor.sheafPushforwardContinuousComp_inv_app_hom_app,
+    Functor.sheafPushforwardContinuousComp'_inv_app_hom_app]
+  -- The remaining factors are identities, by the definition of `etaleRestrict`.
+  erw [P.obj.map_id, Category.id_comp, Category.id_comp]
+  rfl
 
 omit [HasLimitsOfSize.{0, 0} A] in
 variable {A} in
@@ -301,25 +341,21 @@ theorem isIso_iff_isIso_etaleRestrict (h : SurjectiveOnPoints a.hom)
     {P Q : Sheaf (smallEtaleTopology F) A} (φ : P ⟶ Q) :
     IsIso φ ↔ IsIso (((etaleRestrict a ha).sheafPushforwardContinuous A U.smallEtaleTopology
       (smallEtaleTopology F)).map φ) := by
-  refine ⟨fun _ ↦ inferInstance, fun hφ ↦ ?_⟩
+  refine ⟨fun _ ↦ inferInstance, fun hφ ↦ (isIso_iff_isIso_compose (V := .mk a ha) h φ).2 ?_⟩
   -- Schemes étale over `U` are dense in the small étale site of `h_U`, so the restriction of `φ`
   -- to `h_U` is an isomorphism.
   let ψ := ((compose a ha).sheafPushforwardContinuous A (smallEtaleTopology (ofScheme.obj U))
     (smallEtaleTopology F)).map φ
   let ψ' := ((toSmallEtale (ofScheme.obj U)).sheafPushforwardContinuous A
     (smallEtaleSchemeTopology _) (smallEtaleTopology _)).map ψ
-  have hψ : IsIso ψ := by
-    have := Functor.IsDenseSubsite.isCoverDense U.smallEtaleTopology
-      (smallEtaleSchemeTopology (ofScheme.obj U)) (ofEtale U)
-    have := Functor.IsDenseSubsite.isLocallyFull U.smallEtaleTopology
-      (smallEtaleSchemeTopology (ofScheme.obj U)) (ofEtale U)
-    have hψ' : IsIso ψ' := Functor.IsCoverDense.iso_of_restrict_iso (G := ofEtale U) ψ'
-      (@Functor.map_isIso _ _ _ _ _ _ (sheafToPresheaf _ A) _ hφ)
-    exact Functor.IsCoverDense.iso_of_restrict_iso (G := toSmallEtale (ofScheme.obj U)) ψ
-      (Functor.map_isIso (sheafToPresheaf _ A) ψ')
-  rw [Sheaf.isIso_iff_of_coversTop (coversTop_of_surjectiveOnPoints ha h), Unique.forall_iff,
-    ← isIso_iff_of_reflects_iso _ (overSheafEquiv (.mk a ha) A).functor]
-  exact (NatIso.isIso_map_iff (overPullbackCompOverSheafEquivIso (.mk a ha) A) φ).2 hψ
+  have := Functor.IsDenseSubsite.isCoverDense U.smallEtaleTopology
+    (smallEtaleSchemeTopology (ofScheme.obj U)) (ofEtale U)
+  have := Functor.IsDenseSubsite.isLocallyFull U.smallEtaleTopology
+    (smallEtaleSchemeTopology (ofScheme.obj U)) (ofEtale U)
+  have hψ' : IsIso ψ' := Functor.IsCoverDense.iso_of_restrict_iso (G := ofEtale U) ψ'
+    (@Functor.map_isIso _ _ _ _ _ _ (sheafToPresheaf _ A) _ hφ)
+  exact Functor.IsCoverDense.iso_of_restrict_iso (G := toSmallEtale (ofScheme.obj U)) ψ
+    (Functor.map_isIso (sheafToPresheaf _ A) ψ')
 
 end Atlas
 

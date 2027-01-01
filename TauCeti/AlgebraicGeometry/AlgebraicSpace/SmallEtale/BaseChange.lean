@@ -27,6 +27,8 @@ cocontinuous in general, even for `f` finite étale.
 
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.baseChange`: base change along `f`, with
   `baseChangeId`, `baseChangeComp` and `baseChangeCongr`.
+* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.baseChangeFst`: the projection
+  `V ×_G F ⟶ V`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.isPullback_baseChange_map`: the base change
   of a morphism is a fibre product.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.isContinuous_baseChange`: base change is
@@ -75,15 +77,35 @@ theorem baseChange_obj_hom (V : SmallEtale G) :
     ((baseChange f).obj V).hom = pullback.snd V.hom f :=
   (rfl)
 
-/-- The base change of a morphism `φ` is `φ` on the first factor. -/
+/-- The projection `V ×_G F ⟶ V` from the base change of `V` along `f : F ⟶ G`. It is
+`pullback.fst V.hom f`, with its source written as `((baseChange f).obj V).left`, so that it
+composes with morphisms to `(baseChange f).obj V`. -/
+noncomputable def baseChangeFst (V : SmallEtale G) : ((baseChange f).obj V).left ⟶ V.left :=
+  pullback.fst V.hom f
+
+/-- Unfolds `baseChangeFst`. -/
+theorem baseChangeFst_def (V : SmallEtale G) : baseChangeFst f V = pullback.fst V.hom f :=
+  (rfl)
+
+/-- The base change `V ×_G F` is the fibre product of `V` and `F` over `G`. -/
+theorem isPullback_baseChange (V : SmallEtale G) :
+    IsPullback (baseChangeFst f V) ((baseChange f).obj V).hom V.hom f :=
+  .of_hasPullback V.hom f
+
+/-- The square defining the base change `V ×_G F` commutes. -/
 @[reassoc]
+theorem baseChangeFst_comp_hom (V : SmallEtale G) :
+    baseChangeFst f V ≫ V.hom = ((baseChange f).obj V).hom ≫ f :=
+  (isPullback_baseChange f V).w
+
+/-- The base change of a morphism `φ` is `φ` on the first factor. -/
+@[reassoc (attr := simp)]
 theorem baseChange_map_left_fst {V W : SmallEtale G} (φ : V ⟶ W) :
-    dsimp% ((baseChange f).map φ).left ≫ pullback.fst W.hom f =
-      pullback.fst V.hom f ≫ φ.left :=
+    ((baseChange f).map φ).left ≫ baseChangeFst f W = baseChangeFst f V ≫ φ.left :=
   pullback.lift_fst _ _ _
 
 /-- The base change of a morphism `φ` is a morphism over `F`. -/
-@[reassoc]
+@[simp, reassoc]
 theorem baseChange_map_left_snd {V W : SmallEtale G} (φ : V ⟶ W) :
     dsimp% ((baseChange f).map φ).left ≫ pullback.snd W.hom f = pullback.snd V.hom f :=
   pullback.lift_snd _ _ _
@@ -91,60 +113,53 @@ theorem baseChange_map_left_snd {V W : SmallEtale G} (φ : V ⟶ W) :
 variable {f} in
 /-- Two morphisms to a base change `V ×_G F` over `F` are equal if their projections to `V` are. -/
 theorem baseChange_hom_ext {W : SmallEtale F} {V : SmallEtale G} {φ ψ : W ⟶ (baseChange f).obj V}
-    (h : dsimp% φ.left ≫ pullback.fst V.hom f = dsimp% ψ.left ≫ pullback.fst V.hom f) : φ = ψ :=
-  MorphismProperty.Over.Hom.ext <| pullback.hom_ext h <|
-    (MorphismProperty.Over.w φ).trans (MorphismProperty.Over.w ψ).symm
+    (h : φ.left ≫ baseChangeFst f V = ψ.left ≫ baseChangeFst f V) : φ = ψ :=
+  MorphismProperty.Over.Hom.ext <| (isPullback_baseChange f V).hom_ext h <| by
+    rw [MorphismProperty.Over.w, MorphismProperty.Over.w]
 
 variable {f} in
 /-- The morphism `W ⟶ V ×_G F` over `F` given by a morphism `b : W ⟶ V` over `f`. -/
 noncomputable def baseChangeLift {W : SmallEtale F} {V : SmallEtale G} (b : W.left ⟶ V.left)
     (hb : b ≫ V.hom = W.hom ≫ f) : W ⟶ (baseChange f).obj V :=
-  MorphismProperty.Over.homMk (pullback.lift b W.hom hb) (pullback.lift_snd _ _ _)
+  MorphismProperty.Over.homMk ((isPullback_baseChange f V).lift b W.hom hb)
+    ((isPullback_baseChange f V).lift_snd _ _ _)
 
 variable {f} in
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem baseChangeLift_left_fst {W : SmallEtale F} {V : SmallEtale G} (b : W.left ⟶ V.left)
-    (hb : b ≫ V.hom = W.hom ≫ f) :
-    dsimp% (baseChangeLift b hb).left ≫ pullback.fst V.hom f = b :=
-  pullback.lift_fst _ _ _
+    (hb : b ≫ V.hom = W.hom ≫ f) : (baseChangeLift b hb).left ≫ baseChangeFst f V = b :=
+  (isPullback_baseChange f V).lift_fst _ _ _
 
 variable {f} in
 /-- The first component of a morphism to `U ×_G F`, followed by the base change of `a : U ⟶ V`. -/
 theorem comp_baseChange_map_left_fst {W : SmallEtale F} {U V : SmallEtale G}
     (c : W ⟶ (baseChange f).obj U) (a : U ⟶ V) :
-    dsimp% (c ≫ (baseChange f).map a).left ≫ pullback.fst V.hom f =
-      (c.left ≫ pullback.fst U.hom f) ≫ a.left :=
-  (Category.assoc _ _ _).trans <|
-    (congrArg (c.left ≫ ·) (baseChange_map_left_fst f a)).trans (Category.assoc _ _ _).symm
+    (c ≫ (baseChange f).map a).left ≫ baseChangeFst f V =
+      (c.left ≫ baseChangeFst f U) ≫ a.left := by
+  simp
 
 variable {f} in
 /-- A commutative square formed by a morphism `a : U ⟶ V` over `G`, a morphism `b : W ⟶ V ×_G F`
 over `F` and a morphism `t : W ⟶ U` identifies `t` as a morphism over `f`. -/
 theorem comp_hom_eq_of_comp_left_eq {U V : SmallEtale G} {W : SmallEtale F} {a : U ⟶ V}
     {b : W ⟶ (baseChange f).obj V} {t : W.left ⟶ U.left}
-    (h : dsimp% t ≫ a.left = b.left ≫ pullback.fst V.hom f) : t ≫ U.hom = W.hom ≫ f :=
-  calc t ≫ U.hom = (t ≫ a.left) ≫ V.hom :=
-        (congrArg (t ≫ ·) (MorphismProperty.Over.w a)).symm.trans (Category.assoc _ _ _).symm
-    _ = b.left ≫ pullback.fst V.hom f ≫ V.hom :=
-        (congrArg (· ≫ V.hom) h).trans (Category.assoc _ _ _)
-    _ = (b.left ≫ pullback.snd V.hom f) ≫ f :=
-        (congrArg (b.left ≫ ·) pullback.condition).trans (Category.assoc _ _ _).symm
-    _ = W.hom ≫ f := congrArg (· ≫ f) (MorphismProperty.Over.w b)
+    (h : t ≫ a.left = b.left ≫ baseChangeFst f V) : t ≫ U.hom = W.hom ≫ f := by
+  rw [← MorphismProperty.Over.w a, reassoc_of% h, baseChangeFst_comp_hom,
+    MorphismProperty.Over.w_assoc]
 
 variable {f} in
 /-- In the situation of `comp_hom_eq_of_comp_left_eq`, the morphism `b : W ⟶ V ×_G F` factors
 through the base change of `a : U ⟶ V`. -/
 theorem baseChangeLift_comp_baseChange_map {U V : SmallEtale G} {W : SmallEtale F} {a : U ⟶ V}
     {b : W ⟶ (baseChange f).obj V} {t : W.left ⟶ U.left}
-    (h : dsimp% t ≫ a.left = b.left ≫ pullback.fst V.hom f) :
+    (h : t ≫ a.left = b.left ≫ baseChangeFst f V) :
     baseChangeLift t (comp_hom_eq_of_comp_left_eq h) ≫ (baseChange f).map a = b :=
-  baseChange_hom_ext <| (comp_baseChange_map_left_fst _ a).trans <|
-    (congrArg (· ≫ a.left) (baseChangeLift_left_fst t _)).trans h
+  baseChange_hom_ext <| by rw [comp_baseChange_map_left_fst, baseChangeLift_left_fst, h]
 
 /-- The base change of a morphism `φ : V ⟶ W` is a fibre product: `V ×_G F` is the fibre product of
 `V` and `W ×_G F` over `W`. -/
 theorem isPullback_baseChange_map {V W : SmallEtale G} (φ : V ⟶ W) :
-    IsPullback ((baseChange f).map φ).left (pullback.fst V.hom f) (pullback.fst W.hom f) φ.left :=
+    IsPullback ((baseChange f).map φ).left (baseChangeFst f V) (baseChangeFst f W) φ.left :=
   CategoryTheory.Over.isPullback_pullback_map_left f
     ((MorphismProperty.Over.forget _ ⊤ G).map φ)
 
@@ -152,6 +167,15 @@ theorem isPullback_baseChange_map {V W : SmallEtale G} (φ : V ⟶ W) :
 theorem surjectiveOnPoints_baseChange_map {V W : SmallEtale G} {φ : V ⟶ W}
     (h : SurjectiveOnPoints φ.left.hom) : SurjectiveOnPoints ((baseChange f).map φ).left.hom :=
   MorphismProperty.of_isPullback ((isPullback_baseChange_map f φ).map toPresheaf).flip h
+
+variable {f} in
+/-- A surjective morphism to `U ×_G F`, followed by the base change of a surjective morphism
+`a : U ⟶ V`, is surjective on points. -/
+theorem surjectiveOnPoints_comp_baseChange_map {W : SmallEtale F} {U V : SmallEtale G}
+    {c : W ⟶ (baseChange f).obj U} {a : U ⟶ V} (hc : SurjectiveOnPoints c.left.hom)
+    (ha : SurjectiveOnPoints a.left.hom) :
+    SurjectiveOnPoints (c ≫ (baseChange f).map a).left.hom :=
+  SurjectiveOnPoints.comp_mem _ _ hc (surjectiveOnPoints_baseChange_map f ha)
 
 /-- Base change preserves finite limits (Stacks, Lemma 66.18.8 (03G2)). -/
 instance preservesFiniteLimits_baseChange : PreservesFiniteLimits (baseChange f) :=
@@ -167,7 +191,7 @@ theorem coverPreserving_baseChange :
   cover_preserve {V S} hS := by
     rw [mem_smallEtaleTopology_iff] at hS ⊢
     intro p
-    obtain ⟨W, φ, q, hφ, hq⟩ := hS (pointSet.map (pullback.fst V.hom f).hom p)
+    obtain ⟨W, φ, q, hφ, hq⟩ := hS (pointSet.map (baseChangeFst f V).hom p)
     obtain ⟨r, hr, -⟩ := pointSet.exists_map_eq_map_eq
       ((isPullback_baseChange_map f φ).map toPresheaf) hq.symm
     exact ⟨_, (baseChange f).map φ, r, Sieve.image_mem_functorPushforward _ _ hφ, hr⟩
@@ -221,7 +245,7 @@ theorem composeBaseChangeAdj_unit_app_left (U : SmallEtale F) :
 
 @[simp]
 theorem composeBaseChangeAdj_counit_app_left (V : SmallEtale G) :
-    ((composeBaseChangeAdj f hf).counit.app V).left = pullback.fst V.hom f :=
+    ((composeBaseChangeAdj f hf).counit.app V).left = baseChangeFst f V :=
   (rfl)
 
 variable (F) in
@@ -266,23 +290,17 @@ section Functoriality
 variable (F) in
 /-- Base change along the identity of `F` is isomorphic to the identity. -/
 noncomputable def baseChangeId : baseChange (𝟙 F) ≅ 𝟭 (SmallEtale F) :=
-  NatIso.ofComponents
-    (fun V ↦
-      have h : IsIso (pullback.fst V.hom (𝟙 F)) :=
-        (IsPullback.of_hasPullback V.hom (𝟙 F)).isIso_fst_of_isIso
-      MorphismProperty.Over.isoMk (@asIso _ _ _ _ _ h)
-        (pullback.condition.trans (Category.comp_id _)))
-    fun φ ↦ MorphismProperty.Over.Hom.ext (baseChange_map_left_fst (𝟙 F) φ)
+  MorphismProperty.Over.pullbackId _ ⊤ F
 
 @[simp]
 theorem baseChangeId_hom_app_left (V : SmallEtale F) :
-    ((baseChangeId F).hom.app V).left = pullback.fst V.hom (𝟙 F) :=
-  (rfl)
+    ((baseChangeId F).hom.app V).left = baseChangeFst (𝟙 F) V :=
+  MorphismProperty.Over.pullbackId_hom_app_left V
 
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem baseChangeId_inv_app_left_fst (V : SmallEtale F) :
-    dsimp% ((baseChangeId F).inv.app V).left ≫ pullback.fst V.hom (𝟙 F) = 𝟙 V.left :=
-  congr($((baseChangeId F).inv_hom_id_app V).left)
+    ((baseChangeId F).inv.app V).left ≫ baseChangeFst (𝟙 F) V = 𝟙 V.left :=
+  MorphismProperty.Over.pullbackId_inv_app_left_fst V
 
 variable (f : F ⟶ G) (g : G ⟶ H)
 
@@ -293,19 +311,16 @@ noncomputable def baseChangeComp : baseChange (f ≫ g) ≅ baseChange g ⋙ bas
 /-- The comparison `V ×_H F ≅ (V ×_H G) ×_G F` is compatible with the projections to `V`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeComp_hom_app_left_fst_fst (V : SmallEtale H) :
-    dsimp% ((baseChangeComp f g).hom.app V).left ≫ pullback.fst (pullback.snd V.hom g) f ≫
-      pullback.fst V.hom g = pullback.fst V.hom (f ≫ g) :=
+    ((baseChangeComp f g).hom.app V).left ≫ baseChangeFst f ((baseChange g).obj V) ≫
+      baseChangeFst g V = baseChangeFst (f ≫ g) V :=
   MorphismProperty.Over.pullbackComp_left_fst_fst f g V
 
 /-- The comparison `(V ×_H G) ×_G F ≅ V ×_H F` is compatible with the projections to `V`. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem baseChangeComp_inv_app_left_fst (V : SmallEtale H) :
-    dsimp% ((baseChangeComp f g).inv.app V).left ≫ pullback.fst V.hom (f ≫ g) =
-      pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g := by
-  rw [← baseChangeComp_hom_app_left_fst_fst f g V]
-  have h : ((baseChangeComp f g).inv.app V).left ≫ ((baseChangeComp f g).hom.app V).left = 𝟙 _ :=
-    congr($((baseChangeComp f g).inv_hom_id_app V).left)
-  exact (reassoc_of% h) _
+    ((baseChangeComp f g).inv.app V).left ≫ baseChangeFst (f ≫ g) V =
+      baseChangeFst f ((baseChange g).obj V) ≫ baseChangeFst g V :=
+  MorphismProperty.Over.pullbackComp_inv_app_left_fst f g V
 
 variable {f} {f' : F ⟶ G}
 
@@ -313,16 +328,15 @@ variable {f} {f' : F ⟶ G}
 noncomputable def baseChangeCongr (h : f = f') : baseChange f ≅ baseChange f' :=
   MorphismProperty.Over.pullbackCongr h
 
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem baseChangeCongr_hom_app_left_fst (h : f = f') (V : SmallEtale G) :
-    dsimp% ((baseChangeCongr h).hom.app V).left ≫ pullback.fst V.hom f' = pullback.fst V.hom f :=
+    ((baseChangeCongr h).hom.app V).left ≫ baseChangeFst f' V = baseChangeFst f V :=
   MorphismProperty.Over.pullbackCongr_hom_app_left_fst h V
 
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem baseChangeCongr_inv_app_left_fst (h : f = f') (V : SmallEtale G) :
-    dsimp% ((baseChangeCongr h).inv.app V).left ≫ pullback.fst V.hom f = pullback.fst V.hom f' := by
-  subst h
-  exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+    ((baseChangeCongr h).inv.app V).left ≫ baseChangeFst f V = baseChangeFst f' V :=
+  MorphismProperty.Over.pullbackCongr_inv_app_left_fst h V
 
 end Functoriality
 
@@ -331,13 +345,15 @@ end Functoriality
 noncomputable def baseChangeObjIdIso (f : F ⟶ G) :
     (baseChange f).obj (.mk (𝟙 G) (.id G.property.exists_etaleAtlas)) ≅
       .mk (𝟙 F) (.id F.property.exists_etaleAtlas) :=
-  have h : IsIso (pullback.snd (𝟙 G) f) :=
-    (IsPullback.of_hasPullback (𝟙 G) f).isIso_snd_of_isIso
-  MorphismProperty.Over.isoMk (@asIso _ _ _ _ _ h) (Category.comp_id _)
+  haveI : (IsEtaleSpace.inverseImage toPresheaf.{u}).ContainsIdentities :=
+    ⟨fun F ↦ .id F.property.exists_etaleAtlas⟩
+  MorphismProperty.Over.pullbackObjMkIdIso f
 
 @[simp]
 theorem baseChangeObjIdIso_hom_left (f : F ⟶ G) :
     (baseChangeObjIdIso f).hom.left = pullback.snd (𝟙 G) f :=
-  (rfl)
+  haveI : (IsEtaleSpace.inverseImage toPresheaf.{u}).ContainsIdentities :=
+    ⟨fun F ↦ .id F.property.exists_etaleAtlas⟩
+  MorphismProperty.Over.pullbackObjMkIdIso_hom_left f
 
 end TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale

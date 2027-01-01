@@ -14,10 +14,11 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.StructureSheaf
 Let `f : F ⟶ G` be a morphism of algebraic spaces. The direct image of a sheaf `A` on the small
 étale site of `F` is the sheaf `f_* A` on the small étale site of `G` with
 `(f_* A)(V) = A(V ×_G F)`; this is `Spaces.AlgSpace.pushforward f`, precomposition with base change
-along `f`. Pulling back functions defines a morphism of sheaves of rings `𝒪_G ⟶ f_* 𝒪_F`,
-`Spaces.AlgSpace.structureSheafMap f`, which makes `f_*` the direct image of the morphism of ringed
-sites `(F_ét, 𝒪_F) ⟶ (G_ét, 𝒪_G)` (Stacks, Lemma 66.18.8 (03G2)). It is characterized by its effect
-on functions (`Spaces.AlgSpace.structureSheafMap_app_comp_structureSheafPullback` and
+along `f` (Stacks, Lemma 66.18.8 (03G2)). Pulling back functions defines a morphism of sheaves of
+rings `𝒪_G ⟶ f_* 𝒪_F`, `Spaces.AlgSpace.structureSheafMap f`. Only the functor `f_*` and this
+morphism are constructed here: for `f` not étale the inverse image functor is not, so neither is a
+morphism of ringed sites. The morphism `𝒪_G ⟶ f_* 𝒪_F` is characterized by its effect on functions
+(`Spaces.AlgSpace.structureSheafMap_app_comp_structureSheafPullback` and
 `Spaces.AlgSpace.eq_structureSheafMap`) and is compatible with identities and composition.
 
 If `f` is étale, then `f_*` has a left adjoint for every category of coefficients, the restriction
@@ -93,8 +94,7 @@ theorem pushforwardComp_inv_app_hom_app (P : Sheaf (smallEtaleTopology F) A) (V 
   Functor.sheafPushforwardContinuousComp'_hom_app_hom_app ..
 
 /-- For an étale morphism `f : F ⟶ G`, the restriction of sheaves from `G` to `F` along
-composition with `f` is left adjoint to direct image along `f`. So composition with `f` and base
-change along `f` define the same geometric morphism (Stacks, Lemma 66.18.11 (03LP)). -/
+composition with `f` is left adjoint to direct image along `f` (Stacks, Lemma 66.18.11 (03LP)). -/
 @[stacks 03LP]
 noncomputable abbrev restrictPushforwardAdj (hf : IsEtaleSpace f.hom) :
     (compose f hf).sheafPushforwardContinuous A (smallEtaleTopology F) (smallEtaleTopology G) ⊣
@@ -115,20 +115,21 @@ variable {f} in
 noncomputable def toBaseChangeFst {U : SmallEtaleScheme G} {W : SmallEtaleScheme F}
     (c : (toSmallEtale F).obj W ⟶ (baseChange f).obj ((toSmallEtale G).obj U)) :
     W.left ⟶ U.left :=
-  ofScheme.preimage (c.left ≫ pullback.fst U.hom f)
+  ofScheme.preimage (c.left ≫ baseChangeFst f ((toSmallEtale G).obj U))
 
 variable {f} in
 @[simp]
 theorem ofScheme_map_toBaseChangeFst {U : SmallEtaleScheme G} {W : SmallEtaleScheme F}
     (c : (toSmallEtale F).obj W ⟶ (baseChange f).obj ((toSmallEtale G).obj U)) :
-    ofScheme.map (toBaseChangeFst c) = c.left ≫ pullback.fst U.hom f :=
+    ofScheme.map (toBaseChangeFst c) = c.left ≫ baseChangeFst f ((toSmallEtale G).obj U) :=
   ofScheme.map_preimage _
 
 variable {f} in
 /-- `toBaseChangeFst c` is the only morphism of schemes inducing the first component of `c`. -/
 theorem eq_toBaseChangeFst {U : SmallEtaleScheme G} {W : SmallEtaleScheme F}
     {c : (toSmallEtale F).obj W ⟶ (baseChange f).obj ((toSmallEtale G).obj U)}
-    {t : W.left ⟶ U.left} (ht : ofScheme.map t = c.left ≫ pullback.fst U.hom f) :
+    {t : W.left ⟶ U.left}
+    (ht : ofScheme.map t = c.left ≫ baseChangeFst f ((toSmallEtale G).obj U)) :
     t = toBaseChangeFst c :=
   ofScheme.map_injective (ht.trans (ofScheme_map_toBaseChangeFst c).symm)
 
@@ -141,15 +142,24 @@ theorem toBaseChangeFst_map_comp {U : SmallEtaleScheme G} {W W' : SmallEtaleSche
     exact (Category.assoc _ _ _).symm).symm
 
 variable {f} in
+/-- The square of schemes and algebraic spaces formed by a morphism `c : W ⟶ U ×_G F` over `F`, with
+`U` and `W` schemes, and a morphism `a : U ⟶ V` over `G` commutes. -/
+theorem ofScheme_map_toBaseChangeFst_comp_left {V : SmallEtale G} {U : SmallEtaleScheme G}
+    {W : SmallEtaleScheme F}
+    (c : (toSmallEtale F).obj W ⟶ (baseChange f).obj ((toSmallEtale G).obj U))
+    (a : (toSmallEtale G).obj U ⟶ V) :
+    ofScheme.map (toBaseChangeFst c) ≫ a.left =
+      (c ≫ (baseChange f).map a).left ≫ baseChangeFst f V := by
+  rw [ofScheme_map_toBaseChangeFst, comp_baseChange_map_left_fst]
+  rfl
+
+variable {f} in
 theorem toBaseChangeFst_comp_map {U U' : SmallEtaleScheme G} {W : SmallEtaleScheme F}
     (c : (toSmallEtale F).obj W ⟶ (baseChange f).obj ((toSmallEtale G).obj U')) (h : U' ⟶ U) :
     toBaseChangeFst (c ≫ (baseChange f).map ((toSmallEtale G).map h)) =
       toBaseChangeFst c ≫ h.left :=
-  (eq_toBaseChangeFst <| by
-    rw [Functor.map_comp, ofScheme_map_toBaseChangeFst]
-    exact (Category.assoc _ _ _).trans <| (congrArg (c.left ≫ ·)
-      (baseChange_map_left_fst f ((toSmallEtale G).map h)).symm).trans
-        (Category.assoc _ _ _).symm).symm
+  (eq_toBaseChangeFst <| (ofScheme.map_comp _ _).trans <|
+    ofScheme_map_toBaseChangeFst_comp_left c ((toSmallEtale G).map h)).symm
 
 /-- A function on a scheme `U` étale over `G`, pulled back to `U ×_G F`. -/
 private noncomputable def functionsPullback (U : SmallEtaleScheme G) :
@@ -218,26 +228,34 @@ to `U`. -/
 theorem structureSheafMap_app_comp_structureSheafPullback {V : SmallEtale G}
     {U : SmallEtaleScheme G} {W : SmallEtaleScheme F} (a : (toSmallEtale G).obj U ⟶ V)
     (b : (toSmallEtale F).obj W ⟶ (baseChange f).obj V) (t : W.left ⟶ U.left)
-    (ht : ofScheme.map t ≫ a.left = b.left ≫ pullback.fst V.hom f) :
+    (ht : ofScheme.map t ≫ a.left = b.left ≫ baseChangeFst f V) :
     dsimp% (structureSheafMap f).hom.app (op V) ≫ structureSheafPullback b =
       structureSheafPullback a ≫ t.appTop := by
-  let c := baseChangeLift (W := (toSmallEtale F).obj W) (V := (toSmallEtale G).obj U)
-    (ofScheme.map t) (comp_hom_eq_of_comp_left_eq ht)
+  let c : (toSmallEtale F).obj W ⟶ (baseChange f).obj ((toSmallEtale G).obj U) :=
+    baseChangeLift (ofScheme.map t) (comp_hom_eq_of_comp_left_eq ht)
   have hct : t = toBaseChangeFst c :=
     eq_toBaseChangeFst (baseChangeLift_left_fst (W := (toSmallEtale F).obj W)
       (V := (toSmallEtale G).obj U) (ofScheme.map t) _).symm
-  have hc : functionsPullback f U ≫ structureSheafPullback c = t.appTop :=
-    (functionsPullback_comp_structureSheafPullback f c).trans (congrArg _ hct.symm)
-  have hnat : (structureSheafMap f).hom.app (op V) ≫
-      (structureSheaf F).obj.map ((baseChange f).map a).op =
-        structureSheafPullback a ≫ functionsPullback f U := by
-    refine ((structureSheafMap f).hom.naturality a.op).symm.trans ?_
-    rw [structureSheafMap_app_toSmallEtale, ← structureSheaf_map_comp_structureSheafObjIso_hom a]
-    exact (Category.assoc _ _ _).symm
-  rw [← baseChangeLift_comp_baseChange_map (W := (toSmallEtale F).obj W) ht,
-    ← structureSheaf_map_comp_structureSheafPullback, ← hc]
-  exact (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ structureSheafPullback c) hnat).trans (Category.assoc _ _ _)
+  have hcb : c ≫ (baseChange f).map a = b := baseChangeLift_comp_baseChange_map ht
+  have hnat := (structureSheafMap f).hom.naturality a.op
+  rw [structureSheafMap_app_toSmallEtale] at hnat
+  rw [← hcb, ← structureSheaf_map_comp_structureSheafPullback, hct,
+    ← functionsPullback_comp_structureSheafPullback]
+  erw [← reassoc_of% hnat, Category.assoc, Category.assoc]
+  exact structureSheaf_map_comp_structureSheafObjIso_hom_assoc a _
+
+variable {f} in
+/-- The case of `structureSheafMap_app_comp_structureSheafPullback` in which `W ⟶ V ×_G F` is the
+composite of a morphism `c : W ⟶ U ×_G F` and the base change of `a : U ⟶ V`. -/
+theorem structureSheafMap_app_comp_structureSheafPullback_toBaseChangeFst {V : SmallEtale G}
+    {U : SmallEtaleScheme G} {W : SmallEtaleScheme F}
+    (c : (toSmallEtale F).obj W ⟶ (baseChange f).obj ((toSmallEtale G).obj U))
+    (a : (toSmallEtale G).obj U ⟶ V) :
+    dsimp% (structureSheafMap f).hom.app (op V) ≫
+        structureSheafPullback (c ≫ (baseChange f).map a) =
+      structureSheafPullback a ≫ (toBaseChangeFst c).appTop :=
+  structureSheafMap_app_comp_structureSheafPullback a _ _
+    (ofScheme_map_toBaseChangeFst_comp_left c a)
 
 /-- `structureSheafMap f` is the only morphism `𝒪_G ⟶ f_* 𝒪_F` that pulls back functions, in the
 sense of `structureSheafMap_app_comp_structureSheafPullback`. -/
@@ -245,19 +263,16 @@ theorem eq_structureSheafMap
     {φ : structureSheaf G ⟶ (pushforward f CommRingCat.{u}).obj (structureSheaf F)}
     (hφ : ∀ {V : SmallEtale G} {U : SmallEtaleScheme G} {W : SmallEtaleScheme F}
       (a : (toSmallEtale G).obj U ⟶ V) (b : (toSmallEtale F).obj W ⟶ (baseChange f).obj V)
-      (t : W.left ⟶ U.left), ofScheme.map t ≫ a.left = b.left ≫ pullback.fst V.hom f →
+      (t : W.left ⟶ U.left), ofScheme.map t ≫ a.left = b.left ≫ baseChangeFst f V →
         dsimp% φ.hom.app (op V) ≫ structureSheafPullback b =
           structureSheafPullback a ≫ t.appTop) :
     φ = structureSheafMap f := by
   ext V : 3
   obtain ⟨U, a, ha⟩ := exists_surjectiveOnPoints V.unop
   obtain ⟨W, c, hc⟩ := exists_surjectiveOnPoints ((baseChange f).obj ((toSmallEtale G).obj U))
-  have hb : SurjectiveOnPoints (c ≫ (baseChange f).map a).left.hom :=
-    SurjectiveOnPoints.comp_mem _ _ hc (surjectiveOnPoints_baseChange_map f ha)
-  have ht := (congrArg (· ≫ a.left) (ofScheme_map_toBaseChangeFst c)).trans
-    (comp_baseChange_map_left_fst c a).symm
-  exact structureSheaf_hom_ext hb <|
-    (hφ a _ _ ht).trans (structureSheafMap_app_comp_structureSheafPullback a _ _ ht).symm
+  exact structureSheaf_hom_ext (surjectiveOnPoints_comp_baseChange_map hc ha) <|
+    (hφ a _ _ (ofScheme_map_toBaseChangeFst_comp_left c a)).trans
+      (structureSheafMap_app_comp_structureSheafPullback_toBaseChangeFst c a).symm
 
 /-- **Compatibility with identities**: the morphism `𝒪_F ⟶ (𝟙 F)_* 𝒪_F` is the identity. -/
 @[reassoc (attr := simp)]
@@ -267,10 +282,10 @@ theorem structureSheafMap_id (F : AlgSpace.{u}) :
   ext V : 3
   obtain ⟨U, a, ha⟩ := exists_surjectiveOnPoints V.unop
   have h := structureSheafMap_app_comp_structureSheafPullback (f := 𝟙 F) a
-    (a ≫ (baseChangeId F).inv.app V.unop) (𝟙 U.left) <|
-      (congrArg (· ≫ a.left) (ofScheme.map_id _)).trans <| (Category.id_comp _).trans <|
-        ((Category.assoc _ _ _).trans <| (congrArg (a.left ≫ ·)
-          (baseChangeId_inv_app_left_fst V.unop)).trans (Category.comp_id _)).symm
+    (a ≫ (baseChangeId F).inv.app V.unop) (𝟙 U.left) (by
+      rw [ofScheme.map_id, MorphismProperty.Comma.comp_left, Category.assoc,
+        baseChangeId_inv_app_left_fst]
+      exact (Category.id_comp _).trans (Category.comp_id _).symm)
   rw [Scheme.Hom.id_appTop, Category.comp_id,
     ← structureSheaf_map_comp_structureSheafPullback] at h
   refine structureSheaf_hom_ext ha ?_
@@ -290,34 +305,18 @@ theorem structureSheafMap_comp :
   obtain ⟨U', c, hc⟩ := exists_surjectiveOnPoints ((baseChange g).obj ((toSmallEtale H).obj U))
   obtain ⟨W, d, hd⟩ := exists_surjectiveOnPoints ((baseChange f).obj ((toSmallEtale G).obj U'))
   let b := c ≫ (baseChange g).map a
-  have hb : SurjectiveOnPoints b.left.hom :=
-    SurjectiveOnPoints.comp_mem _ _ hc (surjectiveOnPoints_baseChange_map g ha)
-  have hdb : SurjectiveOnPoints (d ≫ (baseChange f).map b).left.hom :=
-    SurjectiveOnPoints.comp_mem _ _ hd (surjectiveOnPoints_baseChange_map f hb)
-  have hc' : ofScheme.map (toBaseChangeFst c) ≫ a.left = b.left ≫ pullback.fst V.unop.hom g :=
-    (congrArg (· ≫ a.left) (ofScheme_map_toBaseChangeFst c)).trans
-      (comp_baseChange_map_left_fst c a).symm
-  have hd' : ofScheme.map (toBaseChangeFst d) ≫ b.left =
-      (d ≫ (baseChange f).map b).left ≫ pullback.fst (pullback.snd V.unop.hom g) f :=
-    (congrArg (· ≫ b.left) (ofScheme_map_toBaseChangeFst d)).trans
-      (comp_baseChange_map_left_fst d b).symm
-  have h₁ := structureSheafMap_app_comp_structureSheafPullback a b _ hc'
-  have h₂ := structureSheafMap_app_comp_structureSheafPullback b (d ≫ (baseChange f).map b) _ hd'
+  have hb : SurjectiveOnPoints b.left.hom := surjectiveOnPoints_comp_baseChange_map hc ha
+  have h₁ := structureSheafMap_app_comp_structureSheafPullback_toBaseChangeFst c a
+  have h₂ := structureSheafMap_app_comp_structureSheafPullback_toBaseChangeFst d b
   have h₃ := structureSheafMap_app_comp_structureSheafPullback a
     ((d ≫ (baseChange f).map b) ≫ (baseChangeComp f g).inv.app V.unop)
-    (toBaseChangeFst d ≫ toBaseChangeFst c) <|
-      (congrArg (· ≫ a.left) (ofScheme.map_comp _ _)).trans <| (Category.assoc _ _ _).trans <|
-        (congrArg (ofScheme.map (toBaseChangeFst d) ≫ ·) hc').trans <|
-        (Category.assoc _ _ _).symm.trans <|
-        (congrArg (· ≫ pullback.fst V.unop.hom g) hd').trans <| (Category.assoc _ _ _).trans <|
-        (congrArg ((d ≫ (baseChange f).map b).left ≫ ·)
-          (baseChangeComp_inv_app_left_fst f g V.unop).symm).trans (Category.assoc _ _ _).symm
+    (toBaseChangeFst d ≫ toBaseChangeFst c) (by
+      rw [MorphismProperty.Comma.comp_left, Category.assoc, baseChangeComp_inv_app_left_fst]
+      erw [← reassoc_of% ofScheme_map_toBaseChangeFst_comp_left d b, Category.assoc,
+        ← ofScheme_map_toBaseChangeFst_comp_left c a, ofScheme.map_comp, Category.assoc])
   rw [← structureSheaf_map_comp_structureSheafPullback, Scheme.Hom.comp_appTop] at h₃
-  refine structureSheaf_hom_ext hdb ?_
-  refine ((Category.assoc _ _ _).trans h₃).trans ?_
-  refine Eq.trans ?_ (Category.assoc _ _ _).symm
-  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ (toBaseChangeFst d).appTop)
-    h₁.symm).trans <| (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h₂.symm)
+  refine structureSheaf_hom_ext (surjectiveOnPoints_comp_baseChange_map hd hb) ?_
+  erw [Category.assoc, h₃, Category.assoc, h₂, reassoc_of% h₁]
 
 end StructureSheafMap
 
@@ -374,6 +373,7 @@ noncomputable def structureSheafComposeIso :
 /-- The isomorphism `structureSheafComposeIso` between the restriction of `𝒪_G` and `𝒪_F` is
 compatible with pulling back sections to functions on a scheme `U` étale over `F`, which on the left
 is regarded as a scheme étale over `G`. -/
+@[reassoc (attr := simp)]
 theorem structureSheafComposeIso_hom_app_comp_structureSheafPullback {V : SmallEtale F}
     {U : SmallEtaleScheme F} (a : (toSmallEtale F).obj U ⟶ V) :
     dsimp% (structureSheafComposeIso f hf).hom.hom.app (op V) ≫ structureSheafPullback a =
@@ -388,10 +388,7 @@ theorem structureSheafComposeIso_hom_app_comp_structureSheafPullback {V : SmallE
   have hnat := (structureSheafComposeIso f hf).hom.hom.naturality a.op
   rw [hU] at hnat
   rw [← structureSheaf_map_comp_structureSheafObjIso_hom a]
-  refine (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ (structureSheafObjIso U).hom)
-    hnat.symm).trans <| (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·)
-    (structureSheafObjIso U).inv_hom_id).trans (Category.comp_id _))).trans ?_
+  erw [← reassoc_of% hnat, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
   exact structureSheaf_map_comp_structureSheafObjIso_hom (U := composeScheme f hf U)
     ((compose f hf).map a)
 

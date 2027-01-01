@@ -27,7 +27,10 @@ in `P`, and conversely any `W : P.Over ⊤ U.left` composes with `U.hom` to an o
 
 On underlying objects, the base change functor `CategoryTheory.MorphismProperty.Over.pullback`
 acts on morphisms by `CategoryTheory.Limits.pullback.map`
-(`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`).
+(`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`). Base change along an
+identity is isomorphic to the identity (`CategoryTheory.MorphismProperty.Over.pullbackId`), and the
+base change of the object `𝟙 Y` along `f : X ⟶ Y` is the object `𝟙 X`
+(`CategoryTheory.MorphismProperty.Over.pullbackObjMkIdIso`).
 
 The equalizer in `C` of two morphisms of `P.Over ⊤ X` is also their equalizer in `P.Over ⊤ X`, when
 its structure morphism has `P` (`CategoryTheory.MorphismProperty.Over.isLimitForkEqualizer`). So two
@@ -213,6 +216,78 @@ lemma pullback_map_left_eq_pullback_map {V W : P.Over Q Y} (g : V ⟶ W) :
   · exact (pullback.lift_snd _ _ _).trans (by simp)
 
 end Pullback
+
+section PullbackFunctoriality
+
+open Limits
+
+variable {C : Type*} [Category* C] {P Q : MorphismProperty C} [Q.IsMultiplicative]
+  [Q.IsStableUnderBaseChange] {X Y Z : C}
+
+section Id
+
+variable [P.HasPullbacksAlong (𝟙 X)] [P.IsStableUnderBaseChangeAlong (𝟙 X)]
+
+variable (P Q X) in
+/-- Base change along the identity of `X` is isomorphic to the identity. -/
+noncomputable def pullbackId : Over.pullback P Q (𝟙 X) ≅ 𝟭 (P.Over Q X) :=
+  NatIso.ofComponents
+    (fun A ↦
+      have h : IsIso (pullback.fst A.hom (𝟙 X)) :=
+        (IsPullback.of_hasPullback A.hom (𝟙 X)).isIso_fst_of_isIso
+      Over.isoMk (@asIso _ _ _ _ _ h) (pullback.condition.trans (Category.comp_id _)))
+    fun _ ↦ Over.Hom.ext (pullback.lift_fst _ _ _)
+
+@[simp]
+lemma pullbackId_hom_app_left (A : P.Over Q X) :
+    ((pullbackId P Q X).hom.app A).left = pullback.fst A.hom (𝟙 X) := (rfl)
+
+/-- The comparison `A ≅ A ×_X X` is a section of the projection to `A`. -/
+@[simp, reassoc]
+lemma pullbackId_inv_app_left_fst (A : P.Over Q X) :
+    dsimp% ((pullbackId P Q X).inv.app A).left ≫ pullback.fst A.hom (𝟙 X) = 𝟙 A.left :=
+  congr($((pullbackId P Q X).inv_hom_id_app A).left)
+
+end Id
+
+/-- The comparison `(A ×_Z Y) ×_Y X ≅ A ×_Z X` is compatible with the projections to `A`. -/
+@[reassoc]
+lemma pullbackComp_inv_app_left_fst (f : X ⟶ Y) (g : Y ⟶ Z) [P.IsStableUnderBaseChangeAlong f]
+    [P.IsStableUnderBaseChangeAlong g] [P.HasPullbacksAlong f] [P.HasPullbacksAlong g]
+    (A : P.Over Q Z) :
+    dsimp% ((Over.pullbackComp f g).inv.app A).left ≫ pullback.fst A.hom (f ≫ g) =
+      pullback.fst (pullback.snd A.hom g) f ≫ pullback.fst A.hom g := by
+  rw [← pullbackComp_left_fst_fst f g A]
+  have h : ((Over.pullbackComp f g).inv.app A).left ≫ ((Over.pullbackComp f g).hom.app A).left =
+      𝟙 _ := congr($((Over.pullbackComp f g).inv_hom_id_app A).left)
+  exact (reassoc_of% h) _
+
+/-- The comparison of base changes along equal morphisms is compatible with the projections to
+`A`. -/
+@[simp, reassoc]
+lemma pullbackCongr_inv_app_left_fst {f g : X ⟶ Y} [P.HasPullbacksAlong f]
+    [P.IsStableUnderBaseChangeAlong f] (h : f = g) (A : P.Over Q Y) :
+    haveI : P.HasPullbacksAlong g := by subst h; infer_instance
+    dsimp% ((Over.pullbackCongr h).inv.app A).left ≫ pullback.fst A.hom f =
+      pullback.fst A.hom g := by
+  subst h
+  exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+
+/-- The base change of the object `𝟙 Y` of `P.Over Q Y` along `f : X ⟶ Y` is the object `𝟙 X`. -/
+noncomputable def pullbackObjMkIdIso [P.ContainsIdentities] (f : X ⟶ Y) [P.HasPullbacksAlong f]
+    [P.IsStableUnderBaseChangeAlong f] :
+    (Over.pullback P Q f).obj (Over.mk Q (𝟙 Y) (P.id_mem Y)) ≅ Over.mk Q (𝟙 X) (P.id_mem X) :=
+  haveI : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
+  have h : IsIso (pullback.snd (𝟙 Y) f) := (IsPullback.of_hasPullback (𝟙 Y) f).isIso_snd_of_isIso
+  Over.isoMk (@asIso _ _ _ _ _ h) (Category.comp_id _)
+
+@[simp]
+lemma pullbackObjMkIdIso_hom_left [P.ContainsIdentities] (f : X ⟶ Y) [P.HasPullbacksAlong f]
+    [P.IsStableUnderBaseChangeAlong f] :
+    haveI : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
+    (pullbackObjMkIdIso (P := P) (Q := Q) f).hom.left = pullback.snd (𝟙 Y) f := (rfl)
+
+end PullbackFunctoriality
 
 section Equalizer
 
