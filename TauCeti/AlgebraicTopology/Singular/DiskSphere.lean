@@ -293,23 +293,29 @@ private def complDiskCenterHomeomorph :
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
-/-- **The punctured disk retracts onto its boundary**: the inclusion `(Dⁿ, Sⁿ⁻¹) ⟶ (Dⁿ, Dⁿ ∖ {0})`
-induces isomorphisms on relative singular homology. -/
-theorem isIso_singularHomologyMap_diskBoundaryPairToComplDiskCenter (k : ℕ) :
-    IsIso (TopPair.singularHomologyMap (diskBoundaryPairToComplDiskCenter.{w} n) R k) := by
-  -- The subspace map is the inclusion of the boundary sphere into the punctured disk, a homotopy
-  -- equivalence by radial projection.
+/-- The subspace inclusion from the boundary sphere into the punctured disk is a
+homotopy equivalence. -/
+theorem exists_homotopyEquiv_diskBoundaryPairToComplDiskCenter :
+    ∃ e : ContinuousMap.HomotopyEquiv (TopCat.diskBoundary.{w} n)
+        ↥({diskCenter n}ᶜ : Set (TopCat.disk.{w} n)),
+      TopCat.ofHom e.toFun = TopPair.Hom.snd (diskBoundaryPairToComplDiskCenter.{w} n) := by
   let e := (Homeomorph.ulift.{w} (X := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
       TopCat.diskBoundary.{w} n ≃ₜ _).toHomotopyEquiv.trans
     ((((convex_closedBall (0 : EuclideanSpace ℝ (Fin n)) 1).starConvex
       (Metric.mem_closedBall_self zero_le_one)).sphereHomotopyEquiv one_pos
         Metric.sphere_subset_closedBall).trans (complDiskCenterHomeomorph.{w} n).toHomotopyEquiv)
-  have he : TopCat.ofHom e.toFun = TopPair.Hom.snd (diskBoundaryPairToComplDiskCenter.{w} n) := by
-    ext s
-    apply ULift.ext
-    apply Subtype.ext
-    exact (StarConvex.coe_sphereHomotopyEquiv_apply _ _ _ _).trans
-      (TopCat.coe_diskBoundaryInclusion_apply_down n s).symm
+  refine ⟨e, ?_⟩
+  ext s
+  apply ULift.ext
+  apply Subtype.ext
+  exact (StarConvex.coe_sphereHomotopyEquiv_apply _ _ _ _).trans
+    (TopCat.coe_diskBoundaryInclusion_apply_down n s).symm
+
+/-- **The punctured disk retracts onto its boundary**: the inclusion `(Dⁿ, Sⁿ⁻¹) ⟶ (Dⁿ, Dⁿ ∖ {0})`
+induces isomorphisms on relative singular homology. -/
+theorem isIso_singularHomologyMap_diskBoundaryPairToComplDiskCenter (k : ℕ) :
+    IsIso (TopPair.singularHomologyMap (diskBoundaryPairToComplDiskCenter.{w} n) R k) := by
+  obtain ⟨e, he⟩ := exists_homotopyEquiv_diskBoundaryPairToComplDiskCenter.{w} n
   exact TopPair.isIso_singularHomologyMap_of_homotopyEquiv
     (diskBoundaryPairToComplDiskCenter.{w} n) (.refl (TopCat.disk.{w} n)) e
     (diskBoundaryPairToComplDiskCenter_fst n) he.symm R k
