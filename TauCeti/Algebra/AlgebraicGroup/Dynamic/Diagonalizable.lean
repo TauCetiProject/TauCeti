@@ -54,6 +54,8 @@ projective.
   not `π` is surjective.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
+* `BialgHom.HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff`: the point `x(a)` lies in
+  `P_G(λ)` if and only if `0 ≤ ⟨α, ψ⟩` or `a = 0`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
@@ -139,6 +141,33 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
 
 open AdditiveGroup Cocharacter LaurentPolynomial in
+/-- The constant Laurent point of the point `x(a)` of a subgroup `𝔾ₐ` is `x(a)`, where `a` is viewed
+as a constant Laurent polynomial. -/
+private theorem constPoint_mapDomain_gaPointsMulEquiv_symm {R H A : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommRing A] [Algebra R A] (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
+    constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
+  rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
+    IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
+
+open AdditiveGroup Cocharacter LaurentPolynomial in
+/-- **Conjugation of a subgroup `𝔾ₐ` by a cocharacter.** Let `D(X)` act on `x : 𝔾ₐ → G` through the
+character `α`, and let `ψ` be a cocharacter of `D(X)`. Conjugation by the generic point of the
+cocharacter of `ψ` sends `x(a)` to `x(a t ^ ⟨α, ψ⟩)`. -/
+theorem HasConjugationWeight.conjugate_cocharacter_mapDomain {R H X A : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
+    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ) (a : A) :
+    conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm
+        (.ofAdd (C a * T (DiagonalizableGroup.pairing α ψ)))) := by
+  rw [conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm, genericPoint_eq_pointsHom,
+    h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a), mul_inv_cancel_right]
+  refine congrArg (fun b ↦ x.mapDomain (gaPointsMulEquiv.symm (.ofAdd b))) ?_
+  rw [mul_comm]
+  simp
+
+open AdditiveGroup Cocharacter LaurentPolynomial in
 /-- **A subgroup `𝔾ₐ` in the centralizer of a cocharacter.** Let `x : 𝔾ₐ → G` be a closed subgroup
 that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of `D(X)`. The point
 `x(a)` lies in the centralizer of the cocharacter of `ψ` exactly when `⟨α, ψ⟩ = 0` or `a = 0`. -/
@@ -149,17 +178,41 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
     (ψ : X →* Multiplicative ℤ) (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
       DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
-  have hconst : constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-    rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
-      IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
-  have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
   have hT (n : ℤ) : C a * T n = C a ↔ n = 0 ∨ a = 0 := by
     rw [← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
     tauto
-  rw [mem_levi_iff, conjugate_apply, hconst, genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
+  rw [mem_levi_iff, h.conjugate_cocharacter_mapDomain, constPoint_mapDomain_gaPointsMulEquiv_symm,
     (mapDomain_injective_of_surjective x hx).eq_iff]
   simp [hT]
+
+open AdditiveGroup Cocharacter LaurentPolynomial in
+/-- **A subgroup `𝔾ₐ` in the dynamic parabolic subgroup of a cocharacter.** Let `x : 𝔾ₐ → G` be a
+closed subgroup that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of
+`D(X)`. The point `x(a)` lies in the dynamic parabolic subgroup of the cocharacter of `ψ` exactly
+when `0 ≤ ⟨α, ψ⟩` or `a = 0`. -/
+theorem HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff {R H X A : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
+    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
+    (ψ : X →* Multiplicative ℤ) (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ parabolic A (π.cocharacter ψ) ↔
+      0 ≤ DiagonalizableGroup.pairing α ψ ∨ a = 0 := by
+  constructor
+  · intro hp
+    obtain ⟨y, hy⟩ := hx (SymmetricAlgebra.ι R R 1)
+    refine (le_or_gt 0 _).imp_right fun hn ↦ ?_
+    have h0 := mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hp y _ hn
+    rw [h.conjugate_cocharacter_mapDomain, ← single_eq_C_mul_T] at h0
+    simpa [hy] using h0
+  · rintro (hn | rfl)
+    · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hn
+      refine mem_parabolic_of_eq
+        (F := x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) ?_
+      rw [h.conjugate_cocharacter_mapDomain, hn, ofPolyPoint_def,
+        mapValue_mapDomain_gaPointsMulEquiv_symm]
+      simp
+    · rw [ofAdd_zero, map_one, map_one]
+      exact one_mem _
 
 end Levi
 
