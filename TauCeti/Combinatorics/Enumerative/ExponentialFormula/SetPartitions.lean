@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
+import TauCeti.Combinatorics.Enumerative.Stirling.Bell
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -18,7 +19,7 @@ Mathlib defines the Stirling numbers of the second kind `Nat.stirlingSecond n k`
 numbers `Nat.bell n` by their recursions. This file identifies their exponential generating
 functions over a `ℚ`-algebra `R` (commutative for the Bell numbers, where the substitution
 `PowerSeries.subst` needs it), and proves that `Nat.stirlingSecond (#s) k` counts
-the partitions of a finite set `s` into `k` blocks.
+the partitions of a finite set `s` into `k` blocks and `Nat.bell (#s)` counts all of them.
 
 The two series are identified through their derivatives. Differentiating an exponential
 generating function shifts its sequence, so the recursion
@@ -31,7 +32,8 @@ that `egf B` solves `F' = eˣ F` (`TauCeti.egf_mul_egf`), and so does `exp (eˣ 
 For the count, the exponential formula on a finite set `s` with the weight `c = (0, 1, 1, ...)`,
 whose exponential generating function is `eˣ - 1`, shows that the numbers of partitions of `s`
 into `k` blocks have the series `(eˣ - 1)^k / k!` of the Stirling numbers
-(`Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow`).
+(`Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow`). Since a partition of `s` has at most `#s`
+blocks and `B(n) = ∑_{k ≤ n} S(n, k)`, all the partitions of `s` number `B(#s)`.
 
 ## Main statements
 
@@ -41,6 +43,7 @@ into `k` blocks have the series `(eˣ - 1)^k / k!` of the Stirling numbers
   exactly `k` blocks.
 * `Finset.card_finpartition_filter_card_parts_le`: it has `S(#s, 0) + ⋯ + S(#s, m)` partitions into
   at most `m` blocks.
+* `Finset.card_finpartition`: it has `B(#s)` partitions in total.
 
 ## References
 
@@ -48,6 +51,16 @@ into `k` blocks have the series `(eˣ - 1)^k / k!` of the Stirling numbers
   2009, §II.3.1, Figure II.3 and (13), pp. 107–109.
 * Herbert S. Wilf, *generatingfunctionology*, second edition, Academic Press, 1994, §3.6,
   (3.6.1) and (3.6.2), p. 83.
+* Richard P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press,
+  2012, §1.9, for the count of all set partitions by the Bell numbers.
+
+The count `Finset.card_finpartition` was formalized earlier as `COMB.card_finpartition_eq_bell` by
+B. Braams in `lean-COMB` (<https://github.com/bjbraams/lean-COMB>, Apache-2.0, commit `8341dcc`,
+file `COMB/Stirling/Counting.lean`) and, for the partitions of a whole finite type, as
+`card_finpartition_eq_bell` in AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0, commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+`EnumerativeCombinatorics/Counting/SetPartition.lean`). Both sort the partitions by their number of
+blocks, as here.
 -/
 
 public section
@@ -156,5 +169,13 @@ theorem card_finpartition_filter_card_parts_le {α : Type*} [DecidableEq α] (s 
   rw [filter_filter, ← card_finpartition_filter_card_parts]
   exact congrArg card (filter_congr fun P _ =>
     ⟨fun h => h.2, fun h => ⟨h ▸ Nat.le_of_lt_succ (mem_range.1 hk), h⟩⟩)
+
+/-- **Bell numbers count set partitions** (Stanley, §1.9): a finite set `s` has `B(#s)`
+partitions. -/
+@[simp]
+theorem card_finpartition {α : Type*} [DecidableEq α] (s : Finset α) :
+    Fintype.card (Finpartition s) = Nat.bell #s := by
+  rw [Nat.bell_eq_sum_stirlingSecond, ← card_finpartition_filter_card_parts_le,
+    filter_true_of_mem fun P _ => P.card_parts_le_card, card_univ]
 
 end Finset
