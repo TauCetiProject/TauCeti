@@ -36,6 +36,10 @@ Reductivity of `G` is not used, except for testing cuspidality on maximal parabo
 * `TauCeti.AdelicPoints.AutomorphicData.uniformModerateGrowthCongr`,
   `TauCeti.AdelicPoints.AutomorphicData.schwartzFunctionCongr`: independence of the data defining
   the height.
+* `TauCeti.AdelicPoints.AutomorphicData.contRepresentation_mem_cuspidal`,
+  `TauCeti.AdelicPoints.AutomorphicData.representation_mem_cuspidal`,
+  `TauCeti.AdelicPoints.AutomorphicData.finiteHecke_mem_cuspidal`: stability of the cuspidal
+  functions under the operators.
 * `AutomorphicData.mem_cuspidal_iff_forall_isParabolic_constantTerm_eq_zero`,
   `AutomorphicData.mem_cuspidal_iff_forall_isMaximalParabolic_constantTerm_eq_zero`: cuspidality in
   terms of constant terms on `G(𝔸_K)`.
@@ -53,7 +57,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain NumberField TauCeti.CommHopfAlgCat
-open scoped ContDiff Manifold NumberField.InfinitePlace.Completion
+open scoped ContDiff Manifold NumberField.InfinitePlace.Completion TensorProduct
 
 universe u
 
@@ -149,6 +153,29 @@ theorem isClosed_cuspidal : IsClosed (d.cuspidal : Set d.UniformModerateGrowth) 
   TauCeti.UniformModerateGrowth.isClosed_cuspidal _ _ _ _
 
 variable {d} {f : d.UniformModerateGrowth}
+
+/-- The cuspidal functions in `𝒯([G])` are stable under right translation by `G(𝔸_K)`. -/
+theorem contRepresentation_mem_cuspidal (hf : f ∈ d.cuspidal)
+    (y : (∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G) :
+    TauCeti.UniformModerateGrowth.contRepresentation I d.groupHeight Γ y f ∈ d.cuspidal := by
+  rw [cuspidal_def] at hf ⊢
+  exact TauCeti.UniformModerateGrowth.contRepresentation_mem_cuspidal hf y
+
+/-- The cuspidal functions in `𝒯([G])` are stable under the enveloping algebra. -/
+theorem representation_mem_cuspidal (hf : f ∈ d.cuspidal)
+    (u : UniversalEnvelopingAlgebra ℂ
+      (ℂ ⊗[ℝ] GroupLieAlgebra I (∀ w, InfiniteLocalPoints K G w))) :
+    TauCeti.UniformModerateGrowth.representation I d.groupHeight Γ u f ∈ d.cuspidal := by
+  rw [cuspidal_def] at hf ⊢
+  exact TauCeti.UniformModerateGrowth.representation_mem_cuspidal hf u
+
+/-- The cuspidal functions in `𝒯([G])` are stable under the finite Hecke operators. -/
+theorem finiteHecke_mem_cuspidal (hf : f ∈ d.cuspidal)
+    (ν : HaarMeasureWithValues ℂ (FiniteAdelicPoints (𝓞 K) K G))
+    (a : LocallyConstant.compactlySupported ℂ (FiniteAdelicPoints (𝓞 K) K G) ℂ) :
+    TauCeti.UniformModerateGrowth.finiteHecke ν a f ∈ d.cuspidal := by
+  rw [cuspidal_def] at hf ⊢
+  exact TauCeti.UniformModerateGrowth.finiteHecke_mem_cuspidal hf ν a
 
 /-- **Cuspidality in terms of constant terms on `G(𝔸_K)`**: a function `f` in `𝒯([G])` is cuspidal
 exactly when `f_P = 0` for every proper parabolic subgroup `P` of `G` over `K`. -/
