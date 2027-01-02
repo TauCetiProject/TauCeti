@@ -23,6 +23,8 @@ every point of a fixed set is a cluster point.
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
 `Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set.
+`MapClusterPt.eq_of_tendsto_comp` identifies the image of a cluster point with the limit of
+the composite when the outer map is continuous at that point and its codomain is Hausdorff.
 An inducing map preserves and reflects cluster points
 (`Topology.IsInducing.mapClusterPt_comp_iff`); in particular so does multiplication by an
 element of a group or by a nonzero element of a group with zero
@@ -62,6 +64,15 @@ theorem Filter.Tendsto.setOf_mapClusterPt_eq_singleton {ι X : Type*}
     (h : Tendsto u f (𝓝 p)) : {q | MapClusterPt q f u} = {p} := by
   ext q
   exact h.mapClusterPt_iff_eq.trans mem_singleton_iff.symm
+
+/-- If `q ∘ f` tends to `b` in a Hausdorff space and `q` is continuous at a cluster value `y`
+of `f` along the same filter, then `q y = b`. -/
+theorem MapClusterPt.eq_of_tendsto_comp {ι Y B : Type*}
+    [TopologicalSpace Y] [TopologicalSpace B] [T2Space B] {l : Filter ι} {f : ι → Y}
+    {q : Y → B} {y : Y} {b : B} (hy : MapClusterPt y l f) (hq : ContinuousAt q y)
+    (h : Tendsto (q ∘ f) l (𝓝 b)) : q y = b := by
+  have : NeBot l := (hy.clusterPt.neBot.mono inf_le_right).of_map
+  exact h.mapClusterPt_iff_eq.1 (hy.continuousAt_comp hq)
 
 /-- An inducing map preserves and reflects cluster points: `f x` is a cluster point of `f ∘ u`
 exactly when `x` is a cluster point of `u`. -/

@@ -12,9 +12,10 @@ public import TauCeti.Topology.Covering.LocalPower
 
 import TauCeti.AlgebraicTopology.ThricePuncturedSphere.RestrictOver
 import TauCeti.Analysis.Normed.Module.Connected
-import TauCeti.Topology.ExtendFrom
-import TauCeti.Topology.OpenPartialHomeomorph.Continuity
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Homeomorph.DenseExtension
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
 # Topological branched covers of the sphere with branch values in `{0, 1, ∞}`
@@ -42,8 +43,9 @@ unbranched part: every continuous map over the thrice-punctured sphere between u
 extends uniquely to the total spaces (`TauCeti.TopBranchedCover.extend`), so every isomorphism of
 unbranched parts extends to a unique isomorphism of branched covers, and restriction is injective
 on isomorphism classes. This is the uniqueness of the compactification of a finite cover of the
-thrice-punctured sphere. The extension exists because near a point of a marked fibre the map
-tends to a finite fibre, and by connectedness to a single point of it.
+thrice-punctured sphere. At a point of a marked fibre the values of the map cluster in a
+connected subset of a finite fibre, hence at a single point. The extension follows from
+`Dense.continuous_extend_and_comp_eq_of_totallyDisconnected_fibers`.
 (In `TauCeti.AlgebraicTopology.ThricePuncturedSphere.TopBranchedCover.Deck`, this identifies
 the deck group of `π` with the deck group of the unbranched cover.)
 
@@ -654,43 +656,51 @@ def IsoClass.ramificationPartitions : IsoClass.{u} n → Multiset ℕ × Multise
 
 A branched cover is determined by its unbranched part: every continuous map over the
 thrice-punctured sphere between the unbranched parts of two branched covers extends uniquely to
-their total spaces. At a point `x` over a marked point `q`, the punctured neighbourhoods of `x` are
-connected. Near `x` the map tends to the finite fibre over `q`, hence to a single point of it
-(`TauCeti.continuous_extendFrom_and_comp_extendFrom_eq`). -/
+their total spaces. At a point `x` over a marked point `q`, arbitrarily small punctured
+neighbourhoods of `x` are connected and lie in the unbranched part. The cluster set at `x` is a
+connected subset of the finite fibre over `q`, hence a single point
+(`Dense.continuous_extend_and_comp_eq_of_totallyDisconnected_fibers`). -/
 
 section Extend
 
 variable {X} {m : ℕ} {Y : TopBranchedCover m}
 
+/-- At a point `x` of a marked fibre, the unbranched part has preconnected approach regions: `x`
+has arbitrarily small neighbourhoods `V` such that `V \ {x}` is connected and contained in the
+unbranched part. -/
+private theorem isPreconnectedApproachAt_preimage_range {x : X.Z}
+    (hx : x ∉ X.π ⁻¹' range toOnePoint) :
+    IsPreconnectedApproachAt (X.π ⁻¹' range toOnePoint) x := by
+  rw [isPreconnectedApproachAt_def]
+  intro s hs
+  have hA : X.π ⁻¹' range toOnePoint ∈ codiscrete X.Z := by
+    rw [range_toOnePoint, preimage_compl]
+    exact X.finite_preimage_marked.compl_mem_codiscrete
+  have hAx := insert_mem_nhds_iff.2 (mem_codiscrete_iff_forall_mem_nhdsNE.1 hA x)
+  obtain ⟨φ, hφ⟩ := X.exists_mem_source x
+  obtain ⟨V, hV, hVs, hVconn⟩ := exists_mem_nhds_subset_isConnected_sdiff_singleton_of_mem_source
+    (by rw [Complex.rank_real_complex]; exact Nat.one_lt_ofNat) φ hφ (inter_mem hs hAx)
+  refine ⟨V, hV, hVs.trans inter_subset_left, ?_⟩
+  -- Within `V`, the only point of a marked fibre is `x` itself.
+  have hAV : (X.π ⁻¹' range toOnePoint) ∩ V = V \ {x} :=
+    subset_antisymm (subset_sdiff_singleton inter_subset_right fun hz ↦ hx hz.1)
+      (subset_inter (sdiff_singleton_subset_iff.2 (hVs.trans inter_subset_right)) sdiff_subset)
+  rw [hAV]
+  exact hVconn.isPreconnected
+
 /-- **Maps of unbranched parts extend over the marked fibres.** The extension by continuity of a
 continuous map over the thrice-punctured sphere from the unbranched part of `X` to that of `Y` is
-continuous on the total space of `X` and commutes with the projections
-(`TauCeti.continuous_extendFrom_and_comp_extendFrom_eq`). -/
+continuous on the total space of `X` and commutes with the projections. -/
 private theorem continuous_extend_and_π_comp_extend
     {f : X.π ⁻¹' range toOnePoint → Y.π ⁻¹' range toOnePoint} (hf : Continuous f)
     (hπ : ∀ z, Y.π (f z) = X.π z) :
     Continuous (X.dense_preimage_range.extend (Subtype.val ∘ f)) ∧
-      Y.π ∘ X.dense_preimage_range.extend (Subtype.val ∘ f) = X.π := by
-  set g := X.dense_preimage_range.extend (Subtype.val ∘ f)
-  have hg (z : X.π ⁻¹' range toOnePoint) : g z = f z :=
-    X.dense_preimage_range.extend_eq (continuous_subtypeVal.comp hf) z
-  have hgc : ContinuousOn g (X.π ⁻¹' range toOnePoint) := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    exact (continuous_subtypeVal.comp hf).congr fun z ↦ (hg z).symm
-  have hA : X.π ⁻¹' range toOnePoint ∈ codiscrete X.Z := by
-    rw [range_toOnePoint, preimage_compl]
-    exact X.finite_preimage_marked.compl_mem_codiscrete
-  obtain ⟨hc, hπg⟩ := continuous_extendFrom_and_comp_extendFrom_eq Y.isProperMap.isClosedMap
-    X.π.continuous hA (fun x _ U hU ↦
-      let ⟨φ, hφ⟩ := X.exists_mem_source x
-      exists_mem_nhds_subset_isConnected_sdiff_singleton_of_mem_source
-        (by rw [Complex.rank_real_complex]; exact Nat.one_lt_ofNat) φ hφ hU)
-    (fun _ _ ↦ Y.finite_preimage_singleton _) hgc fun z hz ↦ by
-      rw [Function.comp_apply, hg ⟨z, hz⟩, hπ]
-  have h : g = extendFrom (X.π ⁻¹' range toOnePoint) g :=
-    X.dense_preimage_range.extend_unique
-      (fun z ↦ (extendFrom_extends hgc z z.property).trans (hg z)) hc
-  exact h ▸ ⟨hc, hπg⟩
+      Y.π ∘ X.dense_preimage_range.extend (Subtype.val ∘ f) = X.π :=
+  X.dense_preimage_range.continuous_extend_and_comp_eq_of_totallyDisconnected_fibers
+    (continuous_subtypeVal.comp hf) isClosed_closure.isCompact
+    Y.π.continuous X.π.continuous hπ
+    (fun x _ ↦ (Y.finite_preimage_singleton (X.π x)).isDiscrete.isTotallyDisconnected)
+    (fun _ hx ↦ X.isPreconnectedApproachAt_preimage_range hx)
 
 /-- The extension of a continuous map over the thrice-punctured sphere from the unbranched part of
 `X` to that of `Y` to a continuous map of total spaces. It agrees with `f` on the unbranched part
@@ -718,24 +728,37 @@ theorem eq_extend {g : C(X.Z, Y.Z)} (hg : ∀ z : X.π ⁻¹' range toOnePoint, 
 
 /-- The extension of `f` commutes with the projections. -/
 @[simp]
-theorem π_extend_apply (x : X.Z) : Y.π (extend f hπ x) = X.π x :=
-  congrFun (continuous_extend_and_π_comp_extend f.continuous hπ).2 x
+theorem π_extend_apply (x : X.Z) : Y.π (extend f hπ x) = X.π x := by
+  simpa only [Function.comp_apply, extend, ContinuousMap.coe_mk] using
+    congrFun (continuous_extend_and_π_comp_extend f.continuous hπ).2 x
 
 /-- If `g` is a left inverse of `f` on the unbranched parts, the extension of `g` is a left
 inverse of the extension of `f`. -/
 theorem extend_apply_extend_apply (g : C(Y.π ⁻¹' range toOnePoint, X.π ⁻¹' range toOnePoint))
     (hg : ∀ z, X.π (g z) = Y.π z) (hgf : ∀ z, g (f z) = z) (x : X.Z) :
     extend g hg (extend f hπ x) = x := by
-  have h₁ := eq_extend (ContinuousMap.id _) (fun _ ↦ rfl)
-    (g := (extend g hg).comp (extend f hπ)) fun z ↦ by simp [hgf]
-  have h₂ := eq_extend (ContinuousMap.id _) (fun _ ↦ rfl) (g := ContinuousMap.id X.Z) fun _ ↦ rfl
-  exact DFunLike.congr_fun (h₁.trans h₂.symm) x
+  have h : extend g hg ∘ extend f hπ = id :=
+    Continuous.ext_on X.dense_preimage_range
+      ((extend g hg).continuous.comp (extend f hπ).continuous) continuous_id fun z hz ↦ by
+        rw [Function.comp_apply, extend_apply_val f hπ ⟨z, hz⟩, extend_apply_val g hg, hgf, id_eq]
+  simpa only [Function.comp_apply, id_eq] using congrFun h x
 
 end Extend
 
 namespace Iso
 
 variable {X} {Y : TopBranchedCover n}
+
+private theorem exists_homeomorph_ofRestrict
+    (h : X.π ⁻¹' range toOnePoint ≃ₜ Y.π ⁻¹' range toOnePoint) (hπ : ∀ z, Y.π (h z) = X.π z) :
+    ∃ E : X.Z ≃ₜ Y.Z, (∀ z : X.π ⁻¹' range toOnePoint, E z.val = (h z).val) ∧
+      ⇑Y.π ∘ E = X.π :=
+  h.exists_extend_of_totallyDisconnected_fibers X.dense_preimage_range Y.dense_preimage_range
+    X.π.continuous Y.π.continuous
+    (fun y _ ↦ (X.finite_preimage_singleton y).isDiscrete.isTotallyDisconnected)
+    (fun y _ ↦ (Y.finite_preimage_singleton y).isDiscrete.isTotallyDisconnected) hπ
+    (fun _ hx ↦ X.isPreconnectedApproachAt_preimage_range hx)
+    (fun _ hy ↦ Y.isPreconnectedApproachAt_preimage_range hy)
 
 /-- **Uniqueness of the compactification.** A homeomorphism over the thrice-punctured sphere
 between the unbranched parts of two branched covers extends to an isomorphism of the branched
@@ -744,16 +767,10 @@ covers. Its restriction is the given homeomorphism
 property (`TauCeti.TopBranchedCover.Iso.restrict_injective`). -/
 def ofRestrict (h : X.π ⁻¹' range toOnePoint ≃ₜ Y.π ⁻¹' range toOnePoint)
     (hπ : ∀ z, Y.π (h z) = X.π z) : Iso X Y where
-  toHomeomorph :=
-    have hπ' (z : Y.π ⁻¹' range toOnePoint) : X.π (h.symm z) = Y.π z := by
-      rw [← hπ, Homeomorph.apply_symm_apply]
-    { toFun := extend ⟨h, h.continuous⟩ hπ
-      invFun := extend ⟨h.symm, h.symm.continuous⟩ hπ'
-      left_inv := extend_apply_extend_apply _ _ _ _ h.symm_apply_apply
-      right_inv := extend_apply_extend_apply _ _ _ _ h.apply_symm_apply
-      continuous_toFun := (extend _ _).continuous
-      continuous_invFun := (extend _ _).continuous }
-  π_apply := π_extend_apply _ hπ
+  toHomeomorph := (exists_homeomorph_ofRestrict h hπ).choose
+  π_apply x := by
+    simpa only [Function.comp_apply] using
+      congrFun (exists_homeomorph_ofRestrict h hπ).choose_spec.2 x
 
 variable (h : X.π ⁻¹' range toOnePoint ≃ₜ Y.π ⁻¹' range toOnePoint) (hπ : ∀ z, Y.π (h z) = X.π z)
 
@@ -762,7 +779,7 @@ variable (h : X.π ⁻¹' range toOnePoint ≃ₜ Y.π ⁻¹' range toOnePoint) 
 @[simp]
 theorem ofRestrict_toHomeomorph_apply_val (z : X.π ⁻¹' range toOnePoint) :
     (ofRestrict h hπ).toHomeomorph z = h z :=
-  extend_apply_val ⟨h, h.continuous⟩ hπ z
+  (exists_homeomorph_ofRestrict h hπ).choose_spec.1 z
 
 /-- On the unbranched part, the inverse of the homeomorphism underlying
 `TauCeti.TopBranchedCover.Iso.ofRestrict h hπ` is `h.symm`. -/

@@ -47,6 +47,12 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
   is closed.
 * `ModelWithCorners.dense_interior_of_finiteDimensional`: the interior is dense, with no smoothness
   assumption.
+* `ModelWithCorners.isClosed_boundary_of_locallyCompactSpace` and
+  `ModelWithCorners.dense_interior_of_locallyCompactSpace`: in a locally compact charted space,
+  the boundary is closed and the interior is dense. A nonempty boundary forces the field to
+  be real or complex (`ModelWithCorners.isRCLikeNormedField_of_nonempty_boundary`), and local
+  compactness forces finite dimension
+  (`ModelWithCorners.finiteDimensional_of_nonempty_boundary`).
 * `Homeomorph.isInteriorPoint_iff` and `Homeomorph.restrictInterior`: a homeomorphism between
   charted spaces with the same model preserves interior points, so it restricts to a homeomorphism
   of the interiors, compatibly with identities, inverses and composites
@@ -254,6 +260,43 @@ theorem isClosed_boundary_of_finiteDimensional [FiniteDimensional 𝕜 E] :
     IsClosed (I.boundary M) := by
   rw [← I.compl_interior, isClosed_compl_iff]
   exact isOpen_interior_of_finiteDimensional I M
+
+variable {M}
+
+/-- If a charted space has nonempty intrinsic boundary, its model field is real or complex. -/
+theorem isRCLikeNormedField_of_nonempty_boundary
+    (h : (I.boundary M).Nonempty) : IsRCLikeNormedField 𝕜 := by
+  by_contra h𝕜
+  have : I.Boundaryless := ⟨I.range_eq_univ_of_not_isRCLikeNormedField h𝕜⟩
+  exact h.ne_empty ModelWithCorners.Boundaryless.boundary_eq_empty
+
+/-- A locally compact charted space with nonempty intrinsic boundary has finite-dimensional
+model. -/
+theorem finiteDimensional_of_nonempty_boundary
+    [LocallyCompactSpace M] (h : (I.boundary M).Nonempty) : FiniteDimensional 𝕜 E := by
+  have : Nonempty M := h.to_type
+  have : IsRCLikeNormedField 𝕜 := I.isRCLikeNormedField_of_nonempty_boundary h
+  let := IsRCLikeNormedField.rclike 𝕜
+  exact FiniteDimensional.of_locallyCompact_manifold M I
+
+variable (M)
+
+/-- The intrinsic boundary of a locally compact charted space with corners is closed. -/
+theorem isClosed_boundary_of_locallyCompactSpace [LocallyCompactSpace M] :
+    IsClosed (I.boundary M) := by
+  rcases (I.boundary M).eq_empty_or_nonempty with h | h
+  · rw [h]
+    exact isClosed_empty
+  have := I.finiteDimensional_of_nonempty_boundary h
+  exact I.isClosed_boundary_of_finiteDimensional M
+
+/-- The intrinsic interior of a locally compact charted space with corners is dense. -/
+theorem dense_interior_of_locallyCompactSpace [LocallyCompactSpace M] : Dense (I.interior M) := by
+  rcases (I.boundary M).eq_empty_or_nonempty with h | h
+  · rw [← I.compl_boundary, h, compl_empty]
+    exact dense_univ
+  have := I.finiteDimensional_of_nonempty_boundary h
+  exact I.dense_interior_of_finiteDimensional
 
 end ModelWithCorners
 
