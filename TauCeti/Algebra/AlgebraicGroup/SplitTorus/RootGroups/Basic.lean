@@ -55,6 +55,9 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
   order.
 * `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mem_of_range_rootPoints_le`: a group of points
   which contains two opposite root groups contains the values of the coroot.
+* `TauCeti.SplitMaximalTorus.RootGroups.range_sup_iSup_range_rootPoints_eq_top_iff`: the torus and
+  the root groups generate the points of `G` exactly when they do so after an identification of
+  these points with another group, for instance a group of matrices.
 * `TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`: homomorphisms from `G`
   which agree on `T` and `x_i` agree on `x_{-i}`.
 
@@ -262,6 +265,34 @@ theorem corootPoints_mem_of_range_rootPoints_le (i : ι) {K : Subgroup (WithConv
   rw [← mul_inv_eq_iff_eq_mul, ← inv_mul_eq_iff_eq_mul] at h
   rw [← h]
   exact mul_mem (inv_mem (hy _)) (mul_mem (mul_mem (hx _) (hy _)) (inv_mem (hx _)))
+
+/-- Let `e` identify the points of `G` over `A` with a group `G'`, the torus with the image of a
+homomorphism `f`, and the root groups with the images of homomorphisms `x i`. Then the torus and the
+root groups generate the points of `G` if and only if the images of `f` and the `x i` generate
+`G'`. -/
+theorem range_sup_iSup_range_rootPoints_eq_top_iff {G' : Type*} [Group G']
+    (e : WithConv (H →ₐ[R] A) ≃* G') {f : (Fin r → Aˣ) →* G'} {x : ι → Multiplicative A →* G'}
+    (hf : ∀ q, e (T.coordinateMap.hom.mapDomain q) =
+      f fun i ↦ SplitTorus.pointsMulEquiv q (ULift.up i))
+    (hx : ∀ i a, e (D.rootPoints i a) = x i a) :
+    (T.coordinateMap.hom.mapDomain (A := A)).range ⊔ ⨆ i, (D.rootPoints (A := A) i).range = ⊤ ↔
+      f.range ⊔ ⨆ i, (x i).range = ⊤ := by
+  have hT : (T.coordinateMap.hom.mapDomain (A := A)).range.map e.toMonoidHom = f.range := by
+    let E := (SplitTorus.pointsMulEquiv (R := R)).trans
+      (MulEquiv.arrowCongr (Equiv.ulift.{u} (α := Fin r)) (.refl Aˣ))
+    have hE (q) : E q = fun i ↦ SplitTorus.pointsMulEquiv q (ULift.up i) := by
+      ext i
+      simp only [E, MulEquiv.trans_apply, MulEquiv.arrowCongr_apply, Equiv.ulift_symm_apply,
+        MulEquiv.refl_apply]
+    have h : e.toMonoidHom.comp (T.coordinateMap.hom.mapDomain (A := A)) =
+        f.comp E.toMonoidHom :=
+      MonoidHom.ext fun q ↦ (hf q).trans (congrArg f (hE q).symm)
+    rw [MonoidHom.map_range, h, MonoidHom.range_comp_of_surjective _ _ E.surjective]
+  have hX (i) : (D.rootPoints (A := A) i).range.map e.toMonoidHom = (x i).range := by
+    rw [MonoidHom.map_range]
+    exact congrArg _ (MonoidHom.ext (hx i))
+  rw [← map_eq_top_iff e.mapSubgroup, MulEquiv.coe_mapSubgroup, Subgroup.map_sup,
+    Subgroup.map_iSup, hT, iSup_congr hX]
 
 section Hom
 

@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Order.Minimal
 import TauCeti.Algebra.Group.Center
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.Prod
 
 /-!
@@ -49,6 +50,8 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
 * `Subgroup.centralizer_eq_center_of_closure_eq_top`: the centralizer of a generating set is the
   centre.
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
+* `Subgroup.centralizer_range_le_range_of_comp_eq`: the property that the image of a homomorphism
+  contains its centralizer is inherited along an injective homomorphism of the targets.
 * `Subgroup.map_center_subtype`: the centre of a subgroup `H ≤ G` embeds into `G` as
   `H ⊓ C_G(H)`.
 * `Subgroup.centralizer_subgroupOf_of_le`: for `K ≤ H`, the centralizer of `K` in `H` is
@@ -165,6 +168,19 @@ theorem comap_centralizer_image_of_injective {f : G →* G'} (hf : Function.Inje
     (s : Set G) : (centralizer (f '' s)).comap f = centralizer s := by
   ext g
   simp [mem_centralizer_iff, ← map_mul, hf.eq_iff]
+
+/-- Let `e ∘ d = d' ∘ s` be a commutative square of group homomorphisms with `s` surjective and `e`
+injective. If the image of `d'` contains its centralizer, then so does the image of `d`. -/
+@[to_additive /-- Let `e ∘ d = d' ∘ s` be a commutative square of homomorphisms of additive groups
+with `s` surjective and `e` injective. If the image of `d'` contains its centralizer, then so does
+the image of `d`. -/]
+theorem centralizer_range_le_range_of_comp_eq {H H' : Type*} [Group H] [Group H'] {d : H →* G}
+    {d' : H' →* G'} {s : H →* H'} {e : G →* G'} (h : e.comp d = d'.comp s)
+    (he : Function.Injective e) (hs : Function.Surjective s)
+    (hd' : centralizer (Set.range d') ≤ d'.range) : centralizer (Set.range d) ≤ d.range := by
+  rw [MonoidHom.range_eq_comap_range_of_comp_eq h he hs, ← comap_centralizer_image_of_injective he,
+    ← Set.range_comp, ← MonoidHom.coe_comp, h, MonoidHom.coe_comp, hs.range_comp]
+  exact comap_mono hd'
 
 /-- The image of the centre of a subgroup `H ≤ G` under `H.subtype` is
 `H ⊓ Subgroup.centralizer H`. -/

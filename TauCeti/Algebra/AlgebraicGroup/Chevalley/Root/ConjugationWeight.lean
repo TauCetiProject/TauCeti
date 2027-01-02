@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
 
 /-!
 # The torus of a Chevalley datum acts on the root subgroups through the roots
@@ -37,15 +38,10 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 theorem hasConjugationWeight_rootSubgroupCoordinateMap (γ : Fin t.numRoots) :
     (D.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight D.torusCoordinateMap.hom
       (SplitTorus.weightCharacter (D.coordinateRoot γ)) := by
-  refine BialgHom.hasConjugationWeight_iff_forall.2 fun A _ _ s a ↦ ?_
-  -- The criterion takes commutative semirings `A` over `ℤ`, and `pointsPresentation` rings.
-  let : CommRing A := (algebraMap ℤ A).commSemiringToCommRing
-  apply ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective
-  have h := D.torusPoints_conj_rootSubgroupPoints γ A (SplitTorus.pointsMulEquiv s) a
-  rw [mul_inv_eq_iff_eq_mul, ← SplitTorus.charOfPoint_weightCharacter,
-    DiagonalizableGroup.charOfPoint_apply_coe] at h
-  rw [map_mul, map_mul, mulEquiv_mapDomain_torusCoordinateMap,
-    mulEquiv_mapDomain_rootSubgroupCoordinateMap, mulEquiv_mapDomain_rootSubgroupCoordinateMap,
-    MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply, h]
+  refine BialgHom.hasConjugationWeight_weightCharacter_iff_forall.2 fun A _ _ s a ↦
+    ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective ?_
+  simpa only [map_mul, D.mulEquiv_mapDomain_torusCoordinateMap A,
+    D.mulEquiv_mapDomain_rootSubgroupCoordinateMap _ A, MulEquiv.apply_symm_apply] using
+    mul_inv_eq_iff_eq_mul.mp (D.torusPoints_conj_rootSubgroupPoints γ A s a)
 
 end TauCeti.DynkinType.ChevalleyDatum

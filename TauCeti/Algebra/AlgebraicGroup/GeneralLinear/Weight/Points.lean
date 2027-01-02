@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Presentation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
 
 /-!
-# Points and powers of the weight cocharacters of the general linear group
+# Points of weight tori, and powers of weight cocharacters, in the general linear group
 
 An integer weight `w i` on each coordinate of `GL_N` defines the cocharacter
 `TauCeti.GeneralLinear.weightCocharacter w`, `t ↦ diag(t ^ w 0, ..., t ^ w (N - 1))`. This file
@@ -17,6 +18,9 @@ reads it through the abstract action `TauCeti.Cocharacter.pointsHom` of a cochar
 points, and computes its powers: the `m`-th power `t ↦ λ(t ^ m)`
 (`BialgHom.powCocharacter`) of the weight cocharacter with weights `w` is the weight cocharacter
 with weights `w i * m`.
+
+It also computes the points of a weight torus `𝔾ₘ^κ → GLₙ` that factors through a closed subgroup
+of `GLₙ` over `ℤ`, as matrices.
 
 ## Main declarations
 
@@ -26,6 +30,8 @@ with weights `w i * m`.
   cocharacter with weights `w` is the weight cocharacter with weights `w i * m`.
 * `TauCeti.GeneralLinear.oppositeCocharacter_weightCocharacter`: the opposite of the weight
   cocharacter with weights `w` is the weight cocharacter with weights `-w`.
+* `TauCeti.GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_mapDomain_eq_diagonal`: on points,
+  a weight torus in a closed subgroup of `GLₙ` over `ℤ` is the diagonal matrix of its weights.
 -/
 
 public section
@@ -108,5 +114,24 @@ theorem oppositeCocharacter_weightCocharacter (w : Fin N → ℤ) :
   congr 1
   funext i
   simp
+
+/-- Let `f` be a homomorphism from a split torus to the closed subgroup of `GLₙ` over `ℤ` defined by
+`I`, whose composite with the inclusion into `GLₙ` is the weight torus of `wt`. Then `f` sends a
+point of the torus to the diagonal matrix of the values of the weights at that point. -/
+-- Not `@[simp]`: `coe_mulEquiv_apply` already rewrites the left side.
+theorem IntegralPointsPresentation.coe_mulEquiv_mapDomain_eq_diagonal {κ : Type} [Fintype κ] {n : ℕ}
+    {I : HopfIdeal ℤ (coordinateHopfAlgebra ℤ n)} {A : CommAlgCat.{v} ℤ}
+    (P : IntegralPointsPresentation n I A) {wt : Fin n → κ → ℤ}
+    {f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I ⟶
+      (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj}
+    (hf : CommHopfAlgCat.mkQuotient _ _ ≫ f = weightTorusCoordinateMap wt)
+    (q : WithConv (MonoidAlgebra ℤ (Multiplicative (κ →₀ ℤ)) →ₐ[ℤ] A)) :
+    (P.mulEquiv (f.hom.mapDomain q) : Matrix.GeneralLinearGroup (Fin n) A) =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦
+        torusCharacter (SplitTorus.pointsMulEquiv q) (wt i) := by
+  have h := pointsMulEquiv_mapPointsFunctor_weightTorusCoordinateMap wt A q
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
+  rw [coe_mulEquiv_mapDomain, hf]
+  exact h
 
 end TauCeti.GeneralLinear

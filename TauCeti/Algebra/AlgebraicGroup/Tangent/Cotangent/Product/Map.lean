@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Family
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.LinearAlgebra.Prod.Pi
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 
@@ -36,6 +38,9 @@ vectors of `K i`.
 * `Derivation.productPoint_dualNumberPoint`: the product map on the points `1 + ε d`.
 * `BialgHom.bijective_cotangentSpaceFamilyMap_of_productPoint`: under this condition the
   cotangent space of `G` is the product, for a finite family.
+* `Derivation.range_dualCotangentMap_sup_eq_top`: if every point of `G` over `R[ε]` that reduces to
+  the identity is a product of points of groups `G₁` and `G₂` over `G`, then the images of `Lie G₁`
+  and `Lie G₂` span `Lie G`.
 
 ## References
 
@@ -197,3 +202,39 @@ theorem bijective_cotangentSpaceFamilyMap_of_productPoint [Finite ι]
     simp only [← cotangentSpaceFamilyMap_def, LinearMap.comp_assoc, huv]
 
 end BialgHom
+
+/-- **Spanning the Lie algebra by two subgroups.** Let `G₁ → G` and `G₂ → G` be homomorphisms of
+affine group schemes over `R`. Suppose that every point of `G` over the dual numbers `R[ε]` that
+reduces to the identity over `R` is the product of a point of `G₁` and a point of `G₂`. Then `Lie G`
+is the sum of the images of `Lie G₁` and `Lie G₂`. The factors need not reduce to the identity, and
+they need not be unique. -/
+theorem Derivation.range_dualCotangentMap_sup_eq_top {R H K L : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommRing K] [HopfAlgebra R K] [CommRing L] [HopfAlgebra R L]
+    {φ : H →ₐc[R] K} {ψ : H →ₐc[R] L}
+    (h : ∀ g : WithConv (H →ₐ[R] R[ε]), AlgHom.mapValue (fstHom R R R) g = 1 →
+      ∃ (p : WithConv (K →ₐ[R] R[ε])) (q : WithConv (L →ₐ[R] R[ε])),
+        φ.mapDomain p * ψ.mapDomain q = g) :
+    LinearMap.range (dualCotangentMap φ) ⊔ LinearMap.range (dualCotangentMap ψ) = ⊤ := by
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  have hv := mapValue_fstHom_dualNumberPoint (cotangentLinearEquiv v)
+  obtain ⟨p, q, hg⟩ := h _ hv
+  -- Divide both factors by the constant points with the same reductions.
+  obtain ⟨d, hd⟩ := mem_ker_mapValue_fstHom_iff.1
+    (MonoidHom.mul_inv_section_mem_ker _ (s := AlgHom.mapValue (inlAlgHom R R R))
+      (fun _ ↦ by simp [← AlgHom.comp_assoc, fstHom_comp_inlAlgHom]) p)
+  obtain ⟨e, he⟩ := mem_ker_mapValue_fstHom_iff.1 ((MonoidHom.normal_ker _).mem_comm
+    (MonoidHom.mul_inv_section_mem_ker _ (s := AlgHom.mapValue (inlAlgHom R R R))
+      (fun _ ↦ by simp [← AlgHom.comp_assoc, fstHom_comp_inlAlgHom]) q))
+  -- These constant points cancel, because the product of the reductions is the identity.
+  have h₁ := congrArg (AlgHom.mapValue (inlAlgHom R R R)) (hg ▸ hv)
+  simp only [map_mul, map_one, ← BialgHom.mapDomain_mapValue_apply] at h₁
+  have hde : φ.mapDomain d.dualNumberPoint * ψ.mapDomain e.dualNumberPoint =
+      (cotangentLinearEquiv v).dualNumberPoint := by
+    have hcancel {Γ : Type _} [Group Γ] {a b c d : Γ} (h : b * c = 1) :
+        a * b⁻¹ * (c⁻¹ * d) = a * d := by
+      rw [inv_eq_of_mul_eq_one_right h, mul_assoc, mul_inv_cancel_left]
+    simpa only [hd, he, ← hg, map_mul, map_inv] using hcancel h₁
+  simp only [mapDomain_dualNumberPoint, ← dualNumberPoint_add] at hde
+  rw [← cotangentLinearEquiv.symm_apply_apply v, ← dualNumberPoint_injective hde, map_add,
+    ← dualCotangentMap_cotangentLinearEquiv_symm, ← dualCotangentMap_cotangentLinearEquiv_symm]
+  exact Submodule.add_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩

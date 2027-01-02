@@ -13,10 +13,10 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Schem
 
 The Kostant toral closure of a finite free Kostant-stable lattice is the smallest closed subgroup
 scheme of `GLₙ` containing the represented root subgroups and the represented weight torus of a
-weight family `wt : Fin n → κ → ℤ`. Pushing the weights forward along an injective endomorphism `f`
-of the character lattice `κ → ℤ` changes the parametrization of the torus, by the split-torus
-morphism dual to `f`, but not the closed subgroup scheme it generates: the two weight-torus
-coordinate maps have the same kernel
+weight family `wt : Fin n → κ → ℤ`. Pushing the weights forward along an injective linear map `f`
+from the character lattice `κ → ℤ` to a character lattice `κ' → ℤ` changes the parametrization of
+the torus, by the split-torus morphism dual to `f`, but not the closed subgroup scheme it generates:
+the two weight-torus coordinate maps have the same kernel
 (`TauCeti.GeneralLinear.ker_weightTorusCoordinateMap_linearMap`). So the defining ideals, the group
 schemes and their points agree, and the weight torus of `f ∘ wt` factors through the weight torus
 of `wt`.
@@ -53,16 +53,16 @@ namespace TauCeti.UniversalEnvelopingAlgebra
 universe u w v
 
 variable {L : Type u} [LieRing L] [LieAlgebra ℚ L]
-variable {I : Type w} {κ : Type} [Finite κ]
+variable {I : Type w} {ν κ κ' : Type} [Finite κ] [Finite κ']
 variable {V : Type} [AddCommGroup V] [Module ℚ V]
 
-variable (e : I → L) (h : κ → L)
+variable (e : I → L) (h : ν → L)
 variable (ρ : _root_.UniversalEnvelopingAlgebra ℚ L →ₐ[ℚ] Module.End ℚ V)
 variable (M : AddSubgroup V)
 variable (hM : ∀ u ∈ kostantForm e h, ∀ m ∈ M, ρ u m ∈ M)
 variable (hnil : ∀ i, IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
 variable {n : ℕ} (b : Module.Basis (Fin n) ℤ M)
-variable (wt : Fin n → κ → ℤ) {f : (κ → ℤ) →ₗ[ℤ] (κ → ℤ)}
+variable (wt : Fin n → κ → ℤ) {f : (κ → ℤ) →ₗ[ℤ] (κ' → ℤ)}
 
 /-- **Pushing the weights forward along an injective map of character lattices does not change the
 defining ideal of the Kostant toral closure.** -/
@@ -120,7 +120,7 @@ theorem kostantWeightTorusToToral_linearMap (hf : Function.Injective f) :
 /-- A variant of `kostantWeightTorusToToral_linearMap` for any weight family `wt'` equal to the
 pushed-forward weights and any identification of the two toral closures. -/
 theorem kostantWeightTorusToToral_linearMap_of_eq (hf : Function.Injective f)
-    {wt' : Fin n → κ → ℤ} (hw : (fun j => f (wt j)) = wt')
+    {wt' : Fin n → κ' → ℤ} (hw : (fun j => f (wt j)) = wt')
     (hG : kostantToralGroupScheme e h ρ M hM hnil b wt' =
       kostantToralGroupScheme e h ρ M hM hnil b wt) :
     kostantWeightTorusToToral e h ρ M hM hnil b wt' ≫ eqToHom hG =

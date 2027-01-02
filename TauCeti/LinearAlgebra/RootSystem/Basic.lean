@@ -26,6 +26,8 @@ theory.
 
 * `RootPairing.injective_coroot'_comp`: for a finite root pairing, the coroots stay distinct on a
   submodule without additive torsion containing all the roots.
+* `RootPairing.injective_coroot'_comp_of_surjective`: the coroots remain distinct after composition
+  with a surjective linear map.
 * `RootPairing.nonempty_of_isRootSystem`: a root system on a nontrivial module has a root.
 * `RootPairing.finite_weight_of_isRootSystem`: the weight module of a finite root system is finitely
   generated.
@@ -74,6 +76,15 @@ theorem injective_coroot'_comp {M' : Type*} [AddCommGroup M'] [Module R M'] [Fin
       ((LinearMap.congr_fun hij _).symm.trans (two i)) ((LinearMap.congr_fun hij _).trans (two j))
       (maps i) (maps j) (mem_range_self j)
   exact P.root.injective (by rw [← h, ← h, hroot])
+
+open Function in
+/-- The coroots of a root pairing remain distinct after composition with a surjective linear map.
+For injective maps see `RootPairing.injective_coroot'_comp`. -/
+theorem injective_coroot'_comp_of_surjective {M' : Type*} [AddCommGroup M'] [Module R M']
+    (P : RootPairing ι R M N) (f : M' →ₗ[R] M) (hf : Surjective f) :
+    Injective fun i ↦ P.coroot' i ∘ₗ f :=
+  (LinearMap.dualMap_injective_of_surjective hf).comp <|
+    P.flip.toPerfPair.injective.comp P.coroot.injective
 
 /-- A root system on a nontrivial module has a root. -/
 lemma nonempty_of_isRootSystem [Nontrivial M] (P : RootPairing ι R M N) [P.IsRootSystem] :

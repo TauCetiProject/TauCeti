@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 
 /-!
 # The torus of a Chevalley datum on coordinate algebras
@@ -99,12 +100,8 @@ theorem mulEquiv_mapDomain_torusCoordinateMap (A : Type v) [CommRing A] [i : Alg
   -- `D.torusPoints A` uses the canonical `ℤ`-algebra structure on `A`.
   obtain rfl : i = Ring.toIntAlgebra A := Subsingleton.elim _ _
   apply Subtype.ext
-  have h := GeneralLinear.pointsMulEquiv_mapPointsFunctor_weightTorusCoordinateMap
-    D.coordinateWeight (CommAlgCat.of ℤ A) q
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
-  rw [GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_mapDomain,
-    mkQuotient_comp_torusCoordinateMap, coe_torusPoints,
+  rw [GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_mapDomain_eq_diagonal _
+      D.mkQuotient_comp_torusCoordinateMap, coe_torusPoints,
     UniversalEnvelopingAlgebra.kostantTorusMatrix_apply]
-  exact h
 
 end TauCeti.DynkinType.ChevalleyDatum

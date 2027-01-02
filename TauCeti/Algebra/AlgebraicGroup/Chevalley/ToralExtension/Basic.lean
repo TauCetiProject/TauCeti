@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Primitive
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.LinearMap
+import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.LinearMap
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
@@ -27,7 +28,8 @@ lattice `ℤ^κ` acting faithfully and diagonally on the weight basis of `D`. It
 the torus of `D` and to act on each simple root vector through a character. The group scheme `G` of
 the extension is the smallest closed subgroup scheme of `GLₙ` over `ℤ` containing `T` and the root
 subgroups of `D`. It contains `G_D`. Since `D` has an irreducible Dynkin type, these are groups
-whose root system is irreducible. That the fibres of `G` are reductive is not proved here.
+whose root system is irreducible. The group scheme `G` is reductive: see
+`ToralExtension.reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra`.
 
 The first result is that `T` acts through a character on every root vector `e_γ`, not only on the
 simple ones, and on all divided powers `e_γ⁽ⁿ⁾`. The derivative of the action of a cocharacter of
@@ -41,6 +43,7 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
 
 * `ChevalleyDatum.ToralExtension`: a larger split torus acting on the representation of a Chevalley
   datum.
+* `ToralExtension.map`: the same torus with other coordinates on its character lattice.
 * `ToralExtension.root`: the character of the larger torus on each root vector.
 * `ToralExtension.groupScheme` and `ToralExtension.points`: the group scheme over `ℤ` and its
   matrix-valued points.
@@ -56,6 +59,13 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
   `ToralExtension.weight_eq_add_of_repr_integralDividedPower_ne_zero`: root vectors and their
   divided powers are eigenvectors of the larger torus.
 * `ToralExtension.ext`: a toral extension is determined by its weights.
+* `ToralExtension.root_reflectionPerm`: the characters on the root vectors satisfy the reflection
+  formula of the root datum of `t`.
+* `ToralExtension.definingIdeal_map`, `ToralExtension.groupScheme_map` and
+  `ToralExtension.torus_map`: the group scheme and the subgroup given by the larger torus do not
+  depend on the coordinates. `ToralExtension.points_map` and `ToralExtension.coe_torusPoints_map`
+  are the same statements for matrix-valued points, and `ToralExtension.coordinateHopfAlgebra_map`
+  is that for the coordinate Hopf algebra.
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
 * `ToralExtension.restrict_surjective`: every character of the torus of `D` extends to the larger
   torus.
@@ -138,11 +148,58 @@ theorem root_def (γ : Fin t.numRoots) :
 theorem root_simpleIndex (i : Fin t.rank) : E.root (t.simpleIndex ht i) = E.simpleRoot i := by
   simp [root_def, Pi.single_apply, ite_smul]
 
+/-- The characters by which the larger torus acts on the root vectors satisfy the reflection formula
+of `t`. -/
+theorem root_reflectionPerm (α β : Fin t.numRoots) :
+    E.root ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
+      E.root β - (t.simplyConnectedRootDatum ht).pairing β α • E.root α := by
+  simp only [root_def, simpleRootCoefficients_reflectionPerm, Pi.sub_apply, Pi.smul_apply, sub_smul,
+    smul_assoc, Finset.sum_sub_distrib, Finset.smul_sum]
+
 /-- Opposite roots of `D` have opposite roots of the larger torus. -/
 @[simp]
 theorem root_reflectionPerm_self (γ : Fin t.numRoots) :
     E.root ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) = -E.root γ := by
-  simp [root_def, Finset.sum_neg_distrib]
+  rw [root_reflectionPerm, RootPairing.pairing_same, two_smul, sub_add_cancel_left]
+
+/-! ### Change of coordinates on the torus -/
+
+section Map
+
+variable {κ' : Type} (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ))
+
+/-- **Change of coordinates on the larger torus**, along an isomorphism `f` of character lattices.
+The characters of `E.map f` are those of `E` in the new coordinates. For a bijection `e : κ' ≃ κ` of
+index types, take `f = LinearEquiv.funCongrLeft ℤ ℤ e`. -/
+def map : D.ToralExtension κ' where
+  weight j := f (E.weight j)
+  simpleRoot i := f (E.simpleRoot i)
+  weight_eq_add_of_repr_ne_zero i j k h := by
+    rw [E.weight_eq_add_of_repr_ne_zero i j k h, map_add]
+    rcases i with i | i <;> simp
+  restrict := E.restrict ∘ₗ f.symm.toLinearMap
+  restrict_weight j := by simp
+  span_range_weight_eq_top := by
+    rw [Set.range_comp' f E.weight, ← LinearEquiv.coe_toLinearMap, Submodule.span_image,
+      E.span_range_weight_eq_top, Submodule.map_top, LinearEquiv.range]
+
+@[simp]
+theorem map_weight (j : Fin D.dim) : (E.map f).weight j = f (E.weight j) :=
+  (rfl)
+
+@[simp]
+theorem map_simpleRoot (i : Fin t.rank) : (E.map f).simpleRoot i = f (E.simpleRoot i) :=
+  (rfl)
+
+@[simp]
+theorem map_restrict : (E.map f).restrict = E.restrict ∘ₗ f.symm.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem map_root (γ : Fin t.numRoots) : (E.map f).root γ = f (E.root γ) := by
+  simp only [root_def, map_simpleRoot, map_sum, map_zsmul]
+
+end Map
 
 /-! ### The Cartan operators -/
 
@@ -309,6 +366,17 @@ theorem ext {E E' : D.ToralExtension κ} (h : E.weight = E'.weight) : E = E' := 
   cases E'
   congr
 
+/-- Changing coordinates along the identity does nothing. -/
+@[simp]
+theorem map_refl : E.map (.refl ℤ _) = E :=
+  ext (funext fun _ ↦ by simp)
+
+/-- Two successive changes of coordinates compose. -/
+@[simp]
+theorem map_map {κ' κ'' : Type} (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) (g : (κ' → ℤ) ≃ₗ[ℤ] (κ'' → ℤ)) :
+    (E.map f).map g = E.map (f.trans g) :=
+  ext (funext fun _ ↦ by simp)
+
 /-- Distinct roots of `D` have distinct roots of the larger torus. -/
 theorem root_injective : Function.Injective E.root :=
   .of_comp (f := E.restrict) (by simpa [Function.comp_def] using D.coordinateRoot_injective)
@@ -383,6 +451,39 @@ noncomputable abbrev definingIdeal :
     D.lattice D.representation_mem_lattice D.isNilpotent_representation_rootGenerator D.basis
     E.weight
 
+/-- **A change of coordinates on the torus does not change the defining ideal** of the group scheme
+of a toral extension in the coordinate ring of `GLₙ`. -/
+@[simp]
+theorem definingIdeal_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).definingIdeal = E.definingIdeal := by
+  rw [definingIdeal, funext (E.map_weight f)]
+  exact kostantToralDefiningIdeal_linearMap (f := f.toLinearMap) _ _ _ _ _ _ _ E.weight f.injective
+
+/-- The group scheme of a toral extension does not depend on the coordinates of the torus. -/
+theorem groupScheme_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).groupScheme = E.groupScheme :=
+  congrArg (CommHopfAlgCat.quotientSpec _) (E.definingIdeal_map f)
+
+/-- The identification of the group schemes of `E.map f` and `E` is compatible with the inclusions
+into `GLₙ`. -/
+@[reassoc (attr := simp)]
+theorem eqToHom_comp_groupSchemeι {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    eqToHom (E.groupScheme_map f) ≫ E.groupSchemeι = (E.map f).groupSchemeι := by
+  rw [groupSchemeι_def, groupSchemeι_def, kostantToralGroupSchemeι_def,
+    kostantToralGroupSchemeι_def, ← Category.assoc,
+    CommHopfAlgCat.eqToHom_comp_quotientSpecι _ (E.definingIdeal_map f)]
+
+/-- The torus of `E.map f` is the torus of `E`, composed with the isomorphism of split tori dual to
+`f`. -/
+@[reassoc (attr := simp)]
+theorem torus_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).torus ≫ eqToHom (E.groupScheme_map f) =
+      SplitTorus.ofLinearMap ℤ f.toLinearMap ≫ E.torus := by
+  rw [← cancel_mono E.groupSchemeι, Category.assoc, eqToHom_comp_groupSchemeι,
+    torus_comp_groupSchemeι, Category.assoc, torus_comp_groupSchemeι,
+    ← GeneralLinear.weightTorus_linearMap]
+  exact congrArg _ (funext (E.map_weight f))
+
 /-- The points of the group scheme of a toral extension over a commutative ring, as a subgroup of
 the invertible matrices. -/
 noncomputable def points (A : Type v) [CommRing A] :
@@ -395,6 +496,12 @@ noncomputable def points (A : Type v) [CommRing A] :
 theorem points_def (A : Type v) [CommRing A] :
     E.points A = GeneralLinear.hopfIdealPointsSubgroup D.dim E.definingIdeal A :=
   kostantToralPointsSubgroup_def _ _ _ _ _ _ _ _ A
+
+/-- The points of a toral extension do not depend on the coordinates of the torus. -/
+@[simp]
+theorem points_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) (A : Type v) [CommRing A] :
+    (E.map f).points A = E.points A := by
+  rw [points_def, points_def, definingIdeal_map]
 
 /-- Membership in the points of a toral extension is vanishing on its defining ideal. -/
 @[simp]
@@ -411,6 +518,13 @@ noncomputable abbrev pointsPresentation (A : Type v) [CommRing A] :
 /-- The integral coordinate Hopf algebra of the group scheme of a toral extension. -/
 noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat ℤ :=
   CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ D.dim) E.definingIdeal
+
+/-- The coordinate Hopf algebra of a toral extension does not depend on the coordinates of the
+torus. By `CommHopfAlgCat.mkQuotient_comp_eqToHom` this identification is compatible with the
+quotient maps from the coordinate algebra of `GLₙ`. -/
+theorem coordinateHopfAlgebra_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).coordinateHopfAlgebra = E.coordinateHopfAlgebra :=
+  congrArg (CommHopfAlgCat.quotient _) (E.definingIdeal_map f)
 
 /-- The group scheme of a toral extension is the spectrum of its coordinate algebra. -/
 theorem groupScheme_X_left :
@@ -502,6 +616,13 @@ noncomputable def groupSchemeInclusion : D.groupScheme ⟶ E.groupScheme :=
   CommHopfAlgCat.quotientSpecMapOfLe (GeneralLinear.coordinateHopfAlgebra ℤ D.dim)
     E.definingIdeal_le
 
+/-- The inclusion of the group scheme of `D` is the closed immersion given by the inclusion of the
+defining ideals. -/
+theorem groupSchemeInclusion_def : E.groupSchemeInclusion =
+    CommHopfAlgCat.quotientSpecMapOfLe (GeneralLinear.coordinateHopfAlgebra ℤ D.dim)
+      E.definingIdeal_le :=
+  (rfl)
+
 /-- The inclusion of the group scheme of `D` is compatible with the inclusions into `GLₙ`. -/
 @[reassoc (attr := simp)]
 theorem groupSchemeInclusion_comp_groupSchemeι :
@@ -509,6 +630,14 @@ theorem groupSchemeInclusion_comp_groupSchemeι :
   rw [groupSchemeInclusion, groupSchemeι_def, D.groupSchemeι_def, kostantToralGroupSchemeι_def,
     kostantToralGroupSchemeι_def, ← Category.assoc,
     CommHopfAlgCat.quotientSpecMapOfLe_comp_quotientSpecι]
+
+/-- The identification of the group schemes of `E.map f` and `E` is compatible with the inclusions
+of the group scheme of `D`. -/
+@[reassoc (attr := simp)]
+theorem groupSchemeInclusion_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).groupSchemeInclusion ≫ eqToHom (E.groupScheme_map f) = E.groupSchemeInclusion := by
+  rw [← cancel_mono E.groupSchemeι, Category.assoc, eqToHom_comp_groupSchemeι,
+    groupSchemeInclusion_comp_groupSchemeι, groupSchemeInclusion_comp_groupSchemeι]
 
 /-- The group scheme of `D` is a closed subgroup scheme of that of a toral extension. -/
 instance isClosedImmersion_groupSchemeInclusion :
@@ -570,6 +699,14 @@ theorem coe_torusPoints (A : Type v) [CommRing A] (s : κ → Aˣ) :
     (E.torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) =
       Matrix.GeneralLinearGroup.diagonal fun j => torusCharacter s (E.weight j) := by
   rw [coe_torusPoints_eq_kostantTorusMatrix, kostantTorusMatrix_apply]
+
+/-- The matrix of the torus point `s` of `E.map f` is that of a torus point of `E`, the image of `s`
+under the isomorphism of split tori dual to `f`. -/
+theorem coe_torusPoints_map {κ' : Type} [Fintype κ'] [DecidableEq κ]
+    (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) (A : Type v) [CommRing A] (s : κ' → Aˣ) :
+    ((E.map f).torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) =
+      E.torusPoints A (torusPointMap f.toLinearMap s) := by
+  simp
 
 /-- Ring homomorphisms act on the torus coordinatewise. -/
 @[simp]

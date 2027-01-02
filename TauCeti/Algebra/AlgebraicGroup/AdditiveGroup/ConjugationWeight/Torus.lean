@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
 /-!
 # A root group and the diagonalizable monoid scheme that normalizes it
@@ -27,6 +30,10 @@ results hold over `ℤ` and for points with values in rings with nilpotents.
   `q α = 1`, then `x` centralizes the homomorphism `D(Y) → D(X) → G` given by `q`.
 * `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff`: the converse also holds if
   the base ring is nonzero and `x` is a closed immersion.
+* `BialgHom.hasConjugationWeight_weightCharacter_iff_forall`: for a split torus, normalization
+  through a character can be checked on the coordinates of points with values in commutative rings.
+* `BialgHom.HasConjugationWeight.comp_uliftCoordinateRingIso`: for a split torus with coordinates
+  indexed by `Fin n`, lifting the indices to another universe lifts the character.
 * `BialgHom.HasConjugationWeight.coeff_weightProj`: if `X` is a group, then the restriction along
   `x` of the component of weight `χ` of a function on `G`, for the conjugation action of `D(X)`,
   consists of the terms of degree `n` with `αⁿ = χ`.
@@ -40,6 +47,8 @@ results hold over `ℤ` and for points with values in rings with nilpotents.
 public section
 
 open TauCeti TauCeti.AdditiveGroup WithConv
+
+universe u w
 
 namespace BialgHom
 
@@ -86,6 +95,54 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff [Nontrivial R]
     Multiplicative.ofAdd.injective (gaPointsMulEquiv.symm.injective
       (mapDomain_injective_of_surjective x hx hpt))
   exact MonoidAlgebra.of_injective (R := R) (by simpa [MonoidAlgebra.one_def] using hone)
+
+/-- **Normalization by a split torus through a character, on points.** Let `R` be a commutative
+ring. A split torus with coordinates indexed by `κ` normalizes `x : 𝔾ₐ → G` through the character
+with exponents `μ` exactly when `t · x(a) = x(t ^ μ a) · t` for all `t ∈ (Aˣ)^κ` and `a ∈ A`, for
+every commutative ring `A` over `R`. -/
+theorem hasConjugationWeight_weightCharacter_iff_forall {R : Type u} {κ : Type w} [CommRing R]
+    [Fintype κ] {H : Type*} [Semiring H] [Bialgebra R H] {x : H →ₐc[R] SymmetricAlgebra R R}
+    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative (κ →₀ ℤ))} {μ : κ → ℤ} :
+    x.HasConjugationWeight π (SplitTorus.weightCharacter μ) ↔
+      ∀ (A : Type (max u w)) [CommRing A] [Algebra R A] (s : κ → Aˣ) (a : A),
+        π.mapDomain (SplitTorus.pointsMulEquiv.symm s) *
+            x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) =
+          x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (↑(torusCharacter s μ) * a))) *
+            π.mapDomain (SplitTorus.pointsMulEquiv.symm s) := by
+  have hμ {A : Type (max u w)} [CommRing A] [Algebra R A]
+      (q : WithConv (MonoidAlgebra R (Multiplicative (κ →₀ ℤ)) →ₐ[R] A)) :
+      q.ofConv (MonoidAlgebra.single (SplitTorus.weightCharacter μ) 1) =
+        ↑(torusCharacter (SplitTorus.pointsMulEquiv q) μ) := by
+    rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe]
+  refine ⟨fun h A _ _ s a ↦ ?_, fun h ↦ hasConjugationWeight_iff_forall.2 fun A _ _ q a ↦ ?_⟩
+  · rw [h.mapDomain_mul_mapDomain, hμ, MulEquiv.apply_symm_apply]
+  · -- The criterion takes commutative semirings `A` over `R`. As `R` is a ring, such an `A` is a
+    -- ring with the same semiring structure.
+    let : CommRing A := (algebraMap R A).commSemiringToCommRing
+    rw [hμ]
+    simpa only [MulEquiv.symm_apply_apply] using h A (SplitTorus.pointsMulEquiv q) a
+
+open CategoryTheory in
+/-- Let a split torus with coordinates indexed by `Fin n` normalize `x : 𝔾ₐ → G` through the
+character with exponents `μ`. Then after lifting the coordinate indices to the universe of the base
+ring, it normalizes `x` through the character with the lifted exponents. -/
+theorem HasConjugationWeight.comp_uliftCoordinateRingIso {R : Type u} [CommRing R]
+    {H : CommHopfAlgCat.{u} R} {n : ℕ} {x : H →ₐc[R] SymmetricAlgebra R R}
+    {π : H ⟶ (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (Fin n))).obj}
+    {μ : Fin n → ℤ} (h : x.HasConjugationWeight π.hom (SplitTorus.weightCharacter μ)) :
+    x.HasConjugationWeight (π ≫ (SplitTorus.uliftCoordinateRingIso R n).hom).hom
+      (SplitTorus.weightCharacter fun i ↦ μ i.down) := by
+  let e := AddEquiv.toMultiplicative (Finsupp.domCongr (M := ℤ)
+    (Equiv.ulift.symm : Fin n ≃ ULift.{u} (Fin n)))
+  have hπ : (π ≫ (SplitTorus.uliftCoordinateRingIso R n).hom).hom =
+      (MonoidAlgebra.mapDomainBialgHom R e.toMonoidHom).comp π.hom := by
+    rw [CommHopfAlgCat.hom_comp, ← MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
+    exact congrArg (BialgHom.comp · _) <| BialgHom.ext fun a ↦
+      (SplitTorus.uliftCoordinateRingIso_hom_apply R n a).trans
+        (AlgHom.congr_fun (MonoidAlgebra.domCongrBialgEquiv_toAlgHom e) a).symm
+  have h' := h.mapDomainBialgHom_comp e.toMonoidHom
+  rw [← hπ, MulEquiv.coe_toMonoidHom, SplitTorus.toMultiplicative_domCongr_weightCharacter] at h'
+  simpa only [Equiv.symm_symm, Equiv.ulift_apply] using h'
 
 section Conjugation
 

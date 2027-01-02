@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Component.DynkinType
 public import TauCeti.LinearAlgebra.RootSystem.CorootKer
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
+public import TauCeti.LinearAlgebra.RootSystem.LiftRoot
 public import TauCeti.LinearAlgebra.RootSystem.ProdTorus
-public import TauCeti.LinearAlgebra.RootSystem.Sublattice
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Pi.Automorphism
