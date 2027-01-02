@@ -213,7 +213,8 @@ theorem norm_ramifiedHondaLog_sub_ramifiedHondaLog_le [IsUltrametricDist B] [Com
   have hs := (summable_ramifiedHondaLog ϖ hq ha).hasSum.sub
     (summable_ramifiedHondaLog ϖ hq hb).hasSum
   simp only [← ramifiedHondaLog_def] at hs
-  refine le_of_tendsto' hs.norm fun s ↦ norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun n _ ↦ ?_
+  refine le_of_tendsto' hs.norm fun s ↦
+    norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun n _ ↦ ?_
   have hn : ‖a ^ q ^ n - b ^ q ^ n‖ ≤ c ^ n * ‖a - b‖ :=
     (norm_pow_pow_sub_pow_pow_le hab ha.le hb.le q n).trans (by gcongr; exact max_le h hqc)
   rw [← mul_sub]
