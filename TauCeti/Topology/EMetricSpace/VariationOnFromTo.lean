@@ -314,12 +314,11 @@ theorem continuousWithinAt_of_variationOnFromTo (hf : LocallyBoundedVariationOn 
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (tendsto_iff_edist_tendsto_0.1 h.tendsto) (by simp) ?_
     filter_upwards [self_mem_nhdsWithin] with y hy
-    rw [eDist_eq_eNorm_sub, variationOnFromTo.sub_right hf ha hy hx]
     rcases le_total x y with hxy | hyx
-    · simpa [variationOnFromTo.eq_of_le _ _ hxy, Real.eNorm_toReal (hf x y hx hy)] using
-        eVariationOn.edist_le f (s := s ∩ Icc x y) ⟨hy, hxy, le_rfl⟩ ⟨hx, le_rfl, hxy⟩
-    · simpa [variationOnFromTo.eq_of_ge _ _ hyx, Real.eNorm_toReal (hf y x hy hx)] using
-        eVariationOn.edist_le f (s := s ∩ Icc y x) ⟨hy, le_rfl, hyx⟩ ⟨hx, hyx, le_rfl⟩
+    · rw [edist_comm (f y), eDist_eq_eNorm_sub]
+      exact (hf.edist_le_ofReal_variationOnFromTo_sub ha hx hy hxy).trans (Real.ofReal_le_eNorm _)
+    · rw [edist_comm (variationOnFromTo f s a y), eDist_eq_eNorm_sub]
+      exact (hf.edist_le_ofReal_variationOnFromTo_sub ha hy hx hyx).trans (Real.ofReal_le_eNorm _)
   -- So `f` converges in the topology of `edist`, which is finer than the topology of `X`.
   have hlim := (@tendsto_iff_edist_tendsto_0 _ _
     (PseudoEMetricSpace.ofEDist edist edist_self edist_comm edist_triangle) _ _ _).2 hdist
