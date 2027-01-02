@@ -24,6 +24,7 @@ commutative ring.
 * `TauCeti.qInt_gcd_eq_zero`: if `[m] = 0` and `[n] = 0`, then `[gcd m n] = 0`.
 * `TauCeti.isUnit_qInt_of_coprime`: if `[n] = 0` and `k` is coprime to `n`, then `[k]` is a unit.
 * `TauCeti.qInt_eval_C_eq_zero_of_coprime`: for such `k` and `n`, also `[n] = 0` at `Cₖ(δ)`.
+* `TauCeti.isUnit_qInt_of_sq_eq_add_one`: if `δ ^ 2 = δ + 1`, then `[1], …, [4]` are units.
 -/
 
 public section
@@ -60,5 +61,13 @@ theorem qInt_eval_C_eq_zero_of_coprime {δ : R} {k n : ℕ} (hkn : k.Coprime n)
   have h := qInt_mul δ k n
   rw [mul_comm k n, qInt_mul, hn, zero_mul, eq_comm] at h
   exact (isUnit_qInt_of_coprime hkn hn).mul_right_eq_zero.1 h
+
+/-- If `δ ^ 2 = δ + 1`, as at the golden ratio, then `[1], …, [4]` are units. -/
+theorem isUnit_qInt_of_sq_eq_add_one {δ : R} (h : δ ^ 2 = δ + 1) :
+    ∀ k ∈ Finset.Icc 1 4, IsUnit (qInt R δ k) := by
+  intro k hk
+  obtain ⟨h1, h4⟩ := Finset.mem_Icc.1 hk
+  exact isUnit_qInt_of_coprime
+    (Nat.coprime_of_lt_prime (by lia) (by lia) Nat.prime_five).symm (qInt_five_of_sq_eq_add_one h)
 
 end TauCeti

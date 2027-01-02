@@ -35,20 +35,19 @@ example (h : qInt (ZMod 2) 1 3 = 0) : cyclotomicEta 3 (1 : ZMod 2) h ≠ 0 := by
   rw [← projExteriorBlochGroupZModTwoEquiv_apply_one, EmbeddingLike.map_eq_zero_iff] at h0
   exact absurd h0 (by decide)
 
-variable {F : Type*} [Field F] {φ : F}
-
-/-- The quantum integer `[5]` vanishes at `δ = φ - 1`. -/
-theorem qInt_five_golden (hφ : φ ^ 2 = φ + 1) : qInt F (φ - 1) 5 = 0 := by
-  simp only [qInt_add_two, zero_add, qInt_one, qInt_zero]
-  linear_combination (φ ^ 2 - 3 * φ + 1) * hφ
-
 /-- The conjugate root `1 - φ` satisfies the same equation. -/
-private theorem one_sub_golden (hφ : φ ^ 2 = φ + 1) : (1 - φ) ^ 2 = 1 - φ + 1 := by
+private theorem one_sub_golden {R : Type*} [CommRing R] {φ : R} (hφ : φ ^ 2 = φ + 1) :
+    (1 - φ) ^ 2 = 1 - φ + 1 := by
   linear_combination hφ
 
-/-- The quantum integer `[5]` vanishes at `δ = -φ`. -/
-theorem qInt_five_golden' (hφ : φ ^ 2 = φ + 1) : qInt F (-φ) 5 = 0 := by
-  simpa only [sub_sub_cancel_left] using qInt_five_golden (one_sub_golden hφ)
+/-- The quantum integer `[5]` vanishes at `δ = φ - 1`, which is the negative of the conjugate root
+`1 - φ`. -/
+theorem qInt_five_golden {R : Type*} [CommRing R] {φ : R} (hφ : φ ^ 2 = φ + 1) :
+    qInt R (φ - 1) 5 = 0 := by
+  rw [← neg_sub, qInt_neg_eq_zero_iff]
+  exact qInt_five_of_sq_eq_add_one (one_sub_golden hφ)
+
+variable {F : Type*} [Field F] {φ : F}
 
 private theorem sub_one_ne_zero_of_golden (hφ : φ ^ 2 = φ + 1) : φ - 1 ≠ 0 := by
   intro h
@@ -85,7 +84,7 @@ theorem cyclotomicEtaSum_five_golden' (hφ : φ ^ 2 = φ + 1) :
 /-- Squaring the root `ζ`, which replaces `δ = φ - 1` by `C₂(δ) = -φ`, multiplies the eta element of
 order five by four. -/
 theorem cyclotomicEta_five_golden (hφ : φ ^ 2 = φ + 1) :
-    cyclotomicEta 5 (-φ) (qInt_five_golden' hφ) =
+    cyclotomicEta 5 (-φ) (qInt_neg_eq_zero_iff.2 (qInt_five_of_sq_eq_add_one hφ)) =
       4 • cyclotomicEta 5 (φ - 1) (qInt_five_golden hφ) := by
   have hC : (Polynomial.Chebyshev.C F (2 : ℕ)).eval (φ - 1) = -φ := by
     simp only [Nat.cast_ofNat, Polynomial.Chebyshev.C_two, Polynomial.eval_sub,
