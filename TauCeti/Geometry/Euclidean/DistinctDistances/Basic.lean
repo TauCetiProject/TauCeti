@@ -12,7 +12,7 @@ public import TauCeti.Topology.MetricSpace.DistinctDistances
 import Mathlib.Geometry.Euclidean.Basic
 
 /-!
-# Erdős's lower bound for distinct distances in the plane
+# A lower bound of square-root order for distinct distances in the plane
 
 A finite set of `N` points of a Euclidean plane determines at least about `√(N / 2)` distinct
 distances: `N - 2 ≤ 2 * D ^ 2`, where `D` is the number of distances between distinct points.
@@ -20,6 +20,10 @@ distances: `N - 2 ≤ 2 * D ^ 2`, where `D` is the number of distances between d
 Fix two distinct points `p` and `q` of the set. Every other point lies on a circle around `p`
 and a circle around `q` whose radii are distances of the set, and two circles with distinct
 centres meet in at most two points.
+
+The order of growth is that of Erdős's lower bound, with a smaller constant. Erdős takes for the
+centre one vertex of the convex hull of the set and proves `√(N - 3 / 4) - 1 / 2 ≤ D` for `N ≥ 1`,
+that is, `N - 1 ≤ D * (D + 1)`. This sharper bound is not proved here.
 
 The plane is any Euclidean affine space whose space of translations has dimension `2`, such as
 `EuclideanSpace ℝ (Fin 2)` (by `finrank_euclideanSpace_fin`).
@@ -30,7 +34,8 @@ The plane is any Euclidean affine space whose space of translations has dimensio
 
 ## References
 
-* P. Erdős, *On sets of distances of `n` points*, Amer. Math. Monthly 53 (1946), 248–250.
+* P. Erdős, *On sets of distances of `n` points*, Amer. Math. Monthly 53 (1946), 248–250, Theorem 1,
+  for the sharper bound.
 * Larry Guth and Nets Hawk Katz, *On the Erdős distinct distances problem in the plane*,
   arXiv:1011.4105, introduction.
 -/
@@ -44,8 +49,9 @@ namespace Finset
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace E]
   [NormedAddTorsor V E]
 
-/-- **Erdős's bound**. A set of `N` points of a Euclidean plane with `D` distinct distances
-satisfies `N - 2 ≤ 2 * D ^ 2`. -/
+/-- **A lower bound of square-root order for distinct distances.** A set of `N` points of a
+Euclidean plane with `D` distinct distances satisfies `N - 2 ≤ 2 * D ^ 2`. The bound of Erdős has
+the same order of growth and a better constant. -/
 theorem card_sub_two_le_two_mul_card_distinctDistances_sq (hd : finrank ℝ V = 2)
     (P : Finset E) : P.card - 2 ≤ 2 * P.distinctDistances.card ^ 2 := by
   classical
