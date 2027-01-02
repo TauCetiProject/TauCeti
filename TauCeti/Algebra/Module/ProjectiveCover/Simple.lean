@@ -26,7 +26,9 @@ hypothesis on the ring, every proper submodule of a projective module with local
 lies in its radical (`Module.Projective.le_jacobson_of_isLocalRing_end`). Conversely, a
 projective cover of a simple module has a local endomorphism ring
 (`TauCeti.IsProjectiveCover.isLocalRing_end`) and is indecomposable
-(`TauCeti.IsProjectiveCover.isIndecomposableModule`).
+(`TauCeti.IsProjectiveCover.isIndecomposableModule`). It is isomorphic to every indecomposable
+projective module that surjects onto the simple module
+(`TauCeti.IsProjectiveCover.nonempty_linearEquiv_of_surjective`).
 
 The locality argument uses `Ideal.endMapQ`: projectivity makes reduction of endomorphisms
 surjective, so the endomorphism ring of the head is local as well.
@@ -116,6 +118,20 @@ theorem isProjectiveCover_of_isSimpleModule_quotient_jacobson_smul_top
 theorem IsProjectiveCover.isIndecomposableModule [IsSimpleModule R S] {f : P →ₗ[R] S}
     (hf : IsProjectiveCover f) : IsIndecomposableModule R P :=
   isIndecomposableModule_of_isSuperfluous_ker hf.surjective hf.isSuperfluous_ker
+
+/-- An indecomposable projective module that surjects onto a nonzero module `S` with a projective
+cover is isomorphic to the cover. This holds over every ring. -/
+theorem IsProjectiveCover.nonempty_linearEquiv_of_surjective [Nontrivial S] {f : P →ₗ[R] S}
+    (hf : IsProjectiveCover f) {Q : Type*} [AddCommGroup Q] [Module R Q] [Module.Projective R Q]
+    (hQ : IsIndecomposableModule R Q) {g : Q →ₗ[R] S} (hg : Function.Surjective g) :
+    Nonempty (Q ≃ₗ[R] P) := by
+  have := hf.projective
+  have := hf.surjective.nontrivial
+  obtain ⟨q, -, hq⟩ := hf.exists_surjective hg
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property q LinearMap.id hq
+  have hbij : Function.Bijective s :=
+    hQ.bijective_of_bijective_comp (g := q) (by rw [hs]; exact Function.bijective_id)
+  exact ⟨(LinearEquiv.ofBijective s hbij).symm⟩
 
 /-- **The cover of a simple module has a local endomorphism ring.** -/
 theorem IsProjectiveCover.isLocalRing_end [IsSimpleModule R S] {p : P →ₗ[R] S}

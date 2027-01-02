@@ -14,6 +14,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunction
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 -- The permutation symmetry of the weight spaces of `GL m`.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Weyl
+-- `Representation.HasCoefficientsIn` and `Submonoid.polynomialFunctions`, in which rationality is
+-- restated for the matrix group `Matrix.symplecticGroup`.
+public import TauCeti.RepresentationTheory.HasCoefficientsIn
 
 /-!
 # Weights of the symplectic group
@@ -69,6 +72,8 @@ dominant chamber of type `Cₘ`: weakly decreasing sequences of nonnegative inte
 
 * `TauCeti.IsRationalSpRep.isInternal_symplecticWeightSpace`: **a rational representation of
   `Sp₂ₘ(ℂ)` is the internal direct sum of its weight spaces.**
+* `TauCeti.isRationalSpRep_comp_mulEquiv_iff_hasCoefficientsIn`: read on the matrix group
+  `Sp₂ₘ(ℂ)`, rationality says that the matrix coefficients are polynomials in the matrix entries.
 * `TauCeti.isRationalSpRep_stdRep`,
   `TauCeti.symplecticWeightSpace_stdRep_symplecticCoordinateWeight` and
   `TauCeti.symplecticWeightSpace_stdRep_eq_bot`: the standard representation is rational, and
@@ -134,6 +139,37 @@ theorem IsRationalSpRep.finite {ρ : Representation ℂ (GLSymplecticFin m ℂ) 
     (h : IsRationalSpRep ρ) : Module.Finite ℂ W := by
   obtain ⟨b, -⟩ := h
   exact Module.Finite.of_basis b
+
+/-- **The two notions of rationality for the symplectic group agree.** Read on the group
+`TauCeti.GLSymplecticFin` of symplectic elements of `GL (m + m) ℂ`, a representation of the matrix
+group `Sp₂ₘ(ℂ)` is rational in the sense of `TauCeti.IsRationalSpRep` exactly when its matrix
+coefficients are polynomials in the matrix entries. -/
+theorem isRationalSpRep_comp_mulEquiv_iff_hasCoefficientsIn
+    {ρ : Representation ℂ (Matrix.symplecticGroup (Fin m) ℂ) W} :
+    IsRationalSpRep (ρ.comp ((GLSymplecticFin.mulEquivGLSymplectic m ℂ).trans
+        (GLSymplectic.mulEquivSymplecticGroup (Fin m) ℂ)).toMonoidHom) ↔
+      ρ.HasCoefficientsIn (Matrix.symplecticGroup (Fin m) ℂ).polynomialFunctions := by
+  set e := (GLSymplecticFin.mulEquivGLSymplectic m ℂ).trans
+    (GLSymplectic.mulEquivSymplecticGroup (Fin m) ℂ)
+  have he (s : GLSymplecticFin m ℂ) (i j : Fin m ⊕ Fin m) :
+      (e s : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ) i j =
+        ((s : GL (Fin (m + m)) ℂ) : Matrix _ _ ℂ) (finSumFinEquiv i) (finSumFinEquiv j) := by
+    simp [e, GLSymplecticFin.coe_mulEquivGLSymplectic]
+  rw [isRationalSpRep_iff]
+  constructor
+  · rintro ⟨b, P, hP⟩
+    refine (Representation.hasCoefficientsIn_iff_toMatrix_mem b).mpr fun i j ↦
+      Submonoid.mem_polynomialFunctions.mpr
+        ⟨MvPolynomial.rename (Prod.map finSumFinEquiv.symm finSumFinEquiv.symm) (P i j), ?_⟩
+    refine e.surjective.forall.mpr fun s ↦ (hP s i j).trans ?_
+    simp [MvPolynomial.eval_rename, Function.comp_def, he]
+  · intro h
+    obtain ⟨b, hb⟩ := Representation.hasCoefficientsIn_iff_exists_toMatrix_mem.mp h
+    choose P hP using fun i j ↦ Submonoid.mem_polynomialFunctions.mp (hb i j)
+    refine ⟨b, fun i j ↦
+      MvPolynomial.rename (Prod.map finSumFinEquiv finSumFinEquiv) (P i j), fun s i j ↦
+      (hP i j (e s)).trans ?_⟩
+    simp [MvPolynomial.eval_rename, Function.comp_def, he]
 
 /-- **A rational representation of `GL (m + m) ℂ` restricts to a rational representation of
 `Sp₂ₘ(ℂ)`**: the determinant denominator is `1` on the symplectic group. -/

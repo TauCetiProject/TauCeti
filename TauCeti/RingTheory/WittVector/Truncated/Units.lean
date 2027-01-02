@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
+public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Units in finite Witt rings via ghost components
@@ -22,6 +26,17 @@ If a ring homomorphism `f : A →+* B` reflects units, then so does `W_n(f) : W_
 (`TruncatedWittVector.isLocalHom_map`). So if the first `n` coordinates of a unit `x` of `W(A)` lie
 in a subring of `A` that is closed under inverses, then so do those of `x⁻¹`
 (`WittVector.mem_coeffSubring_of_mul_eq_one`).
+
+The ring `W(R)` is the limit of the tower of its truncations `W_n(R)`
+(`WittVector.isRingTowerLimit_truncate`), so a Witt vector `x : W(R)` is a unit exactly when all of
+its truncations are (`WittVector.isUnit_iff_forall_isUnit_truncate`). The `n`-th ghost component
+of `x` is `x₀ ^ (p ^ n)` modulo `p`
+(`WittVector.natCast_dvd_ghostComponent_sub_coeff_zero_pow`), so when `p` lies in the Jacobson
+radical of `R`, the Witt vector `x` is a unit exactly when its zeroth coordinate `x₀` is
+(`WittVector.isUnit_iff_isUnit_coeff_zero_of_natCast_mem_jacobson`). This holds for instance over
+a ring complete for an ideal containing `p`; in characteristic `p` it is
+`WittVector.isUnit_iff_isUnit_coeff_zero`. Some hypothesis on `p` is needed: over `ℚ`, the Witt
+vector with ghost components `(1, 0, 0, …)` has zeroth coordinate `1` but is not a unit.
 
 ## References
 
@@ -90,10 +105,32 @@ instance isLocalHom_map {A B : Type*} [CommRing A] [CommRing B] (n : ℕ) (f : A
 
 end TruncatedWittVector
 
+namespace WittVector
+
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+
+/-- A Witt vector is a unit exactly when all of its truncations are units. -/
+theorem isUnit_iff_forall_isUnit_truncate {x : WittVector p R} :
+    IsUnit x ↔ ∀ n, IsUnit (truncate n x) :=
+  isRingTowerLimit_truncate.isUnit_iff_forall_isUnit_π
+
+/-- **Units of Witt vectors.** If `p` lies in the Jacobson radical of `R`, a Witt vector over `R`
+is a unit exactly when its zeroth Witt coordinate is a unit of `R`. -/
+theorem isUnit_iff_isUnit_coeff_zero_of_natCast_mem_jacobson (hp : (p : R) ∈ Ring.jacobson R)
+    {x : WittVector p R} : IsUnit x ↔ IsUnit (x.coeff 0) := by
+  refine ⟨fun hx ↦ by simpa using hx.map (constantCoeff (p := p) (R := R)), fun hx ↦ ?_⟩
+  refine isUnit_iff_forall_isUnit_truncate.2 fun n ↦
+    (TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent _).2 fun i ↦ ?_
+  obtain ⟨c, hc⟩ := natCast_dvd_ghostComponent_sub_coeff_zero_pow (p := p) i x
+  rw [TruncatedWittVector.ghostComponent_wittVector_truncate, ← sub_add_cancel
+    (ghostComponent i x) (x.coeff 0 ^ p ^ (i : ℕ)), hc, add_comm,
+    TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right c _ hp)]
+  exact hx.pow _
+
 /-- Let `S` be a subring of `A` that contains the inverses in `A` of its elements, for instance a
 subfield of a field. If the first `n` Witt coordinates of a unit `x` of `W(A)` lie in `S`, then so
 do the first `n` Witt coordinates of its inverse. -/
-theorem WittVector.mem_coeffSubring_of_mul_eq_one {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+theorem mem_coeffSubring_of_mul_eq_one {A : Type*} [CommRing A]
     {S : Subring A} [IsLocalHom S.subtype] {n : ℕ} {x y : WittVector p A} (hxy : x * y = 1)
     (hx : x ∈ coeffSubring p S n) : y ∈ coeffSubring p S n := by
   rw [coeffSubring_def, Subring.mem_comap] at hx ⊢
@@ -103,3 +140,5 @@ theorem WittVector.mem_coeffSubring_of_mul_eq_one {p : ℕ} [Fact p.Prime] {A : 
   obtain ⟨w, hw⟩ :=
     (isUnit_of_map_unit (TruncatedWittVector.map n S.subtype) v (hv ▸ hxu)).exists_right_inv
   exact ⟨w, hxu.mul_left_cancel (by rw [hxy', ← hv, ← map_mul, hw, map_one])⟩
+
+end WittVector

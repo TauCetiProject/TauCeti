@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Statistics.Samples.EmpiricalMean
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -28,6 +27,12 @@ which never saw that point. Averaging over `i`:
   `n⁻¹ ∑ i, (L S z - L (update S i z) z)`, which compares the loss at a fresh point `z` of the
   predictor that did not see it with that of the predictor trained on `update S i z`, which did.
   This is Hardt and Recht's Prop. 7 and Shalev-Shwartz and Ben-David's Thm. 13.2.
+* `MeasureTheory.Measure.averageStability` (with `MeasureTheory.Measure.averageStability_def`)
+  uses an independent sample, one fresh point per index.
+  `TauCeti.integral_integral_sub_sum_div_card_eq_averageStability` identifies it with the expected
+  gap, `TauCeti.integral_integral_sub_empiricalMean_eq_averageStability` states this with
+  `TauCeti.empiricalMean` for samples `Fin n → Z`, and `TauCeti.abs_averageStability_le` bounds it
+  using only losses at the replacing points.
 * `MeasureTheory.Measure.lintegral_lintegral_le_lintegral_add_of_update_le`: if replacing one
   sample point raises the loss at the replaced point by at most `β`, then the expected risk is at
   most the expected empirical risk plus `β`. It is stated for losses valued in `ℝ≥0∞`, so it
@@ -131,3 +136,81 @@ theorem integral_sub_eq_integral_integral_sum_update [Nonempty ι] (P : Measure 
     mul_div_cancel_left₀ _ hn]
 
 end MeasureTheory.Measure
+
+variable {ι Z : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace Z]
+
+/-- Average stability (Hardt–Recht, Definition 9) is the expected decrease in loss at a fresh
+point when it replaces a training point, averaged over the training indices. -/
+noncomputable def MeasureTheory.Measure.averageStability (P : Measure Z)
+    (L : (ι → Z) → Z → ℝ) : ℝ :=
+  ∫ S, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / Fintype.card ι
+    ∂(Measure.pi fun _ : ι ↦ P) ∂(Measure.pi fun _ : ι ↦ P)
+
+/-- The defining formula of the average stability. -/
+theorem MeasureTheory.Measure.averageStability_def (P : Measure Z) (L : (ι → Z) → Z → ℝ) :
+    P.averageStability L =
+      ∫ S, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / Fintype.card ι
+        ∂(Measure.pi fun _ : ι ↦ P) ∂(Measure.pi fun _ : ι ↦ P) := by rfl
+
+namespace TauCeti
+
+variable {P : Measure Z} [IsProbabilityMeasure P] {L : (ι → Z) → Z → ℝ}
+
+/-- **The expected generalization gap is the average stability.** For a nonempty i.i.d. sample
+`S` and an independent copy `S'`, the expected gap equals the expected average over `i` of
+`L S (S' i) - L (update S i (S' i)) (S' i)`, the decrease in loss at `S' i` when it replaces `S i`.
+This assumes integrability of the joint loss `(S, z) ↦ L S z` under the product law and of each
+diagonal loss `S ↦ L S (S i)` under the sample law. -/
+theorem integral_integral_sub_sum_div_card_eq_averageStability [Nonempty ι]
+    (hL : Integrable (uncurry L) ((Measure.pi fun _ : ι ↦ P).prod P))
+    (hd : ∀ i, Integrable (fun S ↦ L S (S i)) (Measure.pi fun _ : ι ↦ P)) :
+    ∫ S, (∫ z, L S z ∂P - (∑ i, L S (S i)) / Fintype.card ι)
+      ∂(Measure.pi fun _ : ι ↦ P) = P.averageStability L := by
+  rw [P.integral_sub_eq_integral_integral_sum_update hL hd, Measure.averageStability_def]
+  -- Each coordinate of the independent sample has law P.
+  set Pn := Measure.pi fun _ : ι ↦ P
+  have hu (i : ι) : Integrable (fun q : (ι → Z) × Z ↦ L (update q.1 i q.2) q.2)
+      (Pn.prod P) := by
+    simpa only [update_self] using integrable_comp_update_prod (fun _ ↦ P) i (hd i)
+  apply integral_congr_ae
+  filter_upwards [hL.prod_right_ae, ae_all_iff.2 fun i ↦ (hu i).prod_right_ae] with S h1 h2
+  have h1 : Integrable (L S) P := h1
+  have h12 (i : ι) : Integrable (fun z ↦ L S z - L (update S i z) z) P := h1.sub (h2 i)
+  rw [integral_div, integral_div, integral_finsetSum _ fun i _ ↦ h12 i,
+    integral_finsetSum _ fun i _ ↦ integrable_comp_eval (μ := fun _ : ι ↦ P) (h12 i)]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ ↦
+    (integral_comp_eval (μ := fun _ : ι ↦ P) (h12 i).aestronglyMeasurable).symm
+
+/-- If replacing a training point changes the loss at the replacing point by at most `β`,
+then the absolute average stability on nonempty samples is at most `β`. -/
+theorem abs_averageStability_le [Nonempty ι] {β : ℝ}
+    (hβ : ∀ S i z, |L (update S i z) z - L S z| ≤ β) :
+    |P.averageStability L| ≤ β := by
+  rw [Measure.averageStability_def]
+  have hpt (S S' : ι → Z) :
+      ‖(∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / Fintype.card ι‖ ≤ β := by
+    have h := Fintype.expect_eq_sum_div_card fun i ↦ L S (S' i) - L (update S i (S' i)) (S' i)
+    rw [← h, Real.norm_eq_abs]
+    refine (Finset.abs_expect_le _ _).trans (Finset.expect_le Finset.univ_nonempty fun i _ ↦ ?_)
+    rw [abs_sub_comm]
+    exact hβ S i _
+  have hprob {f : (ι → Z) → ℝ} (hf : ∀ S, ‖f S‖ ≤ β) :
+      ‖∫ S, f S ∂(Measure.pi fun _ : ι ↦ P)‖ ≤ β := by
+    simpa only [probReal_univ, mul_one] using
+      norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : ι ↦ P) (ae_of_all _ hf)
+  exact hprob fun S ↦ hprob (hpt S)
+
+/-- The expected gap identity for the empirical mean of a sample indexed by `Fin n`,
+assuming integrability of the joint loss and each diagonal loss. -/
+theorem integral_integral_sub_empiricalMean_eq_averageStability {n : ℕ}
+    {L : (Fin n → Z) → Z → ℝ} (hn : n ≠ 0)
+    (hL : Integrable (uncurry L) ((Measure.pi fun _ : Fin n ↦ P).prod P))
+    (hd : ∀ i, Integrable (fun S ↦ L S (S i)) (Measure.pi fun _ : Fin n ↦ P)) :
+    ∫ S, (∫ z, L S z ∂P - empiricalMean (L S) S) ∂(Measure.pi fun _ : Fin n ↦ P) =
+      P.averageStability L := by
+  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.1 (Nat.pos_of_ne_zero hn)
+  simpa only [empiricalMean_def, Fintype.card_fin] using
+    integral_integral_sub_sum_div_card_eq_averageStability hL hd
+
+end TauCeti

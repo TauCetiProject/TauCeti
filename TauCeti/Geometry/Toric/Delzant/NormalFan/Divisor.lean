@@ -27,12 +27,13 @@ the lattice points of `P`. This file proves the combinatorial input of that embe
 * **Weights.** The character weights `W(D_P)` are exactly the lattice points of `P`
   (`TauCeti.Toric.IsDelzant.mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron`), so the
   global sections of `O(D_P)` are spanned by the characters `χ^m` for `m ∈ P ∩ M`.
-* **Local Cartier characters.** A lattice point `m` of `P` satisfies the Cartier equations
-  `⟨m, v_ρ⟩ = -(D_P)_ρ` on the rays of the normal cone at `m`
-  (`TauCeti.Toric.IsDelzant.apply_primitiveGenerator_eq_neg_polytopeDivisor`). Every vertex `w`
-  of `P` is a lattice point (`TauCeti.Toric.IsSmoothVertex.exists_realCharacter_eq`), so taking
-  `m = w`, the character `χ^w` generates `O(D_P)` on the affine chart of the maximal cone `σ_w`
-  (`TauCeti.Toric.IsDelzant.opensRange_affineChartι_le_nonvanishingLocus_polytopeDivisor`).
+* **Local Cartier characters.** A lattice point `m` of `P` satisfies the Cartier equation
+  `⟨m, v_ρ⟩ = -(D_P)_ρ` exactly at the rays of the normal cone at `m`
+  (`TauCeti.Toric.IsDelzant.toCone_le_normalCone_iff_apply_eq_neg_polytopeDivisor`). So `χ^m`
+  generates `O(D_P)` exactly on the affine chart of that cone
+  (`TauCeti.Toric.IsDelzant.nonvanishingLocus_polytopeDivisor_eq_opensRange`). Every vertex `w` of
+  `P` is a lattice point (`TauCeti.Toric.IsSmoothVertex.exists_realCharacter_eq`), and the locus
+  of `χ^w` is the chart of the maximal cone `σ_w`.
 * **Generation.** Over every commutative ring `R`, the character sections `χ^m`, `m ∈ P ∩ M`,
   generate the line bundle `O(D_P)` on the toric scheme `X_{Σ_P,R}`
   (`TauCeti.Toric.IsDelzant.iSup_nonvanishingLocus_polytopeDivisor_eq_top`).
@@ -118,23 +119,22 @@ theorem mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron {m : N →+ �
       x ∈ facetPolyhedron i u fun j ↦ (k j : ℝ) := by
   rw [hΔ.mem_divisorWeights_polytopeDivisor_iff, mem_facetPolyhedron]
   refine forall_congr' fun j ↦ ?_
-  rw [← ContinuousLinearMap.coe_coe x, ← hx, IsIntegralLattice.realCharacter_apply, Int.cast_le]
+  rw [hi.apply_eq_of_realCharacter_eq hx, Int.cast_le]
 
 /-! ### Local Cartier characters -/
 
 /-- **Lattice points are local Cartier characters.** A lattice point `m` of the polytope satisfies
-the Cartier equations `⟨m, v_ρ⟩ = -(D_P)_ρ` on the rays `ρ` of the normal fan contained in the
-normal cone at `m`: such a ray is the ray of a facet through `m`. -/
-theorem apply_primitiveGenerator_eq_neg_polytopeDivisor {m : N →+ ℤ} {x : StrongDual ℝ V}
+the Cartier equation `⟨m, v_ρ⟩ = -(D_P)_ρ` at a ray `ρ` of the normal fan exactly when `ρ` is
+contained in the normal cone at `m`: both say that the facet of `ρ` passes through `m`. -/
+theorem toCone_le_normalCone_iff_apply_eq_neg_polytopeDivisor {m : N →+ ℤ} {x : StrongDual ℝ V}
     (hx : hi.realCharacter m = x) (hxP : x ∈ facetPolyhedron i u fun j ↦ (k j : ℝ))
-    {ρ : (hΔ.normalFan hi).Ray}
-    (hρ : ρ.toCone.val ≤ normalCone i u (fun j ↦ (k j : ℝ)) x) :
-    m ρ.primitiveGenerator = -hΔ.polytopeDivisor hi ρ := by
+    {ρ : (hΔ.normalFan hi).Ray} :
+    ρ.toCone.val ≤ normalCone i u (fun j ↦ (k j : ℝ)) x ↔
+      m ρ.primitiveGenerator = -hΔ.polytopeDivisor hi ρ := by
   obtain ⟨j, rfl⟩ := (hΔ.facetRayEquiv hi).surjective ρ
-  rw [facetRayEquiv_apply] at hρ ⊢
-  rw [polytopeDivisor_facetRay, neg_neg, primitiveGenerator_facetRay, ← Int.cast_inj (α := ℝ),
-    ← IsIntegralLattice.realCharacter_apply hi, hx, ContinuousLinearMap.coe_coe]
-  exact mem_activeSet_facetPairing.1 ((hΔ.toCone_facetRay_le_normalCone_iff hi hxP).1 hρ)
+  rw [facetRayEquiv_apply, hΔ.toCone_facetRay_le_normalCone_iff hi hxP, mem_activeSet_facetPairing,
+    polytopeDivisor_facetRay, neg_neg, primitiveGenerator_facetRay, ← Int.cast_inj (α := ℝ),
+    hi.apply_eq_of_realCharacter_eq hx]
 
 /-- **Every cone of the normal fan has a local Cartier character among the weights.** For each
 cone `σ` of the normal fan there is a lattice point `m` of the polytope, namely a vertex whose
@@ -151,7 +151,8 @@ theorem exists_mem_divisorWeights_polytopeDivisor_forall_ray_le_eq_neg
   obtain ⟨m, hm⟩ := (hΔ.isSmoothVertex v hv).exists_realCharacter_eq hi
   refine ⟨m, (hΔ.mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron hi hm).2
     (extremePoints_subset hv), fun ρ hρ ↦ ?_⟩
-  refine hΔ.apply_primitiveGenerator_eq_neg_polytopeDivisor hi hm (extremePoints_subset hv) ?_
+  refine (hΔ.toCone_le_normalCone_iff_apply_eq_neg_polytopeDivisor hi hm
+    (extremePoints_subset hv)).1 ?_
   exact (Subtype.coe_le_coe.2 hρ).trans (hyσ ▸ normalCone_mono hyv)
 
 end Weights
@@ -175,20 +176,22 @@ instance isInvertible_divisorSheaf_normalFan {c : ι → ℝ} {hΔ : IsDelzant i
 
 variable {k : ι → ℤ} (hΔ : IsDelzant i u fun j ↦ (k j : ℝ)) (hi : IsIntegralLattice i)
 
-/-- **A lattice point generates `O(D_P)` on the chart of its normal cone.** The character section
-`χ^m` of a lattice point `m` of a lattice Delzant polytope generates `O(D_P)` on the whole affine
-chart of the normal cone at `m`. For a vertex `w` this is the chart of the maximal cone `σ_w`. -/
-theorem opensRange_affineChartι_le_nonvanishingLocus_polytopeDivisor {m : N →+ ℤ}
+/-- **A lattice point generates `O(D_P)` exactly on the chart of its normal cone.** The locus where
+the character section `χ^m` of a lattice point `m` of a lattice Delzant polytope generates `O(D_P)`
+is the affine chart of the normal cone at `m`. For a vertex `w` this is the chart of the maximal
+cone `σ_w`. -/
+theorem nonvanishingLocus_polytopeDivisor_eq_opensRange {m : N →+ ℤ}
     {x : StrongDual ℝ V} (hm : hi.realCharacter m = x)
     (hx : x ∈ facetPolyhedron i u fun j ↦ (k j : ℝ)) :
-    ((hΔ.normalFan hi).affineChartι R
-        ⟨normalCone i u _ x, hΔ.normalCone_mem_normalFan_cones hi hx⟩).opensRange ≤
-      ((hΔ.normalFan hi).divisorSheaf R (hΔ.polytopeDivisor hi)).nonvanishingLocus
+    ((hΔ.normalFan hi).divisorSheaf R (hΔ.polytopeDivisor hi)).nonvanishingLocus
         ((hΔ.normalFan hi).divisorSheafCharacterSection R
-          ((hΔ.mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron hi hm).2 hx)) :=
-  Fan.opensRange_affineChartι_le_nonvanishingLocus_divisorSheafCharacterSection R
-    (fun _ hρ ↦ hΔ.apply_primitiveGenerator_eq_neg_polytopeDivisor hi hm hx
-      (Subtype.coe_le_coe.2 hρ)) _
+          ((hΔ.mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron hi hm).2 hx)) =
+      ((hΔ.normalFan hi).affineChartι R
+        ⟨normalCone i u _ x, hΔ.normalCone_mem_normalFan_cones hi hx⟩).opensRange :=
+  Fan.nonvanishingLocus_divisorSheafCharacterSection_eq_opensRange R
+    (fun τ ↦ (hΔ.exists_mem_divisorWeights_polytopeDivisor_forall_ray_le_eq_neg hi τ).imp
+      fun _ h ↦ h.2) _
+    fun _ ↦ hΔ.toCone_le_normalCone_iff_apply_eq_neg_polytopeDivisor hi hm hx
 
 /-- **The lattice points of a polytope generate its line bundle.** Over every commutative ring
 `R`, the character sections `χ^m` of the lattice points `m` of a lattice Delzant polytope `P`
