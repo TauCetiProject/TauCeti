@@ -86,8 +86,8 @@ theorem exists_mem_range_specMap_tripleBigCellCoordinateMap_leftTranslation
         (T.coordinateMap.hom.cocharacter ψ).tripleBigCellCoordinateMap.toRingHom) ≫
       (leftTranslation (G := (Spec (.of H)).asOver (Spec (.of R)))
         (rep w).toGroupSection).hom.left) := by
-  -- The scheme underlying `(Spec A).asOver (Spec R)` is `Spec A` by definition, so `x` is a point of
-  -- the target of the left translations.
+  -- The scheme underlying `(Spec A).asOver (Spec R)` is `Spec A` by definition, so `x` is a point
+  -- of the target of the left translations.
   obtain ⟨E, _, _, _, y, hy⟩ := Spec.exists_forall_specMap_apply_eq R x
   have := hconn E
   obtain ⟨w, p, hp, q, hq, h⟩ := D.exists_mul_mul_eq_of_isAlgClosed
@@ -113,8 +113,8 @@ variable [Algebra.Smooth R H] {T : SplitMaximalTorus R H r} (D : T.RootGroups P)
 the Weyl group of the root datum, and the member at `w` is the open immersion
 `(v, z, u) ↦ n_w v z u` of `U(-ψ) × Z(ψ) × U(ψ)`. -/
 noncomputable abbrev weylTranslatesOpenCover : (Spec (.of H)).OpenCover :=
-  -- The scheme underlying `(Spec A).asOver (Spec R)` is `Spec A` by definition. The open immersion is
-  -- passed explicitly because instance search does not unfold this identification.
+  -- The scheme underlying `(Spec A).asOver (Spec R)` is `Spec A` by definition. The open immersion
+  -- is passed explicitly because instance search does not unfold this identification.
   @leftTranslationOpenCover _ ((Spec (.of H)).asOver (Spec (.of R))) _ _ _ _
     (T.coordinateMap.hom.cocharacter ψ).isOpenImmersion_specMap_tripleBigCellCoordinateMap
     (fun w ↦ (rep w).toGroupSection)
