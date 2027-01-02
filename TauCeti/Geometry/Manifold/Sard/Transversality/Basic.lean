@@ -45,9 +45,10 @@ suffice: for the discrete line `Z = ℝ_δ` with the identity map to `N = ℝ`, 
 Lindelöf hypothesis on `M` be dropped: for the discrete line `M = ℝ_δ`, `S = N = ℝ`, the point `Z`
 mapping to `0` and `F (m, s) = s - m`, every parameter is bad.
 
-All four manifolds `M`, `S`, `N` and `Z` are assumed boundaryless. Lee's version of the theorem
-also allows `M` to have boundary; that case, and sources modelled on the quadrant, are deduced from
-this one stratum by stratum in `TauCeti.Geometry.Manifold.Sard.Transversality.Strata`.
+All four manifolds `M`, `S`, `N` and `Z` are assumed boundaryless, as in Lee's version of the
+theorem, where manifolds have no boundary unless the contrary is said. Sources `M` with boundary,
+and sources modelled on the quadrant, are deduced from this case stratum by stratum in
+`TauCeti.Geometry.Manifold.Sard.Transversality.Strata`.
 
 For maps between normed spaces, the corresponding statement is
 `TauCeti.addHaar_setOf_not_isRegularIncidenceParameter_eq_zero`.
@@ -394,10 +395,10 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_of_secondCountabl
   exact sup_range_mfderiv_eq_top_of_sup_range_mfderiv_prodMk_eq_top hn0 hF hg hsl
 
 /-- **Parametric transversality over open sets.** Let `F : M × S → N` be a `C^n` family of maps
-and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and `n > dim M + dim Z - dim N`. If
-`F` is transverse to `g` over `U × Ω`, for open sets `U` of `M` and `Ω` of `S` with `Ω` nonempty,
-for instance if its derivative in the parameter is onto there, then some slice `F (·, s)` with
-`s ∈ Ω` is transverse to `g` at the points of `U`. -/
+and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and `n > dim M + dim Z - dim N`,
+`n ≥ 1`. If `F` is transverse to `g` over `U × Ω`, for open sets `U` of `M` and `Ω` of `S` with `Ω`
+nonempty, for instance if its derivative in the parameter is onto there, then some slice `F (·, s)`
+with `s ∈ Ω` is transverse to `g` at the points of `U`. -/
 theorem _root_.ContMDiff.exists_mem_forall_sup_range_mfderiv_eq_top
     [SecondCountableTopology M] [SecondCountableTopology Z]
     (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g)
