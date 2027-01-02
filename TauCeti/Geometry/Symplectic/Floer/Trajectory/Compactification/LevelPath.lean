@@ -8,14 +8,17 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.MoorePath
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification
-public import TauCeti.Topology.PathSpace.Moore
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.PathClass
+public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Equicontinuity
+import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.FirstVariation
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.Closure.ToNNReal
 import TauCeti.Topology.Instances.AddCircle.Coe.Convergence
+import TauCeti.Topology.Path.Extend.Homotopic
 import TauCeti.Topology.PathSpace.Moore.Equicontinuous
 
 /-!
@@ -68,6 +71,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   uniformly equicontinuous.
 * `floerLevelPath_floerBrokenTrajectorySpaceOrbitComp`: the path of a composite is the concatenation
   of the paths.
+* `homotopic_toPath_floerLevelPath`: the level path of an unbroken trajectory is homotopic to the
+  path `s ↦ u(s, ·)` of its loops.
 
 ## References
 
@@ -590,6 +595,59 @@ theorem floerLevelPath_floerBrokenTrajectorySpaceOrbitComp
   levelPathAux_eq_trans hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hxz (hc y y.property)
     (contractibleLoopAction_mem_Ioo_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt
       hJ₀ u.property v.property) u v _ (by simp)
+
+/-- **The level path of an unbroken trajectory traces the trajectory.** If the record `w` consists
+of translates of one Floer trajectory `u` from `x` to `y`, its level path, read on the unit
+interval, is homotopic to the path of loops of `u`. The two differ by the parametrization, by the
+drop of the action for the level path and by `s` for the path of loops. -/
+theorem homotopic_toPath_floerLevelPath
+    (hdense : Ioo (contractibleLoopAction ω.val H y) (contractibleLoopAction ω.val H x) ⊆
+      closure (range c)) (w : floerBrokenTrajectorySpace ω H J c x y) {u : C(ℝ × ℝ, M)}
+    (hu : IsFloerTrajectory ω H J x y u)
+    (hw : ∀ i, ∃ s, translationFlow ((1, 0) : ℝ × ℝ) s u = w.val i) :
+    ((floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w).toPath.cast
+      (source_floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w).symm
+      (target_floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w).symm).Homotopic
+        hu.isFreeLoopFloerTrajectory_orbitCircleLoop.loopPath := by
+  have hne : x.val ≠ y.val := (mem_floerBrokenTrajectorySpace.1 w.property).1
+  have hlt := hu.contractibleLoopAction_lt hω hωe hH hHper hJ hJper hJt hJ₀ hne
+  have hL := sub_pos.2 hlt
+  -- The action drops along `u`.
+  have hdrop (s : ℝ) :
+      0 ≤ contractibleLoopAction ω.val H x - contractibleLoopAction ω.val H fun t ↦ u (s, t) :=
+    sub_nonneg.2 ((hu.range_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀ hne).subset
+      ⟨s, rfl⟩).2.le
+  -- The drop of the action along `u`, as a fraction of the total drop.
+  let δ : ℝ → ℝ := fun s ↦ (contractibleLoopAction ω.val H x -
+    contractibleLoopAction ω.val H fun t ↦ u (s, t)) /
+      (contractibleLoopAction ω.val H x - contractibleLoopAction ω.val H y)
+  have hδ (s : ℝ) : δ s ∈ Icc (0 : ℝ) 1 := by
+    have hs := (hu.range_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀ hne).subset
+      ⟨s, rfl⟩
+    exact ⟨div_nonneg (hdrop s) hL.le,
+      (div_le_one hL).2 (sub_le_sub_left hs.1.le _)⟩
+  have hcont : Continuous δ := (continuous_const.sub
+    (hω.differentiable_contractibleLoopAction hωe (hH.of_le (by norm_num))
+      ((hu.contMDiff hω hH hJ).of_le (by simp)) (fun z ↦ hu.apply_add_one z.1 z.2)
+      hu.exists_isCap).continuous).div_const _
+  have h₀ : Tendsto δ atBot (𝓝 0) := by
+    simpa using ((hu.tendsto_contractibleLoopAction_atBot hω hωe hH hHper hJ hJper hJt
+      hJ₀).const_sub (contractibleLoopAction ω.val H x)).div_const
+        (contractibleLoopAction ω.val H x - contractibleLoopAction ω.val H y)
+  have h₁ : Tendsto δ atTop (𝓝 1) := by
+    simpa [div_self hL.ne'] using ((hu.tendsto_contractibleLoopAction_atTop hω hωe hH hHper hJ hJper
+      hJt hJ₀).const_sub (contractibleLoopAction ω.val H x)).div_const
+        (contractibleLoopAction ω.val H x - contractibleLoopAction ω.val H y)
+  rw [IsFreeLoopFloerTrajectory.loopPath_def]
+  refine Path.homotopic_ofTendstoAtBotAtTop _ (φ := fun s ↦ ⟨δ s, hδ s⟩) (hcont.subtype_mk _)
+    (tendsto_subtype_rng.2 h₀) (tendsto_subtype_rng.2 h₁) _ _ _ fun s ↦ ?_
+  rw [← floerLevelPath_apply_sub hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w hu hw s]
+  simp only [Path.cast_coe, MoorePath.toPath_apply, length_floerLevelPath]
+  -- The fraction `δ s` of the length is the drop of the action.
+  refine congrArg _ (NNReal.coe_injective ?_)
+  rw [NNReal.coe_mul, Real.coe_toNNReal _ hL.le, unitInterval.coe_toNNReal,
+    Real.coe_toNNReal _ (hdrop s)]
+  exact (mul_div_cancel₀ _ hL.ne').symm
 
 end Orbits
 
