@@ -26,8 +26,8 @@ zero on a preconnected set, with values in a linear order with its order topolog
 there, since its sign is a continuous map to the discrete space `SignType`.
 
 Sign-invariance is preserved by restriction, by precomposition, and by the operations whose result
-has a sign determined by the signs of the inputs: negation, and products and powers in a linearly
-ordered ring.
+has a sign determined by the signs of the inputs: negation, in a preordered additive group whose
+left translations are strictly monotone, and products and powers in a linearly ordered ring.
 
 A set on which each function of a family is sign-invariant lies inside or outside each set
 described by a condition on their signs. If the sets of a cover each have this property, one sample
@@ -43,7 +43,7 @@ point from each of them realizes every sign vector that the functions take.
   the set, and unions of two sets that meet.
 * `TauCeti.SignInvariant.neg`, `TauCeti.SignInvariant.mul`, `TauCeti.SignInvariant.pow`,
   `TauCeti.signInvariant_finsetProd`: negations, products, powers and finite products of
-  sign-invariant functions are sign-invariant.
+  sign-invariant functions are sign-invariant, under the assumptions above.
 * `TauCeti.subset_or_disjoint_setOf_sign`: a set on which the functions are sign-invariant lies
   inside or outside each sign-condition set.
 * `TauCeti.range_sign_sample_eq`: sample points of a cover by sets on which the functions are
@@ -169,8 +169,10 @@ end Preorder
 
 /-! ### Algebraic operations
 
-The sign of a negation is determined by the sign of its input. In a linearly ordered ring the same
-holds for a product or a power. So these operations preserve sign-invariance. -/
+In a preordered additive group whose left translations are strictly monotone, the sign of a negation
+is determined by the sign of its input. In a linearly ordered ring the signs of a product and of a
+power are determined by the signs of the inputs. So under these assumptions the operations preserve
+sign-invariance. -/
 
 section AddGroup
 
