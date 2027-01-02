@@ -160,7 +160,7 @@ end Weighted
 private def monicIrreducibleDegree (p : MonicIrreducible F) : ℕ+ :=
   ⟨_, p.property.2.natDegree_pos⟩
 
-private theorem neg_moebius_div_eq_neg_ncard [Finite F] (r : ℕ+) :
+private theorem neg_moebius_div_eq_neg_ncard (r : ℕ+) :
     -(∑ d ∈ (r : ℕ).divisors, μ d * (Nat.card F : ℤ) ^ ((r : ℕ) / d)) / (r : ℤ) =
       -((Polynomial.monicIrreduciblesOfDegree F r).ncard : ℤ) := by
   have h := Polynomial.natCast_mul_ncard_monicIrreduciblesOfDegree (K := F) (r : ℕ)

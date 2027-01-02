@@ -61,6 +61,8 @@ monic quadratic factors, in the domain itself.
   infinite domain both sides of this `ncard` identity are `0` by convention.
 * `Polynomial.ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite`: over an infinite domain the
   monic irreducibles of each degree form an empty or infinite set, so their `ncard` is `0`.
+* `Polynomial.ncard_monicIrreduciblesOfDegree_sdiff_singleton_X_eq_zero_of_infinite`: the same
+  for the monic irreducibles other than `X`.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_three`: a monic cubic over an integrally
   closed domain with no root in it is irreducible over the fraction field.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_four`: a monic quartic over an integrally
@@ -205,6 +207,12 @@ or infinite, so its `ncard` is `0`. -/
   have hpre := Filter.TendstoCofinite.finite_preimage f.eval ((hfin.image _).subset hsub)
   rw [Set.preimage_range] at hpre
   exact Set.infinite_univ hpre
+
+/-- Over an infinite domain `R`, the set of monic irreducible polynomials of degree `d` other than
+`X` is empty or infinite, so its `ncard` is `0`. -/
+@[simp] theorem ncard_monicIrreduciblesOfDegree_sdiff_singleton_X_eq_zero_of_infinite [Infinite R]
+    (d : ℕ) : (monicIrreduciblesOfDegree R d \ {X}).ncard = 0 := by
+  simpa using Set.ncard_sdiff_singleton_le (monicIrreduciblesOfDegree R d) X
 
 end Domain
 
