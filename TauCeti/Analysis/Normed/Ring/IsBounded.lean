@@ -26,7 +26,8 @@ Berkovich spectrum contravariantly functorial along bounded homomorphisms.
 
 Over a nontrivially normed field a continuous algebra homomorphism is bounded, so it is contractive
 when the norm of its target is power-multiplicative
-(`ContinuousAlgHom.norm_apply_le_of_isPowMul`).
+(`ContinuousAlgHom.norm_apply_le_of_isPowMul`). The same holds over a normed field which is a normed
+algebra over such a field (`ContinuousAlgHom.norm_apply_le_of_isPowMul_of_normedAlgebra`).
 
 ## References
 
@@ -92,3 +93,16 @@ theorem ContinuousAlgHom.norm_apply_le_of_isPowMul {𝕜 A B : Type*} [Nontrivia
     [SeminormedRing A] [NormedAlgebra 𝕜 A] [SeminormedRing B] [NormedAlgebra 𝕜 B]
     (f : A →A[𝕜] B) (hB : IsPowMul (norm : B → ℝ)) (a : A) : ‖f a‖ ≤ ‖a‖ :=
   contraction_of_isPowMul hB (f := (f : A →+* B)) f.toContinuousLinearMap.bound a
+
+/-- A continuous algebra homomorphism over a normed field `𝕜`, with values in an algebra with
+power-multiplicative norm, is contractive if `𝕜` is a normed algebra over some nontrivially normed
+field `𝕜₀`. This applies when `𝕜` is not registered as a nontrivially normed field itself. -/
+theorem ContinuousAlgHom.norm_apply_le_of_isPowMul_of_normedAlgebra (𝕜₀ : Type*) {𝕜 A B : Type*}
+    [NontriviallyNormedField 𝕜₀] [NormedField 𝕜] [NormedAlgebra 𝕜₀ 𝕜]
+    [SeminormedRing A] [NormedAlgebra 𝕜 A] [SeminormedRing B] [NormedAlgebra 𝕜 B]
+    (f : A →A[𝕜] B) (hB : IsPowMul (norm : B → ℝ)) (a : A) : ‖f a‖ ≤ ‖a‖ :=
+  let : NormedAlgebra 𝕜₀ A := .restrictScalars 𝕜₀ 𝕜 A
+  have : IsScalarTower 𝕜₀ 𝕜 A := .of_algebraMap_eq fun _ ↦ rfl
+  let : NormedAlgebra 𝕜₀ B := .restrictScalars 𝕜₀ 𝕜 B
+  have : IsScalarTower 𝕜₀ 𝕜 B := .of_algebraMap_eq fun _ ↦ rfl
+  (f.restrictScalars 𝕜₀).norm_apply_le_of_isPowMul hB a

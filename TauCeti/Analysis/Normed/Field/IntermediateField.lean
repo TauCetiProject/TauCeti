@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Lemmas
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Topology.Algebra.UniformRing
 public import TauCeti.FieldTheory.IntermediateField.FilteredColimit
 public import TauCeti.Topology.Algebra.IntermediateField
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Algebra.Subalgebra
 
 /-!
 # Extending norm-preserving maps of intermediate fields to their closures
@@ -67,42 +67,31 @@ namespace AlgHom
 variable [NormedRing E] [Algebra K E] [CompleteSpace E] (f : A →ₐ[K] E)
   (hf : ∀ x, ‖f x‖ = ‖(x : L)‖)
 
-/-- The extension of `f` to the topological closure of `A`, as a ring homomorphism; the underlying
-map of `AlgHom.extendTopologicalClosure`. -/
-private def extendClosureRingHom : A.topologicalClosure →+* E :=
-  IsDenseInducing.extendRingHom (i := (inclusion A.le_topologicalClosure).toRingHom)
-    (isometry_inclusion A.le_topologicalClosure).isUniformInducing
-    A.denseRange_inclusion_topologicalClosure
-    (AddMonoidHomClass.isometry_of_norm f hf).uniformContinuous
-
-private theorem extendClosureRingHom_apply_inclusion (x : A) :
-    extendClosureRingHom f hf (inclusion A.le_topologicalClosure x) = f x :=
-  IsDenseInducing.extendRingHom_eq _ _ _ x
-
-private theorem continuous_extendClosureRingHom : Continuous (extendClosureRingHom f hf) :=
-  IsDenseInducing.continuous_extendRingHom _ _ _
-
-private theorem extendClosureRingHom_algebraMap (r : K) :
-    extendClosureRingHom f hf (algebraMap K A.topologicalClosure r) = algebraMap K E r := by
-  rw [← (inclusion A.le_topologicalClosure).commutes r, extendClosureRingHom_apply_inclusion,
-    f.commutes]
+/-- The topological closure of an intermediate field is contained in the topological closure of the
+underlying subalgebra; both have the closure of `A` as underlying set. -/
+private theorem toSubalgebra_topologicalClosure_le :
+    A.topologicalClosure.toSubalgebra ≤ A.toSubalgebra.topologicalClosure :=
+  fun _ hx ↦ A.mem_topologicalClosure_iff.mp hx
 
 /-- A norm-preserving `K`-algebra map `f : A →ₐ[K] E` from an intermediate field of a normed
 field into a complete normed ring extends to a `K`-algebra map on the topological closure of `A`.
 It is the unique continuous extension (`AlgHom.extendTopologicalClosure_unique`), and it preserves
-norms (`AlgHom.norm_extendTopologicalClosure_apply`). -/
+norms (`AlgHom.norm_extendTopologicalClosure_apply`). It is the case of intermediate fields of
+`Subalgebra.extendTopologicalClosure`. -/
 def extendTopologicalClosure : A.topologicalClosure →ₐ[K] E :=
-  { extendClosureRingHom f hf with
-    commutes' := extendClosureRingHom_algebraMap f hf }
+  (Subalgebra.extendTopologicalClosure (S := A.toSubalgebra) f
+    (AddMonoidHomClass.isometry_of_norm f hf).uniformContinuous).toAlgHom.comp
+      (Subalgebra.inclusion toSubalgebra_topologicalClosure_le)
 
 @[simp]
 theorem extendTopologicalClosure_apply_inclusion (x : A) :
     f.extendTopologicalClosure hf (inclusion A.le_topologicalClosure x) = f x :=
-  extendClosureRingHom_apply_inclusion f hf x
+  Subalgebra.extendTopologicalClosure_apply_coe (S := A.toSubalgebra) f _ x _
 
 @[fun_prop]
 theorem continuous_extendTopologicalClosure : Continuous (f.extendTopologicalClosure hf) :=
-  continuous_extendClosureRingHom f hf
+  (Subalgebra.extendTopologicalClosure (S := A.toSubalgebra) f _).continuous.comp
+    (continuous_inclusion toSubalgebra_topologicalClosure_le)
 
 /-- The extension of a norm-preserving map to the topological closure preserves norms. -/
 theorem norm_extendTopologicalClosure_apply (x : A.topologicalClosure) :

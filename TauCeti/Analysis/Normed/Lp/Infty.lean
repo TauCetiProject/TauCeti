@@ -62,7 +62,8 @@ simultaneously (`TauCeti.BoundedFn.exists_finset_forall_abs_sub_lt_of_totallyBou
 For a family of normed rings `B i`, the sup norm on Mathlib's ring `lp B ∞` of bounded families is
 power-multiplicative when the norm of each `B i` is (`lp.isPowMul_norm_infty`), and it is
 ultrametric when the norm of each `B i` is. A pointwise bounded family of algebra homomorphisms
-`C → B i` is an algebra homomorphism `C → lp B ∞` (`lp.piAlgHom`).
+`C → B i` is an algebra homomorphism `C → lp B ∞` (`lp.piAlgHom`), and evaluation at an index is a
+continuous algebra homomorphism `lp B ∞ → B i` (`lp.evalContinuousAlgHom`).
 
 ## References
 
@@ -130,6 +131,17 @@ def piAlgHom (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i
 @[simp]
 theorem piAlgHom_apply_apply (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i c) ∞) (c : C)
     (i : ι) : piAlgHom f hf c i = f i c := (rfl)
+
+/-- Evaluation of the bounded families at an index `i`, as a continuous algebra homomorphism
+`lp B ∞ → B i`. -/
+def evalContinuousAlgHom (i : ι) : lp B ∞ →A[𝕜] B i where
+  toRingHom := FunLike.evalRingHom (lp B ∞) i
+  commutes' r := by simp
+  cont := (lp.lipschitzWith_one_eval ∞ i).continuous
+
+@[simp]
+theorem evalContinuousAlgHom_apply (i : ι) (f : lp B ∞) :
+    evalContinuousAlgHom (𝕜 := 𝕜) i f = f i := (rfl)
 
 end BoundedFamilies
 

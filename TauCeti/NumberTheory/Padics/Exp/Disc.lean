@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.Polynomial.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.PowerSeries.Log.Basic
@@ -90,6 +91,10 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
 * `TauCeti.norm_log_of_norm_sub_one_lt`: `‖log y‖ = ‖y - 1‖`.
 * `TauCeti.log_exp_of_norm_lt`, `TauCeti.exp_log_of_norm_sub_one_lt`: the exponential and the
   logarithm are inverse.
+* `TauCeti.exp_inv_natCast_smul_log_pow`: for `‖y - 1‖ < ‖n‖ r₀`, `exp (n⁻¹ • log y)` is an `n`-th
+  root of `y`.
+* `TauCeti.exists_pow_eq_of_norm_sub_pow_lt`: in a commutative algebra, every element close to an
+  `n`-th power which is near `1` is an `n`-th power.
 * `TauCeti.expDiscIsometryEquiv`: the exponential and logarithm give an isometric equivalence
   `ball 0 r₀ ≃ᵢ ball 1 r₀`.
 * `TauCeti.expBallEquivOneBall`: the exponential and logarithm give an equivalence of the two discs.
@@ -386,6 +391,36 @@ theorem exp_log_of_norm_sub_one_lt {y : A} (hy : ‖y - 1‖ < amiceRadius p 0) 
     norm_coeff_exp_sub_one_mul_le norm_coeff_log_mul_le hy
     (hasSum_coeff_log_smul_pow (p := p) (hy.trans (amiceRadius_lt_one 0))) (hasSum_exp_sub_one hl)
 
+/-- **Roots near `1`.** For `n ≠ 0` and `‖y - 1‖ < ‖n‖ r₀`, the element `exp (n⁻¹ • log y)` is an
+`n`-th root of `y`. -/
+theorem exp_inv_natCast_smul_log_pow {n : ℕ} (hn : n ≠ 0) {y : A}
+    (hy : ‖y - 1‖ < ‖(n : ℚ_[p])‖ * amiceRadius p 0) : exp ((n : ℚ_[p])⁻¹ • log y) ^ n = y := by
+  have hn' : (n : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  have hy' : ‖y - 1‖ < amiceRadius p 0 := hy.trans_le <|
+    mul_le_of_le_one_left (amiceRadius_pos 0).le (IsUltrametricDist.norm_natCast_le_one ℚ_[p] n)
+  have hx : ‖(n : ℚ_[p])⁻¹ • log y‖ < amiceRadius p 0 := by
+    rw [norm_smul, norm_inv, norm_log_of_norm_sub_one_lt hy',
+      inv_mul_lt_iff₀ (norm_pos_iff.mpr hn')]
+    exact hy
+  rw [← exp_nsmul_of_norm_lt n hx, ← Nat.cast_smul_eq_nsmul ℚ_[p], smul_inv_smul₀ hn',
+    exp_log_of_norm_sub_one_lt hy']
+
+/-- **The `n`-th powers near `1` form an open set.** In a commutative `A`, let `‖x ^ n - 1‖ < 1`
+with `n ≠ 0`. Then every `y` with `‖y - x ^ n‖ < ‖n‖ r₀` is an `n`-th power. -/
+theorem exists_pow_eq_of_norm_sub_pow_lt {A : Type*} [NormedCommRing A] [NormOneClass A]
+    [NormedAlgebra ℚ_[p] A] [CompleteSpace A] [IsUltrametricDist A] {n : ℕ} (hn : n ≠ 0) {x y : A}
+    (hx : ‖x ^ n - 1‖ < 1) (hy : ‖y - x ^ n‖ < ‖(n : ℚ_[p])‖ * amiceRadius p 0) :
+    ∃ z : A, z ^ n = y := by
+  have hx' : ‖1 - x ^ n‖ < 1 := by rwa [norm_sub_rev]
+  have hinv : x ^ n * Ring.inverse (x ^ n) = 1 :=
+    Ring.mul_inverse_cancel _ (by simpa using IsUnit.one_sub_of_norm_lt_one hx')
+  have hinv₁ : ‖Ring.inverse (x ^ n)‖ = 1 := by simpa using norm_inverse_one_sub hx'
+  refine ⟨exp ((n : ℚ_[p])⁻¹ • log (y * Ring.inverse (x ^ n))) * x, ?_⟩
+  rw [mul_pow, exp_inv_natCast_smul_log_pow hn, mul_assoc, mul_comm _ (x ^ n), hinv, mul_one]
+  rw [← hinv, ← sub_mul]
+  refine (norm_mul_le _ _).trans_lt ?_
+  rwa [hinv₁, mul_one]
+
 
 /-- The exponential is an isometry from the open disc of radius `amiceRadius p 0` about
 `0` onto the disc of the same radius about `1`. Its inverse is the logarithm. -/
@@ -621,11 +656,12 @@ theorem exp_log_div_natCast_pow {L : Type*} [NormedDivisionRing L] [NormedAlgebr
     [CompleteSpace L] {q : ℕ} (hq : ¬ p ∣ q) {y : L} (hy : ‖y - 1‖ < amiceRadius p 0) :
     exp (log y / q) ^ q = y := by
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
-  have hq0 : (q : L) ≠ 0 := norm_ne_zero_iff.1 (by
-    rw [norm_natCast_eq_one_of_not_dvd hq]
-    exact one_ne_zero)
-  rw [← exp_nsmul_of_norm_lt q (norm_log_div_natCast_lt hq hy), nsmul_eq_mul, mul_div_assoc',
-    Nat.cast_comm, mul_div_cancel_right₀ _ hq0, exp_log_of_norm_sub_one_lt hy]
+  have h : log y / q = (q : ℚ_[p])⁻¹ • log y := by
+    rw [Algebra.smul_def, map_inv₀, map_natCast, div_eq_mul_inv,
+      (Nat.cast_commute q _).inv_left₀.eq]
+  rw [h]
+  refine exp_inv_natCast_smul_log_pow (by rintro rfl; exact hq (dvd_zero p)) ?_
+  rwa [norm_natCast_eq_one_of_not_dvd hq, one_mul]
 
 /-- **The `q`-th root near `1` is unique.** For `q ≠ 0` and `‖y - 1‖ < r₀`, the `q`-th root
 `exp (log z / q)` of `z = y ^ q` is `y`, in every complete normed division ring over `ℚ_[p]`. -/

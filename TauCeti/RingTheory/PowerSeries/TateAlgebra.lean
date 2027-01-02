@@ -56,7 +56,8 @@ radius the Krull dimension of the restricted series ring is at least `dim R + 1`
   with coefficients mapped into the closed unit ball are restricted inside the unit disc, and
   units of `O⟦X⟧` map to units of every ring of series restricted there.
 * Instances: `NormedRing`, `NormedCommRing`, `IsUltrametricDist`, `NormOneClass`,
-  `NormMulClass` and `CompleteSpace` on `PowerSeries.IsRestricted.subring c`.
+  `NormMulClass`, `CompleteSpace`, `IsDomain`, `NormedAlgebra` and `SeparableSpace` on
+  `PowerSeries.IsRestricted.subring c`.
 
 Apply the norm lemmas by qualified name, for example `TauCeti.PowerSeries.norm_eq_gaussNorm f`.
 The normed and completeness instances are supplied by the multivariate construction in
@@ -190,6 +191,18 @@ instance [CompleteSpace R] : CompleteSpace (PowerSeries.IsRestricted.subring (R 
   inferInstanceAs (CompleteSpace
     (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
 
+/-- Separability of the multivariate restricted series specialized to one variable. -/
+instance [TopologicalSpace.SeparableSpace R] :
+    TopologicalSpace.SeparableSpace (PowerSeries.IsRestricted.subring (R := R) c) :=
+  inferInstanceAs (TopologicalSpace.SeparableSpace
+    (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
+
+omit hc in
+/-- The restricted series over a normed domain, commutative or not, form a domain. -/
+instance instIsDomainIsRestrictedSubring [IsDomain R] :
+    IsDomain (PowerSeries.IsRestricted.subring (R := R) c) :=
+  inferInstanceAs (IsDomain (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
+
 end NormedRing
 
 section Radius
@@ -279,6 +292,17 @@ instance : IsBoundedSMul R (PowerSeries.IsRestricted.subring (R := R) c) :=
   IsBoundedSMul.of_norm_smul_le fun a f ↦ by
     simpa only [Algebra.smul_def, norm_algebraMap] using
       norm_mul_le (algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a) f
+
+/-- Series over a normed algebra `R` over a normed field `K`, restricted at a positive radius, form
+a normed `K`-algebra: scalars act coefficientwise. -/
+noncomputable instance instNormedAlgebraIsRestrictedSubring {K : Type*} [NormedField K]
+    [NormedAlgebra K R] : NormedAlgebra K (PowerSeries.IsRestricted.subring (R := R) c) where
+  toAlgebra := instAlgebraIsRestrictedSubring
+  norm_smul_le r f :=
+    -- The norm is that of the multivariate restricted series in one variable.
+    let g : MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c) := f
+    (congrArg norm (Subtype.ext ((coe_smul_isRestrictedSubring r f).trans
+      (MvPowerSeries.coe_smul_isRestrictedSubring r g).symm))).trans_le (norm_smul_le r g)
 
 variable {c} in
 /-- In the Gauss norm at a radius `c > 0`, the linear polynomial `a + d X` has weighted norm at
