@@ -198,13 +198,13 @@ superforms of degree `m`, then `α ∧ T` acts on those of degree `l` with `k + 
 def supercurrentWedge (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m) (hα : ContDiffOn ℝ ∞ α Ω) :
     (𝓓(Ω, (E × E) [⋀^Fin m]→L[ℝ] F₃) →L[ℝ] G) →L[ℝ]
       𝓓(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G :=
-  (-1 : ℝ) ^ (k * m) • (pairedWedgeCLM μ h hα).precomp G
+  (-1 : ℝ) ^ (k * m) • (pairedWedgeLeftCLM μ h hα).precomp G
 
 @[simp]
 theorem supercurrentWedge_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ ∞ α Ω) (T : 𝓓(Ω, (E × E) [⋀^Fin m]→L[ℝ] F₃) →L[ℝ] G)
     (η : 𝓓(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂)) :
-    supercurrentWedge μ h hα T η = (-1 : ℝ) ^ (k * m) • T (pairedWedgeCLM μ h hα η) := by
+    supercurrentWedge μ h hα T η = (-1 : ℝ) ^ (k * m) • T (pairedWedgeLeftCLM μ h hα η) := by
   simp [supercurrentWedge]
 
 /-- The product `α ∧ T` depends only on the values of `α` on `Ω`. -/
@@ -213,7 +213,7 @@ theorem supercurrentWedge_congr (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k
     (T : 𝓓(Ω, (E × E) [⋀^Fin m]→L[ℝ] F₃) →L[ℝ] G) :
     supercurrentWedge μ h hα T = supercurrentWedge μ h hβ T := by
   ext η
-  simp [pairedWedgeCLM_congr μ h hα hβ hαβ]
+  simp [pairedWedgeLeftCLM_congr μ h hα hβ hαβ]
 
 /-- The product `α ∧ T` is additive in `α`. -/
 theorem supercurrentWedge_add (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
@@ -222,14 +222,14 @@ theorem supercurrentWedge_add (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k +
     supercurrentWedge μ h (hα.add hβ) T =
       supercurrentWedge μ h hα T + supercurrentWedge μ h hβ T := by
   ext η
-  simp [pairedWedgeCLM_add μ h hα hβ]
+  simp [pairedWedgeLeftCLM_add μ h hα hβ]
 
 /-- The product `α ∧ T` is homogeneous in `α`. -/
 theorem supercurrentWedge_smul (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ ∞ α Ω) (c : ℝ) (T : 𝓓(Ω, (E × E) [⋀^Fin m]→L[ℝ] F₃) →L[ℝ] G) :
     supercurrentWedge μ h (hα.const_smul c) T = c • supercurrentWedge μ h hα T := by
   ext η
-  simp [pairedWedgeCLM_smul μ h hα, smul_comm c]
+  simp [pairedWedgeLeftCLM_smul μ h hα, smul_comm c]
 
 /-- The product `α ∧ T` commutes with the restriction to an open subset. -/
 theorem supercurrentWedge_comp_monoCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
@@ -256,8 +256,8 @@ theorem supercurrentDerivAlong_supercurrentWedge (P : E × E →L[ℝ] E)
   have h₂ : (-1 : ℝ) ^ (l + k * (m + 1)) = (-1) ^ (k + (k * m + (m + k))) :=
     neg_one_pow_congr (by subst h; grind)
   simp only [supercurrentDerivAlong_apply, supercurrentWedge_apply, _root_.add_apply,
-    _root_.smul_apply, extDerivAlongCLM_pairedWedgeCLM P μ h hα, _root_.map_add, _root_.map_smul,
-    smul_add, smul_smul, ← pow_add, h₁, h₂, neg_smul, neg_add_cancel_left]
+    _root_.smul_apply, extDerivAlongCLM_pairedWedgeLeftCLM P μ h hα, _root_.map_add,
+    _root_.map_smul, smul_add, smul_smul, ← pow_add, h₁, h₂, neg_smul, neg_add_cancel_left]
 
 /-- **Associativity of the product of superforms with a supercurrent**:
 `α ∧ (β ∧ T) = (α ∧ β) ∧ T`, for pairings of the coefficients whose composites agree. -/
@@ -273,8 +273,8 @@ theorem supercurrentWedge_supercurrentWedge {F₁₂ F₁₃ F' : Type*} [Normed
         (ContDiffOn.pairedWedge (contDiffOn_const (c := μ')) hα hγ) T := by
   subst h h'
   ext η
-  have key : TestFunction.pairedWedgeCLM ν rfl hγ (TestFunction.pairedWedgeCLM μ rfl hα η) =
-      (-1 : ℝ) ^ (k * j) • TestFunction.pairedWedgeCLM ν' (by omega)
+  have key : pairedWedgeLeftCLM ν rfl hγ (pairedWedgeLeftCLM μ rfl hα η) =
+      (-1 : ℝ) ^ (k * j) • pairedWedgeLeftCLM ν' (by omega)
         (ContDiffOn.pairedWedge (contDiffOn_const (c := μ')) hα hγ) η := by
     ext x v
     simpa using pairedWedge_pairedWedge_eq_smul_pairedWedge_pairedWedge_swap μ' ν' μ ν
@@ -464,14 +464,14 @@ theorem supercurrentWedge_mem_supercurrentBidegree {F₁ F₂ F₃ : Type*} [Nor
       supercurrentBidegree F₂ G Ω l (p' + p) (q' + q) := by
   subst h
   have h : supercurrentWedge μ rfl hα.contDiffOn T =
-      (-1 : ℝ) ^ (k * (k + l)) • (T ∘L pairedWedgeCLM μ rfl hα.contDiffOn) := by
+      (-1 : ℝ) ^ (k * (k + l)) • (T ∘L pairedWedgeLeftCLM μ rfl hα.contDiffOn) := by
     ext η
     simp
   rw [h, add_comm p', add_comm q']
   refine Submodule.smul_mem _ _ (comp_mem_supercurrentBidegree (fun a b η hη x ↦ ?_) hT)
   rw [add_comm a, add_comm b]
   by_cases hx : x ∈ (Ω : Set E)
-  · rw [pairedWedgeCLM_rfl_apply]
+  · rw [pairedWedgeLeftCLM_rfl_apply]
     exact pairedWedge_mem_bidegree μ μ.continuous₂ (hα.mem_bidegree x hx) (hη x)
   · rw [TestFunction.zero_on_compl _ hx]
     exact Submodule.zero_mem _

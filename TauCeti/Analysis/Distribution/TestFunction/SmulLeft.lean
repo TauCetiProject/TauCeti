@@ -72,10 +72,10 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
 * `TestFunction.norm_oneFormWedgeCLM_apply_le`: the pointwise bound
   `‖(α ∧ ω) x‖ ≤ (k + 1) ‖α x‖ ‖ω x‖`, with its extended-norm form
   `TestFunction.enorm_oneFormWedgeCLM_apply_le`.
-* `TestFunction.pairedWedgeCLM`: the wedge `ω ↦ α ∧ ω` with a function `α` smooth on `Ω`, for test
-  functions with values in the alternating forms on a normed space `V`, and
-  `TestFunction.extDerivAlongCLM_pairedWedgeCLM`: its Leibniz rule for the exterior derivative along
-  a linear map `V → E`.
+* `TestFunction.pairedWedgeLeftCLM`: the wedge `ω ↦ α ∧ ω` with a function `α` smooth on `Ω`, for
+  test functions with values in the alternating forms on a normed space `V`, and
+  `TestFunction.extDerivAlongCLM_pairedWedgeLeftCLM`: its Leibniz rule for the exterior derivative
+  along a linear map `V → E`.
 * `TestFunction.extDerivCLM_smulLeftCLM`: the Leibniz rule `d (f ω) = df ∧ ω + f dω`.
 * `ContinuousLinearMap.comp_smulLeftCLM_comp_extDerivCLM`: the boundary of a smooth multiple of
   a current, `∂(fT) = f ∂T - T ⌞ df`.
@@ -566,93 +566,100 @@ variable {V F₁ F₂ F₃ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 bilinear pairing `μ` of the coefficients, as a continuous linear map in `ω`. Nothing is required of
 `α` off `Ω`. The degree of the product is any `m` with a proof that `k + l = m`, so that products
 whose degrees are equal only propositionally can be compared. -/
-noncomputable def pairedWedgeCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+noncomputable def pairedWedgeLeftCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ n α Ω) :
     𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] 𝓓^{n}(Ω, V [⋀^Fin m]→L[ℝ] F₃) :=
   h ▸ bilinLeftCLMOfContDiffOn (ContinuousAlternatingMap.pairedWedgeCLM μ).flip hα
 
-/-- When the degree of the product is `k + l` itself, the wedge is a bilinear product. -/
-private theorem pairedWedgeCLM_rfl (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω) :
-    (pairedWedgeCLM μ rfl hα : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
+/-- When the degree of the product is `k + l` itself, the wedge is the bilinear product along
+`ContinuousAlternatingMap.pairedWedgeCLM`. -/
+theorem pairedWedgeLeftCLM_rfl (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω) :
+    (pairedWedgeLeftCLM μ rfl hα : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
       bilinLeftCLMOfContDiffOn (ContinuousAlternatingMap.pairedWedgeCLM μ).flip hα :=
-  rfl
+  (rfl)
 
 @[simp]
-theorem pairedWedgeCLM_apply_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+theorem pairedWedgeLeftCLM_apply_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ n α Ω) (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) (x : E) (v : Fin m → V) :
-    pairedWedgeCLM μ h hα ω x v =
+    pairedWedgeLeftCLM μ h hα ω x v =
       pairedWedge μ μ.continuous₂ (α x) (ω x) (v ∘ Fin.cast h) := by
   subst h
-  simp [pairedWedgeCLM_rfl]
+  simp [pairedWedgeLeftCLM_rfl]
 
 /-- When the degree of the product is `k + l` itself, the wedge is pointwise
 `ContinuousAlternatingMap.pairedWedge`. -/
 @[simp]
-theorem pairedWedgeCLM_rfl_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω)
+theorem pairedWedgeLeftCLM_rfl_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω)
     (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) (x : E) :
-    pairedWedgeCLM μ rfl hα ω x = pairedWedge μ μ.continuous₂ (α x) (ω x) := by
+    pairedWedgeLeftCLM μ rfl hα ω x = pairedWedge μ μ.continuous₂ (α x) (ω x) := by
   ext v
   simp
 
+/-- When the degree of the product is `k + l` itself, the wedge, as a function, is the pointwise
+wedge. -/
+theorem coe_pairedWedgeLeftCLM_rfl (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα : ContDiffOn ℝ n α Ω)
+    (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
+    ⇑(pairedWedgeLeftCLM μ rfl hα ω) = fun x ↦ pairedWedge μ μ.continuous₂ (α x) (ω x) :=
+  funext (pairedWedgeLeftCLM_rfl_apply μ hα ω)
+
 /-- The wedge with a function `C^n` on `Ω` does not enlarge the support of a test function. -/
-theorem tsupport_pairedWedgeCLM_subset (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+theorem tsupport_pairedWedgeLeftCLM_subset (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ n α Ω) (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
-    tsupport (pairedWedgeCLM μ h hα ω) ⊆ tsupport α ∩ tsupport ω := by
+    tsupport (pairedWedgeLeftCLM μ h hα ω) ⊆ tsupport α ∩ tsupport ω := by
   subst h
-  simpa only [pairedWedgeCLM_rfl] using tsupport_bilinLeftCLMOfContDiffOn_subset _ hα ω
+  simpa only [pairedWedgeLeftCLM_rfl] using tsupport_bilinLeftCLMOfContDiffOn_subset _ hα ω
 
 /-- The wedge with a test function on `Ω` depends only on the values of the other factor on `Ω`. -/
-theorem pairedWedgeCLM_congr (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+theorem pairedWedgeLeftCLM_congr (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ n α Ω) (hβ : ContDiffOn ℝ n β Ω) (hαβ : Set.EqOn α β Ω) :
-    (pairedWedgeCLM μ h hα : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) = pairedWedgeCLM μ h hβ := by
+    (pairedWedgeLeftCLM μ h hα : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
+      pairedWedgeLeftCLM μ h hβ := by
   subst h
-  simpa only [pairedWedgeCLM_rfl] using bilinLeftCLMOfContDiffOn_congr _ hα hβ hαβ
+  simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_congr _ hα hβ hαβ
 
 /-- The wedge with a test function is additive in the other factor. -/
-theorem pairedWedgeCLM_add (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+theorem pairedWedgeLeftCLM_add (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ n α Ω) (hβ : ContDiffOn ℝ n β Ω) :
-    (pairedWedgeCLM μ h (hα.add hβ) : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
-      pairedWedgeCLM μ h hα + pairedWedgeCLM μ h hβ := by
+    (pairedWedgeLeftCLM μ h (hα.add hβ) : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
+      pairedWedgeLeftCLM μ h hα + pairedWedgeLeftCLM μ h hβ := by
   subst h
-  simpa only [pairedWedgeCLM_rfl] using bilinLeftCLMOfContDiffOn_add _ hα hβ
+  simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_add _ hα hβ
 
 /-- The wedge with a test function is homogeneous in the other factor. -/
-theorem pairedWedgeCLM_smul (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+theorem pairedWedgeLeftCLM_smul (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ n α Ω) (c : ℝ) :
-    (pairedWedgeCLM μ h (hα.const_smul c) : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
-      c • pairedWedgeCLM μ h hα := by
+    (pairedWedgeLeftCLM μ h (hα.const_smul c) : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
+      c • pairedWedgeLeftCLM μ h hα := by
   subst h
-  simpa only [pairedWedgeCLM_rfl] using bilinLeftCLMOfContDiffOn_smul _ hα c
+  simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_smul _ hα c
 
 /-- The wedge with a function `C^n` on `Ω` commutes with extending test functions from `Ω' ≤ Ω` to
 `Ω`. -/
 @[simp]
-theorem pairedWedgeCLM_monoCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+theorem pairedWedgeLeftCLM_monoCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ n α Ω) (hΩ : Ω' ≤ Ω) (ω : 𝓓^{n}(Ω', V [⋀^Fin l]→L[ℝ] F₂)) :
-    pairedWedgeCLM μ h hα (monoCLM ℝ ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) =
-      monoCLM ℝ (pairedWedgeCLM μ h (hα.mono hΩ) ω) := by
+    pairedWedgeLeftCLM μ h hα (monoCLM ℝ ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) =
+      monoCLM ℝ (pairedWedgeLeftCLM μ h (hα.mono hΩ) ω) := by
   subst h
-  simpa only [pairedWedgeCLM_rfl] using bilinLeftCLMOfContDiffOn_monoCLM _ hα hΩ ω
+  simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_monoCLM _ hα hΩ ω
 
 /-- **The Leibniz rule for the exterior derivative along a linear map** `P : V → E`, for the wedge
 of a function `α` smooth on `Ω` with a test function `ω` on `Ω`:
 `D_P (α ∧ ω) = D_P α ∧ ω + (-1) ^ k • α ∧ D_P ω`, where `k` is the degree of `α`. -/
-theorem extDerivAlongCLM_pairedWedgeCLM (P : V →L[ℝ] E) (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
-    (hα : ContDiffOn ℝ (⊤ : ℕ∞) α Ω) (ω : 𝓓(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
-    extDerivAlongCLM P (pairedWedgeCLM μ h hα ω) =
-      pairedWedgeCLM μ (show k + 1 + l = m + 1 by omega)
+theorem extDerivAlongCLM_pairedWedgeLeftCLM (P : V →L[ℝ] E) (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (h : k + l = m) (hα : ContDiffOn ℝ (⊤ : ℕ∞) α Ω) (ω : 𝓓(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
+    extDerivAlongCLM P (pairedWedgeLeftCLM μ h hα ω) =
+      pairedWedgeLeftCLM μ (show k + 1 + l = m + 1 by omega)
           (hα.extDerivAlong P Ω.isOpen (by simp)) ω +
-        (-1 : ℝ) ^ k • pairedWedgeCLM μ (show k + (l + 1) = m + 1 by omega) hα
+        (-1 : ℝ) ^ k • pairedWedgeLeftCLM μ (show k + (l + 1) = m + 1 by omega) hα
           (extDerivAlongCLM P ω) := by
   subst h
   ext x v
-  have hcoe : ⇑(pairedWedgeCLM μ rfl hα ω) =
-      fun y ↦ pairedWedge μ μ.continuous₂ (α y) (ω y) := funext (pairedWedgeCLM_rfl_apply μ hα ω)
   by_cases hx : x ∈ (Ω : Set E)
   · have hαx := (hα.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt (by simp)
-    simpa [hcoe] using
+    simpa [coe_pairedWedgeLeftCLM_rfl] using
       P.extDerivAlong_pairedWedge μ hαx (ω.contDiff.differentiable (by simp) x) v
-  · have hD : extDerivAlongCLM P (pairedWedgeCLM μ rfl hα ω) x = 0 :=
+  · have hD : extDerivAlongCLM P (pairedWedgeLeftCLM μ rfl hα ω) x = 0 :=
       TestFunction.zero_on_compl _ hx
     have hω : extDerivAlongCLM P ω x = 0 := TestFunction.zero_on_compl _ hx
     rw [hD]

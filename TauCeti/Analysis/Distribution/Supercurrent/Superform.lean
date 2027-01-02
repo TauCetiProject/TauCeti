@@ -240,7 +240,7 @@ theorem supercurrentWedge_superformCurrent {F₃ F₁₂ F₁₃ : Type*} [Norme
   have key := pairedWedge_pairedWedge_eq_smul_pairedWedge_pairedWedge_swap μ' ν' μ ν
     μ'.continuous₂ ν'.continuous₂ μ.continuous₂ ν.continuous₂ hμ (α x) (γ x) (η x) (b.interleave h)
   rw [interleave_comp_cast] at key
-  rw [Pi.smul_apply, _root_.smul_apply, pairedWedgeCLM_rfl_apply, key, smul_smul, ← pow_add,
+  rw [Pi.smul_apply, _root_.smul_apply, pairedWedgeLeftCLM_rfl_apply, key, smul_smul, ← pow_add,
     Even.neg_one_pow (by grind), one_smul]
 
 end Module.Basis
