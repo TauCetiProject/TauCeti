@@ -119,9 +119,8 @@ private theorem tameHom_eq_iff_hasTameResidue [Algebra.IsIntegral F F'] {v : Mil
   have hres : IsLocalRing.residue P'.integers ⟨_, hmem⟩ =
       algebraMap (P'.restrict k F).ResidueField P'.ResidueField (t (P'.restrict k F)) := by
     rw [← hf, Place.algebraMap_residueField_residue k F P' f hmem]
-  rw [HasTameResidue, exists_prop_of_true hmem, hres]
-  exact ⟨fun h ↦ congrArg (fun a ↦ (a.toMul : P'.ResidueField)) h.symm,
-    fun h ↦ Additive.toMul.injective (Units.ext h.symm)⟩
+  rw [HasTameResidue, exists_prop_of_true hmem, hres, ← Additive.toMul.injective.eq_iff,
+    toMul_ofMul, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, eq_comm]
 
 /-- Residues and tame symbols do not change when the constants are enlarged. -/
 private theorem hasTameResidue_restrict_iff {v : MilnorK.degree F' 2} {P' : Place k' F'} {z : F'} :

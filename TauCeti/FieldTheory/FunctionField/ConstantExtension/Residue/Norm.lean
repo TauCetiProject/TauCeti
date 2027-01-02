@@ -76,6 +76,7 @@ private noncomputable def fibreMap :
       ∀ P' : {P' : Place k' F' // P'.restrict k F = P}, P'.val.ResidueField :=
   letI (P' : {P' : Place k' F' // P'.restrict k F = P}) : Algebra k P'.val.ResidueField :=
     ((algebraMap k' P'.val.ResidueField).comp (algebraMap k k')).toAlgebra
+  -- by definition, `k` acts on the residue field of `P'` through `k'`
   haveI (P' : {P' : Place k' F' // P'.restrict k F = P}) :
       IsScalarTower k k' P'.val.ResidueField := .of_algebraMap_eq fun _ ↦ rfl
   AlgHom.pi fun P' ↦ AlgHom.liftEquiv k k' P.ResidueField P'.val.ResidueField

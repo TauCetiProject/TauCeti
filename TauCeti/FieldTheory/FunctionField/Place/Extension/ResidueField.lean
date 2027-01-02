@@ -519,6 +519,7 @@ theorem fibreResidueMap_algebraMap (P' : {P' : Place k' F' // P'.restrict k F = 
     fibreResidueMap P' (algebraMap k P.ResidueField c) =
       algebraMap k' P'.val.ResidueField (algebraMap k k' c) := by
   obtain ⟨P', rfl⟩ := P'
+  rw [fibreResidueMap_mk_rfl]
   exact algebraMap_residueField_algebraMap (F := F) P' c
 
 end FibreResidueMap

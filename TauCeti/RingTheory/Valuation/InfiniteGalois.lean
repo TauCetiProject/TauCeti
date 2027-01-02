@@ -153,9 +153,7 @@ theorem exists_algEquiv_smul_eq_of_comap_eq_of_normal {A A' : ValuationSubring L
     comap_injective_of_isPurelyInseparable (K := K) <| by
       simpa only [comap_comap, ← IsScalarTower.algebraMap_eq] using h
   obtain ⟨σ, hσ⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_isGalois hE
-  refine ⟨σ.restrictScalars K, hσ ▸ ValuationSubring.ext _ _ fun x ↦ ?_⟩
-  rw [mem_pointwise_smul_iff_inv_smul_mem, mem_pointwise_smul_iff_inv_smul_mem]
-  rfl
+  exact ⟨σ.restrictScalars K, (restrictScalars_smul σ A).trans hσ⟩
 
 /-- **The extensions of a valuation subring to a normal extension form one orbit.** For a normal
 extension `L / K`, possibly infinite, two valuation subrings of `L` have the same restriction to
