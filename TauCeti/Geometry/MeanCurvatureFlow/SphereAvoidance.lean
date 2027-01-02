@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Topology.MetricSpace.Bounded
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -148,5 +148,52 @@ theorem AvoidsShrinkingSpheres.notMem_closure_of_singleton [Nontrivial E] {p : E
   · have he := test p hxp
     rw [dist_self, zero_pow (by decide : 2 ≠ 0)] at he
     exact (ne_of_lt (by positivity : 0 < dist x p ^ 2 + 2 * n * t)) he
+
+/-- For positive sphere dimension, at every positive time some initial point is missing
+from the track if the initial
+set is nonempty and bounded. No compactness or attainment of a maximum is needed. -/
+theorem AvoidsShrinkingSpheres.exists_notMem_of_isBounded [Nontrivial E]
+    (h : W.AvoidsShrinkingSpheres K n) (hK : Bornology.IsBounded K) (hne : K.Nonempty)
+    (hn : 0 < n) {t : ℝ} (ht : 0 < t) : ∃ x ∈ K, (x, t) ∉ W := by
+  obtain ⟨p, hp⟩ := hne
+  obtain ⟨c, hc⟩ := exists_ne p
+  -- Choose a near-maximal squared distance among points eligible for the test.
+  let S := (fun x => dist x c ^ 2) '' (K \ {c})
+  have hS : S.Nonempty := ⟨_, p, ⟨hp, hc.symm⟩, rfl⟩
+  have hb : BddAbove S := by
+    obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall c).mp hK
+    refine ⟨r ^ 2, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    exact pow_le_pow_left₀ dist_nonneg (Metric.mem_closedBall.mp (hr hx.1)) 2
+  obtain ⟨_, ⟨x, hx, rfl⟩, hlt⟩ := exists_lt_of_lt_csSup hS
+    (sub_lt_self (sSup S) (by positivity : 0 < 2 * (n : ℝ) * t))
+  refine ⟨x, hx.1, fun hw => ?_⟩
+  obtain ⟨y, hy, he⟩ := h hw ht c hx.2
+  have hyc : y ≠ c := by
+    rintro rfl
+    rw [dist_self, zero_pow (by decide : 2 ≠ 0)] at he
+    exact (ne_of_lt (by positivity)) he
+  exact (not_lt_of_ge (le_csSup hb (show dist y c ^ 2 ∈ S from
+    ⟨y, ⟨hy, hyc⟩, rfl⟩))) (he.symm ▸ sub_lt_iff_lt_add.mp hlt)
+
+/-- A bounded static track passes the sphere tests precisely in the degenerate cases.
+For positive dimension a nonempty static unit sphere fails at every positive time. -/
+theorem avoidsShrinkingSpheres_prod_iff [Nontrivial E] (hK : Bornology.IsBounded K)
+    {T : Set ℝ} :
+    (K ×ˢ T).AvoidsShrinkingSpheres K n ↔ K = ∅ ∨ n = 0 ∨ T ⊆ Iic 0 := by
+  constructor
+  · intro h
+    by_cases hk : K = ∅
+    · exact Or.inl hk
+    by_cases hn : n = 0
+    · exact Or.inr (Or.inl hn)
+    refine Or.inr (Or.inr fun t ht => le_of_not_gt fun hpos => ?_)
+    obtain ⟨x, hx, hmiss⟩ := h.exists_notMem_of_isBounded hK
+      (ne_empty_iff_nonempty.mp hk) (Nat.pos_of_ne_zero hn) hpos
+    exact hmiss ⟨hx, ht⟩
+  · rintro (rfl | rfl | hT) x t hx ht c _
+    · exact False.elim hx.1
+    · exact ⟨x, hx.1, by simp⟩
+    · exact False.elim (ht.not_ge (hT hx.2))
 
 end Set
