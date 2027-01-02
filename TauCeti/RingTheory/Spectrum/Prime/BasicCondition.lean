@@ -53,7 +53,9 @@ common prime as soon as any finitely many of them do. This is applied to the con
 * `TauCeti.BasicCondition.range_comap_coefficientMap`: the image of the prime spectrum of the
   coordinate ring in `Spec A` is the carrier, and `isEmbedding_comap_coefficientMap` says that
   the map is an embedding.
-* `TauCeti.BasicCondition.isLocallyClosed_carrier`: the carrier is locally closed, and
+* `TauCeti.BasicCondition.isLocallyClosed_carrier`: the carrier is locally closed,
+  `exists_mem_carrier_subset_of_isLocallyClosedAt` produces a basic chart around any point where
+  a set is locally closed with equations its vanishing ideal, and
   `isConstructible_carrier` says that it is constructible if `a` is finitely generated.
 * `TauCeti.BasicCondition.eq_zero_of_forall_toResidueField_eq_zero`: if `a` is the vanishing ideal
   of a set `S` of primes, then an element of the coordinate ring is zero as soon as it vanishes at
@@ -122,6 +124,21 @@ theorem carrier_eq_closure_inter_basicOpen {S : Set (PrimeSpectrum A)}
     (hS : c.equations = vanishingIdeal S) :
     c.carrier = closure S ∩ (basicOpen c.inequation : Set (PrimeSpectrum A)) := by
   rw [carrier, hS, zeroLocus_vanishingIdeal_eq_closure]
+
+omit c in
+/-- Every point at which a set `S ⊆ Spec A` is locally closed lies in a basic chart with
+equations `vanishingIdeal S` whose carrier is contained in `S`. -/
+theorem exists_mem_carrier_subset_of_isLocallyClosedAt {S : Set (PrimeSpectrum A)}
+    {p : PrimeSpectrum A} (hS : IsLocallyClosedAt S p) (hp : p ∈ S) :
+    ∃ s : A, p ∈ (⟨vanishingIdeal S, s⟩ : BasicCondition A).carrier ∧
+      (⟨vanishingIdeal S, s⟩ : BasicCondition A).carrier ⊆ S := by
+  obtain ⟨U, hU, hsub⟩ := isLocallyClosedAt_iff_exists_inter_closure_subset.1 hS
+  obtain ⟨_, ⟨s, rfl⟩, hps, hs⟩ := isTopologicalBasis_basic_opens.mem_nhds_iff.1 hU
+  have he := (⟨vanishingIdeal S, s⟩ : BasicCondition A).carrier_eq_closure_inter_basicOpen
+    (S := S) rfl
+  refine ⟨s, he.symm ▸ ⟨subset_closure hp, hps⟩, ?_⟩
+  rw [he, Set.inter_comm]
+  exact (Set.inter_subset_inter_left _ hs).trans hsub
 
 /-- The carrier of a basic condition with finitely generated equations is constructible. -/
 theorem isConstructible_carrier (h : c.equations.FG) : IsConstructible c.carrier :=

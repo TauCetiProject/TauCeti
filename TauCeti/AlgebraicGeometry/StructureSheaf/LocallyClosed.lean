@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.StructureSheaf
 public import TauCeti.RingTheory.Spectrum.Prime.BasicCondition
 import TauCeti.AlgebraicGeometry.StructureSheaf
-import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -53,12 +52,10 @@ def locallyClosedOpen (hS : IsLocallyClosed S) :
   is_open' := by
     have heq : comap (Ideal.Quotient.mk (vanishingIdeal S)) ⁻¹' S =
         comap (Ideal.Quotient.mk (vanishingIdeal S)) ⁻¹' coborder S := by
-      ext x
-      have hx : comap (Ideal.Quotient.mk (vanishingIdeal S)) x ∈ closure S := by
-        rw [← zeroLocus_vanishingIdeal_eq_closure, ← range_comap_quotientMk_eq_zeroLocus]
-        exact ⟨x, rfl⟩
-      exact ⟨fun h ↦ by simpa [coborder] using fun _ ↦ h,
-        fun h ↦ by by_contra hns; exact h ⟨hx, hns⟩⟩
+      simpa only [range_comap_quotientMk_eq_zeroLocus, zeroLocus_vanishingIdeal_eq_closure,
+        coborder_inter_closure] using
+        (Set.preimage_inter_range (f := comap (Ideal.Quotient.mk (vanishingIdeal S)))
+          (s := coborder S))
     rw [heq]
     exact hS.isOpen_coborder.preimage (continuous_comap _)
 
@@ -85,51 +82,19 @@ private theorem comap_algebraMap {R B : Type u} [CommRing R] [CommRing B] (f : R
   rw [_root_.AlgebraicGeometry.StructureSheaf.comap_apply]
   exact Localization.localRingHom_to_map _ _ f rfl r
 
-private theorem comap_comp' {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
-    (f : R →+* B) (g : B →+* C) (U : Opens (PrimeSpectrum.Top R))
-    (V : Opens (PrimeSpectrum.Top B)) (W : Opens (PrimeSpectrum.Top C))
-    (hUV : V.carrier ⊆ comap f ⁻¹' U.carrier) (hVW : W.carrier ⊆ comap g ⁻¹' V.carrier) :
-    (_root_.AlgebraicGeometry.StructureSheaf.comap g V W hVW).comp
-        (_root_.AlgebraicGeometry.StructureSheaf.comap f U V hUV) =
-      _root_.AlgebraicGeometry.StructureSheaf.comap (g.comp f) U W
-        (fun _ hp ↦ hUV (hVW hp)) :=
-  (_root_.AlgebraicGeometry.StructureSheaf.comap_comp f g U V W hUV hVW).symm
-
-private theorem globalSectionsIso_inv_algebraMap {B : Type u} [CommRing B] (b : B) :
-    (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of B)).inv.hom
-      (algebraMap B ((Spec.structureSheaf B).obj.obj (op ⊤)) b) = b := by
-  have h := congrArg (fun g : CommRingCat.of B ⟶ CommRingCat.of B ↦ g.hom b)
-    (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of B)).hom_inv_id
-  rw [CommRingCat.hom_comp, RingHom.comp_apply,
-    _root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso_hom] at h
-  exact h
-
-private theorem algebraMap_globalSectionsIso_inv {B : Type u} [CommRing B]
-    (s : (Spec.structureSheaf B).obj.obj (op ⊤)) :
-    algebraMap B ((Spec.structureSheaf B).obj.obj (op ⊤))
-      ((_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of B)).inv.hom s) =
-      s := by
-  have h := congrArg (fun g : (Spec.structureSheaf B).obj.obj (op ⊤) ⟶
-      (Spec.structureSheaf B).obj.obj (op ⊤) ↦ g.hom s)
-    (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of B)).inv_hom_id
-  rw [CommRingCat.hom_comp, RingHom.comp_apply,
-    _root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso_hom] at h
-  exact h
-
 private theorem comp_globalSectionsIso_inv {B C : Type u} [CommRing B] [CommRing C]
     (ψ : B →+* C) :
     ψ.comp (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of B)).inv.hom =
       (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of C)).inv.hom.comp
         (_root_.AlgebraicGeometry.StructureSheaf.comap ψ ⊤ ⊤ fun _ _ ↦ Set.mem_univ _) := by
-  apply RingHom.ext
-  intro s
-  have hs := algebraMap_globalSectionsIso_inv s
-  set b := (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of B)).inv.hom s
-  have h1 : _root_.AlgebraicGeometry.StructureSheaf.comap ψ ⊤ ⊤ (fun _ _ ↦ Set.mem_univ _) s =
-      algebraMap C ((Spec.structureSheaf C).obj.obj (op ⊤)) (ψ b) := by
-    rw [← hs]
-    exact comap_algebraMap ψ ⊤ ⊤ _ b
-  rw [RingHom.comp_apply, RingHom.comp_apply, h1, globalSectionsIso_inv_algebraMap]
+  have hsq : CommSq
+      (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of B)).hom
+      (CommRingCat.ofHom ψ)
+      (CommRingCat.ofHom
+        (_root_.AlgebraicGeometry.StructureSheaf.comap ψ ⊤ ⊤ fun _ _ ↦ Set.mem_univ _))
+      (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of C)).hom :=
+    ⟨_root_.AlgebraicGeometry.StructureSheaf.toOpen_comp_comap ψ ⊤⟩
+  exact congrArg CommRingCat.Hom.hom hsq.horiz_inv.w
 
 private theorem preimage_locallyClosedOpen_subset (hT : IsLocallyClosed T) (hS : IsLocallyClosed S)
     (hTS : T ⊆ S) :
@@ -162,23 +127,18 @@ noncomputable def restrict (hT : IsLocallyClosed T) (hS : IsLocallyClosed S) (hT
 @[simp]
 theorem restrict_id (hS : IsLocallyClosed S) :
     restrict hS hS Set.Subset.rfl = RingHom.id _ := by
-  have hid : Ideal.Quotient.factor (vanishingIdeal_anti_mono (Set.Subset.refl S)) = RingHom.id _ :=
-    Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
-  rw [restrict, _root_.AlgebraicGeometry.StructureSheaf.comap_congr hid _ _ _
-    (fun p hp ↦ by rwa [PrimeSpectrum.comap_id])]
+  rw [restrict, _root_.AlgebraicGeometry.StructureSheaf.comap_congr Ideal.Quotient.factor_eq
+    _ _ _ (fun p hp ↦ by rwa [PrimeSpectrum.comap_id])]
   exact _root_.AlgebraicGeometry.StructureSheaf.comap_id' _
 
 theorem restrict_comp (hU : IsLocallyClosed U) (hT : IsLocallyClosed T) (hS : IsLocallyClosed S)
     (hUT : U ⊆ T) (hTS : T ⊆ S) :
     (restrict hU hT hUT).comp (restrict hT hS hTS) = restrict hU hS (hUT.trans hTS) := by
   dsimp only [restrict]
-  rw [comap_comp']
-  have hcomp :
-      (Ideal.Quotient.factor (vanishingIdeal_anti_mono hUT)).comp
-        (Ideal.Quotient.factor (vanishingIdeal_anti_mono hTS)) =
-      Ideal.Quotient.factor (vanishingIdeal_anti_mono (hUT.trans hTS)) :=
-    Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
-  exact _root_.AlgebraicGeometry.StructureSheaf.comap_congr hcomp _ _ _ _
+  exact (_root_.AlgebraicGeometry.StructureSheaf.comap_comp ..).symm.trans
+    (_root_.AlgebraicGeometry.StructureSheaf.comap_congr
+      (Ideal.Quotient.factor_comp (vanishingIdeal_anti_mono hTS) (vanishingIdeal_anti_mono hUT))
+      _ _ _ _)
 
 @[simp]
 theorem restrict_comp_map (hT : IsLocallyClosed T) (hS : IsLocallyClosed S) (hTS : T ⊆ S) :
@@ -208,16 +168,10 @@ theorem eval_comp_map (hS : IsLocallyClosed S) {B : Type u} [CommRing B] (φ : A
   apply RingHom.ext
   intro a
   dsimp only [RingHom.comp_apply, eval, map]
-  have h1 := comap_algebraMap
-    (Ideal.Quotient.lift (vanishingIdeal S) φ fun _ hx ↦ RingHom.mem_ker.1 (hφ hx))
-    (locallyClosedOpen hS) ⊤
-    (fun p _ ↦ by
-      change comap (Ideal.Quotient.mk (vanishingIdeal S))
-        (comap (Ideal.Quotient.lift (vanishingIdeal S) φ _) p) ∈ S
-      rw [← comap_comp_apply, Ideal.Quotient.lift_comp_mk]
-      exact hmem ⟨p, rfl⟩)
-    (Ideal.Quotient.mk (vanishingIdeal S) a)
-  rw [h1, Ideal.Quotient.lift_mk, globalSectionsIso_inv_algebraMap]
+  refine (congrArg _ (comap_algebraMap ..)).trans ?_
+  rw [Ideal.Quotient.lift_mk]
+  exact CommRingCat.inv_hom_apply
+    (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso (CommRingCat.of B)) (φ a)
 
 theorem eval_comp_restrict (hT : IsLocallyClosed T) (hS : IsLocallyClosed S) (hTS : T ⊆ S)
     {B : Type u} [CommRing B] (φ : A →+* B)
@@ -232,7 +186,7 @@ theorem eval_comp_restrict (hT : IsLocallyClosed T) (hS : IsLocallyClosed S) (hT
       Ideal.Quotient.lift (vanishingIdeal S) φ fun _ hx ↦
         RingHom.mem_ker.1 (hφT (vanishingIdeal_anti_mono hTS hx)) :=
     Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
-  exact congrArg _ ((comap_comp' _ _ _ _ _ _ _).trans
+  exact congrArg _ ((_root_.AlgebraicGeometry.StructureSheaf.comap_comp ..).symm.trans
     (_root_.AlgebraicGeometry.StructureSheaf.comap_congr hcomp _ _ _ _))
 
 theorem comp_eval (hS : IsLocallyClosed S) {B C : Type u} [CommRing B] [CommRing C]
@@ -252,7 +206,7 @@ theorem comp_eval (hS : IsLocallyClosed S) {B C : Type u} [CommRing B] [CommRing
       Ideal.Quotient.lift (vanishingIdeal S) (ψ.comp φ) fun _ hx ↦ by
         rw [RingHom.comp_apply, RingHom.mem_ker.1 (hφ hx), map_zero] :=
     Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
-  exact congrArg _ ((comap_comp' _ _ _ _ _ _ _).trans
+  exact congrArg _ ((_root_.AlgebraicGeometry.StructureSheaf.comap_comp ..).symm.trans
     (_root_.AlgebraicGeometry.StructureSheaf.comap_congr hcomp _ _ _ _))
 
 /-- Restrict regular functions on `S` to a basic chart `c` contained in `S` whose equations
@@ -282,11 +236,7 @@ noncomputable def toResidueField (hS : IsLocallyClosed S) (p : PrimeSpectrum A) 
     RegularFunctions hS →+* p.asIdeal.ResidueField :=
   eval hS (algebraMap A p.asIdeal.ResidueField)
     (fun _ hx ↦ Ideal.algebraMap_residueField_eq_zero.2 ((mem_vanishingIdeal S _).1 hx p hp))
-    (by
-      rintro _ ⟨q, rfl⟩
-      have he : comap (algebraMap A p.asIdeal.ResidueField) q = p :=
-        PrimeSpectrum.ext ((comap_asIdeal_eq_ker _ q).trans (Ideal.ker_algebraMap_residueField _))
-      rwa [he])
+    (by rwa [PrimeSpectrum.residueField_comap, Set.singleton_subset_iff])
 
 @[simp]
 theorem toResidueField_comp_map (hS : IsLocallyClosed S) (p : PrimeSpectrum A) (hp : p ∈ S) :
@@ -355,11 +305,8 @@ private theorem basicOpenAlgEquiv_comp_map (hS : IsLocallyClosed S) {s : A}
   let sbar := Ideal.Quotient.mk a s
   let c : BasicCondition A := ⟨a, s⟩
   have hpre : (⊤ : Opens (PrimeSpectrum.Top c.coordinateRing)).carrier ⊆
-      comap (algebraMap (A ⧸ a) c.coordinateRing) ⁻¹' (basicOpen sbar).carrier := fun p _ ↦ by
-    change sbar ∉ (comap (algebraMap (A ⧸ a) c.coordinateRing) p).asIdeal
-    intro hs
-    exact p.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem p.asIdeal hs
-      (IsLocalization.Away.algebraMap_isUnit sbar))
+      comap (algebraMap (A ⧸ a) c.coordinateRing) ⁻¹' (basicOpen sbar).carrier := fun p _ ↦
+    (PrimeSpectrum.localization_away_comap_range c.coordinateRing sbar).le ⟨p, rfl⟩
   have hlift : Ideal.Quotient.lift a c.coefficientMap
         (fun _ hx ↦ c.coefficientMap_eq_zero_of_mem hx) =
       algebraMap (A ⧸ a) c.coordinateRing :=
@@ -379,7 +326,10 @@ private theorem basicOpenAlgEquiv_comp_map (hS : IsLocallyClosed S) {s : A}
         (CommRingCat.of c.coordinateRing)).inv.hom
         (_root_.AlgebraicGeometry.StructureSheaf.comap (algebraMap (A ⧸ a) c.coordinateRing)
           (basicOpen sbar) ⊤ hpre (algebraMap (A ⧸ a) _ r))
-    rw [AlgEquiv.commutes, comap_algebraMap, globalSectionsIso_inv_algebraMap]
+    rw [AlgEquiv.commutes, comap_algebraMap]
+    exact (CommRingCat.inv_hom_apply
+      (_root_.AlgebraicGeometry.StructureSheaf.globalSectionsIso
+        (CommRingCat.of c.coordinateRing)) _).symm
   dsimp only [toCoordinateRing, eval]
   rw [heq, RingHom.comp_assoc, _root_.AlgebraicGeometry.StructureSheaf.comap_comp_map]
   congr 1
@@ -412,15 +362,9 @@ theorem eq_of_forall_toResidueField_eq (hS : IsLocallyClosed S) {f g : RegularFu
   refine eq_of_forall_toCoordinateRing_eq hS (s := fun i : ι ↦ i.val) (fun i ↦ i.property) ?_
     fun i ↦ ?_
   · intro p hp
-    obtain ⟨U, hU, hsub⟩ := isLocallyClosedAt_iff_exists_inter_closure_subset.1
-      (isLocallyClosed_iff_isLocallyClosedAt.1 hS p hp)
-    obtain ⟨_, ⟨s, rfl⟩, hps, hs⟩ := isTopologicalBasis_basic_opens.mem_nhds_iff.1 hU
-    have he := (⟨vanishingIdeal S, s⟩ : BasicCondition A).carrier_eq_closure_inter_basicOpen
-      (S := S) rfl
-    have hc : (⟨vanishingIdeal S, s⟩ : BasicCondition A).carrier ⊆ S := by
-      rw [he, Set.inter_comm]
-      exact (Set.inter_subset_inter_left _ hs).trans hsub
-    exact Set.mem_iUnion.2 ⟨⟨s, hc⟩, he.symm ▸ ⟨subset_closure hp, hps⟩⟩
+    obtain ⟨s, hps, hc⟩ :=
+      BasicCondition.exists_mem_carrier_subset_of_isLocallyClosedAt (hS.isLocallyClosedAt hp) hp
+    exact Set.mem_iUnion.2 ⟨⟨s, hc⟩, hps⟩
   · rw [← sub_eq_zero, ← map_sub]
     refine (⟨vanishingIdeal S, i.val⟩ : BasicCondition A).eq_zero_of_forall_toResidueField_eq_zero
       rfl fun p hpS hpc ↦ ?_
@@ -472,43 +416,26 @@ private theorem isCompatible_basicOpenAlgEquiv_symm {ι : Type*} {s : ι → A}
   let a := vanishingIdeal S
   let si := Ideal.Quotient.mk a (s i)
   let sj := Ideal.Quotient.mk a (s j)
-  have hle_l : basicOpen (si * sj) ≤ basicOpen si := by rw [basicOpen_mul]; exact inf_le_left
-  have hle_r : basicOpen (si * sj) ≤ basicOpen sj := by rw [basicOpen_mul]; exact inf_le_right
   have hinf : basicOpen si ⊓ basicOpen sj = basicOpen (si * sj) := (basicOpen_mul _ _).symm
-  have hfl : (eqToHom hinf.symm ≫
-      homOfLE (inf_le_left : basicOpen si ⊓ basicOpen sj ≤ basicOpen si)) =
-      homOfLE hle_l := Subsingleton.elim _ _
-  have hfr : (eqToHom hinf.symm ≫
-      homOfLE (inf_le_right : basicOpen si ⊓ basicOpen sj ≤ basicOpen sj)) =
-      homOfLE hle_r := Subsingleton.elim _ _
-  apply (asIso ((Spec.structureSheaf (A ⧸ a)).obj.map (eqToHom hinf.symm).op)
+  have := homOfLE_isIso_of_eq hinf.ge hinf.symm
+  apply (asIso ((Spec.structureSheaf (A ⧸ a)).obj.map (homOfLE hinf.ge).op)
     ).commRingCatIsoToRingEquiv.injective
   let eij := IsLocalization.algEquiv (Submonoid.powers (si * sj))
     ((Spec.structureSheaf (A ⧸ a)).obj.obj (op (basicOpen (si * sj))))
     (Localization.Away (si * sj))
   apply eij.injective
-  have hmap_l :
-      ((Spec.structureSheaf (A ⧸ a)).obj.map (eqToHom hinf.symm).op).hom
-        (((Spec.structureSheaf (A ⧸ a)).obj.map
-          (homOfLE (inf_le_left : basicOpen si ⊓ basicOpen sj ≤ basicOpen si)).op).hom
-          ((basicOpenAlgEquiv S (s i)).symm (x i))) =
-      ((Spec.structureSheaf (A ⧸ a)).obj.map (homOfLE hle_l).op).hom
-        ((basicOpenAlgEquiv S (s i)).symm (x i)) := by
-    rw [← hfl, op_comp, Functor.map_comp, CommRingCat.hom_comp, RingHom.comp_apply]
-  have hmap_r :
-      ((Spec.structureSheaf (A ⧸ a)).obj.map (eqToHom hinf.symm).op).hom
-        (((Spec.structureSheaf (A ⧸ a)).obj.map
-          (homOfLE (inf_le_right : basicOpen si ⊓ basicOpen sj ≤ basicOpen sj)).op).hom
-          ((basicOpenAlgEquiv S (s j)).symm (x j))) =
-      ((Spec.structureSheaf (A ⧸ a)).obj.map (homOfLE hle_r).op).hom
-        ((basicOpenAlgEquiv S (s j)).symm (x j)) := by
-    rw [← hfr, op_comp, Functor.map_comp, CommRingCat.hom_comp, RingHom.comp_apply]
+  have hmap_l := TopCat.Presheaf.restrict_restrict
+    (F := (Spec.structureSheaf (A ⧸ a)).obj) hinf.ge inf_le_left
+    ((basicOpenAlgEquiv S (s i)).symm (x i))
+  have hmap_r := TopCat.Presheaf.restrict_restrict
+    (F := (Spec.structureSheaf (A ⧸ a)).obj) hinf.ge inf_le_right
+    ((basicOpenAlgEquiv S (s j)).symm (x j))
   exact (congrArg eij hmap_l).trans <|
-    (basicOpenAlgEquiv_map_eq_lift hle_l
+    (basicOpenAlgEquiv_map_eq_lift (basicOpen_mul_le_left si sj)
       (IsLocalization.Away.awayToAwayRight si sj)
       (IsLocalization.Away.awayToAwayRight_eq si sj) (x i)).trans <|
     (hcompat i j).trans <|
-    (basicOpenAlgEquiv_map_eq_lift hle_r
+    (basicOpenAlgEquiv_map_eq_lift (basicOpen_mul_le_right si sj)
       (IsLocalization.Away.awayToAwayLeft sj si)
       (IsLocalization.Away.awayToAwayLeft_eq sj si) (x j)).symm.trans
       (congrArg eij hmap_r).symm
