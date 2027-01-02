@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Submodule
 public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Lattice
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.RepresentationTheory.Crystal.Basis.Content
