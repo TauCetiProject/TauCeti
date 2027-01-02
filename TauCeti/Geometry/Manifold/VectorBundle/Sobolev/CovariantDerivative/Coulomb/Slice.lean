@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.GaugeExponential
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Gauge.Exponential
 import TauCeti.Analysis.Calculus.LocalSlice
 
 /-!

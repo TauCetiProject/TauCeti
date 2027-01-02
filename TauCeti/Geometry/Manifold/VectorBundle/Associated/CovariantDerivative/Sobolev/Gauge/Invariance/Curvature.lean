@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CoulombGauge
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.GaugeExponential
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Gauge.Exponential
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
 import TauCeti.Analysis.Normed.Operator.Bilinear.DenseRange
 import TauCeti.Analysis.ODE.Caratheodory
