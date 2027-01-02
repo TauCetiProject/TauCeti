@@ -370,7 +370,8 @@ private theorem exists_code_computesCharFun_witnessCodeTree_jump :
       p.1 ∈ witnessCodeTree (finiteJumpMatrix p.2) :=
     isSigma_zero_empty_iff_computablePred.1 <|
       (isSigma_zero_mem_witnessCodeTree hfin).preimage (Primrec.snd.pair Primrec.fst).computableIn
-  refine exists_code_computesCharFun_encodeTree
+  simp only [encodeNatTree, encodeTree_def]
+  refine exists_code_computesCharFun_image_encode
     (t := fun σ l => decide (σ ∈ witnessCodeTree (finiteJumpMatrix l)))
     (Primrec.nat_add.comp Primrec.list_length (Primrec.list_sum Primrec.id)).to_comp
     hpred.decide fun A σ => ?_

@@ -13,11 +13,8 @@ public import TauCeti.Computability.SingleOracle.Characteristic
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.Fintype.EquivFin
 import TauCeti.Computability.Hierarchy.Post
-import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
-import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Data.List.Sections
-import TauCeti.Logic.Encodable.Basic
 import TauCeti.Order.KonigLemma
 
 /-!
@@ -63,11 +60,9 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
 * `TauCeti.SecondOrderArithmetic.extendsBits_pathSet_initialSegment`,
   `TauCeti.SecondOrderArithmetic.isPath_setOf_extendsBits_iff`,
   `TauCeti.SecondOrderArithmetic.isInfiniteBinaryTree_setOf_extendsBits`,
-  `TauCeti.SecondOrderArithmetic.exists_code_computesCharFun_encodeTree`,
   `TauCeti.SecondOrderArithmetic.exists_code_computesCharFun_encodeTree_extendsBits`:
   initial-segment extension of `pathSet`, path characterization, infiniteness, and uniform
-  single-oracle programs computing encoded trees (and in particular the prefix tree of any set
-  oracle).
+  single-oracle program computing the encoded prefix tree of any set oracle.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_of_isFinitelyBranching`: König's
   lemma for finitely branching trees, with equivalence and finite-alphabet corollaries.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.isPath_leftmostPath`: the leftmost sequence of an
@@ -804,51 +799,6 @@ theorem isInfiniteBinaryTree_setOf_extendsBits (X : Set ℕ) :
     ⟨isTree_iff.2 fun _ _ h => Set.ExtendsBits.of_prefix h (List.prefix_append _ _),
      hpath.infinite⟩
 
-/-- If membership in `T A : Set (List α)` is decided by a computable test `t` inspecting only the
-first `b σ` values of `A.indicator 1`, for a computable bound `b`, then a single oracle program
-uniformly computes the characteristic function of `encodeTree (T A)` from `A.oracle`. -/
-theorem exists_code_computesCharFun_encodeTree {α : Type*} [Primcodable α]
-    {T : Set ℕ → Set (List α)} {b : List α → ℕ} {t : List α → List ℕ → Bool}
-    (hb : Computable b) (ht : Computable₂ t)
-    (hiff : ∀ (A : Set ℕ) (σ : List α),
-      t σ ((List.range (b σ)).map (A.indicator 1)) = true ↔ σ ∈ T A) :
-    ∃ Φ : TauCeti.Oracle.Single.Code, ∀ A : Set ℕ,
-      TauCeti.Oracle.Single.ComputesCharFun A.oracle Φ (encodeTree (T A)) := by
-  let bn : ℕ → ℕ := fun n => (Encodable.decode₂ (List α) n).elim 0 b
-  let g : ℕ → List ℕ → ℕ := fun n l =>
-    ((Encodable.decode₂ (List α) n).elim false fun σ => t σ l).toNat
-  have hbn : Computable bn :=
-    (Computable.option_casesOn Primrec.decode₂.to_comp (Computable.const 0)
-      (hb.comp Computable.snd).to₂).of_eq fun n => by
-      cases hd : Encodable.decode₂ (List α) n <;> simp [bn, hd]
-  have hg : Computable₂ g :=
-    (Primrec.bool_toNat.to_comp.comp <|
-      Computable.option_casesOn (Primrec.decode₂.to_comp.comp Computable.fst)
-        (Computable.const false)
-        (ht.comp Computable.snd (Computable.snd.comp Computable.fst)).to₂).of_eq fun ⟨n, l⟩ => by
-      cases hd : Encodable.decode₂ (List α) n <;> simp [g, hd]
-  obtain ⟨Φ, hΦ⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply_bound hbn hg
-  refine ⟨Φ, fun A => TauCeti.Oracle.Single.computesCharFun_iff.2 (funext fun n => ?_)⟩
-  classical
-  have hΦn : TauCeti.Oracle.Single.Code.eval ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) Φ n =
-      Part.some (g n ((List.range (bn n)).map (A.indicator 1))) := by
-    have := hΦ ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) (A.indicator 1) n fun _ _ => by simp
-    rwa [Encodable.encode_nat, Encodable.encode_nat] at this
-  have hval : ((Encodable.decode₂ (List α) n).elim false fun σ =>
-      t σ ((List.range (bn n)).map (A.indicator 1))) =
-      ((Encodable.decode₂ (List α) n).map fun σ =>
-        t σ ((List.range (b σ)).map (A.indicator 1))).getD false := by
-    cases hd : Encodable.decode₂ (List α) n <;> simp [bn, hd]
-  have hmem : ((Encodable.decode₂ (List α) n).map fun σ =>
-      t σ ((List.range (b σ)).map (A.indicator 1))).getD false = true ↔
-      n ∈ encodeTree (T A) := by
-    simp only [Encodable.getD_map_decode₂_eq_iff (by decide : true ≠ false), hiff A,
-      mem_encodeTree_iff]
-  rw [Set.oracle_eq_indicator A, hΦn, Set.oracle_apply, Set.indicator_apply, Part.some_inj]
-  simp only [g, hval]
-  cases hc : ((Encodable.decode₂ (List α) n).map fun σ =>
-      t σ ((List.range (b σ)).map (A.indicator 1))).getD false <;> simp [← hmem, hc]
-
 /-- Uniform single-oracle program computing the encoded binary prefix tree
 `{w : List Bool | X.ExtendsBits w}` from `X.oracle`. -/
 theorem exists_code_computesCharFun_encodeTree_extendsBits :
@@ -859,7 +809,9 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
     (List.primrecRel_isPrefix.comp Primrec.fst
       (Primrec.list_map Primrec.snd
         (Primrec.beq.comp Primrec.snd (Primrec.const 1)).to₂)).decide.to₂
-  refine exists_code_computesCharFun_encodeTree Primrec.list_length.to_comp ht.to_comp fun X w => ?_
+  simp only [encodeTree_def]
+  refine TauCeti.Oracle.Single.exists_code_computesCharFun_image_encode
+    Primrec.list_length.to_comp ht.to_comp fun X w => ?_
   classical
   have hbits : ((List.range w.length).map (X.indicator 1)).map (· == 1) =
       (List.range w.length).map fun z => decide (z ∈ X) := by
