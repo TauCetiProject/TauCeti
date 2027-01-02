@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
 public import TauCeti.Analysis.SpecialFunctions.Heun.Moebius
+import Mathlib.Analysis.Analytic.Constructions
 import TauCeti.Analysis.SpecialFunctions.Heun.FHomotopic
 
 /-!
@@ -76,6 +77,13 @@ theorem heunLocal_second_at_zero (hγ : ∀ n : ℕ, γ ≠ n + 2) :
     fun z hz ↦ ⟨hz.1, slitPlane_ne_zero hz.2⟩)
 
 /-! ### The singular point `1` -/
+
+/-- `Hl(a, q; α, β, γ, δ; 1 - z)` is analytic on the disc `‖z - 1‖ < min 1 ‖a‖`. -/
+theorem analyticOnNhd_heunLocal_one_sub :
+    AnalyticOnNhd ℂ (fun z ↦ heunLocal a q α β γ δ (1 - z)) (ball 1 (min 1 ‖a‖)) := fun z hz ↦
+  AnalyticAt.comp (g := heunLocal a q α β γ δ) (f := fun z ↦ 1 - z)
+    (analyticOnNhd_heunLocal (1 - z) (by simpa [dist_eq_norm, norm_sub_rev] using hz))
+    (analyticAt_const.sub analyticAt_id)
 
 /-- **The local solution at `1`** (DLMF 31.3.6): for `δ ∉ {0, -1, -2, …}`, the function
 `Hl(1 - a, αβ - q; α, β, δ, γ; 1 - z)`, belonging to the exponent `0` at `1`, solves Heun's
