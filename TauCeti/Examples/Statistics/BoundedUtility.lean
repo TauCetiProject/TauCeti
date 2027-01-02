@@ -10,10 +10,12 @@ public import TauCeti.Statistics.EValue.Utility.Log
 import TauCeti.Examples.Statistics.EValue
 
 /-!
-# Checks of the first-order condition for a bounded utility
+# Checks of the numeraire for a bounded utility
 
-* For the bounded logarithms, the e-variables for a set of measures of mass at most `1` have an
-  element which satisfies the first-order condition.
+In these examples the alternative is a finite measure.
+
+* For the bounded logarithms, the e-variables for a set of measures of mass at most `1` have a
+  numeraire.
 * The e-variables for an arbitrary set of measures, for which `1` may not be an e-variable, have an
   element of greatest expected bounded logarithm.
 * For the null `{δ_false}` on `Bool` and an alternative which charges `true`, an e-variable of
@@ -32,12 +34,8 @@ variable {N : ℝ}
 
 example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) [IsFiniteMeasure P] {S : Set (Measure 𝓧)}
     (hS : ∀ μ ∈ S, μ univ ≤ 1) (hN : 0 < N) :
-    ∃ X, IsEVar X S ∧ ∀ Y, IsEVar Y S →
-      erealIntegral P (fun ω ↦ (EVarUtility.boundedLog N hN).deriv (X ω) * ((Y ω : EReal) - X ω))
-        ≠ ⊥ ∧
-      erealIntegral P (fun ω ↦ (EVarUtility.boundedLog N hN).deriv (X ω) * ((Y ω : EReal) - X ω))
-        ≤ 0 :=
-  (isEVarClass_isEVar S hS).exists_forall_erealIntegral_deriv_mul_sub (by simp) P
+    ∃ X, IsNumeraireFor (EVarUtility.boundedLog N hN) X {Y | IsEVar Y S} P :=
+  (isEVarClass_isEVar S hS).exists_isNumeraireFor (by simp) P
 
 example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) [IsFiniteMeasure P] (S : Set (Measure 𝓧))
     (hN : 0 < N) :
