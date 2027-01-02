@@ -164,6 +164,46 @@ theorem equivalent_toQuadraticMap_ofQuadraticMap (q : QuadraticMap S P N)
     (hq : Function.Bijective q.polarBilin) : (ofQuadraticMap q hq).toQuadraticMap.Equivalent q :=
   ⟨⟨.refl S P, fun v ↦ DFunLike.congr_fun (toQuadraticMap_ofQuadraticMap q hq).symm v⟩⟩
 
+variable {P' : Type v} [AddCommGroup P'] [Module S P'] [Module.Finite S P']
+  [Module.Projective S P']
+
+/-- The form of an orthogonal sum of quadratic maps is the orthogonal sum of their forms. -/
+@[simp]
+theorem ofQuadraticMap_prod (q : QuadraticMap S P N) (q' : QuadraticMap S P' N)
+    (hq : Function.Bijective q.polarBilin) (hq' : Function.Bijective q'.polarBilin) :
+    ofQuadraticMap (q.prod q') (by
+      simpa using ((ofQuadraticMap q hq).orthogonalSum
+        (ofQuadraticMap q' hq')).bijective_polarBilin_toQuadraticMap) =
+      (ofQuadraticMap q hq).orthogonalSum (ofQuadraticMap q' hq') :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <|
+    HermitianForm.quadraticMapEquiv.injective <| by simp
+
+/-- The form of the negative of a quadratic map is the negative of its form. -/
+@[simp]
+theorem ofQuadraticMap_neg (q : QuadraticMap S P N) (hq : Function.Bijective q.polarBilin) :
+    ofQuadraticMap (-q) (by
+      simpa using (-ofQuadraticMap q hq).bijective_polarBilin_toQuadraticMap) =
+      -ofQuadraticMap q hq :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| map_neg HermitianForm.quadraticMapEquiv.symm q
+
+/-- The forms of two quadratic maps are isometric if and only if the quadratic maps are. -/
+@[simp]
+theorem isIsometric_ofQuadraticMap_iff {q : QuadraticMap S P N} {q' : QuadraticMap S P' N}
+    (hq : Function.Bijective q.polarBilin) (hq' : Function.Bijective q'.polarBilin) :
+    (ofQuadraticMap q hq).IsIsometric (ofQuadraticMap q' hq') ↔ q.Equivalent q' :=
+  have e := equivalent_toQuadraticMap_ofQuadraticMap q hq
+  have e' := equivalent_toQuadraticMap_ofQuadraticMap q' hq'
+  isIsometric_iff_equivalent.trans
+    ⟨fun h ↦ (e.symm.trans h).trans e', fun h ↦ (e.trans h).trans e'.symm⟩
+
+/-- The form of a quadratic map is metabolic if and only if the quadratic map vanishes on a direct
+summand which is its own orthogonal for the polar form. -/
+theorem isMetabolic_ofQuadraticMap_iff {q : QuadraticMap S P N}
+    (hq : Function.Bijective q.polarBilin) :
+    (ofQuadraticMap q hq).IsMetabolic ↔ ∃ L : Submodule S P, IsComplemented L ∧
+      q.IsTotallyIsotropic L ∧ ∀ v, v ∈ L ↔ ∀ w ∈ L, QuadraticMap.polar q v w = 0 := by
+  simp [isMetabolic_iff_exists_isTotallyIsotropic]
+
 end OfQuadraticMap
 
 section OfQuadraticForm
@@ -205,6 +245,42 @@ theorem equivalent_toQuadraticMap_ofQuadraticForm (q : QuadraticForm k V)
     (hq : q.polarBilin.Nondegenerate) :
     (ofQuadraticForm q hq).toQuadraticMap.Equivalent q :=
   equivalent_toQuadraticMap_ofQuadraticMap q _
+
+variable {V' : Type u} [AddCommGroup V'] [Module k V'] [FiniteDimensional k V']
+
+/-- The form of an orthogonal sum of quadratic forms is the orthogonal sum of their forms. -/
+@[simp]
+theorem ofQuadraticForm_prod (q : QuadraticForm k V) (q' : QuadraticForm k V')
+    (hq : q.polarBilin.Nondegenerate) (hq' : q'.polarBilin.Nondegenerate) :
+    ofQuadraticForm (q.prod q') (by
+      simpa using ((ofQuadraticForm q hq).orthogonalSum
+        (ofQuadraticForm q' hq')).nondegenerate_polarBilin_toQuadraticMap) =
+      (ofQuadraticForm q hq).orthogonalSum (ofQuadraticForm q' hq') :=
+  ofQuadraticMap_prod q q' _ _
+
+/-- The form of the negative of a quadratic form is the negative of its form. -/
+@[simp]
+theorem ofQuadraticForm_neg (q : QuadraticForm k V) (hq : q.polarBilin.Nondegenerate) :
+    ofQuadraticForm (-q) (by
+      simpa using (-ofQuadraticForm q hq).nondegenerate_polarBilin_toQuadraticMap) =
+      -ofQuadraticForm q hq :=
+  ofQuadraticMap_neg q _
+
+/-- The forms of two quadratic forms are isometric if and only if the quadratic forms are. -/
+@[simp]
+theorem isIsometric_ofQuadraticForm_iff {q : QuadraticForm k V} {q' : QuadraticForm k V'}
+    (hq : q.polarBilin.Nondegenerate) (hq' : q'.polarBilin.Nondegenerate) :
+    (ofQuadraticForm q hq).IsIsometric (ofQuadraticForm q' hq') ↔ q.Equivalent q' :=
+  isIsometric_ofQuadraticMap_iff _ _
+
+/-- The form of a quadratic form is metabolic if and only if the quadratic form vanishes on a
+subspace which is its own orthogonal for the polar form. -/
+theorem isMetabolic_ofQuadraticForm_iff {q : QuadraticForm k V}
+    (hq : q.polarBilin.Nondegenerate) :
+    (ofQuadraticForm q hq).IsMetabolic ↔ ∃ L : Submodule k V, q.IsTotallyIsotropic L ∧
+      ∀ v, v ∈ L ↔ ∀ w ∈ L, QuadraticMap.polar q v w = 0 :=
+  (isMetabolic_ofQuadraticMap_iff _).trans <|
+    exists_congr fun L ↦ and_iff_right (exists_isCompl L)
 
 end OfQuadraticForm
 

@@ -443,6 +443,20 @@ theorem ofNonsingularSymmetricForm_neg (X : J.NonsingularSymmetricForm) :
   rw [← ofNonsingularSymmetricForm_toNonsingularSymmetricForm (-ofNonsingularSymmetricForm X),
     toNonsingularSymmetricForm_neg, toNonsingularSymmetricForm_ofNonsingularSymmetricForm]
 
+/-- The hermitian forms of two symmetric forms are isometric if and only if the symmetric forms
+are. -/
+@[simp]
+theorem isIsometric_ofNonsingularSymmetricForm_iff {X Y : J.NonsingularSymmetricForm} :
+    (ofNonsingularSymmetricForm X).IsIsometric (ofNonsingularSymmetricForm Y) ↔
+      X.IsIsometric Y := by
+  simp [← isIsometric_toNonsingularSymmetricForm_iff]
+
+/-- The hermitian form of a symmetric form is metabolic if and only if the symmetric form is. -/
+@[simp]
+theorem isMetabolic_ofNonsingularSymmetricForm_iff {X : J.NonsingularSymmetricForm} :
+    (ofNonsingularSymmetricForm X).IsMetabolic ↔ X.IsMetabolic := by
+  simp [← isMetabolic_toNonsingularSymmetricForm_iff]
+
 /-! ### Isometry classes -/
 
 /-- The setoid of forms up to isometry. -/
@@ -695,12 +709,10 @@ theorem toSymmetricWittGroup_map (f : Λ.Hom Λ') (x : Λ.WittGroup) :
 variable (J) in
 /-- The **Witt group of the symmetric form parameter** is the symmetric Witt group. -/
 def symmetricEquiv : (symmetric J).WittGroup ≃+ J.SymmetricWittGroup :=
-  have hJ : Function.Injective (symmetric J).restriction := by simp
   (toSymmetricWittGroup (symmetric J)).toAddEquiv
     (SymmetricWittGroup.lift (fun X ↦ mk (ofNonsingularSymmetricForm X))
       (fun X Y ↦ by rw [ofNonsingularSymmetricForm_orthogonalSum, mk_orthogonalSum])
-      fun X h ↦ mk_eq_zero_of_isMetabolic <|
-        (isMetabolic_toNonsingularSymmetricForm_iff hJ).1 <| by simpa using h)
+      fun _ h ↦ mk_eq_zero_of_isMetabolic <| isMetabolic_ofNonsingularSymmetricForm_iff.2 h)
     (by ext; simp)
     (by ext; simp)
 
