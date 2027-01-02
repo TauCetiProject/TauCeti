@@ -9,6 +9,7 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.Probability.BrownianMotion.Integral.Continuous
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.BrownianMotion.Taylor.Basic
@@ -227,10 +228,8 @@ theorem IsFilteredPreBrownianReal.exists_isItoIntegral_ito_formula
       ∀ᵐ ω ∂P, ∀ t, f (W t ω) = f 0 + I t ω +
         1 / 2 * ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t := by
   have hloc : LocallyBrownianIntegrable ℱ P fun s ω ↦ deriv f (W s ω) :=
-    ⟨hpred, hcont.mono fun ω hω T ↦ by
-      simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def] using
-        Continuous.memLp_timeMeasure (f := fun t ↦ deriv f (W t ω))
-          ((hf.continuous_deriv one_le_two).comp hω) 2 T⟩
+    hpred.locallyBrownianIntegrable_of_ae_continuous
+      (hcont.mono fun ω hω ↦ (hf.continuous_deriv one_le_two).comp hω)
   obtain ⟨I, hI, hprog, hmart⟩ := hloc.exists_isItoIntegral hW
   exact ⟨I, hI, hprog, hmart, hI.ito_formula hW hcont hf⟩
 

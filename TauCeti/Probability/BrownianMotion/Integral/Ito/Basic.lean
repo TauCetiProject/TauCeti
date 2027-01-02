@@ -619,18 +619,20 @@ theorem sub (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) :
     IsItoIntegral ℱ P W (H - K) (I - J) := by
   simpa only [sub_eq_add_neg] using hI.add hJ.neg
 
+/-- A finite sum of Itô integrals against one integrator is an Itô integral of the sum of the
+integrands. -/
+theorem _root_.Finset.isItoIntegral_sum {ι : Type*} (s : Finset ι) {H I : ι → ℝ≥0 → Ω → ℝ}
+    (h : ∀ k ∈ s, IsItoIntegral ℱ P W (H k) (I k)) :
+    IsItoIntegral ℱ P W (∑ k ∈ s, H k) (∑ k ∈ s, I k) := by
+  rw [← Finset.sum_attach s H, ← Finset.sum_attach s I]
+  exact Finset.sum_hom_rel (r := IsItoIntegral ℱ P W) zero fun a _ _ ih ↦ (h _ a.property).add ih
+
 /-- A finite linear combination of Itô integrals is an Itô integral of the linear combination of the
 integrands. -/
 theorem finsetSum_smul {κ : Type*} (s : Finset κ) (w : κ → ℝ) {H I : κ → ℝ≥0 → Ω → ℝ}
     (hI : ∀ v ∈ s, IsItoIntegral ℱ P W (H v) (I v)) :
-    IsItoIntegral ℱ P W (∑ v ∈ s, w v • H v) (∑ v ∈ s, w v • I v) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty] using zero
-  | insert v s hv ih =>
-    simp only [Finset.sum_insert hv]
-    exact ((hI v (Finset.mem_insert_self v s)).smul (w v)).add
-      (ih fun u hu ↦ hI u (Finset.mem_insert_of_mem hu))
+    IsItoIntegral ℱ P W (∑ v ∈ s, w v • H v) (∑ v ∈ s, w v • I v) :=
+  s.isItoIntegral_sum fun v hv ↦ (hI v hv).smul (w v)
 
 /-! ### Uniqueness, congruence, and post-`u` multipliers -/
 
