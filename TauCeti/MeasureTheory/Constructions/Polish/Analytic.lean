@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.SetTheory.Cardinal.Continuum
-import TauCeti.Data.Setoid.Basic
+public import TauCeti.Data.Setoid.Basic
 
 /-!
 # Closure properties, the cardinality bound of analytic sets, and continuous images of Baire space
@@ -65,6 +65,8 @@ Borel, hence analytic.
 * `MeasureTheory.AnalyticSet.relImage_measurableSet`,
   `MeasureTheory.AnalyticSet.relPreimage_measurableSet`: the image and preimage of a Borel set
   under an analytic relation are analytic, with no separation axiom.
+* `MeasureTheory.AnalyticSet.setoidGraph_comap`: continuous pullback from a Hausdorff target
+  to a Polish source preserves analyticity of the graph of an equivalence relation.
 * `MeasureTheory.AnalyticSet.preimage_image_quotientMk`,
   `MeasureTheory.AnalyticSet.preimage_image_quotientMk_measurableSet`: the saturation of an analytic
   set (in a Hausdorff space) or of a Borel set under an equivalence relation with analytic graph is
@@ -211,6 +213,14 @@ theorem AnalyticSet.relImage_measurableSet [MeasurableSpace α] [BorelSpace α] 
     (hR : AnalyticSet R) {s : Set α} (hs : MeasurableSet s) : AnalyticSet (R.image s) := by
   rw [← SetRel.preimage_inv]
   exact hR.relInv.relPreimage_measurableSet hs
+
+/-- Pulling an equivalence relation back along a continuous map from a Polish space to a
+Hausdorff space preserves analyticity of its graph. -/
+theorem AnalyticSet.setoidGraph_comap [PolishSpace α] [T2Space β] {E : Setoid β}
+    (hE : AnalyticSet E.graph) {f : α → β} (hf : Continuous f) :
+    AnalyticSet (E.comap f).graph := by
+  rw [E.graph_comap]
+  exact hE.preimage (hf.prodMap hf)
 
 /-- The saturation of an analytic set under an equivalence relation with analytic graph, in a
 Hausdorff space, is analytic. -/
