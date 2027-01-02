@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.PointwiseRegularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Bundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -44,6 +45,22 @@ variable {E H M F₁ F₂ F₃ : Type*}
   [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
   [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
   [IsManifold I 1 M] {k l : ℕ} {n : WithTop ℕ∞} {s : Set M} {x : M}
+
+/-- The paired wedge of forms differentiable at a point is differentiable there. -/
+theorem RoughForm.IsMDifferentiableAt.wedgeWith
+    {φ : RoughForm I M F₁ k} {ψ : RoughForm I M F₂ l}
+    (hφ : φ.IsMDifferentiableAt x) (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (hψ : ψ.IsMDifferentiableAt x) : (φ.wedgeWith μ ψ).IsMDifferentiableAt x := by
+  rw [RoughForm.IsMDifferentiableAt, mdifferentiableAt_continuousAlternatingMap_bundle]
+    at hφ hψ ⊢
+  let L := ContinuousAlternatingMap.pairedWedgeCLM (E := E) (k := k) (l := l) μ
+  have hL := (L.mdifferentiableAt
+    (E' := (E [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] (E [⋀^Fin (k + l)]→L[ℝ] F₃))).comp x hφ.2
+  refine ⟨mdifferentiableAt_id,
+    (hL.clm_apply hψ.2).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)⟩
+  ext v
+  simp [L, ContinuousAlternatingMap.inCoordinates, RoughForm.wedgeWith_apply,
+    ContinuousAlternatingMap.pairedWedge_apply, Function.comp_def]
 
 /-- The paired wedge of two `C^n` sections of the alternating bundle is a `C^n` section,
 within an arbitrary subset. -/

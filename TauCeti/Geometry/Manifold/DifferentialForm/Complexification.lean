@@ -57,6 +57,16 @@ theorem ofReal_realPart_add_I_smul_ofReal_imaginaryPart (ω : SmoothForm I M ℂ
   simpa [RoughForm.mapCoeff_apply, smul_eq_mul, mul_comm] using
     Complex.re_add_im (ω.val x v)
 
+/-- Complex-linear maps on smooth forms are determined by their values on real forms. -/
+theorem linearMap_ext_ofRealCLM {V : Type*} [AddCommMonoid V] [Module ℂ V]
+    {f g : SmoothForm I M ℂ k →ₗ[ℂ] V}
+    (h : ∀ a : SmoothForm I M ℝ k,
+      f (mapCoeff Complex.ofRealCLM a) = g (mapCoeff Complex.ofRealCLM a)) : f = g := by
+  apply LinearMap.ext
+  intro φ
+  rw [← ofReal_realPart_add_I_smul_ofReal_imaginaryPart φ]
+  simp only [map_add, map_smul, h]
+
 /-- The real part of `α + i β`, for real-valued smooth forms `α` and `β`, is `α`. -/
 @[simp]
 theorem realPart_ofReal_add_I_smul_ofReal (α β : SmoothForm I M ℝ k) :
