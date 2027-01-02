@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient.OpenEmbedding
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.InvariantForm
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CurvatureLevel

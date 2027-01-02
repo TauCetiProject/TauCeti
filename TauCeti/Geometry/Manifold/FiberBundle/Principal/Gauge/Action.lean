@@ -32,8 +32,9 @@ transforms by the adjoint action, `F_{u • A} = Ad(u) F_A`
 forms, the connection forms with `F_A = 0`, are invariant as well
 (`TauCeti.PrincipalBundle.flatConnectionForms`). More generally the connection forms with `F_A = ζ`
 are invariant if the two-form `ζ` is fixed by the gauge group
-(`TauCeti.PrincipalBundle.curvatureLevel`). The orbit spaces, the moduli spaces of flat connections
-and of connections with curvature `ζ`, are constructed in
+(`TauCeti.PrincipalBundle.curvatureLevel`), and their orbit space is the moduli space of connections
+with curvature `ζ` (`TauCeti.PrincipalBundle.curvatureModuli`). The moduli spaces of flat
+connections, based and unbased, are constructed in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli`.
 
 ## Main definitions
@@ -44,6 +45,8 @@ and of connections with curvature `ζ`, are constructed in
 * `TauCeti.PrincipalBundle.connectionForms`: the connection forms, as a sub-action.
 * `TauCeti.PrincipalBundle.curvatureLevel`: the connection forms with a prescribed gauge-invariant
   curvature, as a sub-action.
+* `TauCeti.PrincipalBundle.curvatureModuli`: the connection forms with a prescribed gauge-invariant
+  curvature modulo the gauge group.
 * `TauCeti.PrincipalBundle.flatConnectionForms`: the flat connection forms, as a sub-action.
 
 ## Main results
@@ -195,6 +198,17 @@ theorem mem_curvatureLevel_iff {β : EG →L[ℝ] EG →L[ℝ] EG}
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} :
     A ∈ curvatureLevel G P IB IG β hζ ↔ IsConnectionForm A ∧ gaugeCurvature β A = ζ :=
   Iff.rfl
+
+variable (G P IB IG) in
+/-- The **moduli space of connections with curvature `ζ`** on `P`, for a two-form `ζ` fixed by the
+gauge group: the connection forms `A` with `gaugeCurvature β A = ζ` modulo the gauge group, where
+the quadratic term of `gaugeCurvature β A` is formed with the bilinear map `β`. When `β` is the Lie
+bracket of `𝔤`, this is the curvature of `A`, and over a surface `ζ` can be the harmonic
+representative of the central curvature class of `P`. -/
+abbrev curvatureModuli (β : EG →L[ℝ] EG →L[ℝ] EG)
+    {ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2}
+    (hζ : ∀ u : gaugeGroup G P IB IG, u • ζ = ζ) :=
+  MulAction.orbitRel.Quotient (gaugeGroup G P IB IG) (curvatureLevel G P IB IG β hζ)
 
 namespace IsConnectionForm
 

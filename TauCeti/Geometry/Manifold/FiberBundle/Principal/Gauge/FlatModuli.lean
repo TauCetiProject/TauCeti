@@ -12,21 +12,17 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.E
 /-!
 # The moduli spaces of flat connections, based and unbased
 
-For the moduli spaces of flat connections we assume both models are boundaryless and the group
-model is finite-dimensional. For freeness of the based gauge action on all connections,
-completeness of the group model suffices over a preconnected base.
+For the moduli spaces we assume both models are boundaryless and the group model is
+finite-dimensional. For freeness of the based gauge action on all connections, completeness of
+the group model suffices over a preconnected base.
 
 Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 (`TauCeti.PrincipalBundle.gaugeGroup`), acting on the flat connection forms on `P` by
 `u • A = (Φ_{u⁻¹})^* A` (`TauCeti.PrincipalBundle.flatConnectionForms`). This file defines the two
-moduli spaces of smooth flat connections on the fixed bundle `P`. It also defines the moduli space
-of connections with a prescribed gauge-invariant curvature, which needs neither of the assumptions
-above.
+moduli spaces of smooth flat connections on the fixed bundle `P`.
 
 * The **moduli space of flat connections** (`TauCeti.PrincipalBundle.flatModuli`) is the orbit
-  space of the flat connection forms under `𝒢`. More generally, for a two-form `ζ` on the total
-  space fixed by `𝒢`, the connection forms with curvature `ζ` have an orbit space
-  (`TauCeti.PrincipalBundle.curvatureModuli`).
+  space of the flat connection forms under `𝒢`.
 * Fix a point `x₀` of the total space. The **based gauge group**
   (`TauCeti.PrincipalBundle.basedGaugeGroup x₀`) is the normal subgroup of the gauge functions with
   `u(x₀) = 1`, the kernel of evaluation at `x₀` (`TauCeti.PrincipalBundle.evalGauge x₀`). Since
@@ -55,8 +51,6 @@ or `G`, no irreducibility of `A`, and no topology on the moduli spaces is involv
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.curvatureModuli`: connection forms with a prescribed gauge-invariant
-  curvature modulo the gauge group.
 * `TauCeti.PrincipalBundle.flatModuli`: flat connection forms modulo the gauge group.
 * `TauCeti.PrincipalBundle.framedFlatModuli x₀`: flat connection forms modulo the based gauge group.
 * `TauCeti.PrincipalBundle.framedFlatModuliQuotientEquiv`: the unbased moduli space is the framed
@@ -129,17 +123,6 @@ theorem stabilizer_basedGaugeGroup_eq_bot (hA : IsConnectionForm A) (x₀ : Mani
 end IsConnectionForm
 
 /-! ### The moduli spaces -/
-
-variable (G P IB IG) in
-/-- The **moduli space of connections with curvature `ζ`** on `P`, for a two-form `ζ` fixed by the
-gauge group: the connection forms `A` with `gaugeCurvature β A = ζ` modulo the gauge group, where
-the quadratic term of `gaugeCurvature β A` is formed with the bilinear map `β`. When `β` is the Lie
-bracket of `𝔤`, this is the curvature of `A`, and over a surface `ζ` can be the harmonic
-representative of the central curvature class of `P`. -/
-abbrev curvatureModuli (β : EG →L[ℝ] EG →L[ℝ] EG)
-    {ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2}
-    (hζ : ∀ u : gaugeGroup G P IB IG, u • ζ = ζ) :=
-  MulAction.orbitRel.Quotient (gaugeGroup G P IB IG) (curvatureLevel G P IB IG β hζ)
 
 variable [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
 
