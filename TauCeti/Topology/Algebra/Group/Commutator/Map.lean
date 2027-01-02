@@ -74,8 +74,8 @@ theorem isOpenMap_commutatorMap [ContinuousMul G]
   refine isOpenMap_iff_nhds_le.2 fun x ↦ ?_
   let e : G ≃ₜ G := (Homeomorph.mulLeft x).trans (Homeomorph.mulRight (φ x)⁻¹)
   have he : commutatorMap φ ∘ Homeomorph.mulLeft x = e ∘ commutatorMap φ :=
-    funext fun y ↦ commutatorMap_mul φ x y
-  have hx : Homeomorph.mulLeft x 1 = x := mul_one x
+    funext fun y ↦ by simp [e, commutatorMap_mul, -commutatorMap_apply]
+  have hx : Homeomorph.mulLeft x 1 = x := by simp
   have hex : e 1 = commutatorMap φ x := by simp [e, div_eq_mul_inv]
   calc 𝓝 (commutatorMap φ x) = map e (𝓝 1) := by rw [e.map_nhds_eq, hex]
     _ ≤ map e (map (commutatorMap φ) (𝓝 1)) := map_mono h

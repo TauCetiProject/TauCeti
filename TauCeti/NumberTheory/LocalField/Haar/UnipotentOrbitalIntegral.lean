@@ -93,13 +93,15 @@ private theorem exists_contracting_automorphism :
           D := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   let ϖ : Kˣ := Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h)
-  have hϖ : IsTopologicallyNilpotent (ϖ : K) := hπ.isTopologicallyNilpotent_coe
+  have hϖ : Tendsto (fun k : ℕ ↦ ((ϖ ^ k : Kˣ) : K)) atTop (𝓝 0) := by
+    simpa only [Units.val_pow_eq_pow_val, ϖ, Units.val_mk0, IsTopologicallyNilpotent] using
+      hπ.isTopologicallyNilpotent_coe
   let z : parabolic K l := ⟨pointsHom K l ϖ, levi_le_parabolic (pointsHom_mem_levi ϖ)⟩
   refine ⟨(unipotent K l).normalizerConj
     (Subgroup.inclusion parabolic_le_normalizer_unipotent z), fun n ↦ ?_, fun p hp n ↦ ?_⟩
   · refine tendsto_subtype_rng.2
-      ((tendsto_pointsHom_pow_mul_mul_inv hϖ n.property).congr fun k ↦ ?_)
-    rw [Subgroup.coe_iterate_normalizerConj_apply, ContinuousAut.iterate_conj,
+      ((tendsto_pointsHom_conj_nhds_one hϖ n.property).congr fun k ↦ ?_)
+    rw [map_pow, Subgroup.coe_iterate_normalizerConj_apply, ContinuousAut.iterate_conj,
       Subgroup.coe_inclusion]
   · have h := (l.commute_pointsHom_of_mem_levi hp ϖ).eq
     refine Subtype.ext ?_

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Contour.Cauchy.Circle
 import TauCeti.Analysis.Contour.Cauchy.SingularitySubtraction
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.Analysis.LaplaceTransform.ParametricIntegral
 import TauCeti.Analysis.LaplaceTransform.Uniqueness
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 import TauCeti.MeasureTheory.Integral.Exp.Complex
@@ -96,22 +97,17 @@ theorem hasLaplace_circleIntegral_cexp_mul_smul (F : ℂ → E) {c s : ℂ} {R :
       ∮ u in C(c, R), g u • F u = ∫ θ, g (circleMap c R θ) • G θ ∂ν := by
     rw [circleIntegral, intervalIntegral.integral_of_le (by positivity)]
     exact integral_congr_ae (.of_forall fun θ ↦ smul_comm _ _ _)
-  have hlap (t : ℝ) : cexp (-s * t) • ∮ u in C(c, R), cexp (t * u) • F u =
-      ∫ θ, cexp (-(s - circleMap c R θ) * t) • G θ ∂ν := by
-    rw [hcirc, ← integral_smul]
-    refine integral_congr_ae (.of_forall fun θ ↦ ?_)
-    simp only [smul_smul, ← Complex.exp_add]
-    congr 2
-    ring
   have hint :=
     (continuous_circleMap c R).measurable.aemeasurable.integrable_prod_cexp_neg_sub_mul_smul
       (.of_forall hre) hs hG
-  refine .intro ?_ ?_
-  · simpa only [hlap] using hint.integral_prod_left
-  · rw [integral_congr_ae (.of_forall hlap), hcirc, integral_integral_swap
-      (f := fun (t : ℝ) (θ : ℝ) ↦ cexp (-(s - circleMap c R θ) * t) • G θ) hint]
-    refine integral_congr_ae (.of_forall fun θ ↦ ?_)
-    exact (hasLaplace_const (G θ) (by rw [sub_re]; linarith [hre θ])).integral_eq
+  simp_rw [hcirc, mul_comm (_ : ℂ) (circleMap c R _)]
+  refine hasLaplace_integral (F := fun t θ ↦ cexp (circleMap c R θ * t) • G θ) ?_ ?_
+  · refine hint.congr (.of_forall fun p ↦ ?_)
+    simp only [smul_smul, ← Complex.exp_add]
+    congr 2
+    ring
+  · exact .of_forall fun θ ↦ hasLaplace_cexp_mul_smul_const_iff.mpr
+      ⟨.inr ((hre θ).trans_lt hs), rfl⟩
 
 variable [CompleteSpace E]
 

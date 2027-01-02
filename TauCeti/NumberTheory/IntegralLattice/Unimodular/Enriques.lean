@@ -9,15 +9,14 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Enriques.NumericalLattice
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.SmallRankUnimodular
-import TauCeti.LinearAlgebra.QuadraticForm.Representation
-import TauCeti.NumberTheory.IntegralLattice.EvenUnimodular.Genus
-import TauCeti.NumberTheory.IntegralLattice.RationalForm
+import TauCeti.NumberTheory.IntegralLattice.Unimodular.Indefinite
 
 /-!
 # The Enriques integral normal form
 
 An even unimodular lattice of signature `(1, 0, 9)` is integrally isometric to
-`U ⊕ E₈(-1)`. The common genus supplies a rational isotropic vector, which splits off an integral
+`U ⊕ E₈(-1)`. Being indefinite, such a lattice has a rational isotropic vector
+(`TauCeti.IntegralLattice.IsUnimodular.not_anisotropic_norm`), which splits off an integral
 hyperbolic plane. The negative definite complement is identified by rank-eight uniqueness.
 
 This is the signature `(1, 0, 9)` case of Milnor's classification of indefinite even unimodular
@@ -42,32 +41,15 @@ namespace TauCeti.IntegralLattice
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
 
-/-- A lattice in the genus of `U ⊕ E₈(-1)` has isotropic rational norm: the model contains the
-isotropic vector `e`, and anisotropy is an isometry invariant. This is the Enriques counterpart of
-`TauCeti.IntegralLattice.IsUnimodular.not_anisotropic_norm` in
-`TauCeti/NumberTheory/IntegralLattice/Unimodular/Indefinite.lean`, whose plan it follows: exhibit
-an isotropic vector of the model lattice and transport isotropy along the rational isometry
-supplied by the common genus, with the standard odd lattice replaced by `U ⊕ E₈(-1)`. -/
-private theorem not_anisotropic_norm_of_enriques_genus
-    (h : enriquesNumericalLattice.SameGenus L) : ¬L.norm.Anisotropic := by
-  let x := (enriquesHyperbolicVector 0 : (Fin 2 → ℚ) × (Fin 8 → ℚ))
-  have hx : enriquesNumericalLattice.form.toQuadraticMap x = 0 := by
-    rw [← norm_def, norm_apply, ← enriquesNumericalLattice.integralForm_cast
-      (enriquesHyperbolicVector 0) (enriquesHyperbolicVector 0)]
-    simp
-  have hx₀ : x ≠ 0 := fun hz ↦ by
-    simpa [x] using congrArg (fun p ↦ p.1 0) hz
-  rw [norm_def]
-  exact fun ha ↦
-    hx₀ ((QuadraticMap.Equivalent.anisotropic_iff h.form_equivalent.toQuadraticMap).mpr ha x hx)
-
 /-- Every even unimodular lattice of signature `(1, 0, 9)` is isometric to the Enriques lattice. -/
 theorem nonempty_isometry_enriquesNumericalLattice (he : L.IsEven) (hu : L.IsUnimodular)
     (hs : L.signature = (1, 0, 9)) : Nonempty (Isometry L enriquesNumericalLattice) := by
-  have hg := sameGenus_of_isEven_of_isUnimodular isEven_enriquesNumericalLattice he
-    isUnimodular_enriquesNumericalLattice hu (signature_enriquesNumericalLattice.trans hs.symm)
+  have hind : L.IsIndefinite := by
+    have h := hs
+    simp only [signature, Prod.mk.injEq] at h
+    exact L.isIndefinite_iff_sigPos_pos_and_sigNeg_pos.mpr ⟨by omega, by omega⟩
   obtain ⟨S, hCe, hCu, ⟨split⟩⟩ :=
-    hu.exists_isometry_hyperbolicPlane_orthogonalSum he (not_anisotropic_norm_of_enriques_genus hg)
+    hu.exists_isometry_hyperbolicPlane_orthogonalSum he (hu.not_anisotropic_norm hind)
   let C := ofIntegralForm (L.integralForm.restrict S) (L.isSymm_integralForm.restrict S)
   have hsum : (hyperbolicPlane.orthogonalSum C).signature = (1, 0, 9) :=
     split.signature_eq.trans hs

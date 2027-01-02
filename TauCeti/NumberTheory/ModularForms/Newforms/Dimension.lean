@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
-public import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+public import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 public import TauCeti.NumberTheory.Divisors
 public import TauCeti.NumberTheory.ModularForms.Newforms.DirectSum
 public import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
