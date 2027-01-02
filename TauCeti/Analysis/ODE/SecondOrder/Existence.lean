@@ -145,13 +145,14 @@ theorem eqOn_of_bvpOperator_eq_of_small {l r α B : ℝ} {u₁ u₂ : ℝ → �
 
 /-- **Existence and uniqueness for the boundary value problem.** Let `0 < ε` and `α > 0`, let
 `a`, `b`, `f` be continuous, with `a ≥ α` and `b ≤ B` on `[0, 1]`, and let
-`ε ≤ α² / (2 (B + 1)²)`. Then `ε u'' + a u' + b u = f` on `[0, 1]`, `u 0 = A₀`, `u 1 = A₁` has a
-solution of class `C²` on `ℝ`, and any two `C²` solutions agree on `[0, 1]`. -/
+`ε ≤ α² / (2 (B + 1)²)`. Then there is `u` of class `C²` on `ℝ` with `ε u'' + a u' + b u = f` on
+all of `ℝ`, `u 0 = A₀` and `u 1 = A₁`, and any two `C²` solutions of the equation on `[0, 1]` with
+the same boundary values agree on `[0, 1]`. -/
 theorem exists_bvp_solution_and_unique {ε α B A₀ A₁ : ℝ} {a b f : ℝ → ℝ} (hε : 0 < ε)
     (hα : 0 < α) (ha : Continuous a) (hb : Continuous b) (hf : Continuous f)
     (haα : ∀ x ∈ Icc (0 : ℝ) 1, α ≤ a x) (hbB : ∀ x ∈ Icc (0 : ℝ) 1, b x ≤ B)
     (hsmall : ε ≤ α ^ 2 / (2 * (B + 1) ^ 2)) :
-    (∃ u : ℝ → ℝ, ContDiff ℝ 2 u ∧ (∀ x ∈ Icc (0 : ℝ) 1, bvpOperator ε a b u x = f x) ∧
+    (∃ u : ℝ → ℝ, ContDiff ℝ 2 u ∧ (∀ x, bvpOperator ε a b u x = f x) ∧
         u 0 = A₀ ∧ u 1 = A₁) ∧
       ∀ u₁ u₂ : ℝ → ℝ, ContDiff ℝ 2 u₁ → ContDiff ℝ 2 u₂ →
         (∀ x ∈ Icc (0 : ℝ) 1, bvpOperator ε a b u₁ x = f x) →
@@ -180,7 +181,7 @@ theorem exists_bvp_solution_and_unique {ε α B A₀ A₁ : ℝ} {a b f : ℝ �
     rw [hφ1] at this
     exact one_ne_zero this
   set c := (A₁ - p 1) / φ 1
-  refine ⟨p + c • φ, hp.add (hφ.const_smul c), fun x _ ↦ ?_, ?_, ?_⟩
+  refine ⟨p + c • φ, hp.add (hφ.const_smul c), fun x ↦ ?_, ?_, ?_⟩
   · rw [bvpOperator_add (v := c • φ) hp.contDiffAt (hφ.const_smul c).contDiffAt,
       bvpOperator_const_smul,
       hpL, hφL, mul_zero, add_zero]
