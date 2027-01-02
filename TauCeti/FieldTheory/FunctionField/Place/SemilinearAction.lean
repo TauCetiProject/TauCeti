@@ -67,13 +67,16 @@ is `v_P ∘ g⁻¹`. -/
 noncomputable instance instMulActionSemilinear : MulAction G (Place k F) where
   smul g := equivOfRingEquiv (MulSemiringAction.toRingEquiv G k g)
     (MulSemiringAction.toRingEquiv G F g) (fun c ↦ by simp [algebraMap.smul'])
-  one_smul P := Place.ext (Valuation.ext fun x ↦
-    (valuation_equivOfRingEquiv _ _ _ P x).trans (congrArg P.valuation (by simp [-map_one])))
+  -- The valuations are computed by `valuation_equivOfRingEquiv`, since `g • P` is the transport of
+  -- `P` by the definition of `smul` above.
+  one_smul P := Place.ext (Valuation.ext fun x ↦ by
+    refine (valuation_equivOfRingEquiv _ _ _ P x).trans ?_
+    rw [MulSemiringAction.toRingEquiv_apply_symm_apply, inv_one, one_smul])
   mul_smul g h P := Place.ext (Valuation.ext fun x ↦ by
     refine (valuation_equivOfRingEquiv _ _ _ P x).trans (.symm ?_)
     refine (valuation_equivOfRingEquiv _ _ _ _ x).trans ?_
-    refine (valuation_equivOfRingEquiv _ _ _ P _).trans (congrArg P.valuation ?_)
-    simp [-map_mul, mul_smul])
+    refine (valuation_equivOfRingEquiv _ _ _ P _).trans ?_
+    simp only [MulSemiringAction.toRingEquiv_apply_symm_apply, mul_inv_rev, mul_smul])
 
 /-- The action on places is transport along the semilinear automorphism given by `g`. -/
 theorem semilinear_smul_def (g : G) (P : Place k F) :
@@ -105,7 +108,6 @@ theorem semilinear_smul_eq_toAlgAut_smul (F₀ : Type*) [Field F₀] [Algebra k 
     [IsScalarTower k F₀ F] [SMulCommClass G F₀ F] :
     g • P = MulSemiringAction.toAlgAut G F₀ F g • P :=
   Place.ext (Valuation.ext fun x ↦ by
-    rw [valuation_semilinear_smul, valuation_smul, ← AlgEquiv.aut_inv, ← map_inv]
     simp)
 
 omit P in

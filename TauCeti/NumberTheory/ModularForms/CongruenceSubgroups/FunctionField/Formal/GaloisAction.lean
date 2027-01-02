@@ -190,7 +190,8 @@ theorem forall_smul_eq_iff_mem_fieldRange_qExpansionFieldMap [IsGalois K L]
   let E : IntermediateField K (qExpansionField L N) :=
     (qExpansionFieldMap N (algebraMap K L)).fieldRange.toIntermediateField fun c ↦
       ⟨algebraMap K _ c, by
-        rw [IsScalarTower.algebraMap_apply K L (qExpansionField L N), qExpansionFieldMap_algebraMap]⟩
+        rw [IsScalarTower.algebraMap_apply K L (qExpansionField L N),
+          qExpansionFieldMap_algebraMap]⟩
   have hE : constantCompositum E L (qExpansionField L N) = ⊤ := by
     rw [constantCompositum_eq_top_iff_adjoin_range_eq_top]
     refine eq_top_iff.mpr ((adjoin_range_expand_tateCurveLaurent_j_eq_top (N := N) L).ge.trans

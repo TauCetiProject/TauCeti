@@ -161,8 +161,7 @@ theorem smul_def (p : semilinearAut X) (P : Place k X) :
     p • P = Place.equivOfRingEquiv ((p : RingAut X × (k ≃ₐ[ℚ] k)).2 : k ≃+* k) p.val.1
       (apply_algebraMap_of_mem_semilinearAut p.property) P :=
   Place.ext <| Valuation.ext fun z ↦ by
-    rw [Place.valuation_semilinear_smul, Place.valuation_equivOfRingEquiv, smul_eq_fst_apply,
-      Subgroup.coe_inv, Prod.fst_inv, RingAut.inv_apply]
+    simp [RingAut.inv_apply]
 
 /-- A semilinear automorphism fixes a place `P` exactly when it preserves the valuation of `P`. -/
 theorem smul_eq_self_iff_valuation_apply_eq {p : semilinearAut X} {P : Place k X} :
@@ -423,8 +422,7 @@ theorem semilinearAutOfAlgEquiv_snd (σ : X ≃ₐ[RatFunc k] X) :
 theorem semilinearAutOfAlgEquiv_smul (σ : X ≃ₐ[RatFunc k] X) (Q : Place k X) :
     semilinearAutOfAlgEquiv X σ • Q = σ • Q :=
   Place.ext <| Valuation.ext fun z ↦ by
-    rw [Place.valuation_semilinear_smul, Place.valuation_smul, ← map_inv, smul_eq_fst_apply,
-      semilinearAutOfAlgEquiv_fst, AlgEquiv.aut_inv, AlgEquiv.coe_toRingEquiv]
+    simp [RingAut.inv_apply]
 
 variable [IsGalois (RatFunc k) X]
 
