@@ -27,8 +27,10 @@ interval `(0, π/2)` contains a zero of `Ci` because `Ci(e⁻¹) ≤ γ − 1 < 
 ## Main results
 
 * `Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg`,
-  `Nat.neg_one_pow_mul_re_cosIntegral_pos`: the signs of `si(nπ)` and of `Ci((n + 1/2)π)`.
-* `Nat.existsUnique_sinIntegralTail_eq_zero`, `Nat.existsUnique_cosIntegral_eq_zero`:
+  `Nat.neg_one_pow_mul_re_cosIntegral_nat_add_half_mul_pi_pos`:
+  the signs of `si(nπ)` and of `Ci((n + 1/2)π)`.
+* `Nat.existsUnique_mem_Ioo_sinIntegralTail_eq_zero`,
+  `Nat.existsUnique_mem_Ioo_cosIntegral_eq_zero`:
   `si` has exactly one zero in `(nπ, (n + 1)π)`, and `Ci` has exactly one zero in
   `((n − 1/2)π, (n + 1/2)π)`, for every `n : ℕ`.
 * `TauCeti.pos_of_sinIntegralTail_eq_zero`, `TauCeti.pos_of_cosIntegral_eq_zero`: all real zeros
@@ -70,7 +72,7 @@ theorem _root_.Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg (n : ℕ) :
   rwa [mul_comm]
 
 /-- `(−1)ⁿ Ci((n + 1/2)π) > 0` for every `n : ℕ`: the extrema of `Ci` have alternating signs. -/
-theorem _root_.Nat.neg_one_pow_mul_re_cosIntegral_pos (n : ℕ) :
+theorem _root_.Nat.neg_one_pow_mul_re_cosIntegral_nat_add_half_mul_pi_pos (n : ℕ) :
     0 < (-1) ^ n * (cosIntegral (((n + 1 / 2) * π : ℝ) : ℂ)).re := by
   have h := sinIntegralAuxF_ofReal_re_pos (x := (n + 1 / 2) * π) (by positivity)
   have hx : ((n : ℝ) + 1 / 2) * π = π / 2 + n * π := by ring
@@ -109,7 +111,7 @@ private theorem strictMonoOn_neg_one_pow_mul_sineIntegral_sub (n : ℕ) :
   exact div_pos (Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1]) (by linarith [hx.2])) hx0
 
 /-- **DLMF §6.13.** `si` has exactly one zero in `(nπ, (n + 1)π)`, for every `n : ℕ`. -/
-theorem _root_.Nat.existsUnique_sinIntegralTail_eq_zero (n : ℕ) :
+theorem _root_.Nat.existsUnique_mem_Ioo_sinIntegralTail_eq_zero (n : ℕ) :
     ∃! x : ℝ, x ∈ Ioo (n * π) ((n + 1) * π) ∧ sinIntegralTail x = 0 := by
   have hmono := strictMonoOn_neg_one_pow_mul_sineIntegral_sub n
   have hzero (x : ℝ) : sinIntegralTail x = 0 ↔
@@ -153,7 +155,7 @@ theorem exists_strictMono_range_eq_setOf_sinIntegralTail_eq_zero :
     (fun x hx ↦ by simpa using pos_of_sinIntegralTail_eq_zero hx)
     (fun x _ ↦ (exists_nat_gt (x / π)).imp fun n hn ↦ (div_lt_iff₀ Real.pi_pos).1 hn)
     Nat.sinIntegralTail_nat_mul_pi_ne_zero
-    (fun n ↦ by simpa using Nat.existsUnique_sinIntegralTail_eq_zero n)
+    (fun n ↦ by simpa using Nat.existsUnique_mem_Ioo_sinIntegralTail_eq_zero n)
   simpa using h
 
 /-! ### Zeros of the cosine integral -/
@@ -213,13 +215,13 @@ private theorem exists_neg_one_pow_mul_re_cosIntegral_neg (n : ℕ) :
     refine ⟨Real.exp (-1), hexp, ⟨?_, ?_⟩, by simpa using re_cosIntegral_exp_neg_one_neg⟩ <;>
       rw [Nat.cast_zero] <;> linarith [Real.two_le_pi]
   | succ m =>
-    have h := Nat.neg_one_pow_mul_re_cosIntegral_pos m
+    have h := Nat.neg_one_pow_mul_re_cosIntegral_nat_add_half_mul_pi_pos m
     refine ⟨(m + 1 / 2) * π, by positivity, ⟨?_, ?_⟩, by rw [pow_succ]; linarith⟩ <;>
       rw [Nat.cast_add_one] <;> nlinarith [Real.pi_pos]
 
 /-- **DLMF §6.13.** `Ci` has exactly one real zero in `((n − 1/2)π, (n + 1/2)π)`, for every
 `n : ℕ`. For `n = 0` it lies in `(0, π/2)`, by `TauCeti.pos_of_cosIntegral_eq_zero`. -/
-theorem _root_.Nat.existsUnique_cosIntegral_eq_zero (n : ℕ) :
+theorem _root_.Nat.existsUnique_mem_Ioo_cosIntegral_eq_zero (n : ℕ) :
     ∃! x : ℝ, x ∈ Ioo ((n - 1 / 2) * π) ((n + 1 / 2) * π) ∧ cosIntegral x = 0 := by
   have hmono := strictMonoOn_neg_one_pow_mul_re_cosIntegral n
   have hzero {x : ℝ} (hx : 0 < x) :
@@ -229,7 +231,7 @@ theorem _root_.Nat.existsUnique_cosIntegral_eq_zero (n : ℕ) :
   obtain ⟨x, hx, hx0⟩ := intermediate_value_Ioo ha.2.le
     (fun y hy ↦ ((hasDerivAt_re_cosIntegral (ha0.trans_le hy.1).ne').const_mul
       ((-1 : ℝ) ^ n)).continuousAt.continuousWithinAt)
-    ⟨hneg, Nat.neg_one_pow_mul_re_cosIntegral_pos n⟩
+    ⟨hneg, Nat.neg_one_pow_mul_re_cosIntegral_nat_add_half_mul_pi_pos n⟩
   have hxpos : 0 < x := ha0.trans hx.1
   have hxI := Ioo_subset_Ioo_left ha.1 hx
   refine ⟨x, ⟨hxI, (hzero hxpos).2 hx0⟩, fun y ⟨hy, hy0⟩ ↦ ?_⟩
@@ -241,7 +243,7 @@ theorem _root_.Nat.existsUnique_cosIntegral_eq_zero (n : ℕ) :
 theorem _root_.Nat.cosIntegral_nat_add_half_mul_pi_ne_zero (n : ℕ) :
     cosIntegral (((n + 1 / 2) * π : ℝ) : ℂ) ≠ 0 := by
   intro h
-  have := Nat.neg_one_pow_mul_re_cosIntegral_pos n
+  have := Nat.neg_one_pow_mul_re_cosIntegral_nat_add_half_mul_pi_pos n
   simp only [h, zero_re, mul_zero, lt_irrefl] at this
 
 /-- **DLMF §6.13.** Every real zero of `Ci` is simple. -/
@@ -282,7 +284,8 @@ theorem exists_strictMono_range_eq_setOf_cosIntegral_eq_zero :
       | succ n =>
         rw [hsucc] at hn
         exact Nat.cosIntegral_nat_add_half_mul_pi_ne_zero n hn)
-    (fun n ↦ by simpa only [hsucc, mem_ofPred_eq] using Nat.existsUnique_cosIntegral_eq_zero n)
+    (fun n ↦ by simpa only [hsucc, mem_ofPred_eq] using
+      Nat.existsUnique_mem_Ioo_cosIntegral_eq_zero n)
   simpa only [hsucc] using h
 
 end TauCeti
