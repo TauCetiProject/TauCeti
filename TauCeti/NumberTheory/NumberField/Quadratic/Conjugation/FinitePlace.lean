@@ -34,6 +34,9 @@ inert.
   `τ • v = v`, and `1` otherwise.
 * `IsDedekindDomain.HeightOneSpectrum.under_asIdeal_eq_iff_eq_or_eq_smul`: the places with the same
   contraction as `v` are `v` and `τ • v`.
+* `IsDedekindDomain.HeightOneSpectrum.finprod_under_asIdeal_eq_ite`,
+  `IsDedekindDomain.HeightOneSpectrum.finprod_liesOver_eq_ite`: a product over these places, in
+  terms of `v` and `τ • v`.
 * `IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_iff_eq_or_eq_smul`: for `K = ℚ`, the
   places above a prime number `p` are `v` and `τ • v`, for any one place `v` above `p`.
 * `IsDedekindDomain.HeightOneSpectrum.two_mul_log_valuation_of_smul_eq`: if `v` lies above `u` and
@@ -103,6 +106,31 @@ theorem under_asIdeal_eq_iff_eq_or_eq_smul [IsGaloisGroup (L ≃ₐ[K] L) R (�
   · rintro (rfl | rfl)
     · exact MulAction.mem_orbit_self _
     · exact MulAction.mem_orbit _ _
+
+/-- **Products over the places above a place in a quadratic extension.** Let `L / K` be a quadratic
+extension with conjugation `τ`, and `R` the ring of invariants of `𝓞 L`. A product over the finite
+places of `L` with the same contraction to `R` as `v` is its factor at `v` if `τ • v = v`, and the
+product of its factors at `v` and `τ • v` otherwise. -/
+theorem finprod_under_asIdeal_eq_ite [IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L)] (hτ : τ ≠ 1) {M : Type*}
+    [CommMonoid M] (g : HeightOneSpectrum (𝓞 L) → M) [Decidable (τ • v = v)] :
+    ∏ᶠ (v' : HeightOneSpectrum (𝓞 L)) (_ : v'.asIdeal.under R = v.asIdeal.under R), g v' =
+      if τ • v = v then g v else g v * g (τ • v) := by
+  simp only [under_asIdeal_eq_iff_eq_or_eq_smul R v hτ]
+  split_ifs with h
+  · simp only [h, or_self, finprod_cond_eq_left]
+  · exact finprod_mem_pair (Ne.symm h)
+
+variable {R} in
+/-- `IsDedekindDomain.HeightOneSpectrum.finprod_under_asIdeal_eq_ite` for the product over the
+places of `L` above the prime `p` of `R`, in terms of one of them. -/
+theorem finprod_liesOver_eq_ite [IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L)] (hτ : τ ≠ 1) (p : Ideal R)
+    [v.asIdeal.LiesOver p] {M : Type*} [CommMonoid M] (g : HeightOneSpectrum (𝓞 L) → M)
+    [Decidable (τ • v = v)] :
+    ∏ᶠ v' : {v' : HeightOneSpectrum (𝓞 L) // v'.asIdeal.LiesOver p}, g v'.val =
+      if τ • v = v then g v else g v * g (τ • v) := by
+  rw [finprod_subtype_eq_finprod_cond fun v' : HeightOneSpectrum (𝓞 L) ↦ v'.asIdeal.LiesOver p,
+    ← finprod_under_asIdeal_eq_ite R v hτ g]
+  simp only [Ideal.liesOver_iff, Ideal.over_def v.asIdeal p, eq_comm]
 
 section Norm
 

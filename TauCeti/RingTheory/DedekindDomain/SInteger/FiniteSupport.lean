@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import Mathlib.RingTheory.Ideal.Over
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
 /-!
@@ -21,9 +22,7 @@ finitely many places (`IsDedekindDomain.HeightOneSpectrum.Support.finite`).
 
 If the Dedekind domain `B` is an algebra over a ring `A`, a finite subset of the fraction field of
 `B` is integral at all the places of `B` above `v`, for almost all height one primes `v` of `A`
-(`Finset.eventually_forall_liesOver_valuation_le_one`). This uses that a property of almost all
-height one primes of `B` holds at all the primes above `v`, for almost all `v`
-(`IsDedekindDomain.HeightOneSpectrum.eventually_forall_liesOver`).
+(`Finset.eventually_forall_liesOver_valuation_le_one`).
 -/
 
 public section
@@ -46,21 +45,6 @@ theorem exists_finset_forall_subset_integer (F : Finset K) :
   intro v hv
   by_contra h
   exact hv (hS (Finset.mem_biUnion.mpr ⟨f, hf, by simpa [HeightOneSpectrum.Support] using h⟩))
-
-/-- A property of almost all height one primes of `B` holds, for almost all height one primes `v` of
-`A`, at all primes of `B` above `v`. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.eventually_forall_liesOver {A B : Type*}
-    [CommRing A] [CommRing B] [Algebra A B] {p : HeightOneSpectrum B → Prop}
-    (h : ∀ᶠ w in Filter.cofinite, p w) :
-    ∀ᶠ v : HeightOneSpectrum A in Filter.cofinite, ∀ w : HeightOneSpectrum B,
-      w.asIdeal.LiesOver v.asIdeal → p w := by
-  -- An exceptional `v` is determined by one of the finitely many exceptional `w`.
-  refine Filter.eventually_cofinite.2 <|
-    (((Filter.eventually_cofinite.1 h).image fun w ↦ w.asIdeal.under A).preimage
-      fun _ _ _ _ ↦ HeightOneSpectrum.ext).subset fun v hv ↦ ?_
-  simp only [Set.mem_ofPred_eq, not_forall] at hv
-  obtain ⟨w, hw, hp⟩ := hv
-  exact ⟨w, hp, hw.over.symm⟩
 
 /-- Let `B` be a Dedekind domain with fraction field `L`, and let `A` be a ring over which `B` is an
 algebra. For all but finitely many height one primes `v` of `A`, the elements of a finite subset of

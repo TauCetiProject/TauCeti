@@ -30,8 +30,13 @@ place, but at the other places it has no such meaning.
 ## Main results
 
 * `TauCeti.ClassFieldTheory.monic_inducedHeckePolynomial`: it is monic.
+* `TauCeti.ClassFieldTheory.natDegree_inducedHeckePolynomial`: its degree is the sum of the residue
+  degrees of the places above `v`.
 * `TauCeti.ClassFieldTheory.natDegree_inducedHeckePolynomial_eq_finrank_iff`: it has degree
   `[E : K]` exactly if `v` is unramified in `E`.
+* `TauCeti.ClassFieldTheory.inducedHeckePolynomial_conjCharacter`: `θ ∘ σ` and `θ` have the same
+  Hecke polynomial at every place `v` above which `θ` is unramified, for an automorphism `σ` of
+  `E/K`.
 
 ## References
 
@@ -43,7 +48,8 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField Polynomial
+open IsDedekindDomain NumberField Polynomial TauCeti.GlobalNumberFields
+open scoped AdeleGaloisAction Pointwise
 
 namespace TauCeti.ClassFieldTheory
 
@@ -76,9 +82,21 @@ theorem monic_inducedHeckePolynomial (v : HeightOneSpectrum (𝓞 K)) :
   finprod_induction Polynomial.Monic monic_one (fun _ _ ↦ .mul) fun _ ↦
     monic_X_pow_sub_C _ (Ideal.inertiaDeg_pos _ _).ne'
 
-/-- **The degree of the Hecke polynomial of an induced character** at a place `v` is `[E : K]`
-exactly if `v` is unramified in `E`. In general it is the sum of the residue degrees of the places
-above `v`. -/
+/-- **The degree of the Hecke polynomial of an induced character** at a place `v` is the sum of the
+residue degrees of the places above `v`. -/
+theorem natDegree_inducedHeckePolynomial [Nontrivial A] (v : HeightOneSpectrum (𝓞 K)) :
+    (inducedHeckePolynomial K θ v).natDegree =
+      ∑ᶠ u : {u : HeightOneSpectrum (𝓞 E) // u.asIdeal.LiesOver v.asIdeal},
+        u.val.asIdeal.inertiaDeg (𝓞 K) := by
+  have : CharZero K := RingHom.charZero (algebraMap K E)
+  have : NumberField K := .of_tower ℚ E K
+  have := Fintype.ofFinite {u : HeightOneSpectrum (𝓞 E) // u.asIdeal.LiesOver v.asIdeal}
+  rw [inducedHeckePolynomial, finprod_eq_prod_of_fintype, finsum_eq_sum_of_fintype,
+    natDegree_prod_of_monic _ _ fun _ _ ↦ monic_X_pow_sub_C _ (Ideal.inertiaDeg_pos _ _).ne']
+  simp only [natDegree_X_pow_sub_C]
+
+/-- The Hecke polynomial of an induced character at a place `v` has the degree `[E : K]` exactly if
+`v` is unramified in `E`. -/
 theorem natDegree_inducedHeckePolynomial_eq_finrank_iff [Nontrivial A]
     {v : HeightOneSpectrum (𝓞 K)} :
     (inducedHeckePolynomial K θ v).natDegree = Module.finrank K E ↔
@@ -89,13 +107,33 @@ theorem natDegree_inducedHeckePolynomial_eq_finrank_iff [Nontrivial A]
   have := Fintype.ofFinite {u : HeightOneSpectrum (𝓞 E) // u.asIdeal.LiesOver v.asIdeal}
   have := v.isMaximal
   have hpos (u : HeightOneSpectrum (𝓞 E)) := Ideal.inertiaDeg_pos u.asIdeal (𝓞 K)
-  rw [inducedHeckePolynomial, finprod_eq_prod_of_fintype, natDegree_prod_of_monic _ _ fun _ _ ↦
-    monic_X_pow_sub_C _ (hpos _).ne', IsFractionRing.finrank_eq (𝓞 K) K (𝓞 E) E,
+  rw [natDegree_inducedHeckePolynomial, finsum_eq_sum_of_fintype,
+    IsFractionRing.finrank_eq (𝓞 K) K (𝓞 E) E,
     ← Ideal.sum_ramification_inertia_eq_finrank v.asIdeal (𝓞 E),
     ← (HeightOneSpectrum.liesOverEquivPrimesOver (𝓞 E) v).sum_comp]
-  simp only [natDegree_X_pow_sub_C, HeightOneSpectrum.liesOverEquivPrimesOver_apply]
+  simp only [HeightOneSpectrum.liesOverEquivPrimesOver_apply]
   rw [Finset.sum_eq_sum_iff_of_le fun u _ ↦
     Nat.le_mul_of_pos_left _ (Ideal.ramificationIdx_pos _ _)]
   simp [← Ideal.ramificationIdx_eq_one_iff (R := 𝓞 K), (hpos _).ne']
+
+/-- **Conjugate characters have the same Hecke polynomials**, as their inductions are isomorphic.
+Here `σ` is an automorphism of `E/K`, and `θ` is unramified above `v`. -/
+theorem inducedHeckePolynomial_conjCharacter (σ : Gal(E/K)) {θ : IdeleClassGroup (𝓞 E) E →ₜ* Aˣ}
+    {v : HeightOneSpectrum (𝓞 K)}
+    (hθ : ∀ u : HeightOneSpectrum (𝓞 E), u.asIdeal.LiesOver v.asIdeal →
+      ∀ x : (u.adicCompletion E)ˣ, IsUniformizer (u.adicCompletion E) x →
+        θ (IdeleClassGroup.ofAdicCompletion (𝓞 E) E u x) = θ (primeIdeleClass E u)) :
+    inducedHeckePolynomial K (conjCharacter σ θ) v = inducedHeckePolynomial K θ v := by
+  have hσ (u : HeightOneSpectrum (𝓞 E)) : u.asIdeal.LiesOver v.asIdeal ↔
+      (MulAction.toPerm σ u).asIdeal.LiesOver v.asIdeal := by
+    rw [MulAction.toPerm_apply, HeightOneSpectrum.asIdeal_smul, Ideal.liesOver_iff,
+      Ideal.liesOver_iff, Ideal.under_smul]
+  rw [inducedHeckePolynomial_def, inducedHeckePolynomial_def]
+  -- Reindex the places above `v` by `u ↦ σ u`.
+  refine finprod_eq_of_bijective _ ((MulAction.toPerm σ).subtypeEquiv hσ).bijective fun u ↦ ?_
+  have h := (hσ u.val).1 u.property
+  simp only [Equiv.subtypeEquiv_apply, MulAction.toPerm_apply] at h ⊢
+  rw [conjCharacter_apply_primeIdeleClass σ u.val (hθ _ h), HeightOneSpectrum.asIdeal_smul,
+    Ideal.inertiaDeg_smul]
 
 end TauCeti.ClassFieldTheory

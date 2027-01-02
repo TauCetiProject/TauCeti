@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 public import Mathlib.Analysis.Complex.Circle
 import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Complex.Circle.RestrictTorsion
-import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -58,7 +58,7 @@ theorem GlobalNumberFields.HeckeCharacter.finiteComponent_eq_apply_primeIdeleCla
 /-- **A Hecke character is unramified above almost all places.** Let `μ` be a Hecke character of an
 extension `K` of `k`. For almost all places `v` of `k` and all places `w` of `K` above `v`, `μ`
 takes the same value at the classes of all uniformizers at `w`. -/
-theorem GlobalNumberFields.HeckeCharacter.eventually_forall_liesOver_apply_eq_primeIdeleClass
+theorem GlobalNumberFields.HeckeCharacter.eventually_forall_liesOver_apply_eq_apply_primeIdeleClass
     (k : Type*) [Field k] [Algebra k K] (μ : HeckeCharacter K) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 k) in Filter.cofinite, ∀ w : HeightOneSpectrum (𝓞 K),
       w.asIdeal.LiesOver v.asIdeal → ∀ x : (w.adicCompletion K)ˣ,
