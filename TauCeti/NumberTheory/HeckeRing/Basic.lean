@@ -196,7 +196,7 @@ lemma eq_iff {g h : Δ} : mk H₁ H₂ g = mk H₁ H₂ h ↔ doubleCoset (g : G
 
 /-- A homomorphism on `Δ` that is trivial on `H₁ ≤ Δ` and on `H₂ ≤ Δ` takes the same value at two
 elements with the same double coset. -/
-theorem map_eq_of_mk_eq (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ) {A : Type*}
+theorem monoidHom_apply_eq_of_mk_eq (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ) {A : Type*}
     [MulOneClass A] {χ : Δ →* A} (hχ₁ : ∀ g : Δ, (g : G) ∈ H₁ → χ g = 1)
     (hχ₂ : ∀ g : Δ, (g : G) ∈ H₂ → χ g = 1) {g g' : Δ} (h : mk H₁ H₂ g = mk H₁ H₂ g') :
     χ g = χ g' := by

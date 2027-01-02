@@ -86,7 +86,7 @@ private theorem charTwistLinearMap_mul {χ : Δ →* R} (hχ : ∀ g : Δ, (g : 
     Submonoid.mem_of_mem_doubleCoset (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H)
       E.rep.property (E.toSet_eq_doubleCoset_rep ▸ hx)
   have hχ' {E : HeckeCoset Δ H H} {x : G} (hx : x ∈ E.toSet) : χ ⟨x, hΔ hx⟩ = χ E.rep :=
-    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
+    HeckeCoset.monoidHom_apply_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
       ((HeckeCoset.mem_toSet_iff.1 hx).trans E.mk_rep.symm)
   rw [← hχ' hx₁, ← hχ' hx₂, ← map_mul, show D.rep = ⟨x₁, hΔ hx₁⟩ * ⟨x₂, hΔ hx₂⟩ from
     Subtype.ext hx.symm]
@@ -115,7 +115,7 @@ theorem charTwistAlgHom_apply (f : 𝕋 Δ H R) (D : HeckeCoset Δ H H) :
 theorem charTwistAlgHom_apply_mk (f : 𝕋 Δ H R) (g : Δ) :
     charTwistAlgHom χ hχ f (HeckeCoset.mk H H g) = χ g * f (HeckeCoset.mk H H g) := by
   rw [charTwistAlgHom_apply,
-    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
+    HeckeCoset.monoidHom_apply_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
       (HeckeCoset.mk_rep (.mk H H g))]
 
 /-- The twist by `χ` multiplies the basis element of the double coset `D` by the value of `χ` at the
@@ -130,7 +130,7 @@ theorem charTwistAlgHom_single_mk (g : Δ) (r : R) :
     charTwistAlgHom χ hχ (single R (HeckeCoset.mk H H g) r) =
       single R (HeckeCoset.mk H H g) (χ g * r) := by
   rw [charTwistAlgHom_single,
-    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
+    HeckeCoset.monoidHom_apply_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
       (HeckeCoset.mk_rep (.mk H H g))]
 
 /-- The twist by the trivial character is the identity. -/
