@@ -235,12 +235,9 @@ theorem HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff {R H X A : 
     rw [h.conjugate_mapDomain, mul_comm, ← single_eq_C_mul_T] at h0
     simpa [hy] using h0
   · rintro (hn | rfl)
-    · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hn
-      refine mem_parabolic_of_eq
-        (F := x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) ?_
-      rw [h.conjugate_mapDomain, mul_comm, hn, ofPolyPoint_def,
-        mapValue_mapDomain_gaPointsMulEquiv_symm]
-      simp
+    · obtain h0 | h0 := hn.eq_or_lt
+      · exact levi_le_parabolic ((h.mapDomain_mem_levi_cocharacter_iff hx ψ a).mpr (.inl h0.symm))
+      · exact unipotent_le_parabolic (h.mapDomain_mem_unipotent_cocharacter h0 a)
     · rw [ofAdd_zero, map_one, map_one]
       exact one_mem _
 
