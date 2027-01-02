@@ -143,29 +143,18 @@ theorem HasChainPosition.diagonal_le_apply_and_apply_le_diagonal
           if k = (affineSimpleRootIndex n t).2 then 1 else 0) hξ := by
   obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
   -- The matrix `g` stabilizes the standard chain, and so it stabilizes both diagonal lattices.
+  -- Hence it suffices to compare them with `m_s L a`, which is also diagonal.
   obtain ⟨x, hx, hxg⟩ := (forall_smul_standardChain_eq_iff (g := 1)).1 fun i ↦
     (one_smul _ _).trans (hg i).symm
   rw [inv_one, one_mul] at hxg
   rw [← hg', ← hxg, iwahoriWeylLift_smul_standardChain]
   simp only [chainPosition_affineSimpleReflection, ite_true]
   have ht := affineSimpleRootIndex_fst_add_one_eq_snd_or n t
-  constructor
-  · rw [← map_smul_diagonal_eq_of_monotone (hξ := hξ) (k := fun k ↦ ite _ _ _)
-        (fun i j hij ↦ ?_) (fun i j ↦ ?_) hx, ProjectiveLattice.smul_le_smul_iff]
-    · refine diagonal_antitone hξ fun k ↦ ?_
-      dsimp only
-      split_ifs <;> omega
-    · dsimp only
-      split_ifs <;> omega
-    · split_ifs <;> omega
-  · rw [← map_smul_diagonal_eq_of_monotone (hξ := hξ) (k := fun k ↦ ite _ _ _ - ite _ _ _)
-        (fun i j hij ↦ ?_) (fun i j ↦ ?_) hx, ProjectiveLattice.smul_le_smul_iff]
-    · refine diagonal_antitone hξ fun k ↦ ?_
-      dsimp only
-      split_ifs <;> omega
-    · dsimp only
-      split_ifs <;> omega
-    · split_ifs <;> omega
+  refine ⟨(map_smul_diagonal_eq_of_monotone (fun i j hij ↦ ?_) (fun i j ↦ ?_) hx).ge.trans <|
+      (ProjectiveLattice.smul_le_smul_iff _).2 <| diagonal_antitone hξ fun k ↦ ?_,
+    ((ProjectiveLattice.smul_le_smul_iff _).2 <| diagonal_antitone hξ fun k ↦ ?_).trans
+      (map_smul_diagonal_eq_of_monotone (fun i j hij ↦ ?_) (fun i j ↦ ?_) hx).le⟩
+  all_goals beta_reduce; split_ifs <;> omega
 
 /-- Let `(a, b)` be the position of a simple affine root. The difference of the indicators of
 `a < k` and `a < l` is at most the one for some index `i ≠ a` in place of `a`, unless

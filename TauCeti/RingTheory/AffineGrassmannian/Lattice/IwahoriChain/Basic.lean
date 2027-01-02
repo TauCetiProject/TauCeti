@@ -54,8 +54,6 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
   preserves the standard chain exactly when its entries below the diagonal are divisible by `ξ`;
   `TauCeti.ProjectiveLattice.forall_map_smul_standardChain_eq_iff_mem` is the version with the
   subgroup of these matrices.
-* `TauCeti.ProjectiveLattice.pow_toNat_dvd_apply_of_mem_upperTriangularCongruenceSubgroup`: the
-  powers of `ξ` which divide the entries of these matrices.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_eq_of_monotone`: these matrices also preserve other
   diagonal lattices.
 * `TauCeti.ProjectiveLattice.HasChainPosition.exists_of_mul`: factoring a relative position `v u`.
@@ -411,17 +409,6 @@ theorem iwahoriWeylLift_smul_standardChain
       diagonal (fun k ↦ chainPosition w i i k + if i < k then 1 else 0) hξ := by
   rw [standardChain_def, iwahoriWeylLift_smul_diagonal]
   simp only [chainPosition_apply, sub_add_cancel]
-
-/-- The entries of a matrix in `GL_ι(B)` which is upper triangular modulo `ξ` are divisible by the
-powers of `ξ` with exponent at most `1` below the diagonal, and at most `0` elsewhere. Here the
-exponent is an integer, as in the description of the stabilizers of the diagonal lattices. -/
-theorem pow_toNat_dvd_apply_of_mem_upperTriangularCongruenceSubgroup {x : GL ι B}
-    (hx : x ∈ upperTriangularCongruenceSubgroup ι (Ideal.span {ξ})) {i j : ι} {e : ℤ}
-    (he : e ≤ if j < i then 1 else 0) : ξ ^ e.toNat ∣ x i j := by
-  split_ifs at he with hij
-  · exact (pow_dvd_pow ξ (by omega)).trans <| (pow_one ξ).symm ▸
-      Ideal.mem_span_singleton.1 (mem_upperTriangularCongruenceSubgroup_iff.1 hx hij)
-  · simp [Int.toNat_of_nonpos he]
 
 /-- An invertible integral matrix, that is, an element of `GL_ι(B)`, which is upper triangular
 modulo `ξ` stabilizes the diagonal lattices whose exponents increase, by at most `1` in total. -/
