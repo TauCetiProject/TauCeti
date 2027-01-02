@@ -403,7 +403,8 @@ private theorem exists_units_mem_principalUnitGroup (hB : ∀ i, D A k (b i) = B
   let δ := b i • B.dualDerivation i
   have hlt (W) (hW : W ∈ V) (h : W.valuation (b i * c) < 1) :
       W.valuation (δ^[p - 1] u) < W.valuation u := by
-    refine δ.valuation_iterate_lt (hV W hW) ?_ (Nat.sub_ne_zero_of_lt hp.out.one_lt)
+    refine δ.valuation_iterate_lt (by simpa only [δ, smul_apply, smul_eq_mul] using hV W hW) ?_
+      (Nat.sub_ne_zero_of_lt hp.out.one_lt)
     rw [smul_apply, hu, smul_eq_mul, ← mul_assoc, map_mul]
     exact mul_lt_of_lt_one_left ((Valuation.pos_iff _).2 u.ne_zero) h
   let y := (u : k) - δ^[p - 1] u
@@ -658,14 +659,17 @@ include hB
 
 private theorem algebraMap_mem_derivRange {s : Finset ι} {x : k} (hx : x ∈ derivRange B s) :
     algebraMap k E x ∈ derivRange B' s := by
-  refine map_mem_derivRange (T := (IsScalarTower.toAlgHom A k E).toLinearMap) (fun i hi y ↦ ?_) hx
+  rw [← IsScalarTower.toAlgHom_apply A, ← AlgHom.toLinearMap_apply]
+  refine map_mem_derivRange (fun i hi y ↦ ?_) hx
   rw [AlgHom.toLinearMap_apply, ← Module.Basis.dualDerivation_apply_algHom hB]
   exact apply_mem_derivRange hi _
 
 private theorem coeffOp_algebraMap (p : ℕ) (i : ι) (x : k) :
     coeffOp p B' i (algebraMap k E x) = algebraMap k E (coeffOp p B i x) := by
   have h : Function.Semiconj (algebraMap k E) (B.dualDerivation i) (B'.dualDerivation i) :=
-    fun y ↦ (Module.Basis.dualDerivation_apply_algHom hB i y).symm
+    fun y ↦ by
+      simpa only [IsScalarTower.toAlgHom_apply] using
+        (Module.Basis.dualDerivation_apply_algHom hB i y).symm
   rw [coeffOp_apply, coeffOp_apply, map_neg, (h.iterate_right (p - 1)).eq]
 
 private theorem IsLeadingCoeff.baseChange [LinearOrder ι] {p : ℕ} {s : Finset ι} {a : k}
@@ -673,7 +677,8 @@ private theorem IsLeadingCoeff.baseChange [LinearOrder ι] {p : ℕ} {s : Finset
     IsLeadingCoeff p B' (algebraMap k E ∘ b) s (algebraMap k E a) where
   sub_mem := by simpa using algebraMap_mem_derivRange hB h.sub_mem
   dualDerivation_mem j hj := by
-    rw [← IsScalarTower.toAlgHom_apply A, Module.Basis.dualDerivation_apply_algHom hB]
+    rw [← IsScalarTower.toAlgHom_apply A, Module.Basis.dualDerivation_apply_algHom hB,
+      IsScalarTower.toAlgHom_apply]
     exact algebraMap_mem_derivRange hB (h.dualDerivation_mem j hj)
 
 end BaseChange
@@ -699,8 +704,11 @@ private theorem IsLogBasis.baseChange [IsGalois k E] [IsCyclic (E ≃ₐ[k] E)] 
     have : CharP E p := charP_of_injective_algebraMap (algebraMap k E).injective p
     have hn : W.valuation (Module.finrank k E : E) = 1 :=
       W.valuation.map_natCast_eq_one_of_coprime hcop (by simp)
-    refine ((algebraMap k E (b i)) • B'.dualDerivation i).valuation_apply_le_of_isPrimitiveRoot
-        hζ hn (fun y ↦ ?_) x
+    suffices h' : ∀ y : k, W.valuation ((algebraMap k E (b i) • B'.dualDerivation i)
+        (algebraMap k E y)) ≤ W.valuation (algebraMap k E y) by
+      simpa only [smul_apply, smul_eq_mul, Function.comp_apply] using
+        Derivation.valuation_apply_le_of_isPrimitiveRoot _ hζ hn h' x
+    intro y
     rw [smul_apply, ← IsScalarTower.toAlgHom_apply A k E y,
       Module.Basis.dualDerivation_apply_algHom hB]
     simp only [IsScalarTower.toAlgHom_apply, smul_eq_mul]

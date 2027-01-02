@@ -95,7 +95,8 @@ theorem repr_dlog_transfer [LinearOrder ι]
   refine (algebraMap k M).injective ?_
   rw [normalClosure.algebraMap_trace_eq_sum, ← IsScalarTower.toAlgHom_apply A, ← hrepr hB'',
     IsScalarTower.coe_toAlgHom, hres]
-  exact Finset.sum_congr rfl fun σ _ ↦ hrepr (hσ σ) y
+  exact Finset.sum_congr rfl fun σ _ ↦ by
+    simpa only [AlgHom.coe_restrictScalars, AlgHom.restrictScalars_apply] using hrepr (hσ σ) y
 
 end Coordinates
 
