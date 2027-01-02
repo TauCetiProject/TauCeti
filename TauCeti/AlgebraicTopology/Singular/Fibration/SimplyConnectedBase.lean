@@ -161,8 +161,8 @@ private theorem isIso_singularHomologyMap_preimageMap_skeletonLT_two (hf : f ≫
     have hST := skeletonLT_mono (C := (univ : Set B)) (le_top : ((q + 2 : ℕ) : ℕ∞) + 1 ≤ ⊤)
     have hz (m : ℕ) (hm : m ≤ q + 2) : IsIso (TopPair.singularHomologyMap
         (TopCat.Hom.preimagePairMap f hf hST) M m) :=
-      (isZero_singularHomology_preimage_skeletonLT hp R le_top (by lia)).isIso
-        (isZero_singularHomology_preimage_skeletonLT hp' R le_top (by lia)) _
+      (isZero_singularHomology_preimage_skeletonLT hp M le_top (by lia)).isIso
+        (isZero_singularHomology_preimage_skeletonLT hp' M le_top (by lia)) _
     have htop : (skeletonLT (univ : Set B) ⊤ : Set B) = univ := skeletonLT_top
     have h₁ := (prop_singularHomologyMap_preimageMap_iff M hf q (.isomorphisms _) htop).2 hq
     have h₂ := (prop_singularHomologyMap_preimageMap_iff M hf (q + 1) (.epimorphisms _) htop).2 hq'

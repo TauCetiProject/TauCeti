@@ -42,6 +42,8 @@ balls onto the open cells (`TauCeti.iUnionOpenCellHomeomorph`).
 * `TauCeti.TopCat.preimageSkeletonPair`: the pair `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`, which is the pair of
   consecutive stages of the filtration by `TauCeti.preimageSkeleton`
   (`TauCeti.TopCat.ofInclusion_preimageSkeleton_eq_preimageSkeletonPair`).
+* `TauCeti.TopCat.isZero_singularHomology_preimageSkeletonPair_of_lt`: for a Serre fibration, this
+  pair has no homology in degrees below `n`.
 * `TauCeti.TopCat.preimageSkeletonTriple`: the triple `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`, whose
   connecting morphism is the first differential, and
   `TauCeti.TopCat.preimageSkeletonTripleProj`, `TauCeti.TopCat.preimageSkeletonPairProj`: the
@@ -109,6 +111,17 @@ lemma ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (k : ℕ) (b : ℤ) (
       preimageSkeletonPair p C k :=
   TopPair.ofInclusion_congr _ _ (preimageSkeleton_eq_preimage_skeletonLT p k b hb)
     (preimageSkeleton_add_one_eq_preimage_skeletonLT p k b hb)
+
+/-- For a Serre fibration `p`, the pair `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` of consecutive preimages of skeleta
+has no homology in degrees below `n`. -/
+theorem isZero_singularHomology_preimageSkeletonPair_of_lt (hp : serreFibrations p)
+    {R : Type*} [Ring R] (M : ModuleCat.{u} R)
+    {i n : ℕ} (hi : i < n) :
+    IsZero ((preimageSkeletonPair p C n).singularHomology M i) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hi)
+  exact (TopPair.isZero_singularHomology_ofInclusion_congr _ _ _ rfl (by rw [Nat.cast_succ m]) i).1
+    (isZero_singularHomology_preimage_skeletonLT hp M (C := C) (i := m)
+      (k := ((m + 1 + 1 : ℕ) : ℕ∞)) (by exact_mod_cast (m + 1).le_succ) (Nat.lt_succ_iff.1 hi))
 
 variable (p C) in
 /-- The triple `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` of three consecutive preimages of skeleta. Its

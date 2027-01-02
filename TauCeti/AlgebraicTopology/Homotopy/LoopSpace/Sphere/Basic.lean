@@ -136,7 +136,7 @@ private lemma isZero_reducedSingularHomology_loopSpace {k : ℕ} (hk : k < m) :
     IsZero ((reducedSingularHomologyFunctor (ModuleCat.of R R) k).obj
       (_root_.TopCat.of (Ω (sphere (0 : E) 1) x))) :=
   (TopCat.isZero_reducedSingularHomology_sphereFibration_of_lt card_ulift_fin
-      (serreFibrations_pathProj hE x) R (by omega)).of_iso
+      (serreFibrations_pathProj hE x) (ModuleCat.of R R) (by omega)).of_iso
     ((pathProjFiberHomotopyEquiv hE x
       (spherePolePoint card_ulift_fin)).reducedSingularHomologyIso _ k).symm
 

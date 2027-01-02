@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Skeleton
-public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Cubical.Skeleton
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
@@ -141,22 +140,21 @@ theorem exists_add_differential_sub_mem_pathFromChainSkeleton {n : ℕ}
         val_cellPullbackHomeomorph, mem_ofPred_eq])
     hx hy hxy
 
-variable (b C R) in
+variable (b C) in
 /-- **The relative homology of the pullback over the cells vanishes below their dimension.** Let
 `P` be the pullback of the based path fibration `P_b B → B` along the characteristic maps of the
 `n`-cells and `∂P` its part over the boundary spheres. Then `H_p(P, ∂P; R) = 0` for `p < n`: the
 projection to `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` is an isomorphism on relative homology, and the skeletal
 filtration of a Serre fibration has no relative homology below the cell dimension
-(`TauCeti.TopCat.isZero_singularHomology_preimageSkeleton_succ`). -/
-theorem isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap {n p : ℕ} (hp : p < n) :
+(`TauCeti.TopCat.isZero_singularHomology_preimageSkeletonPair_of_lt`). -/
+theorem isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap (R : Type u) [Ring R]
+    {n p : ℕ} (hp : p < n) :
     IsZero (((TopPair.ofSubset (X := _root_.TopCat.of (MoorePathPullback (sigmaCellMap C n) b))
       (MoorePathPullback.proj (sigmaCellMap C n) b ⁻¹' {q | ‖(q.2 : Fin n → ℝ)‖ = 1})
         ).cubicalChainComplex R).homology p) := by
   have hser := pathFromEndpoint_mem_serreFibrations (B := B) (b := b)
-  have h₁ := TopCat.isZero_singularHomology_preimageSkeleton_succ hser R (C := C)
-    ((n : ℤ) - 1) p (by omega)
-  rw [TopCat.ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C)
-    (p := pathFromEndpoint B b) n ((n : ℤ) - 1) rfl] at h₁
+  have h₁ := TopCat.isZero_singularHomology_preimageSkeletonPair_of_lt hser
+    (ModuleCat.of R R) (C := C) hp
   have h₂ : IsZero (((TopCat.preimageSkeletonPair (pathFromEndpoint B b) C n).cubicalChainComplex
       R).homology p) :=
     h₁.of_iso (TopPair.singularCubicalHomologyIso R _ p).symm

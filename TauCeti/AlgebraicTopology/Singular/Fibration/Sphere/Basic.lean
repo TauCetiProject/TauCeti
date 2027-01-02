@@ -23,7 +23,7 @@ top cell, shifted by `n`:
 
 `Hq+n(E, F; R) ≅ Hq(p⁻¹(x₁); R)` (`TauCeti.TopCat.sphereFibrationSingularHomologyIso`),
 
-and `Hₘ(E, F; R) = 0` for `m < n`
+and `Hₘ(E, F; M) = 0` for `m < n`
 (`TauCeti.TopCat.isZero_singularHomology_sphereFibration_of_lt`). Together with the long exact
 sequence of the pair `(E, F)` these are the terms of the Wang sequence
 `⋯ ⟶ Hₖ(F) ⟶ Hₖ(E) ⟶ Hₖ₋ₙ(p⁻¹(x₁)) ⟶ Hₖ₋₁(F) ⟶ ⋯` of a fibration over a sphere. One consequence
@@ -36,8 +36,8 @@ the loop space of the sphere.
 
 These are the first-page computations of the skeletal filtration of a Serre fibration
 (`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma` and
-`TauCeti.TopCat.isZero_singularHomology_preimage_skeletonLT`), applied to the CW structure of the
-sphere, read on the sphere itself rather than on the ambient Euclidean space
+`TauCeti.TopCat.isZero_singularHomology_preimageSkeletonPair_of_lt`), applied to the CW structure
+of the sphere, read on the sphere itself rather than on the ambient Euclidean space
 (`TauCeti.toRelativeCWComplex` and its classical round trip).
 
 ## Main definitions
@@ -58,7 +58,7 @@ sphere, read on the sphere itself rather than on the ambient Euclidean space
 ## Main results
 
 * `TauCeti.TopCat.sphereFibrationSingularHomologyIso`: `Hq+n(E, F; R) ≅ Hq(p⁻¹(x₁); R)`.
-* `TauCeti.TopCat.isZero_singularHomology_sphereFibration_of_lt`: `Hₘ(E, F; R) = 0` for `m < n`.
+* `TauCeti.TopCat.isZero_singularHomology_sphereFibration_of_lt`: `Hₘ(E, F; M) = 0` for `m < n`.
 * `TauCeti.TopCat.singularHomologySphereFibrationIsoOfIsZero`: `Hq+n(E; R) ≅ Hq(p⁻¹(x₁); R)` when
   `Hq+n(F; R)` and `Hq+n-1(F; R)` vanish.
 * `TauCeti.TopCat.reducedSingularHomologySphereFibrationIso`,
@@ -306,16 +306,15 @@ def sphereFibrationSingularHomologyIso (hn : 1 ≤ n) (q : ℕ) :
 
 /-- **The relative homology of a fibration over a sphere modulo the fibre over the pole vanishes
 below the dimension of the sphere.** For a Serre fibration `p : E ⟶ Sⁿ` with fibre `F` over the
-pole, `Hₘ(E, F; R) = 0` for `m < n`. -/
-theorem isZero_singularHomology_sphereFibration_of_lt {m : ℕ} (hm : m < n) :
+pole, `Hₘ(E, F; M) = 0` for `m < n`. -/
+theorem isZero_singularHomology_sphereFibration_of_lt {R : Type*} [Ring R]
+    (M : ModuleCat.{u} R) {m : ℕ} (hm : m < n) :
     IsZero ((TopPair.ofSubset (p ⁻¹' {spherePolePoint h})).singularHomology
-      (ModuleCat.of R R) m) := by
+      M m) := by
   let _ := sphereRelCWComplex h
-  obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by omega⟩
-  refine (isZero_singularHomology_preimage_skeletonLT (C := univ) hp R
-    (k := ((i + 1 + 1 : ℕ) : ℕ∞)) (by norm_cast; omega) (by omega : m ≤ i)).of_iso ?_
-  -- `(i : ℕ∞) + 1` and `((i + 1 : ℕ) : ℕ∞)` are defeq, so the pair is `preimageSkeletonPair p _ n`.
-  exact (TopPair.singularHomologyMapIso (ModuleCat.of R R)
+  refine (isZero_singularHomology_preimageSkeletonPair_of_lt (C := univ) hp
+    M hm).of_iso ?_
+  exact (TopPair.singularHomologyMapIso M
     (spherePreimageSkeletonPairIso h (by omega)) m).symm
 
 /-- **`Hq+n(E) ≅ Hq(p⁻¹(x₁))` when the fibre has no homology in degrees `q + n` and
@@ -349,15 +348,16 @@ variable [ContractibleSpace E]
 
 /-- **The reduced homology of the fibre of a fibration over a sphere with contractible total
 space.** For a Serre fibration `p : E ⟶ Sⁿ` with contractible total space, the fibre `F` over the
-pole has no reduced homology below degree `n - 1`: `H~ₖ(F; R) = 0` for `k + 1 < n`. -/
-theorem isZero_reducedSingularHomology_sphereFibration_of_lt {k : ℕ} (hk : k + 1 < n) :
-    IsZero ((reducedSingularHomologyFunctor (ModuleCat.of R R) k).obj
+pole has no reduced homology below degree `n - 1`: `H~ₖ(F; M) = 0` for `k + 1 < n`. -/
+theorem isZero_reducedSingularHomology_sphereFibration_of_lt {R : Type*} [Ring R]
+    (M : ModuleCat.{u} R) {k : ℕ} (hk : k + 1 < n) :
+    IsZero ((reducedSingularHomologyFunctor M k).obj
       (_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E))) :=
   -- The ambient space of the pair `(E, F)` is `E`.
   have : ContractibleSpace (TopPair.ofSubset (p ⁻¹' {spherePolePoint h})).fst := ‹_›
-  (isZero_singularHomology_sphereFibration_of_lt h hp R hk).of_iso
+  (isZero_singularHomology_sphereFibration_of_lt h hp M hk).of_iso
     (asIso ((TopPair.ofSubset (p ⁻¹' {spherePolePoint h})).reducedSingularHomologyδ
-      (ModuleCat.of R R) k)).symm
+      M k)).symm
 
 end Contractible
 
