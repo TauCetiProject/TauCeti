@@ -112,6 +112,10 @@ private theorem exists_primeWeilPoint_characterValue_pow_ne_one
   have hT := torusCommHopfAlgProperty.of_baseChange ℚ L H hL
   have : Coalgebra.IsCocomm ℚ H.obj := hT.isCocomm ℚ H
   have : IsMulTorsionFree (CharacterGroup ℚ L H.obj) := hL.isMulTorsionFree_groupLike
+  -- Instance search finds the additive monoid through Additive.addCommMonoid, but the ℤ-module
+  -- instance AddCommGroup.toIntModule is over the monoid projected from AddCommGroup. The two
+  -- monoids are definitionally equal, but unification does not recover the group from the first,
+  -- so without this choice Module ℤ is not found when stating the dual separation lemma.
   let _ : AddCommMonoid (Additive (CharacterGroup ℚ L H.obj)) :=
     (inferInstance : AddCommGroup (Additive (CharacterGroup ℚ L H.obj))).toAddCommMonoid
   have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup ℚ L H.obj))
