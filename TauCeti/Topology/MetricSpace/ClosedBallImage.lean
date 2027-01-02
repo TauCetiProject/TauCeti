@@ -7,17 +7,19 @@ module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Constructions.ClippedProjection
+public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # The images of closed balls under a family of maps
 
-For a jointly continuous family `f p` of maps from a proper pseudometric space to a Hausdorff
-space, the set of pairs `(p, y)` with `y` in the image under `f p` of a closed ball, whose radius
-depends continuously on `p`, is closed.
+Let `f p` be a family of maps from a proper pseudometric space to a Hausdorff space, and let the
+radius `b p` be an upper semicontinuous function of `p`. If `f` is jointly continuous on the pairs
+`(p, z)` with `z` in the closed ball of radius `b p`, then the set of pairs `(p, y)` with `y` in the
+image of that ball under `f p` is closed.
 
 ## Main results
 
-* `TauCeti.isClosed_setOf_mem_image_closedBall`: the statement above.
+* `ContinuousOn.isClosed_setOf_mem_image_closedBall`: the statement above.
 
 ## References
 
@@ -31,17 +33,23 @@ public section
 
 open Set Metric
 
-namespace TauCeti
-
-/-- Let `f : P → E → F` be jointly continuous, from a proper pseudometric space `E` to a Hausdorff
-space `F`, and let the radius `b p` depend continuously on `p`. Then the set of pairs `(p, y)` with
-`y` in the image of the closed ball of radius `b p` about `x` under `f p` is closed. -/
-theorem isClosed_setOf_mem_image_closedBall {P E F : Type*} [TopologicalSpace P]
-    [PseudoMetricSpace E] [ProperSpace E] [TopologicalSpace F] [T2Space F] {f : P → E → F}
-    (hf : Continuous fun w : P × E => f w.1 w.2) (x : E) {b : P → ℝ} (hb : Continuous b) :
+/-- Let `E` be a proper pseudometric space, `F` a Hausdorff space and `b` an upper semicontinuous
+radius. If `f : P → E → F` is jointly continuous where `dist z x ≤ b p`, then the set of pairs
+`(p, y)` with `y` in the image under `f p` of the closed ball of radius `b p` about `x` is
+closed. -/
+theorem ContinuousOn.isClosed_setOf_mem_image_closedBall {P E F : Type*} [TopologicalSpace P]
+    [PseudoMetricSpace E] [ProperSpace E] [TopologicalSpace F] [T2Space F] {f : P → E → F} {x : E}
+    {b : P → ℝ} (hf : ContinuousOn (fun w : P × E => f w.1 w.2) {w | dist w.2 x ≤ b w.1})
+    (hb : UpperSemicontinuous b) :
     IsClosed {w : P × F | w.2 ∈ f w.1 '' closedBall x (b w.1)} := by
+  let H : Set ((P × F) × E) := {w | dist w.2 x ≤ b w.1.1}
+  have hH : IsClosed H := (upperSemicontinuous_iff_isClosed_hypograph.mp hb).preimage
+    ((continuous_fst.comp continuous_fst).prodMk (continuous_snd.dist continuous_const))
+  have hg : ContinuousOn (fun w : (P × F) × E => (f w.1.1 w.2, w.1.2)) H :=
+    (hf.comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd).continuousOn
+      fun _ hw => hw).prodMk (continuous_snd.comp continuous_fst).continuousOn
   have heq : {w : P × F | w.2 ∈ f w.1 '' closedBall x (b w.1)} =
-      Prod.fst '' {w : (P × F) × E | dist w.2 x ≤ b w.1.1 ∧ f w.1.1 w.2 = w.1.2} := by
+      Prod.fst '' (H ∩ (fun w : (P × F) × E => (f w.1.1 w.2, w.1.2)) ⁻¹' diagonal F) := by
     ext ⟨p, y⟩
     constructor
     · rintro ⟨z, hz, hzy⟩
@@ -49,15 +57,8 @@ theorem isClosed_setOf_mem_image_closedBall {P E F : Type*} [TopologicalSpace P]
     · rintro ⟨⟨w, z⟩, ⟨hz, hzy⟩, rfl⟩
       exact ⟨z, mem_closedBall.mpr hz, hzy⟩
   rw [heq]
-  have hbc : Continuous fun w : (P × F) × E => b w.1.1 :=
-    hb.comp (continuous_fst.comp continuous_fst)
   refine IsClosed.isClosed_image_fst_of_locally_subset_isCompact
-    ((isClosed_le (continuous_snd.dist continuous_const) hbc).inter (isClosed_eq
-      (hf.comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd))
-      (continuous_snd.comp continuous_fst))) fun q => ?_
-  exact ⟨{w : P × F | b w.1 < b q.1 + 1},
-    (isOpen_lt (hb.comp continuous_fst) continuous_const).mem_nhds (lt_add_one _),
-    closedBall x (b q.1 + 1), isCompact_closedBall _ _,
+    (hg.preimage_isClosed_of_isClosed hH isClosed_diagonal) fun q => ?_
+  refine ⟨{w : P × F | b w.1 < b q.1 + 1}, ?_, closedBall x (b q.1 + 1), isCompact_closedBall _ _,
     fun w hw hwq => mem_closedBall.mpr (hw.1.trans (le_of_lt hwq))⟩
-
-end TauCeti
+  exact ((hb.isOpen_preimage _).preimage continuous_fst).mem_nhds (lt_add_one (b q.1))

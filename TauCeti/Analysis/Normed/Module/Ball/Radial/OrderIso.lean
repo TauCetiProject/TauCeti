@@ -69,8 +69,9 @@ theorem radialHomeomorph_apply (hφ : φ 0 = 0) (x : E) :
 
 @[simp]
 theorem norm_radialHomeomorph (hφ : φ 0 = 0) (x : E) :
-    ‖radialHomeomorph (E := E) φ hφ x‖ = φ ‖x‖ :=
-  TauCeti.norm_radialMap hφ (hφ ▸ φ.monotone (norm_nonneg x))
+    ‖radialHomeomorph (E := E) φ hφ x‖ = φ ‖x‖ := by
+  rw [radialHomeomorph_apply, ← TauCeti.radialMap_def]
+  exact TauCeti.norm_radialMap hφ (hφ ▸ φ.monotone (norm_nonneg x))
 
 @[simp]
 theorem radialHomeomorph_symm (hφ : φ 0 = 0) :
@@ -80,8 +81,9 @@ theorem radialHomeomorph_symm (hφ : φ 0 = 0) :
 
 /-- The radial homeomorphism fixes every vector whose norm `φ` fixes. -/
 theorem radialHomeomorph_eq_self (hφ : φ 0 = 0) {x : E} (hx : φ ‖x‖ = ‖x‖) :
-    radialHomeomorph φ hφ x = x :=
-  TauCeti.radialMap_eq_self hx
+    radialHomeomorph φ hφ x = x := by
+  rw [radialHomeomorph_apply, ← TauCeti.radialMap_def]
+  exact TauCeti.radialMap_eq_self hx
 
 end OrderIso
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Ball.Radial.Profile
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Rescaling
 public import TauCeti.Topology.Kister.Family
 import TauCeti.Topology.Homeomorph.Extend
+import TauCeti.Data.Set.Function
 
 /-!
 # Conjugating radial maps by self-embeddings
@@ -22,9 +23,10 @@ while fixing everything outside a larger one.
 
 ## Main definitions
 
-* `TauCeti.Kister.EmbeddingFamily.conj`: the conjugate of a radial map, extended by the identity.
-* `TauCeti.Kister.EmbeddingFamily.profileHomeomorph`: the conjugate of the piecewise linear radial
-  homeomorphism.
+* `TauCeti.Kister.ZeroFixingInjectionFamily.conj`: the conjugate of a radial map, extended by the
+  identity.
+* `TauCeti.Kister.ZeroFixingInjectionFamily.profileHomeomorph`: the conjugate of the piecewise
+  linear radial homeomorphism.
 
 ## References
 
@@ -40,10 +42,10 @@ noncomputable section
 
 open Set Topology Filter Metric Function
 
-namespace TauCeti.Kister.EmbeddingFamily
+namespace TauCeti.Kister.ZeroFixingInjectionFamily
 
 variable {E P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace P]
-  (e : EmbeddingFamily E P)
+  (e : ZeroFixingInjectionFamily E P)
 
 /-- Conjugation of the radial map with profile `f` by the member `e p`, extended by the identity
 outside the range of `e p`. -/
@@ -58,17 +60,16 @@ theorem conj_apply (p : P) (f : ℝ → ℝ) (x : E) : e.conj p f (e p x) = e p 
 theorem conj_apply_zero (p : P) (f : ℝ → ℝ) : e.conj p f 0 = 0 := by
   simpa using e.conj_apply p f 0
 
-/-- Conjugating the radial map with the identity profile gives the identity. -/
+/-- Outside the range of `e p` the conjugate is the identity. -/
 @[simp]
-theorem conj_id (p : P) : e.conj p id = id := by
-  funext y
-  by_cases h : y ∈ range (e p)
-  · obtain ⟨x, rfl⟩ := h
-    rw [conj_apply, radialMap_id, id_eq, id_eq]
-  · rw [conj, Function.extend_apply' _ _ _ h]
-
 theorem conj_of_notMem {p : P} (f : ℝ → ℝ) {y : E} (hy : y ∉ range (e p)) : e.conj p f y = y :=
   Function.extend_apply' _ _ _ hy
+
+/-- Conjugating the radial map with the identity profile gives the identity. -/
+@[simp]
+theorem conj_id (p : P) : e.conj p id = id :=
+  Function.eq_of_comp_eq_of_eqOn_compl (e p) (funext fun x => by simp) fun _ hy =>
+    e.conj_of_notMem id hy
 
 theorem conj_of_notMem_image_ball {p : P} {f : ℝ → ℝ} {B : ℝ} (hB : ∀ s, B ≤ s → f s = s)
     {y : E} (hy : y ∉ e p '' ball 0 B) : e.conj p f y = y := by
@@ -79,11 +80,10 @@ theorem conj_of_notMem_image_ball {p : P} {f : ℝ → ℝ} {B : ℝ} (hB : ∀ 
   · exact e.conj_of_notMem f h
 
 theorem conj_conj {p : P} {f f' : ℝ → ℝ} (hf' : ∀ s, 0 < s → 0 < f' s)
-    (hinv : ∀ s, 0 < s → f (f' s) = s) (y : E) : e.conj p f (e.conj p f' y) = y := by
-  by_cases h : y ∈ range (e p)
-  · obtain ⟨x, rfl⟩ := h
-    rw [e.conj_apply, e.conj_apply, radialMap_radialMap hf' hinv]
-  · rw [e.conj_of_notMem f' h, e.conj_of_notMem f h]
+    (hinv : ∀ s, 0 < s → f (f' s) = s) (y : E) : e.conj p f (e.conj p f' y) = y :=
+  congrFun (Function.eq_of_comp_eq_of_eqOn_compl (g₁ := e.conj p f ∘ e.conj p f') (g₂ := id) (e p)
+    (funext fun x => by simp [radialMap_radialMap hf' hinv]) fun z hz => by
+    rw [Function.comp_apply, e.conj_of_notMem f' hz, e.conj_of_notMem f hz, id_eq]) y
 
 variable [FiniteDimensional ℝ E]
 
@@ -94,21 +94,15 @@ theorem continuous_conj {Q : Type*} [TopologicalSpace Q] {g : Q → P} (hg : Con
     {ρ : Q → ℝ → ℝ} (hρ : ContinuousOn (fun w : Q × ℝ => ρ w.1 w.2) {w | 0 ≤ w.2})
     (h0 : ∀ q, ρ q 0 = 0) {B : Q → ℝ} (hB : Continuous B) (hid : ∀ q s, B q ≤ s → ρ q s = s)
     {y : Q → E} (hy : Continuous y) : Continuous fun q => e.conj (g q) (ρ q) (y q) := by
-  let e' : EmbeddingFamily E Q :=
+  let e' : ZeroFixingInjectionFamily E Q :=
     ⟨fun q => e (g q), e.continuous_uncurry.comp
       ((hg.comp continuous_fst).prodMk continuous_snd), fun q => e.injective _,
       fun q => e.map_zero _⟩
   -- the family as one open embedding `j` of `Q × E`, and the radial maps as a self-map `G`
   let j : Q × E → Q × E := fun w => (w.1, e (g w.1) w.2)
-  have hj : IsOpenEmbedding j := by
-    refine .of_continuous_injective_isOpenMap
-      (continuous_fst.prodMk e'.continuous_uncurry) (fun w v h => ?_)
-      fun s hs => e'.isOpen_image_fst_prodMk_uncurry hs
-    obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
-    refine Prod.ext h₁ (e.injective (g w.1) (h₂.trans ?_))
-    rw [h₁]
+  have hj : IsOpenEmbedding j := e'.isOpenEmbedding_prodMk
   let V : Set (Q × E) := {w | w.2 ∈ e (g w.1) '' closedBall 0 (B w.1)}ᶜ
-  have hV : IsOpen V := (e'.isClosed_image_closedBall hB).isOpen_compl
+  have hV : IsOpen V := (e'.isClosed_setOf_mem_image_closedBall hB.upperSemicontinuous).isOpen_compl
   have hjV : (range j)ᶜ ⊆ V := fun w hw ⟨x, _, hx⟩ => hw ⟨(w.1, x), Prod.ext rfl hx⟩
   have hρn : Continuous fun z : Unit × (Q × E) => ρ z.2.1 ‖z.2.2‖ :=
     hρ.comp_continuous ((continuous_fst.comp continuous_snd).prodMk
@@ -121,14 +115,14 @@ theorem continuous_conj {Q : Type*} [TopologicalSpace Q] {g : Q → P} (hg : Con
     by_contra! h
     exact hw ⟨w.2, mem_closedBall_zero_iff.mpr h.le, rfl⟩
   obtain ⟨Φ, hΦ, hfix⟩ := hj.exists_continuousMap_extend_id hV hjV G hG
-  have heq : (fun q => e.conj (g q) (ρ q) (y q)) = fun q => (Φ ((), (q, y q))).2 := by
-    funext q
-    by_cases h : y q ∈ range (e (g q))
-    · obtain ⟨x, hx⟩ := h
-      rw [← hx, e.conj_apply]
-      exact (congrArg Prod.snd (hΦ () (q, x))).symm
-    · rw [e.conj_of_notMem _ h]
-      exact (congrArg Prod.snd (hfix () (q, y q) fun ⟨x, _, hx⟩ => h ⟨x, hx⟩)).symm
+  -- compare the total maps, on the range of `j` and on its complement
+  have htot : (fun w : Q × E => Φ ((), w)) = fun w => (w.1, e.conj (g w.1) (ρ w.1) w.2) := by
+    refine Function.eq_of_comp_eq_of_eqOn_compl j (funext fun w => ?_) fun w hw => ?_
+    · exact (hΦ () w).trans (Prod.ext rfl (e.conj_apply (g w.1) (ρ w.1) w.2).symm)
+    · refine (hfix () w (hjV hw)).trans (Prod.ext rfl ?_)
+      exact (e.conj_of_notMem _ fun ⟨x, hx⟩ => hw ⟨(w.1, x), Prod.ext rfl hx⟩).symm
+  have heq : (fun q => e.conj (g q) (ρ q) (y q)) = fun q => (Φ ((), (q, y q))).2 :=
+    funext fun q => (congrArg Prod.snd (congrFun htot (q, y q))).symm
   rw [heq]
   exact continuous_snd.comp (Φ.continuous.comp
     (continuous_const.prodMk (continuous_id.prodMk hy)))
@@ -190,22 +184,22 @@ theorem continuous_profileHomeomorph_apply {Q : Type*} [TopologicalSpace Q] {g :
 variable {p : P} {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbd : b < d) (hac : a < c)
   (hcd : c < d)
 
-@[simp]
 theorem profileHomeomorph_symm :
     (e.profileHomeomorph p ha hab hbd hac hcd).symm =
       e.profileHomeomorph p ha hac hcd hab hbd :=
   (rfl)
 
-/-- The profile homeomorphisms with the radii `b` and `c` exchanged cancel. -/
+/-- Outside the image under `e p` of the open ball of radius `d`, the profile homeomorphism is the
+identity. -/
 @[simp]
-theorem profileHomeomorph_profileHomeomorph (y : E) :
-    e.profileHomeomorph p ha hac hcd hab hbd (e.profileHomeomorph p ha hab hbd hac hcd y) = y := by
-  rw [← profileHomeomorph_symm, Homeomorph.symm_apply_apply]
-
 theorem profileHomeomorph_apply_of_notMem {y : E} (hy : y ∉ e p '' ball 0 d) :
-    e.profileHomeomorph p ha hab hbd hac hcd y = y :=
-  e.conj_of_notMem_image_ball (fun _ hs => radialProfile_of_ge hbd.le hs) hy
+    e.profileHomeomorph p ha hab hbd hac hcd y = y := by
+  rw [profileHomeomorph_apply]
+  exact e.conj_of_notMem_image_ball (fun _ hs => radialProfile_of_ge hbd.le hs) hy
 
+/-- On the image under `e p` of the closed ball of radius `a`, the profile homeomorphism is the
+identity. -/
+@[simp]
 theorem profileHomeomorph_apply_of_mem {y : E} (hy : y ∈ e p '' closedBall 0 a) :
     e.profileHomeomorph p ha hab hbd hac hcd y = y := by
   obtain ⟨x, hx, rfl⟩ := hy
@@ -226,24 +220,22 @@ theorem mapsTo_profileHomeomorph :
   rw [norm_radialMap h0 hnn]
   exact radialProfile_le_of_le hab.le hbd hac.le (mem_closedBall_zero_iff.mp hx)
 
-/-- `profileHomeomorph` maps the image of the ball of radius `b` onto that of radius `c`. -/
-theorem image_profileHomeomorph_closedBall :
+/-- `profileHomeomorph` maps the image under `e p` of the closed ball of radius `b` onto that of
+radius `c`. -/
+theorem image_profileHomeomorph_image_closedBall :
     e.profileHomeomorph p ha hab hbd hac hcd '' (e p '' closedBall 0 b) =
       e p '' closedBall 0 c := by
-  refine (e.mapsTo_profileHomeomorph ha hab hbd hac hcd).image_subset.antisymm fun y hy => ?_
-  refine ⟨(e.profileHomeomorph p ha hab hbd hac hcd).symm y, ?_, Homeomorph.apply_symm_apply _ _⟩
-  rw [profileHomeomorph_symm]
-  exact e.mapsTo_profileHomeomorph ha hac hcd hab hbd hy
+  refine (e.mapsTo_profileHomeomorph ha hab hbd hac hcd).image_subset.antisymm
+    (((e.profileHomeomorph p ha hab hbd hac hcd).toEquiv.symm_image_subset _ _).mp ?_)
+  exact (e.mapsTo_profileHomeomorph ha hac hcd hab hbd).image_subset
 
 @[simp]
 theorem profileHomeomorph_self (h : c = b) :
     e.profileHomeomorph p ha hab hbd hac hcd = Homeomorph.refl E := by
-  subst h
+  have hid : radialProfile a b c d = id := by
+    rw [h]
+    exact funext fun r => radialProfile_self _ _ _ _
   refine Homeomorph.ext fun y => ?_
-  rw [profileHomeomorph_apply, Homeomorph.refl_apply, id_eq]
-  by_cases hy : y ∈ range (e p)
-  · obtain ⟨x, rfl⟩ := hy
-    rw [e.conj_apply, radialMap_eq_self (radialProfile_self _ _ _ _)]
-  · exact e.conj_of_notMem _ hy
+  rw [profileHomeomorph_apply, hid, conj_id, Homeomorph.refl_apply]
 
-end TauCeti.Kister.EmbeddingFamily
+end TauCeti.Kister.ZeroFixingInjectionFamily

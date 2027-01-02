@@ -44,9 +44,9 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {k : E → F}
 
-/-- Let `k` be continuous on the closed ball of radius `a` and injective on the open ball. If the
-image of the closed ball contains `0`, it covers the closed ball whose radius is the inner radius of
-`k`. -/
+/-- Let `k` be a map between real normed spaces of the same finite dimension, continuous on the
+closed ball of radius `a` and injective on the open ball. If the image of the closed ball contains
+`0`, it covers the closed ball whose radius is the inner radius of `k`. -/
 theorem closedBall_innerRadius_subset (hEF : finrank ℝ E = finrank ℝ F) {a : ℝ}
     (hk : ContinuousOn k (closedBall 0 a)) (hi : InjOn k (ball 0 a))
     (h0 : (0 : F) ∈ k '' closedBall 0 a) :
@@ -72,9 +72,9 @@ theorem closedBall_innerRadius_subset (hEF : finrank ℝ E = finrank ℝ F) {a :
   rw [← closure_ball _ hm.ne']
   exact closure_minimal (hball.trans (image_mono ball_subset_closedBall)) hcl
 
-/-- For a continuous injection of the closed ball of radius `a` whose image contains `0`, on a
-nontrivial space, the inner radius is the radius of the largest centred closed ball inside the
-image. -/
+/-- For a continuous injection of the closed ball of radius `a` whose image contains `0`, between
+real normed spaces of the same finite dimension, the source nontrivial, the inner radius is the
+radius of the largest centred closed ball inside the image. -/
 theorem closedBall_subset_image_iff_le_innerRadius [Nontrivial E]
     (hEF : finrank ℝ E = finrank ℝ F) {a r : ℝ}
     (hk : ContinuousOn k (closedBall 0 a)) (hi : InjOn k (closedBall 0 a))
@@ -84,13 +84,11 @@ theorem closedBall_subset_image_iff_le_innerRadius [Nontrivial E]
   have ha : 0 ≤ a := by
     obtain ⟨z, hz, -⟩ := h0
     exact (norm_nonneg z).trans (mem_closedBall_zero_iff.mp hz)
-  rcases lt_or_ge r 0 with hr | _
-  · exact ⟨fun _ => hr.le.trans (innerRadius_nonneg _ _),
-      fun _ => by rw [closedBall_eq_empty.mpr hr]; exact empty_subset _⟩
   refine ⟨fun h => ?_, fun h => (closedBall_subset_closedBall h).trans
     (closedBall_innerRadius_subset hEF hk (hi.mono ball_subset_closedBall) h0)⟩
   by_contra! hlt
-  obtain ⟨x, hx, hkx⟩ := exists_innerRadius_eq ha (hk.mono sphere_subset_closedBall)
+  obtain ⟨x, hx, hkx⟩ := exists_innerRadius_eq ha
+    ((isCompact_sphere _ _).image_of_continuousOn (hk.mono sphere_subset_closedBall))
   have hxa : x ∈ closedBall (0 : E) a := mem_closedBall_zero_iff.mpr hx.le
   let e := (isCompact_closedBall (0 : E) a).imageHomeomorph hk hi
   have hint : (e ⟨x, hxa⟩ : F) ∈ interior (k '' closedBall 0 a) := by
@@ -101,9 +99,10 @@ theorem closedBall_subset_image_iff_le_innerRadius [Nontrivial E]
     mem_ball_zero_iff] at hint
   exact hint.ne hx
 
-/-- On a nontrivial space, the inner radius increases strictly from radius `a` to a larger
-radius `b`, for a map continuous and injective on the closed ball of radius `b` whose image of the
-closed ball of radius `a` contains `0`. -/
+/-- For a map between real normed spaces of the same finite dimension, the source nontrivial, the
+inner radius increases strictly from radius `a` to a larger radius `b`, if the map is continuous and
+injective on the closed ball of radius `b` and its image of the closed ball of radius `a` contains
+`0`. -/
 theorem innerRadius_lt_of_lt [Nontrivial E] (hEF : finrank ℝ E = finrank ℝ F) {a b : ℝ}
     (hab : a < b) (hk : ContinuousOn k (closedBall 0 b))
     (hi : InjOn k (closedBall 0 b)) (h0 : (0 : F) ∈ k '' closedBall 0 a) :

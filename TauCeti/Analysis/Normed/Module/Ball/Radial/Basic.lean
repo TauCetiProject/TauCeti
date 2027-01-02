@@ -34,7 +34,7 @@ open scoped Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {b : ℝ → ℝ} {x : E}
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {b : ℝ → ℝ} {x : E}
 
 /-- The radial rescaling `x ↦ b ‖x‖ • x` of a real normed space with radial profile
 `b : ℝ → ℝ`. Only the values of `b` on `[0, ∞)` matter. -/
@@ -93,7 +93,8 @@ theorem mapsTo_radialRescale_closedBall (h : ∀ r, 0 ≤ r → |b r| ≤ 1) (R 
 /-- A radial rescaling whose profile vanishes at a positive radius `δ` is not injective on a
 nontrivial space, whatever the sign of its Jacobian: it sends the sphere of radius `δ` and the
 origin to the origin. -/
-theorem not_injective_radialRescale [Nontrivial E] {δ : ℝ} (hδ : 0 < δ) (h : b δ = 0) :
+theorem not_injective_radialRescale {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Nontrivial E] {δ : ℝ} (hδ : 0 < δ) (h : b δ = 0) :
     ¬Function.Injective (radialRescale (E := E) b) := by
   obtain ⟨v, hv⟩ := exists_norm_eq E hδ.le
   have hv0 : v ≠ 0 := norm_pos_iff.1 (hv ▸ hδ)
