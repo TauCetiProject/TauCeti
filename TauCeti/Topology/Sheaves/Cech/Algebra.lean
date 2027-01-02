@@ -241,20 +241,22 @@ theorem constCechPullbackGradedAlgHom_comp (g : Y ⟶ Z) :
 
 end TopCat.Hom
 
+open TopCat (locallyConstantGlobalSectionsAlgEquiv)
+
 namespace TauCeti.Topology.constCechAlgebra
 
 variable (X : TopCat.{u}) (R : Type u) [CommRing R]
 
 /-- Locally constant functions represent the degree-zero Čech classes. -/
 def zeroEquiv : LocallyConstant X R ≃ₗ[R] constCechCohomology X R 0 :=
-  (LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ X).symm).toLinearEquiv.trans
+  (locallyConstantGlobalSectionsAlgEquiv X R).toLinearEquiv.trans
     (cechCohomologyZeroIso (TopCat.locallyConstantModuleCatSheaf X R)).toLinearEquiv
 
 /-- The degree-zero identification sends a function to the class of its global section. -/
 theorem zeroEquiv_apply (a : LocallyConstant X R) :
     zeroEquiv X R a =
       (TauCeti.Topology.cechCohomologyZeroIso (TopCat.locallyConstantModuleCatSheaf X R)).hom.hom
-        (LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ X).symm a) := (rfl)
+        (locallyConstantGlobalSectionsAlgEquiv X R a) := (rfl)
 
 /-- The unit in degree zero is the class of the constant function one. -/
 @[simp]
@@ -280,29 +282,27 @@ theorem zeroEquiv_mul (a b : LocallyConstant X R) :
 def ofLocallyConstant : LocallyConstant X R →ₐ[R] constCechAlgebra X R :=
   (cechAlgebra.ofSections (TopCat.locallyConstantAlgCatPresheaf X R)
     (TopCat.locallyConstantModuleCatSheaf X R).property).comp
-      (LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ X).symm).toAlgHom
+      (locallyConstantGlobalSectionsAlgEquiv X R).toAlgHom
 
 /-- A locally constant function enters the direct sum via its class in degree zero. -/
 @[simp]
 theorem ofLocallyConstant_apply (a : LocallyConstant X R) :
     ofLocallyConstant X R a = DirectSum.of _ 0 (zeroEquiv X R a) := by
-  rw [ofLocallyConstant, AlgHom.comp_apply, cechAlgebra.ofSections_apply, zeroEquiv_apply]
-  -- Sections over the top open are locally constant functions on Set.univ.
-  erw [AlgEquiv.toAlgHom_apply]
+  rw [ofLocallyConstant, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, cechAlgebra.ofSections_apply,
+    zeroEquiv_apply]
 
 /-- Distinct locally constant functions give distinct classes in the Čech algebra. -/
 theorem ofLocallyConstant_injective : Function.Injective (ofLocallyConstant X R) :=
   (cechAlgebra.ofSections_injective (TopCat.locallyConstantAlgCatPresheaf X R)
     (TopCat.locallyConstantModuleCatSheaf X R).property).comp
-      (LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ X).symm).injective
+      (locallyConstantGlobalSectionsAlgEquiv X R).injective
 
 /-- The image of the locally constant functions is exactly the degree-zero summand. -/
 theorem range_ofLocallyConstant :
     LinearMap.range (ofLocallyConstant X R).toLinearMap = grade X R 0 := by
   rw [ofLocallyConstant, AlgHom.comp_toLinearMap, LinearMap.range_comp_of_range_eq_top,
     cechAlgebra.range_ofSections]
-  exact LinearMap.range_eq_top.mpr (LocallyConstant.congrLeftₐ R
-    (Homeomorph.Set.univ X).symm).surjective
+  exact LinearMap.range_eq_top.mpr (locallyConstantGlobalSectionsAlgEquiv X R).surjective
 
 end TauCeti.Topology.constCechAlgebra
 
@@ -320,16 +320,11 @@ theorem constCechPullback_zeroEquiv (a : LocallyConstant Y R) :
     (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
       (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))
   refine (DFunLike.congr_fun (ModuleCat.hom_ext_iff.mp h)
-    (LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ Y).symm a)).trans ?_
+    (locallyConstantGlobalSectionsAlgEquiv Y R a)).trans ?_
   apply congrArg (TauCeti.Topology.cechCohomologyZeroIso
     (TopCat.locallyConstantModuleCatSheaf X R)).hom.hom
   rw [Functor.whiskerRight_app, AlgCat.forget₂_module_map]
   -- The underlying linear map acts on sections by the same function as the algebra map.
-  refine (f.locallyConstantAlgCatComap_app_apply R (Opposite.op ⊤) _).trans ?_
-  apply LocallyConstant.ext
-  intro x
-  -- Over the top open, the restriction sends x to ⟨f x, _⟩, so both sides evaluate a at f x.
-  erw [LocallyConstant.coe_comap_apply, LocallyConstant.congrLeftₐ_apply_apply R,
-    LocallyConstant.congrLeftₐ_apply_apply R, LocallyConstant.coe_comap_apply]
+  exact f.locallyConstantAlgCatComap_app_top R a
 
 end TopCat.Hom

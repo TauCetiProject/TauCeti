@@ -94,8 +94,7 @@ instance gAlgebra : DirectSum.GAlgebra R (fun i ↦ ↥(cechAlgebraComponent E h
   map_one := one_smul R _
   map_mul r s := by
     refine Eq.trans ?_ (smul_one_cup E hE F r (s • cechCohomologyOne E hE F)).symm
-    rw [← mul_smul]
-    rfl
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply, mul_smul]
   commutes r x := by
     refine (smul_one_cup E hE F r x.2).trans ?_
     refine Eq.trans ?_ (GradedMonoid.mk_mul_mk

@@ -92,6 +92,20 @@ abbrev locallyConstantModuleCatSheaf : X.Sheaf (ModuleCat.{u} R) :=
     CategoryTheory.Presheaf.isSheaf_comp_of_isSheaf _ _ (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
       (isSheaf_locallyConstantAlgCatPresheaf X R)⟩
 
+/-- Locally constant functions on the whole space as global sections of the coefficient algebra. -/
+def locallyConstantGlobalSectionsAlgEquiv :
+    LocallyConstant X R ≃ₐ[R] (locallyConstantAlgCatPresheaf X R).obj (Opposite.op ⊤) :=
+  -- The algebra at the top open has carrier LocallyConstant (Set.univ : Set X) R.
+  LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ X).symm
+
+/-- A global section evaluates at a point of the top open by forgetting the membership proof. -/
+@[simp]
+theorem locallyConstantGlobalSectionsAlgEquiv_apply_apply (a : LocallyConstant X R)
+    (x : (⊤ : Opens X)) :
+    DFunLike.coe (F := LocallyConstant (⊤ : Opens X) R)
+      (locallyConstantGlobalSectionsAlgEquiv X R a) x = a x :=
+  LocallyConstant.congrLeftₐ_apply_apply R (Homeomorph.Set.univ X).symm a x
+
 variable {X} {Y : TopCat.{u}} (f : X ⟶ Y)
 
 /-- Composition with a continuous map `f : X ⟶ Y`, as the morphism from the presheaf of `R`-algebras
@@ -110,6 +124,22 @@ theorem Hom.locallyConstantAlgCatComap_app_apply (U : (Opens Y)ᵒᵖ)
     (g : LocallyConstant U.unop R) :
     (f.locallyConstantAlgCatComap R).app U g = g.comap (f.hom.restrictPreimage U.unop) :=
   (rfl)
+
+-- Rewrite before pushforward_obj_obj simplifies the target of the component.
+/-- Pullback of global sections corresponds to precomposition on locally constant functions. -/
+@[simp↓]
+theorem Hom.locallyConstantAlgCatComap_app_top (a : LocallyConstant Y R) :
+    (f.locallyConstantAlgCatComap R).app (Opposite.op ⊤)
+        (locallyConstantGlobalSectionsAlgEquiv Y R a) =
+      locallyConstantGlobalSectionsAlgEquiv X R (a.comap f.hom) := by
+  refine (f.locallyConstantAlgCatComap_app_apply R (Opposite.op ⊤) _).trans ?_
+  apply LocallyConstant.ext (X := (⊤ : Opens X))
+  intro x
+  -- The preimage of the top open is top, and the restriction sends x to the point over f x.
+  refine (LocallyConstant.coe_comap_apply (f.hom.restrictPreimage (⊤ : Opens Y)) _ x).trans ?_
+  refine (locallyConstantGlobalSectionsAlgEquiv_apply_apply Y R a ⟨f x, by simp⟩).trans ?_
+  exact ((locallyConstantGlobalSectionsAlgEquiv_apply_apply X R (a.comap f.hom) x).trans
+    (LocallyConstant.coe_comap_apply f.hom a x)).symm
 
 /-- Composing with the identity is the canonical identification `𝟙_* R_X ≅ R_X`. -/
 theorem Hom.locallyConstantAlgCatComap_id :
