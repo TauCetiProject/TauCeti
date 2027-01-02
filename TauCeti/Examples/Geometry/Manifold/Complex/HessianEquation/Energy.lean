@@ -51,3 +51,21 @@ example (ht : 0 < t) :
 example :
     hessianEnergy κ κ (fun μ ↦ (∏ i, μ i) ^ (finrank ℂ E : ℝ)⁻¹) t 0 = 0 :=
   hessianEnergy_zero
+
+/-- Conversely, for a closed `κ` the normalization `c_t^n / V_t = 1 / V` forces `c_t = 1 + t` up
+to the `n`-th power: every normalized Monge–Ampère solution for the background `(1 + t) κ` with
+normalized density has `c_t^n = (1 + t)^n`. -/
+example [T2Space X] [CompactSpace X]
+    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) (hdκ : κ.IsClosed)
+    (hn : finrank ℂ E ≠ 0) (ht : 0 < t) {F φ : X → ℝ} {c : ℝ}
+    (hs : IsNormalizedSolution κ (degeneratingKahlerForm κ κ t).val {μ | ∀ i, 0 < μ i}
+      (fun μ ↦ (∏ i, μ i) ^ (finrank ℂ E : ℝ)⁻¹) F c φ)
+    (hF : IsNormalizedHessianDensity κ F) :
+    c ^ finrank ℂ E = (1 + t) ^ finrank ℂ E := by
+  have : NeZero (finrank ℂ E) := ⟨hn⟩
+  have : Nonempty X := hs.exists_eq_zero.nonempty
+  have hV : formPowIntegral κ 1 ≠ 0 := hκ.tames.formPowIntegral_one_pos.ne'
+  have h := hs.pow_constant_div_degeneratingKahlerVolume_eq_of_prod hκ hdκ hκ.invariant hdκ hF
+  rw [degeneratingKahlerVolume_self, div_eq_iff (by positivity)] at h
+  rw [h]
+  field_simp

@@ -68,29 +68,16 @@ theorem ofEnd_blockTriangular_eq_or_finrank_end_lt (a : Module.End k V) (b : Mod
         finrank k (Module.End k[X] (AEval' (a.prodMap b))) := by
   set g := blockTriangular a b x
   refine or_iff_not_imp_right.2 fun h ↦ ?_
-  let i : AEval' a →ₗ[k[X]] AEval' g :=
-    LinearMap.toAEval' (LinearMap.inl k V W ∘ₗ (AEval'.of a).symm.toLinearMap) fun v ↦ by
-      simp [g]
-  let p : AEval' g →ₗ[k[X]] AEval' b :=
-    LinearMap.toAEval' (LinearMap.snd k V W ∘ₗ (AEval'.of g).symm.toLinearMap) fun v ↦ by
-      simp [g]
+  have hi' (v : V) : LinearMap.inl k V W (a v) = g (LinearMap.inl k V W v) := by simp [g]
+  have hp' (q : V × W) : LinearMap.snd k V W (g q) = b (LinearMap.snd k V W q) := by simp [g]
+  let i := AEval'.map (LinearMap.inl k V W) hi'
+  let p := AEval'.map (LinearMap.snd k V W) hp'
   have : FiniteDimensional k (AEval' g) := .equiv (AEval'.of g)
   have hi_of (v : V) : i (AEval'.of a v) = AEval'.of g (v, 0) :=
-    (LinearMap.toAEval'_apply _ _ _).trans (by simp)
-  have hp_of (q : V × W) : p (AEval'.of g q) = AEval'.of b q.2 :=
-    (LinearMap.toAEval'_apply _ _ _).trans (by simp)
-  have hi : Function.Injective i := by
-    refine (AEval'.of a).surjective.forall₂.2 fun v v' h ↦ ?_
-    simpa [hi_of] using h
-  have hp : Function.Surjective p := (AEval'.of b).surjective.forall.2 fun w ↦
-    ⟨AEval'.of g (0, w), hp_of _⟩
-  have hip : Function.Exact i p := (AEval'.of g).surjective.forall.2 fun ⟨v, w⟩ ↦ by
-    refine ⟨fun h ↦ ⟨AEval'.of a v, ?_⟩, ?_⟩
-    · have hw : w = 0 := by simpa [hp_of] using h
-      rw [hi_of, hw]
-    · rintro ⟨v', h⟩
-      obtain ⟨v', rfl⟩ := (AEval'.of a).surjective v'
-      rw [← h, hi_of, hp_of, map_zero]
+    AEval'.map_of (LinearMap.inl k V W) hi' v
+  have hi : Function.Injective i := AEval'.map_injective hi' LinearMap.inl_injective
+  have hp : Function.Surjective p := AEval'.map_surjective hp' LinearMap.snd_surjective
+  have hip : Function.Exact i p := AEval'.map_exact hi' hp' Function.Exact.inl_snd
   -- As the centralizers have the same dimension, the inclusion `i` has a retraction `r`.
   obtain ⟨r, hr⟩ := LinearMap.exists_comp_eq_id_of_finrank_end_prod_le (k := k) hi hip hp <| by
     have := ((AEval'.prodMapEquiv a b).conjAlgEquiv k).toLinearEquiv.finrank_eq

@@ -167,12 +167,13 @@ theorem sectionsHeight_extend (K' : Type*) [Field K'] [Algebra K K'] [FiniteDime
       Module.finrank K K' * L.sectionsHeight K s x :=
   normalizedHeight_extend K K' _
 
-/-- **Heights for products of sections.** Let the sections `s i` of `L` have no common zero, and
-also the sections `t j` of `M`. The height of a point for the products `s i ⊗ t j`, which are
-sections of `L ⊗ M`, is the sum of the heights for the `s i` and for the `t j`. -/
+/-- **Heights for products of sections.** Let `x` be a point of `X` with values in `Ω` at which some
+section `s i` of `L` and some section `t j` of `M` do not vanish. The height of `x` for the products
+`s i ⊗ t j`, which are sections of `L ⊗ M`, is the sum of the heights for the `s i` and for the
+`t j`. -/
 theorem sectionsHeight_tensorProduct {M : InvertibleSheaf X} {t : κ → Γ(M.obj, ⊤)}
-    (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (ht : ⨆ j, M.obj.nonvanishingLocus (t j) = ⊤)
-    (x : Spec (.of Ω) ⟶ X) :
+    (hs : ∃ i, x (IsLocalRing.closedPoint Ω) ∈ L.obj.nonvanishingLocus (s i))
+    (ht : ∃ j, x (IsLocalRing.closedPoint Ω) ∈ M.obj.nonvanishingLocus (t j)) :
     (L.tensorProduct M).sectionsHeight K (fun p : ι × κ ↦ (tensorProductObjIso L M).inv.app ⊤
         (Scheme.Modules.tmulRight L.obj (t p.2) (s p.1))) x =
       L.sectionsHeight K s x + M.sectionsHeight K t x := by
@@ -182,8 +183,8 @@ theorem sectionsHeight_tensorProduct {M : InvertibleSheaf X} {t : κ → Γ(M.ob
   refine (sectionsHeight_eq K
     ((Scheme.Hom.isHomogeneousCoordinates_iso_hom_app_iff (tensorProductObjIso L M).symm).2
       (hv.tensorObj hw))).trans ?_
-  rw [← normalizedHeight_fun_mul_eq K (hv.ΓSpecIso_hom_comp_ne_zero hs)
-      (hw.ΓSpecIso_hom_comp_ne_zero ht)]
+  rw [← normalizedHeight_fun_mul_eq K (hv.ΓSpecIso_hom_comp_ne_zero_iff.mpr hs)
+      (hw.ΓSpecIso_hom_comp_ne_zero_iff.mpr ht)]
   simp only [map_mul]
 
 end Def

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ApproximateUnit
+public import Mathlib.Topology.Algebra.Module.Basic
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Approximate units: images and products
@@ -29,6 +31,10 @@ an approximate unit behave like multipliers.
 Pushing a filter forward along `MulOpposite.op` exchanges right and left multiplication, so it
 exchanges left and right approximate units: `TauCeti.tendsto_mul_right_map_op_iff` and
 `TauCeti.tendsto_mul_left_map_op_iff`.
+
+In a semitopological ring with an approximate unit, membership in a closed submodule is detected
+by two-sided products with factors from sets of dense span:
+`IsClosed.mem_of_forall_mem_mul_mul_mem_of_isApproximateUnit`.
 -/
 
 public section
@@ -118,3 +124,30 @@ theorem tendsto_mul_left_map_op_iff {a b : αᵐᵒᵖ} :
 end Mul
 
 end TauCeti
+
+namespace IsClosed
+
+/-- If a ring admits an approximate unit, testing two-sided products on sets of dense
+linear span suffices to detect membership in a closed submodule. -/
+theorem mem_of_forall_mem_mul_mul_mem_of_isApproximateUnit {R A : Type*} [Semiring R]
+    [NonUnitalSemiring A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+    [TopologicalSpace A] [SeparatelyContinuousMul A] {K : Submodule R A}
+    (hK : IsClosed (K : Set A)) {l : Filter A} (hl : l.IsApproximateUnit) {s t : Set A}
+    (hs : Dense (Submodule.span R s : Set A)) (ht : Dense (Submodule.span R t : Set A)) {a : A}
+    (h : ∀ c ∈ s, ∀ d ∈ t, c * a * d ∈ K) : a ∈ K := by
+  have := hl.neBot
+  have hall (c d : A) : c * a * d ∈ K := by
+    have hL : Continuous (LinearMap.mulLeft R (c * a)) :=
+      (continuous_const_mul (c * a)).congr fun y ↦ (LinearMap.mulLeft_apply (R := R) _ _).symm
+    rw [← LinearMap.mulLeft_apply (R := R)]
+    refine hL.apply_mem_of_dense_span ht hK (fun y hy ↦ ?_) d
+    have hR : Continuous (LinearMap.mulRight R (a * y)) :=
+      (continuous_mul_const (a * y)).congr fun x ↦ (LinearMap.mulRight_apply (R := R) _ _).symm
+    rw [LinearMap.mulLeft_apply, mul_assoc, ← LinearMap.mulRight_apply (R := R)]
+    refine hR.apply_mem_of_dense_span hs hK (fun x hx ↦ ?_) c
+    rw [LinearMap.mulRight_apply, ← mul_assoc]
+    exact h x hx y hy
+  exact hK.mem_of_tendsto (hl.tendsto_mul_right a) (Filter.Eventually.of_forall fun c ↦
+    hK.mem_of_tendsto (hl.tendsto_mul_left (c * a)) (Filter.Eventually.of_forall (hall c)))
+
+end IsClosed

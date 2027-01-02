@@ -131,6 +131,13 @@ theorem BrownianIntegrable.memLp_timeMeasure (h : BrownianIntegrable ℱ P H) (T
   simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
     Probability.timeMeasure_def] using h.memLp T
 
+/-- For Brownian-integrable `H` and `K`, the time integral `∫_(0,t] H K` of their product is
+integrable for `P`. -/
+theorem BrownianIntegrable.integrable_integral_mul_timeMeasure [SFinite P]
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K) (t : ℝ≥0) :
+    Integrable (fun ω ↦ ∫ r, H r ω * K r ω ∂Probability.timeMeasure t) P :=
+  ((hH.memLp_timeMeasure t).integrable_mul (hK.memLp_timeMeasure t)).integral_prod_right
+
 /-- Almost every path of a locally Brownian-integrable integrand is square integrable for
 `TauCeti.Probability.timeMeasure T` on every finite horizon. -/
 theorem LocallyBrownianIntegrable.ae_memLp_timeMeasure
