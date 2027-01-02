@@ -218,6 +218,27 @@ theorem isHomogeneous_lift [SetLike.GradedMonoid 𝒜] (f : V →ₗ[R] A)
   simpa only [AlgHom.toLinearMap_apply, lift_quotient] using
     (isHomogeneous_tensorAlgebraLift G 𝒜 hf).map_mem hx
 
+variable {G} in
+/-- The augmentation vanishes on every nonzero degree. -/
+theorem augmentation_eq_zero_of_mem_signedSymPiece {p : ι} (hp : p ≠ 0)
+    {a : SignedSym G} (ha : a ∈ signedSymPiece G p) : augmentation G a = 0 := by
+  -- The zero assignment preserves degree. Its extension projects onto the scalars.
+  let f := (Algebra.ofId R (SignedSym G)).comp (augmentation G)
+  have hf : f = lift G 0 (by simp [Units.smul_def]) :=
+    lift_unique G _ _ _ (by simp [f])
+  have hm : LinearMap.IsHomogeneous f.toLinearMap (signedSymPiece G) (signedSymPiece G) 0 := by
+    rw [hf]
+    exact isHomogeneous_lift G _ _ _ (LinearMap.isHomogeneous_def.2 fun _ _ _ ↦
+      Submodule.zero_mem _)
+  have hx : algebraMap R _ (augmentation G a) ∈ signedSymPiece G p := by
+    simpa only [add_zero, f, AlgHom.toLinearMap_apply, AlgHom.comp_apply, Algebra.ofId_apply]
+      using hm.map_mem ha
+  have h₀ : algebraMap R _ (augmentation G a) ∈ signedSymPiece G 0 :=
+    SetLike.algebraMap_mem_graded _ _
+  apply algebraMap_injective G
+  rw [map_zero, ← DirectSum.decompose_of_mem_same (signedSymPiece G) hx,
+    DirectSum.decompose_of_mem_ne _ h₀ hp.symm]
+
 /-- The universal extension is homogeneous of degree zero for a grading `ℬ` along an additive
 homomorphism `φ` from `ι` to `κ` when each degree-`p` generator maps into `ℬ (φ p)`. -/
 theorem isHomogeneous_lift_coarsenGrading {κ : Type*} {F : Type*} [AddMonoid κ]
