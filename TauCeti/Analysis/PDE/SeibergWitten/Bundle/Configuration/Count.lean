@@ -60,6 +60,8 @@ of the metric is not proved here.
   of different `Spinᶜ` structures, whose linearizations are conjugate by complex-linear isomorphisms
   have the same sign.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.canonicalSign_smul`: gauge invariance of the sign.
+* `TauCeti.SpinCStructure.canonicalMonopoleCount_modEq_card`: if finitely many gauge classes solve
+  the equations, all with nonzero sign, the count has the parity of their number.
 * `TauCeti.SpinCStructure.canonicalMonopoleCount_eq_of_forall_exists_smul_eq`: if every solution is
   gauge equivalent to `c`, the count is the sign of `c`.
 
@@ -283,6 +285,31 @@ theorem canonicalMonopoleCount_eq_sum [Fintype 𝓜[hs, η]] :
     canonicalMonopoleCount o hQ b ρ hρ hs hso hjo η =
       ∑ m : 𝓜[hs, η], (MonopoleModuli.canonicalSign hs hso hjo m : ℤ) :=
   finsum_eq_sum_of_fintype _
+
+/-- When there are finitely many solutions modulo gauge, their number bounds the absolute value of
+the signed count. -/
+theorem natAbs_canonicalMonopoleCount_le_card [Finite 𝓜[hs, η]] :
+    (canonicalMonopoleCount o hQ b ρ hρ hs hso hjo η).natAbs ≤ Nat.card 𝓜[hs, η] := by
+  have := Fintype.ofFinite 𝓜[hs, η]
+  rw [canonicalMonopoleCount_eq_sum, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    Finset.card_eq_sum_ones]
+  refine (Int.natAbs_sum_le _ _).trans (Finset.sum_le_sum fun m _ ↦ ?_)
+  cases MonopoleModuli.canonicalSign hs hso hjo m <;> simp
+
+/-- **The parity of the signed count.** When there are finitely many solutions modulo gauge and all
+of them have nonzero canonical sign, the signed count is congruent modulo two to their number. -/
+theorem canonicalMonopoleCount_modEq_card [Finite 𝓜[hs, η]]
+    (h : ∀ m : 𝓜[hs, η], MonopoleModuli.canonicalSign hs hso hjo m ≠ 0) :
+    canonicalMonopoleCount o hQ b ρ hρ hs hso hjo η ≡ Nat.card 𝓜[hs, η] [ZMOD 2] := by
+  have := Fintype.ofFinite 𝓜[hs, η]
+  rw [canonicalMonopoleCount_eq_sum, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    Finset.card_eq_sum_ones, Nat.cast_sum, Int.modEq_iff_dvd, ← Finset.sum_sub_distrib]
+  refine Finset.dvd_sum fun m _ ↦ ?_
+  have hm := h m
+  cases h' : MonopoleModuli.canonicalSign hs hso hjo m
+  · exact absurd h' hm
+  · decide
+  · decide
 
 /-- **Without solutions the count is zero.** -/
 theorem canonicalMonopoleCount_eq_zero_of_isEmpty [IsEmpty 𝓜[hs, η]] :

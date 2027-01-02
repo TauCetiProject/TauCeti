@@ -50,7 +50,9 @@ with finite-dimensional cokernels of the same dimension are surjective simultane
 (`LinearMap.surjective_iff_of_finrank_coker_eq`), and a linear map with finite-dimensional cokernel
 whose index is the dimension of its kernel is surjective
 (`LinearMap.surjective_of_index_eq_finrank_ker`), the converse of Mathlib's
-`LinearMap.index_of_surjective`.
+`LinearMap.index_of_surjective`. A linear map of index zero with finite-dimensional kernel and
+cokernel is injective if and only if it is surjective
+(`LinearMap.injective_iff_surjective_of_index_eq_zero`).
 
 Finally, extending scalars from a field `K` to a nontrivial commutative `K`-algebra `A` preserves
 the dimensions of the kernel and the cokernel, and hence the index
@@ -292,6 +294,15 @@ lemma surjective_of_index_eq_finrank_ker (f : M →ₗ[K] N) [FiniteDimensional 
     (hindex : f.index = finrank K (ker f)) : Function.Surjective f := by
   rw [index_eq_finrank_sub] at hindex
   exact f.surjective_iff_finrank_coker_eq_zero.2 (by omega)
+
+/-- A linear map of index zero with finite-dimensional kernel and cokernel is injective if and only
+if it is surjective. -/
+theorem injective_iff_surjective_of_index_eq_zero (f : M →ₗ[K] N)
+    [FiniteDimensional K (ker f)] [FiniteDimensional K (N ⧸ range f)] (h : f.index = 0) :
+    Function.Injective f ↔ Function.Surjective f := by
+  rw [index_eq_finrank_sub] at h
+  rw [surjective_iff_finrank_coker_eq_zero, ← ker_eq_bot, ← Submodule.finrank_eq_zero (R := K)]
+  omega
 
 end DivisionRing
 
