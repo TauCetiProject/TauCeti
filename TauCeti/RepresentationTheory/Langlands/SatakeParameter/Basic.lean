@@ -18,6 +18,7 @@ import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 import TauCeti.LinearAlgebra.JordanChevalley.Matrix
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
@@ -63,6 +64,8 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
   the parameters of `ρ` form one conjugacy class.
 * `Representation.HasSatakeParameter.congr_charpoly`: among semisimple matrices they are determined
   by the characteristic polynomial.
+* `Representation.HasSatakeParameter.charpolyRev_smul_eq`: the reciprocal Hecke polynomial of `ρ`
+  in terms of the parameter.
 * `Representation.Equiv.hasSatakeParameter_iff`: invariance under isomorphism.
 * `Representation.hasSatakeParameter_comp_mapEquiv_iff`: invariance under the automorphisms of the
   algebra `M_n(K)`.
@@ -155,6 +158,20 @@ theorem congr_charpoly (h : ρ.HasSatakeParameter R t)
     ρ.HasSatakeParameter R t' :=
   h.congr_isConj <| (GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple t
     (by rw [toLin'_apply']; exact h.isSemisimple) (by rwa [toLin'_apply'])).2 ht
+
+/-- **The Satake parameter and the reciprocal Hecke polynomial.** If the Hecke algebra acts on the
+fixed vectors through `θ`, with the eigenvalues `θ(Tᵢ)` at the standard Hecke operators, then
+`det (1 - √q ^ (n - 1) X t) = ∑ i, (-1) ^ i q ^ (i (i - 1) / 2) θ(Tᵢ) X ^ i`. -/
+theorem charpolyRev_smul_eq (h : ρ.HasSatakeParameter R t)
+    {θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ}
+    (hθ : ρ.HasSphericalCharacter _ θ) (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
+    ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) • t.val).charpolyRev =
+      ∑ i : Fin (n + 1), C ((-1) ^ (i : ℕ) * (Nat.card (ResidueField R) : ℂ) ^ (i : ℕ).choose 2 *
+        θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n i))) * X ^ (i : ℕ) := by
+  obtain ⟨-, θ', hθ', hP⟩ := h
+  have := hθ.nontrivial
+  obtain rfl := hθ.unique hθ'
+  rw [charpolyRev_eq_reflect, ← hP ϖ π hϖ hπ, Fintype.card_fin, reflect_glnHeckePolynomial]
 
 /-- Isomorphic representations have the same Satake parameters. -/
 theorem of_equiv (h : ρ.HasSatakeParameter R t) (e : ρ.Equiv σ) : σ.HasSatakeParameter R t :=

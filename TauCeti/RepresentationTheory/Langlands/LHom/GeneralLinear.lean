@@ -135,6 +135,14 @@ theorem generalLinearContinuousMulEquiv_pointHom_apply
       (φ.generalLinearHom (LGroup.generalLinearContinuousMulEquiv rfl E x), x.right) := by
   simp [generalLinearHom]
 
+/-- The point homomorphism of an L-homomorphism between general linear groups at the element of the
+L-group given by a matrix `t` and `w ∈ W`. -/
+theorem pointHom_mk_pointsMulEquiv_symm (t : GL (Fin n) E) (w : W) :
+    φ.pointHom ⟨(pointsMulEquiv n).symm t, w⟩ =
+      ⟨(pointsMulEquiv m).symm (φ.generalLinearHom (t, w)), w⟩ :=
+  SemidirectProduct.ext (by simp [generalLinearHom_apply, -BialgHom.mapDomain_apply])
+    (φ.pointHom_right _)
+
 /-- The matrix part of the identity is the projection to `GL_n(E)`. -/
 @[simp]
 theorem generalLinearHom_id_apply (x : GL (Fin n) E × W) :
