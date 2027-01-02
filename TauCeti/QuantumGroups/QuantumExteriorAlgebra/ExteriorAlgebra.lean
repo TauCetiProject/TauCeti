@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.QuantumGroups.QuantumExteriorAlgebra.Grading
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
 /-!
 # The quantum exterior algebra at `q = 1`
@@ -109,13 +110,8 @@ the vector `b.ExteriorAlgebra S` of the basis of `ExteriorAlgebra R M` induced b
 theorem quantumExteriorAlgebraEquivExteriorAlgebra_monomial (b : Module.Basis ι R M)
     (S : Finset ι) :
     b.quantumExteriorAlgebraEquivExteriorAlgebra (monomial 1 S) = b.ExteriorAlgebra S := by
-  rw [monomial_def, map_orderedProd, ExteriorAlgebra.basis_apply_ofCard b rfl,
-    ExteriorAlgebra.ιMulti_family, ExteriorAlgebra.ιMulti_apply, orderedProd_def]
-  simp only [quantumExteriorAlgebraEquivExteriorAlgebra_x, Function.comp_apply,
-    Set.powersetCard.ofFinEmbEquiv_symm_apply, Set.powersetCard.val_ofCard]
-  congr 1
-  refine List.ext_get (by simp) fun n _ _ ↦ ?_
-  simp [Finset.orderEmbOfFin_apply]
+  rw [monomial_def, map_orderedProd, orderedProd_def, b.exteriorAlgebra_eq_prod_map_sort]
+  simp [Function.comp_def]
 
 /-- `Module.Basis.quantumExteriorAlgebraEquivExteriorAlgebra` maps the `k`-th quantum exterior
 power `Λ^k_1(R^ι)` onto the `k`-th exterior power `⋀[R]^k M`. -/
