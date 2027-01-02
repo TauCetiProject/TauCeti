@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.Determinant
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!

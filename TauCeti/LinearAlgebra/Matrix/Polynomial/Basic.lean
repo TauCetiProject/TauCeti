@@ -248,7 +248,7 @@ theorem isUnit_one_sub_map_monomial_one_iff [Ring R] {ν : Matrix n n R} :
   refine ⟨d + 1, ?_⟩
   rw [← hcoeff]
   ext i j
-  exact coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le (hd (i, j)))
+  simpa using coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le (hd (i, j)))
 
 variable [CommRing R]
 

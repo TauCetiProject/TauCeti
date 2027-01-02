@@ -78,7 +78,7 @@ theorem AlgebraicK1.mkOfFintype_mem_algebraicNK1 {ι : Type*} [Fintype ι] [Deci
     AlgebraicK1.mkOfFintype A[X] ι u ∈ algebraicNK1 A := by
   rw [mem_algebraicNK1_iff, AlgebraicK1.map_mkOfFintype]
   convert map_one (AlgebraicK1.mkOfFintype A ι)
-  exact Units.ext hu
+  exact Units.ext (by simpa using hu)
 
 namespace algebraicNK1
 
