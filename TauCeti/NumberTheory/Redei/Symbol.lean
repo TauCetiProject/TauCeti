@@ -65,6 +65,8 @@ the Artin symbol is not formalized here.
   the other two are positive; together with the swap lemmas, at most one entry is negative.
 * `TauCeti.IsRedeiAdmissible.not_dvd_of_dvd_of_dvd`: no natural number other than `1` divides
   all three entries of an admissible triple.
+* `TauCeti.IsRedeiAdmissible.squarefreePart_mul`: if `(a, b, c)` and `(a, b', c)` are admissible, so
+  is `(a, b'', c)`, for the squarefree part `b'' ≠ 1` of `b b'`.
 
 ## References
 
@@ -384,6 +386,41 @@ theorem not_dvd_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) {p : ℕ} (hp : p �
     (hpc.trans (Multiquadratic.dvd_fundamentalDiscriminant c))
   rw [h.gcd_fundamentalDiscriminant_eq_one] at hdvd
   exact hp (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) hdvd)
+
+/-- **Admissibility is multiplicative in the middle argument.** If `(a, b, c)` and `(a, b', c)` are
+admissible and the squarefree part `b''` of `b b'` is not `1`, then `(a, b'', c)` is admissible. -/
+theorem squarefreePart_mul {b' : ℤ} (h : IsRedeiAdmissible a b c) (h' : IsRedeiAdmissible a b' c)
+    (hbb' : ((b : ℚ) * b').squarefreePart ≠ 1) :
+    IsRedeiAdmissible a ((b : ℚ) * b').squarefreePart c := by
+  have h0 : (b : ℚ) * b' ≠ 0 :=
+    mul_ne_zero (Int.cast_ne_zero.mpr h.squarefree₂.ne_zero)
+      (Int.cast_ne_zero.mpr h'.squarefree₂.ne_zero)
+  have hsymbol {r : ℚ} (hb : conicSymbol ℚ r b = 1) (hb' : conicSymbol ℚ r b' = 1) :
+      conicSymbol ℚ r ((b : ℚ) * b').squarefreePart = 1 := by
+    obtain ⟨t, ht, hbt⟩ := Rat.exists_eq_squarefreePart_mul_sq h0
+    have hsq : conicSymbol ℚ r (t⁻¹ ^ 2) = 1 :=
+      conicSymbol_eq_one_of_isSquare_right r (pow_ne_zero 2 (inv_ne_zero ht)) (.sq t⁻¹)
+    have := conicSymbol_mul_right_eq_one two_ne_zero
+      (conicSymbol_mul_right_eq_one two_ne_zero hb hb') hsq
+    rwa [hbt, mul_assoc, ← mul_pow, mul_inv_cancel₀ ht, one_pow, mul_one] at this
+  refine ⟨h.squarefree₁, Rat.squarefree_squarefreePart h0, h.squarefree₃, h.ne_one₁, hbb',
+    h.ne_one₃, hsymbol h.conicSymbol_eq_one₁₂ h'.conicSymbol_eq_one₁₂, h.conicSymbol_eq_one₁₃,
+    ?_, ?_⟩
+  · rw [conicSymbol_comm]
+    exact hsymbol (by rw [conicSymbol_comm, h.conicSymbol_eq_one₂₃])
+      (by rw [conicSymbol_comm, h'.conicSymbol_eq_one₂₃])
+  · -- A common prime factor of the discriminants would be one for `(a, b, c)` or `(a, b', c)`.
+    by_contra hgcd
+    obtain ⟨p, hp, hpdvd⟩ := Nat.exists_prime_and_dvd hgcd
+    obtain ⟨hpab, hpc⟩ := Int.dvd_coe_gcd_iff.mp (Int.natCast_dvd_natCast.mpr hpdvd)
+    obtain ⟨hpa, hpb⟩ := Int.dvd_coe_gcd_iff.mp hpab
+    have key {d : ℤ} (hd : IsRedeiAdmissible a d c)
+        (hpd : (p : ℤ) ∣ Multiquadratic.fundamentalDiscriminant d) : False := by
+      have := Int.dvd_coe_gcd (Int.dvd_coe_gcd hpa hpd) hpc
+      rw [hd.gcd_fundamentalDiscriminant_eq_one] at this
+      exact hp.one_lt.ne' (Nat.dvd_one.mp (Int.natCast_dvd_natCast.mp this))
+    exact ((Nat.prime_iff_prime_int.mp hp).dvd_fundamentalDiscriminant_or_of_dvd_squarefreePart_mul
+      hpb).elim (key h) (key h')
 
 end IsRedeiAdmissible
 

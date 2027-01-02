@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.DedekindDomain.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!
 # Prime divisors of a natural number
@@ -17,8 +19,11 @@ products over the nonzero prime ideals dividing `(p)`, such as products of local
 In a Dedekind domain, `PrimesDividingNat.equivLiesOver` lets us reindex these products by
 the nonzero primes above `p` when `p` is prime. If this prime is nonzero in `R`,
 `card_primesDividingNat` counts all the primes above it, including when the map from `ℤ`
-to `R` has a kernel. For a rational prime `p` and any ring of integers `R` of `ℚ`,
-`PrimesDividingNat.ratPrimePlace R p` is the unique prime divisor of `(p)` in `R`.
+to `R` has a kernel. In the other direction, for a domain `R` integral over `ℤ`,
+`finprod_primes_finprod_natCast_mem_asIdeal` groups a finitely supported product over the nonzero
+prime ideals of `R` by the rational primes below them. For a rational prime `p` and any ring of
+integers `R` of `ℚ`, `PrimesDividingNat.ratPrimePlace R p` is the unique prime divisor of `(p)` in
+`R`.
 
 The rational prime construction adapts the Tau Ceti contributors' work in
 [Tau Ceti #65190](https://github.com/TauCetiProject/TauCeti/pull/65190).
@@ -121,6 +126,25 @@ instance instNonemptyPrimesDividingNat [IsLocalHom (algebraMap ℤ R)] [hp : Fac
 /-- A nonzero principal ideal has only finitely many prime divisors. -/
 instance instFinitePrimesDividingNat [NeZero (p : R)] : Finite (PrimesDividingNat R p) :=
   (Ideal.finite_factors (Ideal.span_singleton_eq_bot.not.mpr (NeZero.ne (p : R)))).to_subtype
+
+omit [IsDedekindDomain R] in
+/-- **Grouping the nonzero primes of `R` by the rational primes below them.** Let `R` be a domain
+integral over `ℤ`, such as the ring of integers of a number field. A finitely supported product over
+the nonzero prime ideals of `R` is the product over the prime numbers `p` of the products over the
+nonzero prime ideals containing `p`. -/
+theorem finprod_primes_finprod_natCast_mem_asIdeal [IsDomain R] [Algebra.IsIntegral ℤ R]
+    {M : Type*} [CommMonoid M] (f : HeightOneSpectrum R → M) (hf : f.HasFiniteMulSupport) :
+    ∏ᶠ p : Nat.Primes, ∏ᶠ (v : HeightOneSpectrum R) (_ : ((p : ℕ) : R) ∈ v.asIdeal), f v =
+      ∏ᶠ v, f v := by
+  let e := Rat.HeightOneSpectrum.primesEquiv (R := ℤ)
+  rw [← finprod_fiberwise (fun v ↦ e (v.under ℤ)) f hf]
+  refine finprod_congr fun p ↦ ?_
+  rw [finprod_subtype_eq_finprod_cond]
+  have key (v : HeightOneSpectrum R) : ((p : ℕ) : R) ∈ v.asIdeal ↔ e (v.under ℤ) = p := by
+    rw [← Equiv.eq_symm_apply, HeightOneSpectrum.under_eq_iff_liesOver,
+      Rat.HeightOneSpectrum.liesOver_asIdeal_iff v.isPrime.ne_top,
+      Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm]
+  simp only [key]
 
 end TauCeti
 
