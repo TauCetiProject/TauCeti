@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Over
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Character
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RootGroups
@@ -31,6 +34,8 @@ The dual root datum is isomorphic to the root datum itself, compatibly with the 
 ## Main results
 
 * `TauCeti.GeneralLinear.galoisAction_absoluteRootData`: the Galois action is trivial.
+* `TauCeti.GeneralLinear.characterWeight_absoluteRootData_determinantGroupLike`: the weight of the
+  determinant is `(1, …, 1)`.
 
 ## References
 
@@ -114,5 +119,16 @@ theorem torusGaloisAction_absoluteRootData (n : ℕ) :
 @[simp]
 theorem splittingAction_absoluteRootData (n : ℕ) : (absoluteRootData k n).splittingAction = 1 :=
   AbsoluteRootData.splittingAction_ofSplit ..
+
+/-- **The weight of the determinant of `GL_{n+1}`** is the character `(1, …, 1)` of the diagonal
+torus. -/
+@[simp]
+theorem characterWeight_absoluteRootData_determinantGroupLike (n : ℕ) :
+    (absoluteRootData k n).characterWeight (.ofMul (determinantGroupLike k (n + 1))) =
+      Finsupp.equivFunOnFinite.symm fun _ ↦ 1 := by
+  rw [absoluteRootData, AbsoluteRootData.characterWeight_ofSplit_eq_iff,
+    splitMaximalTorus_coordinateMap, toMul_ofMul, ← BialgHom.val_mapGroupLike,
+    ← SplitTorus.weightCharacter_def]
+  exact diagonalTorusCoordinateMap_determinantGroupLike k (n + 1)
 
 end TauCeti.GeneralLinear
