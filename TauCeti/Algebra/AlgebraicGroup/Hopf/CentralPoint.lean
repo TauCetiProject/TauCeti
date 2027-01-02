@@ -64,6 +64,8 @@ commutative group functor exactly when `H` is cocommutative
 * `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_bialgEquiv` and
   `TauCeti.HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff`: centrality is invariant under a
   change of coordinate bialgebra by an equivalence.
+* `TauCeti.HopfAlgebra.isCentralPoint_of_mapDomain_of_surjective`: a point of a closed subgroup is
+  central if it is central in the larger group.
 * `TauCeti.HopfAlgebra.isCentralPoint_of_commute_mapDomain`: centrality can be tested on a
   schematically dominant homomorphism, that is, one which is injective on coordinate rings.
 * `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`: schematically dominant homomorphisms
@@ -215,6 +217,17 @@ theorem isCentralPoint_mapDomain_bialgEquiv_iff (e : H ≃ₐc[R] K)
   · exact fun hg ↦ hg.mapDomain_bialgEquiv e
 
 end CoordinateEquiv
+
+/-- **Closed immersions reflect central points.** Let `f` be the surjective coordinate map of a
+closed immersion `G → G'` of affine monoids over a commutative ring. A point of `G` whose image in
+`G'` is central is central in `G`. -/
+theorem isCentralPoint_of_mapDomain_of_surjective {K : Type x} [Ring K] [_root_.Bialgebra R K]
+    {g : WithConv (K →ₐ[R] A)} {f : H →ₐc[R] K} (hf : Function.Surjective f)
+    (hg : IsCentralPoint (BialgHom.mapDomain f g)) : IsCentralPoint g :=
+  (isCentralPoint_def g).mpr fun _ _ _ φ h ↦
+    .of_map (BialgHom.mapDomain_injective_of_surjective f hf) <| by
+      rw [BialgHom.mapDomain_mapValue_apply]
+      exact hg.commute_mapValue φ (BialgHom.mapDomain f h)
 
 /-- The identity point is central. -/
 theorem isCentralPoint_one : IsCentralPoint (1 : WithConv (H →ₐ[R] A)) := by
