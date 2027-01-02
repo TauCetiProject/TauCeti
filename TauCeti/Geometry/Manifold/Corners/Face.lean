@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.Corners.Depth
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
@@ -41,8 +45,12 @@ enters. Distinct faces through a point stay distinct near it
   face `z k = 0`, then `i = k`.
 * `ModelWithCorners.existsUnique_equiv_apply_eq_zero_iff_of_depthAt_eq`: a depth-preserving local
   homeomorphism of regions of the form `{z | ∀ i ∈ S, 0 ≤ z i}` matches their local faces.
+* `ModelWithCorners.extChartAt_apply_nonneg_of_range_eq`: the coordinates in `S` of a point read in
+  a preferred chart are nonnegative.
 * `ModelWithCorners.existsUnique_equiv_extend_apply_eq_zero_iff`: on a `C¹` manifold modelled on
   such a region, two charts at a point present the same local faces through it.
+* `ModelWithCorners.forall_tangentCoordChange_apply_eq_zero_iff`: whether a tangent vector is
+  tangent to all the local faces through its base point can be read in any preferred chart.
 
 ## Implementation notes
 
@@ -377,6 +385,12 @@ variable [Fintype ι] {H : Type*} [TopologicalSpace H]
   {J : ModelWithCorners ℝ (EuclideanSpace ℝ ι) H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] {n : WithTop ℕ∞} [IsManifold J n M]
 
+/-- Over a model whose range is cut out by the nonnegativity of the coordinates of `S`, the
+coordinates in `S` of a point read in a preferred chart are nonnegative. -/
+theorem extChartAt_apply_nonneg_of_range_eq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (x y : M)
+    {i : ι} (hi : i ∈ S) : 0 ≤ extChartAt J x y i :=
+  (forall_mem_range_nonneg_iff hJ).2 hi _ (TauCeti.Manifold.extChartAt_mem_range J x y)
+
 /-- **The local faces of a manifold with corners do not depend on the chart.** On a `C¹`
 manifold modelled on a region `{z | ∀ i ∈ S, 0 ≤ z i}`, let `e` and `e'` be charts of the maximal
 atlas at `x`. There is a unique bijection `σ` from the coordinates in `S` vanishing at
@@ -414,5 +428,55 @@ theorem existsUnique_equiv_extend_apply_eq_zero_iff (hJ : range J = {z | ∀ i �
     rw [hφ hp, depthAt_extend_eq_depth hn he' hp', depthAt_extend_eq_depth hn he hp]
 
 end Manifold
+
+section Tangent
+
+variable {ι : Type*} [Fintype ι] {S : Set ι} {H : Type*} [TopologicalSpace H]
+  {J : ModelWithCorners ℝ (EuclideanSpace ℝ ι) H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold J 1 M] {x α β : M} {v : EuclideanSpace ℝ ι}
+
+/-- If the coordinates of a vector in the chart at `α` vanish at the faces through `x`, then so do
+its coordinates in the chart at `β`. -/
+private theorem tangentCoordChange_apply_eq_zero (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
+    (hα : x ∈ (extChartAt J α).source) (hβ : x ∈ (extChartAt J β).source)
+    (hv : ∀ i ∈ S, extChartAt J α x i = 0 → v i = 0) {i : ι} (hi : i ∈ S)
+    (hxi : extChartAt J β x i = 0) : tangentCoordChange J α β x v i = 0 := by
+  -- In the chart at `α` the line through the image of `x` in the direction `v` stays in the region
+  -- for a short time in both directions.
+  have hline : HasDerivAt (fun t : ℝ ↦ extChartAt J α x + t • v) v 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add (extChartAt J α x)
+  have hmem : ∀ᶠ t in 𝓝 (0 : ℝ), extChartAt J α x + t • v ∈ range J := by
+    simp only [hJ, mem_ofPred_eq, eventually_all]
+    intro j hj
+    rcases (extChartAt_apply_nonneg_of_range_eq hJ α x hj).eq_or_lt with h | h
+    · exact .of_forall fun t ↦ by
+        simpa [hv j hj h.symm] using extChartAt_apply_nonneg_of_range_eq hJ α x hj
+    · have hc : ContinuousAt (fun t : ℝ ↦ (extChartAt J α x + t • v) j) 0 := by fun_prop
+      exact (hc.eventually (lt_mem_nhds (by simpa using h))).mono fun t ht ↦ ht.le
+  -- Read in the chart at `β`, its `i`-th coordinate is nonnegative and vanishes at time `0`.
+  have hd := (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt 0 <|
+    (hasFDerivWithinAt_tangentCoordChange (I := J) ⟨hα, hβ⟩).comp_hasDerivAt_of_eq 0 hline hmem
+      (by simp)
+  refine IsLocalMin.hasDerivAt_eq_zero (.of_forall fun t ↦ ?_) hd
+  have h := extChartAt_apply_nonneg_of_range_eq hJ β
+    ((extChartAt J α).symm (extChartAt J α x + t • v)) hi
+  simp only [Function.comp_apply, EuclideanSpace.coe_proj, zero_smul, add_zero]
+  rw [(extChartAt J α).left_inv hα]
+  exact hxi.trans_le h
+
+/-- **Tangency to the local faces does not depend on the chart.** On a `C¹` manifold modelled on the
+region `{z | ∀ i ∈ S, 0 ≤ z i}`, let `v` be the coordinates in the preferred chart at `α` of a
+tangent vector at `x`. The vector is tangent to every local face through `x`, that is, its
+coordinates vanish at each `i ∈ S` where those of `x` do, if and only if this holds in the preferred
+chart at `β`. -/
+theorem forall_tangentCoordChange_apply_eq_zero_iff (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
+    (hα : x ∈ (extChartAt J α).source) (hβ : x ∈ (extChartAt J β).source) :
+    (∀ i ∈ S, extChartAt J β x i = 0 → tangentCoordChange J α β x v i = 0) ↔
+      ∀ i ∈ S, extChartAt J α x i = 0 → v i = 0 := by
+  refine ⟨fun h i hi hxi ↦ ?_, fun h i hi hxi ↦ tangentCoordChange_apply_eq_zero hJ hα hβ h hi hxi⟩
+  have h' := tangentCoordChange_apply_eq_zero hJ hβ hα h hi hxi
+  rwa [tangentCoordChange_comp ⟨⟨hα, hβ⟩, hα⟩, tangentCoordChange_self hα] at h'
+
+end Tangent
 
 end ModelWithCorners

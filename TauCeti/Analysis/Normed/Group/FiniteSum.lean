@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Normed.Group.Continuity
 import TauCeti.Algebra.BigOperators.Intervals
 
@@ -21,6 +23,10 @@ Let `Q` be an additive map between seminormed groups that does not increase norm
 `f i` is at most the sum of the `g i` plus `n C`, where `n` is the number of terms
 (`TauCeti.norm_sum_le_norm_sum_add_card_mul`). Typical contractions are orthogonal projections
 and their complements, which compare a sum with its component in a subspace.
+
+If the squared norms of a family of `N` terms sum to at most `C` times the squared norm of one of
+them, `x k`, then the Cauchy–Schwarz inequality for the other `N - 1` terms bounds the sum of the
+norms by `(1 + √((N - 1) (C - 1))) ‖x k‖` (`TauCeti.sum_norm_le_of_sum_norm_sq_le`).
 
 In a locally finite linear order, every sum over an interval `(a, b]` inside `[A, B]` is the
 difference of the sums over `(A, b]` and `(A, a]`, so its extended norm is at most twice the largest
@@ -35,6 +41,10 @@ disjoint from `Λ 0` and contained in some `Λ K` have extended norm at most `�
 If the terms of a sum are bounded by `C`, translating the summation set `F` by an element `m` of a
 left cancellative multiplication changes the sum by at most `|mF ∆ F| C`
 (`Finset.norm_sum_mul_left_sub_sum_le`).
+
+For nondecreasing levels in a preorder satisfying `N i < N (i + B)` for every `i`, completing
+a prefix to a full level changes a bounded sum by at most `B` times the summand bound
+(`Monotone.norm_finsum_sub_sum_range_le`).
 -/
 
 public section
@@ -55,6 +65,22 @@ theorem norm_sum_le_norm_sum_add_card_mul {ι E F 𝓕 : Type*} [SeminormedAddCo
         simp only [add_sub_cancel]
     _ ≤ ‖∑ i ∈ s, g i‖ + s.card * C :=
       (norm_add_le _ _).trans (add_le_add (hQ _) (norm_sum_le_of_le s h |>.trans_eq (by simp)))
+
+/-- If `∑ i ∈ s, ‖x i‖² ≤ C ‖x k‖²` for some `k ∈ s`, then
+`∑ i ∈ s, ‖x i‖ ≤ (1 + √((#s - 1) (C - 1))) ‖x k‖`. -/
+theorem sum_norm_le_of_sum_norm_sq_le {ι E : Type*} [SeminormedAddGroup E] {s : Finset ι}
+    {x : ι → E} {k : ι} (hk : k ∈ s) {C : ℝ} (h : ∑ i ∈ s, ‖x i‖ ^ 2 ≤ C * ‖x k‖ ^ 2) :
+    ∑ i ∈ s, ‖x i‖ ≤ (1 + √((s.card - 1) * (C - 1))) * ‖x k‖ := by
+  classical
+  rw [← Finset.add_sum_erase _ _ hk] at h ⊢
+  rw [add_mul, one_mul]
+  gcongr
+  rw [← Real.sqrt_sq (norm_nonneg (x k)), ← Real.sqrt_mul' _ (sq_nonneg _)]
+  refine Real.le_sqrt_of_sq_le (sq_sum_le_card_mul_sum_sq.trans ?_)
+  have hcard : ((s.erase k).card : ℝ) = s.card - 1 := by
+    rw [Finset.card_erase_of_mem hk, Nat.cast_pred (Finset.card_pos.mpr ⟨k, hk⟩)]
+  rw [← hcard, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg _)
 
 /-- In a locally finite linear order, every sum over an interval `(a, b]` inside `[A, B]` has
 extended norm at most twice the supremum of the extended norms of the sums over `(A, j]` with
@@ -117,3 +143,29 @@ theorem norm_sum_mul_left_sub_sum_le {M V : Type*} [Mul M] [IsLeftCancelMul M]
     exact (norm_sum_le_of_le _ fun n _ ↦ hf n).trans_eq (sum_const C)
 
 end Finset
+
+open Finset in
+/-- If `N` is nondecreasing and `N i < N (i + B)` and `‖f i‖ ≤ C` for every `i`, then the sum of
+`f` over indices with `N i ≤ N n` differs from the sum over `range n` by at most `B * C` in norm. -/
+theorem Monotone.norm_finsum_sub_sum_range_le {α : Type*} [Preorder α] {N : ℕ → α} {B : ℕ}
+    {E : Type*} [SeminormedAddCommGroup E]
+    (hmono : Monotone N) (hB : ∀ i, N i < N (i + B))
+    {f : ℕ → E} {C : ℝ} (hf : ∀ i, ‖f i‖ ≤ C) (n : ℕ) :
+    ‖(∑ᶠ (i) (_ : N i ≤ N n), f i) - ∑ i ∈ range n, f i‖ ≤ B * C := by
+  classical
+  let S := (range (n + B)).filter fun i ↦ N i ≤ N n
+  have hmem (i : ℕ) : i ∈ S ↔ N i ≤ N n := by
+    simp only [S, mem_filter, mem_range]
+    exact and_iff_right_of_imp fun hi ↦ lt_of_not_ge fun h ↦ (hB n).not_ge ((hmono h).trans hi)
+  have hsub : range n ⊆ S := fun i hi ↦ (hmem i).mpr (hmono (mem_range.mp hi).le)
+  have hcard : #(S \ range n) ≤ B := by
+    rw [card_sdiff_of_subset hsub, card_range]
+    have hle : #S ≤ n + B := (card_filter_le _ _).trans_eq (card_range _)
+    omega
+  have heq : (∑ᶠ (i) (_ : N i ≤ N n), f i) = ∑ i ∈ S, f i := by
+    rw [← finsum_mem_coe_finset]
+    exact finsum_congr fun i ↦ by rw [mem_coe, hmem]
+  rw [heq, ← sum_sdiff hsub, add_sub_cancel_right]
+  refine (norm_sum_le_of_le _ fun i _ ↦ hf i).trans ?_
+  rw [sum_const, nsmul_eq_mul]
+  exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) ((norm_nonneg _).trans (hf 0))

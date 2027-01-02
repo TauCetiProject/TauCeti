@@ -30,7 +30,9 @@ On the families with a prescribed central character, restriction is the equivale
 (`CommAlgCat.firstOrderTransport_functor_obj_obj_eq_firstOrderRestriction`).
 
 For the constant family over the dual numbers of `k`, the underlying `Λ`-module of the restriction
-is described in `TauCeti.Algebra.Category.ModuleCat.DerivationExtension.FirstOrder`.
+is described in `TauCeti.Algebra.Category.ModuleCat.DerivationExtension.FirstOrder`. Constant
+families over other bases are treated in
+`TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily.Basic`.
 
 ## Main definitions
 
@@ -92,6 +94,12 @@ theorem firstOrderRestriction_def :
 /-- The identity map from `Y` to its restriction along `1 + e D`, as an additive equivalence. -/
 def toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} :
     Y ≃+ (firstOrderRestriction he D).obj Y := AddEquiv.refl Y
+
+/-- The map from `Y` to its restriction is the identity on elements. In this statement, the
+restriction is unfolded to a module with the same elements as `Y`. -/
+theorem toFirstOrderRestriction_apply {Y : ModuleCat.{u} (R ⊗[k] Λ)} (y : Y) :
+    toFirstOrderRestriction he D y = y :=
+  (rfl)
 
 variable {he D}
 

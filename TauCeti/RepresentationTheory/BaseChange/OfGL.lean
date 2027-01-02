@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RepresentationTheory.BaseChange.Invariants
 public import TauCeti.RepresentationTheory.BaseChange.Noetherian
 public import TauCeti.RepresentationTheory.OfGL
+import Mathlib.RingTheory.TensorProduct.Free
 
 /-!
 # Scalar extension of a matrix representation
@@ -20,6 +23,9 @@ the entries of the matrices `ρ g` to `A` and take the representation on `A^n`. 
 results for representations, such as the comparison of invariants, apply to matrix representations
 with their entries mapped along `algebraMap R A`.
 
+For representations `ρ` and `σ` on modules with bases, the scalar extensions to `A` are equivalent
+exactly when an invertible matrix over `A` intertwines the matrices of `ρ` and `σ`.
+
 ## Main definitions
 
 * `Representation.baseChangeOfGLEquiv`: the equivalence between the scalar extension of
@@ -29,6 +35,9 @@ with their entries mapped along `algebraMap R A`.
 
 ## Main results
 
+* `Representation.nonempty_equiv_baseChange_iff_exists_matrix`: in bases, an equivalence after
+  scalar extension is an invertible matrix which intertwines the matrices of the representations.
+  The case without scalar extension is `Representation.nonempty_equiv_iff_exists_matrix`.
 * `Representation.ofGLInvariantsBaseChangeMap_injective`,
   `Representation.ofGLInvariantsBaseChangeMap_bijective_of_isNoetherianRing`,
   `Representation.ofGLInvariantsBaseChangeMap_bijective_of_free`: the comparison map is injective
@@ -43,6 +52,18 @@ public section
 open Matrix TensorProduct
 
 namespace Representation
+
+/-- In bases of `V` and `W`, an equivalence over `A` is an invertible matrix `P` over `A` with
+`P ρ(g) = σ(g) P` for the matrices of the representations over `K`. -/
+theorem nonempty_equiv_baseChange_iff_exists_matrix {K G V W ι : Type*} [CommSemiring K] [Monoid G]
+    [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι K V) (c : Module.Basis ι K W) (A : Type*) [CommSemiring A] [Algebra K A]
+    (ρ : Representation K G V) (σ : Representation K G W) :
+    Nonempty ((baseChange A ρ).Equiv (baseChange A σ)) ↔ ∃ P : GL ι A, ∀ g,
+      P.val * (LinearMap.toMatrix b b (ρ g)).map (algebraMap K A) =
+        (LinearMap.toMatrix c c (σ g)).map (algebraMap K A) * P.val := by
+  simp only [nonempty_equiv_iff_exists_matrix (Algebra.TensorProduct.basis A b)
+    (Algebra.TensorProduct.basis A c), baseChange_apply, LinearMap.toMatrix_baseChange]
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {n : Type*} [Fintype n]
   [DecidableEq n]

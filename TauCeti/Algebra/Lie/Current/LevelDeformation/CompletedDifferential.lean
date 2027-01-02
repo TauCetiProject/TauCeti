@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.OuterDerivation
 public import TauCeti.Algebra.Lie.Derivation.DividedCommutator.LieRinehart
+import TauCeti.Algebra.Lie.Current.LevelDeformation.ProductDefect
 import TauCeti.Algebra.Lie.Current.LevelDeformation.Section
 
 /-!
@@ -37,6 +38,9 @@ The case of interest is the critical level, but the statements do not need a con
 * `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`: the morphism `θ`.
 * `TauCeti.CurrentAlgebra.completedLevelDividedDerivation`: the representative
   `∑ χ (f_(i,j)) * δ_(x (i,j))` of `θ (∑ f_(i,j) dq_(i,j))`, for a choice of the lifts.
+* `TauCeti.CurrentAlgebra.centerChartPoissonBracket`: for an isomorphism of topological algebras
+  from the coordinate algebra to the center, the bracket of the center read on the coordinate
+  algebra. It is jointly continuous, so that `θ` is defined for every such isomorphism.
 
 ## Main results
 
@@ -181,5 +185,44 @@ theorem completedCotangentToOuterDerivation_completedD (f : LaurentCoordinateAlg
 theorem continuous_completedCotangentToOuterDerivation :
     Continuous (completedCotangentToOuterDerivation hχ hρ hχρ) :=
   AlgHom.continuous_completedDifferentialToOuterDerivationHom ..
+
+/-! ### Isomorphisms of the center with a coordinate algebra -/
+
+section CenterChart
+
+variable (e : LaurentCoordinateAlgebra ι K ≃A[K]
+  Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a))
+
+/-- **The Poisson bracket in coordinates on the center.** For an isomorphism `e` of topological
+algebras from the coordinate algebra of the `ι`-tuples of Laurent series to the center of `Û`, this
+is the bracket of the center, defined by the deformation in the level, read on the coordinate
+algebra: `{f, g} = e⁻¹ {e f, e g}`. -/
+def centerChartPoissonBracket : PoissonBracket K (LaurentCoordinateAlgebra ι K) :=
+  PoissonBracket.congr e.toAlgEquiv.symm (completedCenterPoissonBracket Φ hΦ hΦs a)
+
+/-- The values of the bracket in coordinates. -/
+@[simp]
+theorem centerChartPoissonBracket_apply (f g : LaurentCoordinateAlgebra ι K) :
+    centerChartPoissonBracket e f g = e.symm (completedCenterBracket Φ hΦ hΦs a (e f) (e g)) := by
+  rw [centerChartPoissonBracket, PoissonBracket.congr_apply, AlgHom.centerPoissonBracket_apply,
+    AlgEquiv.symm_symm, ← ContinuousAlgEquiv.symm_toAlgEquiv, ContinuousAlgEquiv.coe_toAlgEquiv,
+    ContinuousAlgEquiv.coe_toAlgEquiv]
+
+/-- The isomorphism `e` is a Poisson homomorphism to the center. -/
+theorem isPoissonHom_centerChartPoissonBracket :
+    PoissonBracket.IsPoissonHom (centerChartPoissonBracket e)
+      (completedCenterPoissonBracket Φ hΦ hΦs a) e.toAlgEquiv.toAlgHom := by
+  simpa only [centerChartPoissonBracket, AlgEquiv.symm_symm] using
+    (PoissonBracket.isPoissonHom_congr e.toAlgEquiv.symm _).symm
+
+/-- The bracket in coordinates is jointly continuous. -/
+theorem continuous_centerChartPoissonBracket :
+    Continuous fun y : LaurentCoordinateAlgebra ι K × LaurentCoordinateAlgebra ι K ↦
+      centerChartPoissonBracket e y.1 y.2 := by
+  simp only [centerChartPoissonBracket_apply]
+  exact e.symm.continuous.comp ((continuous_completedCenterBracket Φ hΦ hΦs a).comp
+    (e.continuous.prodMap e.continuous))
+
+end CenterChart
 
 end TauCeti.CurrentAlgebra

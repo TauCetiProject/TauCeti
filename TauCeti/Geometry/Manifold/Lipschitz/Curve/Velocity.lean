@@ -216,10 +216,9 @@ theorem isLipschitzCurveWithVelocityIn_iff_of_ne_zero (hC : ∀ p ∈ C, p.snd �
     IsLipschitzCurveWithVelocityIn C γ a b ↔ a < b ∧ IsLocallyLipschitzCurveOn I γ (Icc a b) ∧
       ∀ᵐ t ∂volume.restrict (Icc a b), curveVelocityLift I γ t ∈ C :=
   ⟨fun h ↦ ⟨h.lt, h.isLocallyLipschitzCurveOn, h.ae_mem.mono fun _ ht ↦ ht.2⟩,
-    fun h ↦ ⟨h.1, h.2.1, h.2.2.mono fun t ht ↦ ⟨mdifferentiableAt_of_mfderiv_injective
-      (injective_mfderiv_iff_curveVelocity_ne_zero.2 <| by
-        have h0 := hC _ ht
-        rwa [curveVelocityLift_snd] at h0), ht⟩⟩⟩
+    fun h ↦ ⟨h.1, h.2.1, h.2.2.mono fun t ht ↦ ⟨mdifferentiableAt_of_curveVelocity_ne_zero <| by
+      have h0 := hC _ ht
+      rwa [curveVelocityLift_snd] at h0, ht⟩⟩⟩
 
 /-- **Reversal.** If `C'` is the set of negatives of the vectors of `C`, then the reversed curve
 `t ↦ γ (-t)` has velocities in `C'` on `[-b, -a]` iff `γ` has velocities in `C` on `[a, b]`. -/

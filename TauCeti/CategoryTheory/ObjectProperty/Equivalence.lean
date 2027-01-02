@@ -84,8 +84,9 @@ triangle identity, `F` and `G` restrict to an anti-equivalence
 `P.FullSubcategoryᵒᵖ ≌ Q.FullSubcategory`. -/
 -- Exposed so that `.functor.obj` and `.inverse.obj` reduce definitionally in downstream
 -- dependent-type statements (such as `unitIso`/`counitIso` comparisons without `eqToHom` in
--- `ModuleCat.matlisDualityOn` and `IsInjectiveEnvelope.fgModuleCatMatlisDuality`).
-@[expose]
+-- `ModuleCat.matlisDualityOn` and `IsInjectiveEnvelope.fgModuleCatMatlisDuality`), and implicitly
+-- reducible so that `simp` can use the projection lemmas in such statements.
+@[expose, implicit_reducible]
 def antiEquivalence {C D : Type*} [Category* C] [Category* D]
     (P : ObjectProperty C) (Q : ObjectProperty D)
     (F : Cᵒᵖ ⥤ D) (G : Dᵒᵖ ⥤ C)

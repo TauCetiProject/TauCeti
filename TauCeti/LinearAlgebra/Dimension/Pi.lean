@@ -35,7 +35,9 @@ every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` f
 generally, the functions `ι → M` to a free module `M` have `finrank` equal to `Nat.card ι` times
 that of `M` (`Module.finrank_fun_eq_nat_card_mul`). For finsets `s ⊆ t ⊆ u`, the products of a
 family of finite free modules over `u ∖ t` and over `t ∖ s` have `finrank`s adding up to that of
-the product over `u ∖ s` (`Module.finrank_pi_sdiff_add_finrank_pi_sdiff`).
+the product over `u ∖ s` (`Module.finrank_pi_sdiff_add_finrank_pi_sdiff`). For `s ⊆ t`, the
+`finrank` of the product over `t ∖ s` plus the sum of the `finrank`s over `s` is the sum over `t`
+(`Module.finrank_pi_sdiff_add_sum_finrank`).
 
 Over a ring `F` with the strong rank condition, every submodule `U` of `X → F` (`X` finite)
 contains a function vanishing outside a prescribed finset `S` whose support on `S` has size at
@@ -130,6 +132,17 @@ theorem Module.finrank_pi_sdiff_add_finrank_pi_sdiff {R ι : Type*} [Semiring R]
     Finset.sum_coe_sort (u \ t) fun i ↦ finrank R (M i),
     Finset.sum_coe_sort (t \ s) fun i ↦ finrank R (M i),
     Finset.sum_coe_sort (u \ s) fun i ↦ finrank R (M i), Finset.sum_sdiff_add_sum_sdiff htu hst]
+
+/-- For finsets `s ⊆ t` and a family `M` of finite free modules over a semiring with the strong rank
+condition, the `finrank` of the product over `t ∖ s` and the `finrank`s of the factors over `s` add
+up to the sum of the `finrank`s of the factors over `t`. -/
+theorem Module.finrank_pi_sdiff_add_sum_finrank {R ι : Type*} [Semiring R]
+    [StrongRankCondition R] [DecidableEq ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
+    [∀ i, Module R (M i)] [∀ i, Module.Free R (M i)] [∀ i, Module.Finite R (M i)]
+    {s t : Finset ι} (hst : s ⊆ t) :
+    finrank R (∀ i : ↥(t \ s), M i) + ∑ i ∈ s, finrank R (M i) = ∑ i ∈ t, finrank R (M i) := by
+  rw [Module.finrank_pi_fintype, Finset.sum_coe_sort (t \ s) fun i ↦ finrank R (M i),
+    Finset.sum_sdiff hst]
 
 section Rank
 

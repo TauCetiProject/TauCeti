@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DifferentialOperator
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
@@ -57,6 +57,8 @@ an operator of order at most `k` with `t + k < s` agree up to a compact operator
   `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_sub`,
   `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_smul`: the operator depends linearly
   on `D`.
+* `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_add_smul_sub`: the operator depends
+  affinely on `D` along segments.
 * `TauCeti.SquareChartPartition.isCompactOperator_sobolevDifferentialOperatorCLM`: the operator is
   compact if `t + m < s`.
 * `TauCeti.SquareChartPartition.isCompactOperator_sobolevDifferentialOperatorCLM_sub`: operators
@@ -260,6 +262,27 @@ theorem sobolevDifferentialOperatorCLM_smul (c : ℝ)
     (hcD : c • D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ k) (hm : t + m ≤ s) (hk : t + k ≤ s) :
     A.sobolevDifferentialOperatorCLM B hcD hk = c • A.sobolevDifferentialOperatorCLM B hD hm :=
+  DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
+    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
+    ext1 u
+    simp
+
+/-- **Segments of operators.** On Sobolev spaces, the operator of `D + c (D' - D)` is the
+corresponding point of the segment from the operator of `D` to that of `D'`. The three order bounds
+are separate parameters. -/
+theorem sobolevDifferentialOperatorCLM_add_smul_sub
+    {D' : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {n : ℕ} (c : ℝ)
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ n)
+    (hc : D + c • (D' - D) ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ k)
+    (hm : t + m ≤ s) (hn : t + n ≤ s) (hk : t + k ≤ s) :
+    A.sobolevDifferentialOperatorCLM B hc hk =
+      A.sobolevDifferentialOperatorCLM B hD hm +
+        c • (A.sobolevDifferentialOperatorCLM B hD' hn -
+          A.sobolevDifferentialOperatorCLM B hD hm) :=
   DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
     (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
     ext1 u
