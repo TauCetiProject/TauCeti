@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Lie.Sl2.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
@@ -138,6 +138,24 @@ theorem tangentVector_mapDomainBialgHom_comp {Y : Type*} [AddCommGroup Y] (f : X
   congr 1
   rw [LinearEquiv.eq_symm_apply, tangentLinearEquiv_derivationComp_mapDomainBialgHom,
     LinearEquiv.apply_symm_apply]
+
+/-- **Reindexing the characters** of `D(X)` along an isomorphism `e : X ≃+ Y` turns the tangent
+vector given by `c` into the one given by `c ∘ e`. This is the case of an isomorphism in
+`BialgHom.tangentVector_mapDomainBialgHom_comp`. -/
+@[simp]
+theorem tangentVector_domCongrBialgEquiv_comp {Y : Type*} [AddCommGroup Y] (e : X ≃+ Y)
+    (c : Y →ₗ[ℤ] R) :
+    tangentVector ((MonoidAlgebra.domCongrBialgEquiv R R
+      (AddEquiv.toMultiplicative e)).toBialgHom.comp π) c =
+        tangentVector π (c ∘ₗ e.toIntLinearEquiv.toLinearMap) := by
+  have he : (AddEquiv.toMultiplicative e).toMonoidHom =
+      AddMonoidHom.toMultiplicative e.toAddMonoidHom := by
+    ext
+    simp
+  have hc : c ∘ₗ e.toAddMonoidHom.toIntLinearMap = c ∘ₗ e.toIntLinearEquiv.toLinearMap := by
+    ext
+    simp
+  rw [MonoidAlgebra.domCongrBialgEquiv_toBialgHom, he, tangentVector_mapDomainBialgHom_comp, hc]
 
 /-- The vectors `tangentVector π c` commute, since `D(X)` is commutative. -/
 @[simp]

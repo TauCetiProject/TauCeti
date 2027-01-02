@@ -8,13 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.RingTheory.TensorProduct.BaseChange.ScalarTower
 public import TauCeti.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.WeilRestriction.Basic
 public import TauCeti.RingTheory.WeilRestriction.Composition
 import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Weil restriction of affine group schemes
@@ -84,6 +84,8 @@ base change of `A`: for `B' = B ⊗[A] A'`, the algebra isomorphism
   `TauCeti.Algebra.WeilRestriction.pointsMulEquiv_mapDomain_mapBialgHom`: the bialgebra map of
   Weil restrictions induced by a bialgebra map, and its effect on points;
   `TauCeti.Algebra.WeilRestriction.mapBialgEquiv` is the version for isomorphisms.
+* `TauCeti.Algebra.WeilRestriction.mapBialgHom_surjective`: the Weil restriction preserves closed
+  immersions of affine group schemes.
 * `TauCeti.Algebra.WeilRestriction.universalPointBialgHom`: the universal point
   `H → B ⊗[A] WeilRestriction A B H` as a bialgebra map over `B`, the coordinate map of the
   homomorphism `(Res_{B/A} G)_B → G`, which sends the base change `B ⊗[A] g` of a point
@@ -105,7 +107,9 @@ base change of `A`: for `B' = B ⊗[A] A'`, the algebra isomorphism
   points `WeilRestriction.pointsMulEquiv_mapDomain_baseChangeBialgEquiv` and its naturality
   `WeilRestriction.baseChangeBialgEquiv_naturality`.
 * `TauCeti.Algebra.WeilRestriction.evalPoints`: the homomorphism `(Res_{B/A} G)(T) →* G(S)` induced
-  by any homomorphism `T → S` over `A` to a `B`-algebra, natural in `T`, in `S` and in `G`.
+  by any homomorphism `T → S` over `A` to a `B`-algebra, natural in `T`, in `S` and in `G`, and
+  compatible with extension of coefficients
+  (`WeilRestriction.evalPoints_congrInsertBaseChangeLeft_mapValue_includeRight`).
 
 ## References
 
@@ -371,6 +375,12 @@ theorem mapBialgHom_toAlgHom (φ : H₁ →ₐc[B] H₂) :
 @[simp]
 theorem mapBialgHom_apply (φ : H₁ →ₐc[B] H₂) (x : WeilRestriction A B H₁) :
     mapBialgHom A B φ x = map A B (φ : H₁ →ₐ[B] H₂) x := (rfl)
+
+/-- **The Weil restriction of affine group schemes preserves closed immersions**: if `φ` is
+surjective, then so is `WeilRestriction.mapBialgHom φ`. -/
+theorem mapBialgHom_surjective {φ : H₁ →ₐc[B] H₂} (hφ : Function.Surjective φ) :
+    Function.Surjective (mapBialgHom A B φ) :=
+  map_surjective (φ := (φ : H₁ →ₐ[B] H₂)) hφ
 
 /-- The identity bialgebra map induces the identity of the Weil restriction. -/
 @[simp]
@@ -1359,6 +1369,19 @@ theorem mapValue_evalPoints {S' : Type*} [CommRing S'] [Algebra A S'] [Algebra B
   rw [evalPoints_apply, evalPoints_apply, AlgHom.mapValue_mapValue]
   congr 2
   ext; simp
+
+open _root_.Algebra.TensorProduct (congrInsertBaseChangeLeft includeRight) in
+/-- The evaluation commutes with extension of coefficients to an `A`-algebra `C`, for the
+isomorphism `C ⊗[A] T ≃ (B ⊗[A] C) ⊗[B] S`, `c ⊗ t ↦ (1 ⊗ c) ⊗ ψ t`. -/
+theorem evalPoints_congrInsertBaseChangeLeft_mapValue_includeRight (C : Type*) [CommRing C]
+    [Algebra A C] (ψ : T ≃ₐ[A] S) (f : WithConv (WeilRestriction A B H →ₐ[A] T)) :
+    evalPoints H (congrInsertBaseChangeLeft B C ψ : C ⊗[A] T →ₐ[A] (B ⊗[A] C) ⊗[B] S)
+        (AlgHom.mapValue (includeRight : T →ₐ[A] C ⊗[A] T) f) =
+      AlgHom.mapValue (includeRight : S →ₐ[B] (B ⊗[A] C) ⊗[B] S)
+        (evalPoints H (ψ : T →ₐ[A] S) f) := by
+  rw [evalPoints_mapValue, mapValue_evalPoints]
+  refine congrArg (evalPoints H · f) (AlgHom.ext fun t ↦ ?_)
+  simp [_root_.Algebra.TensorProduct.one_def]
 
 /-- The evaluation is natural in the group `G`. -/
 theorem evalPoints_mapDomain_mapBialgHom {H' : Type*} [CommRing H'] [Bialgebra B H']

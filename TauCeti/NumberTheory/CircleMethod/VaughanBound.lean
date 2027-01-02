@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ArithmeticFunction.Vaughan
 public import TauCeti.NumberTheory.CircleMethod.BilinearSum
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 
 /-!
 # Vaughan's bound for `∑ Λ(n) e(nα)`

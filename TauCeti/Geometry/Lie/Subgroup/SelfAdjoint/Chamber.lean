@@ -8,8 +8,9 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
-import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Matrix
 import TauCeti.Geometry.Lie.Exponential.OneParameter
+import TauCeti.Geometry.Lie.Subgroup.Conjugation
+import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
 # The minimal parabolic subgroup depends only on the chamber
@@ -22,7 +23,7 @@ The Lie algebra of `N` is the sum of the restricted root spaces `𝔤_μ` with `
 closed `G` the group `N` is the exponential of its Lie algebra. So for closed `G` the groups `N` and
 `P` depend only on the set of restricted roots that are positive at `H₀`: for regular `H₀`, on its
 Weyl chamber. Conversely, `P` determines this set. The statements about `N` do not need `𝔞` to be
-maximal.
+maximal, and hold for `𝔞` in the Lie algebra of the normalizer of `G`.
 
 By `Subgroup.IsMaximalAbelianSymmetric.eq_of_forall_expUnit_mem_minimalParabolic`, a minimal
 parabolic subgroup containing `exp 𝔞` is that of a regular element of `𝔞` itself. For closed `G` and
@@ -36,14 +37,18 @@ none, as for the group of the matrices `((cosh t, sinh t), (sinh t, cosh t))`, t
 
 * `Subgroup.linearLieSubalgebra_dynamicUnipotent`: the Lie algebra of `N` is the sum of the `𝔤_μ`
   with `μ H₀ > 0`.
-* `Subgroup.dynamicUnipotent_le_of_forall_restrictedRootSpace_le`: for closed `G`, a subgroup whose
-  Lie algebra contains the `𝔤_μ` with `μ H₀ > 0` contains `N`.
+* `Subgroup.linearLieSubalgebra_dynamicParabolic`: the Lie algebra of the dynamic parabolic subgroup
+  of `X ∈ 𝔞` is the sum of the `𝔤_μ` with `μ X ≥ 0`.
+* `Subgroup.dynamicUnipotent_le_iff_forall_restrictedRootSpace_le`: for closed `G`, the subgroups
+  containing `N` are those whose Lie algebra contains the `𝔤_μ` with `μ H₀ > 0`.
 * `Subgroup.dynamicUnipotent_le_iff`, `Subgroup.dynamicUnipotent_eq_iff`: for closed `G`, comparison
   of the groups `N` of two elements of `𝔞` through the positive restricted roots.
 * `Subgroup.IsMaximalAbelianSymmetric.minimalParabolic_le_iff`,
   `Subgroup.IsMaximalAbelianSymmetric.minimalParabolic_eq_iff`: the same comparison for the groups
   `P`, for closed `G`; `Subgroup.IsMaximalAbelianSymmetric.pos_of_minimalParabolic_le` is the
   implication that holds for every `G`.
+* `Subgroup.minimalParabolic_le_dynamicParabolic_iff`: for closed `G`, the dynamic parabolic
+  subgroups containing `P`.
 * `Subgroup.IsMaximalAbelianSymmetric.minimalParabolic_neg_ne`: if `G` has a restricted root and
   `H₀` is regular, the groups `P` of `H₀` and `-H₀` differ.
 * `Subgroup.IsMaximalAbelianSymmetric.setOf_minimalParabolic_eq_pair`,
@@ -63,7 +68,7 @@ noncomputable section
 
 open Matrix Matrix.GeneralLinearGroup Module Filter Topology
 
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix.Norms.L2Operator Pointwise
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
@@ -76,92 +81,125 @@ variable {m : Type*} [Fintype m] [DecidableEq m] {G : Subgroup (GL m ℝ)}
 
 /-! ### The unipotent subgroup -/
 
+/-- A nonzero `Z ∈ 𝔤_μ` lies in the Lie algebra of the dynamic unipotent subgroup of `H₀` if and
+only if `μ H₀ > 0`. -/
+private theorem mem_linearLieSubalgebra_dynamicUnipotent_iff {μ : Dual ℝ 𝔞} {Z : Matrix m m ℝ}
+    (hZ : Z ∈ G.restrictedRootSpace 𝔞 μ) (hZ0 : Z ≠ 0) (H₀ : 𝔞) :
+    Z ∈ (G.dynamicUnipotent (H₀ : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule ↔ 0 < μ H₀ := by
+  obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
+  rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff,
+    mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0 (hZμ H₀)]
+
+/-- A nonzero `Z ∈ 𝔤_μ` lies in the Lie algebra of the dynamic parabolic subgroup of `X` if and only
+if `μ X ≥ 0`. -/
+private theorem mem_linearLieSubalgebra_dynamicParabolic_iff {μ : Dual ℝ 𝔞} {Z : Matrix m m ℝ}
+    (hZ : Z ∈ G.restrictedRootSpace 𝔞 μ) (hZ0 : Z ≠ 0) (X : 𝔞) :
+    Z ∈ (G.dynamicParabolic (X : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule ↔ 0 ≤ μ X := by
+  obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
+  rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff,
+    mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul hZG hZ0 (hZμ X)]
+
+/-- Let `S` be a subgroup, such as a dynamic subgroup of `X` in `G`, that is normalized by the
+elements of the normalizer of `G` commuting with `X`. Then the Lie algebra of `S` is stable under
+the commutators with the `H` in the Lie algebra of the normalizer of `G` that commute with `X`. -/
+private theorem commutator_mem_linearLieSubalgebra_of_forall_smul_eq {S : Subgroup (GL m ℝ)}
+    {X H Z : Matrix m m ℝ}
+    (hS : ∀ g ∈ normalizer (G : Set (GL m ℝ)), ConjAct.toConjAct g • X = X →
+      ConjAct.toConjAct g • S = S)
+    (hH : H ∈ (normalizer (G : Set (GL m ℝ))).linearLieAlgebra) (hHX : Commute H X)
+    (hZ : Z ∈ S.linearLieSubalgebra.toSubmodule) :
+    H * Z - Z * H ∈ S.linearLieSubalgebra.toSubmodule := by
+  rw [LieSubalgebra.mem_toSubmodule] at hZ ⊢
+  have hHS : H ∈ (normalizer (S : Set (GL m ℝ))).linearLieSubalgebra := by
+    refine mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_iff.2 fun t ↦
+      conjAct_pointwise_smul_iff.1 (hS _ (mem_linearLieAlgebra_iff.1 hH t) ?_))
+    have hc : Commute (TauCeti.expUnit (t • H) : Matrix m m ℝ) X := by
+      rw [TauCeti.expUnit_coe]
+      exact (hHX.smul_left t).exp_left
+    rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, hc.eq, Units.mul_inv_cancel_right]
+  have h := (LieSubalgebra.mem_normalizer_iff _ _).1
+    (linearLieSubalgebra_le_normalizer le_rfl hHS) Z hZ
+  rwa [Ring.lie_def] at h
+
 /-- **The Lie algebra of `N` is the sum of the positive restricted root spaces**: for a space `𝔞` of
-commuting symmetric matrices in the Lie algebra of `G` and `H₀ ∈ 𝔞`, the Lie algebra of the dynamic
-unipotent subgroup of `H₀` is the sum of the `𝔤_μ` with `μ H₀ > 0`. -/
+commuting symmetric matrices in the Lie algebra of the normalizer of `G` and `H₀ ∈ 𝔞`, the Lie
+algebra of the dynamic unipotent subgroup of `H₀` is the sum of the `𝔤_μ` with `μ H₀ > 0`. -/
 theorem linearLieSubalgebra_dynamicUnipotent (hs : ∀ H ∈ 𝔞, H.IsSymm)
-    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H')
+    (hle : ∀ H ∈ 𝔞, H ∈ (normalizer (G : Set (GL m ℝ))).linearLieAlgebra)
     (H₀ : 𝔞) :
     (G.dynamicUnipotent (H₀ : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule =
       ⨆ (μ : Dual ℝ 𝔞) (_ : 0 < μ H₀), G.restrictedRootSpace 𝔞 μ := by
-  refine le_antisymm ?_ (iSup₂_le fun μ hμ Z hZ ↦ ?_)
-  · rw [← Submodule.iSup_inf_restrictedRootSpace hs hc
-      (G.dynamicUnipotent (H₀ : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule fun H hH Z hZ ↦ ?_]
-    · refine iSup_le fun μ Z ⟨hZ, hZμ⟩ ↦ ?_
-      rcases eq_or_ne Z 0 with rfl | hZ0
-      · exact zero_mem _
-      rw [SetLike.mem_coe, LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZ
-      have hZG := (mem_linearLieAlgebra_dynamicUnipotent_iff.1 hZ).1
-      have hZμ' : Z ∈ G.restrictedRootSpace 𝔞 μ :=
-        restrictedRootSpace_def G 𝔞 μ ▸ Submodule.mem_inf.2
-          ⟨(LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hZG), hZμ⟩
-      exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem
-        ((mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0
-          ((mem_restrictedRootSpace.1 hZμ').2 H₀)).1 hZ) hZμ')
-    · -- `exp (t H₀)` commutes with `H ∈ 𝔞`, so the conjugates of `H * Z - Z * H` tend to `0`.
-      rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff,
-        mem_linearLieAlgebra_dynamicUnipotent_iff] at hZ ⊢
-      refine ⟨commutator_mem_linearLieAlgebra (hle H hH) hZ.1, ?_⟩
-      have hcomm (t : ℝ) : Commute H (NormedSpace.exp (t • (H₀ : Matrix m m ℝ))) :=
-        ((hc H hH H₀ H₀.property).smul_right t).exp_right
-      have h := (hZ.2.const_mul H).sub (hZ.2.mul_const H)
-      rw [mul_zero, zero_mul, sub_zero] at h
-      refine h.congr fun t ↦ ?_
-      rw [mul_sub, sub_mul, ← mul_assoc, ← mul_assoc, (hcomm (-t)).eq]
-      simp only [mul_assoc, (hcomm t).eq]
-  · rcases eq_or_ne Z 0 with rfl | hZ0
-    · exact zero_mem _
-    obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-    rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff]
-    exact (mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0 (hZμ H₀)).2 hμ
+  exact eq_iSup_restrictedRootSpace_of_forall_mem_iff hs hc
+    ((LieSubalgebra.toSubmodule_le_toSubmodule _ _).2
+      (linearLieSubalgebra_mono (dynamicUnipotent_le G _)))
+    (fun H hH _ ↦ commutator_mem_linearLieSubalgebra_of_forall_smul_eq
+      (fun g hg hgX ↦ by rw [← dynamicUnipotent_smul hg, hgX]) (hle H hH) (hc H hH H₀ H₀.property))
+    fun μ Z hZ hZ0 ↦ mem_linearLieSubalgebra_dynamicUnipotent_iff hZ hZ0 H₀
 
-/-- **A criterion for a subgroup to contain the unipotent subgroup**: for closed `G` and a space `𝔞`
-of commuting symmetric matrices in its Lie algebra, a subgroup `Q` whose Lie algebra contains every
-restricted root space `𝔤_μ` with `μ H₀ > 0` contains the dynamic unipotent subgroup of `H₀ ∈ 𝔞`.
-Neither `Q ≤ G` nor closedness of `Q` is assumed. -/
-theorem dynamicUnipotent_le_of_forall_restrictedRootSpace_le (hs : ∀ H ∈ 𝔞, H.IsSymm)
-    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
-    (hG : IsClosed (G : Set (GL m ℝ))) {H₀ : 𝔞} {Q : Subgroup (GL m ℝ)}
-    (h : ∀ μ : Dual ℝ 𝔞, 0 < μ H₀ →
-      G.restrictedRootSpace 𝔞 μ ≤ Q.linearLieSubalgebra.toSubmodule) :
-    G.dynamicUnipotent (H₀ : Matrix m m ℝ) ≤ Q := by
-  intro u hu
-  obtain ⟨Z, hZ, rfl⟩ := (mem_dynamicUnipotent_iff_exists_expUnit hG
-    (mem_linearLieAlgebra_iff.2 fun t ↦
-      le_normalizer (mem_linearLieAlgebra_iff.1 (hle H₀ H₀.property) t))).1 hu
-  have hZQ := ((linearLieSubalgebra_dynamicUnipotent hs hc hle H₀).le.trans (iSup₂_le h))
-    ((LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hZ))
+/-- **The Lie algebra of the dynamic parabolic subgroup is the sum of the non-negative restricted
+root spaces**: for a space `𝔞` of commuting symmetric matrices in the Lie algebra of the normalizer
+of `G` and `X ∈ 𝔞`, the Lie algebra of the dynamic parabolic subgroup of `X` is the sum of the `𝔤_μ`
+with `μ X ≥ 0`, including `𝔤_0`. -/
+theorem linearLieSubalgebra_dynamicParabolic (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H')
+    (hle : ∀ H ∈ 𝔞, H ∈ (normalizer (G : Set (GL m ℝ))).linearLieAlgebra)
+    (X : 𝔞) :
+    (G.dynamicParabolic (X : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule =
+      ⨆ (μ : Dual ℝ 𝔞) (_ : 0 ≤ μ X), G.restrictedRootSpace 𝔞 μ := by
+  exact eq_iSup_restrictedRootSpace_of_forall_mem_iff hs hc
+    ((LieSubalgebra.toSubmodule_le_toSubmodule _ _).2
+      (linearLieSubalgebra_mono (dynamicParabolic_le G _)))
+    (fun H hH _ ↦ commutator_mem_linearLieSubalgebra_of_forall_smul_eq
+      (fun g hg hgX ↦ by rw [← dynamicParabolic_smul hg, hgX]) (hle H hH) (hc H hH X X.property))
+    fun μ Z hZ hZ0 ↦ mem_linearLieSubalgebra_dynamicParabolic_iff hZ hZ0 X
+
+/-- **The subgroups containing `N`**: for closed `G` and a space `𝔞` of commuting symmetric matrices
+in the Lie algebra of its normalizer, a subgroup `Q` contains the dynamic unipotent subgroup of
+`H₀ ∈ 𝔞` if and only if its Lie algebra contains `𝔤_μ` for every restricted root `μ` that is
+positive at `H₀`. -/
+theorem dynamicUnipotent_le_iff_forall_restrictedRootSpace_le (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H')
+    (hle : ∀ H ∈ 𝔞, H ∈ (normalizer (G : Set (GL m ℝ))).linearLieAlgebra)
+    (hG : IsClosed (G : Set (GL m ℝ))) (H₀ : 𝔞) {Q : Subgroup (GL m ℝ)} :
+    G.dynamicUnipotent (H₀ : Matrix m m ℝ) ≤ Q ↔ ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ →
+      G.restrictedRootSpace 𝔞 μ ≤ Q.linearLieSubalgebra.toSubmodule := by
+  have hN := linearLieSubalgebra_dynamicUnipotent hs hc hle H₀
+  refine ⟨fun h μ _ hμ ↦ (le_iSup₂_of_le μ hμ le_rfl).trans <| hN.ge.trans <|
+    (LieSubalgebra.toSubmodule_le_toSubmodule _ _).2 (linearLieSubalgebra_mono h), fun h u hu ↦ ?_⟩
+  -- `u = exp Z` with `Z` in the sum of the `𝔤_μ`, `μ H₀ > 0`.
+  obtain ⟨Z, hZ, rfl⟩ :=
+    (mem_dynamicUnipotent_iff_exists_expUnit hG (hle H₀ H₀.property)).1 hu
+  have hNQ : (G.dynamicUnipotent (H₀ : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule ≤
+      Q.linearLieSubalgebra.toSubmodule := hN.le.trans (iSup₂_le fun μ hμ ↦ by
+    by_cases hbot : G.restrictedRootSpace 𝔞 μ = ⊥
+    · exact hbot.le.trans bot_le
+    · exact h μ (mem_restrictedRoots.2 ⟨fun h0 ↦ by simp [h0] at hμ, hbot⟩) hμ)
+  have hZQ := hNQ ((LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hZ))
   rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZQ
   exact expUnit_mem_of_mem_linearLieAlgebra hZQ
 
 /-- **Comparison of the unipotent subgroups of two elements of `𝔞`**: for closed `G` and a space `𝔞`
-of commuting symmetric matrices in its Lie algebra, the dynamic unipotent subgroup of `H₀` lies in
-that of `H₁` if and only if every restricted root that is positive at `H₀` is positive at `H₁`. -/
+of commuting symmetric matrices in the Lie algebra of its normalizer, the dynamic unipotent subgroup
+of `H₀` lies in that of `H₁` if and only if every restricted root that is positive at `H₀` is
+positive at `H₁`. -/
 theorem dynamicUnipotent_le_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
-    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H')
+    (hle : ∀ H ∈ 𝔞, H ∈ (normalizer (G : Set (GL m ℝ))).linearLieAlgebra)
     (hG : IsClosed (G : Set (GL m ℝ))) (H₀ H₁ : 𝔞) :
     G.dynamicUnipotent (H₀ : Matrix m m ℝ) ≤ G.dynamicUnipotent (H₁ : Matrix m m ℝ) ↔
-      ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ → 0 < μ H₁ := by
-  constructor
-  · intro hN μ hμ h0
-    obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
-    obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-    have h := (mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0
-      (hZμ H₀)).2 h0
-    exact (mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0 (hZμ H₁)).1
-      (mem_linearLieAlgebra_iff.2 fun t ↦ hN (mem_linearLieAlgebra_iff.1 h t))
-  · refine fun h ↦ dynamicUnipotent_le_of_forall_restrictedRootSpace_le hs hc hle hG fun μ hμ ↦ ?_
-    rw [linearLieSubalgebra_dynamicUnipotent hs hc hle]
-    by_cases hbot : G.restrictedRootSpace 𝔞 μ = ⊥
-    · exact hbot.le.trans bot_le
-    · exact le_iSup₂_of_le μ (h μ
-        (mem_restrictedRoots.2 ⟨fun h0 ↦ by simp [h0] at hμ, hbot⟩) hμ) le_rfl
+      ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ → 0 < μ H₁ :=
+  (dynamicUnipotent_le_iff_forall_restrictedRootSpace_le hs hc hle hG H₀).trans <|
+    forall₂_congr fun _ hμ ↦ imp_congr_right fun _ ↦
+      Submodule.le_iff_of_forall_mem_iff (mem_restrictedRoots.1 hμ).2 fun _ hZ hZ0 ↦
+        mem_linearLieSubalgebra_dynamicUnipotent_iff hZ hZ0 H₁
 
-/-- For closed `G` and a space `𝔞` of commuting symmetric matrices in its Lie algebra, two elements
-of `𝔞` have the same dynamic unipotent subgroup if and only if the same restricted roots are
-positive at both. -/
+/-- For closed `G` and a space `𝔞` of commuting symmetric matrices in the Lie algebra of its
+normalizer, two elements of `𝔞` have the same dynamic unipotent subgroup if and only if the same
+restricted roots are positive at both. -/
 theorem dynamicUnipotent_eq_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
-    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H')
+    (hle : ∀ H ∈ 𝔞, H ∈ (normalizer (G : Set (GL m ℝ))).linearLieAlgebra)
     (hG : IsClosed (G : Set (GL m ℝ))) (H₀ H₁ : 𝔞) :
     G.dynamicUnipotent (H₀ : Matrix m m ℝ) = G.dynamicUnipotent (H₁ : Matrix m m ℝ) ↔
       ∀ μ ∈ G.restrictedRoots 𝔞, (0 < μ H₀ ↔ 0 < μ H₁) := by
@@ -169,6 +207,31 @@ theorem dynamicUnipotent_eq_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
   exact ⟨fun h μ hμ ↦ ⟨h.1 μ hμ, h.2 μ hμ⟩, fun h ↦ ⟨fun μ hμ ↦ (h μ hμ).1, fun μ hμ ↦ (h μ hμ).2⟩⟩
 
 /-! ### The minimal parabolic subgroup -/
+
+/-- **The dynamic parabolic subgroups containing `P`**: for a closed `G`, a space `𝔞` of commuting
+symmetric matrices in its Lie algebra and `H₀, X ∈ 𝔞`, the group `P` of `H₀` lies in the dynamic
+parabolic subgroup of `X` if and only if every restricted root that is positive at `H₀` is
+non-negative at `X`. -/
+theorem minimalParabolic_le_dynamicParabolic_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
+    (hG : IsClosed (G : Set (GL m ℝ))) (H₀ X : 𝔞) :
+    G.minimalParabolic 𝔞 H₀ ≤ G.dynamicParabolic (X : Matrix m m ℝ) ↔
+      ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ → 0 ≤ μ X := by
+  -- `M` and `exp 𝔞` commute with `X`, so only `N` matters.
+  have hMA : G.orthogonalCentralizer 𝔞 ⊔ closure (TauCeti.expUnit '' (𝔞 : Set (Matrix m m ℝ))) ≤
+      G.dynamicParabolic (X : Matrix m m ℝ) := by
+    refine (sup_le (fun k hk ↦ ?_) ((closure_le _).2 ?_)).trans
+      (dynamicLevi_le_dynamicParabolic G _)
+    · obtain ⟨hkG, -, hk𝔞⟩ := mem_orthogonalCentralizer.1 hk
+      exact mem_dynamicLevi.2 ⟨hkG, hk𝔞 X X.property⟩
+    · rintro _ ⟨H, hH, rfl⟩
+      simpa using expUnit_smul_mem_dynamicLevi_of_commute (hle H hH) (hc H hH X X.property) 1
+  rw [minimalParabolic_def, sup_le_iff, and_iff_right hMA,
+    dynamicUnipotent_le_iff_forall_restrictedRootSpace_le hs hc
+      (fun H hH ↦ linearLieAlgebra_mono le_normalizer (hle H hH)) hG]
+  exact forall₂_congr fun _ hμ ↦ imp_congr_right fun _ ↦
+    Submodule.le_iff_of_forall_mem_iff (mem_restrictedRoots.1 hμ).2 fun _ hZ hZ0 ↦
+      mem_linearLieSubalgebra_dynamicParabolic_iff hZ hZ0 X
 
 namespace IsMaximalAbelianSymmetric
 
@@ -187,18 +250,12 @@ theorem pos_of_minimalParabolic_le {H₀ H₁ : 𝔞}
   -- `-H₁`, so in `M * exp 𝔞`. Hence `Z` commutes with `𝔞`, and `μ = 0`.
   have hneg (t : ℝ) :
       TauCeti.expUnit (t • Z) ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic (-H₁) := by
-    refine dynamicParabolic_mono (le_top : G ≤ ⊤) _ ?_
     have h2 : (-(H₁ : Matrix m m ℝ)) * Z - Z * -(H₁ : Matrix m m ℝ) = (-μ H₁) • Z := by
       rw [neg_smul, ← hZμ H₁, neg_mul, mul_neg]
       abel
-    rcases h1.lt_or_eq with h1 | h1
-    · exact dynamicUnipotent_le_dynamicParabolic G _
-        (expUnit_smul_mem_dynamicUnipotent hZG (neg_pos.2 h1) h2 t)
-    · rw [h1, neg_zero, zero_smul, sub_eq_zero] at h2
-      refine dynamicLevi_le_dynamicParabolic G _ (mem_dynamicLevi.2
-        ⟨mem_linearLieAlgebra_iff.1 hZG t, ?_⟩)
-      rw [TauCeti.expUnit_coe]
-      exact (((commute_iff_eq _ _).2 h2.symm).smul_left t).exp_left
+    exact dynamicParabolic_mono (le_top : G ≤ ⊤) _ (mem_linearLieAlgebra_iff.1
+      ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul hZG hZ0 h2).2
+        (neg_nonneg.2 h1)) t)
   refine hμ0 (eq_zero_of_forall_commute_of_mem_restrictedRootSpace hZ hZ0 fun H hH ↦
     TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ ?_)
   obtain ⟨k, hk, A, hA, hkA⟩ := h𝔞.exists_mul_expUnit_eq_of_mem_dynamicParabolic_neg
@@ -216,8 +273,8 @@ theorem minimalParabolic_le_iff (hG : IsClosed (G : Set (GL m ℝ))) (H₀ H₁ 
       ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ → 0 < μ H₁ := by
   refine ⟨fun hle _ ↦ h𝔞.pos_of_minimalParabolic_le hle, fun h ↦ ?_⟩
   rw [minimalParabolic_def, minimalParabolic_def]
-  exact sup_le_sup_left ((dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute h𝔞.mem_linearLieAlgebra hG
-    H₀ H₁).2 h) _
+  exact sup_le_sup_left ((dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute
+    (fun H hH ↦ linearLieAlgebra_mono le_normalizer (h𝔞.mem_linearLieAlgebra H hH)) hG H₀ H₁).2 h) _
 
 /-- **The minimal parabolic subgroup depends only on the chamber, and determines it**: for a closed
 `G`, two elements of `𝔞` have the same group `P` if and only if the same restricted roots are

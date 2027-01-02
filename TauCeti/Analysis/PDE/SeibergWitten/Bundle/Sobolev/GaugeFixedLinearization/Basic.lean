@@ -56,6 +56,8 @@ oriented by orientations of the kernels and cokernels of `T` and of `D_A⁺`.
 * `TauCeti.SpinCStructure.injective_sobolevGaugeFixedLinearizationL_iff`,
   `TauCeti.SpinCStructure.surjective_sobolevGaugeFixedLinearizationL_iff`: `ℒ_ψ` is injective or
   surjective exactly when it is on smooth sections.
+* `TauCeti.SpinCStructure.exists_antilipschitzWith_sobolevGaugeFixedLinearizationL`: `ℒ_ψ` is
+  bounded below if it is injective on smooth sections.
 * `TauCeti.SpinCStructure.sobolevGaugeFixedLinearizationL_zero`: `ℒ_0 = T ⊕ D_A⁺`.
 * `TauCeti.SpinCStructure.continuous_sobolevGaugeFixedLinearizationL_smul`: the path
   `c ↦ ℒ_{c ψ}` is continuous.
@@ -297,6 +299,17 @@ theorem surjective_sobolevGaugeFixedLinearizationL_iff (ψ : Γ(W⁺)) (h : t + 
       Function.Surjective (s.gaugeFixedLinearizationSection hs hA' ψ) :=
   (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
     ).surjective_sobolevDifferentialOperatorProdCLM_iff P₁ P₂ P₃ P₄ h
+
+/-- **The gauge-fixed linearization is bounded below** on Sobolev sections, `t + 1 = r`, if it is
+injective on smooth sections: it is then injective on `H^r` by elliptic regularity, and its range is
+closed since it is Fredholm. -/
+theorem exists_antilipschitzWith_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺))
+    (ht : t + (1 : ℕ) = r)
+    (hinj : Function.Injective (s.gaugeFixedLinearizationSection hs hA' ψ)) :
+    ∃ K, AntilipschitzWith K (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ ht.le) := by
+  rw [sobolevGaugeFixedLinearizationL_def]
+  exact (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
+    ).exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM P₁ P₂ P₃ P₄ ht hinj
 
 /-- **The split end**: at the zero spinor the gauge-fixed linearization is the direct sum
 `T ⊕ D_A⁺` of the abelian deformation operator and the Dirac operator. -/

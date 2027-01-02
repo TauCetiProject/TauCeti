@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.RightInverse
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
 import TauCeti.Probability.LevyProcesses.LogLaplace
+import TauCeti.Probability.LevyProcesses.Martingale
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 
 /-!
@@ -32,6 +34,9 @@ right inverse `Φ(q) = sup {s ≥ 0 | ψ(s) = q}`, `q ≥ 0` (`TauCeti.logLaplac
 * `TauCeti.IsSpectrallyPositive.logLaplaceRightInv_spec`: for `q ≥ 0`, `ψ(Φ(q)) = q`; `Φ` is
   strictly increasing and continuous on `[0, ∞)`; `Φ(ψ(s)) = s` for `s ≥ Φ(0)`; and `Φ(0) > 0` if
   and only if `ψ` takes a negative value on `(0, ∞)`.
+* `TauCeti.IsSpectrallyPositive.martingale_exp_neg_logLaplaceRightInv_mul_sub_mul`: for `q ≥ 0`,
+  `exp (-Φ(q) X_t - t q)` is a martingale for any filtration to which `X` is adapted and whose
+  past at `s` is independent of every increment `X t - X s`, `s ≤ t`.
 
 ## References
 
@@ -43,7 +48,7 @@ right inverse `Φ(q) = sup {s ≥ 0 | ψ(s) = q}`, `q ≥ 0` (`TauCeti.logLaplac
 
 public section
 
-open MeasureTheory Filter Set
+open MeasureTheory ProbabilityTheory Filter Set
 open scoped NNReal
 
 namespace TauCeti.IsSpectrallyPositive
@@ -102,5 +107,24 @@ theorem logLaplaceRightInv_spec (hX : IsSpectrallyPositive X P) :
   exact ⟨fun _ ↦ logLaplace_logLaplaceRightInv hint hneg,
     strictMonoOn_logLaplaceRightInv hint hneg, continuousOn_logLaplaceRightInv hint hneg,
     fun _ ↦ logLaplaceRightInv_logLaplace hint hneg, logLaplaceRightInv_zero_pos_iff hint hneg⟩
+
+/-- For a spectrally positive Lévy process `X` and `q ≥ 0`, `exp (-Φ(q) X_t - t q)` is a
+martingale in any filtration `ℱ` such that `X` is adapted and `X t - X s` is independent of `ℱ s`
+for `s ≤ t`. Here `Φ` is the right inverse of the Laplace exponent of `X`. The case `q = 0`
+uses the largest nonnegative zero of the exponent. -/
+theorem martingale_exp_neg_logLaplaceRightInv_mul_sub_mul (hX : IsSpectrallyPositive X P)
+    {ℱ : Filtration ℝ≥0 mΩ} (hℱ : Adapted ℱ X)
+    (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
+    {q : ℝ} (hq : 0 ≤ q) :
+    Martingale (fun t ω ↦ Real.exp (-logLaplaceRightInv (P.map (X 1)) q * X t ω - t * q)) ℱ P := by
+  let s := logLaplaceRightInv (P.map (X 1)) q
+  have hs : 0 ≤ s := logLaplaceRightInv_nonneg (P.map (X 1)) q
+  obtain ⟨T, hT⟩ := hX.isLevyProcess.exists_hasLevyTriplet
+  have hψ : tripletLogLaplace T s = q := by
+    have h := (hX.logLaplace_map_eq hT 1 hs).2
+    simpa only [NNReal.coe_one, one_mul] using h.symm.trans (hX.logLaplaceRightInv_spec.1 q hq)
+  have hmart := hX.isLevyProcess.martingale_exp_neg_mul_sub_mul_tripletLogLaplace
+    hℱ.stronglyAdapted hindep hT (hX.ae_nonneg_levyMeasure hT) hs
+  simpa only [hψ, s] using hmart
 
 end TauCeti.IsSpectrallyPositive
