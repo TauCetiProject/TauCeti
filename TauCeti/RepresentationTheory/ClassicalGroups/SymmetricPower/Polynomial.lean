@@ -29,6 +29,8 @@ monomial `TauCeti.polynomialMonomial k d i`.
 
 ## Main results
 
+* `TauCeti.coe_symPowerRepEquivPolynomialRep_apply`: the dictionary is the multiplication
+  `SymmetricPower.toSymmetricAlgebra` into the symmetric algebra, in polynomial coordinates.
 * `TauCeti.coe_symPowerRepEquivPolynomialRep_tprod`: the dictionary multiplies out a pure
   symmetric tensor.
 * `TauCeti.coe_symPowerRepEquivPolynomialRep_symPowerRep`: the dictionary intertwines the
@@ -90,6 +92,17 @@ theorem symPowerRepEquivPolynomialRep_toLinearEquiv :
         (SymmetricAlgebra.homogeneousSubmoduleEquivMvPolynomial k (Fin n → k)
           (Pi.basisFun k (Fin n)) d) :=
   (rfl)
+
+/-- The form of a symmetric tensor `x` under `TauCeti.symPowerRepEquivPolynomialRep` is the image of
+`x` in the symmetric algebra of `kⁿ`, in the polynomial coordinates of the standard basis. -/
+theorem coe_symPowerRepEquivPolynomialRep_apply (x : Sym[k]^d(Fin n → k)) :
+    (symPowerRepEquivPolynomialRep k n d x : MvPolynomial (Fin n) k) =
+      SymmetricAlgebra.equivMvPolynomial (Pi.basisFun k (Fin n))
+        (SymmetricPower.toSymmetricAlgebra k (Fin n → k) d x) := by
+  rw [← Representation.Equiv.coe_toIntertwiningMap, ← Representation.Equiv.toLinearEquiv_apply,
+    symPowerRepEquivPolynomialRep_toLinearEquiv, LinearEquiv.trans_apply,
+    SymmetricAlgebra.coe_homogeneousSubmoduleEquivMvPolynomial_apply,
+    SymmetricPower.coe_equivHomogeneous_apply]
 
 /-- The equivalence `TauCeti.symPowerRepEquivPolynomialRep` multiplies out a pure symmetric
 tensor of vectors `mᵢ`, as a product of the linear forms with coefficient vectors `mᵢ`. -/

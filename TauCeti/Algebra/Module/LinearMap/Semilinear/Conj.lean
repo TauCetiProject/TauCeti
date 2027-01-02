@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Module.Equiv.Basic
+import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # Semilinear conjugation of linear maps and normalizer stability
@@ -48,6 +49,8 @@ Mathlib already lets the units of a ring of scalars act on linear equivalences b
 * `LinearMap.apply_smul_mem_of_semilinearConj_inv_mem`,
   `LinearMap.apply_smul_mem_of_conj_mem`: normalizer stability of functional-cut filtration
   conditions under a commuting operator `T`.
+* `LinearMap.exists_forall_add_one_apply_eq_and_comp_eq_id`: the conjugates of a linear
+  retraction by the integer powers of semilinear automorphisms are linear retractions.
 
 ## Provenance
 
@@ -244,3 +247,35 @@ scoped instance conjMulDistribMulAction : MulDistribMulAction G (M ≃ₗ[R] M) 
   smul_one g := ext fun x ↦ by simp
 
 end LinearEquiv
+
+/-! ### The powers of a semilinear automorphism -/
+
+/-- Let `F` and `F'` be bijective endomorphisms of `M` and `M'`, semilinear for the same
+automorphism of `R`, and let `f : M' → M` be a linear map that intertwines them. If `r` is a linear
+retraction of `f`, then so are its conjugates `ρ k = F'ᵏ ∘ r ∘ F⁻ᵏ` for all integers `k`. They
+satisfy `ρ (k + 1) ∘ F = F' ∘ ρ k`. -/
+theorem LinearMap.exists_forall_add_one_apply_eq_and_comp_eq_id {R M M' : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] {σ σ' : R →+* R}
+    [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] {F : M →ₛₗ[σ] M} {F' : M' →ₛₗ[σ] M'}
+    (hF : Function.Bijective F) (hF' : Function.Bijective F') {f : M' →ₗ[R] M}
+    (hf : ∀ m, f (F' m) = F (f m)) {r : M →ₗ[R] M'} (hr : r.comp f = .id) :
+    ∃ ρ : ℤ → M →ₗ[R] M', ρ 0 = r ∧ (∀ k m, ρ (k + 1) (F m) = F' (ρ k m)) ∧
+      ∀ k, (ρ k).comp f = .id := by
+  let T : Equiv.Perm (M →ₗ[R] M') :=
+    ((LinearEquiv.ofBijective F hF).arrowCongrAddEquiv (LinearEquiv.ofBijective F' hF')).toEquiv
+  have hT (g : M →ₗ[R] M') (m : M) : T g (F m) = F' (g m) := by
+    have h : (LinearEquiv.ofBijective F hF).symm (F m) = m :=
+      (LinearEquiv.ofBijective F hF).symm_apply_apply m
+    simp [T, h]
+  have hTf (g : M →ₗ[R] M') : (T g).comp f = .id ↔ g.comp f = .id := by
+    simp only [LinearMap.ext_iff, LinearMap.comp_apply, LinearMap.id_apply]
+    rw [hF'.surjective.forall]
+    simp only [hf, hT, hF'.injective.eq_iff]
+  have hstep (k : ℤ) : (T ^ (k + 1)) r = T ((T ^ k) r) := by
+    rw [add_comm, zpow_one_add, Equiv.Perm.mul_apply]
+  refine ⟨fun k ↦ (T ^ k) r, by simp, fun k m ↦ by simp only [hstep, hT], fun k ↦ ?_⟩
+  beta_reduce
+  induction k using Int.induction_on with
+  | zero => simpa using hr
+  | succ k ih => rwa [hstep, hTf]
+  | pred k ih => rwa [← hTf, ← hstep, sub_add_cancel]

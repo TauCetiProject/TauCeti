@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Strict.Topology
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization

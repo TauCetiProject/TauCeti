@@ -37,6 +37,8 @@ Poincaré map of the data.
   entries `basisScale`.
 * `TauCeti.SecondMoment.Filling.conjTranspose_basisScaleGL_mul_splitGram_mul`: the normalisation
   `Dᴴ · splitGram ϱ (middleGram N) · D = splitGram ϱ (middleGram 1)`, `D = S.basisScaleGL Φ v`.
+* `TauCeti.SecondMoment.Filling.inv_basisScaleGL_mul_splitInclusion_mul`: conjugating
+  `splitInclusion ϱ N` by `S.basisScaleGL Φ v` gives `splitInclusion ϱ 1`.
 * `TauCeti.SecondMoment.Filling.basisScale_inl`, `basisScale_inr_inr`, `basisScale_inr_inl_inl`,
   `basisScale_z`: the scale on each kind of basis vector.
 
@@ -159,6 +161,14 @@ theorem conjTranspose_basisScaleGL_mul_splitGram_mul (v : InfinitePlace E) :
     rw [hx, star_inv₀, ← starRingEnd_apply, Complex.conj_ofReal, ← hsq]
     field_simp
   rw [hlast]
+
+/-- Conjugating `splitInclusion ϱ (S.N : ℂ) h` by `S.basisScaleGL Φ v` gives
+`splitInclusion ϱ 1 h`, because `S.basisScaleGL Φ v` fixes the `κ`-block. -/
+theorem inv_basisScaleGL_mul_splitInclusion_mul (v : InfinitePlace E) (h : unitaryGroup κ ℂ) :
+    (S.basisScaleGL Φ v)⁻¹ * (splitInclusion ϱ (S.N : ℂ) h : GL (BesselIndex ϱ κ) ℂ) *
+        S.basisScaleGL Φ v =
+      (splitInclusion ϱ (1 : ℂ) h : GL (BesselIndex ϱ κ) ℂ) :=
+  inv_besselFrameDilation_mul_splitInclusion_mul (S.frameScaleUnit Φ v) (S.N : ℂ) 1 h
 
 end Filling
 

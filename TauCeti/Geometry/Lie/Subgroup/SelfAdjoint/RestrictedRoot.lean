@@ -21,8 +21,8 @@ a linear functional `μ` on `𝔞`, the restricted root space `𝔤_μ` consists
 `Submodule.restrictedRoots`; here `𝔞` and `𝔤_μ` are subspaces of the matrix algebra, not of `𝔤`.
 
 When `𝔞` consists of commuting symmetric matrices in `𝔤`, `𝔤` is the sum of the `𝔤_μ`, by
-`Submodule.iSup_inf_restrictedRootSpace`. If moreover `𝔤` is stable under transposition, as it is
-when `G` is, `Z ↦ Zᵀ` maps `𝔤_μ` onto `𝔤_{-μ}`, so the negative of a restricted root is one.
+`Submodule.iSup_inf_restrictedRootSpace`. If moreover `𝔤` is stable under transposition, `Z ↦ Zᵀ`
+maps `𝔤_μ` onto `𝔤_{-μ}`, so the negative of a restricted root is one.
 
 For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ - H₂₂)`, with the matrix units
 `E₁₂` and `E₂₁` as root vectors.
@@ -37,6 +37,9 @@ For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ -
 * `Subgroup.neg_mem_restrictedRoots_iff`, `Subgroup.finite_restrictedRoots`.
 * `Subgroup.iSup_restrictedRootSpace`: the decomposition into restricted root spaces;
   `Subgroup.iSupIndep_restrictedRootSpace`: these are independent.
+* `Subgroup.eq_iSup_restrictedRootSpace_of_forall_mem_iff`: a subspace of `𝔤` stable under the
+  commutators with `𝔞` is the sum of the `𝔤_μ` over the `μ` with root vectors in it, if membership
+  of a root vector depends only on `μ`.
 * `Subgroup.commutator_mem_restrictedRootSpace_add`: `[𝔤_μ, 𝔤_ν] ⊆ 𝔤_{μ + ν}`;
   `Subgroup.mem_restrictedRootSpace_zero`: `𝔤_0` is the centralizer of `𝔞` in `𝔤`.
 * `Subgroup.apply_eq_zero_iff_commute_of_mem_restrictedRootSpace`,
@@ -228,6 +231,28 @@ theorem iSup_restrictedRootSpace (hs : ∀ H ∈ 𝔞, H.IsSymm)
     rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZ ⊢
     exact commutator_mem_linearLieAlgebra (hle H hH) hZ
 
+/-- **The `ad 𝔞`-stable subspaces of the Lie algebra**: let `𝔞` be a space of commuting symmetric
+matrices and `V` a subspace of the Lie algebra of `G` stable under the commutators with `𝔞`. If a
+nonzero element of `𝔤_μ` lies in `V` exactly when `μ` satisfies `p`, then `V` is the sum of the
+`𝔤_μ` over the `μ` satisfying `p`. -/
+theorem eq_iSup_restrictedRootSpace_of_forall_mem_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') {V : Submodule ℝ (Matrix m m ℝ)}
+    (hV : V ≤ G.linearLieSubalgebra.toSubmodule) (had : ∀ H ∈ 𝔞, ∀ Z ∈ V, H * Z - Z * H ∈ V)
+    {p : Dual ℝ 𝔞 → Prop}
+    (hp : ∀ μ, ∀ Z ∈ G.restrictedRootSpace 𝔞 μ, Z ≠ 0 → (Z ∈ V ↔ p μ)) :
+    V = ⨆ (μ : Dual ℝ 𝔞) (_ : p μ), G.restrictedRootSpace 𝔞 μ := by
+  refine le_antisymm ((Submodule.iSup_inf_restrictedRootSpace hs hc V had).ge.trans
+    (iSup_le fun μ Z hZ ↦ ?_)) (iSup₂_le fun μ hμ Z hZ ↦ ?_)
+  · obtain ⟨hZV, hZμ⟩ := Submodule.mem_inf.1 hZ
+    rcases eq_or_ne Z 0 with rfl | hZ0
+    · exact zero_mem _
+    have hZ' : Z ∈ G.restrictedRootSpace 𝔞 μ :=
+      restrictedRootSpace_def G 𝔞 μ ▸ Submodule.mem_inf.2 ⟨hV hZV, hZμ⟩
+    exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem ((hp μ Z hZ' hZ0).1 hZV) hZ')
+  · rcases eq_or_ne Z 0 with rfl | hZ0
+    · exact zero_mem _
+    · exact (hp μ Z hZ hZ0).2 hμ
+
 /-- **Independence of the restricted root spaces**: with `Subgroup.iSup_restrictedRootSpace`, the
 Lie algebra of `G` is their direct sum. This half holds for every subspace `𝔞`. -/
 theorem iSupIndep_restrictedRootSpace (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
@@ -240,8 +265,8 @@ private theorem isRegularElement_of_forall_restrictedRoots_apply_ne_zero (hs : �
     (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
     (H₀ : 𝔞) (h : ∀ μ ∈ G.restrictedRoots 𝔞, μ H₀ ≠ 0) : G.IsRegularElement 𝔞 H₀ := by
   refine ⟨H₀.property, fun Z hZ hZc H hH ↦ ?_⟩
-  -- The centralizer `C` of `H₀` in the Lie algebra is the sum of its intersections with the joint
-  -- eigenspaces of `𝔞`. Only the one for `μ = 0` is nonzero, as no restricted root vanishes at
+  -- The centralizer `C` of `H₀` in the Lie algebra is the sum of the restricted root spaces of the
+  -- `μ` vanishing at `H₀`. Only the one for `μ = 0` is nonzero, as no restricted root vanishes at
   -- `H₀`.
   let C : Submodule ℝ (Matrix m m ℝ) := G.linearLieSubalgebra.toSubmodule ⊓
     LinearMap.ker (LinearMap.mulLeft ℝ (H₀ : Matrix m m ℝ) -
@@ -252,23 +277,20 @@ private theorem isRegularElement_of_forall_restrictedRoots_apply_ne_zero (hs : �
       LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
       sub_eq_zero, commute_iff_eq]
   have hle0 : C ≤ G.restrictedRootSpace 𝔞 0 := by
-    rw [← Submodule.iSup_inf_restrictedRootSpace hs hc C fun H hH Y hY ↦ ?_]
-    · refine iSup_le fun μ Y hY ↦ ?_
-      obtain ⟨hYC, hYμ⟩ := Submodule.mem_inf.1 hY
-      obtain ⟨hYG, hYc⟩ := hC.1 hYC
-      have hYr : Y ∈ G.restrictedRootSpace 𝔞 μ := restrictedRootSpace_def G 𝔞 μ ▸
-        Submodule.mem_inf.2
-          ⟨(LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hYG), hYμ⟩
-      rcases eq_or_ne Y 0 with rfl | hY0
-      · exact zero_mem _
-      rcases eq_or_ne μ 0 with rfl | hμ0
-      · exact hYr
-      exact absurd ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hYr hY0 H₀).2 hYc)
-        (h μ (mem_restrictedRoots_iff_exists.2 ⟨hμ0, Y, hYr, hY0⟩))
+    refine (eq_iSup_restrictedRootSpace_of_forall_mem_iff (p := fun μ ↦ μ H₀ = 0) hs hc inf_le_left
+      (fun H hH Y hY ↦ ?_) fun μ Y hY hY0 ↦ ?_).le.trans (iSup₂_le fun μ hμ ↦ ?_)
     · obtain ⟨hYG, hYc⟩ := hC.1 hY
       have hHc := hc H₀ H₀.property H hH
       exact hC.2 ⟨commutator_mem_linearLieAlgebra (hle H hH) hYG,
         (hHc.mul_right hYc).sub_right (hYc.mul_right hHc)⟩
+    · rw [hC, and_iff_right (mem_restrictedRootSpace.1 hY).1,
+        apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hY hY0]
+    · rcases eq_or_ne μ 0 with rfl | hμ0
+      · exact le_rfl
+      · have hbot : G.restrictedRootSpace 𝔞 μ = ⊥ := by
+          by_contra hbot
+          exact h μ (mem_restrictedRoots.2 ⟨hμ0, hbot⟩) hμ
+        exact hbot.le.trans bot_le
   exact ((mem_restrictedRootSpace_zero.1 (hle0 (hC.2 ⟨hZ, hZc.symm⟩))).2 H hH).symm
 
 /-- **Regular elements are those off the kernels of the restricted roots**: for a space `𝔞` of

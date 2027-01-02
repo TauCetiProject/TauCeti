@@ -38,8 +38,15 @@ depend on `w`. Only the conjugacy classes of the elements of `Φ v` matter
 so the definition is meant for sets `Φ v` that are nonempty at almost all places, as they are in the
 two forms above.
 
+The arguments that do not use the source group are stated for `TauCeti.Langlands.IsWeakLiftOf`,
+where a homomorphism `f : H × W → GL_m(ℂ)` and a set of source parameters in `H` at each place
+replace `φ` and `π`. They apply to weak lifts by
+`TauCeti.Langlands.LHom.isWeakLift_iff_isWeakLiftOf`, and also to families of representations, see
+`TauCeti.Langlands.LHom.IsPiWeakLift`.
+
 ## Main definitions
 
+* `TauCeti.Langlands.IsWeakLiftOf`: weak lifts for arbitrary source parameters.
 * `TauCeti.Langlands.LHom.IsWeakLift`: weak lifts.
 
 ## Main results
@@ -83,7 +90,97 @@ variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotient
   {V V' V'' : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup V'] [Module ℂ V']
   [AddCommGroup V''] [Module ℂ V''] {l m n : ℕ}
 
-namespace TauCeti.Langlands.LHom
+namespace TauCeti.Langlands
+
+/-! ### Arbitrary source parameters -/
+
+section IsWeakLiftOf
+
+variable {H W : Type*}
+
+/-- **Weak lifts for arbitrary source parameters.** Let `S v` be the set of source parameters at
+`v` and `f` a map that sends a source parameter and a Frobenius element to a matrix. The
+representation `P` of `GL_m(𝔸ᶠ)` is a weak lift if at almost all places `v` there is a source
+parameter `t` such that `f (t, w)` is a Satake parameter of `P` for all `w ∈ Φ v`. -/
+def IsWeakLiftOf (f : H × W → GL (Fin m) ℂ) (Φ : HeightOneSpectrum O → Set W)
+    (S : HeightOneSpectrum O → H → Prop)
+    (P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V) : Prop :=
+  ∀ᶠ v in cofinite, ∃ t, S v t ∧ ∀ w ∈ Φ v, P.HasSatakeParameterAt v (f (t, w))
+
+variable {f f' : H × W → GL (Fin m) ℂ} {Φ Φ' : HeightOneSpectrum O → Set W}
+  {S : HeightOneSpectrum O → H → Prop}
+  {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V}
+  {P' : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'}
+
+/-- The definition of a weak lift for arbitrary source parameters. -/
+theorem isWeakLiftOf_iff : IsWeakLiftOf f Φ S P ↔
+    ∀ᶠ v in cofinite, ∃ t, S v t ∧ ∀ w ∈ Φ v, P.HasSatakeParameterAt v (f (t, w)) :=
+  .rfl
+
+/-- If there are Frobenius elements at almost all places, then a weak lift has Satake parameters at
+almost all places. -/
+theorem IsWeakLiftOf.eventually_exists_hasSatakeParameterAt (h : IsWeakLiftOf f Φ S P)
+    (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
+    ∀ᶠ v in cofinite, ∃ s, P.HasSatakeParameterAt v s := by
+  filter_upwards [h, hΦ] with v ⟨t, _, h⟩ ⟨w, hw⟩
+  exact ⟨_, h w hw⟩
+
+/-- Weak lifts depend only on the conjugacy classes of the matrices `f (t, w)`. -/
+theorem isWeakLiftOf_congr_isConj (h : ∀ x, IsConj (f x) (f' x)) :
+    IsWeakLiftOf f Φ S P ↔ IsWeakLiftOf f' Φ S P :=
+  eventually_congr <| .of_forall fun _ ↦ exists_congr fun _ ↦ and_congr_right fun _ ↦
+    forall₂_congr fun _ _ ↦ ⟨fun hP ↦ hP.congr_isConj (h _), fun hP ↦ hP.congr_isConj (h _).symm⟩
+
+variable [Monoid H] [Monoid W] {𝓕 : Type*} [FunLike 𝓕 (H × W) (GL (Fin m) ℂ)]
+  [MonoidHomClass 𝓕 (H × W) (GL (Fin m) ℂ)] {f : 𝓕}
+
+/-- If at almost all places the source parameters are conjugate, then their choice does not
+matter. -/
+theorem isWeakLiftOf_iff_forall
+    (hS : ∀ᶠ v in cofinite, ∀ t t', S v t → S v t' → IsConj t t') :
+    IsWeakLiftOf f Φ S P ↔ (∀ᶠ v in cofinite, ∃ t, S v t) ∧
+      ∀ᶠ v in cofinite, ∀ t, S v t → ∀ w ∈ Φ v, P.HasSatakeParameterAt v (f (t, w)) := by
+  rw [isWeakLiftOf_iff, ← eventually_and]
+  refine eventually_congr (hS.mono fun v hS ↦
+    ⟨fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, fun t' ht' w hw ↦ (h w hw).congr_isConj ?_⟩,
+    fun ⟨⟨t, ht⟩, h⟩ ↦ ⟨t, ht, h t ht⟩⟩)
+  simpa using (f : H × W →* GL (Fin m) ℂ).map_isConj ((hS t t' ht ht').prodMk (.refl w))
+
+/-- If `t v` is a source parameter at almost all places `v`, and the source parameters at almost all
+places are conjugate, then a weak lift can be tested on the matrices `f (t v, w)`. -/
+theorem isWeakLiftOf_iff_of_eventually
+    (hS : ∀ᶠ v in cofinite, ∀ t t', S v t → S v t' → IsConj t t')
+    {t : HeightOneSpectrum O → H} (ht : ∀ᶠ v in cofinite, S v (t v)) :
+    IsWeakLiftOf f Φ S P ↔
+      ∀ᶠ v in cofinite, ∀ w ∈ Φ v, P.HasSatakeParameterAt v (f (t v, w)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · filter_upwards [((isWeakLiftOf_iff_forall hS).1 h).2, ht] with v h ht using h _ ht
+  · filter_upwards [h, ht] with v h ht using ⟨_, ht, h⟩
+
+/-- Weak lifts depend only on the conjugacy classes of the Frobenius elements. -/
+theorem IsWeakLiftOf.of_isConj (h : IsWeakLiftOf f Φ S P)
+    (hΦ : ∀ᶠ v in cofinite, ∀ w' ∈ Φ' v, ∃ w ∈ Φ v, IsConj w w') : IsWeakLiftOf f Φ' S P := by
+  filter_upwards [h, hΦ] with v ⟨t, ht, h⟩ hΦ
+  refine ⟨t, ht, fun w' hw' ↦ ?_⟩
+  obtain ⟨w, hw, hww⟩ := hΦ w' hw'
+  refine (h w hw).congr_isConj ?_
+  simpa using (f : H × W →* GL (Fin m) ℂ).map_isConj ((IsConj.refl t).prodMk hww)
+
+/-- If at almost all places the source parameters are conjugate and there are Frobenius elements,
+then two weak lifts have conjugate Satake parameters at almost all places. -/
+theorem IsWeakLiftOf.eventually_isConj
+    (hS : ∀ᶠ v in cofinite, ∀ t t', S v t → S v t' → IsConj t t')
+    (h : IsWeakLiftOf f Φ S P) (h' : IsWeakLiftOf f Φ S P')
+    (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
+    ∀ᶠ v in cofinite, ∀ s s', P.HasSatakeParameterAt v s → P'.HasSatakeParameterAt v s' →
+      IsConj s s' := by
+  filter_upwards [h, ((isWeakLiftOf_iff_forall hS).1 h').2, hΦ]
+    with v ⟨t, ht, h⟩ h' ⟨w, hw⟩ s s' hs hs'
+  exact (hs.isConj (h w hw)).trans ((h' t ht w hw).isConj hs')
+
+end IsWeakLiftOf
+
+namespace LHom
 
 variable {W : Type*} [Group W] [TopologicalSpace W]
 
@@ -97,8 +194,7 @@ def IsWeakLift
     (Φ : HeightOneSpectrum O → Set W)
     (π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V)
     (P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V') : Prop :=
-  ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t ∧
-    ∀ w ∈ Φ v, P.HasSatakeParameterAt v (φ.generalLinearHom (t, w))
+  IsWeakLiftOf φ.generalLinearHom Φ (fun v t ↦ π.HasSatakeParameterAt v t) P
 
 variable
   {φ : LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (1 : W →* Aut (coordinateHopfAlgebra ℂ m))}
@@ -107,11 +203,18 @@ variable
   {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V}
   {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'}
 
+/-- A weak lift along `φ` is a weak lift, in the sense of `IsWeakLiftOf`, along the matrix part of
+`φ` for the Satake parameters of `π`. -/
+theorem isWeakLift_iff_isWeakLiftOf :
+    φ.IsWeakLift Φ π P ↔
+      IsWeakLiftOf φ.generalLinearHom Φ (fun v t ↦ π.HasSatakeParameterAt v t) P :=
+  .rfl
+
 /-- The definition of a weak lift. -/
 theorem isWeakLift_iff :
     φ.IsWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t ∧
       ∀ w ∈ Φ v, P.HasSatakeParameterAt v (φ.generalLinearHom (t, w)) :=
-  .rfl
+  isWeakLift_iff_isWeakLiftOf.trans isWeakLiftOf_iff
 
 /-- **The choice of the Satake parameters of `π` does not matter**: `P` is a weak lift of `π`
 exactly if `π` has Satake parameters at almost all places and, at almost all places, every Satake
@@ -119,12 +222,9 @@ parameter `t` of `π` gives the Satake parameters `φ(t, w)` of `P`. -/
 theorem isWeakLift_iff_forall :
     φ.IsWeakLift Φ π P ↔ (∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t) ∧
       ∀ᶠ v in cofinite, ∀ t, π.HasSatakeParameterAt v t →
-        ∀ w ∈ Φ v, P.HasSatakeParameterAt v (φ.generalLinearHom (t, w)) := by
-  rw [isWeakLift_iff, ← eventually_and]
-  refine eventually_congr (.of_forall fun v ↦ ⟨fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, fun t' ht' w hw ↦ ?_⟩,
-    fun ⟨⟨t, ht⟩, h⟩ ↦ ⟨t, ht, h t ht⟩⟩)
-  exact (h w hw).congr_isConj <| φ.generalLinearHom.toMonoidHom.map_isConj <|
-    (Prod.isConj_iff _ _).2 ⟨ht.isConj ht', .refl w⟩
+        ∀ w ∈ Φ v, P.HasSatakeParameterAt v (φ.generalLinearHom (t, w)) :=
+  isWeakLift_iff_isWeakLiftOf.trans <|
+    isWeakLiftOf_iff_forall <| .of_forall fun _ _ _ ht ht' ↦ ht.isConj ht'
 
 /-- **Weak lifts along admissible L-homomorphisms and characteristic polynomials**: `P` is a weak
 lift of `π` exactly if, at almost all places `v`, there is a Satake parameter `t` of `π` such that
@@ -141,20 +241,15 @@ theorem isWeakLift_iff_charpoly_eq (hφ : φ.IsAdmissible) :
 places every element of `Φ' v` is conjugate to an element of `Φ v`, then a weak lift for `Φ` is a
 weak lift for `Φ'`. -/
 theorem IsWeakLift.of_isConj (h : φ.IsWeakLift Φ π P)
-    (hΦ : ∀ᶠ v in cofinite, ∀ w' ∈ Φ' v, ∃ w ∈ Φ v, IsConj w w') : φ.IsWeakLift Φ' π P := by
-  filter_upwards [h, hΦ] with v ⟨t, ht, h⟩ hΦ
-  refine ⟨t, ht, fun w' hw' ↦ ?_⟩
-  obtain ⟨w, hw, hww⟩ := hΦ w' hw'
-  exact (h w hw).congr_isConj <| φ.generalLinearHom.toMonoidHom.map_isConj <|
-    (Prod.isConj_iff _ _).2 ⟨.refl t, hww⟩
+    (hΦ : ∀ᶠ v in cofinite, ∀ w' ∈ Φ' v, ∃ w ∈ Φ v, IsConj w w') : φ.IsWeakLift Φ' π P :=
+  isWeakLift_iff_isWeakLiftOf.2 <| (isWeakLift_iff_isWeakLiftOf.1 h).of_isConj hΦ
 
 /-- A weak lift has Satake parameters at almost all places, if there are Frobenius elements at
 almost all places. -/
 theorem IsWeakLift.eventually_exists_hasSatakeParameterAt (h : φ.IsWeakLift Φ π P)
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
-    ∀ᶠ v in cofinite, ∃ s, P.HasSatakeParameterAt v s := by
-  filter_upwards [h, hΦ] with v ⟨t, _, h⟩ ⟨w, hw⟩
-  exact ⟨_, h w hw⟩
+    ∀ᶠ v in cofinite, ∃ s, P.HasSatakeParameterAt v s :=
+  (isWeakLift_iff_isWeakLiftOf.1 h).eventually_exists_hasSatakeParameterAt hΦ
 
 /-- **The parameters of a weak lift are semisimple**: if `π` has a weak lift along `φ`, then at
 almost all places the matrices `φ(t, w)`, for the Satake parameters `t` of `π` and the Frobenius
@@ -172,9 +267,9 @@ theorem IsWeakLift.eventually_isConj {P' : Representation ℂ (GL (Fin m) (Finit
     (h : φ.IsWeakLift Φ π P) (h' : φ.IsWeakLift Φ π P')
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
     ∀ᶠ v in cofinite, ∀ s s', P.HasSatakeParameterAt v s → P'.HasSatakeParameterAt v s' →
-      IsConj s s' := by
-  filter_upwards [h, (isWeakLift_iff_forall.1 h').2, hΦ] with v ⟨t, ht, h⟩ h' ⟨w, hw⟩ s s' hs hs'
-  exact (hs.isConj (h w hw)).trans ((h' t ht w hw).isConj hs')
+      IsConj s s' :=
+  IsWeakLiftOf.eventually_isConj (.of_forall fun _ _ _ ht ht' ↦ ht.isConj ht')
+    (isWeakLift_iff_isWeakLiftOf.1 h) (isWeakLift_iff_isWeakLiftOf.1 h') hΦ
 
 /-- **Weak lifts are invariant under isomorphism** of the two representations. -/
 theorem isWeakLift_congr {U U' : Type*} [AddCommGroup U] [Module ℂ U] [AddCommGroup U']
@@ -191,10 +286,9 @@ theorem isWeakLift_smul_iff
     [SeparatelyContinuousMul (LGroup (1 : W →* Aut (coordinateHopfAlgebra ℂ m)) ℂ)]
     (g : WithConv (coordinateHopfAlgebra ℂ m →ₐ[ℂ] ℂ)) :
     (g • φ).IsWeakLift Φ π P ↔ φ.IsWeakLift Φ π P := by
-  have hg (x) : IsConj (φ.generalLinearHom x) ((g • φ).generalLinearHom x) :=
-    isConj_iff.2 ⟨_, (φ.generalLinearHom_smul_apply g x).symm⟩
-  exact eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦ and_congr_right fun _ ↦
-    forall₂_congr fun w _ ↦ ⟨fun h ↦ h.congr_isConj (hg _).symm, fun h ↦ h.congr_isConj (hg _)⟩
+  simp only [isWeakLift_iff_isWeakLiftOf]
+  exact (isWeakLiftOf_congr_isConj fun x ↦
+    isConj_iff.2 ⟨_, (φ.generalLinearHom_smul_apply g x).symm⟩).symm
 
 /-- **The identity**: `π` is a weak lift of itself exactly if it has Satake parameters at almost all
 places. -/
@@ -206,12 +300,22 @@ theorem isWeakLift_id_iff :
   exact eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦
     and_iff_left_of_imp fun h _ _ ↦ h
 
+/-- If `P` is a weak lift for arbitrary source parameters along `f`, and `Q` is a weak lift of `P`
+along `ψ`, then `Q` is a weak lift along `(t, w) ↦ ψ(f (t, w), w)`. -/
+theorem IsWeakLift.comp_isWeakLiftOf {H : Type*} {f : H × W → GL (Fin m) ℂ}
+    {S : HeightOneSpectrum O → H → Prop}
+    {Q : Representation ℂ (GL (Fin l) (FiniteAdeleRing O F)) V''}
+    (hψ : ψ.IsWeakLift Φ P Q) (hf : IsWeakLiftOf f Φ S P) :
+    IsWeakLiftOf (fun x ↦ ψ.generalLinearHom (f x, x.2)) Φ S Q := by
+  filter_upwards [(isWeakLift_iff_forall.1 hψ).2, hf] with v hψ ⟨t, ht, hP⟩
+  exact ⟨t, ht, fun w hw ↦ hψ _ (hP w hw) w hw⟩
+
 /-- **Weak lifts compose**: if `P` is a weak lift of `π` along `φ` and `Q` is a weak lift of `P`
 along `ψ`, then `Q` is a weak lift of `π` along `ψ ∘ φ`. -/
 theorem IsWeakLift.comp {Q : Representation ℂ (GL (Fin l) (FiniteAdeleRing O F)) V''}
     (hψ : ψ.IsWeakLift Φ P Q) (hφ : φ.IsWeakLift Φ π P) : (ψ.comp φ).IsWeakLift Φ π Q := by
-  filter_upwards [(isWeakLift_iff_forall.1 hψ).2, hφ] with v hψ ⟨t, ht, hP⟩
-  exact ⟨t, ht, fun w hw ↦ by simpa using hψ _ (hP w hw) w hw⟩
+  simpa [isWeakLift_iff_isWeakLiftOf, isWeakLiftOf_iff] using
+    hψ.comp_isWeakLiftOf (isWeakLift_iff_isWeakLiftOf.1 hφ)
 
 /-- **Weak lifts and pull-back**: a weak lift along the pull-back of `φ` along `ι : W' → W`, for
 sets `Ψ v ⊆ W'`, is a weak lift along `φ` for the images `ι(Ψ v)`. For the homomorphism from the
@@ -306,4 +410,6 @@ theorem IsWeakLift.eventually_isConj_of_frobeniusSet {F : Type*} [Field F] [Numb
       IsConj s s' :=
   h.eventually_isConj h' (.of_forall fun v ↦ GaloisRep.exists_mem_frobeniusSet_singleton v)
 
-end TauCeti.Langlands.LHom
+end LHom
+
+end TauCeti.Langlands

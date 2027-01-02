@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Dynamics.Flow.Generator.GlobalFlow
 import TauCeti.Dynamics.Flow.Generator.TimeChange
 import TauCeti.Dynamics.Flow.MFDeriv
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 import TauCeti.Dynamics.HyperbolicSet.Flow.Projection
 import TauCeti.Dynamics.HyperbolicSet.Flow.Uniqueness
 import TauCeti.Geometry.Manifold.Flow.Complete

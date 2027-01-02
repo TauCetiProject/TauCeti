@@ -10,6 +10,7 @@ import TauCeti.Examples.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.ProductMeasure.AlmostEverywhere
 
 /-!
 # Examples: the maximum of the height process of a critical forest
@@ -58,9 +59,9 @@ probability `1`. -/
 theorem infinitePi_real_exists_le_forestHeight_eq_one [IsProbabilityMeasure ν] (h0 : ν {0} = 0)
     (m : ℕ) :
     (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k ≤ m, m ≤ forestHeight x k} = 1 := by
-  have hpos : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∀ i, x i ≠ 0 := ae_all_iff.2 fun i ↦
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).quasiMeasurePreserving.ae
-      (measure_eq_zero_iff_ae_notMem.1 h0)
+  have hpos : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∀ i, x i ≠ 0 :=
+    TauCeti.MeasureTheory.Measure.ae_forall_eval_infinitePi fun _ ↦
+      measure_eq_zero_iff_ae_notMem.1 h0
   have hone : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∃ k ≤ m, m ≤ forestHeight x k :=
     hpos.mono fun x hx ↦ ⟨m, le_rfl, (forestHeight_eq_self_iff.2 fun i _ ↦ hx i).ge⟩
   rw [measureReal_congr (Filter.eventuallyEqSet_univ.2 hone), probReal_univ]

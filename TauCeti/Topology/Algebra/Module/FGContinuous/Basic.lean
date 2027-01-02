@@ -72,8 +72,9 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   disjoint unions, and on finite jointly surjective families of continuous maps from compact spaces
   to a Hausdorff space.
 * `TauCeti.FGContinuous.of_iUnion_isOpen`: FG-continuity can be tested on a finite open cover.
-* `IsLocallyConstant.fgContinuous_apply`: a locally constant choice among FG-continuous functions on
-  a compact space is FG-continuous.
+* `IsLocallyConstant.fgContinuous_apply_of_finite_range`: a locally constant choice, with finitely
+  many values, among FG-continuous functions is FG-continuous. The case of a compact space is
+  `IsLocallyConstant.fgContinuous_apply`.
 * `TauCeti.fgContinuous_pi_iff`: a function to a finite product of modules is FG-continuous exactly
   when its coordinates are.
 * `TauCeti.fgContinuous_iff_continuous_and_exists_fg`: comparison with continuity for a Hausdorff
@@ -282,17 +283,24 @@ theorem of_iUnion_isOpen {ι : Type*} [Finite ι] {U : ι → Set S} (hU : ∀ i
         ⟨⟨i, s, hi⟩, rfl⟩
   exact hq.fgContinuous_iff.2 (fgContinuous_sigma_iff.2 hf)
 
-/-- On a compact space, a function that is chosen among FG-continuous functions `F i` by a locally
-constant index `q` is FG-continuous. -/
-theorem _root_.IsLocallyConstant.fgContinuous_apply [CompactSpace S] {ι : Type*} {q : S → ι}
-    (hq : IsLocallyConstant q) {F : ι → S → M} (hF : ∀ i, FGContinuous R (F i)) :
-    FGContinuous R fun s ↦ F (q s) s := by
-  have := hq.range_finite.to_subtype
+/-- A function that is chosen among FG-continuous functions `F i` by a locally constant index `q`
+with finitely many values is FG-continuous. -/
+theorem _root_.IsLocallyConstant.fgContinuous_apply_of_finite_range {ι : Type*} {q : S → ι}
+    (hq : IsLocallyConstant q) (hfin : (Set.range q).Finite) {F : ι → S → M}
+    (hF : ∀ i, FGContinuous R (F i)) : FGContinuous R fun s ↦ F (q s) s := by
+  have := hfin.to_subtype
   refine (isOpenQuotientMap_sigma_val_of_isOpen (U := fun i : Set.range q ↦ q ⁻¹' {i.val})
     (fun i ↦ hq.isOpen_fiber i) fun s ↦ ⟨⟨q s, s, rfl⟩, rfl⟩).isQuotientMap.fgContinuous_iff.2
       (fgContinuous_sigma_iff.2 fun i ↦ ?_)
   have h (s : q ⁻¹' {i.val}) : q s = i := s.property
   simpa only [h] using (hF i).comp continuous_subtypeVal
+
+/-- On a compact space, a function that is chosen among FG-continuous functions `F i` by a locally
+constant index `q` is FG-continuous. -/
+theorem _root_.IsLocallyConstant.fgContinuous_apply [CompactSpace S] {ι : Type*} {q : S → ι}
+    (hq : IsLocallyConstant q) {F : ι → S → M} (hF : ∀ i, FGContinuous R (F i)) :
+    FGContinuous R fun s ↦ F (q s) s :=
+  hq.fgContinuous_apply_of_finite_range hq.range_finite hF
 
 /-- A locally constant function on a compact space is FG-continuous. -/
 theorem of_isLocallyConstant [CompactSpace S] (hf : IsLocallyConstant f) :

@@ -10,7 +10,7 @@ public import Mathlib.Data.List.Rotate
 
 import TauCeti.Data.List.Commutation
 import TauCeti.Data.List.Infix
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # Periods of powers of a list

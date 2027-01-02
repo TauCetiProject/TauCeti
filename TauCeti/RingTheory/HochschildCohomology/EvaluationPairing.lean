@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Homology.Kronecker
 public import TauCeti.RingTheory.HochschildCohomology.Commutative
-public import TauCeti.RingTheory.HochschildHomology.Commutative
+public import TauCeti.RingTheory.HochschildHomology.Antisymmetrization
 import TauCeti.Algebra.Homology.UniversalCoefficient.Basic
 
 /-!
@@ -48,6 +48,11 @@ Hochschild–Kostant–Rosenberg theorem passes from homology to cohomology.
   carries the Hochschild coboundary to precomposition with the Hochschild boundary.
 * `TauCeti.hochschildEvaluationPairing_homologyπ_homologyπ`: the value of the evaluation pairing
   on the class of a cocycle and the class of a cycle.
+* `TauCeti.hochschildEvaluationPairing_mk_homologyπ`: the same value, for the class
+  `TauCeti.hochschildCommBimoduleCohomology.mk` of a cocycle given as a cochain.
+* `TauCeti.hochschildCochainsEquivLinearMap_antisymmetrizedHochschildChain`: on the antisymmetrized
+  chain `∑_σ sgn(σ) r₀ ⊗ r_σ(1) ⊗ ⋯ ⊗ r_σ(n)`, a cochain `ψ` takes the value
+  `r₀ ∑_σ sgn(σ) ψ(r_σ(1), …, r_σ(n))`.
 * `TauCeti.hochschildEvaluationPairing_bijective_of_projective_homology_lt`: the evaluation
   pairing is bijective in degree `n` when the chains are projective and the homology is projective
   below degree `n`, and `TauCeti.hochschildEvaluationPairing_bijective_of_projective_homology` in
@@ -108,6 +113,17 @@ theorem hochschildCochainsEquivLinearMap_symm_apply {n : ℕ} (f : hochschildCha
     (a : Fin n → R) :
     (hochschildCochainsEquivLinearMap k R M n).symm f a = f (1 ⊗ₜ tprod k a) := by
   simp [hochschildCochainsEquivLinearMap]
+
+/-- The linear map attached to a cochain `ψ` sends the antisymmetrized chain of `r₀; r₁, …, rₙ` to
+`r₀ ∑_σ sgn(σ) ψ(r_σ(1), …, r_σ(n))`, the multiple by `r₀` of the alternatization of `ψ`. -/
+@[simp]
+theorem hochschildCochainsEquivLinearMap_antisymmetrizedHochschildChain {n : ℕ}
+    (ψ : (Fin n → R) →ₘₗ[k] M) (r₀ : R) (a : Fin n → R) :
+    hochschildCochainsEquivLinearMap k R M n ψ (antisymmetrizedHochschildChain k R R n r₀ a) =
+      r₀ • MultilinearMap.alternatization ψ a := by
+  simp only [antisymmetrizedHochschildChain_apply, MultilinearMap.alternatization_apply, map_sum,
+    Units.smul_def, map_zsmul, hochschildCochainsEquivLinearMap_tmul_tprod, Finset.smul_sum,
+    smul_comm r₀, MultilinearMap.domDomCongr_apply, Function.comp_def]
 
 variable [Module Rᵐᵒᵖ M] [IsCentralScalar R M] [IsScalarTower k Rᵐᵒᵖ M]
 
@@ -231,6 +247,10 @@ noncomputable def hochschildEvaluationPairing (n : ℕ) :
 
 variable {k R M}
 
+/- The simp lemmas on values of the pairing state the coercion to functions for maps into `M`. With
+the default coercion the codomain is the carrier of `ModuleCat.of R M`, and `simp` does not find the
+lemma. -/
+
 /-- **The evaluation pairing on classes**: the evaluation of the class of a cocycle `ψ` on the class
 of a cycle `x` is the value on `x` of the `R`-linear map attached to `ψ`, so that
 `[ψ]([∑ r₀ ⊗ r₁ ⊗ ⋯ ⊗ rₙ]) = ∑ r₀ ψ(r₁, …, rₙ)`
@@ -239,7 +259,9 @@ of a cycle `x` is the value on `x` of the `R`-linear map attached to `ψ`, so th
 theorem hochschildEvaluationPairing_homologyπ_homologyπ (n : ℕ)
     (z : (hochschildCommBimoduleCochainComplex k R M).cycles n)
     (x : (hochschildCommChainComplex k R R).cycles n) :
-    hochschildEvaluationPairing k R M n ((hochschildCommBimoduleCochainComplex k R M).homologyπ n z)
+    DFunLike.coe (F := hochschildCommHomology k R R n →ₗ[R] M)
+        (hochschildEvaluationPairing k R M n
+          ((hochschildCommBimoduleCochainComplex k R M).homologyπ n z)).hom
         ((hochschildCommChainComplex k R R).homologyπ n x) =
       hochschildCochainsEquivLinearMap k R M n
         ((hochschildCommBimoduleCochainComplexXIso k R M n).hom
@@ -255,6 +277,21 @@ theorem hochschildEvaluationPairing_homologyπ_homologyπ (n : ℕ)
     hochschildCommBimoduleCochainComplexIsoLinearYonedaObj_hom_f_apply]
   -- `rw` cannot see the source of `ModuleCat.ofHom` as the term of `C_•(R, R)` it is applied to.
   exact ModuleCat.ofHom_apply _ _
+
+/-- **The evaluation pairing on the class of a cocycle** `ψ`, given as a cochain, and the class of a
+cycle `x`: it is the value on `x` of the `R`-linear map attached to `ψ`. -/
+@[simp]
+theorem hochschildEvaluationPairing_mk_homologyπ (n : ℕ)
+    (ψ : hochschildCommBimoduleCocycles k R M n)
+    (x : (hochschildCommChainComplex k R R).cycles n) :
+    DFunLike.coe (F := hochschildCommHomology k R R n →ₗ[R] M)
+        (hochschildEvaluationPairing k R M n (hochschildCommBimoduleCohomology.mk k R M n ψ)).hom
+        ((hochschildCommChainComplex k R R).homologyπ n x) =
+      hochschildCochainsEquivLinearMap k R M n ψ
+        ((hochschildCommChainComplex k R R).iCycles n x) := by
+  obtain ⟨z, hz⟩ := exists_iCycles_hochschildCommBimoduleCochainComplex_eq ψ
+  rw [hochschildCommBimoduleCohomology.mk_eq_homologyπ k R M ψ z hz,
+    hochschildEvaluationPairing_homologyπ_homologyπ, hz]
 
 /-- **The evaluation pairing in degree zero**, where every chain is a cycle, is bijective for every
 commutative algebra `R`. -/

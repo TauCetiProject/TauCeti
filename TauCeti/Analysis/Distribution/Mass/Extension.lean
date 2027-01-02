@@ -54,6 +54,10 @@ whose mass measures are `‖T‖ ⌞ A` and `‖T‖ ⌞ Aᶜ` has `R = T ⌞ A`
   bounds `M(T ⌞ A) ≤ ‖T‖ A` and `‖T ⌞ A‖ ≤ ‖T‖ ⌞ A`.
 * `Distribution.massMeasure_massRestrict`, `Distribution.mass_massRestrict`: exact mass-measure
   localization and total mass for `T` of locally finite mass.
+* `Distribution.massRestrict_biUnion_finset`, `Distribution.sub_massRestrict`: finite additivity on
+  disjoint sets, and `T - T ⌞ A = T ⌞ Aᶜ`.
+* `Distribution.localMass_sub_sum_massRestrict`: the local mass left after removing finitely many
+  disjoint pieces.
 * `Distribution.massRestrict_eq_of_massMeasure_eq`: `T = R + R'` with `R`, `R'` of locally finite
   mass, `‖R‖ = ‖T‖ ⌞ A` and `‖R'‖ = ‖T‖ ⌞ Aᶜ` forces `T ⌞ A = R`.
 * `Distribution.massRestrict_smul`: Borel restriction commutes with real multiples.
@@ -342,6 +346,23 @@ theorem massRestrict_union (hA : MeasurableSet A) (hB : MeasurableSet B) (hAB : 
   simp only [add_apply, massRestrict_apply, TestFunction.indicatorToLp_union _ _ hA hB hAB,
     LinearMap.add_apply, map_add]
 
+/-- Borel restriction is additive on finite families of disjoint measurable sets. -/
+theorem massRestrict_biUnion_finset {ι : Type*} (s : Finset ι) {A : ι → Set Ω}
+    (hA : ∀ i, MeasurableSet (A i)) (hd : (s : Set ι).PairwiseDisjoint A) :
+    massRestrict T (s.measurableSet_biUnion fun i _ => hA i) =
+      ∑ i ∈ s, massRestrict T (hA i) := by
+  ext φ
+  rw [sum_apply]
+  induction s using Finset.cons_induction with
+  | empty => simp [massRestrict_apply]
+  | cons i s hi ih =>
+    rw [Finset.coe_cons, pairwiseDisjoint_insert_of_notMem (by simpa using hi)] at hd
+    have hdis : Disjoint (A i) (⋃ j ∈ s, A j) :=
+      disjoint_iUnion₂_right.2 fun j hj => hd.2 j (Finset.mem_coe.2 hj)
+    rw [Finset.sum_cons, ← ih hd.1, ← add_apply,
+      ← massRestrict_union (hA i) (s.measurableSet_biUnion fun i _ => hA i) hdis]
+    simp only [Finset.mem_cons, iUnion_iUnion_eq_or_left]
+
 /-- The restriction of `T` to all of `Ω` is `T`. -/
 @[simp]
 theorem massRestrict_univ_apply (hT : HasLocallyFiniteMass T) (φ : 𝓓^{n}(Ω, F)) :
@@ -355,6 +376,12 @@ theorem massRestrict_add_massRestrict_compl_apply (hT : HasLocallyFiniteMass T)
   have h := congrArg (fun S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ => S φ)
     (massRestrict_union (T := T) hA hA.compl disjoint_compl_right)
   simpa [massRestrict_univ_apply hT] using h.symm
+
+/-- Subtracting its restriction to `A` from a current leaves the restriction to the complement. -/
+theorem sub_massRestrict {T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ} (hT : HasLocallyFiniteMass T)
+    (hA : MeasurableSet A) : T - massRestrict T hA = massRestrict T hA.compl := by
+  ext φ
+  rw [sub_apply, ← massRestrict_add_massRestrict_compl_apply hT hA φ, add_sub_cancel_left]
 
 /-- **Mass measure of a Borel restriction.** `‖T ⌞ A‖ ≤ ‖T‖ ⌞ A`. -/
 theorem massMeasure_massRestrict_le (hA : MeasurableSet A) :
@@ -394,6 +421,19 @@ theorem massMeasure_massRestrict (hT : HasLocallyFiniteMass T) (hA : MeasurableS
         Measure.restrict_mono_measure hsplit A
     _ = μ.restrict A := by rw [Measure.restrict_add, hzero, add_zero]
     _ ≤ μ := Measure.restrict_le_self
+
+/-- **Removing finitely many pieces.** If the restrictions of a current `T` of locally finite mass
+to finitely many disjoint measurable sets are subtracted from `T`, then the local mass of the rest
+on an open set `W` is the mass measure of the part of `W` outside these sets. -/
+theorem localMass_sub_sum_massRestrict {T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ} (hT : HasLocallyFiniteMass T)
+    {ι : Type*} (s : Finset ι) {A : ι → Set Ω} (hA : ∀ i, MeasurableSet (A i))
+    (hd : (s : Set ι).PairwiseDisjoint A) {W : Set E} (hW : IsOpen W) :
+    localMass (T - ∑ i ∈ s, massRestrict T (hA i)) W =
+      massMeasure T ((↑) ⁻¹' W \ ⋃ i ∈ s, A i) := by
+  rw [← massRestrict_biUnion_finset s hA hd, sub_massRestrict hT,
+    ← massMeasure_preimage_coe (hasLocallyFiniteMass_massRestrict _) hW,
+    massMeasure_massRestrict hT,
+    Measure.restrict_apply (hW.measurableSet.preimage measurable_subtypeVal), sdiff_eq]
 
 /-- **Recognizing a Borel restriction.** If `T = R + R'` for maps `R`, `R'` of locally finite mass
 whose mass measures are `‖T‖ ⌞ A` and `‖T‖ ⌞ Aᶜ`, then `T ⌞ A = R`. -/

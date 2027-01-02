@@ -32,7 +32,8 @@ form: the dominant weight in the Weyl orbit of `x` lies below `μ`.
 
 * `RootPairing.weylGroup_smul_mem_saturatedSet_iff`: the set is stable under the Weyl group.
 * `RootPairing.Equiv.image_saturatedSet`: an equivalence of root pairings carries saturated sets to
-  saturated sets.
+  saturated sets. `RootPairing.Equiv.coweightMap_mem_saturatedSet_flip_iff` is the version for
+  coweights.
 * `RootPairing.mem_saturatedSet_iff_rootLE`: a dominant integral weight is a member exactly when it
   lies below `μ`. For coefficients in `ℤ` there is
   `RootPairing.mem_saturatedSet_iff_rootLE_of_mem_dominantChamber`.
@@ -103,6 +104,18 @@ theorem Equiv.image_saturatedSet {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [
   rw [e.weightEquiv.injective.mem_set_image, mem_saturatedSet_iff, mem_saturatedSet_iff,
     e.weylGroupEquiv.surjective.forall]
   exact forall_congr' fun w ↦ by rw [e.weylGroupEquiv_smul, e.rootLE_weightEquiv_map_iff]
+
+/-- An equivalence `e` of root pairings acts contravariantly on coweights. A coweight of the target
+lies in a saturated set of coweights exactly when its image does. -/
+@[simp]
+theorem Equiv.coweightMap_mem_saturatedSet_flip_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q)
+    {μ y : N₂} :
+    e.coweightMap y ∈ P.flip.saturatedSet b.flip (e.coweightMap μ) ↔
+      y ∈ Q.flip.saturatedSet (b.map e).flip μ := by
+  have h := congr(e.flip.weightEquiv y ∈ $(e.flip.image_saturatedSet (b := (b.map e).flip) μ))
+  rw [e.flip.weightEquiv.injective.mem_set_image, Base.map_flip_map_flip] at h
+  simpa using h.symm
 
 /-- **The saturated set is convex along root strings**: if `x` and `x - n α` are members, so is
 `x - m α` for every natural number `m ≤ n`. -/

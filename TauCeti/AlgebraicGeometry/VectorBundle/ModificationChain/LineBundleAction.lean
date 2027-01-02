@@ -22,6 +22,7 @@ associativity and unit isomorphisms of the actions.
 ## Main declarations
 
 * The instance `MonoidalLeftAction (InvertibleSheaf X) (ModificationChain n U)`.
+* `ModificationChain.bundleFunctorLeftLinear`: the functors `C ↦ E_j` are equivariant.
 * `ModificationChain.restrictLeftLinear`: the functor `ModificationChain.restrict` is equivariant.
 * `ModificationChain.pullbackActionIso`: compatibility with `ModificationChain.pullback`. It is
   natural in the line bundle and compatible with tensor products and the unit
@@ -160,6 +161,34 @@ lemma actionUnitIso_hom_app (C : ModificationChain n U) (j : Fin (k + 1)) :
 lemma actionUnitIso_inv_app (C : ModificationChain n U) (j : Fin (k + 1)) :
     (λₗ[InvertibleSheaf X] C).inv.app j = (λ_ (C.bundle j).obj).inv :=
   (isoMk_inv_app _ _ j).trans (congrArg Iso.inv (actionUnitIso_eq (C.bundle j).obj))
+
+/-- The functor sending a chain to its `j`-th bundle is left-linear for the action of line bundles,
+with identity lineators. -/
+-- The `j`-th component of a morphism `L ⊙ₗ C ⟶ L ⊙ₗ C'`, or of a structure isomorphism of the
+-- action, is that of the action on vector bundles, by definition. So naturality is
+-- `φ ≫ 𝟙 = 𝟙 ≫ φ` and the coherence axioms compare a morphism with itself. The body is not exposed:
+-- `bundleFunctor_μₗ` and `bundleFunctor_δₗ` describe the lineators.
+@[no_expose]
+instance bundleFunctorLeftLinear (j : Fin (k + 1)) :
+    (bundleFunctor n U j).LeftLinear (InvertibleSheaf X) :=
+  .ofIso _ (fun L C ↦ Iso.refl (L ⊙ₗ C.bundle j))
+    (fun _ _ _ _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
+    (fun _ _ _ _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
+    (fun L M C ↦ Category.comp_eq_comp_comp_of_eq_id rfl rfl
+      (actionHomRight_id L (M ⊙ₗ C.bundle j)) rfl)
+    fun _ ↦ Category.id_comp _
+
+/-- The lineator `μₗ` of `bundleFunctor` is the identity. -/
+@[simp]
+lemma bundleFunctor_μₗ (j : Fin (k + 1)) (L : InvertibleSheaf X) (C : ModificationChain n U) :
+    μₗ (bundleFunctor n U j) L C = 𝟙 (L ⊙ₗ C.bundle j) :=
+  Functor.LeftLinear.ofIso_μₗ (bundleFunctor n U j) _ _ _ _ _ L C
+
+/-- The lineator `δₗ` of `bundleFunctor` is the identity. -/
+@[simp]
+lemma bundleFunctor_δₗ (j : Fin (k + 1)) (L : InvertibleSheaf X) (C : ModificationChain n U) :
+    δₗ (bundleFunctor n U j) L C = 𝟙 (L ⊙ₗ C.bundle j) :=
+  Functor.LeftLinear.ofIso_δₗ (bundleFunctor n U j) _ _ _ _ _ L C
 
 section Functoriality
 
@@ -390,7 +419,8 @@ lemma pullbackActionIsoOfCommSq_tensor (L M : InvertibleSheaf X) (C : Modificati
       (congrArg₂ (· ≫ ·) (actionHomLeft_app _ _ j) (actionAssocIso_hom_app _ _ _ j)))).trans <|
         h'.trans (congrArg₂ (· ≫ ·) (congrArg (FiniteLocallyFreeSheaf.pullback g).map
           (congrArg₂ (· ≫ ·) (actionHomLeft_app _ C j) (actionAssocIso_hom_app _ _ C j)))
-            (congrArg₂ (· ≫ ·) (e L _) (congrArg (_ ◁ ·) (e M C)))).symm
+            (congrArg₂ (· ≫ ·) (e L _)
+              ((actionHomRight_app _ _ j).trans (congrArg (_ ◁ ·) (e M C))))).symm
 
 /-- The comparison `pullbackActionIsoOfCommSq` is compatible with the action of the trivial line
 bundle. -/

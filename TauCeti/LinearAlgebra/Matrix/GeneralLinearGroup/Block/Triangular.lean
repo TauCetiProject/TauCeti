@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
@@ -47,12 +48,20 @@ standard subgroups of `GL n R` cut out by entry conditions.
   function, the block upper unitriangular matrices are the upper unitriangular ones.
 * `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
+* `TauCeti.transvection_mem_unitriangularSubgroup_iff`: a transvection is block upper unitriangular
+  exactly when its off-diagonal entry lies in a strictly later block column or is zero.
+* `TauCeti.unitriangularSubgroup_ne_bot_iff`: the block upper unitriangular subgroup is nontrivial
+  exactly when the level function is not constant.
 * `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup`: along any ring homomorphism, a block
   upper unitriangular matrix in the image of `GL n R` is the image of a block upper unitriangular
   matrix.
 * `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup_of_surjective`: along a surjective ring
   homomorphism, the block upper unitriangular matrices map onto the block upper unitriangular
   matrices.
+* `TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono`: for a strictly
+  increasing ranking the block upper unitriangular matrices are the upper unitriangular ones.
+* `TauCeti.unitriangularSubgroup_le_ker_det`: block upper unitriangular matrices have determinant
+  one.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.mem_unitriangularSubgroup_fin_two_iff`: the entries of the block upper unitriangular
@@ -188,6 +197,23 @@ theorem mem_unitriangularSubgroup_fin_two_iff {g : GL (Fin 2) R} :
   rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
   simp [BlockTriangular, Fin.forall_fin_two]
 
+/-- Strictly increasing rankings yield the upper-unitriangular group. -/
+@[simp]
+theorem unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono {m β : Type*} [Fintype m]
+    [LinearOrder m] [LinearOrder β] {b : m → β} (hb : StrictMono b) :
+    unitriangularSubgroup b R = upperUnitriangularGroup m R := by
+  ext g
+  simp only [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff, blockUnitriangular_iff,
+    isUpperUnitriangular_iff, BlockTriangular, hb.lt_iff_lt, hb.injective.eq_iff]
+  exact and_congr_right fun _ ↦ ⟨fun h i ↦ by simpa using h (rfl : i = i), by
+    rintro h i _ rfl
+    simpa using h i⟩
+
+/-- Block upper unitriangular matrices have determinant one. -/
+theorem unitriangularSubgroup_le_ker_det :
+    unitriangularSubgroup lev R ≤ (GeneralLinearGroup.det : GL n R →* Rˣ).ker := fun _ hg ↦
+  MonoidHom.mem_ker.2 <| Units.ext ((mem_unitriangularSubgroup lev).1 hg).det_eq_one
+
 theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=
   fun _ h ↦ mem_blockTriangularGroup_iff.2 h.blockTriangular
@@ -259,6 +285,26 @@ theorem map_generalLinearGroupMap_unitriangularSubgroup_of_surjective {S : Type*
       blockUnitriangular_iff_forall_le.mp hg i j (not_lt.mp hij)]
 
 variable {lev}
+
+/-- A transvection is block upper unitriangular exactly when its off-diagonal entry lies in a block
+column strictly later than its block row or is zero. -/
+theorem transvection_mem_unitriangularSubgroup_iff {p q : n} {h : p ≠ q} {t : R} :
+    GeneralLinearGroup.transvection p q h t ∈ unitriangularSubgroup lev R ↔
+      lev p < lev q ∨ t = 0 := by
+  simp
+
+/-- The block upper unitriangular subgroup is nontrivial exactly when the level function is not
+constant. -/
+theorem unitriangularSubgroup_ne_bot_iff [Nontrivial R] :
+    unitriangularSubgroup lev R ≠ ⊥ ↔ ∃ i j, lev i < lev j := by
+  refine ⟨fun h ↦ ?_, fun ⟨i, j, hij⟩ h ↦ ?_⟩
+  · contrapose! h
+    exact (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ Units.ext <| Matrix.ext fun i j ↦
+      blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup lev).1 hg) i j (h i j)
+  · have hne : i ≠ j := fun e ↦ hij.ne (congrArg lev e)
+    have h1 := (Subgroup.eq_bot_iff_forall _).1 h _
+      (transvection_mem_unitriangularSubgroup_iff (h := hne) (t := 1).2 (.inl hij))
+    simpa [transvection, hne] using congrArg (fun g : GL n R ↦ (g : Matrix n n R) i j) h1
 
 /-- A transported triangular basis change preserves block unitriangularity. -/
 theorem _root_.RingHom.blockUnitriangular_map_conj {S : Type*} [Semiring S]
@@ -399,6 +445,14 @@ theorem comap_generalLinearGroupMap_residue_blockTriangularGroup [IsLocalRing R]
       parahoricSubgroup τ (IsLocalRing.maximalIdeal R) := by
   rw [comap_generalLinearGroupMap_blockTriangularGroup, IsLocalRing.ker_residue]
 
+/-- Along an injective ring homomorphism `f`, an invertible matrix is block upper triangular exactly
+when its image under `f` is. -/
+theorem comap_generalLinearGroupMap_blockTriangularGroup_of_injective {S : Type*} [CommRing S]
+    [LinearOrder α] {f : R →+* S} (hf : Function.Injective f) :
+    (blockTriangularGroup S τ).comap (GeneralLinearGroup.map f) = blockTriangularGroup R τ := by
+  ext g
+  simp [mem_blockTriangularGroup_iff, BlockTriangular, map_eq_zero_iff f hf]
+
 /-- If every strict inequality `τ i < τ j` implies `τ' i < τ' j`, then
 `parahoricSubgroup τ' I ≤ parahoricSubgroup τ I`. -/
 theorem parahoricSubgroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [LinearOrder β]
@@ -413,6 +467,13 @@ theorem blockTriangularGroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [Line
     {τ : n → α} {τ' : n → β} (h : ∀ i j, τ i < τ j → τ' i < τ' j) :
     blockTriangularGroup R τ' ≤ blockTriangularGroup R τ := fun _ hg ↦
   mem_blockTriangularGroup_iff.2 fun _ _ hij ↦ mem_blockTriangularGroup_iff.1 hg (h _ _ hij)
+
+/-- The block upper unitriangular subgroup of a finer ranking contains that of the coarser one. -/
+theorem unitriangularSubgroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [LinearOrder β]
+    {τ : n → α} {τ' : n → β} (h : ∀ i j, τ i < τ j → τ' i < τ' j) :
+    unitriangularSubgroup τ R ≤ unitriangularSubgroup τ' R := fun _ hg ↦
+  blockUnitriangular_iff_forall_le.2 fun i j hij ↦
+    blockUnitriangular_iff_forall_le.1 hg i j (not_lt.1 (mt (h i j) hij.not_gt))
 
 /-- The Levi subgroup of a finer labelling is contained in that of the coarser one. -/
 theorem leviSubgroup_le_of_eq_imp_eq {β : Type*} {τ : n → α} {τ' : n → β}
@@ -549,6 +610,13 @@ theorem subtype_comp_leviSubgroupMap {S : Type*} [CommRing S] (f : R →+* S) :
 theorem leviSubgroup_const (c : α) (R : Type*) [CommRing R] :
     leviSubgroup (fun _ : n ↦ c) R = ⊤ :=
   eq_top_iff.mpr fun _ _ ↦ (mem_leviSubgroup _).2 fun _ _ h ↦ (h rfl).elim
+
+/-- For a constant ranking, the block upper unitriangular subgroup is trivial. -/
+@[simp]
+theorem unitriangularSubgroup_const [LinearOrder α] (c : α) (R : Type*) [CommRing R] :
+    unitriangularSubgroup (fun _ : n ↦ c) R = ⊥ :=
+  (Subgroup.eq_bot_iff_forall _).2 fun _ hg ↦ Units.ext <| Matrix.ext fun i j ↦
+    blockUnitriangular_iff_forall_le.1 hg i j le_rfl
 
 /-- For a constant labelling, the parahoric subgroup is all of `GL n R`. -/
 @[simp]

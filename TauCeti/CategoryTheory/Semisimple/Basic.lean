@@ -9,12 +9,14 @@ public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.Schur
+public import Mathlib.CategoryTheory.Retract
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 public import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 public import TauCeti.CategoryTheory.Simple.Basic
 import TauCeti.CategoryTheory.IrreducibleMorphism
+import TauCeti.CategoryTheory.Retract.Basic
 import TauCeti.CategoryTheory.Simple.Biproduct
 
 /-!
@@ -56,6 +58,9 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
   preadditive category with kernels, a nonzero morphism from a simple object to a semisimple one
   (resp. from a semisimple object to a simple one) is a split monomorphism (resp. split
   epimorphism).
+* `TauCeti.nonempty_retract_of_nonzero_from_simple` and
+  `TauCeti.nonempty_retract_of_nonzero_to_simple`: in a preadditive category with kernels, a simple
+  object with a nonzero morphism to or from a semisimple object is a retract of it.
 * `TauCeti.exists_nonzero_from_simple_iff_exists_nonzero_to_simple`: in a preadditive category with
   kernels, a simple object maps nontrivially to a semisimple object exactly when the latter maps
   nontrivially to it.
@@ -74,6 +79,9 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
 * `TauCeti.exists_simple_isSplitMono_comp_of_ne_zero`: in a preadditive category with kernels, a
   nonzero morphism between semisimple objects is a split monomorphism after precomposition with some
   nonzero morphism from a simple object.
+* `CategoryTheory.IsSemisimpleObject.hom_ext_of_forall_comp_eq`: in a preadditive category with
+  kernels, a morphism between semisimple objects is determined by its composites with the morphisms
+  back to its source.
 * `TauCeti.natTrans_ext_of_simple`: a natural transformation out of a functor on a finite semisimple
   category which preserves finite coproducts is determined by its components at the simple objects.
 -/
@@ -253,6 +261,12 @@ theorem isSplitMono_of_nonzero_from_simple (hZ : IsSemisimpleObject Z) {f : S �
   have := isSplitMono_of_isSplitMono_comp (f ≫ e.hom) (biproduct.π g i)
   exact isSplitMono_of_isSplitMono_comp f e.hom
 
+/-- A simple object with a nonzero morphism to a semisimple object is a retract of it. -/
+theorem nonempty_retract_of_nonzero_from_simple (hZ : IsSemisimpleObject Z) {f : S ⟶ Z}
+    (hf : f ≠ 0) : Nonempty (Retract S Z) :=
+  have := isSplitMono_of_nonzero_from_simple hZ hf
+  ⟨⟨f, retraction f, IsSplitMono.id f⟩⟩
+
 /-- A nonzero morphism from a semisimple object to a simple object is a split epimorphism. -/
 theorem isSplitEpi_of_nonzero_to_simple (hY : IsSemisimpleObject Y) {g : Y ⟶ S} (hg : g ≠ 0) :
     IsSplitEpi g := by
@@ -266,19 +280,23 @@ theorem isSplitEpi_of_nonzero_to_simple (hY : IsSemisimpleObject Y) {g : Y ⟶ S
   exact IsSplitEpi.mk' ⟨inv (biproduct.ι a i ≫ e.inv ≫ g) ≫ biproduct.ι a i ≫ e.inv,
     by simp only [Category.assoc, IsIso.inv_hom_id]⟩
 
+/-- A simple object with a nonzero morphism from a semisimple object is a retract of it. -/
+theorem nonempty_retract_of_nonzero_to_simple (hY : IsSemisimpleObject Y) {g : Y ⟶ S}
+    (hg : g ≠ 0) : Nonempty (Retract S Y) :=
+  have := isSplitEpi_of_nonzero_to_simple hY hg
+  ⟨⟨section_ g, g, IsSplitEpi.id g⟩⟩
+
 /-- A simple object maps nontrivially to a semisimple object exactly when the semisimple object
 maps nontrivially to it. -/
 theorem exists_nonzero_from_simple_iff_exists_nonzero_to_simple (hY : IsSemisimpleObject Y) :
     (∃ f : S ⟶ Y, f ≠ 0) ↔ ∃ g : Y ⟶ S, g ≠ 0 := by
   constructor
   · rintro ⟨f, hf⟩
-    have := isSplitMono_of_nonzero_from_simple hY hf
-    exact ⟨retraction f, fun h ↦ CategoryTheory.id_ne_zero S (by rw [← IsSplitMono.id f, h,
-      comp_zero])⟩
+    obtain ⟨r⟩ := nonempty_retract_of_nonzero_from_simple hY hf
+    exact ⟨r.r, r.r_ne_zero (Simple.not_isZero S)⟩
   · rintro ⟨g, hg⟩
-    have := isSplitEpi_of_nonzero_to_simple hY hg
-    exact ⟨section_ g, fun h ↦ CategoryTheory.id_ne_zero S (by rw [← IsSplitEpi.id g, h,
-      zero_comp])⟩
+    obtain ⟨r⟩ := nonempty_retract_of_nonzero_to_simple hY hg
+    exact ⟨r.i, r.i_ne_zero (Simple.not_isZero S)⟩
 
 end Schur
 
@@ -402,6 +420,22 @@ theorem exists_simple_isSplitMono_comp_of_ne_zero {C : Type*} [Category* C] [Pre
   by_contra hs
   exact h S inferInstance s (by rintro rfl; exact hs (zero_comp))
     (isSplitMono_of_nonzero_from_simple hY hs)
+
+/-- A morphism `X ⟶ Z` of semisimple objects is determined by its composites with the morphisms
+`Z ⟶ X`. -/
+theorem _root_.CategoryTheory.IsSemisimpleObject.hom_ext_of_forall_comp_eq {C : Type*}
+    [Category* C] [Preadditive C] [HasKernels C] {X Z : C} (hX : IsSemisimpleObject X)
+    (hZ : IsSemisimpleObject Z) {a b : X ⟶ Z} (h : ∀ m : Z ⟶ X, a ≫ m = b ≫ m) : a = b := by
+  rw [← sub_eq_zero]
+  by_contra hab
+  -- Some nonzero `p : S ⟶ X` from a simple object makes `p ≫ (a - b)` admit a retraction.
+  obtain ⟨S, _, p, hp, _⟩ := exists_simple_isSplitMono_comp_of_ne_zero hX hZ hab
+  refine hp ?_
+  calc
+    p = (p ≫ (a - b)) ≫ retraction (p ≫ (a - b)) ≫ p := by
+      rw [← Category.assoc, IsSplitMono.id, Category.id_comp]
+    _ = p ≫ (a - b) ≫ retraction (p ≫ (a - b)) ≫ p := Category.assoc _ _ _
+    _ = 0 := by rw [Preadditive.sub_comp, h, sub_self, comp_zero]
 
 /-- In a finite semisimple category, a natural transformation out of a functor preserving finite
 coproducts is determined by its components at the simple objects. -/

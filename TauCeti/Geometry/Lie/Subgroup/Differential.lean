@@ -139,29 +139,10 @@ theorem range_groupLieAlgebraMap_subtype [T2Space G'] (K : Subgroup G') [Charted
       ((lieSubalgebraOfSubgroup (I := I') K).map
         (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I') (G := G')
           BoundarylessManifold.isInteriorPoint).toLieHom).toSubmodule := by
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I') (G := G')
-    BoundarylessManifold.isInteriorPoint
-  let eK := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := K)
-    BoundarylessManifold.isInteriorPoint
-  let ι := ContinuousMonoidHom.lieMap (I := I) (I' := I') (ContinuousMonoidHom.subgroupSubtype K)
-  -- Read at the identity, the Lie map of the inclusion is its differential.
-  have hι (Y : LeftInvariantDerivation I K) :
-      e (ι Y) = K.subtype.groupLieAlgebraMap I I' (eK Y) := by
-    simpa only [e, eK, ι, leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
-      leftInvariantDerivationEquivGroupLieAlgebra_apply,
-      ContinuousMonoidHom.coe_subgroupSubtype] using
-      ContinuousMonoidHom.leftInvariantDerivationEquivGroupLieAlgebra_lieMap (I := I) (I' := I')
-        BoundarylessManifold.isInteriorPoint BoundarylessManifold.isInteriorPoint
-        (ContinuousMonoidHom.subgroupSubtype K) Y
-  ext ξ
-  rw [LieSubalgebra.mem_toSubmodule, ← range_lieMap_subgroupSubtype (I := I), LieSubalgebra.mem_map]
-  constructor
-  · rintro ⟨η, rfl⟩
-    exact ⟨_, ι.mem_range_self (eK.symm η), by
-      rw [LieEquiv.coe_toLieHom, hι, eK.apply_symm_apply, ContinuousLinearMap.coe_coe]⟩
-  · rintro ⟨_, hY, rfl⟩
-    obtain ⟨Y, rfl⟩ := (LieHom.mem_range _ _).1 hY
-    exact ⟨eK Y, by rw [LieEquiv.coe_toLieHom, hι, ContinuousLinearMap.coe_coe]⟩
+  let ψ := (ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism I I'
+  have hψ : K.subtype = ψ.toMonoidHom := MonoidHom.ext fun g ↦ by simp [ψ]
+  rw [hψ, ψ.range_groupLieAlgebraMap, ← range_lieMap_subgroupSubtype (I := I),
+    ContinuousMonoidHom.lieMap_def]
 
 /-- **The Lie algebra of a Lie subgroup is its exponential Lie algebra.** Let `K` be a subgroup of a
 Lie group, itself a Lie group for its subspace topology, with any finite-dimensional model.

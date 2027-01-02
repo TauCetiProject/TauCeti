@@ -61,13 +61,13 @@ noncomputable def tensorAutEquivPointRepresentation :
     exact h)
 
 /-- On a representation the comparison evaluates the original automorphism on its recovered
-comodule. The components have propositionally identified scalar-extension objects. -/
+comodule. -/
+@[simp]
 theorem tensorAutEquivPointRepresentation_hom_app
     (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A))
     (V : FGPointRepresentationCat.{u, v, u} R H) :
-    HEq ((tensorAutEquivPointRepresentation R H A η).asIso.hom.hom.app V)
-      (η.asIso.hom.hom.app
-        ((fgPointRepresentationCategoryEquivalence R H).functor.obj V)) := by
+    (tensorAutEquivPointRepresentation R H A η).asIso.hom.hom.app V =
+      η.asIso.hom.hom.app ((fgPointRepresentationCategoryEquivalence R H).functor.obj V) := by
   simp only [tensorAutEquivPointRepresentation, MulEquiv.ofBijective_apply,
     Functor.mapAut_apply_asIso, Functor.mapIso_hom]
   exact Functor.precomposeLaxMonoidal_map_hom_app

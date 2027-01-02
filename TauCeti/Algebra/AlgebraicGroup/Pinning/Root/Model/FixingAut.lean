@@ -253,9 +253,9 @@ theorem fixingAutHom_surjective : Function.Surjective (M.fixingAutHom hH) := fun
       (M.characterEquiv.injective.comp P.root.injective).extend_apply _ _⟩
   -- The automorphism carries `p` to the pinning with root vectors multiplied by the units `c`.
   obtain ⟨f, hf, -⟩ := (M.copy (p.rescale_torus c) (p.rescale_borel c)
-    ).existsUnique_pinning_comapOfIso_eq_reindex M (.id P) b.map_id
+    ).existsUnique_isPinnedIso M (.id P) b.map_id
   replace hf : p.comapOfIso f = p.rescale c := by
-    refine hf.trans ((congrArg _ ?_).trans (p.rescale c).reindex_refl)
+    refine (isPinnedIso_iff.mp hf).trans ((congrArg _ ?_).trans (p.rescale c).reindex_refl)
     exact ((eq_characterCongr_iff ..).mpr fun x ↦ by simp).symm
   have hσ : Aut.of f ∈ p.torus.fixingAut := by
     rw [mem_fixingAut_iff]

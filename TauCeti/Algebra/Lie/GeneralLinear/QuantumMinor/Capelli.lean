@@ -12,6 +12,7 @@ import Mathlib.Tactic.Abel
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Manin
 
 /-!
 # The Capelli identity for polarization operators
@@ -276,7 +277,8 @@ theorem quantumMinor_mul_transpose_eq_zero_of_card_lt [DecidableEq ι] [Fintype 
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   have hnotinj : ¬ Function.Injective s := fun hinj ↦
     hk.not_ge (by simpa using Fintype.card_le_of_injective s hinj)
-  rw [columnDet_submatrix_eq_zero_of_not_injective X hXX a hnotinj, zero_mul]
+  rw [(isManin_of_forall_commute hXX).columnDet_submatrix_eq_zero_of_not_injective a hnotinj,
+    zero_mul]
 
 /-- **The abstract Capelli identity (square form).** For square `n × n` matrices `X, D` satisfying
 the canonical commutation relations (`hXX`, `hDD`, `hDX`), the Capelli determinant of `X * Dᵀ`
@@ -289,9 +291,10 @@ theorem quantumMinor_mul_transpose_eq_columnDet_mul_columnDet {n : ℕ}
     (X * Dᵀ).quantumMinor ((n : K) - 1) id id = X.columnDet * D.columnDet := by
   rw [quantumMinor_mul_transpose_eq_sum X D hXX hDX]
   rw [Fintype.sum_eq_sum_perm _ fun s hs ↦ by
-    rw [columnDet_submatrix_eq_zero_of_not_injective X hXX id
+    rw [(isManin_of_forall_commute hXX).columnDet_submatrix_eq_zero_of_not_injective id
       (mt Finite.injective_iff_bijective.mp hs), zero_mul]]
-  simp_rw [columnDet_permute' X hXX, id_eq, smul_mul_assoc, ← mul_smul_comm, ← Finset.mul_sum]
+  simp_rw [(isManin_of_forall_commute hXX).columnDet_permute', id_eq, smul_mul_assoc,
+    ← mul_smul_comm, ← Finset.mul_sum]
   congr 1
   rw [← columnDet_transpose_of_commute D hDD, columnDet_apply]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_

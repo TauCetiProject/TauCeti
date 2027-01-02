@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Chart
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Existence
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
@@ -113,6 +112,49 @@ theorem IsFloerChart.ae_equation_of_isFloerPairOfPants
     (fun z hz ↦ hΦ.isInvertible z hz _ (hξr z hz)) hξ hξ' fun z hz ↦ ?_
   simpa using (hv.congr (u' := fun z ↦ Φ z (ξ z)) hvξ).floerOperator_eq_zero hz
 
+omit [FiniteDimensional ℂ F] in
+/-- **The data in a chart along `u` satisfy the regularity hypotheses of the general theorems.** For
+a chart along `u` with uniform coefficients for smooth data `(K, J)`, at a Floer pair of pants `u`:
+the structure `J` and the Hamiltonian fields of the components of `K` are differentiable along the
+zero section, which solves the Floer equation; the chart is `C²` with coefficients uniformly `C¹`;
+and the component `K_s` is differentiable at the points of the chart. -/
+private theorem IsFloerChart.regularity
+    (hΦ : IsFloerChart σ thricePuncturedSphereReal cylindricalWeight K J u Φ r)
+    {y : Puncture → ℝ → M}
+    (hu : IsFloerPairOfPants σ K J y u) (hσ : σ.IsNondegenerate)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) :
+    let S := thricePuncturedSphereReal
+    let J' := fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap
+    let Ks := fun z x ↦ K (equivRealProdCLM.symm z) x 1
+    let Kt := fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I
+    (∀ z ∈ S, MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J' z x)) (Φ z 0)) ∧
+    (∀ z ∈ S, MDiffAt (T% (σ.hamiltonianVectorField (Ks z))) (Φ z 0)) ∧
+    (∀ z ∈ S, MDiffAt (T% (σ.hamiltonianVectorField (Kt z))) (Φ z 0)) ∧
+    (∀ z ∈ S, σ.floerOperator J' Ks Kt (fun w ↦ Φ w 0) z = 0) ∧
+    ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I ((1 : ℕ) + 1) (uncurry Φ) (S ×ˢ ball 0 r) ∧
+    IsUniformlyContDiffOn 1 S (ball 0 r) (fiberChartStructure J' Φ) ∧
+    IsUniformlyContDiffOn 1 S (ball 0 r)
+      (fun z y ↦ (√(cylindricalWeight z))⁻¹ • σ.fiberChartZerothOrder J' Ks Kt Φ z y) ∧
+    ∀ z ∈ S, ∀ y ∈ ball (0 : F) r, MDifferentiableAt I 𝓘(ℝ) (Ks z) (Φ z y) := by
+  have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
+      (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
+  exact ⟨fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
+      ((hJ _).of_le (by simp)) hz).mdifferentiableAt one_ne_zero,
+    fun z hz ↦ hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
+      ((hK z hz _ 1).of_le (by simp)),
+    fun z hz ↦ hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
+      ((hK z hz _ Complex.I).of_le (by simp)),
+    hΦ.floerOperator_eq_zero isOpen_thricePuncturedSphereReal hu.isComplexLinearMap,
+    hΦ.contMDiffOn.of_le (by simp),
+    isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure,
+    isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder,
+    fun z hz y _ ↦ ((hK z hz _ 1).comp _ (hslice z _)).mdifferentiableAt (by simp)⟩
+
 end Solutions
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -201,30 +243,13 @@ theorem
   obtain ⟨Φ, r, hΦ, hfred⟩ :=
     hu.exists_isFloerChart (F := F) hσ hc hF hK hKH hH hHs hJ hJc hJe hx κ
   refine ⟨Φ, r, hΦ, ?_⟩
-  -- The Levi-Civita connection of any metric is a smooth torsion-free connection.
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := (⊤ : ℕ∞)) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  have htor : (leviCivitaConnection I M).IsTorsionFree :=
-    (leviCivitaConnection I M).isTorsionFree_iff_torsion_eq_zero.mpr
-      (torsion_leviCivitaConnection_eq_zero I)
-  obtain ⟨hD, hDind⟩ := hfred (leviCivitaConnection I M) htor hp.le hpt
-  have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
-      (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
+  obtain ⟨cov, _, htor⟩ := exists_contMDiffCovariantDerivative_isTorsionFree I M
+  obtain ⟨hD, hDind⟩ := hfred cov htor hp.le hpt
   have hσ' := hσ.isNondegenerate
+  obtain ⟨hJd, hXs, hXt, hF₀, hΦ₂, hA, hG, hKs⟩ := hΦ.regularity hu hσ' hK hJ
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
-    htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
-    (fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
-      ((hJ _).of_le (by simp)) hz).mdifferentiableAt one_ne_zero)
-    (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
-      ((hK z hz _ 1).of_le (by simp)))
-    (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
-      ((hK z hz _ Complex.I).of_le (by simp)))
-    (hΦ.floerOperator_eq_zero isOpen_thricePuncturedSphereReal hu.isComplexLinearMap)
-    hp hpt isConnected_thricePuncturedSphereReal.isPreconnected (m := 1)
-    (hΦ.contMDiffOn.of_le (by simp)) (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure)
-    (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_I_smul
-    (fun z hz y _ ↦ ((hK z hz _ 1).comp _ (hslice z _)).mdifferentiableAt (by simp)) hD
+    htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible hJd hXs hXt hF₀ hp hpt
+    isConnected_thricePuncturedSphereReal.isPreconnected (m := 1) hΦ₂ hA hG hΦ.apply_I_smul hKs hD
     ((Int.toNat_eq_zero.2 (hDind.trans_le hind)).trans_lt one_pos) hO hOne hOS
     fun z hz ↦ by simpa only [hΦ.apply_zero z (hOS hz)] using hW z hz
 

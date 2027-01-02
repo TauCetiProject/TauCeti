@@ -32,6 +32,8 @@ of an Artinian algebra lying in every maximal ideal is nilpotent, so it has trac
   nondegenerate trace form is reduced.
 * `TauCeti.Algebra.trace_eq_zero_of_forall_mem`: over a reduced ring, an element of an Artinian
   algebra lying in every maximal ideal has trace zero.
+* `TauCeti.Algebra.trace_eq_finrank_mul_of_ker_le_nilradical`: over a reduced ring `K`, if
+  `φ : B → K` has nilpotent kernel, then `Tr x = (finrank K B) φ(x)`.
 * `TauCeti.Algebra.finite_of_traceForm_nondegenerate`: an algebra over a commutative ring with
   nondegenerate trace form is a finite module.
 
@@ -103,6 +105,19 @@ theorem Algebra.trace_eq_zero_of_forall_mem [IsReduced K] {B : Type*} [CommRing 
     rw [IsArtinianRing.nilradical_eq_iInf]
     exact Ideal.mem_iInf.2 hx
   exact (Algebra.isNilpotent_trace_of_isNilpotent hx').eq_zero
+
+/-- If the kernel of a `K`-algebra map `φ : B → K` consists of nilpotent elements, the trace of `x`
+is `φ x` times `finrank K B`: the element `x - φ x` is nilpotent, so it has trace zero. If the free
+module `B` has infinite rank, both the trace and `finrank K B` are zero. -/
+theorem Algebra.trace_eq_finrank_mul_of_ker_le_nilradical [IsReduced K] {B : Type*} [CommRing B]
+    [Algebra K B] [Module.Free K B] {φ : B →ₐ[K] K}
+    (hφ : RingHom.ker (φ : B →+* K) ≤ nilradical B) (x : B) :
+    Algebra.trace K B x = Module.finrank K B * φ x := by
+  nontriviality K
+  have hx : IsNilpotent (x - algebraMap K B (φ x)) :=
+    mem_nilradical.1 <| hφ <| by simp [RingHom.mem_ker]
+  have h := (Algebra.isNilpotent_trace_of_isNilpotent (R := K) hx).eq_zero
+  rwa [map_sub, sub_eq_zero, Algebra.trace_algebraMap, nsmul_eq_mul] at h
 
 /-- An algebra over a commutative ring with nondegenerate trace form is a finite module:
 otherwise the trace vanishes, so nondegeneracy forces the algebra to be trivial, hence finite. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.BlockShift
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Convergence
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 
 /-!

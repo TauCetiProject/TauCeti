@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
 
 /-!
 # Comparing proper and ordinary costandards
 
-The inclusion into the ordinary costandard gives weak lower support for the proper
-costandard. The comparison is an isomorphism precisely when every map from the ordinary
-costandard to an excluded envelope that kills the marked image is zero. It suffices to
-test maps to ordinary costandards within the stratum.
+The inclusion into the ordinary costandard is an isomorphism precisely when every
+map from the ordinary costandard to an excluded envelope that kills the marked image
+is zero. It suffices to test maps to ordinary costandards within the stratum.
 
 This dualizes the comparison of ordinary and proper standards
 from [Tau Ceti #62448](https://github.com/TauCetiProject/TauCeti/pull/62448).
@@ -55,21 +53,6 @@ theorem properCostandardSocle_toCostandard :
   simp
 
 end Comparison
-
-section
-
-variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
-  {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i}
-
-/-- A proper costandard is supported on the weak lower set of its label. -/
-theorem supportedOn_properCostandard [Preorder I] [∀ k, Injective (E k)]
-    (hι : ∀ k, IsEssentialMono (ι k)) (j : I) :
-    D.supportedOn {k | k ≤ j} (properCostandard ι j) :=
-  (D.supportedOn _).prop_of_mono
-    (properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι j))
-    (supportedOn_costandard hι j)
-
-end
 
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
   {ι : ∀ j, L j ⟶ E j} {i : I}

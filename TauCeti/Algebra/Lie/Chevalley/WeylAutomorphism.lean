@@ -70,12 +70,12 @@ variable (i : ι)
 /-- The **Weyl automorphism of a root** `i` of the rational Chevalley Lie algebra:
 `exp (ad eᵢ) ∘ exp (ad (-e_{-i})) ∘ exp (ad eᵢ)`. -/
 noncomputable def rootWeylAut : Lℚ ≃ₗ⁅ℚ⁆ Lℚ :=
-  weylAut (isSl2Triple_tmul_root c i) (isNilpotent_ad_tmul_root c i).exists_pow_apply_eq_zero
+  weylAut (isSl2Triple_tmul_root c ℚ i) (isNilpotent_ad_tmul_root c i).exists_pow_apply_eq_zero
     (isNilpotent_ad_tmul_root c (P.reflectionPerm i i)).exists_pow_apply_eq_zero
 
 /-- The Weyl automorphism of a root is that of its `sl₂` triple. -/
 theorem rootWeylAut_def : rootWeylAut c i =
-    weylAut (isSl2Triple_tmul_root c i) (isNilpotent_ad_tmul_root c i).exists_pow_apply_eq_zero
+    weylAut (isSl2Triple_tmul_root c ℚ i) (isNilpotent_ad_tmul_root c i).exists_pow_apply_eq_zero
       (isNilpotent_ad_tmul_root c (P.reflectionPerm i i)).exists_pow_apply_eq_zero := (rfl)
 
 /-- **The Weyl automorphism of a root acts on the Cartan vectors by the coreflection.** -/
@@ -123,7 +123,7 @@ theorem rootWeylAut_tmul_root_eq_or_eq_neg (j : ι) :
     (smul_lie a x (a • y)).trans (congrArg (a • ·) (lie_smul a x y))
   simp only [hs, tmul_root_lie_tmul_root_reflectionPerm, smul_smul] at h
   have ha' : a * a = 1 :=
-    smul_left_injective ℚ (tmul_cartan_coroot_ne_zero c _) (h.trans (one_smul ℚ _).symm)
+    smul_left_injective ℚ (tmul_cartan_coroot_ne_zero c ℚ _) (h.trans (one_smul ℚ _).symm)
   rcases mul_self_eq_one_iff.mp ha' with rfl | rfl
   · exact .inl (by rw [ha, one_smul])
   · exact .inr (by rw [ha, neg_one_smul])

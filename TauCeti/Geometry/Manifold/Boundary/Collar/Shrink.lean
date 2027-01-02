@@ -78,6 +78,9 @@ uniqueness of collars that allows replacing a collar by a thinner one.
   shrunk into a prescribed neighbourhood of the boundary.
 * `TauCeti.SmoothCollar.isClosed_image_shrinkBy_depth_le`: the parts of depth at most `a < 1` of a
   collar shrunk into a closed subset of the image of the original collar are closed.
+* `TauCeti.SmoothCollar.exists_shrinkBy_isClosed_image_depth_le`: on a Hausdorff σ-compact
+  manifold, a collar can be shrunk into a prescribed neighbourhood of the boundary so that the parts
+  of the shrunk collar of depth at most `a < 1` are closed.
 * `TauCeti.SmoothCollar.exists_diffeotopy_extend`: a diffeotopy of `∂M × [0, 1)` fixing the zero
   slice and the points of depth at least `a` extends along a collar, whose part of depth at most `a`
   is closed in `M`, to a diffeotopy of `M` fixing the boundary.
@@ -436,6 +439,28 @@ theorem exists_range_shrinkBy_subset [IsManifold (𝓡∂ (n + 1)) ∞ M]
   refine ⟨ε, ε.contMDiff.of_le hk, hε, fun x ↦ (hε1 x).le, ?_⟩
   rw [range_shrinkBy]
   exact image_subset_iff.2 fun p hp ↦ hεU p (le_of_lt hp)
+
+/-- **Shrinking a collar to one with closed depth parts.** On a Hausdorff σ-compact manifold,
+whose boundary need not be compact, every `C^k` collar, `k ≤ ∞`, can be shrunk by a function on
+the boundary into a prescribed neighbourhood of the boundary so that the parts of the shrunk collar
+of depth at most `a`, for every `a < 1`, are closed in `M`. -/
+theorem exists_shrinkBy_isClosed_image_depth_le [IsManifold (𝓡∂ (n + 1)) ∞ M] [T2Space M]
+    [SigmaCompactSpace M] (hk : k ≤ ∞) {U : Set M} (hU : U ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M)) :
+    ∃ (ε : ↥((𝓡∂ (n + 1)).boundary M) → ℝ) (hεs : ContMDiff (𝓡 n) 𝓘(ℝ) k ε)
+      (hε : ∀ x, 0 < ε x) (hε1 : ∀ x, ε x ≤ 1), range (c.shrinkBy hεs hε hε1) ⊆ U ∧
+        ∀ a < 1,
+          IsClosed (c.shrinkBy hεs hε hε1 '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ a}) := by
+  have hcl : IsClosed ((𝓡∂ (n + 1)).boundary M) :=
+    (𝓡∂ (n + 1)).isClosed_boundary (by simp : (∞ : ℕ∞ω) ≠ 0)
+  have : SigmaCompactSpace ↥((𝓡∂ (n + 1)).boundary M) := hcl.sigmaCompactSpace
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional (𝓡∂ (n + 1))
+  -- A closed neighborhood `V` of the boundary contained in `U` and in the image of `c`.
+  obtain ⟨V, hVb, hVc, hVW⟩ :=
+    exists_mem_nhdsSet_isClosed_subset (Filter.inter_mem hU c.opensRange_mem_nhdsSet) hcl
+  obtain ⟨ε, hεs, hε, hε1, hεV⟩ := c.exists_range_shrinkBy_subset hk hVb
+  exact ⟨ε, hεs, hε, hε1, hεV.trans (hVW.trans inter_subset_left), fun a ha ↦
+    c.isClosed_image_shrinkBy_depth_le _ _ _ hVc
+      (c.coe_opensRange ▸ hVW.trans inter_subset_right) hεV ha⟩
 
 end SmoothCollar
 

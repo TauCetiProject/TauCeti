@@ -19,8 +19,8 @@ modules, since `t` is a nonzerodivisor of `k[t]`. Its image under `F ↦ F^a`
 (`t ↦ 0`), is the pullback `h^* (t·)`. Since pullback along `Spec` of a ring map is base change
 (`AlgebraicGeometry.tildeFunctorCompPullbackIso`), this is `k ⊗_{k[t]} (t·)`, which is zero as
 `t` acts on `k` as `0`. The source `Γ(Spec k, h^* 𝒪_S) ≅ k ⊗_{k[t]} k[t] ≅ k` is nonzero, so
-`(t·)^a` is not injective at the origin: the functor `F ↦ F^a` is not left exact. An exact
-sequence `0 → F' → F → F''` stays exact after applying `F ↦ F^a` when `F''` is flat; here
+`(t·)^a` is not injective at the origin: the functor `F ↦ F^a` is not left exact. If
+`0 → F' → F → F'' → 0` is exact and `F''` is flat, then `0 → F'^a → F^a → F''^a` is exact; here
 `F'' = (k[t]/(t))~` is not flat.
 
 Right exactness survives. The sequence `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~ ⟶ 0` is exact, so is its

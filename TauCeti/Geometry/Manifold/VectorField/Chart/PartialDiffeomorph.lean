@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -35,6 +36,9 @@ edge vector.
 
 ## Main results
 
+* `PartialDiffeomorph.exists_contMDiff_family_mfderiv_apply_eq`: a jointly `C^m` family of vector
+  fields on the target, vanishing outside one compact subset of it, is the image of a jointly `C^m`
+  family of vector fields on the manifold.
 * `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_eq`: a compactly supported vector field on
   the target of a partial diffeomorphism into a normed space is the image of a vector field on the
   manifold, of the same regularity, vanishing off the image of its support under `Φ.symm`.
@@ -49,7 +53,7 @@ edge vector.
 public section
 
 open Bundle Function Set TauCeti.Manifold
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace PartialDiffeomorph
 
@@ -172,6 +176,71 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
   [T2Space M] [IsManifold I 1 M]
 
+/-- **Transplanting a family of vector fields through a partial diffeomorphism.** Let `Φ` be a `C^n`
+partial diffeomorphism from a Hausdorff manifold `M` onto an open subset of a normed space `V`, and
+let `m + 1 ≤ n`. Let `w p` be vector fields on `V`, indexed by a manifold `P` and jointly `C^m`,
+which all vanish outside one compact subset `K` of the target of `Φ`. Then there is a jointly `C^m`
+family of vector fields `W p` on `M`, vanishing outside the compact set `Φ.symm '' K`, which `Φ`
+carries to `w p`. In other words, `dΦ_x (W p x) = w p (Φ x)` for `x ∈ Φ.source`. -/
+theorem exists_contMDiff_family_mfderiv_apply_eq {m : ℕ∞ω} (Φ : PartialDiffeomorph I 𝓘(𝕜, V) M V n)
+    (hmn : m + 1 ≤ n) {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP]
+    [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+    {w : P → V → V} (hw : ContMDiff (IP.prod 𝓘(𝕜, V)) 𝓘(𝕜, V) m (uncurry w))
+    {K : Set V} (hK : IsCompact K) (hKt : K ⊆ Φ.target) (hwK : ∀ p, ∀ y ∉ K, w p y = 0) :
+    ∃ W : P → (x : M) → TangentSpace I x,
+      ContMDiff (IP.prod I) I.tangent m
+        (fun z : P × M ↦ (⟨z.2, W z.1 z.2⟩ : TangentBundle I M)) ∧
+      (∀ p, ∀ x ∉ Φ.symm '' K, W p x = 0) ∧
+      ∀ p, ∀ x ∈ Φ.source, mfderiv I 𝓘(𝕜, V) Φ x (W p x) = w p (Φ x) := by
+  classical
+  have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
+  have hK' : IsCompact (Φ.symm '' K) :=
+    hK.image_of_continuousOn (Φ.symm.contMDiffOn.continuousOn.mono hKt)
+  have hKs : Φ.symm '' K ⊆ Φ.source := image_subset_iff.2 fun y hy ↦ Φ.map_target (hKt hy)
+  -- The tangent spaces of the normed space `V` are definitionally `V`.
+  let w' (p : P) : (y : V) → TangentSpace 𝓘(𝕜, V) y := w p
+  let W (p : P) (x : M) : TangentSpace I x :=
+    if x ∈ Φ.source then VectorField.mpullback I 𝓘(𝕜, V) Φ (w' p) x else 0
+  have hWΦ (p : P) (x : M) (hx : x ∈ Φ.source) :
+      mfderiv I 𝓘(𝕜, V) Φ x (W p x) = w p (Φ x) := by
+    simp only [W, hx, ↓reduceIte]
+    exact (Φ.isLocalDiffeomorphAt I 𝓘(𝕜, V) n hx).mfderiv_mpullback_apply hn (w' p)
+  have hWK (p : P) (x : M) (hxK : x ∉ Φ.symm '' K) : W p x = 0 := by
+    by_cases hx : x ∈ Φ.source
+    · apply (Φ.isInvertible_mfderiv hn hx).injective
+      rw [hWΦ p x hx, map_zero]
+      exact hwK p _ fun h ↦ hxK ⟨Φ x, h, Φ.left_inv hx⟩
+    · simp only [W, hx, ↓reduceIte]
+  refine ⟨W, fun z ↦ ?_, hWK, hWΦ⟩
+  by_cases hz : z.2 ∈ Φ.source
+  · -- Near the source, the field is the differential of the inverse applied to the given family.
+    have hsrc : ∀ᶠ y : P × M in 𝓝 z, y.2 ∈ Φ.source :=
+      continuous_snd.continuousAt.eventually_mem (Φ.open_source.mem_nhds hz)
+    have hΦz : ContMDiffAt (IP.prod I) 𝓘(𝕜, V) m (fun y : P × M ↦ Φ y.2) z :=
+      ((Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hz)).of_le
+        (le_self_add.trans hmn)).comp z contMDiffAt_snd
+    have hsec : ContMDiffAt (IP.prod I) (𝓘(𝕜, V).prod 𝓘(𝕜, V)) m
+        (fun y : P × M ↦ TotalSpace.mk' V (E := TangentSpace 𝓘(𝕜, V)) (Φ y.2) (w' y.1 (Φ y.2)))
+        z := by
+      refine Bundle.contMDiffAt_totalSpace_iff.2 ⟨hΦz, ?_⟩
+      simpa [w', comp_def, uncurry] using (hw (z.1, Φ z.2)).comp z (contMDiffAt_fst.prodMk hΦz)
+    refine (ContMDiffAt.mfderiv_apply_sectionAlong (b := fun y : P × M ↦ Φ y.2)
+      (Φ.symm.contMDiffOn.contMDiffAt (Φ.open_target.mem_nhds (Φ.map_source hz))) hsec
+      hmn).congr_of_eventuallyEq ?_
+    filter_upwards [hsrc] with y hy
+    have h : mfderiv 𝓘(𝕜, V) I Φ.symm (Φ y.2) (w' y.1 (Φ y.2)) = W y.1 (Φ.symm (Φ y.2)) :=
+      Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn (hWΦ y.1) (Φ.map_source hy)
+    rw [h]
+    exact congrArg (fun x ↦ (⟨x, W y.1 x⟩ : TangentBundle I M)) (Φ.left_inv hy).symm
+  · -- Outside the source, the family agrees locally with the zero section.
+    refine (((Bundle.contMDiff_zeroSection 𝕜 (TangentSpace I : M → Type _)).comp
+      contMDiff_snd) z).congr_of_eventuallyEq ?_
+    filter_upwards [continuous_snd.continuousAt.eventually_mem
+      (hK'.isClosed.isOpen_compl.mem_nhds fun h ↦ hz (hKs h))] with y hy
+    rw [hWK y.1 y.2 hy]
+    -- `Bundle.zeroSection` is by definition the section `x ↦ ⟨x, 0⟩`.
+    rfl
+
 /-- **Transplanting a vector field through a partial diffeomorphism.** Let `Φ` be a `C^n` partial
 diffeomorphism from a Hausdorff manifold `M` onto an open subset of a normed space `V`.
 Let `W₀` be a `C^m` vector field on `V` with compact support in the target of `Φ`, where
@@ -185,41 +254,11 @@ theorem exists_contMDiff_mfderiv_apply_eq {m : ℕ∞ω} (Φ : PartialDiffeomorp
       CMDiff m (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
         (∀ x ∉ Φ.symm '' tsupport W₀, W x = 0) ∧
         ∀ x ∈ Φ.source, mfderiv I 𝓘(𝕜, V) Φ x (W x) = W₀ (Φ x) := by
-  classical
-  have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
-  set K := Φ.symm '' tsupport W₀
-  have hK : IsCompact K :=
-    Φ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport hc hsupp
-  have hKs : K ⊆ Φ.source := image_subset_iff.2 fun y hy ↦ Φ.map_target (hsupp hy)
-  -- The tangent spaces of the normed space `V` are definitionally `V`.
-  let W₀' : (y : V) → TangentSpace 𝓘(𝕜, V) y := W₀
-  let W : (x : M) → TangentSpace I x :=
-    fun x ↦ if x ∈ Φ.source then VectorField.mpullback I 𝓘(𝕜, V) Φ W₀' x else 0
-  have hWΦ (x : M) (hx : x ∈ Φ.source) : mfderiv I 𝓘(𝕜, V) Φ x (W x) = W₀ (Φ x) := by
-    simp only [W, hx, ↓reduceIte]
-    exact (Φ.isLocalDiffeomorphAt I 𝓘(𝕜, V) n hx).mfderiv_mpullback_apply hn W₀'
-  have hWK (x : M) (hxK : x ∉ K) : W x = 0 := by
-    by_cases hx : x ∈ Φ.source
-    · apply (Φ.isInvertible_mfderiv hn hx).injective
-      rw [hWΦ x hx, map_zero]
-      exact image_eq_zero_of_notMem_tsupport fun h ↦ hxK ⟨Φ x, h, Φ.left_inv hx⟩
-    · simp only [W, hx, ↓reduceIte]
-  refine ⟨W, fun x ↦ ?_, hWK, hWΦ⟩
-  by_cases hx : x ∈ Φ.source
-  · -- Push forward along the inverse to transfer regularity without completeness.
-    have hy := Φ.map_source hx
-    rw [← Φ.left_inv hx]
-    refine (Φ.symm.isLocalDiffeomorphAt 𝓘(𝕜, V) I n hy).contMDiffAt_of_related
-      (V := W₀') (V' := W) hmn ((contMDiff_vectorSpace_iff_contDiff.2 hW₀) (Φ x)) ?_
-    filter_upwards [Φ.open_target.mem_nhds hy] with z hz
-    exact Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn (Y := W₀') hWΦ hz
-  · -- Outside the source, the field agrees locally with the zero section.
-    refine ((Bundle.contMDiff_zeroSection 𝕜 (TangentSpace I : M → Type _))
-      x).congr_of_eventuallyEq ?_
-    filter_upwards [hK.isClosed.isOpen_compl.mem_nhds fun h ↦ hx (hKs h)] with z hz
-    rw [hWK z hz]
-    -- `Bundle.zeroSection` is by definition the section `z ↦ ⟨z, 0⟩`.
-    rfl
+  -- The field is a member of a constant family.
+  obtain ⟨W, hW, hWK, hWΦ⟩ := Φ.exists_contMDiff_family_mfderiv_apply_eq (IP := 𝓘(𝕜)) hmn
+    (w := fun _ : 𝕜 ↦ W₀) (hW₀.contMDiff.comp contMDiff_snd) hc hsupp
+    fun _ _ hy ↦ image_eq_zero_of_notMem_tsupport hy
+  exact ⟨W 0, hW.comp (contMDiff_const.prodMk contMDiff_id), hWK 0, hWΦ 0⟩
 
 /-- **Transplanting a linear family of vector fields through a partial diffeomorphism.** Let `Φ` be
 a `C^n` partial diffeomorphism from a Hausdorff manifold `M` onto an open subset of a normed space

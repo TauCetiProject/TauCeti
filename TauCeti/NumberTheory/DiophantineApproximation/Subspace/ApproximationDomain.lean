@@ -362,8 +362,9 @@ theorem isCompact_approxBody [NumberField K] {L : AbsoluteValue K ℝ → ι →
     (isBounded_approxBody hL c Q)
 
 /-- For forms independent at every infinite place and `0 < Q`, the approximation body
-`approxBody L c Q` is a convex body with `0` in its interior. This packages the body for the
-convex-body API of successive minima over `K`. -/
+`approxBody L c Q` is a convex body with `0` in its interior. Only statements about a
+`ConvexBody` need this, such as the comparisons with the real minima `ZLattice.successiveMinNat`;
+the other results on `Submodule.successiveMinimum` apply to `approxBody L c Q` directly. -/
 theorem exists_convexBody_eq_approxBody [NumberField K]
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hL : ∀ w : InfinitePlace K, LinearIndependent K (L w.val)) (c : AbsoluteValue K ℝ → ι → ℝ)

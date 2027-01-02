@@ -66,6 +66,14 @@ theorem affineDeligneLusztigPoints_congr (σ : H →* H) {I : Subgroup H} (b : H
     affineDeligneLusztigPoints σ I b w = affineDeligneLusztigPoints σ I b w' := by
   rw [affineDeligneLusztigPoints, affineDeligneLusztigPoints, h]
 
+/-- Left multiplication of `w` by an element of `I` does not change the affine Deligne–Lusztig
+point locus. -/
+theorem affineDeligneLusztigPoints_mul_left_of_mem (σ : H →* H) {I : Subgroup H} (b : H) {z : H}
+    (hz : z ∈ I) (w : H) :
+    affineDeligneLusztigPoints σ I b (z * w) = affineDeligneLusztigPoints σ I b w :=
+  affineDeligneLusztigPoints_congr σ b <| DoubleCoset.doubleCoset_eq_of_mem <|
+    DoubleCoset.mem_doubleCoset.2 ⟨z, hz, 1, one_mem I, (mul_one _).symm⟩
+
 /-- For a subgroup `I` preserved by `σ`, membership in the point locus can be checked
 on any representative `g` of the left coset. -/
 @[simp] theorem mk_mem_affineDeligneLusztigPoints_iff (σ : H →* H) {I : Subgroup H}

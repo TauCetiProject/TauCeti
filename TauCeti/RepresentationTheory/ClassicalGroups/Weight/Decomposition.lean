@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 -- The restriction of a rational function to the diagonal torus; this module also re-exports
 -- `TauCeti.laurentFunctions` and `TauCeti.linearIndependent_weightCharHom`.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LaurentFunctions
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Laurent.Functions
 
 /-!
 # The weight-space decomposition of a rational representation

@@ -42,6 +42,7 @@ commutative semiring, with carriers in independent universes.
 * `Representation.IntertwiningMap.isIntertwining_tmul`: the evaluation identity on pure tensors.
 * `Representation.IntertwiningMap.ext_tmul`: equality on pure tensors determines an intertwining
   map out of `ρ ⊗ σ`.
+* `Representation.IntertwiningMap.coe_rTensor`: the function underlying `f.rTensor ρ`.
 
 ## References
 
@@ -75,6 +76,12 @@ tensors.** -/
 theorem ext_tmul {f f' : IntertwiningMap (ρ.tprod σ) τ}
     (h : ∀ v w, f (v ⊗ₜ w) = f' (v ⊗ₜ w)) : f = f' :=
   IntertwiningMap.ext (TensorProduct.ext' h)
+
+/-- On all tensors, and not only on pure ones, `f.rTensor ρ` is given by `LinearMap.rTensor`. -/
+@[simp]
+theorem coe_rTensor (f : IntertwiningMap σ τ) :
+    ⇑(f.rTensor ρ) = f.toLinearMap.rTensor V :=
+  (rfl)
 
 /-- Two intertwining maps out of `ρ ⊗ σ` are equal exactly when they agree on pure tensors. -/
 theorem ext_tmul_iff {f f' : IntertwiningMap (ρ.tprod σ) τ} :
