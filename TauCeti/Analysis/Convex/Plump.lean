@@ -11,34 +11,20 @@ public import TauCeti.Topology.MetricSpace.Plump
 import TauCeti.Analysis.Normed.Module.Convex
 
 /-!
-# Plump sets in normed spaces
+# Convex sets are plump
 
 A bounded convex set with an interior point is plump: if `B(c, ρ) ⊆ s ⊆ closedBall c M`, then for
 `x ∈ s` and `0 < r ≤ M + ρ` the homothety with centre `x` and ratio `r / (M + ρ) ≤ 1` maps `B(c, ρ)`
-to a ball inside `B(x, r) ∩ s`. In a nontrivial normed space the ratio of a nonempty set that is
-plump up to some positive scale is at most one.
+to a ball inside `B(x, r) ∩ s`.
 
 ## Main statements
 
-* `Set.IsPlump.le_one`: the ratio of a nonempty plump set is at most one, in a nontrivial normed
-  space.
 * `Convex.isPlump`: bounded convex sets that contain a ball are plump.
 -/
 
 public section
 
 open Metric Set
-
-/-- In a nontrivial normed space the ratio of a nonempty set that is plump up to a scale `R > 0` is
-at most one. -/
-theorem Set.IsPlump.le_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
-    {s : Set E} {R δ : ℝ} (hs : s.IsPlump R δ) (hR : 0 < R) (hne : s.Nonempty) : δ ≤ 1 := by
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨y, hy⟩ := hs.exists_ball_subset hx hR le_rfl
-  by_contra! hδ
-  have h := diam_mono (hy.trans inter_subset_left) isBounded_ball
-  rw [diam_ball_eq y (by positivity), diam_ball_eq x hR.le] at h
-  nlinarith
 
 /-- A convex set that contains the ball `B(c, ρ)` and is contained in the closed ball of radius `M`
 around `c` is plump up to the scale `M + ρ`, with ratio `ρ / (M + ρ)`. -/

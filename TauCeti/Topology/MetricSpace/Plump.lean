@@ -18,8 +18,9 @@ the boundary. It excludes outward cusps, but no regularity of the boundary is as
 Plump domains are a natural setting for pointwise estimates of functions by integrals over the
 domain. The smaller balls lie in `s`, so averages over them only involve values of a function on
 `s`. Plumpness alone does not make these averages converge as `r → 0`. For an additive Haar measure
-`μ` on a finite-dimensional real normed space they converge to the Lebesgue value of the function at
-`x`, if `x` is a Lebesgue point for the restriction of `μ` to `s`
+`μ` on a finite-dimensional real normed space and a function with values in a Banach space, they
+converge to the Lebesgue value of the function at `x`, if the function is integrable near `x` for
+the restriction of `μ` to `s` and `x` is a Lebesgue point for this restriction
 (`TauCeti.tendsto_average_restrict_ball_of_tendsto_average_norm_sub`). At a point of continuity this
 is the value of the function at `x`.
 

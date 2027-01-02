@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Prod
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -70,13 +71,15 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
 * `TauCeti.slobodeckijEnergy_add_rpow_le`: Minkowski's inequality for the seminorm `[f]_{s,p}`,
   and `TauCeti.slobodeckijEnergy_sum_rpow_le` for finite sums.
-* `TauCeti.slobodeckijEnergy_eq_eLpNorm_inv_rpow_smul_sub_rpow`: for `0 < p < ∞`, the energy is the
-  `p`-th power of the `Lᵖ(μ ⊗ μ)` seminorm of the normalized difference
-  `(f x - f y) / ‖x - y‖ ^ (s + d / p)`, and
+* `TauCeti.slobodeckijEnergy_eq_eLpNorm_inv_rpow_smul_sub_rpow`: for `0 < p < ∞` and a.e. strongly
+  measurable `f`, the energy is the `p`-th power of the `Lᵖ(μ ⊗ μ)` seminorm of the normalized
+  difference `(f x - f y) / ‖x - y‖ ^ (s + d / p)`, and
   `TauCeti.slobodeckijEnergy_eq_eLpNorm_inv_rpow_mul_norm_sub_rpow` is the form with `‖f x - f y‖`,
   for functions into a normed group.
 * `TauCeti.lintegral_enorm_mul_enorm_sub_le`: Hölder's inequality for the integral of
-  `|H (x, y)| ‖f x - f y‖`, with the energy of `f` as one factor.
+  `|H (x, y)| ‖f x - f y‖`. For conjugate exponents `p < ∞` and `q`, one factor is the fractional
+  seminorm `[f]_{s,p}`, the `p`-th root of the energy, and the other is the `L^q(μ ⊗ μ)` seminorm of
+  `‖x - y‖ ^ (s + d / p) H (x, y)`.
 * `TauCeti.enorm_add_slobodeckijEnergy_rpow_le_of_le`: bounds for the `Lᵖ` norm and the energy
   give a bound for `‖f‖ₚ + [f]_{s,p}`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
@@ -243,18 +246,6 @@ theorem slobodeckijEnergy_lt_top_iff_memLp (hp0 : p ≠ 0) (hp : p ≠ ∞)
   rw [slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp hf,
     ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hp), memLp_iff_eLpNorm_of_ne_zero hp0]
 
-omit [NormedSpace ℝ E] in
-private theorem aestronglyMeasurable_rpow_norm_sub (a : ℝ) :
-    AEStronglyMeasurable (fun z : E × E => ‖z.1 - z.2‖ ^ a) (μ.prod μ) :=
-  ((by fun_prop : Continuous fun z : E × E => ‖z.1 - z.2‖).measurable.pow_const
-    a).aestronglyMeasurable
-
-omit [NormedSpace ℝ E] in
-private theorem aestronglyMeasurable_inv_rpow_norm_sub_mul (hf : AEStronglyMeasurable f μ) (a : ℝ) :
-    AEStronglyMeasurable (fun z : E × E => (‖z.1 - z.2‖ ^ a)⁻¹ * ‖f z.1 - f z.2‖) (μ.prod μ) :=
-  (aestronglyMeasurable_rpow_norm_sub a).aemeasurable.inv.aestronglyMeasurable.mul
-    (hf.comp_fst.sub hf.comp_snd).norm
-
 /-- **The energy as an `Lᵖ` seminorm for the product measure.** For `0 < p < ∞` and a.e. strongly
 measurable `f`, the energy is the `p`-th power of the `Lᵖ(μ ⊗ μ)` seminorm of the normalized
 differences `‖f x - f y‖ / ‖x - y‖ ^ (s + d / p)`, where `d` is the dimension of `E`. This form
@@ -267,7 +258,7 @@ theorem slobodeckijEnergy_eq_eLpNorm_inv_rpow_mul_norm_sub_rpow (hp0 : p ≠ 0) 
         p (μ.prod μ) ^ p.toReal := by
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp
-    (aestronglyMeasurable_inv_rpow_norm_sub_mul hf _), slobodeckijEnergy_def]
+    (hf.inv_norm_sub_rpow_mul_norm_fst_sub_snd hf _), slobodeckijEnergy_def]
   refine lintegral_congr fun z => ?_
   rcases eq_or_ne z.1 z.2 with hz | hz
   · simp [hz, ENNReal.zero_rpow_of_pos hp']
@@ -292,8 +283,8 @@ theorem slobodeckijEnergy_eq_eLpNorm_inv_rpow_smul_sub_rpow [NormedSpace ℝ X] 
   have hg : AEStronglyMeasurable
       (fun z : E × E => (‖z.1 - z.2‖ ^ (s + finrank ℝ E / p.toReal))⁻¹ • (f z.1 - f z.2))
       (μ.prod μ) :=
-    (aestronglyMeasurable_rpow_norm_sub _).aemeasurable.inv.aestronglyMeasurable.smul
-      (hf.comp_fst.sub hf.comp_snd)
+    (aestronglyMeasurable_id.norm_fst_sub_snd_rpow aestronglyMeasurable_id
+      _).aemeasurable.inv.aestronglyMeasurable.smul (hf.comp_fst.sub hf.comp_snd)
   have hnorm (z : E × E) :
       ‖(‖z.1 - z.2‖ ^ (s + finrank ℝ E / p.toReal))⁻¹ • (f z.1 - f z.2)‖ =
         (‖z.1 - z.2‖ ^ (s + finrank ℝ E / p.toReal))⁻¹ * ‖f z.1 - f z.2‖ := by
@@ -315,8 +306,8 @@ theorem lintegral_enorm_mul_enorm_sub_le {q : ℝ≥0∞} [p.HolderConjugate q] 
     ENNReal.rpow_rpow_inv (ENNReal.toReal_pos hp0 hp).ne']
   -- Away from the diagonal the weight cancels, and on it the difference vanishes.
   refine le_trans (lintegral_mono fun z => ?_) (lintegral_enorm_mul_enorm_le (p := q) (q := p)
-    ((aestronglyMeasurable_rpow_norm_sub _).mul hH)
-    (aestronglyMeasurable_inv_rpow_norm_sub_mul hf _))
+    ((aestronglyMeasurable_id.norm_fst_sub_snd_rpow aestronglyMeasurable_id _).mul hH)
+    (hf.inv_norm_sub_rpow_mul_norm_fst_sub_snd hf _))
   rcases eq_or_ne z.1 z.2 with hz | hz
   · simp [hz]
   have hz0 : 0 < ‖z.1 - z.2‖ := norm_pos_iff.2 (sub_ne_zero.2 hz)

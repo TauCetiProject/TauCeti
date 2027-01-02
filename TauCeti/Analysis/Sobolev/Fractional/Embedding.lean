@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.MeasureTheory.Covering.MovingBall
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Prod
 import TauCeti.MeasureTheory.Integral.Average.Telescoping
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -45,7 +46,8 @@ converge to `v`, and telescoping gives
 `v = ∫ G y • f y dy + ∫∫ H (y, z) • (f y - f z) dy dz`,
 
 where `G` is the normalised indicator of `B₀` and `H = ∑ₖ (|Bₖ₊₁| |Bₖ|)⁻¹ 1_{Bₖ₊₁ × Bₖ}` off the
-diagonal. The kernels depend only on `x` and the set, not on `f`, its values or the exponents. On
+diagonal. Once the measure `μ`, the scale `R` and the ratio `δ` are fixed, the balls and with them
+the kernels are chosen from `x` and the set alone, before `f`, its values and the exponents. On
 `Bₖ₊₁ × Bₖ` the distance `‖y - z‖` is less than `2 · 2⁻ᵏ R`, so the weighted `L^q` seminorm of `H`,
 for `q` conjugate to `p`, is bounded by a geometric series with ratio `2 ^ (-(t - n / p))`. This is
 where `t > n / p` is used. Hölder's inequality then bounds `v`.
@@ -68,7 +70,7 @@ the average is taken for `μ` itself
 * `Set.IsPlump.enorm_le_add_slobodeckijEnergy`: the bound for the value at a Lebesgue point.
 * `Set.IsPlump.eLpNorm_top_le_add_slobodeckijEnergy`: the bound for the essential supremum.
 * `Set.IsPlump.memLp_top_of_slobodeckijEnergy_ne_top`: on a plump set, functions in `Lᵖ` of
-  finite energy of order `t > n / p` are essentially bounded.
+  finite energy of order `t > n / p`, for `1 ≤ p < ∞`, are essentially bounded.
 
 ## References
 
@@ -134,16 +136,6 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 section Kernel
 
-/-- For the restriction of a Haar measure to `s`, the power `-1 / p` of the measure of a ball of
-radius `r` inside `s` is `r ^ (-n / p)` times that of the unit ball, in dimension `n`. -/
-private theorem restrict_ball_rpow_neg_one_div (μ : Measure E) [μ.IsAddHaarMeasure] {y : E} {r : ℝ}
-    (hr : 0 < r) (hs : ball y r ⊆ s) (p : ℝ) :
-    μ.restrict s (ball y r) ^ (-(1 / p)) =
-      ENNReal.ofReal (μ.real (ball 0 1) ^ (-(1 / p)) * r ^ (-(finrank ℝ E / p))) := by
-  rw [Measure.restrict_eq_self μ hs, ← ofReal_measureReal measure_ball_lt_top.ne,
-    ENNReal.ofReal_rpow_of_pos (measureReal_ball_pos μ y hr),
-    μ.addHaar_real_ball_rpow_of_finrank_mul_eq y hr (s := -(finrank ℝ E / p)) (by ring), mul_comm]
-
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
 private theorem telescopingKernel_ball_ne_top (μ : Measure E) [μ.IsAddHaarMeasure] (hR : 0 < R)
     (hδ : 0 < δ)
@@ -182,7 +174,8 @@ private theorem eLpNorm_rpow_mul_telescopingKernel_ball_le (μ : Measure E) [μ.
     (W := fun k ↦ ENNReal.ofReal ((2 * (R * (1 / 2) ^ k)) ^ (t + a)))
     (fun k ↦ measurableSet_ball.nullMeasurableSet)
     (fun k ↦ (Measure.restrict_eq_self μ (hcs k)).trans_ne (measure_ball_pos μ _ (hr k)).ne')
-    (fun k ↦ measure_ball_lt_top.ne) (AEMeasurable.aestronglyMeasurable (by fun_prop))
+    (fun k ↦ measure_ball_lt_top.ne)
+    (aestronglyMeasurable_id.norm_fst_sub_snd_rpow aestronglyMeasurable_id _)
     fun k ↦ .of_forall fun z hz ↦ ?_).trans_eq ?_
   · rw [Real.eNorm_eq_ofReal (by positivity)]
     exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow (norm_nonneg _)
@@ -200,9 +193,11 @@ private theorem eLpNorm_rpow_mul_telescopingKernel_ball_le (μ : Measure E) [μ.
       rw [← Real.rpow_add hκ]
       congr 1
       ring
+    have hexp : (finrank ℝ E : ℝ) * -(1 / p.toReal) = -a := by rw [ha]; ring
     rw [ENNReal.mul_rpow_of_ne_top measure_ball_lt_top.ne measure_ball_lt_top.ne,
-      restrict_ball_rpow_neg_one_div μ (hr (k + 1)) (hcs (k + 1)),
-      restrict_ball_rpow_neg_one_div μ (hr k) (hcs k), ← ha, ← ENNReal.ofReal_mul (by positivity),
+      Measure.restrict_eq_self μ (hcs (k + 1)), Measure.restrict_eq_self μ (hcs k),
+      μ.addHaar_ball_rpow_of_finrank_mul_eq _ (hr (k + 1)) hexp,
+      μ.addHaar_ball_rpow_of_finrank_mul_eq _ (hr k) hexp, ← ENNReal.ofReal_mul (by positivity),
       ← ENNReal.ofReal_mul (by positivity), hκ2]
     congr 1
     linear_combination (μ.real (ball (0 : E) 1) ^ (-(1 / p.toReal))) ^ 2 *
@@ -295,10 +290,12 @@ theorem _root_.Set.IsPlump.exists_kernel (hs : s.IsPlump R δ) (μ : Measure E) 
     (Measure.measurable_telescopingKernel fun k ↦ measurableSet_ball).ennreal_toReal,
     fun p q _ ↦ ?_, fun p q _ t ht ↦ eLpNorm_rpow_mul_telescopingKernel_ball_le μ hR hδ hc ht,
     fun F _ _ _ f v hf hH hv ↦ ?_⟩
-  · exact ((eLpNorm_measureReal_inv_smul_indicator_one_eq_rpow (p := p)
+  · rw [eLpNorm_measureReal_inv_smul_indicator_one_eq_rpow (p := p)
       measurableSet_ball.nullMeasurableSet
       ((Measure.restrict_eq_self μ hB₀).trans_ne (measure_ball_pos μ _ hpos).ne')
-      measure_ball_lt_top.ne).trans (restrict_ball_rpow_neg_one_div μ hpos hB₀ _)).le
+      measure_ball_lt_top.ne, Measure.restrict_eq_self μ hB₀,
+      μ.addHaar_ball_rpow_of_finrank_mul_eq _ hpos (s := -(finrank ℝ E / p.toReal)) (by ring),
+      mul_comm]
   · have hG : (fun y ↦ (((μ.restrict s).real (ball (c 0) (δ * R)))⁻¹ •
         (ball (c 0) (δ * R)).indicator (1 : E → ℝ)) y • f y) = (ball (c 0) (δ * R)).indicator
           fun y ↦ ((μ.restrict s).real (ball (c 0) (δ * R)))⁻¹ • f y := by

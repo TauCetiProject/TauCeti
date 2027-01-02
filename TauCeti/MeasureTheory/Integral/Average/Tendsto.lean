@@ -29,8 +29,8 @@ the upper limit of the averages over sets shrinking to the point by the value th
 measure, and lower semicontinuity bounds the lower limit from below by the value, for a measure
 that is positive and finite on these sets.
 
-If the average norm of `f - v` over shrinking balls tends to zero, then so does that of
-`g ∘ f - g v` for a Lipschitz map `g`, for any measure.
+Let `f` be integrable near a point `x` for some measure. If the average norm of `f - v` over the
+balls shrinking to `x` tends to zero, then so does that of `g ∘ f - g v` for a Lipschitz map `g`.
 
 Two further statements about shrinking balls with a fixed centre `x` hold for any measure and any
 function. An open ball is exhausted by the closed balls of smaller radius, so if the averages over
@@ -46,8 +46,8 @@ to a neighbourhood does not change the convergence of the averages.
 
 * `ContinuousAt.tendsto_setAverage_ball_norm_sub`: continuity implies vanishing average deviation
   over shrinking balls.
-* `LipschitzWith.tendsto_setAverage_ball_norm_sub`: Lipschitz maps preserve Lebesgue points along
-  centred balls.
+* `LipschitzWith.tendsto_setAverage_ball_norm_sub`: Lipschitz maps preserve the Lebesgue points,
+  along centred balls, of a function that is integrable near the point.
 * `TauCeti.tendsto_setAverage_ball_of_tendsto_setAverage_closedBall`: convergence of averages over
   shrinking closed balls implies convergence over shrinking open balls, for any measure.
 * `TauCeti.tendsto_setAverage_ball_restrict_iff_of_mem_nhds`: averages over shrinking balls converge

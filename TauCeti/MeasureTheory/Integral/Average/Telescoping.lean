@@ -28,16 +28,18 @@ differences of `f`:
 
 `v = ⨍_{B 0} f + ∫∫ K (x, y) • (f x - f y)`,
 
-where `K = ∑ₖ (μ (B (k + 1)) μ (B k))⁻¹ 1_{B (k + 1) × B k}` depends only on the sets. This is
+where `K = ∑ₖ (μ (B (k + 1)) μ (B k))⁻¹ 1_{B (k + 1) × B k}` depends only on the measure `μ` and the
+sequence of sets, not on `f`. This is
 `TauCeti.eq_setAverage_add_integral_telescopingKernel`. It assumes that `f` is integrable on each
 `B k` and that the extended nonnegative function `K (x, y) ‖f x - f y‖ₑ` has a finite integral,
 which justifies the exchange of the sum and the integral. Here `K` takes values in `[0, ∞]`. The
 representation and the weighted bound below use its conversion to real values, which sends `∞` to
 `0`.
 
-The limit `v` is part of the hypotheses. For instance, it is the Lebesgue value of `f` at `x` if `x`
-is a Lebesgue point and the `B k` are balls `B(cₖ, rₖ)` with `rₖ → 0⁺` and `dist cₖ x ≤ C rₖ`, for
-an additive Haar measure on a finite-dimensional real normed space
+The limit `v` is part of the hypotheses. For instance, let `μ` be an additive Haar measure on a
+finite-dimensional real normed space and let `f`, with values in a Banach space, be integrable near
+`x`. If `x` is a Lebesgue point of `f` and the `B k` are balls `B(cₖ, rₖ)` with `rₖ → 0⁺` and
+`dist cₖ x ≤ C rₖ`, then the averages tend to the Lebesgue value of `f` at `x`
 (`TauCeti.tendsto_average_ball_of_tendsto_average_norm_sub`). Bounds for `K` in weighted Lebesgue
 spaces then turn into bounds for `v` by integrals of the differences of `f`. For conjugate exponents
 `p` and `q` this file bounds the `L^q` seminorm of `K`, converted to real values and multiplied by a

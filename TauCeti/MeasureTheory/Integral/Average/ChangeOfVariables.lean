@@ -18,8 +18,10 @@ affine homothety of a finite-dimensional space with its Haar measure: if a measu
 with respect to `μ` is the average of `f` over `s` with respect to `ν`. Similarly, for a measurable
 set `s`, the average of `g` over `s` with respect to the push-forward of `μ` by a measurable map `f`
 is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`. The average of an integrable function
-over a rectangle `s ×ˢ t` with respect to a product measure is an iterated average. In particular
-the average of `f x - g y` over a rectangle is the difference of the averages of `f` and `g`.
+over a rectangle `s ×ˢ t` with respect to a product measure is an iterated average. If `s` and `t`
+have positive finite measure, `f` is integrable on `s` and `g` is integrable on `t`, then the
+average of `f x - g y` over `s ×ˢ t` is the average of `f` over `s` minus the average of `g` over
+`t`.
 
 ## Main results
 
@@ -35,9 +37,11 @@ the average of `f x - g y` over a rectangle is the difference of the averages of
 * `TauCeti.laverage_smul_measure`, `TauCeti.average_smul_measure`,
   `TauCeti.setLAverage_smul_measure`, `TauCeti.setAverage_smul_measure`: averages are unchanged
   when the measure is multiplied by a positive finite scalar.
-* `TauCeti.setAverage_prod`: the average over a rectangle is an iterated average.
-* `TauCeti.setAverage_prod_fst_sub_snd`: the average of `f x - g y` over a rectangle is the
-  difference of the averages.
+* `TauCeti.setAverage_prod`: the average of an integrable function over a rectangle is an iterated
+  average.
+* `TauCeti.setAverage_prod_fst_sub_snd`: the average of `f x - g y` over a rectangle `s ×ˢ t` is the
+  difference of the averages, for `s` and `t` of positive finite measure, `f` integrable on `s` and
+  `g` integrable on `t`.
 -/
 
 public section
