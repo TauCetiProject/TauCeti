@@ -45,8 +45,9 @@ residue modulo `P` and `b ≡ 1` modulo `a P⁻¹`, so that `(b / a)_n = (b / P)
   totally complex and `n ∣ r(I)`.
 * `Ideal.MennickePair.powerResidueSymbol_surjective`: at every nonzero level it is surjective onto
   the `n`-th roots of unity.
-* `Ideal.MennickePair.rootsOfUnityPowOfDvd_powerResidueSymbol`: the symbol of degree `d ∣ n` is the
-  power of exponent `n / d` of the symbol of degree `n`.
+* `Ideal.MennickePair.rootsOfUnityPowOfDvd_powerResidueSymbol`: if `d ∣ n` and the norm of `a` is
+  prime to `n / d`, for instance if `n ∣ r(I)`, the symbol `(b / a)_d` is the power of exponent
+  `n / d` of `(b / a)_n`.
 * `Ideal.MennickePair.powerResidueSymbol_ne_one`: at every nonzero level it is not trivial when
   `n ≠ 1`.
 

@@ -487,6 +487,7 @@ theorem specialIdealAlgebraicK1.rootsOfUnityPowOfDvd_rootsOfUnityEquiv (hJI : J 
 
 variable (I) in
 /-- The order of `SK₁(𝓞 K, I)` is the local-depth order `r(I)`. -/
+-- Not `@[simp]`: `mem_specialIdealAlgebraicK1_iff` is, and it rewrites the left-hand side.
 theorem specialIdealAlgebraicK1.natCard_eq_localDepthOrder :
     Nat.card (specialIdealAlgebraicK1 I.toTwoSided) = localDepthOrder K I := by
   rw [← Nat.card_congr (mennickeGroupEquiv I).toEquiv, MennickeGroup.natCard_eq_localDepthOrder]

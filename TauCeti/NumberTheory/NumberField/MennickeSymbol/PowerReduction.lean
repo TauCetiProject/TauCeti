@@ -51,7 +51,9 @@ open Ideal IsDedekindDomain TauCeti TauCeti.ClassFieldTheory TauCeti.GlobalNumbe
 
 namespace NumberField
 
-variable {K : Type} [Field K] [NumberField K] {A : Type*} [CommRing A] [Algebra (𝓞 K) A]
+section Denominator
+
+variable {K : Type*} [Field K] [NumberField K] {A : Type*} [CommRing A] [Algebra (𝓞 K) A]
   (M : Submonoid (𝓞 K)) [IsLocalization M A] {I : Ideal A}
 
 include M in
@@ -145,6 +147,13 @@ theorem exists_shiftFst_fst_eq (p : MennickePair I) (hb : p.snd ≠ 0) {q E : A}
   · rw [MennickePair.shiftFst_fst]
     linear_combination hd + s * E * hb
 
+end Denominator
+
+section PowerReduction
+
+variable {K : Type} [Field K] [NumberField K] {A : Type*} [CommRing A] [Algebra (𝓞 K) A]
+  (M : Submonoid (𝓞 K)) [IsLocalization M A] {I : Ideal A}
+
 include M in
 /-- **Power reduction over an arithmetic ring.** Let `ℓ` be a prime number, let `K` contain the
 `ℓ ^ (j + 1)`-th roots of unity, and let `(a, b)` be a pair of level `I`. Let `q ∈ I` divide `b` and
@@ -202,5 +211,7 @@ theorem exists_mennickeGroupOf_eq_pow_of_forall_pow_ne {ℓ j k : ℕ} (hℓ : �
     exact mem_span_singleton.mpr hx
   obtain ⟨p', -, hp'⟩ := hs.exists_eq_pow_of_forall_not_dvd_pow_sub hℓ he' hq hdvd hx
   exact ⟨p', hp'⟩
+
+end PowerReduction
 
 end NumberField
