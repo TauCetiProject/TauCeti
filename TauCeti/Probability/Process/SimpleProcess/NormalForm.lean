@@ -541,8 +541,8 @@ theorem normalForm_normalForm (V : SimpleProcess E 𝓕) :
 /-! ### Composition with a function -/
 
 /-- If `g` is continuous, vanishes at `0` and the values of `g ∘ V` are bounded, then `g ∘ V` is the
-process of a simple process, whose heights are the images of those of the disjoint normal form of
-`V`. For a linear map `g`, `TauCeti.SimpleProcess.map` does not need the normal form. -/
+process of a simple process. For a linear map `g`, `TauCeti.SimpleProcess.map` does not need the
+normal form. -/
 theorem exists_coe_eq_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (V : SimpleProcess E 𝓕) {g : E → F} (hg : Continuous g) (hg0 : g 0 = 0)
     (hg_bdd : ∃ C, ∀ t ω, ‖g (V t ω)‖ ≤ C) :

@@ -292,11 +292,11 @@ theorem _root_.TauCeti.SimpleProcess.isApproxSeq_const (hA : B.IsControlProcess 
 
 /-- **Approximation with the same bound.** Let `V` be a process whose paths are almost surely
 bounded by `c ≥ 0` at the times `t > ⊥`. If `V` has an approximating sequence, then it has one made
-of simple processes bounded by `c` everywhere: retract the values of the simple processes radially
-onto the closed ball of radius `c`. -/
+of simple processes bounded by `c` everywhere. -/
 theorem exists_norm_le (h : B.IsApproxSeq X A V W P) {c : ℝ} (hc : 0 ≤ c)
     (hV : ∀ᵐ ω ∂P, ∀ t, ⊥ < t → ‖V t ω‖ ≤ c) :
     ∃ W' : ℕ → SimpleProcess E 𝓕, B.IsApproxSeq X A V W' P ∧ ∀ n t ω, ‖W' n t ω‖ ≤ c := by
+  -- retract the values of the simple processes radially onto the closed ball of radius `c`
   have h_le (x : E) : ‖radialRetraction c x‖ ≤ c := by
     simpa using radialRetraction_mem_closedBall hc x
   choose W' hW' using fun n ↦ (W n).exists_coe_eq_comp
