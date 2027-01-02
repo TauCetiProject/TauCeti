@@ -150,8 +150,9 @@ theorem exists_isHermiteNormalForm_range_mulVecLin_eq :
       exact ⟨v, hv, fun i ↦ by simpa using congrFun hvj i⟩
     choose v hvL hv using hlift
     -- The vectors of `L` supported on the top row are the multiples of `d • e₀`.
-    obtain ⟨d, hd⟩ := L.exists_smul_mem_iff_dvd (Pi.single 0 1)
-    simp only [← Pi.single_smul', smul_eq_mul, mul_one] at hd
+    obtain ⟨d, hd⟩ : ∃ d : ℕ, ∀ a : ℤ, Pi.single 0 a ∈ L ↔ (d : ℤ) ∣ a :=
+      ⟨L.den (Pi.single 0 1), fun a ↦ by
+        rw [Submodule.natCast_den_dvd_iff, ← Pi.single_smul', smul_eq_mul, mul_one]⟩
     rcases Nat.eq_zero_or_pos d with rfl | hd₀
     · -- If `d = 0`, the lifts of the columns of `H'` form a Hermite basis of `L`.
       refine ⟨k, (of v)ᵀ, (isHermitePivotedBy_of_succ hp fun i j ↦ hv j i).isHermiteNormalForm,
