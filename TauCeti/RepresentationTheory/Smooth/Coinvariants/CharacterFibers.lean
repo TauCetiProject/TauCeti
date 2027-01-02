@@ -85,8 +85,9 @@ private theorem charTwist_comp_subtype_congr (τ : Representation A (Multiplicat
   ext x v
   have hx := MonoidHom.mem_ker.1 <|
     AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker.1 h x.property
-  rw [L.pairingChar_apply] at hx
-  simp [L.addChar_apply_eq_apply_sub_mul ψ _ y t, hx]
+  rw [L.pairingChar_sub, div_apply, div_eq_one] at hx
+  simp only [MonoidHom.comp_apply, charTwist_apply_apply, inv_apply,
+    Subgroup.subtype_apply, hx]
 
 omit [TopologicalSpace X] [TopologicalSpace Y] in
 /-- A vector on which a subgroup `C` acts by the character of `t` dies in the fibre at every `y`
@@ -101,7 +102,9 @@ private theorem mem_ker_of_forall_apply_eq_smul (hψ : ∀ r, ψ r ≠ 1 → IsU
   obtain ⟨x, hx, hne⟩ := h
   refine mem_coinvariantsKer_charTwist_inv_of_apply_eq_smul (hm x hx) ?_
   have hsub : (ψ (L x t) : A) - ψ (L x y) = -((ψ (L x (y - t)) - 1) * ψ (L x t)) := by
-    rw [L.addChar_apply_eq_apply_sub_mul ψ x y t, Units.val_mul]
+    have hmul : ψ (L x y) = ψ (L x (y - t)) * ψ (L x t) := by
+      simpa using DFunLike.congr_fun (L.pairingChar_add ψ (y - t) t) (ofAdd x)
+    rw [hmul, Units.val_mul]
     ring
   rw [LinearMap.pairingChar_apply, toAdd_ofAdd, hsub]
   exact ((hψ _ hne).mul (ψ (L x t)).isUnit).neg
@@ -124,8 +127,8 @@ theorem isOpen_setOf_mem_coinvariantsKer_charTwist_inv [ContinuousSub Y]
     ((continuous_id.sub continuous_const).tendsto' y 0 (sub_self y)) (hLψ x.toAdd)
   refine hx.mono fun t ht ↦ ?_
   have hty : L.pairingChar ψ y x = L.pairingChar ψ t x := by
-    rw [L.pairingChar_apply, L.pairingChar_apply, L.addChar_apply_eq_apply_sub_mul ψ _ t y, ht,
-      one_mul]
+    rw [← L.pairingChar_apply, L.pairingChar_sub, div_apply, div_eq_one] at ht
+    exact ht.symm
   rw [hty]
   exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv x w
 

@@ -384,6 +384,9 @@ theorem block_mk (a : GL (Fin n) F) (x : Fin n → F) : block F n (mk a x) = a :
   ext i j
   simp [coe_block_apply]
 
+/-- Every element of `GL n` is the block `a` of a matrix `[[a, x], [0, 1]]`. -/
+theorem block_surjective : Function.Surjective (block F n) := fun a ↦ ⟨mk a 0, block_mk a 0⟩
+
 variable (F n) in
 /-- The unipotent radical `{[[1, x], [0, 1]]}` of the mirabolic subgroup, the kernel of
 `TauCeti.mirabolicGL.block`, is the additive group of column vectors `x`. -/
@@ -469,6 +472,12 @@ def unipotentChar {M : Type*} [Monoid M] (ψ : AddChar F M) (y : Fin n → F) :
 theorem unipotentChar_unipotentEquiv {M : Type*} [Monoid M] (ψ : AddChar F M) (y : Fin n → F)
     (x : Multiplicative (Fin n → F)) :
     unipotentChar ψ y (unipotentEquiv F n x) = ψ (x.toAdd ⬝ᵥ y) := by
+  simp [unipotentChar]
+
+/-- The character attached to the zero row is trivial. -/
+@[simp]
+theorem unipotentChar_zero {M : Type*} [Monoid M] (ψ : AddChar F M) :
+    unipotentChar ψ (0 : Fin n → F) = 1 := by
   simp [unipotentChar]
 
 /-- The conjugate by `g = [[a, x], [0, 1]]` of the character attached to the row `y` is the

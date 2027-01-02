@@ -104,13 +104,6 @@ theorem pairingChar_sub {M : Type*} [CommGroup M] (L : V →ₗ[R] W →ₗ[R] R
     (w w' : W) : L.pairingChar ψ (w - w') = L.pairingChar ψ w / L.pairingChar ψ w' := by
   rw [eq_div_iff_mul_eq', ← pairingChar_add, sub_add_cancel]
 
-/-- The value at `v` of the character attached to `w` is the product of the values of those attached
-to `w - w'` and to `w'`. Since `R` may be a semiring, this is not the additivity of `ψ` at a
-difference. -/
-theorem addChar_apply_eq_apply_sub_mul (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R M) (v : V)
-    (w w' : W) : ψ (L v w) = ψ (L v (w - w')) * ψ (L v w') := by
-  rw [← AddChar.map_add_eq_mul, ← map_add, sub_add_cancel]
-
 end LinearMap
 
 /-- If every element of `P` outside `P'` is separated from `P'` by a character `v ↦ ψ (L v w)`, and

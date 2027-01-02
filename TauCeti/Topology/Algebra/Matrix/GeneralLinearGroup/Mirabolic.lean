@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.MulVec
@@ -16,7 +17,8 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.MulVec
 
 Over a topological ring `F`, the matrix `[[a, x], [0, 1]]` of the mirabolic subgroup of
 `GL (n + 1) F` depends continuously on the block `a` and the column `x`, and `a` depends
-continuously on the matrix.
+continuously on the matrix. The unipotent radical, where `a = 1`, is homeomorphic to the space of
+columns `x`, so the characters `x ↦ ψ (x ⬝ᵥ y)` of it are smooth if `ψ` is trivial near `0`.
 
 If `F` is a field in which the units are open and inversion is continuous on them, then the orbit
 map `a ↦ y a` of a nonzero row `y` under `GL n F` is open
@@ -27,6 +29,11 @@ subgroup, which acts on rows through the block `a`.
 
 * `TauCeti.mirabolicGL.continuous_block`, `Continuous.mirabolicGL_mk`: continuity of the block `a`
   and of `[[a, x], [0, 1]]`.
+* `TauCeti.mirabolicGL.continuous_unipotentEquiv`,
+  `TauCeti.mirabolicGL.continuous_unipotentEquiv_symm`: the isomorphism of the column vectors with
+  the unipotent radical is a homeomorphism.
+* `TauCeti.mirabolicGL.isSmoothCharacter_unipotentChar`: the character of the unipotent radical
+  attached to a row is smooth.
 * `TauCeti.mirabolicGL.isOpenMap_vecMul_block`: the orbit map of a nonzero row under the mirabolic
   subgroup is open.
 -/
@@ -64,7 +71,27 @@ theorem continuous_unipotentEquiv : Continuous (unipotentEquiv F n) :=
     (continuous_const.mirabolicGL_mk continuous_toAdd).congr fun x ↦
       (coe_unipotentEquiv_apply x).symm
 
+omit [IsTopologicalRing F] in
+/-- The column `x` of a matrix `[[1, x], [0, 1]]` depends continuously on the matrix. -/
+@[fun_prop]
+theorem continuous_unipotentEquiv_symm : Continuous (unipotentEquiv F n).symm := by
+  simp only [funext unipotentEquiv_symm_apply]
+  exact continuous_ofAdd.comp <| continuous_pi fun _ ↦
+    (Units.continuous_val.comp (continuous_subtypeVal.comp continuous_subtypeVal)).matrix_elem _ _
+
 end Ring
+
+/-- If `ψ` is trivial near `0`, then the character of the unipotent radical attached to a row is
+smooth. -/
+theorem isSmoothCharacter_unipotentChar {F M : Type*} [CommRing F] [TopologicalSpace F]
+    [IsTopologicalRing F] [Monoid M] {ψ : AddChar F Mˣ} (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : F)) {n : ℕ}
+    (y : Fin n → F) : IsSmoothCharacter (unipotentChar ψ y) := by
+  refine isSmoothCharacter_iff.2 <| Subgroup.isOpen_of_mem_nhds (g := 1) _ ?_
+  have hc : Continuous fun u ↦ ((unipotentEquiv F n).symm u).toAdd ⬝ᵥ y :=
+    (continuous_toAdd.comp continuous_unipotentEquiv_symm).dotProduct continuous_const
+  filter_upwards [hc.tendsto' 1 0 (by simp only [map_one, toAdd_one, zero_dotProduct]) h0] with u hu
+  rwa [SetLike.mem_coe, MonoidHom.mem_ker, ← (unipotentEquiv F n).apply_symm_apply u,
+    unipotentChar_unipotentEquiv]
 
 /-- The orbit map of a nonzero row under the mirabolic subgroup is open. -/
 theorem isOpenMap_vecMul_block {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F]
