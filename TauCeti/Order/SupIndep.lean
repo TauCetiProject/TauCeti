@@ -239,4 +239,45 @@ theorem iSupIndep_inf_of_disjoint {R L : Type*} [LinearOrder R] [CompleteLattice
     · exact (hdisj s _ (hs _ (J.min'_mem hJ))).mono inf_le_left
         (Finset.sup_le fun t ht ↦ inf_le_right.trans (hW (J.min'_le t ht)))
 
+/-- The family consisting of `S` and the `B j` is independent if `B` vanishes outside a subset `A`
+carrying an injection `idx : A → ℕ` that satisfies the step disjointness condition. -/
+theorem iSupIndep_option_of_disjoint_lt {α J : Type*} [CompleteLattice α]
+    [IsModularLattice α] [IsCompactlyGenerated α]
+    (S : α) (B : J → α) (A : Set J) (idx : A → ℕ) (hidx : Function.Injective idx)
+    (hbot : ∀ j, j ∉ A → B j = ⊥)
+    (hdisj : ∀ a : A, Disjoint (B a.val) (S ⊔ ⨆ (b : A) (_ : idx b < idx a), B b.val)) :
+    iSupIndep (Option.elim' S B) := by
+  classical
+  let r : Option J → ℕ := fun o ↦ o.elim 0 fun j ↦ if hj : j ∈ A then idx ⟨j, hj⟩ + 1 else 0
+  refine iSupIndep_iff_supIndep.2 fun F ↦ iSupIndep_comp_coe_iff_supIndep.1 <|
+    iSupIndep_of_disjoint_biSup_rank_le (fun o : F ↦ OrderDual.toDual (r o.val)) ?_
+  rintro ⟨_ | a, _⟩
+  · refine disjoint_bot_right.mono_right (iSup₂_le ?_)
+    rintro ⟨_ | j, _⟩ ⟨hne, hle⟩
+    · exact absurd rfl hne
+    · refine (hbot j fun hj ↦ ?_).le
+      rw [OrderDual.toDual_le_toDual] at hle
+      simp [r, hj] at hle
+  · by_cases ha : a ∈ A
+    · refine (hdisj ⟨a, ha⟩).mono_right (iSup₂_le ?_)
+      rintro ⟨_ | j, _⟩ ⟨hne, hle⟩
+      · exact le_sup_left
+      · by_cases hj : j ∈ A
+        · have hle' : idx ⟨j, hj⟩ ≤ idx ⟨a, ha⟩ := by simpa [r, hj, ha] using hle
+          have hlt : idx ⟨j, hj⟩ < idx ⟨a, ha⟩ := hle'.lt_of_ne fun h ↦
+            hne (Subtype.ext (congrArg (some ∘ Subtype.val) (hidx h)))
+          exact le_sup_of_le_right (le_iSup₂_of_le ⟨j, hj⟩ hlt le_rfl)
+        · exact (hbot j hj).le.trans bot_le
+    · exact disjoint_bot_left.mono_left (hbot a ha).le
+
+theorem biSup_lt_succ_eq_sup {α : Type*} [CompleteLattice α] {β : Type*}
+    (f : β → α) (idx : β → ℕ) (hidx : Function.Injective idx) {n : ℕ} {a : β} (ha : idx a = n) :
+    (⨆ (b : β) (_ : idx b < n + 1), f b) = f a ⊔ ⨆ (b : β) (_ : idx b < n), f b := by
+  refine le_antisymm (iSup₂_le fun b hb ↦ ?_)
+    (sup_le (le_iSup₂_of_le a (ha ▸ Nat.lt_succ_self n) le_rfl)
+      (iSup₂_le fun b hb ↦ le_iSup₂_of_le b (Nat.lt_succ_of_lt hb) le_rfl))
+  rcases Nat.lt_succ_iff_lt_or_eq.1 hb with hlt | heq
+  · exact le_sup_of_le_right (le_iSup₂_of_le b hlt le_rfl)
+  · exact (hidx (heq.trans ha.symm)) ▸ le_sup_left
+
 end TauCeti

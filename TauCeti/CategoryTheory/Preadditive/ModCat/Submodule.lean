@@ -19,6 +19,8 @@ import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 import TauCeti.CategoryTheory.Subobject.Limits
+import TauCeti.CategoryTheory.Abelian.Subobject.Splitting
+import TauCeti.CategoryTheory.Subobject.Retract
 
 /-!
 # Submodules of a module over a preadditive category
@@ -1109,6 +1111,81 @@ theorem exists_isCoatom_of_isFinitelyGeneratedFunctor (M : ModCat.{v} C)
     have : Nontrivial (Submodule M) := (Submodule.orderIsoSubobject M).toEquiv.nontrivial
     exact absurd h bot_ne_top
   · exact ⟨Submodule.orderIsoSubobject M N, (OrderIso.isCoatom_iff _ _).2 hN⟩
+
+namespace Submodule
+
+/-! ### Submodules of a submodule -/
+
+/-- The submodules of a submodule `S ≤ F` are order-isomorphic to the interval `Set.Iic S` in
+`Submodule F`. -/
+@[irreducible]
+noncomputable def orderIsoIic {F : ModCat.{w} C} (S : Submodule F) :
+    Submodule S.toModCat ≃o Set.Iic S :=
+  (Submodule.orderIsoSubobject S.toModCat).trans <|
+    (Subobject.mapIsoToOrderIso (Subobject.underlyingIso S.ι).symm).trans <|
+    (Subobject.subobjectOrderIso (Subobject.mk S.ι)).trans <|
+    (Set.orderIsoOfEq _ _ (by rw [Submodule.orderIsoSubobject_apply])).trans
+      ((Submodule.orderIsoSubobject F).Iic S).symm
+
+private theorem coe_subobjectOrderIso {X : ModCat.{w} C} (Y : Subobject X)
+    (Z : Subobject (Y : ModCat.{w} C)) :
+    (Subobject.subobjectOrderIso Y Z).val = Subobject.mk (Z.arrow ≫ Y.arrow) := rfl
+
+theorem coe_orderIsoIic {F : ModCat.{w} C} (S : Submodule F)
+    (A : Submodule S.toModCat) :
+    (orderIsoIic S A).val = Submodule.range (A.ι ≫ S.ι) := by
+  unfold orderIsoIic
+  apply (Submodule.orderIsoSubobject F).injective
+  rw [Submodule.orderIsoSubobject_apply (S := Submodule.range _), Submodule.mk_range_ι]
+  refine (congrArg Subtype.val
+    (((Submodule.orderIsoSubobject F).Iic S).apply_symm_apply _)).trans ?_
+  -- The intermediate equality of intervals transports the bound, preserving the value.
+  change (Subobject.subobjectOrderIso (Subobject.mk S.ι)
+    (Subobject.mapIsoToOrderIso (Subobject.underlyingIso S.ι).symm
+      (Submodule.orderIsoSubobject S.toModCat A))).val = _
+  rw [coe_subobjectOrderIso, Subobject.mapIsoToOrderIso_apply, Submodule.orderIsoSubobject_apply,
+    Subobject.map_mk]
+  exact Subobject.mk_eq_mk_of_comm _ _ (Subobject.underlyingIso _) (by
+    rw [← Subobject.underlyingIso_hom_comp_eq_mk (A.ι ≫ _),
+      ← Subobject.underlyingIso_hom_comp_eq_mk S.ι]
+    simp only [Category.assoc, Iso.symm_hom, Iso.inv_hom_id_assoc])
+
+theorem orderIsoIic_spanSingleton {F : ModCat.{w} C} (S : Submodule F)
+    {Y : Cᵒᵖ} (x : S.toModCat.obj.obj Y) :
+    (orderIsoIic S (Submodule.spanSingleton x)).val = Submodule.spanSingleton x.val := by
+  rw [coe_orderIsoIic]
+  refine le_antisymm (fun Z z hz ↦ ?_) (Submodule.spanSingleton_le_iff.2
+    ((Submodule.mem_range _).2 ⟨⟨x, Submodule.mem_spanSingleton_self x⟩,
+      (Submodule.ι_comp_hom_app_apply _ S.ι Y _).trans (Submodule.ι_hom_app_apply S Y _)⟩))
+  obtain ⟨y, rfl⟩ := (Submodule.mem_range _).1 hz
+  obtain ⟨f, hf⟩ := Submodule.mem_spanSingleton.1 y.property
+  exact Submodule.mem_spanSingleton.2 ⟨f, (S.toFunctor_map_apply f x).symm.trans <|
+    (congrArg Subtype.val hf).trans <|
+    ((Submodule.ι_comp_hom_app_apply _ S.ι Z y).trans (Submodule.ι_hom_app_apply S Z y.val)).symm⟩
+
+theorem spanSingleton_sup_eq_of_eq_add {F : ModCat.{w} C} {S : Submodule F}
+    {Y : Cᵒᵖ} {x y s : F.obj.obj Y} (hs : s ∈ S.carrier Y) (h : x = s + y) :
+    Submodule.spanSingleton x ⊔ S = Submodule.spanSingleton y ⊔ S := by
+  refine le_antisymm (sup_le (Submodule.spanSingleton_le_iff.2 ?_) le_sup_right)
+    (sup_le (Submodule.spanSingleton_le_iff.2 ?_) le_sup_right)
+  · rw [h, add_comm]
+    exact Submodule.mem_sup.2 ⟨y, Submodule.mem_spanSingleton_self y, s, hs, rfl⟩
+  · rw [show y = x - s from eq_sub_of_add_eq' h.symm, sub_eq_add_neg]
+    exact Submodule.mem_sup.2 ⟨x, Submodule.mem_spanSingleton_self x, -s, neg_mem hs, rfl⟩
+
+/-! ### Complemented submodules and idempotent generators -/
+
+theorem projective_toModCat_of_isCompl {T : ModCat.{w} C} [Projective T]
+    {S Q : Submodule T} (hSQ : IsCompl S Q) : Projective Q.toModCat := by
+  let e := Submodule.orderIsoSubobject T
+  have hQ : IsCompl (Subobject.mk Q.ι) (e S) := by
+    rw [← Submodule.orderIsoSubobject_apply]
+    exact e.isCompl hSQ.symm
+  have := Q.ι.isSplitMono_of_isCompl_subobject hQ
+  exact Retract.projective ⟨Q.ι, retraction Q.ι, IsSplitMono.id Q.ι⟩
+
+
+end Submodule
 
 end ModCat
 

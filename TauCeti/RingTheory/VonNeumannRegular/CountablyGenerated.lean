@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.VonNeumannRegular
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Ideal
 import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular.CountablyGenerated
+import TauCeti.Algebra.Module.Projective.ULift
 
 /-!
 # Countably generated submodules over a von Neumann regular ring
@@ -70,13 +71,10 @@ theorem Submodule.projective_span_of_countable {A : Type u} [Ring A] [IsVonNeuma
   let σ : A ≃+* ULift.{w} A := ULift.ringEquiv.symm
   have := RingHomInvPair.of_ringEquiv σ
   have := RingHomInvPair.of_ringEquiv_symm σ
-  let e : M ≃ₛₗ[(σ : A →+* ULift.{w} A)] ULift.{u} M :=
-    { Equiv.ulift.symm with
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have : Module.Projective (ULift.{w} A) (ULift.{u} M) := .of_equiv e
+  let e := LinearEquiv.uliftRing A M
+  have := Module.Projective.uliftRing A M
   have := projective_span_of_countable_of_univ (A := ULift.{w} A) (hs.image e)
   have hspan : (span (ULift.{w} A) (e '' s)).map e.symm.toLinearMap = span A s := by
-    rw [map_span, ← Set.image_comp]
-    simp
+    rw [map_span, ← Set.image_comp, LinearEquiv.coe_toLinearMap, show (⇑e.symm ∘ ⇑e) = id from
+      funext e.symm_apply_apply, Set.image_id]
   exact .of_equiv ((e.symm.submoduleMap _).trans (LinearEquiv.ofEq _ _ hspan))

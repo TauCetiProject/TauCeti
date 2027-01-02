@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Defs
+public import TauCeti.Algebra.Category.ModuleCat.Equivalence
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 
@@ -226,5 +227,28 @@ theorem range_moduleCatEquivModCat_map_span_subtype
     have hc := T.map_mem (Quiver.Hom.op (X := SingleObj.star Aᵐᵒᵖ)
       (Y := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op c)) h
     rwa [moduleCatEquivModCat_functor_obj_obj_map] at hc
+
+/-- The submodule correspondence over the one-object category sends an inclusion to
+the range of its image under the equivalence. -/
+theorem submoduleOrderIso_eq_range {M : ModuleCat.{w} A} (N : Submodule A M) :
+    (((moduleCatEquivModCat A).submoduleOrderIsoSubobject M).trans
+      (ModCat.Submodule.orderIsoSubobject _).symm) N =
+      ModCat.Submodule.range
+        ((moduleCatEquivModCat A).functor.map (ModuleCat.ofHom N.subtype)) := by
+  rw [OrderIso.trans_apply, Equivalence.submoduleOrderIsoSubobject_apply,
+    ← ModCat.Submodule.mk_range_ι, ← ModCat.Submodule.orderIsoSubobject_apply,
+    OrderIso.symm_apply_apply]
+
+/-- Under `moduleCatEquivModCat`, the cyclic submodule `A • x` corresponds to `spanSingleton x`. -/
+theorem submoduleOrderIso_span_singleton {A : Type u} [Ring A]
+    {P : Type w} [AddCommGroup P] [Module A P] (x : P) :
+    ((moduleCatEquivModCat.{w} A).submoduleOrderIsoSubobject (ModuleCat.of A P) |>.trans
+      (ModCat.Submodule.orderIsoSubobject _).symm) (Submodule.span A {x}) =
+      ModCat.Submodule.spanSingleton
+        (F := (moduleCatEquivModCat.{w} A).functor.obj (ModuleCat.of A P))
+        (X := op (SingleObj.star Aᵐᵒᵖ)) x := by
+  rw [submoduleOrderIso_eq_range, range_moduleCatEquivModCat_map_span_subtype]
+  exact le_antisymm (iSup_le fun a ↦ by rw [show a.val = x from a.property])
+    (le_iSup_of_le ⟨x, Set.mem_singleton x⟩ le_rfl)
 
 end Submodule

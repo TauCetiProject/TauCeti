@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Equivalence
 public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.SingleObj
+import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Ideal
 
 /-!
 # Ideal action over one-object categories
@@ -76,9 +77,7 @@ theorem smul_singleObjOrderIso (I : Ideal A) (M : ModuleCat.{w} A) :
         (ModCat.Submodule.orderIsoSubobject ((moduleCatEquivModCat A).functor.obj M)).symm)
       (I • (⊤ : Submodule A M)) =
       (singleObjOrderIso A I).smul ((moduleCatEquivModCat A).functor.obj M) := by
-  rw [OrderIso.trans_apply, Equivalence.submoduleOrderIsoSubobject_apply]
-  rw [← ModCat.Submodule.mk_range_ι, ← ModCat.Submodule.orderIsoSubobject_apply,
-    OrderIso.symm_apply_apply]
+  rw [Submodule.submoduleOrderIso_eq_range]
   ext X x
   rw [ModCat.Submodule.mem_range, carrier_smul_singleObjOrderIso, AddSubgroup.mem_comap]
   simp only [moduleCatEquivModCat_functor_map_hom_app, ModuleCat.hom_ofHom,
