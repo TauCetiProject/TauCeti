@@ -152,6 +152,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 * `Subrepresentation.range_subtype`
 * `Subrepresentation.ker_subtype`
 * `Subrepresentation.subtype_eq_zero_iff`
+* `Subrepresentation.nontrivial_intertwiningMap`
 * `Subrepresentation.subtype_surjective_iff`
 * `Subrepresentation.isIntertwiningMap_dualRestrict`
 * `Subrepresentation.dualAnnihilator`
@@ -371,6 +372,12 @@ theorem subtype_injective (ρ' : Subrepresentation ρ) : Function.Injective ρ'.
 @[simp]
 theorem subtype_eq_zero_iff (ρ' : Subrepresentation ρ) : ρ'.subtype = 0 ↔ ρ' = ⊥ := by
   rw [Representation.IntertwiningMap.eq_zero_iff_range_eq_bot, range_subtype]
+
+/-- A nonzero subrepresentation of `ρ` has a nonzero equivariant map to `ρ`, the inclusion. -/
+theorem nontrivial_intertwiningMap (ρ' : Subrepresentation ρ) [Nontrivial ρ'.toSubmodule] :
+    Nontrivial (Representation.IntertwiningMap ρ'.toRepresentation ρ) :=
+  nontrivial_of_ne ρ'.subtype 0 fun h ↦ (Submodule.nontrivial_iff_ne_bot.1 ‹_›) <| by
+    rw [(subtype_eq_zero_iff ρ').1 h, toSubmodule_bot]
 
 /-- The inclusion of a subrepresentation is surjective exactly when the subrepresentation is the
 whole representation. -/

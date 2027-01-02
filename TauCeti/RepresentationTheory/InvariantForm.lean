@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import TauCeti.RepresentationTheory.InvariantForm.Twisted
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -180,15 +181,17 @@ and never looks at a value.  When a value is needed, the two `simp` lemmas
 `TauCeti.Representation.invariantFormsEquivIntertwiningMapDual_symm_apply_coe` are what identify
 it: they say the equivalence moves a form and an intertwiner to each other unchanged.
 
-That identification is also what controls the left radical: the form is an intertwiner out of an
-irreducible representation, so `TauCeti.Representation.IsInvariantForm.ker_eq_bot` is Mathlib's
-`Representation.IsIrreducible.injective_or_eq_zero` rather than a hand-built subrepresentation
-argument.  Uniqueness up to a scalar is proved once, for an absolutely irreducible representation
-in Burnside's formulation (`Representation.IsAbsolutelyIrreducible`: the operators `ρ g` span all
-endomorphisms), where `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` makes the
-endomorphism comparing two invariant forms a scalar.  The algebraically closed case follows from
-it, because an irreducible representation of finite dimension over an algebraically closed field
-is absolutely irreducible (`Representation.IsIrreducible.isAbsolutelyIrreducible`).
+The results on the left radical and on uniqueness up to a scalar are the case of the trivial
+automorphism of `G` in Schur's lemma for twisted invariant pairings
+(`TauCeti/RepresentationTheory/InvariantForm/Twisted.lean`):
+`TauCeti.Representation.IsInvariantForm.ker_eq_bot` is
+`Representation.IsIrreducible.separatingLeft_of_ne_zero`.  Uniqueness is proved once, for an
+absolutely irreducible representation in Burnside's formulation
+(`Representation.IsAbsolutelyIrreducible`: the operators `ρ g` span all endomorphisms), by
+`Representation.IsAbsolutelyIrreducible.exists_eq_smul_of_nondegenerate`.  The algebraically closed
+case follows from it, because an irreducible representation of finite dimension over an
+algebraically closed field is absolutely irreducible
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`).
 
 ## References
 
@@ -588,23 +591,16 @@ variable {ρ : Representation k G V} {B C : BilinForm k V}
 
 /-- **A nonzero invariant form on an irreducible representation has trivial left radical.** -/
 theorem IsInvariantForm.ker_eq_bot [ρ.IsIrreducible] (hB : IsInvariantForm ρ B) (hB0 : B ≠ 0) :
-    LinearMap.ker B = ⊥ := by
-  -- Read as a map `V → V*`, `B` intertwines `ρ` with `ρ.dual`; an intertwiner out of an
-  -- irreducible representation is injective or zero, and `B` is not zero.
-  set f : Representation.IntertwiningMap ρ ρ.dual :=
-    B.intertwiningMap_of_isIntertwiningMap ρ ρ.dual
-      ((isInvariantForm_iff_isIntertwiningMap ρ B).mp hB).isIntertwining
-  have hf0 : f ≠ 0 := fun h => hB0 (congrArg Representation.IntertwiningMap.toLinearMap h)
-  exact LinearMap.ker_eq_bot.mpr
-    ((Representation.IsIrreducible.injective_or_eq_zero f).resolve_right hf0)
+    LinearMap.ker B = ⊥ :=
+  LinearMap.separatingLeft_iff_ker_eq_bot.1 <|
+    Representation.IsIrreducible.separatingLeft_of_ne_zero (τ := .refl G) ‹_›
+      (isInvariantForm_iff.1 hB) hB0
 
 /-- **A nonzero invariant form on an irreducible representation is nondegenerate.** -/
 theorem IsInvariantForm.nondegenerate [ρ.IsIrreducible] (hB : IsInvariantForm ρ B) (hB0 : B ≠ 0) :
-    B.Nondegenerate := by
-  -- Both radicals are handled by `ker_eq_bot`, the right one via the flipped form.
-  refine ⟨LinearMap.separatingLeft_iff_ker_eq_bot.mpr (hB.ker_eq_bot hB0),
-    LinearMap.flip_separatingLeft.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mpr ?_)⟩
-  exact hB.flip.ker_eq_bot fun h => hB0 (LinearMap.BilinForm.flipHom.map_eq_zero_iff.mp h)
+    B.Nondegenerate :=
+  Representation.IsIrreducible.nondegenerate_of_ne_zero (τ := .refl G) ‹_› ‹_›
+    (isInvariantForm_iff.1 hB) hB0
 
 /-- **On an irreducible representation, an invariant form is nondegenerate exactly when it is
 nonzero.** The interesting direction is `TauCeti.Representation.IsInvariantForm.nondegenerate`; the
@@ -619,25 +615,10 @@ theorem IsInvariantForm.nondegenerate_iff_ne_zero [ρ.IsIrreducible] (hB : IsInv
 over any field: every invariant form `C` is a scalar multiple of a nonzero invariant form `B`. -/
 theorem IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible
     (hB : IsInvariantForm ρ B) (hB0 : B ≠ 0) (hρ : ρ.IsAbsolutelyIrreducible)
-    (hC : IsInvariantForm ρ C) : ∃ c : k, C = c • B := by
+    (hC : IsInvariantForm ρ C) : ∃ c : k, C = c • B :=
   have := hρ.isIrreducible
-  have := hρ.finiteDimensional
-  have hBnd : B.Nondegenerate := hB.nondegenerate hB0
-  -- Comparing `C` with `B` produces an endomorphism `φ` commuting with the action: `φ` reads `C`
-  -- through the isomorphism `V ≃ V*` that the nondegenerate `B` provides.
-  set φ : V →ₗ[k] V := C.symmCompOfNondegenerate B hBnd
-  have hφB : ∀ v w : V, B (φ v) w = C v w := fun v w =>
-    C.symmCompOfNondegenerate_left_apply hBnd w v
-  have hφ : ∀ g : G, Commute φ (ρ g) := fun g => LinearMap.ext fun v => by
-    refine sub_eq_zero.mp (hBnd.1 _ fun w => ?_)
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, map_sub, LinearMap.sub_apply, hφB,
-      hB.apply_left, hφB, hC.apply_left, sub_self]
-  -- `φ` is a scalar because the operators `ρ g` span the endomorphisms.
-  obtain ⟨c, hc⟩ :=
-    Representation.exists_smul_eq_of_commute_of_span_range_eq_top hρ.span_range_eq_top hφ
-  refine ⟨c, LinearMap.ext fun v => LinearMap.ext fun w => ?_⟩
-  rw [← hφB, ← hc]
-  simp
+  hρ.exists_eq_smul_of_nondegenerate (τ := .refl G) (isInvariantForm_iff.1 hB)
+    (hB.nondegenerate hB0) (isInvariantForm_iff.1 hC)
 
 /-- **The pullback of an invariant form along a map of representations out of an absolutely
 irreducible representation is a multiple of a given nonzero invariant form.** Let `ρ` be

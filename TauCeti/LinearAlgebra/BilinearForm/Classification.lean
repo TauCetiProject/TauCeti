@@ -72,7 +72,7 @@ theorem equivalent_of_finrank_eq_of_apply_eq_mul {ε : K} (h2 : (2 : K) ≠ 0)
     have : Subsingleton W := finrank_zero_iff.mp (hdim ▸ finrank_zero_of_subsingleton)
     exact IsAlt.equivalent_of_finrank_eq (fun x ↦ by simp [Subsingleton.elim x 0])
       (fun x ↦ by simp [Subsingleton.elim x 0]) hndB hndC hdim
-  obtain ⟨x, y, hy⟩ := exists_apply_eq_one_of_ne_zero hndB.ne_zero
+  obtain ⟨x, y, hy⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 hndB.ne_zero
   have hε : ε * ε = 1 := by simpa [hB x y, hy] using (hB y x).symm
   rcases mul_self_eq_one_iff.mp hε with rfl | rfl
   · have hsB : B.IsSymm := isSymm_def.mpr fun x y ↦ by simp [hB x y]

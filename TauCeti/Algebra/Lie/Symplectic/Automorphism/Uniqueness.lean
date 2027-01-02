@@ -95,7 +95,7 @@ theorem lieConj_eq_on_skewAdjoint_iff (f g : B.IsometryEquiv C) (hB : B.IsAlt) (
     (∀ X : skewAdjointLieSubalgebra B,
       f.toLinearEquiv.lieConj X.val = g.toLinearEquiv.lieConj X.val) ↔
       f = g ∨ ∀ v, f v = -(g v) := by
-  obtain ⟨p, q, hpq⟩ := exists_apply_eq_one_of_ne_zero hB₀
+  obtain ⟨p, q, hpq⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 hB₀
   constructor
   · intro h
     obtain ⟨c, hscalar⟩ := IsAlt.exists_eq_smul_of_lieConj_eq_on_skewAdjoint hB
