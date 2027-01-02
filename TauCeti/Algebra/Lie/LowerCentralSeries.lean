@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Nilpotent
+public import Mathlib.Algebra.Lie.Semisimple.Defs
 
 /-!
 # Lower-central weights
@@ -16,8 +17,19 @@ lower-central weight at least `w`, and brackets add these positive weights.
 
 For a Lie module `M`, a submodule contains the `(k + 1)`-st lower central term of `M` as soon as it
 contains every bracket `⁅x, m⁆` with `m` in the `k`-th term
-(`TauCeti.toSubmodule_lowerCentralSeries_succ_le`). If `⁅x, y⁆` commutes with `x` and `y`, then it
-commutes with the whole span of `x`, `y` and `⁅x, y⁆`, and the bracket of two elements of that span
+(`TauCeti.toSubmodule_lowerCentralSeries_succ_le`). The lower central series of a Lie ideal on a
+submodule is computed in the ambient module by `LieIdeal.map_incl_lcs`.
+
+Let `H` be a subalgebra of `L` whose adjoint action on `L` is nilpotent. Then `H` is a nilpotent Lie
+algebra (`LieSubalgebra.lieRing_isNilpotent_of_lieModule_isNilpotent`). For an `L`-module `V` the
+single terms `Hⁿ V` are only `H`-submodules, but their intersection is an `L`-submodule,
+`LieSubalgebra.iInfLowerCentralSeries`. The reason is that an element of `L` killed by `j`
+successive brackets with `H` maps `Hᵏ⁺ʲ V` to `Hᵏ V`
+(`LieSubalgebra.lie_mem_lowerCentralSeries_of_mem_ucs`). For an irreducible `V` with `H V ≠ V` the
+intersection is zero (`LieSubalgebra.iInf_lowerCentralSeries_eq_bot_of_isIrreducible`).
+
+If `⁅x, y⁆` commutes with `x` and `y`, then it commutes with the whole span of `x`, `y` and
+`⁅x, y⁆`, and the bracket of two elements of that span
 is a multiple of `⁅x, y⁆` (`TauCeti.lie_lie_eq_zero_of_mem_span` and
 `TauCeti.lie_mem_span_singleton_of_mem_span`). The quotient `L ⧸ C k` is nilpotent of class at most
 `k`, and a Lie homomorphism into a Lie algebra whose `k`-th lower central term vanishes kills `C k`.
@@ -113,6 +125,28 @@ theorem _root_.LieModule.lowerCentralSeries_le_comap (L : Type*) [LieRing L]
     rw [Submodule.mem_comap, he, LieSubmodule.mem_toSubmodule, lowerCentralSeries_succ]
     exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top y)
       (ih hv)
+
+/-- The term `Iⁿ M` of the lower central series of a Lie ideal `I` on a module `M` is obtained from
+`M` by `n` successive brackets with `I`. -/
+theorem _root_.LieIdeal.lcs_eq_iterate_lie {R L M : Type*} [CommRing R] [LieRing L]
+    [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] (I : LieIdeal R L) (n : ℕ) :
+    I.lcs M n = (fun P ↦ ⁅I, P⁆)^[n] ⊤ := by
+  induction n with
+  | zero => rw [LieIdeal.lcs_zero, Function.iterate_zero_apply]
+  | succ n ih => rw [LieIdeal.lcs_succ, ih, Function.iterate_succ_apply']
+
+/-- The term `Iⁿ N` of the lower central series of a Lie ideal `I` on a Lie submodule `N`, as a
+submodule of the ambient module, is obtained from `N` by `n` successive brackets with `I`. -/
+theorem _root_.LieIdeal.map_incl_lcs {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] (I : LieIdeal R L)
+    (N : LieSubmodule R L M) (n : ℕ) :
+    (I.lcs N n).map N.incl = (fun P ↦ ⁅I, P⁆)^[n] N := by
+  induction n with
+  | zero =>
+    rw [LieIdeal.lcs_zero, Function.iterate_zero_apply, LieModuleHom.map_top,
+      LieSubmodule.range_incl]
+  | succ n ih =>
+    rw [LieIdeal.lcs_succ, LieSubmodule.map_bracket_eq, ih, Function.iterate_succ_apply']
 
 section ClassTwo
 
@@ -217,3 +251,92 @@ theorem lowerCentralSeries_le_ker (f : L →ₗ⁅R⁆ L') {k : ℕ}
   rwa [hk, LieSubmodule.mem_bot, ← LieHom.mem_ker] at this
 
 end LieHom
+
+/-! ### Subalgebras with nilpotent adjoint action -/
+
+namespace LieSubalgebra
+
+open LieModule
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] (H : LieSubalgebra R L)
+  (V : Type*) [AddCommGroup V] [Module R V] [LieRingModule L V] [LieModule R L V]
+
+variable {V} in
+/-- If `x` is killed by `j` successive brackets with elements of `H`, then `x` maps `Hᵏ⁺ʲ V` to
+`Hᵏ V`. -/
+theorem lie_mem_lowerCentralSeries_of_mem_ucs {j k : ℕ} {x : L}
+    (hx : x ∈ (⊥ : LieSubmodule R H L).ucs j) {v : V}
+    (hv : v ∈ lowerCentralSeries R H V (k + j)) : ⁅x, v⁆ ∈ lowerCentralSeries R H V k := by
+  induction j generalizing k x v with
+  | zero =>
+    have hx0 : x = 0 := by simpa using hx
+    simp [hx0]
+  | succ j ihj =>
+    rw [LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer] at hx
+    induction k generalizing v with
+    | zero => simp
+    | succ k ihk =>
+      have hle : (lowerCentralSeries R H V (k + (j + 1) + 1)).toSubmodule ≤
+          (lowerCentralSeries R H V (k + 1)).toSubmodule.comap (toEnd R L V x) := by
+        refine TauCeti.toSubmodule_lowerCentralSeries_succ_le fun h w hw ↦ ?_
+        -- `x h w = h x w - [h, x] w`.
+        have h₁ : ⁅h, ⁅x, w⁆⁆ ∈ lowerCentralSeries R H V (k + 1) := by
+          rw [lowerCentralSeries_succ]
+          exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top h) (ihk hw)
+        have h₂ : ⁅⁅(h : L), x⁆, w⁆ ∈ lowerCentralSeries R H V (k + 1) :=
+          ihj (hx h) (by rwa [Nat.add_assoc, Nat.add_comm 1 j])
+        have h₃ : ⁅x, ⁅h, w⁆⁆ = ⁅h, ⁅x, w⁆⁆ - ⁅⁅(h : L), x⁆, w⁆ := by
+          rw [LieSubalgebra.coe_bracket_of_module, LieSubalgebra.coe_bracket_of_module, lie_lie]
+          abel
+        simpa [h₃] using sub_mem h₁ h₂
+      exact hle (by rwa [Nat.add_right_comm] at hv)
+
+section Nilpotent
+
+variable [IsNilpotent H L]
+
+/-- A subalgebra `H` of `L` whose adjoint action on `L` is nilpotent is a nilpotent Lie algebra. -/
+instance lieRing_isNilpotent_of_lieModule_isNilpotent : LieRing.IsNilpotent H :=
+  Function.Injective.lieModuleIsNilpotent (f := (LieHom.id : H →ₗ⁅R⁆ H))
+    (g := H.toSubmodule.subtype) (fun x y ↦ (H.coe_bracket x y).symm) Subtype.val_injective
+
+/-- **The intersection of the submodules `Hⁿ V`** of an `L`-module `V`, for a subalgebra `H` whose
+adjoint action on `L` is nilpotent. It is stable under `L`, although the submodules `Hⁿ V` are
+stable only under `H`. -/
+def iInfLowerCentralSeries : LieSubmodule R L V where
+  toSubmodule := (⨅ n, lowerCentralSeries R H V n).toSubmodule
+  lie_mem {x v} hv := by
+    obtain ⟨j, hj⟩ := (isNilpotent_iff_exists_ucs_eq_top (R := R) (L := H) (M := L)).1 inferInstance
+    refine (LieSubmodule.mem_iInf _).2 fun n ↦
+      H.lie_mem_lowerCentralSeries_of_mem_ucs (j := j) (hj ▸ LieSubmodule.mem_top x) ?_
+    exact (LieSubmodule.mem_iInf _).1 hv _
+
+@[simp]
+theorem mem_iInfLowerCentralSeries {v : V} :
+    v ∈ H.iInfLowerCentralSeries V ↔ ∀ n, v ∈ lowerCentralSeries R H V n :=
+  LieSubmodule.mem_iInf _
+
+@[simp]
+theorem restr_iInfLowerCentralSeries :
+    (H.iInfLowerCentralSeries V).restr H = ⨅ n, lowerCentralSeries R H V n :=
+  (rfl)
+
+theorem iInfLowerCentralSeries_eq_bot_iff :
+    H.iInfLowerCentralSeries V = ⊥ ↔ ⨅ n, lowerCentralSeries R H V n = ⊥ := by
+  simp [LieSubmodule.eq_bot_iff]
+
+/-- Let `H` be a subalgebra of `L` whose adjoint action on `L` is nilpotent. If an irreducible
+`L`-module `V` has nonzero coinvariants `V ⧸ H V`, then the intersection of the submodules `Hⁿ V` is
+zero. -/
+theorem iInf_lowerCentralSeries_eq_bot_of_isIrreducible [IsIrreducible R L V]
+    (h : lowerCentralSeries R H V 1 ≠ ⊤) : ⨅ n, lowerCentralSeries R H V n = ⊥ := by
+  by_contra hne
+  have hW : H.iInfLowerCentralSeries V = ⊤ :=
+    (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left
+      ((H.iInfLowerCentralSeries_eq_bot_iff V).not.2 hne)
+  exact h (eq_top_iff.2 fun v _ ↦
+    (H.mem_iInfLowerCentralSeries V).1 (hW ▸ LieSubmodule.mem_top v) 1)
+
+end Nilpotent
+
+end LieSubalgebra

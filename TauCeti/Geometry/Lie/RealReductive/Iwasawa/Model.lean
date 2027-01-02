@@ -85,7 +85,7 @@ private theorem exists_starAlgEquiv_isDiag_strictBlockTriangular [T2Space G]
     have _ := LieModule.compLieHom V f
     rw [← LieHom.congr_fun (LieModule.toEnd_compLieHom_moduleEnd f) Y]
     exact LieSubalgebra.isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
-      (θ.iSup_restrictedRootSpace_eq_top h𝔞 hab) h𝔫 h0 hab V hY
+      (θ.iSup_restrictedRootSpace_eq_top h𝔞 hab) h𝔫 h0 V hY
   let M := θ.model
   let V := EuclideanSpace ℝ (Fin M.N)
   let Φ : Matrix (Fin M.N) (Fin M.N) ℝ ≃⋆ₐ[ℝ] End ℝ V :=

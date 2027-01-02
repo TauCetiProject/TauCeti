@@ -38,6 +38,8 @@ sum of the `𝔤_λ` with `λ(H) = c`.
   `Submodule.ker_ad_eq_iSup_restrictedRootSpace` and
   `Submodule.nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace` are the forms for the centralizer
   of `H` and for the sum of the eigenspaces with nonnegative eigenvalue.
+* `Submodule.lie_eq_zero_of_iSup_restrictedRootSpace_eq_top`: if the restricted root spaces of `𝔞`
+  span `𝔤₀`, then `𝔞` is abelian.
 * `Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top`: the restricted root spaces
   of an abelian subspace whose elements have diagonalizable `ad` span the Lie algebra.
 * `Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top`: if the restricted root spaces span the
@@ -114,6 +116,32 @@ theorem nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace [LE R]
     (restrictedRootSpace_le_eigenspace_ad H μ).trans (End.eigenspace_le_nonnegEigenspaces _ hμ))
   rw [eigenspace_ad_eq_iSup_restrictedRootSpace hspan]
   exact iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ (hμ ▸ hc) le_rfl
+
+/-- If the restricted root spaces of a submodule `𝔞` span the Lie algebra, then `𝔞` is abelian. -/
+theorem lie_eq_zero_of_iSup_restrictedRootSpace_eq_top
+    (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) {x y : L} (hx : x ∈ 𝔞) (hy : y ∈ 𝔞) :
+    ⁅x, y⁆ = 0 := by
+  have hx' {μ : Dual R 𝔞} {z : L} (hz : z ∈ 𝔞.restrictedRootSpace μ) : ⁅x, z⁆ = μ ⟨x, hx⟩ • z :=
+    mem_restrictedRootSpace.1 hz ⟨x, hx⟩
+  have hy' {μ : Dual R 𝔞} {z : L} (hz : z ∈ 𝔞.restrictedRootSpace μ) : ⁅y, z⁆ = μ ⟨y, hy⟩ • z :=
+    mem_restrictedRootSpace.1 hz ⟨y, hy⟩
+  -- `ad x` and `ad y` commute, as both act by scalars on every `𝔤_μ`. So `⁅x, y⁆` is central.
+  have hcentral : ⊤ ≤ LinearMap.ker (ad R L ⁅x, y⁆) := hspan ▸ iSup_le fun μ z hz ↦ by
+    rw [LinearMap.mem_ker, ad_apply, lie_lie, hx' hz, hy' hz, lie_smul, lie_smul, hx' hz, hy' hz,
+      smul_comm, sub_self]
+  have hker : ⁅x, y⁆ ∈ (ad R L x).eigenspace 0 := by
+    have h : ⁅⁅x, y⁆, x⁆ = 0 := hcentral (mem_top : x ∈ ⊤)
+    rw [End.eigenspace_zero, LinearMap.mem_ker, ad_apply, ← lie_skew, h, neg_zero]
+  -- The image of `ad x` lies in the sum of its eigenspaces with nonzero eigenvalue.
+  have hrange : ⊤ ≤ (⨆ c ∈ ({0}ᶜ : Set R), (ad R L x).eigenspace c).comap (ad R L x) :=
+    hspan ▸ iSup_le fun μ z hz ↦ by
+      rw [mem_comap, ad_apply, hx' hz]
+      by_cases hμ : μ ⟨x, hx⟩ = 0
+      · simp [hμ]
+      · exact smul_mem _ _ (mem_iSup_of_mem _ (mem_iSup_of_mem hμ
+          (End.mem_eigenspace_iff.2 (hx' hz))))
+  exact disjoint_def.1 ((End.eigenspaces_iSupIndep (ad R L x)).disjoint_biSup (by simp)) _ hker
+    (hrange (mem_top : y ∈ ⊤))
 
 end Submodule
 
