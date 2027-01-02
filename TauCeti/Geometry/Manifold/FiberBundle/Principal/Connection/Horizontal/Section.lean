@@ -16,7 +16,11 @@ Let `A` be a one-form on the charted total space `TauCeti.ManifoldTotalSpace G P
 principal `G`-bundle `π : P → B`, with horizontal distribution `ker A`
 (`TauCeti.PrincipalBundle.horizontalDistribution`). A **horizontal local section** over a set `U` of
 the base (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`) is a map `s : B → P`, smooth on `U`, with
-`π (s b) = b` and with differential taking values in `ker A` at every point of `U`.
+`π (s b) = b` and with differential taking values in `ker A` at every point of `U`. The differential
+is the one of `s` as a map on `B`, not the one within `U`. By convention it is `0` at a point where
+`s` is not differentiable, and the condition is then empty there. So the definition is meant for
+open `U`, where the smoothness on `U` makes `s` differentiable at every point of `U`
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.mdifferentiableAt`).
 
 When `A` is a connection form (`TauCeti.PrincipalBundle.IsConnectionForm`), its horizontal
 distribution is invariant under the right action, so the right translates `b ↦ s b · g` of a
@@ -90,8 +94,10 @@ variable {B G : Type*}
 
 /-- A **horizontal local section** of `P` over a set `U` of the base, for a one-form `A`: a map
 `s : B → P`, smooth on `U`, with `π (s b) = b` for `b ∈ U`, whose differential at every point of `U`
-takes values in the horizontal distribution `ker A`. If `A` is a connection form on a principal
-bundle and `U` is open, the right translates `b ↦ s b · g` are horizontal local sections as well
+takes values in the horizontal distribution `ker A`. The differential is `mfderiv` on `B`, which is
+`0` where `s` is not differentiable, so the last condition is meant for open `U`, over which `s` is
+differentiable at every point. If `A` is a connection form on a principal bundle and `U` is open,
+the right translates `b ↦ s b · g` are horizontal local sections as well
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`). -/
 structure IsHorizontalSectionOn (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (s : B → ManifoldTotalSpace G P) (U : Set B) : Prop where
@@ -164,8 +170,8 @@ namespace IsConnectionForm
 
 /-- **Functions constant along a horizontal section are horizontally constant.** If a
 differentiable function `F` on the total space is constant near `b` along a horizontal local
-section `s` of a connection form, its derivative at `s b` vanishes on every horizontal vector.
-Such a vector is the image under `ds` of its projection to the base. -/
+section `s` of a connection form over an open set containing `b`, its derivative at `s b` vanishes
+on every horizontal vector. Such a vector is the image under `ds` of its projection to the base. -/
 theorem mfderiv_apply_eq_zero_of_isHorizontalSectionOn (hA : IsConnectionForm A)
     {s : B → ManifoldTotalSpace G P} {V : Set B} (hs : IsHorizontalSectionOn A s V) (hV : IsOpen V)
     {b : B} (hb : b ∈ V)
