@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.DoubleCoset.Normalizer
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.NumberTheory.HeckeRing.ExactMul
 
 /-!
@@ -85,14 +86,6 @@ lemma doubleCoset_out_mk_eq_rightCoset_of_mem_normalizer
     (DoubleCoset.doubleCoset_eq_rightCoset_of_mem_normalizer hx)
 
 end HeckeCoset
-
-/-- A central element of a submonoid `Δ` of `G` normalizes every subgroup of `G` contained in
-`Δ`. -/
-theorem Subgroup.coe_mem_normalizer_of_mem_center {G : Type*} [Group G] {Δ : Submonoid G}
-    {Γ : Subgroup G} (hΓ : Γ.toSubmonoid ≤ Δ) {z : Δ} (hz : z ∈ Submonoid.center Δ) :
-    (z : G) ∈ Subgroup.normalizer (Γ : Set G) :=
-  Subgroup.centralizer_le_normalizer _ <| Subgroup.mem_centralizer_iff.2 fun h hh ↦
-    congrArg Subtype.val (Submonoid.mem_center_iff.1 hz ⟨h, hΓ hh⟩)
 
 namespace HeckeCosetModule
 

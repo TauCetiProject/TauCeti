@@ -223,6 +223,12 @@ noncomputable def padicIntegralToRationalRingHom (R : Type*) [Semiring R] :
       𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) R :=
   HeckeCosetModule.mapSubmonoidRingHom R le_top
 
+/-- Defining equation for `padicIntegralToRationalRingHom`. -/
+theorem padicIntegralToRationalRingHom_def (R : Type*) [Semiring R] :
+    padicIntegralToRationalRingHom n p R =
+      HeckeCosetModule.mapSubmonoidRingHom (H := GLPadicInt (Fin n) p) R le_top :=
+  (rfl)
+
 /-- `padicIntegralToRationalRingHom` sends a basis element to the basis element of the same
 double coset. -/
 @[simp]

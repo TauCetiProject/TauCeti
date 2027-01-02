@@ -92,6 +92,8 @@ set still normalizes it after a point commuting with that element is added or re
   point commuting with `g` keeps a set normalized by `g`.
 * `Subgroup.mul_mul_inv_mem_of_mem_center`, `Subgroup.inv_mul_mul_mem_of_mem_center`: conjugation by
   a central element, or by its inverse, maps every set into itself.
+* `Subgroup.coe_mem_normalizer_of_mem_center`: a central element of a submonoid normalizes every
+  subgroup contained in the submonoid.
 * `Subgroup.rightInvariant_mul_of_mem_normalizer`: right translation by an element of the
   normalizer of `S` preserves right `S`-invariance.
 
@@ -382,6 +384,14 @@ theorem Subgroup.mul_mul_inv_mem_of_mem_center {s : Set G} (hg : g ∈ Subgroup.
 theorem Subgroup.inv_mul_mul_mem_of_mem_center {s : Set G} (hg : g ∈ Subgroup.center G) :
     ∀ x ∈ s, g⁻¹ * x * g ∈ s := fun x ↦
   (Subgroup.mem_set_normalizer_iff''.1 (Subgroup.center_le_normalizer s hg) x).1
+
+/-- A central element of a submonoid `Δ` of `G` normalizes every subgroup of `G` contained in
+`Δ`. -/
+theorem Subgroup.coe_mem_normalizer_of_mem_center {Δ : Submonoid G} {Γ : Subgroup G}
+    (hΓ : Γ.toSubmonoid ≤ Δ) {z : Δ} (hz : z ∈ Submonoid.center Δ) :
+    (z : G) ∈ Subgroup.normalizer (Γ : Set G) :=
+  Subgroup.centralizer_le_normalizer _ <| Subgroup.mem_centralizer_iff.2 fun h hh ↦
+    congrArg Subtype.val (Submonoid.mem_center_iff.1 hz ⟨h, hΓ hh⟩)
 
 /-- Right translation by an element of the normalizer of `S` preserves right `S`-invariance. -/
 theorem Subgroup.rightInvariant_mul_of_mem_normalizer {α : Type*} {z : G → α}

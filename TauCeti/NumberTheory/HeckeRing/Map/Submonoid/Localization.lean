@@ -46,18 +46,18 @@ positive elements of a Levi subgroup of a reductive group over a nonarchimedean 
   suitable power of `[H z H]` brings an element of the Hecke ring of `(Δ₂, H)` into the image of the
   Hecke ring of `(Δ₁, H)`.
 * `HeckeCosetModule.mapSubmonoid_ringHom_ext`, `HeckeCosetModule.eq_mapSubmonoidLift_iff`:
-  uniqueness of the extension.
-* `HeckeCosetModule.pow_mul_mapSubmonoidLift_single`: the extension on double cosets.
+  uniqueness of the extension, with `HeckeCosetModule.eq_mapSubmonoidLiftAlgHom_iff` for algebra
+  homomorphisms.
+* `HeckeCosetModule.mapSubmonoidLift_single`, `HeckeCosetModule.pow_mul_mapSubmonoidLift_single`:
+  the extension on double cosets.
 
 ## References
 
 * P. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. Le Hung, J. Newton, P. Scholze, R. Taylor
   and J. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023), §2.1.9.
 
-The argument and the API generalize `TauCeti.NumberTheory.HeckeRing.GLn.Padic.Localization`, which
-treats the matrices over `ℤ_p` in `GL_n(ℚ_p)` with `z = p`. There
-`HeckeRing.GLn.exists_mul_padicScalarUnit_pow_eq` clears denominators and
-`HeckeRing.GLn.padicRationalHeckeRingLift` is the extension of homomorphisms. That file uses
+The argument generalizes that of `TauCeti.NumberTheory.HeckeRing.GLn.Padic.Localization`, which
+treats the matrices over `ℤ_p` in `GL_n(ℚ_p)` with `z = p`. That file states the localization with
 `IsLocalization`, for commutative Hecke rings and a central `z`. Here the Hecke rings need not be
 commutative, `z` only has to normalize `H`, and the localization is an Ore localization.
 -/
@@ -234,6 +234,17 @@ theorem eq_mapSubmonoidLift_iff {φ : 𝕋 Δ₂ H R →+* S} :
     exact mapSubmonoidLift_comp_mapSubmonoidRingHom R hΔ hz hzi hpow f hf
   · rw [h, mapSubmonoidLift_comp_mapSubmonoidRingHom]
 
+/-- On the double coset of an element `g` of `Δ₁`, `mapSubmonoidLift` has the value
+`f([H g H])`. -/
+@[simp]
+theorem mapSubmonoidLift_single (g : Δ₁) (r : R) :
+    mapSubmonoidLift R hΔ hz hzi hpow f hf
+        (single R (HeckeCoset.mk H H ⟨(g : G), hΔ g.property⟩) r) =
+      f (single R (HeckeCoset.mk H H g) r) := by
+  have h := mapSubmonoidLift_mapSubmonoidRingHom R hΔ hz hzi hpow f hf
+    (single R (HeckeCoset.mk H H g) r)
+  rwa [mapSubmonoidRingHom_single, HeckeCoset.map_mk] at h
+
 /-- **The extension on double cosets**: if `zⁿ g ∈ Δ₁`, the value at `[H g H]` is
 `f([H z H])⁻ⁿ f([H zⁿ g H])`. -/
 theorem pow_mul_mapSubmonoidLift_single {g : Δ₂} {n : ℕ} (hg : (z : G) ^ n * g ∈ Δ₁) (r : R) :
@@ -294,6 +305,20 @@ theorem toRingHom_mapSubmonoidLiftAlgHom :
     (mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf : 𝕋 Δ₂ H R →+* A) =
       mapSubmonoidLift R hΔ hz hzi hpow (f : 𝕋 Δ₁ H R →+* A) hf :=
   (rfl)
+
+/-- `mapSubmonoidLiftAlgHom` coerces to the same function as `mapSubmonoidLift`. -/
+@[simp]
+theorem coe_mapSubmonoidLiftAlgHom :
+    ⇑(mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf) =
+      mapSubmonoidLift R hΔ hz hzi hpow (f : 𝕋 Δ₁ H R →+* A) hf :=
+  (rfl)
+
+/-- `mapSubmonoidLiftAlgHom` is the only algebra homomorphism that extends the given one. -/
+theorem eq_mapSubmonoidLiftAlgHom_iff {φ : 𝕋 Δ₂ H R →ₐ[R] A} :
+    φ = mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf ↔
+      (φ : 𝕋 Δ₂ H R →+* A).comp (mapSubmonoidRingHom R hΔ) = f := by
+  rw [← (AlgHom.toRingHom_injective (R := R)).eq_iff, toRingHom_mapSubmonoidLiftAlgHom]
+  exact eq_mapSubmonoidLift_iff R hΔ hz hzi hpow _ hf
 
 end CommSemiring
 
