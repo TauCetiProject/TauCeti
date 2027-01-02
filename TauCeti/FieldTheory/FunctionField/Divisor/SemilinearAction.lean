@@ -43,6 +43,13 @@ Jacobian with its Galois action.
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Sections I.4 and III.5.
+* The [FLTEichlerShimura][flt-eichler-shimura] project of LeanPool, at commit `f8b9b72`, whose
+  `Definitions/Def_AlgebraicCurve_BaseChangeGalois.lean` constructs the action of semilinear
+  automorphisms on divisors, on the group `Pic0` of degree-zero divisor classes and on its torsion.
+  The same actions are constructed here independently, on Tau Ceti's divisor group and for an
+  arbitrary group; no code is copied.
+
+[flt-eichler-shimura]: https://github.com/LeanPool/lean-pool/tree/f8b9b721d616a2cc0b22fc226e4a9e3dd6cea2d0/LeanPool/FLTEichlerShimura
 -/
 
 public section
@@ -64,8 +71,10 @@ noncomputable instance instDistribMulActionSemilinear : DistribMulAction G (Divi
 /-- The action on divisors is transport along the semilinear automorphism given by `g`. -/
 theorem semilinear_smul_eq_domCongr (g : G) (D : Divisor k F) :
     g • D = Finsupp.domCongr (Place.equivOfRingEquiv (MulSemiringAction.toRingEquiv G k g)
-      (MulSemiringAction.toRingEquiv G F g) (fun c ↦ by simp [algebraMap.smul'])) D :=
-  (Finsupp.comapSMul_def g D).trans (Finsupp.equivMapDomain_eq_mapDomain _ D).symm
+      (MulSemiringAction.toRingEquiv G F g) (fun c ↦ by simp [algebraMap.smul'])) D := by
+  rw [WeilDivisor.smul_def, WeilDivisor.pushforward_apply, Finsupp.domCongr_apply,
+    Finsupp.equivMapDomain_eq_mapDomain]
+  exact Finsupp.mapDomain_congr rfl fun P _ ↦ Place.semilinear_smul_def g P
 
 /-- **A semilinear action preserves the degree of a divisor.** -/
 @[simp]
@@ -131,11 +140,11 @@ section Topology
 variable [TopologicalSpace G]
 
 include hF in
-/-- **The stabilizer of a divisor is open** if every function has an open stabilizer: it contains
-the stabilizers of the finitely many places of the support. -/
+/-- **The stabilizer of a divisor is open** if every function has an open stabilizer. -/
 theorem isOpen_stabilizer_of_forall_isOpen_stabilizer [SeparatelyContinuousMul G]
     (hopen : ∀ x : F, IsOpen (MulAction.stabilizer G x : Set G)) (D : Divisor k F) :
     IsOpen (MulAction.stabilizer G D : Set G) := by
+  -- The stabilizer contains the intersection of those of the finitely many places of the support.
   have h : IsOpen ((⨅ P ∈ D.support, MulAction.stabilizer G P : Subgroup G) : Set G) := by
     simpa only [Subgroup.coe_iInf] using isOpen_biInter_finset fun P _ ↦
       Place.isOpen_stabilizer_of_forall_isOpen_stabilizer hF hopen P

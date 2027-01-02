@@ -365,12 +365,6 @@ instance instMulSemiringAction : MulSemiringAction G R⟦Γ⟧ where
 
 end MulSemiringAction
 
-/-- The coefficientwise action on Hahn series is semilinear when the action on the coefficients
-is. -/
-instance instSMulDistribClass {G V : Type*} [PartialOrder Γ] [Zero V] [SMul G R] [SMulZeroClass G V]
-    [SMulZeroClass R V] [SMulDistribClass G R V] : SMulDistribClass G R V⟦Γ⟧ where
-  smul_distrib_smul g r x := HahnSeries.ext (funext fun a ↦ smul_distrib_smul g r (x.coeff a))
-
 section PrimeIdeal
 
 variable [LinearOrder Γ] [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ] [CommRing R]

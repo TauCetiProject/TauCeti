@@ -46,6 +46,13 @@ When `G` fixes an intermediate field pointwise, the action is that of the automo
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Sections III.5 and III.6.
+* The [FLTEichlerShimura][flt-eichler-shimura] project of LeanPool, at commit `f8b9b72`, whose
+  `Definitions/Def_AlgebraicCurve_BaseChangeGalois.lean` lets the group `SemilinearAut K F` of
+  compatible pairs of automorphisms act on the places, and proves that degrees are preserved. Here
+  an arbitrary group acts, by the transport of places along semilinear isomorphisms. The
+  definitions and proofs are written independently; no code is copied.
+
+[flt-eichler-shimura]: https://github.com/LeanPool/lean-pool/tree/f8b9b721d616a2cc0b22fc226e4a9e3dd6cea2d0/LeanPool/FLTEichlerShimura
 -/
 
 public section
@@ -103,14 +110,13 @@ theorem semilinear_smul_eq_toAlgAut_smul (F₀ : Type*) [Field F₀] [Algebra k 
 
 omit P in
 variable {g} in
-/-- **The action on places is as faithful as the action on the constants**: on an algebraic function
-field, an element that moves a constant moves a place. If `g` fixed every place, then `g z` and `z`
-would have the same divisor, hence an algebraic ratio, for every `z ≠ 0`. Comparing the ratios for a
-transcendental `x` and for `x - c` shows that `g` fixes `c`. -/
+/-- On an algebraic function field, an element that moves a constant moves a place. So an element
+fixing every place fixes the constants. -/
 theorem exists_semilinear_smul_ne (hF : IsFunctionField k F) {c : k} (hc : g • c ≠ c) :
     ∃ P : Place k F, g • P ≠ P := by
   by_contra! h
   obtain ⟨x, hx⟩ := hF.exists_transcendental
+  -- If `g` fixes every place, then `g z` and `z` have the same divisor, hence an algebraic ratio.
   have halg (z : F) (hz : z ≠ 0) : IsAlgebraic k (g • z / z) := by
     by_contra ht
     obtain ⟨P, hP⟩ := exists_ord_pos hF ht
@@ -118,7 +124,8 @@ theorem exists_semilinear_smul_ne (hF : IsFunctionField k F) {c : k} (hc : g •
     rw [h P, inv_smul_smul] at hP'
     rw [P.ord_div ((smul_ne_zero_iff_ne g).mpr hz) hz, hP', sub_self] at hP
     exact hP.false
-  -- The ratio of `g x` and `x` is `g d / d` for every constant `d`.
+  -- Comparing the ratios for `x` and `x - d` shows that the ratio of `g x` and `x` is `g d / d` for
+  -- every constant `d ≠ 0`.
   have key (d : k) : algebraMap k F (g • d) = g • x / x * algebraMap k F d := by
     have hxd : x - algebraMap k F d ≠ 0 := fun h₀ ↦
       hx (sub_eq_zero.mp h₀ ▸ isAlgebraic_algebraMap d)
@@ -142,12 +149,12 @@ theorem exists_semilinear_smul_ne (hF : IsFunctionField k F) {c : k} (hc : g •
   exact hc ((algebraMap k F).injective (by rw [key, ← h₁, one_mul]))
 
 /-- **The stabilizer of a place is open** if a topological group acts semilinearly on an algebraic
-function field and every function has an open stabilizer: a place is the only pole of some function,
-and an element of the group fixing that function fixes the place. -/
+function field and every function has an open stabilizer. -/
 theorem isOpen_stabilizer_of_forall_isOpen_stabilizer [TopologicalSpace G]
     [SeparatelyContinuousMul G] (hF : IsFunctionField k F)
     (hopen : ∀ x : F, IsOpen (MulAction.stabilizer G x : Set G)) (P : Place k F) :
     IsOpen (MulAction.stabilizer G P : Set G) := by
+  -- The place `P` is the only pole of some `z`, so an element fixing `z` fixes `P`.
   obtain ⟨z, hz, hz'⟩ := P.exists_ord_neg_and_forall_ne_ord_nonneg hF
   refine Subgroup.isOpen_mono (fun g hg ↦ ?_) (hopen z)
   rw [MulAction.mem_stabilizer_iff] at hg ⊢
