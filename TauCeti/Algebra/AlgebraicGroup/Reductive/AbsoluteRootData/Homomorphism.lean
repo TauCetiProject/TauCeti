@@ -196,8 +196,8 @@ theorem isGaloisEquivariant_iff : D.IsGaloisEquivariant D' f ↔
       (D.basedHom D' f).comp (D.galoisAction σ).toHom := by
   have := D.finite_index
   have := D'.finite_index
-  simp only [galoisAction_apply, basedHom_eq_basedPart, Hom.basedPart_toHom_comp_basedPart_iff]
-  rfl
+  simp only [IsGaloisEquivariant, galoisAction_apply, basedHom_eq_basedPart,
+    Hom.basedPart_toHom_comp_basedPart_iff]
 
 /-- A morphism which intertwines the Galois actions on the characters of the tori is Galois
 equivariant. -/

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isogeny
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Homomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PinnedAction
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsogenyTheorem
-import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
 
 /-!
 # The homomorphism of dual groups
@@ -130,7 +129,7 @@ variable {f}
 
 /-- If `f` is injective on coweights, then the homomorphism of dual groups is dominant: it is
 injective on coordinate rings. -/
-theorem injective_dualGroupHom (hf : Function.Injective f.coweightMap) :
+theorem dualGroupHom_injective (hf : Function.Injective f.coweightMap) :
     Function.Injective (dualGroupHom N N' f).hom :=
   (isPinnedHom_dualGroupHom N N' f).injective <| by
     rwa [RootPairing.Hom.flip_weightMap, coweightMap_basedHom_injective_iff]

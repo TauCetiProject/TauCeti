@@ -147,6 +147,12 @@ theorem lGroupHom_comp_lGroupHom :
   MonoidHom.ext fun x ↦ SemidirectProduct.ext
     (by simp [dualGroupHom_comp N N' N'', BialgHom.mapDomain_comp]) (by simp)
 
+/-- **The homomorphisms of L-groups compose**, on elements. -/
+@[simp]
+theorem lGroupHom_lGroupHom (x : D.LGroup N q A) :
+    lGroupHom N' N'' hg q A (lGroupHom N N' hf q A x) = lGroupHom N N'' (hg.comp hf) q A x :=
+  DFunLike.congr_fun (lGroupHom_comp_lGroupHom N N' N'' hf hg q A) x
+
 /-- **The homomorphism of L-groups is natural in `W`**, for example for the homomorphisms from the
 Weil forms to the Galois forms. -/
 theorem lGroupMap_lGroupHom {q : W →* Field.absoluteGaloisGroup k}
@@ -224,10 +230,10 @@ for a `z`-extension. -/
 theorem lGroupHom_injective (hf' : Function.Surjective f.coweightMap) :
     Function.Injective (lGroupHom N N' hf q A) := by
   -- The map of weights is the transpose of the map of coweights, so it is injective.
-  have hw : Function.Injective f.weightMap := (injective_iff_map_eq_zero _).mpr fun x hx ↦ by
-    refine D.rootDatum.toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
-    obtain ⟨y, rfl⟩ := hf' y
-    simpa [hx] using (LinearMap.congr_fun (f.weight_coweight_transpose_apply _ _ y) x).symm
+  have hw : Function.Injective f.weightMap := by
+    rw [f.weightMap_eq_comp_dualMap]
+    exact D'.rootDatum.toPerfPair.symm.injective.comp
+      ((LinearMap.dualMap_injective_of_surjective hf').comp D.rootDatum.toPerfPair.injective)
   have : Subsingleton (Y ⧸ f.coweightMap.range) :=
     Submodule.Quotient.subsingleton_iff.mpr (LinearMap.range_eq_top.mpr hf')
   have : Subsingleton (lGroupHom N N' hf q A).ker :=

@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.WeightAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 
 /-!
@@ -37,8 +36,6 @@ cokernel. For the dual groups this cokernel is the character group of a kernel.
 
 ## Main results
 
-* `RootPairing.Hom.exists_weylGroup_comp_eq`: a morphism of root pairings intertwines each element
-  of the Weyl group of the source with an element of the Weyl group of the target.
 * `RootPairing.Hom.basedPart_eq_iff`: the characterization of the based part.
 * `RootPairing.Hom.basedPart_eq_basedPart_iff`: two morphisms have the same based part exactly when
   they agree up to the Weyl group.
@@ -59,42 +56,6 @@ cokernel. For the dual groups this cokernel is the character group of a kernel.
 public section
 
 namespace RootPairing.Hom
-
-section CommRing
-
-variable {ι R M N ι₂ M₂ N₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
-  [Module R N] [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
-  {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
-
-/-- A morphism of root pairings intertwines the reflection in a root with the reflection in its
-image. -/
-theorem reflection_toHom_comp (f : P.Hom Q) (i : ι) :
-    (Equiv.reflection Q (f.indexEquiv i)).toHom.comp f =
-      f.comp (Equiv.reflection P i).toHom :=
-  weightMap_injective <| LinearMap.ext fun x ↦ (f.weightMap_reflection i x).symm
-
-/-- **Morphisms of root pairings and Weyl groups.** For every element `w` of the Weyl group of the
-source there is an element `w'` of the Weyl group of the target with `w' ∘ f = f ∘ w`. -/
-theorem exists_weylGroup_comp_eq (f : P.Hom Q) {w : P.Aut} (hw : w ∈ P.weylGroup) :
-    ∃ w' ∈ Q.weylGroup, w'.toHom.comp f = f.comp w.toHom := by
-  induction hw using Subgroup.closure_induction with
-  | mem _ h =>
-    obtain ⟨i, rfl⟩ := h
-    exact ⟨_, Subgroup.subset_closure ⟨f.indexEquiv i, rfl⟩, f.reflection_toHom_comp i⟩
-  | one => exact ⟨1, one_mem _, by simp [Equiv.one_eq_id]⟩
-  | mul v w _ _ hv hw =>
-    obtain ⟨v', hv', hv⟩ := hv
-    obtain ⟨w', hw', hw⟩ := hw
-    refine ⟨v' * w', mul_mem hv' hw', ?_⟩
-    rw [Equiv.mul_eq_comp, Equiv.mul_eq_comp, Equiv.toHom_comp, Equiv.toHom_comp, comp_assoc, hw,
-      ← comp_assoc, hv, comp_assoc]
-  | inv w _ h =>
-    obtain ⟨w', hw', h⟩ := h
-    exact ⟨w'⁻¹, inv_mem hw', (Equiv.comp_symm_toHom_of_toHom_comp h).symm⟩
-
-end CommRing
-
-section RootDatum
 
 variable {ι X Y ι₂ X₂ Y₂ ι₃ X₃ Y₃ : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X₂]
   [AddCommGroup Y₂] [AddCommGroup X₃] [AddCommGroup Y₃] {P : RootDatum ι X Y}
@@ -246,7 +207,5 @@ theorem range_coweightMap_basedPart :
   have hw : (w.toHom.comp f).coweightMap = f.coweightMap ∘ₗ w.coweightMap := by ext; simp
   rw [← h, hw, LinearMap.range_comp_of_range_eq_top _
     (LinearMap.range_eq_top.mpr w.bijective_coweightMap.surjective)]
-
-end RootDatum
 
 end RootPairing.Hom
