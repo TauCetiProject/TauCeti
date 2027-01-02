@@ -124,9 +124,7 @@ theorem smoothLeftTranslate (hf : IsClassicalAutomorphicForm Δ K height f) (h :
     exact .of_apply_eq (TauCeti.smoothLeftTranslate I G a)
       (u := fun k ↦ (smoothRightTranslate I G).comp K.subtype k f)
       fun k ↦ ContMDiffMap.ext fun x ↦ by simp [mul_assoc]
-  centerFinite := hf.centerFinite.map
-    { toLinearMap := TauCeti.smoothLeftTranslate I G a
-      map_lie' := Lie.smoothLeftTranslate_lie a _ _ }
+  centerFinite := Lie.isCenterFinite_smoothLeftTranslate hf.centerFinite a
   growth := (hf.growth.comp (φ := fun x ↦ a⁻¹ * x) ha h).of_norm_le fun x ↦ by simp
 
 /-- Right translation by `a` takes the forms for `K` and `height` to forms for `a K a⁻¹` and any

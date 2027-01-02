@@ -113,19 +113,14 @@ theorem isAutomorphicForm_iff_forall_slice_of_isCompact [ContinuousConstSMul D D
         (adelicSmoothFunctions.slice I G (s k) f) := by
   obtain ⟨hf₁, hf₂⟩ := mem_leftInvariantLevel_iff.mp hf
   refine ⟨fun H k ↦ H.slice hf₂ (s k), fun H ↦ ?_⟩
-  -- The function has some open level `V`, so it also has the level `J ⊓ V`.
-  obtain ⟨V, hV⟩ := mem_iff.mp f.property
-  have hfV : f ∈ leftInvariantLevel I Γ (J ⊓ V.toSubgroup) :=
-    mem_leftInvariantLevel_iff.mpr ⟨hf₁, level_antitone inf_le_right hV⟩
-  obtain ⟨F, -, hF⟩ := hΓ.exists_finset_inf hJ V.isOpen
-  obtain ⟨C, hC⟩ := h.exists_forall_mem_mk_one_le hJ
-  refine (isAutomorphicForm_iff_forall_slice hF ⟨C, fun x u hu ↦ hC x u hu.1⟩ hfV).mpr fun q ↦ ?_
-  -- The component at `t i * s'` is a left translate of the component at some `s k`.
-  obtain ⟨k, γ, hγ, u, hu, hd⟩ := hs (t q.1 * q.2)
-  have hq := (H k).smoothLeftTranslate h.restrictFst.nonneg γ.1
-    (h.restrictFst.hasModerateGrowth_self_comp_mul_left γ.1⁻¹)
-  rw [← slice_mul_mul hf hγ (s k) hu, hd] at hq
-  exact { hq with left := slice_mem_smoothLeftInvariant hfV _ }
+  obtain ⟨V, F, hF, hV, hfV⟩ := hΓ.exists_mem_leftInvariantLevel hJ hf₁
+  refine (isAutomorphicForm_iff_forall_slice hF hV hfV).mpr fun q ↦ ?_
+  obtain ⟨k, γ, -, hq⟩ := exists_slice_eq_smoothLeftTranslate hs hf (t q.1 * q.2)
+  rw [hq]
+  refine { (H k).smoothLeftTranslate h.restrictFst.nonneg γ.1
+    (h.restrictFst.hasModerateGrowth_self_comp_mul_left γ.1⁻¹) with left := ?_ }
+  rw [← hq]
+  exact slice_mem_smoothLeftInvariant hfV _
 
 variable [Finite ι] (hJ : IsOpen (J : Set D))
   (hJ' : ∃ C, ∀ x, ∀ u ∈ J, h (x, 1) ≤ C * h (x, u)) (ht : IsComponentSystem Γ J t)
@@ -140,30 +135,18 @@ representatives `t i`. It is the restriction of `TauCeti.adelicSmoothFunctions.c
 def classicalAutomorphicEquiv :
     ↥(automorphicForms I Γ K h.one_le ⊓ leftInvariantLevel I Γ J) ≃ₗ[ℂ]
       ((i : ι) → classicalAutomorphicForms I (componentSubgroup Γ J (t i)) K
-        h.restrictFst.one_le) where
-  toFun f i := ⟨slice I G (t i) f, mem_classicalAutomorphicForms.mpr <|
-    (mem_automorphicForms.mp f.property.1).slice (mem_leftInvariantLevel_iff.mp f.property.2).2
-      (t i)⟩
-  map_add' f g := funext fun i ↦ Subtype.ext (map_add (slice I G (t i)) f.val g.val)
-  map_smul' c f := funext fun i ↦ Subtype.ext (map_smul (slice I G (t i)) c f.val)
-  invFun m :=
-    let F := (classicalEquiv I Γ J t hJ ht).symm fun i ↦
-      ⟨m i, (mem_classicalAutomorphicForms.mp (m i).property).left⟩
-    ⟨F, mem_automorphicForms.mpr <|
-      (isAutomorphicForm_iff_forall_slice hΓ hJ' F.property).mpr fun i ↦ by
-        rw [slice_classicalEquiv_symm]; exact mem_classicalAutomorphicForms.mp (m i).property,
-      F.property⟩
-  left_inv f := Subtype.ext <| eq_of_forall_slice_eq ht.exists_mul_mul_eq
-    ((classicalEquiv I Γ J t hJ ht).symm _).property f.property.2
-      fun i ↦ slice_classicalEquiv_symm hJ ht _ i
-  right_inv m := funext fun i ↦ Subtype.ext (slice_classicalEquiv_symm hJ ht _ i)
+        h.restrictFst.one_le) :=
+  classicalEquivRestrict hJ ht (fun _ _ hm ↦ (mem_classicalAutomorphicForms.mp hm).left)
+    fun f hf ↦ by
+      simpa only [mem_automorphicForms, mem_classicalAutomorphicForms] using
+        isAutomorphicForm_iff_forall_slice hΓ hJ' hf
 
 @[simp]
 theorem coe_classicalAutomorphicEquiv_apply
     (f : ↥(automorphicForms I Γ K h.one_le ⊓ leftInvariantLevel I Γ J)) (i : ι) :
     (classicalAutomorphicEquiv K hJ hJ' ht hΓ f i : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) =
       slice I G (t i) f :=
-  (rfl)
+  coe_classicalEquivRestrict_apply ..
 
 /-- The form with components `m` is the function that `TauCeti.adelicSmoothFunctions.classicalEquiv`
 glues from `m`. Its values are given by
@@ -174,15 +157,15 @@ theorem coe_classicalAutomorphicEquiv_symm_apply
     ((classicalAutomorphicEquiv K hJ hJ' ht hΓ).symm m : adelicSmoothFunctions I G D) =
       (classicalEquiv I Γ J t hJ ht).symm fun i ↦
         ⟨m i, (mem_classicalAutomorphicForms.mp (m i).property).left⟩ :=
-  (rfl)
+  coe_classicalEquivRestrict_symm_apply ..
 
 /-- The components of the form glued from `m` are the `m i`. -/
 @[simp]
 theorem slice_classicalAutomorphicEquiv_symm
     (m : (i : ι) → classicalAutomorphicForms I (componentSubgroup Γ J (t i)) K
       h.restrictFst.one_le) (i : ι) :
-    slice I G (t i) ((classicalAutomorphicEquiv K hJ hJ' ht hΓ).symm m) = m i := by
-  rw [← coe_classicalAutomorphicEquiv_apply hJ hJ' ht hΓ, LinearEquiv.apply_symm_apply]
+    slice I G (t i) ((classicalAutomorphicEquiv K hJ hJ' ht hΓ).symm m) = m i :=
+  slice_classicalEquivRestrict_symm ..
 
 /-- **Change of representatives.** Replacing each `t i` by `(γ i).2 * t i * u i` translates the
 `i`-th component by `(γ i).1` on the left. -/

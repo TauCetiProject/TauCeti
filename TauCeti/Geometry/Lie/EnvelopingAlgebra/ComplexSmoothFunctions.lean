@@ -35,8 +35,9 @@ This is a Lie module structure, so the enveloping algebra acts through
   through its counit.
 * `TauCeti.Lie.smoothRightTranslate_lie`, `TauCeti.Lie.smoothRightTranslate_representation`: right
   translation is covariant for the adjoint action on the Lie algebra and on the enveloping algebra.
-* `TauCeti.Lie.isCenterFinite_smoothRightTranslate`: right translation preserves finiteness under
-  the centre of the enveloping algebra.
+* `TauCeti.Lie.isCenterFinite_smoothLeftTranslate`,
+  `TauCeti.Lie.isCenterFinite_smoothRightTranslate`: left and right translation preserve finiteness
+  under the centre of the enveloping algebra.
 -/
 
 public section
@@ -123,6 +124,13 @@ theorem smoothLeftTranslate_representation (g : G)
       UniversalEnvelopingAlgebra.representation ℂ _ _ u (smoothLeftTranslate I G g f) :=
   UniversalEnvelopingAlgebra.map_representation _ _ _ _
     { toLinearMap := smoothLeftTranslate I G g, map_lie' := smoothLeftTranslate_lie g _ _ } u f
+
+/-- Left translation preserves finiteness under the centre of the enveloping algebra. -/
+theorem isCenterFinite_smoothLeftTranslate {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) (g : G) :
+    UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+      (smoothLeftTranslate I G g f) :=
+  hf.map { toLinearMap := smoothLeftTranslate I G g, map_lie' := smoothLeftTranslate_lie g _ _ }
 
 /-- Left invariant functions are stable under the complexified Lie algebra. -/
 theorem lie_mem_smoothLeftInvariant {Δ : Subgroup G} {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
