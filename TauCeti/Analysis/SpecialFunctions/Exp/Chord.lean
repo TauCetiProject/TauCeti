@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 import TauCeti.Analysis.Convex.SupportingChord
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The chord of the real exponential
@@ -31,6 +32,8 @@ By convexity, the real exponential lies below its chord over an interval.
   `Real.expChordIntercept_of_gt`, `Real.expChordSlope_of_lt`, `Real.expChordSlope_self`,
   `Real.expChordSlope_of_gt`: the intercept and slope of the piecewise affine chord of
   `t ↦ exp (d t)` over `[c₁, c₂]` and their defining and case formulas.
+* `Real.abs_expChordSlope_le`: the slope is at most `|d| * exp (max (d c₁) (d c₂))` in absolute
+  value.
 * `Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul`, `Real.exists_chord_exp_mul`: for all real `c₁`,
   `c₂`, the piecewise affine chord `t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t`
   lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
@@ -215,6 +218,20 @@ theorem expChordSlope_self (d c : ℝ) :
 theorem expChordSlope_of_gt {d c₁ c₂ : ℝ} (h : c₂ < c₁) :
     expChordSlope d c₁ c₂ = 0 := by
   simp only [expChordSlope_def, h, ↓reduceIte]
+
+/-- The slope of the chord of `t ↦ exp (d * t)` over `[c₁, c₂]` is at most
+`|d| * exp (max (d * c₁) (d * c₂))` in absolute value. -/
+theorem abs_expChordSlope_le (d c₁ c₂ : ℝ) :
+    |expChordSlope d c₁ c₂| ≤ |d| * exp (max (d * c₁) (d * c₂)) := by
+  rcases lt_trichotomy c₁ c₂ with h | rfl | h
+  · have h0 : 0 < c₂ - c₁ := sub_pos.2 h
+    rw [expChordSlope_of_lt h, abs_div, abs_of_pos h0, div_le_iff₀ h0]
+    refine (abs_exp_sub_exp_le (le_max_right (d * c₁) _) (le_max_left _ (d * c₂))).trans_eq ?_
+    rw [← mul_sub, abs_mul, abs_of_pos h0]
+    ring
+  · simp [abs_mul]
+  · rw [expChordSlope_of_gt h, abs_zero]
+    positivity
 
 /-- **Explicit chord of an exponential.** For real `d`, `c₁`, `c₂`, the piecewise affine function
 `t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t` — the secant through

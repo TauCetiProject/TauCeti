@@ -15,9 +15,14 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Tail
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Basic facts about moments and moment-generating functions
@@ -58,6 +63,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   function as the extended integral `∫⁻ ω, ENNReal.ofReal (exp (t X ω)) ∂μ`.
 * `TauCeti.sum_integral_sq_eq_zero_iff`: the second moments of finitely many random variables with
   integrable squares sum to zero if and only if the variables all vanish almost surely.
+* `ProbabilityTheory.measureReal_abs_ge_le_exp_mul_mgf_add_mgf_neg`: the two-sided Chernoff bound
+  `μ {ε ≤ |X|} ≤ exp (-t ε) (E exp (t X) + E exp (-t X))` at a rate `t ≥ 0`.
 * `ProbabilityTheory.iIndepFun.mgf_sum_of_aemeasurable`: the moment-generating function of a finite
   sum of independent variables is the product of the factors, needing a.e. measurability only on
   the summation set.
@@ -81,6 +88,10 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   `mgf (X + Y) μ θ ≤ √(mgf X μ (2θ) * mgf Y μ (2θ))` without independence.
 * `TauCeti.mgf_add_le_of_mgf_two_mul_le`, `TauCeti.mgf_add_le_exp_half_add`: its AM-GM and
   exponential consequences.
+* `TauCeti.integrable_exp_mul_and_mgf_add_le_of_condExp_exp_mul_le`: let `S` be almost everywhere
+  strongly measurable for a sub-σ-algebra `m`, and let the exponentials of `t S` and `t X` be
+  integrable. If the conditional exponential moment of `X` given `m` at the rate `t` is at most `K`,
+  then `exp (t (S + X))` is integrable and its integral is at most `K` times that of `exp (t S)`.
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
@@ -386,6 +397,35 @@ theorem mgf_add_le_exp_half_add {Y : Ω → ℝ} {θ a b : ℝ}
   rw [exp_half, exp_add]
   exact sqrt_le_sqrt (mul_le_mul hX_le hY_le mgf_nonneg (exp_pos _).le)
 
+/-- **Adding a variable with a bounded conditional exponential moment.** Let `S` be almost
+everywhere strongly measurable for a sub-σ-algebra `m`, and let `exp (t S)` and `exp (t X)` be
+integrable. If the conditional exponential moment of `X` given `m` at the rate `t` is at most `K`,
+then `exp (t (S + X))` is integrable, and the moment-generating function of `S + X` at `t` is at
+most `K` times that of `S`. Only the rate `t` is involved, and the measure need not be finite. -/
+theorem integrable_exp_mul_and_mgf_add_le_of_condExp_exp_mul_le {m : MeasurableSpace Ω}
+    {S X : Ω → ℝ} {t K : ℝ} (hm : m ≤ mΩ) (hSm : AEStronglyMeasurable[m] S μ)
+    (hS : Integrable (fun ω ↦ exp (t * S ω)) μ) (hX : Integrable (fun ω ↦ exp (t * X ω)) μ)
+    (hXm : μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ K) :
+    Integrable (fun ω ↦ exp (t * (S ω + X ω))) μ ∧
+      mgf (fun ω ↦ S ω + X ω) μ t ≤ K * mgf S μ t := by
+  obtain ⟨S', hS'm, hS'⟩ := hSm
+  have hexp : StronglyMeasurable[m] fun ω ↦ exp (t * S' ω) :=
+    continuous_exp.comp_stronglyMeasurable (hS'm.const_mul t)
+  have hSS' : (fun ω ↦ exp (t * S ω)) =ᵐ[μ] fun ω ↦ exp (t * S' ω) :=
+    hS'.mono fun ω h ↦ by simp only [h]
+  -- `μ` is σ-finite on `m`, because it integrates the exponential of an `m`-measurable function.
+  have : SigmaFinite (μ.trim hm) := @Measure.sigmaFinite_of_integrable_exp _ m _ _ <|
+    (hS.congr hSS').trim hm hexp
+  have hint : Integrable (fun ω ↦ exp (t * S ω) * exp (t * X ω)) μ :=
+    (MeasureTheory.integrable_mul_of_condExp_le hm hexp (hS.congr hSS')
+      (.of_forall fun ω ↦ (exp_pos (t * X ω)).le) hX hXm).congr
+        (hSS'.symm.mul (.refl _ fun ω ↦ exp (t * X ω)))
+  simp only [mgf, mul_add, exp_add]
+  refine ⟨hint, MeasureTheory.integral_mul_le_of_condExp_le hm ⟨_, hexp, hSS'⟩ hS hX hint ?_⟩
+  filter_upwards [hXm] with ω hω
+  rw [mul_comm K]
+  exact mul_le_mul_of_nonneg_left hω (exp_pos _).le
+
 end AddBounds
 
 end TauCeti
@@ -418,6 +458,26 @@ theorem IndepFun.mgf_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure �
     mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t) := by
   have hsub : (fun ω ↦ X ω - Y ω) = X + -Y := funext fun ω ↦ sub_eq_add_neg _ _
   rw [hsub, h.neg_right.mgf_add' hX hY.neg, mgf_neg]
+
+/-- **Two-sided Chernoff bound at a fixed rate.** If `exp (t X)` and `exp (-t X)` are integrable for
+some `t ≥ 0`, then `|X| ≥ ε` has measure at most `exp (-t ε) (∫ exp (t X) + ∫ exp (-t X))`. The
+measure is not assumed finite, but it is, because `exp (t X) + exp (-t X) ≥ 1`. -/
+theorem measureReal_abs_ge_le_exp_mul_mgf_add_mgf_neg {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {X : Ω → ℝ} {t : ℝ} (ht : 0 ≤ t)
+    (hX : Integrable (fun ω ↦ Real.exp (t * X ω)) μ)
+    (hX' : Integrable (fun ω ↦ Real.exp (-t * X ω)) μ) (ε : ℝ) :
+    μ.real {ω | ε ≤ |X ω|} ≤ Real.exp (-t * ε) * (mgf X μ t + mgf X μ (-t)) := by
+  have : IsFiniteMeasure μ :=
+    TauCeti.isFiniteMeasure_of_integrable_exp_mul (.of_forall fun ω ↦ abs_nonneg (X ω)) ht
+      (integrable_exp_mul_abs hX hX')
+  have hneg : Integrable (fun ω ↦ Real.exp (t * (-X) ω)) μ := by
+    simpa only [Pi.neg_apply, mul_neg, neg_mul] using hX'
+  calc μ.real {ω | ε ≤ |X ω|} ≤ μ.real {ω | ε ≤ X ω} + μ.real {ω | ε ≤ (-X) ω} :=
+        TauCeti.measureReal_le_abs_le_add
+    _ ≤ Real.exp (-t * ε) * mgf X μ t + Real.exp (-t * ε) * mgf X μ (-t) :=
+        add_le_add (measure_ge_le_exp_mul_mgf ε ht hX)
+          ((measure_ge_le_exp_mul_mgf ε ht hneg).trans_eq (by rw [mgf_neg]))
+    _ = _ := (mul_add _ _ _).symm
 
 end ProbabilityTheory
 

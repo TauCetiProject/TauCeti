@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
@@ -18,7 +19,9 @@ and integrability of the exponential at a nonnegative tilt. For an almost everyw
 measurable centred variable with an almost sure absolute bound, the exponential lower
 bound applies at every real tilt. Independence lifts it to finite sums.
 The next result is an upper bound: for a variable with values in `[0, 1]`, the moment generating
-function is at most that of a Bernoulli variable with the same mean. Finally, the moments of a
+function is at most that of a Bernoulli variable with the same mean. A variable bounded by `b` in
+absolute value need not be centred for the symmetric bound
+`E exp (t X) + E exp (-t X) ≤ 2 exp (b² t² / 2)`. Finally, the moments of a
 variable bounded by `r` are bounded by the powers of `r`.
 
 ## Main results
@@ -26,6 +29,8 @@ variable bounded by `r` are bounded by the powers of `r`.
 * `MeasureTheory.MemLp.one_add_mul_le_mgf_of_neg_le`: the integrated Taylor lower bound.
 * `AEMeasurable.exp_le_mgf_of_abs_le`: the exponential lower bound for a centred bounded variable.
 * `ProbabilityTheory.iIndepFun.exp_le_mgf_sum_of_abs_le`: the bound for independent sums.
+* `ProbabilityTheory.mgf_add_mgf_neg_le_of_abs_le`: for `|X| ≤ b` almost surely under a measure of
+  total mass at most `1`, `E exp (t X) + E exp (-t X) ≤ 2 exp (b² t² / 2)` for every real `t`.
 * `TauCeti.Probability.mgf_le_one_add_integral_mul_of_mem_Icc`: for `X` with values in `[0, 1]`
   under a measure of total mass at most `1`, `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real
   `t`.
@@ -138,6 +143,38 @@ theorem iIndepFun.exp_le_mgf_sum_of_abs_le {ι : Type*} {X : ι → Ω → ℝ}
     exp_sum]
   exact Finset.prod_le_prod₀ (fun i _ ↦ (exp_pos _).le)
     fun i hi ↦ (hX i hi).exp_le_mgf_of_abs_le (hmean i hi) (hb i hi)
+
+/-- On a space of total mass at most `1`, a random variable `X` with `|X| ≤ b` almost surely has
+`E exp (t X) + E exp (-t X) ≤ 2 exp (b² t² / 2)`, whether or not it is centered. No measurability is
+assumed: if `exp (t X)` is not almost everywhere measurable, then neither is `exp (-t X)`, and both
+integrals are `0`. -/
+theorem mgf_add_mgf_neg_le_of_abs_le (hμ : μ Set.univ ≤ 1) {X : Ω → ℝ} {b : ℝ}
+    (hbound : ∀ᵐ ω ∂μ, |X ω| ≤ b) (t : ℝ) :
+    mgf X μ t + mgf X μ (-t) ≤ 2 * exp (b ^ 2 * t ^ 2 / 2) := by
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  have h1 : μ.real Set.univ ≤ 1 := ENNReal.toReal_mono ENNReal.one_ne_top hμ
+  rcases eq_or_ne t 0 with rfl | ht
+  · simpa [mgf_zero', one_add_one_eq_two] using add_le_add h1 h1
+  by_cases hm : AEMeasurable X μ
+  swap
+  · rw [mgf_undef fun h ↦ hm (aemeasurable_of_aemeasurable_exp_mul ht h.aemeasurable),
+      mgf_undef fun h ↦ hm (aemeasurable_of_aemeasurable_exp_mul (neg_ne_zero.2 ht) h.aemeasurable),
+      add_zero]
+    positivity
+  have hint (s : ℝ) : Integrable (fun ω ↦ exp (s * X ω)) μ :=
+    integrable_exp_mul_of_mem_Icc hm (hbound.mono fun _ ↦ abs_le.1)
+  rw [mgf, mgf, ← integral_add (hint t) (hint (-t))]
+  calc ∫ ω, exp (t * X ω) + exp (-t * X ω) ∂μ ≤ ∫ _, 2 * exp (b ^ 2 * t ^ 2 / 2) ∂μ := by
+        refine integral_mono_ae ((hint t).add (hint (-t))) (integrable_const _) ?_
+        filter_upwards [hbound] with ω hω
+        have hcosh := cosh_le_exp_half_sq (t * X ω)
+        have hsq : (t * X ω) ^ 2 / 2 ≤ b ^ 2 * t ^ 2 / 2 := by
+          rw [mul_pow, mul_comm (t ^ 2), ← sq_abs (X ω)]
+          gcongr
+        rw [cosh_eq, ← neg_mul] at hcosh
+        linarith [exp_le_exp.2 hsq]
+    _ = μ.real Set.univ * (2 * exp (b ^ 2 * t ^ 2 / 2)) := by rw [integral_const, smul_eq_mul]
+    _ ≤ _ := mul_le_of_le_one_left (by positivity) h1
 
 end ProbabilityTheory
 

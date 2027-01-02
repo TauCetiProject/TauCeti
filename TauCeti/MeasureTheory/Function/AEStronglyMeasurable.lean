@@ -43,6 +43,10 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   `Inseparable` analogue of `AEStronglyMeasurable.congr` for codomains that are not T₀.
 - `MeasureTheory.AEStronglyMeasurable.indicator'`: extending an `AEStronglyMeasurable[m]`
   function by zero outside an `m`-measurable set, for an arbitrary measurable space `m`.
+- `Finset.aestronglyMeasurable_prod'` and `Finset.aestronglyMeasurable_sum'`: finite products and
+  sums of `AEStronglyMeasurable[m]` functions are `AEStronglyMeasurable[m]`, for an arbitrary
+  measurable space `m`, if the operation of the codomain is continuous (Mathlib's
+  `Finset.aestronglyMeasurable_prod` covers only the `m = m₀` case).
 - `MeasureTheory.aestronglyMeasurable_of_forall_restrict`: on a σ-finite measure space, a function
   that is a.e. strongly measurable on every measurable set of finite measure is a.e. strongly
   measurable.
@@ -264,6 +268,36 @@ theorem AEStronglyMeasurable.indicator' {α γ : Type*} {m m₀ : MeasurableSpac
     AEStronglyMeasurable[m] (s.indicator f) μ :=
   ⟨s.indicator (hf.mk f), hf.stronglyMeasurable_mk.indicator hs,
     hf.ae_eq_mk.indicator⟩
+
+section BigOperators
+
+variable {α ι M : Type*} [CommMonoid M] [TopologicalSpace M] [ContinuousMul M]
+  {m m₀ : MeasurableSpace α} {μ : Measure[m₀] α} {f : ι → α → M}
+
+/-- If multiplication is continuous, then a finite product of functions that are almost everywhere
+strongly measurable for `m` is almost everywhere strongly measurable for `m`. The measurable space
+`m` need not be the one of the measure. This generalizes Mathlib's
+`Finset.aestronglyMeasurable_prod`, where the two agree. -/
+@[to_additive /-- If addition is continuous, then a finite sum of functions that are almost
+everywhere strongly measurable for `m` is almost everywhere strongly measurable for `m`. The
+measurable space `m` need not be the one of the measure. This generalizes Mathlib's
+`Finset.aestronglyMeasurable_sum`, where the two agree. -/]
+theorem _root_.Finset.aestronglyMeasurable_prod' (s : Finset ι)
+    (hf : ∀ i ∈ s, AEStronglyMeasurable[m] (f i) μ) : AEStronglyMeasurable[m] (∏ i ∈ s, f i) μ :=
+  s.prod_induction f (AEStronglyMeasurable[m] · μ) (fun _ _ ↦ .mul) aestronglyMeasurable_one hf
+
+/-- The version of `Finset.aestronglyMeasurable_prod'` for the pointwise product. Multiplication is
+assumed continuous. This generalizes
+Mathlib's `Finset.aestronglyMeasurable_fun_prod`. -/
+@[to_additive /-- The version of `Finset.aestronglyMeasurable_sum'` for the pointwise sum.
+Addition is assumed continuous. This
+generalizes Mathlib's `Finset.aestronglyMeasurable_fun_sum`. -/]
+theorem _root_.Finset.aestronglyMeasurable_fun_prod' (s : Finset ι)
+    (hf : ∀ i ∈ s, AEStronglyMeasurable[m] (f i) μ) :
+    AEStronglyMeasurable[m] (fun x ↦ ∏ i ∈ s, f i x) μ := by
+  simpa only [← Finset.prod_apply] using s.aestronglyMeasurable_prod' hf
+
+end BigOperators
 
 open scoped ENNReal in
 /-- On a σ-finite measure space, a function that is a.e. strongly measurable on every measurable
