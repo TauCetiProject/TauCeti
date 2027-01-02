@@ -105,7 +105,7 @@ lemma ιTensorObj_tensorPowSuccIso_hom_tensorPowShiftIso_inv (A : CochainComplex
 /-- **The cyclic DG bar construction** of a DG algebra `A`, a monoid object in cochain complexes:
 the cyclic object of chain complexes with `n`-simplices the tensor power `A^{⊗ (n + 1)}`, of which
 the part of homological degree `q` is that of cohomological degree `-q`. -/
--- The body is exposed so that the simplices are the tensor powers.
+-- The body is exposed so that the structure maps below can be stated between tensor powers.
 @[expose]
 noncomputable def dgCyclicBar (A : CochainComplex C ℤ) [MonObj A] :
     CyclicObject (ChainComplex C ℤ) :=

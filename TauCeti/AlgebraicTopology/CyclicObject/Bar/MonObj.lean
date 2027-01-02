@@ -73,7 +73,7 @@ variable (A : C) [MonObj A]
 /-- The cyclic bar construction of a monoid object `A` of a symmetric monoidal category: the cyclic
 object with `n`-simplices `tensorPow A (n + 1)`, on which the morphisms of Connes' cyclic category
 act by multiplication along their windows. -/
--- The body is exposed so that the simplices are the tensor powers.
+-- The body is exposed so that the structure maps below can be stated between tensor powers.
 @[expose]
 noncomputable def monObjCyclicBar : ConnesCyclicObject C :=
   .ofParacyclic
@@ -85,6 +85,12 @@ noncomputable def monObjCyclicBar : ConnesCyclicObject C :=
         rw [unop_comp, tensorPowMulFibers_comp,
           tensorPowMulFibers_congr A (funext (window_comp g.unop f.unop))] }
     fun _ _ _ _ h ↦ tensorPowMulFibers_congr A (window_eq_of_homRel h) _
+
+/-- The `n`-simplices of the cyclic bar construction are the tensor power `tensorPow A (n + 1)`. -/
+@[simp]
+lemma monObjCyclicBar_obj (a : CyclicCategoryᵒᵖ) :
+    (monObjCyclicBar A).obj a = tensorPow A (a.unop.len + 1) :=
+  rfl
 
 namespace monObjCyclicBar
 
@@ -244,6 +250,16 @@ noncomputable def monObjCyclicBarAugmentation (A : C) [MonObj A] [IsCommMonObj A
 lemma monObjCyclicBarAugmentation_app (A : C) [MonObj A] [IsCommMonObj A] (a : CyclicCategoryᵒᵖ) :
     (monObjCyclicBarAugmentation A).app a = tensorPowLift (𝟙 A) (a.unop.len + 1) :=
   (rfl)
+
+/-- The augmentation is natural in the commutative monoid object: homomorphisms commute with the
+multiplication of all factors. -/
+@[reassoc]
+lemma monObjCyclicBarAugmentation_naturality {A B : C} [MonObj A] [MonObj B] [IsCommMonObj A]
+    [IsCommMonObj B] (f : A ⟶ B) [IsMonHom f] :
+    monObjCyclicBarMap f ≫ monObjCyclicBarAugmentation B =
+      monObjCyclicBarAugmentation A ≫ (Functor.const _).map f := by
+  ext a
+  simp
 
 /-- The cyclic bar construction of the unit object is the constant cyclic object on it. -/
 noncomputable def monObjCyclicBarUnitIso :
