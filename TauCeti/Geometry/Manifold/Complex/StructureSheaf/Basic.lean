@@ -56,7 +56,8 @@ bundled as `ℂ`-algebra homomorphisms, `precompAlgHom` and `precompTopAlgHom`.
 The same precomposition is a morphism of presheaves of complex vector spaces
 (`holomorphicStructureSheafModules.homOfContMDiff`), an isomorphism when the map has a holomorphic
 inverse (`holomorphicStructureSheafModules.isIso_homOfContMDiff`); this is how the Čech cohomology
-of the structure sheaf is compared along biholomorphisms.
+of the structure sheaf is compared along biholomorphisms. As a morphism of sheaves it is
+`holomorphicStructureSheafModules.sheafHomOfContMDiff`.
 
 The ring-sheaf construction follows `smoothSheafCommRing` in
 `Mathlib/Geometry/Manifold/Sheaf/Smooth.lean` by Heather Macbeth and Adam Topaz, using
@@ -988,6 +989,41 @@ theorem homOfContMDiff_comp (g : Y → Z) (hg : ContMDiff J K ω g) (f : X → Y
         (op ((Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj U.unop))
         (precompLinearMap J Y g hg U h) x).trans
           (precompLinearMap_apply J Y g hg U h ⟨f x.val, x.property⟩)).symm
+
+variable {I X} in
+/-- A complex analytic map `f` induces a morphism `𝒪_Y ⟶ f_*𝒪_X` of sheaves of complex vector spaces
+by precomposition. -/
+def sheafHomOfContMDiff {f : X → Y} (hf : ContMDiff I J ω f) :
+    holomorphicStructureSheafModules J Y ⟶
+      (TopCat.Sheaf.pushforward (ModuleCat.{u} ℂ) (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
+        (holomorphicStructureSheafModules I X) where
+  hom := homOfContMDiff I X f hf
+
+variable {I X} in
+/-- The morphism of presheaves underlying
+`TauCeti.holomorphicStructureSheafModules.sheafHomOfContMDiff` is
+`TauCeti.holomorphicStructureSheafModules.homOfContMDiff`. -/
+@[simp]
+theorem sheafHomOfContMDiff_hom {f : X → Y} (hf : ContMDiff I J ω f) :
+    (sheafHomOfContMDiff hf).hom = homOfContMDiff I X f hf :=
+  (rfl)
+
+/-- The morphism of sheaves induced by the identity is the identity. -/
+@[simp]
+theorem sheafHomOfContMDiff_id :
+    sheafHomOfContMDiff (contMDiff_id (I := I) (M := X)) =
+      𝟙 (holomorphicStructureSheafModules I X) :=
+  Sheaf.hom_ext (homOfContMDiff_id I X)
+
+variable {I X} in
+/-- The morphism of sheaves induced by `g ∘ f` is the one induced by `g`, followed by the direct
+image of the one induced by `f`. -/
+theorem sheafHomOfContMDiff_comp {g : Y → Z} (hg : ContMDiff J K ω g) {f : X → Y}
+    (hf : ContMDiff I J ω f) :
+    sheafHomOfContMDiff (hg.comp hf) = sheafHomOfContMDiff hg ≫
+      (TopCat.Sheaf.pushforward (ModuleCat.{u} ℂ) (TopCat.ofHom ⟨g, hg.continuous⟩)).map
+        (sheafHomOfContMDiff hf) :=
+  Sheaf.hom_ext (homOfContMDiff_comp I X g hg f hf)
 
 end holomorphicStructureSheafModules
 

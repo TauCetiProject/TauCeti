@@ -26,6 +26,8 @@ injective on sections and on stalks.
 
 ## Main results
 
+* `TauCeti.holomorphicAddCommGrpSheaf.sheafCompose_map_sheafHomOfContMDiff`: the pullback is the
+  underlying morphism of the pullback of sheaves of complex vector spaces.
 * `TauCeti.holomorphicAddCommGrpSheaf.comap_id`,
   `TauCeti.holomorphicAddCommGrpSheaf.comap_comp_map_comap`: functoriality of the pullback.
 * `TauCeti.holomorphicAddCommGrpSheaf.stalkFunctor_map_ofLocallyConstant_injective`: the inclusion
@@ -70,6 +72,19 @@ def comap : holomorphicAddCommGrpSheaf J Y ⟶
       (holomorphicAddCommGrpSheaf I X) :=
   ⟨Functor.whiskerRight (holomorphicStructureSheafModules.homOfContMDiff I X f hf)
     (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u})⟩
+
+/-- The morphism of abelian sheaves underlying the morphism
+`TauCeti.holomorphicStructureSheafModules.sheafHomOfContMDiff` of sheaves of complex vector spaces
+is `TauCeti.holomorphicAddCommGrpSheaf.comap`. -/
+@[simp]
+theorem sheafCompose_map_sheafHomOfContMDiff :
+    (sheafCompose _ (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u})).map
+      (holomorphicStructureSheafModules.sheafHomOfContMDiff hf) = comap hf :=
+  -- the underlying morphisms of presheaves of both sides are whiskerings with `forget₂`, by
+  -- definition
+  Sheaf.hom_ext <| congrArg
+    (Functor.whiskerRight · (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u}))
+    (holomorphicStructureSheafModules.sheafHomOfContMDiff_hom hf)
 
 /-- Over an open set `U` of `Y`, the morphism `comap hf` is precomposition with `f`. -/
 @[simp]

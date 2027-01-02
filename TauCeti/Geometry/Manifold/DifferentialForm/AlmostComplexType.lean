@@ -78,8 +78,8 @@ and it holds at boundary and corner points as well.
 * `TauCeti.SmoothAlmostComplexStructure.mpullback_typeProjection`: pullback along
   pseudoholomorphic maps.
 * `TauCeti.SmoothAlmostComplexStructure.mpullbackType`: pullback along a pseudoholomorphic map as
-  a complex-linear map between the forms of type `(p,q)`, with `mpullbackType_id` and
-  `mpullbackType_comp`.
+  a complex-linear map between the forms of type `(p,q)`, with `mpullbackType_id`,
+  `mpullbackType_comp` and, for commutative squares, `mpullbackType_mpullbackType_of_comp_eq`.
 * `TauCeti.SmoothAlmostComplexStructure.mpullbackTypeEquiv`: pullback along a pseudoholomorphic
   diffeomorphism as a complex-linear equivalence between the forms of type `(p,q)`.
 * `TauCeti.SmoothForm.IsOfType.alternatingDerivation_fderivWithin_inChartAt`: the derivative of
@@ -665,6 +665,26 @@ theorem mpullbackType_congr {u' : M → M'} (h : u = u') (hu : ContMDiff I I' �
     mpullbackType (F := F) hu hJ p q = mpullbackType hu' hJ' p q := by
   subst h
   rfl
+
+/-- **Pullback of type forms along a commutative square.** If `v ∘ u = v' ∘ u'`, then pulling back
+along `v` and then `u` is pulling back along `v'` and then `u'`. -/
+theorem mpullbackType_mpullbackType_of_comp_eq {E'' H'' M'' E₁ H₁ M₁ : Type*}
+    [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+    {I'' : ModelWithCorners ℝ E'' H''} [TopologicalSpace M''] [ChartedSpace H'' M'']
+    [IsManifold I'' ∞ M''] {J'' : SmoothAlmostComplexStructure I'' M''}
+    [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
+    {I₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace M₁] [ChartedSpace H₁ M₁]
+    [IsManifold I₁ ∞ M₁] {J₁ : SmoothAlmostComplexStructure I₁ M₁}
+    {v : M' → M''} {u' : M → M₁} {v' : M₁ → M''} (h : v ∘ u = v' ∘ u')
+    (hu : ContMDiff I I' ∞ u) (hJu : IsPseudoholomorphic J J' u)
+    (hv : ContMDiff I' I'' ∞ v) (hJv : IsPseudoholomorphic J' J'' v)
+    (hu' : ContMDiff I I₁ ∞ u') (hJu' : IsPseudoholomorphic J J₁ u')
+    (hv' : ContMDiff I₁ I'' ∞ v') (hJv' : IsPseudoholomorphic J₁ J'' v') (p q : ℕ)
+    (φ : J''.typeForms (F := F) p q) :
+    mpullbackType hu hJu p q (mpullbackType hv hJv p q φ) =
+      mpullbackType hu' hJu' p q (mpullbackType hv' hJv' p q φ) := by
+  rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← mpullbackType_comp, ← mpullbackType_comp,
+    mpullbackType_congr h]
 
 /-- Pullback along a pseudoholomorphic diffeomorphism, as a complex-linear equivalence between the
 submodules of forms of type `(p,q)`. -/
