@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Convex.KakutaniFixedPoint
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Topology.ContinuousOn.ClosedGraph
 import Mathlib.Tactic.Linarith
 import TauCeti.Topology.Order.RegionBetween
 
@@ -23,6 +25,12 @@ We verify the hypotheses on the values and graph for two correspondences and com
 their fixed points. On the unit interval, `intervalCorr` fixes exactly the points of `[1/2, 1]`
 (`setOf_mem_intervalCorr`). On the unit square, `squareCorr` fixes exactly the diagonal segment
 from the origin to the centre (`setOf_mem_squareCorr`).
+
+Brouwer's theorem is the single-valued case. A self-map `h` of a compact set `K` in a Hausdorff
+space is continuous on `K` exactly when the correspondence `x ↦ {h x}` has a closed graph over `K`
+(`TauCeti.isClosed_graphOn_iff_continuousOn`), and the fixed points of `x ↦ {h x}` are those of
+`h`. So for a continuous self-map of a nonempty compact convex set in a real normed space,
+Kakutani's theorem gives a fixed point (`exists_isFixedPt_of_continuousOn`).
 
 In any nontrivial real normed space, none of the following four hypotheses can be dropped.
 For the counterexamples fix `v ≠ 0` in `E`.
@@ -40,10 +48,13 @@ For the counterexamples fix `v ≠ 0` in `E`.
 
 For `E = ℝ` and `v = 1`, the first two are the correspondences on `[0, 1]` that jump from `{1}`
 to `{0}` at `1 / 2`, and in the third the unit circle of `ℝ²` would serve as well as `{v, -v}`.
-The two remaining hypotheses are needed for trivial reasons: a correspondence with empty values
-has no fixed point, and neither has any correspondence on `K = ∅`. The space must be nontrivial:
-in the zero space a nonempty `K` is `{0}` and a nonempty value in `K` is `{0}`, so the conclusion
-of Kakutani's theorem holds without any hypothesis on convexity, compactness or the graph.
+The two remaining hypotheses are needed in every real normed space, for trivial reasons: the
+empty correspondence on `K = {0}` has no fixed point
+(`not_forall_exists_mem_self_of_forall_subset`), and neither has any correspondence on `K = ∅`
+(`not_forall_exists_mem_self_of_forall_nonempty`). For the four others the space must be
+nontrivial: in the zero space a nonempty `K` is `{0}` and a nonempty value in `K` is `{0}`, so
+the conclusion of Kakutani's theorem holds without any hypothesis on convexity, compactness or the
+graph.
 
 ## References
 
@@ -119,7 +130,55 @@ theorem setOf_mem_squareCorr :
   ext p
   grind [squareCorr_apply]
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Brouwer's theorem is the single-valued case of Kakutani's theorem.** For a continuous self-map
+`h` of a nonempty compact convex set `K` in a real normed space, the correspondence `x ↦ {h x}`
+satisfies the hypotheses of `TauCeti.kakutani_fixedPoint`, and its fixed points are those of `h`.
+So `h` has a fixed point in `K`: this recovers Schauder's theorem for compact convex sets
+(`TauCeti.schauderFixedPoint_compactConvex`), which in finite dimension is Brouwer's theorem.
+Since Schauder's theorem is the fixed-point input of the library's proof of Kakutani's theorem,
+this is a consistency check of the two statements rather than an independent proof. -/
+theorem exists_isFixedPt_of_continuousOn {K : Set E} (hK : IsCompact K) (hconv : Convex ℝ K)
+    (hne : K.Nonempty) {h : E → E} (hh : ContinuousOn h K) (hm : MapsTo h K K) :
+    ∃ x ∈ K, Function.IsFixedPt h x := by
+  -- The graph of `x ↦ {h x}` over `K` is the graph of `h` on `K`.
+  have hgraph : IsClosed {p : E × E | p.1 ∈ K ∧ p.2 ∈ ({h p.1} : Set E)} := by
+    convert hh.isClosed_graphOn hK.isClosed using 1
+    ext p
+    simp [eq_comm]
+  obtain ⟨x, hxK, hx⟩ := kakutani_fixedPoint (φ := fun x ↦ {h x}) hK hconv hne
+    (fun _ _ ↦ singleton_nonempty _) (fun _ hx ↦ singleton_subset_iff.2 (hm hx))
+    (fun _ _ ↦ convex_singleton _) hgraph
+  exact ⟨x, hxK, (mem_singleton_iff.1 hx).symm⟩
+
+/-- **Nonempty values are needed in Kakutani's theorem.** In every real normed space, the empty
+correspondence on the compact convex set `K = {0}` has convex values in `K` and a closed graph over
+`K`, but no fixed point. -/
+theorem not_forall_exists_mem_self_of_forall_subset :
+    ¬ ∀ (K : Set E) (φ : E → Set E), IsCompact K → Convex ℝ K → K.Nonempty →
+      (∀ x ∈ K, φ x ⊆ K) → (∀ x ∈ K, Convex ℝ (φ x)) →
+      IsClosed {p : E × E | p.1 ∈ K ∧ p.2 ∈ φ p.1} → ∃ x ∈ K, x ∈ φ x := by
+  intro h
+  obtain ⟨x, -, hx⟩ := h {0} (fun _ ↦ ∅) isCompact_singleton (convex_singleton 0)
+    (singleton_nonempty 0) (fun _ _ ↦ empty_subset _) (fun _ _ ↦ convex_empty) (by simp)
+  exact hx
+
+/-- **A nonempty domain is needed in Kakutani's theorem.** In every real normed space, the empty
+correspondence on the empty set satisfies every other hypothesis of Kakutani's theorem vacuously,
+but no point of the empty set is a fixed point. -/
+theorem not_forall_exists_mem_self_of_forall_nonempty :
+    ¬ ∀ (K : Set E) (φ : E → Set E), IsCompact K → Convex ℝ K →
+      (∀ x ∈ K, (φ x).Nonempty) → (∀ x ∈ K, φ x ⊆ K) → (∀ x ∈ K, Convex ℝ (φ x)) →
+      IsClosed {p : E × E | p.1 ∈ K ∧ p.2 ∈ φ p.1} → ∃ x ∈ K, x ∈ φ x := by
+  intro h
+  obtain ⟨x, hx, -⟩ := h ∅ (fun _ ↦ ∅) isCompact_empty convex_empty (by simp) (by simp) (by simp)
+    (by simp)
+  exact hx
+
+section Nontrivial
+
+variable [Nontrivial E]
 
 /-- **Convex values are needed in Kakutani's theorem.** In a nontrivial real normed space, for
 `v ≠ 0` the correspondence on the segment `K = [0, v]` with value `{v}` at points of norm below
@@ -211,5 +270,7 @@ theorem not_forall_exists_mem_self_of_convex :
     ((isClosed_univ.preimage continuous_fst).inter
       (isClosed_eq continuous_snd (continuous_fst.add continuous_const)))
   exact hv (left_eq_add.1 (mem_singleton_iff.1 hx))
+
+end Nontrivial
 
 end TauCeti.Examples.KakutaniFixedPoint
