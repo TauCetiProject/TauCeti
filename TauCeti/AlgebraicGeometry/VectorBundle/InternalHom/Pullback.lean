@@ -19,6 +19,8 @@ comparison `f* 𝓗om(E, F) ⟶ 𝓗om(f* E, f* F)` is an isomorphism for every 
 
 The comparison is `CategoryTheory.Functor.ihomComparison` for module pullback. Its invertibility
 is the scheme specialization of `SheafOfModules.isIso_pullback_ihomComparison_of_isLocallyFree`.
+The comparison for the pullback functor of finite locally free sheaves is an isomorphism too
+(`isIso_ihomComparison_pullback`).
 
 ## References
 
@@ -57,6 +59,10 @@ def pullbackIhomIso :
 theorem pullbackIhomIso_hom :
     (pullbackIhomIso E f).hom = (Scheme.Modules.pullback f).ihomComparison E.obj :=
   (rfl)
+
+/-- The internal-Hom base-change comparison within finite locally free sheaves is invertible. -/
+instance isIso_ihomComparison_pullback : IsIso ((pullback f).ihomComparison E) :=
+  (pullback f).ihomComparison_isIso_of_exactPairing (dual E) E
 
 end
 

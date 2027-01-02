@@ -8,8 +8,10 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 public import TauCeti.Probability.BrownianMotion.Vector.Filtered
 import Mathlib.Probability.Independence.Integration
+import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Sup
+import TauCeti.Probability.Martingale.IncrementCriterion
 import TauCeti.Probability.Process.ElementaryDensity
 
 /-!
@@ -20,6 +22,11 @@ arbitrary index type. Itô integrals against two different coordinates are ortho
 for `i ≠ j`, Brownian-integrable `H`, `K` and Itô integrals `I` of `H` against `B i` and `J` of
 `K` against `B j`, `E[I_T J_T] = 0`. Together with the polarized Itô isometry against one
 coordinate this is the cross-isometry `E[I_T J_T] = δ_ij E ∫_(0,T] H K`.
+
+The identity also holds conditionally: `E[(I_t - I_s) (J_t - J_s) | ℱ s]` is
+`δ_ij E[∫_(s,t] H K | ℱ s]`, and if `I` and `J` are strongly adapted, then
+`I J - δ_ij ∫_(0,·] H K` is a martingale. For `i ≠ j` this follows from the unconditional identity,
+applied to the integrands `1_A 1_(s,∞) H` and `1_(s,∞) K` for an event `A` known at time `s`.
 
 The proof first treats elementary integrands on two arbitrary intervals, using that the vector
 increment after a time `u` is independent of `ℱ u` and that distinct coordinates are independent.
@@ -37,6 +44,14 @@ a dense subspace of predictable L².
 * `TauCeti.Probability.IsFilteredPreBrownianVector.integral_mul_of_ne_of_isItoIntegral` and
   `TauCeti.Probability.IsFilteredPreBrownianVector.integral_mul_of_isItoIntegral`: the
   cross-isometry for Itô integrals, `E[I_T J_T] = δ_ij E ∫_(0,T] H K`.
+* `TauCeti.Probability.IsFilteredPreBrownianVector.setIntegral_sub_mul_sub` and
+  `TauCeti.Probability.IsFilteredPreBrownianVector.condExp_sub_mul_sub`: the cross-isometry for the
+  increments over `(s, t]`, on an event known at time `s` and conditionally on `ℱ s`.
+* `TauCeti.Probability.IsFilteredPreBrownianVector.martingale_mul_sub`: the process
+  `I J - δ_ij ∫_(0,·] H K` is a martingale.
+
+For `i ≠ j`, `setIntegral_sub_mul_sub_of_ne`, `condExp_sub_mul_sub_of_ne` and
+`martingale_mul_of_ne` state the last three results without decidable equality on the index type.
 
 ## References
 
@@ -234,5 +249,113 @@ theorem integral_mul_of_isItoIntegral [DecidableEq ι] (hB : IsFilteredPreBrowni
   · subst hij
     exact IsItoIntegral.integral_mul (hB.isFilteredPreBrownianReal i) hH hK hI hJ T
   · exact hB.integral_mul_of_ne_of_isItoIntegral hij hH hK hI hJ T
+
+/-! ### Conditional forms -/
+
+section Conditional
+
+variable {H K I J : ℝ≥0 → Ω → ℝ}
+
+/-- **Orthogonality of increments against distinct coordinates, on a past event.** For `i ≠ j`,
+Itô integrals `I` against `B i` and `J` against `B j` of Brownian-integrable integrands, `s ≤ t`
+and an event `A` known at time `s`, the integral of `(I t - I s) (J t - J s)` over `A` vanishes. -/
+theorem setIntegral_sub_mul_sub_of_ne (hB : IsFilteredPreBrownianVector ℱ B P) (hij : i ≠ j)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P (B i) H I) (hJ : IsItoIntegral ℱ P (B j) K J) (hst : s ≤ t)
+    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    ∫ ω in A, (I t ω - I s ω) * (J t ω - J s ω) ∂P = 0 := by
+  -- `1_A (I t - I s)` and `J t - J s` are the values at `t` of the Itô integrals of
+  -- `1_A 1_(s,∞) H` and `1_(s,∞) K`.
+  have hIA := hI.indicator_Ioi_bdd_mul (hB.isFilteredPreBrownianReal i)
+    (ξ := A.indicator fun _ ↦ 1) (stronglyMeasurable_const.indicator hA)
+    ⟨1, fun ω ↦ (norm_indicator_le_norm_self _ ω).trans (by simp)⟩
+  have hHA : BrownianIntegrable ℱ P fun r ω ↦
+      (Ioi s).indicator (fun r ↦ A.indicator (fun _ ↦ 1) ω * H r ω) r := by
+    convert hH.indicator (measurableSet_predictable_Ioi_prod hA) using 3 with r ω
+    by_cases hr : s < r <;> by_cases hω : ω ∈ A <;> simp [hr, hω]
+  have h := hB.integral_mul_of_ne_of_isItoIntegral hij hHA (hK.indicator_Ioi s) hIA
+    (hJ.indicator_Ioi (hB.isFilteredPreBrownianReal j) s) t
+  rw [← integral_indicator (ℱ.le s A hA), ← h]
+  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
+  by_cases hω : ω ∈ A <;> simp [hω, min_eq_left hst]
+
+/-- **Conditional orthogonality against distinct coordinates.** For `i ≠ j`, Itô integrals `I`
+against `B i` and `J` against `B j` of Brownian-integrable integrands and `s ≤ t`,
+`E[(I t - I s) (J t - J s) | ℱ s] = 0` almost surely. -/
+theorem condExp_sub_mul_sub_of_ne (hB : IsFilteredPreBrownianVector ℱ B P) (hij : i ≠ j)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P (B i) H I) (hJ : IsItoIntegral ℱ P (B j) K J) (hst : s ≤ t) :
+    P[fun ω ↦ (I t ω - I s ω) * (J t ω - J s ω) | ℱ s] =ᵐ[P] 0 := by
+  have := hB.toIsPreBrownianVector.isProbabilityMeasure
+  have hWi := hB.isFilteredPreBrownianReal i
+  have hWj := hB.isFilteredPreBrownianReal j
+  refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s)
+    (((hI.memLp hWi hH t).sub (hI.memLp hWi hH s)).integrable_mul
+      ((hJ.memLp hWj hK t).sub (hJ.memLp hWj hK s)))
+    (fun _ _ _ ↦ integrableOn_zero) (fun A hA _ ↦ ?_) aestronglyMeasurable_zero).symm
+  simpa using (hB.setIntegral_sub_mul_sub_of_ne hij hH hK hI hJ hst hA).symm
+
+/-- **The product of Itô integrals against distinct coordinates is a martingale.** For `i ≠ j` and
+strongly adapted Itô integrals `I` against `B i` and `J` against `B j` of Brownian-integrable
+integrands, `I J` is a martingale. Neither path continuity of `B` nor usual conditions on the
+filtration are needed. -/
+theorem martingale_mul_of_ne (hB : IsFilteredPreBrownianVector ℱ B P) (hij : i ≠ j)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P (B i) H I) (hJ : IsItoIntegral ℱ P (B j) K J)
+    (hIa : StronglyAdapted ℱ I) (hJa : StronglyAdapted ℱ J) :
+    Martingale (fun t ω ↦ I t ω * J t ω) ℱ P := by
+  have := hB.toIsPreBrownianVector.isProbabilityMeasure
+  have hWi := hB.isFilteredPreBrownianReal i
+  have hWj := hB.isFilteredPreBrownianReal j
+  simpa using (hI.martingale hWi hH hIa).bilin_sub_of_condExp_bilin_sub_sub
+    (hJ.martingale hWj hK hJa) (.mul ℝ ℝ) (hI.memLp hWi hH) (hJ.memLp hWj hK) (A := fun _ _ ↦ 0)
+    (fun _ ↦ stronglyMeasurable_const) (fun _ ↦ integrable_zero _ _ _) fun s t hst ↦ by
+      simp only [sub_self, ← Pi.zero_def, condExp_zero]
+      exact hB.condExp_sub_mul_sub_of_ne hij hH hK hI hJ hst
+
+/-- **The cross-isometry for increments, on a past event.** For Itô integrals `I` of `H` against
+`B i` and `J` of `K` against `B j`, `s ≤ t` and an event `A` known at time `s`, the integral of
+`(I t - I s) (J t - J s)` over `A` is `δ_ij` times the integral of `∫_(s,t] H K` over `A`. -/
+theorem setIntegral_sub_mul_sub [DecidableEq ι] (hB : IsFilteredPreBrownianVector ℱ B P)
+    (i j : ι) (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P (B i) H I) (hJ : IsItoIntegral ℱ P (B j) K J) (hst : s ≤ t)
+    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    ∫ ω in A, (I t ω - I s ω) * (J t ω - J s ω) ∂P =
+      if i = j then ∫ ω in A, ((∫ r, H r ω * K r ω ∂timeMeasure t) -
+        ∫ r, H r ω * K r ω ∂timeMeasure s) ∂P else 0 := by
+  split_ifs with hij
+  · subst hij
+    exact hI.setIntegral_sub_mul_sub hJ (hB.isFilteredPreBrownianReal i) hH hK hst hA
+  · exact hB.setIntegral_sub_mul_sub_of_ne hij hH hK hI hJ hst hA
+
+/-- **The conditional cross-isometry of Itô integrals.** For Itô integrals `I` of `H` against `B i`
+and `J` of `K` against `B j` and `s ≤ t`,
+`E[(I t - I s) (J t - J s) | ℱ s] = δ_ij E[∫_(s,t] H K | ℱ s]` almost surely. -/
+theorem condExp_sub_mul_sub [DecidableEq ι] (hB : IsFilteredPreBrownianVector ℱ B P)
+    (i j : ι) (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P (B i) H I) (hJ : IsItoIntegral ℱ P (B j) K J) (hst : s ≤ t) :
+    P[fun ω ↦ (I t ω - I s ω) * (J t ω - J s ω) | ℱ s] =ᵐ[P]
+      if i = j then P[fun ω ↦ (∫ r, H r ω * K r ω ∂timeMeasure t) -
+        ∫ r, H r ω * K r ω ∂timeMeasure s | ℱ s] else 0 := by
+  split_ifs with hij
+  · subst hij
+    exact hI.condExp_sub_mul_sub hJ (hB.isFilteredPreBrownianReal i) hH hK hst
+  · exact hB.condExp_sub_mul_sub_of_ne hij hH hK hI hJ hst
+
+/-- **The compensated product of Itô integrals.** For strongly adapted Itô integrals `I` of `H`
+against `B i` and `J` of `K` against `B j`, the process `I J - δ_ij ∫_(0,·] H K` is a martingale.
+Neither path continuity of `B` nor usual conditions on the filtration are needed. -/
+theorem martingale_mul_sub [DecidableEq ι] (hB : IsFilteredPreBrownianVector ℱ B P)
+    (i j : ι) (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P (B i) H I) (hJ : IsItoIntegral ℱ P (B j) K J)
+    (hIa : StronglyAdapted ℱ I) (hJa : StronglyAdapted ℱ J) :
+    Martingale (fun t ω ↦ I t ω * J t ω -
+      if i = j then ∫ r, H r ω * K r ω ∂timeMeasure t else 0) ℱ P := by
+  split_ifs with hij
+  · subst hij
+    exact hI.martingale_mul_sub hJ (hB.isFilteredPreBrownianReal i) hH hK hIa hJa
+  · simpa only [sub_zero] using hB.martingale_mul_of_ne hij hH hK hI hJ hIa hJa
+
+end Conditional
 
 end TauCeti.Probability.IsFilteredPreBrownianVector

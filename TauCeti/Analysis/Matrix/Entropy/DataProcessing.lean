@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Entropy
 import TauCeti.Analysis.Matrix.Entropy.Isometry
 import TauCeti.Analysis.Matrix.Entropy.Regularization
+import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.StrongSubadditivity
 import TauCeti.LinearAlgebra.Matrix.Trace.Stinespring
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -35,6 +36,8 @@ the linear map `Matrix.krausTraceDual K`.
   under the partial trace.
 * `Matrix.PosSemidef.relativeEntropy_sum_mul_mul_conjTranspose_le`: the data processing inequality
   for channels in Kraus form.
+* `Matrix.PosSemidef.relativeEntropy_diagonal_trace_mul_le`: a measurement, given by positive
+  semidefinite matrices `M b` with `∑ b, M b = 1`, does not increase the relative entropy.
 * `Matrix.PosSemidef.relativeEntropy_diagonal_diag_le`: passing to the diagonals of `ρ` and `σ`, the
   measurement in the standard basis, does not increase the relative entropy.
 
@@ -117,18 +120,52 @@ theorem PosSemidef.relativeEntropy_sum_mul_mul_conjTranspose_le {J : Type*} [Fin
   exact (hρ.mul_mul_conjTranspose_same _).relativeEntropy_partialTraceRight_le
     (hσ.mul_mul_conjTranspose_same _)
 
+/-- **Measurement does not increase the relative entropy.** For finitely many positive semidefinite
+complex matrices `M b` with `∑ b, M b = 1` and positive semidefinite `ρ` and `σ`, the relative
+entropy of the diagonal matrices of the outcome weights `Tr (M b ρ)` and `Tr (M b σ)` is at most
+that of `ρ` and `σ`. Either side may be `⊤`. -/
+theorem PosSemidef.relativeEntropy_diagonal_trace_mul_le {M : m → Matrix n n ℂ}
+    (hM : ∀ b, (M b).PosSemidef) (hM₁ : ∑ b, M b = 1) {ρ σ : Matrix n n ℂ} (hρ : ρ.PosSemidef)
+    (hσ : σ.PosSemidef) :
+    relativeEntropy (diagonal fun b ↦ (M b * ρ).trace) (diagonal fun b ↦ (M b * σ).trace) ≤
+      relativeEntropy ρ σ := by
+  choose N hN using fun b ↦ posSemidef_iff_eq_conjTranspose_mul_self.1 (hM b)
+  -- the Kraus matrix `K b i` has the `i`-th row of `N b` as its `b`-th row, and no other
+  let K (b : m) (i : n) : Matrix m n ℂ := single b i (1 : ℂ) * N b
+  have hKH (b : m) (i : n) : (K b i)ᴴ = (N b)ᴴ * single i b (1 : ℂ) := by
+    simp only [K, conjTranspose_mul, conjTranspose_single, star_one]
+  have hK : ∑ j : m × n, (K j.1 j.2)ᴴ * K j.1 j.2 = 1 := by
+    have hterm (b : m) (i : n) : (K b i)ᴴ * K b i = (N b)ᴴ * single i i (1 : ℂ) * N b := by
+      rw [hKH, Matrix.mul_assoc, ← Matrix.mul_assoc (single i b (1 : ℂ)), single_mul_single_same,
+        one_mul, Matrix.mul_assoc]
+    simp only [Fintype.sum_prod_type, hterm, ← Matrix.sum_mul, ← Matrix.mul_sum, sum_single_one,
+      Matrix.mul_one, ← hN, hM₁]
+  have hdiag (τ : Matrix n n ℂ) :
+      ∑ j : m × n, K j.1 j.2 * τ * (K j.1 j.2)ᴴ = diagonal fun b ↦ (M b * τ).trace := by
+    have hterm (b : m) (i : n) : K b i * τ * (K b i)ᴴ = single b b ((N b * τ * (N b)ᴴ) i i) := by
+      calc K b i * τ * (K b i)ᴴ = single b i (1 : ℂ) * (N b * τ * (N b)ᴴ) * single i b (1 : ℂ) := by
+            simp only [hKH, K, Matrix.mul_assoc]
+        _ = single b b ((N b * τ * (N b)ᴴ) i i) := by
+            rw [single_mul_mul_single, one_mul, mul_one]
+    have htr (b : m) : (M b * τ).trace = ∑ i, (N b * τ * (N b)ᴴ) i i := by
+      rw [hN b, ← trace_mul_cycle, trace]
+      simp only [diag_apply]
+    simp only [Fintype.sum_prod_type, hterm, ← singleAddMonoidHom_apply, ← map_sum, ← htr]
+    exact sum_single_eq_diagonal _
+  rw [← hdiag ρ, ← hdiag σ]
+  exact hρ.relativeEntropy_sum_mul_mul_conjTranspose_le hK hσ
+
 /-- **Measurement in the standard basis does not increase the relative entropy.** For positive
 semidefinite complex matrices `ρ` and `σ`, the relative entropy of the diagonal parts of `ρ` and
 `σ` is at most that of `ρ` and `σ`. Either side may be `⊤`. -/
 theorem PosSemidef.relativeEntropy_diagonal_diag_le {ρ σ : Matrix n n ℂ} (hρ : ρ.PosSemidef)
     (hσ : σ.PosSemidef) :
     relativeEntropy (diagonal ρ.diag) (diagonal σ.diag) ≤ relativeEntropy ρ σ := by
-  have hdiag (τ : Matrix n n ℂ) :
-      ∑ j, single j j 1 * τ * (single j j 1)ᴴ = diagonal τ.diag := by
-    simp only [conjTranspose_single, star_one, single_mul_mul_single, one_mul, mul_one]
-    exact sum_single_eq_diagonal τ.diag
-  rw [← hdiag ρ, ← hdiag σ]
-  exact hρ.relativeEntropy_sum_mul_mul_conjTranspose_le
-    (by simp [conjTranspose_single, sum_single_one]) hσ
+  have hdiag (τ : Matrix n n ℂ) : τ.diag = fun b ↦ (single b b 1 * τ).trace :=
+    funext fun b ↦ by rw [trace_single_mul, one_smul, diag_apply]
+  rw [hdiag ρ, hdiag σ]
+  exact hρ.relativeEntropy_diagonal_trace_mul_le
+    (fun b ↦ by simpa using posSemidef_conjTranspose_mul_self (single b b (1 : ℂ)))
+    sum_single_one hσ
 
 end Matrix

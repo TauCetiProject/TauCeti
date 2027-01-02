@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle

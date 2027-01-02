@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.Ring.NegOnePow
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.Algebra.Module.BigOperators
@@ -18,15 +20,22 @@ import Mathlib.Algebra.Module.BigOperators
 # The column determinant over a noncommutative ring
 
 `Matrix.columnDet` is the signed Leibniz sum with factors multiplied in increasing column order.
-Without commutativity the order matters: in the first-column expansion the selected entry is
-on the left, and in the last-column expansion it is on the right. Both formulas apply without
-relations among the entries. The construction is alternating in rows, but not in columns in
-general. Over a commutative ring it recovers `Matrix.det`, and when the entries of a matrix
-pairwise commute over an arbitrary ring it lifts to a matrix over a commutative subring
-(`Matrix.exists_isMulCommutative_subring_map_eq`), so `columnDet` is also alternating in columns
-(`Matrix.columnDet_eq_zero_of_column_eq`, `Matrix.columnDet_submatrix_eq_zero_of_not_injective`,
-`Matrix.columnDet_permute'`) and invariant under transposition
-(`Matrix.columnDet_transpose_of_commute`).
+Without commutativity the order matters: in the first-column expansion the selected entry is on the
+left, and in the last-column expansion it is on the right. Both formulas apply without relations
+among the entries. The construction is alternating in rows, but not in columns in general; for Manin
+matrices it is, see `TauCeti.LinearAlgebra.Matrix.Determinant.Manin`. Over a commutative ring it
+recovers `Matrix.det`, and when the entries of a matrix pairwise commute over an arbitrary ring it
+lifts to a matrix over a commutative subring (`Matrix.exists_isMulCommutative_subring_map_eq`), so
+`columnDet` is invariant under transposition (`Matrix.columnDet_transpose_of_commute`). An additive
+map satisfying the Leibniz rule is applied to a column determinant one column at a time
+(`AddMonoidHom.map_columnDet_of_leibniz`).
+
+For a matrix of polynomials the column determinant has degree at most the sum of the degrees of the
+columns (`Matrix.natDegree_columnDet_le`). If all entries have degree at most `d`, the coefficient
+of degree `n * d` is the column determinant of the coefficients of degree `d`
+(`Matrix.coeff_columnDet_of_natDegree_le`). A map that kills the images of the entries below the
+diagonal and intertwines the diagonal entries with polynomials `Gᵢ` intertwines the column
+determinant with the product of the `Gᵢ` (`AddMonoidHom.map_coeff_columnDet_smul_of_lower_eq_zero`).
 
 See A. Chervov, G. Falqui and V. Rubtsov, *Algebraic properties of Manin matrices I*, §3.1.
 -/
@@ -125,6 +134,23 @@ theorem columnDet_succ_column_zero (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     columnDet_apply, Fin.removeNth, submatrix_apply, Function.comp_apply, id_eq,
     Finset.mul_sum, Units.smul_def, mul_smul_comm]
 
+/-- **The product rule for the column determinant.** An additive map satisfying the Leibniz rule
+sends a column determinant to the sum of those in which it is applied to one of the columns. -/
+theorem _root_.AddMonoidHom.map_columnDet_of_leibniz (D : R →+ R)
+    (hD : ∀ a b, D (a * b) = D a * b + a * D b)
+    (A : Matrix (Fin n) (Fin n) R) :
+    D A.columnDet = ∑ k, (A.updateCol k fun i ↦ D (A i k)).columnDet := by
+  simp only [columnDet_apply, map_sum, Units.smul_def, map_zsmul,
+    TauCeti.map_prod_ofFn_of_leibniz D hD, Finset.smul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun σ _ ↦ ?_
+  congr 3
+  ext j
+  rw [updateCol_apply, Function.update_apply]
+  split_ifs with hj
+  · rw [hj]
+  · rfl
+
 /-- Expanding along the last column puts the selected entry on the right of its minor. -/
 theorem columnDet_succ_column_last (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     A.columnDet = ∑ i : Fin (n + 1), (-1 : ℤ) ^ (n - i.val) •
@@ -169,6 +195,68 @@ theorem columnDet_smul_of_upper_smul_eq_zero {S M : Type*} [CommMonoid S]
         smul_zero]
     · simp
 
+section Polynomial
+
+open Polynomial
+
+/-- If the entries of each column `j` of a matrix of polynomials have degree at most `d j`, then its
+column determinant has degree at most `∑ j, d j`. -/
+theorem natDegree_columnDet_le {A : Matrix (Fin n) (Fin n) R[X]} {d : Fin n → ℕ}
+    (hA : ∀ i j, (A i j).natDegree ≤ d j) : A.columnDet.natDegree ≤ ∑ j, d j := by
+  rw [columnDet_apply]
+  refine natDegree_sum_le_of_forall_le _ _ fun σ _ ↦ ?_
+  rw [Units.smul_def]
+  refine (natDegree_smul_le _ _).trans <| (natDegree_list_prod_le _).trans ?_
+  rw [List.map_ofFn, List.sum_ofFn]
+  exact Finset.sum_le_sum fun j _ ↦ hA (σ j) j
+
+/-- The coefficient of degree `n * d` of the column determinant of an `n × n` matrix of polynomials
+of degree at most `d` is the column determinant of the matrix of coefficients of degree `d`. -/
+theorem coeff_columnDet_of_natDegree_le (A : Matrix (Fin n) (Fin n) R[X]) {d : ℕ}
+    (hA : ∀ i j, (A i j).natDegree ≤ d) :
+    A.columnDet.coeff (n * d) = (A.map fun p ↦ p.coeff d).columnDet := by
+  simp only [columnDet_apply, finsetSum_coeff, Units.smul_def,
+    AddMonoidAlgebra.coeff_smul_apply, map_apply]
+  refine Finset.sum_congr rfl fun σ _ ↦ congrArg _ ?_
+  have h := coeff_list_prod_of_natDegree_le (List.ofFn fun j ↦ A (σ j) j) d (by
+    simpa only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff] using
+      fun j ↦ hA (σ j) j)
+  rwa [List.length_ofFn, List.map_ofFn] at h
+
+/-- **Column determinants along a triangular intertwiner.** Let `N` be a matrix of polynomials with
+coefficients acting on `M`, and let `p : M →+ M'` be a map that kills the images of the entries
+below the diagonal and intertwines the coefficients of each diagonal entry `Nᵢᵢ` with those of a
+polynomial `Gᵢ`. Then `p` intertwines the coefficients of the column determinant of `N` with those
+of the product of the `Gᵢ`. -/
+theorem _root_.AddMonoidHom.map_coeff_columnDet_smul_of_lower_eq_zero {S M M' : Type*} [Semiring S]
+    [AddCommGroup M] [Module R M] [AddCommMonoid M'] [Module S M'] (p : M →+ M')
+    (N : Matrix (Fin n) (Fin n) R[X])
+    (G : Fin n → S[X]) (hdiag : ∀ i j v, p ((N i i).coeff j • v) = (G i).coeff j • p v)
+    (hlower : ∀ i k, k < i → ∀ j v, p ((N i k).coeff j • v) = 0) (j : ℕ) (v : M) :
+    p (N.columnDet.coeff j • v) = (List.ofFn G).prod.coeff j • p v := by
+  induction n generalizing j v with
+  | zero =>
+    simp only [columnDet_fin_zero, List.ofFn_zero, List.prod_nil, coeff_one]
+    split_ifs <;> simp
+  | succ n ih =>
+    have hmul (F F' : R[X]) (v : M) : p ((F * F').coeff j • v) =
+        ∑ x ∈ Finset.antidiagonal j, p (F.coeff x.1 • F'.coeff x.2 • v) := by
+      simp only [coeff_mul, Finset.sum_smul, map_sum, mul_smul]
+    rw [columnDet_succ_column_zero, finsetSum_coeff, Finset.sum_smul, map_sum,
+      Fin.sum_univ_succ, Finset.sum_eq_zero fun i _ ↦ ?_, add_zero]
+    · rw [Fin.succAbove_zero, Fin.val_zero, pow_zero, one_smul, hmul, List.ofFn_succ,
+        List.prod_cons, coeff_mul, Finset.sum_smul]
+      refine Finset.sum_congr rfl fun x _ ↦ ?_
+      rw [hdiag, mul_smul]
+      congr 1
+      exact ih (N.submatrix Fin.succ Fin.succ) (fun i ↦ G i.succ)
+        (fun i j v ↦ hdiag i.succ j v)
+        (fun i k hik ↦ hlower i.succ k.succ (Fin.succ_lt_succ_iff.2 hik)) x.2 v
+    · rw [AddMonoidAlgebra.coeff_smul_apply, smul_assoc, ← smul_comm, hmul]
+      exact Finset.sum_eq_zero fun x _ ↦ hlower _ _ i.succ_pos _ _
+
+end Polynomial
+
 /-- In size one the column determinant is the unique entry. -/
 @[simp] theorem columnDet_fin_one (A : Matrix (Fin 1) (Fin 1) R) : A.columnDet = A 0 0 := by
   simp [columnDet_succ_column_zero]
@@ -188,35 +276,6 @@ theorem exists_isMulCommutative_subring_map_eq {m k : Type*} (A : Matrix m k R)
     Subring.isMulCommutative_closure (by
       rintro _ ⟨⟨r₁, c₁⟩, rfl⟩ _ ⟨⟨r₂, c₂⟩, rfl⟩ _; exact hcomm r₁ c₁ r₂ c₂),
     of fun r c ↦ ⟨A r c, Subring.subset_closure ⟨(r, c), rfl⟩⟩, by ext r c; simp⟩
-
-/-- The column determinant of a matrix with pairwise-commuting entries vanishes when two distinct
-columns agree. -/
-theorem columnDet_eq_zero_of_column_eq (A : Matrix (Fin n) (Fin n) R)
-    (hcomm : ∀ i j k l, Commute (A i j) (A k l)) {i j : Fin n} (hij : i ≠ j)
-    (h : ∀ r, A r i = A r j) : A.columnDet = 0 := by
-  open scoped IsMulCommutative in
-  obtain ⟨S, _, B, rfl⟩ := exists_isMulCommutative_subring_map_eq A hcomm
-  rw [← RingHom.map_columnDet, columnDet_eq_det,
-    det_zero_of_column_eq hij (fun r ↦ Subtype.ext (h r)), map_zero]
-
-/-- The column determinant of a submatrix with pairwise-commuting entries vanishes whenever its
-column index map is not injective. -/
-theorem columnDet_submatrix_eq_zero_of_not_injective {m k : Type*} (A : Matrix m k R)
-    (hcomm : ∀ i j i' j', Commute (A i j) (A i' j')) (a : Fin n → m) {s : Fin n → k}
-    (hs : ¬ Function.Injective s) : (A.submatrix a s).columnDet = 0 := by
-  obtain ⟨j₁, j₂, hjeq, hne⟩ := Function.not_injective_iff.mp hs
-  exact columnDet_eq_zero_of_column_eq (A.submatrix a s)
-    (fun _ _ _ _ ↦ hcomm _ _ _ _) hne (fun r ↦ by simp [hjeq])
-
-/-- Permuting the columns of a matrix with pairwise-commuting entries multiplies its column
-determinant by the sign of the permutation. -/
-theorem columnDet_permute' (A : Matrix (Fin n) (Fin n) R)
-    (hcomm : ∀ i j k l, Commute (A i j) (A k l)) (e : Perm (Fin n)) :
-    (A.submatrix id e).columnDet = sign e • A.columnDet := by
-  open scoped IsMulCommutative in
-  obtain ⟨S, _, B, rfl⟩ := exists_isMulCommutative_subring_map_eq A hcomm
-  rw [Matrix.submatrix_map, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
-    columnDet_eq_det, det_permute', map_mul, map_intCast, Units.smul_def, zsmul_eq_mul]
 
 /-- Transposing a matrix with pairwise-commuting entries leaves its column determinant
 unchanged. -/

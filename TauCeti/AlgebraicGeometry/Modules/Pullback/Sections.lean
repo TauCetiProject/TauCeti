@@ -18,6 +18,8 @@ These maps commute with coefficient maps (also through a commutative square of m
 `Scheme.Hom.app_comp_pullbackSections_comp`), restriction, the identity and composition of scheme
 morphisms, and they carry a relation `r • t = s|_V` to the same relation between pullbacks
 (`Scheme.Hom.pullbackSections_smul_eq_map`, `Scheme.Hom.pullbackSections_smul_map_eq_map`).
+Transporting a section along an isomorphism of modules does not change whether its pullback
+vanishes (`Scheme.Hom.pullbackSections_hom_app_eq_zero_iff`).
 `Scheme.Hom.pullbackSectionsLE` also restricts the pullback to any smaller open in the source.
 The composition equation identifies direct and iterated pullback through the canonical
 pullback-composition isomorphism, so sections can be compared across successive morphisms.
@@ -487,6 +489,13 @@ theorem surjective_pullbackSections_iff_of_iso {N : X.Modules} (e : M ≅ N) :
   rw [← Function.Surjective.of_comp_iff' (ConcreteCategory.bijective_of_isIso
     (((pullback g).map e.hom).app (g ⁻¹ᵁ U))), ← h, Function.Surjective.of_comp_iff _
       (ConcreteCategory.bijective_of_isIso (e.hom.app U)).2]
+
+/-- For an isomorphism `e : M ≅ N`, the pullback along `g` of the image under `e` of a section `s`
+of `M` vanishes exactly when the pullback of `s` does. -/
+theorem pullbackSections_hom_app_eq_zero_iff {N : X.Modules} (e : M ≅ N) (s : Γ(M, U)) :
+    pullbackSections g N U (e.hom.app U s) = 0 ↔ pullbackSections g M U s = 0 := by
+  rw [← pullbackSections_naturality]
+  exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).1
 
 /-- Pullback to a smaller open is injective if pullback to the full inverse image is injective
 and restriction to that smaller open is an isomorphism. -/
