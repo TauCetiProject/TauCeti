@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Lagrangian.CoisotropicModel.Equivariant
 public import TauCeti.Geometry.Symplectic.LinearReduction
 public import TauCeti.Geometry.Symplectic.Prod.Basic
+import TauCeti.RepresentationTheory.InvariantForm.Radical
 import TauCeti.RepresentationTheory.Semisimple
 
 /-!
@@ -140,10 +141,7 @@ theorem exists_equivariant_isSymplectomorphism_coisotropicModel_prod_reduction
     (((ω.orthogonal (LinearMap.range ι)).subtype ∘ₗ s).intertwiningMap_of_isIntertwiningMap πV ρ
       hsπ).isSemisimpleRepresentation_of_injective
       ((Submodule.injective_subtype _).comp (Function.LeftInverse.injective hs))
-  have : hσ.kerRepresentation.IsSemisimpleRepresentation :=
-    ((ι ∘ₗ (LinearMap.ker B).subtype).intertwiningMap_of_isIntertwiningMap hσ.kerRepresentation ρ
-      fun g k ↦ by simp [hισ]).isSemisimpleRepresentation_of_injective
-      fun _ _ h ↦ Subtype.ext (hι h)
+  have := hσ.isSemisimpleRepresentation_kerRepresentation
   obtain ⟨e, he, heJ, heρ⟩ := exists_equivariant_isSymplectomorphism_extend_of_isCoisotropic
     (isInvariantForm_model hB hP hρ hσ hισ hPσ hπV) hρ (ι₁ := J) (ι₂ := F) (σ := σ.prod πV)
     (fun _ _ h ↦ Prod.ext_iff.2 (by simpa [J] using h))

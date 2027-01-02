@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.RowCompact.PrModule
 public import TauCeti.Analysis.Normed.Operator.RowCompact.RestrictedRadius
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.WeightedSubst
+import Mathlib.Topology.WithTopology
+import TauCeti.Analysis.SpecificLimits.MonomialWeight
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 
 /-!
 # Row compactness of weighted substitution operators
@@ -21,6 +25,12 @@ continuous; transported back along the coefficient isometries, so is the weighte
 between unit-radius restricted series
 (`TauCeti.MvPowerSeries.isCompletelyContinuous_restrictedWeightedSubstCLM`). Without the larger
 radius this fails: the identity is a weighted substitution.
+
+Over ultrametric Tate scalars, it suffices that the coefficients of each
+substituted series at `t` have norm at most `∏ⱼ sⱼ ^ tⱼ` for rates `0 ≤ sⱼ < 1`.
+The weight can be any series restricted at unit radius. The resulting
+operator is compact in the sense of modules with property (Pr)
+(`TauCeti.MvPowerSeries.isPrCompact_restrictedWeightedSubstCLM_of_norm_coeff_le`).
 
 ## Main results
 
@@ -121,5 +131,48 @@ theorem isCompletelyContinuous_restrictedWeightedSubstCLM [Finite τ] (hc : ∀ 
   simp [weightedSubstCLM_apply]
 
 end RowCompact
+
+section CoefficientBounds
+
+variable [Finite τ]
+  (h : Fin k → IsRestricted.subring (R := R) fun _ : τ ↦ (1 : ℝ)) (hh : ∀ i, ‖h i‖ ≤ 1)
+  {s : τ → ℝ}
+
+/-- Substitution by series with geometric coefficient bounds is row compact on coefficient
+families. The constant terms may have norm one, and a rate of zero is allowed. -/
+theorem isRowCompact_weightedSubstCLM_one_of_norm_coeff_le [NormOneClass R]
+    [DecidableEq (WithDiscreteTopology (Fin k →₀ ℕ))]
+    (hs : ∀ j, s j ∈ Set.Ico 0 1)
+    (hb : ∀ i t, ‖coeff t (h i : MvPowerSeries τ R)‖ ≤ t.prod (s · ^ ·)) :
+    (weightedSubstCLM 1 h hh).IsRowCompact := by
+  have ht := Finsupp.tendsto_prod_pow_cofinite_nhds_zero
+    (fun j ↦ (hs j).1) (fun j ↦ (hs j).2)
+  refine ContinuousLinearMap.isRowCompact_of_norm_matrixCoeff_le
+    (ht.comp (WithTopology.ofTopology_injective (t := ⊥)).tendsto_cofinite) ?_
+  rintro ⟨e⟩ ⟨t⟩
+  rw [matrixCoeff_weightedSubstCLM, Subring.coe_one, one_mul]
+  exact norm_coeff_prod_le_prod_pow (fun j ↦ (hs j).1) Finset.univ
+    (fun i _ ↦ norm_coeff_pow_le_prod_pow (hb i) (t i)) e
+
+/-- Over ultrametric Tate scalars, a geometric coefficient bound on the substituted series
+alone gives row compactness on the restricted series modules. Multiplication by any restricted
+weight preserves compactness, even if the weight does not extend to a larger polydisc. -/
+theorem isPrCompact_restrictedWeightedSubstCLM_of_norm_coeff_le [TauCeti.NormedRing.IsTate R]
+    (g : IsRestricted.subring (R := R) fun _ : τ ↦ (1 : ℝ))
+    (hs : ∀ j, s j ∈ Set.Ico 0 1)
+    (hb : ∀ i t, ‖coeff t (h i : MvPowerSeries τ R)‖ ≤ t.prod (s · ^ ·)) :
+    (restrictedWeightedSubstCLM g h hh).IsPrCompact := by
+  classical
+  let e := (restrictedCoeffLinearIsometryEquiv (σ := Fin k) (R := R)).toContinuousLinearEquiv
+  let d := (restrictedCoeffLinearIsometryEquiv (σ := τ) (R := R)).toContinuousLinearEquiv
+  have hu := ContinuousLinearMap.isPrCompact_iff_isRowCompact.mpr
+    (isRowCompact_weightedSubstCLM_one_of_norm_coeff_le h hh hs hb)
+  have hv := (hu.comp_clm e.toContinuousLinearMap (hu.hasPr_source.of_equiv e)).clm_comp
+    (g • d.symm.toContinuousLinearMap) (hu.hasPr_target.of_equiv d)
+  convert hv using 1
+  ext1 f
+  simp [weightedSubstCLM_apply, e, d]
+
+end CoefficientBounds
 
 end TauCeti.MvPowerSeries

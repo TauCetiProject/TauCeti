@@ -13,6 +13,7 @@ public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
 # Conjugation of closed subgroup schemes
@@ -40,7 +41,9 @@ ambient group.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.conjugate`: the Hopf ideal of the conjugated closed subgroup.
-* `TauCeti.HopfIdeal.instMulAction`: rational points act on Hopf ideals by conjugation.
+* `TauCeti.HopfIdeal.instMulAction`: rational points act on Hopf ideals by conjugation;
+  `TauCeti.HopfIdeal.mem_stabilizer_iff_conjugate_eq_self` describes the stabilizers, and
+  `TauCeti.HopfIdeal.mem_orbit_iff_exists_conjugate_eq` the orbits.
 * `TauCeti.HopfIdeal.IsNormal.le_conjugate`: rational points normalize a normal closed subgroup.
 * `TauCeti.HopfIdeal.quotientConjugationEquiv`: the coordinate isomorphism between
   conjugate closed subgroups, with formulas in both directions.
@@ -60,6 +63,10 @@ ambient group.
   the same interpretation, read in the opposite direction for a bundled algebra.
 * `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_conjugate`: the points of a conjugate subgroup are
   the conjugate of its points.
+* `TauCeti.HopfIdeal.exists_conjugate_comapOfSurjective_inv_eq_iff`: closed subgroups are
+  conjugate exactly when their inverse images under an isomorphism are.
+* `TauCeti.HopfIdeal.exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq`: two closed
+  subgroups have inverse images conjugate to the same subgroup exactly when they are conjugate.
 * `TauCeti.HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup`: a subgroup's own
   rational points fix its defining ideal, without reducedness assumptions.
 * `TauCeti.HopfIdeal.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self`: fixing
@@ -286,6 +293,18 @@ theorem smul_eq_conjugate (g : WithConv (H →ₐ[R] R)) (I : HopfIdeal R H) :
     g • I = I.conjugate g :=
   rfl
 
+/-- The orbit of a Hopf ideal under the rational points is its conjugacy class. -/
+theorem mem_orbit_iff_exists_conjugate_eq {I J : HopfIdeal R H} :
+    J ∈ MulAction.orbit (WithConv (H →ₐ[R] R)) I ↔
+      ∃ g : WithConv (H →ₐ[R] R), I.conjugate g = J := by
+  simp only [MulAction.mem_orbit_iff, smul_eq_conjugate]
+
+/-- A rational point lies in the stabilizer of a Hopf ideal exactly when conjugation by it fixes the
+ideal, that is, when it normalizes the closed subgroup. -/
+theorem mem_stabilizer_iff_conjugate_eq_self {g : WithConv (H →ₐ[R] R)} {I : HopfIdeal R H} :
+    g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I ↔ I.conjugate g = I := by
+  rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate]
+
 /-- Every rational point normalizes a normal closed subgroup: conjugation by it maps the defining
 ideal into itself. -/
 theorem IsNormal.le_conjugate {I : HopfIdeal R H} (hI : I.IsNormal)
@@ -376,6 +395,17 @@ theorem quotientConjugationEquiv_mk (I J : HopfIdeal R H)
       ((conjugate_eq_comapOfSurjective I g).symm.trans hJ.symm))
   simpa [_root_.CommHopfAlgCat.comp_apply, CommHopfAlgCat.mkQuotient_apply,
     ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] using h
+
+/-- The coordinate isomorphism of conjugation and point conjugation on the ambient coordinate ring
+form a commutative square with the quotient maps: conjugation commutes with the embeddings of a
+closed subgroup and its conjugate into the ambient group. -/
+theorem quotientConjugationEquiv_toBialgHom_comp_mkBialgHom (I J : HopfIdeal R H)
+    (g : WithConv (H →ₐ[R] R)) (hJ : J = I.conjugate g) :
+    (I.quotientConjugationEquiv J g hJ).toBialgHom.comp (Bialgebra.Quotient.mkBialgHom J.toIdeal) =
+      (Bialgebra.Quotient.mkBialgHom I.toIdeal).comp
+        (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom := by
+  ext x
+  simp [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
 
 /-- The inverse coordinate isomorphism pulls back by the inverse conjugation automorphism. -/
 @[simp]
@@ -581,6 +611,41 @@ end CommHopfAlgCat
 
 namespace HopfIdeal
 
+section Iso
+
+open CategoryTheory
+
+variable {R : Type*} [CommRing R] {H K : _root_.CommHopfAlgCat R}
+
+/-- Under an isomorphism of affine groups, two closed subgroups are conjugate by a rational point
+exactly when their inverse images are. -/
+theorem exists_conjugate_comapOfSurjective_inv_eq_iff (I J : HopfIdeal R H) (e : H ≅ K) :
+    (∃ g : WithConv (K →ₐ[R] R),
+      (I.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
+        J.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2) ↔
+      ∃ g : WithConv (H →ₐ[R] R), I.conjugate g = J := by
+  refine ⟨fun h ↦ ?_, exists_conjugate_eq_comapOfSurjective I J _ _⟩
+  simpa only [CommHopfAlgCat.comapOfSurjective_inv_hom] using
+    exists_conjugate_eq_comapOfSurjective _ _
+      e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 h
+
+/-- Let `φ : G ≃ G'` be an isomorphism of affine groups, let `P` and `P'` be closed subgroups of
+`G'`, and let `Q` be a closed subgroup of `G` conjugate to `φ⁻¹(P')`. Then `Q` is conjugate to
+`φ⁻¹(P)` exactly when `P'` is conjugate to `P`. -/
+theorem exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq (P : HopfIdeal R H)
+    (e : H ≅ K) {P' : HopfIdeal R H} {Q : HopfIdeal R K} {x : WithConv (K →ₐ[R] R)}
+    (hx : (P'.comapOfSurjective e.inv.hom
+      (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate x = Q) :
+    (∃ g : WithConv (K →ₐ[R] R),
+      (P.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate g =
+        Q) ↔
+      ∃ g : WithConv (H →ₐ[R] R), P.conjugate g = P' := by
+  rw [← exists_conjugate_comapOfSurjective_inv_eq_iff P P' e, ← hx,
+    ← mem_orbit_iff_exists_conjugate_eq, ← mem_orbit_iff_exists_conjugate_eq,
+    ← smul_eq_conjugate, MulAction.smul_mem_orbit_iff]
+
+end Iso
+
 variable {R : Type u} [CommRing R]
 variable {H : Type v} [CommRing H] [HopfAlgebra R H]
 
@@ -651,7 +716,7 @@ theorem stabilizer_eq_quotientPointsSubgroup_of_normalizer_eq
     MulAction.stabilizer (WithConv (K →ₐ[R] R)) I =
       CommHopfAlgCat.quotientPointsSubgroup K I (CommAlgCat.of R R) := by
   ext g
-  rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_eq_self_iff_of_normalizer_eq hN]
+  rw [mem_stabilizer_iff_conjugate_eq_self, conjugate_eq_self_iff_of_normalizer_eq hN]
 
 end Normalizer
 

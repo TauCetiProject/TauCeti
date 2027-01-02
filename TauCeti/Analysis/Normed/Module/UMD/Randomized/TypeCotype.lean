@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 public import TauCeti.Probability.Martingale.TypeCotype.OnCover
+import TauCeti.Analysis.Normed.Module.RademacherSum.DualCotype
 import TauCeti.Probability.Distributions.Rademacher.Moment
 
 /-!
@@ -25,6 +26,9 @@ zero-start restriction. For the second-moment predicates `TauCeti.HasType` and
 `TauCeti.HasCotype`, monotonicity of Rademacher moments preserves the same product
 constant for outer moments `1 ≤ r ≤ 2` in the type case and `2 ≤ r` in the
 cotype case, independently of the positive inner exponent.
+
+A type estimate on the continuous dual at the conjugate moment also suffices for
+the cotype conclusion, with the same product constant, over either scalar field.
 
 The randomized input is the bound on finite probability filtrations with arbitrary
 atom masses; no identification with a one-sided dyadic constant is used.
@@ -100,6 +104,19 @@ theorem RandomBound.martingaleCotypeBound_of_norm_toLp_le_mul_rademacherMoment
         (.ofReal r) μ := hR
     _ ≤ T * (A * eLpNorm (f n) (.ofReal r) μ) := mul_le_mul' le_rfl ht
     _ = _ := by simp [mul_assoc]
+
+/-- An upper randomized bound at `s` and a type bound on the dual at the conjugate
+moment `r` give martingale cotype `q` with outer moment `s` and constant `T * A`.
+The dual type exponent `p` is conjugate to `q`. Both randomizations use real signs. -/
+theorem RandomBound.martingaleCotypeBound_of_dual_type {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] {p q : ℝ} (hA : RandomBound E true (.ofReal s) A)
+    (hpq : p.HolderConjugate q) (hrs : r.HolderConjugate s)
+    (hT : ∀ (n : ℕ) (f : Fin n → StrongDual 𝕜 E),
+      rademacherMoment r f ≤ T * ‖WithLp.toLp (.ofReal p) f‖) :
+    MartingaleCotypeBound E q s (T * A) := by
+  have := hpq.ennrealOfReal
+  exact hA.martingaleCotypeBound_of_norm_toLp_le_mul_rademacherMoment hpq.symm.pos hrs.symm.lt.le
+    fun n ↦ norm_toLp_le_mul_rademacherMoment_of_dual hrs T.coe_nonneg (hT n)
 
 /-- Rademacher type `s > 0` gives martingale type `s` at any outer moment `1 ≤ r ≤ 2`
 under the lower randomized bound at `r`, with no moment-comparison loss in the product constant. -/

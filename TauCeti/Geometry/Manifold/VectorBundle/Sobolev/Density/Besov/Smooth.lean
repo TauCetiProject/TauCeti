@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov.DyadicPartition
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.LittleBesov
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
@@ -149,6 +149,16 @@ theorem besovInclusion_besovOfContMDiffSection {s' : ℝ} {q' : ℝ≥0∞} [Fac
     (hs : s' ≤ s) (hq : q ≤ q') (u : Cₛ^∞⟮I; G, W⟯) :
     A.besovInclusion φ p hs hq (A.besovOfContMDiffSection φ s p q u) =
       A.besovOfContMDiffSection φ s' p q' u :=
+  A.besovToDistribution_injective φ (by simp)
+
+variable {s p} in
+/-- The Bernstein embedding `B^s_{p,q} ⊆ B^{s - n (1/p - 1/r)}_{r,q}` commutes with the
+smooth-section inclusions. -/
+@[simp]
+theorem besovInclusionOfExponentLE_besovOfContMDiffSection {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r)
+    (u : Cₛ^∞⟮I; G, W⟯) :
+    A.besovInclusionOfExponentLE φ q hpr (A.besovOfContMDiffSection φ s p q u) =
+      A.besovOfContMDiffSection φ _ r q u :=
   A.besovToDistribution_injective φ (by simp)
 
 /-- The identification of the Besov spaces of two partitions sends a smooth section of one to the

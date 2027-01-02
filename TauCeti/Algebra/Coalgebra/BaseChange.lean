@@ -16,7 +16,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 This file records formulas for the coalgebra structure on a scalar extension `A ⊗[R] H`.
 Cocommutativity can be checked after faithfully flat extension of scalars, without requiring
-an algebra structure on the coalgebra.
+an algebra structure on the coalgebra. For a flat coalgebra an injective extension of scalars is
+enough, for instance from a domain to its fraction field.
 
 ## Main declarations
 
@@ -37,10 +38,17 @@ an algebra structure on the coalgebra.
   with cancellation of scalar extension.
 * `TensorProduct.counit_eq_dualDistrib`, `TensorProduct.counit_baseChange_eq_dualBaseChange`:
   counits of tensor products and scalar extensions via `dualDistrib` and `Module.Dual.baseChange`.
+* `Coalgebra.TensorProduct.cancelBaseChange`: the cancellation `M ⊗[A] (A ⊗[R] C) ≃ M ⊗[R] C` is an
+  equivalence of coalgebras. For `M = B` it says that scalar extension of coalgebras composes in
+  stages along a tower `R → A → B`.
 * `LinearMap.counit_rTensor`: the counit of `B ⊗[R] H` on the image of `x ∈ A ⊗[R] H` under
   `f ⊗ id`, for an `R`-linear map `f : A → B`, is `f` of the counit of `x`.
+* `TauCeti.Coalgebra.IsCocomm.of_baseChange_of_injective`: cocommutativity of `H` descends along
+  `k → K` when `H ⊗ H → K ⊗ (H ⊗ H)` is injective.
 * `TauCeti.Coalgebra.IsCocomm.of_baseChange`: cocommutativity descends along a faithfully flat
   commutative algebra.
+* `TauCeti.Coalgebra.IsCocomm.of_baseChange_of_flat`: cocommutativity of a flat coalgebra descends
+  along an injective map of rings.
 -/
 
 public section
@@ -174,6 +182,65 @@ theorem counit_baseChange_eq_dualBaseChange {R S B : Type*} [CommSemiring R] [Co
 
 end TensorProduct
 
+namespace Coalgebra.TensorProduct
+
+variable (R A B M C : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring B]
+  [Algebra R B] [Algebra A B] [AddCommMonoid M] [Module R M] [Module A M] [Module B M]
+  [IsScalarTower R A M] [IsScalarTower R B M] [IsScalarTower A B M] [Coalgebra B M]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C]
+
+/-- **Cancellation of scalar extension is an equivalence of coalgebras**, for a coalgebra `M` over
+`B` and a coalgebra `C` over `R`. In particular, for a tower `R → A → B`, extending the scalars of
+`C` to `A` and then to `B` is extending them to `B` in one step. The underlying linear equivalence
+is `TensorProduct.AlgebraTensorModule.cancelBaseChange`. -/
+protected noncomputable def cancelBaseChange : M ⊗[A] (A ⊗[R] C) ≃ₗc[B] M ⊗[R] C :=
+  { _root_.TensorProduct.AlgebraTensorModule.cancelBaseChange R A B M C with
+    counit_comp := _root_.TensorProduct.AlgebraTensorModule.ext fun m x ↦ by
+      induction x with
+      | add x y hx hy => simp only [_root_.TensorProduct.tmul_add, map_add, hx, hy]
+      | tmul a c =>
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          _root_.TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul,
+          _root_.TensorProduct.counit_tmul, CommSemiring.counit_apply,
+          ← LinearMap.map_smul_of_tower, smul_assoc]
+    map_comp_comul := _root_.TensorProduct.AlgebraTensorModule.curry_injective <|
+      LinearMap.ext fun m ↦ (LinearMap.liftBaseChangeEquiv A).symm.injective <|
+        LinearMap.ext fun c ↦ by
+      simp only [LinearMap.liftBaseChangeEquiv_symm_apply,
+        _root_.TensorProduct.AlgebraTensorModule.curry_apply, _root_.TensorProduct.curry_apply,
+        LinearMap.coe_restrictScalars, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        _root_.TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul,
+        _root_.TensorProduct.comul_tmul, CommSemiring.comul_apply]
+      induction comul (R := B) m with
+      | add x y hx hy => simp only [_root_.TensorProduct.add_tmul, map_add, hx, hy]
+      | tmul m₁ m₂ =>
+        induction comul (R := R) c with
+        | add x y hx hy => simp only [_root_.TensorProduct.tmul_add, map_add, hx, hy]
+        | tmul c₁ c₂ => simp }
+
+/-- The linear equivalence underlying `Coalgebra.TensorProduct.cancelBaseChange`. -/
+@[simp]
+theorem cancelBaseChange_toLinearEquiv :
+    (Coalgebra.TensorProduct.cancelBaseChange R A B M C).toLinearEquiv =
+      _root_.TensorProduct.AlgebraTensorModule.cancelBaseChange R A B M C :=
+  (rfl)
+
+variable {R M C}
+
+/-- On a nested pure tensor, cancellation moves the intermediate scalar to the left factor. -/
+@[simp]
+theorem cancelBaseChange_tmul (m : M) (a : A) (c : C) :
+    Coalgebra.TensorProduct.cancelBaseChange R A B M C (m ⊗ₜ (a ⊗ₜ c)) = (a • m) ⊗ₜ c :=
+  _root_.TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul R A B m c a
+
+/-- The inverse of the cancellation inserts the unit of the intermediate ring. -/
+@[simp]
+theorem cancelBaseChange_symm_tmul (m : M) (c : C) :
+    (Coalgebra.TensorProduct.cancelBaseChange R A B M C).symm (m ⊗ₜ c) = m ⊗ₜ (1 ⊗ₜ c) :=
+  _root_.TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul R A B m c
+
+end Coalgebra.TensorProduct
+
 namespace LinearMap
 
 variable {R A B H : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring B]
@@ -194,27 +261,28 @@ namespace TauCeti.Coalgebra.IsCocomm
 universe u v w
 
 variable {k : Type u} {K : Type v} {H : Type w} [CommRing k] [CommRing K] [Algebra k K]
-  [Module.FaithfullyFlat k K] [AddCommGroup H] [Module k H] [_root_.Coalgebra k H]
+  [AddCommGroup H] [Module k H] [_root_.Coalgebra k H]
+
+/-- Cocommutativity descends along `k → K` as soon as `H ⊗ H → K ⊗ (H ⊗ H)` is injective. -/
+theorem of_baseChange_of_injective
+    (hinj : Function.Injective (TensorProduct.mk k K (H ⊗[k] H) 1))
+    (h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)) : _root_.Coalgebra.IsCocomm k H := by
+  refine ⟨LinearMap.ext fun x ↦ hinj ?_⟩
+  apply (TensorProduct.AlgebraTensorModule.distribBaseChange k K H H).injective
+  rw [TensorProduct.mk_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, ← TensorProduct.AlgebraTensorModule.comm_distribBaseChange,
+    ← TauCeti.Coalgebra.baseChange_comul_tmul, _root_.Coalgebra.comm_comul]
 
 /-- Cocommutativity descends along a faithfully flat commutative algebra. -/
-theorem of_baseChange [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
-    _root_.Coalgebra.IsCocomm k H := by
-  constructor
-  ext x
-  apply Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) (H ⊗[k] H)
-  let e := TensorProduct.AlgebraTensorModule.distribBaseChange k K H H
-  apply e.injective
-  have he_comul :
-      e (1 ⊗ₜ[k] Coalgebra.comul (R := k) x) =
-        Coalgebra.comul (R := K) (1 ⊗ₜ[k] x) :=
-    (TauCeti.Coalgebra.baseChange_comul_tmul K 1 x).symm
-  have he_comm :
-      e (1 ⊗ₜ[k] TensorProduct.comm k H H (Coalgebra.comul (R := k) x)) =
-        TensorProduct.comm K (K ⊗[k] H) (K ⊗[k] H)
-          (e (1 ⊗ₜ[k] Coalgebra.comul (R := k) x)) :=
-    (TensorProduct.AlgebraTensorModule.comm_distribBaseChange 1 _).symm
-  simpa only [TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he_comul,
-    Coalgebra.comm_comul]
-    using he_comm
+theorem of_baseChange [Module.FaithfullyFlat k K] [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
+    _root_.Coalgebra.IsCocomm k H :=
+  of_baseChange_of_injective
+    (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) _) h
+
+/-- A flat coalgebra is cocommutative if it is so after extension of scalars along an injective map
+of rings. -/
+theorem of_baseChange_of_flat [FaithfulSMul k K] [Module.Flat k H]
+    [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] : _root_.Coalgebra.IsCocomm k H :=
+  of_baseChange_of_injective (Module.Flat.tensorProduct_mk_injective (R := k) (S := K) _) h
 
 end TauCeti.Coalgebra.IsCocomm

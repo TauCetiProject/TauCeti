@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.Algebra.CharP.LinearMaps
@@ -514,6 +515,23 @@ theorem pPow_X_smul_derivative' [ExpChar R p] :
   rw [pPow_apply, Function.iterate_fixed hX, hX]
 
 end Polynomial
+
+section MvPolynomial
+
+variable {R σ : Type*} [CommSemiring R] (p : ℕ)
+
+/-- In characteristic `p`, the `p`-th power of the partial derivative `∂/∂x_i` on
+`MvPolynomial σ R` vanishes. -/
+@[simp]
+theorem pPow_pderiv [Fact p.Prime] [CharP R p] (i : σ) :
+    (MvPolynomial.pderiv i : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)).pPow p = 0 := by
+  classical
+  refine MvPolynomial.derivation_ext fun j ↦ ?_
+  rw [zero_apply]
+  exact pPow_apply_eq_zero_of_apply_apply_eq_zero p (Fact.out : p.Prime).ne_one _
+    (by simp [MvPolynomial.pderiv_X, Pi.single_apply, apply_ite])
+
+end MvPolynomial
 
 section Compatible
 

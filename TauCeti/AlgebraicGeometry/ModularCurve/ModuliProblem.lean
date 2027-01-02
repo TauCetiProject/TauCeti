@@ -94,6 +94,8 @@ on an elliptic curve over an algebraically closed field are related by an elemen
   property stable under base change and composition.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_of_representableBy`: a representable moduli
   problem is rigid.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.homEquiv_symm_base_eq_iff`: morphisms to the base of a
+  representing object classify level structures up to isomorphism.
 
 ## References
 
@@ -347,6 +349,17 @@ theorem hasProperty_iff_of_iso (D : P.RelRepData) (D' : Q.RelRepData) (e : P ≅
     D.HasProperty W ↔ D'.HasProperty W :=
   (D.ofIso e).hasProperty_congr D' W
 
+variable {D} in
+/-- Let `W` be a property of morphisms of schemes stable under composition. If `𝒫` has `W` over
+`Ell/B`, and `U` is an elliptic curve over a `B`-scheme whose structure morphism has `W`, then the
+representing scheme `𝒫_U`, regarded as the base of an elliptic curve, has `W` over `B`. If `U`
+represents `𝒬`, this is the simultaneous moduli scheme `𝕄(𝒫, 𝒬)`. -/
+theorem HasProperty.baseChangeFunctor_obj_rep_structureMap {W : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderComposition] (h : D.HasProperty W) (U : EllObj B) (hU : W U.structureMap) :
+    W (U.baseChangeFunctor.obj (D.rep U)).structureMap := by
+  rw [EllObj.baseChangeFunctor_obj_structureMap]
+  exact W.comp_mem _ _ (h U) hU
+
 /-- If the base change of `X = (E/S)` to a scheme `T` over `S` carries a `𝒫`-structure, the image of
 `T` in `S` is contained in the image of the representing scheme `𝒫_{E/S}`. -/
 theorem mem_range_rep_hom {X : EllObj B} {T : Over X.base}
@@ -573,6 +586,27 @@ theorem isRigid_of_representableBy {U : EllObj B} (R : P.RepresentableBy U) : P.
   refine EllObj.hom_ext_of_comp (R.homEquiv.symm α) ?_ (hσ.trans (EllObj.id_base X).symm)
   rw [R.comp_homEquiv_symm, Category.id_comp]
   exact congrArg R.homEquiv.symm hα
+
+/-- **Morphisms to a fine moduli scheme classify level structures up to isomorphism.** Let the
+object `U` of `Ell/B` represent `𝒫`. Two elliptic curves with level structure over a `B`-scheme `T`
+define the same morphism from `T` to the base of `U` if and only if they are isomorphic over
+`T`. -/
+theorem homEquiv_symm_base_eq_iff {U : EllObj B} (R : P.RepresentableBy U) {T : Scheme.{u}}
+    (s : T ⟶ B) (E E' : EllipticCurveGeom T) (α : P.obj (op ⟨_, s, E⟩))
+    (α' : P.obj (op ⟨_, s, E'⟩)) :
+    (R.homEquiv.symm α).base = (R.homEquiv.symm α').base ↔
+      ∃ σ : (⟨_, s, E⟩ : EllObj B) ≅ ⟨_, s, E'⟩, σ.hom.base = 𝟙 _ ∧ P.map σ.hom.op α' = α := by
+  constructor
+  · intro h
+    let σ := EllObj.Hom.lift (R.homEquiv.symm α') (R.homEquiv.symm α) (𝟙 _)
+      ((Category.id_comp _).trans h.symm)
+    have hσ : σ.base = 𝟙 T := EllObj.Hom.lift_base _ _ _ _
+    have : IsIso σ := (EllObj.isIso_iff_isIso_base _ σ).mpr (hσ ▸ inferInstance)
+    refine ⟨asIso σ, hσ, R.homEquiv.symm.injective ?_⟩
+    rw [asIso_hom, ← R.comp_homEquiv_symm]
+    exact EllObj.Hom.lift_comp _ _ _ _
+  · rintro ⟨σ, hσ, rfl⟩
+    rw [← R.comp_homEquiv_symm, EllObj.comp_base, hσ, Category.id_comp]
 
 end ModuliProblem
 

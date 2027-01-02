@@ -29,6 +29,9 @@ Over any star ring, if `A` and `A * S` are Hermitian, then `S` is self-adjoint f
 Over any type with a star, if the two principal submatrices of a matrix avoiding distinct indices
 `u ≠ v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
 `(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`).
+
+When `2` is invertible in a star semiring `K`, the symmetrized product `⅟2 • (A * B + B * A)` of two
+Hermitian matrices is Hermitian (`Matrix.IsHermitian.invOf_two_smul_mul_add_mul`).
 -/
 
 public section
@@ -117,5 +120,18 @@ theorem star_apply_eq_of_isHermitian_submatrix_ne {ι R : Type*} [Star R] {M : M
     · exact absurd Sym2.eq_swap hij
     exact hv.apply ⟨j, huv⟩ ⟨i, hiv⟩
   exact hu.apply ⟨j, hju⟩ ⟨i, hiu⟩
+
+/-- The symmetrized product `⅟2 • (A * B + B * A)` of two Hermitian matrices is Hermitian. -/
+theorem IsHermitian.invOf_two_smul_mul_add_mul {n K : Type*} [Fintype n] [Semiring K] [StarRing K]
+    [Invertible (2 : K)] {A B : Matrix n n K} (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    (⅟(2 : K) • (A * B + B * A)).IsHermitian := by
+  have hS : (A * B + B * A).IsHermitian := by
+    rw [IsHermitian, conjTranspose_add, conjTranspose_mul, conjTranspose_mul, hA.eq, hB.eq,
+      add_comm]
+  have h2 : star ⅟(2 : K) = ⅟(2 : K) :=
+    ((IsSelfAdjoint.invOf_iff (2 : K)).2 (IsSelfAdjoint.ofNat 2)).star_eq
+  refine IsHermitian.ext fun i j ↦ ?_
+  rw [Matrix.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul, star_mul, hS.apply i j, h2]
+  exact (Commute.ofNat_left 2 _).invOf_left.eq.symm
 
 end Matrix

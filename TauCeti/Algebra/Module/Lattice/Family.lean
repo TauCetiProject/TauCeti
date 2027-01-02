@@ -27,7 +27,11 @@ public section
 
 namespace Submodule
 
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+variable {R : Type*} [CommRing R]
+
+section
+
+variable {V : Type*} [AddCommMonoid V] [Module R V]
 
 variable [Ring.DimensionLEOne R] [IsNoetherianRing R]
 
@@ -54,27 +58,21 @@ theorem mem_saturation_iInf_saturation_primeCompl (B : MaximalSpectrum R → Sub
     (hB : (Set.range B).Finite) (x : V) (hx : ∀ p, (B p).colon {x} ≠ ⊥)
     (p : MaximalSpectrum R) (hp : x ∈ saturation p.asIdeal.primeCompl (B p)) :
     x ∈ saturation p.asIdeal.primeCompl (⨅ q, saturation q.asIdeal.primeCompl (B q)) := by
-  classical
-  have hf := finite_setOfPred_notMem_saturation_primeCompl B hB x hx
-  let t := hf.toFinset
-  have he (q : t) : ∃ a ∈ p.asIdeal.primeCompl,
-      a • x ∈ saturation q.val.asIdeal.primeCompl (B q) := by
-    have hn : x ∉ saturation q.val.asIdeal.primeCompl (B q) :=
-      hf.mem_toFinset.mp q.property
-    have hd : p.asIdeal ≠ q.val.asIdeal := fun e ↦ hn (MaximalSpectrum.ext e ▸ hp)
-    obtain ⟨a, ha, b, hb, hab⟩ := Ideal.exists_mul_mem_of_isPrime_of_ne_of_ne_bot hd (hx q)
-    refine ⟨a, ha, mem_saturation_iff.mpr ⟨b, hb, ?_⟩⟩
-    rw [← mul_smul, mul_comm]
-    exact mem_colon_singleton.mp hab
-  choose a ha he' using he
-  refine mem_saturation_iff.mpr ⟨∏ i, a i, p.asIdeal.primeCompl.prod_mem (fun i _ ↦ ha i), ?_⟩
-  refine (mem_iInf _).mpr fun q ↦ ?_
-  by_cases hq : q ∈ t
-  · let i : t := ⟨q, hq⟩
-    rw [← Finset.mul_prod_erase _ a (Finset.mem_univ i), mul_comm, mul_smul]
-    exact Submodule.smul_mem _ _ (he' i)
-  · exact Submodule.smul_mem _ _ (by_contra fun hn ↦ hq (hf.mem_toFinset.mpr hn))
+  refine (mem_saturation_iInf_iff_of_finite
+    (finite_setOfPred_notMem_saturation_primeCompl B hB x hx)).mpr fun q ↦ ?_
+  by_cases h : p = q
+  · subst q
+    exact mem_saturation_of_mem hp
+  obtain ⟨a, ha, b, hb, hab⟩ := Ideal.exists_mul_mem_of_isPrime_of_ne_of_ne_bot
+    (fun e ↦ h (MaximalSpectrum.ext e)) (hx q)
+  refine mem_saturation_iff.mpr ⟨a, ha, mem_saturation_iff.mpr ⟨b, hb, ?_⟩⟩
+  rw [← mul_smul, mul_comm]
+  exact mem_colon_singleton.mp hab
 
+end
+
+variable {V : Type*} [AddCommGroup V] [Module R V]
+variable [Ring.DimensionLEOne R] [IsNoetherianRing R]
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
   [Module K V] [IsScalarTower R K V]
 

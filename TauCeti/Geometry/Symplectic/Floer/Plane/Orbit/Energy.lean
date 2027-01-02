@@ -33,9 +33,12 @@ This file passes to the limit `R → ∞`.
   the capped actions `A_H(ℓ_R, u ∘ endDisc R)` converge as `R → ∞`, to `ε (∫ E + ∫ R_K(u))`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.tendsto_cappedLoopAction_pssPlanePerturbation`). No
   equation is needed: the discs `D_R` exhaust the plane.
-* **The energy at the asymptotic loop.** If moreover the area density `u^*ω` is integrable over the
-  plane, and the loops `ℓ_{R_i}` converge pointwise to a loop `x` along some `R_i → ∞` with
-  `|H(t, ℓ_{R_i}(t))| ≤ B` for `t ∈ [0, 1]`, then
+* **The energy at the asymptotic loop.** If moreover the loops `ℓ_{R_i}` converge pointwise to a
+  loop `x` along some `R_i → ∞` with `|H(t, ℓ_{R_i}(t))| ≤ B` for `t ∈ [0, 1]`, and the areas of the
+  discs `D_{R_i}` converge to a number `A`, then `∫ E = A + ε ∫₀¹ H(t, x(t)) dt - ∫ R_K(u)`
+  (`integral_floerEnergyDensity_pssPlanePerturbation_of_tendsto` in
+  `TauCeti.SmoothTwoForm.IsNondegenerate`). If the area density `u^*ω` is integrable over the plane,
+  then `A = ∫ u^*ω`, so
   `∫ E = ∫ u^*ω + ε ∫₀¹ H(t, x(t)) dt - ∫ R_K(u)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation`), and
   the capped end actions converge to the capped action `ε ∫ u^*ω + ∫₀¹ H(t, x(t)) dt` of `x`, capped
@@ -125,6 +128,59 @@ theorem tendsto_cappedLoopAction_pssPlanePerturbation (hω : ω.IsNondegenerate)
     hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_cappedLoopAction
       hH hHs hu hR, sub_add_cancel, ← mul_assoc, endSign_mul_endSign, one_mul]
 
+/-- **The energy identity of a PSS plane whose areas over discs converge.** Let `K` be the
+perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a finite-dimensional
+manifold with a nondegenerate two-form `ω`, and let `u` be a `C¹` map whose Floer energy density is
+integrable over the plane. If along a countably generated filter `R i → ∞`, the loops
+`ℓ_{R i}(t) = u(φ(ε R i + i t))` converge pointwise to a loop `x`, with `|H(t, ℓ_{R i}(t))| ≤ B` for
+`t ∈ [0, 1]` eventually, and the integrals of `u^*ω` over the discs `D_{R i} = {‖w‖ ≤ exp (2π R i)}`
+converge to `A`, then
+
+`∫ E = A + ε ∫₀¹ H(t, x(t)) dt - ∫ R_K(u)`
+
+over the plane. Here `ε` is the sign of the end of the plane and `φ(z) = exp (2π ε z)` is the end
+lift. The area density `u^*ω` need not be integrable over the plane. -/
+theorem integral_floerEnergyDensity_pssPlanePerturbation_of_tendsto {ι : Type*}
+    (hω : ω.IsNondegenerate) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {R : ι → ℝ} (hR : Tendsto R l atTop) {x : ℝ → M}
+    (hx : ∀ t, Tendsto (fun i ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R i) + ↑t * Complex.I)))) l (𝓝 (x t))) {B : ℝ}
+    (hB : ∀ᶠ i in l, ∀ t ∈ Icc (0 : ℝ) 1, |H t (u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R i) + ↑t * Complex.I))))| ≤ B)
+    (hE : Integrable (ω.floerEnergyDensity
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u)) {A : ℝ}
+    (hA : Tendsto (fun i ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
+        Metric.closedBall 0 (Real.exp (2 * π * R i)),
+      (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) l (𝓝 A)) :
+    ∫ z, ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
+      A + p.endSign * (∫ t in 0..1, H t (x t)) -
+        ∫ z, ω.hamiltonianCurvature
+          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
+  -- Along the converging loops, the Hamiltonian terms converge by dominated convergence.
+  have hloop : Tendsto (fun i ↦ ∫ t in 0..1, H t (u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R i) + ↑t * Complex.I))))) l
+      (𝓝 (∫ t in 0..1, H t (x t))) :=
+    tendsto_intervalIntegral_comp_of_tendsto_of_norm_le (Φ := uncurry H) hHs.continuous
+      (Eventually.of_forall fun i ↦ (hu.continuous.comp (Complex.equivRealProdCLM.continuous.comp
+        ((p.contDiff_cylindricalEndLift (n := 0)).continuous.comp (by fun_prop)))).continuousOn)
+      (hB.mono fun i hi t ht ↦ (Real.norm_eq_abs _).trans_le
+        (hi t (Ioc_subset_Icc_self (by rwa [uIoc_of_le zero_le_one] at ht)))) fun t _ ↦ hx t
+  -- Both sides are limits of the two sides of the identity on the discs `D_{R i}`, `R i ≥ 2`.
+  refine tendsto_nhds_unique
+    ((aecover_closedBall_exp hR).integral_tendsto_of_countably_generated hE) ?_
+  refine ((hA.add (hloop.const_mul p.endSign)).sub_const _).congr' ?_
+  filter_upwards [hR.eventually_ge_atTop 2] with i hi
+  rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall hH hHs hu (by linarith),
+    smoothTransition.one_of_one_le (by linarith), mul_one,
+    ω.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall hH hHs u hi]
+
 /-- **The energy identity of a PSS plane in a manifold at its asymptotic loop.** Let `K` be the
 perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a finite-dimensional
 manifold with a nondegenerate two-form `ω`, and let `u` be a `C¹` map whose Floer energy density
@@ -159,25 +215,9 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation {ι : Type*} (hω : ω.
         p.endSign * (∫ t in 0..1, H t (x t)) -
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  have hcover := aecover_closedBall_exp hR
-  -- Along the converging loops, the Hamiltonian terms converge by dominated convergence.
-  have hloop : Tendsto (fun i ↦ ∫ t in 0..1, H t (u (Complex.equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R i) + ↑t * Complex.I))))) l
-      (𝓝 (∫ t in 0..1, H t (x t))) :=
-    tendsto_intervalIntegral_comp_of_tendsto_of_norm_le (Φ := uncurry H) hHs.continuous
-      (Eventually.of_forall fun i ↦ (hu.continuous.comp (Complex.equivRealProdCLM.continuous.comp
-        ((p.contDiff_cylindricalEndLift (n := 0)).continuous.comp (by fun_prop)))).continuousOn)
-      (hB.mono fun i hi t ht ↦ (Real.norm_eq_abs _).trans_le
-        (hi t (Ioc_subset_Icc_self (by rwa [uIoc_of_le zero_le_one] at ht)))) fun t _ ↦ hx t
-  -- Both sides are limits of the two sides of the identity on the discs `D_{R i}`, `R i ≥ 2`.
-  refine tendsto_nhds_unique (hcover.integral_tendsto_of_countably_generated hE) ?_
-  refine (((hcover.integral_tendsto_of_countably_generated hA).add
-    (hloop.const_mul p.endSign)).sub_const _).congr' ?_
-  filter_upwards [hR.eventually_ge_atTop 2] with i hi
-  rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall hH hHs hu (by linarith),
-    smoothTransition.one_of_one_le (by linarith), mul_one,
-    ω.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall hH hHs u hi]
+          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
+  hω.integral_floerEnergyDensity_pssPlanePerturbation_of_tendsto hH hHs hu hR hx hB hE
+    ((aecover_closedBall_exp hR).integral_tendsto_of_countably_generated hA)
 
 /-- **The capped end actions of a PSS plane converge to the capped action of its asymptotic
 loop.** Under the hypotheses of

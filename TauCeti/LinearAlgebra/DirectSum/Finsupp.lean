@@ -13,12 +13,14 @@ public import TauCeti.LinearAlgebra.TensorProduct.Dual
 /-!
 # Tensor products with spaces of finitely supported functions
 
-Supplements to Mathlib's `TensorProduct.finsuppScalarLeft`, which identifies `(ι →₀ R) ⊗[R] N`
-with `ι →₀ N` by taking coefficients against the standard basis, and to `finsuppTensorFinsupp'`,
-which identifies `(α →₀ R) ⊗[R] (β →₀ R)` with `α × β →₀ R`.
+Mathlib's `TensorProduct.finsuppLeft` identifies `(ι →₀ M) ⊗[R] N` with `ι →₀ (M ⊗[R] N)`.
+For scalar coefficients, `TensorProduct.finsuppScalarLeft` identifies `(ι →₀ R) ⊗[R] N` with
+`ι →₀ N` by taking coefficients against the standard basis. The equivalence `finsuppTensorFinsupp'`
+identifies `(α →₀ R) ⊗[R] (β →₀ R)` with `α × β →₀ R`.
 
 ## Main results
 
+* `TensorProduct.finsuppLeft_single_tmul` sends `single i m ⊗ₜ n` to `single i (m ⊗ₜ n)`.
 * `TensorProduct.finsuppScalarLeft_lTensor_apply`: taking coefficients is natural in `N`.
 * `TensorProduct.sum_single_tmul_finsuppScalarLeft`: an element is the sum of its coefficients
   against the basis vectors.
@@ -62,6 +64,15 @@ which identifies `(α →₀ R) ⊗[R] (β →₀ R)` with `α × β →₀ R`.
 public section
 
 namespace TensorProduct
+
+/-- Tensoring a singleton on the left gives a singleton with the tensored coefficient. -/
+@[simp]
+lemma finsuppLeft_single_tmul (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
+    (M : Type*) [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+    (N : Type*) [AddCommMonoid N] [Module R N] (ι : Type*) [DecidableEq ι]
+    (i : ι) (m : M) (n : N) :
+    finsuppLeft R S M N ι (Finsupp.single i m ⊗ₜ[R] n) = Finsupp.single i (m ⊗ₜ[R] n) := by
+  rw [← LinearEquiv.eq_symm_apply, finsuppLeft_symm_apply_single]
 
 variable {R : Type*} [CommSemiring R] {ι : Type*} [DecidableEq ι] {N N' : Type*}
   [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']

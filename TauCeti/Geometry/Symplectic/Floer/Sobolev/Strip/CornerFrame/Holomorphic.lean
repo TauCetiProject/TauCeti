@@ -44,6 +44,8 @@ In the namespace `TauCeti.StripSobolev`:
 
 In the namespace `TauCeti.StripSobolev.IsHolomorphicCornerFrame`:
 
+* `mono`: the restriction to a narrower strip.
+* `map`: the image under a complex linear equivalence.
 * `exists_isCornerFrame`: the extension to the plane.
 * `surjective_movingCauchyRiemann`: the operator `∂s + i ∂t` is onto.
 * `finrank_ker_movingCauchyRiemann`: the dimension of its kernel.
@@ -85,6 +87,44 @@ structure IsHolomorphicCornerFrame (a : ι → ℂ → E) (α β : ι → ℝ) (
     (∀ (x : ι → ℂ) (i : ι), c * rexp (cornerExponent (α i) (β i) z.re) * ‖x i‖ ≤
       ‖∑ j, x j • a j z‖) ∧
     ∀ j, ‖a j z‖ ≤ C * rexp (cornerExponent (α j) (β j) z.re)
+
+/-- A holomorphic corner frame restricts to narrower strips. -/
+theorem IsHolomorphicCornerFrame.mono {a : ι → ℂ → E} {α β : ι → ℝ} {ε ε' : ℝ}
+    (h : IsHolomorphicCornerFrame a α β ε) (hε' : 0 < ε') (hle : ε' ≤ ε) :
+    IsHolomorphicCornerFrame a α β ε' := by
+  have hsub : Complex.im ⁻¹' Ioo (-ε') (1 + ε') ⊆ Complex.im ⁻¹' Ioo (-ε) (1 + ε) :=
+    preimage_mono (Ioo_subset_Ioo (by linarith) (by linarith))
+  obtain ⟨c, hc, C, hb⟩ := h.exists_bounds
+  exact ⟨hε', fun j ↦ (h.differentiableOn j).mono hsub, h.rank_eq, c, hc, C,
+    fun z hz ↦ hb z (hsub hz)⟩
+
+/-- A holomorphic corner frame is carried by a complex linear equivalence `e` to a holomorphic
+corner frame with the same rates. -/
+theorem IsHolomorphicCornerFrame.map {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {a : ι → ℂ → E} {α β : ι → ℝ} {ε : ℝ} (h : IsHolomorphicCornerFrame a α β ε)
+    (e : E ≃L[ℂ] F) : IsHolomorphicCornerFrame (fun j z ↦ e (a j z)) α β ε := by
+  obtain ⟨c, hc, C, hb⟩ := h.exists_bounds
+  have hK : 0 < ‖(e.symm : F →L[ℂ] E)‖ + 1 := by positivity
+  have hrank : Module.rank ℂ F = Fintype.card ι := by
+    have h' := e.toLinearEquiv.lift_rank_eq
+    rw [h.rank_eq, Cardinal.lift_natCast] at h'
+    exact Cardinal.lift_eq_natCast_iff.1 h'.symm
+  refine ⟨h.pos, fun j ↦ (e : E →L[ℂ] F).differentiable.comp_differentiableOn
+    (h.differentiableOn j), hrank,
+    c / (‖(e.symm : F →L[ℂ] E)‖ + 1), div_pos hc hK, ‖(e : E →L[ℂ] F)‖ * C,
+    fun z hz ↦ ⟨fun x i ↦ ?_, fun j ↦ ?_⟩⟩
+  · have hsum : ∑ j, x j • e (a j z) = e (∑ j, x j • a j z) := by simp [map_sum, map_smul]
+    have hle : ‖∑ j, x j • a j z‖ ≤ (‖(e.symm : F →L[ℂ] E)‖ + 1) * ‖∑ j, x j • e (a j z)‖ := by
+      rw [hsum]
+      calc ‖∑ j, x j • a j z‖ = ‖(e.symm : F →L[ℂ] E) (e (∑ j, x j • a j z))‖ := by simp
+        _ ≤ ‖(e.symm : F →L[ℂ] E)‖ * ‖e (∑ j, x j • a j z)‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ _ := by gcongr; linarith
+    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ hK, mul_comm _ (_ + 1)]
+    exact ((hb z hz).1 x i).trans hle
+  · calc ‖e (a j z)‖ ≤ ‖(e : E →L[ℂ] F)‖ * ‖a j z‖ := (e : E →L[ℂ] F).le_opNorm (a j z)
+      _ ≤ ‖(e : E →L[ℂ] F)‖ * (C * rexp (cornerExponent (α j) (β j) z.re)) := by
+        gcongr; exact (hb z hz).2 j
+      _ = _ := by ring
 
 /-! ### A determinant criterion -/
 

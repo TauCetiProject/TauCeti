@@ -31,6 +31,8 @@ theory.
   generated.
 * `RootPairing.not_isOfFinAddOrder_root`: in characteristic zero, a root has infinite additive
   order.
+* `RootPairing.option_elim_ofAdd_root_injective`: zero and the roots are pairwise distinct, stated
+  for characters in multiplicative notation.
 * `RootPairing.ne_of_pairing_eq_neg_one`: roots with `⟨αᵢ, αⱼ^∨⟩ = -1` are distinct when `3 ≠ 0`.
 * `RootPairing.abs_map_coroot_le` and `RootPairing.forall_abs_map_coroot_le_iff`: an upper bound for
   the values of an additive map on all coroots bounds their absolute values.
@@ -99,6 +101,15 @@ theorem not_isOfFinAddOrder_root [CharZero R] (P : RootPairing ι R M N) (i : ι
   have h' : ((n * 2 : ℕ) : R) = 0 := by exact_mod_cast h
   rw [Nat.cast_eq_zero] at h'
   omega
+
+/-- **Zero and the roots are pairwise distinct** if `2 ≠ 0`. They are indexed together by `Option ι`
+and written multiplicatively, as characters of a torus are. -/
+theorem option_elim_ofAdd_root_injective [NeZero (2 : R)] (P : RootPairing ι R M N) :
+    Function.Injective fun o : Option ι ↦
+      o.elim (1 : Multiplicative M) fun i ↦ .ofAdd (P.root i) :=
+  Option.injective_iff.mpr ⟨Multiplicative.ofAdd.injective.comp P.root.injective, by
+    rintro ⟨i, hi⟩
+    exact P.ne_zero i (ofAdd_eq_one.mp hi)⟩
 
 /-- **Roots with pairing `-1` are distinct**: a root pairs to `2` with its own coroot, and
 `2 ≠ -1` when `3 ≠ 0`. -/

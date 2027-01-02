@@ -24,7 +24,9 @@ subgroup of `Equiv.Perm M` acts, jointly continuously when `M` is discrete. The 
 `H`-invariant subset, and its points are described by finite restrictions: `s` lies in the orbit
 closure exactly when, on every finite set, `s` agrees with some translate `g • r`, `g ∈ H` (Kechris,
 Pestov and Todorcevic, Proposition 7.1). So when every linear order agrees on every finite set with
-a translate of a linear order `r`, the orbit closure of `r` is the space of all linear orders.
+a translate of a linear order `r`, the orbit closure of `r` is the space of all linear orders. This
+is the case for the group of all permutations, since any two linear orders of a finite set differ by
+a permutation of that set.
 
 The results hold for every relation and every subgroup `H` of `Equiv.Perm M`. Kechris, Pestov and
 Todorcevic take for `H` the automorphism group of a structure on `M`; that specialization is not
@@ -43,6 +45,8 @@ made here.
 * `TauCeti.BinRel.continuous_eval`, `TauCeti.BinRel.continuous_iff`: evaluation at a pair is
   continuous, and a map into `TauCeti.BinRel M` is continuous exactly when its values at all pairs
   are.
+* `TauCeti.BinRel.isOpen_setOf_forall_apply_eq`: prescribing finitely many values is an open
+  condition.
 * `TauCeti.BinRel.homeomorphConfiguration_smul`: the homeomorphism intertwines the logic action
   with the relabelling action on configurations.
 * `TauCeti.BinRel.instContinuousSMulPerm`: on a discrete `M`, the action of `Equiv.Perm M` is
@@ -53,6 +57,10 @@ made here.
   linear orders.
 * `TauCeti.BinRel.orbitClosure_eq_linearOrders`: the orbit closure of a linear order is the space
   of linear orders when every linear order agrees on every finite set with one of its translates.
+* `TauCeti.BinRel.exists_perm_mapsTo_apply_eq`: any two linear orders agree on a finite set up to
+  a permutation of that set.
+* `TauCeti.BinRel.orbitClosure_top_eq_linearOrders`: under the group of all permutations, the orbit
+  closure of a linear order is the space of all linear orders.
 
 ## References
 
@@ -91,6 +99,13 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → BinRel M} :
     Continuous f ↔ ∀ x y, Continuous fun a => f a x y :=
   ⟨fun hf x y => (continuous_eval x y).comp hf,
     fun h => continuous_pi fun x => continuous_pi fun y => h x y⟩
+
+/-- Prescribing the values of a binary relation at finitely many pairs is an open condition. -/
+theorem isOpen_setOf_forall_apply_eq {α : Type*} (F : Finset α) (f : α → M) (c : α → α → Bool) :
+    IsOpen {r : BinRel M | ∀ a ∈ F, ∀ b ∈ F, r (f a) (f b) = c a b} := by
+  simp only [Set.ofPred_forall]
+  exact isOpen_biInter_finset fun a _ => isOpen_biInter_finset fun b _ =>
+    (isOpen_discrete {c a b}).preimage (continuous_eval (f a) (f b))
 
 /-- Two binary relations are equal when they agree on every pair. -/
 @[ext]
@@ -301,6 +316,47 @@ theorem orbitClosure_eq_linearOrders {H : Subgroup (Equiv.Perm M)} {r : BinRel M
     (orbitClosure H r : Set (BinRel M)) = linearOrders M :=
   Set.Subset.antisymm (orbitClosure_subset_linearOrders hr) fun s hs =>
     mem_orbitClosure_iff.2 fun F => hall F s hs
+
+/-- A finite set `F`, ordered by a linear order `r`, is enumerated increasingly by `Fin F.card`. -/
+private theorem exists_equiv_fin {r : BinRel M} (hr : r ∈ linearOrders M) (F : Finset M) :
+    ∃ e : Fin F.card ≃ F, ∀ i j, r (e i) (e j) = true ↔ i < j := by
+  classical
+  have := mem_linearOrders.1 hr
+  let _ : LinearOrder M := linearOrderOfSTO fun x y => r x y = true
+  -- the strict order of `linearOrderOfSTO` is by definition the given relation
+  have hlt (x y : M) : x < y ↔ r x y = true := Iff.rfl
+  exact ⟨(F.orderIsoOfFin rfl).toEquiv, fun i j => by
+    rw [← hlt, Subtype.coe_lt_coe, OrderIso.coe_toEquiv, OrderIso.lt_iff_lt]⟩
+
+/-- **Two linear orders agree on a finite set up to a permutation of it.** For linear orders `r`
+and `s` of `M` and a finite `F ⊆ M`, some permutation `g` of `M` maps `F` to itself and carries the
+restriction of `s` to `F` to the restriction of `r`: `r (g x) (g y) = s x y` for `x, y ∈ F`. -/
+theorem exists_perm_mapsTo_apply_eq {r s : BinRel M} (hr : r ∈ linearOrders M)
+    (hs : s ∈ linearOrders M) (F : Finset M) :
+    ∃ g : Equiv.Perm M, Set.MapsTo g F F ∧ ∀ x ∈ F, ∀ y ∈ F, r (g x) (g y) = s x y := by
+  obtain ⟨eR, hR⟩ := exists_equiv_fin hr F
+  obtain ⟨eS, hS⟩ := exists_equiv_fin hs F
+  -- the bijection of `F` sending the `i`-th element for `s` to the `i`-th element for `r`
+  let e : F ≃ F := eS.symm.trans eR
+  have he (x y : F) : r (e x) (e y) = s x y := by
+    rw [Bool.eq_iff_iff, Equiv.trans_apply, Equiv.trans_apply, hR, ← hS, Equiv.apply_symm_apply,
+      Equiv.apply_symm_apply]
+  obtain ⟨g, hg⟩ := Equiv.Perm.exists_extending_pair (Subtype.val : F → M) (fun x => (e x : M))
+    Subtype.val_injective (Subtype.val_injective.comp e.injective)
+  refine ⟨g, fun x hx => ?_, fun x hx y hy => ?_⟩
+  · rw [Finset.mem_coe, hg ⟨x, hx⟩]
+    exact (e _).property
+  · rw [hg ⟨x, hx⟩, hg ⟨y, hy⟩]
+    exact he ⟨x, hx⟩ ⟨y, hy⟩
+
+/-- **The orbit closure of a linear order under all permutations is the space of linear orders.**
+For the empty language on `M` this says that the candidate universal minimal flow of `Equiv.Perm M`
+is `TauCeti.BinRel.linearOrders M`. -/
+theorem orbitClosure_top_eq_linearOrders {r : BinRel M} (hr : r ∈ linearOrders M) :
+    (orbitClosure (⊤ : Subgroup (Equiv.Perm M)) r : Set (BinRel M)) = linearOrders M :=
+  orbitClosure_eq_linearOrders hr fun F s hs => by
+    obtain ⟨g, -, hg⟩ := exists_perm_mapsTo_apply_eq hr hs F
+    exact ⟨⟨g⁻¹, Subgroup.mem_top _⟩, fun x hx y hy => by simpa using hg x hx y hy⟩
 
 end BinRel
 

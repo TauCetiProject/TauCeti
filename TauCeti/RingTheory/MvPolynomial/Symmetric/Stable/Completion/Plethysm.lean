@@ -69,6 +69,10 @@ is a line element of `A`, it follows that `Ω[-X] = Σₙ (-1)ⁿ eₙ` in `Λ̂
 * `TauCeti.CompletedSymmetricFunction.plethysm_stablePsum_one`,
   `TauCeti.CompletedSymmetricFunction.plethysticExp_stablePsum_one`: `f[X] = f` and `Ω[X] = Ω` in
   `Λ̂_A`, when `1` is a line element of `A`.
+* `TauCeti.CompletedSymmetricFunction.coeff_plethysm_stablePsum`,
+  `TauCeti.CompletedSymmetricFunction.coeff_plethysticExp_stablePsum`: for `k ≥ 1`, the terms of
+  degree `k n` of `f[pₖ]` and `Ω[pₖ]` in `Λ̂_A` are `ψ_k(fₙ)` and `ψ_k(hₙ)`, and the terms of degree
+  not divisible by `k` vanish, when `1` is a line element of `A`.
 * `TauCeti.CompletedSymmetricFunction.plethysticExp_zero`,
   `TauCeti.CompletedSymmetricFunction.plethysticExp_add`: `Ω[0] = 1` and `Ω[g + h] = Ω[g] Ω[h]`.
 * `TauCeti.CompletedSymmetricFunction.plethysticExp_neg_mul_plethysticExp`,
@@ -407,6 +411,32 @@ theorem plethysticExp_stablePsum_one (h : Λ.IsLine 1) :
       (toGradedCompletion _ (of _ 1 (stablePsum A one_ne_zero)))
       coeff_zero_toGradedCompletion_stablePsum_one = hsymmSum A := by
   rw [plethysticExp_def, plethysm_stablePsum_one h, AlgHom.id_apply]
+
+/-- **Plethysm with `pₖ` applies the Adams operation `ψ_k` to the terms**: if `1` is a line element
+of the coefficients and `k ≥ 1`, the term of degree `d` of `f[pₖ]` is `ψ_k(f_(d/k))` when `k`
+divides `d`, and vanishes otherwise. -/
+theorem coeff_plethysm_stablePsum (h : Λ.IsLine 1) (k : ℕ) [NeZero k]
+    (f : CompletedSymmetricFunction A) (d : ℕ) :
+    coeff d (plethysm (symmetricFunction_lambda_mem_summand_of_ne_zero Λ)
+      (toGradedCompletion _ (of _ k (stablePsum A (NeZero.ne k))))
+      (coeff_toGradedCompletion_of_mem_ne (of_mem_summand k _) (NeZero.ne k)) f :
+        PowerSeries (SymmetricFunction A)) =
+      if k ∣ d then
+        SymmetricFunction.adams A k (coeff (d / k) (f : PowerSeries (SymmetricFunction A)))
+      else 0 := by
+  rw [coeff_plethysm_toGradedCompletion_of_mem _ (of_mem_summand k _),
+    SymmetricFunction.plethysm_stablePsum h]
+
+/-- **The terms of `Ω[pₖ]`**: if `1` is a line element of the coefficients and `k ≥ 1`, the term of
+degree `d` of `Ω[pₖ]` is `ψ_k(h_(d/k))` when `k` divides `d`, and vanishes otherwise. -/
+theorem coeff_plethysticExp_stablePsum (h : Λ.IsLine 1) (k : ℕ) [NeZero k] (d : ℕ) :
+    coeff d (plethysticExp (symmetricFunction_lambda_mem_summand_of_ne_zero Λ)
+      (toGradedCompletion _ (of _ k (stablePsum A (NeZero.ne k))))
+      (coeff_toGradedCompletion_of_mem_ne (of_mem_summand k _) (NeZero.ne k)) :
+        PowerSeries (SymmetricFunction A)) =
+      if k ∣ d then SymmetricFunction.adams A k (of _ (d / k) (stableHsymm A (d / k)))
+      else 0 := by
+  rw [plethysticExp_def, coeff_plethysm_stablePsum h, coeff_hsymmSum]
 
 /-- **`Ω[-X] = Σₙ (-1)ⁿ eₙ`** in the completion, if `1` is a line element of the coefficients.
 By `TauCeti.CompletedSymmetricFunction.hsymmSum_mul_mk_neg_one_pow_smul_stableEsymm` this is the

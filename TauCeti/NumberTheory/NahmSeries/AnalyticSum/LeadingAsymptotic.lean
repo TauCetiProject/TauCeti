@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.ResidueMajorant
 public import TauCeti.NumberTheory.NahmSeries.RogersValue
-import TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion
+import TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion.Basic
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -40,7 +40,8 @@ The first formula is the case `K = 1` of the expansion to all orders
   the asymptotics of the Nahm sum on the imaginary axis.
 * `TauCeti.isBigO_residueMajorant`: the residue majorant is `O(exp (Λ / (m² t)))`.
 * `TauCeti.exists_eventually_forall_norm_analyticNahmSum_le`: the bound
-  `‖f(τ)‖ ≤ C exp (Λ / (2π Im τ))` for small `Im τ`, uniformly in `Re τ`.
+  `‖f(τ)‖ ≤ C exp (Λ / (2π Im τ))` for small `Im τ`, uniformly in `Re τ`;
+  `TauCeti.exists_forall_norm_analyticNahmSum_le_exp_div_im`: the same bound for `Im τ < δ`, on `ℍ`.
 * `TauCeti.exists_eventually_forall_norm_analyticNahmSum_div_add_le`: the bound
   `‖f(a / m + i t / (2π))‖ ≤ C exp (Λ / (m² t))` for small `t`, uniformly in `a` prime to `m`.
 
@@ -165,6 +166,17 @@ theorem exists_eventually_forall_norm_analyticNahmSum_le (D : NahmDatum ℝ ι) 
   subst hτ
   simp only [Nat.cast_one, one_pow, one_mul, Real.norm_eq_abs, Real.abs_exp] at hy
   exact (norm_analyticNahmSum_le_residueMajorant_one D hy₀).trans ((le_abs_self _).trans hy)
+
+/-- **Growth near the real line**, with an explicit range: there are `C` and `δ > 0` such that
+`‖f(τ)‖ ≤ C exp (Λ / (2π Im τ))` for all `τ` in the upper half-plane with `Im τ < δ`. -/
+theorem exists_forall_norm_analyticNahmSum_le_exp_div_im (D : NahmDatum ℝ ι) :
+    ∃ C δ : ℝ, 0 < δ ∧ ∀ τ : UpperHalfPlane, τ.im < δ →
+      ‖analyticNahmSum D τ‖ ≤ C * Real.exp (nahmRogersValue D.A / (2 * π) / τ.im) := by
+  obtain ⟨C, hC⟩ := exists_eventually_forall_norm_analyticNahmSum_le D
+  obtain ⟨δ, hδ, hball⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hC
+  refine ⟨C, δ, hδ, fun τ hτ ↦ ?_⟩
+  rw [div_div]
+  exact hball ⟨τ.im_pos, hτ⟩ τ (UpperHalfPlane.coe_im τ)
 
 /-- **Growth at the rational points.** For small `t > 0`, uniformly in the integers `a` prime to
 `m`, `‖f(a / m + i t / (2π))‖ ≤ C exp (Λ / (m² t))`. -/

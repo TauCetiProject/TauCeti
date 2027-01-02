@@ -49,6 +49,11 @@ of the strip `ℝ × Y` commuting with the translation by a period `ℓ`, it giv
 period exceeding any prescribed distance. This shows that such maps are onto along horizontal
 lines, and that the inverse of a positive twist lift twists negatively.
 
+A function on a linearly ordered set, bounded below and with values in an Archimedean partially
+ordered additive group, cannot decrease by at least a fixed positive amount at every step of an
+infinite descending chain. So a nonempty subset of the domain along which it increases by at least
+that amount between any two points has a least element.
+
 ## Main results
 
 * `Nat.exists_isLeast_dvd_and_lt_le_add`: the least multiple of `q` strictly above a nonnegative
@@ -56,9 +61,13 @@ lines, and that the inverse of a positive twist lift twists negatively.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
 * `TauCeti.exists_mul_pow_lt`: for `r < 1` and `0 < ε` there is `m` with `w * r ^ m < ε`.
+* `TauCeti.exists_ge_geometric_bracket`: for `ρ < 1` and `0 < ε ≤ c * ρ ^ n`, there is `k ≥ n`
+  with `c * ρ ^ (k + 1) < ε ≤ c * ρ ^ k`.
 * `TauCeti.exists_lt_pow_mul`: for `1 < r` and `0 < u`, `r ^ n * u` is unbounded above.
 * `TauCeti.finite_zpow_mul_mem_Icc`: for `1 < r`, `0 < u` and `0 < a`, only finitely many integers
   `n` satisfy `a ≤ r ^ n * u ≤ b`.
+* `TauCeti.existsUnique_zpow_mul_mem_Ico`: for `1 < r`, `0 < u` and `0 < a`, exactly one integer
+  `n` satisfies `a ≤ r ^ n * u < r * a`.
 * `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
   bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
@@ -82,6 +91,9 @@ lines, and that the inverse of a positive twist lift twists negatively.
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
   multiples of a nonzero element are unbounded above.
+* `Set.Nonempty.exists_isLeast_of_add_le`: a nonempty subset of a linear order along which a
+  function bounded below, with values in an Archimedean partially ordered additive group, increases
+  by at least `ε > 0` between any two points has a least element.
 * `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
   supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 * `TauCeti.exists_nnrat_btwn`: in an Archimedean ordered field, between an element and a larger
@@ -166,6 +178,27 @@ theorem exists_mul_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : r < 1) (hε
   · obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (div_pos hε hw) hr
     exact ⟨m, (lt_div_iff₀' hw).1 hm⟩
 
+/-- For `ρ < 1` and `0 < ε ≤ c * ρ ^ n`, there is an index `k ≥ n` bracketing `ε` between
+consecutive geometric terms: `c * ρ ^ (k + 1) < ε ≤ c * ρ ^ k`. -/
+theorem exists_ge_geometric_bracket [ExistsAddOfLE K] {c ρ ε : K} {n : ℕ} (hρ₁ : ρ < 1)
+    (hε₀ : 0 < ε) (hε : ε ≤ c * ρ ^ n) :
+    ∃ k ≥ n, c * ρ ^ (k + 1) < ε ∧ ε ≤ c * ρ ^ k := by
+  rcases le_or_gt ρ 0 with hρ | hρ₀
+  · exact ⟨n, le_rfl, by
+      rw [pow_succ, ← mul_assoc]
+      exact (mul_nonpos_of_nonneg_of_nonpos (hε₀.trans_le hε).le hρ).trans_lt hε₀, hε⟩
+  · have hc : 0 < c := pos_of_mul_pos_left (hε₀.trans_le hε) (pow_pos hρ₀ n).le
+    obtain ⟨k, hk₁, hk₂⟩ := exists_nat_pow_near_of_lt_one (div_pos hε₀ hc)
+      ((div_le_iff₀' hc).2 (hε.trans (mul_le_mul_of_nonneg_left (pow_le_one₀ hρ₀.le hρ₁.le)
+        hc.le))) hρ₀ hρ₁
+    rw [lt_div_iff₀' hc] at hk₁
+    rw [div_le_iff₀' hc] at hk₂
+    have hnk : n ≤ k := by
+      have := (pow_lt_pow_iff_right_of_lt_one₀ hρ₀ hρ₁).1
+        (lt_of_mul_lt_mul_left (hk₁.trans_le hε) hc.le)
+      omega
+    exact ⟨k, hnk, hk₁, hk₂⟩
+
 /-- A geometric sequence with positive initial value and ratio greater than one is unbounded. -/
 theorem exists_lt_pow_mul [ExistsAddOfLE K] {r u : K} (hr : 1 < r) (hu : 0 < u) (w : K) :
     ∃ n : ℕ, w < r ^ n * u := by
@@ -187,6 +220,18 @@ theorem finite_zpow_mul_mem_Icc [ExistsAddOfLE K] {r u a b : K} (hr : 1 < r) (hu
       rw [zpow_natCast]
       exact hn.2.trans_lt hN
     exact ((zpow_lt_zpow_iff_right₀ hr).mp (lt_of_mul_lt_mul_right h hu.le)).le
+
+/-- For `r > 1`, `u > 0` and `a > 0`, exactly one term `r ^ n * u`, `n : ℤ`, lies in the half-open
+interval `[a, r * a)`. The semifield satisfies `ExistsAddOfLE`. -/
+theorem existsUnique_zpow_mul_mem_Ico [ExistsAddOfLE K] {r u a : K} (hr : 1 < r) (hu : 0 < u)
+    (ha : 0 < a) : ∃! n : ℤ, r ^ n * u ∈ Set.Ico a (r * a) := by
+  let e := (Nonneg.unitsEquivPos K).symm
+  have h := existsUnique_mul_zpow_mem_Ico (a := e ⟨r, zero_lt_one.trans hr⟩)
+    (by simpa only [e, ← Units.val_lt_val, ← Nonneg.val_lt_val, Units.val_one, Nonneg.coe_one,
+      Nonneg.val_unitsEquivPos_symm_apply_val] using hr) (e ⟨u, hu⟩) (e ⟨a, ha⟩)
+  simpa only [e, Set.mem_Ico, ← Units.val_le_val, ← Units.val_lt_val, ← Nonneg.val_le_val,
+    ← Nonneg.val_lt_val, Units.val_mul, Units.val_zpow_eq_zpow_val, Nonneg.coe_mul,
+    Nonneg.coe_zpow, Nonneg.val_unitsEquivPos_symm_apply_val, mul_comm] using h
 
 /-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
 is `0`. -/
@@ -382,3 +427,27 @@ theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice �
   exact le_iSup_of_le m (hf hm.le)
 
 end TauCeti
+
+/-- Let `S` be a nonempty subset of a linear order, and let `f` be a function bounded below on `S`,
+with values in an Archimedean partially ordered additive group. If `f` increases by at least `ε > 0`
+between any two points of `S`, then `S` has a least element. -/
+theorem Set.Nonempty.exists_isLeast_of_add_le {ι G : Type*} [LinearOrder ι] [AddCommGroup G]
+    [PartialOrder G] [IsOrderedAddMonoid G] [Archimedean G] {S : Set ι} (hS : S.Nonempty)
+    {f : ι → G} (hf : BddBelow (f '' S)) {ε : G} (hε : 0 < ε)
+    (h : ∀ s ∈ S, ∀ t ∈ S, s < t → f s + ε ≤ f t) : ∃ a, IsLeast S a := by
+  obtain ⟨c, hc⟩ := hf
+  -- Descend from a point of `S`: each step lowers `f` by at least `ε`.
+  have key (n : ℕ) : ∀ t ∈ S, f t < c + n • ε → ∃ a, IsLeast S a := by
+    induction n with
+    | zero => exact fun t ht hlt ↦ absurd (hc (mem_image_of_mem f ht)) (by simpa using hlt.not_ge)
+    | succ n ih =>
+      intro t ht hlt
+      by_cases hmin : ∀ s ∈ S, t ≤ s
+      · exact ⟨t, ht, hmin⟩
+      push Not at hmin
+      obtain ⟨s, hs, hst⟩ := hmin
+      refine ih s hs (lt_of_add_lt_add_right ((h s hs t ht hst).trans_lt ?_))
+      rwa [add_assoc, ← succ_nsmul]
+  obtain ⟨t, ht⟩ := hS
+  obtain ⟨n, hn⟩ := exists_lt_nsmul hε (f t - c)
+  exact key n t ht (sub_lt_iff_lt_add'.1 hn)

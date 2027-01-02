@@ -19,6 +19,13 @@ quotients by `g - 1`. This action commutes with evaluating cocycles at `g`, even
 evaluation fails to be bijective. In particular, this compares procyclic evaluation
 isomorphisms for different classes of coefficients.
 
+The joint evaluation `H1.evalJointCoinvariants g x` of a class `x` at a family `g : ι → G`
+records the tuple of cocycle values modulo the restrictions of coboundaries. It vanishes
+exactly when the class has a cocycle representative vanishing at every `g i`
+(`H1.evalJointCoinvariants_eq_zero_iff`). Classes with equal joint evaluations have equal
+single-point evaluations at each member of the family
+(`H1.evalCoinvariants_eq_of_evalJointCoinvariants_eq`).
+
 The evaluation `H1.evalCoinvariants g x` of a class at `g` in `M ⧸ (g - 1)M` vanishes when `x`
 restricts to zero on a subgroup containing `g`
 (`Subgroup.evalCoinvariants_eq_zero_of_explicitRes1_eq_zero`). Whether it vanishes does not change
@@ -115,27 +122,78 @@ theorem H1.evalCoinvariants_mk_eq_zero_iff (g : G) (z : Z1 G M) :
   rw [H1.evalCoinvariants_mk, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range]
   simp
 
+variable {ι : Type*}
+
+/-- Joint evaluation sends the class of `z` to the tuple `i ↦ z (g i)` modulo the tuples
+`i ↦ g i • m - m` arising from a single `m : M`. For evaluation at a set of group elements,
+take `g` to be its subtype inclusion. -/
+def H1.evalJointCoinvariants (g : ι → G) :
+    H1 G M →+ (ι → M) ⧸
+      ((AddMonoidHom.pi fun i ↦ Pi.evalAddMonoidHom (fun _ : G ↦ M) (g i)).comp
+        (d0 G M)).range :=
+  QuotientAddGroup.map _ _ ((AddMonoidHom.pi fun i ↦
+    Pi.evalAddMonoidHom (fun _ : G ↦ M) (g i)).comp (Z1 G M).subtype) <| by
+    rw [← AddSubgroup.map_le_iff_le_comap, ← AddSubgroup.map_map,
+      AddSubgroup.map_addSubgroupOf_eq_of_le (B1_le_Z1 G M), ← range_d0,
+      ← AddMonoidHom.range_comp]
+
+/-- Joint evaluation of the class of a continuous cocycle is the class of its tuple of values. -/
+@[simp]
+theorem H1.evalJointCoinvariants_mk (g : ι → G) (z : Z1 G M) :
+    H1.evalJointCoinvariants g (z : H1 G M) =
+      QuotientAddGroup.mk (fun i ↦ (z : G → M) (g i)) := by
+  simp only [H1.evalJointCoinvariants, QuotientAddGroup.map_mk, AddMonoidHom.comp_apply,
+    AddSubgroup.coe_subtype]
+  refine congrArg QuotientAddGroup.mk (funext fun i ↦ ?_)
+  simp only [AddMonoidHom.pi_apply, Pi.evalAddMonoidHom_apply]
+
+/-- Joint evaluation of a cocycle class vanishes exactly when its values on the given family
+agree with one coboundary. -/
+theorem H1.evalJointCoinvariants_mk_eq_zero_iff (g : ι → G) (z : Z1 G M) :
+    H1.evalJointCoinvariants g (z : H1 G M) = 0 ↔
+      ∃ m : M, ∀ i, g i • m - m = (z : G → M) (g i) := by
+  rw [H1.evalJointCoinvariants_mk, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range]
+  simp only [AddMonoidHom.comp_apply, funext_iff, AddMonoidHom.pi_apply,
+    Pi.evalAddMonoidHom_apply, d0_apply]
+
+/-- Joint evaluation vanishes exactly when the class has a continuous cocycle representative
+vanishing at every member of the family. -/
+theorem H1.evalJointCoinvariants_eq_zero_iff (g : ι → G) (x : H1 G M) :
+    H1.evalJointCoinvariants g x = 0 ↔
+      ∃ z : Z1 G M, (z : H1 G M) = x ∧ ∀ i, (z : G → M) (g i) = 0 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H z =>
+    rw [H1.evalJointCoinvariants_mk_eq_zero_iff]
+    constructor
+    · rintro ⟨m, hm⟩
+      let b : Z1 G M := ⟨d0 G M m, B1_le_Z1 G M (d0_mem_B1 m)⟩
+      have hb : (b : H1 G M) = 0 := H1pi_eq_zero_iff.mpr (d0_mem_B1 m)
+      refine ⟨z - b, ?_, fun i ↦ ?_⟩
+      · rw [QuotientAddGroup.mk_sub, hb, sub_zero]
+      · simp [b, d0_apply, hm i]
+    · rintro ⟨z', hz', hzero⟩
+      obtain ⟨m, hm⟩ := mem_B1_iff.mp (H1pi_eq_iff.mp hz'.symm)
+      exact ⟨m, fun i ↦ by simpa [hzero i] using hm (g i)⟩
+
 /-- `H1.evalCoinvariants g x = 0` if and only if `x` has a continuous cocycle representative
 vanishing at `g`. -/
 theorem H1.evalCoinvariants_eq_zero_iff (g : G) (x : H1 G M) :
     H1.evalCoinvariants g x = 0 ↔ ∃ z : Z1 G M, (z : H1 G M) = x ∧ (z : G → M) g = 0 := by
   induction x using QuotientAddGroup.induction_on with
   | H z =>
-    rw [H1.evalCoinvariants_mk_eq_zero_iff]
-    constructor
-    · rintro ⟨m, hm⟩
-      let b : Z1 G M := ⟨d0 G M m, B1_le_Z1 G M (d0_mem_B1 m)⟩
-      refine ⟨z - b, ?_, ?_⟩
-      · have hb : (b : H1 G M) = 0 := H1pi_eq_zero_iff.mpr (d0_mem_B1 m)
-        rw [QuotientAddGroup.mk_sub, hb, sub_zero]
-      · simp [b, d0_apply, hm]
-    · rintro ⟨z', hz', hz'g⟩
-      have hdiff : z - z' ∈ (B1 G M).addSubgroupOf (Z1 G M) := by
-        rw [← QuotientAddGroup.eq_zero_iff, QuotientAddGroup.mk_sub, hz', sub_self]
-      obtain ⟨m, hm⟩ := mem_B1_iff.mp hdiff
-      refine ⟨m, ?_⟩
-      have hmg := hm g
-      simpa [hz'g] using hmg
+    simpa only [H1.evalCoinvariants_mk_eq_zero_iff, H1.evalJointCoinvariants_mk_eq_zero_iff,
+      forall_const] using H1.evalJointCoinvariants_eq_zero_iff (fun _ : Unit ↦ g) (z : H1 G M)
+
+/-- If two classes have the same joint evaluation at a family, their individual evaluations
+at each member of the family agree. -/
+theorem H1.evalCoinvariants_eq_of_evalJointCoinvariants_eq (g : ι → G) (i : ι) {x y : H1 G M}
+    (h : H1.evalJointCoinvariants g x = H1.evalJointCoinvariants g y) :
+    H1.evalCoinvariants (g i) x = H1.evalCoinvariants (g i) y := by
+  have hsub : H1.evalJointCoinvariants g (x - y) = 0 := by
+    rw [map_sub, h, sub_self]
+  obtain ⟨z, hz, hz0⟩ := (H1.evalJointCoinvariants_eq_zero_iff g (x - y)).mp hsub
+  have hi := (H1.evalCoinvariants_eq_zero_iff (g i) (x - y)).mpr ⟨z, hz, hz0 i⟩
+  exact sub_eq_zero.mp ((map_sub (H1.evalCoinvariants (g i)) x y).symm.trans hi)
 
 /-- Evaluating any cohomology class in coinvariants at `1` gives `0`. -/
 @[simp]

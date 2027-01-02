@@ -60,14 +60,11 @@ theorem endOfPoint_scalarTorusPoints (f : WithConv (R[T;T⁻¹] →ₐ[R] A)) :
 end Points
 
 /-- The determinant of the scalar matrix of a unit is the `n`-th power of the unit. -/
-@[simp]
 theorem characterValue_determinantGroupLike_scalarTorusPoints
     (f : WithConv (R[T;T⁻¹] →ₐ[R] A)) :
     (determinantGroupLike R n).characterValue A (scalarTorusPoints n f) =
       MultiplicativeGroup.pointsMulEquiv f ^ n := by
-  refine Units.ext ?_
-  rw [GroupLike.val_characterValue, point_apply_determinantGroupLike,
-    pointToGeneralLinear_scalarTorusPoints, ← Matrix.GeneralLinearGroup.val_det_apply,
+  rw [characterValue_determinantGroupLike, pointsMulEquiv_scalarTorusPoints,
     Matrix.GeneralLinearGroup.det_scalar, Fintype.card_fin]
 
 /-- **The scalar matrix of a unit `t` acts on `V^⊗m ⊗ det ^ a`** by `t ^ (m + n * a)`. -/

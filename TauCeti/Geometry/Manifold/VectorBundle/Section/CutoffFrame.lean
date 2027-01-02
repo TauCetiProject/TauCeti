@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
@@ -582,6 +582,30 @@ theorem _root_.ContMDiffSection.exists_eq_sum_sum_smul_cutoffFrameSection
   by_cases hx : x ∈ h.tsupport
   · exact (hsum h x hx).symm
   · simp [h.eq_zero_of_notMem_tsupport hx]
+
+/-- **Cut-off frames over the support of a function.** Let `h` be a compactly supported smooth
+complex function and `(bⱼ)` a basis of the model fibre `W` with coordinate functionals `bⱼ*`. There
+are finitely many points `cᵢ` and smooth real functions `ρᵢ`, `ψᵢ` supported in the base sets of the
+trivializations `tᵢ` of `F` at `cᵢ`, such that `h σ` is the finite sum of the cut-off frame
+sections `ψᵢ tᵢ⁻¹ bⱼ` multiplied by `h ρᵢ bⱼ*(tᵢ σ)`, for every smooth section `σ` of `F`. -/
+theorem _root_.HasCompactSupport.exists_smul_eq_sum_sum_mul_cutoffFrameCoeff_smul_cutoffFrameSection
+    {h : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hh : HasCompactSupport h) {ι' : Type*} [Fintype ι']
+    (b : Module.Basis ι' ℂ W) :
+    ∃ (ι : Type u) (_ : Fintype ι) (c : ι → M) (ρ ψ : ι → C^∞⟮I, M; ℝ⟯)
+      (hρ : ∀ i, tsupport (ρ i) ⊆ (trivializationAt W F (c i)).baseSet)
+      (hψ : ∀ i, tsupport (ψ i) ⊆ (trivializationAt W F (c i)).baseSet),
+      ∀ σ : Cₛ^∞⟮I; W, F⟯, h • σ = ∑ i, ∑ j, (h * (trivializationAt W F (c i)).cutoffFrameCoeff
+        (ρ i) (hρ i) (b.coord j).toContinuousLinearMap σ) •
+          (trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i) (b j) := by
+  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
+    hh.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply (I := I) (F := F) b
+  refine ⟨ι, inferInstance, c, ρ, ψ, hρ, hψ, fun σ ↦ ?_⟩
+  simp only [mul_smul, ← Finset.smul_sum]
+  refine ContMDiffSection.ext fun x ↦ ?_
+  simp only [ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hx : x ∈ tsupport h
+  · rw [hsum σ x hx]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
 
 /-- **Compactly supported fields of functionals in cut-off frames.** Let `L` send a smooth section
 `h` of `F` to the function `x ↦ φ x (h x)`, for a field `φ` of complex-linear functionals on the

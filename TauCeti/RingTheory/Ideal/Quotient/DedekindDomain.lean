@@ -23,7 +23,7 @@ surjectivity on ring elements: a representative must also avoid the extra prime 
 larger modulus.
 
 `Ideal.krullDimLE_zero_quotient_of_ne_bot` shows that if every nonzero prime of `R` is maximal,
-then `R ⧸ J` is zero-dimensional for every nonzero ideal `J`. For a Dedekind domain this
+then `R ⧸ J` is zero-dimensional for every nonzero ideal `J`. If `R` is also Noetherian, this
 makes `R ⧸ J` Artinian and in particular semilocal. The statement is then the special case of
 `RingHom.surjective_units_map_of_surjective`, which lifts units along any surjective map out of
 a semilocal ring. This lifting statement supplies the residue-unit transition maps for ray class
@@ -56,16 +56,18 @@ theorem Ideal.krullDimLE_zero_quotient_of_ne_bot {R : Type*} [CommRing R] [Ring.
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R]
-
-/-- Reduction between ideal quotients of a Dedekind domain is surjective on units when the source
-ideal is nonzero. No finiteness assumption on the residue fields is needed. -/
-theorem units_map_quotient_factor_surjective {I J : Ideal R} (h : J ≤ I) (hJ : J ≠ ⊥) :
+/-- Reduction between ideal quotients of a Noetherian ring whose nonzero primes are maximal, such as
+a Dedekind domain, is surjective on units when the source ideal is nonzero. No finiteness assumption
+on the residue fields is needed. -/
+theorem units_map_quotient_factor_surjective {R : Type*} [CommRing R] [IsNoetherianRing R]
+    [Ring.DimensionLEOne R] {I J : Ideal R} (h : J ≤ I) (hJ : J ≠ ⊥) :
     Function.Surjective (Units.map (factor h).toMonoidHom) := by
   -- Every prime over `J` is maximal, so `R ⧸ J` is Artinian and has finitely many maximal ideals.
   have : Ring.KrullDimLE 0 (R ⧸ J) := J.krullDimLE_zero_quotient_of_ne_bot hJ
   have : IsArtinianRing (R ⧸ J) := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
   exact (factor h).surjective_units_map_of_surjective (factor_surjective h)
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 /-- **The Chinese remainder theorem for units**: if a nonzero ideal `J` of a Dedekind domain is
 contained in each of the pairwise coprime ideals `I i`, then every family of units modulo the

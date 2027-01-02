@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Geometry.Manifold.VectorBundle.Holder.Zygmund
+public import TauCeti.Geometry.Manifold.VectorBundle.Holder.BesselPotential
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The Sobolev embedding of `H^s` sections into continuous sections
@@ -26,12 +24,11 @@ stated without one: `(w, x) ↦ w x` is continuous from `H^s(V) × M` to the tot
 (`TauCeti.SquareChartPartition.continuous_totalSpace_continuousSection`). If `w n → w` in `H^s(V)`,
 then `w n x → w x` jointly in `n` and `x`, that is, locally uniformly.
 
-The representative is a Hölder section. By the Bernstein embedding
-`H^s ⊆ B^s_{2,∞} ⊆ B^(s - n/2)_{∞,∞}`, `n = dim M`, the elements of `H^s(V)` lie in a
-Hölder–Zygmund space of positive order, and these consist of the distributional sections of Hölder
-sections (`TauCeti.FiniteBundleAtlas.exists_memHolderSection_ofSection_eq`). The resulting linear
-map from `H^s(V)` to a Hölder space of sections is bounded by the closed graph theorem, and Hölder
-sections depend jointly continuously on the section and the point
+The representative is a Hölder section: it is the section of the bounded embedding of
+`H^s(V) = H^{s,2}(V)` into a Hölder space of sections
+(`TauCeti.SquareChartPartition.besselPotentialToHolderSection`,
+`TauCeti.SquareChartPartition.toSection_besselPotentialToHolderSection_two`), and Hölder sections
+depend jointly continuously on the section and the point
 (`TauCeti.HolderSection.continuous_totalSpace_toSection`).
 
 ## Main definitions
@@ -41,11 +38,15 @@ sections depend jointly continuously on the section and the point
 ## Main results
 
 * `TauCeti.SquareChartPartition.continuous_totalSpace_continuousSection`: joint continuity.
+  In particular the value at each point is continuous on `H^s(V)`
+  (`TauCeti.SquareChartPartition.continuous_continuousSection_apply`).
 * `TauCeti.SquareChartPartition.continuousSection_ofContMDiffSection`: on smooth sections the
   embedding is the identity.
 * `TauCeti.SquareChartPartition.ofSection_continuousSection`,
   `TauCeti.SquareChartPartition.continuousSection_eq_of_ofSection_eq`: the characterization by
   distributional sections.
+* `TauCeti.SquareChartPartition.toSection_besselPotentialToHolderSection_two`: it is the section of
+  the Hölder embedding of `H^{s,2}(V)`.
 * `TauCeti.SquareChartPartition.continuousSection_injective`,
   `TauCeti.SquareChartPartition.continuousSection_inclusion`,
   `TauCeti.SquareChartPartition.continuousSection_sobolevSpaceCongr`: the representative determines
@@ -62,7 +63,7 @@ public section
 noncomputable section
 
 open Bundle Module
-open scoped Manifold ContDiff NNReal
+open scoped Manifold ContDiff ENNReal NNReal
 
 universe u
 
@@ -80,45 +81,22 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
     (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
   {s : ℝ}
 
-/-- For `dim M < 2 s`, the elements of `H^s(V)` are `α`-Hölder sections for some `α > 0`, by the
-Bernstein embedding `H^s ⊆ B^s_{2,∞} ⊆ B^(s - n/2)_{∞,∞}`. -/
-private theorem exists_toBundleDistribution_eq (A : FiniteBundleAtlas E M F V)
-    (hs : finrank ℝ E < 2 * s) :
-    ∃ α : ℝ≥0, ∀ w : B.sobolevSpace s, ∃ v : HolderSection A 0 α,
-      HolderSection.toBundleDistribution A 0 α v = B.toDistribution s w := by
-  obtain ⟨α, hα0, hα⟩ := exists_between (lt_min one_pos (by linarith : 0 < s - finrank ℝ E / 2))
-  lift α to ℝ≥0 using hα0.le
-  refine ⟨α, fun w ↦ ?_⟩
-  let φ : ContDiffBump (0 : E) := default
-  have h := (((B.memSobolev_toDistribution s w).memBesov φ).mono_exponent le_top).mono
-    (s' := ((0 : ℕ) : ℝ) + α) (by simpa [div_eq_mul_inv] using (hα.trans_le (min_le_right _ _)).le)
-    le_rfl
-  obtain ⟨v, hv, hvw⟩ := FiniteBundleAtlas.exists_memHolderSection_ofSection_eq (A := A) B φ
-    (mod_cast hα0) (mod_cast hα.trans_le (min_le_left _ _)) h
-  exact ⟨HolderSection.ofSection v hv, by
-    rw [HolderSection.toBundleDistribution_apply, HolderSection.toSection_ofSection, hvw]⟩
-
-/-- The continuous representatives of the elements of `H^s(V)`: the inclusion of `H^s(V)` in a
-Hölder space is linear and bounded, by the closed graph theorem. -/
+/-- The continuous representatives of the elements of `H^s(V)`: the sections of the Hölder embedding
+of `H^s(V) = H^{s,2}(V)` into `C^{0,α}(V)`, for a small `α > 0`. -/
 private theorem exists_continuousSection (hs : finrank ℝ E < 2 * s) :
     ∃ r : B.sobolevSpace s →ₗ[ℝ] ∀ x, V x,
       (Continuous fun p : B.sobolevSpace s × M ↦ TotalSpace.mk' F p.2 (r p.1 p.2)) ∧
         ∀ w, BundleDistribution.ofSection 𝓘(ℝ, E) F (r w) = B.toDistribution s w := by
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
-  obtain ⟨α, hα⟩ := B.exists_toBundleDistribution_eq A hs
-  let J := HolderSection.toBundleDistribution A 0 α
-  have hJ : Function.Injective J := HolderSection.toBundleDistribution_injective
-  let L : B.sobolevSpace s →ₗ[ℝ] HolderSection A 0 α :=
-    (LinearEquiv.ofInjective J hJ).symm.toLinearMap ∘ₗ (B.toDistribution s).codRestrict J.range hα
-  have hL (w) : J (L w) = B.toDistribution s w :=
-    congrArg Subtype.val ((LinearEquiv.ofInjective J hJ).apply_symm_apply ⟨_, hα w⟩)
-  have hc : Continuous L := L.continuous_of_injective_comp_eq
-    (continuous_pi (B.continuous_toDistribution_apply s))
-    (continuous_pi HolderSection.continuous_toBundleDistribution_apply)
-    (DFunLike.coe_injective.comp hJ) fun w ↦ congrArg DFunLike.coe (hL w)
-  exact ⟨HolderSection.toSection ∘ₗ L,
-    HolderSection.continuous_totalSpace_toSection.comp (hc.prodMap continuous_id),
-    fun w ↦ (HolderSection.toBundleDistribution_apply _).symm.trans (hL w)⟩
+  obtain ⟨α, hα0, hα⟩ := exists_between (lt_min one_pos (by linarith : 0 < s - finrank ℝ E / 2))
+  lift α to ℝ≥0 using hα0.le
+  let L : B.sobolevSpace s →L[ℝ] HolderSection A 0 α :=
+    B.besselPotentialToHolderSection A 0 (mod_cast hα0) (mod_cast hα.trans_le (min_le_left _ _))
+      (by simpa using (hα.trans_le (min_le_right _ _)).le) ∘L
+        (B.besselPotentialSpaceTwoEquivSobolevSpace s).symm.toContinuousLinearMap
+  exact ⟨HolderSection.toSection ∘ₗ L.toLinearMap,
+    HolderSection.continuous_totalSpace_toSection.comp (L.continuous.prodMap continuous_id),
+    fun w ↦ by simp [L]⟩
 
 /-- **The Sobolev embedding `H^s(V) ⊆ C⁰(V)`**, `dim M < 2 s`: the continuous representative of an
 element of the Sobolev space of distributional sections, as a linear map to the sections of `V`. It
@@ -133,6 +111,12 @@ theorem continuous_totalSpace_continuousSection (hs : finrank ℝ E < 2 * s) :
     Continuous fun p : B.sobolevSpace s × M ↦
       TotalSpace.mk' F p.2 (B.continuousSection hs p.1 p.2) :=
   (B.exists_continuousSection hs).choose_spec.1
+
+/-- The value at a fixed point of the continuous representative is continuous on `H^s(V)`. -/
+theorem continuous_continuousSection_apply (hs : finrank ℝ E < 2 * s) (x : M) :
+    Continuous fun w : B.sobolevSpace s ↦ B.continuousSection hs w x :=
+  (FiberBundle.totalSpaceMk_isInducing F V x).continuous_iff.2
+    ((B.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_left x))
 
 /-- The continuous representative of `w` has the distributional section represented by `w`. -/
 @[simp]
@@ -149,6 +133,16 @@ theorem continuousSection_eq_of_ofSection_eq (hs : finrank ℝ E < 2 * s) {w : B
   BundleDistribution.ofSection_injective_of_continuous
     ((B.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_right w)) hv
     ((B.ofSection_continuousSection hs w).trans h.symm)
+
+/-- The section of the Hölder embedding of `u ∈ H^{s,2}(V)` is the continuous representative of `u`
+as an element of `H^s(V)`. -/
+theorem toSection_besselPotentialToHolderSection_two (A : FiniteBundleAtlas E M F V) {k : ℕ}
+    {α : ℝ≥0} {hα0 : 0 < α} {hα1 : α < 1} {h : k + α ≤ s - finrank ℝ E / (2 : ℝ≥0∞).toReal}
+    (hs : finrank ℝ E < 2 * s) (u : B.besselPotentialSpace s 2) :
+    HolderSection.toSection (B.besselPotentialToHolderSection A k hα0 hα1 h u) =
+      B.continuousSection hs (B.besselPotentialSpaceTwoEquivSobolevSpace s u) :=
+  (B.continuousSection_eq_of_ofSection_eq hs (HolderSection.continuous_toSection _)
+    (by simp)).symm
 
 /-- An element of `H^s(V)` is determined by its continuous representative. -/
 theorem continuousSection_injective (hs : finrank ℝ E < 2 * s) :

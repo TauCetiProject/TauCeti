@@ -355,6 +355,49 @@ theorem productSeminorm_smul_le {S : Type*} [SeminormedRing S]
 
 end Algebraic
 
+section ProductRing
+
+variable (R A B : Type*) [CommRing R] [SeminormedRing A] [SeminormedRing B]
+  [Algebra R A] [Algebra R B]
+
+/-- The nonarchimedean product seminorm on the tensor product of seminormed algebras. -/
+noncomputable def productRingSeminorm : RingSeminorm (A ⊗[R] B) where
+  toAddGroupSeminorm := productSeminorm R A B
+  mul_le' u v := by
+    refine le_trans ?_ (mul_comm (productSeminorm R A B v) (productSeminorm R A B u)).le
+    refine apply_le_mul_productSeminorm isNonarchimedean_productSeminorm
+      (f := AddMonoidHom.mulRight v) (apply_nonneg (productSeminorm R A B) v) ?_ u
+    intro x y
+    rw [AddMonoidHom.mulRight_apply, ← LinearMap.mulLeft_apply R, LinearMap.mulLeft_tmul]
+    exact (productSeminorm_map_le (LinearMap.mulLeft R x) (LinearMap.mulLeft R y)
+      (norm_nonneg x) (norm_mul_le x) (norm_nonneg y) (norm_mul_le y) v).trans_eq
+        (mul_comm _ _)
+
+/-- The ring seminorm agrees with the additive product seminorm on each tensor. -/
+@[simp]
+theorem productRingSeminorm_apply (u : A ⊗[R] B) :
+    productRingSeminorm R A B u = productSeminorm R A B u := by rfl
+
+end ProductRing
+
+section ProductCommRing
+
+variable (R A B : Type*) [CommRing R] [SeminormedCommRing A] [SeminormedCommRing B]
+  [Algebra R A] [Algebra R B]
+
+-- The abbreviation keeps the underlying tensor ring operations reducible in the completion.
+/-- The tensor product with its product seminorm, for forming its spectral completion. -/
+noncomputable abbrev productSeminormedCommRing : SeminormedCommRing (A ⊗[R] B) :=
+  { (productRingSeminorm R A B).toSeminormedRing with mul_comm := mul_comm }
+
+/-- The norm of the tensor product with this ring structure is the product seminorm. -/
+@[simp]
+theorem norm_eq_productSeminorm (u : A ⊗[R] B) :
+    letI := productSeminormedCommRing R A B
+    ‖u‖ = productSeminorm R A B u := by rfl
+
+end ProductCommRing
+
 section SeminormedRing
 
 variable {A V W : Type*} [SeminormedCommRing A]

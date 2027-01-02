@@ -27,29 +27,9 @@ open scoped CategoryTheory.MonObj
 
 universe u v
 
-namespace GrpCat
-
-/-- Forgetting a universe-lifted group agrees with universe-lifting its underlying type. -/
-theorem uliftFunctor_comp_forget_eq_forget_comp_uliftFunctor :
-    uliftFunctor.{u + 1, u} ⋙ forget GrpCat.{u + 1} =
-      forget GrpCat.{u} ⋙ CategoryTheory.uliftFunctor.{u + 1, u} := by
-  rfl
-
-end GrpCat
-
 namespace TauCeti.CommHopfAlgCat
 
 variable {R : Type u} [CommRing R]
-
-/-- Forgetting the universe lift of the group-valued points presheaf agrees with universe-lifting
-its underlying type-valued points presheaf. -/
-theorem pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift
-    (H : _root_.CommHopfAlgCat.{u} R) :
-    HopfAlgebra.pointsGroupPresheaf H ⋙ GrpCat.uliftFunctor.{u + 1, u} ⋙
-        forget GrpCat.{u + 1} =
-      HopfAlgebra.pointsPresheaf H ⋙ CategoryTheory.uliftFunctor.{u + 1, u} := by
-  rw [GrpCat.uliftFunctor_comp_forget_eq_forget_comp_uliftFunctor]
-  rfl
 
 /-- The convolution-points presheaf as a group object in type-valued presheaves, with values
 lifted to the universe in which the affine-site sheafification lives. -/
@@ -73,7 +53,7 @@ noncomputable def pointsPresheafGrpXIsoSchemePointsPresheaf
     (pointsPresheafGrp H).X ≅
       schemePointsPresheaf H ⋙ CategoryTheory.uliftFunctor.{u + 1, u} :=
   eqToIso (pointsPresheafGrp_X_eq H) ≪≫
-    eqToIso (pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift H) ≪≫
+    eqToIso (_root_.CommHopfAlgCat.pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift H) ≪≫
       Functor.isoWhiskerRight
         (pointsPresheafIsoSchemePointsPresheaf H)
         CategoryTheory.uliftFunctor.{u + 1, u}

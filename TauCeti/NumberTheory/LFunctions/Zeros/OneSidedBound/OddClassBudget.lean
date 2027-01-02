@@ -29,18 +29,17 @@ namespace TauCeti.OneSidedBound
 open Real
 
 /-- Under the stated bounds on `x`, `N`, `t`, `log h`, and `o`, the logarithmically weighted sum
-of the prime valuations of `o` over any finite set of primes is at most `x ^ 2000`.
-Here `N` is the cyclotomic level, `t` bounds the Tate weights, and `h` is the class number.
-No cohomological properties of `o` are needed. -/
-theorem sum_padicValNat_oddClassBound_mul_log_le {S : Finset Nat.Primes}
+of the prime multiplicities (`Nat.factorization`) of `o` over any finite set of natural numbers is
+at most `x ^ 2000`. Here `N` is the cyclotomic level, `t` bounds the Tate weights, and `h` is the
+class number. No cohomological properties of `o` are needed. -/
+theorem sum_factorization_oddClassBound_mul_log_le {S : Finset ℕ}
     {x : ℝ} {N t h o : ℕ} (hx : 2 ≤ x) (hN : (N : ℝ) ≤ x ^ 13)
     (ht : (t : ℝ) ≤ 15 * x ^ 5) (hh : log h ≤ x ^ 30)
     (ho : o ≤ 2 ^ (4 * (N + t + 3) ^ 27) * h) :
-    ∑ p ∈ S, (padicValNat p.val o : ℝ) * log p.val ≤ x ^ 2000 := by
+    ∑ p ∈ S, (o.factorization p : ℝ) * log p ≤ x ^ 2000 := by
   have hx₁ : 1 ≤ x := by linarith
   obtain rfl | ho₀ := o.eq_zero_or_pos
-  · simpa [Nat.padicValNat_def, multiplicity_zero_right] using
-      (pow_nonneg (zero_le_one.trans hx₁) 2000)
+  · simpa using pow_nonneg (zero_le_one.trans hx₁) 2000
   have hh₀ : h ≠ 0 := fun hzero ↦ ho₀.not_ge (by simpa [hzero] using ho)
   have hsmall : 18 * x ^ 5 ≤ x ^ 13 := by
     have hpow : (18 : ℝ) ≤ x ^ 8 := by
@@ -59,14 +58,7 @@ theorem sum_padicValNat_oddClassBound_mul_log_le {S : Finset Nat.Primes}
         exact mul_le_mul_of_nonneg_right hfour (by positivity)
       _ = _ := by rw [← pow_mul, ← pow_add]
   calc
-    _ = ∑ p ∈ S.map (Function.Embedding.subtype Nat.Prime), (o.factorization p : ℝ) * log p := by
-      refine Eq.trans ?_ (Finset.sum_map S (Function.Embedding.subtype Nat.Prime)
-        (fun p ↦ (o.factorization p : ℝ) * log p)).symm
-      refine Finset.sum_congr rfl fun p _ ↦ ?_
-      rw [Nat.padicValNat_def, Nat.multiplicity_eq_factorization p.property]
-      exact congrArg (fun q : ℕ ↦ (o.factorization q : ℝ) * log q)
-        (Function.Embedding.subtype_apply (p := Nat.Prime) p).symm
-    _ ≤ log o := o.sum_factorization_mul_log_le_log _
+    _ ≤ log o := o.sum_factorization_mul_log_le_log S
     _ ≤ log ((2 : ℝ) ^ (4 * (N + t + 3) ^ 27) * h) :=
       log_le_log (by exact_mod_cast ho₀) (by exact_mod_cast ho)
     _ ≤ x ^ 380 + x ^ 30 := by

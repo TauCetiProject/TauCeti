@@ -41,7 +41,7 @@ countable (`QuotientGroup.countable_of_isOpen`), and the pushforward of `μ` alo
 * All of these have additive companions via `@[to_additive]`.
 
 Compare `OpenSubgroup.integral_eq_measureReal_smul_sum` in
-`TauCeti.MeasureTheory.Group.OpenSubgroup`, which expresses the integral of an integrable
+`TauCeti.MeasureTheory.Group.OpenSubgroup`, which expresses the integral of a
 right-`H`-invariant function vanishing off finitely many cosets as a finite sum over a `Finset` of
 coset representatives; here the sum may run over infinitely many cosets of `G ⧸ J` via `tsum`,
 without assuming finitely many supporting cosets or finiteness of `μ J`.

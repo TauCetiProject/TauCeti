@@ -40,10 +40,15 @@ computable.
 
 ## Main statements
 
+* `Computable.type2Computable_comp`: precomposing the oracle with any computable
+  reindexing is Type-2 computable (with `type2Computable_id`, `type2Computable_even`, and
+  `type2Computable_odd`).
 * `TauCeti.TypeTwo.exists_forall_computesIn_id`: one program computes the identity relative to
   every advice.
 * `TauCeti.TypeTwo.exists_forall_computesIn_const`: one program computes every constant map
   relative to its own value.
+* `TauCeti.TypeTwo.exists_code_eval_join_left`, `TauCeti.TypeTwo.exists_code_eval_join_right`:
+  uniform programs projecting the left and right components of a join.
 * `TauCeti.TypeTwo.Type2Computable.type2ComputableIn`: relativization, a Type-2 computable map is
   computable relative to every advice.
 * `TauCeti.TypeTwo.join_turingReducible_iff`: the join of two streams is Turing reducible to an
@@ -111,42 +116,68 @@ theorem type2Computable_iff {F : (ℕ → ℕ) → ℕ → ℕ} :
       ∃ e : Code, ∀ (x : ℕ → ℕ) n, Code.eval (x : ℕ →. ℕ) e n = Part.some (F x n) :=
   Iff.rfl
 
+/-- Precomposing the oracle with any computable reindexing `f : ℕ → ℕ` is Type-2 computable. -/
+theorem _root_.Computable.type2Computable_comp {f : ℕ → ℕ} (hf : Computable f) :
+    Type2Computable (fun (x : ℕ → ℕ) n => x (f n)) := by
+  obtain ⟨c, hc⟩ := Code.exists_code_of_computable hf
+  exact type2Computable_iff.2 ⟨Code.comp Code.oracle c, fun x n => by
+    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val]⟩
+
+/-- The identity map on Baire space is Type-2 computable. -/
+theorem type2Computable_id : Type2Computable (fun x : ℕ → ℕ => x) :=
+  type2Computable_iff.2 ⟨Code.oracle, fun x n => by simp [PFun.coe_val]⟩
+
+/-- Taking even addresses is Type-2 computable. -/
+theorem type2Computable_even : Type2Computable (fun (x : ℕ → ℕ) k => x (2 * k)) :=
+  Primrec.nat_double.to_comp.type2Computable_comp
+
+/-- Taking odd addresses is Type-2 computable. -/
+theorem type2Computable_odd : Type2Computable (fun (x : ℕ → ℕ) k => x (2 * k + 1)) :=
+  Primrec.nat_double_succ.to_comp.type2Computable_comp
+
 /-- One program computes the identity relative to every advice: on the input `n` it reads the
 join at the odd address `2 n + 1`, which holds the input entry `x n`. -/
 theorem exists_forall_computesIn_id : ∃ e : Code, ∀ p, ComputesIn p e fun x => x := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable Primrec.nat_double_succ.to_comp
-  exact ⟨Code.comp Code.oracle c, fun p => computesIn_iff.2 fun x n => by
-    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul_add_one]⟩
+  obtain ⟨e, he⟩ := type2Computable_iff.1 type2Computable_odd
+  exact ⟨e, fun p => computesIn_iff.2 fun x n => by
+    rw [he (join p x) n, join_two_mul_add_one]⟩
 
 /-- One program computes every constant map relative to its own value: on the input `n` it reads the
 join at the even address `2 n`, which holds the advice entry `a n`. -/
 theorem exists_forall_computesIn_const : ∃ e : Code, ∀ a : ℕ → ℕ, ComputesIn a e fun _ => a := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable Primrec.nat_double.to_comp
-  exact ⟨Code.comp Code.oracle c, fun a => computesIn_iff.2 fun x n => by
-    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul]⟩
+  obtain ⟨e, he⟩ := type2Computable_iff.1 type2Computable_even
+  exact ⟨e, fun a => computesIn_iff.2 fun x n => by
+    rw [he (join a x) n, join_two_mul]⟩
+
+/-- One program projects the left stream `a` out of every join `join a x`. -/
+theorem exists_code_eval_join_left :
+    ∃ e : Code, ∀ a x : ℕ → ℕ, Code.eval (join a x : ℕ →. ℕ) e = (a : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := exists_forall_computesIn_const
+  exact ⟨e, fun a x => funext fun n => (computesIn_iff.1 (he a) x n).trans (PFun.coe_val a n).symm⟩
+
+/-- One program projects the right stream `x` out of every join `join p x`. -/
+theorem exists_code_eval_join_right :
+    ∃ e : Code, ∀ p x : ℕ → ℕ, Code.eval (join p x : ℕ →. ℕ) e = (x : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := exists_forall_computesIn_id
+  exact ⟨e, fun p x => funext fun n => (computesIn_iff.1 (he p) x n).trans (PFun.coe_val x n).symm⟩
 
 /-- **Relativization.** A Type-2 computable map is computable relative to every advice stream. -/
 theorem Type2Computable.type2ComputableIn {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F)
     (p : ℕ → ℕ) : Type2ComputableIn p F := by
   obtain ⟨e, he⟩ := type2Computable_iff.1 hF
-  obtain ⟨d, hd⟩ := exists_forall_computesIn_id
-  -- the program `d` turns the oracle `join p x` into the oracle `x`
-  have hjoin : ∀ x, Code.eval (join p x : ℕ →. ℕ) d = (x : ℕ →. ℕ) := fun x =>
-    funext fun n => (computesIn_iff.1 (hd p) x n).trans (PFun.coe_val x n).symm
+  obtain ⟨d, hd⟩ := exists_code_eval_join_right
   exact type2ComputableIn_iff.2
-    ⟨e.subst d, computesIn_iff.2 fun x n => by rw [Code.eval_subst, hjoin x, he x n]⟩
+    ⟨e.subst d, computesIn_iff.2 fun x n => by rw [Code.eval_subst, hd p x, he x n]⟩
 
 /-- The first stream of a join is Turing reducible to it: read the join at `2 n`. -/
-theorem turingReducible_join_left {p x : ℕ → ℕ} : (p : ℕ →. ℕ) ≤ᵀ (join p x : ℕ →. ℕ) := by
-  obtain ⟨e, he⟩ := exists_forall_computesIn_const
-  exact Code.turingReducible_iff_exists_code.2
-    ⟨e, funext fun n => (computesIn_iff.1 (he p) x n).trans (PFun.coe_val p n).symm⟩
+theorem turingReducible_join_left {p x : ℕ → ℕ} : (p : ℕ →. ℕ) ≤ᵀ (join p x : ℕ →. ℕ) :=
+  let ⟨e, he⟩ := exists_code_eval_join_left
+  Code.turingReducible_iff_exists_code.2 ⟨e, he p x⟩
 
 /-- The second stream of a join is Turing reducible to it: read the join at `2 n + 1`. -/
-theorem turingReducible_join_right {p x : ℕ → ℕ} : (x : ℕ →. ℕ) ≤ᵀ (join p x : ℕ →. ℕ) := by
-  obtain ⟨e, he⟩ := exists_forall_computesIn_id
-  exact Code.turingReducible_iff_exists_code.2
-    ⟨e, funext fun n => (computesIn_iff.1 (he p) x n).trans (PFun.coe_val x n).symm⟩
+theorem turingReducible_join_right {p x : ℕ → ℕ} : (x : ℕ →. ℕ) ≤ᵀ (join p x : ℕ →. ℕ) :=
+  let ⟨e, he⟩ := exists_code_eval_join_right
+  Code.turingReducible_iff_exists_code.2 ⟨e, he p x⟩
 
 /-- The join of two streams reducible to `f` is reducible to `f`. -/
 theorem join_turingReducible {p x : ℕ → ℕ} {f : ℕ →. ℕ} (hp : (p : ℕ →. ℕ) ≤ᵀ f)
@@ -212,12 +243,9 @@ theorem type2ComputableIn_const_iff {p a : ℕ → ℕ} :
     Type2ComputableIn p (fun _ => a) ↔ (a : ℕ →. ℕ) ≤ᵀ (p : ℕ →. ℕ) := by
   refine ⟨fun h => h.turingReducible .rfl, fun h => ?_⟩
   obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 h
-  obtain ⟨d, hd⟩ := exists_forall_computesIn_const
-  -- the program `d` turns the oracle `join p x` into the oracle `p`
-  have hjoin (x) : Code.eval (join p x : ℕ →. ℕ) d = (p : ℕ →. ℕ) :=
-    funext fun n => (computesIn_iff.1 (hd p) x n).trans (PFun.coe_val p n).symm
+  obtain ⟨d, hd⟩ := exists_code_eval_join_left
   exact type2ComputableIn_iff.2
-    ⟨c.subst d, computesIn_iff.2 fun x n => by rw [Code.eval_subst, hjoin x, hc, PFun.coe_val]⟩
+    ⟨c.subst d, computesIn_iff.2 fun x n => by rw [Code.eval_subst, hd p x, hc, PFun.coe_val]⟩
 
 /-- A constant map at the stream `a` is Type-2 computable exactly when `a` is computable. -/
 @[simp]

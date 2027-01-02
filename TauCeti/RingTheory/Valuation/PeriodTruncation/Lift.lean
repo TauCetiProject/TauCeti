@@ -9,8 +9,8 @@ public import TauCeti.RingTheory.Valuation.PeriodTruncation.Solutions
 public import Mathlib.RingTheory.Henselian
 import Mathlib.Data.Nat.Choose.Dvd
 import TauCeti.Algebra.Order.GroupWithZero.Pow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
 import TauCeti.RingTheory.Henselian.AffineSystem
 import TauCeti.RingTheory.Valuation.FinsetDvd
 import TauCeti.RingTheory.Valuation.PowSubPow
@@ -112,7 +112,11 @@ theorem eq_of_mem_exactPeriodSolutions [Fact p.Prime] [DecidableEq ι] (hp0 : (p
       v (((Lᵀ *ᵥ (x - y)) t : v.integer) : E) < v ((x s - y s : v.integer) : E) := by
     rw [mulVec_sub, Pi.sub_apply]
     exact valuation_sub_lt_of_pow_eq hp1 hr (hw t) (hx' t) (hy' t) hD0 hD (hs t)
-  exact (v.map_lt_of_forall_map_mulVec_lt ((isUnit_transpose _).2 hL) key s).false
+  obtain ⟨g, hg⟩ := (isUnit_transpose _).2 hL
+  refine (((integer.integers v).forall_map_mulVec_lt_iff g
+    (u := algebraMap v.integer E ∘ (x - y))).1 (fun t ↦ ?_) s).false
+  rw [GeneralLinearGroup.val_map_apply, hg, ← RingHom.map_mulVec]
+  simpa only [Function.comp_apply, Pi.sub_apply, Algebra.algebraMap_ofSubsemiring_apply] using key t
 
 section Henselian
 

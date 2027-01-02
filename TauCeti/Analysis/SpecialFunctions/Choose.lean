@@ -11,6 +11,7 @@ public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Choose
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -26,6 +27,7 @@ import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Analysis.Normed.Group.Int
 
 /-!
 # Limits and exponential bounds for binomial coefficients
@@ -141,7 +143,7 @@ theorem tendsto_choose_mul_pow_of_tendsto_mul {α 𝕜 : Type*} [NormedField �
     Tendsto (fun i ↦ ((n i).choose k : 𝕜) * p i ^ k) l (𝓝 (c ^ k / k.factorial)) := by
   have hp : Tendsto p l (𝓝 0) := tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
     (f := fun i ↦ (n i : 𝕜)) h.norm.isBoundedUnder_le (tendsto_natCast_atTop_cobounded.comp hn)
-  have : CharZero 𝕜 := ⟨fun a b hab ↦ by simpa using congrArg norm hab⟩
+  have := charZero_of_normSMulClass_int 𝕜
   simpa using tendsto_choose_div_pow_of_tendsto_div (a := n) (b := fun i ↦ (p i)⁻¹)
     (by simpa using h) (by simpa using hp) k
 
@@ -447,5 +449,40 @@ theorem tendsto_sum_choose_div_choose_smul {E : Type*} [AddCommGroup E] [Module 
   refine hh.congr' ((eventually_ge_atTop k).mono fun n hn ↦ ?_)
   dsimp only
   rw [Finset.sum_range_succ, div_self (by exact_mod_cast (Nat.choose_pos hn).ne'), one_smul]
+
+/-- For `0 ≤ r ≤ η < 1`, the factor `(n + 1) ^ ρ r ^ (n + 1)` decays exponentially in the
+`d`-th root of `(n + d).choose d`, uniformly in `r`. -/
+theorem exists_rpow_mul_pow_le_exp_neg_choose (ρ : ℝ) {η : ℝ} (hη : η < 1) (d : ℕ) :
+    ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∀ (n : ℕ) (r : ℝ), 0 ≤ r → r ≤ η →
+      ((n : ℝ) + 1) ^ ρ * r ^ (n + 1) ≤
+        c₁ * Real.exp (-c₂ * ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹) := by
+  -- Write `η ≤ exp (-2 b)` with `b > 0`; one factor `exp (-b (n + 1))` absorbs `(n + 1) ^ ρ`.
+  obtain ⟨a, haη, ha1⟩ := exists_between (max_lt hη one_pos)
+  have ha0 : 0 < a := (le_max_right _ _).trans_lt haη
+  set b := -Real.log a / 2 with hb
+  have hb0 : 0 < b := by have := Real.log_neg ha0 ha1; linarith
+  have hab : a = Real.exp (-b + -b) := by
+    rw [hb, neg_div, neg_neg, add_halves, Real.exp_log ha0]
+  obtain ⟨K, _, hK⟩ := exists_rpow_mul_exp_neg_mul_le_of_le ρ hb0 (x₀ := 1) one_pos
+  refine ⟨max K 1 * Real.exp (b * d), b, by positivity, hb0, fun n r hr hrη ↦ ?_⟩
+  have hK' : ((n : ℝ) + 1) ^ ρ * Real.exp (-b * ((n : ℝ) + 1)) ≤ K := by
+    simpa only [neg_mul] using hK (n + 1) (by simp)
+  have hroot : ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹ ≤ (n : ℝ) + 1 + d := by
+    rcases eq_or_ne d 0 with rfl | hd
+    · simp
+    · calc ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹ ≤ (((n : ℝ) + d) ^ d) ^ (d : ℝ)⁻¹ := by
+            gcongr; exact_mod_cast Nat.choose_le_pow (n + d) d
+        _ = (n : ℝ) + d := Real.pow_rpow_inv_natCast (by positivity) hd
+        _ ≤ _ := by linarith
+  calc ((n : ℝ) + 1) ^ ρ * r ^ (n + 1) ≤ ((n : ℝ) + 1) ^ ρ * a ^ (n + 1) := by
+        gcongr; exact hrη.trans ((le_max_left _ _).trans haη.le)
+    _ = ((n : ℝ) + 1) ^ ρ * Real.exp (-b * ((n : ℝ) + 1)) * Real.exp (-b * ((n : ℝ) + 1)) := by
+        rw [hab, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
+        congr 2; push_cast; ring
+    _ ≤ max K 1 * Real.exp (b * d + -b * ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹) := by
+        gcongr
+        · exact hK'.trans (le_max_left _ _)
+        · nlinarith
+    _ = _ := by rw [Real.exp_add, mul_assoc]
 
 end TauCeti

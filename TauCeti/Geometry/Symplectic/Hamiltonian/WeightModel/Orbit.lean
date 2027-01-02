@@ -57,7 +57,8 @@ torus.
   of the weights `α_i` with `z_i ≠ 0`.
 * `TauCeti.weightRotation_eq_id_iff`: the kernel of the rotation action; in particular the
   rotation by the arguments of `e^{i θ_j}` is the rotation by `θ`
-  (`TauCeti.weightRotation_arg_circleExp`).
+  (`TauCeti.weightRotation_arg_circleExp`). For characters of a group separating its elements, it
+  is the kernel of their exponential (`TauCeti.weightRotation_eq_id_iff_of_faithful`).
 * `TauCeti.exists_weightRotation_apply_eq_iff`: the orbits of the full rotation torus, which
   preserve the squared radius `‖q‖² + ‖p‖²` (`TauCeti.norm_fst_sq_add_norm_snd_sq_weightRotation`).
 * `TauCeti.torusRotation_add`, `TauCeti.torusRotation_apply_eq_self_iff`,
@@ -215,6 +216,19 @@ theorem weightRotation_eq_id_iff (θ : ι → ℝ) :
   have hx : weightRotation θ (WithLp.toLp 2 fun _ ↦ (1 : ℝ), 0) = (WithLp.toLp 2 fun _ ↦ 1, 0) := by
     rw [h, ContinuousLinearMap.id_apply]
   exact (weightRotation_apply_eq_self_iff θ _).1 hx j (Or.inl (by simp))
+
+/-- **The kernel of a faithful weight model.** Let the characters `χⱼ` of a group `K` separate its
+elements, and let `exp : F → K` read them through real weights, `χⱼ (exp η) = e^{i βⱼ(η)}`. Then
+`η` acts trivially through the weights exactly when `exp η = 1`. -/
+theorem weightRotation_eq_id_iff_of_faithful {K F : Type*} [Group K] {χ : ι → K →* Circle}
+    {β : ι → F → ℝ} {exp : F → K} (hχ : ∀ j η, χ j (exp η) = Circle.exp (β j η))
+    (hfaith : ∀ g, (∀ j, χ j g = 1) → g = 1) (η : F) :
+    weightRotation (fun j ↦ β j η) = ContinuousLinearMap.id ℝ _ ↔ exp η = 1 := by
+  have hexp (j : ι) : (∃ m : ℤ, m * (2 * π) = β j η) ↔ χ j (exp η) = 1 := by
+    rw [hχ, Circle.exp_eq_one]
+    exact exists_congr fun m ↦ eq_comm
+  rw [weightRotation_eq_id_iff]
+  exact ⟨fun h ↦ hfaith _ fun j ↦ (hexp j).1 (h j), fun h j ↦ (hexp j).2 (by rw [h, map_one])⟩
 
 /-- The rotation by the arguments of the unit complex numbers `e^{i θ_j}` is the rotation by the
 angles `θ`: rotations only depend on their angles modulo `2π`. -/

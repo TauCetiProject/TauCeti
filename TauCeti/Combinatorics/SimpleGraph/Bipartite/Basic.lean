@@ -82,6 +82,8 @@ two shorter closed walks, one of them of odd length.
   `SimpleGraph.IsBipartiteWith.isVertexCover_right`,
   `SimpleGraph.IsBipartiteWith.isVertexCover_sdiff_union_biUnion_neighborSet`: vertex covers
   associated with a bipartition.
+* `SimpleGraph.IsBipartiteWith.pathGraph`: the even and the odd vertices form a bipartition of a
+  path.
 * `SimpleGraph.IsBipartiteWith.ncard_le_card_connectedComponent_induce_compl`: deleting one part of
   a bipartite graph leaves at least as many components as the other part has vertices.
 * `SimpleGraph.isIndepSet_completeBipartiteGraph_iff`,
@@ -105,6 +107,11 @@ two shorter closed walks, one of them of odd length.
   different distances from every vertex of their component, and
   `SimpleGraph.Colorable.dist_eq_dist_add_one_of_adj_of_reachable`: these distances differ by
   exactly `1`.
+* `SimpleGraph.Coloring.eq_not_of_adj`: in a graph coloured by `Bool`, adjacent vertices have
+  opposite colours. Hence `SimpleGraph.Coloring.natCard_adj_eq_degree` and
+  `SimpleGraph.Coloring.natCard_adj_adj_eq_ncard_commonNeighbors`: counting the neighbours of a
+  vertex, or its common neighbours with another vertex, within the opposite colour class counts
+  all of them.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.agreementEquiv`: the `Bool`-colourings of a graph with a `Bool`-colouring
@@ -114,7 +121,8 @@ two shorter closed walks, one of them of odd length.
   endomorphism either keeps the colour of every vertex or changes the colour of every vertex.
 * `SimpleGraph.IsRegularOfDegree.nonempty_iso_completeBipartiteGraph`: a `k`-regular bipartite
   graph on `2k` vertices is isomorphic to the complete bipartite graph `K_{k,k}`, which is
-  `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`).
+  `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`). When both sides are
+  nonempty, `K_{a,b}` has maximum degree `max a b` (`SimpleGraph.maxDegree_completeBipartiteGraph`).
 * `SimpleGraph.connected_completeBipartiteGraph`: `K_{a,b}` is connected for `a, b ≥ 1`.
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
@@ -277,6 +285,15 @@ theorem IsBipartiteWith.isVertexCover_left {G : SimpleGraph V} {L R : Set V}
 theorem IsBipartiteWith.isVertexCover_right {G : SimpleGraph V} {L R : Set V}
     (h : G.IsBipartiteWith L R) : G.IsVertexCover R :=
   h.symm.isVertexCover_left
+
+/-- The even and the odd vertices form a bipartition of the path on `n` vertices `0, …, n - 1`. -/
+protected theorem IsBipartiteWith.pathGraph (n : ℕ) :
+    (pathGraph n).IsBipartiteWith {i | Even (i : ℕ)} {i | Odd (i : ℕ)} where
+  disjoint := Set.disjoint_left.mpr fun _ h h' ↦ Nat.not_odd_iff_even.mpr h h'
+  mem_of_adj u v huv := by
+    rw [pathGraph_adj] at huv
+    simp only [Set.mem_ofPred_eq, Nat.even_iff, Nat.odd_iff]
+    omega
 
 /-- Removing any set `S` from the left side `L` of a bipartition and adjoining the neighbours of
 `S` yields a vertex cover of `G`. -/
@@ -558,6 +575,18 @@ theorem isRegularOfDegree_completeBipartiteGraph (h : Fintype.card α = Fintype.
     (completeBipartiteGraph α β).IsRegularOfDegree (Fintype.card α) := by
   rintro (a | b) <;> simp [h]
 
+/-- When both sides are nonempty, the maximum degree of `completeBipartiteGraph α β` is the size
+of its larger side. -/
+@[simp]
+theorem maxDegree_completeBipartiteGraph [Nonempty α] [Nonempty β] :
+    (completeBipartiteGraph α β).maxDegree = max (Fintype.card α) (Fintype.card β) := by
+  obtain ⟨a⟩ := ‹Nonempty α›
+  obtain ⟨b⟩ := ‹Nonempty β›
+  refine le_antisymm (maxDegree_le_of_forall_degree_le _ _ ?_) (max_le ?_ ?_)
+  · rintro (a | b) <;> simp
+  · simpa using (completeBipartiteGraph α β).degree_le_maxDegree (.inr b)
+  · simpa using (completeBipartiteGraph α β).degree_le_maxDegree (.inl a)
+
 end CompleteBipartite
 
 /-- A complete bipartite graph with both sides nonempty is connected. -/
@@ -678,6 +707,29 @@ end SimpleGraph
 namespace SimpleGraph.Coloring
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- In a graph coloured by `Bool`, adjacent vertices have opposite colours. -/
+theorem eq_not_of_adj (c : G.Coloring Bool) {x y : V} (h : G.Adj x y) : c y = !c x :=
+  Bool.eq_not.2 (c.valid h).symm
+
+/-- In a graph coloured by `Bool`, the number of neighbours of `x` in the colour class not
+containing `x` is the degree of `x`. -/
+theorem natCard_adj_eq_degree (c : G.Coloring Bool) {b : Bool} {x : V} [Fintype (G.neighborSet x)]
+    (hx : c x ≠ b) : Nat.card {y : {y // c y = b} // G.Adj x y} = G.degree x := by
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype fun h ↦
+      (c.eq_not_of_adj h).trans (Bool.eq_not.2 hx.symm).symm),
+    ← G.ncard_neighborSet x, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ (G.mem_neighborSet x y).symm)
+
+/-- In a graph coloured by `Bool`, the number of common neighbours of `x` and `y` in the colour
+class not containing `x` is the number of all common neighbours of `x` and `y`. -/
+theorem natCard_adj_adj_eq_ncard_commonNeighbors (c : G.Coloring Bool) {b : Bool} {x : V}
+    (hx : c x ≠ b) (y : V) :
+    Nat.card {z : {z // c z = b} // G.Adj x z ∧ G.Adj y z} = (G.commonNeighbors x y).ncard := by
+  have hb {z : V} (h : G.Adj x z ∧ G.Adj y z) : c z = b :=
+    (c.eq_not_of_adj h.1).trans (Bool.eq_not.2 hx.symm).symm
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ G.mem_commonNeighbors.symm)
 
 /-- **A preconnected graph has at most two colourings by `Bool`**: any two of them agree, or are
 exchanged by `not`. -/

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Scheme
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
+public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
 
 /-!
 # The moduli problem `[Γ₁(N)]`
@@ -51,6 +53,8 @@ placed on `B`. For `N = 1` the representing schemes add no parameter
   the base change `E_T` are the morphisms from `T` to the exact-order scheme of `E`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneRelRepData`: `[Γ₁(N)]` is relatively
   representable, by the exact-order scheme.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneRestrictIso p`: the restriction of `[Γ₁(N)]`
+  along `p : B' ⟶ B` is the problem `[Γ₁(N)]` over `Ell/B'`.
 
 ## Main results
 
@@ -62,12 +66,16 @@ placed on `B`. For `N = 1` the representing schemes add no parameter
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneDiamondHom_app_gammaOneDiamondHom_app`:
   applying `⟨b⟩` then `⟨a⟩` to a marking gives `⟨ab⟩`. The inverse of `⟨a⟩` is `⟨a⁻¹⟩`
   (`inv_gammaOneDiamondHom`).
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOne_map_negIso_hom`: `⟨-1⟩` is the pull-back along
+  the negation automorphism of the elliptic curve.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneOneIso`: `[Γ₁(1)]` is the trivial moduli
   problem.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneBaseChangeEquiv_map`: the correspondence with
   morphisms to the exact-order scheme is natural in `T`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`: `[Γ₁(N)]` is
   finite over `Ell/B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.natCard_gammaOne_obj`: an elliptic curve over a separably
+  closed field in which `N` is invertible has `J₂(N)` structures, for the Jordan totient `J₂`.
 
 ## References
 
@@ -236,7 +244,51 @@ theorem inv_gammaOneDiamondHom_app (a : (ZMod N)ˣ) (Y : (EllObj B)ᵒᵖ) :
     inv ((gammaOneDiamondHom a).app Y) = (gammaOneDiamondHom a⁻¹).app Y := by
   rw [← NatIso.isIso_inv_app, inv_gammaOneDiamondHom]
 
+/-- **The diamond operator `⟨-1⟩` is the action of the negation automorphism**: the pull-back of
+`(E, P)` along the negation of `E` is `(E, -P)`. -/
+theorem gammaOne_map_negIso_hom (X : EllObj B) (α : (gammaOne B N).obj (op X)) :
+    (gammaOne B N).map X.negIso.hom.op α = (gammaOneDiamondHom (-1)).app (op X) α := by
+  refine (gammaOneEquiv X).injective (Subtype.ext ?_)
+  rw [gammaOneEquiv_gammaOneDiamondHom_app_of_intCast_eq (m := -1) (by simp), gammaOneEquiv_map,
+    zpow_neg_one]
+  exact ((EllipticCurveGeom.eq_pointsPullback_iff _ _).mpr (by simp)).symm
+
 end Diamond
+
+/-- **The problem `[Γ₁(N)]` does not depend on the base**: over `Ell/B'` it is the restriction of
+the problem `[Γ₁(N)]` over `Ell/B` along `p : B' ⟶ B`. -/
+noncomputable def gammaOneRestrictIso {B' : Scheme.{u}} (p : B' ⟶ B) :
+    (gammaOne B N).restrict p ≅ gammaOne B' N :=
+  NatIso.ofComponents
+    (fun X ↦ ((gammaOneEquiv ((EllObj.map p).obj X.unop)).trans (gammaOneEquiv X.unop).symm).toIso)
+    -- both sides pull back the same point along the same arrow of elliptic curves
+    fun {X Y} f ↦ by ext α; rfl
+
+/-- The comparison `gammaOneRestrictIso` does not change the point. -/
+@[simp]
+theorem gammaOneEquiv_gammaOneRestrictIso_hom_app {B' : Scheme.{u}} (p : B' ⟶ B) (X : EllObj B')
+    (α : ((gammaOne B N).restrict p).obj (op X)) :
+    (gammaOneEquiv X ((gammaOneRestrictIso p).hom.app (op X) α)).val =
+      (gammaOneEquiv ((EllObj.map p).obj X) α).val :=
+  (rfl)
+
+/-- The inverse of `gammaOneRestrictIso` does not change the point. -/
+@[simp]
+theorem gammaOneEquiv_gammaOneRestrictIso_inv_app {B' : Scheme.{u}} (p : B' ⟶ B) (X : EllObj B')
+    (α : (gammaOne B' N).obj (op X)) :
+    (gammaOneEquiv ((EllObj.map p).obj X) ((gammaOneRestrictIso p).inv.app (op X) α)).val =
+      (gammaOneEquiv X α).val :=
+  (rfl)
+
+/-- **The number of `[Γ₁(N)]`-structures** on an elliptic curve over a separably closed field in
+which `N` is invertible is `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)`, the number of elements of order `N` in
+`(ℤ/Nℤ)²`. -/
+theorem natCard_gammaOne_obj {K : Type u} [Field K] [IsSepClosed K] (hN : (N : K) ≠ 0)
+    (s : Spec (.of K) ⟶ B) (E : EllipticCurveGeom (Spec (.of K))) :
+    (Nat.card ((gammaOne B N).obj (op ⟨_, s, E⟩)) : ℤ) =
+      ArithmeticFunction.jordanTotient 2 N := by
+  rw [Nat.card_congr (gammaOneEquiv _)]
+  exact E.natCard_isOfExactOrder hN
 
 /-- An `S`-point of exact order one is the zero section, so an object of `Ell/B` has exactly one
 `[Γ₁(1)]`-structure. -/
@@ -286,7 +338,7 @@ theorem gammaOneBaseChangeEquiv_map (X : EllObj B) {T' T : Over X.base} (k : T' 
   -- both sides are compared as points of `E` with values in `T'`
   refine (cancel_mono (X.curve.exactOrderSchemeι N)).mp ?_
   ext1
-  simp only [Over.comp_left, Category.assoc, EllipticCurveGeom.exactOrderSchemeι_left,
+  simp only [Over.comp_left, Category.assoc, Scheme.IdealSheafData.subschemeOverι_left,
     gammaOneBaseChangeEquiv_apply_left_comp, gammaOneEquiv_map]
   -- the morphism `E_{T'} ⟶ E_T` lies over `k` and composes with `E_T ⟶ E` to `E_{T'} ⟶ E`
   have hk := congrArg EllObj.Hom.total (X.baseChangeFunctor_map_baseChangeFunctorHom k)
@@ -352,6 +404,12 @@ over its base. -/
 instance isFinite_gammaOneRelRepData_rep_hom (X : EllObj B) :
     IsFinite ((gammaOneRelRepData B N).rep X).hom :=
   (RelRepData.hasProperty_iff _).mp (hasProperty_isFinite_gammaOneRelRepData B N) X
+
+variable (B N) in
+/-- The moduli problem `[Γ₁(N)]` is affine over `Ell/B`, being finite. -/
+theorem hasProperty_isAffineHom_gammaOneRelRepData :
+    (gammaOneRelRepData B N).HasProperty @IsAffineHom :=
+  (RelRepData.hasProperty_iff _).mpr fun _ ↦ inferInstance
 
 /-- **A level-one generator adds no parameter**: the scheme representing `[Γ₁(1)]`-structures on
 base changes of an object `X` of `Ell/B` is the base of `X`. -/

@@ -17,6 +17,7 @@ import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.Expand.Basic
 import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Partial derivatives of multivariate polynomials: chain rule, degree and coefficients
@@ -67,6 +68,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 ## Main results
 
 * `MvPolynomial.pderiv_X_mul_of_ne`: multiplication by `Xᵢ` commutes with `∂/∂Xⱼ` for `j ≠ i`.
+* `MvPolynomial.pderiv_prod_X`: `∂/∂Xᵢ ∏_{j ∈ s} Xⱼ = ∏_{j ∈ s, j ≠ i} Xⱼ` for `i ∈ s`, and `0`
+  otherwise.
 * `MvPolynomial.pderiv_pderiv_pderiv_eq_zero`: a vanishing second derivative still vanishes after
   any further partial derivative.
 * `MvPolynomial.pderiv_aeval`: the chain rule, summed over all variables of a finite type.
@@ -77,12 +80,17 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `p(x)` as the partial derivative `∂/∂Xᵢ`.
 * `MvPolynomial.pderiv_rename_of_fiber`: renaming commutes with differentiation when the
   differentiated variable has a singleton fiber.
+* `MvPolynomial.killCompl_pderiv`: setting the variables outside the range of an injection to zero
+  commutes with differentiation in the remaining variables.
 * `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
   arbitrary derivation `D`.
 * `Derivation.map_aeval_eq_sum_of_vars_subset`: the same chain rule in arbitrarily many variables,
   summed over a finite set containing the variables of `q`.
 * `Derivation.map_aeval_eq_zero`: a derivation that vanishes on a family of elements vanishes on the
   polynomials in them.
+* `Derivation.sum_smul_map_aeval_eq`, `Derivation.sum_smul_map_aeval_congr`: the chain rule for
+  polynomial one-forms `∑ᵢ aᵢ(x) • D (bᵢ(x))`, which depend only on the partial derivatives
+  `∑ᵢ aᵢ ∂ᵥbᵢ`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
@@ -90,6 +98,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   large natural-valued level of the variables.
 * `MvPolynomial.derivation_apply_eq_sum_vars`: every derivation `D` on `MvPolynomial σ R` satisfies
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
+* `MvPolynomial.derivation_eq_sum_smul_pderiv`: for finitely many variables, a derivation `D` of
+  `MvPolynomial σ R` is the combination `∑ i, D (X i) • pderiv i` of the partial derivatives.
 * `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
 * `MvPolynomial.X_pow_succ_mul_pderiv_monomial`: `Xᵢ ^ (k + 1) ∂/∂Xᵢ (r X^m) = mᵢ r X^(m + k eᵢ)`.
@@ -201,6 +211,29 @@ theorem map_aeval_eq_zero (D : Derivation R A M) {x : σ → A} (hx : ∀ i, D (
     (q : MvPolynomial σ k) : D (aeval x q) = 0 := by
   simp [D.map_aeval_eq_sum_of_vars_subset x subset_rfl, hx]
 
+/-- **The chain rule for polynomial one-forms**: a sum `∑ᵢ aᵢ(x) • D (bᵢ(x))` is expanded in the
+differentials `D xᵥ`, over any finite set `s` containing the variables of every `bᵢ`. -/
+theorem sum_smul_map_aeval_eq {ι : Type*} (D : Derivation R A M) (x : σ → A) {s : Finset σ}
+    (I : Finset ι) (a b : ι → MvPolynomial σ k) (hb : ∀ i ∈ I, (b i).vars ⊆ s) :
+    ∑ i ∈ I, aeval x (a i) • D (aeval x (b i)) =
+      ∑ v ∈ s, aeval x (∑ i ∈ I, a i * pderiv v (b i)) • D (x v) := by
+  simp_rw [map_sum, map_mul, Finset.sum_smul, mul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [D.map_aeval_eq_sum_of_vars_subset x (hb i hi), Finset.smul_sum]
+
+/-- Two families of polynomial one-forms `∑ᵢ aᵢ • d bᵢ` and `∑ⱼ a'ⱼ • d b'ⱼ` with the same
+partial derivatives `∑ᵢ aᵢ ∂ᵥbᵢ = ∑ⱼ a'ⱼ ∂ᵥb'ⱼ` give the same one-form after evaluation along any
+derivation. -/
+theorem sum_smul_map_aeval_congr {ι κ : Type*} (D : Derivation R A M) (x : σ → A)
+    (s : Finset σ) (I : Finset ι) (J : Finset κ) (a b : ι → MvPolynomial σ k)
+    (a' b' : κ → MvPolynomial σ k) (hb : ∀ i ∈ I, (b i).vars ⊆ s)
+    (hb' : ∀ j ∈ J, (b' j).vars ⊆ s)
+    (h : ∀ v ∈ s, ∑ i ∈ I, a i * pderiv v (b i) = ∑ j ∈ J, a' j * pderiv v (b' j)) :
+    ∑ i ∈ I, aeval x (a i) • D (aeval x (b i)) = ∑ j ∈ J, aeval x (a' j) • D (aeval x (b' j)) := by
+  rw [D.sum_smul_map_aeval_eq x I a b hb, D.sum_smul_map_aeval_eq x J a' b' hb']
+  exact Finset.sum_congr rfl fun v hv => by rw [h v hv]
+
 end Derivation
 
 namespace MvPolynomial
@@ -214,6 +247,13 @@ variable `Xⱼ`. -/
 theorem pderiv_X_mul_of_ne {i j : σ} (hij : i ≠ j) (p : MvPolynomial σ R) :
     pderiv j (X i * p) = X i * pderiv j p := by
   rw [Derivation.leibniz, pderiv_X_of_ne hij, smul_zero, add_zero, smul_eq_mul]
+
+/-- **The partial derivative of a product of distinct variables**: `∂/∂Xᵢ ∏_{j ∈ s} Xⱼ` is the
+product of the remaining variables `∏_{j ∈ s, j ≠ i} Xⱼ` when `i ∈ s`, and `0` otherwise. -/
+theorem pderiv_prod_X [DecidableEq σ] (i : σ) (s : Finset σ) :
+    pderiv i (∏ j ∈ s, X j : MvPolynomial σ R) = if i ∈ s then ∏ j ∈ s.erase i, X j else 0 := by
+  rw [Derivation.leibniz_prod]
+  simp [pderiv_X, Pi.single_apply, Finset.sum_ite_eq']
 
 /-- If `∂_i ∂_j P = 0`, then also `∂_i ∂_j (∂_k P) = 0`: partial derivatives commute. -/
 theorem pderiv_pderiv_pderiv_eq_zero {P : MvPolynomial σ R} {i j : σ}
@@ -288,6 +328,13 @@ theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Modu
     [Module (MvPolynomial σ R) M] (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
     D p = ∑ i, pderiv i p • D (X i) := by
   simpa [aeval_X_left_apply] using D.map_aeval_eq_sum X p
+
+/-- For finitely many variables, every derivation of a polynomial ring is the combination
+`∑ i, D (X i) • pderiv i` of the partial derivatives. -/
+theorem derivation_eq_sum_smul_pderiv [Fintype σ]
+    (D : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) : D = ∑ i, D (X i) • pderiv i :=
+  Derivation.ext fun p ↦ by
+    simp [derivation_apply_eq_sum D p, ← Derivation.coeFn_coe, mul_comm]
 
 /-- The Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial `∏ₖ Xₖ ^ βₖ` by its degree `βⱼ` in
 `Xⱼ`. -/
@@ -956,6 +1003,14 @@ theorem pderiv_rename_of_fiber {e : σ → τ} {i : σ}
     simp only [Function.comp_apply, pderiv_X, Pi.single_apply, heq j]
   simpa only [rename_eq_aeval] using
     Derivation.map_aeval_eq_aeval_pderiv (pderiv (R := R) (e i)) hx P
+
+/-- Setting the variables outside the range of an injection `f` to zero commutes with partial
+differentiation in the variables `X (f i)`. -/
+theorem killCompl_pderiv {f : σ → τ} (hf : Function.Injective f) (i : σ) (p : MvPolynomial τ R) :
+    killCompl hf (pderiv (f i) p) = pderiv i (killCompl hf p) := by
+  ext d
+  rw [coeff_killCompl, coeff_pderiv, coeff_pderiv, coeff_killCompl, Finsupp.mapDomain_add,
+    Finsupp.mapDomain_single, Finsupp.mapDomain_apply_of_injective hf]
 
 /-- Partial derivatives on a multivariate polynomial ring commute in the Lie algebra of
 derivations. -/

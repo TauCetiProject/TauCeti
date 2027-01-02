@@ -29,6 +29,11 @@ direction `v` changes the weight by `χ_k(E_v)` minus the pairing of the current
 * `TauCeti.PlumbingGraph.characteristicWeight_add`: the polarization identity for `χ_k`.
 * `TauCeti.PlumbingGraph.characteristicWeight_add_single`: the first-difference recursion of `χ_k`
   along a basis direction.
+* `TauCeti.PlumbingGraph.characteristicWeight_add_single_add_sub_single`: the second difference of
+  `χ_k` along a basis direction is minus the framing.
+* `TauCeti.PlumbingGraph.characteristicWeight_add_single_sub_sub` and
+  `TauCeti.PlumbingGraph.characteristicWeight_add_single_sub_le_of_apply_eq`: how the increment of
+  `χ_k` in a basis direction varies with the base point; it decreases as the other coordinates grow.
 * `TauCeti.PlumbingGraph.characteristicWeight_single_add_single`: the value of `χ_k` on a sum of two
   basis spheres in terms of their intersection-matrix entry.
 
@@ -83,6 +88,42 @@ theorem characteristicWeight_add_single (k : P.characteristicVectors) (x : V →
         ∑ i, x i * P.intersectionMatrix i v := by
   rw [characteristicWeight_add, characteristicWeight_single, P.intersectionForm_single_right x v]
   ring
+
+/-- **The second difference of `χ_k` in a basis direction is minus the framing**: along the lines in
+the direction `v` the weight function is quadratic, strictly convex if the framing of `v` is
+negative, affine if it is zero, and strictly concave if it is positive. -/
+theorem characteristicWeight_add_single_add_sub_single (k : P.characteristicVectors) (x : V → ℤ)
+    (v : V) :
+    P.characteristicWeight k (x + Pi.single v 1) + P.characteristicWeight k (x - Pi.single v 1) =
+      2 * P.characteristicWeight k x - P.weight v := by
+  have h := P.characteristicWeight_add k (x - Pi.single v 1) (Pi.single v 1)
+  rw [sub_add_cancel, map_sub, LinearMap.sub_apply, P.intersectionForm_single,
+    P.intersectionMatrix_diag] at h
+  rw [P.characteristicWeight_add]
+  linarith
+
+/-- **Increments of the characteristic weight at two lattice points.** The increments of `χ_k` in
+the direction `v` at `x` and at `y` differ by the intersection number of `x - y` with `v`. -/
+theorem characteristicWeight_add_single_sub_sub (k : P.characteristicVectors) (x y : V → ℤ)
+    (v : V) :
+    (P.characteristicWeight k (y + Pi.single v 1) - P.characteristicWeight k y) -
+        (P.characteristicWeight k (x + Pi.single v 1) - P.characteristicWeight k x) =
+      ∑ i, (x i - y i) * P.intersectionMatrix i v := by
+  simp only [characteristicWeight_add_single, sub_mul, Finset.sum_sub_distrib]
+  ring
+
+/-- **The increments of the characteristic weight decrease in the other directions.** If `x ≤ y`
+agree at `v`, the increment of `χ_k` in the direction `v` at `y` is at most the one at `x`. -/
+theorem characteristicWeight_add_single_sub_le_of_apply_eq (k : P.characteristicVectors)
+    {x y : V → ℤ} {v : V} (hxy : x ≤ y) (hv : x v = y v) :
+    P.characteristicWeight k (y + Pi.single v 1) - P.characteristicWeight k y ≤
+      P.characteristicWeight k (x + Pi.single v 1) - P.characteristicWeight k x := by
+  rw [← sub_nonpos, characteristicWeight_add_single_sub_sub]
+  refine Finset.sum_nonpos fun i _ ↦ ?_
+  rcases eq_or_ne i v with rfl | hi
+  · simp [hv]
+  · rw [intersectionMatrix_apply_of_ne _ hi]
+    exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (hxy i)) (by split_ifs <;> simp)
 
 /-- The value of `χ_k` on a sum of two basis spheres, with the interaction term given by their
 intersection-matrix entry: for adjacent spheres this entry is `1`, otherwise `0` off-diagonal. -/

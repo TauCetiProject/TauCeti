@@ -275,6 +275,18 @@ theorem through_zero_left (D : TLDiagram 0 m) : D.through = 0 := by
 theorem through_zero_right (D : TLDiagram n 0) : D.through = 0 :=
   Nat.eq_zero_of_le_zero D.through_le_top
 
+/-- A diagram with one bottom point has exactly one through strand. -/
+@[simp]
+theorem through_one_left (D : TLDiagram 1 m) : D.through = 1 := by
+  have := D.through_le_bottom
+  obtain ⟨k, hk⟩ := D.even_bottom_sub_through
+  omega
+
+/-- A diagram with one top point has exactly one through strand. -/
+@[simp]
+theorem through_one_right (D : TLDiagram n 1) : D.through = 1 := by
+  rw [← through_verticalReflect D, through_one_left]
+
 /-- Every strand of the identity diagram goes through. -/
 @[simp]
 theorem through_id (n : ℕ) : (id n).through = n := by
@@ -349,13 +361,7 @@ example (x : PlanarMatching (n + m)) (c d : ℕ) :
 
 /-- By parity, every diagram `3 → 1` has exactly one through strand, and mirroring it keeps it. -/
 example (D : TLDiagram 3 1) : D.through = 1 ∧ (reflect 3 1 D).through = 1 := by
-  have h : D.through = 1 := by
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp D.through_le_top with h | h
-    · have h₂ := D.even_bottom_sub_through
-      rw [h] at h₂
-      exact absurd h₂ (by decide)
-    · exact h
-  exact ⟨h, by rw [through_reflect, h]⟩
+  simp
 
 /-- The cup and cap have no through strands, even though each has a boundary arc. -/
 example : cup.through = 0 ∧ cap.through = 0 := by simp

@@ -214,10 +214,10 @@ theorem stalkₗ_pre_app_surjective {M N : X.Modules} [M.IsFinitePresentation]
   refine (ihomStalkLinearEquiv_stalkₗ_pre_apply φ P x s m).trans ?_
   exact (LinearMap.congr_fun hs _).trans (congrArg (eM t) (LinearMap.congr_fun hr m))
 
-/-- On a locally Noetherian scheme, a depth bound `n ≤ 2` on the stalk `N_x` of a coherent module
-passes to `𝓗om(M, N)_x` for any coherent module `M`. -/
+/-- On a locally Noetherian scheme, a depth bound `n ≤ 2` on the stalk `N_x` of a module `N` of
+finite type passes to `𝓗om(M, N)_x` for any coherent module `M`. -/
 theorem le_stalkDepth_ihom [IsLocallyNoetherian X] (M N : X.Modules)
-    [M.IsQuasicoherent] [M.IsFiniteType] [N.IsQuasicoherent] [N.IsFiniteType]
+    [M.IsQuasicoherent] [M.IsFiniteType] [N.IsFiniteType]
     (x : X) {n : ℕ} (hn : n ≤ 2) (hdepth : (n : ℕ∞) ≤ N.stalkDepth x) :
     (n : ℕ∞) ≤ ((ihom M).obj N).stalkDepth x := by
   have := (isPseudoCoherent_of_isLocallyNoetherian M).isFinitePresentation

@@ -23,7 +23,8 @@ object and binary biproducts. In a preadditive category, an extension-closed pro
 zero is closed under isomorphisms, and under finite products when the category has them.
 
 Let `P` be a property of objects of an abelian category which is closed under kernels, cokernels
-and extensions; such a `P` is called a weak Serre subcategory. If `A ⟶ B ⟶ M ⟶ D ⟶ E` is exact at
+and extensions. If moreover `P` contains zero, it is called a weak Serre subcategory; the empty
+property satisfies the three closure conditions but is not one. If `A ⟶ B ⟶ M ⟶ D ⟶ E` is exact at
 `B`, `M` and `D` and the four outer objects satisfy `P`, then so does `M`
 (`CategoryTheory.ObjectProperty.prop_X₂_of_exact_of_exact_of_exact`): the object `M` is an extension
 of the kernel of `D ⟶ E` by the cokernel of `A ⟶ B`.
@@ -35,9 +36,9 @@ epimorphism onto `X₃` (`CategoryTheory.ObjectProperty.prop_X₂_of_shortExact_
 `X₂` is the cokernel of a morphism from the kernel of `A ⟶ X₃` to `A ⊞ X₁`. This is how extensions
 of locally constant sheaves are shown to be locally constant, where such lifts exist locally.
 
-Applied to the long exact homology sequence of a distinguished triangle, this shows that the
-objects of a derived category whose homology objects all satisfy `P` form a triangulated
-subcategory.
+Applied to the long exact homology sequence of a distinguished triangle, the statement on five-term
+exact sequences shows that, for a weak Serre subcategory `P`, the objects of a derived category
+whose homology objects all satisfy `P` form a triangulated subcategory.
 
 A *closed class* (`CategoryTheory.ObjectProperty.IsClosedClass`) is a property that holds for
 zero objects and, in a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with `X₁` in it, holds for
@@ -53,8 +54,11 @@ binary coproduct is a biproduct, an extension of its two summands
 
 ## References
 
-* The Stacks project, chapter Homological Algebra, section Serre subcategories: the
-  characterization of weak Serre subcategories by five-term exact sequences.
+* The Stacks project, chapter Homological Algebra, section Serre subcategories:
+  [Definition 12.10.1](https://stacks.math.columbia.edu/tag/02MO) defines weak Serre subcategories
+  by five-term exact sequences, and
+  [Lemma 12.10.3](https://stacks.math.columbia.edu/tag/0754) characterizes them by containing zero
+  and being closed under kernels, cokernels and extensions.
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
   `src/Lib/Cohomology/Etale/BijectiveComparisons.lean` (declaration `New.Variety.IsClosedClass`);
   Apache 2.0, Copyright 2026 Anthropic, PBC. `CategoryTheory.ObjectProperty.IsClosedClass` is
@@ -232,13 +236,8 @@ a preadditive category with a zero object and binary biproducts, a binary coprod
 is isomorphic to the biproduct `X ⊞ Y`, an extension of `Y` by `X`. -/
 theorem isClosedUnderBinaryCoproducts_of_isClosedUnderExtensions (P : ObjectProperty C)
     [HasBinaryBiproducts C] [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderExtensions] :
-    P.IsClosedUnderBinaryCoproducts where
-  colimitsOfShape_le := by
-    rintro X ⟨p⟩
-    refine P.prop_of_iso ?_
-      (P.prop_biprod (p.prop_diag_obj (.mk .left)) (p.prop_diag_obj (.mk .right)))
-    exact IsColimit.coconePointUniqueUpToIso (BinaryBiproduct.isColimit _ _)
-      ((IsColimit.precomposeHomEquiv (diagramIsoPair p.diag).symm _).invFun p.isColimit)
+    P.IsClosedUnderBinaryCoproducts :=
+  P.isClosedUnderBinaryCoproducts_of_prop_biprod fun _ _ hX hY ↦ P.prop_biprod hX hY
 
 /-- **A property containing zero and closed under isomorphisms and extensions is closed under
 finite coproducts**, for instance a Serre class: a finite coproduct is an iterated extension of its

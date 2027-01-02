@@ -133,6 +133,18 @@ theorem poissonBracket_add_left {k : M → ℝ} {x : M}
   simp only [poissonBracket_def, hamiltonianVectorField_add hf hg,
     ← SmoothForm.bilinFormAt_apply, map_add, LinearMap.add_apply]
 
+/-- If `f` and `g` Poisson-commute with `k` at a point and `g` is differentiable there, then `f + g`
+Poisson-commutes with `k` at that point. -/
+theorem poissonBracket_add_left_eq_zero {k : M → ℝ} {x : M} (hf : σ.poissonBracket f k x = 0)
+    (hg : σ.poissonBracket g k x = 0) (hg' : MDifferentiableAt I 𝓘(ℝ) g x) :
+    σ.poissonBracket (f + g) k x = 0 := by
+  by_cases hf' : MDifferentiableAt I 𝓘(ℝ) f x
+  · rw [poissonBracket_add_left hf' hg', hf, hg, add_zero]
+  · -- `f + g` is not differentiable at `x`, so its Hamiltonian vector field vanishes there.
+    have h : ¬MDifferentiableAt I 𝓘(ℝ) (f + g) x := fun h ↦ hf' (by simpa using h.sub hg')
+    rw [poissonBracket_def, hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt h,
+      SmoothBundleForm.eval₂_zero_left]
+
 /-- The Poisson bracket is additive in its second argument on differentiable functions. -/
 theorem poissonBracket_add_right {k : M → ℝ} {x : M}
     (hf : MDifferentiableAt I 𝓘(ℝ) f x) (hg : MDifferentiableAt I 𝓘(ℝ) g x) :
