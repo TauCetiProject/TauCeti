@@ -7,6 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.GroupTheory.SpecificGroups.KleinFour
+import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 
 /-!
 # Basic Galois theory extensions and quadratic extensions
@@ -51,10 +53,21 @@ finite and normal (`Algebra.IsQuadraticExtension.normal`), hence Galois with sep
 (`Algebra.IsQuadraticExtension.isGalois`); `IsGalois.card_aut_eq_finrank` counts the
 automorphisms and `IsGalois.mem_range_algebraMap_iff_fixed` characterises the base field.
 
-These are the descent inputs for quadratic twists, consumed by
+These quadratic-extension results are the descent inputs for quadratic twists, consumed by
 `TauCeti/AlgebraicGeometry/EllipticCurve/GaloisDescent.lean` and by
 `TauCeti/RingTheory/Norm/Quadratic.lean`, which expresses the trace and norm of a
 quadratic extension through a nontrivial automorphism.
+
+The biquadratic lemmas feed Kubota's unit type in
+`TauCeti/NumberTheory/NumberField/Units/BiquadraticUnitType.lean`. A separable quartic
+extension with two distinct quadratic intermediate fields is Galois with a Klein four
+automorphism group
+(`IntermediateField.isGalois_of_finrank_eq_four`,
+`IntermediateField.isKleinFour_algEquiv_of_finrank_eq_four`).
+
+By `IntermediateField.exists_algEquiv_ne_one_forall_mem_iff`, if `K / F` is separable of degree
+two for an intermediate field `F`, there is a nonidentity `E`-automorphism of `K` whose
+fixed elements are exactly the elements of `F`.
 
 Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 `FLT/Mathlib/FieldTheory/Galois/Basic.lean` at `bc2fe8ff7396`, FLT PR #1088,
@@ -64,7 +77,11 @@ than in the copyright header. Only the results consumed downstream are adapted h
 `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`, the three fixing-subgroup lemmas and
 `IsGalois.of_fieldRange_sup_fieldRange_eq_top` are additional results. The sign isomorphism
 and its evaluation lemmas, and the injectivity and cyclicity results, build on the quadratic
-character here independently of FLT.
+character here independently of FLT. The lemmas
+`IntermediateField.exists_algEquiv_ne_one_forall_mem_iff`,
+`IntermediateField.isGalois_of_finrank_eq_four`,
+`IntermediateField.algEquiv_mul_self_of_sup_eq_top` and
+`IntermediateField.isKleinFour_algEquiv_of_finrank_eq_four` are also independent of FLT.
 -/
 
 public section
@@ -326,5 +343,77 @@ theorem quadraticCharacter_quadraticCharacterEquiv_symm (u : ℤˣ) :
 end Algebra.IsQuadraticExtension
 
 end Quadratic
+
+namespace IntermediateField
+
+/-- For an intermediate field `F` of `K / E` with `K / F` separable of degree two,
+there is a nontrivial `E`-automorphism of `K` whose fixed elements are exactly the elements
+of `F`. -/
+theorem exists_algEquiv_ne_one_forall_mem_iff {E K : Type*} [Field E] [Field K] [Algebra E K]
+    (F : IntermediateField E K) [Algebra.IsSeparable F K]
+    (hF : Module.finrank F K = 2) :
+    ∃ σ : K ≃ₐ[E] K, σ ≠ 1 ∧ ∀ x, x ∈ F ↔ σ x = x := by
+  have : Algebra.IsQuadraticExtension F K := ⟨hF⟩
+  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one F K
+  refine ⟨σ.restrictScalars E, fun h ↦ hσ (AlgEquiv.ext fun y ↦ DFunLike.congr_fun h y),
+    fun x ↦ ?_⟩
+  rw [AlgEquiv.restrictScalars_apply,
+    ← Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self F K hσ]
+  constructor
+  · intro hx
+    exact ⟨⟨x, hx⟩, IntermediateField.algebraMap_apply _ _⟩
+  · rintro ⟨y, hy⟩
+    rw [IntermediateField.algebraMap_apply] at hy
+    rw [← hy]
+    exact y.property
+
+section Biquadratic
+
+variable {F E : Type*} [Field F] [Field E] [Algebra F E]
+
+/-- A separable quartic extension with two distinct quadratic intermediate fields is Galois. -/
+theorem isGalois_of_finrank_eq_four (A B : IntermediateField F E)
+    [Algebra.IsSeparable F E] (hE : Module.finrank F E = 4)
+    (hA : Module.finrank F A = 2) (hB : Module.finrank F B = 2)
+    (hne : A ≠ B) : IsGalois F E := by
+  let : Algebra.IsQuadraticExtension F A := ⟨hA⟩
+  let : Algebra.IsQuadraticExtension F B := ⟨hB⟩
+  apply isGalois_iff_isGalois_top.mp
+  rw [← A.sup_eq_top_of_finrank_eq_four B hE hA hB hne]
+  exact ⟨⟩
+
+/-- If two quadratic intermediate fields generate the extension, every automorphism over
+the base field has square equal to the identity. -/
+theorem algEquiv_mul_self_of_sup_eq_top (A B : IntermediateField F E)
+    [Algebra.IsQuadraticExtension F A] [Algebra.IsQuadraticExtension F B]
+    (hsup : A ⊔ B = ⊤) (σ : E ≃ₐ[F] E) : σ * σ = 1 := by
+  have hfix (L : IntermediateField F E) [Algebra.IsQuadraticExtension F L] :
+      σ * σ ∈ L.fixingSubgroup := by
+    rw [← IntermediateField.restrictNormalHom_ker, MonoidHom.mem_ker, map_mul]
+    exact Algebra.IsQuadraticExtension.algEquiv_mul_self F L _
+  rw [← Subgroup.mem_bot, ← fixingSubgroup_top, ← hsup, fixingSubgroup_sup]
+  exact ⟨hfix A, hfix B⟩
+
+/-- A separable quartic extension with two distinct quadratic intermediate fields has
+a Klein four automorphism group. -/
+theorem isKleinFour_algEquiv_of_finrank_eq_four (A B : IntermediateField F E)
+    [Algebra.IsSeparable F E] (hE : Module.finrank F E = 4)
+    (hA : Module.finrank F A = 2) (hB : Module.finrank F B = 2)
+    (hne : A ≠ B) : IsKleinFour (E ≃ₐ[F] E) := by
+  let : IsGalois F E := A.isGalois_of_finrank_eq_four B hE hA hB hne
+  let : Algebra.IsQuadraticExtension F A := ⟨hA⟩
+  let : Algebra.IsQuadraticExtension F B := ⟨hB⟩
+  let : FiniteDimensional F E := Module.finite_of_finrank_pos (by omega)
+  have hc : Nat.card (E ≃ₐ[F] E) = 4 := (IsGalois.card_aut_eq_finrank F E).trans hE
+  have : Nontrivial (E ≃ₐ[F] E) := Finite.one_lt_card_iff_nontrivial.mp (by omega)
+  refine ⟨hc, (Monoid.exponent_eq_prime_iff Nat.prime_two).2 ?_⟩
+  intro σ hσ
+  exact orderOf_eq_prime (by
+    rw [pow_two, A.algEquiv_mul_self_of_sup_eq_top B
+      (A.sup_eq_top_of_finrank_eq_four B hE hA hB hne)]) hσ
+
+end Biquadratic
+
+end IntermediateField
 
 end

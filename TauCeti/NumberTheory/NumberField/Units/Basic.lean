@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.Order.Filter.TendstoCofinite
 import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.NumberTheory.NumberField.Minpoly
@@ -163,6 +165,14 @@ theorem val_map_algebraMap_ringOfIntegers_subfield (F : Subfield K) (u : (𝓞 F
     ((Units.map (algebraMap (𝓞 F) K).toMonoidHom u : Kˣ) : K) = (((u : 𝓞 F) : F) : K) := by
   rw [← val_unitsMap_algebraMap_ringOfIntegers_subfield]
   simp [← IsScalarTower.algebraMap_apply]
+
+/-- An integral unit whose value belongs to the image of the base field comes from an
+integral unit of the base field. -/
+theorem exists_unitsMap_algebraMap_ringOfIntegers_eq {F : Type*} [Field F] [Algebra F K]
+    (x : (𝓞 K)ˣ) (hx : (x : K) ∈ Set.range (algebraMap F K)) :
+    ∃ η : (𝓞 F)ˣ, Units.map (algebraMap (𝓞 F) (𝓞 K)).toMonoidHom η = x :=
+  (TauCeti.mem_range_iff_exists_units_map_eq (algebraMap (𝓞 F) (𝓞 K)) x).1
+    ((RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range (x : 𝓞 K)).2 hx)
 
 end Coe
 

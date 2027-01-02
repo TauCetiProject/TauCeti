@@ -19,6 +19,8 @@ which treats the step from `⊥` to `⊤`.
 
 * `TauCeti.IntermediateField.eq_or_eq_of_le_of_le_of_relfinrank_prime`: if `K ≤ M ≤ L` and
   `[L : K]` is prime, then `M = K` or `M = L`.
+* `IntermediateField.sup_eq_top_of_finrank_eq_four`: two distinct quadratic intermediate
+  fields of a quartic extension generate it.
 -/
 
 public section
@@ -41,3 +43,27 @@ theorem eq_or_eq_of_le_of_le_of_relfinrank_prime {K M L : IntermediateField F E}
     exact Nat.eq_of_mul_eq_mul_left hp.pos (hmul.trans (mul_one _).symm)
 
 end TauCeti.IntermediateField
+
+namespace IntermediateField
+
+variable {F E : Type*} [Field F] [Field E] [Algebra F E]
+
+/-- Two distinct quadratic intermediate fields of a quartic extension generate it. -/
+theorem sup_eq_top_of_finrank_eq_four (A B : IntermediateField F E)
+    (hE : Module.finrank F E = 4) (hA : Module.finrank F A = 2)
+    (hB : Module.finrank F B = 2) (hne : A ≠ B) : A ⊔ B = ⊤ := by
+  let : FiniteDimensional F E := Module.finite_of_finrank_pos (by omega)
+  have hrel : Module.finrank A E = 2 := by
+    have := Module.finrank_mul_finrank F A E
+    rw [hA, hE] at this
+    omega
+  have hp : (_root_.IntermediateField.relfinrank A ⊤).Prime := by
+    rw [_root_.IntermediateField.relfinrank_top_right, hrel]
+    exact Nat.prime_two
+  rcases TauCeti.IntermediateField.eq_or_eq_of_le_of_le_of_relfinrank_prime
+      (le_sup_left : A ≤ A ⊔ B) le_top hp with h | h
+  · have hBA : B ≤ A := h ▸ le_sup_right
+    exact (hne (eq_of_le_of_finrank_eq hBA (hB.trans hA.symm)).symm).elim
+  · exact h
+
+end IntermediateField

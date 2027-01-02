@@ -13,6 +13,7 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Algebra.Ring.Basic
 
 /-!
 # Identities for finite sums and products in rings and semirings
@@ -103,6 +104,9 @@ expansion vanishes.
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
 `1` or `-1`.
+
+`Finset.prod_eq_prod_or_eq_neg_prod`: if two finite families agree termwise up to sign, their
+products agree up to sign.
 
 `Finset.prod_ne_one_iff_eq_neg_one`: when `-1 ≠ 1`, such a product differs from `1` exactly when
 it equals `-1`.
@@ -440,13 +444,25 @@ theorem prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {s : Finset �
   rw [← mul_prod_erase t f hi, ← mul_prod_erase _ g hj, mul_mul_mul_comm,
     h i (ht hi) j (mem_sdiff.mp hj).1 hij, zero_mul]
 
+/-- In a commutative monoid with distributive negation, if two finite families agree
+termwise up to sign, their products agree up to sign. -/
+theorem prod_eq_prod_or_eq_neg_prod {M : Type*} [CommMonoid M] [HasDistribNeg M]
+    {α : Type*} (s : Finset α) (a b : α → M)
+    (h : ∀ i ∈ s, a i = b i ∨ a i = -b i) :
+    ∏ i ∈ s, a i = ∏ i ∈ s, b i ∨ ∏ i ∈ s, a i = -∏ i ∈ s, b i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.prod_insert hi]
+    exact TauCeti.mul_eq_mul_or_eq_neg_mul (h i (Finset.mem_insert_self i s))
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+
 /-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
 theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
     (s : Finset ι) {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) :
-    ∏ i ∈ s, f i = 1 ∨ ∏ i ∈ s, f i = -1 :=
-  prod_induction f (fun x ↦ x = 1 ∨ x = -1)
-    (fun _ _ ha hb ↦ by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp)
-    (Or.inl rfl) hf
+    ∏ i ∈ s, f i = 1 ∨ ∏ i ∈ s, f i = -1 := by
+  simpa only [prod_const_one] using prod_eq_prod_or_eq_neg_prod s f (fun _ ↦ 1) hf
 
 /-- A finite product of elements each equal to `1` or `-1` differs from `1` exactly when it equals
 `-1`, provided `-1 ≠ 1`. -/
