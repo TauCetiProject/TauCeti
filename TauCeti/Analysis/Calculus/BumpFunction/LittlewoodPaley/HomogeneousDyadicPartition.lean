@@ -42,7 +42,10 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 * `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth` and
   `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces have temperate growth,
   as real-valued and as complex-valued functions, so they are Fourier multipliers.
-* `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_norm_le_and_le_norm_of_mem_tsupport`: the support
+  bounds hold on the closed supports of the pieces.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_lt_add_of_mem_tsupport` and
+  `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_norm_pow_mul_sum_norm_iteratedFDeriv_le`: the sums
@@ -125,7 +128,7 @@ theorem hasTemperateGrowth_ofReal (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ)
 
 /-- The support bounds of a homogeneous dyadic family are closed conditions, so they hold on the
 closed supports of the pieces. -/
-private theorem exists_norm_le_and_le_norm_of_mem_tsupport (hψ : IsHomogeneousDyadicFamily ψ) :
+theorem exists_norm_le_and_le_norm_of_mem_tsupport (hψ : IsHomogeneousDyadicFamily ψ) :
     ∃ a b : ℝ, 0 < a ∧ ∀ (j : ℤ) (ξ : E), ξ ∈ tsupport (ψ j) →
       ‖ξ‖ ≤ 2 ^ j * b ∧ 2 ^ j * a ≤ ‖ξ‖ := by
   obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
@@ -133,9 +136,9 @@ private theorem exists_norm_le_and_le_norm_of_mem_tsupport (hψ : IsHomogeneousD
     (fun ξ hξ ↦ hab j ξ hξ) ((isClosed_le continuous_norm continuous_const).inter
       (isClosed_le continuous_const continuous_norm))⟩
 
-/-- If the closed supports of the pieces `ψⱼ` and `ψ'ₖ` of two homogeneous dyadic families meet,
-then `k < j + L`, where `L` depends only on the two families. -/
-private theorem exists_lt_add_of_mem_tsupport (hψ : IsHomogeneousDyadicFamily ψ)
+/-- **Finite overlap, on closed supports.** There is `L` such that whenever the closed supports of
+the pieces `ψⱼ` and `ψ'ₖ` of two homogeneous dyadic families meet, `k < j + L`. -/
+theorem exists_lt_add_of_mem_tsupport (hψ : IsHomogeneousDyadicFamily ψ)
     (hψ' : IsHomogeneousDyadicFamily ψ') :
     ∃ L : ℕ, ∀ (j k : ℤ) (ξ : E), ξ ∈ tsupport (ψ j) → ξ ∈ tsupport (ψ' k) → k < j + L := by
   obtain ⟨_, b, -, hb⟩ := hψ.exists_norm_le_and_le_norm_of_mem_tsupport

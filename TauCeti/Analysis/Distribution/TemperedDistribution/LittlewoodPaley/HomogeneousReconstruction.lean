@@ -78,13 +78,10 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 theorem IsHomogeneousDyadicFamily.fourierMultiplierCLM_eq_zero_of_mem_polynomialFunctions
     (hψ : IsHomogeneousDyadicFamily ψ) {u : 𝓢'(E, F)} (hu : u ∈ polynomialFunctions E F) (j : ℤ) :
     fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = 0 := by
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm_of_mem_tsupport
   refine fourierMultiplierCLM_eq_zero_of_isVanishingOn
     (isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions.2 hu) fun ξ hξ h0 ↦ ?_
-  have hsub : tsupport (fun ξ ↦ (ψ j ξ : ℂ)) ⊆ {ξ : E | 2 ^ j * a ≤ ‖ξ‖} :=
-    closure_minimal (fun ξ hξ ↦ (hab j ξ (Complex.ofReal_ne_zero.1 hξ)).2)
-      (isClosed_le continuous_const continuous_norm)
-  have h : 2 ^ j * a ≤ ‖ξ‖ := hsub hξ
+  have h := (hab j ξ (tsupport_comp_subset Complex.ofReal_zero (ψ j) hξ)).2
   rw [Set.mem_singleton_iff.1 h0, norm_zero] at h
   exact h.not_gt (by positivity)
 
