@@ -14,7 +14,9 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
 import Mathlib.Data.Int.GCD
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.Single
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
+import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import TauCeti.NumberTheory.QuadraticOrder.Maximal
 
 /-!
@@ -105,11 +107,8 @@ theorem reducedForms_eq_primitiveReducedForms_of_isFundamentalDiscr {d : ℕ}
   refine Subset.antisymm (fun f hf ↦ ?_) (primitiveReducedForms_subset_reducedForms d)
   have hd : d ≠ 0 := by rintro rfl; simp at hf
   obtain ⟨hdisc, hred⟩ := (mem_reducedForms hd).mp hf
-  refine (mem_primitiveReducedForms hd).mpr ⟨hdisc, hred, ?_⟩
-  have h1 : f.content = 1 := hfund.eq_one_of_eq_sq_mul
-    (by rw [← hdisc, BinaryQuadraticForm.discrim_eq_content_sq_mul])
-    f.primPart.discrim_emod_four_eq_zero_or_one
-  exact (BinaryQuadraticForm.isPrimitive_iff f).mpr h1
+  exact (mem_primitiveReducedForms hd).mpr
+    ⟨hdisc, hred, BinaryQuadraticForm.isPrimitive_of_isFundamentalDiscr (hdisc.symm ▸ hfund)⟩
 
 /-! ### The coefficient sequence `ν_n` of the reduced-form expansion -/
 
@@ -220,11 +219,9 @@ private theorem nonaxial_ncard_eq_zero_of_le_half_sqrt {d n : ℕ}
     {f : BinaryQuadraticForm ℤ} (hf : f ∈ reducedForms d) (hn : (n : ℝ) ≤ √(d : ℝ) / 2) :
     {p : ℤ × ℕ | Int.gcd p.1 (p.2 + 1) = 1 ∧ f.eval p.1 (p.2 + 1) = n}.ncard = 0 := by
   have hd0 : d ≠ 0 := by omega
-  have hp : f.IsPrimitive := by
-    have hmem : f ∈ primitiveReducedForms d :=
-      reducedForms_eq_primitiveReducedForms_of_isFundamentalDiscr hfund ▸ hf
-    exact ((mem_primitiveReducedForms hd0).mp hmem).2.2
   obtain ⟨hdisc, hred⟩ := (mem_reducedForms hd0).mp hf
+  have hp : f.IsPrimitive :=
+    BinaryQuadraticForm.isPrimitive_of_isFundamentalDiscr (hdisc.symm ▸ hfund)
   have hlt : (d : ℝ) < (2 * f.c : ℝ) ^ 2 := by
     have h := hred.neg_discrim_lt_four_mul_c_sq hp (by omega)
     rw [hdisc, neg_neg] at h
@@ -260,15 +257,10 @@ theorem sum_reducedFormCoeff_le_card_reducedForms {d : ℕ}
               (Nat.floor_le (by positivity))
           rw [nonaxial_ncard_eq_zero_of_le_half_sqrt hfund hd hf hn_le, add_zero]
     _ ≤ ∑ _f ∈ reducedForms d, 1 := by
-        refine sum_le_sum fun f hf ↦ ?_
-        have ha : 0 ≤ f.a := (a_pos_of_mem_reducedForms hf).le
-        by_cases hmem : f.a.toNat ∈ range (⌊√(d : ℝ) / 2⌋₊ + 1)
-        · rw [sum_eq_single f.a.toNat]
-          · simp [Int.toNat_of_nonneg ha]
-          · intro b _ hb; exact ite_eq_right fun hab ↦ hb (by omega)
-          · intro hb; exact absurd hmem hb
-        · refine (sum_eq_zero fun b hb ↦ ite_eq_right fun hab ↦ hmem ?_).le.trans (by decide)
-          rwa [show f.a.toNat = b by omega]
+        refine sum_le_sum fun f _ ↦ ?_
+        rw [Finset.sum_ite_zero _ (fun n : ℕ ↦ f.a = n) (fun _ _ _ _ h1 h2 ↦
+          Int.ofNat.inj (h1.symm.trans h2))]
+        split_ifs <;> omega
     _ = #(reducedForms d) := by simp
 
 /-- For a fundamental discriminant `-d` with `d > 4`, the first coefficient is `ν₁ = 1`: only the
@@ -321,45 +313,6 @@ open GlobalNumberFields
 
 section Helpers
 
-/-- For a positive definite form `f` (`a > 0`, `disc f < 0`), `f(m, n) ≥ 0` everywhere. -/
-private theorem eval_nonneg_of_posDef {f : BinaryQuadraticForm ℤ} (ha : 0 < f.a)
-    (hD : f.discrim < 0) (m n : ℤ) : 0 ≤ f.eval m n := by
-  rw [BinaryQuadraticForm.eval_def]
-  rw [BinaryQuadraticForm.discrim_def, discrim] at hD
-  nlinarith [sq_nonneg (2 * f.a * m + f.b * n), sq_nonneg n]
-
-/-- Sign-symmetry folding bijection `Bool × (ℕ ⊕ (ℤ × ℕ)) ≃ (ℤ × ℤ \ {0})`. -/
-private def nonzeroPairsSignEquiv : Bool × (ℕ ⊕ (ℤ × ℕ)) ≃ {v : ℤ × ℤ // v ≠ 0} where
-  toFun
-    | (false, Sum.inl k) => ⟨((k + 1 : ℕ), 0), fun h ↦ by cases congrArg Prod.fst h⟩
-    | (true, Sum.inl k) => ⟨(-(k + 1 : ℤ), 0), fun h ↦ by
-        have := congrArg Prod.fst h; dsimp at this; omega⟩
-    | (false, Sum.inr (m, k)) => ⟨(m, (k + 1 : ℕ)), fun h ↦ by cases congrArg Prod.snd h⟩
-    | (true, Sum.inr (m, k)) => ⟨(-m, -(k + 1 : ℤ)), fun h ↦ by
-        have := congrArg Prod.snd h; dsimp at this; omega⟩
-  invFun := fun ⟨⟨m, n⟩, _⟩ ↦
-    if 0 < n then (false, Sum.inr (m, (n - 1).toNat))
-    else if n < 0 then (true, Sum.inr (-m, (-n - 1).toNat))
-    else if 0 < m then (false, Sum.inl (m - 1).toNat)
-    else (true, Sum.inl (-m - 1).toNat)
-  left_inv := by
-    rintro ⟨b, k | ⟨m, k⟩⟩ <;> cases b <;> dsimp only <;> split_ifs <;> (try omega)
-    · congr 2; omega
-    · congr 2; omega
-    · congr 2; exact Prod.ext rfl (by omega)
-    · congr 2; exact Prod.ext (by omega) (by omega)
-  right_inv := by
-    rintro ⟨⟨m, n⟩, hmn⟩
-    dsimp only
-    have hm0 : n = 0 → m ≠ 0 := fun hn hm ↦ hmn (Prod.ext hm hn)
-    split_ifs with h1 h2 h3
-    · exact Subtype.ext (Prod.ext rfl (by dsimp only; omega))
-    · exact Subtype.ext (Prod.ext (by dsimp only; omega) (by dsimp only; omega))
-    · exact Subtype.ext (Prod.ext (by dsimp only; omega) (by dsimp only; omega))
-    · have hn0 : n = 0 := by omega
-      have hm_neg : m < 0 := lt_of_le_of_ne (not_lt.mp h3) (hm0 hn0)
-      exact Subtype.ext (Prod.ext (by dsimp only; omega) (by dsimp only; omega))
-
 /-- Factoring out `gcd(m, k + 1)` gives `ℕ × {q ∈ ℤ × ℕ | gcd = 1} ≃ ℤ × ℕ`. -/
 private def nonaxialGcdEquiv :
     ℕ × {q : ℤ × ℕ // Int.gcd q.1 (q.2 + 1) = 1} ≃ ℤ × ℕ where
@@ -367,19 +320,15 @@ private def nonaxialGcdEquiv :
   invFun := fun ⟨m, r⟩ ↦
     let g := Int.gcd m (r + 1)
     have hg : 0 < g := Int.gcd_pos_of_ne_zero_right m (by omega)
-    have hdv1 : (g : ℤ) ∣ m := Int.gcd_dvd_left m (r + 1)
     have hdv2 : (g : ℤ) ∣ (r + 1 : ℤ) := Int.gcd_dvd_right m (r + 1)
     ⟨g - 1, ⟨(m / g, (r + 1) / g - 1), by
       have hdv2n : g ∣ r + 1 := Int.natCast_dvd_natCast.mp (by simpa using hdv2)
       have hr_eq : ((r + 1) / g - 1) + 1 = (r + 1) / g :=
         Nat.sub_add_cancel (Nat.div_pos (Nat.le_of_dvd (by omega) hdv2n) hg)
-      have hr_eqZ : ((((r + 1) / g - 1 : ℕ) : ℤ) + 1) = ((r + 1 : ℕ) : ℤ) / (g : ℤ) := by
+      have hr_eqZ : ((((r + 1) / g - 1 : ℕ) : ℤ) + 1) = ((r : ℤ) + 1) / (g : ℤ) := by
         exact_mod_cast hr_eq
       rw [hr_eqZ]
-      have h := Int.gcd_mul_left (g : ℤ) (m / g) (((r + 1 : ℕ) : ℤ) / g)
-      rw [Int.mul_ediv_cancel' hdv1, Int.mul_ediv_cancel' (by simpa using hdv2),
-        Int.natAbs_natCast] at h
-      exact Nat.eq_of_mul_eq_mul_left hg (by simpa using h.symm)⟩⟩
+      exact Int.gcd_ediv_gcd_ediv_gcd_of_ne_zero_right (by omega : (r : ℤ) + 1 ≠ 0)⟩⟩
   left_inv := by
     rintro ⟨k, ⟨⟨u, j⟩, hgcd⟩⟩
     have h1 : (k + 1) * (j + 1) - 1 + 1 = (k + 1) * (j + 1) :=
@@ -420,55 +369,84 @@ private theorem cpow_sq_nat_add_one (k : ℕ) (s : ℂ) :
     ← Complex.cpow_add _ _ hne, one_div, ← Complex.cpow_neg]
   congr 1; ring
 
+/-- Axial row sum `∑_{m ∈ ℤ} f(m, 0)^(-s) = 2 a^(-s) ζ(2s)`. -/
+private theorem tsum_axial_eq {f : BinaryQuadraticForm ℤ} (ha : 0 < f.a) {s : ℂ} (hs : 1 < s.re)
+    (hsum : Summable fun m : ℤ ↦ (f.eval m 0 : ℂ) ^ (-s)) :
+    ∑' m : ℤ, (f.eval m 0 : ℂ) ^ (-s) = 2 * ((f.a : ℂ) ^ (-s) * riemannZeta (2 * s)) := by
+  have hs0 : -s ≠ 0 := neg_ne_zero.mpr fun h ↦ by simp [h] at hs; linarith
+  have hev0 : (fun m : ℤ ↦ (f.eval m 0 : ℂ) ^ (-s)).Even := fun m ↦ by
+    change (f.eval (-m) 0 : ℂ) ^ (-s) = (f.eval m 0 : ℂ) ^ (-s)
+    rw [show f.eval (-m) 0 = f.eval m 0 by simp only [BinaryQuadraticForm.eval_def]; ring]
+  rw [tsum_int_eq_zero_add_two_mul_tsum_pnat hev0 hsum,
+    show (f.eval 0 0 : ℂ) ^ (-s) = 0 by simp [BinaryQuadraticForm.eval_def, Complex.zero_cpow hs0],
+    zero_add, nsmul_eq_mul, Nat.cast_ofNat]
+  congr 1
+  rw [← Equiv.pnatEquivNat.symm.tsum_eq (fun n : ℕ+ ↦ (f.eval (n : ℤ) 0 : ℂ) ^ (-s)),
+    zeta_eq_tsum_one_div_nat_add_one_cpow (by simp; linarith), ← tsum_mul_left]
+  refine congrArg tsum (funext fun k ↦ ?_)
+  have hk : ((Equiv.pnatEquivNat.symm k : ℕ+) : ℤ) = (k + 1 : ℕ) := by
+    simp [Equiv.pnatEquivNat]
+  have hval : f.eval ((Equiv.pnatEquivNat.symm k : ℕ+) : ℤ) 0 =
+      f.a * ((k + 1 : ℕ) : ℤ) ^ 2 := by
+    rw [hk, BinaryQuadraticForm.eval_def]; push_cast; ring
+  have haR : (0 : ℝ) ≤ (f.a : ℝ) := by exact_mod_cast ha.le
+  rw [hval, show ((f.a * ((k + 1 : ℕ) : ℤ) ^ 2 : ℤ) : ℂ) =
+      (((f.a : ℝ) * ((k + 1 : ℕ) : ℝ) ^ 2 : ℝ) : ℂ) by push_cast; rfl,
+    Complex.ofReal_mul, Complex.ofReal_mul_cpow haR, cpow_sq_nat_add_one]
+  push_cast; rfl
+
 /-- **Axial/nonaxial split of a normalized Epstein sum.** Using the sign symmetry
 `f(-m, -n) = f(m, n)`, half the full Epstein sum equals `a^(-s) ζ(2s)` plus the sum over the
 upper half-plane `n ≥ 1`. -/
 private theorem half_tsum_eval_eq_axial_add_nonaxial {f : BinaryQuadraticForm ℤ}
     (ha : 0 < f.a) {s : ℂ} (hs : 1 < s.re)
-    (hsum : Summable fun v : {v : ℤ × ℤ // v ≠ 0} ↦ (f.eval v.val.1 v.val.2 : ℂ) ^ (-s)) :
+    (hsum : Summable fun v : {v : ℤ × ℤ // v ≠ 0} ↦ ‖(f.eval v.val.1 v.val.2 : ℂ) ^ (-s)‖) :
     (2 : ℂ)⁻¹ * ∑' v : {v : ℤ × ℤ // v ≠ 0}, (f.eval v.val.1 v.val.2 : ℂ) ^ (-s) =
       (f.a : ℂ) ^ (-s) * riemannZeta (2 * s) +
         ∑' p : ℤ × ℕ, (f.eval p.1 (p.2 + 1) : ℂ) ^ (-s) := by
-  let g (v : {v : ℤ × ℤ // v ≠ 0}) : ℂ := (f.eval v.val.1 v.val.2 : ℂ) ^ (-s)
-  let h : ℕ ⊕ (ℤ × ℕ) → ℂ
-    | Sum.inl k => (f.eval (k + 1) 0 : ℂ) ^ (-s)
-    | Sum.inr (m, k) => (f.eval m (k + 1) : ℂ) ^ (-s)
+  let g (v : ℤ × ℤ) : ℂ := (f.eval v.1 v.2 : ℂ) ^ (-s)
+  have hs0 : -s ≠ 0 := neg_ne_zero.mpr fun h ↦ by simp [h] at hs; linarith
+  have hg0 : g 0 = 0 := by
+    simp [g, BinaryQuadraticForm.eval_def, Complex.zero_cpow hs0]
   have hsym (m n : ℤ) : f.eval (-m) (-n) = f.eval m n := by
     simp only [BinaryQuadraticForm.eval_def]; ring
-  have hax : ∑' k : ℕ, (f.eval (k + 1) 0 : ℂ) ^ (-s) = (f.a : ℂ) ^ (-s) * riemannZeta (2 * s) := by
-    rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by simp; linarith), ← tsum_mul_left]
-    refine tsum_congr fun k ↦ ?_
-    have hval : f.eval (k + 1) 0 = f.a * ((k + 1 : ℕ) : ℤ) ^ 2 := by
-      simp only [BinaryQuadraticForm.eval_def]; push_cast; ring
-    have haR : (0 : ℝ) ≤ (f.a : ℝ) := by exact_mod_cast ha.le
-    rw [hval, show ((f.a * ((k + 1 : ℕ) : ℤ) ^ 2 : ℤ) : ℂ) =
-        (((f.a : ℝ) * ((k + 1 : ℕ) : ℝ) ^ 2 : ℝ) : ℂ) by push_cast; rfl,
-      Complex.ofReal_mul, Complex.ofReal_mul_cpow haR, cpow_sq_nat_add_one]
-    push_cast; rfl
-  have hcomp_eq : ∀ p : Bool × (ℕ ⊕ (ℤ × ℕ)), g (nonzeroPairsSignEquiv p) = h p.2 := by
-    rintro ⟨b, k | ⟨m, k⟩⟩ <;> cases b
-    · change (f.eval ((k + 1 : ℕ) : ℤ) 0 : ℂ) ^ (-s) = (f.eval ((k : ℤ) + 1) 0 : ℂ) ^ (-s)
-      push_cast; rfl
-    · change (f.eval (-(k + 1 : ℤ)) 0 : ℂ) ^ (-s) = (f.eval ((k : ℤ) + 1) 0 : ℂ) ^ (-s)
-      rw [show f.eval (-(k + 1 : ℤ)) 0 = f.eval (k + 1 : ℤ) 0 by simpa using hsym (k + 1) 0]
-    · change (f.eval m ((k + 1 : ℕ) : ℤ) : ℂ) ^ (-s) = (f.eval m ((k : ℤ) + 1) : ℂ) ^ (-s)
-      push_cast; rfl
-    · change (f.eval (-m) (-(k + 1 : ℤ)) : ℂ) ^ (-s) = (f.eval m ((k : ℤ) + 1) : ℂ) ^ (-s)
-      rw [hsym m (k + 1)]
-  have hprod_sum : Summable fun p : Bool × (ℕ ⊕ (ℤ × ℕ)) ↦ h p.2 :=
-    (nonzeroPairsSignEquiv.summable_iff.mpr hsum).congr hcomp_eq
-  have hsum_half : Summable h :=
-    Summable.comp_injective hprod_sum (i := fun x ↦ (false, x)) fun _ _ heq ↦ by simpa using heq
-  have hsum_ax : Summable fun k : ℕ ↦ (f.eval (k + 1) 0 : ℂ) ^ (-s) :=
-    hsum_half.comp_injective Sum.inl_injective
-  have hsum_na : Summable fun p : ℤ × ℕ ↦ (f.eval p.1 (p.2 + 1) : ℂ) ^ (-s) :=
-    hsum_half.comp_injective Sum.inr_injective
-  rw [show (∑' v : {v : ℤ × ℤ // v ≠ 0}, (f.eval v.val.1 v.val.2 : ℂ) ^ (-s)) = ∑' v, g v from rfl,
-    ← nonzeroPairsSignEquiv.tsum_eq,
-    show (fun p ↦ g (nonzeroPairsSignEquiv p)) = fun p ↦ h p.2 from funext hcomp_eq,
-    hprod_sum.tsum_prod' (fun _ ↦ hsum_half)]
-  simp only [tsum_fintype, Fintype.univ_bool, sum_pair (by decide : (true : Bool) ≠ false)]
-  rw [hsum_ax.tsum_sum hsum_na, hax]; ring
+  have hg_sum_norm : Summable fun v : ℤ × ℤ ↦ ‖g v‖ :=
+    ((summable_subtype_iff_indicator (f := fun v ↦ ‖g v‖) (s := {v : ℤ × ℤ | v ≠ 0})).mp hsum).congr
+      fun v ↦ by by_cases hv : v = 0 <;> simp [hv, hg0]
+  have hg_swap_norm : Summable fun p : ℤ × ℤ ↦ ‖g (p.2, p.1)‖ :=
+    (Equiv.prodComm ℤ ℤ).summable_iff.mpr hg_sum_norm
+  have hsplit := (summable_prod_of_nonneg (f := fun p : ℤ × ℤ ↦ ‖g (p.2, p.1)‖)
+    fun _ ↦ norm_nonneg _).mp hg_swap_norm
+  have hrow_sum (n : ℤ) : Summable fun m : ℤ ↦ g (m, n) := (hsplit.1 n).of_norm
+  have hrow_even : (fun n : ℤ ↦ ∑' m : ℤ, g (m, n)).Even := fun n ↦ by
+    change ∑' m : ℤ, g (m, -n) = ∑' m : ℤ, g (m, n)
+    rw [← tsum_comp_neg (f := fun m : ℤ ↦ g (m, -n))]
+    exact tsum_congr fun m ↦ by simp [g, hsym m n]
+  have hrow_outer_sum : Summable fun n : ℤ ↦ ∑' m : ℤ, g (m, n) :=
+    hsplit.2.of_norm_bounded fun n ↦ norm_tsum_le_tsum_norm (hsplit.1 n)
+  have hna : ∑' n : ℕ+, ∑' m : ℤ, g (m, n) = ∑' p : ℤ × ℕ, (f.eval p.1 (p.2 + 1) : ℂ) ^ (-s) := by
+    have hna_sum : Summable fun p : ℕ × ℤ ↦ g (p.2, (p.1 + 1 : ℕ)) :=
+      hg_swap_norm.of_norm.comp_injective (i := fun p : ℕ × ℤ ↦ (((p.1 + 1 : ℕ) : ℤ), p.2))
+        fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Prod.ext (by obtain ⟨h1, _⟩ := Prod.mk.inj h; omega) (Prod.mk.inj h).2
+    rw [← Equiv.pnatEquivNat.symm.tsum_eq,
+      show (∑' k : ℕ, ∑' m : ℤ, g (m, ((Equiv.pnatEquivNat.symm k : ℕ+) : ℤ))) =
+        ∑' k : ℕ, ∑' m : ℤ, g (m, (k + 1 : ℕ)) from
+        tsum_congr fun k ↦ tsum_congr fun m ↦ by simp [Equiv.pnatEquivNat],
+      ← hna_sum.tsum_prod' (fun k ↦ hrow_sum (k + 1 : ℕ)), ← (Equiv.prodComm ℤ ℕ).tsum_eq]
+    exact tsum_congr fun ⟨_, _⟩ ↦ by push_cast; rfl
+  have hfull : ∑' v : {v : ℤ × ℤ // v ≠ 0}, g v = ∑' p : ℤ × ℤ, g (p.2, p.1) := by
+    rw [show (∑' v : {v : ℤ × ℤ // v ≠ 0}, g v.val) =
+          ∑' v : ({v : ℤ × ℤ | v ≠ 0} : Set (ℤ × ℤ)), g v.val from rfl,
+      tsum_subtype_eq_of_support_subset (f := g) (s := {v : ℤ × ℤ | v ≠ 0})
+        (fun v hv h0 ↦ hv (h0.symm ▸ hg0)),
+      ← (Equiv.prodComm ℤ ℤ).tsum_eq]
+    rfl
+  rw [show (∑' v : {v : ℤ × ℤ // v ≠ 0}, (f.eval v.val.1 v.val.2 : ℂ) ^ (-s)) =
+      ∑' v : {v : ℤ × ℤ // v ≠ 0}, g v from rfl,
+    hfull, hg_swap_norm.of_norm.tsum_prod' hrow_sum,
+    tsum_int_eq_zero_add_two_mul_tsum_pnat hrow_even hrow_outer_sum,
+    tsum_axial_eq ha hs (hrow_sum 0), hna]
+  ring
 
 /-- For a positive definite form `f` and `Re s > 1`, the positive nonaxial terms factor as
 `ζ(2s)` times the sum over primitive positive nonaxial pairs. -/
@@ -511,12 +489,6 @@ section Epstein
 
 variable (d : ℕ) [NeZero d]
 
-private local instance : Fact (¬ IsSquare (-d : ℤ)) :=
-  ⟨fun h ↦ by
-    obtain ⟨r, hr⟩ := h
-    have : 0 < (d : ℤ) := by exact_mod_cast NeZero.pos d
-    nlinarith⟩
-
 private local instance : IsTotallyComplex (QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :=
   QuadraticAlgebra.isTotallyComplex_iff.mpr (by simpa using NeZero.pos d)
 
@@ -529,49 +501,32 @@ private theorem fiber_tsum_nonaxial_eq_term {f : BinaryQuadraticForm ℤ}
       LSeries.term
         (fun n ↦ ({p : ℤ × ℕ | Int.gcd p.1 (p.2 + 1) = 1 ∧ f.eval p.1 (p.2 + 1) = n}.ncard : ℂ))
         s n := by
-  have hdisc := ((mem_reducedForms (NeZero.ne d)).mp hf).1
   have hred := ((mem_reducedForms (NeZero.ne d)).mp hf).2
   have ha : 0 < f.a := a_pos_of_mem_reducedForms hf
-  have hd_pos : 0 < (d : ℤ) := by exact_mod_cast NeZero.pos d
-  have hnn (q : {q : ℤ × ℕ // Int.gcd q.1 (q.2 + 1) = 1}) : 0 ≤ f.eval q.val.1 (q.val.2 + 1) :=
-    eval_nonneg_of_posDef ha (by linarith) q.val.1 q.val.2.succ
-  have hbox : ({p : ℤ × ℕ | Int.gcd p.1 (p.2 + 1) = 1 ∧ f.eval p.1 (p.2 + 1) = n}).Finite :=
-    (Finset.finite_toSet _).subset fun ⟨m, k⟩ h ↦ mem_nonaxialBox_of_eval_eq hf h.2
-  have hfin : ((fun q : {q : ℤ × ℕ // Int.gcd q.1 (q.2 + 1) = 1} ↦
-      (f.eval q.val.1 (q.val.2 + 1)).toNat) ⁻¹' {n}).Finite :=
-    (hbox.preimage Subtype.val_injective.injOn).subset fun q hq ↦ by
-      refine ⟨q.property, ?_⟩
-      change (f.eval q.val.1 (q.val.2 + 1)).toNat = n at hq; have := hnn q; omega
-  have : Fintype ↑((fun q : {q : ℤ × ℕ // Int.gcd q.1 (q.2 + 1) = 1} ↦
-      (f.eval q.val.1 (q.val.2 + 1)).toNat) ⁻¹' {n}) := hfin.fintype
-  have : Fintype ↑{p : ℤ × ℕ | Int.gcd p.1 (p.2 + 1) = 1 ∧ f.eval p.1 (p.2 + 1) = n} := hbox.fintype
+  have hnn (p : ℤ × ℕ) : 0 ≤ f.eval p.1 (p.2 + 1) :=
+    hred.c_nonneg.trans (hred.c_le_eval p.1 (by omega))
   rcases eq_or_ne n 0 with rfl | hn0
   · rw [LSeries.term_zero]
     exact (tsum_congr fun ⟨q, hq⟩ ↦ False.elim (by
       have := hred.c_le_eval q.val.1 (by omega : (q.val.2 + 1 : ℤ) ≠ 0)
       have := ha.trans_le hred.2.1
       change (f.eval q.val.1 (q.val.2 + 1)).toNat = 0 at hq
-      omega)).trans
-      tsum_zero
-  · have hcard : Nat.card ↑((fun q : {q : ℤ × ℕ // Int.gcd q.1 (q.2 + 1) = 1} ↦
-        (f.eval q.val.1 (q.val.2 + 1)).toNat) ⁻¹' {n}) =
-        {p : ℤ × ℕ | Int.gcd p.1 (p.2 + 1) = 1 ∧ f.eval p.1 (p.2 + 1) = n}.ncard := by
-      rw [Nat.card_eq_fintype_card, Set.ncard_eq_toFinset_card']
-      exact Finset.card_bij (fun q _ ↦ q.val.val) (fun q _ ↦ by
-          simp only [Set.mem_toFinset, Set.mem_ofPred_eq]
-          have hq : (f.eval q.val.val.1 (q.val.val.2 + 1)).toNat = n := q.property
-          exact ⟨q.val.property, by have := hnn q.val; omega⟩)
-        (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h))
-        (fun p hp ↦ by
-          simp only [Set.mem_toFinset, Set.mem_ofPred_eq] at hp
-          exact ⟨⟨⟨p, hp.1⟩, by change (f.eval p.1 (p.2 + 1)).toNat = n; omega⟩, mem_univ _, rfl⟩)
-    rw [LSeries.term_of_ne_zero hn0, ← hcard,
+      omega)).trans tsum_zero
+  · let e : ↑((fun q : {q : ℤ × ℕ // Int.gcd q.1 (q.2 + 1) = 1} ↦
+        (f.eval q.val.1 (q.val.2 + 1)).toNat) ⁻¹' {n}) ≃
+        {p : ℤ × ℕ // Int.gcd p.1 (p.2 + 1) = 1 ∧ f.eval p.1 (p.2 + 1) = n} :=
+      (Equiv.subtypeSubtypeEquivSubtypeInter
+          (fun p : ℤ × ℕ ↦ Int.gcd p.1 (p.2 + 1) = 1)
+          (fun p : ℤ × ℕ ↦ (f.eval p.1 (p.2 + 1)).toNat = n)).trans <|
+        Equiv.subtypeEquivRight fun p ↦ and_congr_right fun _ ↦ by
+          have := hnn p; exact ⟨fun h ↦ by omega, fun h ↦ by omega⟩
+    rw [LSeries.term_of_ne_zero hn0,
       tsum_congr fun q ↦ by
         have hq : (f.eval q.val.val.1 (q.val.val.2 + 1)).toNat = n := q.property
-        have hev : f.eval q.val.val.1 (q.val.val.2 + 1) = n := by have := hnn q.val; omega
+        have hev : f.eval q.val.val.1 (q.val.val.2 + 1) = n := by have := hnn q.val.val; omega
         rw [hev, Int.cast_natCast],
-      tsum_fintype, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
-      ← Nat.card_eq_fintype_card, Complex.cpow_neg, div_eq_mul_inv]
+      tsum_const, nsmul_eq_mul, Nat.card_congr e, ← Set.ncard_ofPred, Complex.cpow_neg,
+      div_eq_mul_inv]
 
 section WithFundamental
 
@@ -580,12 +535,6 @@ include hfund
 
 /-! ### The reduced-form decomposition of `ζ_K(s)` and `ζ_K(s) / ζ(2s)` -/
 
-private theorem isPrimitive_of_mem_reducedForms {f : BinaryQuadraticForm ℤ}
-    (hf : f ∈ reducedForms d) : f.IsPrimitive := by
-  have hmem : f ∈ primitiveReducedForms d :=
-    reducedForms_eq_primitiveReducedForms_of_isFundamentalDiscr hfund ▸ hf
-  exact ((mem_primitiveReducedForms (NeZero.ne d)).mp hmem).2.2
-
 /-- The reduced forms of a fundamental discriminant `-d` index the ray classes of `Modulus.one`
 for `ℚ(√(-d))` via `f ↦ [I_f]⁻¹`. -/
 private theorem reducedForms_to_rayClass_bijective :
@@ -593,7 +542,8 @@ private theorem reducedForms_to_rayClass_bijective :
     Function.Bijective fun f : reducedForms d ↦
       oneEquivClassGroup.symm (ClassGroup.mk K (formIdealUnits d hfund f.val
         ((mem_reducedForms (NeZero.ne d)).mp f.property).1
-        (isPrimitive_of_mem_reducedForms d hfund f.property)))⁻¹ := by
+        (BinaryQuadraticForm.isPrimitive_of_isFundamentalDiscr
+          (((mem_reducedForms (NeZero.ne d)).mp f.property).1.symm ▸ hfund))))⁻¹ := by
   intro K
   have hO := (QuadraticOrder.numberFieldOrder_eq_maximal_iff (-d : ℤ)
     hfund.emod_four_eq_zero_or_one).mpr hfund
@@ -628,7 +578,8 @@ private theorem reducedForms_to_rayClass_bijective :
   rw [show (fun f : reducedForms d ↦
       oneEquivClassGroup.symm (ClassGroup.mk K (formIdealUnits d hfund f.val
         ((mem_reducedForms (NeZero.ne d)).mp f.property).1
-        (isPrimitive_of_mem_reducedForms d hfund f.property)))⁻¹) = g ∘ e_red from
+        (BinaryQuadraticForm.isPrimitive_of_isFundamentalDiscr
+          (((mem_reducedForms (NeZero.ne d)).mp f.property).1.symm ▸ hfund))))⁻¹) = g ∘ e_red from
     funext fun f ↦ by
       dsimp only [Function.comp_apply, g, e_red]
       rw [BinaryQuadraticForm.picClass_def, htr_mk _ hO _]; congr 3; apply Units.ext; ext x
@@ -652,7 +603,7 @@ theorem dedekindZeta_eq_sum_reducedForms (hd : 4 < d) {s : ℂ} (hs : 1 < s.re) 
   refine Finset.sum_congr rfl fun f _ ↦ ?_
   have ⟨hdisc, _⟩ := (mem_reducedForms (NeZero.ne d)).mp f.property
   have ha : 0 < f.val.a := a_pos_of_mem_reducedForms f.property
-  have hp : f.val.IsPrimitive := isPrimitive_of_mem_reducedForms d hfund f.property
+  have hp : f.val.IsPrimitive := BinaryQuadraticForm.isPrimitive_of_isFundamentalDiscr (hdisc.symm ▸ hfund)
   rw [LSeries_rayClassCoeff_eq_inv_card_units_mul_tsum_eval d hfund f.val hdisc hp ha hs]
   have hw : Nat.card (𝓞 K)ˣ = 2 := by
     rw [TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr
@@ -661,7 +612,7 @@ theorem dedekindZeta_eq_sum_reducedForms (hd : 4 < d) {s : ℂ} (hs : 1 < s.re) 
     split_ifs <;> omega
   rw [hw, Nat.cast_ofNat]
   exact half_tsum_eval_eq_axial_add_nonaxial ha hs
-    (summable_norm_eval_cpow_neg d hfund f.val hdisc hp ha hs).of_norm
+    (summable_norm_eval_cpow_neg d hfund f.val hdisc hp ha hs)
 
 /-- Summability of the primitive nonaxial Epstein series of a reduced form. -/
 private theorem summable_norm_nonaxial_cpow_neg (f : BinaryQuadraticForm ℤ)
@@ -669,7 +620,7 @@ private theorem summable_norm_nonaxial_cpow_neg (f : BinaryQuadraticForm ℤ)
     Summable fun p : ℤ × ℕ ↦ ‖(f.eval p.1 (p.2 + 1) : ℂ) ^ (-s)‖ := by
   have hdisc := ((mem_reducedForms (NeZero.ne d)).mp hf).1
   have ha := a_pos_of_mem_reducedForms hf
-  have hp := isPrimitive_of_mem_reducedForms d hfund hf
+  have hp : f.IsPrimitive := BinaryQuadraticForm.isPrimitive_of_isFundamentalDiscr (hdisc.symm ▸ hfund)
   have h := summable_norm_eval_cpow_neg d hfund f hdisc hp ha hs
   exact Summable.comp_injective h
     (i := fun p : ℤ × ℕ ↦
@@ -706,22 +657,17 @@ private theorem LSeriesHasSum_formCoeff (f : BinaryQuadraticForm ℤ)
         ∑' q : {q : ℤ × ℕ // Int.gcd q.1 (q.2 + 1) = 1},
           (f.eval q.val.1 (q.val.2 + 1) : ℂ) ^ (-s)) := by
   have ha : 0 < f.a := a_pos_of_mem_reducedForms hf
+  have hax_eq : (fun n : ℕ ↦ (if f.a = n then (1 : ℂ) else 0)) = Pi.single f.a.toNat 1 := by
+    funext n
+    by_cases hn : n = f.a.toNat
+    · subst hn; simp [Pi.single_eq_same, Int.toNat_of_nonneg ha.le]
+    · have hne : ¬ f.a = n := fun h ↦ hn (by omega)
+      simp [Pi.single_eq_of_ne hn, hne]
   have hax_has : LSeriesHasSum (fun n ↦ (if f.a = n then (1 : ℂ) else 0)) s ((f.a : ℂ) ^ (-s)) := by
-    rw [LSeriesHasSum]
-    have hsingle : LSeries.term (fun n ↦ if f.a = n then (1 : ℂ) else 0) s =
-        Pi.single f.a.toNat ((f.a : ℂ) ^ (-s)) := by
-      funext n
-      by_cases hn : n = f.a.toNat
-      · subst hn
-        have hna : f.a.toNat ≠ 0 := by omega
-        have hcast : ((f.a.toNat : ℕ) : ℂ) = (f.a : ℂ) := by
-          exact_mod_cast Int.toNat_of_nonneg ha.le
-        simp [Pi.single_eq_same, LSeries.term_of_ne_zero hna, Int.toNat_of_nonneg ha.le,
-          Complex.cpow_neg, hcast]
-      · have hne : ¬ f.a = n := fun h ↦ hn (by omega)
-        simp [Pi.single_eq_of_ne hn, LSeries.term_def, hne]
-    rw [hsingle]
-    exact hasSum_pi_single _ _
+    rw [hax_eq, LSeriesHasSum_iff]
+    refine ⟨TauCeti.LSeries.LSeriesSummable_pi_single _ _ _, ?_⟩
+    rw [TauCeti.LSeries.LSeries_pi_single (by omega : f.a.toNat ≠ 0), one_mul]
+    congr 1; exact_mod_cast Int.toNat_of_nonneg ha.le
   have hadd := hax_has.add (LSeriesHasSum_nonaxial_ncard d hfund f hf hs)
   refine hadd.congr_fun fun n ↦ ?_
   simp only [LSeries.term_def, Pi.add_apply]
@@ -790,12 +736,8 @@ private theorem dedekindZeta_eq_quadModel (hK : finrank ℚ K = 2) (hD : discr K
     rw [Int.natCast_natAbs, abs_of_neg hD, neg_neg]
   have hdiscrQ : ((discr K : ℤ) : ℚ) = ((-d : ℤ) : ℚ) := by exact_mod_cast hdiscr.symm
   have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  have : NeZero d := ⟨by omega⟩
   have _ : Fact (¬ IsSquare (discr K)) := ⟨NumberField.QuadraticField.not_isSquare_discr K⟩
-  have hnsQ : Fact (¬ IsSquare ((discr K : ℤ) : ℚ)) := by
-    refine ⟨fun ⟨r, hr⟩ ↦ ?_⟩
-    have : ((discr K : ℤ) : ℚ) < 0 := by exact_mod_cast hD
-    nlinarith
-  have hnsd : Fact (¬ IsSquare ((-d : ℤ) : ℚ)) := hdiscrQ ▸ hnsQ
   obtain ⟨e⟩ := NumberField.QuadraticField.nonempty_algEquiv_quadraticAlgebra_discr K
   exact (congrFun e.toRingEquiv.dedekindZeta_eq s).trans
     (dedekindZeta_quadraticAlgebra_congr hdiscrQ s)
@@ -844,14 +786,8 @@ private theorem eulerProduct_riemannZeta_mul_LFunction_div {N : ℕ} [NeZero N]
   have hprod := ((riemannZeta_eulerProduct_hasProd hs).mul hL).div₀
     (riemannZeta_eulerProduct_hasProd hs2) hζ2_ne
   refine hprod.congr_fun fun p ↦ ?_
-  have hp_pos : (1 : ℝ) < (p.val : ℝ) := by exact_mod_cast p.property.one_lt
   have hp_ne : (p.val : ℂ) ≠ 0 := by exact_mod_cast p.property.ne_zero
-  have hp_norm : ‖(p.val : ℂ) ^ (-s)‖ < 1 := by
-    rw [Complex.norm_natCast_cpow_of_pos p.property.pos]
-    exact Real.rpow_lt_one_of_one_lt_of_neg hp_pos (by simp; linarith)
-  have hne : 1 - (p.val : ℂ) ^ (-s) ≠ 0 := fun h ↦ by
-    have : ‖(p.val : ℂ) ^ (-s)‖ = 1 := by rw [(sub_eq_zero.mp h).symm, norm_one]
-    linarith
+  have hne := Complex.one_sub_prime_cpow_ne_zero p.property hs
   have hsq : (p.val : ℂ) ^ (-(2 * s)) = ((p.val : ℂ) ^ (-s)) ^ 2 := by
     rw [sq, ← Complex.cpow_add _ _ hp_ne]; congr 1; ring
   rw [hsq, show 1 - ((p.val : ℂ) ^ (-s)) ^ 2 =
