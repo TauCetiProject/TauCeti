@@ -17,10 +17,15 @@ of degree `n` whose second component is a perfect matching and that are connecte
 characteristic `2`. These conditions are decidable, so for a given small `n` the number of planar
 maps on `Fin n`, and the total number of their vertices, are found by evaluation.
 
+The same evaluation counts the planar maps with a further property that is decidable on their
+permutation triples.
+
 ## Main statements
 
 * `TauCeti.CombinatorialMap.natCard_isPlanar`: the number of planar maps on `Fin n`, as the
   cardinality of a decidable finset of permutation triples.
+* `TauCeti.CombinatorialMap.natCard_isPlanar_and`: the number of planar maps on `Fin n` with a
+  property that is read on their permutation triples.
 * `TauCeti.CombinatorialMap.natCard_sigma_vertex_isPlanar`: the number of pairs of a planar map on
   `Fin n` and one of its vertices, as a sum over the same finset.
 -/
@@ -58,6 +63,22 @@ theorem natCard_isPlanar (n : ℕ) :
       #{t : PermutationTriple n | IsPerfectMatching t.σ1 ∧ t.IsConnected ∧
         t.computedEulerChar = 2} := by
   rw [Nat.card_congr (isPlanarEquiv n), Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+/-- The number of planar maps on `Fin n` with a property `P`, as the cardinality of a finset of
+permutation triples, when `P` is read on the permutation triple of a map as a decidable property
+`Q`. -/
+theorem natCard_isPlanar_and {n : ℕ} {P : CombinatorialMap (Fin n) → Prop}
+    {Q : PermutationTriple n → Prop} [DecidablePred Q]
+    (h : ∀ M, M.IsPlanar → (P M ↔ Q (M.toPermutationTriple (Equiv.refl _)))) :
+    Nat.card {M : CombinatorialMap (Fin n) // M.IsPlanar ∧ P M} =
+      #{t : PermutationTriple n | Q t ∧ IsPerfectMatching t.σ1 ∧ t.IsConnected ∧
+        t.computedEulerChar = 2} := by
+  let e := (Equiv.subtypeSubtypeEquivSubtypeInter _ P).symm.trans <|
+    ((isPlanarEquiv n).subtypeEquiv (q := fun t ↦ Q t.val) fun M ↦ by
+      rw [coe_isPlanarEquiv_apply, h _ M.property]).trans
+        (Equiv.subtypeSubtypeEquivSubtypeInter _ Q)
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [and_comm]
 
 /-- The number of pairs of a planar map on `Fin n` and one of its vertices, as a sum over a
 decidable finset of permutation triples. -/

@@ -21,6 +21,7 @@ import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.WittVector.Ramified.Complete
+import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Integral
 import TauCeti.RingTheory.WittVector.Ramified.Quotient
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -119,7 +120,7 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
   {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
-  {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1} (hA'' : ∀ a, f a < 1 → a ∈ A')
+  {A' : Subalgebra O A} {hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1} (hA'' : ∀ a, f a < 1 → a ∈ A')
   {ξ : RamifiedWittVector π A'}
 
 local notation "q" => Nat.card (ResidueField O)
@@ -181,8 +182,8 @@ exponent `ρ`. -/
 private theorem IsDistinguishedAt.mem_span_pow_of_gaussNorm_le
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hc : c ∈ Set.Ioo 0 1) (hρ : 0 < ρ) {w : W A'} {n : ℕ}
-    (hw : HasGaussNorm f c ρ (map A'.val w))
-    (hn : gaussNorm f c ρ (map A'.val w) ≤ c ^ (n + 1)) :
+    (hw : HasGaussNorm f c ρ (map (IsScalarTower.toAlgHom O A' A) w))
+    (hn : gaussNorm f c ρ (map (IsScalarTower.toAlgHom O A' A) w) ≤ c ^ (n + 1)) :
     w ∈ span {algebraMap O (W A') π, teichmuller (ξ.coeff 0)} ^ n := by
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
   have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
@@ -192,8 +193,9 @@ private theorem IsDistinguishedAt.mem_span_pow_of_gaussNorm_le
   have hle := (gaussTerm_le_iff hc.1 hρ (pow_nonneg hc.1.le _) _ i).1 ((hw.gaussTerm_le i).trans hn)
   have hroot : c ^ ρ⁻¹ = f (ξ.coeff 0 : A) := by
     rw [← h.map_coeff_zero_rpow, Real.rpow_rpow_inv h0.le hρ.ne']
-  rw [coeff_map, Subalgebra.coe_val, div_eq_mul_inv, ← pow_sub₀ _ hc.1.ne' (by omega : i ≤ n + 1),
-    ← Real.rpow_pow_comm hc.1.le, hroot, ← pow_mul] at hle
+  simp only [coeff_map, IsScalarTower.coe_toAlgHom', Subalgebra.algebraMap_apply] at hle
+  rw [div_eq_mul_inv, ← pow_sub₀ _ hc.1.ne' (by omega : i ≤ n + 1), ← Real.rpow_pow_comm hc.1.le,
+    hroot, ← pow_mul] at hle
   refine hle.trans (pow_le_pow_of_le_one h0.le h1.le ?_)
   rw [Nat.sub_add_comm hi.le, add_mul, one_mul]
   exact Nat.add_le_add_left (Nat.pow_pos Nat.card_pos) _
@@ -213,7 +215,8 @@ private theorem exists_eq_of_norm_le
   -- after multiplication by powers of `π` and `[ξ₀]`, `z` becomes an integral Witt vector `w` whose
   -- size puts it into a power of `(π, [ξ₀])`
   obtain ⟨n, y, w, hy, hw⟩ := exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    hpow hπ hc hr hs hA' hA'' (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
+    hpow hπ hc hr hs hA' one_pos (by simpa using hA'')
+    (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
   have hbdd (x : Wᵇ) {σ : ℝ} (hσ : 0 < σ) : HasGaussNorm f c σ (x : W A) :=
     hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property hc.1.le hc.2.le hσ.le
   have hyρ : gaussNorm f c ρ (y : W A) ≤ c ^ (n + k + 1) := by
@@ -229,8 +232,8 @@ private theorem exists_eq_of_norm_le
     exact mul_le_mul_of_nonneg_left hz (pow_pos hc.1 n).le
   -- multiplication by `[ξ₀]` multiplies the Gauss norm for `ρ` by `c`
   have hcoe := coe_mapBounded (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-    (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ hA' w
-  have hwρ : gaussNorm f c ρ (map A'.val w) ≤ c ^ (n + (n + k) + 1) := by
+    hπ hA' w
+  have hwρ : gaussNorm f c ρ (map (IsScalarTower.toAlgHom O A' A) w) ≤ c ^ (n + (n + k) + 1) := by
     have hmul := pow_mul_apply_eq_pow_mul (gaussNorm f c ρ : W A → ℝ)
       (x := teichmuller (ξ.coeff 0 : A)) (fun x ↦ by
         rw [gaussNorm_teichmuller_mul h.map_coeff_zero_mul, gaussNorm_teichmuller hρ0]) n (y : W A)
@@ -244,7 +247,8 @@ private theorem exists_eq_of_norm_le
   obtain ⟨p, hp⟩ := (IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).exists_right_inv
   replace hp : algebraMap O L π ^ (n + n) * p ^ (n + n) = 1 := pow_mul_pow_eq_one (n + n) hp
   replace hw : ιL (teichmuller (ξ.coeff 0)) ^ n * (algebraMap O L π ^ n * z) = ιL w := by
-    simp only [hy, toIntervalLocalization_apply, ← hw, mapBounded_teichmuller, map_mul, map_pow]
+    simp only [hy, toIntervalLocalization_apply, ← hw, mapBounded_teichmuller,
+      Subalgebra.algebraMap_apply, map_mul, map_pow]
   replace ht := congrArg ιL ht
   replace ht' := congrArg ιL ht'
   simp only [map_mul, map_sub, map_pow, AlgHom.commutes] at ht ht'
@@ -257,21 +261,20 @@ include hA'' in
 inverted, then it is one in `W(A')`. -/
 private theorem mem_span_of_toIntervalLocalization_eq_mul
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
-    (hρ : 0 < ρ) {x : W A'} {l : L} (hx : ιL x = ιL ξ * l) : x ∈ span {ξ} := by
+    {x : W A'} {l : L} (hx : ιL x = ιL ξ * l) : x ∈ span {ξ} := by
+  have hρ : 0 < ρ := h.exponent_pos (apply_nonneg f _) (by simpa using hA' (ξ.coeff 0)) hc
   have hπ' : algebraMap O A' π = 0 := Subtype.ext (by simpa using hπ)
-  let := (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ).toRingHom.toAlgebra
-  have hmap := AlgHom.algebraMap_toAlgebra_apply (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ)
-  have : IsLocalization.Away (teichmuller (ξ.coeff 0) : W A') Wᵇ :=
-    isLocalizationAway_boundedSubalgebra _ _ hπ hA' hA'' h.isUnit_coeff_zero
-      (h.map_coeff_zero_lt_one hc.2 hρ.le)
-  rw [toIntervalLocalization_apply, toIntervalLocalization_apply] at hx
-  -- `ξ` divides `[ξ₀] ^ n π ^ m x` in `W(A')`
-  obtain ⟨m, hm⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff (S := L)
-    (algebraMap O Wᵇ π)).1 (Dvd.intro l hx.symm)
-  rw [← AlgHom.commutes (mapBounded _ _ hπ hA'), ← map_pow, ← map_mul, ← hmap, ← hmap] at hm
-  obtain ⟨n, hn⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff
-    (teichmuller (ξ.coeff 0))).1 hm
-  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem] at hn
+  let := (toIntervalLocalization hpow hπ hc hr hs hA').toRingHom.toAlgebra
+  have : IsLocalization.Away (algebraMap O (W A') π * teichmuller (ξ.coeff 0)) L :=
+    isLocalizationAway_intervalLocalization hpow hπ hc hr hs hA'
+      ⟨0, fun _ _ h ↦ congrArg _ (FaithfulSMul.algebraMap_injective A' A h)⟩
+      one_pos (by simpa using hA'') (by simpa using h.isUnit_coeff_zero)
+      (by simpa using h.map_coeff_zero_lt_one hc.2 hρ.le)
+  -- `ξ` divides `(π [ξ₀]) ^ n x` in `W(A')`
+  obtain ⟨n, hn⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff (S := L)
+    (algebraMap O (W A') π * teichmuller (ξ.coeff 0)) (a := ξ) (b := x)).1 <| by
+      simpa only [AlgHom.algebraMap_toAlgebra_apply] using Dvd.intro l hx.symm
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_mul, map_pow, map_mul] at hn
   -- `π` and `[ξ₀]` are associated nonzerodivisors modulo `ξ`
   have hreg := mk_algebraMap_self_mem_nonZeroDivisors hπ' hq h.coeff_zero_mem_nonZeroDivisors
     fun a ha n ↦ h.coeff_zero_pow_dvd hA'' hc hρ <|
@@ -279,9 +282,8 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
         (pow_nonneg (apply_nonneg f _) _)
   obtain ⟨u, hu⟩ := h.isDistinguished.associated_mk_teichmuller hπ' hq
   rw [← Ideal.Quotient.eq_zero_iff_mem]
-  refine mem_nonZeroDivisors_iff_left.1 (mul_mem
-    (pow_mem (hu ▸ mul_mem hreg u.isUnit.mem_nonZeroDivisors) n) (pow_mem hreg m)) _ ?_
-  simpa only [map_mul, map_pow, mul_assoc] using hn
+  exact mem_nonZeroDivisors_iff_left.1 (pow_mem (mul_mem hreg
+    (hu ▸ mul_mem hreg u.isUnit.mem_nonZeroDivisors)) n) _ hn
 
 include hA'' in
 /-- A sequence of bounded vectors with `π` inverted that starts at `0` and has increments
@@ -384,7 +386,7 @@ theorem toIntervalRing_mem_span_iff
     obtain ⟨w, l', hw⟩ := h.exists_eq_of_norm_le (hA' := hA') hA'' hq hρ hz
     have hmem : x - algebraMap O _ π ^ k * w ∈ span {ξ} :=
       h.mem_span_of_toIntervalLocalization_eq_mul (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
-        (hs := hs) (hA' := hA') hA'' hq ((lt_min hr hs).trans_le hρ.1) (l := l + l') <| by
+        (hs := hs) (hA' := hA') hA'' hq (l := l + l') <| by
           simp only [map_sub, map_mul, map_pow, AlgHom.commutes]
           linear_combination hw
     rw [(Ideal.Quotient.mk_eq_mk_iff_sub_mem ..).2 hmem, map_mul, map_pow]
@@ -663,9 +665,10 @@ theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective
     hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   let A₀ : Subalgebra O A := hf.unitClosedBall
     (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-  have hle : A' ≤ A₀ := fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 (hA' a ha)
+  have hle : A' ≤ A₀ := fun a ha ↦
+    IsNonarchimedean.mem_unitClosedBall.2 (by simpa using hA' ⟨a, ha⟩)
   exact (h.map_inclusion hle).quotientMap_intervalRingRestrict_bijective_aux
-    (hA' := fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.1 ha)
+    (hA' := fun a ↦ by simpa using IsNonarchimedean.mem_unitClosedBall.1 a.property)
     (fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 ha.le) h₁ h₁₂ h₂
     (hpow.pow_surjective_unitClosedBall hq) hρ
     (by rw [toIntervalRing_map_inclusion]) (by rw [toIntervalRing_map_inclusion]) _

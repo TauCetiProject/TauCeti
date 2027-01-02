@@ -278,7 +278,7 @@ theorem IsSuperharmonicOn.average_sphere_toReal_le (hn : n ≠ 0) (hs : IsSuperh
     (hΩ : closedBall 0 1 ⊆ Ω) :
     ((⨍ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, (s y).toReal ∂volume.toSphere : ℝ) : EReal) ≤
       s 0 := by
-  rw [← ballPoissonIntegral_apply_zero hn]
+  rw [← ballPoissonIntegral_apply_zero]
   exact hs.ballPoissonIntegral_le hn hΩ (mem_ball_self one_pos)
 
 /-! ### Balls of any centre and radius -/

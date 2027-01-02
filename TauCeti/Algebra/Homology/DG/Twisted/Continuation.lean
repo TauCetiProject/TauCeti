@@ -332,7 +332,7 @@ theorem continuationMap_twistedDifferential (hν : ∀ x y, ν x y ∈ 𝒜 (ind
     have hsign : q.negOnePow * (ind x - indQ z - 1).negOnePow =
         -(q + (indQ z - ind x)).negOnePow := by
       rw [← Int.negOnePow_succ]
-      exact negOnePow_mul_negOnePow_of_even ⟨ind x - indQ z - 1, by ring⟩
+      exact (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨ind x - indQ z - 1, by ring⟩
     rw [op_smul, smul_assoc, smul_smul, hsign, op_mul, mul_smul, Units.neg_smul, neg_add_cancel]
   rw [h₁, add_assoc, h₂, add_zero]
 
@@ -445,7 +445,7 @@ theorem continuation_matMul (h : IsDGAlgebra 𝒜 d) (m₁ : P → P → A) (m�
       ∑ x₁ : S, ∑ x₂ : Q, (ind x - indS x₁ - 1).negOnePow • (ν₁ x x₂ * (ν₂ x₂ x₁ * m₃ x₁ y)) := by
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun w _ ↦ Finset.sum_congr rfl fun z _ ↦ ?_
-    rw [negOnePow_mul_negOnePow_of_even (c := ind x - indS w - 1) ⟨indQ z - ind x, by ring⟩]
+    rw [(Int.negOnePow_mul_negOnePow_eq_iff _ _ (ind x - indS w - 1)).2 ⟨indQ z - ind x, by ring⟩]
   rw [hA, hD, add_assoc, ← add_assoc _ _ (∑ x₁ : S, ∑ x₂ : Q,
     (ind x - indS x₁ - 1).negOnePow • (ν₁ x x₂ * (ν₂ x₂ x₁ * m₃ x₁ y))), hBC, zero_add]
 

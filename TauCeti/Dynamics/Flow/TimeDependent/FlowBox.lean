@@ -53,7 +53,9 @@ field `w` whose slices are supported in `B`
 `G ∘ Ψ⁻¹` with `G (τ, x) = Dφ(τ₀, τ)(x) (w τ x)`. The derivatives of `(τ, x) ↦ Dφ(τ₀, τ)(x)` on
 `T × B` (`TauCeti.contDiff_fderiv_timeDependentFlow_uncurry`), and those of `Ψ⁻¹` on `Ψ (T × B)`,
 are bounded by continuity and compactness, and Leibniz' rule for `G` and the chain rule for
-`G ∘ Ψ⁻¹` give the estimate.
+`G ∘ Ψ⁻¹` give the estimate. If `E` is infinite-dimensional, a continuous field supported in a
+compact set is zero, so then `w = 0` and `Ψ_* w = v`; the estimate says something about nonzero `w`
+only for finite-dimensional `E`.
 
 ## Main definitions
 
@@ -89,6 +91,7 @@ integral curves.
 * `TauCeti.exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le`: the joint `C^n`
   size of `Ψ_* w - v` at the times of a compact set is at most a constant times that of a jointly
   `C^n` field `w` with slices supported in a fixed compact set, for a jointly `C^(n+1)` field `v`.
+  Such a field `w` can be nonzero only if `E` is finite-dimensional.
 
 ## References
 
@@ -384,7 +387,8 @@ point.** Let `v` be jointly `C^(n+1)`, let `T` be a compact set of times and `B`
 of `E`. There is a constant `C` such that, for every jointly `C^n` field `w` whose slices are
 supported in `B` and whose derivatives of orders `0` to `n` in `(τ, z)` are bounded by `ε` at the
 times of `T`, the derivatives of orders `0` to `n` in `(τ, y)` of the difference
-`(Ψ_* w) τ y - v τ y` are bounded by `C ε` at the times of `T`. -/
+`(Ψ_* w) τ y - v τ y` are bounded by `C ε` at the times of `T`. If `E` is infinite-dimensional, the
+condition on the supports forces `w = 0`, and the difference is zero. -/
 theorem exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le {n : ℕ}
     (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) {T : Set ℝ} (hT : IsCompact T)
     {B : Set E} (hB : IsCompact B) :

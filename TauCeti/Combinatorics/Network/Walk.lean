@@ -158,6 +158,11 @@ theorem arrows_cons {s t x : V} (p : ArrowWalk Q s t) (e : Q t x) :
     (p.cons e).arrows = p.arrows ++ [⟨_, _, e⟩] :=
   (rfl)
 
+@[simp]
+theorem arrows_toPath {s t : V} (e : Q s t) :
+    arrows (Q := Q) (@Quiver.Hom.toPath V ⟨Q⟩ s t e) = [⟨s, t, e⟩] := by
+  simp [Quiver.Hom.toPath]
+
 /-- The ordered list of arrows determines a walk with given endpoints. -/
 theorem arrows_injective {s t : V} :
     Function.Injective (arrows : ArrowWalk Q s t → List (Σ x y, Q x y)) := by

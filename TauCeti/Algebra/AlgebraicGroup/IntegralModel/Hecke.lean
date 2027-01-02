@@ -17,6 +17,12 @@ Two smooth models of the same affine group over a nonarchimedean local field
 give compact open subgroups of its group of points. This permits Hecke operators
 between the two levels. For a single reductive model it gives the Hecke pair
 at a hyperspecial level used in the Satake relation.
+
+The local field assumption matters even for a split group. Over the Laurent
+series field `ℂ((t))`, let `U = GL₂(ℂ[[t]])` and `g = diag(t, 1)`. Every element
+of `U ∩ gUg⁻¹` has upper right entry divisible by `t`. The upper unitriangular
+matrices with distinct constant upper right entries thus give infinitely many
+cosets in `U`, so `g` does not commensurate `U`.
 -/
 
 public section

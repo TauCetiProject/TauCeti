@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Topology.ContinuousMap.Bounded.Star
 public import TauCeti.Topology.Algebra.Group.UCB.Translation
 
 /-!
@@ -36,6 +37,8 @@ spaces.
 * `TauCeti.ComplexUCB.ofReal`: a real function regarded as a complex function, as a real algebra
   homomorphism from `UCB G`.
 * `TauCeti.ComplexUCB.leftTranslation`: `g ↦ L_g`, with `L_g f = f (g⁻¹ * ·)`.
+
+The algebra `ComplexUCB G` is a normed star ring for pointwise complex conjugation.
 
 ## Main results
 
@@ -132,6 +135,40 @@ namespace ComplexUCB
 @[ext]
 theorem ext {f g : ComplexUCB G} (h : ∀ x, (f : G →ᵇ ℂ) x = (g : G →ᵇ ℂ) x) : f = g :=
   Subtype.ext (BoundedContinuousFunction.ext h)
+
+/-! ### Complex conjugation -/
+
+/-- `ComplexUCB G` is closed under pointwise complex conjugation. -/
+instance : StarRing (ComplexUCB G) where
+  star f := ⟨star (f : G →ᵇ ℂ), mem_complexUCB_iff.2 fun ε hε => by
+    filter_upwards [mem_complexUCB_iff.1 f.property ε hε] with u hu x
+    simpa only [BoundedContinuousFunction.star_apply, ← star_sub, norm_star] using hu x⟩
+  star_involutive _ := ext fun _ => star_star _
+  star_mul _ _ := ext fun _ => star_mul _ _
+  star_add _ _ := ext fun _ => star_add _ _
+
+/-- The star of `f` in `ComplexUCB G` is the star of `f` as a bounded continuous function. -/
+@[simp]
+theorem coe_star (f : ComplexUCB G) :
+    ((star f : ComplexUCB G) : G →ᵇ ℂ) = star (f : G →ᵇ ℂ) :=
+  (rfl)
+
+/-- The star of `f` takes the conjugate values. -/
+-- Not a simp lemma: `simp` proves it from `coe_star` and `BoundedContinuousFunction.star_apply`.
+theorem star_apply (f : ComplexUCB G) (x : G) :
+    ((star f : ComplexUCB G) : G →ᵇ ℂ) x = star ((f : G →ᵇ ℂ) x) :=
+  (rfl)
+
+instance : StarModule ℂ (ComplexUCB G) where
+  star_smul _ _ := ext fun _ => by simp
+
+instance : NormedStarGroup (ComplexUCB G) where
+  norm_star_le f := (norm_star (f : G →ᵇ ℂ)).le
+
+/-- The supremum norm is at most `C` exactly when every value has norm at most `C`. -/
+theorem norm_le {f : ComplexUCB G} {C : ℝ} (hC : 0 ≤ C) :
+    ‖f‖ ≤ C ↔ ∀ x, ‖(f : G →ᵇ ℂ) x‖ ≤ C :=
+  BoundedContinuousFunction.norm_le hC
 
 /-! ### Real and imaginary parts -/
 
