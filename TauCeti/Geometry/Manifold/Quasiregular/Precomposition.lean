@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 public import TauCeti.Geometry.Manifold.Quasiregular.HilbertSchmidtDistortion
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.HilbertSchmidt.Composition
+import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.Basic
 import TauCeti.Geometry.Manifold.Measure.Submersion
+import TauCeti.Geometry.Manifold.Quasiregular.Lipschitz
 import TauCeti.Geometry.Manifold.Sobolev.Map.Submersion
 
 /-!
@@ -46,6 +49,8 @@ sets back to null sets, so the bounds are those for linear maps.
   of `f ∘ θ` measured by a pointwise quantity of linear maps.
 * `TauCeti.IsKQuasiregularMap.comp_isLocalDiffeomorph`: the composition `f ∘ θ` is
   `K' K`-quasiregular.
+* `TauCeti.IsKQuasiregularMap.comp_isLocalDiffeomorph_of_contMDiffHolder`: the same bound for
+  maps locally Lipschitz in charts, allowing the target to have boundary or corners.
 * `TauCeti.Manifold.Orientation.outerDistortion_comp_isLocalDiffeomorph_le`,
   `TauCeti.Manifold.Orientation.innerDistortion_comp_isLocalDiffeomorph_le`,
   `TauCeti.Manifold.Orientation.maximalDistortion_comp_isLocalDiffeomorph_le`: submultiplicativity
@@ -152,6 +157,34 @@ theorem IsKQuasiregularMap.comp_isLocalDiffeomorph (hf : IsKQuasiregularMap oM o
   exact (outerDistortion_comp_isLocalDiffeomorph_le hθ hm).trans
     (mul_le_mul' (isKQuasiregularMap_iff_outerDistortion_le_ofReal.mp hθK)
       (isKQuasiregularMap_iff_outerDistortion_le_ofReal.mp hf))
+
+omit [J.Boundaryless] in
+/-- Precomposing a `K`-quasiregular map locally Lipschitz in charts with a `K'`-quasiregular
+local diffeomorphism gives a `K' K`-quasiregular map, also for targets with boundary or corners. -/
+theorem IsKQuasiregularMap.comp_isLocalDiffeomorph_of_contMDiffHolder
+    (hfK : IsKQuasiregularMap oM oN K f) (hf : ContMDiffHolder I J 0 1 f)
+    (hθK : IsKQuasiregularMap oM' oM K' θ) (hθ : IsLocalDiffeomorph I' I m θ)
+    (hm : 1 ≤ m) : IsKQuasiregularMap oM' oN (K' * K) (f ∘ θ) := by
+  have := FiniteDimensional.completeSpace ℝ E
+  have hθC := hθ.contMDiff.of_le hm
+  have hLip := hf.comp_of_order_zero_of_contMDiff_right hθC
+  have hfD := ((isKQuasiregularMap_iff_ae_outerDistortion_le
+    hf.hasWeakMFDerivMap_mfderiv).mp hfK).2.2
+  have hθD := ((isKQuasiregularMap_iff_ae_outerDistortion_le
+    hθC.hasWeakMFDerivMap_mfderiv).mp hθK).2.2
+  refine (isKQuasiregularMap_iff_ae_outerDistortion_le hLip.hasWeakMFDerivMap_mfderiv).mpr
+    ⟨one_le_mul_of_one_le_of_one_le hθK.one_le hfK.one_le, hLip.isSobolevMap, ?_⟩
+  filter_upwards [hθD, (hθ.tendsto_ae hm).eventually hfD,
+    (hθ.tendsto_ae hm).eventually hf.ae_mdifferentiableAt] with x hθx hfx hfd
+  have hcomp := mfderiv_comp x hfd (hθC.mdifferentiableAt one_ne_zero)
+  let := oM'.fact_finrank_tangentSpace x
+  let := oM.fact_finrank_tangentSpace (θ x)
+  let := oN.fact_finrank_tangentSpace (f (θ x))
+  rw [hcomp, ContinuousLinearMap.toLinearMap_comp,
+    ENNReal.ofReal_mul (zero_le_one.trans hθK.one_le)]
+  exact (_root_.Orientation.outerDistortion_comp_le _ (oM.orientationAt (θ x)) _
+    (NeZero.pos n) (mfderiv I' I θ x).toLinearMap (mfderiv I J f (θ x)).toLinearMap).trans
+      ((mul_le_mul' hfx hθx).trans_eq (mul_comm _ _))
 
 /-- Precomposing a quasiregular map with a quasiregular `C¹` local diffeomorphism gives a
 quasiregular map. -/

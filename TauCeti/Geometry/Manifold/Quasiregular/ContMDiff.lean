@@ -250,6 +250,11 @@ theorem ContMDiff.isKQuasiregularMap_one_iff (hf : ContMDiff I J 1 f) :
   let := oN.fact_finrank_tangentSpace (f x)
   exact _root_.Orientation.outerDistortion_le_one_iff _ _
 
+section
+
+omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+
 /-- If a `C¹` map preserves orientations at every point and its differentials satisfy
 `α ‖v‖ ≤ ‖df v‖ ≤ β ‖v‖` with `0 < α ≤ β`, then it is `(β / α)ⁿ`-quasiregular. -/
 theorem ContMDiff.isKQuasiregularMap_of_isOrientationPreservingAt (hf : ContMDiff I J 1 f)
@@ -257,9 +262,8 @@ theorem ContMDiff.isKQuasiregularMap_of_isOrientationPreservingAt (hf : ContMDif
     (hlower : ∀ x (v : TangentSpace I x), α * ‖v‖ ≤ ‖mfderiv I J f x v‖)
     (hupper : ∀ x (v : TangentSpace I x), ‖mfderiv I J f x v‖ ≤ β * ‖v‖) :
     IsKQuasiregularMap oM oN ((β / α) ^ n) f := by
-  rw [isKQuasiregularMap_iff_outerDistortion_le_ofReal, hf.outerDistortion_le_iff,
-    ENNReal.one_le_ofReal]
-  refine ⟨one_le_pow₀ ((one_le_div hα).mpr hαβ), fun x ↦ ?_⟩
+  refine (isKQuasiregularMap_iff_ae_outerDistortion_le hf.hasWeakMFDerivMap_mfderiv).mpr
+    ⟨one_le_pow₀ ((one_le_div hα).mpr hαβ), hf.isSobolevMap, Eventually.of_forall fun x ↦ ?_⟩
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   exact _root_.Orientation.outerDistortion_le_ofReal_div_pow _ _
@@ -282,6 +286,8 @@ theorem TauCeti.IsLocalRiemannianIsometry.outerDistortion_eq_one
   le_antisymm (by simpa using
     isKQuasiregularMap_iff_outerDistortion_le_ofReal.1 (hf.isKQuasiregularMap_one hpres))
     one_le_outerDistortion
+
+end
 
 /-- A `C¹` map of a compact manifold that preserves orientations at every point is quasiregular. -/
 theorem ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt [CompactSpace M]
@@ -309,12 +315,8 @@ theorem LinearIsometryEquiv.isKQuasiregularMap_one_neg_right {V : Type*} [Normed
     (L : V ≃ₗᵢ[ℝ] V) (hL : LinearMap.det (L.toContinuousLinearEquiv : V →ₗ[ℝ] V) < 0)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, V) V (Fin n)) :
     IsKQuasiregularMap o (-o) 1 L := by
-  have hiso : IsLocalRiemannianIsometry 𝓘(ℝ, V) 𝓘(ℝ, V) L := by
-    have h := L.toAffineIsometryEquiv.toRiemannianIsometry.isLocalRiemannianIsometry
-    rwa [AffineIsometryEquiv.coe_toRiemannianIsometry,
-      LinearIsometryEquiv.coe_toAffineIsometryEquiv] at h
   have hrev (x : V) : IsOrientationReversingAt o o L x := by
     simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
       isOrientationReversingAt_of_det_neg o L.toContinuousLinearEquiv hL x
-  exact hiso.isKQuasiregularMap_one fun x ↦
+  exact L.isLocalRiemannianIsometry.isKQuasiregularMap_one fun x ↦
     (isOrientationPreservingAt_neg_right o o L x).mpr (hrev x)

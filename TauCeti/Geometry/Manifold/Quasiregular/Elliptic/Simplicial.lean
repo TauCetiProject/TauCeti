@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Quasiregular.Elliptic
+public import TauCeti.Geometry.Manifold.Quasiregular.Simplicial
+public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
+import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
+import TauCeti.Geometry.Manifold.Quasiregular.Precomposition
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
+import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Nonconstant
+
+/-!
+# Quasiregular ellipticity from simplicial maps
+
+An orientation-preserving simplicial map of oriented Riemannian manifolds with C¹ triangulations
+and bounded simplexwise outer distortion makes its positive-dimensional target quasiregularly
+elliptic whenever the source admits a quasiregular C¹ local diffeomorphism from Euclidean space.
+The target may have boundary or corners. The open range of the local diffeomorphism meets an
+open top simplex, where the simplicial map has invertible differential. A Euclidean local
+Riemannian isometry supplies a local diffeomorphism of distortion one, with a reflection
+precomposed if the isometry reverses orientation. For flat tori, compactness supplies the finite
+simplexwise bound.
+
+## References
+
+* S. Heikkilä and P. Pankka, *De Rham algebras of closed quasiregularly elliptic manifolds
+  are Euclidean*, §1.1 and Appendix B, Proposition B.1.
+-/
+
+public section
+
+open MeasureTheory Bundle AbstractSimplicialComplex Set
+open TauCeti.Manifold.Orientation
+open _root_.PreAbstractSimplicialComplex (SimplicialMap)
+open scoped ENNReal Manifold
+
+namespace TauCeti
+
+local notation "ℝ^" n => EuclideanSpace ℝ (Fin n)
+
+variable {α β : Type*} [DecidableEq β] {A : AbstractSimplicialComplex α}
+  {B : AbstractSimplicialComplex β} {s : SimplicialMap A.toPreAbstractSimplicialComplex
+    B.toPreAbstractSimplicialComplex}
+  {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  [TopologicalSpace N] [ChartedSpace G N]
+  [IsManifold J 1 N] {n : ℕ} [NeZero n] {oN : Manifold.Orientation J N (Fin n)}
+  {κN : Realization B ≃ₜ N}
+
+namespace IsOrientationPreservingSimplicialMap
+
+section Composition
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] {oM : Manifold.Orientation I M (Fin n)} {κM : Realization A ≃ₜ M}
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+
+/-- Precomposing a bounded-distortion, orientation-preserving simplicial map between
+positive-dimensional oriented Riemannian manifolds with C¹ triangulations by a quasiregular C¹
+local diffeomorphism from Euclidean space gives a non-constant quasiregular map with the product
+of the two distortion bounds. -/
+theorem isKQuasiregularMap_comp_isLocalDiffeomorph
+    (h : IsOrientationPreservingSimplicialMap oM oN κM κN s)
+    (hM : IsSmoothTriangulation I 1 κM) (hN : IsSmoothTriangulation J 1 κN)
+    (hK : oM.simplicialOuterDistortion oN κM κN s < ⊤)
+    {q : (ℝ^n) → M} {K : ℝ} (hq : IsLocalDiffeomorph 𝓘(ℝ, ℝ^n) I 1 q)
+    (hqK : IsKQuasiregularMap (euclideanSpace n) oM K q) :
+    IsKQuasiregularMap (euclideanSpace n) oN
+        (K * max 1 (oM.simplicialOuterDistortion oN κM κN s).toReal)
+        (simplicialManifoldMap κM κN s ∘ q) ∧
+      ∃ x y, (simplicialManifoldMap κM κN s ∘ q) x ≠
+        (simplicialManifoldMap κM κN s ∘ q) y := by
+  let : MeasurableSpace E := borel E
+  let : BorelSpace E := ⟨rfl⟩
+  let : MeasureSpace E := ⟨Measure.addHaar⟩
+  have : (volume : Measure E).IsAddHaarMeasure :=
+    inferInstanceAs (Measure.addHaar).IsAddHaarMeasure
+  refine ⟨?_, h.exists_ne_comp_of_nonempty_interior_range
+    (hq.isOpen_range.interior_eq.symm ▸ range_nonempty q)⟩
+  have hp := hM.isKQuasiregularMap_simplicialManifoldMap hN hK
+  exact hp.comp_isLocalDiffeomorph_of_contMDiffHolder
+    (hM.contMDiffHolder_simplicialManifoldMap hN) hqK hq le_rfl
+
+/-- The composition of a bounded-distortion orientation-preserving simplicial map between
+positive-dimensional oriented Riemannian manifolds with C¹ triangulations and a quasiregular C¹
+local diffeomorphism from Euclidean space witnesses ellipticity with the product bound. -/
+theorem isKQuasiregularlyElliptic_of_isLocalDiffeomorph
+    (h : IsOrientationPreservingSimplicialMap oM oN κM κN s)
+    (hM : IsSmoothTriangulation I 1 κM) (hN : IsSmoothTriangulation J 1 κN)
+    (hK : oM.simplicialOuterDistortion oN κM κN s < ⊤)
+    {q : (ℝ^n) → M} {K : ℝ} (hq : IsLocalDiffeomorph 𝓘(ℝ, ℝ^n) I 1 q)
+    (hqK : IsKQuasiregularMap (euclideanSpace n) oM K q) :
+    IsKQuasiregularlyElliptic oN (K * max 1 (oM.simplicialOuterDistortion oN κM κN s).toReal) :=
+  isKQuasiregularlyElliptic_iff.mpr
+    ⟨_, h.isKQuasiregularMap_comp_isLocalDiffeomorph hM hN hK hq hqK⟩
+
+/-- An orientation-preserving simplicial map between positive-dimensional oriented Riemannian
+manifolds with C¹ triangulations and finite simplexwise outer distortion makes the target
+quasiregularly elliptic if the source admits a Euclidean local Riemannian isometry. Either
+orientation of the source is allowed. -/
+theorem isKQuasiregularlyElliptic_of_isLocalRiemannianIsometry
+    (h : IsOrientationPreservingSimplicialMap oM oN κM κN s)
+    (hM : IsSmoothTriangulation I 1 κM) (hN : IsSmoothTriangulation J 1 κN)
+    (hK : oM.simplicialOuterDistortion oN κM κN s < ⊤)
+    {q : (ℝ^n) → M} (hiso : IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) I q) :
+    IsKQuasiregularlyElliptic oN (max 1 (oM.simplicialOuterDistortion oN κM κN s).toReal) := by
+  obtain ⟨q', hq', hp⟩ := hiso.exists_orientationPreserving (euclideanSpace n) oM
+  have hd := hq'.isLocalDiffeomorph (n := 1) le_rfl (by simp)
+  simpa only [one_mul] using
+    h.isKQuasiregularlyElliptic_of_isLocalDiffeomorph hM hN hK hd (hq'.isKQuasiregularMap_one hp)
+
+end Composition
+
+/-- An orientation-preserving simplicial map from a positive-dimensional flat torus to an oriented
+Riemannian manifold, both with C¹ triangulations, makes the target quasiregularly elliptic with the
+maximum of one and the simplexwise outer distortion. Compactness of the torus gives finiteness. -/
+theorem isKQuasiregularlyElliptic_of_flatQuotient
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+    {L : Submodule ℤ (ℝ^n)} [DiscreteTopology L] [IsZLattice ℝ L]
+    {oT : Manifold.Orientation 𝓘(ℝ, ℝ^n) (Submodule.FlatQuotient L) (Fin n)}
+    {κT : Realization A ≃ₜ Submodule.FlatQuotient L}
+    (h : IsOrientationPreservingSimplicialMap oT oN κT κN s)
+    (hT : IsSmoothTriangulation 𝓘(ℝ, ℝ^n) 1 κT) (hN : IsSmoothTriangulation J 1 κN) :
+    IsKQuasiregularlyElliptic oN (max 1 (oT.simplicialOuterDistortion oN κT κN s).toReal) :=
+  h.isKQuasiregularlyElliptic_of_isLocalRiemannianIsometry hT hN
+    (h.simplicialOuterDistortion_lt_top_of_compactSpace hT hN)
+    (EuclideanAddOrbitSpace.isLocalRiemannianIsometry_mk L (E := ℝ^n))
+
+end IsOrientationPreservingSimplicialMap
+
+end TauCeti

@@ -10,8 +10,11 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Analysis.Normed.Affine.Isometry.SemidirectProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Orientation.Preserving
+import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
+import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -47,6 +50,10 @@ geometry `(𝔼³, Isom(𝔼³))`, one of Thurston's eight three-dimensional geo
 
 ## Main results
 
+* `LinearIsometryEquiv.isLocalRiemannianIsometry`: a linear isometric equivalence is a local
+  Riemannian isometry for the flat metrics.
+* `TauCeti.IsLocalRiemannianIsometry.exists_orientationPreserving`: a local isometry from a
+  positive-dimensional Euclidean space can be made orientation-preserving by precomposition.
 * `TauCeti.inner_mfderiv_smul_of_isIsometricSMul`: the differentials of a group action by isometries
   on a real inner product space preserve the inner product.
 * `TauCeti.RiemannianIsometry.isPretransitive_innerProductSpace`: the isometry group of a real
@@ -94,7 +101,37 @@ theorem coe_toRiemannianIsometry (f : F ≃ᵃⁱ[ℝ] G) : ⇑f.toRiemannianIso
 
 end AffineIsometryEquiv
 
+/-- A linear isometric equivalence between real inner product spaces is a local Riemannian
+isometry for their flat metrics. -/
+theorem LinearIsometryEquiv.isLocalRiemannianIsometry (L : F ≃ₗᵢ[ℝ] G) :
+    TauCeti.IsLocalRiemannianIsometry 𝓘(ℝ, F) 𝓘(ℝ, G) L := by
+  simpa only [AffineIsometryEquiv.coe_toRiemannianIsometry,
+    LinearIsometryEquiv.coe_toAffineIsometryEquiv] using
+    L.toAffineIsometryEquiv.toRiemannianIsometry.isLocalRiemannianIsometry
+
 namespace TauCeti
+
+open Manifold.Orientation in
+/-- If a positive-dimensional Euclidean space admits a local Riemannian isometry to an oriented
+manifold, it admits one preserving any given source orientation. Precompose with a reflection if
+the original isometry reverses orientations. -/
+theorem IsLocalRiemannianIsometry.exists_orientationPreserving
+    {E H M ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [FiniteDimensional ℝ F] [Nontrivial F] [Fintype ι] {f : F → M}
+    (hf : IsLocalRiemannianIsometry 𝓘(ℝ, F) I f)
+    (oF : Manifold.Orientation 𝓘(ℝ, F) F ι) (oM : Manifold.Orientation I M ι) :
+    ∃ g : F → M, IsLocalRiemannianIsometry 𝓘(ℝ, F) I g ∧
+      ∀ x, oF.IsOrientationPreservingAt oM g x := by
+  have hf₁ : ContMDiff 𝓘(ℝ, F) I 1 f := hf.contMDiff.of_le (by simp)
+  obtain hp | hr := forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
+    hf₁ hf.isInvertible_mfderiv oF oM
+  · exact ⟨f, hf, hp⟩
+  · obtain ⟨R, hR⟩ := exists_det_neg (F := F)
+    refine ⟨f ∘ R, hf.comp R.isLocalRiemannianIsometry, fun x ↦ (hr (R x)).comp ?_⟩
+    simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
+      isOrientationReversingAt_of_det_neg oF R.toContinuousLinearEquiv hR x
 
 /-- The differentials of a group action by isometries on a real inner product space preserve the
 inner product. -/

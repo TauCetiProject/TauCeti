@@ -56,6 +56,7 @@ vertex stay connected without the vertex.
   open.
 * `AbstractSimplicialComplex.image_range_faceInclusion_mem_nhds`: the image of the closed simplex is
   then a neighbourhood of every point of the image of the open simplex.
+* `AbstractSimplicialComplex.dense_setOf_card_support_symm_eq`: the open top simplices are dense.
 * `AbstractSimplicialComplex.continuous_of_continuousOn_image_range_faceInclusion`: a map from a
   triangulated manifold is continuous if it is continuous on the image of every closed simplex with
   `dim E + 1` vertices.
@@ -259,6 +260,18 @@ theorem exists_card_eq_and_mem_image_range_faceInclusion (y : M) :
   obtain ⟨σ, hcard, hσ⟩ :=
     exists_card_eq_and_range_faceInclusion_subset I κ (carrier K (κ.symm y))
   exact ⟨σ, hcard, κ.symm y, hσ (mem_range_faceInclusion_carrier K _), κ.apply_symm_apply y⟩
+
+/-- The images of the open top-dimensional simplices of a triangulated manifold form a dense
+subset. This holds for any homeomorphism from a simplicial realization. -/
+theorem dense_setOf_card_support_symm_eq :
+    Dense {y : M | (κ.symm y).val.support.card = finrank ℝ E + 1} := by
+  intro y
+  obtain ⟨σ, hσ, hy⟩ := exists_card_eq_and_mem_image_range_faceInclusion I κ y
+  refine closure_mono (s := κ '' {x : Realization K | x.val.support = σ.val}) ?_ ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [mem_ofPred_eq] at hx ⊢
+    rwa [κ.symm_apply_apply, hx]
+  · rwa [← κ.image_closure, closure_setOf_support_eq]
 
 /-- In a triangulation of a manifold modelled on a finite-dimensional space `E`, the points in the
 open simplices with `dim E + 1` vertices form an open set. The triangulation need not be smooth. -/
