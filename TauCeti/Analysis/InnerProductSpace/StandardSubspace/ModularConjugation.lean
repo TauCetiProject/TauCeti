@@ -117,6 +117,18 @@ public theorem conjOperator_modularConjugation_projectionSum : (J).conjOperator 
   rw [LinearIsometryEquiv.conjOperator_apply, S.modularConjugation_symm,
     S.modularConjugation_projectionSum_modularConjugation]
 
+/-- Conjugating the average of the real projections by the modular conjugation
+reflects it about `1 / 2`. -/
+@[simp]
+public theorem conjOperator_modularConjugation_complexLinearPart_starProjection :
+    (J).conjOperator (ContinuousLinearMap.complexLinearPart p) =
+      1 - ContinuousLinearMap.complexLinearPart p := by
+  have e := S.conjOperator_modularConjugation_projectionSum
+  rw [projectionSum_def, map_real_smul (J).conjOperator (J).conjOperator.continuous] at e
+  apply smul_right_injective (H →L[ℂ] H) (two_ne_zero : (2 : ℝ) ≠ 0)
+  dsimp only
+  rw [e, smul_sub, two_smul ℝ (1 : H →L[ℂ] H), one_add_one_eq_two]
+
 -- Match before `projectionSubModulus_modularConjugation_apply` replaces `T (J x)` by `D x`.
 /-- The modulus of the projection difference is invariant under conjugation by `J`. -/
 @[simp↓]

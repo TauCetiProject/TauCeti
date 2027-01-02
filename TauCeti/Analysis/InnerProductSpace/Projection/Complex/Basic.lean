@@ -201,6 +201,16 @@ theorem projectionSum_mulI : K.mulI.projectionSum = K.projectionSum := by
   ext x
   simp only [projectionSum_apply, mulI_mulI_eq, add_comm]
 
+/-- Passing to the symplectic complement reflects the average of the projections about `1 / 2`. -/
+theorem complexLinearPart_starProjection_symplComp :
+    K.symplComp.toSubmodule.starProjection.complexLinearPart =
+      1 - K.toSubmodule.starProjection.complexLinearPart := by
+  have h (L : ClosedSubmodule ℝ H) [L.toSubmodule.HasOrthogonalProjection] :
+      L.toSubmodule.starProjection.complexLinearPart = (2 : ℝ)⁻¹ • L.projectionSum := by
+    rw [projectionSum_def, inv_smul_smul₀ two_ne_zero]
+  rw [h, h, projectionSum_orthogonal, projectionSum_mulI, smul_sub,
+    ← one_add_one_eq_two (R := H →L[ℂ] H), ← two_smul ℝ, inv_smul_smul₀ two_ne_zero]
+
 /-- The projection sum is at most twice the identity in the operator order. -/
 theorem projectionSum_le_two : K.projectionSum ≤ 2 := by
   rw [← sub_nonneg, ← projectionSum_orthogonal]
