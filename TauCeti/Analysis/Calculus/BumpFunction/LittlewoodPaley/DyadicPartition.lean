@@ -323,6 +323,11 @@ theorem sum_range_succ (h : IsDyadicTelescope χ r R ψ) (m : ℕ) (ξ : E) :
   rw [Finset.sum_range_sub fun j ↦ χ (((2 : ℝ) ^ j)⁻¹ • ξ)]
   simp
 
+/-- The outer radius is nonnegative, since the cutoff function is `1` at the origin. -/
+theorem nonneg (h : IsDyadicTelescope χ r R ψ) : 0 ≤ R := by
+  by_contra! hR
+  simpa [h.eq_one 0 (by simpa using h.pos.le)] using h.eq_zero 0 (by simpa using hR)
+
 /-- The cutoff function is supported in the closed ball of radius `R`. -/
 theorem support_subset (h : IsDyadicTelescope χ r R ψ) : Function.support χ ⊆ closedBall 0 R :=
   fun ξ hξ ↦ mem_closedBall_zero_iff.2 <| le_of_not_gt fun h' ↦ hξ (h.eq_zero ξ h')
