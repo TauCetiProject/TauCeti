@@ -8,13 +8,18 @@ module
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.WittVector.Basic
 
+import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.RingTheory.DiscreteValuationRing.Etale
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralBasis
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
+import TauCeti.RingTheory.KrullDimension.LocalRing
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.ResidueField
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -40,6 +45,10 @@ integers of the maximal unramified subextension. Completeness of `O` is not need
   `TauCeti.WittVector.moduleFree_of_surjective_algebraMap_residueField`,
   `TauCeti.WittVector.finrank_eq_ramificationIdx_of_surjective_algebraMap_residueField`: `O` is
   finite free over `W(κ)`, of rank the ramification index.
+* `TauCeti.WittVector.exists_dvd_natCast_pow_of_surjective_algebraMap_residueField`: every nonzero
+  element of `O` divides a power of `p`.
+* `TauCeti.WittVector.formallyEtale_fractionRing_of_surjective_algebraMap_residueField`: the
+  fraction field of `O` is formally étale over `W(κ)`.
 * `TauCeti.WittVector.moduleFinite_of_residue_algebraMap`,
   `TauCeti.WittVector.moduleFree_of_residue_algebraMap`: a discrete valuation ring of characteristic
   zero with finite residue field `𝔽_q` is finite free over `W(𝔽_q)`.
@@ -152,6 +161,36 @@ theorem finrank_eq_ramificationIdx_of_surjective_algebraMap_residueField :
     Module.finrank (WittVector p κ) O = (maximalIdeal O).ramificationIdx (WittVector p κ) := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
   rw [(powerBasisOfIrreducible hp hres hπ).finrank, powerBasisOfIrreducible_dim]
+
+omit hp in
+/-- In a discrete valuation ring `O`, onto whose residue field `W(κ)` surjects, every nonzero
+element divides a power of `p`. -/
+theorem exists_dvd_natCast_pow_of_surjective_algebraMap_residueField {a : O} (ha : a ≠ 0) :
+    ∃ n : ℕ, a ∣ (p : O) ^ n := by
+  by_cases hp : (p : O) = 0
+  · exact ⟨1, by simp [hp]⟩
+  have := perfectRing_of_surjective_algebraMap_residueField hp hres
+  have := moduleFinite_of_surjective_algebraMap_residueField hp hres
+  have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := κ) hp
+  have : CharP (ResidueField O) p :=
+    charP_of_injective_algebraMap (algebraMap (ResidueField (WittVector p κ)) _).injective p
+  exact IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one
+    (IsDiscreteValuationRing.ringKrullDim_eq_one O).le (mem_nonZeroDivisors_of_ne_zero ha)
+    ((_root_.IsLocalRing.charP_residueField_iff Fact.out).1 this)
+
+/-- The fraction field of a discrete valuation ring `O` with `p ≠ 0`, onto whose residue field
+`W(κ)` surjects, is formally étale over `W(κ)`. -/
+theorem formallyEtale_fractionRing_of_surjective_algebraMap_residueField (K : Type*) [CommRing K]
+    [Algebra O K] [IsFractionRing O K] [Algebra (WittVector p κ) K]
+    [IsScalarTower (WittVector p κ) O K] : Algebra.FormallyEtale (WittVector p κ) K := by
+  have := perfectRing_of_surjective_algebraMap_residueField hp hres
+  have := moduleFinite_of_surjective_algebraMap_residueField hp hres
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
+  have := hπ.isLocalizationAway_fractionRing (K := K)
+  have := IsDiscreteValuationRing.formallyEtale_localizationAway_of_charZero (WittVector p κ)
+    hπ.maximalIdeal_eq
+  exact .of_equiv
+    ((IsLocalization.algEquiv (.powers π) (Localization.Away π) K).restrictScalars (WittVector p κ))
 
 end Surjective
 

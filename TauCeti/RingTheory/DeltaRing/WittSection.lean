@@ -75,6 +75,12 @@ theorem ghostComponent_one_comp_wittSection :
   ext x
   simp [TruncatedWittVector.ghostComponent_one, frobenius_apply]
 
+/-- The ghost component at index one of the Witt section of `x` is the Frobenius lift of `x`. -/
+@[simp]
+theorem ghostComponent_one_wittSection (x : A) :
+    TruncatedWittVector.ghostComponent (1 : Fin 2) (wittSection p A x) = frobenius p A x :=
+  congr($(ghostComponent_one_comp_wittSection p A) x)
+
 variable {p A} in
 /-- A ring homomorphism of delta rings is a delta map exactly when it intertwines the Witt
 sections, the source section being followed by the coefficient map of length-two Witt vectors. -/
