@@ -313,7 +313,7 @@ private theorem inner_besselOrbitalIntegral_splitWeylElement_mul
       (h_mp.quasiMeasurePreserving.ae hC)
       (isCompact_mem_complexGramSize_matsOfSize (hL := hL)
         (j := 60 * (ϱ + 1) ^ 2)).measure_lt_top.ne
-      (fun _ hy hy' ↦ hr.mem_matsOfSize_of_besselU_mul_mem _
+      (.of_forall fun _ hy hy' ↦ hr.mem_matsOfSize_of_besselU_mul_mem _
         (isHermitian_middleGram (star_one ℂ)) (isUnit_middleGram isUnit_one) hK_size hσ
         (hsupp _ hy) (hsupp _ hy')) i.1 i.2
   exact inner_besselOrbitalIntegral_eq_integral_prod (h_int hp) (h_int hq)

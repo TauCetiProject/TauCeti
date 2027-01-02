@@ -310,7 +310,7 @@ theorem Gauge.inner_besselOrbitalIntegral (Γ : F.Gauge)
       (W := fun y ↦ W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)⁻¹ * y))
       (hW.stronglyMeasurable.comp_measurable (measurable_const_mul _)).aestronglyMeasurable
       (.of_forall hC) (.of_forall fun _ ↦ hC _) h_compact.measure_lt_top.ne
-      (fun _ ↦ Γ.mem_matsOfSize_of_ne_zero hW hr hx) i.1 i.2
+      (.of_forall fun _ ↦ Γ.mem_matsOfSize_of_ne_zero hW hr hx) i.1 i.2
   exact inner_besselOrbitalIntegral_eq_integral_prod (h_integrable hp) (h_integrable hq)
 
 end Integration
