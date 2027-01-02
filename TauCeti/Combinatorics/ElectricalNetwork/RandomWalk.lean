@@ -554,9 +554,8 @@ vertex its weight, is `N` itself. -/
 theorem ofIsReversible_walk_withDensity_weight (hsum : ∀ x, Summable (N.cond x)) :
     ofIsReversible N.walk _ (N.isReversible_walk_withDensity_weight hsum) = N := by
   ext x y
-  rw [ofIsReversible_cond, withDensity_apply _ (measurableSet_singleton x), lintegral_singleton,
-    Measure.count_singleton, mul_one, N.ofReal_weight_mul_walk_apply_singleton x y (hsum x),
-    ENNReal.toReal_ofReal (N.nonneg x y)]
+  rw [ofIsReversible_cond, count_withDensity, Measure.sum_smul_dirac_singleton,
+    N.ofReal_weight_mul_walk_apply_singleton x y (hsum x), ENNReal.toReal_ofReal (N.nonneg x y)]
 
 variable [Fintype V]
 
@@ -585,8 +584,8 @@ theorem stationaryMeasure_eq_smul_withDensity_weight :
     N.stationaryMeasure = (ENNReal.ofReal N.totalWeight)⁻¹ •
       Measure.count.withDensity fun x => ENNReal.ofReal (N.weight x) := by
   refine Measure.ext_of_singleton fun x => ?_
-  rw [stationaryMeasure_singleton, smul_apply, withDensity_apply _ (measurableSet_singleton x),
-    lintegral_singleton, Measure.count_singleton, mul_one, smul_eq_mul]
+  rw [stationaryMeasure_singleton, smul_apply, count_withDensity, Measure.sum_smul_dirac_singleton,
+    smul_eq_mul]
   rcases N.totalWeight_nonneg.eq_or_lt with h | h
   · simp [N.totalWeight_eq_zero_iff.1 h.symm x]
   · rw [ENNReal.ofReal_div_of_pos h, mul_comm, div_eq_mul_inv]

@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Lebesgue.Dirac
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.ProbabilityMassFunction.Integrals
@@ -556,24 +557,22 @@ theorem IsReversible.map_of_map_apply {β : Type*} [MeasurableSpace β] {κ : Ke
   exact hrev (hf hA) (hf hB)
 
 /-- On a space with measurable points, possibly uncountable, let every row of the kernel `κ` be
-carried by its atoms. Then `κ` is reversible with respect to counting measure weighted by a
-measurable `w` exactly when `w x * κ x {y} = w y * κ y {x}` for every two states `x` and `y`. -/
+carried by its atoms. Then `κ` is reversible with respect to counting measure weighted by `w`
+exactly when `w x * κ x {y} = w y * κ y {x}` for every two states `x` and `y`. The weight `w` need
+not be measurable. -/
 theorem isReversible_withDensity_count_iff [MeasurableSingletonClass α] {κ : Kernel α α}
-    {w : α → ℝ≥0∞} (hw : Measurable w)
-    (hκ : ∀ x (B : Set α), MeasurableSet B → κ x B = ∑' y : B, κ x {(y : α)}) :
+    {w : α → ℝ≥0∞} (hκ : ∀ x (B : Set α), MeasurableSet B → κ x B = ∑' y : B, κ x {(y : α)}) :
     κ.IsReversible (Measure.count.withDensity w) ↔ ∀ x y, w x * κ x {y} = w y * κ y {x} := by
   refine ⟨fun h x y => ?_, fun h A B hA hB => ?_⟩
-  · simpa [withDensity_apply _ (measurableSet_singleton _)] using h.mul_apply_singleton x y
+  · simpa only [count_withDensity, Measure.sum_smul_dirac_singleton] using
+      h.mul_apply_singleton x y
   -- The flux from `A` to `B` is the double sum of the fluxes between their states.
   have hflux {A B : Set α} (hA : MeasurableSet A) (hB : MeasurableSet B) :
       ∫⁻ x in A, κ x B ∂(Measure.count.withDensity w) =
         ∑' x : A, ∑' y : B, w x * κ x {(y : α)} := by
     simp only [ENNReal.tsum_mul_left, ← hκ _ B hB]
-    rw [← lintegral_indicator hA, lintegral_withDensity_eq_lintegral_mul _ hw
-      ((κ.measurable_coe hB).indicator hA), lintegral_count,
-      tsum_subtype A fun x => w x * κ x B]
-    refine tsum_congr fun x => ?_
-    by_cases hx : x ∈ A <;> simp [hx]
+    rw [count_withDensity]
+    exact setLIntegral_sum_smul_dirac w id _ hA
   rw [hflux hA hB, hflux hB hA, tsum_comm]
   exact tsum_congr fun y => tsum_congr fun x => h x y
 
@@ -600,7 +599,7 @@ kernel is needed. -/
 theorem isReversible_iff_singleton {κ : Kernel α α} {π : Measure α} :
     κ.IsReversible π ↔ ∀ x y, π {x} * κ x {y} = π {y} * κ y {x} := by
   -- Every measure on a countable space is counting measure weighted by its point masses.
-  have h := isReversible_withDensity_count_iff (κ := κ) (w := fun x => π {x}) .of_discrete
+  have h := isReversible_withDensity_count_iff (κ := κ) (w := fun x => π {x})
     fun x B hB => ((tsum_subtype B fun y => κ x {y}).trans <|
       Measure.tsum_indicator_apply_singleton (κ x) B hB).symm
   rwa [count_withDensity, π.sum_smul_dirac] at h
@@ -664,11 +663,9 @@ theorem invariant_ofPMF_withDensity_count_iff (p : α → PMF α) (w : α → �
       lintegral_count, ← tsum_subtype, tsum_comm]
     refine tsum_congr fun x => ?_
     rw [Pi.mul_apply, ofPMF_apply, PMF.toMeasure_apply _ hs, ← tsum_subtype, ENNReal.tsum_mul_left]
-  have hmass (v : α → ℝ≥0∞) (y : α) : Measure.count.withDensity v {y} = v y := by
-    simp [withDensity_apply _ (measurableSet_singleton y)]
   rw [Invariant, hstep]
   refine ⟨fun h y => ?_, fun h => congrArg _ (funext h)⟩
-  simpa only [hmass] using DFunLike.congr_fun h {y}
+  simpa only [count_withDensity, Measure.sum_smul_dirac_singleton] using DFunLike.congr_fun h {y}
 
 /-- On a discrete measurable space, transition weights `p` leave a probability mass function `π`
 invariant exactly when `∑' x, π x * p x y = π y` for every state `y`. -/
@@ -681,7 +678,7 @@ theorem invariant_ofPMF_toMeasure_iff (p : α → PMF α) (π : PMF α) :
 `w x * p x y = w y * p y x` for every two states `x` and `y`. -/
 theorem isReversible_ofPMF_withDensity_count_iff (p : α → PMF α) (w : α → ℝ≥0∞) :
     (ofPMF p).IsReversible (Measure.count.withDensity w) ↔ ∀ x y, w x * p x y = w y * p y x := by
-  refine (isReversible_withDensity_count_iff .of_discrete fun x B hB => ?_).trans ?_
+  refine (isReversible_withDensity_count_iff fun x B hB => ?_).trans ?_
   · simp only [ofPMF_apply_singleton]
     rw [ofPMF_apply, PMF.toMeasure_apply _ hB, ← tsum_subtype]
   · simp only [ofPMF_apply_singleton]

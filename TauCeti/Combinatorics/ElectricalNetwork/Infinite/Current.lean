@@ -329,15 +329,12 @@ theorem iInf_potentialEnergy_induce {S : Set V} (hS : ∀ x ∈ S, ∀ y, 0 < N.
     have hval (x : S) : f x = g x := Subtype.val_injective.extend_apply g 0 x
     have h0 {x : V} (hx : x ∉ S) : f x = 0 :=
       extend_apply' g (0 : V → ℝ) x fun ⟨y, hy⟩ => hx (hy ▸ y.property)
-    have hsupp : support f ⊆ Subtype.val '' support g := fun x hx => by
-      have hxS : x ∈ S := by_contra fun h => hx (h0 h)
-      exact ⟨⟨x, hxS⟩, by simpa [← hval] using hx, rfl⟩
     have hedge (x y : V) (hxy : N.graph.Adj x y) (hne : f x ≠ f y) : x ∈ S := by
       by_contra hx
       exact hne ((h0 hx).trans
         (h0 fun hy => hx (hS y hy x (N.cond_pos_of_adj hxy.symm))).symm)
     refine iInf_le_of_le f <| iInf₂_le_of_le ((hval a).trans ha)
-      ((hg.image _).subset hsupp) ?_
+      ((hg.image _).subset support_extend_zero_subset) ?_
     rw [potentialEnergy_eq_induce hedge, funext hval]
 
 /-- Every unit flow to infinity has strictly positive energy. -/

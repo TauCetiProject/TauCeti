@@ -68,7 +68,7 @@ theorem tsum_pow_walk_apply_singleton (hsum : ∀ x, Summable (N.cond x))
   -- By reversibility, `c a * G(a, x) = c x * G(x, a)`.
   have hrev : ENNReal.ofReal (N.weight a) * ∑' n, (N.walk ^ n) a {x} =
       ENNReal.ofReal (N.weight x) * ∑' n, (N.walk ^ n) x {a} := by
-    simpa [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton] using
+    simpa only [count_withDensity, Measure.sum_smul_dirac_singleton] using
       (N.isReversible_walk_withDensity_weight hsum).mul_tsum_pow_apply_singleton a x
   -- The walk from `x` first has to reach `a`.
   have hhit := N.walk.tsum_pow_comp_apply_singleton (Measure.dirac x) a

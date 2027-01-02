@@ -35,7 +35,7 @@ countable support of `p`.
 
 public section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 
 namespace PMF
 
@@ -45,7 +45,7 @@ countable sum on every measurable space. -/
 theorem toMeasure_eq_sum_dirac {α : Type*} [MeasurableSpace α] (p : PMF α) :
     p.toMeasure = Measure.sum fun a : p.support => p a • Measure.dirac (a : α) := by
   have hp : p.toMeasure = Measure.sum fun a => p a • Measure.dirac a := by
-    simpa only [bind_pure, toMeasure_pure] using p.toMeasure_bind_eq_sum pure
+    simpa only [Measure.id_comp, Kernel.id_apply] using Kernel.comp_toMeasure_eq_sum Kernel.id p
   ext s hs
   rw [hp, Measure.sum_apply _ hs, Measure.sum_apply _ hs]
   exact (tsum_subtype_eq_of_support_subset (f := fun a => (p a • Measure.dirac a) s)

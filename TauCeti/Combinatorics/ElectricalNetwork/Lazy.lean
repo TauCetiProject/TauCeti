@@ -132,11 +132,8 @@ two rows differ in at most one entry. -/
 @[simp]
 theorem summable_lazy_cond_iff (x : V) : Summable (N.lazy.cond x) ↔ Summable (N.cond x) := by
   classical
-  have hs : Summable fun y => if x = y then N.weight x else 0 :=
-    (hasSum_ite_eq' x (N.weight x)).summable
-  rw [show N.lazy.cond x = fun y => N.cond x y + if x = y then N.weight x else 0 from
-    funext fun y => N.lazy_cond x y]
-  exact ⟨fun h => by simpa using h.sub hs, fun h => h.add hs⟩
+  refine summable_iff_of_summable_sub <| (hasSum_ite_eq' x (N.weight x)).summable.congr fun y => ?_
+  rw [lazy_cond, add_sub_cancel_left]
 
 /-- Every weight doubles in the lazy network. This needs no summability: when the conductances of
 `N` at `x` are not summable, both weights are the junk value `0`. -/
