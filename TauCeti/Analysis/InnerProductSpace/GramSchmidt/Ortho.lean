@@ -51,6 +51,9 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
 * `InnerProductSpace.gramSchmidt_eq_self_of_inner_eq_zero`,
   `InnerProductSpace.gramSchmidtNormed_eq_self_of_inner_eq_zero` — the process fixes an input
   (unit) vector orthogonal to all earlier inputs, so it fixes an orthonormal initial segment.
+* `InnerProductSpace.gramSchmidtNormed_eq_of_mem_span` — a unit vector in the span of the inputs up
+  to `j`, orthogonal to the earlier inputs and pairing positively with the `j`-th input, is the
+  `j`-th normalized Gram–Schmidt vector.
 * `ContinuousWithinAt.gramSchmidt`, `ContinuousWithinAt.gramSchmidtNormed` — Gram-Schmidt applied to
   a family of vectors depending continuously on a parameter, up to the index, is continuous at
   every parameter where the relevant initial segment of the family is linearly independent, with
@@ -327,6 +330,40 @@ inputs. -/
 theorem gramSchmidtNormed_eq_self_of_inner_eq_zero {f : ι → E} {i : ι}
     (hf : ∀ j < i, inner 𝕜 (f j) (f i) = 0) (hi : ‖f i‖ = 1) : gramSchmidtNormed 𝕜 f i = f i := by
   simp [gramSchmidtNormed, gramSchmidt_eq_self_of_inner_eq_zero hf, hi]
+
+open Submodule in
+open scoped ComplexOrder in
+/-- **Characterization of the normalized Gram–Schmidt vectors.** A unit vector in the span of the
+inputs `f i`, `i ≤ j`, that is orthogonal to the inputs `f i`, `i < j`, and pairs positively with
+`f j` is the normalized Gram–Schmidt vector `gramSchmidtNormed 𝕜 f j`. -/
+theorem gramSchmidtNormed_eq_of_mem_span {f : ι → E} {j : ι} {v : E}
+    (hv : v ∈ span 𝕜 (f '' Set.Iic j)) (horth : ∀ i < j, inner 𝕜 (f i) v = 0)
+    (hpos : 0 < inner 𝕜 (f j) v) (hnorm : ‖v‖ = 1) : gramSchmidtNormed 𝕜 f j = v := by
+  set g := gramSchmidt 𝕜 f j
+  set S := span 𝕜 (f '' Set.Iio j)
+  -- `v` is orthogonal to `S` and lies in `S ⊔ 𝕜 ∙ g`, so it is a multiple `a • g` of `g`.
+  have hS : S ≤ (𝕜 ∙ v)ᗮ := span_le.2 <| by
+    rintro _ ⟨i, hi, rfl⟩
+    exact mem_orthogonal_singleton_iff_inner_left.2 (horth i hi)
+  have hvS : v ∈ Sᗮ := (mem_orthogonal _ _).2 fun u hu ↦
+    mem_orthogonal_singleton_iff_inner_left.1 (hS hu)
+  rw [← Set.insert_Iio, Set.image_insert_eq, mem_span_insert] at hv
+  obtain ⟨a, z, hz, rfl⟩ := hv
+  have hag : a • f j + z = a • g := by
+    have hw : a • f j + z - a • g ∈ S := by
+      rw [add_sub_right_comm, ← smul_sub]
+      exact add_mem (smul_mem _ _ (sub_gramSchmidt_mem_span_Iio f j)) hz
+    have hw' : a • f j + z - a • g ∈ Sᗮ :=
+      sub_mem hvS (smul_mem _ _ (gramSchmidt_mem_orthogonal_span_Iio f j))
+    exact sub_eq_zero.1 (inner_self_eq_zero.1 (inner_right_of_mem_orthogonal hw hw'))
+  rw [hag] at hpos hnorm ⊢
+  -- Pairing with `f j` gives `a ‖g‖²`, so `a` is a positive real, and `‖a • g‖ = 1`.
+  rw [inner_smul_right, ← inner_conj_symm, inner_gramSchmidt_eq_norm_sq, ← RCLike.ofReal_pow,
+    RCLike.conj_ofReal] at hpos
+  obtain ⟨r, hr, rfl⟩ := RCLike.pos_iff_exists_ofReal.1
+    (pos_of_mul_pos_left hpos (RCLike.ofReal_nonneg.2 (sq_nonneg _)))
+  rw [norm_smul, RCLike.norm_ofReal, abs_of_pos hr] at hnorm
+  rw [gramSchmidtNormed, eq_inv_of_mul_eq_one_right hnorm, RCLike.ofReal_inv, inv_inv]
 
 end InnerProductSpace
 
