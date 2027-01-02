@@ -57,7 +57,7 @@ follows from Föllmer's pathwise Taylor expansion.
 The Brownian sums converge in probability: the first-order sums to `∑ i, I i t`
 (`TauCeti.Probability.IsItoIntegral.tendstoInMeasure_sum_mul_sub`), the second-order sums to
 `∑ i, ∫ D²f(X s)(v i, v i) ds` by the weighted covariation of the coordinates
-(`IsFilteredPreBrownianVector.tendstoInMeasure_sum_mul_sub_mul_sub_of_continuous`),
+(`IsFilteredPreBrownianVector.tendstoInMeasure_sum_mul_sub_mul_sub`),
 and the sums of squared increments to `t` for each coordinate. Along a subsequence all three
 converge almost surely, and the deterministic statement identifies the limits
 (`TauCeti.Probability.apply_eq_add_integral_of_tendsto_sum`). Both sides of the
@@ -141,10 +141,10 @@ private theorem ito_formula_ae_eq [MeasurableSpace E] [OpensMeasurableSpace E]
   -- The second-order Brownian sums converge to the time integrals of the second derivatives.
   have hS2 := TendstoInMeasure.finset_sum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
     TendstoInMeasure.finset_sum Finset.univ fun j (_ : j ∈ Finset.univ) ↦
-      hB.tendstoInMeasure_sum_mul_sub_mul_sub_of_continuous i j
+      hB.tendstoInMeasure_sum_mul_sub_mul_sub i j
         (H := fun s ω ↦ fderiv ℝ (fderiv ℝ f) (X s ω) (v i) (v j))
-        (fun r ↦ (hD2 i j).measurable.comp (hX r))
-        (hXc.mono fun ω hω ↦ (hD2 i j).comp hω) hgrid hzero hlast hmesh hδ
+        (fun r _ ↦ (hD2 i j).measurable.comp (hX r))
+        (hXc.mono fun ω hω ↦ ((hD2 i j).comp hω).continuousOn) hgrid hzero hlast hmesh hδ
   -- The sums of squared increments of each coordinate converge to `t`.
   have hQ := TendstoInMeasure.finset_sum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
     (hB.isPreBrownianReal i).tendstoInMeasure_sum_range_sub_sq hgrid hzero hlast
@@ -193,14 +193,14 @@ theorem ito_formula [MeasurableSpace E] [OpensMeasurableSpace E]
         (timeMeasure t) :=
       memLp_one_iff_integrable.1 (((hD2 i).comp hXω).memLp_timeMeasure 1 t)
     have h1 : Integrable (fun s ↦ fderiv ℝ f (X s ω) (b s ω)) (timeMeasure t) :=
-      integrable_clm_apply_timeMeasure (hD1.comp hXω) (hbω t)
+      integrable_clm_apply_timeMeasure (hD1.comp hXω).continuousOn (hbω t)
     rw [hω t, integral_add h1 ((integrable_finsetSum _ fun i _ ↦ h2 i).const_mul _),
       integral_const_mul,
       MeasureTheory.integral_finsetSum _ fun i _ ↦ h2 i]
   · filter_upwards [hXc, hb, ae_all_iff.2 fun i ↦ (hI i).ae_continuous] with ω hXω hbω hIω
     refine (continuous_const.add (continuous_finsetSum _ fun i _ ↦ hIω i)).add
       ((continuous_integral_timeMeasure fun T ↦
-        integrable_clm_apply_timeMeasure (hD1.comp hXω) (hbω T)).add
+        integrable_clm_apply_timeMeasure (hD1.comp hXω).continuousOn (hbω T)).add
       (continuous_const.mul (continuous_finsetSum _ fun i _ ↦ continuous_integral_timeMeasure
         fun T ↦ memLp_one_iff_integrable.1 (((hD2 i).comp hXω).memLp_timeMeasure 1 T))))
 

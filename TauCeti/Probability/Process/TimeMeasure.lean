@@ -13,8 +13,8 @@ public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
-import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
@@ -299,16 +299,15 @@ theorem boundedVariationOn_integral_timeMeasure {E : Type*} [NormedAddCommGroup 
   simp only [timeMeasure_eq_nnvolume_restrict] at hg ⊢
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (IntegrableOn.eVariationOn_integral_Ioc_le hg)
 
-/-- Continuous linear maps depending continuously on time, applied to a function integrable on a
-finite horizon, give a function integrable on that horizon. -/
+/-- Continuous linear maps depending continuously on time in `[0, T]`, applied to a function
+integrable on the horizon `T`, give a function integrable on that horizon. -/
 theorem integrable_clm_apply_timeMeasure {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {T : ℝ≥0}
-    {φ : ℝ≥0 → E →L[𝕜] F} (hφ : Continuous φ) {g : ℝ≥0 → E} (hg : Integrable g (timeMeasure T)) :
-    Integrable (fun s ↦ φ s (g s)) (timeMeasure T) := by
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 T) hφ.continuousOn
-  exact (ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).integrable_of_bilin_of_bdd_left C
-    hφ.aestronglyMeasurable
-    ((ae_mem_Ioc_timeMeasure T).mono fun s hs ↦ hC s ⟨zero_le, hs.2⟩) hg
+    {φ : ℝ≥0 → E →L[𝕜] F} (hφ : ContinuousOn φ (Icc 0 T)) {g : ℝ≥0 → E}
+    (hg : Integrable g (timeMeasure T)) : Integrable (fun s ↦ φ s (g s)) (timeMeasure T) := by
+  simp only [timeMeasure_eq_nnvolume_restrict] at hg ⊢
+  exact IntegrableOn.continuousOn_clm_apply_of_ae_mem hg hφ isCompact_Icc
+    ((ae_restrict_mem measurableSet_Ioc).mono fun _ hs ↦ Ioc_subset_Icc_self hs)
 
 /-- **Riemann sums against a time integral.** Along grids of `[0, t]` whose mesh tends to zero, the
 sums of continuous linear maps `φ`, depending continuously on time and taken at tags in the cells,

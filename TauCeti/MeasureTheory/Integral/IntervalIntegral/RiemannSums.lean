@@ -110,9 +110,10 @@ theorem ContinuousOn.tendsto_sum_tagged_sub_smul_of_eq_add_integral [CompleteSpa
     (hξ : ∀ k i, i < n k → ξ k i ∈ Icc (τ k i) (τ k (i + 1)))
     (hmesh : ∀ k i, i < n k → τ k (i + 1) - τ k i ≤ δ k) (hδ : Tendsto δ l (𝓝 0)) :
     Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), (g (τ k (i + 1)) - g (τ k i)) • f (ξ k i)) l
-      (𝓝 (∫ x in a..b, g' x • f x)) :=
-  hf.tendsto_sum_tagged_apply_sub_of_eq_add_integral (ContinuousLinearMap.lsmul ℝ ℝ).flip hint hg
-    h₀ hn hξ hmesh hδ
+      (𝓝 (∫ x in a..b, g' x • f x)) := by
+  simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] using
+    hf.tendsto_sum_tagged_apply_sub_of_eq_add_integral (ContinuousLinearMap.lsmul ℝ ℝ).flip hint hg
+      h₀ hn hξ hmesh hδ
 
 /-- **Left-point sums by parts.** Let `f` be continuous on `[a, b]` and let
 `g x = g a + ∫ u in a..x, g' u` there, with `g'` interval integrable. Along nondecreasing grids of

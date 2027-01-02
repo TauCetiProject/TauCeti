@@ -71,9 +71,7 @@ theorem ito_formula (hW : IsFilteredPreBrownianReal ℱ W P)
   have hW' : IsFilteredPreBrownianVector ℱ (fun _ : Unit ↦ W) P :=
     isFilteredPreBrownianVector_unique_iff.2 hW
   have h2 (x : ℝ) : fderiv ℝ (fderiv ℝ f) x 1 1 = iteratedDeriv 2 f x := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one, ← fderiv_apply_one_eq_deriv,
-      ← funext fun y ↦ fderiv_apply_one_eq_deriv (f := f) (x := y),
-      (hf.contDiffAt.hasFDerivAt_fderiv_apply le_rfl 1).fderiv, ContinuousLinearMap.flip_apply]
+    rw [fderiv_fderiv_apply_eq_smul_iteratedDeriv, one_mul, one_smul]
   have h := hW'.ito_formula (v := fun _ ↦ (1 : ℝ)) (X := W) (b := fun _ _ ↦ 0) (I := fun _ ↦ I)
     (hcont.mono fun ω hω _ ↦ hω) hW.adapted (ae_of_all _ fun _ _ ↦ integrable_zero _ _ _)
     (hW.eval_zero_ae_eq_zero.mono fun ω h0 t ↦ by simp [h0]) hf
