@@ -100,8 +100,8 @@ private theorem exists_thetaGroupHom_comp_eq [IsIso q.fiber] (hq : IsPullback q.
     · rw [hq.lift_fst, ht, CoGrothendieck.categoryStruct_comp_base, thetaGroupHom_base]
     · rw [hq.lift_snd, Over.w]
   have : IsIso χ.base := by
-    rw [hχ, ← Over.forget_map]
-    exact Functor.map_isIso (Over.forget S') (leftTranslation x').hom
+    rw [hχ]
+    infer_instance
   have : IsIso (χ ≫ q).fiber := by
     rw [hχq]
     have : IsIso (thetaGroupHom a).fiber := CoGrothendieck.isIso_fiber (thetaGroupHom a)

@@ -235,9 +235,8 @@ theorem thetaPresheafPoint_thetaRestrict (f : T' ⟶ T) (a : thetaGroup (thetaMo
     thetaPresheafPoint (thetaRestrict M f a) = f ≫ thetaPresheafPoint a := by
   rw [thetaPresheafPoint_def, thetaPresheafPoint_def, thetaRestrict_def,
     thetaGroupPoint_thetaGroupPullback]
-  refine (Over.sectionsMulEquivPoints_eq_comp_iff f).2 ?_
-  simpa only [thetaPairMap_base] using Over.sectionsPullback_left_comp
-    (isPullback_thetaPairMap_base M f) (mul_left_comp_thetaPairMap_base M f) (thetaGroupPoint a)
+  simpa only [thetaPairMap_base] using
+    Over.sectionsMulEquivPoints_sectionsPullback f (thetaGroupPoint a)
 
 /-- Restriction along an identity. -/
 @[simp]

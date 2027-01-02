@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Group
 public import TauCeti.AlgebraicGeometry.Modules.UnitsAction
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 
 /-!
@@ -124,7 +125,7 @@ theorem range_unitsToThetaGroup (hG : Function.Surjective G.hom.appTop) :
     (MulEquiv.surjective _).comp (Units.mapEquiv (RingEquiv.ofBijective G.hom.appTop.hom
       ⟨G.hom.appTop_injective_of_epi, hG⟩).toMulEquiv).surjective
   rw [unitsToThetaGroup, ← Scheme.Modules.toMonoidHom_unitsGlobalSectionsMulEquivAut,
-    MonoidHom.range_comp, MonoidHom.range_eq_top.2 h, MonoidHom.range_eq_map]
+    MonoidHom.range_comp_of_surjective _ _ h]
 
 /-- If every global function on `G` comes from `S`, the scalars are the elements of the theta group
 of a line bundle over the unit point. -/

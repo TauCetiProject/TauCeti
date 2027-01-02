@@ -70,22 +70,6 @@ theorem sectionsMulEquivPoints_symm_apply_left_comp (y : T ⟶ G) :
     ((sectionsMulEquivPoints G T).symm y).left ≫ pullback.fst G.hom T.hom = y.left := by
   rw [← sectionsMulEquivPoints_apply_left, MulEquiv.apply_symm_apply]
 
-/-- For `f : T' ⟶ T` over `S`, the point of a section `x'` of `G ×_S T'` is the restriction along
-`f` of the point of a section `x` of `G ×_S T` exactly when `x'` lies over `x`. -/
-theorem sectionsMulEquivPoints_eq_comp_iff (f : T' ⟶ T)
-    {x' : 𝟙_ (Over T'.left) ⟶ (Over.pullback T'.hom).obj G}
-    {x : 𝟙_ (Over T.left) ⟶ (Over.pullback T.hom).obj G} :
-    sectionsMulEquivPoints G T' x' = f ≫ sectionsMulEquivPoints G T x ↔
-      x'.left ≫ pullback.mapSnd G.hom T.hom T'.hom f.left (Over.w f) = f.left ≫ x.left := by
-  have h : x.left ≫ pullback.snd G.hom T.hom = 𝟙 T.left := by simpa using Over.w x
-  have h' : x'.left ≫ pullback.snd G.hom T'.hom = 𝟙 T'.left := by simpa using Over.w x'
-  rw [Over.OverMorphism.ext_iff, Over.comp_left, sectionsMulEquivPoints_apply_left,
-    sectionsMulEquivPoints_apply_left]
-  refine ⟨fun hx ↦ pullback.hom_ext (by simpa using hx) ?_, fun hx ↦ ?_⟩
-  · rw [Category.assoc, pullback.mapSnd_snd, reassoc_of% h', Category.assoc, h]
-    exact (Category.id_comp _).trans (Category.comp_id _).symm
-  · simpa using hx =≫ pullback.fst G.hom T.hom
-
 /-- The transition morphism `G ×_S T' ⟶ G ×_S T` of a morphism `T' ⟶ T` over `S` is compatible with
 the multiplications. -/
 @[reassoc]
@@ -112,8 +96,22 @@ theorem sectionsMulEquivPoints_sectionsPullback (f : T' ⟶ T)
     (x : 𝟙_ (Over T.left) ⟶ (Over.pullback T.hom).obj G) :
     sectionsMulEquivPoints G T' (sectionsPullback
       (isPullback_mapSnd_snd f.left T.hom (Over.w f) G.hom) (mul_left_comp_mapSnd f) x) =
-        f ≫ sectionsMulEquivPoints G T x :=
-  (sectionsMulEquivPoints_eq_comp_iff f).2 (sectionsPullback_left_comp _ _ x)
+        f ≫ sectionsMulEquivPoints G T x := by
+  ext
+  rw [sectionsMulEquivPoints_apply_left, Over.comp_left, sectionsMulEquivPoints_apply_left,
+    ← sectionsPullback_left_comp_assoc (isPullback_mapSnd_snd f.left T.hom (Over.w f) G.hom)
+      (mul_left_comp_mapSnd f), pullback.mapSnd_fst]
+
+/-- For `f : T' ⟶ T` over `S`, the point of a section `x'` of `G ×_S T'` is the restriction along
+`f` of the point of a section `x` of `G ×_S T` exactly when `x'` lies over `x`. -/
+theorem sectionsMulEquivPoints_eq_comp_iff (f : T' ⟶ T)
+    {x' : 𝟙_ (Over T'.left) ⟶ (Over.pullback T'.hom).obj G}
+    {x : 𝟙_ (Over T.left) ⟶ (Over.pullback T.hom).obj G} :
+    sectionsMulEquivPoints G T' x' = f ≫ sectionsMulEquivPoints G T x ↔
+      x'.left ≫ pullback.mapSnd G.hom T.hom T'.hom f.left (Over.w f) = f.left ≫ x.left := by
+  refine Iff.trans ?_ (eq_sectionsPullback_iff (x := x) (y := x')
+    (isPullback_mapSnd_snd f.left T.hom (Over.w f) G.hom) (mul_left_comp_mapSnd f))
+  rw [← sectionsMulEquivPoints_sectionsPullback, EmbeddingLike.apply_eq_iff_eq]
 
 end Monoid
 

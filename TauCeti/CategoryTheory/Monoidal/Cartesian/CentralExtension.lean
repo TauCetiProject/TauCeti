@@ -174,11 +174,6 @@ lemma rightHom_map_apply {V V' : Over U} (g : V' ⟶ V) (u : W.middle.obj (op V)
       g.left ≫ (W.rightHom.app (op V)).hom u :=
   (NatTrans.naturality_apply W.rightHom g.op u).trans (map_yonedaGrpObj_apply g _)
 
-/-- The composite of the inclusion of `M` and the projection to `A` is trivial. -/
-lemma rightHom_inl_apply (V : (Over U)ᵒᵖ) (m : V.unop.left ⟶ M) :
-    (W.rightHom.app V).hom ((W.inl.app V).hom m) = 1 :=
-  MonoidHom.mem_ker.1 ((W.range_inl_eq_ker_rightHom V).le ⟨m, rfl⟩)
-
 /-- A section of the extension has trivial image in `A` exactly when it comes from a point of
 `M`. -/
 lemma rightHom_apply_eq_one_iff {V : (Over U)ᵒᵖ} {u : W.middle.obj V} :

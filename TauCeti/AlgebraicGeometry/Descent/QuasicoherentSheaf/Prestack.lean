@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.FullyFaithful
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Descent of morphisms of quasi-coherent modules along fpqc coverings
@@ -279,16 +280,10 @@ instance qcohPseudofunctor_isPrestack_fpqcTopology :
     rw [Pseudofunctor.isPrestackFor_iff_isSheafFor]
     intro M N
     have hN : SheafOfModules.IsQuasicoherent (R := S.ringCatSheaf) N.obj := N.property
-    -- Restriction in `qcohPseudofunctor.presheafHom` is that of the underlying morphisms: both
-    -- are `pullHom` by definition (Mathlib's `Pseudofunctor.presheafHom_map`).
-    have hres {Z' Z : Over S} (f : Z' ⟶ Z) (y : (qcohPseudofunctor.presheafHom M N).obj (op Z)) :
-        ((qcohPseudofunctor.presheafHom M N).map f.op y).hom =
-          (modulesPseudofunctor.presheafHom M.obj N.obj).map f.op y.hom :=
-      qcohPseudofunctor_pullHom_hom (M₁ := M) (M₂ := N) y f.left Z'.hom Z'.hom (Over.w f) (Over.w f)
-    exact (Presieve.isSheafFor_iff_of_nat_equiv (P₁ := qcohPseudofunctor.presheafHom M N)
-      (P₂ := modulesPseudofunctor.presheafHom M.obj N.obj)
-      (fun _ ↦ (ObjectProperty.fullyFaithfulι _).homEquiv) fun _ _ ↦ hres).2
-        (isSheafFor_presheafHom_of_mem_fpqcTopology (S := S) M.obj N.obj hR)
+    exact (Presieve.isSheafFor_iff_of_iso
+      ((Pseudofunctor.ObjectProperty.ι isQuasicoherent).presheafHomIsoOfFullyFaithful
+        (fun _ ↦ (isQuasicoherent.prop _).fullyFaithfulι) M N)).2
+      (isSheafFor_presheafHom_of_mem_fpqcTopology (S := S) M.obj N.obj hR)
 
 /-- **Uniqueness of the descended module.** Let the family `d` generate a covering sieve of the fpqc
 topology on `T`. Two quasi-coherent modules `E` and `F` on `T` whose canonical descent data along

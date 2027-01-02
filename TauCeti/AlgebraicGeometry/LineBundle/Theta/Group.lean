@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Translation
-public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 public import TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck.Aut
 
