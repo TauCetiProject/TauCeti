@@ -29,6 +29,7 @@ The base ring `R` is any ring, and `omega` ranges over any scalars `S` acting on
   `ker (B - mu I)` in its range.
 * `LinearPMap.vadd_subScalar` and `LinearPMap.subScalar_vadd`: scalar shifts
   commute with adding a globally defined map, and absorb into it.
+* `LinearPMap.smul_id_vadd_eq_subScalar`: adding `omega I` is the scalar shift by `-omega`.
 -/
 
 public section
@@ -131,6 +132,11 @@ theorem subScalar_subScalar (A : X →ₗ.[R] X) (omega mu : S) :
   simp only [subScalar_apply, add_smul, sub_sub]
 
 end Semiring
+
+/-- Adding the scalar operator `omega I` is the scalar shift by `-omega`. -/
+theorem smul_id_vadd_eq_subScalar [Ring S] [Module S X] [SMulCommClass R S X] (A : X →ₗ.[R] X)
+    (omega : S) : omega • (LinearMap.id : X →ₗ[R] X) +ᵥ A = subScalar A (-omega) := by
+  rw [subScalar, neg_smul, neg_neg]
 
 end LinearPMap
 

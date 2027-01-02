@@ -29,9 +29,12 @@ For a symmetric operator with a Hilbert basis `b` of eigenvectors with real eige
 Parseval expansions `re ⟪A u, u⟫ = ∑ λ k ‖⟪b k, u⟫‖²` and `‖A u‖² = ∑ λ k ² ‖⟪b k, u⟫‖²` give
 the lower bounds of a spectral cutoff: if the coefficients of `u` vanish on all eigenvalues below
 `c`, then `c ‖u‖² ≤ re ⟪A u, u⟫`, and if they vanish on all eigenvalues of absolute value below
-`c`, then `c ‖u‖ ≤ ‖A u‖`. With compact resolvent these give positive spectral gaps, the least
-positive eigenvalue for the quadratic form and the least nonzero absolute value of an eigenvalue for
-the norm. For a nonnegative operator the eigenvectors with nonpositive eigenvalues span its kernel.
+`c`, then `c ‖u‖ ≤ ‖A u‖`. With compact resolvent the first bound gives a positive spectral gap of
+the quadratic form, the least positive eigenvalue. For a nonnegative operator the eigenvectors with
+nonpositive eigenvalues span its kernel. The corresponding gap of the norm, `c ‖u‖ ≤ ‖A u‖` on the
+orthogonal complement of the kernel, needs neither symmetry nor an eigenbasis: it is
+`LinearPMap.HasCompactResolvent.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker`, in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Green`.
 
 The same expansion controls the *spectral truncation* of a nonnegative symmetric operator `A`. Let
 `Π_R = b.projection {k | λ k ≤ R}` be the coordinate projection onto the eigenvectors with
@@ -69,9 +72,8 @@ finitely many eigenvectors, up to an error controlled in the form norm.
   `LinearPMap.HasCompactResolvent.hasFiniteRange_projection_setOf_le`: with compact resolvent and
   eigenvalues bounded below, only finitely many eigenvalues are at most `R`, and the spectral
   truncation `Π_R` is a finite sum of rank-one maps, so it has finite rank.
-* `LinearPMap.HasCompactResolvent.exists_pos_mul_norm_sq_le_re_inner`,
-  `LinearPMap.HasCompactResolvent.exists_pos_mul_norm_le_norm_apply`: positive spectral gaps on the
-  complement of the eigenvectors with nonpositive, respectively zero, eigenvalues.
+* `LinearPMap.HasCompactResolvent.exists_pos_mul_norm_sq_le_re_inner`: a positive spectral gap of
+  the quadratic form on the complement of the eigenvectors with nonpositive eigenvalues.
 
 ## References
 
@@ -221,19 +223,6 @@ theorem HasCompactResolvent.exists_pos_mul_norm_sq_le_re_inner (h : A.HasCompact
   -- No eigenvalue lies in `(0, c)`.
   exact not_lt.1 fun hk' ↦
     hk'.ne' (ofReal_eq_zero.1 (hgap k (by rwa [norm_ofReal, abs_of_pos hk'])))
-
-/-- **Spectral gap on the kernel complement.** Let `A` be symmetric with compact resolvent and with
-a Hilbert basis `b` of eigenvectors, `A (b k) = λ k • b k` with `λ k` real. There is `c > 0` such
-that `c ‖u‖ ≤ ‖A u‖` for every `u` in the domain orthogonal to the eigenbasis vectors with
-eigenvalue zero. When there is a nonzero eigenvalue, `c` can be taken to be the least absolute value
-of one. -/
-theorem HasCompactResolvent.exists_pos_mul_norm_le_norm_apply (h : A.HasCompactResolvent)
-    (hA : A.IsFormalAdjoint A) (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) :
-    ∃ c > 0, ∀ u : A.domain, (∀ k, lam k = 0 → ⟪b k, (u : E)⟫_𝕜 = 0) →
-      c * ‖(u : E)‖ ≤ ‖A u‖ := by
-  obtain ⟨c, hc, hgap⟩ := h.exists_pos_forall_norm_lt_imp_eq_zero b.orthonormal hb
-  exact ⟨c, hc, fun u hu ↦ hA.mul_norm_le_norm_apply_of_hilbertBasis b hb u fun k hk ↦
-    hu k (ofReal_eq_zero.1 (hgap k (by rwa [norm_ofReal])))⟩
 
 /-- **Spectral truncation of a nonnegative operator.** Let `A` be symmetric with a Hilbert basis `b`
 of eigenvectors, `A (b k) = λ k • b k` with `λ k ≥ 0`. For every `R` and every `u` in the domain,

@@ -93,19 +93,16 @@ theorem cfc_cpow_greenOperator_eq_integral_Ioi_add_circleIntegral_resolvent {z :
     rw [_root_.neg_smul, sub_neg_eq_add, Complex.coe_smul]
   have hray : ∫ t in Ioi r, (t : ℂ) ^ (-z) • (G * Ring.inverse (1 + t • G)) =
       ∫ t in Ioi r, (t : ℂ) ^ (-z) • -A.resolvent (-(t : ℂ)) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : r < t) ↦ ?_
-    have hu : IsUnit (1 - (-(t : ℂ)) • G) :=
-      (mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).1
-        (neg_ofReal_mem_continuousResolventSet hA h hpos hker (hr.trans ht.le))
-    rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker hu, neg_neg, hneg]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker, neg_neg, hneg]
   have hcirc : (∮ w in C(0, r), w ^ (-z) • (G * Ring.inverse (1 - w • G))) =
       -∮ w in C(0, r), w ^ (-z) • A.resolvent w := by
     rw [circleIntegral.integral_congr hr
-      (g := fun w ↦ (-1 : ℂ) • (w ^ (-z) • A.resolvent w)) fun w hw ↦ ?_]
+      (g := fun w ↦ (-1 : ℂ) • (w ^ (-z) • A.resolvent w)) fun w _ ↦ ?_]
     · rw [circleIntegral.integral_smul, neg_one_smul]
     · dsimp only
-      rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker
-        (hunit (sphere_subset_closedBall hw)), _root_.smul_neg, neg_one_smul, neg_neg]
+      rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker, _root_.smul_neg,
+        neg_one_smul, neg_neg]
   rw [CFC.cfc_cpow_eq_integral_Ioi_sub_circleIntegral hG hz hz1 hr fun w hw ↦ hunit hw, hray,
     hcirc, _root_.smul_neg, sub_neg_eq_add]
 

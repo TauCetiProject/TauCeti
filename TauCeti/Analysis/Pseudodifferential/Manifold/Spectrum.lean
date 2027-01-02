@@ -67,14 +67,14 @@ defined by their action on the eigenvalues. The results that use formal self-adj
   (`TauCeti.IsClassicalElliptic.exists_toLp_eq_of_mem_ker_chartSobolevRealization`).
 * **The eigenbasis.** A self-adjoint operator with compact resolvent has a Hilbert basis of
   eigenvectors with real eigenvalues
-  (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`). For `n ≠ 0`
-  and a formally self-adjoint elliptic `P` these eigenvectors are smooth eigenfunctions of `P`
-  (`TauCeti.IsClassicalElliptic.exists_hilbertBasis_toLp_eq`). If the realization has compact
+  (`LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`).
+  For `n ≠ 0` and a formally self-adjoint elliptic `P` these eigenvectors are smooth eigenfunctions
+  of `P` (`TauCeti.IsClassicalElliptic.exists_hilbertBasis_toLp_eq`). If the realization has compact
   resolvent, then for any orthonormal family of smooth eigenfunctions the eigenvalues in a bounded
   set are finitely many (`TauCeti.northcott_norm_of_orthonormal_toLp`), since the compact resolvent
-  at a point `ζ` multiplies the eigenfunction for `λ` by `(ζ - λ)⁻¹` and sends an orthonormal
-  family to a relatively compact set. So, for `n ≠ 0` and a formally self-adjoint elliptic `P`,
-  each eigenvalue has finite multiplicity, and the eigenvalues of `P` form a discrete subset of `ℂ`
+  at a point `ζ` multiplies the eigenfunction for `λ` by `(ζ - λ)⁻¹` and sends an orthonormal family
+  to a relatively compact set. So, for `n ≠ 0` and a formally self-adjoint elliptic `P`, each
+  eigenvalue has finite multiplicity, and the eigenvalues of `P` form a discrete subset of `ℂ`
   (`TauCeti.IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`).
 
 ## Main results
@@ -383,7 +383,9 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
   obtain ⟨N, c, hc, ψ, hψ, hA, hK⟩ := hPe.exists_chartSobolevRealization hμ hm hPP
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   -- Its eigenbasis consists of smooth eigenfunctions.
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
+  obtain ⟨κ, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   choose hbk hbP using hb
   choose u hPu hu using fun k ↦
     hPe.exists_toLp_eq_of_chartSobolevRealization_eq_smul hμ hc ψ hψ hm (f := ⟨b k, hbk k⟩)

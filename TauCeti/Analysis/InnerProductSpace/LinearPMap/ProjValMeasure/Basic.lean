@@ -216,7 +216,7 @@ theorem _root_.IsSelfAdjoint.inner_resolvent_apply_eq_integral (hA : IsSelfAdjoi
   rw [hA.spectralPVM_diag, integral_map (by fun_prop) hmeas.aestronglyMeasurable,
     hA.resolvent_eq_cfc_cayley hz, ← ContinuousLinearMap.integral_diagMeasure_eq_inner_cfc _ _
       (fun w => (1 - w) / (z - I - (z + I) * w))
-      (continuousOn_one_sub_div_sub_I_sub_add_I_mul hA.neg_I_mem_continuousResolventSet hz)]
+      (continuousOn_one_sub_div_sub_I_sub_add_I_mul hz)]
   -- Away from the null point `1`, the two symbols agree.
   have h1 : ∀ᵐ w : _root_.spectrum ℂ A.cayley ∂(A.cayley.diagMeasure ξ), (w : ℂ) ≠ 1 := by
     refine ae_iff.mpr ?_
@@ -346,19 +346,18 @@ theorem _root_.IsSelfAdjoint.intertwines_spectralPVM_proj (hA : IsSelfAdjoint A)
   simpa using hA.intertwines_spectralPVM_integral (BoundedBorelFunction.indicator B hB 1)
 
 /-- Every bounded Borel function of the spectral measure of a self-adjoint partial linear map
-commutes with its resolvent at every resolvent point. -/
+commutes with its resolvent at every scalar. -/
 theorem _root_.IsSelfAdjoint.commute_spectralPVM_integral_resolvent (hA : IsSelfAdjoint A)
-    (f : BoundedBorelFunction ℝ) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
+    (f : BoundedBorelFunction ℝ) (z : ℂ) :
     Commute ((A.spectralPVM hA).integral f) (A.resolvent z) :=
-  (intertwines_self_iff_commute_resolvent hz).mp (hA.intertwines_spectralPVM_integral f)
+  (hA.intertwines_spectralPVM_integral f).commute_resolvent z
 
 /-- The spectral projections of a self-adjoint partial linear map commute with its resolvent at
-every resolvent point. -/
+every scalar. -/
 theorem _root_.IsSelfAdjoint.commute_spectralPVM_proj_resolvent (hA : IsSelfAdjoint A)
-    (B : Set ℝ) (hB : MeasurableSet B) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
-    Commute ((A.spectralPVM hA).proj B hB) (A.resolvent z) := by
-  simpa using
-    hA.commute_spectralPVM_integral_resolvent (BoundedBorelFunction.indicator B hB 1) hz
+    (B : Set ℝ) (hB : MeasurableSet B) (z : ℂ) :
+    Commute ((A.spectralPVM hA).proj B hB) (A.resolvent z) :=
+  (hA.intertwines_spectralPVM_proj B hB).commute_resolvent z
 
 /-- **Spectral commutant.** A bounded operator `X` intertwines a self-adjoint partial linear map
 `A` with itself, preserving its domain and commuting with it there, exactly when `X` commutes
@@ -426,7 +425,8 @@ private theorem re_inner_eq_integral_and_norm_sq_eq_integral (hA : IsSelfAdjoint
   have him : ∫ w, (w : ℂ).im ∂A.cayley.diagMeasure v = (⟪v, A.cayley v⟫_ℂ).im := by
     simpa [hUint] using integral_im hint
   have hself : ⟪A.cayley v, A.cayley v⟫_ℂ = ⟪v, v⟫_ℂ := by
-    rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, hA.norm_cayley_apply v]
+    rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K,
+      hA.isFormalAdjoint.norm_cayley_apply v]
   constructor
   · rw [integral_const_mul, him, hAx, hx, inner_smul_left, inner_add_left,
       inner_sub_right, inner_sub_right, hself]
@@ -685,13 +685,14 @@ theorem _root_.IsSelfAdjoint.spectralPVM_toPMap_top {T : H →L[ℂ] H} (hT : Is
   symm
   refine ((isSelfAdjoint_toPMap_top hT).eq_spectralPVM_iff _).mpr fun z hz ξ => ?_
   have hzT : z ∈ _root_.resolventSet ℂ T :=
-    Set.notMem_compl_iff.mp fun h => hz.ne' (hT.im_eq_zero_of_mem_spectrum h)
+    spectrum.mem_resolventSet_iff.mpr <| spectrum.notMem_iff.mp fun h =>
+      hz.ne' (hT.im_eq_zero_of_mem_spectrum h)
   -- On the spectrum `w = re w`, so the symbol is `w ↦ (z - w)⁻¹`.
   have hsymb : (fun w : _root_.spectrum ℂ T => (z - ((w : ℂ).re : ℂ))⁻¹) =
       fun w : _root_.spectrum ℂ T => (z - (w : ℂ))⁻¹ := by
     funext w
     rw [← hT.mem_spectrum_eq_re w.property]
-  rw [ContinuousLinearMap.resolvent_toPMap_top T hzT, ProjValMeasure.map_diag,
+  rw [ContinuousLinearMap.resolvent_toPMap_top T, ProjValMeasure.map_diag,
     integral_map (by fun_prop) (by fun_prop), ContinuousLinearMap.spectralPVM_diag, hsymb,
     ContinuousLinearMap.integral_diagMeasure_eq_inner_cfc _ _ (fun w => (z - w)⁻¹)
       (continuousOn_inv_sub_of_mem_resolventSet hzT), cfc_inv_sub_eq_resolvent hzT]
@@ -823,7 +824,7 @@ theorem _root_.IsSelfAdjoint.norm_resolvent_restrict_range_spectralPVM_proj_le
       (hB.inter measurableSet_Ioo) = 0) :
     ‖(A.restrict (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem).resolvent
       (c : ℂ)‖ ≤ δ⁻¹ :=
-  (hA.isSelfAdjoint_restrict_range_spectralPVM_proj B hB).norm_resolvent_le_of_norm_le hδ
+  norm_resolvent_le_of_norm_le hδ
     (mul_norm_le_norm_smul_sub_restrict_range_spectralPVM_proj hA hB hgap)
 
 /-! ### The spectrum as the support of the spectral measure -/

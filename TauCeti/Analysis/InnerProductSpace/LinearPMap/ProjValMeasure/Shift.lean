@@ -45,7 +45,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_subScalar (hA : IsSelfAdjoint A) (γ : 
     hA.mem_continuousResolventSet_of_im_ne_zero (by simpa using hz.ne')
   have hmeas : Measurable fun s : ℝ ↦ (z - s)⁻¹ := by fun_prop
   have hshift : Measurable fun s : ℝ ↦ s - γ := measurable_id.sub_const γ
-  rw [TauCeti.LinearPMap.resolvent_subScalar hz', hA.inner_resolvent_apply_eq_integral hz',
+  rw [LinearPMap.resolvent_subScalar, hA.inner_resolvent_apply_eq_integral hz',
     ProjValMeasure.map_diag,
     integral_map hshift.aemeasurable hmeas.aestronglyMeasurable]
   refine integral_congr_ae (.of_forall fun s ↦ ?_)

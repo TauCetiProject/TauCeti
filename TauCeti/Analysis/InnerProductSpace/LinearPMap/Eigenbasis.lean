@@ -5,44 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
-# Orthonormal eigenbases of self-adjoint operators with compact resolvent
+# Orthonormal eigenbases of symmetric operators with compact resolvent
 
-A self-adjoint operator `D` with compact resolvent on a complex Hilbert space `H` has a complete
-orthonormal basis of eigenvectors, each in the domain of `D` and with a real eigenvalue. This is
-the basis in which the functional calculus of such operators, and in particular of the Dirac
-operator of a spectral triple, is written. Because the eigenvalues satisfy the Northcott property,
-the index type is countable and `H` is automatically separable
-(`IsSelfAdjoint.separableSpace_of_hasCompactResolvent`).
+A symmetric operator `D` with compact resolvent on a Hilbert space `H` over `ℝ` or `ℂ` has a
+complete orthonormal basis of eigenvectors, each in the domain of `D` and with a real eigenvalue.
+This is the basis in which the functional calculus of self-adjoint operators with compact resolvent,
+and in particular of the Dirac operator of a spectral triple, is written. A Hilbert space `H` that
+carries an operator with compact resolvent, symmetric or not, is separable
+(`LinearPMap.HasCompactResolvent.separableSpace`), so the index type is countable.
 
-The proof diagonalizes `D` on finite-dimensional pieces. The compact positive injective operator
-`K = (1 + D²)⁻¹` (`LinearPMap.invOneAddSq`) has mutually orthogonal eigenspaces with dense span.
-Those for nonzero eigenvalues are finite-dimensional, contained in the domain of `D` and invariant
-under `D`, and the eigenspace for `0` is trivial. On each of them `D` restricts to a symmetric
-operator on a finite-dimensional inner product space, so it has an orthonormal eigenbasis with
-real eigenvalues (`LinearMap.IsSymmetric.eigenvectorBasis`). Collecting these bases gives an
-orthonormal family with dense span, hence a Hilbert basis. An eigenspace of `K` for an eigenvalue
-`(1 + λ²)⁻¹` can contain eigenvectors of `D` for both `λ` and `-λ`, so the diagonalization of `D`
-inside it is needed: an eigenbasis of `K` alone need not consist of eigenvectors of `D`.
+The eigenbasis of `D` comes from a single resolvent. The spectrum of `D` is countable, so there is a
+real point `z` in the resolvent set, and the resolvent `R(z)` is a compact self-adjoint injective
+operator. So it has a Hilbert basis of eigenvectors with nonzero eigenvalues `ν`
+(`ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`), and `R(z) x = ν x` says
+exactly that `x` lies in the domain of `D` with `D x = (z - ν⁻¹) x`. This basis is indexed by a set
+of vectors. The set is countable because the space is separable, so the basis can also be indexed by
+a type in `Type`.
 
-The first step only uses that the pieces are finite-dimensional, mutually orthogonal, invariant
-and densely spanning, and is stated for any symmetric partial linear map over `ℝ` or `ℂ`.
-
-Over `ℝ` the points `±i` are not available. There, and more generally whenever the resolvent is
-compact at a real point `z` of the resolvent set, the resolvent `R(z)` itself is a compact
-self-adjoint injective operator, so it has a Hilbert basis of eigenvectors with nonzero
-eigenvalues `ν` (`ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`), and
-`R(z) x = ν x` says exactly that `x` lies in the domain of `A` with `A x = (z - ν⁻¹) x`. The
-assembly of the Hilbert basis from orthonormal bases of the pieces follows the bounded compact
-symmetric case, `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces`
-in `TauCeti.Analysis.InnerProductSpace.Spectrum`.
+A symmetric partial linear map over `ℝ` or `ℂ`, not assumed to have a resolvent, is diagonalized on
+finite-dimensional pieces instead: subspaces of its domain which it preserves and which are mutually
+orthogonal and span a dense subspace. On each of them it restricts to a symmetric operator on a
+finite-dimensional inner product space, so it has an orthonormal eigenbasis with real eigenvalues
+(`LinearMap.IsSymmetric.eigenvectorBasis`). Collecting these bases gives an orthonormal family with
+dense span, hence a Hilbert basis. This assembly follows the bounded compact symmetric case,
+`ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces` in
+`TauCeti.Analysis.InnerProductSpace.Spectrum`.
 
 ## Main results
 
@@ -50,15 +47,11 @@ in `TauCeti.Analysis.InnerProductSpace.Spectrum`.
   symmetric partial linear map which preserves each member of a densely spanning orthogonal family
   of finite-dimensional subspaces of its domain has a Hilbert basis of eigenvectors with real
   eigenvalues.
-* `IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`: a self-adjoint
-  operator with compact resolvent has a Hilbert basis of eigenvectors with real eigenvalues.
-* `IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOperator_resolvent`: the
-  same over `ℝ` or `ℂ`, for a self-adjoint operator whose resolvent is compact at a real point of
-  its resolvent set; over `ℝ` this is every self-adjoint operator with compact resolvent.
-* `IsSelfAdjoint.separableSpace_of_hasCompactResolvent`: a complex Hilbert space admitting a
-  self-adjoint operator with compact resolvent is separable.
-* `LinearPMap.HasCompactResolvent.countable_of_eigenbasis`: countability of the eigenbasis index
-  type.
+* `LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`: a
+  symmetric operator with compact resolvent on a Hilbert space over `ℝ` or `ℂ` has a Hilbert basis
+  of eigenvectors with real eigenvalues, indexed by a type in `Type`.
+* `LinearPMap.IsFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent`:
+  the same, with a basis indexed by a set of vectors.
 
 ## References
 
@@ -120,110 +113,53 @@ theorem IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_orthogonalFa
   rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
   exact hev
 
-end LinearPMap
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- Any index type of an orthonormal eigenbasis of an operator with compact resolvent is
-countable. -/
-theorem LinearPMap.HasCompactResolvent.countable_of_eigenbasis
-    {A : H →ₗ.[ℂ] H} (h : A.HasCompactResolvent) {ι : Type*} (b : HilbertBasis ι ℂ H)
-    {lam : ι → ℝ} (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k) :
-    Countable ι := by
-  have hN : Northcott fun k ↦ |lam k| := by
-    simpa only [Complex.norm_real, Real.norm_eq_abs] using
-      h.northcott_norm_of_orthonormal b.orthonormal hb
-  have huniv : (Set.univ : Set ι) = ⋃ n : ℕ, {k | |lam k| ≤ (n : ℝ)} := by
-    ext k; simp [exists_nat_ge]
-  rw [← Set.countable_univ_iff, huniv]
-  exact Set.countable_iUnion fun n ↦ (hN.finite_le (n : ℝ)).countable
-
-variable [CompleteSpace H]
-
-open LinearPMap in
-/-- **Orthonormal eigenbasis of a self-adjoint operator with compact resolvent.** A self-adjoint
-operator `A` with compact resolvent on a complex Hilbert space has a Hilbert basis consisting of
-vectors in its domain which are eigenvectors of `A` with real eigenvalues. -/
-theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent
-    {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
-    ∃ (κ : Type) (b : HilbertBasis κ ℂ H) (lam : κ → ℝ),
-      ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k := by
-  have hp := hA.I_mem_continuousResolventSet
-  have hm := hA.neg_I_mem_continuousResolventSet
-  have hK := hA.isPositive_invOneAddSq.isSymmetric
-  have h0 := eigenspace_invOneAddSq_zero_eq_bot hp hm
-  have : ∀ μ, FiniteDimensional ℂ (eigenspace (A.invOneAddSq : End ℂ H) μ) := fun μ ↦ by
-    rcases eq_or_ne μ 0 with rfl | hμ
-    · rw [h0]
-      infer_instance
-    · exact h.finiteDimensional_eigenspace_invOneAddSq hp hμ
-  refine hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_orthogonalFamily _
-    hK.orthogonalFamily_eigenspaces (fun μ ↦ ?_)
-    (fun _ ↦ isInvariant_iff.2 fun x hx ↦ apply_mem_eigenspace_invOneAddSq hp hm x hx)
-    (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot
-      (h.isCompactOperator_invOneAddSq hp) hK)
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · exact h0.le.trans bot_le
-  · simpa using eigenspace_invOneAddSq_le_domainPow hp hm hμ 1
-
-/-- A complex Hilbert space carrying a self-adjoint operator with compact resolvent is
-automatically separable: the eigenbasis index type is a countable union of finite sublevel sets
-of `|λᵢ|`. -/
-theorem IsSelfAdjoint.separableSpace_of_hasCompactResolvent
-    {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
-    TopologicalSpace.SeparableSpace H := by
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
-  have : Countable κ := h.countable_of_eigenbasis b hb
-  exact b.separableSpace_iff_countable.2 ‹_›
-
-section RealResolvent
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-
-open LinearPMap in
-/-- **Orthonormal eigenbasis from a compact resolvent at a real point.** If the resolvent of a
-self-adjoint operator `A` is compact at a real point `z` of its resolvent set, then the Hilbert
-space has a Hilbert basis consisting of vectors in the domain of `A` which are eigenvectors of `A`
-with real eigenvalues. The basis is indexed by a set of vectors, as in `exists_hilbertBasis`.
-
-Over `ℝ` every point is real, so this applies to every self-adjoint operator with compact
-resolvent on a real Hilbert space, through
-`LinearPMap.HasCompactResolvent.isCompactOperator_resolvent`. -/
-theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOperator_resolvent
-    {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) {z : 𝕜} (hz : z ∈ A.continuousResolventSet)
-    (him : RCLike.im z = 0) (hc : IsCompactOperator (A.resolvent z)) :
+/-- **Orthonormal eigenbasis from a compact resolvent over `ℝ` or `ℂ`.** A Hilbert space
+over `ℝ` or `ℂ` carrying a symmetric partial linear map `A` with compact resolvent has a Hilbert
+basis consisting of vectors in the domain of `A` which are eigenvectors of `A` with real
+eigenvalues. The basis is indexed by a set of vectors, as in `exists_hilbertBasis`. -/
+theorem IsFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent
+    {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A) (h : A.HasCompactResolvent) :
     ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (lam : s → ℝ), ⇑b = ((↑) : s → E) ∧
       ∀ x, ∃ hx : b x ∈ A.domain, A ⟨b x, hx⟩ = (lam x : 𝕜) • b x := by
+  -- The spectrum is countable, so there is a real resolvent point `z`.
+  obtain ⟨z, hz, him⟩ : ∃ z ∈ A.continuousResolventSet, RCLike.im z = 0 := by
+    obtain ⟨t, -, ht⟩ := h.exists_mem_Ioo_ofReal_mem_continuousResolventSet one_pos
+    exact ⟨t, ht, RCLike.ofReal_im t⟩
   -- The resolvent `R(z)` is symmetric, since `z` is real, and injective.
   have hs : (A.resolvent z : E →ₗ[𝕜] E).IsSymmetric :=
-    ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.1 (hA.isSelfAdjoint_resolvent hz him)
-  have hker : LinearMap.ker (A.resolvent z : E →ₗ[𝕜] E) = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun y hy ↦ ?_
-    have h := smul_sub_apply_resolvent hz y
-    have hw : (⟨A.resolvent z y, resolvent_mem_domain hz y⟩ : A.domain) = 0 := Subtype.ext hy
-    rw [hw] at h
-    -- Expose the continuous linear map application so `simp` can use the kernel equation.
-    change A.resolvent z y = 0 at hy
-    simpa [hy] using h.symm
+    ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.1 (hA.isSelfAdjoint_resolvent him)
+  have hker : LinearMap.ker (A.resolvent z : E →ₗ[𝕜] E) = ⊥ :=
+    LinearMap.ker_eq_bot.2 (by
+      rw [ContinuousLinearMap.coe_coe]
+      exact resolvent_injective hz)
   obtain ⟨s, b, nu, hb, hnu, hev⟩ :=
-    ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero hc hs hker
+    ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero
+      (h.isCompactOperator_resolvent z) hs hker
   refine ⟨s, b, fun x ↦ RCLike.re (z - (nu x)⁻¹), hb, fun x ↦ ?_⟩
-  -- An eigenvector `R(z) x = ν x` is `x = ν⁻¹ R(z) x`, in the domain of `A`, and
-  -- `A x = ν⁻¹ (z R(z) x - x) = (z - ν⁻¹) x`; the eigenvalue `ν` is real as `R(z)` is symmetric.
-  have hRx : A.resolvent z x = nu x • (x : E) := (hev x).apply_eq_smul
+  -- The eigenvalue `ν` is real, as `R(z)` is symmetric.
   have hreal : ((RCLike.re (z - (nu x)⁻¹) : ℝ) : 𝕜) = z - (nu x)⁻¹ := by
     refine RCLike.conj_eq_iff_re.1 ?_
     rw [_root_.map_sub, map_inv₀,
       hs.conj_eigenvalue_eq_self (Module.End.hasEigenvalue_of_hasEigenvector (hev x)),
       RCLike.conj_eq_iff_im.2 him]
-  set w : A.domain := (nu x)⁻¹ • ⟨A.resolvent z x, resolvent_mem_domain hz x⟩ with hw
-  have hwx : (w : E) = b x := by
-    rw [hw, Submodule.coe_smul, Submodule.coe_mk, hRx, inv_smul_smul₀ (hnu x), hb]
-  refine ⟨hwx ▸ w.property, ?_⟩
-  have htransport : (⟨b x, hwx ▸ w.property⟩ : A.domain) = w := Subtype.ext hwx.symm
-  have hAw : A w = (nu x)⁻¹ • (z • A.resolvent z x - (x : E)) := by
-    rw [hw, LinearPMap.map_smul, apply_resolvent hz]
-  rw [htransport, hAw, hRx, hreal, hb]
-  simp only [smul_sub, smul_comm _ z, inv_smul_smul₀ (hnu x), sub_smul]
+  rw [congrFun hb x, hreal]
+  exact exists_apply_eq_smul_of_resolvent_apply_eq_smul (hnu x) (hev x).apply_eq_smul
 
-end RealResolvent
+/-- **Orthonormal eigenbasis of a symmetric operator with compact resolvent.** A symmetric partial
+linear map `A` with compact resolvent on a Hilbert space over `ℝ` or `ℂ` has a Hilbert basis
+consisting of vectors in its domain which are eigenvectors of `A` with real eigenvalues. The index
+type of the basis lies in `Type`, whatever the universe of the space. -/
+theorem IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent
+    {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A) (h : A.HasCompactResolvent) :
+    ∃ (κ : Type) (b : HilbertBasis κ 𝕜 E) (lam : κ → ℝ),
+      ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k := by
+  obtain ⟨s, b, lam, -, hb⟩ :=
+    hA.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent h
+  -- The space is separable, so `s` is countable and is in bijection with a type in `Type`.
+  have := h.separableSpace
+  have : Countable s := b.orthonormal.countable_of_separableSpace
+  let e := equivShrink.{0} s
+  refine ⟨Shrink.{0} s, b.reindex e, lam ∘ e.symm, fun k ↦ ?_⟩
+  simpa using hb (e.symm k)
+
+end LinearPMap

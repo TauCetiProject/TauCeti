@@ -301,7 +301,8 @@ theorem posCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) 
   -- `A^{-s} (λ ^ s u) = λ ^ s λ ^ (-s) u = u`, and `λ > 0` unless `u = 0`.
   obtain hu0 | hu0 := eq_or_ne (u : H) 0
   · simp [hu0]
-  have hlam := pos_of_apply_eq_smul hpos hker hu0 hu
+  have hlam := pos_of_apply_eq_smul (lam := lam) hpos hker hu0
+    (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hu)
   have hlam' : (lam : ℂ) ^ s ≠ 0 :=
     (Complex.cpow_ne_zero_iff_of_exponent_ne_zero (by rintro rfl; simp at hs)).2
       (Complex.ofReal_ne_zero.2 hlam.ne')

@@ -87,7 +87,8 @@ theorem DimensionCondition.modulus_resolvent_mem_finiteSubmodule_schattenOperato
 private theorem coe_singularValue_resolvent_le_one (S : SpectralTriple A H) (j : ℕ) :
     ((S.operator.resolvent Complex.I).singularValue j : ℝ) ≤ 1 := by
   have h : ‖S.operator.resolvent Complex.I‖ ≤ 1 := by
-    simpa using S.isSelfAdjoint_operator.norm_resolvent_le (z := Complex.I) (by simp)
+    simpa using
+      S.isSelfAdjoint_operator.isFormalAdjoint.norm_resolvent_le (z := Complex.I) (by simp)
   exact (NNReal.coe_le_coe.mpr
     ((S.operator.resolvent Complex.I).singularValue_le_nnnorm j)).trans h
 

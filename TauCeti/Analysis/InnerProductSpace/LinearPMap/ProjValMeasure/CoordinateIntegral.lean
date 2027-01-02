@@ -88,7 +88,7 @@ theorem integral_sq_diag_integral_resolventSymbol_le {z : ℂ} (hz : z.im ≠ 0)
   have hR : ‖P.integral (BoundedBorelFunction.resolventSymbol z hz)‖ ≤ |z.im|⁻¹ := by
     rw [← P.resolvent_spectralIntegral_ofReal hz]
     exact (P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ ↦ s)
-      measurable_id).norm_resolvent_le hz
+      measurable_id).isFormalAdjoint.norm_resolvent_le hz
   have hsq := P.norm_sq_spectralIntegral_apply continuous_ofReal.measurable ⟨_, h.mem_domain x⟩
   simp only [norm_real, Real.norm_eq_abs, sq_abs] at hsq
   rw [← hsq, h.apply_eq_smul_sub, ← mul_pow]

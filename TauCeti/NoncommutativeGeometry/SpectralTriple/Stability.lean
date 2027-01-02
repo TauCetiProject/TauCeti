@@ -44,14 +44,15 @@ theorem DimensionCondition.of_mapsTo_domain (h : S.DimensionCondition p)
   have hr : (u ∘L T.operator.resolvent Complex.I).range ≤
       (S.operator.resolvent Complex.I).range := by
     rintro _ ⟨x, rfl⟩
-    have hx := resolvent_mem_domain T.isSelfAdjoint_operator.I_mem_continuousResolventSet x
-    exact ⟨_, resolvent_smul_sub_apply S.isSelfAdjoint_operator.I_mem_continuousResolventSet
-      ⟨_, hu hx⟩⟩
+    have hx := T.operator.resolvent_mem_domain Complex.I x
+    refine ⟨Complex.I • u (T.operator.resolvent Complex.I x) - S.operator ⟨_, hu hx⟩, ?_⟩
+    rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      resolvent_smul_sub_apply S.isSelfAdjoint_operator.I_mem_continuousResolventSet ⟨_, hu hx⟩]
   obtain ⟨w, hw⟩ := range_le_range_iff_exists_eq_comp.mp hr
   have hfactor : T.operator.resolvent Complex.I = v ∘L S.operator.resolvent Complex.I ∘L w := by
     rw [← hw]
     ext x
-    exact (hv _).symm
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hv]
   obtain ⟨C, hC⟩ := (dimensionCondition_iff S p).mp h
   refine (dimensionCondition_iff T p).mpr ⟨‖v‖ * C * ‖w‖, fun j ↦ ?_⟩
   simp only [singularValue_modulus] at hC ⊢

@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -44,8 +43,12 @@ inverse of the first positive eigenvalue of `A`
 
 ## Main results
 
-* `IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker`: with compact
-  resolvent, `A` is bounded below on `D(A) ∩ (ker A)ᗮ`.
+* `LinearPMap.HasCompactResolvent.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker`: an
+  operator `A` with compact resolvent, symmetric or not, is bounded below on `D(A) ∩ (ker A)ᗮ`, on
+  a Hilbert space over `ℝ` or `ℂ`.
+* `LinearPMap.nonneg_of_apply_eq_smul`, `LinearPMap.pos_of_apply_eq_smul`: over `ℝ` or `ℂ`, the
+  real eigenvalues of an operator with nonnegative quadratic form are nonnegative, and positive when
+  its kernel is trivial.
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
@@ -57,8 +60,9 @@ inverse of the first positive eigenvalue of `A`
   positive `A`, the Green operator is a positive injective inverse of `A`.
 * `LinearPMap.eq_inverse_toPMap_top_greenOperator`: if `ker A = 0`, then `A` is the inverse of its
   Green operator `G`. So `z` is a resolvent point of `A` exactly when `1 - z G` is invertible
-  (`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`), and then
-  `(z - A)⁻¹ = -G (1 - z G)⁻¹` (`LinearPMap.resolvent_eq_neg_greenOperator_mul_ringInverse`).
+  (`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`), and the resolvent
+  is `-G (1 - z G)⁻¹` at every `z`, both sides being `0` when `z` is not a resolvent point
+  (`LinearPMap.resolvent_eq_neg_greenOperator_mul_ringInverse`).
 * `LinearPMap.Intertwines.comp_greenOperator`: if a bounded operator `X : H → K` intertwines
   self-adjoint operators with compact resolvent, `X A ⊆ B X`, then `X G_A = G_B X`, even with
   nontrivial kernels. The case `B = A` gives `LinearPMap.commute_greenOperator`.
@@ -95,23 +99,46 @@ open scoped InnerProductSpace
 
 namespace LinearPMap
 
+section RCLike
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  {A : E →ₗ.[𝕜] E}
+
+/-- **Spectral gap on the kernel complement.** An operator `A` with compact resolvent on a Hilbert
+space over `ℝ` or `ℂ` is bounded below on `D(A) ∩ (ker A)ᗮ`: there is `c > 0` with
+`c ‖u‖ ≤ ‖A u‖` there. No symmetry is assumed. -/
+theorem HasCompactResolvent.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker
+    [CompleteSpace E] (h : A.HasCompactResolvent) :
+    ∃ c > 0, ∀ u : A.domain, (u : E) ∈ A.kerᗮ → c * ‖(u : E)‖ ≤ ‖A u‖ := by
+  obtain ⟨c, hc, hbound⟩ := exists_norm_le_mul_norm_of_isClosed_range
+    (isClosed_of_mem_continuousResolventSet h.nonempty_continuousResolventSet.some_mem)
+    h.isClosed_range
+  exact ⟨c⁻¹, inv_pos.2 hc, fun u hu ↦ (inv_mul_le_iff₀ hc).2 (hbound u hu)⟩
+
+/-- The eigenvalues of an operator with nonnegative quadratic form are nonnegative: if
+`0 ≤ re ⟪A u, u⟫` on the domain, then `A u = λ u` with `u ≠ 0` forces `0 ≤ λ`. -/
+theorem nonneg_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    {u : A.domain} (hu0 : (u : E) ≠ 0) {lam : ℝ} (hu : A u = (lam : 𝕜) • (u : E)) : 0 ≤ lam := by
+  have hre : RCLike.re ⟪A u, (u : E)⟫_𝕜 = lam * ‖(u : E)‖ ^ 2 := by
+    rw [hu, inner_smul_left, RCLike.conj_ofReal, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+  exact nonneg_of_mul_nonneg_left (hre ▸ hpos u) (by positivity)
+
+/-- The eigenvalues of a strictly positive operator are positive: if `0 ≤ re ⟪A u, u⟫` on the
+domain and `ker A = 0`, then `A u = λ u` with `u ≠ 0` forces `0 < λ`. -/
+theorem pos_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    (hker : A.ker = ⊥) {u : A.domain} (hu0 : (u : E) ≠ 0) {lam : ℝ}
+    (hu : A u = (lam : 𝕜) • (u : E)) : 0 < lam := by
+  refine (nonneg_of_apply_eq_smul hpos hu0 hu).lt_of_ne fun hlam ↦ hu0 ?_
+  have hmem : (u : E) ∈ A.ker := coe_mem_ker_iff.2 (by
+    rw [hu, ← hlam, RCLike.ofReal_zero, zero_smul])
+  rwa [hker, Submodule.mem_bot] at hmem
+
+end RCLike
+
 section Complex
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {A : H →ₗ.[ℂ] H}
-
-/-- **Spectral gap on the kernel complement.** A self-adjoint operator with compact resolvent is
-bounded below on `D(A) ∩ (ker A)ᗮ`: there is `c > 0` with `c ‖u‖ ≤ ‖A u‖` there. When `A` has a
-nonzero eigenvalue, `c` can be taken to be the least absolute value of one. -/
-theorem _root_.IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker
-    (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
-    ∃ c > 0, ∀ u : A.domain, (u : H) ∈ A.kerᗮ → c * ‖(u : H)‖ ≤ ‖A u‖ := by
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
-  obtain ⟨c, hc, hgap⟩ := h.exists_pos_mul_norm_le_norm_apply b hA.isFormalAdjoint hb
-  refine ⟨c, hc, fun u hu ↦ hgap u fun k hk ↦ ?_⟩
-  obtain ⟨hk', hbk⟩ := hb k
-  refine Submodule.inner_right_of_mem_orthogonal (mem_ker_iff.2 ⟨⟨b k, hk'⟩, rfl, ?_⟩) hu
-  rw [hbk, hk, Complex.ofReal_zero, zero_smul]
 
 /-! ### The Green operator -/
 
@@ -187,7 +214,7 @@ orthogonal projection onto `ker A` (`LinearPMap.apply_greenOperator`,
 def greenOperator (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
     H →L[ℂ] H :=
   (greenLinearMap A hA h).mkContinuousOfExistsBound <| by
-    obtain ⟨c, hc, hbound⟩ := hA.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker h
+    obtain ⟨c, hc, hbound⟩ := h.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker
     exact ⟨c⁻¹, norm_greenLinearMap_le hA h hc hbound⟩
 
 variable (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent)
@@ -244,7 +271,7 @@ theorem greenOperator_eq_comp_resolvent [A.ker.HasOrthogonalProjection] {z : ℂ
       (z • A.greenOperator hA h - (1 - A.ker.starProjection)) ∘L A.resolvent z := by
   ext f
   -- Write `f = z u - A u` with `u = (z - A)⁻¹ f` and apply `G A = 1 - Π`.
-  set u : A.domain := ⟨A.resolvent z f, resolvent_mem_domain hz f⟩
+  set u : A.domain := ⟨A.resolvent z f, A.resolvent_mem_domain z f⟩
   have hf : f = z • (u : H) - A u := (smul_sub_apply_resolvent hz f).symm
   conv_lhs => rw [hf]
   simp [u]
@@ -324,7 +351,7 @@ theorem isCompactOperator_greenOperator : IsCompactOperator (A.greenOperator hA 
   have := h.hasOrthogonalProjection_ker
   have hi := hA.I_mem_continuousResolventSet
   rw [A.greenOperator_eq_comp_resolvent hA h hi, ContinuousLinearMap.coe_comp]
-  exact (h.isCompactOperator_resolvent hi).clm_comp _
+  exact (h.isCompactOperator_resolvent Complex.I).clm_comp _
 
 /-- **Norm bound.** If `c ‖u‖ ≤ ‖A u‖` on `D(A) ∩ (ker A)ᗮ` with `c > 0`, for instance for `c` the
 least absolute value of a nonzero eigenvalue, then `‖G‖ ≤ c⁻¹`. -/
@@ -410,40 +437,16 @@ theorem mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator (hker :
   rw [← ContinuousLinearMap.mem_continuousResolventSet_inverse_toPMap_top_iff _
     (greenOperator_injective hA h hker), ← eq_inverse_toPMap_top_greenOperator hA h hker]
 
-/-- **The resolvent through the Green operator.** If `ker A = 0` and `1 - z G` is invertible for
-the Green operator `G`, then the resolvent of `A` at `z` is `(z - A)⁻¹ = -G (1 - z G)⁻¹`; such a
-`z` is a resolvent point by
-`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`. -/
-theorem resolvent_eq_neg_greenOperator_mul_ringInverse (hker : A.ker = ⊥) {z : ℂ}
-    (hz : IsUnit (1 - z • A.greenOperator hA h)) :
+/-- **The resolvent through the Green operator.** If `ker A = 0`, then for every `z` the resolvent
+of `A` at `z` is `-G (1 - z G)⁻¹`, where `G` is the Green operator and the inverse is taken in the
+sense of `Ring.inverse`. If `1 - z G` is not invertible, then `z` is not a resolvent point
+(`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`) and both sides are
+`0`. -/
+theorem resolvent_eq_neg_greenOperator_mul_ringInverse (hker : A.ker = ⊥) (z : ℂ) :
     A.resolvent z = -(A.greenOperator hA h * Ring.inverse (1 - z • A.greenOperator hA h)) := by
   have := ContinuousLinearMap.resolvent_inverse_toPMap_top _
-    (greenOperator_injective hA h hker) hz
-  rw [← eq_inverse_toPMap_top_greenOperator hA h hker] at this
-  rw [this]
-  conv_rhs => rw [← hz.unit_spec, Ring.inverse_unit]
-
-omit [CompleteSpace H] in
-/-- The eigenvalues of an operator with nonnegative quadratic form are nonnegative: if
-`0 ≤ re ⟪A u, u⟫` on the domain, then `A u = λ u` with `u ≠ 0` forces `0 ≤ λ`. -/
-theorem nonneg_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
-    {u : A.domain} (hu0 : (u : H) ≠ 0) {lam : ℝ} (hu : A u = (lam : ℂ) • (u : H)) : 0 ≤ lam := by
-  have hnorm : 0 < ‖(u : H)‖ ^ 2 := by positivity
-  have hre : RCLike.re ⟪A u, (u : H)⟫_ℂ = lam * ‖(u : H)‖ ^ 2 := by
-    rw [hu, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K]
-    exact Complex.re_ofReal_mul lam _ |>.trans (by norm_cast)
-  exact nonneg_of_mul_nonneg_left (hre ▸ hpos u) hnorm
-
-omit [CompleteSpace H] in
-/-- The eigenvalues of a strictly positive operator are positive: if `0 ≤ re ⟪A u, u⟫` on the
-domain and `ker A = 0`, then `A u = λ u` with `u ≠ 0` forces `0 < λ`. -/
-theorem pos_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
-    (hker : A.ker = ⊥) {u : A.domain} (hu0 : (u : H) ≠ 0) {lam : ℝ}
-    (hu : A u = (lam : ℂ) • (u : H)) : 0 < lam := by
-  refine lt_of_le_of_ne (nonneg_of_apply_eq_smul hpos hu0 hu) fun hlam ↦ hu0 ?_
-  have hmem : (u : H) ∈ A.ker := coe_mem_ker_iff.2 (by rw [hu, ← hlam, Complex.ofReal_zero,
-    zero_smul])
-  rwa [hker, Submodule.mem_bot] at hmem
+    (greenOperator_injective hA h hker) z
+  rwa [← eq_inverse_toPMap_top_greenOperator hA h hker] at this
 
 /-- **Green operators along an intertwining map.** Let `T` be a self-adjoint operator on a Hilbert
 space `E` over `𝕜`, and `J : E → H` a continuous additive map sending the domain of `T` into that of

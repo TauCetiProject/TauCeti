@@ -19,7 +19,8 @@ every common resolvent point `z` of `A` and `B` satisfies the bounded commutator
 
 (`LinearPMap.SylvesterEquation.resolvent_comp_sub_comp_resolvent`). When `A = B`, this takes the
 algebraic form `A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z`
-(`LinearPMap.SylvesterEquation.resolvent_mul_sub_mul_resolvent`).
+(`LinearPMap.SylvesterEquation.resolvent_mul_sub_mul_resolvent`) and holds at every scalar `z`,
+since the resolvent vanishes off the resolvent set.
 -/
 
 public section
@@ -40,7 +41,7 @@ theorem SylvesterEquation.resolvent_comp_sub_comp_resolvent
     A.resolvent z ∘L X - X ∘L B.resolvent z = A.resolvent z ∘L C ∘L B.resolvent z := by
   ext y
   simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply]
-  have hmem : B.resolvent z y ∈ B.domain := resolvent_mem_domain hzB y
+  have hmem : B.resolvent z y ∈ B.domain := B.resolvent_mem_domain z y
   have hXmem : X (B.resolvent z y) ∈ A.domain := hXC.mapsTo_domain ⟨B.resolvent z y, hmem⟩
   have hstep : z • X (B.resolvent z y) - A ⟨X (B.resolvent z y), hXmem⟩ =
       X y - C (B.resolvent z y) := by
@@ -55,12 +56,15 @@ theorem SylvesterEquation.resolvent_comp_sub_comp_resolvent
   exact sub_eq_iff_eq_add'.2 (eq_add_of_sub_eq happ.symm)
 
 /-- **Endomorphism form of the Sylvester resolvent identity.** If `A X - X A = C` on the domain
-of `A` and `z ∈ A.continuousResolventSet`, then
-`A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z`. -/
+of `A`, then `A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z` for every
+scalar `z`; off the resolvent set of `A` both sides are `0`. -/
 theorem SylvesterEquation.resolvent_mul_sub_mul_resolvent
     {A : E →ₗ.[𝕜] E} {X C : E →L[𝕜] E}
-    (hXC : SylvesterEquation A A X C) {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
-    A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z :=
-  hXC.resolvent_comp_sub_comp_resolvent hz hz
+    (hXC : SylvesterEquation A A X C) (z : 𝕜) :
+    A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · simpa only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc] using
+      hXC.resolvent_comp_sub_comp_resolvent hz hz
+  · simp [hz]
 
 end LinearPMap
