@@ -22,6 +22,8 @@ predictable and its paths have left limits, and let `S` be a foretellable time a
 `X` is integrable. Then the jump of `C` is the conditional expectation of the jump of `X` given the
 strict past:
 `ΔC_S 1_{S < ∞} = E[ΔX_S 1_{S < ∞} | 𝓕_{S−}]`.
+Without this integrability, there are events `G n` of `𝓕_{S−}` which exhaust `{S < ∞}`, on which the
+jump of `X` is integrable and `1_{G n} ΔC_S = E[1_{G n} ΔX_S | 𝓕_{S−}]`.
 
 The measure is finite and the values are in a Banach space. No condition is imposed on the
 filtration, and the time index may have gaps or a last element. The statements are made for
@@ -41,6 +43,8 @@ order topology, through `MeasureTheory.IsPredictableTime.isForetellable`.
 * `ProbabilityTheory.IsLocalMartingale.indicator_jumpAt_ae_eq_condExp`,
   `ProbabilityTheory.IsLocalMartingale.jumpAt_ae_eq_condExp`: the jumps of the predictable part `C`
   of a decomposition `X = (X - C) + C`.
+* `ProbabilityTheory.IsLocalMartingale.exists_indicator_jumpAt_ae_eq_condExp`: events of the strict
+  past on which the jump of `X` is integrable exhaust `{S < ∞}`.
 
 ## References
 
@@ -62,6 +66,9 @@ declarations `IsLocalMartingale.setIntegral_jumpAt_eq_zero`,
 `IsLocalMartingale.indicator_jumpAt_ae_eq_condExp` and
 `IsLocalMartingale.jumpAt_ae_eq_condExp`. They are restated for foretellable times on a general
 linearly ordered time index, and proved from the lemmas of this library.
+`IsLocalMartingale.exists_indicator_jumpAt_ae_eq_condExp` extends the declaration
+`IsCompensator.exists_indicator_jumpAt_ae_eq_condExp` of the same file to every decomposition
+`X = (X - C) + C`, without integrability of the variation.
 -/
 
 public section
@@ -110,6 +117,32 @@ private lemma integrable_indicator_jumpAt_and_condExp_ae_eq_zero {N : ι → Ω 
   exact (hN.integrable_indicator_stoppedValue hrc hS.isStoppingTime _).sub
     (hN.integrable_indicator_stoppedValue_leftLimProcess hprog (.of_forall hc) hS _)
 
+/-- For a local martingale `M` and a foretellable time `S`, there are events of `𝓕_{S−}` which
+exhaust `{S < ∞}`, on which the jump of `M` is integrable with zero conditional expectation. -/
+private lemma exists_integrable_indicator_jumpAt_and_condExp_ae_eq_zero
+    (hM : IsLocalMartingale M 𝓕 P) (hS : IsForetellable 𝓕 S P) :
+    ∃ G : ℕ → Set Ω, (∀ n, MeasurableSet[𝓕.leftMeasurableSpace S] (G n)) ∧
+      (∀ᵐ ω ∂P, S ω ≠ ⊤ → ∀ᶠ n in atTop, ω ∈ G n) ∧
+      ∀ n, Integrable ((G n).indicator (jumpAt M S)) P ∧
+        P[(G n).indicator (jumpAt M S) | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0 := by
+  obtain ⟨ρ, hρ, h⟩ := locally_iff_stopIndicator.1 (isLocalMartingale_iff.1 hM)
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
+  -- On `G n`, the jump of `M` is that of the `n`-th stopped martingale, at a time at most `u n`.
+  refine ⟨fun n ↦ {ω | ⊥ < ρ n ω ∧ S ω ≤ ρ n ω} ∩ {ω | S ω ≤ u n}, fun n ↦ ?_, ?_, fun n ↦ ?_⟩
+  · refine ((hρ.isStoppingTime n).measurableSet_leftMeasurableSpace_bot_lt_le S).inter ?_
+    simpa only [compl_ofPred, not_lt] using
+      (𝓕.measurableSet_leftMeasurableSpace_const_lt S (u n)).compl
+  · filter_upwards [hρ.tendsto_top] with ω hω hSω
+    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hSω
+    filter_upwards [hω.eventually (eventually_gt_nhds (WithTop.coe_lt_top s)),
+      hu.eventually_ge_atTop s] with n hρn hun
+    exact ⟨⟨bot_le.trans_lt hρn, hs ▸ hρn.le⟩, hs.symm.trans_le (WithTop.coe_le_coe.2 hun)⟩
+  · have he : ({ω | ⊥ < ρ n ω ∧ S ω ≤ ρ n ω} ∩ {ω | S ω ≤ u n}).indicator (jumpAt M S) =
+        {ω | S ω ≤ u n}.indicator (jumpAt (stopIndicator (ρ n) M) S) := by
+      rw [jumpAt_stopIndicator, indicator_indicator, inter_comm]
+    rw [he]
+    exact integrable_indicator_jumpAt_and_condExp_ae_eq_zero (h n).1 (h n).2 hS (u n)
+
 omit [CompleteSpace E] in
 /-- **A local martingale does not jump in mean at a foretellable time**: for a local martingale `M`,
 a foretellable time `S` and an event `B` of the strict past `𝓕_{S−}`,
@@ -125,17 +158,7 @@ theorem setIntegral_jumpAt_eq_zero (hM : IsLocalMartingale M 𝓕 P) (hS : IsFor
   swap
   · exact integral_of_not_completeSpace hE
   have hm := hS.isStoppingTime.leftMeasurableSpace_le_ambient
-  obtain ⟨ρ, hρ, h⟩ := locally_iff_stopIndicator.1 (isLocalMartingale_iff.1 hM)
-  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
-  -- On `G n`, the jump of `M` is that of the `n`-th stopped martingale, at a time at most `u n`.
-  let G (n : ℕ) : Set Ω := {ω | ⊥ < ρ n ω ∧ S ω ≤ ρ n ω} ∩ {ω | S ω ≤ u n}
-  have hG (n : ℕ) : Integrable ((G n).indicator (jumpAt M S)) P ∧
-      P[(G n).indicator (jumpAt M S) | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0 := by
-    have he : (G n).indicator (jumpAt M S) =
-        {ω | S ω ≤ u n}.indicator (jumpAt (stopIndicator (ρ n) M) S) := by
-      rw [jumpAt_stopIndicator, indicator_indicator, inter_comm]
-    rw [he]
-    exact integrable_indicator_jumpAt_and_condExp_ae_eq_zero (h n).1 (h n).2 hS (u n)
+  obtain ⟨G, -, hGS, hG⟩ := hM.exists_integrable_indicator_jumpAt_and_condExp_ae_eq_zero hS
   have hzero (n : ℕ) : ∫ ω in B, (G n).indicator (jumpAt M S) ω ∂P = 0 := by
     rw [← setIntegral_condExp hm (hG n).1 hB,
       integral_congr_ae (ae_restrict_of_ae (hG n).2), Pi.zero_def, integral_zero]
@@ -144,16 +167,14 @@ theorem setIntegral_jumpAt_eq_zero (hM : IsLocalMartingale M 𝓕 P) (hS : IsFor
     refine tendsto_integral_of_dominated_convergence (fun ω ↦ ‖jumpAt M S ω‖)
       (fun n ↦ (hG n).1.aestronglyMeasurable.restrict) hint.norm
       (fun n ↦ .of_forall fun ω ↦ norm_indicator_le_norm_self _ _) (ae_restrict_of_ae ?_)
-    filter_upwards [hρ.tendsto_top] with ω hω
+    filter_upwards [hGS] with ω hω
     by_cases hSω : S ω = ⊤
-    · simp [indicator_apply, jumpAt_of_eq_top hSω]
-    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hSω
+    · have h0 (n : ℕ) : (G n).indicator (jumpAt M S) ω = 0 :=
+        indicator_apply_eq_zero.2 fun _ ↦ jumpAt_of_eq_top hSω
+      simp only [h0, jumpAt_of_eq_top hSω, tendsto_const_nhds]
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hω.eventually (eventually_gt_nhds (WithTop.coe_lt_top s)),
-      hu.eventually_ge_atTop s] with n hρn hun
-    have hmem : ω ∈ G n :=
-      ⟨⟨bot_le.trans_lt hρn, hs ▸ hρn.le⟩, hs.symm.trans_le (WithTop.coe_le_coe.2 hun)⟩
-    rw [indicator_of_mem hmem]
+    filter_upwards [hω hSω] with n hn
+    rw [indicator_of_mem hn]
   simp only [hzero] at hlim
   exact tendsto_nhds_unique hlim tendsto_const_nhds
 
@@ -171,6 +192,22 @@ theorem condExp_jumpAt_ae_eq_zero (hM : IsLocalMartingale M 𝓕 P) (hS : IsFore
     aestronglyMeasurable_zero).symm
 
 /-! ### The jumps of the predictable part -/
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- The jump of a predictable process is integrable on the events of the strict past on which it is
+bounded. -/
+private lemma integrable_indicator_norm_jumpAt_le (hC : IsStronglyPredictable 𝓕 C)
+    (hClim : ∀ ω t, ∃ l, Tendsto (C · ω) (𝓝[<] t) (𝓝 l)) (hS : IsStoppingTime 𝓕 S) {G : Set Ω}
+    (hG : MeasurableSet[𝓕.leftMeasurableSpace S] G) (k : ℕ) :
+    Integrable (({ω | ‖jumpAt C S ω‖ ≤ k} ∩ G).indicator (jumpAt C S)) P := by
+  have hψ : StronglyMeasurable[𝓕.leftMeasurableSpace S] (jumpAt C S) :=
+    hC.stronglyMeasurable_jumpAt hClim S
+  have hKG := (hψ.norm.measurableSet_le (stronglyMeasurable_const (b := (k : ℝ)))).inter hG
+  refine .of_bound ((hψ.indicator hKG).mono
+    (hS.leftMeasurableSpace_le_ambient)).aestronglyMeasurable k (.of_forall fun ω ↦ ?_)
+  rw [norm_indicator_eq_indicator_norm]
+  exact indicator_le' (s := {ω | ‖jumpAt C S ω‖ ≤ k} ∩ G) (fun _ h ↦ h.1)
+    (fun _ _ ↦ k.cast_nonneg) ω
 
 /-- **Jumps of the predictable part.** Let `X - C` be a local martingale, where `C` is predictable
 and its paths have left limits, and let `S` be a foretellable time. On an event `G` of the strict
@@ -193,11 +230,8 @@ theorem indicator_jumpAt_ae_eq_condExp (hXC : IsLocalMartingale (X - C) 𝓕 P)
       {ω | ‖jumpAt C S ω‖ ≤ k}.indicator
         (P[G.indicator (jumpAt X S) | 𝓕.leftMeasurableSpace S]) := by
     have hKG := (hK k).inter hG
-    have hCint : Integrable (({ω | ‖jumpAt C S ω‖ ≤ k} ∩ G).indicator (jumpAt C S)) P := by
-      refine .of_bound ((hψ.indicator hKG).mono hm).aestronglyMeasurable k (.of_forall fun ω ↦ ?_)
-      rw [norm_indicator_eq_indicator_norm]
-      exact indicator_le' (s := {ω | ‖jumpAt C S ω‖ ≤ k} ∩ G) (fun _ h ↦ h.1)
-        (fun _ _ ↦ k.cast_nonneg) ω
+    have hCint : Integrable (({ω | ‖jumpAt C S ω‖ ≤ k} ∩ G).indicator (jumpAt C S)) P :=
+      integrable_indicator_norm_jumpAt_le hC hClim hS.isStoppingTime hG k
     have hXint : Integrable (({ω | ‖jumpAt C S ω‖ ≤ k} ∩ G).indicator (jumpAt X S)) P := by
       rw [← indicator_indicator]
       exact hXG.indicator (hm _ (hK k))
@@ -232,5 +266,42 @@ theorem jumpAt_ae_eq_condExp (hXC : IsLocalMartingale (X - C) 𝓕 P)
     jumpAt C S =ᵐ[P] P[jumpAt X S | 𝓕.leftMeasurableSpace S] := by
   simpa only [indicator_univ] using
     hXC.indicator_jumpAt_ae_eq_condExp hC hClim hS (G := univ) MeasurableSet.univ hX.integrableOn
+
+/-- **Jumps of the predictable part, without integrability.** Let `X - C` be a local martingale,
+where `C` is predictable and its paths have left limits, and let `S` be a foretellable time. There
+are events `G n` of the strict past `𝓕_{S−}`, which almost surely eventually contain every point of
+`{S < ∞}`, such that `1_{G n} ΔX_S` is integrable and
+`1_{G n} ΔC_S = E[1_{G n} ΔX_S | 𝓕_{S−}]`. -/
+theorem exists_indicator_jumpAt_ae_eq_condExp (hXC : IsLocalMartingale (X - C) 𝓕 P)
+    (hC : IsStronglyPredictable 𝓕 C) (hClim : ∀ ω t, ∃ l, Tendsto (C · ω) (𝓝[<] t) (𝓝 l))
+    (hS : IsForetellable 𝓕 S P) :
+    ∃ G : ℕ → Set Ω, (∀ n, MeasurableSet[𝓕.leftMeasurableSpace S] (G n)) ∧
+      (∀ᵐ ω ∂P, S ω ≠ ⊤ → ∀ᶠ n in atTop, ω ∈ G n) ∧
+      (∀ n, Integrable ((G n).indicator (jumpAt X S)) P) ∧
+      ∀ n, (G n).indicator (jumpAt C S) =ᵐ[P]
+        P[(G n).indicator (jumpAt X S) | 𝓕.leftMeasurableSpace S] := by
+  have hm := hS.isStoppingTime.leftMeasurableSpace_le_ambient
+  have hψ : StronglyMeasurable[𝓕.leftMeasurableSpace S] (jumpAt C S) :=
+    hC.stronglyMeasurable_jumpAt hClim S
+  obtain ⟨H, hH, hHS, h⟩ := hXC.exists_integrable_indicator_jumpAt_and_condExp_ae_eq_zero hS
+  -- Also bound the jump of `C`, so that the jump of `X = (X - C) + C` is integrable.
+  let G (n : ℕ) : Set Ω := {ω | ‖jumpAt C S ω‖ ≤ n} ∩ H n
+  have hG (n : ℕ) : MeasurableSet[𝓕.leftMeasurableSpace S] (G n) :=
+    (hψ.norm.measurableSet_le stronglyMeasurable_const).inter (hH n)
+  have hX (n : ℕ) : Integrable ((G n).indicator (jumpAt X S)) P := by
+    have hN : Integrable ((G n).indicator (jumpAt (X - C) S)) P := by
+      rw [← indicator_indicator]
+      exact (h n).1.indicator (hm _ (hψ.norm.measurableSet_le stronglyMeasurable_const))
+    have hψG : Integrable ((G n).indicator (jumpAt C S)) P :=
+      integrable_indicator_norm_jumpAt_le hC hClim hS.isStoppingTime (hH n) n
+    refine (hN.add hψG).congr ?_
+    filter_upwards [hXC.ae_jumpAt_sub (.of_forall hClim) S] with ω hω
+    by_cases hωG : ω ∈ G n <;> simp [hωG, hω]
+  refine ⟨G, hG, ?_, hX, fun n ↦ hXC.indicator_jumpAt_ae_eq_condExp hC hClim hS (hG n)
+    ((integrable_indicator_iff (hm _ (hG n))).1 (hX n))⟩
+  filter_upwards [hHS] with ω hω hSω
+  obtain ⟨k, hk⟩ := exists_nat_ge ‖jumpAt C S ω‖
+  filter_upwards [hω hSω, eventually_ge_atTop k] with n hn hkn
+  exact ⟨hk.trans (Nat.cast_le.2 hkn), hn⟩
 
 end ProbabilityTheory.IsLocalMartingale
