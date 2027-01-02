@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
-import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 
 /-!
 # The homology of the cochain complex of a DG right module
@@ -36,8 +34,6 @@ universe lift in the terms of `TauCeti.shiftedModuleComplex`.
 * `TauCeti.DGRightModuleCat.quasiIsoAt_toCochainMap_iff`: the cochain map of a morphism of DG right
   modules is a quasi-isomorphism in degree `k` exactly when the morphism is bijective on cohomology
   in degree `k`.
-* `TauCeti.DGRightModuleCat.quasiIso_toCochainMap_iff`: a morphism of DG right modules is a
-  quasi-isomorphism exactly when its cochain map is one.
 
 ## References
 
@@ -198,12 +194,5 @@ theorem quasiIsoAt_toCochainMap_iff (f : M ⟶ N) (k : ℤ) :
     ← (N.isDGRightModule.toCochainComplexHomologyEquiv k).bijective.of_comp_iff']
   exact iff_of_eq (congrArg _ (funext fun x ↦
     IsDGRightModule.toCochainComplexHomologyEquiv_homologyMap _ f k x))
-
-/-- **Quasi-isomorphisms of DG right modules are detected on the underlying cochain complexes.**
-Both sides say that every relative cycle of the morphism is a relative boundary. -/
-theorem quasiIso_toCochainMap_iff (f : M ⟶ N) : QuasiIso (toCochainMap f) ↔ IsQuasiIso f := by
-  rw [toCochainMap_eq_gradedCochainComplexHom]
-  exact (quasiIso_gradedCochainComplexHom_iff_forall_exists _ _ _).trans
-    (DGRightModuleHom.isQuasiIso_iff_forall_exists f).symm
 
 end TauCeti.DGRightModuleCat
