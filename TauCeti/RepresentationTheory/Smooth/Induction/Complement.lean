@@ -7,10 +7,12 @@ module
 
 public import Mathlib.GroupTheory.Complement
 public import TauCeti.RepresentationTheory.Smooth.Induction
+public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.RepresentationTheory.Coinduced.Supplement
 import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Smooth induction from a complement of a compact open subgroup
@@ -30,10 +32,18 @@ element `h` of `H` acts by conjugation on `P` and by `σ` on `V`,
 Here `Ind_H^G σ` is the smooth part of `σ.coind H.subtype`, the object of
 `TauCeti.SmoothRep.indFunctor`.
 
+If `G` is compact, then `H = 1` and `P = G` are complements. Composing with inversion on `G`, the
+smooth induction of the trivial representation of the trivial subgroup on a module `W` becomes the
+representation of `G` on the locally constant functions `G → W` by translation,
+`(g • φ) x = φ (g⁻¹ * x)`.
+
 ## Main definitions
 
 * `Representation.smoothVectorsCoindEquivLocallyConstant σ hP hHP`: the isomorphism
   `Ind_H^G σ ≃ LocallyConstant P V`, restriction to `P`.
+* `TauCeti.SmoothRep.indFunctorBotIsoLocallyConstantRep W`: for compact `G`, the isomorphism from
+  the smooth induction of the trivial representation of the trivial subgroup on `W` to the
+  translation representation on `LocallyConstant G W`.
 
 ## Main results
 
@@ -41,6 +51,9 @@ Here `Ind_H^G σ` is the smooth part of `σ.coind H.subtype`, the object of
   sends `φ` to the function `h * x ↦ σ h (φ x)`.
 * `Representation.smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_left_apply`: the
   action of `H` on locally constant functions on `P`.
+* `TauCeti.SmoothRep.indFunctorBotIsoLocallyConstantRep_hom_apply` and
+  `TauCeti.SmoothRep.indFunctorBotIsoLocallyConstantRep_inv_apply_val_val`: the isomorphism and its
+  inverse are both given by `f ↦ (x ↦ f x⁻¹)`.
 
 ## References
 
@@ -49,7 +62,7 @@ Here `Ind_H^G σ` is the smooth part of `σ.coind H.subtype`, the object of
 
 public section
 
-open TauCeti
+open CategoryTheory TauCeti
 
 namespace Representation
 
@@ -115,3 +128,68 @@ theorem smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_left_apply [
   simp [mul_assoc]
 
 end Representation
+
+namespace TauCeti.SmoothRep
+
+universe u v w
+
+variable {A : Type u} [Ring A] {K : Type v} [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
+  [CompactSpace K] (W : Type (max v w)) [AddCommGroup W] [Module A W]
+
+/-- The linear equivalence underlying `indFunctorBotIsoLocallyConstantRep`: restriction to the
+complement `⊤` of the trivial subgroup, followed by inversion on `K`. -/
+private noncomputable def indBotEquivLocallyConstant :
+    ((Representation.trivial A (⊥ : Subgroup K) W).coind
+      (⊥ : Subgroup K).subtype).smoothVectors.toSubmodule ≃ₗ[A] LocallyConstant K W :=
+  let t : (⊤ : Subgroup K) ≃ₜ K := Subgroup.topContinuousMulEquiv.toHomeomorph
+  have : CompactSpace (⊤ : Subgroup K) := t.symm.compactSpace
+  ((Representation.trivial A (⊥ : Subgroup K) W).smoothVectorsCoindEquivLocallyConstant (by simp)
+    Subgroup.isComplement'_bot_top).trans
+      (LocallyConstant.congrLeftₗ A (t.trans (Homeomorph.inv K)))
+
+private theorem indBotEquivLocallyConstant_apply
+    (f : ((Representation.trivial A (⊥ : Subgroup K) W).coind
+      (⊥ : Subgroup K).subtype).smoothVectors.toSubmodule) (x : K) :
+    indBotEquivLocallyConstant W f x = f.val.val x⁻¹ := by
+  simp [indBotEquivLocallyConstant]
+
+/-- **Smooth induction from the trivial subgroup.** For a compact group `K`, the representation
+smoothly induced from the trivial representation of the trivial subgroup on `W` is the
+representation of `K` on the locally constant functions `K → W` by translation. The isomorphism
+sends `f` to `x ↦ f x⁻¹`, since `K` acts on the induced representation by right translation. -/
+noncomputable def indFunctorBotIsoLocallyConstantRep :
+    (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of (Representation.trivial A _ W)) ≅
+      of (locallyConstantRep A K K W) :=
+  mkIso (V := (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of (Representation.trivial A _ W)))
+    (indBotEquivLocallyConstant W) fun g ↦
+      LinearMap.ext fun f ↦ LocallyConstant.ext fun x ↦ by
+        refine (indBotEquivLocallyConstant_apply W _ x).trans <|
+          (indFunctor_obj_ρ_apply_val_val.{u, v, w} (of (Representation.trivial A _ W))
+            g f x⁻¹).trans ?_
+        refine Eq.trans ?_ (locallyConstantRep_apply g (indBotEquivLocallyConstant W f) x).symm
+        rw [indBotEquivLocallyConstant_apply, smul_eq_mul, mul_inv_rev, inv_inv]
+
+-- The two evaluation lemmas are not `@[simp]`, like those of `indFunctor`: `simp` first normalizes
+-- the functor objects in the types of their left-hand sides, after which they no longer match.
+
+/-- The isomorphism `indFunctorBotIsoLocallyConstantRep` sends `f` to `x ↦ f x⁻¹`. -/
+theorem indFunctorBotIsoLocallyConstantRep_hom_apply
+    (f : ((indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj
+      (of (Representation.trivial A _ W))).obj) (x : K) :
+    DFunLike.coe (F := LocallyConstant K W)
+      ((indFunctorBotIsoLocallyConstantRep.{u, v, w} W).hom.hom.hom f) x = f.val.val x⁻¹ :=
+  (congrArg (fun φ : LocallyConstant K W ↦ φ x) (mkIso_hom_hom_hom_apply _ _ f)).trans
+    (indBotEquivLocallyConstant_apply W f x)
+
+/-- The inverse of `indFunctorBotIsoLocallyConstantRep` sends a locally constant function `φ` to
+`g ↦ φ g⁻¹`. -/
+theorem indFunctorBotIsoLocallyConstantRep_inv_apply_val_val (φ : LocallyConstant K W) (g : K) :
+    ((indFunctorBotIsoLocallyConstantRep.{u, v, w} (A := A) W).inv.hom.hom φ).val.val g =
+      φ g⁻¹ := by
+  have h := indFunctorBotIsoLocallyConstantRep_hom_apply.{u, v, w} W
+    ((indFunctorBotIsoLocallyConstantRep.{u, v, w} (A := A) W).inv.hom.hom φ) g⁻¹
+  rw [inv_inv] at h
+  exact h.symm.trans (congrArg (fun φ : LocallyConstant K W ↦ φ g⁻¹)
+    ((indBotEquivLocallyConstant (A := A) W).apply_symm_apply φ))
+
+end TauCeti.SmoothRep

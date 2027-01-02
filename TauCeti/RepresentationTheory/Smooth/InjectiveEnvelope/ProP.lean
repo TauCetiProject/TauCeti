@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.InjectiveEnvelope.Basic
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
-import TauCeti.RepresentationTheory.Coinduced.Invariants
+import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.RepresentationTheory.Smooth.ProP
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -81,22 +81,22 @@ theorem isEssentialMono_resIndAdjunction_unit_app {k : Type u} [CommRing k] [Cha
     Representation.isEssential_of_invariants_le hP fun f hf ↦ ?_⟩
   · have h := (hval x 1).symm.trans ((congrArg (fun f ↦ f.val.val 1) hxy).trans (hval y 1))
     simpa using h
-  · -- A `P`-invariant `f` has `f (h * y) = f h = h • f 1`, so it is the image of `f 1`.
-    refine ⟨f.val.val 1, indFunctor_obj_ext fun g ↦ ?_⟩
-    obtain ⟨h, hh, y, hy, rfl⟩ : g ∈ (H : Set G) * (P : Set G) := hHP ▸ Set.mem_univ g
-    let φ : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
+  · -- A `P`-invariant `f` is the image of `f 1`: both are fixed by `P` and agree at `1`.
+    let σ := ((resFunctor k (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj X).obj.ρ
     -- By the definition of `indFunctor`, the action on `Ind_H^G (X|_H)` is the one on the smooth
-    -- vectors of the coinduced representation, so `hf` is a statement about the latter.
-    have hf' : f.val ∈ Representation.invariants
-        ((((resFunctor k φ).obj X).obj.ρ.coind H.subtype).comp P.subtype) :=
-      Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 hf
-    -- By the definition of `resFunctor`, the modules of `X|_H` and `X` are the same.
-    have h1 : f.val.val (h * 1 * y) = X.obj.ρ h (f.val.val 1) :=
-      (Representation.coindV_val_mul_mul_of_mem_invariants _ hf' ⟨h, hh⟩ 1 hy).trans
-        (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ X ⟨h, hh⟩) (f.val.val 1))
-    have h2 : X.obj.ρ y = 1 := hX hy
-    refine (hval _ _).trans ?_
-    simpa only [mul_one, map_mul, h2] using h1.symm
+    -- vectors of `σ.coind H.subtype`, so the stabilizers of a vector in the two are the same.
+    have hstab (v : (σ.coind H.subtype).smoothVectors.toSubmodule) :
+        ((indFunctor k H).obj (of σ)).obj.ρ.stabilizer v = (σ.coind H.subtype).stabilizer v.val :=
+      (σ.coind H.subtype).smoothVectors.stabilizer_toRepresentation v
+    have hx (x : X.obj) : P ≤ X.obj.ρ.stabilizer x := fun y hy ↦ by
+      rw [Representation.mem_stabilizer, MonoidHom.mem_ker.1 (hX hy), one_apply_eq_self]
+    refine ⟨f.val.val 1, Subtype.ext (σ.coindV_eq_of_val_one_eq (fun g ↦ ?_)
+      (((hx _).trans (((resIndAdjunction k H).unit.app X).hom.hom.stabilizer_le _)).trans
+        (hstab _).le)
+      ((Representation.mem_invariants_comp_subtype_iff.1 hf).trans (hstab f).le)
+      ((hval _ 1).trans (by simp)))⟩
+    obtain ⟨h, hh, y, hy, hg⟩ : g ∈ (H : Set G) * (P : Set G) := hHP ▸ Set.mem_univ g
+    exact ⟨h, hh, y, hy, hg.symm⟩
 
 /-- **An explicit injective envelope.** Let `P` be a compact pro-`p` subgroup of `G`, and `H` a
 subgroup of `G` of order invertible in `k` with `G = H * P`, where `k` has characteristic `p`. For a
