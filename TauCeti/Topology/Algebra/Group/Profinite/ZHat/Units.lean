@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
+import Mathlib.Data.Nat.Totient
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -19,6 +21,11 @@ between their unit group and the product of the groups `ℤ_[ℓ]ˣ`.
 A compatible family of characters `G →* (ZMod n)ˣ` consequently assembles uniquely into a
 character `G →* (Additive zHat)ˣ`. The assembled character is continuous whenever all of its
 finite-level characters are continuous.
+
+The kernels `U(n)` of the reductions `(Additive zHat)ˣ → (ZMod n)ˣ`, the units congruent to `1`
+modulo `n`, are open subgroups of index `φ(n)` that decrease along divisibility. For `m ∣ n` the two
+coincide exactly when `φ(m) = φ(n)`; for instance `U(2m) = U(m)` for odd `m`, since every unit of
+`ℤ̂` is odd.
 
 ## Main definitions
 
@@ -38,6 +45,11 @@ finite-level characters are continuous.
   integer `n` is surjective onto `(ZMod n)ˣ`.
 * `TauCeti.zHat.surjective_of_forall_surjective_unitsMap_toZMod`: a continuous map from a compact
   space into `(Additive zHat)ˣ` is surjective when it is surjective at every finite level.
+* `TauCeti.zHat.isOpen_ker_unitsMap_toZMod`, `TauCeti.zHat.index_ker_unitsMap_toZMod`: the units
+  congruent to `1` modulo `n` form an open subgroup of index `φ(n)`.
+* `TauCeti.zHat.ker_unitsMap_toZMod_le_ker_unitsMap_toZMod`,
+  `TauCeti.zHat.ker_unitsMap_toZMod_le_ker_unitsMap_toZMod_iff_totient_eq`: these subgroups
+  decrease along divisibility, and for `m ∣ n` they agree exactly when `φ(m) = φ(n)`.
 
 ## References
 
@@ -236,6 +248,60 @@ theorem surjective_of_forall_surjective_unitsMap_toZMod {X : Type*} [Topological
   refine ⟨x, ?_⟩
   simpa only [Function.comp_apply, Units.coe_map, MonoidHom.coe_ofClass] using
     congrArg Units.val hx
+
+/-! ### The units congruent to `1` modulo `n` -/
+
+/-- The units congruent to `1` modulo `n` form an open subgroup, since `(ZMod n)ˣ` is discrete. -/
+theorem isOpen_ker_unitsMap_toZMod (n : ℕ+) :
+    IsOpen ((Units.map (toZMod.{u} n : Additive zHat.{u} →* ZMod n)).ker :
+      Set (Additive zHat.{u})ˣ) :=
+  (isOpen_discrete {1}).preimage (Continuous.units_map _ (continuous_toZMod n))
+
+/-- Every unit of `ZMod 1` is `1`, so every profinite unit is congruent to `1` modulo `1`. -/
+@[simp]
+theorem ker_unitsMap_toZMod_one :
+    (Units.map (toZMod.{u} 1 : Additive zHat.{u} →* ZMod (1 : ℕ+))).ker = ⊤ := by
+  have : Subsingleton (ZMod ((1 : ℕ+) : ℕ)) := ZMod.subsingleton_iff.mpr rfl
+  exact eq_top_iff.mpr fun a _ ↦ MonoidHom.mem_ker.mpr (Units.ext (Subsingleton.elim _ _))
+
+/-- **The units congruent to `1` modulo `n` decrease along divisibility:** a unit congruent to `1`
+modulo `n` is congruent to `1` modulo every divisor `m` of `n`. -/
+theorem ker_unitsMap_toZMod_le_ker_unitsMap_toZMod {m n : ℕ+} (h : (m : ℕ) ∣ n) :
+    (Units.map (toZMod.{u} n : Additive zHat.{u} →* ZMod n)).ker ≤
+      (Units.map (toZMod.{u} m : Additive zHat.{u} →* ZMod m)).ker := fun a ha ↦ by
+  -- Reducing modulo `n` and then modulo `m` is reducing modulo `m`.
+  have hred : Units.map (toZMod.{u} m : Additive zHat.{u} →* ZMod m) a =
+      ZMod.unitsMap h (Units.map (toZMod.{u} n : Additive zHat.{u} →* ZMod n) a) :=
+    Units.ext (by simp [ZMod.unitsMap, cast_toZMod h])
+  rw [MonoidHom.mem_ker] at ha ⊢
+  rw [hred, ha, map_one]
+
+/-- The units congruent to `1` modulo `n` have index `φ(n)`: they form the kernel of the
+surjection onto `(ZMod n)ˣ`. -/
+@[simp]
+theorem index_ker_unitsMap_toZMod (n : ℕ+) :
+    (Units.map (toZMod.{u} n : Additive zHat.{u} →* ZMod n)).ker.index = (n : ℕ).totient := by
+  rw [Subgroup.index_ker, MonoidHom.range_eq_top_of_surjective, Subgroup.card_top,
+    Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+  simpa using unitsMap_toZMod_surjective.{u} n
+
+/-- **Comparing the units congruent to `1` modulo `m` and modulo `n`.** For `m ∣ n`, every unit
+congruent to `1` modulo `m` is congruent to `1` modulo `n` exactly when `φ(m) = φ(n)`: the two
+nested subgroups have indices `φ(m)` and `φ(n)`. -/
+theorem ker_unitsMap_toZMod_le_ker_unitsMap_toZMod_iff_totient_eq {m n : ℕ+}
+    (h : (m : ℕ) ∣ n) :
+    (Units.map (toZMod.{u} m : Additive zHat.{u} →* ZMod m)).ker ≤
+        (Units.map (toZMod.{u} n : Additive zHat.{u} →* ZMod n)).ker ↔
+      (m : ℕ).totient = (n : ℕ).totient := by
+  have hnm := ker_unitsMap_toZMod_le_ker_unitsMap_toZMod.{u} h
+  rw [← index_ker_unitsMap_toZMod.{u} m, ← index_ker_unitsMap_toZMod.{u} n]
+  refine ⟨fun hmn ↦ congrArg Subgroup.index (le_antisymm hmn hnm), fun hidx ↦ ?_⟩
+  -- The nested subgroups have the same finite index, so their relative index is one.
+  have hrel := Subgroup.relIndex_mul_index hnm
+  rw [← hidx] at hrel
+  refine Subgroup.relIndex_eq_one.mp ((mul_eq_right₀ ?_).mp hrel)
+  rw [index_ker_unitsMap_toZMod]
+  exact (Nat.totient_pos.mpr m.pos).ne'
 
 end zHat
 
