@@ -66,30 +66,20 @@ theorem setLIntegral_sum_smul_dirac_of_countable_support {ι X : Type*} [Measura
     (f : X → ℝ≥0∞) (A : Set X) :
     ∫⁻ y in A, f y ∂(Measure.sum fun i ↦ c i • Measure.dirac (x i)) =
       ∑' i : x ⁻¹' A, c i * f (x i) := by
-  set μ := Measure.sum fun i ↦ c i • Measure.dirac (x i) with hμ
-  -- The measure is concentrated on the countably many points of positive weight.
-  set D : Set X := x '' Function.support c
-  have hD : D.Countable := hc.image x
-  have hae : ∀ᵐ y ∂μ, y ∈ D := by
-    refine (Measure.ae_sum_iff' hD.measurableSet).2 fun i ↦ ?_
-    by_cases hi : c i = 0
-    · simp [hi]
-    · exact Measure.ae_smul_measure
-        ((ae_dirac_iff hD.measurableSet).2 (Set.mem_image_of_mem x hi)) _
-  have hA : (A ∩ D : Set X) =ᵐ[μ] A := by
-    filter_upwards [hae] with y hy
-    exact and_iff_left (a := y ∈ A) hy
-  have h (s : Set ι) : ∑' i : s, c i * f (x i) =
-      ∑' i : (s \ (Function.support c)ᶜ : Set ι), c i * f (x i) :=
-    tsum_setElem_eq_tsum_setElem_sdiff (f := fun i ↦ c i * f (x i)) s (Function.support c)ᶜ
-      fun i hi ↦ by simp [Function.notMem_support.1 hi]
-  have hset : x ⁻¹' (A ∩ D) \ (Function.support c)ᶜ = x ⁻¹' A \ (Function.support c)ᶜ := by
-    rw [Set.sdiff_compl, Set.sdiff_compl]
-    ext i
-    exact and_congr_left fun hi ↦ and_iff_left (Set.mem_image_of_mem x hi)
-  rw [← Measure.restrict_congr_set hA, hμ,
-    setLIntegral_sum_smul_dirac _ _ _ (hD.mono Set.inter_subset_right).measurableSet, h,
-    h (x ⁻¹' A), hset]
+  classical
+  have := hc.to_subtype
+  -- Only the countably many points of positive weight contribute to the measure.
+  have h0 : (Measure.sum fun i : ↥(Function.support c)ᶜ ↦ c i • Measure.dirac (x i)) = 0 :=
+    Measure.sum_eq_zero.2 fun i ↦ by simp [Function.notMem_support.1 i.property]
+  rw [← Measure.sum_add_sum_compl (Function.support c), h0, add_zero,
+    Measure.restrict_sum_of_countable, lintegral_sum_measure,
+    tsum_subtype (x ⁻¹' A) fun i ↦ c i * f (x i),
+    ← tsum_subtype_eq_of_support_subset (s := Function.support c)
+      (f := (x ⁻¹' A).indicator fun i ↦ c i * f (x i))
+      (Set.support_indicator.trans_subset <| Set.inter_subset_right.trans <|
+        Function.support_mul_subset_left _ _)]
+  refine tsum_congr fun i ↦ ?_
+  by_cases hi : x i ∈ A <;> simp [setLIntegral_dirac, hi]
 
 /-- A function which is finite at `a` has a finite integral over every set against a finite multiple
 of `Measure.dirac a`. Neither the function nor the set need be measurable. -/

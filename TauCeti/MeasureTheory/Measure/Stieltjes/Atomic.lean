@@ -34,8 +34,6 @@ vanishes at a bottom element.
 * `TauCeti.setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic`: the integral of any function `f`
   over a set `S` against it is the sum of `φ s * f s` over the points of `S` which are not bottom
   elements.
-* `TauCeti.setLIntegral_Ioc_stieltjesMeasureOfMono_toReal_tsum_Iic`: over `(a, b]` it is
-  `∑' s : Ioc a b, φ s * f s`.
 
 ## Provenance
 
@@ -119,13 +117,5 @@ theorem setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic
   rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ,
     Measure.restrict_restrict' measurableSet_botSet.compl, ← sdiff_eq,
     setLIntegral_sum_smul_dirac_of_countable_support hc, preimage_id']
-
-/-- The integral over `(a, b]` of any function `f` against the Stieltjes measure of the cumulative
-sum of `φ` is the sum of `φ s * f s` over `(a, b]`. -/
-theorem setLIntegral_Ioc_stieltjesMeasureOfMono_toReal_tsum_Iic
-    (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞) (f : ι → ℝ≥0∞) (a b : ι) :
-    ∫⁻ s in Ioc a b, f s ∂stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) =
-      ∑' s : Ioc a b, φ s * f s := by
-  rw [setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic hφ, Ioc_sdiff_botSet]
 
 end TauCeti

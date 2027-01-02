@@ -407,13 +407,20 @@ theorem monotone_jumpSqSumReal (X : ι → Ω → E) (ω : Ω) : Monotone (jumpS
   split_ifs with h
   exacts [ENNReal.toReal_mono (h t) (monotone_jumpSqSum X ω hst), le_rfl]
 
+/-- `jumpSqSumReal` at a sample point depends only on the path of `jumpSqSum` there. -/
+private theorem jumpSqSumReal_congr {Ω' F : Type*} [TopologicalSpace F] [Sub F] [ENorm F]
+    {Y : ι → Ω' → F} {ω' : Ω'}
+    (h : ∀ u, jumpSqSum X u ω = jumpSqSum Y u ω') :
+    jumpSqSumReal X t ω = jumpSqSumReal Y t ω' := by
+  classical
+  simp only [jumpSqSumReal_def]
+  exact ite_congr (propext (forall_congr' fun u ↦ by rw [h u])) (fun _ ↦ by rw [h t]) fun _ ↦ rfl
+
 /-- Indistinguishable processes have indistinguishable real-valued sums of squared jumps. -/
 protected theorem _root_.ProbabilityTheory.Indistinguishable.jumpSqSumReal {_ : MeasurableSpace Ω}
     {P : Measure Ω} {Y : ι → Ω → E} (h : X ≡ᵐ[P] Y) : jumpSqSumReal X ≡ᵐ[P] jumpSqSumReal Y := by
   filter_upwards [h.jumpSqSum] with ω hω t
-  have h' : (∀ u, MeasureTheory.jumpSqSum X u ω ≠ ∞) ↔ ∀ u, MeasureTheory.jumpSqSum Y u ω ≠ ∞ :=
-    forall_congr' fun u ↦ by rw [hω u]
-  classical exact ite_congr (propext h') (fun _ ↦ by rw [hω t]) fun _ ↦ rfl
+  exact jumpSqSumReal_congr hω
 
 /-- The paths of the real-valued sum of the squared jumps are càdlàg. -/
 theorem isCadlag_jumpSqSumReal [TopologicalSpace ι] [OrderTopology ι] (X : ι → Ω → E) (ω : Ω) :
@@ -458,11 +465,7 @@ theorem _root_.Isometry.jumpSqSumReal_comp [TopologicalSpace ι] [OrderTopology 
     [SeminormedAddCommGroup F] {g : E → F} (hg : Isometry g)
     (hX : ∀ s, ∃ l, Tendsto (X · ω) (𝓝[<] s) (𝓝 l)) :
     jumpSqSumReal (fun t ω ↦ g (X t ω)) t ω = jumpSqSumReal X t ω := by
-  have h (u : ι) : jumpSqSum (fun t ω ↦ g (X t ω)) u ω = jumpSqSum X u ω :=
-    hg.jumpSqSum_comp fun s _ ↦ hX s
-  have h' : (∀ u, jumpSqSum (fun t ω ↦ g (X t ω)) u ω ≠ ∞) ↔ ∀ u, jumpSqSum X u ω ≠ ∞ :=
-    forall_congr' fun u ↦ by rw [h u]
-  classical exact ite_congr (propext h') (fun _ ↦ by rw [h t]) fun _ ↦ rfl
+  exact jumpSqSumReal_congr fun _ ↦ hg.jumpSqSum_comp fun s _ ↦ hX s
 
 /-- The real-valued sum of the squared jumps is invariant under a linear isometry of the values,
 possibly semilinear, for a path with left limits. -/
