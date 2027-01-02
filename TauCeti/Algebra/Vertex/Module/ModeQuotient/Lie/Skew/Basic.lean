@@ -17,7 +17,10 @@ import TauCeti.Algebra.Vertex.Truncation
 State skew symmetry and translation collapse give skew symmetry of the
 mode bracket. Finite sums permit the interchange of OPE indices.
 
-Popov formalized the source; Leonardo Rastelli supplied its informal mathematics.
+The state-skew formula comes from Fedor K. Popov and Leonardo Rastelli,
+*Vertex Operator Algebras in Lean*, v1.1, Theorem 4.33 and §12.7; see the maintained
+`mode_skew_gbinom` at Lean_VOA revision 72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1.
+Popov supplied the formalization; Rastelli supplied the informal mathematics, with Claude.
 -/
 
 public section
@@ -74,6 +77,7 @@ private theorem skewPair_regroup (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k 
 private theorem bracket_generator_skew (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ) :
     bracket A (generator A a m) (generator A b k) =
       -bracket A (generator A b k) (generator A a m) := by
+  let : Module ℚ V := Module.compHom V (algebraMap ℚ 𝕜)
   classical
   obtain ⟨N, hN⟩ := A.exists_product_cutoff_finset_nat {(a, b), (b, a)} Prod.fst Prod.snd
   have ha (i : ℕ) (hi : N ≤ i) : ((A.field a)[[(i : ℤ)]]) b = 0 :=
@@ -85,7 +89,9 @@ private theorem bracket_generator_skew (A : FormalVertexAxioms 𝕜 V) (a b : V)
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [generator_ncoeff_field_apply_eq_sum A a b i (m + k - i) (N := N)
       (fun j hj ↦ by simpa only [← Nat.cast_add] using hb (i + j) (by omega)), Finset.smul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp only [skewPair, Nat.cast_add, smul_smul]
+    exact Finset.sum_congr rfl fun j _ ↦ by
+      simp only [skewPair, Nat.cast_add, smul_smul, Int.negOnePow_succ, Units.val_neg,
+        Int.coe_negOnePow_natCast]
   rw [skewPair_regroup A a b m k N hb,
     bracket_generator_eq_sum A b a k m (N := 2 * N) (fun i hi ↦ hb i (by omega)),
     ← Finset.sum_neg_distrib]

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
@@ -1159,5 +1159,42 @@ theorem intCast_choose_add_one_three {R : Type*} [Ring R] [Algebra ℚ R] (m : �
     ring
   have hR := congrArg (algebraMap ℚ R) hQ
   simpa only [map_intCast, map_mul, map_sub, map_pow] using hR
+
+end TauCeti.Ring
+
+namespace TauCeti.Ring
+
+variable {R : Type*} [Ring R] [Algebra ℚ R]
+
+/-- Cancellation of the signed inverse factorial in a generalized binomial coefficient. -/
+theorem negOnePow_mul_inv_factorial_mul_choose (i : ℤ) (j : ℕ) (d : ℤ) :
+    ((Int.negOnePow (i + j + 1) : ℤ) : R) *
+      algebraMap ℚ R (j.factorial : ℚ)⁻¹ *
+        ((-1 : R) ^ j * (j.factorial : R) * (Ring.choose (R := ℤ) d j : R)) =
+      ((Int.negOnePow (i + 1) : ℤ) : R) * (Ring.choose (R := ℤ) d j : R) := by
+  have hq : ((Int.negOnePow (i + j + 1) : ℤ) : ℚ) *
+      algebraMap ℚ ℚ (j.factorial : ℚ)⁻¹ *
+        ((-1 : ℚ) ^ j * (j.factorial : ℚ) * (Ring.choose (R := ℤ) d j : ℚ)) =
+      ((Int.negOnePow (i + 1) : ℤ) : ℚ) * (Ring.choose (R := ℤ) d j : ℚ) := by
+    have hs : ((Int.negOnePow (i + j + 1) : ℤ) : ℚ) =
+        ((Int.negOnePow (i + 1) : ℤ) : ℚ) * (-1 : ℚ) ^ j := by
+      rw [show i + j + 1 = i + 1 + (j : ℤ) by ring, Int.negOnePow_add,
+        Units.val_mul, Int.cast_mul, Int.cast_negOnePow_natCast]
+    have hfq : (j.factorial : ℚ)⁻¹ * (j.factorial : ℚ) = 1 := by
+      exact inv_mul_cancel₀ (by exact_mod_cast Nat.factorial_ne_zero j)
+    have hf : algebraMap ℚ ℚ (j.factorial : ℚ)⁻¹ * (j.factorial : ℚ) = 1 := by
+      simpa using congrArg (algebraMap ℚ ℚ) hfq
+    rw [hs]
+    calc
+      (((Int.negOnePow (i + 1) : ℤ) : ℚ) * (-1 : ℚ) ^ j) * algebraMap ℚ ℚ (j.factorial : ℚ)⁻¹ *
+          ((-1 : ℚ) ^ j * (j.factorial : ℚ) * (Ring.choose (R := ℤ) d j : ℚ)) =
+        ((Int.negOnePow (i + 1) : ℤ) : ℚ) * (((-1 : ℚ) ^ j) ^ 2) *
+          (algebraMap ℚ ℚ (j.factorial : ℚ)⁻¹ * (j.factorial : ℚ)) *
+            (Ring.choose (R := ℤ) d j : ℚ) := by ring
+      _ = ((Int.negOnePow (i + 1) : ℤ) : ℚ) * (Ring.choose (R := ℤ) d j : ℚ) := by
+        rw [show ((-1 : ℚ) ^ j) ^ 2 = 1 by
+          rw [← pow_mul, Nat.mul_comm, pow_mul, neg_one_sq, one_pow], hf]
+        ring
+  simpa using congrArg (algebraMap ℚ R) hq
 
 end TauCeti.Ring

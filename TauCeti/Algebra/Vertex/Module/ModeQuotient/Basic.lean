@@ -28,6 +28,9 @@ revision faedf8eb9e3fe275d3ac09e645aac694e496e965. Popov formalized the source; 
 Rastelli is credited for the informal mathematical development. The image definition is
 proved equal to the source's span of derivative generators. The native
 weak-module translation identity supplies descent without another module axiom.
+The iterated translation formula also adapts the maintained `mode_Lneg1_pow` at
+Lean_VOA revision 72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1, using translation covariance
+from *Vertex Operator Algebras in Lean*, v1.1, Theorem 4.19.
 
 The source's complex specialization is preserved by taking `R = ℂ`. The linear argument
 uses only the existing formal vertex and full weak-module identities over a commutative
@@ -278,3 +281,21 @@ end WeakModuleAction
 end ModeQuotient
 
 end TauCeti.FormalVertexAxioms
+
+namespace TauCeti.FormalVertexAxioms.WeakModule
+
+open scoped VertexOperator
+
+variable {𝕜 V M : Type*} [CommRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
+  [AddCommGroup M] [Module 𝕜 M] {A : FormalVertexAxioms 𝕜 V}
+
+/-- Iterated translation of a state lowers the module mode by `j` and multiplies it by the
+signed falling factorial at the original mode. -/
+theorem ncoeff_field_translation_pow (B : A.WeakModule M) (u : V) (k : ℤ) (j : ℕ) :
+    (B.field ((A.translation ^ j) u))[[k]] =
+      ((-1 : ℤ) ^ j * (j.factorial : ℤ) * Ring.choose k j) •
+        (B.field u)[[k - j]] := by
+  simpa only [map_zsmul, ModeQuotient.action_generator] using
+    congrArg (ModeQuotient.action A B) (ModeQuotient.generator_translation_pow_zsmul A u k j)
+
+end TauCeti.FormalVertexAxioms.WeakModule
