@@ -53,15 +53,6 @@ abbrev Coefficient.of (k : Type v) (S M : Type u) [CommRing k] [Ring S] [Algebra
   right := inferInstanceAs (Module Sᵐᵒᵖ M)
   tower := inferInstanceAs (IsScalarTower k Sᵐᵒᵖ M)
 
-/-- Transport a word along an equality of its coefficient modules. -/
-def Coefficient.cast {S : Type u} [Ring S] [Algebra k S] {B D : Coefficient k S} (e : B = D) :
-    B.space ≃ₗ[Sᵐᵒᵖ] D.space := by
-  subst D
-  exact LinearEquiv.refl _ _
-
-@[simp] theorem Coefficient.cast_refl {S : Type u} [Ring S] [Algebra k S]
-    (B : Coefficient k S) : Coefficient.cast (rfl : B = B) = LinearEquiv.refl _ _ := (rfl)
-
 /-- Append a single letter on the right. -/
 abbrev snocLetter (B : Coefficient k S₀) : Coefficient k S₀ :=
   Coefficient.of k S₀ (BalancedTensorProduct k S₀ B.space V)
@@ -83,10 +74,12 @@ variable {B D : Coefficient k (G.piece 0)}
 
 /-- Transport after appending a letter changes only the initial coefficient. -/
 theorem cast_snocLetter (e : B = D) (x : (snocLetter G B).space) :
-    Coefficient.cast (congrArg (snocLetter G) e) x =
-      rTensor k V (Coefficient.cast e).toLinearMap x := by
+    LinearEquiv.cast (R := S₀ᵐᵒᵖ) (M := fun C : Coefficient k S₀ => C.space)
+      (congrArg (snocLetter G) e) x =
+      rTensor k V (LinearEquiv.cast (R := S₀ᵐᵒᵖ)
+        (M := fun C : Coefficient k S₀ => C.space) e).toLinearMap x := by
   subst D
-  rw [Coefficient.cast_refl, Coefficient.cast_refl, LinearEquiv.refl_apply]
+  rw [LinearEquiv.cast_apply, cast_eq]
   exact (LinearMap.congr_fun (rTensor_id (M := B.space) (A := S₀) (k := k) (N := V)) x).symm
 
 /-- Change the initial coefficient and leave all the letters in place. -/

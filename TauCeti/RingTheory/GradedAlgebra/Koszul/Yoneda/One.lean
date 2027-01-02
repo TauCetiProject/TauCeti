@@ -79,8 +79,8 @@ def rightAugmentationBoundaryEquiv [HasExt.{w} (GradedModuleCat.{u} G.opposite.p
   have := G.rightHead_hom_subsingleton Y hY
   refine (ProjectivePresentationChain.boundaryEquiv_apply k (S := G.rightHeadSequence)
     (.nil H) G.rightHeadSequence_shortExact Y f).trans ?_
-  simp only [ProjectivePresentationChain.boundary_def, ProjectivePresentationChain.extension_snoc,
-    ProjectivePresentationChain.extension_nil, Ext.mk₀_id_comp]
+  exact ProjectivePresentationChain.boundary_snoc_nil G.rightHeadSequence_shortExact
+    (by infer_instance) f
 
 /-- The first graded self-Ext of the right augmentation module is computed by maps from
 the actual induced module, with the target shifted to internal degree one. -/

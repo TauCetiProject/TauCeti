@@ -116,14 +116,6 @@ theorem rightHeadCoordinate_mul (a s : S₀) :
   rw [homogeneousProj_apply]
   exact Subtype.ext hs.symm
 
-/-- The inverse shifted coordinate reads the same degree-zero component on representatives. -/
-theorem rightHeadCoordinate_symm_apply (a : A) :
-    (G.rightHeadCoordinate hn).symm
-      (gradedPositiveMulQuotientMk (SetLike.one_mem_graded G.opposite.piece) ⟨op a, by simp⟩) =
-      homogeneousProj G.piece 0 a := by
-  rw [rightHeadCoordinate, LinearEquiv.restrictScalars_symm_apply]
-  exact G.rightHeadCoordinateRight_symm_apply hn a
-
 namespace RightInduced
 
 open BalancedTensorProduct

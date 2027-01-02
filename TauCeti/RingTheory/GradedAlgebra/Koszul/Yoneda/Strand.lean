@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.LastLetter
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Word
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Functional
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Strand
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Range
@@ -22,8 +22,8 @@ appending one letter to the preceding strand and imposing the kernel of the last
 adjacent multiplication. Thus right-linear functionals on this strand compute
 diagonal graded self-Ext in every degree, without any finiteness assumption.
 
-Adapted from the unpublished KoszulInducedWords, KoszulInducedPrefix, KoszulInducedStrands
-and KoszulQuadraticStrandExt by The Tau Ceti contributors. For the quadratic
+Adapted from the unpublished KoszulInducedStrands and KoszulQuadraticStrandExt by
+The Tau Ceti contributors. For the quadratic
 intersections and the Ext comparison see Beilinson, Ginzburg and Soergel,
 *Koszul duality patterns in representation theory*, §§2.6 and 2.10.
 -/
@@ -48,132 +48,10 @@ attribute [local instance 100] BalancedTensorProduct.rightModule
 local notation "S₀" => G.piece 0
 local notation "V" => G.piece 1
 
-/-- The degree-zero piece of the right augmentation module supplies the left endpoint. -/
-abbrev headCoefficient := Coefficient.of k S₀ (rightPiece G G.rightAugmentationModule 0)
-
-/-- A syzygy stage supplies an initial coefficient for words in the degree-one piece. -/
-abbrev Stage.coefficient {n : ℕ} (T : Stage G n) :=
-  Coefficient.of k S₀ (T.generators G)
-
 variable (h : G.IsRightKoszul) [IsSemisimpleRing (G.piece 0)]
 
 local notation "T" => tower G h
 local notation "B₀" => headCoefficient G
-
-section
-
-variable (p : ℕ)
-local notation "P" => Stage.coefficient G (T p)
-local notation "Dₙ" => generatorDual G h
-
-/-- Passing to the next syzygy commutes with splitting off the final letter. -/
-theorem lastLetter_liftGenerators (q : ℕ) (φ : Dₙ p) (w : (T (p + (q + 1))).generators G) :
-    lastLetter G h q (liftGenerators G h p (q + 1) φ w) =
-      rTensor k V (liftGenerators G h p q φ) (lastLetter G h (p + q) w) := by
-  rw [lastLetter_apply, lastLetter_apply, liftGenerators_eq_rightPieceMap,
-    liftGenerators_eq_rightPieceMap, liftRepresentative_succ]
-  -- The successor stage is the kernel of this cover, with degree increased by one.
-  exact kernelStrandEquiv_symm_liftDiagram G (p + q : ℕ) q p (by omega)
-    (liftRepresentative G h p (representativeEquiv G h p φ) q) 1 w
-
-/-- Retain the degree-`p` syzygy as an initial coefficient and split off `q` final letters. -/
-def splitPrefix : (q : ℕ) → (T (p + q)).generators G →ₗ[S₀ᵐᵒᵖ] (word G P q).space
-  | 0 => LinearMap.id
-  | q + 1 => (rTensorRight k V S₀ᵐᵒᵖ (splitPrefix q)).comp (lastLetter G h (p + q))
-
-@[simp] theorem splitPrefix_zero (w : (T p).generators G) : splitPrefix G h p 0 w = w := (rfl)
-
-/-- The successor step tensors the preceding prefix map with one more letter. -/
-theorem splitPrefix_succ_eq (q : ℕ) :
-    splitPrefix G h p (q + 1) =
-      (rTensorRight k V S₀ᵐᵒᵖ (splitPrefix G h p q)).comp (lastLetter G h (p + q)) := (rfl)
-
-/-- Split off the final letter before splitting the rest of the suffix. -/
-theorem splitPrefix_succ (q : ℕ) (w : (T (p + (q + 1))).generators G) :
-    splitPrefix G h p (q + 1) w =
-      rTensor k V (splitPrefix G h p q) (lastLetter G h (p + q) w) := by
-  rw [splitPrefix_succ_eq]
-  exact rTensorRight_apply k V S₀ᵐᵒᵖ (splitPrefix G h p q) (lastLetter G h (p + q) w)
-
-end
-
--- Reindex only the source. The word length stays fixed as the starting stage varies.
-private def reindex {i j : ℕ} {D : Coefficient k S₀} (e : i = j)
-    (a : (T i).generators G →ₗ[S₀ᵐᵒᵖ] D.space) :
-    (T j).generators G →ₗ[S₀ᵐᵒᵖ] D.space := e ▸ a
-
-private theorem reindex_succ {i j : ℕ} {D : Coefficient k S₀} (e : i = j)
-    (a : (T i).generators G →ₗ[S₀ᵐᵒᵖ] D.space) :
-    reindex G h (D := snocLetter G D) (congrArg Nat.succ e)
-      ((rTensorRight k V S₀ᵐᵒᵖ a).comp (lastLetter G h i)) =
-      (rTensorRight k V S₀ᵐᵒᵖ (reindex G h e a)).comp (lastLetter G h j) := by
-  subst j
-  rfl
-
-/-- The full-word embedding is the prefix decomposition starting at the head. -/
-def wordInclusion (n : ℕ) : (T n).generators G →ₗ[S₀ᵐᵒᵖ] (word G B₀ n).space :=
-  reindex G h (D := word G B₀ n) (Nat.zero_add n) (splitPrefix G h 0 n)
-
-@[simp] theorem wordInclusion_zero (x : (T 0).generators G) :
-    wordInclusion G h 0 x = x := (rfl)
-
-/-- At each step the inclusion tensors the preceding inclusion with the final letter. -/
-theorem wordInclusion_succ_eq (n : ℕ) :
-    wordInclusion G h (n + 1) =
-      (rTensorRight k V S₀ᵐᵒᵖ (wordInclusion G h n)).comp (lastLetter G h n) := by
-  unfold wordInclusion
-  rw [splitPrefix_succ_eq]
-  exact reindex_succ G h (D := word G B₀ n) (Nat.zero_add n) (splitPrefix G h 0 n)
-
-/-- Split off one letter before embedding the remaining prefix. -/
-theorem wordInclusion_succ (n : ℕ) (x : (T (n + 1)).generators G) :
-    wordInclusion G h (n + 1) x =
-      rTensor k V (wordInclusion G h n) (lastLetter G h n x) := by
-  rw [wordInclusion_succ_eq]
-  exact rTensorRight_apply k V S₀ᵐᵒᵖ (wordInclusion G h n) (lastLetter G h n x)
-
-/-- Splitting off successive last letters gives a faithful tensor coordinate system. -/
-theorem wordInclusion_injective (n : ℕ) : Function.Injective (wordInclusion G h n) := by
-  induction n with
-  | zero =>
-    intro x y he
-    rwa [wordInclusion_zero, wordInclusion_zero] at he
-  | succ n ih =>
-    intro x y he
-    rw [wordInclusion_succ, wordInclusion_succ] at he
-    exact lastLetter_injective G h n
-      (rTensor_injective_of_isSemisimpleModule k V (wordInclusion G h n) ih he)
-
-/-- Expanding the prefix in its own letters gives the full word. The transport identifies
-the iterated word with a single word of length `p + q`. -/
-theorem wordMap_splitPrefix (p q : ℕ) (x : (T (p + q)).generators G) :
-    Coefficient.cast (word_add G B₀ p q)
-      (wordMap G (B := Stage.coefficient G (T p)) (D := word G B₀ p) (wordInclusion G h p) q
-        (splitPrefix G h p q x)) = wordInclusion G h (p + q) x := by
-  induction q with
-  | zero =>
-    rw [splitPrefix_zero, wordMap_zero]
-    -- At length zero both coefficient types reduce to the same word.
-    erw [Coefficient.cast_refl, LinearEquiv.refl_apply]
-  | succ q ih =>
-    let f := wordMap G (B := Stage.coefficient G (T p)) (D := word G B₀ p) (wordInclusion G h p) q
-    let e := (Coefficient.cast (word_add G B₀ p q)).toLinearMap
-    have hc : e.comp (f.comp (splitPrefix G h p q)) = wordInclusion G h (p + q) :=
-      LinearMap.ext ih
-    rw [wordMap_succ, splitPrefix_succ]
-    -- Apply the successor formula at the definitionally equal index (p + q) + 1.
-    refine Eq.trans ?_ (wordInclusion_succ G h (p + q) x).symm
-    refine (cast_snocLetter G (word_add G B₀ p q) _).trans ?_
-    have ht := congrArg (rTensor k V (A := S₀) (M := (T (p + q)).generators G)
-      (M' := (word G B₀ (p + q)).space)) hc
-    rw [rTensor_comp, rTensor_comp] at ht
-    exact LinearMap.congr_fun ht (lastLetter G h (p + q) x)
-
-/-- A split word determines its syzygy generator. -/
-theorem splitPrefix_injective (p q : ℕ) : Function.Injective (splitPrefix G h p q) := by
-  intro x y he
-  apply wordInclusion_injective G h (p + q)
-  rw [← wordMap_splitPrefix G h p q x, ← wordMap_splitPrefix G h p q y, he]
 
 private theorem wordInclusion_one_surjective : Function.Surjective (wordInclusion G h 1) := by
   intro z
@@ -181,10 +59,7 @@ private theorem wordInclusion_one_surjective : Function.Surjective (wordInclusio
     rw [range_lastLetter]
     exact (ker_strandAction_head G (t := 1) zero_lt_one).ge Submodule.mem_top
   obtain ⟨w, hw⟩ := hz'
-  refine ⟨w, ?_⟩
-  have he : wordInclusion G h 0 = LinearMap.id := LinearMap.ext (wordInclusion_zero G h)
-  rw [wordInclusion_succ, hw, he]
-  exact LinearMap.congr_fun (rTensor_id (M := (T 0).generators G) (A := S₀) (k := k) (N := V)) z
+  exact ⟨w, (wordInclusion_one G h w).trans hw⟩
 
 private theorem face_wordInclusion (n : ℕ)
     (z : BalancedTensorProduct k S₀ ((T (n + 1)).generators G) V) :
@@ -254,19 +129,6 @@ def generatorsEquivStrand : (T n).generators G ≃ₗ[S₀ᵐᵒᵖ] rightStrand
     (generatorsEquivStrand G h n w).val = wordInclusion G h n w := by
   simp [generatorsEquivStrand]
 
-/-- Absorb the left coefficient of a one-letter word to recover its generator. -/
-theorem oneWord_wordInclusion_one (x : (T 1).generators G) :
-    oneWord G h.piece_eq_bot_of_neg (wordInclusion G h 1 x) =
-      oneGenerator G h.piece_eq_bot_of_neg x := by
-  have he : wordInclusion G h 0 = LinearMap.id := LinearMap.ext (wordInclusion_zero G h)
-  have hw := wordInclusion_succ G h 0 x
-  rw [he] at hw
-  have hi := LinearMap.congr_fun (rTensor_id (M := (T 0).generators G) (A := S₀)
-    (k := k) (N := V)) (lastLetter G h 0 x)
-  exact (congrArg (oneWord G h.piece_eq_bot_of_neg)
-    (hw.trans (hi.trans (lastLetter_apply G h 0 x)))).trans
-      (oneGenerator_apply G h.piece_eq_bot_of_neg x).symm
-
 /-- On the tower the intrinsic first-kernel coordinate is precisely the strand equivalence
 followed by absorption of the head coefficient. -/
 theorem oneGenerator_eq_generatorsEquivStrand :
@@ -277,13 +139,6 @@ theorem oneGenerator_eq_generatorsEquivStrand :
   intro w
   exact ((congrArg (oneWord G h.piece_eq_bot_of_neg)
     (generatorsEquivStrand_val G h 1 w)).trans (oneWord_wordInclusion_one G h w)).symm
-
-/-- The first syzygy on a letter splits into the regular unit and that letter. -/
-@[simp] theorem lastLetter_oneGenerator_symm (v : V) :
-    lastLetter G h 0 ((oneGenerator G h.piece_eq_bot_of_neg).symm v) =
-      tmul k S₀ (baseGenerator G h.piece_eq_bot_of_neg 1) v := by
-  exact (lastLetter_apply G h 0 ((oneGenerator G h.piece_eq_bot_of_neg).symm v)).trans
-    (kernelStrandEquiv_symm_oneGenerator_symm G h.piece_eq_bot_of_neg v)
 
 /-- Restrict a functional to the image of the syzygy generators. -/
 def strandDualEquiv : strandDual G B₀ n ≃ₗ[k] generatorDual G h n :=

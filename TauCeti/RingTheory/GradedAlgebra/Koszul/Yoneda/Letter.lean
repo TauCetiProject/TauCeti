@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Strand
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Functional
 
 /-!
 # Dual letters in the right Koszul tower
@@ -79,15 +79,6 @@ private theorem comparison_letter (hn : ∀ i < 0, G.piece i = ⊥)
   rw [kernelStrandEquiv_symm_oneGenerator_symm, inclusion_tmul] at h
   exact h
 
-private theorem exists_comparison (hs : (U).ShortExact) : ∃ l : R ⟶ U, l.τ₃ = 𝟙 H := by
-  let _ : Epi (cover G H 0) := hs.epi_g
-  let a := Projective.factorThru (R).g (cover G H 0)
-  have ha : a ≫ (U).g = (R).g := Projective.factorThru_comp _ _
-  have hb : ((R).f ≫ a) ≫ (U).g = 0 := by rw [Category.assoc, ha, (R).zero]
-  let _ : Mono (U).f := hs.mono_f
-  exact ⟨ShortComplex.homMk (hs.exact.lift _ hb) a (𝟙 H) (hs.exact.lift_f _ hb)
-    (by rw [ha, Category.comp_id]), rfl⟩
-
 private theorem comparison_representative (hn : ∀ i < 0, G.piece i = ⊥)
     (l : R ⟶ U) (hl : l.τ₃ = 𝟙 H) (ψ : BimoduleRightDual S₀ V)
     (f : (U).X₁ ⟶ (H).shiftObj 1)
@@ -102,13 +93,6 @@ private theorem comparison_representative (hn : ∀ i < 0, G.piece i = ⊥)
   simp only [evalAtUnit_apply G V 1, GradedModuleCat.hom_comp, LinearMap.comp_apply]
   refine ((congrArg f.hom (comparison_letter G hn l hl v)).trans (hf v)).trans ?_
   rw [atUnit_apply G V 1, G.firstLetterHomEquivRightDual_symm_tmul, op_one, one_smul]
-
-private theorem boundary_one [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
-    (hs : (U).ShortExact) (hp : Projective (U).X₂) (f : (U).X₁ ⟶ (H).shiftObj 1) :
-    (ProjectivePresentationChain.snoc (S := U) (.nil H) hs hp).boundary f =
-      hs.extClass.comp (Ext.mk₀ f) (add_zero 1) := by
-  simp only [ProjectivePresentationChain.boundary_def, ProjectivePresentationChain.extension_snoc,
-    ProjectivePresentationChain.extension_nil, Ext.mk₀_id_comp]
 
 variable (h : G.IsRightKoszul) [IsSemisimpleRing (G.piece 0)]
 local notation "T" => tower G h
@@ -134,14 +118,22 @@ theorem dualEquivExt_one [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
   let f : (U).X₁ ⟶ (H).shiftObj 1 :=
     representativeEquiv G h 1 (ψ.comp (oneGenerator G hn).toLinearMap)
   have hs : (U).ShortExact := (T 0).shortExact G
-  obtain ⟨l, hl⟩ := exists_comparison G hs
+  -- Lift the regular presentation to the induced cover over the identity of the head.
+  obtain ⟨l, hl⟩ : ∃ l : R ⟶ U, l.τ₃ = 𝟙 H := by
+    let _ : Epi (cover G H 0) := hs.epi_g
+    let a := Projective.factorThru (R).g (cover G H 0)
+    have ha : a ≫ (U).g = (R).g := Projective.factorThru_comp _ _
+    have hb : ((R).f ≫ a) ≫ (U).g = 0 := by rw [Category.assoc, ha, (R).zero]
+    let _ : Mono (U).f := hs.mono_f
+    exact ⟨ShortComplex.homMk (hs.exact.lift _ hb) a (𝟙 H) (hs.exact.lift_f _ hb)
+      (by rw [ha, Category.comp_id]), rfl⟩
   have he := G.rightHeadSequence_shortExact.mk₀_τ₃_comp_extClass_comp hs l (add_zero 1)
     (Ext.mk₀ f)
   rw [hl, Ext.mk₀_id_comp, Ext.mk₀_comp_mk₀] at he
   rw [comparison_representative G hn l hl ψ f (representative_one_apply G h ψ)] at he
   refine (dualEquivExt_apply G h 1 (ψ.comp (oneGenerator G hn).toLinearMap)).trans ?_
   -- The first chain is the head followed by its induced presentation.
-  refine (boundary_one G hs ((T 0).projective_induced G) f).trans ?_
+  refine (ProjectivePresentationChain.boundary_snoc_nil hs ((T 0).projective_induced G) f).trans ?_
   rw [G.degreeOneRightDualEquivExt_apply, rightAugmentationBoundary, homBoundary_apply]
   exact he
 

@@ -100,6 +100,12 @@ theorem boundary_def (T : ProjectivePresentationChain C n X U) (f : U ⟶ Y) :
 @[simp] theorem boundary_nil (f : X ⟶ Y) : (nil X).boundary f = Ext.mk₀ f := by
   simp [boundary_def]
 
+/-- The boundary of a one-step chain is the pushout of its short exact sequence. -/
+theorem boundary_snoc_nil {S : ShortComplex C} (hs : S.ShortExact) (hp : Projective S.X₂)
+    (f : S.X₁ ⟶ Y) :
+    (snoc (nil S.X₃) hs hp).boundary f = hs.extClass.comp (Ext.mk₀ f) (add_zero 1) := by
+  simp only [boundary_def, extension_snoc, extension_nil, Ext.mk₀_id_comp]
+
 @[simp] theorem boundary_comp_mk₀ (T : ProjectivePresentationChain C n X U)
     (f : U ⟶ Y) (g : Y ⟶ Z) :
     (T.boundary f).comp (Ext.mk₀ g) (add_zero _) = T.boundary (f ≫ g) := by

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Strand
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Word
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Functional
 
 /-!
 # Prefix evaluation for right Yoneda multiplication
@@ -44,6 +45,16 @@ local notation "T" => tower G h
 local notation "Dₙ" => generatorDual G h
 local notation "B₀" => headCoefficient G
 local notation "P" => Stage.coefficient G (T p)
+
+/-- Passing to the next syzygy commutes with splitting off the final letter. -/
+theorem lastLetter_liftGenerators (q : ℕ) (φ : Dₙ p) (w : (T (p + (q + 1))).generators G) :
+    lastLetter G h q (liftGenerators G h p (q + 1) φ w) =
+      rTensor k V (liftGenerators G h p q φ) (lastLetter G h (p + q) w) := by
+  rw [lastLetter_apply, lastLetter_apply, liftGenerators_eq_rightPieceMap,
+    liftGenerators_eq_rightPieceMap, liftRepresentative_succ]
+  -- The successor stage is the kernel of this cover, with degree increased by one.
+  exact kernelStrandEquiv_symm_liftDiagram G (p + q : ℕ) q p (by omega)
+    (liftRepresentative G h p (representativeEquiv G h p φ) q) 1 w
 
 /-- In word coordinates, the iterated Yoneda lift acts only on the prefix. -/
 theorem wordInclusion_liftGenerators (q : ℕ) (φ : Dₙ p) (w : (T (p + q)).generators G) :
@@ -95,21 +106,15 @@ theorem functionalProduct_letter (ψ : BimoduleRightDual S₀ V) (φ : generator
     congrArg ψ (oneWord_wordInclusion_one G h w)
   refine (functionalProduct_word G h p 1
     (ψ.comp (oneGenerator G hn).toLinearMap) φ (fun w => ψ (oneWord G hn w)) hg x).trans ?_
-  have hid : splitPrefix G h p 0 = LinearMap.id := LinearMap.ext (splitPrefix_zero G h p)
-  have hs := splitPrefix_succ G h p 0 x
-  rw [hid] at hs
-  have hi := LinearMap.congr_fun (rTensor_id (M := (T p).generators G) (A := S₀)
-    (k := k) (N := V)) (lastLetter G h p x)
+  rw [splitPrefix_one]
   let a : (T p).generators G →ₗ[S₀ᵐᵒᵖ] rightPiece G G.rightAugmentationModule 0 :=
     liftGenerators G h p 0 φ
   have hz : wordMap G (B := P) (D := B₀) a 0 = a :=
     LinearMap.ext (wordMap_zero G (B := P) (D := B₀) a)
-  have hw := wordMap_succ G (B := P) (D := B₀) a 0 (splitPrefix G h p 1 x)
+  have hw := wordMap_succ G (B := P) (D := B₀) a 0 (lastLetter G h p x)
   rw [hz] at hw
-  have hb := congrArg (rTensor k V (A := S₀) (M := (T p).generators G)
-    (M' := rightPiece G G.rightAugmentationModule 0) a) (hs.trans hi)
-  refine (congrArg (fun z => ψ (oneWord G hn z)) (hw.trans hb)).trans ?_
-  rw [oneWord_apply]
+  refine (congrArg (fun z => ψ (oneWord G hn z)) hw).trans ?_
+  refine (congrArg ψ (oneWord_apply G hn (rTensor k V a (lastLetter G h p x)))).trans ?_
   have ha : (baseGenerator G hn).symm.toLinearMap.comp a = φ := by
     refine LinearMap.ext fun w => ?_
     exact (congrArg (baseGenerator G hn).symm
