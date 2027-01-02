@@ -38,8 +38,10 @@ of kernels and of cokernels (`CategoryTheory.Limits.kernel.mapIsoOfHomotopy`,
 `CategoryTheory.Limits.cokernel.mapIsoOfHomotopy`).
 
 The file also records that the square of a cokernel against a zero object is a pushout
-(`CategoryTheory.IsPushout.of_isColimit_cokernelCofork`), and that so is the square comparing the
-cokernels of `i` and of `i ≫ j` (`CategoryTheory.IsPushout.of_isColimit_cokernelCofork_comp`).
+(`CategoryTheory.IsPushout.of_isColimit_cokernelCofork`), that conversely a pushout against a zero
+object is a cokernel (`CategoryTheory.IsPushout.isColimitCokernelCoforkOfIsZero`), and that the
+square comparing the cokernels of `i` and of `i ≫ j` is a pushout
+(`CategoryTheory.IsPushout.of_isColimit_cokernelCofork_comp`).
 Dually, the square comparing the kernels of `p ≫ g` and of `g` is a pullback
 (`CategoryTheory.IsPullback.of_isLimit_kernelFork_comp`).
 -/
@@ -206,6 +208,17 @@ theorem of_isColimit_cokernelCofork {C : Type*} [Category* C] [HasZeroMorphisms 
     (fun _ ↦ (CokernelCofork.IsColimit.desc' hg _ _).property) (fun _ ↦ hY.eq_of_src _ _)
     (fun _ _ hm _ ↦ Cofork.IsColimit.hom_ext hg
       (hm.trans (CokernelCofork.IsColimit.desc' hg _ _).property.symm)))
+
+/-- **A pushout against a zero object is a cokernel**: if `X₁ ⟶ X₂` is pushed out along a morphism
+into a zero object `Y`, the map from `X₂` to the pushout is a cokernel of `X₁ ⟶ X₂`. -/
+noncomputable def isColimitCokernelCoforkOfIsZero {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {X₁ X₂ X₃ Y : C} {f : X₁ ⟶ X₂} {t : X₁ ⟶ Y} {g : X₂ ⟶ X₃} {b : Y ⟶ X₃}
+    (h : IsPushout f t g b) (hY : IsZero Y) :
+    IsColimit (CokernelCofork.ofπ g (by rw [h.w, hY.eq_zero_of_src b, comp_zero]) :
+      CokernelCofork f) :=
+  CokernelCofork.IsColimit.ofπ _ _ (fun k hk ↦ h.desc k 0 (by rw [hk, comp_zero]))
+    (fun _ _ ↦ h.inl_desc _ _ _)
+    (fun _ _ _ hm ↦ h.hom_ext (by rw [hm, h.inl_desc]) (hY.eq_of_src _ _))
 
 /-- **The cokernel square of a composite.** If `p : Y ⟶ Z` is a cokernel of `i : X ⟶ Y` and
 `c : W ⟶ Q` is a cokernel of `i ≫ j`, then the square formed by `j`, `p`, `c` and a map
