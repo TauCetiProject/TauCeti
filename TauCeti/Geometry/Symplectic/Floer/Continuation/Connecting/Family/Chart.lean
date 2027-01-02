@@ -371,8 +371,8 @@ theorem exists_chartedSpace_euclideanHalfSpace_one_connectingCylinderFamilySpace
       exact ⟨fun h ↦ ⟨⟨hIO h.1, h.2⟩, h.1⟩, fun h ↦ ⟨h.2, h.1.2⟩⟩
   rw [hslab]
   refine exists_chartedSpace_euclideanHalfSpace_one_inter_preimage_Icc_boundary_eq
-    (F := EuclideanSpace ℝ (Fin 1)) finrank_euclideanSpace_fin continuous_fst zero_lt_one
-    (fun y hy ↦ ?_) fun y hy ↦ ?_
+    (F := EuclideanSpace ℝ (Fin 1)) finrank_euclideanSpace_fin continuous_fst.continuousOn
+    zero_lt_one (fun y hy ↦ ?_) fun y hy ↦ ?_
   · have hyI := Ioo_subset_Icc_self hy
     have hyu := mem_connectingCylinderSpace.1 (mem_connectingCylinderFamilySpace.1 y.property).2
     obtain ⟨B₀, hB₀, hB₀B, hyB₀⟩ := hconf _ hyI _ hyu

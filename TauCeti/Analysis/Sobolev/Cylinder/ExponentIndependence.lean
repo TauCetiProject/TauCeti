@@ -53,9 +53,10 @@ of `D_M` on `W^{1,p}` and on `W^{1,q}` are those of `D_M` on `W^{1,p} ∩ W^{1,q
   `TauCeti.CylinderSobolev.index_jetOperator_eq_of_isInvertible`: the dimension of the kernel,
   surjectivity and the Fredholm index do not depend on the exponent.
 
-If `D_M` is extended by finitely many parameters, or more generally to an operator with closed range
-at `q`, its surjectivity at `p` implies that at `q`
-(`TauCeti.CylinderSobolev.surjective_coprod_jetOperator_of_isInvertible`).
+If `D_M`, extended by a normed space of parameters `Λ`, is onto at `p` and has closed range at `q`,
+it is onto at `q` (`TauCeti.CylinderSobolev.surjective_coprod_jetOperator_of_isInvertible`). The
+closed range at `q` holds for instance when `Λ` is finite-dimensional and `D_M` itself has closed
+range at `q`.
 
 ## References
 

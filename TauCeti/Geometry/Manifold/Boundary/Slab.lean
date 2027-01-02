@@ -10,12 +10,14 @@ public import TauCeti.Geometry.Manifold.Boundary.LocalModels
 /-!
 # Slabs of one-dimensional manifolds
 
-Let `S` be a subspace of a topological space and `h` a continuous real-valued function. If `S` has
-charts with values in a one-dimensional space at its points with `a < h < b`, and `h` itself is a
-chart of `S` near its points with `h = a` or `h = b`, then the slab `S ∩ h⁻¹([a, b])` is a
-one-dimensional topological manifold with boundary, and its boundary consists of the points with
-`h = a` or `h = b`
-(`TauCeti.exists_chartedSpace_euclideanHalfSpace_one_inter_preimage_Icc_boundary_eq`).
+Let `S` be a subspace of a topological space and `h` a real-valued function continuous on `S`. If
+`S` has charts with values in a one-dimensional space at its points with `a < h < b`, and `h` itself
+is a chart of `S` near its points with `h = a` or `h = b`, then the slab `S ∩ h⁻¹([a, b])` carries a
+topological atlas modelled on the half-line, and the boundary of this atlas consists of the points
+with `h = a` or `h = b`
+(`TauCeti.exists_chartedSpace_euclideanHalfSpace_one_inter_preimage_Icc_boundary_eq`). No Hausdorff
+or countability property is claimed; when the ambient space has them, the slab is a topological
+manifold with boundary.
 
 This is the topological form, in dimension one, of the statement that the preimage of an interval
 under a function with regular values at its endpoints is a manifold with boundary. It applies to
@@ -70,14 +72,14 @@ private theorem exists_homeomorph_Ico_of_eq_fun (y : ↥(S ∩ h ⁻¹' Icc a b)
   refine ⟨i ⁻¹' N, mem_map.1 (hi.map_nhds_eq y ▸ hNy), δ', hδ', e.trans g.symm, hi.injective ?_⟩
   exact (congrArg Subtype.val (g.apply_symm_apply (e ⟨0, left_mem_Ico.2 hδ'⟩))).trans he
 
-/-- **The slab of a one-dimensional manifold between two regular values is a manifold with
-boundary.** Let `h` be continuous and `a < b`. If the subspace `S` has a chart with values in a
+/-- **The slab of a one-dimensional space between two regular values has a half-line atlas.** Let
+`h` be continuous on `S` and `a < b`. If the subspace `S` has a chart with values in a
 one-dimensional space `F` at each of its points with `a < h < b`, and `h` is a chart of `S` near
 each of its points with `h = a` or `h = b`, then `S ∩ h⁻¹([a, b])` carries an atlas modelled on the
 half-line whose boundary consists of the points with `h = a` or `h = b`. The atlas is topological:
-no compatibility of its charts is claimed. -/
+no compatibility of its charts, and no Hausdorff property of the slab, is claimed. -/
 theorem exists_chartedSpace_euclideanHalfSpace_one_inter_preimage_Icc_boundary_eq {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (hF : Module.finrank ℝ F = 1) (hh : Continuous h)
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (hF : Module.finrank ℝ F = 1) (hh : ContinuousOn h S)
     (hab : a < b)
     (hint : ∀ y : S, h y ∈ Ioo a b → ∃ φ : OpenPartialHomeomorph S F, y ∈ φ.source)
     (hbd : ∀ y : S, h y = a ∨ h y = b →
@@ -104,7 +106,7 @@ theorem exists_chartedSpace_euclideanHalfSpace_one_inter_preimage_Icc_boundary_e
     have hi : IsEmbedding i := .inclusion inter_subset_left
     let U : Set S := φ.source ∩ {z | h z ∈ Ioo a b}
     have hU : IsOpen U :=
-      φ.open_source.inter (isOpen_Ioo.preimage (hh.comp continuous_subtypeVal))
+      φ.open_source.inter (isOpen_Ioo.preimage hh.domRestrict)
     have hiU : i '' (i ⁻¹' U) = U := image_preimage_eq_of_subset fun z hz ↦
       ⟨⟨z, z.property, Ioo_subset_Icc_self hz.2⟩, rfl⟩
     exact ⟨i ⁻¹' U, (hU.preimage hi.continuous).mem_nhds ⟨hyφ, hyI⟩, φ '' U,
