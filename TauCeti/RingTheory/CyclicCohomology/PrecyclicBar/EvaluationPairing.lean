@@ -244,8 +244,7 @@ theorem hochschildHomologyToMixedCone_cyclicEvaluation {m : ℕ} {n : ℤ} (h : 
   obtain ⟨x, rfl⟩ := cyclicTotalHomologyMk_surjective m c
   rw [← cancel_epi ((precyclicBar R A).hochschildComplex.homologyπ m),
     homologyMap_cyclicTotalComplexToHochschild_cyclicTotalHomologyMk]
-  simp [-MixedComplex.toCyclic_f, PrecyclicObject.hochschildToMixedCone_f_assoc,
-    PrecyclicObject.inHochschild_toCyclic_f_assoc]
+  simp [-MixedComplex.toCyclic_f, PrecyclicObject.inHochschild_toCyclic_f_assoc]
 
 end NonUnital
 
