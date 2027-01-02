@@ -1,0 +1,252 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
+public import TauCeti.Topology.Homotopy.HomotopyGroup.TransAt
+public import TauCeti.Topology.Homotopy.MappingPath.Exact
+public import TauCeti.Topology.Homotopy.MappingPath.Incoming
+
+/-!
+# The boundary in incoming mapping-path coordinates
+
+Transporting the mapping-path exact sequence along path reversal leaves the map to the
+source unchanged. The transported boundary sends a cube `γ(s, t)` to the family of
+incoming paths `s ↦ γ(1 - s, t)` over the constant source point. Thus the representative
+with path `s ↦ γ(s, t)` computes the boundary of the inverse input class. The exactness
+statements use the class of the constant loop as distinguished point, so they also
+apply to the pointed-set terms.
+
+The outgoing boundary and its representative formula are those of
+`TopCat.Hom.homotopyFiberBoundary` and `TopCat.Hom.homotopyFiberBoundary_mk`.
+-/
+
+public section
+
+open CategoryTheory Set unitInterval TauCeti
+open scoped Topology Topology.Homotopy
+
+namespace TopCat.Hom
+
+universe u
+
+variable {E B : TopCat.{u}} (p : E ⟶ B) {b : B} (e : p ⁻¹' {b})
+
+open MappingPathFiber (incomingHomeomorph incomingHomeomorph_ofFiber)
+
+section Representatives
+
+variable {N : Type*}
+
+/-- Read an `(Option N)`-cube as incoming paths over the fixed source point.
+The `none` coordinate is the time of each path, increasing from zero to one. -/
+noncomputable def incomingHomotopyFiberLoop (γ : Ω^ (Option N) B b) :
+    Ω^ N (IncomingMappingPathFiber p.hom b) (IncomingMappingPathFiber.ofFiber p.hom b e) := by
+  letI : DecidableEq N := Classical.decEq N
+  exact GenLoop.map ⟨incomingHomeomorph p.hom b, (incomingHomeomorph p.hom b).continuous⟩
+    (incomingHomeomorph_ofFiber p.hom b e) (homotopyFiberLoop p e (GenLoop.symmAt none γ))
+
+@[simp]
+theorem incomingHomotopyFiberLoop_apply_val_fst (γ : Ω^ (Option N) B b) (t : I^N) :
+    (incomingHomotopyFiberLoop p e γ t).val.1 = e.val := by
+  unfold incomingHomotopyFiberLoop
+  refine (congrArg (fun q : IncomingMappingPathFiber p.hom b ↦ q.val.1)
+    (GenLoop.map_apply _ _ _ t)).trans ?_
+  exact (MappingPathFiber.incomingHomeomorph_apply_val_fst _ _ _).trans
+    (homotopyFiberLoop_apply_val_fst p e N _ t)
+
+@[simp]
+theorem incomingHomotopyFiberLoop_apply_val_snd (γ : Ω^ (Option N) B b) (t : I^N) (s : I) :
+    (incomingHomotopyFiberLoop p e γ t).val.2 s =
+      γ ((piOptionEquivProdHomeomorph fun _ ↦ I).symm (s, t)) := by
+  let _ : DecidableEq N := Classical.decEq N
+  unfold incomingHomotopyFiberLoop
+  refine (congrArg (fun q : IncomingMappingPathFiber p.hom b ↦ q.val.2 s)
+    (GenLoop.map_apply _ _ _ t)).trans ?_
+  refine (MappingPathFiber.incomingHomeomorph_apply_val_snd _ _ _ _).trans
+    ((homotopyFiberLoop_apply_val_snd p e N _ t _).trans ?_)
+  rw [GenLoop.symmAt_none_apply, symm_symm]
+
+/-- The constant cube gives the constant incoming loop at the chosen fibre point. -/
+@[simp]
+theorem incomingHomotopyFiberLoop_const :
+    incomingHomotopyFiberLoop p e (GenLoop.const : Ω^ (Option N) B b) = GenLoop.const := by
+  apply GenLoop.ext
+  intro t
+  apply IncomingMappingPathFiber.ext p.hom b
+  · simp
+  · intro s
+    rw [IncomingMappingPathFiber.toPath_apply, IncomingMappingPathFiber.toPath_apply]
+    simp
+
+end Representatives
+
+section Boundary
+
+variable (N : Type*) [Finite N]
+
+/-- The boundary of the mapping-path sequence in the incoming fibre based at the pair
+of the source point `e` and the constant path at `b`. -/
+noncomputable def incomingHomotopyFiberBoundary (a : HomotopyGroup (Option N) B b) :
+    HomotopyGroup N (IncomingMappingPathFiber p.hom b)
+      (IncomingMappingPathFiber.ofFiber p.hom b e) :=
+  HomotopyGroup.homeomorphEquivOfEq (incomingHomeomorph p.hom b)
+    (incomingHomeomorph_ofFiber p.hom b e) (homotopyFiberBoundary p e N a)
+
+/-- In incoming coordinates the boundary is the outgoing boundary followed by path reversal. -/
+theorem incomingHomotopyFiberBoundary_eq_map (a : HomotopyGroup (Option N) B b) :
+    incomingHomotopyFiberBoundary p e N a =
+      HomotopyGroup.map ⟨incomingHomeomorph p.hom b, (incomingHomeomorph p.hom b).continuous⟩
+        (incomingHomeomorph_ofFiber p.hom b e) (homotopyFiberBoundary p e N a) := by
+  unfold incomingHomotopyFiberBoundary
+  exact HomotopyGroup.homeomorphEquivOfEq_apply _ _ _
+
+/-- The incoming boundary commutes with the maps of a based commuting square, including
+when the fibre term has degree zero. -/
+theorem incomingHomotopyFiberBoundary_map {E' B' : TopCat.{u}} {p' : E' ⟶ B'} {f : E ⟶ E'}
+    {g : B ⟶ B'} (sq : CommSq f p p' g) {b' : B'} (hb : g b = b') {e' : p' ⁻¹' {b'}}
+    (he : f e.val = e'.val) (a : HomotopyGroup (Option N) B b) :
+    incomingHomotopyFiberBoundary p' e' N (HomotopyGroup.map g.hom hb a) =
+      HomotopyGroup.map (IncomingMappingPathFiber.map f.hom g.hom sq.hom_comp_eq.symm hb)
+        ((IncomingMappingPathFiber.map_ofFiber _ _ _ hb e).trans (congrArg _ (Subtype.ext he)))
+        (incomingHomotopyFiberBoundary p e N a) := by
+  rw [incomingHomotopyFiberBoundary_eq_map, incomingHomotopyFiberBoundary_eq_map,
+    homotopyFiberBoundary_map p e sq hb he]
+  exact HomotopyGroup.map_map_of_comp_eq_comp
+    (IncomingMappingPathFiber.map_comp_incomingHomeomorph _ _ _ _).symm _ _ _ _ _
+
+/-- The boundary preserves the distinguished class, including when the fibre term has
+degree zero. -/
+@[simp]
+theorem incomingHomotopyFiberBoundary_const :
+    incomingHomotopyFiberBoundary p e N ⟦GenLoop.const⟧ = ⟦GenLoop.const⟧ := by
+  unfold incomingHomotopyFiberBoundary
+  exact (congrArg _ (homotopyFiberBoundary_const p e N)).trans
+    (HomotopyGroup.homeomorphEquivOfEq_mk_const _ _)
+
+/-- The boundary in incoming coordinates as a group homomorphism in positive dimensions. -/
+noncomputable def incomingHomotopyFiberBoundaryHom [DecidableEq N] [Nonempty N] :
+    HomotopyGroup (Option N) B b →*
+      HomotopyGroup N (IncomingMappingPathFiber p.hom b)
+        (IncomingMappingPathFiber.ofFiber p.hom b e) :=
+  (HomotopyGroup.homeomorphMulEquivOfEq (incomingHomeomorph p.hom b)
+    (incomingHomeomorph_ofFiber p.hom b e)).toMonoidHom.comp (homotopyFiberBoundaryHom p e N)
+
+/-- The bundled boundary has the same underlying function as the pointed-set boundary. -/
+@[simp]
+theorem coe_incomingHomotopyFiberBoundaryHom [DecidableEq N] [Nonempty N] :
+    ⇑(incomingHomotopyFiberBoundaryHom p e N) = incomingHomotopyFiberBoundary p e N := by
+  funext a
+  simp [incomingHomotopyFiberBoundaryHom, incomingHomotopyFiberBoundary_eq_map]
+
+variable {N} in
+private theorem incomingHomotopyFiberBoundary_mk_outgoing (γ : Ω^ (Option N) B b) :
+    incomingHomotopyFiberBoundary p e N ⟦γ⟧ =
+      ⟦GenLoop.map ⟨incomingHomeomorph p.hom b, (incomingHomeomorph p.hom b).continuous⟩
+        (incomingHomeomorph_ofFiber p.hom b e) (homotopyFiberLoop p e γ)⟧ := by
+  exact (incomingHomotopyFiberBoundary_eq_map p e N ⟦γ⟧).trans
+    ((congrArg _ (homotopyFiberBoundary_mk p e N γ)).trans (HomotopyGroup.map_mk _ _ _))
+
+variable {N} in
+/-- The boundary representative consists of the incoming paths `s ↦ γ(1 - s, t)`. -/
+@[simp]
+theorem incomingHomotopyFiberBoundary_mk [DecidableEq (Option N)] (γ : Ω^ (Option N) B b) :
+    incomingHomotopyFiberBoundary p e N ⟦γ⟧ =
+      ⟦incomingHomotopyFiberLoop p e (GenLoop.symmAt none γ)⟧ := by
+  rw [incomingHomotopyFiberBoundary_mk_outgoing]
+  congr 1
+  apply GenLoop.ext
+  intro t
+  apply IncomingMappingPathFiber.ext p.hom b
+  · simp [GenLoop.map_apply]
+  · intro s
+    simp only [IncomingMappingPathFiber.toPath_apply, GenLoop.map_apply, ContinuousMap.coe_mk,
+      MappingPathFiber.incomingHomeomorph_apply_val_snd, homotopyFiberLoop_apply_val_snd,
+      incomingHomotopyFiberLoop_apply_val_snd, GenLoop.symmAt_none_apply]
+
+variable {N} in
+/-- Reading increasing-time paths into the incoming fibre gives the boundary of the inverse
+class. This is negation on the additive homotopy groups. -/
+@[simp]
+theorem incomingHomotopyFiberBoundary_inv_mk [DecidableEq N]
+    (γ : Ω^ (Option N) B b) :
+    incomingHomotopyFiberBoundary p e N (⟦γ⟧ : HomotopyGroup (Option N) B b)⁻¹ =
+      ⟦incomingHomotopyFiberLoop p e γ⟧ := by
+  rw [HomotopyGroup.inv_spec (i := none), incomingHomotopyFiberBoundary_mk]
+  have h : GenLoop.symmAt none (GenLoop.symmAt none γ) = γ := by
+    apply GenLoop.ext
+    intro u
+    obtain ⟨⟨s, t⟩, rfl⟩ := (piOptionEquivProdHomeomorph fun _ ↦ I).symm.surjective u
+    simp only [GenLoop.symmAt_none_apply, symm_symm]
+  rw [h]
+
+end Boundary
+
+section Exactness
+
+variable {N : Type*}
+
+private theorem map_incomingMappingPathFiberProj_homeomorphEquivOfEq
+    (d : HomotopyGroup N (MappingPathFiber p.hom b) (MappingPathFiber.ofFiber p.hom b e)) :
+    HomotopyGroup.map (IncomingMappingPathFiber.proj p.hom b)
+      (DFunLike.congr_fun (IncomingMappingPathFiber.proj_comp_ofFiber p.hom b) e)
+      (HomotopyGroup.homeomorphEquivOfEq (incomingHomeomorph p.hom b)
+        (incomingHomeomorph_ofFiber p.hom b e) d) =
+    HomotopyGroup.map (MappingPathFiber.proj p.hom b)
+      (DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber p.hom b) e) d := by
+  rw [HomotopyGroup.homeomorphEquivOfEq_apply]
+  exact congrFun (HomotopyGroup.map_comp_map_of_comp_eq
+    (IncomingMappingPathFiber.proj_comp_incomingHomeomorph p.hom b) _ _ _) d
+
+variable [Finite N]
+
+/-- Exactness at the base for the incoming fibre, including the pointed-set boundary. -/
+theorem mem_range_homotopyGroupMap_iff_incomingHomotopyFiberBoundary_eq
+    {a : HomotopyGroup (Option N) B b} :
+    a ∈ range (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property)) ↔
+      incomingHomotopyFiberBoundary p e N a = ⟦GenLoop.const⟧ := by
+  rw [mem_range_homotopyGroupMap_iff_homotopyFiberBoundary_eq p e]
+  unfold incomingHomotopyFiberBoundary
+  rw [← HomotopyGroup.homeomorphEquivOfEq_mk_const (incomingHomeomorph p.hom b)
+    (incomingHomeomorph_ofFiber p.hom b e)]
+  exact (Equiv.apply_eq_iff_eq _).symm
+
+/-- Exactness at the incoming fibre, with the same projection to the source as the outgoing
+sequence. -/
+theorem mem_range_incomingHomotopyFiberBoundary_iff
+    {c : HomotopyGroup N (IncomingMappingPathFiber p.hom b)
+      (IncomingMappingPathFiber.ofFiber p.hom b e)} :
+    c ∈ range (incomingHomotopyFiberBoundary p e N) ↔
+      HomotopyGroup.map (IncomingMappingPathFiber.proj p.hom b)
+        (DFunLike.congr_fun (IncomingMappingPathFiber.proj_comp_ofFiber p.hom b) e) c =
+          (⟦GenLoop.const⟧ : HomotopyGroup N E e.val) := by
+  let rev := HomotopyGroup.homeomorphEquivOfEq (N := N) (incomingHomeomorph p.hom b)
+    (incomingHomeomorph_ofFiber p.hom b e)
+  obtain ⟨d, rfl⟩ := rev.surjective c
+  have h : incomingHomotopyFiberBoundary p e N = rev ∘ homotopyFiberBoundary p e N := by
+    unfold incomingHomotopyFiberBoundary
+    rfl
+  rw [h, Set.range_comp, rev.injective.mem_set_image]
+  simp only [rev, map_incomingMappingPathFiberProj_homeomorphEquivOfEq]
+  exact mem_range_homotopyFiberBoundary_iff p e
+
+/-- Exactness at the source for the incoming fibre, in every degree including components. -/
+theorem mem_range_homotopyGroupMap_incomingMappingPathFiberProj_iff
+    {d : HomotopyGroup N E e.val} :
+    d ∈ range (HomotopyGroup.map (N := N) (IncomingMappingPathFiber.proj p.hom b)
+        (DFunLike.congr_fun (IncomingMappingPathFiber.proj_comp_ofFiber p.hom b) e)) ↔
+      HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property) d =
+        (⟦GenLoop.const⟧ : HomotopyGroup N B b) := by
+  rw [← mem_range_homotopyGroupMap_proj_iff p e]
+  let rev := HomotopyGroup.homeomorphEquivOfEq (N := N) (incomingHomeomorph p.hom b)
+    (incomingHomeomorph_ofFiber p.hom b e)
+  rw [← rev.surjective.range_comp]
+  exact iff_of_eq (congrArg (d ∈ range ·)
+    (funext (map_incomingMappingPathFiberProj_homeomorphEquivOfEq p e)))
+
+end Exactness
+
+end TopCat.Hom

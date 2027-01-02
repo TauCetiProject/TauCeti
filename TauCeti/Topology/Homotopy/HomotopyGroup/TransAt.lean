@@ -92,6 +92,23 @@ theorem symmAt_apply (i : N) (f : Ω^ N X x) (t : I^N) :
     symmAt i f t = f (Function.update t i (σ (t i))) := by
   simp [symmAt, coe_copy, ← Function.update_apply]
 
+omit [DecidableEq N] in
+/-- Splitting off the `none` coordinate, reversal reflects the interval and fixes the other
+coordinates. -/
+@[simp high]
+theorem symmAt_none_apply [DecidableEq (Option N)] (f : Ω^ (Option N) X x) (s : I) (t : I^N) :
+    symmAt none f ((piOptionEquivProdHomeomorph fun _ ↦ I).symm (s, t)) =
+      f ((piOptionEquivProdHomeomorph fun _ ↦ I).symm (σ s, t)) := by
+  rw [symmAt_apply]
+  congr 1
+  funext i
+  cases i <;> simp
+
+/-- Reversing any coordinate of the constant cube leaves it unchanged. -/
+@[simp]
+theorem symmAt_const (i : N) : symmAt i (const : Ω^ N X x) = const :=
+  GenLoop.ext _ _ fun t ↦ by simp
+
 end GenLoop
 
 namespace HomotopyGroup
