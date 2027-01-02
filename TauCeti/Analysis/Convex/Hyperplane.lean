@@ -30,6 +30,9 @@ continuous function in place of `⟪·, u⟫`, in any real topological vector sp
 
 ## Main results
 
+* `TauCeti.exists_hyperplane_eq_setOf_continuousAffineMap_eq_zero`: a hyperplane is the zero set of
+  a continuous affine function; `TauCeti.hyperplane_eq_univ_iff`: it is the whole space only for
+  the parameters `(0, 0)`, if the norm is definite.
 * `TauCeti.isClosed_setOf_hyperplane_inter_nonempty`: the parameters of the hyperplanes hitting a
   compact set form a closed set.
 * `TauCeti.setOf_hyperplane_inter_nonempty_subset_Icc`,
@@ -59,6 +62,24 @@ def hyperplane (p : E × ℝ) : Set E :=
 /-- Membership in a hyperplane. -/
 @[simp] theorem mem_hyperplane {p : E × ℝ} {x : E} : x ∈ hyperplane p ↔ ⟪x, p.1⟫ = p.2 :=
   Iff.rfl
+
+/-- A hyperplane is the zero set of the continuous affine function `x ↦ ⟪x, u⟫ - τ`. -/
+theorem exists_hyperplane_eq_setOf_continuousAffineMap_eq_zero (p : E × ℝ) :
+    ∃ g : E →ᴬ[ℝ] ℝ, (∀ x, g x = ⟪x, p.1⟫ - p.2) ∧ hyperplane p = {x | g x = 0} :=
+  ⟨(innerSL ℝ p.1).toContinuousAffineMap - ContinuousAffineMap.const ℝ E p.2,
+    by intro x; simp [real_inner_comm], by
+    ext x
+    simp [real_inner_comm, sub_eq_zero]⟩
+
+/-- In a real inner product space with a definite norm, the hyperplane with parameters `(u, τ)` is
+the whole space exactly when `u = 0` and `τ = 0`. -/
+@[simp]
+theorem hyperplane_eq_univ_iff {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {p : F × ℝ} : hyperplane p = univ ↔ p = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by ext x; simp [h]⟩
+  simp only [eq_univ_iff_forall, mem_hyperplane] at h
+  have h2 : p.2 = 0 := by simpa using (h 0).symm
+  exact Prod.ext (inner_self_eq_zero.1 ((h p.1).trans h2)) h2
 
 /-- The parameters of the hyperplanes hitting a compact set form a closed set. -/
 theorem isClosed_setOf_hyperplane_inter_nonempty (hK : IsCompact K) :
