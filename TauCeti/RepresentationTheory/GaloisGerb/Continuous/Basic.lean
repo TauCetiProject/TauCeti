@@ -26,10 +26,8 @@ an abelian category.
 * `GroupExtension.GerbRep.isContinuous`: the property that all stabilizers are open.
 * `GroupExtension.ContinuousGerbRep`: the full subcategory of continuous representations.
 
-## Main results
-
-* `GroupExtension.ContinuousGerbRep.instAbelian`: continuous representations form an abelian
-  category.
+The instances below are the closure properties. Mathlib's instance for full subcategories then finds
+`Abelian (ContinuousGerbRep S rho)`.
 
 ## References
 
@@ -103,31 +101,17 @@ instance :
   limitsOfShape_le := by
     rintro P ⟨p⟩ v
     let := MulSemiringAction.compHom K S.rightHom
+    let U := forgetToEquivariant.{f, k, x, e, v} S rho ⋙ EquivariantModuleCat.forget K E
     let a := p.π.app ⟨.left⟩
     let b := p.π.app ⟨.right⟩
-    have hmono : Mono (kernelι a ≫ b) := ⟨fun {Z} s t h ↦ by
-      rw [← cancel_mono (kernelι a)]
-      refine p.isLimit.hom_ext ?_
-      have hk : kernelι a ≫ a = 0 := kernelι_comp a
-      -- `change` replaces the cone maps by their names `a` and `b`; no rewrite rule does this.
-      rintro ⟨_ | _⟩
-      · change (s ≫ kernelι a) ≫ a = (t ≫ kernelι a) ≫ a
-        rw [Category.assoc, Category.assoc, hk, comp_zero, comp_zero]
-      · change (s ≫ kernelι a) ≫ b = (t ≫ kernelι a) ≫ b
-        rw [Category.assoc, Category.assoc, h]⟩
     refine Subgroup.isOpen_mono
       (H₁ := MulAction.stabilizer E (a.hom.hom v) ⊓ MulAction.stabilizer E (b.hom.hom v))
-      (fun g ⟨ha, hb⟩ ↦ sub_eq_zero.1 ?_)
+      (fun g ⟨ha, hb⟩ ↦ MulAction.mem_stabilizer_iff.2 <|
+        Concrete.isLimit_ext _ (isLimitOfPreserves U p.isLimit) (g • v) v ?_)
       ((p.prop_diag_obj ⟨.left⟩ (a.hom.hom v)).inter (p.prop_diag_obj ⟨.right⟩ (b.hom.hom v)))
-    have ha' : a.hom.hom (g • v - v) = 0 := by rw [map_sub, a.hom.comm]; exact sub_eq_zero.2 ha
-    have hb' : b.hom.hom (g • v - v) = 0 := by rw [map_sub, b.hom.comm]; exact sub_eq_zero.2 hb
-    obtain ⟨u, hu⟩ := (apply_eq_zero_iff_exists_kernelι a _).1 ha'
-    have h0 : u = 0 := (mono_iff_injective _).1 hmono (by
-      refine Eq.trans ?_ (map_zero (kernelι a ≫ b).hom.hom).symm
-      -- The linear map of a composite is the composite of the linear maps, by definition.
-      change b.hom.hom ((kernelι a).hom.hom u) = 0
-      rw [hu, hb'])
-    rw [← hu, h0, map_zero]
+    rintro ⟨_ | _⟩
+    · exact (a.hom.comm g v).trans ha
+    · exact (b.hom.comm g v).trans hb
 
 /-- Continuity passes to finite products. -/
 instance :
@@ -138,15 +122,7 @@ end GerbRep
 /-- **Continuous gerb representations**, a full subcategory of all gerb representations. For the
 limit gerb of a local field of characteristic zero or of a number field this is the target category
 of Kottwitz's theorem. The grading by the characters of the band is a part of the object. -/
--- An abbreviation, so that instances of full subcategories are found.
+-- An abbreviation, so that instances of full subcategories are found, also the abelian structure.
 abbrev ContinuousGerbRep := (GerbRep.isContinuous.{f, k, x, e, v} S rho).FullSubcategory
-
-namespace ContinuousGerbRep
-
-/-- **Continuous gerb representations form an abelian category.** -/
-noncomputable instance instAbelian [ContinuousMul E] :
-    Abelian (ContinuousGerbRep.{f, k, x, e, v} S rho) := inferInstance
-
-end ContinuousGerbRep
 
 end GroupExtension
