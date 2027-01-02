@@ -105,7 +105,7 @@ theorem geometricCharacterWeight_injective : Function.Injective D.geometricChara
   rw [map_sub, map_one, torusRestriction_val, hχ, map_zero, toMul_zero, MonoidAlgebra.one_def,
     sub_self]
 
-/-- The weight of a character of the group is killed by every coroot. -/
+/-- The weight of a character of the group over the algebraic closure is killed by every coroot. -/
 theorem geometricCharacterWeight_mem_corootKer
     (χ : CommHopfAlgCat.additiveCharacterGroup H.obj) :
     D.geometricCharacterWeight χ ∈ D.rootDatum.corootKer := by
@@ -118,7 +118,8 @@ theorem geometricCharacterWeight_mem_corootKer
     at h
   exact D.rootDatum.reflection_apply_eq_self_iff.mp h
 
-/-- The weight map is equivariant for the Galois action. -/
+/-- The weight map on the characters over the algebraic closure is equivariant for the Galois
+action. -/
 @[simp]
 theorem geometricCharacterWeight_smul (σ : Field.absoluteGaloisGroup k)
     (χ : CommHopfAlgCat.additiveCharacterGroup H.obj) :
@@ -128,14 +129,14 @@ theorem geometricCharacterWeight_smul (σ : Field.absoluteGaloisGroup k)
     characterEquiv_geometricCharacterWeight, characterEquiv_geometricCharacterWeight,
     CommHopfAlgCat.additiveCharacterMap_smul]
 
-/-- **The weights of the characters of a reductive group are the weights killed by every coroot**,
-in characteristic zero. -/
+/-- **The weights of the characters of a reductive group over the algebraic closure are the weights
+killed by every coroot**, in characteristic zero. -/
 @[simp]
 theorem range_geometricCharacterWeight [CharZero k] :
     LinearMap.range D.geometricCharacterWeight = D.rootDatum.corootKer := by
   refine le_antisymm (LinearMap.range_le_iff_comap.mpr <| top_unique fun χ _ ↦
     D.geometricCharacterWeight_mem_corootKer χ) fun x hx ↦ ?_
-  obtain ⟨χ, hχ⟩ := (D.reductive.baseChange.exists_map_groupLike_eq_single_iff
+  obtain ⟨χ, hχ⟩ := (D.reductive.baseChange.exists_groupLike_map_eq_single_iff
     D.torusRestriction_surjective D.isMaximalTorus_kerOfSurjective_torusRestriction
     (x := (D.characterEquiv x).toMul)).mpr fun w hw ↦ by
       -- The element `w` comes from the Weyl group of the root datum, which fixes `x`.
@@ -197,7 +198,8 @@ theorem galoisAction_smul_characterWeight (σ : Field.absoluteGaloisGroup k)
     (χ : Additive (GroupLike k H.obj)) :
     D.galoisAction σ • D.characterWeight χ = D.characterWeight χ := by
   rw [characterWeight_apply, ← geometricCharacterWeight_smul]
-  exact congrArg _ (Additive.toMul.injective (CommHopfAlgCat.smul_groupLikeBaseChange σ χ.toMul))
+  refine congrArg _ (Additive.toMul.injective ?_)
+  rw [CommHopfAlgCat.toMul_smul, toMul_ofMul, CommHopfAlgCat.smul_groupLikeBaseChange]
 
 /-- The weight of a character over the ground field is killed by every coroot. -/
 theorem characterWeight_mem_corootKer (χ : Additive (GroupLike k H.obj)) :
@@ -224,7 +226,7 @@ theorem range_characterWeight [CharZero k] :
   obtain ⟨g, hg⟩ := (CommHopfAlgCat.exists_groupLikeBaseChange_eq_iff χ.toMul).mpr fun σ ↦ by
     have h := hfix σ
     rw [RootPairing.weightRepresentation_apply, ← geometricCharacterWeight_smul] at h
-    exact congrArg Additive.toMul (D.geometricCharacterWeight_injective h)
+    rw [← CommHopfAlgCat.toMul_smul, D.geometricCharacterWeight_injective h]
   exact ⟨.ofMul g, by rw [characterWeight_apply, toMul_ofMul, hg, ofMul_toMul]⟩
 
 /-- **The characters of a reductive group over the ground field**, identified by restriction to the

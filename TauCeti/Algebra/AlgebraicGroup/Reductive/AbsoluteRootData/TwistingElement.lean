@@ -94,11 +94,9 @@ twisting elements, in every characteristic. -/
 @[simp]
 theorem isTwistingElement_characterWeight_add_iff (χ : Additive (GroupLike k H.obj)) :
     D.base.IsTwistingElement D.galoisAction (D.characterWeight χ + θ) ↔
-      D.base.IsTwistingElement D.galoisAction θ := by
-  refine ⟨fun h ↦ h.isTwistingElement_iff_sub_mem.mpr ?_, fun h ↦
-    h.isTwistingElement_iff_sub_mem.mpr ?_⟩
-  · simpa using neg_mem (D.characterWeight_mem_invariants_inf_corootKer χ)
-  · simpa using D.characterWeight_mem_invariants_inf_corootKer χ
+      D.base.IsTwistingElement D.galoisAction θ :=
+  RootPairing.Base.isTwistingElement_add_iff_of_mem
+    (D.characterWeight_mem_invariants_inf_corootKer χ)
 
 variable {D} in
 /-- **The twisting elements of a reductive group form a torsor under its characters over the ground

@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Torsion
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.Group.Equiv.Pow
+import TauCeti.Algebra.MonoidAlgebra.Finite
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 
 /-!
@@ -92,9 +93,8 @@ theorem DiagonalizableGroup.free_additive_of_torus_quotient {J : HopfIdeal k H} 
     (h : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J)) :
     Module.Free ℤ (Additive X) := by
   have := (torus_quotient_iff_isMulTorsionFree π hπ hJ).mp h
-  have : Algebra.FiniteType k (MonoidAlgebra k X) := .of_surjective π.toAlgHom hπ
-  have : IsMulFG X := MonoidAlgebra.fg_of_finiteType (R := k)
-  have : AddGroup.FG (Additive X) := AddGroup.fg_iff_addMonoid_fg.mpr inferInstance
+  have := Module.Finite.iff_addGroup_fg.mp
+    (MonoidAlgebra.finite_additive_of_surjective (f := π.toAlgHom) hπ)
   exact Module.free_int_of_isAddTorsionFree _
 
 /-- **A closed diagonalizable subgroup is a split torus exactly when its character group is

@@ -156,6 +156,8 @@ theorem mkQuotient_apply_eq_coordinateIso_inv (T : SplitMaximalTorus R H r) (x :
       T.coordinateIso.inv.hom.hom (T.coordinateMap.hom x) := by
   have hx := congrArg (fun f ↦ f.hom.hom x) <|
     (Iso.eq_comp_inv T.coordinateIso).mpr T.mkQuotient_comp_coordinateIso_hom
+  -- `T.coordinateIso` presents the quotient of `H` bundled again from its underlying Hopf algebra,
+  -- which is `H` by definition.
   simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
     CommHopfAlgCat.hom_comp, BialgHom.comp_apply] using hx
 

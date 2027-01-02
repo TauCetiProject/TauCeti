@@ -47,7 +47,7 @@ invariant, it vanishes at `h`. The homomorphism `Lie G → Lie 𝔾ₘ` then int
 
 * `TauCeti.reductiveCommHopfAlgProperty.prod_weylGroup_apply_eq_one`: the Weyl orbit of a root sums
   to zero, in every characteristic.
-* `TauCeti.reductiveCommHopfAlgProperty.exists_map_groupLike_eq_single_iff`: a character of a
+* `TauCeti.reductiveCommHopfAlgProperty.exists_groupLike_map_eq_single_iff`: a character of a
   maximal torus extends to the reductive group exactly when the Weyl group fixes it, in
   characteristic zero.
 
@@ -236,15 +236,15 @@ private theorem exists_groupLike_of_splitMaximalTorus (hH : reductiveCommHopfAlg
     (_root_.CommHopfAlgCat.ofHom φ) hφ
   refine ⟨f.hom.mapGroupLike ⟨MonoidAlgebra.single (.ofAdd 1) 1,
     MonoidAlgebra.isGroupLikeElem_single_one _⟩, ?_⟩
-  rw [BialgHom.val_mapGroupLike, ← _root_.CommHopfAlgCat.comp_apply, hf]
-  refine (MonoidAlgebra.mapDomain_single ..).trans ?_
+  rw [BialgHom.val_mapGroupLike, ← _root_.CommHopfAlgCat.comp_apply, hf,
+    _root_.CommHopfAlgCat.ofHom_apply, MonoidAlgebra.mapDomainBialgHom_single]
   simp
 
 /-- **The characters of a reductive group are the Weyl-invariant characters of a maximal torus.**
 Let `G` be a reductive group over an algebraically closed field of characteristic zero, and let the
 closed subgroup `D(X)`, with coordinate map `π`, be a maximal torus. A character `x` of `D(X)` is
 the restriction of a character of `G` exactly when the Weyl group fixes it. -/
-theorem exists_map_groupLike_eq_single_iff (hH : reductiveCommHopfAlgProperty k H) {X : Type w}
+theorem exists_groupLike_map_eq_single_iff (hH : reductiveCommHopfAlgProperty k H) {X : Type w}
     [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π)
     (hT : HopfIdeal.IsMaximalTorus k H.obj (HopfIdeal.kerOfSurjective π hπ)) {x : X} :
     (∃ χ : _root_.GroupLike k H, π χ = MonoidAlgebra.single x 1) ↔
@@ -269,7 +269,7 @@ theorem exists_map_groupLike_eq_single_iff (hH : reductiveCommHopfAlgProperty k 
       simpa using hx _ ((hconj.symm_trans_trans_mem_weylGroup_iff T.surjective hπ).mpr hw)
   refine ⟨χ, (DFunLike.congr_fun hu (χ : H)).symm.trans ?_⟩
   rw [BialgHom.comp_apply, show ρ χ = _ from hχ]
-  exact MonoidAlgebra.mapDomain_single ..
+  exact MonoidAlgebra.mapDomainBialgHom_single ..
 
 end reductiveCommHopfAlgProperty
 
