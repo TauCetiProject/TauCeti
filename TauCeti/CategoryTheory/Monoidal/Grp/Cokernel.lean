@@ -50,7 +50,7 @@ noncomputable def isColimitCokernelCoforkOfTorsor
   let d : Q.X ⟶ T.X := lift.val
   have hd : q.hom.hom ≫ d = f.hom.hom := lift.property
   have : IsMonHom (q.hom.hom ≫ d) := hd.symm ▸ inferInstance
-  have : IsMonHom d := isMonHom_of_epi_comp q.hom.hom d
+  have : IsMonHom d := isMonHom_of_epi_tensorHom_of_comp q.hom.hom d
   exact ⟨homMk d, Grp.hom_ext _ _ hd⟩
 
 end CategoryTheory.Grp

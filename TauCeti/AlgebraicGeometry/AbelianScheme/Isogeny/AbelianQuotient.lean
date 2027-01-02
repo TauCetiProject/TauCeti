@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Etale
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.SubgroupQuotient
-public import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Homomorphism
+public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Torsor
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf.Represented
 public import TauCeti.AlgebraicGeometry.Pullback.Over
 public import TauCeti.CategoryTheory.EffectiveEpi.Over
@@ -26,6 +26,8 @@ subgroup scheme may be nonreduced, such as the kernel of Frobenius.
 
 * The quotient homomorphism is an isogeny whose kernel is `H` and whose degree is the rank of `H`
   (`AbelianQuotient.isIsogeny_mk`, `AbelianQuotient.isPullback_mk`, `AbelianQuotient.degree_mk`).
+  It makes `A` a torsor over `A / H` under the action of `H` by translation
+  (`AbelianQuotient.isTorsor_mk`).
 * Two points of `A` have the same image in `A / H` exactly when they differ by a point of `H`. So
   `A / H` is the coequalizer of the two maps `A × H ⇉ A` given by `(x, c) ↦ x` and
   `(x, c) ↦ x + i(c)`, among all schemes over `S` (`AbelianQuotient.isKernelPair_mk`,
@@ -88,10 +90,7 @@ theorem isIsogeny_mk : IsIsogeny (mk A i) :=
 
 /-- Two points of `A` have the same image in `A / H` exactly when they differ by a point of `H`: the
 kernel pair of the quotient homomorphism is the translation relation along `i`, the pair of maps
-`A × H ⇉ A` given by `(x, c) ↦ x` and `(x, c) ↦ x + i(c)`. As the quotient homomorphism is finite
-locally free and surjective, this says that `A` is a torsor under `H` over `A / H`; see
-`TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.isTorsor_kernel` for the torsor of an isogeny
-under its kernel. -/
+`A × H ⇉ A` given by `(x, c) ↦ x` and `(x, c) ↦ x + i(c)`. -/
 theorem isKernelPair_mk :
     IsKernelPair (toOverHom (mk A i)) (fst A.toOver H) (rightTranslationAlong i) :=
   (A.exists_isIsogeny_isKernelPair i).choose_spec.choose_spec.2
@@ -119,6 +118,16 @@ theorem isPullback_mk :
 @[reassoc (attr := simp)]
 theorem comp_mk : i ≫ toOverHom (mk A i) = 1 :=
   (isPullback_mk A i).w.trans Hom.one_def.symm
+
+/-- **`A` is an `H`-torsor over `A / H`**: the base change of `H` to `A / H` acts on `A` over
+`A / H` by translation (`TauCeti.GroupScheme.translationAction_smul_left`), and `A` is a torsor
+under this action in the fppf topology. -/
+theorem isTorsor_mk :
+    let := GroupScheme.translationAction (toOverHom (mk A i)) (comp_mk A i)
+    (Scheme.fppfTopology.over (A.AbelianQuotient i).toScheme).IsTorsor
+      ((Over.pullback (A.AbelianQuotient i).toOver.hom).mapGrp.obj (.mk H))
+      (Over.mk (toOverHom (mk A i)).left) :=
+  (isIsogeny_mk A i).isTorsor_kernel (isPullback_mk A i)
 
 /-- **The rank of the quotient homomorphism** at a point of `A / H` is the rank of `H` at its image
 in `S`. -/
@@ -190,7 +199,7 @@ theorem mk_desc : toOverHom (mk A i) ≫ desc f hf = f :=
 /-- The morphism `A / H ⟶ C` induced by a homomorphism is a homomorphism. -/
 instance isMonHom_desc : IsMonHom (desc f hf) :=
   have : IsMonHom (toOverHom (mk A i) ≫ desc f hf) := (mk_desc f hf).symm ▸ inferInstance
-  isMonHom_of_epi_comp (toOverHom (mk A i)) _
+  isMonHom_of_epi_tensorHom_of_comp (toOverHom (mk A i)) _
 
 variable (A i) in
 @[simp]
@@ -281,47 +290,15 @@ end
 
 section BaseChange
 
-variable (i : H ⟶ A.toOver) {T : Scheme.{u}} (p : T ⟶ S)
-
-/-- The base change `H_T ⟶ A_T` of a morphism `i : H ⟶ A` along `p : T ⟶ S`. It is
-`(Over.pullback p).map i` (`AbelianScheme.baseChangeι_def`), with the base change `A_T` as an
-abelian scheme in its type. -/
-noncomputable def baseChangeι : (Over.pullback p).obj H ⟶ (A.baseChange p).toOver :=
-  (Over.pullback p).map i
-
-theorem baseChangeι_def : baseChangeι A i p = (Over.pullback p).map i :=
-  (rfl)
-
-instance mono_baseChangeι [Mono i] : Mono (baseChangeι A i p) :=
-  -- `baseChangeι A i p` is `(Over.pullback p).map i`, with the same group laws, by definition
-  inferInstanceAs (Mono ((Over.pullback p).map i))
-
-variable {A i} in
-/-- If a homomorphism `f : A ⟶ C` kills `H`, its base change `A_T ⟶ C_T` kills `H_T`. -/
-theorem baseChangeι_comp_map_eq_one {C : AbelianScheme S} (f : A ⟶ C)
-    (hf : i ≫ toOverHom f = 1) :
-    baseChangeι A i p ≫
-      toOverHom (A := A.baseChange p) (B := C.baseChange p) ((baseChangeFunctor p).map f) = 1 := by
-  -- `toOverHom ((baseChangeFunctor p).map f)` is by definition the pullback of `toOverHom f`
-  have h : (Over.pullback p).map i ≫ (Over.pullback p).map (toOverHom f) = 1 := by
-    rw [← Functor.map_comp, hf, Functor.map_one]
-  exact h
-
-variable [GrpObj H] [IsMonHom i]
-
-instance isMonHom_baseChangeι : IsMonHom (baseChangeι A i p) :=
-  -- as in `mono_baseChangeι`
-  inferInstanceAs (IsMonHom ((Over.pullback p).map i))
+variable [GrpObj H] (i : H ⟶ A.toOver) [IsMonHom i] [Mono i] [IsFinite H.hom] [Flat H.hom]
+  [LocallyOfFinitePresentation H.hom] {T : Scheme.{u}} (p : T ⟶ S)
 
 namespace AbelianQuotient
-
-variable [Mono i] [IsFinite H.hom] [Flat H.hom] [LocallyOfFinitePresentation H.hom]
 
 private theorem exists_baseChangeIso :
     ∃ e : (A.baseChange p).AbelianQuotient (baseChangeι A i p) ≅
         (A.AbelianQuotient i).baseChange p,
       mk (A.baseChange p) (baseChangeι A i p) ≫ e.hom = (baseChangeFunctor p).map (mk A i) :=
-  -- `baseChangeι A i p` is `(Over.pullback p).map i` by definition
   (existsUnique_iso_baseChange_of_isKernelPair (mk A i) (isKernelPair_mk A i) p
     (mk (A.baseChange p) (baseChangeι A i p)) (isKernelPair_mk _ _)).exists
 
@@ -377,35 +354,42 @@ namespace AbelianQuotient
 
 section Torsion
 
-variable (n : ℤ) [NeZero n]
+variable {A} {n : ℤ} (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0)
 
+include hn in
 private theorem exists_torsionIso :
+    haveI := isFinite_torsion_hom hn
     ∃ e : A.AbelianQuotient (GroupScheme.torsionι (CommGrp.mk A.toOver) n) ≅ A,
       toOverHom (mk A (GroupScheme.torsionι (CommGrp.mk A.toOver) n) ≫ e.hom) = A.mulBy n := by
+  have := isFinite_torsion_hom hn
   let m : A ⟶ A := (homEquivIsMonHom A A).symm ⟨A.mulBy n, inferInstance⟩
   have hm : toOverHom m = A.mulBy n := toOverHom_homEquivIsMonHom_symm_apply _
-  have : Surjective (toOverHom m).left := hm ▸ surjective_mulBy_left (.inl (NeZero.ne n))
+  have : Surjective (toOverHom m).left := hm ▸ surjective_mulBy_left hn
   refine ⟨isoOfIsPullback m ?_, by rw [mk_isoOfIsPullback_hom, hm]⟩
   rw [hm, mulBy_eq_zpow]
   exact GroupScheme.isPullback_torsionι (CommGrp.mk A.toOver) n
 
-/-- **The quotient of `A` by its `n`-torsion is `A`**, for `n ≠ 0` in every residue characteristic.
-The quotient homomorphism corresponds to multiplication by `n`. -/
+/-- **The quotient of `A` by its `n`-torsion is `A`**, for `n ≠ 0` in every residue characteristic,
+and for every `n` if the fibres of `A` have dimension zero. The quotient homomorphism corresponds to
+multiplication by `n`. -/
 noncomputable def torsionIso :
+    haveI := isFinite_torsion_hom hn
     A.AbelianQuotient (GroupScheme.torsionι (CommGrp.mk A.toOver) n) ≅ A :=
-  (exists_torsionIso A n).choose
+  (exists_torsionIso hn).choose
 
 @[reassoc (attr := simp)]
 theorem toOverHom_mk_torsionIso_hom :
+    haveI := isFinite_torsion_hom hn
     toOverHom (mk A (GroupScheme.torsionι (CommGrp.mk A.toOver) n)) ≫
-      toOverHom (torsionIso A n).hom = A.mulBy n :=
-  (toOverHom_comp _ _).symm.trans (exists_torsionIso A n).choose_spec
+      toOverHom (torsionIso hn).hom = A.mulBy n :=
+  (toOverHom_comp _ _).symm.trans (exists_torsionIso hn).choose_spec
 
 @[reassoc (attr := simp)]
 theorem mulBy_comp_toOverHom_torsionIso_inv :
-    A.mulBy n ≫ toOverHom (torsionIso A n).inv =
+    haveI := isFinite_torsion_hom hn
+    A.mulBy n ≫ toOverHom (torsionIso hn).inv =
       toOverHom (mk A (GroupScheme.torsionι (CommGrp.mk A.toOver) n)) := by
-  rw [← toOverHom_mk_torsionIso_hom, ← toOverHom_comp, ← toOverHom_comp]
+  rw [← toOverHom_mk_torsionIso_hom hn, ← toOverHom_comp, ← toOverHom_comp]
   simp
 
 end Torsion

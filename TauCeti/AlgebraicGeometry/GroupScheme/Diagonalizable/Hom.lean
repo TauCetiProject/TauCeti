@@ -10,8 +10,6 @@ import Mathlib.AlgebraicGeometry.Sites.BigZariski
 import TauCeti.AlgebraicGeometry.Over.LocallyConstant
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
-import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.Sites.Hypercover.Zero.IsMonHom
 

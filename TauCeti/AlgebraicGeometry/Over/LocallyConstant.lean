@@ -64,12 +64,6 @@ private theorem overDesc_left_eq (f : α → (X ⟶ Y)) :
     (φ.overDesc f).left = (φ.overIndex X).toSigma (𝟙 X.left) ≫ Sigma.desc fun a ↦ (f a).left :=
   (rfl)
 
-/-- The fibres of `φ` over its values cover `S`. -/
-private theorem isOpenCover_values :
-    TopologicalSpace.IsOpenCover fun s ↦ (φ.fiberClopens (φ s)).toOpens :=
-  .mk <| top_le_iff.mp fun s _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
-    ⟨s, TopologicalSpace.Clopens.mem_toOpens_iff.mpr (mem_fiberClopens.mpr rfl)⟩
-
 /-- After base change along a morphism `t : T ⟶ S` on whose image `φ` takes the constant value `a`,
 the morphism `φ.overDesc f` is `f a`. -/
 theorem pullback_map_overDesc_of_forall_eq (f : α → (X ⟶ Y)) {T : Scheme.{u}} (t : T ⟶ S) {a : α}
@@ -128,7 +122,7 @@ theorem overDesc_congr {f g : α → (X ⟶ Y)} (h : ∀ s, f (φ s) = g (φ s))
         (φ.overDesc g) := by
     rw [pullback_map_overDesc, pullback_map_overDesc, h]
   -- the members of the cover are the inclusions of the fibres of `φ`
-  exact (S.openCoverOfIsOpenCover _ φ.isOpenCover_values).over_hom_ext h'
+  exact (S.openCoverOfIsOpenCover _ (.mk φ.iSup_toOpens_fiberClopens_apply)).over_hom_ext h'
 
 /-- **The formation of `φ.overDesc f` commutes with base change**: its base change along
 `t : T ⟶ S` is the morphism given by `φ ∘ t` and the base changes of the `f a`. -/
@@ -145,6 +139,11 @@ theorem pullback_map_overDesc_eq_overDesc_comap (f : α → (X ⟶ Y)) {T : Sche
 @[simp]
 theorem overDesc_const (g : X ⟶ Y) : φ.overDesc (fun _ ↦ g) = g :=
   (φ.eq_overDesc_iff.mpr fun _ ↦ rfl).symm
+
+/-- For a constant function with value `a`, the morphism `overDesc f` is `f a`. -/
+@[simp]
+theorem const_overDesc (f : α → (X ⟶ Y)) (a : α) : (const S a).overDesc f = f a :=
+  (overDesc_congr (g := fun _ ↦ f a) _ fun _ ↦ rfl).trans (overDesc_const _ _)
 
 @[simp, reassoc]
 theorem comp_overDesc {W : Over S} (k : W ⟶ X) (f : α → (X ⟶ Y)) :
@@ -172,7 +171,8 @@ instance isMonHom_overDesc [MonObj X] [MonObj Y] (f : α → (X ⟶ Y))
       (φ.overDesc f)) := by
     rw [pullback_map_overDesc]
     infer_instance
-  exact (S.openCoverOfIsOpenCover _ φ.isOpenCover_values).isMonHom_of_pullback _ h
+  exact (S.openCoverOfIsOpenCover _
+    (.mk φ.iSup_toOpens_fiberClopens_apply)).isMonHom_of_pullback _ h
 
 /-- If a property of morphisms of schemes is local at the target, and the underlying morphism of
 `f a` has it for every value `a` of `φ`, so has the underlying morphism of `φ.overDesc f`. -/
@@ -180,7 +180,7 @@ theorem property_overDesc_left {P : MorphismProperty Scheme.{u}} [IsZariskiLocal
     {f : α → (X ⟶ Y)} (h : ∀ s, P (f (φ s)).left) : P (φ.overDesc f).left :=
   -- over the fibre of `φ` over `φ s`, the morphism is the base change of `f (φ s)`
   Scheme.OpenCover.of_forall_isPullback
-    ((S.openCoverOfIsOpenCover _ φ.isOpenCover_values).pullback₁ Y.hom) P fun s ↦
+    ((S.openCoverOfIsOpenCover _ (.mk φ.iSup_toOpens_fiberClopens_apply)).pullback₁ Y.hom) P fun s ↦
     ⟨_, _, _, (Over.isPullback_pullback_map_left
       (Scheme.Opens.ι (φ.fiberClopens (φ s)).toOpens) (φ.overDesc f)).flip, by
         rw [pullback_map_overDesc]

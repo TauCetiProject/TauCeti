@@ -136,10 +136,11 @@ theorem isKernelPair_baseChangeFunctor_map {T : Scheme.{u}} {q : A ⟶ B} {i : H
     (h : IsKernelPair (toOverHom q) (fst A.toOver H) (rightTranslationAlong i)) (p : T ⟶ S) :
     IsKernelPair (toOverHom ((baseChangeFunctor p).map q))
       (fst (A.baseChange p).toOver ((Over.pullback p).obj H))
-      (rightTranslationAlong (G := (A.baseChange p).toOver) ((Over.pullback p).map i)) := by
+      (rightTranslationAlong (A.baseChangeι i p)) := by
   -- `(A.baseChange p).toOver`, with its group law, is by definition the `Over.pullback p` image of
-  -- `A.toOver` (`baseChange_toOver`, `grpMk_baseChange_toOver`), so only the morphism is rewritten
-  rw [toOverHom_baseChangeFunctor_map]
+  -- `A.toOver` (`baseChange_toOver`, `grpMk_baseChange_toOver`), so only the morphisms are
+  -- rewritten
+  rw [toOverHom_baseChangeFunctor_map, baseChangeι_def]
   exact (Over.pullback p).map_isKernelPair_rightTranslationAlong h
 
 /-- **Quotients commute with base change.** Let `q : A ⟶ B` be a faithfully flat homomorphism of
@@ -153,7 +154,7 @@ theorem existsUnique_iso_baseChange_of_isKernelPair {T : Scheme.{u}} (q : A ⟶ 
     {B' : AbelianScheme T} (q' : A.baseChange p ⟶ B') [Flat (toOverHom q').left]
     [Surjective (toOverHom q').left]
     (h' : IsKernelPair (toOverHom q') (fst (A.baseChange p).toOver ((Over.pullback p).obj H))
-      (rightTranslationAlong (G := (A.baseChange p).toOver) ((Over.pullback p).map i))) :
+      (rightTranslationAlong (A.baseChangeι i p))) :
     ∃! e : B' ≅ B.baseChange p, q' ≫ e.hom = (baseChangeFunctor p).map q := by
   -- `(baseChangeFunctor p).obj A` is `A.baseChange p` by definition, but not reducibly, so the
   -- base-changed homomorphism is named with the objects the conclusion uses

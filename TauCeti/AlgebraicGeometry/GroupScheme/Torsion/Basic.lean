@@ -156,19 +156,20 @@ theorem isPullback_torsionι (n : ℤ) :
   exact h
 
 /-- The `n`-torsion of a commutative group scheme locally of finite presentation over `S` is locally
-of finite presentation over `S`: it is the base change of multiplication by `n` along the unit
-section. -/
+of finite presentation over `S`: it is the kernel of multiplication by `n`, which is locally of
+finite presentation. -/
 instance locallyOfFinitePresentation_torsion_hom [LocallyOfFinitePresentation G.X.hom] (n : ℤ) :
     LocallyOfFinitePresentation (torsion G n).X.hom := by
   have : LocallyOfFinitePresentation ((𝟙 G.X ^ n : G.X ⟶ G.X).left ≫ G.X.hom) := by
-    rw [Over.w]
-    infer_instance
-  have : LocallyOfFinitePresentation (𝟙 G.X ^ n : G.X ⟶ G.X).left :=
+    rwa [Over.w]
+  have h : LocallyOfFinitePresentation (𝟙 G.X ^ n : G.X ⟶ G.X).left :=
     locallyOfFinitePresentation_of_comp _ G.X.hom
-  have h : IsPullback (torsionι G n).left (torsion G n).X.hom (𝟙 G.X ^ n : G.X ⟶ G.X).left
-      η[G.X].left := by
-    simpa using (isPullback_torsionι G n).map (Over.forget S)
-  exact MorphismProperty.of_isPullback h this
+  rw [torsion_eq_kernel]
+  have : LocallyOfFinitePresentation
+      ((CommGrp.forget₂Grp (Over S)).map (n : End G).asHom).hom.hom.left := by
+    rw [CommGrp.forget₂Grp_map_hom, CommGrp.intCast_hom_hom_hom]
+    exact h
+  infer_instance
 
 /-- Two points of the `n`-torsion agree if their images in `G` do. -/
 theorem torsion_hom_ext {n : ℤ} {Z : Over S} {y y' : Z ⟶ (torsion G n).X}

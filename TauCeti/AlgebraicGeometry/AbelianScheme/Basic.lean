@@ -43,6 +43,8 @@ The file also provides:
   relative dimension zero.
 * the category of abelian schemes over `S`, whose morphisms are morphisms of `Over S` preserving
   the group law (`IsMonHom`), and the base-change functor `AbelianScheme.baseChangeFunctor`.
+* `AbelianScheme.baseChangeι`: the base change `H_T ⟶ A_T` of a morphism `H ⟶ A` over `S`, for
+  instance of the inclusion of a subgroup scheme.
 * `AbelianScheme.baseChangeCompIsoOfEq`: base change along `g` followed by base change along `f` is
   base change along `f ≫ g`, and `AbelianScheme.baseChangeIsoOfComp` carries an isomorphism of
   base changes along a further base change.
@@ -419,6 +421,43 @@ lemma toGrpFunctor_map_baseChangeFunctor_map (f : T ⟶ S) {A B : AbelianScheme 
     toGrpFunctor.map ((baseChangeFunctor f).map g) =
       (Over.pullback f).mapGrp.map (toGrpFunctor.map g) :=
   (rfl)
+
+section BaseChangeι
+
+open scoped CategoryTheory.Obj
+
+variable (A : AbelianScheme S) {H : Over S} (i : H ⟶ A.toOver) (f : T ⟶ S)
+
+/-- The base change `H_T ⟶ A_T` of a morphism `i : H ⟶ A` along `f : T ⟶ S`. It is
+`(Over.pullback f).map i` (`AbelianScheme.baseChangeι_def`), with the base change `A_T` as an
+abelian scheme in its type. -/
+noncomputable def baseChangeι : (Over.pullback f).obj H ⟶ (A.baseChange f).toOver :=
+  (Over.pullback f).map i
+
+theorem baseChangeι_def : baseChangeι A i f = (Over.pullback f).map i :=
+  (rfl)
+
+instance mono_baseChangeι [Mono i] : Mono (baseChangeι A i f) :=
+  -- `baseChangeι A i f` is `(Over.pullback f).map i`, with the same group laws, by definition
+  inferInstanceAs (Mono ((Over.pullback f).map i))
+
+/-- The base change of a homomorphism of monoid schemes `H ⟶ A` is a homomorphism. -/
+instance isMonHom_baseChangeι [MonObj H] [IsMonHom i] : IsMonHom (baseChangeι A i f) :=
+  -- as in `mono_baseChangeι`
+  inferInstanceAs (IsMonHom ((Over.pullback f).map i))
+
+variable {A i} in
+/-- If a homomorphism `g : A ⟶ C` kills `H`, its base change `A_T ⟶ C_T` kills `H_T`. -/
+theorem baseChangeι_comp_map_eq_one {C : AbelianScheme S} (g : A ⟶ C)
+    (hg : i ≫ toOverHom g = 1) :
+    baseChangeι A i f ≫
+      toOverHom (A := A.baseChange f) (B := C.baseChange f) ((baseChangeFunctor f).map g) = 1 := by
+  -- `toOverHom ((baseChangeFunctor f).map g)` is by definition the pullback of `toOverHom g`
+  have h : (Over.pullback f).map i ≫ (Over.pullback f).map (toOverHom g) = 1 := by
+    rw [← Functor.map_comp, hg, Functor.map_one]
+  exact h
+
+end BaseChangeι
 
 /-- Base change of an abelian scheme along `g : T ⟶ S` followed by base change along
 `f : W ⟶ T` is base change along any `h : W ⟶ S` with `f ≫ g = h`. -/
