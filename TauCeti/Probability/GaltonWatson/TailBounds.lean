@@ -235,40 +235,6 @@ private theorem bgwLaw_real_setOf_le_vertexCount_antitone :
   rw [Set.mem_ofPred_eq] at hT ⊢
   exact (Nat.cast_le.2 hmn).trans hT
 
-omit [IsProbabilityMeasure ν] in
-private theorem bgwLaw_real_setOf_le_vertexCount_sub_succ (n : ℕ) :
-    (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} -
-      (bgwLaw ν).real {T | ((n + 1 : ℕ) : ℕ∞) ≤ T.vertexCount} =
-        (bgwLaw ν).real {T | T.vertexCount = n} := by
-  have hset : {T : LocallyFiniteTree | (n : ℕ∞) ≤ T.vertexCount} =
-      {T | ((n + 1 : ℕ) : ℕ∞) ≤ T.vertexCount} ∪ {T | T.vertexCount = (n : ℕ∞)} := by
-    ext T
-    induction h : T.vertexCount using ENat.recTopCoe
-    · simp [h]
-    · simp only [Set.mem_union, Set.mem_ofPred_eq, h, Nat.cast_le, Nat.cast_inj]
-      omega
-  have hdisj : Disjoint {T : LocallyFiniteTree | ((n + 1 : ℕ) : ℕ∞) ≤ T.vertexCount}
-      {T | T.vertexCount = (n : ℕ∞)} := Set.disjoint_left.2 fun T hT hT' ↦ by
-    rw [Set.mem_ofPred_eq, hT'.out, Nat.cast_le] at hT
-    omega
-  rw [hset, measureReal_union hdisj
-    (LocallyFiniteTree.measurable_vertexCount (measurableSet_singleton _)), add_sub_cancel_left]
-
-private theorem tendsto_bgwLaw_real_setOf_le_vertexCount (hmean : ν.offspringMean ≤ 1)
-    (h1 : ν {1} ≠ 1) :
-    Tendsto (fun n : ℕ ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) atTop (𝓝 0) := by
-  have hmeas (n : ℕ) : MeasurableSet {T : LocallyFiniteTree | (n : ℕ∞) ≤ T.vertexCount} :=
-    LocallyFiniteTree.measurable_vertexCount (.of_discrete (s := Set.Ici (n : ℕ∞)))
-  have hinter : ⋂ n : ℕ, {T : LocallyFiniteTree | (n : ℕ∞) ≤ T.vertexCount} =
-      {T | ¬T.IsFinite} := by
-    ext T
-    simp [← LocallyFiniteTree.vertexCount_ne_top_iff, ENat.eq_top_iff_forall_ge]
-  have h := tendsto_measure_iInter_atTop (μ := bgwLaw ν)
-    (fun n ↦ (hmeas n).nullMeasurableSet) (fun m n hmn T hT ↦ (Nat.cast_le.2 hmn).trans hT.out)
-    ⟨0, measure_ne_top _ _⟩
-  rw [hinter, ae_iff.1 ((ae_isFinite_bgwLaw_iff ν).2 ⟨hmean, h1⟩)] at h
-  exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
-
 /-- The constant of the local limit theorem for the number of vertices is positive. -/
 private theorem offspringSpan_div_sqrt_variance_pos (hcrit : ν.offspringMean = 1)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h0 : ν {0} ≠ 0) :
@@ -363,7 +329,6 @@ private theorem exists_bgwLaw_real_setOf_succ_le_vertexCount_le (hmean : ν.offs
     ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, n ≠ 0 →
       (bgwLaw ν).real {T | ((n + 1 : ℕ) : ℕ∞) ≤ T.vertexCount} ≤
         C * (n : ℝ) ^ (-(1 / 2) : ℝ) := by
-  set q : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
   obtain ⟨C, hC⟩ := exists_mul_sqrt_mul_bgwLaw_real_vertexCount_le ν
   have hC0 : 0 ≤ C := by simpa using hC 0
   have hP (n : ℕ) : (bgwLaw ν).real {T | T.vertexCount = (n + 1 : ℕ)} ≤
@@ -375,24 +340,19 @@ private theorem exists_bgwLaw_real_setOf_succ_le_vertexCount_le (hmean : ν.offs
     exact hC (n + 1)
   have hsum : Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) :=
     (summable_nat_add_iff 1).2 (Real.summable_nat_rpow.2 (by norm_num))
+  have hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤ :=
+    ((ae_isFinite_bgwLaw_iff ν).2 ⟨hmean, h1⟩).mono fun _ hT ↦
+      LocallyFiniteTree.vertexCount_ne_top_iff.2 hT
   refine ⟨2 * C, by positivity, fun n hn ↦ ?_⟩
-  have hlim : Tendsto (fun m ↦ q (n + 1) - q (n + 1 + m)) atTop
-      (𝓝 (q (n + 1))) := by
-    have hq : Tendsto q atTop (𝓝 0) := tendsto_bgwLaw_real_setOf_le_vertexCount hmean h1
-    simpa using (hq.comp (tendsto_atTop_mono (fun m ↦ Nat.le_add_left m (n + 1))
-      tendsto_id)).const_sub (q (n + 1))
-  refine le_of_tendsto' hlim fun m ↦ ?_
-  calc q (n + 1) - q (n + 1 + m)
-      = ∑ i ∈ range m, (q (n + 1 + i) - q (n + 1 + i + 1)) :=
-        (sum_range_sub' (fun i ↦ q (n + 1 + i)) m).symm
-    _ ≤ ∑ i ∈ range m, C * ((i + n + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) := by
-        refine sum_le_sum fun i _ ↦ ?_
-        rw [show n + 1 + i = i + n + 1 by ring]
-        exact (bgwLaw_real_setOf_le_vertexCount_sub_succ _).trans_le (hP _)
-    _ ≤ C * ∑' i : ℕ, ((i + n + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) := by
-        rw [← mul_sum]
-        gcongr
-        exact ((summable_nat_add_iff n).2 hsum).sum_le_tsum _ fun _ _ ↦ by positivity
+  have hsumC : Summable fun i : ℕ ↦ C * ((i + n + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) :=
+    ((summable_nat_add_iff n).2 hsum).mul_left C
+  have hle (i : ℕ) : (bgwLaw ν).real {T | T.vertexCount = ((i + (n + 1) : ℕ) : ℕ∞)} ≤
+      C * ((i + n + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) := hP (i + n)
+  rw [bgwLaw_real_setOf_le_vertexCount_eq_tsum ν hfin (n + 1)]
+  calc ∑' i : ℕ, (bgwLaw ν).real {T | T.vertexCount = ((i + (n + 1) : ℕ) : ℕ∞)}
+      ≤ ∑' i : ℕ, C * ((i + n + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) :=
+        (hsumC.of_nonneg_of_le (fun _ ↦ measureReal_nonneg) hle).tsum_le_tsum hle hsumC
+    _ = C * ∑' i : ℕ, ((i + n + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) := tsum_mul_left
     _ ≤ C * ((n : ℝ) ^ (1 - 3 / 2 : ℝ) / (3 / 2 - 1)) := by
         gcongr
         exact tsum_natCast_add_rpow_neg_le (by norm_num) (Nat.pos_of_ne_zero hn)

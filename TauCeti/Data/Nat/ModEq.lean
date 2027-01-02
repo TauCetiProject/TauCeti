@@ -56,6 +56,8 @@ of its residues `h % p` has fewer than `p` elements.
   than `p`.
 * `Set.Finite.encard_biUnion_natModEq_le`: if a union of residue classes is a finite set, it has
   at most as many elements as representative-modulus pairs indexing it.
+* `Nat.existsUnique_lt_add_modEq`: for `d ≠ 0`, each `j` has exactly one shift `s < d` with
+  `j + s ≡ m (mod d)`; so every block of `d` consecutive numbers meets each residue class once.
 * `Nat.pow_mod_four_eq_one_iff_even`: for `p ≡ 3 (mod 4)`, `p ^ f ≡ 1 (mod 4)` if and only if `f`
   is even.
 * `TauCeti.sq_sub_one_eq_four_mul_of_mod_four_eq_three`: for `q ≡ 3 (mod 4)`, factor `q² - 1`
@@ -256,6 +258,23 @@ theorem bijective_mul_add_mod {m l : ℕ} (hl : 0 < l) :
     rw [Nat.gcd_comm] at hj
     exact Prod.ext (Fin.ext hi) (Fin.ext (Nat.ModEq.eq_of_lt_of_lt hj j.isLt j'.isLt))
   · simp [Nat.mul_div_cancel' (Nat.gcd_dvd_right m l)]
+
+/-- For `d ≠ 0`, each `j` has exactly one shift `s < d` with `j + s ≡ m [MOD d]`: the block
+`j, j + 1, …, j + d - 1` meets the residue class of `m` exactly once. -/
+theorem existsUnique_lt_add_modEq {d : ℕ} (hd : d ≠ 0) (j m : ℕ) :
+    ∃! s, s < d ∧ j + s ≡ m [MOD d] := by
+  have hdpos : 0 < d := Nat.pos_of_ne_zero hd
+  have hsum : j + (m + d - j % d) = d * (j / d) + (m + d) := by
+    have := Nat.div_add_mod j d
+    have := Nat.mod_lt j hdpos
+    omega
+  have hmod : j + (m + d - j % d) % d ≡ m [MOD d] :=
+    calc j + (m + d - j % d) % d ≡ j + (m + d - j % d) [MOD d] :=
+          (Nat.mod_modEq _ d).add_left j
+      _ = d * (j / d) + (m + d) := hsum
+      _ ≡ m [MOD d] := by simp [Nat.ModEq, Nat.add_mod_right]
+  exact ⟨_, ⟨Nat.mod_lt _ hdpos, hmod⟩, fun s' ⟨hs', h'⟩ ↦ Nat.ModEq.eq_of_lt_of_lt
+    (Nat.ModEq.add_left_cancel' j (h'.trans hmod.symm)) hs' (Nat.mod_lt _ hdpos)⟩
 
 /-- For `p ≡ 3 (mod 4)`, `p ^ f ≡ 1 (mod 4)` holds exactly when `f` is even. -/
 theorem pow_mod_four_eq_one_iff_even {p f : ℕ} (hp : p % 4 = 3) : p ^ f % 4 = 1 ↔ Even f := by

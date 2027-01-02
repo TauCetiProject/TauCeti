@@ -77,8 +77,12 @@ A function `G` of the word of a forest is integrated in the form
   is a sum of `r` independent copies of the number of vertices of one tree.
   `MeasureTheory.Measure.bgwForestLaw_add_sum_vertexCount` is the decomposition of the probability
   of `n` vertices when a forest is split into two.
-* `MeasureTheory.Measure.tsum_bgwForestLaw_real_sum_vertexCount_eq_one`: when the BGW tree is finite
-  almost surely, the probabilities that a forest has `n` vertices add up to `1`.
+* `MeasureTheory.Measure.bgwForestLaw_real_setOf_le_sum_vertexCount_eq_tsum` and
+  `MeasureTheory.Measure.bgwLaw_real_setOf_le_vertexCount_eq_tsum`: when the BGW tree is finite
+  almost surely, the probability that a forest, or the tree, has at least `n` vertices is the sum of
+  the probabilities of exactly `j + n` vertices. For `n = 0`,
+  `MeasureTheory.Measure.tsum_bgwForestLaw_real_sum_vertexCount_eq_one` says that the probabilities
+  that a forest has `n` vertices add up to `1`.
 * `MeasureTheory.Measure.lintegral_bgwForestLaw_degrees`: a function of the word of a forest and the
   same function of the first-passage word have the same integral.
 * `MeasureTheory.Measure.setLIntegral_bgwForestLaw_degrees`: the word of a forest of `r` trees with
@@ -426,28 +430,44 @@ theorem bgwForestLaw_add_sum_vertexCount (r s n : ℕ) :
     (hasLaw_sum_vertexCount_bgwForestLaw ν r).measure_eq (p := (· = (n : ℕ∞))) .of_discrete
   simp only [h, convolutionPower_add, conv_apply_singleton_enat]
 
+omit [IsProbabilityMeasure ν] in
+/-- If the BGW tree is finite almost surely, then the probability that a forest of `r` independent
+BGW trees has at least `n` vertices is the sum over `j` of the probabilities that it has exactly
+`j + n` vertices. -/
+theorem bgwForestLaw_real_setOf_le_sum_vertexCount_eq_tsum
+    (hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤) (r n : ℕ) :
+    (bgwForestLaw ν r).real {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount} =
+      ∑' j : ℕ, (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = ((j + n : ℕ) : ℕ∞)} := by
+  have hm : Measurable fun F : Fin r → LocallyFiniteTree ↦ ∑ i, (F i).vertexCount :=
+    Finset.measurable_fun_sum _ fun i _ ↦
+      LocallyFiniteTree.measurable_vertexCount.comp (measurable_pi_apply i)
+  have hdisj : Pairwise (Function.onFun Disjoint fun j : ℕ ↦
+      {F : Fin r → LocallyFiniteTree | ∑ i, (F i).vertexCount = ((j + n : ℕ) : ℕ∞)}) :=
+    (pairwise_disjoint_fiber fun F : Fin r → LocallyFiniteTree ↦
+      ∑ i, (F i).vertexCount).comp_of_injective fun i j hij ↦ by simpa using hij
+  rw [← measureReal_iUnion hdisj fun j ↦ hm (measurableSet_singleton _), bgwForestLaw_def]
+  refine measureReal_congr ((ae_pi_of_ae fun _ : Fin r ↦ hfin).mono fun F hF ↦ ?_)
+  have hsum : ∑ i, (F i).vertexCount ≠ ⊤ := WithTop.sum_ne_top.2 fun i _ ↦ hF i
+  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hsum
+  simp only [← hk, Set.mem_ofPred_eq, Set.mem_iUnion, Nat.cast_le, Nat.cast_inj]
+  exact ⟨fun h ↦ ⟨k - n, by omega⟩, fun ⟨j, hj⟩ ↦ by omega⟩
+
 /-- If the BGW tree is finite almost surely, then the probabilities that a forest of `r` independent
 BGW trees has `n` vertices add up to `1`. -/
 theorem tsum_bgwForestLaw_real_sum_vertexCount_eq_one
     (hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤) (r : ℕ) :
     ∑' n : ℕ, (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} = 1 := by
-  have hm : Measurable fun F : Fin r → LocallyFiniteTree ↦ ∑ i, (F i).vertexCount :=
-    Finset.measurable_fun_sum _ fun i _ ↦
-      LocallyFiniteTree.measurable_vertexCount.comp (measurable_pi_apply i)
-  have hae : ∀ᵐ F : Fin r → LocallyFiniteTree ∂bgwForestLaw ν r,
-      ∃ n : ℕ, ∑ i, (F i).vertexCount = n := by
-    rw [bgwForestLaw_def]
-    filter_upwards [ae_pi_of_ae fun _ : Fin r ↦ hfin] with F hF
-    have hsum : ∑ i, (F i).vertexCount ≠ ⊤ := WithTop.sum_ne_top.2 fun i _ ↦ hF i
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hsum
-    exact ⟨n, hn.symm⟩
-  have hdisj : Pairwise (Function.onFun Disjoint fun n : ℕ ↦
-      {F : Fin r → LocallyFiniteTree | ∑ i, (F i).vertexCount = n}) :=
-    (pairwise_disjoint_fiber fun F : Fin r → LocallyFiniteTree ↦
-      ∑ i, (F i).vertexCount).comp_of_injective Nat.cast_injective
-  rw [← measureReal_iUnion hdisj fun n ↦ hm (measurableSet_singleton _)]
-  exact (measureReal_congr (Filter.eventuallyEqSet_univ.2 <|
-    hae.mono fun F hF ↦ Set.mem_iUnion.2 hF)).trans probReal_univ
+  simpa using (bgwForestLaw_real_setOf_le_sum_vertexCount_eq_tsum ν hfin r 0).symm
+
+omit [IsProbabilityMeasure ν] in
+/-- If the BGW tree is finite almost surely, then the probability that it has at least `n` vertices
+is the sum over `j` of the probabilities that it has exactly `j + n` vertices. -/
+theorem bgwLaw_real_setOf_le_vertexCount_eq_tsum (hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤)
+    (n : ℕ) :
+    (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} =
+      ∑' j : ℕ, (bgwLaw ν).real {T | T.vertexCount = ((j + n : ℕ) : ℕ∞)} := by
+  simp_rw [measureReal_def, ← bgwForestLaw_one_preimage]
+  simpa [measureReal_def] using bgwForestLaw_real_setOf_le_sum_vertexCount_eq_tsum ν hfin 1 n
 
 /-- The number of vertices of the BGW tree has the law of the first time at which the walk with
 steps `x i - 1` equals `-1`. -/

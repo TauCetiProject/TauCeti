@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.SumIntegralComparisons.NatFloor
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # Tails of regularly varying series
@@ -30,10 +31,22 @@ mass `p k`: for `p k ∼ L k / k ^ (1 + θ)` with `θ > 0` and `L` slowly varyin
 `P(ξ ≥ k) ∼ k p k / θ`. Such comparisons between a tail and an individual mass are what local
 limit theorems and the analysis of a single large jump use.
 
+The comparison extends to sequences `f` with `f j / a j → c`: the ratio of the tail
+`∑_{j ≥ k} f j` and `k a k` tends to `c / (-(ρ + 1))`. If instead `f` vanishes off a residue class
+modulo `d ≠ 0` and `f j / a j → c` along this class, the ratio tends to `(c / d) / (-(ρ + 1))`. For
+`c ≠ 0` these are asymptotic equivalences of the tails; for `c = 0` they say that the tails are
+`o(k a k)`. This is the form taken by the masses of a lattice law of
+span `d`, such as the size of a Bienaymé–Galton–Watson tree, when a local limit theorem gives their
+asymptotics on the lattice.
+
 ## Main results
 
 * `TauCeti.IsRegularlyVarying.tendsto_tsum_nat_add_div_of_natCeil`: **Karamata's theorem for
   tails of series**, `(∑' j, a (j + k)) / (k a k) → (-(ρ + 1))⁻¹`.
+* `TauCeti.IsRegularlyVarying.tendsto_tsum_nat_add_div_of_tendsto_div_of_natCeil`: the same for a
+  sequence `f` with `f j / a j → c`, `(∑' j, f (j + k)) / (k a k) → c (-(ρ + 1))⁻¹`.
+* `TauCeti.IsRegularlyVarying.tendsto_tsum_nat_add_div_of_modEq_of_natCeil`: the same for a
+  sequence `f` carried by a residue class modulo `d`, with the limit divided by `d`.
 
 ## Implementation notes
 
@@ -134,5 +147,183 @@ theorem IsRegularlyVarying.tendsto_tsum_nat_add_div_of_natCeil
   rw [integral_comp_mul_left_Ioi (fun t ↦ a ⌊t⌋₊) 1 hk0, mul_one,
     integral_Ioi_natFloor_eq_tsum k (by simpa using hi), smul_eq_mul]
   field_simp
+
+/-- A sequence `f` with `f j / a j → c`, for a regularly varying sequence `a` with index `ρ < -1`,
+is summable. -/
+theorem IsRegularlyVarying.summable_of_tendsto_div_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : ρ < -1) {f : ℕ → ℝ} {c : ℝ}
+    (hf : Tendsto (fun j ↦ f j / a j) atTop (𝓝 c)) : Summable f := by
+  have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
+    simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
+  exact summable_of_isBigO_nat (h.summable_of_natCeil hρ) <|
+    Asymptotics.isBigO_of_div_tendsto_nhds (hpos.mono fun _ hn h0 ↦ absurd h0 hn.ne') c hf
+
+/-- **Karamata's theorem for tails of series, against a comparison sequence.** If `a` is a
+regularly varying sequence with index `ρ < -1` and `f j / a j → c`, then the ratio of the tail
+`∑' j, f (j + k)` and `k a k` tends to `c (-(ρ + 1))⁻¹`. For `c ≠ 0` this is the asymptotic
+equivalence `∑_{j ≥ k} f j ∼ c k a k / (-(ρ + 1))`; for `c = 0` it says that the tail is
+`o(k a k)`. -/
+theorem IsRegularlyVarying.tendsto_tsum_nat_add_div_of_tendsto_div_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : ρ < -1) {f : ℕ → ℝ} {c : ℝ}
+    (hf : Tendsto (fun j ↦ f j / a j) atTop (𝓝 c)) :
+    Tendsto (fun k : ℕ ↦ (∑' j, f (j + k)) / (k * a k)) atTop (𝓝 (c * (-(ρ + 1))⁻¹)) := by
+  -- `g = f + C a`, with `C = |c| + 1`, is asymptotic to the positive multiple `c + C` of `a`, so it
+  -- is regularly varying of index `ρ`, and Karamata's theorem applies to `g` and to `a`.
+  set C := |c| + 1
+  have hcC : 0 < c + C := by linarith [neg_abs_le c]
+  set g : ℕ → ℝ := fun j ↦ f j + C * a j
+  have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
+    simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
+  have hga : Tendsto (fun j ↦ g j / a j) atTop (𝓝 (c + C)) :=
+    (hf.add_const C).congr' (hpos.mono fun j hj ↦ by
+      simp only [g]
+      rw [add_div, mul_div_cancel_right₀ _ hj.ne'])
+  have hg : IsRegularlyVarying ρ fun x ↦ g ⌈x⌉₊ :=
+    h.of_tendsto_div (hga.comp tendsto_nat_ceil_atTop) hcC
+  have hgpos : ∀ᶠ n : ℕ in atTop, 0 < g n := by
+    simpa using tendsto_natCast_atTop_atTop.eventually hg.eventually_pos
+  have hsa := h.summable_of_natCeil hρ
+  have hsf := h.summable_of_tendsto_div_of_natCeil hρ hf
+  have hlim := ((hg.tendsto_tsum_nat_add_div_of_natCeil hρ).mul hga).sub
+    ((h.tendsto_tsum_nat_add_div_of_natCeil hρ).const_mul C)
+  rw [show (-(ρ + 1))⁻¹ * (c + C) - C * (-(ρ + 1))⁻¹ = c * (-(ρ + 1))⁻¹ by ring] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hpos, hgpos] with k hak hgk
+  -- The tail of `g` is the tail of `f` plus `C` times the tail of `a`.
+  have hsplit : ∑' j, g (j + k) = ∑' j, f (j + k) + C * ∑' j, a (j + k) := by
+    rw [← tsum_mul_left, ← ((summable_nat_add_iff k).2 hsf).tsum_add
+      (((summable_nat_add_iff k).2 hsa).mul_left C)]
+  rw [hsplit]
+  field_simp
+  ring
+
+/-- The block sums `F j = ∑_{i < d} f (j + i)` of a sequence `f` carried by a residue class modulo
+`d` satisfy `F j / a j → c` along all `j`, if `f j / a j → c` along the class, for a regularly
+varying `a`: the block at `j` carries the single term `f (j + s j)` with `s j < d`. -/
+private theorem tendsto_sum_range_add_div_of_modEq (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
+    {d m : ℕ} {f : ℕ → ℝ} {c : ℝ} {s : ℕ → ℕ} (hsd : ∀ j, s j < d)
+    (hsm : ∀ j, j + s j ≡ m [MOD d]) (hF : ∀ j, ∑ i ∈ Finset.range d, f (j + i) = f (j + s j))
+    (hf : Tendsto (fun j ↦ f j / a j) (atTop ⊓ 𝓟 {j | j ≡ m [MOD d]}) (𝓝 c)) :
+    Tendsto (fun j ↦ (∑ i ∈ Finset.range d, f (j + i)) / a j) atTop (𝓝 c) := by
+  have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
+    simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
+  have hshift : Tendsto (fun j ↦ j + s j) atTop (atTop ⊓ 𝓟 {j | j ≡ m [MOD d]}) :=
+    tendsto_inf.2 ⟨tendsto_atTop_mono (fun j ↦ Nat.le_add_right j (s j)) tendsto_id,
+      tendsto_principal.2 (.of_forall hsm)⟩
+  -- As `s j < d`, the ratio `(j + s j) / j` tends to `1`, and so does `a (j + s j) / a j`.
+  have hratio : Tendsto (fun j ↦ ((j + s j : ℕ) : ℝ) / j) atTop (𝓝 1) := by
+    have hsmall : Tendsto (fun j : ℕ ↦ (s j : ℝ) / j) atTop (𝓝 0) :=
+      squeeze_zero' (.of_forall fun j ↦ by positivity)
+        (.of_forall fun j ↦ div_le_div_of_nonneg_right (Nat.cast_le.2 (hsd j).le)
+          (Nat.cast_nonneg j)) (tendsto_const_div_atTop_nhds_zero_nat (d : ℝ))
+    have h1 := (tendsto_const_nhds (x := (1 : ℝ))).add hsmall
+    rw [add_zero] at h1
+    refine h1.congr' ?_
+    filter_upwards [eventually_ne_atTop 0] with j hj
+    push_cast
+    field_simp
+  have hadiv := h.tendsto_div_of_natCeil (Or.inl one_ne_zero) tendsto_id hratio
+  rw [Real.one_rpow] at hadiv
+  have h2 := (hf.comp hshift).mul hadiv
+  rw [mul_one] at h2
+  refine h2.congr' ?_
+  filter_upwards [(hshift.mono_right inf_le_left).eventually hpos] with j hj
+  simp only [Function.comp_apply, id, hF]
+  rw [div_mul_div_comm, mul_comm (a (j + s j)), mul_div_mul_right _ _ hj.ne']
+
+/-- The tail of the block sums `F j = ∑_{i < d} f (j + i)` is `d` times the tail of `f`, up to
+boundary terms. If each block satisfies `∑_{i < d} |f (k + i)| = |F k|`, as when it meets the
+support of `f` at most once, and `F j / a j` converges for an eventually positive `a`, then these
+boundary terms are negligible against `k a k`. -/
+private theorem tendsto_mul_tsum_sub_tsum_sum_range_div {d : ℕ} {f : ℕ → ℝ} {c : ℝ}
+    (hpos : ∀ᶠ n : ℕ in atTop, 0 < a n) (hsf : Summable f)
+    (habs : ∀ k, ∑ i ∈ Finset.range d, |f (k + i)| = |∑ i ∈ Finset.range d, f (k + i)|)
+    (hFa : Tendsto (fun j ↦ (∑ i ∈ Finset.range d, f (j + i)) / a j) atTop (𝓝 c)) :
+    Tendsto (fun k : ℕ ↦ (d * ∑' j, f (j + k) - ∑' j, ∑ i ∈ Finset.range d, f (j + k + i)) /
+      (k * a k)) atTop (𝓝 0) := by
+  set F : ℕ → ℝ := fun j ↦ ∑ i ∈ Finset.range d, f (j + i)
+  set E : ℕ → ℝ := fun k ↦ ∑ t ∈ Finset.range d, ∑ i ∈ Finset.range t, f (k + i)
+  -- The difference of the tails is the sum `E k` of the boundary terms.
+  have htail (k : ℕ) : d * ∑' j, f (j + k) - ∑' j, ∑ i ∈ Finset.range d, f (j + k + i) = E k := by
+    have hsk : Summable fun j ↦ f (j + k) := (summable_nat_add_iff k).2 hsf
+    have hterm (t : ℕ) :
+        ∑' j, f (j + k + t) = ∑' j, f (j + k) - ∑ i ∈ Finset.range t, f (k + i) := by
+      have h1 : ∑ i ∈ Finset.range t, f (k + i) = ∑ i ∈ Finset.range t, f (i + k) :=
+        Finset.sum_congr rfl fun i _ ↦ by rw [add_comm]
+      have h2 : ∑' j, f (j + k + t) = ∑' j, f (j + t + k) :=
+        tsum_congr fun j ↦ by rw [Nat.add_right_comm]
+      rw [h1, h2, ← hsk.sum_add_tsum_nat_add t, add_sub_cancel_left]
+    rw [Summable.tsum_finsetSum fun t _ ↦ (summable_nat_add_iff (k + t)).2 hsf |>.congr
+      fun j ↦ by rw [add_assoc]]
+    simp only [hterm, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+      sub_sub_cancel, E]
+  have hE (k : ℕ) : |E k| ≤ d * |F k| :=
+    calc |E k| ≤ ∑ t ∈ Finset.range d, ∑ i ∈ Finset.range t, |f (k + i)| :=
+          (Finset.abs_sum_le_sum_abs _ _).trans
+            (Finset.sum_le_sum fun _ _ ↦ Finset.abs_sum_le_sum_abs _ _)
+      _ ≤ ∑ _t ∈ Finset.range d, ∑ i ∈ Finset.range d, |f (k + i)| :=
+          Finset.sum_le_sum fun _ ht ↦ Finset.sum_le_sum_of_subset_of_nonneg
+            (Finset.range_subset_range.2 (Finset.mem_range.1 ht).le) fun _ _ _ ↦ abs_nonneg _
+      _ = d * |F k| := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, habs]
+  -- As `F k / a k` converges, `d |F k / a k| / k → 0`.
+  have hFk : Tendsto (fun k : ℕ ↦ d * |F k / a k| / k) atTop (𝓝 0) :=
+    (hFa.abs.const_mul (d : ℝ)).div_atTop tendsto_natCast_atTop_atTop
+  refine squeeze_zero_norm' ?_ hFk
+  filter_upwards [hpos, eventually_ge_atTop 1] with k hak hk
+  have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 hk
+  calc _ = |E k| / (k * a k) := by
+        rw [htail, Real.norm_eq_abs, abs_div, abs_of_pos (mul_pos hk0 hak)]
+    _ ≤ d * |F k| / (k * a k) := div_le_div_of_nonneg_right (hE k) (mul_pos hk0 hak).le
+    _ = d * |F k / a k| / k := by
+        rw [abs_div, abs_of_pos hak]
+        field_simp
+
+/-- **Karamata's theorem for tails of series supported on a residue class.** Let `a` be a regularly
+varying sequence with index `ρ < -1`. If `f` vanishes off the residue class of `m` modulo `d`, and
+`f j / a j → c` as `j → ∞` in this class, then the ratio of the tail `∑' j, f (j + k)` and `k a k`
+tends to `(c / d) (-(ρ + 1))⁻¹`: only one index in `d` carries mass, so the tail is `1 / d` times
+what it would be if `f j / a j → c` along all `j`. For `c ≠ 0` and `d ≠ 0` this is the asymptotic
+equivalence `∑_{j ≥ k} f j ∼ (c / d) k a k / (-(ρ + 1))`; for `c = 0` it says that the tail is
+`o(k a k)`. For `d = 0` the tails are eventually `0`, and so is the limit, through `c / 0 = 0`. -/
+theorem IsRegularlyVarying.tendsto_tsum_nat_add_div_of_modEq_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : ρ < -1) {d m : ℕ}
+    {f : ℕ → ℝ} {c : ℝ} (hf0 : ∀ j, ¬j ≡ m [MOD d] → f j = 0)
+    (hf : Tendsto (fun j ↦ f j / a j) (atTop ⊓ 𝓟 {j | j ≡ m [MOD d]}) (𝓝 c)) :
+    Tendsto (fun k : ℕ ↦ (∑' j, f (j + k)) / (k * a k)) atTop
+      (𝓝 (c / d * (-(ρ + 1))⁻¹)) := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · -- For `d = 0`, `f` is carried by `{m}`, so its tails vanish from `m + 1` on.
+    rw [Nat.cast_zero, div_zero, zero_mul]
+    refine tendsto_const_nhds.congr' ((eventually_gt_atTop m).mono fun k hk ↦ ?_)
+    dsimp only
+    rw [eq_comm, tsum_congr fun j ↦ hf0 (j + k) (by rw [Nat.modEq_zero_iff]; omega), tsum_zero,
+      zero_div]
+  choose s hs hsu using fun j ↦ Nat.existsUnique_lt_add_modEq hd j m
+  have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
+    simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
+  -- A block of `d` consecutive terms carries the single term of the block in the class.
+  have hblock (g : ℕ → ℝ) (hg : ∀ j, ¬j ≡ m [MOD d] → g j = 0) (j : ℕ) :
+      ∑ i ∈ Finset.range d, g (j + i) = g (j + s j) :=
+    Finset.sum_eq_single_of_mem _ (Finset.mem_range.2 (hs j).1) fun i hi hij ↦
+      hg _ fun hm ↦ hij (hsu j i ⟨Finset.mem_range.1 hi, hm⟩)
+  set F : ℕ → ℝ := fun j ↦ ∑ i ∈ Finset.range d, f (j + i)
+  have hF (j : ℕ) : F j = f (j + s j) := hblock f hf0 j
+  have hFa : Tendsto (fun j ↦ F j / a j) atTop (𝓝 c) :=
+    tendsto_sum_range_add_div_of_modEq h (fun j ↦ (hs j).1) (fun j ↦ (hs j).2) hF hf
+  -- `|f j| ≤ |F j|`, since `F j = f j` in the class, so `f` is summable.
+  have hsf : Summable f := by
+    refine (h.summable_of_tendsto_div_of_natCeil hρ hFa).abs.of_norm_bounded fun j ↦ ?_
+    by_cases hj : j ≡ m [MOD d]
+    · rw [Real.norm_eq_abs, hF, ← hsu j 0 ⟨Nat.pos_of_ne_zero hd, by simpa using hj⟩, add_zero]
+    · rw [hf0 j hj, norm_zero]
+      exact abs_nonneg _
+  have hE := tendsto_mul_tsum_sub_tsum_sum_range_div hpos hsf (fun k ↦ by
+    rw [hblock (fun j ↦ |f j|) (fun j hj ↦ by simp [hf0 j hj]) k, hblock f hf0 k]) hFa
+  -- Karamata's theorem for `F` now gives the tail of `f`.
+  have hlim := ((h.tendsto_tsum_nat_add_div_of_tendsto_div_of_natCeil hρ hFa).add hE).div_const
+    (d : ℝ)
+  rw [add_zero, show c * (-(ρ + 1))⁻¹ / d = c / d * (-(ρ + 1))⁻¹ by ring] at hlim
+  refine hlim.congr fun k ↦ ?_
+  rw [← add_div, add_sub_cancel, mul_div_assoc, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hd)]
 
 end TauCeti
