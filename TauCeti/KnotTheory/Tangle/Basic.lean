@@ -256,13 +256,6 @@ theorem map_reparam [IsManifold (𝓡∂ 1) ∞ S'] (f : TangleEmbedding S c E)
 
 end Map
 
-private theorem fixCollar_image_marked (g : ↥FixCollar) :
-    g.val '' (c '' ((E : Set _) ×ˢ univ)) = c '' ((E : Set _) ×ˢ univ) := by
-  rw [SmoothCollar.image_prod_univ_of_apply_collar
-    (c.apply_collar_of_mem_fixingSubgroup g.property)]
-  rw [Set.EqOn.image_eq_self (fun x _ ↦
-    c.restrictBoundary_apply_eq_self_of_mem_fixingSubgroup g.property x)]
-
 variable [IsManifold (𝓡∂ 3) ∞ M]
 
 @[no_expose]
@@ -270,7 +263,8 @@ instance : MulAction (↥FixCollar) (TangleEmbedding S c E) := by
   letI : SMul (↥FixCollar) (TangleEmbedding S c E) :=
     ⟨fun g f ↦ f.map g.val
       (SmoothCollar.image_range_of_apply_collar (c.apply_collar_of_mem_fixingSubgroup g.property))
-      (fixCollar_image_marked g)⟩
+      (Set.EqOn.image_eq_self fun _ hx ↦
+        Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (image_subset_range _ _ hx))⟩
   refine Function.Injective.mulAction toSmoothEmbedding ?_ (fun _ _ ↦ rfl)
   intro f g h
   exact ext fun x ↦ congrArg (fun e : SmoothEmbedding (𝓡∂ 1) (𝓡∂ 3) ∞ S M ↦ e x) h
@@ -279,7 +273,8 @@ instance : MulAction (↥FixCollar) (TangleEmbedding S c E) := by
 theorem smul_eq_map (g : ↥FixCollar) (f : TangleEmbedding S c E) :
     g • f = f.map g.val
       (SmoothCollar.image_range_of_apply_collar (c.apply_collar_of_mem_fixingSubgroup g.property))
-      (by exact fixCollar_image_marked g) := (rfl)
+      (Set.EqOn.image_eq_self fun _ hx ↦
+        Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (image_subset_range _ _ hx)) := (rfl)
 
 /-- A collar-fixing ambient diffeomorphism acts by postcomposition. -/
 @[simp]
@@ -315,6 +310,18 @@ theorem isEmbedding_toContMDiffMap :
     IsEmbedding (toContMDiffMap : TangleEmbedding S c E → C^∞⟮𝓡∂ 1, S; 𝓡∂ 3, M⟯) :=
   ⟨⟨rfl⟩, toContMDiffMap_injective⟩
 
+/-- Reparametrization by a fixed source diffeomorphism is continuous in the weak Whitney
+topology. -/
+theorem continuous_reparam [IsManifold (𝓡∂ 1) ∞ S'] (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S) :
+    Continuous fun f : TangleEmbedding S c E ↦ f.reparam e := by
+  let ψ : C^∞⟮𝓡∂ 1, S'; 𝓡∂ 1, S⟯ := ⟨e, e.contMDiff⟩
+  apply isEmbedding_toContMDiffMap.isInducing.continuous_iff.mpr
+  refine (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
+    (isEmbedding_toContMDiffMap.continuous.prodMk (continuous_const (y := ψ)))).congr
+    fun f ↦ ContMDiffMap.ext fun x ↦ ?_
+  simp only [Function.comp_apply, ContMDiffMap.comp_apply, toContMDiffMap_apply, reparam_apply]
+  rfl
+
 /-- Transport by a fixed ambient diffeomorphism is continuous in the weak Whitney topology. -/
 theorem continuous_map {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace 3) M']
     [IsManifold (𝓡∂ 3) ∞ M'] {c' : SmoothCollar 2 ∞ M'} {E' : Finset ((𝓡∂ 3).boundary M')}
@@ -332,7 +339,8 @@ instance : ContinuousConstSMul (↥FixCollar) (TangleEmbedding S c E) where
   continuous_const_smul g :=
     continuous_map g.val
       (SmoothCollar.image_range_of_apply_collar (c.apply_collar_of_mem_fixingSubgroup g.property))
-      (fixCollar_image_marked g)
+      (Set.EqOn.image_eq_self fun _ hx ↦
+        Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (image_subset_range _ _ hx))
 
 end TangleEmbedding
 
@@ -474,7 +482,8 @@ theorem smul_ofEmbedding (g : ↥FixCollar) (f : TangleEmbedding S c E) :
 theorem smul_eq_map (g : ↥FixCollar) (T : Tangle S c E) :
     g • T = T.map g.val
       (SmoothCollar.image_range_of_apply_collar (c.apply_collar_of_mem_fixingSubgroup g.property))
-      (by exact TangleEmbedding.fixCollar_image_marked g) := by
+      (Set.EqOn.image_eq_self fun _ hx ↦
+        Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (image_subset_range _ _ hx)) := by
   obtain ⟨f, rfl⟩ := Quotient.mk_surjective T
   simp only [smul_ofEmbedding, TangleEmbedding.smul_eq_map, map_ofEmbedding]
 
@@ -490,7 +499,8 @@ instance : ContinuousConstSMul (↥FixCollar) (Tangle S c E) where
   continuous_const_smul g :=
     continuous_map g.val
       (SmoothCollar.image_range_of_apply_collar (c.apply_collar_of_mem_fixingSubgroup g.property))
-      (TangleEmbedding.fixCollar_image_marked g)
+      (Set.EqOn.image_eq_self fun _ hx ↦
+        Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (image_subset_range _ _ hx))
 
 end Tangle
 
