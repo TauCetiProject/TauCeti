@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
@@ -20,6 +21,8 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
 
@@ -172,8 +175,9 @@ private theorem exists_cartan
   · exact hH.isSemisimple_differential_of_mem_center V _
       ((LieEquiv.apply_mem_center_iff _).mpr hz)
   · rw [LieHom.comp_apply, LieEquiv.coe_toLieHom, Derivation.cotangentDualLieEquiv_apply] at hss
-    exact (T.mem_toral x).mpr
-      (T.mem_lieSubalgebra_of_isSemisimple_differential V hV (he x hx) hss)
+    refine (T.mem_toral x).mpr
+      (T.isMaximalTorus_definingIdeal.mem_lieSubalgebra_of_isSemisimple_differential hV
+        (fun d hd ↦ T.lie_eq_zero_of_mem_adjointWeightSpace_one hd (he x hx)) hss)
 
 private theorem mem_lieSubalgebra_of_mem_adjointWeightSpace_one_of_isAlgClosed
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))

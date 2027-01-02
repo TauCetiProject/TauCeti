@@ -19,8 +19,8 @@ Let `T` be a split maximal torus of a reductive group `G` over a field `k` of ch
 and suppose that `T` has the root datum `P`. By definition
 (`TauCeti.SplitMaximalTorus.HasRootDatum`), the reflections of `P` are induced by points of `G` over
 algebraically closed extensions of `k`. This file shows that they are induced by points over `k`:
-every root has a coroot over `k`, and over an algebraic closure it agrees with the coroot of `P`,
-because coroots are unique. Hence the rational Weyl group of `T` is the Weyl group of `P`, and `P`
+every root has a coroot over `k`, and it is the coroot of `P`, because coroots are unique over an
+algebraic closure. Hence the rational Weyl group of `T` is the Weyl group of `P`, and `P`
 with a base is an absolute root datum of `G`.
 
 ## Main definitions
@@ -69,11 +69,7 @@ theorem isCoroot (h : T.HasRootDatum P)
     T.IsCoroot (P.root i) (P.coroot' i) := by
   obtain ⟨β, hβ, -⟩ := T.existsUnique_isCoroot hH (α := P.root i)
     (h.nontrivialAdjointWeights_eq_range_root ▸ Set.mem_range_self i)
-  -- The two functionals are coroots over the algebraic closure, so they agree.
-  let K := AlgebraicClosure k
-  have h' : (T.baseChange K).IsCoroot (P.root i) (P.coroot' i) :=
-    (isCoroot_coroot'_iff i).mpr ((h.baseChange K).reflection_mem_weylGroup i)
-  exact (hβ.baseChange K).unique h' ▸ hβ
+  exact h.eq_coroot'_of_isCoroot hβ ▸ hβ
 
 /-- **The reflections of a split reductive group are defined over the ground field**, in
 characteristic zero. Over an algebraically closed field this is `reflection_mem_weylGroup`, which

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Points
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
@@ -170,9 +170,10 @@ private theorem mapDomain_rootSubgroupPoints_eq
     (p : WithConv (AdditiveGroup.coordinateHopfAlgebra k →ₐ[k] k)) :
     BialgHom.mapDomain φ.hom (SpecialLinear.rootSubgroupPoints hij p) =
       BialgHom.mapDomain ψ.hom (SpecialLinear.rootSubgroupPoints hij' p) := by
+  let : Algebra ℚ H := Algebra.compHom H (algebraMap ℚ k)
   have h : φ ≫ SpecialLinear.rootSubgroupCoordinateMap hij =
       ψ ≫ SpecialLinear.rootSubgroupCoordinateMap hij' :=
-    CommHopfAlgCat.hom_ext (BialgHom.eq_of_derivationComp_gaTangentLinearEquiv_symm_one_eq hφψ)
+    CommHopfAlgCat.hom_ext (BialgHom.derivationComp_gaTangentLinearEquiv_symm_one_injective hφψ)
   rw [← SpecialLinear.mapDomain_rootSubgroupCoordinateMap,
     ← SpecialLinear.mapDomain_rootSubgroupCoordinateMap, ← MonoidHom.comp_apply,
     ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp,

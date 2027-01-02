@@ -28,7 +28,7 @@ sends the matrix units to root vectors, and its restriction to the diagonal toru
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.existsUnique_isCoroot`: every root has a unique coroot.
-* `TauCeti.SplitMaximalTorus.IsCoroot.exists_hom_coordinateHopfAlgebra`: the homomorphism
+* `TauCeti.SplitMaximalTorus.IsCoroot.exists_hom_specialLinear`: the homomorphism
   `SL₂ → Z_G(ker α)` of a root.
 
 ## References
@@ -69,7 +69,7 @@ zero. Let `β` be the coroot of a root `α` of a split maximal torus `T`. There 
 `SL₂ → Z_G(ker α) ⊆ G` with injective differential, which restricts to the coroot `β` on the
 diagonal torus and whose differential sends the matrix units `E₀₁` and `E₁₀` into the root spaces of
 `α` and `-α`. -/
-theorem IsCoroot.exists_hom_coordinateHopfAlgebra
+theorem IsCoroot.exists_hom_specialLinear
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     {T : SplitMaximalTorus k H r} {β : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] ℤ} (hβ : T.IsCoroot α β)
     (hα : ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :

@@ -62,6 +62,8 @@ compose the inverse of the first isomorphism with the second.
   normalizes `T_K` and induces a given reflection.
 * `TauCeti.SplitMaximalTorus.HasRootDatum.reflection_mem_weylGroup`: if the ground ring is an
   algebraically closed field, then the Weyl group of `T` contains the reflections.
+* `TauCeti.SplitMaximalTorus.HasRootDatum.eq_coroot'_of_isCoroot`: over a nonzero ring, a coroot of
+  a root can only be the one given by `P`.
 * `TauCeti.SplitMaximalTorus.HasRootDatum.weylGroup_eq_map_weylGroup`: if moreover `G` is smooth and
   connected and `P` is reduced, then the Weyl group of `T` is the Weyl group of `P`.
 * `TauCeti.SplitMaximalTorus.HasRootDatum.comapOfIso`: transport along an isomorphism of groups.
@@ -298,6 +300,18 @@ theorem baseChange (h : T.HasRootDatum P) (S : Type u) [CommRing S] [Algebra R S
     have : IsScalarTower R S K := .of_algebraMap_eq (Algebra.compHom_algebraMap_apply _ _)
     obtain ⟨n, hn⟩ := h.exists_conjugatesBy_reflection K i
     exact ⟨_, (BialgHom.conjugatesBy_baseChangePointsMulEquiv_iff hπ).mpr hn⟩
+
+/-- **A coroot of a root is the coroot of the root datum**, over a nonzero ring: if a root of `P`
+has a coroot for `T`, then this is the coroot functional of `P`. -/
+theorem eq_coroot'_of_isCoroot [Nontrivial R] (h : T.HasRootDatum P) {i : ι}
+    {β : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] ℤ} (hβ : T.IsCoroot (P.root i) β) :
+    β = P.coroot' i := by
+  -- Both functionals are coroots on the geometric fibre at a maximal ideal, so they agree.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  let : Field (R ⧸ m) := Ideal.Quotient.field m
+  let K := AlgebraicClosure (R ⧸ m)
+  exact (hβ.baseChange K).unique
+    ((isCoroot_coroot'_iff i).mpr ((h.baseChange K).reflection_mem_weylGroup i))
 
 /-- **A torus has at most one root datum, up to relabelling the roots.** If `T` has the root data
 `P` and `P'` over a nonzero ring, then the identity of the character lattice is an isomorphism from

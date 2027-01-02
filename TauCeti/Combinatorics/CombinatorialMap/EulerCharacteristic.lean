@@ -61,6 +61,8 @@ a ribbon graph to the cartographic group of a map.
   `TauCeti.CombinatorialMap.genus_toPermutationTriple`: for every numbering of the darts, the
   triple of a map has its connectedness, Euler characteristic and genus.
 * `TauCeti.CombinatorialMap.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount`: `χ = V − E + F`.
+* `TauCeti.CombinatorialMap.edgeCount_add_faceDegree_add_three`: if `χ = 2` and every face
+  except a designated one is a triangle, then `E + p + 3 = 3V` for its degree `p`.
 * `TauCeti.CombinatorialMap.IsConnected.vertexCount_sub_edgeCount_add_faceCount`: **Euler's
   formula**, `V − E + F = 2 − 2 g` for a connected map, together with
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
@@ -247,6 +249,16 @@ plus the number of faces. -/
 theorem eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount :
     M.eulerChar = (M.vertexCount : ℤ) - M.edgeCount + M.faceCount :=
   M.eulerChar_toPermutationTriple_eq _
+
+/-- On a finite map of Euler characteristic two with triangular faces away from the face of
+`r`, the edge count plus the degree of the face of `r` plus three equals three times the
+vertex count. -/
+theorem edgeCount_add_faceDegree_add_three {r : D} (hχ : M.eulerChar = 2)
+    (h : ∀ d, M.faceOf d ≠ M.faceOf r → M.faceDegree d = 3) :
+    M.edgeCount + M.faceDegree r + 3 = 3 * M.vertexCount := by
+  have hF := faceDegree_add_mul_faceCount h
+  rw [M.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
+  omega
 
 /-- For every numbering of the darts, the triple of a map has the Euler characteristic of the map.
 -/

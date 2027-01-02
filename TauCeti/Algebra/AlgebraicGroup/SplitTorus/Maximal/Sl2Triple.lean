@@ -13,6 +13,8 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Reflection
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 
 /-!
@@ -73,7 +75,8 @@ theorem mem_range_tangentVector_of_isSl2Triple (T : SplitMaximalTorus k H r)
     rw [lieSubalgebra_definingIdeal, LieHom.mem_range] at hT
     simpa only [derivationCompLieHom_apply] using hT
   obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  refine T.mem_lieSubalgebra_of_isSemisimple_differential V hV hh ?_
+  refine T.isMaximalTorus_definingIdeal.mem_lieSubalgebra_of_isSemisimple_differential hV
+    (fun d hd ↦ T.lie_eq_zero_of_mem_adjointWeightSpace_one hd hh) ?_
   -- `h` is the tangent vector of the cocharacter of the triple, so it acts semisimply.
   have t' := t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))
   let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ
