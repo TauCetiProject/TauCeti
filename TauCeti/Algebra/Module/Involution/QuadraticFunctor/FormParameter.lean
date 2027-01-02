@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Basic
 public import TauCeti.Algebra.Module.Involution.QuadraticFunctor.Basic
 
@@ -46,51 +46,38 @@ universe w v u
 
 open CategoryTheory Opposite
 
+open ModuleCat (fullSubcategoryHomSelfAddEquiv fullSubcategoryHomSelfAddEquiv_symm_comp
+  fullSubcategoryHomSelfAddEquiv_symm_apply_hom_hom fullSubcategoryHomSelfAddEquiv_symm_one)
+
 namespace TauCeti.ModuleWithInvolution
 
 variable {R : Type u} [Ring R] {M : Type v} [AddCommMonoid M] [Module R M]
   {J : ModuleWithInvolution R M} {S : ObjectProperty (ModuleCat.{u} R)}
   (hR : S (ModuleCat.of R R))
 
-/-- The linear map `r ↦ r • v` from `R` to a module `P` given by a vector `v`, as a morphism in a
-class of modules which contains `R`. -/
-private def vectorHom {P : S.FullSubcategory} (v : P.obj) :
-    (⟨ModuleCat.of R R, hR⟩ : S.FullSubcategory) ⟶ P :=
-  ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.toSpanSingleton R P.obj v))
-
-@[simp]
-private theorem vectorHom_hom_hom {P : S.FullSubcategory} (v : P.obj) :
-    (vectorHom hR v).hom.hom = LinearMap.toSpanSingleton R P.obj v :=
-  (rfl)
-
-@[simp]
-private theorem vectorHom_comp {P Q : S.FullSubcategory} (v : P.obj) (u : P ⟶ Q) :
-    vectorHom hR v ≫ u = vectorHom hR (u.hom.hom v) :=
-  ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.comp_toSpanSingleton _ _
-
-private theorem vectorHom_add {P : S.FullSubcategory} (v w : P.obj) :
-    vectorHom hR (v + w) = vectorHom hR v + vectorHom hR w :=
-  ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.toSpanSingleton_add _ _
-
-@[simp]
-private theorem vectorHom_zero {P : S.FullSubcategory} : vectorHom hR (0 : P.obj) = 0 :=
-  ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.toSpanSingleton_zero _ _
-
-@[simp]
-private theorem vectorHom_one : vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) (1 : R) = 𝟙 _ :=
-  ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext_ring (one_smul R (1 : R))
-
 /-! ### The form parameter of a quadratic functor -/
 
 variable {F : S.FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{w}}
 
+variable (F) in
+/-- The pullback along `u` followed by the pullback along the map `R ⟶ P` given by `v` is the
+pullback along the map given by `u v`. -/
+private theorem map_symm_map_apply {P Q : S.FullSubcategory} (u : P ⟶ Q) (v : P.obj)
+    (x : F.obj (op Q)) :
+    F.map ((fullSubcategoryHomSelfAddEquiv hR P).symm v).op (F.map u.op x) =
+      F.map ((fullSubcategoryHomSelfAddEquiv hR Q).symm (u.hom.hom v)).op x := by
+  rw [← fullSubcategoryHomSelfAddEquiv_symm_comp, op_comp, Functor.map_comp,
+    ConcreteCategory.comp_apply]
+
 /-- The pullback of a pairing `φ` along two vectors `v` and `w` is the pairing of `R` with itself
 given by `φ (v, w)`. -/
-private theorem formDualMap_vectorHom_comp_comp {P : S.FullSubcategory}
+private theorem formDualMap_symm_comp_comp_symm {P : S.FullSubcategory}
     (φ : P.obj →ₗ[R] J.FormDual P.obj) (v w : P.obj) :
-    J.formDualMap (vectorHom hR w).hom.hom ∘ₗ φ ∘ₗ (vectorHom hR v).hom.hom =
-      J.pairingSelfEquiv (φ v w) := by
-  rw [vectorHom_hom_hom, vectorHom_hom_hom, formDualMap_toSpanSingleton_comp_comp_toSpanSingleton]
+    J.formDualMap ((fullSubcategoryHomSelfAddEquiv hR P).symm w).hom.hom ∘ₗ φ ∘ₗ
+      ((fullSubcategoryHomSelfAddEquiv hR P).symm v).hom.hom = J.pairingSelfEquiv (φ v w) := by
+  rw [fullSubcategoryHomSelfAddEquiv_symm_apply_hom_hom,
+    fullSubcategoryHomSelfAddEquiv_symm_apply_hom_hom,
+    formDualMap_toSpanSingleton_comp_comp_toSpanSingleton]
 
 namespace QuadraticStructure
 
@@ -120,58 +107,55 @@ private theorem restrictionSelf_transferSelf (φ : R →ₗ[R] J.FormDual R) :
     q.restrictionSelf hR (q.transferSelf hR φ) = φ + J.formTranspose φ :=
   q.restriction_transfer ⟨ModuleCat.of R R, hR⟩ φ
 
-private theorem map_transferSelf (r : R) (φ : R →ₗ[R] J.FormDual R) :
-    F.map (vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r).op (q.transferSelf hR φ) =
-      q.transferSelf hR (J.pairingSelfEquiv (φ r r)) :=
-  (q.map_transfer (vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r) φ).trans <|
-    congrArg (q.transferSelf hR)
-      (formDualMap_vectorHom_comp_comp hR (P := ⟨ModuleCat.of R R, hR⟩) φ r r)
-
-private theorem restrictionSelf_map (r : R) (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) :
-    q.restrictionSelf hR (F.map (vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r).op x) =
-      J.pairingSelfEquiv (q.restrictionSelf hR x r r) :=
-  (q.restriction_map (vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r) x).trans <|
-    formDualMap_vectorHom_comp_comp hR (P := ⟨ModuleCat.of R R, hR⟩) (q.restrictionSelf hR x) r r
-
-/-- The expansion of the pullback along a sum of two vectors. -/
-private theorem map_vectorHom_add_apply {P : S.FullSubcategory} (v w : P.obj) (x : F.obj (op P)) :
-    F.map (vectorHom hR (v + w)).op x =
-      F.map (vectorHom hR v).op x + F.map (vectorHom hR w).op x +
-        q.transferSelf hR (J.pairingSelfEquiv (q.restriction P x v w)) := by
-  rw [vectorHom_add, q.map_add_apply, formDualMap_vectorHom_comp_comp, transferSelf]
-
 variable (F) in
 /-- The endomorphism of `F(R)` induced by the endomorphism `s ↦ s * r` of `R`. -/
-private def mapSelf (r : R) : AddMonoid.End (F.obj (op ⟨ModuleCat.of R R, hR⟩)) :=
-  (F.map (vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r).op).hom
+private noncomputable def mapSelf (r : R) : AddMonoid.End (F.obj (op ⟨ModuleCat.of R R, hR⟩)) :=
+  (F.map ((fullSubcategoryHomSelfAddEquiv hR ⟨ModuleCat.of R R, hR⟩).symm r).op).hom
 
 /-- This holds by definition, since `AddMonoid.End A` is the type of additive maps `A →+ A`. -/
-private theorem mapSelf_apply (r : R) (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) :
-    mapSelf hR F r x = F.map (vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r).op x :=
+private theorem mapSelf_apply (r : R) (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) : mapSelf hR F r x =
+    F.map ((fullSubcategoryHomSelfAddEquiv hR ⟨ModuleCat.of R R, hR⟩).symm r).op x :=
   rfl
+
+private theorem mapSelf_transferSelf (r : R) (φ : R →ₗ[R] J.FormDual R) :
+    mapSelf hR F r (q.transferSelf hR φ) = q.transferSelf hR (J.pairingSelfEquiv (φ r r)) :=
+  (q.map_transfer ((fullSubcategoryHomSelfAddEquiv hR ⟨ModuleCat.of R R, hR⟩).symm r) φ).trans <|
+    congrArg (q.transferSelf hR)
+      (formDualMap_symm_comp_comp_symm hR (P := ⟨ModuleCat.of R R, hR⟩) φ r r)
+
+private theorem restrictionSelf_mapSelf (r : R) (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) :
+    q.restrictionSelf hR (mapSelf hR F r x) = J.pairingSelfEquiv (q.restrictionSelf hR x r r) :=
+  (q.restriction_map _ x).trans <|
+    formDualMap_symm_comp_comp_symm hR (P := ⟨ModuleCat.of R R, hR⟩) (q.restrictionSelf hR x) r r
+
+/-- The expansion of the pullback along a sum of two vectors. -/
+private theorem map_symm_add_apply {P : S.FullSubcategory} (v w : P.obj) (x : F.obj (op P)) :
+    F.map ((fullSubcategoryHomSelfAddEquiv hR P).symm (v + w)).op x =
+      F.map ((fullSubcategoryHomSelfAddEquiv hR P).symm v).op x +
+        F.map ((fullSubcategoryHomSelfAddEquiv hR P).symm w).op x +
+          q.transferSelf hR (J.pairingSelfEquiv (q.restriction P x v w)) := by
+  rw [map_add, q.map_add_apply, formDualMap_symm_comp_comp_symm, transferSelf]
 
 private theorem mapSelf_add_apply (r s : R) (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) :
     mapSelf hR F (r + s) x = mapSelf hR F r x + mapSelf hR F s x +
       q.transferSelf hR (J.pairingSelfEquiv (q.restrictionSelf hR x r s)) :=
-  q.map_vectorHom_add_apply hR (P := ⟨ModuleCat.of R R, hR⟩) r s x
+  q.map_symm_add_apply hR (P := ⟨ModuleCat.of R R, hR⟩) r s x
 
 /-- **The form parameter of a quadratic functor** `F`, on the abelian group `F(R)`. A scalar `r`
 acts through the endomorphism `s ↦ s * r` of `R`. The transfer and the restriction are those of `F`
 at `R`, where the pairings of `R` with itself are identified with `M` by the value at `(1, 1)`. -/
-def formParameter : J.FormParameter (F.obj (op ⟨ModuleCat.of R R, hR⟩)) where
+noncomputable def formParameter : J.FormParameter (F.obj (op ⟨ModuleCat.of R R, hR⟩)) where
   action :=
     { toFun := mapSelf hR F
       map_zero' := DFunLike.ext _ _ fun x ↦ by
-        rw [mapSelf_apply, vectorHom_zero, q.map_zero_apply, AddMonoid.End.zero_apply]
+        rw [mapSelf_apply, map_zero, q.map_zero_apply, AddMonoid.End.zero_apply]
       map_one' := DFunLike.ext _ _ fun x ↦ by
-        rw [mapSelf_apply, vectorHom_one, op_id, CategoryTheory.Functor.map_id,
-          ConcreteCategory.id_apply, AddMonoid.End.one_apply]
+        rw [mapSelf_apply, fullSubcategoryHomSelfAddEquiv_symm_one, op_id,
+          CategoryTheory.Functor.map_id, ConcreteCategory.id_apply, AddMonoid.End.one_apply]
       map_mul' r s := DFunLike.ext _ _ fun x ↦ by
-        have h : vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) (r * s) =
-            vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r ≫ vectorHom hR s := by
-          simp
         rw [AddMonoid.End.coe_mul, Function.comp_apply, mapSelf_apply, mapSelf_apply,
-          mapSelf_apply, h, op_comp, Functor.map_comp, ConcreteCategory.comp_apply] }
+          mapSelf_apply, map_symm_map_apply, fullSubcategoryHomSelfAddEquiv_symm_apply_hom_hom,
+          LinearMap.toSpanSingleton_apply, smul_eq_mul] }
   transfer := (q.transferSelf hR).comp J.pairingSelfEquiv.toAddMonoidHom
   restriction := J.pairingSelfEquiv.symm.toAddMonoidHom.comp (q.restrictionSelf hR)
   transfer_involution m := by
@@ -182,9 +166,9 @@ def formParameter : J.FormParameter (F.obj (op ⟨ModuleCat.of R R, hR⟩)) wher
   restriction_transfer m := by
     simp [restrictionSelf_transferSelf, norm_apply]
   transfer_diagonalAction r m := by
-    simp [mapSelf_apply, map_transferSelf, diagonalAction_apply]
+    simp [mapSelf_transferSelf, diagonalAction_apply]
   restriction_action r x := by
-    simp [mapSelf_apply, restrictionSelf_map, diagonalAction_apply, ← pairing_self_apply]
+    simp [restrictionSelf_mapSelf, diagonalAction_apply, ← pairing_self_apply]
   action_add_apply r s x := by
     rw [add_comm r]
     simp [q.mapSelf_add_apply hR s r x, pairing_self_apply (q.restrictionSelf hR x) s r,
@@ -193,8 +177,7 @@ def formParameter : J.FormParameter (F.obj (op ⟨ModuleCat.of R R, hR⟩)) wher
 @[simp]
 theorem formParameter_action_apply (r : R) (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) :
     (q.formParameter hR).action r x =
-      F.map (ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.toSpanSingleton R R r)) :
-        (⟨ModuleCat.of R R, hR⟩ : S.FullSubcategory) ⟶ ⟨ModuleCat.of R R, hR⟩).op x :=
+      F.map ((fullSubcategoryHomSelfAddEquiv hR ⟨ModuleCat.of R R, hR⟩).symm r).op x :=
   (rfl)
 
 @[simp]
@@ -209,32 +192,22 @@ theorem formParameter_restriction_apply (x : F.obj (op ⟨ModuleCat.of R R, hR�
       J.pairingSelfEquiv.symm (q.restriction ⟨ModuleCat.of R R, hR⟩ x) :=
   (rfl)
 
-/-- `formParameter_action_apply` in terms of `vectorHom`, to which the lemmas on `vectorHom`
-apply. -/
-private theorem formParameter_action_apply_eq_map_vectorHom (r : R)
-    (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) : (q.formParameter hR).action r x =
-      F.map (vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r).op x := by
-  rw [formParameter_action_apply, vectorHom]
-
 /-- The hermitian form of an element `x` of `F(P)`, with values in the form parameter of `F`. Its
 pairing is the restriction of `x`, and its value at a vector `v` is the pullback of `x` along the
 map `r ↦ r • v` from `R` to `P`. -/
-def toHermitianForm (P : S.FullSubcategory) :
+noncomputable def toHermitianForm (P : S.FullSubcategory) :
     F.obj (op P) →+ (q.formParameter hR).HermitianForm P.obj where
   toFun x :=
     { pairing := q.restriction P x
-      toFun v := F.map (vectorHom hR v).op x
+      toFun v := F.map ((fullSubcategoryHomSelfAddEquiv hR P).symm v).op x
       formTranspose_pairing := q.formTranspose_restriction P x
       apply_smul' r v := by
-        have h : vectorHom hR (r • v) =
-            vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r ≫ vectorHom hR v := by
-          simp
-        rw [h, op_comp, Functor.map_comp, ConcreteCategory.comp_apply,
-          formParameter_action_apply_eq_map_vectorHom]
+        rw [formParameter_action_apply, map_symm_map_apply,
+          fullSubcategoryHomSelfAddEquiv_symm_apply_hom_hom, LinearMap.toSpanSingleton_apply]
       apply_add' v w := by
-        rw [q.map_vectorHom_add_apply, formParameter_transfer_apply, transferSelf]
+        rw [q.map_symm_add_apply, formParameter_transfer_apply, transferSelf]
       restriction_toFun' v := by
-        rw [formParameter_restriction_apply, q.restriction_map, formDualMap_vectorHom_comp_comp,
+        rw [formParameter_restriction_apply, q.restriction_map, formDualMap_symm_comp_comp_symm,
           AddEquiv.symm_apply_apply] }
   map_zero' := by ext <;> simp
   map_add' x y := by ext <;> simp
@@ -247,25 +220,19 @@ theorem pairing_toHermitianForm (P : S.FullSubcategory) (x : F.obj (op P)) :
 @[simp]
 theorem toHermitianForm_apply (P : S.FullSubcategory) (x : F.obj (op P)) (v : P.obj) :
     q.toHermitianForm hR P x v =
-      F.map (ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.toSpanSingleton R P.obj v)) :
-        (⟨ModuleCat.of R R, hR⟩ : S.FullSubcategory) ⟶ P).op x :=
+      F.map ((fullSubcategoryHomSelfAddEquiv hR P).symm v).op x :=
   (rfl)
 
-/-- `toHermitianForm_apply` in terms of `vectorHom`, to which the lemmas on `vectorHom` apply. -/
-private theorem toHermitianForm_apply_eq_map_vectorHom (P : S.FullSubcategory) (x : F.obj (op P))
-    (v : P.obj) : q.toHermitianForm hR P x v = F.map (vectorHom hR v).op x :=
-  rfl
-
 /-- The hermitian form of `x` is natural in the module. -/
+@[simp]
 theorem toHermitianForm_map {P P' : S.FullSubcategory} (u : P ⟶ P') (x : F.obj (op P')) :
     q.toHermitianForm hR P (F.map u.op x) =
       FormParameter.HermitianForm.comap u.hom.hom (q.toHermitianForm hR P' x) := by
   refine FormParameter.HermitianForm.ext (by
     rw [FormParameter.HermitianForm.pairing_comap, pairing_toHermitianForm,
       pairing_toHermitianForm, q.restriction_map]) fun v ↦ ?_
-  rw [FormParameter.HermitianForm.comap_apply, toHermitianForm_apply_eq_map_vectorHom,
-    toHermitianForm_apply_eq_map_vectorHom, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
-    ← op_comp, vectorHom_comp]
+  rw [FormParameter.HermitianForm.comap_apply, toHermitianForm_apply, toHermitianForm_apply,
+    map_symm_map_apply]
 
 /-- The hermitian form of the transfer of a pairing is the hermitian form of the pairing. -/
 @[simp]
@@ -275,23 +242,23 @@ theorem toHermitianForm_transfer (P : S.FullSubcategory) (φ : P.obj →ₗ[R] J
   refine FormParameter.HermitianForm.ext (by
     rw [pairing_toHermitianForm, q.restriction_transfer,
       FormParameter.HermitianForm.pairing_ofPairing]) fun v ↦ ?_
-  rw [toHermitianForm_apply_eq_map_vectorHom, q.map_transfer,
-    formDualMap_vectorHom_comp_comp, FormParameter.HermitianForm.ofPairing_apply,
+  rw [toHermitianForm_apply, q.map_transfer,
+    formDualMap_symm_comp_comp_symm, FormParameter.HermitianForm.ofPairing_apply,
     formParameter_transfer_apply]
 
 /-- The value at `1` of the hermitian form on `R` of an element `x` of `F(R)` is `x`. -/
 @[simp]
 theorem toHermitianForm_self_apply_one (x : F.obj (op ⟨ModuleCat.of R R, hR⟩)) :
     (q.toHermitianForm hR ⟨ModuleCat.of R R, hR⟩ x).toFun (1 : R) = x := by
-  rw [toHermitianForm_apply_eq_map_vectorHom, vectorHom_one, op_id, CategoryTheory.Functor.map_id,
-    ConcreteCategory.id_apply]
+  rw [toHermitianForm_apply, fullSubcategoryHomSelfAddEquiv_symm_one, op_id,
+    CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
 
 end QuadraticStructure
 
 /-- The morphism between the form parameters on `F(R)` and `G(R)` induced by a morphism of quadratic
 functors. -/
-def QuadraticFunctor.Hom.formParameter {F G : QuadraticFunctor.{w} J S} (α : F.Hom G) :
-    (F.str.formParameter hR).Hom (G.str.formParameter hR) where
+noncomputable def QuadraticFunctor.Hom.formParameter {F G : QuadraticFunctor.{w} J S}
+    (α : F.Hom G) : (F.str.formParameter hR).Hom (G.str.formParameter hR) where
   toAddMonoidHom := (α.hom.app (op ⟨ModuleCat.of R R, hR⟩)).hom
   map_action' r x := by
     simp [NatTrans.naturality_apply]
@@ -323,6 +290,7 @@ theorem QuadraticFunctor.Hom.formParameter_comp {F G H : QuadraticFunctor.{w} J 
   simp
 
 /-- The hermitian form of an element of `F(P)` is natural in the functor. -/
+@[simp]
 theorem QuadraticStructure.toHermitianForm_app {F G : QuadraticFunctor.{w} J S} (α : F ⟶ G)
     (P : S.FullSubcategory) (x : F.functor.obj (op P)) :
     G.str.toHermitianForm hR P (α.hom.app (op P) x) =

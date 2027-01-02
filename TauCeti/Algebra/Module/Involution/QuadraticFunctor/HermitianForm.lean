@@ -158,6 +158,18 @@ theorem ofFormParameterCat_map_hom_app_apply (S : ObjectProperty (ModuleCat.{t} 
     ((ofFormParameterCat S).map f).hom.app (op P) h = HermitianForm.map f.hom h :=
   rfl
 
+/-- The restriction to a smaller class of modules of the morphism between functors of hermitian
+forms given by `f` is the one on that class. The two sides have the same type by
+`FormParameter.restrict_obj_hermitianFormFunctor`. -/
+@[simp]
+theorem restrict_map_ofFormParameterCat_map {S S' : ObjectProperty (ModuleCat.{t} R)} (h : S' ≤ S)
+    {Λ Λ' : FormParameterCat.{w} J} (f : Λ ⟶ Λ') :
+    (restrict h).map ((ofFormParameterCat S).map f) = (ofFormParameterCat S').map f := by
+  ext P x
+  rw [restrict_map_hom, Functor.whiskerLeft_app]
+  exact (ofFormParameterCat_map_hom_app_apply S f ((ObjectProperty.ιOfLE h).obj P.unop) x).trans
+    (ofFormParameterCat_map_hom_app_apply S' f P.unop x).symm
+
 end QuadraticFunctor
 
 end TauCeti.ModuleWithInvolution

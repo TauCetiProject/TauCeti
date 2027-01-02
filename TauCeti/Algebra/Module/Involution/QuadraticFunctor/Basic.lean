@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import TauCeti.Algebra.Module.Involution.FormDual
-import TauCeti.LinearAlgebra.Pi.Retract
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Quadratic functors with cross-effect the pairings
@@ -42,10 +43,10 @@ form parameter. On finitely generated projective modules there are no others
 
 ## Main results
 
-* `TauCeti.ModuleWithInvolution.QuadraticFunctor.Hom.app_injective_of_comp_eq_id` and
-  `TauCeti.ModuleWithInvolution.QuadraticFunctor.Hom.app_surjective_of_comp_eq_id`: a morphism of
-  quadratic functors which is injective, or surjective, at `X` is so at every retract of a finite
-  power of `X`.
+* `TauCeti.ModuleWithInvolution.QuadraticFunctor.Hom.app_injective_of_sum_comp_eq_id` and
+  `TauCeti.ModuleWithInvolution.QuadraticFunctor.Hom.app_surjective_of_sum_comp_eq_id`: a morphism
+  of quadratic functors which is injective, or surjective, at modules `X i` is so at every module
+  whose identity is a finite sum of maps which factor through the `X i`.
 * `TauCeti.ModuleWithInvolution.QuadraticFunctor.isIso_iff_bijective_app`: the isomorphisms are the
   morphisms which are bijective at every module of `S`.
 
@@ -95,7 +96,8 @@ structure QuadraticStructure (F : S.FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{w})
 
 namespace QuadraticStructure
 
-attribute [simp] transfer_formTranspose formTranspose_restriction restriction_transfer
+attribute [simp] transfer_formTranspose formTranspose_restriction restriction_transfer map_transfer
+  restriction_map
 
 variable {J} {F : S.FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{w}} (q : J.QuadraticStructure F)
 
@@ -104,6 +106,13 @@ include q in
 theorem map_zero_apply {P P' : S.FullSubcategory} (x : F.obj (op P')) :
     F.map (0 : P ⟶ P').op x = 0 := by
   simpa using q.map_add_apply (0 : P ⟶ P') 0 x
+
+include q in
+/-- A quadratic functor preserves zero morphisms. -/
+theorem preservesZeroMorphisms : F.PreservesZeroMorphisms where
+  map_zero P P' := by
+    ext x
+    simpa using q.map_zero_apply (P := P'.unop) (P' := P.unop) x
 
 /-- The restriction of a quadratic structure along an inclusion of classes of modules. -/
 @[expose]
@@ -116,8 +125,9 @@ def restrict {S' : ObjectProperty (ModuleCat.{t} R)} (h : S' ≤ S) :
   restriction_transfer P := q.restriction_transfer ((ObjectProperty.ιOfLE h).obj P)
   map_transfer u := q.map_transfer ((ObjectProperty.ιOfLE h).map u)
   restriction_map u := q.restriction_map ((ObjectProperty.ιOfLE h).map u)
-  map_add_apply u v :=
-    q.map_add_apply ((ObjectProperty.ιOfLE h).map u) ((ObjectProperty.ιOfLE h).map v)
+  map_add_apply u v x := by
+    rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, Functor.map_add]
+    exact q.map_add_apply ((ObjectProperty.ιOfLE h).map u) ((ObjectProperty.ιOfLE h).map v) x
 
 @[simp]
 theorem restrict_transfer {S' : ObjectProperty (ModuleCat.{t} R)} (h : S' ≤ S)
@@ -183,90 +193,54 @@ theorem comp_hom {F G H : QuadraticFunctor.{w} J S} (α : F ⟶ G) (β : G ⟶ H
     (α ≫ β).hom = α.hom ≫ β.hom :=
   (rfl)
 
-/-! ### Retracts of finite powers -/
+instance (F : QuadraticFunctor.{w} J S) : F.functor.PreservesZeroMorphisms :=
+  F.str.preservesZeroMorphisms
 
-section endHom
-
-variable {X P : S.FullSubcategory}
-
-/-- A linear endomorphism of a module of `S`, as a morphism. -/
-private def endHom (w : P.obj →ₗ[R] P.obj) : P ⟶ P :=
-  ObjectProperty.homMk (ModuleCat.ofHom w)
-
-private theorem endHom_add (w w' : P.obj →ₗ[R] P.obj) : endHom (w + w') = endHom w + endHom w' :=
-  ObjectProperty.hom_ext _ (ModuleCat.ofHom_add w w')
-
-private theorem endHom_zero : endHom (0 : P.obj →ₗ[R] P.obj) = 0 :=
-  ObjectProperty.hom_ext _ ModuleCat.ofHom_zero
-
-private theorem endHom_id : endHom (.id : P.obj →ₗ[R] P.obj) = 𝟙 P :=
-  ObjectProperty.hom_ext _ ModuleCat.ofHom_id
-
-private theorem map_endHom_id_apply (F : S.FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{w})
-    (x : F.obj (op P)) : F.map (endHom .id).op x = x := by
-  rw [endHom_id, op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
-
-private theorem map_endHom_comp_apply (F : S.FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{w})
-    (u : X.obj →ₗ[R] P.obj) (v : P.obj →ₗ[R] X.obj) (x : F.obj (op P)) :
-    F.map (endHom (u ∘ₗ v)).op x = F.map (ObjectProperty.homMk (ModuleCat.ofHom v) : P ⟶ X).op
-      (F.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op x) := by
-  have h : endHom (u ∘ₗ v) = (ObjectProperty.homMk (ModuleCat.ofHom v) : P ⟶ X) ≫
-    (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P) :=
-    ObjectProperty.hom_ext _ (ModuleCat.ofHom_comp v u)
-  rw [h, op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
-
-end endHom
+/-! ### Decompositions of the identity -/
 
 namespace Hom
 
-variable {F G : QuadraticFunctor.{w} J S} (α : F.Hom G) {X P : S.FullSubcategory} {m : ℕ}
-  {s : P.obj →ₗ[R] (Fin m → X.obj)} {r : (Fin m → X.obj) →ₗ[R] P.obj}
+variable {F G : QuadraticFunctor.{w} J S} (α : F.Hom G) {P : S.FullSubcategory} {ι : Type*}
+  [Fintype ι] {X : ι → S.FullSubcategory} {p : ∀ i, P ⟶ X i} {q : ∀ i, X i ⟶ P}
 
-/-- A morphism of quadratic functors which is injective at a module `X` is injective at every
-retract of a finite power of `X`. -/
-theorem app_injective_of_comp_eq_id (hrs : r ∘ₗ s = .id)
-    (hα : Function.Injective (α.hom.app (op X))) : Function.Injective (α.hom.app (op P)) := by
+/-- If the identity of `P` is a finite sum of maps which factor through modules `X i`, then a
+morphism of quadratic functors which is injective at every `X i` is injective at `P`. -/
+theorem app_injective_of_sum_comp_eq_id (hpq : ∑ i, p i ≫ q i = 𝟙 P)
+    (hα : ∀ i, Function.Injective (α.hom.app (op (X i)))) :
+    Function.Injective (α.hom.app (op P)) := by
   intro x y hxy
-  -- `x` and `y` have the same pullbacks along the maps through `X`, so along all endomorphisms.
-  suffices h : ∀ w : P.obj →ₗ[R] P.obj,
-      F.functor.map (endHom w).op x = F.functor.map (endHom w).op y by
-    simpa only [map_endHom_id_apply] using h .id
-  intro w
   have hρ : F.str.restriction P x = F.str.restriction P y := by
     rw [← α.restriction_app, hxy, α.restriction_app]
-  induction LinearMap.mem_closure_comp_of_comp_eq_id hrs w using AddSubmonoid.closure_induction with
-  | mem w hw =>
-    obtain ⟨u, v, rfl⟩ := hw
-    have hu : F.functor.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op x =
-        F.functor.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op y :=
-      hα <| by rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hxy]
-    rw [map_endHom_comp_apply, map_endHom_comp_apply, hu]
-  | zero => rw [endHom_zero, F.str.map_zero_apply, F.str.map_zero_apply]
-  | add w w' _ _ hw hw' =>
-    rw [endHom_add, F.str.map_add_apply, F.str.map_add_apply, hw, hw', hρ]
+  -- `x` and `y` have the same pullbacks along the maps through the `X i`, so along their sum.
+  have h : F.functor.map (∑ i, p i ≫ q i).op x = F.functor.map (∑ i, p i ≫ q i).op y := by
+    refine Finset.sum_induction _ (fun w : P ⟶ P ↦ F.functor.map w.op x = F.functor.map w.op y)
+      (fun w w' hw hw' ↦ ?_) ?_ fun i _ ↦ ?_
+    · rw [F.str.map_add_apply, F.str.map_add_apply, hw, hw', hρ]
+    · rw [F.str.map_zero_apply, F.str.map_zero_apply]
+    · have hq : F.functor.map (q i).op x = F.functor.map (q i).op y :=
+        hα i <| by rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hxy]
+      simp [hq]
+  simpa [hpq] using h
 
-/-- A morphism of quadratic functors which is surjective at a module `X` is surjective at every
-retract of a finite power of `X`. -/
-theorem app_surjective_of_comp_eq_id (hrs : r ∘ₗ s = .id)
-    (hα : Function.Surjective (α.hom.app (op X))) : Function.Surjective (α.hom.app (op P)) := by
+/-- If the identity of `P` is a finite sum of maps which factor through modules `X i`, then a
+morphism of quadratic functors which is surjective at every `X i` is surjective at `P`. -/
+theorem app_surjective_of_sum_comp_eq_id (hpq : ∑ i, p i ≫ q i = 𝟙 P)
+    (hα : ∀ i, Function.Surjective (α.hom.app (op (X i)))) :
+    Function.Surjective (α.hom.app (op P)) := by
   intro y
-  -- The pullbacks of `y` along the maps through `X` are in the image, so along all endomorphisms.
-  suffices h : ∀ w : P.obj →ₗ[R] P.obj, ∃ x,
-      α.hom.app (op P) x = G.functor.map (endHom w).op y by
-    simpa only [map_endHom_id_apply] using h .id
-  intro w
-  induction LinearMap.mem_closure_comp_of_comp_eq_id hrs w using AddSubmonoid.closure_induction with
-  | mem w hw =>
-    obtain ⟨u, v, rfl⟩ := hw
-    obtain ⟨x, hx⟩ := hα (G.functor.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op y)
-    exact ⟨F.functor.map (ObjectProperty.homMk (ModuleCat.ofHom v) : P ⟶ X).op x, by
-      rw [NatTrans.naturality_apply, hx, map_endHom_comp_apply]⟩
-  | zero => exact ⟨0, by rw [map_zero, endHom_zero, G.str.map_zero_apply]⟩
-  | add w w' _ _ hw hw' =>
-    obtain ⟨x, hx⟩ := hw
-    obtain ⟨x', hx'⟩ := hw'
-    exact ⟨_, by rw [endHom_add, G.str.map_add_apply, ← hx, ← hx', ← α.app_transfer, ← map_add,
-      ← map_add]⟩
+  -- The pullbacks of `y` along the maps through the `X i` are in the image, so along their sum.
+  have h : ∃ x, α.hom.app (op P) x = G.functor.map (∑ i, p i ≫ q i).op y := by
+    refine Finset.sum_induction _
+      (fun w : P ⟶ P ↦ ∃ x, α.hom.app (op P) x = G.functor.map w.op y) ?_ ?_ fun i _ ↦ ?_
+    · rintro w w' ⟨x, hx⟩ ⟨x', hx'⟩
+      refine ⟨x + x' + F.str.transfer P
+        (J.formDualMap w'.hom.hom ∘ₗ G.str.restriction P y ∘ₗ w.hom.hom), ?_⟩
+      rw [G.str.map_add_apply]
+      simp [hx, hx']
+    · exact ⟨0, by rw [map_zero, G.str.map_zero_apply]⟩
+    · obtain ⟨x, hx⟩ := hα i (G.functor.map (q i).op y)
+      exact ⟨F.functor.map (p i).op x, by simp [NatTrans.naturality_apply, hx]⟩
+  simpa [hpq] using h
 
 end Hom
 
@@ -283,9 +257,7 @@ theorem isIso_iff_bijective_app {F G : QuadraticFunctor.{w} J S} (α : F ⟶ G) 
       (ConcreteCategory.isIso_iff_bijective _).2 (h P.unop)
     have : IsIso α.hom := NatIso.isIso_of_isIso_app _
     have hinv (P : S.FullSubcategory) (y : G.functor.obj (op P)) :
-        α.hom.app (op P) ((inv α.hom).app (op P) y) = y := by
-      rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, IsIso.inv_hom_id, NatTrans.id_app,
-        ConcreteCategory.id_apply]
+        α.hom.app (op P) ((inv α.hom).app (op P) y) = y := by simp
     let β : G ⟶ F :=
       { hom := inv α.hom
         app_transfer P φ := (h P).injective <| by rw [hinv, α.app_transfer]

@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Decomposition
 public import TauCeti.Algebra.Module.Involution.QuadraticFunctor.FormParameter
 public import TauCeti.Algebra.Module.Involution.QuadraticFunctor.HermitianForm
+import TauCeti.Algebra.Category.ModuleCat.OfHom
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+import TauCeti.LinearAlgebra.Pi.Retract
 
 /-!
 # Form parameters are quadratic functors on finitely generated projective modules
@@ -76,14 +79,28 @@ theorem isIso_iff_bijective_app_self (hS : S ≤ finiteProjectiveModules R)
   refine ⟨fun h ↦ h _, fun h P ↦ ?_⟩
   obtain ⟨_, _⟩ := finiteProjectiveModules_iff.1 (hS _ P.property)
   obtain ⟨n, r, s, -, -, hrs⟩ := Module.Finite.exists_comp_eq_id_of_projective R P.obj
-  exact ⟨α.app_injective_of_comp_eq_id (X := ⟨ModuleCat.of R R, hR⟩) hrs h.injective,
-    α.app_surjective_of_comp_eq_id (X := ⟨ModuleCat.of R R, hR⟩) hrs h.surjective⟩
+  -- So the identity of `P` is a finite sum of maps which factor through `R`.
+  let p (j : Fin n) : P ⟶ ⟨ModuleCat.of R R, hR⟩ :=
+    ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.proj j ∘ₗ s))
+  let q (j : Fin n) : ⟨ModuleCat.of R R, hR⟩ ⟶ P :=
+    ObjectProperty.homMk (ModuleCat.ofHom (r ∘ₗ LinearMap.single R (fun _ ↦ R) j))
+  have hsum : ∑ j, ModuleCat.ofHom (LinearMap.proj j ∘ₗ s) ≫
+      ModuleCat.ofHom (r ∘ₗ LinearMap.single R (fun _ ↦ R) j) = 𝟙 (ModuleCat.of R P.obj) := by
+    simp only [← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_sum,
+      LinearMap.sum_comp_eq_id_of_comp_eq_id hrs, ModuleCat.ofHom_id]
+  have hpq : ∑ j, p j ≫ q j = 𝟙 P := by
+    refine S.ι.map_injective ?_
+    rw [Functor.map_sum, CategoryTheory.Functor.map_id]
+    -- By definition, `S.ι` sends `P` to `P.obj` and a morphism to its underlying morphism.
+    exact hsum
+  exact ⟨α.app_injective_of_sum_comp_eq_id hpq fun _ ↦ h.injective,
+    α.app_surjective_of_sum_comp_eq_id hpq fun _ ↦ h.surjective⟩
 
 /-- **Evaluation at `R`**: the functor which sends a quadratic functor `F` to the form parameter on
 `F(R)`. Its body is exposed because the two sides of `evalSelf_map` have the same type only by
 unfolding the values of this functor at objects. -/
 @[expose]
-def evalSelf : QuadraticFunctor.{w} J S ⥤ FormParameterCat.{w} J where
+noncomputable def evalSelf : QuadraticFunctor.{w} J S ⥤ FormParameterCat.{w} J where
   obj F := .of (F.str.formParameter hR)
   map α := FormParameterCat.ofHom (α.formParameter hR)
   map_id F := by
@@ -109,7 +126,7 @@ variable [AddCommGroup M] [Module R M] {J : ModuleWithInvolution R M}
 
 /-- The morphism from a quadratic functor `F` to the functor of hermitian forms with values in the
 form parameter on `F(R)`. -/
-def toHermitianFormFunctor (F : QuadraticFunctor.{max u v w} J S) :
+noncomputable def toHermitianFormFunctor (F : QuadraticFunctor.{max u v w} J S) :
     F ⟶ (F.str.formParameter hR).hermitianFormFunctor S where
   hom :=
     { app P := AddCommGrpCat.ofHom (F.str.toHermitianForm hR P.unop)
@@ -162,7 +179,10 @@ private theorem selfEquiv_formParameter_action (r : R) (h : Λ.HermitianForm R) 
       Λ.action r (HermitianForm.selfEquiv Λ h) := by
   have e : ((Λ.hermitianFormFunctor S).str.formParameter hR).action r h =
       HermitianForm.comap (LinearMap.toSpanSingleton R R r) h :=
-    (Λ.hermitianFormFunctor S).str.formParameter_action_apply hR r h
+    ((Λ.hermitianFormFunctor S).str.formParameter_action_apply hR r h).trans <|
+      congrArg (HermitianForm.comap · h)
+        (ModuleCat.fullSubcategoryHomSelfAddEquiv_symm_apply_hom_hom hR
+          (P := ⟨ModuleCat.of R R, hR⟩) r)
   rw [e]
   simp [← HermitianForm.apply_smul]
 
@@ -312,9 +332,12 @@ theorem isEquivalence_restrict {S' : ObjectProperty (ModuleCat.{u} R)}
     (equivalenceFormParameterCat.{w} (h _ hR') hS).isEquivalence_inverse
   have h₂ : (ofFormParameterCat.{max u v w} (J := J) S').IsEquivalence :=
     (equivalenceFormParameterCat.{w} hR' (h.trans hS)).isEquivalence_inverse
-  -- The components are the identities of `FormParameter.restrict_obj_hermitianFormFunctor`.
+  -- The components are identities, because the two sides of `restrict_obj_hermitianFormFunctor` are
+  -- equal by definition. So naturality says that the two functors agree on morphisms.
   have e : ofFormParameterCat.{max u v w} (J := J) S ⋙ restrict h ≅ ofFormParameterCat S' :=
-    Iso.refl _
+    NatIso.ofComponents (fun Λ ↦ eqToIso (restrict_obj_hermitianFormFunctor Λ.formParameter h))
+      fun f ↦ (Category.comp_id _).trans <|
+        (restrict_map_ofFormParameterCat_map h f).trans (Category.id_comp _).symm
   have := Functor.isEquivalence_of_iso e.symm
   exact Functor.isEquivalence_of_comp_left (ofFormParameterCat.{max u v w} S) _
 
