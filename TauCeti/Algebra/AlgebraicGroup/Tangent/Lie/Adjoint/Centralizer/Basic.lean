@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 
 /-!
 # The centralizer of a Lie algebra element
@@ -53,6 +54,9 @@ derivations, where closed subgroups have their Lie subalgebras.
 * `TauCeti.centralizerHopfIdeal_eq_bot_iff_mem_center`: for a geometrically connected
   group over a field of characteristic zero, the centralizer is the whole group exactly when `x` is
   central.
+* `TauCeti.adjointRepresentation_mapDomain_eq_self_of_forall_lie_eq_zero`: a tangent vector that
+  commutes with the image of the Lie algebra of a connected group is fixed by the image of the
+  group, in characteristic zero.
 * `TauCeti.ringKrullDim_quotient_centralizerHopfIdeal` and
   `TauCeti.ringKrullDim_quotient_centralizerHopfIdeal_add_finrank_range_ad`: in characteristic
   zero, `dim C_G(x) = dim ker (ad x)` and `dim G = dim C_G(x) + rank (ad x)`.
@@ -68,8 +72,8 @@ derivations, where closed subgroups have their Lie subalgebras.
 
 public section
 
+open CategoryTheory WithConv
 open scoped TensorProduct
-open WithConv
 
 namespace TauCeti
 
@@ -223,6 +227,33 @@ theorem centralizerHopfIdeal_eq_bot_iff_mem_center {k : Type u} [Field k] [CharZ
       x ∈ LieAlgebra.center k (Module.Dual k (Bialgebra.CotangentSpace k H)) := by
   rw [centralizerHopfIdeal_eq_bot_iff,
     FiniteTypeCommHopfAlgCat.coact_adjointComodule_eq_tmul_one_iff_mem_center hH]
+
+/-- **A tangent vector that commutes with the image of a connected group is fixed by it.** Let
+`G' → G` be a homomorphism of affine groups of finite type over a field of characteristic zero, with
+`G'` geometrically connected. If a tangent vector `d` of `G` commutes with the image of `Lie G'`,
+then the adjoint action of the image of every rational point of `G'` fixes `d`. -/
+theorem adjointRepresentation_mapDomain_eq_self_of_forall_lie_eq_zero {k : Type u} [Field k]
+    [CharZero k] {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    [Algebra.FiniteType k K] (hK : geometricallyConnectedCommHopfAlgProperty k K) (f : H ⟶ K)
+    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hd : ∀ y, ⁅d, derivationComp (B := k) f.hom y⁆ = 0) (g : WithConv (K →ₐ[k] k)) :
+    Derivation.adjointRepresentation k H k (BialgHom.mapDomain f.hom g) d = d := by
+  let _ := Derivation.adjointComodule (R := k) (H := H)
+  obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).surjective d
+  -- The homomorphism factors through the centralizer of `d`, by the criterion on Lie algebras.
+  obtain ⟨f', rfl⟩ := (HopfIdeal.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le hK
+    (centralizerHopfIdeal H x) f).mpr <| by
+      intro z hz
+      obtain ⟨y, rfl⟩ := (LieHom.mem_range _ _).mp hz
+      rw [mem_lieSubalgebra_centralizerHopfIdeal_iff, derivationCompLieHom_apply,
+        Derivation.cotangentDualLieEquiv_apply]
+      exact hd y
+  rw [← Derivation.cotangentLinearEquiv_basePointsRepresentation]
+  refine congrArg _ ((mem_quotientPointsSubgroup_centralizerHopfIdeal_iff_basePointsRepresentation
+    x _).mp ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun y hy ↦ ?_))
+  have hy' := (CommHopfAlgCat.mkQuotient_eq_zero_iff H (centralizerHopfIdeal H x) y).mpr hy
+  rw [BialgHom.mapDomain_apply_apply, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hy', map_zero,
+    map_zero]
 
 end Connected
 

@@ -52,6 +52,8 @@ character `χ` gives `c χ = β χ`.
   `BialgHom.tangentVector_mapDomainBialgHom_comp`: naturality in `G` and in `X`.
 * `BialgHom.lie_tangentVector`: the bracket with a vector of an adjoint weight
   space.
+* `BialgHom.ConjugatesBy.basePointsRepresentation_tangentVector`: the adjoint action of a rational
+  point that acts on `D(X)` through an endomorphism of the characters.
 * `BialgHom.basePointsRepresentation_inv_tangentVector`: the adjoint action of
   the normalizer, over a base ring with connected spectrum.
 * `BialgHom.eq_of_isSl2Triple_tangentVector`: a reflection in the normalizer
@@ -153,6 +155,43 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommGro
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X))
 
+omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+variable {π} in
+/-- A rational point `g` acts on `D(X)` through the endomorphism `w` of the characters exactly when
+`D(X) → G` followed by conjugation by `g` is the endomorphism `w` of `D(X)` followed by
+`D(X) → G`. -/
+theorem conjugatesBy_iff_comp_pointConjugationBialgEquiv {g : WithConv (H →ₐ[R] R)} {w : X →+ X} :
+    π.ConjugatesBy g w.toMultiplicative ↔
+      π.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
+        (MonoidAlgebra.mapDomainBialgHom R w.toMultiplicative).comp π := by
+  have hw : (MonoidAlgebra.mapDomainBialgHom R w.toMultiplicative).toAlgHom =
+      MonoidAlgebra.mapDomainAlgHom R R w.toMultiplicative := by
+    ext; simp
+  rw [conjugatesBy_iff_comp_pointConjugationAlgHom, ← BialgHom.coe_toAlgHom_injective.eq_iff,
+    BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
+    HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hw]
+
+attribute [local instance] Derivation.adjointComodule in
+/-- The adjoint action of a rational point `g` on the tangent vectors of `D(X) → G`: it gives the
+tangent vectors of `D(X) → G` followed by conjugation by `g`. -/
+theorem basePointsRepresentation_tangentVector (g : WithConv (H →ₐ[R] R)) (c : X →ₗ[ℤ] R) :
+    Comodule.basePointsRepresentation (H := H) (Dual R (Bialgebra.CotangentSpace R H)) g
+        (tangentVector π c) =
+      tangentVector (π.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom) c := by
+  rw [← Derivation.dualCotangentMap_pointConjugationBialgEquiv, dualCotangentMap_tangentVector]
+
+attribute [local instance] Derivation.adjointComodule in
+variable {π} in
+/-- If a rational point `g` acts on the characters of `D(X)` through `w`, then `Ad(g)` sends the
+tangent vector that differentiates `x` to `c x` to the one that differentiates `x` to `c (w x)`. -/
+theorem ConjugatesBy.basePointsRepresentation_tangentVector {g : WithConv (H →ₐ[R] R)}
+    {w : X →+ X} (h : π.ConjugatesBy g w.toMultiplicative) (c : X →ₗ[ℤ] R) :
+    Comodule.basePointsRepresentation (H := H) (Dual R (Bialgebra.CotangentSpace R H)) g
+        (tangentVector π c) = tangentVector π (c ∘ₗ w.toIntLinearMap) := by
+  rw [BialgHom.basePointsRepresentation_tangentVector,
+    conjugatesBy_iff_comp_pointConjugationBialgEquiv.mp h, tangentVector_mapDomainBialgHom_comp]
+
 attribute [local instance] Derivation.adjointComodule in
 /-- **The adjoint action of the normalizer of `D(X)` on its Lie algebra.** If `g` is a rational
 point of the normalizer, then `g⁻¹` acts on the Lie algebra of `D(X)` through the action of `g` on
@@ -163,21 +202,9 @@ theorem basePointsRepresentation_inv_tangentVector [ConnectedSpace (PrimeSpectru
         (g : WithConv (H →ₐ[R] R))⁻¹ (tangentVector π c) =
       tangentVector π (c ∘ₗ (AddMonoidHom.toMultiplicative.symm
         (normalizerCharacterHom π hπ g).toMonoidHom).toIntLinearMap) := by
-  set w := AddMonoidHom.toMultiplicative.symm
-    (normalizerCharacterHom π hπ g).toMonoidHom with hw
-  have hw' : ((MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom :
-      _ →ₐ[R] _) = MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative w) := by
-    rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom,
-      hw, Equiv.apply_symm_apply]
-  have h : π.comp (HopfAlgebra.pointConjugationBialgEquiv
-      (g : WithConv (H →ₐ[R] R))⁻¹).toBialgHom =
-        (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative w)).comp π := by
-    refine BialgHom.coe_toAlgHom_injective ?_
-    rw [BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
-      HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, normalizerCharacterHom_comp π hπ g,
-      ← hw']
-  rw [← Derivation.dualCotangentMap_pointConjugationBialgEquiv, dualCotangentMap_tangentVector, h,
-    tangentVector_mapDomainBialgHom_comp]
+  refine ConjugatesBy.basePointsRepresentation_tangentVector ?_ c
+  rw [Equiv.apply_symm_apply]
+  simpa only [inv_inv, Subgroup.coe_inv] using conjugatesBy_normalizerCharacterHom hπ g⁻¹
 
 end Normalizer
 
