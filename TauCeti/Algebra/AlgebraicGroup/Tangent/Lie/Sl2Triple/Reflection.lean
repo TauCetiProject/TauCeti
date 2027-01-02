@@ -45,7 +45,7 @@ universe u
 
 namespace IsSl2Triple
 
-variable {k H X : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+variable {k H : Type u} {X : Type*} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H] [AddCommGroup X] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
   {α : X} {x y : Dual k (Bialgebra.CotangentSpace k H)}
 
@@ -79,6 +79,7 @@ theorem conjugatesBy_weylPoint [Module.Free ℤ X] {β : X →ₗ[ℤ] ℤ}
     (hx : x ∈ Derivation.adjointWeightSpace π (.ofAdd α))
     (hy : y ∈ Derivation.adjointWeightSpace π (.ofAdd (-α))) :
     π.ConjugatesBy t.weylPoint (reflection hβ).toAddEquiv.toAddMonoidHom.toMultiplicative := by
+  have : Module.IsTorsionFree ℤ H := .trans_faithfulSMul ℤ k H
   refine BialgHom.conjugatesBy_iff_forall_basePointsRepresentation_tangentVector.mpr fun c ↦ ?_
   apply (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective
   rw [Derivation.cotangentLinearEquiv_basePointsRepresentation]

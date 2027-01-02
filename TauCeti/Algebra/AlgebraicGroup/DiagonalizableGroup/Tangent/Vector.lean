@@ -32,8 +32,8 @@ by the scalar `c x`. When `D(X)` is a closed subgroup, `c` is determined by its 
 the spectrum of `R` is connected, a rational point normalizing `D(X)` acts on the characters, and
 its adjoint action on the vectors `tangentVector π c` is given by this action. The statements about
 adjoint weight spaces and the adjoint action assume that the cotangent space of `G` at the identity
-is a finite projective `R`-module. The description of the weight spaces of a torsion-free
-representation does not.
+is a finite projective `R`-module. The description of the weight spaces of a representation without
+`ℤ`-torsion does not.
 
 Over a domain in which `2 ≠ 0`, suppose that such a point `g` acts on the characters as a reflection
 `x ↦ x - β x • α`, and that the weight spaces of `α` and `-α` are spanned by the vectors `x` and `y`
@@ -57,12 +57,11 @@ character `χ` gives `c χ = β χ`.
   `BialgHom.tangentVector_mapDomainBialgHom_comp`: naturality in `G` and in `X`.
 * `BialgHom.lie_tangentVector` and `BialgHom.lie_cotangentLinearEquiv_tangentVector`: the bracket
   with a vector of an adjoint weight space, in the dual of the cotangent space and for derivations.
-* `BialgHom.weightSpace_eq_iInf_eigenspace_differential`: over a domain of characteristic zero, if
-  `X` is free, the weight spaces of `D(X)` in a torsion-free representation are the joint
-  eigenspaces of these vectors.
-* `BialgHom.mem_adjointWeightSpace_ofAdd_iff`: over a domain of characteristic zero, if `X` is
-  free and the cotangent space of `G` is finite projective, these brackets characterize the
-  adjoint weight spaces.
+* `BialgHom.weightSpace_eq_iInf_eigenspace_differential`: if `X` is free, the weight spaces of
+  `D(X)` in a representation without `ℤ`-torsion are the joint eigenspaces of these vectors.
+* `BialgHom.mem_adjointWeightSpace_ofAdd_iff`: over a ring without `ℤ`-torsion, if `X` is free
+  and the cotangent space of `G` is finite projective, these brackets characterize the adjoint
+  weight spaces.
 * `BialgHom.ConjugatesBy.basePointsRepresentation_tangentVector`: the adjoint action of a rational
   point that acts on `D(X)` through an endomorphism of the characters.
 * `BialgHom.basePointsRepresentation_inv_tangentVector`: the adjoint action of
@@ -175,28 +174,45 @@ theorem lie_tangentVector_tangentVector (c d : X →ₗ[ℤ] R) :
     cotangentLinearEquiv_tangentVector, ← derivationComp_bracket, trivial_lie_zero, map_zero,
     map_zero]
 
-/-- **Weight spaces are determined infinitesimally.** Over a domain of characteristic zero, let
-`D(X)` be a split torus, that is, let `X` be free, and let `V` be a torsion-free representation of
-`G`. Then the weight space of a character `x` of `D(X)` in `V` consists of the vectors on which
-every `tangentVector π c` acts by the scalar `c x`. -/
-theorem weightSpace_eq_iInf_eigenspace_differential {R H X : Type*} [CommRing R] [IsDomain R]
-    [CharZero R] [CommRing H] [Bialgebra R H] [AddCommGroup X] [Module.Free ℤ X] (V : Type*)
-    [AddCommGroup V] [Module R V] [Module.IsTorsionFree R V] [Comodule R H V]
+/-- **Weight spaces are determined infinitesimally.** Let `D(X)` be a split torus, that is, let `X`
+be free, and let `V` be a representation of `G` without `ℤ`-torsion. Then the weight space of a
+character `x` of `D(X)` in `V` consists of the vectors on which every `tangentVector π c` acts by
+the scalar `c x`. -/
+theorem weightSpace_eq_iInf_eigenspace_differential {R H X : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] [AddCommGroup X] [Module.Free ℤ X] (V : Type*) [AddCommGroup V] [Module R V]
+    [Module.IsTorsionFree ℤ V] [Comodule R H V]
     (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)) (x : X) :
     weightSpace V π.toCoalgHom (.ofAdd x) =
       ⨅ c : X →ₗ[ℤ] R, (Comodule.differential (R := R) (H := H) (M := V)
         (Derivation.cotangentLinearEquiv (B := R) (tangentVector π c))).eigenspace (c x) := by
   classical
-  -- The additive maps `X → R` separate the characters.
-  have hinj : Function.Injective fun (x : Multiplicative X) (c : X →ₗ[ℤ] R) ↦ c x.toAdd := by
-    refine fun x y h ↦ Multiplicative.toAdd.injective (sub_eq_zero.mp
-      ((Module.forall_dual_apply_eq_zero_iff ℤ _).mp fun β ↦ ?_))
-    simpa [sub_eq_zero] using congrFun h (Algebra.linearMap ℤ R ∘ₗ β)
-  refine (iInf_eigenspace_eq_of_iSup_eq_top _ (fun y ↦ le_iInf fun c ↦ ?_)
-    (isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top hinj (.ofAdd x)).symm
-  have hy := weightSpace_le_eigenspace_differential V π ((tangentLinearEquiv R X R).symm c) y
-  rwa [← cotangentLinearEquiv_tangentVector, ← ofAdd_toAdd y,
-    algEquivSelf_tangentLinearEquiv_symm_single] at hy
+  let D (c : X →ₗ[ℤ] R) : Module.End R V := Comodule.differential (R := R) (H := H) (M := V)
+    (Derivation.cotangentLinearEquiv (B := R) (tangentVector π c))
+  have hle (c : X →ₗ[ℤ] R) (y : Multiplicative X) :
+      weightSpace V π.toCoalgHom y ≤ (D c).eigenspace (c y.toAdd) := by
+    have hy := weightSpace_le_eigenspace_differential V π ((tangentLinearEquiv R X R).symm c) y
+    rwa [← cotangentLinearEquiv_tangentVector, ← ofAdd_toAdd y,
+      algEquivSelf_tangentLinearEquiv_symm_single] at hy
+  refine le_antisymm (le_iInf fun c ↦ hle c (.ofAdd x)) fun v hv ↦ ?_
+  -- The additive maps `X → ℤ` separate the characters, and over `ℤ` the joint eigenspaces of their
+  -- tangent vectors are independent.
+  have hinj : Function.Injective fun (y : Multiplicative X) (β : X →ₗ[ℤ] ℤ) ↦ β y.toAdd :=
+    fun y z h ↦ Multiplicative.toAdd.injective (sub_eq_zero.mp
+      ((Module.forall_dual_apply_eq_zero_iff ℤ _).mp fun β ↦ by
+        rw [map_sub, sub_eq_zero]; exact congrFun h β))
+  have h := iInf_eigenspace_eq_of_iSup_eq_top
+    (fun β : X →ₗ[ℤ] ℤ ↦ (D (Algebra.linearMap ℤ R ∘ₗ β)).restrictScalars ℤ)
+    (W := fun y ↦ (weightSpace V π.toCoalgHom y).restrictScalars ℤ)
+    (fun y ↦ le_iInf fun β w hw ↦ Module.End.mem_eigenspace_iff.mpr <| by
+      simpa [Int.cast_smul_eq_zsmul] using
+        Module.End.mem_eigenspace_iff.mp (hle (Algebra.linearMap ℤ R ∘ₗ β) y hw))
+    (by rw [← Submodule.restrictScalars_iSup,
+      (isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top, Submodule.restrictScalars_top])
+    hinj (.ofAdd x)
+  refine (Submodule.restrictScalars_mem ℤ _ v).mp (h ▸ (Submodule.mem_iInf _).mpr fun β ↦ ?_)
+  have hβ : D (Algebra.linearMap ℤ R ∘ₗ β) v = _ :=
+    Module.End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hv _)
+  exact Module.End.mem_eigenspace_iff.mpr (by simpa [Int.cast_smul_eq_zsmul] using hβ)
 
 end Bialgebra
 
@@ -272,12 +288,13 @@ theorem lie_cotangentLinearEquiv_tangentVector (c : X →ₗ[ℤ] R) {x : X}
         c x • Derivation.cotangentLinearEquiv (B := R) y := by
   rw [← Derivation.cotangentLinearEquiv_bracket, lie_tangentVector π c hy, map_smul]
 
-/-- **Adjoint weight spaces are determined infinitesimally.** Over a domain of characteristic zero,
-let `D(X)` be a split torus, that is, let `X` be free, and let the cotangent space of `G` be finite
-and projective. A vector `y` of `Lie G` has weight `x` under `D(X)` if and only if every
+/-- **Adjoint weight spaces are determined infinitesimally.** Over a ring without `ℤ`-torsion, let
+`D(X)` be a split torus, that is, let `X` be free, and let the cotangent space of `G` be finite and
+projective. A vector `y` of `Lie G` has weight `x` under `D(X)` if and only if every
 `tangentVector π c` acts on it by the scalar `c x`. -/
-theorem mem_adjointWeightSpace_ofAdd_iff {k H : Type u} {X : Type*} [CommRing k] [IsDomain k]
-    [CharZero k] [CommRing H] [HopfAlgebra k H] [Module.Finite k (Bialgebra.CotangentSpace k H)]
+theorem mem_adjointWeightSpace_ofAdd_iff {k H X : Type*} [CommRing k]
+    [Module.IsTorsionFree ℤ k] [CommRing H] [HopfAlgebra k H]
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
     [Module.Projective k (Bialgebra.CotangentSpace k H)] [AddCommGroup X] [Module.Free ℤ X]
     (π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)) {x : X}
     {y : Dual k (Bialgebra.CotangentSpace k H)} :

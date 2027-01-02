@@ -22,11 +22,12 @@ is an affine group and `D(X)` is the diagonalizable group with character group `
 character `x` of `D(X)` to `c x`.
 
 A rational point `g` of `G` that acts on `D(X)` through an endomorphism `w` of `X` acts on these
-tangent vectors by `c ↦ c ∘ w`. Over a domain of characteristic zero a homomorphism from a torus is
-determined by its differential, so for a torus `D(X)` the converse holds: whether `g` normalizes the
-torus, and how it acts on the characters, can be read off from the adjoint action of `g` on the
-tangent vectors. Over a field of characteristic zero, a cocharacter of `G` whose tangent vector is
-tangent to a closed subgroup `D(X)` takes values in `D(X)`.
+tangent vectors by `c ↦ c ∘ w`. If the functions on `G` have no `ℤ`-torsion, as over a field of
+characteristic zero, then a homomorphism from a torus to `G` is determined by its differential, so
+for a torus `D(X)` the converse holds: whether `g` normalizes the torus, and how it acts on the
+characters, can be read off from the adjoint action of `g` on the tangent vectors. Over a field of
+characteristic zero, a cocharacter of `G` whose tangent vector is tangent to a closed subgroup
+`D(X)` takes values in `D(X)`.
 
 ## Main results
 
@@ -54,14 +55,14 @@ namespace BialgHom
 
 section Torus
 
-variable {R H X : Type*} [CommRing R] [IsDomain R] [CharZero R] [CommRing H] [AddCommGroup X]
+variable {R H X : Type*} [CommRing R] [CommRing H] [Module.IsTorsionFree ℤ H] [AddCommGroup X]
   [Module.Free ℤ X]
 
 /-- **A homomorphism from a torus is determined by its tangent vectors** in characteristic zero: two
 homomorphisms `D(X) → G` with the same differentials agree, if `X` is free. This holds over every
-domain over which the coordinate ring of `G` is torsion-free. -/
+commutative ring, if the coordinate ring of `G` has no `ℤ`-torsion. -/
 @[simp]
-theorem tangentVector_left_inj [Bialgebra R H] [Module.IsTorsionFree R H]
+theorem tangentVector_left_inj [Bialgebra R H]
     {π π' : H →ₐc[R] MonoidAlgebra R (Multiplicative X)} :
     tangentVector π = tangentVector π' ↔ π = π' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
@@ -75,11 +76,11 @@ theorem tangentVector_left_inj [Bialgebra R H] [Module.IsTorsionFree R H]
 
 attribute [local instance] Derivation.adjointComodule in
 /-- **The action of a rational point on a torus is determined by its adjoint action on the tangent
-vectors**, in characteristic zero: `g` acts on the characters of `D(X)` through `w` if and only if
-`Ad(g)` sends the tangent vector that differentiates `x` to `c x` to the one that differentiates `x`
-to `c (w x)`. -/
+vectors**, if the coordinate ring of `G` has no `ℤ`-torsion: `g` acts on the characters of `D(X)`
+through `w` if and only if `Ad(g)` sends the tangent vector that differentiates `x` to `c x` to the
+one that differentiates `x` to `c (w x)`. -/
 theorem conjugatesBy_iff_forall_basePointsRepresentation_tangentVector [HopfAlgebra R H]
-    [Module.IsTorsionFree R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)]
     {π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)} {g : WithConv (H →ₐ[R] R)} {w : X →+ X} :
     π.ConjugatesBy g w.toMultiplicative ↔ ∀ c : X →ₗ[ℤ] R,
@@ -92,8 +93,8 @@ theorem conjugatesBy_iff_forall_basePointsRepresentation_tangentVector [HopfAlge
 
 end Torus
 
-variable {k H X : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H] [AddCommGroup X]
-  {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
+variable {k H : Type u} {X : Type*} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+  [AddCommGroup X] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
 
 /-- **A cocharacter of `G` whose tangent vector is tangent to a closed subgroup `D(X)` is a
 cocharacter of `D(X)`**, in characteristic zero. In particular, if the tangent vector differentiates
