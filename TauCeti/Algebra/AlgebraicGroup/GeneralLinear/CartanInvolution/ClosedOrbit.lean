@@ -29,6 +29,7 @@ import TauCeti.Analysis.InnerProductSpace.KempfNess.Stabilizer
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.RealMidpoint
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Translate
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Adjoint
@@ -297,7 +298,7 @@ theorem ClosedImmersion.exists_forall_star_mem_map_conj_range_onPoints {k : Type
       ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w))
     rw [IsScalarTower.coe_toAlgHom, IsScalarTower.coe_toAlgHom', Complex.coe_algebraMap] at h
     rw [← h, Complex.ofReal_injective.comp_left.eq_iff]
-    exact mem_map_conj_iff_matrixHom_mulVec_eq φ
+    exact (matrixHom φ ℝ).mem_map_conj_iff_mulVec_eq
       (fun g ↦ by rw [← SetLike.mem_coe, MonoidHom.coe_range, hG]) a g
   refine ⟨a, fun g hg ↦ (hmem _).2 ?_⟩
   have hstar : map (algebraMap ℝ ℂ) (star g) = star (map (algebraMap ℝ ℂ) g) := by

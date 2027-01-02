@@ -12,8 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.GeneralLinear
 import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Height
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
-import TauCeti.Topology.Algebra.Group.FiniteType
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Reduction theory and class number for reductive subgroups of `GLₙ`
@@ -196,13 +194,7 @@ theorem exists_isCompact_range_finiteDiagonal_mul_eq_univ_of_isLinearlyReductive
   obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion ℚ H))
   obtain ⟨m, φ, w, hG, hw⟩ := e.exists_mem_range_onPoints_iff_and_isClosed_range hH
   obtain ⟨a, ha⟩ := e.exists_forall_star_mem_map_conj_range_onPoints hH
-  obtain ⟨K, hK, h⟩ := exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw ha
-  let E := finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ H R
-  refine ⟨E '' K, hK.image E.continuous, eq_univ_of_forall fun x ↦ ?_⟩
-  obtain ⟨_, ⟨γ, rfl⟩, y, hy, hγy⟩ := mem_mul.1 (h.ge (mem_univ (E.symm x)))
-  refine mem_mul.2 ⟨_, ⟨γ, rfl⟩, _, mem_image_of_mem _ hy, ?_⟩
-  rw [← finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal (R := ℤ), ← map_mul, hγy,
-    ContinuousMulEquiv.apply_symm_apply]
+  exact exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw ha R
 
 variable {R}
 
@@ -212,9 +204,10 @@ for every open subgroup `U` of `G(𝔸_f)`. The finite adeles are formed with a 
 of `ℚ`, which is `ℤ` or the ring `𝓞 ℚ`. -/
 theorem finite_classSet_of_isLinearlyReductive {U : Subgroup (FiniteAdelicPoints R ℚ H)}
     (hU : IsOpen (U : Set (FiniteAdelicPoints R ℚ H))) : Finite (ClassSet U) := by
-  obtain ⟨K, hK, h⟩ := exists_isCompact_range_finiteDiagonal_mul_eq_univ_of_isLinearlyReductive hH R
-  have := QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hK h
-  exact Subgroup.finite_doubleCoset_of_compactSpace_quotient _ U hU
+  obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion ℚ H))
+  obtain ⟨m, φ, w, hG, hw⟩ := e.exists_mem_range_onPoints_iff_and_isClosed_range hH
+  obtain ⟨a, ha⟩ := e.exists_forall_star_mem_map_conj_range_onPoints hH
+  exact finite_classSet_of_isClosed_orbit hG hw ha hU
 
 end ClassNumber
 

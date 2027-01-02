@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Stabilizer
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SiegelProperty
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Translate
 import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -97,7 +98,7 @@ theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ {u t : �
         (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ
           (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) =
             (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) :=
-    GeneralLinear.mem_map_conj_iff_matrixHom_mulVec_eq φ
+    (matrixHom φ ℝ).mem_map_conj_iff_mulVec_eq
       (fun g ↦ by rw [← SetLike.mem_coe, MonoidHom.coe_range, hG]) a g
   obtain ⟨C, hC, h⟩ := exists_finite_forall_exists_map_mul_mem_smul_adelicDomain hu ht hw
     fun g hg ↦ by
@@ -110,29 +111,41 @@ theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ {u t : �
     (mem_iUnion₂.2 ⟨c, hc, ?_⟩), by simp⟩
   rwa [map_mul, diagonal_def, e.onPoints_mapValue, Algebra.toRingHom_ofId]
 
+variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
+  [Algebra.IsIntegral ℤ R]
+
 /-- **A compact set of representatives for the finite adelic points.** Let `G` be an affine group
 over `ℚ` with a closed immersion into `GLₙ`. Suppose that `G` is the stabilizer of a vector with
 closed orbit in a representation of `GLₙ`, and that `a G(ℝ) a⁻¹` is stable under transposition for
-some `a` in `GLₙ(ℝ)`. Then `G(𝔸_f) = G(ℚ) K` for a compact set `K`. -/
+some `a` in `GLₙ(ℝ)`. Then `G(𝔸_f) = G(ℚ) K` for a compact set `K`. The finite adeles are formed
+with a ring of integers `R` of `ℚ`, which is `ℤ` or the ring `𝓞 ℚ`. -/
 theorem exists_isCompact_range_finiteDiagonal_mul_eq_univ :
-    ∃ K : Set (FiniteAdelicPoints ℤ ℚ H), IsCompact K ∧
-      ((finiteDiagonal ℤ ℚ H).range : Set (FiniteAdelicPoints ℤ ℚ H)) * K = univ := by
+    ∃ K : Set (FiniteAdelicPoints R ℚ H), IsCompact K ∧
+      ((finiteDiagonal R ℚ H).range : Set (FiniteAdelicPoints R ℚ H)) * K = univ := by
   obtain ⟨C, hC, h⟩ := exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ hG hw ha
     le_rfl le_rfl
-  refine ⟨_, isCompact_closure_finiteProjection_image_preimage_adelicDomain e hC
-    (MulOpposite.op a • standardDomain e.dim (1 / 2) (√2)⁻¹), eq_univ_of_forall fun z ↦ ?_⟩
-  obtain ⟨_, ⟨γ, rfl⟩, y, hy, hγy⟩ := mem_mul.1 (h.ge (mem_univ (finiteEmbed ℤ ℚ H z)))
-  refine mem_mul.2 ⟨_, ⟨γ, rfl⟩, _, subset_closure (mem_image_of_mem _ hy), ?_⟩
-  rw [← finiteProjection_diagonal, ← map_mul, hγy, finiteProjection_finiteEmbed]
+  let E := finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ H R
+  refine ⟨E '' _, (isCompact_closure_finiteProjection_image_preimage_adelicDomain e hC
+    (MulOpposite.op a • standardDomain e.dim (1 / 2) (√2)⁻¹)).image E.continuous,
+    eq_univ_of_forall fun z ↦ ?_⟩
+  obtain ⟨_, ⟨γ, rfl⟩, y, hy, hγy⟩ := mem_mul.1 (h.ge (mem_univ (finiteEmbed ℤ ℚ H (E.symm z))))
+  refine mem_mul.2 ⟨_, ⟨γ, rfl⟩, _,
+    mem_image_of_mem _ (subset_closure (mem_image_of_mem _ hy)), ?_⟩
+  rw [← finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal (R := ℤ), ← map_mul,
+    ← finiteProjection_diagonal, ← map_mul, hγy, finiteProjection_finiteEmbed,
+    ContinuousMulEquiv.apply_symm_apply]
+
+variable {R}
 
 /-- **Finiteness of the class number for the stabilizer of a vector with closed orbit.** Let `G` be
 an affine group over `ℚ` with a closed immersion into `GLₙ`. Suppose that `G` is the stabilizer of a
 vector with closed orbit in a representation of `GLₙ`, and that `a G(ℝ) a⁻¹` is stable under
 transposition for some `a` in `GLₙ(ℝ)`. Then `G(ℚ)\G(𝔸_f)/U` is finite for every open subgroup `U`
-of `G(𝔸_f)`. -/
-theorem finite_classSet_of_isClosed_orbit {U : Subgroup (FiniteAdelicPoints ℤ ℚ H)}
-    (hU : IsOpen (U : Set (FiniteAdelicPoints ℤ ℚ H))) : Finite (ClassSet U) := by
-  obtain ⟨K, hK, h⟩ := exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw ha
+of `G(𝔸_f)`. The finite adeles are formed with a ring of integers `R` of `ℚ`, which is `ℤ` or the
+ring `𝓞 ℚ`. -/
+theorem finite_classSet_of_isClosed_orbit {U : Subgroup (FiniteAdelicPoints R ℚ H)}
+    (hU : IsOpen (U : Set (FiniteAdelicPoints R ℚ H))) : Finite (ClassSet U) := by
+  obtain ⟨K, hK, h⟩ := exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw ha R
   have := QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hK h
   exact Subgroup.finite_doubleCoset_of_compactSpace_quotient _ U hU
 

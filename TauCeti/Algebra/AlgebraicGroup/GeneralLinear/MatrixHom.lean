@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Homomorphisms between general linear groups on invertible matrices
@@ -35,8 +34,6 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
 * `TauCeti.GeneralLinear.comp_matrixHom_mulVec`: so is its action on vectors; in particular an
   equality `g • v = w` with `v` and `w` over `R` is preserved by homomorphisms of `R`-algebras
   (`TauCeti.GeneralLinear.matrixHom_map_mulVec_algebraMap_comp_eq`).
-* `TauCeti.GeneralLinear.mem_map_conj_iff_matrixHom_mulVec_eq`: if a subgroup `S` of `GLₙ(A)` is the
-  stabilizer of a vector `v` of `Aᵐ`, then `a S a⁻¹` is the stabilizer of `a • v`.
 * `TauCeti.GeneralLinear.matrixHom_baseChange`: it does not change when `φ` is replaced by its base
   change to an `R`-algebra `S`, on `S`-algebras.
 * `TauCeti.GeneralLinear.piScalarRight_endOfPoint_eq_matrixHom_mulVec`: its values are the
@@ -145,20 +142,6 @@ theorem matrixHom_map_mulVec_algebraMap_comp_eq {B : Type*} [CommRing B] [Algebr
   have hf (u : Fin m → R) : f ∘ algebraMap R A ∘ u = algebraMap R B ∘ u :=
     funext fun i ↦ f.commutes (u i)
   rw [← hf, ← hf, ← comp_matrixHom_mulVec, h]
-
-/-- Let `GLₙ(A)` act on `Aᵐ` through `matrixHom φ A`, and let the subgroup `S` be the stabilizer of
-a vector `v`. Then the conjugate `a S a⁻¹` is the stabilizer of the translate of `v` by `a`. -/
-theorem mem_map_conj_iff_matrixHom_mulVec_eq {S : Subgroup (GL (Fin n) A)} {v : Fin m → A}
-    (hS : ∀ g, g ∈ S ↔ (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ v = v)
-    (a g : GL (Fin n) A) :
-    g ∈ S.map (MulAut.conj a).toMonoidHom ↔
-      (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ
-          (matrixHom φ A a : Matrix (Fin m) (Fin m) A) *ᵥ v =
-        (matrixHom φ A a : Matrix (Fin m) (Fin m) A) *ᵥ v := by
-  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, hS]
-  simp only [map_mul, map_inv, Units.val_mul, ← mulVec_mulVec]
-  exact ⟨fun h ↦ by rw [← GeneralLinearGroup.mulVec_inv_mulVec (matrixHom φ A a) (_ *ᵥ _), h],
-    fun h ↦ by rw [h, GeneralLinearGroup.inv_mulVec_mulVec]⟩
 
 /-- **Base change does not change `matrixHom`.** Let `S` be a commutative `R`-algebra. The base
 change of `φ` to `S`, read as a morphism of the coordinate Hopf algebras over `S`, induces the same
