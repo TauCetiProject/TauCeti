@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.UniformSpace.Dini
 
 /-!
@@ -25,6 +28,7 @@ tails make a pointwise convergent series uniformly convergent.
 * `ContinuousMap.hasSum_of_nonneg_of_forall_hasSum`: Dini's theorem for series.
 * `TauCeti.exists_forall_tail_sum_norm_mul_norm_lt_of_hasSum_norm_sq`: uniformly small absolute
   tails from a continuous diagonal.
+* `TauCeti.exists_forall_tail_sum_norm_mul_mul_conj_lt`: weighted tails on a compact set.
 * `TauCeti.hasSumUniformlyOn_of_forall_exists_tail_norm_sum_lt`: uniform convergence from uniformly
   small tails.
 
@@ -56,21 +60,18 @@ namespace TauCeti
 
 /-- **Uniform absolute tails from a continuous diagonal.** Let `c n` be continuous functions on a
 compact space with `∑ n, ‖c n x‖ ^ 2 = d x` for a continuous `d`. Then for every `ε > 0` there is
-an `N` such that `∑ n ∈ s, ‖c n x‖ * ‖c n y‖ < ε` for all `x`, `y` and every finite set `s` of
-indices `≥ N`. -/
-theorem exists_forall_tail_sum_norm_mul_norm_lt_of_hasSum_norm_sq {D E : Type*}
-    [TopologicalSpace D] [CompactSpace D] [SeminormedAddCommGroup E] {c : ℕ → D → E}
+a finite set `t` of indices such that `∑ n ∈ s, ‖c n x‖ * ‖c n y‖ < ε` for all `x`, `y` and every
+finite set `s` of indices disjoint from `t`. -/
+theorem exists_forall_tail_sum_norm_mul_norm_lt_of_hasSum_norm_sq {ι D E : Type*}
+    [TopologicalSpace D] [CompactSpace D] [SeminormedAddCommGroup E] {c : ι → D → E}
     (hc : ∀ n, Continuous (c n)) {d : D → ℝ} (hd : Continuous d)
     (hdiag : ∀ x, HasSum (fun n ↦ ‖c n x‖ ^ 2) (d x)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ N : ℕ, ∀ s : Finset ℕ, (∀ n ∈ s, N ≤ n) → ∀ x y, ∑ n ∈ s, ‖c n x‖ * ‖c n y‖ < ε := by
-  let q (n : ℕ) : C(D, ℝ) := ⟨fun x ↦ ‖c n x‖ ^ 2, (hc n).norm.pow 2⟩
+    ∃ t : Finset ι, ∀ s : Finset ι, Disjoint s t → ∀ x y, ∑ n ∈ s, ‖c n x‖ * ‖c n y‖ < ε := by
+  let q (n : ι) : C(D, ℝ) := ⟨fun x ↦ ‖c n x‖ ^ 2, (hc n).norm.pow 2⟩
   have hq : HasSum q ⟨d, hd⟩ :=
     ContinuousMap.hasSum_of_nonneg_of_forall_hasSum (fun _ _ ↦ sq_nonneg _) hdiag
   obtain ⟨t, ht⟩ := hq.summable.vanishing (Metric.ball_mem_nhds 0 hε)
-  obtain ⟨N, hN⟩ := t.exists_nat_subset_range
-  refine ⟨N, fun s hs x y ↦ ?_⟩
-  have hst : Disjoint s t := Finset.disjoint_left.2 fun n hn hn' ↦
-    (hs n hn).not_gt (Finset.mem_range.1 (hN hn'))
+  refine ⟨t, fun s hst x y ↦ ?_⟩
   have hlt (z : D) : ∑ n ∈ s, ‖c n z‖ ^ 2 < ε := by
     have h := (ContinuousMap.norm_coe_le_norm (∑ n ∈ s, q n) z).trans_lt
       (mem_ball_zero_iff.1 (ht s hst))
@@ -81,6 +82,37 @@ theorem exists_forall_tail_sum_norm_mul_norm_lt_of_hasSum_norm_sq {D E : Type*}
     _ = (∑ n ∈ s, ‖c n x‖ ^ 2 + ∑ n ∈ s, ‖c n y‖ ^ 2) / 2 := by
         rw [← Finset.sum_div, Finset.sum_add_distrib]
     _ < ε := by linarith [hlt x, hlt y]
+
+open scoped ComplexConjugate ComplexOrder
+
+/-- **Uniform tails of a weighted series.** Let `a i ≥ 0` and let `e i` be continuous functions such
+that `∑ i, a i * e i x * conj (e i x) = d x` for every `x` in a compact set `K`, with `d`
+continuous on `K`. Then the sums of `‖a i * e i x * conj (e i y)‖` over indices outside a suitable
+finite set are uniformly small for `x`, `y` in `K`. -/
+theorem exists_forall_tail_sum_norm_mul_mul_conj_lt {κ D 𝕜 : Type*}
+    [TopologicalSpace D] [RCLike 𝕜] {K : Set D}
+    (hK : IsCompact K) {d : D → 𝕜} (hc : ContinuousOn d K) {a : κ → 𝕜}
+    (ha : ∀ i, 0 ≤ a i) (e : κ → C(D, 𝕜))
+    (h : ∀ x ∈ K, HasSum (fun i ↦ a i * e i x * conj (e i x)) (d x)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ t : Finset κ, ∀ s : Finset κ, Disjoint s t → ∀ p ∈ K ×ˢ K,
+      ∑ i ∈ s, ‖a i * e i p.1 * conj (e i p.2)‖ < ε := by
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  have hnorm (i : κ) (x y : D) :
+      ‖(√‖a i‖ : 𝕜) * e i x‖ * ‖(√‖a i‖ : 𝕜) * e i y‖ = ‖a i * e i x * conj (e i y)‖ := by
+    simp only [norm_mul, RCLike.norm_conj, RCLike.norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg _)]
+    linear_combination (‖e i x‖ * ‖e i y‖) * Real.mul_self_sqrt (norm_nonneg (a i))
+  have hdiag (x : K) : HasSum (fun i ↦ ‖(√‖a i‖ : 𝕜) * e i x‖ ^ 2) (RCLike.re (d x)) := by
+    refine (RCLike.hasSum_re 𝕜 (h x x.property)).congr_fun fun i ↦ ?_
+    -- the diagonal terms are nonnegative, so they equal their norms
+    have hterm : 0 ≤ a i * e i x * conj (e i x) := by
+      rw [mul_assoc, RCLike.mul_conj]
+      exact mul_nonneg (ha i) (by positivity)
+    rw [sq, hnorm, ← RCLike.ofReal_re (K := 𝕜) ‖_‖, RCLike.norm_of_nonneg' hterm]
+  obtain ⟨t, ht⟩ := exists_forall_tail_sum_norm_mul_norm_lt_of_hasSum_norm_sq
+    (fun i ↦ by fun_prop)
+    (RCLike.continuous_re.comp (continuousOn_iff_continuous_domRestrict.mp hc))
+    hdiag hε
+  exact ⟨t, fun s hs p hp ↦ by simpa only [hnorm] using ht s hs ⟨p.1, hp.1⟩ ⟨p.2, hp.2⟩⟩
 
 /-- A pointwise convergent series converges uniformly on `s` if every finite sum outside
 a sufficiently large finite set has uniformly small norm on `s`. -/

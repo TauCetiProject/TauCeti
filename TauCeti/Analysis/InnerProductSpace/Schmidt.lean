@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 public import TauCeti.Analysis.InnerProductSpace.Parseval
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 
 /-!
 # The Schmidt series of a compact operator
@@ -52,6 +53,8 @@ are its right and left singular vectors.
   orthogonal to the kernel of `T`.
 * `HilbertBasis.adjoint_apply_apply`: between Hilbert spaces, each `bᵢ` is an eigenvector of
   `T† T` with eigenvalue `‖T bᵢ‖²`.
+* `HilbertBasis.hasSum_inner_div_smul_apply`: the expansion of a vector in the closure of the
+  range of `T` along the pairwise orthogonal images `T bᵢ`.
 * `HilbertBasis.norm_sub_sum_rankOne_le`: the error of a finite truncation of the Schmidt series.
 * `Orthonormal.finite_setOf_le_norm_apply` and `Orthonormal.tendsto_norm_apply_cofinite`: for
   compact `T` and an orthonormal family `(vᵢ)`, only finitely many `‖T vᵢ‖` exceed any positive
@@ -197,6 +200,25 @@ theorem inner_eq_zero_of_apply_eq_zero (hT : Pairwise fun i j ↦ ⟪T (b i), T 
   rw [hx, norm_zero, zero_pow two_ne_zero, hasSum_zero_iff_of_nonneg fun _ ↦ by positivity] at h
   simpa [hi] using congrFun h i
 
+/-- **Orthogonal expansion on the closure of the range.** If `T` sends the Hilbert basis `(bᵢ)` to
+pairwise orthogonal vectors, then every `y` in the closure of the range of `T` is the
+unconditional sum of its projections `(⟪T bᵢ, y⟫ / ‖T bᵢ‖²) T bᵢ` onto the lines spanned by the
+images. The indices with `T bᵢ = 0` contribute zero. -/
+theorem hasSum_inner_div_smul_apply (hT : Pairwise fun i j ↦ ⟪T (b i), T (b j)⟫_𝕜 = 0) {y : F}
+    (hy : y ∈ T.range.topologicalClosure) :
+    HasSum (fun i ↦ (⟪T (b i), y⟫_𝕜 / ((‖T (b i)‖ ^ 2 : ℝ) : 𝕜)) • T (b i)) y := by
+  -- each `T x` is a limit of combinations of the `T bᵢ`
+  have hrange : T.range ≤ (⨆ i, 𝕜 ∙ T (b i)).topologicalClosure := by
+    rintro _ ⟨x, rfl⟩
+    refine (Submodule.isClosed_topologicalClosure _).mem_of_tendsto
+      (b.hasSum_inner_smul_apply T x) (.of_forall fun s ↦ ?_)
+    exact Submodule.le_topologicalClosure _ (Submodule.sum_mem _ fun i _ ↦
+      Submodule.mem_iSup_of_mem i (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)))
+  simpa only [Submodule.starProjection_singleton] using
+    (TauCeti.orthogonalFamily_span_singleton_iff.2 hT).hasSum_starProjection
+      (Submodule.topologicalClosure_minimal _ hrange
+        (Submodule.isClosed_topologicalClosure _) hy)
+
 /-- **Truncation error of the Schmidt series.** Let `T` send the Hilbert basis `(bᵢ)` to pairwise
 orthogonal vectors. If `‖T bᵢ‖ ≤ c` for every `i ∉ s`, then the truncation of the series
 `∑ᵢ ⟪bᵢ, ·⟫ T bᵢ` to `s` approximates `T` within `c` in operator norm. -/
@@ -263,6 +285,22 @@ theorem adjoint_apply_apply [CompleteSpace E] [CompleteSpace F]
   · rw [hT hji, b.orthonormal.inner_eq_zero hji, mul_zero]
 
 end HilbertBasis
+
+/-- A unit eigenvector of `T† T` has eigenvalue equal to the squared norm of its image. -/
+theorem ContinuousLinearMap.norm_apply_sq_of_adjoint_apply_eq_smul
+    [CompleteSpace E] [CompleteSpace F] (T : E →L[𝕜] F) {x : E} (hx : ‖x‖ = 1) {r : 𝕜}
+    (h : T.adjoint (T x) = r • x) : ((‖T x‖ ^ 2 : ℝ) : 𝕜) = r := by
+  rw [RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K, ← ContinuousLinearMap.adjoint_inner_right,
+    h, inner_smul_right, inner_self_eq_one_of_norm_eq_one hx, mul_one]
+
+/-- An orthogonal family of eigenvectors of `T† T` has pairwise orthogonal images under `T`. -/
+theorem Pairwise.inner_apply_eq_zero_of_adjoint_apply_eq_smul
+    [CompleteSpace E] [CompleteSpace F] {v : ι → E}
+    (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) {T : E →L[𝕜] F} {ν : ι → 𝕜}
+    (h : ∀ i, T.adjoint (T (v i)) = ν i • v i) :
+    Pairwise fun i j ↦ ⟪T (v i), T (v j)⟫_𝕜 = 0 := fun i j hij ↦ by
+  change ⟪T (v i), T (v j)⟫_𝕜 = 0
+  rw [← ContinuousLinearMap.adjoint_inner_right, h, inner_smul_right, hv hij, mul_zero]
 
 /-- **Existence of a Schmidt basis.** A compact operator from a Hilbert space to an inner
 product space sends some Hilbert basis of its source to pairwise orthogonal vectors: any

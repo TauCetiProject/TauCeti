@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
@@ -31,6 +32,8 @@ compactness is what makes the Riesz–Fredholm theory apply to them.
 
 ## Main results
 
+* `TauCeti.exists_continuousMap_ae_eq_of_ae_integral_kernel_smul_eq`: integrable eigenfunctions
+  with nonzero eigenvalue have continuous representatives.
 * `TauCeti.IsKernelOperator.unique`: an operator is determined by its kernel.
 * `TauCeti.IsKernelOperator.apply_eq_zero_of_ae_eq_zero`: an integral operator vanishes on the
   functions that vanish `μ`-almost everywhere.
@@ -69,6 +72,34 @@ open MeasureTheory Set Filter Metric
 open scoped ComplexConjugate Topology
 
 namespace TauCeti
+
+section Eigenfunction
+
+variable {𝕜 X E : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace X] [CompactSpace X]
+  [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedSpace ℝ E] {f : X → E}
+
+/-- **Eigenfunctions of a continuous kernel are continuous.** On a compact space `X`, let `f` be
+integrable with `∫ k y x • f x dμ(x) = c • f y` for almost every `y`, where the kernel `k` is
+continuous and `c ≠ 0`. Then `f` is almost everywhere equal to a continuous function `g` with
+`∫ k y x • g x dμ(x) = c • g y` for every `y`. -/
+theorem exists_continuousMap_ae_eq_of_ae_integral_kernel_smul_eq {k : X → X → 𝕜}
+    (hk : Continuous (Function.uncurry k)) (hf : Integrable f μ) {c : 𝕜} (hc : c ≠ 0)
+    (h : ∀ᵐ y ∂μ, ∫ x, k y x • f x ∂μ = c • f y) :
+    ∃ g : C(X, E), f =ᵐ[μ] g ∧ ∀ y, ∫ x, k y x • g x ∂μ = c • g y := by
+  have hcont : Continuous fun y ↦ ∫ x, k y x • f x ∂μ := by
+    simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] using
+      continuousOn_univ.1 (continuousOn_integral_bilinear_of_locally_integrable_of_compact_support
+        (ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] E →L[𝕜] E).flip isCompact_univ
+        hk.continuousOn (fun _ _ _ h ↦ (h (mem_univ _)).elim) hf.integrableOn)
+  let g : C(X, E) := ⟨fun y ↦ c⁻¹ • ∫ x, k y x • f x ∂μ,
+    hcont.const_smul _⟩
+  have hfg : f =ᵐ[μ] g := h.mono fun y hy ↦ by simp [g, hy, hc]
+  refine ⟨g, hfg, fun y ↦ ?_⟩
+  rw [← integral_congr_ae (hfg.mono fun x hx ↦ congrArg (k y x • ·) hx)]
+  simp [g, hc]
+
+end Eigenfunction
 
 variable {𝕜 G : Type*} [RCLike 𝕜] [TopologicalSpace G] [MeasurableSpace G]
 
