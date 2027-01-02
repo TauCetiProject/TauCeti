@@ -41,7 +41,7 @@ inversion: `(f~)~ = -f + ∫ f` almost everywhere (with `∫ f = c₀(f)` over `
 `TauCeti.fourierCoeff_zero_eq_integral`).
 
 The proof compares the circle kernel `cot (π t)` with the line kernel `(π t)⁻¹` on `|t| ≤ 1/2`.
-Their difference is bounded (`Real.abs_cot_pi_mul_sub_inv_le`), so on `(-1/2, 1/2)` the circle
+Their difference is bounded (`Real.abs_cot_pi_mul_sub_inv_le`), so on `[-1/2, 1/2]` the circle
 truncations of `f` differ from the line truncations of the localization `1_{(-1,1)} f` by an
 absolutely convergent integral and a far-field tail over `|t| ≥ 1/2`. This yields a pointwise
 transfer from the line Hilbert transform (`TauCeti.HasHilbertTransformAt.hasCircleConjugateAt`), and
@@ -113,7 +113,7 @@ private theorem Icc_sdiff_closedBall_eq_circleTrunc (ε : ℝ) :
 
 private theorem setIntegral_inv_pi_mul_circleTrunc_eq {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : AddCircle (1 : ℝ) → E}
-    {x ε : ℝ} (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) :
+    {x ε : ℝ} (hx : x ∈ Icc (-(1 / 2) : ℝ) (1 / 2)) :
     let g : ℝ → E := (Ioo (-1 : ℝ) 1).indicator fun s : ℝ ↦ f (s : AddCircle (1 : ℝ))
     ∫ t in {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2},
         (π * t)⁻¹ • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))) =
@@ -130,7 +130,7 @@ private theorem setIntegral_inv_pi_mul_circleTrunc_eq {E : Type*}
 private theorem circleConjugateTruncated_eq_hilbertTruncated_add_sub {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : AddCircle (1 : ℝ) → E}
     (hf : Integrable f AddCircle.haarAddCircle) {x ε : ℝ}
-    (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) (hε₀ : 0 < ε) (hε₂ : ε < 1 / 2) :
+    (hx : x ∈ Icc (-(1 / 2) : ℝ) (1 / 2)) (hε₀ : 0 < ε) (hε₂ : ε < 1 / 2) :
     let g : ℝ → E := (Ioo (-1 : ℝ) 1).indicator fun s : ℝ ↦ f (s : AddCircle (1 : ℝ))
     circleConjugateTruncated f ε (x : AddCircle (1 : ℝ)) =
       hilbertTruncated g ε x +
@@ -167,7 +167,7 @@ private theorem circleConjugateTruncated_eq_hilbertTruncated_add_sub {E : Type*}
   abel
 
 /-- **Pointwise transfer from the line Hilbert transform to the circle conjugate function.** If `f`
-is integrable on `AddCircle 1`, `x ∈ (-1/2, 1/2)`, and the localized lift `1_{(-1, 1)} (f ∘ coe)`
+is integrable on `AddCircle 1`, `x ∈ [-1/2, 1/2]`, and the localized lift `1_{(-1, 1)} (f ∘ coe)`
 has a line Hilbert transform `L` at `x`, then the circle conjugate function of `f` exists at `x`
 and differs from `L` by the bounded-kernel integral over `[-1/2, 1/2]` minus the far-field line
 tail over `|t| ≥ 1/2`. -/
@@ -175,7 +175,7 @@ theorem HasHilbertTransformAt.hasCircleConjugateAt {E : Type*} [NormedAddCommGro
     [NormedSpace ℝ E] {f : AddCircle (1 : ℝ) → E} {L : E} {x : ℝ}
     (hHx : HasHilbertTransformAt
       ((Ioo (-1 : ℝ) 1).indicator fun s : ℝ ↦ f (s : AddCircle (1 : ℝ))) L x)
-    (hf : Integrable f AddCircle.haarAddCircle) (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) :
+    (hf : Integrable f AddCircle.haarAddCircle) (hx : x ∈ Icc (-(1 / 2) : ℝ) (1 / 2)) :
     HasCircleConjugateAt f
       (L +
         (∫ t in Icc (-(1 / 2) : ℝ) (1 / 2),
@@ -257,7 +257,7 @@ private theorem ae_hasCircleConjugateAt_Ioo_of_randomBound :
       HasHilbertTransformAt g (hilbertTransform g x) x :=
     ae_restrict_of_ae (ae_hasHilbertTransformAt_of_randomBound hp hA hB hg)
   filter_upwards [ae_restrict_mem measurableSet_Ioo, hH] with x hx hHx
-  exact hHx.hasCircleConjugateAt hf1 hx
+  exact hHx.hasCircleConjugateAt hf1 (Ioo_subset_Icc_self hx)
 
 private theorem ae_circleConjugateTruncated_sub_eq
     {ε : ℝ} (hε₀ : 0 < ε) (hε₂ : ε < 1 / 2) :
@@ -279,7 +279,8 @@ private theorem ae_circleConjugateTruncated_sub_eq
         ∫ t in Icc (-ε) ε, K t • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))) := by
     rw [← Icc_sdiff_closedBall_eq_circleTrunc ε, Real.closedBall_zero_eq_Icc]
     exact setIntegral_sdiff measurableSet_Icc hK_int (Icc_subset_Icc (by linarith) hε₂.le)
-  rw [hLx.circleConjugate_eq, circleConjugateTruncated_eq_hilbertTruncated_add_sub hf1 hx hε₀ hε₂,
+  rw [hLx.circleConjugate_eq,
+    circleConjugateTruncated_eq_hilbertTruncated_add_sub hf1 (Ioo_subset_Icc_self hx) hε₀ hε₂,
     hsdiff]
   abel
 
