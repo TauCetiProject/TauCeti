@@ -16,11 +16,13 @@ import Mathlib.Analysis.Matrix.Hermitian
 # Traces, determinants and matrix norms of orthogonal projections
 
 `Submodule.trace_starProjection` identifies the trace of an orthogonal projection with the
-dimension of its range. In orthonormal coordinates, the same dimension is the sum of the squared
-entry norms (`Submodule.sum_norm_sq_toMatrix_starProjection`). These identities identify the
-mean and the Frobenius parameter in quadratic-form estimates for distances to subspaces.
-`Submodule.sum_norm_sq_starProjection` gives the same dimension as the sum of the squared norms
-of the projected basis vectors, the leverage scores when `U` is the range of a design.
+dimension of its range, and `Submodule.trace_id_sub_starProjection` gives the trace `dim E - dim U`
+of the complementary projection `id - P_U`. In orthonormal coordinates, the same dimension is the
+sum of the squared entry norms (`Submodule.sum_norm_sq_toMatrix_starProjection`). These identities
+identify the mean and the Frobenius parameter in quadratic-form estimates for distances to
+subspaces. `Submodule.sum_inner_starProjection` and `Submodule.sum_norm_sq_starProjection` give the
+same dimension as the sum of the inner products `⟪b i, P_U (b i)⟫` and squared norms of the
+projected basis vectors, the leverage scores when `U` is the range of a design.
 The Euclidean-coordinate forms give the trace, squared Frobenius norm, and operator-norm bound
 `≤ 1` for any orthogonal projection. The orthogonal projection onto a proper subspace has
 determinant zero (`Submodule.det_starProjection_eq_zero`). The quadratic form of the
@@ -54,6 +56,12 @@ theorem trace_starProjection :
   have h := (LinearMap.IsIdempotentElem.isProj_range _ hU).trace
   rwa [hr] at h
 
+/-- The trace of the complementary projection `id - P_U` onto `Uᗮ` is `dim E - dim U`. -/
+theorem trace_id_sub_starProjection :
+    LinearMap.trace 𝕜 E (LinearMap.id - U.starProjection.toLinearMap) =
+      (Module.finrank 𝕜 E : 𝕜) - (Module.finrank 𝕜 U : 𝕜) := by
+  rw [map_sub, LinearMap.trace_id, U.trace_starProjection]
+
 variable {U} in
 /-- The orthogonal projection onto a proper subspace `U` has determinant zero: its kernel is
 `Uᗮ ≠ 0`. -/
@@ -80,22 +88,28 @@ theorem sum_norm_sq_toMatrix_starProjection [U.HasOrthogonalProjection] [Fintype
   simp
 
 omit [FiniteDimensional 𝕜 E] in
+/-- For a finite orthonormal basis `(b i)` of `E`, the inner products `⟪b i, P_U (b i)⟫` sum to
+`Module.finrank 𝕜 U`. For a design range these are the leverage scores. -/
+theorem sum_inner_starProjection [U.HasOrthogonalProjection] [Fintype ι]
+    (b : OrthonormalBasis ι 𝕜 E) :
+    ∑ i, ⟪b i, U.starProjection (b i)⟫_𝕜 = (Module.finrank 𝕜 U : 𝕜) := by
+  have : FiniteDimensional 𝕜 E := b.toBasis.finiteDimensional_of_finite
+  exact (LinearMap.trace_eq_sum_inner U.starProjection.toLinearMap b).symm.trans
+    U.trace_starProjection
+
+omit [FiniteDimensional 𝕜 E] in
 /-- The squared norms of the projections of a finite orthonormal basis onto `U` sum to
 `Module.finrank 𝕜 U`. For a design range these squared norms are the leverage scores. -/
 theorem sum_norm_sq_starProjection (U : Submodule 𝕜 E) [U.HasOrthogonalProjection]
     [Fintype ι] (b : OrthonormalBasis ι 𝕜 E) :
     ∑ i, ‖U.starProjection (b i)‖ ^ 2 = (Module.finrank 𝕜 U : ℝ) := by
-  have : FiniteDimensional 𝕜 E := b.toBasis.finiteDimensional_of_finite
-  have htrace : ∑ i, ⟪b i, U.starProjection (b i)⟫_𝕜 =
-      (Module.finrank 𝕜 U : 𝕜) :=
-    (LinearMap.trace_eq_sum_inner U.starProjection.toLinearMap b).symm.trans
-      U.trace_starProjection
   calc
     ∑ i, ‖U.starProjection (b i)‖ ^ 2 = ∑ i, RCLike.re ⟪b i, U.starProjection (b i)⟫_𝕜 := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [inner_re_symm, U.re_inner_starProjection_eq_normSq, starProjection_apply, norm_coe]
     _ = (Module.finrank 𝕜 U : ℝ) := by
-      simpa only [map_sum, RCLike.natCast_re] using congrArg (RCLike.re (K := 𝕜)) htrace
+      simpa only [map_sum, RCLike.natCast_re] using
+        congrArg (RCLike.re (K := 𝕜)) (U.sum_inner_starProjection b)
 
 /-- The trace of the Euclidean matrix of an orthogonal projection is its dimension. -/
 @[simp]
