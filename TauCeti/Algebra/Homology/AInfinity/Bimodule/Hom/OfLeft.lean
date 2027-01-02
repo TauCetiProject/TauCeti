@@ -18,8 +18,9 @@ of `A` and every other operation with a right input vanishes. Consider a family 
 right input say that each `f_{i,1,0}` is right `A`-linear, those with more right inputs are empty,
 and those with no right input are the relations of a morphism of left `A∞` modules over `B`. This
 file constructs the morphism of bimodules given by such a family
-(`TauCeti.UngradedAInfinityBimoduleHom.ofLeftFamily`), and records the converse statements for a
-morphism whose components with a right input vanish. These morphisms are closed under composition.
+(`TauCeti.UngradedAInfinityBimoduleHom.ofLeftFamily`), and records the converse statement for a
+morphism whose components with a right input vanish. These morphisms are closed under composition
+(`TauCeti.UngradedAInfinityBimoduleHom.comp_map_add_one_right`).
 
 They are the morphisms which induce maps of ordinary tensor products over `A`. The maps of bar
 resolutions induced by morphisms of bimodules are of this kind. The constructor for components with
@@ -32,12 +33,8 @@ no left input is `TauCeti.UngradedAInfinityBimoduleHom.ofRightFamily`.
 
 ## Main results
 
-* `TauCeti.UngradedAInfinityBimoduleHom.stasheff_left`: the components with no right input of any
-  morphism satisfy the relations of a morphism of left modules.
 * `TauCeti.UngradedAInfinityBimoduleHom.map_op_smul`: the components with no right input of a
   morphism whose other components vanish are right `A`-linear.
-* `TauCeti.UngradedAInfinityBimoduleHom.comp_map_zero_right` and
-  `TauCeti.UngradedAInfinityBimoduleHom.comp_map_add_one_right`: the components of composites.
 
 ## References
 
@@ -62,71 +59,6 @@ variable {R A B M M' : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Alge
   {Mm' : UngradedAInfinityBimodule dB dA M'}
 
 namespace UngradedAInfinityBimoduleHom
-
-/-! ### The components with no right input -/
-
-/-- The components with no right input of a morphism of bimodules satisfy the relations of a
-morphism of left `A∞` modules over `B`. -/
-theorem stasheff_left (f : UngradedAInfinityBimoduleHom Mm Mm') (i : ℕ) (b : Fin i → B)
-    (a : Fin 0 → A) (m : M) :
-    ∑ p : Fin (i + 1), f.map p 0 (fun l => b ⟨l, by omega⟩) a
-        (Mm.act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) +
-      ∑ p : Fin (i + 1), Mm'.act p 0 (fun l => b ⟨l, by omega⟩) a
-        (f.map (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) +
-      ungradedStasheffDiff (ungradedBimoduleLeftFamily f.map 0 a) dB i b m +
-      ungradedStasheffMul (ungradedBimoduleLeftFamily f.map 0 a) i b m = 0 := by
-  rw [← relationLHS_zero_right]
-  exact f.relationLHS_eq_zero i 0 b a m
-
-/-- Two morphisms whose components with a right input vanish are equal when their components with no
-right input are. -/
-theorem ext_of_map_add_one_right {f g : UngradedAInfinityBimoduleHom Mm Mm'}
-    (hf : ∀ i j, f.map i (j + 1) = 0) (hg : ∀ i j, g.map i (j + 1) = 0)
-    (h : ∀ (i : ℕ) (b : Fin i → B) (m : M), f.map i 0 b Fin.elim0 m = g.map i 0 b Fin.elim0 m) :
-    f = g := by
-  refine UngradedAInfinityBimoduleHom.ext (funext fun i => funext fun j => ?_)
-  cases j with
-  | zero =>
-    refine MultilinearMap.ext fun b => MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
-    rw [Subsingleton.elim a Fin.elim0, h]
-  | succ j => rw [hf, hg]
-
-section Comp
-
-variable [CharP R 2] {M'' : Type*} [AddCommGroup M''] [Module R M'']
-  {Mm'' : UngradedAInfinityBimodule dB dA M''} (g : UngradedAInfinityBimoduleHom Mm' Mm'')
-  (f : UngradedAInfinityBimoduleHom Mm Mm')
-
-/-- The components with no right input of a composite are the composite terms, in the left inputs,
-of the components with no right input. -/
-theorem comp_map_zero_right (i : ℕ) (b : Fin i → B) (a : Fin 0 → A) (m : M) :
-    (g.comp f).map i 0 b a m =
-      ∑ p : Fin (i + 1), g.map p 0 (fun l => b ⟨l, by omega⟩) a
-        (f.map (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) := by
-  rw [comp_map_apply, ungradedBimoduleComp_zero_right]
-
-variable {g f}
-
-/-- If the components with a right input of two morphisms vanish, then so do those of their
-composite. -/
-theorem comp_map_add_one_right (hg : ∀ i j, g.map i (j + 1) = 0)
-    (hf : ∀ i j, f.map i (j + 1) = 0) (i j : ℕ) : (g.comp f).map i (j + 1) = 0 := by
-  have hg0 {i j : ℕ} (hj : j ≠ 0) : g.map i j = 0 := by
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
-    exact hg i j
-  have hf0 {i j : ℕ} (hj : j ≠ 0) : f.map i j = 0 := by
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
-    exact hf i j
-  ext b a m
-  rw [comp_map_apply, ungradedBimoduleComp_def]
-  refine sum_eq_zero fun p _ => sum_eq_zero fun q _ => ?_
-  rcases eq_or_ne (q : ℕ) 0 with hq | hq
-  · rw [hg0 (by omega)]
-    rfl
-  · rw [hf0 hq]
-    exact map_zero _
-
-end Comp
 
 /-! ### Right differential graded bimodules -/
 

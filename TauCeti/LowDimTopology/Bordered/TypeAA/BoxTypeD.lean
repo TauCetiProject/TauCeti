@@ -448,6 +448,19 @@ theorem typeAABoxMap_apply_eq_sum_of_map_eq_zero (N : TypeDStructure dA ι X)
     rw [UngradedAInfinityBimoduleHom.matrix_map_eq_zero_of_map_eq_zero X f (hK n hn), zero_apply,
       zero_apply]) b φ z
 
+/-- The components of `f ⊠ N` are those of `f` applied to the components of a row vector, when the
+components of `f` with a right input vanish: only the constant paths contribute. -/
+theorem typeAABoxMap_apply_of_map_add_one_right (N : TypeDStructure dA ι X)
+    {f : UngradedAInfinityBimoduleHom Mm Mm'} (hf : ∀ i j, f.map i (j + 1) = 0) (i : ℕ)
+    (b : Fin i → B) (φ : X → M) (x : X) :
+    N.typeAABoxMap f i b φ x = f.map i 0 b Fin.elim0 (φ x) := by
+  rw [N.typeAABoxMap_apply_eq_sum_of_map_eq_zero f (K := 1) fun n hn => by
+      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+      exact hf i n,
+    sum_range_one, ← (Equiv.funUnique (Fin 1) X).symm.sum_comp,
+    Fintype.sum_eq_single x fun y hy => by simp [hy]]
+  simp [Subsingleton.elim (fun _ : Fin 0 => N.coeff _ _) Fin.elim0]
+
 /-- **The components of the induced morphism for a bounded type `D` structure, as sums over
 paths.** If the iterates `δⁿ` of `N` vanish for `n ≥ K`, the `z`-component of `f_{i+1}(b, φ)` is
 the sum, over the paths `x₀ → ⋯ → xₙ = z` of length `n < K`, of

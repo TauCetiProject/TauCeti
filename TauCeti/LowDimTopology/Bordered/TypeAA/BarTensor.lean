@@ -47,7 +47,7 @@ and `U'` commute with the induced morphisms up to homotopy.
   `TauCeti.TypeDStructure.barTensorToTypeAABoxTensor`: the morphisms `T` and `U`.
 * `TauCeti.TypeDStructure.typeAABarTensorHomotopy`: the homotopy between `T ∘ U` and the identity.
 * `TauCeti.TypeDStructure.typeAABarTensorModuleHom`: the morphism `Bar f ⊗ 1`.
-* `TauCeti.TypeDStructure.barTensorToTypeAABoxTensorNaturality`: the homotopy between
+* `TauCeti.TypeDStructure.barTensorToTypeAABoxTensorNaturalityHomotopy`: the homotopy between
   `(f ⊠_I N) ∘ U` and `U' ∘ (Bar f ⊗ 1)`.
 
 ## Main results
@@ -350,7 +350,7 @@ homotopy**: for a strictly unital morphism `f : M → M'`, `(f ⊠_I N) ∘ U` i
 identity. Since `U' ∘ T'` is the identity and `T` is natural, `(f ⊠_I N) ∘ U` is
 `U' ∘ (Bar f ⊗ 1) ∘ (T ∘ U)`, and the homotopy is that between `T ∘ U` and the identity followed by
 `U' ∘ (Bar f ⊗ 1)`. -/
-noncomputable def barTensorToTypeAABoxTensorNaturality
+noncomputable def barTensorToTypeAABoxTensorNaturalityHomotopy
     (hu : Mm'.IsStrictlyUnital ιB fun _ : Unit => (1 : A))
     (hone : ∀ m, Mm'.act 0 1 Fin.elim0 (fun _ => 1) m = m) :
     UngradedAInfinityRightModuleHom.Homotopy
@@ -372,32 +372,32 @@ noncomputable def barTensorToTypeAABoxTensorNaturality
 
 /-- The components of the homotopy between `(f ⊠_I N) ∘ U` and `U' ∘ (Bar f ⊗ 1)` are the composite
 terms of `U' ∘ (Bar f ⊗ 1)` after the homotopy between `T ∘ U` and the identity. -/
-theorem barTensorToTypeAABoxTensorNaturality_map
+theorem barTensorToTypeAABoxTensorNaturalityHomotopy_map
     (hu : Mm'.IsStrictlyUnital ιB fun _ : Unit => (1 : A))
     (hone : ∀ m, Mm'.act 0 1 Fin.elim0 (fun _ => 1) m = m) :
-    (barTensorToTypeAABoxTensorNaturality hMm hd hι hN hidem hMm' hf hu hone).map =
+    (barTensorToTypeAABoxTensorNaturalityHomotopy hMm hd hι hN hidem hMm' hf hu hone).map =
       UngradedAInfinityRightModuleHom.compMap
         ((barTensorToTypeAABoxTensor hMm' hd hι hN hidem).comp
           (N.typeAABarTensorModuleHom hMm hd hι hMm' hf)).map
         (typeAABarTensorHomotopy hMm hd hι hN hidem).map := by
   funext n
-  simp only [barTensorToTypeAABoxTensorNaturality,
+  simp only [barTensorToTypeAABoxTensorNaturalityHomotopy,
     UngradedAInfinityRightModuleHom.Homotopy.trans_map,
     UngradedAInfinityRightModuleHom.Homotopy.ofEq_map, Pi.zero_apply, zero_add, add_zero,
     UngradedAInfinityRightModuleHom.Homotopy.compRight_map]
 
 /-- The homotopy between `(f ⊠_I N) ∘ U` and `U' ∘ (Bar f ⊗ 1)` is strictly unital for the units of
 `B`. -/
-theorem isStrictlyUnital_barTensorToTypeAABoxTensorNaturality
+theorem isStrictlyUnital_barTensorToTypeAABoxTensorNaturalityHomotopy
     (hu : Mm'.IsStrictlyUnital ιB fun _ : Unit => (1 : A))
     (hone : ∀ m, Mm'.act 0 1 Fin.elim0 (fun _ => 1) m = m) :
-    (barTensorToTypeAABoxTensorNaturality hMm hd hι hN hidem hMm' hf hu hone).IsStrictlyUnital
-      fun s => op (ιB s) := by
+    (barTensorToTypeAABoxTensorNaturalityHomotopy hMm hd hι hN hidem hMm' hf hu
+      hone).IsStrictlyUnital fun s => op (ιB s) := by
   have h := (isStrictlyUnital_typeAABarTensorHomotopy hMm hd hι hN hidem).compRight
     ((isStrictlyUnital_barTensorToTypeAABoxTensor hMm' hd hι hN hidem).comp
       (N.isStrictlyUnital_typeAABarTensorModuleHom hMm hd hι hMm' hf))
   rw [UngradedAInfinityRightModuleHom.Homotopy.isStrictlyUnital_iff] at h ⊢
-  rwa [barTensorToTypeAABoxTensorNaturality_map,
+  rwa [barTensorToTypeAABoxTensorNaturalityHomotopy_map,
     ← UngradedAInfinityRightModuleHom.Homotopy.compRight_map]
 
 end Naturality

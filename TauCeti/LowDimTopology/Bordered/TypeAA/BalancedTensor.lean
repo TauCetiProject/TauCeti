@@ -243,19 +243,6 @@ theorem typeAABoxTensorToBalancedTensor_comp_balancedTensorToTypeAABoxTensor :
 variable {Q' : Type*} [AddCommGroup Q'] [Module R Q'] {Qm' : UngradedAInfinityBimodule dB dA Q'}
   {f : UngradedAInfinityBimoduleHom Qm Qm'} (hf : ∀ i j, f.map i (j + 1) = 0)
 
-omit [CharP R 2] [Module Aᵐᵒᵖ Q] [IsScalarTower R Aᵐᵒᵖ Q] in
-include hf in
-/-- The components of `f ⊠ N` are those of `f` applied to the components of a row vector, when the
-components of `f` with a right input vanish: only the constant paths contribute. -/
-theorem typeAABoxMap_apply_of_map_add_one_right (i : ℕ) (b : Fin i → B) (φ : X → Q) (x : X) :
-    N.typeAABoxMap f i b φ x = f.map i 0 b Fin.elim0 (φ x) := by
-  rw [N.typeAABoxMap_apply_eq_sum_of_map_eq_zero f (K := 1) fun n hn => by
-      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
-      exact hf i n,
-    sum_range_one, ← (Equiv.funUnique (Fin 1) X).symm.sum_comp,
-    Fintype.sum_eq_single x fun y hy => by simp [hy]]
-  simp [Subsingleton.elim (fun _ : Fin 0 => N.coeff _ _) Fin.elim0]
-
 variable [Module Aᵐᵒᵖ Q'] [IsScalarTower R Aᵐᵒᵖ Q'] (hQ' : Qm'.IsRightDG)
   (hQu' : Qm'.IsStrictlyUnital ιB ι) (h' : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Qm'.act i n = 0)
 

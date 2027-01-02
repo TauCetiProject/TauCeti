@@ -20,8 +20,9 @@ resolutions in the right variable (`TauCeti.UngradedAInfinityBimoduleHom.barMap`
 
 and no component with a right input. Its relation is the sum, over the initial parts of a word, of
 the relations of `f`. With no left input it is the map of bar resolutions of the underlying right
-modules (`TauCeti.UngradedAInfinityRightModuleHom.barMap`), but it has higher components in `B` as
-soon as `f` does.
+modules (`TauCeti.UngradedAInfinityRightModuleHom.barMap`,
+`TauCeti.UngradedAInfinityBimoduleHom.barMap_map_zero_zero`), but it has higher components in `B`
+as soon as `f` does.
 
 When `f` is strictly unital, `Bar f` descends to the normalized bar resolutions
 (`TauCeti.UngradedAInfinityBimoduleHom.normalizedBarMap`). There the sections `s : M → Bar M` are
@@ -133,19 +134,16 @@ private theorem sum_barMapLeft_barLeftAct_add (f : UngradedAInfinityBimoduleHom 
         (if i - (p : ℕ) = 0 then (0 : UngradedAInfinityRightModule dA M).barDifferential x else 0) =
       mapFamily (fun n => f.map i n b)
         ((0 : UngradedAInfinityRightModule dA M).barDifferential x) := by
-    rw [Fintype.sum_eq_single (Fin.last i) fun p hp => by
-      have := Fin.val_lt_last hp
-      rw [ite_eq_right (by omega), map_zero], ite_eq_left (by simp)]
-    rfl
+    simp only [apply_ite (mapFamily _), map_zero]
+    exact sum_ite_sub_val_eq_zero (fun k b' => mapFamily (fun n => f.map k n b')
+      ((0 : UngradedAInfinityRightModule dA M).barDifferential x)) i b
   have h2 : ∑ p : Fin (i + 1), (if (p : ℕ) = 0 then
         (0 : UngradedAInfinityRightModule dA M').barDifferential
           (mapFamily (fun n => f.map (i - p) n fun l => b ⟨p + l, by omega⟩) x) else 0) =
       (0 : UngradedAInfinityRightModule dA M').barDifferential
-        (mapFamily (fun n => f.map i n b) x) := by
-    rw [Fintype.sum_eq_single 0 fun p hp => ite_eq_right (Fin.val_ne_zero_iff.mpr hp),
-      ite_eq_left (Fin.val_zero _)]
-    exact congrArg (fun φ => (0 : UngradedAInfinityRightModule dA M').barDifferential
-      (mapFamily φ x)) (ungradedFamily_sub_zero f.map i b)
+        (mapFamily (fun n => f.map i n b) x) :=
+    sum_ite_val_eq_zero (fun k b' => (0 : UngradedAInfinityRightModule dA M').barDifferential
+      (mapFamily (fun n => f.map k n b') x)) i b
   rw [← mapFamily_barDifferential_add, ← h1, ← h2]
   simp only [barMapLeft_apply, barLeftAct_eq_mapFamily_add, map_add, sum_add_distrib,
     mapFamily_compMap, LinearMap.comp_apply]
@@ -204,6 +202,14 @@ theorem barMap_map_add_one_right (f : UngradedAInfinityBimoduleHom Mm Mm') (i j 
     (f.barMap hd).map i (j + 1) = 0 :=
   ofLeftFamily_map_add_one_right ..
 
+/-- The component of the induced morphism with no algebra input is the map of bar resolutions
+induced by the underlying morphism of right modules. -/
+theorem barMap_map_zero_zero (f : UngradedAInfinityBimoduleHom Mm Mm') (b : Fin 0 → B)
+    (a : Fin 0 → A) (x : UngradedBarCarrier R A M) :
+    (f.barMap hd).map 0 0 b a x = f.toRightModuleHom.barMap x := by
+  rw [barMap_map_zero_right, UngradedAInfinityRightModuleHom.barMap_eq_mapFamily,
+    Subsingleton.elim b Fin.elim0, funext f.toRightModuleHom_map]
+
 /-- The identity morphism induces the identity of the bar resolution. -/
 @[simp]
 theorem barMap_id : (UngradedAInfinityBimoduleHom.id Mm).barMap hd = .id (Mm.barResolution hd) := by
@@ -221,15 +227,6 @@ theorem barMap_id : (UngradedAInfinityBimoduleHom.id Mm).barMap hd = .id (Mm.bar
   | succ i =>
     simp only [id_map_add_one, _root_.zero_apply, LinearMap.zero_apply]
     exact congr($(mapFamily_zero) x)
-
-/-- The components of a composite of bimodule morphisms, as a family of right-module components. -/
-private theorem comp_map_eq_sum_compMap (g : UngradedAInfinityBimoduleHom Mm' Mm'')
-    (f : UngradedAInfinityBimoduleHom Mm Mm') (i : ℕ) (b : Fin i → B) :
-    (fun n => (g.comp f).map i n b) = fun n => ∑ p : Fin (i + 1),
-      compMap (fun n => g.map p n fun l => b ⟨l, by omega⟩)
-        (fun n => f.map (i - p) n fun l => b ⟨p + l, by omega⟩) n := by
-  refine funext fun n => MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
-  rw [comp_map_apply, ungradedBimoduleComp_eq_sum_compMap, _root_.sum_apply, LinearMap.sum_apply]
 
 /-- The morphism of bar resolutions induced by a composite is the composite of the induced
 morphisms. -/
@@ -283,7 +280,10 @@ private theorem normalizedBarMk_barMapLeft_eq_zero (i : ℕ) (b : Fin i → B)
     add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero _ fun _ _ _ _ => rfl,
     map_zero, map_add, map_sum, map_sum, Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add,
     sum_eq_zero fun p _ => ?_, add_zero] at h
-  · rw [← h, LinearMap.comp_apply, ← Mm.barLeftAct_of_eq_zero (Nat.sub_self i)]
+  · rw [← h, LinearMap.comp_apply,
+      ← Mm.barLeftAct_of_eq_zero (Nat.sub_self i) fun l => b ⟨i + l, by omega⟩]
+    -- The remaining term of `h` is this one for `p = Fin.last i`, whose value is `i` by definition;
+    -- its tuple `fun l => b ⟨l, _⟩` of left inputs is `b` by eta.
     rfl
   · rw [← normalizedBarLeftAct_mk hMm' hd, hdeg _ hy, map_zero]
   · have hp := p.isLt

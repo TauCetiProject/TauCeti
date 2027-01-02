@@ -232,18 +232,14 @@ private theorem balancedRTensorMap_stasheff (i : ℕ) (b : Fin i → B)
       BalancedTensorProduct.sum_tmul] at h
     have h1 : ∑ p : Fin (i + 1), (if i - (p : ℕ) = 0 then BalancedTensorProduct.tmul R A
           (f.map p 0 (fun l => b ⟨l, by omega⟩) Fin.elim0 q) (dV v) else 0) =
-        BalancedTensorProduct.tmul R A (f.map i 0 b Fin.elim0 q) (dV v) := by
-      rw [Fintype.sum_eq_single (Fin.last i) fun p hp => by
-        have := Fin.val_lt_last hp
-        rw [ite_eq_right (by omega)], ite_eq_left (by simp)]
-      rfl
+        BalancedTensorProduct.tmul R A (f.map i 0 b Fin.elim0 q) (dV v) :=
+      sum_ite_sub_val_eq_zero (fun k b' => BalancedTensorProduct.tmul R A
+        (f.map k 0 b' Fin.elim0 q) (dV v)) i b
     have h2 : ∑ p : Fin (i + 1), (if (p : ℕ) = 0 then BalancedTensorProduct.tmul R A
           (f.map (i - p) 0 (fun l => b ⟨p + l, by omega⟩) Fin.elim0 q) (dV v) else 0) =
-        BalancedTensorProduct.tmul R A (f.map i 0 b Fin.elim0 q) (dV v) := by
-      rw [Fintype.sum_eq_single 0 fun p hp => ite_eq_right (Fin.val_ne_zero_iff.mpr hp),
-        ite_eq_left (Fin.val_zero _)]
-      exact congr(BalancedTensorProduct.tmul R A
-        ($(ungradedFamily_sub_zero f.map i b) 0 Fin.elim0 q) (dV v))
+        BalancedTensorProduct.tmul R A (f.map i 0 b Fin.elim0 q) (dV v) :=
+      sum_ite_val_eq_zero (fun k b' => BalancedTensorProduct.tmul R A
+        (f.map k 0 b' Fin.elim0 q) (dV v)) i b
     have h3 := add_self_eq_zero_of_charTwo R
       (BalancedTensorProduct.tmul R A (f.map i 0 b Fin.elim0 q) (dV v))
     rw [ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ hT,
