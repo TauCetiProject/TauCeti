@@ -7,8 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.Logic.Equiv.Sigma
+import TauCeti.Logic.Equiv.Sum
 public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 public import Mathlib.Topology.CWComplex.Classical.Subcomplex
+import TauCeti.Topology.CWComplex.Classical.Map
 
 /-!
 # Sequential towers of CW subcomplex inclusions
@@ -339,33 +341,20 @@ variable (step : ∀ k, C(W k, W (k + 1))) (isClosedEmbedding_step : ∀ k, IsCl
 `cellSumEquiv k n : cell (univ : Set (W k)) n ⊕ newCell (k + 1) n ≃ cell (univ : Set (W (k + 1))) n`
 compatible with `step k` on old cells; the stage subcomplexes are synthesized automatically. -/
 def ofCellSum : CWSubcomplexTower W newCell :=
-  let I (k n : ℕ) : Set (cell (univ : Set (W (k + 1))) n) :=
-    range fun i ↦ cellSumEquiv k n (Sum.inl i)
-  have hinr_notMem (k n : ℕ) (j : newCell (k + 1) n) : cellSumEquiv k n (Sum.inr j) ∉ I k n := by
-    rintro ⟨i, hi⟩; exact Sum.inl_ne_inr ((cellSumEquiv k n).injective hi)
+  let E (k : ℕ) : CWComplex.Subcomplex (univ : Set (W (k + 1))) :=
+    rangeSubcomplex (step k) (fun n i ↦ cellSumEquiv k n (Sum.inl i))
+      (fun n i _ hx ↦ map_inl k n i hx) (image_empty _)
+  have hE (k n : ℕ) : (E k).I n = range fun i ↦ cellSumEquiv k n (Sum.inl i) :=
+    rangeSubcomplex_I _ _ _ _ n
   { step := step
     isClosedEmbedding_step := isClosedEmbedding_step
-    subcomplex k := {
-      carrier := range (step k), I := I k, closed' := (isClosedEmbedding_step k).isClosed_range
-      union' := by
-        rw [empty_union]; ext y; simp only [mem_iUnion, mem_range]; constructor
-        · rintro ⟨n, ⟨_, ⟨i, rfl⟩⟩, z, hz, rfl⟩
-          exact ⟨map n i z, map_inl k n i (ball_subset_closedBall hz)⟩
-        · rintro ⟨x, rfl⟩
-          obtain ⟨n, i, z, hz, rfl⟩ := mem_iUnion₂.1
-            (CWComplex.iUnion_openCell_eq_complex (C := (univ : Set (W k))).symm ▸ mem_univ x)
-          exact ⟨n, ⟨_, i, rfl⟩, z, hz, (map_inl k n i (ball_subset_closedBall hz)).symm⟩ }
-    coe_subcomplex _ := rfl
+    subcomplex := E
+    coe_subcomplex _ := coe_rangeSubcomplex _ _ _ _
     cellZeroEquiv := cellZeroEquiv
-    oldCellEquiv k n := Equiv.ofInjective (fun i ↦ cellSumEquiv k n (Sum.inl i))
-      ((cellSumEquiv k n).injective.comp Sum.inl_injective)
-    newCellEquiv k n := Equiv.ofBijective
-      (fun j ↦ ⟨cellSumEquiv k n (Sum.inr j), hinr_notMem k n j⟩)
-      ⟨fun _ _ h ↦ Sum.inr.inj ((cellSumEquiv k n).injective (congrArg Subtype.val h)),
-        fun ⟨c, hc⟩ ↦ by
-          rcases h : (cellSumEquiv k n).symm c with i | j
-          · exact False.elim (hc ⟨i, ((cellSumEquiv k n).symm_apply_eq.1 h).symm⟩)
-          · exact ⟨j, Subtype.ext ((cellSumEquiv k n).symm_apply_eq.1 h).symm⟩⟩
+    oldCellEquiv k n := (Equiv.ofInjective (fun i ↦ cellSumEquiv k n (Sum.inl i))
+      ((cellSumEquiv k n).injective.comp Sum.inl_injective)).trans (Set.equivOfEq (hE k n).symm)
+    newCellEquiv k n := (cellSumEquiv k n).symm.complRangeSymmInl.symm.trans
+      (Set.equivOfEq (congrArg (·ᶜ) (hE k n).symm))
     step_map_eq_map := map_inl }
 
 @[simp] lemma ofCellSum_step (k : ℕ) :
@@ -373,7 +362,7 @@ def ofCellSum : CWSubcomplexTower W newCell :=
   (rfl)
 @[simp] lemma ofCellSum_subcomplex_I (k n : ℕ) :
     ((ofCellSum step isClosedEmbedding_step cellZeroEquiv cellSumEquiv map_inl).subcomplex k).I n =
-      range (fun i ↦ cellSumEquiv k n (Sum.inl i)) := (rfl)
+      range (fun i ↦ cellSumEquiv k n (Sum.inl i)) := rangeSubcomplex_I _ _ _ _ n
 @[simp] lemma ofCellSum_cellZeroEquiv (n : ℕ) :
     (ofCellSum step isClosedEmbedding_step cellZeroEquiv cellSumEquiv map_inl).cellZeroEquiv n =
       cellZeroEquiv n := (rfl)
@@ -382,13 +371,16 @@ def ofCellSum : CWSubcomplexTower W newCell :=
       k n i : cell (univ : Set (W (k + 1))) n) = cellSumEquiv k n (Sum.inl i) := (rfl)
 @[simp] lemma coe_ofCellSum_newCellEquiv_apply (k n : ℕ) (j : newCell (k + 1) n) :
     ((ofCellSum step isClosedEmbedding_step cellZeroEquiv cellSumEquiv map_inl).newCellEquiv
-      k n j : cell (univ : Set (W (k + 1))) n) = cellSumEquiv k n (Sum.inr j) := (rfl)
+      k n j : cell (univ : Set (W (k + 1))) n) = cellSumEquiv k n (Sum.inr j) :=
+  (cellSumEquiv k n).symm.coe_complRangeSymmInl_symm_apply j
 lemma ofCellSum_birthCell_zero (n : ℕ) (j : newCell 0 n) :
     (ofCellSum step isClosedEmbedding_step cellZeroEquiv cellSumEquiv map_inl).birthCell 0 n j =
       cellZeroEquiv n j := (rfl)
 lemma ofCellSum_birthCell_succ (k n : ℕ) (j : newCell (k + 1) n) :
     (ofCellSum step isClosedEmbedding_step cellZeroEquiv cellSumEquiv map_inl).birthCell
-      (k + 1) n j = cellSumEquiv k n (Sum.inr j) := (rfl)
+      (k + 1) n j = cellSumEquiv k n (Sum.inr j) :=
+  coe_ofCellSum_newCellEquiv_apply step isClosedEmbedding_step cellZeroEquiv cellSumEquiv map_inl
+    k n j
 @[simp] lemma ofCellSum_stepCellEquiv (k n : ℕ) :
     (ofCellSum step isClosedEmbedding_step cellZeroEquiv cellSumEquiv map_inl).stepCellEquiv k n =
       cellSumEquiv k n := by ext (_ | _) <;> simp
