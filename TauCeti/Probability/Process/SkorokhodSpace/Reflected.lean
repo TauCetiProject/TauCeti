@@ -548,13 +548,14 @@ under a probability measure `Q`. Then both properties hold for the right-continu
 theorem _root_.MeasureTheory.Filtration.isStoppingTime_firstPassageBelow
     {Q : Measure (Cadlag ℝ)} [IsZeroOrProbabilityMeasure Q]
     (ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ)))
-    (hℱ : StronglyAdapted ℱ fun t (x : Cadlag ℝ) ↦ x t)
+    (hℱ : StronglyAdapted ℱ coord)
     (hind : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
       Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance) (ℱ s) Q) :
-    StronglyAdapted ℱ.rightCont (fun t (x : Cadlag ℝ) ↦ x t) ∧
+    StronglyAdapted ℱ.rightCont coord ∧
       (∀ ⦃s t : ℝ≥0⦄, s ≤ t →
         Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance) (ℱ.rightCont s) Q) ∧
       ∀ a : ℝ, IsStoppingTime ℱ.rightCont (firstPassageBelow a) := by
+  rw [coord_def] at hℱ ⊢
   refine ⟨fun t ↦ (hℱ t).mono (ℱ.le_rightCont t), fun s t hst ↦ ?_,
     hℱ.adapted.isStoppingTime_firstPassageBelow⟩
   -- The increment over `[s, t]` is one coordinate of the process of all increments after `s`.

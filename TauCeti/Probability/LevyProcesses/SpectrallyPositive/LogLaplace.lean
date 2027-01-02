@@ -79,6 +79,12 @@ theorem logLaplace_map_eq (hX : IsSpectrallyPositive X P) (hT : HasLevyTriplet (
   ⟨hX.integrable_exp_neg_mul t hs,
     hX.isLevyProcess.logLaplace_map hT (hX.ae_nonneg_levyMeasure hT) t hs⟩
 
+/-- The Laplace exponent at time `t` is `t` times that at time one. -/
+theorem logLaplace_map (hX : IsSpectrallyPositive X P) (t : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) :
+    logLaplace (P.map (X t)) s = t * logLaplace (P.map (X 1)) s := by
+  obtain ⟨T, hT⟩ := hX.isLevyProcess.exists_hasLevyTriplet
+  rw [(hX.logLaplace_map_eq hT t hs).2, hT.logLaplace_eq (hX.ae_nonneg_levyMeasure hT) hs]
+
 /-- **Shape of the Laplace exponent.** The Laplace exponent `ψ(s) = log E e^{-s X_1}` of a
 spectrally positive Lévy process is convex on `[0, ∞)` and tends to `∞` as `s → ∞`. -/
 theorem convexOn_logLaplace (hX : IsSpectrallyPositive X P) :

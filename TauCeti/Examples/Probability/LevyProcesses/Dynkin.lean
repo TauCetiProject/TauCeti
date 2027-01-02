@@ -250,8 +250,8 @@ example {X : ∀ n, Ω n → Cadlag ℝ} (hX : ∀ n, IsLevyProcessInLaw (fun t 
 
 /-- Such random elements exist: for every `n` there is a law on `D([0, ∞); ℝ)`, under which the
 coordinate process is a walk. -/
-example (n : ℕ) : ∃ Q : Measure (Cadlag ℝ), IsLevyProcessInLaw (fun t (x : Cadlag ℝ) ↦ x t) Q ∧
-    HasLevyTriplet (Q.map fun x ↦ x 1) (walkTriplet n) := by
+example (n : ℕ) : ∃ Q : Measure (Cadlag ℝ), IsLevyProcessInLaw Cadlag.coord Q ∧
+    HasLevyTriplet (Q.map (Cadlag.coord 1)) (walkTriplet n) := by
   obtain ⟨ν, hν, hνT⟩ := (walkTriplet n).exists_hasLevyTriplet
   obtain ⟨Q, ⟨hQ, hQ1⟩, -⟩ := hν.existsUnique_levyLaw
   exact ⟨Q, hQ.toIsLevyProcessInLaw, hQ1 ▸ hνT⟩

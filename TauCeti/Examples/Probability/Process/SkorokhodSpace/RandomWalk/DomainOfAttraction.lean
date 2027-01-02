@@ -51,7 +51,7 @@ example {ν : Measure ℝ} [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
     (h : TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ (∑ i, x i - b n) / a n) atTop id
       (fun n ↦ Measure.pi fun _ : Fin n ↦ μ) ν) :
     ∃ (Q : Measure (Cadlag ℝ)) (_ : IsProbabilityMeasure Q),
-      IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧ Q.map (fun x ↦ x 1) = ν ∧
+      IsLevyProcess Cadlag.coord Q ∧ Q.map (Cadlag.coord 1) = ν ∧
         TendstoInDistribution (fun (n : ℕ) (ω : ℕ → ℝ) ↦ stepPath n fun j ↦
           (∑ i ∈ range j, ω i - j * b n / n) / a n) atTop id
           (fun _ ↦ Measure.infinitePi fun _ ↦ μ) Q :=

@@ -84,4 +84,12 @@ theorem eq_map_path_iff (hX : IsLevyProcessInLaw X P) {Q : Measure (ℝ≥0 → 
       Measure.map_map (measurable_pi_apply 1) hXm⟩
   · simpa only [Measure.map_id'] using hQ.map_path_eq hX hQ1
 
+/-- A scaling identity in law for `a X_c` and `X₁` extends to all times jointly. -/
+theorem map_path_scale (hX : IsLevyProcessInLaw X P) {a : ℝ} {c : ℝ≥0}
+    (h : P.map (fun ω ↦ a * X c ω) = P.map (X 1)) :
+    P.map (fun ω t ↦ a * X (c * t) ω) = P.map (fun ω t ↦ X t ω) := by
+  have hY : IsLevyProcessInLaw (fun t ω ↦ a * X (c * t) ω) P := by
+    simpa using (hX.comp_mul_left c).affine 0 a
+  exact hY.map_path_eq hX (by simpa using h)
+
 end TauCeti.IsLevyProcessInLaw

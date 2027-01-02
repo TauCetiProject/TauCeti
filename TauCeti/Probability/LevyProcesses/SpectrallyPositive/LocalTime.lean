@@ -51,7 +51,7 @@ infimum `I`, has the following properties.
   to the times at which `x` differs from `I`.
 * The first-passage time of `x` below `-a` is `inf {t | a < -I t}`, for every real `a`. -/
 theorem IsSpectrallyPositive.runningInf_isLocalTime {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) :
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) :
     ∀ᵐ x ∂Q, Continuous (Cadlag.runningInf x) ∧
       (∀ s t, Cadlag.runningInf x t < Cadlag.runningInf x s →
         ∃ u ∈ Ioc s t, Cadlag.reflected x u = 0) ∧

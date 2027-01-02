@@ -210,6 +210,16 @@ theorem _root_.TauCeti.HasLevyTriplet.measureReal_levyMeasure_Iio_of_stableMeasu
     rpow_neg hx.le]
   ring
 
+/-- Below index two, a stable law has no Gaussian component, even at scale zero. -/
+theorem _root_.TauCeti.HasLevyTriplet.gaussVar_eq_zero_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) (hα : α < 2) : T.gaussVar = 0 := by
+  obtain ⟨ha, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [stableMeasure_zero_scale ha hβ, ← ProbabilityTheory.gaussianReal_zero_var] at h
+    simp [h.unique (hasLevyTriplet_gaussianReal _ _)]
+  simp [h.unique (hasLevyTriplet_stableMeasure ⟨ha.1, hα⟩ hβ hs m),
+    LevyTriplet.mapAffine_gaussVar]
+
 /-- For a stable law of index `α ∈ (0, 2]` and positive scale, `σ² = 0` and `∫ min (1, |x|) dν < ∞`
 if and only if `α < 1`. For `α = 2` the law is normal and `σ² ≠ 0`; for `1 ≤ α < 2` the integral
 over the small jumps is infinite. -/
@@ -220,9 +230,7 @@ theorem _root_.TauCeti.HasLevyTriplet.gaussVar_eq_zero_and_lintegral_lt_top_iff_
   rcases hα.2.eq_or_lt with rfl | hα2
   · rw [stableMeasure_two hβ] at h
     simp [h.unique (hasLevyTriplet_gaussianReal _ _), hs]
-  · have hσ : T.gaussVar = 0 := by
-      simp [h.unique (hasLevyTriplet_stableMeasure ⟨hα.1, hα2⟩ hβ hs m),
-        LevyTriplet.mapAffine_gaussVar]
+  · have hσ := h.gaussVar_eq_zero_of_stableMeasure hα2
     have hc : 0 < ENNReal.ofReal ((s : ℝ) ^ α) := by positivity
     rw [and_iff_right hσ, h.levyMeasure_of_stableMeasure, lintegral_smul_measure, smul_eq_mul,
       ← lintegral_min_one_abs_stableLevyMeasure_lt_top_iff ⟨hα.1, hα2⟩ hβ]

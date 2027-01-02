@@ -52,10 +52,11 @@ whose level `-a` the path passes strictly below, the path and its running infimu
 at the first-passage time. For `a < 0` this fails, since the path starts at `0 < -a`, so that its
 first-passage time is `0`. -/
 theorem IsSpectrallyPositive.ae_apply_firstPassageBelow {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) :
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) :
     ∀ᵐ x ∂Q, ∀ a : ℝ, 0 ≤ a → Cadlag.firstPassageBelow a x ≠ ⊤ →
       x (Cadlag.firstPassageBelow a x).toNNReal = -a ∧
         Cadlag.runningInf x (Cadlag.firstPassageBelow a x).toNNReal = -a := by
+  rw [Cadlag.coord_def] at hQ
   filter_upwards [hQ.ae_leftLim_le, hQ.isLevyProcess.ae_eval_zero] with x hx h0 a ha h
   have hpass := Cadlag.apply_firstPassageBelow (hx _) (by simpa [h0] using ha) h
   exact ⟨hpass, (Cadlag.runningInf_firstPassageBelow a x).trans hpass⟩
@@ -64,12 +65,13 @@ theorem IsSpectrallyPositive.ae_apply_firstPassageBelow {Q : Measure (Cadlag ℝ
 `exp (-s x t - q t)` stopped at the first passage below `-a` is bounded by `exp (a s)` almost
 surely at every fixed time. -/
 private theorem ae_stoppedProcess_exp_le {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q)
+    (hQ : IsSpectrallyPositive Cadlag.coord Q)
     {a q s : ℝ} (ha : 0 ≤ a) (hq : 0 ≤ q) (hs : 0 ≤ s) :
     ∀ t : ℝ≥0, ∀ᵐ x ∂Q,
       ‖MeasureTheory.stoppedProcess (fun t (x : Cadlag ℝ) ↦ Real.exp (-s * x t - t * q))
         (fun x ↦ Cadlag.firstPassageBelow a x) t x‖ ≤ Real.exp (a * s) := by
   intro t
+  rw [Cadlag.coord_def] at hQ
   filter_upwards [hQ.ae_leftLim_le, hQ.isLevyProcess.ae_eval_zero] with x hx h0
   refine stoppedProcess_mem (s := {y : ℝ | ‖y‖ ≤ Real.exp (a * s)}) (fun u hu ↦ ?_) t
   have hxu : -a ≤ x u := Cadlag.le_apply_of_le_firstPassageBelow (hx u) (by rwa [h0, neg_nonpos]) hu
@@ -81,7 +83,7 @@ private theorem ae_stoppedProcess_exp_le {Q : Measure (Cadlag ℝ)}
 /-- For a spectrally positive coordinate process and `a ≥ 0`, almost surely on `{T_a < ∞}` the
 stopped exponential is `exp (a s) exp (-q T_a)`. -/
 private theorem ae_stoppedValue_exp_eq {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a q s : ℝ} (ha : 0 ≤ a) :
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) {a q s : ℝ} (ha : 0 ≤ a) :
     ∀ᵐ x ∂Q, x ∈ {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤} →
       stoppedValue (fun t (x : Cadlag ℝ) ↦ Real.exp (-s * x t - t * q))
         (fun x ↦ Cadlag.firstPassageBelow a x) x =
@@ -99,7 +101,7 @@ private theorem ae_stoppedValue_exp_eq {Q : Measure (Cadlag ℝ)}
 `a, s ≥ 0`, `q > 0`, if the exponential process is a martingale and `T_a` is a stopping time in
 the same filtration, then the stopped exponential integrates over `{T_a < ∞}` to `1`. -/
 private theorem setIntegral_exp_firstPassageBelow_eq_one {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q)
+    (hQ : IsSpectrallyPositive Cadlag.coord Q)
     {a q s : ℝ} (ha : 0 ≤ a) (hq : 0 < q) (hs : 0 ≤ s)
     {ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ))}
     (hmart : Martingale (fun t (x : Cadlag ℝ) ↦ Real.exp (-s * x t - t * q)) ℱ Q)
@@ -131,7 +133,7 @@ private theorem setIntegral_exp_firstPassageBelow_eq_one {Q : Measure (Cadlag �
     have hfun : (fun x => M ⊥ x) =ᵐ[Q] fun _ => (1 : ℝ) :=
       hQ.isLevyProcess.ae_eval_zero.mono fun x hx => by
         dsimp only [M]
-        rw [bot_eq_zero, hx]
+        rw [bot_eq_zero, ← Cadlag.coord_apply, hx]
         norm_num
     rw [integral_congr_ae hfun]
     simp
@@ -146,21 +148,23 @@ private theorem setIntegral_exp_firstPassageBelow_eq_one {Q : Measure (Cadlag �
 martingale `exp (-Φ(q) x t - q t)` stopped at the passage time is at most `exp (a Φ(q))`, and it
 tends to `0` on the paths that never pass below `-a`. -/
 private theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow_of_pos {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a q : ℝ} (ha : 0 ≤ a)
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) {a q : ℝ} (ha : 0 ≤ a)
     (hq : 0 < q) :
     ∫⁻ x in {x | Cadlag.firstPassageBelow a x ≠ ⊤},
         ENNReal.ofReal (Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal))) ∂Q =
-      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map fun x ↦ x 1) q))) := by
+      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map (Cadlag.coord 1)) q))) := by
   have := hQ.isLevyProcess.isProbabilityMeasure
-  let μ1 : Measure ℝ := Q.map fun x : Cadlag ℝ => x 1
+  let μ1 : Measure ℝ := Q.map (Cadlag.coord 1)
   let s : ℝ := logLaplaceRightInv μ1 q
   have hs : 0 ≤ s := logLaplaceRightInv_nonneg μ1 q
   obtain ⟨hℱ, hind, hstop⟩ :=
     (Cadlag.canonicalFiltration ℝ).isStoppingTime_firstPassageBelow (Q := Q)
       (Cadlag.adapted_canonicalFiltration ℝ).stronglyAdapted
       fun s t hst ↦ hQ.isLevyProcess.hasIndepIncrements.indep_comap_sub_canonicalFiltration
-        hQ.isLevyProcess.ae_eval_zero hst
-  have hmart := hQ.martingale_exp_neg_logLaplaceRightInv_mul_sub_mul hℱ.adapted hind hq.le
+        (by simpa only [Cadlag.coord_apply] using hQ.isLevyProcess.ae_eval_zero) hst
+  have hmart := hQ.martingale_exp_neg_logLaplaceRightInv_mul_sub_mul hℱ.adapted
+    (by simpa only [Pi.sub_def, Cadlag.coord_apply] using hind) hq.le
+  simp only [Cadlag.coord_apply] at hmart
   have hInt := setIntegral_exp_firstPassageBelow_eq_one hQ ha hq hs hmart (hstop a)
   have hInt' : ∫ x, Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal)) ∂(Q.restrict
       {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤}) = Real.exp (-(a * s)) := by
@@ -183,11 +187,11 @@ and let `Φ` be the right inverse of its Laplace exponent. Then
 `E[e^{-q T_a}; T_a < ∞] = e^{-a Φ(q)}` for all `a, q ≥ 0`. At `q = 0` the left side is the
 probability of finite passage. At `a = 0` the transform equals `1` for every `q ≥ 0`. -/
 theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a q : ℝ} (ha : 0 ≤ a)
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) {a q : ℝ} (ha : 0 ≤ a)
     (hq : 0 ≤ q) :
     ∫⁻ x in {x | Cadlag.firstPassageBelow a x ≠ ⊤},
         ENNReal.ofReal (Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal))) ∂Q =
-      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map fun x ↦ x 1) q))) := by
+      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map (Cadlag.coord 1)) q))) := by
   rcases hq.eq_or_lt with rfl | hq
   · -- Both sides are right-continuous at `q = 0`.
     have hmono : 𝓝[>] (0 : ℝ) ≤ 𝓝[≥] 0 := nhdsWithin_mono _ Ioi_subset_Ici_self
@@ -205,9 +209,9 @@ theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow {Q : Measure (Cadla
 below `-a`, `a ≥ 0`, with probability `e^{-a Φ(0)}`, where `Φ(0)` is the largest zero on `[0, ∞)` of
 its Laplace exponent. -/
 theorem IsSpectrallyPositive.measure_firstPassageBelow_ne_top {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a : ℝ} (ha : 0 ≤ a) :
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) {a : ℝ} (ha : 0 ≤ a) :
     Q {x | Cadlag.firstPassageBelow a x ≠ ⊤} =
-      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map fun x ↦ x 1) 0))) := by
+      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map (Cadlag.coord 1)) 0))) := by
   simpa only [zero_mul, neg_zero, Real.exp_zero, ENNReal.ofReal_one, setLIntegral_one]
     using hQ.lintegral_exp_firstPassageBelow ha le_rfl
 
@@ -215,9 +219,9 @@ theorem IsSpectrallyPositive.measure_firstPassageBelow_ne_top {Q : Measure (Cadl
 `-a` is less than one exactly when the Laplace exponent of its time-one law is negative at some
 positive argument. At `a = 0` the passage probability is one. -/
 theorem IsSpectrallyPositive.measure_firstPassageBelow_ne_top_lt_one_iff {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a : ℝ} (ha : 0 < a) :
+    (hQ : IsSpectrallyPositive Cadlag.coord Q) {a : ℝ} (ha : 0 < a) :
     Q {x | Cadlag.firstPassageBelow a x ≠ ⊤} < 1 ↔
-      ∃ s, 0 < s ∧ logLaplace (Q.map fun x ↦ x 1) s < 0 := by
+      ∃ s, 0 < s ∧ logLaplace (Q.map (Cadlag.coord 1)) s < 0 := by
   rw [hQ.measure_firstPassageBelow_ne_top ha.le, ENNReal.ofReal_lt_one, Real.exp_lt_one_iff]
   rw [neg_lt_zero, mul_pos_iff_of_pos_left ha]
   exact (hQ.logLaplaceRightInv_spec).2.2.2.2

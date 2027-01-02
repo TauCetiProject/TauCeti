@@ -76,8 +76,9 @@ variable {Ω Ω' : Type*} {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'
 /-- **The law of a Lévy process on the Skorokhod space.** A random càdlàg path `Y` is a Lévy process
 if and only if the coordinate process is a Lévy process under the law of `Y`. -/
 theorem Measurable.isLevyProcess_map_cadlag_iff {Y : Ω → TauCeti.Cadlag ℝ} (hY : Measurable Y) :
-    TauCeti.IsLevyProcess (fun t (x : TauCeti.Cadlag ℝ) ↦ x t) (P.map Y) ↔
+    TauCeti.IsLevyProcess TauCeti.Cadlag.coord (P.map Y) ↔
       TauCeti.IsLevyProcess (fun t ω ↦ Y ω t) P := by
+  rw [TauCeti.Cadlag.coord_def]
   have hYt := TauCeti.Cadlag.measurable_iff_eval.1 hY
   have hid : IdentDistrib (fun ω t ↦ Y ω t) (fun (x : TauCeti.Cadlag ℝ) t ↦ x t) P (P.map Y) := by
     have hpath : Measurable fun (x : TauCeti.Cadlag ℝ) t ↦ x t :=
@@ -241,13 +242,16 @@ theorem IsLevyProcessInLaw.setLIntegral_prodMk_restart {Y : Ω → Cadlag ℝ}
 `1`. -/
 theorem IsLevyProcess.eq_map_cadlag_iff {Y : Ω → Cadlag ℝ} (hY : IsLevyProcess (fun t ω ↦ Y ω t) P)
     {Q : Measure (Cadlag ℝ)} :
-    Q = P.map Y ↔ IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧
-      Q.map (fun x ↦ x 1) = P.map fun ω ↦ Y ω 1 := by
+    Q = P.map Y ↔ IsLevyProcess Cadlag.coord Q ∧
+      Q.map (Cadlag.coord 1) = P.map fun ω ↦ Y ω 1 := by
   have hYm : Measurable Y := Cadlag.measurable_iff_eval.2 hY.measurable
   refine ⟨?_, fun ⟨hQ, hQ1⟩ ↦ ?_⟩
   · rintro rfl
-    exact ⟨hYm.isLevyProcess_map_cadlag_iff.2 hY, Measure.map_map (Cadlag.measurable_eval 1) hYm⟩
-  · simpa only [Measure.map_id'] using
+    exact ⟨hYm.isLevyProcess_map_cadlag_iff.2 hY, by
+      rw [Cadlag.coord_def]
+      exact Measure.map_map (Cadlag.measurable_eval 1) hYm⟩
+  · rw [Cadlag.coord_def] at hQ hQ1
+    simpa only [Measure.map_id'] using
       hQ.toIsLevyProcessInLaw.map_cadlag_eq (Y := fun x ↦ x) hY.toIsLevyProcessInLaw hQ1
 
 /-- **Lévy processes as laws on the Skorokhod space.** For every infinitely divisible law `ν` on `ℝ`
@@ -255,8 +259,8 @@ there is exactly one measure on `D([0, ∞); ℝ)` under which the coordinate pr
 with law `ν` at time `1`. It is a probability measure, by
 `TauCeti.IsLevyProcessInLaw.isProbabilityMeasure`. -/
 theorem IsInfinitelyDivisible.existsUnique_levyLaw {ν : Measure ℝ} (hν : IsInfinitelyDivisible ν) :
-    ∃! Q : Measure (Cadlag ℝ), IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧
-      Q.map (fun x ↦ x 1) = ν := by
+    ∃! Q : Measure (Cadlag ℝ), IsLevyProcess Cadlag.coord Q ∧
+      Q.map (Cadlag.coord 1) = ν := by
   obtain ⟨T, hT⟩ := hν.exists_hasLevyTriplet
   obtain ⟨P, -, hX, hXT⟩ := exists_isLevyProcessInLaw T
   obtain ⟨Y, -, hY, hYX⟩ := hX.exists_isLevyProcess_modification

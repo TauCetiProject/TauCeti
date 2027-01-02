@@ -173,12 +173,14 @@ theorem _root_.MeasureTheory.TendstoInDistribution.exists_isLevyProcess_stepPath
     (hρ : TendstoInDistribution (fun n (x : Fin (k n) → ℝ) ↦ ∑ i, x i) atTop id
       (fun n ↦ Measure.pi fun _ ↦ ρ n) ν) (hk : Tendsto k atTop atTop) :
     ∃ (Q : Measure (Cadlag ℝ)) (_ : IsProbabilityMeasure Q),
-      IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧ Q.map (fun x ↦ x 1) = ν ∧
+      IsLevyProcess coord Q ∧ Q.map (coord 1) = ν ∧
         TendstoInDistribution (fun n (ω : ℕ → ℝ) ↦ stepPath (k n) fun j ↦ ∑ i ∈ range j, ω i) atTop
           id (fun n ↦ Measure.infinitePi fun _ : ℕ ↦ ρ n) Q := by
   obtain ⟨Q, ⟨hQ, hQ1⟩, -⟩ := (hρ.isInfinitelyDivisible_of_iid hk).existsUnique_levyLaw
   have := hQ.isProbabilityMeasure
-  exact ⟨Q, this, hQ, hQ1, hρ.stepPath_levy hk hQ.toIsLevyProcessInLaw hQ1⟩
+  refine ⟨Q, this, hQ, hQ1, ?_⟩
+  rw [coord_def] at hQ hQ1
+  exact hρ.stepPath_levy hk hQ.toIsLevyProcessInLaw hQ1
 
 end Paths
 

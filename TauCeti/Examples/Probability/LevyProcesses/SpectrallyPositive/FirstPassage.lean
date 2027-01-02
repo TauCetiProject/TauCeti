@@ -38,7 +38,7 @@ namespace TauCeti.Examples.SpectrallyPositive
 of this deterministic time gives the right inverse `Φ(q) = q / c` for `q ≥ 0`. -/
 example {c : ℝ} (hc : 0 < c) {x : Cadlag ℝ} (hx : ∀ t, x t = -c * t) :
     (∀ a, firstPassageBelow a x = ENNReal.ofReal (a / c)) ∧
-      ∀ q, 0 ≤ q → logLaplaceRightInv ((Measure.dirac x).map fun y ↦ y 1) q = q / c := by
+      ∀ q, 0 ≤ q → logLaplaceRightInv ((Measure.dirac x).map (coord 1)) q = q / c := by
   have hT (a : ℝ) := firstPassageBelow_eq_ofReal_div_of_forall_eq_neg_mul (a := a) hc hx
   refine ⟨hT, fun q hq ↦ ?_⟩
   let P : Measure Unit := Measure.dirac ()
@@ -47,14 +47,14 @@ example {c : ℝ} (hc : 0 < c) {x : Cadlag ℝ} (hx : ∀ t, x t = -c * t) :
   have hX : IsSpectrallyPositive (fun t (_ : Unit) ↦ x t) P :=
     (isSpectrallyPositive_iff (by simpa only [P, hx] using (IsLevyProcess.drift (P := P) (-c)))
       hTtrip).2 (by simp [hc])
-  have hQ : IsSpectrallyPositive (fun t (y : Cadlag ℝ) ↦ y t) (Measure.dirac x) := by
+  have hQ : IsSpectrallyPositive coord (Measure.dirac x) := by
     have hmap : P.map (fun _ : Unit ↦ x) = Measure.dirac x := by
       dsimp only [P]
       rw [Measure.map_const, measure_univ, one_smul]
     rw [← hmap]
     exact ((measurable_const : Measurable fun _ : Unit ↦ x).isSpectrallyPositive_map_cadlag_iff
       (P := P)).2 hX
-  let μ1 : Measure ℝ := (Measure.dirac x).map fun y : Cadlag ℝ ↦ y 1
+  let μ1 : Measure ℝ := (Measure.dirac x).map (coord 1)
   have hlin := hQ.lintegral_exp_firstPassageBelow (a := 1) (q := q) zero_le_one hq
   have hTmeas := Cadlag.measurable_firstPassageBelow 1
   have hf_meas : Measurable fun y : Cadlag ℝ ↦
@@ -98,12 +98,13 @@ example {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
     filter_upwards [hY, hWB] with ω hω hWω
     ext t
     rw [hω, hZ, hWω]
-  have hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) (P.map Z) :=
+  have hQ : IsSpectrallyPositive coord (P.map Z) :=
     hZm.isSpectrallyPositive_map_cadlag_iff.2 <| by
       simpa [hZ] using hW.isSpectrallyPositive_affine (fun t ↦ (hWm t).measurable) 0
         (σ := √2) (by positivity)
-  have hmap : (P.map Z).map (fun x : Cadlag ℝ ↦ x 1) = P.map fun ω ↦ √2 * W 1 ω :=
-    Measure.map_map (Cadlag.measurable_eval 1) hZm
+  have hmap : (P.map Z).map (coord 1) = P.map fun ω ↦ √2 * W 1 ω := by
+    rw [coord_def]
+    exact Measure.map_map (Cadlag.measurable_eval 1) hZm
   have hΦ : logLaplaceRightInv (P.map fun ω ↦ √2 * W 1 ω) q = √q := by
     simpa [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] using
       hW.toIsPreBrownianReal.logLaplaceRightInv_map_const_mul √2 q
@@ -113,10 +114,10 @@ example {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 /-- **Passage with probability less than `1`.** For `a > 0`, a spectrally positive Lévy process
 passes below `-a` with probability less than `1` if and only if its Laplace exponent takes a
 negative value on `(0, ∞)`. -/
-example {Q : Measure (Cadlag ℝ)} (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q)
+example {Q : Measure (Cadlag ℝ)} (hQ : IsSpectrallyPositive coord Q)
     {a : ℝ} (ha : 0 < a) :
     Q {x | firstPassageBelow a x ≠ ⊤} < 1 ↔
-      ∃ s, 0 < s ∧ logLaplace (Q.map fun x ↦ x 1) s < 0 := by
+      ∃ s, 0 < s ∧ logLaplace (Q.map (coord 1)) s < 0 := by
   exact hQ.measure_firstPassageBelow_ne_top_lt_one_iff ha
 
 end TauCeti.Examples.SpectrallyPositive

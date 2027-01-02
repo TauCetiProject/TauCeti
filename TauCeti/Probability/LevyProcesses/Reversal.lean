@@ -109,9 +109,10 @@ theorem identDistrib_reverseAt (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
 
 /-- **Duality of a Lévy process with its reversal**, for the coordinate process under a law `Q` on
 the Skorokhod space: reversal at `t` maps `Q` to the law of the path stopped at `t`. -/
-theorem map_reverseAt {Q : Measure (Cadlag ℝ)} (hQ : IsLevyProcessInLaw (fun t x ↦ x t) Q)
-    (t : ℝ≥0) : Q.map (Cadlag.reverseAt t) = Q.map (Cadlag.stop t) :=
-  (identDistrib_reverseAt (X := id) hQ t).map_eq
+theorem map_reverseAt {Q : Measure (Cadlag ℝ)} (hQ : IsLevyProcessInLaw Cadlag.coord Q)
+    (t : ℝ≥0) : Q.map (Cadlag.reverseAt t) = Q.map (Cadlag.stop t) := by
+  rw [Cadlag.coord_def] at hQ
+  exact (identDistrib_reverseAt (X := id) hQ t).map_eq
 
 /-- **The supremum and the infimum at a fixed time.** For a random càdlàg path `X` which is a Lévy
 process in law, the pair of its running supremum and its value at `t` has the law of the pair

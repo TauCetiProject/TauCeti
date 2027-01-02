@@ -89,15 +89,13 @@ càdlàg path `Y` is a spectrally positive Lévy process if and only if the coor
 under the law of `Y`. -/
 theorem _root_.Measurable.isSpectrallyPositive_map_cadlag_iff {Y : Ω → Cadlag ℝ}
     (hY : Measurable Y) :
-    IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) (P.map Y) ↔
+    IsSpectrallyPositive Cadlag.coord (P.map Y) ↔
       IsSpectrallyPositive (fun t ω ↦ Y ω t) P := by
-  have hlevy := hY.isLevyProcess_map_cadlag_iff (P := P)
   by_cases hL : IsLevyProcess (fun t ω ↦ Y ω t) P
-  · have h1 : (P.map Y).map (fun x : Cadlag ℝ ↦ x 1) = P.map (fun ω ↦ Y ω 1) :=
-      Measure.map_map (Cadlag.measurable_eval 1) hY
+  · obtain ⟨hQ, h1⟩ := (hL.eq_map_cadlag_iff (Y := Y)).mp rfl
     obtain ⟨T, hT⟩ := hL.exists_hasLevyTriplet
-    have hT' : HasLevyTriplet ((P.map Y).map fun x : Cadlag ℝ ↦ x 1) T := h1.symm ▸ hT
-    exact (isSpectrallyPositive_iff (hlevy.mpr hL) hT').trans (isSpectrallyPositive_iff hL hT).symm
-  · exact iff_of_false (fun h ↦ hL (hlevy.mp h.isLevyProcess)) (fun h ↦ hL h.isLevyProcess)
+    rw [isSpectrallyPositive_iff hQ (T := T) (h1.symm ▸ hT), isSpectrallyPositive_iff hL hT]
+  · exact iff_of_false (fun h ↦ hL (hY.isLevyProcess_map_cadlag_iff.mp h.isLevyProcess))
+      (fun h ↦ hL h.isLevyProcess)
 
 end TauCeti

@@ -130,14 +130,16 @@ example : ¬ContinuousAt (unitStep 1) 1 ∧ Continuous (runningInf (unitStep 1))
 
 /-- The first-passage time below `-1` is a stopping time for the right-continuous hull of the
 canonical filtration. -/
-example : IsStoppingTime (canonicalFiltration ℝ).rightCont (firstPassageBelow 1) :=
-  (adapted_canonicalFiltration ℝ).isStoppingTime_firstPassageBelow 1
+example : IsStoppingTime (canonicalFiltration ℝ).rightCont (firstPassageBelow 1) := by
+  have h := adapted_canonicalFiltration ℝ
+  rw [coord_def] at h
+  exact h.isStoppingTime_firstPassageBelow 1
 
 /-- If the coordinate process has independent increments and starts at `0` almost surely, then its
 increment over `[s, t]` is independent of the right-continuous hull of the canonical filtration at
 time `s`. -/
 example {Q : Measure (Cadlag ℝ)}
-    (hQ : HasIndepIncrements (fun t (x : Cadlag ℝ) ↦ x t) Q) (h0 : ∀ᵐ x ∂Q, x 0 = 0)
+    (hQ : HasIndepIncrements Cadlag.coord Q) (h0 : ∀ᵐ x ∂Q, x 0 = 0)
     {s t : ℝ≥0} (hst : s ≤ t) :
     Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance)
       ((canonicalFiltration ℝ).rightCont s) Q := by

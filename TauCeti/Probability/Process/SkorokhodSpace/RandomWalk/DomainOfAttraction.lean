@@ -129,7 +129,7 @@ theorem exists_isLevyProcess_tendstoInDistribution_stepPath (hξ : iIndepFun ξ 
     (h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, ξ i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) :
     ∃ (Q : Measure (Cadlag ℝ)) (_ : IsProbabilityMeasure Q),
-      IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧ Q.map (fun x ↦ x 1) = ν ∧
+      IsLevyProcess coord Q ∧ Q.map (coord 1) = ν ∧
         TendstoInDistribution (fun (n : ℕ) ω ↦ stepPath n fun j ↦
           (∑ i ∈ range j, ξ i ω - j * b n / n) / a n) atTop id (fun _ ↦ P) Q := by
   have hν : IsInfinitelyDivisible ν :=
@@ -137,8 +137,9 @@ theorem exists_isLevyProcess_tendstoInDistribution_stepPath (hξ : iIndepFun ξ 
       tendsto_id
   obtain ⟨Q, ⟨hQ, hQ1⟩, -⟩ := hν.existsUnique_levyLaw
   have hQp := hQ.isProbabilityMeasure
-  exact ⟨Q, hQp, hQ, hQ1,
-    hξ.tendstoInDistribution_stepPath_levy hident h hQ.toIsLevyProcessInLaw hQ1⟩
+  refine ⟨Q, hQp, hQ, hQ1, ?_⟩
+  rw [coord_def] at hQ hQ1
+  exact hξ.tendstoInDistribution_stepPath_levy hident h hQ.toIsLevyProcessInLaw hQ1
 
 /-- **The largest step converges to the largest jump.** Let `ξ 0, ξ 1, …` be independent identically
 distributed real random variables with partial sums `S j`, such that `(S n - b n) / a n` converges
@@ -209,6 +210,7 @@ theorem tendsto_limsup_measure_exists_lt_sum_range_sub_div (hξ : iIndepFun ξ P
     Tendsto (fun x : ℝ ↦ limsup (fun n : ℕ ↦ P {ω | ∃ j : ℕ, j ≤ x * n ∧
       u < (∑ i ∈ range j, ξ i ω - j * b n / n) / a n}) atTop) (𝓝[>] 0) (𝓝 0) := by
   obtain ⟨Q, _, hQ, hQ1, -⟩ := hξ.exists_isLevyProcess_tendstoInDistribution_stepPath hident h
+  rw [coord_def] at hQ hQ1
   -- The first-passage times above some level `v ∈ (0, u)` converge in distribution.
   obtain ⟨v, hv, hv0, hvu⟩ := (Set.Countable.dense_compl ℝ
     (hξ.countable_setOf_not_tendstoInDistribution_firstPassage_levy hident h (Y := id)
