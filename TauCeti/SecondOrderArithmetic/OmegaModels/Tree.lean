@@ -17,7 +17,6 @@ import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Data.List.Sections
-import TauCeti.Data.PFun.Basic
 import TauCeti.Logic.Encodable.Basic
 import TauCeti.Order.KonigLemma
 
@@ -806,8 +805,8 @@ theorem isInfiniteBinaryTree_setOf_extendsBits (X : Set ℕ) :
      hpath.infinite⟩
 
 /-- If membership in `T A : Set (List α)` is decided by a computable test `t` inspecting only the
-first `b σ` values of `A.indicator 1`, then a single oracle program uniformly computes the
-characteristic function of `encodeTree (T A)` from `A.oracle`. -/
+first `b σ` values of `A.indicator 1`, for a computable bound `b`, then a single oracle program
+uniformly computes the characteristic function of `encodeTree (T A)` from `A.oracle`. -/
 theorem exists_code_computesCharFun_encodeTree {α : Type*} [Primcodable α]
     {T : Set ℕ → Set (List α)} {b : List α → ℕ} {t : List α → List ℕ → Bool}
     (hb : Computable b) (ht : Computable₂ t)
