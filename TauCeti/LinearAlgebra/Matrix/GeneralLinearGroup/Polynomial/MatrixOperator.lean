@@ -64,6 +64,7 @@ public section
 noncomputable section
 
 open Matrix Polynomial
+open scoped Kronecker
 
 namespace TauCeti
 
@@ -173,10 +174,10 @@ theorem matrixOperator_eq_of_charpolyRev_eq {μ : Type*} [Fintype μ] [Decidable
 @[simp]
 theorem matrixOperator_matrixOperator {μ : Type*} [Fintype μ] [DecidableEq μ] [Nonempty μ]
     (f : Matrix κ κ R) (g : Matrix μ μ R) (x : algebraicNK1 A) :
-    matrixOperator A g (matrixOperator A f x) = matrixOperator A (f.kronecker g) x := by
+    matrixOperator A g (matrixOperator A f x) = matrixOperator A (f ⊗ₖ g) x := by
   obtain ⟨n, ν, hν, rfl⟩ := exists_ofNilpotent_eq x
   have h : kroneckerMap (fun a r ↦ r • a) (kroneckerMap (fun a r ↦ r • a) ν f) g =
-      (kroneckerMap (fun a r ↦ r • a) ν (f.kronecker g)).submatrix (Equiv.prodAssoc (Fin n) κ μ)
+      (kroneckerMap (fun a r ↦ r • a) ν (f ⊗ₖ g)).submatrix (Equiv.prodAssoc (Fin n) κ μ)
         (Equiv.prodAssoc (Fin n) κ μ) := by
     ext ⟨⟨i, k⟩, m⟩ ⟨⟨j, l⟩, m'⟩
     simp [smul_smul, mul_comm]
