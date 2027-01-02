@@ -82,7 +82,8 @@ nonzero covectors of `Y`. The pullback along the identity of `Y`, as a continuou
 theorem inclusionCLM_comp_bundlePullbackCLM_id :
     inclusionCLM (ContMDiffMap.covectorPullback_id (n := ∞) Γ).le ∘L
       bundlePullbackCLM (V := V) (𝕜 := 𝕜) (f := ContMDiffMap.id) hΓ hcone hΓ0
-        (ContMDiffMap.comp_mfderiv_id_ne_zero hΓ0) =
+        (ContMDiffMap.comp_mfderiv_ne_zero_of_surjective
+          (fun _ ↦ by rw [ContMDiffMap.coe_id, mfderiv_id]; exact Function.surjective_id) hΓ0) =
     mapCLM (V := V) (W := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
       (Pullback.contMDiff_idEquiv (F := F) (V := V)) := by
   refine ContinuousLinearMap.ext fun u ↦ ext ?_

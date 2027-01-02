@@ -185,44 +185,36 @@ theorem waveFrontSet_restrictCLM (T : BundleDistribution I M F V 𝕜) :
       CotangentBundle.openInclusion U ⁻¹' BundleTest.waveFrontSet I T := by
   rw [← BundleTest.waveFrontSet_restrictDualCLM (U := U)
     (V := DensityBundle.ambientHomBundle (I := I) (V := V)) T]
-  -- The comparison `Φ` of the dual densities of `U` and of `M` is a smooth bundle isomorphism with
-  -- inverse `Ψ`, so its transpose does not change the wave front set.
-  set R := BundleTest.restrictDualCLM (I := I) (F := F →L[ℝ] ℝ)
-    (V := DensityBundle.ambientHomBundle (I := I) (V := V)) (W := 𝕜) (U := U) T
+  -- `T|_U` is the restriction of the dual of `T`, precomposed with the comparison `ϕ` of the dual
+  -- densities of `U` and of `M`. This comparison is a smooth bundle isomorphism with inverse `ψ`,
+  -- so it does not change the wave front set.
   let ϕ : ∀ x : U, DensityBundle.openHomBundle (I := I) (V := V) (U := U) x →ₗ[ℝ]
       DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U) x := fun x ↦
     (DensityBundle.openHomEquiv (I := I) (V := V) x).toLinearEquiv.toLinearMap
   let ψ : ∀ x : U, DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U) x →ₗ[ℝ]
       DensityBundle.openHomBundle (I := I) (V := V) (U := U) x := fun x ↦
     (DensityBundle.openHomEquiv (I := I) (V := V) x).symm.toLinearEquiv.toLinearMap
-  let Φ := BundleTest.mapCLM (I := I) (F := F →L[ℝ] ℝ) (G := F →L[ℝ] ℝ)
-    (V := DensityBundle.openHomBundle (I := I) (V := V) (U := U))
-    (W := DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U)) ϕ
-    DensityBundle.contMDiff_openHomEquiv
-  let Ψ := BundleTest.mapCLM (I := I) (F := F →L[ℝ] ℝ) (G := F →L[ℝ] ℝ)
-    (V := DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U))
-    (W := DensityBundle.openHomBundle (I := I) (V := V) (U := U)) ψ
-    DensityBundle.contMDiff_openHomEquiv_symm
   have hT : restrictCLM (I := I) (F := F) (V := V) (U := U) T =
-      Φ.precompCompactConvergenceCLM 𝕜 R := by
+      (BundleTest.mapCLM (I := I) (F := F →L[ℝ] ℝ) (G := F →L[ℝ] ℝ)
+        (V := DensityBundle.openHomBundle (I := I) (V := V) (U := U))
+        (W := DensityBundle.pullbackAmbientHomBundle (I := I) (V := V) (U := U)) ϕ
+        DensityBundle.contMDiff_openHomEquiv).precompCompactConvergenceCLM 𝕜
+        (BundleTest.restrictDualCLM (I := I) (F := F →L[ℝ] ℝ)
+          (V := DensityBundle.ambientHomBundle (I := I) (V := V)) (W := 𝕜) (U := U) T) := by
     refine DFunLike.ext _ _ fun s ↦ ?_
     rw [restrictCLM_apply_eq_restrictDualCLM,
       ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
-    refine congrArg R (BundleTest.ext fun x ↦ ?_)
+    refine congrArg _ (BundleTest.ext fun x ↦ ?_)
     rw [BundleTest.openDensityHomCLE_apply, BundleTest.mapCLM_apply]
+    -- `ϕ x` is `openHomEquiv x`, seen as a linear map into the fibre of the pullback bundle, which
+    -- is the fibre of `ambientHomBundle` at `x` only after unfolding `Bundle.Pullback`; this is why
+    -- `LinearEquiv.coe_toLinearMap` and `ContinuousLinearEquiv.coe_toLinearEquiv` do not rewrite.
     rfl
-  have hR : R = Ψ.precompCompactConvergenceCLM 𝕜 (Φ.precompCompactConvergenceCLM 𝕜 R) := by
-    refine DFunLike.ext _ _ fun s ↦ ?_
-    rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
-    refine congrArg R (BundleTest.ext fun x ↦ Eq.symm ?_)
-    exact ((BundleTest.mapCLM_apply _ _ (Ψ s) x).trans
-      (congrArg (ϕ x) (BundleTest.mapCLM_apply _ _ s x))).trans
-        ((DensityBundle.openHomEquiv (I := I) (V := V) x).apply_symm_apply (s x))
-  rw [hT]
-  exact (BundleTest.waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset ϕ _ R).antisymm
-    ((congrArg (BundleTest.waveFrontSet I) hR).le.trans
-      (BundleTest.waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset ψ _ _))
+  -- As above, `ϕ x` and `ψ x` are `openHomEquiv x` and its inverse up to unfolding the pullback.
+  have hϕψ : ∀ x v, ϕ x (ψ x v) = v := fun x ↦
+    (DensityBundle.openHomEquiv (I := I) (V := V) x).apply_symm_apply
+  rw [hT, BundleTest.waveFrontSet_precompCompactConvergenceCLM_mapCLM _
+    DensityBundle.contMDiff_openHomEquiv_symm hϕψ]
 
 /-- The wave front set of a distributional section lies in `Γ` as soon as, for every member `U i` of
 an open cover, that of its restriction to `U i` lies in the part of `Γ` over `U i`. -/

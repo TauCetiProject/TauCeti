@@ -92,6 +92,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- **Restriction is complex-linear**: `(c u)|_U = c u|_U` for a complex number `c` and a
 distributional section `u` of a complex bundle. -/
+@[simp]
 theorem restrictCLM_constSMulCLM (c : ℂ) (u : BundleDistribution I M F V) :
     restrictCLM (I := I) (F := F) (V := V) (U := U) (constSMulCLM c u) =
       constSMulCLM c (restrictCLM (I := I) (F := F) (V := V) (U := U) u) := by

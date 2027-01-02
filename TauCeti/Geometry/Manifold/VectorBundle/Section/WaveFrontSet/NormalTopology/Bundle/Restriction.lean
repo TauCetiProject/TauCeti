@@ -92,11 +92,12 @@ follow from the scalar case (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.re
   sections to an open subset, a continuous linear map for the normal topologies.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.isInducing_restrictCLM`,
   `TauCeti.BundleDistribution.BundleWaveFrontSpace.isEmbedding_restrictCLM`,
-  `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_of_forall_restrictCLM`,
-  `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_clm_of_forall_restrictCLM`: the normal
+  `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_iff_forall_continuous_restrictCLM`,
+  `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_clm_iff_forall_continuous_restrictCLM`,
+  `TauCeti.BundleDistribution.BundleWaveFrontSpace.tendsto_nhds_iff_forall_restrictCLM`: the normal
   topology of distributional sections is induced by the restrictions to the members of an open
-  cover, so continuity into it, and into continuous linear maps with values in it, can be checked
-  on the cover.
+  cover, so continuity into it, continuity into continuous linear maps with values in it, and
+  convergence in it are local on the cover.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.existsUnique_restrictCLM_eq`: compatible
   distributional sections over the members of an open cover glue uniquely.
 
@@ -471,28 +472,37 @@ theorem isInducing_restrictCLM :
   exact funext fun u ↦ funext fun ε ↦ funext fun i ↦
     contractCLM_restrictCLM subset_rfl ε.property u
 
-/-- **Continuity into `𝓓'_Γ(M; V)` can be checked on an open cover.** Let `Γ` be a cone of nonzero
+/-- **Continuity into `𝓓'_Γ(M; V)` is local on an open cover.** Let `Γ` be a cone of nonzero
 covectors, closed in the complement of the zero section. A map into `𝓓'_Γ(M; V)` is continuous for
-the normal topology as soon as its restrictions to the members of an open cover of `M` are. -/
-theorem continuous_of_forall_restrictCLM {X : Type*} [TopologicalSpace X]
-    {f : X → BundleWaveFrontSpace F V 𝕜 Γ}
-    (h : ∀ i, Continuous fun x ↦ restrictCLM (U := U i) subset_rfl (f x)) : Continuous f :=
-  (isInducing_restrictCLM hU hΓ hcone hΓ0).continuous_iff.2 (continuous_pi h)
+the normal topology exactly when its restrictions to the members of an open cover of `M` are. -/
+theorem continuous_iff_forall_continuous_restrictCLM {X : Type*} [TopologicalSpace X]
+    {f : X → BundleWaveFrontSpace F V 𝕜 Γ} :
+    Continuous f ↔ ∀ i, Continuous fun x ↦ restrictCLM (U := U i) subset_rfl (f x) :=
+  (isInducing_restrictCLM hU hΓ hcone hΓ0).continuous_iff.trans continuous_pi_iff
 
-/-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M; V)` can be checked on an open
+/-- **Convergence in `𝓓'_Γ(M; V)` is local on an open cover.** Let `Γ` be a cone of nonzero
+covectors, closed in the complement of the zero section. A net converges in `𝓓'_Γ(M; V)` exactly
+when its restrictions to the members of an open cover of `M` converge. -/
+theorem tendsto_nhds_iff_forall_restrictCLM {κ : Type*} {l : Filter κ}
+    {f : κ → BundleWaveFrontSpace F V 𝕜 Γ} {u : BundleWaveFrontSpace F V 𝕜 Γ} :
+    Tendsto f l (𝓝 u) ↔ ∀ i, Tendsto (fun a ↦ restrictCLM (U := U i) subset_rfl (f a)) l
+      (𝓝 (restrictCLM (U := U i) subset_rfl u)) :=
+  (isInducing_restrictCLM hU hΓ hcone hΓ0).tendsto_nhds_iff.trans tendsto_pi_nhds
+
+/-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M; V)` is local on an open
 cover.** Let `Γ` be a cone of nonzero covectors, closed in the complement of the zero section. A
 family `Φ` of continuous linear maps into `𝓓'_Γ(M; V)` is continuous, for the topology of uniform
-convergence on bounded sets, as soon as its compositions with the restrictions to the members of an
-open cover of `M` are. -/
-theorem continuous_clm_of_forall_restrictCLM {X Z : Type*} [AddCommGroup Z] [Module 𝕜 Z]
-    [TopologicalSpace Z] [TopologicalSpace X] {Φ : X → Z →L[𝕜] BundleWaveFrontSpace F V 𝕜 Γ}
-    (h : ∀ i, Continuous fun a ↦ (restrictCLM (U := U i) subset_rfl).comp (Φ a)) :
-    Continuous Φ :=
-  (ContinuousLinearMap.continuous_iff_forall_continuous_comp
+convergence on bounded sets, exactly when its compositions with the restrictions to the members of
+an open cover of `M` are. -/
+theorem continuous_clm_iff_forall_continuous_restrictCLM {X Z : Type*} [AddCommGroup Z]
+    [Module 𝕜 Z] [TopologicalSpace Z] [TopologicalSpace X]
+    {Φ : X → Z →L[𝕜] BundleWaveFrontSpace F V 𝕜 Γ} :
+    Continuous Φ ↔ ∀ i, Continuous fun a ↦ (restrictCLM (U := U i) subset_rfl).comp (Φ a) :=
+  ContinuousLinearMap.continuous_iff_forall_continuous_comp
     (G := fun i ↦ BundleWaveFrontSpace F
       ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U i, M)) *ᵖ V) 𝕜
         (CotangentBundle.openInclusion (U i) ⁻¹' Γ))
-    (L := fun i ↦ restrictCLM (U := U i) subset_rfl) (isInducing_restrictCLM hU hΓ hcone hΓ0)).2 h
+    (L := fun i ↦ restrictCLM (U := U i) subset_rfl) (isInducing_restrictCLM hU hΓ hcone hΓ0)
 
 /-- Let `Γ` be a cone of nonzero covectors, closed in the complement of the zero section. The
 restrictions to the members of an open cover of `M` embed `𝓓'_Γ(M; V)` in the product of the spaces

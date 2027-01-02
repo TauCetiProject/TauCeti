@@ -86,7 +86,8 @@ the fibres (`Bundle.Pullback.idEquiv`). The cone `id^* Γ` is `Γ` by
 theorem inclusionCLM_comp_bundlePullbackCLM_id :
     inclusionCLM (ContMDiffMap.covectorPullback_id (n := ∞) Γ).le ∘L
       bundlePullbackCLM (V := V) (f := ContMDiffMap.id) hΓ hcone hΓ0
-        (ContMDiffMap.comp_mfderiv_id_ne_zero hΓ0) =
+        (ContMDiffMap.comp_mfderiv_ne_zero_of_surjective
+          (fun _ ↦ by rw [ContMDiffMap.coe_id, mfderiv_id]; exact Function.surjective_id) hΓ0) =
     mapCLM (V := V) (W := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
       (Pullback.contMDiff_idEquiv (F := F) (V := V)) (fun y v ↦
         (Pullback.idEquiv_apply (J := J) y (Complex.I • v)).trans
