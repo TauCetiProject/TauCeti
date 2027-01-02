@@ -10,9 +10,13 @@ public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Set.Card
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.NatCard
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Multiset.Fintype
@@ -29,6 +33,9 @@ the finsets of pairs between `F.edgeFinset` and `H.edgeFinset`. Consequently a p
 an interval of graphs, of a factor that depends on the graph only through its edge set, is one over
 an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval API applies.
 
+Sums over all families of `k` vertices, possibly with repetitions, count adjacencies to a family of
+independent uniform vertices: divided by the number of families, they are expected values.
+
 ## Main results
 
 * `SimpleGraph.neighborSetFintypeOfFinite` — a `Fintype` structure on the neighbour sets of a graph
@@ -44,6 +51,10 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.Iso.map_degree_univ` — graph isomorphisms preserve the multiset of degrees.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
   neighbours.
+* `SimpleGraph.sum_card_forall_not_adj` — the number of vertices without a neighbour in a family of
+  `k` vertices, summed over all such families.
+* `SimpleGraph.sum_pow_card_adj` — the unnormalized probability generating function of the number of
+  neighbours of one member of a family of vertices in that family.
 * `SimpleGraph.filter_neighborFinset_eq_filter_adj` — the neighbours of `v` satisfying `p` are
   the vertices satisfying `p` that are adjacent to `v`.
 * `SimpleGraph.card_filter_xor_adj_add_two_mul_card_commonNeighbors` — the vertices adjacent to
@@ -185,6 +196,50 @@ theorem sum_sum_neighborFinset (G : SimpleGraph V) [Fintype V] [G.LocallyFinite]
     [AddCommMonoid M] (f : V → M) :
     ∑ u, ∑ v ∈ G.neighborFinset u, f v = ∑ v, G.degree v • f v := by
   simp [G.sum_neighborFinset_comm fun _ v ↦ f v, sum_const, card_neighborFinset_eq_degree]
+
+/-- The total, over all families `u` of `k` vertices, of the number of vertices without a neighbour
+in `u`. Dividing by the number of families gives the expected number of such vertices for a family
+of independent uniform vertices. -/
+theorem sum_card_forall_not_adj (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] (k : ℕ) :
+    ∑ u : Fin k → V, #{x | ∀ i, ¬G.Adj x (u i)} = ∑ x, (Fintype.card V - G.degree x) ^ k := by
+  classical
+  simp_rw [card_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ ↦ ?_
+  rw [← card_neighborFinset_eq_degree, ← card_compl, ← Fintype.card_piFinset_const,
+    ← card_filter]
+  congr 1
+  ext u
+  simp
+
+/-- The sum, over all families `u` of `n + 1` vertices, of `q` to the number of indices `j` for
+which `u j` is a neighbour of `u i`. Dividing by the number of families gives the probability
+generating function of that number for a family of independent uniform vertices, and then
+`q = exp t` gives its moment generating function. -/
+theorem sum_pow_card_adj {R : Type*} [Ring R] (G : SimpleGraph V) [Fintype V]
+    [DecidableRel G.Adj] (q : R) {n : ℕ} (i : Fin (n + 1)) :
+    ∑ u : Fin (n + 1) → V, q ^ #{j | G.Adj (u i) (u j)} =
+      ∑ x, (Fintype.card V - (1 - q) * G.degree x) ^ n := by
+  have hpow (x : V) : ∑ w : Fin n → V, q ^ #{j | G.Adj x (w j)} =
+      (∑ y, if G.Adj x y then q else 1) ^ n := by
+    rw [TauCeti.sum_pow_eq_sum_prod_ofFn]
+    refine sum_congr rfl fun w _ ↦ ?_
+    -- each factor is a power of `q`, so the product is the image of a sum of exponents
+    have h := List.prod_hom
+      (List.ofFn fun j ↦ Multiplicative.ofAdd (if G.Adj x (w j) then 1 else 0)) (powersHom R q)
+    rw [List.map_ofFn, List.prod_ofFn, ← ofAdd_sum, ← card_filter] at h
+    simpa [Function.comp_def, pow_ite] using h.symm
+  have hdeg (x : V) : ∑ y, (if G.Adj x y then q else 1) =
+      (Fintype.card V : R) - (1 - q) * G.degree x := by
+    rw [sum_ite_eq_card_nsmul_add, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree,
+      card_univ, nsmul_one, nsmul_eq_mul, Nat.cast_comm, ← neg_sub 1 q, neg_mul, ← sub_eq_add_neg]
+  rw [Fintype.sum_piFinSuccAbove i, sum_comm]
+  refine sum_congr rfl fun x _ ↦ ?_
+  rw [← hdeg, ← hpow]
+  refine sum_congr rfl fun w _ ↦ ?_
+  congr 1
+  rw [card_filter, card_filter, Fin.sum_univ_succAbove _ i]
+  simp
 
 /-- The neighbours of `v` satisfying `p` are the vertices satisfying `p` that are adjacent to
 `v`. -/

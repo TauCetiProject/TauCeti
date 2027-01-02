@@ -92,6 +92,8 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
   at most its degree many neighbours in a finite set `s`, and fewer when it has a neighbour
   outside `s`; `SimpleGraph.card_filter_adj_add_card_filter_adj_le_degree` bounds its neighbours
   in two disjoint finite sets together by its degree.
+* `SimpleGraph.card_filter_adj_le_degree_induce_sdiff_add_card`: deleting a finite set `S` from the
+  graph induced on a finite set `U` lowers a degree by at most `#S`.
 * `SimpleGraph.Preconnected.exists_card_filter_adj_lt_of_notMem`: in a preconnected graph whose
   degrees are at most `k`, a nonempty finite set missing some vertex contains a vertex with fewer
   than `k` neighbours in it; `SimpleGraph.exists_card_filter_adj_add_card_filter_adj_lt` is the
@@ -295,6 +297,19 @@ theorem card_filter_adj_add_card_filter_adj_le_degree {V : Type*} {G : SimpleGra
   classical
   rw [← card_union_of_disjoint (disjoint_filter_filter hrt), ← filter_union]
   exact card_filter_adj_le_degree v _
+
+open Finset in
+/-- Deleting `S` from the graph induced on `U` lowers a degree by at most `#S`. -/
+theorem card_filter_adj_le_degree_induce_sdiff_add_card {V : Type*} {G : SimpleGraph V}
+    [DecidableEq V] [DecidableRel G.Adj] (U S : Finset V) (x : ((U \ S : Finset V) : Set V))
+    [Fintype ((G.induce ((U \ S : Finset V) : Set V)).neighborSet x)] :
+    #{y ∈ U | G.Adj x y} ≤ (G.induce ((U \ S : Finset V) : Set V)).degree x + #S := by
+  have h1 : {y ∈ U | G.Adj x y} ⊆
+      ((G.induce ((U \ S : Finset V) : Set V)).neighborFinset x).map (.subtype _) ∪ S := by
+    intro y hy
+    by_cases hyS : y ∈ S <;> simp_all
+  have h2 := (card_le_card h1).trans (card_union_le _ _)
+  rwa [card_map, card_neighborFinset_eq_degree] at h2
 
 open Finset in
 /-- A vertex with a neighbour outside a finite set `s` has fewer than its degree many neighbours

@@ -32,10 +32,16 @@ If the connected component of `x` is infinite and the ball of radius `n` around 
 a shortest path from `x` to a vertex outside this ball has length at least `n`, and its first `n`
 steps form a path of length `n`.
 
+Vertices spaced evenly along a shortest walk have pairwise distances proportional to the distances
+between their indices. With spacing `3` their closed neighbourhoods are disjoint, so a large minimum
+degree forces distances to be small.
+
 ## Main results
 
 * `SimpleGraph.Walk.dist_getVert_eq`: distances along a shortest walk equal the distances
   between the vertex indices.
+* `SimpleGraph.exists_dist_eq_mul_of_mul_le_dist`: for `r * m ≤ G.dist x y` there are `m + 1`
+  vertices `c i` with `G.dist (c i) (c j) = r * Nat.dist i j`.
 * `SimpleGraph.Walk.dist_add_dist_eq_of_mem_support`: the vertices of a shortest walk lie between
   its endpoints.
 * `SimpleGraph.dist_eq_zero_of_not_preconnected_of_dist_triangle`: if the graph distance of a
@@ -88,6 +94,8 @@ steps form a path of length `n`.
   more than the extended distance between their centres are disjoint.
 * `SimpleGraph.not_adj_of_add_le_edist_of_mem_ball`: no edge joins open balls whose radii sum
   to at most the extended distance between their centres.
+* `SimpleGraph.dist_div_three_add_one_mul_minDegree_add_one_le_card`: a finite graph has at least
+  `(G.dist x y / 3 + 1) * (G.minDegree + 1)` vertices.
 * `SimpleGraph.edist_le_half_length_of_mem_support`: every vertex visited by a closed walk `p` at
   `v` lies at extended distance at most `p.length / 2` from `v`.
 * `SimpleGraph.le_edist_iff_forall_walk`: lower bounds of the extended distance are the lower bounds
@@ -117,6 +125,22 @@ theorem Walk.dist_getVert_eq {u v : V} {p : G.Walk u v}
     (((p.drop i).isSubwalk_take (j - i)).trans (p.isSubwalk_drop i))
   simpa only [Walk.take_length, Walk.drop_length, inf_eq_left.mpr (Nat.sub_le_sub_right hj i),
     Walk.drop_getVert, Nat.add_sub_of_le hij, Nat.dist_eq_sub_of_le hij] using hshort.symm
+
+/-- If `r * m ≤ G.dist x y`, there is an indexed family of `m + 1` vertices `c i` with
+`G.dist (c i) (c j) = r * Nat.dist i j` for all `i` and `j`. The formula holds also when `r = 0` or
+`m = 0`. -/
+theorem exists_dist_eq_mul_of_mul_le_dist {x y : V} {r m : ℕ} (h : r * m ≤ G.dist x y) :
+    ∃ c : Fin (m + 1) → V, ∀ i j, G.dist (c i) (c j) = r * Nat.dist i.val j.val := by
+  by_cases hd : G.dist x y = 0
+  · refine ⟨fun _ ↦ x, fun i j ↦ ?_⟩
+    obtain rfl | rfl := Nat.mul_eq_zero.mp (Nat.le_zero.mp (hd ▸ h))
+    · simp
+    · simp
+  · obtain ⟨p, hp⟩ := G.exists_walk_of_dist_ne_zero hd
+    have hle (i : Fin (m + 1)) : r * i.val ≤ p.length :=
+      (Nat.mul_le_mul_left r (by lia)).trans (h.trans_eq hp.symm)
+    exact ⟨fun i ↦ p.getVert (r * i.val), fun i j ↦ by
+      rw [p.dist_getVert_eq hp (hle i) (hle j), Nat.dist_mul_left]⟩
 
 /-- The vertices of a shortest walk from `u` to `v` lie between `u` and `v`. -/
 theorem Walk.dist_add_dist_eq_of_mem_support {u v w : V} {p : G.Walk u v}
@@ -306,6 +330,35 @@ theorem disjoint_ball_of_add_le_edist_add_one {a b : V} {r s : ℕ∞}
   rw [← hf] at htri
   norm_cast at hle htri
   omega
+
+open Finset in
+/-- A finite graph has at least `(G.dist x y / 3 + 1) * (G.minDegree + 1)` vertices, for any
+vertices `x` and `y`, where `G.dist x y / 3` is rounded down. So a large minimum degree forces
+distances to be small. -/
+theorem dist_div_three_add_one_mul_minDegree_add_one_le_card [Fintype V] [DecidableRel G.Adj]
+    (x y : V) : (G.dist x y / 3 + 1) * (G.minDegree + 1) ≤ Fintype.card V := by
+  classical
+  -- vertices with spacing `3` along a shortest walk have disjoint closed neighbourhoods
+  obtain ⟨c, hc⟩ := exists_dist_eq_mul_of_mul_le_dist (Nat.mul_div_le (G.dist x y) 3)
+  have hdisj : ((univ : Finset (Fin (G.dist x y / 3 + 1))) : Set _).PairwiseDisjoint
+      fun i ↦ insert (c i) (G.neighborFinset (c i)) := by
+    intro i _ j _ hij
+    have hd : 3 ≤ G.dist (c i) (c j) := by
+      rw [hc]
+      exact Nat.le_mul_of_pos_right _ (Nat.dist_pos_of_ne (Fin.val_ne_of_ne hij))
+    rw [Function.onFun, ← disjoint_coe, coe_insert, coe_insert, coe_neighborFinset,
+      coe_neighborFinset, ← ball_two, ← ball_two]
+    refine disjoint_ball_of_add_le_edist_add_one ?_
+    exact le_trans (by exact_mod_cast Nat.succ_le_succ hd)
+      (add_le_add_left G.natCast_dist_le_edist 1)
+  calc (G.dist x y / 3 + 1) * (G.minDegree + 1)
+      = ∑ _i : Fin (G.dist x y / 3 + 1), (G.minDegree + 1) := by simp
+    _ ≤ ∑ i, #(insert (c i) (G.neighborFinset (c i))) := by
+        refine sum_le_sum fun i _ ↦ ?_
+        rw [card_insert_of_notMem (by simp), card_neighborFinset_eq_degree]
+        exact Nat.add_le_add_right (G.minDegree_le_degree _) 1
+    _ = #(univ.biUnion fun i ↦ insert (c i) (G.neighborFinset (c i))) := (card_biUnion hdisj).symm
+    _ ≤ Fintype.card V := card_le_univ _
 
 /-- No edge joins open balls whose radii sum to at most the extended distance between their
 centres. -/

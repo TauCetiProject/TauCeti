@@ -43,17 +43,8 @@ vertices `c i` with `G.dist (c i) (c j) = r * Nat.dist i j` for all `i` and `j`.
 also when `r = 0` or `m = 0`. -/
 theorem exists_dist_eq_mul_of_mul_le_diam [Nonempty V] {r m : ℕ} (h : r * m ≤ G.diam) :
     ∃ c : Fin (m + 1) → V, ∀ i j, G.dist (c i) (c j) = r * Nat.dist i.val j.val := by
-  obtain ⟨a, b, p, hp, hshort⟩ : ∃ (a b : V) (p : G.Walk a b),
-      p.length = G.diam ∧ p.length = G.dist a b := by
-    obtain ⟨a, b, hab⟩ := G.exists_dist_eq_diam
-    by_cases hd : G.diam = 0
-    · exact ⟨a, a, .nil, by simp [hd], by simp⟩
-    · obtain ⟨p, hp⟩ := G.exists_walk_of_dist_ne_zero (hab ▸ hd)
-      exact ⟨a, b, p, hp.trans hab, hp⟩
-  refine ⟨fun i ↦ p.getVert (r * i.val), fun i j ↦ ?_⟩
-  rw [p.dist_getVert_eq hshort, Nat.dist_mul_left]
-  · exact (Nat.mul_le_mul_left r (by omega : i.val ≤ m)).trans (h.trans_eq hp.symm)
-  · exact (Nat.mul_le_mul_left r (by omega : j.val ≤ m)).trans (h.trans_eq hp.symm)
+  obtain ⟨a, b, hab⟩ := G.exists_dist_eq_diam
+  exact exists_dist_eq_mul_of_mul_le_dist (h.trans_eq hab.symm)
 
 /-- Every distance up to the diameter occurs: for `i ≤ G.diam` there are two vertices at distance
 `i`. -/
