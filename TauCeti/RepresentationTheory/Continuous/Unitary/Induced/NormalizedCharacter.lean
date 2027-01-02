@@ -76,18 +76,18 @@ open scoped InnerProductSpace NNReal Pointwise
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [MeasurableSpace G] [BorelSpace G]
+  [MeasurableSpace G]
 
 /-- The Hilbert space `L²(K)^{P ∩ K}` of left `(P ∩ K)`-invariant functions in `L²(K)`, for the Haar
 probability measure on `K`. It is the space of the compact picture of the unitary normalized
 induction of any unitary character of `P` that is trivial on `P ∩ K`. -/
-abbrev normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K] :
+abbrev normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K] [BorelSpace ↥K] :
     Submodule ℂ (Lp ℂ 2 (haarProb ↥K)) :=
   ((leftRegularLp ℂ ↥K).restrict (P.subgroupOf K).subtype).invariants
 
 /-- An element of `L²(K)` lies in `Subgroup.normalizedInductionSpace P K` if and only if it
 is almost everywhere invariant under left multiplication by each element of `P ∩ K`. -/
-theorem mem_normalizedInductionSpace_iff (P K : Subgroup G) [CompactSpace ↥K]
+theorem mem_normalizedInductionSpace_iff (P K : Subgroup G) [CompactSpace ↥K] [BorelSpace ↥K]
     (v : Lp ℂ 2 (haarProb ↥K)) :
     v ∈ P.normalizedInductionSpace K ↔
       ∀ m : P.subgroupOf K, (fun k ↦ v ((m : ↥K) * k)) =ᵐ[haarProb ↥K] v :=
@@ -95,7 +95,7 @@ theorem mem_normalizedInductionSpace_iff (P K : Subgroup G) [CompactSpace ↥K]
 
 /-- The class of a continuous left `(P ∩ K)`-invariant function on `K` lies in
 `Subgroup.normalizedInductionSpace P K`. -/
-theorem toLp_mem_normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K]
+theorem toLp_mem_normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K] [BorelSpace ↥K]
     (f : C(↥K, ℂ)) (hf : ∀ (m : P.subgroupOf K) (k : ↥K), f ((m : ↥K) * k) = f k) :
     ContinuousMap.toLp 2 (haarProb ↥K) ℂ f ∈ P.normalizedInductionSpace K :=
   toLp_mem_invariants_restrict_leftRegularLp _ f hf
@@ -103,7 +103,8 @@ theorem toLp_mem_normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K]
 /-- The classes of the continuous left `(P ∩ K)`-invariant functions on `K` are dense in
 `Subgroup.normalizedInductionSpace P K`. With
 `Subgroup.coeFn_normalizedInduction_apply_toLp`, this determines the normalized induction. -/
-theorem denseRange_toLp_normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K] :
+theorem denseRange_toLp_normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K]
+    [BorelSpace ↥K] :
     DenseRange fun f : {f : C(↥K, ℂ) // ∀ (m : P.subgroupOf K) (k : ↥K), f ((m : ↥K) * k) = f k} ↦
       (⟨ContinuousMap.toLp 2 (haarProb ↥K) ℂ f.val,
         P.toLp_mem_normalizedInductionSpace K f.val f.property⟩ :
@@ -119,7 +120,7 @@ section InvariantFunctions
 
 variable (P K : Subgroup G)
 
-omit [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] in
+omit [IsTopologicalGroup G] [MeasurableSpace G] in
 /-- The space `C(K)^{P ∩ K}` of continuous left `(P ∩ K)`-invariant functions on `K`, as the
 continuous coinduction of the trivial representation of `P ∩ K`. -/
 private abbrev invContinuousSubmodule : Submodule ℂ C(↥K, ℂ) :=
@@ -127,12 +128,12 @@ private abbrev invContinuousSubmodule : Submodule ℂ C(↥K, ℂ) :=
     (TauCeti.ContinuousMonoidHom.subgroupSubtype (P.subgroupOf K))
 
 variable {P K} in
-omit [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] in
+omit [IsTopologicalGroup G] [MeasurableSpace G] in
 private theorem invContinuousSubmodule_apply_mul (f : invContinuousSubmodule P K)
     (m : P.subgroupOf K) (k : ↥K) : f.val ((m : ↥K) * k) = f.val k :=
   (ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff _ _).mp f.property m k
 
-variable [CompactSpace ↥K]
+variable [CompactSpace ↥K] [BorelSpace ↥K]
 
 private theorem inner_invariantsToLp (f₁ f₂ : invContinuousSubmodule P K) :
     ⟪invariantsToLp ℂ (P.subgroupOf K) f₁,
@@ -147,7 +148,7 @@ end InvariantFunctions
 
 section Action
 
-omit [MeasurableSpace G] [BorelSpace G]
+omit [MeasurableSpace G]
 
 variable (P K : Subgroup G) [LocallyCompactSpace ↥P] (χ : ↥P →ₜ* Circle)
 
@@ -253,7 +254,7 @@ private theorem act_mul (g₁ g₂ : G) (f : invContinuousSubmodule P K) :
 
 end Action
 
-private theorem norm_invariantsToLp_act [LocallyCompactSpace G] [T2Space G]
+private theorem norm_invariantsToLp_act [BorelSpace G] [LocallyCompactSpace G] [T2Space G]
     [SecondCountableTopology G] (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
     (χ : ↥P →ₜ* Circle)
     (hχ : ∀ p : ↥P, (p : G) ∈ K → χ p = 1) (hG : (modularCharacter : G →* ℝ≥0) = 1)
@@ -280,7 +281,7 @@ private theorem norm_invariantsToLp_act [LocallyCompactSpace G] [T2Space G]
 
 section SphericalVector
 
-variable (P K : Subgroup G) [CompactSpace ↥K]
+variable (P K : Subgroup G) [CompactSpace ↥K] [BorelSpace ↥K]
 
 /-- The constant function `1` on `K`, as an invariant function. -/
 private def invOne : invContinuousSubmodule P K := ⟨1,
@@ -312,7 +313,7 @@ end SphericalVector
 
 section Representation
 
-variable [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
+variable [BorelSpace G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
   (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
 
 /-- The extension by continuity of the action of `g` on `C(K)^{P ∩ K}` to `L²(K)^{P ∩ K}`. -/

@@ -44,6 +44,10 @@ character of `P` is in `TauCeti.RepresentationTheory.Automorphic.HarishChandraXi
 
 ## Main results
 
+For every compact `K`:
+
+* `Subgroup.continuousOn_harishChandraRho`: `ρ` is continuous on `P K`.
+
 For `G = P K`:
 
 * `Subgroup.continuous_harishChandraRho`, `Subgroup.continuous_harishChandraXi`,
@@ -197,23 +201,28 @@ theorem harishChandraRho_mul_eq_mul {x : G} {p : ↥P} {k : ↥K} (hx : (p : G) 
     P.harishChandraRho K (x * y) = P.harishChandraRho K x * P.harishChandraRho K ((k : G) * y) := by
   rw [← hx, mul_assoc, P.harishChandraRho_mul_left K p, P.harishChandraRho_mul K p k.property]
 
-/-- If `G = P K`, then `ρ` is continuous. -/
-@[fun_prop]
-theorem continuous_harishChandraRho (hPK : (P : Set G) * (K : Set G) = univ) :
-    Continuous (P.harishChandraRho K) := by
-  choose p k hpk using exists_mul_eq_of_mul_eq_univ hPK
-  have hρ (g : G) : P.harishChandraRho K g = (modularCharacter (p g) : ℝ) := by
+/-- `ρ` is continuous on `P K`. -/
+theorem continuousOn_harishChandraRho :
+    ContinuousOn (P.harishChandraRho K) ((P : Set G) * (K : Set G)) := by
+  have hex (g : ↥((P : Set G) * (K : Set G))) : ∃ (p : ↥P) (k : ↥K), (p : G) * k = g := by
+    obtain ⟨p, hp, k, hk, h⟩ := Set.mem_mul.mp g.property
+    exact ⟨⟨p, hp⟩, ⟨k, hk⟩, h⟩
+  choose p k hpk using hex
+  have hρ (g : ↥((P : Set G) * (K : Set G))) :
+      P.harishChandraRho K g = (modularCharacter (p g) : ℝ) := by
     conv_lhs => rw [← hpk g, P.harishChandraRho_mul K (p g) (k g).property]
-  refine continuous_iff_ultrafilter.mpr fun g u hu ↦ ?_
+  refine continuousOn_iff_continuous_domRestrict.mpr <|
+    continuous_iff_ultrafilter.mpr fun g u hu ↦ ?_
   -- Along an ultrafilter converging to `g`, the component in `K` converges, to `l` say, so the
   -- component in `P` converges in `G` to `g * l⁻¹` and hence in `P`, to `q` say.
   obtain ⟨l, hl⟩ : ∃ l, Tendsto k u (𝓝 l) := ⟨_, (u.map k).le_nhds_lim⟩
-  have hp : Tendsto (fun x ↦ (p x : G)) u (𝓝 (g * (l : G)⁻¹)) :=
-    (Tendsto.mul hu ((continuous_subtypeVal.tendsto l).comp hl).inv).congr fun x ↦
+  have hp : Tendsto (fun x ↦ (p x : G)) u (𝓝 ((g : G) * (l : G)⁻¹)) :=
+    (Tendsto.mul ((continuous_subtypeVal.tendsto g).comp hu)
+      ((continuous_subtypeVal.tendsto l).comp hl).inv).congr fun x ↦
       (eq_mul_inv_of_mul_eq (hpk x)).symm
   obtain ⟨q, hq⟩ := P.exists_tendsto_of_tendsto_coe hp
   -- The limits `q` and `g * l⁻¹` are inseparable, so `q⁻¹ * p g` lies in the closure of `K`.
-  have hins : Inseparable (q : G) (g * (l : G)⁻¹) :=
+  have hins : Inseparable (q : G) ((g : G) * (l : G)⁻¹) :=
     tendsto_nhds_unique_inseparable ((continuous_subtypeVal.tendsto q).comp hq) hp
   have hmem : (q : G)⁻¹ * p g ∈ K.topologicalClosure := by
     have h := (hins.inv.mul (.refl (p g : G))).mem_closed_iff
@@ -221,18 +230,25 @@ theorem continuous_harishChandraRho (hPK : (P : Set G) * (K : Set G) = univ) :
     refine h.mpr (K.le_topologicalClosure ?_)
     rw [eq_mul_inv_of_mul_eq (hpk g)]
     simpa [mul_assoc] using K.mul_mem l.property (K.inv_mem (k g).property)
-  rw [hρ g, modularCharacter_eq_of_inv_mul_mem_topologicalClosure
-    (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›) hmem, funext hρ]
-  exact ((NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter).tendsto q).comp hq
+  rw [Set.domRestrict_apply, hρ g, modularCharacter_eq_of_inv_mul_mem_topologicalClosure
+    (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›) hmem]
+  exact (((NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter).tendsto q).comp
+    hq).congr fun x ↦ (hρ x).symm
 
-/-- If `G = P K'`, then `ρ_K ≤ C ρ_{K'}` for a positive constant `C`. -/
+/-- If `G = P K`, then `ρ` is continuous. -/
+@[fun_prop]
+theorem continuous_harishChandraRho (hPK : (P : Set G) * (K : Set G) = univ) :
+    Continuous (P.harishChandraRho K) :=
+  continuousOn_univ.mp (hPK ▸ P.continuousOn_harishChandraRho K)
+
+/-- If `K ⊆ P K'`, then `ρ_K ≤ C ρ_{K'}` for a positive constant `C`. -/
 theorem exists_harishChandraRho_le_mul (K' : Subgroup G) [CompactSpace ↥K']
-    (hPK' : (P : Set G) * (K' : Set G) = univ) :
+    (hK' : (K : Set G) ⊆ (P : Set G) * (K' : Set G)) :
     ∃ C : ℝ, 0 < C ∧ ∀ g : G, P.harishChandraRho K g ≤ C * P.harishChandraRho K' g := by
   have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.mpr inferInstance
-  obtain ⟨k₀, -, hmin⟩ := hK.exists_isMinOn ⟨1, K.one_mem⟩
-    (P.continuous_harishChandraRho K' hPK').continuousOn
-  have hm := P.harishChandraRho_pos K' (hPK' ▸ mem_univ k₀)
+  obtain ⟨k₀, hk₀, hmin⟩ := hK.exists_isMinOn ⟨1, K.one_mem⟩
+    ((P.continuousOn_harishChandraRho K').mono hK')
+  have hm := P.harishChandraRho_pos K' (hK' hk₀)
   refine ⟨(P.harishChandraRho K' k₀)⁻¹, inv_pos.mpr hm, fun g ↦ ?_⟩
   by_cases hg : g ∈ (P : Set G) * (K : Set G)
   · obtain ⟨p, hp, k, hk, rfl⟩ := Set.mem_mul.mp hg
@@ -250,14 +266,15 @@ end Rho
 section Xi
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [MeasurableSpace G] [BorelSpace G]
+  [MeasurableSpace G]
 
 /-- **Harish-Chandra's function** `Ξ(g) = ∫_K ρ(k g)^{1/2} dk`, where `ρ(p k) = δ_P(p)` is
 `Subgroup.harishChandraRho` and `dk` is the Haar probability measure on `K`. -/
-def harishChandraXi (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K] (g : G) : ℝ :=
+def harishChandraXi (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+    [BorelSpace ↥K] (g : G) : ℝ :=
   ∫ k : ↥K, √(P.harishChandraRho K ((k : G) * g)) ∂TauCeti.haarProb ↥K
 
-variable (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+variable (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K] [BorelSpace ↥K]
 
 /-- The definition of `Ξ` as an integral over `K`. -/
 theorem harishChandraXi_def (g : G) :
@@ -299,7 +316,7 @@ theorem biInvariant_harishChandraXi : K.BiInvariant (P.harishChandraXi K) :=
   biInvariant_iff.mpr fun a b g ↦ by
     rw [P.harishChandraXi_mul_right K _ b.property, P.harishChandraXi_mul_left K a.property]
 
-omit [MeasurableSpace G] [BorelSpace G] in
+omit [MeasurableSpace G] [BorelSpace ↥K] in
 private theorem continuous_sqrt_harishChandraRho_mul (hPK : (P : Set G) * (K : Set G) = univ)
     (g : G) : Continuous fun k : ↥K ↦ √(P.harishChandraRho K ((k : G) * g)) := by
   fun_prop (disch := exact hPK)
@@ -485,7 +502,7 @@ private theorem exists_harishChandraXi_le_mul (K' : Subgroup G) [CompactSpace �
   obtain ⟨c, hc, hint⟩ :=
     P.exists_integral_eq_smul_integral_of_modularCharacter_smul (E := ℝ) K K' hPK hPK'
       (TauCeti.haarProb ↥K) (TauCeti.haarProb ↥K')
-  obtain ⟨C, hC, hρ⟩ := P.exists_harishChandraRho_le_mul K K' hPK'
+  obtain ⟨C, hC, hρ⟩ := P.exists_harishChandraRho_le_mul K K' (hPK' ▸ subset_univ _)
   refine ⟨c * C, mul_pos hc hC, fun g ↦ ?_⟩
   have hψ : Continuous fun x ↦ √(P.harishChandraRho K (x * g)) * √(P.harishChandraRho K x) := by
     fun_prop (disch := exact hPK)
