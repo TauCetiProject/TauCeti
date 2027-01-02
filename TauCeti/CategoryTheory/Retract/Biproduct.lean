@@ -21,7 +21,13 @@ Binary biproducts also serve to compose retracts of arrows. Let `F : C ⥤ D` be
 faithful functor out of a preadditive category `C`.
 
 * `CategoryTheory.Retract.biprodSwapIso`: given a common retract `Q : D` of `F.obj B` and
-  `F.obj B'`, the involution of `B ⊞ B'` exchanging the two copies of `Q`.
+  `F.obj B'`, the involution of `B ⊞ B'` exchanging the two copies of `Q`
+  (`CategoryTheory.Retract.i_map_inl_map_biprodSwapIso_hom`,
+  `CategoryTheory.Retract.map_biprodSwapIso_hom_map_snd_r`).
+* `CategoryTheory.Retract.exists_map_biprod_iso`: for retracts `M` of `P` and `N` of `N'`, and a
+  functor `G` that preserves zero morphisms and binary biproducts, not necessarily full or faithful,
+  with `G P ≅ N'`, an isomorphism `G M ≅ N` extends to an isomorphism `G (P ⊞ P) ≅ N' ⊞ N'`. Here
+  only the target of `G` has to be preadditive.
 * `CategoryTheory.RetractArrow.compBiprodPreimage`: if `i : P ⟶ Q` and `j : Q ⟶ R` are retracts
   of `F.map a` and `F.map b`, then `i ≫ j` is a retract of the image under `F` of
   `(a ⊞ 𝟙 B') ≫ θ ≫ (𝟙 B ⊞ b)`, where `θ` is `biprodSwapIso`.
@@ -118,6 +124,61 @@ theorem biprodSwapIso_hom_snd :
     (r₁.biprodSwapIso r₂).hom ≫ biprod.snd =
       biprod.desc (F.preimage (r₁.r ≫ r₂.i)) (𝟙 B' - F.preimage (r₂.r ≫ r₂.i)) := by
   ext <;> simp
+
+/-- `biprodSwapIso` carries the copy of `Q` in the first summand to the copy in the second. -/
+@[reassoc]
+theorem i_map_inl_map_biprodSwapIso_hom :
+    r₁.i ≫ F.map biprod.inl ≫ F.map (r₁.biprodSwapIso r₂).hom = r₂.i ≫ F.map biprod.inr := by
+  have h : F.preimage (r₁.r ≫ r₁.i) ≫ biprod.inl ≫ (r₁.biprodSwapIso r₂).hom =
+      F.preimage (r₁.r ≫ r₂.i) ≫ biprod.inr := by
+    ext <;> simp [Preadditive.comp_sub]
+  simpa only [F.map_comp, F.map_preimage, Category.assoc, retract_assoc] using
+    congrArg (r₁.i ≫ F.map ·) h
+
+/-- After `biprodSwapIso`, the projection to the copy of `Q` in the second summand is the
+projection to the copy in the first. -/
+@[reassoc]
+theorem map_biprodSwapIso_hom_map_snd_r :
+    F.map (r₁.biprodSwapIso r₂).hom ≫ F.map biprod.snd ≫ r₂.r = F.map biprod.fst ≫ r₁.r := by
+  have h : (r₁.biprodSwapIso r₂).hom ≫ biprod.snd ≫ F.preimage (r₂.r ≫ r₂.i) =
+      biprod.fst ≫ F.preimage (r₁.r ≫ r₂.i) := by
+    ext <;> simp [Preadditive.sub_comp]
+  simpa only [F.map_comp, F.map_preimage, Category.assoc, retract, Category.comp_id] using
+    congrArg (F.map · ≫ r₂.r) h
+
+/-- **Extension of an isomorphism from retracts to doubled objects.** Let `M` be a retract of `P`
+and `N` a retract of `N'`, and let `F` be a functor to a preadditive category that preserves zero
+morphisms and binary biproducts, with `F P ≅ N'`. Then an isomorphism `F M ≅ N` extends to an
+isomorphism `F (P ⊞ P) ≅ N' ⊞ N'` that is compatible with the inclusions and the projections of the
+retracts in the first summands. -/
+theorem exists_map_biprod_iso {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
+    [Preadditive D] [HasBinaryBiproducts C] [HasBinaryBiproducts D] {F : C ⥤ D}
+    [F.PreservesZeroMorphisms] [PreservesBinaryBiproducts F] {M P : C} {N N' : D}
+    (r : Retract M P) (s : Retract N N') (l : F.obj M ≅ N) (e : F.obj P ≅ N') :
+    ∃ L : F.obj (P ⊞ P) ≅ N' ⊞ N',
+      F.map (r.i ≫ biprod.inl) ≫ L.hom = l.hom ≫ s.i ≫ biprod.inl ∧
+      F.map (biprod.fst ≫ r.r) ≫ l.hom = L.hom ≫ biprod.fst ≫ s.r := by
+  let s' : Retract (F.obj M) N' := l.retract.trans s
+  -- `θ` exchanges the copies of `F.obj M` in `F.obj P` and in `N'`.
+  let θ : F.obj P ⊞ N' ≅ F.obj P ⊞ N' := biprodSwapIso (F := 𝟭 D) (r.map F) s'
+  have hi : F.map r.i ≫ biprod.inl ≫ θ.hom = l.hom ≫ s.i ≫ biprod.inr := by
+    simpa only [Functor.id_map, Functor.id_obj, Retract.map_i, Retract.trans_i, Iso.retract_i,
+      Category.assoc, s'] using (r.map F).i_map_inl_map_biprodSwapIso_hom (F := 𝟭 D) s'
+  have hr : θ.hom ≫ biprod.snd ≫ s.r = biprod.fst ≫ F.map r.r ≫ l.hom := by
+    rw [← cancel_mono l.inv]
+    simpa only [Functor.id_map, Functor.id_obj, Retract.map_r, Retract.trans_r, Iso.retract_r,
+      Category.assoc, Iso.hom_inv_id, Category.comp_id, s'] using
+        (r.map F).map_biprodSwapIso_hom_map_snd_r (F := 𝟭 D) s'
+  have hinl : F.map biprod.inl ≫ biprod.lift (F.map biprod.fst) (F.map biprod.snd) =
+      (biprod.inl : F.obj P ⟶ F.obj P ⊞ F.obj P) := by
+    rw [← F.mapBiprod_hom, ← Iso.eq_comp_inv, F.mapBiprod_inv, biprod.inl_desc]
+  have hinr : biprod.inr ≫ biprod.lift biprod.snd biprod.fst =
+      (biprod.inl : N' ⟶ N' ⊞ F.obj P) := by
+    ext <;> simp
+  refine ⟨F.mapBiprod P P ≪≫ biprod.mapIso (Iso.refl _) e ≪≫ θ ≪≫ biprod.braiding _ _ ≪≫
+    biprod.mapIso (Iso.refl _) e, ?_, ?_⟩
+  · simp [reassoc_of% hinl, reassoc_of% hi, reassoc_of% hinr]
+  · simp [hr]
 
 end Retract
 

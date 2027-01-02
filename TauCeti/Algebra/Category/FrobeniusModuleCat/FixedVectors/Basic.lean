@@ -32,6 +32,8 @@ every `A`-linear map from `M^{F = 1}` to the fixed vectors of any `N` comes from
 ## Main definitions
 
 * `TauCeti.FrobeniusModuleCat.fixedVectors c hc`: the functor `M ↦ M^{F = 1}` to `A`-modules.
+* `TauCeti.FrobeniusModuleCat.tensorUnitHomEquiv`: morphisms from the unit to `M` are the vectors
+  of `M` fixed by the Frobenius.
 * `TauCeti.FrobeniusModuleCat.fixedVectorsι`: the inclusion `M^{F = 1} → M`.
 * `TauCeti.FrobeniusModuleCat.fixedVectorsLift`: the universal property of `M^{F = 1}`.
 * `TauCeti.FrobeniusModuleCat.fixedVectorsComparison`: the map `S ⊗_A M^{F = 1} → M`.
@@ -58,7 +60,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Function Module
+open CategoryTheory Function Module MonoidalCategory
 open scoped ChangeOfRings
 
 universe v u
@@ -90,6 +92,43 @@ private theorem coe_fixedVectors_map {M N : FrobeniusModuleCat σ} (f : M ⟶ N)
   rfl
 
 variable (M : FrobeniusModuleCat σ)
+
+/-- The morphism `s ↦ s • m` from the unit to `M` given by a fixed vector `m`. -/
+private def homOfFixedPoint (m : fixedPoints M.frobenius) : 𝟙_ (FrobeniusModuleCat σ) ⟶ M :=
+  homMkOfFrobenius (M := 𝟙_ (FrobeniusModuleCat σ))
+    (ModuleCat.ofHom (LinearMap.toSpanSingleton S M.carrier m.val)) fun r ↦ by
+      have key (s : S) : σ s • m.val = M.frobenius (s • m.val) := by
+        rw [map_smulₛₗ, m.property]
+      -- The carrier of the unit is `S`, on which the Frobenius is `σ`.
+      exact (congrArg (fun s : S ↦ s • m.val) (tensorUnit_frobenius_apply (σ := σ) r)).trans
+        (key r)
+
+private theorem homOfFixedPoint_hom_f_apply (m : fixedPoints M.frobenius) (s : S) :
+    (homOfFixedPoint M m).hom.f s = s • (m : M.carrier) :=
+  -- The carrier of the unit is `S` by definition, so that `s : S` can be evaluated.
+  (congrArg (fun k : (𝟙_ (FrobeniusModuleCat σ)).carrier ⟶ M.carrier ↦ k s)
+    (homMkOfFrobenius_hom_f _ _)).trans (LinearMap.toSpanSingleton_apply S M.carrier m.val s)
+
+/-- **Morphisms out of the unit are fixed vectors**: a morphism `g : 𝟙_ ⟶ M` of linearized
+Frobenius modules corresponds to the vector `g 1`, which is fixed by the Frobenius of `M`. -/
+def tensorUnitHomEquiv : (𝟙_ (FrobeniusModuleCat σ) ⟶ M) ≃ fixedPoints M.frobenius where
+  toFun g := ⟨g.hom.f (1 : S), (map_frobenius g (1 : S)).symm.trans <| congrArg g.hom.f <|
+    (tensorUnit_frobenius_apply (1 : S)).trans (map_one σ)⟩
+  invFun := homOfFixedPoint M
+  left_inv _ := hom_ext <| ModuleCat.hom_ext <| LinearMap.ext_ring <|
+    (homOfFixedPoint_hom_f_apply M _ 1).trans (one_smul S _)
+  right_inv m := Subtype.ext <| (homOfFixedPoint_hom_f_apply M m 1).trans (one_smul S _)
+
+/-- The fixed vector of a morphism `g` out of the unit is `g 1`. -/
+@[simp]
+theorem coe_tensorUnitHomEquiv (g : 𝟙_ (FrobeniusModuleCat σ) ⟶ M) :
+    (tensorUnitHomEquiv M g : M.carrier) = g.hom.f (1 : S) := (rfl)
+
+/-- The morphism out of the unit given by a fixed vector `m` is `s ↦ s • m`. -/
+@[simp]
+theorem tensorUnitHomEquiv_symm_apply_hom_f (m : fixedPoints M.frobenius) (s : S) :
+    ((tensorUnitHomEquiv M).symm m).hom.f s = s • (m : M.carrier) :=
+  homOfFixedPoint_hom_f_apply M m s
 
 /-- The inclusion `M^{F = 1} → M` of the Frobenius-fixed vectors, semilinear along `c`. -/
 def fixedVectorsι : (fixedVectors c hc).obj M →ₛₗ[c] M.carrier where

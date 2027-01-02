@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.Algebra.Ring.Hom
+import TauCeti.CategoryTheory.Equivalence.FullSubcategory
 
 /-!
 # Reversal of difference modules
@@ -32,14 +34,20 @@ system matrix `A` to `σ⁻¹(A)⁻¹`: if `Φ` acts on coordinates by `v ↦ A�
 * `TauCeti.FrobeniusModuleCat.reverse σ`: reversal, a functor from difference modules over
   `(R, σ)` to difference modules over `(R, σ⁻¹)`, with `Functor.Monoidal` and
   `Functor.Braided` instances.
-* `TauCeti.FrobeniusModuleCat.reverseEquivalence σ`: reversal as an equivalence, with inverse
-  the reversal for `σ⁻¹`.
+* `TauCeti.FrobeniusModuleCat.reverseEquivalence σ`: reversal as a monoidal equivalence, with
+  inverse the reversal for `σ⁻¹`.
+* `TauCeti.FrobeniusModuleCat.reverseFiniteProjective σ` and
+  `TauCeti.FrobeniusModuleCat.reverseFiniteProjectiveInverse σ`: the reversals for `σ` and `σ⁻¹`
+  restricted to finite projective modules. They are braided monoidal, and mutually inverse through
+  a monoidal equivalence (`TauCeti.FrobeniusModuleCat.reverseFiniteProjectiveEquivalence σ`).
 * `TauCeti.FrobeniusModuleCat.reverseReverseIso`: reversing twice gives back the original module.
 * `TauCeti.FrobeniusModuleCat.extendScalarsCompReverseIso`: reversal commutes with base change.
 
 ## Main results
 
 * `TauCeti.FrobeniusModuleCat.reverse_frobenius_apply`: the operator of the reversal is `Φ⁻¹`.
+* `TauCeti.FrobeniusModuleCat.isFiniteProjective_reverse_obj_iff`: reversal preserves and reflects
+  finite projective modules.
 * `TauCeti.FrobeniusModuleCat.systemMatrix_reverse`: the system matrix of the reversal is
   `σ⁻¹(A)⁻¹`.
 
@@ -350,7 +358,203 @@ instance : (reverse σ).Braided where
     -- `Category.id_comp` and `Category.comp_id`.
     exact (Category.id_comp _).trans (Category.comp_id _).symm
 
+/-- The inverse of `reverseEquivalence σ`, which is the reversal for `σ⁻¹`, is braided monoidal. -/
+instance : (reverseEquivalence σ).inverse.Braided :=
+  inferInstanceAs (reverse σ.symm).Braided
+
+/-- The functor of `reverseEquivalence σ`, which is the reversal for `σ`, is braided monoidal. -/
+instance : (reverseEquivalence σ).functor.Braided :=
+  inferInstanceAs (reverse σ).Braided
+
+/-- Reversal is a monoidal equivalence: its unit and counit are compatible with the tensor
+comparisons of the reversals for `σ` and `σ⁻¹`. -/
+instance : (reverseEquivalence σ).IsMonoidal where
+  -- All maps in both conditions are identities on underlying modules. The functors, the unit and
+  -- the counit of `reverseEquivalence σ` are the reversals and the round-trip isomorphisms by
+  -- definition, and carriers of reversed modules agree with the original ones only after
+  -- unfolding. So the formulas are chained with `Eq.trans`, since `simp` cannot apply them.
+  leftAdjoint_ε := hom_ext <| (reverse_ε_hom_f (σ := σ.symm)).trans <| .symm <|
+    (congrArg₂ (· ≫ ·) (reverseReverseIso_inv_hom_f (𝟙_ (FrobeniusModuleCat (σ : R →+* R))))
+      (reverse_η_hom_f (σ := σ))).trans (Category.comp_id _)
+  leftAdjoint_μ M N := by
+    have hc : ((reverseEquivalence σ).counitIso.hom.app M ⊗ₘ
+        (reverseEquivalence σ).counitIso.hom.app N).hom.f = 𝟙 (M.carrier ⊗ N.carrier) := by
+      rw [tensorHom_hom_f]
+      exact (congrArg₂ (· ⊗ₘ ·) (reverseReverseIso_hom_hom_f (σ := σ.symm) M)
+        (reverseReverseIso_hom_hom_f (σ := σ.symm) N)).trans (id_tensorHom_id _ _)
+    refine hom_ext <| (reverse_μ_hom_f (σ := σ.symm) M N).trans <| .symm <|
+      (congrArg₂ (· ≫ ·) (reverseReverseIso_inv_hom_f
+        ((reverse σ.symm).obj M ⊗ (reverse σ.symm).obj N : FrobeniusModuleCat (σ : R →+* R)))
+        (congrArg₂ (· ≫ ·) (reverse_δ_hom_f (σ := σ) _ _) hc)).trans ?_
+    exact (Category.id_comp _).trans (Category.id_comp _)
+
 end Monoidal
+
+section FiniteProjective
+
+/-- The reversal of a difference module is finite projective exactly when the module is, since
+reversal does not change the underlying module. -/
+theorem isFiniteProjective_reverse_obj_iff (M : FrobeniusModuleCat (σ : R →+* R)) :
+    isFiniteProjective (σ.symm : R →+* R) ((reverse σ).obj M) ↔
+      isFiniteProjective (σ : R →+* R) M := by
+  rw [isFiniteProjective_iff, isFiniteProjective_iff, reverse_obj_carrier]
+
+variable (σ) in
+/-- Reversal restricted to finite projective difference modules. It is braided monoidal. -/
+abbrev reverseFiniteProjective :
+    (isFiniteProjective (σ : R →+* R)).FullSubcategory ⥤
+      (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory :=
+  (isFiniteProjective (σ.symm : R →+* R)).lift ((isFiniteProjective (σ : R →+* R)).ι ⋙ reverse σ)
+    fun M ↦ (isFiniteProjective_reverse_obj_iff M.obj).mpr M.property
+
+variable (σ) in
+/-- The reversal for `σ⁻¹`, restricted to finite projective difference modules, as a functor to the
+modules over `(R, σ)`. It is braided monoidal. -/
+abbrev reverseFiniteProjectiveInverse :
+    (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory ⥤
+      (isFiniteProjective (σ : R →+* R)).FullSubcategory :=
+  (isFiniteProjective (σ : R →+* R)).lift
+    ((isFiniteProjective (σ.symm : R →+* R)).ι ⋙ (reverseEquivalence σ).inverse)
+    fun M ↦ (isFiniteProjective_reverse_obj_iff (σ := σ.symm) M.obj).mpr M.property
+
+/-- The operator of the restricted reversal for `σ⁻¹` of `M` is the inverse of the operator of
+`M`. For `reverseFiniteProjective σ`, `simp` gets this from `reverse_frobenius_apply`. -/
+@[simp]
+theorem reverseFiniteProjectiveInverse_obj_frobenius_apply
+    (M : (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory) (m : M.obj.carrier) :
+    ((reverseFiniteProjectiveInverse σ).obj M).obj.frobenius m = M.obj.frobeniusEquiv.symm m :=
+  -- The operator on the left is semilinear over `σ`, which is `σ⁻¹⁻¹` by definition.
+  reverse_frobenius_apply (σ := σ.symm) M.obj m
+
+/-- Reversal of finite projective difference modules is braided monoidal. -/
+instance : (reverseFiniteProjective σ).Braided :=
+  ObjectProperty.braidedLift (isFiniteProjective (σ.symm : R →+* R))
+    ((isFiniteProjective (σ : R →+* R)).ι ⋙ reverse σ) _
+
+/-- The reversal for `σ⁻¹` of finite projective difference modules is braided monoidal. -/
+instance : (reverseFiniteProjectiveInverse σ).Braided :=
+  ObjectProperty.braidedLift (isFiniteProjective (σ : R →+* R))
+    ((isFiniteProjective (σ.symm : R →+* R)).ι ⋙ (reverseEquivalence σ).inverse) _
+
+variable (σ) in
+/-- Reversal is an equivalence between the finite projective difference modules over `(R, σ)` and
+over `(R, σ⁻¹)`. -/
+@[expose] def reverseFiniteProjectiveEquivalence :
+    (isFiniteProjective (σ : R →+* R)).FullSubcategory ≌
+      (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory :=
+  -- As for `reverseEquivalence`, the definition is exposed only so that the formulas for the unit
+  -- and the counit below can be stated: their types contain the functor and the inverse.
+  (reverseEquivalence σ).congrFullSubcategory (P := isFiniteProjective (σ : R →+* R))
+    (Q := isFiniteProjective (σ.symm : R →+* R)) <| by
+      ext M
+      exact isFiniteProjective_reverse_obj_iff M
+
+/-- The functor of `reverseFiniteProjectiveEquivalence σ` is restricted reversal. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_functor :
+    (reverseFiniteProjectiveEquivalence σ).functor = reverseFiniteProjective σ := (rfl)
+
+/-- The inverse of `reverseFiniteProjectiveEquivalence σ` is restricted reversal for `σ⁻¹`. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_inverse :
+    (reverseFiniteProjectiveEquivalence σ).inverse = reverseFiniteProjectiveInverse σ := (rfl)
+
+/-- The unit of `reverseFiniteProjectiveEquivalence σ` is the inverse round-trip isomorphism. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_unitIso_hom_app_hom
+    (M : (isFiniteProjective (σ : R →+* R)).FullSubcategory) :
+    ((reverseFiniteProjectiveEquivalence σ).unitIso.hom.app M).hom =
+      (reverseReverseIso M.obj).inv :=
+  ((reverseEquivalence σ).congrFullSubcategory_unitIso_hom_app_hom _ M).trans
+    (reverseEquivalence_unitIso_hom_app M.obj)
+
+/-- The inverse unit of `reverseFiniteProjectiveEquivalence σ` is the round-trip isomorphism. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_unitIso_inv_app_hom
+    (M : (isFiniteProjective (σ : R →+* R)).FullSubcategory) :
+    ((reverseFiniteProjectiveEquivalence σ).unitIso.inv.app M).hom =
+      (reverseReverseIso M.obj).hom :=
+  ((reverseEquivalence σ).congrFullSubcategory_unitIso_inv_app_hom _ M).trans
+    (reverseEquivalence_unitIso_inv_app M.obj)
+
+/-- The counit of `reverseFiniteProjectiveEquivalence σ` is the round-trip isomorphism for
+`σ⁻¹`. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_counitIso_hom_app_hom
+    (M : (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory) :
+    ((reverseFiniteProjectiveEquivalence σ).counitIso.hom.app M).hom =
+      (reverseReverseIso (σ := σ.symm) M.obj).hom :=
+  ((reverseEquivalence σ).congrFullSubcategory_counitIso_hom_app_hom _ M).trans
+    (reverseEquivalence_counitIso_hom_app M.obj)
+
+/-- The inverse counit of `reverseFiniteProjectiveEquivalence σ` is the inverse round-trip
+isomorphism for `σ⁻¹`. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_counitIso_inv_app_hom
+    (M : (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory) :
+    ((reverseFiniteProjectiveEquivalence σ).counitIso.inv.app M).hom =
+      (reverseReverseIso (σ := σ.symm) M.obj).inv :=
+  ((reverseEquivalence σ).congrFullSubcategory_counitIso_inv_app_hom _ M).trans
+    (reverseEquivalence_counitIso_inv_app M.obj)
+
+/-- The functor of `reverseFiniteProjectiveEquivalence σ` is braided monoidal. -/
+instance : (reverseFiniteProjectiveEquivalence σ).functor.Braided :=
+  -- The functor is this one by `reverseFiniteProjectiveEquivalence_functor`.
+  inferInstanceAs (reverseFiniteProjective σ).Braided
+
+/-- The inverse of `reverseFiniteProjectiveEquivalence σ` is braided monoidal. -/
+instance : (reverseFiniteProjectiveEquivalence σ).inverse.Braided :=
+  -- The inverse is this functor by `reverseFiniteProjectiveEquivalence_inverse`.
+  inferInstanceAs (reverseFiniteProjectiveInverse σ).Braided
+
+/-- Reversal of finite projective difference modules is a monoidal equivalence. -/
+instance : (reverseFiniteProjectiveEquivalence σ).IsMonoidal :=
+  (reverseEquivalence σ).isMonoidal_congrFullSubcategory _
+
+instance : (reverseFiniteProjective σ).IsEquivalence :=
+  reverseFiniteProjectiveEquivalence_functor (σ := σ) ▸ inferInstance
+
+instance : (reverseFiniteProjectiveInverse σ).IsEquivalence :=
+  reverseFiniteProjectiveEquivalence_inverse (σ := σ) ▸ inferInstance
+
+/-- Restricted reversal does not change the underlying modules and module maps. -/
+def reverseFiniteProjectiveCompForgetIso :
+    reverseFiniteProjective σ ⋙ (isFiniteProjective _).ι ⋙ forget (σ.symm : R →+* R) ≅
+      (isFiniteProjective _).ι ⋙ forget (σ : R →+* R) :=
+  Functor.isoWhiskerLeft (isFiniteProjective (σ : R →+* R)).ι reverseCompForgetIso
+
+/-- The components of `reverseFiniteProjectiveCompForgetIso` are identities. -/
+@[simp]
+theorem reverseFiniteProjectiveCompForgetIso_hom_app
+    (M : (isFiniteProjective (σ : R →+* R)).FullSubcategory) :
+    (reverseFiniteProjectiveCompForgetIso (σ := σ)).hom.app M = 𝟙 M.obj.carrier := (rfl)
+
+/-- The inverse components of `reverseFiniteProjectiveCompForgetIso` are identities. -/
+@[simp]
+theorem reverseFiniteProjectiveCompForgetIso_inv_app
+    (M : (isFiniteProjective (σ : R →+* R)).FullSubcategory) :
+    (reverseFiniteProjectiveCompForgetIso (σ := σ)).inv.app M = 𝟙 M.obj.carrier := (rfl)
+
+/-- Restricted reversal for `σ⁻¹` does not change the underlying modules and module maps. -/
+def reverseFiniteProjectiveInverseCompForgetIso :
+    reverseFiniteProjectiveInverse σ ⋙ (isFiniteProjective _).ι ⋙ forget (σ : R →+* R) ≅
+      (isFiniteProjective _).ι ⋙ forget (σ.symm : R →+* R) :=
+  Functor.isoWhiskerLeft (isFiniteProjective (σ.symm : R →+* R)).ι
+    (reverseCompForgetIso (σ := σ.symm))
+
+/-- The components of `reverseFiniteProjectiveInverseCompForgetIso` are identities. -/
+@[simp]
+theorem reverseFiniteProjectiveInverseCompForgetIso_hom_app
+    (M : (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory) :
+    (reverseFiniteProjectiveInverseCompForgetIso (σ := σ)).hom.app M = 𝟙 M.obj.carrier := (rfl)
+
+/-- The inverse components of `reverseFiniteProjectiveInverseCompForgetIso` are identities. -/
+@[simp]
+theorem reverseFiniteProjectiveInverseCompForgetIso_inv_app
+    (M : (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory) :
+    (reverseFiniteProjectiveInverseCompForgetIso (σ := σ)).inv.app M = 𝟙 M.obj.carrier := (rfl)
+
+end FiniteProjective
 
 section ExtendScalars
 
