@@ -224,6 +224,10 @@ theorem IsPowTwo.lt {k p : N} (hp : IsPowTwo k p) : lt k p := by
   apply lt_of_le_of_lt hB hI ((add_one_le_iff hB hI).mpr hix)
   simpa only [add_zero hB] using add_lt_add_right hB hI hx x
 
+/-- Every internal power of two is positive (over `basicAxioms` and `Σ⁰₀` induction). -/
+theorem IsPowTwo.pos {k p : N} (hp : IsPowTwo k p) : L2.lt zero p :=
+  lt_of_le_of_lt hB hI (zero_le hB hI k) (hp.lt hB hI)
+
 end Comparison
 
 section Total
@@ -279,10 +283,9 @@ theorem powTwo_add (m k : N) :
 theorem lt_powTwo (k : N) : lt k (powTwo hM k) :=
   (isPowTwo_powTwo hM k).lt (models_RCA0_iff.mp hM).1 (models_sigma0kInd_zero_of_models_RCA0 hM)
 
-theorem powTwo_pos (k : N) : lt zero (powTwo hM k) := by
-  have hB := (models_RCA0_iff.mp hM).1
-  have hI := models_sigma0kInd_zero_of_models_RCA0 hM
-  exact lt_of_le_of_lt hB hI (zero_le hB hI k) (lt_powTwo hM k)
+theorem powTwo_pos (k : N) : lt zero (powTwo hM k) :=
+  (isPowTwo_powTwo hM k).pos (models_RCA0_iff.mp hM).1
+    (models_sigma0kInd_zero_of_models_RCA0 hM)
 
 /-- Powers of two are strictly increasing for the internal order. -/
 theorem powTwo_strictMono :
