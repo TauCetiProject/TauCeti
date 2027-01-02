@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Algebra.BigOperators.Intervals
@@ -153,13 +154,14 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
   inhomogeneous blocks of `u` are `Lᵖ` functions, its blocks `Pⱼ u`, `j ≤ 0`, are bounded in `Lᵖ`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution`: on `L²` the block
   `Pⱼ` is the `L²` Fourier multiplier with symbol `ψⱼ`.
-* `TemperedDistribution.exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock`:
-  almost orthogonality on `L²`, an `L²` function `Pⱼ v` has no block `Pₖ` with `|k - j| ≥ L`, and
-  it is the sum of its blocks `Pₖ` with `j - L ≤ k < j + L`
-  (`TemperedDistribution.exists_eq_sum_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock`).
-* `exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock`: the
-  vanishing of the far blocks in mixed norms, with the bound
+* `TemperedDistribution.exists_fourierMultiplierCLM_eq_zero_of_eq_fourierMultiplierCLM`: almost
+  orthogonality on `L²`, an `L²` function `ψ'ⱼ(D) v`, for any smooth homogeneous dyadic family `ψ'`
+  (`TauCeti.IsHomogeneousDyadicFamily`), has no block `Pₖ` with `|k - j| ≥ L`.
+* `TemperedDistribution.exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_fourierMultiplierCLM`:
+  the vanishing of the far blocks in mixed norms, with the bound
   `‖Pₖ x‖_{L^p_α L^r} ≤ K ‖x‖_{L^p_α L^r}` on every block.
+* `TemperedDistribution.exists_eq_sum_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock`:
+  an `L²` function `Pⱼ v` is the sum of its blocks `Pₖ` with `j - L ≤ k < j + L`.
 * `TemperedDistribution.tendsto_fourierMultiplierCLM_two_zpow_atTop`: `Sᵦ u → u` as `b → ∞`.
 * `TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_iff`: the homogeneous
   reconstruction holds exactly when `Sₐ u → 0` as `a → -∞`, and
@@ -1062,45 +1064,53 @@ theorem homogeneousLittlewoodPaleyBlock_toTemperedDistribution {j : ℤ}
   exact Lp.fourierMultiplierCLM_toTemperedDistribution_eq f
     (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) hmem
 
-/-- **Almost orthogonality of the blocks on `L²`.** There is `L` such that an `L²` function `f`
-that is the `j`-th block `Pⱼ v` of a tempered distribution `v` has no block `Pₖ` with
-`|k - j| ≥ L`: the `L²` Fourier multiplier with symbol `ψₖ` vanishes on `f`. -/
-theorem exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock :
+/-- **Almost orthogonality of the blocks on `L²`.** Let `ψ'` be a smooth homogeneous dyadic family,
+such as the dyadic cutoffs of `φ` or of another bump function. There is `L` such that an `L²`
+function `f` that is the `j`-th block `ψ'ⱼ(D) v` of a tempered distribution `v` has no block `Pₖ`
+with `|k - j| ≥ L`: the `L²` Fourier multiplier with symbol `ψₖ` vanishes on `f`. -/
+theorem exists_fourierMultiplierCLM_eq_zero_of_eq_fourierMultiplierCLM {ψ' : ℤ → E → ℝ}
+    (hψ' : TauCeti.IsHomogeneousDyadicFamily ψ') :
     ∃ L : ℕ, ∀ j k : ℤ, k ∉ Finset.Ioo (j - L) (j + L) → ∀ {m : Lp ℂ ∞ (volume : Measure E)},
       m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ)) →
       ∀ (f : Lp G 2 (volume : Measure E)) (v : 𝓢'(E, G)),
-        (f : 𝓢'(E, G)) = homogeneousLittlewoodPaleyBlock G φ j v →
+        (f : 𝓢'(E, G)) = fourierMultiplierCLM G (fun ξ ↦ (ψ' j ξ : ℂ)) v →
           Lp.fourierMultiplierCLM G m f = 0 := by
-  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero (F := G) φ φ
+  have hφ := φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily
+  obtain ⟨L, hL⟩ := hφ.exists_mul_eq_zero hψ'
   refine ⟨L, fun j k hk m hm f v hf ↦ Lp.toTemperedDistribution_injective ?_⟩
+  have h0 : ((fun ξ ↦ (ψ' j ξ : ℂ)) * fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ)) = fun _ ↦ 0 :=
+    funext fun ξ ↦ by
+      rw [Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hk
+      rw [Pi.mul_apply, mul_comm, ← Complex.ofReal_mul, hL k j (by omega) ξ, Complex.ofReal_zero]
   dsimp only
   rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ hm, hf,
-    Lp.toTemperedDistribution_zero]
-  rw [Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hk
-  rcases hk with hk | hk
-  · exact congr($((hL k j (by omega)).1) v)
-  · exact congr($((hL j k (by omega)).2) v)
+    Lp.toTemperedDistribution_zero, homogeneousLittlewoodPaleyBlock_apply,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply (hψ'.hasTemperateGrowth_ofReal j)
+      (hφ.hasTemperateGrowth_ofReal k), h0, fourierMultiplierCLM_const, zero_smul,
+    _root_.zero_apply]
 
-/-- **Almost orthogonality of the blocks in mixed norms.** There are `L` and `K`, depending only on
-`G` and `φ`, such that for every family `x : α → L²` whose values are almost everywhere `j`-th
-blocks `Pⱼ v` of tempered distributions, every block `Pₖ`, acting on `L²` as the Fourier multiplier
-with any symbol almost everywhere equal to `ψₖ`, satisfies, for `1 ≤ r`,
+/-- **Almost orthogonality of the blocks in mixed norms.** Let `ψ'` be a smooth homogeneous dyadic
+family, such as the dyadic cutoffs of `φ` or of another bump function. There are `L` and `K`,
+depending only on `φ` and `ψ'`, such that for every family `x : α → L²` whose values are almost
+everywhere `j`-th blocks `ψ'ⱼ(D) v` of tempered distributions, every block `Pₖ`, acting on `L²` as
+the Fourier multiplier with any symbol almost everywhere equal to `ψₖ`, satisfies, for `1 ≤ r`,
 
 `‖Pₖ x‖_{L^p_α L^r} = 0` for `|k - j| ≥ L`, and `‖Pₖ x‖_{L^p_α L^r} ≤ K ‖x‖_{L^p_α L^r}`.
 
 Over a one-point measure space this bounds the blocks of a single `L²` function. -/
-theorem exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock :
+theorem exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_fourierMultiplierCLM {ψ' : ℤ → E → ℝ}
+    (hψ' : TauCeti.IsHomogeneousDyadicFamily ψ') :
     ∃ (L : ℕ) (K : ℝ≥0), ∀ {α : Type*} {mα : MeasurableSpace α} {ρ : Measure α} {p r : ℝ≥0∞},
       1 ≤ r → ∀ {j : ℤ} {x : α → Lp G 2 (volume : Measure E)}, AEStronglyMeasurable x ρ →
-      (∀ᵐ a ∂ρ, ∃ v : 𝓢'(E, G), (x a : 𝓢'(E, G)) = homogeneousLittlewoodPaleyBlock G φ j v) →
+      (∀ᵐ a ∂ρ, ∃ v : 𝓢'(E, G),
+        (x a : 𝓢'(E, G)) = fourierMultiplierCLM G (fun ξ ↦ (ψ' j ξ : ℂ)) v) →
       ∀ {k : ℤ} {m : Lp ℂ ∞ (volume : Measure E)},
         m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ)) →
         (k ∉ Finset.Ioo (j - L) (j + L) →
           eLpNorm (fun a ↦ eLpNorm (Lp.fourierMultiplierCLM G m (x a)) r volume) p ρ = 0) ∧
         eLpNorm (fun a ↦ eLpNorm (Lp.fourierMultiplierCLM G m (x a)) r volume) p ρ ≤
           K * eLpNorm (fun a ↦ eLpNorm (x a) r volume) p ρ := by
-  obtain ⟨L, hL⟩ := exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock
-    (G := G) φ
+  obtain ⟨L, hL⟩ := exists_fourierMultiplierCLM_eq_zero_of_eq_fourierMultiplierCLM (G := G) φ hψ'
   refine ⟨L, (eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume).toNNReal,
     fun {_ _ _ _ r} hr {j x} hx hblock {k m} hm ↦ ⟨fun hk ↦ ?_, ?_⟩⟩
   · have h0 : (fun a ↦ eLpNorm (Lp.fourierMultiplierCLM G m (x a)) r volume) =ᵐ[_] 0 :=

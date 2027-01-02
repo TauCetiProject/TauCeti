@@ -84,7 +84,7 @@ the evolutions of data in the homogeneous Besov spaces (`TauCeti.Analysis.PDE.Wa
 ## The argument
 
 Almost orthogonality of the blocks on `L²`
-(`TemperedDistribution.exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock`)
+(`TemperedDistribution.exists_fourierMultiplierCLM_eq_zero_of_eq_fourierMultiplierCLM`)
 gives `L` such that `Pₖ Gⱼ(s) = Pₖ Pⱼ F(s) = 0` unless `|k - j| < L`. So the retarded Strichartz
 estimate for the `L²` forcing term `Gⱼ` has at most `2L - 1` nonzero terms, and since the blocks
 are bounded on `L^{r₁'}` uniformly in the scale
@@ -152,7 +152,9 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
           C' * (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
             eLpNorm (fun s ↦ eLpNorm (G s) r₁' volume) p₁ volume) := by
   obtain ⟨L, K, hLK⟩ :=
-    exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock (G := ℂ) φ
+    exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_fourierMultiplierCLM (G := ℂ) φ
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily
+  simp only [← homogeneousLittlewoodPaleyBlock_apply] at hLK
   set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
     (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=

@@ -62,7 +62,7 @@ For an evolution in time this is the statement that the solution is continuous w
 The partial sum `x_t = ∑_{j ∈ t} Pⱼ u` over a finite set `t` of scales is an `L²` function, and its
 block `Pₖ x_t` only involves the scales `j ∈ t` with `|k - j| < L`, since far blocks of `Pⱼ u`
 vanish
-(`TemperedDistribution.exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock`),
+(`TemperedDistribution.exists_fourierMultiplierCLM_eq_zero_of_eq_fourierMultiplierCLM`),
 and `Pₖ` has norm at most `1` on `L²`. So the weighted block norms of `x_t` are dominated by the
 discrete convolution of the weighted block norms of `u` over `t` with the kernel `2^{dσ}`,
 `|d| < L`, and Young's inequality (`DiscreteConvolution.tsum_addRingConvolution_sq_rpow_le'`) turns
@@ -191,7 +191,9 @@ private theorem exists_apply_sum_block_le (σ : ℝ) :
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
     (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   obtain ⟨L₁, hL₁⟩ :=
-    exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock (G := F) φ
+    exists_fourierMultiplierCLM_eq_zero_of_eq_fourierMultiplierCLM (G := F) φ
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily
+  simp only [← homogeneousLittlewoodPaleyBlock_apply] at hL₁
   obtain ⟨L₂, hL₂⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
   set L := max L₁ L₂
   have hL₁L : (L₁ : ℤ) ≤ L := by exact_mod_cast le_max_left L₁ L₂

@@ -144,6 +144,9 @@ distributions
   `TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`: limits and sums of
   series of such solutions in a mixed norm `L^q(0, T; L^r_x)` are weak solutions of the Cauchy
   problem;
+* `TauCeti.hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution`: in particular such a sum
+  solves the wave equation on `(0, T)` with the forcing summed over the series, in the sense of
+  distributions;
 * `TauCeti.ae_eq_of_hasSum_add_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolution`: such a
   sum of a series is the only weak solution of its Cauchy problem in `L¹(0, T; L^r_x)`, `r ≠ 1`;
 * `TauCeti.inner_waveDuhamelSolution`, `TauCeti.inner_toLp_waveDuhamelSolution`: Duhamel's formula
@@ -865,7 +868,8 @@ theorem tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution {ι : T
 countable type, be solutions with data `fᵢ, gᵢ ∈ L²` and forcings `Gᵢ` integrable on `[0, T]`, whose
 series converges to `U : ℝ → L^r` in `L^q(0, T; L^r_x)`, `1 ≤ q`, as for the dyadic Duhamel series
 with Besov data and dyadic forcing
-(`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block`) and with
+(`exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_dyadicBlock` in the namespace
+`TauCeti.IsHomogeneousDyadicFamily`) and with
 `\dot H^γ` data and square-summable forcing
 (`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block_sq`). Then for every
 Schwartz function `φ` and every `C²` function `θ` of time vanishing with its derivative at `T`, the
@@ -928,6 +932,54 @@ theorem hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution {ι 
       IntegrableOn.continuousOn_mul hθ.continuous.continuousOn ((hG i).const_inner _)
         isCompact_Icc,
     ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+
+/-- **Sums of series of solutions in mixed norm solve the forced wave equation.** Let
+`uᵢ(t) = cos (tD) fᵢ + D⁻¹ sin (tD) gᵢ + ∫₀ᵗ D⁻¹ sin ((t - s)D) Gᵢ(s) ds`, `i` in a countable type,
+be solutions with data `fᵢ, gᵢ ∈ L²` and forcings `Gᵢ` integrable on `[0, T]`, whose series
+converges to `U : ℝ → L^r` in `L^q(0, T; L^r_x)`, `1 ≤ q`. Then `∂ₜ²U - ΔU = ∑ᵢ Gᵢ` on `(0, T)` in
+the sense of distributions: for every Schwartz function `φ` and every `C²` function `θ` of time
+vanishing outside `[0, T]`, the series of tested forcings converges, with sum
+
+`∑ᵢ ∫ θ(t) ⟪φ, Gᵢ(t)⟫ dt`
+`  = ∫ θ''(t) ∫ ⟪φ(x), U(t)(x)⟫ dx dt - ∫ θ(t) ∫ ⟪Δφ(x), U(t)(x)⟫ dx dt`.
+
+Neither the series of the `fᵢ` and `gᵢ` nor that of the `Gᵢ` need converge, and `U(t)` need not lie
+in `L²`. -/
+theorem hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution {ι : Type*}
+    [Countable ι] {q r : ℝ≥0∞} [Fact (1 ≤ r)] (hq : 1 ≤ q) {T : ℝ}
+    {f g : ι → Lp F 2 (volume : Measure E)}
+    {G : ι → ℝ → Lp F 2 (volume : Measure E)} (hG : ∀ i, IntegrableOn (G i) (Set.Icc 0 T))
+    {U : ℝ → Lp F r (volume : Measure E)}
+    (hlim : Tendsto (fun s : Finset ι ↦ eLpNorm (fun t ↦
+      eLpNorm (⇑(U t) - ⇑(∑ i ∈ s, waveDuhamelSolution F (f i) (g i) (G i) t)) r volume) q
+        (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0))
+    (φ : 𝓢(E, F)) {θ : ℝ → ℂ} (hθ : ContDiff ℝ 2 θ) (hθT : tsupport θ ⊆ Set.Icc 0 T) :
+    HasSum (fun i ↦ ∫ t, θ t * ⟪φ.toLp 2 volume, G i t⟫)
+      ((∫ t, deriv (deriv θ) t * ∫ x, ⟪φ x, U t x⟫) - ∫ t, θ t * ∫ x, ⟪(Δ φ) x, U t x⟫) := by
+  obtain ⟨hθ0, hθ''0⟩ := eq_zero_and_deriv_deriv_eq_zero_of_tsupport_subset hθT
+  rcases lt_or_ge T 0 with hT | hT
+  · -- For `T < 0` the function `θ` vanishes and every term is `0`.
+    obtain rfl : θ = 0 := funext fun t ↦ hθ0 t (by simp [hT.not_ge])
+    simp
+  -- A continuous function vanishing outside `[0, T]` vanishes at `0` and at `T`.
+  have hend {h : ℝ → ℂ} (hh : Continuous h) (h0 : ∀ t ∉ Set.Icc 0 T, h t = 0) :
+      h 0 = 0 ∧ h T = 0 := by
+    have hcl : IsClosed {t | h t = 0} := isClosed_eq hh continuous_const
+    exact ⟨hcl.closure_subset_iff.2 (fun t ht ↦ h0 t fun h ↦ h.1.not_gt ht)
+        (closure_Iio (0 : ℝ) ▸ Set.self_mem_Iic),
+      hcl.closure_subset_iff.2 (fun t ht ↦ h0 t fun h ↦ h.2.not_gt ht)
+        (closure_Ioi T ▸ Set.self_mem_Ici)⟩
+  obtain ⟨h₁, h₂⟩ := hend hθ.continuous hθ0
+  obtain ⟨h₃, h₄⟩ := hend (hθ.continuous_deriv one_le_two) fun t ht ↦
+    image_eq_zero_of_notMem_tsupport fun h ↦ ht (hθT (tsupport_deriv_subset h))
+  -- So the data terms of the weak formulation of the Cauchy problem vanish.
+  have h := hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution hq hT hG hlim φ hθ
+    h₂ h₄
+  simp only [h₁, h₃, zero_mul, sub_zero, zero_add] at h
+  have hset {w : ℝ → ℂ} (hw : ∀ t ∉ Set.Icc 0 T, w t = 0) (v : ℝ → ℂ) :
+      ∫ t in Set.Icc 0 T, w t * v t = ∫ t, w t * v t :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦ by rw [hw t ht, zero_mul]
+  simpa only [hset hθ0, hset hθ''0] using h
 
 /-- The pairings `t ↦ ∫ ⟪ψ(x), U(t)(x)⟫ dx` with Schwartz functions of a limit `U` in
 `L^q(0, T; L^r_x)` of a series of solutions are almost everywhere strongly measurable on `[0, T]`:

@@ -59,7 +59,7 @@ evolutions of data in the homogeneous Sobolev spaces `\dot H^γ`
 The blocks are almost orthogonal and bounded in mixed norm uniformly in the scale: there are `L`
 and `K` such that `‖Pₖ Gⱼ‖_{L^{p₁}_t L^{r₁'}_x}` vanishes unless `|k - j| < L` and is at most
 `K ‖Gⱼ‖_{L^{p₁}_t L^{r₁'}_x}` (in the namespace `TemperedDistribution`,
-`exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock`).
+`exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_fourierMultiplierCLM`).
 So for a finite set `t` of scales the weighted blocks of `∑_{j ∈ t} Gⱼ` are dominated by the
 discrete convolution of the kernel `K 2^{dσ}`, `|d| < L`, with the weighted norms of the `Gⱼ`,
 `j ∈ t`, and Young's inequality (`DiscreteConvolution.tsum_addRingConvolution_sq_rpow_le'`) turns
@@ -182,7 +182,9 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
             eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ volume) j ^ 2) ^ (2⁻¹ : ℝ) := by
   obtain ⟨C, hC⟩ := hC
   obtain ⟨L, K₀, hLK⟩ :=
-    exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock (G := ℂ) φ
+    exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_fourierMultiplierCLM (G := ℂ) φ
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily
+  simp only [← homogeneousLittlewoodPaleyBlock_apply] at hLK
   set c : ℤ → ℝ≥0∞ := ((Finset.Ioo (-(L : ℤ)) L : Finset ℤ) : Set ℤ).indicator
     fun d ↦ (K₀ : ℝ≥0∞) * ENNReal.ofReal (((2 : ℝ) ^ d) ^ σ)
   have hc : ∑' d, c d ≠ ∞ := by
