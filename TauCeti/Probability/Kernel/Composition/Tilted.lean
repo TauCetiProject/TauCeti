@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import TauCeti.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Kernel.Tilted
 
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Composition.WithDensity
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -146,5 +148,96 @@ theorem tilted_compProd_eq_fst_compProd (μ : Measure α) (κ : Kernel α β)
     tilted_congr (hbb.mono fun p hp ↦ congrArg (fun r ↦ a p.2 + r) hp)
   rw [ht]
   exact tilted_compProd_eq_fst_compProd_of_measurable μ κ ha hb.measurable_mk
+
+/-! ### Joint potentials on product measures -/
+
+/-- The kernel of normalized exponential tilts is a subprobability kernel.
+A nonintegrable exponential gives a zero row. -/
+theorem isFiniteKernel_tilted (ν : Measure β) {g : α → β → ℝ}
+    (hg : Measurable (Function.uncurry g)) :
+    IsFiniteKernel (⟨fun a ↦ ν.tilted (g a), Measure.measurable_tilted ν hg⟩ : Kernel α β) := by
+  refine ⟨1, ENNReal.one_lt_top, fun a ↦ ?_⟩
+  simp only [Kernel.coe_mk]
+  exact prob_le_one
+
+private lemma ofReal_exp_div_eq_mul (g : α → β → ℝ) {C : ℝ} (a : α) (b : β) :
+    ENNReal.ofReal (exp (Function.uncurry g (a, b)) / C) =
+      ENNReal.ofReal C⁻¹ * ENNReal.ofReal (exp (g a b)) := by
+  rw [Function.uncurry, div_eq_mul_inv, ENNReal.ofReal_mul (exp_pos _).le, mul_comm]
+
+/-- The first marginal of an exponentially tilted product has density proportional to
+the fibre exponential integrals. If the joint weight is not integrable, the normalizing
+factor vanishes. -/
+theorem fst_tilted_prod (ρ : Measure α) (ν : Measure β) {g : α → β → ℝ}
+    (hg : Measurable (Function.uncurry g)) :
+    ((ρ.prod ν).tilted (Function.uncurry g)).fst =
+      ρ.withDensity fun a ↦
+        ENNReal.ofReal (∫ p, exp (Function.uncurry g p) ∂ρ.prod ν)⁻¹ *
+          ∫⁻ b, ENNReal.ofReal (exp (g a b)) ∂ν := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [Measure.prod_eq_zero_of_not_sfinite hν]
+  rw [Measure.tilted, Measure.fst_withDensity_prod (by fun_prop)]
+  refine withDensity_congr_ae (ae_of_all _ fun a ↦ ?_)
+  simp_rw [ofReal_exp_div_eq_mul g]
+  exact lintegral_const_mul _ (by fun_prop)
+
+/-- Core set-evaluation step for disintegrating an exponentially tilted product measure when the
+joint exponential weight is integrable and the product measure is nonzero. -/
+private lemma tilted_prod_eq_compProd_of_integrable (ρ : Measure α) (ν : Measure β)
+    [SFinite ν] [NeZero (ρ.prod ν)] {g : α → β → ℝ} (hg : Measurable (Function.uncurry g))
+    (hint : Integrable (fun p : α × β ↦ exp (g p.fst p.snd)) (ρ.prod ν)) :
+    (ρ.prod ν).tilted (Function.uncurry g) =
+      ((ρ.prod ν).tilted (Function.uncurry g)).fst ⊗ₘ
+        ⟨fun a ↦ ν.tilted (g a), Measure.measurable_tilted ν hg⟩ := by
+  have : NeZero ν := ⟨fun h ↦ NeZero.ne (ρ.prod ν) (by simp [h])⟩
+  have : IsProbabilityMeasure ((ρ.prod ν).tilted (Function.uncurry g)) :=
+    isProbabilityMeasure_tilted hint
+  have : IsFiniteKernel (⟨fun a ↦ ν.tilted (g a), Measure.measurable_tilted ν hg⟩ :
+      Kernel α β) := isFiniteKernel_tilted ν hg
+  set C : ℝ := ∫ p : α × β, exp (Function.uncurry g p) ∂ρ.prod ν with hC_def
+  set Z : α → ℝ≥0∞ := fun a ↦ ∫⁻ b, ENNReal.ofReal (exp (g a b)) ∂ν
+  have hZ_meas : Measurable Z := (hg.exp.ennreal_ofReal).lintegral_prod_right'
+  have hZ_lt : ∀ᵐ a ∂ρ, Z a < ∞ := by
+    refine ae_lt_top hZ_meas ?_
+    rw [← lintegral_prod (fun p : α × β ↦ ENNReal.ofReal (exp (g p.fst p.snd))) (by fun_prop)]
+    exact ((hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (exp_pos _).le)).1
+      hint.hasFiniteIntegral).ne
+  ext s hs
+  rw [Measure.compProd_apply hs, fst_tilted_prod ρ ν hg,
+    lintegral_withDensity_eq_lintegral_mul _
+      (by fun_prop : Measurable fun a ↦ ENNReal.ofReal C⁻¹ * Z a)
+      (Kernel.measurable_kernel_prodMk_left hs),
+    Measure.tilted, Measure.withDensity_prod_apply (by fun_prop) hs]
+  refine lintegral_congr_ae (hZ_lt.mono fun a ha ↦ ?_)
+  have hint_a : Integrable (fun b ↦ exp (g a b)) ν :=
+    ⟨(hg.comp measurable_prodMk_left).exp.aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (exp_pos _).le)).2 ha⟩
+  have hZa0 : Z a ≠ 0 := by
+    dsimp only [Z]
+    rw [← ofReal_integral_eq_lintegral_ofReal hint_a (ae_of_all _ fun _ ↦ (exp_pos _).le)]
+    exact (ENNReal.ofReal_pos.2 (integral_exp_pos hint_a)).ne'
+  simp_rw [← hC_def, ofReal_exp_div_eq_mul g]
+  rw [lintegral_const_mul _ (by fun_prop)]
+  simp only [Kernel.coe_mk, Pi.mul_apply, TauCeti.tilted_apply_eq_div hint_a, mul_assoc]
+  exact congrArg (ENNReal.ofReal C⁻¹ * ·) (ENNReal.mul_div_cancel hZa0 ha.ne).symm
+
+/-- Disintegration of an exponentially tilted product measure: for any measures `ρ` and `ν` and
+jointly measurable potential `g`, tilting `ρ.prod ν` by `g` yields its first marginal composed
+with the kernel `a ↦ ν.tilted (g a)`. -/
+theorem tilted_prod_eq_compProd (ρ : Measure α) (ν : Measure β) {g : α → β → ℝ}
+    (hg : Measurable (Function.uncurry g)) :
+    (ρ.prod ν).tilted (Function.uncurry g) =
+      ((ρ.prod ν).tilted (Function.uncurry g)).fst ⊗ₘ
+        ⟨fun a ↦ ν.tilted (g a), Measure.measurable_tilted ν hg⟩ := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [Measure.prod_eq_zero_of_not_sfinite hν]
+  rcases eq_zero_or_neZero (ρ.prod ν) with h0 | _
+  · simp [h0]
+  by_cases hint : Integrable (fun p : α × β ↦ exp (g p.fst p.snd)) (ρ.prod ν)
+  · exact tilted_prod_eq_compProd_of_integrable ρ ν hg hint
+  · have hzero : (ρ.prod ν).tilted (Function.uncurry g) = 0 := tilted_of_not_integrable hint
+    simp [hzero]
 
 end MeasureTheory.Measure
