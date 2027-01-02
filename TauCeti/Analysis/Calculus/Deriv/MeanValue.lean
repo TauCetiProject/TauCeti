@@ -535,4 +535,12 @@ theorem eqOn_add_smul_of_deriv_deriv_eq_zero (hφ : ContDiffOn ℝ 2 φ (Ioo a b
 
 end SecondDerivZero
 
+/-- `f` is strictly decreasing where `f' = c g` with `c < 0` and `g > 0`. -/
+theorem strictAntiOn_of_hasDerivAt_neg_mul {f g : ℝ → ℝ} {c : ℝ}
+    (hf : ∀ x, HasDerivAt f (c * g x) x) (hc : c < 0) {s : Set ℝ}
+    (hs : Convex ℝ s) (hg : ∀ x ∈ interior s, 0 < g x) : StrictAntiOn f s :=
+  strictAntiOn_of_deriv_neg hs (fun x _ ↦ (hf x).continuousAt.continuousWithinAt) fun x hx ↦ by
+    rw [(hf x).deriv]
+    exact mul_neg_of_neg_of_pos hc (hg x hx)
+
 end TauCeti

@@ -123,6 +123,8 @@ with no condition on the lower parameters.
   all the parameters and the argument conjugates the coefficients and the function; the case
   `Complex.regularizedHGFun_zero_singleton_conj` is `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`,
   and `Complex.regularizedHGFun_zero_ofReal_singleton_conj` covers real `b`.
+* `Complex.inv_Gamma_le_regularizedHGFun_singleton_ofReal_re` gives the lower bound `1 / Γ(b)`
+  for the regularized Kummer function when `a ≥ 0`, `b ≥ -1` and `x ≥ 0`.
 * `Complex.inv_Gamma_le_regularizedHGFun_zero_singleton_ofReal_re`,
   `Complex.regularizedHGFun_zero_singleton_ofReal_re_pos` — for `y ≥ 0`, `₀F₁(; b; y) ≥ 1 / Γ(b)`
   when `b > -1`, and `₀F₁(; b; y) > 0` when `b > 0`.
@@ -779,16 +781,41 @@ theorem regularizedHGFun_zero_ofReal_singleton_conj (z : ℂ) (b : ℝ) :
     regularizedHGFun 0 {(b : ℂ)} (conj z) = conj (regularizedHGFun 0 {(b : ℂ)} z) := by
   simpa using regularizedHGFun_zero_singleton_conj b z
 
-/-- For `b > -1` and `y ≥ 0` every term of the real series of `₀F₁(; b; y)` after the first is
-nonnegative, so `₀F₁(; b; y)` is at least its first term `1 / Γ(b)`. -/
-theorem inv_Gamma_le_regularizedHGFun_zero_singleton_ofReal_re {b y : ℝ} (hb : -1 < b)
-    (hy : 0 ≤ y) : (Real.Gamma b)⁻¹ ≤ (regularizedHGFun 0 {(b : ℂ)} y).re := by
-  have h := le_hasSum (hasSum_regularizedHGFun_zero_singleton_ofReal_re b y) 0 fun n hn => by
-    have hn : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
-    have hbn : 0 < b + n := by linarith
-    have := Real.Gamma_pos_of_pos hbn
-    positivity
+/-- For nonnegative upper parameters, lower parameters at least `-1` and a nonnegative argument,
+all terms after the constant term are nonnegative in the entire case. -/
+theorem inv_prod_Gamma_le_regularizedHGFun_ofReal_re {A B : Multiset ℝ}
+    (hcard : A.card ≤ B.card) (hA : ∀ a ∈ A, 0 ≤ a) (hB : ∀ b ∈ B, -1 ≤ b)
+    {x : ℝ} (hx : 0 ≤ x) :
+    (B.map Real.Gamma).prod⁻¹ ≤ (regularizedHGFun (A.map ofReal) (B.map ofReal) x).re := by
+  have hsum := hasSum_re (hasSum_regularizedHGFun (a := A.map ofReal) (b := B.map ofReal)
+    (by simpa using hcard) x)
+  simp only [regularizedHGFunCoeff_map_ofReal, ← ofReal_pow, ← ofReal_mul, ofReal_re] at hsum
+  have h := le_hasSum hsum 0 fun n hn ↦ by
+    refine mul_nonneg (div_nonneg (Multiset.prod_nonneg ?_)
+      (mul_nonneg (by positivity) (Multiset.prod_nonneg ?_))) (pow_nonneg hx n)
+    · intro v hv
+      obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.mp hv
+      exact TauCeti.ascPochhammer_eval_nonneg (hA a ha) n
+    · intro v hv
+      obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp hv
+      have hn' : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+      exact Real.Gamma_nonneg_of_nonneg (by linarith [hB b hb])
   simpa using h
+
+/-- For `a ≥ 0`, `b ≥ -1` and `x ≥ 0` all terms of the series of `𝐌(a, b, x)` after the first are
+nonnegative, so `𝐌(a, b, x)` is at least its first term `1 / Γ(b)`. -/
+theorem inv_Gamma_le_regularizedHGFun_singleton_ofReal_re {a b : ℝ}
+    (ha : 0 ≤ a) (hb : -1 ≤ b) {x : ℝ}
+    (hx : 0 ≤ x) : (Real.Gamma b)⁻¹ ≤ (regularizedHGFun {(a : ℂ)} {(b : ℂ)} x).re := by
+  simpa using inv_prod_Gamma_le_regularizedHGFun_ofReal_re (A := {a}) (B := {b})
+    (by simp) (by simpa using ha) (by simpa using hb) hx
+
+/-- For `b ≥ -1` and `y ≥ 0` every term of the real series of `₀F₁(; b; y)` after the first is
+nonnegative, so `₀F₁(; b; y)` is at least its first term `1 / Γ(b)`. -/
+theorem inv_Gamma_le_regularizedHGFun_zero_singleton_ofReal_re {b y : ℝ} (hb : -1 ≤ b)
+    (hy : 0 ≤ y) : (Real.Gamma b)⁻¹ ≤ (regularizedHGFun 0 {(b : ℂ)} y).re := by
+  simpa using inv_prod_Gamma_le_regularizedHGFun_ofReal_re (A := 0) (B := {b})
+    (by simp) (by simp) (by simpa using hb) hy
 
 /-- For `b > 0` and `y ≥ 0`, `₀F₁(; b; y)` is positive. -/
 theorem regularizedHGFun_zero_singleton_ofReal_re_pos {b y : ℝ} (hb : 0 < b) (hy : 0 ≤ y) :

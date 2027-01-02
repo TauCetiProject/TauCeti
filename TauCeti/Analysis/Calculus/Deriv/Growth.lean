@@ -371,4 +371,20 @@ theorem exists_forall_mul_sub_le_of_tendsto_deriv {f : ℝ → ℝ} (hf : Contin
     (by rw [cocompact_eq_atBot_atTop]; exact hbot'.sup htop)
   exact ⟨_, hx₀⟩
 
+/-- If `f' = c g` with `c < 0` and `g` is eventually bounded below by a positive constant, then `f`
+is eventually below any prescribed upper bound. -/
+theorem exists_forall_ge_le_of_hasDerivAt_neg_mul {f g : ℝ → ℝ} {c : ℝ}
+    (hf : ∀ x, HasDerivAt f (c * g x) x) (hc : c < 0)
+    {δ X : ℝ} (hδ : 0 < δ) (hX : ∀ x, X ≤ x → δ ≤ g x)
+    (B : ℝ) : ∃ Y, ∀ x, Y ≤ x → f x ≤ B := by
+  have h : Tendsto (-f) atTop atTop := TauCeti.tendsto_atTop_atTop_of_hasDerivAt_le
+    (g := fun x ↦ -c * δ * x) (.of_forall fun x ↦ (hf x).neg)
+    (.of_forall fun x ↦ (hasDerivAt_id x).const_mul (-c * δ))
+    (by
+      filter_upwards [eventually_ge_atTop X] with x hx
+      linarith [mul_le_mul_of_nonpos_left (hX x hx) hc.le])
+    (tendsto_id.const_mul_atTop (mul_pos (neg_pos.2 hc) hδ))
+  obtain ⟨Y, hY⟩ := eventually_atTop.1 (h.eventually_ge_atTop (-B))
+  exact ⟨Y, fun x hx ↦ neg_le_neg_iff.mp (hY x hx)⟩
+
 end TauCeti
