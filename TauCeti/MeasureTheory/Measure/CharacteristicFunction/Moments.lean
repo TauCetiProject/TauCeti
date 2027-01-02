@@ -60,6 +60,8 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 
 * `MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow`: the modulus of continuity
   at `0` given by an absolute moment of order `p ≤ 1`.
+* `MeasureTheory.measureReal_univ_sub_re_charFun_le_rpow`: the corresponding bound for the real
+  part, given by an absolute moment of order `p ≤ 2`.
 * `MeasureTheory.tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ`: its consequence
   `n ‖charFun μ (t / n ^ (1 / α)) - μ(E)‖ ^ 2 → 0` for `0 < α < 2p`.
 * `MeasureTheory.Integrable.integral_one_sub_cos_mul_le`: `∫ (1 - cos (t x)) dμ ≤ t² / 2 * ∫ x² dμ`.
@@ -117,6 +119,31 @@ theorem _root_.MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow {E : Type
   refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun x ↦ ?_)
   calc ‖cexp (inner ℝ x t * I) - 1‖ ≤ 2 * |inner ℝ x t| ^ p :=
         (inner ℝ x t).norm_exp_ofReal_mul_I_sub_one_le_rpow hp0 hp1
+    _ ≤ 2 * (‖t‖ * ‖x‖) ^ p := by
+        gcongr
+        exact (abs_real_inner_le_norm x t).trans_eq (mul_comm _ _)
+    _ = 2 * ‖t‖ ^ p * ‖x‖ ^ p := by
+        rw [Real.mul_rpow (norm_nonneg _) (norm_nonneg _), mul_assoc]
+
+/-- **Absolute moments of order at most `2` and the real part of the characteristic function.** If a
+measure `μ` on a real inner product space `E` has an absolute moment of order `p`, where
+`0 ≤ p ≤ 2`, then `μ(E) - Re (charFun μ t) ≤ 2 ‖t‖ ^ p ∫ ‖x‖ ^ p dμ` for every `t`, where `μ(E)` is
+read as `0` if it is infinite; the characteristic function is then `0` as well. -/
+theorem _root_.MeasureTheory.measureReal_univ_sub_re_charFun_le_rpow {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} {p : ℝ} (hp0 : 0 ≤ p) (hp2 : p ≤ 2) (hint : Integrable (fun x ↦ ‖x‖ ^ p) μ)
+    (t : E) : μ.real univ - (charFun μ t).re ≤ 2 * ‖t‖ ^ p * ∫ x, ‖x‖ ^ p ∂μ := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · rw [charFun_of_not_isFiniteMeasure hμ, Pi.zero_apply, measureReal_def,
+      not_isFiniteMeasure_iff.1 hμ]
+    simpa using mul_nonneg (by positivity : 0 ≤ 2 * ‖t‖ ^ p)
+      (integral_nonneg fun x ↦ by positivity : 0 ≤ ∫ x, ‖x‖ ^ p ∂μ)
+  rw [measureReal_univ_sub_re_charFun_eq_integral_one_sub_cos_inner, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ sub_nonneg.2 (Real.cos_le_one _))
+    (hint.const_mul _) (.of_forall fun x ↦ ?_)
+  calc 1 - Real.cos (inner ℝ x t) ≤ 2 * |inner ℝ x t| ^ p :=
+        Real.one_sub_cos_le_two_mul_abs_rpow _ hp0 hp2
     _ ≤ 2 * (‖t‖ * ‖x‖) ^ p := by
         gcongr
         exact (abs_real_inner_le_norm x t).trans_eq (mul_comm _ _)

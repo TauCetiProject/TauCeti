@@ -24,7 +24,8 @@ right order of growth for large `|x|`, where the remainder is asymptotic to `x ^
 particular `(exp (t x I) - 1 - t x I) / x ^ 2 → -t ^ 2 / 2` as `x → 0`
 (`TauCeti.tendsto_exp_mul_I_sub_one_sub_div_sq`). The remainder of order zero
 satisfies `‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p` for every exponent `0 ≤ p ≤ 1`
-(`Real.norm_exp_ofReal_mul_I_sub_one_le_rpow`).
+(`Real.norm_exp_ofReal_mul_I_sub_one_le_rpow`), so `1 - cos x ≤ 2 * |x| ^ p` for every exponent
+`0 ≤ p ≤ 2` (`Real.one_sub_cos_le_two_mul_abs_rpow`).
 
 For `|x| ≤ 1`, `exp (x * I)` also factors as `(1 + x * I) * exp (-x ^ 2 / 2)` up to `|x| ^ 3`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le`), and that product has norm at most `1`
@@ -83,6 +84,19 @@ theorem _root_.Real.norm_exp_ofReal_mul_I_sub_one_le_rpow (x : ℝ) {p : ℝ} (h
   gcongr
   exact (Real.self_le_rpow_of_le_one h0 (min_le_right _ _) hp1).trans
     (Real.rpow_le_rpow h0 (min_le_left _ _) hp0)
+
+/-- For every real `x` and every exponent `0 ≤ p ≤ 2`, `1 - cos x ≤ 2 * |x| ^ p`. -/
+theorem _root_.Real.one_sub_cos_le_two_mul_abs_rpow (x : ℝ) {p : ℝ} (hp0 : 0 ≤ p) (hp2 : p ≤ 2) :
+    1 - Real.cos x ≤ 2 * |x| ^ p := by
+  have h : ‖exp (x * I) - 1‖ ^ 2 = 2 * (1 - Real.cos x) := by
+    rw [← normSq_eq_norm_sq, normSq_apply, sub_re, sub_im, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im,
+      one_re, one_im]
+    linear_combination Real.sin_sq_add_cos_sq x
+  have hle := pow_le_pow_left₀ (norm_nonneg _)
+    (x.norm_exp_ofReal_mul_I_sub_one_le_rpow (p := p / 2) (by linarith) (by linarith)) 2
+  rw [h, mul_pow, ← Real.rpow_mul_natCast (abs_nonneg x), Nat.cast_ofNat,
+    div_mul_cancel₀ p two_ne_zero] at hle
+  linarith
 
 /-- The second-order Taylor remainder of `x ↦ exp (x * I)` is at most `x ^ 2`. -/
 theorem norm_exp_ofReal_mul_I_sub_le_sq (x : ℝ) :
