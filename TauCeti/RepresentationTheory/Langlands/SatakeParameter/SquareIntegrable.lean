@@ -46,12 +46,13 @@ neither the classification of the irreducible representations nor Macdonald's fo
 
 ## Main results
 
-* `Representation.HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist_two`: no twist of a
-  representation of `GL₂(F)` with a spherical character is `ι`-square-integrable modulo the centre.
-* `Representation.HasSatakeParameter.not_isIotaSquareIntegrableMod_charTwist_two`: the same for a
-  complex representation with a Satake parameter.
-* `Representation.HasSatakeParameterAt.not_isIotaSquareIntegrableMod_charTwist_two`: the same for
-  the restriction to `GL₂(F_v)` of a representation of `GL₂` over the finite adeles.
+* `Representation.HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist_fin_two`: no twist
+  of a representation of `GL₂(F)` with a spherical character is `ι`-square-integrable modulo the
+  centre.
+* `Representation.HasSatakeParameter.not_isIotaSquareIntegrableMod_charTwist_fin_two`: the same for
+  a complex representation with a Satake parameter.
+* `Representation.HasSatakeParameterAt.not_isIotaSquareIntegrableMod_charTwist_fin_two`: the same
+  for the restriction to `GL₂(F_v)` of a representation of `GL₂` over the finite adeles.
 
 ## References
 
@@ -131,7 +132,7 @@ vectors fixed by `GL₂(𝒪)` on which the spherical Hecke algebra acts through
 twist of `ρ` by a character `χ` is `ι`-square-integrable modulo the centre, for every embedding
 `ι : E →+* ℂ` and every left-invariant measure that is positive on nonempty open sets, for instance
 a Haar measure. Neither `ρ` nor `χ` is assumed smooth. -/
-theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist_two
+theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist_fin_two
     (h : ρ.HasSphericalCharacter (integralGL 𝒪[F] F (Fin 2)) θ) (χ : GL (Fin 2) F →* Eˣ) :
     ¬ IsIotaSquareIntegrableMod ι (charTwist χ ρ) (Subgroup.center (GL (Fin 2) F)) μ := by
   intro hσ
@@ -174,22 +175,22 @@ theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist_two
 
 /-- A representation of `GL₂(F)` over a field `E` with a spherical character is not
 `ι`-square-integrable modulo the centre, for every embedding `ι : E →+* ℂ`. -/
-theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_two
+theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_fin_two
     (h : ρ.HasSphericalCharacter (integralGL 𝒪[F] F (Fin 2)) θ) :
     ¬ IsIotaSquareIntegrableMod ι ρ (Subgroup.center (GL (Fin 2) F)) μ := by
-  simpa using h.not_isIotaSquareIntegrableMod_charTwist_two (ι := ι) (μ := μ) 1
+  simpa using h.not_isIotaSquareIntegrableMod_charTwist_fin_two (ι := ι) (μ := μ) 1
 
 end Field
 
 /-- **A representation of `GL₂(F)` with a Satake parameter is not essentially square-integrable**:
 none of its twists by characters is `ι`-square-integrable modulo the centre, for every embedding
 `ι : ℂ →+* ℂ`. The usual notion of square-integrability is the case `ι = RingHom.id ℂ`. -/
-theorem HasSatakeParameter.not_isIotaSquareIntegrableMod_charTwist_two {V : Type*} [AddCommGroup V]
-    [Module ℂ V] {ρ : Representation ℂ (GL (Fin 2) F) V} {s : GL (Fin 2) ℂ}
+theorem HasSatakeParameter.not_isIotaSquareIntegrableMod_charTwist_fin_two {V : Type*}
+    [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ (GL (Fin 2) F) V} {s : GL (Fin 2) ℂ}
     (h : ρ.HasSatakeParameter 𝒪[F] s) (ι : ℂ →+* ℂ) (χ : GL (Fin 2) F →* ℂˣ) :
     ¬ IsIotaSquareIntegrableMod ι (charTwist χ ρ) (Subgroup.center (GL (Fin 2) F)) μ :=
   have ⟨_, hθ, _⟩ := h.exists_hasSphericalCharacter
-  hθ.not_isIotaSquareIntegrableMod_charTwist_two χ
+  hθ.not_isIotaSquareIntegrableMod_charTwist_fin_two χ
 
 end LocalField
 
@@ -197,7 +198,7 @@ end LocalField
 square-integrable at `v`**: no twist by a character of its restriction to `GL₂(F_v)` is
 `ι`-square-integrable modulo the centre, for every embedding `ι : ℂ →+* ℂ`. The usual notion of
 square-integrability is the case `ι = RingHom.id ℂ`. -/
-theorem HasSatakeParameterAt.not_isIotaSquareIntegrableMod_charTwist_two {O F V : Type*}
+theorem HasSatakeParameterAt.not_isIotaSquareIntegrableMod_charTwist_fin_two {O F V : Type*}
     [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotients O] [Field F] [Algebra O F]
     [IsFractionRing O F] [AddCommGroup V] [Module ℂ V]
     {ρ : Representation ℂ (GL (Fin 2) (FiniteAdeleRing O F)) V}
@@ -221,7 +222,7 @@ theorem HasSatakeParameterAt.not_isIotaSquareIntegrableMod_charTwist_two {O F V 
         (charTwist χ (ρ.comp (FiniteAdeleRing.ofAdicCompletionGL F v)))
         (Subgroup.center (GL (Fin 2) (v.adicCompletion F))) μ := by
     subst hS
-    exact hθ.not_isIotaSquareIntegrableMod_charTwist_two χ
+    exact hθ.not_isIotaSquareIntegrableMod_charTwist_fin_two χ
   -- The algebra structures of a valuation subring and of its underlying subring agree by unfolding.
   exact key _ v.integer_eq_adicCompletionIntegers hθ
 
