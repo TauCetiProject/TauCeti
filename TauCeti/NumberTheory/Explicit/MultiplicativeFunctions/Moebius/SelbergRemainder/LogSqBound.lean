@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.SelbergRemainder.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.NumberTheory.AbelSummation.MonotoneWeight
 
 /-!
@@ -50,7 +50,7 @@ square-root bounds make the contribution of the small arguments `y ≤ Y` indepe
 * `TauCeti.abs_sum_moebius_mul_log_sq_le_sum_abs_selbergRemainder_add`: the reduction to
   `∑_{ℓ ≤ D / (K + 1)} μ(ℓ)² |R₂*(D / ℓ)|` for `D ≥ K X`, with the boundary term
   `|R₂*(K) M(D / (K + 1))|` left as it is.
-* `TauCeti.sum_sq_moebius_mul_abs_selbergRemainder_le_of_le_sqrt_mul_log`: the bound for that sum
+* `TauCeti.sum_moebius_sq_mul_abs_selbergRemainder_le_of_le_sqrt_mul_log`: the bound for that sum
   from square-root bounds below `Y` and the ratio `ρ` from `Y` on.
 * `TauCeti.abs_sum_moebius_mul_log_sq_div_le_of_abs_selbergRemainder_le`: the form with one ratio.
 * `TauCeti.abs_sum_moebius_mul_log_sq_div_le_of_abs_selbergRemainder_le_sqrt_mul_log`: the form
@@ -151,7 +151,7 @@ private theorem abs_sum_moebius_mul_log_sq_le_of_add_one_mul_le {A X D : ℝ} {K
 /-- The part of the sum with `D / ℓ ≥ Y`: if `|R₂*(y)| ≤ ρ y` for every `y ≥ Y > 0` and
 `∑_{ℓ ≤ D / Y} μ(ℓ)² / ℓ ≤ (6 / π²) log (D / Y) + cᵤ`, then for `D > 0`,
 `∑_{ℓ ≤ D / Y} μ(ℓ)² |R₂*(D / ℓ)| ≤ ρ ((6 / π²) log (D / Y) + cᵤ) D`. -/
-private theorem sum_sq_moebius_mul_abs_selbergRemainder_le {ρ Y cᵤ D : ℝ} (hY : 0 < Y)
+private theorem sum_moebius_sq_mul_abs_selbergRemainder_le {ρ Y cᵤ D : ℝ} (hY : 0 < Y)
     (hρ : ∀ y, Y ≤ y → |selbergRemainder y| ≤ ρ * y)
     (hQ : ∑ ℓ ∈ Icc 1 ⌊D / Y⌋₊, (μ ℓ : ℝ) ^ 2 / ℓ ≤
       6 / Real.pi ^ 2 * Real.log (D / Y) + cᵤ)
@@ -197,40 +197,23 @@ theorem abs_sum_moebius_mul_log_sq_div_le_of_abs_selbergRemainder_le {ρ A X c�
             |(Λ * Λ) k - Λ k * Real.log k + 2 * Real.eulerMascheroniConstant| / k +
           |selbergRemainder K| / K) / A := by
   have hK0 : (0 : ℝ) < K + 1 := by positivity
-  have h' := sum_sq_moebius_mul_abs_selbergRemainder_le hK0 hρ hQ hD0
+  have h' := sum_moebius_sq_mul_abs_selbergRemainder_le hK0 hρ hQ hD0
   rw [div_le_iff₀ hD0, add_mul, add_mul, div_mul_cancel₀ _ hD0.ne']
   linarith [abs_sum_moebius_mul_log_sq_le_of_add_one_mul_le hM hD0 hD]
 
 /-! ### The form with square-root bounds below `Y` -/
-
-/-- If `u` has derivative `u'` at `D / t`, with `D, t > 0`, then `s ↦ u (D / s) / √(D / s)` has
-derivative `(u (D / t) - 2 (D / t) u') / (2 t √(D / t))` at `t`. -/
-private theorem hasDerivAt_comp_div_div_sqrt_div {u : ℝ → ℝ} {u' D t : ℝ} (hD : 0 < D)
-    (ht : 0 < t) (hu : HasDerivAt u u' (D / t)) :
-    HasDerivAt (fun s ↦ u (D / s) / √(D / s))
-      ((u (D / t) - 2 * (D / t) * u') / (2 * t * √(D / t))) t := by
-  have hy : 0 < D / t := div_pos hD ht
-  have hq : HasDerivAt (fun s ↦ D / s) ((0 * t - D * 1) / t ^ 2) t :=
-    (hasDerivAt_const t D).div (hasDerivAt_id' t) ht.ne'
-  have hs : √(D / t) ≠ 0 := (Real.sqrt_pos.2 hy).ne'
-  refine ((hu.comp t hq).div (hq.sqrt hy.ne') hs).congr_deriv ?_
-  rw [Function.comp_apply]
-  -- With `s = √(D / t)`, write `D = s² t`; the identity is then one of rational functions.
-  have hss : D = √(D / t) ^ 2 * t := by rw [Real.sq_sqrt hy.le, div_mul_cancel₀ _ ht.ne']
-  generalize u (D / t) = U at *
-  generalize √(D / t) = s at *
-  subst hss
-  field_simp
-  ring
 
 /-- The weight `t ↦ log (D / t) / √(D / t)` has derivative `(log (D / t) - 2) / (2 t √(D / t))`
 at `t > 0`; it is nondecreasing where `D / t ≥ e²`. -/
 private theorem hasDerivAt_log_div_div_sqrt_div {D t : ℝ} (hD : 0 < D) (ht : 0 < t) :
     HasDerivAt (fun s ↦ Real.log (D / s) / √(D / s))
       ((Real.log (D / t) - 2) / (2 * t * √(D / t))) t := by
-  convert hasDerivAt_comp_div_div_sqrt_div hD ht
-    (Real.hasDerivAt_log (div_pos hD ht).ne') using 2
-  rw [mul_assoc, mul_inv_cancel₀ (div_pos hD ht).ne', mul_one]
+  have hy : 0 < D / t := div_pos hD ht
+  have hs : √(D / t) ≠ 0 := (Real.sqrt_pos.2 hy).ne'
+  refine ((Real.hasDerivAt_log_const_div hD.ne' ht.ne').div
+    (Real.hasDerivAt_sqrt_div D ht.ne') hs).congr_deriv ?_
+  field_simp
+  ring
 
 /-- A primitive of `t ↦ c (log (D / t) / √(D / t)) / t` on `t > 0`:
 `t ↦ c · 2 (log (D / t) + 2) / √(D / t)`, from `∫ log y · y^(-3/2) dy = -2 (log y + 2) / √y`. -/
@@ -240,8 +223,8 @@ private theorem hasDerivAt_two_mul_log_div_add_two_div_sqrt_div {c D t : ℝ} (h
       (c * (Real.log (D / t) / √(D / t)) / t) t := by
   have hy : 0 < D / t := div_pos hD ht
   have hs : √(D / t) ≠ 0 := (Real.sqrt_pos.2 hy).ne'
-  convert (hasDerivAt_comp_div_div_sqrt_div hD ht
-    (((Real.hasDerivAt_log hy.ne').add_const 2).const_mul 2)).const_mul c using 1
+  refine (((((Real.hasDerivAt_log_const_div hD.ne' ht.ne').add_const 2).const_mul 2).div
+    (Real.hasDerivAt_sqrt_div D ht.ne') hs).const_mul c).congr_deriv ?_
   field_simp
   ring
 
@@ -250,7 +233,7 @@ private theorem hasDerivAt_two_mul_log_div_add_two_div_sqrt_div {c D t : ℝ} (h
 the upper bound `cᵤ` for `∑_{ℓ ≤ t} μ(ℓ)² / ℓ` at `t = q` and the lower bound `cₗ` on `[p, q]`:
 with `F(y) = 2 (log y + 2) / √y`, it is at most
 `(6 / π²) c (F(D / q) - F(D / p)) + (cᵤ - cₗ) c log (D / q) / √(D / q)`. -/
-private theorem sum_Ioc_sq_moebius_div_mul_le {c p q D cₗ cᵤ : ℝ} (hc : 0 ≤ c) (hp0 : 0 < p)
+private theorem sum_Ioc_moebius_sq_div_mul_le {c p q D cₗ cᵤ : ℝ} (hc : 0 ≤ c) (hp0 : 0 < p)
     (hpq : p ≤ q) (hqD : Real.exp 2 * q ≤ D)
     (hQu : ∑ ℓ ∈ Icc 1 ⌊q⌋₊, (μ ℓ : ℝ) ^ 2 / ℓ ≤ 6 / Real.pi ^ 2 * Real.log q + cᵤ)
     (hQl : ∀ t ∈ Set.Icc p q,
@@ -300,7 +283,7 @@ private theorem sum_Ioc_sq_moebius_div_mul_le {c p q D cₗ cᵤ : ℝ} (hc : 0 
 
 /-- `μ(ℓ)² |R₂*(D / ℓ)| ≤ D (μ(ℓ)² / ℓ) c log (D / ℓ) / √(D / ℓ)` from
 `|R₂*(D / ℓ)| ≤ c √(D / ℓ) log (D / ℓ)`. -/
-private theorem sq_moebius_mul_abs_selbergRemainder_le {c D : ℝ} {ℓ : ℕ} (hD : 0 < D)
+private theorem moebius_sq_mul_abs_selbergRemainder_le {c D : ℝ} {ℓ : ℕ} (hD : 0 < D)
     (hℓ : (0 : ℝ) < ℓ) (h : |selbergRemainder (D / ℓ)| ≤ c * √(D / ℓ) * Real.log (D / ℓ)) :
     (μ ℓ : ℝ) ^ 2 * |selbergRemainder (D / ℓ)| ≤
       D * ((μ ℓ : ℝ) ^ 2 / ℓ * (c * (Real.log (D / ℓ) / √(D / ℓ)))) := by
@@ -329,7 +312,7 @@ private theorem le_div_natCast_and_div_natCast_lt {a b D : ℝ} {ℓ : ℕ} (ha 
 `|R₂*(y)| ≤ c₁ √y log y` on `[K + 1, Y₀]` and `≤ c₂ √y log y` on `(Y₀, Y)`: summation by parts
 against the weights `c₁ g(D / ℓ)` on `D / Y < ℓ ≤ D / (K + 1)` and `(c₂ - c₁) g(D / ℓ)` on
 `D / Y < ℓ ≤ D / Y₀`, with `g(y) = log y / √y`. -/
-private theorem sum_Ioc_sq_moebius_mul_abs_selbergRemainder_le {c₁ c₂ cₗ cᵤ Y₀ Y T D : ℝ} {K : ℕ}
+private theorem sum_Ioc_moebius_sq_mul_abs_selbergRemainder_le {c₁ c₂ cₗ cᵤ Y₀ Y T D : ℝ} {K : ℕ}
     (hK : Real.exp 2 ≤ K + 1) (hY₀ : K + 1 ≤ Y₀) (hY : Y₀ ≤ Y) (hc₁ : 0 ≤ c₁) (hc : c₁ ≤ c₂)
     (h₁ : ∀ y : ℝ, K + 1 ≤ y → y ≤ Y₀ → |selbergRemainder y| ≤ c₁ * √y * Real.log y)
     (h₂ : ∀ y, Y₀ < y → y < Y → |selbergRemainder y| ≤ c₂ * √y * Real.log y)
@@ -367,17 +350,17 @@ private theorem sum_Ioc_sq_moebius_mul_abs_selbergRemainder_le {c₁ c₂ cₗ c
         calc _ ≤ c₁ * √(D / ℓ) * Real.log (D / ℓ) := h₁ _ (by linarith) h.ge
           _ ≤ _ := by rw [mul_assoc, mul_assoc]; exact mul_le_mul_of_nonneg_right hc hlog
       · exact h₂ _ h hyY
-    exact (sq_moebius_mul_abs_selbergRemainder_le hD0 hℓ0 hbd).trans_eq (by ring)
+    exact (moebius_sq_mul_abs_selbergRemainder_le hD0 hℓ0 hbd).trans_eq (by ring)
   have hpiece₂ (ℓ : ℕ) (hℓ : ℓ ∈ Ioc ⌊D / Y₀⌋₊ ⌊D / (K + 1)⌋₊) :
       (μ ℓ : ℝ) ^ 2 * |selbergRemainder (D / ℓ)| ≤
         D * ((μ ℓ : ℝ) ^ 2 / ℓ * (c₁ * (Real.log (D / ℓ) / √(D / ℓ)))) := by
     obtain ⟨hℓ0, hyK, hyY₀⟩ := le_div_natCast_and_div_natCast_lt hK0 hY₀pos hD0 hℓ
-    exact sq_moebius_mul_abs_selbergRemainder_le hD0 hℓ0 (h₁ _ hyK hyY₀.le)
+    exact moebius_sq_mul_abs_selbergRemainder_le hD0 hℓ0 (h₁ _ hyK hyY₀.le)
   -- Summation by parts against the squarefree sums, for each weight.
-  have e₁ := mul_le_mul_of_nonneg_left (sum_Ioc_sq_moebius_div_mul_le (D := D) hc₁
+  have e₁ := mul_le_mul_of_nonneg_left (sum_Ioc_moebius_sq_div_mul_le (D := D) hc₁
     (div_pos hD0 hYpos) (hT₀₁.trans hT₁₂) hT₂D (hQu _ (hT.trans (hT₀₁.trans hT₁₂)))
     fun t ht ↦ hQl t (hT.trans ht.1)) hD0.le
-  have e₂ := mul_le_mul_of_nonneg_left (sum_Ioc_sq_moebius_div_mul_le (D := D)
+  have e₂ := mul_le_mul_of_nonneg_left (sum_Ioc_moebius_sq_div_mul_le (D := D)
     (sub_nonneg.mpr hc) (div_pos hD0 hYpos) hT₀₁ hT₁D (hQu _ (hT.trans hT₀₁))
     fun t ht ↦ hQl t (hT.trans ht.1)) hD0.le
   rw [div_div_cancel₀ hD0.ne', div_div_cancel₀ hD0.ne'] at e₁ e₂
@@ -403,7 +386,7 @@ every real `D > 0` with `D / Y ≥ T`,
 where `g(y) = c₁ log y / √y` on `[K + 1, Y₀]` and `g(y) = c₂ log y / √y` on `(Y₀, Y)`, and
 `J = (c₂ - c₁) log Y₀ / √Y₀`. The integral is written in closed form, with
 `∫_a^b log y / y^(3/2) dy = F(a) - F(b)` for `F(y) = 2 (log y + 2) / √y`. -/
-theorem sum_sq_moebius_mul_abs_selbergRemainder_le_of_le_sqrt_mul_log
+theorem sum_moebius_sq_mul_abs_selbergRemainder_le_of_le_sqrt_mul_log
     {ρ c₁ c₂ cₗ cᵤ Y₀ Y T D : ℝ} {K : ℕ} (hK : Real.exp 2 ≤ K + 1) (hY₀ : K + 1 ≤ Y₀)
     (hY : Y₀ ≤ Y) (hc : c₁ ≤ c₂) (hρ : ∀ y, Y ≤ y → |selbergRemainder y| ≤ ρ * y)
     (h₁ : ∀ y : ℝ, K + 1 ≤ y → y ≤ Y₀ → |selbergRemainder y| ≤ c₁ * √y * Real.log y)
@@ -435,8 +418,8 @@ theorem sum_sq_moebius_mul_abs_selbergRemainder_le_of_le_sqrt_mul_log
     have hI (n : ℕ) : Icc 1 n = Ioc 0 n := Icc_add_one_left_eq_Ioc 0 n
     rw [hI, hI, sum_Ioc_consecutive _ (Nat.zero_le _)
         (Nat.floor_le_floor (div_le_div_of_nonneg_left hD0.le (by linarith) (by linarith)))]
-  have hS₀ := sum_sq_moebius_mul_abs_selbergRemainder_le hYpos hρ (hQu _ hT) hD0
-  have hS₁ := sum_Ioc_sq_moebius_mul_abs_selbergRemainder_le hK hY₀ hY hc₁ hc h₁ h₂ hQu hQl hT
+  have hS₀ := sum_moebius_sq_mul_abs_selbergRemainder_le hYpos hρ (hQu _ hT) hD0
+  have hS₁ := sum_Ioc_moebius_sq_mul_abs_selbergRemainder_le hK hY₀ hY hc₁ hc h₁ h₂ hQu hQl hT
     hD0
   rw [hsplit]
   linear_combination hS₀ + hS₁
@@ -474,7 +457,7 @@ theorem abs_sum_moebius_mul_log_sq_div_le_of_abs_selbergRemainder_le_sqrt_mul_lo
         (∑ k ∈ Icc 1 K,
             |(Λ * Λ) k - Λ k * Real.log k + 2 * Real.eulerMascheroniConstant| / k +
           |selbergRemainder K| / K) / A := by
-  have hS := sum_sq_moebius_mul_abs_selbergRemainder_le_of_le_sqrt_mul_log hK hY₀ hY hc hρ h₁ h₂
+  have hS := sum_moebius_sq_mul_abs_selbergRemainder_le_of_le_sqrt_mul_log hK hY₀ hY hc hρ h₁ h₂
     hQu hQl hT hD0
   have hred := abs_sum_moebius_mul_log_sq_le_of_add_one_mul_le hM hD0 hD
   have hγD : 2 * Real.eulerMascheroniConstant / D * D = 2 * Real.eulerMascheroniConstant :=
