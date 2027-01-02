@@ -37,6 +37,9 @@ Buzzard and Gee.
 The character `(y, j)` of the torus `(T × 𝔾ₘ) / μ₂` of `E` restricts to the character
 `(y, 2 j - ⟨μ, y⟩)` of `T × 𝔾ₘ`. So `(0, 1)` is the character `[(t, z)] ↦ z²`.
 
+The homomorphism from the torus to `E`, the reflections and the definition of the Borel subgroup do
+not need a field: they are given over a ring with connected spectrum, for `G'` flat.
+
 ## Main definitions
 
 * `TauCeti.SplitMaximalTorus.RootModel.pushoutCharacterHom`: the restriction of characters from
@@ -86,8 +89,13 @@ namespace TauCeti.SplitMaximalTorus.RootModel
 
 universe u
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+
+section CommRing
+
+variable {k : Type u} [CommRing k] [ConnectedSpace (PrimeSpectrum k)]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
   (N : T.RootModel B b.flip) {μ : X} {ε : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2))}
   (hμ : (N.cocharacter μ).restrictToRootsOfUnityGroup 2 = ε)
@@ -200,6 +208,8 @@ theorem restrictCharacter_eq_iff_mem_range
   push_cast
   omega
 
+variable [Module.Flat k H]
+
 /-- **The homomorphism from the torus with character lattice `Y × ℤ` to `E = (G' × 𝔾ₘ) / μ₂`.** Its
 image is the image of `T × 𝔾ₘ`. -/
 def pushoutTorusMap :
@@ -298,6 +308,81 @@ theorem pushoutTorusMap_comp_toDiagonalizable :
   rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, hE,
     pushoutCharacterHom_apply]
   simp [two_mul, pow_two]
+
+variable {d : ι → ℤ} (hd : ∀ i, 2 * d i = P.toLinearMap μ (P.coroot i))
+
+/-- **The reflections of `E`.** Each coreflection of the extension of `P` is the conjugation by a
+rational point of `E` that normalizes the torus. -/
+theorem exists_conjugatesBy_extendCoroot_flip_reflection (i : ι) :
+    ∃ n : WithConv (centralPushout hε (toMultiplicativeZMod_surjective 2) →ₐ[k] k),
+      (N.pushoutTorusMap hμ hε).ConjugatesBy n (AddMonoidHom.toMultiplicative
+        (N.extendCharacterEquiv.symm.trans (((P.extendCoroot _ d hd).flip.reflection i).trans
+          N.extendCharacterEquiv)).toAddMonoidHom) := by
+  obtain ⟨g, hg⟩ := N.exists_normalizerCharacterHom_apply_eq_reflection i
+  have hconj := BialgHom.conjugatesBy_normalizerCharacterHom T.surjective g⁻¹
+  rw [inv_inv] at hconj
+  refine ⟨_, N.conjugatesBy_pushoutTorusMap hμ hε hconj (MonoidHom.ext fun n ↦ ?_)⟩
+  obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
+  obtain ⟨⟨x, j⟩, rfl⟩ := N.extendCharacterEquiv.surjective n
+  have hr : (P.extendCoroot _ d hd).flip.reflection i (x, j) =
+      (P.flip.reflection i x, j - P.toLinearMap (P.root i) x * d i) := by
+    simp [RootPairing.reflection_apply, RootPairing.root']
+  have hr' : P.flip.reflection i x = x - P.toLinearMap (P.root i) x • P.coroot i := by
+    simp [RootPairing.reflection_apply, RootPairing.root']
+  have hE : (N.extendCharacterEquiv.symm.trans (((P.extendCoroot _ d hd).flip.reflection i).trans
+      N.extendCharacterEquiv)).toAddMonoidHom (N.extendCharacterEquiv (x, j)) =
+        N.extendCharacterEquiv ((P.extendCoroot _ d hd).flip.reflection i (x, j)) := by simp
+  simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, hE, hr,
+    pushoutCharacterHom_apply, MonoidHom.coe_prodMap, Prod.map_apply, MulEquiv.coe_toMonoidHom,
+    MonoidHom.id_apply]
+  refine Prod.ext (hg x).symm (congrArg Multiplicative.ofAdd ?_)
+  rw [hr', map_sub, map_smul, smul_eq_mul]
+  linear_combination (-P.toLinearMap (P.root i) x) * hd i
+
+section Borel
+
+open TauCeti.Cocharacter
+
+variable [Finite ι]
+
+/-- **The Borel subgroup of `E = (G' × 𝔾ₘ) / μ₂`.** It is the parabolic subgroup of the cocharacter
+of `G' → E` given by the sum `2ρ` of the positive roots of `P`. Over a field of characteristic zero it
+is a Borel subgroup if `G'` is reductive (`isBorel_pushoutBorel`). -/
+def pushoutBorel :
+    HopfIdeal k (centralPushout hε (toMultiplicativeZMod_surjective 2)) :=
+  parabolicDefiningHopfIdeal ((N.cocharacter (twoWeylVector P b)).comp
+    (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)))
+
+/-- The definition of `pushoutBorel`: the parabolic subgroup of the cocharacter `2ρ` of `G' → E`. -/
+theorem pushoutBorel_def : N.pushoutBorel hε =
+    parabolicDefiningHopfIdeal ((N.cocharacter (twoWeylVector P b)).comp
+      (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))) :=
+  (rfl)
+
+omit [Module.Flat k H] in
+/-- The pairing of the characters of the torus of `E` with the cocharacter `2ρ`. -/
+private def pushoutTwoWeylCocharacter :
+    Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ) →* Multiplicative ℤ :=
+  (N.cocharacterEquiv (twoWeylVector P b)).toAddMonoidHom.toMultiplicative.comp
+    ((MonoidHom.fst _ _).comp (N.pushoutCharacterHom μ))
+
+private theorem pushoutBorel_eq : N.pushoutBorel hε =
+    parabolicDefiningHopfIdeal ((N.pushoutTorusMap hμ hε).cocharacter
+      (N.pushoutTwoWeylCocharacter (μ := μ))) := by
+  rw [pushoutBorel, N.cocharacter_def, BialgHom.cocharacter_comp, pushoutTwoWeylCocharacter,
+    ← BialgHom.cocharacter_comp_of_comp_eq (σ := .id k _) (π := T.coordinateMap.hom.comp
+      (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))), BialgHom.comp_id]
+  exact (N.fst_comp_pushoutTorusMap hμ hε).symm
+
+end Borel
+
+end CommRing
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
+  (N : T.RootModel B b.flip) {μ : X} {ε : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2))}
+  (hμ : (N.cocharacter μ).restrictToRootsOfUnityGroup 2 = ε)
+  (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom))
 
 section Torus
 
@@ -433,34 +518,6 @@ theorem range_extendCoroot_coroot_eq_nontrivialAdjointWeights :
       exact ⟨i, rfl, by have := hd i; omega⟩
     · exact absurd (N.adjointWeightSpace_pushoutTorusMap_eq_bot hμ hε hj) h₂
 
-/-- **The reflections of `E`.** Each coreflection of the extension of `P` is the conjugation by a
-rational point of `E` that normalizes the torus. -/
-theorem exists_conjugatesBy_extendCoroot_flip_reflection (i : ι) :
-    ∃ n : WithConv (centralPushout hε (toMultiplicativeZMod_surjective 2) →ₐ[k] k),
-      (N.pushoutTorusMap hμ hε).ConjugatesBy n (AddMonoidHom.toMultiplicative
-        (N.extendCharacterEquiv.symm.trans (((P.extendCoroot _ d hd).flip.reflection i).trans
-          N.extendCharacterEquiv)).toAddMonoidHom) := by
-  obtain ⟨g, hg⟩ := N.exists_normalizerCharacterHom_apply_eq_reflection i
-  have hconj := BialgHom.conjugatesBy_normalizerCharacterHom T.surjective g⁻¹
-  rw [inv_inv] at hconj
-  refine ⟨_, N.conjugatesBy_pushoutTorusMap hμ hε hconj (MonoidHom.ext fun n ↦ ?_)⟩
-  obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
-  obtain ⟨⟨x, j⟩, rfl⟩ := N.extendCharacterEquiv.surjective n
-  have hr : (P.extendCoroot _ d hd).flip.reflection i (x, j) =
-      (P.flip.reflection i x, j - P.toLinearMap (P.root i) x * d i) := by
-    simp [RootPairing.reflection_apply, RootPairing.root']
-  have hr' : P.flip.reflection i x = x - P.toLinearMap (P.root i) x • P.coroot i := by
-    simp [RootPairing.reflection_apply, RootPairing.root']
-  have hE : (N.extendCharacterEquiv.symm.trans (((P.extendCoroot _ d hd).flip.reflection i).trans
-      N.extendCharacterEquiv)).toAddMonoidHom (N.extendCharacterEquiv (x, j)) =
-        N.extendCharacterEquiv ((P.extendCoroot _ d hd).flip.reflection i (x, j)) := by simp
-  simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, hE, hr,
-    pushoutCharacterHom_apply, MonoidHom.coe_prodMap, Prod.map_apply, MulEquiv.coe_toMonoidHom,
-    MonoidHom.id_apply]
-  refine Prod.ext (hg x).symm (congrArg Multiplicative.ofAdd ?_)
-  rw [hr', map_sub, map_smul, smul_eq_mul]
-  linear_combination (-P.toLinearMap (P.root i) x) * hd i
-
 end Weights
 
 section Borel
@@ -468,33 +525,6 @@ section Borel
 open TauCeti.Cocharacter
 
 variable [Finite ι] {d : ι → ℤ} (hd : ∀ i, 2 * d i = P.toLinearMap μ (P.coroot i))
-
-/-- **The Borel subgroup of `E = (G' × 𝔾ₘ) / μ₂`.** It is the parabolic subgroup of the cocharacter
-of `G' → E` given by the sum `2ρ` of the positive roots of `P`. -/
-def pushoutBorel :
-    HopfIdeal k (centralPushout hε (toMultiplicativeZMod_surjective 2)) :=
-  parabolicDefiningHopfIdeal ((N.cocharacter (twoWeylVector P b)).comp
-    (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)))
-
-/-- The definition of `pushoutBorel`: the parabolic subgroup of the cocharacter `2ρ` of `G' → E`. -/
-theorem pushoutBorel_def : N.pushoutBorel hε =
-    parabolicDefiningHopfIdeal ((N.cocharacter (twoWeylVector P b)).comp
-      (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))) :=
-  (rfl)
-
-/-- The pairing of the characters of the torus of `E` with the cocharacter `2ρ`. -/
-private def pushoutTwoWeylCocharacter :
-    Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ) →* Multiplicative ℤ :=
-  (N.cocharacterEquiv (twoWeylVector P b)).toAddMonoidHom.toMultiplicative.comp
-    ((MonoidHom.fst _ _).comp (N.pushoutCharacterHom μ))
-
-private theorem pushoutBorel_eq : N.pushoutBorel hε =
-    parabolicDefiningHopfIdeal ((N.pushoutTorusMap hμ hε).cocharacter
-      (N.pushoutTwoWeylCocharacter (μ := μ))) := by
-  rw [pushoutBorel, N.cocharacter_def, BialgHom.cocharacter_comp, pushoutTwoWeylCocharacter,
-    ← BialgHom.cocharacter_comp_of_comp_eq (σ := .id k _) (π := T.coordinateMap.hom.comp
-      (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))), BialgHom.comp_id]
-  exact (N.fst_comp_pushoutTorusMap hμ hε).symm
 
 private theorem pairing_pushoutTwoWeylCocharacter (i : ι) :
     DiagonalizableGroup.pairing
@@ -519,7 +549,8 @@ private theorem pairing_pushoutTwoWeylCocharacter_ne_zero :
 
 variable [CharZero k]
 
-/-- **The positive roots of `E`** for its Borel subgroup are those of the extension of `P`. -/
+/-- **The positive roots of `E`** for its Borel subgroup are the positive coroots `(αᵢ∨, dᵢ)` of the
+extension of `P`. -/
 theorem isPositiveRoot_pushoutBorel_iff (i : ι) :
     (N.pushoutTorus hμ hε hH).IsPositiveRoot (N.pushoutBorel hε)
       (N.extendCharacterEquiv ((P.extendCoroot _ d hd).coroot i)) ↔
