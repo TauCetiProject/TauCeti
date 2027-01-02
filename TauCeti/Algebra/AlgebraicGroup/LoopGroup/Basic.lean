@@ -34,10 +34,11 @@ functors of `H`; the inclusion `R⟦t⟧ → R⸨t⸩` induces an injective natu
 For `N : ℕ` the **congruence subgroup** `K_N(R) ⊆ L⁺G(R)` is the kernel of reduction modulo
 `t ^ N`, the principal congruence subgroup `TauCeti.HopfAlgebra.congruenceSubgroup` of `G(R⟦t⟧)`
 for the ideal `(t ^ N)`. These form a decreasing sequence of normal subgroups of `L⁺G(R)`,
-natural in `R`, with trivial intersection. Reduction modulo `t ^ N` embeds `L⁺G(R) / K_N(R)` into
-the group `G(R⟦t⟧ ⧸ (t ^ N))` of points on the truncated disc `R⟦t⟧ ⧸ (t ^ N) ≅ R[t] ⧸ (t ^ N)`,
-and when `H` is formally smooth over `k` the embedding is onto, because `R⟦t⟧` is `t`-adically
-complete. For the trivial group all these groups are trivial.
+natural in `R`, with trivial intersection
+(`TauCeti.HopfAlgebra.iInf_congruenceSubgroup_pow_eq_bot`). Reduction modulo `t ^ N` embeds
+`L⁺G(R) / K_N(R)` into the group `G(R⟦t⟧ ⧸ (t ^ N))` of points on the truncated disc
+`R⟦t⟧ ⧸ (t ^ N) ≅ R[t] ⧸ (t ^ N)`, and when `H` is formally smooth over `k` the embedding is onto,
+because `R⟦t⟧` is `t`-adically complete. For the trivial group all these groups are trivial.
 
 ## Main definitions
 
@@ -66,7 +67,6 @@ complete. For the trivial group all these groups are trivial.
 * `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app`: homomorphisms of
   affine groups map positive loops to positive loops.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_span_X_pow_antitone`: `K_M(R) ⊆ K_N(R)` for `N ≤ M`.
-* `TauCeti.HopfAlgebra.iInf_congruenceSubgroup_span_X_pow`: `⋂ N, K_N(R) = 1`.
 * `TauCeti.HopfAlgebra.mkₐ_span_X_pow_comp_surjective`: for formally smooth `H`, every point of
   `G(R⟦t⟧ ⧸ (t ^ N))` lifts to `L⁺G(R)`.
 * `TauCeti.HopfAlgebra.quotientCongruenceSubgroupHom_span_X_pow_bijective`: for formally smooth
@@ -305,13 +305,6 @@ theorem congruenceSubgroup_span_X_pow_antitone :
     Antitone fun N : ℕ ↦ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) :=
   fun _ _ hNM ↦ congruenceSubgroup_mono k H R⟦X⟧
     (Ideal.span_singleton_le_span_singleton.2 (pow_dvd_pow (X : R⟦X⟧) hNM))
-
-variable (k H) in
-/-- **Separation of the congruence filtration.** The congruence subgroups `K_N(R)` of `L⁺G(R)`
-intersect trivially: a positive loop congruent to `1` modulo every `t ^ N` is `1`. -/
-theorem iInf_congruenceSubgroup_span_X_pow :
-    ⨅ N : ℕ, congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) = ⊥ := by
-  rw [← congruenceSubgroup_iInf, PowerSeries.iInf_span_X_pow_eq_bot, congruenceSubgroup_bot]
 
 variable {R} in
 /-- A coefficient map `f : R →ₐ[k] S` carries `K_N(R)` into `K_N(S)`. -/
