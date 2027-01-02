@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Quadratic
 public import TauCeti.Algebra.Module.Involution.FormParameter.WittGroup.Basic
-public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
+public import TauCeti.LinearAlgebra.QuadraticForm.Lagrangian.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -19,8 +19,11 @@ hermitian forms for its quadratic form parameter are the quadratic maps `q : P �
 generated projective modules `P` whose polar form `P → Hom_S(P, N)` is bijective. So their Witt
 group is the **Witt group of quadratic forms**, if `N = S`. In it a form is zero if it is
 metabolic: if it vanishes on a direct summand of `P` which is its own orthogonal for the polar
-form. No assumption is made on `2`. If `2` is not a unit, the symmetric form of a quadratic form,
-its polar form, can be metabolic although the quadratic form is not.
+form. No assumption is made on `2`. If multiplication by `2` on `N` is injective, then a quadratic
+map is metabolic if and only if its polar form is
+(`NonsingularHermitianForm.isMetabolic_toNonsingularSymmetricForm_iff`).
+Otherwise the polar form can be metabolic although the quadratic map is not, as for `x² + xy + y²`
+over `𝔽₂`.
 
 ## Main definitions
 
@@ -35,6 +38,8 @@ In the namespace `TauCeti.ModuleWithInvolution.FormParameter.NonsingularHermitia
 
 * `isIsometric_iff_equivalent`: isometries of hermitian forms are isometries of quadratic maps.
 * `isMetabolic_iff_exists_isTotallyIsotropic`: metabolic forms, in terms of the quadratic map.
+* `isMetabolic_iff_exists_isLagrangian`: for `N = S`, metabolic forms are those whose quadratic form
+  has a Lagrangian.
 
 ## References
 
@@ -68,11 +73,6 @@ theorem toQuadraticMap_apply (v : X.carrier) :
     X.toQuadraticMap v = Coinvariants.trivialEquiv S N (X.form v) :=
   HermitianForm.quadraticMapEquiv_apply X.form v
 
-/-- The quadratic map of a nonsingular hermitian form vanishes where the refinement does. -/
-theorem toQuadraticMap_apply_eq_zero_iff {v : X.carrier} :
-    X.toQuadraticMap v = 0 ↔ X.form v = 0 := by
-  simp
-
 /-- The polar form of the quadratic map of a nonsingular form is bijective. -/
 theorem bijective_polarBilin_toQuadraticMap : Function.Bijective X.toQuadraticMap.polarBilin :=
   HermitianForm.bijective_polarBilin_quadraticMapEquiv_iff.2 X.bijective_pairing
@@ -98,8 +98,8 @@ theorem toQuadraticMap_orthogonalSum :
 /-- The quadratic map of the zero form is zero. -/
 @[simp]
 theorem toQuadraticMap_zero :
-    (0 : (quadratic (trivial S N)).NonsingularHermitianForm).toQuadraticMap = 0 :=
-  map_zero HermitianForm.quadraticMapEquiv
+    (0 : (quadratic (trivial S N)).NonsingularHermitianForm).toQuadraticMap = 0 := by
+  rw [toQuadraticMap_def, zero_form, map_zero]
 
 /-- The quadratic map of the negative of a form is the negative of its quadratic map. -/
 @[simp]
@@ -132,6 +132,16 @@ theorem isMetabolic_iff_exists_isTotallyIsotropic :
   simp only [hL, polar_toQuadraticMap]
   exact ⟨fun h ↦ ⟨h.pairing.isComplemented, h.apply_eq_zero, h.pairing.mem_iff⟩,
     fun ⟨h, h₀, h'⟩ ↦ ⟨⟨h, h'⟩, h₀⟩⟩
+
+/-- For the quadratic form parameter of `S` itself, a form is **metabolic** if and only if its
+quadratic form has a Lagrangian. -/
+theorem isMetabolic_iff_exists_isLagrangian
+    {X : (quadratic (trivial S S)).NonsingularHermitianForm} :
+    X.IsMetabolic ↔ ∃ L : Submodule S X.carrier, X.toQuadraticMap.IsLagrangian L := by
+  refine isMetabolic_iff_exists_isTotallyIsotropic.trans <| exists_congr fun L ↦ ?_
+  rw [QuadraticMap.isLagrangian_iff, QuadraticMap.isMaxIsotropic_iff, SetLike.ext_iff]
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun v ↦ iff_comm.trans ?_
+  simp [LinearMap.BilinForm.mem_orthogonal_iff, QuadraticMap.polar_comm _ v]
 
 section OfQuadraticMap
 
@@ -283,14 +293,13 @@ theorem isIsometric_ofQuadraticForm_iff {q : QuadraticForm k V} {q' : QuadraticF
     (ofQuadraticForm q hq).IsIsometric (ofQuadraticForm q' hq') ↔ q.Equivalent q' :=
   isIsometric_ofQuadraticMap_iff _ _
 
-/-- The form of a quadratic form is metabolic if and only if the quadratic form vanishes on a
-subspace which is its own orthogonal for the polar form. -/
+/-- The form of a quadratic form is metabolic if and only if the quadratic form has a maximal
+isotropic subspace: one on which it vanishes, and which is its own orthogonal for the polar form. -/
 theorem isMetabolic_ofQuadraticForm_iff {q : QuadraticForm k V}
     (hq : q.polarBilin.Nondegenerate) :
-    (ofQuadraticForm q hq).IsMetabolic ↔ ∃ L : Submodule k V, q.IsTotallyIsotropic L ∧
-      ∀ v, v ∈ L ↔ ∀ w ∈ L, QuadraticMap.polar q v w = 0 :=
-  (isMetabolic_ofQuadraticMap_iff _).trans <|
-    exists_congr fun L ↦ and_iff_right (exists_isCompl L)
+    (ofQuadraticForm q hq).IsMetabolic ↔ ∃ L : Submodule k V, q.IsMaxIsotropic L := by
+  rw [isMetabolic_iff_exists_isLagrangian, toQuadraticMap_ofQuadraticForm]
+  exact exists_congr fun L ↦ QuadraticMap.isLagrangian_iff.trans <| and_iff_right (exists_isCompl L)
 
 end OfQuadraticForm
 

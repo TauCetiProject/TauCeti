@@ -51,7 +51,7 @@ pair `(x, x)`.
 * `TauCeti.ModuleWithInvolution.isLagrangian_range`: the range of a map `j : L → P` is a Lagrangian
   if `L → P → DL → 0` is exact and `DL` is projective.
 * `TauCeti.ModuleWithInvolution.isLagrangian_range_prod_id_id`: the diagonal is a Lagrangian of
-  `b ⊕ (-b)`.
+  `b ⊕ (-b)`, for an injective pairing `b`.
 * `TauCeti.ModuleWithInvolution.isLagrangian_metabolicForm`: the dual `DQ` is a Lagrangian of the
   metabolic form.
 * `TauCeti.ModuleWithInvolution.exists_add_apply_eq_metabolicForm_apply_self_iff`: a diagonal value

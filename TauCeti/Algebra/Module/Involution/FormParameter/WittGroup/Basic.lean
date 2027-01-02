@@ -97,7 +97,19 @@ instance : Zero Λ.NonsingularHermitianForm where
       finite := inferInstanceAs (Module.Finite R PUnit)
       projective := inferInstanceAs (Module.Projective R PUnit)
       form := 0
-      bijective_pairing := (0 : J.NonsingularSymmetricForm).form.bijective }
+      bijective_pairing :=
+        have : Subsingleton (J.FormDual PUnit) := .of_zeroHomClass
+        ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩ }
+
+/-- The underlying module of the zero form is the zero module. -/
+@[simp]
+theorem zero_carrier : (0 : Λ.NonsingularHermitianForm).carrier = .of R PUnit :=
+  rfl
+
+/-- The hermitian form of the zero form is zero. -/
+@[simp]
+theorem zero_form : (0 : Λ.NonsingularHermitianForm).form = 0 :=
+  rfl
 
 instance : Subsingleton (0 : Λ.NonsingularHermitianForm).carrier :=
   inferInstanceAs (Subsingleton PUnit)
@@ -173,7 +185,8 @@ theorem map_orthogonalSum (f : Λ.Hom Λ') :
 /-- The change of form parameter of the zero form. -/
 @[simp]
 protected theorem map_zero (f : Λ.Hom Λ') : (0 : Λ.NonsingularHermitianForm).map f = 0 :=
-  NonsingularHermitianForm.ext rfl <| heq_of_eq <| map_zero (HermitianForm.map f)
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| by
+    rw [map_form, zero_form, map_zero (HermitianForm.map f), zero_form]
 
 /-- The change of form parameter of the negative of a form. -/
 @[simp]
@@ -224,6 +237,7 @@ theorem toNonsingularSymmetricForm_orthogonalSum :
 @[simp]
 theorem toNonsingularSymmetricForm_zero :
     (0 : Λ.NonsingularHermitianForm).toNonsingularSymmetricForm = 0 :=
+  -- By definition, both zero forms have the underlying module `PUnit`.
   NonsingularSymmetricForm.ext rfl <| heq_of_eq <| LinearEquiv.ext fun _ ↦
     (0 : J.NonsingularSymmetricForm).form.symm.injective <| Subsingleton.elim _ _
 

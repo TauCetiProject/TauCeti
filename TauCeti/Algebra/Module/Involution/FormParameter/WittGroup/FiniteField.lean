@@ -64,11 +64,9 @@ theorem isMetabolic_iff_traceArf_eq_zero
     {X : (quadratic (trivial k k)).NonsingularHermitianForm} :
     X.IsMetabolic ↔ X.toQuadraticMap.traceArf = 0 := by
   rw [X.toQuadraticMap.traceArf_eq_zero_iff_exists_isTotallyIsotropic_orthogonal_eq
-    X.nondegenerate_polarBilin_toQuadraticMap, isMetabolic_iff_exists_isTotallyIsotropic]
-  refine exists_congr fun L ↦ (and_iff_right (exists_isCompl L)).trans <| and_congr_right fun _ ↦ ?_
-  rw [SetLike.ext_iff]
-  refine forall_congr' fun v ↦ iff_comm.trans ?_
-  simp [LinearMap.BilinForm.mem_orthogonal_iff, QuadraticMap.polar_comm _ v]
+    X.nondegenerate_polarBilin_toQuadraticMap, isMetabolic_iff_exists_isLagrangian]
+  exact exists_congr fun L ↦ QuadraticMap.isLagrangian_iff.trans <|
+    (and_iff_right (exists_isCompl L)).trans QuadraticMap.isMaxIsotropic_iff
 
 end NonsingularHermitianForm
 

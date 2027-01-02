@@ -77,11 +77,6 @@ theorem quadraticMapEquiv_symm_apply (q : QuadraticMap S P N) (v : P) :
     quadraticMapEquiv.symm q v = Coinvariants.mk _ (q v) :=
   (rfl)
 
-/-- The quadratic map of a hermitian form vanishes where the refinement does. -/
-theorem quadraticMapEquiv_apply_eq_zero_iff {h : (quadratic (trivial S N)).HermitianForm P}
-    {v : P} : quadraticMapEquiv h v = 0 ↔ h v = 0 := by
-  simp
-
 /-- The polar form of the quadratic map of a hermitian form is the underlying pairing. -/
 @[simp]
 theorem polar_quadraticMapEquiv (h : (quadratic (trivial S N)).HermitianForm P) (v w : P) :

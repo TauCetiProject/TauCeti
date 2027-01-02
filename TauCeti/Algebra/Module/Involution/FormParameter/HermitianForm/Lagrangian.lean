@@ -30,7 +30,7 @@ lines is one of the polar form.
 ## Main results
 
 * `TauCeti.ModuleWithInvolution.FormParameter.HermitianForm.isLagrangian_range_prod_id_id`: the
-  diagonal is a Lagrangian of `h ⊕ (-h)`.
+  diagonal is a Lagrangian of `h ⊕ (-h)`, if the pairing of `h` is injective.
 
 ## References
 
@@ -60,8 +60,9 @@ structure IsLagrangian (h : Λ.HermitianForm P) (N : Submodule R P) : Prop where
 
 variable {h : Λ.HermitianForm P} {h' : Λ.HermitianForm P'} {N : Submodule R P}
 
-/-- If the restriction of the form parameter is injective, as for symmetric and even forms, then a
-Lagrangian of a hermitian form is one of its pairing. -/
+/-- If the restriction of the form parameter is injective, as for symmetric and even forms, then the
+Lagrangians of a hermitian form are exactly those of its pairing: the refinement vanishes on them
+automatically. -/
 theorem isLagrangian_iff_of_injective (hΛ : Function.Injective Λ.restriction) :
     h.IsLagrangian N ↔ ModuleWithInvolution.IsLagrangian h.pairing N :=
   ⟨IsLagrangian.pairing, fun hN ↦ ⟨hN, fun x hx ↦ hΛ <| by
