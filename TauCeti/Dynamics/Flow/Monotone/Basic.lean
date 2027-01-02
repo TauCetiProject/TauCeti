@@ -51,6 +51,10 @@ positive and a later time is an earlier one plus a nonnegative time.
   are related at all times `t ≥ T` (Feng–Wang–Wu, Lemma 4.1);
   `Flow.IsStronglyMonotoneWrt.exists_mem_nhds_forall_sub_mem` is the case of two points
   (Feng–Wang–Wu, Remark 3.2).
+* `Flow.IsStronglyMonotoneWrt.eventually_forall_sub_mem_of_mem_omegaLimit` and
+  `Flow.IsStronglyMonotoneWrt.forall_sub_mem_of_mem_omegaLimit`: for a compact set covered by
+  each of its time images, comparison with a limit point outside it extends to the tail of the
+  orbit and, for closed `C`, to the entire ω-limit set (Feng–Wang–Wu, Lemma 4.2).
 * `Flow.IsStronglyMonotoneWrt.pairwise_sub_mem_interior`: a set of pairwise related points that
   is covered by its own image at a positive time has its distinct points related through
   `interior C`.
@@ -82,7 +86,7 @@ positive and a later time is an earlier one plus a nonnegative time.
   monotone systems*, J. Differential Equations 246 (2009), 1978–1990, Definition 5.
 * L. Feng, Y. Wang, J. Wu, *Semiflows "monotone with respect to high-rank cones" on a Banach
   space*, SIAM J. Math. Anal. 49 (2017); arXiv:1603.05129, Definitions 2.2 and 2.3, Remark 3.2,
-  Lemma 4.1 and Theorem D.
+  Lemmas 4.1 and 4.2, and Theorem D.
 -/
 
 public section
@@ -351,6 +355,40 @@ theorem IsStronglyMonotoneWrt.exists_mem_nhds_forall_sub_mem [AddGroup G] [Topol
     isCompact_singleton (disjoint_singleton.2 hxy) (by simpa using h) hT
   exact ⟨U, hU.mem_nhds (singleton_subset_iff.1 hxU), V, hV.mem_nhds (singleton_subset_iff.1 hyV),
     hUV⟩
+
+/-- If a limit point outside a compact set is related to the entire set, and the time maps
+cover the set, then the late forward orbit is related to it too (Feng–Wang–Wu, Lemma 4.2).
+This does not require pseudo-order or precompactness. -/
+theorem IsStronglyMonotoneWrt.eventually_forall_sub_mem_of_mem_omegaLimit
+    [AddGroup G] [TopologicalSpace G] [ContinuousSub G] {x : X}
+    (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e)
+    {A : Set X} (hA : IsCompact A) (hcov : ∀ t, A ⊆ φ t '' A)
+    {a : X} (ha : a ∈ ω atTop φ {x}) (haA : a ∉ A) (h : ∀ b ∈ A, e a - e b ∈ C) :
+    ∀ᶠ t in atTop, ∀ b ∈ A, e (φ t x) - e b ∈ C := by
+  let T : AddSubmonoid.nonneg ℝ := ⟨1, AddSubmonoid.mem_nonneg.2 zero_le_one⟩
+  obtain ⟨U, V, hU, -, haU, hAV, hUV⟩ := hφ.exists_isOpen_forall_sub_mem he
+    isCompact_singleton hA (disjoint_singleton_left.2 haA) (by simpa using h)
+    (T := T) (Subtype.coe_lt_coe.1 (by simp [T]))
+  obtain ⟨s, hs⟩ := (((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 ha).frequently
+    (hU.eventually_mem (singleton_subset_iff.1 haU))).exists
+  filter_upwards [eventually_ge_atTop (s + T)] with t ht b hb
+  obtain ⟨r, rfl⟩ := exists_add_of_le ht
+  obtain ⟨c, hc, rfl⟩ := hcov (T + r) hb
+  rw [add_assoc, add_comm s, map_add]
+  exact hUV _ hs _ (hAV hc) _ (le_add_of_nonneg_right (AddSubmonoid.mem_nonneg.1 r.property))
+
+/-- Under the hypotheses of Feng–Wang–Wu's Lemma 4.2, every limit point is related to
+the compact set if the relation is closed. -/
+theorem IsStronglyMonotoneWrt.forall_sub_mem_of_mem_omegaLimit
+    [AddGroup G] [TopologicalSpace G] [ContinuousSub G] {x : X}
+    (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) (hC : IsClosed C)
+    {A : Set X} (hA : IsCompact A) (hcov : ∀ t, A ⊆ φ t '' A)
+    {a : X} (ha : a ∈ ω atTop φ {x}) (haA : a ∉ A) (h : ∀ b ∈ A, e a - e b ∈ C)
+    {p : X} (hp : p ∈ ω atTop φ {x}) (b : X) (hb : b ∈ A) : e p - e b ∈ C := by
+  have hc : IsClosed {y | e y - e b ∈ C} := hC.preimage (by fun_prop)
+  exact hc.mem_of_mapClusterPt ((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hp)
+    ((hφ.eventually_forall_sub_mem_of_mem_omegaLimit he hA hcov ha haA h).mono
+      fun _ ht ↦ ht b hb)
 
 /-! ### Pseudo-ordered points of a strongly monotone semiflow -/
 
