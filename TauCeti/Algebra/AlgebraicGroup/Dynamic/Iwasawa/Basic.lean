@@ -25,8 +25,8 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import TauCeti.RingTheory.Valuation.Dominates
-import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
 # The Iwasawa decomposition for a dynamic parabolic subgroup
@@ -95,8 +95,7 @@ private theorem IsSeparatingParabolicSemiInvariant.exists_inv_mul_mapValue_mem_p
   have hc := geometricallyConnectedCommHopfAlgProperty.of_connectedSpace κ
     (.of κ (κ ⊗[R] H))
   have : ConnectedSpace (PrimeSpectrum (k ⊗[R] H)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv
-      (Algebra.TensorProduct.cancelBaseChange R κ k k H).toRingEquiv).connectedSpace_iff.mp
+    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mp
       (geometricallyConnectedCommHopfAlgProperty.baseChange κ k _ hc).connectedSpace
   let φ : k →ₐ[R] k := (FiniteField.frobeniusAlgHom κ k).restrictScalars R
   let σ : k ≃ₐ[R] k := (FiniteField.frobeniusAlgEquiv κ k (ringExpChar k)).restrictScalars R
@@ -181,12 +180,7 @@ private theorem exists_mapValue_mul_eq_of_mapValue_residue [Algebra.Smooth R H]
         simp only [map_mul, map_inv, AlgHom.mapValue_mapValue_ofId, mul_assoc, hg, ιV, ιK])
   rw [BialgHom.oppositeCocharacter_oppositeCocharacter] at hq
   -- The unipotent factor of `y⁻¹ g` has coordinates in `K ∩ V = R`.
-  obtain ⟨w, hw⟩ := MonoidHom.mem_mrange.mp ((AlgHom.mem_mrange_mapValue_iff (f := u)
-    (φ := Algebra.ofId R K) (IsFractionRing.injective R K)).mpr fun a ↦ by
-      refine ValuationRing.isInteger_of_isInteger_algebraMap (S := V) (L := L)
-        (FaithfulSMul.algebraMap_injective V L) ?_ ⟨v.ofConv a, ?_⟩
-      · rw [← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
-      · simpa [ιK, ιV] using (congrArg (fun x : WithConv (H →ₐ[R] L) ↦ x.ofConv a) huv).symm)
+  obtain ⟨w, hw⟩ := IntegralModel.exists_mapValue_ofId_eq_of_mapValue_eq (x := u) (y := v) huv.symm
   refine ⟨y * w, q, hq, ?_⟩
   rw [map_mul, hw, mul_assoc, huq, mul_inv_cancel_left]
 

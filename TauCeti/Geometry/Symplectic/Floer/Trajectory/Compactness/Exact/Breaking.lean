@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.CylinderSpace
 import TauCeti.Dynamics.Flow.BrokenOrbit.Basic
-import TauCeti.Dynamics.Flow.OrbitType
+import TauCeti.Dynamics.Flow.Orbit.Type
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
 import TauCeti.Geometry.Symplectic.Floer.Stationary
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Flow
 
 /-!
 # Breaking of Floer cylinders in a compact subset of an exact symplectic manifold
@@ -75,33 +76,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
   {H : ℝ → M → ℝ} {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Q : Set M}
 
-/-- The translation flow along `s` on the space of Floer cylinders. -/
-private noncomputable def cylinderFlow (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
-    (J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M) :
-    Flow ℝ (floerCylinderSpace ω H J Q) :=
-  (translationFlow ((1, 0) : ℝ × ℝ)).restrict isInvariant_translationFlow_floerCylinderSpace
-
-private theorem val_cylinderFlow (c : ℝ) (u : floerCylinderSpace ω H J Q) :
-    (cylinderFlow ω H J Q c u).val = translationFlow ((1, 0) : ℝ × ℝ) c u.val :=
-  Flow.coe_restrict_apply _ _ c u
-
-private theorem cylinderFlow_apply (c : ℝ) (u : floerCylinderSpace ω H J Q) (z : ℝ × ℝ) :
-    (cylinderFlow ω H J Q c u).val z = u.val (z + (c, 0)) := by
-  simp [cylinderFlow]
-
-/-- The rest points of the translation flow are the cylinders that do not depend on `s`. -/
-private theorem forall_cylinderFlow_eq_iff {u : floerCylinderSpace ω H J Q} :
-    (∀ c, cylinderFlow ω H J Q c u = u) ↔ ∀ s t, u.val (s, t) = u.val (0, t) := by
-  simp only [Subtype.ext_iff]
-  exact ContinuousMap.forall_translationFlow_apply_eq_iff (u := u.val)
-
-/-- The loops of a Floer cylinder converge along `l` when its translates do. -/
-private theorem tendsto_of_tendsto_cylinderFlow {l : Filter ℝ} {u v : floerCylinderSpace ω H J Q}
-    (h : Tendsto (fun c ↦ cylinderFlow ω H J Q c u) l (𝓝 v)) (t : ℝ) :
-    Tendsto u.val (l ×ˢ 𝓝 t) (𝓝 (v.val (0, t))) :=
-  ContinuousMap.tendsto_of_tendsto_translationFlow (by
-    simpa only [comp_def, val_cylinderFlow] using (continuous_subtypeVal.tendsto v).comp h) t
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
 /-- **The action does not increase along a Floer cylinder.** -/
@@ -111,10 +85,11 @@ private theorem antitone_action_cylinderFlow (hω : ω.IsNondegenerate)
     (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J)
       (univ ×ˢ (extChartAt I β).target))
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (u : floerCylinderSpace ω H J Q) :
-    Antitone fun c ↦ exactLoopAction α.val H fun t ↦ (cylinderFlow ω H J Q c u).val (0, t) := by
+    Antitone fun c ↦
+      exactLoopAction α.val H fun t ↦ (floerCylinderFlow ω H J Q c u).val (0, t) := by
   intro a b hab
   have hu' := (mem_floerCylinderSpace.1 u.property).1
-  simpa [cylinderFlow_apply, exactLoopAction_def, fderiv_cylindrical_apply_stdComplexLineReal] using
+  simpa [exactLoopAction_def, fderiv_cylindrical_apply_stdComplexLineReal] using
     hω.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq hα (G := fun z ↦ H z.2)
       ((Floer.contMDiff_uncurry_comp_snd hH).of_le (by simp))
       ((hu'.contMDiff hω hH hJ).of_le (by simp))
@@ -131,9 +106,9 @@ private theorem lintegral_floerEnergyDensity_cylinder (hω : ω.IsNondegenerate)
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (u : floerCylinderSpace ω H J Q)
     {A₀ A₁ : ℝ}
     (h₀ : Tendsto (fun c ↦ exactLoopAction α.val H fun t ↦
-      (cylinderFlow ω H J Q c u).val (0, t)) atBot (𝓝 A₀))
+      (floerCylinderFlow ω H J Q c u).val (0, t)) atBot (𝓝 A₀))
     (h₁ : Tendsto (fun c ↦ exactLoopAction α.val H fun t ↦
-      (cylinderFlow ω H J Q c u).val (0, t)) atTop (𝓝 A₁)) :
+      (floerCylinderFlow ω H J Q c u).val (0, t)) atTop (𝓝 A₁)) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u.val z) =
       ENNReal.ofReal (A₀ - A₁) := by
@@ -144,8 +119,8 @@ private theorem lintegral_floerEnergyDensity_cylinder (hω : ω.IsNondegenerate)
     (fun z _ ↦ hJt z.2 (u.val z))
     (fun z _ ↦
       isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hu'.isComplexLinearMap z))
-    (by simpa [cylinderFlow_apply, exactLoopAction_def] using h₀)
-    (by simpa [cylinderFlow_apply, exactLoopAction_def] using h₁)
+    (by simpa [exactLoopAction_def] using h₀)
+    (by simpa [exactLoopAction_def] using h₁)
 
 /-- **A Floer cylinder of constant action is stationary**, since its energy vanishes. -/
 private theorem cylinderFlow_eq_of_forall_action_eq (hω : ω.IsNondegenerate)
@@ -154,29 +129,21 @@ private theorem cylinderFlow_eq_of_forall_action_eq (hω : ω.IsNondegenerate)
     (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J)
       (univ ×ˢ (extChartAt I β).target))
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (u : floerCylinderSpace ω H J Q)
-    (hu : ∀ c, exactLoopAction α.val H (fun t ↦ (cylinderFlow ω H J Q c u).val (0, t)) =
+    (hu : ∀ c, exactLoopAction α.val H (fun t ↦ (floerCylinderFlow ω H J Q c u).val (0, t)) =
       exactLoopAction α.val H fun t ↦ u.val (0, t)) (c : ℝ) :
-    cylinderFlow ω H J Q c u = u := by
+    floerCylinderFlow ω H J Q c u = u := by
   have hu' := (mem_floerCylinderSpace.1 u.property).1
   have hE := hω.lintegral_floerEnergyDensity_cylinder hα hH hJ hJt u
     (A₀ := exactLoopAction α.val H fun t ↦ u.val (0, t))
     (A₁ := exactLoopAction α.val H fun t ↦ u.val (0, t)) (by simp only [hu, tendsto_const_nhds])
     (by simp only [hu, tendsto_const_nhds])
   rw [sub_self, ENNReal.ofReal_zero] at hE
-  exact forall_cylinderFlow_eq_iff.2 (hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero
-    (hH.of_le (by simp)) ((hu'.contMDiff hω hH hJ).of_le (by simp)) hu'.apply_add_one
+  exact forall_floerCylinderFlow_eq_iff.2
+    (hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero (hH.of_le (by simp))
+      ((hu'.contMDiff hω hH hJ).of_le (by simp)) hu'.apply_add_one
     (fun z ↦ J z.2 (u.val z)) (fun z _ ↦ hJt z.2 (u.val z))
     (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1
       (hu'.isComplexLinearMap z)) hE) c
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The loop of a rest point of the translation flow is a one-periodic orbit in `Q`. -/
-private theorem mem_periodicSolutions_of_cylinderFlow_eq {u : floerCylinderSpace ω H J Q}
-    (hu : ∀ c, cylinderFlow ω H J Q c u = u) :
-    (fun t ↦ u.val (0, t)) ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
-  have hu' := (mem_floerCylinderSpace.1 u.property).1
-  exact mem_periodicSolutions_of_forall_apply_eq (hu'.contMDiff_one.mdifferentiable one_ne_zero)
-    hu'.apply_add_one hu'.isComplexLinearMap (forall_cylinderFlow_eq_iff.1 hu)
 
 variable [T2Space M]
 
@@ -186,18 +153,18 @@ private theorem finite_setOf_cylinderFlow_eq [CompactSpace (floerCylinderSpace �
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1, (∀ t, x t ∈ Q) →
       ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         (∀ t, x' t ∈ Q) → x' 0 = p → x' = x) :
-    {u : floerCylinderSpace ω H J Q | ∀ c, cylinderFlow ω H J Q c u = u}.Finite := by
+    {u : floerCylinderSpace ω H J Q | ∀ c, floerCylinderFlow ω H J Q c u = u}.Finite := by
   -- Near a rest point `u`, every rest point has the same orbit, hence is `u`.
   refine Flow.finite_setOf_forall_apply_eq _ fun u hu ↦ ?_
   have hev := (((continuous_eval_const ((0 : ℝ), (0 : ℝ))).comp
     continuous_subtypeVal).tendsto u).eventually
-      (hiso _ (mem_periodicSolutions_of_cylinderFlow_eq hu) fun t ↦
+      (hiso _ (mem_periodicSolutions_of_floerCylinderFlow_eq hu) fun t ↦
         (mem_floerCylinderSpace.1 u.property).2 _)
   filter_upwards [hev] with v hv hvfix
-  have h := hv _ (mem_periodicSolutions_of_cylinderFlow_eq hvfix)
+  have h := hv _ (mem_periodicSolutions_of_floerCylinderFlow_eq hvfix)
     (fun t ↦ (mem_floerCylinderSpace.1 v.property).2 _) rfl
   refine Subtype.ext (ContinuousMap.ext fun ⟨s, t⟩ ↦ ?_)
-  rw [forall_cylinderFlow_eq_iff.1 hvfix, forall_cylinderFlow_eq_iff.1 hu]
+  rw [forall_floerCylinderFlow_eq_iff.1 hvfix, forall_floerCylinderFlow_eq_iff.1 hu]
   exact congrFun h t
 
 /-- **A Floer cylinder runs between two rest points**: the stationary cylinders over the limits of
@@ -212,14 +179,14 @@ private theorem exists_mem_unstableSet_inter_stableSet
     (hx₀ : ∀ t, Tendsto (fun s ↦ u.val (s, t)) atBot (𝓝 (x₀ t)))
     (hx₁ : ∀ t, Tendsto (fun s ↦ u.val (s, t)) atTop (𝓝 (x₁ t))) :
     ∃ p q : floerCylinderSpace ω H J Q, (∀ z, p.val z = x₀ z.2) ∧ (∀ z, q.val z = x₁ z.2) ∧
-      u ∈ (cylinderFlow ω H J Q).unstableSet p ∩ (cylinderFlow ω H J Q).stableSet q := by
+      u ∈ (floerCylinderFlow ω H J Q).unstableSet p ∩ (floerCylinderFlow ω H J Q).stableSet q := by
   obtain ⟨p, hp, hpx, hpl⟩ := hω.exists_tendsto_translationFlow_floerCylinderSpace hα hQ hH hJ
     hJt u.property (fun s ↦ tendsto_atBot_add_const_left _ s tendsto_id) hx₀
   obtain ⟨q, hq, hqx, hql⟩ := hω.exists_tendsto_translationFlow_floerCylinderSpace hα hQ hH hJ
     hJt u.property (fun s ↦ tendsto_atTop_add_const_left _ s tendsto_id) hx₁
   refine ⟨⟨p, hp⟩, ⟨q, hq⟩, hpx, hqx, ?_, ?_⟩
-  · exact Flow.mem_unstableSet.2 (tendsto_subtype_rng.2 (by simpa only [val_cylinderFlow]))
-  · exact Flow.mem_stableSet.2 (tendsto_subtype_rng.2 (by simpa only [val_cylinderFlow]))
+  · exact Flow.mem_unstableSet.2 (tendsto_subtype_rng.2 (by simpa only [coe_floerCylinderFlow]))
+  · exact Flow.mem_stableSet.2 (tendsto_subtype_rng.2 (by simpa only [coe_floerCylinderFlow]))
 
 /-- **Floer cylinders in a compact subset of an exact manifold converge to broken trajectories**, in
 the space of Floer cylinders with values in `Q`. Let `ω = dα` be a nondegenerate exact two-form on
@@ -265,7 +232,7 @@ theorem exists_subseq_forall_tendsto_translationFlow_of_mextDeriv_eq
   have := isCompact_iff_compactSpace.1
     (hω.isCompact_floerCylinderSpace_of_mextDeriv_eq hα hQ hH hJ hJt)
   have := metrizableSpace_floerCylinderSpace (ω := ω) (H := H) (J := J) hQ
-  have hcont := (hω.continuousOn_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt 0).domRestrict
+  have hcont := hω.continuous_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt
   have hanti := hω.antitone_action_cylinderFlow (J := J) (Q := Q) hα hH hJ hJt
   have hrest := hω.cylinderFlow_eq_of_forall_action_eq (J := J) (Q := Q) hα hH hJ hJt
   have hfin := finite_setOf_cylinderFlow_eq (J := J) hiso
@@ -283,13 +250,14 @@ theorem exists_subseq_forall_tendsto_translationFlow_of_mextDeriv_eq
       fun k ↦ hp' k ▸ hq' k ▸ hpq k
   refine ⟨φ, hφ, ℓ, τ, fun j ↦ (g j).val, fun i t ↦ (y i).val (0, t),
     funext fun t ↦ by simp only [hy0, hp], funext fun t ↦ by simp only [hyl, hq],
-    fun i ↦ ⟨mem_periodicSolutions_of_cylinderFlow_eq (hy i), fun t ↦
+    fun i ↦ ⟨mem_periodicSolutions_of_floerCylinderFlow_eq (hy i), fun t ↦
       (mem_floerCylinderSpace.1 (y i).property).2 _⟩,
     fun j ↦ (g j).property, fun j ↦ ?_, hdiv, fun j t ↦
-      ⟨tendsto_of_tendsto_cylinderFlow (Flow.mem_unstableSet.1 (hg j).1) t,
-        tendsto_of_tendsto_cylinderFlow (Flow.mem_stableSet.1 (hg j).2) t⟩,
+      ⟨tendsto_of_tendsto_floerCylinderFlow (Flow.mem_unstableSet.1 (hg j).1) t,
+        tendsto_of_tendsto_floerCylinderFlow (Flow.mem_stableSet.1 (hg j).2) t⟩,
     fun j ↦ ⟨(hlt j).1.trans (hlt j).2, ?_⟩⟩
-  · simpa only [comp_def, val_cylinderFlow] using (continuous_subtypeVal.tendsto _).comp (hconv j)
+  · simpa only [comp_def, coe_floerCylinderFlow] using
+      (continuous_subtypeVal.tendsto _).comp (hconv j)
   · exact hω.lintegral_floerEnergyDensity_cylinder hα hH hJ hJt (g j)
       ((hcont.tendsto _).comp (Flow.mem_unstableSet.1 (hg j).1))
       ((hcont.tendsto _).comp (Flow.mem_stableSet.1 (hg j).2))

@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.Analysis.CStarAlgebra.Module.Defs
+public import TauCeti.Analysis.CStarAlgebra.Module.Semidef
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+import TauCeti.Analysis.CStarAlgebra.Module.Basic
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # Gram matrices in right Hilbert C⋆-modules
@@ -29,6 +32,8 @@ for the comparison between finite frames and projections.
 * `CStarMatrix.gram`: the Gram matrix of a finite family in a right Hilbert C⋆-module.
 * `CStarMatrix.sum_star_mul_gram_mul`: the quadratic forms of a Gram matrix are inner products.
 * `CStarMatrix.gram_nonneg`: Gram matrices are positive.
+* `CStarMatrix.gram_map_le`: Paschke's inequality `gram (S ∘ x) ≤ ‖S‖ ^ 2 gram x` for a
+  bounded `A`-linear map `S`.
 
 ## References
 
@@ -40,6 +45,7 @@ for the comparison between finite frames and projections.
 public section
 
 open MulOpposite
+open TauCeti (PosSemidefCStarModule IsPosSemidefCStarModuleAlong)
 
 namespace CStarMatrix
 
@@ -57,28 +63,67 @@ lemma gram_apply [Inner Aᵐᵒᵖ E] (x : n → E) (i j : n) :
 section Algebraic
 
 variable [NonUnitalSeminormedRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A] [PartialOrder A]
-  [AddCommGroup E] [Module ℂ E] [SMul Aᵐᵒᵖ E] [Norm E] [CStarModule Aᵐᵒᵖ E]
+  [AddCommGroup E] [Module ℂ E] [SMul Aᵐᵒᵖ E] [Norm E] [PosSemidefCStarModule Aᵐᵒᵖ E]
 
 /-- The quadratic forms of a Gram matrix are the inner products of the corresponding right
-linear combinations. This only uses the algebraic `CStarModule` axioms, so the coefficients need
-not form a complete C⋆-algebra. -/
+linear combinations. This only uses the algebraic axioms of a positive semidefinite module, so the
+coefficients need not form a complete C⋆-algebra. -/
 lemma sum_star_mul_gram_mul [Fintype n] (x : n → E) (a b : n → A) :
     ∑ i, ∑ j, star (a i) * gram A x i j * b j =
       unop (inner Aᵐᵒᵖ (∑ i, op (a i) • x i) (∑ j, op (b j) • x j)) := by
   rw [Finset.sum_comm]
-  simp only [gram_apply, CStarModule.inner_sum_right, CStarModule.inner_smul_right,
-    CStarModule.inner_sum_left, CStarModule.inner_smul_left, Finset.unop_sum, unop_mul,
-    unop_star, unop_op, Finset.sum_mul, mul_assoc]
+  simp only [gram_apply,
+    IsPosSemidefCStarModuleAlong.inner_sum_right (NonUnitalStarAlgHom.id ℂ Aᵐᵒᵖ),
+    PosSemidefCStarModule.inner_smul_right,
+    IsPosSemidefCStarModuleAlong.inner_sum_left (NonUnitalStarAlgHom.id ℂ Aᵐᵒᵖ),
+    IsPosSemidefCStarModuleAlong.inner_smul_left (NonUnitalStarAlgHom.id ℂ Aᵐᵒᵖ),
+    NonUnitalStarAlgHom.coe_id, id_eq, Finset.unop_sum, unop_mul, unop_star, unop_op,
+    mul_assoc]
 
 end Algebraic
 
-variable [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [AddCommGroup E] [Module ℂ E] [SMul Aᵐᵒᵖ E] [Norm E] [CStarModule Aᵐᵒᵖ E]
+section Positive
 
-/-- The Gram matrix of a finite family in a right Hilbert C⋆-module is positive. -/
+variable [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [AddCommGroup E] [Module ℂ E] [SMul Aᵐᵒᵖ E] [Norm E] [PosSemidefCStarModule Aᵐᵒᵖ E]
+
+/-- The Gram matrix of a finite family in a positive semidefinite right module over a C⋆-algebra
+is positive. -/
 theorem gram_nonneg [Fintype n] (x : n → E) : 0 ≤ gram A x :=
   nonneg_iff_forall_sum_nonneg.mpr fun a => by
     rw [sum_star_mul_gram_mul, unop_nonneg]
-    exact CStarModule.inner_self_nonneg
+    exact PosSemidefCStarModule.inner_self_nonneg
+
+/-- A finite Gram matrix factors entrywise as a sum of products of coefficients. -/
+theorem exists_inner_eq_sum_star_mul [Fintype n] (x : n → E) :
+    ∃ R : CStarMatrix n n A, ∀ i j, unop (inner Aᵐᵒᵖ (x i) (x j)) = ∑ k, star (R k i) * R k j := by
+  obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (gram_nonneg (A := A) x)
+  refine ⟨R, fun i j => ?_⟩
+  rw [← gram_apply, hR, mul_apply]
+  exact Finset.sum_congr rfl fun k _ => by rw [star_apply]
+
+end Positive
+
+section Bounded
+
+variable {F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [SeminormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
+  [SeminormedAddCommGroup F] [NormedSpace ℂ F] [SMul Aᵐᵒᵖ F] [CStarModule Aᵐᵒᵖ F]
+
+/-- Paschke's inequality for Gram matrices: a bounded `A`-linear map `S` satisfies
+`gram (S ∘ x) ≤ ‖S‖ ^ 2 gram x`. No adjointability or completeness is needed. -/
+theorem gram_map_le [Fintype n] (S : E →L[ℂ] F) (hS : ∀ (a : Aᵐᵒᵖ) (x : E), S (a • x) = a • S x)
+    (x : n → E) : gram A (fun i => S (x i)) ≤ ((‖S‖ ^ 2 : ℝ) : ℂ) • gram A x := by
+  rw [← sub_nonneg, nonneg_iff_forall_sum_nonneg]
+  intro a
+  have h := unop_le_unop.mpr
+    (CStarModule.inner_map_map_le_norm_sq_smul S hS (∑ i, op (a i) • x i))
+  simp only [unop_smul, map_sum, hS] at h
+  rw [← sum_star_mul_gram_mul, ← sum_star_mul_gram_mul, ← sub_nonneg] at h
+  simp only [CStarMatrix.sub_apply, CStarMatrix.smul_apply]
+  simpa only [mul_sub, sub_mul, Finset.sum_sub_distrib, Finset.smul_sum, smul_mul_assoc,
+    mul_smul_comm, Complex.coe_smul] using h
+
+end Bounded
 
 end CStarMatrix

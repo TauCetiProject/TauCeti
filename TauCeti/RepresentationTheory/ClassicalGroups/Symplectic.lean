@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.SymplecticGroup
+import TauCeti.LinearAlgebra.SymplecticModule.Basic
 
 /-!
 # The standard representation of the symplectic group
@@ -158,6 +159,14 @@ theorem stdSymplecticBilinForm_single_single (x y : Fin n ⊕ Fin n) :
     stdSymplecticBilinForm k n (Pi.single x (1 : k)) (Pi.single y (1 : k)) =
       Matrix.J (Fin n) k x y := by
   simp [stdSymplecticBilinForm_apply]
+
+/-- The standard basis is a symplectic basis of the standard symplectic form: its Gram matrix is
+`Matrix.J`. -/
+@[simp]
+theorem toMatrix_basisFun_stdSymplecticBilinForm :
+    LinearMap.BilinForm.toMatrix (Pi.basisFun k (Fin n ⊕ Fin n)) (stdSymplecticBilinForm k n) =
+      Matrix.J (Fin n) k :=
+  SymplecticModule.toMatrix_basisFun_standard_form k (Fin n)
 
 /-- The standard alternating form against the all-ones vector, in coordinates. -/
 theorem stdSymplecticBilinForm_one_right (w : (Fin n ⊕ Fin n) → k) :

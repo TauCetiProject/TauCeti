@@ -83,7 +83,7 @@ particular `u_λ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.zeroBasis`: the highest vector as a
   basis of `V(0)`, for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul_highestVector`:
-  `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ)! ≠ 0`.
+  `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ) ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul_highestVector`: for `λ` dominant
   and generic `q`, the `Fᵢʲ u_λ`, `0 ≤ j ≤ ⟨λ, hᵢ⟩`, are linearly independent.
 * `linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter`, in the
@@ -594,13 +594,13 @@ theorem smul_highestVector_zero_eq_counitAlgHom_smul (x : QuantizedEnvelopingAlg
 /-! ### Simple-root strings -/
 
 /-- `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ` for the divided powers in `qᵢ = q^(dᵢ)`, when
-`[j+1]_(qᵢ)! ≠ 0`: `e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero` for `u_λ`. -/
+`[j+1]_(qᵢ) ≠ 0`: the case `m = u_λ` of `e_smul_quantumDividedPower_f_succ_smul`. -/
 theorem e_smul_quantumDividedPower_f_succ_smul_highestVector (i : ι) {j : ℕ}
-    (hj : quantumFactorial (q ^ D.symmetrizer i) (j + 1) ≠ 0) :
+    (hj : quantumInteger (q ^ D.symmetrizer i) ((j : ℤ) + 1) ≠ 0) :
     e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + 1) • highestVector D q lam =
       quantumInteger (q ^ D.symmetrizer i) (D.coweight lam i - j) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • highestVector D q lam := by
-  rw [e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero i highestVector_mem_weightSpace
+  rw [e_smul_quantumDividedPower_f_succ_smul i highestVector_mem_weightSpace
     (e_smul_highestVector i) hj, D.coweight_def]
 
 /-- For `λ` dominant, generic `q` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
 
 /-!
 # Coefficient extraction, cyclic invariance and adjacent exchanges for alternating maps
@@ -169,29 +170,16 @@ namespace TauCeti
 
 /-- A function of `n + 1` arguments that changes sign whenever two adjacent arguments are
 exchanged vanishes when two of its arguments agree, provided `2` is invertible in a ring acting
-on its values. Adjacent transpositions generate all permutations
-(`Equiv.Perm.mclosure_swap_castSucc_succ`), so the function changes sign under the
-transposition of the two equal arguments, which fixes `v`. This is how a multilinear map that is
-antisymmetric under adjacent exchanges is shown to be alternating. -/
+on its values. The function is multiplied by the sign of every permutation of its arguments
+(`TauCeti.apply_comp_eq_sign_smul_of_comp_swap`), so it changes sign under the transposition of the
+two equal arguments, which fixes `v`. This is how a multilinear map that is antisymmetric under
+adjacent exchanges is shown to be alternating. If `2` is not invertible, the vanishing for equal
+adjacent arguments suffices (`TauCeti.apply_eq_zero_of_not_injective_of_comp_swap`). -/
 theorem apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg {n : ℕ} {α R N : Type*} [Semiring R]
     [Invertible (2 : R)] [AddCommGroup N] [Module R N] {f : (Fin (n + 1) → α) → N}
     (hf : ∀ (v : Fin (n + 1) → α) (i : Fin n), f (v ∘ Equiv.swap i.castSucc i.succ) = -f v)
     {v : Fin (n + 1) → α} {i j : Fin (n + 1)} (hv : v i = v j) (hij : i ≠ j) : f v = 0 := by
-  -- `f` transforms under every permutation by its sign.
-  have hperm (σ : Equiv.Perm (Fin (n + 1))) : ∀ w, f (w ∘ σ) = Equiv.Perm.sign σ • f w := by
-    have hσ : σ ∈ Submonoid.closure (Set.range fun i : Fin n ↦ Equiv.swap i.castSucc i.succ) := by
-      rw [Equiv.Perm.mclosure_swap_castSucc_succ]
-      exact Submonoid.mem_top σ
-    induction hσ using Submonoid.closure_induction with
-    | mem _ hτ =>
-      obtain ⟨i, rfl⟩ := hτ
-      intro w
-      rw [hf, Equiv.Perm.sign_swap (Fin.castSucc_lt_succ (i := i)).ne, Units.neg_smul, one_smul]
-    | one => simp
-    | mul σ τ _ _ hσ hτ =>
-      intro w
-      rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, hτ, hσ, smul_smul, map_mul, mul_comm]
-  have h := hperm (Equiv.swap i j) v
+  have h := apply_comp_eq_sign_smul_of_comp_swap hf (Equiv.swap i j) v
   rw [Equiv.comp_swap_eq_update, hv, Function.update_eq_self, ← hv, Function.update_eq_self,
     Equiv.Perm.sign_swap hij, Units.neg_smul, one_smul] at h
   -- Since `f v = -f v` and `2` is invertible, `f v = 0`.

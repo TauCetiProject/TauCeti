@@ -175,7 +175,8 @@ variable [RigidCategory C] in
 /-- Right duality preserves constituents. -/
 private theorem Occurs.rightDual {U Y : C} [Simple U] (h : Occurs U Y) : Occurs Uᘁ Yᘁ := by
   obtain ⟨f, hf⟩ := h
-  exact exists_nonzero_rightDual_of_nonzero_from_simple hf
+  exact exists_nonzero_rightDual_of_nonzero_from_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
 
 end Semisimple
 

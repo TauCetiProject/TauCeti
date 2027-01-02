@@ -12,8 +12,12 @@ public import TauCeti.Dynamics.HardSphere.Configurations.CollisionNull
 # The hard-core configuration boundary has measure zero
 
 The difference between the closed and open hard-core sets lies in the union of the
-pair contact loci. This is the boundary nullity assertion in
-Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, Chapter 4.
+pair contact loci, so it is null when the position spheres of the contact radius are null.
+
+In Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, §4.1, the open hard-core set is
+the domain of the free flow, and the particles are reflected at its boundary. The results here
+concern this boundary only. They are not Proposition 4.1.1 there, which says that the initial
+configurations leading to a pathological trajectory form a null set.
 -/
 
 public section
