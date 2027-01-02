@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Finset.Sort
 public import Mathlib.Order.Preorder.Finite
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Finset.Max
@@ -49,6 +50,8 @@ contain distinct elements `x ≤ y ≤ x`.
 
 ## Main definitions
 
+* `IsChain.orderIsoFin`: the increasing enumeration `Fin #c ≃o c` of a finite chain `c` in a
+  partial order.
 * `TauCeti.chainCount P j`: the number of chains of `P` with `j` elements.
 
 ## Main results
@@ -62,6 +65,8 @@ contain distinct elements `x ≤ y ≤ x`.
   choose a representative outside `I` that first appears at `F`.
 * `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
 * `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
+* `IsChain.exists_orderEmbedding_fin_map_eq`: a finite chain in a partial order is enumerated in
+  increasing order by an order embedding of `Fin n`.
 * `IsChain.card_filter_eq_false_lt`: if the monotone Boolean function `f` is false and `g` is true
   at some element of a finite chain, then `g` is false at fewer elements of the chain than `f`.
 * `Finset.exists_chain_weights` constructs the weights `l` and `u`. Along a step from `x` to `y`,
@@ -174,6 +179,25 @@ theorem IsChain.le_iff_le_of_strictMonoOn {α β : Type*} [PartialOrder α] [Pre
   · rcases hyx.lt_or_eq with hyx | rfl
     · exact absurd h (hf hy hx hyx).not_ge
     · exact le_rfl
+
+open Finset in
+/-- The increasing enumeration of a finite chain `c` in a partial order: the order isomorphism
+`Fin #c ≃o c` given by the linear order that the chain induces on `c`. -/
+def IsChain.orderIsoFin {α : Type*} [PartialOrder α] [DecidableLE α] {c : Finset α}
+    (hc : IsChain (· ≤ ·) (c : Set α)) : Fin #c ≃o c :=
+  letI := hc.lt_of_le.linearOrder
+  Fintype.orderIsoFinOfCardEq c (Fintype.card_coe c)
+
+open Finset in
+/-- A finite chain `c` in a partial order is enumerated in increasing order by an order embedding
+of `Fin #c`, namely `IsChain.orderIsoFin` followed by the inclusion. For a linear order this is
+`Finset.orderEmbOfFin`. -/
+theorem IsChain.exists_orderEmbedding_fin_map_eq {α : Type*} [PartialOrder α] {c : Finset α}
+    (hc : IsChain (· ≤ ·) (c : Set α)) : ∃ f : Fin #c ↪o α, univ.map f.toEmbedding = c := by
+  classical
+  refine ⟨hc.orderIsoFin.toOrderEmbedding.trans (OrderEmbedding.subtype _), ?_⟩
+  ext b
+  simpa using (hc.orderIsoFin.surjective.exists (p := fun y : c ↦ (y : α) = b)).symm
 
 open Finset in
 /-- On a finite chain `c`, if `f` is false and `g` is true at some element, then the monotone

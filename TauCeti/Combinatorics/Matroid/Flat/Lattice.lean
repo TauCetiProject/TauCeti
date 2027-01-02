@@ -82,6 +82,8 @@ its lattice of flats.
   join exactly when finite bases of the two are disjoint with independent union.
 * `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le_eRk_add_eRk`: the flat of loops is the
   only flat of rank zero, and the rank is subadditive on joins.
+* `IsChain.exists_isNonloop_forall_notMem`: a flat `G ≠ ⊥` has a nonloop lying in no flat of a
+  given finite chain strictly below `G`.
 * `Matroid.Flat.bot_eq_top_iff`: the lattice of flats is trivial exactly in rank zero.
 * `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
   of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
@@ -587,6 +589,24 @@ instance instRankFinite [Finite M.Flat] : M.RankFinite := by
 /-- The lattice of flats of a finite matroid is locally finite. -/
 noncomputable instance instLocallyFiniteOrder [M.Finite] : LocallyFiniteOrder M.Flat :=
   .ofFiniteIcc fun _ _ ↦ Set.toFinite _
+
+/-- For a finite chain `C` of flats and a flat `G ≠ ⊥`, some nonloop of `G` lies in no flat of `C`
+strictly below `G`. -/
+theorem _root_.IsChain.exists_isNonloop_forall_notMem {C : Finset M.Flat}
+    (hC : IsChain (· ≤ ·) (C : Set M.Flat)) {G : M.Flat} (hG : G ≠ ⊥) :
+    ∃ i ∈ G, M.IsNonloop i ∧ ∀ F ∈ C, F < G → i ∉ F := by
+  -- Take an element of `G` outside the supremum of the flats of `C` below `G`, which contains the
+  -- loops and is either `⊥` or the largest of these flats.
+  have hgG : sSup {F ∈ (C : Set M.Flat) | F < G} < G := by
+    rcases (hC.mono (Set.sep_subset _ _)).sSup_eq_bot_or_mem (C.finite_toSet.sep (· < G)) with
+      h | h
+    · rw [h]
+      exact bot_lt_iff_ne_bot.2 hG
+    · exact h.2
+  obtain ⟨i, hiG, hig⟩ := exists_mem_notMem_of_lt hgG
+  refine ⟨i, hiG, isNonloop_of_not_isLoop (G.coe_subset_ground hiG) fun hi ↦
+    hig ((bot_le : ⊥ ≤ sSup {F ∈ (C : Set M.Flat) | F < G}) (mem_bot.2 hi)),
+    fun F hF hFG hiF ↦ hig (le_sSup (show F ∈ {F ∈ (C : Set M.Flat) | F < G} from ⟨hF, hFG⟩) hiF)⟩
 
 /-- A flat lies strictly between the least and the greatest flat exactly when its underlying set is
 neither the set of loops nor the ground set. -/

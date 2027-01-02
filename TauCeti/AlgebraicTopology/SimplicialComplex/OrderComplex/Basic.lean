@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Order.Preorder.Chain
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Maps
-
-import Mathlib.Data.Finset.Sort
-import TauCeti.Order.Chain
+public import TauCeti.Order.Chain
 
 /-!
 # Order complexes
@@ -276,8 +274,7 @@ theorem linearOrderOfMemOrderComplex_le {σ : Finset α} (hσ : σ ∈ orderComp
 `orderComplex α`, for a partial order `α`. -/
 def orderIsoFinOfMemOrderComplex {σ : Finset α} (hσ : σ ∈ orderComplex α) :
     Fin σ.card ≃o ↥σ :=
-  letI := linearOrderOfMemOrderComplex hσ
-  Fintype.orderIsoFinOfCardEq ↥σ (Fintype.card_coe σ)
+  (mem_orderComplex_iff.mp hσ).2.orderIsoFin
 
 omit [DecidableLE α] in
 /-- A face of the order complex of a partial order can be listed in strictly decreasing order. -/
