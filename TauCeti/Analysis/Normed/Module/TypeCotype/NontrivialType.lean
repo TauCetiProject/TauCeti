@@ -13,8 +13,8 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.MissingBlocks
 import TauCeti.Analysis.Normed.Module.TypeCotype.PiLp
 import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Nontrivial type and duality
@@ -53,37 +53,25 @@ theorem typeAt_pi_le_of_dual_l1 {ι : Type*} [Fintype ι] [Fact (1 ≤ p)] {n : 
     (hT : ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖) :
     typeAt (ι → 𝕜) ν p s n ≤ D * typeAt E ν p s n := by
   classical
+  lift b to ℝ≥0 using hb.le
   let e := PiLp.basisFun 1 𝕜 ι
   let f := fun i ↦ T (e i)
-  refine ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul 1 fun d hd ↦ ?_
-  refine typeAt_le_iff.mpr fun y ↦ ?_
   have hf (a : ι → 𝕜) : b * ∑ i, ‖a i‖ ≤ ‖∑ i, a i • f i‖ := by
     have he : ∑ i, a i • f i = T (WithLp.toLp 1 a) := by
       rw [← e.sum_repr (WithLp.toLp 1 a), _root_.map_sum]
       simp only [map_smul, f, e, PiLp.basisFun_repr]
     simpa only [he, PiLp.norm_eq_of_L1] using (hT (WithLp.toLp 1 a)).1
-  -- Lift the vectors separately. The lifts need not depend linearly on the data.
-  choose x hx hfx using fun j ↦ exists_mul_norm_le_and_forall_apply_eq hb hf hd ((b : 𝕜) • y j)
-  replace hx (j : Fin n) : ‖x j‖ ≤ d * ‖y j‖ := by
-    refine le_of_mul_le_mul_left ((hx j).trans_eq ?_) hb
-    rw [norm_smul, RCLike.norm_ofReal, abs_of_pos hb, mul_left_comm]
-  have hsum (a : Fin n → 𝕜) : ‖∑ j, a j • y j‖ ≤ D * ‖∑ j, a j • x j‖ := by
-    apply le_of_mul_le_mul_left _ hb
-    conv_lhs => rw [← (RCLike.norm_ofReal (K := 𝕜) b).trans (abs_of_pos hb), ← norm_smul]
-    refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i ↦ ?_
-    have he : ((b : 𝕜) • ∑ j, a j • y j) i = f i (∑ j, a j • x j) := by
-      simp [Finset.sum_apply, Finset.mul_sum, hfx, mul_left_comm]
-    rw [he]
-    have hi : ‖f i‖ ≤ b * D := by simpa [f, e, mul_comm] using (hT (e i)).2
-    rw [← mul_assoc]
-    exact (f i).le_of_opNorm_le hi _
-  have hseq := PiLp.norm_le_mul_of_forall_norm_le_mul
-    (x := WithLp.toLp p x) (y := WithLp.toLp p y) hx
-  refine (lawNorm_le_ofReal_mul_of_forall_norm_sum_le hsum ν s).trans
-    ((mul_le_mul' le_rfl ((lawNorm_le_typeAt_mul (p := p) x).trans
-      (mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal hseq)))).trans_eq ?_)
-  rw [ENNReal.ofReal_mul (zero_le_one.trans hd.le), ENNReal.ofReal_coe_nnreal, pow_one]
-  ring
+  -- The coordinate map `x ↦ (f i x)` is a quotient map up to the distortion.
+  refine ((LinearMap.pi fun i ↦ (f i).toLinearMap).typeAt_le_of_forall_exists_lift
+    (M := D * b) (K := b⁻¹) (fun x ↦ ?_) fun d hd y ↦ ?_).trans_eq ?_
+  · refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i ↦ ?_
+    exact (f i).le_of_opNorm_le (by simpa [f, e] using (hT (e i)).2) x
+  · obtain ⟨x, hx, hfx⟩ := exists_mul_norm_le_and_forall_apply_eq hb hf hd y
+    refine ⟨x, funext hfx, ?_⟩
+    rw [NNReal.coe_inv, mul_right_comm, ← div_eq_mul_inv]
+    exact (le_div_iff₀' hb).mpr hx
+  · rw [← ENNReal.coe_inv_mul_mul_coe_mul (NNReal.coe_pos.mp hb).ne' D]
+    ring
 
 /-- If the dual contains all finite ℓ¹ spaces with uniformly bounded distortion, then the
 primal space has infinite type constant at every exponent above one and every moment
