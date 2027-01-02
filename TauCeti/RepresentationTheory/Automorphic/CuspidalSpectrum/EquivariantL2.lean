@@ -284,8 +284,9 @@ theorem cuspidalSubspace_le_of_conj {κ : Type*} {N' : κ → Subgroup 𝒢}
     with g hg
   have hfγ : (fun x ↦ f (γ * x)) = (ω γ : 𝕜) • f := funext fun x ↦ by
     simpa [Subgroup.smul_def] using hf.map_smul γ x
-  have hfg := H.constantTerm_mul_left_eq_constantTerm_comp_mul_left (N i) γ.property hNγ
-    hf.stronglyMeasurable.measurable (apply_mul_of_mem_inf (hN' k) hf) ((γ : 𝒢)⁻¹ * g)
+  have hfg := H.constantTerm_mul_left_eq_constantTerm_comp_mul_left (N i)
+    (Subgroup.le_normalizer γ.property) hNγ hf.stronglyMeasurable.measurable
+    (apply_mul_of_mem_inf (hN' k) hf) ((γ : 𝒢)⁻¹ * g)
   rw [mul_inv_cancel_left, hfγ, Subgroup.constantTerm_smul, Pi.smul_apply, hg] at hfg
   simpa using hfg
 

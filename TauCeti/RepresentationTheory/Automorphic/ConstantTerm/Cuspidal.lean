@@ -83,7 +83,7 @@ theorem cuspidalFunctions_le_of_conj {κ : Type*} {N' : κ → Subgroup (G × D)
   rw [mem_cuspidalFunctions_iff_forall_apply] at hf ⊢
   intro k g
   obtain ⟨i, γ, hγ, hN⟩ := h k
-  have hfg := Γ.constantTerm_mul_left_of_map_conj_eq (N i) hγ hN
+  have hfg := Γ.constantTerm_mul_left_of_map_conj_eq (N i) (Subgroup.le_normalizer hγ) hN
     (adelicSmoothFunctions.continuous f.val).borel_measurable
     (mem_leftInvariant_iff.mp f.property γ hγ)
     (fun δ hδ ↦ mem_leftInvariant_iff.mp f.property δ hδ.1) (γ⁻¹ * g)

@@ -54,9 +54,9 @@ constant term without any measurability, since `f` takes on `N g` only the value
   scalar function.
 * `Subgroup.constantTerm_congr_subgroupOf`: it depends on `Γ` only through `Γ ∩ N`.
 * `Subgroup.constantTerm_mul_left`: it is left `N`-invariant.
-* `Subgroup.constantTerm_mul_left_eq_constantTerm_comp_mul_left`: for `γ ∈ Γ`, the constant term
-  of `f` along `γ N γ⁻¹` at `γ g` is that of `x ↦ f (γ x)` along `N` at `g`.
-* `Subgroup.constantTerm_mul_left_of_map_conj_eq`: if `f` is left invariant under `γ ∈ Γ`, the
+* `Subgroup.constantTerm_mul_left_eq_constantTerm_comp_mul_left`: for `γ` normalising `Γ`, the
+  constant term of `f` along `γ N γ⁻¹` at `γ g` is that of `x ↦ f (γ x)` along `N` at `g`.
+* `Subgroup.constantTerm_mul_left_of_map_conj_eq`: if moreover `f` is left invariant under `γ`, the
   constant term along `γ N γ⁻¹` at `γ g` is the constant term along `N` at `g`. So the constant term
   along `N` is left invariant under the elements of `Γ` normalising `N`
   (`Subgroup.constantTerm_mul_left_of_mem_normalizer`); for a parabolic subgroup `P` these include
@@ -287,11 +287,12 @@ theorem constantTerm_subgroupOf {M : Subgroup 𝒢} [LocallyCompactSpace M]
     exact hinv γ ⟨mem_subgroupOf.mp hγ.1, mem_subgroupOf.mp hγ.2⟩ _
   · rw [subgroupOfContinuousMulEquivOfLe_symm_apply, coe_mul, mul_assoc]
 
-/-- **Constant terms along conjugate subgroups.** For `γ ∈ Γ` and `N' = γ N γ⁻¹`, the constant term
-of `f` along `N'` at `γ g` is the constant term of `x ↦ f (γ x)` along `N` at `g`, if `f` is left
-invariant under `Γ ∩ N'`. -/
-theorem constantTerm_mul_left_eq_constantTerm_comp_mul_left {γ : 𝒢} (hγ : γ ∈ Γ) {N' : Subgroup 𝒢}
-    [LocallyCompactSpace N'] (hN : N.map (MulAut.conj γ) = N') {f : 𝒢 → V}
+/-- **Constant terms along conjugate subgroups.** For `γ` in the normalizer of `Γ` and
+`N' = γ N γ⁻¹`, the constant term of `f` along `N'` at `γ g` is the constant term of `x ↦ f (γ x)`
+along `N` at `g`, if `f` is left invariant under `Γ ∩ N'`. -/
+theorem constantTerm_mul_left_eq_constantTerm_comp_mul_left {γ : 𝒢}
+    (hγ : γ ∈ normalizer (Γ : Set 𝒢)) {N' : Subgroup 𝒢} [LocallyCompactSpace N']
+    (hN : N.map (MulAut.conj γ) = N') {f : 𝒢 → V}
     (hf : Measurable[borel 𝒢, borel V] f) (hinv : ∀ δ ∈ Γ ⊓ N', ∀ x, f (δ * x) = f x) (g : 𝒢) :
     Γ.constantTerm N' f (γ * g) = Γ.constantTerm N (fun x ↦ f (γ * x)) g := by
   let c : 𝒢 ≃ₜ* 𝒢 := TauCeti.ContinuousAut.conj γ
@@ -299,16 +300,17 @@ theorem constantTerm_mul_left_eq_constantTerm_comp_mul_left {γ : 𝒢} (hγ : �
   have hcγ : (c : 𝒢 →* 𝒢) = MulAut.conj γ := MonoidHom.ext fun x ↦ by simp [hc]
   have hΓ : Γ.map (c : 𝒢 →* 𝒢) = Γ := by
     rw [hcγ]
-    exact mem_normalizer_iff_map_conj_eq.mp (le_normalizer hγ)
+    exact mem_normalizer_iff_map_conj_eq.mp hγ
   have h := constantTerm_map_continuousMulEquiv Γ N c hΓ (hcγ ▸ hN) hf hinv (g * γ)
   have hfc : f ∘ c = fun x ↦ f (γ * (x * γ⁻¹)) := funext fun x ↦ by
     rw [Function.comp_apply, hc, mul_assoc]
   rw [hfc, constantTerm_comp_mul_right Γ N (fun x ↦ f (γ * x)), hc] at h
   simpa [mul_assoc] using h
 
-/-- For `γ ∈ Γ` and `N' = γ N γ⁻¹`, the constant term along `N'` at `γ g` is the constant term along
-`N` at `g`, if `f` is left invariant under `γ` and `Γ ∩ N'`. -/
-theorem constantTerm_mul_left_of_map_conj_eq {γ : 𝒢} (hγ : γ ∈ Γ) {N' : Subgroup 𝒢}
+/-- For `γ` in the normalizer of `Γ` and `N' = γ N γ⁻¹`, the constant term along `N'` at `γ g` is
+the constant term along `N` at `g`, if `f` is left invariant under `γ` and `Γ ∩ N'`. -/
+theorem constantTerm_mul_left_of_map_conj_eq {γ : 𝒢} (hγ : γ ∈ normalizer (Γ : Set 𝒢))
+    {N' : Subgroup 𝒢}
     [LocallyCompactSpace N'] (hN : N.map (MulAut.conj γ) = N') {f : 𝒢 → V}
     (hf : Measurable[borel 𝒢, borel V] f) (hγf : ∀ x, f (γ * x) = f x)
     (hinv : ∀ δ ∈ Γ ⊓ N', ∀ x, f (δ * x) = f x) (g : 𝒢) :
@@ -322,7 +324,8 @@ theorem constantTerm_mul_left_of_mem_normalizer {γ : 𝒢} (hγ : γ ∈ Γ)
     (hN : γ ∈ normalizer (N : Set 𝒢)) {f : 𝒢 → V} (hf : Measurable[borel 𝒢, borel V] f)
     (hγf : ∀ x, f (γ * x) = f x) (hinv : ∀ δ ∈ Γ ⊓ N, ∀ x, f (δ * x) = f x) (g : 𝒢) :
     Γ.constantTerm N f (γ * g) = Γ.constantTerm N f g :=
-  constantTerm_mul_left_of_map_conj_eq Γ N hγ (mem_normalizer_iff_map_conj_eq.mp hN) hf hγf hinv g
+  constantTerm_mul_left_of_map_conj_eq Γ N (le_normalizer hγ)
+    (mem_normalizer_iff_map_conj_eq.mp hN) hf hγf hinv g
 
 /-! ### Invariance under `N` -/
 

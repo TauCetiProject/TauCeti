@@ -108,7 +108,8 @@ theorem constantTerm_conjugate (P : HopfIdeal K G)
       ∀ x, f (diagonal (𝓞 K) K G δ * x) = f x)
     (g : AdelicPoints (𝓞 K) K G) :
     constantTerm (P.conjugate γ) f (diagonal (𝓞 K) K G γ * g) = constantTerm P f g :=
-  Subgroup.constantTerm_mul_left_of_map_conj_eq _ _ (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
+  Subgroup.constantTerm_mul_left_of_map_conj_eq _ _
+    (Subgroup.le_normalizer (MonoidHom.mem_range.mpr ⟨γ, rfl⟩))
     (map_conj_unipotentRadicalPoints P γ) hf hγf
     (apply_mul_of_mem_range_diagonal_inf hinv) g
 
