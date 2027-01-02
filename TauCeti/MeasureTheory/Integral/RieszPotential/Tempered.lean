@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.DistRpow.Center
 
 /-!
 # Tempered measures and the tail condition for Riesz potentials
@@ -26,6 +27,10 @@ measure `μ` the following are equivalent (`TauCeti.tfae_rieszPotential_lt_top`)
 So a potential which is finite at a single point is finite almost everywhere and locally
 integrable. Finite measures are `α`-tempered (`TauCeti.IsRieszTempered.of_isFiniteMeasure`).
 
+The condition does not depend on the centre `0` or on the radius `1`: for a locally finite measure
+they can be replaced by any point `a` and any `r > 0`
+(`TauCeti.isRieszTempered_iff_setLIntegral_eNorm_sub_rpow_lt_top`).
+
 The kernel near the pole is handled by the local integrability of `‖·‖ ^ (α - n)`, and the kernel
 far from the pole by the comparisons `‖y‖ ≤ 2 ‖x - y‖` for `‖x‖ ≤ R < 2 R < ‖y‖` and
 `‖x - y‖ ≤ (‖x‖ + 1) ‖y‖` for `1 ≤ ‖y‖`.
@@ -33,6 +38,8 @@ far from the pole by the comparisons `‖y‖ ≤ 2 ‖x - y‖` for `‖x‖ �
 ## Main declarations
 
 * `TauCeti.IsRieszTempered`: `α`-tempered measures.
+* `TauCeti.isRieszTempered_iff_setLIntegral_eNorm_sub_rpow_lt_top`: the same condition about any
+  centre and outside any closed ball of positive radius.
 * `TauCeti.isRieszTempered_of_rieszPotential_lt_top`: a measure whose potential is finite at one
   point is `α`-tempered.
 * `TauCeti.IsRieszTempered.locallyIntegrable_rieszPotential`,
@@ -101,6 +108,16 @@ theorem IsRieszTempered.of_isFiniteMeasure [BorelSpace E] (hαn : α ≤ finrank
           exact ENNReal.one_le_ofReal.2 (le_of_lt hy)
         simpa using ENNReal.rpow_le_rpow_of_nonpos hy1 (sub_nonpos.2 hαn)
     _ < ∞ := by simp
+
+/-- **The tail condition about any centre.** A locally finite measure `μ` is `α`-tempered if and
+only if `∫_{‖y - a‖ > r} ‖y - a‖ ^ (α - n) dμ(y) < ∞`, for any point `a` and any radius `r > 0`.
+There is no restriction on the order `α`. -/
+theorem isRieszTempered_iff_setLIntegral_eNorm_sub_rpow_lt_top [ProperSpace E]
+    [OpensMeasurableSpace E] [IsLocallyFiniteMeasure μ] (a : E) {r : ℝ} (hr : 0 < r) :
+    IsRieszTempered α μ ↔
+      ∫⁻ y in {y : E | r < ‖y - a‖}, ‖y - a‖ₑ ^ (α - finrank ℝ E) ∂μ < ∞ := by
+  simpa [isRieszTempered_iff, eDist_eq_eNorm_sub, dist_eq_norm] using
+    setLIntegral_edist_rpow_lt_top_iff (μ := μ) (p := α - finrank ℝ E) 0 a one_pos hr
 
 /-- **A potential finite at one point comes from a tempered measure.** If the Riesz potential of
 `μ` of order `α ≤ n` is finite at some point, then `μ` is `α`-tempered. Unlike the converse
