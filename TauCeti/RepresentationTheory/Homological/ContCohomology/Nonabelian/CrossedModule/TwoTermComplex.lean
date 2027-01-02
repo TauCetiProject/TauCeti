@@ -58,11 +58,18 @@ class of `(p, 1)` is not the base point although the square of `p` is trivial.
 * `TauCeti.CrossedModule.H1.ofH1Hom`: the map `H¹(G, H) → H¹(G, T → H)` as a homomorphism for
   the group structure on `H¹(G, T → H)` defined by the trivial braiding, when `H` is commutative
   and acts trivially on `T`.
+* `TauCeti.CrossedModule.H1.ofH1MulEquiv`: when `T` is trivial and `H` is commutative, this map is
+  an isomorphism for the group structure on `H¹(G, 1 → H)` defined by any braiding.
+* `TauCeti.CrossedModule.H1.mulEquivOfIsGroupExtension`: for a short exact sequence
+  `1 → T → H → Q → 1` with `Q` commutative such that `H → Q` has a continuous section, for instance
+  with `Q` discrete, the bijection `H¹(G, T → H) ≃ H¹(G, Q)` is an isomorphism for the group
+  structure on `H¹(G, T → H)` defined by any symmetric braiding compatible with the action of `G`.
 
 ## Main results
 
 * `TauCeti.CrossedModule.H0.toH1_mul`: `H⁰(G, T → H) → H¹(G, T)` preserves products.
 * `TauCeti.CrossedModule.H1.ofH1_mul`: `H¹(G, H) → H¹(G, T → H)` preserves products.
+* `TauCeti.CrossedModule.H1.toNonabelianH1_mul`: `H¹(G, T → H) → H¹(G, Q)` preserves products.
 
 ## References
 
@@ -145,6 +152,72 @@ theorem coe_ofH1Hom (hact : M.act = 1) :
     letI := commGroupOfBraiding (G := G) (Braiding.trivial hact)
     ⇑(ofH1Hom (G := G) hact) = ofH1 (M := M) :=
   (rfl)
+
+/-- For a crossed module `1 → H` with trivial source and commutative target, the bijection
+`TauCeti.CrossedModule.H1.ofH1Equiv` between `H¹(G, H)` and `H¹(G, 1 → H)` is an isomorphism for the
+group structure on `H¹(G, 1 → H)` defined by any braiding. -/
+noncomputable def ofH1MulEquiv [Subsingleton T] (B : M.Braiding) :
+    letI := commGroupOfBraiding (G := G) B
+    NonabelianH1 G H ≃* H1 G M :=
+  letI := commGroupOfBraiding (G := G) B
+  { toEquiv := ofH1Equiv
+    map_mul' c d := by
+      have hact : M.act = 1 := MonoidHom.ext fun _ ↦ MulEquiv.ext fun _ ↦ Subsingleton.elim _ _
+      obtain rfl : B = Braiding.trivial hact := Braiding.ext fun _ _ ↦ Subsingleton.elim _ _
+      simpa only [Equiv.toFun_as_coe, ofH1Equiv_apply] using ofH1_mul hact c d }
+
+@[simp]
+theorem ofH1MulEquiv_apply [Subsingleton T] (B : M.Braiding) (c : NonabelianH1 G H) :
+    letI := commGroupOfBraiding (G := G) B
+    (ofH1MulEquiv B c : H1 G M) = ofH1 c :=
+  ofH1Equiv_apply c
+
+section Quotient
+
+variable {G T H Q : Type*} [Group G] [TopologicalSpace G] [Group T] [TopologicalSpace T]
+  [DiscreteTopology T] [Group H] [TopologicalSpace H] [DiscreteTopology H]
+  [MulDistribMulAction G T] [MulDistribMulAction G H] [ContinuousMul G] [ContinuousSMul G H]
+  {M : CrossedModule T H} [M.IsEquivariant G] (B : M.Braiding) [B.IsEquivariant G] [B.IsSymmetric]
+  [CommGroup Q] [TopologicalSpace Q] [IsTopologicalGroup Q] [MulDistribMulAction G Q]
+  {p : H →ₜ* Q}
+
+/-- For a homomorphism from `H` to a commutative group `Q` that kills the boundary, the map
+`H¹(G, T → H) → H¹(G, Q)` preserves products for the group structure on `H¹(G, T → H)` defined by
+any symmetric braiding compatible with the action of `G`. -/
+theorem toNonabelianH1_mul (hp : ∀ (g : G) (h : H), p (g • h) = g • p h)
+    (hpb : ∀ t, p (M.boundary t) = 1) (x y : H1 G M) :
+    letI := commGroupOfBraiding (G := G) B
+    toNonabelianH1 p hp hpb (x * y) = toNonabelianH1 p hp hpb x * toNonabelianH1 p hp hpb y := by
+  induction x using induction_on with | mk z =>
+  induction y using induction_on with | mk w =>
+  rw [← mk_mul, toNonabelianH1_mk, toNonabelianH1_mk, toNonabelianH1_mk, ← NonabelianH1.mk_mul]
+  congr 1
+  exact Cocycle.ext fun g ↦ by simp
+
+/-- When `1 → T → H → Q → 1` is a short exact sequence of `G`-groups with `Q` commutative and `p`
+has a continuous section, for instance when `Q` is discrete, the bijection
+`TauCeti.CrossedModule.H1.equivOfIsGroupExtension` between `H¹(G, T → H)` and `H¹(G, Q)` is an
+isomorphism for the group structure on `H¹(G, T → H)` defined by any symmetric braiding compatible
+with the action of `G`. -/
+noncomputable def mulEquivOfIsGroupExtension (hE : IsGroupExtension G M.continuousBoundary p)
+    (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) :
+    letI := commGroupOfBraiding (G := G) B
+    H1 G M ≃* NonabelianH1 G Q :=
+  letI := commGroupOfBraiding (G := G) B
+  { toEquiv := equivOfIsGroupExtension hE hσ
+    map_mul' x y := by
+      simpa only [Equiv.toFun_as_coe, equivOfIsGroupExtension_apply] using
+        toNonabelianH1_mul B hE.map_smul_right hE.mulExact.apply_boundary_eq_one x y }
+
+@[simp]
+theorem mulEquivOfIsGroupExtension_apply (hE : IsGroupExtension G M.continuousBoundary p)
+    (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) (x : H1 G M) :
+    letI := commGroupOfBraiding (G := G) B
+    mulEquivOfIsGroupExtension B hE hσ x =
+      toNonabelianH1 p hE.map_smul_right hE.mulExact.apply_boundary_eq_one x :=
+  equivOfIsGroupExtension_apply hE hσ x
+
+end Quotient
 
 end H1
 
