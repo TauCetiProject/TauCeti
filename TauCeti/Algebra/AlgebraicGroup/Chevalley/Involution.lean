@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Comparison.Topology
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Automorphism
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
@@ -54,6 +54,8 @@ All in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `continuous_chevalleyInvolution`: `τ` is continuous over a topological ring.
 * `TauCeti.DynkinType.chevalleyInvolution_chevalleyGraphAut`: `τ` commutes with the graph
   automorphisms of the simply connected Chevalley group.
+* `TauCeti.DynkinType.chevalleyInvolution_chevalleyGraphAut_comp_map`: `τ` commutes with the
+  graph–field maps.
 
 ## References
 
@@ -374,5 +376,20 @@ theorem chevalleyInvolution_chevalleyGraphAut (A : Type v) [CommRing A]
   rw [← (D.pointsPresentation _).map_evalRingHom_universalPoint (D.pointsPresentation A) g,
     ← map_chevalleyGraphAut, ChevalleyDatum.chevalleyInvolution_map, h, map_chevalleyGraphAut,
     ChevalleyDatum.chevalleyInvolution_map]
+
+/-- The Chevalley involution commutes with the graph–field map `γ_σ ∘ 𝒢(φ)`, for every endomorphism
+`φ` of the value ring. So it acts on the fixed points of this map. -/
+theorem chevalleyInvolution_chevalleyGraphAut_comp_map {A : Type v} [CommRing A] (φ : A →+* A)
+    (g : (t.scChevalleyDatum ht).points A) :
+    (t.scChevalleyDatum ht).chevalleyInvolution A
+        ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation A).map
+            ((t.scChevalleyDatum ht).pointsPresentation A) φ) g) =
+      (t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ)
+        ((t.scChevalleyDatum ht).chevalleyInvolution A g) := by
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    chevalleyInvolution_chevalleyGraphAut, ChevalleyDatum.chevalleyInvolution_map]
 
 end TauCeti.DynkinType

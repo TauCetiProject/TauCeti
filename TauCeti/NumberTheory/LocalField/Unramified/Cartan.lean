@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Involution
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Involution
 
 /-!
 # The Iwasawa and Cartan decompositions of unramified groups
@@ -39,8 +40,6 @@ group and for the units of `𝒪[Breve E]`
   `G₀ = G ∩ 𝒢(𝒪[Breve E])`.
 * `TauCeti.DynkinType.chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff`: `T(π^l)` lies in `G`
   exactly when `l` is invariant under `σ`.
-* `TauCeti.DynkinType.chevalleyInvolution_chevalleyGraphAut_map_frobenius`: the Chevalley involution
-  commutes with `F`.
 * `TauCeti.DynkinType.exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_frobenius_eq`:
   the Chevalley involution sends `g⁻¹` into `G₀ g G₀` for every `g ∈ G`.
 
@@ -116,10 +115,8 @@ theorem existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_m
 theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_integerFrobenius :
     (fixedSubgroup Φ[𝒪[Breve E], integerFrobenius E]).map ι =
       (ι).range ⊓ fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E] :=
-  MonoidHom.map_fixedSubgroup_of_injective _
-    (MonoidHom.ext <| t.map_chevalleyGraphAut_comp_map ht hσ
-      (by simp [Algebra.algebraMap_ofSubsemiring_apply]))
-    (GeneralLinear.IntegralPointsPresentation.map_injective _ _ Subtype.val_injective)
+  t.map_fixedSubgroup_chevalleyGraphAut_comp_map_of_injective ht hσ
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) Subtype.val_injective
 
 /-- Let `π` be the image in `Breve E` of a uniformizer of `E`. The torus point `T(π^l)` lies in the
 unramified group `𝒢(Breve E)^F` exactly when the cocharacter `l` is invariant under `σ`. -/
@@ -135,17 +132,6 @@ theorem chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff {p : 𝒪[E]} (h
     (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hp.algebraMap_integer_breve.not_isUnit
     (by simp) (hπ.trans (algebraMap_algebraMap_integer_breve p).symm) l
 
-/-- **The Chevalley involution of an unramified group.** The Chevalley involution of `𝒢(Breve E)`
-commutes with `F = γ_σ ∘ 𝒢(φ)`. So it acts on the fixed points of `F`. -/
-theorem chevalleyInvolution_chevalleyGraphAut_map_frobenius
-    (g : (t.scChevalleyDatum ht).points (Breve E)) :
-    (t.scChevalleyDatum ht).chevalleyInvolution (Breve E)
-        (Φ[Breve E, MaxUnramifiedCompletion.frobenius E] g) =
-      Φ[Breve E, MaxUnramifiedCompletion.frobenius E]
-        ((t.scChevalleyDatum ht).chevalleyInvolution (Breve E) g) := by
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    chevalleyInvolution_chevalleyGraphAut, ChevalleyDatum.chevalleyInvolution_map]
-
 /-- **Gelfand's double coset condition for an unramified group.** For every point `g` of
 `𝒢(Breve E)` fixed by `F = γ_σ ∘ 𝒢(φ)`, the Chevalley involution sends `g⁻¹` into the double coset
 `G₀ g G₀`, where `G₀ = 𝒢(𝒪[Breve E])^F`. -/
@@ -156,24 +142,10 @@ theorem exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_frobe
       ∃ b ∈ (fixedSubgroup Φ[𝒪[Breve E], integerFrobenius E]).map ι,
         (t.scChevalleyDatum ht).chevalleyInvolution (Breve E) g⁻¹ = a * g * b := by
   obtain ⟨p, hp⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
-  have hp0 : algebraMap E (Breve E) p ≠ 0 := by simpa using hp.ne_zero
-  obtain ⟨l, hl, -⟩ :=
-    t.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_frobenius_eq ht hσ
-      hp (Units.val_mk0 hp0) hg
-  obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hl
-  let τ := (t.scChevalleyDatum ht).chevalleyInvolution (Breve E)
-  -- The involution preserves `G₀ = G ∩ 𝒢(𝒪[Breve E])`.
-  have hτ {x} (hx : x ∈ (fixedSubgroup Φ[𝒪[Breve E], integerFrobenius E]).map ι) :
-      τ x ∈ (fixedSubgroup Φ[𝒪[Breve E], integerFrobenius E]).map ι := by
-    rw [map_fixedSubgroup_chevalleyGraphAut_comp_map_integerFrobenius] at hx ⊢
-    obtain ⟨⟨k, rfl⟩, hk⟩ := hx
-    refine ⟨⟨_, ((t.scChevalleyDatum ht).chevalleyInvolution_map _ k).symm⟩, ?_⟩
-    exact (t.chevalleyInvolution_chevalleyGraphAut_map_frobenius ht hσ _).symm.trans
-      (congrArg τ hk)
-  refine ⟨τ b⁻¹ * a⁻¹, mul_mem (hτ (inv_mem hb)) (inv_mem ha), b⁻¹ * τ a⁻¹,
-    mul_mem (inv_mem hb) (hτ (inv_mem ha)), ?_⟩
-  simp only [mul_inv_rev, map_mul, map_inv, τ, ChevalleyDatum.chevalleyInvolution_torusPoints,
-    inv_inv]
-  group
+  exact t.exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_eq ht hσ
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hp.algebraMap_integer_breve (by simp)
+    (pow_orderOf_eq_one σ)
+    (surjective_sub_iterate_integerFrobenius (E := E) (orderOf_pos σ).ne')
+    (surjective_commutatorMap_iterate_integerFrobenius (E := E) (orderOf_pos σ).ne') hg
 
 end TauCeti.DynkinType

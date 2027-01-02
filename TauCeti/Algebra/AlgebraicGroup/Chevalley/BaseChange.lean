@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.FixedPoints
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Topology
 
 /-!
@@ -135,29 +136,8 @@ theorem mem_range_map_iff_forall_baseChangePointsMulEquiv {A : Type*} [CommRing 
     g ∈ ((D.pointsPresentation A).map (D.pointsPresentation B) f).range ↔
       ∀ h : D.coordinateHopfAlgebra,
         (D.baseChangePointsMulEquiv K B g).ofConv (1 ⊗ₜ h) ∈ f.range := by
-  -- Read a point of the datum as a homomorphism from the coordinate algebra.
-  have hmap (q : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A)) :
-      (D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)
-          (WithConv.toConv (f.toIntAlgHom.comp q.ofConv)) =
-        (D.pointsPresentation A).map (D.pointsPresentation B) f
-          ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) q) :=
-    (D.pointsPresentation A).mulEquiv_toConv_comp (A := CommAlgCat.of ℤ A)
-      (B := CommAlgCat.of ℤ B) (D.pointsPresentation B) f.toIntAlgHom q.ofConv
-  constructor
-  · rintro ⟨k, rfl⟩ h
-    obtain ⟨q, rfl⟩ := ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).surjective k
-    rw [← hmap, baseChangePointsMulEquiv_apply_tmul, one_smul, MulEquiv.symm_apply_apply]
-    exact ⟨q.ofConv h, rfl⟩
-  · intro h
-    obtain ⟨q, rfl⟩ := ((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).surjective g
-    have hq (h' : D.coordinateHopfAlgebra) : q.ofConv h' ∈ f.toIntAlgHom.range := by
-      obtain ⟨a, ha⟩ := h h'
-      rw [baseChangePointsMulEquiv_apply_tmul, one_smul, MulEquiv.symm_apply_apply] at ha
-      exact ⟨a, ha⟩
-    let e := AlgEquiv.ofInjective f.toIntAlgHom hf
-    refine ⟨_, (hmap (.toConv (e.symm.toAlgHom.comp (q.ofConv.codRestrict _ hq)))).symm.trans
-      (congrArg _ (WithConv.ofConv_injective (AlgHom.ext fun h' ↦ ?_)))⟩
-    exact congrArg Subtype.val (e.apply_symm_apply ⟨q.ofConv h', hq h'⟩)
+  rw [GeneralLinear.IntegralPointsPresentation.mem_range_map_iff_forall_mulEquiv_symm _ _ hf]
+  exact forall_congr' fun h ↦ by rw [baseChangePointsMulEquiv_apply_tmul, one_smul]
 
 section Topology
 
@@ -166,32 +146,26 @@ open PointTopology
 variable [TopologicalSpace B] [IsTopologicalRing B]
 
 variable (K B) in
-/-- Over a topological ring, the identification of the matrix points with the points of the base
-change is a homeomorphism. -/
-private theorem isHomeomorph_baseChangePointsMulEquiv :
-    IsHomeomorph (D.baseChangePointsMulEquiv K B) := by
-  let e := ((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).toEquiv
-    |>.toHomeomorphOfIsInducing (D.pointsPresentation B).isHomeomorph_mulEquiv.isInducing
-  -- By definition `D.baseChangePointsMulEquiv K B` is `e.symm` followed by base change of points.
-  have h : ⇑(D.baseChangePointsMulEquiv K B) =
-      baseChangePointsContinuousMulEquiv (k := ℤ) (K := K) ∘ e.symm :=
-    funext fun _ ↦ (baseChangePointsContinuousMulEquiv_apply _).symm
-  rw [h]
-  exact baseChangePointsContinuousMulEquiv.toHomeomorph.isHomeomorph.comp e.symm.isHomeomorph
-
-variable (K B) in
 /-- Over a topological `K`-algebra `B`, the identification `baseChangePointsMulEquiv` of the matrix
 points, with the topology of matrices, and the points of the base change, with the topology of
 points, as an isomorphism of topological groups. -/
 noncomputable def baseChangePointsContinuousMulEquiv :
     D.points B ≃ₜ* WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B) :=
-  (D.baseChangePointsMulEquiv K B).toContinuousMulEquiv fun _ ↦
-    (D.isHomeomorph_baseChangePointsMulEquiv K B).isQuotientMap.isOpen_preimage
+  (((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).toContinuousMulEquiv fun _ ↦
+    (D.pointsPresentation B).isHomeomorph_mulEquiv.isQuotientMap.isOpen_preimage).symm.trans
+      PointTopology.baseChangePointsContinuousMulEquiv
 
 @[simp↓]
 theorem baseChangePointsContinuousMulEquiv_apply (g : D.points B) :
     D.baseChangePointsContinuousMulEquiv K B g = D.baseChangePointsMulEquiv K B g :=
-  (rfl)
+  PointTopology.baseChangePointsContinuousMulEquiv_apply _
+
+@[simp↓]
+theorem baseChangePointsContinuousMulEquiv_symm_apply
+    (q : WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B)) :
+    (D.baseChangePointsContinuousMulEquiv K B).symm q = (D.baseChangePointsMulEquiv K B).symm q :=
+  (D.baseChangePointsContinuousMulEquiv K B).symm_apply_eq.mpr <| by
+    rw [baseChangePointsContinuousMulEquiv_apply, MulEquiv.apply_symm_apply]
 
 end Topology
 

@@ -30,7 +30,8 @@ Suppose that for almost all finite places `v` the Hecke algebra of `G(F_v)` with
 integral points of a model of `G` is commutative. Then at almost all `v` this algebra acts on the
 vectors of `N` fixed by the integral points, which are not all zero, through a unique character. For
 `G = GL_n` the Hecke algebras are commutative by Gelfand's trick, and the hypothesis is not needed.
-The same holds over a number field for the quasi-split forms of a simply connected Chevalley group.
+The same holds over a number field for the forms of a simply connected Chevalley group whose cocycle
+takes its values in graph automorphisms.
 
 These characters are the unramified local data of an automorphic representation. They are found here
 without splitting off an archimedean factor of `N` or decomposing `N` as a tensor product.
@@ -136,8 +137,8 @@ theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_generalLinea
 open NumberField TensorProduct in
 -- Use the `ℤ`-module structure of the coordinate algebra in its tensor products.
 attribute [local instance high] Algebra.toModule in
-/-- **Spherical characters for quasi-split groups exist at almost all finite places.** Let `F` be a
-number field and let `k` be algebraically closed of characteristic zero. Let `G = Spec H` be a form
+/-- **Spherical characters for forms of a Chevalley group by graph automorphisms exist at almost all
+finite places.** Let `F` be a number field and let `k` be algebraically closed of characteristic zero. Let `G = Spec H` be a form
 over `F` of a simply connected Chevalley group, split over a finite Galois extension `L` of `F`,
 whose cocycle takes its values in the graph automorphisms, and let `M` be an integral model of `G`
 away from a finite set of places. If `N` is irreducible and admissible for the joint action of `𝔤`,

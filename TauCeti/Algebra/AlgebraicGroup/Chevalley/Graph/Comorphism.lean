@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedMapValue
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 
@@ -31,7 +31,8 @@ points. So `σ ↦ γ` is multiplicative, and for an endomorphism `φ` of a `K`-
 ## Main results
 
 * `TauCeti.DynkinType.mulEquiv_mapDomain_chevalleyGraphIso_inv`: its effect on points.
-* `TauCeti.DynkinType.chevalleyGraphIso_one`, `TauCeti.DynkinType.chevalleyGraphIso_mul`:
+* `TauCeti.DynkinType.eq_chevalleyGraphIso`: this effect characterizes `chevalleyGraphIso`.
+* `TauCeti.DynkinType.chevalleyGraphIso_mul`, `TauCeti.DynkinType.chevalleyGraphBialgEquiv_mul`:
   multiplicativity in `σ`.
 * `TauCeti.DynkinType.twistedMapValue_chevalleyGraphBialgEquiv`: the map `γ_σ ∘ 𝒢(φ)` as a twisted
   endomorphism.
@@ -104,8 +105,9 @@ theorem mulEquiv_mapDomain_chevalleyGraphIso_inv {A : CommAlgCat.{v} ℤ}
     (((t.scChevalleyDatum ht).pointsPresentation A).mulEquiv.trans (t.chevalleyGraphAut ht hσ A))
     (fun _ φ x y h ↦ t.mulEquiv_mapValue_eq_chevalleyGraphAut ht hσ φ x y h) q
 
-/-- An automorphism of `ℤ[𝒢]` whose inverse induces `γ_σ` on points is `chevalleyGraphIso`. -/
-private theorem eq_chevalleyGraphIso
+/-- `chevalleyGraphIso` is the only automorphism of `ℤ[𝒢]` whose inverse induces `γ_σ` on points. It
+is enough to consider points with values in rings of the lowest universe. -/
+theorem eq_chevalleyGraphIso
     {i : (t.scChevalleyDatum ht).coordinateHopfAlgebra ≅
       (t.scChevalleyDatum ht).coordinateHopfAlgebra}
     (hi : ∀ (A : CommAlgCat.{0} ℤ)
@@ -129,6 +131,7 @@ theorem chevalleyGraphIso_one :
 
 /-- The automorphism of `ℤ[𝒢]` attached to `σ τ` is that attached to `τ` followed by that attached
 to `σ`. -/
+@[simp]
 theorem chevalleyGraphIso_mul (hτ : τ ∈ t.diagramSymmetry) :
     t.chevalleyGraphIso ht (t.diagramSymmetry.mul_mem hσ hτ) =
       t.chevalleyGraphIso ht hτ ≪≫ t.chevalleyGraphIso ht hσ :=
@@ -137,6 +140,17 @@ theorem chevalleyGraphIso_mul (hτ : τ ∈ t.diagramSymmetry) :
       ← mulEquiv_mapDomain_chevalleyGraphIso_inv, ← mulEquiv_mapDomain_chevalleyGraphIso_inv,
       BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply]
     exact congrArg _ (CommHopfAlgCat.toConv_comp_comp_hom _ _ q)).symm
+
+/-- The inverse symmetry of the diagram gives the inverse automorphism of `ℤ[𝒢]`. -/
+@[simp]
+theorem chevalleyGraphIso_inv :
+    t.chevalleyGraphIso ht (t.diagramSymmetry.inv_mem hσ) = (t.chevalleyGraphIso ht hσ).symm :=
+  (t.eq_chevalleyGraphIso ht _ fun A q ↦ by
+    apply (t.chevalleyGraphAut ht hσ A).injective
+    rw [chevalleyGraphAut_inv ht hσ, MulAut.apply_inv_self, ← mulEquiv_mapDomain_chevalleyGraphIso_inv,
+      BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv]
+    exact congrArg _
+      (CommHopfAlgCat.toConv_comp_inv_comp_hom (t.chevalleyGraphIso ht hσ).symm q)).symm
 
 section BaseChange
 
@@ -152,15 +166,56 @@ noncomputable def chevalleyGraphBialgEquiv :
 
 @[simp↓]
 theorem chevalleyGraphBialgEquiv_tmul (s : K) (h : (t.scChevalleyDatum ht).coordinateHopfAlgebra) :
-    t.chevalleyGraphBialgEquiv ht hσ K (s ⊗ₜ h) = s ⊗ₜ (t.chevalleyGraphIso ht hσ).hom.hom h :=
-  CommHopfAlgCat.baseChangeMap_apply_tmul _ s h
+    t.chevalleyGraphBialgEquiv ht hσ K (s ⊗ₜ h) = s ⊗ₜ (t.chevalleyGraphIso ht hσ).hom.hom h := by
+  rw [chevalleyGraphBialgEquiv, _root_.CommHopfAlgCat.ofIso_apply, Functor.mapIso_hom]
+  exact CommHopfAlgCat.baseChangeMap_apply_tmul _ s h
 
 @[simp↓]
 theorem chevalleyGraphBialgEquiv_symm_tmul (s : K)
     (h : (t.scChevalleyDatum ht).coordinateHopfAlgebra) :
     (t.chevalleyGraphBialgEquiv ht hσ K).symm (s ⊗ₜ h) =
-      s ⊗ₜ (t.chevalleyGraphIso ht hσ).inv.hom h :=
-  CommHopfAlgCat.baseChangeMap_apply_tmul _ s h
+      s ⊗ₜ (t.chevalleyGraphIso ht hσ).inv.hom h := by
+  refine (_root_.CommHopfAlgCat.ofIso_symm_apply _ _).trans ?_
+  rw [Functor.mapIso_inv]
+  exact CommHopfAlgCat.baseChangeMap_apply_tmul _ s h
+
+/-- Two automorphisms of `K ⊗ ℤ[𝒢]` which agree on pure tensors are equal. -/
+private theorem bialgEquiv_ext_tmul
+    {i j : K ⊗[ℤ] (t.scChevalleyDatum ht).coordinateHopfAlgebra ≃ₐc[K]
+      K ⊗[ℤ] (t.scChevalleyDatum ht).coordinateHopfAlgebra}
+    (hij : ∀ s h, i (s ⊗ₜ h) = j (s ⊗ₜ h)) : i = j :=
+  BialgEquiv.ext fun x ↦ by
+    induction x using TensorProduct.inductionOn with
+    | tmul s h => exact hij s h
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The identity symmetry of the diagram gives the identity of `K ⊗ ℤ[𝒢]`. -/
+@[simp]
+theorem chevalleyGraphBialgEquiv_one :
+    t.chevalleyGraphBialgEquiv ht t.diagramSymmetry.one_mem K = .refl K _ :=
+  bialgEquiv_ext_tmul ht K fun s h ↦ by
+    rw [chevalleyGraphBialgEquiv_tmul, chevalleyGraphIso_one, BialgEquiv.refl_apply]
+    simp
+
+/-- The automorphism of `K ⊗ ℤ[𝒢]` attached to `σ τ` is that attached to `τ` followed by that
+attached to `σ`. -/
+@[simp]
+theorem chevalleyGraphBialgEquiv_mul (hτ : τ ∈ t.diagramSymmetry) :
+    t.chevalleyGraphBialgEquiv ht (t.diagramSymmetry.mul_mem hσ hτ) K =
+      (t.chevalleyGraphBialgEquiv ht hτ K).trans (t.chevalleyGraphBialgEquiv ht hσ K) :=
+  bialgEquiv_ext_tmul ht K fun s h ↦ by
+    rw [BialgEquiv.trans_apply, chevalleyGraphBialgEquiv_tmul, chevalleyGraphBialgEquiv_tmul,
+      chevalleyGraphBialgEquiv_tmul, chevalleyGraphIso_mul _ hσ hτ, Iso.trans_hom,
+      _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+
+/-- The inverse symmetry of the diagram gives the inverse automorphism of `K ⊗ ℤ[𝒢]`. -/
+@[simp]
+theorem chevalleyGraphBialgEquiv_inv :
+    t.chevalleyGraphBialgEquiv ht (t.diagramSymmetry.inv_mem hσ) K =
+      (t.chevalleyGraphBialgEquiv ht hσ K).symm :=
+  bialgEquiv_ext_tmul ht K fun s h ↦ by
+    rw [chevalleyGraphBialgEquiv_tmul, chevalleyGraphBialgEquiv_symm_tmul,
+      chevalleyGraphIso_inv _ hσ, Iso.symm_hom]
 
 variable {K} {B : Type*} [CommRing B] [Algebra K B]
 

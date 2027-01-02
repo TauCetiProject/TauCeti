@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphComorphism
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Comorphism
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Dominant
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.FrobeniusFixedPoints
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.NumberTheory.LocalField.Unramified.Cartan
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.FixedSubgroup
 
 /-!
 # Quasi-split forms of Chevalley groups at almost all places
@@ -73,33 +73,6 @@ attribute [local instance high] Algebra.toModule
 
 namespace TauCeti
 
-/-- Let `q : P → Q` be an isomorphism of topological groups that intertwines `F` and `F'`. An
-isomorphism `Φ` of `G` with the fixed points of `F'` gives an isomorphism of `G` with the fixed
-points of `F`, and a subgroup which `Φ` identifies with the fixed points in `V` is identified with
-the fixed points in the preimage of `V`. -/
-private theorem exists_map_eq_fixedSubgroup_inf_comap {G P Q : Type*} [Group G]
-    [TopologicalSpace G] [Group P] [TopologicalSpace P] [Group Q] [TopologicalSpace Q]
-    (q : P ≃ₜ* Q) {F : P →* P} {F' : Q →* Q} (hF : ∀ g, F' (q g) = q (F g))
-    (Φ : G ≃ₜ* fixedSubgroup F') {U : Subgroup G} {V : Subgroup Q}
-    (hU : U.map ((fixedSubgroup F').subtype.comp Φ.toMonoidHom) = fixedSubgroup F' ⊓ V) :
-    ∃ Ψ : G ≃ₜ* fixedSubgroup F,
-      U.map ((fixedSubgroup F).subtype.comp Ψ.toMonoidHom) =
-        fixedSubgroup F ⊓ V.comap q.toMulEquiv.toMonoidHom := by
-  let r := q.ofSubgroups (fixedSubgroup F) (fixedSubgroup F') <|
-    map_fixedSubgroup_eq q.toMulEquiv (MonoidHom.ext fun g ↦ (hF g).symm)
-  refine ⟨Φ.trans r.symm, ?_⟩
-  ext x
-  have hr (y) : q (r.symm y : P) = y :=
-    (congrArg q (q.coe_ofSubgroups_symm_apply _ y)).trans (q.apply_symm_apply _)
-  have hx : q x ∈ fixedSubgroup F' ↔ x ∈ fixedSubgroup F := by
-    rw [mem_fixedSubgroup, mem_fixedSubgroup, hF, q.injective.eq_iff]
-  have hxU : x ∈ fixedSubgroup F ⊓ V.comap q.toMulEquiv.toMonoidHom ↔ q x ∈ fixedSubgroup F' ⊓ V :=
-    and_congr_left' hx.symm
-  rw [hxU, ← hU, Subgroup.mem_map, Subgroup.mem_map]
-  refine exists_congr fun y ↦ and_congr_right fun _ ↦ ?_
-  rw [← q.injective.eq_iff]
-  exact Eq.congr_left (hr (Φ y))
-
 namespace IntegralModel.SIntegerModel
 
 universe u
@@ -125,12 +98,19 @@ Chevalley datum, as an integral model of the base change to `K`. -/
       (S.integer K ⊗[ℤ] D.coordinateHopfAlgebra)
   genericFiberEquiv := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv ℤ (S.integer K) _ K
 
-/-- The identification of the generic fibre of the Chevalley model sends `1 ⊗ (1 ⊗ h)` to
-`1 ⊗ h`. -/
-theorem chevalley_genericFiberEquiv_one_tmul_one_tmul (h : D.coordinateHopfAlgebra) :
-    (chevalley R K S D).genericFiberEquiv (1 ⊗ₜ ((1 : S.integer K) ⊗ₜ[ℤ] h)) = 1 ⊗ₜ h :=
-  (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul ℤ (S.integer K) _ K 1 1 h).trans <| by
-    rw [one_smul]
+/-- The coordinate algebra of the Chevalley model is the base change to the `S`-integers of the
+coordinate algebra of the Chevalley group scheme. -/
+@[simp]
+theorem chevalley_coord :
+    (chevalley R K S D).coord =
+      CommHopfAlgCat.of (S.integer K) (S.integer K ⊗[ℤ] D.coordinateHopfAlgebra) :=
+  (rfl)
+
+/-- The identification of the generic fibre of the Chevalley model multiplies the scalars. -/
+@[simp↓]
+theorem chevalley_genericFiberEquiv_tmul (a : K) (s : S.integer K) (h : D.coordinateHopfAlgebra) :
+    (chevalley R K S D).genericFiberEquiv (a ⊗ₜ (s ⊗ₜ[ℤ] h)) = (s • a) ⊗ₜ h :=
+  Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul ℤ (S.integer K) _ K a s h
 
 /-- The coordinate functions of the integral group scheme generate the coordinate algebra of the
 Chevalley model. -/
@@ -145,10 +125,12 @@ variable {R K S D}
 the coordinate functions of the integral group scheme. -/
 private theorem forall_mem_image_chevalley_iff {P : K ⊗[ℤ] D.coordinateHopfAlgebra → Prop} :
     (∀ a ∈ (fun h : D.coordinateHopfAlgebra ↦ (1 : S.integer K) ⊗ₜ[ℤ] h) '' Set.univ,
-      P ((chevalley R K S D).genericFiberEquiv (1 ⊗ₜ a))) ↔ ∀ h, P (1 ⊗ₜ h) :=
-  ⟨fun h a ↦ chevalley_genericFiberEquiv_one_tmul_one_tmul R K S D a ▸ h _ ⟨a, trivial, rfl⟩,
-    fun h _ ⟨a, _, ha⟩ ↦
-      ha ▸ (chevalley_genericFiberEquiv_one_tmul_one_tmul R K S D a).symm ▸ h a⟩
+      P ((chevalley R K S D).genericFiberEquiv (1 ⊗ₜ a))) ↔ ∀ h, P (1 ⊗ₜ h) := by
+  have h (a) : (chevalley R K S D).genericFiberEquiv (1 ⊗ₜ ((1 : S.integer K) ⊗ₜ[ℤ] a)) = 1 ⊗ₜ a := by
+    rw [chevalley_genericFiberEquiv_tmul, one_smul]
+  refine ⟨fun hP a ↦ h a ▸ hP _ ⟨a, trivial, rfl⟩, ?_⟩
+  rintro hP _ ⟨a, -, rfl⟩
+  exact (h a).symm ▸ hP a
 
 /-- The integral points of the Chevalley model at a place `v ∉ S` are the matrix points over
 `𝒪_v`. -/
@@ -207,100 +189,156 @@ local notation "ι[" E "]" => GeneralLinear.IntegralPointsPresentation.map
   (DynkinType.ChevalleyDatum.pointsPresentation (DynkinType.scChevalleyDatum t ht) (Breve E))
   (algebraMap 𝒪[Breve E] (Breve E))
 
-/-- **Quasi-split groups are unramified at almost all places.** Let `G` be a form over a number
-field `K` of the simply connected Chevalley group `𝒢` of type `t`, split by an isomorphism `e` over
-a finite Galois extension `L`, whose cocycle takes its values in the graph automorphisms `γ_(c s)`,
-and let `M` be an integral model of `G` away from `S`. For almost all finite places `v ∉ S` of `K`
-there are a place `w` of `L` above `v`, an arithmetic Frobenius element `s` at `w`, and an
-isomorphism of topological groups of `G(K_v)` with the fixed points of `F = γ_(c s) ∘ 𝒢(φ)` in
-`𝒢(Breve K_v)`, where `φ` is the Frobenius of `Breve K_v`, that carries the integral points of `M`
-onto the fixed points of `F` in `𝒢(𝒪[Breve K_v])`. -/
+/-- The matrix points and the points of the base change of `𝒢` are identified so that `γ_σ ∘ 𝒢(φ)`
+becomes the twisted Frobenius. -/
+private theorem baseChangePointsContinuousMulEquiv_comp_eq_twistedFrobenius_comp
+    (v : HeightOneSpectrum (𝓞 K)) {σ : Equiv.Perm (Fin t.rank)} (hσ : σ ∈ t.diagramSymmetry) :
+    (((t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K
+      (Breve (v.adicCompletion K))).toMulEquiv : _ →* _).comp
+        Φ[hσ, Breve (v.adicCompletion K),
+          MaxUnramifiedCompletion.frobenius (v.adicCompletion K)] =
+      ((t.chevalleyGraphBialgEquiv ht hσ K).twistedFrobenius (v.adicCompletion K)).comp
+        (((t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K
+          (Breve (v.adicCompletion K))).toMulEquiv : _ →* _) := by
+  have hφ : (((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom :
+      Breve (v.adicCompletion K) →+* Breve (v.adicCompletion K)) =
+        RingHomClass.toRingHom (MaxUnramifiedCompletion.frobenius (v.adicCompletion K)) :=
+    RingHom.ext fun x ↦ AlgEquiv.restrictScalars_apply K _ x
+  refine MonoidHom.ext fun g ↦ ?_
+  have h := t.twistedMapValue_chevalleyGraphBialgEquiv ht hσ
+    ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom g
+  rw [hφ, ← DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv_apply,
+    ← DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv_apply,
+    ← BialgEquiv.twistedFrobenius_def] at h
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply]
+  exact h.symm
+
+/-- The fixed points of `γ_σ ∘ 𝒢(φ)` in `𝒢(𝒪[Breve K_v])` are the fixed points in `𝒢(Breve K_v)`
+which are integral for the Chevalley model. -/
+private theorem map_fixedSubgroup_eq_inf_comap_brevePoints_chevalley {v : HeightOneSpectrum (𝓞 K)}
+    (hv : v ∉ S) {σ : Equiv.Perm (Fin t.rank)} (hσ : σ ∈ t.diagramSymmetry) :
+    (fixedSubgroup Φ[hσ, 𝒪[Breve (v.adicCompletion K)],
+      integerFrobenius (v.adicCompletion K)]).map ι[v.adicCompletion K] =
+      fixedSubgroup Φ[hσ, Breve (v.adicCompletion K),
+        MaxUnramifiedCompletion.frobenius (v.adicCompletion K)] ⊓
+        ((chevalley (𝓞 K) K S (t.scChevalleyDatum ht)).brevePoints v hv).comap
+          (((t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K
+            (Breve (v.adicCompletion K))).toMulEquiv : _ →* _) := by
+  rw [t.map_fixedSubgroup_chevalleyGraphAut_comp_map_integerFrobenius ht, inf_comm]
+  refine congrArg _ (Subgroup.ext fun g ↦ Iff.symm <| Iff.trans ?_
+    (baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff hv))
+  rw [← DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv_apply]
+  exact Subgroup.mem_comap
+
+/-- **Forms of a Chevalley group by graph automorphisms are unramified at almost all places.** Let
+`G` be a form over a number field `K` of the simply connected Chevalley group `𝒢` of type `t`, split
+by an isomorphism `e` over a finite Galois extension `L`, whose cocycle takes its values in the
+graph automorphisms `γ_(c s)`, and let `M` be an integral model of `G` away from `S`. For almost all
+finite places `v ∉ S` of `K` the field `L` embeds into `Breve K_v` over `K`, and for every embedding
+`j` there are a place `w` of `L` above `v`, an arithmetic Frobenius element `s` at `w` such that the
+Frobenius `φ` of `Breve K_v` acts on `L` by `s`, and an isomorphism `Ψ` of topological groups of
+`G(K_v)` with the fixed points of `F = γ_(c s) ∘ 𝒢(φ)` in `𝒢(Breve K_v)`. The isomorphism is
+`x ↦ x_L ∘ e⁻¹`, where `x_L` is the `L`-linear extension of `x` along `j`, and it carries the
+integral points of `M` onto the fixed points of `F` in `𝒢(𝒪[Breve K_v])`. -/
 theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
     (hc : ∀ s h, e.symm (1 ⊗ₜ t.chevalleyGraphBialgEquiv ht (c s).property K h) =
       s • e.symm (1 ⊗ₜ h)) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ hv : v ∉ S,
-      ∃ (w : HeightOneSpectrum (𝓞 L)) (s : L ≃ₐ[K] L)
-        (Ψ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ* fixedSubgroup
-          Φ[(c s).property, Breve (v.adicCompletion K),
-            MaxUnramifiedCompletion.frobenius (v.adicCompletion K)]),
-        w.asIdeal.LiesOver v.asIdeal ∧ IsArithFrobAt (𝓞 K) s w.asIdeal ∧
-          (M.localPoints v hv).map ((fixedSubgroup _).subtype.comp Ψ.toMonoidHom) =
-            (fixedSubgroup Φ[(c s).property, 𝒪[Breve (v.adicCompletion K)],
-              integerFrobenius (v.adicCompletion K)]).map ι[v.adicCompletion K] := by
-  filter_upwards [eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints M
-    (chevalley (𝓞 K) K ∅ (t.scChevalleyDatum ht)) e hc] with v h hv
-  obtain ⟨⟨j⟩, hj⟩ := h hv (Set.notMem_empty v)
-  obtain ⟨w, s, Φ, hw, hs, -, -, hΦ⟩ := hj j
-  let E := v.adicCompletion K
-  let D := t.scChevalleyDatum ht
-  let q := D.baseChangePointsContinuousMulEquiv K (Breve E)
-  have hq (g) : q g = D.baseChangePointsMulEquiv K (Breve E) g :=
-    D.baseChangePointsContinuousMulEquiv_apply g
-  have hF (g) : (t.chevalleyGraphBialgEquiv ht (c s).property K).twistedFrobenius E (q g) =
-      q (Φ[(c s).property, Breve E, MaxUnramifiedCompletion.frobenius E] g) := by
-    rw [BialgEquiv.twistedFrobenius_def, hq, hq]
-    exact t.twistedMapValue_chevalleyGraphBialgEquiv ht _ _ g
-  have hV : ((chevalley (𝓞 K) K ∅ D).brevePoints v (Set.notMem_empty v)).comap
-      q.toMulEquiv.toMonoidHom = (ι[E]).range := Subgroup.ext fun g ↦ by
-    refine Iff.trans ?_ (baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff (D := D)
-      (Set.notMem_empty v))
-    rw [← hq]
-    exact Subgroup.mem_comap
-  obtain ⟨Ψ, hΨ⟩ := exists_map_eq_fixedSubgroup_inf_comap q hF Φ hΦ
-  refine ⟨w, s, Ψ, hw, hs, hΨ.trans ?_⟩
-  rw [t.map_fixedSubgroup_chevalleyGraphAut_comp_map_integerFrobenius ht, inf_comm, hV]
+      Nonempty (L →ₐ[K] Breve (v.adicCompletion K)) ∧ ∀ j : L →ₐ[K] Breve (v.adicCompletion K),
+        ∃ (w : HeightOneSpectrum (𝓞 L)) (s : L ≃ₐ[K] L)
+          (Ψ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ* fixedSubgroup
+            Φ[(c s).property, Breve (v.adicCompletion K),
+              MaxUnramifiedCompletion.frobenius (v.adicCompletion K)]),
+          w.asIdeal.LiesOver v.asIdeal ∧ IsArithFrobAt (𝓞 K) s w.asIdeal ∧
+            (∀ l, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (j l) = j (s l)) ∧
+            (∀ x h, ((t.scChevalleyDatum ht).baseChangePointsMulEquiv K _ (Ψ x)).ofConv h =
+              Algebra.TensorProduct.lift j ((IsScalarTower.toAlgHom K (v.adicCompletion K)
+                (Breve (v.adicCompletion K))).comp x.ofConv) (fun _ _ ↦ .all _ _)
+                  (e.symm (1 ⊗ₜ h))) ∧
+            (M.localPoints v hv).map ((fixedSubgroup _).subtype.comp Ψ.toMonoidHom) =
+              (fixedSubgroup Φ[(c s).property, 𝒪[Breve (v.adicCompletion K)],
+                integerFrobenius (v.adicCompletion K)]).map ι[v.adicCompletion K] := by
+  refine (eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints M
+    (chevalley (𝓞 K) K ∅ (t.scChevalleyDatum ht)) e hc).mono fun v h hv ↦ ?_
+  obtain ⟨hL, h⟩ := h hv (Set.notMem_empty v)
+  refine ⟨hL, fun j ↦ ?_⟩
+  obtain ⟨w, s, Φ, hw, hs, hj, hΦ, hΦM⟩ := h j
+  -- The groups `G'` and `Q` are given explicitly: unification does not find their group structures.
+  let G' := (t.scChevalleyDatum ht).points (Breve (v.adicCompletion K))
+  let Q := WithConv (K ⊗[ℤ] (t.scChevalleyDatum ht).coordinateHopfAlgebra →ₐ[K]
+    Breve (v.adicCompletion K))
+  let q : G' ≃ₜ* Q := (t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K _
+  have hq := baseChangePointsContinuousMulEquiv_comp_eq_twistedFrobenius_comp ht v (c s).property
+  let r := ContinuousMulEquiv.fixedSubgroupCongr (G := G') (H := Q) q hq
+  have hr := ContinuousMulEquiv.apply_coe_fixedSubgroupCongr_symm_apply (G := G') (H := Q) q hq
+  have hU := ContinuousMulEquiv.map_trans_fixedSubgroupCongr_symm_eq (G := G') (H := Q) q hq Φ hΦM
+  have hι := map_fixedSubgroup_eq_inf_comap_brevePoints_chevalley ht (Set.notMem_empty v)
+    (c s).property
+  refine ⟨w, s, Φ.trans r.symm, hw, hs, hj, fun x h ↦ ?_, hU.trans hι.symm⟩
+  rw [← DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv_apply,
+    ContinuousMulEquiv.trans_apply]
+  exact (congrArg (fun y ↦ y.ofConv h) (hr (Φ x))).trans (hΦ x h)
 
-/-- **The Cartan decomposition of a quasi-split group at almost all places.** For almost all finite
-places `v ∉ S` of `K` there are a place `w` of `L` above `v`, an arithmetic Frobenius element `s` at
-`w`, and an isomorphism `Ψ` of `G(K_v)` with the fixed points of `F = γ_(c s) ∘ 𝒢(φ)` in
-`𝒢(Breve K_v)` as in `eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut`,
-such that the following holds for every uniformizer of `K_v`, with image `π` in `Breve K_v`. For
-each dominant cocharacter `l` of the torus of `𝒢` which is invariant under the symmetry `c s` of the
-Dynkin diagram, the torus point `T(π^l)` is the image under `Ψ` of a point `θ l` of `G(K_v)`, and
-every point of `G(K_v)` lies in the double coset `𝓗(𝒪_v) (θ l) 𝓗(𝒪_v)` of exactly one such `l`. -/
+/-- **The Cartan decomposition at almost all places of a form of a Chevalley group by graph
+automorphisms.** For almost all finite places `v ∉ S` of `K` and every embedding `j` of `L` into
+`Breve K_v`, let `w`, `s` and the isomorphism `Ψ` of `G(K_v)` with the fixed points of
+`F = γ_(c s) ∘ 𝒢(φ)` in `𝒢(Breve K_v)` be as in
+`eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut`. Let `π` be the image in
+`Breve K_v` of a uniformizer of `K_v`. For each dominant cocharacter `l` of the torus of `𝒢` which is
+invariant under the symmetry `c s` of the Dynkin diagram, the torus point `T(π^l)` is the image
+under `Ψ` of a point `θ l` of `G(K_v)`, and every point of `G(K_v)` lies in the double coset
+`𝓗(𝒪_v) (θ l) 𝓗(𝒪_v)` of exactly one such `l`. -/
 theorem eventually_exists_existsUnique_mem_doubleCoset_localPoints
     (hc : ∀ s h, e.symm (1 ⊗ₜ t.chevalleyGraphBialgEquiv ht (c s).property K h) =
       s • e.symm (1 ⊗ₜ h)) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ hv : v ∉ S,
-      ∃ (w : HeightOneSpectrum (𝓞 L)) (s : L ≃ₐ[K] L)
-        (Ψ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ* fixedSubgroup
-          Φ[(c s).property, Breve (v.adicCompletion K),
-            MaxUnramifiedCompletion.frobenius (v.adicCompletion K)]),
-        w.asIdeal.LiesOver v.asIdeal ∧ IsArithFrobAt (𝓞 K) s w.asIdeal ∧
-          (M.localPoints v hv).map ((fixedSubgroup _).subtype.comp Ψ.toMonoidHom) =
-            (fixedSubgroup Φ[(c s).property, 𝒪[Breve (v.adicCompletion K)],
-              integerFrobenius (v.adicCompletion K)]).map ι[v.adicCompletion K] ∧
-          ∀ (p : 𝒪[v.adicCompletion K]) (π : (Breve (v.adicCompletion K))ˣ), Irreducible p →
-            (π : Breve (v.adicCompletion K)) =
-              algebraMap (v.adicCompletion K) (Breve (v.adicCompletion K)) p →
-            ∃ θ : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧
-                ∀ i, l ((c s : Equiv.Perm (Fin t.rank)) i) = l i} →
-                  AdelicPoints.LocalPoints (𝓞 K) K H v,
-              (∀ l, (Ψ (θ l) : (t.scChevalleyDatum ht).points (Breve (v.adicCompletion K))) =
-                (t.scChevalleyDatum ht).torusPoints _ fun i ↦ π ^ (l : Fin t.rank → ℤ) i) ∧
-              ∀ g, ∃! l, g ∈ DoubleCoset.doubleCoset (θ l)
-                (M.localPoints v hv : Set (AdelicPoints.LocalPoints (𝓞 K) K H v))
-                (M.localPoints v hv) := by
-  filter_upwards [M.eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut ht e
-    hc] with v h hv
-  obtain ⟨w, s, Ψ, hw, hs, hΨ⟩ := h hv
-  refine ⟨w, s, Ψ, hw, hs, hΨ, fun p π hp hπ ↦ ?_⟩
-  let j := (fixedSubgroup _).subtype.comp Ψ.toMonoidHom
-  have hj : Function.Injective j := Subtype.val_injective.comp Ψ.injective
+      Nonempty (L →ₐ[K] Breve (v.adicCompletion K)) ∧ ∀ j : L →ₐ[K] Breve (v.adicCompletion K),
+        ∃ (w : HeightOneSpectrum (𝓞 L)) (s : L ≃ₐ[K] L)
+          (Ψ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ* fixedSubgroup
+            Φ[(c s).property, Breve (v.adicCompletion K),
+              MaxUnramifiedCompletion.frobenius (v.adicCompletion K)]),
+          w.asIdeal.LiesOver v.asIdeal ∧ IsArithFrobAt (𝓞 K) s w.asIdeal ∧
+            (∀ l, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (j l) = j (s l)) ∧
+            (∀ x h, ((t.scChevalleyDatum ht).baseChangePointsMulEquiv K _ (Ψ x)).ofConv h =
+              Algebra.TensorProduct.lift j ((IsScalarTower.toAlgHom K (v.adicCompletion K)
+                (Breve (v.adicCompletion K))).comp x.ofConv) (fun _ _ ↦ .all _ _)
+                  (e.symm (1 ⊗ₜ h))) ∧
+            (M.localPoints v hv).map ((fixedSubgroup _).subtype.comp Ψ.toMonoidHom) =
+              (fixedSubgroup Φ[(c s).property, 𝒪[Breve (v.adicCompletion K)],
+                integerFrobenius (v.adicCompletion K)]).map ι[v.adicCompletion K] ∧
+            ∀ (p : 𝒪[v.adicCompletion K]) (π : (Breve (v.adicCompletion K))ˣ), Irreducible p →
+              (π : Breve (v.adicCompletion K)) =
+                algebraMap (v.adicCompletion K) (Breve (v.adicCompletion K)) p →
+              ∃ θ : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧
+                  ∀ i, l ((c s : Equiv.Perm (Fin t.rank)) i) = l i} →
+                    AdelicPoints.LocalPoints (𝓞 K) K H v,
+                (∀ l, (Ψ (θ l) : (t.scChevalleyDatum ht).points (Breve (v.adicCompletion K))) =
+                  (t.scChevalleyDatum ht).torusPoints _ fun i ↦ π ^ (l : Fin t.rank → ℤ) i) ∧
+                ∀ g, ∃! l, g ∈ DoubleCoset.doubleCoset (θ l)
+                  (M.localPoints v hv : Set (AdelicPoints.LocalPoints (𝓞 K) K H v))
+                  (M.localPoints v hv) := by
+  refine (M.eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut ht e
+    hc).mono fun v h hv ↦ ?_
+  refine ⟨(h hv).1, fun j ↦ ?_⟩
+  obtain ⟨w, s, Ψ, hw, hs, hj, hΨj, hΨ⟩ := (h hv).2 j
+  refine ⟨w, s, Ψ, hw, hs, hj, hΨj, hΨ, fun p π hp hπ ↦ ?_⟩
+  let f := (fixedSubgroup _).subtype.comp Ψ.toMonoidHom
+  have hf : Function.Injective f := Subtype.val_injective.comp Ψ.injective
   let θ (l : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧
       ∀ i, l ((c s : Equiv.Perm (Fin t.rank)) i) = l i}) :=
     Ψ.symm ⟨_, (t.chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff ht (c s).property hp hπ
       l).mpr l.property.2⟩
-  have hθ (l) : j (θ l) = (t.scChevalleyDatum ht).torusPoints _ fun i ↦ π ^ (l : _ → ℤ) i :=
-    congrArg Subtype.val (Ψ.apply_symm_apply _)
+  have hθ (l) : (Ψ (θ l) : (t.scChevalleyDatum ht).points _) =
+      (t.scChevalleyDatum ht).torusPoints _ fun i ↦ π ^ (l : Fin t.rank → ℤ) i := by
+    rw [Ψ.apply_symm_apply]
   refine ⟨θ, hθ, fun g ↦ (existsUnique_congr fun l ↦ ?_).mp
     (t.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_frobenius_eq ht
-      (c s).property hp hπ (g := j g) (Ψ g).property)⟩
-  rw [← hΨ, ← DoubleCoset.map_mem_doubleCoset_map_iff (φ := j)
-    ((j.ker_eq_bot_iff.mpr hj).trans_le bot_le), hθ]
+      (c s).property hp hπ (Ψ g).property)⟩
+  rw [← hΨ, ← hθ]
+  exact DoubleCoset.map_mem_doubleCoset_map_iff (φ := f) ((f.ker_eq_bot_iff.mpr hf).trans_le bot_le)
 
-/-- **The Hecke algebra of a quasi-split group is commutative at almost all places.** Let `G` be a
-form over a number field `K` of the simply connected Chevalley group `𝒢` of type `t`, split over a
+/-- **The Hecke algebra of a form of a Chevalley group by graph automorphisms is commutative at
+almost all places.** Let `G` be a form over a number field `K` of the simply connected Chevalley group `𝒢` of type `t`, split over a
 finite Galois extension `L`, whose cocycle takes its values in the graph automorphisms of `𝒢`, and
 let `M` be an integral model of `G` away from `S`. For almost all finite places `v` of `K`, the
 Hecke algebra of `(G(K_v), M.level v)` is commutative, for every commutative semiring of
@@ -310,34 +348,37 @@ theorem eventually_isMulCommutative_heckeFunctionAlgebra_level
       s • e.symm (1 ⊗ₜ h)) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ (A : Type*) [CommSemiring A],
       IsMulCommutative ((M.level v).HeckeFunctionAlgebra A) := by
-  filter_upwards [M.eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut ht e
-    hc] with v h A _
+  refine (M.eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut ht e
+    hc).mono fun v h A _ ↦ ?_
   by_cases hv : v ∈ S
   -- At a place of `S` the level is the whole group, and the identity satisfies Gelfand's condition.
   · refine ⟨⟨Subgroup.HeckeFunctionAlgebra.commute_of_inv_mem_doubleCoset (.refl _) fun g ↦ ?_⟩⟩
     rw [M.level_of_mem hv]
     exact ⟨g⁻¹ * g⁻¹, trivial, 1, trivial, by simp⟩
-  obtain ⟨w, s, Ψ, -, -, hΨ⟩ := h hv
+  obtain ⟨⟨j⟩, h⟩ := h hv
+  obtain ⟨w, s, Ψ, -, -, -, -, hΨ⟩ := h j
   rw [M.level_of_notMem hv]
   let E := v.adicCompletion K
-  let j := (fixedSubgroup _).subtype.comp Ψ.toMonoidHom
-  have hj : Function.Injective j := Subtype.val_injective.comp Ψ.injective
+  let f := (fixedSubgroup _).subtype.comp Ψ.toMonoidHom
+  have hf : Function.Injective f := Subtype.val_injective.comp Ψ.injective
   -- Transport the Chevalley involution of the fixed points to `G(K_v)`.
   let τ := (t.scChevalleyDatum ht).chevalleyInvolution (Breve E)
   have hτ : (τ : _ →* _).comp Φ[(c s).property, Breve E, MaxUnramifiedCompletion.frobenius E] =
       Φ[(c s).property, Breve E, MaxUnramifiedCompletion.frobenius E].comp τ :=
-    MonoidHom.ext (t.chevalleyInvolution_chevalleyGraphAut_map_frobenius ht _)
+    MonoidHom.ext (t.chevalleyInvolution_chevalleyGraphAut_comp_map ht _ _)
   let θ := (Ψ.toMulEquiv.trans (fixedSubgroupCongr τ hτ)).trans Ψ.symm.toMulEquiv
-  have hθ (g) : j (θ g) = τ (j g) :=
-    (congrArg Subtype.val (Ψ.apply_symm_apply _)).trans (coe_fixedSubgroupCongr_apply τ hτ (Ψ g))
+  have hθ (g) : f (θ g) = τ (f g) := by
+    simp only [f, θ, MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.trans_apply]
+    exact (congrArg Subtype.val (Ψ.apply_symm_apply _)).trans
+      (coe_fixedSubgroupCongr_apply τ hτ (Ψ g))
   refine ⟨⟨Subgroup.HeckeFunctionAlgebra.commute_of_inv_mem_doubleCoset θ fun g ↦ ?_⟩⟩
   obtain ⟨a, ha, b, hb, h⟩ :=
     t.exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_frobenius_eq ht
-      (c s).property (g := j g) (Ψ g).property
+      (c s).property (g := f g) (Ψ g).property
   rw [← hΨ] at ha hb
   obtain ⟨a, ha, rfl⟩ := ha
   obtain ⟨b, hb, rfl⟩ := hb
-  exact ⟨a, ha, b, hb, hj (by rw [hθ, map_inv, h, map_mul, map_mul])⟩
+  exact ⟨a, ha, b, hb, hf (by rw [hθ, map_inv, h, map_mul, map_mul])⟩
 
 end Form
 
