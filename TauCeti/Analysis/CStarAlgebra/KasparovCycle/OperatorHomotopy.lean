@@ -35,7 +35,8 @@ of the module anticommutes with the operator and gives a degenerate cycle: so th
 
 ## References
 
-* Bruce Blackadar, *K-Theory for Operator Algebras*, second edition, Definition 17.1.1.
+* Bruce Blackadar, *K-Theory for Operator Algebras*, second edition, Definition 17.1.1 (Kasparov
+  modules) and Definition 17.2.2 (operator homotopy).
 -/
 
 public section
