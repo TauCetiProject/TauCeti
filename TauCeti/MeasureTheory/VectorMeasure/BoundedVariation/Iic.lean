@@ -46,8 +46,8 @@ function `f`.
   to `t` restricted to `Iic s` is the measure up to `s`.
 * `TauCeti.stieltjesMeasureIic_comp_min`: the measure up to `t` of `f` stopped at `a` is the measure
   of `f` up to `min t a`.
-* `TauCeti.variation_stieltjesMeasureIic_Ioc_le`: the variation of the measure on `(a, t]` is
-  at most the variation of `f` on `[a, t]`, without any assumption on `f`.
+* `TauCeti.variation_stieltjesMeasureIic_Ioc_le_eVariationOn`: the variation of the measure on
+  `(a, t]` is at most the variation of `f` on `[a, t]`, without any assumption on `f`.
 * `LocallyBoundedVariationOn.variation_stieltjesMeasureIic_Ioc` and
   `LocallyBoundedVariationOn.variation_stieltjesMeasureIic_univ`: the variation of the measure on
   `(a, b]` is the variation of `f` on `[min a t, min b t]`, and its total variation is the variation
@@ -166,7 +166,7 @@ theorem variation_stieltjesMeasureIic_Ioi (f : ι → F) (t : ι) :
 
 /-- The variation of the Stieltjes vector measure of `f` up to `t` gives `(a, t]` mass at most the
 variation of `f` on `[a, t]`. -/
-theorem variation_stieltjesMeasureIic_Ioc_le (f : ι → F) (a t : ι) :
+theorem variation_stieltjesMeasureIic_Ioc_le_eVariationOn (f : ι → F) (a t : ι) :
     (stieltjesMeasureIic f t).variation (Ioc a t) ≤ eVariationOn f (Icc a t) := by
   rcases le_total t a with hta | hat
   · simp [Ioc_eq_empty_of_le hta]

@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.IntegrableVariation
 public import TauCeti.Probability.Process.LeftLimProcess
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.Probability.Process.Filtration.Progressive
+import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.LeftRightLim
@@ -556,7 +557,7 @@ theorem HasFiniteVariation.isStronglyPredictable_stieltjesIntegralProcess
       rw [stieltjesIntegralProcess_apply, stieltjesIntegral_def,
         VectorMeasure.integral_of_not_completeSpace hG]
     rw [h0]
-    exact stronglyMeasurable_const
+    exact isStronglyPredictable_const ℱ 0
   -- the integral is its left-limit process plus its jumps
   have h_left : IsStronglyPredictable ℱ
       (leftLimProcess (stieltjesIntegralProcess B V A)) :=
@@ -571,8 +572,7 @@ theorem HasFiniteVariation.isStronglyPredictable_stieltjesIntegralProcess
     ext t ω
     rw [← hA_fv.stieltjesIntegralProcess_sub_leftLimProcess hVA, add_sub_cancel]
   rw [h]
-  exact StronglyMeasurable.add h_left
-    (B.continuous₂.comp_stronglyMeasurable (hV.prodMk (StronglyMeasurable.sub hA hA_left)))
+  exact h_left.add (hV.continuous_comp₂ (hA.sub hA_left) B.continuous₂)
 
 end Measurability
 
@@ -655,7 +655,8 @@ theorem HasIntegrableVariation.hasIntegrableVariation_stieltjesIntegralProcess
       filter_upwards [hc] with ω hω
       rw [stieltjesIntegralProcess_path]
       have hA_fv := hA.hasFiniteVariation
-      exact (hA_fv.locallyBoundedVariationOn ω).eVariationOn_stieltjesIntegral_univ_le
+      have hv := hA_fv.locallyBoundedVariationOn ω
+      exact hv.eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn
         (hA_fv.isRightContinuous ω) (hVA ω) hω
     have htop : ‖B‖ₑ * ENNReal.ofReal c ≠ ∞ := ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top
     refine (lintegral_mono_ae h).trans_lt ?_

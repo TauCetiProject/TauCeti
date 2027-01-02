@@ -45,9 +45,9 @@ densely ordered: on `ℕ` the integral is the sum `∑ k ∈ (0, n], B (v k) (f 
 * `TauCeti.eNorm_stieltjesIntegral_le_mul_eVariationOn`: for a bounded integrand, the norm of the
   integral up to `t` is controlled by the variation of `f` on `Iic t`.
 * `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn` and
-  `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_univ_le`: for a bounded integrable
-  integrand, the variation of the integral, on an interval or in total, is controlled by that of
-  `f`.
+  `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn`: for a
+  bounded integrable integrand, the variation of the integral, on an interval or in total, is
+  controlled by that of `f`.
 * `TauCeti.tendsto_stieltjesIntegral_of_dominated_convergence` and
   `LocallyBoundedVariationOn.tendstoUniformlyOn_stieltjesIntegral_of_dominated_convergence`:
   dominated convergence, at a point and uniformly on `Iic T`.
@@ -88,11 +88,12 @@ continuous linear maps. Here the convergence theorems are stated along countably
 The convergence theorems at a point, the linearity in `f` and `stieltjesIntegral_comp_min` do not
 assume that `f` is right-continuous; the uniform convergence theorem does.
 
-`eNorm_stieltjesIntegral_le_mul_eVariationOn` and `eVariationOn_stieltjesIntegral_univ_le` are
-adapted from the declarations `HasFiniteVariation.enorm_stieltjesIntegral_le` and
-`eVariationOn_stieltjesIntegralProcess_le` of `BrownianMotion/FiniteVariation/Integral.lean` at the
-same commit. Here they are statements about one path, and the integrand may have any bound. The
-bound on an interval `eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn` localizes the latter.
+`eNorm_stieltjesIntegral_le_mul_eVariationOn` and
+`eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn` are adapted from the declarations
+`HasFiniteVariation.enorm_stieltjesIntegral_le` and `eVariationOn_stieltjesIntegralProcess_le` of
+`BrownianMotion/FiniteVariation/Integral.lean` at the same commit. Here they are statements about
+one path, and the integrand may have any bound. The bound on an interval
+`eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn` localizes the latter.
 -/
 
 public section
@@ -333,7 +334,8 @@ theorem eNorm_stieltjesIntegral_le_mul_eVariationOn {C : ℝ} (hv : ∀ s ∈ Io
     exact ENNReal.ofReal_le_ofReal (hv s hs)
   rw [mul_comm (ENNReal.ofReal C)]
   gcongr
-  exact (variation_stieltjesMeasureIic_Ioc_le f ⊥ t).trans (eVariationOn.mono f Icc_subset_Iic_self)
+  exact (variation_stieltjesMeasureIic_Ioc_le_eVariationOn f ⊥ t).trans
+    (eVariationOn.mono f Icc_subset_Iic_self)
 
 end TauCeti
 
@@ -516,14 +518,14 @@ theorem eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn
     _ ≤ ENNReal.ofReal C * eVariationOn f (Icc a b) := by
         rw [setLIntegral_const]
         gcongr
-        exact variation_stieltjesMeasureIic_Ioc_le f a b
+        exact variation_stieltjesMeasureIic_Ioc_le_eVariationOn f a b
 
 /-- Let `f` be right-continuous and of locally bounded variation. If `v` is integrable against `df`
 up to every point and bounded by `C` after `⊥`, the Stieltjes integral of `v`, as a function of its
 upper bound, has total variation at most `‖B‖ * C` times the total variation of `f`. -/
-theorem eVariationOn_stieltjesIntegral_univ_le (hf : LocallyBoundedVariationOn f univ)
-    (hf_rc : IsRightContinuous f) (hv : ∀ t, (stieltjesMeasureIic f t).Integrable v) {C : ℝ}
-    (hC : ∀ s, ⊥ < s → ‖v s‖ ≤ C) :
+theorem eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn
+    (hf : LocallyBoundedVariationOn f univ) (hf_rc : IsRightContinuous f)
+    (hv : ∀ t, (stieltjesMeasureIic f t).Integrable v) {C : ℝ} (hC : ∀ s, ⊥ < s → ‖v s‖ ≤ C) :
     eVariationOn (stieltjesIntegral B v f) univ ≤
       ‖B‖ₑ * ENNReal.ofReal C * eVariationOn f univ := by
   rw [eVariationOn.eq_biSup_inter_Icc]
