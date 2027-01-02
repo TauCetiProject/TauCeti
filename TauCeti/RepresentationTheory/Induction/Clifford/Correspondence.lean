@@ -7,47 +7,41 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.LiesOver
 public import TauCeti.RepresentationTheory.Induction.Mackey.Split
-public import TauCeti.RepresentationTheory.Maschke
-import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Simple.Basic
+public import TauCeti.RepresentationTheory.Isotypic
 
 /-!
 # Induction from the inertia group
 
-Let `N` be a normal subgroup of a finite group `G`, let `V` be an irreducible representation of
-`N`, and let `T = inertia V` be its inertia group.  An irreducible representation `U` of `T`
-**lies over** `V` when `V` occurs in the restriction of `U` to `N`, that is, when there is a
-nonzero intertwiner `V ⟶ Res_N U` (`FDRep.LiesOver`).  This file proves the Clifford
-correspondence's irreducibility theorem: for such a `U` the induced representation `Ind_T^G U` is
-irreducible (`FDRep.simple_indFDRep_of_inertia`).
+Let `N` be a normal subgroup of a group `G`, let `V` be an irreducible finite-dimensional
+representation of `N` over a field, and let `T = inertia V` be its inertia group. An irreducible
+representation `U` of `T` **lies over** `V` when there is a nonzero intertwiner `V ⟶ Res_N U`
+(`FDRep.LiesOver`). For two such representations `A` and `B`, all Mackey intertwining spaces
+outside `T` vanish. This holds over every field, without any finiteness assumption on `G` or `N`.
 
-The proof reads the Mackey irreducibility criterion `TauCeti.simple_indFDRep_iff`.  Two facts
-about the restriction of `U` to `N` do the work.
+Two facts about restriction to `N` give the vanishing.
 
 * The images of the intertwiners `V → Res_N U` span `U`
-  (`FDRep.iSup_range_intertwiningMap_inertia_eq_top`).  Their span is stable under `T`, because
+  (`FDRep.LiesOver.isotypicComponent_eq_top`). Their span is stable under `T`, because
   translating such an image by `t ∈ T` gives the image of an intertwiner out of `{}^t V ≅ V`; it
   is nonzero because `U` lies over `V`; and `U` is irreducible, so the span is everything.
-* A Mackey intertwiner `ψ` at `s ∉ T` intertwines, on `N`, the restriction `Res_N U` with its
-  conjugate by `s`.  If `ψ ≠ 0` it is nonzero on some copy of `V`, which it therefore embeds in
-  that conjugate.  Maschke's theorem
-  (`Representation.IntertwiningMap.exists_leftInverse_of_injective`) retracts the embedding, and
-  as the copies of `V` span `U` the retraction is nonzero on some copy of `V`.  The composite is a
-  nonzero intertwiner from `V` to `{}^{s⁻¹} V`, so Schur's lemma puts `s⁻¹`, hence `s`, in `T`
-  (`Representation.IntertwiningMap.mem_inertia`).
+* A nonzero Mackey intertwiner at `s` is nonzero on some copy of `V` in `Res_N A`, giving a
+  nonzero map `V → {}^s(Res_N B)`. Since `Res_N B` is `V`-isotypic, its maps to `V` separate
+  vectors (`Representation.exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top`).
+  Twisting a separating map by `s` gives a nonzero composite `V → {}^s V`, so Schur's lemma
+  puts `s` in `T` (`Representation.IntertwiningMap.mem_inertia`).
 
-The spanning argument uses `le_inertia V`, while the Mackey argument derives membership in
-`inertia V` from a nonzero intertwiner and contradicts `s ∉ inertia V`.
+For finite `G` over an algebraically closed field of characteristic zero, the Mackey criterion
+`TauCeti.simple_indFDRep_iff` then gives irreducibility of `Ind_T^G U`.
 
 ## Main statements
 
-* `FDRep.iSup_range_intertwiningMap_inertia_eq_top`: if `U` lies over `V`, the images of the
-  intertwiners `V → Res_N U` span `U`.
+* `FDRep.LiesOver.isotypicComponent_eq_top`: the `V`-isotypic component of `Res_N U` is all of
+  `U` when `U` is irreducible and lies over `V`.
 * `FDRep.subsingleton_hom_res_mackeyToH_of_not_mem_inertia`: an off-inertia Mackey
   intertwining space between two irreducibles lying over `V` is trivial.
 * `FDRep.simple_indFDRep_of_inertia`: **induction from the inertia group preserves
-  irreducibility** for representations lying over `V`.
+  irreducibility** for representations lying over `V` in the finite, algebraically closed
+  characteristic-zero case.
 
 ## References
 
@@ -74,7 +68,8 @@ variable {k G : Type u} [Field k] [Group G] {N : Subgroup G} [N.Normal]
 /-- **The images of intertwiners from `V` span a representation of the inertia group lying over
 `V`.**  If `U` is an irreducible representation of the inertia group of `V` and some intertwiner
 `V → Res_N U` is nonzero, then the images of all such intertwiners span `U`. -/
-theorem iSup_range_intertwiningMap_inertia_eq_top (V : FDRep k N) (U : FDRep k (inertia V))
+private theorem iSup_range_intertwiningMap_inertia_eq_top (V : FDRep k N)
+    (U : FDRep k (inertia V))
     [Simple U] (f : IntertwiningMap V.ρ (U.ρ.comp (Subgroup.inclusion (le_inertia V))))
     (hf : f ≠ 0) :
     ⨆ g : IntertwiningMap V.ρ (U.ρ.comp (Subgroup.inclusion (le_inertia V))),
@@ -114,24 +109,42 @@ theorem iSup_range_intertwiningMap_inertia_eq_top (V : FDRep k N) (U : FDRep k (
     exact hv
   · exact congrArg Subrepresentation.toSubmodule h
 
+/-- If an irreducible representation `U` of `inertia V` lies over `V`, the images of all
+intertwiners from `V` to the restriction of `U` to `N` span `U`. In particular, for simple `V`
+the restriction is semisimple and isotypic of type `V` by
+`Representation.isotypicComponent_eq_top_iff`. -/
+theorem LiesOver.isotypicComponent_eq_top {V : FDRep k N} {U : FDRep k (inertia V)}
+    [Simple U] (hU : U.LiesOver (Subgroup.inclusion (le_inertia V)) V) :
+    Representation.isotypicComponent (U.ρ.comp (Subgroup.inclusion (le_inertia V))) V.ρ = ⊤ := by
+  obtain ⟨f, hf⟩ := liesOver_iff.mp hU
+  let ι := Subgroup.inclusion (le_inertia V)
+  let R : FDRep k N := (Action.res (FGModuleCat k) ι).obj U
+  -- `ι` is not a subgroup subtype, so `Subgroup.resFDRep_ρ` does not apply. Restriction
+  -- keeps the carrier and acts at `n` by `U.ρ (ι n)`.
+  have hres : R.ρ = U.ρ.comp ι := by
+    ext n x
+    rfl
+  -- Transport nontriviality, without transporting the additive structure on the Hom space.
+  have e := (forget₂HomLinearEquiv V R).symm.toEquiv.trans Rep.homEquiv
+  rw [forget₂_ρ V, (forget₂_ρ R).trans hres] at e
+  have : Nontrivial (IntertwiningMap V.ρ (U.ρ.comp ι)) :=
+    e.nontrivial_congr.mp (nontrivial_of_ne f 0 hf)
+  obtain ⟨g, hg⟩ := exists_ne (0 : IntertwiningMap V.ρ (U.ρ.comp ι))
+  rw [Representation.isotypicComponent_def]
+  exact V.iSup_range_intertwiningMap_inertia_eq_top U g hg
+
 /-- A linear map out of an irreducible representation of `inertia V` lying over `V` is zero if it
-vanishes on every copy of `V` in the restriction to `N`. -/
+vanishes on the image of every intertwiner from `V` to the restriction to `N`. -/
 theorem linearMap_eq_zero_of_comp_intertwiningMap_eq_zero (V : FDRep k N)
     (U : FDRep k (inertia V)) [Simple U]
     (hU : U.LiesOver (Subgroup.inclusion (le_inertia V)) V)
-    {W : Type u} [AddCommGroup W] [Module k W] (l : U →ₗ[k] W)
+    {W : Type*} [AddCommMonoid W] [Module k W] (l : U →ₗ[k] W)
     (hl : ∀ g : IntertwiningMap V.ρ
       (U.ρ.comp (Subgroup.inclusion (le_inertia V))), l ∘ₗ g.toLinearMap = 0) :
     l = 0 := by
-  obtain ⟨f, hf⟩ := liesOver_iff.mp hU
-  have hspan := V.iSup_range_intertwiningMap_inertia_eq_top U
-    ((FDRep.forget₂HomLinearEquiv _ _).symm f).hom fun hzero => hf (by
-      apply Action.Hom.ext
-      ext v
-      exact DFunLike.congr_fun hzero v)
-  refine LinearMap.ker_eq_top.mp (top_le_iff.mp (hspan ▸ iSup_le fun g => ?_))
-  rintro _ ⟨v, rfl⟩
-  exact DFunLike.congr_fun (hl g) v
+  rw [← LinearMap.ker_eq_top, eq_top_iff, ← hU.isotypicComponent_eq_top,
+    Representation.isotypicComponent_le_iff]
+  exact fun g ↦ LinearMap.range_le_ker_iff.mpr (hl g)
 
 /-- On the normal subgroup `N`, a Mackey intertwiner at `s` intertwines the restriction of its
 source to `N` with the conjugate by `s` of the restriction of its target: the Mackey subgroup
@@ -161,30 +174,34 @@ theorem mackey_hom_apply_inclusion {V : FDRep k N} {A B : FDRep k (inertia V)} {
 
 /-- **A nonzero intertwiner into a conjugate of a representation lying over `V`.**  If `B` is an
 irreducible representation of the inertia group of `V` lying over `V`, and some intertwiner from
-`V` to the conjugate by `s⁻¹` of the restriction of `B` to `N` is nonzero, then `s ∈ inertia V`. -/
-private theorem mem_inertia_of_intertwiningMap_conj_ne_zero [NeZero (Nat.card N : k)]
+`V` to the conjugate by `s` of the restriction of `B` to `N` is nonzero, then `s ∈ inertia V`. -/
+private theorem mem_inertia_of_intertwiningMap_conj_ne_zero
     {V : FDRep k N} [Simple V] {B : FDRep k (inertia V)} [Simple B]
     (hB : B.LiesOver (Subgroup.inclusion (le_inertia V)) V) {s : G}
     (h : IntertwiningMap V.ρ ((B.ρ.comp (Subgroup.inclusion (le_inertia V))).comp
       (MulAut.conjNormal s⁻¹).toMonoidHom)) (hh : h ≠ 0) : s ∈ inertia V := by
-  have hV := FDRep.isIrreducible_of_simple V
-  have := hV.nontrivial
-  -- Schur's lemma makes `h` injective and Maschke's theorem retracts it.
-  obtain ⟨p, hp⟩ := IntertwiningMap.exists_leftInverse_of_injective h
-    ((hV.injective_or_eq_zero h).resolve_right hh)
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hp0 : p.toLinearMap ≠ 0 := fun hzero => hv <| by
-    have hpv := DFunLike.congr_fun hp v
-    rwa [IntertwiningMap.comp_apply, IntertwiningMap.id_apply,
-      ← IntertwiningMap.toLinearMap_apply, hzero, eq_comm] at hpv
-  obtain ⟨gB, hgB⟩ :=
-    not_forall.mp (mt (linearMap_eq_zero_of_comp_intertwiningMap_eq_zero V B hB _) hp0)
-  exact (inertia V).inv_mem_iff.mp (p.inv_mem_inertia_of_comp_ne_zero gB hgB)
+  have := FDRep.isIrreducible_of_simple V
+  obtain ⟨v, hv⟩ := DFunLike.ne_iff.mp hh
+  obtain ⟨p, hp⟩ :=
+    Representation.exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top
+      hB.isotypicComponent_eq_top hv
+  -- Precomposing both actions with `n ↦ s⁻¹ n s` turns `p` into a map to `{}^s V`.
+  let c := (MulAut.conjNormal s⁻¹ : MulAut N).toMonoidHom
+  let q := (p.res c).comp h
+  have hq : q ≠ 0 := by
+    intro hz
+    apply hp
+    calc
+      p (h v) = (p.res c) (h v) := (congrFun (p.coe_res c) (h v)).symm
+      _ = q v := (IntertwiningMap.comp_apply _ _ _ (p.res c) h v).symm
+      _ = 0 := (DFunLike.congr_fun hz v).trans
+        (congrFun (IntertwiningMap.coe_zero V.ρ (V.ρ.comp c)) v)
+  exact q.mem_inertia (g := s) hq
 
 /-- **Off-inertia Mackey terms vanish.** If `A` and `B` are irreducible representations of the
 inertia group of `V`, both lying over `V`, then an intertwiner from the relevant restriction of
 `A` to the Mackey conjugate of `B` is zero whenever the representative is outside `inertia V`. -/
-theorem subsingleton_hom_res_mackeyToH_of_not_mem_inertia [NeZero (Nat.card N : k)]
+theorem subsingleton_hom_res_mackeyToH_of_not_mem_inertia
     (V : FDRep k N) [Simple V]
     (A B : FDRep k (inertia V)) [Simple A] [Simple B]
     (hA : A.LiesOver (Subgroup.inclusion (le_inertia V)) V)
@@ -200,7 +217,7 @@ theorem subsingleton_hom_res_mackeyToH_of_not_mem_inertia [NeZero (Nat.card N : 
   let f : A →ₗ[k] B := φ.hom.hom.hom
   refine linearMap_eq_zero_of_comp_intertwiningMap_eq_zero V A hA f fun g => ?_
   by_contra hg
-  -- On `N`, `f` intertwines `Res_N A` with the conjugate by `s⁻¹` of `Res_N B`.
+  -- On `N`, `f` intertwines `Res_N A` with the conjugate by `s` of `Res_N B`.
   have hf (n : N) (a : A) : f (A.ρ (Subgroup.inclusion (le_inertia V) n) a) =
       B.ρ (Subgroup.inclusion (le_inertia V) (MulAut.conjNormal s⁻¹ n)) (f a) :=
     mackey_hom_apply_inclusion φ n a
@@ -227,7 +244,6 @@ Then the representation of `G` induced from `U` is irreducible.
 theorem simple_indFDRep_of_inertia (V : FDRep k N) [Simple V] (U : FDRep k (inertia V))
     [Simple U] (hU : U.LiesOver (Subgroup.inclusion (le_inertia V)) V) :
     Simple (indFDRep U) := by
-  have : NeZero (Nat.card N : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
   refine (simple_indFDRep_iff U).mpr ⟨inferInstance, fun s hs => ?_⟩
   exact (mackeyDisjoint_iff_subsingleton U s).mpr
     (subsingleton_hom_res_mackeyToH_of_not_mem_inertia V U U hU hU hs)
