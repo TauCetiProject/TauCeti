@@ -30,7 +30,9 @@ the arithmetic and the geometric mean gives the largest value of their quotient.
 
 * `TauCeti.hasDerivAt_jensenShannonFun`, `TauCeti.hasDerivAt_deriv_jensenShannonFun`: its first two
   derivatives.
-* `TauCeti.convexOn_jensenShannonFun`: it is convex on `[0, ∞)`.
+* `TauCeti.convexOn_jensenShannonFun`, `TauCeti.strictConvexOn_jensenShannonFun`: it is convex on
+  `[0, ∞)`, strictly so for `a ∈ (0, 1)`.
+* `TauCeti.jensenShannonFun_nonneg`: it is nonnegative on `[0, ∞)`.
 * `TauCeti.jensenShannonFun_le`: the comparison with the Hellinger functions.
 
 ## Provenance
@@ -116,6 +118,27 @@ theorem convexOn_jensenShannonFun (ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
   · exact (hasDerivAt_deriv_jensenShannonFun ha0 ha1 hx).hasDerivWithinAt
   · exact div_nonneg (mul_nonneg ha0 (sub_nonneg.mpr ha1))
       (mul_pos hx (mul_add_one_sub_pos ha0 ha1 hx)).le
+
+/-- The Jensen–Shannon function of weight `a ∈ (0, 1)` is strictly convex on `[0, ∞)`. -/
+theorem strictConvexOn_jensenShannonFun (ha0 : 0 < a) (ha1 : a < 1) :
+    StrictConvexOn ℝ (Ici 0) (jensenShannonFun a) := by
+  refine strictConvexOn_of_deriv2_pos (convex_Ici 0)
+    (continuous_jensenShannonFun a).continuousOn fun x hx ↦ ?_
+  rw [interior_Ici, mem_Ioi] at hx
+  rw [Function.iterate_succ_apply, Function.iterate_one,
+    (hasDerivAt_deriv_jensenShannonFun ha0.le ha1.le hx).deriv]
+  exact div_pos (mul_pos ha0 (sub_pos.2 ha1))
+    (mul_pos hx (mul_add_one_sub_pos ha0.le ha1.le hx))
+
+/-- The Jensen–Shannon function of weight `a ∈ [0, 1]` is nonnegative on `[0, ∞)`. -/
+theorem jensenShannonFun_nonneg (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hx : 0 ≤ x) :
+    0 ≤ jensenShannonFun a x := by
+  have h : IsMinOn (jensenShannonFun a) (Ici 0) 1 := by
+    refine (convexOn_jensenShannonFun ha0 ha1).isMinOn_of_rightDeriv_eq_zero (by simp) ?_
+    rw [(hasDerivAt_jensenShannonFun ha0 ha1 one_pos).hasDerivWithinAt.derivWithin
+      (uniqueDiffWithinAt_Ioi 1)]
+    simp
+  simpa using h (mem_Ici.2 hx)
 
 /-- The comparison of second derivatives behind `jensenShannonFun_le`, a case of the weighted
 inequality between the arithmetic and the geometric mean. -/

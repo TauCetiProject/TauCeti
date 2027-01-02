@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.InformationTheory.KullbackLeibler.KLFun
-public import TauCeti.InformationTheory.DivFunction.OfReal
+public import TauCeti.InformationTheory.DivFunction.KullbackLeibler
+public import TauCeti.InformationTheory.DivFunction.TotalVariation
 import Mathlib.Analysis.Convex.Mul
-import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -17,10 +16,10 @@ import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 These examples check the conventions of `TauCeti.DivFunction` on the functions of two classical
 divergences.
 
-* For total variation, `|1 - x|` has the value `1` at `0`, `1 / 2` at `1 / 2` and `∞` at `∞`.
-* For the Kullback–Leibler divergence, `x * log x + 1 - x` has the value `1` at `0` and `∞` at `∞`,
-  and `1` is its only zero. The function `x * log x` gives a different divergence function: it is
-  negative on `(0, 1)`, and it is truncated to `0` there.
+* For total variation, `TauCeti.tvDivFun` has the value `1 / 2` at `1 / 2`.
+* For the Kullback–Leibler divergence, the function `x * log x`, without the correction `1 - x` of
+  `TauCeti.klDivFun`, gives a different divergence function: it is negative on `(0, 1)`, and it is
+  truncated to `0` there.
 * For a σ-finite measure `μ`, the lower integral of the Kullback–Leibler function along a density
   `dμ/dν` is finite if and only if the real function is integrable along the density.
 * This fails for `(x - 1) ^ 2 / x`, which tends to `∞` at `0` while Lean's division by zero gives it
@@ -36,66 +35,38 @@ namespace TauCeti.DivFunctionExamples
 
 /-! ### Total variation -/
 
-theorem convexOn_abs_one_sub : ConvexOn ℝ (Ioi 0) fun x : ℝ ↦ |1 - x| := by
-  simpa [Real.dist_eq, abs_sub_comm] using convexOn_dist (1 : ℝ) (convex_Ioi 0)
-
-/-- The divergence function of total variation, `x ↦ |1 - x|`. -/
-private noncomputable def absFun : DivFunction :=
-  DivFunction.ofReal (fun x ↦ |1 - x|) convexOn_abs_one_sub (by simp)
-
-example : absFun 0 = 1 := by
-  have h : ContinuousWithinAt (fun x : ℝ ↦ |1 - x|) (Ioi 0) 0 := by fun_prop
-  simp [absFun, DivFunction.ofReal_apply_zero_of_continuousWithinAt h]
-
-example : absFun (ENNReal.ofReal (1 / 2)) = ENNReal.ofReal (1 / 2) := by
-  rw [absFun, DivFunction.ofReal_apply_ennrealOfReal (by norm_num)]
+example : tvDivFun (ENNReal.ofReal (1 / 2)) = ENNReal.ofReal (1 / 2) := by
+  rw [tvDivFun_apply ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by norm_num)]
   norm_num [abs_of_pos]
-
-example : absFun ∞ = ∞ := by
-  refine DivFunction.ofReal_apply_top_of_tendsto_atTop ?_
-  refine tendsto_abs_atBot_atTop.comp ?_
-  exact (tendsto_atBot_add_const_left atTop (1 : ℝ) tendsto_neg_atTop_atBot).congr
-    fun x ↦ (sub_eq_add_neg 1 x).symm
 
 /-! ### The Kullback–Leibler divergence -/
 
-/-- The divergence function of the Kullback–Leibler divergence, `x ↦ x * log x + 1 - x`. -/
-private noncomputable def klExampleFun : DivFunction :=
-  DivFunction.ofReal klFun convexOn_Ioi_klFun klFun_one
-
-example : klExampleFun 0 = 1 := by
-  simp [klExampleFun, klFun_zero,
-    DivFunction.ofReal_apply_zero_of_continuousWithinAt continuous_klFun.continuousWithinAt]
-
-example : klExampleFun ∞ = ∞ :=
-  DivFunction.ofReal_apply_top_of_tendsto_atTop tendsto_klFun_atTop
-
-/-- The only zero of the Kullback–Leibler function is `1`. -/
-private theorem klExampleFun_eq_zero_iff {x : ℝ≥0∞} : klExampleFun x = 0 ↔ x = 1 := by
-  refine DivFunction.apply_eq_zero_iff (Ioo_mem_nhds one_pos one_lt_two) ?_
-  refine (strictConvexOn_klFun.subset (Ioo_subset_Ico_self.trans Ico_subset_Ici_self)
-    (convex_Ioo 0 2)).congr fun x hx ↦ ?_
-  exact (DivFunction.realFun_ofReal hx.1 (klFun_nonneg hx.1.le)).symm
-
 /-- Without the correction `1 - x`, the function `x * log x` is negative on `(0, 1)`, and its
-divergence function vanishes there. It is not the Kullback–Leibler function. -/
-example {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
+divergence function vanishes there. It is not the Kullback–Leibler function. At the points `x ≤ 0`,
+`ENNReal.ofReal x` is `0`, so that no lower bound on `x` is needed. -/
+example {x : ℝ} (hx1 : x < 1) :
     DivFunction.ofReal (fun x ↦ x * Real.log x)
         (Real.convexOn_mul_log.subset (Ioi_subset_Ici le_rfl) (convex_Ioi 0)) (by simp)
         (ENNReal.ofReal x) = 0 ∧
-      klExampleFun (ENNReal.ofReal x) ≠ 0 := by
+      klDivFun (ENNReal.ofReal x) ≠ 0 := by
   constructor
-  · rw [DivFunction.ofReal_apply_ennrealOfReal hx0, ENNReal.ofReal_eq_zero]
-    exact mul_nonpos_of_nonneg_of_nonpos hx0.le (Real.log_nonpos hx0.le hx1.le)
-  · rw [Ne, klExampleFun_eq_zero_iff, ENNReal.ofReal_eq_one]
+  · have h : (ENNReal.ofReal x).toReal ≤ 1 := by
+      rw [ENNReal.toReal_ofReal']
+      exact max_le hx1.le zero_le_one
+    rw [DivFunction.ofReal_apply_of_continuousWithinAt
+      Real.continuous_mul_log.continuousWithinAt ENNReal.ofReal_ne_top, ENNReal.ofReal_eq_zero]
+    exact mul_nonpos_of_nonneg_of_nonpos ENNReal.toReal_nonneg
+      (Real.log_nonpos ENNReal.toReal_nonneg h)
+  · rw [Ne, klDivFun_eq_zero_iff, ENNReal.ofReal_eq_one]
     exact hx1.ne
 
 /-- The Kullback–Leibler function is continuous at `0`, so that for `μ` σ-finite no condition is
 needed on the zeros of the density `dμ/dν`. -/
 example {X : Type*} [MeasurableSpace X] (μ ν : Measure X) [SigmaFinite μ] :
-    ∫⁻ x, klExampleFun (μ.rnDeriv ν x) ∂ν ≠ ∞ ↔
-      Integrable (fun x ↦ klFun (μ.rnDeriv ν x).toReal) ν :=
-  DivFunction.lintegral_ofReal_ne_top_iff_integrable
+    ∫⁻ x, klDivFun (μ.rnDeriv ν x) ∂ν ≠ ∞ ↔
+      Integrable (fun x ↦ klFun (μ.rnDeriv ν x).toReal) ν := by
+  rw [klDivFun_def]
+  exact DivFunction.lintegral_ofReal_ne_top_iff_integrable
     (ae_of_all _ fun _ ↦ klFun_nonneg ENNReal.toReal_nonneg)
     (μ.measurable_rnDeriv ν).aemeasurable (μ.rnDeriv_ne_top ν)
     (ae_of_all _ fun _ _ ↦ continuous_klFun.continuousWithinAt)
