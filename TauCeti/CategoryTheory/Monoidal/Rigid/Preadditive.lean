@@ -32,6 +32,8 @@ of the multiplicity spaces of a fusion category.
 * `CategoryTheory.ExactPairing.rightMate_zero`, `CategoryTheory.ExactPairing.rightMate_add`,
   `CategoryTheory.ExactPairing.rightMate_sub`, and `CategoryTheory.ExactPairing.rightMate_smul`: the
   same for the right adjoint mate with respect to explicitly given exact pairings;
+* `TauCeti.rightAdjointMateLinearEquiv`: the right adjoint mate as a `k`-linear equivalence
+  `(X ⟶ Y) ≃ (Yᘁ ⟶ Xᘁ)`, with inverse the left adjoint mate;
 * `TauCeti.rightAdjointMate_pow` and `IsNilpotent.rightAdjointMate`: the mate of a power is the
   power of the mate, so the mate of a nilpotent endomorphism is nilpotent;
 * `TauCeti.tensorLeftHomLinearEquiv` and `TauCeti.tensorRightHomLinearEquiv`: Frobenius
@@ -114,6 +116,39 @@ theorem rightAdjointMate_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLin
   simp [rightAdjointMate]
 
 end Mate
+
+section MateLinearEquiv
+
+variable (k : Type w) [Semiring k] [Linear k C] [MonoidalLinear k C] (X Y : C)
+  [HasRightDual X] [HasRightDual Y]
+
+/-- Taking right adjoint mates, as a linear isomorphism `(X ⟶ Y) ≃ (Yᘁ ⟶ Xᘁ)`. Its inverse is taking
+left adjoint mates, where `X` and `Y` are the left duals of `Xᘁ` and `Yᘁ`. -/
+def rightAdjointMateLinearEquiv : (X ⟶ Y) ≃ₗ[k] ((Yᘁ : C) ⟶ Xᘁ) where
+  toFun f := fᘁ
+  map_add' := rightAdjointMate_add
+  map_smul' := rightAdjointMate_smul
+  -- `X` is by definition the left dual of `Xᘁ` (`CategoryTheory.leftDual_rightDual`).
+  invFun g := leftAdjointMate g
+  left_inv := leftAdjointMate_rightAdjointMate
+  right_inv := rightAdjointMate_leftAdjointMate
+
+variable {X Y}
+
+/-- The linear isomorphism `TauCeti.rightAdjointMateLinearEquiv` takes `f` to its right adjoint
+mate. -/
+@[simp]
+theorem rightAdjointMateLinearEquiv_apply (f : X ⟶ Y) :
+    rightAdjointMateLinearEquiv k X Y f = fᘁ := by
+  rfl
+
+/-- The inverse of `TauCeti.rightAdjointMateLinearEquiv` takes `g` to its left adjoint mate. -/
+@[simp]
+theorem rightAdjointMateLinearEquiv_symm_apply (g : (Yᘁ : C) ⟶ Xᘁ) :
+    (rightAdjointMateLinearEquiv k X Y).symm g = leftAdjointMate g := by
+  rfl
+
+end MateLinearEquiv
 
 section RightMate
 
