@@ -128,25 +128,23 @@ intersection of their intervals. -/
 theorem maximalIntegralCurveInterval_prodVectorField (x : M) (y : N) :
     maximalIntegralCurveInterval (prodVectorField X Y) (x, y) =
       maximalIntegralCurveInterval X x ∩ maximalIntegralCurveInterval Y y := by
-  ext t
-  constructor
-  · intro ht
-    obtain ⟨γ, a, b, hγ, hγ0, h0, ht, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-    rw [isMIntegralCurveOn_prodVectorField_iff] at hγ
-    exact ⟨hγ.1.subset_maximalIntegralCurveInterval h0 (by simp [hγ0]) ht,
-      hγ.2.subset_maximalIntegralCurveInterval h0 (by simp [hγ0]) ht⟩
-  · rintro ⟨ht₁, ht₂⟩
-    obtain ⟨γ₁, a₁, b₁, hγ₁, hγ₁0, h₁0, ht₁, -⟩ :=
-      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht₁
-    obtain ⟨γ₂, a₂, b₂, hγ₂, hγ₂0, h₂0, ht₂, -⟩ :=
-      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht₂
-    have hγ : IsMIntegralCurveOn (fun s ↦ (γ₁ s, γ₂ s)) (prodVectorField X Y)
-        (Ioo (max a₁ a₂) (min b₁ b₂)) :=
-      isMIntegralCurveOn_prodVectorField_iff.2
-        ⟨hγ₁.mono (Ioo_subset_Ioo (le_max_left _ _) (min_le_left _ _)),
-          hγ₂.mono (Ioo_subset_Ioo (le_max_right _ _) (min_le_right _ _))⟩
-    exact hγ.subset_maximalIntegralCurveInterval ⟨max_lt h₁0.1 h₂0.1, lt_min h₁0.2 h₂0.2⟩
-      (by simp [hγ₁0, hγ₂0]) ⟨max_lt ht₁.1 ht₂.1, lt_min ht₁.2 ht₂.2⟩
+  refine Subset.antisymm (subset_inter
+    (maximalIntegralCurveInterval_subset_of_comp (f := Prod.fst) fun _ _ _ hγ _ _ ↦
+      (isMIntegralCurveOn_prodVectorField_iff.1 hγ).1)
+    (maximalIntegralCurveInterval_subset_of_comp (f := Prod.snd) fun _ _ _ hγ _ _ ↦
+      (isMIntegralCurveOn_prodVectorField_iff.1 hγ).2)) ?_
+  rintro t ⟨ht₁, ht₂⟩
+  obtain ⟨γ₁, a₁, b₁, hγ₁, hγ₁0, h₁0, ht₁, -⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht₁
+  obtain ⟨γ₂, a₂, b₂, hγ₂, hγ₂0, h₂0, ht₂, -⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht₂
+  have hγ : IsMIntegralCurveOn (fun s ↦ (γ₁ s, γ₂ s)) (prodVectorField X Y)
+      (Ioo (max a₁ a₂) (min b₁ b₂)) :=
+    isMIntegralCurveOn_prodVectorField_iff.2
+      ⟨hγ₁.mono (Ioo_subset_Ioo (le_max_left _ _) (min_le_left _ _)),
+        hγ₂.mono (Ioo_subset_Ioo (le_max_right _ _) (min_le_right _ _))⟩
+  exact hγ.subset_maximalIntegralCurveInterval ⟨max_lt h₁0.1 h₂0.1, lt_min h₁0.2 h₂0.2⟩
+    (by simp [hγ₁0, hγ₂0]) ⟨max_lt ht₁.1 ht₂.1, lt_min ht₁.2 ht₂.2⟩
 
 /-- **The maximal integral curve of a product field** through `(x, y)` is, on its maximal interval
 of existence, the pair of the maximal integral curves of the factors through `x` and through `y`,

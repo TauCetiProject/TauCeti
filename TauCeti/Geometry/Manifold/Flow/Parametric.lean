@@ -333,17 +333,15 @@ theorem _root_.IsMIntegralCurveOn.snd_of_verticalField [IsManifold J 1 N]
 @[simp]
 theorem maximalIntegralCurveInterval_verticalField [IsManifold J 1 N]
     (v : N → (x : M) → TangentSpace I x) (a : N) (x : M) :
-    maximalIntegralCurveInterval (verticalField J v) (a, x) = maximalIntegralCurveInterval (v a) x
-    := by
-  ext t
-  constructor
-  · intro h
-    obtain ⟨γ, α, β, hγ, hγ0, h0, ht, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq h
-    have h2 := hγ.snd_of_verticalField isPreconnected_Ioo h0
-    simp only [hγ0] at h2
-    exact h2.subset_maximalIntegralCurveInterval h0 (by simp [hγ0]) ht
-  · exact fun h ↦ (mdifferentiable_const.prodMk mdifferentiable_id
-      ).maximalIntegralCurveInterval_subset (mfderiv_prodMk_apply_verticalField v a) x h
+    maximalIntegralCurveInterval (verticalField J v) (a, x) =
+      maximalIntegralCurveInterval (v a) x :=
+  Subset.antisymm
+    (maximalIntegralCurveInterval_subset_of_comp (f := Prod.snd) fun _ _ _ hγ hγ0 h0 ↦ by
+      have h := hγ.snd_of_verticalField isPreconnected_Ioo h0
+      rw [hγ0] at h
+      exact h)
+    ((mdifferentiable_const.prodMk mdifferentiable_id).maximalIntegralCurveInterval_subset
+      (mfderiv_prodMk_apply_verticalField v a) x)
 
 /-- **The domain of the flow of the vertical field.** The flow of the vertical field is defined at
 `(t, (a, x))` exactly when the flow of `v a` is defined at `(t, x)`. No regularity of the family

@@ -134,10 +134,9 @@ private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
     refine σ.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp) (hflat _ hmem) ?_
     rw [one_add_one_eq_two]
     exact ContMDiffAt.comp _ (hy.symm ▸ hg) (hπ₂ _ hmem)
-  · have ht' : t ∉ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x := by
-      intro ht'
-      obtain ⟨γ, a, b, hγ, hx, h0, ht'', -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht'
-      exact ht ((transfer heq hγ hx h0).subset_maximalIntegralCurveInterval h0 hx ht'')
+  · have ht' : t ∉ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x :=
+      fun ht' ↦ ht (maximalIntegralCurveInterval_subset_of_comp (f := id)
+        (fun _ _ _ hγ hx h0 ↦ transfer heq hγ hx h0) ht')
     rw [maximalIntegralCurve_eq_of_not_mem ht, maximalIntegralCurve_eq_of_not_mem ht']
 
 /-- Let `π` be a C¹ submersion with coisotropic kernels on a Hausdorff manifold. Suppose that
