@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import TauCeti.Combinatorics.Young.HookLength.Basic
-import TauCeti.Combinatorics.Young.StandardTableau.Order
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
 import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Equiv.Basic
@@ -40,8 +40,11 @@ the simple transposition of `k` and `k + 1` acts through the *axial distance*
   the axial distance is not `1` or `-1`, that is, as soon as the two labels do not lie next to each
   other in one row or one column (`TauCeti.StandardYoungTableau.swap`); this changes the tableau
   (`TauCeti.StandardYoungTableau.swap_ne_self`) and negates the axial distance
-  (`TauCeti.YoungTableau.axialDistance_relabel_swap`); otherwise the exchange is not standard
-  (`TauCeti.StandardYoungTableau.exists_toTableau_eq_relabel_swap_iff`);
+  (`TauCeti.YoungTableau.axialDistance_relabel_swap`), and it can be undone
+  (`TauCeti.StandardYoungTableau.exists_swap_eq_of_swap_eq`); otherwise the exchange is not
+  standard (`TauCeti.StandardYoungTableau.exists_toTableau_eq_relabel_swap_iff`); the exchange
+  changes only the initial
+  diagram before `k + 1` (`TauCeti.StandardYoungTableau.initialDiagram_swap_of_ne`);
 * restoring a deleted corner with the largest label (`TauCeti.StandardYoungTableau.extend`) keeps
   the contents and axial distances of the other labels
   (`TauCeti.StandardYoungTableau.labelContent_extend`,
@@ -335,6 +338,54 @@ theorem swap_ne_self (k : ℕ) (hk : k + 1 < μ.card) (h) : T.swap k hk h ≠ T 
 @[simp]
 theorem swap_swap (k : ℕ) (hk : k + 1 < μ.card) (h h') : (T.swap k hk h).swap k hk h' = T :=
   toTableau_injective (by simp)
+
+/-- If exchanging the labels `k` and `k + 1` of `T` gives `U`, then exchanging them in `U` is
+allowed and gives back `T`. -/
+theorem exists_swap_eq_of_swap_eq {T U : StandardYoungTableau μ} {k : ℕ}
+    {hk : k + 1 < μ.card} {h} (hTU : T.swap k hk h = U) :
+    ∃ h' : |YoungTableau.axialDistance U.toTableau k hk| ≠ 1, U.swap k hk h' = T := by
+  subst hTU
+  exact ⟨by rwa [axialDistance_swap, abs_neg],
+    swap_swap _ _ _ _ _⟩
+
+/-- Exchanging the labels `k` and `k + 1` changes only the initial diagram before `k + 1`. -/
+theorem initialDiagram_swap_of_ne (k : ℕ) (hk : k + 1 < μ.card) (h) {j : Fin μ.card}
+    (hj : j.val ≠ k + 1) : (T.swap k hk h).initialDiagram j = T.initialDiagram j := by
+  ext c
+  simp only [YoungDiagram.mem_cells, mem_initialDiagram_iff_exists_lt, swap_apply]
+  refine exists_congr fun hc => ?_
+  generalize T ⟨c, hc⟩ = x
+  rw [Equiv.swap_apply_def]
+  split_ifs with h₁ h₂ <;> simp only [Fin.lt_def, Fin.ext_iff] at * <;> omega
+
+/-- Before the label `k + 1`, exchanging consecutive labels adds the original cell of
+`k + 1` to the diagram before `k`. -/
+theorem rowLen_initialDiagram_swap_succ (k : ℕ) (hk : k + 1 < μ.card) (h) (r : ℕ) :
+    ((T.swap k hk h).initialDiagram ⟨k + 1, hk⟩).rowLen r =
+      (T.initialDiagram ⟨k, by omega⟩).rowLen r +
+        if YoungTableau.rowIndex T.toTableau ⟨k + 1, hk⟩ = r then 1 else 0 := by
+  rw [(T.swap k hk h).rowLen_initialDiagram_of_val_eq_succ (i := ⟨k, by omega⟩) rfl,
+    T.initialDiagram_swap_of_ne k hk h (by simp)]
+  simp only [toTableau_swap, YoungTableau.rowIndex_relabel, Equiv.swap_inv,
+    Equiv.swap_apply_left]
+
+/-- The axial distance of consecutive labels is the difference of their row-end contents
+in the diagram before the first label, with the first label's added cell counted. -/
+theorem axialDistance_eq_rowLen_initialDiagram_sub (k : ℕ) (hk : k + 1 < μ.card) :
+    YoungTableau.axialDistance T.toTableau k hk =
+      ((T.initialDiagram ⟨k, by omega⟩).rowLen
+        (YoungTableau.rowIndex T.toTableau ⟨k + 1, hk⟩) : ℤ) +
+        (if YoungTableau.rowIndex T.toTableau ⟨k, by omega⟩ =
+          YoungTableau.rowIndex T.toTableau ⟨k + 1, hk⟩ then 1 else 0) -
+        YoungTableau.rowIndex T.toTableau ⟨k + 1, hk⟩ -
+        ((T.initialDiagram ⟨k, by omega⟩).rowLen
+          (YoungTableau.rowIndex T.toTableau ⟨k, by omega⟩) -
+            (YoungTableau.rowIndex T.toTableau ⟨k, by omega⟩ : ℤ)) := by
+  rw [YoungTableau.axialDistance_def, T.labelContent_eq_rowLen_initialDiagram_sub_rowIndex,
+    T.labelContent_eq_rowLen_initialDiagram_sub_rowIndex,
+    T.rowLen_initialDiagram_of_val_eq_succ (i := ⟨k, by omega⟩) rfl]
+  push_cast
+  rfl
 
 /-- Transposing commutes with exchanging the labels `k` and `k + 1`; transposition negates the
 axial distance, so the exchange is allowed on both sides. -/
