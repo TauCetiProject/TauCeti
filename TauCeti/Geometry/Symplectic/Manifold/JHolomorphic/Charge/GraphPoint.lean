@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.DiscFamily
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Minimal
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.CenteredDiscFamily
 import TauCeti.Topology.MetricSpace.SphereAvoidance
 
 /-!
@@ -93,8 +94,8 @@ theorem exists_mem_exists_lipschitzOnWith_eventually_mem_iff [MeasurableSpace E]
   -- A disc `q₁` of the family of minimal charge.
   obtain ⟨q₁, hq₁, hq₁Z, R, hR, -, hiso, hmeet⟩ := A.exists_forall_eq_zero_and_eventually_exists_mem
     (D := fun q z ↦ φ.symm (V q z)) hZc hV.isOpen
-    (hV.continuousOn_extChartAt_symm hVφ)
-    (fun q hq ↦ hV.isPseudoholomorphicOn_extChartAt_symm hVφ hq)
+    (hV.continuousOn_extChartAt_symm_comp hVφ)
+    (fun q hq ↦ hV.isPseudoholomorphicOn_extChartAt_symm_comp hq (hVφ q hq))
     hfin hξ (by rw [hV.apply_zero _ hξ, extChartAt_to_inv]; exact hy) hR₀ hR₀ε
     fun z hz hzZ ↦ hR₀Z z (by rwa [dist_zero_right]) ⟨mem_ball_zero_iff.2 (hz.trans_lt hR₀ε), hzZ⟩
   have h0 : V q₁ 0 = q₁.1 := hV.apply_zero q₁ hq₁

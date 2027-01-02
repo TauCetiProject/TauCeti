@@ -111,6 +111,12 @@ theorem IsCenteredDiscFamily.mono {E : Type*} [NormedAddCommGroup E] [NormedSpac
     fun q hq z hz ↦ h.cauchyRiemann q (hO hq) z (hb hz), fun q hq ↦ h.fderiv_ne_zero q (hO hq),
     fun q hq ↦ h.exists_apply_eq q (hO hq)⟩
 
+/-- Each disc of a centered disc family is of class `C¹`. -/
+theorem IsCenteredDiscFamily.contDiffOn_apply {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {J : E → E →L[ℝ] E} {V : E × E → ℂ → E} {O : Set (E × E)} {ε : ℝ}
+    (h : IsCenteredDiscFamily J V O ε) {q : E × E} (hq : q ∈ O) : ContDiffOn ℝ 1 (V q) (ball 0 ε) :=
+  h.contDiffOn.comp (f := fun z ↦ (q, z)) (by fun_prop) fun _ hz ↦ ⟨hq, hz⟩
+
 /-- **Shrinking a centered disc family about a disc.** About a parameter `q₀`, the family can be
 shrunk so that all its discs lie in a given neighbourhood of the centre of the disc with parameter
 `q₀`, and have derivatives close to that of this disc at its centre. -/
@@ -285,49 +291,6 @@ section Transport
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
-/-- A map with strict derivative `A` at `x₀` carries displacements `X ≈ D z` from points near `x₀`
-to displacements close to `A (D z)`, with small errors relative to `‖z‖`. -/
-private theorem exists_pos_eventually_norm_sub_sub_le {g : E → F} {A : E →L[ℝ] F} {x₀ : E}
-    (hg : HasStrictFDerivAt g A x₀) (D : ℂ →L[ℝ] E) {t : Set E} (ht : t ∈ 𝓝 x₀) {c : ℝ}
-    (hc : 0 < c) :
-    ∃ c' > 0, ∀ᶠ p : E × ℂ in 𝓝 (x₀, 0), ∀ X : E, ‖X - D p.2‖ ≤ c' * ‖p.2‖ →
-      p.1 + X ∈ t ∧ ‖g (p.1 + X) - g p.1 - A (D p.2)‖ ≤ c * ‖p.2‖ := by
-  set M := ‖D‖ + 1
-  have hM : 0 < M := by positivity
-  obtain ⟨ρ, hρ, hρA⟩ := Metric.eventually_nhds_iff_ball.1 ((hg.isLittleO.def
-    (show 0 < c / (2 * M) by positivity)).and (continuousAt_fst.eventually_mem ht))
-  rw [← ball_prod_same] at hρA
-  have hp₂ : Tendsto (fun p : E × ℂ ↦ M * ‖p.2‖) (𝓝 (x₀, 0)) (𝓝 0) :=
-    Continuous.tendsto' (by fun_prop) _ _ (by simp)
-  refine ⟨min 1 (c / (2 * (‖A‖ + 1))), by positivity, ?_⟩
-  filter_upwards [hp₂.eventually (gt_mem_nhds (half_pos hρ)),
-    continuousAt_fst.preimage_mem_nhds (ball_mem_nhds x₀ (half_pos hρ))] with p hpM hpx X hX
-  have hX₁ : ‖X‖ ≤ M * ‖p.2‖ := by
-    linarith [norm_le_norm_add_norm_sub' X (D p.2), D.le_opNorm p.2, add_mul ‖D‖ 1 ‖p.2‖,
-      hX.trans (mul_le_mul_of_nonneg_right (min_le_left _ _) (norm_nonneg _))]
-  have hpX : p.1 + X ∈ ball x₀ ρ := by
-    rw [mem_ball_iff_norm, add_sub_right_comm]
-    linarith [norm_add_le (p.1 - x₀) X, mem_ball_iff_norm.1 hpx]
-  obtain ⟨h₁, h₂⟩ := hρA (p.1 + X, p.1) ⟨hpX, ball_subset_ball (half_le_self hρ.le) hpx⟩
-  rw [add_sub_cancel_left] at h₁
-  refine ⟨h₂, ?_⟩
-  have h₃ : ‖A (X - D p.2)‖ ≤ c / 2 * ‖p.2‖ := by
-    refine (A.le_opNorm_of_le (hX.trans (mul_le_mul_of_nonneg_right (min_le_right _ _)
-      (norm_nonneg _)))).trans ?_
-    rw [← mul_assoc]
-    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
-    nlinarith [norm_nonneg A]
-  have h₄ : ‖g (p.1 + X) - g p.1 - A X‖ ≤ c / 2 * ‖p.2‖ := by
-    refine h₁.trans ((mul_le_mul_of_nonneg_left hX₁ (by positivity)).trans_eq ?_)
-    field_simp
-  have hsplit : g (p.1 + X) - g p.1 - A (D p.2) =
-      (g (p.1 + X) - g p.1 - A X) + A (X - D p.2) := by
-    rw [map_sub]
-    abel
-  rw [hsplit]
-  linarith [norm_add_le (g (p.1 + X) - g p.1 - A X) (A (X - D p.2))]
-
 /-- The covering property of `TauCeti.IsCenteredDiscFamily` is carried along a partial
 homeomorphism `e` which is `C¹` with `C¹` inverse. -/
 private theorem IsCenteredDiscFamily.exists_apply_eq_transport {J' : F → F →L[ℝ] F}
@@ -347,7 +310,7 @@ private theorem IsCenteredDiscFamily.exists_apply_eq_transport {J' : F → F →
   have ht : Tendsto (fun p : E × ℂ ↦ (e.symm p.1, p.2)) (𝓝 (q.1, 0)) (𝓝 (e.symm q.1, 0)) :=
     (hd'.continuousAt.tendsto.comp (continuous_fst.tendsto (q.1, (0 : ℂ)))).prodMk_nhds
       (continuous_snd.tendsto (q.1, (0 : ℂ)))
-  obtain ⟨c', hc', hev'⟩ := exists_pos_eventually_norm_sub_sub_le
+  obtain ⟨c', hc', hev'⟩ := HasStrictFDerivAt.exists_pos_eventually_norm_sub_sub_le
     (hd'.hasStrictFDerivAt hdd.hasFDerivAt one_ne_zero)
     (fderiv ℝ e (e.symm q.1) ∘L fderiv ℝ (V (e.symm q.1, Φ.symm q.2)) 0) het hc
   refine ⟨c', hc', ?_⟩
@@ -382,10 +345,9 @@ theorem IsCenteredDiscFamily.transport {J' : F → F →L[ℝ] F} {J : E → E �
       (Φ.symm.contDiff.comp contDiff_snd).contDiffOn
   have hfd (q) (hq : q ∈ O) (z) (hz : z ∈ ball (0 : ℂ) ε) :
       fderiv ℝ (fun z ↦ e (V q z)) z = fderiv ℝ e (V q z) ∘L fderiv ℝ (V q) z := by
-    have hG := (h.contDiffOn.contDiffAt
-      ((h.isOpen.prod isOpen_ball).mem_nhds (show (q, z) ∈ _ from ⟨hq, hz⟩))).differentiableAt
-        one_ne_zero
-    have hd : DifferentiableAt ℝ (V q) z := hG.comp (f := fun z ↦ (q, z)) z (by fun_prop)
+    have hd : DifferentiableAt ℝ (V q) z :=
+      ((h.contDiffOn_apply hq).differentiableOn one_ne_zero).differentiableAt
+        (isOpen_ball.mem_nhds hz)
     have hde : DifferentiableAt ℝ e (V q z) := (he.contDiffAt
       (e.open_source.mem_nhds (hV q hq z hz))).differentiableAt one_ne_zero
     exact (hde.hasFDerivAt.comp z hd.hasFDerivAt).fderiv

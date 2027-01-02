@@ -52,6 +52,10 @@ nonempty linear order has range bounded above (`UpperSemicontinuous.bddAbove_ran
 If `f` is upper semicontinuous at `x` and the sets `s i` shrink to `x`, eventually containing it,
 then the suprema of `f` over the `s i` tend to `f x`
 (`UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets`).
+
+A function upper semicontinuous on `s`, with values in a well-founded linear order such as `ℕ`, is
+locally constant along `s` near a dense set of points of `s`
+(`UpperSemicontinuousOn.subset_closure_setOf_eventually_eq`).
 -/
 
 public section
@@ -270,3 +274,31 @@ theorem tendsto_ciSup_of_tendsto_smallSets {f : X → β} {x : X} (hf : UpperSem
       not_lt.1 fun h ↦ hc ⟨f y, h, hi y y.property⟩).trans_lt hb
 
 end UpperSemicontinuousAt
+
+open Filter Set in
+/-- **An upper semicontinuous function with well-ordered values is locally constant on a dense
+set.** Let `f` be upper semicontinuous on `s`, with values in a linear order without infinite
+descending chains. Then the points of `s` near which `f` is constant along `s` are dense in `s`:
+near any point of `s`, a point of `s` where `f` is minimal has nearby values at least its own, and
+at most its own by semicontinuity. -/
+theorem UpperSemicontinuousOn.subset_closure_setOf_eventually_eq {X α : Type*}
+    [TopologicalSpace X] [LinearOrder α] [WellFoundedLT α] {f : X → α} {s : Set X}
+    (hf : UpperSemicontinuousOn f s) :
+    s ⊆ closure {y ∈ s | ∀ᶠ x in 𝓝[s] y, f x = f y} := by
+  intro y hy
+  refine mem_closure_iff_nhds.2 fun N hN ↦ ?_
+  -- A point of `s` near `y` where `f` is minimal.
+  obtain ⟨_, ⟨x, ⟨hxs, hxN⟩, rfl⟩, hmin⟩ := wellFounded_lt.has_min (f '' (s ∩ interior N))
+    ⟨f y, y, ⟨hy, mem_interior_iff_mem_nhds.2 hN⟩, rfl⟩
+  refine ⟨x, interior_subset hxN, hxs, ?_⟩
+  -- By semicontinuity, the values near `x` are at most `f x`.
+  have hle : ∀ᶠ x' in 𝓝[s] x, f x' ≤ f x := by
+    by_cases htop : ∃ b, f x < b
+    · obtain ⟨b, hb, hbmin⟩ := wellFounded_lt.has_min {b | f x < b} htop
+      filter_upwards [hf x hxs b hb] with x' hx'
+      exact not_lt.1 fun h ↦ hbmin _ h hx'
+    · push Not at htop
+      exact Eventually.of_forall fun x' ↦ htop (f x')
+  filter_upwards [hle, self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (isOpen_interior.mem_nhds hxN)] with x' h₁ h₂ h₃
+  exact le_antisymm h₁ (not_lt.1 (hmin _ ⟨x', ⟨h₂, h₃⟩, rfl⟩))

@@ -10,22 +10,25 @@ public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Minimal
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.DiscFamily
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.LipschitzGraph
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.CenteredDiscFamily
+import TauCeti.Topology.Semicontinuity.Basic
 import TauCeti.Topology.MetricSpace.SphereAvoidance
 
 /-!
 # The multiplicity of the support of a positive cohomology assignment at a point
 
-Let `(Y, J)` be an almost complex manifold without boundary, and let `Z ⊆ Y` be a closed set of
-locally finite two-dimensional Hausdorff measure carrying a positive cohomology assignment `A`
-(`TauCeti.PositiveCohomologyAssignment`): an integer charge for every disc `σ : 𝔻 → Y` with
-`σ⁻¹(Z)` compact, homotopy invariant and additive, and positive on the nonconstant `J`-holomorphic
-discs meeting `Z`. In Taubes's reconstruction of a pseudoholomorphic curve from the large-parameter
-limits of Seiberg–Witten solutions, `Z` is the limit of the zero sets.
+Let `(Y, J)` be an almost complex manifold without boundary, of real dimension at least four, and
+let `Z ⊆ Y` be a closed set of locally finite two-dimensional Hausdorff measure carrying a positive
+cohomology assignment `A` (`TauCeti.PositiveCohomologyAssignment`): an integer charge for every
+disc `σ : 𝔻 → Y` with `σ⁻¹(Z)` compact, homotopy invariant and additive, and positive on the
+nonconstant `J`-holomorphic discs meeting `Z`. In Taubes's reconstruction of a pseudoholomorphic
+curve from the large-parameter limits of Seiberg–Witten solutions, `Z` is the limit of the zero
+sets.
 
 The *multiplicity* of `A` at a point `y` is the smallest charge of a `J`-holomorphic disc of class
-`C¹` which is immersed at its centre `y` and meets `Z` at most there. It is the analogue of the
-multiplicity of a plane curve at a point, which is the smallest intersection number at this point
-with a smooth curve germ.
+`C¹` which is immersed at its centre `y` and meets `Z` at most there, or `0` if there is no such
+disc with a charge. It is the analogue of the multiplicity of a plane curve at a point, which is
+the smallest intersection number at this point with a smooth curve germ.
 
 **Semicontinuity.** A disc `u` of minimal charge through `y` belongs to a family of `J`-holomorphic
 discs with arbitrary centres near `y` (`TauCeti.IsPseudoholomorphicOn.exists_isCenteredDiscFamily`).
@@ -39,7 +42,8 @@ directions of the discs vary in an open set, so `Z` is a Lipschitz graph near `y
 (`TauCeti.IsCenteredDiscFamily.exists_lipschitzOnWith_eventually_mem_iff`), and thus an embedded
 `J`-holomorphic disc, by
 `TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_isPseudoholomorphicOn_of_lipschitzOnWith`.
-By semicontinuity, the points where the multiplicity is locally constant along `Z` are dense in `Z`.
+By semicontinuity, the points where the multiplicity is locally constant along `Z` are dense in `Z`
+(`UpperSemicontinuousOn.subset_closure_setOf_eventually_eq`).
 
 ## Main definitions
 
@@ -49,17 +53,18 @@ By semicontinuity, the points where the multiplicity is locally constant along `
 
 ## Main results
 
-* `TauCeti.PositiveCohomologyAssignment.exists_isIsolatingDisc_hasCharge_pointMultiplicity`: the
-  multiplicity is the charge of a disc.
-* `TauCeti.PositiveCohomologyAssignment.pointMultiplicity_pos_iff`: the multiplicity is positive
-  exactly at the points of `Z`.
-* `TauCeti.PositiveCohomologyAssignment.eventually_pointMultiplicity_le`: the multiplicity is upper
-  semicontinuous.
-* `TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_of_eventually_pointMultiplicity_le`:
+* `TauCeti.PositiveCohomologyAssignment.exists_isIsolatingDisc_hasCharge_pointMultiplicity`: in
+  real dimension at least four, the multiplicity is the charge of a disc.
+* `TauCeti.PositiveCohomologyAssignment.pointMultiplicity_pos_iff`: in real dimension at least
+  four, the multiplicity is positive exactly at the points of `Z`.
+* `TauCeti.PositiveCohomologyAssignment.eventually_pointMultiplicity_le`: in real dimension at least
+  four, the multiplicity is upper semicontinuous.
+* `TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_of_eventually_le_pointMultiplicity`:
   **regularity**, in dimension four: near a point where the multiplicity restricted to `Z` has a
   local minimum, `Z` is an embedded `J`-holomorphic disc.
-* `TauCeti.PositiveCohomologyAssignment.subset_closure_setOf_eventually_pointMultiplicity_eq`: the
-  points near which the multiplicity is constant along `Z` are dense in `Z`.
+* `TauCeti.PositiveCohomologyAssignment.subset_closure_setOf_eventually_pointMultiplicity_eq`: in
+  real dimension at least four, the points near which the multiplicity is constant along `Z` are
+  dense in `Z`.
 * `TauCeti.PositiveCohomologyAssignment.exists_isOpen_subset_closure_forall_exists_isEmbedding`: in
   dimension four, `Z` is an embedded `J`-holomorphic curve off a closed nowhere dense subset.
 
@@ -114,7 +119,9 @@ variable (A : PositiveCohomologyAssignment J Z)
 
 /-- **The multiplicity of a positive cohomology assignment at a point** `y`: the smallest charge of
 a `J`-holomorphic disc of class `C¹` which is immersed at its centre `y` and meets `Z` at most
-there. -/
+there. It is `0` by convention if there is no such disc with a charge; in real dimension at least
+four, for `Z` closed of locally finite two-dimensional Hausdorff measure, such a disc exists
+(`TauCeti.PositiveCohomologyAssignment.exists_isIsolatingDisc_hasCharge_pointMultiplicity`). -/
 noncomputable def pointMultiplicity (y : Y) : ℕ :=
   sInf {n : ℕ | ∃ (u : ℂ → Y) (R : ℝ), IsIsolatingDisc J Z y u R ∧ A.HasCharge u R n}
 
@@ -128,7 +135,7 @@ theorem _root_.TauCeti.IsIsolatingDisc.hasCharge_eq_zero (h : IsIsolatingDisc J 
 /-- The charge of an isolating disc is positive if its centre lies on `Z`. -/
 theorem _root_.TauCeti.IsIsolatingDisc.hasCharge_pos (h : IsIsolatingDisc J Z y u R) {k : ℤ}
     (hk : A.HasCharge u R k) (hy : y ∈ Z) : 0 < k :=
-  hk.pos h.pos h.isPseudoholomorphicOn (by rwa [h.apply_zero])
+  hk.pos h.isPseudoholomorphicOn (mem_ball_self h.pos) (by rwa [h.apply_zero])
 
 /-- The charge of an isolating disc is nonnegative. -/
 theorem _root_.TauCeti.IsIsolatingDisc.hasCharge_nonneg (h : IsIsolatingDisc J Z y u R) {k : ℤ}
@@ -158,16 +165,17 @@ variable [I.Boundaryless]
 
 /-- The discs of a centered disc family in a chart isolate their centres, on the radii on which they
 meet `Z` at most at the centre. -/
-private theorem isIsolatingDisc_extChartAt_symm {V : E × E → ℂ → E} {O : Set (E × E)} {ε : ℝ}
+private theorem isIsolatingDisc_extChartAt_symm_comp {V : E × E → ℂ → E} {O : Set (E × E)} {ε : ℝ}
     (hV : IsCenteredDiscFamily (J.inChart y) V O ε)
     (hVt : ∀ q ∈ O, ∀ z ∈ ball (0 : ℂ) ε, V q z ∈ (extChartAt I y).target) {q : E × E}
     (hq : q ∈ O) {r : ℝ} (hr : 0 < r) (hrε : r ≤ ε)
     (hiso : ∀ z ∈ ball (0 : ℂ) r, (extChartAt I y).symm (V q z) ∈ Z → z = 0) :
     IsIsolatingDisc J Z ((extChartAt I y).symm q.1) (fun z ↦ (extChartAt I y).symm (V q z)) r :=
   have hsub := ball_subset_ball (x := (0 : ℂ)) hrε
-  ⟨hr, by rw [hV.apply_zero q hq], (hV.contMDiffOn_extChartAt_symm hVt hq).mono hsub,
-    (hV.isPseudoholomorphicOn_extChartAt_symm hVt hq).mono hsub,
-    hV.mfderiv_extChartAt_symm_ne_zero hVt hq, hiso⟩
+  ⟨hr, by rw [hV.apply_zero q hq], (hV.contMDiffOn_extChartAt_symm_comp hq (hVt q hq)).mono hsub,
+    (hV.isPseudoholomorphicOn_extChartAt_symm_comp hq (hVt q hq)).mono hsub,
+    hV.mfderiv_extChartAt_symm_comp_ne_zero hq
+      (hV.apply_zero q hq ▸ hVt q hq 0 (mem_ball_self hV.pos)), hiso⟩
 
 section Hausdorff
 
@@ -176,9 +184,10 @@ variable [MeasurableSpace E] [BorelSpace E] (hE : 4 ≤ finrank ℝ E) (hZc : Is
 
 include hE hZc hU hZ
 
-/-- **The multiplicity is attained.** Near `y` let the closed set `Z` have finite two-dimensional
-Hausdorff measure, in the chart at `y`. Then the multiplicity at `y` is the charge of an immersed
-`J`-holomorphic disc centred at `y` which meets `Z` at most at its centre. -/
+/-- **The multiplicity is attained.** Let `Y` have real dimension at least four, and near `y` let
+the closed set `Z` have finite two-dimensional Hausdorff measure, in the chart at `y`. Then the
+multiplicity at `y` is the charge of an immersed `J`-holomorphic disc centred at `y` which meets `Z`
+at most at its centre. -/
 theorem exists_isIsolatingDisc_hasCharge_pointMultiplicity :
     ∃ (u : ℂ → Y) (R : ℝ), IsIsolatingDisc J Z y u R ∧
       A.HasCharge u R (A.pointMultiplicity y) := by
@@ -191,22 +200,24 @@ theorem exists_isIsolatingDisc_hasCharge_pointMultiplicity :
   set f : ℂ → Y := fun z ↦ (extChartAt I y).symm (V q z)
   obtain ⟨R, hR, hRε, hRZ⟩ := hcount.exists_pos_lt_forall_dist_eq_notMem 0 hV.pos
   have hfc : ContinuousOn f (closedBall 0 R) :=
-    (hV.contMDiffOn_extChartAt_symm hVt hξ).continuousOn.mono (closedBall_subset_ball hRε)
+    (hV.contMDiffOn_extChartAt_symm_comp hξ (hVt _ hξ)).continuousOn.mono
+      (closedBall_subset_ball hRε)
   obtain ⟨ρ, hρ, hρZ⟩ := hfc.exists_lt_forall_dist_lt hZc fun z hz hzZ ↦
     hRZ z hz ⟨closedBall_subset_ball hRε (mem_closedBall.2 hz.le), hzZ⟩
   simp only [dist_zero_right] at hρZ
   obtain ⟨k, hk⟩ := A.exists_hasCharge hZc hR hfc hρ hρZ
   obtain ⟨r, hr, hrR, hiso, k', -, hk'⟩ := hk.exists_le hR
-    ((hV.isPseudoholomorphicOn_extChartAt_symm hVt hξ).mono (ball_subset_ball hRε.le))
+    ((hV.isPseudoholomorphicOn_extChartAt_symm_comp hξ (hVt _ hξ)).mono (ball_subset_ball hRε.le))
     (hfin q hξ R hR hRε)
-  have h := isIsolatingDisc_extChartAt_symm hV hVt hξ hr (hrR.trans hRε).le
+  have h := isIsolatingDisc_extChartAt_symm_comp hV hVt hξ hr (hrR.trans hRε).le
     fun z hz ↦ hiso z (ball_subset_closedBall hz)
   rw [extChartAt_to_inv] at h
   lift k' to ℕ using h.hasCharge_nonneg hk'
   exact ⟨k', mem_ofPred.2 ⟨f, r, h, hk'⟩⟩
 
-/-- The multiplicity of a positive cohomology assignment is positive exactly at the points of its
-support `Z`. -/
+/-- Let `Y` have real dimension at least four, and near `y` let the closed set `Z` have finite
+two-dimensional Hausdorff measure, in the chart at `y`. Then the multiplicity of a positive
+cohomology assignment at `y` is positive exactly if `y` lies in its support `Z`. -/
 theorem pointMultiplicity_pos_iff : 0 < A.pointMultiplicity y ↔ y ∈ Z := by
   refine ⟨fun h ↦ ?_, fun hy ↦ ?_⟩
   · by_contra hy
@@ -245,7 +256,9 @@ private theorem exists_isCenteredDiscFamily_hasCharge (h : IsIsolatingDisc J Z y
     (lt_div_iff₀' hs).1 (hrm.trans_le ((min_le_right _ _).trans (min_le_right _ _)))
   refine ⟨V, O', ε', ξ, hV', hξ', hVt, hfin, r, hr, hrm.trans_le (min_le_left _ _),
     fun z hz hzZ ↦ ?_, ((hasCharge_comp_mul_iff (c := s)).2
-      (hk.of_forall_eq_zero (by positivity) hsr h.eq_zero_of_mem)).congr hr
+      (hk.of_forall_norm_lt (by positivity) hsr fun z hz hzZ ↦ by
+        rw [h.eq_zero_of_mem z hz hzZ, norm_zero]
+        positivity)).congr hr
       fun z hz ↦ (hδu z (hrδ (ball_subset_closedBall hz))).symm⟩
   rw [hδu z (hrδ hz)] at hzZ
   have hz0 := h.eq_zero_of_mem _ (by
@@ -255,9 +268,9 @@ private theorem exists_isCenteredDiscFamily_hasCharge (h : IsIsolatingDisc J Z y
   obtain rfl : z = 0 := by simpa [hs.ne'] using hz0
   simpa using hr
 
-/-- **The multiplicity is upper semicontinuous.** Near `y` let the closed set `Z` have finite
-two-dimensional Hausdorff measure, in the chart at `y`. Then the multiplicity at the points near `y`
-is at most that at `y`. -/
+/-- **The multiplicity is upper semicontinuous.** Let `Y` have real dimension at least four, and
+near `y` let the closed set `Z` have finite two-dimensional Hausdorff measure, in the chart at `y`.
+Then the multiplicity at the points near `y` is at most that at `y`. -/
 theorem eventually_pointMultiplicity_le :
     ∀ᶠ x in 𝓝 y, A.pointMultiplicity x ≤ A.pointMultiplicity y := by
   obtain ⟨u, R, h, hk⟩ := A.exists_isIsolatingDisc_hasCharge_pointMultiplicity hE hZc hU hZ
@@ -268,11 +281,11 @@ theorem eventually_pointMultiplicity_le :
   have hev : ∀ᶠ q in 𝓝 (extChartAt I y y, ξ),
       A.pointMultiplicity ((extChartAt I y).symm q.1) ≤ A.pointMultiplicity y := by
     filter_upwards [hV.isOpen.mem_nhds hξ, A.eventually_hasCharge hZc hV.isOpen
-      (hV.continuousOn_extChartAt_symm hVt) hξ hr hrε (half_lt_self hr) hrZ hkr] with q hq hqk
+      (hV.continuousOn_extChartAt_symm_comp hVt) hξ hr hrε (half_lt_self hr) hrZ hkr] with q hq hqk
     obtain ⟨r', hr', hr'r, hiso, k', hk', hqk'⟩ := hqk.exists_le hr
-      ((hV.isPseudoholomorphicOn_extChartAt_symm hVt hq).mono (ball_subset_ball hrε.le))
+      ((hV.isPseudoholomorphicOn_extChartAt_symm_comp hq (hVt q hq)).mono (ball_subset_ball hrε.le))
       (hfin q hq r hr hrε)
-    exact_mod_cast (pointMultiplicity_le (isIsolatingDisc_extChartAt_symm hV hVt hq hr'
+    exact_mod_cast (pointMultiplicity_le (isIsolatingDisc_extChartAt_symm_comp hV hVt hq hr'
       (hr'r.trans hrε).le fun z hz ↦ hiso z (ball_subset_closedBall hz)) hqk').trans hk'
   have ht : Tendsto (fun x ↦ (extChartAt I y x, ξ)) (𝓝 y) (𝓝 (extChartAt I y y, ξ)) :=
     (continuousAt_extChartAt y).tendsto.prodMk_nhds tendsto_const_nhds
@@ -293,7 +306,7 @@ the multiplicity at the points of `Z` near `y` is at least that at `y`, then for
 which is immersive and pseudoholomorphic. By
 `TauCeti.PositiveCohomologyAssignment.eventually_pointMultiplicity_le`, the hypothesis says that the
 multiplicity is constant along `Z` near `y`. -/
-theorem exists_isEmbedding_of_eventually_pointMultiplicity_le (hE : finrank ℝ E = 4)
+theorem exists_isEmbedding_of_eventually_le_pointMultiplicity (hE : finrank ℝ E = 4)
     (hZc : IsClosed Z) {U : Set Y} (hU : U ∈ 𝓝 y)
     (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) (hy : y ∈ Z)
     (hmin : ∀ᶠ x in 𝓝[Z] y, A.pointMultiplicity y ≤ A.pointMultiplicity x) :
@@ -314,14 +327,14 @@ theorem exists_isEmbedding_of_eventually_pointMultiplicity_le (hE : finrank ℝ 
     exact h.comp (continuous_fst.tendsto _)
   -- The nearby discs centred on `Z` have at least the charge of the minimal one.
   obtain ⟨hiso, hmeet⟩ := A.eventually_eq_zero_and_eventually_exists_mem hZc hV.isOpen
-    (hV.continuousOn_extChartAt_symm hVt)
-    (fun q hq ↦ hV.isPseudoholomorphicOn_extChartAt_symm hVt hq) hfin hξ
+    (hV.continuousOn_extChartAt_symm_comp hVt)
+    (fun q hq ↦ hV.isPseudoholomorphicOn_extChartAt_symm_comp hq (hVt q hq)) hfin hξ
     (by rwa [hV.apply_zero _ hξ, extChartAt_to_inv]) hr hrε (half_lt_self hr) hrZ hkr (by
       filter_upwards [hV.isOpen.mem_nhds hξ, hsymm.eventually (eventually_nhdsWithin_iff.1 hmin)]
         with q hq hqmin h0 R' hR' hR'r hzero k' hk'
       rw [hV.apply_zero q hq] at h0
       exact (Int.ofNat_le.2 (hqmin h0)).trans (pointMultiplicity_le
-        (isIsolatingDisc_extChartAt_symm hV hVt hq hR' (hR'r.trans hrε).le
+        (isIsolatingDisc_extChartAt_symm_comp hV hVt hq hR' (hR'r.trans hrε).le
           fun z hz ↦ hzero z (ball_subset_closedBall hz)) hk'))
   -- So `Z` is a Lipschitz graph in the chart at `y`.
   obtain ⟨P, F, t, L, hP, htF, hF, hF0, hFZ⟩ :=
@@ -329,25 +342,17 @@ theorem exists_isEmbedding_of_eventually_pointMultiplicity_le (hE : finrank ℝ 
       (Z := (extChartAt I y).symm ⁻¹' Z) (by rwa [mem_preimage, extChartAt_to_inv]) hr hiso hmeet
   exact A.exists_isEmbedding_isPseudoholomorphicOn_of_lipschitzOnWith hP htF hF hF0 hFZ
 
-/-- **The multiplicity is locally constant near a dense set of points.** Let the closed set `Z`, of
-locally finite two-dimensional Hausdorff measure in the charts at its points, carry a positive
-cohomology assignment. Then the points of `Z` near which the multiplicity is constant along `Z` are
-dense in `Z`. -/
+/-- **The multiplicity is locally constant near a dense set of points.** Let `Y` have real
+dimension at least four, and let the closed set `Z`, of locally finite two-dimensional Hausdorff
+measure in the charts at its points, carry a positive cohomology assignment. Then the points of `Z`
+near which the multiplicity is constant along `Z` are dense in `Z`. -/
 theorem subset_closure_setOf_eventually_pointMultiplicity_eq (hE : 4 ≤ finrank ℝ E)
     (hZc : IsClosed Z) (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
-    Z ⊆ closure {y ∈ Z | ∀ᶠ x in 𝓝[Z] y, A.pointMultiplicity x = A.pointMultiplicity y} := by
-  classical
-  intro y hy
-  refine mem_closure_iff_nhds.2 fun N hN ↦ ?_
-  -- Take a point of `Z` near `y` of minimal multiplicity.
-  have hne : ∃ n, ∃ x ∈ Z ∩ interior N, A.pointMultiplicity x = n :=
-    ⟨_, y, ⟨hy, mem_interior_iff_mem_nhds.2 hN⟩, rfl⟩
-  obtain ⟨x, ⟨hxZ, hxN⟩, hx⟩ := Nat.find_spec hne
-  obtain ⟨U, hU, hUZ⟩ := hZ x hxZ
-  refine ⟨x, interior_subset hxN, hxZ, ?_⟩
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (isOpen_interior.mem_nhds hxN),
-    mem_nhdsWithin_of_mem_nhds (A.eventually_pointMultiplicity_le hE hZc hU hUZ)] with x' h₁ h₂ h₃
-  exact le_antisymm h₃ (hx ▸ Nat.find_min' hne ⟨x', ⟨h₁, h₂⟩, rfl⟩)
+    Z ⊆ closure {y ∈ Z | ∀ᶠ x in 𝓝[Z] y, A.pointMultiplicity x = A.pointMultiplicity y} :=
+  UpperSemicontinuousOn.subset_closure_setOf_eventually_eq fun y hy _ hb ↦ by
+    obtain ⟨U, hU, hUZ⟩ := hZ y hy
+    exact mem_nhdsWithin_of_mem_nhds
+      ((A.eventually_pointMultiplicity_le hE hZc hU hUZ).mono fun _ hx ↦ hx.trans_lt hb)
 
 include A in
 /-- **The support is a smooth pseudoholomorphic curve off a closed nowhere dense subset.** Let
@@ -371,7 +376,7 @@ theorem exists_isOpen_subset_closure_forall_exists_isEmbedding (hE : finrank ℝ
       (closure_mono fun y hy ↦ ⟨hy.1, _, eventually_nhdsWithin_iff.1 hy.2⟩)
   · rintro y ⟨hy, c, hc⟩
     obtain ⟨U, hU, hUZ⟩ := hZ y hy
-    refine A.exists_isEmbedding_of_eventually_pointMultiplicity_le hE hZc hU hUZ hy ?_
+    refine A.exists_isEmbedding_of_eventually_le_pointMultiplicity hE hZc hU hUZ hy ?_
     filter_upwards [eventually_nhdsWithin_iff.2 hc] with x hx
     rw [hx, hc.self_of_nhds hy]
 
