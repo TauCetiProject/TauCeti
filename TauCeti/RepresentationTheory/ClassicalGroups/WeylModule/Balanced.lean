@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 -- Non-public: the Specht module is exhibited as a retract of the regular representation only
 -- inside the proof of `TauCeti.balancedSchurPresentation`; no statement mentions the retract or
 -- the coinvariant contraction.
+import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Symmetric.Specht.Retract
 import TauCeti.RepresentationTheory.Tensor.Coinvariants
 
@@ -29,13 +30,15 @@ is exactly the span of the balancing relations. This is the classical definition
 `c_μ V^{⊗n}` of a Young symmetrizer. Both vanish when `μ` has more than `d` rows.
 
 The balanced tensor product is the coinvariants `((ℂᵈ)^{⊗n} ⊗ S^μ)_{Sₙ}`
-(`TauCeti.coinvariantsKer_tprod_eq_balancedSchurRelations`), and for a retract `W` of the regular
-representation, with idempotent `e`, the coinvariants `(V ⊗ W)_G` are the image of the antipode
-of `e` acting on `V` (`Representation.IntertwiningMap.ker_tprodContraction` and
-`Representation.IntertwiningMap.range_tprodContraction`). The proof exhibits `S^μ` as such a
-retract, with an idempotent whose antipode is a nonzero multiple of the Young symmetrizer `c_μ`
-itself (`TauCeti.exists_retract_spechtModuleℂ`). The image of `c_μ` is the Weyl module of `μ`
-(`TauCeti.weylRepOfShapeEquivRange`), which is the Schur functor.
+(`TauCeti.coinvariantsKer_tprod_eq_balancedSchurRelations`). The proof exhibits `S^μ` as a
+retract of the regular representation via `i` and `p` with `p ∘ i = id`
+(`TauCeti.exists_retract_spechtModuleℂ`). The splitting identifies the kernel of contraction
+along `i` with the coinvariant kernel (`Representation.IntertwiningMap.ker_tprodContraction`).
+The idempotent `e = i (p 1)` generates the image of `i` as a left ideal, so the contraction has
+the same image as its antipode `S(e)` acting on the tensor power
+(`Representation.IntertwiningMap.range_tprodContraction`). This antipode is a nonzero multiple
+of the Young symmetrizer `c_μ`, whose image is the Weyl module of `μ`
+(`TauCeti.weylRepOfShapeEquivRange`), hence the Schur functor.
 
 ## Main definitions
 
@@ -150,7 +153,13 @@ theorem balancedSchurPresentation :
   let F := i.tprodContraction (permTensorAction ℂ d n)
   have hrange : LinearMap.range F =
       LinearMap.range ((permTensorAction ℂ d n).asAlgebraHom (μ.youngSymmetrizer ℂ)) := by
-    rw [IntertwiningMap.range_tprodContraction hpi, he, map_smul, LinearMap.range_smul _ _ hc]
+    rw [i.range_tprodContraction (p (MonoidAlgebra.single 1 1)), he, map_smul,
+      LinearMap.range_smul _ _ hc]
+    intro w
+    refine ⟨i w, ?_⟩
+    have hw : p (i w) = w := DFunLike.congr_fun hpi w
+    simpa only [IntertwiningMap.comp_apply, hw] using
+      (i.comp p).apply_eq_mul_apply_single_one (i w)
   let W := weylRepOfShapeEquivRange ℂ d n μ
   let e := (LinearEquiv.ofEq _ _ hrange).trans W.symm.toLinearEquiv
   refine ⟨e.toLinearMap ∘ₗ F.rangeRestrict, e.surjective.comp F.surjective_rangeRestrict, ?_, ?_⟩
