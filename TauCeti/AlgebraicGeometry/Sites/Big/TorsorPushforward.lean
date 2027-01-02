@@ -22,13 +22,12 @@ the big `J`-site of `Y` have sheafifications (`HasWeakSheafify`) and the morphis
 isomorphisms after sheafification are the locally bijective ones (`WEqualsLocallyBijective`).
 
 This file also shows that the equivalence is compatible with composition of morphisms, and that it
-is the identity when `f` is. Its compatibility with base change in `X`, and the resulting bijection on
-isomorphisms over a base change, such as the modifications away from a closed subscheme, hold on the
-slices of any site with pullbacks. They are
+is the identity when `f` is. Its compatibility with base change in `X`, and the resulting bijection
+on isomorphisms over a base change, such as the modifications away from a closed subscheme, hold on
+the slices of any site with pullbacks. They are
 `CategoryTheory.Sheaf.Torsor.overPushforwardBaseChangeIso` and
-`CategoryTheory.Sheaf.Torsor.overPushforwardIsoEquiv`, in
-`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.BaseChange`, and apply to
-`f.torsorPushforward J G`, which is the restriction of torsors along `Over.pullback f`.
+`CategoryTheory.Sheaf.Torsor.overPushforwardIsoEquiv`, and apply to `f.torsorPushforward J G`, which
+is the restriction of torsors along `Over.pullback f`.
 
 ## Main declarations
 
@@ -64,8 +63,11 @@ noncomputable abbrev Hom.torsorPushforward (G : Sheaf (J.over Y) GrpCat.{w}) :
 nonempty sheaves, for instance if `f` is finite étale and `J` is the étale or the fppf topology, the
 direct image is an equivalence from `G`-torsors on `Y` to `f_* G`-torsors on `X`. This assumes that
 presheaves of sets on the big `J`-site of `Y` have sheafifications and that the morphisms which
-become isomorphisms after sheafification are the locally bijective ones: the quasi-inverse is the
-pullback of torsors, which is a sheafification. -/
+become isomorphisms after sheafification are the locally bijective ones: they are used to construct
+the pullback `P.pullback (𝟙 _)` of an `f_* G`-torsor `P` to a `G`-torsor, which is a sheafification.
+The direct image of that pullback is isomorphic to `P` by `Sheaf.Torsor.restrictPullbackIso`, and
+the pullback of the direct image of a `G`-torsor `Q` is isomorphic to `Q` by
+`Sheaf.Torsor.pullbackRestrictIso`. -/
 noncomputable def Hom.torsorPushforwardEquivalence [HasWeakSheafify (J.over Y) (Type w)]
     [(J.over Y).WEqualsLocallyBijective (Type w)] (G : Sheaf (J.over Y) GrpCat.{w}) :
     Sheaf.Torsor G ≌ Sheaf.Torsor ((f.bigPushforward J GrpCat.{w}).obj G) :=

@@ -152,6 +152,26 @@ theorem overPushforwardIsoEquiv_trans {P Q R : Torsor G}
   simp only [ofIsoFunctor_mapIso_overPushforwardIsoEquiv, Functor.mapIso_trans, Iso.trans_assoc,
     Iso.symm_self_id_assoc]
 
+/-- The bijection `overPushforwardIsoEquiv` preserves identities. -/
+@[simp]
+theorem overPushforwardIsoEquiv_refl (Q : Torsor G) :
+    overPushforwardIsoEquiv J sq Q Q (Iso.refl _) = Iso.refl _ := by
+  apply (ofIsoFunctor ((J.overPushforwardBaseChangeIso GrpCat.{w} sq).app G)).mapIso_injective
+  rw [ofIsoFunctor_mapIso_overPushforwardIsoEquiv, Functor.mapIso_refl, Functor.mapIso_refl]
+  ext1
+  simp
+
+/-- The bijection `overPushforwardIsoEquiv` is compatible with inverses of isomorphisms. -/
+@[simp]
+theorem overPushforwardIsoEquiv_symm {Q R : Torsor G}
+    (φ : (restrictFunctor (J.over Y') (Over.map g') G).obj Q ≅
+      (restrictFunctor (J.over Y') (Over.map g') G).obj R) :
+    overPushforwardIsoEquiv J sq R Q φ.symm = (overPushforwardIsoEquiv J sq Q R φ).symm := by
+  apply (ofIsoFunctor ((J.overPushforwardBaseChangeIso GrpCat.{w} sq).app G)).mapIso_injective
+  rw [Functor.mapIso_symm, ofIsoFunctor_mapIso_overPushforwardIsoEquiv,
+    ofIsoFunctor_mapIso_overPushforwardIsoEquiv, Functor.mapIso_symm]
+  simp only [Iso.trans_symm, Iso.symm_symm_eq, Iso.trans_assoc]
+
 /-- The bijection `overPushforwardIsoEquiv` sends the restriction to `Y'` of an isomorphism
 `θ : Q ≅ R` to the restriction to `X'` of its direct image. -/
 @[simp]

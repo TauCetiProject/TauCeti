@@ -136,9 +136,8 @@ theorem Hom.isLocallySurjective_bigPushforward_map
     [(J.over Y).HasSheafCompose (CategoryTheory.forget A)]
     {F G : Sheaf (J.over Y) A} (φ : F ⟶ G) [Sheaf.IsLocallySurjective φ] :
     Sheaf.IsLocallySurjective ((f.bigPushforward J A).map φ) := by
-  have : Sheaf.IsLocallySurjective ((sheafCompose (J.over Y) (CategoryTheory.forget A)).map φ) :=
-    inferInstanceAs (Presheaf.IsLocallySurjective _
-      (Functor.whiskerRight φ.hom (CategoryTheory.forget A)))
+  -- The sheaf of sets underlying the direct image of `F` is, by definition, the direct image of the
+  -- sheaf of sets underlying `F`, and similarly for morphisms.
   exact (Presheaf.isLocallySurjective_iff_whisker_forget _ _).2
     (f.isLocallySurjective_bigPushforward_map_types hJ
       ((sheafCompose (J.over Y) (CategoryTheory.forget A)).map φ))

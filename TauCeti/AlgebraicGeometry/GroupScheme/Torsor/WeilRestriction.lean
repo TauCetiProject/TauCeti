@@ -60,6 +60,8 @@ noncomputable def weilRestrictionTorsorEquivalenceCompIso :
         (Scheme.fppfTopology.over X).toTorsorFunctor.{u} G ≅
       (Scheme.fppfTopology.over Y).toTorsorFunctor.{u} G' ⋙
         f.torsorPushforward Scheme.fppfTopology _ ⋙ Sheaf.Torsor.ofIsoFunctor α :=
+  -- The body of `torsorPushforwardEquivalence` is not exposed, so its functor is rewritten by
+  -- `torsorPushforwardEquivalence_functor` rather than unfolded.
   have h : (f.weilRestrictionTorsorEquivalence α).functor =
       ((Scheme.fppfTopology.over Y).toTorsorFunctor.{u} G' ⋙
         f.torsorPushforward Scheme.fppfTopology _ ⋙ Sheaf.Torsor.ofIsoFunctor α) ⋙
