@@ -12,8 +12,8 @@ public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 
 The *disjoint union* `M.sum N` of a map `M` with darts `D` and a map `N` with darts `E` has the
 darts `D ⊕ E`, and acts as `M` on the first ones and as `N` on the others. Its vertices, faces and
-connected components are those of `M` and those of `N`. For finitely many darts, the numbers of
-cells and the Euler characteristics add up.
+connected components are those of `M` and those of `N`. The numbers of cells add up if they are
+finite, and the Euler characteristics add up for finitely many darts.
 
 Conversely, a set of darts that is preserved by the rotation and by the edge involution splits a map
 into the disjoint union of two maps.
@@ -185,35 +185,28 @@ theorem faceOf_sum_inl_ne_inr (d : D) (d' : E) :
 @[simp]
 theorem vertexCount_sum [Finite M.Vertex] [Finite N.Vertex] :
     (M.sum N).vertexCount = M.vertexCount + N.vertexCount := by
-  simp only [vertexCount_def, orbitCount_def, sum_σ]
-  exact (Nat.card_congr (Perm.sameCycleQuotientSumCongrEquiv _ _)).trans Nat.card_sum
+  rw [vertexCount_def, sum_σ, Perm.orbitCount_sumCongr, vertexCount_def, vertexCount_def]
+
+/-- The disjoint union has the edges of the two maps, if both have finitely many. -/
+@[simp]
+theorem edgeCount_sum [Finite M.Edge] [Finite N.Edge] :
+    (M.sum N).edgeCount = M.edgeCount + N.edgeCount := by
+  rw [edgeCount_def, sum_α, Perm.orbitCount_sumCongr, edgeCount_def, edgeCount_def]
 
 /-- The disjoint union has the faces of the two maps, if both have finitely many. -/
 @[simp]
 theorem faceCount_sum [Finite M.Face] [Finite N.Face] :
     (M.sum N).faceCount = M.faceCount + N.faceCount := by
-  simp only [faceCount_def, orbitCount_def, facePerm_sum]
-  exact (Nat.card_congr (Perm.sameCycleQuotientSumCongrEquiv _ _)).trans Nat.card_sum
-
-section Finite
-
-variable [Finite D] [Finite E]
-
-/-- For finitely many darts, the disjoint union has the edges of the two maps. -/
-@[simp]
-theorem edgeCount_sum : (M.sum N).edgeCount = M.edgeCount + N.edgeCount := by
-  simp [edgeCount_def]
+  rw [faceCount_def, facePerm_sum, Perm.orbitCount_sumCongr, faceCount_def, faceCount_def]
 
 /-- For finitely many darts, the Euler characteristic of a disjoint union is the sum of the Euler
 characteristics. -/
 @[simp]
-theorem eulerChar_sum : (M.sum N).eulerChar = M.eulerChar + N.eulerChar := by
+theorem eulerChar_sum [Finite D] [Finite E] : (M.sum N).eulerChar = M.eulerChar + N.eulerChar := by
   simp only [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, vertexCount_sum, edgeCount_sum,
     faceCount_sum]
   push_cast
   ring
-
-end Finite
 
 /-! ### Splitting a map -/
 

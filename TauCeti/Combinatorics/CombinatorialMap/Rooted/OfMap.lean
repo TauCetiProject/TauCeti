@@ -201,12 +201,14 @@ theorem isPlanar_ofMap_iff (h : M.IsConnectedAt a) :
     obtain ⟨e, rfl, -⟩ := (ofMap_some_eq_ofClass_iff h).1 hc
     simp [hc]
 
-/-- The rooted map has the vertices of the map. If there is no root, then it has one vertex. -/
+/-- The rooted map has the vertices of the map. If there is no root, then the map has no dart, and
+the rooted map has one vertex. -/
 @[simp]
 theorem vertexCount_ofMap (h : M.IsConnectedAt a) :
-    (ofMap M a h).vertexCount = a.elim 1 fun _ ↦ M.vertexCount := by
+    (ofMap M a h).vertexCount = M.vertexCount + if a.isNone then 1 else 0 := by
   rcases a with _ | r
-  · simp
+  · have := isConnectedAt_none_iff.1 h
+    simp [vertexCount_def, orbitCount_def]
   · obtain ⟨n, c, hc⟩ := exists_ofMap_some_eq_ofClass h
     obtain ⟨e, rfl, -⟩ := (ofMap_some_eq_ofClass_iff h).1 hc
     simp [hc]

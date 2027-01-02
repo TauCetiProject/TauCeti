@@ -29,7 +29,8 @@ one. Every cycle stays inside one of the two halves, so all the cycle data simpl
 * `Equiv.Perm.cycleType_sumCongr`, `Equiv.Perm.card_supportFinset_sumCongr`,
   `Equiv.Perm.parts_partition_sumCongr`: the cycle type, the number of moved points and the parts
   of the full, fixed-point-aware partition are additive.
-* `Equiv.Perm.orbitCount_sumCongr`: so is the number of orbits, fixed points included.
+* `Equiv.Perm.orbitCount_sumCongr`: so is the number of orbits, fixed points included, if it is
+  finite for both permutations.
 * `Equiv.Perm.sameCycleQuotientSumCongrEquiv`: the cycle quotient decomposes as the sum of
   the cycle quotients of the two summands.
 * `Equiv.Perm.orbitCount_sumCongr_one_mul_swap_mul_swap_mul_swap_mul_swap`: splicing four
@@ -474,15 +475,13 @@ theorem parts_partition_sumCongr (σ : Perm α) (τ : Perm β) :
 end Finite
 
 /-- The orbits of `Equiv.Perm.sumCongr σ τ`, fixed points included, are those of `σ` together
-with those of `τ`. -/
+with those of `τ`, if both permutations have finitely many orbits. -/
 @[simp]
-theorem orbitCount_sumCongr [Finite α] [Finite β] (σ : Perm α) (τ : Perm β) :
+theorem orbitCount_sumCongr (σ : Perm α) (τ : Perm β) [Finite (Quotient (SameCycle.setoid σ))]
+    [Finite (Quotient (SameCycle.setoid τ))] :
     orbitCount (Perm.sumCongr σ τ) = orbitCount σ + orbitCount τ := by
-  classical
-  cases nonempty_fintype α
-  cases nonempty_fintype β
-  rw [orbitCount_eq_card_parts_partition, orbitCount_eq_card_parts_partition,
-    orbitCount_eq_card_parts_partition, parts_partition_sumCongr, Multiset.card_add]
+  simp only [orbitCount_def]
+  exact (Nat.card_congr (sameCycleQuotientSumCongrEquiv σ τ)).trans Nat.card_sum
 
 /-- Attach two distinct cycles of the right summand to cycles of the left summand.
 Each attachment removes one orbit, even if the two left endpoints lie in the same cycle. -/

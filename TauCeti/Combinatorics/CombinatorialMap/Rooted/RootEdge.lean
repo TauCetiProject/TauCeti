@@ -95,6 +95,14 @@ theorem edgeCount_joinRootEdge (b c : RootedMap) :
   obtain ⟨n, N, s, hN, rfl⟩ := c.exists_ofMap_eq
   simp [joinRootEdge_ofMap]
 
+/-- The join has the vertices of both maps. -/
+@[simp]
+theorem vertexCount_joinRootEdge (b c : RootedMap) :
+    (joinRootEdge b c).vertexCount = b.vertexCount + c.vertexCount := by
+  obtain ⟨m, M, r, hM, rfl⟩ := b.exists_ofMap_eq
+  obtain ⟨n, N, s, hN, rfl⟩ := c.exists_ofMap_eq
+  simp [joinRootEdge_ofMap]
+
 /-- The join has an edge, so that it is not the vertex map. -/
 @[simp]
 theorem joinRootEdge_ne_vertexMap (b c : RootedMap) : joinRootEdge b c ≠ vertexMap :=
@@ -168,6 +176,13 @@ theorem edgeCount_insertRootEdge (b : RootedMap) (k : ℕ) :
   obtain ⟨m, M, r, hM, rfl⟩ := b.exists_ofMap_eq
   simp [insertRootEdge_ofMap]
 
+/-- The insertion does not change the number of vertices. -/
+@[simp]
+theorem vertexCount_insertRootEdge (b : RootedMap) (k : ℕ) :
+    (insertRootEdge b k).vertexCount = b.vertexCount := by
+  obtain ⟨m, M, r, hM, rfl⟩ := b.exists_ofMap_eq
+  simp [insertRootEdge_ofMap]
+
 /-- The result of the insertion has an edge, so that it is not the vertex map. -/
 @[simp]
 theorem insertRootEdge_ne_vertexMap (b : RootedMap) (k : ℕ) :
@@ -230,8 +245,10 @@ theorem insertRootEdge_ne_joinRootEdge (b b' c' : RootedMap) (k : ℕ) :
     insertRootEdge b k ≠ joinRootEdge b' c' :=
   (joinRootEdge_ne_insertRootEdge b' c' b k).symm
 
-/-- **Deleting the root edge.** A planar rooted map with an edge is the join of two planar rooted
-maps by the root edge, or the insertion of the root edge into the root face of a planar rooted map.
+/-- **Deleting the root edge.** A planar rooted map with an edge is the join of two rooted maps by
+the root edge, or the insertion of the root edge into the root face of a rooted map `c`, with
+`k ≤ c.rootFaceDegree`. These rooted maps are planar by
+`TauCeti.RootedMap.isPlanar_joinRootEdge_iff` and `TauCeti.RootedMap.isPlanar_insertRootEdge_iff`.
 -/
 theorem IsPlanar.exists_joinRootEdge_eq_or_exists_insertRootEdge_eq {b : RootedMap}
     (hb : b.IsPlanar) (h : b ≠ vertexMap) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.Logic.Equiv.Bool
 public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
 public import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Basic
+import TauCeti.Dynamics.Ergodic.InducedMap.Perm
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
@@ -58,6 +59,8 @@ faces is obtained in this way.
 * `TauCeti.CombinatorialMap.exists_insertEdge_eq`, `TauCeti.CombinatorialMap.insertEdge_inj`: every
   map in which the new darts form an edge comes from exactly one map and one pair of places
   `a`, `b` for the two ends with `a ≠ inr false`.
+* `TauCeti.CombinatorialMap.vertexCount_insertEdge`: the inserted edge adds one vertex for each of
+  its ends at a new vertex.
 * `TauCeti.CombinatorialMap.apply_insertEdge_σ`: how to extend a function that is constant around
   the vertices to the new darts.
 * `TauCeti.CombinatorialMap.faceDegree_insertChord_inr_false`,
@@ -350,6 +353,31 @@ theorem edgeCount_insertEdge [Finite D] : (M.insertEdge a b).edgeCount = M.edgeC
   rw [Nat.card_sum, Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool,
     ← M.two_mul_edgeCount] at h
   omega
+
+/-- If `M` has finitely many vertices and `a ≠ inr false`, then inserting an edge adds one vertex
+for `inr true` if `a = inr true`, and one for `inr false` if `b = inr false`. -/
+theorem vertexCount_insertEdge [Finite M.Vertex] (ha : a ≠ inr false) :
+    (M.insertEdge a b).vertexCount =
+      M.vertexCount + ((if a = inr true then 1 else 0) + if b = inr false then 1 else 0) := by
+  have hfin : Finite (M.insertEdge a b).Vertex := by
+    refine Finite.of_surjective (Sum.elim
+      (Quotient.lift (s := Perm.SameCycle.setoid M.σ) (fun d ↦ (M.insertEdge a b).vertexOf (inl d))
+        fun _ _ h ↦ (M.vertexOf_insertEdge_inl_eq_iff a b).2 (M.vertexOf_eq_vertexOf_iff.2 h))
+      fun i : Bool ↦ (M.insertEdge a b).vertexOf (inr i)) fun v ↦ ?_
+    obtain ⟨d | i, rfl⟩ := (M.insertEdge a b).vertexOf_surjective v
+    · exact ⟨inl (M.vertexOf d), by rw [vertexOf_def]; rfl⟩
+    · exact ⟨inr i, rfl⟩
+  have h := M.isSubmapOn_insertEdge a b
+  have hr := M.insertEdge_σ_inr_true (b := b) ha
+  have hs := M.insertEdge_σ_inr_false (b := b) ha
+  rw [vertexCount_def, vertexCount_def]
+  by_cases hab : a = inr true ∧ b = inr true
+  · obtain ⟨rfl, rfl⟩ := hab
+    simpa using (Semiconj.orbitCount_add_one_of_inducedMap_compl_pair_of_exchange h.apply_σ
+      h.injective h.range_eq (by simpa using hr) hs).symm
+  · rw [← Semiconj.orbitCount_add_of_inducedMap_compl_pair h.apply_σ h.injective h.range_eq
+      (by grind), hr, hs]
+    grind
 
 variable {M} in
 /-- A connected map stays connected when an edge is inserted whose first dart starts at an old
@@ -925,7 +953,9 @@ theorem faceOf_insertChordAt_inr_true_ne :
   · exact M.faceOf_insertChord_inr_true_ne _ k
 
 /-- The face of `inr true` consists of `inr true` and of the darts of the root face that are not cut
-off. Without a root, its degree is `1`. -/
+off, or of `inr true` alone if `k` is at least the degree of the root face, in particular if the
+root face is infinite, in which case its degree is `0`. Without a root, the face of `inr true` has
+degree `1`. -/
 @[simp]
 theorem faceDegree_insertChordAt_inr_true :
     (M.insertChordAt a k).faceDegree (inr true) = a.elim 0 M.faceDegree - k + 1 := by
@@ -949,6 +979,13 @@ theorem faceDegree_insertChordAt_inr_false (ha : ∀ r ∈ a, M.faceDegree r ≠
 theorem edgeCount_insertChordAt [Finite D] :
     (M.insertChordAt a k).edgeCount = M.edgeCount + 1 := by
   cases a <;> simp [insertChordAt_none]
+
+/-- If there are finitely many vertices, then a chord inserted at a root does not change their
+number. Without a root, the loop adds one vertex. -/
+@[simp]
+theorem vertexCount_insertChordAt [Finite M.Vertex] :
+    (M.insertChordAt a k).vertexCount = M.vertexCount + if a.isNone then 1 else 0 := by
+  cases a <;> simp [insertChordAt_none, vertexCount_insertEdge]
 
 variable {M a}
 
