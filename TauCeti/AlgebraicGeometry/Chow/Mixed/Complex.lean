@@ -476,8 +476,8 @@ theorem cubicalAxisι_f_zero_eq_simplicialAxisι_f_zero (z : cyclesOfDimension X
   -- Both coefficients at `y` are those of the given cycle on `X` at the image of `y`: the maps are
   -- isomorphisms, so that the multiplicities are one.
   rw [AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply,
-    AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion,
-    AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion]
+    AlgebraicCycle.pullbackMultiplicity_eq_one_of_unramified,
+    AlgebraicCycle.pullbackMultiplicity_eq_one_of_unramified]
   refine congrArg (· * _) ((cubicalCyclesZeroEquiv_apply α.val _).symm.trans
     (.trans ?_ (simplicialCyclesZeroEquiv_apply β _)))
   rw [hβ.trans (cubicalCycleComplexXZeroEquiv_apply k α), ← Scheme.Hom.comp_apply,
