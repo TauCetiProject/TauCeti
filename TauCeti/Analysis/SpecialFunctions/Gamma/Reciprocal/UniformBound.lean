@@ -7,18 +7,24 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# A bound for `1/Γ(s + n)` uniform on bounded sets
+# Factorial bounds for `1/Γ(s + n)` and `1/(s)ₙ`
 
 For every `σ > 1` and every `R`, there is a constant `C` with `‖1/Γ(s + n)‖ ≤ C σⁿ / n!` for all
 `n : ℕ` and all `s` with `‖s‖ ≤ R`. For a single `s` this is
 `Complex.exists_norm_inv_Gamma_add_natCast_le`. Such uniform bounds make series whose coefficients
 contain `1/Γ(s + n)` converge locally uniformly in the parameter `s`.
 
+For a single `s`, the reciprocal Pochhammer symbol `1/(s)ₙ` has the same bound. At
+`s ∈ {0, -1, -2, …}` it holds with Lean's convention `1/0 = 0`, which makes `1/(s)ₙ` vanish for
+`n > -s`.
+
 ## Main results
 
 * `Complex.exists_norm_inv_Gamma_add_natCast_le_of_norm_le`: the uniform bound.
+* `Complex.exists_norm_inv_ascPochhammer_eval_le`: the bound for `1/(s)ₙ`.
 
 ## Implementation notes
 
@@ -77,5 +83,29 @@ theorem exists_norm_inv_Gamma_add_natCast_le_of_norm_le (R : ℝ) {σ : ℝ} (h�
     _ ≤ C * σ ^ (M + j) := by
         gcongr
         exact le_add_of_nonneg_left (by positivity)
+
+/-- For every complex `s` and every `σ > 1`, there is `C ≥ 0` with `‖1/(s)ₙ‖ ≤ C σⁿ / n!` for every
+`n : ℕ`. At `s = -k` with `k : ℕ`, the terms with `n > k` are `1/0 = 0` by convention. -/
+theorem exists_norm_inv_ascPochhammer_eval_le (s : ℂ) {σ : ℝ} (hσ : 1 < σ) :
+    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, ‖((ascPochhammer ℂ n).eval s)⁻¹‖ ≤ C * σ ^ n / n ! := by
+  by_cases hs : ∀ k : ℕ, s ≠ -k
+  · obtain ⟨C, hC, hC'⟩ := exists_factorial_le_mul_pow_mul_norm_ascPochhammer_eval hs hσ
+    refine ⟨C, hC, fun n => ?_⟩
+    have hne := norm_pos_iff.2 (TauCeti.ascPochhammer_eval_ne_zero hs n)
+    rw [norm_inv, inv_le_iff_one_le_mul₀ hne, div_mul_eq_mul_div, one_le_div₀ (by positivity)]
+    exact hC' n
+  · -- only the terms with `n ≤ k` are nonzero, and `C` is the sum of their quotients by `1 / n!`
+    push Not at hs
+    obtain ⟨k, rfl⟩ := hs
+    refine ⟨∑ n ∈ Finset.range (k + 1), ‖((ascPochhammer ℂ n).eval (-k : ℂ))⁻¹‖ * n !,
+      by positivity, fun n => ?_⟩
+    rcases lt_or_ge k n with hn | hn
+    · rw [ascPochhammer_eval_neg_natCast_of_lt hn, inv_zero, norm_zero]
+      positivity
+    · rw [le_div_iff₀ (by positivity)]
+      refine (Finset.single_le_sum
+        (f := fun n => ‖((ascPochhammer ℂ n).eval (-k : ℂ))⁻¹‖ * (n ! : ℝ))
+        (fun _ _ => by positivity) (Finset.mem_range_succ_iff.2 hn)).trans ?_
+      exact le_mul_of_one_le_right (by positivity) (one_le_pow₀ hσ.le)
 
 end Complex
