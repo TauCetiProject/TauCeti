@@ -83,6 +83,15 @@ declarations `jumpSqSumReal`, `jumpSqSumReal_of_ne_top`, `jumpSqSumReal_nonneg`,
 `jumpSqSumReal_const`, `monotone_jumpSqSumReal`, `isRightContinuous_jumpSqSumReal`,
 `StronglyAdapted.jumpSqSumReal` and `jumpSqSumReal_linearIsometry_comp`. The proofs here were
 written independently of that file.
+
+`setLIntegral_stieltjesMeasureOfMono_jumpSqSumReal` follows the declaration of the same name in
+`BrownianMotion/SemimartingaleIntegral/IntegralQuadVariation.lean` by Rémy Degenne at the same
+commit. That one integrates over `(⊥, t]`, while the one here integrates over an arbitrary set of
+times. The proofs differ: that file compares the two measures on lower intervals, while here the
+formula follows from the integral against the Stieltjes measure of a cumulative sum. Inequalities
+for the atoms of this measure and for integrals against it are also in `MartingaleControl.lean`:
+`enorm_jump_sq_le_stieltjesMeasureOfMono_jumpSqSumReal`, `sum_mul_enorm_jump_sq_le` and
+`tsum_mul_enorm_jump_sq_le`.
 -/
 
 public section

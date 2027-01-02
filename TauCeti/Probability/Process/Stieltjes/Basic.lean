@@ -32,6 +32,15 @@ The atom at `s` of the Stieltjes measure of an increasing right-continuous path 
 `A s - A₋ s` from the left-limit process `A₋ = MeasureTheory.leftLimProcess A`. This needs no
 compactness of closed intervals.
 
+## Provenance
+
+`Monotone.stieltjesMeasureOfMono_singleton_eq_ofReal_sub_leftLimProcess` has a prior formalization
+by Rémy Degenne in brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: declaration
+`stieltjesMeasureOfMono_singleton` in
+`BrownianMotion/SemimartingaleIntegral/MartingaleControl.lean`, stated with `Function.jump` on a
+conditionally complete order. Both proofs split on whether the time has a predecessor.
+
 ## References
 
 * P. Protter, *Stochastic Integration and Differential Equations*, second edition, Chapter I.

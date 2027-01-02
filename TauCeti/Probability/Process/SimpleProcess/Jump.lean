@@ -29,6 +29,20 @@ square-integrable martingales.
 * `TauCeti.SimpleProcess.tsum_eNorm_integral_sub_leftLimProcess_sq_le`: the bound for the squared
   jumps of the integral by an integral against the sum of the squared jumps of the integrator.
 
+## Provenance
+
+Both results have prior formalizations by Rémy Degenne in brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0. The jump formula
+`integral_sub_leftLimProcess_integral` is `jump_integral` in
+`BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean`. The proof here is different: that
+file writes the integral as a finite sum and takes the jump of each term, while here the formula
+follows from the left limit of the integral. The bound
+`tsum_eNorm_integral_sub_leftLimProcess_sq_le` is a step in the proof of
+`IsLocallySquareIntegrable.isControlProcess` in
+`BrownianMotion/SemimartingaleIntegral/MartingaleControl.lean`, for the times strictly before a
+random time. Here it is stated for an arbitrary set of times, with the same argument.
+
 ## References
 
 * M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, §23.

@@ -56,6 +56,15 @@ integrable if `M t - M ⊥` is square integrable
 By localization, the sums of the squared jumps of a locally square-integrable martingale are also
 almost surely finite at all times (`TauCeti.IsLocallySquareIntegrable.ae_forall_jumpSqSum_lt_top`).
 
+## Provenance
+
+`TauCeti.IsLocallySquareIntegrable.ae_forall_jumpSqSum_lt_top` has a prior formalization by Rémy
+Degenne in brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: declaration
+`IsLocallySquareIntegrable.ae_jumpSqSum_ne_top` in
+`BrownianMotion/MartingaleStructure/QuadraticVariation.lean`. Both proofs localize; the one here
+does so through `Locally.ae_of_ae`.
+
 ## References
 
 * S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Science Press and
