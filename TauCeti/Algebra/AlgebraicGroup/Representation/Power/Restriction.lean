@@ -27,6 +27,10 @@ representations of the first power of `G`.
 * `CommHopfAlgCat.repDiagonalRestrictProjective`: the restriction from `G^I` to `N`.
 * `CommHopfAlgCat.diagonalVectorEquiv` and `CommHopfAlgCat.diagonalFunctionalEquiv` identify maps
   from and to the unit after diagonal restriction with invariant vectors and functionals.
+* `TauCeti.PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants`: over a Dedekind domain,
+  bi-invariant functions are coefficient functions of maps from and to the unit.
+* `TauCeti.PowerRep.coefficient_δ_tensorHom_μ`: these coefficient functions multiply under the
+  tensor product.
 -/
 
 public section
@@ -177,6 +181,40 @@ theorem repDiagonalRestrictProjective_map_toLinearMap {W : PowerRep R H I} (g : 
   -- Corestriction keeps the carrier, so both sides are the same linear map by definition.
   rfl
 
+/-- The unit map of the restriction to the diagonal subgroup is the identity on `R`. -/
+-- Not `simp`, for the same reason as `repRestrictProjective_ε_apply`.
+theorem repDiagonalRestrictProjective_ε_apply (x : R) :
+    (ε (repDiagonalRestrictProjective n I)).hom.hom.toLinearMap x = x := by
+  rw [comp_ε]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, PowerRep.diagonal]
+  exact repRestrictProjective_ε_apply n x
+
+/-- The inverse unit map of the restriction to the diagonal subgroup is the identity on `R`. -/
+-- Not `simp`, for the same reason as `repRestrictProjective_ε_apply`.
+theorem repDiagonalRestrictProjective_η_apply (x : R) :
+    (η (repDiagonalRestrictProjective n I)).hom.hom.toLinearMap x = x := by
+  rw [comp_η]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, PowerRep.diagonal]
+  exact repRestrictProjective_η_apply n x
+
+/-- The tensor map of the restriction to the diagonal subgroup is the identity. -/
+-- Not `simp`, for the same reason as `repRestrictProjective_ε_apply`.
+theorem repDiagonalRestrictProjective_μ_apply (W : PowerRep R H I) (x : V.obj ⊗[R] W.obj) :
+    (μ (repDiagonalRestrictProjective n I) V W).hom.hom.toLinearMap x = x := by
+  rw [comp_μ]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, PowerRep.diagonal]
+  exact repRestrictProjective_μ_apply n ((PowerRep.diagonal R H I).obj V)
+    ((PowerRep.diagonal R H I).obj W) x
+
+/-- The inverse tensor map of the restriction to the diagonal subgroup is the identity. -/
+-- Not `simp`, for the same reason as `repRestrictProjective_ε_apply`.
+theorem repDiagonalRestrictProjective_δ_apply (W : PowerRep R H I) (x : V.obj ⊗[R] W.obj) :
+    (δ (repDiagonalRestrictProjective n I) V W).hom.hom.toLinearMap x = x := by
+  rw [comp_δ]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, PowerRep.diagonal]
+  exact repRestrictProjective_δ_apply n ((PowerRep.diagonal R H I).obj V)
+    ((PowerRep.diagonal R H I).obj W) x
+
 /-- Evaluation at one identifies maps from the unit with invariant vectors. -/
 noncomputable def diagonalVectorEquiv :
     (𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) ≃ₗ[R]
@@ -295,3 +333,54 @@ theorem diagonalFunctionalEquiv_map_comp {W : PowerRep R H I} (g : V ⟶ W)
   rfl
 
 end CommHopfAlgCat
+
+namespace TauCeti.PowerRep
+
+open _root_.CommHopfAlgCat
+
+variable {R : Type u} [CommRing R] {H N : CommHopfAlgCat.{u} R} (n : H ⟶ N) {I : Type} [Finite I]
+
+/-- Over a Dedekind domain, for projective `H` and flat `N`, each bi-invariant function is the
+coefficient function of maps from and to the unit after diagonal restriction. -/
+theorem exists_coefficient_hom_eq_of_mem_diagonalBiInvariants [IsDedekindDomain R]
+    [Module.Projective R H] [Module.Flat R N] {c : tensorPower R H I}
+    (hc : c ∈ diagonalBiInvariants n I) :
+    ∃ (V : PowerRep R H I) (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
+      (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _),
+      V.coefficient β.hom.hom.toLinearMap (α.hom.hom.toLinearMap (1 : R)) = c := by
+  obtain ⟨V, φ, hφ, m, hm, h⟩ := (mem_diagonalBiInvariants_iff_exists_coefficient_eq n).mp hc
+  refine ⟨V, (diagonalVectorEquiv n V).symm ⟨m, hm⟩, (diagonalFunctionalEquiv n V).symm ⟨φ, hφ⟩, ?_⟩
+  rw [diagonalVectorEquiv_symm_apply_one, diagonalFunctionalEquiv_symm_apply, h]
+
+/-- The coefficient function of the tensor product of two pairs of maps from and to the unit is the
+product of their coefficient functions. -/
+-- Not `simp`: `simp` first rewrites the composites inside `toLinearMap`.
+theorem coefficient_δ_tensorHom_μ (V W : PowerRep R H I)
+    (a : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
+    (b : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _)
+    (c : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj W)
+    (d : (repDiagonalRestrictProjective n I).obj W ⟶ 𝟙_ _) :
+    (V ⊗ W).coefficient
+      (δ (repDiagonalRestrictProjective n I) V W ≫ (b ⊗ₘ d) ≫ (λ_ _).hom).hom.hom.toLinearMap
+      (((λ_ _).inv ≫ (a ⊗ₘ c) ≫
+        μ (repDiagonalRestrictProjective n I) V W).hom.hom.toLinearMap (1 : R)) =
+      V.coefficient b.hom.hom.toLinearMap (a.hom.hom.toLinearMap (1 : R)) *
+        W.coefficient d.hom.hom.toLinearMap (c.hom.hom.toLinearMap (1 : R)) := by
+  refine Eq.trans ?_ (coefficient_tensor V W b.hom.hom.toLinearMap
+    d.hom.hom.toLinearMap (a.hom.hom.toLinearMap (1 : R)) (c.hom.hom.toLinearMap (1 : R)))
+  refine congrArg₂ (fun φ m ↦ (V ⊗ W).coefficient φ m) ?_ ?_
+  · refine TensorProduct.ext' fun x y ↦ ?_
+    simp only [ObjectProperty.FullSubcategory.comp_hom]
+    refine (congrArg _ (congrArg _ (repDiagonalRestrictProjective_δ_apply n V W _))).trans ?_
+    refine (congrArg _ (LinearMap.congr_fun
+      (FGComoduleCat.tensorHom_toLinearMap b.hom d.hom) (x ⊗ₜ[R] y))).trans ?_
+    exact (LinearMap.congr_fun (FGComoduleCat.leftUnitor_hom_toLinearMap
+      (M := 𝟙_ (FGComoduleCat.{u, u, u} R N))) _).trans (TensorProduct.lid_tmul _ _)
+  · simp only [ObjectProperty.FullSubcategory.comp_hom]
+    refine (repDiagonalRestrictProjective_μ_apply n V W _).trans ?_
+    refine (congrArg _ (LinearMap.congr_fun (FGComoduleCat.leftUnitor_inv_toLinearMap
+      (M := 𝟙_ (FGComoduleCat.{u, u, u} R N))) (1 : R))).trans ?_
+    exact LinearMap.congr_fun (FGComoduleCat.tensorHom_toLinearMap a.hom c.hom)
+      ((1 : R) ⊗ₜ[R] (1 : R))
+
+end TauCeti.PowerRep

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+public import TauCeti.RingTheory.PruferDomain.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Noetherian
 import TauCeti.RingTheory.PruferDomain.Dedekind
@@ -43,6 +45,8 @@ coaction `m ↦ m ⊗ t`. For `F = ℤ` the elements of `F ⊗ C` that map to co
 * `TauCeti.Comodule.exists_finite_projective_subcomodule_cofree_surjective`: a finitely generated
   comodule is a quotient of a finitely generated projective one, with finitely generated projective
   kernel.
+* `TauCeti.FGComoduleCat.isProjective_of_hom_injective`: over a Prüfer domain, a finitely generated
+  comodule that embeds into a torsion-free coalgebra has a projective underlying module.
 
 ## References
 
@@ -87,5 +91,18 @@ theorem exists_finite_projective_subcomodule_cofree_surjective [IsDedekindDomain
   exact ⟨n, P, f, hP, inferInstance, hf, inferInstance, inferInstance⟩
 
 end Comodule
+
+namespace FGComoduleCat
+
+/-- Over a Prüfer domain, for example a Dedekind domain, a finitely generated comodule that embeds
+into a torsion-free coalgebra has a projective underlying module. -/
+theorem isProjective_of_hom_injective [IsDomain R] [IsPruferDomain R] [Module.IsTorsionFree R C]
+    (U : FGComoduleCat.{u, v, w} R C) (i : Comodule.Hom R C U C) (hi : Function.Injective i) :
+    isProjective.{u, v, w} R C U := by
+  have : Module.IsTorsionFree R U := Function.Injective.moduleIsTorsionFree i hi (map_smul i)
+  let : AddCommGroup U := Module.addCommMonoidToAddCommGroup R
+  exact (isProjective_iff U).mpr inferInstance
+
+end FGComoduleCat
 
 end TauCeti
