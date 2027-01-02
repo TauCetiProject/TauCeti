@@ -367,6 +367,27 @@ lemma pullHom_map ⦃X : C⦄ ⦃M N : F.obj (.mk (op X))⦄ (φ : M ⟶ N) ⦃Y
       (F.map gf.op.toLoc).toFunctor.map φ := by
   simp [pullHom]
 
+/-- `pullHom` commutes with precomposition by the pullback of a global morphism. -/
+@[simp]
+lemma pullHom_map_comp ⦃X X₂ : C⦄ ⦃M N : F.obj (.mk (op X))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
+    (φ : M ⟶ N) ⦃Y : C⦄ ⦃f₁ : Y ⟶ X⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (ψ : (F.map f₁.op.toLoc).toFunctor.obj N ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) ⦃Y' : C⦄
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    pullHom ((F.map f₁.op.toLoc).toFunctor.map φ ≫ ψ) g gf₁ gf₂ hgf₁ hgf₂ =
+      (F.map gf₁.op.toLoc).toFunctor.map φ ≫ pullHom ψ g gf₁ gf₂ hgf₁ hgf₂ := by
+  rw [pullHom_comp _ _ g gf₁ gf₁ gf₂ hgf₁ hgf₁ hgf₂, pullHom_map]
+
+/-- `pullHom` commutes with postcomposition by the pullback of a global morphism. -/
+@[simp]
+lemma pullHom_comp_map ⦃X₁ X : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M N : F.obj (.mk (op X))⦄
+    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X⦄
+    (ψ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M) (φ : M ⟶ N)
+    ⦃Y' : C⦄ (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X) (hgf₁ : g ≫ f₁ = gf₁)
+    (hgf₂ : g ≫ f₂ = gf₂) :
+    pullHom (ψ ≫ (F.map f₂.op.toLoc).toFunctor.map φ) g gf₁ gf₂ hgf₁ hgf₂ =
+      pullHom ψ g gf₁ gf₂ hgf₁ hgf₂ ≫ (F.map gf₂.op.toLoc).toFunctor.map φ := by
+  rw [pullHom_comp _ _ g gf₁ gf₂ gf₂ hgf₁ hgf₂ hgf₂, pullHom_map]
+
 variable (F) in
 /-- **Postcomposition with a morphism `φ : N ⟶ N'`** as a morphism of presheaves of morphisms
 `F.presheafHom M N ⟶ F.presheafHom M N'`: at `(Y, f)` a local morphism `p : f^* M ⟶ f^* N` goes

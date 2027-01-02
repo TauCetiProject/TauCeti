@@ -110,9 +110,7 @@ private lemma map_comp_hom_eq
   rw [map_eq_pullHom _ k (k ≫ b) (k ≫ a) rfl rfl, map_eq_pullHom _ k (k ≫ b) (k ≫ a) rfl rfl]
   congr 2
   have e : k ≫ q = (k ≫ a) ≫ p := by rw [Category.assoc, ha]
-  rw [Pseudofunctor.pullHom_comp _ _ k (k ≫ b) (k ≫ b) (k ≫ a),
-    Pseudofunctor.pullHom_comp _ _ k (k ≫ b) (k ≫ a) (k ≫ a),
-    Pseudofunctor.pullHom_map, Pseudofunctor.pullHom_map,
+  rw [Pseudofunctor.pullHom_map_comp, Pseudofunctor.pullHom_comp_map,
     D.pullHom_hom k q _ e b a hb ha _ _ rfl rfl, D'.pullHom_hom k q _ e b a hb ha _ _ rfl rfl]
   exact hf h _ _ hk
 
@@ -134,7 +132,7 @@ lemma full_toEquivariantObject_of_jointlyFaithful
             D'.translate_toEquivariantObject_obj hp h a b e (a ≫ p)
               (by rw [← e, Category.assoc, hp]) rfl] at key
           exact key) q b a hb ha },
-      EquivariantObject.hom_ext (fiberHom_toEquivariantObject_map hp _)⟩
+      EquivariantObject.fiberHom_ext (fiberHom_toEquivariantObject_map hp _)⟩
 
 /-- **Fullness for transitive actions.** Let `F` be a prestack, and let `p : X ⟶ Y` be an invariant
 morphism such that two points of `X` with the same image in `Y` differ locally by an element of `H`.
@@ -261,9 +259,7 @@ lemma map_fiberHom_comp_gluedHom {B : EquivariantObject H (F.ActionFiber ρ)}
       A.gluedHom hA a b hab ≫ (F.map a.op.toLoc).toFunctor.map (fiberHom f) := by
   refine Pseudofunctor.IsPrestack.pullHom_ext hab fun S k hk ↦ ?_
   obtain ⟨h, hk⟩ := (ρ.translateSieve_apply _ _ _).1 hk
-  rw [Pseudofunctor.pullHom_comp _ _ k (k ≫ b) (k ≫ b) (k ≫ a),
-    Pseudofunctor.pullHom_comp _ _ k (k ≫ b) (k ≫ a) (k ≫ a),
-    Pseudofunctor.pullHom_map, Pseudofunctor.pullHom_map,
+  rw [Pseudofunctor.pullHom_map_comp, Pseudofunctor.pullHom_comp_map,
     A.pullHom_gluedHom_eq_translate hA _ k rfl rfl hk,
     B.pullHom_gluedHom_eq_translate hB _ k rfl rfl hk, map_fiberHom_comp_translate]
 
@@ -306,6 +302,7 @@ noncomputable def toEquivariantObjectDescentDataIso :
     (Pseudofunctor.DescentData.toEquivariantObject hp).obj (A.descentData hA htrans) ≅ A :=
   isoOfFiber (Iso.refl A.fiberObj) fun h ↦ by
     rw [Pseudofunctor.DescentData.fiberIso_toEquivariantObject_obj, equivarianceIso_descentData]
+    -- The source is `A.fiberObj` by definition, but not syntactically, so `rw` does not apply.
     exact (congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans
       ((Category.id_comp _).trans (Category.comp_id _).symm)
 

@@ -19,7 +19,10 @@ on an object `d` of `D`. The equivariant objects for the action of `H` on the ca
 `F(ρ (h h')) M ≅ F(ρ h) (F(ρ h') M) ≅ F(ρ h) M ≅ M`.
 
 This file gives the constructors and projections in these terms, as statements in the category
-`F(d)` which do not mention the action of `Discrete H`.
+`F(d)` which do not mention the action of `Discrete H`. By definition `F.ActionFiber ρ` is `F(d)`,
+and `fiberObj`, `fiberIso` and `fiberHom` are the fields of an equivariant object and of a morphism.
+The proofs which pass from one form to the other use this, since `rw` does not see through the type
+synonym.
 
 ## Main definitions
 
@@ -109,9 +112,13 @@ end OfFiber
 variable {A B : EquivariantObject H (F.ActionFiber ρ)}
 
 /-- The morphism of `F(d)` underlying a morphism of equivariant objects. -/
-@[expose]
 def fiberHom (f : A ⟶ B) : A.fiberObj ⟶ B.fiberObj :=
   f.hom
+
+/-- Morphisms of equivariant objects are equal if the underlying morphisms of `F(d)` are. -/
+@[ext high]
+lemma fiberHom_ext {f g : A ⟶ B} (h : fiberHom f = fiberHom g) : f = g :=
+  hom_ext h
 
 /-- The morphism underlying a morphism of equivariant objects commutes with the isomorphisms. -/
 @[reassoc (attr := simp)]
@@ -134,21 +141,27 @@ lemma fiberHom_homOfFiber (f : A.fiberObj ⟶ B.fiberObj)
       (A.fiberIso h).hom ≫ f) : fiberHom (homOfFiber f hf) = f :=
   (rfl)
 
+/-- A morphism of equivariant objects is the one given by its underlying morphism of `F(d)`. -/
+@[simp]
+lemma homOfFiber_fiberHom (f : A ⟶ B) :
+    homOfFiber (fiberHom f) (map_fiberHom_comp_fiberIso_hom f) = f :=
+  fiberHom_ext (fiberHom_homOfFiber _ _)
+
 @[simp]
 lemma fiberHom_id (A : EquivariantObject H (F.ActionFiber ρ)) : fiberHom (𝟙 A) = 𝟙 A.fiberObj :=
-  rfl
+  (rfl)
 
 @[reassoc, simp]
 lemma fiberHom_comp {E : EquivariantObject H (F.ActionFiber ρ)} (f : A ⟶ B) (g : B ⟶ E) :
     fiberHom (f ≫ g) = fiberHom f ≫ fiberHom g :=
-  rfl
+  (rfl)
 
 /-- The morphism of equivariant objects given by the identity of `F(d)` is the identity. -/
 @[simp]
 lemma homOfFiber_id (A : EquivariantObject H (F.ActionFiber ρ))
     (h : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map (𝟙 A.fiberObj) ≫ (A.fiberIso h).hom =
       (A.fiberIso h).hom ≫ 𝟙 A.fiberObj) : homOfFiber (𝟙 A.fiberObj) h = 𝟙 A :=
-  hom_ext (fiberHom_homOfFiber _ _)
+  fiberHom_ext (fiberHom_homOfFiber _ _)
 
 /-- The composite of two morphisms of equivariant objects given by morphisms of `F(d)` is given by
 the composite in `F(d)`. -/
@@ -161,7 +174,7 @@ lemma homOfFiber_comp {E : EquivariantObject H (F.ActionFiber ρ)} (f : A.fiberO
       (B.fiberIso h).hom ≫ g) :
     homOfFiber f hf ≫ homOfFiber g hg = homOfFiber (f ≫ g) fun h ↦ by
       rw [CategoryTheory.Functor.map_comp, Category.assoc, hg, reassoc_of% hf h] :=
-  hom_ext (fiberHom_homOfFiber _ _).symm
+  fiberHom_ext (fiberHom_homOfFiber _ _).symm
 
 /-- An isomorphism of `F(d)` which commutes with the isomorphisms of two equivariant objects is an
 isomorphism of equivariant objects. -/
