@@ -43,6 +43,8 @@ For a function of `|w|²` times a monomial `w ^ a * conj w ^ b`,
 `TauCeti.integral_fun_sq_norm_mul_pow_mul_conj_pow` separates the angle from the radius: the
 integral vanishes unless `a = b`, and is then `π` times an integral in `t = |w|²`;
 `TauCeti.setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow` is the same on a disc about `0`.
+For lower integrals, `TauCeti.setLIntegral_univ_prod_Ioi_eq_setLIntegral_polarCoord_symm` gives
+polar coordinates on the whole open upper half plane, with the angle running over `(0, π)`.
 
 The identity `LinearMap.apply_exp_circleMap_sub_swap` evaluates the alternating part of a
 bilinear pairing on the radial and angular vectors as its value on `1` and `Complex.I`,
@@ -422,5 +424,31 @@ theorem setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow (g : ℝ → ℂ) (a b
   rw [← integral_indicator Metric.isOpen_ball.measurableSet, hind,
     integral_fun_sq_norm_mul_pow_mul_conj_pow, hind', setIntegral_indicator measurableSet_Iio,
     Ioi_inter_Iio]
+
+/-- **Polar coordinates on the upper half plane**, for lower integrals: the lower integral of a
+function `f` over `ℝ × (0, ∞)` is that of `r * f (r cos θ, r sin θ)` over `0 < r`, `0 < θ < π`. The
+function `f` need not be measurable. -/
+theorem setLIntegral_univ_prod_Ioi_eq_setLIntegral_polarCoord_symm (f : ℝ × ℝ → ENNReal) :
+    ∫⁻ p in univ ×ˢ Ioi (0 : ℝ), f p =
+      ∫⁻ p in Ioi (0 : ℝ) ×ˢ Ioo 0 π, ENNReal.ofReal p.1 * f (_root_.polarCoord.symm p) := by
+  have hsub : Ioi (0 : ℝ) ×ˢ Ioo 0 π ⊆ _root_.polarCoord.target := by
+    rw [_root_.polarCoord_target]
+    exact prod_mono_right (Ioo_subset_Ioo_left (neg_nonpos.2 Real.pi_nonneg))
+  rw [← lintegral_indicator (MeasurableSet.univ.prod measurableSet_Ioi),
+    ← lintegral_comp_polarCoord_symm, ← inter_eq_self_of_subset_left hsub,
+    ← setLIntegral_indicator (measurableSet_Ioi.prod measurableSet_Ioo)]
+  refine setLIntegral_congr_fun _root_.polarCoord.open_target.measurableSet fun p hp ↦ ?_
+  rw [_root_.polarCoord_target] at hp
+  -- a point of positive radius lies in the upper half plane exactly when its angle does
+  have hmem : _root_.polarCoord.symm p ∈ univ ×ˢ Ioi (0 : ℝ) ↔ p ∈ Ioi (0 : ℝ) ×ˢ Ioo 0 π := by
+    rw [_root_.polarCoord_symm_apply]
+    simp only [mem_prod, mem_univ, true_and, mem_Ioi, mem_Ioo, mul_pos_iff_of_pos_left hp.1.out,
+      hp.2.2, and_true, hp.1.out]
+    refine ⟨fun h ↦ lt_of_not_ge fun h0 ↦ h.not_ge ?_, fun h ↦
+      Real.sin_pos_of_pos_of_lt_pi h hp.2.2⟩
+    exact Real.sin_nonpos_of_nonpos_of_neg_pi_le h0 hp.2.1.le
+  by_cases h : p ∈ Ioi (0 : ℝ) ×ˢ Ioo 0 π
+  · rw [indicator_of_mem h, indicator_of_mem (hmem.2 h), smul_eq_mul]
+  · rw [indicator_of_notMem h, indicator_of_notMem (mt hmem.1 h), smul_zero]
 
 end TauCeti

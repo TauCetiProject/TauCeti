@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.PiL2
 
@@ -16,7 +17,8 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 
 The point of the unit sphere `S² ⊆ ℝ³` with polar angle `θ` and azimuth `φ` is
 `(sin θ cos φ, sin θ sin φ, cos θ)`. Every unit vector is of this form with `θ ∈ [0, π]`: take
-`θ = arccos x₃` and `φ = arg (x₁ + i x₂)`.
+`θ = arccos x₃` and `φ = arg (x₁ + i x₂)`. Away from the poles, that is for `θ ∈ (0, π)`, the angles
+are unique if `φ` is taken in `[0, 2π)`.
 
 ## Main definitions
 
@@ -30,6 +32,8 @@ The point of the unit sphere `S² ⊆ ℝ³` with polar angle `θ` and azimuth `
 * `TauCeti.inner_spherePoint_spherePoint`: the inner product of two points in spherical
   coordinates (the spherical law of cosines).
 * `TauCeti.exists_spherePoint_eq`: spherical coordinates of a unit vector.
+* `TauCeti.continuous_spherePoint`, `TauCeti.injOn_spherePoint`: `(θ, φ) ↦ spherePoint θ φ` is
+  continuous, and injective on `(0, π) × [0, 2π)`.
 -/
 
 public section
@@ -116,5 +120,25 @@ theorem exists_spherePoint_eq {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ = 1
   · simp [← hz, hre]
   · simp [← hz, him]
   · simp [Real.cos_arccos h2.1 h2.2]
+
+/-- `spherePoint θ φ` depends continuously on the pair `(θ, φ)`. -/
+theorem continuous_spherePoint : Continuous fun p : ℝ × ℝ ↦ spherePoint p.1 p.2 := by
+  simp only [spherePoint_def]
+  fun_prop
+
+/-- **Spherical coordinates are unique away from the poles**: `(θ, φ) ↦ spherePoint θ φ` is
+injective on `(0, π) × [0, 2π)`. -/
+theorem injOn_spherePoint :
+    Set.InjOn (fun p : ℝ × ℝ ↦ spherePoint p.1 p.2) (Set.Ioo 0 π ×ˢ Set.Ico 0 (2 * π)) := by
+  rintro ⟨θ, φ⟩ ⟨hθ, hφ⟩ ⟨θ', φ'⟩ ⟨hθ', hφ'⟩ h
+  obtain rfl : θ = θ' := Real.injOn_cos (Set.Ioo_subset_Icc_self hθ) (Set.Ioo_subset_Icc_self hθ')
+    (by simpa using congr($h 2))
+  have hs : Real.sin θ ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2).ne'
+  have hc : Real.cos φ = Real.cos φ' := by simpa [hs] using congr($h 0)
+  have hsn : Real.sin φ = Real.sin φ' := by simpa [hs] using congr($h 1)
+  have hcircle : circleMap 0 1 φ = circleMap 0 1 φ' := by
+    simp only [circleMap_zero, exp_mul_I, ← ofReal_cos, ← ofReal_sin, hc, hsn]
+  exact congrArg (Prod.mk θ)
+    (injOn_circleMap_of_abs_sub_le' one_ne_zero (sub_zero _).le hφ hφ' hcircle)
 
 end TauCeti
