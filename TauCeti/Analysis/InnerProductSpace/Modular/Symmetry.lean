@@ -77,10 +77,10 @@ public theorem apply_comm_of_conjOperator_eq_one_sub (h : P.HasBorelPhase U)
       ← cfc_comp_star _ P hg.continuousOn, ← cfc_star]
     simp only [star_regularizedMultiplier, star_star, neg_neg]
   have hJP (y : H) : J.symm (P y) = (1 - P) (J.symm y) := by
+    have hy : J (P (J.symm y)) = y - P y := by
+      simpa [LinearIsometryEquiv.conjOperator_apply] using congrArg (· y) hJ
     apply J.injective
-    rw [LinearIsometryEquiv.apply_symm_apply, sub_apply, one_apply_eq_self, map_sub,
-      LinearIsometryEquiv.apply_symm_apply, ← LinearIsometryEquiv.conjOperator_apply, hJ,
-      sub_apply, one_apply_eq_self, sub_sub_cancel]
+    simp [hy]
   have hreg (v : H) : J.symm (P (v - P v)) = P (J.symm v - P (J.symm v)) := by
     rw [hJP, map_sub, hJP, one_sub_apply_sub_one_sub_apply]
   have e := h.apply_eq_of_regularized

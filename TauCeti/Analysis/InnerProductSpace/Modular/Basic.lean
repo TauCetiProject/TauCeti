@@ -58,12 +58,9 @@ spectral parameter. -/
 @[simp] public theorem star_regularizedMultiplier (t : ℝ) (z : ℂ) :
     star (regularizedMultiplier t z) = regularizedMultiplier (-t) (star z) := by
   have hn : ‖(1 - star z) / star z‖ = ‖(1 - z) / z‖ := by
-    rw [← Complex.norm_conj, map_div₀, map_sub, map_one, Complex.star_def, Complex.conj_conj]
-  rw [regularizedMultiplier_apply, regularizedMultiplier_apply, hn, star_mul', star_mul',
-    star_sub, star_one, Complex.star_def, ← Complex.exp_conj, map_mul,
-    Complex.conj_ofReal, Complex.conj_I]
-  push_cast
-  ring_nf
+    simpa using Complex.norm_conj ((1 - z) / z)
+  simp only [regularizedMultiplier_apply, hn]
+  simp [← Complex.exp_conj]
 
 /-- Joint continuity in real time and the spectral parameter, including zero and one. -/
 public theorem continuous_regularizedMultiplier :
