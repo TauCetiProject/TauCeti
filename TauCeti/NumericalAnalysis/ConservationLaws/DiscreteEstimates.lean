@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumericalAnalysis.ConservationLaws.TVDScheme
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
