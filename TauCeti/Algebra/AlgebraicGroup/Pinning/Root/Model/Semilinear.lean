@@ -70,11 +70,14 @@ private theorem lift_torusHom_of_semilinear [ConnectedSpace (PrimeSpectrum k)]
 variable [IsDomain k] (M : T.RootModel B b) (M' : T'.RootModel B' b')
   (e : X →ₗ[ℤ] X') (σ : k →+* k)
 
-/-- It suffices to check compatibility with a change of scalars and characters
-between two split tori on points over the original domain if the scalar map has
-infinite image on units. In particular the scalar map can be any injective endomorphism
-of a domain with infinitely many units. The character lattices may have different ranks. -/
-theorem torusPoints_apply_of_semilinear
+/-- Let `x` and `y` be regular functions on the two groups, `σ` an endomorphism of
+the domain `k` with infinite image on units, and `e : X →ₗ[ℤ] X'` a map between the
+character lattices. Suppose each `k`-point `s` of the torus of `M'` admits a point
+`s' = σ ∘ s ∘ e` of the torus of `M` with `σ (x(s)) = y(s')`. Then `f (x(t)) = y(t')`
+whenever `f : R →+* S` is semilinear along `σ` and `t' = f ∘ t ∘ e`. The lattices may
+have different ranks. Any injective endomorphism of a domain with infinitely many
+units satisfies the hypothesis on `σ`. -/
+theorem torusPoints_apply_eq_of_forall_semilinear
     (hσ : Set.Infinite (Set.range (Units.map σ.toMonoidHom))) (x : H') (y : H)
     (h : ∀ s : Multiplicative X' →* kˣ, ∃ s' : Multiplicative X →* kˣ,
       (∀ i : X, (s' (.ofAdd i) : k) = σ (s (.ofAdd (e i)))) ∧

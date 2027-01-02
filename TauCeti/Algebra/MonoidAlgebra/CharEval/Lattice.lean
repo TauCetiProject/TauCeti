@@ -14,10 +14,11 @@ import TauCeti.Algebra.Polynomial.Laurent.Detection
 /-!
 # Point separation for a split torus
 
-Infinitely many distinct unit images in a domain detect powers of any integral
-linear form on a projective lattice. The dual separates lattice elements, so
-Artin's independence of characters recovers the coefficients when the map from
-the coefficient semiring into the domain is injective.
+Let `X` be a projective ℤ-module, `A` a domain and a faithful `R`-algebra, and
+`σ : K →* A` a homomorphism of commutative monoids with infinite image on units.
+By `MonoidHom.eq_of_forall_lift_comp_eq_of_projective`, the values at characters
+`σ ∘ χ` for `χ : Multiplicative X →* K` determine elements of the group algebra
+`R[X]`. This tests identities on split tori using points twisted by a coefficient map.
 -/
 
 public section
@@ -50,5 +51,9 @@ theorem MonoidHom.eq_of_forall_lift_comp_eq_of_projective
       MonoidHom.eval_apply_apply, Units.coeHom_apply, zpowersHom_apply,
       AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
       LinearMap.toAddMonoidHom_coe, ← map_zpow, Units.coe_map] using he
-  · rw [one_mul]
+  · have he : P.flip χ = σ.comp χ := by
+      refine MonoidHom.ext fun x ↦ ?_
+      simp only [P, MonoidHom.flip_apply, MonoidHom.comp_apply, MonoidHom.compHom_apply_apply,
+        MonoidHom.eval_apply_apply]
+    rw [one_mul, he]
     exact h χ
