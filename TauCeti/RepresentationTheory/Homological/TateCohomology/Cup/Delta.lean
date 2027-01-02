@@ -77,24 +77,6 @@ identity on `N₃`: on `Ind_⊥^G N₃` it is `⟦g ⊗ₜ n⟧ ↦ g⁻¹ • s
 of the two sequences, and of their tensor products with the first factor, are related by
 naturality of the connecting maps, and the cup product is natural in the second variable. -/
 
-/-- The morphism from a short exact sequence whose first map has a `k`-linear retraction `r` to the
-upward dimension-shifting sequence of its first term: the identity on the first term, and
-`n ↦ (g ↦ r (g • n))` on the middle term. -/
-private def toDimensionShiftUpSES {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
-    {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom) :
-    S ⟶ ShortComplex.mk (coindBotUnit S.X₁) (dimensionShiftUpπ S.X₁)
-      (coindBotUnit_comp_dimensionShiftUpπ S.X₁) :=
-  have := hS.epi_g
-  { τ₁ := 𝟙 S.X₁
-    τ₂ := toCoindBot S.X₂ r
-    τ₃ := hS.exact.desc (toCoindBot S.X₂ r ≫ dimensionShiftUpπ S.X₁)
-      (by rw [comp_toCoindBot_of_leftInverse_assoc S.f hr,
-        coindBotUnit_comp_dimensionShiftUpπ])
-    comm₁₂ := by
-      rw [Category.id_comp]
-      exact (comp_toCoindBot_of_leftInverse S.f hr).symm
-    comm₂₃ := (hS.exact.g_desc _ _).symm }
-
 /-- The morphism to a short exact sequence whose last map has a `k`-linear section `s` from the
 downward dimension-shifting sequence of its last term: the identity on the last term, and
 `⟦g ⊗ₜ a⟧ ↦ g⁻¹ • s a` on the middle term. -/
@@ -132,11 +114,13 @@ private theorem cup_δ_of_leftInverse_of_nonneg (M : Rep k G) {S : ShortComplex 
   let Ψ : S.map (tensorLeft M) ⟶ (ShortComplex.mk (coindBotUnit S.X₁) (dimensionShiftUpπ S.X₁)
       (coindBotUnit_comp_dimensionShiftUpπ S.X₁)).map (tensorLeft M) :=
     (tensorLeft M).mapShortComplex.map Φ
-  -- `Φ.τ₁` is the identity by construction.
+  have hΦ : Φ.τ₁ = 𝟙 S.X₁ := toDimensionShiftUpSES_τ₁ hS hr
   have e₁ : (tateCohomologyFunctor (q + 1)).map Φ.τ₁ = 𝟙 _ :=
-    (tateCohomologyFunctor (q + 1)).map_id _
+    (congrArg (tateCohomologyFunctor (q + 1)).map hΦ).trans
+      ((tateCohomologyFunctor (q + 1)).map_id _)
   have e₂ : (tateCohomologyFunctor (n + 1)).map Ψ.τ₁ = 𝟙 _ :=
-    (congrArg (tateCohomologyFunctor (n + 1)).map ((tensorLeft M).map_id S.X₁)).trans
+    (congrArg (tateCohomologyFunctor (n + 1)).map
+      ((congrArg (tensorLeft M).map hΦ).trans ((tensorLeft M).map_id S.X₁))).trans
       ((tateCohomologyFunctor (n + 1)).map_id _)
   have h₁ := _root_.TateCohomology.δ_naturality hS hD Φ q
   have h₂ := _root_.TateCohomology.δ_naturality hMS
