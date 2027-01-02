@@ -28,6 +28,8 @@ vanishes.
   the local ring.
 * `AlgebraicGeometry.tilde.subsingleton_stalk_iff`: `(M~)_x = 0` if and only if every element of `M`
   is killed by some `a ∉ x`.
+* `AlgebraicGeometry.tilde.nontrivial_stalk_iff_mem_support`: `(M~)_x ≠ 0` if and only if `x` lies
+  in the support of `M`.
 * `AlgebraicGeometry.tilde.subsingleton_stalk_of_primaryComponent_eq_top`: if every element of `M`
   is killed by a power of an ideal `I`, then `(M~)_x = 0` for `x ∉ V(I)`.
 -/
@@ -99,6 +101,13 @@ theorem _root_.ModuleCat.flat_tilde_stalk [Module.Flat R M] (x : Spec R) :
 theorem subsingleton_stalk_iff :
     Subsingleton ((tilde M).presheaf.stalk x) ↔ ∀ m : M, ∃ a ∉ x.asIdeal, a • m = 0 :=
   IsLocalizedModule.subsingleton_iff x.asIdeal.primeCompl (tilde.toStalk M x).hom
+
+/-- **The support of `M~` is the support of `M`**: the stalk of `M~` at a prime `x` is nonzero if
+and only if `x` lies in the support of `M`. -/
+theorem nontrivial_stalk_iff_mem_support :
+    Nontrivial ((tilde M).presheaf.stalk x) ↔ x ∈ Module.support R M := by
+  rw [← not_subsingleton_iff_nontrivial, subsingleton_stalk_iff, ← not_iff_comm,
+    Module.notMem_support_iff']
 
 /-- If every element of `M` is killed by a power of the ideal `I`, then the stalks of `M~` vanish
 outside `V(I)`. -/

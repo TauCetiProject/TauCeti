@@ -12,6 +12,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Examples.AlgebraicGeometry.Modules.StrictlyPerfect
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Compact
+import TauCeti.AlgebraicGeometry.Modules.Perfect.Support
 import TauCeti.AlgebraicGeometry.Modules.Unit
 
 /-!
@@ -34,6 +35,9 @@ On an affine scheme `𝒪_X` in degree zero is compact in `D_QCoh(𝒪_X)`. On t
 the countable sum of copies of `𝒪` in degree zero lies in `D_QCoh` and is not compact there.
 On a countably infinite disjoint union of spectra of a field the structure sheaf is perfect but
 not compact, since it is the coproduct of the nonzero sheaves supported on its components.
+
+On `Spec ℤ`, the cone of `p : 𝒪 ⟶ 𝒪` for `p ≠ 0` is a perfect object supported on `V(p)`, while `𝒪`
+itself is perfect but not supported on `V(p)`.
 -/
 
 open CategoryTheory Limits ZeroObject MonoidalCategory DerivedCategory AlgebraicGeometry
@@ -155,6 +159,30 @@ example (k : Type u) [Field k] :
   apply not_isCompactForCoproducts_unit_of_disjoint_cover_of_infinite_nonempty_members U hcover
     hdisj
   exact Set.infinite_univ.mono fun _ _ ↦ inferInstance
+
+/-- On `Spec ℤ`, the cone of a nonzero integer `p` on `𝒪` is perfect and supported on `V(p)`,
+but `𝒪` is not supported on `V(p)`. -/
+example [HasDerivedCategory.{w} (Spec (.of ℤ)).Modules] (p : ℤ) (hp : p ≠ 0) :
+    let X := Spec (.of ℤ)
+    let s : Γ(X, ⊤) := (Scheme.ΓSpecIso (.of ℤ)).inv p
+    let O := (singleFunctor X.Modules 0).obj (𝟙_ X.Modules)
+    (∃ (C : DerivedCategory X.Modules) (g : O ⟶ C) (h : C ⟶ O⟦(1 : ℤ)⟧),
+      Pretriangulated.Triangle.mk ((singleFunctor X.Modules 0).map
+        (globalSectionsSmul (𝟙_ X.Modules) s)) g h ∈ Pretriangulated.distinguishedTriangles ∧
+      isPerfectSupportedOn (X.basicOpen s).compl C) ∧
+    ¬ isPerfectSupportedOn (X.basicOpen s).compl O := by
+  intro X s O
+  obtain ⟨C, g, h, hT⟩ := Pretriangulated.distinguished_cocone_triangle
+    ((singleFunctor X.Modules 0).map (globalSectionsSmul (𝟙_ X.Modules) s))
+  refine ⟨⟨C, g, h, hT, isPerfectSupportedOn_cone_globalSectionsSmul
+    (isPerfect_singleFunctor_obj (isFiniteLocallyFree X).prop_unit 0) s hT⟩, fun hO ↦ ?_⟩
+  -- Otherwise `V(p)` is all of `Spec ℤ`, so `p` is nilpotent.
+  have hbot : X.basicOpen s = ⊥ := by
+    rw [← TopologicalSpace.Opens.compl_compl (X.basicOpen s),
+      (derivedSupportedOn_singleFunctor_unit_iff 0).1 (isPerfectSupportedOn_iff.1 hO).2]
+    exact TopologicalSpace.Opens.ext Set.compl_univ
+  rw [basicOpen_eq_of_affine] at hbot
+  exact hp ((PrimeSpectrum.basicOpen_eq_bot_iff _).1 hbot).eq_zero
 
 end
 
