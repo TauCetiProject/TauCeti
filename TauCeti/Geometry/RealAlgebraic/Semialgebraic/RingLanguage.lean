@@ -47,7 +47,8 @@ install them on `ℝ` and state the identification there with no hypothesis.
 
 * S. Basu, R. Pollack, and M.-F. Roy,
   [Algorithms in Real Algebraic Geometry](https://doi.org/10.1007/3-540-33099-2),
-  second edition, Sections 2.3 and 2.4.
+  second edition, Section 2.4 (the projection theorem for semialgebraic sets) and Section 2.5.1
+  (quantifier elimination).
 * D. Marker, *Model Theory: An Introduction*, Graduate Texts in Mathematics 217, Springer (2002),
   Section 3.3.
 -/
