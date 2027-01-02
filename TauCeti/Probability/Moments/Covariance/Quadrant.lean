@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Monotone.Monovary
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Cdf.Joint
@@ -22,6 +23,9 @@ marginal laws.
 under a zero or probability measure, zero covariance implies independence if the variables
 and their product are integrable. The marginal laws may have atoms.
 
+`Monovary.measureReal_le_mul_measureReal_le_le` gives the basic source of such pairs: two variables
+that never vary in opposite directions are PQD.
+
 ## References
 
 * The independence criterion for positively quadrant dependent variables with zero covariance
@@ -35,6 +39,22 @@ and their product are integrable. The marginal laws may have atoms.
 public section
 
 open Filter MeasureTheory ProbabilityTheory Set Topology
+
+/-- Two real functions that vary together are positively quadrant dependent: one of the events
+`{X ≤ x}` and `{Y ≤ y}` contains the other. No measurability is required. -/
+theorem Monovary.measureReal_le_mul_measureReal_le_le {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsZeroOrProbabilityMeasure P] {X Y : Ω → ℝ} (h : Monovary X Y) (x y : ℝ) :
+    P.real {ω | X ω ≤ x} * P.real {ω | Y ω ≤ y} ≤ P.real {ω | X ω ≤ x ∧ Y ω ≤ y} := by
+  have hnested : {ω | X ω ≤ x} ⊆ {ω | Y ω ≤ y} ∨ {ω | Y ω ≤ y} ⊆ {ω | X ω ≤ x} := by
+    by_contra! hne
+    obtain ⟨⟨ω, hω, hω'⟩, ⟨η, hη, hη'⟩⟩ := And.imp not_subset.1 not_subset.1 hne
+    exact hη' ((h ((mem_ofPred.1 hη).trans_lt (not_le.1 hω'))).trans hω)
+  rw [ofPred_and]
+  rcases hnested with hs | hs
+  · rw [inter_eq_left.2 hs]
+    exact mul_le_of_le_one_right measureReal_nonneg measureReal_le_one
+  · rw [inter_eq_right.2 hs]
+    exact mul_le_of_le_one_left measureReal_nonneg measureReal_le_one
 
 /-- Positively quadrant dependent real random variables under a zero or probability measure are
 independent if both variables and their product are integrable and their covariance is zero. -/
