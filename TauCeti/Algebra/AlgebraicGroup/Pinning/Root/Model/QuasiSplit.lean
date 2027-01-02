@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Pinning.QuasiSplit
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.CategoryTheory.Endomorphism
 
 /-!
@@ -165,10 +166,11 @@ of a pinning over `k`. An automorphism of the based root datum is induced by a u
 automorphism over `L`, and this is the base change of a unique automorphism over `k`, the value of
 this homomorphism. -/
 noncomputable def descendedPinnedAut : b'.basedAut →* Aut H' :=
-  (MonoidHom.ofInjective ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut_injective H')).symm
-    |>.toMonoidHom.comp
-    ((Subgroup.inclusion (Pinning.pinnedAut_le_range_mapAut hQ)).comp
-      N.pinnedAutEquiv.symm.toMonoidHom)
+  (Q.pinnedAut.subtype.comp N.pinnedAutEquiv.symm.toMonoidHom).codLift
+    ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H')
+    ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut_injective H') fun a ↦
+      MonoidHom.mem_range.mp <|
+        Pinning.pinnedAut_le_range_mapAut hQ (N.pinnedAutEquiv.symm a).property
 
 /-- The base change to `L` of the automorphism attached to `a` is the pinned automorphism which
 induces `a`. -/
@@ -176,8 +178,7 @@ induces `a`. -/
 theorem mapAut_descendedPinnedAut (a : b'.basedAut) :
     (CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H' (N.descendedPinnedAut hQ a) =
       (N.pinnedAutEquiv.symm a : Aut (CommHopfAlgCat.baseChange (K := L) H')) :=
-  MonoidHom.apply_ofInjective_symm
-    ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut_injective H') _
+  MonoidHom.comp_codLift_apply ..
 
 /-- An automorphism of the based root datum is determined by the attached automorphism over `k`. -/
 theorem descendedPinnedAut_injective : Function.Injective (N.descendedPinnedAut hQ) := by
@@ -189,9 +190,8 @@ theorem descendedPinnedAut_injective : Function.Injective (N.descendedPinnedAut 
 /-- The automorphism attached to `a` is characterized by its base change to `L`. -/
 theorem descendedPinnedAut_eq_iff {a : b'.basedAut} {f : Aut H'} :
     N.descendedPinnedAut hQ a = f ↔ (CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H' f =
-      (N.pinnedAutEquiv.symm a : Aut (CommHopfAlgCat.baseChange (K := L) H')) := by
-  rw [← mapAut_descendedPinnedAut N hQ, eq_comm,
-    ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut_injective H').eq_iff]
+      (N.pinnedAutEquiv.symm a : Aut (CommHopfAlgCat.baseChange (K := L) H')) :=
+  MonoidHom.codLift_apply_eq_iff ..
 
 /-- The automorphisms over `k` attached to the automorphisms of the based root datum are those whose
 base change to `L` preserves the pinning. -/

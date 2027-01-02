@@ -167,9 +167,9 @@ theorem formCocycle_eq_mapAut_iff {e : baseChange (K := L) H₁ ≅ baseChange (
     {σ : Gal(L/k)} {a : Aut H} :
     e.formCocycle σ = (baseChangeFunctor (K := L)).mapAut H a ↔
       ∀ h : H, e.inv.hom (1 ⊗ₜ a.asIso.hom.hom h) = σ • e.inv.hom (1 ⊗ₜ h) := by
-  rw [← BialgHom.scalarConj_eq_comp_map_iff, Aut.ext_iff, Iso.ext_iff, formCocycle_asIso_hom, Functor.mapAut_apply_asIso,
-    Functor.mapIso_hom, baseChangeFunctor_map, ← Iso.eq_comp_inv, CommHopfAlgCat.hom_ext_iff,
-    hom_ofHom, CommHopfAlgCat.hom_comp, hom_baseChangeMap]
+  rw [← BialgHom.scalarConj_eq_comp_map_iff, Aut.ext_iff, Iso.ext_iff, formCocycle_asIso_hom,
+    Functor.mapAut_apply_asIso, Functor.mapIso_hom, baseChangeFunctor_map, ← Iso.eq_comp_inv,
+    CommHopfAlgCat.hom_ext_iff, hom_ofHom, CommHopfAlgCat.hom_comp, hom_baseChangeMap]
 
 /-- The identity gives the trivial cocycle. -/
 @[simp]
