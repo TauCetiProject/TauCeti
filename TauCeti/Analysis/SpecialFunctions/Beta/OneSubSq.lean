@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -54,6 +55,21 @@ open MeasureTheory Set Filter
 open scoped Nat Real Interval
 
 namespace Complex
+
+/-- The kernel `(t² - ρ²)^(c - 1)` is integrable on `(0, t)` for `Re c > 0`. -/
+theorem integrableOn_sq_sub_sq_cpow {c : ℂ} (hc : 0 < c.re) (t : ℝ) :
+    IntegrableOn (fun ρ : ℝ ↦ ((t ^ 2 - ρ ^ 2 : ℝ) : ℂ) ^ (c - 1)) (Ioo 0 t) := by
+  -- its norm `(ρ + t)^(Re c - 1) (t - ρ)^(Re c - 1)` is a beta kernel on `(-t, t)`
+  rcases le_or_gt t 0 with ht | ht
+  · rw [Ioo_eq_empty (not_lt.2 ht)]
+    exact integrableOn_empty
+  refine ((TauCeti.integrableOn_Ioo_sub_rpow_mul_sub_rpow hc hc (-t) t).mono_set
+    (Ioo_subset_Ioo_left (by linarith))).mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
+  have h1 : 0 < ρ - -t := by linarith [hρ.1]
+  have h2 : 0 < t - ρ := sub_pos.2 hρ.2
+  rw [show t ^ 2 - ρ ^ 2 = (ρ - -t) * (t - ρ) by ring, norm_cpow_eq_rpow_re_of_pos (mul_pos h1 h2),
+    sub_re, one_re, Real.mul_rpow h1.le h2.le]
 
 /-- For `Re s > −1` the weight `(1 − t²)^s` is integrable on `[0, 1]`. -/
 theorem intervalIntegrable_one_sub_sq_cpow {s : ℂ} (hs : -1 < s.re) :

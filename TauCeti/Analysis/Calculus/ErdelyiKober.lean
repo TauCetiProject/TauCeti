@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.WeylFractionalIntegral.Quadratic
-import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -104,33 +104,126 @@ theorem erdelyiKoberIntegralRight_def (α η : ℂ) (f : ℝ → E) (t : ℝ) :
       ∫ r in Ioi t, (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (-2 * α - 2 * η + 1)) • f r :=
   (rfl)
 
-/-- The map `r ↦ t² - r²` has derivative `-2r`. -/
-private lemma hasDerivAt_sq_sub_sq (t r : ℝ) :
-    HasDerivAt (fun r : ℝ ↦ t ^ 2 - r ^ 2) (-(2 * r)) r := by
-  simpa using (hasDerivAt_pow 2 r).const_sub (t ^ 2)
+/-- Almost everywhere agreement on the integration interval suffices for equality. -/
+theorem erdelyiKoberIntegral_congr_ae {f g : ℝ → E} {t : ℝ}
+    (h : f =ᵐ[volume.restrict (Ioo 0 t)] g) (α η : ℂ) :
+    erdelyiKoberIntegral α η f t = erdelyiKoberIntegral α η g t := by
+  rw [erdelyiKoberIntegral_def, erdelyiKoberIntegral_def]
+  congr 1
+  exact integral_congr_ae (h.mono fun _ he ↦ by simp only [he])
 
-/-- The map `r ↦ t² - r²` is strictly decreasing on `[0, t]`. -/
-private lemma strictAntiOn_sq_sub_sq (t : ℝ) :
-    StrictAntiOn (fun r : ℝ ↦ t ^ 2 - r ^ 2) (Icc 0 t) :=
-  fun _ ha _ _ hab ↦ sub_lt_sub_left (pow_lt_pow_left₀ hab ha.1 two_ne_zero) _
+/-- The integral depends only on the profile on its integration interval. -/
+theorem erdelyiKoberIntegral_congr {f g : ℝ → E} {t : ℝ} (h : EqOn f g (Ioo 0 t)) (α η : ℂ) :
+    erdelyiKoberIntegral α η f t = erdelyiKoberIntegral α η g t :=
+  erdelyiKoberIntegral_congr_ae (ae_restrict_of_forall_mem measurableSet_Ioo h) α η
 
-/-- The map `r ↦ t² - r²` sends `(0, t)` onto `(0, t²)` for `t ≥ 0`. -/
-private lemma image_sq_sub_sq_Ioo {t : ℝ} (ht : 0 ≤ t) :
-    (fun r : ℝ ↦ t ^ 2 - r ^ 2) '' Ioo 0 t = Ioo 0 (t ^ 2) := by
-  rw [(by fun_prop : Continuous fun r : ℝ ↦ t ^ 2 - r ^ 2).continuousOn.image_Ioo_of_strictAntiOn ht
-    (strictAntiOn_sq_sub_sq t)]
-  simp
+/-- At order zero the Gamma denominator vanishes. -/
+@[simp]
+theorem erdelyiKoberIntegral_zero_left (η : ℂ) (f : ℝ → E) (t : ℝ) :
+    erdelyiKoberIntegral 0 η f t = 0 := by
+  simp [erdelyiKoberIntegral_def]
+
+@[simp]
+theorem erdelyiKoberIntegral_zero (α η : ℂ) (t : ℝ) :
+    erdelyiKoberIntegral α η (0 : ℝ → E) t = 0 := by
+  simp [erdelyiKoberIntegral_def]
+
+@[simp]
+theorem erdelyiKoberIntegral_const_smul (α η c : ℂ) (f : ℝ → E) (t : ℝ) :
+    erdelyiKoberIntegral α η (c • f) t = c • erdelyiKoberIntegral α η f t := by
+  simp only [erdelyiKoberIntegral_def, Pi.smul_apply, smul_comm _ c, integral_smul]
+
+@[simp]
+theorem erdelyiKoberIntegral_neg (α η : ℂ) (f : ℝ → E) (t : ℝ) :
+    erdelyiKoberIntegral α η (-f) t = -erdelyiKoberIntegral α η f t := by
+  simp [erdelyiKoberIntegral_def, integral_neg]
+
+theorem erdelyiKoberIntegral_add {f g : ℝ → E} {α η : ℂ} {t : ℝ}
+    (hf : IntegrableOn
+      (fun r ↦ (((t ^ 2 - r ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (2 * η + 1)) • f r) (Ioo 0 t))
+    (hg : IntegrableOn
+      (fun r ↦ (((t ^ 2 - r ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (2 * η + 1)) • g r) (Ioo 0 t)) :
+    erdelyiKoberIntegral α η (f + g) t =
+      erdelyiKoberIntegral α η f t + erdelyiKoberIntegral α η g t := by
+  simp only [erdelyiKoberIntegral_def, Pi.add_apply, smul_add, integral_add hf hg]
+
+theorem erdelyiKoberIntegral_sub {f g : ℝ → E} {α η : ℂ} {t : ℝ}
+    (hf : IntegrableOn
+      (fun r ↦ (((t ^ 2 - r ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (2 * η + 1)) • f r) (Ioo 0 t))
+    (hg : IntegrableOn
+      (fun r ↦ (((t ^ 2 - r ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (2 * η + 1)) • g r) (Ioo 0 t)) :
+    erdelyiKoberIntegral α η (f - g) t =
+      erdelyiKoberIntegral α η f t - erdelyiKoberIntegral α η g t := by
+  simp only [erdelyiKoberIntegral_def, Pi.sub_apply, smul_sub, integral_sub hf hg]
+
+/-- Almost everywhere agreement on the integration interval suffices for equality. -/
+theorem erdelyiKoberIntegralRight_congr_ae {f g : ℝ → E} {t : ℝ}
+    (h : f =ᵐ[volume.restrict (Ioi t)] g) (α η : ℂ) :
+    erdelyiKoberIntegralRight α η f t = erdelyiKoberIntegralRight α η g t := by
+  rw [erdelyiKoberIntegralRight_def, erdelyiKoberIntegralRight_def]
+  congr 1
+  exact integral_congr_ae (h.mono fun _ he ↦ by simp only [he])
+
+/-- The integral depends only on the profile on its integration interval. -/
+theorem erdelyiKoberIntegralRight_congr {f g : ℝ → E} {t : ℝ} (h : EqOn f g (Ioi t)) (α η : ℂ) :
+    erdelyiKoberIntegralRight α η f t = erdelyiKoberIntegralRight α η g t :=
+  erdelyiKoberIntegralRight_congr_ae (ae_restrict_of_forall_mem measurableSet_Ioi h) α η
+
+/-- At order zero the Gamma denominator vanishes. -/
+@[simp]
+theorem erdelyiKoberIntegralRight_zero_left (η : ℂ) (f : ℝ → E) (t : ℝ) :
+    erdelyiKoberIntegralRight 0 η f t = 0 := by
+  simp [erdelyiKoberIntegralRight_def]
+
+@[simp]
+theorem erdelyiKoberIntegralRight_zero (α η : ℂ) (t : ℝ) :
+    erdelyiKoberIntegralRight α η (0 : ℝ → E) t = 0 := by
+  simp [erdelyiKoberIntegralRight_def]
+
+@[simp]
+theorem erdelyiKoberIntegralRight_const_smul (α η c : ℂ) (f : ℝ → E) (t : ℝ) :
+    erdelyiKoberIntegralRight α η (c • f) t = c • erdelyiKoberIntegralRight α η f t := by
+  simp only [erdelyiKoberIntegralRight_def, Pi.smul_apply, smul_comm _ c, integral_smul]
+
+@[simp]
+theorem erdelyiKoberIntegralRight_neg (α η : ℂ) (f : ℝ → E) (t : ℝ) :
+    erdelyiKoberIntegralRight α η (-f) t = -erdelyiKoberIntegralRight α η f t := by
+  simp [erdelyiKoberIntegralRight_def, integral_neg]
+
+theorem erdelyiKoberIntegralRight_add {f g : ℝ → E} {α η : ℂ} {t : ℝ}
+    (hf : IntegrableOn
+      (fun r ↦ (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (-2 * α - 2 * η + 1)) • f r)
+      (Ioi t))
+    (hg : IntegrableOn
+      (fun r ↦ (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (-2 * α - 2 * η + 1)) • g r)
+      (Ioi t)) :
+    erdelyiKoberIntegralRight α η (f + g) t =
+      erdelyiKoberIntegralRight α η f t + erdelyiKoberIntegralRight α η g t := by
+  simp only [erdelyiKoberIntegralRight_def, Pi.add_apply, smul_add, integral_add hf hg]
+
+theorem erdelyiKoberIntegralRight_sub {f g : ℝ → E} {α η : ℂ} {t : ℝ}
+    (hf : IntegrableOn
+      (fun r ↦ (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (-2 * α - 2 * η + 1)) • f r)
+      (Ioi t))
+    (hg : IntegrableOn
+      (fun r ↦ (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (-2 * α - 2 * η + 1)) • g r)
+      (Ioi t)) :
+    erdelyiKoberIntegralRight α η (f - g) t =
+      erdelyiKoberIntegralRight α η f t - erdelyiKoberIntegralRight α η g t := by
+  simp only [erdelyiKoberIntegralRight_def, Pi.sub_apply, smul_sub, integral_sub hf hg]
 
 /-- The Weyl integrand of a function supported on `(-∞, 0)`, at the point `-T`, is supported on
 `(-∞, T)`. -/
 private lemma cpow_smul_indicator_Iio (α : ℂ) (g : ℝ → E) (T : ℝ) :
     (fun s : ℝ ↦ (s : ℂ) ^ (α - 1) • (Iio 0).indicator g (-T + s)) =
       (Iio T).indicator fun s : ℝ ↦ (s : ℂ) ^ (α - 1) • g (-T + s) := by
+  have h : (fun s : ℝ ↦ -T + s) ⁻¹' Iio 0 = Iio T := by
+    ext s
+    simp
+  rw [indicator_smul]
   funext s
-  have hs : -T + s ∈ Iio 0 ↔ s ∈ Iio T := by simp only [mem_Iio, neg_add_lt_iff_lt_add, add_zero]
-  by_cases h : s ∈ Iio T
-  · rw [indicator_of_mem h, indicator_of_mem (hs.2 h)]
-  · rw [indicator_of_notMem h, indicator_of_notMem (mt hs.1 h), smul_zero]
+  rw [← indicator_comp_right (fun s : ℝ ↦ -T + s), h]
+  rfl
 
 /-- The substitution `s = t² - r²` turns the integrand of the Weyl form into twice the integrand
 of the left Erdélyi–Kober integral. -/
@@ -139,8 +232,9 @@ private lemma abs_deriv_smul_weylIntegrand (α η : ℂ) (f : ℝ → E) (t : �
       ((-(-t ^ 2 + (t ^ 2 - r ^ 2)) : ℝ) : ℂ) ^ η • f √(-(-t ^ 2 + (t ^ 2 - r ^ 2)))) =
         (2 : ℂ) • (((t ^ 2 - r ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (2 * η + 1)) • f r := by
   have hy : -(-t ^ 2 + (t ^ 2 - r ^ 2)) = r ^ 2 := by ring
-  rw [hy, Real.sqrt_sq hr.le, abs_neg, abs_of_pos (by positivity), ← Complex.coe_smul, smul_smul,
-    smul_smul, smul_smul, ← ofReal_mul_ofReal_sq_cpow hr η, ofReal_mul, ofReal_ofNat]
+  rw [hy, Real.sqrt_sq hr.le, abs_neg, abs_of_pos (by positivity)]
+  rw [← Complex.coe_smul, ← ofReal_mul_ofReal_sq_cpow hr η]
+  simp only [smul_smul, ofReal_mul, ofReal_ofNat]
   congr 1
   ring
 
@@ -151,13 +245,17 @@ theorem erdelyiKoberIntegral_eq_weylIntegral (α η : ℂ) (f : ℝ → E) {t : 
     erdelyiKoberIntegral α η f t = (t : ℂ) ^ (-2 * α - 2 * η) •
       weylIntegral α ((Iio 0).indicator fun y ↦ ((-y : ℝ) : ℂ) ^ η • f √(-y)) (-t ^ 2) := by
   rw [erdelyiKoberIntegral_def, weylIntegral_def, cpow_smul_indicator_Iio,
-    setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio, ← image_sq_sub_sq_Ioo ht,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-      (fun r _ ↦ (hasDerivAt_sq_sub_sq t r).hasDerivWithinAt)
-      ((strictAntiOn_sq_sub_sq t).injOn.mono Ioo_subset_Icc_self),
-    setIntegral_congr_fun measurableSet_Ioo
-      fun r hr ↦ abs_deriv_smul_weylIntegrand α η f t hr.1,
-    integral_smul, smul_smul, smul_smul]
+    setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio]
+  rw [← show (fun r : ℝ ↦ t ^ 2 - r ^ 2) '' Ioo 0 t = Ioo 0 (t ^ 2) by
+      rw [Real.image_sub_sq_Ioo ht, sub_self]]
+  rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
+      (f' := fun r ↦ -(2 * r)) (fun r _ ↦ by
+        simpa using ((hasDerivAt_pow 2 r).const_sub (t ^ 2)).hasDerivWithinAt (s := Ioo 0 t))
+      ((Real.strictAntiOn_sub_sq (t ^ 2)).injOn.mono fun _ hr ↦ hr.1.le)]
+  rw [setIntegral_congr_fun measurableSet_Ioo
+      fun r hr ↦ abs_deriv_smul_weylIntegrand α η f t hr.1]
+  rw [integral_smul]
+  simp only [smul_smul]
   congr 1
   ring
 
@@ -169,11 +267,14 @@ theorem integrableOn_erdelyiKoberIntegrand_iff {α η : ℂ} {f : ℝ → E} {t 
       IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ (α - 1) •
         (Iio 0).indicator (fun y ↦ ((-y : ℝ) : ℂ) ^ η • f √(-y)) (-t ^ 2 + s)) (Ioi 0) := by
   rw [cpow_smul_indicator_Iio, integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet,
-    Iio_inter_Ioi, ← image_sq_sub_sq_Ioo ht,
-    integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo
-      (fun r _ ↦ (hasDerivAt_sq_sub_sq t r).hasDerivWithinAt)
-      ((strictAntiOn_sq_sub_sq t).injOn.mono Ioo_subset_Icc_self),
-    integrableOn_congr_fun (g := fun r ↦ (2 : ℂ) • _)
+    Iio_inter_Ioi]
+  rw [← show (fun r : ℝ ↦ t ^ 2 - r ^ 2) '' Ioo 0 t = Ioo 0 (t ^ 2) by
+      rw [Real.image_sub_sq_Ioo ht, sub_self]]
+  rw [integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo
+      (f' := fun r ↦ -(2 * r)) (fun r _ ↦ by
+        simpa using ((hasDerivAt_pow 2 r).const_sub (t ^ 2)).hasDerivWithinAt (s := Ioo 0 t))
+      ((Real.strictAntiOn_sub_sq (t ^ 2)).injOn.mono fun _ hr ↦ hr.1.le)]
+  rw [integrableOn_congr_fun (g := fun r ↦ (2 : ℂ) • _)
       (fun r (hr : r ∈ Ioo 0 t) ↦ abs_deriv_smul_weylIntegrand α η f t hr.1) measurableSet_Ioo]
   exact (integrable_fun_smul_iff two_ne_zero _).symm
 
@@ -198,17 +299,38 @@ theorem erdelyiKoberIntegral_cpow {α η lam : ℂ} (hα : 0 < α.re) (hηl : -1
     refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
     have hy : -(-t ^ 2 + s) = t ^ 2 - s := by ring
     have hpos : 0 < t ^ 2 - s := sub_pos.2 hs.2
-    rw [hy, ← sqrt_ofReal_of_nonneg hpos.le, sqrt_cpow, smul_eq_mul, smul_eq_mul,
-      ← cpow_add _ _ (ofReal_ne_zero.2 hpos.ne'), ofReal_sub, hγ, add_sub_cancel_right]
+    rw [hy, ← sqrt_ofReal_of_nonneg hpos.le, sqrt_cpow]
+    simp only [smul_eq_mul, hγ, add_sub_cancel_right]
+    rw [← cpow_add _ _ (ofReal_ne_zero.2 hpos.ne'), ofReal_sub]
   have hpow : (t : ℂ) ^ lam = (t : ℂ) ^ (-2 * α - 2 * η) * (t : ℂ) ^ (2 * (α + γ - 1)) := by
     rw [← cpow_add _ _ ht0, hγ]
     congr 1
     ring
   rw [erdelyiKoberIntegral_eq_weylIntegral α η _ ht.le, weylIntegral_def, cpow_smul_indicator_Iio,
-    setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio, hint, ofReal_pow,
-    ofReal_pow_cpow ht.le 2, Nat.cast_ofNat, betaIntegral_eq_Gamma_mul_div α γ hα hγre, hpow,
-    add_comm γ α, smul_eq_mul, smul_eq_mul]
+    setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio, hint]
+  rw [ofReal_pow, ofReal_pow_cpow ht.le 2, betaIntegral_eq_Gamma_mul_div α γ hα hγre]
+  rw [hpow, add_comm γ α]
+  simp only [Nat.cast_ofNat, smul_eq_mul]
   field_simp [Gamma_ne_zero_of_re_pos hα]
+
+/-- Away from zero the extra factor of `r` can be absorbed into the complex power. -/
+private lemma erdelyiKoberIntegrandRight_ae_eq (α η : ℂ) (f : ℝ → E) (t : ℝ) :
+    (fun r ↦ (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (-2 * α - 2 * η + 1)) • f r)
+      =ᵐ[volume.restrict (Ioi t)] fun r ↦
+        (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ)) • (r : ℂ) ^ (-2 * α - 2 * η) • f r := by
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume 0)] with r hr
+  rw [smul_smul, cpow_add _ _ (ofReal_ne_zero.2 hr), cpow_one]
+  congr 1
+  ring
+
+/-- Absolute convergence of the right integral is equivalent to that of its quadratic Weyl form. -/
+theorem integrableOn_erdelyiKoberIntegrandRight_iff {α η : ℂ} {f : ℝ → E} {t : ℝ} :
+    IntegrableOn
+      (fun r ↦ (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ) ^ (-2 * α - 2 * η + 1)) • f r)
+      (Ioi t) ↔
+    IntegrableOn (fun r ↦ (((r ^ 2 - t ^ 2 : ℝ) : ℂ) ^ (α - 1) * (r : ℂ)) •
+      (r : ℂ) ^ (-2 * α - 2 * η) • f r) (Ioi t) :=
+  integrable_congr (erdelyiKoberIntegrandRight_ae_eq α η f t)
 
 /-- The right Erdélyi–Kober integral through the quadratic Weyl integral:
 `K^α_η f(t) = t^(2η) I^α_{-,2} (r ↦ r^(-2α-2η) f(r))(t)`. -/
@@ -218,11 +340,7 @@ theorem erdelyiKoberIntegralRight_eq_weylIntegralSq (α η : ℂ) (f : ℝ → E
   rw [erdelyiKoberIntegralRight_def, weylIntegralSq_def, smul_smul]
   congr 1
   · ring
-  refine setIntegral_congr_ae measurableSet_Ioi ?_
-  filter_upwards [Measure.ae_ne volume 0] with r hr _
-  rw [smul_smul, cpow_add _ _ (ofReal_ne_zero.2 hr), cpow_one]
-  congr 1
-  ring
+  exact integral_congr_ae (erdelyiKoberIntegrandRight_ae_eq α η f t)
 
 /-- The **power pair** of the right Erdélyi–Kober integral: for `Re α > 0`, `Re (η - λ/2) > 0`
 and `t > 0`, `K^α_η r^λ (t) = Γ(η - λ/2) / Γ(α + η - λ/2) t^λ`. -/
@@ -251,10 +369,10 @@ theorem erdelyiKoberIntegralRight_cpow {α η lam : ℂ} (hα : 0 < α.re)
     congr 1
     ring
   rw [erdelyiKoberIntegralRight_eq_weylIntegralSq,
-    weylIntegralSq_eq_weylIntegral_comp_sqrt α _ ht.le, weylIntegral_congr hprofile,
-    weylIntegral_cpow_neg hα hαμ hT.le, ofReal_pow, ofReal_pow_cpow ht.le 2, Nat.cast_ofNat,
-    smul_eq_mul, hpow,
-    show α + η - lam / 2 - α = η - lam / 2 by ring]
+    weylIntegralSq_eq_weylIntegral_comp_sqrt α _ ht.le]
+  rw [weylIntegral_congr hprofile, weylIntegral_cpow_neg hα hαμ hT.le]
+  rw [ofReal_pow, ofReal_pow_cpow ht.le 2, hpow]
+  simp only [Nat.cast_ofNat, smul_eq_mul, show α + η - lam / 2 - α = η - lam / 2 by ring]
   ring
 
 /-- **The composition law** of the left Erdélyi–Kober integrals: for `Re α, Re β > 0`,
@@ -278,10 +396,10 @@ theorem erdelyiKoberIntegral_erdelyiKoberIntegral_of_integrableOn {α β η : �
     intro y _
     by_cases hy : y < 0
     · have hy0 : 0 < -y := neg_pos.2 hy
-      rw [indicator_of_mem hy, erdelyiKoberIntegral_eq_weylIntegral α η f (Real.sqrt_nonneg _),
-        Real.sq_sqrt hy0.le, neg_neg, smul_smul, ← sqrt_ofReal_of_nonneg hy0.le, sqrt_cpow,
-        ← cpow_add _ _ (ofReal_ne_zero.2 hy0.ne'), show η + α + (-2 * α - 2 * η) / 2 = 0 by ring,
-        cpow_zero, one_smul]
+      rw [indicator_of_mem hy, erdelyiKoberIntegral_eq_weylIntegral α η f (Real.sqrt_nonneg _)]
+      simp only [Real.sq_sqrt hy0.le, neg_neg, smul_smul]
+      rw [← sqrt_ofReal_of_nonneg hy0.le, sqrt_cpow, ← cpow_add _ _ (ofReal_ne_zero.2 hy0.ne')]
+      simp only [show η + α + (-2 * α - 2 * η) / 2 = 0 by ring, cpow_zero, one_smul, hg]
     · rw [indicator_of_notMem hy, weylIntegral_def, setIntegral_eq_zero_of_forall_eq_zero,
         smul_zero]
       intro s hs
@@ -291,21 +409,6 @@ theorem erdelyiKoberIntegral_erdelyiKoberIntegral_of_integrableOn {α β η : �
     weylIntegral_weylIntegral hβ hα ((integrableOn_erdelyiKoberIntegrand_iff ht.le).1 hf),
     erdelyiKoberIntegral_eq_weylIntegral (α + β) η f ht.le,
     add_comm β α, show -2 * β - 2 * (η + α) = -2 * (α + β) - 2 * η by ring]
-
-/-- The kernel `(t² - ρ²)^(c - 1)` is integrable on `(0, t)` for `Re c > 0`. -/
-private lemma integrableOn_sq_sub_sq_cpow {c : ℂ} (hc : 0 < c.re) (t : ℝ) :
-    IntegrableOn (fun ρ : ℝ ↦ ((t ^ 2 - ρ ^ 2 : ℝ) : ℂ) ^ (c - 1)) (Ioo 0 t) := by
-  -- its norm `(ρ + t)^(Re c - 1) (t - ρ)^(Re c - 1)` is a beta kernel on `(-t, t)`
-  rcases le_or_gt t 0 with ht | ht
-  · rw [Ioo_eq_empty (not_lt.2 ht)]
-    exact integrableOn_empty
-  refine ((integrableOn_Ioo_sub_rpow_mul_sub_rpow hc hc (-t) t).mono_set
-    (Ioo_subset_Ioo_left (by linarith))).mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with ρ hρ
-  have h1 : 0 < ρ - -t := by linarith [hρ.1]
-  have h2 : 0 < t - ρ := sub_pos.2 hρ.2
-  rw [show t ^ 2 - ρ ^ 2 = (ρ - -t) * (t - ρ) by ring, norm_cpow_eq_rpow_re_of_pos (mul_pos h1 h2),
-    sub_re, one_re, Real.mul_rpow h1.le h2.le]
 
 /-- If the integral defining `I^a_η f(r)` converges absolutely for some `r > 0` and `f` is
 continuous on `(0, t]`, then so does the integral defining `I^c_η f(t)` for every `c` with
