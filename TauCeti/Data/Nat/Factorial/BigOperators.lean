@@ -18,6 +18,7 @@ import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -41,6 +42,8 @@ Product formulas for factorials:
 * `Nat.cast_descFactorial_div_pow`: `q (q - 1) ⋯ (q - n + 1) / qⁿ = ∏_{i < n} (1 - i / q)` in a
   field in which `q ≠ 0`.
 * `Nat.prod_Ico_natCast_sub`: `∏_{a < k ≤ n} (k - a) = (n - a)!` in a commutative ring.
+* `Nat.prod_erase_natCast_sub`: the signed product of differences from an integer node.
+* `Nat.prod_erase_add_one_div_sub`: the corresponding signed binomial weight.
 * `Nat.prod_erase_abs_natCast_sub`: `∏_{k ≤ n, k ≠ j} |j - k| = j! (n - j)!` for `j ≤ n` in an
   ordered commutative ring.
 * `Nat.prod_erase_abs_sub_natCast_le_factorial`: `∏_{k ≤ n, k ≠ j} |t - k| ≤ n!` for `t ∈ [0, n]`
@@ -156,10 +159,10 @@ theorem prod_Ico_natCast_sub [CommRing R] (a n : ℕ) :
   push_cast
   ring
 
-/-- `∏_{k ≤ n, k ≠ j} |j - k| = j! (n - j)!` for `j ≤ n`, in an ordered commutative ring. -/
-theorem prod_erase_abs_natCast_sub [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    {n j : ℕ} (hj : j ≤ n) :
-    ∏ k ∈ (range (n + 1)).erase j, |(j : R) - k| = j ! * (n - j)! := by
+/-- The product of the signed differences `k - j` over the integer nodes from `0` to `n`
+other than `j`. Exactly `j` factors contribute a minus sign. -/
+theorem prod_erase_natCast_sub [CommRing R] {n j : ℕ} (hj : j ≤ n) :
+    ∏ k ∈ (range (n + 1)).erase j, ((k : R) - j) = (-1 : R) ^ j * j ! * (n - j)! := by
   have hsplit : (range (n + 1)).erase j = range j ∪ Ico (j + 1) (n + 1) := by
     ext k
     simp only [mem_erase, mem_range, mem_union, mem_Ico]
@@ -167,18 +170,36 @@ theorem prod_erase_abs_natCast_sub [CommRing R] [LinearOrder R] [IsStrictOrdered
   have hdisj : Disjoint (range j) (Ico (j + 1) (n + 1)) := by
     simp only [disjoint_left, mem_range, mem_Ico]
     omega
-  rw [hsplit, prod_union hdisj, ← prod_range_self_natCast_sub (R := R) j,
-    ← prod_Ico_natCast_sub (R := R) j n]
-  congr 1
-  · refine prod_congr rfl fun k hk => abs_of_pos ?_
-    have : k < j := mem_range.mp hk
-    rw [sub_pos]
-    exact_mod_cast this
-  · refine prod_congr rfl fun k hk => ?_
-    have : j + 1 ≤ k := (mem_Ico.mp hk).1
-    rw [abs_sub_comm, abs_of_pos]
-    rw [sub_pos]
-    exact_mod_cast this
+  rw [hsplit, prod_union hdisj, prod_Ico_natCast_sub, ← prod_range_self_natCast_sub (R := R) j]
+  have hsign (k : ℕ) : (k : R) - j = -((j : R) - k) := (neg_sub _ _).symm
+  simp_rw [hsign]
+  rw [prod_neg, card_range]
+
+/-- The product of the ratios `(k + 1) / (k - j)` on the other nodes is a signed binomial
+coefficient. -/
+theorem prod_erase_add_one_div_sub [Field R] [CharZero R] {n j : ℕ} (hj : j < n) :
+    ∏ k ∈ (range n).erase j, ((k : R) + 1) / (k - (j : R)) =
+      (-1 : R) ^ j * n.choose (j + 1) := by
+  have hnum : ∏ k ∈ (range n).erase j, ((k : R) + 1) = (n ! : R) / (j + 1 : R) := by
+    rw [eq_div_iff (by exact_mod_cast Nat.succ_ne_zero j : (j : R) + 1 ≠ 0),
+      prod_erase_mul _ (fun k : ℕ ↦ (k : R) + 1) (mem_range.mpr hj),
+      ← prod_range_add_one_eq_factorial, Nat.cast_prod]
+    simp
+  obtain _ | m := n
+  · omega
+  rw [prod_div_distrib, hnum, prod_erase_natCast_sub (Nat.le_of_lt_succ hj), cast_choose R hj,
+    Nat.add_sub_add_right, factorial_succ j, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  rw [div_eq_mul_inv _ ((-1 : R) ^ j * _ * _), mul_inv, mul_inv, ← inv_pow, inv_neg, inv_one]
+  simp only [div_eq_mul_inv, mul_inv]
+  ring
+
+/-- `∏_{k ≤ n, k ≠ j} |j - k| = j! (n - j)!` for `j ≤ n`, in an ordered commutative ring. -/
+theorem prod_erase_abs_natCast_sub [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {n j : ℕ} (hj : j ≤ n) :
+    ∏ k ∈ (range (n + 1)).erase j, |(j : R) - k| = j ! * (n - j)! := by
+  simp_rw [abs_sub_comm (j : R)]
+  rw [← abs_prod, prod_erase_natCast_sub hj, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
+    one_mul, abs_of_nonneg (Nat.cast_nonneg _), abs_of_nonneg (Nat.cast_nonneg _)]
 
 /-- For `m < n`, `t ∈ [m, m + 1]` and any `j`, `∏_{k ≤ n, k ≠ j} |t - k| ≤ (m + 1)! (n - m)!`. -/
 private theorem prod_erase_abs_sub_natCast_le_of_mem_Icc [CommRing R] [LinearOrder R]

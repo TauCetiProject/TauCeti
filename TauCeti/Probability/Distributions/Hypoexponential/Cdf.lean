@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Hypoexponential.PDF
 public import TauCeti.Probability.Cdf
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
+import TauCeti.Data.Nat.Factorial.BigOperators
 import TauCeti.Probability.Distributions.Gamma.Cdf
 import TauCeti.Probability.Distributions.Gamma.PDF
 
@@ -40,6 +41,9 @@ for `x ≥ 0`
 * `TauCeti.Probability.cdf_hypoexponentialMeasure_eq`: the closed-form cdf.
 * `TauCeti.Probability.cdf_hypoexponentialMeasure_of_injective`: the closed form for pairwise
   distinct rates, `1 - ∑ i, exp (-(r i * x)) * ∏ j ≠ i, r j / (r j - r i)`.
+
+* `TauCeti.Probability.cdf_hypoexponentialMeasure_succ_mul`: for rates `r, 2r, …, nr`,
+  the cdf at `x ≥ 0` simplifies to `(1 - exp (-(r * x))) ^ n`.
 
 ## References
 
@@ -170,5 +174,40 @@ theorem cdf_hypoexponentialMeasure_of_injective [DecidableEq ι]
   simp [mul_comm]
 
 end ClosedForm
+
+open Finset in
+/-- For rates `r, 2r, …, nr`, the sum has the same cdf on the nonnegative half-line as the
+maximum of `n` independent exponential variables of rate `r`. For `n = 0` the sum is zero. -/
+theorem cdf_hypoexponentialMeasure_succ_mul (n : ℕ) {r : ℝ} (hr : 0 < r) (hx : 0 ≤ x) :
+    cdf (hypoexponentialMeasure (fun i : Fin n ↦ ((i.val : ℝ) + 1) * r)) x =
+      (1 - exp (-(r * x))) ^ n := by
+  by_cases hn : n = 0
+  · subst n
+    rw [hypoexponentialMeasure_of_isEmpty, cdf_eq_real, measureReal_def,
+      Measure.dirac_apply_of_mem (Set.mem_Iic.mpr hx)]
+    simp
+  have : NeZero n := ⟨hn⟩
+  rw [cdf_hypoexponentialMeasure_of_injective (fun _ ↦ by positivity) (fun i j hij ↦
+    Fin.ext (Nat.cast_injective (R := ℝ) (add_right_cancel (mul_right_cancel₀ hr.ne' hij)))) hx]
+  have he (i : Fin n) :
+      ∏ j ∈ univ.erase i, ((j.val : ℝ) + 1) * r /
+          (((j.val : ℝ) + 1) * r - ((i.val : ℝ) + 1) * r) =
+        (-1 : ℝ) ^ i.val * n.choose (i.val + 1) := by
+    have he : (univ.erase i).map Fin.valEmbedding = (range n).erase i.val := by
+      rw [map_erase, Fin.map_valEmbedding_univ, Nat.Iio_eq_range]
+      rfl
+    rw [← Nat.prod_erase_add_one_div_sub (R := ℝ) i.isLt, ← he, prod_map]
+    refine prod_congr rfl fun j _ ↦ ?_
+    rw [← sub_mul, add_sub_add_right_eq_sub, mul_div_mul_right _ _ hr.ne']
+    rfl
+  conv_rhs => rw [sub_eq_add_neg, add_comm, add_pow, sum_range_succ', add_comm]
+  rw [sub_eq_add_neg, ← sum_neg_distrib]
+  simp only [pow_zero, one_pow, mul_one, Nat.choose_zero_right, Nat.cast_one]
+  congr 1
+  rw [← Fin.sum_univ_eq_sum_range]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [he, neg_pow (exp _), ← exp_natCast_mul, Nat.cast_add, Nat.cast_one, pow_succ,
+    show ((i.val : ℝ) + 1) * -(r * x) = -(((i.val : ℝ) + 1) * r * x) by ring]
+  ring
 
 end TauCeti.Probability
