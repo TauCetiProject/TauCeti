@@ -425,6 +425,38 @@ theorem defect_pow (q : ℕ) (h : ℝ) :
       Finset.mul_sum]
     congr 1 <;> refine Finset.sum_congr rfl fun j _ ↦ ?_ <;> push_cast <;> ring
 
+variable {m} in
+/-- If the order conditions hold up to `p`, the defect of `s ↦ s^(p+1)`, for its derivative
+`s ↦ (p + 1) s^p` as the field, is the same at every `t`: it is the monomial
+`h^(p+1) (∑ j, α j j^(p+1) - (p + 1) ∑ j, β j j^p)`. -/
+theorem OrderConditions.defect_pow_succ {p : ℕ} (hord : m.OrderConditions p) (t h : ℝ) :
+    m.defect (fun s _ ↦ ((p + 1 : ℕ) : ℝ) * s ^ p) (fun s ↦ s ^ (p + 1)) t h =
+      h ^ (p + 1) * (∑ j : Fin (k + 1), m.α j * ((j : ℕ) : ℝ) ^ (p + 1) -
+        ((p + 1 : ℕ) : ℝ) * ∑ j : Fin (k + 1), m.β j * ((j : ℕ) : ℝ) ^ p) := by
+  refine Eq.trans ?_ (m.defect_pow (p + 1) h)
+  -- `(t + x h)^(p+1) - (x h)^(p+1)` is a polynomial in `x` of degree at most `p`
+  set P : ℝ[X] := (C t + X * C h) ^ (p + 1) - (X * C h) ^ (p + 1) with hP
+  have hdeg : P.natDegree ≤ p := by
+    rw [hP, ← (Commute.all (C t + X * C h) (X * C h)).geom_sum₂_mul, add_sub_cancel_right]
+    refine (natDegree_mul_C_le _ _).trans (natDegree_sum_le_of_forall_le _ _ fun i hi ↦ ?_)
+    have hlin : (C t + X * C h).natDegree ≤ 1 := by compute_degree
+    have hlin' : (X * C h).natDegree ≤ 1 := by compute_degree
+    refine (natDegree_mul_le_of_le (natDegree_pow_le_of_le i hlin)
+      (natDegree_pow_le_of_le _ hlin')).trans ?_
+    have := Finset.mem_range.1 hi
+    omega
+  have hval (x : ℝ) : P.eval x = (t + x * h) ^ (p + 1) - (x * h) ^ (p + 1) := by
+    simp only [hP, eval_sub, eval_pow, eval_add, eval_mul, eval_C, eval_X]
+  have hder (x : ℝ) : (derivative P).eval x =
+      h * (((p + 1 : ℕ) : ℝ) * (t + x * h) ^ p) - h * (((p + 1 : ℕ) : ℝ) * (x * h) ^ p) := by
+    simp [hP, derivative_pow]
+    ring
+  have hex := m.orderConditions_iff_forall_natDegree_le.1 hord P hdeg
+  simp only [hval, hder, mul_sub, mul_left_comm _ h, Finset.sum_sub_distrib,
+    ← Finset.mul_sum] at hex
+  simp only [defect_def, smul_eq_mul, zero_add, Nat.add_sub_cancel]
+  linear_combination hex
+
 /-- A method has order at least `p` when, for every smooth `y : ℝ → ℝ` and every interval
 `[a, b]`, there is `C` with `|∑ j, α j y (t + j h) - h ∑ j, β j y' (t + j h)| ≤ C h^(p+1)` whenever
 `a ≤ t`, `0 ≤ h` and `t + k h ≤ b`. The expression is the defect of `y` for the field `y'`, of
