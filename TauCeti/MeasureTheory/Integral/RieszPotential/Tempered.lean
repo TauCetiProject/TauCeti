@@ -112,8 +112,8 @@ theorem IsRieszTempered.of_isFiniteMeasure [BorelSpace E] (hαn : α ≤ finrank
 /-- **The tail condition about any centre.** A locally finite measure `μ` is `α`-tempered if and
 only if `∫_{‖y - a‖ > r} ‖y - a‖ ^ (α - n) dμ(y) < ∞`, for any point `a` and any radius `r > 0`.
 There is no restriction on the order `α`. -/
-theorem isRieszTempered_iff_setLIntegral_eNorm_sub_rpow_lt_top [ProperSpace E] [BorelSpace E]
-    [IsLocallyFiniteMeasure μ] (a : E) {r : ℝ} (hr : 0 < r) :
+theorem isRieszTempered_iff_setLIntegral_eNorm_sub_rpow_lt_top [ProperSpace E]
+    [OpensMeasurableSpace E] [IsLocallyFiniteMeasure μ] (a : E) {r : ℝ} (hr : 0 < r) :
     IsRieszTempered α μ ↔
       ∫⁻ y in {y : E | r < ‖y - a‖}, ‖y - a‖ₑ ^ (α - finrank ℝ E) ∂μ < ∞ := by
   simpa [isRieszTempered_iff, eDist_eq_eNorm_sub, dist_eq_norm] using

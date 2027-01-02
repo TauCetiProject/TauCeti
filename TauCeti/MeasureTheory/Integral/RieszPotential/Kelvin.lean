@@ -185,13 +185,12 @@ theorem rieszKelvin_apply_ball (α : ℝ) {x₀ : E} {ν : Measure E} (hν : ν 
   rw [rieszKelvin_apply α x₀ ν Metric.isOpen_ball.measurableSet]
   refine setLIntegral_congr (Filter.eventuallyEqSet_iff.2 (hy.mono fun x hx ↦ ?_))
   have hx' : 0 < dist x x₀ := dist_pos.2 hx
-  rw [Set.mem_preimage, Metric.mem_ball, EuclideanGeometry.dist_inversion_center, one_pow,
-    one_div, inv_lt_comm₀ hx' hR, Set.mem_ofPred_eq, dist_eq_norm]
+  simpa [EuclideanGeometry.dist_inversion_center, ← dist_eq_norm] using inv_lt_comm₀ hx' hR
 
 /-- **Local finiteness of the Kelvin transform** (Landkof, (4.5.2), p. 261). If `ν` is locally
 finite and does not charge the centre, then its Kelvin transform of order `α` is locally finite if
 and only if `ν` is `α`-tempered. -/
-theorem isLocallyFiniteMeasure_rieszKelvin_iff [ProperSpace E] {α : ℝ} {x₀ : E} {ν : Measure E}
+theorem isLocallyFiniteMeasure_rieszKelvin_iff [ProperSpace E] (α : ℝ) {x₀ : E} {ν : Measure E}
     [IsLocallyFiniteMeasure ν] (hν : ν {x₀} = 0) :
     IsLocallyFiniteMeasure (rieszKelvin α x₀ ν) ↔ IsRieszTempered α ν := by
   constructor <;> intro h
@@ -218,8 +217,8 @@ locally finite, `α`-tempered and does not charge the centre, then its Kelvin tr
 is `α`-tempered. -/
 theorem IsRieszTempered.rieszKelvin [IsLocallyFiniteMeasure ν] (h : IsRieszTempered α ν)
     (hν : ν {x₀} = 0) : IsRieszTempered α (Real.rieszKelvin α x₀ ν) := by
-  have := (Real.isLocallyFiniteMeasure_rieszKelvin_iff hν).2 h
-  rw [← Real.isLocallyFiniteMeasure_rieszKelvin_iff (Real.rieszKelvin_apply_singleton α x₀ ν hν),
+  have := (Real.isLocallyFiniteMeasure_rieszKelvin_iff α hν).2 h
+  rw [← Real.isLocallyFiniteMeasure_rieszKelvin_iff α (Real.rieszKelvin_apply_singleton α x₀ ν hν),
     Real.rieszKelvin_rieszKelvin α x₀ ν hν]
   infer_instance
 

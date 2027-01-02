@@ -76,10 +76,11 @@ private theorem setLIntegral_edist_rpow_lt_top_of_lt_top (a b : X) (hr : 0 < r) 
       ((measure_mono hball).trans_lt measure_closedBall_lt_top).ne
       ⟨(max (s ^ p) ((r + dist a b) ^ p)).toNNReal, fun y hy ↦ ?_⟩
     have hyb : s < dist y b := hy.1
-    rw [hofReal (hs.trans hyb)]
+    rw [hofReal (hs.trans hyb), ENNReal.ofNNReal_toNNReal]
     refine ENNReal.ofReal_le_ofReal ?_
     simpa using Real.rpow_le_max_mul_rpow (x := dist y b) (y := 1) hs zero_le_one
-      (by simpa using hyb.le) (by simpa using (hab y).trans (add_le_add_left (hball hy) _)) p
+      (by simpa using hyb.le)
+      (by simpa using (hab y).trans (add_le_add_left (mem_closedBall.1 (hball hy)) _)) p
 
 /-- **Change of centre in a tail integral.** For a measure finite on compact sets of a proper
 metric space, and for any real exponent `p`, the integral of `dist y a ^ p` over `dist y a > r` is
