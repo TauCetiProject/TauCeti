@@ -34,8 +34,9 @@ degenerate cases.
   right side of the bound is `0`.
 
 The neighbourhood of a pair of people contains the other pairs that it meets, although two such
-pairs share birthdays independently. This is needed because the indicators of the three pairs among
-three people are pairwise independent but not independent: two of them determine the third.
+pairs share birthdays independently. This is needed because, for `d ≥ 2`, the indicators of the
+three pairs among three people are pairwise independent but not independent: when two of them are
+`1`, so is the third.
 
 ## Main statements
 
@@ -301,7 +302,7 @@ theorem pairwise_indepSet_eq_apply_add_one :
     measureReal_eq_apply_add_one, card_univ, Fintype.card_fin, pow_two]
 
 /-- For three people and at least two days, the events that the people `i` and `i + 1` share a
-birthday are not independent, since any two of them determine the third. -/
+birthday are not independent, since the third occurs whenever the other two do. -/
 theorem not_iIndepSet_eq_apply_add_one [Nontrivial β] :
     ¬ iIndepSet (fun i : Fin 3 ↦ {f : Fin 3 → β | f i = f (i + 1)}) (uniformOn Set.univ) := by
   intro h
