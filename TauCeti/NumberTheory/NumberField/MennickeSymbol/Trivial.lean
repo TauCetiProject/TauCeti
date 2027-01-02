@@ -37,7 +37,7 @@ The proof is the power reduction of Bass, Milnor and Serre. The group `C_I` is k
 that every symbol `[b/a]` is an `ℓ`-th power for every prime number `ℓ ∣ m`. Let `q ∈ I` divide `b`
 and `a - 1`. Suppose that `e ∈ 𝓞 K` is prime to `b` and is not an `ℓ`-th power in the ray class
 field of the modulus with finite part `(b e ^ ℓ)` and no real place. Then `[b/a]` is an `ℓ`-th power
-by `NumberField.exists_of_eq_pow_of_forall_pow_ne`.
+by `NumberField.exists_mennickeGroupOf_eq_pow_of_forall_pow_ne`.
 
 There are three choices of `e`, by the ramification of `e ^ (1/ℓ)`:
 
@@ -81,7 +81,7 @@ include M in
 prime number `ℓ`, and let `(a, b)` be a pair of level `I`. Let `q ∈ I` divide `b` and `a - 1`. If
 some `e ∈ 𝓞 K` prime to `b` is not an `ℓ`-th power in the ray class field of the modulus with finite
 part the contraction of `(b e ^ ℓ)` and no real place, then `[b/a]` is an `ℓ`-th power. -/
-private theorem exists_of_eq_pow {ℓ : ℕ} (hℓ : ℓ.Prime)
+private theorem exists_mennickeGroupOf_eq_pow {ℓ : ℕ} (hℓ : ℓ.Prime)
     [HasEnoughRootsOfUnity (𝓞 K) ℓ] (p : MennickePair I) {q : A} (hq : q ∈ I)
     (hqb : q ∣ p.snd) (hqa : q ∣ p.fst - 1) {e : 𝓞 K}
     (hbe : IsCoprime p.snd (algebraMap (𝓞 K) A e))
@@ -91,8 +91,8 @@ private theorem exists_of_eq_pow {ℓ : ℕ} (hℓ : ℓ.Prime)
     ∃ p' : MennickePair I, MennickeGroup.of p = MennickeGroup.of p' ^ ℓ := by
   have : HasEnoughRootsOfUnity (𝓞 K) (ℓ ^ (0 + 1)) := by simpa
   obtain ⟨c, hc⟩ := hqb
-  obtain ⟨p', hp'⟩ := exists_of_eq_pow_of_forall_pow_ne M (j := 0) (k := 1) hℓ p hq ⟨c, hc⟩ hqa
-    hbe (by simpa using he) fun _ _ _ _ _ _ ↦ ⟨c, by simp [hc, mul_comm]⟩
+  obtain ⟨p', hp'⟩ := exists_mennickeGroupOf_eq_pow_of_forall_pow_ne M (j := 0) (k := 1) hℓ p hq
+    ⟨c, hc⟩ hqa hbe (by simpa using he) fun _ _ _ _ _ _ ↦ ⟨c, by simp [hc, mul_comm]⟩
   exact ⟨p', by simpa using hp'⟩
 
 include M in
@@ -109,7 +109,7 @@ include M in
 `ℓ r ∈ v`. If `v` generates the unit ideal of `A`, or if neither `r` nor `b` lies in `v`, then
 `[b/a]` is an `ℓ`-th power: an element `e ≡ r ^ ℓ + π` modulo `v²`, for a uniformizer `π`, with
 `e ≡ 1` modulo `b`, is not an `ℓ`-th power in an extension unramified at `v`. -/
-private theorem exists_of_eq_pow_of_prime [IsDomain A] {ℓ : ℕ} (hℓ : ℓ.Prime)
+private theorem exists_mennickeGroupOf_eq_pow_of_prime [IsDomain A] {ℓ : ℕ} (hℓ : ℓ.Prime)
     [HasEnoughRootsOfUnity (𝓞 K) ℓ] (p : MennickePair I) (hb : p.snd ≠ 0) {q : A} (hq : q ∈ I)
     (hqb : q ∣ p.snd) (hqa : q ∣ p.fst - 1) {v : HeightOneSpectrum (𝓞 K)} {r : 𝓞 K}
     (hr : (ℓ : 𝓞 K) * r ∈ v.asIdeal)
@@ -134,7 +134,7 @@ private theorem exists_of_eq_pow_of_prime [IsDomain A] {ℓ : ℕ} (hℓ : ℓ.P
   have h2 : e - r ^ ℓ ∉ v.asIdeal ^ 2 := fun h ↦ hπ2 <| by
     convert sub_mem h he using 1
     ring
-  refine exists_of_eq_pow M hℓ p hq hqb hqa ?_ fun 𝔪 _ h𝔪 x ↦
+  refine exists_mennickeGroupOf_eq_pow M hℓ p hq hqb hqa ?_ fun 𝔪 _ h𝔪 x ↦
     (isAdmissibleModulus_rayClassField 𝔪).pow_ne_algebraMap hℓ.ne_one (v := v) ?_ hr h1 h2 x
   · obtain ⟨t, ht⟩ := mem_span_singleton'.mp heb
     exact ⟨-t, 1, by rw [map_sub, map_one] at ht; linear_combination -ht⟩
@@ -188,13 +188,13 @@ private theorem subsingleton_mennickeGroup_zero
     · obtain rfl : ℓ = 2 :=
         (Nat.prime_dvd_prime_iff_eq hℓ Nat.prime_two).mp
           (TauCeti.NumberField.Units.torsionOrder_eq_two_of_isReal hw ▸ hdvd)
-      exact exists_of_eq_pow M hℓ p (mem_span_singleton_self q) hqb hqa (e := -1)
+      exact exists_mennickeGroupOf_eq_pow M hℓ p (mem_span_singleton_self q) hqb hqa (e := -1)
         ⟨0, -1, by simp⟩ fun 𝔪 h𝔪 _ x hx ↦ (isAdmissibleModulus_rayClassField 𝔪).sq_ne_neg_one
           (w := ⟨w, hw⟩) (by simp [h𝔪]) x (by
             rw [map_neg, map_one] at hx
             simpa using congrArg RingOfIntegers.val hx)
-    · exact exists_of_eq_pow_of_prime M hℓ p hb (mem_span_singleton_self q) hqb hqa (r := 0)
-        (by simp) (.inl hv)
+    · exact exists_mennickeGroupOf_eq_pow_of_prime M hℓ p hb (mem_span_singleton_self q) hqb hqa
+        (r := 0) (by simp) (.inl hv)
   exact ⟨_, by rw [hp', map_pow]⟩
 
 include M in
@@ -219,8 +219,8 @@ private theorem subsingleton_mennickeGroup_top_zero :
       p'.snd ≠ 0 ∧ (v.asIdeal.map (algebraMap (𝓞 K) A) = ⊤ ∨
         (1 : 𝓞 K) ∉ v.asIdeal ∧ ¬ (span {p'.snd}).under (𝓞 K) ≤ v.asIdeal) by
     obtain ⟨p', hp', hb', h⟩ := this
-    obtain ⟨p'', h''⟩ := exists_of_eq_pow_of_prime M hℓ p' hb' Submodule.mem_top (one_dvd _)
-      (one_dvd _) (r := 1) (by simpa) h
+    obtain ⟨p'', h''⟩ := exists_mennickeGroupOf_eq_pow_of_prime M hℓ p' hb' Submodule.mem_top
+      (one_dvd _) (one_dvd _) (r := 1) (by simpa) h
     exact ⟨_, hp'.symm.trans h''⟩
   by_cases htop : v.asIdeal.map (algebraMap (𝓞 K) A) = ⊤
   · exact ⟨p, rfl, hb, .inl htop⟩

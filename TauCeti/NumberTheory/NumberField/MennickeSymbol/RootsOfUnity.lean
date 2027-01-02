@@ -46,7 +46,8 @@ quotient `b / q` is an `ℓ ^ j`-th power modulo `a`.
   sharpness of the critical depth of the norm-residue symbol there is `e ∈ 𝓞 K`, prime to `b`, that
   is not an `ℓ ^ (j + 1)`-th power in the ray class field of the modulus `b e ^ (ℓ ^ n)`
   (`TauCeti.ClassFieldTheory.exists_forall_pow_ne_algebraMap`). The power reduction
-  `NumberField.exists_of_eq_pow_of_forall_pow_ne` shows that `x` is an `ℓ ^ n`-th power.
+  `NumberField.exists_mennickeGroupOf_eq_pow_of_forall_pow_ne` shows that `x` is an `ℓ ^ n`-th
+  power.
 
 ## Main definitions
 
@@ -131,7 +132,7 @@ private theorem exists_dvd_snd_sub_pow_mul (hn : n ∣ localDepthOrder K (span {
     exact this.ne_top (span_singleton_eq_top.2 (hcop.isUnit_of_dvd' dvd_rfl h))
 
 /-- If `n ∣ r(q)`, a symbol `[b/a]` of level `(q)` with `(b / a)_n = 1` is an `n`-th power. -/
-private theorem exists_of_eq_pow_of_dvd (hn : n ∣ localDepthOrder K (span {q}))
+private theorem exists_mennickeGroupOf_eq_pow_of_dvd (hn : n ∣ localDepthOrder K (span {q}))
     (p : MennickePair (span {q})) (hp : p.powerResidueSymbol n = 1) :
     ∃ p' : MennickePair (span {q}), MennickeGroup.of p = MennickeGroup.of p' ^ n := by
   have hs := MennickeGroup.isMennickeSymbol_of (I := span {q})
@@ -154,7 +155,7 @@ private theorem exists_of_eq_pow_of_dvd (hn : n ∣ localDepthOrder K (span {q})
 /-- Let `ℓ ^ j ∣ r(q)`, and let `v` be a prime above `ℓ` at which the level `(q)` is too shallow for
 degree `ℓ ^ (j + 1)`. A symbol `[b/a]` of level `(q)` with `(b / a)_{ℓ ^ j} = 1` such that `b / q`
 does not lie in `v` is an `ℓ ^ k`-th power for every `k`. -/
-private theorem exists_of_eq_pow_of_mul_lt {ℓ j : ℕ} (hℓ : ℓ.Prime)
+private theorem exists_mennickeGroupOf_eq_pow_of_mul_lt {ℓ j : ℕ} (hℓ : ℓ.Prime)
     [HasEnoughRootsOfUnity K (ℓ ^ (j + 1))]
     (hj : ℓ ^ j ∣ localDepthOrder K (span {q})) {v : HeightOneSpectrum (𝓞 K)}
     (hv : (ℓ : 𝓞 K) ∈ v.asIdeal)
@@ -195,7 +196,7 @@ private theorem exists_of_eq_pow_of_mul_lt {ℓ j : ℕ} (hℓ : ℓ.Prime)
         hev ((span_singleton_le_iff_mem _).1 h)
     · exact isCoprime_iff_exists.2 ⟨1 - e, sub_mem_comm_iff.1 heB, e, mem_span_singleton_self e,
         by ring⟩
-  refine exists_of_eq_pow_of_forall_pow_ne (⊥ : Submonoid (𝓞 K)) (j := j) hℓ p
+  refine exists_mennickeGroupOf_eq_pow_of_forall_pow_ne (⊥ : Submonoid (𝓞 K)) (j := j) hℓ p
     (mem_span_singleton_self q) (mem_span_singleton.1 p.snd_mem)
     (mem_span_singleton.1 p.fst_sub_one_mem) (by simpa using hcop) (fun 𝔪 _ h𝔪 ↦
       hrN e (pow_le_pow_right N.le_succ her) 𝔪 ?_) fun t c w hc hw _ ↦ ?_
@@ -279,8 +280,9 @@ private theorem pow_localDepthExponent_dvd {q : 𝓞 K} (hqI : q ∈ I) (hq0 : q
 /-- Let `ℓ ^ j` be the largest power of the prime number `ℓ` dividing `r(I)`, and suppose that `K`
 contains more roots of unity of `ℓ`-power order. For some `q ≠ 0` in `I`, every symbol `[b/a]` of
 level `(q)` with `(b / a)_{ℓ ^ j} = 1` is an `ℓ ^ k`-th power for all `k`. -/
-private theorem exists_forall_exists_of_eq_pow_of_localDepthExponent_lt (hI : I ≠ ⊥) {ℓ : ℕ}
-    (hℓ : ℓ.Prime) (hlt : localDepthExponent K I ℓ < (torsionOrder K).factorization ℓ)
+private theorem exists_forall_exists_mennickeGroupOf_eq_pow_of_localDepthExponent_lt
+    (hI : I ≠ ⊥) {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (hlt : localDepthExponent K I ℓ < (torsionOrder K).factorization ℓ)
     [NeZero (ℓ ^ localDepthExponent K I ℓ)]
     [HasEnoughRootsOfUnity K (ℓ ^ localDepthExponent K I ℓ)]
     [HasEnoughRootsOfUnity K (ℓ ^ (localDepthExponent K I ℓ + 1))] :
@@ -305,7 +307,7 @@ private theorem exists_forall_exists_of_eq_pow_of_localDepthExponent_lt (hI : I 
       v.asIdeal.ramificationIdx ℤ * ((localDepthExponent K I ℓ + 1) * (ℓ - 1) + 1) := by
     rwa [hqv, ← Ideal.count_normalizedFactors_eq_multiplicity]
   have hdvd := pow_localDepthExponent_dvd hqI hq0 ℓ
-  have key := exists_of_eq_pow_of_mul_lt hℓ hdvd hPℓ hqv'
+  have key := exists_mennickeGroupOf_eq_pow_of_mul_lt hℓ hdvd hPℓ hqv'
   -- Without changing the symbol, `b / q` can be assumed not to lie in `v`.
   obtain ⟨b, hb⟩ := mem_span_singleton.1 p.snd_mem
   by_cases hbv : b ∈ v.asIdeal
@@ -340,10 +342,11 @@ private theorem exists_eq_pow_ordProj_of_powerResidueSymbol_eq_one {x : Mennicke
     rcases hjn.eq_or_lt with h | hlt
     · obtain ⟨q, hqI, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
       rw [← h]
-      exact ⟨q, hqI, hq0, exists_of_eq_pow_of_dvd (pow_localDepthExponent_dvd hqI hq0 ℓ)⟩
+      exact ⟨q, hqI, hq0, exists_mennickeGroupOf_eq_pow_of_dvd
+        (pow_localDepthExponent_dvd hqI hq0 ℓ)⟩
     · have := hroots (Nat.succ_le_of_lt hlt)
       obtain ⟨q, hqI, hq0, h⟩ :=
-        exists_forall_exists_of_eq_pow_of_localDepthExponent_lt hI hℓ hlt
+        exists_forall_exists_mennickeGroupOf_eq_pow_of_localDepthExponent_lt hI hℓ hlt
       exact ⟨q, hqI, hq0, fun p hp ↦ h p hp _⟩
   have hle : span {q} ≤ I := (span_singleton_le_iff_mem _).2 hqI
   have hJ : span {q} ≠ ⊥ := by simpa using hq0

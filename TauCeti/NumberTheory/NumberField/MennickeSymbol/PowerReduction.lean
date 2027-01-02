@@ -35,7 +35,7 @@ that use the arithmetic of `K`.
 ## Main results
 
 * `NumberField.exists_shiftFst_fst_eq`: the choice of the denominator.
-* `NumberField.exists_of_eq_pow_of_forall_pow_ne`: the power reduction.
+* `NumberField.exists_mennickeGroupOf_eq_pow_of_forall_pow_ne`: the power reduction.
 
 ## References
 
@@ -151,7 +151,7 @@ include M in
 of the modulus with finite part the contraction of `(b e ^ (ℓ ^ k))` and no real place. Suppose
 that `b` is an `ℓ ^ j`-th power times `q` modulo `a + t b` whenever `a + t b` is `≡ 1` modulo `q`
 and generates a prime of `𝓞 K`. Then `[b/a]` is an `ℓ ^ k`-th power. -/
-theorem exists_of_eq_pow_of_forall_pow_ne {ℓ j k : ℕ} (hℓ : ℓ.Prime)
+theorem exists_mennickeGroupOf_eq_pow_of_forall_pow_ne {ℓ j k : ℕ} (hℓ : ℓ.Prime)
     [HasEnoughRootsOfUnity (𝓞 K) (ℓ ^ (j + 1))] (p : MennickePair I) {q : A}
     (hq : q ∈ I) (hqb : q ∣ p.snd) (hqa : q ∣ p.fst - 1) {e : 𝓞 K}
     (hbe : IsCoprime p.snd (algebraMap (𝓞 K) A e))

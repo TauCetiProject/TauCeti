@@ -7,8 +7,8 @@ module
 
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.FieldTheory.Finite.RootsOfUnity
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Kernel
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -154,19 +154,9 @@ field is an `n`-th power exactly when `(x / P)_n = 1`. -/
 theorem powerResidueSymbol_eq_one_iff (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P} (hx : x ≠ 0) :
     powerResidueSymbol P n x = 1 ↔ ∃ y, y ^ n = x := by
   let _ := Ideal.Quotient.field P
-  have hN : Nat.card (𝓞 K ⧸ P)ˣ = absNorm P - 1 := by
-    rw [Nat.card_units, absNorm_eq_natCard]
-  lift x to (𝓞 K ⧸ P)ˣ using hx.isUnit
-  rw [powerResidueSymbol_eq_iff hP (one_pow n), map_one, eq_comm, ← Units.val_pow_eq_pow_val,
-    Units.val_eq_one]
-  have h := IsCyclic.mem_range_powMonoidHom_iff (G := (𝓞 K ⧸ P)ˣ) n (x := x)
-  rw [hN, Nat.gcd_eq_right (dvd_absNorm_sub_one hP)] at h
-  rw [← h]
-  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, by simp [← hy]⟩, fun ⟨y, hy⟩ ↦ ?_⟩
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    exact x.ne_zero (by rw [← hy, zero_pow (NeZero.ne n)])
-  exact ⟨Units.mk0 y hy0, Units.ext (by simpa using hy)⟩
+  rw [powerResidueSymbol_eq_iff hP (one_pow n), map_one, eq_comm, absNorm_eq_natCard]
+  exact (TauCeti.FiniteField.exists_pow_eq_iff_pow_card_sub_one_div_eq_one
+    (absNorm_eq_natCard P ▸ dvd_absNorm_sub_one hP) hx).symm
 
 /-- **Compatibility with divisors of `n`.** If `d ∣ n` and `N P` is prime to `n / d`, then
 `((x / P)_n) ^ (n / d) = (x / P)_d`. -/
