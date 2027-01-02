@@ -375,8 +375,8 @@ end EquivReal
 
 section DoubleEquivComplex
 
-variable {𝕜 A : Type*} [CommSemiring 𝕜] [NonUnitalNormedRing A] [StarRing A] [NormedStarGroup A]
-  [Module 𝕜 A] [ContinuousConstSMul 𝕜 A]
+variable {𝕜 A : Type*} [Monoid 𝕜] [NonUnitalNormedRing A] [StarAddMonoid A] [NormedStarGroup A]
+  [DistribMulAction 𝕜 A] [ContinuousConstSMul 𝕜 A]
 
 variable (𝕜 A) in
 /-- **The double suspension as functions on the plane**: the `⋆`-isomorphism `S²A ≃ C₀(ℂ, A)`
@@ -401,6 +401,13 @@ theorem doubleEquivComplex_symm_apply (f : C₀(ℂ, A)) (s t : Ioo (0 : ℝ) 1)
       f ⟨iooZeroOneHomeomorphReal s, iooZeroOneHomeomorphReal t⟩ := by
   rw [← iooProdHomeomorphComplex_apply (s, t)]
   simp [doubleEquivComplex, -iooProdHomeomorphComplex_apply]
+
+/-- The identification of the double suspension with functions on the plane is isometric. -/
+theorem isometry_doubleEquivComplex : Isometry (doubleEquivComplex 𝕜 A) := by
+  rw [doubleEquivComplex, StarAlgEquiv.coe_trans]
+  exact (AddMonoidHomClass.isometry_of_norm _
+    (ZeroAtInftyContinuousMap.norm_congrLeftStarAlgEquiv _)).comp
+      ZeroAtInftyContinuousMap.isometry_uncurryStarAlgEquiv
 
 end DoubleEquivComplex
 
