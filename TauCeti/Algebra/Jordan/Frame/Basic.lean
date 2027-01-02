@@ -47,6 +47,32 @@ structure IsJordanFrame {ι J : Type*} [Fintype ι] [NonAssocSemiring J] (p : ι
   /-- Every member of a Jordan frame is primitive. -/
   isPrimitive : ∀ i, IsPrimitiveIdempotent (p i)
 
+namespace IsJordanFrame
+
+variable {ι κ J J' : Type*} [Fintype ι] [Fintype κ] [NonAssocSemiring J] [NonAssocSemiring J']
+  {p : ι → J} {q : κ → J'}
+
+/-- The image of a Jordan frame under an isomorphism is a Jordan frame. -/
+protected theorem map {F : Type*} [EquivLike F J J'] [RingEquivClass F J J'] (hp : IsJordanFrame p)
+    (φ : F) : IsJordanFrame fun i ↦ φ (p i) := by
+  classical
+  have h (i : ι) : φ (p i) ≠ 0 := (map_ne_zero_iff φ (EquivLike.injective φ)).mpr (hp.nonzero i)
+  refine ⟨?_, fun i ↦ (hp.isPrimitive i).map (RingEquiv.ofClass φ)⟩
+  -- No image vanishes, so `IsCompleteSystem.map` discards nothing.
+  rw [← IsCompleteSystem.comp_equiv_iff (Equiv.subtypeUnivEquiv h)]
+  simpa only [Function.comp_def, Equiv.subtypeUnivEquiv_apply] using
+    hp.toIsCompleteSystem.map φ (map_one φ)
+
+/-- The product of two Jordan frames: the pairs `(p i, 0)` and `(0, q j)` form a Jordan frame of
+the product algebra. -/
+protected theorem prod (hp : IsJordanFrame p) (hq : IsJordanFrame q) :
+    IsJordanFrame (Sum.elim (fun i ↦ (p i, (0 : J'))) fun j ↦ ((0 : J), q j)) where
+  toIsCompleteSystem := hp.toIsCompleteSystem.prod hq.toIsCompleteSystem
+  isPrimitive := Sum.forall.mpr
+    ⟨fun i ↦ (hp.isPrimitive i).prodMk_zero, fun j ↦ (hq.isPrimitive j).zero_prodMk⟩
+
+end IsJordanFrame
+
 /-- In a nonassociative commutative ring, a complete system is a Jordan frame exactly
 when each member fixes only itself among nonzero idempotents under multiplication. -/
 theorem isJordanFrame_iff {ι J : Type*} [Fintype ι] [NonAssocCommRing J] {p : ι → J} :
