@@ -26,6 +26,10 @@ gives the tuple with `p` in slot `i` (`Matrix.update_vec2_zero`, `Matrix.update_
 `Matrix.update_vec4_zero` to `Matrix.update_vec4_three`). This is the form in which a multilinear
 map in two or four arguments is used as a linear map in a single slot.
 
+A triple `f : Fin 3 → α` has ends `f 0 = a` and `f 2 = b` exactly when it is the update at `1` of a
+fixed triple `![a, x, b]` (`Matrix.eq_update_vec3_one_iff`). In this form a sum over the triples
+with prescribed ends is a sum over their middle entry, by `Fintype.sum_ite_eq_update`.
+
 Precomposing a four-tuple with the permutation exchanging the pairs of slots `(0, 1)` and `(2, 3)`
 exchanges its first two entries with its last two (`Matrix.vec4_comp_swap_pairs`), complementing
 Mathlib's `Matrix.cons_cons_comp_swap_zero_one`. This is the form in which a slot symmetry of a
@@ -51,6 +55,8 @@ bound variable, is evaluated.
   slot `i`.
 * `Matrix.update_vec4_zero`, `Matrix.update_vec4_one`, `Matrix.update_vec4_two`,
   `Matrix.update_vec4_three`: `Function.update ![a₀, a₁, a₂, a₃] i p` for each slot `i`.
+* `Matrix.eq_update_vec3_one_iff`: `f = Function.update ![a, x, b] 1 (f 1)` if and only if `f 0 = a`
+  and `f 2 = b`.
 * `Matrix.vec4_comp_swap_pairs`: a four-tuple precomposed with `Equiv.swap 0 2 * Equiv.swap 1 3`.
 * `Matrix.comp_swap_zero_one_eq_iff`: `s ∘ swap 0 1 = vecCons a (vecCons b x)` if and only if
   `s = vecCons b (vecCons a x)`.
@@ -110,6 +116,13 @@ theorem update_vec4_two : Function.update ![a₀, a₁, a₂, a₃] 2 p = ![a₀
 @[simp]
 theorem update_vec4_three : Function.update ![a₀, a₁, a₂, a₃] 3 p = ![a₀, a₁, a₂, p] := by
   ext i; fin_cases i <;> simp
+
+/-- A triple has ends `a` and `b` exactly when it is the update of `![a, x, b]` at `1` by its middle
+entry. -/
+theorem eq_update_vec3_one_iff {f : Fin 3 → α} {a b : α} (x : α) :
+    f = Function.update ![a, x, b] 1 (f 1) ↔ f 0 = a ∧ f 2 = b := by
+  rw [funext_iff, Fin.forall_fin_succ, Fin.forall_fin_two]
+  simp
 
 end Update
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.Hom.Strict
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.Hom.Unital
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
+public import TauCeti.LinearAlgebra.Multilinear.LowArity
 
 /-!
 # Differential graded algebras as `A∞` algebras
@@ -89,16 +90,13 @@ namespace AInfinity
 `m₂` is the product, and all other operations vanish. For `w = 0` these are the `A∞` operations of
 a nonunital DG algebra; in general they are the curved `A∞` operations of a curved DG algebra. -/
 noncomputable def dgOperation (d : A →ₗ[R] A) (w : A) :
-    ∀ n : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A
-  | 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) _ w
-  | 1 => MultilinearMap.ofSubsingleton (RingHom.id R) A A 0 d
-  | 2 => (MultilinearMap.ofSubsingletonₗ R (RingHom.id R) A A (0 : Fin 1) ∘ₗ LinearMap.mul R
-      A).uncurryLeft
-  | _ + 3 => 0
+    ∀ n : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A :=
+  lowArityFamily w d (LinearMap.mul R A)
 
 /-- The nullary operation is the curvature. -/
 theorem dgOperation_zero_apply (d : A →ₗ[R] A) (w : A) (x : Fin 0 → A) :
-    dgOperation d w 0 x = w := (rfl)
+    dgOperation d w 0 x = w :=
+  lowArityFamily_zero ..
 
 /-- The nullary operation vanishes for curvature zero. -/
 theorem dgOperation_zero_zero (d : A →ₗ[R] A) : dgOperation d 0 0 = 0 := by
@@ -107,18 +105,18 @@ theorem dgOperation_zero_zero (d : A →ₗ[R] A) : dgOperation d 0 0 = 0 := by
 
 /-- The unary operation is the differential. -/
 theorem dgOperation_one_apply (d : A →ₗ[R] A) (w : A) (x : Fin 1 → A) :
-    dgOperation d w 1 x = d (x 0) := (rfl)
+    dgOperation d w 1 x = d (x 0) :=
+  lowArityFamily_one ..
 
 /-- The binary operation is the product. -/
 theorem dgOperation_two_apply (d : A →ₗ[R] A) (w : A) (x : Fin 2 → A) :
-    dgOperation d w 2 x = x 0 * x 1 := by
-  simp [dgOperation, LinearMap.uncurryLeft_apply, Fin.tail]
+    dgOperation d w 2 x = x 0 * x 1 :=
+  lowArityFamily_two ..
 
 /-- The operations of arity at least three vanish. -/
 theorem dgOperation_of_three_le (d : A →ₗ[R] A) (w : A) {n : ℕ} (hn : 3 ≤ n) :
-    dgOperation d w n = 0 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rfl
+    dgOperation d w n = 0 :=
+  lowArityFamily_eq_zero _ _ _ hn
 
 omit [DirectSum.Decomposition 𝒜] in
 /-- The operation `dgOperation d w n` has degree `2 - n` when `d` raises degree by one and `w` has
