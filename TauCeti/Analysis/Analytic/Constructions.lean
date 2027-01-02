@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.Normed.Module.InfiniteSum
@@ -46,7 +48,8 @@ vector-valued series, scalar multiplication `f • g` over a normed algebra, and
 Evaluating an analytic family of continuous linear maps on an analytic vector field preserves
 analyticity (`AnalyticAt.clm_apply`), and so do composing two analytic families of continuous
 linear maps (`AnalyticAt.clm_comp`) and restricting a function to a line through the base point
-(`AnalyticAt.comp_add_smul`).
+(`AnalyticAt.comp_add_smul`). Inversion is analytic at invertible values when the domain is
+complete (`AnalyticAt.clm_inverse`).
 
 For a fixed pole `w`, the reciprocal kernel `z ↦ (w - z)⁻¹` is analytic near `s` if and only if
 `w ∉ s` (`TauCeti.analyticOnNhd_sub_inv_iff`).
@@ -79,6 +82,17 @@ theorem AnalyticAt.clm_comp {𝕜 D E F G : Type*} [NontriviallyNormedField 𝕜
     {g : D → F →L[𝕜] G} {f : D → E →L[𝕜] F} (hg : AnalyticAt 𝕜 g x) (hf : AnalyticAt 𝕜 f x) :
     AnalyticAt 𝕜 (fun z ↦ (g z).comp (f z)) x :=
   ((ContinuousLinearMap.compL 𝕜 E F G).analyticAt_bilinear _).comp (hg.prod hf)
+
+open scoped ContDiff in
+/-- The inverse of an analytic operator family with complete domain is analytic at
+each parameter where the operator is invertible. -/
+@[fun_prop]
+theorem AnalyticAt.clm_inverse {𝕜 D E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup D] [NormedSpace 𝕜 D] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {x : D} {A : D → E →L[𝕜] F}
+    (ha : AnalyticAt 𝕜 A x) (hu : (A x).IsInvertible) :
+    AnalyticAt 𝕜 (fun w ↦ (A w).inverse) x :=
+  (hu.contDiffAt_map_inverse (n := ω)).analyticAt.comp ha
 
 section Products
 

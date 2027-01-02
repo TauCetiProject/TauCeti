@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.FiniteRange
-public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.Analysis.Meromorphic.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Normed.Operator.Fredholm.Open
@@ -37,10 +37,13 @@ of `ℂ`. The **analytic Fredholm theorem** says:
   (`TauCeti.meromorphicAt_ringInverse_one_sub`), and near every point `w` it is an analytic family
   plus a finite sum `∑_{j<n} (z - w)^{-(j+1)} • A j` whose Laurent coefficients `A j` have finite
   rank (`TauCeti.exists_ringInverse_one_sub_eq_add_sum_hasFiniteRange`).
+* If there is an invertible value on `U`, the poles of this inverse on `U` are exactly the
+  noninvertible parameters (`AnalyticOnNhd.meromorphicOrderAt_ringInverse_one_sub_neg_iff`).
 
 Here `Ring.inverse` is the inverse in the Banach algebra `V →L[𝕜] V`, which is zero at
 non-invertible operators. Where `1 - K z` is invertible, `Ring.inverse (1 - K z)` is the ordinary
-bounded inverse and is analytic in `z` (Mathlib's `analyticAt_inverse`). The local statements need
+bounded inverse (`Ring.inverse_mul_cancel` and `Ring.mul_inverse_cancel`) and is analytic in `z`
+(Mathlib's `analyticAt_inverse`). The local meromorphy and expansion statements need
 only analyticity of `K` at the point and compactness of its value there.
 
 More generally, the same holds for `Ring.inverse (T z)` for any analytic family `T` of Fredholm
@@ -51,7 +54,18 @@ and `TauCeti.exists_ringInverse_eq_add_sum_hasFiniteRange_of_isFredholm`. The co
 are the special case `T z = 1 - K z`; only they use `IsRCLikeNormedField`, to know that `1 - K z`
 is Fredholm.
 
-## Proof
+For maps between different spaces, `AnalyticAt.meromorphicAt_inverse_of_isFredholm` gives
+local meromorphy and `AnalyticAt.exists_inverse_eq_add_sum_hasFiniteRange_of_isFredholm`
+gives the finite-rank principal part, both without assuming an invertible point.
+At a limit of invertible parameters,
+`AnalyticAt.eventually_nhdsNE_isInvertible_of_isFredholm` gives punctured invertibility.
+`AnalyticOnNhd.meromorphicOn_inverse_of_isFredholm` identifies the poles and gives finite-rank
+principal parts on a preconnected set containing an invertible parameter. An invertible value
+identifies the two spaces, reducing these results to the endomorphism case via
+`ContinuousLinearMap.inverse_eq_ringInverse`. If there are no invertible values, the inverse
+is identically zero.
+
+## Proof of the endomorphism case
 
 The argument is local and reduces to a finite-dimensional determinant. Let `w` be a point where
 `T w` is Fredholm. If its index is nonzero, then so is that of `T z` for `z` near `w` (Mathlib's
@@ -353,3 +367,116 @@ theorem eventually_nhdsNE_isUnit_one_sub {U : Set 𝕜} (hconn : IsPreconnected 
 end Compact
 
 end TauCeti
+
+/-! ### Continuation between different spaces -/
+
+open TauCeti ContinuousLinearMap
+
+section
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [CompleteSpace 𝕜] [CompleteSpace E] {A : 𝕜 → E →L[𝕜] F} {z : 𝕜} {U : Set 𝕜}
+
+/-- The inverse of an operator family analytic at `z` with Fredholm value there is
+meromorphic at `z`, even if all nearby operators are singular. -/
+theorem AnalyticAt.meromorphicAt_inverse_of_isFredholm (ha : AnalyticAt 𝕜 A z)
+    (hF : (A z).IsFredholm) : MeromorphicAt (fun w ↦ (A w).inverse) z := by
+  by_cases h : ∃ w, (A w).IsInvertible
+  · obtain ⟨w, hw⟩ := h
+    let e := hw.toContinuousLinearEquiv
+    have hT : AnalyticAt 𝕜 (fun t ↦ (e.symm : F →L[𝕜] E).comp (A t)) z :=
+      analyticAt_const.clm_comp ha
+    simp_rw [inverse_eq_ringInverse e]
+    exact (meromorphicAt_ringInverse_of_isFredholm hT
+      (isFredholm_equiv_comp.mpr hF)).clm_comp (.const _ z)
+  · push Not at h
+    simp_rw [inverse_of_not_isInvertible (h _)]
+    exact .const _ _
+
+/-- Near a point where an operator family is analytic and Fredholm, its inverse has
+a Laurent expansion with a finite principal part whose coefficients have finite rank. -/
+theorem AnalyticAt.exists_inverse_eq_add_sum_hasFiniteRange_of_isFredholm
+    (ha : AnalyticAt 𝕜 A z) (hF : (A z).IsFredholm) :
+    ∃ (n : ℕ) (P : Fin n → F →L[𝕜] E), (∀ j, (P j).toLinearMap.HasFiniteRange) ∧
+      ∃ g : 𝕜 → F →L[𝕜] E, AnalyticAt 𝕜 g z ∧
+        ∀ᶠ t in 𝓝[≠] z, (A t).inverse = g t + ∑ j, ((t - z) ^ (j.val + 1))⁻¹ • P j := by
+  by_cases h : ∀ w, ¬ (A w).IsInvertible
+  · refine ⟨0, Fin.elim0, fun j ↦ j.elim0, fun _ ↦ 0, analyticAt_const, ?_⟩
+    simp [h]
+  push Not at h
+  obtain ⟨w, hw⟩ := h
+  let e := hw.toContinuousLinearEquiv
+  have hT : AnalyticAt 𝕜 (fun t ↦ (e.symm : F →L[𝕜] E).comp (A t)) z :=
+    analyticAt_const.clm_comp ha
+  obtain ⟨g, hg, n, P, hP, h⟩ :=
+    exists_ringInverse_eq_add_sum_hasFiniteRange_of_isFredholm hT (isFredholm_equiv_comp.mpr hF)
+  refine ⟨n, fun j ↦ (P j).comp (e.symm : F →L[𝕜] E), fun j ↦ ?_,
+    fun t ↦ (g t).comp (e.symm : F →L[𝕜] E),
+    hg.clm_comp analyticAt_const, ?_⟩
+  · rw [toLinearMap_comp]
+    exact (hP j).comp_right _
+  · filter_upwards [h] with t ht
+    rw [inverse_eq_ringInverse e, ht, add_comp, finsetSum_comp, ← Fin.sum_univ_eq_sum_range]
+    simp only [smul_comp]
+
+/-- If an analytic family is Fredholm at a limit of invertible parameters, it is invertible
+throughout a punctured neighbourhood of that point. -/
+theorem AnalyticAt.eventually_nhdsNE_isInvertible_of_isFredholm (ha : AnalyticAt 𝕜 A z)
+    (hF : (A z).IsFredholm) (hf : ∃ᶠ w in 𝓝 z, (A w).IsInvertible) :
+    ∀ᶠ w in 𝓝[≠] z, (A w).IsInvertible := by
+  obtain ⟨w, hw⟩ := hf.exists
+  let e := hw.toContinuousLinearEquiv
+  have hT : AnalyticAt 𝕜 (fun t ↦ (e.symm : F →L[𝕜] E).comp (A t)) z :=
+    analyticAt_const.clm_comp ha
+  have h := eventually_not_isUnit_or_eventually_isUnit hT (isFredholm_equiv_comp.mpr hF)
+  simp only [← isInvertible_iff_isUnit, isInvertible_equiv_comp] at h
+  exact h.resolve_left hf
+
+/-- **Analytic Fredholm continuation.** For an analytic Fredholm family on a preconnected
+set meeting the invertible locus, the inverse is analytic at the regular points and
+meromorphic on the set. Its poles are precisely the noninvertible parameters there,
+and its principal parts have finite-rank coefficients. -/
+theorem AnalyticOnNhd.meromorphicOn_inverse_of_isFredholm
+    (ha : AnalyticOnNhd 𝕜 A U) (hc : IsPreconnected U)
+    (hF : ∀ w ∈ U, (A w).IsFredholm) (hz : z ∈ U) (hu : (A z).IsInvertible) :
+    MeromorphicOn (fun w ↦ (A w).inverse) U ∧
+      AnalyticOnNhd 𝕜 (fun w ↦ (A w).inverse) {w ∈ U | (A w).IsInvertible} ∧
+      (∀ w ∈ U, ∀ᶠ t in 𝓝[≠] w, (A t).IsInvertible) ∧
+      (∀ w ∈ U, meromorphicOrderAt (fun t ↦ (A t).inverse) w < 0 ↔ ¬ (A w).IsInvertible) ∧
+      ∀ w ∈ U, ∃ (n : ℕ) (P : Fin n → F →L[𝕜] E), (∀ j, (P j).toLinearMap.HasFiniteRange) ∧
+        ∃ g : 𝕜 → F →L[𝕜] E, AnalyticAt 𝕜 g w ∧
+          ∀ᶠ t in 𝓝[≠] w, (A t).inverse = g t + ∑ j, ((t - w) ^ (j.val + 1))⁻¹ • P j := by
+  -- Identify the two spaces at the base point and use the endomorphism dichotomy.
+  let e := hu.toContinuousLinearEquiv
+  let T := fun w ↦ (e.symm : F →L[𝕜] E).comp (A w)
+  have hT : AnalyticOnNhd 𝕜 T U := fun w hw ↦ analyticAt_const.clm_comp (ha w hw)
+  have hFT : ∀ w ∈ U, (T w).IsFredholm := fun w hw ↦ isFredholm_equiv_comp.mpr (hF w hw)
+  have he : ∀ w ∈ U, ∀ᶠ t in 𝓝[≠] w, (A t).IsInvertible := by
+    simpa only [T, ← isInvertible_iff_isUnit, isInvertible_equiv_comp] using
+      eventually_nhdsNE_isUnit_of_isFredholm hc hT hFT hz
+        (isInvertible_iff_isUnit.mp (isInvertible_equiv_comp.mpr hu))
+  have hm : MeromorphicOn (fun w ↦ (A w).inverse) U := fun w hw ↦
+    (ha w hw).meromorphicAt_inverse_of_isFredholm (hF w hw)
+  exact ⟨hm, fun w hw ↦ (ha w hw.1).clm_inverse hw.2, he, fun w hw ↦
+    (hm w hw).meromorphicOrderAt_inverse_neg_iff (ha w hw).continuousAt (he w hw),
+    fun w hw ↦ (ha w hw).exists_inverse_eq_add_sum_hasFiniteRange_of_isFredholm (hF w hw)⟩
+
+end
+
+variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [CompleteSpace V] {K : 𝕜 → V →L[𝕜] V} [IsRCLikeNormedField 𝕜]
+
+/-- For an analytic family of compact operators on a preconnected set with one invertible
+value of `1 - K`, the poles of its inverse are exactly the parameters where `1 - K` is singular. -/
+theorem AnalyticOnNhd.meromorphicOrderAt_ringInverse_one_sub_neg_iff
+    {U : Set 𝕜} {z : 𝕜} (hK : AnalyticOnNhd 𝕜 K U) (hc : IsPreconnected U)
+    (hcompact : ∀ w ∈ U, IsCompactOperator (K w)) (hz : z ∈ U) (hu : IsUnit (1 - K z))
+    {w : 𝕜} (hw : w ∈ U) :
+    meromorphicOrderAt (fun t ↦ Ring.inverse (1 - K t)) w < 0 ↔ ¬ IsUnit (1 - K w) := by
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  obtain ⟨-, -, -, hpole, -⟩ := AnalyticOnNhd.meromorphicOn_inverse_of_isFredholm
+    (A := fun t ↦ 1 - K t)
+    (analyticOnNhd_const.sub hK) hc (fun t ht ↦ isFredholm_one_sub (hcompact t ht)) hz
+    (isInvertible_iff_isUnit.mpr hu)
+  simpa only [ringInverse_eq_inverse, isInvertible_iff_isUnit] using hpole w hw
