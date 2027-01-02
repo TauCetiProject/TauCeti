@@ -28,6 +28,8 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootVector`: the root vector `X_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.dualNumberPoint_smul_rootVector`: the point `1 + ε c X_i` is
+  `x_i(ε c)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.coe_rootSpaceEquiv_apply`: the equivalence `rootSpaceEquiv`
   in terms of `X_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_mem`:
@@ -76,6 +78,19 @@ theorem mapValue_rootVector {A : Type*} [CommRing A] [Algebra R A] (i : ι) :
     Derivation.mapValue (Algebra.ofId R A) (D.rootVector i) =
       derivationComp (B := A) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1) := by
   rw [rootVector_def, mapValue_derivationComp_gaTangentLinearEquiv_symm_one]
+
+/-- **The dual-number point of a multiple of the root vector**: `1 + ε c X_i = x_i(ε c)` for `c` in
+the base ring `R`. -/
+theorem dualNumberPoint_smul_rootVector (i : ι) (c : R) :
+    (c • D.rootVector i).dualNumberPoint =
+      D.rootPoints i (.ofAdd (TrivSqZeroExt.inr c : DualNumber R)) := by
+  -- Stated for a general `A`: for `A = R` there are two actions of `R` on the tangent vectors.
+  have hA (A : Type u) [CommRing A] [Algebra R A] :
+      (c • Derivation.mapValue (Algebra.ofId R A) (D.rootVector i)).dualNumberPoint =
+        D.rootPoints i (.ofAdd (TrivSqZeroExt.inr (algebraMap R A c) : DualNumber A)) := by
+    rw [rootPoints_inr, algebraMap_smul, mapValue_rootVector]
+  simpa only [Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply,
+    Algebra.algebraMap_self, RingHom.id_apply] using hA R
 
 /-- **The adjoint action of the opposite root group on a root vector**:
 `Ad(x_{-i}(b)) X_i = X_i - b H_i - b² X_{-i}`, over every `R`-algebra `A` and for every `b ∈ A`. -/

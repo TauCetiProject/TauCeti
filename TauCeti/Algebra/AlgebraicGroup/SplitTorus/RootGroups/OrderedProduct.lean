@@ -185,9 +185,7 @@ theorem coeff_single_rootProdCoordinateMap (k : Fin n) (h : H) :
     simp
   have hε : D.rootPoints (e k) (.ofAdd (DualNumber.eps : DualNumber R)) =
       (D.rootVector (e k)).dualNumberPoint := by
-    rw [DualNumber.eps, rootPoints_inr, rootVector_def]
-    -- `rw` does not see through `CounitAlgebra R H R` to the scalar action of `R` on itself.
-    exact congrArg Derivation.dualNumberPoint (one_smul R _)
+    rw [DualNumber.eps, ← dualNumberPoint_smul_rootVector, one_smul]
   have h₁ := D.toConv_comp_rootProdCoordinateMap e
     (MvPolynomial.aeval (Pi.single k (DualNumber.eps : DualNumber R)))
   rw [hX, rootProd_single, hε] at h₁
