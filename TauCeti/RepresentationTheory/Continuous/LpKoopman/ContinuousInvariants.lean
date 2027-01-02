@@ -57,6 +57,9 @@ private theorem exists_invariant_dist_toLp_le [NormedSpace ℝ E] [CompleteSpace
   borelize ↥L
   -- `T` is `ContinuousMap.toLp`, as a real linear map, and `σ l` is the translate of `f` by `l`.
   let T := ContinuousMap.toLp (E := E) p μ ℝ
+  -- The class of a continuous function does not depend on the scalars.
+  have hT (g : C(X, E)) : ContinuousMap.toLp p μ 𝕜 g = T g :=
+    Lp.ext ((ContinuousMap.coeFn_toLp μ g).trans (ContinuousMap.coeFn_toLp μ g).symm)
   let σ (l : L) : C(X, E) := f.comp ⟨((l : G)⁻¹ • ·), continuous_const_smul _⟩
   have hσ : Continuous σ :=
     (ContinuousMap.curry ⟨fun x : L × X ↦ f ((x.1 : G)⁻¹ • x.2), by fun_prop⟩).continuous
@@ -71,12 +74,11 @@ private theorem exists_invariant_dist_toLp_le [NormedSpace ℝ E] [CompleteSpace
       ← integral_mul_left_eq_self _ (⟨h, H.le_topologicalClosure h.property⟩ : L)]
     simp [σ, mul_smul, Subgroup.smul_def]
   · -- Each `T (σ l)` lies in the closed ball around `v` through `T f`, hence so does the average.
-    change T (∫ l, σ l ∂haarProb L) ∈ Metric.closedBall v (dist (T f) v)
-    rw [← T.integral_comp_comm hσ_int]
+    rw [hT, hT, ← Metric.mem_closedBall, ← T.integral_comp_comm hσ_int]
     refine (convex_closedBall _ _).integral_mem Metric.isClosed_closedBall (.of_forall fun l ↦ ?_)
       (T.continuous.comp hσ).integrable_of_compactSpace
-    have h : T (σ l) = lpKoopman 𝕜 E p μ hμ l (T f) :=
-      (lpKoopman_toLp (𝕜 := 𝕜) (hμ := hμ) f (l : G)).symm
+    have h : T (σ l) = lpKoopman 𝕜 E p μ hμ l (T f) := by
+      rw [← hT, ← hT, lpKoopman_toLp]
     rw [Metric.mem_closedBall, h, dist_eq_norm, ← hvL l, ← map_sub, norm_lpKoopman_apply, hvL l,
       dist_eq_norm]
 
