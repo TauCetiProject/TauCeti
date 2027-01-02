@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Basic
-import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Contraction
 import TauCeti.Data.Fin.Tuple.Basic
@@ -49,9 +48,6 @@ into the averaged variable.
   `0`-cochains.
 * `TauCeti.inhomogeneousCochains.d_smul_averageLast_of_d_eq_zero`: the explicit primitive of a
   positive-degree cocycle.
-* `TauCeti.groupCohomology.exists_sub_eq_of_isCocycle₁_of_mem`: a one-cocycle of a finite group
-  with invertible order is a coboundary whose primitive lies in any submodule containing the
-  values of the cocycle.
 * `TauCeti.groupCohomology.averageCochainMap`: the averaging projection in degree `0`, as an
   endomorphism of `inhomogeneousCochains A`.
 * `TauCeti.groupCohomology.averagingHomotopy`: the homotopy from the identity of
@@ -197,60 +193,5 @@ def averagingHomotopy : Homotopy (𝟙 (inhomogeneousCochains A)) (averageCochai
 theorem averagingHomotopy_hom_succ (n : ℕ) :
     (averagingHomotopy A).hom (n + 1) n = (-1 : k) ^ (n + 1) • averageLast A n :=
   homotopyOfDCompEq_hom_succ (d_comp_averageLast A) (d_zero_comp_averageLast A) n
-
-/-- A one-cocycle of a finite group whose order is invertible in the commutative coefficient
-ring is a coboundary; moreover the primitive can be chosen in any submodule containing the
-values of the cocycle. -/
-theorem exists_sub_eq_of_isCocycle₁_of_mem {k G M : Type u} [CommRing k] [Group G] [Finite G]
-    [AddCommGroup M] [Module k M] (ρ : Representation k G M)
-    (hcard : IsUnit (Nat.card G : k)) (W : Submodule k M) {f : G → M}
-    (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (hfW : ∀ g, f g ∈ W) :
-    ∃ v ∈ W, ∀ g : G, ρ g v - v = f g := by
-  classical
-  have : Fintype G := Fintype.ofFinite G
-  let : Invertible (Fintype.card G : k) :=
-    (by simpa [Nat.card_eq_fintype_card] using hcard : IsUnit (Fintype.card G : k)).invertible
-  let A : Rep k G := Rep.of ρ
-  let c₁ : (Fin 1 → G) → M := (cochainsIso₁ A).inv (fun g => f g)
-  have hfmem : (fun g => f g) ∈ cocycles₁ A :=
-    (mem_cocycles₁_iff (A := A) _).2 (by simpa [A] using hf)
-  have hcoc : (d A 1).hom c₁ = 0 := by
-    rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← inhomogeneousCochains.d_def,
-      eq_d₁₂_comp_inv, ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [show d₁₂ A (fun g => f g) = 0 from by simpa [cocycles₁] using hfmem, map_zero]
-  let c₀ : (Fin 0 → G) → M := (-1 : k) ^ (0 + 1) • (averageLast A 0).hom c₁
-  have hd0 : (d A 0).hom c₀ = c₁ :=
-    TauCeti.inhomogeneousCochains.d_smul_averageLast_of_d_eq_zero A hcoc
-  let v : M := c₀ (default : Fin 0 → G)
-  have hc₁_apply : ∀ y : Fin 1 → G, c₁ y = f (y 0) := by
-    intro y
-    simp [c₁, cochainsIso₁]
-  have hv_eq : v = - (⅟ (Fintype.card G : k) • ∑ x : G, f x) := by
-    have hsnoc : ∀ x : G, c₁ (Fin.snoc (default : Fin 0 → G) x) = f x := by
-      intro x
-      rw [Fin.snoc_zero]
-      simpa using hc₁_apply (fun _ : Fin 1 => x)
-    have hval : c₀ (default : Fin 0 → G) =
-        -(⅟ (Fintype.card G : k) • ∑ x : G, f x) := by
-      change (-1 : k) ^ (0 + 1) • (averageLast A 0).hom c₁ (default : Fin 0 → G) = _
-      rw [show (-1 : k) ^ (0 + 1) = -1 by norm_num, neg_one_smul]
-      rw [TauCeti.inhomogeneousCochains.averageLast_hom_apply]
-      simp [hsnoc]
-    rw [show v = c₀ (default : Fin 0 → G) from rfl, hval]
-  have hvW : v ∈ W := by
-    rw [hv_eq]
-    exact Submodule.neg_mem W (Submodule.smul_mem W _ (Submodule.sum_mem W fun x _ => hfW x))
-  refine ⟨v, hvW, fun g => ?_⟩
-  have h0 := congrFun hd0 (fun _ : Fin 1 => g)
-  have hL : (d A 0).hom c₀ (fun _ : Fin 1 => g) = A.ρ g v - v := by
-    have h1 : (fun _ : Fin 0 => g) = (default : Fin 0 → G) := Subsingleton.elim _ _
-    have h2 : Fin.contractNth 0 (fun x1 x2 : G => x1 * x2)
-        (fun _ : Fin 1 => g) = (default : Fin 0 → G) := Subsingleton.elim _ _
-    simp [v, inhomogeneousCochains.d_hom_apply, h1, h2]
-    abel
-  calc
-    ρ g v - v = A.ρ g v - v := by simp [A]
-    _ = c₁ (fun _ : Fin 1 => g) := by rw [← hL]; exact h0
-    _ = f g := hc₁_apply _
 
 end TauCeti.groupCohomology

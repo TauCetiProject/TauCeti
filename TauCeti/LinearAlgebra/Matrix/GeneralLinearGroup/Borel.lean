@@ -25,6 +25,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Charpoly
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import Mathlib.Logic.Equiv.Prod
+import TauCeti.Algebra.Group.Prod
+import TauCeti.Data.Nat.GCD
+import TauCeti.GroupTheory.Index.Map
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The Borel subgroup of `GL₂`
@@ -77,6 +82,10 @@ map onto the units under the determinant.
 * `TauCeti.GL2Borel.linearChar`: the character `b ↦ α b₁₁ · β b₂₂` of the Borel subgroup obtained
   by inflating a pair of characters through the split torus.
 * `TauCeti.GL2Gamma1 R`: the subgroup of `GL (Fin 2) R` of matrices `!![1, b; 0, d]`.
+* `TauCeti.GL2.borelSubgroup`, `TauCeti.GL2.torusToBorel` and `TauCeti.GL2.unipotentToBorel`:
+  the Borel subgroup attached to a subgroup `T` of the diagonal torus, together with its
+  diagonal and unipotent inclusions.
+* `TauCeti.GL2.diagTorusSL2`: the determinant-one diagonal torus `{(a, a⁻¹)}`.
 
 ## Main results
 
@@ -101,6 +110,9 @@ map onto the units under the determinant.
 * `TauCeti.GL2Gamma1.relIndex_GL2Borel`: `[B : Γ₁] = #Rˣ`.
 * `TauCeti.GL2Borel.map_det`, `TauCeti.GL2Gamma1.map_det`: the determinant maps `B` and `Γ₁` onto
   `Rˣ`.
+* `TauCeti.GL2.natCard_borelSubgroup`: `|B| = |T| · |R|` for the Borel subgroup attached to `T`.
+* `TauCeti.GL2.borelSubgroup_diagTorusSL2_eq`: the determinant-one Borel subgroup is
+  `TauCeti.GL2Borel R ⊓ det.ker`, with relative index `#F + 1` in `SL₂(F)` over a finite field.
 
 ## Implementation notes
 
@@ -652,5 +664,218 @@ theorem index_eq : (GL2Borel F).index = Fintype.card F + 1 := by
 end GL2Borel
 
 end FiniteField
+
+namespace GL2
+
+section CommRing
+
+variable {F : Type u} [CommRing F]
+
+/-- The Borel subgroup of `GL₂(F)` whose diagonal entries lie in a subgroup `T` of the diagonal
+torus `Fˣ × Fˣ`. -/
+def borelSubgroup (T : Subgroup (Fˣ × Fˣ)) : Subgroup (GL (Fin 2) F) :=
+  (T.comap (GL2Borel.diag (R := F))).map (GL2Borel F).subtype
+
+/-- `borelSubgroup T` is the image of the preimage of `T` under the diagonal projection. -/
+theorem borelSubgroup_eq_map (T : Subgroup (Fˣ × Fˣ)) :
+    borelSubgroup T = (T.comap (GL2Borel.diag (R := F))).map (GL2Borel F).subtype :=
+  (rfl)
+
+/-- Membership in the Borel subgroup attached to `T`. -/
+theorem mem_borelSubgroup_iff {T : Subgroup (Fˣ × Fˣ)} {g : GL (Fin 2) F} :
+    g ∈ borelSubgroup T ↔ ∃ hg : g ∈ GL2Borel F, GL2Borel.diag ⟨g, hg⟩ ∈ T := by
+  constructor
+  · intro h
+    rcases Subgroup.mem_map.1 h with ⟨b, hb, hbg⟩
+    rw [Subgroup.mem_comap] at hb
+    have hg : g ∈ GL2Borel F := hbg ▸ b.property
+    have hb' : (⟨g, hg⟩ : GL2Borel F) = b := Subtype.ext hbg.symm
+    exact ⟨hg, hb' ▸ hb⟩
+  · rintro ⟨hg, hT⟩
+    exact Subgroup.mem_map.2 ⟨⟨g, hg⟩, by simpa using hT, rfl⟩
+
+/-- The diagonal torus maps homomorphically into the Borel subgroup attached to `T`. -/
+def torusToBorel (T : Subgroup (Fˣ × Fˣ)) : T →* borelSubgroup T where
+  toFun t := ⟨(GL2Borel.torusHom t.val : GL (Fin 2) F), by
+    refine (mem_borelSubgroup_iff).2 ⟨(GL2Borel.torusHom t.val).property, ?_⟩
+    rw [GL2Borel.diag_torusHom]
+    exact t.property⟩
+  map_one' := by apply Subtype.ext; simp
+  map_mul' t s := by
+    apply Subtype.ext
+    simp only [Subgroup.coe_mul, map_mul]
+
+/-- The underlying matrix of `torusToBorel` is `GL2Borel.torusHom`. -/
+@[simp]
+theorem coe_torusToBorel (T : Subgroup (Fˣ × Fˣ)) (t : T) :
+    ((torusToBorel T t : borelSubgroup T) : GL (Fin 2) F) = GL2Borel.torusHom t.val :=
+  (rfl)
+
+/-- The upper unipotent matrix `!![1, x; 0, 1]` lies in every Borel subgroup attached to `T`,
+as an additive character valued in that subgroup. -/
+def unipotentToBorel (T : Subgroup (Fˣ × Fˣ)) : AddChar F (borelSubgroup T) where
+  toFun x := ⟨Matrix.GeneralLinearGroup.upperRightHom x, by
+    refine (mem_borelSubgroup_iff).2
+      ⟨GL2Borel.upperRightHom_mem (R := F) x, ?_⟩
+    have h : (⟨Matrix.GeneralLinearGroup.upperRightHom x,
+        GL2Borel.upperRightHom_mem (R := F) x⟩ : GL2Borel F) = GL2Borel.unipotentHom x :=
+      Subtype.ext (GL2Borel.coe_unipotentHom x).symm
+    rw [h, GL2Borel.diag_unipotentHom]
+    exact T.one_mem⟩
+  map_zero_eq_one' := Subtype.ext Matrix.GeneralLinearGroup.upperRightHom.map_zero_eq_one
+  map_add_eq_mul' x y :=
+    Subtype.ext (Matrix.GeneralLinearGroup.upperRightHom.map_add_eq_mul x y)
+
+/-- The underlying matrix of `unipotentToBorel` is the upper-right elementary matrix. -/
+@[simp]
+theorem coe_unipotentToBorel (T : Subgroup (Fˣ × Fˣ)) (x : F) :
+    ((unipotentToBorel T x : borelSubgroup T) : GL (Fin 2) F) =
+      Matrix.GeneralLinearGroup.upperRightHom x :=
+  (rfl)
+
+/-- Every element of the Borel subgroup attached to `T` is a diagonal element from `T` times an
+upper unipotent element. -/
+theorem exists_eq_torusToBorel_mul_unipotentToBorel {T : Subgroup (Fˣ × Fˣ)}
+    (g : borelSubgroup T) :
+    ∃ (t : T) (x : F), g = torusToBorel T t * unipotentToBorel T x := by
+  obtain ⟨hg, hT⟩ := (mem_borelSubgroup_iff).1 g.property
+  let b : GL2Borel F := ⟨g.val, hg⟩
+  let x : F := (((GL2Borel.diag b).1⁻¹ : Fˣ) : F) *
+    ((g.val : Matrix (Fin 2) (Fin 2) F) 0 1)
+  refine ⟨⟨GL2Borel.diag b, hT⟩, x, ?_⟩
+  apply Subtype.ext
+  have hbval := congrArg (fun y : GL2Borel F => (y : GL (Fin 2) F))
+    (GL2Borel.eq_torusHom_mul_unipotentHom b)
+  simp only [Subgroup.coe_mul, coe_torusToBorel, coe_unipotentToBorel,
+    GL2Borel.coe_unipotentHom] at hbval ⊢
+  exact hbval
+
+/-- Conjugation by a diagonal element scales the parameter of an upper unipotent element by the
+ratio of the diagonal entries. -/
+theorem torusToBorel_conj_unipotentToBorel {T : Subgroup (Fˣ × Fˣ)} (t : T) (x : F) :
+    torusToBorel T t * unipotentToBorel T x * (torusToBorel T t)⁻¹ =
+      unipotentToBorel T ((((t.val.1 / t.val.2 : Fˣ) : F)) * x) := by
+  apply Subtype.ext
+  have h := congrArg (fun y : GL2Borel F => (y : GL (Fin 2) F))
+    (GL2Borel.unipotentHom_eq_conj t.val x)
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_torusToBorel, coe_unipotentToBorel,
+    GL2Borel.coe_unipotentHom] at h ⊢
+  exact h.symm
+
+/-- The determinant-one diagonal torus `{(a, a⁻¹)}` of `GL₂(F)`. -/
+def diagTorusSL2 (F : Type u) [CommRing F] : Subgroup (Fˣ × Fˣ) :=
+  MonoidHom.ker ((MonoidHom.id Fˣ).coprod (MonoidHom.id Fˣ))
+
+/-- Membership in the determinant-one diagonal torus: the two entries multiply to `1`. -/
+@[simp]
+theorem mem_diagTorusSL2_iff {t : Fˣ × Fˣ} : t ∈ diagTorusSL2 F ↔ t.1 * t.2 = 1 := by
+  simp [diagTorusSL2]
+
+/-- The Borel subgroup attached to `T` is the product of `T` with the additive unipotent
+coordinate. -/
+private noncomputable def borelSubgroupEquivProd (T : Subgroup (Fˣ × Fˣ)) :
+    borelSubgroup T ≃ T × F :=
+  (MulEquiv.subgroupCongr (borelSubgroup_eq_map T)).toEquiv.trans
+    ((Subgroup.equivMapOfInjective (T.comap (GL2Borel.diag (R := F)))
+        (GL2Borel F).subtype (GL2Borel F).subtype_injective).symm.toEquiv.trans
+      (((GL2Borel.equivProd (R := F)).subtypeEquiv
+        (p := fun b : GL2Borel F => b ∈ T.comap (GL2Borel.diag (R := F)))
+        (q := fun p : (Fˣ × Fˣ) × F => p.1 ∈ T)
+        (fun b => by simp [Subgroup.mem_comap])).trans
+        Equiv.prodSubtypeFstEquivSubtypeProd))
+
+/-- The cardinality of the Borel subgroup attached to `T` is `#T · #F`. -/
+theorem natCard_borelSubgroup (T : Subgroup (Fˣ × Fˣ)) :
+    Nat.card (borelSubgroup T) = Nat.card T * Nat.card F := by
+  rw [Nat.card_congr (borelSubgroupEquivProd T), Nat.card_prod]
+
+/-- The determinant-one Borel subgroup is `GL₂Borel` intersected with the determinant kernel. -/
+theorem borelSubgroup_diagTorusSL2_eq :
+    borelSubgroup (diagTorusSL2 F) = GL2Borel F ⊓ Matrix.GeneralLinearGroup.det.ker := by
+  ext g
+  rw [mem_borelSubgroup_iff, Subgroup.mem_inf, MonoidHom.mem_ker]
+  constructor
+  · rintro ⟨hg, hT⟩
+    refine ⟨hg, ?_⟩
+    let b : GL2Borel F := ⟨g, hg⟩
+    rw [GL2Borel.det_diag b]
+    simpa [mem_diagTorusSL2_iff] using hT
+  · rintro ⟨hg, hdet⟩
+    refine ⟨hg, ?_⟩
+    let b : GL2Borel F := ⟨g, hg⟩
+    rw [GL2Borel.det_diag b] at hdet
+    simpa [mem_diagTorusSL2_iff] using hdet
+
+/-- The determinant-one Borel subgroup is contained in the image of `SL₂(F)`. -/
+theorem borelSubgroup_diagTorusSL2_le_range_toGL :
+    borelSubgroup (diagTorusSL2 F) ≤
+      (SpecialLinearGroup.toGL (n := Fin 2) (R := F)).range := by
+  rw [borelSubgroup_diagTorusSL2_eq, SpecialLinearGroup.range_toGL_eq_ker_det]
+  exact inf_le_right
+
+/-- The Borel subgroup attached to the full diagonal torus is `GL2Borel F`. -/
+theorem borelSubgroup_top :
+    borelSubgroup (⊤ : Subgroup (Fˣ × Fˣ)) = GL2Borel F := by
+  ext g
+  rw [mem_borelSubgroup_iff]
+  constructor
+  · rintro ⟨hg, -⟩
+    exact hg
+  · intro hg
+    exact ⟨hg, Subgroup.mem_top _⟩
+
+end CommRing
+
+section Field
+
+variable {F : Type u} [Field F] [Finite F]
+
+omit [Finite F] in
+/-- The cardinality of the determinant-one diagonal torus is `#F - 1`. -/
+theorem natCard_diagTorusSL2 :
+    Nat.card (diagTorusSL2 F) = Nat.card F - 1 := by
+  -- `MonoidHom.ker` and `MonoidHom.mker` have the same carrier by definition.
+  have hcongr : Nat.card (diagTorusSL2 F) =
+      Nat.card (MonoidHom.mker ((MonoidHom.id Fˣ).coprod (MonoidHom.id Fˣ))) := rfl
+  rw [hcongr, Nat.card_congr (MonoidHom.mkerCoprodIdEquiv (MonoidHom.id Fˣ)).symm.toEquiv,
+    Nat.card_units F]
+
+/-- The relative index of the determinant-one Borel subgroup in `SL₂(F)` is `#F + 1`. -/
+theorem relIndex_borelSubgroup_diagTorusSL2_range_toGL :
+    ((borelSubgroup (diagTorusSL2 F)).relIndex
+      (SpecialLinearGroup.toGL (n := Fin 2) (R := F)).range) = Nat.card F + 1 := by
+  classical
+  have : Fintype F := Fintype.ofFinite F
+  let det : GL (Fin 2) F →* Fˣ := Matrix.GeneralLinearGroup.det
+  rw [borelSubgroup_diagTorusSL2_eq, SpecialLinearGroup.range_toGL_eq_ker_det,
+    Subgroup.inf_relIndex_right]
+  have h := (GL2Borel F).index_map_mul_relIndex_ker det
+    Matrix.GeneralLinearGroup.det_surjective
+  rw [GL2Borel.map_det, Subgroup.index_top, one_mul, GL2Borel.index_eq] at h
+  rw [Nat.card_eq_fintype_card]
+  exact h
+
+/-- The relative index of the determinant-one Borel subgroup in `SL₂(F)` is prime to `p`. -/
+theorem coprime_relIndex_borelSubgroup_diagTorusSL2_range_toGL {p r : ℕ}
+    (hF : Nat.card F = p ^ r) :
+    Nat.Coprime ((borelSubgroup (diagTorusSL2 F)).relIndex
+      (SpecialLinearGroup.toGL (n := Fin 2) (R := F)).range) p := by
+  rw [relIndex_borelSubgroup_diagTorusSL2_range_toGL, hF]
+  exact Nat.coprime_pow_add_one (TauCeti.ne_zero_of_natCard_eq_pow hF)
+
+/-- The relative index of the full Borel subgroup in `GL₂(F)` is prime to `p`. -/
+theorem coprime_relIndex_borelSubgroup_top {p r : ℕ} (hF : Nat.card F = p ^ r) :
+    Nat.Coprime ((borelSubgroup (⊤ : Subgroup (Fˣ × Fˣ))).relIndex
+      (⊤ : Subgroup (GL (Fin 2) F))) p := by
+  classical
+  have : Fintype F := Fintype.ofFinite F
+  have hr0 : r ≠ 0 := TauCeti.ne_zero_of_natCard_eq_pow hF
+  rw [Subgroup.relIndex_top_right, borelSubgroup_top, GL2Borel.index_eq,
+    ← Nat.card_eq_fintype_card, hF]
+  exact Nat.coprime_pow_add_one hr0
+
+end Field
+
+end GL2
 
 end TauCeti

@@ -23,6 +23,8 @@ standard vectors `TauCeti.polynomialAction` scales `x ^ (d - i) * y ^ i` by
 * `TauCeti.binaryFormMonomialBasis R w`: the monomial basis `Xʲ Yʷ⁻ʲ`, `0 ≤ j ≤ w`.
 * `TauCeti.binaryFormCoeffEquiv R w`: the coordinates of a binary form at the binary monomials
   `x ^ (w - i) * y ^ i`, as an isomorphism with `Fin (w + 1) → R`.
+* `TauCeti.binaryFormToPoly`: dehomogenization of a binary form of fixed degree by setting the
+  first variable to `1`.
 
 ## Main results
 
@@ -32,6 +34,8 @@ standard vectors `TauCeti.polynomialAction` scales `x ^ (d - i) * y ^ i` by
   binary monomials with its coefficients.
 * `TauCeti.polynomialAction_diagonal_polynomialMonomial`: the binary monomial has weight
   `(d - i, i)`.
+* `TauCeti.binaryFormToPoly_polynomialMonomial`: dehomogenizing the binary monomial `x^(k-i) y^i`
+  gives `X^i`.
 
 ## References
 
@@ -209,6 +213,40 @@ theorem coe_binaryFormCoeffEquiv_symm_single {R : Type*} [CommSemiring R] {w : �
     (by simp), Pi.single_eq_same, one_smul]
 
 end Monomial
+
+section BinaryForm
+
+variable {E : Type*} [CommRing E]
+
+/-- Dehomogenize a binary form of degree `k` by setting the first variable to `1`, giving a
+polynomial of degree at most `k`. -/
+noncomputable def binaryFormToPoly (k : ℕ) :
+    homogeneousSubmodule (Fin 2) E k →ₗ[E] Polynomial E where
+  toFun P := MvPolynomial.aeval
+    (fun i : Fin 2 => if i = 0 then (1 : Polynomial E) else Polynomial.X)
+    (P : MvPolynomial (Fin 2) E)
+  map_add' P Q := by simp
+  map_smul' c P := by simp
+
+/-- The defining equation of `TauCeti.binaryFormToPoly`. -/
+theorem binaryFormToPoly_apply (k : ℕ) (P : homogeneousSubmodule (Fin 2) E k) :
+    binaryFormToPoly (E := E) k P =
+      MvPolynomial.aeval
+        (fun i : Fin 2 => if i = 0 then (1 : Polynomial E) else Polynomial.X)
+        (P : MvPolynomial (Fin 2) E) :=
+  (rfl)
+
+/-- Dehomogenizing the binary monomial `x^(k-i) y^i` gives `X^i`. -/
+theorem binaryFormToPoly_polynomialMonomial (k i : ℕ) (hi : i ≤ k) :
+    binaryFormToPoly (E := E) k
+      ⟨polynomialMonomial E k i, polynomialMonomial_mem_homogeneousSubmodule E k i⟩ =
+        Polynomial.X ^ i := by
+  rw [binaryFormToPoly_apply]
+  dsimp only
+  rw [polynomialMonomial_of_le hi]
+  simp
+
+end BinaryForm
 
 end TauCeti
 
