@@ -40,6 +40,7 @@ coweights.
 
 * `TauCeti.CartanDatum.Hom.pairing_weightMap`: `⟨f^* λ', y⟩ = ⟨λ', f y⟩`, and
   `TauCeti.CartanDatum.Hom.eq_weightMap`: this characterizes `f^*`.
+* `TauCeti.CartanDatum.Hom.isDominant_weightMap_iff`: `f^* λ` is dominant if and only if `λ` is.
 * `TauCeti.CartanDatum.Hom.weightMap_root`: `f^* α'ᵢ = αᵢ`.
 * `TauCeti.CartanDatum.Hom.weightMap_reflection`: `f^*` intertwines the reflections of weights.
 * `TauCeti.CartanDatum.Hom.weightMap_comp`: `(g ∘ f)^* = f^* ∘ g^*`.
@@ -155,6 +156,18 @@ noncomputable def weightMap : X' →ₗ[ℤ] X :=
 lemma pairing_weightMap (x : X') (y : Y) :
     D.pairing (f.weightMap x) y = D'.pairing x (f.toLinearMap y) := by
   simp [weightMap]
+
+/-- `f^* λ` and `λ` have the same values on the simple coroots. -/
+@[simp]
+lemma coweight_weightMap (lam : X') (i : ι) :
+    D.coweight (f.weightMap lam) i = D'.coweight lam i := by
+  rw [D.coweight_def, D'.coweight_def, f.pairing_weightMap, f.map_coroot]
+
+/-- The weight `f^* λ` is dominant if and only if `λ` is. -/
+@[simp]
+lemma isDominant_weightMap_iff {lam : X'} :
+    D.IsDominant (f.weightMap lam) ↔ D'.IsDominant lam := by
+  simp only [isDominant_iff, coweight_weightMap]
 
 /-- The transpose is the only map of weights adjoint to `f`. -/
 lemma eq_weightMap {g : X' →ₗ[ℤ] X}

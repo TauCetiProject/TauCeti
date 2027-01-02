@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.RestrictScalars.Basic
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Functoriality
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.ChangeOfDatum
 
 /-!
 # Change of root datum for the categories `Rep_q(G)`
@@ -27,6 +29,11 @@ It preserves the weights for `D`, hence those for `D'` if `φ^*` is injective, s
 the toral elements of `U_k(D')`. It commutes with the divided powers `Eᵢ^(r)` and `Fᵢ^(r)`, since
 these are the images of those of `U_k(D)`.
 
+The restriction of a simple type-1 module is simple, also if `φ^*` is not injective: the weights of
+a simple type-1 module lie in one coset of the root lattice, and `φ^*` is injective on each coset.
+`IntegralForm/Weight/Quotient/ChangeOfDatum.lean` proves this over every commutative ring, for
+modules with a weight grading.
+
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.changeOfDatum`: the functor.
@@ -39,6 +46,8 @@ these are the images of those of `U_k(D)`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.comap_coarsenGrading`: the weight laws for
   the restriction of a module.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.isSimpleModule_iff_of_specializedFormMap`: a type-1
+  module over `U_k(D')` is simple if and only if its restriction to `U_k(D)` is simple.
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.mem_grading_changeOfDatum`: the weight
   grading of the restriction of `M`.
 
@@ -117,6 +126,19 @@ theorem SatisfiesWeightLaws.map_coarsen [DecidableEq X] [DecidableEq X']
   ext μ n
   rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, InternalGrading.coarsen_piece,
     Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
+
+/-- **A type-1 module over `U_k(D')` is simple if and only if its restriction to `U_k(D)` is
+simple**, for every morphism `φ : D → D'` of Cartan data. The module need not be finite-dimensional.
+The hypothesis `hφ` says that `e` identifies `N` with the restriction of `M`. This is the case of a
+field of `IsWeightGrading.isSimpleModule_iff_of_specializedFormMap`. -/
+theorem IsTypeOne.isSimpleModule_iff_of_specializedFormMap [DecidableEq X']
+    (hM : IsTypeOne D' k M) (φ : CartanDatum.Hom D D') (e : N ≃ₗ[k] M)
+    (hφ : ∀ (x : IntegralFormBaseChange D k) (n : N), e (x • n) = specializedFormMap k φ x • e n) :
+    IsSimpleModule (IntegralFormBaseChange D k) N ↔
+      IsSimpleModule (IntegralFormBaseChange D' k) M := by
+  obtain ⟨G, hG⟩ := isTypeOne_iff.mp hM
+  exact (isWeightGrading_iff_satisfiesWeightLaws.mpr hG).isSimpleModule_iff_of_specializedFormMap
+    φ e hφ
 
 end Module
 

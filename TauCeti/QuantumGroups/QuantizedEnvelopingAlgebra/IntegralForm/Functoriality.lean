@@ -101,6 +101,10 @@ noncomputable def specializedFormMap :
     IntegralFormBaseChange D R →ₐ[R] IntegralFormBaseChange D' R :=
   Algebra.TensorProduct.map (AlgHom.id R R) (integralFormMap 𝕂 φ)
 
+theorem specializedFormMap_def :
+    specializedFormMap R φ = Algebra.TensorProduct.map (AlgHom.id R R) (integralFormMap 𝕂 φ) :=
+  (rfl)
+
 variable {R}
 
 @[simp] theorem specializedFormMap_tmul (r : R) (x : integralForm D 𝕂) :
