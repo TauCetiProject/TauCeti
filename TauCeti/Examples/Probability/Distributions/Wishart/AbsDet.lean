@@ -47,9 +47,10 @@ private theorem integral_abs_det_stdGaussian {p : ℕ} {X : Fin p → Ω → Euc
 /-- In dimension `1` the mean absolute determinant of a standard Gaussian matrix is `√(2 / π)`, the
 mean absolute value of a standard normal variable. -/
 theorem integral_abs_det_stdGaussian_fin_one {X : Fin 1 → Ω → EuclideanSpace ℝ (Fin 1)}
-    (hX : ∀ r, HasLaw (X r) (stdGaussian (EuclideanSpace ℝ (Fin 1))) P) (hind : iIndepFun X P) :
+    (hX : ∀ r, HasLaw (X r) (stdGaussian (EuclideanSpace ℝ (Fin 1))) P) :
     ∫ ω, |(Matrix.of fun r i ↦ X r ω i).det| ∂P = √(2 / π) := by
-  rw [integral_abs_det_stdGaussian hX hind, sqrt_div zero_le_two]
+  have := (hX 0).isProbabilityMeasure
+  rw [integral_abs_det_stdGaussian hX .of_subsingleton, sqrt_div zero_le_two]
   norm_num
 
 /-- In dimension `2` the mean absolute determinant of a standard Gaussian matrix is `1`. -/
