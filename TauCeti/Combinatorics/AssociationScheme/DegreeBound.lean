@@ -29,10 +29,10 @@ The order of the idempotents matters. The scheme of the complete bipartite graph
 multiplicities `1, 1, 4` in this order is not cometric, and one side of the bipartition is a set of
 degree `1` with `3 > 1 + 1` points.
 
-The bound for the Hamming scheme is in
-`TauCeti.Combinatorics.AssociationScheme.Hamming.DegreeBound`. It is dual to the Fisher-type bound
-of `TauCeti.Combinatorics.AssociationScheme.FisherBound`, which bounds designs from below. The
-bound on the multiplicities of a scheme in
+The bound for codes, which is the case of the Hamming scheme, is in
+`TauCeti.InformationTheory.Coding.Bounds.FewDistances`. The absolute bound is dual to the
+Fisher-type bound of `TauCeti.Combinatorics.AssociationScheme.FisherBound`, which bounds designs
+from below. The bound on the multiplicities of a scheme in
 `TauCeti.Combinatorics.AssociationScheme.AbsoluteBound`, also called absolute, is a different
 statement.
 
@@ -126,10 +126,7 @@ theorem card_le_sum_trace_of_degree (h : IsAssocScheme rel) (hE : IsPrimitiveIde
     (hs : #{i | i ≠ 0 ∧ innerDistribution rel Y i ≠ 0} ≤ s) :
     (#Y : ℝ) ≤ ∑ j ∈ univ.filter (fun j : Fin (d + 1) ↦ (j : ℕ) ≤ s), (E j).trace := by
   refine card_le_sum_trace_of_forall_rel_mem h hE hc hs fun x hx y hy hxy ↦ ?_
-  refine mem_filter.2 ⟨mem_univ _, mt (h.rel_eq_zero_iff x y).1 hxy, fun h0 ↦ ?_⟩
-  -- the pair `(x, y)` is counted in its class
-  have hcard := card_mul_innerDistribution rel Y (rel x y)
-  rw [h0, mul_zero, eq_comm, Nat.cast_eq_zero, card_eq_zero] at hcard
-  exact notMem_empty (x, y) (hcard ▸ mem_filter.2 ⟨mem_product.2 ⟨hx, hy⟩, rfl⟩)
+  exact mem_filter.2 ⟨mem_univ _, mt (h.rel_eq_zero_iff x y).1 hxy,
+    fun h0 ↦ innerDistribution_eq_zero_iff.1 h0 x hx y hy rfl⟩
 
 end TauCeti
