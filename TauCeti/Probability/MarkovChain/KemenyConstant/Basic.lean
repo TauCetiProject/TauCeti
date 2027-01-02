@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -62,6 +63,9 @@ deterministically along a permutation of the states
 * `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_sum_roots_of_isUnit` and
   `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_sum_roots`: the eigenvalue formula
   `trace Z = ∑ (1 - λ)⁻¹` for Kemeny's constant.
+* `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_sum_of_charpoly_eq_of_isUnit` and
+  `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_sum_of_charpoly_eq`: the same formula read
+  off a factorization of `χ_P` into linear factors over `ℝ`.
 * `ProbabilityTheory.Kernel.card_sub_one_div_two_le_trace_fundamentalMatrix_of_isUnit` and
   `ProbabilityTheory.Kernel.card_sub_one_div_two_le_trace_fundamentalMatrix`: Hunter's lower bound
   `(n - 1) / 2 ≤ trace Z` on `n` states, when `1 - P + Π` is invertible and for an irreducible
@@ -161,6 +165,36 @@ theorem trace_fundamentalMatrix_eq_sum_roots [IsIrreducible Measure.count κ] :
     ((κ.fundamentalMatrix π).trace : ℂ) =
       (((κ.transitionMatrix.charpoly.aroots ℂ).erase 1).map fun z ↦ (1 - z)⁻¹).sum :=
   trace_fundamentalMatrix_eq_sum_roots_of_isUnit
+    (isUnit_one_sub_transitionMatrix_add_stationaryMatrix π)
+
+/-- **Kemeny's constant from a factorization of the characteristic polynomial.** If
+`χ_P = (X - 1) ∏ i, (X - μ i) ^ m i` over `ℝ` and `1 - P + Π` is invertible, the trace of the
+fundamental matrix is `∑ i, m i (1 - μ i)⁻¹`. -/
+theorem trace_fundamentalMatrix_eq_sum_of_charpoly_eq_of_isUnit {ι : Type*} {s : Finset ι}
+    {μ : ι → ℝ} {m : ι → ℕ}
+    (hχ : κ.transitionMatrix.charpoly = (X - 1) * ∏ i ∈ s, (X - C (μ i)) ^ m i)
+    (h : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    (κ.fundamentalMatrix π).trace = ∑ i ∈ s, m i * (1 - μ i)⁻¹ := by
+  have hroots : κ.transitionMatrix.charpoly.aroots ℂ =
+      1 ::ₘ ∑ i ∈ s, m i • {(μ i : ℂ)} := by
+    have h₀ : (X - C 1) * ∏ i ∈ s, (X - C (μ i)) ^ m i ≠ 0 :=
+      ((monic_X_sub_C 1).mul (monic_prod_of_monic _ _ fun i _ ↦ (monic_X_sub_C _).pow _)).ne_zero
+    rw [hχ, ← C_1, aroots_mul h₀, aroots_X_sub_C, aroots_prod _ _ fun i _ ↦
+      (((monic_X_sub_C (μ i)).pow (m i)).map _).ne_zero]
+    simp [Multiset.singleton_add]
+  refine Complex.ofReal_injective ?_
+  rw [trace_fundamentalMatrix_eq_sum_roots_of_isUnit h, hroots, Multiset.erase_cons_head,
+    ← Multiset.coe_mapAddMonoidHom, ← Multiset.coe_sumAddMonoidHom, map_sum, map_sum]
+  simp [Multiset.nsmul_singleton]
+
+/-- **Kemeny's constant from a factorization of the characteristic polynomial.** For an irreducible
+Markov kernel with `χ_P = (X - 1) ∏ i, (X - μ i) ^ m i` over `ℝ` and any probability measure `π`,
+the trace of the fundamental matrix is `∑ i, m i (1 - μ i)⁻¹`. -/
+theorem trace_fundamentalMatrix_eq_sum_of_charpoly_eq [IsIrreducible Measure.count κ] {ι : Type*}
+    {s : Finset ι} {μ : ι → ℝ} {m : ι → ℕ}
+    (hχ : κ.transitionMatrix.charpoly = (X - 1) * ∏ i ∈ s, (X - C (μ i)) ^ m i) :
+    (κ.fundamentalMatrix π).trace = ∑ i ∈ s, m i * (1 - μ i)⁻¹ :=
+  trace_fundamentalMatrix_eq_sum_of_charpoly_eq_of_isUnit hχ
     (isUnit_one_sub_transitionMatrix_add_stationaryMatrix π)
 
 /-- The real form of the eigenvalue formula, with the facts on the roots behind Hunter's bound:
