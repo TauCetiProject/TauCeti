@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BruhatCell
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.BruhatCell
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Maps.OpenQuotient
@@ -35,7 +36,9 @@ commutative ring with any finite ordered type of indices.
 * `TauCeti.mem_mackeySubgroup_permutationGL_subgroupOf_iff`: the stabilizer `B ∩ w B w⁻¹` of `w B`
   in `B` is given by the vanishing of the entries at the pairs `(i, j)` with `w⁻¹ j < w⁻¹ i`.
 * `TauCeti.mem_mackeySubgroup_permutationGL_subgroupOf_inf_iff`: its unipotent part is
-  `N ∩ w N w⁻¹`, for the group `N` of upper unitriangular matrices.
+  `N ∩ w N w⁻¹`, for the group `N` of upper unitriangular matrices. This is the group
+  `TauCeti.unitriangularStabilizerGroup R w`, by
+  `TauCeti.unitriangularStabilizerGroup_eq_inf_unitriangularSubgroup`.
 * `TauCeti.isClosed_mackeySubgroup_permutationGL_subgroupOf`: it is closed in `B`.
 -/
 
@@ -74,22 +77,20 @@ theorem mem_mackeySubgroup_permutationGL_subgroupOf_of_mem_leviSubgroup {x : B}
 
 /-- The unipotent part of `B ∩ w B w⁻¹` is `N ∩ w N w⁻¹`, for the group `N` of upper unitriangular
 matrices. Here `w N w⁻¹` is the group of block upper unitriangular matrices for the ranking `w⁻¹`
-of the indices. -/
+of the indices. This group is `TauCeti.unitriangularStabilizerGroup R w`. -/
 theorem mem_mackeySubgroup_permutationGL_subgroupOf_inf_iff {x : B} :
     x ∈ (mackeySubgroup (permutationGL w) B B).subgroupOf B ⊓
         (unitriangularSubgroup id R).subgroupOf B ↔
       (x : GL m R) ∈ unitriangularSubgroup id R ⊓ unitriangularSubgroup w.symm R := by
-  rw [Subgroup.mem_inf, Subgroup.mem_inf, and_comm, Subgroup.mem_subgroupOf]
-  refine and_congr_right fun hx ↦ ?_
-  rw [mem_mackeySubgroup_permutationGL_subgroupOf_iff, mem_unitriangularSubgroup,
-    blockUnitriangular_iff_forall_le]
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hx
-  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ ?_⟩
-  · obtain hij | hij := hij.lt_or_eq
-    · rw [h i j hij, one_apply_ne fun e ↦ hij.ne' (congrArg w.symm e)]
-    · obtain rfl := w.symm.injective hij
-      exact hx _ _ le_rfl
-  · rw [h i j hij.le, one_apply_ne fun e ↦ hij.ne' (congrArg w.symm e)]
+  rw [← unitriangularStabilizerGroup_eq_inf_unitriangularSubgroup,
+    mem_unitriangularStabilizerGroup_iff, Subgroup.mem_inf, and_comm, Subgroup.mem_subgroupOf,
+    unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id, UpperUnitriangularGroup.mem_iff,
+    mem_mackeySubgroup_permutationGL_subgroupOf_iff]
+  refine and_congr_right fun hx ↦ ⟨fun h i j _ ↦ h i j, fun h i j hij ↦ ?_⟩
+  obtain hlt | rfl | hgt := lt_trichotomy i j
+  · exact h i j hlt hij
+  · exact (hij.ne rfl).elim
+  · exact hx.isUpperTriangular hgt
 
 /-- If `x` in `B ∩ w B w⁻¹` is upper unitriangular, then so is `w⁻¹ x w`. -/
 theorem mackeyToH_permutationGL_mem_unitriangularSubgroup

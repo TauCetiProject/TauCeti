@@ -174,14 +174,6 @@ theorem coe_unitriangularInfHomeomorph_symm_apply
     ((unitriangularInfHomeomorph R b c).symm X : GL m R).val = 1 + X :=
   (rfl)
 
-/-- In the coordinate `u - 1`, left translation by `u` is the affine map `X ↦ u X + (u - 1)`. -/
-theorem coe_unitriangularInfHomeomorph_mul
-    (u v : ↥(unitriangularSubgroup b R ⊓ unitriangularSubgroup c R)) :
-    (unitriangularInfHomeomorph R b c (u * v) : Matrix m m R) =
-      (u : GL m R).val * unitriangularInfHomeomorph R b c v +
-        unitriangularInfHomeomorph R b c u := by
-  simp [Matrix.mul_sub]
-
 end Inf
 
 variable (R b) in
