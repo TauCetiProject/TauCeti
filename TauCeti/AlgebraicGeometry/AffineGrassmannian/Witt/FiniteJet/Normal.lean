@@ -109,23 +109,20 @@ theorem isSmoothAt_detLocusModel
   refine ⟨i, j, ?_⟩
   -- Units of `W_h` are detected by their zeroth coordinates in the residue field.
   have : NeZero h := ⟨(N.zero_le.trans_lt hNh).ne'⟩
-  let ρ := IsLocalRing.residue (Localization.AtPrime q)
-  let φ : TruncatedWittVector p h (Localization.AtPrime q) →+* q.ResidueField :=
-    TruncatedWittVector.constantCoeff.comp (TruncatedWittVector.map h ρ)
-  have hmap : detLocusResidueMatrix p k ι hNh q =
-      φ.mapMatrix ((detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h
-        (algebraMap (DetLocusModel p k ι hNh) (Localization.AtPrime q)))) := by
-    ext a b
-    simp only [φ, ρ, detLocusResidueMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
-      RingHom.comp_apply, TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.map_coeff,
-      Fin.mk_zero']
-    rw [IsScalarTower.algebraMap_apply _ (Localization.AtPrime q) q.ResidueField,
-      IsLocalRing.ResidueField.algebraMap_eq]
-  rw [hmap, ← RingHom.map_adjugate, RingHom.mapMatrix_apply, Matrix.map_apply] at hij
-  refine isUnit_of_map_unit (TruncatedWittVector.map h ρ) _ ?_
-  rw [TruncatedWittVector.isUnit_iff_isUnit_coeff_zero, ← TruncatedWittVector.constantCoeff_apply,
-    ← RingHom.comp_apply]
-  exact hij.isUnit
+  rw [detLocusResidueMatrix_eq_mapMatrix, ← RingHom.map_adjugate, RingHom.mapMatrix_apply,
+    Matrix.map_apply] at hij
+  have hadj := congrFun₂ ((TruncatedWittVector.map h (algebraMap _
+    (Localization.AtPrime q))).map_adjugate (detLocusMatrix p k ι hNh)) i j
+  simp only [RingHom.mapMatrix_apply, Matrix.map_apply] at hadj
+  rw [← hadj]
+  have : IsLocalHom (algebraMap (Localization.AtPrime q) q.ResidueField) := by
+    rw [IsLocalRing.ResidueField.algebraMap_eq]
+    infer_instance
+  refine isUnit_of_map_unit (TruncatedWittVector.map h
+    (algebraMap (Localization.AtPrime q) q.ResidueField)) _ ?_
+  rw [TruncatedWittVector.isUnit_iff_isUnit_coeff_zero]
+  simpa [TruncatedWittVector.constantCoeff_apply,
+    IsScalarTower.algebraMap_apply _ (Localization.AtPrime q) q.ResidueField] using hij
 
 /-- The truncated determinant locus over a commutative ring `k` is regular at every prime of residue
 characteristic `p` that lies over a regular point of `k` and where the reduction of the universal
