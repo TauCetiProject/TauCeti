@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.Instances.EReal.Lemmas
+public import Mathlib.Topology.Order.LeftRightLim
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
 
@@ -34,6 +35,7 @@ for which `⊤ + ⊥ = ⊥`, is not right-continuous in general: if `F x = log x
 * `TauCeti.ERealStieltjes`: the type of monotone right-continuous functions `ℝ → EReal`, with its
   structure of module over `ℝ≥0`.
 * `StieltjesFunction.toERealStieltjes`: a real Stieltjes function, seen as an extended-real one.
+* `Monotone.erealStieltjes`: the right limit of a monotone function `ℝ → EReal`.
 
 ## Main results
 
@@ -51,7 +53,8 @@ for which `⊤ + ⊥ = ⊥`, is not right-continuous in general: if `F x = log x
 Adapted from Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2024 Rémy Degenne: file
 `Statlib/ForMathlib/MeasureTheory/Measure/ERealStieltjes.lean` by Rémy Degenne, declarations
-`ERealStieltjes`, `ERealStieltjes.add` and the module structure; that file is adapted from
+`ERealStieltjes`, `ERealStieltjes.add`, the module structure and `Monotone.erealStieltjes`; that
+file is adapted from
 testing-lower-bounds (https://github.com/RemyDegenne/testing-lower-bounds) of Rémy Degenne and
 Lorenzo Luccioli, and follows Mathlib's `StieltjesFunction` by Johannes Hölzl, Yury Kudryashov and
 Sébastien Gouëzel. The embedding of real Stieltjes functions is not in that file.
@@ -100,6 +103,25 @@ theorem mono : Monotone F :=
 
 theorem right_continuous (x : ℝ) : ContinuousWithinAt F (Ici x) x :=
   F.right_continuous' x
+
+/-- Two extended-real Stieltjes functions which agree except at finitely many points are equal. -/
+theorem ext_of_eventuallyEq_cofinite {F G : ERealStieltjes} (h : F =ᶠ[cofinite] G) : F = G :=
+  ext fun x ↦ tendsto_nhds_unique_of_eventuallyEq
+    ((F.right_continuous x).mono Ioi_subset_Ici_self)
+    ((G.right_continuous x).mono Ioi_subset_Ici_self)
+    (h.filter_mono ((nhdsGT_le_nhdsNE x).trans (nhdsNE_le_cofinite x)))
+
+/-- The right limit of a monotone function `ℝ → EReal`, as an extended-real Stieltjes function.
+This is the analogue of Mathlib's `Monotone.stieltjesFunction`. -/
+def _root_.Monotone.erealStieltjes {g : ℝ → EReal} (hg : Monotone g) : ERealStieltjes where
+  toFun := rightLim g
+  mono' := hg.rightLim
+  right_continuous' x := continuousWithinAt_rightLim_Ici (hg.tendsto_rightLim x)
+
+@[simp]
+theorem _root_.Monotone.erealStieltjes_apply {g : ℝ → EReal} (hg : Monotone g) (x : ℝ) :
+    hg.erealStieltjes x = rightLim g x :=
+  (rfl)
 
 /-! ### The module structure -/
 
