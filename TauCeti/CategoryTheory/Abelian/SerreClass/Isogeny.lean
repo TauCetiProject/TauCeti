@@ -51,8 +51,9 @@ private lemma isogenies_of_nsmul_eq_zero {X Y : C} (f : X ⟶ Y) {a b : ℕ} (ha
   -- Factor `f` as an epimorphism followed by a monomorphism; both factors are isogenies.
   have hfac := Abelian.image.fac f
   have hepi : kernel.ι (Abelian.factorThruImage f) ≫ (a • 𝟙 X) = 0 := by
-    have h : kernel.ι (Abelian.factorThruImage f) ≫ f = 0 :=
-      (_ ≫= hfac.symm).trans (kernel.condition_assoc _ _ |>.trans zero_comp)
+    have h : kernel.ι (Abelian.factorThruImage f) ≫ f = 0 := by
+      simpa only [Category.assoc, hfac, zero_comp] using
+        kernel.condition (Abelian.factorThruImage f) =≫ Abelian.image.ι f
     simpa using kernel.lift f _ h ≫= hι
   have hmono : (b • 𝟙 Y) ≫ cokernel.π (Abelian.image.ι f) = 0 := by
     have h : f ≫ cokernel.π (Abelian.image.ι f) = 0 := (hfac.symm =≫ _).trans (by simp)

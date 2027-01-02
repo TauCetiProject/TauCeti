@@ -218,6 +218,8 @@ theorem toEnd_ofModule :
 
 /-- The elementwise form of `TauCeti.CartierModule.toEnd_ofModule`. -/
 theorem toEnd_ofModule_apply (a : OperatorRing p) (x : N) : (ofModule p N).toEnd a x = a • x :=
+  -- `rw` and `simp` cannot chain these lemmas: after the first one, the action is on `N` and the
+  -- argument is in `ofModule p N`, and these agree only by the definition of `ofModule`.
   (LinearMap.congr_fun (RingHom.congr_fun (toEnd_ofModule p) a) x).trans <|
     (LinearMap.congr_fun (Module.toModuleEnd_apply ℤ N a) x).trans <|
       DistribSMul.toLinearMap_apply ℤ N a x
@@ -300,6 +302,8 @@ theorem counitIso_inv_hom_apply (N : ModuleCat.{v} (OperatorRing p)) (x : N) :
 def equivModuleCat : CartierModule.{v} p ≌ ModuleCat.{v} (OperatorRing p) where
   functor := toModuleCat p
   inverse := fromModuleCat p
+  -- In the three proofs below, `simp` cannot apply the lemmas on `toModuleCat` and `fromModuleCat`:
+  -- the type of `x` is the carrier in their statements only after unfolding these functors.
   unitIso := NatIso.ofComponents unitIso fun f ↦ by
     ext x
     exact (unitIso_hom_hom_apply _ _).trans <| .symm <|

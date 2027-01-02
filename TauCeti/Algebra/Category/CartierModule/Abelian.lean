@@ -133,10 +133,10 @@ def kernelAddEquiv : ↥(kernel f) ≃+ f.hom.ker :=
 theorem coe_kernelAddEquiv_apply (x : ↥(kernel f)) :
     (kernelAddEquiv f x : M) = (kernel.ι f).hom x := by
   have h : (PreservesKernel.iso (forget p) f ≪≫
-      AddCommGrpCat.kernelIsoKer ((forget p).map f)).hom ≫ AddCommGrpCat.ofHom f.hom.ker.subtype =
-        (forget p).map (kernel.ι f) :=
-    (Category.assoc _ _ _).trans <| (_ ≫= AddCommGrpCat.kernelIsoKer_hom_comp_subtype _).trans <|
-      (PreservesKernel.iso_hom (forget p) f =≫ _).trans (kernelComparison_comp_ι f (forget p))
+      AddCommGrpCat.kernelIsoKer ((forget p).map f)).hom ≫
+        AddCommGrpCat.ofHom ((forget p).map f).hom.ker.subtype = (forget p).map (kernel.ι f) := by
+    simp only [Iso.trans_hom, Category.assoc, AddCommGrpCat.kernelIsoKer_hom_comp_subtype,
+      PreservesKernel.iso_hom, kernelComparison_comp_ι]
   exact ConcreteCategory.congr_hom h x
 
 @[simp]
