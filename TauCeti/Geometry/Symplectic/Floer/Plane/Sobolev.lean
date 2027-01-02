@@ -31,9 +31,9 @@ a conformal weight on the whole plane (`TauCeti.Floer.PSSPlane.isWeight_cylindri
 inverse `ρ⁻¹ = 1 + |w|²` (`TauCeti.Floer.PSSPlane.inv_cylindricalWeight`) is continuous
 (`TauCeti.Floer.PSSPlane.continuous_inv_cylindricalWeight`). The
 Sobolev space `TauCeti.ConformalSobolev.H1 V univ ρ` of `TauCeti.Analysis.Sobolev.Conformal` is
-then the completion of the compactly supported sections in the norm
-`∫ (ρ ‖ξ‖² + ‖∂s ξ‖² + ‖∂t ξ‖²)`, which is the `W^{1,2}` norm of the plane on every disc and agrees
-on the end, up to constants, with the `W^{1,2}` norm of the cylinder.
+then the completion of the compactly supported sections in a norm equivalent to the square root of
+`∫ (ρ ‖ξ‖² + ‖∂s ξ‖² + ‖∂t ξ‖²)`. On every disc this norm is equivalent to the `W^{1,2}` norm of the
+plane, and on the end it is equivalent to the `W^{1,2}` norm of the cylinder.
 
 * **The weight on the end.** The Jacobian of the end lift is `4π² |φ|²`
   (`TauCeti.Floer.PSSPlane.det_fderiv_realChart_cylindricalEndLift`), and the weight times the
