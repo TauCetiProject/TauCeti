@@ -83,13 +83,6 @@ public section
 
 namespace ZMod
 
-/-- If `d ∣ N`, `N ≠ 0` and every prime factor of `N` divides `d`, the kernel of the reduction
-`(ZMod N)ˣ → (ZMod d)ˣ` has `N / d` elements. -/
-private theorem card_ker_unitsMap_of_primeFactors_subset {d N : ℕ} [NeZero N] (h : d ∣ N)
-    (hs : N.primeFactors ⊆ d.primeFactors) : Nat.card (unitsMap h).ker = N / d :=
-  (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ MonoidHom.mem_ker)).trans
-    (card_unitsMap_fiber_of_primeFactors_subset h hs 1)
-
 /-- For `p ≠ 0`, the units of `ZMod (p ^ (k + 1))` congruent to one modulo `p` form a subgroup
 with `p ^ k` elements. -/
 theorem card_ker_unitsMap_pow_succ {p : ℕ} (hp : p ≠ 0) (k : ℕ) (h : p ∣ p ^ (k + 1)) :
