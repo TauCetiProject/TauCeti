@@ -14,6 +14,8 @@ import TauCeti.Analysis.Convex.MeanWidth.Complex
 import TauCeti.Analysis.Convex.Zonotope.MeanWidth
 import TauCeti.Analysis.Normed.Affine.Collinear
 import TauCeti.Geometry.Euclidean.IntegralGeometry.Polygon
+import TauCeti.LinearAlgebra.AffineSpace.Independent
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Widths and perimeters of some plane polygons
@@ -41,11 +43,6 @@ open Complex MeasureTheory Metric Module Set
 open scoped RealInnerProductSpace
 
 namespace TauCeti.Examples.PolygonPerimeter
-
-/-- The integral of the support function over the angles is `π` times the mean width. -/
-private theorem integral_realSupportFunction_exp {K : Set ℂ} (hK : Bornology.IsBounded K) :
-    ∫ θ in 0..2 * Real.pi, realSupportFunction K (exp (θ * I)) = Real.pi * meanWidth K := by
-  rw [meanWidth_eq_integral_exp hK, ← mul_assoc, mul_inv_cancel₀ Real.pi_ne_zero, one_mul]
 
 /-! ### The equilateral triangle -/
 
@@ -157,12 +154,10 @@ theorem diam_unitSquare : diam (Icc (0 : ℝ) 1 ×ℂ Icc (0 : ℝ) 1) = √2 :=
 `ℝ`, is not collinear. -/
 private theorem not_collinear_of_mem {s : Set ℂ} {z w : ℂ} (h0 : 0 ∈ s) (hz : z ∈ s) (hw : w ∈ s)
     (h : z.re * w.im ≠ z.im * w.re) : ¬Collinear ℝ s := by
-  rw [collinear_iff_of_mem h0]
-  rintro ⟨v, hv⟩
-  obtain ⟨r, rfl⟩ := hv z hz
-  obtain ⟨t, rfl⟩ := hv w hw
-  simp at h
-  grind
+  refine mt (Collinear.subset (s₁ := {z, 0, w}) (by grind)) ?_
+  rw [← affineIndependent_iff_not_collinear_set, affineIndependent_iff_linearIndependent_vsub_vsub,
+    vsub_eq_sub, vsub_eq_sub, sub_zero, sub_zero, linearIndependent_pair_iff_im_conj_mul_ne_zero]
+  simpa [← sub_eq_add_neg, sub_eq_zero] using h
 
 /-- For a plane convex quadrilateral, the length of the boundary and the integral of the support
 function over the angles are both the sum `L` of the side lengths. -/
@@ -173,7 +168,8 @@ private theorem perimeter_and_integral {a b c d : ℂ} {L : ℝ}
       ∫ θ in 0..2 * Real.pi, realSupportFunction (convexHull ℝ {a, b, c, d}) (exp (θ * I)) = L := by
   refine ⟨hL ▸ euclideanHausdorffMeasure_frontier_convexHull_quadrilateral finrank_real_complex h
     hcol, ?_⟩
-  rw [integral_realSupportFunction_exp (isBounded_convexHull.2 (toFinite _).isBounded),
+  rw [← (eq_inv_mul_iff_mul_eq₀ Real.pi_ne_zero).1
+      (meanWidth_eq_integral_exp (isBounded_convexHull.2 (toFinite _).isBounded)),
     meanWidth_convexHull, meanWidth_quadrilateral h, finrank_real_complex,
     Probability.sphereAbsMean_two, hL]
   field_simp
