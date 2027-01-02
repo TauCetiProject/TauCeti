@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -15,6 +16,10 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 The `L²` inner product of real functions `f` and `d` is `∫ f g` for any `g` equal to `d` almost
 everywhere (`MeasureTheory.L2.inner_eq_integral_mul`). In real or complex `L²`, if a real function
 `h` represents `u`, then `⟪u, f⟫ = ∫ h f dμ` (`MeasureTheory.L2.inner_eq_integral_algebraMap_mul`).
+
+For functions into real Hilbert spaces with Hölder-conjugate integrability exponents,
+`MeasureTheory.MemLp.inner_integral_inner_smul_comm` proves that the two uncentred
+cross-covariance operators are adjoint.
 
 A real function bounded in `L¹ ∩ L^∞` is
 in `L²`, with `‖f‖₂ ≤ √(M A)` when `∫ |f| ≤ A` and `|f| ≤ M` almost everywhere
@@ -35,6 +40,21 @@ open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- Let `φ` and `ψ` take values in real Hilbert spaces and have Hölder-conjugate integrability
+exponents. The uncentred cross-covariance operators `h ↦ ∫ ⟪h, φ⟫ • ψ dμ` and
+`g ↦ ∫ ⟪g, ψ⟫ • φ dμ` are adjoint to each other. -/
+theorem MeasureTheory.MemLp.inner_integral_inner_smul_comm {H G : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
+    {p q : ℝ≥0∞} [p.HolderConjugate q] {φ : α → H} {ψ : α → G}
+    (hφ : MemLp φ p μ) (hψ : MemLp ψ q μ) (h : H) (g : G) :
+    ⟪g, ∫ ω, ⟪h, φ ω⟫_ℝ • ψ ω ∂μ⟫_ℝ = ⟪h, ∫ ω, ⟪g, ψ ω⟫_ℝ • φ ω ∂μ⟫_ℝ := by
+  have h₁ : Integrable (fun ω ↦ ⟪h, φ ω⟫_ℝ • ψ ω) μ := (hφ.const_inner h).integrable_smul hψ
+  have : q.HolderConjugate p := ENNReal.HolderTriple.symm
+  have h₂ : Integrable (fun ω ↦ ⟪g, ψ ω⟫_ℝ • φ ω) μ := (hψ.const_inner g).integrable_smul hφ
+  rw [← integral_inner h₁, ← integral_inner h₂]
+  simp only [real_inner_smul_right, mul_comm]
 
 /-- The `L²` pairing with an element equal almost everywhere to `g` is `∫ f g`. -/
 theorem MeasureTheory.L2.inner_eq_integral_mul {f d : Lp ℝ 2 μ} {g : α → ℝ}
