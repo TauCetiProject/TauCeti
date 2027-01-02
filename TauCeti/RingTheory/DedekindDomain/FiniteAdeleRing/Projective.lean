@@ -11,11 +11,15 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 /-!
 # Integral projective matrices over the finite adeles
 
-The projective image of the integral adelic general linear group is characterized by its
-local components. Integral local representatives assemble into an integral adelic matrix
-with the same projective class. When the class group is trivial, the fraction-field factor
-of the scalar idele relating two representatives gives a scalar correction over the
-fraction field.
+An adelic projective matrix comes from an integral adelic invertible matrix exactly when
+its class at each finite place comes from an invertible matrix over the local integer ring
+(`mem_projectiveImage_integralGL_iff`).
+
+If the Dedekind domain `R` has trivial class group, a projective matrix over its fraction
+field comes from `GLₙ(R)` exactly when its class at every finite place comes from an
+invertible matrix over the local integer ring (`mem_projectiveImage_algebraMap_iff`). This
+criterion makes the diagonal map from global integral projective right cosets to families
+of local integral projective right cosets well defined and injective.
 -/
 
 public section
