@@ -14,6 +14,7 @@ public import TauCeti.Topology.Order.Announces
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.LeftRightLim
@@ -57,6 +58,8 @@ finitely many jumps of norm larger than a given `c > 0`.
 * `MeasureTheory.leftLimProcess_mem_of_isClosed`: if `t` is not the least time and the path has a
   left limit at `t`, then `X₋ t` belongs to every closed set which contains the path strictly before
   `t`.
+* `IsCadlag.bddAbove_norm_image_Iic_leftLimProcess`: the left-limit process of a càdlàg path is
+  bounded on every `[⊥, t]`, if these intervals are compact.
 * `MeasureTheory.tendsto_stoppedValue_leftLimProcess`: along times which announce `τ`, the values of
   a path converge to the value of `X₋` at `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
@@ -273,6 +276,21 @@ theorem leftLimProcess_mem_of_isClosed {A : Set E} (hA : IsClosed A) (ht : ¬ Is
     leftLimProcess X t ω ∈ A := by
   have : Nonempty (Iio t) := nonempty_subtype.2 (not_isMin_iff.1 ht)
   exact hA.mem_of_tendsto (tendsto_coe_Iio_leftLimProcess hX) (.of_forall fun s ↦ h s s.property)
+
+/-- The norm of the left-limit process of a càdlàg path is bounded on every `[⊥, t]`, if these
+intervals are compact. -/
+theorem _root_.IsCadlag.bddAbove_norm_image_Iic_leftLimProcess {E : Type*}
+    [SeminormedAddCommGroup E] [OrderBot ι] [CompactIccSpace ι] {X : ι → Ω → E}
+    (hX : IsCadlag (X · ω)) (t : ι) :
+    BddAbove ((fun s ↦ ‖leftLimProcess X s ω‖) '' Iic t) := by
+  obtain ⟨C, hC⟩ := hX.bddAbove_norm_image_Iic t
+  refine ⟨C, forall_mem_image.2 fun s hs ↦ ?_⟩
+  by_cases hmin : IsMin s
+  · rw [leftLimProcess_of_isMin hmin]
+    exact hC (mem_image_of_mem _ hs)
+  · exact leftLimProcess_mem_of_isClosed (A := {x | ‖x‖ ≤ C})
+      (isClosed_le continuous_norm continuous_const) hmin (hX.tendsto_nhdsLT s)
+      fun r hr ↦ hC (mem_image_of_mem _ (hr.le.trans hs))
 
 /-- For a path vanishing at the bottom time and with a left limit at `t`, the extended norm of the
 left-limit process at `t` is at most the supremum of the extended norm of the path strictly before
