@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Distribution.DixmierMalliavin.Parametrix
 import TauCeti.Analysis.LocallyConvex.SmallProduct
 
@@ -94,7 +94,10 @@ theorem exists_forall_eq_integral_sub_integral [UniformSpace W] [IsUniformAddGro
   have hprod := prodOneSubSmulDeriv_flow hd β v (w := w) rfl fun _ ↦ rfl
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := ε)).prod hη.isCompact_insert_range
     |>.exists_bound_of_continuousOn hc.continuousOn
-  have key := hmain (fun t ↦ L t v) (fun t ↦ L t η) M (contDiff_infty_of_forall_hasDerivAt hd v)
+  have hsmooth : ContDiff ℝ ∞ fun t ↦ L t v :=
+    contDiff_of_derivative_tower (fun k t ↦ L t (A^[k] v)) fun k t ↦ by
+      simpa only [Function.iterate_succ_apply'] using hd (A^[k] v) t
+  have key := hmain (fun t ↦ L t v) (fun t ↦ L t η) M hsmooth
     (fun n t ht ↦ by
       rw [hprod n]
       exact hM (t, w n) ⟨ht, mem_insert_of_mem _ (mem_range_self n)⟩)
