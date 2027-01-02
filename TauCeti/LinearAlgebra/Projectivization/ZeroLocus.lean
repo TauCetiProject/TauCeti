@@ -322,7 +322,7 @@ theorem mulVec_surjective_jacobiMatrixAt_dehomogenize {n : ℕ}
   rw [mulVec_surjective_jacobiMatrixAt_dehomogenize_iff i hp ha]
   -- `insertNth i 1 a` represents a point of the projective zero locus.
   exact (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp (Projectivization.rep_ne_zero _)
-    (Fin.insertNth_one_ne_zero i a) (Projectivization.mk_rep _)).1
+    (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero) (Projectivization.mk_rep _)).1
     (hrank _ ((complexProjectiveZeroLocus_mk_insertNth_iff hp i a).2 ha))
 
 end TauCeti

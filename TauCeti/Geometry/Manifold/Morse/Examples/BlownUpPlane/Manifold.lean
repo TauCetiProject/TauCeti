@@ -295,7 +295,7 @@ private theorem mem_projectiveBlownUpPlane_iff_of_mem {i : Fin 3} {j : Fin 2}
   conv_lhs => rw [← e₁, ← e₂]
   rw [affineChart_symm_apply, affineChart_symm_apply, mk_mem_projectiveBlownUpPlane_iff,
     mem_blownUpPlane_iff]
-  simp [Fin.insertNth_one_ne_zero]
+  simp [Fin.insertNth_ne_zero_of_ne_zero]
 
 /-- A product chart flattens the blown-up plane when the second component of its coordinate change
 is a defining equation of the incidence relation in the affine coordinates. -/

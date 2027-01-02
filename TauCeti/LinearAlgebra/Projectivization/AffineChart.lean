@@ -158,7 +158,7 @@ noncomputable def affineChart (i : Fin (n + 1)) : PartialEquiv (ℙ K (Fin (n + 
     ext j
     simp [h, mul_div_mul_left _ _ ht]
   invFun z := mk K (Fin.insertNth (α := fun _ ↦ K) i 1 z)
-    (Fin.insertNth_one_ne_zero i z)
+    (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero)
   source := affineOpen i
   target := univ
   map_source' _ _ := mem_univ _
@@ -200,15 +200,15 @@ theorem rep_div_rep_eq_insertNth_affineChart (i : Fin (n + 1)) {j : Fin (n + 1)}
 @[simp]
 theorem affineChart_symm_apply (i : Fin (n + 1)) (z : Fin n → K) :
     (affineChart i).symm z = mk K (Fin.insertNth (α := fun _ ↦ K) i 1 z)
-      (Fin.insertNth_one_ne_zero i z) :=
+      (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero) :=
   (rfl)
 
 /-- A point of the standard affine open of `i` is spanned by its homogeneous coordinates normalized
 to have `i`-th entry `1`, namely `Fin.insertNth i 1 (affineChart i x)`. -/
 theorem mk_insertNth_affineChart {i : Fin (n + 1)} {x : ℙ K (Fin (n + 1) → K)}
     (hx : x ∈ affineOpen i) :
-    mk K (Fin.insertNth (α := fun _ ↦ K) i 1 (affineChart i x)) (Fin.insertNth_one_ne_zero i _) =
-      x :=
+    mk K (Fin.insertNth (α := fun _ ↦ K) i 1 (affineChart i x))
+      (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero) = x :=
   (affineChart_symm_apply i _).symm.trans ((affineChart i).left_inv (by rwa [affineChart_source]))
 
 /-- Normalized homogeneous coordinates are recovered from the chart: reading a vector with `i`-th
@@ -268,7 +268,8 @@ theorem affineChart_apply_affineChart_symm {m : ℕ}
     {f : ℙ K (Fin (m + 1) → K) → ℙ K (Fin (n + 1) → K)} {F : (Fin (m + 1) → K) → Fin (n + 1) → K}
     (i : Fin (m + 1)) (j : Fin (n + 1)) (z : Fin m → K)
     (hF : F (Fin.insertNth (α := fun _ ↦ K) i 1 z) ≠ 0)
-    (hf : f (mk K (Fin.insertNth (α := fun _ ↦ K) i 1 z) (Fin.insertNth_one_ne_zero i z)) =
+    (hf : f (mk K (Fin.insertNth (α := fun _ ↦ K) i 1 z)
+        (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero)) =
       mk K (F (Fin.insertNth (α := fun _ ↦ K) i 1 z)) hF) :
     affineChart j (f ((affineChart i).symm z)) = fun k ↦
       F (Fin.insertNth (α := fun _ ↦ K) i 1 z) (j.succAbove k) /
@@ -282,7 +283,8 @@ theorem apply_affineChart_symm_mem_affineOpen_iff {m : ℕ}
     {f : ℙ K (Fin (m + 1) → K) → ℙ K (Fin (n + 1) → K)} {F : (Fin (m + 1) → K) → Fin (n + 1) → K}
     (i : Fin (m + 1)) (j : Fin (n + 1)) (z : Fin m → K)
     (hF : F (Fin.insertNth (α := fun _ ↦ K) i 1 z) ≠ 0)
-    (hf : f (mk K (Fin.insertNth (α := fun _ ↦ K) i 1 z) (Fin.insertNth_one_ne_zero i z)) =
+    (hf : f (mk K (Fin.insertNth (α := fun _ ↦ K) i 1 z)
+        (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero)) =
       mk K (F (Fin.insertNth (α := fun _ ↦ K) i 1 z)) hF) :
     f ((affineChart i).symm z) ∈ affineOpen j ↔ F (Fin.insertNth (α := fun _ ↦ K) i 1 z) j ≠ 0 := by
   rw [affineChart_symm_apply, hf, mk_mem_affineOpen_iff]

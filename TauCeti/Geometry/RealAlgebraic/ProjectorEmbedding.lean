@@ -104,7 +104,8 @@ theorem isSemialgebraicMap_projector_affineChart_symm (i : Fin (n + 1)) :
   refine isSemialgebraicOn_of_forall_eq_iff isSemialgebraic_univ
     (fun q ↦ (∑ r, V r * V r) * X (.inr q) - V q.1 * V q.2) fun z _ A ↦ ?_
   set v : Fin (n + 1) → K := Fin.insertNth i 1 z
-  have hs : v ⬝ᵥ v ≠ 0 := dotProduct_self_eq_zero.not.mpr (Fin.insertNth_one_ne_zero i z)
+  have hs : v ⬝ᵥ v ≠ 0 :=
+    dotProduct_self_eq_zero.not.mpr (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero)
   have hV (r) : eval (Sum.elim z A) (V r) = v r := by
     obtain rfl | ⟨k, rfl⟩ := Fin.eq_self_or_eq_succAbove i r <;> simp [V, v]
   simp only [map_sub, map_mul, map_sum, hV, eval_X, Sum.elim_inr, funext_iff]
@@ -198,7 +199,7 @@ theorem isNashAt_projector_affineChart_symm (i a b : Fin (n + 1)) (z : Fin n →
     | p k => simpa using isNashAt_apply k
   simp only [affineChart_symm_apply, projector_mk, rankOneProjector_apply]
   exact ((hw a).fun_mul (hw b)).fun_div (Finset.fun_isNashAt_sum _ fun k _ ↦ (hw k).fun_mul (hw k))
-    (dotProduct_self_eq_zero.not.mpr (Fin.insertNth_one_ne_zero i z))
+    (dotProduct_self_eq_zero.not.mpr (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero))
 
 end AffineChart
 

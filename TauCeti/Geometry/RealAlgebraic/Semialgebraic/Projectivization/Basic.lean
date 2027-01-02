@@ -592,7 +592,8 @@ theorem IsMultiprojectiveSemialgebraic.isSemialgebraic_image_piAffineChart
   have hv (z : (Σ i, Fin (n i)) → K) (i : ι) :
       (fun j ↦ eval z (piAffineChartLiftPoly I ⟨i, j⟩)) ≠ 0 := by
     simpa only [funext (eval_piAffineChartLiftPoly I z i)] using
-      Fin.insertNth_one_ne_zero (I i) fun k ↦ z ⟨i, k⟩
+      Fin.insertNth_ne_zero_of_ne_zero (α := fun _ ↦ K) (i := I i) (z := fun k ↦ z ⟨i, k⟩)
+        one_ne_zero
   have hmk (z : (Σ i, Fin (n i)) → K)
       (hvz : ∀ i, (fun j ↦ eval z (piAffineChartLiftPoly I ⟨i, j⟩)) ≠ 0) :
       (fun i ↦ mk K (fun j ↦ eval z (piAffineChartLiftPoly I ⟨i, j⟩)) (hvz i)) =

@@ -192,7 +192,8 @@ theorem contMDiffOn_of_contDiffOn_mk {E : Type*} [NormedAddCommGroup E] [NormedS
       ((affineChart i).symm ⁻¹' s) :=
     hF.comp ((contDiff_const (c := (1 : 𝕜))).finInsertNth (F := fun _ ↦ 𝕜) i
       contDiff_id).contDiffOn fun z hz ↦
-        ⟨Fin.insertNth_one_ne_zero i z, by rwa [mem_preimage, affineChart_symm_apply] at hz⟩
+        ⟨Fin.insertNth_ne_zero_of_ne_zero one_ne_zero,
+          by rwa [mem_preimage, affineChart_symm_apply] at hz⟩
   refine (ContMDiffOn.contMDiffAt ?_ (((isOpen_affineOpen i).inter hs).mem_nhds ⟨hi, hx⟩))
     |>.contMDiffWithinAt
   refine (hw.contMDiffOn.comp ((contMDiffOn_affineChart i r).mono inter_subset_left)
@@ -269,7 +270,7 @@ theorem exists_contMDiffAt_eventually_eq_mk {E H M : Type*} [NormedAddCommGroup 
   refine ⟨fun y ↦ Fin.insertNth (α := fun _ ↦ 𝕜) i 1 (affineChart i (f y)),
     ((contMDiffOn_insertNth_affineChart i r).contMDiffAt hU).comp x hf, ?_⟩
   filter_upwards [hf.continuousAt.preimage_mem_nhds hU] with y hy
-  exact ⟨Fin.insertNth_one_ne_zero i _, ((affineChart i).left_inv
+  exact ⟨Fin.insertNth_ne_zero_of_ne_zero one_ne_zero, ((affineChart i).left_inv
     (by rwa [affineChart_source])).symm.trans (affineChart_symm_apply i _)⟩
 
 

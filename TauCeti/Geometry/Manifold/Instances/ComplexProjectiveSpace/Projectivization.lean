@@ -81,7 +81,8 @@ the line through `Fin.insertNth k 1 z`, to that of the sphere-quotient model. -/
 @[simp]
 theorem homeomorphProjectivization_symm_mk_insertNth (k : Fin (n + 1)) (z : Fin n → ℂ) :
     (homeomorphProjectivization n).symm
-        (Projectivization.mk ℂ (Fin.insertNth k 1 z) (Fin.insertNth_one_ne_zero k z)) =
+        (Projectivization.mk ℂ (Fin.insertNth k 1 z)
+          (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero)) =
       affineParam k z := by
   rw [Homeomorph.symm_apply_eq, homeomorphProjectivization_affineParam,
     Projectivization.affineChart_symm_apply]
