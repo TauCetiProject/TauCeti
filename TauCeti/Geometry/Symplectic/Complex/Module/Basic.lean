@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Complex.Realification
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.ConstMulAction
 
-import TauCeti.LinearAlgebra.Complex.Orientation
+import TauCeti.LinearAlgebra.Complex.Orientation.Basic
 
 /-!
 # Almost complex structures as complex module structures

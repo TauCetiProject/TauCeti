@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Projectivization.MFDeriv
 public import TauCeti.LinearAlgebra.Projectivization.MarkedLine
-public import TauCeti.LinearAlgebra.Complex.Orientation
+public import TauCeti.LinearAlgebra.Complex.Orientation.Basic
 public import TauCeti.LinearAlgebra.Orientation.Prod
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
