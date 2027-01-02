@@ -184,9 +184,7 @@ theorem signedGaussianBinomial_mul_add_mul_add_of_isRoot_cyclotomic {R : Type*} 
     rw [eval₂_eq_eval_map, map_cyclotomic, hζ.eq_zero]
   let φ := AdjoinRoot.lift (Int.castRingHom R) (ζ : R) hζ'
   have hφ : Units.map (φ : B →* R) z = ζ := Units.ext (AdjoinRoot.lift_root hζ')
-  have h := congrArg φ hB
-  rwa [map_signedGaussianBinomial, hφ, map_mul, map_intCast, map_gaussianBinomial,
-    IsUnit.unit_spec, AdjoinRoot.lift_root] at h
+  simpa [map_signedGaussianBinomial, map_gaussianBinomial, hφ, z, φ] using congrArg φ hB
 
 /-- **The `q`-Lucas congruence.** As Laurent polynomials in `T` over `ℤ`,
 `[n₁ m + n₀ k₁ m + k₀]_T ≡ binom(n₁, k₁) [n₀ k₀]_T` modulo the cyclotomic polynomial `Φ_m(T)`,
@@ -204,8 +202,9 @@ theorem toLaurent_cyclotomic_dvd_signedGaussianBinomial_mul_add_mul_add_sub {m :
     rw [IsUnit.unit_spec, IsRoot.def, ← map_cyclotomic m (AdjoinRoot.of (cyclotomic m ℤ)),
       eval_map, AdjoinRoot.eval₂_root]
   rw [← Ideal.mem_span_singleton, ← ker_laurentEval_eq_span_toLaurent hu.unit_spec,
-    RingHom.mem_ker, RingHom.coe_coe, map_sub, map_signedGaussianBinomial, map_mul, map_intCast,
-    map_gaussianBinomial, map_genericUnit, laurentEvalEquiv_symm_laurentEval, laurentEval_T_one,
-    signedGaussianBinomial_mul_add_mul_add_of_isRoot_cyclotomic hz n₁ k₁ hn₀ hk₀, sub_self]
+    RingHom.mem_ker, map_sub, sub_eq_zero]
+  simpa [map_signedGaussianBinomial, map_gaussianBinomial, map_genericUnit,
+    laurentEvalEquiv_symm_laurentEval, laurentEval_T_one] using
+    signedGaussianBinomial_mul_add_mul_add_of_isRoot_cyclotomic hz n₁ k₁ hn₀ hk₀
 
 end TauCeti
