@@ -54,6 +54,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   and whose time-zero slice is the identity.
 * `TauCeti.AmbientIsotopy.toHomotopy`: an ambient isotopy as a homotopy from the identity to
   its final map.
+* `TauCeti.AmbientIsotopy.homotopicRel_id_final` gives a homotopy from the identity to the final
+  map relative to a set fixed throughout the isotopy.
 * `TauCeti.AmbientIsotopy.reparamHomeomorph`: the level-preserving self-homeomorphism
   `(y, s) ↦ (Φ (ρ s, y), s)` of `Y × T` obtained by reparametrising an ambient isotopy along a
   continuous map `ρ : T → I`.
@@ -80,6 +82,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   `TauCeti.AmbientIsotopy.final_symm_final`: the final maps of the composite and inverse ambient
   isotopies, and that the inverse final map undoes the original on both sides.
 * `TauCeti.AmbientIsotopy.symm_final_of_final`: if `Φ_1 ∘ φ = ψ`, then `Φ⁻¹_1 ∘ ψ = φ`.
+* `TauCeti.AmbientIsotopy.eqOn_id_symm_final_comp` shows that postcomposing `f` with the
+  inverse final map fixes any set on which `f` agrees with the final map.
 * `TauCeti.AmbientIsotopy.symm_apply_apply_slice` /
   `TauCeti.AmbientIsotopy.apply_symm_apply_slice`: at every time `t`, the slices of an ambient
   isotopy and of its inverse undo each other on both sides.
@@ -273,6 +277,14 @@ def toHomotopy : (ContinuousMap.id Y).Homotopy Φ.final where
 @[simp]
 theorem toHomotopy_apply (p : I × Y) : Φ.toHomotopy p = Φ.toContinuousMap p :=
   (rfl)
+
+/-- The identity and the final map of an ambient isotopy are homotopic relative to any set
+that the isotopy fixes at every time. -/
+theorem homotopicRel_id_final {S : Set Y}
+    (hΦ : ∀ t : I, Set.EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id S) :
+    (ContinuousMap.id Y).HomotopicRel Φ.final S :=
+  ⟨{ toHomotopy := Φ.toHomotopy
+     prop' := fun t x hx ↦ (Φ.toHomotopy_apply (t, x)).trans (hΦ t hx) }⟩
 
 /-- The constant ambient isotopy at the identity. -/
 def refl (Y : Type*) [TopologicalSpace Y] : AmbientIsotopy Y where
@@ -470,6 +482,12 @@ ambient isotopy carries `ψ` back to `φ`. -/
 theorem symm_final_of_final {φ ψ : Y → Y} (h : ∀ x, Φ.final (φ x) = ψ x) (y : Y) :
     Φ.symm.final (ψ y) = φ y := by
   rw [← h, symm_final_final]
+
+/-- If `f` agrees with the final map of `Φ` on `S`, then `Φ.symm.final.comp f` fixes `S`
+pointwise. -/
+theorem eqOn_id_symm_final_comp {f : C(Y, Y)} {S : Set Y} (hf : Set.EqOn f Φ.final S) :
+    Set.EqOn (Φ.symm.final.comp f) id S :=
+  ((Function.LeftInverse.leftInvOn Φ.symm_final_final S).congr_right hf.symm).eqOn
 
 /-- An ambient isotopy whose final map fixes every point outside `K ⊆ W` maps `W` into itself
 at the final time. -/
