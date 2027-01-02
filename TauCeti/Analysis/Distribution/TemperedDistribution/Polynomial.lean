@@ -25,7 +25,7 @@ decomposition `u = ∑_{j ∈ ℤ} Pⱼ u` holds modulo polynomials, and in whic
 spaces `\dot B^s_{p,q}` are spaces of distributions modulo polynomials: the homogeneous blocks
 `Pⱼ` see `u` only modulo distributions whose Fourier transform vanishes on `E \ {0}`
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub`), and the
-reconstruction `TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add`
+reconstruction `TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add`
 recovers `u` modulo the same class. Both hold for distributions with values in any normed space
 `F`, and so does the characterization here.
 
@@ -78,6 +78,8 @@ equivalence, which gives the characterization
   `TemperedDistribution.dsupport_fourier_subset_singleton_zero_iff_mem_polynomialFunctions`: a
   tempered distribution with values in `F` has spectrum in `{0}` if and only if it is a
   polynomial function with coefficients in `F`.
+* `TemperedDistribution.isClosed_polynomialFunctions`: the polynomial functions are closed in
+  `𝓢'(E, F)`.
 
 ## References
 
@@ -255,6 +257,22 @@ theorem dsupport_fourier_subset_singleton_zero_iff_mem_polynomialFunctions {u : 
   rw [← isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions,
     Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport _ isOpen_compl_singleton,
     disjoint_compl_left_iff_subset]
+
+/-- **The polynomial functions are closed** in the tempered distributions: they are the
+distributions whose Fourier transform vanishes on the test functions supported in `E \ {0}`. So the
+quotient of `𝓢'(E, F)` by the polynomial functions is Hausdorff. -/
+instance isClosed_polynomialFunctions :
+    IsClosed (polynomialFunctions E F : Set 𝓢'(E, F)) := by
+  have h : (polynomialFunctions E F : Set 𝓢'(E, F)) =
+      ⋂ (f : 𝓢(E, ℂ)) (_ : tsupport f ⊆ {0}ᶜ), {u | (𝓕 u : 𝓢'(E, F)) f = 0} := by
+    ext u
+    simp only [SetLike.mem_coe, ← isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions,
+      IsVanishingOn, mem_iInter, mem_ofPred_eq]
+  rw [h]
+  have hcont (f : 𝓢(E, ℂ)) : Continuous fun u : 𝓢'(E, F) ↦ (𝓕 u : 𝓢'(E, F)) f :=
+    (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) F f).continuous.comp
+      (fourierCLM ℂ 𝓢'(E, F)).continuous
+  exact isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦ isClosed_eq (hcont f) continuous_const
 
 section Coordinates
 

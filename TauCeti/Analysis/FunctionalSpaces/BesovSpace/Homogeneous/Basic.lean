@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.ModuloPolynomials
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
@@ -645,14 +646,12 @@ theorem weightedBlocks_eq_zero_iff (u : HomogeneousBesovSpace F φ s p q) :
     u.weightedBlocks = 0 ↔ IsVanishingOn (𝓕 u.toDistr : 𝓢'(E, F)) {0}ᶜ := by
   constructor
   · intro h
-    -- Every block of `u` vanishes, so the partial sums `∑_{a < j ≤ b} Pⱼ u` converge to `0`.
-    have hblock : ∀ j, homogeneousLittlewoodPaleyBlock F φ j u.toDistr = 0 := fun j ↦ by
-      rw [← coe_block, block, h]
-      simp
-    have hlim := isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock
-      (u := u.toDistr) (v := 0) φ (by simp only [hblock, Finset.sum_const_zero]; exact
-        tendsto_const_nhds)
-    rwa [sub_zero] at hlim
+    -- Every block of `u` vanishes, so `u` is a polynomial.
+    refine isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions.2 <|
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.forall_fourierMultiplierCLM_eq_zero_iff.1
+        fun j ↦ ?_
+    rw [← homogeneousLittlewoodPaleyBlock_apply, ← coe_block, block, h]
+    simp
   · intro h
     refine lp.ext <| funext fun j ↦ Lp.toTemperedDistribution_injective ?_
     simp only [coe_weightedBlocks_apply,

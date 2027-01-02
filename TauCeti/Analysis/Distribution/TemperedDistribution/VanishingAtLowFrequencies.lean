@@ -10,6 +10,7 @@ import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.ModuloPolynomials
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecificLimits.ZPow
 
@@ -203,8 +204,10 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_sum {u v : 𝓢'(E, F)}
       ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u)
         (atBot ×ˢ atTop) (𝓝 v)) :
     v ∈ vanishingAtLowFrequencies F φ := by
-  have hb := homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub φ
-    (isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ h)
+  have hb := homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub φ <|
+    isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions.2 <|
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.sub_mem_polynomialFunctions_of_tendsto_sum
+        (by simpa only [homogeneousLittlewoodPaleyBlock_apply] using h)
   rw [mem_vanishingAtLowFrequencies_iff_tendsto_sum]
   simpa only [hb] using h
 

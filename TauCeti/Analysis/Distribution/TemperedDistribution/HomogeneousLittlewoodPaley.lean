@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
+import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.ModuloPolynomials
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
@@ -50,19 +51,19 @@ they need not converge to `0`: the Fourier transform of `Sₐ u` concentrates at
 the reconstruction `u = ∑_{j ∈ ℤ} Pⱼ u` is not automatic. The partial sums over `a < j ≤ b`
 converge to `u` as `a → -∞` and `b → ∞` exactly when `Sₐ u → 0`
 (`TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_iff`). Whenever they converge,
-to some `v`, the difference `u - v` has Fourier transform supported at the origin
-(`TemperedDistribution.isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock`):
-the homogeneous decomposition reconstructs a distribution modulo distributions with spectrum
-`{0}`, the polynomials. Those are invisible to every block: if `𝓕 u` vanishes on `E \ {0}`, then
+to some `v`, the difference `u - v` is a polynomial, that is, its Fourier transform is supported at
+the origin (`TauCeti.IsHomogeneousDyadicPartition.sub_mem_polynomialFunctions_of_tendsto_sum`).
+Polynomials are invisible to every block: if `𝓕 u` vanishes on `E \ {0}`, then
 `Pⱼ u = 0` for every `j`
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero`), so
 the reconstruction fails for every nonzero such `u`, for instance a nonzero constant.
 
-Modulo these, the reconstruction holds for **every** tempered distribution, even when the partial
-sums diverge: there are distributions `Qₐ` with spectrum `{0}` such that `Sₐ u - Qₐ → 0`
-(`TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`), so that the
-corrected partial sums `∑_{a < j ≤ b} Pⱼ u + Qₐ` converge to `u`
-(`TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add`). Tested against
+Modulo polynomials, the reconstruction holds for **every** tempered distribution, even when the
+partial sums diverge. This is proved for every smooth homogeneous dyadic partition, in
+`TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add` and
+`TauCeti.IsHomogeneousDyadicPartition.hasSum_mkQ_fourierMultiplierCLM`. For the low-pass truncations
+it means that there are distributions `Qₐ` with spectrum `{0}` such that `Sₐ u - Qₐ → 0`
+(`TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`). Tested against
 `ψ`, the truncation is `Sₐ u ψ = 𝓕 u (φ (2^{-a} ·) • 𝓕⁻ ψ)`, and `𝓕 u` is bounded by Schwartz
 seminorms of some order `N`. Split `𝓕⁻ ψ = (𝓕⁻ ψ - P 𝓕⁻ ψ) + P 𝓕⁻ ψ`, where the continuous
 linear map `P` only sees the `N`-jet at the origin and `ψ - P ψ` is flat to order `N` there
@@ -162,13 +163,9 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
   `‖Pₖ x‖_{L^p_α L^r} ≤ K ‖x‖_{L^p_α L^r}` on every block.
 * `TemperedDistribution.tendsto_fourierMultiplierCLM_two_zpow_atTop`: `Sᵦ u → u` as `b → ∞`.
 * `TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_iff`: the homogeneous
-  reconstruction holds exactly when `Sₐ u → 0` as `a → -∞`, and
-  `TemperedDistribution.isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock`:
-  in general it holds modulo distributions with spectrum at the origin.
-* `TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot` and
-  `TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add`: every tempered
-  distribution is the sum of its homogeneous blocks modulo distributions with spectrum at the
-  origin.
+  reconstruction holds exactly when `Sₐ u → 0` as `a → -∞`.
+* `TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`: for every tempered
+  distribution `Sₐ u → 0` as `a → -∞` modulo distributions with spectrum at the origin.
 * `TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_of_ne_top`: every `Lᵖ`
   function, `p < ∞`, is the sum of its homogeneous blocks.
 * `TemperedDistribution.tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq`: for `1 < p < ∞`
@@ -642,37 +639,6 @@ theorem tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball {u : �
   exact hξ (φ.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a) ξ h)
 
 open Distribution in
-/-- **Reconstruction modulo polynomials.** If the two-sided partial sums `∑_{a < j ≤ b} Pⱼ u`
-converge to `v` as `a → -∞` and `b → ∞`, then the Fourier transform of `u - v` vanishes on
-`E \ {0}`. -/
-theorem isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock
-    {u v : 𝓢'(E, F)}
-    (h : Tendsto (fun ab : ℤ × ℤ ↦
-      ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u)
-        (atBot ×ˢ atTop) (𝓝 v)) :
-    IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ := by
-  intro ψ hψ
-  -- The support of `ψ` stays away from the origin, at distance at least `r`.
-  obtain ⟨r, hr, hrψ⟩ := Metric.isOpen_iff.1 (isClosed_tsupport ψ).isOpen_compl 0
-    fun h0 ↦ hψ h0 rfl
-  have hlim := PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.1
-    (((fourierCLM ℂ 𝓢'(E, F)).continuous.tendsto _).comp
-      (tendsto_fourierMultiplierCLM_two_zpow_atBot_of_tendsto_sum φ h)) ψ
-  refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr' ?_)
-  -- Once `2^a φ.rOut < r`, the spectrum of the truncation misses the support of `ψ`.
-  have hsmall : ∀ᶠ a : ℤ in atBot, (2 : ℝ) ^ a * φ.rOut < r :=
-    ((TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two).mul_const φ.rOut).eventually
-      (gt_mem_nhds (by rwa [zero_mul] : 0 * φ.rOut < r))
-  filter_upwards [hsmall] with a ha
-  simp only [Function.comp_apply, fourierCLM_apply]
-  refine (isVanishingOn_fourier_fourierMultiplierCLM
-    (φ.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a)) u ψ
-    fun ξ hξ hball ↦ hrψ ?_ hξ).symm
-  rw [Metric.mem_closedBall, dist_zero_right] at hball
-  rw [Metric.mem_ball, dist_zero_right]
-  exact hball.trans_lt ha
-
-open Distribution in
 /-- **Low-pass truncations modulo spectrum at the origin.** For every tempered distribution `u`
 there are tempered distributions `Qₐ`, `a ∈ ℤ`, whose Fourier transforms vanish on `E \ {0}`, such
 that `Sₐ u - Qₐ → 0` as `a → -∞`, where `Sₐ u = 𝓕⁻ (φ (2^{-a} ·) • 𝓕 u)` is the low-pass
@@ -696,24 +662,6 @@ theorem exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot (u : 𝓢'(E, F))
     SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero hscale φ
       (𝓕⁻ ψ - P (𝓕⁻ ψ)) (hPflat _) k hn).congr fun a ↦ ?_
   rw [hsub, fourierMultiplierCLM_apply_apply, fourierInv_fourier_eq, fourier_apply]
-
-open Distribution in
-/-- **Homogeneous Littlewood–Paley reconstruction modulo polynomials.** For every tempered
-distribution `u` there are tempered distributions `Qₐ`, `a ∈ ℤ`, whose Fourier transforms vanish on
-`E \ {0}`, such that the corrected partial sums `∑_{a < j ≤ b} Pⱼ u + Qₐ` converge to `u` as
-`a → -∞` and `b → ∞`. So `u = ∑_{j ∈ ℤ} Pⱼ u` modulo distributions with spectrum at the origin, the
-polynomials, for every `u`, with no hypothesis at low frequencies. -/
-theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add (u : 𝓢'(E, F)) :
-    ∃ Q : ℤ → 𝓢'(E, F), (∀ a, IsVanishingOn (𝓕 (Q a) : 𝓢'(E, F)) {0}ᶜ) ∧
-      Tendsto (fun ab : ℤ × ℤ ↦
-        ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u + Q ab.1)
-          (atBot ×ˢ atTop) (𝓝 u) := by
-  obtain ⟨Q, hQ, hlim⟩ := exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot φ u
-  refine ⟨Q, hQ, (sub_zero u ▸ ((tendsto_fourierMultiplierCLM_two_zpow_atTop φ u).comp
-    tendsto_snd).sub (hlim.comp tendsto_fst)).congr' ?_⟩
-  filter_upwards [sum_homogeneousLittlewoodPaleyBlock_Ioc_eventuallyEq φ u] with ab hab
-  rw [Function.comp_apply, Function.comp_apply, hab]
-  abel
 
 /-- **Blocks far below the spectrum vanish.** For every `a > 0` there is `L`, depending only on `φ`
 and `a`, such that if the Fourier transform of `u` vanishes on the open ball of radius `2^j a`,
@@ -1024,7 +972,9 @@ theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable {u : 𝓢
       hw.map (Lp.toTemperedDistributionCLM F volume ∞)
         (Lp.toTemperedDistributionCLM F volume ∞).continuous
   have hlim := hlow.tendsto_sum_Ioc_atBot.sum_Ioc_prod_atBot_atTop hhigh
-  exact ⟨_, hlim, isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ hlim⟩
+  refine ⟨_, hlim, isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions.2 <|
+    φ.isHomogeneousDyadicPartition_littlewoodPaley.sub_mem_polynomialFunctions_of_tendsto_sum ?_⟩
+  simpa only [homogeneousLittlewoodPaleyBlock_apply] using hlim
 
 variable {φ} in
 /-- If the `j`-th homogeneous Littlewood–Paley block of `u` is the `Lᵖ` function `f`, then the
