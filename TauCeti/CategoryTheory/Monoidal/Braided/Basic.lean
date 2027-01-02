@@ -47,6 +47,10 @@ A lax braided functor also intertwines the inverse braidings at swapped inputs
 To construct a braiding from isomorphisms `σ X Y : X ⊗ Y ≅ Y ⊗ X`, the second hexagon identity can
 be proved as the first one for the inverse isomorphisms
 (`CategoryTheory.BraidedCategory.hexagon_reverse_of_inv`).
+
+Finally, a braided category with an essentially surjective braided functor from a symmetric category
+is symmetric (`CategoryTheory.SymmetricCategory.ofEssSurj`). This is the counterpart of Mathlib's
+`CategoryTheory.SymmetricCategory.ofFaithful`, for the target instead of the source of the functor.
 -/
 
 public section
@@ -248,5 +252,20 @@ lemma _root_.CategoryTheory.Functor.LaxBraided.μ_comp_map_braiding_inv
       (β_ (F.obj Y) (F.obj X)).inv ≫ Functor.LaxMonoidal.μ F Y X := by
   rw [Iso.eq_inv_comp, ← Functor.LaxBraided.braided_assoc, ← F.map_comp, Iso.hom_inv_id,
     F.map_id, Category.comp_id]
+
+-- The body is exposed, so that the underlying braiding is the given one by definition.
+/-- A braided category with an essentially surjective braided functor from a symmetric category is
+symmetric. -/
+@[expose, instance_reducible]
+def _root_.CategoryTheory.SymmetricCategory.ofEssSurj {C D : Type*} [Category* C] [Category* D]
+    [MonoidalCategory C] [MonoidalCategory D] [SymmetricCategory C] [BraidedCategory D] (F : C ⥤ D)
+    [F.Braided] [F.EssSurj] : SymmetricCategory D where
+  symmetry X Y := by
+    have h (X Y : C) : (β_ (F.obj X) (F.obj Y)).hom ≫ (β_ (F.obj Y) (F.obj X)).hom = 𝟙 _ := by
+      rw [← cancel_epi (Functor.OplaxMonoidal.δ F X Y), Functor.δ_braiding_assoc,
+        Functor.δ_braiding, ← F.map_comp_assoc, SymmetricCategory.symmetry]
+      simp
+    rw [← cancel_epi ((F.objObjPreimageIso X).hom ⊗ₘ (F.objObjPreimageIso Y).hom),
+      braiding_naturality_assoc, braiding_naturality, reassoc_of% h, Category.comp_id]
 
 end TauCeti
