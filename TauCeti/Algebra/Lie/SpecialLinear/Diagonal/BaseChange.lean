@@ -96,22 +96,31 @@ theorem sum_slDiagonalEntries (u : B ⊗[R] specialLinearDiagonalCartan m R) :
     ∑ i, slDiagonalEntries R B m u i = 0 := by
   rw [← trace_diagonal, ← coe_baseChangeEquiv_baseChange_incl, mem_sl_iff.1 (Subtype.property _)]
 
-/-- The linear equivalence which takes the simple coroots over `R` to those over `B` is the
-restriction of `LieAlgebra.SpecialLinear.baseChangeEquiv`. -/
-private theorem coe_equiv_specialLinearDiagonalCartanBasis
-    (u : B ⊗[R] specialLinearDiagonalCartan m R) :
-    (((specialLinearDiagonalCartanBasis m R).baseChange B).equiv
-        (specialLinearDiagonalCartanBasis m B) (.refl _) u : sl (Fin (m + 1)) B) =
-      baseChangeEquiv R B (Fin (m + 1))
-        ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) := by
-  let b := (specialLinearDiagonalCartanBasis m R).baseChange B
-  refine LinearMap.congr_fun (f := (specialLinearDiagonalCartan m B).incl.toLinearMap ∘ₗ
-    (b.equiv (specialLinearDiagonalCartanBasis m B) (.refl _)).toLinearMap)
-    (g := (baseChangeEquiv R B (Fin (m + 1))).toLieHom.toLinearMap ∘ₗ
-      (specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B) (b.ext fun i ↦ ?_) u
-  refine Subtype.ext ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
-  simp [b, val_singleSubSingle, Matrix.map_sub]
+/-- The entrywise map takes diagonal matrices to diagonal matrices. -/
+private theorem map_incl_mem_specialLinearDiagonalCartan (x : specialLinearDiagonalCartan m R) :
+    (SpecialLinear.map (Algebra.ofId R B)).comp (specialLinearDiagonalCartan m R).incl x ∈
+      specialLinearDiagonalCartan m B := by
+  rw [mem_specialLinearDiagonalCartan_iff, LieHom.comp_apply, coe_map_ofId]
+  exact ((mem_specialLinearDiagonalCartan_iff m R _).1 x.property).map (map_zero _)
+
+variable (R B m) in
+/-- The diagonal matrices over `B` are the base change of those over `R`: the entrywise map takes
+the simple coroots to the simple coroots. -/
+private theorem isBaseChange_specialLinearDiagonalCartan :
+    IsBaseChange B
+      (((SpecialLinear.map (Algebra.ofId R B)).comp (specialLinearDiagonalCartan m R).incl :
+        specialLinearDiagonalCartan m R →ₗ[R] sl (Fin (m + 1)) B).codRestrict
+          ((specialLinearDiagonalCartan m B).toSubmodule.restrictScalars R)
+          map_incl_mem_specialLinearDiagonalCartan) :=
+  (specialLinearDiagonalCartanBasis m R).isBaseChange_of_map_basis
+    ((specialLinearDiagonalCartanBasis m B).map
+      (Submodule.restrictScalarsEquiv R B _ (specialLinearDiagonalCartan m B).toSubmodule).symm) _
+    fun i ↦ Subtype.ext <| Subtype.ext <| by
+      -- On elements, `Submodule.restrictScalarsEquiv` is the identity by definition.
+      have h (x) : (((Submodule.restrictScalarsEquiv R B _
+          (specialLinearDiagonalCartan m B).toSubmodule).symm x : sl (Fin (m + 1)) B)) = x := rfl
+      rw [Module.Basis.map_apply, h]
+      simp [-coe_map, coe_map_ofId, val_singleSubSingle, Matrix.map_sub]
 
 variable (R B m) in
 /-- **Extension of scalars of the diagonal Cartan subalgebra**: the isomorphism of Lie algebras over
@@ -119,14 +128,8 @@ variable (R B m) in
 restriction of `LieAlgebra.SpecialLinear.baseChangeEquiv`
 (`TauCeti.coe_specialLinearDiagonalCartanBaseChangeEquiv`). -/
 noncomputable def specialLinearDiagonalCartanBaseChangeEquiv :
-    B ⊗[R] specialLinearDiagonalCartan m R ≃ₗ⁅B⁆ specialLinearDiagonalCartan m B where
-  __ := ((specialLinearDiagonalCartanBasis m R).baseChange B).equiv
-    (specialLinearDiagonalCartanBasis m B) (.refl _)
-  map_lie' {u v} := Subtype.ext <| by
-    rw [LieSubalgebra.coe_bracket]
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
-      coe_equiv_specialLinearDiagonalCartanBasis, ← LieHom.coe_baseChange, LieHom.coe_toLinearMap,
-      LieHom.map_lie, LieEquiv.map_lie]
+    B ⊗[R] specialLinearDiagonalCartan m R ≃ₗ⁅B⁆ specialLinearDiagonalCartan m B :=
+  (isBaseChange_specialLinearDiagonalCartan R B m).lieEquivOfCodRestrict
 
 /-- The extension of scalars of the diagonal Cartan subalgebra is compatible with that of
 `sl (Fin (m + 1)) R`. -/
@@ -135,8 +138,13 @@ theorem coe_specialLinearDiagonalCartanBaseChangeEquiv
     (u : B ⊗[R] specialLinearDiagonalCartan m R) :
     (specialLinearDiagonalCartanBaseChangeEquiv R B m u : sl (Fin (m + 1)) B) =
       baseChangeEquiv R B (Fin (m + 1))
-        ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) :=
-  coe_equiv_specialLinearDiagonalCartanBasis u
+        ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) := by
+  induction u with
+  | add u v hu hv => simp only [map_add, AddMemClass.coe_add, hu, hv]
+  | tmul b x =>
+    refine Subtype.ext ?_
+    rw [specialLinearDiagonalCartanBaseChangeEquiv, IsBaseChange.coe_lieEquivOfCodRestrict_tmul]
+    simp [-coe_map, coe_map_ofId]
 
 /-- The element of `B ⊗ H` which corresponds to a diagonal matrix `x` over `B` has the diagonal
 entries of `x`. -/
