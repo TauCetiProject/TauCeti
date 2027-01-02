@@ -142,6 +142,9 @@ spaces or of the scalar field is required.
 * `ContinuousLinearMap.finrank_ker_add_finrank_range_parameterProj` and
   `ContinuousLinearMap.finrank_range_parameterProj_add_finrank_quotient_range`: the dimension
   counts of the kernel of the total linearization and, when it is onto, of the parameters.
+* `ContinuousLinearMap.finrank_ker_eq_finrank_quotient_range_of_finrank_ker_coprod_eq`: when the
+  total linearization is onto and its kernel has the dimension of `Λ`, the kernel and the cokernel
+  of `D₁` have the same dimension.
 * `ContinuousLinearMap.even_finrank_ker_coprod_add_iff`: when the total linearization is onto,
   `dim ker (D₁.coprod D₂) + dim Λ` has the parity of `dim ker D₁ + dim coker D₁`.
 * `ContinuousLinearMap.isOpenMap_rangeFactorization_parameterProj`: the projection is open onto
@@ -1004,6 +1007,21 @@ theorem finrank_range_parameterProj_add_finrank_quotient_range [FiniteDimensiona
     finrank 𝕜 (parameterProj D₁ D₂).range + finrank 𝕜 (F ⧸ D₁.range) = finrank 𝕜 Λ := by
   rw [← finrank_quotient_range_parameterProj D₁ D₂ hD, add_comm]
   exact Submodule.finrank_quotient_add_finrank _
+
+variable {D₁ D₂} in
+/-- If stabilizing `D₁` by finitely many parameters makes it onto with a kernel whose dimension is
+the number of parameters, then the kernel and the cokernel of `D₁` have the same dimension. -/
+theorem finrank_ker_eq_finrank_quotient_range_of_finrank_ker_coprod_eq [FiniteDimensional 𝕜 Λ]
+    (hD : Function.Surjective (D₁.coprod D₂))
+    (hker : finrank 𝕜 (D₁.coprod D₂).ker = finrank 𝕜 Λ) :
+    finrank 𝕜 D₁.ker = finrank 𝕜 (F ⧸ D₁.range) := by
+  have h := finrank_range_parameterProj_add_finrank_quotient_range D₁ D₂ hD
+  rcases Nat.eq_zero_or_pos (finrank 𝕜 Λ) with hΛ | hΛ
+  · rw [← finrank_ker_coprod_of_finrank_eq_zero D₁ D₂ hΛ]
+    omega
+  · have := Module.finite_of_finrank_pos (hker ▸ hΛ)
+    have h' := finrank_ker_add_finrank_range_parameterProj D₁ D₂
+    omega
 
 /-- The extended cokernel is smaller by the rank of the parameter map
 into the old cokernel. No finiteness of the parameter space is needed. -/

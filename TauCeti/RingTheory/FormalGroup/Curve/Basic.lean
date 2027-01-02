@@ -441,9 +441,8 @@ noncomputable def map (φ : R →+* S) : F.Curve →+ (F.map φ).Curve where
   map_add' γ₁ γ₂ := Curve.ext <| by
     have ha := PowerSeries.hasSubst_pair γ₁.constantCoeff_toPowerSeries
       γ₂.constantCoeff_toPowerSeries
-    simp only [toPowerSeries_add, map_toPowerSeries, PowerSeries.map, MvPowerSeries.map_subst ha]
-    congr 1
-    exact funext <| Fin.forall_fin_two.mpr ⟨by simp, by simp⟩
+    simp only [toPowerSeries_add, map_toPowerSeries, PowerSeries.map_eq_mvPowerSeries_map,
+      MvPowerSeries.map_subst_finTwo φ ha]
 
 @[simp]
 theorem toPowerSeries_map (φ : R →+* S) (γ : F.Curve) :

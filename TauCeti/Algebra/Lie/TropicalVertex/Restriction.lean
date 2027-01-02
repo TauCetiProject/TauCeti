@@ -248,16 +248,26 @@ instance : IsPositiveGrading d (restrictedGrading d ρ U) where
     exact (Submodule.mem_bot R).mpr (Subtype.ext hx')
 
 variable {d ρ U} in
-/-- Restricted single fields determine a Lie homomorphism on a character subalgebra. -/
+/-- Restricted single fields determine an additive map on a character subalgebra. -/
 @[ext high]
-theorem characterSubalgebra_lieHom_ext {L : Type*} [LieRing L] [LieAlgebra R L]
-    {f g : characterSubalgebra d ρ U →ₗ⁅R⁆ L}
+theorem characterSubalgebra_addMonoidHom_ext {A : Type*} [AddZeroClass A]
+    {f g : characterSubalgebra d ρ U →+ A}
     (h : ∀ n m, f (restrictedSingle d ρ U n m) = g (restrictedSingle d ρ U n m)) : f = g := by
-  apply LieHom.ext
+  apply AddMonoidHom.ext
   intro x
   induction x using characterSubalgebra_induction_on with
   | zero => simp only [map_zero]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | single n m => exact h n m
+
+variable {d ρ U} in
+/-- Restricted single fields determine a Lie homomorphism on a character subalgebra. -/
+@[ext high]
+theorem characterSubalgebra_lieHom_ext {L : Type*} [LieRing L] [LieAlgebra R L]
+    {f g : characterSubalgebra d ρ U →ₗ⁅R⁆ L}
+    (h : ∀ n m, f (restrictedSingle d ρ U n m) = g (restrictedSingle d ρ U n m)) : f = g :=
+  LieHom.ext fun x ↦ DFunLike.congr_fun
+    (characterSubalgebra_addMonoidHom_ext (f := (f : characterSubalgebra d ρ U →+ L))
+      (g := (g : characterSubalgebra d ρ U →+ L)) h) x
 
 end TauCeti.TropicalVertex
