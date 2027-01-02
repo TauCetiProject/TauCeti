@@ -39,7 +39,7 @@ horizontal section over an open set is a neighbourhood of each of its points dis
 nonidentity translates, since the action is free and the section meets each fibre over its domain
 once.
 
-A differentiable horizontal map from a manifold, such as the horizontal lift of a `C²` path, is
+A differentiable horizontal map from a manifold, such as the horizontal lift of a `C¹` path, is
 continuous for the leaf topology
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_mk_of_isHorizontalMap`). More
 generally, a map is continuous for the leaf topology on an open set on which it is differentiable
@@ -50,7 +50,7 @@ set (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`).
 For a principal connection, a horizontal lift that projects to a continuous path on `[0, 1]`
 is the lift of that path through the leaf covering
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift_of_proj`).
-With a complete group model this applies to all `C²` paths
+With a complete group model this applies to all `C¹` paths
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`).
 This is the principal-bundle counterpart of the covering space of local primitives of a closed
 one-form, `TauCeti.PrimitiveSpace`.
@@ -67,13 +67,13 @@ It is Mathlib's
 `IsQuotientCoveringMap.fundamentalGroupToMulOpposite` of this covering, read in `G`. Changing the
 point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`), and on a loop given by a
-`C²` path it is the holonomy `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
+`C¹` path it is the holonomy `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
 (`WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
-`TauCeti.PrincipalBundle`). So the holonomy of a `C²` loop is the value of the holonomy
+`TauCeti.PrincipalBundle`). So the holonomy of a `C¹` loop is the value of the holonomy
 representation of this flat connection at the class of its affine reparametrization over
 `[0, 1]` (`TauCeti.FundamentalGroup.ofCurve`,
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`), and every
-holonomy of a `C²` loop is a value of the holonomy representation
+holonomy of a `C¹` loop is a value of the holonomy representation
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`). For a
 flat connection, differentiable loops homotopic relative to the endpoints have equal holonomy.
 See
@@ -102,10 +102,10 @@ See
   representation changes by conjugation with the point of the fibre.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_fromPath_of_proj_horizontalLift`:
   a horizontal lift projecting to a loop computes the representation at its starting point.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`: the holonomy of a `C²`
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`: the holonomy of a `C¹`
   loop is the value of the holonomy representation at its loop class.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`: every
-  holonomy of a `C²` loop is a value of the holonomy representation.
+  holonomy of a `C¹` loop is a value of the holonomy representation.
 
 ## References
 
@@ -421,14 +421,14 @@ theorem horizontalLift_eq_of_homotopicRel_of_proj (hA : IsConnectionForm A)
     liftPath_apply_eq_mk_horizontalLift_of_proj hA hp _ hproj', Set.Icc.coe_one] at he
   exact congrArg toTotalSpace he
 
-/-- **Lifting a `C²` path through the leaf covering is horizontal lift.** Consider a principal
+/-- **Lifting a `C¹` path through the leaf covering is horizontal lift.** Consider a principal
 connection with complete group model. If the leaf projection is a covering map, the lift of a
-path `γ` agreeing on `[0, 1]` with a `C²` curve `c`, starting at `x₀` over `c 0`, is the
+path `γ` agreeing on `[0, 1]` with a `C¹` curve `c`, starting at `x₀` over `c 0`, is the
 horizontal lift of `c` through `x₀`. So the lift of continuous paths through this covering extends
-parallel transport from `C²` paths to continuous ones. -/
+parallel transport from `C¹` paths to continuous ones. -/
 theorem liftPath_apply_eq_mk_horizontalLift [CompleteSpace EG] (hA : IsConnectionForm A)
     (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {γ : C(I, B)} {c : ℝ → B}
-    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) {x₀ : ManifoldTotalSpace G P}
+    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) (hγc : ∀ t : I, γ t = c t) {x₀ : ManifoldTotalSpace G P}
     (hx₀ : γ 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A)) (t : I) :
     hp.liftPath γ ⟨x₀⟩ hx₀ t = ⟨horizontalLift A c 0 x₀ t⟩ := by
   have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by
@@ -546,16 +546,16 @@ theorem holonomy_fromPath_of_proj_horizontalLift (hA : IsConnectionForm A)
     Set.Icc.coe_one] at h
   exact (holonomy_eq_of_horizontalLift_eq (congrArg toTotalSpace h)).symm
 
-/-- **On `C²` loops the holonomy representation is the holonomy of horizontal lifts.** Suppose
+/-- **On `C¹` loops the holonomy representation is the holonomy of horizontal lifts.** Suppose
 the group model is complete and the leaf projection of the principal connection is a quotient
-covering for the right action of `G`. If a loop `γ` at `b` agrees on `[0, 1]` with a `C²` curve `c`,
+covering for the right action of `G`. If a loop `γ` at `b` agrees on `[0, 1]` with a `C¹` curve `c`,
 the holonomy representation at `x₀` over `b` takes the class of `γ` to
 `TauCeti.PrincipalBundle.holonomy A c 0 1 x₀`. -/
 theorem holonomy_fromPath_eq_principalBundle_holonomy [CompleteSpace EG]
     (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : Path b b}
-    {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) :
+    {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) (hγc : ∀ t : I, γ t = c t) :
     holonomy hp x₀ hx₀ (FundamentalGroup.fromPath (.mk γ)) =
       PrincipalBundle.holonomy A c 0 1 x₀ := by
   have h₀ : b = c 0 := by simpa using hγc 0
@@ -598,21 +598,21 @@ theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
     coe_monodromyPerm_ofCurve_of_proj_horizontalLift hA hp.isCoveringMap hx₀ hγ hs ht hproj,
     horizontalLift_eq_op_holonomy_smul (ht.trans hs.symm)]
 
-/-- **The holonomy representation at the loop class of a `C²` curve.** Suppose the group model
+/-- **The holonomy representation at the loop class of a `C¹` curve.** Suppose the group model
 is complete and the leaf projection of the principal connection `A` is a quotient covering for
-the right action of `G`. Let `γ` be a `C²` curve with `γ s = b` and `γ t = b`. The representation at
+the right action of `G`. Let `γ` be a `C¹` curve with `γ s = b` and `γ t = b`. The representation at
 `x₀` over `b` sends the class of the affine reparametrization of `γ` over `[0, 1]` to the holonomy
 `TauCeti.PrincipalBundle.holonomy A γ s t x₀` of `γ` from time `s` to time `t`. -/
 theorem holonomy_ofCurve [CompleteSpace EG] (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b) :
     holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       PrincipalBundle.holonomy A γ s t x₀ :=
   holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hγ.continuous hs ht
     (fun _ ↦ hA.proj_horizontalLift hγ (hx₀.trans hs.symm) _)
 
-/-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Suppose the
+/-- **Every holonomy of a `C¹` loop is a value of the holonomy representation.** Suppose the
 leaf projection of the principal connection `A` is a quotient covering for the right action of
 `G`. A projecting lift gives the value at the loop class by
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift`.

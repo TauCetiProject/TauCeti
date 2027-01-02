@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Lie.Evolution
 public import TauCeti.Geometry.Manifold.ContMDiff.Curve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Map
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Section
-public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
+import TauCeti.Geometry.Lie.Evolution.ContinuousCoefficient
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 
@@ -22,24 +22,27 @@ Let `A` be a connection form on a smooth principal `G`-bundle `P → B`
 `TauCeti.ManifoldTotalSpace G P`, whose structure group is modelled on a complete space.
 A curve in the total space is horizontal when its velocity lies in `ker A`
 (`TauCeti.IsHorizontalMap` for `TauCeti.PrincipalBundle.horizontalDistribution A`). This file
-proves that every `C²` path `γ : ℝ → B` has a horizontal lift through every point over it, defined
+proves that every `C¹` path `γ : ℝ → B` has a horizontal lift through every point over it, defined
 for all times, and develops the resulting parallel transport.
 
 **The group equation.** Write a curve in the total space as `t ↦ σ t · g t` for differentiable
 curves `σ` in the total space and `g` in `G`. It is horizontal exactly when `g' = -(A (σ'))^R (g)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution_iff`), the
-group equation with coefficient `a = -A (σ')` in the Lie algebra. When `a` is `C¹`, its solutions
-are right translates `t ↦ E t * g₀` of the right evolution `E` of `a`
-(`TauCeti.rightEvolution`), which is defined for all times. So `t ↦ σ t · (E t * g₀)` is
-horizontal wherever `a = -A (σ')` (`TauCeti.PrincipalBundle.IsConnectionForm.`
-`mfderiv_op_smul_rightEvolution_mem_horizontalDistribution`).
+group equation with coefficient `a = -A (σ')` in the Lie algebra. So `t ↦ σ t · (g t * g₀)` is
+horizontal for every solution `g` and every `g₀` in `G` (`TauCeti.PrincipalBundle.IsConnectionForm.`
+`mfderiv_op_smul_mul_mem_horizontalDistribution`). When `a` is `C¹`, the solutions are the right
+translates `t ↦ E t * g₀` of the right evolution `E` of `a` (`TauCeti.rightEvolution`), which is
+defined for all times. For a `C¹` path the coefficient is only continuous, and the group equation is
+solved locally (`Filter.Eventually.exists_hasMFDerivAt_mulRightInvariantVectorField`).
 
 **Existence.** Near every time, `γ` stays in the base set of a trivialization, and its lift `σ`
 through the preferred section of that trivialization is as smooth as `γ`; so `A (σ')` is `C^n` for a
-`C^(n + 1)` path (`TauCeti.SmoothForm.contDiffAt_apply_mfderiv_one`). Cut off by a bump function,
-it extends to a `C^n` coefficient on all of `ℝ`, whose right evolution gives horizontal lifts on an
-open interval through every point over the path. Two differentiable horizontal lifts over the same
-path that agree at one time agree on any common open interval containing that time
+`C^(n + 1)` path (`TauCeti.SmoothForm.contDiffAt_apply_mfderiv_one`), in particular continuous for a
+`C¹` path. The solutions of the group equation with this coefficient are `C^(n + 1)`
+(`ContDiffAt.contMDiffAt_of_hasMFDerivAt_mulRightInvariantVectorField`), and their right translates
+give horizontal lifts, as smooth as `γ`, on an open interval through every point over the path. Two
+differentiable horizontal lifts over the same path that agree at one time agree on any common open
+interval containing that time
 (`TauCeti.PrincipalBundle.IsConnectionForm.eqOn_of_mfderiv_mem_horizontalDistribution`), so the
 times reached by a horizontal lift through `p₀` on an open interval around `s` form a nonempty
 closed and open subset of `ℝ`, and the local lifts glue to a global one
@@ -47,14 +50,16 @@ closed and open subset of `ℝ`, and the local lifts glue to a global one
 base or of the structure group is needed: completeness comes from the right invariance of the
 group equation, which the lifts of an arbitrary Ehresmann connection do not have.
 
-**Parallel transport.** For a `C²` path `γ` and `p₀` over `γ s`, `horizontalLift A γ s p₀` is the
+**Parallel transport.** For a `C¹` path `γ` and `p₀` over `γ s`, `horizontalLift A γ s p₀` is the
 unique differentiable horizontal curve over `γ` with value `p₀` at time `s`. Its velocity
 projects to that of `γ`
 (`TauCeti.PrincipalBundle.mfderiv_proj_curveVelocity_horizontalLift`) and is killed by `A`
 (`TauCeti.PrincipalBundle.apply_curveVelocity_horizontalLift_eq_zero`). Its value at time `t`
 is parallel transport from `s` to `t`. Transport is natural under smooth equivariant maps covering
 a map of bases, using the pullback connection on the source
-(`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_mpullback`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_mpullback`). Lifts of piecewise `C¹`
+paths on a compact interval are in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Piecewise`.
 
 ## Main definitions
 
@@ -65,7 +70,9 @@ a map of bases, using the pullback connection on the source
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_isHorizontalMap`,
   `TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isHorizontalMap`: existence and uniqueness
-  of `C^n` horizontal lifts of `C^(n + 1)` paths for `n ≥ 1`.
+  of `C^n` horizontal lifts of `C^n` paths for `n ≥ 1`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_of_isHorizontalMap`: a differentiable
+  horizontal curve over a `C^n` path is `C^n`, also when the group model is not complete.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`: every differentiable horizontal
   curve is the horizontal lift of its projection through any of its values.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_proj_of_mfderiv_mem`:
@@ -88,14 +95,20 @@ a map of bases, using the pullback connection on the source
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`: composition, equivariance,
   reparametrization and constant paths.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp_smoothTransition`: transport
-  between two times on a `C²` path is transport from time `0` to time `1` along the
-  reparametrization by a smooth transition.
+  between two times on a `C¹` path is transport from time `0` to time `1` along the
+  reparametrization by a smooth transition
+  (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp_smoothTransition_of_proj` for the
+  whole lift, when it projects to the path).
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_mem_uIcc`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`: transport is trivial
   where the path rests.
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat_of_proj`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.proj_horizontalLift_curveConcat_of_proj`: the lift of a
+  concatenation of paths resting at their junction is the concatenation of their lifts, when these
+  project to the paths, and it then projects to the concatenation.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`: transport along a
-  concatenation of `C²` paths resting at their junction, from a point over the start.
+  concatenation of `C¹` paths resting at their junction, from a point over the start.
 * `TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`:
   differentiable horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: points over one
@@ -145,8 +158,8 @@ namespace IsConnectionForm
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- **Solutions of the group equation give horizontal curves.** Let `σ` be a curve in the total
-space, differentiable at `t`, and let `a` be a Lie algebra curve that is `C¹` at every
+/-- **The right evolution gives horizontal curves.** Let `σ` be a curve in the total space,
+differentiable at `t`, and let `a` be a Lie algebra curve that is `C¹` at every
 point between `s` and `t`, including the endpoints. If `a t = -A (σ' t)`, then the curve
 `u ↦ σ u · (E u * g₀)` is horizontal at `t`, where `E u` is the right evolution of `a` from `s`
 to `u`. -/
@@ -159,86 +172,73 @@ theorem mfderiv_op_smul_rightEvolution_mem_horizontalDistribution (hA : IsConnec
     mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ op (rightEvolution IG G a s u * g₀) • σ u) t v ∈
       horizontalDistribution A (op (rightEvolution IG G a s t * g₀) • σ t) := by
   have : ContMDiffMul IG 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-  -- The curve `g u = E u * g₀` solves the group equation `g' = (a u)^R (g)`.
-  have hE := hasMFDerivAt_rightEvolution (I := IG) (G := G) ha
-  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t :=
-    mdifferentiableAt_mul_right.comp t hE.mdifferentiableAt
-  -- Read `a t` in the Lie algebra, where the lemmas on right-invariant fields are stated.
-  set w : GroupLieAlgebra IG G := a t
-  have hg1 : mfderiv 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t 1 =
-      mulRightInvariantVectorField w (rightEvolution IG G a s t * g₀) := by
-    have h := ((mdifferentiableAt_mul_right (I := IG) (a := g₀)).hasMFDerivAt.comp t hE).mfderiv
-    -- The curve is `(· * g₀) ∘ E`, and the chain rule leaves `d(R_{g₀}) (1 • (a t)^R (E t))`.
-    rw [show (fun u ↦ rightEvolution IG G a s u * g₀) = (· * g₀) ∘ rightEvolution IG G a s
-      from rfl, h]
-    exact (congrArg (mfderiv IG IG (· * g₀) (rightEvolution IG G a s t)) (one_smul ℝ _)).trans
-      (mfderiv_mul_right_mulRightInvariantVectorField w _ g₀)
-  rw [hA.mfderiv_op_smul_mem_horizontalDistribution_iff hσ hmd]
-  -- Both sides are `c` times the value at `g t` of the right-invariant field of `a t`.
-  -- The tangent space of `ℝ` at `t` is `ℝ` by definition, and `v = v • 1` there.
-  obtain ⟨c, rfl⟩ : ∃ c : ℝ, v = c • (1 : TangentSpace 𝓘(ℝ, ℝ) t) :=
-    ⟨@id ℝ v, (mul_one (@id ℝ v)).symm⟩
-  have hA1 : A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1] = -w :=
-    neg_eq_iff_eq_neg.mp hat.symm
-  have hAc : A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t (c • 1)] = (-c) • w := by
-    rw [map_smul, ContinuousAlternatingMap.vecCons_smul, hA1]
-    exact (smul_neg c w).trans (neg_smul c w).symm
-  rw [map_smul, hg1, hAc, mulRightInvariantVectorField_smul, Pi.smul_apply, neg_smul, neg_neg]
+  exact hA.mfderiv_op_smul_mul_mem_horizontalDistribution g₀ hσ
+    (hasMFDerivAt_rightEvolution ha) hat v
+
+variable (A) in
+omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **Local lifts and their coefficients.** Near every time `t₀` a `C^n` path `γ` in the base,
+`n = m + 1`, has a `C^n` lift `σ` to the total space, which need not be horizontal. The coefficient
+`-A (σ')` of its group equation is `C^m`. -/
+private theorem exists_lift_contDiffAt_coefficient {n : ℕ∞} (hn : 1 ≤ n) {γ : ℝ → B}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB n γ) (t₀ : ℝ) :
+    ∃ m : ℕ∞, (n : ℕ∞ω) = m + 1 ∧ ∃ V : Set ℝ, IsOpen V ∧ t₀ ∈ V ∧
+      ∃ σ : ℝ → ManifoldTotalSpace G P, (∀ u ∈ V, proj G P (σ u) = γ u) ∧
+        (∀ u ∈ V, ContMDiffAt 𝓘(ℝ, ℝ) (IB.prod IG) (m + 1) σ u) ∧
+        ∀ u ∈ V, ContDiffAt ℝ m (fun t ↦ -A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1]) u := by
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ∞, n = m + 1 := le_iff_exists_add'.1 hn
+  have hcast : ((m + 1 : ℕ∞) : ℕ∞ω) = (m : ℕ∞ω) + 1 := by rw [WithTop.coe_add, WithTop.coe_one]
+  rw [hcast] at hγ
+  obtain ⟨V, hV, ht₀, σ, hσ, hproj⟩ := hγ.exists_contMDiffOn_proj_eq (G := G) (P := P) (IG := IG)
+    (k := ∞) (by exact_mod_cast le_top) t₀
+  have hσd (u : ℝ) (hu : u ∈ V) : ContMDiffAt 𝓘(ℝ, ℝ) (IB.prod IG) (m + 1) σ u :=
+    (hσ u hu).contMDiffAt (hV.mem_nhds hu)
+  exact ⟨m, hcast, V, hV, ht₀, σ, hproj, hσd, fun u hu ↦
+    (SmoothForm.contDiffAt_apply_mfderiv_one A (hσd u hu)).neg⟩
 
 /-- **Local existence of horizontal lifts.** Every time `t₀` has an open interval `U` around it
-over which a `C^(n + 1)` path `γ` in the base has `C^n` horizontal lifts through every point over
-it. On `U` the path stays in the base set of a trivialization, the lift `σ` of `γ` through the
-preferred section of that trivialization is `C^(n + 1)`, and the horizontal lifts are
-`t ↦ σ t · (E t * g₀)`, for the right evolution `E` of a `C^n` curve in the Lie algebra which
-agrees with `-A (σ')` on `U`. -/
+over which a `C^n` path `γ` in the base, `1 ≤ n`, has `C^n` horizontal lifts through every point
+over it. On `U` the path stays in the base set of a trivialization, the lift `σ` of `γ` through the
+preferred section of that trivialization is `C^n`, and the horizontal lifts are
+`t ↦ σ t · (g t * g₀)`, for a solution `g` of the group equation whose coefficient `-A (σ')` is
+`C^(n - 1)`. -/
 private theorem exists_local_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n)
-    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) (t₀ : ℝ) :
+    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB n γ) (t₀ : ℝ) :
     ∃ U : Set ℝ, IsOpen U ∧ IsPreconnected U ∧ t₀ ∈ U ∧ ∀ u ∈ U, ∀ q : ManifoldTotalSpace G P,
       proj G P q = γ u → ∃ p : ℝ → ManifoldTotalSpace G P,
         ContMDiffOn 𝓘(ℝ, ℝ) (IB.prod IG) n p U ∧
         (∀ t ∈ U, ∀ v, mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) p t v ∈ horizontalDistribution A (p t)) ∧
         (∀ t ∈ U, proj G P (p t) = γ t) ∧ p u = q := by
-  have hle : ((n : ℕ∞ω) + 1) ≤ ∞ := by exact_mod_cast le_top
-  have : ContMDiffMul IG (n + 1) G := ContMDiffMul.of_le hle
-  have : ContMDiffMul IG n G := ContMDiffMul.of_le (le_self_add.trans hle)
-  set e := trivializationAt G P (γ t₀)
-  have hV : IsOpen (γ ⁻¹' e.baseSet) := e.open_baseSet.preimage hγ.continuous
-  obtain ⟨r, hr, hrV⟩ := Metric.isOpen_iff.1 hV t₀ (mem_baseSet_trivializationAt G P (γ t₀))
-  -- The lift of `γ` through the preferred section of `e`, smooth where `γ` stays in its base set.
-  set σ : ℝ → ManifoldTotalSpace G P := fun u ↦ preferredSection G P (γ t₀) (γ u)
-  have hσ : ContMDiffOn 𝓘(ℝ, ℝ) (IB.prod IG) (n + 1) σ (γ ⁻¹' e.baseSet) :=
-    ((contMDiffOn_preferredSection (n := ∞) (γ t₀)).of_le hle).comp hγ.contMDiffOn
-      fun _ h ↦ h
-  have hproj {u : ℝ} (hu : u ∈ γ ⁻¹' e.baseSet) : proj G P (σ u) = γ u := by
-    rw [ManifoldTotalSpace.proj, homeomorph_symm_preferredSection hu]
-    exact e.proj_symm_apply' hu
-  -- A `C^n` coefficient agreeing with `-A (σ')` on the ball of radius `r / 2`.
-  let χ : ContDiffBump t₀ := ⟨r / 2, 3 * r / 4, by positivity, by linarith⟩
-  set a : ℝ → EG := fun u ↦ χ u • -A.val (σ u) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ u 1]
-  have ha : ContDiff ℝ n a := by
-    rw [← contMDiff_iff_contDiff]
-    refine contMDiff_of_tsupport fun x hx ↦ ?_
-    have hχ : χ.rOut = 3 * r / 4 := rfl
-    have hx' : x ∈ γ ⁻¹' e.baseSet := hrV <| closedBall_subset_ball (by rw [hχ]; linarith) <|
-      χ.tsupport_eq ▸ tsupport_smul_subset_left _ _ hx
-    rw [contMDiffAt_iff_contDiffAt]
-    exact χ.contDiffAt.smul (SmoothForm.contDiffAt_apply_mfderiv_one A
-      ((hσ x hx').contMDiffAt (hV.mem_nhds hx'))).neg
-  have hUV : ball t₀ (r / 2) ⊆ γ ⁻¹' e.baseSet := (ball_subset_ball (by linarith)).trans hrV
-  refine ⟨ball t₀ (r / 2), isOpen_ball, (convex_ball _ _).isPreconnected,
-    mem_ball_self (by positivity), fun u hu q hq ↦ ?_⟩
-  obtain ⟨g₀, hg₀⟩ :=
-    ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G ((hproj (hUV hu)).trans hq.symm)
-  have hg : ContMDiff 𝓘(ℝ, ℝ) IG n fun t ↦ rightEvolution IG G a u t * g₀ :=
-    ((contMDiff_rightEvolution hn ha).comp (contMDiff_const.prodMk contMDiff_id)).mul
-      contMDiff_const
-  refine ⟨fun t ↦ op (rightEvolution IG G a u t * g₀) • σ t,
-    contMDiff_op_smul.comp_contMDiffOn (((hσ.mono hUV).of_le le_self_add).prodMk hg.contMDiffOn),
-    fun t ht v ↦ ?_, fun t ht ↦ by rw [ManifoldTotalSpace.proj_smul, hproj (hUV ht)], by simp [hg₀]⟩
-  refine hA.mfderiv_op_smul_rightEvolution_mem_horizontalDistribution
-    (fun _ _ ↦ (ha.of_le (by exact_mod_cast hn)).contDiffAt) g₀
-    (((hσ t (hUV ht)).contMDiffAt (hV.mem_nhds (hUV ht))).mdifferentiableAt (by simp)) ?_ v
-  simp [a, χ.one_of_mem_closedBall (ball_subset_closedBall ht)]
+  obtain ⟨m, hnm, V, hV, ht₀V, σ, hproj, hσ, ha⟩ :=
+    exists_lift_contDiffAt_coefficient (G := G) (P := P) A hn hγ t₀
+  rw [hnm]
+  have : ContMDiffMul IG (m + 1) G := ContMDiffMul.of_le (n := ∞) (by exact_mod_cast le_top)
+  have : ContMDiffMul IG 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
+  -- The coefficient `-A (σ')` is `C^m` on `V`, so the group equation has a solution near `t₀`.
+  obtain ⟨ε, hε, g, -, hg⟩ := Filter.Eventually.exists_hasMFDerivAt_mulRightInvariantVectorField
+    (I := IG) (G := G) ((hV.eventually_mem ht₀V).mono fun u hu ↦ (ha u hu).continuousAt)
+  obtain ⟨r, hr, hrV⟩ := Metric.isOpen_iff.1 hV t₀ ht₀V
+  have hUV : ball t₀ (min ε r) ⊆ V := (ball_subset_ball (min_le_right _ _)).trans hrV
+  have hUε : ball t₀ (min ε r) ⊆ Ioo (t₀ - ε) (t₀ + ε) :=
+    (ball_subset_ball (min_le_left _ _)).trans (Real.ball_eq_Ioo t₀ ε).subset
+  refine ⟨ball t₀ (min ε r), isOpen_ball, (convex_ball _ _).isPreconnected,
+    mem_ball_self (lt_min hε hr), fun u hu q hq ↦ ?_⟩
+  obtain ⟨g₀, hg₀⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
+    ((hproj u (hUV hu)).trans hq.symm)
+  have hgd : ContMDiffOn 𝓘(ℝ, ℝ) IG (m + 1) g (ball t₀ (min ε r)) := fun t ht ↦
+    ((ha t (hUV ht)).contMDiffAt_of_hasMFDerivAt_mulRightInvariantVectorField
+      (eventually_of_mem (Ioo_mem_nhds (hUε ht).1 (hUε ht).2) hg)).contMDiffWithinAt
+  -- Translate the solution so that the lift passes through `q` at time `u`.
+  have hgd' : ContMDiffOn 𝓘(ℝ, ℝ) IG (m + 1) (fun t ↦ g t * ((g u)⁻¹ * g₀)) (ball t₀ (min ε r)) :=
+    hgd.mul contMDiffOn_const
+  refine ⟨fun t ↦ op (g t * ((g u)⁻¹ * g₀)) • σ t,
+    contMDiff_op_smul.comp_contMDiffOn
+      (ContMDiffOn.prodMk (fun t ht ↦ (hσ t (hUV ht)).contMDiffWithinAt) hgd'), fun t ht v ↦ ?_,
+    fun t ht ↦ by rw [ManifoldTotalSpace.proj_smul, hproj t (hUV ht)],
+    by simp only [mul_inv_cancel_left, hg₀]⟩
+  exact hA.mfderiv_op_smul_mul_mem_horizontalDistribution _
+    ((hσ t (hUV ht)).mdifferentiableAt (by simp))
+    (hg t (hUε ht)) rfl v
 
 variable (A) in
 /-- A `C^n` horizontal lift of `γ` through `p₀` at time `s`, defined on an open interval `J`
@@ -293,7 +293,7 @@ private theorem isLiftOn_of_eventuallyEq {n : ℕ∞} {γ : ℝ → B} {s : ℝ}
 comes arbitrarily close to `t`, it has one on an open interval containing `t`: glue it with a
 local horizontal lift near `t` through one of its points, with which it agrees on the overlap. -/
 private theorem exists_isLiftOn_of_mem_closure (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n)
-    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) {s : ℝ} {p₀ : ManifoldTotalSpace G P}
+    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB n γ) {s : ℝ} {p₀ : ManifoldTotalSpace G P}
     {t : ℝ} (ht : t ∈ closure {t | ∃ J q, IsLiftOn A n γ s p₀ J q ∧ t ∈ J}) :
     ∃ J q, IsLiftOn A n γ s p₀ J q ∧ t ∈ J := by
   classical
@@ -321,15 +321,57 @@ private theorem exists_isLiftOn_of_mem_closure (hA : IsConnectionForm A) {n : �
   · exact ⟨q', eventually_of_mem (hUo.mem_nhds hx) h₂, (hq'd x hx).contMDiffAt (hUo.mem_nhds hx),
       hq'h x hx, hq'p x hx⟩
 
+omit [CompleteSpace EG] in
+/-- **Regularity of horizontal lifts.** A differentiable horizontal curve in the total space over a
+`C^n` path is `C^n`. This needs no completeness of the group model: relative to a local `C^n` lift
+of the path, the curve is given by a solution of the group equation with a `C^(n - 1)`
+coefficient. -/
+theorem contMDiff_of_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} {γ : ℝ → B}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB n γ) {p : ℝ → ManifoldTotalSpace G P}
+    (hp : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) p)
+    (hph : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A) p)
+    (hpγ : ∀ t, proj G P (p t) = γ t) : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) n p := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact contMDiff_zero_iff.2 hp.continuous
+  intro t₀
+  obtain ⟨m, hnm, V, hV, ht₀, σ, hσγ, hσ, ha⟩ := exists_lift_contDiffAt_coefficient (G := G)
+    (P := P) A (Order.one_le_iff_ne_zero.2 hn) hγ t₀
+  rw [hnm]
+  have : ContMDiffMul IG (m + 1) G := ContMDiffMul.of_le (n := ∞) (by exact_mod_cast le_top)
+  -- On `V`, `p = σ · k` for a differentiable `k`, which solves the group equation.
+  obtain ⟨k, hk, hpk⟩ := exists_mdifferentiableOn_eqOn_op_smul_of_proj_eq hV
+    (fun u hu ↦ ((hσ u hu).mdifferentiableAt (by simp)).mdifferentiableWithinAt)
+    hp.mdifferentiableOn fun u hu ↦
+      (hσγ u hu).trans (hpγ u).symm
+  have hsol (u : ℝ) (hu : u ∈ V) : HasMFDerivAt 𝓘(ℝ, ℝ) IG k u
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := IG)
+        (-A.val (σ u) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ u 1]) (k u))) := by
+    have hku := (hk u hu).mdifferentiableAt (hV.mem_nhds hu)
+    have hmem := hph.mfderiv_mem u 1
+    have heq : p =ᶠ[𝓝 u] fun y ↦ op (k y) • σ y := eventually_of_mem (hV.mem_nhds hu) hpk
+    rw [heq.mfderiv_eq, heq.eq_of_nhds] at hmem
+    refine (Manifold.hasMFDerivAt_curveVelocity hku).congr_mfderiv
+      (congrArg (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)) ?_)
+    rw [Manifold.curveVelocity_apply]
+    exact ((hA.mfderiv_op_smul_mem_horizontalDistribution_iff
+      ((hσ u hu).mdifferentiableAt (by simp)) hku 1).1 hmem).trans
+        (congrFun (mulRightInvariantVectorField_neg _) (k u)).symm
+  have hkt : ContMDiffAt 𝓘(ℝ, ℝ) IG (m + 1) k t₀ :=
+    (ha t₀ ht₀).contMDiffAt_of_hasMFDerivAt_mulRightInvariantVectorField
+      (eventually_of_mem (hV.mem_nhds ht₀) hsol)
+  have hprod : ContMDiffAt 𝓘(ℝ, ℝ) (IB.prod IG) (m + 1) (fun u ↦ op (k u) • σ u) t₀ :=
+    ((contMDiff_op_smul (n := (m : ℕ∞ω) + 1)) (σ t₀, k t₀)).comp t₀ ((hσ t₀ ht₀).prodMk hkt)
+  exact hprod.congr_of_eventuallyEq (eventually_of_mem (hV.mem_nhds ht₀) hpk)
+
 /-- **Existence of horizontal lifts.** Let `A` be a connection form on a smooth principal bundle
-whose structure group is modelled on a complete space. Every `C^(n + 1)` path
+whose structure group is modelled on a complete space. Every `C^n` path
 `γ : ℝ → B` in the base, `1 ≤ n`, has a `C^n` horizontal lift through every point `p₀` over `γ s`:
 a `C^n` curve `p` in the total space over `γ`, horizontal for `A`, with `p s = p₀`. The lift is
 defined for all times, without any compactness of the base or of the structure group: in local
 trivializations it solves the group equation, whose solutions exist for all times by right
 invariance, and the local lifts glue by uniqueness. -/
 theorem exists_contMDiff_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n)
-    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) (s : ℝ) {p₀ : ManifoldTotalSpace G P}
+    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB n γ) (s : ℝ) {p₀ : ManifoldTotalSpace G P}
     (hp₀ : proj G P p₀ = γ s) :
     ∃ p : ℝ → ManifoldTotalSpace G P, ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) n p ∧
       IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A) p ∧ (∀ t, proj G P (p t) = γ t) ∧
@@ -362,7 +404,7 @@ theorem exists_contMDiff_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} 
 lift of `γ` through `p₀` at time `s` is the unique differentiable horizontal curve over `γ` with
 value `p₀` at time `s`. -/
 theorem existsUnique_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n)
-    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) (s : ℝ) {p₀ : ManifoldTotalSpace G P}
+    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB n γ) (s : ℝ) {p₀ : ManifoldTotalSpace G P}
     (hp₀ : proj G P p₀ = γ s) :
     ∃! p : ℝ → ManifoldTotalSpace G P, MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) p ∧
       IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A) p ∧ (∀ t, proj G P (p t) = γ t) ∧
@@ -383,7 +425,7 @@ differentiable curve in the total space over `γ`, horizontal for `A`, with valu
 choose such a curve. Otherwise use the constant curve at `p₀`. The lift always starts at `p₀`.
 For a connection form on a principal bundle, the prescribed data determine at most one such curve
 (`TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`). It exists when the group model is
-complete, `γ` is `C²` and `p₀` lies over `γ s`
+complete, `γ` is `C¹` and `p₀` lies over `γ s`
 (`TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isHorizontalMap`). Its value at time `t`
 is the parallel transport of `p₀` along `γ` from time `s` to time `t`. -/
 def horizontalLift (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : ℝ → B)
@@ -515,30 +557,24 @@ theorem eq_horizontalLift (hA : IsConnectionForm A)
     (fun t ↦ (hpγ t).trans (hproj t).symm) hph (isHorizontalMap_horizontalLift A γ s (p s))
     (horizontalLift_self A γ s (p s)).symm
 
-/-- For a principal connection with complete group model, the lift of a `C^(n + 1)` path is `C^n`,
-including the constant fallback. -/
+omit [CompleteSpace EG] in
+/-- For a principal connection, the lift of a `C^n` path is `C^n`, including the constant
+fallback. -/
 theorem contMDiff_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB n γ) :
     ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) n (horizontalLift A γ s p₀) := by
-  by_cases hp₀ : proj G P p₀ = γ s
-  case neg =>
-    rw [horizontalLift_of_proj_ne A γ s p₀ hp₀]
+  rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
+  · exact hA.contMDiff_of_isHorizontalMap hγ (mdifferentiable_horizontalLift A γ s p₀)
+      (isHorizontalMap_horizontalLift A γ s p₀) h
+  · rw [h]
     exact contMDiff_const
-  by_cases hn : n = 0
-  · subst n
-    exact contMDiff_zero_iff.2 (mdifferentiable_horizontalLift A γ s p₀).continuous
-  obtain ⟨p, hpd, hph, hpp, hps⟩ :=
-    hA.exists_contMDiff_isHorizontalMap (Order.one_le_iff_ne_zero.2 hn) hγ s hp₀
-  have hn0 : (n : ℕ∞ω) ≠ 0 := WithTop.coe_ne_zero.2 hn
-  rw [← hps, ← hA.eq_horizontalLift (hpd.mdifferentiable hn0) hph hpp s]
-  exact hpd
 
-/-- For a principal connection with complete group model, the lift of a `C²` path from a point
+/-- For a principal connection with complete group model, the lift of a `C¹` path from a point
 over its initial value lies over the path. -/
-theorem proj_horizontalLift (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+theorem proj_horizontalLift (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (hp₀ : proj G P p₀ = γ s) (t : ℝ) : proj G P (horizontalLift A γ s p₀ t) = γ t :=
   proj_horizontalLift_of_exists A γ s p₀
-    (hA.existsUnique_isHorizontalMap le_rfl (hγ.of_le (by norm_num)) s hp₀).exists t
+    (hA.existsUnique_isHorizontalMap le_rfl (hγ.of_le (by simp)) s hp₀).exists t
 
 section Naturality
 
@@ -579,7 +615,7 @@ theorem apply_horizontalLift_of_proj_of_mfderiv_mem
 /-- **Parallel transport along a horizontal map.** Let `f` be a differentiable map from the total
 space of `P` to that of a principal `H`-bundle `Q`, covering a base map `h`, which carries the
 horizontal vectors of a connection form `A` on `P` to horizontal vectors of a connection form `A'`
-on `Q`. Suppose the source group model is complete, `γ` is a `C²` path and `p` lies over `γ s`.
+on `Q`. Suppose the source group model is complete, `γ` is a `C¹` path and `p` lies over `γ s`.
 Then `f` carries the horizontal lift of `γ` for `A` through `p` at time `s` to the horizontal lift
 of `h ∘ γ` for `A'` through `f p`. -/
 theorem apply_horizontalLift_of_mfderiv_mem (hA : IsConnectionForm A)
@@ -587,13 +623,13 @@ theorem apply_horizontalLift_of_mfderiv_mem (hA : IsConnectionForm A)
     (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
     (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x,
       mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x))
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ) (hp : proj G P p = γ s) (t : ℝ) :
     f (horizontalLift A γ s p t) = horizontalLift A' (h ∘ γ) s (f p) t :=
   apply_horizontalLift_of_proj_of_mfderiv_mem hA' hf hfh hfA (hA.proj_horizontalLift hγ hp) t
 
 /-- **Naturality of parallel transport.** Let `f` be a smooth equivariant map from the total space
 of `P` to that of a principal `G`-bundle `Q`, covering a map `h` of the bases, and let `A'` be a
-connection form on `Q`. Suppose the group model is complete, `γ` is a `C²` path and `p` lies over
+connection form on `Q`. Suppose the group model is complete, `γ` is a `C¹` path and `p` lies over
 `γ s`. Then `f` carries the horizontal lift of `γ` for the pulled back connection `f^* A'` through
 `p` at time `s` to the horizontal lift of `h ∘ γ` for `A'` through `f p`. -/
 theorem apply_horizontalLift_mpullback
@@ -605,7 +641,7 @@ theorem apply_horizontalLift_mpullback
     (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
     (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
-    (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (hp : proj G P p = γ s) (t : ℝ) :
     f (horizontalLift (SmoothForm.mpullback f hf A') γ s p t) =
       horizontalLift A' (h ∘ γ) s (f p) t :=
@@ -614,7 +650,7 @@ theorem apply_horizontalLift_mpullback
 
 /-- Suppose the source group model is complete and a smooth fibrewise map `f` satisfies
 `f^* A' = D ∘ A` for a continuous linear map `D` and connection forms `A` and `A'`.
-`f` carries the horizontal lift of a `C²` path through `p` to the horizontal lift through `f(p)`.
+`f` carries the horizontal lift of a `C¹` path through `p` to the horizontal lift through `f(p)`.
 Outside the initial fibre both lifts are constant. -/
 theorem fiberwiseMap_horizontalLift
     {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
@@ -627,7 +663,7 @@ theorem fiberwiseMap_horizontalLift
     (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
       SmoothForm.mapCoeff D A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ) (t : ℝ) :
     fiberwiseMap f (horizontalLift A γ s p t) =
       horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) t := by
   by_cases hp : proj G P p = γ s
@@ -785,10 +821,10 @@ theorem horizontalLift_comp_one_sub (hA : IsConnectionForm A) (t : ℝ) :
     simpa only [comp_apply, sub_sub_cancel, horizontalLift_self] using congrFun hc (1 - t)
   · rw [h, h']
 
-/-- **Reparametrization.** Suppose the group model is complete, `γ` is `C²` and the change of
+/-- **Reparametrization.** Suppose the group model is complete, `γ` is `C¹` and the change of
 time `φ : ℝ → ℝ` is differentiable. The lift of `γ ∘ φ` through `p₀` at time `s` is the lift of `γ`
 through `p₀` at time `φ s`, composed with `φ`. For `φ t = c - t` this lifts the reversed path. -/
-theorem horizontalLift_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+theorem horizontalLift_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) :
     horizontalLift A (γ ∘ φ) s p₀ = horizontalLift A γ (φ s) p₀ ∘ φ := by
   by_cases hp₀ : proj G P p₀ = γ (φ s)
@@ -797,13 +833,25 @@ theorem horizontalLift_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ,
   · rw [horizontalLift_of_proj_ne A (γ ∘ φ) s p₀ hp₀, horizontalLift_of_proj_ne A γ _ _ hp₀]
     rfl
 
+omit [CompleteSpace EG] in
+/-- If the lift of `γ` through `p₀` at time `s` projects to `γ`, the lift through `p₀` at time `0`
+of the reparametrization of `γ` by a smooth transition from `s` to `t` is the reparametrized
+lift. -/
+theorem horizontalLift_comp_smoothTransition_of_proj (hA : IsConnectionForm A)
+    (hproj : ∀ u, proj G P (horizontalLift A γ s p₀ u) = γ u) (t : ℝ) :
+    horizontalLift A (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) 0 p₀ =
+      horizontalLift A γ s p₀ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s) := by
+  rw [hA.horizontalLift_comp_of_proj (φ := fun τ ↦ s + Real.smoothTransition τ * (t - s))
+    (by fun_prop) (fun _ ↦ hproj _) 0]
+  simp only [Real.smoothTransition.zero, zero_mul, add_zero, horizontalLift_self]
+
 /-- **Transport between two times is transport from time `0` to time `1` along a
-reparametrization.** Suppose the group model is complete. For a `C²` path `γ`, times `s` and
+reparametrization.** Suppose the group model is complete. For a `C¹` path `γ`, times `s` and
 `t` and any point `p₀`, transport
 of `p₀` along `γ ∘ φ` from time `0` to time `1`, where `φ τ = s + smoothTransition τ * (t - s)` is a
 smooth transition from `s` to `t`, is transport of `p₀` along `γ` from time `s` to time `t`. -/
 theorem horizontalLift_comp_smoothTransition (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ) (t : ℝ) :
     horizontalLift A (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) 0 p₀ 1 =
       horizontalLift A γ s p₀ t := by
   rw [hA.horizontalLift_comp hγ (φ := fun τ ↦ s + Real.smoothTransition τ * (t - s))
@@ -882,68 +930,83 @@ theorem eqOn_horizontalLift_of_eqOn (hA : IsConnectionForm A) {γ γ' : ℝ → 
 
 end
 
+omit [CompleteSpace EG] in
+/-- **The horizontal lift of a concatenation of paths.** Let `γ₁` rest at `b` from time `1` on and
+let `γ₂` rest at `b` up to time `0`. Suppose that the horizontal lift of `γ₁` through `p₀` and that
+of `γ₂` through the end of the first lift project to these paths, as they do for `C¹` paths when the
+group model is complete and `p₀` lies over `γ₁ 0`. Then the horizontal lift of the concatenation
+`TauCeti.curveConcat γ₁ γ₂` is the concatenation of the two lifts. -/
+theorem horizontalLift_curveConcat_of_proj (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B} {b : B}
+    (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b)
+    (hπ₁ : ∀ u, proj G P (horizontalLift A γ₁ 0 p₀ u) = γ₁ u)
+    (hπ₂ : ∀ u, proj G P (horizontalLift A γ₂ 0 (horizontalLift A γ₁ 0 p₀ 1) u) = γ₂ u) :
+    horizontalLift A (curveConcat γ₁ γ₂) 0 p₀ = curveConcat (horizontalLift A γ₁ 0 p₀)
+      (horizontalLift A γ₂ 0 (horizontalLift A γ₁ 0 p₀ 1)) := by
+  set L₁ := horizontalLift A γ₁ 0 p₀
+  set L₂ := horizontalLift A γ₂ 0 (L₁ 1)
+  -- The two lifts rest at `L₁ 1` where the paths rest at `b`.
+  have hL₁ : ∀ t, 1 ≤ t → L₁ t = L₁ 1 := fun _ ht ↦ hA.horizontalLift_eq_of_forall_ge h₁ ht
+  have hL₂ : ∀ t ≤ 0, L₂ t = L₁ 1 := fun _ ht ↦
+    (hA.horizontalLift_eq_of_forall_le h₂ ht).trans (horizontalLift_self _ _ _ _)
+  -- Near every time, their concatenation is one of them after an affine change of time.
+  have aux {γ : ℝ → B} {p : ManifoldTotalSpace G P} {φ : ℝ → ℝ} {t : ℝ} (hφ : Differentiable ℝ φ)
+      (he : curveConcat L₁ L₂ =ᶠ[𝓝 t] horizontalLift A γ 0 p ∘ φ) :
+      MDifferentiableAt 𝓘(ℝ, ℝ) (IB.prod IG) (curveConcat L₁ L₂) t ∧
+        ∀ v, mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (curveConcat L₁ L₂) t v ∈
+          horizontalDistribution A (curveConcat L₁ L₂ t) := by
+    have hd := mdifferentiable_horizontalLift A γ 0 p
+    refine ⟨((hd _).comp t (hφ.mdifferentiable t)).congr_of_eventuallyEq he, fun v ↦ ?_⟩
+    rw [he.mfderiv_eq, he.eq_of_nhds]
+    exact ((isHorizontalMap_horizontalLift A γ 0 p).comp hφ.mdifferentiable
+      fun u ↦ hd (φ u)).mfderiv_mem t v
+  have key (t : ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ) (IB.prod IG) (curveConcat L₁ L₂) t ∧
+      ∀ v, mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (curveConcat L₁ L₂) t v ∈
+        horizontalDistribution A (curveConcat L₁ L₂ t) := by
+    rcases lt_or_ge t (2 / 3) with ht | ht
+    · exact aux (φ := fun u ↦ 3 * u) (by fun_prop)
+        (eventually_of_mem (Iio_mem_nhds ht) (eqOn_curveConcat_left hL₁ hL₂))
+    · exact aux (φ := fun u ↦ 3 * u - 2) (by fun_prop)
+        (eventually_of_mem (Ioi_mem_nhds (by linarith)) (eqOn_curveConcat_right hL₁ hL₂))
+  have h := hA.eq_horizontalLift (fun t ↦ (key t).1) (isHorizontalMap_iff.2 fun t ↦ (key t).2)
+    (apply_curveConcat_eq hπ₁ hπ₂) 0
+  rw [curveConcat_zero, show L₁ 0 = p₀ from horizontalLift_self _ _ _ _] at h
+  exact h.symm
+
+omit [CompleteSpace EG] in
+/-- **The horizontal lift of a concatenation of paths projects to the concatenation**, under the
+hypotheses of
+`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat_of_proj`: the paths rest at
+their junction, and their lifts, the second one starting at the end of the first, project to
+them. -/
+theorem proj_horizontalLift_curveConcat_of_proj (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B} {b : B}
+    (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b)
+    (hπ₁ : ∀ u, proj G P (horizontalLift A γ₁ 0 p₀ u) = γ₁ u)
+    (hπ₂ : ∀ u, proj G P (horizontalLift A γ₂ 0 (horizontalLift A γ₁ 0 p₀ 1) u) = γ₂ u) (u : ℝ) :
+    proj G P (horizontalLift A (curveConcat γ₁ γ₂) 0 p₀ u) = curveConcat γ₁ γ₂ u := by
+  rw [hA.horizontalLift_curveConcat_of_proj h₁ h₂ hπ₁ hπ₂]
+  exact apply_curveConcat_eq hπ₁ hπ₂ u
+
 /-- **Transport along a concatenation of paths.** Suppose the group model is complete.
-Let `γ₁` and `γ₂` be `C²` paths, the first resting at `b` from time `1` on and the second resting
+Let `γ₁` and `γ₂` be `C¹` paths, the first resting at `b` from time `1` on and the second resting
 at `b` up to time `0`. Starting from a point over `γ₁ 0`, transport along
 their concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to time `1` is transport along `γ₁`
 from time `0` to time `1` followed by transport along `γ₂` from time `0` to time `1`. -/
 theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B} {b : B}
-    (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₂)
+    (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ₂)
     (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b) (hp₀ : proj G P p₀ = γ₁ 0) :
     horizontalLift A (curveConcat γ₁ γ₂) 0 p₀ 1 =
       horizontalLift A γ₂ 0 (horizontalLift A γ₁ 0 p₀ 1) 1 := by
-  set δ := curveConcat γ₁ γ₂ with hδdef
-  have hδ : ContMDiff 𝓘(ℝ, ℝ) IB 2 δ := hγ₁.curveConcat hγ₂ h₁ h₂
-  have hδ₀ : proj G P p₀ = δ 0 := by
-    rw [hp₀, hδdef, curveConcat_zero]
-  -- Before time `2/3`, `δ` is `γ₁` at triple speed, and its lift is the lift of `γ₁` at triple
-  -- speed.
-  have hφ₁ : ContDiff ℝ 2 fun u : ℝ ↦ 3 * u := by fun_prop
-  have hp₁ : proj G P p₀ = γ₁ ((fun u : ℝ ↦ 3 * u) 0) := by simp [hp₀]
-  have hγφ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (γ₁ ∘ fun u ↦ 3 * u) :=
-    hγ₁.comp (contMDiff_iff_contDiff.2 hφ₁)
-  have hM₁ := hA.horizontalLift_comp hγ₁ (hφ₁.differentiable (by simp)) (s := 0) (p₀ := p₀)
-  have hL₁ : EqOn (horizontalLift A δ 0 p₀) (horizontalLift A (γ₁ ∘ fun u ↦ 3 * u) 0 p₀)
-      (Iio (2 / 3)) :=
-    hA.eqOn_horizontalLift_of_eqOn isPreconnected_Iio (eqOn_curveConcat_left h₁ h₂)
-      (fun u _ ↦ hA.proj_horizontalLift hδ hδ₀ u)
-      (fun u _ ↦ hA.proj_horizontalLift hγφ₁ hp₁ u) (by norm_num : (0 : ℝ) ∈ Iio (2 / 3))
-      (by rw [horizontalLift_self, horizontalLift_self])
-  -- At time `1/2` the lift has reached `z`, the transport of `p₀` along `γ₁`.
-  set z := horizontalLift A γ₁ 0 p₀ 1
-  have hz : horizontalLift A δ 0 p₀ (1 / 2) = z := by
-    rw [hL₁ (by norm_num : (1 / 2 : ℝ) ∈ Iio (2 / 3)), hM₁, comp_apply, mul_zero]
-    exact hA.horizontalLift_eq_of_forall_ge h₁ (by norm_num)
-  -- After time `1/3`, `δ` is `γ₂` at triple speed, shifted, and its lift is the lift of that path
-  -- through `z` at time `1/2`.
-  have hφ₂ : ContDiff ℝ 2 fun u : ℝ ↦ 3 * u - 2 := by fun_prop
-  have hpz : proj G P z = γ₂ ((fun u : ℝ ↦ 3 * u - 2) (1 / 2)) := by
-    rw [hA.proj_horizontalLift hγ₁ hp₀, h₁ 1 le_rfl, h₂ _ (by norm_num)]
-  have hγφ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (γ₂ ∘ fun u ↦ 3 * u - 2) :=
-    hγ₂.comp (contMDiff_iff_contDiff.2 hφ₂)
-  have hM₂ := hA.horizontalLift_comp hγ₂ (hφ₂.differentiable (by simp)) (s := 1 / 2) (p₀ := z)
-  have hL₂ : EqOn (horizontalLift A δ 0 p₀)
-      (horizontalLift A (γ₂ ∘ fun u ↦ 3 * u - 2) (1 / 2) z) (Ioi (1 / 3)) :=
-    hA.eqOn_horizontalLift_of_eqOn isPreconnected_Ioi (eqOn_curveConcat_right h₁ h₂)
-      (fun u _ ↦ hA.proj_horizontalLift hδ hδ₀ u)
-      (fun u _ ↦ hA.proj_horizontalLift hγφ₂ hpz u) (by norm_num : (1 / 2 : ℝ) ∈ Ioi (1 / 3))
-      (by rw [hz, horizontalLift_self])
-  -- Transport along `γ₂` from time `-1/2` agrees with transport from time `0`, where it rests.
-  have hpz' : proj G P z = γ₂ (-1 / 2) := by rw [hpz]; norm_num
-  have hz₀ : horizontalLift A γ₂ (-1 / 2) z 0 = z := by
-    rw [← hA.horizontalLift_eq_of_forall_le h₂ (by norm_num : (-1 / 2 : ℝ) ≤ 0),
-      horizontalLift_self]
-  rw [hL₂ (by norm_num : (1 : ℝ) ∈ Ioi (1 / 3)), hM₂, comp_apply,
-    show (3 : ℝ) * (1 / 2) - 2 = -1 / 2 by norm_num, show (3 : ℝ) * 1 - 2 = 1 by norm_num,
-    ← hA.horizontalLift_horizontalLift hpz' 0, hz₀]
+  have hπ₁ := hA.proj_horizontalLift hγ₁ hp₀
+  rw [hA.horizontalLift_curveConcat_of_proj h₁ h₂ hπ₁ (hA.proj_horizontalLift hγ₂
+    (by rw [hπ₁, h₁ 1 le_rfl, h₂ 0 le_rfl])), curveConcat_one]
 
 /-- For a principal connection with complete group model, suppose `y` is the translate by `k` of
-transport along a resting `C²` path. Appending a second resting `C²` path from the base point of
+transport along a resting `C¹` path. Appending a second resting `C¹` path from the base point of
 `y` gives a resting path whose transport, translated by the same `k`, ends at the transport of `y`
 along the second path. -/
 theorem op_smul_horizontalLift_curveConcat_of_rest (hA : IsConnectionForm A)
     {γ₁ γ₂ : ℝ → B} {y : ManifoldTotalSpace G P} {k : G} {b : B}
-    (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₂)
+    (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ₂)
     (h₀ : ∀ t ≤ 0, γ₁ t = proj G P p₀) (h₁ : ∀ t, 1 ≤ t → γ₁ t = proj G P y)
     (h₂ : ∀ t ≤ 0, γ₂ t = proj G P y) (h₃ : ∀ t, 1 ≤ t → γ₂ t = b)
     (hk : op k • horizontalLift A γ₁ 0 p₀ 1 = y) :
@@ -957,17 +1020,18 @@ theorem op_smul_horizontalLift_curveConcat_of_rest (hA : IsConnectionForm A)
       hA.horizontalLift_op_smul]
 
 /-- **Transport within a connected component.** Assume the group model is complete. If the base
-points of `x₀` and `y` lie in the same connected component, there is a `C²` path from the first to
-the second such that `y` is a right translate of the parallel transport of `x₀` along this path. -/
+points of `x₀` and `y` lie in the same connected component, there is a smooth path from the first
+to the second such that `y` is a right translate of the parallel transport of `x₀` along this
+path. -/
 theorem exists_op_smul_horizontalLift_eq (hA : IsConnectionForm A) (x₀ y : ManifoldTotalSpace G P)
     (hy : proj G P y ∈ connectedComponent (proj G P x₀)) :
-    ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ proj G P x₀ = γ 0 ∧
+    ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧ proj G P x₀ = γ 0 ∧
       ∃ g : G, op g • horizontalLift A γ 0 x₀ 1 = y := by
   obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := isPreconnected_connectedComponent.exists_contMDiff_curve
-    (I := IB) (n := 2) mem_connectedComponent hy
+    (I := IB) (n := ⊤) mem_connectedComponent hy
   have hp₀ : proj G P x₀ = γ 0 := (hγ₀ 0 le_rfl).symm
   exact ⟨γ, hγ, hp₀, ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
-    (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])⟩
+    (by rw [hA.proj_horizontalLift (hγ.of_le (by simp)) hp₀, hγ₁ 1 le_rfl])⟩
 
 /-- **Horizontally constant equivariant maps are determined by one value**, over a preconnected
 base: two differentiable maps on the total space with `u(y · g) = g⁻¹ • u(y)`, whose derivatives

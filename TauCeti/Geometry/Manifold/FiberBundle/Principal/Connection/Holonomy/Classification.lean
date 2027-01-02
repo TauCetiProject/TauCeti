@@ -25,7 +25,7 @@ holonomy representation of `A` based at `y₀` is `γ ↦ g⁻¹ ρ(γ) g`, ther
 `Φ : P → P_ρ` over the identity of `X`, commuting with the right actions, with
 `Φ(y₀) = [e₀, 1] · g` and `Φ^* A_ρ = A`
 (`MonoidHom.exists_diffeomorph_mpullback_flatConnection_eq`). The holonomies of `A` and of `A_ρ`
-along `C²` loops are the values of the two holonomy representations at the loop classes of these
+along smooth loops are the values of the two holonomy representations at the loop classes of these
 loops (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`,
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`), so they are conjugate by
 `g`, and connections with conjugate holonomies on two bundles are related by such a diffeomorphism
@@ -114,12 +114,13 @@ theorem exists_diffeomorph_mpullback_flatConnection_eq
     (ρ.isConnectionForm_flatConnection isQuotientCoveringMap)
     ((mem_flatConnectionForms_iff hβ).1 A.property).1 (he₀.trans hy₀.symm)
     fun γ s t hγ hs hts ↦ ?_
-  -- Both holonomies along the `C²` loop `γ` are values of the holonomy representations at the loop
-  -- class of `γ`.
+  -- Both holonomies along the smooth loop `γ` are values of the holonomy representations at the
+  -- loop class of `γ`.
   have hs' := hs.trans hy₀
-  rw [← flatHolonomy_ofCurve hβ hy₀ A (hγ.mdifferentiable two_ne_zero) hs' (hts.trans hs'), hA,
+  rw [← flatHolonomy_ofCurve hβ hy₀ A (hγ.mdifferentiable (by simp)) hs' (hts.trans hs'), hA,
     ← WithHorizontalLeafTopology.holonomy_ofCurve
-      (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hq he₀ hγ hs' (hts.trans hs'),
+      (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hq he₀ (hγ.of_le (by simp)) hs'
+      (hts.trans hs'),
     ρ.holonomy_flatConnection hq]
 
 /-- **Bundles carrying a flat connection of holonomy `ρ` are the flat bundle of `ρ`, framed

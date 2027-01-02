@@ -33,14 +33,14 @@ group cohomology of its holonomy representation, in degree zero.
 
 Evaluation at `x₀` already identifies `H⁰_A(B; ad P)` with the holonomy invariants
 (`TauCeti.PrincipalBundle.IsConnectionForm.range_evalKerAdCovariantDeriv`), the elements of `𝔤`
-fixed by the adjoint action of the holonomies along `C²` loops
+fixed by the adjoint action of the holonomies along `C¹` loops
 (`TauCeti.PrincipalBundle.holonomyInvariants`). So it suffices to compare the two ways of fixing
-`𝔤`, by the holonomies of `C²` loops and by the holonomy representation of the classes of all
+`𝔤`, by the holonomies of `C¹` loops and by the holonomy representation of the classes of all
 continuous loops.
 
-* **`C²` holonomies are values of the holonomy representation.** A `C²` loop from time `s` to
+* **`C¹` holonomies are values of the holonomy representation.** A `C¹` loop from time `s` to
   time `t`, reparametrized affinely to `[0, 1]`, is a continuous loop whose class the holonomy
-  representation sends to the holonomy of the `C²` loop
+  representation sends to the holonomy of the `C¹` loop
   (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`, in the
   file on the holonomy representation).
 * **Parallel sections are locally constant on the leaves.** On the image of a horizontal local
@@ -52,7 +52,7 @@ continuous loops.
 * **Parallel sections are invariant under the holonomy representation.** The lift through `x₀` of a
   continuous loop is continuous for the leaf topology and ends at `x₀ · ρ(γ)`, so
   `ξ(x₀) = ξ(x₀ · ρ(γ)) = Ad(ρ(γ)⁻¹) ξ(x₀)`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.evalKerAdCovariantDeriv_mem_invariants`). No `C²`
+  (`TauCeti.PrincipalBundle.IsConnectionForm.evalKerAdCovariantDeriv_mem_invariants`). No `C¹`
   representative of the loop is needed.
 
 Together, the holonomy invariants are exactly the invariants of `𝔤_(Ad ρ)`
@@ -186,7 +186,7 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
 include hβ in
 /-- **The holonomy invariants of a flat connection are the invariants of `𝔤_(Ad ρ)`.** Over a
 connected finite-dimensional base without boundary, an element of the Lie algebra is fixed by the
-adjoint action of the holonomies of `A` along the `C²` loops based at `x₀` exactly when it is
+adjoint action of the holonomies of `A` along the `C¹` loops based at `x₀` exactly when it is
 fixed by the adjoint action of the holonomy representation `ρ` of `π₁(B, b)` based at `x₀`. -/
 theorem holonomyInvariants_eq_invariants [PreconnectedSpace B] (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0)
@@ -203,7 +203,7 @@ theorem holonomyInvariants_eq_invariants [PreconnectedSpace B] (hA : IsConnectio
     rw [← hA.range_evalKerAdCovariantDeriv hβ x₀] at hv
     obtain ⟨ξ, rfl⟩ := LinearMap.mem_range.1 hv
     exact hA.evalKerAdCovariantDeriv_mem_invariants hβ hF hp hx₀ ξ
-  · -- A `C²` holonomy is a value of the holonomy representation.
+  · -- A `C¹` holonomy is a value of the holonomy representation.
     obtain ⟨γ, rfl⟩ :=
       WithHorizontalLeafTopology.holonomySet_subset_range_holonomy hA hp x₀ hx₀ hh
     simpa only [MonoidHom.comp_apply, Lie.adjointRepresentation_apply] using

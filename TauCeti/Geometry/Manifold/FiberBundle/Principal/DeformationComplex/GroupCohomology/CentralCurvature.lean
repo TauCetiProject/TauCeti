@@ -61,7 +61,7 @@ do not depend on the companion: the period of `N_* b` for `A'` along a loop is `
 
 * `IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve`,
   `IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve` (in the namespace
-  `TauCeti.PrincipalBundle`): its values on the classes of `C²` loops, which determine it.
+  `TauCeti.PrincipalBundle`): its values on the classes of `C¹` loops, which determine it.
 * `IsConnectionForm.coe_adFramedDeformationSpaceEquivAdHolonomyCocycles₁_coboundary` (in the
   namespace `TauCeti.PrincipalBundle`): compatibility with the coboundaries.
 
@@ -140,7 +140,7 @@ private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r
     ContinuousLinearMap.HasLeftInverse.completeSpace (L := N) ⟨r, h.retract⟩
   obtain ⟨c, -, hc⟩ := (PathConnectedSpace.somePath
     (basepointLift b₀ : UniversalCover b₀) e).exists_homotopic_contMDiff_extend (J := IB) ⊤
-  have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ c.extend) :=
+  have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 (UniversalCover.proj ∘ c.extend) :=
     ((UniversalCover.contMDiff_proj b₀).comp hc).of_le (by simp)
   have h₁ := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift
     h.isConnectionForm' h.flat hp _ hx₀ (hc.mdifferentiable (by simp)) 0
@@ -275,15 +275,15 @@ private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
       _ hx₀ (h.extendKer b) γ) :=
   rfl
 
-/-- The values of the period map on the classes of `C²` loops, in terms of `A` only. -/
+/-- The values of the period map on the classes of `C¹` loops, in terms of `A` only. -/
 private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
     (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) {c : ℝ → B}
-    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
+    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     h.period hp hx₀ hσ b (FundamentalGroup.ofCurve hc.continuous hs ht) =
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
         (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
           x₀ : EG)) := by
-  rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc.of_le (by norm_num)),
+  rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc),
     h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
       (h.fiberwiseMap_op_smul x₀) hc]
   have hN := h.isConnectionForm.horizontalPeriod_fiberwiseMap (s := s) (p := x₀)
@@ -364,7 +364,7 @@ private theorem exists_equiv_cocycles₁ [SigmaCompactSpace B] (h : IsFlatCompan
     ∃ Ψ : adFramedDeformationSpace h.lie h.isConnectionForm x₀ ≃ₗ[ℝ]
         groupCohomology.cocycles₁ (Rep.of σ),
       (∀ (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) (c : ℝ → B)
-        (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
+        (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
         Ψ (adFramedDeformationSpace.mk h.lie h.isConnectionForm x₀ b)
             (FundamentalGroup.ofCurve hc.continuous hs ht) =
           Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
@@ -424,7 +424,7 @@ private theorem exists_adFramedDeformationSpace_equiv_cocycles₁ :
     ∃ Ψ : adFramedDeformationSpace hβ hA x₀ ≃ₗ[ℝ]
         groupCohomology.cocycles₁ (Rep.of (adHolonomyRepresentation hβ hA hF x₀ hx₀)),
       (∀ (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) (c : ℝ → B)
-        (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
+        (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
         Ψ (adFramedDeformationSpace.mk hβ hA x₀ b)
             (FundamentalGroup.ofCurve hc.continuous hs ht) =
           Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
@@ -438,7 +438,7 @@ private theorem exists_adFramedDeformationSpace_equiv_cocycles₁ :
   obtain ⟨φ, hφ, _, _, N, r, A', h⟩ := exists_isFlatCompanion hβ hA hF
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj h.isConnectionForm' h.flat
   refine h.exists_equiv_cocycles₁ hp ((proj_fiberwiseMap _ x₀).trans hx₀) (fun γ ↦ ?_) hF
-  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
+  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 1 γ
   exact ⟨_, h.holonomy_ofCurve_eq hp _ hc h₀ h₁,
     adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁⟩
 
@@ -448,18 +448,18 @@ is isomorphic to the space of one-cocycles of `π₁(B, b₀)` with values in th
 representation `σ`. On the class of a loop with holonomy `h` based at `x₀`, the cocycle of the class
 of a form `b` takes the value `-Ad(h) v`, where `v` is the horizontal period of `b` along the loop
 (`adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve` in the namespace
-`TauCeti.PrincipalBundle.IsConnectionForm`). Since every class of `π₁(B, b₀)` contains a `C²` loop,
+`TauCeti.PrincipalBundle.IsConnectionForm`). Since every class of `π₁(B, b₀)` contains a `C¹` loop,
 this determines the isomorphism. -/
 def adFramedDeformationSpaceEquivAdHolonomyCocycles₁ :
     adFramedDeformationSpace hβ hA x₀ ≃ₗ[ℝ]
       groupCohomology.cocycles₁ (Rep.of (adHolonomyRepresentation hβ hA hF x₀ hx₀)) :=
   (exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀).choose
 
-/-- **The cocycle of the class of a form on loops**: on the class of a `C²` loop `c` with holonomy
+/-- **The cocycle of the class of a form on loops**: on the class of a `C¹` loop `c` with holonomy
 `h` based at `x₀`, the cocycle of the class of a form `b` takes the value `-Ad(h) v`, where `v` is
 the horizontal period of `b` along `c`. -/
 theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve
-    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
+    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c)
     {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀
         (adFramedDeformationSpace.mk hβ hA x₀ b)
@@ -469,12 +469,12 @@ theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve
           x₀ : EG)) :=
   (exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀).choose_spec.1 b c hc s t hs ht
 
-/-- **The cocycle of a class on loops**: on the class of a `C²` loop `c` with holonomy `h` based at
+/-- **The cocycle of a class on loops**: on the class of a `C¹` loop `c` with holonomy `h` based at
 `x₀`, the cocycle of a class `x` of the framed deformation space takes the value `-Ad(h) v`, where
 `v` is the period of `x` along `c`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`). -/
 theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve
-    (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ}
+    (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) {s t : ℝ}
     (hs : c s = b₀) (ht : c t = b₀) :
     adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀ x
         (FundamentalGroup.ofCurve hc.continuous hs ht) =

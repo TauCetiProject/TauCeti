@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
-import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # One-forms along the velocity of a curve
@@ -31,6 +32,9 @@ bundle, which drives the equation of horizontal lifts.
   `C^n`.
 * `TauCeti.SmoothForm.contDiffOn_apply_mfderiv_param`: for a family of curves `u ↦ σ (c, u)`
   which is jointly `C^(n + 1)` on an open set, `(c, u) ↦ φ (∂ᵤ σ (c, u))` is `C^n` there.
+* `TauCeti.IsSmoothForm.continuousOn_apply_curveVelocityWithin`: if `σ` is `C¹` on a set of
+  parameters with unique derivatives, for instance a closed interval, then a continuous one-form is
+  continuous along the velocity of `σ` within this set.
 -/
 
 public section
@@ -126,5 +130,24 @@ theorem contDiffOn_apply_mfderiv_param {n : ℕ∞} (φ : SmoothForm I M F 1)
   simp [hvel z' hz']
 
 end SmoothForm
+
+/-- **A continuous one-form along the velocity of a curve on a parameter set.** If a curve `σ` is
+`C¹` on a set `s` with unique derivatives, for instance a nondegenerate closed interval, the values
+of a continuous one-form `φ` on its velocity within `s` form a continuous function on `s`. -/
+theorem IsSmoothForm.continuousOn_apply_curveVelocityWithin
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F 1}
+    (hφ : IsSmoothForm I 0 φ) {σ : ℝ → M} {s : Set ℝ}
+    (hσ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 σ s) (hs : UniqueDiffOn ℝ s) :
+    ContinuousOn (fun t ↦ φ (σ t) ![Manifold.curveVelocityWithin I σ s t]) s := by
+  -- `φ` is a continuous function on the tangent bundle, and the velocity of `σ` is continuous.
+  have hform : Continuous fun w : TangentBundle I M ↦ φ w.proj ![w.snd] :=
+    hφ.continuous_apply (FiberBundle.continuous_proj E _) fun j ↦ by
+      fin_cases j; exact continuous_id
+  exact (hform.comp_continuousOn (hσ.continuousOn_curveVelocityLiftWithin
+    hs.uniqueMDiffOn)).congr fun t _ ↦ (congrArg (fun w : TangentBundle I M ↦
+      φ w.proj ![w.snd]) (Manifold.curveVelocityLiftWithin_apply σ s t)).symm
 
 end TauCeti

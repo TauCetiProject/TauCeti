@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -27,6 +28,8 @@ differentiable, so the predicate is meaningful for differentiable maps.
 ## Main declarations
 
 * `TauCeti.IsHorizontalMap`: maps whose tangent images lie in a distribution.
+* `TauCeti.mfderiv_mem_of_curveVelocity_mem`: the differential of a curve takes values in a
+  distribution at every time at which its velocity does.
 * `TauCeti.IsHorizontalMap.comp`: precomposing a horizontal map keeps it horizontal.
 * `TauCeti.IsHorizontalMap.comp_left`: postcomposing with a map whose differential preserves the
   distributions keeps it horizontal.
@@ -94,6 +97,17 @@ theorem isHorizontalMap_iff :
 theorem IsHorizontalMap.mfderiv_mem (hf : IsHorizontalMap J D f) (y : N)
     (v : TangentSpace J y) : mfderiv J I f y v ∈ D (f y) :=
   isHorizontalMap_iff.1 hf y v
+
+/-- **Curves with horizontal velocity.** If the velocity of a curve at `t` lies in the distribution,
+so do the images of all tangent vectors of the parameter line at `t`, which are its multiples. -/
+theorem mfderiv_mem_of_curveVelocity_mem {γ : 𝕜 → M} {t : 𝕜}
+    (h : Manifold.curveVelocity I γ t ∈ D (γ t)) (v : TangentSpace 𝓘(𝕜, 𝕜) t) :
+    mfderiv 𝓘(𝕜, 𝕜) I γ t v ∈ D (γ t) := by
+  -- The tangent space of `𝕜` at `t` is `𝕜` by definition, and `v` is `v` times the unit vector.
+  have hv : mfderiv 𝓘(𝕜, 𝕜) I γ t v = (@id 𝕜 v) • Manifold.curveVelocity I γ t :=
+    Manifold.mfderiv_apply_eq_smul_curveVelocity (@id 𝕜 v)
+  rw [hv]
+  exact Submodule.smul_mem _ _ h
 
 /-- A map horizontal for a smaller distribution is horizontal for a larger one. -/
 theorem IsHorizontalMap.mono {D' : Π x : M, Submodule 𝕜 (TangentSpace I x)}

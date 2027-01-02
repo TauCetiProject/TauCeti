@@ -41,6 +41,9 @@ the parameter, which have derivative `1`, preserve it for every `C`. Reversing t
 * `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_neg_iff`: reversal.
 * `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.comp_of_derivWithin_smul_mem`: changes of
   parameter whose one-sided derivatives scale `C` into `C'`, for arbitrary sets `C` and `C'`.
+* `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.curveVelocityLift_comp_mem`: velocities after
+  a differentiable change of time which need not be monotone, for `C` closed under multiplication by
+  scalars.
 * `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_iff`: invariance under changes of
   parameter.
 * `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_add_right_iff`: invariance under
@@ -248,6 +251,59 @@ theorem comp_add_right (h : IsPiecewiseC1CurveWithVelocityIn C γ (a + c) (b + c
   refine h.comp_of_derivWithin_smul_mem hφ (fun t _ x v hv ↦ ?_) fun t _ x v hv ↦ ?_
   · rwa [(hd t).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ici t), one_smul]
   · rwa [(hd t).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Iic t), one_smul]
+
+/-- **Velocities after a change of time.** Let `γ` be a piecewise `C¹` curve on `[a, b]` whose
+one-sided velocities lie in a set `C` which is closed under multiplication by scalars, and let `θ`
+be a change of time, differentiable at `τ`, which takes values in `[a, b]` near `τ`. Then the
+velocity of `γ ∘ θ` at `τ` lies in `C`, also when `θ τ` is a corner of `γ`. Where `γ ∘ θ` is not
+differentiable, its velocity is `0` by convention. -/
+theorem curveVelocityLift_comp_mem
+    (h : IsPiecewiseC1CurveWithVelocityIn C γ a b)
+    (hC : ∀ (x : M) (v : TangentSpace I x) (r : ℝ),
+      TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (r • v) ∈ C)
+    {θ : ℝ → ℝ} {τ : ℝ} (hθ : DifferentiableAt ℝ θ τ) (hτ : ∀ᶠ σ in 𝓝 τ, θ σ ∈ Icc a b) :
+    curveVelocityLift I (γ ∘ θ) τ ∈ C := by
+  -- Suppose that `θ` takes values in `T` at times arbitrarily close to `τ`. If `γ ∘ θ` is
+  -- differentiable at `τ`, its velocity is `θ' τ` times the velocity of `γ` within `T`. Otherwise
+  -- its velocity is `0` by convention, which is `0` times the velocity of `γ` within `T`.
+  have key {T : Set ℝ} (hT : ∃ᶠ σ in 𝓝[≠] τ, θ σ ∈ T)
+      (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ T (θ τ))
+      (hmem : curveVelocityLiftWithin I γ T (θ τ) ∈ C) : curveVelocityLift I (γ ∘ θ) τ ∈ C := by
+    rw [curveVelocityLiftWithin_apply] at hmem
+    rw [curveVelocityLift_apply]
+    by_cases hd : MDifferentiableAt 𝓘(ℝ, ℝ) I (γ ∘ θ) τ
+    · have hu : UniqueDiffWithinAt ℝ (θ ⁻¹' T) τ :=
+        uniqueDiffWithinAt_iff_accPt.2 (accPt_iff_frequently_nhdsNE.2 hT)
+      rw [← curveVelocityWithin_univ, ← curveVelocityWithin_subset (subset_univ _) hu
+        hd.mdifferentiableWithinAt, curveVelocityWithin_comp hθ.hasDerivAt.hasDerivWithinAt
+          (fun _ hσ ↦ hσ) hγ hu]
+      exact hC _ _ _ hmem
+    · have h0 := hC _ _ 0 hmem
+      rw [zero_smul] at h0
+      rw [curveVelocity_eq_zero_of_not_mdifferentiableAt hd]
+      exact h0
+  have hab := hτ.self_of_nhds
+  have hev : ∀ᶠ σ in 𝓝[≠] τ, θ σ ∈ Icc a b := hτ.filter_mono nhdsWithin_le_nhds
+  have right (hr : ∃ᶠ σ in 𝓝[≠] τ, θ σ ∈ Ici (θ τ)) (hb : θ τ < b) :
+      curveVelocityLift I (γ ∘ θ) τ ∈ C :=
+    key hr (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici one_ne_zero ⟨hab.1, hb⟩)
+      (h.right_mem _ ⟨hab.1, hb⟩)
+  have left (hl : ∃ᶠ σ in 𝓝[≠] τ, θ σ ∈ Iic (θ τ)) (ha : a < θ τ) :
+      curveVelocityLift I (γ ∘ θ) τ ∈ C :=
+    key hl (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Iic one_ne_zero ⟨ha, hab.2⟩)
+      (h.left_mem _ ⟨ha, hab.2⟩)
+  -- One of the two sides of `θ τ` is met arbitrarily close to `τ`. At an end of `[a, b]`, being on
+  -- the outer side means being at the end itself, so the inner side is met as well.
+  rcases frequently_or_distrib.1 (Eventually.of_forall (f := 𝓝[≠] τ) fun σ ↦
+    le_total (θ τ) (θ σ)).frequently with hr | hl
+  · rcases hab.2.lt_or_eq with hb | hb
+    · exact right hr hb
+    · exact left ((hr.and_eventually hev).mono fun σ hσ ↦ hσ.2.2.trans hb.ge)
+        (h.lt.trans_eq hb.symm)
+  · rcases hab.1.lt_or_eq with ha | ha
+    · exact left hl ha
+    · exact right ((hl.and_eventually hev).mono fun σ hσ ↦ ha.ge.trans hσ.2.1)
+        (ha.symm.trans_lt h.lt)
 
 variable
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']

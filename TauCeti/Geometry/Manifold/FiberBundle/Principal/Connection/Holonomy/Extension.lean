@@ -28,7 +28,7 @@ the **horizontal extension** of `c` (`TauCeti.PrincipalBundle.horizontalExtensio
 depend on the path (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_eq`), takes the
 value `c k` at `x₀ · k`
 (`TauCeti.PrincipalBundle.horizontalExtension_op_smul_self`), and is invariant
-under parallel transport along every `C²` path
+under parallel transport along every `C¹` path
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_horizontalLift`). If `c` is
 equivariant for a right action `φ` of `G` on `F`, `c (k h) = φ h (c k)`, then so is `s`:
 `s(y · h) = φ h (s y)` (`TauCeti.PrincipalBundle.horizontalExtension_op_smul`).
@@ -86,9 +86,9 @@ For the remaining results suppose that `A` is a connection form and the group mo
 Assume `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`.
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_eq`: the value at `y = z · k` is
-  `c k` for the transport `z` of `x₀` along any `C²` path.
+  `c k` for the transport `z` of `x₀` along any `C¹` path.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_horizontalLift`: the horizontal
-  extension is invariant under parallel transport along `C²` paths.
+  extension is invariant under parallel transport along `C¹` paths.
 * `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_horizontalExtension`: over an interior
   point of a Banach base, regularity at the corresponding group coordinate suffices.
 * `TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`: over a
@@ -220,24 +220,24 @@ variable [CompleteSpace EG]
 the transport `z` of `x₀` along a chosen path. -/
 private theorem exists_horizontalExtension_eq (hA : IsConnectionForm A)
     (y : ManifoldTotalSpace G P) :
-    ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ (∀ t ≤ 0, γ t = proj G P x₀) ∧
+    ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 1 γ ∧ (∀ t ≤ 0, γ t = proj G P x₀) ∧
       (∀ t, 1 ≤ t → γ t = proj G P y) ∧ ∃ k : G, op k • horizontalLift A γ 0 x₀ 1 = y ∧
         horizontalExtension A x₀ c y = c k := by
   obtain ⟨γ, hγ, h₀, h₁, k, hkdef, hdef⟩ :=
     horizontalExtension_spec (A := A) (x₀ := x₀) (c := c) y
-  have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
+  have hγ1 : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ := hγ.of_le (by norm_cast)
   have hz : proj G P (horizontalLift A γ 0 x₀ 1) = proj G P y := by
-    rw [hA.proj_horizontalLift hγ2 (h₀ 0 le_rfl).symm, h₁ 1 le_rfl]
-  refine ⟨γ, hγ2, h₀, h₁, k, ?_, hdef⟩
+    rw [hA.proj_horizontalLift hγ1 (h₀ 0 le_rfl).symm, h₁ 1 le_rfl]
+  refine ⟨γ, hγ1, h₀, h₁, k, ?_, hdef⟩
   rw [hkdef]
   exact op_inv_fiberCoord_mul_fiberCoord_smul hz
     (by rw [hz]; exact mem_baseSet_trivializationAt G P _)
 
 /-- For `c` invariant under left multiplication by the based holonomies of the connection at `x₀`,
-its horizontal extension is independent of the `C²` path resting at its endpoints. -/
+its horizontal extension is independent of the `C¹` path resting at its endpoints. -/
 private theorem horizontalExtension_eq_of_rest (hA : IsConnectionForm A)
     (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
-    {y : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    {y : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (h₀ : ∀ t ≤ 0, γ t = proj G P x₀) (h₁ : ∀ t, 1 ≤ t → γ t = proj G P y) {k : G}
     (hk : op k • horizontalLift A γ 0 x₀ 1 = y) :
     horizontalExtension A x₀ c y = c k := by
@@ -262,9 +262,9 @@ variable (hA : IsConnectionForm A) (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c 
 include hA hc
 
 /-- For `c` invariant under left multiplication by the based holonomies of the connection at `x₀`,
-its horizontal extension is invariant under transport along a `C²` path resting at its endpoints. -/
+its horizontal extension is invariant under transport along a `C¹` path resting at its endpoints. -/
 private theorem horizontalExtension_horizontalLift_of_rest {y : ManifoldTotalSpace G P}
-    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγ₀ : ∀ t ≤ 0, γ t = proj G P y) {b : B}
+    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ) (hγ₀ : ∀ t ≤ 0, γ t = proj G P y) {b : B}
     (hγ₁ : ∀ t, 1 ≤ t → γ t = b) :
     horizontalExtension A x₀ c (horizontalLift A γ 0 y 1) = horizontalExtension A x₀ c y := by
   obtain ⟨γ', hγ', h₀, h₁, k, hk, hy⟩ := exists_horizontalExtension_eq hA (c := c) y
@@ -273,10 +273,10 @@ private theorem horizontalExtension_horizontalLift_of_rest {y : ManifoldTotalSpa
   rw [horizontalExtension_eq_of_rest hA hc (hγ'.curveConcat hγ h₁ hγ₀) hc₀ hc₁ hlift, hy]
 
 /-- If `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`, its
-horizontal extension is invariant under parallel transport along any `C²` path between any two
+horizontal extension is invariant under parallel transport along any `C¹` path between any two
 times. -/
 theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ) {s : ℝ} (t : ℝ) :
     horizontalExtension A x₀ c (horizontalLift A γ s y t) = horizontalExtension A x₀ c y := by
   by_cases hy : proj G P y = γ s
   case neg => rw [horizontalLift_of_proj_ne A γ s y hy]
@@ -287,9 +287,9 @@ theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : �
 
 /-- **Path independence.** Suppose `c` is invariant under left multiplication by the based
 holonomies of `A` at `x₀`. If `y` is the right translate by `k` of the transport of `x₀` along
-any `C²` path, the horizontal extension of `c` takes the value `c k` at `y`. -/
+any `C¹` path, the horizontal extension of `c` takes the value `c k` at `y`. -/
 theorem horizontalExtension_eq {y : ManifoldTotalSpace G P} {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} {k : G}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ) {s t : ℝ} {k : G}
     (hk : op k • horizontalLift A γ s x₀ t = y) :
     horizontalExtension A x₀ c y = c k := by
   simpa only [hA.horizontalLift_op_smul, hk, horizontalExtension_op_smul_self hc] using
@@ -318,12 +318,12 @@ theorem contMDiffAt_horizontalExtension [CompleteSpace EB] {y₀ : ManifoldTotal
   have hev' : ∀ᶠ b in 𝓝 b₁, proj G P (σ b) = b ∧
       ∀ h : G, horizontalExtension A x₀ c (op h • σ b) = c (k₀ * h) := by
     filter_upwards [hev] with b ⟨γ, hγ, h₀, h₁, hσb⟩
-    have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
+    have hγ1 : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ := hγ.of_le (by norm_cast)
     have hy₀ : proj G P y₀ = γ 0 := (h₀ 0 le_rfl).symm
-    refine ⟨by rw [hσb, hA.proj_horizontalLift hγ2 hy₀, h₁ 1 le_rfl], fun h ↦ ?_⟩
+    refine ⟨by rw [hσb, hA.proj_horizontalLift hγ1 hy₀, h₁ 1 le_rfl], fun h ↦ ?_⟩
     have hlift : horizontalLift A γ 0 (op h • y₀) 1 = op h • horizontalLift A γ 0 y₀ 1 :=
       congrFun (hA.horizontalLift_op_smul h) 1
-    rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ2,
+    rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ1,
       horizontalExtension_op_smul_eq_apply_mul]
   have hb₁ : b₁ ∈ (trivializationAt G P b₁).baseSet := mem_baseSet_trivializationAt G P b₁
   have hproj : ContMDiffAt (IB.prod IG) IB ∞ (proj G P) y₀ :=

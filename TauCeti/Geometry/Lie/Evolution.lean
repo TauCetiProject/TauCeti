@@ -79,7 +79,10 @@ curve of the right-invariant field `v^R` as well as of the left-invariant field 
 The motivation is parallel transport. In a local section of a principal bundle, the horizontal lifts
 of a path `γ` of the base for a principal connection with local potential `A` solve the group
 equation with coefficient `a t = -A (γ' t)`. Global existence and uniqueness apply when the
-coefficient is `C¹`, for instance for a `C²` path and a `C¹` potential.
+coefficient is `C¹`, for instance for a `C²` path and a `C¹` potential; for a `C¹` path the
+coefficient is only continuous, and that case is treated locally in
+`TauCeti.Geometry.Lie.Evolution.ContinuousCoefficient`. The horizontal lifts themselves are in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift`.
 For estimates on small coefficients see `TauCeti.Geometry.Lie.Evolution.Continuity`.
 
 ## Main definitions

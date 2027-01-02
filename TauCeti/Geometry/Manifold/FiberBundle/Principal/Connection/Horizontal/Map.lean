@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Distribution.Horizontal
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Horizontal maps into a principal bundle and the group equation
@@ -63,6 +65,11 @@ horizontal lift through `p₀ · g` is the right translate by `g` of the horizon
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution_iff`:
   `s · g` is horizontal along `v` exactly when `dg v = -(A (ds v))^R (g)`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.`
+  `curveVelocityWithin_op_smul_mem_horizontalDistribution_iff`: the same characterization for the
+  velocities of curves within a set of parameters, for instance one-sided velocities.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mul_mem_horizontalDistribution`:
+  solutions `g` of the group equation give horizontal curves `t ↦ σ t · (g t * g₀)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isHorizontalMap_op_smul_iff_mfderiv_eq`: the same
   characterization for maps horizontal everywhere.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution_iff_of_mem`:
@@ -149,6 +156,76 @@ theorem mfderiv_op_smul_mem_horizontalDistribution_iff (hA : IsConnectionForm A)
     map_neg, hθ, ← leftMaurerCartanForm_apply, ← h]
   -- All the values lie in the model space `EG` of `G`, where `w = 0 ↔ t = -(w - t)`.
   exact (fun w t ↦ by grind : ∀ w t : EG, w = 0 ↔ t = -(w - t)) _ _
+
+/-- **Solutions of the group equation give horizontal curves.** Let `σ` be a curve in the total
+space, differentiable at `t`, and let `g` be a curve in the structure group with velocity
+`d(R_(g t)) w` at `t`, where `w = -A (σ' t)`. Then the curve `u ↦ σ u · (g u * g₀)` is horizontal at
+`t`, for every `g₀` in the structure group. -/
+theorem mfderiv_op_smul_mul_mem_horizontalDistribution (hA : IsConnectionForm A)
+    {σ : ℝ → ManifoldTotalSpace G P} {g : ℝ → G} {w : GroupLieAlgebra IG G} (g₀ : G) {t : ℝ}
+    (hσ : MDifferentiableAt 𝓘(ℝ, ℝ) (IB.prod IG) σ t)
+    (hg : HasMFDerivAt 𝓘(ℝ, ℝ) IG g t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField w (g t))))
+    (hw : w = -A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1])
+    (v : TangentSpace 𝓘(ℝ, ℝ) t) :
+    mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ op (g u * g₀) • σ u) t v ∈
+      horizontalDistribution A (op (g t * g₀) • σ t) := by
+  have : ContMDiffMul IG 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
+  -- The curve `g u * g₀` solves the group equation as well.
+  have hgg : HasMFDerivAt 𝓘(ℝ, ℝ) IG (fun u ↦ g u * g₀) t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField w (g t * g₀))) := by
+    have h := Manifold.hasMFDerivAt_comp_curve (f := (· * g₀))
+      (mdifferentiableAt_mul_right (I := IG)) hg
+    rwa [mfderiv_mul_right_mulRightInvariantVectorField] at h
+  have hvel : Manifold.curveVelocity IG (fun u ↦ g u * g₀) t =
+      mulRightInvariantVectorField w (g t * g₀) := by
+    rw [← Manifold.curveVelocityWithin_univ]
+    exact Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt hgg.hasMFDerivWithinAt
+      uniqueDiffWithinAt_univ
+  -- So the velocity of `σ u · (g u * g₀)` at `t` is horizontal.
+  refine mfderiv_mem_of_curveVelocity_mem (γ := fun u ↦ op (g u * g₀) • σ u) ?_ v
+  rw [Manifold.curveVelocity_apply]
+  refine (hA.mfderiv_op_smul_mem_horizontalDistribution_iff hσ hgg.mdifferentiableAt 1).2 ?_
+  -- The velocity is the derivative applied to `1 : ℝ`, the unit tangent vector by definition.
+  refine (Manifold.curveVelocity_apply (I := IG)).symm.trans ?_
+  rw [hvel, hw]
+  -- The Lie algebra of `G` is `EG` by definition, so `-A (σ' t)` is a negative in the Lie algebra.
+  exact (congrFun (mulRightInvariantVectorField_neg _) _).trans (Pi.neg_apply _ _)
+
+/-- **The group equation for curves on a parameter set.** Let `σ` and `g` be curves in the total
+space and in the structure group, differentiable within `S` at `t`. The velocity of `u ↦ σ u · g u`
+within `S` at `t` is horizontal exactly when `g' = -(A (σ'))^R (g t)`, for the velocities within
+`S`. If derivatives within `S` at `t` are not unique, all these velocities are `0` by convention. -/
+theorem curveVelocityWithin_op_smul_mem_horizontalDistribution_iff (hA : IsConnectionForm A)
+    {σ : ℝ → ManifoldTotalSpace G P} {g : ℝ → G} {S : Set ℝ} {t : ℝ}
+    (hσ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) (IB.prod IG) σ S t)
+    (hg : MDifferentiableWithinAt 𝓘(ℝ, ℝ) IG g S t) :
+    Manifold.curveVelocityWithin (IB.prod IG) (fun u ↦ op (g u) • σ u) S t ∈
+        horizontalDistribution A (op (g t) • σ t) ↔
+      Manifold.curveVelocityWithin IG g S t = -mulRightInvariantVectorField
+        (A.val (σ t) ![Manifold.curveVelocityWithin (IB.prod IG) σ S t]) (g t) := by
+  -- Apply the group equation to the two projections of `P × G`, along the velocity `w` of `(σ, g)`.
+  obtain ⟨w, hw⟩ : ∃ w, w = Manifold.curveVelocityWithin ((IB.prod IG).prod IG)
+    (fun u ↦ (σ u, g u)) S t := ⟨_, rfl⟩
+  have hpair := Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod hσ hg
+  rw [← hw, Manifold.tangentSpaceProdEquiv_apply] at hpair
+  have h₁ : Manifold.curveVelocityWithin (IB.prod IG) (fun u ↦ op (g u) • σ u) S t =
+      mfderiv ((IB.prod IG).prod IG) (IB.prod IG)
+        (fun y : ManifoldTotalSpace G P × G ↦ op y.2 • y.1) (σ t, g t) w := by
+    have h := Manifold.tangentMap_curveVelocityLiftWithin (γ := fun u ↦ (σ u, g u))
+      (f := fun y : ManifoldTotalSpace G P × G ↦ op y.2 • y.1)
+      ((contMDiff_op_smul (n := 1) (σ t, g t)).mdifferentiableAt one_ne_zero) (hσ.prodMk hg)
+    rw [Manifold.curveVelocityLiftWithin_apply, Manifold.curveVelocityLiftWithin_apply, ← hw] at h
+    exact (Bundle.TotalSpace.mk_inj.1 h).symm
+  have h₂ : mfderiv ((IB.prod IG).prod IG) (IB.prod IG) Prod.fst (σ t, g t) w =
+      Manifold.curveVelocityWithin (IB.prod IG) σ S t :=
+    (mfderiv_fst_apply _ w).trans (congrArg Prod.fst hpair)
+  have h₃ : mfderiv ((IB.prod IG).prod IG) IG Prod.snd (σ t, g t) w =
+      Manifold.curveVelocityWithin IG g S t :=
+    (mfderiv_snd_apply _ w).trans (congrArg Prod.snd hpair)
+  rw [h₁, ← h₂, ← h₃]
+  exact hA.mfderiv_op_smul_mem_horizontalDistribution_iff (IM := (IB.prod IG).prod IG)
+    (s := Prod.fst) (g := Prod.snd) (x := (σ t, g t)) mdifferentiableAt_fst mdifferentiableAt_snd w
 
 /-- **The group equation for horizontal maps.** For maps `s` into the total space and `g` into the
 structure group which are differentiable everywhere, `y ↦ s y · g y` is horizontal exactly when

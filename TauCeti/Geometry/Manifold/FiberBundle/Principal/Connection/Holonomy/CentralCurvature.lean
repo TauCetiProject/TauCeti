@@ -25,13 +25,13 @@ base without boundary. Assume the base and group models are finite-dimensional a
 for the Lie algebra of `G`. Suppose the curvature is **central**, so every bracket
 `[F_A(v, w), z]` vanishes. This holds for flat connections, and also for the Yang–Mills
 connections over a surface with a fixed central curvature, such as the projectively flat connections
-on a unitary bundle of nonzero degree. The holonomy of `A` along a `C²` loop can depend on the
+on a unitary bundle of nonzero degree. The holonomy of `A` along a `C¹` loop can depend on the
 representative of its based homotopy class, so `A` has in general no holonomy
 representation `π₁(B, b₀) → G`. This file shows that the adjoint action of its holonomy does
 descend to the fundamental group.
 
 * **The adjoint holonomy representation.** There is exactly one representation `σ` of `π₁(B, b₀)` on
-  `𝔤` which sends the class of every `C²` loop `c` to `Ad(hol_{x₀}(c))`, where the holonomy of `A`
+  `𝔤` which sends the class of every `C¹` loop `c` to `Ad(hol_{x₀}(c))`, where the holonomy of `A`
   is based at a point `x₀` of the total space over `b₀`
   (`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`). Its invariants are
   the holonomy invariants of `A`. When the leaf projection of `A` is a quotient covering for the
@@ -46,10 +46,10 @@ connection form with `f^* A' = dφ ∘ A`. Since `dφ` vanishes on the centre of
 (`TauCeti.PrincipalBundle.IsFlatCompanion`,
 `TauCeti.PrincipalBundle.IsConnectionForm.exists_isFlatCompanion`). The model of `H` is
 finite-dimensional and boundaryless, so the leaf projection of `A'` is a quotient covering for
-the right action of `H`. Its holonomy representation `ρ'` sends the class of a `C²` loop to the
+the right action of `H`. Its holonomy representation `ρ'` sends the class of a `C¹` loop to the
 image under `φ` of the holonomy of `A`
 (`TauCeti.PrincipalBundle.IsFlatCompanion.holonomy_ofCurve_eq`), so `γ ↦ r ∘ Ad(ρ'(γ)) ∘ N` is a
-representation which sends the class of every `C²` loop to the adjoint action of its holonomy.
+representation which sends the class of every `C¹` loop to the adjoint action of its holonomy.
 
 ## Main definitions
 
@@ -64,8 +64,8 @@ representation which sends the class of every `C²` loop to the adjoint action o
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_isFlatCompanion`: a connection with central
   curvature has a flat companion.
 * `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_ofCurve`,
-  `TauCeti.PrincipalBundle.IsConnectionForm.eq_adHolonomyRepresentation`: its values on `C²`
-  loops, which characterize it.
+  `TauCeti.PrincipalBundle.IsConnectionForm.eq_adHolonomyRepresentation`: its values on `C¹`
+  loops; those on smooth loops characterize it.
 * `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_op_smul`: changing the base
   point `x₀` in its fibre conjugates it by the adjoint action.
 * `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_eq_comp_holonomy`:
@@ -105,11 +105,11 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- `σ` is the adjoint action of the holonomies of `A` along `C²` loops based at `x₀`. -/
+/-- `σ` is the adjoint action of the holonomies of `A` along `C¹` loops based at `x₀`. -/
 private def IsAdHolonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     {b₀ : B} (x₀ : ManifoldTotalSpace G P)
     (σ : Representation ℝ (FundamentalGroup B b₀) (GroupLieAlgebra IG G)) : Prop :=
-  ∀ (c : ℝ → B) (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
+  ∀ (c : ℝ → B) (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
     σ (FundamentalGroup.ofCurve hc.continuous hs ht) =
       Lie.adjointRepresentation ℝ IG G (holonomy A c s t x₀)
 
@@ -165,12 +165,12 @@ variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EG]
 
 /-- Suppose both bundles are principal, the source group model is complete, and the leaf
 projection of the flat companion is a quotient covering for the right action of `H`.
-On the class of a `C²` loop at `b₀`, the companion's holonomy representation based at `f(x₀)`
+On the class of a `C¹` loop at `b₀`, the companion's holonomy representation based at `f(x₀)`
 gives the image under `φ` of the holonomy of `A` based at `x₀`.
 The image of the source lift gives a projecting lift in the companion
 without a completeness assumption on the target group model. -/
 theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ → B}
-    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
+    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     WithHorizontalLeafTopology.holonomy hp _ hx₀ (FundamentalGroup.ofCurve hc.continuous hs ht) =
       φ (holonomy A c s t x₀) := by
   have hx : proj G P x₀ = c s := by rw [hs, ← hx₀, proj_fiberwiseMap]
@@ -184,11 +184,11 @@ theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ 
     (h.fiberwiseMap_op_smul x₀) hc
 
 /-- With complete source group model, each value of the companion representation lies in `φ(G)`
-by choosing a `C²` representative of the loop class. -/
+by choosing a `C¹` representative of the loop class. -/
 private theorem exists_holonomy_eq (h : IsFlatCompanion β β' A A' f φ N r)
     (γ : FundamentalGroup B b₀) :
     ∃ g : G, WithHorizontalLeafTopology.holonomy hp _ hx₀ γ = φ g := by
-  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
+  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 1 γ
   exact ⟨holonomy A c 0 1 x₀, h.holonomy_ofCurve_eq hp hx₀ hc h₀ h₁⟩
 
 include hp hx₀ in
@@ -294,7 +294,7 @@ private theorem exists_isAdHolonomy :
     h.isConnectionForm' h.flat) ((proj_fiberwiseMap _ x₀).trans hx₀)
 
 /-- The **adjoint holonomy representation** of a connection `A` with central curvature: the
-representation of `π₁(B, b₀)` on the Lie algebra which sends the class of a `C²` loop to `Ad(h)`,
+representation of `π₁(B, b₀)` on the Lie algebra which sends the class of a `C¹` loop to `Ad(h)`,
 where `h` is the holonomy of `A` along the loop based at `x₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_ofCurve`). The holonomy `h`
 itself can vary within a based homotopy class when `A` is not flat. -/
@@ -302,9 +302,9 @@ def adHolonomyRepresentation :
     Representation ℝ (FundamentalGroup B b₀) (GroupLieAlgebra IG G) :=
   (exists_isAdHolonomy hβ hA hF x₀ hx₀).choose
 
-/-- The adjoint holonomy representation sends the class of a `C²` loop `c`, run through from time
+/-- The adjoint holonomy representation sends the class of a `C¹` loop `c`, run through from time
 `s` to time `t`, to `Ad(h)`, where `h` is the holonomy of `A` along the loop based at `x₀`. -/
-theorem adHolonomyRepresentation_ofCurve {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ}
+theorem adHolonomyRepresentation_ofCurve {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) {s t : ℝ}
     (hs : c s = b₀) (ht : c t = b₀) :
     adHolonomyRepresentation hβ hA hF x₀ hx₀
         (FundamentalGroup.ofCurve hc.continuous hs ht) =
@@ -316,22 +316,22 @@ based at `x₀`. -/
 theorem exists_mem_holonomySet_adHolonomyRepresentation_eq (γ : FundamentalGroup B b₀) :
     ∃ g ∈ holonomySet A x₀,
       adHolonomyRepresentation hβ hA hF x₀ hx₀ γ = Lie.adjointRepresentation ℝ IG G g := by
-  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
+  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 1 γ
   exact ⟨_, mem_holonomySet.2 ⟨c, 0, 1, hc, h₀.trans hx₀.symm, h₁.trans h₀.symm, rfl⟩,
     adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁⟩
 
 /-- **Uniqueness of the adjoint holonomy representation**: a representation of `π₁(B, b₀)` on the
-Lie algebra which sends the class of every `C²` loop, run through from time `0` to time `1`, to the
-adjoint action of its holonomy is the adjoint holonomy representation. -/
+Lie algebra which sends the class of every smooth loop, run through from time `0` to time `1`, to
+the adjoint action of its holonomy is the adjoint holonomy representation. -/
 theorem eq_adHolonomyRepresentation
     {σ : Representation ℝ (FundamentalGroup B b₀) (GroupLieAlgebra IG G)}
-    (hσ : ∀ (c : ℝ → B) (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (h₀ : c 0 = b₀) (h₁ : c 1 = b₀),
+    (hσ : ∀ (c : ℝ → B) (hc : ContMDiff 𝓘(ℝ, ℝ) IB ∞ c) (h₀ : c 0 = b₀) (h₁ : c 1 = b₀),
       σ (FundamentalGroup.ofCurve hc.continuous h₀ h₁) =
         Lie.adjointRepresentation ℝ IG G (holonomy A c 0 1 x₀)) :
     σ = adHolonomyRepresentation hβ hA hF x₀ hx₀ := MonoidHom.ext fun γ ↦ by
-  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
+  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB ⊤ γ
   exact (hσ c hc h₀ h₁).trans
-    (adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁).symm
+    (adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ (hc.of_le (by simp)) h₀ h₁).symm
 
 /-- **Change of the point of the fibre**: the adjoint holonomy representation based at `x₀ · g` is
 the conjugate `Ad(g⁻¹) ∘ σ ∘ Ad(g)` of the one based at `x₀`. -/
@@ -340,7 +340,7 @@ theorem adHolonomyRepresentation_op_smul (g : G) (γ : FundamentalGroup B b₀) 
         γ =
       Lie.adjointRepresentation ℝ IG G g⁻¹ ∘ₗ adHolonomyRepresentation hβ hA hF x₀ hx₀ γ ∘ₗ
         Lie.adjointRepresentation ℝ IG G g := by
-  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
+  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 1 γ
   rw [adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁,
     adHolonomyRepresentation_ofCurve hβ hA hF _ _ hc h₀ h₁,
     hA.holonomy_op_smul, map_mul, map_mul,
@@ -354,7 +354,7 @@ theorem adHolonomyRepresentation_eq_comp_holonomy
       (Lie.adjointRepresentation ℝ IG G).comp (WithHorizontalLeafTopology.holonomy hp x₀ hx₀) := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   exact (eq_adHolonomyRepresentation hβ hA hF x₀ hx₀ fun c hc h₀ h₁ ↦ congrArg _
-    (WithHorizontalLeafTopology.holonomy_ofCurve hA hp hx₀ hc h₀ h₁)).symm
+    (WithHorizontalLeafTopology.holonomy_ofCurve hA hp hx₀ (hc.of_le (by simp)) h₀ h₁)).symm
 
 /-- The invariants of the adjoint holonomy representation are the holonomy invariants of `A`.
 If the base is preconnected and the group model is boundaryless, they have the same dimension

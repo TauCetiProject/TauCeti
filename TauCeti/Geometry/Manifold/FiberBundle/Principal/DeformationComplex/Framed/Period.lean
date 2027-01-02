@@ -19,7 +19,7 @@ model is finite-dimensional, hence complete. The framed deformation space
 deformation space of the framed moduli of flat connections at `A`. On the group side, the
 first-order deformations of the holonomy representation `ρ` are the group cocycles of `𝔤` with
 the adjoint action of `ρ`. This file constructs the map from the de Rham side to the group side
-on each loop: the **period** of a class along a `C²` loop `γ`
+on each loop: the **period** of a class along a `C¹` loop `γ`
 
 `[b] ↦ ∫_{L} b`,
 
@@ -32,7 +32,7 @@ along the horizontal lift, the period of `d_A ξ` is
 (`horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_id_apply`
 in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
 
-* **The cocycle law.** For a `C²` path with the same value at times `s`, `t` and `u`, the
+* **The cocycle law.** For a `C¹` path with the same value at times `s`, `t` and `u`, the
   periods satisfy `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
   (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_trans`),
   while the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`.
@@ -52,14 +52,14 @@ For a flat connection over a connected σ-compact Hausdorff base, when the base 
 group are finite-dimensional and without boundary, the space `T_fr` is isomorphic to the space of
 group cocycles
 (`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`). That
-isomorphism is constructed from primitives on the universal cover. On the class of a `C²` loop with
+isomorphism is constructed from primitives on the universal cover. On the class of a `C¹` loop with
 holonomy `h` it takes the value `-Ad(h) v`, where `v` is the period of this file
 (`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁_ofCurve`).
 
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`: the period of a class of the
-  framed deformation space along a `C²` loop.
+  framed deformation space along a `C¹` loop.
 
 ## References
 
@@ -95,21 +95,21 @@ variable {B G : Type*}
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
   (x₀ : ManifoldTotalSpace G P) {γ : ℝ → B} {s t u : ℝ}
 
-/-- The periods of closed tensorial one-forms along a `C²` path, as a linear map. -/
-private def horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (s t : ℝ) :
+/-- The periods of closed tensorial one-forms along a `C¹` path, as a linear map. -/
+private def horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ) (s t : ℝ) :
     LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ] EG :=
   hA.horizontalPeriodₗ hγ s t x₀ ∘ₗ (adTensorialForms G P IB IG 1).subtype ∘ₗ
     (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
 
-private theorem horizontalPeriodKer_apply (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+private theorem horizontalPeriodKer_apply (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (t : ℝ) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     horizontalPeriodKer hβ hA x₀ hγ s t b =
       horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   rw [horizontalPeriodKer, LinearMap.comp_apply, LinearMap.comp_apply,
     IsConnectionForm.horizontalPeriodₗ_apply, Submodule.subtype_apply, Submodule.subtype_apply]
 
-/-- The based exact forms `d_A ξ`, `ξ(x₀) = 0`, have zero periods along `C²` loops. -/
-private theorem le_ker_horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+/-- The based exact forms `d_A ξ`, `ξ(x₀) = 0`, have zero periods along `C¹` loops. -/
+private theorem le_ker_horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (hts : γ t = γ s) :
     ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map (adCovariantDeriv hβ hA)).comap
         (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype ≤
@@ -123,30 +123,30 @@ private theorem le_ker_horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 
       β (mem_adTensorialForms.1 ξ.property), hξ0]
   exact map_zero _
 
-/-- The **period** of a class of the framed deformation space along a `C²` loop `γ` from
+/-- The **period** of a class of the framed deformation space along a `C¹` loop `γ` from
 time `s` to a time `t` with `γ t = γ s`: the line integral of a representing
 closed tensorial one-form `b` along the horizontal lift of `γ` through `x₀`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_mk`). It does not depend on
 the representative, since the based exact forms have zero periods along loops. -/
-def horizontalPeriod (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+def horizontalPeriod (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (hts : γ t = γ s) : adFramedDeformationSpace hβ hA x₀ →ₗ[ℝ] EG :=
   Submodule.liftQ _ (horizontalPeriodKer hβ hA x₀ hγ s t)
     (le_ker_horizontalPeriodKer hβ hA x₀ hγ hts)
 
 /-- The period of the class of a closed tensorial one-form `b` is the period of `b` along the
-horizontal lift of the `C²` loop through `x₀`. -/
+horizontal lift of the `C¹` loop through `x₀`. -/
 @[simp]
-theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (hts : γ t = γ s) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     horizontalPeriod hβ hA x₀ hγ hts (mk hβ hA x₀ b) =
       PrincipalBundle.horizontalPeriod A
         (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   rw [mk_apply, horizontalPeriod, Submodule.liftQ_apply, horizontalPeriodKer_apply]
 
-/-- For a `C²` loop starting away from the projection of `x₀`, the framed period vanishes on
+/-- For a `C¹` loop starting away from the projection of `x₀`, the framed period vanishes on
 every class. -/
 @[simp]
-theorem horizontalPeriod_eq_zero_of_proj_ne (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+theorem horizontalPeriod_eq_zero_of_proj_ne (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (hts : γ t = γ s) (hx₀ : proj G P x₀ ≠ γ s) :
     horizontalPeriod hβ hA x₀ hγ hts = 0 := by
   refine LinearMap.ext fun c ↦ ?_
@@ -154,10 +154,10 @@ theorem horizontalPeriod_eq_zero_of_proj_ne (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2
   rw [horizontalPeriod_mk, PrincipalBundle.horizontalPeriod_eq_zero_of_proj_ne hx₀,
     LinearMap.zero_apply]
 
-/-- **The cocycle law of periods.** For a `C²` path with the same value at times `s`,
+/-- **The cocycle law of periods.** For a `C¹` path with the same value at times `s`,
 `t` and `u`, the periods of a class `c` of the framed deformation space satisfy
 `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`, the holonomies being based at `x₀`. -/
-theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (hts : γ t = γ s) (hus : γ u = γ s)
     (c : adFramedDeformationSpace hβ hA x₀) :
     horizontalPeriod hβ hA x₀ hγ hus c - horizontalPeriod hβ hA x₀ hγ hts c =
@@ -170,10 +170,10 @@ theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
 
 /-- **The periods of coboundaries are group coboundaries.** Assume in addition that the base is
 finite-dimensional and Hausdorff. For a connection with central
-curvature, in particular for a flat one, the period along a `C²` loop of the coboundary `[d_A ξ]` of
+curvature, in particular for a flat one, the period along a `C¹` loop of the coboundary `[d_A ξ]` of
 `v = ξ(x₀) ∈ 𝔤` is `Ad(hol⁻¹) v - v`, the holonomy being based at `x₀`. -/
 theorem horizontalPeriod_coboundary [FiniteDimensional ℝ EB] [T2Space B]
-    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ)
     (hts : γ t = γ s) (v : EG) :
     horizontalPeriod hβ hA x₀ hγ hts (coboundary hβ hA x₀ hF v) =
       (Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t x₀)⁻¹ -
