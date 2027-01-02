@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Valued
-public import TauCeti.RingTheory.Huber.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
 import TauCeti.RingTheory.Huber.ValuedField
 
 /-!
@@ -17,9 +17,11 @@ from the residue field of the image of `z` in `Spv B` to the residue field of `z
 `f b / f s`, with `f s` a unit of `C`, are dense in `C`, then this map has dense image for the
 valuation topology.
 
-If `f` is continuous, `B` is a Tate ring and `z` is continuous, then the map of residue fields is
-continuous, so it extends to a map of the completed residue fields. This is
-`TauCeti.ValuationSpectrum.residueFieldCompletionComap`; it is continuous and compatible with `f`.
+If `f` is continuous, `B` is a Huber ring, `z` is continuous and the image of `z` in `Spv B` is
+analytic, then the map of residue fields is continuous, so it extends to a map of the completed
+residue fields. This is `TauCeti.ValuationSpectrum.residueFieldCompletionComap`; it is continuous
+and compatible with `f`. If `B` is a Tate ring, every point of `Spv B` is analytic, by
+`TauCeti.ValuationSpectrum.isAnalyticPoint_of_isTateRing`.
 
 ## References
 
@@ -86,78 +88,94 @@ section Continuity
 
 open Filter Topology TauCeti.Huber UniformSpace
 
-variable [TopologicalSpace B] [IsTopologicalRing B] [IsTateRing B]
+variable [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
 
-/-- The map of residue fields along a continuous homomorphism from a Tate ring is continuous for
-the topologies of the valuations, at every continuous point. -/
+/-- The map of residue fields along a continuous homomorphism from a Huber ring is continuous for
+the topologies of the valuations, at every continuous point whose image is analytic. -/
 theorem continuous_withValMap_residueFieldMap {f : B →+* C} (hf : Continuous f) {y : Spv C}
-    (hy : y.IsContinuous) :
+    (hy : y.IsContinuous) (ha : (comap f y).IsAnalyticPoint) :
     Continuous (WithVal.map (residueFieldValuation (comap f y)) (residueFieldValuation y)
       (Ideal.ResidueField.map _ _ f (supp_comap f y))) := by
   set φ := WithVal.map (residueFieldValuation (comap f y)) (residueFieldValuation y)
     (Ideal.ResidueField.map _ _ f (supp_comap f y))
   have hφ (a : B) : φ (algebraMap B _ a) = algebraMap C _ (f a) :=
     withValMap_residueFieldMap_algebraMap f y a
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := B)
-  obtain ⟨hϖu, hϖn⟩ := isPseudoUniformizer_iff.mp hϖ
+  obtain ⟨ϖ, hϖn, hϖs⟩ :=
+    (isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp _).mp ha
+  have hϖ : algebraMap B (WithVal (residueFieldValuation (comap f y))) ϖ ≠ 0 := by
+    refine fun h ↦ hϖs ?_
+    rw [← ker_residueFieldCompletionMap, RingHom.mem_ker, residueFieldCompletionMap_apply, h,
+      Completion.coe_zero]
   refine continuous_of_continuousAt_zero φ ?_
   rw [ContinuousAt, map_zero]
   intro U hU
   -- the valuation ring of `κ(y)` is bounded, so a power of `ϖ` carries it into `U`
-  obtain ⟨V, hV, hVU⟩ :=
-    TauCeti.Huber.isBounded_iff.mp
-      (isBounded_valuationSubring (WithVal (residueFieldValuation y))) U hU
-  have hlim : Tendsto
-      (fun n : ℕ ↦ algebraMap C (WithVal (residueFieldValuation y)) (f (ϖ ^ n))) atTop (𝓝 0) := by
-    have h := ((continuous_algebraMap_residueFieldValuation hy).comp hf).tendsto 0
-    simp only [Function.comp_def, map_zero] at h
-    exact h.comp hϖn
-  obtain ⟨n, hn⟩ := (hlim.eventually hV).exists
-  set c := algebraMap B (WithVal (residueFieldValuation (comap f y))) (ϖ ^ n)
-  have hc : c ≠ 0 := ((hϖu.pow n).map _).ne_zero
-  have hnhds : {t : WithVal (residueFieldValuation (comap f y)) | Valued.v (c⁻¹ * t) ≤ 1} ∈
-      𝓝 0 := by
-    refine (continuous_const_mul c⁻¹).continuousAt.preimage_mem_nhds
-      ((Valued.isOpen_valuationSubring _).mem_nhds ?_)
-    simp
+  obtain ⟨n, hn⟩ := (isBounded_valuationSubring _).exists_pow_mul_subset
+    ((hϖn.map hf).map (continuous_algebraMap_residueFieldValuation hy)) hU
+  rw [← hφ, ← map_pow] at hn
+  set c := algebraMap B (WithVal (residueFieldValuation (comap f y))) ϖ ^ n
+  have hc : c ≠ 0 := pow_ne_zero n hϖ
+  have hnhds : {t | c⁻¹ * t ∈ (Valued.v (R := WithVal (residueFieldValuation
+      (comap f y)))).valuationSubring} ∈ 𝓝 0 :=
+    (continuous_const_mul c⁻¹).continuousAt.preimage_mem_nhds
+      ((Valued.isOpen_valuationSubring _).mem_nhds (by simp))
   refine mem_map.mpr (mem_of_superset hnhds fun t ht ↦ ?_)
-  have hc_mem : φ c ∈ V := (hφ _).symm ▸ hn
-  have hmem := hVU (Set.mul_mem_mul hc_mem
-    ((valued_withValMap_residueFieldMap_le_one_iff f y _).mpr ht))
+  have ht' : φ (c⁻¹ * t) ∈ Valued.v.valuationSubring :=
+    (Valuation.mem_valuationSubring_iff _ _).mpr <|
+      (valued_withValMap_residueFieldMap_le_one_iff f y _).mpr <|
+        (Valuation.mem_valuationSubring_iff _ _).mp ht
+  have hmem := hn (Set.mul_mem_mul (Set.mem_singleton _) ht')
   rwa [← map_mul, mul_inv_cancel_left₀ hc] at hmem
 
-/-- The map of completed residue fields along a continuous homomorphism from a Tate ring, at a
-continuous point. -/
+/-- The map of completed residue fields along a continuous homomorphism from a Huber ring, at a
+continuous point whose image is analytic. -/
 noncomputable def residueFieldCompletionComap {f : B →+* C} (hf : Continuous f) {y : Spv C}
-    (hy : y.IsContinuous) :
+    (hy : y.IsContinuous) (ha : (comap f y).IsAnalyticPoint) :
     (residueFieldValuation (comap f y)).Completion →+* (residueFieldValuation y).Completion :=
-  Completion.mapRingHom _ (continuous_withValMap_residueFieldMap hf hy)
+  Completion.mapRingHom _ (continuous_withValMap_residueFieldMap hf hy ha)
+
+/-- The map of completed residue fields is the completion of the map of residue fields. -/
+theorem residueFieldCompletionComap_def {f : B →+* C} (hf : Continuous f) {y : Spv C}
+    (hy : y.IsContinuous) (ha : (comap f y).IsAnalyticPoint) :
+    residueFieldCompletionComap hf hy ha =
+      Completion.mapRingHom _ (continuous_withValMap_residueFieldMap hf hy ha) := (rfl)
 
 /-- The map of completed residue fields is continuous. -/
 theorem continuous_residueFieldCompletionComap {f : B →+* C} (hf : Continuous f) {y : Spv C}
-    (hy : y.IsContinuous) : Continuous (residueFieldCompletionComap hf hy) :=
-  Completion.continuous_map
+    (hy : y.IsContinuous) (ha : (comap f y).IsAnalyticPoint) :
+    Continuous (residueFieldCompletionComap hf hy ha) := by
+  rw [residueFieldCompletionComap_def, Completion.coe_mapRingHom]
+  exact Completion.continuous_map
 
 /-- On the residue field before completion, the map of completed residue fields is the map of
 residue fields. -/
 @[simp]
 theorem residueFieldCompletionComap_coe {f : B →+* C} (hf : Continuous f) {y : Spv C}
-    (hy : y.IsContinuous) (a : WithVal (residueFieldValuation (comap f y))) :
-    residueFieldCompletionComap hf hy (a : (residueFieldValuation (comap f y)).Completion) =
+    (hy : y.IsContinuous) (ha : (comap f y).IsAnalyticPoint)
+    (a : WithVal (residueFieldValuation (comap f y))) :
+    residueFieldCompletionComap hf hy ha (a : (residueFieldValuation (comap f y)).Completion) =
       (WithVal.map (residueFieldValuation (comap f y)) (residueFieldValuation y)
         (Ideal.ResidueField.map _ _ f (supp_comap f y)) a :
-          (residueFieldValuation y).Completion) :=
-  Completion.mapRingHom_coe _ a
+          (residueFieldValuation y).Completion) := by
+  rw [residueFieldCompletionComap_def, Completion.mapRingHom_coe]
+
+/-- On the image of an element of the source ring, the map of completed residue fields is given by
+the ring map. -/
+@[simp]
+theorem residueFieldCompletionComap_residueFieldCompletionMap {f : B →+* C} (hf : Continuous f)
+    {y : Spv C} (hy : y.IsContinuous) (ha : (comap f y).IsAnalyticPoint) (b : B) :
+    residueFieldCompletionComap hf hy ha (residueFieldCompletionMap (comap f y) b) =
+      residueFieldCompletionMap y (f b) := by
+  rw [residueFieldCompletionMap_apply, residueFieldCompletionMap_apply,
+    residueFieldCompletionComap_coe, withValMap_residueFieldMap_algebraMap]
 
 /-- The map of completed residue fields is compatible with the maps from the rings. -/
+@[simp]
 theorem residueFieldCompletionComap_comp_residueFieldCompletionMap {f : B →+* C}
-    (hf : Continuous f) {y : Spv C} (hy : y.IsContinuous) :
-    (residueFieldCompletionComap hf hy).comp (residueFieldCompletionMap (comap f y)) =
-      (residueFieldCompletionMap y).comp f := by
-  ext a
-  rw [RingHom.comp_apply, RingHom.comp_apply, residueFieldCompletionMap_apply,
-    residueFieldCompletionMap_apply, residueFieldCompletionComap_coe]
-  simp only [WithVal.map_apply, WithVal.algebraMap_right_apply, Ideal.ResidueField.map_algebraMap]
+    (hf : Continuous f) {y : Spv C} (hy : y.IsContinuous) (ha : (comap f y).IsAnalyticPoint) :
+    (residueFieldCompletionComap hf hy ha).comp (residueFieldCompletionMap (comap f y)) =
+      (residueFieldCompletionMap y).comp f :=
+  RingHom.ext (residueFieldCompletionComap_residueFieldCompletionMap hf hy ha)
 
 end Continuity
 
