@@ -34,7 +34,8 @@ after the gluing, `ι₁ - ι₀` becomes `f_* - id` for the gluing map `f`.
 
 * `TauCeti.cylinderBoundaryPair X`: the pair `(X × I, X × ∂I)`, with the inclusions
   `TauCeti.cylinderBoundaryι₀` and `TauCeti.cylinderBoundaryι₁` of the two ends and the maps of
-  pairs `TauCeti.cylinderBoundaryPairMap` induced by maps of spaces.
+  pairs `TauCeti.cylinderBoundaryPairMap` induced by maps of spaces, and the projection
+  `TauCeti.cylinderProj` of the cylinder to `X`.
 * `TauCeti.singularHomologyCylinderBoundaryPairIso`: `Hₙ₊₁(X × I, X × ∂I) ≅ Hₙ(X)`, natural in `X`
   (`TauCeti.singularHomologyCylinderBoundaryPairIso_hom_naturality`).
 * `TauCeti.singularHomologyδ_cylinderBoundaryPair`: the connecting morphism of the pair is the
@@ -136,18 +137,34 @@ lemma cylinderBoundaryι₁_comp_cylinderBoundaryPairMap {Y : TopCat.{w}} (g : X
   exact Subtype.ext (TopPair.ofSubsetMap_snd_apply _ _ _)
 
 /-- The projection `X × I ⟶ X`. -/
-private def cylinderProj : (cylinderBoundaryPair X).fst ⟶ X :=
+def cylinderProj : (cylinderBoundaryPair X).fst ⟶ X :=
   TopCat.ofHom ⟨Prod.fst, continuous_fst⟩
+
+@[simp]
+lemma cylinderProj_apply (p : X × I) : cylinderProj X p = p.1 := (rfl)
+
+-- This lemma and the next are not `simp`, since `simp` rewrites the map of the pair in them.
+/-- The bottom end of the cylinder is a section of the projection. -/
+@[reassoc]
+lemma cylinderBoundaryι₀_comp_map_comp_cylinderProj :
+    cylinderBoundaryι₀ X ≫ (cylinderBoundaryPair X).map ≫ cylinderProj X = 𝟙 X := (rfl)
+
+/-- The top end of the cylinder is a section of the projection. -/
+@[reassoc]
+lemma cylinderBoundaryι₁_comp_map_comp_cylinderProj :
+    cylinderBoundaryι₁ X ≫ (cylinderBoundaryPair X).map ≫ cylinderProj X = 𝟙 X := (rfl)
+
+variable {X} in
+/-- The projection of the cylinder is natural. -/
+@[reassoc (attr := simp)]
+lemma cylinderBoundaryPairMap_fst_comp_cylinderProj {Y : TopCat.{w}} (g : X ⟶ Y) :
+    TopPair.Hom.fst (cylinderBoundaryPairMap g) ≫ cylinderProj Y = cylinderProj X ≫ g := by
+  ext p
+  exact congrArg Prod.fst (cylinderBoundaryPairMap_fst_apply g p)
 
 /-- The projection `X × ∂I ⟶ X`. -/
 private abbrev cylinderBoundaryProj : (cylinderBoundaryPair X).snd ⟶ X :=
   (cylinderBoundaryPair X).map ≫ cylinderProj X
-
-private lemma cylinderBoundaryι₀_proj : cylinderBoundaryι₀ X ≫ cylinderBoundaryProj X = 𝟙 X :=
-  rfl
-
-private lemma cylinderBoundaryι₁_proj : cylinderBoundaryι₁ X ≫ cylinderBoundaryProj X = 𝟙 X :=
-  rfl
 
 /-- The triple `(X × I, X × ∂I, X)`, with `X` included as the bottom end. -/
 private abbrev cylinderTriple : TopTriple.{w} :=
@@ -300,7 +317,8 @@ theorem singularHomologyδ_cylinderBoundaryPair (n : ℕ) :
     rw [H.map_comp, ← Category.assoc, h0, zero_comp]
   have : Mono (H.map (cylinderBoundaryι₀ X)) :=
     mono_of_mono_fac (by
-      rw [← H.map_comp, cylinderBoundaryι₀_proj, CategoryTheory.Functor.map_id] :
+      rw [← H.map_comp, cylinderBoundaryι₀_comp_map_comp_cylinderProj,
+        CategoryTheory.Functor.map_id] :
       H.map (cylinderBoundaryι₀ X) ≫ H.map (cylinderBoundaryProj X) = 𝟙 _)
   -- By exactness of `Hₙ(X) ⟶ Hₙ(X × ∂I) ⟶ Hₙ(X × ∂I, X)`, the difference between `δ` and the
   -- contribution of the top end comes from the bottom end.
@@ -312,8 +330,9 @@ theorem singularHomologyδ_cylinderBoundaryPair (n : ℕ) :
     (by rw [Preadditive.sub_comp, Category.assoc, hδπ, sub_self])
   have hb' : b = -Φ := by
     have h := congrArg (· ≫ H.map (cylinderBoundaryProj X)) hb
-    simp only [Category.assoc, ← H.map_comp, cylinderBoundaryι₀_proj, cylinderBoundaryι₁_proj,
-      CategoryTheory.Functor.map_id, Category.comp_id, Preadditive.sub_comp, hδp] at h
+    simp only [Category.assoc, ← H.map_comp, cylinderBoundaryι₀_comp_map_comp_cylinderProj,
+      cylinderBoundaryι₁_comp_map_comp_cylinderProj, CategoryTheory.Functor.map_id,
+      Category.comp_id, Preadditive.sub_comp, hδp] at h
     rw [h, zero_sub, Category.comp_id]
   have key : δ = Φ ≫ (H.map (cylinderBoundaryι₁ X) - H.map (cylinderBoundaryι₀ X)) := by
     rw [Preadditive.comp_sub, ← sub_add_cancel δ (Φ ≫ H.map (cylinderBoundaryι₁ X)), ← hb, hb',

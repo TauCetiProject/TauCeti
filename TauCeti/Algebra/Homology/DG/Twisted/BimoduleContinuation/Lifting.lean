@@ -101,15 +101,15 @@ theorem nonempty_bimoduleParametrizedCocycle_of_homotopy {N' : Type uN'} [AddCom
       -∑ z, ((ind z - ind x + 1).negOnePow • (mP.m x z • h z)) y := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
-    rw [Pi.smul_apply, Pi.smul_apply, Int.negOnePow_eq_neg_of_odd_sub (a := ind x - ind z)
-      (b := ind z - ind x + 1) ⟨ind x - ind z - 1, by ring⟩, Units.neg_smul]
+    rw [Pi.smul_apply, Pi.smul_apply,
+      (Int.negOnePow_eq_neg_iff (ind x - ind z) (ind z - ind x + 1)).2
+        ⟨ind x - ind z - 1, by ring⟩, Units.neg_smul]
   have h₂ : ∑ z, (ind x - indQ z).negOnePow • (op (mQ.m z y) • h x z) =
       -∑ z, op (mQ.m z y) • (InternalGrading.ofDecomposition N.grading).koszulTwist 1 (h x z) := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     rw [koszulTwist_one_eq_negOnePow_smul (hmem x z), smul_comm (op (mQ.m z y)),
-      Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ z) (b := indQ z - ind x - 1)
-        ⟨ind x - indQ z, by ring⟩, Units.neg_smul]
+      Int.negOnePow_sub_sub_one, Units.neg_smul, neg_neg]
   rw [h₁, h₂, ← hxy]
   abel
 
