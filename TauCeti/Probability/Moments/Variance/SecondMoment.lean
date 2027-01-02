@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.MeasureTheory.Integral.Average.WeightedMean
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 
 /-!
@@ -53,17 +54,10 @@ theorem MeasureTheory.AEStronglyMeasurable.evariance_le_lintegral_eNorm_sub_sq {
     (hX : AEStronglyMeasurable X μ) (c : ℝ) : eVar[X; μ] ≤ ∫⁻ ω, ‖X ω - c‖ₑ ^ 2 ∂μ := by
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
   · simp
-  by_cases hint : Integrable X μ
-  · have h : eVar[fun ω ↦ X ω - c; μ] = eVar[X; μ] := by
-      simp [evariance, integral_sub hint (integrable_const c)]
-    rw [TauCeti.lintegral_eNorm_sq_eq_evariance_add, h]
-    exact le_self_add
-  · have hL : ¬ MemLp (fun ω ↦ X ω - c) 2 μ := fun h ↦
-      hint (((memLp_sub_iff_memLp_left' (memLp_const c)).1 h).integrable one_le_two)
-    have htop : eVar[fun ω ↦ X ω - c; μ] = ∞ :=
-      evariance_eq_top (hX.sub aestronglyMeasurable_const) hL
-    rw [TauCeti.lintegral_eNorm_sq_eq_evariance_add, htop, top_add]
-    exact le_top
+  have h := TauCeti.lintegral_ofReal_sub_sq_mul_le (X := X) (w := fun _ ↦ 1) (by simpa using hX)
+    (.of_forall fun _ ↦ zero_le_one) (integrable_const (1 : ℝ)) c
+  simpa [evariance_eq_lintegral_ofReal, Real.enorm_sq_eq_ofReal_sq, sub_sq_comm c,
+    sub_sq_comm (∫ ω, X ω ∂μ)] using h
 
 /-- **The second moment is the variance plus the square of the mean**, for a variable with values
 in `ℝ≥0`. All three terms take values in `[0, ∞]`, and neither the mean nor the second moment is

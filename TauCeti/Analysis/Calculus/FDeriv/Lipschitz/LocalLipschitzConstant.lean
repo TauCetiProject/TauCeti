@@ -12,9 +12,10 @@ public import TauCeti.Topology.EMetricSpace.LocalLipschitzConstant
 # The local Lipschitz constant of a differentiable map
 
 At a point where a map between normed spaces is differentiable, its local Lipschitz constant
-`TauCeti.localLipschitzConstant` is the operator norm of its derivative. Inequalities stated on
-metric spaces with the local Lipschitz constant therefore become, for differentiable functions on a
-normed space, inequalities with the norm of the gradient.
+`TauCeti.localLipschitzConstant` is the operator norm of its Fréchet derivative. Inequalities stated
+on metric spaces with the local Lipschitz constant therefore become, for differentiable maps between
+normed spaces, inequalities with the operator norm of the derivative. For a scalar-valued function
+on a Hilbert space this is the norm of the gradient.
 
 ## Main results
 

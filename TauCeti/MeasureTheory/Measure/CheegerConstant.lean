@@ -8,12 +8,13 @@ module
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OuterMeasure.MinkowskiContent
 public import TauCeti.Topology.EMetricSpace.LocalLipschitzConstant
-import Mathlib.MeasureTheory.Integral.Layercake
 import TauCeti.MeasureTheory.Function.Coarea.MinkowskiContent
 import TauCeti.MeasureTheory.Function.LocalLipschitzConstant
+import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Median
 import TauCeti.Probability.Moments.Variance.SecondMoment
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # The Cheeger constant of a measure and Cheeger's inequality
@@ -33,8 +34,9 @@ For a probability measure and a Lipschitz function `f`, **Cheeger's inequality**
 
 with `|Df|` the local Lipschitz constant of `f`. Neither a density nor the absence of atoms is
 assumed. The proof applies the coarea inequality to the squares of the positive and the negative
-part of `f - m`, for a median `m` of `f`: all their superlevel sets have mass at most one half, so
-that `h(μ) ∫ (f - m)² dμ ≤ 2 ∫ |f - m| |Df| dμ`, and the Cauchy–Schwarz inequality concludes.
+part of `f - m`, for a median `m` of `f`: their strict superlevel sets at nonnegative levels have
+mass at most one half, so that `h(μ) ∫ (f - m)² dμ ≤ 2 ∫ |f - m| |Df| dμ`, and the Cauchy–Schwarz
+inequality concludes.
 
 ## Main definitions
 
@@ -42,6 +44,11 @@ that `h(μ) ∫ (f - m)² dμ ≤ 2 ∫ |f - m| |Df| dμ`, and the Cauchy–Schw
 
 ## Main results
 
+* `MeasureTheory.Measure.le_cheegerConstant_iff_forall_le_div` and
+  `MeasurableSet.cheegerConstant_le_div`: the lower bounds on `h(μ)`, and the upper bound given by
+  one set `A`, for an arbitrary measure.
+* `MeasurableSet.cheegerConstant_mul_min_le`: the isoperimetric inequality
+  `h(μ) * min (μ A) (μ Aᶜ) ≤ μ⁺(A)`, for an arbitrary measure.
 * `MeasureTheory.Measure.le_cheegerConstant_iff`: for a finite measure, `c ≤ h(μ)` if and only if
   `c * min (μ A) (μ Aᶜ) ≤ μ⁺(A)` for every measurable set `A`.
 * `MeasureTheory.Measure.cheegerConstant_eq_iInf_liminf_sub`: the formula
@@ -88,12 +95,35 @@ theorem cheegerConstant_def (μ : Measure X) :
 
 variable {μ : Measure X}
 
+/-- `c ≤ h(μ)` if and only if `c ≤ μ⁺(A) / min (μ(A), μ(Aᶜ))` for every measurable set `A` such that
+`μ(A)` and `μ(Aᶜ)` are nonzero. -/
+theorem le_cheegerConstant_iff_forall_le_div {c : ℝ≥0∞} :
+    c ≤ cheegerConstant μ ↔ ∀ s, MeasurableSet s → μ s ≠ 0 → μ sᶜ ≠ 0 →
+      c ≤ lowerOuterMinkowskiContent μ s / min (μ s) (μ sᶜ) := by
+  simp only [cheegerConstant_def, le_iInf_iff]
+
+/-- A measurable set `A` such that `μ(A)` and `μ(Aᶜ)` are nonzero gives the upper bound
+`h(μ) ≤ μ⁺(A) / min (μ(A), μ(Aᶜ))`. -/
+theorem _root_.MeasurableSet.cheegerConstant_le_div {s : Set X} (hs : MeasurableSet s)
+    (h0 : μ s ≠ 0) (h1 : μ sᶜ ≠ 0) :
+    cheegerConstant μ ≤ lowerOuterMinkowskiContent μ s / min (μ s) (μ sᶜ) :=
+  le_cheegerConstant_iff_forall_le_div.1 le_rfl s hs h0 h1
+
+/-- The isoperimetric inequality `h(μ) min (μ(A), μ(Aᶜ)) ≤ μ⁺(A)` for a measurable set `A`. -/
+theorem _root_.MeasurableSet.cheegerConstant_mul_min_le {s : Set X} (hs : MeasurableSet s) :
+    cheegerConstant μ * min (μ s) (μ sᶜ) ≤ lowerOuterMinkowskiContent μ s := by
+  rcases eq_or_ne (μ s) 0 with h0 | h0
+  · simp [h0]
+  rcases eq_or_ne (μ sᶜ) 0 with h1 | h1
+  · simp [h1]
+  exact ENNReal.mul_le_of_le_div (hs.cheegerConstant_le_div h0 h1)
+
 /-- For a finite measure, `c ≤ h(μ)` if and only if `μ` satisfies the isoperimetric inequality
 `c * min (μ(A), μ(Aᶜ)) ≤ μ⁺(A)` for every measurable set `A`. -/
 theorem le_cheegerConstant_iff [IsFiniteMeasure μ] {c : ℝ≥0∞} :
     c ≤ cheegerConstant μ ↔
       ∀ s, MeasurableSet s → c * min (μ s) (μ sᶜ) ≤ lowerOuterMinkowskiContent μ s := by
-  simp only [cheegerConstant_def, le_iInf_iff]
+  rw [le_cheegerConstant_iff_forall_le_div]
   refine forall₂_congr fun s _ ↦ ?_
   rcases eq_or_ne (μ s) 0 with h0 | h0
   · simp [h0]
@@ -104,11 +134,6 @@ theorem le_cheegerConstant_iff [IsFiniteMeasure μ] {c : ℝ≥0∞} :
   simp only [ne_eq, h0, h1, not_false_eq_true, forall_const,
     ENNReal.le_div_iff_mul_le (.inl hmin) (.inl htop)]
 
-/-- The isoperimetric inequality `h(μ) min (μ(A), μ(Aᶜ)) ≤ μ⁺(A)` of a finite measure. -/
-theorem cheegerConstant_mul_min_le [IsFiniteMeasure μ] {s : Set X} (hs : MeasurableSet s) :
-    cheegerConstant μ * min (μ s) (μ sᶜ) ≤ lowerOuterMinkowskiContent μ s :=
-  le_cheegerConstant_iff.1 le_rfl s hs
-
 /-- For a probability measure, the Cheeger constant is the infimum of
 `μ⁺(A) / min (μ(A), 1 - μ(A))` over the measurable sets `A` with `0 < μ(A) < 1`, where
 `μ⁺(A) = liminf_{r → 0⁺} (μ(A_r) - μ(A)) / r` and `A_r` is the open `r`-neighborhood of `A`. -/
@@ -118,7 +143,7 @@ theorem cheegerConstant_eq_iInf_liminf_sub [IsProbabilityMeasure μ] :
         min (μ s) (1 - μ s) := by
   rw [cheegerConstant_def]
   refine iInf_congr fun s ↦ iInf_congr fun hs ↦ ?_
-  rw [lowerOuterMinkowskiContent_eq_liminf_sub hs.nullMeasurableSet (measure_ne_top μ s),
+  rw [hs.nullMeasurableSet.lowerOuterMinkowskiContent_eq_liminf_sub (measure_ne_top μ s),
     prob_compl_eq_one_sub hs]
   simp only [pos_iff_ne_zero, ne_eq, tsub_eq_zero_iff_le, not_le]
 
@@ -159,41 +184,11 @@ theorem cheegerConstant_mul_lintegral_ofReal_le [IsFiniteMeasure μ] (hf : Lipsc
         have hsub : {x | t < f x} ⊆ {x | 0 < f x} := fun x hx ↦ ht.trans hx
         have hle : μ {x | t < f x} ≤ μ {x | t < f x}ᶜ :=
           (measure_mono hsub).trans (hpos.trans (measure_mono (compl_subset_compl.2 hsub)))
-        have h := cheegerConstant_mul_min_le (μ := μ)
-          (isOpen_lt continuous_const hf.continuous : IsOpen {x | t < f x}).measurableSet
+        have h := (isOpen_lt continuous_const hf.continuous :
+          IsOpen {x | t < f x}).measurableSet.cheegerConstant_mul_min_le (μ := μ)
         rwa [min_eq_left hle] at h
     _ ≤ ∫⁻ t : ℝ, lowerOuterMinkowskiContent μ {x | t < f x} := setLIntegral_le_lintegral _ _
     _ ≤ ∫⁻ x, localLipschitzConstant f x ∂μ := hf.lintegral_lowerOuterMinkowskiContent_le
-
-/-- The square of the truncation of a real number to `[0, N]` is a Lipschitz function. -/
-private theorem lipschitzWith_truncation_sq (N : ℝ≥0) :
-    LipschitzWith (2 * N) fun s : ℝ ↦ min (max s 0) N * min (max s 0) N := by
-  refine LipschitzWith.of_dist_le_mul fun s t ↦ ?_
-  have h0 (s : ℝ) : 0 ≤ min (max s 0) (N : ℝ) := by positivity
-  have hN (s : ℝ) : min (max s 0) (N : ℝ) ≤ N := min_le_right _ _
-  have h1 := ((LipschitzWith.id.max_const (0 : ℝ)).min_const (N : ℝ)).dist_le_mul s t
-  simp only [id_eq, NNReal.coe_one, one_mul, Real.dist_eq] at h1 ⊢
-  rw [mul_self_sub_mul_self, abs_mul, abs_of_nonneg (add_nonneg (h0 s) (h0 t))]
-  push_cast
-  exact mul_le_mul (by linarith [hN s, hN t]) h1 (abs_nonneg _) (by positivity)
-
-omit [MeasurableSpace X] [OpensMeasurableSpace X] in
-/-- The chain rule for the square of the truncation of `f` to `[0, N]`. -/
-private theorem localLipschitzConstant_truncation_sq_le (hf : LipschitzWith K f) (N : ℝ≥0) (x : X) :
-    localLipschitzConstant (fun x ↦ min (max (f x) 0) N * min (max (f x) 0) N) x ≤
-      2 * ENNReal.ofReal (min (max (f x) 0) N) * localLipschitzConstant f x := by
-  have hT : LipschitzWith 1 fun s : ℝ ↦ min (max s 0) (N : ℝ) :=
-    (LipschitzWith.id.max_const 0).min_const _
-  set w : X → ℝ := fun x ↦ min (max (f x) 0) N
-  have hw0 : 0 ≤ w x := by positivity
-  have hwL : LipschitzWith (1 * K) w := hT.comp hf
-  have hD : localLipschitzConstant w x ≤ localLipschitzConstant f x := by
-    have h := hT.localLipschitzConstant_comp_le f x
-    rwa [ENNReal.coe_one, one_mul] at h
-  refine (localLipschitzConstant_mul_le hwL.continuous.continuousAt
-    ((hwL.localLipschitzConstant_le x).trans_lt ENNReal.coe_lt_top).ne).trans ?_
-  rw [Real.eNorm_of_nonneg hw0, mul_comm (localLipschitzConstant w x), ← two_mul, mul_assoc]
-  gcongr
 
 /-- The bounded case of `LipschitzWith.cheegerConstant_sq_mul_lintegral_ofReal_sq_le`: the
 conclusion for the truncation of `f` to `[0, N]`. -/
@@ -206,7 +201,7 @@ private theorem cheegerConstant_sq_mul_lintegral_truncation_sq_le [IsFiniteMeasu
   have hwc : Continuous w := (hf.continuous.max continuous_const).min continuous_const
   have hposw : {x | 0 < w x * w x} = {x | 0 < f x} := by
     ext x
-    have hN' : (0 : ℝ) < N := hN
+    have hN' : (0 : ℝ) < N := NNReal.coe_pos.2 hN
     rw [mem_ofPred_eq, mul_self_pos, ← (hw0 x).lt_iff_ne']
     simp [hw, hN']
   have hS : MeasurableSet {x | 0 < f x} :=
@@ -221,9 +216,10 @@ private theorem cheegerConstant_sq_mul_lintegral_truncation_sq_le [IsFiniteMeasu
   have h1 : cheegerConstant μ * a ≤
       ∫⁻ x, 2 * ENNReal.ofReal (w x) * localLipschitzConstant f x ∂μ := by
     have h := cheegerConstant_mul_lintegral_ofReal_le (μ := μ) (f := fun x ↦ w x * w x)
-      ((lipschitzWith_truncation_sq N).comp hf) (by rw [hposw]; exact hpos)
+      ((lipschitzWith_min_max_zero_mul_self N).comp hf) (by rw [hposw]; exact hpos)
     refine (le_of_eq ?_).trans (h.trans
-      (lintegral_mono (hf.localLipschitzConstant_truncation_sq_le N)))
+      (lintegral_mono fun x ↦ localLipschitzConstant_min_max_zero_mul_self_le
+        ((hf.localLipschitzConstant_le x).trans_lt ENNReal.coe_lt_top).ne N))
     simp only [ha, ENNReal.ofReal_mul (hw0 _), sq]
   have h2 : (∫⁻ x, 2 * ENNReal.ofReal (w x) * localLipschitzConstant f x ∂μ) ^ 2 ≤
       a * (4 * ∫⁻ x in {x | 0 < f x}, localLipschitzConstant f x ^ 2 ∂μ) := by
@@ -247,25 +243,20 @@ theorem cheegerConstant_sq_mul_lintegral_ofReal_sq_le [IsFiniteMeasure μ]
     (hf : LipschitzWith K f) (hpos : μ {x | 0 < f x} ≤ μ {x | 0 < f x}ᶜ) :
     cheegerConstant μ ^ 2 * ∫⁻ x, ENNReal.ofReal (f x) ^ 2 ∂μ ≤
       4 * ∫⁻ x in {x | 0 < f x}, localLipschitzConstant f x ^ 2 ∂μ := by
-  set w : ℕ → X → ℝ≥0∞ := fun n x ↦ ENNReal.ofReal (min (max (f x) 0) ((n : ℝ≥0) + 1 : ℝ≥0)) ^ 2
-  have hmono : Monotone w := fun m n hmn x ↦ by
-    simp only [w]
-    gcongr
-  have hlim (x : X) : ENNReal.ofReal (f x) ^ 2 = ⨆ n, w n x := by
-    refine (iSup_eq_of_tendsto (fun m n hmn ↦ hmono hmn x)
-      (tendsto_const_nhds.congr' ?_)).symm
-    obtain ⟨n, hn⟩ := exists_nat_ge (max (f x) 0)
-    filter_upwards [eventually_ge_atTop n] with m hm
-    have hmn : max (f x) 0 ≤ ((m : ℝ≥0) + 1 : ℝ≥0) := by
-      push_cast
-      have : (n : ℝ) ≤ m := by exact_mod_cast hm
-      linarith
-    simp only [w]
-    rw [min_eq_left hmn, ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le]
-  simp_rw [hlim]
-  rw [lintegral_iSup (fun n ↦ ((((hf.continuous.max continuous_const).min
-    continuous_const).measurable).ennreal_ofReal.pow_const 2)) hmono, ENNReal.mul_iSup]
-  exact iSup_le fun n ↦ hf.cheegerConstant_sq_mul_lintegral_truncation_sq_le hpos (by positivity)
+  have hg : Measurable fun x ↦ ENNReal.ofReal (f x) := hf.continuous.measurable.ennreal_ofReal
+  have hle : ∫⁻ x, ENNReal.ofReal (f x) ^ 2 ∂μ ≤
+      ⨆ n : ℕ, ∫⁻ x, min (ENNReal.ofReal (f x)) (n : ℝ≥0) ^ 2 ∂μ := by
+    have h := μ.tendsto_lintegral_mul_min_rpow hg le_rfl two_pos
+    simp only [ENNReal.rpow_zero, one_mul, zero_add, ENNReal.rpow_two] at h
+    exact le_of_tendsto' h (le_iSup fun n : ℕ ↦
+      ∫⁻ x, min (ENNReal.ofReal (f x)) (n : ℝ≥0) ^ 2 ∂μ)
+  refine (mul_le_mul_right hle _).trans ?_
+  rw [ENNReal.mul_iSup]
+  refine iSup_le fun n ↦ ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  simpa [ENNReal.ofReal_min] using
+    hf.cheegerConstant_sq_mul_lintegral_truncation_sq_le hpos (N := n) (by exact_mod_cast hn)
 
 /-- **Cheeger's inequality around a median.** If `f` is Lipschitz and each of the sets `{f > m}` and
 `{f < m}` has at most the mass of its complement, then

@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.OuterMeasure.MinkowskiContent
 public import TauCeti.Topology.EMetricSpace.LocalLipschitzConstant
+import Mathlib.Analysis.Normed.Order.UpperLower
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
-import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
 # The coarea inequality for the lower outer Minkowski content
@@ -31,6 +30,8 @@ about `x`. Fatou's lemma on the left and monotone convergence on the right then 
 
 ## Main results
 
+* `Continuous.lintegral_measure_thickening_sdiff_le`: the coarea inequality at a fixed radius, for a
+  continuous function and an s-finite measure.
 * `LipschitzWith.lintegral_lowerOuterMinkowskiContent_le`: the coarea inequality.
 
 ## References
@@ -62,9 +63,8 @@ private theorem volume_setOf_mem_thickening_sdiff_le (hf : Continuous f) (r : �
     have hty : t' < f y := hy
     rw [edist_comm] at hxy
     calc edist t t' ≤ edist (f y) (f x) := by
-          rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq, abs_sub_comm,
-            abs_of_nonneg (sub_nonneg.2 htt'), abs_of_nonneg (by linarith)]
-          exact ENNReal.ofReal_le_ofReal (by linarith)
+          simp only [edist_comm (f y), edist_dist]
+          exact ENNReal.ofReal_le_ofReal (dist_le_dist_of_le hxt htt' hty.le)
       _ ≤ edist (f y) (f x) / edist y x * edist y x := by
           rw [ENNReal.div_mul_cancel' (fun h ↦ ((EMetric.inseparable_iff.2 h).map hf).edist_eq_zero)
             fun h ↦ absurd h hxy.ne_top]
@@ -94,8 +94,13 @@ private theorem measurableSet_setOf_mem_thickening_sdiff (hf : Continuous f) (r 
   exact h1.measurableSet.diff
     (isOpen_lt continuous_snd (hf.comp continuous_fst)).measurableSet
 
-/-- The coarea inequality at the fixed radius `r`. -/
-private theorem lintegral_measure_thickening_sdiff_le [SFinite μ] (hf : Continuous f) (r : ℝ) :
+/-- **The coarea inequality at a fixed radius.** For a continuous function `f`, an s-finite measure
+`μ` and a radius `r`, the integral over the levels `t` of the mass of the shell of radius `r` around
+`{f > t}` is at most `r` times the integral of the largest difference quotient of `f` at distance
+less than `r`. -/
+-- The prefix `_root_` keeps `edist` from resolving to `Continuous.edist` in the statement.
+theorem _root_.Continuous.lintegral_measure_thickening_sdiff_le [SFinite μ] (hf : Continuous f)
+    (r : ℝ) :
     ∫⁻ t : ℝ, μ (thickening r {x | t < f x} \ {x | t < f x}) ≤
       (∫⁻ x, ⨆ (y : X) (_ : edist y x < ENNReal.ofReal r), edist (f y) (f x) / edist y x ∂μ) *
         ENNReal.ofReal r := by
@@ -152,7 +157,7 @@ theorem LipschitzWith.lintegral_lowerOuterMinkowskiContent_le [IsFiniteMeasure �
         simp only [div_eq_mul_inv]
         rw [lintegral_mul_const' _ _ (by simpa using hρ0 n), ← div_eq_mul_inv]
         refine ENNReal.div_le_of_le_mul ?_
-        simpa only [hρE] using lintegral_measure_thickening_sdiff_le (μ := μ) hfc (ρ n)
+        simpa only [hρE] using hfc.lintegral_measure_thickening_sdiff_le (μ := μ) (ρ n)
     _ = ∫⁻ x, localLipschitzConstant f x ∂μ := by
         simp_rw [hlocal]
         rw [lintegral_iInf hLmeas hLanti hLfin]

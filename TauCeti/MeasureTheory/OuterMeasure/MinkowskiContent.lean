@@ -35,8 +35,8 @@ without any null-boundary hypothesis on the distance levels.
 
 ## Main results
 
-* `TauCeti.MeasureTheory.lowerOuterMinkowskiContent_eq_liminf_sub`: for a null-measurable set of
-  finite measure, `μ⁺(s) = liminf_{r → 0⁺} (μ(s_r) - μ(s)) / r`.
+* `MeasureTheory.NullMeasurableSet.lowerOuterMinkowskiContent_eq_liminf_sub`: for a null-measurable
+  set of finite measure, `μ⁺(s) = liminf_{r → 0⁺} (μ(s_r) - μ(s)) / r`.
 * `TauCeti.MeasureTheory.liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div`: open and
   closed neighborhoods give the same content.
 -/
@@ -77,8 +77,8 @@ theorem lowerOuterMinkowskiContent_univ [OuterMeasureClass F X] (μ : F) :
 
 /-- For a null-measurable set `s` of finite measure, the lower outer Minkowski content is
 `liminf_{r → 0⁺} (μ(s_r) - μ(s)) / r`. -/
-theorem lowerOuterMinkowskiContent_eq_liminf_sub [MeasurableSpace X] {μ : Measure X} {s : Set X}
-    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) :
+theorem _root_.MeasureTheory.NullMeasurableSet.lowerOuterMinkowskiContent_eq_liminf_sub
+    [MeasurableSpace X] {μ : Measure X} {s : Set X} (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) :
     lowerOuterMinkowskiContent μ s =
       liminf (fun r : ℝ ↦ (μ (thickening r s) - μ s) / ENNReal.ofReal r) (𝓝[>] 0) := by
   rw [lowerOuterMinkowskiContent_def]

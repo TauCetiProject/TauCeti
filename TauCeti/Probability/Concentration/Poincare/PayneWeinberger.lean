@@ -5,23 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.ConditionalProbability
-public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.Probability.Concentration.Poincare.Constant
 public import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.PayneWeinberger
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # The Payne–Weinberger bound on the Poincaré constant of a convex body
 
-The uniform probability measure on a bounded convex subset `s` of a Euclidean space, that is the
-normalized restriction `ProbabilityTheory.cond μ s` of a Haar measure `μ` to `s`, satisfies the
-Poincaré inequality with constant `(diam s / π)²`, whatever the dimension. This is the
+The uniform measure on a bounded convex subset `s` of a Euclidean space, that is the normalized
+restriction `ProbabilityTheory.cond μ s` of a Haar measure `μ` to `s`, satisfies the Poincaré
+inequality with constant `(diam s / π)²`, whatever the dimension. It is a probability measure when
+`μ s` is positive, and the zero measure, with Poincaré constant `0`, when `s` is null. This is the
 Payne–Weinberger inequality `Convex.setIntegral_sub_setAverage_sq_le`, stated for the optimal
 Poincaré constant `MeasureTheory.Measure.poincareConstant`.
 
 The bound is attained in dimension one: the Poincaré constant of the uniform measure on an interval
-`[a, b]` is `((b - a) / π)²`, with extremal function `cos (π (x - a) / (b - a))`.
+`[a, b]` is `((b - a) / π)²`. For `a < b` the function `cos (π (x - a) / (b - a))` is extremal; for
+`a = b` the uniform measure is the zero measure and both sides are `0`.
 
 ## Main results
 
@@ -45,26 +46,27 @@ section Convex
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {s : Set E}
 
-/-- **The Payne–Weinberger inequality for the uniform measure.** The uniform probability measure on
-a bounded convex set `s` satisfies the Poincaré inequality with constant `(diam s / π)²`. -/
+/-- **The Payne–Weinberger inequality for the uniform measure.** The normalized restriction
+`cond μ s` of a Haar measure to a bounded convex set `s` satisfies the Poincaré inequality with
+constant `(diam s / π)²`. It is a probability measure if `μ s` is positive and `0` otherwise. -/
 theorem Convex.poincareInequality_cond (hs : Convex ℝ s) (hb : Bornology.IsBounded s) :
     PoincareInequality (cond μ s) ((Metric.diam s / Real.pi) ^ 2) := by
   rw [PoincareInequality_def]
   intro f hf _ _
-  have hmean : ∫ x, f x ∂cond μ s = ⨍ x in s, f x ∂μ := by
-    rw [ProbabilityTheory.cond, setAverage_eq, integral_smul_measure, measureReal_def,
-      ENNReal.toReal_inv]
-  rw [variance_eq_integral hf.continuous.aemeasurable, hmean, ProbabilityTheory.cond,
-    integral_smul_measure, integral_smul_measure, smul_eq_mul, smul_eq_mul, mul_left_comm]
-  exact mul_le_mul_of_nonneg_left (hs.setIntegral_sub_setAverage_sq_le hb (hf.of_le (by simp)))
-    ENNReal.toReal_nonneg
+  have h := hs.setIntegral_sub_setAverage_sq_le (μ := μ) hb (hf.of_le (by simp))
+  rw [variance_eq_integral hf.continuous.aemeasurable]
+  simp only [integral_cond_eq_setAverage]
+  generalize ⨍ x in s, f x ∂μ = m at h ⊢
+  simp only [setAverage_eq, smul_eq_mul]
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left h (by positivity)
 
-/-- **The Payne–Weinberger bound.** The optimal Poincaré constant of the uniform probability measure
-on a bounded convex set `s` is at most `(diam s / π)²`. -/
+/-- **The Payne–Weinberger bound.** The optimal Poincaré constant of the normalized restriction
+`cond μ s` of a Haar measure to a bounded convex set `s` is at most `(diam s / π)²`. The measure
+`cond μ s` is a probability measure if `μ s` is positive and `0` otherwise. -/
 theorem Convex.poincareConstant_cond_le (hs : Convex ℝ s) (hb : Bornology.IsBounded s) :
     poincareConstant (cond μ s) ≤ ENNReal.ofReal ((Metric.diam s / Real.pi) ^ 2) := by
-  refine poincareConstant_le_iff.2 ?_
-  rw [Real.coe_toNNReal _ (by positivity)]
+  rw [← ENNReal.ofNNReal_toNNReal, poincareConstant_le_iff, Real.coe_toNNReal _ (by positivity)]
   exact hs.poincareInequality_cond hb
 
 end Convex
@@ -84,10 +86,8 @@ private theorem integral_cos_uniformMeasure {a b : ℝ} (hab : a < b) :
   have hkb : k * b - k * a = Real.pi := by simp only [k]; field_simp
   have key (g : ℝ → ℝ) : ∫ x, g (k * x - k * a) ∂uniformMeasure a b =
       Real.pi⁻¹ * ∫ x in 0..Real.pi, g x := by
-    rw [integral_uniformMeasure hab.le, intervalIntegral.integral_comp_mul_sub g hk, sub_self, hkb,
-      smul_eq_mul, smul_eq_mul, ← mul_assoc]
-    congr 1
-    simp only [k]
+    rw [integral_uniformMeasure hab.le, intervalIntegral.integral_comp_mul_sub g hk]
+    simp only [sub_self, hkb, smul_eq_mul, k]
     field_simp
   refine ⟨by simp [key Real.cos], ?_, ?_⟩
   · rw [key (Real.cos · ^ 2), integral_cos_sq]
@@ -98,7 +98,8 @@ private theorem integral_cos_uniformMeasure {a b : ℝ} (hab : a < b) :
     field_simp
 
 /-- **The Poincaré constant of an interval.** The optimal Poincaré constant of the uniform measure
-on `[a, b]` is `((b - a) / π)²`, so the Payne–Weinberger bound is attained in dimension one. -/
+on `[a, b]` is `((b - a) / π)²`, so the Payne–Weinberger bound is attained in dimension one. For
+`a = b` the uniform measure is the zero measure and both sides are `0`. -/
 theorem poincareConstant_uniformMeasure {a b : ℝ} (hab : a ≤ b) :
     poincareConstant (uniformMeasure a b) = ENNReal.ofReal (((b - a) / Real.pi) ^ 2) := by
   refine le_antisymm ?_ (le_poincareConstant fun C hC ↦ ?_)
@@ -119,7 +120,8 @@ theorem poincareConstant_uniformMeasure {a b : ℝ} (hab : a ≤ b) :
       simpa using (((hasDerivAt_id x).const_mul k).sub_const (k * a)).cos
     rw [← norm_deriv_eq_norm_fderiv, h.deriv, Real.norm_eq_abs, neg_mul, abs_neg, mul_comm]
   have hfL : MemLp f 2 (uniformMeasure a b) :=
-    .of_bound hf.continuous.aestronglyMeasurable 1 (.of_forall fun x ↦ Real.abs_cos_le_one _)
+    .of_bound hf.continuous.aestronglyMeasurable 1 (.of_forall fun x ↦ by
+      simpa only [Real.norm_eq_abs] using Real.abs_cos_le_one (k * x - k * a))
   have hdL : MemLp (fun x ↦ ‖fderiv ℝ f x‖) 2 (uniformMeasure a b) := by
     refine .of_bound (hf.continuous_fderiv (by simp)).norm.aestronglyMeasurable k
       (.of_forall fun x ↦ ?_)

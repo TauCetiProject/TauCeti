@@ -14,6 +14,7 @@ import TauCeti.Algebra.Order.Field.Basic
 This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 
 * The shifted positive part `t ↦ max (t - k) 0` is `1`-Lipschitz on the real line.
+* The square `t ↦ (min (max t 0) N)²` of the truncation to `[0, N]` is `2 N`-Lipschitz.
 * The plateau `x ↦ max (min t (ρ - dist x x₀)) 0` is a `1`-Lipschitz function with values in
   `[0, t]`, equal to `t` near `x₀` and vanishing at distance at least `ρ` from `x₀`.
 * The pointwise maximum of a nonempty finite family of Lipschitz functions has Lipschitz
@@ -46,6 +47,8 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
   on a nontrivial metric space is its scaling factor.
 
 * `TauCeti.lipschitzWith_max_sub_const_zero`: the shifted positive part is `1`-Lipschitz.
+* `TauCeti.lipschitzWith_min_max_zero_mul_self`: the square of the truncation to `[0, N]` is
+  `2 N`-Lipschitz.
 * `TauCeti.exists_lipschitzWith_one_plateau`: a `1`-Lipschitz plateau of height `t ≤ 1` about
   a point, vanishing off a ball.
 * `TauCeti.lipschitzWith_sInf_image`: pointwise infimum over an index set `S` preserves a uniform
@@ -113,6 +116,18 @@ theorem lipschitzWith_max_sub_const_zero (k : ℝ) :
   LipschitzWith.of_dist_le_mul fun x y => by
     simpa only [NNReal.coe_one, one_mul, Real.dist_eq, sub_sub_sub_cancel_right] using
       abs_max_sub_max_le_abs (x - k) (y - k) 0
+
+/-- The square of the truncation of a real number to `[0, N]` is a `2 N`-Lipschitz function. -/
+theorem lipschitzWith_min_max_zero_mul_self (N : ℝ≥0) :
+    LipschitzWith (2 * N) fun t : ℝ ↦ min (max t 0) N * min (max t 0) N := by
+  refine LipschitzWith.of_dist_le_mul fun s t ↦ ?_
+  have h0 (s : ℝ) : 0 ≤ min (max s 0) (N : ℝ) := by positivity
+  have hN (s : ℝ) : min (max s 0) (N : ℝ) ≤ N := min_le_right _ _
+  have h1 := ((LipschitzWith.id.max_const (0 : ℝ)).min_const (N : ℝ)).dist_le_mul s t
+  simp only [id_eq, NNReal.coe_one, one_mul, Real.dist_eq] at h1 ⊢
+  rw [mul_self_sub_mul_self, abs_mul, abs_of_nonneg (add_nonneg (h0 s) (h0 t))]
+  push_cast
+  exact mul_le_mul (by linarith [hN s, hN t]) h1 (abs_nonneg _) (by positivity)
 
 /-- **A Lipschitz plateau.** For `0 ≤ t ≤ 1`, a centre `x₀` and a radius `ρ`, there is a
 `1`-Lipschitz function `g` with values in `[0, t]`, equal to `t` within `ρ - t` of `x₀` and to `0`

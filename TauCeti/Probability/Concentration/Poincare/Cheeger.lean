@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.CheegerConstant
 public import TauCeti.Probability.Concentration.Poincare.Constant
-import TauCeti.Analysis.Calculus.FDeriv.LocalLipschitzConstant
+import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.LocalLipschitzConstant
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
 
 /-!
@@ -90,6 +90,7 @@ theorem poincareInequality_of_le_cheegerConstant {c : ℝ} (hc : 0 < c)
     (h : ENNReal.ofReal c ≤ cheegerConstant μ) : PoincareInequality μ (4 / c ^ 2) := by
   rw [← Real.coe_toNNReal (4 / c ^ 2) (by positivity), ← poincareConstant_le_iff]
   refine (poincareConstant_le_four_div_cheegerConstant_sq μ).trans ?_
+  rw [ENNReal.ofNNReal_toNNReal]
   calc 4 / cheegerConstant μ ^ 2 ≤ 4 / ENNReal.ofReal c ^ 2 := by gcongr
     _ = ENNReal.ofReal (4 / c ^ 2) := by
       rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow hc.le, ENNReal.ofReal_ofNat]
