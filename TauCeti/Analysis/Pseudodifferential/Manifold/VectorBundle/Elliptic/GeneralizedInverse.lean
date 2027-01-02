@@ -77,8 +77,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-! ### Generalized inverses -/
 
-variable [NeZero n]
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
   [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
@@ -90,8 +89,8 @@ namespace IsSectionClassicalElliptic
 
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
   [∀ x, ContinuousSMul ℝ (E x)] in
-/-- **Which pseudo-inverses are pseudodifferential.** On a compact manifold of positive dimension,
-let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and
+/-- **Which pseudo-inverses are pseudodifferential.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and
 `G : Γ(F) → Γ(E)` a linear map with `P ∘ G ∘ P = P`, so that `1 - G ∘ P` is a projection onto the
 kernel of `P`. Then `G` is a classical pseudodifferential operator of order `-m` exactly when this
 projection has order `-∞`. -/
@@ -116,8 +115,8 @@ theorem mem_sectionClassicalPseudodifferentialOperators_iff_of_comp_comp_eq
 
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
   [∀ x, ContinuousSMul ℝ (E x)] in
-/-- **The generalized inverse with prescribed projections.** On a compact manifold of positive
-dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`,
+/-- **The generalized inverse with prescribed projections.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`,
 `e : Γ(E) → Γ(E)` a projection of order `-∞` onto the kernel of `P`, and `D` a complement of the
 range of `P` in `Γ(F)`. There is a classical pseudodifferential operator `G : Γ(F) → Γ(E)` of order
 `-m` with `G ∘ P = 1 - e` and kernel `D`. It satisfies `P ∘ G ∘ P = P` and `G ∘ P ∘ G = G`, and
@@ -138,11 +137,11 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_comp_eq_id_sub
     hGD, hPGP, hGPG,
     hPe.comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators_of_comp_sub_id_mem hP hGP'⟩
 
-/-- **Elliptic operators have pseudodifferential generalized inverses.** On a compact manifold of
-positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
-order `m` between complex vector bundles, and `D` any complement of its range in `Γ(F)`. There is a
-classical pseudodifferential operator `G : Γ(F) → Γ(E)` of order `-m` with kernel `D`,
-`P ∘ G ∘ P = P` and `G ∘ P ∘ G = G`, such that `G ∘ P - 1` and `P ∘ G - 1` have order `-∞`. -/
+/-- **Elliptic operators have pseudodifferential generalized inverses.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m` between complex
+vector bundles, and `D` any complement of its range in `Γ(F)`. There is a classical
+pseudodifferential operator `G : Γ(F) → Γ(E)` of order `-m` with kernel `D`, `P ∘ G ∘ P = P` and
+`G ∘ P ∘ G = G`, such that `G ∘ P - 1` and `P ∘ G - 1` have order `-∞`. -/
 theorem exists_mem_sectionClassicalPseudodifferentialOperators_comp_comp_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     {D : Submodule ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hD : IsCompl (LinearMap.range P) D) :
@@ -161,7 +160,7 @@ end IsSectionClassicalElliptic
 
 /-! ### Functionals and distributional sections -/
 
-variable [∀ x, IsScalarTower ℝ ℂ (F x)]
+variable [NeZero n] [∀ x, IsScalarTower ℝ ℂ (F x)]
 
 section Riemannian
 

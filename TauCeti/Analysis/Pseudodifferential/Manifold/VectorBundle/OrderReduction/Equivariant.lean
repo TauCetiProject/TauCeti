@@ -111,9 +111,9 @@ variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   [ContMDiffSMul IG 𝓘(ℝ, CoordinateSpace n) ∞ G M]
 
 /-- An equivariant classical operator of order `k ≠ 0` with a positive scalar principal symbol which
-is formally self-adjoint for an invariant density, on a manifold of positive dimension. -/
+is formally self-adjoint for an invariant density. -/
 private theorem exists_forall_integral_inner_eq_and_apply_eq [FiniteDimensional ℝ EG] [T2Space G]
-    [NeZero n] [SecondCountableTopology M]
+    [SecondCountableTopology M]
     [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
     [ContinuousFiberNorm V E] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ)
@@ -177,17 +177,6 @@ theorem exists_bijective_sectionClassicalPrincipalSymbol_eq_smul_id_and_apply_eq
           sectionClassicalPrincipalSymbol k B x ξ = (w x ξ : ℂ) • LinearMap.id) ∧
       ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
         (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, B v y = Φ g y (B u (g⁻¹ • y)) := by
-  rcases Nat.eq_zero_or_pos n with hn | hn
-  · -- In dimension `0` there are no nonzero covectors, and the identity has every order.
-    have : Subsingleton (CoordinateSpace n) := by subst hn; infer_instance
-    refine ⟨LinearMap.id, mem_sectionClassicalPseudodifferentialOperators_of_dim_eq_zero hn
-      (.of_compactSpace _) k, isSectionClassicalElliptic_iff.2 fun x ↦
-      isSectionClassicalEllipticAt_of_subsingleton x, Function.bijective_id,
-      ⟨1, fun _ _ _ ↦ one_pos, fun x ξ hξ ↦ ?_⟩, fun _ _ _ huv ↦ huv⟩
-    have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-      inferInstanceAs (Subsingleton (CoordinateSpace n))
-    exact absurd (ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]) hξ
-  have : NeZero n := ⟨hn.ne'⟩
   -- A compact Lie group is Hausdorff and modelled on a finite-dimensional space.
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   have := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) G IG

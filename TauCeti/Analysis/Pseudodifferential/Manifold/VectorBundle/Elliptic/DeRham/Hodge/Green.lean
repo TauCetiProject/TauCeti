@@ -125,11 +125,10 @@ theorem groupInverse_complexifyLinearMap_hodgeLaplacianSection
     (greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection o hkl hkl')
 
 /-- **The complexified Green operator is pseudodifferential of order `-2`.** On a compact oriented
-Riemannian manifold of positive dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`, the
+Riemannian manifold of dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`, the
 complexification of the Green operator of smooth `(k + 1)`-forms is a classical
 pseudodifferential operator of order `-2` on the sections of `ℂ ⊗ Λᵏ⁺¹ T*M`. -/
-theorem complexifyLinearMap_greenOperatorSection_mem_sectionClassicalPseudodifferentialOperators
-    [NeZero n] :
+theorem complexifyLinearMap_greenOperatorSection_mem_sectionClassicalPseudodifferentialOperators :
     complexifyLinearMap (greenOperatorSection o hkl hkl') ∈
       sectionClassicalPseudodifferentialOperators (-2) := by
   rw [← groupInverse_complexifyLinearMap_hodgeLaplacianSection o hkl hkl'
@@ -160,13 +159,12 @@ theorem complexifyLinearMap_greenOperatorSection_mem_sectionClassicalPseudodiffe
   exact hG
 
 /-- **The complexified primitive selector is pseudodifferential of order `-1`.** On a compact
-oriented Riemannian manifold of positive dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`,
+oriented Riemannian manifold of dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`,
 the complexification of the primitive selector `S = d* ∘ G` from smooth `(k + 1)`-forms to
 `k`-forms is a classical pseudodifferential operator of order `-1`, from the sections of
 `ℂ ⊗ Λᵏ⁺¹ T*M` to those of `ℂ ⊗ Λᵏ T*M`. -/
 theorem
-  complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators
-    [NeZero n] :
+  complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators :
     complexifyLinearMap (primitiveSelectorSection o hkl hkl') ∈
       sectionClassicalPseudodifferentialOperators (-1) := by
   have hS := comp_mem_sectionClassicalPseudodifferentialOperators

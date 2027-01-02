@@ -140,7 +140,7 @@ theorem segmentMoserDiffeomorph_primitiveSelector_self
 
 section Family
 
-variable [NeZero n] {σ : SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ 2}
+variable {σ : SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ 2}
   (hσ : ∀ t, IsNondegenerate (SmoothForm.mpullback (Prod.mk t)
     (contMDiff_const.prodMk contMDiff_id) σ))
 

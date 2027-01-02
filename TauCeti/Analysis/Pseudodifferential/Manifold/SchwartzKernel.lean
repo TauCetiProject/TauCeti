@@ -249,11 +249,11 @@ theorem pseudodifferentialKernel_eq_conj_comp_swapCLM_iff
 /-! ### Smooth kernels -/
 
 /-- **Operators of order `-∞` have smooth kernels.** Let `μ` be a finite measure on a compact
-manifold modelled on `ℝⁿ`, `n ≠ 0`, with a smooth nonvanishing density `ρ` in every chart `e` of
+manifold modelled on `ℝⁿ`, with a smooth nonvanishing density `ρ` in every chart `e` of
 the maximal atlas. For an operator `P` of order `-∞`, the Schwartz kernel of `P` is integration
 against a smooth function `k` on `M × M` for the product measure:
 `K_P Φ = ∫ p, Φ p • k p ∂(μ.prod μ)`. -/
-theorem exists_contMDiff_pseudodifferentialKernel_eq_integral [NeZero n]
+theorem exists_contMDiff_pseudodifferentialKernel_eq_integral
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
         ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
@@ -311,11 +311,11 @@ private theorem pseudodifferentialKernel_comp_smulLeftCLM_eq
   · simp [hg₁g, hff₁ z (subset_tsupport _ hz)]
 
 /-- **The kernel is smooth off the diagonal.** Let `μ` be a finite measure on a compact manifold
-modelled on `ℝⁿ`, `n ≠ 0`, with a smooth nonvanishing density `ρ` in every chart `e` of the
+modelled on `ℝⁿ`, with a smooth nonvanishing density `ρ` in every chart `e` of the
 maximal atlas, and `P` a classical pseudodifferential operator. Every pair `(x, y)` with `x ≠ y` has
 a neighbourhood `U` on which the Schwartz kernel of `P` is a smooth function: there is a smooth `k`
 on `M × M` with `K_P Φ = ∫ p, Φ p • k p ∂(μ.prod μ)` for every test `Φ` supported in `U`. -/
-theorem exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne [NeZero n]
+theorem exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
         ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧

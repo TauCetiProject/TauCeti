@@ -14,15 +14,14 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 # The one-parameter group of real powers of a positive elliptic operator on a bundle
 
 Let `E` be a smooth complex vector bundle with a smooth Hermitian metric over a compact manifold
-`M` of positive dimension, whose model fibre `V` is a finite-dimensional complex inner product
-space, `μ` a finite measure on `M` with a smooth positive density, and
-`P : Γ(E) → Γ(E)` an elliptic classical pseudodifferential operator of order `d > 0`. Suppose that
-the realization `A` of `P` in `L²(E, μ)` with domain `H^d(M; E)` is self-adjoint, strictly positive
-and has compact resolvent. Its spectral powers `A^{-σ}` (`LinearPMap.negPow`) and `A^σ`
-(`LinearPMap.posPow`), `σ ≥ 0`, are given on smooth sections by classical pseudodifferential
-operators of orders `-d σ` and `d σ`. This file assembles them into the **real powers** of `P` on
-the smooth sections: a homomorphism `z ↦ P^z` from the additive group of real numbers to the
-invertible operators on `Γ(E)`, with
+`M`, whose model fibre `V` is a finite-dimensional complex inner product space, `μ` a finite measure
+on `M` with a smooth positive density, and `P : Γ(E) → Γ(E)` an elliptic classical
+pseudodifferential operator of order `d > 0`. Suppose that the realization `A` of `P` in `L²(E, μ)`
+with domain `H^d(M; E)` is self-adjoint, strictly positive and has compact resolvent. Its spectral
+powers `A^{-σ}` (`LinearPMap.negPow`) and `A^σ` (`LinearPMap.posPow`), `σ ≥ 0`, are given on smooth
+sections by classical pseudodifferential operators of orders `-d σ` and `d σ`. This file assembles
+them into the **real powers** of `P` on the smooth sections: a homomorphism `z ↦ P^z` from the
+additive group of real numbers to the invertible operators on `Γ(E)`, with
 
 * `P^1 = P`;
 * `P^z` elliptic classical of order `d z`, with principal symbol `σ_d(P)(x, ξ) ^ z`
@@ -61,7 +60,7 @@ open scoped ContDiff Manifold Distributions NNReal InnerProductSpace
 
 namespace TauCeti
 
-variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
   [IsFiniteMeasure μ] {hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ}
@@ -128,12 +127,12 @@ private theorem exists_negPow_posPow_mul_eq_one
 
 /-- **The group of real powers of a positive elliptic operator on a bundle.** Let `E` be a smooth
 complex vector bundle whose model fibre is a finite-dimensional complex inner product space, with a
-Hermitian metric whose real part is a smooth Riemannian metric, over a compact manifold of positive
-dimension, let `μ` be a finite measure with a smooth positive density, and let `P : Γ(E) → Γ(E)` be
-an elliptic classical pseudodifferential operator of order `d > 0` whose realization `A` in
-`L²(E, μ)` with domain `H^d(M; E)` is self-adjoint, strictly positive and has compact resolvent.
-Then there is a homomorphism `z ↦ P^z` from the additive group of real numbers to the invertible
-operators on `Γ(E)` such that
+Hermitian metric whose real part is a smooth Riemannian metric, over a compact manifold, let `μ` be
+a finite measure with a smooth positive density, and let `P : Γ(E) → Γ(E)` be an elliptic classical
+pseudodifferential operator of order `d > 0` whose realization `A` in `L²(E, μ)` with domain
+`H^d(M; E)` is self-adjoint, strictly positive and has compact resolvent. Then there is a
+homomorphism `z ↦ P^z` from the additive group of real numbers to the invertible operators on `Γ(E)`
+such that
 
 * `P^1 = P`;
 * for every real `z`, `P^z` is an elliptic classical pseudodifferential operator of order `d z`,

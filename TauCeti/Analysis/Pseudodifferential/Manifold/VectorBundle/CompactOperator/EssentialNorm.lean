@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactOperator
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.EssentialNorm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OrderReduction
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.UnitFrequency
@@ -273,7 +272,7 @@ end Hermitian
 
 section Reduction
 
-variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -502,8 +501,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ j, MemTrivializationAtlas (t' j)] {χ : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet} {b' : Module.Basis τ ℂ W}
 
-/-- The two estimates in positive dimension: choose smooth metrics on `M`, `E` and `F`. -/
-private theorem exists_essentialNorm_bounds [NeZero n] {α : Type*} [Fintype α]
+/-- The two estimates: choose smooth metrics on `M`, `E` and `F`. -/
+private theorem exists_essentialNorm_bounds {α : Type*} [Fintype α]
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
@@ -591,13 +590,8 @@ theorem exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExte
         ‖chartFrameReading t₀ t₀' c (sectionClassicalPrincipalSymbol m P) z‖ ≤
           C * ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q - K‖ := by
   subst hq
-  rcases eq_or_ne n 0 with rfl | hn
-  · -- In dimension `0` there are no nonzero frequencies.
-    exact ⟨0, le_rfl, fun P _ K _ z hz ↦
-      absurd (Subsingleton.elim z.2 0) (mem_chartFrameDomain.1 (hQt hz)).2⟩
-  · have : NeZero n := ⟨hn⟩
-    -- The first estimate involves no partition, so its index type `α` is arbitrary.
-    exact (exists_essentialNorm_bounds (α := Empty) hψ hρψ hφ hχφ m s).1 hc t₀ t₀' hQ hQt
+  -- The first estimate involves no partition, so its index type `α` is arbitrary.
+  exact (exists_essentialNorm_bounds (α := Empty) hψ hρψ hφ hχφ m s).1 hc t₀ t₀' hQ hQt
 
 /-- **A bound for the principal symbol bounds the distance to a compact operator.** Let `cᵢ` be
 charts of a compact manifold with cutoffs `θᵢ` whose pullbacks add up to `1`, supported over
@@ -625,21 +619,7 @@ theorem exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension
           sectionChartSobolevSpace he' φ t' χ hχ b' q, IsCompactOperator K ∧
         ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q - K‖ ≤ C * r := by
   subst hq
-  rcases eq_or_ne n 0 with rfl | hn
-  · -- In dimension `0` all principal symbols vanish, so all extensions are compact.
-    refine ⟨0, le_rfl, fun P hP r _ _ ↦ ⟨_,
-      isCompactOperator_sectionChartSobolevExtension_of_sectionClassicalPrincipalSymbol_eq_zero hP
-        hψ hρψ (fun x ξ ↦ ?_) s,
-      ContinuousLinearMap.opNorm_le_bound _ (zero_mul r).ge fun x ↦ by simp⟩⟩
-    -- The tangent spaces are copies of the model space `ℝ⁰`.
-    have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace 0) x) :=
-      inferInstanceAs (Subsingleton (CoordinateSpace 0))
-    have hξ : ξ = 0 := by
-      ext v
-      rw [Subsingleton.elim v 0, map_zero, map_zero]
-    rw [hξ, sectionClassicalPrincipalSymbol_zero_covector]
-  · have : NeZero n := ⟨hn⟩
-    exact (exists_essentialNorm_bounds hψ hρψ hφ hχφ m s).2 hc T T' hθ hθT
+  exact (exists_essentialNorm_bounds hψ hρψ hφ hχφ m s).2 hc T T' hθ hθT
 
 end Main
 

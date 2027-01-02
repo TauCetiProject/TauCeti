@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.RealOrder
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.Multiplicative
 import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.InvariantWeight
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.DimensionZero
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Equivariant
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Invariant
@@ -54,10 +53,6 @@ symbol is a positive multiple of an external product is invariant under homotopi
 through bijective maps
 (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint`),
 `R` brought to order `1` has the equivariant index of `R'`.
-
-The comparison of `R` with `R'` needs `M₁ × M₂` to have positive dimension. In dimension `0` the
-equivariant index depends only on the bundles, and the formula holds for every equivariant `R`; see
-the file `DimensionZero.lean` in the parent directory.
 
 ## Main results
 
@@ -300,7 +295,6 @@ omit [SecondCountableTopology M₁] [MeasurableSpace M₁] [BorelSpace M₁] [Se
 operator `R` of order `1` whose principal symbol is their cut-off external product, for some
 invariant smooth homogeneous functions in the ratios of the cutoffs. -/
 private theorem exists_invariant_and_sectionClassicalPrincipalSymbol_eq_externalProduct
-    [NeZero (n₁ + n₂)]
     (hΦ₀ : Φ₀.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
     (hΦ₁ : Φ₁.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
     (hΨ₀ : Ψ₀.IsContMDiff IH 𝓘(ℝ, CoordinateSpace n₂) ∞)
@@ -447,10 +441,6 @@ private theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor
           hQH
           (hΨ₀.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)
           (hΨ₁.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)) := by
-  rcases eq_or_ne (n₁ + n₂) 0 with hn | hn
-  · exact hPe.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_eq_zero hn
-      zero_le_one zero_le_one zero_le_one _ _ _ _ hP _ hPG hQ hQe _ hQH hR hRe _ hRG
-  have : NeZero (n₁ + n₂) := ⟨hn⟩
   -- The external product `R'` of `P` and `Q`, of order `1`.
   obtain ⟨q₁', q₂', R', hR', hR'e, hR'G, hq₁', hq₂', hq₁'pos, hq₂'pos, hq₁'G, hq₂'G, hR'A⟩ :=
     hPe.exists_invariant_and_sectionClassicalPrincipalSymbol_eq_externalProduct hΦ₀ hΦ₁ hΨ₀ hΨ₁

@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.HaarAverage
 # Haar averages of operators between bundles are equivariant
 
 Let a compact group `G` which is a manifold, for instance a compact Lie group, act on a compact
-manifold `M` of positive dimension, preserving a measure `μ` with smooth nonvanishing densities in
+manifold `M`, preserving a measure `μ` with smooth nonvanishing densities in
 the charts, and on smooth complex vector bundles `E` and `F` of finite rank over `M` by linear
 isometries of the fibres covering this action (`TauCeti.IsometricBundleAction`), written
 `Φ g y : E_{g⁻¹ y} → E_y` and `Ψ g y : F_{g⁻¹ y} → F_y`. For an operator `P : Γ(E) → Γ(F)` of
@@ -58,7 +58,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
   [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
@@ -75,8 +75,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [ν.IsMulLeftInvariant]
 
 /-- **The Haar average of an operator of order `-∞` between bundles is an equivariant operator of
-order `-∞`.** Let a compact manifold `G` with a group structure act on a compact manifold `M` of
-positive dimension, preserving a measure `μ` with smooth nonvanishing densities in the charts, and
+order `-∞`.** Let a compact manifold `G` with a group structure act on a compact manifold `M`,
+preserving a measure `μ` with smooth nonvanishing densities in the charts, and
 on the bundles `E` and `F` by linear isometries `Φa` and `Ψa` of the fibres. Read this action
 through diffeomorphisms `ρ g` of `M` and fibre maps `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
 `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` smooth in trivializations jointly in `g` and the point, with
@@ -139,7 +139,7 @@ theorem
 omit [MeasurableSpace M] [BorelSpace M] in
 /-- **The Haar average of a classical pseudodifferential operator between bundles is an
 equivariant classical operator of the same order.** Let a compact boundaryless manifold `G` with a
-group structure act on a manifold `M` of positive dimension by diffeomorphisms `ρ g`, with
+group structure act on a manifold `M` by diffeomorphisms `ρ g`, with
 `(g, x) ↦ (ρ g)⁻¹ x` smooth, and on the bundles `E` and `F` by linear isometries `Φa` and `Ψa` of
 the fibres. Read this action through fibre maps `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
 `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` smooth in trivializations jointly in `g` and the point, with

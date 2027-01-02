@@ -41,7 +41,7 @@ This file shows that the properly supported integral operators with smooth kerne
 those with smooth compactly supported kernels, are operators of order `-∞` between the bundles
 (`TauCeti.sectionSmoothingPseudodifferentialOperators`), and that conversely every operator of order
 `-∞` between bundles with finite-dimensional fibres, once localized by compactly supported cutoffs,
-is of this form, on any manifold of positive dimension, as in Hörmander (III, §18.1). On a compact
+is of this form, on any manifold, as in Hörmander (III, §18.1). On a compact
 manifold the cutoffs can be `1`. These are the bundle versions of
 `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral`,
 `TauCeti.exists_contMDiff_forall_mul_apply_mul_eq_integral_of_hasCompactSupport` and
@@ -72,7 +72,7 @@ as the projections onto spans of finitely many smooth sections, can be written i
   particular, an operator with a smooth compactly supported kernel has order `-∞`.
 * `TauCeti.exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport`: **conversely, an
   operator `P` of order `-∞` between compactly supported smooth cutoffs `f` and `g` has a smooth
-  compactly supported kernel**, on a manifold of positive dimension that need not be compact, for a
+  compactly supported kernel**, on a manifold that need not be compact, for a
   measure, finite on compact sets, with smooth nonvanishing chart densities. Finitely many cut-off
   frames `ψᵢ tᵢ⁻¹ bⱼ` of `E` and `ψ'ₖ t'ₖ⁻¹ b'ₗ` of `F`, with coefficients `ρᵢ bⱼ*(tᵢ ·)` and
   `ρ'ₖ b'ₗ*(t'ₖ ·)`, expand the sections of `E` on the support of `g` and those of `F` on the
@@ -83,7 +83,7 @@ as the projections onto spans of finitely many smooth sections, can be written i
   trivializations, because the coordinate changes are smooth on the overlaps of the base sets and
   the cutoffs vanish off them.
 * `TauCeti.exists_forall_apply_eq_integral_of_mem_sectionSmoothingPseudodifferentialOperators`:
-  on a compact manifold of positive dimension, an operator of order `-∞` has a smooth kernel; the
+  on a compact manifold, an operator of order `-∞` has a smooth kernel; the
   case `f = g = 1` of the previous statement.
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_forall_exists_apply_eq_integral`:
   the operators of order `-∞` between bundles are exactly the properly supported operators `P` all
@@ -446,7 +446,7 @@ private theorem integral_frameKernel [OpensMeasurableSpace M] [IsFiniteMeasureOn
 end FrameKernel
 
 /-- **An operator of order `-∞` between bundles, between compactly supported cutoffs, has a smooth
-kernel.** Let `M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily compact, let `E` and
+kernel.** Let `M` be a manifold modelled on `ℝⁿ`, not necessarily compact, let `E` and
 `F` have finite-dimensional fibres, and let `μ` be a measure on `M`, finite on compact sets, with a
 smooth nonvanishing density in every chart. If `P : Γ(E) → Γ(F)` has order `-∞` and `f`, `g` are
 compactly supported smooth functions, then `s ↦ f · P (g s)` is the integral operator of a kernel
@@ -456,7 +456,7 @@ and every continuous linear functional `φ` on `F_x`, and `(x, y) ↦ t'ₓ (K(x
 smooth on the product of the base sets of trivializations `t` of `E` and `t'` of `F` in their
 atlases. -/
 theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n] [OpensMeasurableSpace M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [OpensMeasurableSpace M]
     [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
@@ -515,14 +515,14 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   ring
 
 /-- **Operators of order `-∞` between bundles on a compact manifold have smooth kernels.** Let `M`
-be compact of positive dimension, let `E` and `F` have finite-dimensional fibres, and let `μ` be a
+be compact, let `E` and `F` have finite-dimensional fibres, and let `μ` be a
 measure on `M` with a smooth nonvanishing density in every chart. Every operator `P : Γ(E) → Γ(F)`
 of order `-∞` is the integral operator of a kernel `K(x, y) : E_y → F_x` which is smooth in
 trivializations: `φ (P s x) = ∫ φ (K(x, y) (s y)) dμ(y)` for every smooth section `s` and every
 continuous linear functional `φ` on `F_x`, and `(x, y) ↦ t'ₓ (K(x, y) (t_y⁻¹ v))` is smooth on the
 product of the base sets of trivializations `t` of `E` and `t'` of `F` in their atlases. -/
 theorem exists_forall_apply_eq_integral_of_mem_sectionSmoothingPseudodifferentialOperators
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n] [OpensMeasurableSpace M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [OpensMeasurableSpace M]
     [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
@@ -543,14 +543,14 @@ theorem exists_forall_apply_eq_integral_of_mem_sectionSmoothingPseudodifferentia
   exact ⟨K, hK, fun s x φ ↦ by simpa using hKs s x φ⟩
 
 /-- **The operators of order `-∞` between bundles are the properly supported operators with smooth
-kernels.** Let `M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily compact, let `E` and
+kernels.** Let `M` be a manifold modelled on `ℝⁿ`, not necessarily compact, let `E` and
 `F` have finite-dimensional fibres, and let `μ` be a measure on `M`, finite on compact sets, with a
 smooth nonvanishing density in every chart. An operator `P : Γ(E) → Γ(F)` has order `-∞` exactly
 when it is properly supported and, for all compactly supported smooth functions `f` and `g`, the
 operator `s ↦ f · P (g s)` is the integral operator of a kernel `K(x, y) : E_y → F_x` which
 vanishes off a compact subset of `M × M` and is smooth in trivializations. -/
 theorem mem_sectionSmoothingPseudodifferentialOperators_iff_forall_exists_apply_eq_integral
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n] [OpensMeasurableSpace M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [OpensMeasurableSpace M]
     [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
@@ -584,13 +584,13 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_iff_forall_exists_apply_
   simpa using hKs s x φ
 
 /-- **On a compact manifold, the operators of order `-∞` between bundles are the integral operators
-with smooth kernels.** Let `M` be compact of positive dimension, let `E` and `F` have
+with smooth kernels.** Let `M` be compact, let `E` and `F` have
 finite-dimensional fibres, and let `μ` be a measure on `M` with a smooth nonvanishing density in
 every chart. An operator `P : Γ(E) → Γ(F)` has order `-∞` exactly when there is a kernel
 `K(x, y) : E_y → F_x`, smooth in trivializations, with `φ (P s x) = ∫ φ (K(x, y) (s y)) dμ(y)` for
 every smooth section `s` and every continuous linear functional `φ` on `F_x`. -/
 theorem mem_sectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n] [OpensMeasurableSpace M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [OpensMeasurableSpace M]
     [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →

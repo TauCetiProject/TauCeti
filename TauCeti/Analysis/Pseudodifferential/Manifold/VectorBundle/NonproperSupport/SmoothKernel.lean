@@ -16,7 +16,7 @@ import TauCeti.Topology.LocallyFinite.Basic
 # Locally smoothing operators between bundles are the operators with smooth kernels
 
 Let `E`, `F` be smooth complex vector bundles with finite-dimensional fibres over a σ-compact
-manifold `M` of positive dimension, and let `μ` be a measure on `M` with a smooth nonvanishing
+manifold `M`, and let `μ` be a measure on `M` with a smooth nonvanishing
 density in every chart. This file identifies the locally smoothing operators `A : Γ_c(E) → Γ(F)`
 (`TauCeti.testSectionSmoothingPseudodifferentialOperators`), the remainders of the
 pseudodifferential calculus without proper support, with the operators
@@ -122,7 +122,7 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 /-- The piece `g A g'` of a locally smoothing operator, for smooth functions `g` and `g'` with
 cutoffs `h` and `h'` equal to `1` on their supports, has a smooth kernel supported in
 `supp h × supp h'`. -/
-private theorem exists_kernel_piece [NeZero n] [OpensMeasurableSpace M]
+private theorem exists_kernel_piece [OpensMeasurableSpace M]
     [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
@@ -165,14 +165,14 @@ private theorem exists_kernel_piece [NeZero n] [OpensMeasurableSpace M]
         have hhg (a : ℂ) : h x * (g x * a) = g x * a := by rw [← mul_assoc, mul_comm (h x), hgh x]
         rw [hhg, hhg]
 
-/-- **Locally smoothing operators have smooth kernels.** Let `M` be a σ-compact manifold of positive
-dimension and `μ` a measure on `M`, finite on compact sets, with a smooth nonvanishing density in
+/-- **Locally smoothing operators have smooth kernels.** Let `M` be a σ-compact manifold
+and `μ` a measure on `M`, finite on compact sets, with a smooth nonvanishing density in
 every chart. For every locally smoothing operator `A` from the compactly supported sections of `E`
 to the sections of `F` there is a kernel `K(x, y) : E_y → F_x`, smooth in trivializations on all of
 `M × M`, with `A s x = ∫ K(x, y) (s y) dμ(y)`, read through the continuous linear functionals `φ` on
 `F_x`. -/
 theorem exists_forall_apply_eq_integral_of_mem_testSectionSmoothingPseudodifferentialOperators
-    [SigmaCompactSpace M] [NeZero n] [OpensMeasurableSpace M]
+    [SigmaCompactSpace M] [OpensMeasurableSpace M]
     [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
@@ -233,10 +233,10 @@ theorem exists_forall_apply_eq_integral_of_mem_testSectionSmoothingPseudodiffere
   exact Finset.sum_congr rfl fun i _ ↦ congrArg (g i x • ·) hAx.symm
 
 /-- **The locally smoothing operators are the integral operators with smooth kernels**, on a
-σ-compact manifold of positive dimension with a measure that has a smooth nonvanishing density in
+σ-compact manifold with a measure that has a smooth nonvanishing density in
 every chart. No support condition is imposed on the kernel. -/
 theorem mem_testSectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral
-    [SigmaCompactSpace M] [NeZero n] [OpensMeasurableSpace M]
+    [SigmaCompactSpace M] [OpensMeasurableSpace M]
     [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →

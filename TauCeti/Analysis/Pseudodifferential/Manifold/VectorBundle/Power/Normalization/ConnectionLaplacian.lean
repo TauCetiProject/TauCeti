@@ -11,11 +11,10 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.No
 /-!
 # Reducing equivariant elliptic operators to order one by a connection Laplacian
 
-Let `M` be a closed Riemannian manifold of positive dimension, and `E`, `F` smooth complex vector
-bundles over `M` with smooth Hermitian metrics. Let a topological group `G` act on `M` by smooth
-isometries and on `E` and `F` by fibrewise linear isometries, with strongly continuous
-representations on `L²(E, dV)` and `L²(F, dV)`, and let `∇` be a `G`-invariant complex-linear metric
-connection on `E`.
+Let `M` be a closed Riemannian manifold, and `E`, `F` smooth complex vector bundles over `M` with
+smooth Hermitian metrics. Let a topological group `G` act on `M` by smooth isometries and on `E` and
+`F` by fibrewise linear isometries, with strongly continuous representations on `L²(E, dV)` and
+`L²(F, dV)`, and let `∇` be a `G`-invariant complex-linear metric connection on `E`.
 
 Every equivariant elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of real order
 `m ≥ 0` can be replaced by one of any other order `r ≥ 0` with the same equivariant index and with
@@ -52,7 +51,7 @@ open scoped ContDiff Manifold InnerProductSpace NNReal Distributions
 
 namespace CovariantDerivative
 
-variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [SecondCountableTopology M]
   [MeasurableSpace M] [BorelSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -138,10 +137,10 @@ local notation "indG" hm:max => sectionChartSobolevEquivariantIndex
 
 include cov hJ hE hF hcov hinv in
 /-- **Every equivariant elliptic operator has a normal form in every order.** On a closed Riemannian
-manifold of positive dimension, let a group `G` act by isometries, and on Hermitian bundles `E` and
-`F` by fibrewise linear isometries, and let `∇` be an invariant complex-linear metric connection on
-`E`. Let `P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of real
-order `m ≥ 0`. For every real `r ≥ 0` there is an equivariant elliptic classical pseudodifferential
+manifold, let a group `G` act by isometries, and on Hermitian bundles `E` and `F` by fibrewise
+linear isometries, and let `∇` be an invariant complex-linear metric connection on `E`. Let
+`P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of real order
+`m ≥ 0`. For every real `r ≥ 0` there is an equivariant elliptic classical pseudodifferential
 operator `N` of order `r` with the equivariant index of `P` and with principal symbol `|ξ| ^ r U` at
 nonzero covectors, where `U` is the polar factor of `σ_m(P)`. -/
 theorem exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq

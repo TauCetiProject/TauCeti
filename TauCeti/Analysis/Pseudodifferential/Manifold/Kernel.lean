@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Kernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SmoothKernel
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Pseudodifferential.Manifold.DimensionZero
 import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.Measure.Chart.Basic
@@ -35,8 +37,7 @@ any manifold once it is localized by compactly supported cutoffs:
   (`TauCeti.Symbol.IsSmoothing.contDiff_quantizationKernel`,
   `TauCeti.quantizeSchwartzValue_eq_integral_quantizationKernel`). Read on `M`, and divided by the
   density of `μ` in the chart, this kernel is `K`.
-* **Between compactly supported cutoffs**, on a manifold of positive dimension that need not be
-  compact
+* **Between compactly supported cutoffs**, on a manifold that need not be compact
   (`TauCeti.exists_contMDiff_forall_mul_apply_mul_eq_integral_of_hasCompactSupport`): for
   compactly supported smooth functions `f` and `g` there is a smooth compactly supported function
   `K` on `M × M` with `f(x) P (g u) (x) = ∫ K(x, y) u(y) dμ(y)` for every smooth `u`. Finitely many
@@ -48,7 +49,11 @@ any manifold once it is localized by compactly supported cutoffs:
   class of operators of order `-∞` is defined by chart compressions in every chart of the maximal
   atlas, and these are the charts that see how `P` connects two distant points. Each piece
   `φᵢ P ψᵢ` has a smooth kernel `kᵢ` by the chart statement, and `K(x, y) = f(x) g(y) ∑ᵢ kᵢ(x, y)`.
-* **On a compact manifold** of positive dimension
+  This uses charts containing two distant points, so it needs `n ≠ 0`. In dimension `0` the manifold
+  is discrete, `P` is a matrix `(a(x, y))` with finite rows
+  (`TauCeti.IsProperlySupported.exists_forall_apply_eq_sum_of_discreteTopology`), and
+  `K(x, y) = f(x) a(x, y) g(y) / μ{y}`.
+* **On a compact manifold**
   (`TauCeti.exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators`),
   the cutoffs can be `1`: there is a smooth function `K` on `M × M` with
   `P u (x) = ∫ K(x, y) u(y) dμ(y)` for every smooth `u`.
@@ -73,8 +78,7 @@ calculus, for instance of the elliptic parametrices.
   of order `-∞`, localized by two compactly supported smooth functions, is an integral operator
   with a smooth compactly supported kernel.
 * `TauCeti.exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators`:
-  on a compact manifold of positive dimension, an operator of order `-∞` is an integral operator
-  with a smooth kernel.
+  on a compact manifold, an operator of order `-∞` is an integral operator with a smooth kernel.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_exists_apply_eq_integral`: the
   operators of order `-∞` are the properly supported operators whose localizations have smooth
   compactly supported kernels.
@@ -219,7 +223,7 @@ end Chart
 
 section CompactSupport
 
-variable [NeZero n] [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
+variable [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
   (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
     e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
       ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
@@ -231,7 +235,7 @@ include hμ
 `M`, has a smooth kernel: `ρ P τ` is a finite sum `∑ᵢ φᵢ P ψᵢ` with `φᵢ` and `ψᵢ` cutoffs in one
 chart `eᵢ` of the maximal atlas, and each piece has a smooth compactly supported kernel `kᵢ` by
 `TauCeti.exists_contMDiff_forall_mul_apply_mul_eq_integral`; the kernel of `ρ P τ` is `∑ᵢ kᵢ`. -/
-private theorem exists_contMDiff_forall_cutoffPullback_mul_apply_mul_eq_integral
+private theorem exists_contMDiff_forall_cutoffPullback_mul_apply_mul_eq_integral [NeZero n]
     (hP : P ∈ smoothingPseudodifferentialOperators)
     {e e' : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -259,8 +263,70 @@ private theorem exists_contMDiff_forall_cutoffPullback_mul_apply_mul_eq_integral
   rw [h, ← integral_finsetSum _ fun i _ ↦ hk1 i]
   simp [Finset.sum_mul]
 
+omit [T2Space M] [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ] in
+/-- On a manifold modelled on `ℝ⁰`, a measure with nonvanishing chart densities charges every point:
+the mass of `w` is the density at the only point of a chart at `w`. -/
+private theorem measureReal_singleton_ne_zero_of_dim_eq_zero [MeasurableSingletonClass M]
+    (hn : n = 0) (w : M) : μ.real {w} ≠ 0 := by
+  subst hn
+  have : DiscreteTopology M := ChartedSpace.discreteTopology (CoordinateSpace 0) M
+  let e := chartAt (CoordinateSpace 0) w
+  obtain ⟨ρ, -, hρ0, hρ⟩ := hμ e (IsManifold.chart_mem_maximalAtlas w)
+  -- The chart maps `w` to the only point `0` of `ℝ⁰`, so its target is everything.
+  have hew : e w = 0 := Subsingleton.elim _ _
+  have h0 : 0 ∈ e.target := by
+    rw [← hew]
+    exact mem_chart_target _ w
+  have htarget : e.target = univ := Subsingleton.eq_univ_of_nonempty ⟨0, h0⟩
+  have hw : e.symm 0 = w := by
+    rw [← hew]
+    exact e.left_inv (mem_chart_source _ w)
+  have h := hρ (({w} : Set M).indicator fun _ ↦ 1) continuous_of_discreteTopology
+    (.intro isCompact_singleton fun z hz ↦ indicator_of_notMem hz _) (by
+      rw [tsupport, closure_discrete]
+      exact support_indicator_subset.trans (singleton_subset_iff.2 (mem_chart_source _ w)))
+  -- The left side of `h` is the mass of `w`, and the right side is the density at `0`.
+  have hleft : ∫ z, ({w} : Set M).indicator (fun _ ↦ (1 : ℂ)) z ∂μ = μ.real {w} := by
+    rw [integral_indicator_const _ (measurableSet_singleton w), Complex.real_smul, mul_one]
+  have hright : ∫ y in e.target, (ρ y : ℂ) * ({w} : Set M).indicator (fun _ ↦ 1) (e.symm y) =
+      ρ 0 := by
+    rw [htarget, Measure.restrict_univ, volume_euclideanSpace_eq_dirac, integral_dirac, hw,
+      indicator_of_mem (mem_singleton w), mul_one]
+  have hμw : μ.real {w} = ρ 0 := Complex.ofReal_inj.1 (hleft.symm.trans (h.trans hright))
+  rw [hμw]
+  exact hρ0 0 h0
+
+/-- **Smooth kernels in dimension `0`.** On a manifold modelled on `ℝ⁰`, a properly supported
+operator `P` is a matrix `(a x y)` with finite rows, and `f P g` is the integral operator with
+kernel `f(x) a(x, y) g(y) / μ{y}`. Every function on the discrete space `M × M` is smooth. -/
+private theorem exists_contMDiff_forall_mul_apply_mul_eq_integral_of_dim_eq_zero (hn : n = 0)
+    (hP : IsProperlySupported P) {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
+    ∃ K : M × M → ℂ,
+      ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K ∧
+        HasCompactSupport K ∧ ∀ (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M),
+          f x * P (g * u) x = ∫ y, K (x, y) * u y ∂μ := by
+  classical
+  have : DiscreteTopology M := by
+    subst hn
+    exact ChartedSpace.discreteTopology (CoordinateSpace 0) M
+  choose s a ha using hP.exists_forall_apply_eq_sum_of_discreteTopology
+  refine ⟨fun p ↦ f p.1 * (if p.2 ∈ s p.1 then a p.1 p.2 else 0) * g p.2 / μ.real {p.2},
+    contMDiff_of_discreteTopology, .intro (hf.isCompact.prod hg.isCompact) fun p hp ↦ ?_,
+    fun u x ↦ ?_⟩
+  · rw [mem_prod, not_and_or] at hp
+    rcases hp with hp | hp <;> simp [image_eq_zero_of_notMem_tsupport hp]
+  · rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := s x) fun y hy ↦ by
+      simp [Finset.mem_coe.not.1 hy], setIntegral_finset _
+        (continuous_of_discreteTopology.continuousOn.integrableOn_compact
+          (s x).finite_toSet.isCompact), ha, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun y hy ↦ ?_
+    have h0 := Complex.ofReal_ne_zero.2 (measureReal_singleton_ne_zero_of_dim_eq_zero hμ hn y)
+    simp only [ContMDiffMap.coe_mul, Pi.mul_apply, ite_eq_left hy, Complex.real_smul]
+    field_simp
+
 /-- **An operator of order `-∞` between compactly supported cutoffs has a smooth kernel.** Let `M`
-be a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily compact, and `μ` a measure on `M`, finite
+be a manifold modelled on `ℝⁿ`, not necessarily compact, and `μ` a measure on `M`, finite
 on compact sets, with a smooth nonvanishing density in every chart `e` of the maximal atlas: there
 is `ρ`, smooth and nonzero on the chart target, with `∫ f dμ = ∫_{e.target} ρ(y) f(e⁻¹ y) dy` for
 continuous compactly supported functions `f` supported in the chart source. If `P` has order `-∞`
@@ -275,6 +341,10 @@ theorem exists_contMDiff_forall_mul_apply_mul_eq_integral_of_hasCompactSupport
       ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K ∧
         HasCompactSupport K ∧ ∀ (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M),
           f x * P (g * u) x = ∫ y, K (x, y) * u y ∂μ := by
+  rcases eq_or_ne n 0 with hn | hn
+  · exact exists_contMDiff_forall_mul_apply_mul_eq_integral_of_dim_eq_zero hμ hn
+      ((mem_smoothingPseudodifferentialOperators_iff_isSmoothing 0).1 hP).1 hf hg
+  have : NeZero n := ⟨hn⟩
   -- Cutoffs `ρₖ` in charts adding up to `1` on the support of `f`, and `τₗ` on that of `g`; each
   -- `ρₖ P τₗ` has a smooth kernel `kₖₗ`.
   obtain ⟨N, c, ρ, hρ⟩ := hf.isCompact.exists_sum_cutoffPullback_eq_one (E := CoordinateSpace n)
@@ -326,14 +396,14 @@ end CompactSupport
 /-! ### On a compact manifold -/
 
 /-- **On a compact manifold, an operator of order `-∞` is an integral operator with a smooth
-kernel.** Let `M` be a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, and `μ` a measure on `M`, finite
+kernel.** Let `M` be a compact manifold modelled on `ℝⁿ`, and `μ` a measure on `M`, finite
 on compact sets, with a smooth nonvanishing density in every chart `e` of the maximal atlas: there
 is `ρ`, smooth and nonzero on the chart target, with `∫ f dμ = ∫_{e.target} ρ(y) f(e⁻¹ y) dy` for
 continuous compactly supported functions `f` supported in the chart source. Then for every operator
 `P` of order `-∞` there is a smooth function `K` on `M × M` with
 `P u (x) = ∫ K(x, y) u(y) dμ(y)` for every smooth `u` and every `x`. -/
 theorem exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators
-    [CompactSpace M] [NeZero n] [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
+    [CompactSpace M] [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
         ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
@@ -352,12 +422,12 @@ theorem exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferen
 /-! ### Operators of order `-∞` are the operators with smooth kernels -/
 
 /-- **The operators of order `-∞` are the properly supported operators with smooth kernels.** Let
-`M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily compact, and `μ` a measure on `M`,
+`M` be a manifold modelled on `ℝⁿ`, not necessarily compact, and `μ` a measure on `M`,
 finite on compact sets, with a smooth nonvanishing density in every chart of the maximal atlas. An
 operator `P` has order `-∞` exactly when it is properly supported and, for all compactly supported
 smooth functions `f` and `g`, the operator `u ↦ f · P (g u)` is the integral operator
 `u ↦ ∫ K(·, y) u(y) dμ(y)` of a smooth compactly supported kernel `K` on `M × M`. -/
-theorem mem_smoothingPseudodifferentialOperators_iff_forall_exists_apply_eq_integral [NeZero n]
+theorem mem_smoothingPseudodifferentialOperators_iff_forall_exists_apply_eq_integral
     [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →

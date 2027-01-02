@@ -30,8 +30,7 @@ holds if the manifold is diffeomorphic to one modelled on `ℝⁿ`
 
 If `Q` is a parametrix of `P`, then `R = Q P - 1` is properly supported and of order `-∞`, so
 `φ R` has a compactly supported smooth kernel for a cutoff `φ` equal to `1` near `x`, and
-`R u = -u` for a solution `u`. In dimension zero every operator is elliptic, and `α` is a multiple
-of a point mass.
+`R u = -u` for a solution `u`.
 
 ## References
 
@@ -53,22 +52,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {m : ℝ} {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [SigmaCompactSpace M] in
-/-- On a discrete manifold, the normalized point mass at `x` is a smooth function. -/
-private theorem exists_forall_integral_mul_eq_of_discreteTopology [DiscreteTopology M]
-    [μ.IsOpenPosMeasure] (x : M) :
-    ∃ α : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport α ∧
-      ∀ u : M → ℂ, ∫ y, α y * u y ∂μ = u x := by
-  classical
-  have h0 : (μ.real {x} : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
-    ((measureReal_ne_zero_iff isCompact_singleton.measure_lt_top.ne).2
-      ((isOpen_discrete _).measure_pos μ (singleton_nonempty _)).ne')
-  refine ⟨⟨fun y ↦ if y = x then (μ.real {x} : ℂ)⁻¹ else 0, contMDiff_of_discreteTopology⟩,
-    .intro isCompact_singleton fun y hy ↦ ite_eq_right hy, fun u ↦ ?_⟩
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := {x}) fun y hy ↦ by
-    simp [show y ≠ x from hy]]
-  simp [← measureReal_def, h0]
-
 /-- **Mean value property for an elliptic operator.** Let `P` be a properly supported elliptic
 pseudodifferential operator on a manifold with a smooth positive measure `μ`. For every point `x`
 there is a compactly supported smooth function `α` with `∫ α u dμ = u x` for every smooth solution
@@ -78,14 +61,6 @@ theorem IsClassicalElliptic.exists_forall_integral_mul_eq
     (hPe : IsClassicalElliptic m P) (hPs : IsProperlySupported P) (x : M) :
     ∃ α : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport α ∧
       ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, P u = 0 → ∫ y, α y * u y ∂μ = u x := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · have : DiscreteTopology M := ChartedSpace.discreteTopology (CoordinateSpace 0) M
-    have : BorelSpace M := ⟨le_antisymm
-      (le_top.trans_eq borel_eq_top_of_discrete.symm) OpensMeasurableSpace.borel_le⟩
-    have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-    obtain ⟨α, hα, h⟩ := exists_forall_integral_mul_eq_of_discreteTopology (n := 0) (μ := μ) x
-    exact ⟨α, hα, fun u _ ↦ h u⟩
-  have : NeZero n := ⟨hn⟩
   obtain ⟨Q, -, -, hR⟩ :=
     hPe.exists_comp_sub_id_mem_smoothingPseudodifferentialOperators hPs
   have hRs : IsProperlySupported (Q ∘ₗ P - LinearMap.id) :=

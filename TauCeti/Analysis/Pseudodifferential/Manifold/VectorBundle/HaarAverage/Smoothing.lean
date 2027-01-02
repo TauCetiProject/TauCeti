@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Coordinates
 /-!
 # Averaging operators of order `-∞` between bundles over a compact group
 
-Let `M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, and let `E`, `F` be smooth complex vector bundles
+Let `M` be a manifold modelled on `ℝⁿ`, and let `E`, `F` be smooth complex vector bundles
 of finite rank over `M`. Let `G` be a compact manifold, for instance a compact Lie group, carrying a
 finite measure `ν`, such as its normalized Haar measure, and let `ρ g` be diffeomorphisms of `M`,
 with `(g, x) ↦ (ρ g)⁻¹ x` smooth on `G × M`. Let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
@@ -387,7 +387,7 @@ private theorem contMDiffOn_averageKernel [IsManifold 𝓘(ℝ, CoordinateSpace 
     (map_averageKernel_apply ν hρ hΦ hΨ hK _ _)
 
 /-- **The average of an operator of order `-∞` between bundles has order `-∞`.** Let `M` be a
-compact manifold of positive dimension with a measure `μ` that has smooth nonvanishing densities in
+compact manifold with a measure `μ` that has smooth nonvanishing densities in
 the charts, and let `ρ g`, for `g` in a compact manifold `G`, be diffeomorphisms of `M` preserving
 `μ`, with `(g, x) ↦ (ρ g)⁻¹ x` smooth. Let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
 `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps that are smooth in trivializations jointly in `g`
@@ -401,7 +401,7 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_forall_apply_eq_i
     [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
     [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
     [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M]
     [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ] [T2Space G]
     [IsManifold IG ∞ G]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
@@ -457,7 +457,7 @@ order `-∞`, then so does its average `Q`. In contrast to
 not be compact and need not carry an invariant measure. -/
 theorem mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_integral_apply_symm
     [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
     [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
     [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ EG]
     [IG.Boundaryless] [IsManifold IG ∞ G] [T2Space G] [Group G]

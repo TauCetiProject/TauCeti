@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Measure.Haar.Basic
 # Equivariant operators with a prescribed invariant principal symbol
 
 Let a compact group `G` which is a manifold, for instance a compact Lie group, act on a
-manifold `M` of positive dimension by diffeomorphisms `ρ g`, and on smooth complex vector bundles
+manifold `M` by diffeomorphisms `ρ g`, and on smooth complex vector bundles
 `E` and `F` of finite rank over `M` by linear isometries of the fibres covering this action
 (`TauCeti.IsometricBundleAction`). A `Hom(E, F)`-valued function `s` on the cotangent bundle is
 *invariant* when moving it by the action of `g` on the cotangent bundle and on the fibres does not
@@ -75,7 +75,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℂ V E] [VectorBundle ℝ V E]
@@ -96,7 +96,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-- **Equivariant operators agreeing with a given operator in principal order.** Let a compact
 group `G` which is a boundaryless manifold, for instance a compact Lie group, act on a
-manifold `M` of positive dimension by diffeomorphisms `ρ g`, with `(g, x) ↦ (ρ g)⁻¹ x` smooth, and
+manifold `M` by diffeomorphisms `ρ g`, with `(g, x) ↦ (ρ g)⁻¹ x` smooth, and
 on the bundles `E` and `F` by linear isometries `Φa` and `Ψa` of the fibres. Read this action
 through fibre maps `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}`, smooth in
 trivializations jointly in `g` and the point, with `Φ_g(x) (t ((ρ g)⁻¹ x)) = Ψa g x (t (g⁻¹ • x))`

@@ -327,7 +327,7 @@ include hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
 /-- The fractional negative powers `A^{-σ}`, `0 < σ < 1`, of a positive elliptic operator with
 chart expansions are classical pseudodifferential operators of order `-d σ` on smooth functions. -/
 private theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
     (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
@@ -391,12 +391,12 @@ theorem exists_expansion_of_classicalPrincipalSymbol_pos
   exact ⟨q, fun i y hy ξ ↦ ((hq i).self_of_nhdsSet y hy ξ).symm⟩
 
 /-- **The negative powers of a positive elliptic operator are classical.** Let `P` be an elliptic
-classical pseudodifferential operator of order `d > 0` on a compact manifold of positive dimension,
-whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has
-compact resolvent. Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T`
-of order `-d σ` which is `A^{-σ}` on smooth functions: `A^{-σ} u = T u` for every smooth `u`. -/
+classical pseudodifferential operator of order `d > 0` on a compact manifold, whose realization `A`
+in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has compact resolvent.
+Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T` of order `-d σ`
+which is `A^{-σ}` on smooth functions: `A^{-σ} u = T u` for every smooth `u`. -/
 theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
     (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
@@ -422,13 +422,13 @@ theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negP
       hm hA h hpos hker hτ hτ1) σ
 
 /-- **The positive powers of a positive elliptic operator are classical.** Let `P` be an elliptic
-classical pseudodifferential operator of order `d > 0` on a compact manifold of positive dimension,
-whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has
-compact resolvent. Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T`
-of order `d σ` which is `A^σ` on smooth functions: every smooth `u` lies in the domain of `A^σ`,
-and `A^σ u = T u`. -/
+classical pseudodifferential operator of order `d > 0` on a compact manifold, whose realization `A`
+in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has compact resolvent.
+Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T` of order `d σ`
+which is `A^σ` on smooth functions: every smooth `u` lies in the domain of `A^σ`, and `A^σ u = T u`.
+-/
 theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
     (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,

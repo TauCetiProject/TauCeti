@@ -597,8 +597,7 @@ principal symbol is `A`, are compared with the quantized `A_χ`. -/
 
 section Uncut
 
-variable [NeZero (n₁ + n₂)]
-  [VectorBundle ℝ V₀ E₀] [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n₁)]
+variable [VectorBundle ℝ V₀ E₀] [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n₁)]
   [VectorBundle ℝ V₁ E₁] [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n₁)]
   [VectorBundle ℝ W₀ F₀] [ContMDiffVectorBundle ∞ W₀ F₀ 𝓘(ℝ, CoordinateSpace n₂)]
   [VectorBundle ℝ W₁ F₁] [ContMDiffVectorBundle ∞ W₁ F₁ 𝓘(ℝ, CoordinateSpace n₂)]
@@ -791,6 +790,7 @@ equivariant index of `T` is that of `R`.
 For the even-to-odd block `D⁺` of `D_P ⊗ 1 + Γ ⊗ D_Q`, read on `H¹(M₁ × M₂)` and approximated by
 classical operators `D_ε⁺`, this compares `D⁺` with the equivariant quantization of `A_χ`. -/
 theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos
+    [NeZero (n₁ + n₂)]
     (hΦ : Φ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞)
     (hΨ : Ψ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞)
     {m : ℝ} (hm : 0 < m)

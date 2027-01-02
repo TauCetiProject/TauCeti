@@ -15,15 +15,14 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParame
 /-!
 # Negative powers of elliptic operators on bundles as classical pseudodifferential operators
 
-Let `M` be a compact manifold of positive dimension modelled on `ℝⁿ`, `μ` a finite measure on `M`
-with a smooth positive density, `E` a smooth complex vector bundle over `M` with
-finite-dimensional model fibre whose fibres carry Hermitian inner products with continuous norms,
-and `P : Γ(E) → Γ(E)` an elliptic classical pseudodifferential operator of order `m > 0`. Read the
-Sobolev spaces `H^s(M; E)` through chart and frame data forming a partition, and suppose the
-realization `A` of `P` in `L²(E, μ)` with domain `H^m(M; E)`
-(`TauCeti.sectionChartSobolevRealization`) is self-adjoint, strictly positive and has compact
-resolvent. Its negative powers `A^{-σ}` (`LinearPMap.negPow`) map smooth sections to smooth
-sections (`exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp` in the namespace
+Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
+density, `E` a smooth complex vector bundle over `M` with finite-dimensional model fibre whose
+fibres carry Hermitian inner products with continuous norms, and `P : Γ(E) → Γ(E)` an elliptic
+classical pseudodifferential operator of order `m > 0`. Read the Sobolev spaces `H^s(M; E)` through
+chart and frame data forming a partition, and suppose the realization `A` of `P` in `L²(E, μ)` with
+domain `H^m(M; E)` (`TauCeti.sectionChartSobolevRealization`) is self-adjoint, strictly positive and
+has compact resolvent. Its negative powers `A^{-σ}` (`LinearPMap.negPow`) map smooth sections to
+smooth sections (`exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp` in the namespace
 `TauCeti.IsSectionClassicalElliptic`), so they act on smooth sections.
 
 This file shows that `A^{-σ}` is a classical pseudodifferential operator of order `-m σ` on smooth
@@ -183,7 +182,7 @@ private theorem exists_linearMap_negPow_eq_toLp
 
 /-- **The inverse of `P` on smooth sections.** There is a classical pseudodifferential operator
 `G` of order `-m` which is `A^{-1}` on smooth sections; and every smooth `w` is `A^{-1} (P w)`. -/
-private theorem exists_inverse [NeZero n]
+private theorem exists_inverse
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
     ∃ G : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
@@ -206,16 +205,16 @@ private theorem exists_inverse [NeZero n]
       rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
   exact ⟨G, hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hP hGP, hG, hA1⟩
 
-/-- **Negative powers agreeing with classical operators modulo smoothing remainders are
-classical.** On a compact manifold of positive dimension, let `P : Γ(E) → Γ(E)` be an elliptic
-classical pseudodifferential operator of order `m > 0` whose realization `A` in `L²(E, μ)` with
-domain `H^m(M; E)` is self-adjoint, strictly positive and has compact resolvent. Let `σ ≥ 0` and
-let `Q` be a classical pseudodifferential operator of order `-m σ` such that for every `s ≥ 0`
-there is a bounded operator `S : L²(E, μ) → H^s(M; E)` with `A^{-σ} u = Q u - S u` for every
-smooth section `u`. Then `A^{-σ}` is a classical pseudodifferential operator of order `-m σ` on
-smooth sections: there is a classical `T` of order `-m σ` with `A^{-σ} u = T u` for every smooth
-section `u`, and `T - Q` has order `-∞`. -/
-theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_sub [NeZero n]
+/-- **Negative powers agreeing with classical operators modulo smoothing remainders are classical.**
+On a compact manifold, let `P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of
+order `m > 0` whose realization `A` in `L²(E, μ)` with domain `H^m(M; E)` is self-adjoint, strictly
+positive and has compact resolvent. Let `σ ≥ 0` and let `Q` be a classical pseudodifferential
+operator of order `-m σ` such that for every `s ≥ 0` there is a bounded operator
+`S : L²(E, μ) → H^s(M; E)` with `A^{-σ} u = Q u - S u` for every smooth section `u`. Then `A^{-σ}`
+is a classical pseudodifferential operator of order `-m σ` on smooth sections: there is a classical
+`T` of order `-m σ` with `A^{-σ} u = T u` for every smooth section `u`, and `T - Q` has order `-∞`.
+-/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_sub
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) {σ : ℝ≥0}
     {Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
@@ -277,15 +276,15 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_sub 
         exact le_mul_of_le_mul_of_nonneg_right (hC₀ u) (le_abs_self C₀) (norm_nonneg _)
     _ = ‖S‖ * |C₀| * ‖sectionChartReading he ψ t ρ hρ b 0 u‖ := by ring
 
-/-- **The negative powers are classical once the fractional ones are.** On a compact manifold of
-positive dimension, let `P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of
-order `m > 0` whose realization `A` in `L²(E, μ)` with domain `H^m(M; E)` is self-adjoint, strictly
-positive and has compact resolvent. If for every `0 < τ < 1` there is a classical
-pseudodifferential operator of order `-m τ` which is `A^{-τ}` on smooth sections, then for every
-real `σ ≥ 0` there is a classical pseudodifferential operator `T` of order `-m σ` with
-`A^{-σ} u = T u` for every smooth section `u`. Indeed `A^{-σ} = G^k A^{-τ}` for `k = ⌊σ⌋` and
-`τ = σ - k`, where `G` is the inverse of `P` on smooth sections, classical of order `-m`. -/
-theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_lt_one [NeZero n]
+/-- **The negative powers are classical once the fractional ones are.** On a compact manifold, let
+`P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m > 0` whose
+realization `A` in `L²(E, μ)` with domain `H^m(M; E)` is self-adjoint, strictly positive and has
+compact resolvent. If for every `0 < τ < 1` there is a classical pseudodifferential operator of
+order `-m τ` which is `A^{-τ}` on smooth sections, then for every real `σ ≥ 0` there is a classical
+pseudodifferential operator `T` of order `-m σ` with `A^{-σ} u = T u` for every smooth section `u`.
+Indeed `A^{-σ} = G^k A^{-τ}` for `k = ⌊σ⌋` and `τ = σ - k`, where `G` is the inverse of `P` on
+smooth sections, classical of order `-m`. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_lt_one
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P)
     (H : ∀ τ : ℝ≥0, 0 < τ → τ < 1 → ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
@@ -336,13 +335,13 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_
 
 
 /-- **Negative powers that are chart quantizations modulo remainders are classical.** On a compact
-manifold of positive dimension, let `P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential
-operator of order `m > 0` whose realization `A` in `L²(E, μ)` with domain `H^m(M; E)` is
-self-adjoint, strictly positive and has compact resolvent. Let `σ ≥ 0`, and let `aᵢ` be classical
-symbols of order `m' = -m σ` with compact spatial support, in finitely many charts `cᵢ` of the
-maximal atlas, with cutoffs `θᵢ`, `ψ₀ᵢ`, trivializations `sᵢ`, `s'ᵢ` of `E` and cutoffs `ρ₀ᵢ`,
-`χ₀ᵢ` as in `TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol`. Suppose
-that for every `s ≥ 0` there is a bounded operator `S : L²(E, μ) → H^{s m}(M; E)` with
+manifold, let `P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order
+`m > 0` whose realization `A` in `L²(E, μ)` with domain `H^m(M; E)` is self-adjoint, strictly
+positive and has compact resolvent. Let `σ ≥ 0`, and let `aᵢ` be classical symbols of order
+`m' = -m σ` with compact spatial support, in finitely many charts `cᵢ` of the maximal atlas, with
+cutoffs `θᵢ`, `ψ₀ᵢ`, trivializations `sᵢ`, `s'ᵢ` of `E` and cutoffs `ρ₀ᵢ`, `χ₀ᵢ` as in
+`TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol`. Suppose that for
+every `s ≥ 0` there is a bounded operator `S : L²(E, μ) → H^{s m}(M; E)` with
 
 `A^{-σ} = Op_χ(a) - S`,
 
@@ -353,7 +352,7 @@ pseudodifferential operator of order `-m σ` on smooth sections: there is a clas
 chart quantizations `∑ᵢ s'ᵢ⁻¹ ((θᵢ · Op(aᵢ) (ψ₀ᵢ · sᵢ(u ∘ cᵢ⁻¹))) ∘ cᵢ)` by an operator of order
 `-∞`. -/
 theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quantization_sub
-    [NeZero n] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) {σ : ℝ≥0} {m' : ℝ} (hm' : m' = -(m * σ))
     {γ : Type*} [Fintype γ] {c : γ → OpenPartialHomeomorph M (CoordinateSpace n)}
     (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -504,16 +503,15 @@ private theorem exists_cutoffs {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_tar
 open IsSectionClassicalElliptic in
 include ht hρ in
 /-- **The negative powers of an operator of Laplace type on a vector bundle are classical
-pseudodifferential operators.** Let `V` be a real vector bundle over a compact manifold of positive
-dimension modelled on `ℝⁿ`, with a smooth Riemannian metric `g`, and let `P : Γ(V) → Γ(V)` be a
-real differential operator of order at most `2` whose geometric principal symbol is a negative
-scalar at every nonzero covector, such as an operator of Laplace type `1 + ∇*∇`. Give the fibres of
-`ℂ ⊗ V` the Hermitian metric of the complexification of `g`, let `μ` be a finite measure with a
-smooth positive density, and suppose that the realization `A` of the complexification of `P` in
-`L²(ℂ ⊗ V, μ)` with domain `H²(M; ℂ ⊗ V)` is self-adjoint, strictly positive and has compact
-resolvent. Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T` of
-order `-2 σ` on the sections of `ℂ ⊗ V` which is `A^{-σ}` on smooth sections:
-`A^{-σ} u = T u` for every smooth section `u`.
+pseudodifferential operators.** Let `V` be a real vector bundle over a compact manifold modelled on
+`ℝⁿ`, with a smooth Riemannian metric `g`, and let `P : Γ(V) → Γ(V)` be a real differential operator
+of order at most `2` whose geometric principal symbol is a negative scalar at every nonzero
+covector, such as an operator of Laplace type `1 + ∇*∇`. Give the fibres of `ℂ ⊗ V` the Hermitian
+metric of the complexification of `g`, let `μ` be a finite measure with a smooth positive density,
+and suppose that the realization `A` of the complexification of `P` in `L²(ℂ ⊗ V, μ)` with domain
+`H²(M; ℂ ⊗ V)` is self-adjoint, strictly positive and has compact resolvent. Then for every real
+`σ ≥ 0` there is a classical pseudodifferential operator `T` of order `-2 σ` on the sections of
+`ℂ ⊗ V` which is `A^{-σ}` on smooth sections: `A^{-σ} u = T u` for every smooth section `u`.
 
 The charts `eᵢ`, trivializations `tᵢ` and cutoffs `φᵢ`, `ρᵢ` are those of Seeley's description
 of the powers
@@ -521,7 +519,6 @@ of the powers
 `φᵢ` form a chart partition and `ρᵢ ∘ eᵢ⁻¹ = 1` near the support of `φᵢ`. This is the bundle form
 of `TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_chartSobolevRealization`. -/
 theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_sectionChartSobolevRealization
-    [NeZero n]
     (hP : ∀ (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
       ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
         BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id)
@@ -594,7 +591,6 @@ the geometric principal symbol of `P` is `r • id`, the principal symbol of ord
 of `P`. This is the bundle form of
 `TauCeti.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_chartSobolevRealization`. -/
 theorem sectionClassicalPrincipalSymbol_eq_rpow_neg_of_negPow_sectionChartSobolevRealization
-    [NeZero n]
     (hP : ∀ (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
       ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
         BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id)
@@ -666,7 +662,7 @@ covector `ξ ∈ T*ₓM`. For instance, if `A` is the realization of `L = 1 + �
 connection, then `L^{s/2}`, `s ≤ 0`, is classical of order `s` with principal symbol
 `‖ξ‖ ^ s • id`. -/
 theorem sectionClassicalPrincipalSymbol_eq_of_negPow_sectionChartSobolevRealization
-    [NeZero n] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] {c : ℝ}
+    [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] {c : ℝ}
     (hL : IsSectionLaplaceType P c) {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
     (hρφ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ρ i ((e i).symm y) = 1) {σ : ℝ≥0} :

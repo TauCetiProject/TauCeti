@@ -17,12 +17,11 @@ import TauCeti.Topology.VectorBundle.RestrictScalars
 /-!
 # Order-reducing operators on vector bundles
 
-Let `E` be a smooth complex vector bundle of finite rank over a compact manifold `M` of positive
-dimension modelled on `ℝⁿ`. This file constructs invertible elliptic operators on `Γ(E)` of every
-real order. They form a one-parameter group `z ↦ Λ^z`: `Λ^z` is an elliptic classical
-pseudodifferential operator of order `z`, `Λ^z Λ^w = Λ^{z + w}` and `(Λ^z)⁻¹ = Λ^{-z}`. For a given
-Riemannian metric on `M` the principal symbol of `Λ^z` can be taken to be `‖ξ‖ ^ z` times the
-identity.
+Let `E` be a smooth complex vector bundle of finite rank over a compact manifold `M` modelled on
+`ℝⁿ`. This file constructs invertible elliptic operators on `Γ(E)` of every real order. They form a
+one-parameter group `z ↦ Λ^z`: `Λ^z` is an elliptic classical pseudodifferential operator of order
+`z`, `Λ^z Λ^w = Λ^{z + w}` and `(Λ^z)⁻¹ = Λ^{-z}`. For a given Riemannian metric on `M` the
+principal symbol of `Λ^z` can be taken to be `‖ξ‖ ^ z` times the identity.
 
 Such a group shifts orders. Every classical operator `P : Γ(E) → Γ(F)` of order `m` is `P₀ ∘ Λ^m`
 with `P₀ = P ∘ Λ^{-m}` of order `0`, and `P₀` has the principal symbol of `P` on unit covectors.
@@ -50,7 +49,8 @@ sections (`TauCeti.IsSectionClassicalElliptic.exists_monoidHom_rpow`), and `Λ^z
 * `TauCeti.SquareChartPartition.exists_besselPotentialSpace_equiv`,
   `TauCeti.SquareChartPartition.exists_besovSpace_equiv` and
   `TauCeti.SquareChartPartition.exists_littleBesovSpace_equiv`: the isomorphisms
-  `H^{s,p}(E) ≃ H^{t,p}(E)`, `B^s_{p,q}(E) ≃ B^t_{p,q}(E)` and `b^s_{p,∞}(E) ≃ b^t_{p,∞}(E)`.
+  `H^{s,p}(E) ≃ H^{t,p}(E)`, `B^s_{p,q}(E) ≃ B^t_{p,q}(E)` and `b^s_{p,∞}(E) ≃ b^t_{p,∞}(E)`, for
+  `n ≠ 0`.
 
 ## References
 
@@ -73,7 +73,7 @@ namespace TauCeti
 
 section Riemannian
 
-variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -170,11 +170,11 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimension
 
 variable (n V E) in
 /-- **Order-reducing operators with symbol `‖ξ‖ ^ z`.** Let `E` be a smooth complex vector bundle of
-finite rank over a compact Riemannian manifold `M` of positive dimension. There is a homomorphism
-`z ↦ Λ^z` from the additive group of real numbers to the invertible operators on `Γ(E)` such that,
-for every real `z`, `Λ^z` is an elliptic classical pseudodifferential operator of order `z` whose
-principal symbol at a nonzero covector `ξ` is `‖ξ‖ ^ z` times the identity. The norm is the one the
-metric of `M` induces on the cotangent spaces. No metric or connection on `E` is needed. -/
+finite rank over a compact Riemannian manifold `M`. There is a homomorphism `z ↦ Λ^z` from the
+additive group of real numbers to the invertible operators on `Γ(E)` such that, for every real `z`,
+`Λ^z` is an elliptic classical pseudodifferential operator of order `z` whose principal symbol at a
+nonzero covector `ξ` is `‖ξ‖ ^ z` times the identity. The norm is the one the metric of `M` induces
+on the cotangent spaces. No metric or connection on `E` is needed. -/
 theorem exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul :
     ∃ Λ : Multiplicative ℝ →* (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ, ∀ z : ℝ,
       (Λ (.ofAdd z)).val ∈ sectionClassicalPseudodifferentialOperators z ∧
@@ -223,11 +223,11 @@ theorem exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul :
     sectionClassicalPrincipalSymbol_eq_of_map_smul (P := S.symm.toLinearMap) (L := .id)
       (fun _ _ ↦ rfl) hξ fun _ ↦ rfl, h₃ x ξ hξ, LinearMap.id_comp, LinearMap.comp_id]
 
-/-- **Reduction to order zero.** On a compact Riemannian manifold of positive dimension, every
-classical pseudodifferential operator `P : Γ(E) → Γ(F)` of real order `m` factors as `P = P₀ ∘ Λ`,
-with `P₀ : Γ(E) → Γ(F)` classical of order `0` and `Λ` an invertible elliptic classical operator of
-order `m` on `Γ(E)`. The principal symbol of `P₀` at a nonzero covector `ξ` is `‖ξ‖ ^ (-m)` times
-that of `P`, so the two agree on the unit cosphere bundle. -/
+/-- **Reduction to order zero.** On a compact Riemannian manifold, every classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` of real order `m` factors as `P = P₀ ∘ Λ`, with
+`P₀ : Γ(E) → Γ(F)` classical of order `0` and `Λ` an invertible elliptic classical operator of order
+`m` on `Γ(E)`. The principal symbol of `P₀` at a nonzero covector `ξ` is `‖ξ‖ ^ (-m)` times that of
+`P`, so the two agree on the unit cosphere bundle. -/
 theorem exists_comp_eq_of_mem_sectionClassicalPseudodifferentialOperators
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
     {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
@@ -258,7 +258,7 @@ end Riemannian
 
 /-! ### Order reduction without a metric, and the function spaces -/
 
-variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
@@ -268,10 +268,10 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
 
 variable (n V E) in
 /-- **Order-reducing operators exist.** Let `E` be a smooth complex vector bundle of finite rank
-over a compact manifold `M` of positive dimension. There is a homomorphism `z ↦ Λ^z` from the
-additive group of real numbers to the invertible operators on `Γ(E)` such that `Λ^z` is an elliptic
-classical pseudodifferential operator of order `z` for every real `z`. For a given Riemannian metric
-on `M`, the principal symbols can be prescribed to be `‖ξ‖ ^ z`
+over a compact manifold `M`. There is a homomorphism `z ↦ Λ^z` from the additive group of real
+numbers to the invertible operators on `Γ(E)` such that `Λ^z` is an elliptic classical
+pseudodifferential operator of order `z` for every real `z`. For a given Riemannian metric on `M`,
+the principal symbols can be prescribed to be `‖ξ‖ ^ z`
 (`TauCeti.exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul`). -/
 theorem exists_monoidHom_isSectionClassicalElliptic :
     ∃ Λ : Multiplicative ℝ →* (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ, ∀ z : ℝ,
@@ -295,7 +295,7 @@ private theorem exists_comp_eq_id (r : ℝ) :
 
 namespace SquareChartPartition
 
-variable [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+variable [NeZero n] [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
   [∀ x, ContinuousSMul ℝ (E x)] {ι κ : Type*} [Fintype ι] [Fintype κ]
   (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
     (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))

@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 /-!
 # Inverses of elliptic operators between vector bundles on a compact manifold
 
-Let `M` be a compact manifold of positive dimension modelled on `ℝⁿ`, let `E`, `F` be smooth
+Let `M` be a compact manifold modelled on `ℝⁿ`, let `E`, `F` be smooth
 complex vector bundles over `M` with finite-dimensional model fibres, and let `P : Γ(E) → Γ(F)` be
 an elliptic classical pseudodifferential operator of order `m`
 (`TauCeti.IsSectionClassicalElliptic`). This file shows that **every left inverse of `P` is a
@@ -108,7 +108,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
@@ -123,7 +123,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-! ### Inverting `1 - R` modulo finite rank -/
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n]
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
 /-- The algebra behind
 `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_forall_sub_comp_comp_mem`. Let
@@ -161,7 +161,7 @@ private theorem add_sum_sub_add_sum_eq_sub_sum [MeasurableSpace M] {μ : Measure
   rw [hSA (fun j ↦ α j u) k, sub_smul, Finset.sum_smul]
   simp only [Finset.sum_smul, smul_assoc]
 
-omit [NeZero n] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
 /-- The finite-rank step of
 `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_forall_sub_comp_comp_mem`, for a
 frame `h = ∑ₖ αₖ(h) sₖ` of `F` along which scalar operators of order `-∞` give operators of order
@@ -237,7 +237,7 @@ private theorem exists_mem_sectionSmoothingPseudodifferentialOperators_of_sum_sm
     _ _)
 
 omit [FiniteDimensional ℂ V] in
-/-- **`1 - R` is invertible modulo finite rank.** On a compact manifold of positive dimension, let
+/-- **`1 - R` is invertible modulo finite rank.** On a compact manifold, let
 `R : Γ(F) → Γ(F)` be an operator of order `-∞` on a bundle of finite rank. There is an operator
 `S : Γ(F) → Γ(F)` of order `-∞` such that `Q - Q (1 - R) (1 + S)` has order `-∞` for every linear
 map `Q : Γ(F) → Γ(E)`, continuous or not. The reason is that `(1 - R) (1 + S) = 1 - F'` for an
@@ -285,8 +285,8 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_forall_sub_comp_c
 
 /-! ### Left inverses of elliptic operators -/
 
-/-- **Left inverses modulo order `-∞` are pseudodifferential.** On a compact manifold of positive
-dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`
+/-- **Left inverses modulo order `-∞` are pseudodifferential.** On a compact manifold,
+let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`
 between bundles of finite rank. Every linear map `Q : Γ(F) → Γ(E)` for which `Q ∘ P - 1` has order
 `-∞` is a classical pseudodifferential operator of order `-m`. No continuity of `Q` is assumed. -/
 theorem
@@ -319,7 +319,7 @@ theorem
       (hQS Q))
 
 /-- **Left inverses of elliptic operators between bundles are pseudodifferential.** On a compact
-manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential
+manifold, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential
 operator of order `m` between bundles of finite rank. Every left inverse `Q` of `P`,
 `Q ∘ P = 1`, is a classical pseudodifferential operator of order `-m`. No continuity of `Q` is
 assumed. -/
@@ -331,8 +331,8 @@ theorem IsSectionClassicalElliptic.mem_sectionClassicalPseudodifferentialOperato
 
 namespace IsSectionClassicalElliptic
 
-/-- **A left inverse modulo order `-∞` is a right inverse modulo order `-∞`.** On a compact manifold
-of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator.
+/-- **A left inverse modulo order `-∞` is a right inverse modulo order `-∞`.** On a compact
+manifold, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator.
 If `Q ∘ P - 1` has order `-∞` for a linear map `Q : Γ(F) → Γ(E)`, continuous or not, then so has
 `P ∘ Q - 1`. -/
 theorem comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators_of_comp_sub_id_mem
@@ -385,7 +385,7 @@ theorem sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_eq_id
 
 end IsSectionClassicalElliptic
 
-/-- **Ellipticity is necessary.** On a compact manifold of positive dimension, let
+/-- **Ellipticity is necessary.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m` between bundles of the
 same finite rank, with a left inverse `Q`. Then `Q` is a classical pseudodifferential operator of
 order `-m` exactly when `P` is elliptic. Without equal ranks this fails: the inclusion of `Γ(E)` in
@@ -412,8 +412,8 @@ theorem mem_sectionClassicalPseudodifferentialOperators_neg_iff_isSectionClassic
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by rw [eE.finrank_eq, eF.finrank_eq, hVW])).1 hinj⟩
 
-/-- **Integer powers of an invertible elliptic operator.** On a compact manifold of positive
-dimension, let `A : Γ(E) → Γ(E)` be an invertible linear map which is an elliptic classical
+/-- **Integer powers of an invertible elliptic operator.** On a compact manifold,
+let `A : Γ(E) → Γ(E)` be an invertible linear map which is an elliptic classical
 pseudodifferential operator of order `m`. Then every integer power `A^k`, `k ∈ ℤ`, is a classical
 pseudodifferential operator of order `k m`; in particular `A⁻¹` has order `-m`. -/
 theorem IsSectionClassicalElliptic.coe_zpow_mem_sectionClassicalPseudodifferentialOperators

@@ -15,9 +15,9 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.Inverse
 /-!
 # Powers agreeing with classical operators modulo remainders are classical
 
-Let `M` be a compact manifold of positive dimension modelled on `ℝⁿ`, `μ` a finite measure on `M`
-with a smooth positive density, and `P` an elliptic classical pseudodifferential operator of order
-`m > 0` on the smooth functions on `M`, whose realization `A` in `L²(M, μ)` with domain `H^m(M)`
+Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
+density, and `P` an elliptic classical pseudodifferential operator of order `m > 0` on the smooth
+functions on `M`, whose realization `A` in `L²(M, μ)` with domain `H^m(M)`
 (`TauCeti.chartSobolevRealization`) is self-adjoint, strictly positive and has compact resolvent.
 Its spectral powers map smooth functions to smooth functions
 (`TauCeti.IsClassicalElliptic.exists_toLp_eq_negPow_chartSobolevRealization_toLp`,
@@ -226,7 +226,7 @@ private theorem exists_linearMap_posPow_eq_toL2 (hPe : IsClassicalElliptic m P) 
 
 /-- **The inverse of `P` on smooth functions.** There is a classical pseudodifferential operator
 `G` of order `-m` which is `A^{-1}` on smooth functions; and every smooth `w` is `A^{-1} (P w)`. -/
-private theorem exists_inverse [NeZero n] (hPe : IsClassicalElliptic m P) :
+private theorem exists_inverse (hPe : IsClassicalElliptic m P) :
     ∃ G : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
         C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
       G ∈ classicalPseudodifferentialOperators (-m) ∧
@@ -294,14 +294,14 @@ private theorem comp_comp_eq_of_posPow_eq_toL2 {σ : ℝ≥0}
     (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).apply_apply]
 
 /-- **Negative powers agreeing with classical operators modulo remainders are classical.** On a
-compact manifold of positive dimension, let `P` be an elliptic classical pseudodifferential
-operator of order `m > 0` whose realization `A` in `L²(M, μ)` with domain `H^m(M)` is
-self-adjoint, strictly positive and has compact resolvent. Let `σ ≥ 0` and let `Q` be a classical
-pseudodifferential operator of order `-m σ` such that for every `s ≥ 0` there is a bounded operator
-`S : L²(M, μ) → H^s(M)` with `A^{-σ} u = Q u - S u` for every smooth `u`. Then `A^{-σ}` is a
-classical pseudodifferential operator of order `-m σ` on smooth functions: there is a classical
-`T` of order `-m σ` with `A^{-σ} u = T u` for every smooth `u`, and `T - Q` has order `-∞`. -/
-theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub [NeZero n]
+compact manifold, let `P` be an elliptic classical pseudodifferential operator of order `m > 0`
+whose realization `A` in `L²(M, μ)` with domain `H^m(M)` is self-adjoint, strictly positive and has
+compact resolvent. Let `σ ≥ 0` and let `Q` be a classical pseudodifferential operator of order
+`-m σ` such that for every `s ≥ 0` there is a bounded operator `S : L²(M, μ) → H^s(M)` with
+`A^{-σ} u = Q u - S u` for every smooth `u`. Then `A^{-σ}` is a classical pseudodifferential
+operator of order `-m σ` on smooth functions: there is a classical `T` of order `-m σ` with
+`A^{-σ} u = T u` for every smooth `u`, and `T - Q` has order `-∞`. -/
+theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub
     (hPe : IsClassicalElliptic m P) {σ : ℝ≥0}
     {Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
@@ -340,7 +340,7 @@ on `L²(M, μ)`, the first term being the chart quantization `H⁰(M) → H^{-k}
 functions: there is a classical `T` of order `-m σ` with `A^{-σ} u = T u` for every smooth `u`, and
 `T - ∑ᵢ θᵢ Op(cᵢ) φᵢ` has order `-∞`. -/
 theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub
-    [NeZero n] (hPe : IsClassicalElliptic m P) {σ : ℝ≥0} {k : ℝ} (hk : k = -(m * σ))
+    (hPe : IsClassicalElliptic m P) {σ : ℝ≥0} {k : ℝ} (hk : k = -(m * σ))
     {θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} {c : ι → ClassicalSymbol n ℂ ℂ k}
     (hc : ∀ i, (c i).toSymbol.HasCompactSpatialSupport)
     (H : ∀ s : ℝ≥0, ∃ S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * m),
@@ -375,15 +375,14 @@ theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobole
     ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq]
 
 /-- **Positive powers agreeing with classical operators modulo remainders are classical.** On a
-compact manifold of positive dimension, let `P` be an elliptic classical pseudodifferential
-operator of order `m > 0` whose realization `A` in `L²(M, μ)` with domain `H^m(M)` is
-self-adjoint, strictly positive and has compact resolvent. Let `σ ≥ 0` and let `Q` be a classical
-pseudodifferential operator of order `m σ` such that for every `s ≥ 0` there is a bounded operator
-`S : L²(M, μ) → H^s(M)` with `A^σ u = Q u - S u` for every smooth `u`. Then `A^σ` is a classical
-pseudodifferential operator of order `m σ` on smooth functions: there is a classical `T` of order
-`m σ` such that every smooth `u` lies in the domain of `A^σ` with `A^σ u = T u`, and `T - Q` has
-order `-∞`. -/
-theorem exists_mem_classicalPseudodifferentialOperators_posPow_of_eq_sub [NeZero n]
+compact manifold, let `P` be an elliptic classical pseudodifferential operator of order `m > 0`
+whose realization `A` in `L²(M, μ)` with domain `H^m(M)` is self-adjoint, strictly positive and has
+compact resolvent. Let `σ ≥ 0` and let `Q` be a classical pseudodifferential operator of order `m σ`
+such that for every `s ≥ 0` there is a bounded operator `S : L²(M, μ) → H^s(M)` with
+`A^σ u = Q u - S u` for every smooth `u`. Then `A^σ` is a classical pseudodifferential operator of
+order `m σ` on smooth functions: there is a classical `T` of order `m σ` such that every smooth `u`
+lies in the domain of `A^σ` with `A^σ u = T u`, and `T - Q` has order `-∞`. -/
+theorem exists_mem_classicalPseudodifferentialOperators_posPow_of_eq_sub
     (hPe : IsClassicalElliptic m P) {σ : ℝ≥0}
     {Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}

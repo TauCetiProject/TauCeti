@@ -20,7 +20,7 @@ import TauCeti.MeasureTheory.Integral.StrongDual
 /-!
 # Pseudodifferential operators between bundles through their Schwartz kernels
 
-Let `M` be a `σ`-compact manifold of positive dimension modelled on `ℝⁿ`, and `E`, `F` smooth
+Let `M` be a `σ`-compact manifold modelled on `ℝⁿ`, and `E`, `F` smooth
 complex vector bundles of finite rank over `M`. An operator `P : Γ(E) → Γ(F)` that acts on
 compactly supported sections as a continuous linear map `A` of bundle tests has a Schwartz kernel
 `K_P`, a distributional section of `F ⊠ Hom(E, |Λ|)` over `M × M`
@@ -223,7 +223,7 @@ private theorem exists_measure_forall_exists_eq_ofSection_iff [MeasurableSpace M
     fun A ↦ A.exists_sectionSchwartzKernelDistribution_eq_ofSection_iff⟩
 
 /-- If `P` has order `-∞` and acts on bundle tests as `A`, the Schwartz kernel of `A` is smooth. -/
-private theorem exists_eq_ofSection_of_mem_sectionSmoothing [NeZero n]
+private theorem exists_eq_ofSection_of_mem_sectionSmoothing
     (hA : ∀ (s : BundleTest I₀ V E) (x : M),
       A s x = P ((ofCompactlySupported I₀ V E).symm s).val x)
     (hP : P ∈ sectionSmoothingPseudodifferentialOperators) :
@@ -285,11 +285,11 @@ private theorem mem_sectionSmoothing_of_eq_ofSection
   simpa using h
 
 /-- **Order `-∞` is smoothness of the Schwartz kernel.** Let `P : Γ(E) → Γ(F)` act on compactly
-supported sections as the continuous linear map `A` of bundle tests. On a manifold of positive
-dimension, `P` has order `-∞` exactly when it is properly supported and its Schwartz kernel is the
+supported sections as the continuous linear map `A` of bundle tests. The operator `P` has
+order `-∞` exactly when it is properly supported and its Schwartz kernel is the
 distributional section of a smooth section of `F ⊠ Hom(E, |Λ|)`. -/
 theorem mem_sectionSmoothingPseudodifferentialOperators_iff_sectionSchwartzKernelDistribution
-    [NeZero n]
+   
     (hA : ∀ (s : BundleTest I₀ V E) (x : M),
       A s x = P ((ofCompactlySupported I₀ V E).symm s).val x) :
     P ∈ sectionSmoothingPseudodifferentialOperators ↔ IsSectionProperlySupported P ∧
@@ -301,9 +301,9 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_iff_sectionSchwartzKerne
 
 namespace BundleTest
 
-/-- **The kernel of an operator of order `-∞` is smooth**: on a manifold of positive dimension, it
-is the distributional section of a smooth section of `F ⊠ Hom(E, |Λ|)`. -/
-theorem exists_sectionPseudodifferentialKernelDistribution_eq_ofSection [NeZero n] {m : ℝ}
+/-- **The kernel of an operator of order `-∞` is smooth**: it is the
+distributional section of a smooth section of `F ⊠ Hom(E, |Λ|)`. -/
+theorem exists_sectionPseudodifferentialKernelDistribution_eq_ofSection {m : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hP' : P ∈ sectionSmoothingPseudodifferentialOperators) :
     ∃ k : KernelSection, sectionPseudodifferentialKernelDistribution hP =
@@ -311,11 +311,11 @@ theorem exists_sectionPseudodifferentialKernelDistribution_eq_ofSection [NeZero 
   rw [sectionPseudodifferentialKernelDistribution_eq_sectionSchwartzKernelDistribution]
   exact exists_eq_ofSection_of_mem_sectionSmoothing (sectionPseudodifferentialCLM_apply hP) hP'
 
-/-- **The kernel of a pseudodifferential operator is smooth off the diagonal.** On a manifold of
-positive dimension, for `x ≠ y`, the Schwartz kernel of a classical pseudodifferential operator
+/-- **The kernel of a pseudodifferential operator is smooth off the diagonal.** For
+`x ≠ y`, the Schwartz kernel of a classical pseudodifferential operator
 agrees near `(x, y)` with the distributional section of a smooth section `k` of
 `F ⊠ Hom(E, |Λ|)`. -/
-theorem exists_notMem_dsupport_sectionPseudodifferentialKernelDistribution_sub [NeZero n] {m : ℝ}
+theorem exists_notMem_dsupport_sectionPseudodifferentialKernelDistribution_sub {m : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {x y : M} (hxy : x ≠ y) :
     ∃ k : KernelSection, (x, y) ∉ dsupport ⇑(sectionPseudodifferentialKernelDistribution hP -
       ofSection I₀₂ (ProjectiveTensor ℝ W (V →L[ℝ] ℝ)) k) := by
@@ -383,7 +383,7 @@ private theorem smul_comp_smul_mem_sectionSmoothing_of_notMem_dsupport
     ContMDiffSection.smul_apply_of_normedAlgebra, smul_smul, hf']
 
 /-- **Classical pseudodifferential operators through their Schwartz kernels.** Let `eᵢ` be charts of
-the maximal atlas of a manifold of positive dimension whose sources cover `M`, the source of each
+the maximal atlas of a manifold whose sources cover `M`, the source of each
 `eᵢ` lying in the base sets of trivializations `tᵢ` of `E` and `t'ᵢ` of `F`. An operator
 `P : Γ(E) → Γ(F)` is a classical pseudodifferential operator of order `m` exactly when
 
@@ -395,7 +395,7 @@ the maximal atlas of a manifold of positive dimension whose sources cover `M`, t
   `u ↦ φ · t'ᵢ (P (tᵢ⁻¹ ((ψ u) ∘ eᵢ))) ∘ eᵢ⁻¹` of `P` is the quantization of a classical symbol of
   order `m` with values in `V →L[ℂ] W`. -/
 theorem mem_sectionClassicalPseudodifferentialOperators_iff_atlas_of_notMem_dsupport
-    [NeZero n] {m : ℝ}
+    {m : ℝ}
     {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas I₀ ∞ M)
     {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]

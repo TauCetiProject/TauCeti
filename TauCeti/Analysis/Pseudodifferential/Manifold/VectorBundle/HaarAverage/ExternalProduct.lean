@@ -78,7 +78,7 @@ attribute [local instance] prodEuclideanChartedSpace
 variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace (CoordinateSpace n₁) M₁]
   [TopologicalSpace M₂] [ChartedSpace (CoordinateSpace n₂) M₂]
   [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [CompactSpace M₁]
-  [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] [CompactSpace M₂] [NeZero (n₁ + n₂)]
+  [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] [CompactSpace M₂]
   {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
   {E₀ : M₁ → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, NormedAddCommGroup (E₀ x)]
   [∀ x, InnerProductSpace ℂ (E₀ x)] [∀ x, FiniteDimensional ℂ (E₀ x)] [FiberBundle V₀ E₀]
@@ -219,7 +219,7 @@ variable {ρ₁ : G₁ →* (M₁ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₁), 
       ((ρ₂ h).symm y))) = q₂ y η)
 
 omit [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [CompactSpace M₁] [T2Space M₂]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] [CompactSpace M₂] [NeZero (n₁ + n₂)]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] [CompactSpace M₂]
   [∀ x, FiniteDimensional ℂ (E₀ x)] [VectorBundle ℝ V₀ E₀]
   [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n₁)]
   [∀ x, FiniteDimensional ℂ (E₁ x)] [VectorBundle ℝ V₁ E₁]

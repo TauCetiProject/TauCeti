@@ -24,7 +24,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Off-diagonal kernels and the topology of pseudodifferential operators
 
-Let `M` be a σ-compact manifold modelled on `ℝⁿ`, `n ≠ 0`, and `μ` a measure on `M` with a smooth
+Let `M` be a σ-compact manifold modelled on `ℝⁿ`, and `μ` a measure on `M` with a smooth
 positive density (`TauCeti.HasSmoothPositiveDensity`). The classical pseudodifferential operators of
 order `m` on `M` carry the coarsest topology for which the symbols of the compressions `φ P ψ` in
 all charts of the maximal atlas are continuous
@@ -37,9 +37,9 @@ kernel `K` on `M × M`, that is `f(x) P(g u)(x) = ∫ K(x, y) u(y) dμ(y)`
 kernels has the weak Whitney topology, given by the seminorms of all derivatives on compact subsets
 of charts, and we show:
 
-* **the kernel `K` depends continuously on `P`.** Split `f P g = f (∑ᵢ φᵢ P ψᵢ) g` along cutoffs in
-  common charts, the same for every `P`. The kernel is then a finite sum of kernels of
-  `f Op(aᵢ) g`, where `aᵢ` is a chart compression symbol of `P`. The classical symbols `a` form a
+* **the kernel `K` depends continuously on `P`**, when `n ≠ 0`. Split `f P g = f (∑ᵢ φᵢ P ψᵢ) g`
+  along cutoffs in common charts, the same for every `P`. The kernel is then a finite sum of kernels
+  of `f Op(aᵢ) g`, where `aᵢ` is a chart compression symbol of `P`. The classical symbols `a` form a
   Fréchet space, so the kernel of `f Op(a) g` is continuous in `a` by the closed graph theorem
   (`ContMDiffMap.continuous_of_forall_continuous_integral_mul`);
 * **the integral operator of a smooth kernel depends continuously on the kernel**, for kernels
@@ -85,6 +85,8 @@ All in the namespace `TauCeti.classicalPseudodifferentialOperators`:
 * `instTopologicalSpace_eq_atlas_inf_offDiagonalKernel`: the same statement as an equality of
   topologies.
 
+The continuity of the off-diagonal kernels in the operator and the last two results are for `n ≠ 0`.
+
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1.
@@ -111,7 +113,7 @@ variable {n : ℕ} {m : ℝ} {M : Type*} [TopologicalSpace M] [ChartedSpace (Coo
 
 section Kernel
 
-variable (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
+variable (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
   {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
   (hg : HasCompactSupport g) (hfg : Disjoint (tsupport f) (tsupport g))
 
@@ -131,7 +133,6 @@ private theorem exists_forall_mul_apply_mul_eq_integral
       P.property).2.1 f g hf hg hfg
   exact ⟨⟨K, hK⟩, hKu⟩
 
-omit [NeZero n] in
 include hμ in
 /-- The smooth kernels on `M × M` are determined by their pairings, for a measure with a smooth
 positive density. -/
@@ -226,10 +227,10 @@ theorem smoothKernelOperator_offDiagonalKernel
   LinearMap.ext fun u ↦ ContMDiffMap.ext fun x ↦ (smoothKernelOperator_apply μ _ _ u x).trans <|
     (mul_apply_mul_eq_integral_offDiagonalKernel hμ hf hg hfg P u x).symm.trans (by simp)
 
-/-- **The off-diagonal kernels depend continuously on the operator** in the `C^∞` topology: every
-derivative of the kernel of `f P g` is controlled, uniformly on compact sets, by finitely many
-coefficient and remainder seminorms of chart compression symbols of `P`. -/
-theorem continuous_offDiagonalKernel :
+/-- **The off-diagonal kernels depend continuously on the operator** in the `C^∞` topology, when
+`n ≠ 0`: every derivative of the kernel of `f P g` is controlled, uniformly on compact sets, by
+finitely many coefficient and remainder seminorms of chart compression symbols of `P`. -/
+theorem continuous_offDiagonalKernel [NeZero n] :
     Continuous (offDiagonalKernel (M := M) m hμ hf hg hfg) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   -- Split `f P g = f (∑ᵢ Op_{eᵢ}(aᵢ)) g` into chart quantizations of chart compression symbols
@@ -367,7 +368,7 @@ off-diagonal kernels of `f P(y) g` are a continuous family in the `C^∞` topolo
 operators `f P(y) g`, as classical pseudodifferential operators of order `m`. This is the converse
 of `TauCeti.classicalPseudodifferentialOperators.continuous_offDiagonalKernel`. -/
 theorem continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKernel
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     {X : Type*} [TopologicalSpace X] {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hf : HasCompactSupport f) (hg : HasCompactSupport g)
     (hfg : Disjoint (tsupport f) (tsupport g))

@@ -124,7 +124,6 @@ theorem IsometricBundleAction.IsContMDiff.hermitianSum_externalTensor :
 
 variable [T2Space M₁] [CompactSpace M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
   [T2Space M₂] [CompactSpace M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
-  [NeZero (n₁ + n₂)]
   [VectorBundle ℝ V₀ E₀] [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n₁)]
   [VectorBundle ℝ V₁ E₁] [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n₁)]
   [VectorBundle ℝ W₀ F₀] [ContMDiffVectorBundle ∞ W₀ F₀ 𝓘(ℝ, CoordinateSpace n₂)]
@@ -297,6 +296,7 @@ This is
 for the product action. The smoothness of that action, and the equivariance of the two external
 products, follow from the hypotheses on the factors. -/
 theorem exists_pos_equivariantIndex_eq_of_re_inner_uncut_pos_hermitianSum_externalTensor
+    [NeZero (n₁ + n₂)]
     {m : ℝ} (hm : 0 < m)
     {T : sectionChartSobolevSpace he ψ t ρ hρ β m →L[ℂ]
       LpSection ℂ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)

@@ -67,7 +67,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {ρ : G →* (M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)}
   {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n] [T2Space M] [TopologicalSpace G]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [TopologicalSpace G]
   [ChartedSpace H G] [IsManifold I ∞ G] [T2Space G] [CompactSpace G] [MeasurableSpace G]
   [OpensMeasurableSpace G] (ν : Measure G) [IsFiniteMeasure ν]
 
@@ -97,7 +97,7 @@ theorem exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_mul_pu
   rw [(hQeq 0 u x).2, (hQeq m u x).2]
 
 /-- **The Haar average of an operator of order `-∞` has order `-∞`.** Let `M` be a compact
-manifold of positive dimension with a measure `μ` that has smooth nonvanishing densities in the
+manifold with a measure `μ` that has smooth nonvanishing densities in the
 charts, and let a compact manifold `G` act on `M` by diffeomorphisms `ρ g` preserving `μ`, with
 smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`. For every finite measure `ν` on `G` and every operator
 `P` of order `-∞`, the Haar average `u ↦ ∫ ((ρ g)_* P) u dν(g)`, whose integrand is integrable, is
