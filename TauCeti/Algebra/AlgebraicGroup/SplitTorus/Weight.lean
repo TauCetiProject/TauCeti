@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
-import TauCeti.Algebra.Group.Subgroup.Closure
+import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 
 /-!
 # Weights of the split torus as characters
@@ -160,21 +160,11 @@ theorem closure_range_weightCharacter_eq_top_iff {η : Type*} (wt : η → σ �
       (Submodule.span ℤ (Set.range wt)) = Submodule.span ℤ (Set.range f) := by
     rw [Submodule.map_span, ← Set.range_comp]
     rfl
-  have hgroup : Subgroup.closure (Set.range fun x => weightCharacter (wt x)) = ⊤ ↔
-      AddSubgroup.closure (Set.range f) = ⊤ := by
-    simpa only [weightCharacter, hf, Function.comp_def] using
-      Subgroup.closure_range_ofAdd_comp_eq_top_iff f
-  have hadd : AddSubgroup.closure (Set.range f) = ⊤ ↔
-      Submodule.span ℤ (Set.range f) = ⊤ := by
-    constructor
-    · intro h
-      rw [← AddSubgroup.toIntSubmodule_closure, h]
-      rfl
-    · intro h
-      apply AddSubgroup.toIntSubmodule.injective
-      rw [AddSubgroup.toIntSubmodule_closure, h]
-      rfl
-  rw [hgroup, hadd, ← hmap, Submodule.map_eq_top_iff]
+  have hrange : Set.range (fun x => weightCharacter (wt x)) =
+      Multiplicative.toAdd ⁻¹' Set.range f := by
+    rw [← Multiplicative.ofAdd_symm_eq, ← Equiv.image_eq_preimage_symm, ← Set.range_comp]
+    simp only [weightCharacter, hf, Function.comp_def]
+  rw [hrange, Subgroup.closure_preimage_toAdd_eq_top_iff, ← hmap, Submodule.map_eq_top_iff]
 
 /-- Spanning weights generate the character group of the split torus. -/
 theorem closure_range_weightCharacter_eq_top {η : Type*} (wt : η → σ → ℤ)

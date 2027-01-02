@@ -54,6 +54,8 @@ For the split torus `D(Multiplicative (σ →₀ ℤ))`, whose cocharacters are 
   pairing with `2ρ^∨` in its Weyl orbit.
 * `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut`: `2ρ^∨` is fixed by the
   automorphisms of `P` preserving the base.
+* `RootPairing.twoWeylCocharacter_comp_weightMap`: homomorphisms of root data respecting the bases
+  match the cocharacters `2ρ^∨`.
 * `RootPairing.charPoints_comp_cocharPoints_twoWeylCocharacter`: on points, `α ∘ 2ρ^∨` is the
   power endomorphism of `𝔾ₘ` with exponent `2 ht(α)`.
 * `RootPairing.cocharEquiv_twoWeylCocharacter_eq_sum`: for a root datum on the split-torus lattices,
@@ -218,6 +220,23 @@ theorem pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut {g : P.Aut} (hg : 
       DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) := by
   rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum,
     pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, Base.posCorootSum_smul_of_mem_basedAut hg]
+
+variable {P} in
+/-- **A homomorphism of root data respecting the bases carries `2ρ^∨` to `2ρ^∨`.** Let `f : P → Q`
+be a homomorphism of root data which carries simple roots to simple roots. On tori it is the
+homomorphism `D(M') → D(M)` given by the weight map `M → M'`, and composing it with the cocharacter
+`2ρ^∨` of `D(M')` gives the cocharacter `2ρ^∨` of `D(M)`. -/
+theorem twoWeylCocharacter_comp_weightMap {ι' M' N' : Type*} [AddCommGroup M'] [AddCommGroup N']
+    [Finite ι'] {Q : RootDatum ι' M' N'} {b : P.Base} {c : Q.Base} {f : P.Hom Q}
+    (hf : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) :
+    (Q.twoWeylCocharacter c).comp f.weightMap.toAddMonoidHom.toMultiplicative =
+      P.twoWeylCocharacter b := by
+  refine MonoidHom.ext fun m ↦ Multiplicative.toAdd.injective ?_
+  have h := f.posCorootSum_weightMap hf m.toAdd
+  rw [← pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum,
+    ← pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, DiagonalizableGroup.pairing_def,
+    DiagonalizableGroup.pairing_def] at h
+  simpa using h
 
 /-- **On points, a root composed with `2ρ^∨` is the power map with exponent `2 ht(α)`.** For every
 `R`-algebra `A`, the cocharacter `2ρ^∨` sends a unit `u` to a point of `D(M)` on which the root

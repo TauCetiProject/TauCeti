@@ -61,6 +61,8 @@ Weyl-invariant.
 * `RootPairing.Equiv.weightEquiv_mem_dominantChamber_map_iff` and
   `RootPairing.Equiv.weightEquiv_mem_openDominantChamber_map_iff`: an equivalence of root pairings
   matches both chambers of a base with those of the transported base.
+* `RootPairing.Hom.posCorootSum_weightMap`: a homomorphism of root pairings which carries simple
+  roots to simple roots preserves the sum of the positive coroots.
 * `RootPairing.add_reflection_mem_dominantChamber`: the sum of a dominant weight and its image under
   a simple reflection is dominant.
 * `RootPairing.coroot'_le_coroot'_apply_of_mem_dominantChamber`: a linear map preserving dominance
@@ -549,6 +551,19 @@ noncomputable def posCorootSum (x : M) : R :=
 theorem posCorootSum_def (x : M) :
     posCorootSum P b x = ∑ i ∈ posRootsFinset P b, P.coroot' i x :=
   (rfl)
+
+variable {P b} in
+/-- **The sum of the positive coroots is preserved by the homomorphisms of root pairings which
+respect the bases**, as a functional on the weights: if `f` carries the simple roots of `b` to
+simple roots of `b₂`, then the sum takes the same value on a weight and on its image. -/
+theorem Hom.posCorootSum_weightMap {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} (f : P.Hom P₂) {b₂ : P₂.Base}
+    (hf : ∀ i ∈ b.support, f.indexEquiv i ∈ b₂.support) (x : M) :
+    posCorootSum P₂ b₂ (f.weightMap x) = posCorootSum P b x := by
+  rw [posCorootSum_def, posCorootSum_def]
+  refine (Finset.sum_equiv f.indexEquiv (fun i ↦ ?_) fun i _ ↦ (f.coroot'_weightMap i x).symm).symm
+  rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots,
+    f.isPos_indexEquiv_iff hf]
 
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 

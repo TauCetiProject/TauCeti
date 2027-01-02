@@ -107,6 +107,10 @@ bijection from `Lie(N)(A)`, inside the tangent vectors `Lie(G)(A)`, onto the sub
 * `TauCeti.unipotentCommHopfAlgProperty.coe_expLieSubalgebraEquiv` and
   `TauCeti.unipotentCommHopfAlgProperty.coe_expLieSubalgebraEquiv_symm`: this exponential and
   logarithm in terms of those of `N`.
+* `TauCeti.unipotentCommHopfAlgProperty.mapDomain_expLieSubalgebraEquiv`,
+  `TauCeti.unipotentCommHopfAlgProperty.bijOn_mapDomain_quotientPointsSubgroup`: naturality of this
+  exponential in the group, and, in characteristic zero, bijectivity on points of a homomorphism
+  that is bijective on the Lie algebras.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_mem_baseChange_coe_expLieSubalgebraEquiv_eq`: every
   point of `N(A)` is the exponential of an element of `A ⊗ p`, for every subspace `p` of the Lie
   algebra of `G` that contains that of `N`.
@@ -666,6 +670,72 @@ theorem mapValue_expLieSubalgebraEquiv_symm {C : Type x} [CommRing C] [Algebra k
   rw [← h, Equiv.symm_apply_apply]
 
 end ClosedSubgroup
+
+section Morphism
+
+variable {k : Type u} {H H' : Type v} [Field k] [CommRing H] [HopfAlgebra k H] [CommRing H']
+  [HopfAlgebra k H'] {J : HopfIdeal k H} {J' : HopfIdeal k H'}
+  (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
+  (hJ' : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H' ⧸ J'.toIdeal)))
+  {B : Type w} [CommRing B] [Algebra k B] [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))]
+  [Algebra ℚ (B ⊗[k] (H' ⧸ J'.toIdeal))] {φ : H' →ₐc[k] H} (hφ : J'.map φ ≤ J)
+
+include hφ in
+/-- **The exponentials of closed unipotent subgroups are natural in the group.** If a homomorphism
+`G → G'` of affine groups, with coordinate map `φ`, maps the closed unipotent subgroup `N` of `G`
+into the closed unipotent subgroup `N'` of `G'`, then it carries the exponential of a tangent vector
+`y` of `N` to the exponential of the image `y'` of `y` under the differential. -/
+theorem mapDomain_expLieSubalgebraEquiv {y : J.lieSubalgebra (B := B)}
+    {y' : J'.lieSubalgebra (B := B)} (h : derivationComp (B := B) φ y = y') :
+    BialgHom.mapDomain φ (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) =
+      expLieSubalgebraEquiv hJ' B y' := by
+  let ψ : H' ⧸ J'.toIdeal →ₐc[k] H ⧸ J.toIdeal :=
+    (CommHopfAlgCat.quotientMap (H := .of k H') (K := .of k H) J' J (CommHopfAlgCat.ofHom φ) hφ).hom
+  have hψ : ψ.comp (Bialgebra.Quotient.mkBialgHom J'.toIdeal) =
+      (Bialgebra.Quotient.mkBialgHom J.toIdeal).comp φ := by
+    ext h
+    exact CommHopfAlgCat.quotientMap_mk J' J (CommHopfAlgCat.ofHom φ) hφ h
+  -- The homomorphism `N → N'` with coordinate map `ψ` has differential `y ↦ y'`.
+  have hd : derivationComp (B := B) ψ (J.quotientLieEquiv.symm y) =
+      J'.quotientLieEquiv.symm y' := by
+    apply J'.quotientLieHom_injective
+    rw [HopfIdeal.quotientLieHom_quotientLieEquiv_symm, ← h,
+      ← J.quotientLieHom_quotientLieEquiv_symm y, HopfIdeal.quotientLieHom_apply,
+      HopfIdeal.quotientLieHom_apply, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+      ← derivationComp_comp, ← derivationComp_comp, hψ]
+  rw [coe_expLieSubalgebraEquiv, coe_expLieSubalgebraEquiv, ← hd,
+    ← mapDomain_expValuePointEquiv hJ' hJ, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp, hψ]
+
+include hJ hJ' hφ in
+/-- **A homomorphism inducing a bijection on the Lie algebras of closed unipotent subgroups induces
+a bijection on their points**, with values in an algebra `B` such that `B ⊗ k[N]` and `B ⊗ k[N']`
+are `ℚ`-algebras, for instance in every algebra `B` if `k` has characteristic zero. -/
+theorem bijOn_mapDomain_quotientPointsSubgroup
+    (h : Set.BijOn (derivationComp (B := B) φ) (J.lieSubalgebra (B := B))
+      (J'.lieSubalgebra (B := B))) :
+    Set.BijOn (BialgHom.mapDomain (A := B) φ)
+      (CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B))
+      (CommHopfAlgCat.quotientPointsSubgroup (.of k H') J' (CommAlgCat.of k B)) := by
+  have hexp (y : J.lieSubalgebra (B := B)) :=
+    mapDomain_expLieSubalgebraEquiv hJ hJ' hφ (y := y) (y' := ⟨_, h.mapsTo y.property⟩) rfl
+  have hsurj (g) (hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
+      ∃ y, (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) = g :=
+    ((expLieSubalgebraEquiv hJ B).surjective ⟨g, hg⟩).imp fun _ ↦ congrArg Subtype.val
+  refine ⟨fun g hg ↦ ?_, fun g hg g' hg' hgg' ↦ ?_, fun g hg ↦ ?_⟩
+  · obtain ⟨y, rfl⟩ := hsurj g hg
+    exact hexp y ▸ Subtype.property _
+  · obtain ⟨y, rfl⟩ := hsurj g hg
+    obtain ⟨z, rfl⟩ := hsurj g' hg'
+    rw [hexp, hexp] at hgg'
+    have hyz := (expLieSubalgebraEquiv hJ' B).injective (Subtype.ext hgg')
+    rw [Subtype.ext (h.injOn y.property z.property (congrArg Subtype.val hyz))]
+  · obtain ⟨y', hy'⟩ := (expLieSubalgebraEquiv hJ' B).surjective ⟨g, hg⟩
+    obtain ⟨y, hy, hyy'⟩ := h.surjOn y'.property
+    exact ⟨expLieSubalgebraEquiv hJ B ⟨y, hy⟩, Subtype.property _,
+      (mapDomain_expLieSubalgebraEquiv hJ hJ' hφ hyy').trans (congrArg Subtype.val hy')⟩
+
+end Morphism
 
 end unipotentCommHopfAlgProperty
 
