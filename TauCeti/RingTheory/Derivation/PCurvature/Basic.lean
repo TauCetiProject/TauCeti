@@ -173,6 +173,32 @@ theorem IsHorizontal.pCurvature_eq_zero_iff_of_surjective {N : Type*} [AddCommGr
   rw [LinearMap.ext_iff, hs.forall]
   simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.pCurvature p D]
 
+/-- A horizontal linear map intertwines finite products of `p`-curvatures. -/
+theorem IsHorizontal.prod_pCurvature {N : Type*} [AddCommGroup N]
+    [Module A N] [Module R N] [IsScalarTower R A N]
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) (m : M) :
+    (L.map (c'.pCurvature p)).prod (f m) = f ((L.map (c.pCurvature p)).prod m) := by
+  induction L generalizing m with
+  | nil => simp
+  | cons D Ds ih =>
+    simp only [List.map_cons, List.prod_cons, Module.End.mul_eq_comp, LinearMap.comp_apply, ih,
+      hf.pCurvature p D]
+
+/-- Along a surjective horizontal linear map `f : M →ₗ[A] N`, a product of `p`-curvatures of `c'`
+vanishes if and only if the corresponding product for `c` maps `M` into `LinearMap.ker f`. -/
+theorem IsHorizontal.prod_pCurvature_eq_zero_iff_of_surjective {N : Type*} [AddCommGroup N]
+    [Module A N] [Module R N] [IsScalarTower R A N]
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
+    (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
+    (L.map (c'.pCurvature p)).prod = 0 ↔
+      ∀ m : M, (L.map (c.pCurvature p)).prod m ∈ LinearMap.ker f := by
+  rw [LinearMap.ext_iff, hs.forall]
+  simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.prod_pCurvature p L]
+
 /-- For a horizontal map `i` and a horizontal surjection `q` out of the same module,
 with `ker i ≤ ker q`, the `p`-curvature on the quotient vanishes exactly when the ambient
 `p`-curvature carries the image of `i` into the image of the kernel of `q`. For consecutive

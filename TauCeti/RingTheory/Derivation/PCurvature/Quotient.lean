@@ -71,12 +71,8 @@ theorem prod_pCurvature_quotient_mk (c : ModuleConnection (KaehlerDifferential.D
     (N : Submodule A M) (hN : ∀ n ∈ N, N.mkQ.rTensor Ω[A⁄R] (c n) = 0)
     (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) (m : M) :
     (L.map ((c.quotient N hN).pCurvature p)).prod (Submodule.Quotient.mk m) =
-      Submodule.Quotient.mk ((L.map (c.pCurvature p)).prod m) := by
-  induction L generalizing m with
-  | nil => simp
-  | cons D Ds ih =>
-    simp only [List.map_cons, List.prod_cons, Module.End.mul_eq_comp, LinearMap.comp_apply, ih,
-      pCurvature_quotient_mk]
+      Submodule.Quotient.mk ((L.map (c.pCurvature p)).prod m) :=
+  (c.isHorizontal_mkQ N hN).prod_pCurvature p L m
 
 /-- A product of `p`-curvatures of `c.quotient N hN` vanishes iff the corresponding product on `M`
 maps `M` into `N`. -/
@@ -85,13 +81,7 @@ theorem prod_pCurvature_quotient_eq_zero_iff (c : ModuleConnection (KaehlerDiffe
     (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
     (L.map ((c.quotient N hN).pCurvature p)).prod = 0 ↔
       ∀ m : M, (L.map (c.pCurvature p)).prod m ∈ N := by
-  refine ⟨fun h m ↦ ?_, fun h ↦ LinearMap.ext fun q ↦ ?_⟩
-  · have hm := LinearMap.congr_fun h (Submodule.Quotient.mk m)
-    rw [prod_pCurvature_quotient_mk, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero] at hm
-    exact hm
-  · obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
-    rw [Submodule.mkQ_apply, prod_pCurvature_quotient_mk, LinearMap.zero_apply,
-      Submodule.Quotient.mk_eq_zero]
-    exact h m
+  simpa only [Submodule.ker_mkQ] using
+    (c.isHorizontal_mkQ N hN).prod_pCurvature_eq_zero_iff_of_surjective N.mkQ_surjective p L
 
 end TauCeti.ModuleConnection
