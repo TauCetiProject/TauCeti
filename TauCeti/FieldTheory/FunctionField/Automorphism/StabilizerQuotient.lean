@@ -123,15 +123,14 @@ theorem finite_algEquiv_of_isFiniteRelIndex_of_forall_eq_scalar (n : ℕ)
       pointToGeneralLinear m g = Matrix.GeneralLinearGroup.scalar (Fin m) a) :
     Finite (F ≃ₐ[k] F) := by
   set ψ := ((pointsMulEquiv (R := k) (A := k) m).trans (Matrix.GeneralLinearGroup.toLin' b))
-  have : Nontrivial (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :=
-    Submodule.nontrivial_iff_ne_bot.mpr (riemannRochSpace_nsmul_ne_bot hF hex hmem hω n hdeg)
   -- transport `H` to the linear automorphisms of `L(nW)`, where it consists of scalars
   have : (H.map ψ.toMonoidHom).IsFiniteRelIndex
       (pluricanonicalRepresentation hF hex hmem hω n).scalarHom.range := by
     have h := Subgroup.IsFiniteRelIndex.map ψ.toMonoidHom ‹_›
     rwa [Subgroup.map_comap_eq_self_of_surjective ψ.surjective] at h
   refine Representation.finite_of_isFiniteRelIndex_of_forall_eq_scalarHom
-    (eq_one_of_pluricanonicalRepresentation_eq_smul hF hex hmem hω n hdeg) (H.map ψ.toMonoidHom) ?_
+    (fun σ a ↦ eq_one_of_pluricanonicalRepresentation_eq_smul hF hex hmem hω n hdeg σ a)
+    (H.map ψ.toMonoidHom) ?_
   rintro _ ⟨g, hg, rfl⟩
   obtain ⟨a, ha⟩ := hH g hg
   refine ⟨a, Units.ext ?_⟩

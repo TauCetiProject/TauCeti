@@ -17,12 +17,13 @@ scalars, and these commute with every linear map, so `(a, g) ↦ a • ρ(g)` is
 `kˣ × G →* GL(V)` (`Representation.scalarHom`). Its range consists of the linear automorphisms
 that are scalar multiples of some `ρ(g)`.
 
-Suppose that `k` acts faithfully on `V` and that only `1 : G` acts by a scalar. Then this
-homomorphism is injective (`Representation.scalarHom_injective`), so its range maps onto `G`
+Suppose that only `1 : G` acts by a unit scalar. Then an element `a • ρ(g)` of the range
+determines `g` (`Representation.ker_scalarHom_le_ker_snd`), so the range maps onto `G`
 (`Representation.scalarHomRangeSnd`) with kernel the scalars
 (`Representation.scalarHomRangeSnd_eq_one_iff`). In particular, a subgroup of scalars of finite
 index relative to that range forces `G` to be finite
-(`Representation.finite_of_isFiniteRelIndex_of_forall_eq_scalarHom`).
+(`Representation.finite_of_isFiniteRelIndex_of_forall_eq_scalarHom`). If moreover `k` acts
+faithfully on `V`, the homomorphism is injective (`Representation.scalarHom_injective`).
 -/
 
 public noncomputable section
@@ -55,37 +56,45 @@ theorem mem_range_scalarHom_iff (f : LinearMap.GeneralLinearGroup k V) :
   · rintro ⟨g, a, h⟩
     exact ⟨(a, g), Units.ext ((ρ.coe_scalarHom_apply (a, g)).trans h.symm)⟩
 
-variable {ρ} [FaithfulSMul k V]
+variable {ρ}
 
-/-- **Only the trivial pair acts trivially.** If `k` acts faithfully on `V` and only `1 : G`
-acts by a scalar, then `a • ρ(g) = 1` forces `a = 1` and `g = 1`. -/
-theorem scalarHom_injective (hρ : ∀ (g : G) (a : k), (∀ v, ρ g v = a • v) → g = 1) :
-    Function.Injective ρ.scalarHom := by
-  refine (injective_iff_map_eq_one _).mpr fun ⟨a, g⟩ h ↦ ?_
+/-- **Only scalars act trivially.** If only `1 : G` acts by a unit scalar, then `a • ρ(g) = 1`
+forces `g = 1`. -/
+theorem ker_scalarHom_le_ker_snd
+    (hρ : ∀ (g : G) (a : kˣ), (∀ v, ρ g v = (a : k) • v) → g = 1) :
+    ρ.scalarHom.ker ≤ (MonoidHom.snd kˣ G).ker := by
+  rintro ⟨a, g⟩ h
   have h' (v : V) : (a : k) • ρ g v = v := by
     simpa using LinearMap.congr_fun ((ρ.coe_scalarHom_apply (a, g)).symm.trans
+      (congrArg Units.val (MonoidHom.mem_ker.mp h))) v
+  exact hρ g a⁻¹ fun v ↦ by rw [← Units.smul_def, eq_inv_smul_iff, Units.smul_def, h' v]
+
+/-- **Only the trivial pair acts trivially.** If `k` acts faithfully on `V` and only `1 : G`
+acts by a unit scalar, then `a • ρ(g) = 1` forces `a = 1` and `g = 1`. -/
+theorem scalarHom_injective [FaithfulSMul k V]
+    (hρ : ∀ (g : G) (a : kˣ), (∀ v, ρ g v = (a : k) • v) → g = 1) :
+    Function.Injective ρ.scalarHom := by
+  refine (injective_iff_map_eq_one _).mpr fun ⟨a, g⟩ h ↦ ?_
+  obtain rfl : g = 1 := ker_scalarHom_le_ker_snd hρ h
+  have ha : (a : k) = 1 := eq_of_smul_eq_smul (α := V) fun v ↦ by
+    simpa using LinearMap.congr_fun ((ρ.coe_scalarHom_apply (a, 1)).symm.trans
       (congrArg Units.val h)) v
-  obtain rfl : g = 1 := hρ g (a⁻¹ : kˣ) fun v ↦ by
-    rw [← Units.smul_def, eq_inv_smul_iff, Units.smul_def, h' v]
-  have ha : (a : k) = 1 := eq_of_smul_eq_smul (α := V) fun v ↦ by simpa using h' v
   exact Prod.ext (Units.ext ha) rfl
 
-variable (hρ : ∀ (g : G) (a : k), (∀ v, ρ g v = a • v) → g = 1)
+variable (hρ : ∀ (g : G) (a : kˣ), (∀ v, ρ g v = (a : k) • v) → g = 1)
 
-/-- **The group element underlying a scalar multiple of `ρ(g)`.** If `k` acts faithfully on `V`
-and only `1 : G` acts by a scalar, then a linear automorphism of the form `a • ρ(g)` determines
-`g`, and this is a homomorphism onto `G` whose kernel consists of the scalars. -/
+/-- **The group element underlying a scalar multiple of `ρ(g)`.** If only `1 : G` acts by a unit
+scalar, then a linear automorphism of the form `a • ρ(g)` determines `g`, and this is a
+homomorphism onto `G` whose kernel consists of the scalars. -/
 def scalarHomRangeSnd : ρ.scalarHom.range →* G :=
-  (MonoidHom.snd _ _).comp (MonoidHom.ofInjective (scalarHom_injective hρ)).symm.toMonoidHom
+  ρ.scalarHom.rangeRestrict.liftOfSurjective ρ.scalarHom.rangeRestrict_surjective
+    ⟨MonoidHom.snd _ _, (MonoidHom.ker_rangeRestrict _).trans_le (ker_scalarHom_le_ker_snd hρ)⟩
 
 /-- The group element underlying `a • ρ(g)` is `g`. -/
 @[simp]
 theorem scalarHomRangeSnd_apply_scalarHom (x : kˣ × G) :
-    scalarHomRangeSnd hρ ⟨ρ.scalarHom x, x, rfl⟩ = x.2 := by
-  have h : (MonoidHom.ofInjective (scalarHom_injective hρ)).symm ⟨ρ.scalarHom x, x, rfl⟩ = x :=
-    (MulEquiv.symm_apply_eq _).mpr (Subtype.ext (MonoidHom.ofInjective_apply _).symm)
-  simp only [scalarHomRangeSnd, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h,
-    MonoidHom.snd_apply]
+    scalarHomRangeSnd hρ ⟨ρ.scalarHom x, x, rfl⟩ = x.2 :=
+  ρ.scalarHom.rangeRestrict.liftOfRightInverse_comp_apply _ _ _ x
 
 /-- Every element of the range is `a • ρ(g)` for its underlying group element `g` and some
 scalar `a`. -/
@@ -112,10 +121,9 @@ theorem scalarHomRangeSnd_eq_one_iff (f : ρ.scalarHom.range) :
     exact scalarHomRangeSnd_apply_scalarHom hρ (a, 1)
 
 include hρ in
-/-- **Finiteness from a subgroup of scalars of finite relative index.** If `k` acts faithfully on
-`V`, only `1 : G` acts by a scalar, and `H` is a subgroup of the linear automorphisms of `V`
-consisting of scalars and of finite index relative to the range of `Representation.scalarHom`,
-then `G` is finite. -/
+/-- **Finiteness from a subgroup of scalars of finite relative index.** If only `1 : G` acts by a
+unit scalar and `H` is a subgroup of the linear automorphisms of `V` consisting of scalars and of
+finite index relative to the range of `Representation.scalarHom`, then `G` is finite. -/
 theorem finite_of_isFiniteRelIndex_of_forall_eq_scalarHom
     (H : Subgroup (LinearMap.GeneralLinearGroup k V)) [H.IsFiniteRelIndex ρ.scalarHom.range]
     (hH : ∀ f ∈ H, ∃ a : kˣ, ρ.scalarHom (a, 1) = f) : Finite G := by
