@@ -30,6 +30,8 @@ of minimum equilibrium mass. For `a = b` both states have mass `1/2`, and either
 
 * `TauCeti.Probability.twoStateChain_transitionMatrix_charpoly`: the characteristic polynomial is
   `(X - 1) (X - (1 - a - b))`.
+* `TauCeti.Probability.twoStateChain_aroots_charpoly_transitionMatrix`: its complex roots, with
+  multiplicity.
 * `TauCeti.Probability.twoStateChain_spectrum_transitionMatrix`,
   `TauCeti.Probability.twoStateChain_spectrum_map_transitionMatrix`: the real and the complex
   spectrum.
@@ -60,6 +62,15 @@ theorem twoStateChain_transitionMatrix_charpoly :
     (twoStateChain a b).transitionMatrix.charpoly = (X - C 1) * (X - C (1 - a - b : ℝ)) := by
   rw [Kernel.charpoly_transitionMatrix_bool, twoStateChain_false_real_true,
     twoStateChain_true_real_false]
+
+/-- The complex characteristic roots of the transition matrix of the two-state chain, counted with
+multiplicity, are `1` and `1 - a - b`. They coincide when the chain is the identity. -/
+theorem twoStateChain_aroots_charpoly_transitionMatrix :
+    (twoStateChain a b).transitionMatrix.charpoly.aroots ℂ = {1, ((1 - a - b : ℝ) : ℂ)} := by
+  rw [twoStateChain_transitionMatrix_charpoly,
+    aroots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)), aroots_X_sub_C,
+    aroots_X_sub_C]
+  simp
 
 /-- The eigenvalues of the transition matrix of the two-state chain are `1` and `1 - a - b`. -/
 theorem twoStateChain_spectrum_transitionMatrix :

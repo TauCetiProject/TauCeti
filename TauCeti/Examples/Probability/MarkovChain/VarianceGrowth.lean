@@ -45,8 +45,8 @@ theorem tendsto_variance_sum_div_absorbing {a : unitInterval} (ha : a ≠ 0) (ν
     [IsProbabilityMeasure ν] (f : Bool → ℝ) :
     Tendsto (fun n : ℕ ↦ Var[fun ω : ℕ → Bool ↦ ∑ k ∈ Finset.range n, f (ω k);
         markovChainLaw ν (twoStateChain a 0)] / n) atTop (𝓝 0) := by
-  have hA := (isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff a 0).2
-    (by simpa using ha)
+  have hA := (isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff a 0
+    (π := twoStateEquilibrium a 0)).2 (by simpa using ha)
   simpa using (twoStateChain_invariant_twoStateEquilibrium a 0).tendsto_variance_sum_div_of_isUnit
     hA ν f
 

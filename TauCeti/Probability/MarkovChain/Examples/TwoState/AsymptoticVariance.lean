@@ -6,7 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
-public import TauCeti.Probability.MarkovChain.Examples.TwoState
+public import TauCeti.Probability.MarkovChain.Examples.TwoState.TransitionMatrix
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -20,11 +20,6 @@ asymptotic variance is the variance of the Gaussian limit of the normalized cent
 `n^(-1/2) ∑_{j < n} (f (X j) - E_π f)` (Gordin's central limit theorem), so these formulas give
 that limit variance for the two-state chain.
 
-* `TauCeti.Probability.det_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix`: the
-  matrix `1 - P + Π` has determinant `a + b`, so it is invertible exactly when `a + b ≠ 0`
-  (`TauCeti.Probability.isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff`),
-  that is, unless the chain is the identity. This includes the reducible chains with one of `a`,
-  `b` zero, which have a unique invariant law.
 * `TauCeti.Probability.twoStateChain_sub_transitionMatrix_mulVec_eq`: for `a + b ≠ 0`, the
   function equal to `(f false - f true) / (a + b)` at `false` and to `0` at `true` solves the
   Poisson equation.
@@ -36,9 +31,10 @@ that limit variance for the two-state chain.
 
 The asymptotic variance is computed through the Poisson formula
 `ProbabilityTheory.Kernel.asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq`, whose
-invertibility hypothesis is supplied by the determinant. When `a = b = 0` the equilibrium law is
-the point mass at `false`, the centred function vanishes `π`-almost everywhere, and both sides of
-the formula are `0`.
+invertibility hypothesis is supplied by
+`TauCeti.Probability.isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff`.
+When `a = b = 0` the equilibrium law is the point mass at `false`, the centred function vanishes
+`π`-almost everywhere, and both sides of the formula are `0`.
 -/
 
 public section
@@ -51,37 +47,6 @@ open scoped Matrix
 namespace TauCeti.Probability
 
 variable (a b : unitInterval)
-
-/-- One step of the two-state chain from `false`: `(P g) false = (1 - a) g false + a g true`. -/
-@[simp]
-theorem twoStateChain_transitionMatrix_mulVec_false (g : Bool → ℝ) :
-    ((twoStateChain a b).transitionMatrix *ᵥ g) false = (1 - a) * g false + a * g true := by
-  simp [Kernel.transitionMatrix_mulVec_apply]
-  ring
-
-/-- One step of the two-state chain from `true`: `(P g) true = b g false + (1 - b) g true`. -/
-@[simp]
-theorem twoStateChain_transitionMatrix_mulVec_true (g : Bool → ℝ) :
-    ((twoStateChain a b).transitionMatrix *ᵥ g) true = b * g false + (1 - b) * g true := by
-  simp [Kernel.transitionMatrix_mulVec_apply]
-  ring
-
-/-- The matrix `1 - P + Π` of the two-state chain and its equilibrium law has determinant
-`a + b`. -/
-theorem det_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix :
-    (1 - (twoStateChain a b).transitionMatrix +
-      (twoStateEquilibrium a b).stationaryMatrix).det = a + b := by
-  rw [← Matrix.det_reindex_self finTwoEquiv.symm, Matrix.det_fin_two]
-  simp [finTwoEquiv]
-  ring
-
-/-- The matrix `1 - P + Π` of the two-state chain and its equilibrium law is invertible exactly
-when `a + b ≠ 0`, that is, unless the chain is the identity. -/
-theorem isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff :
-    IsUnit (1 - (twoStateChain a b).transitionMatrix +
-      (twoStateEquilibrium a b).stationaryMatrix) ↔ (a : ℝ) + b ≠ 0 := by
-  rw [Matrix.isUnit_iff_isUnit_det, det_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix,
-    isUnit_iff_ne_zero]
 
 /-- **The Poisson equation of the two-state chain.** When `a + b ≠ 0`, the function equal to
 `(f false - f true) / (a + b)` at `false` and to `0` at `true` solves the Poisson equation

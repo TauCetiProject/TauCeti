@@ -118,6 +118,11 @@ theorem twoStateChain_true_singleton_false :
     twoStateChain a b true {false} = ENNReal.ofReal b := by
   rw [← ofReal_measureReal, twoStateChain_true_real_false]
 
+/-- The two-state chain that never switches is the identity. -/
+@[simp] theorem twoStateChain_zero_zero : twoStateChain 0 0 = Kernel.id := by
+  ext x : 1
+  cases x <;> simp [Kernel.id_apply]
+
 /-- The absorbing chain `absorbingChain p` is the two-state chain that leaves `false` with
 probability `1 - p` and never leaves `true`. -/
 theorem absorbingChain_eq_twoStateChain (p : unitInterval) :
