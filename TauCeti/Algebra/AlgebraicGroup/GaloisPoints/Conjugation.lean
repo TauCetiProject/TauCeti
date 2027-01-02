@@ -37,6 +37,8 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.smul_mapOver_hom` and `TauCeti.GaloisPoints.mapOver_inv_smul`: if
   `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ` carries `x ↦ g σ(x) g⁻¹` on `G(L)` to the
   action of `σ` on `G'(L)`, and `ψ⁻¹` carries the action back.
+* `TauCeti.GaloisPoints.smul_mapOver_hom_eq_self_iff`: under the same relation, `ψ(x)` is fixed by
+  `σ` exactly when `x g σ(x)⁻¹ = g`.
 * `TauCeti.GaloisPoints.scalarConj_hom_eq_iff`: this relation for `ψ` in terms of `ψ⁻¹`.
 * `TauCeti.GaloisPoints.scalarConj_trans_mapIso`: this relation for the composite of `ψ` with an
   isomorphism over `k`.
@@ -292,6 +294,16 @@ theorem smul_mapOver_hom {σ : L ≃ₐ[k] L}
     (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) (x : GaloisPoints k H L) :
     σ • mapOver e.hom x = mapOver e.hom (g * σ • x * g⁻¹) := by
   rw [smul_mapOver, h, _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp, mapOver_conjIso_hom]
+
+/-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `σ` fixes the point `ψ(x)`
+of `G'(L)` exactly when `x g σ(x)⁻¹ = g`. -/
+theorem smul_mapOver_hom_eq_self_iff {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L}
+    (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) {x : GaloisPoints k H L} :
+    σ • mapOver e.hom x = mapOver e.hom x ↔ x * g * (σ • x)⁻¹ = g := by
+  rw [smul_mapOver_hom h, eq_comm]
+  simp only [← mapOverEquiv_apply, EmbeddingLike.apply_eq_iff_eq, eq_mul_inv_iff_mul_eq,
+    mul_inv_eq_iff_eq_mul]
 
 /-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ⁻¹` carries the action
 of `σ` on `G'(L)` to the twisted action `x ↦ g σ(x) g⁻¹` on `G(L)`. -/

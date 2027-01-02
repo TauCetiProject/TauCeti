@@ -36,7 +36,8 @@ Newton point.
   commutative `G`.
 * `TauCeti.AlgebraicInnerTwist.isoClassEquivCentralCocharacter`: for trivial `Gal(L/k)`, the
   bijection with the central cocharacters.
-* `TauCeti.AlgebraicInnerTwist.ofPureFunctor`: the functor from pure inner twists.
+* `TauCeti.AlgebraicInnerTwist.Hom.ofPure`, `TauCeti.AlgebraicInnerTwist.ofPureFunctor`: the
+  functor from pure inner twists.
 
 ## Main results
 
@@ -250,6 +251,33 @@ end Galois
 
 /-! ### Comparison with pure inner twists -/
 
+variable (S) in
+/-- An isomorphism `(f, g)` of pure inner twists is an isomorphism `(f, g)` of the triples that they
+give by inflation to `W`. -/
+noncomputable def Hom.ofPure {P Q : PureInnerTwist H L} (a : P ⟶ Q) :
+    AlgebraicInnerTwist.ofPure S P ⟶ AlgebraicInnerTwist.ofPure S Q where
+  iso := RigidInnerTwist.Hom.iso a
+  point := RigidInnerTwist.Hom.point a
+  baseChangeMap_comp := RigidInnerTwist.Hom.baseChangeMap_comp a
+  smul_cocycle := by
+    rw [ofPure_cocycle, ofPure_cocycle, ← AlgebraicCocycle.inflate_smul]
+    congr 1
+    ext1 σ
+    simpa using (RigidInnerTwist.Hom.cocycle_eq a σ).symm
+
+/-- Inflation does not change the point `g` of an isomorphism `(f, g)` of pure inner twists. -/
+@[simp]
+theorem Hom.ofPure_point {P Q : PureInnerTwist H L} (a : P ⟶ Q) :
+    Hom.point (Hom.ofPure S a) = RigidInnerTwist.Hom.point a :=
+  (rfl)
+
+/-- Inflation does not change the isomorphism `f` over `k` of an isomorphism `(f, g)` of pure inner
+twists. -/
+@[simp]
+theorem Hom.ofPure_iso {P Q : PureInnerTwist H L} (a : P ⟶ Q) :
+    Hom.iso (Hom.ofPure S a) = RigidInnerTwist.Hom.iso a :=
+  (rfl)
+
 variable (S H) in
 /-- The functor from the pure inner twists `(G', ψ, z)` to the triples `(G', ψ, b)`, by inflation of
 `z` to `W`. It does not change `ψ` and the isomorphisms `(f, g)`. -/
@@ -257,17 +285,13 @@ variable (S H) in
 @[expose, simps obj]
 noncomputable def ofPureFunctor : PureInnerTwist H L ⥤ AlgebraicInnerTwist S H where
   obj := ofPure S
-  map a :=
-    { iso := RigidInnerTwist.Hom.iso a
-      point := RigidInnerTwist.Hom.point a
-      baseChangeMap_comp := RigidInnerTwist.Hom.baseChangeMap_comp a
-      smul_cocycle := by
-        rw [ofPure_cocycle, ofPure_cocycle, ← AlgebraicCocycle.inflate_smul]
-        congr 1
-        ext1 σ
-        simpa using (RigidInnerTwist.Hom.cocycle_eq a σ).symm }
-  map_id P := hom_ext (RigidInnerTwist.id_point P)
-  map_comp a b := hom_ext (RigidInnerTwist.comp_point a b)
+  map := Hom.ofPure S
+  map_id P := by
+    apply hom_ext
+    simp only [Hom.ofPure_point, id_point, RigidInnerTwist.id_point]
+  map_comp a b := by
+    apply hom_ext
+    simp only [Hom.ofPure_point, comp_point, RigidInnerTwist.comp_point]
 
 /-- The functor from pure inner twists does not change the point `g` of an isomorphism `(f, g)`. -/
 @[simp]

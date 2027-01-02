@@ -282,8 +282,11 @@ theorem eq_of_forall_rTensor_laurentEval_apply_eq {R A M ι : Type*} [CommRing R
   refine (laurentTensorCoeff R M).injective (Finsupp.ext fun n ↦ ?_)
   refine Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := R) K <|
     b.ext_elem fun j ↦ g.injective ?_
-  exact map_laurentTensorCoeff_eq_of_forall_rTensor_laurentEval_apply_eq hF
-    (g.toLinearMap ∘ₗ (b.coord j).restrictScalars R ∘ₗ TensorProduct.mk R K M 1) u hu h n
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Module.Basis.coord_apply,
+    AlgHom.toLinearMap_apply, TensorProduct.mk_apply, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe] using
+    map_laurentTensorCoeff_eq_of_forall_rTensor_laurentEval_apply_eq hF
+      (g.toLinearMap ∘ₗ (b.coord j).restrictScalars R ∘ₗ TensorProduct.mk R K M 1) u hu h n
 
 open TensorProduct in
 /-- **Evaluations at units detect Laurent polynomials with coefficients in a torsion-free module**:

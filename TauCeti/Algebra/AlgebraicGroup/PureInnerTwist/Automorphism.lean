@@ -95,11 +95,7 @@ private theorem cocycle_eq_iff (g : GaloisPoints k H L) :
     (∀ σ : L ≃ₐ[k] L, P.cocycle σ = g * P.cocycle σ * (σ • g)⁻¹) ↔
       mapOver P.iso.hom g ∈ FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k P.form L) := by
   rw [FixedPoints.mem_subgroup]
-  refine forall_congr' fun σ ↦ ?_
-  have h := P.pointsEquiv_smul σ (.ofOriginal g)
-  rw [pointsEquiv_apply _ (.ofOriginal g), NonabelianH1.Twist.toOriginal_ofOriginal] at h
-  rw [← h, eq_mul_inv_iff_mul_eq, ← NonabelianH1.Twist.smul_eq_self_iff (x := .ofOriginal g),
-    ← P.pointsEquiv.injective.eq_iff, pointsEquiv_apply _ (.ofOriginal g)]
+  exact forall_congr' fun σ ↦ eq_comm.trans (smul_mapOver_hom_eq_self_iff (P.scalarConj_iso σ)).symm
 
 section Galois
 

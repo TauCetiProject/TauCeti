@@ -76,9 +76,7 @@ theorem mapOver_iso_hom_mem_fixedPoints_iff [Infinite Lˣ] {g : GaloisPoints k H
   rw [FixedPoints.mem_subgroup, S.rightHom_surjective.forall, MulAction.mem_stabilizer_iff,
     ← AlgebraicCocycle.toCrossedCocycle_injective.eq_iff, CrossedCocycle.ext_iff]
   refine forall_congr' fun w ↦ ?_
-  rw [smul_mapOver_iso_hom, ← mapOverEquiv_apply, ← mapOverEquiv_apply,
-    (mapOverEquiv P.iso).injective.eq_iff, mul_inv_eq_iff_eq_mul, eq_comm,
-    AlgebraicCocycle.toCrossedCocycle_smul, CrossedCocycle.smul_apply, mul_inv_eq_iff_eq_mul]
+  rw [smul_mapOver_hom_eq_self_iff (P.scalarConj_iso w)]
   simp
 
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
@@ -89,14 +87,14 @@ to `g`. -/
 noncomputable def autStabilizerEquiv :
     Aut P ≃* MulAction.stabilizer (GaloisPoints k H L) P.cocycle where
   toFun e := ⟨Hom.point e.asIso.hom, Hom.smul_cocycle e.asIso.hom⟩
-  invFun g := .of ((Groupoid.isoEquivHom P P).symm (homOfPoint g.val g.property))
+  invFun g := .of ((Groupoid.isoEquivHom P P).symm
+    (homOfPoint g.val (MulAction.mem_stabilizer_iff.mp g.property)))
   left_inv e := by
-    ext1
-    ext1
-    exact hom_ext (homOfPoint_point (P := P) (Q := P) _ (Hom.smul_cocycle e.asIso.hom))
+    ext
+    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point]
   right_inv g := by
     ext1
-    exact homOfPoint_point ..
+    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point]
   map_mul' a b := by
     ext1
     simp only [Aut.mul_asIso, Iso.trans_hom, comp_point, Subgroup.coe_mul]
