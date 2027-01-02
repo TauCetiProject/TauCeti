@@ -16,10 +16,12 @@ Let `W` be a pre-Brownian motion relative to a filtration `ℱ`, let `I` be an I
 against `W` on `ℱ`, and let the energy `∫ s in (0, t], H s ^ 2` almost surely tend to infinity with
 `t`. Then `I` is a Brownian motion run by its energy: there is a Brownian motion `B`, in general
 different from `W`, such that almost surely `I t = B (∫ s in (0, t], H s ^ 2)` for all times `t`.
-The integral `I` itself need not be a local martingale on `ℱ`, as it need not be adapted. It is
-indistinguishable from a strongly progressive Itô integral of `H`, which is a local martingale on
-`ℱ` whose quadratic variation is the energy. The result is the theorem of Dambis, Dubins and Schwarz
-for this version of `I`.
+
+That an Itô integral is a local martingale on `ℱ` is known for strongly progressive integrals
+(`TauCeti.Probability.IsItoIntegral.locally_martingale`), and the definition of an Itô integral does
+not guarantee that `I` is strongly progressive. The proof therefore uses a strongly progressive Itô
+integral of `H`, which is indistinguishable from `I`. It is a local martingale on `ℱ` whose
+quadratic variation is the energy, and the theorem of Dambis, Dubins and Schwarz applies to it.
 
 ## Main results
 

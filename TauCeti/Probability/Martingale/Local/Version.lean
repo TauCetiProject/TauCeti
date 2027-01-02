@@ -44,8 +44,8 @@ are almost surely continuous, then there is such a version which is adapted to t
 the ambient-measurable null events adjoined. Under a finite measure it is a native local martingale
 for the right-continuous hull of that filtration. For this result the time order need not be
 second countable; it is enough that each time has countably generated neighbourhoods from the right.
-If the time order is conditionally complete, as `ℝ≥0` is, then first entrance times of such a
-version into open sets are stopping times of this hull.
+If the time order is both second countable and conditionally complete, as `ℝ≥0` is, then first
+entrance times of such a version into open sets are stopping times of this hull.
 
 ## References
 
