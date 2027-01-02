@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Localization.DenIdeal
 
 import TauCeti.NumberTheory.Height.Affine
 import TauCeti.NumberTheory.Height.NumberField
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.FractionalIdeal.SpanFinset
 
 /-!
@@ -75,18 +76,7 @@ theorem exists_mem_apply_mul_absNorm_pow_eq_one (v : FinitePlace K) {I : Ideal (
     (hI : I ≠ ⊥) :
     ∃ x ∈ I, v x * v.maximalIdeal.asIdeal.absNorm ^ multiplicity v.maximalIdeal.asIdeal I = 1 := by
   set 𝔭 := v.maximalIdeal.asIdeal
-  have hfin : FiniteMultiplicity 𝔭 I := .of_prime_left v.maximalIdeal.prime hI
-  -- Some element of `I` lies outside `𝔭 ^ (m + 1)`, and its multiplicity is exactly `m`.
-  obtain ⟨x, hxI, hx⟩ : ∃ x ∈ I, x ∉ 𝔭 ^ (multiplicity 𝔭 I + 1) := by
-    by_contra! h
-    exact hfin.not_pow_dvd_of_multiplicity_lt (Nat.lt_succ_self _) (dvd_iff_le.mpr h)
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hx (zero_mem _)
-  have hmul : multiplicity 𝔭 (span {x}) = multiplicity 𝔭 I :=
-    multiplicity_eq_of_dvd_of_not_dvd
-      ((pow_multiplicity_dvd 𝔭 I).trans (dvd_iff_le.mpr ((span_singleton_le_iff_mem _).mpr hxI)))
-      (fun h ↦ hx ((span_singleton_le_iff_mem _).mp (le_of_dvd h)))
+  obtain ⟨x, hxI, hx0, hmul⟩ := Ideal.exists_mem_multiplicity_span_singleton_eq 𝔭 hI
   exact ⟨x, hxI, hmul ▸ v.apply_mul_absNorm_pow_eq_one hx0⟩
 
 /-- **The absolute norm of a nonzero ideal is the product over all finite places of the prime-power

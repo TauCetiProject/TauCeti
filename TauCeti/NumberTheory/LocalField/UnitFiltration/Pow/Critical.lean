@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Uniformizer
 import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.NumberTheory.LocalField.IntegerRing.Quotient
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.Valuation.Irreducible
 import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
@@ -66,6 +67,12 @@ the additive map `a ↦ a ^ 2 + θ₀ a`.
   `(p - 1) i ≤ e`, `U(K,i) ^ p ⊆ U(K, p i)`.
 * `TauCeti.map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq`: for `(p - 1) i = e`,
   `U(K, i + 1) ^ p = U(K, p i + 1)`.
+* `TauCeti.comap_powMonoidHom_unitFiltration_mul_add_one_of_prime`: for `(p - 1) i < e`,
+  `z ^ p ∈ U(K, p i + 1)` if and only if `z ∈ U(K, i + 1)`.
+* `TauCeti.pow_mem_unitFiltration_succ_of_not_dvd`: for `p ∤ m` and `(p - 1) m < p e`, a `p`-th
+  power in `U(K,m)` lies in `U(K, m + 1)`.
+* `TauCeti.pow_mem_unitFiltration_add_natCastValuation`: if `v_K(p) ≤ (p - 1) i` for every prime
+  `p ∣ n`, then `U(K,i) ^ n ⊆ U(K, i + v_K(n))`.
 * `TauCeti.relIndex_map_powMonoidHom_unitFiltration_of_natCastValuation_eq`: for `(p - 1) i = e`,
   the index `[U(K, p i) : U(K,i) ^ p]` is the number of `p`-th roots of unity in `K`.
 * `TauCeti.natCard_map_unitFiltration_dvd_of_pow_eq_one`: for `(p - 1) i = e`, a homomorphism whose
@@ -171,6 +178,103 @@ theorem map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq (hp : p.Prime)
   rw [map_powMonoidHom_unitFiltration_of_prime hp hpK (by rw [← hi, mul_add, mul_one]; omega)]
   congr 1
   omega
+
+/-- **`p`-th powers strictly below the threshold.** If `(p - 1) i < v_K(p)`, a `p`-th power belongs
+to `U(K, p i + 1)` precisely when its base belongs to `U(K, i + 1)`: the `p`-th power map multiplies
+the exact depth `i` of a unit by `p`. -/
+theorem comap_powMonoidHom_unitFiltration_mul_add_one_of_prime (hp : p.Prime)
+    (hpK : (p : K) ≠ 0) {i : ℕ} (hi : (p - 1) * i < natCastValuation K p hpK) :
+    (unitFiltration K (p * i + 1)).comap (powMonoidHom p) = unitFiltration K (i + 1) := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  have hγ0 : 0 < valuation K (π : K) := Valuation.integer.v_irreducible_pos hπ
+  have hγ1 : valuation K (π : K) < 1 := Valuation.integer.v_irreducible_lt_one hπ
+  have hpi : p * i = (p - 1) * i + i := by rw [← add_one_mul, Nat.sub_add_cancel hp.one_lt.le]
+  set γ := valuation K (π : K)
+  ext z
+  suffices valuation K (z : K) = 1 →
+      (valuation K ((z : K) ^ p - 1) ≤ γ ^ (p * i + 1) ↔ valuation K ((z : K) - 1) ≤ γ ^ (i + 1)) by
+    simpa [mem_unitFiltration_iff_valuation_le hπ, hp.ne_zero, γ]
+  intro hz
+  have hle := (valuation K).map_sub_le hz.le (map_one _).le
+  have h := (valuation K).map_pow_sub_one_sub_pow_le hp hle
+  rw [valuation_natCast_eq_pow hπ p hpK] at h
+  constructor
+  · refine fun hzpow ↦ not_lt.mp fun hgt ↦ ?_
+    have hge : γ ^ i ≤ valuation K ((z : K) - 1) := not_lt.mp fun hlt ↦ hgt.not_ge <| by
+      rw [← map_pow] at hlt
+      simpa [pow_succ', γ, Algebra.algebraMap_ofSubsemiring_apply] using
+        ((Valuation.integer.integers (valuation K)).valuation_le_mul_iff_lt
+          hπ (pow_ne_zero i ((valuation K).ne_zero_iff.1 hγ0.ne'))).2 hlt
+    have hs0 : 0 < valuation K ((z : K) - 1) := (pow_pos hγ0 i).trans_le hge
+    have heq := (valuation K).map_eq_of_sub_lt (h.trans_lt (by
+      rw [map_pow, ← pow_sub_one_mul hp.ne_zero]
+      refine mul_lt_mul_of_pos_right ((pow_lt_pow_right_of_lt_one₀ hγ0 hγ1 hi).trans_le ?_) hs0
+      rw [mul_comm, pow_mul]
+      exact pow_le_pow_left₀ zero_le hge _))
+    rw [heq, map_pow] at hzpow
+    refine hzpow.not_gt ((pow_lt_pow_right_of_lt_one₀ hγ0 hγ1 (Nat.lt_succ_self _)).trans_le ?_)
+    rw [mul_comm, pow_mul]
+    exact pow_le_pow_left₀ zero_le hge p
+  · intro hz'
+    have herr := h.trans (mul_le_mul_right hz' _)
+    rw [← pow_add] at herr
+    have hpow : valuation K (((z : K) - 1) ^ p) ≤ γ ^ (p * i + 1) := by
+      rw [map_pow]
+      refine (pow_le_pow_left₀ zero_le hz' p).trans ?_
+      rw [← pow_mul]
+      exact pow_le_pow_right_of_le_one hγ1.le (by nlinarith [hp.two_le])
+    simpa only [sub_add_cancel] using (valuation K).map_add_le
+      (herr.trans (pow_le_pow_right_of_le_one hγ1.le (by lia))) hpow
+
+/-- **`p`-th powers of depth prime to `p`.** If `p ∤ m` and `(p - 1) m < p v_K(p)`, a `p`-th power
+in `U(K,m)` lies in `U(K, m + 1)`. So a unit of exact depth `m` is not a `p`-th power. -/
+theorem pow_mem_unitFiltration_succ_of_not_dvd (hp : p.Prime) (hpK : (p : K) ≠ 0) {m : ℕ}
+    (hpm : ¬ p ∣ m) (hm : (p - 1) * m < p * natCastValuation K p hpK) {z : Kˣ}
+    (hz : z ^ p ∈ unitFiltration K m) : z ^ p ∈ unitFiltration K (m + 1) := by
+  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.one_lt.le).symm⟩
+  set e := natCastValuation K (q + 1) hpK
+  have hdiv := Nat.div_add_mod m (q + 1)
+  have hlt := Nat.mod_lt m hp.pos
+  have hmod : m % (q + 1) ≠ 0 := fun h ↦ hpm (Nat.dvd_of_mod_eq_zero h)
+  set i := m / (q + 1)
+  set r := m % (q + 1)
+  rw [Nat.add_sub_cancel] at hm
+  have hi : q * i + r ≤ e := by
+    by_contra! h
+    nlinarith
+  have hz1 : z ∈ unitFiltration K (i + 1) := by
+    rw [← comap_powMonoidHom_unitFiltration_mul_add_one_of_prime hp hpK (by simp; lia)]
+    exact unitFiltration_antitone (by lia) hz
+  rcases le_or_gt (q * (i + 1)) e with h | h
+  · exact unitFiltration_antitone (by lia) (pow_mem_unitFiltration_mul hp hpK (by simpa) hz1)
+  · exact unitFiltration_antitone (by lia)
+      ((map_powMonoidHom_unitFiltration_of_prime hp hpK (by simpa)).le ⟨z, hz1, rfl⟩)
+
+/-- **Powers at or above the threshold.** For `(n : K) ≠ 0` and a depth `i` with
+`v_K(p) ≤ (p - 1) i` for every prime `p ∣ n`, the `n`-th power of a unit in `U(K,i)` lies in
+`U(K, i + v_K(n))`. Strictly above the threshold, `TauCeti.map_powMonoidHom_unitFiltration` shows
+that every unit in `U(K, i + v_K(n))` is such a power. -/
+theorem pow_mem_unitFiltration_add_natCastValuation {n : ℕ} (hn : (n : K) ≠ 0) {i : ℕ}
+    (hi : ∀ p : ℕ, p.Prime → ∀ hpK : (p : K) ≠ 0, p ∣ n →
+      natCastValuation K p hpK ≤ (p - 1) * i) {x : Kˣ} (hx : x ∈ unitFiltration K i) :
+    x ^ n ∈ unitFiltration K (i + natCastValuation K n hn) := by
+  induction n using Nat.recOnMul generalizing i x with
+  | zero => simp at hn
+  | one => simpa [natCastValuation_one] using hx
+  | prime p hp =>
+    rcases (hi p hp hn dvd_rfl).lt_or_eq with h | h
+    · exact (map_powMonoidHom_unitFiltration_of_prime hp hn h).le ⟨x, hx, rfl⟩
+    · have hpi : i + (p - 1) * i = p * i := by
+        rw [add_comm, ← add_one_mul, Nat.sub_add_cancel hp.one_lt.le]
+      rw [h, hpi]
+      exact pow_mem_unitFiltration_mul hp hn h.ge hx
+  | mul a b iha ihb =>
+    have ha : (a : K) ≠ 0 := left_ne_zero_of_mul (by simpa using hn)
+    have hb : (b : K) ≠ 0 := right_ne_zero_of_mul (by simpa using hn)
+    rw [pow_mul, natCastValuation_mul K ha hb, ← add_assoc]
+    exact ihb hb (fun p hp hpK hpb ↦ (hi p hp hpK (hpb.mul_left a)).trans
+      (Nat.mul_le_mul_left _ (Nat.le_add_right _ _)))
+      (iha ha (fun p hp hpK hpa ↦ hi p hp hpK (hpa.mul_right b)) hx)
 
 /-- At critical depth the index of the `p`th powers of `U(K,i)` in `U(K, p i)` is
 exactly the number of `p`th roots of unity in `K`. -/

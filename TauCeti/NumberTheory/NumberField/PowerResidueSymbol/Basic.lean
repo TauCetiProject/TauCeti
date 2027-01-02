@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
 import TauCeti.FieldTheory.Finite.RootsOfUnity
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Kernel
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -40,6 +41,8 @@ Eisenstein) reciprocity laws.
   sides are false.
 * `Ideal.powerResidueSymbol_mk_of_pow_eq_one`: `(ζ / P)_n = ζ ^ ((N P - 1) / n)` for an `n`-th
   root of unity `ζ` of `𝓞 K`.
+* `Ideal.powerResidueSymbol_eq_one_iff`: for `x ≠ 0`, `(x / P)_n = 1` exactly when `x` is an `n`-th
+  power in the residue field.
 * `Ideal.powerResidueSymbol_pow_div`: `((x / P)_n) ^ (n / d) = (x / P)_d` for `d ∣ n`.
 * `Ideal.orderOf_powerResidueSymbol`: the symbol has order `n`.
 * `Ideal.exists_powerResidueSymbol_eq`: the symbol takes every `n`-th root of unity as a value.
@@ -145,6 +148,25 @@ theorem powerResidueSymbol_mk_of_pow_eq_one (hP : (absNorm P).Coprime n) {ζ : �
     powerResidueSymbol P n (Ideal.Quotient.mk P ζ) = ζ ^ ((absNorm P - 1) / n) := by
   rw [powerResidueSymbol_eq_iff hP (by rw [← pow_mul, mul_comm, pow_mul, hζ, one_pow]),
     map_pow]
+
+/-- **The criterion for `n`-th powers.** If `N P` is prime to `n`, an element `x ≠ 0` of the residue
+field is an `n`-th power exactly when `(x / P)_n = 1`. -/
+theorem powerResidueSymbol_eq_one_iff (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P} (hx : x ≠ 0) :
+    powerResidueSymbol P n x = 1 ↔ ∃ y, y ^ n = x := by
+  let _ := Ideal.Quotient.field P
+  have hN : Nat.card (𝓞 K ⧸ P)ˣ = absNorm P - 1 := by
+    rw [Nat.card_units, absNorm_eq_natCard]
+  lift x to (𝓞 K ⧸ P)ˣ using hx.isUnit
+  rw [powerResidueSymbol_eq_iff hP (one_pow n), map_one, eq_comm, ← Units.val_pow_eq_pow_val,
+    Units.val_eq_one]
+  have h := IsCyclic.mem_range_powMonoidHom_iff (G := (𝓞 K ⧸ P)ˣ) n (x := x)
+  rw [hN, Nat.gcd_eq_right (dvd_absNorm_sub_one hP)] at h
+  rw [← h]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, by simp [← hy]⟩, fun ⟨y, hy⟩ ↦ ?_⟩
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    exact x.ne_zero (by rw [← hy, zero_pow (NeZero.ne n)])
+  exact ⟨Units.mk0 y hy0, Units.ext (by simpa using hy)⟩
 
 /-- **Compatibility with divisors of `n`.** If `d ∣ n` and `N P` is prime to `n / d`, then
 `((x / P)_n) ^ (n / d) = (x / P)_d`. -/
