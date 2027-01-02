@@ -26,8 +26,9 @@ four by `TauCeti.BinaryCode.IsTypeII.weightDistribution_of_card_eq_twentyFour`.
 Every one of the twenty-four coordinates is met by a codeword of weight eight, an *octad*. The
 octads generate the code.
 
-The matrix convention is that of Huffman and Pless, *Fundamentals of Error-Correcting
-Codes*, §1.9.1 and Chapter 9.
+The matrix convention, and the argument that no codeword has weight four (exchange the halves, then
+check the combinations of at most two rows of the generator), follow Huffman and Pless,
+*Fundamentals of Error-Correcting Codes*, §1.9.1; see also Chapter 9.
 
 Since the code is its own dual and has minimum distance eight, any seven coordinates are
 independent: the code punctured to them is the whole word space
