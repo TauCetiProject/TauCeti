@@ -529,8 +529,7 @@ Then there are a subsequence `φ` and a map `v` such that
 * no energy is created: if the `uₙ` have integrable Floer energy density on a measurable set
   `S ⊆ U`, such as a strip, and Floer energy over it at most `E₀`, so does `v`.
 
-No bubbling occurs, and no bound on the energies of the `uₙ` is needed. This is the case of a
-one-point parameter space of the version followed by `_parametric`. -/
+No bubbling occurs, and no bound on the energies of the `uₙ` is needed. -/
 theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
     (hU : IsOpen U)
@@ -557,18 +556,13 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeri
         (∀ n, ∫ y in S, ω.floerEnergyDensity Ks Kt (u n) y ≤ E₀) →
         IntegrableOn (ω.floerEnergyDensity Ks Kt v) S ∧
           ∫ y in S, ω.floerEnergyDensity Ks Kt v y ≤ E₀ := by
-  -- The constant family over a one-point parameter space.
-  have hπ (x : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
-      ((univ ×ˢ U) ×ˢ (extChartAt I x).target) (U ×ˢ (extChartAt I x).target) :=
-    fun q hq ↦ ⟨hq.1.2, hq.2⟩
-  exact hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq_parametric hα hQ
-    (isOpen_univ.prod hU) hU isCompact_univ subset_rfl (Jp := fun _ : Unit ↦ J)
-    (Ksp := fun _ ↦ Ks) (Ktp := fun _ ↦ Kt)
-    (fun x ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ x) (hπ x))
-    (fun x ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs x) (hπ x))
-    (fun x ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt x) (hπ x))
-    (fun q hq ↦ hJt q.2 hq.2) (fun _ _ ↦ hJs) he he_inj (p := fun _ ↦ ()) (fun _ ↦ mem_univ _)
-    tendsto_const_nhds hu huQ hfl
+  have hbd (C : Set (ℝ × ℝ)) (hC : IsCompact C) (hCU : C ⊆ U) :
+      ∃ A, ∀ n, ∀ z ∈ C, ω.floerEnergyDensity Ks Kt (u n) z ≤ A := by
+    obtain ⟨A, hA⟩ := hω.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq hα hQ hU hJ hXs hXt
+      hJt hJs he he_inj hC hCU
+    exact ⟨A, fun n ↦ hA (hu n) (huQ n) (hfl n)⟩
+  exact hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_floerEnergyDensity_le hQ
+    hU (fun x _ ↦ hJ x) (fun x _ ↦ hXs x) (fun x _ ↦ hXt x) hJt he he_inj hu huQ hfl hbd
 
 end Floer
 

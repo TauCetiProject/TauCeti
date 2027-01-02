@@ -407,6 +407,9 @@ cylinder `p` over `-∞` to a Floer cylinder `q` over `+∞`, which are stationa
 empty. It is the space of broken orbits of the flow of shifted cylinders, recorded on the levels
 `TauCeti.Floer.tiltedLevels` of the tilted action: a broken orbit consists of Floer trajectories of
 `(H₀, J₀)`, one continuation cylinder, and Floer trajectories of `(H₁, J₁)`. -/
+-- The body is exposed because the module `Compactification.Family` typechecks the inclusions of
+-- the fibers of a family of homotopies, and their composition and boundary lemmas, by unfolding
+-- this space to `Flow.brokenOrbitSpace`, the space that the general broken orbit API uses.
 @[expose]
 noncomputable def brokenContinuationSpace (p : floerCylinderSpace ω H₀ J₀ Q)
     (q : floerCylinderSpace ω H₁ J₁ Q) :
