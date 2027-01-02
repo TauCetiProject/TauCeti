@@ -96,7 +96,7 @@ theorem cech_d_comp_cechFaceMap {m n : ℕ} (k : Fin (n + 1) → ι) (σ : Fin (
   rw [Preadditive.zsmul_comp, ← cechFaceMap_def, cechFaceMap_map]
 
 /-- Naturality of `cechFaceMap` in the presheaf. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cechComplexFunctor_map_f_comp_cechFaceMap {G : Cᵒᵖ ⥤ B} (α : F ⟶ G)
     {m n : ℕ} (k : Fin (n + 1) → ι)
     (σ : Fin (m + 1) → Fin (n + 1)) :
@@ -106,7 +106,7 @@ theorem cechComplexFunctor_map_f_comp_cechFaceMap {G : Cᵒᵖ ⥤ B} (α : F �
     ← α.naturality, Category.assoc]
 
 /-- Naturality of `cechFaceMap` under morphisms of families. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cechComplexMap_f_comp_cechFaceMap {κ : Type w} {V : κ → C}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) {m n : ℕ} (k : Fin (n + 1) → ι)
     (σ : Fin (m + 1) → Fin (n + 1)) :

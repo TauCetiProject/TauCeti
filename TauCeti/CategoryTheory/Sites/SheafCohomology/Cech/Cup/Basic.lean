@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.Category.AlgCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Category.ModuleCat.Products
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.FaceMap
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Functor
 
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.FaceMap
 
 /-!
 # The cup product on Čech complexes
@@ -151,7 +151,9 @@ theorem cechFace_apply {m n : ℕ} (k : Fin (n + 1) → ι) (σ : Fin (m + 1) �
       (F.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (σ x)).op).hom (cechComponent (k ∘ σ) c) :=
   (rfl)
 
-private lemma cechFaceMap_hom_apply {m n : ℕ} (k : Fin (n + 1) → ι)
+/-- On the complex of a presheaf of algebras, `CategoryTheory.Functor.cechFaceMap` of the underlying
+presheaf of modules is `cechFace`. -/
+theorem cechFaceMap_hom_apply {m n : ℕ} (k : Fin (n + 1) → ι)
     (σ : Fin (m + 1) → Fin (n + 1)) (c : (cechAlgebraComplex U F).X m) :
     ((F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)).cechFaceMap (U := U) k σ).hom c =
       cechFace k σ c := by
