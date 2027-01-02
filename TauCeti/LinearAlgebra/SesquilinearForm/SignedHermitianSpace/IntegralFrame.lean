@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.FractionRing
-public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Hyperbolic
-public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.Lattice.Bezout
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.RangeSpan
-import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Family
 
 /-!
 # Integral hyperbolic frames
@@ -22,7 +19,7 @@ fractions, and `σ` an involution of `E` preserving `R`. The hyperbolic space `H
 is `E^ι × E^ι` with the `ε`-hermitian form `h ((a, b), (c, d)) = ∑ σ (aᵢ) dᵢ + ε σ (bᵢ) cᵢ`, has
 the self-dual lattice `R^ι × R^ι`, the hyperbolic space over `R`. This file proves that the
 isometries of this lattice act transitively on the maximal isotropic subspaces of `H^ι` which are
-the span of the first half of a hyperbolic frame.
+the span of the first half of a hyperbolic frame indexed by `ι`.
 
 Group-theoretically this is the Iwasawa decomposition `U(H^ι) = P · K` for the stabilizer `P` of a
 maximal isotropic subspace and the stabilizer `K` of the lattice. It holds for every sign `ε` and
@@ -32,12 +29,9 @@ domain, so that `E` may be a split quadratic algebra `F × F`.
 
 ## Main results
 
-* `TauCeti.SignedHermitianSpace.exists_isHyperbolicFrame_hyperbolic`: over a commutative ring, an
-  isotropic family of the hyperbolic space `H^ι` which has a dual family is the first half of a
-  hyperbolic frame.
 * `TauCeti.SignedHermitianSpace.IsHyperbolicFrame.exists_isometryEquiv_hyperbolic_map_range_inl_eq`:
-  for a hyperbolic frame `x`, `y` of `H^ι` over `E`, some isometry of the lattice `R^ι × R^ι`
-  carries the first coordinate subspace `E^ι × 0` onto the span of `x`.
+  for a hyperbolic frame `x`, `y` of `H^ι` over `E` indexed by `ι` itself, some isometry of the
+  lattice `R^ι × R^ι` carries the first coordinate subspace `E^ι × 0` onto the span of `x`.
 
 ## References
 
@@ -50,41 +44,6 @@ public section
 open Module
 
 namespace TauCeti.SignedHermitianSpace
-
-section CommRing
-
-variable {K : Type*} [CommRing K] {σ : K →+* K} [RingHomInvPair σ σ] {ε : ℤˣ}
-  {ι κ : Type*} [Fintype ι] [Finite κ] [DecidableEq κ]
-
-/-- **Hyperbolic frames from isotropic families.** Over a commutative ring, a finite family `x`
-spanning a totally isotropic submodule of the hyperbolic space `H^ι` and admitting a dual family
-`u`, `h (x i) (u j) = δᵢⱼ`, is the first half of a hyperbolic frame. The dual family can be made
-isotropic because the form of `H^ι` is even. -/
-theorem exists_isHyperbolicFrame_hyperbolic {x u : κ → (ι → K) × (ι → K)}
-    (hxx : ∀ i j, (hyperbolic K σ ε ι).form (x i) (x j) = 0)
-    (hxu : ∀ i j, (hyperbolic K σ ε ι).form (x i) (u j) = if i = j then 1 else 0) :
-    ∃ y, (hyperbolic K σ ε ι).IsHyperbolicFrame x y := by
-  have hε : ((ε : ℤ) : K) * ((ε : ℤ) : K) = 1 := by
-    rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
-  obtain ⟨y, hyx, hyy, -⟩ := (hyperbolic K σ ε ι).form.exists_dual_isotropic_family
-    (ε := ((ε : ℤ) : K))
-    (fun v w ↦ by rw [(hyperbolic K σ ε ι).form_swap w v, Int.units_smul_eq_cast_mul])
-    x (fun j ↦ ((ε : ℤ) : K) • u j)
-    (fun i ↦ ⟨∑ k, σ ((((ε : ℤ) : K) • u i).1 k) * (((ε : ℤ) : K) • u i).2 k, by
-      rw [hyperbolic_form_apply, Finset.sum_add_distrib, map_sum, Finset.mul_sum]
-      congr 1
-      exact Finset.sum_congr rfl fun k _ ↦ by
-        rw [map_mul, RingHomInvPair.comp_apply_eq₂, Int.units_smul_eq_cast_mul,
-          mul_comm (σ _)]⟩)
-    hxx (fun i j ↦ by
-      simp only [map_smulₛₗ, LinearMap.smul_apply, map_intCast, smul_eq_mul,
-        form_right_left_of_form_left_right hxu]
-      split_ifs <;> simp [hε])
-  refine ⟨fun j ↦ ((ε : ℤ) : K) • y j, hxx, by simp [hyy], fun i j ↦ ?_⟩
-  rw [map_smul, (hyperbolic K σ ε ι).form_swap (y j), hyx, Int.units_smul_eq_cast_mul]
-  split_ifs <;> simp_all
-
-end CommRing
 
 section Integral
 
@@ -102,6 +61,14 @@ private theorem incl_apply (u : (ι → R) × (ι → R)) :
     incl R E ι u = (algebraMap R E ∘ u.1, algebraMap R E ∘ u.2) :=
   rfl
 
+omit [Fintype ι] in
+/-- The lattice consists of the vectors with coordinates in `R`. -/
+private theorem mem_range_incl_iff {z : (ι → E) × (ι → E)} :
+    z ∈ LinearMap.range (incl R E ι) ↔
+      (∀ i, z.1 i ∈ (1 : Submodule R E)) ∧ ∀ i, z.2 i ∈ (1 : Submodule R E) := by
+  simp [incl, LinearMap.range_prodMap, LinearMap.range_compLeft, Submodule.mem_prod,
+    Submodule.mem_pi]
+
 /-- The inclusion of the lattice is isometric. -/
 private theorem form_incl (hτ : ∀ r, algebraMap R E (τ r) = σ (algebraMap R E r))
     (u v : (ι → R) × (ι → R)) :
@@ -116,20 +83,16 @@ private theorem exists_incl_eq
     (hz : ∀ u, (hyperbolic E σ ε ι).form z (incl R E ι u) ∈ (1 : Submodule R E)) :
     ∃ r, incl R E ι r = z := by
   classical
-  have hσ {a : E} (ha : σ a ∈ (1 : Submodule R E)) : ∃ r, algebraMap R E r = a := by
+  have hσ {a : E} (ha : σ a ∈ (1 : Submodule R E)) : a ∈ (1 : Submodule R E) := by
     obtain ⟨r, hr⟩ := Submodule.mem_one.1 ha
-    exact ⟨τ r, by rw [hτ, hr, RingHomInvPair.comp_apply_eq₂]⟩
-  have h₁ (i : ι) : ∃ r, algebraMap R E r = z.1 i := hσ <| by
-    simpa [incl_apply, Pi.single_apply, apply_ite (algebraMap R E)] using hz (0, Pi.single i 1)
-  have h₂ (i : ι) : ∃ r, algebraMap R E r = z.2 i := hσ <| by
-    have h : ε • σ (z.2 i) ∈ (1 : Submodule R E) := by
+    exact Submodule.mem_one.2 ⟨τ r, by rw [hτ, hr, RingHomInvPair.comp_apply_eq₂]⟩
+  refine LinearMap.mem_range.1 (mem_range_incl_iff.2 ⟨fun i ↦ hσ ?_, fun i ↦ hσ ?_⟩)
+  · simpa [incl_apply, Pi.single_apply, apply_ite (algebraMap R E)] using hz (0, Pi.single i 1)
+  · have h : ε • σ (z.2 i) ∈ (1 : Submodule R E) := by
       simpa [incl_apply, Pi.single_apply, apply_ite (algebraMap R E), -Submodule.mem_one]
         using hz (Pi.single i 1, 0)
     have h' : ε • ε • σ (z.2 i) ∈ (1 : Submodule R E) := zsmul_mem h (ε : ℤ)
     rwa [smul_smul, Int.units_mul_self, one_smul] at h'
-  choose r₁ hr₁ using h₁
-  choose r₂ hr₂ using h₂
-  exact ⟨(r₁, r₂), Prod.ext (funext hr₁) (funext hr₂)⟩
 
 variable [IsBezout R] [IsFractionRing R E]
 
@@ -144,9 +107,8 @@ private theorem exists_basis_range_eq_span [DecidableEq ι] {x y : ι → (ι �
   let q : (ι → E) × (ι → E) →ₗ[E] ι → E := LinearMap.pi fun i ↦ (hyperbolic E σ ε ι).form (x i)
   let b := (Pi.basisFun R ι).prod (Pi.basisFun R ι)
   have hq : LinearMap.range (q.restrictScalars R ∘ₗ incl R E ι) =
-      Submodule.span R (Set.range (q ∘ incl R E ι ∘ b)) := by
-    rw [← Submodule.map_top, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
-    rfl
+      Submodule.span R (Set.range (q ∘ incl R E ι ∘ b)) :=
+    b.range_eq_span_comp (q.restrictScalars R ∘ₗ incl R E ι)
   have hb : incl R E ι ∘ b = (Pi.basisFun E ι).prod (Pi.basisFun E ι) := by
     funext s
     rw [Function.comp_apply, incl_apply]
@@ -209,8 +171,8 @@ private theorem exists_integral_dual_family [DecidableEq ι]
 /-- **Transitivity of the isometries of the hyperbolic lattice.** Let `R` be a commutative ring
 whose finitely generated ideals are principal, `E` its total ring of fractions and `σ` an involution
 of `E` restricting to an involution `τ` of `R`. For every hyperbolic frame `x`, `y` of the
-hyperbolic space `E^ι × E^ι`, there is an isometry `f` of the lattice `R^ι × R^ι` whose
-extension `g` to `E^ι × E^ι` carries `E^ι × 0` onto the span of `x`. -/
+hyperbolic space `E^ι × E^ι` indexed by the same finite type `ι`, there is an isometry `f` of the
+lattice `R^ι × R^ι` whose extension `g` to `E^ι × E^ι` carries `E^ι × 0` onto the span of `x`. -/
 theorem IsHyperbolicFrame.exists_isometryEquiv_hyperbolic_map_range_inl_eq [DecidableEq ι]
     (hτ : ∀ r, algebraMap R E (τ r) = σ (algebraMap R E r)) {x y : ι → (ι → E) × (ι → E)}
     (hxy : (hyperbolic E σ ε ι).IsHyperbolicFrame x y) :

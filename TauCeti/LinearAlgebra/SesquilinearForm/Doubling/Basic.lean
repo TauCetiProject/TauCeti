@@ -12,8 +12,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.Prod.Diagonal
 import TauCeti.LinearAlgebra.Prod.Graph
-public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
-public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
+public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
 
 /-!
 # The doubled space of a sesquilinear form
@@ -59,6 +58,8 @@ split quadratic algebra `F × F` with the coordinate swap, where no field struct
 * `LinearMap.doubledSimilitudeHom`: the blockwise embedding of this fibre product into the
   similitude group of `B ⊕ (-B)`.
 * `TauCeti.SignedHermitianSpace.doubled`: the doubled space `V ⊕ (-V)` of a signed hermitian space.
+* `TauCeti.SignedHermitianSpace.IsometryEquiv.doubled`: the isometry of doubled spaces given by an
+  isometry of signed hermitian spaces.
 
 ## Main results
 
@@ -387,5 +388,25 @@ def doubled (H : SignedHermitianSpace K V σ ε) : SignedHermitianSpace K (V × 
 /-- The form of the doubled space is the doubled form. -/
 @[simp]
 theorem doubled_form (H : SignedHermitianSpace K V σ ε) : H.doubled.form = H.form.doubled := (rfl)
+
+variable {V' : Type*} [AddCommGroup V'] [Module K V'] {H : SignedHermitianSpace K V σ ε}
+  {H' : SignedHermitianSpace K V' σ ε}
+
+/-- An isometry `f : V ≃ V'` gives the isometry `f × f` of the doubled spaces. -/
+def IsometryEquiv.doubled (f : IsometryEquiv H H') : IsometryEquiv H.doubled H'.doubled :=
+  { f.toLinearEquiv.prodCongr f.toLinearEquiv with
+    map_app' := fun x y ↦ by simp }
+
+/-- The isometry of doubled spaces given by `f` applies `f` to both coordinates. -/
+@[simp]
+theorem IsometryEquiv.doubled_apply (f : IsometryEquiv H H') (w : V × V) :
+    f.doubled w = (f w.1, f w.2) := (rfl)
+
+/-- The isometry of doubled spaces given by `f` respects the polarizations by the antidiagonal and
+the diagonal: in the coordinates `(x, y) ↦ (x, -x) + (y, y)` it is again `f × f`. -/
+theorem IsometryEquiv.doubled_antidiagDiagEquiv [Invertible (2 : K)] (f : IsometryEquiv H H')
+    (p : V × V) :
+    f.doubled (antidiagDiagEquiv K V p) = antidiagDiagEquiv K V' (f p.1, f p.2) :=
+  (antidiagDiagEquiv_prodMap f.toLinearEquiv.toLinearMap p).symm
 
 end TauCeti.SignedHermitianSpace

@@ -164,9 +164,11 @@ theorem isReduced_of_mem_skewAdjoint
   -- the trace `2 a` of the nilpotent element `a + b t` is nilpotent, so `a = 0`
   have ha : a = 0 := by
     have hs : IsNilpotent (star (algebraMap F E a + algebraMap F E b * t)) := hx.map (starRingEnd E)
-    have h := (Commute.all _ _).isNilpotent_add hx hs
-    rw [star_add, star_mul, star_algebraMap, star_algebraMap, skewAdjoint.mem_iff.1 ht, neg_mul,
-      mul_comm (t : E), add_add_add_comm, add_neg_cancel, add_zero, ← map_add, ← two_mul] at h
+    have htr : (algebraMap F E a + algebraMap F E b * t) +
+        star (algebraMap F E a + algebraMap F E b * t) = algebraMap F E (2 * a) := by
+      simp only [star_add, star_mul, star_algebraMap, skewAdjoint.mem_iff.1 ht, map_mul, map_ofNat]
+      ring
+    have h := htr ▸ (Commute.all _ _).isNilpotent_add hx hs
     exact (mul_eq_zero.1 (h0 h)).resolve_left (isUnit_of_invertible 2).ne_zero
   have hb : b = 0 := by
     rw [ha, map_zero, zero_add] at hx

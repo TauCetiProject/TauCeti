@@ -62,7 +62,8 @@ module topology (`IsModuleTopology.restrictScalars`). No finiteness of the modul
 In a finite module with the module topology, the multiples `I • M` of an open ideal `I` of the
 scalars form an open submodule (`IsModuleTopology.isOpen_smul_top`). In any module with the module
 topology, a submodule over an open subring of the scalars that spans the module is open
-(`IsModuleTopology.isOpen_of_span_eq_top`).
+(`IsModuleTopology.isOpen_of_span_eq_top`), and so is a spanning submodule over a ring whose image
+in the scalars is open (`Submodule.isOpen_of_isOpen_range_algebraMap`).
 Over finite index types, matrices with entries in a module with the module topology carry the
 module topology (`IsModuleTopology.instMatrix`).
 
@@ -318,6 +319,25 @@ theorem isOpen_of_span_eq_top {R M : Type*} [Ring R] [TopologicalSpace R]
   have hLτ : IsOpen[τ] (L : Set M) :=
     L.toAddSubgroup.isOpen_of_mem_nhds (g := 0) (by simpa [Filter.Eventually] using hid 1)
   exact hLτ.mono (hM.trans_le hle)
+
+/-- **A spanning submodule over a ring with open image is open.** Let `A` be an algebra over `R` in
+which the image of `R` is open, with separately continuous multiplication and continuous addition,
+and `V` an `A`-module carrying the module topology. An `R`-submodule of `V` that spans `V` over `A`
+is open. -/
+theorem _root_.Submodule.isOpen_of_isOpen_range_algebraMap {R A V : Type*} [CommRing R] [Ring A]
+    [Algebra R A] [TopologicalSpace A] [IsSemitopologicalRing A] [AddCommGroup V] [Module R V]
+    [Module A V] [IsScalarTower R A V] [TopologicalSpace V] [IsModuleTopology A V]
+    (hR : IsOpen (Set.range (algebraMap R A))) {L : Submodule R V}
+    (hL : Submodule.span A (L : Set V) = ⊤) : IsOpen (L : Set V) := by
+  -- `L` is also a submodule over the image of `R`, an open subring of `A`
+  let L' : Submodule (algebraMap R A).range V :=
+    { L with
+      smul_mem' := by
+        rintro ⟨_, r, rfl⟩ x hx
+        have h : algebraMap R A r • x ∈ L := (algebraMap_smul A r x).symm ▸ L.smul_mem r hx
+        exact h }
+  exact isOpen_of_span_eq_top (S := (algebraMap R A).range) (by rwa [RingHom.coe_range])
+    (L := L') hL
 
 /-- **A retract carries the module topology.** If a submodule `P` of a module with the module
 topology admits a linear retraction `p : M → P`, then its subspace topology is the module

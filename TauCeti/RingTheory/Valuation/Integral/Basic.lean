@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.Integral
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.RingTheory.Valuation.LocalSubring
 
 /-!
 # Rings of integers of a valuation are integrally closed in the ambient ring
@@ -33,6 +34,10 @@ subring of `R` becomes a bound on the whole integral closure of that subring in 
 * `Valuation.isIntegral_algebraMap_iff_le_one`: for a valuation `v` of a field `F` and an
   `F`-algebra `E`, the image of `a ∈ F` in `E` is integral over the valuation ring of `v` exactly
   when `v a ≤ 1`.
+* `ValuationSubring.isIntegral_algebraMap_iff_mem`: the same for a valuation subring `O` of `F`:
+  the image of `a` is integral over `O` exactly when `a ∈ O`.
+* `ValuationSubring.map_eq_one_of_isIntegral_algebraMap`: a multiplicative map bounded by `1` on `O`
+  is `1` at the elements `a` such that the images of `a` and of its inverse are integral over `O`.
 
 -/
 
@@ -67,5 +72,27 @@ theorem isIntegral_algebraMap_iff_le_one {F : Type*} [Field F] (v : Valuation F 
   rw [isIntegral_algebraMap_iff, (valuationSubring.integers v).isIntegral_iff_v_le_one]
 
 end Valuation
+
+namespace ValuationSubring
+
+variable {F E : Type*} [Field F] [Ring E] [Nontrivial E] [Algebra F E] (O : ValuationSubring F)
+
+/-- For a valuation subring `O` of a field `F` and a nontrivial `F`-algebra `E`, the image in `E` of
+an element `a` of `F` is integral over `O` exactly when `a ∈ O`. -/
+theorem isIntegral_algebraMap_iff_mem {a : F} : IsIntegral O (algebraMap F E a) ↔ a ∈ O := by
+  rw [isIntegral_algebraMap_iff, IsIntegrallyClosed.isIntegral_iff]
+  exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun ha ↦ ⟨⟨a, ha⟩, rfl⟩⟩
+
+/-- Let `v` be a multiplicative map on `F`, such as an absolute value, bounded by `1` on a valuation
+subring `O` of `F`. If the images in an `F`-algebra `E` of two elements `x`, `y` of `F` with product
+`1` are integral over `O`, then `v x = 1`. -/
+theorem map_eq_one_of_isIntegral_algebraMap {Γ G : Type*} [CommMonoid Γ] [PartialOrder Γ]
+    [IsOrderedMonoid Γ] [FunLike G F Γ] [MonoidHomClass G F Γ] {v : G} (hv : ∀ x ∈ O, v x ≤ 1)
+    {x y : F} (hxy : x * y = 1) (hx : IsIntegral O (algebraMap F E x))
+    (hy : IsIntegral O (algebraMap F E y)) : v x = 1 :=
+  eq_one_of_one_le_mul_left (hv x (O.isIntegral_algebraMap_iff_mem.1 hx))
+    (hv y (O.isIntegral_algebraMap_iff_mem.1 hy)) (by rw [← map_mul, hxy, map_one])
+
+end ValuationSubring
 
 end

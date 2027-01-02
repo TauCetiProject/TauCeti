@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Graphs of linear maps
@@ -68,7 +69,7 @@ theorem finrank_graph {R M M₂ : Type*} [Semiring R] [AddCommMonoid M] [Module 
 theorem _root_.Module.Basis.span_range_prodMk_eq_graph {ι R M M₂ : Type*} [Semiring R]
     [AddCommMonoid M] [Module R M] [AddCommMonoid M₂] [Module R M₂] (b : Module.Basis ι R M)
     (f : M →ₗ[R] M₂) : Submodule.span R (Set.range fun i ↦ (b i, f (b i))) = graph f := by
-  rw [graph_eq_range_prod, ← Submodule.map_top, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
+  rw [graph_eq_range_prod, b.range_eq_span_comp]
   rfl
 
 /-- The graph of a linear map `f : M → M₂` is a complement of the kernel `0 × M₂` of the first

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 import Mathlib.Tactic.LinearCombination

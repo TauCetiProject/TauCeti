@@ -30,8 +30,8 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `TauCeti.IsIntegralClosure.isLocalization_of_isIntegral`: an integral algebra `L` over a
   localization `M⁻¹R` is the localization at `M` of the integral closure of `R` in `L`; for a
   domain `R` and its fraction field, `L` is the generic fibre of that integral closure.
-* `TauCeti.isFractionRing_integralClosure`: an integral algebra over the fraction field of `R` is
-  the total ring of fractions of the integral closure of `R` in it.
+* `TauCeti.isFractionRing_integralClosure`: an integral algebra over the total ring of fractions of
+  `R`, if artinian, is the total ring of fractions of the integral closure of `R` in it.
 * `TauCeti.finite_integralClosure_of_isLocalization`: finiteness of the integral closure passes
   to localizations.
 * `TauCeti.finite_integralClosure_of_span_eq_top`: conversely, finiteness of the integral closure
@@ -144,11 +144,14 @@ theorem IsIntegralClosure.isLocalization_of_isIntegral [Algebra.IsIntegral Rₘ 
 
 end IsIntegralClosure
 
-/-- **An integral algebra over a fraction field is the total ring of fractions of the integral
-closure.** Let `R` be a ring with fraction field `K` and `E` an integral `K`-algebra, for instance a
-finite one, not necessarily reduced. Then `E` is the total ring of fractions of the integral closure
-of `R` in `E`. For a field `E` this is Mathlib's `integralClosure.isFractionRing_of_algebraic`. -/
-theorem isFractionRing_integralClosure (R K E : Type*) [CommRing R] [Field K] [Algebra R K]
+/-- **An integral algebra over a total ring of fractions is the total ring of fractions of the
+integral closure.** Let `R` be a ring whose total ring of fractions `K` is artinian, for instance a
+domain with fraction field `K`, and `E` an integral `K`-algebra, for instance a finite one, not
+necessarily reduced. Then `E` is the total ring of fractions of the integral closure of `R` in `E`.
+For a domain `R` and a field `E` this is Mathlib's
+`integralClosure.isFractionRing_of_algebraic`. -/
+theorem isFractionRing_integralClosure (R K E : Type*) [CommRing R] [CommRing K]
+    [IsArtinianRing K] [Algebra R K]
     [IsFractionRing R K] [CommRing E] [Algebra R E] [Algebra K E] [IsScalarTower R K E]
     [Algebra.IsIntegral K E] : IsFractionRing (integralClosure R E) E := by
   have := IsIntegralClosure.isLocalization_of_isIntegral K (M := nonZeroDivisors R)

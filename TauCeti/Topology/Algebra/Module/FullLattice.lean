@@ -6,29 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Lattice.Full
-public import Mathlib.RingTheory.Localization.Integral
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
-# Lattices over a ring with open image are open
+# Stabilizers of lattices over a ring with open image are open
 
-Let `A` be a commutative topological ring, `R` a commutative ring with a map `R → A` whose image is
-open, and `V` an `A`-module with its module topology. This file shows that an `R`-submodule of `V`
-spanning `V` over `A` is open, and that the stabilizer of a full `R`-lattice in the group
-`V ≃ₗ[A] V`, with the forward-and-inverse topology of
-`TauCeti.Topology.Algebra.Module.GeneralLinearGroup`, is an open subgroup.
+Let `A` be a commutative ring with a topology for which addition is continuous and multiplication is
+separately continuous, `R` a commutative ring with a map `R → A` whose image is open, and `V` an
+`A`-module. This file shows that the stabilizer of a full `R`-lattice in the group `V ≃ₗ[A] V`, with
+the forward-and-inverse topology of `TauCeti.Topology.Algebra.Module.GeneralLinearGroup`, is an open
+subgroup. The lattice itself is open for the module topology of `V`, by
+`Submodule.isOpen_of_isOpen_range_algebraMap`.
 
 Neither `R` nor `A` is assumed to be a domain. Besides the valuation ring of a valued field
 (`TauCeti.NumberTheory.LocalField.Lattice`), this covers the integral closure of that ring in a
-finite étale algebra over the field.
+finite étale algebra over the field, which is open by `Submonoid.isOpen_integralClosure`.
 
 ## Main results
 
-* `Submodule.isOpen_of_isOpen_range_algebraMap`: a spanning `R`-submodule of `V` is open.
-* `Submodule.isOpen_integralClosure`: the integral closure of `R` in an integral algebra over a
-  localization of `R` is open.
 * `Submodule.IsFullLattice.isOpen_setOf_mapsTo_of_isOpen_range_algebraMap`: the endomorphisms
   of `V` preserving a full lattice form an open set.
 * `Submodule.IsFullLattice.isOpen_stabilizer_of_isOpen_range_algebraMap`: the stabilizer of a full
@@ -43,42 +39,8 @@ open scoped Pointwise
 namespace Submodule
 
 variable {R A V : Type*} [CommRing R] [CommRing A] [Algebra R A] [TopologicalSpace A]
-  [IsTopologicalRing A] [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V]
-
-/-- **A spanning submodule over a ring with open image is open.** -/
-theorem isOpen_of_isOpen_range_algebraMap [TopologicalSpace V] [IsModuleTopology A V]
-    (hR : IsOpen (range (algebraMap R A))) {L : Submodule R V} (hL : span A (L : Set V) = ⊤) :
-    IsOpen (L : Set V) := by
-  -- `L` is also a submodule over the image of `R`, an open subring of `A`
-  let L' : Submodule (algebraMap R A).range V :=
-    { L with
-      smul_mem' := by
-        rintro ⟨_, r, rfl⟩ x hx
-        have h : algebraMap R A r • x ∈ L := (algebraMap_smul A r x).symm ▸ L.smul_mem r hx
-        exact h }
-  exact IsModuleTopology.isOpen_of_span_eq_top (S := (algebraMap R A).range)
-    (by rwa [RingHom.coe_range]) (L := L') hL
-
-/-- **An integral closure is open.** Let `A` be a localization of `R` in which the image of `R` is
-open, for instance the fraction field of an open valuation ring `R`. The integral closure of `R` in
-an integral `A`-algebra `E` with its module topology, for instance a finite étale algebra, is open
-in `E`. -/
-theorem isOpen_integralClosure {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    (M : Submonoid R) [IsLocalization M A] [TopologicalSpace A] [IsTopologicalRing A]
-    (hR : IsOpen (range (algebraMap R A))) (E : Type*) [CommRing E] [Algebra R E] [Algebra A E]
-    [IsScalarTower R A E] [Algebra.IsIntegral A E] [TopologicalSpace E] [IsModuleTopology A E] :
-    IsOpen (integralClosure R E : Set E) := by
-  refine isOpen_of_isOpen_range_algebraMap hR (L := (integralClosure R E).toSubmodule) <|
-    eq_top_iff'.2 fun e ↦ ?_
-  obtain ⟨m, hm⟩ :=
-    (Algebra.IsIntegral.isIntegral (R := A) e).exists_multiple_integral_of_isLocalization M e
-  have hu := IsLocalization.map_units A m
-  have h : e = ((hu.unit⁻¹ : Aˣ) : A) • ((m : R) • e) := by
-    rw [← algebraMap_smul A (m : R) e, smul_smul, IsUnit.val_inv_mul, one_smul]
-  rw [h]
-  exact smul_mem _ _ (subset_span hm)
-
-variable (L : Submodule R V) [L.IsFullLattice A]
+  [IsSemitopologicalRing A] [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V]
+  (L : Submodule R V) [L.IsFullLattice A]
 
 /-- **The endomorphisms preserving a full lattice form an open set** of `Module.End A V`, when the
 image of the coefficient ring is open. -/

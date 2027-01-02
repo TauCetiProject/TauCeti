@@ -45,6 +45,8 @@ lattice.
   coefficient ring of the lattice.
 * `Module.End.finite_adjoin_of_mapsTo`: operators preserving a finitely generated spanning
   submodule generate an algebra that is finite over a Noetherian coefficient ring.
+* `Submodule.IsFullLattice.exists_units_algebraMap_eq_det_of_mem_stabilizer`: an automorphism
+  stabilizing a free full lattice has determinant a unit of the coefficient ring.
 * `Module.End.finite_adjoin_of_finite`: finitely many endomorphisms of a finite module generate a
   finite algebra, over any coefficient ring.
 * `Algebra.finite_adjoin_of_finite_of_smul_mem`: finitely many elements of an algebra acting
@@ -54,6 +56,27 @@ lattice.
 public section
 
 open Module Polynomial
+
+section Stabilizer
+
+open scoped Pointwise
+
+variable {R K V : Type*} [CommRing R] [CommRing K] [Algebra R K]
+variable [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
+
+/-- **Automorphisms stabilizing a lattice have unit determinant.** If a `K`-linear automorphism `T`
+of the ambient space stabilizes a free full `R`-lattice, then its determinant is the image of a unit
+of `R`. -/
+theorem Submodule.IsFullLattice.exists_units_algebraMap_eq_det_of_mem_stabilizer
+    (L : Submodule R V) [L.IsFullLattice K] [Module.Free R L] {T : V ≃ₗ[K] V}
+    (hT : T ∈ MulAction.stabilizer (V ≃ₗ[K] V) (L : Set V)) :
+    ∃ u : Rˣ, algebraMap R K u = LinearMap.det (T : Module.End K V) := by
+  let g := L.stabilizerMulEquiv K ⟨T, hT⟩
+  refine ⟨LinearEquiv.det g, ?_⟩
+  rw [LinearEquiv.coe_det, LinearMap.det_eq_algebraMap_det_of_isFullLattice (T : Module.End K V)
+    (g : Module.End R L) fun x ↦ (L.coe_stabilizerMulEquiv_apply K ⟨T, hT⟩ x).symm]
+
+end Stabilizer
 
 section Eigenvalue
 
