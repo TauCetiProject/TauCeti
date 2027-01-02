@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -129,8 +130,7 @@ theorem absDet_eq_one_of_mem_rationalSubgroup {γ : GL m ℝ × GL m 𝔸ᶠ[ℤ
   obtain ⟨γ, rfl⟩ := mem_rationalSubgroup_iff.1 hγ
   have h {A : Type} [CommRing A] (φ : ℚ →+* A) :
       (GeneralLinearGroup.map φ γ : Matrix m m A).det = φ (γ : Matrix m m ℚ).det := by
-    rw [← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.map_det, Units.coe_map,
-      MonoidHom.coe_ofClass, GeneralLinearGroup.val_det_apply]
+    simpa only [GeneralLinearGroup.val_det_apply] using GeneralLinearGroup.val_det_map φ γ
   rw [absDet_apply, h, h, FiniteAdeleRing.norm_algebraMap_int_rat, eq_ratCast]
   exact mul_inv_cancel₀ (by simp [GeneralLinearGroup.det_ne_zero])
 

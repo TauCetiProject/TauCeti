@@ -12,11 +12,12 @@ public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Topology.Algebra.Group.Height
 import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Adelic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RepresentationTheory.Automorphic.CentralTranslation
 import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.RapidDecay
 import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.FiniteDimensional
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Finiteness of the space of cusp forms on `GLₙ` over `ℚ`
