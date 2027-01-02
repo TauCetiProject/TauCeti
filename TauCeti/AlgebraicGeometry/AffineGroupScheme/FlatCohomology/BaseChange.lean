@@ -158,10 +158,9 @@ coefficient sheaf of `G`. -/
 private noncomputable abbrev pushforwardCohomology (n : ℕ) :
     CommAlgCat.{u} S ⥤ AddCommGrpCat.{w} :=
   opOp (CommAlgCat.{u} S) ⋙
-    (uliftFreeYonedaSheafFunctor.{u + 1} (CommAlgCat.fppfTopology S)).op ⋙
-    (Abelian.extFunctor n).flip.obj
+    Sheaf.uliftCohomologyPresheaf.{w, u + 1}
       (((restrictScalars (algebraMap R S)).op.sheafPushforwardContinuous AddCommGrpCat.{u + 1}
-        (CommAlgCat.fppfTopology S) (CommAlgCat.fppfTopology R)).obj (coefficientSheaf G))
+        (CommAlgCat.fppfTopology S) (CommAlgCat.fppfTopology R)).obj (coefficientSheaf G)) n
 
 /-- Restricting a class of `Hⁿ(A, G)` to the affine fppf site of `S`. -/
 private noncomputable def toPushforwardApp (n : ℕ) (A : CommAlgCat.{u} S) :
@@ -192,9 +191,9 @@ private instance (n : ℕ) : IsIso (toPushforward S G n) := by
 /-- Changing coefficients along `coefficientSheafBaseChangeIso`. -/
 private noncomputable def coefficientChangeIso (n : ℕ) :
     flatCohomology ((baseChangeFunctor R S).obj G) n ≅ pushforwardCohomology S G n :=
-  Functor.isoWhiskerLeft (opOp (CommAlgCat.{u} S) ⋙
-      (uliftFreeYonedaSheafFunctor.{u + 1} (CommAlgCat.fppfTopology S)).op)
-    ((Abelian.extFunctor n).flip.mapIso (coefficientSheafBaseChangeIso S G))
+  Functor.isoWhiskerLeft (opOp (CommAlgCat.{u} S))
+    ((Sheaf.uliftCohomologyPresheafFunctor.{w, u + 1} (CommAlgCat.fppfTopology S) n).mapIso
+      (coefficientSheafBaseChangeIso S G))
 
 /-- **Base change of flat cohomology.** For an `R`-algebra `S`, the flat cohomology of the base
 change `G_S` at an `S`-algebra `A` is the flat cohomology of `G` at `A` regarded as an `R`-algebra,
