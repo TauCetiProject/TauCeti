@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
 
 /-!
 # First-order quantities under a conformal change of metric
@@ -53,6 +56,8 @@ For the Yamabe problem, `f = u ^ (4 / (n - 2))` with `u` positive, so that
   `Bundle.ContMDiffRiemannianMetric.norm_mgradient_rescale`: the same gradient law for the metric
   installed as the `RiemannianBundle` instance of `M` itself, `grad_{f g} u = f⁻¹ grad_g u`, and
   `|grad_{f g} u|_{f g} = f^{-1/2} |grad_g u|_g`.
+* `Bundle.ContMDiffRiemannianMetric.norm_covector_rescale`: the scaling of the covector norm for the
+  metric installed as the `RiemannianBundle` instance of `M` itself.
 * `TauCeti.WithMetric.chartGramMatrix_rescale` and
   `TauCeti.WithMetric.chartInvGramMatrix_rescale`: the chart Gram matrix scales by `f`, and its
   inverse by `f⁻¹`.
@@ -216,11 +221,37 @@ end TauCeti.WithMetric
 
 namespace Bundle.ContMDiffRiemannianMetric
 
-/-! ### The gradient for the installed metric -/
+/-! ### Covectors and the gradient for the installed metric -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- Multiplying a metric by a positive function `f` divides the norm of every covector at `x` by
+`√(f x)`. -/
+theorem norm_covector_rescale [IsManifold I 1 M] {k : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
+    {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f) (hf_pos : ∀ x, 0 < f x) (x : M)
+    (φ : TangentSpace I x →L[ℝ] ℝ) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+        ⟨(g.rescale f hf hf_pos).toRiemannianMetric⟩;
+      ‖φ‖) =
+    (√(f x))⁻¹ * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+        ⟨g.toRiemannianMetric⟩;
+      ‖φ‖) := by
+  -- The norm for an installed metric is the norm of the pullback to its `WithMetric` copy.
+  have key (g' : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x)) :
+      ‖φ.comp (mfderiv I I TauCeti.WithMetric.ofWithMetric
+          (TauCeti.WithMetric.toWithMetric g' x))‖ =
+        letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+        ‖φ‖ := by
+    let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+    have h := (TauCeti.WithMetric.riemannianIsometry g').isLocalRiemannianIsometry
+    rw [TauCeti.WithMetric.coe_riemannianIsometry] at h
+    exact TauCeti.CotangentBundle.norm_comp_mfderiv_of_isInvertible
+      (TauCeti.WithMetric.ofWithMetric_toWithMetric _ _) (h.isInvertible_mfderiv _)
+      (h.inner_mfderiv _) φ
+  rw [← key (g.rescale f hf hf_pos), ← key g, TauCeti.WithMetric.norm_covector_rescale]
 
 /-- Multiplying a metric by a positive function `f` divides the gradient of every function at `x`
 by `f x`. -/

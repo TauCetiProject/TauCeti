@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Weyl.Integrability
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Isometry
-import TauCeti.Geometry.Manifold.VectorField.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry.BilinearTensor
 
 /-!
 # Conformal curvature tensors under local Riemannian isometries
@@ -27,7 +27,7 @@ dimensions the statements respect the totalized definitions of Schouten and Weyl
 
 The covariant derivative of Schouten is evaluated with the derivative direction last, and the
 Cotton convention is `C(u,v,w) = (∇_w P)(u,v) - (∇_v P)(u,w)`. Its transport follows from the
-Schouten identity, the scalar chain rule and naturality of the Levi-Civita connection.
+Schouten identity and the naturality of covariant derivatives of fields of bilinear forms.
 
 ## Main results
 
@@ -48,7 +48,8 @@ In `TauCeti.IsLocalRiemannianIsometry`:
 
 public section
 
-open Bundle CovariantDerivative LinearMap.BilinForm VectorField TauCeti.Manifold
+open Bundle CovariantDerivative LinearMap.BilinForm TauCeti.Manifold
+  TauCeti.Manifold.ContMDiffNondegenerateMetric
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -94,30 +95,14 @@ theorem derivSchoutenTensor_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : 
     (leviCivitaConnection J N).derivSchoutenTensor (f x) (mfderiv I J f x u)
         (mfderiv I J f x v) (mfderiv I J f x w) =
       (leviCivitaConnection I M).derivSchoutenTensor x u v w := by
-  -- Extend the images of the two tensor arguments, then use the scalar chain rule on their
-  -- Schouten pairing. Naturality of the connection identifies the two correction terms.
-  obtain ⟨X, hX, hXu, -⟩ :=
-    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) u
-  obtain ⟨Y, hY, hYv, -⟩ :=
-    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) v
-  have hXd := hX.mdifferentiableAt (by simp) (x := f x)
-  have hYd := hY.mdifferentiableAt (by simp) (x := f x)
-  have hpair : (fun y ↦ (leviCivitaConnection I M).schoutenTensor y
-      (VectorField.mpullback I J f X y) (VectorField.mpullback I J f Y y)) =
-      (fun y ↦ (leviCivitaConnection J N).schoutenTensor y (X y) (Y y)) ∘ f := by
-    funext y
-    rw [← hf.schoutenTensor_mfderiv, hf.mfderiv_apply_mpullback, hf.mfderiv_apply_mpullback]
-    rfl
-  rw [← hXu, ← hYv, hf.mfderiv_apply_mpullback, hf.mfderiv_apply_mpullback,
-    derivSchoutenTensor_apply _ hXd hYd,
-    derivSchoutenTensor_apply _ (hf.mdifferentiableAt_mpullback hXd)
-      (hf.mdifferentiableAt_mpullback hYd), hpair,
-    mvfderiv_comp_apply x
-      ((leviCivitaConnection J N).mdifferentiableAt_schoutenTensor_apply hXd hYd)
-      (hf.mdifferentiableAt x)]
-  simp only [← hf.mfderiv_leviCivitaConnection_mpullback hXd,
-    ← hf.mfderiv_leviCivitaConnection_mpullback hYd, ← hf.mfderiv_apply_mpullback X x,
-    ← hf.mfderiv_apply_mpullback Y x, hf.schoutenTensor_mfderiv]
+  rw [derivSchoutenTensor_def, derivSchoutenTensor_def]
+  refine (isLocalIsometry_ofRiemannianBundle_iff.mpr hf).derivBilinearTensor_mfderiv
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N)
+    (.of_forall fun y a b ↦ ?_) (fun σ τ hσ hτ ↦ ?_) u v w
+  · simpa only [LinearMap.toContinuousBilinearMap_apply] using hf.schoutenTensor_mfderiv y a b
+  · simpa only [LinearMap.toContinuousBilinearMap_apply] using
+      (leviCivitaConnection J N).mdifferentiableAt_schoutenTensor_apply hσ hτ
 
 /-- A local Riemannian isometry preserves the Cotton tensor. -/
 theorem cottonTensor_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : M)
