@@ -40,12 +40,12 @@ namespace TauCeti.GradedModuleCat
 
 universe v uk uA
 
-variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
-  {𝒜 : ℤ → Submodule k A}
-
-variable [GradedAlgebra 𝒜]
-
 /-! ### Decomposition of an ungraded map into homogeneous parts -/
+
+section HomDecomposition
+
+variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
 
 variable (M N : GradedModuleCat.{uA} 𝒜)
 
@@ -172,7 +172,12 @@ theorem homShiftDirectSumEquiv_symm_apply_hom [Module.Finite A M] (f : M →ₗ[
   conv_rhs => rw [← (homShiftDirectSumEquiv M N).apply_symm_apply f]
   exact (homogeneousPartOfGradedSMul_homShiftDirectSumMap M N _ j).symm
 
+end HomDecomposition
+
 /-! ### Finite Laurent support -/
+
+variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
 
 /-- **Graded maps into the shifts of a finite-dimensional graded module have finite Laurent
 support** when the source is finitely generated. A surjection from a finite graded free module
