@@ -16,14 +16,17 @@ measured by Almgren's matching distance `Sym.qDist`. If all values of `f` on a s
 one unordered tuple whose points fall into two groups far apart, then the points of each value
 fall into the same two groups, and `f` is on `B` the concatenation of a `K`-valued and an
 `L`-valued map, `K + L = Q`, whose values have no point in common
-(`TauCeti.exists_eq_append_of_forall_qDist_le`). An optimal matching of two values of `f` respects
-the groups, so the squared matching distances of the two parts add up to that of `f`; in
-particular each part is Lipschitz with the constant of `f`.
+(`TauCeti.exists_eq_append_of_forall_qDist_le`). If moreover two values of `f` are at matching
+distance at most the distance `r` by which the groups stay apart, an optimal matching of them
+respects the groups, and the squared matching distances of the two parts add up to that of `f`.
 
-`TauCeti.exists_pos_eq_append_of_lipschitz` is the resulting splitting of a Lipschitz `Q`-valued map
-on a bounded set on which one value has two points further apart than `3 (Q - 1) C diam B`, where
-`C` is the Lipschitz constant. It is the step by which statements on `Q`-valued maps are proved by
-induction on `Q`.
+If any two values of `f` on `B` are at matching distance at most `r`, and one value has two points
+further apart than `3 (Q - 1) r`, this additivity holds for all pairs of points of `B`
+(`TauCeti.exists_pos_eq_append_of_forall_qDist_le`).
+`Bornology.IsBounded.exists_pos_eq_append_of_lipschitz` is the resulting splitting of a Lipschitz
+`Q`-valued map, into parts that are Lipschitz with the same constant, on a bounded set on
+which one value has two points further apart than `3 (Q - 1) C diam B`, where `C` is the Lipschitz
+constant. It is the step by which statements on `Q`-valued maps are proved by induction on `Q`.
 
 ## References
 
@@ -105,8 +108,8 @@ theorem exists_pos_eq_append_of_forall_qDist_le {Q : ℕ} {f : X → Sym α Q} {
 `x₀ ∈ B` has two points further apart than `3 * (Q - 1) * C * diam B`. Then on `B` the map `f` is
 the concatenation of a `K`-valued and an `L`-valued map, `K + L = Q` with `K, L > 0`, which are
 `C`-Lipschitz on `B` and have no point in common at any `x ∈ B`. -/
-theorem exists_pos_eq_append_of_lipschitz [PseudoMetricSpace X] {Q : ℕ} {f : X → Sym α Q}
-    {B : Set X} (hB : Bornology.IsBounded B) {C : ℝ≥0}
+theorem _root_.Bornology.IsBounded.exists_pos_eq_append_of_lipschitz [PseudoMetricSpace X] {Q : ℕ}
+    {f : X → Sym α Q} {B : Set X} (hB : Bornology.IsBounded B) {C : ℝ≥0}
     (hf : ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ≤ C * dist x y) {x₀ : X} (hx₀ : x₀ ∈ B) {a b : α}
     (ha : a ∈ f x₀) (hb : b ∈ f x₀) (hab : 3 * ((Q : ℝ) - 1) * (C * diam B) < dist a b) :
     ∃ (K L : ℕ) (hKL : K + L = Q) (g : X → Sym α K) (h : X → Sym α L), 0 < K ∧ 0 < L ∧

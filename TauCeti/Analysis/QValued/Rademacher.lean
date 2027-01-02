@@ -19,7 +19,7 @@ A `Q`-valued map `u : E → Sym H Q` between finite-dimensional real normed spac
 on a set `B` for Almgren's matching distance `Sym.qDist` is strongly differentiable within `B` at
 almost every point of `B` (`TauCeti.ae_isQStronglyDifferentiableWithinAt_of_mem`), and strongly
 differentiable at almost every point of `B` when `B` is open
-(`TauCeti.ae_isQStronglyDifferentiableAt`). As in Mathlib's `LipschitzOnWith` version of
+(`IsOpen.ae_isQStronglyDifferentiableAt`). As in Mathlib's `LipschitzOnWith` version of
 Rademacher's theorem, the set `B` need not be measurable.
 
 The proof is by induction on `Q`, following De Lellis and Spadaro. Near a point of `B` at which `u`
@@ -121,18 +121,16 @@ theorem ae_isQStronglyDifferentiableWithinAt_of_mem {Q : ℕ} {B : Set E} {u : E
     exact hxP ⟨P, Sym.eq_replicate.2 fun c hc ↦ dist_le_zero.1 (hcon c hc P hP)⟩
   -- on a small ball about `x` the map splits
   obtain ⟨r, hr, hrab⟩ : ∃ r > 0, 3 * ((Q : ℝ) - 1) * (C * (2 * r)) < dist a b := by
-    have hlim : Tendsto (fun r : ℝ ↦ 3 * ((Q : ℝ) - 1) * (C * (2 * r))) (𝓝[>] 0) (𝓝 0) :=
-      (Continuous.tendsto' (by fun_prop) 0 0 (by simp)).mono_left nhdsWithin_le_nhds
-    exact ((eventually_mem_nhdsWithin.and (hlim.eventually_lt_const hab)).exists).imp fun _ h ↦ h
+    simpa only [mul_assoc] using exists_pos_mul_lt hab (3 * ((Q : ℝ) - 1) * C * 2)
   set B' := B ∩ ball x r
   have hxB' : x ∈ B' := ⟨hxB, mem_ball_self hr⟩
   have hdiam : diam B' ≤ 2 * r := (diam_mono inter_subset_right isBounded_ball).trans
     (diam_ball hr.le)
   have hQ1 : (1 : ℝ) ≤ Q := by
     exact_mod_cast (Sym.card_coe (s := u x)) ▸ Multiset.card_pos_iff_exists_mem.2 ⟨a, ha⟩
-  obtain ⟨K, L, rfl, g, h, hK, hL, hgh, hne, hg, hh⟩ := exists_pos_eq_append_of_lipschitz
-    (isBounded_ball.subset inter_subset_right) (fun y hy z hz ↦ hu y hy.1 z hz.1) hxB' ha hb
-    (hrab.trans_le' (by gcongr))
+  obtain ⟨K, L, rfl, g, h, hK, hL, hgh, hne, hg, hh⟩ :=
+    (isBounded_ball.subset inter_subset_right).exists_pos_eq_append_of_lipschitz
+      (fun y hy z hz ↦ hu y hy.1 z hz.1) hxB' ha hb (hrab.trans_le' (by gcongr))
   refine ⟨_ ∩ ball x r, inter_mem_nhdsWithin _ (ball_mem_nhds x hr),
     measure_eq_zero_iff_ae_notMem.2 ?_⟩
   filter_upwards [ih K (by omega) hg, ih L (by omega) hh] with y hyg hyh ⟨⟨hyB, _, hy⟩, hyr⟩
@@ -144,8 +142,8 @@ theorem ae_isQStronglyDifferentiableWithinAt_of_mem {Q : ℕ} {B : Set E} {u : E
 /-- **Rademacher's theorem for `Q`-valued maps on an open set** (De Lellis–Spadaro, Theorem 1.13):
 a `Q`-valued map between finite-dimensional real normed spaces which is Lipschitz on an open set for
 the matching distance is strongly differentiable at almost every point of it. -/
-theorem ae_isQStronglyDifferentiableAt {Q : ℕ} {Ω : Set E} (hΩ : IsOpen Ω) {u : E → Sym H Q}
-    {C : ℝ≥0} (hu : ∀ x ∈ Ω, ∀ y ∈ Ω, qDist (u x) (u y) ≤ C * dist x y) :
+theorem _root_.IsOpen.ae_isQStronglyDifferentiableAt {Q : ℕ} {Ω : Set E} (hΩ : IsOpen Ω)
+    {u : E → Sym H Q} {C : ℝ≥0} (hu : ∀ x ∈ Ω, ∀ y ∈ Ω, qDist (u x) (u y) ≤ C * dist x y) :
     ∀ᵐ x ∂μ, x ∈ Ω → IsQStronglyDifferentiableAt u x := by
   filter_upwards [ae_isQStronglyDifferentiableWithinAt_of_mem hu] with x hx hxΩ
   exact (hx hxΩ).isQStronglyDifferentiableAt (hΩ.mem_nhds hxΩ)

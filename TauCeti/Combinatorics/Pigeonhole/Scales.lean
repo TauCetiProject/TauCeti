@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.Defs
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Card
+import Mathlib.Order.SuccPred.IntervalSucc
+import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -25,15 +28,18 @@ With `A = 2` and upper endpoint `U / 2`, the lower endpoint is `U / (2 * (2 * B)
 Taking `U = log X` and `T` a set of logarithms gives a window `[Y, Y ^ 2]` below `X`
 that avoids finitely many exceptional values.
 
-For `b ≥ 1`, the `n + 1` intervals `[bᵏ, bᵏ⁺¹)`, `k ≤ n`, are pairwise disjoint, so the values
-`f a` of a multiset `s` of `n` points miss one of them. With `f a = ‖z - a‖` this selects an
-annulus `bᵏ ≤ ‖w - z‖ < bᵏ⁺¹` about `z` containing no point of `s`, which is how scales free of
-zeros are chosen around a point in estimates for vortices.
+A multiset of `n` points misses one of any `n + 1` pairwise disjoint sets. For `b ≥ 1`, the
+`n + 1` intervals `[bᵏ, bᵏ⁺¹)`, `k ≤ n`, are pairwise disjoint, so the values `f a` of a multiset
+`s` of `n` points miss one of them. With `f a = ‖z - a‖` this selects an annulus
+`bᵏ ≤ ‖w - z‖ < bᵏ⁺¹` about `z` containing no point of `s`, which is how scales free of zeros are
+chosen around a point in estimates for vortices.
 
 ## Main results
 
 * `Finset.exists_mem_Icc_forall_mul_lt_or_mul_le`: the pigeonhole with a variable scale ratio.
 * `Finset.exists_mem_Icc_forall_two_mul_lt_or_mul_le`: the dyadic statement used for power windows.
+* `Multiset.exists_le_card_forall_notMem`: one of `card s + 1` pairwise disjoint sets contains no
+  point of the multiset `s`.
 * `Multiset.exists_le_card_forall_notMem_Ico_pow`: one of the `card s + 1` intervals
   `[bᵏ, bᵏ⁺¹)` misses every value `f a`, `a ∈ s`.
 
@@ -47,7 +53,7 @@ zeros are chosen around a point in estimates for vortices.
 
 public section
 
-open Set
+open Function Set
 
 namespace Finset
 
@@ -96,27 +102,25 @@ end Finset
 
 namespace Multiset
 
+/-- **Pigeonhole for disjoint sets.** Among `card s + 1` pairwise disjoint sets, one contains no
+point of the multiset `s`. -/
+theorem exists_le_card_forall_notMem {α : Type*} (s : Multiset α) {I : ℕ → Set α}
+    (hI : _root_.Pairwise (Disjoint on I)) : ∃ k ≤ card s, ∀ a ∈ s, a ∉ I k := by
+  classical
+  by_contra! h
+  have hcard := Finset.card_le_card_of_forall_subsingleton (fun k a ↦ a ∈ I k)
+    (s := Finset.range (card s + 1)) (t := s.toFinset)
+    (fun k hk ↦ by simpa using h k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)))
+    fun a _ ↦ (subsingleton_setOfPred_mem_iff_pairwise_disjoint.2 hI a).anti fun _ hk ↦ hk.2
+  rw [Finset.card_range] at hcard
+  exact (hcard.trans (toFinset_card_le s)).not_gt (Nat.lt_succ_self _)
+
 /-- **An interval of a geometric sequence avoiding a multiset.** For `b ≥ 1`, one of the
 `card s + 1` intervals `[bᵏ, bᵏ⁺¹)`, `k ≤ card s`, contains no value `f a`, `a ∈ s`. -/
 theorem exists_le_card_forall_notMem_Ico_pow {α R : Type*} [Semiring R] [LinearOrder R]
     [IsOrderedRing R] (s : Multiset α) (f : α → R) {b : R} (hb : 1 ≤ b) :
-    ∃ k ≤ card s, ∀ a ∈ s, f a ∉ Set.Ico (b ^ k) (b ^ (k + 1)) := by
-  classical
-  by_contra! h
-  -- A value `t` lies in at most one interval.
-  have hle {t : R} {j k : ℕ} (hj : b ^ j ≤ t) (hk : t < b ^ (k + 1)) : j ≤ k := by
-    by_contra hjk
-    exact (hj.trans_lt hk).not_ge (pow_le_pow_right₀ hb (by omega))
-  -- Each of the `card s + 1` intervals contains a point of `s`; two of them share a point.
-  have : Nonempty α := ⟨(h 0 (Nat.zero_le _)).choose⟩
-  choose! a ha hka using h
-  obtain ⟨j, hj, k, hk, hjk, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-    (s := Finset.range (card s + 1)) (t := s.toFinset)
-    (by simpa [Nat.lt_succ_iff] using toFinset_card_le s)
-    fun k hk ↦ mem_toFinset.2 (ha k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)))
-  have hj' := hka j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
-  have hk' := hka k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
-  rw [heq] at hj'
-  exact hjk (le_antisymm (hle hj'.1 hk'.2) (hle hk'.1 hj'.2))
+    ∃ k ≤ card s, ∀ a ∈ s, f a ∉ Set.Ico (b ^ k) (b ^ (k + 1)) :=
+  s.exists_le_card_forall_notMem (I := fun k ↦ f ⁻¹' Set.Ico (b ^ k) (b ^ (k + 1))) fun _ _ h ↦
+    (Monotone.pairwise_disjoint_on_Ico_succ (pow_right_mono₀ hb) h).preimage f
 
 end Multiset

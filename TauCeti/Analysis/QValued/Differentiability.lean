@@ -12,8 +12,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Basic
 /-!
 # Differentiability of multiple-valued maps
 
-A `Q`-valued map `u : E → Sym H Q` between real normed spaces is *differentiable* at `x` when its
-values near `x` are approximated to first order, for Almgren's matching distance `Sym.qDist`, by
+A `Q`-valued map `u : E → Sym H Q` between real seminormed spaces is *differentiable* at `x` when
+its values near `x` are approximated to first order, for Almgren's matching distance `Sym.qDist`, by
 `Q` affine maps through the points of `u x`. The affine maps are recorded, without order, by the
 *first jet* of `u` at `x`: the unordered `Q`-tuple `J` of pairs `(v, L)` of a value `v` of `u x` and
 a continuous linear map `L : E →L[ℝ] H`. The map is *strongly differentiable* at `x` when it has a
@@ -55,7 +55,7 @@ open scoped Topology
 
 namespace TauCeti
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup H]
+variable {E H : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [SeminormedAddCommGroup H]
   [NormedSpace ℝ H] {Q K L : ℕ} {u v : E → Sym H Q} {J : Sym (H × (E →L[ℝ] H)) Q} {s t : Set E}
   {x : E}
 
@@ -161,6 +161,7 @@ theorem hasQJetWithinAt_ofFn {f : Fin Q → E → H} {f' : Fin Q → E →L[ℝ]
   simp [sub_sub]
 
 /-- For `Q = 1` a first jet is a Fréchet derivative. -/
+@[simp↓]
 theorem hasQJetWithinAt_oneEquiv_iff {f : E → H} {f' : E →L[ℝ] H} :
     HasQJetWithinAt (fun y ↦ oneEquiv (f y)) (oneEquiv (f x, f')) s x ↔
       HasFDerivWithinAt f f' s x := by
@@ -170,6 +171,7 @@ theorem hasQJetWithinAt_oneEquiv_iff {f : E → H} {f' : E →L[ℝ] H} :
     dist_eq_norm, isLittleO_norm_left, sub_add_eq_sub_sub]
 
 /-- For `Q = 1` a first jet is a Fréchet derivative. -/
+@[simp↓]
 theorem hasQJetAt_oneEquiv_iff {f : E → H} {f' : E →L[ℝ] H} :
     HasQJetAt (fun y ↦ oneEquiv (f y)) (oneEquiv (f x, f')) x ↔ HasFDerivAt f f' x := by
   rw [← hasQJetWithinAt_univ, hasQJetWithinAt_oneEquiv_iff, hasFDerivWithinAt_univ]
@@ -194,6 +196,32 @@ def IsQStronglyDifferentiableWithinAt (u : E → Sym H Q) (s : Set E) (x : E) : 
 linear parts at equal values (De Lellis–Spadaro, Definition 1.9). -/
 def IsQStronglyDifferentiableAt (u : E → Sym H Q) (x : E) : Prop :=
   ∃ J, HasQJetAt u J x ∧ ∀ p ∈ J, ∀ q ∈ J, p.1 = q.1 → p.2 = q.2
+
+/-- A map is differentiable at `x` within `s` exactly when it has a first jet there. -/
+theorem isQDifferentiableWithinAt_iff_exists_hasQJetWithinAt :
+    IsQDifferentiableWithinAt u s x ↔ ∃ J, HasQJetWithinAt u J s x :=
+  .rfl
+
+/-- A map is differentiable at `x` exactly when it has a first jet there. -/
+theorem isQDifferentiableAt_iff_exists_hasQJetAt :
+    IsQDifferentiableAt u x ↔ ∃ J, HasQJetAt u J x :=
+  .rfl
+
+/-- A map is strongly differentiable at `x` within `s` exactly when it has a first jet there with
+equal linear parts at equal values. For the form with an ordering of the values see
+`TauCeti.isQStronglyDifferentiableWithinAt_iff`. -/
+theorem isQStronglyDifferentiableWithinAt_iff_exists_hasQJetWithinAt :
+    IsQStronglyDifferentiableWithinAt u s x ↔
+      ∃ J, HasQJetWithinAt u J s x ∧ ∀ p ∈ J, ∀ q ∈ J, p.1 = q.1 → p.2 = q.2 :=
+  .rfl
+
+/-- A map is strongly differentiable at `x` exactly when it has a first jet there with equal linear
+parts at equal values. For the form with an ordering of the values see
+`TauCeti.isQStronglyDifferentiableAt_iff`. -/
+theorem isQStronglyDifferentiableAt_iff_exists_hasQJetAt :
+    IsQStronglyDifferentiableAt u x ↔
+      ∃ J, HasQJetAt u J x ∧ ∀ p ∈ J, ∀ q ∈ J, p.1 = q.1 → p.2 = q.2 :=
+  .rfl
 
 @[simp]
 theorem isQDifferentiableWithinAt_univ :
@@ -354,20 +382,36 @@ theorem isQStronglyDifferentiableAt_iff :
     nhdsWithin_univ, ← map_add_left_nhds_zero x, isLittleO_map, Function.comp_def,
     add_sub_cancel_left]
 
+/-- For `Q = 1` differentiability is Fréchet differentiability. -/
+@[simp↓]
+theorem isQDifferentiableWithinAt_oneEquiv_iff {f : E → H} :
+    IsQDifferentiableWithinAt (fun y ↦ oneEquiv (f y)) s x ↔ DifferentiableWithinAt ℝ f s x := by
+  refine ⟨fun ⟨J, hJ⟩ ↦ ?_, fun ⟨f', hf'⟩ ↦ ⟨_, hasQJetWithinAt_oneEquiv_iff.2 hf'⟩⟩
+  obtain ⟨⟨a, f'⟩, rfl⟩ := oneEquiv.surjective J
+  obtain rfl : a = f x := by
+    have h := hJ.map_fst ▸ Sym.mem_map.2 ⟨(a, f'), mem_oneEquiv.2 rfl, rfl⟩
+    exact mem_oneEquiv.1 h
+  exact ⟨f', hasQJetWithinAt_oneEquiv_iff.1 hJ⟩
+
+/-- For `Q = 1` differentiability is Fréchet differentiability. -/
+@[simp↓]
+theorem isQDifferentiableAt_oneEquiv_iff {f : E → H} :
+    IsQDifferentiableAt (fun y ↦ oneEquiv (f y)) x ↔ DifferentiableAt ℝ f x := by
+  rw [← isQDifferentiableWithinAt_univ, isQDifferentiableWithinAt_oneEquiv_iff,
+    differentiableWithinAt_univ]
+
 /-- For `Q = 1` strong differentiability is Fréchet differentiability. -/
+@[simp↓]
 theorem isQStronglyDifferentiableWithinAt_oneEquiv_iff {f : E → H} :
     IsQStronglyDifferentiableWithinAt (fun y ↦ oneEquiv (f y)) s x ↔
       DifferentiableWithinAt ℝ f s x := by
-  refine ⟨fun ⟨J, hJ, _⟩ ↦ ?_, fun ⟨f', hf'⟩ ↦ ⟨_, hasQJetWithinAt_oneEquiv_iff.2 hf', ?_⟩⟩
-  · obtain ⟨⟨a, f'⟩, rfl⟩ := oneEquiv.surjective J
-    obtain rfl : a = f x := by
-      have h := hJ.map_fst ▸ Sym.mem_map.2 ⟨(a, f'), mem_oneEquiv.2 rfl, rfl⟩
-      exact mem_oneEquiv.1 h
-    exact ⟨f', hasQJetWithinAt_oneEquiv_iff.1 hJ⟩
-  · rintro p hp q hq -
-    rw [mem_oneEquiv.1 hp, mem_oneEquiv.1 hq]
+  rw [← isQDifferentiableWithinAt_oneEquiv_iff]
+  refine ⟨fun h ↦ h.isQDifferentiableWithinAt,
+    fun h ↦ h.isQStronglyDifferentiableWithinAt_of_nodup ?_⟩
+  simp [oneEquiv_apply]
 
 /-- For `Q = 1` strong differentiability is Fréchet differentiability. -/
+@[simp↓]
 theorem isQStronglyDifferentiableAt_oneEquiv_iff {f : E → H} :
     IsQStronglyDifferentiableAt (fun y ↦ oneEquiv (f y)) x ↔ DifferentiableAt ℝ f x := by
   rw [← isQStronglyDifferentiableWithinAt_univ, isQStronglyDifferentiableWithinAt_oneEquiv_iff,

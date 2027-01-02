@@ -113,8 +113,9 @@ theorem isLeast_qDist_sq (f g : Fin n → α) :
   simpa only [← Set.range_comp', Function.comp_def, PiLp.dist_sq_eq_sum_dist_sq] using hs
 
 /-- An optimal matching pairs the points of `s` with those of `t` at distances at most the matching
-distance. By `Multiset.exists_mem_of_rel_of_mem`, every point of either tuple is therefore
-within this distance of a point of the other. -/
+distance, measured from `s` to `t`: by `Multiset.exists_mem_of_rel_of_mem`, every `a ∈ s` has some
+`b ∈ t`, and every `b ∈ t` some `a ∈ s`, with `dist a b ≤ qDist s t`. The entry costs need not be
+symmetric, and nothing is claimed about `dist b a`. -/
 theorem rel_dist_le_qDist (s t : Sym α n) :
     Multiset.Rel (fun a b ↦ dist a b ≤ qDist s t) (s : Multiset α) t := by
   obtain ⟨f, rfl⟩ := ofFn_surjective s
@@ -232,6 +233,7 @@ theorem qDist_replicate (a b : α) : qDist (replicate n a) (replicate n b) = √
   rw [← Real.sqrt_sq (qDist_nonneg _ _), h2, Real.sqrt_mul n.cast_nonneg, Real.sqrt_sq dist_nonneg]
 
 /-- On one-point tuples the matching distance is the distance. -/
+@[simp↓]
 theorem qDist_oneEquiv (a b : α) : qDist (oneEquiv a) (oneEquiv b) = dist a b := by
   have h (a : α) : oneEquiv a = replicate 1 a := by rw [← ofFn_const, ofFn_eq_oneEquiv]
   simp [h]
