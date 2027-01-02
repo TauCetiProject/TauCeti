@@ -73,4 +73,24 @@ theorem mul_norm_sq_le_energyFormL2 [DecidableEq ι] {lam : ℝ}
   rw [he, matrixBilinearForm_self]
   exact hx ξ
 
+/-- For an almost everywhere positive definite matrix field, an L² field of zero
+energy vanishes. Only the energy density of this field needs to be integrable. -/
+theorem eq_zero_of_integral_matrixBilinearForm_self_eq_zero [DecidableEq ι]
+    (hpos : ∀ᵐ x ∂μ, ∀ ξ : EuclideanSpace ℝ ι, ξ ≠ 0 → 0 < (a x).toQuadraticForm' ξ)
+    {u : Lp (EuclideanSpace ℝ ι) 2 μ}
+    (hi : Integrable (fun x ↦ matrixBilinearForm (a x) (u x) (u x)) μ)
+    (he : ∫ x, matrixBilinearForm (a x) (u x) (u x) ∂μ = 0) : u = 0 := by
+  have hn : 0 ≤ᵐ[μ] fun x ↦ matrixBilinearForm (a x) (u x) (u x) := by
+    filter_upwards [hpos] with x hx
+    by_cases hu : u x = 0
+    · simp [hu]
+    rw [Pi.zero_apply, matrixBilinearForm_self]
+    exact (hx _ hu).le
+  apply Lp.ext
+  filter_upwards [hpos, (integral_eq_zero_iff_of_nonneg_ae hn hi).mp he,
+    Lp.coeFn_zero (EuclideanSpace ℝ ι) 2 μ] with x hx hz h0
+  rw [h0, Pi.zero_apply]
+  rw [matrixBilinearForm_self, Pi.zero_apply] at hz
+  exact by_contra fun hu ↦ (hx _ hu).ne' hz
+
 end TauCeti.PDE

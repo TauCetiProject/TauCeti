@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Ellipticity.Basic
-public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
-public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MixedPoisson
+public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Variational
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
-import TauCeti.Analysis.PDE.EnergyForm.L2
 import TauCeti.MeasureTheory.Function.L2Space.Integral
-import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
 
 /-!
@@ -56,36 +52,6 @@ local notation "V" => Lp E 2 μ
 local notation "W" => Lp ℝ 2 μ
 
 include h
-
-/-- The discrete constitutive equation in the ambient L² spaces. The test field and its
-divergence are any pair in the Raviart–Thomas divergence graph. -/
-theorem flux_eq_inner {v : V} {q : W} (hv : (v, q) ∈ M.rtDivergenceGraph k) :
-    (∫ x in Ω, matrixBilinearForm (C x) (v x) (M.brokenPolyFieldToL2 σ x)) =
-      ⟪q, M.brokenPolyToLp 2 p⟫ := by
-  obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp hv
-  let F (x : E) := matrixBilinearForm (C x) (M.brokenPolyFieldToL2 τ x)
-    (M.brokenPolyFieldToL2 σ x)
-  have he (i : Fin M.numCells) : F =ᵐ[volume.restrict (M.cell i).closedInterior]
-      fun x ↦ ∑ l, ∑ m, C x l m * polynomialEvalₗ (Fin d) (σ i m) x *
-        polynomialEvalₗ (Fin d) (τ i l) x := by
-    filter_upwards [M.coeFn_brokenPolyFieldToL2 τ i, M.coeFn_brokenPolyFieldToL2 σ i]
-      with x ht hs
-    dsimp only [F]
-    rw [matrixBilinearForm_apply_eq_sum]
-    refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [ht l, hs m, mul_comm, mul_comm (polynomialEvalₗ _ (τ i l) x), ← mul_assoc]
-  have hi : IntegrableOn F M.domain := M.integrableOn_domain_iff.mpr fun i ↦
-    (h.integrableOn_compliance τ hτ i).congr (he i).symm
-  have hf := h.flux_eq τ hτ
-  have hp (i : Fin M.numCells) := (M.cell i).integrableOn_polynomialEvalₗ_mul
-    (polyDivergence (τ i)) (p i)
-  simp only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] at hp
-  simp only [integral_sub (h.integrableOn_compliance τ hτ _) (hp _),
-    Finset.sum_sub_distrib, sub_eq_zero] at hf
-  rw [M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2 _)
-    (M.coeFn_brokenPolyToLp 2 p), ← hf]
-  refine (M.setIntegral_domainOpens_eq_sum (hi.mono_set M.domainOpens_subset_domain)).trans ?_
-  exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae (he i)
 
 variable {Lam : ℝ}
   (hmeas : AEStronglyMeasurable C (volume.restrict M.domainOpens))
