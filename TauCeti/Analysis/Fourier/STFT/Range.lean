@@ -143,8 +143,8 @@ instance (g : H) : RKHS ℂ (stftRange g) (E × E) ℂ where
   rw [← Submodule.coe_inner, inner_stftColumn]
 
 /-- As an element of the range, the analysis of `f` evaluates at every point to the STFT of `f`. -/
-@[simp] theorem mk_analysis_apply (g f : H) (h : analysis g f ∈ stftRange g) (w : E × E) :
-    (⟨analysis g f, h⟩ : stftRange g) w = stft g f w := by
+@[simp] theorem mk_analysis_apply (g f : H) (w : E × E) :
+    (⟨analysis g f, analysis_mem_stftRange g f⟩ : stftRange g) w = stft g f w := by
   rw [← inner_stftColumn, Submodule.coe_inner, inner_stftColumn_analysis]
 
 /-- For a nonzero window, normalized analysis evaluates at every point to the STFT divided by the
@@ -161,7 +161,7 @@ theorem coeFn_stftRange {g : H} (F : stftRange g) : ⇑(F : K) =ᵐ[volume] ⇑F
 /-- Every element of the STFT range is continuous as a function on phase space. -/
 theorem continuous_stftRange {g : H} (F : stftRange g) : Continuous (⇑F) := by
   obtain ⟨_, f, rfl⟩ := F
-  exact (continuous_stft g f).congr fun w ↦ (mk_analysis_apply g f _ w).symm
+  exact (continuous_stft g f).congr fun w ↦ (mk_analysis_apply g f w).symm
 
 /-- Every continuous representative of a range element is its RKHS function. -/
 theorem eq_stftRange_of_ae_eq {g : H} (F : stftRange g) {φ : E × E → ℂ}
