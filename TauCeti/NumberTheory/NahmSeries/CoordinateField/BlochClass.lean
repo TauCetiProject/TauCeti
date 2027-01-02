@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NahmSeries.BlochClass
 public import TauCeti.NumberTheory.NahmSeries.CoordinateField.Basic
 public import TauCeti.RingTheory.BlochGroup.Exterior
 import TauCeti.LinearAlgebra.Matrix.Integer
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -66,6 +67,8 @@ and all these classes vanish.
 * `TauCeti.rationalNahmClass_eq`: the rationalised class is `d⁻¹ ⊗ c_d` for every positive `d`
   with `d A` integral.
 * `TauCeti.lTensor_subtype_rationalNahmClass`: its image in `ℚ ⊗ P(ℚ(x))` is `1 ⊗ ∑ i, [x i]`.
+* `TauCeti.rationalNahmClass_eq_zero_iff`: the rationalised class vanishes exactly when
+  `∑ i, [x i]` is torsion.
 * `TauCeti.preBloch.map_inclusion_nahmClass`,
   `TauCeti.exteriorBlochGroup.map_inclusion_integralNahmClass`,
   `TauCeti.exteriorBlochGroup.lTensor_map_inclusion_rationalNahmClass`: restriction to the
@@ -232,6 +235,18 @@ theorem lTensor_subtype_rationalNahmClass (hA : A.IsSymm) :
   simp only [rationalNahmClass, hA, ↓reduceDIte]
   rw [LinearMap.lTensor_tmul, AddMonoidHom.coe_toIntLinearMap, AddSubgroup.subtype_apply,
     coe_integralNahmClass, inv_natCast_tmul_nsmul (Nat.cast_ne_zero.2 A.den_ne_zero)]
+
+/-- For a symmetric rational matrix `A`, the rationalised Nahm class `ξ_A` vanishes exactly when the
+Nahm class `∑ i, [x i]` is a torsion element of the pre-Bloch group of the Nahm field. -/
+theorem rationalNahmClass_eq_zero_iff (hA : A.IsSymm) :
+    rationalNahmClass A = 0 ↔ IsOfFinAddOrder (nahmClass A) := by
+  refine ⟨fun h ↦ (one_tmul_eq_zero_iff_isOfFinAddOrder (A := ℚ)).1 ?_, fun h ↦ ?_⟩
+  · rw [← lTensor_subtype_rationalNahmClass hA, h, map_zero]
+  · rw [rationalNahmClass_eq hA A.den_ne_zero (M := A.num)
+      (by simpa using Matrix.map_num_eq_den_smul_map (R := ℚ) A)]
+    refine tmul_eq_zero_of_isOfFinAddOrder _ ?_
+    rw [← AddSubmonoid.isOfFinAddOrder_coe, coe_integralNahmClass]
+    exact h.nsmul
 
 /-! ### Restriction to the coherent Nahm field -/
 

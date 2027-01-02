@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.NahmSeries.Algebraicity.PositiveSolution
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
@@ -57,6 +58,8 @@ powers `x i ^ (1 / d)`: for `d ≠ 0` the nonnegative `d`-th roots of the coordi
 * `TauCeti.coherentNahmField.inclusion_gen`: for `e * d ≠ 0`, the inclusion of the coherent Nahm
   field for `d` into the one for `e * d` sends each generator to the `e`-th power of the
   corresponding generator.
+* `TauCeti.nahmField.toReal`, `TauCeti.coherentNahmField.toReal`: the distinguished real embeddings,
+  which send the generators to the coordinates of `x` and of `y`.
 * `TauCeti.nahmField.algHom_ext`, `TauCeti.coherentNahmField.algHom_ext`: `ℚ`-algebra maps out of
   the coordinate fields are determined by their values on the generators.
 * `TauCeti.nahmField.gen_ne_zero`, `TauCeti.coherentNahmField.gen_ne_zero`: at an actual solution
@@ -269,6 +272,67 @@ theorem coherentNahmField.algHom_ext {L : Type*} [Semiring L] [Algebra ℚ L]
   IntermediateField.algHom_ext_of_eq_adjoin ℚ (coherentNahmField_def A d) fun _ ⟨i, hi⟩ ↦ by
     convert h i using 2 <;> exact Subtype.ext ((coherentNahmField.coe_gen A d i).trans hi).symm
 
+/-! ### The distinguished real embedding -/
+
+/-- The complex conjugate of an element of the Nahm field is the element itself. -/
+private theorem nahmField.isReal_val (A : Matrix ι ι ℚ) :
+    NumberField.ComplexEmbedding.IsReal ((nahmField A).val : nahmField A →+* ℂ) := by
+  have h : ((Complex.conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ).comp (nahmField A).val) =
+      (nahmField A).val := nahmField.algHom_ext fun i ↦ by simp
+  exact NumberField.ComplexEmbedding.isReal_iff.2 (RingHom.ext fun x ↦ congr($h x))
+
+/-- The complex conjugate of an element of the coherent Nahm field is the element itself. -/
+private theorem coherentNahmField.isReal_val (A : Matrix ι ι ℚ) (d : ℕ) :
+    NumberField.ComplexEmbedding.IsReal
+      ((coherentNahmField A d).val : coherentNahmField A d →+* ℂ) := by
+  have h : ((Complex.conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ).comp (coherentNahmField A d).val) =
+      (coherentNahmField A d).val := coherentNahmField.algHom_ext fun i ↦ by simp
+  exact NumberField.ComplexEmbedding.isReal_iff.2 (RingHom.ext fun x ↦ congr($h x))
+
+/-- The distinguished real embedding of the Nahm field, which sends its generators to the
+coordinates of the positive solution. The Nahm field is defined as a subfield of `ℂ`, and its
+elements are real. -/
+noncomputable def nahmField.toReal (A : Matrix ι ι ℚ) : nahmField A →+* ℝ :=
+  (nahmField.isReal_val A).embedding
+
+@[simp]
+theorem nahmField.ofReal_toReal (A : Matrix ι ι ℚ) (x : nahmField A) :
+    (nahmField.toReal A x : ℂ) = x :=
+  (nahmField.isReal_val A).coe_embedding_apply x
+
+@[simp]
+theorem nahmField.toReal_gen (A : Matrix ι ι ℚ) (i : ι) :
+    nahmField.toReal A (nahmField.gen A i) = nahmSolution (A.map ((↑) : ℚ → ℝ)) i :=
+  Complex.ofReal_injective (by simp)
+
+/-- The distinguished real embedding of the coherent Nahm field, which sends its generators to the
+coordinates of the positive root lift of the positive solution. -/
+noncomputable def coherentNahmField.toReal (A : Matrix ι ι ℚ) (d : ℕ) :
+    coherentNahmField A d →+* ℝ :=
+  (coherentNahmField.isReal_val A d).embedding
+
+@[simp]
+theorem coherentNahmField.ofReal_toReal (A : Matrix ι ι ℚ) (d : ℕ) (x : coherentNahmField A d) :
+    (coherentNahmField.toReal A d x : ℂ) = x :=
+  (coherentNahmField.isReal_val A d).coe_embedding_apply x
+
+@[simp]
+theorem coherentNahmField.toReal_gen (A : Matrix ι ι ℚ) (d : ℕ) (i : ι) :
+    coherentNahmField.toReal A d (coherentNahmField.gen A d i) =
+      positiveRootLift d (nahmSolution (A.map ((↑) : ℚ → ℝ))) i :=
+  Complex.ofReal_injective (by simp)
+
+/-- The distinguished real embeddings are compatible with the inclusion of the Nahm field into the
+coherent Nahm field. -/
+@[simp]
+theorem coherentNahmField.toReal_inclusion (A : Matrix ι ι ℚ) (hd : d ≠ 0) (x : nahmField A) :
+    coherentNahmField.toReal A d
+      (IntermediateField.inclusion (nahmField_le_coherentNahmField A hd) x) =
+        nahmField.toReal A x :=
+  Complex.ofReal_injective (by simp)
+
+/-! ### Nonvanishing of the generators -/
+
 /-- At an actual solution the generators of the Nahm field are nonzero. -/
 theorem nahmField.gen_ne_zero
     (h : NahmEq (A.map ((↑) : ℚ → ℝ)) (nahmSolution (A.map ((↑) : ℚ → ℝ)))) (i : ι) :
@@ -297,6 +361,8 @@ theorem coherentNahmField.one_sub_gen_pow_ne_zero (A : Matrix ι ι ℚ) (hd : d
   rw [coherentNahmField.gen_pow A hd i,
     ← map_one (IntermediateField.inclusion (nahmField_le_coherentNahmField A hd)), ← map_sub]
   exact (map_ne_zero _).2 (nahmField.one_sub_gen_ne_zero A i)
+
+/-! ### Reindexing and finiteness -/
 
 /-- The Nahm field does not depend on the order of the coordinates: it is invariant under a
 simultaneous permutation of the rows and columns of `A`. -/

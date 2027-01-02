@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Inversion
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Reflection
 import TauCeti.NumberTheory.Real.GoldenRatio
 
@@ -30,9 +31,10 @@ on the closed unit interval, where `Li₂` is the principal dilogarithm
 (`TauCeti.Polylog.rogers`) as `Re Li₂(x) + log x · log (1 - x) / 2` at every real `x`. Since
 Mathlib's `Real.log 0 = 0`, the endpoint values `R(0) = 0` and `R(1) = ζ(2) = π² / 6` are
 theorems rather than separate cases of the definition: at `0` every term vanishes, and at `1` the
-logarithmic correction vanishes and `Li₂(1) = ζ(2)`. Only the restriction to `[0, 1]` is the
-classical object; off `[0, 1]` the formula is a convenient total extension, although the
-reflection formula below happens to hold on all of `ℝ`.
+logarithmic correction vanishes and `Li₂(1) = ζ(2)`. The restriction to `[0, 1]` is the classical
+object. Off `[0, 1]` the formula gives the standard extension by reflection and inversion. Calegari,
+Garoufalidis and Zagier use this extension in the decreasing normalisation
+`L(x) = π² / 6 - R(x) = R(1 - x)`.
 
 On `[0, 1]` the Rogers function is continuous and strictly increasing, with derivative
 `R'(x) = -(log (1 - x) / x + log x / (1 - x)) / 2 > 0` on `(0, 1)`, where it is real analytic.
@@ -45,6 +47,16 @@ pentagon relation
 an equality of real numbers, not a congruence modulo a multiple of `π²`. The pentagon is proved
 by differentiating in `x`: the derivative of the defect vanishes by identities among the
 logarithms of `x`, `y`, `1 - x`, `1 - y` and `1 - xy`, and the defect tends to `0` as `x → 0⁺`.
+
+Inversion is `R(x) + R(1 / x) = π² / 3` for `x > 0` and `R(x) + R(1 / x) = -π² / 6` for `x < 0`.
+With reflection it reduces every five-term relation on the real line to the pentagon. In the form
+used for Bloch groups, the relation is
+
+`R(x) - R(y) + R(y / x) - R((1 - x⁻¹) / (1 - y⁻¹)) + R((1 - x) / (1 - y)) = π² / 6`.
+
+It holds as an equality of real numbers for `y < x` and `x, y ≠ 0`. Exchanging `x` and `y` inverts
+the last three arguments, so for `x < y` the relation holds in general only modulo
+`π²`.
 
 At `x = y = ρ = φ⁻¹ = (√5 - 1) / 2`, where `ρ² = 1 - ρ`, the three arguments on the right of the
 pentagon coincide with `ρ²`. With reflection this gives `R(ρ) = π² / 10` and
@@ -66,6 +78,10 @@ pentagon coincide with `ρ²`. With reflection this gives `R(ρ) = π² / 10` an
   `TauCeti.Polylog.mapsTo_rogers` it maps `[0, 1]` into `[0, π² / 6]`.
 * `TauCeti.Polylog.rogers_add_rogers_one_sub`: `R(x) + R(1 - x) = π² / 6` for every real `x`.
 * `TauCeti.Polylog.rogers_pentagon`: the exact pentagon relation on `(0, 1)²`.
+* `TauCeti.Polylog.rogers_add_rogers_inv_of_pos`, `TauCeti.Polylog.rogers_add_rogers_inv_of_neg`:
+  `R(x) + R(x⁻¹)` is `π² / 3` for `x > 0` and `-π² / 6` for `x < 0`.
+* `TauCeti.Polylog.rogers_fiveTerm_of_lt`: the exact five-term relation for `y < x`.
+* `TauCeti.Polylog.exists_rogers_fiveTerm_eq`: the five-term relation modulo `π²`.
 * `TauCeti.Polylog.rogers_half`: `R(1/2) = π² / 12`.
 * `TauCeti.Polylog.rogers_inv_goldenRatio`, `TauCeti.Polylog.rogers_inv_goldenRatio_sq`:
   `R(φ⁻¹) = π² / 10` and `R(φ⁻²) = π² / 15`.
@@ -79,6 +95,8 @@ pentagon coincide with `ρ²`. With reflection this gives `R(ρ) = π² / 10` an
   Geometry II*, Springer (2007), Part I §1, p. 7, and Part II §1.A, pp. 23–24.
 * Joseph Oesterlé, *Polylogarithmes*, Séminaire Bourbaki, exposé 762, Astérisque 216 (1993),
   §4.1, (29)–(30), p. 59.
+* F. Calegari, S. Garoufalidis, D. Zagier, *Bloch groups, algebraic K-theory, units, and Nahm's
+  Conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023), §7.1, equation (42).
 -/
 
 public section
@@ -91,7 +109,8 @@ namespace TauCeti.Polylog
 /-- **The Rogers dilogarithm** `R(x) = Re Li₂(x) + log x · log (1 - x) / 2`. On `[0, 1]` the
 principal dilogarithm is real, and the endpoint values are `R(0) = 0` (`rogers_zero`) and
 `R(1) = π² / 6` (`rogers_one`), because Mathlib's `Real.log 0` is `0`. The classical object is
-the restriction to `[0, 1]`. -/
+the restriction to `[0, 1]`. The values elsewhere are determined by reflection
+(`rogers_add_rogers_one_sub`) and inversion (`rogers_add_rogers_inv_of_pos`). -/
 noncomputable def rogers (x : ℝ) : ℝ :=
   (polylog 2 x).re + Real.log x * Real.log (1 - x) / 2
 
@@ -295,6 +314,249 @@ theorem rogers_pentagon {x y : ℝ} (hx : x ∈ Ioo 0 1) (hy : y ∈ Ioo 0 1) :
   have hFx := hc x hx
   rw [hc0, hF] at hFx
   linarith
+
+/-! ### Inversion -/
+
+/-- The sum `R(x) + R(x⁻¹)` in terms of the argument of `-x`. The products of logarithms cancel
+against the square of `log |x|` in the inversion formula of `Li₂`. -/
+private theorem rogers_add_rogers_inv {x : ℝ} (hx0 : x ≠ 0) :
+    rogers x + rogers x⁻¹ = -(π ^ 2 / 6) + Complex.arg (-x : ℝ) ^ 2 / 2 := by
+  -- The inversion formula of `Li₂` needs `x ∉ [0, 1]`. Replace `x ∈ (0, 1)` by `x⁻¹`.
+  wlog hx : ¬(0 ≤ x ∧ x ≤ 1) generalizing x
+  · obtain ⟨h0, h1⟩ := not_not.1 hx
+    replace h0 : 0 < x := h0.lt_of_ne' hx0
+    rw [Complex.arg_ofReal_of_neg (neg_lt_zero.2 h0)]
+    rcases h1.eq_or_lt with rfl | h1
+    · rw [inv_one, rogers_one]
+      ring
+    · have h := this (inv_ne_zero hx0) fun h ↦ h.2.not_gt ((one_lt_inv₀ h0).2 h1)
+      rwa [inv_inv, add_comm, Complex.arg_ofReal_of_neg (neg_lt_zero.2 (inv_pos.2 h0))] at h
+  have h1 : x - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ hx (by simp [h])
+  have h := congrArg Complex.re (polylog_two_add_polylog_two_inv (z := x) (by simpa using hx))
+  rw [← Complex.ofReal_neg, ← Complex.ofReal_inv] at h
+  simp only [Complex.add_re, Complex.sub_re, Complex.neg_re, sq, Complex.mul_re,
+    Complex.log_ofReal_re, Complex.log_im, Complex.div_ofNat_re, Complex.ofReal_re,
+    Complex.ofReal_im, mul_zero, sub_zero, Real.log_neg_eq_log] at h
+  have hlog : Real.log (1 - x⁻¹) = Real.log (1 - x) - Real.log x := by
+    rw [show 1 - x⁻¹ = (x - 1) / x by field_simp, Real.log_div h1 hx0, ← Real.log_neg_eq_log,
+      neg_sub]
+  rw [rogers_def, rogers_def, hlog, Real.log_inv]
+  linarith
+
+/-- **Inversion for positive arguments.** `R(x) + R(x⁻¹) = π² / 3` for `x > 0`. -/
+theorem rogers_add_rogers_inv_of_pos {x : ℝ} (hx : 0 < x) :
+    rogers x + rogers x⁻¹ = π ^ 2 / 3 := by
+  rw [rogers_add_rogers_inv hx.ne', Complex.arg_ofReal_of_neg (neg_lt_zero.2 hx)]
+  ring
+
+/-- **Inversion for negative arguments.** `R(x) + R(x⁻¹) = -π² / 6` for `x < 0`. -/
+theorem rogers_add_rogers_inv_of_neg {x : ℝ} (hx : x < 0) :
+    rogers x + rogers x⁻¹ = -(π ^ 2 / 6) := by
+  rw [rogers_add_rogers_inv hx.ne, Complex.arg_ofReal_of_nonneg (neg_pos.2 hx).le]
+  ring
+
+/-! ### The five-term relation on the real line -/
+
+section FiveTerm
+
+variable {x y : ℝ}
+
+/-- For `x < 1`, `R(x) = R((1 - x)⁻¹) - π² / 6`. This expresses the values of `R` at negative
+arguments by values on `(0, 1)`. -/
+private theorem rogers_eq_sub_of_lt_one (hx : x < 1) :
+    rogers x = rogers (1 - x)⁻¹ - π ^ 2 / 6 := by
+  linarith [rogers_add_rogers_one_sub x, rogers_add_rogers_inv_of_pos (sub_pos.2 hx)]
+
+/-- The five-term combination of `R`. -/
+private noncomputable def fiveTerm (x y : ℝ) : ℝ :=
+  rogers x - rogers y + rogers (y / x) -
+    rogers ((1 - x⁻¹) / (1 - y⁻¹)) + rogers ((1 - x) / (1 - y))
+
+/-- The five-term relation for `0 < y < x < 1`. It is the pentagon relation of `R` at `x` and
+`y / x`. -/
+private theorem fiveTerm_eq_of_lt_one (hy : 0 < y) (hyx : y < x) (hx1 : x < 1) :
+    fiveTerm x y = π ^ 2 / 6 := by
+  have hx : 0 < x := hy.trans hyx
+  have h1y : 0 < 1 - y := by linarith
+  have hyx' : y / x < 1 := (div_lt_one hx).2 hyx
+  have hp := rogers_pentagon ⟨hx, hx1⟩ ⟨div_pos hy hx, hyx'⟩
+  rw [mul_div_cancel₀ y hx.ne'] at hp
+  have hu : (1 - x⁻¹) / (1 - y⁻¹) = y / x * (1 - x) / (1 - y) := by
+    have : y - 1 ≠ 0 := by linarith
+    field_simp
+    ring
+  have hw : x * (1 - y / x) / (1 - y) = 1 - (1 - x) / (1 - y) := by
+    field_simp
+    ring
+  rw [hw] at hp
+  rw [fiveTerm, hu]
+  linarith [rogers_add_rogers_one_sub ((1 - x) / (1 - y))]
+
+/-- The five-term relation for `0 < y < 1 < x` is the pentagon relation of `R` at `x⁻¹` and `y`. -/
+private theorem fiveTerm_eq_of_lt_one_of_one_lt (hy : 0 < y) (hy1 : y < 1) (hx : 1 < x) :
+    fiveTerm x y = π ^ 2 / 6 := by
+  have hx0 : 0 < x := zero_lt_one.trans hx
+  have h1y : 0 < 1 - y := sub_pos.2 hy1
+  have hyx : 0 < x - y := by linarith
+  have hp := rogers_pentagon ⟨inv_pos.2 hx0, inv_lt_one_of_one_lt₀ hx⟩ ⟨hy, hy1⟩
+  have hu : (1 - (1 - x⁻¹) / (1 - y⁻¹))⁻¹ = 1 - y * (1 - x⁻¹) / (1 - x⁻¹ * y) := by
+    have h1 : y - 1 ≠ 0 := by linarith
+    have h2 : 1 - (1 - x⁻¹) / (1 - y⁻¹) = (x - y) / (x * (1 - y)) := by
+      field_simp
+      ring
+    rw [h2]
+    field_simp
+    ring
+  have hw : (1 - (1 - x) / (1 - y))⁻¹ = x⁻¹ * (1 - y) / (1 - x⁻¹ * y) := by
+    have h2 : 1 - (1 - x) / (1 - y) = (x - y) / (1 - y) := by
+      field_simp
+      ring
+    rw [h2]
+    field_simp
+  have hu0 : (1 - x⁻¹) / (1 - y⁻¹) ≤ 0 := div_nonpos_of_nonneg_of_nonpos
+    (sub_nonneg.2 (inv_le_one_of_one_le₀ hx.le)) (sub_nonpos.2 ((one_le_inv₀ hy).2 hy1.le))
+  have hw0 : (1 - x) / (1 - y) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) h1y.le
+  rw [fiveTerm, rogers_eq_sub_of_lt_one (hu0.trans_lt one_pos),
+    rogers_eq_sub_of_lt_one (hw0.trans_lt one_pos), hu, hw, div_eq_inv_mul y x]
+  linarith [rogers_add_rogers_inv_of_pos hx0,
+    rogers_add_rogers_one_sub (y * (1 - x⁻¹) / (1 - x⁻¹ * y))]
+
+/-- The five-term relation for `y < 0` and `1 < x` is the pentagon relation of `R` at `1 - x⁻¹` and
+`1 - (1 - y)⁻¹`. -/
+private theorem fiveTerm_eq_of_neg_of_one_lt (hy : y < 0) (hx : 1 < x) :
+    fiveTerm x y = π ^ 2 / 6 := by
+  have hx0 : 0 < x := zero_lt_one.trans hx
+  have h1y : 0 < 1 - y := by linarith
+  have hyx : 0 < x - y := by linarith
+  have hX : 1 - x⁻¹ ∈ Ioo 0 1 :=
+    ⟨sub_pos.2 (inv_lt_one_of_one_lt₀ hx), sub_lt_self _ (inv_pos.2 hx0)⟩
+  have hY : 1 - (1 - y)⁻¹ ∈ Ioo 0 1 :=
+    ⟨sub_pos.2 (inv_lt_one_of_one_lt₀ (by linarith)), sub_lt_self _ (inv_pos.2 h1y)⟩
+  have hp := rogers_pentagon hX hY
+  have hD : 1 - (1 - x⁻¹) * (1 - (1 - y)⁻¹) = (x - y) / (x * (1 - y)) := by
+    field_simp
+    ring
+  have hu : (1 - x⁻¹) / (1 - y⁻¹) = (1 - x⁻¹) * (1 - (1 - y)⁻¹) := by
+    have h1 : y - 1 ≠ 0 := by linarith
+    field_simp [hy.ne]
+    ring
+  have hv : (1 - y / x)⁻¹ =
+      1 - (1 - (1 - y)⁻¹) * (1 - (1 - x⁻¹)) / (1 - (1 - x⁻¹) * (1 - (1 - y)⁻¹)) := by
+    rw [hD, one_sub_div hx0.ne', inv_div]
+    field_simp
+    ring
+  have hw : (1 - (1 - x) / (1 - y))⁻¹ =
+      1 - (1 - x⁻¹) * (1 - (1 - (1 - y)⁻¹)) / (1 - (1 - x⁻¹) * (1 - (1 - y)⁻¹)) := by
+    have h1 : x - y ≠ 0 := hyx.ne'
+    rw [hD, one_sub_div h1y.ne', inv_div, show 1 - y - (1 - x) = x - y by ring]
+    field_simp
+    ring
+  have hw0 : (1 - x) / (1 - y) < 0 := div_neg_of_neg_of_pos (by linarith) h1y
+  rw [fiveTerm, rogers_eq_sub_of_lt_one (hy.trans one_pos),
+    rogers_eq_sub_of_lt_one ((div_neg_of_neg_of_pos hy hx0).trans one_pos), hu,
+    rogers_eq_sub_of_lt_one (hw0.trans one_pos), hv, hw]
+  linarith [rogers_add_rogers_inv_of_pos hx0, rogers_add_rogers_one_sub x⁻¹,
+    rogers_add_rogers_one_sub (1 - y)⁻¹, rogers_add_rogers_one_sub
+      ((1 - x⁻¹) * (1 - (1 - (1 - y)⁻¹)) / (1 - (1 - x⁻¹) * (1 - (1 - y)⁻¹))),
+    rogers_add_rogers_one_sub
+      ((1 - (1 - y)⁻¹) * (1 - (1 - x⁻¹)) / (1 - (1 - x⁻¹) * (1 - (1 - y)⁻¹)))]
+
+/-- The five-term combination is invariant under `(x, y) ↦ (1 - y, 1 - x)`. -/
+private theorem fiveTerm_one_sub (hx0 : x ≠ 0) (hx1 : x ≠ 1) (hy0 : y ≠ 0) (hy1 : y ≠ 1) :
+    fiveTerm (1 - y) (1 - x) = fiveTerm x y := by
+  have hx1' : 1 - x ≠ 0 := sub_ne_zero.2 hx1.symm
+  have hy1' : 1 - y ≠ 0 := sub_ne_zero.2 hy1.symm
+  have hu : (1 - (1 - y)⁻¹) / (1 - (1 - x)⁻¹) = (1 - x⁻¹) / (1 - y⁻¹) := by
+    have h1 : y - 1 ≠ 0 := sub_ne_zero.2 hy1
+    have h2 : 1 - x - 1 ≠ 0 := by simpa using hx0
+    field_simp
+    ring
+  rw [fiveTerm, fiveTerm, hu, sub_sub_cancel, sub_sub_cancel]
+  linarith [rogers_add_rogers_one_sub x, rogers_add_rogers_one_sub y]
+
+/-- The five-term combination is invariant under `(x, y) ↦ (y⁻¹, x⁻¹)` if `x, y > 1`. -/
+private theorem fiveTerm_inv (hx : 1 < x) (hy : 1 < y) : fiveTerm y⁻¹ x⁻¹ = fiveTerm x y := by
+  have hu : 0 < (1 - x⁻¹) / (1 - y⁻¹) := div_pos (sub_pos.2 (inv_lt_one_of_one_lt₀ hx))
+    (sub_pos.2 (inv_lt_one_of_one_lt₀ hy))
+  have hw : 0 < (1 - x) / (1 - y) := div_pos_of_neg_of_neg (by linarith) (by linarith)
+  have hu' := rogers_add_rogers_inv_of_pos hu
+  have hw' := rogers_add_rogers_inv_of_pos hw
+  rw [inv_div] at hu' hw'
+  rw [fiveTerm, fiveTerm, inv_inv, inv_inv, inv_div_inv]
+  linarith [rogers_add_rogers_inv_of_pos (zero_lt_one.trans hx),
+    rogers_add_rogers_inv_of_pos (zero_lt_one.trans hy)]
+
+/-- **The exact five-term relation.** If `y < x` and both are nonzero, then
+`R(x) - R(y) + R(y / x) - R((1 - x⁻¹) / (1 - y⁻¹)) + R((1 - x) / (1 - y)) = π² / 6` in `ℝ`. For
+`y = 1` the last two arguments are `0` by the convention for division by zero. -/
+theorem rogers_fiveTerm_of_lt (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hyx : y < x) :
+    rogers x - rogers y + rogers (y / x) -
+      rogers ((1 - x⁻¹) / (1 - y⁻¹)) + rogers ((1 - x) / (1 - y)) = π ^ 2 / 6 := by
+  have h1y {x y : ℝ} (hy : 1 < y) (hyx : y < x) : fiveTerm x y = π ^ 2 / 6 := by
+    rw [← fiveTerm_inv (hy.trans hyx) hy]
+    exact fiveTerm_eq_of_lt_one (inv_pos.2 (by linarith))
+      (inv_strictAnti₀ (by linarith) hyx) (inv_lt_one_of_one_lt₀ hy)
+  rcases eq_or_ne x 1 with rfl | hx1
+  · simp
+  rcases eq_or_ne y 1 with rfl | hy1
+  · simp
+    linarith [rogers_add_rogers_inv_of_pos (zero_lt_one.trans hyx)]
+  have key : fiveTerm x y = π ^ 2 / 6 := by
+    rcases hy0.lt_or_gt with hy | hy
+    · rcases hx1.lt_or_gt with hx | hx
+      · rw [← fiveTerm_one_sub hx0 hx1 hy0 hy1]
+        rcases hx0.lt_or_gt with hx' | hx'
+        · exact h1y (by linarith) (by linarith)
+        · exact fiveTerm_eq_of_lt_one_of_one_lt (by linarith) (by linarith) (by linarith)
+      · exact fiveTerm_eq_of_neg_of_one_lt hy hx
+    · rcases hy1.lt_or_gt with hy' | hy'
+      · rcases hx1.lt_or_gt with hx | hx
+        · exact fiveTerm_eq_of_lt_one hy hyx hx
+        · exact fiveTerm_eq_of_lt_one_of_one_lt hy hy' hx
+      · exact h1y hy' hyx
+  rwa [fiveTerm] at key
+
+/-- **The five-term relation modulo `π²`.** For `x ≠ 0` and `y ∉ {0, 1}` the five-term combination
+of `R` is congruent to `π² / 6` modulo `π²`. It is equal to `π² / 6` for `y < x`
+(`TauCeti.Polylog.rogers_fiveTerm_of_lt`). -/
+theorem exists_rogers_fiveTerm_eq (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hy1 : y ≠ 1) :
+    ∃ n : ℤ, rogers x - rogers y + rogers (y / x) -
+      rogers ((1 - x⁻¹) / (1 - y⁻¹)) + rogers ((1 - x) / (1 - y)) =
+        π ^ 2 / 6 + n * π ^ 2 := by
+  rcases eq_or_ne x 1 with rfl | hx1
+  · exact ⟨0, by simp⟩
+  rcases lt_trichotomy x y with hxy | rfl | hyx
+  · -- Exchanging `x` and `y` inverts the last three arguments `a`, `b` and `c`, and `b = c * a`.
+    have hx1' : 1 - x ≠ 0 := sub_ne_zero.2 hx1.symm
+    have hy1' : 1 - y ≠ 0 := sub_ne_zero.2 hy1.symm
+    have hb : (1 - x⁻¹) / (1 - y⁻¹) = (1 - x) / (1 - y) * (y / x) := by
+      have h1 : y - 1 ≠ 0 := sub_ne_zero.2 hy1
+      field_simp
+      ring
+    have ha0 : y / x ≠ 0 := div_ne_zero hy0 hx0
+    have hc0 : (1 - x) / (1 - y) ≠ 0 := div_ne_zero hx1' hy1'
+    have h := rogers_fiveTerm_of_lt hy0 hx0 hxy
+    rw [← inv_div y x, ← inv_div (1 - x⁻¹), ← inv_div (1 - x), hb] at h
+    rw [hb]
+    rcases ha0.lt_or_gt with ha | ha <;> rcases hc0.lt_or_gt with hc | hc
+    · exact ⟨-1, by push_cast; linarith [rogers_add_rogers_inv_of_neg ha,
+        rogers_add_rogers_inv_of_neg hc,
+        rogers_add_rogers_inv_of_pos (mul_pos_of_neg_of_neg hc ha)]⟩
+    · exact ⟨0, by linarith [rogers_add_rogers_inv_of_neg ha,
+        rogers_add_rogers_inv_of_pos hc,
+        rogers_add_rogers_inv_of_neg (mul_neg_of_pos_of_neg hc ha)]⟩
+    · exact ⟨0, by linarith [rogers_add_rogers_inv_of_pos ha,
+        rogers_add_rogers_inv_of_neg hc,
+        rogers_add_rogers_inv_of_neg (mul_neg_of_neg_of_pos hc ha)]⟩
+    · exact ⟨0, by linarith [rogers_add_rogers_inv_of_pos ha,
+        rogers_add_rogers_inv_of_pos hc,
+        rogers_add_rogers_inv_of_pos (mul_pos hc ha)]⟩
+  · have h1 : 1 - x ≠ 0 := sub_ne_zero.2 hx1.symm
+    have h2 : 1 - x⁻¹ ≠ 0 := sub_ne_zero.2 (inv_ne_one.2 hx1).symm
+    exact ⟨0, by simp [hx0, h1, h2]⟩
+  · exact ⟨0, by simpa using rogers_fiveTerm_of_lt hx0 hy0 hyx⟩
+
+end FiveTerm
 
 /-! ### The golden-ratio values -/
 
