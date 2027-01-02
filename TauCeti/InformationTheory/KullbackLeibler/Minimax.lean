@@ -28,9 +28,10 @@ satisfies the minimax identity
 `⨅ ξ, max (klDiv ξ μ) (klDiv ξ ν) = ⨆ a ∈ (0, 1), ⨅ ξ, a * klDiv ξ μ + (1 - a) * klDiv ξ ν`.
 For probability measures, the inner infimum on the right is `(1 - a)` times the Rényi divergence of
 order `a` of `μ` and `ν` (van Erven and Harremoës, Theorem 30), so the identity reduces Chernoff's
-formula to the computation of that infimum. The first results are stated for a family of
-measures `P i` in place of the pair; uniqueness and the minimax identity need the family to be
-nonempty.
+formula to the computation of that infimum. Chernoff's formula itself is
+`MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_one_sub_mul_renyiDiv`. The first results are stated
+for a family of measures `P i` in place of the pair; uniqueness and the minimax identity need the
+family to be nonempty.
 
 The infimum is computed for Bernoulli laws in
 `TauCeti.InformationTheory.KullbackLeibler.Bernoulli` and for Gaussian laws in
