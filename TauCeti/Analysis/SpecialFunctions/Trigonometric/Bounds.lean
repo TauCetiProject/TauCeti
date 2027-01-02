@@ -75,7 +75,8 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)` (`Complex.norm_inv_sin_le`).
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
 (`Complex.norm_cot_le_two_div_abs_sin_re`). For `n : ℕ`, `‖sin (n z)‖ ≤ e^{n |Im z|}`
-(`Complex.norm_sin_natCast_mul_le`). The squared norm of the complex cosine is
+(`Complex.norm_sin_natCast_mul_le`), and for real `x` with `|x| ≤ r`, `‖cos (b x)‖ ≤ e^{|Im b| r}`
+(`Complex.norm_cos_mul_ofReal_le`). The squared norm of the complex cosine is
 `Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`) and that of the complex sine is
 `Real.sin z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_sin`), so
 `|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`) and
@@ -618,6 +619,13 @@ theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
 /-- The norm of the complex cosine is bounded by the exponential of the absolute imaginary part. -/
 theorem norm_cos_le_exp_abs_im (z : ℂ) : ‖cos z‖ ≤ Real.exp |z.im| := by
   simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
+
+/-- The bound `|cos(bx)| ≤ exp(|Im b| r)` for complex `b` and real `x` with `|x| ≤ r`. -/
+theorem norm_cos_mul_ofReal_le (b : ℂ) {x r : ℝ} (hx : |x| ≤ r) :
+    ‖cos (b * x)‖ ≤ Real.exp (|b.im| * r) := by
+  refine (norm_cos_le_exp_abs_im _).trans (Real.exp_le_exp.2 ?_)
+  rw [im_mul_ofReal, abs_mul]
+  gcongr
 
 /-- The norm of `sin (n z)` is bounded by the `n`-th power of the exponential of `|Im z|`. -/
 theorem norm_sin_natCast_mul_le (n : ℕ) (z : ℂ) : ‖sin (n * z)‖ ≤ Real.exp |z.im| ^ n := by

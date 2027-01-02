@@ -10,9 +10,12 @@ public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Topology.Algebra.Field
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Affine changes of variables in interval integrals
+
+`intervalIntegral.integral_eq_integral_add_sub_midpoint` folds an interval about its midpoint.
 
 The lower integral over an unoriented interval transforms by the reciprocal absolute slope
 under an invertible affine change of variables. No measurability hypothesis on the integrand
@@ -114,5 +117,21 @@ theorem integral_comp_two_mul_sub_one {E : Type*} [NormedAddCommGroup E] [Normed
   have h := intervalIntegral.smul_integral_comp_mul_add f (a := 0) (b := 1) 2 (-1)
   norm_num only [mul_zero, zero_add, mul_one] at h
   simpa only [← sub_eq_add_neg] using h.symm
+
+/-- Fold an interval about its midpoint, integrating the sum of the two reflected values.
+The formula also holds when the endpoints are reversed. -/
+theorem integral_eq_integral_add_sub_midpoint {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a b : ℝ}
+    (hf : IntervalIntegrable f volume a b) :
+    ∫ x in a..b, f x = ∫ t in (0 : ℝ)..(b - a) / 2,
+      (f ((a + b) / 2 + t) + f ((a + b) / 2 - t)) := by
+  have hl : -((b - a) / 2) = a - (a + b) / 2 := by ring
+  have hr : (b - a) / 2 = b - (a + b) / 2 := by ring
+  have h := integral_sub_integral_eq_integral_comp_neg_add (T := 0)
+    (f := fun t ↦ f ((a + b) / 2 + t)) (H := (b - a) / 2)
+    (by rw [hl, hr]; exact hf.comp_add_left _) (by simp)
+  rw [neg_zero, integral_same, sub_zero, integral_comp_add_left, hl, hr, add_sub_cancel,
+    add_sub_cancel, ← hr] at h
+  simpa only [← sub_eq_add_neg, add_comm (f (_ - _))] using h
 
 end intervalIntegral

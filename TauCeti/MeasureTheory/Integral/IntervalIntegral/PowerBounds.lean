@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 
 /-!
 # Integrating complementary power bounds
@@ -172,7 +173,6 @@ theorem le_sqrt_integral_sq_of_mul_le_abs_sub {w : ℝ → ℝ} {c R κ : ℝ}
     κ ≤ √(3 * (∫ t in (c - R)..(c + R), w t ^ 2) / (2 * R ^ 3)) := by
   rcases lt_or_ge κ 0 with hκ | hκ
   · exact hκ.le.trans (Real.sqrt_nonneg _)
-  have hc : c ∈ uIcc (c - R) (c + R) := mem_uIcc_of_le (by linarith) (by linarith)
   have hsub : uIcc 0 R ⊆ uIcc (-R) R :=
     uIcc_subset_uIcc (mem_uIcc_of_le (by linarith) hR.le) right_mem_uIcc
   have hp : IntervalIntegrable (fun s => w (c + s) ^ 2) volume 0 R :=
@@ -182,14 +182,9 @@ theorem le_sqrt_integral_sq_of_mul_le_abs_sub {w : ℝ → ℝ} {c R κ : ℝ}
     (hw.comp_sub_left c).mono_set
       (by rwa [show c - (c - R) = R by ring, show c - (c + R) = -R by ring, uIcc_comm R])
   -- Fold the integral about the centre `c`.
-  have hfold : ∫ t in (c - R)..(c + R), w t ^ 2 =
-      ∫ s in (0 : ℝ)..R, (w (c + s) ^ 2 + w (c - s) ^ 2) := by
-    rw [intervalIntegral.integral_add hp hm,
-      intervalIntegral.integral_comp_add_left (fun t => w t ^ 2),
-      intervalIntegral.integral_comp_sub_left (fun t => w t ^ 2), add_zero, sub_zero]
-    exact (intervalIntegral.integral_add_adjacent_intervals
-      (hw.mono_set (uIcc_subset_uIcc_left hc))
-      (hw.mono_set (uIcc_subset_uIcc_right hc))).symm.trans (add_comm _ _)
+  have hfold := intervalIntegral.integral_eq_integral_add_sub_midpoint hw
+  rw [show (c - R + (c + R)) / 2 = c by ring,
+    show (c + R - (c - R)) / 2 = R by ring] at hfold
   have hint : 2 * κ ^ 2 * R ^ 3 / 3 ≤ ∫ t in (c - R)..(c + R), w t ^ 2 := by
     rw [hfold]
     calc 2 * κ ^ 2 * R ^ 3 / 3 = ∫ s in (0 : ℝ)..R, 2 * κ ^ 2 * s ^ 2 := by
