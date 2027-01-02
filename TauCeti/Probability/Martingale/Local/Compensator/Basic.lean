@@ -8,9 +8,13 @@ module
 public import Mathlib.Probability.Martingale.Centering
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Martingale.Local.Basic
+public import TauCeti.Probability.Process.IntegrableSup
 public import TauCeti.Probability.Process.IntegrableVariation
 import TauCeti.Probability.Martingale.DoobMeyer.Discrete
 import TauCeti.Probability.Martingale.Local.Stability
+import TauCeti.Probability.Process.IntegrableSup.Variation
+import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.SupremumProcess
 
 /-!
 # Compensators
@@ -20,7 +24,8 @@ a predictable process `C` of finite variation and locally integrable variation, 
 initial time `⊥`, such that `A - C` is a local martingale. This file defines the predicate
 `ProbabilityTheory.IsPredictableCompensator A C 𝓕 P` and a chosen compensator
 `ProbabilityTheory.compensator A 𝓕 P`, which is `0` if `A` has none. It gives their basic properties
-and the behaviour of compensators under linear operations.
+and the behaviour of compensators under linear operations. Uniqueness up to indistinguishability is
+in `TauCeti/Probability/Martingale/Local/Compensator/Uniqueness.lean`.
 
 Locally integrable variation (`TauCeti.HasLocallyIntegrableVariation`) means that, along some
 localizing sequence `τ`, the stopped process `1_{τ n > ⊥} C^{τ n}` has finite variation, and the
@@ -38,6 +43,8 @@ compact intervals are treated together.
 
 * `ProbabilityTheory.IsPredictableCompensator.isPredictableCompensator_compensator`: if `A` has a
   compensator, then `compensator A 𝓕 P` is one.
+* `ProbabilityTheory.IsPredictableCompensator.hasLocallyIntegrableSup`: a compensator has locally
+  integrable supremum.
 * `ProbabilityTheory.IsPredictableCompensator.continuousLinearMap_comp`,
   `ProbabilityTheory.IsPredictableCompensator.add`,
   `ProbabilityTheory.IsPredictableCompensator.sub`: compensators of images by continuous linear
@@ -142,6 +149,26 @@ theorem locally_integrable (hC : IsPredictableCompensator A C 𝓕 P) :
     Locally (fun Y ↦ ∀ t, Integrable (Y t) P) 𝓕 C P :=
   hC.hasLocallyIntegrableVariation.locally_integrable_of_isStronglyPredictable
     hC.isStronglyPredictable (by simp [hC.bot_eq_zero])
+
+/-- A compensator has locally integrable supremum. No condition on the measure or the filtration
+is needed, since a compensator vanishes at `⊥`. -/
+theorem hasLocallyIntegrableSup [SecondCountableTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (hC : IsPredictableCompensator A C 𝓕 P) :
+    HasLocallyIntegrableSup C 𝓕 P := by
+  have hrc := hC.hasFiniteVariation.isRightContinuous
+  obtain ⟨τ, hτ, hvar⟩ := hasLocallyIntegrableVariation_iff.1 hC.hasLocallyIntegrableVariation
+  refine hasLocallyIntegrableSup_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
+  have hsup : HasStronglyMeasurableSupProcess (stopIndicator (τ n) C) :=
+    hasStronglyMeasurableSupProcess_iff.2 <| (hC.stronglyAdapted.stopIndicator hrc
+      (hτ.isStoppingTime n)).stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous
+        fun ω ↦ (hrc ω).stopIndicator
+  refine hsup.hasIntegrableSup_of_lintegral_eVariationOn_lt_top ?_ fun t ↦
+    (lintegral_mono fun ω ↦ eVariationOn.mono _ (subset_univ _)).trans_lt
+      (hvar n).lintegral_eVariationOn_lt_top
+  have h0 : stopIndicator (τ n) C ⊥ = 0 := by
+    rw [stopIndicator_bot, hC.bot_eq_zero, Set.indicator_zero']
+  rw [h0]
+  exact hasFiniteIntegral_zero _ _
 
 end IsPredictableCompensator
 
