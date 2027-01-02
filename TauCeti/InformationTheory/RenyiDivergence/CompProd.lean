@@ -61,6 +61,18 @@ namespace TauCeti
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
+/-- The chain bound at the order `1`, where it follows from the chain rule for the relative
+entropy. -/
+private theorem renyiDiv_one_compProd_le [MeasurableSpace.CountableOrCountablyGenerated X Y]
+    (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (κ η : Kernel X Y)
+    [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
+    (hc : ∀ᵐ x ∂μ, renyiDiv 1 (κ x) (η x) ≤ c) :
+    renyiDiv 1 (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv 1 μ ν + c := by
+  rw [renyiDiv_one, renyiDiv_one, klDiv_compProd_eq_add_lintegral]
+  gcongr
+  refine (lintegral_mono_ae (g := fun _ ↦ c) (hc.mono fun x hx ↦ ?_)).trans_eq (by simp)
+  rwa [renyiDiv_one] at hx
+
 /-- The chain bound `renyiDiv_compProd_le` for probability measures and Markov kernels, when `X`
 is countable or `Y` is countably generated, so that the Hellinger integral of the joint laws can be
 disintegrated. -/
@@ -70,11 +82,7 @@ private theorem renyiDiv_compProd_le_of_countableOrCountablyGenerated
     [IsMarkovKernel η] {c : ℝ≥0∞} (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
     renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv α μ ν + c := by
   rcases eq_or_ne α 1 with rfl | hα₁
-  · -- At the order `1`, this is the chain rule for the relative entropy.
-    rw [renyiDiv_one, renyiDiv_one, klDiv_compProd_eq_add_lintegral]
-    gcongr
-    refine (lintegral_mono_ae (g := fun _ ↦ c) (hc.mono fun x hx ↦ ?_)).trans_eq (by simp)
-    rwa [renyiDiv_one] at hx
+  · exact renyiDiv_one_compProd_le μ ν κ η hc
   by_cases hD : renyiDiv α μ ν = ∞
   · rw [hD, top_add]
     exact le_top
