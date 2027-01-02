@@ -34,7 +34,11 @@ The descended polarisation commutes with base change. For `t : T ⟶ S`, the des
 `D.pullbackAlong t` is effective with descended scheme `Y ×_S T`
 (`TauCeti.DescentDatum.Hom.baseChangePullbackAlong`), and the pullback of `L'` to `Y ×_S T` is
 relatively ample over `T` and is the invertible sheaf descended from the base-changed datum
-`φ.pullbackAlong t` (`TauCeti.DescentDatum.ModuleDatum.baseChangeDescentDataIso`).
+`φ.pullbackAlong t` (`TauCeti.DescentDatum.ModuleDatum.baseChangeDescentDataIso`). The specified
+comparison of descent data for invertible sheaves is
+`TauCeti.DescentDatum.ModuleDatum.baseChangeInvertibleSheafDescentDataIso`; its component formula
+identifies the two ways of pulling back the polarisation comparison
+(`TauCeti.DescentDatum.ModuleDatum.pullbackIsoOfIsoDescentData_baseChange_comm`).
 
 The section algebras of the polarisation and of the descended polarisation are related by base
 change. The quotient map `q : X ⟶ Y` is a base change of the flat `p`, and `q^* L' ≅ L`
@@ -243,6 +247,57 @@ theorem exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isR
     φ.pullback_mk_eq_mk_of_iso_descentData _ e]
   exact hL
 
+/-- The isomorphism of descent data identifying the pullback of a descended invertible sheaf
+with the base change of its compatible module datum. This retains the specified comparison,
+rather than only the isomorphism class of the descended polarisation. -/
+def ModuleDatum.baseChangeInvertibleSheafDescentDataIso
+    {D : DescentDatum p X} {Y : Over S} (g : Hom (baseChange p Y) D) [IsIso g.hom]
+    {M : X.left.Modules} [M.IsQuasicoherent] (φ : D.ModuleDatum M)
+    {L' : InvertibleSheaf Y.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+    (t : T ⟶ S) :
+    (qcohPseudofunctor.toDescentData (fun _ : Unit ↦
+      CategoryTheory.inv (g.baseChangePullbackAlong t).hom.left ≫
+        pullback.fst ((Over.pullback t).obj Y).hom (pullback.fst t p))).obj
+          ((InvertibleSheaf.toQuasicoherent _).obj
+            ((InvertibleSheaf.pullback (pullback.fst Y.hom t)).obj L')) ≅
+      (φ.pullbackAlong t).descentData (g.baseChangePullbackAlong t).isPullback_act_snd :=
+  (qcohPseudofunctor.toDescentData _).mapIso
+    (ObjectProperty.isoMk _ (eqToIso (InvertibleSheaf.pullback_obj_obj (pullback.fst Y.hom t) L') ≪≫
+      eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj (pullback.fst Y.hom t).op.toLoc
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L')).symm)) ≪≫
+    ModuleDatum.baseChangeDescentDataIso g t φ e
+
+/-- On underlying modules, base change of the specified descent comparison is the inverse
+comparison around the quotient square, followed by the pullback of the original comparison. -/
+@[simp]
+lemma ModuleDatum.baseChangeInvertibleSheafDescentDataIso_hom_hom_hom
+    {D : DescentDatum p X} {Y : Over S} (g : Hom (baseChange p Y) D) [IsIso g.hom]
+    {M : X.left.Modules} [M.IsQuasicoherent] (φ : D.ModuleDatum M)
+    {L' : InvertibleSheaf Y.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+    (t : T ⟶ S) :
+    ((φ.baseChangeInvertibleSheafDescentDataIso g e t).hom.hom ()).hom =
+      (Scheme.Modules.pullbackCompIsoOfCommSq
+        (CommSq.mk (g.pullback_fst_comp_inv_hom_left_comp_fst t))).inv.app L'.obj ≫
+        (Scheme.Modules.pullback (pullback.fst X.hom (pullback.snd t p))).map
+          (e.hom.hom ()).hom := by
+  rw [baseChangeInvertibleSheafDescentDataIso, Iso.trans_hom,
+    Pseudofunctor.DescentData.comp_hom]
+  -- The component category is presented by the pseudofunctor; use the underlying-module
+  -- composition formula explicitly before simplifying the transport of its source.
+  refine (ObjectProperty.FullSubcategory.comp_hom _ _ _).trans ?_
+  refine (congrArg₂ (· ≫ ·) ?_
+    (baseChangeDescentDataIso_hom_hom_hom g t φ e)).trans (Category.id_comp _)
+  refine (qcohPseudofunctor_toDescentData_map_hom_hom _ _ ()).trans ?_
+  -- Both descriptions of the pulled-back invertible sheaf have the same underlying module;
+  -- their transport is its identity, by `InvertibleSheaf.pullback_obj_obj`.
+  exact (Scheme.Modules.pullback _).map_id _
+
 /-- **Base change of the descended polarisation.** Let `g : Y ×_S S' ≅ X` make the descent datum
 `D` effective, and let `L'` be a relatively ample invertible sheaf on `Y` descended from a module
 datum `φ` compatible with `D`: the canonical descent datum of `L'` along the quotient map
@@ -268,14 +323,7 @@ theorem isRelativelyAmple_pullback_and_nonempty_iso_descentData_pullbackAlong
             ((InvertibleSheaf.toQuasicoherent _).obj
               ((InvertibleSheaf.pullback (pullback.fst Y.hom t)).obj L')) ≅
         (φ.pullbackAlong t).descentData (g.baseChangePullbackAlong t).isPullback_act_snd) := by
-  -- The quasi-coherent form of the pulled-back invertible sheaf and the quasi-coherent pullback
-  -- of `L'` have the same underlying sheaf of modules, by `InvertibleSheaf.pullback_obj_obj` and
-  -- `qcohPseudofunctor_map_toFunctor_obj_obj`.
-  refine ⟨?_, ⟨(qcohPseudofunctor.toDescentData _).mapIso
-    (ObjectProperty.isoMk _ (eqToIso (InvertibleSheaf.pullback_obj_obj (pullback.fst Y.hom t) L') ≪≫
-      eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj (pullback.fst Y.hom t).op.toLoc
-        ((InvertibleSheaf.toQuasicoherent Y.left).obj L')).symm)) ≪≫
-    ModuleDatum.baseChangeDescentDataIso g t φ e⟩⟩
+  refine ⟨?_, ⟨φ.baseChangeInvertibleSheafDescentDataIso g e t⟩⟩
   rw [← LineBundleClass.pullback_mk]
   exact hL'.of_isPullback (IsPullback.of_hasPullback Y.hom t)
 
@@ -600,6 +648,67 @@ theorem ModuleDatum.range_toRelativeProjSectionAlgebra [Surjective p]
   InvertibleSheaf.range_toRelativeProjSectionAlgebra _ _ hL' _ _
 
 end RelativeProj
+
+section BaseChange
+
+variable {D : DescentDatum p X} {Y : Over S} (g : Hom (baseChange p Y) D) [IsIso g.hom]
+  {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj) {L' : InvertibleSheaf Y.left}
+  (e : (qcohPseudofunctor.toDescentData
+    (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+      ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+  (t : T ⟶ S)
+
+/-- The comparison of a descended polarisation with its pullback commutes with base change,
+through the composition comparisons around the square of quotient maps. -/
+theorem ModuleDatum.pullbackIsoOfIsoDescentData_baseChange_comm :
+    (InvertibleSheaf.pullbackComp (pullback.fst X.hom (pullback.snd t p))
+          (CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).inv.app L' ≫
+        (InvertibleSheaf.pullback (pullback.fst X.hom (pullback.snd t p))).map
+          (φ.pullbackIsoOfIsoDescentData g.isPullback_act_snd e).hom =
+      (eqToHom (congrArg InvertibleSheaf.pullback
+        (g.pullback_fst_comp_inv_hom_left_comp_fst t))).app L' ≫
+        (InvertibleSheaf.pullbackComp
+          (CategoryTheory.inv (g.baseChangePullbackAlong t).hom.left ≫
+            pullback.fst ((Over.pullback t).obj Y).hom (pullback.fst t p))
+          (pullback.fst Y.hom t)).inv.app L' ≫
+        ((φ.pullbackAlong t).pullbackIsoOfIsoDescentData
+          (g.baseChangePullbackAlong t).isPullback_act_snd
+          (φ.baseChangeInvertibleSheafDescentDataIso g e t)).hom := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom]
+  -- The module datum is on the module pullback, identified with the underlying line-bundle
+  -- pullback by `InvertibleSheaf.pullback_obj_obj`.
+  erw [ModuleDatum.pullbackIsoOfIsoDescentData_hom_hom
+    (L := (InvertibleSheaf.pullback (pullback.fst X.hom (pullback.snd t p))).obj L)
+    (φ.pullbackAlong t) (g.baseChangePullbackAlong t).isPullback_act_snd
+    (φ.baseChangeInvertibleSheafDescentDataIso g e t)]
+  rw [InvertibleSheaf.eqToHom_app_pullback_hom
+    (g.pullback_fst_comp_inv_hom_left_comp_fst t) L']
+  simp only [InvertibleSheaf.pullbackComp_inv_app_hom, InvertibleSheaf.pullback_map,
+    ModuleDatum.pullbackIsoOfIsoDescentData_hom_hom,
+    ModuleDatum.baseChangeInvertibleSheafDescentDataIso_hom_hom_hom,
+    CategoryTheory.Functor.map_comp, Scheme.Modules.pullbackCompIsoOfCommSq_inv_app,
+    Category.assoc]
+  -- Read the transports in the ambient module category. Their types above retain the
+  -- line-bundle wrappers, so simplification cannot match the identity laws directly.
+  have key {C E : Type (u + 1)} [Category.{u} C] [Category.{u} E] (F : C ⥤ E)
+      {M N : C} {A B K : E}
+      (h : A ⟶ F.obj M) (i : A ≅ B) (j : K ≅ B) (d : M ⟶ N)
+      (h₁ : F.obj M = F.obj M) (h₂ : M = M) (h₃ : N = N)
+      (h₄ : F.obj N = F.obj N) (h₅ : K = K) (h₆ : F.obj N = F.obj N) :
+      h ≫ eqToHom h₁ ≫ F.map (eqToHom h₂) ≫ F.map (d ≫ eqToHom h₃) ≫ eqToHom h₄ =
+        i.hom ≫ j.inv ≫ eqToHom h₅ ≫ (j.hom ≫ i.inv ≫ h ≫ F.map d) ≫ eqToHom h₆ := by simp
+  exact key (Scheme.Modules.pullback (pullback.fst X.hom (pullback.snd t p)))
+    ((Scheme.Modules.pullbackComp (pullback.fst X.hom (pullback.snd t p))
+      (CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).inv.app L'.obj)
+    ((Scheme.Modules.pullbackCongr
+      (g.pullback_fst_comp_inv_hom_left_comp_fst t)).app L'.obj)
+    ((Scheme.Modules.pullbackComp
+      (CategoryTheory.inv (g.baseChangePullbackAlong t).hom.left ≫
+        pullback.fst ((Over.pullback t).obj Y).hom (pullback.fst t p))
+      (pullback.fst Y.hom t)).app L'.obj) (e.hom.hom ()).hom rfl rfl rfl rfl rfl rfl
+
+end BaseChange
 
 section Morphism
 

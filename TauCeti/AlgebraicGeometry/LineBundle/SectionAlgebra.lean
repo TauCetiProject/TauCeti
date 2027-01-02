@@ -49,6 +49,9 @@ cartesian squares over `k₁, k₂` with `k₁ ≫ g = k₂ ≫ g`, a gluing `ψ
 that corresponds under `e` to the canonical one induces, by base change, the canonical gluing of the
 two pullbacks of `A_L` (`InvertibleSheaf.sectionAlgebraBaseChangeIso_gluing_comm`). This is the
 form in which the section algebra of a polarisation descends together with its descent datum.
+It also respects a commutative square of flat base changes with a compatible morphism of
+polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_comm`), so that changing the base
+before or after such an identification gives the same graded algebra map.
 
 ## Main declarations
 
@@ -73,6 +76,8 @@ form in which the section algebra of a polarisation descends together with its d
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso_gluing_comm`: flat base
   change of section algebras carries compatible gluings of invertible sheaves to the canonical
   gluing of a pulled-back section algebra.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso_comm`: compatibility
+  with a square of flat base changes and morphisms of polarisations.
 
 ## References
 
@@ -455,6 +460,49 @@ theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChan
   dsimp only [Functor.comp_obj]
   simp only [CategoryTheory.Functor.map_id, Category.comp_id]
 
+section BaseChangeSquare
+
+variable {Y Y' T T' : Scheme.{u}} {h : Y ⟶ T} {h' : Y' ⟶ T'}
+  {a : Y' ⟶ X'} {b : Y ⟶ X} {s : T' ⟶ S'} {t : T ⟶ S} {r : T' ⟶ T} {q : Y' ⟶ Y}
+  [QuasiCompact h] [QuasiSeparated h] [QuasiCompact h'] [QuasiSeparated h']
+
+/-- Flat base change of section algebras commutes with a square of base changes, including a
+compatible morphism of polarisations. The four cartesian squares form a cube, with commutative
+faces `a ≫ g' = q ≫ b` on total spaces and `s ≫ g = r ≫ t` on bases. The compatibility hypothesis
+identifies the two induced morphisms of line bundles on `Y'`. The conclusion identifies
+the induced morphisms of graded algebras, hence includes every homogeneous multiplication. -/
+theorem sectionAlgebraBaseChangeIso_comm
+    (H : IsPullback g' f' f g) (Ha : IsPullback a h' f' s)
+    (Hb : IsPullback b h f t) (Hq : IsPullback q h' h r)
+    (w : a ≫ g' = q ≫ b) (v : s ≫ g = r ≫ t)
+    [Flat g] [Flat s] [Flat t] [Flat r]
+    {L : InvertibleSheaf X} {M : InvertibleSheaf X'} {N : InvertibleSheaf Y'}
+    (e : (pullback g').obj L ⟶ M)
+    (ψ : (pullback a).obj M ⟶ N)
+    (e' : (pullback q).obj ((pullback b).obj L) ⟶ N)
+    (he : (pullbackComp a g').inv.app L ≫ (pullback a).map e ≫ ψ =
+      (eqToHom (congrArg pullback w)).app L ≫ (pullbackComp q b).inv.app L ≫ e') :
+    (GradedQuasicoherentAlgebra.pullback s).map
+          ((sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map e) ≫
+        (sectionAlgebraBaseChangeIso Ha M).hom ≫ (sectionAlgebra h').map ψ =
+      (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq (CommSq.mk v)).hom.app
+          ((sectionAlgebra f).obj L) ≫
+        (GradedQuasicoherentAlgebra.pullback r).map (sectionAlgebraBaseChangeIso Hb L).hom ≫
+          (sectionAlgebraBaseChangeIso Hq ((pullback b).obj L)).hom ≫
+            (sectionAlgebra h').map e' := by
+  rw [CategoryTheory.Functor.map_comp, Category.assoc,
+    sectionAlgebraBaseChangeIso_hom_naturality_assoc,
+    pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChangeIso_hom_assoc,
+    pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChangeIso_hom_assoc,
+    GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq_hom_app]
+  simp only [Category.assoc, Iso.inv_hom_id_app_assoc]
+  rw [eqToHom_app_comp_sectionAlgebraBaseChangeIso_hom_assoc (Ha.paste_horiz H)
+    (Hq.paste_horiz Hb) w v]
+  simp only [← CategoryTheory.Functor.map_comp]
+  rw [he]
+
+end BaseChangeSquare
+
 /-- **Flat base change of section algebras is compatible with gluing data.** Let
 `g' ≫ f = f' ≫ g` be a cartesian square with `g` flat, and let `e : g'^* L ⟶ M`, so that
 `Ψ : g^* A_L ⟶ A_M` is flat base change followed by the section algebra of `e` (an isomorphism
@@ -478,18 +526,9 @@ theorem sectionAlgebraBaseChangeIso_gluing_comm {a c : X'' ⟶ X'}
         (GradedQuasicoherentAlgebra.pullback k₂).map
             ((sectionAlgebraBaseChangeIso H L).hom ≫ (sectionAlgebra f').map e) ≫
           (sectionAlgebraBaseChangeIso Hb M).hom := by
-  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, Category.assoc,
-    Category.assoc, sectionAlgebraBaseChangeIso_hom_naturality_assoc,
-    sectionAlgebraBaseChangeIso_hom_naturality,
-    pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChangeIso_hom_assoc,
-    pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChangeIso_hom_assoc,
-    GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq_hom_app, Category.assoc, Category.assoc,
-    Iso.inv_hom_id_app_assoc, cancel_epi,
-    eqToHom_app_comp_sectionAlgebraBaseChangeIso_hom_assoc (Ha.paste_horiz H) (Hb.paste_horiz H)
-      hac sq.w,
-    cancel_epi]
-  simp only [← CategoryTheory.Functor.map_comp]
-  rw [← hψ]
+  simpa only [CategoryTheory.Functor.map_comp, Category.assoc,
+    sectionAlgebraBaseChangeIso_hom_naturality] using
+    sectionAlgebraBaseChangeIso_comm H Ha H Hb hac sq.w e ψ ((pullback c).map e) hψ
 
 end Paste
 
