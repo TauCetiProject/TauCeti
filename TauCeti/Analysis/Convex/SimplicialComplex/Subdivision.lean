@@ -59,6 +59,8 @@ dimension these common cells are smaller. So this need not be assumed.
 
 ## Main results
 
+* `Geometry.SimplicialComplex.exists_subset_mul_smul_convexHull`: refinements of dilates of
+  complexes compose, and the factors multiply.
 * `Geometry.SimplicialComplex.isSubdivision_glue`: subdivisions of the pieces of a glued family
   glue to a subdivision of the glued complex.
 * `Geometry.SimplicialComplex.simplexwise_affine_of_convexHull_subset`: affineness on each simplex
@@ -85,6 +87,7 @@ dimension these common cells are smaller. So this need not be assumed.
 public section
 
 open Finset Set
+open scoped Pointwise
 
 namespace Geometry.SimplicialComplex
 
@@ -114,6 +117,21 @@ theorem IsSubdivision.trans (h' : K''.IsSubdivision K') (h : K'.IsSubdivision K)
   obtain ⟨t, ht, hst⟩ := h'.exists_convexHull_subset hs
   obtain ⟨u, hu, htu⟩ := h.exists_convexHull_subset ht
   exact ⟨u, hu, hst.trans htu⟩
+
+/-- Refinements of dilates compose. If the faces of `K'` lie in the dilates by `c` of simplices of
+`K`, and the faces of `K''` in the dilates by `m` of simplices of `K'`, then the faces of `K''` lie
+in the dilates by `c * m` of simplices of `K`. -/
+theorem exists_subset_mul_smul_convexHull {𝕜 E : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {K K' K'' : SimplicialComplex 𝕜 E} {c m : 𝕜}
+    (h : ∀ t ∈ K'.faces, ∃ s ∈ K.faces, (t : Set E) ⊆ c • convexHull 𝕜 (s : Set E))
+    (h' : ∀ t ∈ K''.faces, ∃ s ∈ K'.faces, (t : Set E) ⊆ m • convexHull 𝕜 (s : Set E)) :
+    ∀ t ∈ K''.faces, ∃ s ∈ K.faces, (t : Set E) ⊆ (c * m) • convexHull 𝕜 (s : Set E) := by
+  intro t ht
+  obtain ⟨r, hr, htr⟩ := h' t ht
+  obtain ⟨s, hs, hrs⟩ := h r hr
+  refine ⟨s, hs, htr.trans ?_⟩
+  rw [mul_comm, mul_smul]
+  exact smul_set_mono (convexHull_min hrs ((convex_convexHull 𝕜 _).smul _))
 
 /-- Subdivisions of the complexes of a glued family glue to a subdivision of the glued complex. -/
 theorem isSubdivision_glue {ι : Type*} {L K : ι → SimplicialComplex 𝕜 E}

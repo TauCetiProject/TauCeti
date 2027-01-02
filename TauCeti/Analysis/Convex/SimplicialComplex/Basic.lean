@@ -27,8 +27,9 @@ are vertices of that simplex (`Geometry.SimplicialComplex.mem_of_sum_smul_mem_co
 complex with finitely many faces, a segment in the underlying space starts inside a single simplex
 (`Geometry.SimplicialComplex.exists_mem_faces_forall_add_smul_sub_mem_convexHull`). The
 underlying space lies in the affine span of the vertices, so its `vectorSpan` is finite-dimensional
-when there are finitely many of them. It is compact for a finite face set, and closed when its
-closed simplices form a locally finite family.
+when there are finitely many of them, and bounds the number of vertices of a face
+(`Geometry.SimplicialComplex.card_le_finrank_vectorSpan_space_add_one`). It is
+compact for a finite face set, and closed when its closed simplices form a locally finite family.
 -/
 
 public section
@@ -160,5 +161,18 @@ theorem finrank_direction_affineSpan_add_one {𝕜 E : Type*} [Field 𝕜] [Part
   have := (K.nonempty_of_mem_faces hs).coe_sort
   rw [direction_affineSpan, ← Finset.setOfPred_mem, ← Subtype.range_coe_subtype]
   simpa using (K.indep hs).finrank_vectorSpan_add_one
+
+/-- If the underlying space of a geometric complex spans a finite-dimensional space of directions,
+then a face has at most one vertex more than the dimension of this space. By
+`Geometry.SimplicialComplex.finiteDimensional_vectorSpan_space`, this applies to every complex with
+finitely many vertices. -/
+theorem card_le_finrank_vectorSpan_space_add_one {𝕜 E : Type*} [DivisionRing 𝕜] [PartialOrder 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {K : SimplicialComplex 𝕜 E}
+    [FiniteDimensional 𝕜 (vectorSpan 𝕜 K.space)] {s : Finset E} (hs : s ∈ K.faces) :
+    s.card ≤ Module.finrank 𝕜 (vectorSpan 𝕜 K.space) + 1 := by
+  have h := (K.indep hs).card_le_finrank_succ
+  rw [Fintype.card_coe, Subtype.range_coe_subtype, Finset.setOfPred_mem] at h
+  exact h.trans
+    (Nat.add_le_add_right (Submodule.finrank_mono (vectorSpan_mono 𝕜 (K.subset_space hs))) 1)
 
 end Geometry.SimplicialComplex

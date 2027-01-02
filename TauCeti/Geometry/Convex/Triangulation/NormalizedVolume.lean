@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import TauCeti.Algebra.Module.ZLattice.FullLattice
-import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Measure
 import TauCeti.Geometry.Convex.NormalizedVolume
 
@@ -64,9 +63,8 @@ theorem sum_latticeIndex_mul_covolume (hK : L.IsLatticeTriangulation K P) (μ : 
   refine Finset.sum_congr rfl fun s hs ↦ ?_
   obtain ⟨hs, hcard⟩ := Finset.mem_filter.1 hs
   have hs := hK.finite_faces.mem_toFinset.1 hs
-  have hsL (x : E) (hx : x ∈ s) : x ∈ L :=
-    hK.vertices_subset (SimplicialComplex.mem_vertices_of_mem_faces hs hx)
-  exact L.latticeIndex_mul_covolume (fun x hx y hy ↦ sub_mem (hsL x hx) (hsL y hy)) (K.indep hs)
+  have hsL := hK.coe_subset hs
+  exact L.latticeIndex_mul_covolume (fun x hx y hy ↦ sub_mem (hsL hx) (hsL hy)) (K.indep hs)
     hcard μ
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -74,8 +72,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 private theorem one_le_latticeIndex (hK : L.IsLatticeTriangulation K P) {s : Finset E}
     (hs : s ∈ K.faces) : 1 ≤ L.latticeIndex s := by
   have := IsZLattice.isFullLattice ℝ L
-  exact Nat.one_le_iff_ne_zero.2 <| L.latticeIndex_ne_zero s fun _ hx ↦
-    hK.vertices_subset (SimplicialComplex.mem_vertices_of_mem_faces hs hx)
+  exact Nat.one_le_iff_ne_zero.2 <| L.latticeIndex_ne_zero s (hK.coe_subset hs)
 
 /-- **The number of simplices of a lattice triangulation.** Let `K` be a lattice triangulation of a
 set `P` in a real space of dimension `d`. The number of simplices of `K` with `d + 1` vertices,
