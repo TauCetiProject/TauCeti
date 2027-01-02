@@ -135,7 +135,7 @@ end SmoothAlmostComplexStructure
 
 open SmoothAlmostComplexStructure
 
-variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E]
   (M : Type*) [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace E M]
   [IsManifold 𝓘(ℂ, E) ∞ M]
 
@@ -143,6 +143,11 @@ variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimension
 `H^{p,q}_∂bar(M)` of a compact complex manifold `M` is a finite-dimensional complex vector space. -/
 theorem finiteDimensional_dolbeaultCohomology (p q : ℕ) :
     FiniteDimensional ℂ (dolbeaultCohomology E M ℂ p q) := by
+  rcases isEmpty_or_nonempty M with h | h
+  · have : Subsingleton (dolbeaultCohomology E M ℂ p q) :=
+      (dolbeaultCohomology.mk_surjective p q).subsingleton
+    infer_instance
+  have := FiniteDimensional.of_locallyCompact_manifold M 𝓘(ℂ, E)
   have : FiniteDimensional ℝ E := FiniteDimensional.complexToReal E
   set J := ofComplexManifold E M
   have hJ : J.nijenhuis = 0 := nijenhuis_ofComplexManifold

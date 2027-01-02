@@ -210,6 +210,23 @@ def mk (p q : ℕ) : closedForms E M F p q →ₗ[ℂ] dolbeaultCohomology E M F
     (fun q ↦ (ofComplexManifold E M).typeForms (F := F) p q) (closedForms E M F p)
     (dolbeaultComplexXIso p) (mem_closedForms_iff_complex p) q
 
+/-- The Dolbeault class of a closed pure form with a separately specified total degree. -/
+def classOfType (p q : ℕ) {k : ℕ} (hk : k = p + q) (x : SmoothForm 𝓘(ℝ, E) M F k)
+    (ht : x.IsOfType (ofComplexManifold E M) p q)
+    (hc : (ofComplexManifold E M).delBar x = 0) : dolbeaultCohomology E M F p q := by
+  subst k
+  exact mk p q ⟨⟨x, ((ofComplexManifold E M).mem_typeForms _ _ _).mpr ht⟩,
+    (mem_closedForms p q _).mpr hc⟩
+
+/-- In total degree `p + q` the pure form class is the usual Dolbeault class. -/
+@[simp] theorem classOfType_rfl (p q : ℕ) (x : SmoothForm 𝓘(ℝ, E) M F (p + q))
+    (ht : x.IsOfType (ofComplexManifold E M) p q)
+    (hc : (ofComplexManifold E M).delBar x = 0) :
+    classOfType p q rfl x ht hc =
+      mk p q ⟨⟨x, ((ofComplexManifold E M).mem_typeForms _ _ _).mpr ht⟩,
+        (mem_closedForms p q _).mpr hc⟩ :=
+  (rfl)
+
 /-- The class of a closed type form is the native homology class of any corresponding cycle. -/
 theorem mk_eq_homologyπ (p q : ℕ) (φ : closedForms E M F p q)
     (z : (dolbeaultComplex E M F p).cycles q)

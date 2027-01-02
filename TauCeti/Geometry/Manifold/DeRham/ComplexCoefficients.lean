@@ -108,6 +108,31 @@ theorem complexDeRhamComplex_d_apply (k : ℕ) (x : (complexDeRhamComplex I M).X
   rw [(Iso.eq_comp_inv _).mpr (complexDeRhamComplex_d I (M := M) k), ModuleCat.comp_apply,
     ModuleCat.comp_apply, ConcreteCategory.hom_ofHom, complexMextDerivₗ_apply]
 
+namespace complexDeRhamComplex
+
+/-- Identify a complex de Rham cochain with its smooth form. -/
+abbrev formEquiv (k : ℕ) :
+    (complexDeRhamComplex I M).X k ≃ₗ[ℂ] SmoothForm I M ℂ k :=
+  (complexDeRhamComplexXIso I (M := M) k).toLinearEquiv
+
+/-- In form coordinates the complex differential is exterior differentiation. -/
+theorem formEquiv_d {k : ℕ} (x : (complexDeRhamComplex I M).X k) :
+    formEquiv I (k + 1) (((complexDeRhamComplex I M).d k (k + 1)).hom x) =
+      mextDerivₗ I k (formEquiv I k x) := by
+  -- A morphism in `ModuleCat` acts by its underlying linear map.
+  change formEquiv I (k + 1) ((complexDeRhamComplex I M).d k (k + 1) x) = _
+  rw [formEquiv, Iso.toLinearEquiv_apply, complexDeRhamComplex_d_apply,
+    ModuleCat.hom_inv_apply, formEquiv, Iso.toLinearEquiv_apply]
+
+/-- Every complex de Rham cochain above the real dimension vanishes. -/
+theorem subsingleton_X_of_finrank_lt [FiniteDimensional ℝ E] {k : ℕ}
+    (h : Module.finrank ℝ E < k) : Subsingleton ((complexDeRhamComplex I M).X k) := by
+  refine ⟨fun x y ↦ (formEquiv I k).injective ?_⟩
+  rw [SmoothForm.eq_zero_of_finrank_lt h (formEquiv I k x),
+    SmoothForm.eq_zero_of_finrank_lt h (formEquiv I k y)]
+
+end complexDeRhamComplex
+
 /-! ### Closed and exact complex-valued forms -/
 
 variable (M) in
@@ -120,6 +145,13 @@ def complexClosedForms (k : ℕ) : Submodule ℂ (SmoothForm I M ℂ k) :=
 theorem mem_complexClosedForms {k : ℕ} (φ : SmoothForm I M ℂ k) :
     φ ∈ complexClosedForms I M k ↔ mextDerivₗ I k φ = 0 :=
   LinearMap.mem_ker
+
+/-- A cochain is a cocycle precisely when the corresponding form is closed. -/
+theorem complexDeRhamComplex.formEquiv_mem_closed_iff {k : ℕ}
+    (x : (complexDeRhamComplex I M).X k) :
+    complexDeRhamComplex.formEquiv I k x ∈ complexClosedForms I M k ↔
+      ((complexDeRhamComplex I M).d k (k + 1)).hom x = 0 := by
+  rw [mem_complexClosedForms, ← complexDeRhamComplex.formEquiv_d, LinearEquiv.map_eq_zero_iff]
 
 variable (M) in
 /-- Exact complex-valued forms are exterior derivatives of complex-valued smooth forms in positive
@@ -291,6 +323,16 @@ def mk (k : ℕ) : complexClosedForms I M k →ₗ[ℂ] complexDeRhamCohomology 
     (complexClosedForms I M) (complexDeRhamComplexXIso I)
     (mem_complexClosedForms_iff_d_eq_zero I) k
 
+/-- The complex de Rham class of a closed form is the homology class of any cycle
+whose underlying element represents that form. -/
+theorem mk_eq_homologyπ (k : ℕ) (φ : complexClosedForms I M k)
+    (z : (complexDeRhamComplex I M).cycles k)
+    (hz : (complexDeRhamComplexXIso I k).hom ((complexDeRhamComplex I M).iCycles k z) = φ.val) :
+    mk I k φ = (complexDeRhamComplex I M).homologyπ k z :=
+  (complexDeRhamComplex I M).moduleCatCohomologyClassOfIso_eq_homologyπ
+    (fun k ↦ SmoothForm I M ℂ k) (complexClosedForms I M) (complexDeRhamComplexXIso I)
+    (mem_complexClosedForms_iff_d_eq_zero I) φ z hz
+
 /-- Every complex de Rham cohomology class is represented by a closed complex-valued form. -/
 theorem mk_surjective (k : ℕ) : Function.Surjective (mk I (M := M) k) :=
   (complexDeRhamComplex I M).moduleCatCohomologyClassOfIso_surjective
@@ -410,5 +452,12 @@ theorem complexificationEquiv_symm_mk (k : ℕ) (φ : complexClosedForms I M k) 
   exact (liftBaseChange_ofReal_mk_re_add_I_tmul_mk_im I k φ).symm
 
 end complexDeRhamCohomology
+
+/-- Complexification preserves the finrank of de Rham cohomology. -/
+theorem finrank_complexDeRhamCohomology (k : ℕ) :
+    Module.finrank ℂ (complexDeRhamCohomology I M k) =
+      Module.finrank ℝ (deRhamCohomology I M k) := by
+  rw [← (complexDeRhamCohomology.complexificationEquiv I (M := M) k).finrank_eq,
+    Module.finrank_baseChange]
 
 end TauCeti
