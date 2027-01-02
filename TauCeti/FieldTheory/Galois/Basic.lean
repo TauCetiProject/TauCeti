@@ -347,7 +347,8 @@ end Quadratic
 namespace IntermediateField
 
 /-- For an intermediate field `F` of `K / E` with `K / F` separable of degree two,
-a nontrivial `E`-automorphism of `K` fixes exactly the elements of `F`. -/
+there is a nontrivial `E`-automorphism of `K` whose fixed elements are exactly the elements
+of `F`. -/
 theorem exists_algEquiv_ne_one_forall_mem_iff {E K : Type*} [Field E] [Field K] [Algebra E K]
     (F : IntermediateField E K) [Algebra.IsSeparable F K]
     (hF : Module.finrank F K = 2) :
