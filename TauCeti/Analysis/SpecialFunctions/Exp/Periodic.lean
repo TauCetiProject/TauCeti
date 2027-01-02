@@ -283,41 +283,37 @@ theorem one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff {z : ℂ} :
     by_contra hz
     simp only [not_or, not_lt, not_forall, not_not] at hz
     obtain ⟨him, m, hm⟩ := hz
-    have he : cexp (2 * π * I * z) = (Real.exp (-(2 * π * z.im)) : ℂ) := by
-      conv_lhs => rw [← re_add_im z, hm, ofReal_intCast, add_comm, exp_two_pi_mul_I_mul_add_intCast]
-      rw [ofReal_exp]
-      congr 1
-      push_cast
-      rw [show 2 * π * I * (z.im * I) = 2 * π * z.im * (I * I) by ring, I_mul_I]
-      ring
-    rw [he] at h
-    simp [mem_slitPlane_iff, -ofReal_exp] at h
-    nlinarith [Real.pi_pos]
+    have hw : cexp (2 * π * I * z.re) = 1 :=
+      exp_two_pi_mul_I_mul_eq_one_iff.mpr ⟨m, by rw [hm, ofReal_intCast]⟩
+    have hr : 1 ≤ Real.exp (-(2 * π * z.im)) := Real.one_le_exp (by nlinarith [Real.pi_pos])
+    rw [exp_two_pi_mul_I_mul_eq_exp_re_mul_exp_im, hw, one_mul, mem_slitPlane_iff] at h
+    simp only [sub_re, one_re, ofReal_re, sub_im, one_im, ofReal_im, sub_zero, ne_eq,
+      not_true_eq_false, or_false] at h
+    linarith
   rcases h with h | hz
   · -- for `0 < Im z`, `exp (2 π i z)` lies in the open unit disc
     have hn : ‖-cexp (2 * π * I * z)‖ < 1 := by
       rw [norm_neg, norm_exp_two_pi_mul_I_mul, Real.exp_lt_one_iff, neg_lt_zero]
       positivity
     simpa [sub_eq_add_neg] using mem_slitPlane_of_norm_lt_one hn
+  -- otherwise `exp (2 π i z) = w r` with `w = exp (2 π i Re z)` and `r = exp (-2 π Im z) > 0`;
+  -- if `w r ≥ 1` is real, then `w` is a positive real number of norm `1`, so `w = 1`
   by_contra h
-  simp only [mem_slitPlane_iff, sub_re, sub_im, one_re, one_im] at h
+  rw [exp_two_pi_mul_I_mul_eq_exp_re_mul_exp_im] at h
+  simp only [mem_slitPlane_iff, sub_re, sub_im, one_re, one_im, re_mul_ofReal,
+    im_mul_ofReal] at h
   push Not at h
-  set x := (cexp (2 * π * I * z)).re
-  have hx : 0 < x := by linarith [h.1]
-  -- `exp (2 π i z)` is the positive real number `x = exp (2 π i w)` with `w = -i t`,
-  -- `t = log x / (2 π)`
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, t = Real.log x / (2 * π) := ⟨_, rfl⟩
-  have hw : 2 * π * I * ((t : ℂ) * -I) = (Real.log x : ℂ) := by
-    rw [ht]
-    push_cast
-    field_simp
-    rw [I_sq]
-    ring
-  have he : cexp (2 * π * I * z) = cexp (2 * π * I * ((t : ℂ) * -I)) := by
-    rw [hw, ← ofReal_exp, Real.exp_log hx]
-    exact Complex.ext (by simp [x]) (by simpa using h.2)
-  obtain ⟨m, hm⟩ := exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff.mp he
-  exact hz m (by simpa using congrArg re hm)
+  have hr : 0 < Real.exp (-(2 * π * z.im)) := Real.exp_pos _
+  have him : (cexp (2 * π * I * z.re)).im = 0 :=
+    (mul_eq_zero.mp (by linarith [h.2])).resolve_right hr.ne'
+  have hre : 0 < (cexp (2 * π * I * z.re)).re := by
+    by_contra! hle
+    nlinarith [h.1]
+  have hw : cexp (2 * π * I * z.re) = 1 := Complex.ext
+    (by rw [← abs_of_pos hre, abs_re_eq_norm.mpr him, norm_exp_two_pi_mul_I_mul_ofReal, one_re])
+    (by rw [him, one_im])
+  obtain ⟨m, hm⟩ := exp_two_pi_mul_I_mul_eq_one_iff.mp hw
+  exact hz m (by exact_mod_cast hm)
 
 /-- `‖exp (2 π i (x τ + y))‖ = exp (-2 π Im y) ‖q‖ ^ x` for `q = exp (2 π i τ)`, real `x` and
 complex `y` and `τ`. -/
