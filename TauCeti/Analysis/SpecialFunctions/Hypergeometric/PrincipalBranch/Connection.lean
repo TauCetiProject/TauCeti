@@ -9,11 +9,10 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.B
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.AbsMax
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.KummerSolutions
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Connection
-import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -35,7 +34,8 @@ reciprocals of `Γ` vanish at its poles.
 In `SolutionPairs/Connection.lean`, `Complex.regularizedGaussHGFun_connection_one` proves
 DLMF 15.8.4 for the series on the lens `‖z‖ < 1`, `‖1 - z‖ < 1`. Here the identity theorem in
 `z` extends the formula to the doubly slit plane where both `z` and `1 - z` belong to `slitPlane`.
-The other three connection formulas follow by the Pfaff transformation. The jump is the difference
+DLMF 15.8.3 follows by the Pfaff transformation, and DLMF 15.8.2 and 15.8.5 by the equality of the
+expressions of Kummer's solutions in `KummerSolutions.lean`. The jump is the difference
 of the first connection formula above and below the cut; where `c - a - b` is an integer it
 follows from the neighbouring values of `c` by the maximum principle.
 
@@ -117,16 +117,9 @@ theorem regularizedGaussHypergeometric_connection_one_sub_inv (a b c : ℂ) {z :
           regularizedGaussHypergeometric a (a - c + 1) (a + b - c + 1) (1 - z⁻¹) -
         (1 - z) ^ (c - a - b) * z ^ (a - c) * (Gamma a * Gamma b)⁻¹ *
           regularizedGaussHypergeometric (c - a) (1 - a) (c - a - b + 1) (1 - z⁻¹) := by
-  have hz : z ≠ 0 := slitPlane_ne_zero hz₀
-  have hP (a b c : ℂ) := regularizedGaussHypergeometric_pfaff a b c (z := 1 - z) (by simpa)
-  have harg : (1 - z) / (1 - z - 1) = 1 - z⁻¹ := by
-    rw [sub_sub_cancel_left]
-    field_simp
-    ring
-  rw [regularizedGaussHypergeometric_connection_one a b c hz₀ hz₁, hP a b, hP (c - a) (c - b),
-    harg, sub_sub_cancel, show a + b - c + 1 - b = a - c + 1 by ring,
-    show c - a - b + 1 - (c - b) = 1 - a by ring, neg_sub]
-  ring
+  linear_combination regularizedGaussHypergeometric_connection_one a b c hz₀ hz₁ +
+    (Gamma (c - a) * Gamma (c - b))⁻¹ * (regularizedGaussHypergeometric_kummer_w3 a b c z).2.1 -
+    (Gamma a * Gamma b)⁻¹ * (regularizedGaussHypergeometric_kummer_w4 a b c z).2.1
 
 /-- **DLMF 15.8.3**: for all complex `a`, `b`, `c` and for `-z` in the slit plane, the connection
 of `𝐅(a, b; c; z)` with functions of `(1 - z)⁻¹`. Where `b - a` is an integer both sides are
@@ -172,16 +165,9 @@ theorem regularizedGaussHypergeometric_connection_infty (a b c : ℂ) {z : ℂ}
           regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ -
         (-z) ^ (-b) * (Gamma a * Gamma (c - b))⁻¹ *
           regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹ := by
-  have hz₀ : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
-  have harg : z⁻¹ / (z⁻¹ - 1) = (1 - z)⁻¹ := by
-    rw [← mul_div_mul_left _ _ hz₀, mul_sub, mul_inv_cancel₀ hz₀, mul_one, one_div]
-  have hP (a b : ℂ) : (-z) ^ (-a) * regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ =
-      (1 - z) ^ (-a) * regularizedGaussHypergeometric a (c - b) (a - b + 1) (1 - z)⁻¹ := by
-    rw [regularizedGaussHypergeometric_pfaff _ _ _
-      (one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz), harg, ← mul_assoc,
-      neg_cpow_mul_one_sub_inv_cpow hz, show a - b + 1 - (a - c + 1) = c - b by ring]
-  rw [regularizedGaussHypergeometric_connection_inv_one_sub a b c hz]
-  linear_combination -(Gamma b * Gamma (c - a))⁻¹ * hP a b + (Gamma a * Gamma (c - b))⁻¹ * hP b a
+  linear_combination regularizedGaussHypergeometric_connection_inv_one_sub a b c hz -
+    (Gamma b * Gamma (c - a))⁻¹ * (regularizedGaussHypergeometric_kummer_w5 a b c hz).2.1 +
+    (Gamma a * Gamma (c - b))⁻¹ * (regularizedGaussHypergeometric_kummer_w5 b a c hz).2.1
 
 /-! ### The jump across the cut -/
 

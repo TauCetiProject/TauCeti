@@ -334,8 +334,7 @@ theorem exists_openPartialHomeomorph_floerPairsOfPantsSpace (hp : 2 < p) (hpt : 
   -- For small `x` the map `v + x` takes values in `B`.
   obtain ⟨δ, hδ, hδB⟩ := (Metric.hasBasis_nhdsSet_thickening hB₀).mem_iff.1 hB₀B
   obtain ⟨r₀, hr₀, hsmall⟩ := Metric.eventually_nhds_iff.1
-    ((continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight).continuous.norm.tendsto'
-      0 0 (by simp) |>.eventually_lt_const hδ)
+    (eventually_norm_continuousValue_lt (V := V) (p := p) hasBoundedGeometry_cylindricalWeight hδ)
   obtain ⟨r, ⟨-, e, he⟩, hr⟩ := (hlevel.and (Ioo_mem_nhdsGT hr₀)).exists
   have hxB (x : W1p V thricePuncturedSphereReal cylindricalWeight p) (hx : ‖x‖ < r) (z : ℝ × ℝ)
       (hz : z ∈ thricePuncturedSphereReal) :

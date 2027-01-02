@@ -58,7 +58,9 @@ The operator of the indicator of a union of left cosets of `K` meeting infinitel
 `0` (`Representation.heckeOperator_indicator_eq_zero_of_infinite`), and so is, over a ring without
 zero divisors on a torsion-free module, the operator of any function which is nonzero at the chosen
 representatives of infinitely many cosets
-(`Representation.heckeOperator_eq_zero_of_infinite_support`).
+(`Representation.heckeOperator_eq_zero_of_infinite_support`), so there intertwiners carry Hecke
+operators to Hecke operators for every function
+(`Representation.heckeOperator_apply_map_of_isTorsionFree`).
 For any subgroup `K` and `g ∈ G`, the double coset operator `[K g K]`, the operator of the
 indicator of `K g K`, preserves `W^K` (`Representation.doubleCosetOperator_apply_mem_weightSpace`),
 and intertwiners carry it to the double coset operator of the other representation
@@ -431,6 +433,26 @@ theorem heckeOperator_eq_zero_of_infinite_support [IsCancelMulZero A] [Module.Is
   refine finsum_of_infinite_support (hf.mono fun q hq ↦ mem_support.2 fun h ↦ ?_)
   have h' : f q.out • ρ q.out v = 0 := by simpa using LinearMap.congr_fun h v
   exact ρ.apply_ne_zero q.out hv ((smul_eq_zero_iff_right (mem_support.1 hq)).1 h')
+
+/-- **Hecke operators commute with intertwiners, without a condition on the support.** Over a ring
+without zero divisors, a linear map `L` to a torsion-free module with `L ∘ ρ(g) = ρ'(g) ∘ L` for
+every `g` in the support of `f` carries the Hecke operator `ρ(f)` to `ρ'(f)`. If `f` is nonzero at
+the chosen representatives of infinitely many cosets of `K`, both sides are `0`. -/
+theorem heckeOperator_apply_map_of_isTorsionFree [IsCancelMulZero A] {W' : Type*} [AddCommMonoid W']
+    [Module A W'] [Module.IsTorsionFree A W'] {ρ' : Representation A G W'} (L : W →ₗ[A] W')
+    (hL : ∀ g, f g ≠ 0 → ∀ x, L (ρ g x) = ρ' g (L x)) (v : W) :
+    L (ρ.heckeOperator K f v) = ρ'.heckeOperator K f (L v) := by
+  by_cases hf : (support fun q : G ⧸ K ↦ f q.out).Finite
+  · exact heckeOperator_apply_map hf L hL v
+  rw [heckeOperator_eq_zero_of_infinite_support (ρ := ρ') hf, LinearMap.zero_apply,
+    heckeOperator_def]
+  by_cases h : (support fun q : G ⧸ K ↦ f q.out • ρ q.out).Finite
+  · -- some `f(q) ≠ 0` annihilates `W`, so `L = 0`
+    obtain ⟨q, hq, hq'⟩ := Set.Infinite.exists_notMem_finite hf h
+    have hw (w : W) : f q.out • L w = 0 := by
+      simpa using congr(L ($(notMem_support.1 hq') (ρ q.out⁻¹ w)))
+    exact (smul_eq_zero_iff_right (mem_support.1 hq)).1 (hw _)
+  · rw [finsum_of_infinite_support h, LinearMap.zero_apply, map_zero]
 
 /-- **The indicator of a set meeting infinitely many cosets.** If `S` is a union of left cosets
 of `K` (`S K ⊆ S`) meeting infinitely many of them, the Hecke operator of its indicator is `0`,

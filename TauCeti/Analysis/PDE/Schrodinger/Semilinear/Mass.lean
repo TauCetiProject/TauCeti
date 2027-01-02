@@ -79,16 +79,9 @@ theorem IsNLSSolution.norm_eq_of_ae_eq_powerNonlinearity {p q r r' : ℝ≥0∞}
 theorem IsNLSSolution.norm_eq_of_mul_le_four (hu : IsNLSSolution μ α T u) (hα : 0 < α)
     (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4) {t : ℝ} (ht : t ∈ Ico 0 T) :
     ‖u t‖ = ‖u 0‖ := by
-  have hr := two_lt_ofReal_add_two hα
-  have hq := hr.trans_le
-    (ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff (E := E) hα hE).2 hd))
-  have : (ENNReal.ofReal (strichartzExponent E α)).conjExponent.HolderConjugate
-      (ENNReal.ofReal (strichartzExponent E α)) :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hq.le)).symm
-  have : (ENNReal.ofReal (α + 2)).conjExponent.HolderConjugate (ENNReal.ofReal (α + 2)) :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hr.le)).symm
+  obtain ⟨hq, hn, hqr, _, _⟩ :=
+    admissible_ofReal_strichartzExponent (E := E) hα hE (by nlinarith)
   obtain ⟨Φ, hΦ, -⟩ := (isNLSSolution_iff_exists_duhamel_of_mul_le_four hα hE hd).1 hu t ht.2
-  exact hu.norm_eq_of_ae_eq_powerNonlinearity hE hq.le (fun h ↦ (hq.ne' h).elim)
-    (two_mul_toReal_inv_ofReal_strichartzExponent_add hα.le) ht.2 hΦ ⟨ht.1, le_rfl⟩
+  exact hu.norm_eq_of_ae_eq_powerNonlinearity hE hq hn hqr ht.2 hΦ ⟨ht.1, le_rfl⟩
 
 end TauCeti

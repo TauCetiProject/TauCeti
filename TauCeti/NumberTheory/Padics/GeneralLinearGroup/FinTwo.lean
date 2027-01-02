@@ -7,8 +7,8 @@ module
 
 -- `TauCeti.GLPadicInt` occurs in the statements below.
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
--- `TauCeti.GL2Mirabolic`, `TauCeti.GL2Borel.mk` and `TauCeti.GL2WeylElement` occur in the
--- statements below.
+-- `TauCeti.GL2Mirabolic`, `TauCeti.GL2MirabolicPlus`, `TauCeti.GL2Borel.mk` and
+-- `TauCeti.GL2WeylElement` occur in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic
 
 /-!
@@ -24,13 +24,13 @@ by `1 + T`, the matrix `φ = !![p, 0; 0, 1]` acts as the Frobenius `φ`, and `!!
 `a ∈ ℤ_p×` acts as the element of `Γ` with cyclotomic character `a`. The module `D ⊠ ℚ_p` is then
 obtained by inverting `φ`, since `P(ℚ_p)` is generated as a monoid by `P⁺` and `φ⁻¹`.
 
-This file defines `P⁺`, characterizes its elements by the norms of their two upper entries,
-identifies its group of invertible elements with `P(ℤ_p) = P ∩ GL₂(ℤ_p)`, and proves the
-generation statement. It also records which upper-triangular matrices lie in `K = GL₂(ℤ_p)`.
+This monoid is `TauCeti.GL2MirabolicPlus ℤ_[p] ℚ_[p]`. This file characterizes its elements by the
+norms of their two upper entries, identifies its group of invertible elements with
+`P(ℤ_p) = P ∩ GL₂(ℤ_p)`, and proves the generation statement. It also records which upper-triangular
+matrices lie in `K = GL₂(ℤ_p)`.
 
 ## Main definitions
 
-* `TauCeti.GL2MirabolicPlus p`: the submonoid `P⁺` of `GL (Fin 2) ℚ_[p]`.
 * `TauCeti.GL2MirabolicPlus.frobenius p`: the matrix `φ = !![p, 0; 0, 1]`.
 * `TauCeti.GL2MirabolicPadicInt p`: the subgroup `P(ℤ_p) = P ∩ GL₂(ℤ_p)`.
 
@@ -38,6 +38,8 @@ generation statement. It also records which upper-triangular matrices lie in `K 
 
 * `TauCeti.GL2Borel.mk_mem_glPadicInt_iff`: `!![a, b; 0, d]` lies in `GL₂(ℤ_p)` exactly when `a`
   and `d` are units of `ℤ_p` and `b ∈ ℤ_p`.
+* `TauCeti.GL2MirabolicPlus.mem_iff_norm_le_one`: a mirabolic matrix lies in `P⁺` exactly when its
+  two upper entries have norm at most `1`.
 * `TauCeti.GL2MirabolicPlus.mk_mem_iff`: `!![a, b; 0, 1] ∈ P⁺` exactly when `a, b ∈ ℤ_p`.
 * `TauCeti.GL2MirabolicPlus.mem_and_inv_mem_iff`: the elements of `P⁺` whose inverse lies in `P⁺`
   are exactly the elements of `P(ℤ_p) = P ∩ GL₂(ℤ_p)`.
@@ -87,62 +89,43 @@ theorem gl2WeylElement_mem_glPadicInt : GL2WeylElement ℚ_[p] ∈ GLPadicInt (F
   refine ⟨fun i j ↦ ?_, by simp⟩
   fin_cases i <;> fin_cases j <;> simp
 
-/-- Colmez's **mirabolic monoid** `P⁺`: the matrices `!![a, b; 0, 1]` of `GL₂(ℚ_p)` with
-`a, b ∈ ℤ_p`. Since such a matrix is invertible, `a` is automatically nonzero. -/
-def GL2MirabolicPlus : Submonoid (GL (Fin 2) ℚ_[p]) where
-  carrier := {g | g ∈ GL2Mirabolic ℚ_[p] ∧ ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]) 0 0‖ ≤ 1 ∧
-    ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]) 0 1‖ ≤ 1}
-  one_mem' := ⟨one_mem _, by simp⟩
-  mul_mem' {g h} hg hh := by
-    obtain ⟨hgP, hg₀, hg₁⟩ := hg
-    obtain ⟨hhP, hh₀, hh₁⟩ := hh
-    -- The upper row of `g h` is `(g₀₀ h₀₀, g₀₀ h₀₁ + g₀₁)`.
-    refine ⟨mul_mem hgP hhP, ?_, ?_⟩ <;>
-      simp only [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two, (GL2Mirabolic.mem_iff.mp hhP).1,
-        (GL2Mirabolic.mem_iff.mp hhP).2, mul_zero, add_zero, mul_one, norm_mul]
-    · exact (mul_le_of_le_one_left (norm_nonneg _) hg₀).trans hh₀
-    · refine (Padic.nonarchimedean _ _).trans (max_le ?_ hg₁)
-      rw [norm_mul]
-      exact (mul_le_of_le_one_left (norm_nonneg _) hg₀).trans hh₁
-
 namespace GL2MirabolicPlus
 
 variable {p}
 
-/-- Membership in `P⁺`: a mirabolic matrix whose two upper entries lie in `ℤ_p`. -/
-theorem mem_iff {g : GL (Fin 2) ℚ_[p]} :
-    g ∈ GL2MirabolicPlus p ↔ g ∈ GL2Mirabolic ℚ_[p] ∧
-      ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]) 0 0‖ ≤ 1 ∧ ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]) 0 1‖ ≤ 1 :=
-  Iff.rfl
-
-variable (p) in
-/-- `P⁺` is a submonoid of the mirabolic subgroup. -/
-theorem le_gl2Mirabolic : GL2MirabolicPlus p ≤ (GL2Mirabolic ℚ_[p]).toSubmonoid :=
-  fun _ hg ↦ hg.1
+/-- Membership in Colmez's monoid `P⁺`: a mirabolic matrix whose two upper entries lie in `ℤ_p`.
+Since such a matrix is invertible, its upper-left entry is automatically nonzero. -/
+theorem mem_iff_norm_le_one {g : GL (Fin 2) ℚ_[p]} :
+    g ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p] ↔ g ∈ GL2Mirabolic ℚ_[p] ∧
+      ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]) 0 0‖ ≤ 1 ∧
+      ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]) 0 1‖ ≤ 1 := by
+  have key (x : ℚ_[p]) : x ∈ (algebraMap ℤ_[p] ℚ_[p]).range ↔ ‖x‖ ≤ 1 :=
+    ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.norm_le_one, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
+  rw [mem_iff, key, key]
 
 /-- The mirabolic matrix `!![a, b; 0, 1]` lies in `P⁺` exactly when `a, b ∈ ℤ_p`. -/
 @[simp]
 theorem mk_mem_iff (a : ℚ_[p]ˣ) (b : ℚ_[p]) :
-    GL2Borel.mk a 1 b ∈ GL2MirabolicPlus p ↔ ‖(a : ℚ_[p])‖ ≤ 1 ∧ ‖b‖ ≤ 1 := by
-  simp [mem_iff]
+    GL2Borel.mk a 1 b ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p] ↔ ‖(a : ℚ_[p])‖ ≤ 1 ∧ ‖b‖ ≤ 1 := by
+  simp [mem_iff_norm_le_one]
 
 /-- The unipotent matrix `!![1, b; 0, 1]` lies in `P⁺` exactly when `b ∈ ℤ_p`. -/
 -- Not a simp lemma: `simp` unfolds `Matrix.GeneralLinearGroup.upperRightHom b` to its matrix.
 theorem upperRightHom_mem_iff (b : ℚ_[p]) :
-    GeneralLinearGroup.upperRightHom b ∈ GL2MirabolicPlus p ↔ ‖b‖ ≤ 1 := by
-  simp only [mem_iff, GL2Mirabolic.upperRightHom_mem, true_and]
+    GeneralLinearGroup.upperRightHom b ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p] ↔ ‖b‖ ≤ 1 := by
+  simp only [mem_iff_norm_le_one, GL2Mirabolic.upperRightHom_mem, true_and]
   simp [GeneralLinearGroup.upperRightHom]
 
 /-- The determinant `a` of an element `!![a, b; 0, 1]` of `P⁺` lies in `ℤ_p`. -/
-theorem norm_det_le_one {g : GL (Fin 2) ℚ_[p]} (hg : g ∈ GL2MirabolicPlus p) :
+theorem norm_det_le_one {g : GL (Fin 2) ℚ_[p]} (hg : g ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p]) :
     ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]).det‖ ≤ 1 := by
-  rw [GL2Mirabolic.det_eq hg.1]
-  exact (mem_iff.mp hg).2.1
+  rw [GL2Mirabolic.det_eq (le_gl2Mirabolic _ _ hg)]
+  exact (mem_iff_norm_le_one.mp hg).2.1
 
 /-- **The invertible elements of `P⁺` form `P(ℤ_p)`.** An element of `P⁺` has its inverse in `P⁺`
 exactly when it lies in `P ∩ GL₂(ℤ_p)`. -/
 theorem mem_and_inv_mem_iff {g : GL (Fin 2) ℚ_[p]} :
-    g ∈ GL2MirabolicPlus p ∧ g⁻¹ ∈ GL2MirabolicPlus p ↔
+    g ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p] ∧ g⁻¹ ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p] ↔
       g ∈ GL2Mirabolic ℚ_[p] ⊓ GLPadicInt (Fin 2) p := by
   constructor
   · rintro ⟨hg, hg'⟩
@@ -151,15 +134,16 @@ theorem mem_and_inv_mem_iff {g : GL (Fin 2) ℚ_[p]} :
         ‖((g⁻¹ : GL (Fin 2) ℚ_[p]) : Matrix (Fin 2) (Fin 2) ℚ_[p]).det‖ = 1 := by
       rw [← norm_mul, ← Matrix.det_mul, ← Units.val_mul]
       simp
-    refine ⟨hg.1, GLPadicInt.mem_iff.mpr ⟨fun i j ↦ ?_, ?_⟩⟩
+    obtain ⟨hgP, hg₀, hg₁⟩ := mem_iff_norm_le_one.mp hg
+    refine ⟨hgP, GLPadicInt.mem_iff.mpr ⟨fun i j ↦ ?_, ?_⟩⟩
     · fin_cases i <;> fin_cases j
-      exacts [hg.2.1, hg.2.2, by simp [(GL2Mirabolic.mem_iff.mp hg.1).1],
-        by simp [(GL2Mirabolic.mem_iff.mp hg.1).2]]
+      exacts [hg₀, hg₁, by simp [(GL2Mirabolic.mem_iff.mp hgP).1],
+        by simp [(GL2Mirabolic.mem_iff.mp hgP).2]]
     · exact le_antisymm (norm_det_le_one hg)
         (hprod ▸ mul_le_of_le_one_right (norm_nonneg _) (norm_det_le_one hg'))
   · -- An element of `P ∩ GL₂(ℤ_p)` has integral entries, and so has its inverse.
-    have key : ∀ x ∈ GL2Mirabolic ℚ_[p] ⊓ GLPadicInt (Fin 2) p, x ∈ GL2MirabolicPlus p :=
-      fun x hx ↦ ⟨(Subgroup.mem_inf.mp hx).1,
+    have key : ∀ x ∈ GL2Mirabolic ℚ_[p] ⊓ GLPadicInt (Fin 2) p, x ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p] :=
+      fun x hx ↦ mem_iff_norm_le_one.mpr ⟨(Subgroup.mem_inf.mp hx).1,
         (GLPadicInt.mem_iff.mp (Subgroup.mem_inf.mp hx).2).1 0 0,
         (GLPadicInt.mem_iff.mp (Subgroup.mem_inf.mp hx).2).1 0 1⟩
     exact fun hg ↦ ⟨key g hg, key g⁻¹ (inv_mem hg)⟩
@@ -167,7 +151,7 @@ theorem mem_and_inv_mem_iff {g : GL (Fin 2) ℚ_[p]} :
 variable (p) in
 /-- `P(ℤ_p) = P ∩ GL₂(ℤ_p)` is contained in `P⁺`. -/
 theorem inf_glPadicInt_le :
-    (GL2Mirabolic ℚ_[p] ⊓ GLPadicInt (Fin 2) p).toSubmonoid ≤ GL2MirabolicPlus p :=
+    (GL2Mirabolic ℚ_[p] ⊓ GLPadicInt (Fin 2) p).toSubmonoid ≤ GL2MirabolicPlus ℤ_[p] ℚ_[p] :=
   fun _ hg ↦ (mem_and_inv_mem_iff.mpr hg).1
 
 variable (p) in
@@ -204,7 +188,7 @@ theorem coe_frobenius_inv :
 
 variable (p) in
 /-- `φ = !![p, 0; 0, 1]` lies in `P⁺`. -/
-theorem frobenius_mem : frobenius p ∈ GL2MirabolicPlus p := by
+theorem frobenius_mem : frobenius p ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p] := by
   rw [frobenius, mk_mem_iff]
   simpa using (Padic.norm_p_lt_one (p := p)).le
 
@@ -220,14 +204,14 @@ theorem frobenius_notMem_glPadicInt : frobenius p ∉ GLPadicInt (Fin 2) p := fu
 variable (p) in
 /-- `φ⁻¹ = !![p⁻¹, 0; 0, 1]` does not lie in `P⁺`: otherwise `φ` would lie in `GL₂(ℤ_p)`, but its
 determinant `p` is not a unit of `ℤ_p`. -/
-theorem frobenius_inv_notMem : (frobenius p)⁻¹ ∉ GL2MirabolicPlus p := fun h ↦
+theorem frobenius_inv_notMem : (frobenius p)⁻¹ ∉ GL2MirabolicPlus ℤ_[p] ℚ_[p] := fun h ↦
   frobenius_notMem_glPadicInt p (mem_and_inv_mem_iff.mp ⟨frobenius_mem p, h⟩).2
 
 /-- **Every element of `P(ℚ_p)` is moved into `P⁺` by a power of `φ`**: multiplying
 `!![a, b; 0, 1]` on the left by `φ ^ k` multiplies `a` and `b` by `p ^ k`, which makes them
 integral for `k` large. -/
 theorem exists_frobenius_pow_mul_mem {g : GL (Fin 2) ℚ_[p]} (hg : g ∈ GL2Mirabolic ℚ_[p]) :
-    ∃ k : ℕ, frobenius p ^ k * g ∈ GL2MirabolicPlus p := by
+    ∃ k : ℕ, frobenius p ^ k * g ∈ GL2MirabolicPlus ℤ_[p] ℚ_[p] := by
   have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt
     (max ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]) 0 0‖ ‖(g : Matrix (Fin 2) (Fin 2) ℚ_[p]) 0 1‖) hp
@@ -236,7 +220,8 @@ theorem exists_frobenius_pow_mul_mem {g : GL (Fin 2) ℚ_[p]} (hg : g ∈ GL2Mir
     rw [norm_mul, Padic.norm_p_pow, _root_.zpow_neg, zpow_natCast, inv_mul_le_iff₀ (by positivity),
       mul_one]
     exact hx.le
-  refine ⟨k, mul_mem (pow_mem (frobenius_mem p).1 k) hg, ?_, ?_⟩ <;>
+  refine ⟨k, mem_iff_norm_le_one.mpr
+    ⟨mul_mem (pow_mem (le_gl2Mirabolic _ _ (frobenius_mem p)) k) hg, ?_, ?_⟩⟩ <;>
     simp only [Units.val_mul, coe_frobenius_pow, Matrix.mul_apply, Fin.sum_univ_two] <;>
     simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, zero_mul, add_zero]
   exacts [key _ ((le_max_left _ _).trans_lt hk), key _ ((le_max_right _ _).trans_lt hk)]
@@ -244,11 +229,12 @@ theorem exists_frobenius_pow_mul_mem {g : GL (Fin 2) ℚ_[p]} (hg : g ∈ GL2Mir
 variable (p) in
 /-- **`P(ℚ_p)` is generated as a monoid by `P⁺` and `φ⁻¹`.** -/
 theorem closure_insert_frobenius_inv_eq_gl2Mirabolic :
-    Submonoid.closure (insert (frobenius p)⁻¹ (GL2MirabolicPlus p : Set (GL (Fin 2) ℚ_[p]))) =
+    Submonoid.closure (insert (frobenius p)⁻¹
+        (GL2MirabolicPlus ℤ_[p] ℚ_[p] : Set (GL (Fin 2) ℚ_[p]))) =
       (GL2Mirabolic ℚ_[p]).toSubmonoid := by
   refine le_antisymm ((Submonoid.closure_le).mpr ?_) fun g hg ↦ ?_
   · rintro g (rfl | hg)
-    exacts [Subgroup.inv_mem _ (frobenius_mem p).1, hg.1]
+    exacts [Subgroup.inv_mem _ (le_gl2Mirabolic _ _ (frobenius_mem p)), le_gl2Mirabolic _ _ hg]
   · obtain ⟨k, hk⟩ := exists_frobenius_pow_mul_mem hg
     have hg' : g = (frobenius p)⁻¹ ^ k * (frobenius p ^ k * g) := by
       rw [inv_pow, inv_mul_cancel_left]
@@ -301,7 +287,7 @@ theorem mk_mem_iff (a : ℚ_[p]ˣ) (b : ℚ_[p]) :
 
 variable (p) in
 /-- `P(ℤ_p) ⊆ P⁺`. -/
-theorem le_gl2MirabolicPlus : (GL2MirabolicPadicInt p).toSubmonoid ≤ GL2MirabolicPlus p :=
+theorem le_gl2MirabolicPlus : (GL2MirabolicPadicInt p).toSubmonoid ≤ GL2MirabolicPlus ℤ_[p] ℚ_[p] :=
   GL2MirabolicPlus.inf_glPadicInt_le p
 
 end GL2MirabolicPadicInt
