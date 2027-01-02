@@ -14,7 +14,6 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.ODE.Wronskian
 
 /-!
@@ -73,6 +72,10 @@ operator.
 
 * NIST Digital Library of Mathematical Functions, <https://dlmf.nist.gov/>, §30.2 and §30.3(i).
 * G. Kristensson, *Second Order Differential Equations*, Springer, 2010, §8.6.
+* B. Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF) (private),
+  `DLMF/Spheroidal/Existence.lean`, `DLMF/Spheroidal/Spectrum/` and
+  `DLMF/Spheroidal/Angular/FirstKind.lean` guided the work on the spectrum and the case
+  `γ² = 0`. No proofs were ported.
 -/
 
 public section
@@ -414,94 +417,6 @@ theorem _root_.Differentiable.im_eq_zero_of_spheroidal_factor_equation {c2 : ℝ
 
 /-! ### The spectrum for `γ² = 0` -/
 
-/-- If a multiple of the power series `TauCeti.factorSeries` agrees near `0` with an entire
-function, then the multiple converges to that function in the whole plane. -/
-private theorem hasSum_mul_factorCoeff_of_eventuallyEq {j : ℕ} {g : ℂ → ℂ} {a : ℂ}
-    (hg : Differentiable ℂ g) (h : g =ᶠ[𝓝 0] fun z ↦ a * factorSeries m lam c2 j z) (z : ℂ) :
-    HasSum (fun k ↦ a * (factorCoeff m lam c2 j k * z ^ k)) (g z) := by
-  have hp := (((hasFPowerSeriesOnBall_factorSeries m lam c2 j).hasFPowerSeriesAt.const_smul
-    (c := a)).congr h.symm).hasFPowerSeriesOnBall_of_differentiableOn (r := ⊤)
-    hg.differentiableOn ENNReal.zero_lt_top
-  simpa [FormalMultilinearSeries.ofScalars_apply_eq, mul_comm, mul_left_comm] using
-    hp.hasSum (y := z) (by simp)
-
-/-- The recurrence of the coefficients for `γ² = 0`. -/
-private theorem factorCoeff_add_two_of_zero (j k : ℕ) :
-    ((k : ℂ) + 1) * (k + 2) * factorCoeff m lam 0 j (k + 2) =
-      ((m + k) * (m + k + 1) - lam) * factorCoeff m lam 0 j k := by
-  simpa using factorCoeff_add_two m lam 0 j k
-
-/-- The recurrence of the norms of the coefficients for `γ² = 0`. -/
-private theorem norm_factorCoeff_add_two_of_zero (j k : ℕ) :
-    ((k : ℝ) + 1) * (k + 2) * ‖factorCoeff m lam 0 j (k + 2)‖ =
-      ‖(m + k) * (m + k + 1) - lam‖ * ‖factorCoeff m lam 0 j k‖ := by
-  have hleft : ‖((k : ℂ) + 1) * (k + 2)‖ = ((k : ℝ) + 1) * (k + 2) := by
-    exact_mod_cast Complex.norm_natCast ((k + 1) * (k + 2))
-  rw [← hleft, ← norm_mul, ← norm_mul, factorCoeff_add_two_of_zero]
-
-/-- For `γ² = 0` and `λ = (m + n) (m + n + 1)` the power series solution with the parity of `n` is a
-polynomial: its coefficients with index greater than `n` vanish. -/
-private theorem factorCoeff_eq_zero_of_lt {n k : ℕ} (hk : n < k) :
-    factorCoeff m ((m + n) * (m + n + 1)) 0 (n % 2) k = 0 := by
-  rcases Nat.even_or_odd (k + n % 2) with h | h
-  · obtain ⟨i, rfl⟩ : ∃ i, k = n + 2 * i + 2 := ⟨(k - n) / 2 - 1, by grind⟩
-    clear hk h
-    have hstep (i : ℕ) (h : ((m + (n + 2 * i : ℕ)) * (m + (n + 2 * i : ℕ) + 1) -
-        ((m : ℂ) + n) * (m + n + 1)) *
-          factorCoeff m ((m + n) * (m + n + 1)) 0 (n % 2) (n + 2 * i) = 0) :
-        factorCoeff m ((m + n) * (m + n + 1)) 0 (n % 2) (n + 2 * i + 2) = 0 := by
-      rw [← factorCoeff_add_two_of_zero] at h
-      exact (mul_eq_zero.1 h).resolve_left (by exact_mod_cast (by positivity :
-        (n + 2 * i + 1) * (n + 2 * i + 2) ≠ 0))
-    induction i with
-    | zero => exact hstep 0 (by simp)
-    | succ i ih => exact hstep (i + 1) (mul_eq_zero_of_right _ ih)
-  · exact factorCoeff_eq_zero_of_odd_add h
-
-/-- For `γ² = 0`, if a power series solution with `j < 2` is entire, then `λ = (m + k) (m + k + 1)`
-for some `k`. -/
-private theorem exists_eq_of_differentiable_factorSeries_zero {j : ℕ} (hj : j < 2)
-    (h : Differentiable ℂ (factorSeries m lam 0 j)) : ∃ k : ℕ, lam = (m + k) * (m + k + 1) := by
-  by_contra! hne
-  -- By convergence at `z = 2` the terms `u i = ‖g_{j + 2 i}‖ 2 ^ (j + 2 i)` tend to `0`; by the
-  -- recurrence they do not vanish and are eventually nondecreasing.
-  obtain ⟨u, hu⟩ : ∃ u : ℕ → ℝ, ∀ i, u i = ‖factorCoeff m lam 0 j (j + 2 * i)‖ * 2 ^ (j + 2 * i) :=
-    ⟨_, fun _ ↦ rfl⟩
-  have hlim : Tendsto u atTop (𝓝 0) := by
-    have hsum := (hasSum_mul_factorCoeff_of_eventuallyEq (a := 1) h
-      (.of_forall fun z ↦ (one_mul _).symm) 2).summable.tendsto_atTop_zero.norm
-    have hcomp := hsum.comp (tendsto_atTop_mono (fun i ↦ (by lia : i ≤ j + 2 * i)) tendsto_id)
-    simpa [funext hu, Function.comp_def] using hcomp
-  have hrec (i : ℕ) : (((j + 2 * i : ℕ) : ℝ) + 1) * ((j + 2 * i : ℕ) + 2) * u (i + 1) =
-      4 * ‖((m + (j + 2 * i : ℕ)) * (m + (j + 2 * i : ℕ) + 1) - lam : ℂ)‖ * u i := by
-    rw [hu, hu, mul_add 2 i 1, mul_one, ← add_assoc, pow_add 2 (j + 2 * i) 2]
-    linear_combination 4 * 2 ^ (j + 2 * i) *
-      norm_factorCoeff_add_two_of_zero (m := m) (lam := lam) j (j + 2 * i)
-  have hpos (i : ℕ) : 0 < u i := by
-    induction i with
-    | zero =>
-      rw [hu]
-      interval_cases j <;> simp
-    | succ i ih =>
-      have hM := norm_pos_iff.2 (sub_ne_zero.2 (hne (j + 2 * i)).symm)
-      exact pos_of_mul_pos_right ((by positivity : (0 : ℝ) < _).trans_eq (hrec i).symm)
-        (by positivity)
-  obtain ⟨N, hN⟩ := exists_nat_ge (2 * ‖lam‖ + 1)
-  have hmono (i : ℕ) (hi : N ≤ i) : u i ≤ u (i + 1) := by
-    refine le_of_mul_le_mul_left (le_of_le_of_eq ?_ (hrec i).symm)
-      (by positivity : (0 : ℝ) < ((j + 2 * i : ℕ) + 1) * ((j + 2 * i : ℕ) + 2))
-    refine mul_le_mul_of_nonneg_right ?_ (hpos i).le
-    have hk : 2 * ‖lam‖ + 1 ≤ (j + 2 * i : ℕ) := hN.trans (by exact_mod_cast (by lia))
-    generalize j + 2 * i = k at hk ⊢
-    have hM : ‖((m + k) * (m + k + 1) : ℂ)‖ = ((m : ℝ) + k) * (m + k + 1) := by
-      exact_mod_cast Complex.norm_natCast ((m + k) * (m + k + 1))
-    have hsub := norm_sub_norm_le ((m + k) * (m + k + 1) : ℂ) lam
-    rw [hM] at hsub
-    have := norm_nonneg lam
-    nlinarith [m.cast_nonneg (α := ℝ), mul_nonneg m.cast_nonneg (k.cast_nonneg (α := ℝ))]
-  exact (hpos N).not_ge (ge_of_tendsto hlim (eventually_atTop.2 ⟨N, fun i hi ↦
-    monotoneOn_nat_Ici_of_le_succ hmono self_mem_Ici hi hi⟩))
-
 /-- **The spectrum for `γ² = 0`** consists of the numbers `n (n + 1)` with `n ≥ m`, here written
 with `n = m + k`. -/
 theorem spheroidalSpectrum_zero (m : ℕ) :
@@ -511,21 +426,14 @@ theorem spheroidalSpectrum_zero (m : ℕ) :
   · intro hlam
     obtain ⟨j, hj, h, _⟩ := exists_forall_eq_mul_factorSeries hlam
     rw [Complex.ofReal_zero] at h
-    obtain ⟨k, hk⟩ := exists_eq_of_differentiable_factorSeries_zero hj h
+    obtain ⟨k, _, hk⟩ := (differentiable_factorSeries_zero_param_iff hj).mp h
     exact ⟨k, by exact_mod_cast hk.symm⟩
   · rintro ⟨n, rfl⟩
-    rw [mem_spheroidalSpectrum_iff_differentiable_factorSeries, Complex.ofReal_zero]
-    suffices Differentiable ℂ (factorSeries m (↑((m + n) * (m + n + 1) : ℝ)) 0 (n % 2)) by
-      rcases Nat.mod_two_eq_zero_or_one n with h | h
-      · exact Or.inl (h ▸ this)
-      · exact Or.inr (h ▸ this)
-    have h : factorSeries m ((m + n) * (m + n + 1)) 0 (n % 2) = fun z ↦
-        ∑ k ∈ Finset.range (n + 1), factorCoeff m ((m + n) * (m + n + 1)) 0 (n % 2) k * z ^ k := by
-      funext z
-      rw [factorSeries_def, tsum_eq_sum fun k hk ↦ ?_]
-      rw [factorCoeff_eq_zero_of_lt (by simpa using hk), zero_mul]
-    push_cast
-    rw [h]
-    fun_prop
+    rw [mem_spheroidalSpectrum_iff_differentiable_factorSeries, Complex.ofReal_zero,
+      differentiable_factorSeries_zero_param_iff (by decide : 0 < 2),
+      differentiable_factorSeries_zero_param_iff (by decide : 1 < 2)]
+    rcases Nat.mod_two_eq_zero_or_one n with h | h
+    · exact Or.inl ⟨n, h, by push_cast; rfl⟩
+    · exact Or.inr ⟨n, h, by push_cast; rfl⟩
 
 end TauCeti
