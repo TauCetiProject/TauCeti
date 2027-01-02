@@ -155,6 +155,23 @@ initial payoff. -/
     obtain rfl : t = 0 := Nat.eq_zero_of_le_zero ht
     simpa using hZ
 
+/-- Over one period, an American superhedge is exactly a European superhedge of the
+terminal reward whose initial capital also dominates the initial reward almost surely. -/
+theorem americanSuperhedgingPrices_one {Z : ℕ → Ω → ℝ} :
+    americanSuperhedgingPrices P ℱ X 1 Z =
+      {a | Z 0 ≤ᵐ[P] fun _ ↦ a} ∩ superhedgingPrices P ℱ X 1 (Z 1) := by
+  ext a
+  constructor
+  · intro ha
+    obtain ⟨H, hH, hZ⟩ := mem_americanSuperhedgingPrices_iff.1 ha
+    exact ⟨by simpa using hZ 0 (by omega), ⟨H, hH, hZ 1 le_rfl⟩⟩
+  · rintro ⟨h0, h1⟩
+    obtain ⟨H, hH, hZ⟩ := mem_superhedgingPrices_iff.1 h1
+    refine mem_americanSuperhedgingPrices_iff.2 ⟨H, hH, fun t ht ↦ ?_⟩
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp ht with rfl | rfl
+    · simpa using h0
+    · exact hZ
+
 /-- More information permits every American superhedge available with a coarser filtration. -/
 theorem americanSuperhedgingPrices_mono_filtration {Z : ℕ → Ω → ℝ}
     {𝒢 : Filtration ℕ mΩ} (hle : 𝒢 ≤ ℱ) :
