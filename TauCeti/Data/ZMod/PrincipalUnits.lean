@@ -30,11 +30,13 @@ import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 /-!
 # Units congruent to one modulo a divisor of the modulus
 
-For `p ≠ 0`, the units of `ZMod (p ^ (k + 1))` that reduce to `1` in `ZMod p` form the kernel
-of the reduction `ZMod.unitsMap`. That kernel has `p ^ k` elements, so raising to a power `n`
-coprime to `p` permutes it. In particular, for odd `p` every unit congruent to one
-modulo `p` is a square modulo every power `p ^ (k + 1)`. For a prime `p` this is the finite-level,
-group-order form of the Hensel argument for principal units.
+Let `d ∣ N` with `N ≠ 0`, and let every prime factor of `N` divide `d`. The units of `ZMod N` that
+reduce to `1` in `ZMod d` form the kernel of the reduction `ZMod.unitsMap`. That kernel has `N / d`
+elements, so its elements have `(N / d)`-th power `1`, and raising to a power `n` coprime to `N / d`
+permutes it. The cases used below are `d = p`, `N = p ^ (k + 1)`, where the kernel has `p ^ k`
+elements, and `d = N / p` with `p ^ 2 ∣ N`, where it has `p`. In particular, for odd `p` every unit
+congruent to one modulo `p` is a square modulo every power `p ^ (k + 1)`. For a prime `p` this is
+the finite-level, group-order form of the Hensel argument for principal units.
 
 Consequently, for a prime `p`, for `n` coprime to `p` and for an integer `a` prime to `p`, reduction
 modulo `p` is a bijection from the `n`-th roots of `a` modulo `p ^ k` (`k ≠ 0`) to those modulo `p`.
@@ -46,6 +48,11 @@ same reduction differ by a principal unit whose `n`-th power is `1`.
 
 * `ZMod.card_ker_unitsMap_pow_succ`: for `p ≠ 0`, the kernel of `(ZMod (p ^ (k + 1)))ˣ → (ZMod p)ˣ`
   has `p ^ k` elements.
+* `ZMod.pow_div_eq_one_of_unitsMap_eq_one`: if `d ∣ N` and every prime factor of `N` divides `d`,
+  a unit modulo `N` that is `1` modulo `d` has `(N / d)`-th power `1`.
+* `ZMod.existsUnique_pow_eq_of_unitsMap_eq_one_of_primeFactors_subset`: for such `d` and `N`, and
+  `n` coprime to `N / d`, a unit modulo `N` that is `1` modulo `d` has a unique `n`-th root among
+  the units that are `1` modulo `d`.
 * `ZMod.pow_eq_one_of_unitsMap_eq_one`: for every natural number `l`, a unit of
   `ZMod (l ^ (a + 1))` congruent to one modulo `l` has `l ^ a`-th power `1`.
 * `ZMod.existsUnique_pow_eq_of_unitsMap_eq_one`: for `n` coprime to `p`, a unit of
@@ -86,19 +93,56 @@ theorem card_ker_unitsMap_pow_succ {p : ℕ} (hp : p ≠ 0) (k : ℕ) (h : p ∣
   exact (card_unitsMap_fiber_of_primeFactors_subset h
     (Nat.primeFactors_pow p k.succ_ne_zero).subset 1).trans hdiv
 
+/-- A unit whose reduction to the full modulus is `1` is `1`. -/
+private theorem eq_one_of_unitsMap_eq_one_of_eq {d N : ℕ} (hd : d = N) {h : d ∣ N} {u : (ZMod N)ˣ}
+    (hu : unitsMap h u = 1) : u = 1 := by
+  subst hd
+  simpa [unitsMap_self] using hu
+
+/-- **Units that are `1` modulo `d` have `(N / d)`-th power `1`**, if `d ∣ N` and every prime factor
+of `N` divides `d`. For `N = 0` the exponent is `0`. -/
+theorem pow_div_eq_one_of_unitsMap_eq_one {d N : ℕ} {h : d ∣ N}
+    (hs : N.primeFactors ⊆ d.primeFactors) {u : (ZMod N)ˣ} (hu : unitsMap h u = 1) :
+    u ^ (N / d) = 1 := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · rw [Nat.zero_div, pow_zero]
+  have : NeZero N := ⟨hN⟩
+  -- The kernel of the reduction has `N / d` elements.
+  have hcard : Nat.card (unitsMap h).ker = N / d :=
+    card_unitsMap_fiber_of_primeFactors_subset h hs 1
+  have hpow := pow_card_eq_one' (x := (⟨u, hu⟩ : (unitsMap h).ker))
+  rw [hcard] at hpow
+  simpa using congrArg Subtype.val hpow
+
+/-- **`n`-th roots of units congruent to one modulo `d`.** Let `d ∣ N`, let every prime factor of
+`N` divide `d`, and let `n` be coprime to `N / d`. Then every unit modulo `N` that is `1` modulo `d`
+has exactly one `n`-th root among the units that are `1` modulo `d`. -/
+theorem existsUnique_pow_eq_of_unitsMap_eq_one_of_primeFactors_subset {d N n : ℕ} {h : d ∣ N}
+    (hs : N.primeFactors ⊆ d.primeFactors) (hn : n.Coprime (N / d)) {u : (ZMod N)ˣ}
+    (hu : unitsMap h u = 1) : ∃! v : (ZMod N)ˣ, unitsMap h v = 1 ∧ v ^ n = u := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · -- A number coprime to `0 / d = 0` is `1`.
+    obtain rfl := (Nat.coprime_zero_right n).1 (by rwa [Nat.zero_div] at hn)
+    exact ⟨u, ⟨hu, pow_one u⟩, fun v hv ↦ (pow_one v).symm.trans hv.2⟩
+  have : NeZero N := ⟨hN⟩
+  have hcard : Nat.card (unitsMap h).ker = N / d :=
+    card_unitsMap_fiber_of_primeFactors_subset h hs 1
+  have hcop : (Nat.card (unitsMap h).ker).Coprime n := hcard ▸ hn.symm
+  -- The `n`-th power map is a bijection of the kernel, whose order `N / d` is coprime to `n`.
+  obtain ⟨⟨v, hv⟩, hvu, huniq⟩ := (Nat.Coprime.pow_left_bijective hcop).existsUnique ⟨u, hu⟩
+  refine ⟨v, ⟨hv, by simpa using congrArg Subtype.val hvu⟩, fun w ⟨hw, hwu⟩ ↦ ?_⟩
+  simpa using congrArg Subtype.val (huniq ⟨w, hw⟩ (Subtype.ext (by simpa using hwu)))
+
 /-- **Units congruent to one modulo `l` have order dividing a power of `l`.** For every natural
 number `l`, a unit of `ZMod (l ^ (a + 1))` whose reduction to `ZMod l` is `1` has `l ^ a`-th power
 `1`. For `l` not prime the order need not itself be a power of `l`. -/
 theorem pow_eq_one_of_unitsMap_eq_one {l a : ℕ} {h : l ∣ l ^ (a + 1)}
     {u : (ZMod (l ^ (a + 1)))ˣ} (hu : unitsMap h u = 1) : u ^ l ^ a = 1 := by
-  -- An integer lift `U` of `u` is `1` modulo `l`, so `U ^ l ^ a` is `1` modulo `l ^ (a + 1)`.
-  set U : ℤ := cast (u : ZMod (l ^ (a + 1)))
-  have h1 : (l : ℤ) ∣ U - 1 := (intCast_eq_intCast_iff_dvd_sub 1 U l).1 <| by
-    simpa [U, ← unitsMap_val h] using (congrArg Units.val hu).symm
-  have h2 := dvd_sub_pow_of_dvd_sub h1 a
-  ext
-  simpa [U] using ((intCast_eq_intCast_iff_dvd_sub 1 (U ^ l ^ a) (l ^ (a + 1))).2
-    (by simpa using h2)).symm
+  rcases Nat.eq_zero_or_pos l with rfl | hl
+  · -- The modulus is `0`, and the reduction to `ZMod 0` is the identity.
+    rw [eq_one_of_unitsMap_eq_one_of_eq (zero_pow a.succ_ne_zero).symm hu, one_pow]
+  simpa [pow_succ, Nat.mul_div_cancel _ hl] using
+    pow_div_eq_one_of_unitsMap_eq_one (Nat.primeFactors_pow l a.succ_ne_zero).subset hu
 
 /-- **`n`-th roots of units congruent to one modulo `p`.** If `n` is coprime to `p`, every unit
 of `ZMod (p ^ (k + 1))` congruent to one modulo `p` has exactly one `n`-th root among the units
@@ -106,17 +150,12 @@ congruent to one modulo `p`. -/
 theorem existsUnique_pow_eq_of_unitsMap_eq_one {p k n : ℕ} (hn : n.Coprime p)
     {h : p ∣ p ^ (k + 1)} {u : (ZMod (p ^ (k + 1)))ˣ} (hu : unitsMap h u = 1) :
     ∃! v : (ZMod (p ^ (k + 1)))ˣ, unitsMap h v = 1 ∧ v ^ n = u := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · -- A number coprime to `0` is `1`.
-    obtain rfl := (Nat.coprime_zero_right n).1 hn
-    exact ⟨u, ⟨hu, pow_one u⟩, fun v hv ↦ (pow_one v).symm.trans hv.2⟩
-  have hcop : (Nat.card (unitsMap h).ker).Coprime n := by
-    rw [card_ker_unitsMap_pow_succ hp k h]
-    exact (hn.pow_right k).symm
-  -- The `n`-th power map is a bijection of the kernel, whose order `p ^ k` is coprime to `n`.
-  obtain ⟨⟨v, hv⟩, hvu, huniq⟩ := (Nat.Coprime.pow_left_bijective hcop).existsUnique ⟨u, hu⟩
-  refine ⟨v, ⟨hv, by simpa using congrArg Subtype.val hvu⟩, fun w ⟨hw, hwu⟩ ↦ ?_⟩
-  simpa using congrArg Subtype.val (huniq ⟨w, hw⟩ (Subtype.ext (by simpa using hwu)))
+  refine existsUnique_pow_eq_of_unitsMap_eq_one_of_primeFactors_subset
+    (Nat.primeFactors_pow p k.succ_ne_zero).subset ?_ hu
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simpa using hn
+  · rw [pow_succ, Nat.mul_div_cancel _ hp]
+    exact hn.pow_right k
 
 /-- **Units congruent to one modulo an odd number are squares.** For odd `p`, every unit
 of `ZMod (p ^ (k + 1))` whose reduction to `ZMod p` is `1` is a square of a unit. -/
@@ -130,19 +169,21 @@ theorem isSquare_of_unitsMap_eq_one {p k : ℕ} (hp : Odd p)
 `N` whose reduction modulo `N / p` is `1` has `p`-th power `1`. -/
 theorem pow_eq_one_of_unitsMap_div_eq_one {N p : ℕ} (hN : p ^ 2 ∣ N) {h : N / p ∣ N}
     {u : (ZMod N)ˣ} (hu : unitsMap h u = 1) : u ^ p = 1 := by
-  -- `N / p` divides `u - 1`, and `p`, which divides `N / p`, divides `1 + u + ⋯ + u ^ (p - 1)`.
-  -- So `N` divides the product `u ^ p - 1`.
+  rcases eq_or_ne N 0 with rfl | hN0
+  · -- The reduction modulo `0 / p = 0` is the identity.
+    rw [eq_one_of_unitsMap_eq_one_of_eq (Nat.zero_div p) hu, one_pow]
   have hpN : p ∣ N := (dvd_pow_self p two_ne_zero).trans hN
   have hpNp : p ∣ N / p := (Nat.dvd_div_iff_mul_dvd hpN).mpr (by rwa [← sq])
-  have hmul : p * (N / p) = N := Nat.mul_div_cancel' hpN
-  have h1 : ((N / p : ℕ) : ZMod N) ∣ (u : ZMod N) - 1 := by
-    rw [← castHom_eq_zero_iff_natCast_dvd _ hmul, map_sub, map_one, sub_eq_zero]
-    simpa [unitsMap_val] using congrArg Units.val hu
-  have h2 : (p : ZMod N) ∣ ∑ i ∈ Finset.range p, (u : ZMod N) ^ i * 1 ^ (p - 1 - i) :=
-    dvd_geom_sum₂_self ((Nat.cast_dvd_cast hpNp).trans h1)
-  have h3 := mul_dvd_mul h2 h1
-  rw [geom_sum₂_mul, one_pow, ← Nat.cast_mul, hmul, natCast_self, zero_dvd_iff, sub_eq_zero] at h3
-  exact Units.ext (by simpa using h3)
+  -- A prime factor of `N = p * (N / p)` divides `N / p`, since `p` does.
+  have hs : N.primeFactors ⊆ (N / p).primeFactors := by
+    have hdvd : N ∣ (N / p) ^ 2 := by
+      rw [sq]
+      nth_rw 1 [← Nat.mul_div_cancel' hpN]
+      exact mul_dvd_mul_right hpNp _
+    have hNp : N / p ≠ 0 := fun h0 ↦ hN0 (Nat.eq_zero_of_zero_dvd (h0 ▸ h))
+    exact (Nat.primeFactors_mono hdvd (pow_ne_zero 2 hNp)).trans
+      (Nat.primeFactors_pow _ two_ne_zero).subset
+  simpa only [Nat.div_div_self hpN hN0] using pow_div_eq_one_of_unitsMap_eq_one hs hu
 
 /-- **Units that are `1` modulo `N / p` are squares.** For odd `p` with `p ^ 2 ∣ N`, every unit
 modulo `N` whose reduction modulo `N / p` is `1` is a square of a unit. -/

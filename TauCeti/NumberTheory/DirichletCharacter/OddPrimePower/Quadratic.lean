@@ -32,7 +32,7 @@ for all powers of `2`: there are four quadratic characters modulo `8`.
 
 ## Main results
 
-* `DirichletCharacter.factorsThrough_prime_of_sq_eq_one`: for odd `p`, a character of order
+* `DirichletCharacter.factorsThrough_of_odd_of_sq_eq_one`: for odd `p`, a character of order
   dividing two at level `p ^ k`, `k ≠ 0`, factors through `p`.
 * `DirichletCharacter.conductor_eq_one_or_eq_prime_of_sq_eq_one`: for an odd prime `p`, its
   conductor is `1` or `p`.
@@ -71,7 +71,7 @@ variable [CommMonoidWithZero R] {p k : ℕ}
 /-- **Descent to the base.** For odd `p`, prime or not, and `k ≠ 0`, a character of level `p ^ k`
 whose square is trivial factors through `p`: it is trivial on the units reducing to `1` modulo
 `p`, which are squares. -/
-theorem factorsThrough_prime_of_sq_eq_one (hp : _root_.Odd p) (hk : k ≠ 0)
+theorem factorsThrough_of_odd_of_sq_eq_one (hp : _root_.Odd p) (hk : k ≠ 0)
     (χ : DirichletCharacter R (p ^ k)) (hχ : χ ^ 2 = 1) : χ.FactorsThrough p := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
   have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ hp.pos.ne'⟩
@@ -89,7 +89,7 @@ theorem conductor_dvd_prime_of_sq_eq_one (hp : p.Prime) (hp2 : p ≠ 2)
   · exact χ.conductor_dvd_level.trans (by simp)
   have : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne_zero⟩
   exact conductor_dvd_of_mem_conductorSet χ
-    (factorsThrough_prime_of_sq_eq_one (hp.odd_of_ne_two hp2) hk χ hχ)
+    (factorsThrough_of_odd_of_sq_eq_one (hp.odd_of_ne_two hp2) hk χ hχ)
 
 /-- The conductor of a character of order dividing two at level `p ^ k`, for an odd prime `p`, is
 `1` or `p`. -/
@@ -118,7 +118,7 @@ theorem isQuadratic_iff_eq_one_or_eq_changeLevel_quadraticChar (hp2 : p ≠ 2) (
   · rcases eq_or_ne k 0 with rfl | hk
     · exact Or.inl (level_one' χ (pow_zero p))
     obtain ⟨hd, ψ, rfl⟩ :=
-      factorsThrough_prime_of_sq_eq_one (hp.odd_of_ne_two hp2) hk χ hχ.sq_eq_one
+      factorsThrough_of_odd_of_sq_eq_one (hp.odd_of_ne_two hp2) hk χ hχ.sq_eq_one
     rcases (MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar ψ).mp
       ((isQuadratic_changeLevel_iff hd).mp hχ) with rfl | rfl
     · exact Or.inl (changeLevel_one hd)
