@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -45,6 +47,9 @@ linearity on twice differentiable functions.
   `TauCeti.Probability.ouGenerator_neg`, `TauCeti.Probability.ouGenerator_sub`: linearity on
   twice differentiable functions.
 * `ContDiff.continuous_ouGenerator`: `L f` is continuous for `f` of class `C²`.
+* `TauCeti.Probability.measurable_ouGenerator`: `L f` is measurable for every `f`.
+* `ContDiff.exists_bounds_ouGenerator_of_hasCompactSupport`: a `C²` function of compact support is
+  bounded together with `Df`, `D²f` and `L f`.
 * `TauCeti.Probability.norm_ouGenerator_le`: `L f` grows at most polynomially when `Df` and `D²f`
   do.
 
@@ -162,6 +167,16 @@ theorem _root_.ContDiff.continuous_ouGenerator {f : EuclideanSpace ℝ ι → �
   rw [ouGenerator_eq_gibbsGenerator]
   exact ((contDiff_norm_sq ℝ).div_const 2).continuous_gibbsGenerator hf
 
+/-- The image of any function under the Ornstein–Uhlenbeck generator is measurable. -/
+@[fun_prop]
+theorem measurable_ouGenerator (f : EuclideanSpace ℝ ι → ℝ) : Measurable (ouGenerator f) := by
+  classical
+  rw [funext (ouGenerator_eq_sum f)]
+  exact Finset.measurable_sum _ fun i _ ↦
+    ((ContinuousLinearMap.apply ℝ ℝ _).continuous.measurable.comp
+      (measurable_fderiv_apply_const ℝ (fderiv ℝ f) _)).sub
+      ((PiLp.continuous_apply 2 _ i).measurable.mul (measurable_fderiv_apply_const ℝ f _))
+
 /-- If `‖Df(y)‖ ≤ C₁ (1 + ‖y‖) ^ m₁` and `‖D²f(y)‖ ≤ C₂ (1 + ‖y‖) ^ m₂` for every `y`, then the
 Ornstein–Uhlenbeck generator grows at most polynomially:
 `‖L f y‖ ≤ (card ι * C₂ + C₁) (1 + ‖y‖) ^ max m₂ (m₁ + 1)`. -/
@@ -190,5 +205,29 @@ theorem norm_ouGenerator_le {f : EuclideanSpace ℝ ι → ℝ} {C₁ C₂ : ℝ
     _ ≤ Fintype.card ι * (C₂ * (1 + ‖y‖) ^ max m₂ (m₁ + 1)) +
         C₁ * (1 + ‖y‖) ^ max m₂ (m₁ + 1) := by gcongr
     _ = _ := by ring
+
+/-- A `C²` function of compact support is bounded together with its first two derivatives and its
+image under the generator. -/
+theorem _root_.ContDiff.exists_bounds_ouGenerator_of_hasCompactSupport
+    {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+    ∃ C, ∀ x, |f x| ≤ C ∧ ‖fderiv ℝ f x‖ ≤ C ∧ ‖iteratedFDeriv ℝ 2 f x‖ ≤ C ∧
+      |ouGenerator f x| ≤ C := by
+  have hLc : HasCompactSupport (ouGenerator f) := by
+    refine .intro hfc fun x hx ↦ ?_
+    rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_of_notMem_tsupport hx,
+      fderiv_of_notMem_tsupport ℝ hx]
+    simp
+  obtain ⟨C₀, hC₀⟩ := hfc.exists_bound_of_continuous hf.continuous
+  obtain ⟨C₁, hC₁⟩ :=
+    (hfc.fderiv ℝ).exists_bound_of_continuous (hf.continuous_fderiv two_ne_zero)
+  obtain ⟨C₂, hC₂⟩ :=
+    (hfc.iteratedFDeriv 2).exists_bound_of_continuous (hf.continuous_iteratedFDeriv le_rfl)
+  obtain ⟨C₃, hC₃⟩ := hLc.exists_bound_of_continuous hf.continuous_ouGenerator
+  refine ⟨max (max C₀ C₁) (max C₂ C₃), fun x ↦ ⟨?_, ?_, ?_, ?_⟩⟩
+  · exact (hC₀ x).trans ((le_max_left _ _).trans (le_max_left _ _))
+  · exact (hC₁ x).trans ((le_max_right _ _).trans (le_max_left _ _))
+  · exact (hC₂ x).trans ((le_max_left _ _).trans (le_max_right _ _))
+  · exact (hC₃ x).trans ((le_max_right _ _).trans (le_max_right _ _))
 
 end TauCeti.Probability

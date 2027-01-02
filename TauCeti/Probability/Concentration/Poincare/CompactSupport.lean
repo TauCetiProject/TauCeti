@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Sobolev.SmoothCutoff
@@ -35,7 +36,9 @@ cutoff approximation then removes the compact support: the inequality holds for 
 (`MeasureTheory.Measure.LogSobolevInequality.apply_of_contDiff_one`), and `f² log f²` is then
 integrable (`MeasureTheory.Measure.LogSobolevInequality.integrable_sq_mul_log_sq`). In particular
 the inequality holds for every bounded `C¹` function with bounded derivative
-(`MeasureTheory.Measure.LogSobolevInequality.apply_of_bounded`).
+(`MeasureTheory.Measure.LogSobolevInequality.apply_of_bounded`). For `f = u ^ (q / 2)`, `u > 0`,
+this is the logarithmic Sobolev inequality for powers
+(`MeasureTheory.Measure.LogSobolevInequality.entropy_rpow_le`).
 
 ## References
 
@@ -237,6 +240,35 @@ theorem LogSobolevInequality.apply_of_bounded [FiniteDimensional ℝ E] {μ : Me
   exact h.apply_of_contDiff_one hf
     (.of_bound hf.continuous.aestronglyMeasurable M (.of_forall hM))
     (MemLp.of_bound (hf.continuous_fderiv one_ne_zero).aestronglyMeasurable K (.of_forall hK)).norm
+
+/-- **The logarithmic Sobolev inequality for powers.** Let `μ` be a finite measure on a
+finite-dimensional space with a logarithmic Sobolev inequality of constant `C`. For a positive `C¹`
+function `u` and a real `q` such that `u ^ q` and `u ^ (q - 2) ‖∇u‖²` are integrable,
+`Ent (u ^ q) ≤ C q² / 2 ∫ u ^ (q - 2) ‖∇u‖² dμ`. -/
+theorem LogSobolevInequality.entropy_rpow_le [FiniteDimensional ℝ E] {μ : Measure E}
+    [IsFiniteMeasure μ] {C : ℝ} (h : LogSobolevInequality μ C) {u : E → ℝ} (hu : ContDiff ℝ 1 u)
+    (hpos : ∀ x, 0 < u x) {q : ℝ}
+    (hint : Integrable (fun x ↦ u x ^ q) μ)
+    (hgrad : Integrable (fun x ↦ u x ^ (q - 2) * ‖fderiv ℝ u x‖ ^ 2) μ) :
+    entropy μ (fun x ↦ u x ^ q) ≤
+      C * q ^ 2 / 2 * ∫ x, u x ^ (q - 2) * ‖fderiv ℝ u x‖ ^ 2 ∂μ := by
+  have hsq (r : ℝ) (x : E) : (u x ^ r) ^ 2 = u x ^ (2 * r) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (hpos x).le, mul_comm, Nat.cast_ofNat]
+  have hC1 : ContDiff ℝ 1 fun x ↦ u x ^ (q / 2) := hu.rpow_const_of_ne fun x ↦ (hpos x).ne'
+  have hD (x : E) : ‖fderiv ℝ (fun x ↦ u x ^ (q / 2)) x‖ ^ 2 =
+      q ^ 2 / 4 * (u x ^ (q - 2) * ‖fderiv ℝ u x‖ ^ 2) := by
+    rw [((hu.differentiable one_ne_zero x).hasFDerivAt.rpow_const (.inl (hpos x).ne')).fderiv,
+      norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, mul_pow, hsq,
+      show 2 * (q / 2 - 1) = q - 2 by ring]
+    ring
+  have hq (x : E) : (u x ^ (q / 2)) ^ 2 = u x ^ q := by rw [hsq, mul_div_cancel₀ _ two_ne_zero]
+  have key := h.apply_of_contDiff_one hC1
+    ((memLp_two_iff_integrable_sq hC1.continuous.aestronglyMeasurable).2 (by simpa only [hq]))
+    ((memLp_two_iff_integrable_sq
+      (hC1.continuous_fderiv one_ne_zero).norm.aestronglyMeasurable).2
+        (by simpa only [hD] using hgrad.const_mul (q ^ 2 / 4)))
+  simp only [hq, hD, integral_const_mul] at key
+  linarith
 
 end C1
 

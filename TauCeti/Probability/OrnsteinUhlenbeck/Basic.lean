@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 public import TauCeti.Probability.Kernel.Invariance
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -329,6 +330,23 @@ theorem ouSemigroup_mono {t : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} {x : Eu
     (hf : Integrable f (ouKernel t x)) (hg : Integrable g (ouKernel t x)) (hfg : f ≤ g) :
     ouSemigroup t f x ≤ ouSemigroup t g x :=
   integral_mono hf hg hfg
+
+/-- The Ornstein–Uhlenbeck semigroup maps strongly measurable functions to strongly measurable
+functions. -/
+@[fun_prop]
+theorem _root_.MeasureTheory.StronglyMeasurable.ouSemigroup {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : StronglyMeasurable f) (t : ℝ) : StronglyMeasurable (ouSemigroup t f) := by
+  rw [funext (ouSemigroup_def t f)]
+  exact hf.integral_kernel
+
+/-- If `f` takes its values in an interval `[a, b]`, so does its image under the Ornstein–Uhlenbeck
+semigroup. -/
+theorem ouSemigroup_mem_Icc {t a b : ℝ} {f : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
+    (hf : AEMeasurable f (ouKernel t x)) (hab : ∀ y, f y ∈ Set.Icc a b) :
+    ouSemigroup t f x ∈ Set.Icc a b := by
+  rw [ouSemigroup_def]
+  exact (convex_Icc a b).integral_mem isClosed_Icc (ae_of_all _ hab)
+    (.of_mem_Icc a b hf (ae_of_all _ hab))
 
 /-- The Ornstein–Uhlenbeck semigroup preserves the bounds of a bounded function. -/
 theorem abs_ouSemigroup_le {f : EuclideanSpace ℝ ι → ℝ} {C : ℝ} (hC : ∀ x, |f x| ≤ C) (t : ℝ)

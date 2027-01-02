@@ -12,7 +12,9 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.Calculus.Taylor.Integrable
+import TauCeti.Analysis.SpecialFunctions.Pow.PolynomialGrowth
 
 /-!
 # Integrability of functions of polynomial growth against Gaussian measures
@@ -32,7 +34,10 @@ a function of polynomial growth is integrable for a Gaussian measure
 (`ProbabilityTheory.IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow`), for instance the
 polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable_one_add_norm_pow`),
 the mixed moments `u ^ i * v ^ j` of two such functions
-(`ProbabilityTheory.IsGaussian.integrable_pow_mul_pow_of_norm_le`), the values `L x (g x)` of a
+(`ProbabilityTheory.IsGaussian.integrable_pow_mul_pow_of_norm_le`), the functions `u ^ q` and
+`u ^ q * log u` for such a function `u` with a positive lower bound
+(`ProbabilityTheory.IsGaussian.integrable_rpow_of_norm_le`,
+`ProbabilityTheory.IsGaussian.integrable_rpow_mul_log_of_norm_le`), the values `L x (g x)` of a
 family of continuous linear maps on a direction field
 (`ProbabilityTheory.IsGaussian.integrable_clm_apply_of_norm_le`), and, in finite dimension, a
 second derivative of polynomial growth
@@ -132,6 +137,26 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 theorem integrable_of_norm_le_mul_one_add_norm_pow {g : E → F} (hg : AEStronglyMeasurable g μ)
     {C : ℝ} {m : ℕ} (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ m) : Integrable g μ :=
   memLp_one_iff_integrable.1 (hasGaussianLaw_id.memLp_comp_of_norm_le hg hgC ENNReal.one_ne_top)
+
+/-- Real powers of a function of polynomial growth with a positive lower bound are integrable for a
+Gaussian measure. -/
+theorem integrable_rpow_of_norm_le {u : E → ℝ} (hu : AEStronglyMeasurable u μ) {a K : ℝ} {k : ℕ}
+    (ha : 0 < a) (hau : ∀ x, a ≤ u x) (hK : ∀ x, ‖u x‖ ≤ K * (1 + ‖x‖) ^ k) (q : ℝ) :
+    Integrable (fun x ↦ u x ^ q) μ := by
+  obtain ⟨C, m, hC⟩ := TauCeti.exists_norm_rpow_le_mul_one_add_norm_pow ha hau hK q
+  exact integrable_of_norm_le_mul_one_add_norm_pow
+    (hu.aemeasurable.pow_const q).aestronglyMeasurable hC
+
+/-- For a function `u` of polynomial growth with a positive lower bound and every real `q`, the
+function `u ^ q * log u` is integrable for a Gaussian measure. -/
+theorem integrable_rpow_mul_log_of_norm_le {u : E → ℝ} (hu : AEStronglyMeasurable u μ) {a K : ℝ}
+    {k : ℕ} (ha : 0 < a) (hau : ∀ x, a ≤ u x) (hK : ∀ x, ‖u x‖ ≤ K * (1 + ‖x‖) ^ k) (q : ℝ) :
+    Integrable (fun x ↦ u x ^ q * Real.log (u x)) μ := by
+  obtain ⟨C, m, hC⟩ := TauCeti.exists_norm_rpow_le_mul_one_add_norm_pow ha hau hK q
+  exact integrable_of_norm_le_mul_one_add_norm_pow
+    ((hu.aemeasurable.pow_const q).mul hu.aemeasurable.log).aestronglyMeasurable
+    (TauCeti.norm_mul_le_mul_one_add_norm_pow_add hC
+      (TauCeti.norm_log_le_mul_one_add_norm_pow ha hau hK))
 
 /-- The polynomial weight `(1 + ‖x‖) ^ n` is integrable for a Gaussian measure. -/
 theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + ‖x‖) ^ n) μ :=
