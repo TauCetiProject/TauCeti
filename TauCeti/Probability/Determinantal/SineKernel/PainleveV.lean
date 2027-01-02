@@ -40,8 +40,10 @@ together with the equation `x² ((x r)'' + x r)² = 4 (x r)² ((x r)² + (x r)'�
 The endpoint values are defined here as `(2π)⁻¹ (⟪c, (1 - K_t)⁻¹ c⟫ ± ⟪s, (1 - K_t)⁻¹ s⟫)` with
 `t = x / 2`, `c = cos (t ·)` and `s = sin (t ·)` in `L²(-1, 1)`, where `K_t` is the sine kernel
 operator `TauCeti.sineKernelGram` of the window rescaled to `(-1, 1)`. This is a closed form of the
-resolvent kernel at the endpoints, as `K(tξ, tη) = (2π)⁻¹ ∫_{-1}^1 cos (t u (ξ - η)) du`. It makes
-sense for all real `x`, and all the equations below hold for all real `x`.
+resolvent kernel at the endpoints, as `K(tξ, tη) = (2π)⁻¹ ∫_{-1}^1 cos (t u (ξ - η)) du`; that these
+are the values of the solution of the resolvent equation is proved in
+`TauCeti.Probability.Determinantal.SineKernel.Resolvent`. The closed form makes sense for all real
+`x`, and all the equations below hold for all real `x`.
 
 ## Proof
 
@@ -161,28 +163,31 @@ private theorem inner_sinLp_cosRes (t u : ℝ) : ⟪sinLp u, cosRes t⟫ = 0 :=
 private theorem inner_cosLp_sinRes (t u : ℝ) : ⟪cosLp u, sinRes t⟫ = 0 :=
   inner_cosLp_ringInverse_sinLp t u t
 
-private theorem resolvent_mulIdLp_cosLp (t : ℝ) : (1 - sineKernelGram t)⁻¹ʳ (mulIdLp (cosLp t)) =
-    mulIdLp (cosRes t) - resU t • sinRes t := by
-  have h := mulIdLp_sineKernelGram_sub t (cosRes t)
-  rw [inner_sinLp_cosRes, zero_smul, sub_zero, smul_smul, ← resU, sub_eq_iff_eq_add'] at h
-  have h1 := congr(mulIdLp $(cosRes_sub t))
-  rw [map_sub] at h1
+/-- The commutator of the resolvent `(1 - K_t)⁻¹` with multiplication by `x`. -/
+private theorem resolvent_mulIdLp (t : ℝ) (f : L2I) : (1 - sineKernelGram t)⁻¹ʳ (mulIdLp f) =
+    mulIdLp ((1 - sineKernelGram t)⁻¹ʳ f) -
+      π⁻¹ • (⟪cosLp t, (1 - sineKernelGram t)⁻¹ʳ f⟫ • sinRes t -
+        ⟪sinLp t, (1 - sineKernelGram t)⁻¹ʳ f⟫ • cosRes t) := by
+  have h := mulIdLp_sineKernelGram_sub t ((1 - sineKernelGram t)⁻¹ʳ f)
+  have h1 := congr(mulIdLp $(ContinuousLinearMap.apply_ringInverse_apply
+    (isUnit_one_sub_sineKernelGram t) f))
+  rw [sub_apply, one_apply_eq_self, map_sub] at h1
   refine (congrArg _ ?_).trans
     (ContinuousLinearMap.ringInverse_apply_apply (isUnit_one_sub_sineKernelGram t) _)
-  rw [sub_apply, one_apply_eq_self, map_sub, map_smul, ← h1, h, ← sinRes_sub t]
+  rw [← h1, sub_apply, one_apply_eq_self, map_sub, map_smul, map_sub, map_smul, map_smul,
+    ← sub_eq_zero]
+  nth_rw 1 [sub_eq_iff_eq_add.1 h]
+  rw [← sinRes_sub t, ← cosRes_sub t]
   module
+
+private theorem resolvent_mulIdLp_cosLp (t : ℝ) : (1 - sineKernelGram t)⁻¹ʳ (mulIdLp (cosLp t)) =
+    mulIdLp (cosRes t) - resU t • sinRes t := by
+  rw [resolvent_mulIdLp, ← cosRes, inner_sinLp_cosRes, zero_smul, sub_zero, smul_smul, resU]
 
 private theorem resolvent_mulIdLp_sinLp (t : ℝ) : (1 - sineKernelGram t)⁻¹ʳ (mulIdLp (sinLp t)) =
     mulIdLp (sinRes t) + resV t • cosRes t := by
-  have h := mulIdLp_sineKernelGram_sub t (sinRes t)
-  rw [inner_cosLp_sinRes, zero_smul, zero_sub, smul_neg, smul_smul, ← resV,
-    sub_eq_iff_eq_add'] at h
-  have h1 := congr(mulIdLp $(sinRes_sub t))
-  rw [map_sub] at h1
-  refine (congrArg _ ?_).trans
-    (ContinuousLinearMap.ringInverse_apply_apply (isUnit_one_sub_sineKernelGram t) _)
-  rw [sub_apply, one_apply_eq_self, map_add, map_smul, ← h1, h, ← cosRes_sub t]
-  module
+  rw [resolvent_mulIdLp, ← sinRes, inner_cosLp_sinRes, zero_smul, zero_sub, smul_neg,
+    sub_neg_eq_add, smul_smul, resV]
 
 /-! ### The differential system -/
 
@@ -262,51 +267,37 @@ private theorem hasDerivAt_edgeP (t : ℝ) :
 
 /-! ### The product of the boundary values -/
 
-private theorem continuous_cosRes : Continuous cosRes :=
-  continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt_cosRes t).continuousAt
+/-- The function `x ↦ e (t x) + π⁻¹ ∫₀ᵗ e (τ x) θ(τ) dτ` on `ℝ`, for a profile `e` and a weight `θ`.
+For `e = cos` and `θ(τ) = ⟪c_τ, C⟫` it is the continuous representative of `c_t + K_t C`. -/
+private def profileRep (e θ : ℝ → ℝ) (t x : ℝ) : ℝ :=
+  e (t * x) + π⁻¹ * ∫ τ in 0..t, e (τ * x) * θ τ
 
-/-- The continuous representative of `c_t + K_t C`, as a function on `ℝ`. -/
-private def cosRep (t x : ℝ) : ℝ :=
-  Real.cos (t * x) + π⁻¹ * ∫ τ in 0..t, Real.cos (τ * x) * ⟪cosLp τ, cosRes t⟫
+/-- The continuous representative of `C_t = c_t + K_t C_t`, as a function on `ℝ`. -/
+private def cosRep (t : ℝ) : ℝ → ℝ := profileRep Real.cos (fun τ ↦ ⟪cosLp τ, cosRes t⟫) t
 
-/-- The continuous representative of `s_t + K_t S`, as a function on `ℝ`. -/
-private def sinRep (t x : ℝ) : ℝ :=
-  Real.sin (t * x) + π⁻¹ * ∫ τ in 0..t, Real.sin (τ * x) * ⟪sinLp τ, sinRes t⟫
+/-- The continuous representative of `S_t = s_t + K_t S_t`, as a function on `ℝ`. -/
+private def sinRep (t : ℝ) : ℝ → ℝ := profileRep Real.sin (fun τ ↦ ⟪sinLp τ, sinRes t⟫) t
 
-private theorem hasDerivAt_cosRep (t x : ℝ) : HasDerivAt (cosRep t) (-(t * Real.sin (t * x)) +
-    π⁻¹ * ∫ τ in 0..t, Real.sin (τ * x) * -(τ * ⟪cosLp τ, cosRes t⟫)) x := by
+section ProfileRep
+
+variable {e e' θ : ℝ → ℝ}
+
+private theorem hasDerivAt_profileRep (he : ∀ x, HasDerivAt e (e' x) x) (he' : Continuous e')
+    (hθ : Continuous θ) (t x : ℝ) : HasDerivAt (profileRep e θ t)
+      (t * e' (t * x) + π⁻¹ * ∫ τ in 0..t, e' (τ * x) * (τ * θ τ)) x := by
+  have hec : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
+  have hd (τ x : ℝ) : HasDerivAt (fun x ↦ e (τ * x)) (τ * e' (τ * x)) x := by
+    simpa [Function.comp_def, mul_comm] using (he (τ * x)).comp x ((hasDerivAt_id x).const_mul τ)
   have h := intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv (μ := volume) (a := 0)
-    (b := t) (x₀ := x) (f := fun x τ ↦ Real.cos (τ * x) * ⟪cosLp τ, cosRes t⟫)
-    (f' := fun x τ ↦ Real.sin (τ * x) * -(τ * ⟪cosLp τ, cosRes t⟫)) univ_mem
-    (Continuous.continuousOn (by unfold Function.uncurry; fun_prop)) (fun τ _ x _ ↦ by
-      refine ((((hasDerivAt_id x).const_mul τ).cos).mul_const _).congr_deriv ?_
-      simp only [id, mul_one]
-      ring) (Continuous.continuousOn (by unfold Function.uncurry; fun_prop))
-  refine ((((hasDerivAt_id x).const_mul t).cos).add (h.const_mul π⁻¹)).congr_deriv ?_
-  simp only [id, mul_one]
-  ring
-
-private theorem hasDerivAt_sinRep (t x : ℝ) : HasDerivAt (sinRep t) (t * Real.cos (t * x) +
-    π⁻¹ * ∫ τ in 0..t, Real.cos (τ * x) * (τ * ⟪sinLp τ, sinRes t⟫)) x := by
-  have h := intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv (μ := volume) (a := 0)
-    (b := t) (x₀ := x) (f := fun x τ ↦ Real.sin (τ * x) * ⟪sinLp τ, sinRes t⟫)
-    (f' := fun x τ ↦ Real.cos (τ * x) * (τ * ⟪sinLp τ, sinRes t⟫)) univ_mem
-    (Continuous.continuousOn (by unfold Function.uncurry; fun_prop)) (fun τ _ x _ ↦ by
-      refine ((((hasDerivAt_id x).const_mul τ).sin).mul_const _).congr_deriv ?_
-      simp only [id, mul_one]
-      ring) (Continuous.continuousOn (by unfold Function.uncurry; fun_prop))
-  refine ((((hasDerivAt_id x).const_mul t).sin).add (h.const_mul π⁻¹)).congr_deriv ?_
-  simp only [id, mul_one]
-  ring
-
-private theorem continuous_cosRep (t : ℝ) : Continuous (cosRep t) :=
-  continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cosRep t x).continuousAt
-
-private theorem continuous_sinRep (t : ℝ) : Continuous (sinRep t) :=
-  continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_sinRep t x).continuousAt
+    (b := t) (x₀ := x) (f := fun x τ ↦ e (τ * x) * θ τ)
+    (f' := fun x τ ↦ e' (τ * x) * (τ * θ τ)) univ_mem
+    (Continuous.continuousOn (by unfold Function.uncurry; fun_prop))
+    (fun τ _ x _ ↦ ((hd τ x).mul_const _).congr_deriv (by ring))
+    (Continuous.continuousOn (by unfold Function.uncurry; fun_prop))
+  exact (hd t x).add (h.const_mul π⁻¹)
 
 /-- Fubini's theorem, in the form in which it is used below. -/
-private theorem integral_mul_add_integral {F A e θ : ℝ → ℝ} (hF : Continuous F)
+private theorem integral_mul_add_integral {F A : ℝ → ℝ} (hF : Continuous F)
     (hA : Continuous A) (he : Continuous e) (hθ : Continuous θ) (t : ℝ) :
     ∫ x in (-1 : ℝ)..1, F x * (A x + π⁻¹ * ∫ τ in 0..t, e (τ * x) * θ τ) =
       (∫ x in (-1 : ℝ)..1, F x * A x) +
@@ -325,35 +316,49 @@ private theorem integral_mul_add_integral {F A e θ : ℝ → ℝ} (hF : Continu
   congr 1 with x
   ring
 
+/-- If `eL` is the curve in `L²(-1, 1)` with profile `e` and `f` satisfies the equation
+`f = eL t + π⁻¹ ∫₀ᵗ ⟪eL τ, f⟫ eL τ dτ`, tested against `eL u`, then `profileRep` with the weight
+`⟪eL τ, f⟫` represents `f`. -/
+private theorem integral_profileRep_mul {eL : ℝ → L2I} {f : L2I} (he : Continuous e)
+    (heL : Continuous eL)
+    (hinner : ∀ t u, ⟪eL t, eL u⟫ = ∫ x in (-1 : ℝ)..1, e (t * x) * e (u * x)) {t u : ℝ}
+    (hf : ⟪eL u, f⟫ = ⟪eL u, eL t⟫ + π⁻¹ * ∫ τ in 0..t, ⟪eL τ, eL u⟫ * ⟪eL τ, f⟫) :
+    ∫ x in (-1 : ℝ)..1, profileRep e (fun τ ↦ ⟪eL τ, f⟫) t x * e (u * x) = ⟪eL u, f⟫ := by
+  have h := integral_mul_add_integral (F := fun x ↦ e (u * x)) (A := fun x ↦ e (t * x)) (e := e)
+    (θ := fun τ ↦ ⟪eL τ, f⟫) (by fun_prop) (by fun_prop) he (by fun_prop) t
+  simp only [profileRep, mul_comm _ (e (u * _))]
+  rw [h, hf]
+  simp only [← hinner, real_inner_comm, mul_comm]
+
+end ProfileRep
+
+private theorem hasDerivAt_cosRep (t x : ℝ) : HasDerivAt (cosRep t)
+    (t * -Real.sin (t * x) + π⁻¹ * ∫ τ in 0..t, -Real.sin (τ * x) * (τ * ⟪cosLp τ, cosRes t⟫)) x :=
+  hasDerivAt_profileRep Real.hasDerivAt_cos (by fun_prop) (by fun_prop) t x
+
+private theorem hasDerivAt_sinRep (t x : ℝ) : HasDerivAt (sinRep t)
+    (t * Real.cos (t * x) + π⁻¹ * ∫ τ in 0..t, Real.cos (τ * x) * (τ * ⟪sinLp τ, sinRes t⟫)) x :=
+  hasDerivAt_profileRep Real.hasDerivAt_sin (by fun_prop) (by fun_prop) t x
+
+private theorem continuous_cosRep (t : ℝ) : Continuous (cosRep t) :=
+  continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cosRep t x).continuousAt
+
+private theorem continuous_sinRep (t : ℝ) : Continuous (sinRep t) :=
+  continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_sinRep t x).continuousAt
+
 /-- `cosRep t` represents `C_t`. -/
 private theorem integral_cosRep_mul_cos (t u : ℝ) :
     ∫ x in (-1 : ℝ)..1, cosRep t x * Real.cos (u * x) = ⟪cosLp u, cosRes t⟫ := by
-  have h : cosRes t = cosLp t + (cosGram t (cosRes t) + sinGram t (cosRes t)) := by
-    rw [← add_apply, ← sineKernelGram_def, ← sub_eq_iff_eq_add]
-    exact cosRes_sub t
-  have hint := integral_mul_add_integral (F := fun x ↦ Real.cos (u * x))
-    (A := fun x ↦ Real.cos (t * x)) (e := Real.cos) (θ := fun τ ↦ ⟪cosLp τ, cosRes t⟫)
-    (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop) t
-  conv_rhs => rw [h, inner_add_right, inner_add_right, inner_cosGram, inner_sinGram]
-  simp only [inner_sinLp_cosRes, mul_zero, intervalIntegral.integral_zero, add_zero]
-  simp only [cosRep, mul_comm _ (Real.cos (u * _))]
-  rw [hint]
-  simp only [← inner_cosLp_cosLp, real_inner_comm, mul_comm]
+  refine integral_profileRep_mul Real.continuous_cos continuous_cosLp inner_cosLp_cosLp ?_
+  conv_lhs => rw [← sub_add_cancel (cosRes t) (sineKernelGram t (cosRes t)), cosRes_sub]
+  simp [inner_add_right, inner_sineKernelGram]
 
 /-- `sinRep t` represents `S_t`. -/
 private theorem integral_sinRep_mul_sin (t u : ℝ) :
     ∫ x in (-1 : ℝ)..1, sinRep t x * Real.sin (u * x) = ⟪sinLp u, sinRes t⟫ := by
-  have h : sinRes t = sinLp t + (cosGram t (sinRes t) + sinGram t (sinRes t)) := by
-    rw [← add_apply, ← sineKernelGram_def, ← sub_eq_iff_eq_add]
-    exact sinRes_sub t
-  have hint := integral_mul_add_integral (F := fun x ↦ Real.sin (u * x))
-    (A := fun x ↦ Real.sin (t * x)) (e := Real.sin) (θ := fun τ ↦ ⟪sinLp τ, sinRes t⟫)
-    (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop) t
-  conv_rhs => rw [h, inner_add_right, inner_add_right, inner_cosGram, inner_sinGram]
-  simp only [inner_cosLp_sinRes, mul_zero, intervalIntegral.integral_zero, zero_add]
-  simp only [sinRep, mul_comm _ (Real.sin (u * _))]
-  rw [hint]
-  simp only [← inner_sinLp_sinLp, real_inner_comm, mul_comm]
+  refine integral_profileRep_mul Real.continuous_sin continuous_sinLp inner_sinLp_sinLp ?_
+  conv_lhs => rw [← sub_add_cancel (sinRes t) (sineKernelGram t (sinRes t)), sinRes_sub]
+  simp [inner_add_right, inner_sineKernelGram]
 
 private theorem inner_edgeLp (t : ℝ) (f : L2I) : ⟪edgeLp t, f⟫ =
     π⁻¹ * ∫ τ in 0..t, (Real.cos τ * ⟪cosLp τ, f⟫ + Real.sin τ * ⟪sinLp τ, f⟫) := by
@@ -362,10 +367,10 @@ private theorem inner_edgeLp (t : ℝ) (f : L2I) : ⟪edgeLp t, f⟫ =
   simp only [innerSL_apply_apply, inner_add_right, real_inner_smul_right, real_inner_comm]
 
 private theorem cosRep_one (t : ℝ) : cosRep t 1 = edgeQ t := by
-  simp [cosRep, edgeQ, inner_edgeLp, inner_sinLp_cosRes]
+  simp [cosRep, profileRep, edgeQ, inner_edgeLp, inner_sinLp_cosRes]
 
 private theorem sinRep_one (t : ℝ) : sinRep t 1 = edgeP t := by
-  simp [sinRep, edgeP, inner_edgeLp, inner_cosLp_sinRes]
+  simp [sinRep, profileRep, edgeP, inner_edgeLp, inner_cosLp_sinRes]
 
 /-- **The closing identity**, from integrating the derivative of `cosRep t * sinRep t` over
 `(-1, 1)`. -/
@@ -373,14 +378,15 @@ private theorem mul_resU_sub_resV (t : ℝ) :
     t * (resU t - resV t) = 2 * π⁻¹ * (edgeQ t * edgeP t) := by
   have hcR := continuous_cosRep t
   have hsR := continuous_sinRep t
-  have hcos : cosRep t (-1) = cosRep t 1 := by simp [cosRep]
+  have hcos : cosRep t (-1) = cosRep t 1 := by simp [cosRep, profileRep]
   have hsin : sinRep t (-1) = -sinRep t 1 := by
-    simp only [sinRep, mul_neg, mul_one, Real.sin_neg, neg_mul, intervalIntegral.integral_neg]
+    simp only [sinRep, profileRep, mul_neg, mul_one, Real.sin_neg, neg_mul,
+      intervalIntegral.integral_neg]
     ring
-  have hθ : Continuous fun τ ↦ -(τ * ⟪cosLp τ, cosRes t⟫) := by fun_prop
+  have hθ : Continuous fun τ ↦ τ * ⟪cosLp τ, cosRes t⟫ := by fun_prop
   have hθ' : Continuous fun τ ↦ τ * ⟪sinLp τ, sinRes t⟫ := by fun_prop
-  have h1 := integral_mul_add_integral hsR (A := fun x ↦ -(t * Real.sin (t * x))) (by fun_prop)
-    Real.continuous_sin hθ t
+  have h1 := integral_mul_add_integral hsR (A := fun x ↦ t * -Real.sin (t * x)) (by fun_prop)
+    (e := fun x ↦ -Real.sin x) (by fun_prop) hθ t
   have h2 := integral_mul_add_integral hcR (A := fun x ↦ t * Real.cos (t * x)) (by fun_prop)
     Real.continuous_cos hθ' t
   have h3 := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := -1) (b := 1)
@@ -388,7 +394,7 @@ private theorem mul_resU_sub_resV (t : ℝ) :
       (congrArg₂ _ (mul_comm _ _) rfl)) (Continuous.intervalIntegrable (by fun_prop) _ _)
   rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
     (Continuous.intervalIntegrable (by fun_prop) _ _), h1, h2] at h3
-  simp only [mul_neg, mul_left_comm _ t, intervalIntegral.integral_neg, neg_mul,
+  simp only [mul_neg, mul_left_comm _ t, intervalIntegral.integral_neg,
     intervalIntegral.integral_const_mul, integral_sinRep_mul_sin, integral_cosRep_mul_cos,
     Pi.mul_apply, hcos, hsin, cosRep_one, sinRep_one] at h3
   have h4 : ∫ τ in 0..t, τ * ⟪cosLp τ, cosRes t⟫ * ⟪sinLp τ, sinRes t⟫ =
@@ -404,7 +410,8 @@ private theorem mul_resU_sub_resV (t : ℝ) :
 /-- The value `R(x) = R_x(x/2, x/2)` at the endpoint of the window of the resolvent kernel `R_x` of
 the sine kernel `sin (ξ - η) / (π (ξ - η))` on `L²(-x/2, x/2)`. It is given in closed form, as
 `(2π)⁻¹ (⟪c, (1 - K)⁻¹ c⟫ + ⟪s, (1 - K)⁻¹ s⟫)` with `K = sineKernelGram (x / 2)`,
-`c = cosLp (x / 2)` and `s = sinLp (x / 2)`. -/
+`c = cosLp (x / 2)` and `s = sinLp (x / 2)`; see `TauCeti.eq_sineResolventDiag_of_sub_integral_eq`
+for the characterization by the resolvent equation. -/
 def sineResolventDiag (x : ℝ) : ℝ :=
   (2 * π)⁻¹ * (⟪cosLp (x / 2), (1 - sineKernelGram (x / 2))⁻¹ʳ (cosLp (x / 2))⟫ +
     ⟪sinLp (x / 2), (1 - sineKernelGram (x / 2))⁻¹ʳ (sinLp (x / 2))⟫)
@@ -412,7 +419,9 @@ def sineResolventDiag (x : ℝ) : ℝ :=
 /-- The value `r(x) = R_x(-x/2, x/2)` at the two endpoints of the window of the resolvent kernel
 `R_x` of the sine kernel `sin (ξ - η) / (π (ξ - η))` on `L²(-x/2, x/2)`. It is given in closed form,
 as `(2π)⁻¹ (⟪c, (1 - K)⁻¹ c⟫ - ⟪s, (1 - K)⁻¹ s⟫)` with `K = sineKernelGram (x / 2)`,
-`c = cosLp (x / 2)` and `s = sinLp (x / 2)`. -/
+`c = cosLp (x / 2)` and `s = sinLp (x / 2)`; see
+`TauCeti.eq_sineResolventAntidiag_of_sub_integral_eq` for the characterization by the resolvent
+equation. -/
 def sineResolventAntidiag (x : ℝ) : ℝ :=
   (2 * π)⁻¹ * (⟪cosLp (x / 2), (1 - sineKernelGram (x / 2))⁻¹ʳ (cosLp (x / 2))⟫ -
     ⟪sinLp (x / 2), (1 - sineKernelGram (x / 2))⁻¹ʳ (sinLp (x / 2))⟫)
@@ -441,18 +450,33 @@ private theorem contDiff_inner_resolvent {n : ℕ∞} {f : ℝ → L2I} (hf : Co
     (contDiff_id.div_const 2)
 
 /-- The diagonal resolvent `R` is smooth on `ℝ`. -/
+@[fun_prop]
 theorem contDiff_sineResolventDiag {n : ℕ∞} : ContDiff ℝ n sineResolventDiag :=
   contDiff_const.mul
     ((contDiff_inner_resolvent contDiff_cosLp).add (contDiff_inner_resolvent contDiff_sinLp))
 
 /-- The off-diagonal resolvent `r` is smooth on `ℝ`. -/
+@[fun_prop]
 theorem contDiff_sineResolventAntidiag {n : ℕ∞} : ContDiff ℝ n sineResolventAntidiag :=
   contDiff_const.mul
     ((contDiff_inner_resolvent contDiff_cosLp).sub (contDiff_inner_resolvent contDiff_sinLp))
 
 /-- The function `σ` is smooth on `ℝ`. -/
+@[fun_prop]
 theorem contDiff_sineKernelSigma {n : ℕ∞} : ContDiff ℝ n sineKernelSigma :=
   (contDiff_id.mul contDiff_sineResolventDiag).neg
+
+@[fun_prop]
+theorem continuous_sineResolventDiag : Continuous sineResolventDiag :=
+  (contDiff_sineResolventDiag (n := 0)).continuous
+
+@[fun_prop]
+theorem continuous_sineResolventAntidiag : Continuous sineResolventAntidiag :=
+  (contDiff_sineResolventAntidiag (n := 0)).continuous
+
+@[fun_prop]
+theorem continuous_sineKernelSigma : Continuous sineKernelSigma :=
+  (contDiff_sineKernelSigma (n := 0)).continuous
 
 /-! ### The resolvent kernel in terms of the boundary values -/
 
@@ -627,7 +651,7 @@ theorem sineResolventDiag_eq_integral (x : ℝ) :
     sineResolventDiag x = π⁻¹ + ∫ u in 0..x, sineResolventAntidiag u ^ 2 := by
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := x)
     (fun u _ ↦ hasDerivAt_sineResolventDiag u)
-    (((contDiff_sineResolventAntidiag (n := 0)).continuous.pow 2).intervalIntegrable _ _)
+    ((continuous_sineResolventAntidiag.pow 2).intervalIntegrable _ _)
   rw [h, sineResolventDiag_zero]
   ring
 

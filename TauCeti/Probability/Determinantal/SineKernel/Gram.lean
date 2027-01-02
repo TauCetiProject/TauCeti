@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 import TauCeti.Analysis.Complex.RealIdentity
@@ -22,6 +24,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.ContinuousFunctions
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
@@ -60,6 +63,7 @@ its norm is attained and is less than `1`.
 
 ## Main results
 
+* `TauCeti.coeFn_sineKernelGram`: `K_t` is the integral operator with the sine kernel.
 * `TauCeti.hasDerivAt_sineKernelGram`: the derivative of `t ↦ K_t` has rank two.
 * `TauCeti.norm_sineKernelGram_lt_one`: `‖K_t‖ < 1`.
 * `TauCeti.inner_sinLp_ringInverse_cosLp`, `TauCeti.inner_cosLp_ringInverse_sinLp`: the resolvents
@@ -151,32 +155,33 @@ theorem sinLp_zero : sinLp 0 = 0 := by
   ext x
   simp [sinMap_apply]
 
+/-- The derivative in `L²(-1, 1)` of the curve `t ↦ φ (t x)` of dilates of a profile `φ`. -/
+private theorem hasDerivAt_toLp_dilate {φ φ' : ℝ → ℝ} (hφ : ∀ x, HasDerivAt φ (φ' x) x)
+    (hφ' : Continuous φ') {F F' : ℝ → C(Icc (-1 : ℝ) 1, ℝ)} (hF : ∀ t x, F t x = φ (t * x))
+    (hF' : ∀ t x, F' t x = φ' (t * x)) (t : ℝ) :
+    HasDerivAt (fun t ↦ ContinuousMap.toLp 2 λ₁ ℝ (F t))
+      (mulIdLp (ContinuousMap.toLp 2 λ₁ ℝ (F' t))) t := by
+  have h : HasDerivAt F (ι₁ * F' t) t := by
+    refine ContinuousMap.hasDerivAt_of_apply (f' := fun t ↦ ι₁ * F' t)
+      (.of_forall fun u x ↦ ?_) ?_
+    · simp only [hF]
+      refine ((hφ _).comp u ((hasDerivAt_id' u).mul_const (x : ℝ))).congr_deriv ?_
+      simp [hF', mul_comm]
+    · refine (ContinuousMap.continuous_of_continuous_uncurry _ ?_).continuousAt
+      simp only [Function.uncurry_def, mul_apply, ContinuousMap.subtypeVal_apply, hF']
+      fun_prop
+  exact ((ContinuousMap.toLp 2 λ₁ ℝ).hasFDerivAt.comp_hasDerivAt t h).congr_deriv
+    (mulIdLp_toLp _).symm
+
 /-- The derivative of `t ↦ cos (t x)` in `L²(-1, 1)` is `-x sin (t x)`. -/
 theorem hasDerivAt_cosLp (t : ℝ) : HasDerivAt cosLp (-mulIdLp (sinLp t)) t := by
-  have h : HasDerivAt cosMap (-(ι₁ * sinMap t)) t := by
-    refine ContinuousMap.hasDerivAt_of_apply (f' := fun t ↦ -(ι₁ * sinMap t))
-      (.of_forall fun u x ↦ ?_) ?_
-    · simpa [cosMap_apply, sinMap_apply, mul_comm] using
-        ((hasDerivAt_id u).mul_const (x : ℝ)).cos
-    · refine (ContinuousMap.continuous_of_continuous_uncurry _ ?_).continuousAt
-      simp only [Function.uncurry_def, neg_apply, mul_apply, ContinuousMap.subtypeVal_apply,
-        sinMap_apply]
-      fun_prop
-  refine ((ContinuousMap.toLp 2 λ₁ ℝ).hasFDerivAt.comp_hasDerivAt t h).congr_deriv ?_
-  rw [sinLp, mulIdLp_toLp, map_neg]
+  refine (hasDerivAt_toLp_dilate Real.hasDerivAt_cos (by fun_prop) cosMap_apply
+    (F' := fun t ↦ -sinMap t) (fun t x ↦ by simp [sinMap_apply]) t).congr_deriv ?_
+  rw [map_neg, map_neg, sinLp]
 
 /-- The derivative of `t ↦ sin (t x)` in `L²(-1, 1)` is `x cos (t x)`. -/
-theorem hasDerivAt_sinLp (t : ℝ) : HasDerivAt sinLp (mulIdLp (cosLp t)) t := by
-  have h : HasDerivAt sinMap (ι₁ * cosMap t) t := by
-    refine ContinuousMap.hasDerivAt_of_apply (f' := fun t ↦ ι₁ * cosMap t)
-      (.of_forall fun u x ↦ ?_) ?_
-    · simpa [cosMap_apply, sinMap_apply, mul_comm] using
-        ((hasDerivAt_id u).mul_const (x : ℝ)).sin
-    · refine (ContinuousMap.continuous_of_continuous_uncurry _ ?_).continuousAt
-      simp only [Function.uncurry_def, mul_apply, ContinuousMap.subtypeVal_apply, cosMap_apply]
-      fun_prop
-  refine ((ContinuousMap.toLp 2 λ₁ ℝ).hasFDerivAt.comp_hasDerivAt t h).congr_deriv ?_
-  rw [cosLp, mulIdLp_toLp]
+theorem hasDerivAt_sinLp (t : ℝ) : HasDerivAt sinLp (mulIdLp (cosLp t)) t :=
+  hasDerivAt_toLp_dilate Real.hasDerivAt_sin Real.continuous_cos sinMap_apply cosMap_apply t
 
 private theorem contDiff_cosLp_prodMk_sinLp {n : ℕ∞} :
     ContDiff ℝ n fun t ↦ (cosLp t, sinLp t) := by
@@ -201,28 +206,35 @@ theorem continuous_cosLp : Continuous cosLp := (contDiff_cosLp (n := 0)).continu
 @[fun_prop]
 theorem continuous_sinLp : Continuous sinLp := (contDiff_sinLp (n := 0)).continuous
 
-private theorem integral_comap_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : ℝ → E) : ∫ x, f x ∂λ₁ = ∫ x in (-1 : ℝ)..1, f x := by
-  rw [integral_subtype_comap measurableSet_Icc, intervalIntegral.integral_of_le (by norm_num),
-    integral_Icc_eq_integral_Ioc]
+/-- The cosine transform of a function in `L²(-1, 1)`, as an integral. -/
+theorem inner_cosLp_left (t : ℝ) (f : L2I) :
+    ⟪cosLp t, f⟫ = ∫ x, Real.cos (t * x) * f x ∂λ₁ := by
+  rw [real_inner_comm, cosLp, L2.inner_toLp_continuousMap]
+  simp [cosMap_apply]
+
+/-- The sine transform of a function in `L²(-1, 1)`, as an integral. -/
+theorem inner_sinLp_left (t : ℝ) (f : L2I) :
+    ⟪sinLp t, f⟫ = ∫ x, Real.sin (t * x) * f x ∂λ₁ := by
+  rw [real_inner_comm, sinLp, L2.inner_toLp_continuousMap]
+  simp [sinMap_apply]
 
 /-- The inner products of the even functions `cos (t x)`. -/
 theorem inner_cosLp_cosLp (t u : ℝ) :
     ⟪cosLp t, cosLp u⟫ = ∫ x in (-1 : ℝ)..1, Real.cos (t * x) * Real.cos (u * x) := by
-  rw [cosLp, cosLp, ContinuousMap.inner_toLp, ← integral_comap_eq]
+  rw [cosLp, cosLp, ContinuousMap.inner_toLp, ← integral_comap_subtypeVal_Icc (by norm_num)]
   simp [cosMap_apply, mul_comm]
 
 /-- The inner products of the odd functions `sin (t x)`. -/
 theorem inner_sinLp_sinLp (t u : ℝ) :
     ⟪sinLp t, sinLp u⟫ = ∫ x in (-1 : ℝ)..1, Real.sin (t * x) * Real.sin (u * x) := by
-  rw [sinLp, sinLp, ContinuousMap.inner_toLp, ← integral_comap_eq]
+  rw [sinLp, sinLp, ContinuousMap.inner_toLp, ← integral_comap_subtypeVal_Icc (by norm_num)]
   simp [sinMap_apply, mul_comm]
 
 /-- Even and odd functions are orthogonal in `L²(-1, 1)`. -/
 @[simp]
 theorem inner_cosLp_sinLp (t u : ℝ) : ⟪cosLp t, sinLp u⟫ = 0 := by
   have h : ⟪cosLp t, sinLp u⟫ = ∫ x in (-1 : ℝ)..1, Real.cos (t * x) * Real.sin (u * x) := by
-    rw [cosLp, sinLp, ContinuousMap.inner_toLp, ← integral_comap_eq]
+    rw [cosLp, sinLp, ContinuousMap.inner_toLp, ← integral_comap_subtypeVal_Icc (by norm_num)]
     simp [cosMap_apply, sinMap_apply, mul_comm]
   rw [h]
   exact intervalIntegral.integral_eq_zero_of_odd (.of_forall fun x ↦ by simp) 1
@@ -231,6 +243,17 @@ theorem inner_cosLp_sinLp (t u : ℝ) : ⟪cosLp t, sinLp u⟫ = 0 := by
 @[simp]
 theorem inner_sinLp_cosLp (t u : ℝ) : ⟪sinLp t, cosLp u⟫ = 0 := by
   rw [real_inner_comm, inner_cosLp_sinLp]
+
+/-- The addition formula `cos (x - y) = cos x cos y + sin x sin y`, integrated over `(-1, 1)`. -/
+theorem inner_cosLp_add_inner_sinLp (t u : ℝ) :
+    ⟪cosLp t, cosLp u⟫ + ⟪sinLp t, sinLp u⟫ = 2 * Real.sinc (t - u) := by
+  rw [inner_cosLp_cosLp, inner_sinLp_sinLp, ← intervalIntegral.integral_add
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp only [← Real.cos_sub, ← sub_mul]
+  rw [intervalIntegral.integral_eq_two_smul_of_even (.of_forall fun u ↦ by simp),
+    Real.integral_cos_mul_eq_mul_sinc]
+  simp
 
 /-! ### The operators -/
 
@@ -244,7 +267,7 @@ def sinGram (t : ℝ) : L2I →L[ℝ] L2I :=
 
 /-- The operator `K_t = π⁻¹ ∫₀ᵗ (c_τ ⊗ c_τ + s_τ ⊗ s_τ) dτ` on `L²(-1, 1)`, the sum of its parts
 `cosGram t` on even functions and `sinGram t` on odd functions. It is the integral operator with the
-sine kernel `sin (t (x - y)) / (π (x - y))`. -/
+sine kernel `sin (t (x - y)) / (π (x - y))`, see `TauCeti.coeFn_sineKernelGram`. -/
 def sineKernelGram (t : ℝ) : L2I →L[ℝ] L2I := cosGram t + sinGram t
 
 theorem cosGram_def (t : ℝ) :
@@ -314,6 +337,14 @@ theorem inner_sinGram (f g : L2I) (t : ℝ) :
     ⟪f, sinGram t g⟫ = π⁻¹ * ∫ τ in 0..t, ⟪sinLp τ, f⟫ * ⟪sinLp τ, g⟫ :=
   inner_curveGram continuous_sinLp f g t
 
+/-- The bilinear form of `sineKernelGram t`, in terms of the cosine and sine transforms of `f` and
+`g`. -/
+theorem inner_sineKernelGram (f g : L2I) (t : ℝ) : ⟪f, sineKernelGram t g⟫ =
+    π⁻¹ * ∫ τ in 0..t, (⟪cosLp τ, f⟫ * ⟪cosLp τ, g⟫ + ⟪sinLp τ, f⟫ * ⟪sinLp τ, g⟫) := by
+  rw [sineKernelGram, add_apply, inner_add_right, inner_cosGram, inner_sinGram, ← mul_add,
+    ← intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)]
+
 /-- The derivative of `cosGram` has rank one. -/
 theorem hasDerivAt_cosGram (t : ℝ) :
     HasDerivAt cosGram (π⁻¹ • rankOne ℝ (cosLp t) (cosLp t)) t :=
@@ -331,14 +362,17 @@ theorem hasDerivAt_sineKernelGram (t : ℝ) : HasDerivAt sineKernelGram
   exact (hasDerivAt_cosGram t).add (hasDerivAt_sinGram t)
 
 /-- `cosGram` is a smooth curve of operators. -/
+@[fun_prop]
 theorem contDiff_cosGram {n : ℕ∞} : ContDiff ℝ n cosGram :=
   contDiff_curveGram fun _ ↦ contDiff_cosLp
 
 /-- `sinGram` is a smooth curve of operators. -/
+@[fun_prop]
 theorem contDiff_sinGram {n : ℕ∞} : ContDiff ℝ n sinGram :=
   contDiff_curveGram fun _ ↦ contDiff_sinLp
 
 /-- `sineKernelGram` is a smooth curve of operators. -/
+@[fun_prop]
 theorem contDiff_sineKernelGram {n : ℕ∞} : ContDiff ℝ n sineKernelGram :=
   contDiff_cosGram.add contDiff_sinGram
 
@@ -352,18 +386,97 @@ theorem sinGram_zero : sinGram 0 = 0 := by simp [sinGram]
 theorem sineKernelGram_zero : sineKernelGram 0 = 0 := by simp [sineKernelGram]
 
 /-- `cosGram` is odd in the parameter, as the integral of an even function. -/
+@[simp]
 theorem cosGram_neg (t : ℝ) : cosGram (-t) = -cosGram t := by
   rw [cosGram, cosGram, intervalIntegral.integral_zero_neg_of_even (.of_forall fun τ ↦ by simp),
     smul_neg]
 
 /-- `sinGram` is odd in the parameter, as the integral of an even function. -/
+@[simp]
 theorem sinGram_neg (t : ℝ) : sinGram (-t) = -sinGram t := by
   rw [sinGram, sinGram, intervalIntegral.integral_zero_neg_of_even (.of_forall fun τ ↦ by simp),
     smul_neg]
 
 /-- `sineKernelGram` is odd in the parameter. -/
+@[simp]
 theorem sineKernelGram_neg (t : ℝ) : sineKernelGram (-t) = -sineKernelGram t := by
   rw [sineKernelGram, cosGram_neg, sinGram_neg, sineKernelGram, neg_add]
+
+/-! ### The sine kernel -/
+
+/-- The addition formula `cos (τ x) cos (τ y) + sin (τ x) sin (τ y) = cos (τ (x - y))`, integrated
+against `f y`. -/
+private theorem inner_cosLp_mul_cos_add (f : L2I) (τ x : ℝ) :
+    ⟪cosLp τ, f⟫ * Real.cos (τ * x) + ⟪sinLp τ, f⟫ * Real.sin (τ * x) =
+      ∫ y : Icc (-1 : ℝ) 1, Real.cos (τ * (x - y)) * f y ∂λ₁ := by
+  have hf : Integrable f λ₁ := (Lp.memLp f).integrable one_le_two
+  rw [inner_cosLp_left, inner_sinLp_left, ← integral_mul_const, ← integral_mul_const,
+    ← integral_add
+      ((hf.bdd_mul (c := 1) (Continuous.aestronglyMeasurable (by fun_prop))
+        (.of_forall fun _ ↦ Real.abs_cos_le_one _)).mul_const _)
+      ((hf.bdd_mul (c := 1) (Continuous.aestronglyMeasurable (by fun_prop))
+        (.of_forall fun _ ↦ Real.abs_sin_le_one _)).mul_const _)]
+  congr 1 with y
+  rw [mul_sub, Real.cos_sub]
+  ring
+
+private theorem continuous_cosMap : Continuous cosMap := by
+  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+  simp only [Function.uncurry_def, cosMap_apply]
+  fun_prop
+
+private theorem continuous_sinMap : Continuous sinMap := by
+  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+  simp only [Function.uncurry_def, sinMap_apply]
+  fun_prop
+
+/-- The continuous representative of `K_t f`. -/
+private def gramMap (t : ℝ) (f : L2I) : C(Icc (-1 : ℝ) 1, ℝ) :=
+  π⁻¹ • ∫ τ in 0..t, (⟪cosLp τ, f⟫ • cosMap τ + ⟪sinLp τ, f⟫ • sinMap τ)
+
+private theorem intervalIntegrable_gramMap (t : ℝ) (f : L2I) : IntervalIntegrable
+    (fun τ ↦ ⟪cosLp τ, f⟫ • cosMap τ + ⟪sinLp τ, f⟫ • sinMap τ) volume 0 t := by
+  have hc := continuous_cosMap
+  have hs := continuous_sinMap
+  exact Continuous.intervalIntegrable (by fun_prop) _ _
+
+private theorem toLp_gramMap (t : ℝ) (f : L2I) :
+    ContinuousMap.toLp 2 λ₁ ℝ (gramMap t f) = sineKernelGram t f := by
+  have hc (τ : ℝ) : ContinuousMap.toLp 2 λ₁ ℝ (cosMap τ) = cosLp τ := rfl
+  have hs (τ : ℝ) : ContinuousMap.toLp 2 λ₁ ℝ (sinMap τ) = sinLp τ := rfl
+  rw [gramMap, map_smul, ← (ContinuousMap.toLp 2 λ₁ ℝ).intervalIntegral_comp_comm
+    (intervalIntegrable_gramMap t f)]
+  simp only [map_add, map_smul, hc, hs]
+  refine ext_inner_left ℝ fun g ↦ ?_
+  rw [inner_sineKernelGram, real_inner_smul_right, ← innerSL_apply_apply ℝ,
+    ← (innerSL ℝ g).intervalIntegral_comp_comm (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp only [map_add, map_smul, innerSL_apply_apply, smul_eq_mul, real_inner_comm g, mul_comm]
+
+private theorem gramMap_apply (t : ℝ) (f : L2I) (x : Icc (-1 : ℝ) 1) :
+    gramMap t f x = ∫ y, t / π * Real.sinc (t * (x - y)) * f y ∂λ₁ := by
+  have hev : gramMap t f x = π⁻¹ * ∫ τ in 0..t, ∫ y, Real.cos (τ * (x - y)) * f y ∂λ₁ := by
+    rw [gramMap, smul_apply, smul_eq_mul, ← ContinuousMap.evalCLM_apply ℝ x,
+      ← (ContinuousMap.evalCLM ℝ x).intervalIntegral_comp_comm (intervalIntegrable_gramMap t f)]
+    simp only [ContinuousMap.evalCLM_apply, add_apply, smul_apply, cosMap_apply, sinMap_apply,
+      smul_eq_mul, inner_cosLp_mul_cos_add]
+  have : IsFiniteMeasure (volume.restrict (Ι 0 t)) :=
+    isFiniteMeasure_restrict.2 measure_uIoc_lt_top.ne
+  have hint : Integrable (Function.uncurry fun (τ : ℝ) (y : Icc (-1 : ℝ) 1) ↦
+      Real.cos (τ * (x - y)) * f y) ((volume.restrict (Ι 0 t)).prod λ₁) :=
+    (((Lp.memLp f).integrable one_le_two).comp_snd _).bdd_mul (c := 1)
+      (Continuous.aestronglyMeasurable (by fun_prop)) (.of_forall fun _ ↦ Real.abs_cos_le_one _)
+  rw [hev, intervalIntegral_integral_swap hint, ← integral_const_mul]
+  congr 1 with y
+  simp only [intervalIntegral.integral_mul_const, mul_comm _ ((x : ℝ) - y),
+    Real.integral_cos_mul_eq_mul_sinc]
+  ring
+
+/-- **`sineKernelGram t` is the integral operator with the sine kernel**
+`t / π * sinc (t (x - y)) = sin (t (x - y)) / (π (x - y))` on `L²(-1, 1)`. -/
+theorem coeFn_sineKernelGram (t : ℝ) (f : L2I) : sineKernelGram t f =ᵐ[λ₁]
+    fun x ↦ ∫ y, t / π * Real.sinc (t * (x - y)) * f y ∂λ₁ := by
+  rw [← toLp_gramMap]
+  exact (ContinuousMap.coeFn_toLp λ₁ _).trans (.of_forall (gramMap_apply t f))
 
 /-! ### The operators are strict contractions -/
 
@@ -376,20 +489,18 @@ private theorem memLp_extend (f : L2I) : MemLp (extend f) 2 (volume.restrict (Io
 
 private theorem integral_norm_extend_sq (f : L2I) :
     ∫ x in (-1 : ℝ)..1, ‖extend f x‖ ^ 2 = ‖f‖ ^ 2 := by
-  rw [← integral_comap_eq, ← real_inner_self_eq_norm_sq, L2.inner_def]
+  rw [← integral_comap_subtypeVal_Icc (by norm_num), ← real_inner_self_eq_norm_sq, L2.inner_def]
   simp [extend, projIcc_val, sq]
 
 private theorem ofReal_inner_cosLp (f : L2I) (t : ℝ) :
     (⟪cosLp t, f⟫ : ℂ) = ∫ x in (-1 : ℝ)..1, extend f x * Real.cos (t * x) := by
-  rw [real_inner_comm, cosLp, L2.inner_toLp_continuousMap, ← integral_comap_eq,
-    ← integral_complex_ofReal]
-  simp [cosMap_apply, extend, projIcc_val, mul_comm]
+  rw [inner_cosLp_left, ← integral_comap_subtypeVal_Icc (by norm_num), ← integral_complex_ofReal]
+  simp [extend, projIcc_val, mul_comm]
 
 private theorem ofReal_inner_sinLp (f : L2I) (t : ℝ) :
     (⟪sinLp t, f⟫ : ℂ) = ∫ x in (-1 : ℝ)..1, extend f x * Real.sin (t * x) := by
-  rw [real_inner_comm, sinLp, L2.inner_toLp_continuousMap, ← integral_comap_eq,
-    ← integral_complex_ofReal]
-  simp [sinMap_apply, extend, projIcc_val, mul_comm]
+  rw [inner_sinLp_left, ← integral_comap_subtypeVal_Icc (by norm_num), ← integral_complex_ofReal]
+  simp [extend, projIcc_val, mul_comm]
 
 private theorem paleyWienerFunction_extend (f : L2I) (t : ℝ) :
     paleyWienerFunction 1 (extend f) t = ⟪cosLp t, f⟫ + ⟪sinLp t, f⟫ * Complex.I := by
@@ -448,37 +559,36 @@ private theorem integral_inner_sq_add_inner_sq_lt {f : L2I} (hf : f ≠ 0) (t : 
 function on `(-1, 1)` has its Fourier transform supported in `[-t, t]`. -/
 theorem norm_sineKernelGram_lt_one (t : ℝ) : ‖sineKernelGram t‖ < 1 := by
   wlog ht : 0 ≤ t generalizing t
-  · simpa [sineKernelGram_neg] using this (-t) (by linarith)
+  · simpa using this (-t) (by linarith)
   have hpos : (sineKernelGram t).IsPositive :=
     (isPositive_curveGram ht).add (isPositive_curveGram ht)
   refine hpos.norm_lt_of_isCompactOperator
     ((isCompactOperator_curveGram t).add (isCompactOperator_curveGram t)) one_pos fun f hf ↦ ?_
   have h := integral_inner_sq_add_inner_sq_lt hf t
-  rw [RCLike.re_to_real, one_mul, real_inner_comm, sineKernelGram, add_apply, inner_add_right,
-    inner_cosGram, inner_sinGram, ← mul_add, ← intervalIntegral.integral_add
-      (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _), inv_mul_lt_iff₀ Real.pi_pos]
+  rw [RCLike.re_to_real, one_mul, real_inner_comm, inner_sineKernelGram,
+    inv_mul_lt_iff₀ Real.pi_pos]
   simpa only [sq] using h
+
+private theorem norm_le_norm_add {A B : L2I →L[ℝ] L2I} (hA : A.IsPositive) (hB : B.IsPositive) :
+    ‖A‖ ≤ ‖A + B‖ := by
+  refine ContinuousLinearMap.norm_le_norm_of_nonneg_of_le
+    (ContinuousLinearMap.nonneg_iff_isPositive.2 hA) ?_
+  rwa [ContinuousLinearMap.le_def, add_sub_cancel_left]
 
 /-- The even part of the sine kernel operator is a strict contraction. -/
 theorem norm_cosGram_lt_one (t : ℝ) : ‖cosGram t‖ < 1 := by
   wlog ht : 0 ≤ t generalizing t
-  · simpa [cosGram_neg] using this (-t) (by linarith)
-  refine (ContinuousLinearMap.norm_le_norm_of_nonneg_of_le
-    (ContinuousLinearMap.nonneg_iff_isPositive.2 (isPositive_curveGram ht)) ?_).trans_lt
-      (norm_sineKernelGram_lt_one t)
-  rw [ContinuousLinearMap.le_def, sineKernelGram, cosGram, add_sub_cancel_left]
-  exact isPositive_curveGram ht
+  · simpa using this (-t) (by linarith)
+  exact (norm_le_norm_add (isPositive_curveGram ht) (isPositive_curveGram ht)).trans_lt
+    (norm_sineKernelGram_lt_one t)
 
 /-- The odd part of the sine kernel operator is a strict contraction. -/
 theorem norm_sinGram_lt_one (t : ℝ) : ‖sinGram t‖ < 1 := by
   wlog ht : 0 ≤ t generalizing t
-  · simpa [sinGram_neg] using this (-t) (by linarith)
-  refine (ContinuousLinearMap.norm_le_norm_of_nonneg_of_le
-    (ContinuousLinearMap.nonneg_iff_isPositive.2 (isPositive_curveGram ht)) ?_).trans_lt
-      (norm_sineKernelGram_lt_one t)
-  rw [ContinuousLinearMap.le_def, sineKernelGram, sinGram, add_sub_cancel_right]
-  exact isPositive_curveGram ht
+  · simpa using this (-t) (by linarith)
+  have h := norm_sineKernelGram_lt_one t
+  rw [sineKernelGram, add_comm] at h
+  exact (norm_le_norm_add (isPositive_curveGram ht) (isPositive_curveGram ht)).trans_lt h
 
 /-- The operators `1 - K_t` are invertible. -/
 theorem isUnit_one_sub_sineKernelGram (t : ℝ) : IsUnit (1 - sineKernelGram t) :=

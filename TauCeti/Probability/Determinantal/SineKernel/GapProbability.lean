@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
-public import TauCeti.Probability.Determinantal.SineKernel
+public import TauCeti.Probability.Determinantal.SineKernel.Basic
 public import TauCeti.Probability.Determinantal.SineKernel.PainleveV
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Determinantal.Kernel.Gram
@@ -42,8 +39,10 @@ On a window `(-s/2, s/2)` which is symmetric about `0`, the operator with kernel
 sum of its restrictions to the even and to the odd functions, with kernels
 `(K(x, y) ± K(x, -y)) / 2`. We also compute their Fredholm determinants, as
 `√(det(1 - K)) exp(∓½ ∫₀^{πs} r(x) dx)`. The bulk gap probabilities of the GOE and of the GSE, which
-are not treated here, are given in Anderson–Guionnet–Zeitouni, Theorem 3.1.6, by the expression for
-the even part and by the mean of the two expressions, respectively.
+are not treated here, are given by these expressions in Anderson–Guionnet–Zeitouni, Theorem 3.1.6.
+At unit density, the expression for the even part is the gap probability of the GOE for an interval
+of length `s`, and the mean of the two expressions is that of the GSE for an interval of length
+`s/2`.
 
 ## Proof
 
@@ -144,29 +143,21 @@ end Gram
 
 /-! ### The sine kernel as a Gram kernel -/
 
-/-- The addition formula `cos (x - y) = cos x cos y + sin x sin y`, integrated over `(-1, 1)`. -/
-private theorem inner_cosLp_add_inner_sinLp (x y : ℝ) :
-    ⟪cosLp (π * x), cosLp (π * y)⟫ + ⟪sinLp (π * x), sinLp (π * y)⟫ =
-      2 * sineKernel x y := by
-  rw [inner_cosLp_cosLp, inner_sinLp_sinLp, ← intervalIntegral.integral_add
-    (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  simp only [← Real.cos_sub, ← sub_mul, ← mul_sub]
-  rw [intervalIntegral.integral_eq_two_smul_of_even (.of_forall fun u ↦ by simp),
-    Real.integral_cos_mul_eq_mul_sinc, sineKernel_def]
-  simp
+private theorem inner_cosLp_add_inner_sinLp_pi_mul (x y : ℝ) :
+    ⟪cosLp (π * x), cosLp (π * y)⟫ + ⟪sinLp (π * x), sinLp (π * y)⟫ = 2 * sineKernel x y := by
+  rw [inner_cosLp_add_inner_sinLp, sineKernel_def, mul_sub]
 
 private theorem inner_cosLp_pi_mul (x y : ℝ) : ⟪cosLp (π * x), cosLp (π * y)⟫ =
     sineKernel x y + sineKernel x (-y) := by
-  have h1 := inner_cosLp_add_inner_sinLp x y
-  have h2 := inner_cosLp_add_inner_sinLp x (-y)
+  have h1 := inner_cosLp_add_inner_sinLp_pi_mul x y
+  have h2 := inner_cosLp_add_inner_sinLp_pi_mul x (-y)
   rw [mul_neg, cosLp_neg, sinLp_neg, inner_neg_right] at h2
   linarith
 
 private theorem inner_sinLp_pi_mul (x y : ℝ) : ⟪sinLp (π * x), sinLp (π * y)⟫ =
     sineKernel x y - sineKernel x (-y) := by
-  have h1 := inner_cosLp_add_inner_sinLp x y
-  have h2 := inner_cosLp_add_inner_sinLp x (-y)
+  have h1 := inner_cosLp_add_inner_sinLp_pi_mul x y
+  have h2 := inner_cosLp_add_inner_sinLp_pi_mul x (-y)
   rw [mul_neg, cosLp_neg, sinLp_neg, inner_neg_right] at h2
   linarith
 
@@ -177,7 +168,7 @@ private theorem inv_sqrt_two_mul_self : (√2)⁻¹ * (√2)⁻¹ = (2 : ℝ)⁻
 private theorem sineKernel_eq_inner (m x y : ℝ) : sineKernel x y =
     ⟪(√2)⁻¹ • (cosLp (π * (x - m)) + sinLp (π * (x - m))),
       (√2)⁻¹ • (cosLp (π * (y - m)) + sinLp (π * (y - m)))⟫ := by
-  have h := inner_cosLp_add_inner_sinLp (x - m) (y - m)
+  have h := inner_cosLp_add_inner_sinLp_pi_mul (x - m) (y - m)
   rw [real_inner_smul_left, real_inner_smul_right, ← mul_assoc, inv_sqrt_two_mul_self,
     inner_add_left, inner_add_right, inner_add_right, inner_cosLp_sinLp, inner_sinLp_cosLp,
     add_zero, zero_add, h, sineKernel_def, sineKernel_def, sub_sub_sub_cancel_right,
@@ -236,11 +227,9 @@ theorem fredholmDet_sineKernel_Ioo_eq_exp_neg_sub_integral {a b : ℝ} (hab : a 
     fredholmDet sineKernel (volume.restrict (Ioo a b)) =
       Real.exp (-(b - a) - ∫ x in 0..π * (b - a),
         (π * (b - a) - x) * sineResolventAntidiag x ^ 2) := by
-  have hr : Continuous sineResolventAntidiag :=
-    (contDiff_sineResolventAntidiag (n := 0)).continuous
   rw [fredholmDet_sineKernel_Ioo hab, intervalIntegral.integral_mul_deriv_eq_deriv_mul
     (fun x _ ↦ (hasDerivAt_id' x).const_sub _) (fun x _ ↦ hasDerivAt_sineResolventDiag x)
-    intervalIntegrable_const ((hr.pow 2).intervalIntegrable _ _)]
+    intervalIntegrable_const ((continuous_sineResolventAntidiag.pow 2).intervalIntegrable _ _)]
   simp only [neg_one_mul, intervalIntegral.integral_neg, sub_self, zero_mul, sub_zero,
     sineResolventDiag_zero, zero_sub, sub_neg_eq_add]
   congr 1
@@ -327,8 +316,8 @@ theorem fredholmDet_sineKernel_even_Ioo {s : ℝ} (hs : 0 ≤ s) :
     cosGram_zero norm_cosGram_lt_one inner_cosLp_resolvent hs,
     fredholmDet_sineKernel_Ioo (by linarith), ← Real.exp_half, ← Real.exp_add,
     intervalIntegral.integral_div, intervalIntegral.integral_add
-      ((contDiff_sineResolventDiag (n := 0)).continuous.intervalIntegrable _ _)
-      ((contDiff_sineResolventAntidiag (n := 0)).continuous.intervalIntegrable _ _)]
+      (continuous_sineResolventDiag.intervalIntegrable _ _)
+      (continuous_sineResolventAntidiag.intervalIntegrable _ _)]
   ring_nf
 
 /-- **The odd part of the sine kernel.** For `s ≥ 0`, the Fredholm determinant on `L²(-s/2, s/2)`
@@ -345,8 +334,8 @@ theorem fredholmDet_sineKernel_odd_Ioo {s : ℝ} (hs : 0 ≤ s) :
     sinGram_zero norm_sinGram_lt_one inner_sinLp_resolvent hs,
     fredholmDet_sineKernel_Ioo (by linarith), ← Real.exp_half, ← Real.exp_add,
     intervalIntegral.integral_div, intervalIntegral.integral_sub
-      ((contDiff_sineResolventDiag (n := 0)).continuous.intervalIntegrable _ _)
-      ((contDiff_sineResolventAntidiag (n := 0)).continuous.intervalIntegrable _ _)]
+      (continuous_sineResolventDiag.intervalIntegrable _ _)
+      (continuous_sineResolventAntidiag.intervalIntegrable _ _)]
   ring_nf
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Determinantal.JointCountLaw
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
-public import TauCeti.Probability.Determinantal.SineKernel
+public import TauCeti.Probability.Determinantal.SineKernel.Basic
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LocalScaling
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Bulk
