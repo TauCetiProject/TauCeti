@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Kernel
 public import TauCeti.RepresentationTheory.Species.RightDualTranspose
-public import TauCeti.RepresentationTheory.Species.Tensor
+public import TauCeti.RepresentationTheory.Species.Tensor.Basic
 
 /-!
 # The tensor adjunction for a species arrow

@@ -11,17 +11,18 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit.Rotation
 /-!
 # The capped orbits of the exchanged Hamiltonians
 
-Let `H_0`, `H_1` and `H_∞` be one-periodic Hamiltonians on a closed symplectic manifold, the end
+Let `H_0`, `H_1` and `H_∞` be time-dependent Hamiltonians on a closed symplectic manifold, the end
 data of a Floer datum on the pair of pants. Exchanging the two inputs gives the end data
 `H'_0 = H_1`, `H'_1 = H_0` and `H'_∞(t) = H_∞(t + 1/2)` (`TauCeti.Floer.exchangeEndData`), since the
 exchange `w ↦ 1 - w` of the punctures `0` and `1` turns the output end by half a period.
 
 This file identifies the capped orbits of the `H'_q` with those of the `H_q`: at the inputs they are
 the same curves with the same caps, and at the output a capped orbit is rotated by half a period.
-The identifications preserve the action and the grading. So the Floer chains of the exchanged end
-data are those of the original end data, with the inputs in the other order, and the product with
-exchanged inputs can be compared, coefficient by coefficient, with the operation of the original
-data with the output end recentred at `1` (`TauCeti.SmoothTwoForm.recenteredPairOfPantsKernel`).
+The identifications preserve the action and the grading, at the output for a Hamiltonian `H_∞` of
+period one in time. So the Floer chains of the exchanged end data are those of the original end
+data, with the inputs in the other order, and the product with exchanged inputs can be compared,
+coefficient by coefficient, with the operation of the original data with the output end recentred at
+`1` (`TauCeti.SmoothTwoForm.recenteredPairOfPantsKernel`).
 
 ## Main definitions
 
@@ -34,6 +35,8 @@ In the namespace `TauCeti.Floer.CappedOrbit`:
 
 In the namespace `TauCeti.Floer.CappedOrbit`:
 
+* `exchangeZero_def`, `exchangeOne_def` and `exchangeInf_def`: the bijections are rotations, by `0`
+  at the inputs and by half a period at the output.
 * `exchangeZero_mk`, `exchangeOne_mk` and `exchangeInf_mk`: the caps are the exchanged cap classes
   of `TauCeti.Floer.OrbitCapClass.exchange`.
 * `exchangeZero_vadd`, `exchangeOne_vadd` and `exchangeInf_vadd`: the bijections commute with
@@ -87,6 +90,21 @@ data at the output. -/
 def exchangeInf : CappedOrbit a c (fun t ↦ σ.hamiltonianVectorField (H inf t)) ≃
     CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (exchangeEndData H inf t) :=
   hamiltonianRotateEquiv (1 / 2) fun t ↦ by rw [exchangeEndData_inf]
+
+/-- The exchange of capped orbits at the input `0` is the rotation by `0`. -/
+theorem exchangeZero_def : exchangeZero (σ := σ) (a := a) (c := c) H =
+    hamiltonianRotateEquiv 0 fun t ↦ by rw [exchangeEndData_zero, add_zero] :=
+  (rfl)
+
+/-- The exchange of capped orbits at the input `1` is the rotation by `0`. -/
+theorem exchangeOne_def : exchangeOne (σ := σ) (a := a) (c := c) H =
+    hamiltonianRotateEquiv 0 fun t ↦ by rw [exchangeEndData_one, add_zero] :=
+  (rfl)
+
+/-- The exchange of capped orbits at the output is the rotation by half a period. -/
+theorem exchangeInf_def : exchangeInf (σ := σ) (a := a) (c := c) H =
+    hamiltonianRotateEquiv (1 / 2) fun t ↦ by rw [exchangeEndData_inf] :=
+  (rfl)
 
 /-- A capped orbit of `H_1` keeps its curve at the input `0`. -/
 @[simp]
@@ -179,19 +197,19 @@ section Action
 variable (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
 
 /-- The capped orbits of `H_1` keep their action at the input `0`. -/
-theorem hamiltonianAction_exchangeZero (hH : Periodic (H one) 1)
+theorem hamiltonianAction_exchangeZero
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H one t)) :
     hamiltonianAction hσ ha (contMDiff_uncurry_exchangeEndData hHs zero) (exchangeZero H p) =
       hamiltonianAction hσ ha (hHs one) p :=
-  hamiltonianAction_hamiltonianRotateEquiv hσ (hHs one) _ ha hH
+  hamiltonianAction_hamiltonianRotateEquiv_zero hσ (hHs one) _ ha
     (fun t ↦ by rw [exchangeEndData_zero, add_zero]) p
 
 /-- The capped orbits of `H_0` keep their action at the input `1`. -/
-theorem hamiltonianAction_exchangeOne (hH : Periodic (H zero) 1)
+theorem hamiltonianAction_exchangeOne
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H zero t)) :
     hamiltonianAction hσ ha (contMDiff_uncurry_exchangeEndData hHs one) (exchangeOne H p) =
       hamiltonianAction hσ ha (hHs zero) p :=
-  hamiltonianAction_hamiltonianRotateEquiv hσ (hHs zero) _ ha hH
+  hamiltonianAction_hamiltonianRotateEquiv_zero hσ (hHs zero) _ ha
     (fun t ↦ by rw [exchangeEndData_one, add_zero]) p
 
 /-- **The half-period rotation of the output preserves the action.** -/
@@ -209,19 +227,19 @@ section Grading
 variable (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
 
 /-- The capped orbits of `H_1` keep their grading at the input `0`. -/
-theorem hamiltonianGrading_exchangeZero (hH : Periodic (H one) 1)
+theorem hamiltonianGrading_exchangeZero
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H one t)) :
     hamiltonianGrading hσ hc (contMDiff_uncurry_exchangeEndData hHs zero) (exchangeZero H p) =
       hamiltonianGrading hσ hc (hHs one) p :=
-  hamiltonianGrading_hamiltonianRotateEquiv hσ (hHs one) _ hc hH
+  hamiltonianGrading_hamiltonianRotateEquiv_zero hσ (hHs one) _ hc
     (fun t ↦ by rw [exchangeEndData_zero, add_zero]) p
 
 /-- The capped orbits of `H_0` keep their grading at the input `1`. -/
-theorem hamiltonianGrading_exchangeOne (hH : Periodic (H zero) 1)
+theorem hamiltonianGrading_exchangeOne
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H zero t)) :
     hamiltonianGrading hσ hc (contMDiff_uncurry_exchangeEndData hHs one) (exchangeOne H p) =
       hamiltonianGrading hσ hc (hHs zero) p :=
-  hamiltonianGrading_hamiltonianRotateEquiv hσ (hHs zero) _ hc hH
+  hamiltonianGrading_hamiltonianRotateEquiv_zero hσ (hHs zero) _ hc
     (fun t ↦ by rw [exchangeEndData_one, add_zero]) p
 
 /-- **The half-period rotation of the output preserves the grading.** -/

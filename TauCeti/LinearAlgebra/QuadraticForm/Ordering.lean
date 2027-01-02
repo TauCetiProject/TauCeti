@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Algebra.Order.Ring.Ordering.RealClosure
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.ZeroTotalSignature
-import TauCeti.LinearAlgebra.QuadraticForm.Witt.Signature
+public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Signature
 
 /-!
 # The signature of a quadratic form at an ordering
@@ -41,6 +41,8 @@ anisotropic forms of zero total signature, relates to signatures at orderings.
 ## Main definitions
 
 * `TauCeti.OrderingSpace.signature P q`: the signature of `q` at the ordering `P`.
+* `TauCeti.OrderingSpace.wittSignature P`: the signature at the ordering `P`, as a ring
+  homomorphism `WittRing F →+* ℤ`.
 
 ## Main results
 
@@ -65,6 +67,10 @@ anisotropic forms of zero total signature, relates to signatures at orderings.
   totally isotropic subspace of half its dimension.
 * `QuadraticForm.hasZeroTotalSignature_iff_forall_signature_eq_zero`: a nondegenerate form has
   zero total signature exactly when its signature vanishes at every ordering.
+* `TauCeti.OrderingSpace.wittSignature_ofLinearOrder`: at the ordering of a linear order on `F`,
+  the signature is `TauCeti.WittRing.signature`.
+* `TauCeti.OrderingSpace.wittSignature_wittClass_formClass`: on the Witt class of a nondegenerate
+  form, the signature at `P` is the signature of the form at `P`.
 
 ## References
 
@@ -265,6 +271,72 @@ theorem signature_eq_zero_iff_exists_isTotallyIsotropic [IsRealClosed F] (P : Or
   let : Invertible (2 : F) := invertibleOfNonzero two_ne_zero
   rw [QuadraticForm.exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg hq, signature_def, sub_eq_zero,
     Nat.cast_inj]
+
+end TauCeti.OrderingSpace
+
+/-! ### The signature at an ordering on the Witt ring -/
+
+namespace TauCeti.OrderingSpace
+
+variable {F : Type u} [Field F] [Invertible (2 : F)]
+
+/-- The **signature at an ordering** `P` of `F`, as a ring homomorphism from the Witt ring of `F`
+to `ℤ`: the signature of Witt classes for the cone order of `P`. It sends `⟨a⟩` to the sign of
+`a` at `P`. -/
+noncomputable def wittSignature (P : OrderingSpace F) : WittRing F →+* ℤ :=
+  letI := P.linearOrder
+  haveI := P.isStrictOrderedRing_linearOrder
+  WittRing.signature
+
+/-- The signature at `P` is the signature homomorphism `TauCeti.WittRing.signature` for the
+cone order of `P`. -/
+theorem wittSignature_def (P : OrderingSpace F) :
+    P.wittSignature =
+      letI := P.linearOrder
+      haveI := P.isStrictOrderedRing_linearOrder
+      WittRing.signature := by
+  rw [wittSignature]
+
+/-- For a linear order making `F` an ordered field, the signature at the ordering given by its
+nonnegative cone is the signature homomorphism `TauCeti.WittRing.signature` of that order. -/
+@[simp]
+theorem wittSignature_ofLinearOrder [LinearOrder F] [IsStrictOrderedRing F] :
+    (ofLinearOrder F).wittSignature = WittRing.signature := by
+  rw [wittSignature]
+  congr!
+  exact linearOrder_ofLinearOrder
+
+/-- The signature at `P` of the Witt class of a regular-form class is its signature for the cone
+order of `P`. -/
+theorem wittSignature_wittClass (P : OrderingSpace F) (x : RegularFormClass F) :
+    P.wittSignature (wittClass x) =
+      letI := P.linearOrder
+      RegularFormClass.signature x := by
+  let := P.linearOrder
+  have := P.isStrictOrderedRing_linearOrder
+  rw [wittSignature, WittRing.signature_wittClass]
+
+/-- On the Witt class of a nondegenerate form `q`, the signature at `P` is the signature of `q`
+at `P`. -/
+@[simp]
+theorem wittSignature_wittClass_formClass (P : OrderingSpace F) {V : Type v} [AddCommGroup V]
+    [Module F V] [FiniteDimensional F V] {q : QuadraticForm F V} (hq : q.Nondegenerate) :
+    P.wittSignature (wittClass (formClass q hq)) = P.signature q := by
+  rw [wittSignature_wittClass, P.signature_eq_signature_formClass hq]
+
+/-- The signature at `P` of the line `⟨a⟩` is the sign of `a` at `P`. -/
+@[simp]
+theorem wittSignature_wittClass_mk_rankOne (P : OrderingSpace F) (a : Fˣ) :
+    P.wittSignature (wittClass (Quotient.mk (regularFormSetoid F) ⟨1, fun _ => a⟩)) =
+      P.sign a := by
+  rw [← formClass_presentedForm, wittSignature_wittClass_formClass,
+    presentedForm_eq_weightedSumSquares_coe, signature_weightedSumSquares_units, Fin.sum_univ_one]
+
+/-- An element of the Witt ring of finite additive order has signature zero at every ordering,
+because `ℤ` is torsion-free. -/
+theorem wittSignature_eq_zero_of_isOfFinAddOrder (P : OrderingSpace F) {x : WittRing F}
+    (hx : IsOfFinAddOrder x) : P.wittSignature x = 0 :=
+  (P.wittSignature.toAddMonoidHom.isOfFinAddOrder hx).eq_zero'
 
 end TauCeti.OrderingSpace
 

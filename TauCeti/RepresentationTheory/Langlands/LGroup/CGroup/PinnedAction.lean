@@ -233,6 +233,6 @@ theorem prodMulEquiv_symm_mk_of_isEmpty (x : WithConv (H →ₐ[k] K) × Kˣ) :
     (prodMulEquiv L K (θ := 0)
       (RootPairing.Base.isTwistingElement_iff_of_isEmpty.mpr fun _ ↦ smul_zero _)).symm
         (Langlands.CGroup.mk _ _ _ K x) = (inl x.1, x.2 ^ 2) := by
-  simp [N.cocharacterPoints_apply]
+  simp
 
 end TauCeti.SplitMaximalTorus.RootModel.PinnedAction.CGroup

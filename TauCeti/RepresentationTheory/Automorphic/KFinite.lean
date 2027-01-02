@@ -27,6 +27,9 @@ submodules of it. No invariance, growth or finiteness under the centre is impose
   the complexified Lie algebra.
 * `TauCeti.adelicSmoothFunctions.kFiniteModule κ`: the `(𝔤, K)`-module.
 * `TauCeti.adelicSmoothFunctions.kFiniteAction κ`: the commuting action of `D`.
+* `TauCeti.adelicSmoothFunctions.realization U`: a `(𝔤, K)`-submodule `U` as a space of functions.
+* `TauCeti.adelicSmoothFunctions.kFiniteGKSubmodule S`: the `(𝔤, K)`-submodule of the
+  compact-finite members of a stable space `S` of functions.
 
 ## References
 
@@ -51,7 +54,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-variable [CompleteSpace E] [FiniteDimensional ℝ E]
+variable [FiniteDimensional ℝ E]
 
 variable (I D) in
 /-- The smooth functions of finite level whose right translates by `K` span a finite-dimensional
@@ -67,6 +70,19 @@ def kFiniteFunctions (κ : K →* G) :
     simpa using rightTranslate_lie (κ k, 1) X f
 
 variable {κ : K →* G} {f : adelicSmoothFunctions I G D}
+
+/-! The next instances are shortcuts for the general ones on Lie submodules. Without them the search
+first explores the ring and norm structures of `adelicSmoothFunctions I G D`, and it can time
+out. -/
+
+instance instAddCommGroupKFiniteFunctions : AddCommGroup (kFiniteFunctions I D κ) :=
+  AddSubgroupClass.toAddCommGroup _
+
+instance instAddCommMonoidKFiniteFunctions : AddCommMonoid (kFiniteFunctions I D κ) :=
+  AddCommGroup.toAddCommMonoid
+
+instance instModuleKFiniteFunctions : Module ℂ (kFiniteFunctions I D κ) :=
+  SubmoduleClass.module _
 
 @[simp]
 theorem mem_kFiniteFunctions : f ∈ kFiniteFunctions I D κ ↔
@@ -126,5 +142,98 @@ instance [SeparatelyContinuousMul D] : (kFiniteAction I D κ).ρ.IsSmooth :=
   Representation.IsSmooth.of_injective (σ := finiteRightTranslate I G D)
     ⟨(kFiniteFunctions I D κ).toSubmodule.subtype, fun _ ↦ rfl⟩
     (kFiniteFunctions I D κ).toSubmodule.injective_subtype
+
+/-! ### Joint modules of functions -/
+
+section Realization
+
+variable (U : GKSubmodule (kFiniteModule I D κ))
+
+/-! As for `kFiniteFunctions`, these instances are shortcuts for the general ones. -/
+
+instance instAddCommGroupGKSubmodule : AddCommGroup U.toLieSubmodule :=
+  AddSubgroupClass.toAddCommGroup _
+
+instance instAddCommMonoidGKSubmodule : AddCommMonoid U.toLieSubmodule :=
+  AddCommGroup.toAddCommMonoid
+
+instance instModuleGKSubmodule : Module ℂ U.toLieSubmodule :=
+  SubmoduleClass.module _
+
+/-- The members of a `(𝔤, K)`-submodule of the compact-finite functions, as smooth functions of
+finite level. This homomorphism of modules for the complexified Lie algebra presents the submodule
+as a space of functions. -/
+def realization : U.toLieSubmodule →ₗ⁅ℂ, ℂ ⊗[ℝ] GroupLieAlgebra I G⁆ adelicSmoothFunctions I G D :=
+  (kFiniteFunctions I D κ).incl.comp U.toLieSubmodule.incl
+
+@[simp]
+theorem realization_apply (f : U.toLieSubmodule) : realization U f = f.val.val :=
+  (rfl)
+
+theorem realization_injective : Function.Injective (realization U) := fun f g h ↦
+  Subtype.ext (Subtype.ext (by simpa using h))
+
+/-- A function belongs to the range of `realization U` when it is compact-finite and lies in `U`. -/
+theorem mem_range_realization :
+    f ∈ (realization U).range ↔ ∃ hf : f ∈ kFiniteFunctions I D κ, ⟨f, hf⟩ ∈ U := by
+  simp only [LieModuleHom.mem_range, realization_apply]
+  exact ⟨fun ⟨g, hg⟩ ↦ hg ▸ ⟨g.val.property, g.property⟩, fun ⟨hf, hU⟩ ↦ ⟨⟨⟨f, hf⟩, hU⟩, rfl⟩⟩
+
+/-- The action of `K` on a space of functions is right translation. -/
+theorem realization_submodule_ρ (k : K) (f : U.toLieSubmodule) :
+    realization U (((kFiniteModule I D κ).submodule U).ρ k f) =
+      rightTranslate I G D (κ k, 1) (realization U f) := by
+  rw [realization_apply, GKModule.submodule_ρ_apply_coe, coe_kFiniteModule_ρ_apply,
+    realization_apply]
+
+/-- The action of the finite adelic points on a space of functions is right translation. -/
+theorem realization_submodule_kFiniteAction_ρ (hU : (kFiniteAction I D κ).IsStable U) (t : D)
+    (f : U.toLieSubmodule) :
+    realization U (((kFiniteAction I D κ).submodule U hU).ρ t f) =
+      finiteRightTranslate I G D t (realization U f) := by
+  rw [realization_apply, GKModule.CommutingAction.submodule_ρ_apply_coe,
+    coe_kFiniteAction_ρ_apply, realization_apply]
+
+end Realization
+
+section StableSpace
+
+variable {S : Submodule ℂ (adelicSmoothFunctions I G D)}
+  {hlie : ∀ X : ℂ ⊗[ℝ] GroupLieAlgebra I G, ∀ f ∈ S, ⁅X, f⁆ ∈ S}
+  {hρ : ∀ k, ∀ f ∈ S, rightTranslate I G D (κ k, 1) f ∈ S}
+
+variable (S hlie hρ) in
+/-- **The `(𝔤, K)`-module of a stable space of functions**: the compact-finite members of a space
+`S` that is stable under right differentiation and under right translation by `K`. -/
+def kFiniteGKSubmodule : GKSubmodule (kFiniteModule I D κ) where
+  toLieSubmodule := LieSubmodule.comap (kFiniteFunctions I D κ).incl
+    { toSubmodule := S
+      lie_mem := hlie _ _ }
+  apply_mem k f hf := by
+    rw [LieSubmodule.mem_comap, LieSubmodule.incl_apply, LieSubmodule.mem_mk_iff'] at hf ⊢
+    rw [coe_kFiniteModule_ρ_apply]
+    exact hρ k _ hf
+
+@[simp]
+theorem mem_kFiniteGKSubmodule {f : kFiniteFunctions I D κ} :
+    f ∈ kFiniteGKSubmodule S hlie hρ ↔ f.val ∈ S := by
+  rw [← GKSubmodule.mem_toLieSubmodule, kFiniteGKSubmodule, LieSubmodule.mem_comap,
+    LieSubmodule.incl_apply, LieSubmodule.mem_mk_iff']
+
+/-- The functions in the module of `S` are the compact-finite members of `S`. -/
+theorem mem_range_realization_kFiniteGKSubmodule :
+    f ∈ (realization (kFiniteGKSubmodule S hlie hρ)).range ↔
+      f ∈ kFiniteFunctions I D κ ∧ f ∈ S := by
+  simp only [mem_range_realization, mem_kFiniteGKSubmodule, exists_prop]
+
+/-- If the finite adelic points preserve `S`, they preserve its module. -/
+theorem isStable_kFiniteGKSubmodule (hD : ∀ t, ∀ f ∈ S, finiteRightTranslate I G D t f ∈ S) :
+    (kFiniteAction I D κ).IsStable (kFiniteGKSubmodule S hlie hρ) :=
+  (GKModule.CommutingAction.isStable_iff _).2 fun t f hf ↦ by
+    rw [mem_kFiniteGKSubmodule] at hf ⊢
+    rw [coe_kFiniteAction_ρ_apply]
+    exact hD t _ hf
+
+end StableSpace
 
 end TauCeti.adelicSmoothFunctions

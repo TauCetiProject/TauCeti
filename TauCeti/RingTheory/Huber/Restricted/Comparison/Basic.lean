@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Huber.Restricted.Reduction
 public import TauCeti.RingTheory.Huber.WeightedEval.Completion
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Reduction
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UniversalProperty
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Coefficient maps, evaluation, and adic reductions under the Gauss comparison

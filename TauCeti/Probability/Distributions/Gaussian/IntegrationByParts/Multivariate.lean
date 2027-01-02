@@ -55,7 +55,8 @@ along the selected coordinate suffices, with the same two integrability conditio
   centered product and that directional derivative.
 * `TauCeti.Probability.integral_inner_sub_smul_multivariateGaussian`: integration by parts along a
   vector `w` for `X ~ N(m, v I)`, `v ≥ 0`, `E[⟪w, X - m⟫ f(X)] = v E[Df(X) w]`, assuming that the
-  two sides are integrable.
+  two sides are integrable. Its version `..._of_hasCompactSupport` is for `f` of class `C¹` with
+  compact support.
 * `TauCeti.Probability.integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian`: Stein's
   identity `E[(Xᵢ - θᵢ) f(X)] = v E[∂ᵢ f(X)]` for `X ~ N(θ, v I)`, `v ≥ 0`, and a differentiable
   real `f` such that `(xᵢ - θᵢ) f` and the partial derivative `∂ᵢ f` are integrable.
@@ -374,6 +375,19 @@ theorem integral_inner_sub_smul_multivariateGaussian {F : Type*} [NormedAddCommG
     (innerSL ℝ w) hc f hf (by simpa [hmean, inner_sub_right] using h₁)
     (by simpa using h₂.fun_smul v)
   simpa [hmean, inner_sub_right, integral_smul] using h
+
+/-- **Gaussian integration by parts along a vector** under `N(m, v I)`, `v ≥ 0`, for a function `f`
+of class `C¹` with compact support: `E[⟪w, X - m⟫ f(X)] = v E[Df(X) w]`. -/
+theorem integral_inner_sub_smul_multivariateGaussian_of_hasCompactSupport {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {v : ℝ} (hv : 0 ≤ v) (m w : EuclideanSpace ℝ ι)
+    {f : EuclideanSpace ℝ ι → F} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
+    ∫ x, ⟪w, x - m⟫ • f x ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
+      v • ∫ x, fderiv ℝ f x w ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) :=
+  integral_inner_sub_smul_multivariateGaussian hv w (hf.differentiable one_ne_zero)
+    ((((innerSL ℝ w).continuous.comp (continuous_id.sub continuous_const)).smul
+      hf.continuous).integrable_of_hasCompactSupport hfc.smul_left)
+    (((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
+      ((hfc.fderiv ℝ).mono fun x hx h ↦ hx (by simp [h])))
 
 /-- **Stein's identity** for a real function under `N(θ, v I)`, `v ≥ 0`: for a differentiable `f`
 such that `(xᵢ - θᵢ) f` and the partial derivative `∂ᵢ f` are integrable,

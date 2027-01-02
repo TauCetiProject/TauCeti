@@ -12,7 +12,10 @@ public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.MaxPowDiv
 public import Mathlib.Data.Nat.PadicValNat
 public import Mathlib.Data.PNat.Prime
+public import Mathlib.Order.CompactlyGenerated.Basic
+import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Order.SuccPred.CompleteLinearOrder
 
 /-!
 # Supernatural numbers
@@ -25,7 +28,8 @@ equips them with the arithmetic used for orders and indices of profinite groups.
 Multiplication adds exponents, divisibility is pointwise comparison, and gcd and lcm are the
 lattice infimum and supremum.  Positive natural numbers embed by their prime factorizations.
 The finite supernatural numbers are characterized as those with finite support and no infinite
-exponent.
+exponent. They are compact elements of the divisibility lattice, so a finite divisor of a
+nonempty directed least common multiple already divides one term.
 
 ## Main definitions
 
@@ -440,6 +444,39 @@ theorem isNatural_iff {n : Supernatural} :
     have hf : f p = (n p).toNat := congrFun Finsupp.ofSupportFinite_coe p
     rw [ofNat_apply_eq_factorization, hfactorization, ← he, Finsupp.embDomain_apply_self, hf,
       ENat.natCast_toNat (hfinite p)]
+
+/-- A natural supernatural number is compact in the divisibility lattice. -/
+theorem IsNatural.isCompactElement {n : Supernatural} (hn : n.IsNatural) :
+    IsCompactElement n := by
+  rw [isCompactElement_iff_le_of_directed_sSup_le]
+  intro s hs hd h
+  obtain ⟨hsupp, hfin⟩ := isNatural_iff.mp hn
+  have : Finite n.support := hsupp
+  have : Nonempty s := hs.to_subtype
+  rw [sSup_eq_iSup'] at h
+  have hex (p : n.support) : ∃ i : s, n p ≤ i.val p := by
+    have hp := le_iff.mp h p
+    rw [iSup_apply] at hp
+    refine (le_iSup_iff_of_not_isSuccPrelimit ?_).mp hp
+    apply (WithTop.isSuccPrelimit_iff_of_isSuccArchimedean (α := ℕ) (a := n p)).not.mpr
+    exact not_or.mpr ⟨hfin p, fun hm ↦ mem_support.mp p.property (hm bot_le |>.antisymm bot_le)⟩
+  choose i hi using hex
+  obtain ⟨j, hj⟩ := hd.directed_val.finite_le i
+  refine ⟨j, j.property, le_iff.mpr fun p ↦ ?_⟩
+  by_cases hp : p ∈ n.support
+  · exact (hi ⟨p, hp⟩).trans (le_iff.mp (hj ⟨p, hp⟩) p)
+  · simp only [mem_support, not_ne_iff] at hp
+    simp [hp]
+
+/-- A natural supernatural number divides a nonempty directed supremum exactly when it
+divides one of the terms. -/
+theorem IsNatural.le_iSup_iff {n : Supernatural} (hn : n.IsNatural)
+    {ι : Sort*} [Nonempty ι] {f : ι → Supernatural} (hf : Directed (· ≤ ·) f) :
+    n ≤ ⨆ i, f i ↔ ∃ i, n ≤ f i := by
+  refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ le_iSup_of_le i hi⟩
+  obtain ⟨_, ⟨i, rfl⟩, hi⟩ := hn.isCompactElement _ _ (Set.range_nonempty f)
+    hf.directedOn_range isLUB_iSup h
+  exact ⟨i, hi⟩
 
 /-- A prime power with infinite exponent is not a natural supernatural number. -/
 @[simp]

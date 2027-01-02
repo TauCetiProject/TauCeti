@@ -7,10 +7,12 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Basic
 public import TauCeti.Topology.Algebra.Group.Connected
+public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.NormedAlgebra
 import TauCeti.RingTheory.FiniteType.Generators
 import TauCeti.Topology.Algebra.PointTopology.RealComponents
 import TauCeti.Topology.Connected.Pi
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The infinite adelic points have finitely many connected components
@@ -25,12 +27,19 @@ For a group `G` it follows that the identity component `G(K_∞)⁰`, which is t
 identity components `G(K_w)⁰`, is an open subgroup of finite index: this is the general fact
 `OpenSubgroup.connectedComponentOfOne` on topological groups with finitely many components.
 
+The subgroup of `G(K_∞)` cut out by a Hopf ideal, for example the infinite adelic points of the
+centre of `G`, also has finitely many connected components.
+
 ## Main declarations
 
 * `TauCeti.AdelicPoints.instFiniteConnectedComponentsInfiniteLocalPoints`: `G(K_w)` has finitely
   many connected components.
 * `TauCeti.AdelicPoints.instFiniteConnectedComponentsInfinitePoints`: `G(K_∞)` has finitely many
   connected components.
+* `TauCeti.AdelicPoints.instFiniteConnectedComponentsPiInfiniteLocalPoints`: so does the product
+  `∏_{w | ∞} G(K_w)`.
+* `TauCeti.AdelicPoints.instFiniteConnectedComponentsInfiniteQuotientPointsSubgroup`: the points of
+  `G(K_∞)` vanishing on a Hopf ideal have finitely many connected components.
 * `TauCeti.AdelicPoints.connectedComponentsInfinitePointsEquiv`: the components of `G(K_∞)` are the
   families of components of the `G(K_w)`.
 * `TauCeti.AdelicPoints.natCard_connectedComponents_infinitePoints`: the number of components.
@@ -115,7 +124,36 @@ instance instFiniteConnectedComponentsInfinitePoints [Finite (InfinitePlace K)] 
     Finite (ConnectedComponents (InfinitePoints K H)) :=
   .of_equiv _ (connectedComponentsInfinitePointsEquiv K H).symm
 
+/-- The product of the local points at the infinite places has finitely many connected
+components. -/
+instance instFiniteConnectedComponentsPiInfiniteLocalPoints [Finite (InfinitePlace K)] :
+    Finite (ConnectedComponents (∀ w, InfiniteLocalPoints K H w)) :=
+  .of_equiv _ ConnectedComponents.piEquiv.symm
+
 end FiniteType
+
+section HopfIdeal
+
+open TauCeti.CommHopfAlgCat
+
+universe u
+
+/-- The infinite adelic points of the closed subgroup scheme cut out by a Hopf ideal `I` have
+finitely many connected components. -/
+instance instFiniteConnectedComponentsInfiniteQuotientPointsSubgroup [Finite (InfinitePlace K)]
+    (H : _root_.CommHopfAlgCat.{u} K) [Algebra.FiniteType K H] (I : HopfIdeal K H) :
+    Finite (ConnectedComponents
+      (quotientPointsSubgroup H I (CommAlgCat.of K (InfiniteAdeleRing K)))) := by
+  have : Algebra.FiniteType K (CommHopfAlgCat.quotient H I) :=
+    .of_surjective (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom
+      (CommHopfAlgCat.mkQuotient_surjective H I)
+  let e := quotientPointsSubgroupContinuousMulEquiv (InfiniteAdeleRing K) H I
+  have : Finite (ConnectedComponents
+      (WithConv (CommHopfAlgCat.quotient H I →ₐ[K] InfiniteAdeleRing K))) :=
+    instFiniteConnectedComponentsInfinitePoints (H := CommHopfAlgCat.quotient H I)
+  exact e.continuous.finite_connectedComponents_of_surjective e.surjective
+
+end HopfIdeal
 
 /-- An infinite point lies in the identity component `G(K_∞)⁰` exactly when its projection to
 every `G(K_w)` lies in the identity component `G(K_w)⁰`. -/

@@ -52,8 +52,9 @@ isomorphism from the quotient of `A{p}` by `Div(A{p})` onto `B{p}`.
 * `TauCeti.AddCommGroup.maxDivisible_prod`, `TauCeti.AddCommGroup.maxDivisible_pi`: compatibility
   with products.
 * `TauCeti.AddCommGroup.map_maxDivisible_le`: functoriality under additive homomorphisms.
-* `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_exponentExists`: a group of bounded exponent, in
-  particular a finite group, is reduced.
+* `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_exponentExists`,
+  `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_residuallyFinite`: a group of bounded exponent, or a
+  residually finite one, in particular a finitely generated group, is reduced.
 * `TauCeti.AddCommGroup.maxDivisible_le_divisibleSubgroup`: `Div(A) ≤ div A = ⋂_{m ≥ 1} m A`.
 * `TauCeti.AddCommGroup.range_nsmul_eq_maxDivisible`,
   `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup`: the stabilization criterion.
@@ -286,10 +287,13 @@ theorem maxDivisible_eq_bot_of_exponentExists (h : AddMonoid.ExponentExists A) :
   eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans
     (divisibleSubgroup_eq_bot_of_exponentExists h).le
 
-/-- A finite abelian group has no nonzero divisible subgroup. -/
+/-- A residually finite abelian group has no nonzero divisible subgroup. This applies to every
+finitely generated abelian group, for example `ℤ` and every finite abelian group. -/
 @[simp]
-theorem maxDivisible_eq_bot_of_finite [Finite A] : maxDivisible A = ⊥ :=
-  maxDivisible_eq_bot_of_exponentExists AddMonoid.ExponentExists.of_finite
+theorem maxDivisible_eq_bot_of_residuallyFinite [AddGroup.ResiduallyFinite A] :
+    maxDivisible A = ⊥ :=
+  eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans
+    divisibleSubgroup_eq_bot_of_residuallyFinite.le
 
 end Exponent
 
@@ -485,14 +489,5 @@ theorem _root_.AddMonoidHom.coe_primaryComponentQuotientEquiv_mk (a : primaryCom
     AddMonoidHom.coe_primaryComponent_apply]
 
 end PrimeDivision
-
-section Examples
-
-/-- The integers are reduced: `Div(ℤ) = 0`. -/
-@[simp]
-theorem maxDivisible_int : maxDivisible ℤ = ⊥ :=
-  eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans divisibleSubgroup_int.le
-
-end Examples
 
 end TauCeti.AddCommGroup

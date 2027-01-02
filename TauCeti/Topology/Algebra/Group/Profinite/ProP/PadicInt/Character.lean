@@ -5,15 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.ContinuousZModDual
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
+import Mathlib.LinearAlgebra.Dual.Basis
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.DualRank
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
-# Kernels of finite characters of the additive group of the p-adic integers
+# Finite characters of p-adic integers and their products
 
 For a continuous character of `ℤ_p` with finite image, the order and the kernel
 determine the same level. If the order is `p ^ r`, the kernel is precisely
 `p ^ r ℤ_p`. This identifies the subgroup on which the character is trivial in a
 choice of coordinate on a procyclic tower.
+
+On a product of copies of the p-adic integers, the coordinate characters form a basis
+of the continuous mod-`p` dual. By the cardinal form of Burnside's basis
+theorem (`TauCeti.IsProP.topologicalGeneratorRank_eq_rank_continuousZModDual`), its dimension
+and the topological generator rank both recover the index cardinality.
 -/
 
 public section
@@ -53,3 +62,137 @@ theorem exists_orderOf_eq_pow_and_ker_eq_padicIntLevel
       (a := g) (S := ∅) hqclosed hgen (by simp) hpos hq).symm
 
 end ContinuousMonoidHom
+
+namespace TauCeti
+
+variable (p : ℕ) [Fact p.Prime] (X : Type*)
+
+/-! ### The coordinate characters -/
+
+/-- **The coordinate character** `ℤ_p^X → 𝔽_p` at `i`: the `i`-th coordinate, reduced modulo
+`p`. -/
+noncomputable def piPadicIntCoordinateCharacter (i : X) :
+    continuousZModDual p (Multiplicative (X → ℤ_[p])) :=
+  Additive.ofMul
+    { toMonoidHom := MonoidHom.mk' (fun g ↦ ofAdd (PadicInt.toZMod (toAdd g i))) fun g h ↦ by
+        rw [toAdd_mul, Pi.add_apply, map_add, ofAdd_add]
+      continuous_toFun := continuous_ofAdd.comp
+        (PadicInt.continuous_toZMod.comp ((continuous_apply i).comp continuous_toAdd)) }
+
+/-- The coordinate character at `i` reduces the `i`-th coordinate modulo `p`. This is the
+unfolding lemma; the `simp` normal form is given by the two evaluations on the coordinate vectors
+`TauCeti.piPadicIntCoordinateCharacter_ofAdd_single_self` and
+`TauCeti.piPadicIntCoordinateCharacter_ofAdd_single_of_ne`, which it would otherwise subsume. -/
+theorem piPadicIntCoordinateCharacter_apply (i : X) (g : Multiplicative (X → ℤ_[p])) :
+    toAdd (Additive.toMul (piPadicIntCoordinateCharacter p X i) g) = PadicInt.toZMod (toAdd g i) :=
+  (rfl)
+
+/-- The coordinate characters are dual to the coordinate vectors: `e_i^* (e_i) = 1`. -/
+@[simp]
+theorem piPadicIntCoordinateCharacter_ofAdd_single_self [DecidableEq X] (i : X) :
+    toAdd (Additive.toMul (piPadicIntCoordinateCharacter p X i)
+      (ofAdd (Pi.single i (1 : ℤ_[p])))) = 1 := by
+  rw [piPadicIntCoordinateCharacter_apply, toAdd_ofAdd, Pi.single_eq_same, map_one]
+
+/-- The coordinate characters are dual to the coordinate vectors: `e_i^* (e_j) = 0` for `i ≠ j`. -/
+@[simp]
+theorem piPadicIntCoordinateCharacter_ofAdd_single_of_ne [DecidableEq X] {i j : X} (hij : i ≠ j) :
+    toAdd (Additive.toMul (piPadicIntCoordinateCharacter p X i)
+      (ofAdd (Pi.single j (1 : ℤ_[p])))) = 0 := by
+  rw [piPadicIntCoordinateCharacter_apply, toAdd_ofAdd, Pi.single_eq_of_ne hij, map_zero]
+
+/-- A continuous character of `ℤ_p^X` that vanishes on every coordinate vector is zero. -/
+theorem continuousZModDual_eq_zero_of_forall_ofAdd_single [DecidableEq X]
+    {χ : continuousZModDual p (Multiplicative (X → ℤ_[p]))}
+    (h : ∀ i, toAdd (Additive.toMul χ (ofAdd (Pi.single i (1 : ℤ_[p])))) = 0) : χ = 0 := by
+  apply Additive.toMul.injective
+  rw [toMul_zero]
+  exact continuousMonoidHom_ext_multiplicative_pi_padicInt p X fun i ↦
+    toAdd_eq_zero.mp (h i)
+
+private theorem piPadicIntCoordinateDualBases [DecidableEq X] :
+    Module.DualBases (piPadicIntCoordinateCharacter p X)
+      (fun i ↦ continuousZModDual.evalₗ (ofAdd (Pi.single i (1 : ℤ_[p])))) where
+  eval_same i := by simp
+  eval_of_ne i j hij := by simp [piPadicIntCoordinateCharacter_ofAdd_single_of_ne p X hij.symm]
+  total := by
+    intro χ ψ h
+    apply sub_eq_zero.mp
+    apply continuousZModDual_eq_zero_of_forall_ofAdd_single p X
+    intro i
+    rw [← continuousZModDual.evalₗ_apply, map_sub, h i, sub_self]
+  finite χ := by
+    -- The coordinate vectors converge to one, and the character has open kernel.
+    have ht := (continuous_ofAdd.tendsto (0 : X → ℤ_[p])).comp
+      (tendsto_single_cofinite fun _ : X ↦ (1 : ℤ_[p]))
+    have hopen := (MonoidHom.continuous_iff_isOpen_ker _).mp χ.toMul.continuous
+    simp only [continuousZModDual.evalₗ_apply]
+    exact Filter.mem_cofinite.mp ((ht.eventually (hopen.mem_nhds (Subgroup.one_mem _))).mono
+      fun _ h ↦ toAdd_eq_zero.mpr (MonoidHom.mem_ker.mp h))
+
+/-- The coordinate characters form a basis of the continuous mod-`p` dual, including
+for infinite products. The coefficient of a character at `i` is its value on the `i`-th
+coordinate vector. -/
+noncomputable def piPadicIntCoordinateBasis :
+    Module.Basis X (ZMod p) (continuousZModDual p (Multiplicative (X → ℤ_[p]))) := by
+  classical
+  exact (piPadicIntCoordinateDualBases p X).basis
+
+/-- The basis vector indexed by `i` is projection onto the corresponding coordinate modulo `p`. -/
+@[simp]
+theorem piPadicIntCoordinateBasis_apply (i : X) :
+    piPadicIntCoordinateBasis p X i = piPadicIntCoordinateCharacter p X i := by
+  simp [piPadicIntCoordinateBasis]
+
+/-- Reading a basis coefficient amounts to evaluation at the corresponding coordinate vector. -/
+@[simp]
+theorem piPadicIntCoordinateBasis_repr_apply [DecidableEq X]
+    (χ : continuousZModDual p (Multiplicative (X → ℤ_[p]))) (i : X) :
+    (piPadicIntCoordinateBasis p X).repr χ i =
+      toAdd (χ.toMul (ofAdd (Pi.single i (1 : ℤ_[p])))) := by
+  simp only [piPadicIntCoordinateBasis, Module.DualBases.basis_repr_apply,
+    Module.DualBases.coeffs_apply, continuousZModDual.evalₗ_apply]
+  -- The basis uses classical decidable equality for the coordinate vectors.
+  congr 4
+  exact Subsingleton.elim _ _
+
+/-- The continuous mod-`p` character space of a p-adic product recovers its index cardinality. -/
+@[simp]
+theorem rank_continuousZModDual_multiplicative_pi_padicInt :
+    Module.rank (ZMod p) (continuousZModDual p (Multiplicative (X → ℤ_[p]))) = Cardinal.mk X :=
+  (piPadicIntCoordinateBasis p X).mk_eq_rank''.symm
+
+/-- The topological generator rank of a product of p-adic integers is the cardinality
+of its index type, including for empty and infinite products. -/
+@[simp]
+theorem topologicalGeneratorRank_multiplicative_pi_padicInt :
+    topologicalGeneratorRank (Multiplicative (X → ℤ_[p])) = Cardinal.mk X := by
+  rw [(isProP_multiplicative_pi_padicInt p X).topologicalGeneratorRank_eq_rank_continuousZModDual,
+    rank_continuousZModDual_multiplicative_pi_padicInt]
+
+/-- The natural-number version of the rank formula for finitely generated products. -/
+@[simp]
+theorem topologicalGeneratorRankNat_multiplicative_pi_padicInt
+    (h : IsTopologicallyFinitelyGenerated (Multiplicative (X → ℤ_[p]))) :
+    topologicalGeneratorRankNat (Multiplicative (X → ℤ_[p])) h = Nat.card X := by
+  rw [Nat.card, ← topologicalGeneratorRank_multiplicative_pi_padicInt p X,
+    ← topologicalGeneratorRankNat_eq_topologicalGeneratorRank h, Cardinal.toNat_natCast]
+
+end TauCeti
+
+namespace ContinuousMulEquiv
+
+open TauCeti
+
+universe u v
+
+variable {p : ℕ} [Fact p.Prime] {ι : Type u} {κ : Type v}
+
+/-- The coordinate cardinality is an invariant of the topological group, even across
+universes and for products presented at a priori different primes. -/
+theorem lift_cardinalMk_eq_of_continuousMulEquiv_padicIntPi {q : ℕ} [Fact q.Prime]
+    (e : Multiplicative (ι → ℤ_[p]) ≃ₜ* Multiplicative (κ → ℤ_[q])) :
+    Cardinal.lift.{v} (Cardinal.mk ι) = Cardinal.lift.{u} (Cardinal.mk κ) := by
+  simpa using lift_topologicalGeneratorRank_congr e
+
+end ContinuousMulEquiv

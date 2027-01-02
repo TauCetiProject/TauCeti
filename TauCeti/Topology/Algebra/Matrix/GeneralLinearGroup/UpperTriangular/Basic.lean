@@ -25,6 +25,7 @@ ranking.
 
 * `TauCeti.isClosed_blockTriangularGroup`: the instance that the block upper triangular subgroup is
   closed.
+* `TauCeti.locallyCompactSpace_blockTriangularGroup`: it is locally compact if `GL m R` is.
 * `TauCeti.isClosed_upperTriangularGroup`: the instance that the upper triangular subgroup is
   closed.
 * `TauCeti.locallyCompactSpace_upperTriangularGroup`: it is locally compact if `GL ι R` is.
@@ -47,6 +48,13 @@ instance isClosed_blockTriangularGroup {m α R : Type*} [Fintype m] [DecidableEq
     Units.continuous_val
   ext g
   simp [mem_blockTriangularGroup_iff, BlockTriangular]
+
+/-- The block upper triangular subgroup is locally compact if `GL m R` is, for instance over a local
+field. -/
+instance locallyCompactSpace_blockTriangularGroup {m α R : Type*} [Fintype m] [DecidableEq m]
+    [LinearOrder α] {b : m → α} [CommRing R] [TopologicalSpace R] [T1Space R]
+    [LocallyCompactSpace (GL m R)] : LocallyCompactSpace (blockTriangularGroup R b) :=
+  isClosed_blockTriangularGroup.locallyCompactSpace
 
 variable (ι R : Type*) [Fintype ι] [LinearOrder ι] [CommRing R] [TopologicalSpace R] [T1Space R]
 

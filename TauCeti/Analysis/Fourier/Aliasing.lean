@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Aliasing of equispaced samples
@@ -33,6 +34,8 @@ there is no aliasing: `sampleDFT N f k = c_k` for `2|k| < N`.
 
 * `TauCeti.norm_sub_le_tsum_aliases`: the tail estimate shared by sample and translate aliasing.
 * `TauCeti.hasSum_sampleDFT_and_norm_sub_le`: the aliasing formula and its error bound.
+* `TauCeti.norm_sampleDFT_sub_le`: a pointwise bound `ε j` on the sample differences bounds the
+  difference of the trapezoidal values by `N⁻¹ ∑_{j<N} ε j`.
 * `TauCeti.sampleDFT_eq_of_band`: no aliasing for band-limited data.
 
 ## References
@@ -74,6 +77,14 @@ theorem sampleDFT_add (N : ℕ) [NeZero N] (f g : ℝ → ℂ) (k : ℤ) :
   have h : (fun j : ZMod N ↦ (f + g) (2 * π * j.val / N)) =
       (fun j : ZMod N ↦ f (2 * π * j.val / N)) + fun j : ZMod N ↦ g (2 * π * j.val / N) := rfl
   rw [sampleDFT_def, sampleDFT_def, sampleDFT_def, h, map_add, Pi.add_apply, mul_add]
+
+/-- The trapezoidal value respects subtraction in the sampled function. -/
+theorem sampleDFT_sub (N : ℕ) [NeZero N] (f g : ℝ → ℂ) (k : ℤ) :
+    sampleDFT N (f - g) k = sampleDFT N f k - sampleDFT N g k := by
+  -- the samples of `f - g` are the difference of the samples, by definition of `-` on functions
+  have h : (fun j : ZMod N ↦ (f - g) (2 * π * j.val / N)) =
+      (fun j : ZMod N ↦ f (2 * π * j.val / N)) - fun j : ZMod N ↦ g (2 * π * j.val / N) := rfl
+  rw [sampleDFT_def, sampleDFT_def, sampleDFT_def, h, map_sub, Pi.sub_apply, mul_sub]
 
 /-- The trapezoidal value is homogeneous in the sampled function. -/
 theorem sampleDFT_smul (N : ℕ) [NeZero N] (c : ℂ) (f : ℝ → ℂ) (k : ℤ) :
@@ -151,6 +162,29 @@ theorem hasSum_sampleDFT_and_norm_sub_le {N : ℕ} [NeZero N] (f : ℝ → ℂ)
   refine ⟨halias, ?_⟩
   simpa only [zero_mul, add_zero] using
     norm_sub_le_tsum_aliases (N := N) k hs halias (fun _ ↦ rfl)
+
+/-- **Sample errors and trapezoidal values.** If the samples of `f` and `g` at the nodes
+`2πj/N`, `j < N`, differ by at most `ε j`, then the trapezoidal values `sampleDFT N f k` and
+`sampleDFT N g k` differ by at most `N⁻¹ ∑_{j < N} ε j`. -/
+theorem norm_sampleDFT_sub_le {N : ℕ} [NeZero N] (f g : ℝ → ℂ) {ε : ℕ → ℝ}
+    (h : ∀ j < N, ‖f (2 * π * j / N) - g (2 * π * j / N)‖ ≤ ε j) (k : ℤ) :
+    ‖sampleDFT N f k - sampleDFT N g k‖ ≤ (N : ℝ)⁻¹ * ∑ j ∈ Finset.range N, ε j := by
+  have hdiff : sampleDFT N f k - sampleDFT N g k =
+      (N : ℂ)⁻¹ * ∑ j : ZMod N, ZMod.stdAddChar (-(j * (k : ZMod N))) *
+        (f (2 * π * j.val / N) - g (2 * π * j.val / N)) := by
+    rw [← sampleDFT_sub]
+    simp only [sampleDFT_def, ZMod.dft_apply, smul_eq_mul, Pi.sub_apply]
+  rw [hdiff, norm_mul, norm_inv, Complex.norm_natCast]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  calc
+    ‖∑ j : ZMod N, ZMod.stdAddChar (-(j * (k : ZMod N))) *
+        (f (2 * π * j.val / N) - g (2 * π * j.val / N))‖
+        ≤ ∑ j : ZMod N, ‖f (2 * π * j.val / N) - g (2 * π * j.val / N)‖ := by
+          refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun j _ ↦ ?_)
+          rw [norm_mul, AddChar.norm_apply, one_mul]
+    _ ≤ ∑ j : ZMod N, ε j.val :=
+          Finset.sum_le_sum fun j _ ↦ h j.val j.val_lt
+    _ = ∑ j ∈ Finset.range N, ε j := ZMod.sum_val_eq_sum_range ε
 
 /-- **No aliasing for band-limited data.** If `f` is continuous on `[0, 2π]` and its Fourier
 coefficients on `[0, 2π]` vanish for `2|n| ≥ N`, then the trapezoidal value `sampleDFT N f k` is

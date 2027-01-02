@@ -47,6 +47,8 @@ injectivity survive base change; it is the condition in the direct summand theor
   `RingHom.IsPure.isStableUnderBaseChange`: the same laws as properties of ring homomorphisms.
 * `RingHom.FaithfullyFlat.isPure`, `RingHom.faithfullyFlat_iff_flat_and_isPure`: a ring map is
   faithfully flat iff it is flat and pure.
+* `Subalgebra.isPure_val_of_faithfullyFlat`: over the base ring, the inclusion of a subalgebra `D`
+  of `B` is pure if `B` is faithfully flat over `D`.
 * `Module.Flat.of_isPure_algebraMap_of_flat`, `RingHom.Flat.of_comp_of_isPure`: if `R → T` is
   flat and factors through `R → S` with `S → T` pure, then `R → S` is flat. This is the ring
   form of `LinearMap.IsPure.flat_of_flat`.
@@ -331,3 +333,14 @@ theorem RingHom.FaithfullyFlat.of_comp_of_isPure {R S T : Type*} [CommRing R] [C
     [CommRing T] {f : R →+* S} {g : S →+* T} (hgf : (g.comp f).FaithfullyFlat) (hg : g.IsPure) :
     f.FaithfullyFlat :=
   faithfullyFlat_iff_flat_and_isPure.2 ⟨hgf.flat.of_comp_of_isPure hg, hgf.isPure.of_comp⟩
+
+/-- Let `D` be a subalgebra of a commutative `R`-algebra `B`. If `B` is faithfully flat over `D`,
+then the inclusion of `D` into `B` is pure as a map of `R`-modules. -/
+theorem Subalgebra.isPure_val_of_faithfullyFlat {R B : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] (D : Subalgebra R B) [Module.FaithfullyFlat D B] : D.val.toLinearMap.IsPure := by
+  have h : (Algebra.linearMap D B).restrictScalars R = D.val.toLinearMap := by
+    ext x
+    simp
+  rw [← h]
+  exact (RingHom.isPure_algebraMap_iff.mp
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure).restrictScalars

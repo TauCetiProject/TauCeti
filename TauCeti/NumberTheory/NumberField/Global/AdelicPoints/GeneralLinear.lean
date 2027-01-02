@@ -51,8 +51,14 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 * `TauCeti.AdelicPoints.pointsMulEquiv_finiteDiagonal`,
   `TauCeti.AdelicPoints.map_pointsMulEquiv_range_finiteDiagonal`: reading points as matrices
   carries the rational diagonal to the diagonal embedding `GLₙ(K) → GLₙ(𝔸_{K,f})`.
+* `TauCeti.AdelicPoints.integralLevelGeneralLinear`: the level `GLₙ(Ô)`, which is open
+  (`TauCeti.AdelicPoints.isOpen_integralLevelGeneralLinear`), and compact when the completed local
+  integer rings are (`TauCeti.AdelicPoints.isCompact_integralLevelGeneralLinear`).
 * `TauCeti.AdelicPoints.map_snd_onPoints`: for a closed immersion of an affine group into `GLₙ`, the
   finite component of the matrix of an adelic point is the matrix of its finite component.
+* `TauCeti.AdelicPoints.pointsMulEquiv_infiniteProjection`,
+  `TauCeti.AdelicPoints.pointsMulEquiv_finiteProjection`: the matrices of the two components of an
+  adelic point are the components of its matrix.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`: the same isomorphism on
   invertible matrices over the finite adeles indexed by any finite type `ι`, given by the local
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
@@ -273,6 +279,32 @@ theorem pointsMulEquiv_finiteDiagonal
         (GeneralLinear.pointsMulEquiv n g) := by
   rw [finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
 
+/-- The matrix of the infinite component of an adelic point `x` of `GLₙ` is the infinite component
+of the matrix of `x`. -/
+theorem pointsMulEquiv_infiniteProjection
+    (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    GeneralLinear.pointsMulEquiv n (infiniteProjection R K _ x) =
+      Matrix.GeneralLinearGroup.map
+        (RingHom.fst (NumberField.InfiniteAdeleRing K) (FiniteAdeleRing R K))
+        (GeneralLinear.pointsMulEquiv n x) := by
+  rw [infiniteProjection_def, GeneralLinear.pointsMulEquiv_mapValue]
+  ext
+  simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, AlgHom.fst_apply,
+    RingHom.coe_fst]
+
+/-- The matrix of the finite component of an adelic point `x` of `GLₙ` is the finite component of
+the matrix of `x`. -/
+theorem pointsMulEquiv_finiteProjection
+    (x : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x) =
+      Matrix.GeneralLinearGroup.map
+        (RingHom.snd (NumberField.InfiniteAdeleRing K) (FiniteAdeleRing R K))
+        (GeneralLinear.pointsMulEquiv n x) := by
+  rw [finiteProjection_def, GeneralLinear.pointsMulEquiv_mapValue]
+  ext
+  simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, AlgHom.snd_apply,
+    RingHom.coe_snd]
+
 variable (R K n) in
 /-- Reading finite adelic points of `GLₙ` as matrices carries the rational points onto the rational
 matrices. -/
@@ -284,6 +316,54 @@ theorem map_pointsMulEquiv_range_finiteDiagonal :
     (GeneralLinear.pointsMulEquiv (R := K) (A := K) n).toMonoidHom
     (GeneralLinear.pointsMulEquiv n).surjective]
   exact congrArg MonoidHom.range (MonoidHom.ext pointsMulEquiv_finiteDiagonal)
+
+variable (R K n) in
+/-- The level `GLₙ(Ô)`: the finite adelic points of `GLₙ` whose matrix is invertible over the
+everywhere-integral finite adeles. -/
+noncomputable def integralLevelGeneralLinear :
+    Subgroup (FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :=
+  (FiniteAdeleRing.integralGL K (Fin n) (R := R)).range.comap
+    (GeneralLinear.pointsMulEquiv (R := K) (A := FiniteAdeleRing R K) n : _ →* _)
+
+/-- A finite adelic point of `GLₙ` lies in the level `GLₙ(Ô)` exactly when its matrix comes from an
+invertible matrix over the everywhere-integral finite adeles. -/
+@[simp]
+theorem mem_integralLevelGeneralLinear_iff
+    {x : FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)} :
+    x ∈ integralLevelGeneralLinear R K n ↔
+      GeneralLinear.pointsMulEquiv n x ∈ (FiniteAdeleRing.integralGL K (Fin n) (R := R)).range :=
+  Subgroup.mem_comap
+
+variable (R K n) in
+/-- Reading finite adelic points of `GLₙ` as matrices carries the level `GLₙ(Ô)` onto the image of
+`GLₙ(Ô)` in `GLₙ(𝔸_{K,f})`. -/
+theorem map_pointsMulEquiv_integralLevelGeneralLinear :
+    (integralLevelGeneralLinear R K n).map
+        (GeneralLinear.pointsMulEquiv (R := K) (A := FiniteAdeleRing R K) n : _ →* _) =
+      (FiniteAdeleRing.integralGL K (Fin n) (R := R)).range :=
+  Subgroup.map_comap_eq_self_of_surjective (GeneralLinear.pointsMulEquiv n).surjective _
+
+variable (R K n) in
+/-- The level `GLₙ(Ô)` is open. -/
+theorem isOpen_integralLevelGeneralLinear :
+    IsOpen (integralLevelGeneralLinear R K n :
+      Set (FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))) := by
+  convert (FiniteAdeleRing.isOpen_range_integralGL K (Fin n) (R := R)).preimage
+    (GeneralLinear.pointsContinuousMulEquiv (k := K) n).continuous using 1
+  ext x
+  simp
+
+variable (R K n) in
+/-- The level `GLₙ(Ô)` is compact when the completed local integer rings are compact, for instance
+over a number field. -/
+theorem isCompact_integralLevelGeneralLinear
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (integralLevelGeneralLinear R K n :
+      Set (FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))) := by
+  convert (GeneralLinear.pointsContinuousMulEquiv (k := K) n).toHomeomorph.isCompact_preimage.2
+    (FiniteAdeleRing.isCompact_range_integralGL K (Fin n) (R := R)) using 1
+  ext x
+  simp
 
 /-- The finite component of the matrix of an adelic point is the matrix of its finite component. -/
 theorem map_snd_onPoints {H : Type*} [Semiring H] [Bialgebra K H]

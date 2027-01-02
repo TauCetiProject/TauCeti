@@ -14,7 +14,10 @@ public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Smooth
 import TauCeti.Algebra.Lie.UniversalEnveloping.Range
 import TauCeti.Geometry.Lie.InvariantVectorField.RightTranslationDeriv
+import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Complex
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
+import TauCeti.RingTheory.Derivation.Ideal
+import TauCeti.RingTheory.Derivation.PrincipalSymbol
 
 /-!
 # The enveloping algebra as distributions supported at the identity
@@ -44,6 +47,13 @@ left-invariant vector field of `X`, and conjugation by the point mass at `g` is 
 * `TauCeti.CompactlySupportedDistribution.convolutionOperator_ofEnvelopingAlgebra_pbwMonomial`:
   monomials of the enveloping algebra act by iterated derivatives along left-invariant vector
   fields.
+* `TauCeti.CompactlySupportedDistribution.list_prod_ofLieAlgebra_apply`: the value of a convolution
+  product `X₁ * ⋯ * Xₙ` is an iterated right derivative at the identity.
+* `TauCeti.CompactlySupportedDistribution.list_prod_ofLieAlgebra_apply_pow_mul_eq_zero_of_lt`,
+  `TauCeti.CompactlySupportedDistribution.list_prod_ofLieAlgebra_apply_pow_length_mul`: its leading
+  order, on products `F ^ N * g` with `F 1 = 0`.
+* `TauCeti.CompactlySupportedDistribution.ofEnvelopingAlgebra_pbwMonomial`: a monomial in elements
+  `1 ⊗ X` of `ℂ ⊗ 𝔤` acts as the convolution product of the derivatives along the `X`.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_ofLieAlgebra`: `δ_g * X = Ad(g) X * δ_g`.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_ofEnvelopingAlgebra`: the same for elements of
   the enveloping algebra.
@@ -133,6 +143,62 @@ theorem convolutionOperator_ofLieAlgebra (X : GroupLieAlgebra I G)
     convolutionOperator (ofLieAlgebra X) f = smoothRightDeriv X f :=
   convolutionOperator_derivOne X f
 
+/-- The convolution product `X₁ * ⋯ * Xₙ` acts on smooth functions by iterated right
+differentiation. -/
+theorem convolutionOperator_list_prod_ofLieAlgebra {κ : Type*} (X : κ → GroupLieAlgebra I G)
+    (l : List κ) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    convolutionOperator (l.map fun i ↦ ofLieAlgebra (X i)).prod f =
+      (l.map fun i ↦ smoothRightDeriv (X i)).prod f := by
+  induction l with
+  | nil => simp
+  | cons i l ih => simp [ih]
+
+/-- The value of the convolution product `X₁ * ⋯ * Xₙ` is an iterated right derivative at the
+identity. -/
+theorem list_prod_ofLieAlgebra_apply {κ : Type*} (X : κ → GroupLieAlgebra I G) (l : List κ)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G) f =
+      (l.map fun i ↦ smoothRightDeriv (X i)).prod f 1 := by
+  rw [← convolutionOperator_apply_one, convolutionOperator_list_prod_ofLieAlgebra]
+
+/-- The value of `X₁ * ⋯ * Xₙ`, as an iterated derivative along derivations. -/
+private theorem list_prod_ofLieAlgebra_apply_eq_derivation {κ : Type*}
+    (X : κ → GroupLieAlgebra I G) (l : List κ) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G) f =
+      (l.map fun i ↦ (Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i) :
+        Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)).prod f 1 := by
+  simp only [list_prod_ofLieAlgebra_apply, coe_complexLeftInvariantDerivation_one_tmul]
+
+/-- A convolution product of fewer than `N` derivatives at the identity vanishes on `F ^ N * g` if
+`F 1 = 0`. -/
+theorem list_prod_ofLieAlgebra_apply_pow_mul_eq_zero_of_lt {κ : Type*} (X : κ → GroupLieAlgebra I G)
+    {l : List κ} {F : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} (hF : F 1 = 0) {N : ℕ} (hN : l.length < N)
+    (g : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G) (F ^ N * g) =
+      0 := by
+  have hF' := Ideal.pow_mem_pow (mem_complexSmoothVanishingIdeal_iff.2 hF) N
+  have h := Derivation.list_prod_apply_mem_pow
+    (fun i ↦ Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i)) l (n := 1)
+    (Ideal.mul_mem_right g _ (Ideal.pow_le_pow_right (by omega) hF'))
+  rw [pow_one, mem_complexSmoothVanishingIdeal_iff] at h
+  rw [list_prod_ofLieAlgebra_apply_eq_derivation, h]
+
+/-- **The leading order of a product of derivatives at the identity.** If `F 1 = 0`, then the value
+of `X₁ * ⋯ * Xₙ` at `F ^ n * g` is `n!` times the product of the derivatives `Xᵢ F` and of
+`g 1`. -/
+theorem list_prod_ofLieAlgebra_apply_pow_length_mul {κ : Type*} (X : κ → GroupLieAlgebra I G)
+    (l : List κ) {F : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} (hF : F 1 = 0) (g : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G)
+        (F ^ l.length * g) =
+      l.length.factorial * ((l.map fun i ↦
+        (ofLieAlgebra (X i) : CompactlySupportedDistribution I G) F).prod * g 1) := by
+  have h := Derivation.list_prod_apply_pow_mul_sub_mem
+    (fun i ↦ Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i)) l
+    (mem_complexSmoothVanishingIdeal_iff.2 hF) g
+  rw [mem_complexSmoothVanishingIdeal_iff, ← ContMDiffMap.evalAlgHom_apply (𝕜 := ℝ)] at h
+  simp only [map_sub, map_nsmul, map_mul, map_list_prod, sub_eq_zero] at h
+  simpa [list_prod_ofLieAlgebra_apply_eq_derivation, Function.comp_def] using h
+
 /-- **Adjoint covariance**: `δ_g * X = Ad(g) X * δ_g`. -/
 theorem delta_mul_ofLieAlgebra (g : G) (X : GroupLieAlgebra I G) :
     (delta g * ofLieAlgebra X : CompactlySupportedDistribution I G) =
@@ -211,6 +277,16 @@ theorem delta_mul_ofEnvelopingAlgebra (g : G)
   | mul u v hu hv =>
     simp only [map_mul, ← mul_assoc, hu]
     simp only [mul_assoc, hv]
+
+/-- The distribution of a monomial in elements `1 ⊗ X i` of `ℂ ⊗ 𝔤` is the convolution product of
+the derivatives in the directions `X i`. -/
+@[simp]
+theorem ofEnvelopingAlgebra_pbwMonomial {κ : Type*} (X : κ → GroupLieAlgebra I G) (l : List κ) :
+    ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+        (fun i ↦ 1 ⊗ₜ X i) l) =
+      (l.map fun i ↦ ofLieAlgebra (X i)).prod := by
+  rw [UniversalEnvelopingAlgebra.pbwMonomial_def, map_list_prod, List.map_map, List.map_map]
+  simp only [Function.comp_def, ofEnvelopingAlgebra_ι_tmul, one_smul]
 
 /-- A subalgebra of distributions which contains the derivatives at the identity contains the image
 of the enveloping algebra. -/

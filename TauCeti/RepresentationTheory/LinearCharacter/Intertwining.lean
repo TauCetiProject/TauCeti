@@ -59,6 +59,8 @@ of `ρ`.
 * `Representation.IntertwiningMap.apply_eq_zero_of_apply_eq_self`: an intertwining map into the
   line of `ψ` vanishes on every vector fixed by some `g` with `ψ g ≠ 1`;
   `Representation.IntertwiningMap.apply_tmul_eq_zero_of_apply_eq_self` is its form on `v ⊗ w`.
+* `Representation.nontrivial_intertwiningMap_ofLinearCharacter_iff`: over a domain, there is a
+  nonzero intertwining map between two lines exactly when their characters agree.
 
 ## References
 
@@ -245,5 +247,15 @@ theorem coe_dualCharEigenspaceEquiv_symm_apply (ρ : Representation k G V) (χ :
   (rfl)
 
 end Dual
+
+/-- **Two lines over a domain have a nonzero intertwining map between them exactly when their
+characters agree.** -/
+@[simp]
+theorem nontrivial_intertwiningMap_ofLinearCharacter_iff [CommSemiring k] [IsCancelMulZero k]
+    [Nontrivial k] {χ ψ : G →* kˣ} :
+    Nontrivial (IntertwiningMap (ofLinearCharacter χ) (ofLinearCharacter ψ)) ↔ χ = ψ := by
+  rw [(intertwiningMapOfLinearCharacterEquiv χ (ofLinearCharacter ψ)).toEquiv.nontrivial_congr,
+    Submodule.nontrivial_iff_ne_bot, ne_eq, weightSpace_ofLinearCharacter_eq_bot_iff, not_not,
+    eq_comm]
 
 end Representation

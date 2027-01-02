@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.OrbitSection
+public import TauCeti.MeasureTheory.Group.Orbit.Section
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
 import TauCeti.MeasureTheory.Group.OrbitLift.Invariance

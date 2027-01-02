@@ -35,6 +35,7 @@ graph left by deleting a set of vertices.
 
 ## Main results
 
+* `SimpleGraph.ncard_oddComponents_bot`: an edgeless graph has as many odd components as vertices.
 * `SimpleGraph.Iso.ncard_oddComponents_eq`: isomorphic graphs have the same number of odd
   components.
 * `SimpleGraph.Embedding.encard_oddComponents_add_one_eq`: adding an isolated vertex adds one odd
@@ -52,6 +53,17 @@ open Set
 namespace SimpleGraph
 
 variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+
+/-- Every vertex of an edgeless graph is an odd component, so there are as many odd components as
+vertices. -/
+@[simp]
+theorem ncard_oddComponents_bot : (⊥ : SimpleGraph V).oddComponents.ncard = Nat.card V := by
+  have hsupp (v : V) : ((⊥ : SimpleGraph V).connectedComponentMk v).supp = {v} := by
+    ext w
+    simp [ConnectedComponent.eq]
+  have huniv : (⊥ : SimpleGraph V).oddComponents = univ :=
+    eq_univ_of_forall fun c ↦ c.ind fun v ↦ by simp [hsupp]
+  rw [huniv, ncard_univ, natCard_connectedComponent_bot]
 
 /-- Isomorphic graphs have the same number of odd components. -/
 theorem Iso.ncard_oddComponents_eq (φ : G ≃g G') :

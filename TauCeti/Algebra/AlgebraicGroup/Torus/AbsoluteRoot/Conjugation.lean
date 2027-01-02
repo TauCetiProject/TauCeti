@@ -205,15 +205,6 @@ theorem exists_isCharacterConjugation
       Function.Surjective ((CommHopfAlgCat.mkQuotient G.obj S).hom.characterRestriction
         (hS.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top) :=
     BialgHom.characterRestriction_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-  -- The base change of the ideal of a torus is the kernel of restriction to it.
-  have hker {G : FiniteTypeCommHopfAlgCat.{u, u} k} {S : HopfIdeal k G.obj}
-      (hS : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G S))
-      (x : AlgebraicClosure k ⊗[k] G.obj) :
-      (CommHopfAlgCat.mkQuotient G.obj S).hom.characterRestriction
-          (hS.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top x = 0 ↔
-        x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) S := by
-    rw [CommHopfAlgCat.mem_baseChangeHopfIdeal_iff, CommHopfAlgCat.hom_baseChangeMap,
-      BialgHom.characterRestriction_eq_iff, map_zero]
   let ε : FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H' ≅
       FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H := ObjectProperty.isoMk _ e
   have hε : FiniteTypeCommHopfAlgCat.toBialgHom ε.hom = e.hom.hom := by
@@ -226,8 +217,10 @@ theorem exists_isCharacterConjugation
     (by rw [BialgHom.coe_comp]; exact (hsurj hT).comp he) (hsurj hT')
     (Eq.trans ?_ (hg.symm.trans (congrArg (conjugate · g) ?_)))
   · ext x
-    rw [mem_comapOfSurjective, mem_kerOfSurjective, BialgHom.comp_apply, hε, hker hT]
+    rw [mem_comapOfSurjective, mem_kerOfSurjective, BialgHom.comp_apply, hε,
+      BialgHom.characterRestriction_mkQuotient_eq_zero_iff]
   · ext x
-    exact ((mem_kerOfSurjective ..).trans (hker hT' x)).symm
+    exact ((mem_kerOfSurjective ..).trans
+      (BialgHom.characterRestriction_mkQuotient_eq_zero_iff _)).symm
 
 end TauCeti.HopfIdeal

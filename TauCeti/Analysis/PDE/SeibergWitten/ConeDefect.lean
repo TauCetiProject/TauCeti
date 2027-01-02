@@ -29,7 +29,7 @@ curvature.
 At a point where `s = |α|²`, the cutoff current is
 `Θ(v, w) = (1 - χ(s)) i F_a(v, w) + 2 χ'(s) Im (conj (∇_v α) ∇_w α)`
 (`TauCeti.SeibergWitten.cutoffCurrent_apply_pair`). The distance to a pointed cone is subadditive
-and positively homogeneous (`AddSubmonoidClass.infDist_add_le`, `PointedCone.infDist_smul`), so
+and positively homogeneous (`AddMemClass.infDist_add_le`, `PointedCone.infDist_smul`), so
 the two terms are estimated separately:
 
 * the two-form `Im (conj (∇_v α) ∇_w α)` is at distance at most

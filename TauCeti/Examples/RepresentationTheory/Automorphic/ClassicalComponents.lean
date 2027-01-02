@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Examples.MeasureTheory.Group.Height
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Arithmetic
 public import TauCeti.NumberTheory.ModularForms.Adelization.Group
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.GeneralLinear
 public import TauCeti.RepresentationTheory.Automorphic.ClassicalComponents.Basic
 public import TauCeti.RepresentationTheory.Automorphic.ClassicalComponents.Growth
 public import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -42,36 +43,28 @@ namespace TauCeti.Examples.ClassicalComponents
 
 /-! ### `GL₂` over `ℚ` -/
 
-/-- The rational points `GL₂(ℚ)`, on the diagonal in `GL₂(ℝ) × GL₂(𝔸_f)`. -/
-def rationalPoints : Subgroup (GL (Fin 2) ℝ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :=
-  ofRat.range.map glEquiv.toMonoidHom
-
-theorem mem_rationalPoints_iff {p : GL (Fin 2) ℝ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
-    p ∈ rationalPoints ↔ ∃ γ : GL (Fin 2) ℚ, (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ,
-      GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ) = p := by
-  simp [rationalPoints]
-
 variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
 
 /-- If the determinants of the open level `J` contain `Ô^×`, then `1` represents the only double
 coset. -/
 theorem isComponentSystem_one (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) :
-    IsComponentSystem rationalPoints J fun _ : Unit ↦ 1 where
+    IsComponentSystem (AdelicGL.rationalSubgroup (Fin 2)) J fun _ : Unit ↦ 1 where
   exists_mul_mul_eq d := by
     obtain ⟨γ, g, u, -, h⟩ := exists_ofRat_mul_ofReal_mul_ofFinite_eq hJ hdet (ofFinite d)
     have h' := congrArg (fun x ↦ (glEquiv x).2) h
     simp only [glEquiv_ofRat_mul_ofReal_mul_ofFinite, glEquiv_ofFinite] at h'
-    exact ⟨(), _, mem_rationalPoints_iff.mpr ⟨γ, rfl⟩, u, u.property, by simpa using h'⟩
+    exact ⟨(), _, AdelicGL.mem_rationalSubgroup_iff.mpr ⟨γ, rfl⟩, u, u.property, by simpa using h'⟩
   eq_of_mul_mul_eq _ _ _ _ := rfl
 
 /-- The matrices of positive determinant in the arithmetic group at `g` form the image in `GL₂(ℝ)`
 of the congruence group `GL₂(ℚ)⁺ ∩ g J g⁻¹`. -/
 theorem mem_componentGroupReal_iff_mem_componentSubgroup_and_det_pos
     {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} {x : GL (Fin 2) ℝ} :
-    x ∈ componentGroupReal J g ↔ x ∈ componentSubgroup rationalPoints J g ∧ 0 < x.det.val := by
+    x ∈ componentGroupReal J g ↔
+      x ∈ componentSubgroup (AdelicGL.rationalSubgroup (Fin 2)) J g ∧ 0 < x.det.val := by
   simp only [mem_componentGroupReal_iff, mem_componentGroup_iff, mem_componentSubgroup_iff,
-    mem_rationalPoints_iff, Prod.mk.injEq]
+    AdelicGL.mem_rationalSubgroup_iff, Prod.mk.injEq]
   constructor
   · rintro ⟨γ, ⟨hdet, hγ⟩, rfl⟩
     exact ⟨⟨_, ⟨γ, rfl, rfl⟩, hγ⟩, by simpa [GeneralLinearGroup.map_det] using hdet⟩
@@ -81,10 +74,10 @@ theorem mem_componentGroupReal_iff_mem_componentSubgroup_and_det_pos
 /-- Smooth functions of level `K₀(N)` on `GL₂(ℚ) \ GL₂(𝔸)` are the smooth functions on `GL₂(ℝ)`
 invariant under the arithmetic group of level `N`. -/
 def classicalEquivLevel0 {N : Ideal ℤ} (hN : N ≠ ⊥) :
-    adelicSmoothFunctions.leftInvariantLevel 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) rationalPoints
-        (level0 ℚ N) ≃ₗ[ℂ]
+    adelicSmoothFunctions.leftInvariantLevel 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
+        (AdelicGL.rationalSubgroup (Fin 2)) (level0 ℚ N) ≃ₗ[ℂ]
       smoothLeftInvariant 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
-        (componentSubgroup rationalPoints (level0 ℚ N) 1) :=
+        (componentSubgroup (AdelicGL.rationalSubgroup (Fin 2)) (level0 ℚ N) 1) :=
   (adelicSmoothFunctions.classicalEquiv _ _ _ _ (isOpen_level0 ℚ hN)
     (isComponentSystem_one (isOpen_level0 ℚ hN) (map_det_level0 ℚ N).ge)).trans
       (LinearEquiv.funUnique Unit ℂ _)
@@ -92,8 +85,8 @@ def classicalEquivLevel0 {N : Ideal ℤ} (hN : N ≠ ⊥) :
 /-- The equivalence at level `K₀(N)` restricts a function to `x ↦ f (x, 1)`. -/
 @[simp]
 theorem coe_classicalEquivLevel0_apply {N : Ideal ℤ} (hN : N ≠ ⊥)
-    (f : adelicSmoothFunctions.leftInvariantLevel 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) rationalPoints
-      (level0 ℚ N)) :
+    (f : adelicSmoothFunctions.leftInvariantLevel 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
+      (AdelicGL.rationalSubgroup (Fin 2)) (level0 ℚ N)) :
     (classicalEquivLevel0 hN f).val = adelicSmoothFunctions.slice _ _ 1 f.val := by
   simp [classicalEquivLevel0]
 
@@ -101,7 +94,7 @@ theorem coe_classicalEquivLevel0_apply {N : Ideal ℤ} (hN : N ≠ ⊥)
 @[simp]
 theorem slice_classicalEquivLevel0_symm {N : Ideal ℤ} (hN : N ≠ ⊥)
     (m : smoothLeftInvariant 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
-      (componentSubgroup rationalPoints (level0 ℚ N) 1)) :
+      (componentSubgroup (AdelicGL.rationalSubgroup (Fin 2)) (level0 ℚ N) 1)) :
     adelicSmoothFunctions.slice _ _ 1 ((classicalEquivLevel0 hN).symm m).val = m.val := by
   rw [← coe_classicalEquivLevel0_apply hN, LinearEquiv.apply_symm_apply]
 

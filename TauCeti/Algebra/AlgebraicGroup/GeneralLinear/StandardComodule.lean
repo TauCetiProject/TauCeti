@@ -52,7 +52,8 @@ invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
   corestriction to a group algebra which makes that matrix diagonal is the comodule with the
   diagonal weights.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint_corestrictStandardComodule`: a point `g`
-  acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`.
+  acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`;
+  `TauCeti.GeneralLinear.piScalarRight_endOfPoint_corestrictStandardComodule` is the pointwise form.
 * `TauCeti.GeneralLinear.charpoly_endOfPoint_standardComodule`: the characteristic polynomial of a
   point on the standard comodule is that of its matrix.
 * `TauCeti.GeneralLinear.toMatrix_baseChange_basisFun_endOfPoint_standardComodule`: in the base
@@ -419,6 +420,23 @@ theorem piScalarRight_comp_endOfPoint_corestrictStandardComodule {H : Type*} [Co
         (TensorProduct.piScalarRight R A A (Fin n)).toLinearMap := by
   let _ := standardComodule R n
   rw [← piScalarRight_comp_endOfPoint, ofConv_toConv, ← Comodule.endOfPoint_corestrict]
+
+/-- Pointwise form of
+`TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint_corestrictStandardComodule`: in coordinates, a
+point `g` of `H` acts on a vector of `A ⊗[R] Rⁿ ≃ Aⁿ`, for the standard comodule corestricted along
+`f`, by the invertible matrix named by the point `g ∘ f` of `GLₙ`. -/
+theorem piScalarRight_endOfPoint_corestrictStandardComodule {H : Type*} [CommRing H]
+    [HopfAlgebra R H] (f : coordinateHopfAlgebra R n →ₐc[R] H) (g : H →ₐ[R] A)
+    (x : A ⊗[R] (Fin n → R)) :
+    letI := corestrictStandardComodule R n f
+    TensorProduct.piScalarRight R A A (Fin n) (Comodule.endOfPoint (Fin n → R) g x) =
+      (pointToGeneralLinear n (toConv (g.comp (f : coordinateHopfAlgebra R n →ₐ[R] H))) :
+        Matrix (Fin n) (Fin n) A) *ᵥ TensorProduct.piScalarRight R A A (Fin n) x := by
+  let _ := corestrictStandardComodule R n f
+  have h := LinearMap.congr_fun
+    (piScalarRight_comp_endOfPoint_corestrictStandardComodule R n f g) x
+  rwa [LinearMap.comp_apply, LinearMap.comp_apply, Matrix.GeneralLinearGroup.toLin_apply,
+    Matrix.mulVecLin_apply] at h
 
 /-- A point of `GLₙ` acts on the standard representation with the characteristic polynomial of
 the invertible matrix it names. -/

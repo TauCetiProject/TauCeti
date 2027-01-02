@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
-import TauCeti.Algebra.Group.Action.Faithful
-import TauCeti.LinearAlgebra.RootSystem.WeightAction
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HasRootDatum
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The based root datum realized by a system of root groups
 
-Let `T` be a split maximal torus of a smooth connected affine group over a field, let `P` be a
-reduced root datum on the character lattice of `T`, and let `x_i : 𝔾ₐ → G` be a system of root
+Let `T` be a split maximal torus of a connected affine group of finite type over a field. Let `P`
+be a root datum on the character lattice of `T`, and let `x_i : 𝔾ₐ → G` be a system of root
 groups for `T` and `P` (`TauCeti.SplitMaximalTorus.RootGroups`). Let `b` be a base of `P`, and let
 `B` be a closed subgroup whose Lie algebra contains the root vector `X_i` exactly when `α_i` is
 positive for `b`. Then `T` and `B` realize the based root datum `(P, b)` in the sense of
@@ -39,17 +39,9 @@ universe u v w
 namespace TauCeti.SplitMaximalTorus.RootGroups
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] {r : ℕ}
+  [ConnectedSpace (PrimeSpectrum H)] {r : ℕ}
   {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus k H r}
-  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P)
-
-/-- The Weyl group of the root datum `P` is the Weyl group of the torus `T`: an element goes to its
-action on the character lattice, written multiplicatively. -/
-private noncomputable def weylGroupMulEquiv :
-    P.weylGroup ≃* BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
-  (P.weylGroup.equivMapOfInjective _ (MulDistribMulAction.toMulAut_multiplicative_injective
-    (A := ULift.{u} (Fin r) →₀ ℤ))).trans
-    (MulEquiv.subgroupCongr D.weylGroup_eq_map_weylGroup).symm
+  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
 
 variable {B : HopfIdeal k H} {b : P.Base}
   (hB : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i)
@@ -57,21 +49,24 @@ variable {B : HopfIdeal k H} {b : P.Base}
 /-- **A system of root groups realizes its based root datum.** If the roots `α_i` with
 `X_i ∈ Lie B` are the positive roots of the base `b`, then `T` and `B` realize `(P, b)`, with the
 identity as the identification of the character lattices. -/
-noncomputable def rootModel : T.RootModel B b where
-  characterEquiv := .refl ℤ _
-  range_root_eq := D.nontrivialAdjointWeights_eq_range_root.symm
-  isSimpleRoot_root_iff := D.isSimpleRoot_root_iff hB
-  weylGroupEquiv := D.weylGroupMulEquiv.symm
-  weylGroupEquiv_apply w x := by
-    obtain ⟨w, rfl⟩ := D.weylGroupMulEquiv.surjective w
-    rw [MulEquiv.symm_apply_apply]
-    -- The equivalence sends `w` to its action on `Multiplicative` of the character lattice, which
-    -- is by definition the action of `w` on the lattice.
-    rfl
+noncomputable def rootModel : T.RootModel B b :=
+  have := D.hasRootDatum.finite_index
+  have := b.isReduced
+  .ofWeylGroupEq D.nontrivialAdjointWeights_eq_range_root (D.isSimpleRoot_root_iff hB)
+    D.weylGroup_eq_map_weylGroup
 
 /-- The realization of `(P, b)` identifies the character lattices by the identity. -/
 @[simp]
 theorem rootModel_characterEquiv : (D.rootModel hB).characterEquiv = .refl ℤ _ :=
-  (rfl)
+  RootModel.ofWeylGroupEq_characterEquiv _ _ _
+
+/-- The Weyl group equivalence of the realization of `(P, b)` is the equivalence given by the root
+groups. -/
+@[simp]
+theorem rootModel_weylGroupEquiv :
+    (D.rootModel hB).weylGroupEquiv =
+      (have := (D.rootModel hB).isReduced
+       BialgHom.weylGroupEquiv (M := ULift.{u} (Fin r) →₀ ℤ) D.weylGroup_eq_map_weylGroup) :=
+  RootModel.ofWeylGroupEq_weylGroupEquiv _ _ _
 
 end TauCeti.SplitMaximalTorus.RootGroups

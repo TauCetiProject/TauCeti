@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
 import Mathlib.RingTheory.Jacobson.Semiprimary
+import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.LinearAlgebra.Submodule.EqOn
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Subrepresentations of a semisimple representation
@@ -63,6 +66,8 @@ modules over the group algebra, carried across the supremum by
   a surjective intertwining map from a semisimple representation is semisimple.
 * `Representation.IntertwiningMap.exists_comp_eq_id_of_surjective`: a surjective intertwining map
   out of a semisimple representation has a section.
+* `Representation.IntertwiningMap.exists_sub_apply_mem`: an intertwining map lifts through one with
+  semisimple source, modulo a subrepresentation of the target.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_range`: the range of an intertwining
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
@@ -71,6 +76,8 @@ modules over the group algebra, carried across the supremum by
   semisimple representation is semisimple.
 * `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
   every characteristic.
+* `Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow`: a representation in
+  which every element acts as a power of one semisimple operator is semisimple.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
@@ -138,6 +145,36 @@ theorem Representation.IntertwiningMap.exists_comp_eq_id_of_surjective
     asModuleEquiv_apply, asModuleEquiv_symm_apply]
   exact h
 
+/-- **Lifting modulo a subrepresentation.** Let `ρ` be semisimple and let `f : ρ → σ` and
+`g : τ → σ` be intertwining maps. If the image of `g` lies in the sum of the image of `f` and a
+subrepresentation `N` of `σ`, then `g` lifts through `f` modulo `N`. -/
+theorem Representation.IntertwiningMap.exists_sub_apply_mem {X : Type*} [AddCommGroup X]
+    [Module k X] {σ : Representation k G V} {τ : Representation k G X}
+    [ρ.IsSemisimpleRepresentation] (f : ρ.IntertwiningMap σ) (N : Subrepresentation σ)
+    (g : τ.IntertwiningMap σ) (h : ∀ x, g x ∈ f.range ⊔ N) :
+    ∃ F : τ.IntertwiningMap ρ, ∀ x, g x - f (F x) ∈ N := by
+  have hN (v w : V) : N.mkQ v = N.mkQ w ↔ v - w ∈ N := by
+    rw [Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
+      Subrepresentation.mem_toSubmodule]
+  -- The composite `f'` of `f` with the quotient map has a section `s` over its range.
+  let f' := N.mkQ.comp f
+  obtain ⟨s, hs⟩ := (f'.codRestrict f'.range fun v ↦ ⟨v, rfl⟩).exists_comp_eq_id_of_surjective
+    fun ⟨_, v, hv⟩ ↦ ⟨v, Subtype.ext ((f'.codRestrict_apply_coe _ _ v).trans hv)⟩
+  have hf' (v) : f' v = N.mkQ (f v) := comp_apply ..
+  have hs' (y) : f' (s y) = y := by
+    have h := congrArg Subtype.val (DFunLike.congr_fun hs y)
+    rw [comp_apply, id_apply] at h
+    exact (f'.codRestrict_apply_coe _ _ _).symm.trans h
+  let g' := (N.mkQ.comp g).codRestrict f'.range fun x ↦ by
+    have hx := h x
+    rw [← Subrepresentation.mem_toSubmodule, Subrepresentation.toSubmodule_sup,
+      IntertwiningMap.range_toSubmodule] at hx
+    obtain ⟨_, ⟨v, rfl⟩, n, hn, hx⟩ := Submodule.mem_sup.1 hx
+    exact ⟨v, ((hN _ _).2 (by simpa [← hx] using hn)).symm⟩
+  have hg' (x) : (g' x : V ⧸ N.toSubmodule) = N.mkQ (g x) :=
+    ((N.mkQ.comp g).codRestrict_apply_coe _ _ x).trans (comp_apply ..)
+  exact ⟨s.comp g', fun x ↦ (hN _ _).1 <| by rw [← hg', comp_apply, ← hf', hs']⟩
+
 /-- **The image of a semisimple representation is semisimple.** The range of an intertwining map
 out of a semisimple representation carries a semisimple representation. -/
 theorem Representation.IntertwiningMap.isSemisimpleRepresentation_range
@@ -159,6 +196,34 @@ instance Representation.isSemisimpleRepresentation_trivial :
   exists_isCompl U := by
     obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
     exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
+
+/-- A representation in which every element acts as a power of a fixed semisimple operator `ρ g₀` is
+semisimple. -/
+theorem Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow {G : Type*} [Group G]
+    {ρ : Representation k G V} {g₀ : G}
+    (hs : Module.End.IsSemisimple (ρ g₀)) (h : ∀ g, ∃ n : ℤ, ρ g = ρ (g₀ ^ n)) :
+    ρ.IsSemisimpleRepresentation := by
+  refine ⟨fun S ↦ ?_⟩
+  obtain ⟨T, hT, hST⟩ := Module.End.isSemisimple_iff.1 hs S.toSubmodule
+    fun v hv ↦ S.apply_mem_toSubmodule g₀ hv
+  -- Since `ρ g₀` is surjective and preserves both `S` and its complement `T`, it maps `T` onto `T`.
+  have hS : S.toSubmodule.map (ρ g₀) ≤ S.toSubmodule :=
+    Submodule.map_le_iff_le_comap.2 fun _ hv ↦ S.apply_mem_toSubmodule g₀ hv
+  have hmap : T ≤ T.map (ρ g₀) :=
+    ((le_iff_eq_of_codisjoint_of_disjoint
+      (Submodule.codisjoint_map (ρ.apply_bijective g₀).surjective hST.symm.codisjoint)
+      (hST.disjoint.mono_left hS)).1 (Submodule.map_le_iff_le_comap.2 hT)).ge
+  -- Hence so do all integer powers of `ρ g₀`, as permutations of `V`.
+  let π := (MulAction.toPermHom (Module.End k V)ˣ V).comp ρ.toHomUnits
+  have hπ (g : G) : ⇑(π g) = ρ g := rfl
+  have hbij : Set.BijOn (π g₀) T T := by
+    rw [hπ]
+    exact ⟨hT, (ρ.apply_bijective g₀).injective.injOn, hmap⟩
+  have hz (n : ℤ) : Set.MapsTo (ρ (g₀ ^ n)) T T := by
+    rw [← hπ, map_zpow]
+    exact (hbij.perm_zpow n).mapsTo
+  exact ⟨⟨T, fun g v hv ↦ by obtain ⟨n, hn⟩ := h g; exact hn ▸ hz n hv⟩,
+    Subrepresentation.isCompl_toSubmodule.1 hST⟩
 
 /-- **The dual of a finite-dimensional semisimple representation is semisimple.** A
 subrepresentation `S` of `σ.dual` is the annihilator of its coannihilator `S°`, a subrepresentation

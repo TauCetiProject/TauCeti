@@ -205,6 +205,17 @@ theorem coe_positiveEndOrbitEquiv_symm_apply {B : Set V} (q : Puncture)
     ((positiveEndOrbitEquiv q).symm y).val = fun t ↦ y.val (q.endSign * t) :=
   (rfl)
 
+/-- Replacing the orbit at one end before or after reading the orbits in the positive end charts
+gives the same loops. -/
+theorem update_comp_endSign_mul {B : Set V} (X : ∀ r, ω.periodicOrbitsIn (H r) B) (q : Puncture)
+    (w : ω.periodicOrbitsIn (H q) B) :
+    update (fun r t ↦ (X r).val (r.endSign * t)) q (fun t ↦ w.val (q.endSign * t)) =
+      fun r t ↦ (update X q w r).val (r.endSign * t) := by
+  funext r
+  obtain rfl | hr := eq_or_ne r q
+  · simp only [update_self]
+  · simp only [update_of_ne hr]
+
 omit [FiniteDimensional ℝ V] in
 /-- The action of a loop for the positive end Hamiltonian `H'_q` is `±` the action, for `H_q`,
 of the loop read with the time `±t` of the end. -/

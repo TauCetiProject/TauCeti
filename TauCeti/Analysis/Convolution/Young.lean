@@ -119,6 +119,8 @@ defining `f ⋆[L] g` therefore converges almost everywhere
   for the convolution `f ⋆ₘ[ν] g` of scalar functions.
 * `MeasureTheory.eNorm_mconvolution_le_eLpNorm_mul_eLpNorm`: the pointwise Young inequality
   `‖(f ⋆ₘ[μ] g) x‖ ≤ ‖f‖_p ‖g‖_q` for Hölder conjugate exponents.
+* `MeasureTheory.lintegral_eNorm_comp_sub_smul_le`: `∫ ‖K (x - y) • f y‖ dy ≤ ‖K‖_p ‖f‖_q`, with
+  the `Lᵖ` norm of `K` taken off a ball when `f` vanishes near `x`.
 * `MeasureTheory.enorm_convolution_le_lintegral`: the pointwise bound for `f ⋆[L, μ] g`.
 * `MeasureTheory.convolutionExistsAt_of_lintegral_lt_top`: the integrand of the convolution at
   `x` is integrable when `∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ` is finite.
@@ -370,6 +372,33 @@ theorem Integrable.memLp_mconvolution {p : ℝ≥0∞} (hf : Integrable f ν) (h
       (ENNReal.mul_lt_top (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top hg.eLpNorm_lt_top)
 
 end MConvolution
+
+section Localized
+
+variable {G 𝕜 F : Type*} [NormedAddCommGroup G] [MeasurableSpace G] [BorelSpace G]
+  {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant] [NormedRing 𝕜] [NormedAddCommGroup F]
+  [MulActionWithZero 𝕜 F] [IsBoundedSMul 𝕜 F]
+
+/-- **Hölder's inequality away from the singularity of a kernel.** If `f` vanishes almost
+everywhere off a set `s` whose points have distance more than `r` from `x`, then for Hölder
+conjugate exponents `p` and `q`, `∫ ‖K (x - y) • f y‖ dy` is at most the `Lᵖ` norm of `K` off the
+closed ball of radius `r` about the origin times the `L^q` norm of `f`. -/
+theorem lintegral_eNorm_comp_sub_smul_le {K : G → 𝕜} (hK : AEStronglyMeasurable K μ) {f : G → F}
+    {s : Set G} (hf : ∀ᵐ y ∂μ, y ∉ s → f y = 0) {x : G} {r : ℝ} (hr : ∀ y ∈ s, r < ‖x - y‖)
+    {p q : ℝ≥0∞} [p.HolderConjugate q] :
+    ∫⁻ y, ‖K (x - y) • f y‖ₑ ∂μ ≤ eLpNorm K p (μ.restrict {z | r < ‖z‖}) * eLpNorm f q μ := by
+  have hS : MeasurableSet {z : G | r < ‖z‖} := measurableSet_lt measurable_const measurable_norm
+  have hx := Measure.measurePreserving_sub_left μ x
+  rw [← eLpNorm_indicator_eq_eLpNorm_restrict hS.nullMeasurableSet,
+    ← eLpNorm_comp_measurePreserving (hK.indicator hS) hx]
+  refine le_trans ?_ (eLpNorm_smul_le_mul_eLpNorm_of_pos (r := 1) one_pos)
+  refine (lintegral_mono_ae ?_).trans lintegral_eNorm_le_eLpNorm_one
+  filter_upwards [hf] with y hy
+  by_cases h : y ∈ s
+  · rw [Pi.smul_apply', Function.comp_apply, Set.indicator_of_mem (hr y h)]
+  · simp [hy h]
+
+end Localized
 
 end MeasureTheory
 

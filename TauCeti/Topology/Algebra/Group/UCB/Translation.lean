@@ -43,6 +43,8 @@ of `UCB G`; no continuity statement is made for right translations.
 * `TauCeti.compContinuous_mulLeft_mem_ucbSubalgebra`,
   `TauCeti.compContinuous_mulRight_mem_ucbSubalgebra` (and additive counterparts): `ucbSubalgebra`
   and `ucb` are closed under left and right translation.
+* `TauCeti.continuous_compContinuous_mulLeft` (and additive counterpart): for `f` in
+  `ucbSubalgebra 𝕜 G`, the orbit map `g ↦ f (g * ·)` is continuous for the supremum norm.
 * `TauCeti.UCB.leftTranslation_le_leftTranslation_iff`,
   `TauCeti.UCB.leftTranslation_apply_algebraMap` (and additive counterparts): left translation
   preserves the order and the constant functions; likewise for right translation.
@@ -84,6 +86,23 @@ theorem compContinuous_mulLeft_mem_ucbSubalgebra {f : G →ᵇ 𝕜} (hf : f ∈
   intro ε hε
   filter_upwards [hconj.eventually (hf ε hε)] with u hu x
   simpa [mul_assoc] using hu (g * x)
+
+/-- The orbit map `g ↦ f (g * ·)` of a function `f` in `ucbSubalgebra 𝕜 G` is continuous for the
+supremum norm. -/
+@[to_additive (dont_translate := 𝕜)
+  /-- The orbit map `g ↦ f (g + ·)` of a function `f` in `addUcbSubalgebra 𝕜 G` is continuous for
+  the supremum norm. -/]
+theorem continuous_compContinuous_mulLeft {f : G →ᵇ 𝕜} (hf : f ∈ ucbSubalgebra 𝕜 G) :
+    Continuous fun g : G => f.compContinuous (ContinuousMap.mulLeft g) := by
+  refine continuous_iff_continuousAt.2 fun g => ?_
+  -- Near `g`, write `f (h * x) = f ((h * g⁻¹) * (g * x))`, where `h * g⁻¹ → 1`.
+  have h₁ : Tendsto (fun h : G => h * g⁻¹) (𝓝 g) (𝓝 1) :=
+    (continuous_mul_const g⁻¹).tendsto' g 1 (mul_inv_cancel g)
+  have h₂ := ((BoundedContinuousFunction.continuous_compContinuous
+    (ContinuousMap.mulLeft g)).tendsto f).comp ((mem_ucbSubalgebra_iff_tendsto.1 hf).comp h₁)
+  refine h₂.congr fun h => ?_
+  ext
+  simp
 
 /-- A right translate `x ↦ f (x * g)` of a function in `ucbSubalgebra 𝕜 G` lies in
 `ucbSubalgebra 𝕜 G`. -/
@@ -248,15 +267,9 @@ theorem tendsto_leftTranslation_apply_nhds_one (f : UCB G) :
 /-- The orbit map `g ↦ L_g f` of a function `f` in `UCB G` is continuous for the supremum norm. -/
 theorem continuous_leftTranslation_apply (f : UCB G) :
     Continuous fun g : G => leftTranslation g f := by
-  refine continuous_iff_continuousAt.2 fun g => ?_
-  -- Near `g`, write `L_h f = L_g (L_(g⁻¹ * h) f)`, where `g⁻¹ * h → 1`.
-  have h₁ : Tendsto (fun h : G => g⁻¹ * h) (𝓝 g) (𝓝 1) := by
-    simpa using (continuous_const_mul g⁻¹).tendsto g
-  have h₂ := ((leftTranslation g).continuous.tendsto f).comp
-    ((tendsto_leftTranslation_apply_nhds_one f).comp h₁)
-  refine h₂.congr fun h => ?_
-  ext
-  simp
+  refine continuous_induced_rng.2 ?_
+  simpa only [Function.comp_def, coe_leftTranslation] using
+    (continuous_compContinuous_mulLeft (ucb_eq_ucbSubalgebra G ▸ f.property)).comp continuous_inv
 
 /-- Left and right translations of `UCB G` commute. -/
 theorem commute_leftTranslation_rightTranslation (g h : G) :
@@ -356,15 +369,10 @@ theorem tendsto_leftTranslation_apply_nhds_zero (f : AddUCB A) :
 norm. -/
 theorem continuous_leftTranslation_apply (f : AddUCB A) :
     Continuous fun a : A => leftTranslation a f := by
-  refine continuous_iff_continuousAt.2 fun a => ?_
-  -- Near `a`, write `L_b f = L_a (L_(-a + b) f)`, where `-a + b → 0`.
-  have h₁ : Tendsto (fun b : A => -a + b) (𝓝 a) (𝓝 0) := by
-    simpa using (continuous_const_add (-a)).tendsto a
-  have h₂ := ((leftTranslation a).continuous.tendsto f).comp
-    ((tendsto_leftTranslation_apply_nhds_zero f).comp h₁)
-  refine h₂.congr fun b => ?_
-  ext
-  simp
+  refine continuous_induced_rng.2 ?_
+  simpa only [Function.comp_def, coe_leftTranslation] using
+    (continuous_compContinuous_addLeft (addUcb_eq_addUcbSubalgebra A ▸ f.property)).comp
+      continuous_neg
 
 -- As with `leftTranslation`, `AddUCB A ≃ₗᵢ[ℝ] AddUCB A` is a multiplicative group under
 -- composition rather than an additive group, so `rightTranslation` is defined directly on `A`

@@ -43,7 +43,9 @@ This is the form of the support condition of importance sampling: a proposal `ν
 the target `μ`, as long as the integrand vanishes there.
 
 The file also records that the singular part of an s-finite measure is s-finite
-(`MeasureTheory.Measure.singularPart.instSFinite`).
+(`MeasureTheory.Measure.singularPart.instSFinite`), and that the singular part of `μ` with respect
+to `ν` is the restriction of `μ` to a measurable `ν`-null set
+(`MeasureTheory.Measure.exists_singularPart_eq_restrict`).
 -/
 
 public section
@@ -67,6 +69,17 @@ theorem lintegral_rnDeriv_add_singularPart_univ (μ ν : Measure α)
 /-- The singular part of an s-finite measure is s-finite. -/
 instance singularPart.instSFinite [SFinite μ] : SFinite (μ.singularPart ν) :=
   sfinite_of_absolutelyContinuous (singularPart_le μ ν).absolutelyContinuous
+
+/-- The singular part of `μ` with respect to `ν` is the restriction of `μ` to a measurable `ν`-null
+set. -/
+theorem exists_singularPart_eq_restrict (μ ν : Measure α) :
+    ∃ s, MeasurableSet s ∧ ν s = 0 ∧ μ.singularPart ν = μ.restrict s := by
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · have hs := (mutuallySingular_singularPart μ ν).symm
+    exact ⟨hs.nullSet, hs.measurableSet_nullSet, hs.measure_nullSet,
+      singularPart_eq_restrict hs.measure_compl_nullSet hs.measure_nullSet⟩
+  · exact ⟨∅, .empty, measure_empty, by
+      rw [singularPart_of_not_haveLebesgueDecomposition h, restrict_empty]⟩
 
 /-- If `μ.withDensity g ≪ ν`, the singular part of `μ` with respect to `ν` carries no `g`-mass. -/
 theorem withDensity_singularPart_eq_zero (h : μ.withDensity g ≪ ν) :

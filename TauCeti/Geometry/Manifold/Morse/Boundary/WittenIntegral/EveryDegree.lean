@@ -54,6 +54,8 @@ degree. In particular the integral of a `d_t`-closed form is a Morse cocycle.
 
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_single`: its value at a critical
   point of index `k`.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_expSMulEquiv_sub`: multiplication by
+  `e^{(s - t) f}` carries `I_s` to `I_t`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_surjective`: it is onto the Morse
   cochains of degree `k`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_wittenExtDerivₗ`: the cochain
@@ -125,6 +127,14 @@ theorem IsMorseSmale.wittenIntegral_single (h : hX.IsMorseSmale) (t : ℝ)
     h.wittenIntegral 𝔬 hf t θ (Finsupp.single p n) =
       n * hX.unstableIntegral (𝔬.orientation p) p.property (expSMulEquiv k f t θ).val := by
   simp [wittenIntegral, Finsupp.llift_apply, zsmul_eq_mul]
+
+/-- **Change of parameter**: `I_t (e^{(s - t) f} θ) = I_s θ`, since both integrate `e^{s f} θ`. -/
+theorem IsMorseSmale.wittenIntegral_expSMulEquiv_sub (h : hX.IsMorseSmale) (s t : ℝ)
+    (θ : SmoothForm 𝓘(ℝ, E) M ℝ k) :
+    h.wittenIntegral 𝔬 hf t (expSMulEquiv k f (s - t) θ) = h.wittenIntegral 𝔬 hf s θ := by
+  refine Finsupp.lhom_ext fun p n ↦ ?_
+  rw [wittenIntegral_single, wittenIntegral_single,
+    expSMulEquiv_expSMulEquiv_of_forall_add_eq (h := f) (r := s) fun x ↦ by ring]
 
 /-- **The Witten integration map is onto the Morse cochains, in every degree.** For every Morse
 function on a compact manifold, every Morse–Smale adapted pseudo-gradient, all orientation data and

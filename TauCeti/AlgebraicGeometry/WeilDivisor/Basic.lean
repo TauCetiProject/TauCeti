@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Topology.Separation.Basic
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Weil divisors as finite integer combinations of points
@@ -30,10 +31,15 @@ support is finite.
 * Effective divisors are those with `0 ≤ D` in the coefficientwise order (`nonneg_iff`); they
   form the submonoid `AddSubmonoid.nonneg (WeilDivisor X)`.
 * `pushforward`, `pullback`: change of the point set along a map, respectively an injective map.
-  `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map.
+  `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map,
+  and `mem_support_pushforward_of_injective` the support.  Both operations are monotone
+  (`pushforward_mono`, `pullback_mono`), and pushforward along an injective map also reflects the
+  order (`pushforward_le_pushforward_iff_of_injective`).
   `pushforward_pullback_of_support_subset` recovers divisors supported in the range of the map.
 * `degree`, `weightedDegree`, `degreeZeroSubgroup`, `weightedDegreeZeroSubgroup`: the degrees and
-  their kernels.
+  their kernels. `weightedDegree_eq_finsum_mem_of_bijOn` computes the weighted degree as a sum over
+  a set that a map sends bijectively onto the points, such as a fundamental domain of a group
+  action on a cover of the point set.
 * `pointDifference`, `weightedPointBaseDifference`: the divisors `[x] - [y]` and
   `[x] - w x • [x₀]`. The first has degree zero; the second has weighted degree zero when
   `w x₀ = 1`.
@@ -207,6 +213,12 @@ lemma pushforward_apply (f : X → Y) (D : WeilDivisor X) :
     pushforward f D = D.mapDomain f :=
   (rfl)
 
+/-- Reindexing a divisor along a bijection of points is pushforward along it: rewrite with this
+lemma to use the `pushforward` API for a reindexing. -/
+lemma domCongr_eq_pushforward (e : X ≃ Y) (D : WeilDivisor X) :
+    Finsupp.domCongr e D = pushforward e D := by
+  rw [Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain, pushforward_apply]
+
 /-- The coefficient of the pushed-forward divisor at `y` is the sum of the coefficients over
 the fibre of `f` above `y`. -/
 lemma coeff_pushforward [DecidableEq Y] (f : X → Y) (D : WeilDivisor X) (y : Y) :
@@ -220,6 +232,20 @@ lemma coeff_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
     (D : WeilDivisor X) (x : X) :
     coeff (pushforward f D) (f x) = coeff D x := by
   simp only [coeff_eq_apply, pushforward_apply, Finsupp.mapDomain_apply_of_injective hf]
+
+/-- The coefficient of the pushed-forward divisor at a point outside the range of the map is
+zero. -/
+lemma coeff_pushforward_of_notMem_range {f : X → Y} (D : WeilDivisor X) {y : Y}
+    (hy : y ∉ Set.range f) : coeff (pushforward f D) y = 0 := by
+  rw [pushforward_apply, coeff_eq_apply, Finsupp.mapDomain_of_notMem_range _ _ hy]
+
+/-- The support of the pushforward of a divisor along an injective map consists of the images of the
+points in the support of the divisor. -/
+@[simp high, grind =]
+lemma mem_support_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
+    {D : WeilDivisor X} {y : Y} : y ∈ (pushforward f D).support ↔ ∃ x ∈ D.support, f x = y := by
+  classical
+  rw [pushforward_apply, Finsupp.mapDomain_support_of_injective hf, Finset.mem_image]
 
 lemma pushforward_zero (f : X → Y) : pushforward f (0 : WeilDivisor X) = 0 :=
   map_zero (pushforward f)
@@ -253,6 +279,16 @@ lemma pushforward_comp (g : Y → Z) (f : X → Y) :
 lemma pushforward_nonneg {D : WeilDivisor X} (hD : 0 ≤ D) (f : X → Y) :
     0 ≤ pushforward f D :=
   Finsupp.mapDomain_nonneg hD
+
+/-- Pushforward along any map preserves the coefficientwise order. -/
+lemma pushforward_mono (f : X → Y) : Monotone (pushforward f) := fun D E h ↦ by
+  simpa only [pushforward_apply] using Finsupp.mapDomain_mono h
+
+/-- Pushforward along an injective map preserves and reflects the coefficientwise order. -/
+@[simp]
+lemma pushforward_le_pushforward_iff_of_injective {f : X → Y} (hf : Function.Injective f)
+    {D E : WeilDivisor X} : pushforward f D ≤ pushforward f E ↔ D ≤ E := by
+  simpa only [pushforward_apply] using Finsupp.mapDomain_le_mapDomain_iff_le hf D E
 
 /-- Pull a formal divisor back along an injective map of point sets by reading its coefficients
 only at the points in the image.  For the inclusion of an open chart into a curve this is the
@@ -383,10 +419,32 @@ lemma weightedDegree_apply (w : X → ℤ) (D : WeilDivisor X) :
     weightedDegree w D = D.sum fun x n => n * w x := by
   simp only [weightedDegree_eq_weight, Finsupp.weight_apply, smul_eq_mul]
 
+/-- The weighted degree is the finite sum `∑ᶠ x, D x * w x` over all points. -/
+lemma weightedDegree_eq_finsum (w : X → ℤ) (D : WeilDivisor X) :
+    weightedDegree w D = ∑ᶠ x, D x * w x := by
+  simp only [weightedDegree_eq_weight, Finsupp.weight_eq_finsum, smul_eq_mul]
+
+/-- **The weighted degree on a fundamental domain.** If `p : Y → X` maps `S` bijectively onto `X`,
+then the weighted degree of `D` is the sum of `D (p y) * w (p y)` over `y ∈ S`. For instance, a
+divisor on the quotient of `Y` by a group action can be summed over a fundamental domain of the
+action. -/
+lemma weightedDegree_eq_finsum_mem_of_bijOn {p : Y → X} {S : Set Y}
+    (hS : Set.BijOn p S Set.univ) (w : X → ℤ) (D : WeilDivisor X) :
+    weightedDegree w D = ∑ᶠ y ∈ S, D (p y) * w (p y) := by
+  rw [weightedDegree_eq_finsum, ← finsum_mem_univ]
+  exact (finsum_mem_eq_of_bijOn p hS fun _ _ => rfl).symm
+
 @[simp]
 lemma weightedDegree_ofPoint (w : X → ℤ) (x : X) :
     weightedDegree w (ofPoint x) = w x := by
   simp [weightedDegree, ofPoint, Finsupp.weight_single]
+
+/-- The weighted degree of the divisor supported at one point is the coefficient times the
+weight of the point. -/
+@[simp]
+lemma weightedDegree_single (w : X → ℤ) (x : X) (n : ℤ) :
+    weightedDegree w (Finsupp.single x n) = n * w x := by
+  simp [weightedDegree, Finsupp.weight_single]
 
 @[simp]
 lemma weightedDegree_pushforward (wY : Y → ℤ) (f : X → Y) (D : WeilDivisor X) :

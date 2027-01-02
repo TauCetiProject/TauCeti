@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Dwy
 import TauCeti.Data.Fin.Basic
 import TauCeti.FieldTheory.GaloisCohomology.ArtinSchreier
 import TauCeti.FieldTheory.GaloisCohomology.TrivialFp
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.Duality
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.CohomFp

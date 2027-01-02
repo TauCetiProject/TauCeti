@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DeltaRing.CompleteEnvelope
 public import TauCeti.RingTheory.Prismatic.Hom
 public import TauCeti.RingTheory.Prismatic.Orientation
 import TauCeti.Algebra.Algebra.ULift
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Prismatic.ULift
 

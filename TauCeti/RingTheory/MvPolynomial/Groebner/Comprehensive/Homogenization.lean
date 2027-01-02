@@ -66,6 +66,8 @@ dehomogenizes the reduced bases found on the strata of `Iʰ`.
   variables, there are finitely many strata.
 * `MonomialOrder.exists_isChartNumerators_truncatedLeadingExponentsStratum`: the reduced Gröbner
   bases on basic conditions covering a stratum.
+* `MonomialOrder.isParametric_truncatedLeadingExponentsStratum`: these bases give a parametric
+  family on each stratum.
 * `MonomialOrder.isLocallyClosed_truncatedLeadingExponentsStratum`: the strata are locally closed.
 
 ## References
@@ -371,16 +373,23 @@ theorem exists_isChartNumerators_truncatedLeadingExponentsStratum [Finite σ]
   exact ⟨⟨c.equations, c.inequation ^ (N + 1)⟩, hc, by rwa [c.carrier_pow_succ],
     by rwa [c.carrier_pow_succ], G', hG'I, hG'⟩
 
+/-- For an arbitrary ideal in finitely many variables, the truncated leading exponent strata
+are parametric. The minimal exponents in the union over all degree bounds index the reduced
+basis. -/
+theorem isParametric_truncatedLeadingExponentsStratum [Finite σ] :
+    m.IsParametric I (m.truncatedLeadingExponentsStratum I L)
+      {e | Minimal (· ∉ (⋃ d, L d)ᶜ) e} := by
+  refine isParametric_of_isChartNumerators
+    truncatedLeadingExponentsStratum_subset_standardMonomialsStratum fun p hp ↦ ?_
+  obtain ⟨c, hc, hpc, hsub, G, -, hG⟩ :=
+    exists_isChartNumerators_truncatedLeadingExponentsStratum hp
+  exact ⟨c, hc, hpc, hsub, G, hG⟩
+
 /-- **The strata of an arbitrary ideal are locally closed.** For an ideal of `A[σ]`, with `σ`
 finite, the primes with given truncated leading exponents form a locally closed subset of
 `Spec A`. -/
 theorem isLocallyClosed_truncatedLeadingExponentsStratum [Finite σ] :
-    IsLocallyClosed (m.truncatedLeadingExponentsStratum I L) := by
-  obtain h | ⟨q, hq⟩ := (m.truncatedLeadingExponentsStratum I L).eq_empty_or_nonempty
-  · rw [h]
-    exact isOpen_empty.isLocallyClosed
-  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
-  rw [truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_reindex e 0 hq]
-  exact isLocallyClosed_standardMonomialsStratum (HomogeneousIdeal.isHomogeneous _)
+    IsLocallyClosed (m.truncatedLeadingExponentsStratum I L) :=
+  isParametric_truncatedLeadingExponentsStratum.isLocallyClosed
 
 end MonomialOrder

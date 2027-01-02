@@ -84,17 +84,20 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.isInvariant_reverse_iff`: a set is invariant under the reversed flow exactly when it is
   invariant under the flow.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
-  set all meet an open set, they all meet it before a common time.
+  set all meet an open set at positive times, they all meet it at positive times before a common
+  time.
 * `Flow.exists_mapsTo_neg_interior_of_isCompact`: if the interior of a backward-invariant set
   meets every orbit through a compact set, one nonpositive time map carries the compact set into it.
 * `Flow.exists_apply_mem_of_add_le_of_isCompact`: under the same hypotheses, a trajectory in the
   compact set sufficiently long after time `s` is in the backward-invariant set at time `s`.
-* `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
-  no time joins tend to infinity in absolute value.
+* `Flow.tendsto_abs_atTop_of_forall_apply_ne`: in a Hausdorff space, times between points converging
+  to two points that no time joins tend to infinity in absolute value.
 * `Flow.tendsto_apply_add_of_tendsto`, `Flow.tendsto_apply_of_tendsto_sub`: if `ϕ (a n) (x n)`
   converges, so do the points at the times `e + a n`, and at times whose differences with `a n`
   converge.
-* `Flow.homotopic_of_eq_apply`: maps sending each point to two times of its flow line are homotopic.
+* `Flow.homotopic_of_eq_apply`: two maps into an embedded space that send `y` to the flow line of
+  `p y` at the times `τ₀ y` and `τ₁ y`, for continuous `p`, `τ₀` and `τ₁`, are homotopic if the flow
+  lines stay in the embedded space at the times in between.
 * `Flow.homotopic_id`: each time map of a flow of `ℝ` is homotopic to the identity.
 * `Flow.homotopic_id_restrict`: on a forward invariant set, each forward time map is homotopic to
   the identity.
@@ -244,7 +247,7 @@ theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact {X : Type*} [Unif
   simpa only [Set.mem_univ, true_imp_iff] using
     ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact hK isCompact_univ hU
 
-/-- On a compact space a flow moves no point far in a short time. -/
+/-- On a compact pseudometric space a flow of `ℝ` moves no point far in a short time. -/
 theorem exists_pos_forall_abs_le_dist_apply_le {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
     (g : Flow ℝ X) {η : ℝ} (hη : 0 < η) :
     ∃ τ > (0 : ℝ), ∀ u : ℝ, |u| ≤ τ → ∀ a, dist (g u a) a ≤ η := by
@@ -541,10 +544,10 @@ theorem exists_apply_mem_of_add_le_of_isCompact [AddGroup τ] [Preorder τ] [Add
   rw [← ϕ.map_add] at h
   exact ϕ.apply_mem_of_le_of_apply_mem hW (le_neg_add_iff_add_le.mpr hst) h
 
-/-- **Times between converging points diverge when no time joins the limits.** Let `y n → y₀` and
-`ϕ (t n) (y n) → z₀` along a filter. If no time carries `y₀` to `z₀`, then `|t n| → ∞`. Indeed, the
-pairs of points joined by a time of a compact interval `[-K, K]` form a closed set, which would
-contain `(y₀, z₀)` if the times `t n` were frequently in `[-K, K]`. -/
+/-- **Times between converging points diverge when no time joins the limits.** In a Hausdorff space,
+let `y n → y₀` and `ϕ (t n) (y n) → z₀` along a filter. If no time carries `y₀` to `z₀`, then
+`|t n| → ∞`. Indeed, the pairs of points joined by a time of a compact interval `[-K, K]` form a
+closed set, which would contain `(y₀, z₀)` if the times `t n` were frequently in `[-K, K]`. -/
 theorem tendsto_abs_atTop_of_forall_apply_ne [T2Space α] (ϕ : Flow ℝ α) {y₀ z₀ : α}
     (h : ∀ t, ϕ t y₀ ≠ z₀) {ι : Type*} {l : Filter ι} {y : ι → α} {t : ι → ℝ}
     (hy : Filter.Tendsto y l (nhds y₀))
@@ -583,8 +586,9 @@ theorem tendsto_apply_of_tendsto_sub [AddGroup τ] (ϕ : Flow τ α) {ι : Type*
   ((ϕ.cont'.tendsto (e, u)).comp (he.prodMk_nhds hu)).congr fun n ↦
     ((congrArg (ϕ · (x n)) (sub_add_cancel (c n) (a n)).symm).trans (ϕ.map_add _ _ _)).symm
 
-/-- **Limits along shifted times.** If `ϕ (a n) (x n) → u` and the differences `c n - a n` of the
-times converge to `e`, then the limit of `ϕ (c n) (x n)` is `ϕ e u`. -/
+/-- **Limits along shifted times.** In a Hausdorff space, suppose that along a proper filter
+`ϕ (a n) (x n) → u`, `ϕ (c n) (x n) → f`, and the differences `c n - a n` of the times converge to
+`e`. Then `f = ϕ e u`. -/
 theorem apply_eq_of_tendsto_sub [AddGroup τ] [T2Space α] (ϕ : Flow τ α) {ι : Type*}
     {l : Filter ι} [l.NeBot] {x : ι → α} {a c : ι → τ} {u f : α} {e : τ}
     (hu : Filter.Tendsto (fun n ↦ ϕ (a n) (x n)) l (nhds u))
@@ -593,9 +597,9 @@ theorem apply_eq_of_tendsto_sub [AddGroup τ] [T2Space α] (ϕ : Flow τ α) {ι
     ϕ e u = f :=
   tendsto_nhds_unique (ϕ.tendsto_apply_of_tendsto_sub hu he) hf
 
-/-- **Homotopy along flow lines.** Two maps into a space `Z` embedded in `α` which send each `y` to
-the flow line of `p y` at the times `τ₀ y` and `τ₁ y` are homotopic, provided the flow line stays
-in `Z` at the times in between. -/
+/-- **Homotopy along flow lines.** Let `p`, `τ₀` and `τ₁` be continuous. Two continuous maps into a
+space `Z` embedded in `α` which send each `y` to the flow line of `p y` at the times `τ₀ y` and
+`τ₁ y` are homotopic, provided the flow line stays in `Z` at the times in between. -/
 theorem homotopic_of_eq_apply {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
     (ϕ : Flow ℝ α) {ι : Z → α} (hι : Topology.IsEmbedding ι) {F₀ F₁ : C(Y, Z)} {p : Y → α}
     (hp : Continuous p) {τ₀ τ₁ : Y → ℝ} (hτ₀ : Continuous τ₀) (hτ₁ : Continuous τ₁)

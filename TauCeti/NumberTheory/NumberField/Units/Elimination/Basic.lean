@@ -83,13 +83,13 @@ theorem no_unit_between_real {B : ℝ} (h : UnitCandidateEliminationCertificate 
     ¬ ∃ v : (𝓞 K)ˣ,
       1 < w.embedding_of_isReal hw (v : K) ∧ w.embedding_of_isReal hw (v : K) < B := by
   intro ⟨v, hlo, hhi⟩
-  have hmem := minpoly_mem_unitCandidates hr hw v hlo hhi.le
+  have hval := apply_eq_embedding_of_isReal_of_nonneg hw (zero_lt_one.trans hlo).le
+  have hmem := minpoly_mem_unitCandidates hr hw v (hlo.trans_eq hval.symm) (hval.trans_le hhi.le)
   rcases (unitCandidateEliminationCertificate_iff B).mp h _ hmem with hroot | hfield
   · apply hroot _ ⟨hlo, hhi⟩
     exact minpoly.aeval_algHom ℤ
       ((w.embedding_of_isReal hw).comp (algebraMap (𝓞 K) K)).toIntAlgHom (v : 𝓞 K)
-  · have hval := apply_eq_embedding_of_isReal_of_nonneg hw (zero_lt_one.trans hlo).le
-    have hnot : v ∉ torsion K := fun hv ↦ hlo.ne' (hval ▸ (mem_torsion K).mp hv w)
+  · have hnot : v ∉ torsion K := fun hv ↦ hlo.ne' (hval ▸ (mem_torsion K).mp hv w)
     exact hfield ⟨v, adjoin_eq_top_of_finrank_prime
       (finrank_prime_of_rank_eq_one_of_isReal hr hw) hnot⟩ rfl
 

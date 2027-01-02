@@ -24,8 +24,8 @@ A point near `f(S)` has a normal coordinate in each of two orthogonal tubes, who
 its distance to `f(S)` in that tube. This file shows that the two lengths have ratio tending to one,
 uniformly as the point approaches `f(S)`. Hence the largest distances `a i` and `b i` to `f(S)` of
 sets shrinking to `f(S)`, such as the zero sets of a sequence of Seiberg–Witten sections, satisfy
-`a i / b i → 1`: the scale `a i` does not depend on the tube to leading order. The tubes are only
-`C¹`, which is the regularity provided by `TauCeti.SmoothEmbedding.exists_isNormalDiscTube`.
+`a i / b i → 1`: the scale `a i` does not depend on the tube to leading order. Only the first jets
+of the tubes along `f(S)` enter, so `C¹` tubes suffice.
 
 ## Main results
 

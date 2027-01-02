@@ -26,7 +26,8 @@ and proves the two addition formulae `Real.sinh_add` and `Real.cosh_add`, but re
 `Real.tanh`; `Analysis/SpecialFunctions/Artanh.lean` inverts `Real.tanh` on `(-1, 1)` and proves
 that the inverse is strictly monotone, but does not state the monotonicity of `Real.tanh`
 itself, nor its continuity, smoothness, derivative or limits at `±∞`. This file supplies these,
-together with the identity `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the square of `Real.sinh (r / 2)`
+together with the identities `√(1 - tanh x ^ 2) = (cosh x)⁻¹` and `√(1 + sinh x ^ 2) = cosh x`, the
+square of `Real.sinh (r / 2)`
 in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`, the odd companion of Mathlib's
 `Real.cosh_le_exp_half_sq`, with the bound it gives on `(1 - exp (-l)) / l`.
@@ -46,6 +47,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.abs_tanh` — `|tanh x| = tanh |x|`.
 * `Real.tanh_mul_cosh` — `tanh x * cosh x = sinh x`.
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
+* `Real.sqrt_one_add_sinh_sq` — `√(1 + sinh x ^ 2) = cosh x`.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
 * `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
@@ -109,6 +111,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Complex.norm_sq_sinh_eq` — `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`.
 * `Complex.eventually_sinh_ne_zero` — the zeros of `Complex.sinh` are isolated.
 * `Real.four_mul_sinh_half_sq` — `4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2`.
+* `Real.one_div_sinh_sq` — `1 / sinh x ^ 2 = 4 * exp (-2 * x) / (1 - exp (-2 * x)) ^ 2`.
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
   `s = 2 sinh (x / 2)`.
@@ -117,6 +120,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
+* `Real.pow_two_mul_div_factorial_le_cosh` — `x ^ (2 * m) / (2 * m)! ≤ cosh x`: `Real.cosh` is at
+  least each term of its power series.
 * `Real.sq_div_one_add_sq_le_tanh_sq` — the lower bound `x² / (1 + x²) ≤ tanh² x`.
 * `Real.one_le_sinh_div_self` — `1 ≤ sinh u / u` for `u ≠ 0`.
 * `Real.one_lt_cosh_div_sinh` — `1 < cosh x / sinh x`, the hyperbolic cotangent, for `x > 0`.
@@ -379,12 +384,32 @@ theorem exists_abs_iteratedDeriv_succ_tanh_le (n : ℕ) :
         mul_le_mul (one_sub_tanh_sq_le x) (hb x) (abs_nonneg _) (by positivity)
     _ = 4 * C * exp (-(2 * |x|)) := by ring
 
+/-- `√(1 + sinh x ^ 2) = cosh x`. -/
+@[simp]
+theorem sqrt_one_add_sinh_sq (x : ℝ) : √(1 + sinh x ^ 2) = cosh x := by
+  rw [← cosh_sq', sqrt_sq (cosh_pos x).le]
+
 /-- The square of `sinh (r / 2)` in terms of `exp (± r / 2)`:
 `4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2`. -/
 theorem four_mul_sinh_half_sq (r : ℝ) :
     4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2 := by
   rw [sinh_eq]
   ring
+
+/-- The reciprocal of `sinh² x` in terms of `exp (-2 * x)`:
+`1 / sinh x ^ 2 = 4 * exp (-2 * x) / (1 - exp (-2 * x)) ^ 2`. Both sides are `0` at `x = 0`. -/
+theorem one_div_sinh_sq (x : ℝ) :
+    1 / sinh x ^ 2 = 4 * exp (-2 * x) / (1 - exp (-2 * x)) ^ 2 := by
+  have h : sinh x ^ 2 = exp (2 * x) * (1 - exp (-2 * x)) ^ 2 / 4 := by
+    have h2 : exp (-2 * x) = exp (-x) * exp (-x) := by rw [← exp_add]; ring_nf
+    have h1 : exp (2 * x) = exp x * exp x := by rw [← exp_add]; ring_nf
+    have h3 : exp x * (1 - exp (-x) * exp (-x)) = exp x - exp (-x) := by
+      have h4 : exp x * exp (-x) = 1 := by rw [← exp_add]; simp
+      linear_combination -exp (-x) * h4
+    rw [sinh_eq, h1, h2, ← h3]
+    ring
+  rw [h, neg_mul, exp_neg]
+  field_simp
 
 /-- The half-argument formula `cosh x = 1 + 2 * sinh (x / 2) ^ 2`. -/
 theorem cosh_eq_one_add_two_mul_sinh_half_sq (x : ℝ) : cosh x = 1 + 2 * sinh (x / 2) ^ 2 := by
@@ -413,6 +438,12 @@ theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ cosh x := by
   rw [sq_abs, sq_abs] at hsq
   rw [cosh_eq_one_add_two_mul_sinh_half_sq]
   nlinarith
+
+open scoped Nat in
+/-- The hyperbolic cosine is at least each term of its power series:
+`x ^ (2 * m) / (2 * m)! ≤ cosh x`. -/
+theorem pow_two_mul_div_factorial_le_cosh (x : ℝ) (m : ℕ) : x ^ (2 * m) / (2 * m)! ≤ cosh x :=
+  le_hasSum x.hasSum_cosh m fun n _ ↦ div_nonneg ((even_two_mul n).pow_nonneg x) (by positivity)
 
 /-- The lower bound `x² / (1 + x²) ≤ tanh² x`. -/
 theorem sq_div_one_add_sq_le_tanh_sq (x : ℝ) : x ^ 2 / (1 + x ^ 2) ≤ tanh x ^ 2 := by

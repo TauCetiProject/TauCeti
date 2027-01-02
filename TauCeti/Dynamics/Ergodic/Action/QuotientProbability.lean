@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Dynamics.Ergodic.Action.Basic
-import TauCeti.MeasureTheory.Group.OrbitSection
+import TauCeti.MeasureTheory.Group.Orbit.Section
 import TauCeti.MeasureTheory.Measure.Comap
 import TauCeti.Dynamics.Ergodic.Action.ConnectedOrbit
 import TauCeti.Dynamics.Ergodic.Action.Map

@@ -112,7 +112,9 @@ theorem exists_smul_unimodularOneZero_eq (v : unimodularSubMulAction R (Fin 2 �
   ext i
   fin_cases i <;> simp
 
-/-- `SL(2, R)` acts transitively on the unimodular vectors of `R²`. -/
+/-- `SL(2, R)` acts transitively on the unimodular vectors of `R²`. Hence it acts transitively on
+`ℙ¹(R)`, the unimodular vectors up to a unit; the instance for this is the general
+`MulAction.orbitRel.Quotient.instIsPretransitiveOfSMulCommClass`. -/
 instance instIsPretransitiveUnimodular :
     MulAction.IsPretransitive (SpecialLinearGroup (Fin 2) R)
       (unimodularSubMulAction R (Fin 2 → R)) where
@@ -120,16 +122,6 @@ instance instIsPretransitiveUnimodular :
     obtain ⟨A, rfl⟩ := exists_smul_unimodularOneZero_eq v
     obtain ⟨B, rfl⟩ := exists_smul_unimodularOneZero_eq w
     exact ⟨B * A⁻¹, by rw [mul_smul, inv_smul_smul]⟩
-
-/-- `SL(2, R)` acts transitively on `ℙ¹(R)`, the unimodular vectors of `R²` up to a unit. -/
-instance instIsPretransitiveOrbitQuotientUnimodular :
-    MulAction.IsPretransitive (SpecialLinearGroup (Fin 2) R)
-      (MulAction.orbitRel.Quotient Rˣ (unimodularSubMulAction R (Fin 2 → R))) where
-  exists_smul_eq x y := by
-    induction x using Quotient.inductionOn with | h v => ?_
-    induction y using Quotient.inductionOn with | h w => ?_
-    obtain ⟨A, rfl⟩ := MulAction.exists_smul_eq (SpecialLinearGroup (Fin 2) R) v w
-    exact ⟨A, MulAction.orbitRel.Quotient.smul_mk A v⟩
 
 /-- **The stabilizer of `(1 : 0)`.** A matrix of `SL(2, R)` fixes the point `(1 : 0)` of `ℙ¹(R)`
 exactly when its lower-left entry vanishes. -/

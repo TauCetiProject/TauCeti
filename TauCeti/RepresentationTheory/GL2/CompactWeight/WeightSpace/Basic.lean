@@ -99,6 +99,13 @@ theorem mem_compactWeightSpace_iff :
   · rw [Module.End.mem_eigenspace_iff, hv _ (det_orthogonalRotation θ),
       orthogonalPhase_orthogonalRotation, ← exp_intCast_mul, mul_assoc]
 
+/-- Membership in a compact weight space through the one-parameter group of rotations: every `r_θ`
+acts by `e^{iℓθ}`. -/
+theorem mem_compactWeightSpace_iff_forall_orthogonalRotation :
+    v ∈ M.compactWeightSpace ℓ ↔
+      ∀ θ : ℝ, M.ρ (orthogonalRotation θ) v = exp (ℓ * θ * I) • v := by
+  simp only [compactWeightSpace, Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
+
 variable (M) in
 /-- **The compact weight spaces are independent.** -/
 theorem iSupIndep_compactWeightSpace : iSupIndep M.compactWeightSpace :=
@@ -236,22 +243,17 @@ compact weight space of weight `ℓ` by `(k - ℓ) (k + ℓ - 2) / 4`. -/
 theorem lie_compactCartanX_lie_compactCartanY {k : ℂ}
     (hc : gl2Casimir V v = (k * (k - 2) / 4) • v) (hv : v ∈ M.compactWeightSpace ℓ) :
     ⁅compactCartanX, ⁅compactCartanY, v⁆⁆ = ((k - ℓ) * (k + ℓ - 2) / 4) • v := by
-  have hH := h.lie_compactCartanH hv
-  have hXY : ⁅compactCartanX, ⁅compactCartanY, v⁆⁆ =
-      (ℓ : ℂ) • v + ⁅compactCartanY, ⁅compactCartanX, v⁆⁆ := by
-    rw [leibniz_lie, lie_compactCartanX_compactCartanY, hH]
-  rw [gl2Casimir_apply, hH, lie_smul, hH, ← sub_eq_iff_eq_add'.2 hXY] at hc
-  linear_combination (norm := module) hc
+  rw [isSl2Triple_compactCartan.lie_e_lie_f_of_sl2Casimir_eq_smul (h.lie_compactCartanH hv)
+    (by rw [sl2Casimir_compactCartan_apply, hc, smul_smul])]
+  module
 
 /-- **Raising then lowering**: when the Casimir operator is `k (k - 2) / 4`, `Y_c X_c` acts on the
 compact weight space of weight `ℓ` by `(k + ℓ) (k - ℓ - 2) / 4`. -/
 theorem lie_compactCartanY_lie_compactCartanX {k : ℂ}
     (hc : gl2Casimir V v = (k * (k - 2) / 4) • v) (hv : v ∈ M.compactWeightSpace ℓ) :
     ⁅compactCartanY, ⁅compactCartanX, v⁆⁆ = ((k + ℓ) * (k - ℓ - 2) / 4) • v := by
-  have hXY : ⁅compactCartanX, ⁅compactCartanY, v⁆⁆ =
-      (ℓ : ℂ) • v + ⁅compactCartanY, ⁅compactCartanX, v⁆⁆ := by
-    rw [leibniz_lie, lie_compactCartanX_compactCartanY, h.lie_compactCartanH hv]
-  rw [← sub_eq_iff_eq_add'.2 hXY, h.lie_compactCartanX_lie_compactCartanY hc hv]
+  rw [isSl2Triple_compactCartan.lie_f_lie_e_of_sl2Casimir_eq_smul (h.lie_compactCartanH hv)
+    (by rw [sl2Casimir_compactCartan_apply, hc, smul_smul])]
   module
 
 /-- **A weight that is at most `1` or killed by `Y_c`.** A nonzero module with compact weights has a

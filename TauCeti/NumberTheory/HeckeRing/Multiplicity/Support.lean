@@ -22,7 +22,10 @@ Vendored from mathlib4 PR
 
 ## Main results
 
+* `DoubleCoset.nonempty_multiplicity_fiber_iff`: the fibre counted by `m(g, h; d)` is nonempty
+  exactly when `d ∈ Γ₁gΓ₂hΓ₃`, without finiteness assumptions.
 * `DoubleCoset.multiplicity_ne_zero_iff`: `m(g, h; d) ≠ 0 ↔ d ∈ Γ₁gΓ₂hΓ₃`.
+* `DoubleCoset.multiplicity_mul_eq_one`: a criterion for `m(x, y; x y) = 1`.
 * `HeckeCoset.mem_image_mulMap_iff`: the support of the structure constants at `(g₁, g₂)` is
   the image of `mulMap`.
 * `HeckeCoset.multiplicity_rep_mk_mul_ne_zero`: the double coset of `g₁ * g₂` occurs in the product
@@ -38,24 +41,21 @@ namespace DoubleCoset
 
 variable {G : Type*} [Group G] {Γ₁ Γ₂ Γ₃ : Subgroup G}
 
-/-- Shimura's multiplicity `m(g, h; d)` is nonzero exactly when `d` lies in the product set
-`Γ₁gΓ₂hΓ₃` of the double cosets of `g` and `h`, if `Γ₁gΓ₂` consists of finitely many left cosets
-of `Γ₂`. -/
-theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂ g)] :
-    multiplicity Γ₁ Γ₂ Γ₃ g h d ≠ 0 ↔ d ∈ doubleCoset h (doubleCoset g Γ₁ Γ₂) Γ₃ := by
-  rw [multiplicity_def, Nat.card_ne_zero]
+/-- The fibre whose cardinality is Shimura's multiplicity `m(g, h; d)` is nonempty exactly when `d`
+lies in the product set `Γ₁gΓ₂hΓ₃` of the double cosets of `g` and `h`. The double cosets may
+consist of infinitely many left cosets. -/
+theorem nonempty_multiplicity_fiber_iff {g h d : G} :
+    Nonempty {p : DecompQuotient Γ₁ Γ₂ g × DecompQuotient Γ₂ Γ₃ h |
+        ((p.1.out : G) * g * ((p.2.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)} ↔
+      d ∈ doubleCoset h (doubleCoset g Γ₁ Γ₂) Γ₃ := by
   constructor
-  · rintro ⟨⟨p, hp⟩, -⟩
+  · rintro ⟨p, hp⟩
     have hp' : _ = (d : G ⧸ Γ₃) := hp
     rw [QuotientGroup.eq] at hp'
     refine mem_doubleCoset.mpr ⟨(p.1.out : G) * g * p.2.out,
       mem_doubleCoset.mpr ⟨p.1.out, p.1.out.property, p.2.out, p.2.out.property, rfl⟩, _, hp', ?_⟩
     simp [mul_assoc]
   · intro hd
-    -- A pair of cosets counted by the multiplicity is determined by its first component.
-    refine ⟨?_, Finite.of_injective (fun p ↦ p.val.1) (by
-      rintro ⟨⟨i, j⟩, hp⟩ ⟨⟨_, j'⟩, hp'⟩ rfl
-      exact Subtype.ext (Prod.ext rfl (snd_eq_of_fst_eq hp hp')))⟩
     obtain ⟨w, hw, k, hk, rfl⟩ := mem_doubleCoset.mp hd
     rw [doubleCoset_eq_iUnion_leftCosets, Set.mem_iUnion] at hw
     obtain ⟨i, hi⟩ := hw
@@ -72,6 +72,39 @@ theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂
       simp [mul_assoc]
     rw [this]
     exact Γ₃.mul_mem hj hk
+
+/-- Shimura's multiplicity `m(g, h; d)` is nonzero exactly when `d` lies in the product set
+`Γ₁gΓ₂hΓ₃` of the double cosets of `g` and `h`, if `Γ₁gΓ₂` consists of finitely many left cosets
+of `Γ₂`. -/
+theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂ g)] :
+    multiplicity Γ₁ Γ₂ Γ₃ g h d ≠ 0 ↔ d ∈ doubleCoset h (doubleCoset g Γ₁ Γ₂) Γ₃ := by
+  rw [multiplicity_def, Nat.card_ne_zero, nonempty_multiplicity_fiber_iff]
+  -- A pair of cosets counted by the multiplicity is determined by its first component.
+  exact and_iff_left (Finite.of_injective (fun p ↦ p.val.1) (by
+    rintro ⟨⟨i, j⟩, hp⟩ ⟨⟨_, j'⟩, hp'⟩ rfl
+    exact Subtype.ext (Prod.ext rfl (snd_eq_of_fst_eq hp hp'))))
+
+/-- **The double coset of a product occurs once** if the first factor is rigid: suppose that every
+equation `σ x τ y = x y γ` with `σ ∈ Γ₁`, `τ ∈ Γ₂` and `γ ∈ Γ₃` forces `x⁻¹ σ x ∈ Γ₂`. Then
+Shimura's multiplicity `m(x, y; x y)` is one. The double cosets may consist of infinitely many left
+cosets. -/
+theorem multiplicity_mul_eq_one {x y : G} (h : ∀ σ ∈ Γ₁, ∀ τ ∈ Γ₂, ∀ γ ∈ Γ₃,
+    σ * x * τ * y = x * y * γ → x⁻¹ * σ * x ∈ Γ₂) : multiplicity Γ₁ Γ₂ Γ₃ x y (x * y) = 1 := by
+  rw [multiplicity_def]
+  refine Nat.card_eq_one_iff_unique.2 ⟨⟨?_⟩, nonempty_multiplicity_fiber_iff.2 <|
+    mem_doubleCoset.2 ⟨x, mem_doubleCoset_self _ _ x, 1, one_mem _, (mul_one _).symm⟩⟩
+  -- the first component of a pair in the fibre is the class of `1`
+  have key {i : DecompQuotient Γ₁ Γ₂ x} {j : DecompQuotient Γ₂ Γ₃ y}
+      (hij : ((i.out : G) * x * ((j.out : G) * y) : G ⧸ Γ₃) = (x * y : G)) :
+      ((i.out : G) * x : G ⧸ Γ₂) = x := by
+    refine (QuotientGroup.eq.2 ?_).symm
+    rw [← mul_assoc]
+    exact h _ i.out.property _ j.out.property _ (inv_mem (QuotientGroup.eq.1 hij))
+      (by simp [mul_assoc])
+  rintro ⟨⟨i₁, j₁⟩, h₁⟩ ⟨⟨i₂, j₂⟩, h₂⟩
+  obtain rfl : i₁ = i₂ := mk_out_mul_injective _ _ _ ((key h₁).trans (key h₂).symm)
+  obtain rfl : j₁ = j₂ := snd_eq_of_fst_eq h₁ h₂
+  rfl
 
 end DoubleCoset
 

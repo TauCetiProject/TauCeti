@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.WittVector.Compare
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.Basic
+public import TauCeti.RingTheory.TowerLimit
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
 import TauCeti.RingTheory.Jacobson.Associated
@@ -29,7 +30,8 @@ automorphism `TruncatedWittVector.mapEquiv n (frobeniusEquiv A p)`. For `A` of e
 characteristic `p`, a ring endomorphism of `A` raising the coordinates of a truncated Witt vector
 to their `p ^ m`-th powers acts on it as the iterated Frobenius
 (`TruncatedWittVector.map_mk_eq_map_iterateFrobenius`). The functor `W_n` commutes with arbitrary
-products (`TruncatedWittVector.bijective_pi_map_evalRingHom`).
+products (`TruncatedWittVector.bijective_pi_map_evalRingHom`). The ring `W(A)` is the limit of the
+tower of its truncations `W_n(A)` (`WittVector.isRingTowerLimit_truncate`).
 
 For `n ≠ 0` the zeroth coordinate is a ring homomorphism `W_n(A) →+* A`. When `A` has
 characteristic `p`, a truncated Witt vector is a unit exactly when its zeroth coordinate is
@@ -94,6 +96,25 @@ theorem add_coeff_one (x y : WittVector p R) :
     (x + y).coeff 1 =
       x.coeff 1 + y.coeff 1 + TauCeti.DeltaRing.addCorrection p (x.coeff 0) (y.coeff 0) := by
   simp [add_coeff, wittAdd_one, peval, TauCeti.DeltaRing.map_addCorrection]
+
+/-- `W(R)` is the limit of the tower `⋯ → W_2(R) → W_1(R) → W_0(R)` of its truncations. -/
+theorem isRingTowerLimit_truncate :
+    TauCeti.IsRingTowerLimit
+      (fun n ↦ TruncatedWittVector.truncate (p := p) (R := R) n.le_succ)
+      (fun n ↦ truncate (p := p) (R := R) n) where
+  comp_eq n := TruncatedWittVector.truncate_comp_wittVector_truncate n.le_succ
+  existsUnique x hx := by
+    -- The `k`-th coordinate of a compatible family can be read off at any length above `k`.
+    have hcoeff {k n : ℕ} (hk : k < n) :
+        (x n).coeff ⟨k, hk⟩ = (x (k + 1)).coeff (Fin.last k) := by
+      induction n, hk using Nat.le_induction with
+      | base => exact congrArg (fun i ↦ (x (k + 1)).coeff i) (Fin.ext (Fin.val_last k).symm)
+      | succ n hk ih =>
+        rw [← ih, ← hx n, TruncatedWittVector.coeff_truncate, Fin.castLE_mk]
+    refine ⟨mk p fun k ↦ (x (k + 1)).coeff (Fin.last k), fun n ↦ ?_, fun y hy ↦ ?_⟩
+    · exact TruncatedWittVector.ext fun i ↦ by rw [coeff_truncate, coeff_mk, ← hcoeff i.isLt]
+    · ext k
+      simp [← hy (k + 1)]
 
 end WittVector
 

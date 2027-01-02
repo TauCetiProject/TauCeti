@@ -31,6 +31,8 @@ subgroup `A` the vector `v` is a common eigenvector
 * `Representation.IsIrreducible.lift_rank_le_mk_quotient_of_forall_apply_mem_span`: an irreducible
   representation in which a subgroup `H` preserves a line has dimension at most the cardinality of
   `G ⧸ H`.
+* `Representation.IsIrreducible.rank_le_aleph0_of_forall_apply_mem_span`: if `H` has countable
+  index, the dimension is countable.
 * `Representation.IsIrreducible.rank_le_index_of_forall_apply_mem_span`: if `H` has finite index,
   the dimension is at most the index of `H`.
 * `Representation.IsIrreducible.finrank_le_index`: an irreducible representation over an
@@ -69,6 +71,14 @@ theorem IsIrreducible.lift_rank_le_mk_quotient_of_forall_apply_mem_span
   have := W.lift_rank_le_mk_quotient_mul_rank_of_iSup_map_eq_top <|
     hρ.iSup_map_eq_top (hW ▸ mt Submodule.span_singleton_eq_bot.1 hv)
   simpa [hrank] using this
+
+/-- If a subgroup `H` of countable index maps a nonzero vector `v` of an irreducible representation
+of `G` to multiples of `v`, then the representation has countable dimension. -/
+theorem IsIrreducible.rank_le_aleph0_of_forall_apply_mem_span {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (H : Subgroup G) [Countable (G ⧸ H)] {v : V} (hv : v ≠ 0)
+    (h : ∀ g ∈ H, ρ g v ∈ Submodule.span k {v}) : Module.rank k V ≤ Cardinal.aleph0 :=
+  Cardinal.lift_le_aleph0.1 <| (hρ.lift_rank_le_mk_quotient_of_forall_apply_mem_span H hv h).trans
+    (Cardinal.lift_le_aleph0.2 Cardinal.mk_le_aleph0)
 
 /-- **A line stable under a subgroup of finite index bounds an irreducible representation.** If a
 subgroup `H` of finite index maps a nonzero vector `v` of an irreducible representation of `G` to

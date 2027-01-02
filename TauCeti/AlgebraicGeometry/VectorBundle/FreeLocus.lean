@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -39,6 +40,9 @@ soon as they are of finite presentation.
   freeness on basic opens and near a point, in terms of the free locus.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_free_stalk`: a module of finite
   presentation is finite locally free if and only if its stalks are free.
+* `AlgebraicGeometry.Scheme.Modules.exists_isFiniteLocallyFree_restrict_iff_free_stalk`: the version
+  near a point, and `AlgebraicGeometry.Scheme.Modules.eventually_free_stalk_and_finrank_stalk_eq`:
+  the stalks near a free stalk are free of the same rank.
 * `Scheme.Modules.isFiniteLocallyFree_of_isPushout_of_forall_isIso_stalkFunctor_map`: the pushout of
   two maps to finite locally free sheaves, one of which is an isomorphism on each stalk.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_mono`: submodules of finite locally free
@@ -49,6 +53,7 @@ public section
 
 open CategoryTheory Limits AlgebraicGeometry TopologicalSpace TensorProduct
 open TauCeti.AlgebraicGeometry
+open scoped Topology
 
 universe u
 
@@ -128,6 +133,48 @@ theorem exists_isFiniteLocallyFree_restrict_iff_mem_freeLocus (p : PrimeSpectrum
 end Affine
 
 variable {X : Scheme.{u}}
+
+/-- **Local freeness at a stalk.** A module of finite presentation on a scheme is finite locally
+free on some open neighbourhood of a point `x` if and only if its stalk at `x` is free. -/
+theorem exists_isFiniteLocallyFree_restrict_iff_free_stalk (M : X.Modules)
+    [M.IsFinitePresentation] (x : X) :
+    (∃ U : X.Opens, x ∈ U ∧ isFiniteLocallyFree U.toScheme (M.restrict U.ι)) ↔
+      Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  obtain ⟨V, hV, hxV, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
+  let y : V := ⟨x, hxV⟩
+  have := M.finitePresentation_sections_of_isAffineOpen V hV
+  let := X.presheaf.algebra_section_stalk y
+  let := M.moduleSectionStalk y
+  have := M.isScalarTower_sectionStalk y
+  have := hV.isLocalization_stalk y
+  have := M.isLocalizedModule_germₗ y hV
+  have h := M.exists_isFiniteLocallyFree_restrict_iff_mem_freeLocus hV (hV.primeIdealOf y)
+  rw [hV.fromSpec_primeIdealOf] at h
+  exact h.trans (Module.mem_freeLocus_of_isLocalization _ (X.presheaf.stalk (y : X))
+    (M.presheaf.stalk (y : X)) (M.germₗ y))
+
+/-- If a module of finite presentation on a scheme has a free stalk at `x`, then near `x` all its
+stalks are free, of the same rank. -/
+theorem eventually_free_stalk_and_finrank_stalk_eq (M : X.Modules) [M.IsFinitePresentation] (x : X)
+    [Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x)] :
+    ∀ᶠ y in 𝓝 x, Module.Free (X.presheaf.stalk y) (M.presheaf.stalk y) ∧
+      Module.finrank (X.presheaf.stalk y) (M.presheaf.stalk y) =
+        Module.finrank (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  obtain ⟨U, hxU, hU⟩ := (M.exists_isFiniteLocallyFree_restrict_iff_free_stalk x).2 ‹_›
+  -- `U.ι y` is by definition the point `y` of `X` (`Scheme.Opens.ι_apply`). The stalks at the two
+  -- are identified here and at the end of the proof.
+  have hfree (y : U) : Module.Free (X.presheaf.stalk (U.ι y)) (M.presheaf.stalk (U.ι y)) :=
+    (M.exists_isFiniteLocallyFree_restrict_iff_free_stalk (U.ι y)).1 ⟨U, y.property, hU⟩
+  let E : FiniteLocallyFreeSheaf U.toScheme := ⟨(pullback U.ι).obj M,
+    (isFiniteLocallyFree _).prop_of_iso ((restrictFunctorIsoPullback U.ι).app M) hU⟩
+  have hrank (y : U) : Module.finrank (X.presheaf.stalk (U.ι y)) (M.presheaf.stalk (U.ι y)) =
+      E.rank y :=
+    (finrank_stalk_pullback U.ι M y).symm.trans (E.finrank_stalk y)
+  have hev : ∀ᶠ y : U in 𝓝 ⟨x, hxU⟩, E.rank y = E.rank ⟨x, hxU⟩ :=
+    E.rank.isLocallyConstant.eventually_eq _
+  rw [← U.isOpen.isOpenEmbedding_subtypeVal.map_nhds_eq ⟨x, hxU⟩, Filter.eventually_map]
+  filter_upwards [hev] with y hy
+  exact ⟨hfree y, (hrank y).trans (hy.trans (hrank ⟨x, hxU⟩).symm)⟩
 
 /-- **Local freeness on stalks.** A module of finite presentation on a scheme is finite locally free
 if and only if all its stalks are free. -/

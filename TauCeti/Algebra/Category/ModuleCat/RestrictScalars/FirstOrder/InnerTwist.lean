@@ -83,6 +83,14 @@ variable {c c' : Discrete H} {y y' : B}
   (hy : ∀ x, a c.as x = firstOrderAlgEquiv f hf (innerDerivation K y) x)
   (hy' : ∀ x, a c'.as x = firstOrderAlgEquiv f hf (innerDerivation K y') x)
 
+/-- The isomorphism `T_h M ≅ M` is the isomorphism `MonoidHom.twistIsoOfUnit` for the unit
+`1 + f • y`. -/
+theorem firstOrderTwistIso_def :
+    firstOrderTwistIso.{v} hf a c y hy = a.twistIsoOfUnit c (oneAddSmulUnit hf y) fun x ↦ by
+      rw [hy, firstOrderAlgEquiv_innerDerivation_apply, ← val_oneAddSmulUnit hf,
+        ← val_inv_oneAddSmulUnit hf, Units.inv_mul_cancel_right] :=
+  (rfl)
+
 /-- The isomorphism `T_h M ≅ M` multiplies the elements of `M` by `1 + f • y`. -/
 @[simp↓]
 theorem firstOrderTwistIso_hom_app_twistElem (M : ModuleCat.{v} B) (x : M) :

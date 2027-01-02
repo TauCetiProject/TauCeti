@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian

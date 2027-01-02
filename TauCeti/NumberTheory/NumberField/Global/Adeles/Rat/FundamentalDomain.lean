@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 
 /-!
 # A standard fundamental domain for the rational adeles
@@ -18,6 +19,10 @@ translate in this standard fundamental domain, and the translates cover the full
 We use Mathlib's unique real place of `ℚ` and its completion isomorphism with `ℝ`, together with
 `FiniteAdeleRing.exists_forall_sub_algebraMap_mem_adicCompletionIntegers` for the finite part.
 The half-open endpoint convention makes the representative unique.
+
+The last result is the analogous covering at level `M`, for the finite adeles formed with `ℤ`: a
+real number and a finite adele have a common rational translate in `[0, M)` times `M ℤ̂`
+(`TauCeti.GlobalNumberFields.exists_rat_add_mem_Ico_and_mem_span`).
 
 ## References
 
@@ -108,5 +113,27 @@ theorem iUnion_ratFundamentalDomain_add_algebraMap :
   intro a
   obtain ⟨q, hq, -⟩ := existsUnique_sub_algebraMap_mem_ratFundamentalDomain a
   exact Set.mem_iUnion.mpr ⟨q, a - algebraMap ℚ 𝔸[ℚ] q, hq, sub_add_cancel _ _⟩
+
+open FiniteAdeleRing in
+/-- **Approximation modulo an integer**: for `M ≥ 1`, a real number `x` and a finite adele `η` can
+be translated by the same rational number to a real number in `[0, M)` and an element of `M ℤ̂`. -/
+theorem exists_rat_add_mem_Ico_and_mem_span {M : ℕ} (hM : M ≠ 0) (x : ℝ)
+    (η : FiniteAdeleRing ℤ ℚ) :
+    ∃ q : ℚ, x + q ∈ Set.Ico (0 : ℝ) M ∧
+      ∃ z ∈ Ideal.span {(M : integralAdeles ℤ ℚ)},
+        (z : FiniteAdeleRing ℤ ℚ) = η + algebraMap ℚ (FiniteAdeleRing ℤ ℚ) q := by
+  have hU : IsOpen ((↑) '' (Ideal.span {(M : integralAdeles ℤ ℚ)} : Set (integralAdeles ℤ ℚ)) :
+      Set (FiniteAdeleRing ℤ ℚ)) :=
+    (isOpen_integralAdeles ℤ ℚ).isOpenMap_subtypeVal _ (isOpen_span_natCast hM)
+  -- `ℚ` is dense in the finite adeles; the real number is then corrected by a multiple of `M`
+  obtain ⟨q, z, hz, hzq⟩ := (denseRange_algebraMap ℤ ℚ).exists_mem_open
+    (hU.preimage (continuous_const_add η)) ⟨-η, 0, zero_mem _, by simp⟩
+  obtain ⟨k, hk, -⟩ := existsUnique_add_zsmul_mem_Ico
+    (show (0 : ℝ) < M by positivity) (x + q) 0
+  refine ⟨q + k * M, by simpa [add_assoc] using hk, z + k * M, add_mem hz (Ideal.mul_mem_left _ _
+    (Ideal.mem_span_singleton_self _)), ?_⟩
+  simp only [map_add, map_mul, map_intCast, map_natCast, ← add_assoc]
+  push_cast
+  rw [hzq]
 
 end TauCeti.GlobalNumberFields

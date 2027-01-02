@@ -45,7 +45,9 @@ determined by their values on the products `φ ⊗ t`
 * `TauCeti.BundleTest.dualDensityProdComplex`: the product `φ ⊗ t`, with the bilinear form
   `TauCeti.BundleTest.dualDensityProdComplexₗ`; it is continuous in each factor
   (`TauCeti.BundleTest.dualDensityProdComplexRightCLM`,
-  `TauCeti.BundleTest.dualDensityProdComplexLeftCLM`).
+  `TauCeti.BundleTest.dualDensityProdComplexLeftCLM`). Multiplying it by `(x, y) ↦ f x * g y`
+  multiplies `φ` by `f` and `t` by `g`
+  (`TauCeti.BundleTest.smulLeftCLM_mulProd_dualDensityProdComplex`).
 * `TauCeti.BundleTest.dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM` and
   `TauCeti.BundleTest.precompCLM_fiberSMulCLM_dualDensityProdComplex`: complex bilinearity.
 * `TauCeti.BundleTest.ext_dualDensityProdComplex`: continuous linear maps on tests are determined by
@@ -125,6 +127,22 @@ theorem ofKernelCoeffComplexCLM_apply (τ : DualDensityTest (I.prod J) (M × N) 
     ofKernelCoeffComplexCLM I J F V G W τ p = (τ p).comp (kernelCoeffToComplexCLM J V W p) :=
   precompCLM_apply _ τ p
 
+/-- The comparison map `TauCeti.BundleTest.toKernelCoeffComplexCLM` is a precomposition of
+dual-density tests. -/
+theorem toKernelCoeffComplexCLM_eq_precompCLM :
+    toKernelCoeffComplexCLM I J F V G W =
+      precompCLM ((contMDiff_hom_bundle_iff _).2 contMDiff_kernelCoeffOfComplexCLM) :=
+  (rfl)
+
+/-- The comparison map `TauCeti.BundleTest.ofKernelCoeffComplexCLM` is a precomposition of
+dual-density tests. -/
+theorem ofKernelCoeffComplexCLM_eq_precompCLM :
+    ofKernelCoeffComplexCLM I J F V G W =
+      (precompCLM ((contMDiff_hom_bundle_iff _).2 contMDiff_kernelCoeffToComplexCLM) :
+        DualDensityTest (I.prod J) (M × N) PKC KerC →L[ℝ]
+          DualDensityTest (I.prod J) (M × N) PK KerB) :=
+  (rfl)
+
 /-- Every dual-density test of the complex coefficient bundle comes from one of the real one. -/
 @[simp]
 theorem toKernelCoeffComplexCLM_ofKernelCoeffComplexCLM
@@ -171,6 +189,18 @@ theorem dualDensityProdComplex_eq_smul (φ : DualDensityTest I M F V) (t : Bundl
     φ.dualDensityProdComplex t =
       (2 : ℝ) • toKernelCoeffComplexCLM I J F V G W (φ.dualDensityProd t) :=
   (rfl)
+
+/-- Multiplying the product `φ ⊗ t` by `(x, y) ↦ f x * g y` gives `(f φ) ⊗ (g t)`. -/
+theorem smulLeftCLM_mulProd_dualDensityProdComplex
+    (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯) (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
+    smulLeftCLM (f.mulProd g) (φ.dualDensityProdComplex t) =
+      (smulLeftCLM f φ).dualDensityProdComplex (smulLeftCLM g t) := by
+  rw [dualDensityProdComplex_eq_smul, dualDensityProdComplex_eq_smul,
+    ← smulLeftCLM_mulProd_dualDensityProd, map_smul]
+  congr 1
+  refine BundleTest.ext fun p ↦ ?_
+  rw [smulLeftCLM_apply, toKernelCoeffComplexCLM_apply, toKernelCoeffComplexCLM_apply,
+    smulLeftCLM_apply, ContinuousLinearMap.smul_comp]
 
 /-- The product `φ ⊗ t` sends `v ⊗ ℓ` at `p` to `φ v ⊗ Re (ℓ t) + φ (i v) ⊗ Im (ℓ t)`, the real part
 of the product of the complex densities `φ v - i φ (i v)` and `ℓ t`. -/

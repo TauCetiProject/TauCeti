@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily.Transport
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.ConstantFamily
-public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.FirstOrder
+public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.FirstOrder.Basic
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.SpecialLinear
 
 /-!

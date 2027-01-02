@@ -38,8 +38,6 @@ admissibility is assumed.
   the same for a separable group with separately continuous multiplication.
 * `Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`: the case of the centre
   itself.
-* `Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth`: the irreducible
-  smooth representations of a commutative group are lines.
 
 ## References
 
@@ -113,16 +111,5 @@ theorem IsIrreducible.existsUnique_centralCharacter_of_isSmooth
   simpa only [ContinuousMonoidHom.subgroupSubtype_apply] using
     existsUnique_character_of_forall_mem_center_of_isSmooth (ρ := ρ) hG
       (ContinuousMonoidHom.subgroupSubtype (Subgroup.center G)) fun z ↦ z.property
-
-/-- **The irreducible smooth representations of a commutative group are lines**, if every open
-subgroup has countable index and the coefficients are an uncountable algebraically closed
-field. -/
-theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth (ρ : Representation k G V)
-    [ρ.IsIrreducible] [ρ.IsSmooth] [IsMulCommutative G]
-    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
-    Module.finrank k V = 1 :=
-  finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_bijective
-    (algebraMap_intertwiningMap_bijective_of_isSmooth hG : Function.Bijective
-      (algebraMap k (IntertwiningMap ρ ρ)))
 
 end Representation

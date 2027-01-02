@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
+public import TauCeti.Algebra.Group.AutomorphyFactor.Comap
 
 /-!
 # Changing the coefficient monoid of an automorphy factor
 
 A homomorphism of coefficient monoids sends an automorphy factor to an automorphy factor.
-This commutes with change of frame. In particular, inversion as a homomorphism to the
-opposite group lets one use noncommutative right cocycles with the existing section API.
+This commutes with change of frame and pull-back. In particular, inversion as a homomorphism
+to the opposite group lets one use noncommutative right cocycles with the existing section API.
 -/
 
 public section
@@ -44,6 +44,13 @@ theorem map_map (J : AutomorphyFactor G X H) (φ : H →* H') (ψ : H' →* H'')
 @[simp]
 theorem one_map (φ : H →* H') : (1 : AutomorphyFactor G X H).map φ = 1 := by
   ext; simp
+
+/-- Applying a coefficient homomorphism commutes with pull-back. -/
+@[simp]
+theorem map_comap {G' X' : Type*} [Monoid G'] [MulAction G' X'] (J : AutomorphyFactor G' X' H)
+    (ρ : G →* G') (F : X → X') (hF : ∀ g x, F (g • x) = ρ g • F x) (φ : H →* H') :
+    (J.comap ρ F hF).map φ = (J.map φ).comap ρ F hF :=
+  ext fun _ _ ↦ by simp
 
 section Group
 

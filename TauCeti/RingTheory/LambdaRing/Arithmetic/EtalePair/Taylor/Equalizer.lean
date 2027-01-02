@@ -55,8 +55,10 @@ all cyclotomic polynomials has a glued family of Taylor expansions
   `TauCeti.EtaleLambdaPair.taylorEqualizer.map_q`: the components of `q` are `ζ_n + (q - ζ_n)`, and
   `q` is natural in the pair.
 * `TauCeti.EtaleLambdaPair.taylorEqualizer.isUnit_iff`,
-  `TauCeti.EtaleLambdaPair.taylorEqualizer.algebraMap_dvd_iff`: units, and divisibility by suitable
-  elements of `A`, are detected by the components.
+  `TauCeti.EtaleLambdaPair.taylorEqualizer.dvd_iff_forall_taylor_dvd`,
+  `TauCeti.EtaleLambdaPair.taylorEqualizer.algebraMap_dvd_iff`: units, divisibility by elements
+  which are regular on the rings `T_{p,m}`, and divisibility by suitable elements of `A`, are
+  detected by the components.
 
 ## References
 
@@ -138,6 +140,20 @@ theorem isUnit_iff {f : P.taylorEqualizer} : IsUnit f ↔ ∀ n, IsUnit (taylor 
 
 section Dvd
 
+/-- **Divisibility in the Taylor equalizer is detected by the components** for a glued family `g`
+whose images in the rings `T_{p,m}` are left regular: then the quotients are glued. -/
+theorem dvd_iff_forall_taylor_dvd {g f : P.taylorEqualizer}
+    (hg : ∀ (p : ℕ) [Fact p.Prime] (m n : ℕ+) (h : (n : ℕ) = p * m),
+      IsLeftRegular (P.taylorExtend p h (taylor m g))) :
+    g ∣ f ↔ ∀ n, taylor n g ∣ taylor n f := by
+  refine ⟨fun h n ↦ map_dvd (taylor n) h, fun h ↦ ?_⟩
+  choose u hu using h
+  refine ⟨⟨u, mem_taylorEqualizer_iff.mpr fun p _ m n hn ↦ hg p m n hn ?_⟩, ext fun n ↦ ?_⟩
+  · dsimp only
+    rw [← map_mul, ← hu, taylorExtend_taylor_eq_taylorFrobenius_taylor,
+      taylorExtend_taylor_eq_taylorFrobenius_taylor, ← map_mul, ← hu]
+  · rw [map_mul, hu, taylor_apply n ⟨u, _⟩]
+
 variable {c : P.base}
 
 /-- An element of `A` which is regular on `A` is regular on the Taylor equalizer. -/
@@ -148,25 +164,21 @@ theorem isSMulRegular (hc : IsSMulRegular P.base c) : IsSMulRegular P.taylorEqua
         ((isSMulRegular_algebraMap_iff _).1 hc.of_flat)
     exact hT (by simpa only [map_smul] using congrArg (taylor n) h)
 
-/-- **Divisibility in the Taylor equalizer is detected by the components.** Let `c ∈ A` be regular,
+/-- **Divisibility by elements of `A` is detected by the components.** Let `c ∈ A` be regular,
 and let every prime number `p` be regular modulo `c`. Then `c` divides a glued family as soon as it
 divides all of its components: `c` is regular on the rings `T_{p,m}`, so the quotients are glued. -/
 theorem algebraMap_dvd_iff
     (hc : ∀ p : ℕ, p.Prime → RingTheory.Sequence.IsWeaklyRegular P.base [c, (p : P.base)])
     {f : P.taylorEqualizer} :
     algebraMap P.base _ c ∣ f ↔ ∀ n, algebraMap P.base _ c ∣ taylor n f := by
-  refine ⟨fun h n ↦ by simpa using map_dvd (taylor n) h, fun h ↦ ?_⟩
-  choose g hg using h
-  refine ⟨⟨g, mem_taylorEqualizer_iff.mpr fun p hp m n hn ↦ ?_⟩, ext fun n ↦ ?_⟩
-  · have h := (hc p hp.out).of_flat (S := P.Twist m)
-    rw [List.map_cons, List.map_singleton, map_natCast] at h
-    -- `c` is regular on the `p`-adic completion of `R^(m)`, and so on `T_{p,m}`.
-    have hT : IsSMulRegular (P.TaylorOverlap p m n) c := .pi fun _ ↦
-      (cyclotomic.monic (n : ℕ) (P.TwistCompletion p m)).isSMulRegular_adjoinRoot
-        ((isSMulRegular_algebraMap_iff (P.Twist m)).1 h.isSMulRegular_adicCompletion)
-    refine hT ?_
-    simpa [hg, Algebra.smul_def] using taylorExtend_taylor_eq_taylorFrobenius_taylor f p hn
-  · rw [map_mul, AlgHom.commutes, hg, taylor_apply n ⟨g, _⟩]
+  refine (dvd_iff_forall_taylor_dvd fun p hp m n hn x y hxy ↦ ?_).trans (by simp)
+  have h := (hc p hp.out).of_flat (S := P.Twist m)
+  rw [List.map_cons, List.map_singleton, map_natCast] at h
+  -- `c` is regular on the `p`-adic completion of `R^(m)`, and so on `T_{p,m}`.
+  have hT : IsSMulRegular (P.TaylorOverlap p m n) c := .pi fun _ ↦
+    (cyclotomic.monic (n : ℕ) (P.TwistCompletion p m)).isSMulRegular_adjoinRoot
+      ((isSMulRegular_algebraMap_iff (P.Twist m)).1 h.isSMulRegular_adicCompletion)
+  exact hT (by simpa [Algebra.smul_def] using hxy)
 
 end Dvd
 

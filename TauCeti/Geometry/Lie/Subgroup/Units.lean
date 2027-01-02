@@ -147,6 +147,10 @@ theorem mem_linearLieAlgebra_iff_forall_exp :
   exact (Units.val_injective.mem_set_image
     (s := (G : Set Rˣ)) (a := TauCeti.expUnit (t • x))).symm
 
+/-- A larger subgroup of `Rˣ` has a larger linear Lie algebra in `R`. -/
+theorem linearLieAlgebra_mono {K K' : Subgroup Rˣ} (h : K ≤ K') :
+    K.linearLieAlgebra ⊆ K'.linearLieAlgebra := fun _ hx t ↦ h (hx t)
+
 /-- Zero lies in every linear Lie algebra. -/
 @[simp]
 theorem zero_mem_linearLieAlgebra : (0 : R) ∈ G.linearLieAlgebra := by

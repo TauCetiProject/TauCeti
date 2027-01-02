@@ -37,7 +37,10 @@ root multiplicities are the recorded polar orders
 (`AnalyticLFunctionData.rootMultiplicity_polarPolynomial`), clears every pole of the continued
 function
 (`HasMeromorphicContinuation.meromorphicOrderAt_continuedL_add_polarOrder_nonneg`): dividing by
-the gamma factor, which has no zeros, creates no new pole.
+the gamma factor, which has no zeros, creates no new pole. Away from the poles of the gamma factor
+the entire completion is then `N ^ (s/2) γ(s)` times the function cleared by the polar polynomial,
+at the cleared poles too
+(`HasMeromorphicContinuation.entireCompletion_eq_mul_poleClearedContinuedL`).
 
 The order bound is the finite-order hypothesis for the Phragmén–Lindelöf principle on vertical
 strips; it holds on the whole plane.
@@ -153,6 +156,34 @@ theorem HasMeromorphicContinuation.meromorphicOrderAt_continuedL_add_polarOrder_
   | coe m =>
     norm_cast at hE ⊢
     omega
+
+/-- **The entire completion through the pole-cleared continued function.** Under meromorphic
+continuation with exact poles, at every point that is not a pole of the gamma factor,
+`Λ⁺(s) = N ^ (s/2) γ(s) (P₀ L)(s)`, where `P₀ = d.polarPolynomial` and `(P₀ L)` is the
+pole-cleared continued function. This holds at the cleared poles too, where the completed and
+the continued functions take junk values. -/
+theorem HasMeromorphicContinuation.entireCompletion_eq_mul_poleClearedContinuedL
+    (h : d.HasMeromorphicContinuation) {s : ℂ} (hγ : d.gammaFactor s ≠ 0) :
+    d.entireCompletion s = ((d.conductor : ℕ) : ℂ) ^ (s / 2) * d.gammaFactor s *
+      d.poleClearedContinuedL d.polarPolynomial s := by
+  have hP : AnalyticAt ℂ (d.poleClearedContinuedL d.polarPolynomial) s := by
+    refine analyticAt_poleClearedContinuedL ?_
+    rw [meromorphicOrderAt_poleClearedContinuedL d.monic_polarPolynomial.ne_zero,
+      rootMultiplicity_polarPolynomial]
+    exact h.meromorphicOrderAt_continuedL_add_polarOrder_nonneg s
+  have hrhs : AnalyticAt ℂ (fun z ↦ ((d.conductor : ℕ) : ℂ) ^ (z / 2) * d.gammaFactor z *
+      d.poleClearedContinuedL d.polarPolynomial z) s :=
+    ((d.analyticAt_conductor_cpow (g := fun z ↦ z / 2) (by fun_prop)).mul
+      (d.analyticAt_gammaFactor hγ)).mul hP
+  have hgerm : d.entireCompletion =ᶠ[𝓝[≠] s] fun z ↦ ((d.conductor : ℕ) : ℂ) ^ (z / 2) *
+      d.gammaFactor z * d.poleClearedContinuedL d.polarPolynomial z := by
+    filter_upwards [h.entireCompletion_eventuallyEq s,
+      completed_eventuallyEq_mul_continuedL h.meromorphic s,
+      poleClearedContinuedL_eventuallyEq (d := d) (P := d.polarPolynomial) s] with z h1 h2 h3
+    rw [h1, h2, h3]
+    ring
+  exact (((h.analyticAt_entireCompletion s).continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
+    hrhs.continuousAt).mp hgerm).eq_of_nhds
 
 /-- If `P` clears every pole of the continued function, the pole-cleared function is entire. -/
 theorem differentiable_poleClearedContinuedL

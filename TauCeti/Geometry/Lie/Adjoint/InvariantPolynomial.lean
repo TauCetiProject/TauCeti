@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Multilinear.Pairing
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 import TauCeti.Geometry.Lie.Tangent.BlockDiagonal
+import TauCeti.Geometry.Lie.Tangent.Differential
 
 /-!
 # Invariant polynomials on the Lie algebra of a Lie group
@@ -53,6 +54,8 @@ the polarization is `(X, Y) ↦ τ(dρ X * dρ Y)`
 ## Main results
 
 * `TauCeti.Lie.invariantPolynomials_ext`: polarization.
+* `TauCeti.Lie.invariantPolynomialComap_traceInvariantPolynomial`: the pullback of `X ↦ τ((dρ X)^k)`
+  along `φ` is the trace polynomial of `ρ ∘ φ`.
 * `TauCeti.Lie.traceInvariantPolynomial_apply_groupLieAlgebraMap`: the polynomials `X ↦ tr(X^k)`
   are additive on block-diagonal matrices, `tr((X ⊕ Y)^k) = tr(X^k) + tr(Y^k)`.
 
@@ -484,6 +487,22 @@ theorem traceInvariantPolynomial_two_apply (ρ : G →* A) (τ : A →L[𝕜] W)
     Equiv.Perm.coe_one, id_eq, Fin.succ_zero_eq_one, Equiv.swap_apply_left, Equiv.swap_apply_right,
     Matrix.cons_val_zero, Matrix.cons_val_one, Nat.factorial_two, Nat.cast_ofNat]
   rw [hτ (mvfderiv I ρ 1 Y), ← two_smul 𝕜, smul_smul, inv_mul_cancel₀ h2, one_smul]
+
+/-- **Pullback of the trace polynomials**: along a homomorphism `φ : G' → G` the trace polynomials
+of `ρ` pull back to those of `ρ ∘ φ`. -/
+theorem invariantPolynomialComap_traceInvariantPolynomial {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' 1 G']
+    {φ : G' →* G} (hφ : MDifferentiableAt I' I φ 1) {ρ : G →* A}
+    (hρ : MDifferentiableAt I 𝓘(𝕜, A) ρ 1) (τ : A →L[𝕜] W) (hτ : ∀ a b, τ (a * b) = τ (b * a))
+    (k : ℕ) :
+    invariantPolynomialComap (I' := I') φ (traceInvariantPolynomial (I := I) ρ τ hτ k) =
+      traceInvariantPolynomial (I := I') (ρ.comp φ) τ hτ k := by
+  refine invariantPolynomials_ext fun X ↦ ?_
+  have h : mvfderiv I' (ρ.comp φ) 1 X = mvfderiv I ρ 1 (φ.groupLieAlgebraMap I' I X) :=
+    MonoidHom.mvfderiv_comp_one_apply hρ hφ X
+  rw [traceInvariantPolynomial_apply_const, h, invariantPolynomialComap_apply]
+  exact traceInvariantPolynomial_apply_const ρ τ hτ _
 
 end Trace
 

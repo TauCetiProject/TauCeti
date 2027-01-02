@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence
-public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+public import TauCeti.Algebra.Homology.DG.Module.Right.Shifted
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
 /-!

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.LinearAlgebra.Submodule.Independent
 
@@ -30,15 +30,14 @@ respects multiplication, and also the unit, of the family it is attached to.
   preserves the generalized eigenspaces of `p(f)`.
 * `Module.End.genEigenspace_inf_le_mul`: generalized eigenvalues of commuting endomorphisms
   multiply.
+* `Module.End.eigenspace_inf_le_mul`: eigenvalues of arbitrary endomorphisms multiply on common
+  eigenvectors.
 * `Commute.iSup_iSup_genEigenspace_inf_eq_top`: over a domain, if the generalized eigenspaces of
   each of two commuting endomorphisms of a torsion-free module span, so do their pairwise
   intersections.
 * `Module.End.map_mul_of_iInf_genEigenspace_ne_bot_of_commute`,
   `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
   simultaneous generalized eigenspace is multiplicative and unital.
-* `Module.End.HasEigenvalue.exists_mul_eq_of_commute`: over an algebraically closed field, every
-  eigenvalue of the product `f * g` of two commuting endomorphisms of a finite-dimensional space is
-  the product of an eigenvalue of `f` and one of `g`.
 -/
 
 public section
@@ -85,6 +84,13 @@ theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h :
   rw [hfg]
   simpa only [zero_add] using (inf_le_inf hP (genEigenspace_le_smul g ν μ l)).trans
     (genEigenspace_inf_le_add _ _ 0 (μ * ν) k l hcomm)
+
+/-- **Eigenvalues multiply.** A common eigenvector of `f` and `g`, for the eigenvalues `μ` and `ν`,
+is an eigenvector of `f * g` for `μ * ν`. Here `f` and `g` need not commute. -/
+theorem eigenspace_inf_le_mul (f g : End R M) (μ ν : R) :
+    f.eigenspace μ ⊓ g.eigenspace ν ≤ (f * g).eigenspace (μ * ν) := fun x hx ↦ by
+  rw [Submodule.mem_inf, mem_eigenspace_iff, mem_eigenspace_iff] at hx
+  rw [mem_eigenspace_iff, mul_apply_eq_comp, hx.2, map_smul, hx.1, smul_smul, mul_comm]
 
 /-- Multiplication by a commuting, locally unipotent endomorphism preserves all maximal
 generalized eigenspaces. -/
@@ -155,30 +161,5 @@ lemma map_one_of_iInf_genEigenspace_ne_bot
   have hbot := disjoint_genEigenspace (1 : End R M) contra k 1
   rw [htop, disjoint_top] at hbot
   exact h_ne <| eq_bot_iff.mpr <| (iInf_le _ 1).trans <| by simp [hbot]
-
-/-- Over an algebraically closed field, every eigenvalue of the product of two commuting
-endomorphisms of a finite-dimensional space is the product of an eigenvalue of each of them. -/
-theorem HasEigenvalue.exists_mul_eq_of_commute {K V : Type*} [Field K] [IsAlgClosed K]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {f g : End K V} (h : Commute f g) {γ : K}
-    (hγ : (f * g).HasEigenvalue γ) :
-    ∃ α β, f.HasEigenvalue α ∧ g.HasEigenvalue β ∧ α * β = γ := by
-  -- The eigenspace of `f * g` contains an eigenvector `v` of `f`, and `γ • v = α • g v`.
-  have : Nontrivial ((f * g).eigenspace γ) := Submodule.nontrivial_iff_ne_bot.mpr hγ
-  obtain ⟨α, hα⟩ := exists_eigenvalue
-    (f.restrict (mapsTo_genEigenspace_of_comm ((Commute.refl f).mul_left h.symm) γ 1))
-  obtain ⟨v, hv⟩ := hα.exists_hasEigenvector
-  have hv0 : (v : V) ≠ 0 := fun h0 ↦ hv.2 (Subtype.ext h0)
-  have hfv : f v = α • (v : V) := congrArg Subtype.val hv.apply_eq_smul
-  have hgv : α • g v = γ • (v : V) := by
-    rw [← map_smul, ← hfv, ← mul_apply_eq_comp, ← h.eq, mem_eigenspace_iff.mp v.property]
-  have hfα := hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr hfv, hv0⟩
-  obtain rfl | hα0 := eq_or_ne α 0
-  · -- If `α = 0`, then `γ = 0`, and `g` can have any eigenvalue.
-    have : Nontrivial V := ⟨v, 0, hv0⟩
-    obtain ⟨β, hβ⟩ := exists_eigenvalue g
-    exact ⟨0, β, hfα, hβ, by simpa [hv0, eq_comm] using hgv⟩
-  · refine ⟨α, α⁻¹ * γ, hfα, hasEigenvalue_of_hasEigenvector
-      ⟨mem_eigenspace_iff.mpr ?_, hv0⟩, mul_inv_cancel_left₀ hα0 γ⟩
-    rw [mul_smul, ← hgv, inv_smul_smul₀ hα0]
 
 end Module.End

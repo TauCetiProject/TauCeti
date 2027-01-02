@@ -9,6 +9,7 @@ public import TauCeti.ModelTheory.Definability.Basic
 public import TauCeti.ModelTheory.SetTheory.Pair
 public import TauCeti.SetTheory.ZFC.Basic
 import TauCeti.ModelTheory.SetTheory.Class.Axioms
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Closure of a transitive model of ZF under definable operations
@@ -346,29 +347,22 @@ theorem IsTransitive.range_mem_of_definable {F : ZFSet.{u} → ZFSet.{u}}
     (hF : (Set.univ : Set M).Definable Language.set
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = F (v 0)}) {x : ZFSet.{u}} (hx : x ∈ M)
     (hFx : ∀ z ∈ x, F z ∈ M) : (range fun z : x ↦ F z) ∈ M := by
-  -- Replacement collects the values of `F` on `x` into an element `B` of `M`.
-  obtain ⟨A, -, hA⟩ := Set.definable_iff_finitely_definable.1 hF
-  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hA
-  have hφ' (z w : M) : φ.Realize (Sum.elim Subtype.val ![z, w]) ↔ (w : ZFSet.{u}) = F z := by
-    simpa using (Set.ext_iff.1 hφ ![z, w]).symm
-  obtain ⟨B, hB⟩ := (set.realize_replacement φ).1 (set.realize_replacement_of_model_zf φ)
-    Subtype.val ⟨x, hx⟩ fun z hz ↦ ⟨⟨F z, hFx z hz⟩, (hφ' _ _).2 rfl,
-      fun w hw ↦ Subtype.ext ((hφ' _ _).1 hw)⟩
-  -- The range is the separation of `B` by the definable predicate `∃ z ∈ x, w = F z`.
-  have hrange : (range fun z : x ↦ F z) = (B : ZFSet.{u}).sep fun w ↦ ∃ z ∈ x, w = F z := by
-    ext w
-    simp only [mem_range, Subtype.exists, exists_prop, mem_sep]
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      obtain ⟨w, hwB, hw⟩ := hB ⟨z, hM.mem_trans hz hx⟩ hz
-      exact ⟨(hφ' _ _).1 hw ▸ hwB, z, hz, rfl⟩
-    · rintro ⟨-, z, hz, rfl⟩
-      exact ⟨z, hz, rfl⟩
-  rw [hrange]
-  have hF' : (Set.univ : Set M).Definable Language.set
-      {w : Fin 1 ⊕ Unit → M | (w (Sum.inl 0) : ZFSet.{u}) = F (w (Sum.inr ()))} := by
-    simpa using hF.preimage_comp ![Sum.inr (), Sum.inl 0]
-  exact hM.sep_mem_of_definable (hM.definable_exists_mem hx hF') B.prop
+  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hF
+  have : (M : Set ZFSet.{u}) ⊨ Theory.zf := StrongHomClass.theory_model M.coeClassEquiv
+  refine (ZFClass.isTransitive_coe.2 hM).range_mem_of_formula φ (M.coeClassEquiv ∘ Subtype.val)
+    (F := fun z : x ↦ (⟨F z.val, hFx z.val z.prop⟩ : (M : Set ZFSet.{u}))) hx fun z w ↦ ?_
+  have hval : Sum.elim (M.coeClassEquiv ∘ (Subtype.val : ↥(Set.univ : Set M) → M))
+        ![⟨z.val, hM.mem_trans z.prop hx⟩, w] =
+      M.coeClassEquiv ∘
+        Sum.elim (Subtype.val : ↥(Set.univ : Set M) → M)
+          ![M.coeClassEquiv.symm ⟨z.val, hM.mem_trans z.prop hx⟩, M.coeClassEquiv.symm w] := by
+    rw [Sum.comp_elim, Matrix.comp_vec2, M.coeClassEquiv.apply_symm_apply,
+      M.coeClassEquiv.apply_symm_apply]
+  rw [hval, StrongHomClass.realize_formula M.coeClassEquiv φ]
+  simpa only [Set.mem_ofPred_eq, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Subtype.ext_iff, coe_coeClassEquiv_symm_apply] using
+    (Set.ext_iff.1 hφ ![M.coeClassEquiv.symm ⟨z.val, hM.mem_trans z.prop hx⟩,
+      M.coeClassEquiv.symm w]).symm
 
 /-- **Union in a transitive model of ZF.** The union of an element of `M` is an element of `M`. -/
 theorem IsTransitive.sUnion_mem {x : ZFSet.{u}} (hx : x ∈ M) : ⋃₀ x ∈ M :=

@@ -358,11 +358,10 @@ private theorem exists_forall_variationMeasure_le_mul_ediam_pow (hn : 2 ≤ finr
   · -- A set of diameter zero containing `y` lies in `{y}`, which is `Hⁿ⁻¹`-null as `n ≥ 2`.
     have hty : t ⊆ ((↑) : Ω → E) ⁻¹' {x} := fun z hz =>
       congrArg Subtype.val (ediam_eq_zero_iff.1 h0 hz hyt)
-    have := nullSingletonClass_hausdorff (X := E) (Nat.cast_pos.2 (by omega : 0 < finrank ℝ E - 1))
     refine (measure_mono_null hty ?_).trans_le zero_le
     rw [← Measure.map_apply measurable_subtypeVal (measurableSet_singleton x)]
     exact map_variationMeasure_absolutelyContinuous_euclideanHausdorffMeasure
-      (Measure.euclideanHausdorffMeasure_eq_zero_iff.2 (measure_singleton x))
+      ((countable_singleton x).euclideanHausdorffMeasure_eq_zero (by omega))
   have htop : ediam t ≠ ∞ := (ht.trans ENNReal.ofReal_lt_top).ne
   set r := (ediam t).toReal
   have hr : 0 < r := ENNReal.toReal_pos h0 htop

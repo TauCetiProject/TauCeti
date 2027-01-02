@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Algebra.IsOpenUnits
-public import TauCeti.Algebra.Quaternion.Map
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import Mathlib.Topology.Maps.Proper.Basic
+public import TauCeti.Algebra.Quaternion.ExtendByOne
 public import TauCeti.Algebra.Quaternion.ReducedCharpoly
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Algebra.Quaternion.MulMatrix
 import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Units
@@ -31,6 +35,9 @@ induce continuous maps on quaternion units. The inclusion `Qˣ → Q` is
 a topological embedding exactly when `Rˣ → R` is one. Thus one can use the subspace topology
 over a topological field by `Units.isEmbedding_val₀`. Over the finite adeles of a number
 field, `IsDedekindDomain.FiniteAdeleRing.not_isEmbedding_val` rules this out.
+On the units of reduced norm `1` the two topologies agree over every ring, as the inverse of such a
+unit is its conjugate. If a subfield is dense in a topological field, then the units of a quaternion
+algebra over the subfield are dense in those over the field.
 
 Over a σ-compact Hausdorff ring the unit group `Qˣ` is σ-compact, which is the hypothesis of the
 open mapping theorem for homomorphisms out of `Qˣ`.
@@ -42,6 +49,12 @@ the field is not discrete, they are dense in `Q`
 (`QuaternionAlgebra.dense_setOf_irreducible_and_separable_reducedCharpoly`). If moreover inversion
 is continuous on the nonzero elements of the field, they are dense in `Qˣ`
 (`QuaternionAlgebra.dense_setOf_units_irreducible_and_separable_reducedCharpoly`).
+
+If `Q` is a division algebra over a locally compact field `K` which has a nonzero topologically
+nilpotent element, then `Qˣ` is compact modulo `Kˣ`, and the reduced norm `Qˣ → Kˣ` is a proper map
+(`QuaternionAlgebra.isProperMap_units_map_normFormMonoidHom`). So is the pair of the reduced trace
+and the reduced norm (`QuaternionAlgebra.isProperMap_prodMk_reducedTrace_normFormMonoidHom`), which
+are the coefficients of the reduced characteristic polynomial.
 
 The results apply to any topology on `Q` satisfying `IsModuleTopology R Q`. The usual topology
 on the real Hamilton quaternions `ℍ[ℝ]` satisfies this condition by
@@ -115,6 +128,34 @@ theorem continuous_units_map_normFormMonoidHom :
     Continuous (Units.map (normFormMonoidHom a b c)) := by
   apply Units.continuous_map
   exact (normForm a b c).continuous.congr fun x ↦ (normFormMonoidHom_apply a b c x).symm
+
+omit [IsTopologicalRing R] in
+/-- On the units of reduced norm `1` the unit-group topology is the subspace topology of the
+quaternion algebra, over every topological ring: the inverse of such a unit is its conjugate. This
+fails for the whole unit group, see `isEmbedding_units_val_iff`. -/
+theorem isEmbedding_units_val_ker_normFormMonoidHom :
+    IsEmbedding fun x : (Units.map (normFormMonoidHom a b c)).ker ↦
+      ((x : ℍ[R,a,b,c]ˣ) : ℍ[R,a,b,c]) := by
+  refine ⟨?_, Units.val_injective.comp Subtype.val_injective⟩
+  -- on units of norm `1` the inverse is the conjugate
+  let f : ℍ[R,a,b,c] → ℍ[R,a,b,c] × ℍ[R,a,b,c]ᵐᵒᵖ := fun x ↦ (x, .op (star x))
+  have hf : Continuous f := by fun_prop
+  refine .of_comp (Units.continuous_val.comp continuous_subtypeVal) hf ?_
+  convert Units.isInducing_embedProduct.comp IsInducing.subtypeVal using 1
+  ext1 x
+  have hx := (TauCeti.QuaternionAlgebra.mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 x.property
+  refine Prod.ext rfl (congrArg MulOpposite.op (Units.inv_eq_of_mul_eq_one_right ?_).symm)
+  rw [self_mul_star, hx, coe_one]
+
+/-- A map to a quaternion algebra is continuous at a point if its four coordinates are. -/
+@[fun_prop]
+theorem continuousAt_mk {X : Type*} [TopologicalSpace X] {f₀ f₁ f₂ f₃ : X → R} {x : X}
+    (h₀ : ContinuousAt f₀ x) (h₁ : ContinuousAt f₁ x) (h₂ : ContinuousAt f₂ x)
+    (h₃ : ContinuousAt f₃ x) :
+    ContinuousAt (fun x ↦ (⟨f₀ x, f₁ x, f₂ x, f₃ x⟩ : ℍ[R,a,b,c])) x := by
+  rw [(isHomeomorph_equivTuple a b c).isInducing.continuousAt_iff]
+  refine continuousAt_pi.2 fun i ↦ ?_
+  fin_cases i <;> simpa [Function.comp_def]
 
 /-- The quaternion units carry the subspace topology if and only if the scalar units do. -/
 @[simp]
@@ -200,6 +241,39 @@ theorem dense_setOf_units_irreducible_and_separable_reducedCharpoly [IsOpenUnits
 
 end Field
 
+section LocallyCompactField
+
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
+  [IsOpenUnits K] (a b c : K) [TopologicalSpace ℍ[K,a,b,c]] [IsModuleTopology K ℍ[K,a,b,c]]
+  [IsDomain ℍ[K,a,b,c]] {t : Kˣ}
+
+/-- **The reduced norm of a quaternion division algebra over a locally compact field is proper** on
+the groups of units. The field is required to contain a unit `t` with `t ^ n → 0`. The square of the
+reduced norm is the norm of the algebra, so this is a case of
+`IsModuleTopology.isProperMap_normUnits`. -/
+theorem isProperMap_units_map_normFormMonoidHom (ht : IsTopologicallyNilpotent (t : K)) :
+    IsProperMap (Units.map (normFormMonoidHom a b c)) := by
+  have := IsOpenUnits.t2Space K
+  refine isProperMap_of_comp_of_t2 (continuous_units_map_normFormMonoidHom a b c)
+    (continuous_pow 2) ?_
+  convert IsModuleTopology.isProperMap_normUnits K ℍ[K,a,b,c] ht using 1
+  ext u
+  simp [Algebra.norm_quaternionAlgebra_apply]
+
+/-- On the units of a quaternion division algebra over a locally compact field `K` which contains a
+unit `t` with `t ^ n → 0`, the pair of the reduced trace and the reduced norm is a proper map to
+`K × Kˣ`. -/
+theorem isProperMap_prodMk_reducedTrace_normFormMonoidHom (ht : IsTopologicallyNilpotent (t : K)) :
+    IsProperMap fun u : ℍ[K,a,b,c]ˣ ↦
+      (reducedTrace a b c u, Units.map (normFormMonoidHom a b c) u) := by
+  have := IsOpenUnits.t2Space K
+  have : Continuous (reducedTrace a b c) := IsModuleTopology.continuous_of_linearMap _
+  have := continuous_units_map_normFormMonoidHom a b c
+  exact isProperMap_of_comp_of_t2 (by fun_prop) continuous_snd
+    (isProperMap_units_map_normFormMonoidHom a b c ht)
+
+end LocallyCompactField
+
 end QuaternionAlgebra
 
 namespace TauCeti.QuaternionAlgebra
@@ -249,5 +323,55 @@ theorem isHomeomorph_map (hf : IsHomeomorph f) : IsHomeomorph (map a b c f ha hb
   isHomeomorph_iff_isEmbedding_surjective.mpr
     ⟨isEmbedding_map a b c f ha hb hc hf.isEmbedding,
       (map_surjective_iff a b c f ha hb hc).mpr hf.surjective⟩
+
+omit [TopologicalSpace R] [IsTopologicalRing R] [TopologicalSpace ℍ[R,a,b,c]]
+  [IsModuleTopology R ℍ[R,a,b,c]] in
+/-- A coefficient map with dense range induces a map of quaternion algebras with dense range. -/
+theorem denseRange_map (hf : DenseRange f) : DenseRange (map a b c f ha hb hc) := by
+  rw [map_eq_comp_piMap]
+  refine (Equiv.surjective _).denseRange.comp ?_
+    ((Equiv.isHomeomorph_symm_iff _).2 (isHomeomorph_equivTuple a' b' c')).continuous
+  rw [DenseRange, (Equiv.surjective _).range_comp]
+  exact DenseRange.piMap fun _ ↦ hf
+
+/-- If a subfield `K` is dense in a topological field `L`, then the units of a quaternion algebra
+over `K` are dense in the units of its base change to `L`. -/
+theorem denseRange_units_map {K L : Type*} [Field K] [Field L] [TopologicalSpace L]
+    [IsTopologicalDivisionRing L] (a b c : K) {a' b' c' : L} (f : K →+* L)
+    (ha : f a = a') (hb : f b = b') (hc : f c = c') [TopologicalSpace ℍ[L,a',b',c']]
+    [IsModuleTopology L ℍ[L,a',b',c']] (hf : DenseRange f) :
+    DenseRange (Units.map (map a b c f ha hb hc).toMonoidHom) := by
+  by_cases hT : T1Space L
+  · refine ((denseRange_map a b c f ha hb hc hf).preimage
+      IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap).mono ?_
+    rintro g ⟨x, hx⟩
+    have hx' : IsUnit x := by
+      rw [isUnit_iff_normForm_isUnit, ← isUnit_map_iff f, ← normForm_map a b c f ha hb hc, hx,
+        ← isUnit_iff_normForm_isUnit]
+      exact g.isUnit
+    exact ⟨hx'.unit, Units.ext (by simpa using hx)⟩
+  · -- if `L` is not Hausdorff, then its topology is indiscrete
+    have := DivisionRing.indiscreteTopology_of_not_t1Space hT
+    refine fun g ↦ closure_mono (Set.singleton_subset_iff.2 (Set.mem_range_self 1))
+      (specializes_iff_mem_closure.1 (Inseparable.specializes ?_))
+    have hi := ((isEmbedding_units_val_iff a' b' c').2 Units.isEmbedding_val₀).isInducing
+    rw [← hi.inseparable_iff, ← (isHomeomorph_equivTuple a' b' c').isInducing.inseparable_iff,
+      inseparable_pi]
+    exact fun _ ↦ .all _ _
+
+/-- The extension by one of quaternions along a continuous section is continuous. -/
+theorem continuous_extendByOne {p : R →+* S} {s : S →+ R} (hs : ∀ t y, s (p t * y) = t * s y)
+    (hps : ∀ y, p (s y) = y) (ha : p a = a') (hb : p b = b') (hc : p c = c') (hsc : Continuous s) :
+    Continuous (extendByOne a b c p s hs hps ha hb hc) := by
+  have hx (i : Fin 4) : Continuous fun x : ℍ[S,a',b',c'] ↦ s (equivTuple a' b' c' x i) :=
+    hsc.comp ((continuous_apply i).comp (isHomeomorph_equivTuple a' b' c').continuous)
+  rw [(isHomeomorph_equivTuple a b c).isInducing.continuous_iff]
+  refine continuous_pi fun i ↦ ?_
+  simp only [Function.comp_def, extendByOne_apply]
+  fin_cases i
+  · simpa using (hx 0).add_const (1 - s 1)
+  · simpa using hx 1
+  · simpa using hx 2
+  · simpa using hx 3
 
 end TauCeti.QuaternionAlgebra

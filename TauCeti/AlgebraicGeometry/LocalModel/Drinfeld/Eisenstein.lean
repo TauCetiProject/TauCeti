@@ -46,8 +46,12 @@ function with the value `1` at one embedding of `F` and the values `0` and `n` a
 (`TauCeti.isEisensteinPair_adjoinRoot`), and `r` is `n ^ 2` times the number of embeddings with the
 value `n`. The Eisenstein conditions of Rapoport and Zink, which are stated for each embedding of
 the maximal unramified subextension, are then equivalent to the two conditions on `u` and `v` above
-by `TauCeti.range_le_and_exteriorPower_map_eq_zero_iff`. The identification of the base changes of
-`O_F` and `O_D` with the rings used here is not carried out in this file.
+(`TauCeti.AlgebraicGeometry.range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace`). For the
+rings `O_F` and `O_D` themselves, `TauCeti.AlgebraicGeometry.IsRapoportZinkDetPoint` in
+`TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.RapoportZink` is the variant of the moduli problem of
+Rapoport and Zink with the determinant condition in place of their rank condition. It is compared
+there with the moduli problem here
+(`TauCeti.AlgebraicGeometry.isEisensteinPoint_iff_isRapoportZinkDetPoint`).
 
 The determinant condition is imposed for a family `b` in `O'` which generates `O'` as an `O`-algebra
 and has `1` in the `R`-span of its image in `D`. The prescribed polynomial is the one of
@@ -62,6 +66,8 @@ and has `1` in the `R`-span of its image in `D`. The prescribed polynomial is th
   local model and the Eisenstein points.
 * `TauCeti.AlgebraicGeometry.eisensteinModel`: the Eisenstein model over `R`.
 * `TauCeti.AlgebraicGeometry.eisensteinHomEquiv`: its `A`-points are the Eisenstein points over `A`.
+* `TauCeti.AlgebraicGeometry.eisensteinModelBaseChangeIso`: for `O → S → R`, the Eisenstein models
+  over `R` of `S ⊗[O] D` and of `D` are isomorphic.
 
 ## Main results
 
@@ -153,10 +159,7 @@ theorem IsEisensteinPoint.map {N : G(n + r, A ⊗[R] D; A)} (hN : IsEisensteinPo
   quotientDetPoly_eq := by
     rw [quotientDetPoly_map f N _ fun _ ↦ hN.mem_invtSubmodule _, hN.quotientDetPoly_eq,
       MvPolynomial.map_map, f.comp_algebraMap]
-  range_le := by
-    rw [range_baseChange, Submodule.baseChange_eq_span, Submodule.span_le]
-    rintro _ ⟨_, ⟨d, rfl⟩, rfl⟩
-    simpa using rTensor_mem_map f (hN.range_le ⟨1 ⊗ₜ d, baseChange_tmul ..⟩)
+  range_le := range_baseChange_le_map f _ hN.range_le
   exteriorPower_map_eq_zero :=
     exteriorPower_map_mapQ_map_eq_zero f
       ((Submodule.mem_invtSubmodule_baseChange_lsmul_iff _ u).2 (hN.mem_invtSubmodule _))
@@ -360,6 +363,52 @@ theorem eisensteinHomEquiv_apply_of_comp {B : Type u} [CommRing B] [Algebra R B]
 end Model
 
 end Eisenstein
+
+section BaseChange
+
+variable {O O' D : Type u} [CommRing O] [CommRing O'] [Algebra O O'] [Ring D] [Algebra O D]
+  [Module.Finite O O'] [Module.Projective O O'] {σ : O' →ₐ[O] O'} {π : O} {n : ℕ} {κ : Type*}
+  [Fintype κ] (h : CyclicAlgebraPresentation σ π n D) (b : κ → O') (S R : Type u) [CommRing S]
+  [Algebra O S] [CommRing R] [Algebra O R] [Algebra S R] [IsScalarTower O S R]
+
+/-- **Base change of the coefficients of the Eisenstein model.** For `O → S → R`, the Eisenstein
+models over `R` of `S ⊗[O] D` and of `D` are isomorphic. -/
+noncomputable def eisensteinModelBaseChangeIso :
+    eisensteinModel R (h.baseChange S) (fun k ↦ 1 ⊗ₜ b k) ≅ eisensteinModel R h b :=
+  eqToIso (by rw [eisensteinModel, ← baseChange_drinfeldDatum]) ≪≫
+    (drinfeldDatum h b).baseChangeBaseChangeIso S R
+
+variable {S R} {A : Type u} [CommRing A] [Algebra R A] [Algebra S A] [Algebra O A]
+  [IsScalarTower O S A] [IsScalarTower S R A] [IsScalarTower O R A]
+
+private theorem toSubmodule_homEquiv_comp_eqToIso_trans_inv {τ β : Type*}
+    {E : NaiveModelDatum S (S ⊗[O] D) 1 κ τ β} {E₀ : NaiveModelDatum O D 1 κ τ β}
+    (hE : E₀.baseChange S = E)
+    (hE' : (E.baseChange R).scheme = ((E₀.baseChange S).baseChange R).scheme)
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ (E₀.baseChange R).scheme)
+    (i : Fin 1) :
+    (baseChangeEquiv S (baseChangeEquiv R ((NaiveModelDatum.homEquiv (g ≫
+      (eqToIso hE' ≪≫ E₀.baseChangeBaseChangeIso S R).inv)).val i))).toSubmodule =
+        (baseChangeEquiv R ((NaiveModelDatum.homEquiv g).val i)).toSubmodule := by
+  subst hE
+  simpa using congrArg toSubmodule
+    (E₀.homEquiv_comp_baseChangeBaseChangeIso_inv S g i)
+
+/-- **The isomorphism `TauCeti.AlgebraicGeometry.eisensteinModelBaseChangeIso` on points.** For a
+morphism `g` from `Spec A` to the Eisenstein model of `D`, the submodule of
+`A ⊗[R] (R ⊗[S] (S ⊗[O] D))` of its composite with the inverse and the submodule of
+`A ⊗[R] (R ⊗[O] D)` of `g` have the same image in `A ⊗[O] D`. -/
+theorem homEquiv_comp_eisensteinModelBaseChangeIso_inv
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ eisensteinModel R h b)
+    (i : Fin 1) :
+    baseChangeEquiv S (baseChangeEquiv R ((NaiveModelDatum.homEquiv
+      (g ≫ (eisensteinModelBaseChangeIso h b S R).inv)).val i)) =
+        baseChangeEquiv R ((NaiveModelDatum.homEquiv g).val i) := by
+  rw [eisensteinModelBaseChangeIso]
+  exact Module.Grassmannian.ext <|
+    toSubmodule_homEquiv_comp_eqToIso_trans_inv (baseChange_drinfeldDatum h b S) _ g i
+
+end BaseChange
 
 section Geometry
 

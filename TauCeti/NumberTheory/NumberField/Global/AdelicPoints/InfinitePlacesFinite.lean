@@ -72,6 +72,19 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_iff
   simp only [Set.mem_range, Function.comp_apply, infinitePlacesFiniteContinuousMulEquiv_diagonal,
     Prod.ext_iff, funext_iff]
 
+variable (R K H) in
+/-- The finite components of the rational subgroup are the finite diagonal. -/
+theorem range_snd_comp_subtype_rationalSubgroupOfInfinitePlacesFinite :
+    ((MonoidHom.snd _ _).comp (rationalSubgroupOfInfinitePlacesFinite R K H).subtype).range =
+      (finiteDiagonal R K H).range := by
+  ext x
+  constructor
+  · rintro ⟨⟨g, hg⟩, rfl⟩
+    obtain ⟨γ, -, hγ⟩ := mem_rationalSubgroupOfInfinitePlacesFinite_iff.mp hg
+    exact ⟨γ, hγ⟩
+  · rintro ⟨γ, rfl⟩
+    exact ⟨⟨_, infinitePlacesFiniteContinuousMulEquiv_diagonal_mem γ⟩, by simp⟩
+
 /-- Left invariance in product coordinates agrees with rational left invariance on
 the adelic group. -/
 theorem forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff {X : Type*}

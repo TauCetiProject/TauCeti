@@ -13,11 +13,11 @@ import TauCeti.Topology.VectorBundle.Contractible
 # The Conley–Zehnder index in a frame along a rotated loop
 
 Let `f : ℝ → M` be a one-periodic curve in a manifold with a two-form `σ`, and
-`Ψ(t) : T_(f 0) M ≃ T_(f t) M` a continuous family of linear maps preserving `σ` with `Ψ(0) = 1` and
-`Ψ(t + 1) = Ψ(t) Ψ(1)`, such as the linearized flow along a one-periodic orbit of a one-periodic
-Hamiltonian. Along the loop `t ↦ f(t + θ)`, which starts at the time `θ`, the family becomes
-`Ψ'(t) = Ψ(t + θ) Ψ(θ)⁻¹`. This file proves that in a one-periodic symplectic frame along `f` the
-two families have the same Conley–Zehnder index
+`Ψ(t) : T_(f 0) M ≃ T_(f t) M` a continuous family of linear maps preserving `σ` with
+`Ψ(t + 1) = Ψ(t) Ψ(1)`, so that `Ψ(0) = 1`, such as the linearized flow along a one-periodic orbit
+of a one-periodic Hamiltonian. Along the loop `t ↦ f(t + θ)`, which starts at the time `θ`, the
+family becomes `Ψ'(t) = Ψ(t + θ) Ψ(θ)⁻¹`. This file proves that in a one-periodic symplectic frame
+along `f` the two families have the same Conley–Zehnder index
 (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_of_apply_add`). Read in the frame, `Ψ` is a path
 `A` in the linear symplectic group of the model with `A(t + 1) = A(t) A(1)`, and the statement is
 that the index of such a path does not depend on the time origin
@@ -50,7 +50,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {ω₀ : SymplecticForm W}
 
 /-- **The Conley–Zehnder index in a periodic frame along a rotated loop.** Let `Ψ` be a continuous
-family of linear maps `T_(f 0) M ≃ T_(f t) M`, `t ∈ ℝ`, preserving `σ`, with `Ψ(0) = 1` and
+family of linear maps `T_(f 0) M ≃ T_(f t) M`, `t ∈ ℝ`, preserving `σ`, with
 `Ψ(t + 1) = Ψ(t) Ψ(1)`, and `ψ` a one-periodic symplectic frame along `f`. Let `Φ` be the family `Ψ`
 along the loop `γ(t) = f(t)`, `t ∈ [0, 1]`, and `Φ'` the family `t ↦ Ψ(t + θ) Ψ(θ)⁻¹` along the loop
 `γ'(t) = f(t + θ)`. Read in the frames `ψ(t)` and `ψ(t + θ)`, they have the same Conley–Zehnder
@@ -60,7 +60,7 @@ theorem frameConleyZehnderIndex_eq_of_apply_add {f : ℝ → M}
     {Ψ : ∀ t, TangentSpace I (f 0) ≃L[ℝ] TangentSpace I (f t)}
     (hΨ : Continuous fun q : ℝ × TangentSpace I (f 0) ↦
       (⟨f q.1, Ψ q.1 q.2⟩ : TangentBundle I M))
-    (hΨσ : ∀ t u v, σ.eval₂ (f t) (Ψ t u) (Ψ t v) = σ.eval₂ (f 0) u v) (hΨ₀ : ∀ v, Ψ 0 v = v)
+    (hΨσ : ∀ t u v, σ.eval₂ (f t) (Ψ t u) (Ψ t v) = σ.eval₂ (f 0) u v)
     (hΨ₁ : ∀ t v, Ψ (t + 1) v = Ψ t (Ψ 1 v)) {ψ : ∀ t, W ≃L[ℝ] TangentSpace I (f t)}
     (hψ : IsSymplecticFrame σ ω₀ f ψ) (hψ₁ : ∀ t v, ψ (t + 1) v = ψ t v) (θ : ℝ) {γ γ' : 𝕀 → M}
     {χ : ∀ t, W ≃L[ℝ] TangentSpace I (γ t)} (hχ : IsSymplecticFrame σ ω₀ γ χ)
@@ -88,7 +88,7 @@ theorem frameConleyZehnderIndex_eq_of_apply_add {f : ℝ → M}
   refine ω₀.conleyZehnderIndex_eq_of_apply_add (A := fun t ↦ (A t : W →L[ℝ] W))
     (continuous_trans_symm_of_continuous_frame hφ.continuous hψ.continuous)
     (hφ.apply_trans_symm_apply hψ)
-    (ContinuousLinearMap.ext fun v ↦ hA 0 v v (hΨ₀ _).symm) (fun t v ↦ hA _ _ _ ?_) θ _ _ _ _
+    (fun t v ↦ hA _ _ _ ?_) θ _ _ _ _
     (fun t ↦ ContinuousLinearMap.ext fun v ↦ ?_) fun t v ↦ ?_
   · -- `ψ(t + 1) A(t) A(1) = ψ(t) A(t) A(1) = Ψ(t) ψ(0) A(1) = Ψ(t) Ψ(1) ψ(0) = Ψ(t + 1) ψ(0)`.
     have h : (ψ 0 (A 1 v) : E) = Ψ 1 (ψ 0 v) :=

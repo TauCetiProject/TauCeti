@@ -60,8 +60,10 @@ the valuation ring of a nonarchimedean field.
   seminorm is power-multiplicative.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving multiplicative map continuous
   at zero preserves norm less than one when the target seminorm is power-multiplicative.
-* `TauCeti.isLinearTopology_of_norm_le_one`: if every element of the ring has norm at most one,
-  the norm topology of an ultrametric module over it is linear.
+* `TauCeti.isLinearTopology_of_norm_smul_le`: if a ring acts on an ultrametric group without
+  increasing the norm, the norm topology is linear. In particular
+  (`TauCeti.isLinearTopology_of_norm_le_one`) this holds for ultrametric modules over a normed ring
+  in which every element has norm at most one.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
   Neumann estimates `‖(1 - x)⁻¹‖ = 1` and `‖(1 - x)⁻¹ - 1‖ = ‖x‖` for `‖x‖ < 1`.
 * `TauCeti.isUnit_unitClosedBall_of_norm_sub_one_lt`: perturbations of one are units of the
@@ -229,14 +231,22 @@ theorem norm_map_lt_one_of_continuousAt_zero {R S F : Type*} [SeminormedRing R] 
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hx)
   exact hf.norm.eventually_lt_const (by simp)
 
-/-- **Linearity of the norm topology.** In an ultrametric seminormed module over a seminormed ring
-in which every element has norm at most one, the open balls about zero are submodules, so the norm
-topology is linear. For the ring acting on itself, the balls are left ideals. -/
+/-- **Linearity of the norm topology.** If a ring acts on an ultrametric seminormed group without
+increasing the norm, the open balls about zero are submodules, so the norm topology is linear. The
+ring need not carry a norm. -/
+theorem isLinearTopology_of_norm_smul_le {R M : Type*} [Ring R] [SeminormedAddCommGroup M]
+    [Module R M] [IsUltrametricDist M] (h : ∀ (x : R) (m : M), ‖x • m‖ ≤ ‖m‖) :
+    IsLinearTopology R M :=
+  IsNonarchimedean.isLinearTopology (f := (‖·‖ : M → ℝ)) IsUltrametricDist.norm_add_le_max
+    NormedAddGroup.nhds_zero_basis_norm_lt h
+
+/-- In an ultrametric seminormed module over a seminormed ring in which every element has norm at
+most one, the norm topology is linear. For the ring acting on itself, the open balls about zero are
+left ideals. -/
 theorem isLinearTopology_of_norm_le_one {R M : Type*} [SeminormedRing R]
     [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M] [IsUltrametricDist M]
     (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R M :=
-  IsNonarchimedean.isLinearTopology (f := (‖·‖ : M → ℝ)) IsUltrametricDist.norm_add_le_max
-    NormedAddGroup.nhds_zero_basis_norm_lt fun r ↦ norm_smul_le_of_norm_le_one (h r)
+  isLinearTopology_of_norm_smul_le fun r ↦ norm_smul_le_of_norm_le_one (h r)
 
 /-- The norm topology of the closed unit ball is linear. -/
 instance _root_.Subring.isLinearTopology_unitClosedBall {R : Type*} [SeminormedRing R]

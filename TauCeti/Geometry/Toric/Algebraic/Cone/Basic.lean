@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.Geometry.Convex.Cone.Basic
 public import TauCeti.Geometry.Convex.Cone.Face.Finite
 
@@ -95,6 +96,24 @@ theorem isLatticeRational_hull_of_forall_mem_range (s : Finset V)
     exact ⟨n, Set.mem_univ _, hn⟩
   obtain ⟨t, -, ht⟩ := Finset.subset_set_image_iff.mp hs'
   exact isLatticeRational_iff.mpr ⟨t, by rw [← Finset.coe_image, ht]⟩
+
+/-- Finitely many points that have a positive multiple in the lattice generate a lattice-rational
+cone. -/
+theorem isLatticeRational_hull_of_subset_nsmulSaturation (s : Finset V)
+    (hs : (s : Set V) ⊆ (AddMonoidHom.mrange i).nsmulSaturation) :
+    IsLatticeRational i (PointedCone.hull ℝ (s : Set V)) := by
+  classical
+  choose! n hn hmem using fun x (hx : x ∈ s) => AddSubmonoid.mem_nsmulSaturation.1 (hs hx)
+  have h : PointedCone.hull ℝ (s : Set V) =
+      PointedCone.hull ℝ (s.image fun x => n x • x : Set V) := by
+    refine Submodule.span_eq_span (fun x hx => ?_) ?_
+    · refine (PointedCone.smul_mem_iff _ (Nat.cast_pos.2 (hn x hx) : (0 : ℝ) < n x)).1 ?_
+      rw [Nat.cast_smul_eq_nsmul]
+      exact PointedCone.subset_hull (Finset.mem_image_of_mem _ hx)
+    · rw [Finset.coe_image, Set.image_subset_iff]
+      exact fun x hx => nsmul_mem (PointedCone.subset_hull hx) (n x)
+  rw [h]
+  exact isLatticeRational_hull_of_forall_mem_range _ (by simpa using hmem)
 
 /-- The zero cone is lattice rational. -/
 @[simp]

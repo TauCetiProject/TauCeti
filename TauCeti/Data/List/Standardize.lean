@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Fin.Tuple.Standardize
 import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.Data.List.Swap
 import TauCeti.GroupTheory.Perm.List
 
 /-!
@@ -32,6 +33,11 @@ left to right. Replacing each rank `k` by the `k`-th smallest letter of `w` reco
   strictly monotone relabelling of the letters, and by standardizing first.
 * `List.stdWord_map_eq_stdWord_map_iff`: two relabellings of a list have the same standardization
   exactly when they compare every entry with the later ones alike.
+* `List.getElem_stdWord_le_getElem_stdWord_iff`,
+  `List.getElem_stdWord_lt_getElem_stdWord_iff_of_lt`: the standardization preserves the
+  comparisons of letters read from left to right.
+* `List.stdWord_append_cons_cons_swap`: exchanging two distinct adjacent letters exchanges
+  their ranks.
 * `List.stdWord_eq_self_iff`: a word is its own standardization exactly when it is a permutation of
   `0, 1, …, n - 1`.
 
@@ -98,6 +104,48 @@ once. -/
 theorem stdWord_perm (w : List α) : w.stdWord.Perm (range w.length) := by
   rw [stdWord_def]
   exact (Tuple.standardize w.get).ofFn_val_perm_range
+
+/-- Standardization preserves the weak order of two positions read from left to right. -/
+theorem getElem_stdWord_le_getElem_stdWord_iff {w : List α} {i j : ℕ} (hij : i ≤ j)
+    (hj : j < w.length) :
+    w.stdWord[i]'(by simpa using hij.trans_lt hj) ≤ w.stdWord[j]'(by simpa using hj) ↔
+      w[i]'(hij.trans_lt hj) ≤ w[j] := by
+  simp only [getElem_stdWord]
+  exact Tuple.standardize_le_standardize_iff (Fin.mk_le_mk.mpr hij)
+
+/-- Standardization preserves strict decreases: the later letter is smaller than the earlier one
+exactly when its rank is smaller. -/
+theorem getElem_stdWord_lt_getElem_stdWord_iff_of_lt {w : List α} {i j : ℕ} (hij : i < j)
+    (hj : j < w.length) :
+    w.stdWord[j]'(by simpa using hj) < w.stdWord[i]'(by simpa using hij.trans hj) ↔
+      w[j] < w[i]'(hij.trans hj) := by
+  simp only [getElem_stdWord]
+  exact Tuple.standardize_lt_standardize_iff_of_lt w.get (Fin.mk_lt_mk.mpr hij)
+
+/-- Swapping two distinct adjacent letters swaps their ranks in the standardization. The ranks
+of the prefix and of the suffix stay where they are. -/
+theorem stdWord_append_cons_cons_swap {p q : List α} {a b : α} (hab : a ≠ b) {P Q : List ℕ}
+    {A B : ℕ} (hP : P.length = p.length) (h : (p ++ a :: b :: q).stdWord = P ++ A :: B :: Q) :
+    (p ++ b :: a :: q).stdWord = P ++ B :: A :: Q := by
+  set w := p ++ a :: b :: q
+  have hlen : w.length = p.length + q.length + 2 := by simp [w]; omega
+  let i : Fin w.length := ⟨p.length, by omega⟩
+  let j : Fin w.length := ⟨p.length + 1, by omega⟩
+  have hwi : w.get i = a := by
+    have h : w[(i : ℕ)]? = some a := by simp [w, i]
+    simpa using h
+  have hwj : w.get j = b := by
+    have h : w[(j : ℕ)]? = some b := by simp [w, j]
+    simpa using h
+  have hw' : p ++ b :: a :: q = ofFn (w.get ∘ Equiv.swap i j) :=
+    append_cons_cons_eq_ofFn_comp_swap p q a b (ofFn_get w).symm rfl rfl
+  rw [hw', stdWord_ofFn,
+    Tuple.standardize_comp_swap (v := w.get) (i := i) (j := j) rfl (by rwa [hwi, hwj])]
+  simp only [Equiv.Perm.mul_apply]
+  refine (append_cons_cons_eq_ofFn_comp_swap P Q A B
+    (f := fun k => (Tuple.standardize w.get k : ℕ)) (i := i) (j := j) ?_ hP.symm
+    (by simp [j, hP])).symm
+  rw [← h, stdWord_def]
 
 /-- The letters of the standardization of a word of length `n` are the numbers less than `n`. -/
 @[simp]

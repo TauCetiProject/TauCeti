@@ -270,6 +270,12 @@ theorem mk_mul_finiteEmbed_of_mem {x : AdelicPoints R K H} {u : FiniteAdelicPoin
     (hu : u ∈ U) : mk U Kinf (x * finiteEmbed R K H u) = mk U Kinf x :=
   mk_mul_of_mem (by simp [hu, Kinf.one_mem])
 
+/-- Right multiplication by an element `k ∈ K_∞`, with trivial finite component, does not change
+the class. -/
+theorem mk_mul_infiniteEmbed_of_mem {x : AdelicPoints R K H} {k : InfinitePoints K H}
+    (hk : k ∈ Kinf) : mk U Kinf (x * infiniteEmbed R K H k) = mk U Kinf x :=
+  mk_mul_of_mem (by simp [hk, U.one_mem])
+
 /-! ### The level quotient as an orbit space -/
 
 variable (U Kinf) in

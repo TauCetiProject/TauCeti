@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
@@ -56,6 +57,9 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.sum_root_negRootsFinset`: the sum of the negative roots is `-2ρ`.
 * `TauCeti.twoWeylVector_flip`: for the dual pairing, `2ρ` is the sum of the positive coroots
   `2ρ^∨ = ∑_{α > 0} α^∨`.
+* `RootPairing.toLinearMap_root_twoWeylVector_flip`: `⟨αᵢ, 2ρ^∨⟩ = 2` for every simple root `αᵢ`.
+* `RootPairing.Base.toLinearMap_twoWeylVector_flip_eq_two_mul_heightLinearMap`: in a root system
+  every weight `x` takes the value `2 ht(x)` at `2ρ^∨`, where `ht` is the height functional.
 * `TauCeti.smul_twoWeylVector_sub_twoWeylVector` and `TauCeti.smul_weylVector_sub_weylVector`:
   a Weyl-group element `w` moves `2ρ` and `ρ` by a sum of roots,
   `w (2ρ) - 2ρ = -2 ∑_{α > 0, w⁻¹ α < 0} α` and `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`.
@@ -92,6 +96,7 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.twoWeylVector_mem_openDominantChamber`: over a linearly ordered coefficient ring `2ρ`
   is strictly dominant, with no inverse of `2` needed; hence `TauCeti.openDominantChamber_nonempty`:
   the open dominant chamber has a point, the witness being `2ρ`.
+* `TauCeti.toLinearMap_twoWeylVector_nonneg`: `0 ≤ ⟨2ρ, x⟩` for every dominant coweight `x`.
 * `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
   in the positive root cone is `0`, for a reduced root pairing that need not be a root system.
 * `TauCeti.add_weylVector_mem_openDominantChamber` and
@@ -254,6 +259,33 @@ theorem twoWeylVector_flip :
     rw [mem_posRootsFinset, mem_posRootsFinset, posRoots_flip]
   rw [twoWeylVector_def, h]
   simp only [RootPairing.flip_root]
+
+omit [P.IsReduced] [P.IsCrystallographic] in
+/-- **Every simple root pairs to `2` with the sum `2ρ^∨` of the positive coroots.** This is
+`TauCeti.coroot'_twoWeylVector` for the dual pairing. -/
+@[simp]
+theorem _root_.RootPairing.toLinearMap_root_twoWeylVector_flip {i : ι} (hi : i ∈ b.support) :
+    P.toLinearMap (P.root i) (twoWeylVector P.flip b.flip) = 2 :=
+  have := b.flip.isCrystallographic
+  have := b.flip.isReduced
+  -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
+  coroot'_twoWeylVector P.flip b.flip hi
+
+omit [P.IsCrystallographic] [P.IsReduced] in
+variable {P} in
+/-- **The value of a weight at the sum `2ρ^∨` of the positive coroots is twice its height.** Both
+sides are linear in the weight, and every simple root has height `1` and takes the value `2` at
+`2ρ^∨`. -/
+theorem _root_.RootPairing.Base.toLinearMap_twoWeylVector_flip_eq_two_mul_heightLinearMap
+    [P.IsRootSystem] (x : M) :
+    P.toLinearMap x (twoWeylVector P.flip b.flip) = 2 * heightLinearMap P b x := by
+  have := b.isCrystallographic
+  have := b.isReduced
+  have := P.flip_isReduced
+  have h : P.flip.toLinearMap (twoWeylVector P.flip b.flip) = (2 : R) • heightLinearMap P b :=
+    b.toWeightBasis.ext fun i ↦ by
+      simp [b.height_one_of_mem_support i.property]
+  simpa using LinearMap.congr_fun h x
 
 end Coroots
 
@@ -546,6 +578,13 @@ theorem weylVector_ne_zero [Nonempty ι] : weylVector P b ≠ 0 :=
 
 end Weyl
 
+/-- **The sum of the positive roots is nonnegative on dominant coweights**, `0 ≤ ⟨2ρ, x⟩`. -/
+theorem toLinearMap_twoWeylVector_nonneg [Preorder R] [IsOrderedAddMonoid R] {x : N}
+    (hx : x ∈ dominantChamber P.flip b.flip) : 0 ≤ P.toLinearMap (twoWeylVector P b) x := by
+  rw [twoWeylVector_def]
+  exact toLinearMap_apply_nonneg_of_mem_posRootCone ((mem_dominantChamber_flip_iff P b x).mp hx)
+    (sum_root_mem_posRootCone_of_subset P b subset_rfl)
+
 section OrderedTwoWeylVector
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced]
@@ -572,14 +611,11 @@ so it pairs to `0` with `-y` only when every coefficient of `-y` vanishes.
 
 This is the counterpart of `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for a
 reduced root pairing that need not be a root system, such as a root datum whose roots do not span.
-The hypotheses are incomparable: that lemma needs `[P.IsRootSystem]` but not reducedness, while
-the pairing with `2ρ^∨` needs `P` and `P.flip` reduced but not `[P.IsRootSystem]`. -/
+That lemma needs `[P.IsRootSystem]`, and this one does not. The two reducedness hypotheses follow
+from the base and the other hypotheses (`RootPairing.Base.isReduced`). -/
 theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
     (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
   obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone
-  have hsimple (j : ι) (hj : j ∈ b.support) :
-      P.toLinearMap (P.root j) (twoWeylVector P.flip b.flip) = 2 :=
-    coroot'_twoWeylVector P.flip b.flip hj
   have hnonneg : 0 ≤ P.toLinearMap y (twoWeylVector P.flip b.flip) := by
     rw [twoWeylVector_def, map_sum]
     refine Finset.sum_nonneg fun β hβ ↦ coroot'_nonneg_of_mem_posRoots P b hy ?_
@@ -589,7 +625,8 @@ theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced]
       2 * ∑ j ∈ b.support, (c j : R) := by
     rw [hc, map_sum, LinearMap.sum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [map_nsmul, LinearMap.smul_apply, hsimple j hj, nsmul_eq_mul, mul_comm]
+    rw [map_nsmul, LinearMap.smul_apply, P.toLinearMap_root_twoWeylVector_flip b hj, nsmul_eq_mul,
+      mul_comm]
   have hsum : ∑ j ∈ b.support, (c j : R) = 0 := by
     rw [map_neg, LinearMap.neg_apply] at hval
     have : 0 ≤ ∑ j ∈ b.support, (c j : R) := Finset.sum_nonneg fun _ _ ↦ by positivity

@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Action
 public import TauCeti.AlgebraicTopology.Singular.Cubical.ChainComplex
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.DG.Module.Right.Cohomology
-public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+public import TauCeti.Algebra.Homology.DG.Module.Right.Shifted
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 

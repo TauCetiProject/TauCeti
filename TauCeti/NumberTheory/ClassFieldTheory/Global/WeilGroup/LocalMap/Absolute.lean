@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Relative
+import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 
 /-!
 # The local Weil maps of the global Weil group
@@ -54,6 +55,8 @@ arithmetically: uniformizers correspond to arithmetic Frobenius lifts.
   maps `W_{L/K} → C_K` to the idele class group of `K`.
 * `AlgHom.exists_localWeilMap_eq_conj`: if the embeddings `j` and `j'` differ by the image of an
   element of `W_K`, their local Weil maps are conjugate.
+* `AlgHom.exists_forall_localWeilMap_eq_conj`: the local Weil maps of any two embeddings are
+  conjugate.
 
 ## References
 
@@ -97,12 +100,13 @@ private theorem exists_localWeilMap :
   choose w hw κ hκ using fun L : FiniteGaloisIntermediateField K (SeparableClosure K) ↦
     exists_forall_apply_algebraMap_eq j L.toIntermediateField.val
   choose f hf using fun L ↦ (κ L).exists_isLocalWeilMap
-  obtain ⟨φ, hφ⟩ := exists_forall_globalWeilToRelative_eq_conj
-    (fun L ↦ ⟨f L, (hf L).continuous⟩) fun L M h ↦ (hf L).exists_eq_conj <|
+  obtain ⟨φ, hφ⟩ := exists_forall_isKerConj_globalWeilToRelative
+    (fun L ↦ ⟨f L, (hf L).continuous⟩) fun L M h ↦
+      GroupExtension.isKerConj_iff.2 <| (hf L).exists_eq_conj <|
       (hf M).algHom_transition (IntermediateField.inclusion h) fun x ↦
         (hκ L x).trans (hκ M (IntermediateField.inclusion h x)).symm
   refine ⟨φ, fun L ↦ ⟨w L, hw L, κ L, hκ L, ?_⟩⟩
-  obtain ⟨c, hc⟩ := hφ L
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 (hφ L)
   exact (hf L).of_eq_conj hc
 
 /-- The **local Weil map** `W_{K_v} → W_K` of an embedding `j : Kˢ → (K_v)ˢ` over `K`, for a finite
@@ -132,8 +136,8 @@ theorem _root_.AlgHom.isLocalWeilMap_globalWeilToRelative_comp_localWeilMap [IsG
   let k : L →ₐ[K] F := (IntermediateField.inclusion hF.ge).comp ι.equivFieldRange.toAlgHom
   -- An inclusion of intermediate fields and `equivFieldRange` keep the underlying element.
   have hk : F.toIntermediateField.val.comp k = ι := AlgHom.ext fun _ ↦ rfl
-  obtain ⟨c, hc⟩ := AlgHom.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj
-    F.toIntermediateField.val k
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
+    AlgHom.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative F.toIntermediateField.val k
   rw [hk] at hc
   refine (h.algHom_transition k (κ' := κ) fun x ↦ (hκ x).trans (hκ' (k x)).symm).of_eq_conj
     (c := c⁻¹) fun g ↦ ?_
@@ -153,10 +157,10 @@ theorem _root_.AlgHom.exists_eq_conj_localWeilMap
           IsLocalWeilMap κ ((L.toIntermediateField.val.globalWeilToRelative : _ →* _).comp φ)) :
     ∃ z : GlobalWeilGroup K, globalWeilToAbsolute K z = 1 ∧
       ∀ g, φ g = z * j.localWeilMap g * z⁻¹ :=
-  exists_eq_conj_of_forall_globalWeilToRelative_eq_conj fun L ↦ by
+  exists_eq_conj_of_forall_isKerConj_globalWeilToRelative fun L ↦ by
     obtain ⟨w, _, κ, hκ, h⟩ := hφ L
-    exact (AlgHom.isLocalWeilMap_globalWeilToRelative_comp_localWeilMap j _
-      hκ).exists_eq_conj h
+    exact GroupExtension.isKerConj_iff.2 <|
+      (AlgHom.isLocalWeilMap_globalWeilToRelative_comp_localWeilMap j _ hκ).exists_eq_conj h
 
 /-! ### Compatibility with the Galois groups and with the idele class group -/
 
@@ -229,5 +233,22 @@ theorem _root_.AlgHom.exists_localWeilMap_eq_conj
     simpa using h g
   rw [eq_inv_mul_of_mul_eq (eq_mul_inv_of_mul_eq hg.symm)]
   group
+
+/-- **The local Weil maps of any two embeddings are conjugate.** For all embeddings `j` and `j'` of
+`Kˢ` in `(K_v)ˢ` there is an element `z` of `W_K` with image `σ` in the absolute Galois group, such
+that `j = j' ∘ σ` and `j'.localWeilMap` is the conjugate of `j.localWeilMap` by `z`. So the
+restriction of a homomorphism `W_K → H` to the place `v` is well defined up to conjugation. -/
+theorem _root_.AlgHom.exists_forall_localWeilMap_eq_conj
+    (j j' : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)) :
+    ∃ z : GlobalWeilGroup K, (∀ x, j' (globalWeilToAbsolute K z x) = j x) ∧
+      ∀ g, j'.localWeilMap g = z * j.localWeilMap g * z⁻¹ := by
+  obtain ⟨σ, rfl⟩ := j'.exists_comp_eq_of_normal j
+  -- `W_K` maps onto the absolute Galois group.
+  obtain ⟨y, rfl⟩ := globalWeilToAbsolute_surjective K σ
+  have hy (x : SeparableClosure K) : j' (globalWeilToAbsolute K y x) =
+      j'.comp (globalWeilToAbsolute K y : SeparableClosure K →ₐ[K] SeparableClosure K) x := by
+    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  obtain ⟨z, hz, h⟩ := AlgHom.exists_localWeilMap_eq_conj y hy
+  exact ⟨z, fun x ↦ by rw [hz, hy], h⟩
 
 end TauCeti.ClassFieldTheory

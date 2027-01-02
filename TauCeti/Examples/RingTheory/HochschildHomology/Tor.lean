@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.HochschildHomology.Tor
 import TauCeti.LinearAlgebra.Matrix.Trace.CyclicQuotient
 import Mathlib.Algebra.Category.Grp.AB
 import TauCeti.Algebra.Homology.BalancedTor.Colimits
-import TauCeti.RingTheory.Flat.Balanced.Closure
 import TauCeti.RingTheory.Flat.Balanced.Projective
 
 /-!

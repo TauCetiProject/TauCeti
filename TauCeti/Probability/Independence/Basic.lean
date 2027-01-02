@@ -416,6 +416,21 @@ theorem IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top {Ω γ : Ty
     μ.real (f ⁻¹' s) = 0 := by
   simpa using h.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top hμ hs .univ
 
+/-- If two functions are independent and the first is a.e. measurable with σ-finite law,
+the source measure is finite. Apply this to `h.symm` for the second function. -/
+theorem IndepFun.isFiniteMeasure_of_sigmaFinite_map {Ω γ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace γ] {μ : Measure Ω} {f : Ω → β} {g : Ω → γ} [SigmaFinite (μ.map f)]
+    (h : IndepFun f g μ) (hf : AEMeasurable f μ) : IsFiniteMeasure μ := by
+  refine ⟨lt_top_iff_ne_top.mpr fun htop ↦ ?_⟩
+  have hpos : 0 < μ.map f univ := by
+    rw [Measure.map_apply_of_aemeasurable hf .univ, preimage_univ, htop]
+    exact ENNReal.zero_lt_top
+  obtain ⟨s, hs, -, hpos, hfin⟩ := Measure.exists_subset_measure_lt_top .univ hpos
+  have hreal : 0 < (μ.map f).real s := ENNReal.toReal_pos hpos.ne' hfin.ne
+  rw [map_measureReal_apply_of_aemeasurable hf hs,
+    h.measureReal_preimage_eq_zero_of_measure_univ_eq_top htop hs] at hreal
+  exact lt_irrefl _ hreal
+
 /-- Two independent random variables almost surely differ when the law of the second one gives
 every point mass zero. -/
 theorem IndepFun.ae_ne {Ω β : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace β]

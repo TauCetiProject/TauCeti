@@ -93,6 +93,22 @@ theorem mapAutFiberPath_eq_conj (γ γ' : fiber y₀ ≅ fiber y) (σ : Aut (fib
       .of (γ.symm ≪≫ γ') * mapAutFiberPath f hx γ σ * (.of (γ.symm ≪≫ γ'))⁻¹ := by
   rw [mapAutFiberPath_apply, mapAutFiberPath_apply, Iso.conjAut_eq_conj γ γ', Iso.sdiv_def]
 
+/-- Following the path `γ` by a loop `τ` at `y` conjugates `mapAutFiberPath` by `τ`. -/
+theorem mapAutFiberPath_trans_asIso (γ : fiber y₀ ≅ fiber y) (τ : Aut (fiber y))
+    (σ : Aut (fiber x)) :
+    mapAutFiberPath f hx (γ ≪≫ τ.asIso) σ = τ * mapAutFiberPath f hx γ σ * τ⁻¹ := by
+  rw [mapAutFiberPath_eq_conj f hx γ, Iso.symm_self_id_assoc]
+
+/-- **Dependence on the point of the source.** For an étale path `β` in `T` from `x` to `x₂`, the
+homomorphism of `f` with the path `γ` at `x₂`, preceded by conjugation by `β`, is the homomorphism
+at `x` with the path `f(β)` followed by `γ`. -/
+theorem mapAutFiberPath_conjAut {x₂ : Spec (.of Ω'') ⟶ T} {y₂ : Spec (.of Ω'') ⟶ S}
+    (hx₂ : x₂ ≫ f = y₂) (β : fiber x ≅ fiber x₂) (γ : fiber y₂ ≅ fiber y) (σ : Aut (fiber x)) :
+    mapAutFiberPath f hx₂ γ (β.conjAut σ) =
+      mapAutFiberPath f hx (mapFiberIso f hx hx₂ β ≪≫ γ) σ := by
+  rw [mapAutFiberPath_apply, mapAutFiberPath_apply, mapAutFiber_conjAut f hx hx₂,
+    Iso.trans_conjAut]
+
 /-- **Composition.** The homomorphisms of `f` with the path `γ` and of `g` with the path `δ` compose
 to the homomorphism of `f ≫ g` with the path `g(γ)` followed by `δ`. -/
 theorem mapAutFiberPath_mapAutFiberPath {g : S ⟶ U} {h : T ⟶ U} (hfg : f ≫ g = h)

@@ -156,9 +156,8 @@ theorem liftsAlong_of_comp_eq_flatHolonomy [PathConnectedSpace B] [SigmaCompactS
   have := Extend.contMDiffFiberBundle (P := Q) (IB := IB) IG (hρ := hφ.continuous) hφ
   let j : ManifoldTotalSpace G Q → ManifoldTotalSpace H (Extend Q φ hφ.continuous) :=
     ManifoldTotalSpace.fiberwiseMap (F := G) (F' := H) fun _ ↦ Extend.inl φ hφ.continuous
-  have hj : ContMDiff (IB.prod IG) (IB.prod IH) ∞ j := by
-    simp only [j, ManifoldTotalSpace.fiberwiseMap_eq]
-    exact Extend.contMDiff_inl hφ.continuous hφ
+  have hj : ContMDiff (IB.prod IG) (IB.prod IH) ∞ j :=
+    Extend.contMDiff_inl hφ.continuous hφ
   have hjφ (g : G) (x) : j (op g • x) = op (φ g) • j x :=
     ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
       (fun b p a ↦ Extend.inl_smul φ hφ.continuous p a.unop) (op g) x

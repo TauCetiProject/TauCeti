@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Star.TensorProductLift
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Topology.Algebra.Module.Span
+import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
 
 /-!
 # The C*-tensor product with respect to a C*-norm
@@ -304,6 +305,22 @@ theorem topologicalClosure_adjoin_tmul :
   | tmul a b => exact NonUnitalStarAlgebra.subset_adjoin ℂ _ ⟨(a, b), rfl⟩
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
 
+open Filter Topology in
+/-- Pointwise convergence of star homomorphisms on elementary tensors implies pointwise
+convergence on the entire C⋆-tensor product. -/
+theorem _root_.NonUnitalStarAlgHom.tendsto_of_tmul {D : Type*} [NonUnitalCStarAlgebra D]
+    {ι : Type*} {l : Filter ι} {f : ι → CStarTensorProduct N →⋆ₙₐ[ℂ] D}
+    {g : CStarTensorProduct N →⋆ₙₐ[ℂ] D}
+    (h : ∀ a b, Tendsto (fun i ↦ f i (of N (a ⊗ₜ b))) l (𝓝 (g (of N (a ⊗ₜ b)))))
+    (x : CStarTensorProduct N) : Tendsto (fun i ↦ f i x) l (𝓝 (g x)) := by
+  refine NonUnitalStarAlgHom.tendsto_of_dense_adjoin
+    (s := Set.range fun p : A × B ↦ of N (p.1 ⊗ₜ p.2)) ?_ ?_ x
+  · rw [dense_iff_closure_eq, ← NonUnitalStarSubalgebra.coe_topologicalClosure,
+      topologicalClosure_adjoin_tmul]
+    simp
+  · rintro _ ⟨⟨a, b⟩, rfl⟩
+    exact h a b
+
 /-- To prove a closed property of every element of `CStarTensorProduct N`, it suffices to prove
 it on `A ⊗[ℂ] B`. -/
 @[elab_as_elim]
@@ -581,6 +598,37 @@ theorem norm_extendLinear_le {f : A ⊗[ℂ] B →ₗ[ℂ] E} {c : ℝ} (hc : 0 
   LinearMap.opNorm_extendOfNorm_le denseRange_of hc fun x ↦ by simpa using hf x
 
 end ExtendLinear
+
+section Opposite
+
+open MulOpposite
+variable (N)
+
+/-- The canonical dense inclusion of opposite algebras for any C⋆-tensor norm. -/
+def opInclusion : (CStarTensorAlgebra N)ᵐᵒᵖ →⋆ₙₐ[ℂ] (CStarTensorProduct N)ᵐᵒᵖ :=
+  NonUnitalStarAlgHom.op (Completion.coeNonUnitalStarAlgHom ℂ)
+
+/-- On tensors the opposite inclusion is the opposite of the completion map. -/
+@[simp] theorem opInclusion_op_equiv (u : A ⊗[ℂ] B) :
+    opInclusion N (op (CStarTensorAlgebra.equiv N u)) = op (of N u) := by
+  exact (NonUnitalStarAlgHom.op_apply_apply
+    (Completion.coeNonUnitalStarAlgHom ℂ) (op (CStarTensorAlgebra.equiv N u))).trans
+      (congrArg op (by rw [unop_op, Completion.coe_coeNonUnitalStarAlgHom, coe_equiv_eq_of]))
+
+/-- Evaluation of the inclusion on an arbitrary opposite element. -/
+theorem opInclusion_apply (u : (CStarTensorAlgebra N)ᵐᵒᵖ) :
+    opInclusion N u = op (of N ((CStarTensorAlgebra.equiv N).symm (unop u))) := by
+  rw [← opInclusion_op_equiv, StarAlgEquiv.apply_symm_apply, op_unop]
+
+/-- The opposite inclusion has dense range. -/
+theorem denseRange_opInclusion : DenseRange (opInclusion N) := by
+  have h : DenseRange (Completion.coeNonUnitalStarAlgHom ℂ :
+      CStarTensorAlgebra N →⋆ₙₐ[ℂ] Completion _) := by
+    rw [Completion.coe_coeNonUnitalStarAlgHom]
+    exact Completion.denseRange_coe
+  exact (NonUnitalStarAlgHom.denseRange_op _).mpr h
+
+end Opposite
 
 end CStarTensorProduct
 

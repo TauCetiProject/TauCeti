@@ -55,12 +55,18 @@ has a separately continuous multiplication, which holds if an open subgroup of `
 ## Main results
 
 * `TauCeti.Langlands.LHom.mapDomain_pointsAction`: the compatibility on points.
+* `TauCeti.Langlands.LHom.cocycle_smul_hom_eq_self_iff`: the homomorphism `f` of `(f, a)` is
+  equivariant exactly when the values of `a` centralize it.
 * `TauCeti.Langlands.LHom.pointHom_pow_eq` and
   `TauCeti.Langlands.LHom.commute_pointHom_inl_pointHom_inr_pow`: powers of the image of `(h, w)`.
 * `TauCeti.Langlands.LHom.pointHom_comp`: the point homomorphism of a composite is the composite.
 * `TauCeti.Langlands.LHom.pointHom_smul_apply`: conjugation acts by conjugation on values.
 * `TauCeti.Langlands.LHom.comap_injective`: an L-homomorphism is determined by its pull-back along a
   homomorphism with dense range, if `E` is Hausdorff.
+* `TauCeti.Langlands.LHom.exists_comap_eq_iff`: an L-homomorphism extends along a homomorphism with
+  dense range if and only if its cocycle does, if `E` is Hausdorff, the coordinate ring of the
+  source is projective over `E` and an open subgroup of `W` acts trivially. A version without the
+  first two conditions is `TauCeti.Langlands.LHom.exists_comap_eq_iff_of_isClosed`.
 
 ## References
 
@@ -226,6 +232,16 @@ theorem exists_ofEquivariant_eq {φ : LHom σ τ} (h : φ.cocycle = 1) :
     ∃ hf, ofEquivariant φ.hom hf = φ :=
   ⟨fun w ↦ by simpa [h] using φ.cocycle_smul w⁻¹, LHom.ext (ofEquivariant_hom ..) <| by
     rw [ofEquivariant_cocycle, h]⟩
+
+/-- The homomorphism of affine groups of an L-homomorphism `(f, a)` commutes with the actions of `w`
+exactly when `a(w)` centralizes `f`. -/
+theorem cocycle_smul_hom_eq_self_iff (φ : LHom σ τ) (w : W) :
+    φ.cocycle w • φ.hom = φ.hom ↔
+      (τ w).asIso.hom ≫ φ.hom = φ.hom ≫ (σ w).asIso.hom := by
+  rw [← cancel_mono ((σ w)⁻¹).asIso.hom, ← φ.cocycle_smul, CommHopfAlgCat.Hom.smul_comp,
+    smul_left_cancel_iff]
+  simp only [Aut.inv_asIso, Iso.symm_hom]
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
 
 /-- A continuous crossed cocycle `a` gives the L-homomorphism `(1, a)`, whose homomorphism of affine
 groups is trivial. -/
@@ -506,6 +522,12 @@ theorem comap_cocycle_apply (φ : LHom σ τ) (ι : W' →ₜ* W) (w : W') :
     (φ.comap ι).cocycle w = φ.cocycle (ι w) :=
   φ.cocycle.comapOfEq_apply _ _ w
 
+/-- The kernel of the cocycle of a pull-back is the preimage of the kernel of the cocycle. -/
+@[simp]
+theorem ker_comap_cocycle (φ : LHom σ τ) (ι : W' →ₜ* W) :
+    (φ.comap ι).cocycle.ker = φ.cocycle.ker.comap (ι : W' →* W) :=
+  φ.cocycle.ker_comapOfEq _ _
+
 /-- The point homomorphism of the pull-back of `(f, a)` is the restriction of the point
 homomorphism of `(f, a)`. -/
 @[simp]
@@ -575,6 +597,53 @@ theorem comap_injective [T2Space E] {ι : W' →ₜ* W} (hι : DenseRange ι) :
   LHom.ext (by simpa using congrArg LHom.hom h) <| DFunLike.coe_injective <|
     hι.equalizer φ.continuous_cocycle ψ.continuous_cocycle <| funext fun w ↦ by
       simpa using DFunLike.congr_fun (congrArg LHom.cocycle h) w
+
+/-- **Extension along a dense homomorphism.** Let `ι : W' → W` have dense range, and let an open
+subgroup of `W` act trivially on the source and on the target. Suppose that for every continuous
+crossed cocycle `a` on `W` the elements `w` for which `a w` conjugates one given homomorphism of
+affine groups into another form a closed set. Then an L-homomorphism over `W'` is the pull-back of
+an L-homomorphism over `W` if and only if its crossed cocycle is the restriction of a continuous
+crossed cocycle on `W`. The closedness holds if continuous crossed cocycles are locally constant,
+and in the situation of `TauCeti.Langlands.LHom.exists_comap_eq_iff`. -/
+theorem exists_comap_eq_iff_of_isClosed [SeparatelyContinuousMul W] {ι : W' →ₜ* W}
+    (hσ : IsOpen (σ.ker : Set W)) (hτ : IsOpen (τ.ker : Set W)) (hι : DenseRange ι)
+    (hcl : ∀ a : CrossedCocycle (pointsAction τ E), Continuous a → ∀ f f' : B ⟶ A,
+      IsClosed {w | a w • f = f'})
+    {φ : LHom (σ.comp (ι : W' →* W)) (τ.comp (ι : W' →* W))} :
+    (∃ ψ : LHom σ τ, ψ.comap ι = φ) ↔
+      ∃ a : CrossedCocycle (pointsAction τ E), Continuous a ∧ ∀ w, a (ι w) = φ.cocycle w := by
+  refine ⟨fun ⟨ψ, h⟩ ↦ ⟨ψ.cocycle, ψ.continuous_cocycle, fun w ↦ by rw [← h, comap_cocycle_apply]⟩,
+    fun ⟨a, ha, h'⟩ ↦ ?_⟩
+  refine ⟨⟨φ.hom, a, ha, fun g ↦ ?_⟩, LHom.ext (comap_hom ..) (CrossedCocycle.ext fun w ↦ by
+    simp [h'])⟩
+  -- On an open coset of `g` both actions are constant, so the compatibility is a closed condition
+  -- there. It holds on the image of `ι`, which is dense in the coset.
+  let X (g : W) := ((τ g)⁻¹).asIso.hom ≫ φ.hom
+  let Y (g : W) := φ.hom ≫ ((σ g)⁻¹).asIso.hom
+  have hD (w : W') : a (ι w) • X (ι w) = Y (ι w) := by simpa [X, Y, h'] using φ.cocycle_smul w
+  let N : Subgroup W := σ.ker ⊓ τ.ker
+  have hN : IsOpen {x : W | g⁻¹ * x ∈ N} := (hσ.inter hτ).preimage (continuous_const_mul g⁻¹)
+  have hg : g ∈ closure ({x : W | g⁻¹ * x ∈ N} ∩ Set.range ι) :=
+    hι.open_subset_closure_inter hN (by simp [N.one_mem])
+  refine closure_minimal (t := {x | a x • X g = Y g}) ?_ (hcl a ha _ _) hg
+  rintro _ ⟨hx, w, rfl⟩
+  have h₁ : σ (ι w) = σ g := (inv_mul_eq_one.1 (by simpa using hx.1)).symm
+  have h₂ : τ (ι w) = τ g := (inv_mul_eq_one.1 (by simpa using hx.2)).symm
+  simpa [X, Y, h₁, h₂] using hD w
+
+/-- **Extension along a dense homomorphism, for projective coordinate rings.** Let `E` be Hausdorff
+and let the coordinate ring of the source be projective over `E`, for instance `E` a field. Let
+`ι : W' → W` have dense range, and let an open subgroup of `W` act trivially on the source and on
+the target. An L-homomorphism over `W'` is the pull-back of an L-homomorphism over `W` if and only
+if its crossed cocycle is the restriction of a continuous crossed cocycle on `W`. The compatibility
+of the extended cocycle with the homomorphism of affine groups is automatic. -/
+theorem exists_comap_eq_iff [T2Space E] [Module.Projective E A] [SeparatelyContinuousMul W]
+    {ι : W' →ₜ* W} (hσ : IsOpen (σ.ker : Set W)) (hτ : IsOpen (τ.ker : Set W)) (hι : DenseRange ι)
+    {φ : LHom (σ.comp (ι : W' →* W)) (τ.comp (ι : W' →* W))} :
+    (∃ ψ : LHom σ τ, ψ.comap ι = φ) ↔
+      ∃ a : CrossedCocycle (pointsAction τ E), Continuous a ∧ ∀ w, a (ι w) = φ.cocycle w :=
+  exists_comap_eq_iff_of_isClosed hσ hτ hι fun _ ha f f' ↦
+    (CommHopfAlgCat.Hom.isClosed_setOf_smul_eq f f').preimage ha
 
 end Comap
 

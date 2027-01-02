@@ -14,7 +14,7 @@ import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.FreeGroup.Rank
 import TauCeti.GroupTheory.FreeGroup.ResiduallyP
-import TauCeti.GroupTheory.ResiduallyFinite
+import TauCeti.GroupTheory.ResiduallyFinite.Basic
 
 /-!
 # Surjections between free groups of the same finite rank are injective

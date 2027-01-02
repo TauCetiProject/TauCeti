@@ -57,6 +57,8 @@ a product of schemes is the product of the stacks
   `ofScheme.objEquiv` identifying the objects of its fibre over `T` with the morphisms `T ⟶ X`.
   Its pseudofunctor is the discrete pseudofunctor of the presheaf represented by `X`
   (`ofScheme_toSchPseudofunctor`).
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap_yoneda_map_app_toFunctor_obj_id`: the
+  morphism of stacks induced by a morphism of schemes `g` sends the identity to `g`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMapCompIsoOfEq`: the invertible modification
   between composites of induced morphisms attached to a commutative square of fppf sheaves.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app`:
@@ -302,6 +304,18 @@ lemma ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj {X Y : Scheme.{u
   -- `ofScheme.objEquiv` is `ofSheaf.objEquiv` for the sheaf represented by the scheme, and the map
   -- of represented sheaves given by `f` is by definition composition with `f` on sections.
   ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj (Scheme.fppfTopology.yoneda.map f) T M
+
+/-- The morphism of stacks induced by a morphism of schemes `g : X ⟶ Y` sends the identity of `X` to
+`g`, the restriction along `g` of the identity of `Y`. -/
+lemma ofSheafMap_yoneda_map_app_toFunctor_obj_id {X Y : Scheme.{u}} (g : X ⟶ Y) :
+    ((ofSheafMap (Scheme.fppfTopology.yoneda.map g) : (ofScheme X).Hom (ofScheme Y)).app
+        (.mk (op X))).toFunctor.obj ((ofScheme.objEquiv X X).symm (𝟙 X)) =
+      ((ofScheme Y).toSchPseudofunctor.map g.op.toLoc).toFunctor.obj
+        ((ofScheme.objEquiv Y Y).symm (𝟙 Y)) :=
+  (ofScheme.objEquiv Y X).injective <| by
+    rw [ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj,
+      ofScheme.objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+      Category.id_comp, Category.comp_id]
 
 /-- A morphism of fppf sheaves is determined by the morphism of stacks in setoids it induces. -/
 lemma ofSheafMap_injective {F G : Sheaf Scheme.fppfTopology (Type u)} :

@@ -50,6 +50,11 @@ at all `m < n` do.
 `MvPowerSeries.map_injective` and `MvPowerSeries.mem_range_map_iff` say that a change of
 coefficients along an injective homomorphism is injective, and that its range consists of the power
 series whose coefficients all come from the smaller semiring.
+More generally, `MvPowerSeries.eq_of_forall_map_eq` says that series are determined by their
+coefficient extensions along a jointly injective family of homomorphisms.
+`MvPowerSeries.zero_apply`, `MvPowerSeries.add_apply` and `MvPowerSeries.map_apply` compute
+coefficients written as function values, the form shared with series whose coefficients lie in a
+module.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
 characteristic and the exponential characteristic of `R`, since the constants embed.
 -/
@@ -180,6 +185,25 @@ theorem coeff_X_add_X_pow (d : Fin 2 →₀ ℕ) (n : ℕ) :
   simpa only [← coeff_map, map_pow, map_add, map_X, Nat.coe_castRingHom, apply_ite,
     Nat.cast_zero] using congrArg (Nat.castRingHom R) hnat
 
+/-- Every coefficient of the zero series is zero, stated with function application, as for series
+whose coefficients lie in a module. -/
+@[simp]
+protected theorem zero_apply {σ A : Type*} [Zero A] (n : σ →₀ ℕ) : (0 : MvPowerSeries σ A) n = 0 :=
+  (rfl)
+
+/-- The coefficients of a sum of series are the sums of the coefficients, stated with function
+application, as for series whose coefficients lie in a module. -/
+@[simp]
+protected theorem add_apply {σ A : Type*} [AddMonoid A] (P Q : MvPowerSeries σ A) (n : σ →₀ ℕ) :
+    (P + Q) n = P n + Q n :=
+  (rfl)
+
+/-- `MvPowerSeries.coeff_map` stated with function application, the coefficient access shared
+with series whose coefficients lie in a module. -/
+protected theorem map_apply {σ A B : Type*} [Semiring A] [Semiring B] (f : A →+* B)
+    (P : MvPowerSeries σ A) (n : σ →₀ ℕ) : map f P n = f (P n) :=
+  coeff_map f n P
+
 /-- An exponent `α` belongs to `f.support` if and only if `coeff α f ≠ 0`. -/
 theorem mem_support {σ : Type*} {f : MvPowerSeries σ R} {α : σ →₀ ℕ} :
     α ∈ f.support ↔ coeff α f ≠ 0 := by
@@ -223,6 +247,14 @@ multivariate analogue of `PowerSeries.map_injective`. -/
 theorem map_injective {σ S : Type*} [Semiring S] (φ : R →+* S) (hφ : Function.Injective φ) :
     Function.Injective (map (σ := σ) φ) := fun f g h ↦
   MvPowerSeries.ext fun n ↦ hφ (by simpa only [coeff_map] using congrArg (coeff n) h)
+
+/-- Series over `A` are determined by their coefficient extensions along a jointly injective
+family of maps. -/
+theorem eq_of_forall_map_eq {σ ι A : Type*} [Semiring A] {B : ι → Type*} [∀ i, Semiring (B i)]
+    {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f)) {P Q : MvPowerSeries σ A}
+    (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q := by
+  ext d
+  exact hf (funext fun i ↦ by simpa using congrArg (coeff d) (h i))
 
 /-- A power series arises by a change of coefficients along `φ` exactly when all its coefficients
 are values of `φ`. -/

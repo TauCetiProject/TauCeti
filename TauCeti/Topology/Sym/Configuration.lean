@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Covering.Quotient
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Topology.Sym.Incidence
+import Mathlib.Topology.Homotopy.Lifting
 
 /-!
 # Ordered configurations as a principal covering of unordered ones
@@ -35,6 +38,8 @@ out of that set of configurations. In particular `Conf_n(α)` carries the quotie
 * `TauCeti.ofFnNodup_eq_ofFnNodup_iff_mem_orbit`: its fibres are exactly the orbits.
 * `TauCeti.isQuotientCoveringMap_ofFnNodup`: it is the quotient covering map of the action.
 * `TauCeti.isCoveringMap_ofFnNodup`: it is a covering map.
+* `Sym.exists_continuous_eq_ofFn`: over a simply connected space, a continuous family of unordered
+  tuples without repeated points has a continuous ordering.
 
 ## References
 
@@ -131,5 +136,19 @@ without repeated points. -/
 theorem isCoveringMap_ofFnNodup :
     IsCoveringMap (ofFnNodup : injectiveTupleOpens α n → nodupSymOpens α n) :=
   isQuotientCoveringMap_ofFnNodup.isCoveringMap
+
+/-- **Ordering the points of a family of unordered tuples.** A continuous family of unordered tuples
+without repeated points, over a simply connected and locally path-connected space, is given by a
+continuous family of ordered tuples. -/
+theorem _root_.Sym.exists_continuous_eq_ofFn {A : Type*} [TopologicalSpace A]
+    [SimplyConnectedSpace A] [LocallyPathConnectedSpace A] {v : A → Sym α n} (hv : Continuous v)
+    (hnd : ∀ a, (v a : Multiset α).Nodup) :
+    ∃ p : A → Fin n → α, Continuous p ∧ ∀ a, v a = Sym.ofFn (p a) := by
+  obtain ⟨a₀⟩ := (inferInstance : Nonempty A)
+  let f : C(A, nodupSymOpens α n) := ⟨fun a => ⟨v a, mem_nodupSymOpens.2 (hnd a)⟩, hv.subtype_mk _⟩
+  obtain ⟨e₀, he₀⟩ := surjective_ofFnNodup (f a₀)
+  obtain ⟨F, ⟨-, hF⟩, -⟩ := isCoveringMap_ofFnNodup.existsUnique_continuousMap_lifts f a₀ e₀ he₀
+  exact ⟨fun a => F a, continuous_subtypeVal.comp F.continuous, fun a =>
+    (congrArg Subtype.val (congrFun hF a)).symm.trans (coe_ofFnNodup _)⟩
 
 end TauCeti

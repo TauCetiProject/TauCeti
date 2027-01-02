@@ -12,9 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
-import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.RingTheory.Localization.Away.Polynomial
 
 /-!
@@ -42,10 +42,11 @@ for every `a`, not only when `1 - a u⁻¹` is a unit: it is checked after the i
 
 Consequently, over a base with connected spectrum, every reflection of `P` is induced by a rational
 point of the normalizer of `T`, that is, it belongs to the Weyl group `BialgHom.weylGroup` of `T`.
-If moreover `P` is reduced and `G` is smooth with a connected fiber over some field, then the Weyl
-group of `T` is the Weyl group of `P`: this holds in the fiber, and the Weyl group of `T` can only
-grow in passing to a fiber. This covers smooth connected groups over a field and reductive groups
-over a base with connected spectrum. It is not proved here that `P` is reduced.
+If moreover `P` is reduced, the cotangent space of `G` at the identity is projective and the fiber
+of `G` over some field is connected, then the Weyl group of `T` is the Weyl group of `P`: this holds
+in the fiber, and the Weyl group of `T` can only grow in passing to a fiber. This covers connected
+groups over a field and reductive groups over a base with connected spectrum. It is not proved here
+that `P` is reduced.
 
 ## Main definitions
 
@@ -71,10 +72,10 @@ over a base with connected spectrum. It is not proved here that `P` is reduced.
   the same in terms of the action on the characters.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylGroup_eq_map_weylGroup_of_connectedSpace_fiber`: the
   Weyl group of `T` is the Weyl group of `P`, over a base ring with connected spectrum, for `G`
-  smooth with a connected fiber and `P` reduced.
+  with projective cotangent space and a connected fiber and `P` reduced.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylGroup_eq_map_weylGroup` and
   `TauCeti.SplitMaximalTorus.RootGroups.weylGroup_eq_map_weylGroup_of_reductive`: the special cases
-  of a smooth connected group over a field and of a reductive group.
+  of a connected group over a field and of a reductive group.
 
 ## References
 
@@ -435,32 +436,31 @@ theorem exists_mem_weylGroup_reflection [ConnectedSpace (PrimeSpectrum R)] (i : 
     rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
       ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]⟩
 
-/-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth
-connected affine group over a field with a system of root groups for `T` and `P`. If `P` is
+/-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a connected
+affine group of finite type over a field with a system of root groups for `T` and `P`. If `P` is
 reduced, then the automorphisms of the characters of `T` induced by rational points normalizing `T`
 are exactly the elements of the Weyl group of `P`. -/
 theorem weylGroup_eq_map_weylGroup {k : Type u} [Field k] {G : CommHopfAlgCat.{u} k}
-    [Algebra.FiniteType k G] [Algebra.Smooth k G] [ConnectedSpace (PrimeSpectrum G)]
+    [Algebra.FiniteType k G] [ConnectedSpace (PrimeSpectrum G)]
     {T : SplitMaximalTorus k G r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
     [P.IsReduced] (D : T.RootGroups P) :
     BialgHom.weylGroup T.coordinateMap.hom T.surjective =
       P.weylGroup.map
         (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
-  have hroots := D.nontrivialAdjointWeights_eq_range_root
-  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
-  have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
-  obtain ⟨b⟩ := P.nonempty_base_int
-  exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b hroots
-    D.reflection_mem_weylGroup
+  have := D.algebraSmooth
+  exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ)
+    D.nontrivialAdjointWeights_eq_range_root D.reflection_mem_weylGroup
 
 include D in
 /-- **The Weyl group of the torus is the Weyl group of the root datum**, over a base ring `R` with
-connected spectrum. Let `G` be a smooth affine group over `R` with a system of root groups for `T`
-and `P`, and suppose that the fiber of `G` over some field `K` under `R` is connected. If `P` is
-reduced, then the automorphisms of the characters of `T` induced by points of `G(R)` normalizing `T`
-are exactly the elements of the Weyl group of `P`. -/
+connected spectrum. Let `G` be an affine group of finite type over `R` with projective cotangent
+space at the identity and a system of root groups for `T` and `P`, and suppose that the fiber of `G`
+over some field `K` under `R` is connected. If `P` is reduced, then the automorphisms of the
+characters of `T` induced by points of `G(R)` normalizing `T` are exactly the elements of the Weyl
+group of `P`. -/
 theorem weylGroup_eq_map_weylGroup_of_connectedSpace_fiber [ConnectedSpace (PrimeSpectrum R)]
-    [Algebra.Smooth R H] [P.IsReduced] (K : Type u) [Field K] [Algebra R K]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] [P.IsReduced]
+    (K : Type u) [Field K] [Algebra R K]
     [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] :
     BialgHom.weylGroup T.coordinateMap.hom T.surjective =
       P.weylGroup.map

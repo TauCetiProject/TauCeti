@@ -11,13 +11,12 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
-import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
-import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
@@ -779,40 +778,16 @@ theorem exists_homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus 
 /-- **Change of bump function.** The homogeneous blocks `Pₖ` and `P'ⱼ` built from two bump functions
 `φ` and `φ'` interact only at nearby indices: there is `L`, depending only on `F`, `φ` and `φ'`,
 such that `P'ⱼ u = ∑_{j - L ≤ k < j + L} P'ⱼ Pₖ u` for every `j ∈ ℤ` and every tempered distribution
-`u`. The block `P'ⱼ u` has spectrum in an annulus away from the origin, so it is the sum of its
-own blocks `Pₖ P'ⱼ u`, and only those with `k` near `j` are nonzero. -/
+`u`. This is the case of
+`TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico` for the
+Littlewood–Paley partitions of `φ` and `φ'`. -/
 theorem exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0 : E)) :
     ∃ L : ℕ, ∀ (j : ℤ) (u : 𝓢'(E, F)), homogeneousLittlewoodPaleyBlock F φ' j u =
       ∑ k ∈ Finset.Ico (j - L) (j + L),
         homogeneousLittlewoodPaleyBlock F φ' j (homogeneousLittlewoodPaleyBlock F φ k u) := by
-  obtain ⟨L₁, hL₁⟩ := exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero (F := F) φ φ'
-  obtain ⟨L₂, hL₂⟩ := exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero (F := F) φ' φ
-  refine ⟨max L₁ L₂, fun j u ↦ ?_⟩
-  have hL₁L : L₁ ≤ max L₁ L₂ := le_max_left _ _
-  have hL₂L : L₂ ≤ max L₁ L₂ := le_max_right _ _
-  set w := homogeneousLittlewoodPaleyBlock F φ' j u
-  -- The blocks commute: `P'ⱼ Pₖ u = Pₖ P'ⱼ u`.
-  have hcomm (k : ℤ) : homogeneousLittlewoodPaleyBlock F φ' j
-      (homogeneousLittlewoodPaleyBlock F φ k u) = homogeneousLittlewoodPaleyBlock F φ k w :=
-    homogeneousLittlewoodPaleyBlock_comm φ' φ j k u
-  -- The low-pass truncations of `w` vanish once their spectrum misses the annulus carrying `w`.
-  have hlow := tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball φ
-    (mul_pos (zpow_pos two_pos (j - 1)) φ'.rIn_pos)
-    ((isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ' j u).mono Set.subset_union_left)
-  -- So `w` is the sum of its blocks `Pₖ w`, and those far from `j` vanish.
-  refine tendsto_nhds_unique ((tendsto_sum_homogeneousLittlewoodPaleyBlock_iff φ w).2 hlow)
-    (tendsto_const_nhds.congr' ?_)
-  filter_upwards [tendsto_fst.eventually (eventually_lt_atBot (j - max L₁ L₂)),
-    tendsto_snd.eventually (eventually_ge_atTop (j + max L₁ L₂))] with ab ha hb
-  simp_rw [hcomm]
-  refine Finset.sum_subset (fun k hk ↦ ?_) fun k _ hk ↦ ?_
-  · rw [Finset.mem_Ico] at hk
-    rw [Finset.mem_Ioc]
-    omega
-  · rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
-    rcases hk with hk | hk
-    · simpa using DFunLike.congr_fun (hL₁ k j (by omega)).1 u
-    · simpa using DFunLike.congr_fun (hL₂ j k (by omega)).2 u
+  simpa only [homogeneousLittlewoodPaleyBlock_apply] using
+    φ.isHomogeneousDyadicPartition_littlewoodPaley.exists_fourierMultiplierCLM_eq_sum_Ico (F := F)
+      φ'.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily
 
 /-- **A block is the sum of its neighbouring blocks.** There is `L`, depending only on `F`, `φ` and
 `φ'`, such that every tempered distribution `w` that is a block `P'ⱼ u` of `φ'` is the finite sum
@@ -834,20 +809,16 @@ variable [CompleteSpace F]
 
 /-- **The homogeneous blocks are bounded on `Lᵖ` uniformly in `j ∈ ℤ`.** There is `C`, depending
 only on `F` and `φ`, such that for every `1 ≤ p ≤ ∞`, every `j ∈ ℤ` and every `f ∈ Lᵖ`, the block
-`Pⱼ f` is a function in `Lᵖ` with `‖Pⱼ f‖_p ≤ C ‖f‖_p`. The kernel of `Pⱼ` is the `L¹`-normalised
-dilate of the kernel of `P₀`, so one can take `C = ‖𝓕⁻ ψ₀‖₁`. -/
+`Pⱼ f` is a function in `Lᵖ` with `‖Pⱼ f‖_p ≤ C ‖f‖_p`. This is the case of
+`TauCeti.IsHomogeneousDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le` for the
+Littlewood–Paley partition of `φ`. -/
 theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le :
     ∃ C : ℝ, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (f : Lp F p (volume : Measure E)),
       ∃ g : Lp F p (volume : Measure E),
         homogeneousLittlewoodPaleyBlock F φ j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
-  refine ⟨∫ x, ‖𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) x‖, fun {p} _ j f ↦ ?_⟩
-  obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (φ.littlewoodPaleySchwartz j) f
-  rw [φ.coe_littlewoodPaleySchwartz] at hg hgf
-  refine ⟨g, hg, ?_⟩
-  -- The kernel of `Pⱼ` is the `L¹`-normalised dilate of the kernel of `P₀`.
-  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j] at hgf
-  rwa [TauCeti.integral_norm_fourierInv_comp_smul (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))
-    (inv_ne_zero (zpow_ne_zero j two_ne_zero))] at hgf
+  have hφ := φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily
+  simpa only [homogeneousLittlewoodPaleyBlock_apply] using
+    hφ.exists_fourierMultiplierCLM_eq_and_norm_le (F := F)
 
 /-- **Bernstein's inequality for the homogeneous blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
 depending only on `E`, `p`, `r` and `φ`, with the following property. If the block `Pⱼ u`, `j ∈ ℤ`,

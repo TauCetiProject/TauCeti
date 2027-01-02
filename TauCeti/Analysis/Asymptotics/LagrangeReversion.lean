@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Order.Filter.AtTopBot.Tendsto
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -200,8 +200,9 @@ theorem hasAsymptoticExpansion_reversion {f : ℝ → ℝ} {a : ℝ} {fc : ℕ �
     (hf : HasAsymptoticExpansion atTop (fun n x => (x ^ n)⁻¹) fc fun x => f x - x)
     {x : ℝ → ℝ} (hx : ∀ y, f a < y → x y ∈ Ioi a ∧ f (x y) = y) :
     HasAsymptoticExpansion atTop (fun n y => (y ^ n)⁻¹) (reversionCoeff fc) fun y => y - x y := by
-  have hxt := hmono.tendsto_atTop_of_eventually_apply_eq
-    ((eventually_gt_atTop (f a)).mono fun y hy => ⟨(hx y hy).1.le, (hx y hy).2⟩)
+  have hxt := hmono.tendsto_atTop_of_tendsto_comp (IsCofinal.Ici a)
+    ((eventually_gt_atTop (f a)).mono fun y hy ↦ (hx y hy).1.le)
+    (tendsto_id.congr' ((eventually_gt_atTop (f a)).mono fun y hy ↦ (hx y hy).2.symm))
   exact hasAsymptoticExpansion_reversion_of_tendsto IsOrderBornology.atTop_le_cobounded hf hxt
     ((eventually_gt_atTop (f a)).mono fun y hy => (hx y hy).2)
 

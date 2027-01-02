@@ -43,6 +43,8 @@ considered on the stages, not on the union over all ideals.
 * `TauCeti.UniformGrowthStage.representation_mem_smoothAutomorphicStage`,
   `TauCeti.UniformGrowthStage.rightTranslate_mem_smoothAutomorphicStage`: stability under the
   enveloping algebra, and the effect of right translation.
+* `TauCeti.UniformGrowthStage.toSmooth_mem_smoothAutomorphicForms`: if `𝔞` has finite codimension,
+  the elements of the stage are smooth automorphic forms.
 
 ## References
 
@@ -95,6 +97,11 @@ theorem mem_smoothAutomorphicStage_iff_centralAction {f : UniformGrowthStage I H
       ∀ z ∈ 𝔞, centralAction ℂ _ (adelicSmoothFunctions I G D) z (toSmooth I H Γ J N f) = 0 := by
   simp only [mem_smoothAutomorphicStage, centralAction_apply, ← toSmooth_representation,
     map_eq_zero_iff _ toSmooth_injective]
+
+variable (I H Γ J N) in
+/-- A smaller ideal of the centre defines a larger stage. -/
+theorem smoothAutomorphicStage_antitone : Antitone (smoothAutomorphicStage I H Γ J N) :=
+  fun _ _ h _ hf ↦ mem_smoothAutomorphicStage.2 fun z hz ↦ mem_smoothAutomorphicStage.1 hf z (h hz)
 
 /-! ### Topology -/
 
@@ -179,8 +186,7 @@ level for the ideal `Ad(y∞) 𝔞`. -/
 theorem rightTranslate_mem_smoothAutomorphicStage [ContinuousConstSMul (ConjAct D) D] (y : G × D)
     {f : UniformGrowthStage I H Γ J N} (hf : f ∈ smoothAutomorphicStage I H Γ J N 𝔞) :
     UniformGrowthStage.rightTranslate y f ∈ smoothAutomorphicStage I H Γ (MulAut.conj y.2 • J) N
-      (𝔞.map (Subalgebra.centerCongr
-        (mapEquiv ℂ ((Lie.tangentAd (I := I) y.1).baseChange ℂ)))) := by
+      (𝔞.map (Lie.centerAd I G y.1)) := by
   rw [mem_smoothAutomorphicStage_iff_centralAction] at hf ⊢
   intro z hz
   obtain ⟨w, hw, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ (AlgEquiv.surjective _)).1 hz
@@ -192,8 +198,7 @@ conjugate level `y_f J y_f⁻¹` and the ideal `Ad(y∞) 𝔞`. It is the restri
 `TauCeti.UniformGrowthStage.rightTranslate`. -/
 def smoothAutomorphicStageRightTranslate [ContinuousConstSMul (ConjAct D) D] (y : G × D) :
     smoothAutomorphicStage I H Γ J N 𝔞 →L[ℂ]
-      smoothAutomorphicStage I H Γ (MulAut.conj y.2 • J) N (𝔞.map (Subalgebra.centerCongr
-        (mapEquiv ℂ ((Lie.tangentAd (I := I) y.1).baseChange ℂ)))) :=
+      smoothAutomorphicStage I H Γ (MulAut.conj y.2 • J) N (𝔞.map (Lie.centerAd I G y.1)) :=
   (UniformGrowthStage.rightTranslate y).restrict
     fun _ ↦ rightTranslate_mem_smoothAutomorphicStage y
 
@@ -204,6 +209,14 @@ theorem coe_smoothAutomorphicStageRightTranslate [ContinuousConstSMul (ConjAct D
         UniformGrowthStage I H Γ (MulAut.conj y.2 • J) N) =
       UniformGrowthStage.rightTranslate y f :=
   (rfl)
+
+/-- The elements of the stage of an ideal of finite codimension are smooth automorphic forms. The
+level need not be open. -/
+theorem toSmooth_mem_smoothAutomorphicForms [Module.Finite ℂ (_ ⧸ 𝔞)]
+    {f : UniformGrowthStage I H Γ J N} (hf : f ∈ smoothAutomorphicStage I H Γ J N 𝔞) :
+    toSmooth I H Γ J N f ∈ smoothAutomorphicForms I H Γ :=
+  mem_smoothAutomorphicForms.2 ⟨uniformGrowthStage_le_uniformModerateGrowth (toSmooth_mem f),
+    isCenterFinite_iff.2 ⟨𝔞, ‹_›, mem_smoothAutomorphicStage_iff_centralAction.1 hf⟩⟩
 
 end UniformGrowthStage
 
@@ -219,14 +232,14 @@ theorem mem_smoothAutomorphicForms_iff_exists_stage {f : adelicSmoothFunctions I
       Module.Finite ℂ (_ ⧸ 𝔞) ∧
         ∃ g ∈ smoothAutomorphicStage I H Γ J.toSubgroup N 𝔞,
           toSmooth I H Γ J.toSubgroup N g = f := by
-  rw [mem_smoothAutomorphicForms, mem_uniformModerateGrowth_iff_exists_stage H.one_le,
-    isCenterFinite_iff]
   constructor
-  · rintro ⟨⟨J, N, hf⟩, 𝔞, h𝔞, hfa⟩
+  · rw [mem_smoothAutomorphicForms, mem_uniformModerateGrowth_iff_exists_stage H.one_le,
+      isCenterFinite_iff]
+    rintro ⟨⟨J, N, hf⟩, 𝔞, h𝔞, hfa⟩
     exact ⟨J, N, 𝔞, h𝔞, .mk f hf,
       mem_smoothAutomorphicStage_iff_centralAction.2 (by simpa using hfa), toSmooth_mk f hf⟩
   · rintro ⟨J, N, 𝔞, h𝔞, g, hg, rfl⟩
-    exact ⟨⟨J, N, toSmooth_mem g⟩, 𝔞, h𝔞, mem_smoothAutomorphicStage_iff_centralAction.1 hg⟩
+    exact toSmooth_mem_smoothAutomorphicForms hg
 
 end adelicSmoothFunctions
 

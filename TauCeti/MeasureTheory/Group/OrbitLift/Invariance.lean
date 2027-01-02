@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.OrbitLift.Finite
 import TauCeti.MeasureTheory.Group.ModularCharacter.Normal
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Group.OrbitSection
+import TauCeti.MeasureTheory.Group.Orbit.Section
 import TauCeti.MeasureTheory.Group.RelativeInvariant.Left
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact

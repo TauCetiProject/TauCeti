@@ -50,9 +50,12 @@ This file is about the Iwahori–Weyl group only. The statements on `I` and `φ`
 * `RootPairing.Base.isStraight_iff_forall_alcoveShift_nonneg` and
   `RootPairing.Base.isStraight_iff_alcoveShift`: **an element is straight exactly when it is
   fundamental for its Newton point.**
+* `RootPairing.Base.toLinearMap_twoWeylVector_dominantNewtonPoint_nonneg`: `0 ≤ ⟨2ρ, ν⁺⟩`.
 * `RootPairing.Base.toLinearMap_twoWeylVector_dominantNewtonPoint_le` and
   `RootPairing.Base.isStraight_iff_iwahoriWeylLength_eq`: **the length is at least `⟨2ρ, ν⁺⟩`, with
   equality exactly for the straight elements.**
+* `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_hodgeDiamond`: the
+  length of a translation through the rational Hodge invariant.
 * `RootPairing.Base.isStraight_of_iwahoriWeylLength_twistedNorm_eq`: straightness can be tested on
   one twisted norm which is a translation.
 * `RootPairing.Base.isStraight_cocharacterTranslation_of_apply_eq_self`: the translations which are
@@ -68,6 +71,10 @@ This file is about the Iwahori–Weyl group only. The statements on `I` and `φ`
   finite Weyl group is `1`, if `σ` maps the finite Weyl group into itself.
 * `RootPairing.Base.isStraight_cocharacterTranslation`: the translations by dominant cocharacters
   are straight.
+* `RootPairing.Base.isStraight_cocharacterTranslation_iff`: the translation by `x` is straight
+  exactly when every root which is positive on `x` is positive on its Newton point.
+* `RootPairing.Base.root'_eq_zero_of_isStraight_of_root'_newtonPoint_eq_zero`: **if the
+  translation by `x` is straight, the roots which vanish on its Newton point vanish on `x`.**
 
 ## References
 
@@ -165,19 +172,21 @@ private theorem mul_iwahoriWeylLength_eq_sum [Fintype ι] (b : P.Base) (φ : Equ
   simp [h]
 
 /-- If the `n`-th twisted norm of `w` is the translation by `x` and has length `n ℓ(w)`, then `w`
-does not shift the alcove down along a root which is nonnegative on `x`. -/
-private theorem alcoveShift_nonneg_of_iwahoriWeylLength_twistedNorm_eq (hδ : δ ∈ b.basedAut)
-    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
+does not shift the alcove down along a root which is nonnegative on `x`. This needs only that the
+shifts of the twisted norms are the sums of the shifts of `w` along the orbits of a permutation `φ`
+of the roots. -/
+private theorem alcoveShift_nonneg_of_iwahoriWeylLength_twistedNorm_eq {φ : Equiv.Perm ι}
+    (hshift : ∀ m j, b.alcoveShift (σ.twistedNorm m w) j =
+      ∑ i ∈ Finset.range m, b.alcoveShift w (φ^[i] j))
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x)
     (hl : b.iwahoriWeylLength (σ.twistedNorm n w) = n * b.iwahoriWeylLength w)
     (hj : 0 ≤ P.root' j x) : 0 ≤ b.alcoveShift w j := by
   have := Fintype.ofFinite ι
-  set φ := (P.extendedAffineWeylGroupToWeylGroup w * δ : P.Aut).indexEquiv.symm
   -- The positive part of a sum is at most the sum of the positive parts, so the hypothesis on the
   -- length gives equality for each root.
   have hle (j : ι) : (b.alcoveShift (σ.twistedNorm n w) j).toNat ≤
       ∑ i ∈ Finset.range n, (b.alcoveShift w (φ^[i] j)).toNat := by
-    rw [b.alcoveShift_twistedNorm hδ hσ, Int.toNat_le, Nat.cast_sum]
+    rw [hshift, Int.toNat_le, Nat.cast_sum]
     exact Finset.sum_le_sum fun i _ ↦ Int.self_le_toNat _
   rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift, b.mul_iwahoriWeylLength_eq_sum φ] at hl
   have heq := (Finset.sum_eq_sum_iff_of_le fun j _ ↦ hle j).mp hl j (Finset.mem_univ j)
@@ -185,33 +194,36 @@ private theorem alcoveShift_nonneg_of_iwahoriWeylLength_twistedNorm_eq (hδ : δ
   have hsum : ∑ i ∈ Finset.range n, b.alcoveShift w (φ^[i] j) =
       ∑ i ∈ Finset.range n, ((b.alcoveShift w (φ^[i] j)).toNat : ℤ) := by
     rw [← Nat.cast_sum, ← heq, Int.toNat_of_nonneg
-      (b.alcoveShift_twistedNorm_of_isNormTranslation h j ▸ hj), b.alcoveShift_twistedNorm hδ hσ]
+      (b.alcoveShift_twistedNorm_of_isNormTranslation h j ▸ hj), hshift]
   have h0 := (Finset.sum_eq_sum_iff_of_le fun i _ ↦ Int.self_le_toNat _).mp hsum 0
     (Finset.mem_range.mpr (Nat.pos_of_ne_zero h.ne_zero))
   rw [iterate_zero_apply] at h0
   exact h0 ▸ Int.natCast_nonneg _
 
 /-- If a twisted norm of `w` is the translation by `x`, and `w` does not shift the alcove down along
-any root which is nonnegative on `x`, then `w` is straight. -/
-private theorem isStraight_of_forall_alcoveShift_nonneg (hδ : δ ∈ b.basedAut)
-    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
+any root which is nonnegative on `x`, then `w` is straight. The shifts of the twisted norms are as
+in the previous lemma. -/
+private theorem isStraight_of_forall_alcoveShift_nonneg {φ : Equiv.Perm ι}
+    (hshift : ∀ m j, b.alcoveShift (σ.twistedNorm m w) j =
+      ∑ i ∈ Finset.range m, b.alcoveShift w (φ^[i] j))
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x)
     (hw : ∀ j, 0 ≤ P.root' j x → 0 ≤ b.alcoveShift w j) :
     σ.IsStraight b.iwahoriWeylLength w := by
   have := Fintype.ofFinite ι
   refine MonoidHom.isStraight_iff.mpr fun m ↦ ?_
-  set φ := (P.extendedAffineWeylGroupToWeylGroup w * δ : P.Aut).indexEquiv.symm with hφ
+  -- Compare the shifts of the twisted norm of length `n + 1` with those of `w`.
   have hx (i : ℕ) (j : ι) : P.root' (φ^[i] j) x = P.root' j x := by
     induction i with
     | zero => simp
     | succ i ih =>
-      have hν := root'_indexEquiv_symm_newtonPoint (w := w) hσ (φ^[i] j)
-      rw [root'_newtonPoint h, root'_newtonPoint h,
-        div_left_inj₀ (Nat.cast_ne_zero.mpr h.ne_zero), Int.cast_inj] at hν
-      rw [iterate_succ_apply', hφ, hν, ih]
+      have h1 := b.alcoveShift_twistedNorm_mul_add h 1 1 (φ^[i] j)
+      have h2 := b.alcoveShift_twistedNorm_of_isNormTranslation h (φ (φ^[i] j))
+      rw [hshift] at h1 h2
+      simp only [mul_one, Finset.sum_range_succ', iterate_succ_apply, h2] at h1
+      simpa [ih, ← iterate_succ_apply' φ] using h1
   rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift, b.mul_iwahoriWeylLength_eq_sum φ]
   refine Fintype.sum_congr _ _ fun j ↦ ?_
-  rw [b.alcoveShift_twistedNorm hδ hσ]
+  rw [hshift]
   -- The shifts along the roots `α_{φⁱ j}` all have the sign of `αⱼ(x)`.
   obtain hj | hj := le_total 0 (P.root' j x)
   · exact Int.toNat_sum_of_nonneg fun i _ ↦ hw _ ((hx i j).symm ▸ hj)
@@ -226,8 +238,23 @@ theorem isStraight_of_iwahoriWeylLength_twistedNorm_eq (hδ : δ ∈ b.basedAut)
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x)
     (hl : b.iwahoriWeylLength (σ.twistedNorm n w) = n * b.iwahoriWeylLength w) :
     σ.IsStraight b.iwahoriWeylLength w :=
-  isStraight_of_forall_alcoveShift_nonneg hδ hσ h fun _ ↦
-    alcoveShift_nonneg_of_iwahoriWeylLength_twistedNorm_eq hδ hσ h hl
+  have hshift := b.alcoveShift_twistedNorm hδ hσ w
+  isStraight_of_forall_alcoveShift_nonneg hshift h fun _ ↦
+    alcoveShift_nonneg_of_iwahoriWeylLength_twistedNorm_eq hshift h hl
+
+/-- The criterion for straight elements below, if the shifts of the twisted norms of `w` are the
+sums of the shifts of `w` along the orbits of a permutation `φ` of the roots. -/
+private theorem isStraight_iff_forall_alcoveShift_nonneg_of_forall_eq_sum {φ : Equiv.Perm ι}
+    (hshift : ∀ m j, b.alcoveShift (σ.twistedNorm m w) j =
+      ∑ i ∈ Finset.range m, b.alcoveShift w (φ^[i] j))
+    (hw : w ∈ periodicPts σ) :
+    σ.IsStraight b.iwahoriWeylLength w ↔
+      ∀ j, 0 ≤ (P.baseChange ℚ).root' j ν → 0 ≤ b.alcoveShift w j := by
+  have := P.finite_weylGroup_of_base b
+  obtain ⟨n, x, h⟩ := exists_isNormTranslation hw
+  simp only [root'_newtonPoint_nonneg_iff h]
+  exact ⟨fun hs j ↦ alcoveShift_nonneg_of_iwahoriWeylLength_twistedNorm_eq hshift h
+    (MonoidHom.isStraight_iff.mp hs n), isStraight_of_forall_alcoveShift_nonneg hshift h⟩
 
 /-- **An element is straight exactly when it is fundamental for its Newton point `ν`**: it does not
 shift the fundamental alcove down along any root `αⱼ` with `αⱼ(ν) ≥ 0`. These are the roots of the
@@ -235,12 +262,8 @@ parabolic subgroup of `ν`. -/
 theorem isStraight_iff_forall_alcoveShift_nonneg (hδ : δ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) (hw : w ∈ periodicPts σ) :
     σ.IsStraight b.iwahoriWeylLength w ↔
-      ∀ j, 0 ≤ (P.baseChange ℚ).root' j ν → 0 ≤ b.alcoveShift w j := by
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨n, x, h⟩ := exists_isNormTranslation hw
-  simp only [root'_newtonPoint_nonneg_iff h]
-  exact ⟨fun hs j ↦ alcoveShift_nonneg_of_iwahoriWeylLength_twistedNorm_eq hδ hσ h
-    (MonoidHom.isStraight_iff.mp hs n), isStraight_of_forall_alcoveShift_nonneg hδ hσ h⟩
+      ∀ j, 0 ≤ (P.baseChange ℚ).root' j ν → 0 ≤ b.alcoveShift w j :=
+  isStraight_iff_forall_alcoveShift_nonneg_of_forall_eq_sum (b.alcoveShift_twistedNorm hδ hσ w) hw
 
 /-- **An element is straight exactly when it is fundamental for its Newton point `ν`**, in terms of
 the Levi decomposition of `ν`. It does not shift the fundamental alcove along the roots of the
@@ -336,7 +359,7 @@ theorem isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
       rwa [← coweightEquiv_apply_mem_dominantChamber_flip_iff hδ, LinearEquiv.apply_symm_apply]
     have hyσ : σ (P.cocharacterTranslation (.ofAdd y)) =
         P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm y)) :=
-      Subtype.ext (by simp [hσ])
+      (hσ _).trans (P.conjExtendedAffineWeylGroup_cocharacterTranslation δ _)
     have hadd := P.flip.add_mem_dominantChamber b.flip hx hy'
     refine ⟨x + δ.coweightEquiv.symm y, hadd, ?_, ?_⟩
     · rw [MonoidHom.twistedNorm_succ, hn, hyσ, ofAdd_add, map_mul]
@@ -355,9 +378,72 @@ theorem isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
       push_cast
       ring
 
+/-- **The translation by `x` is straight exactly when every root which is positive on `x` is
+positive on its Newton point.** Here `σ` acts on the translations as an automorphism `δ` of `P`,
+which need not preserve the base, and the translation by `x` is periodic under `σ`, so that its
+Newton point exists. The latter is automatic if `δ` has finite order. -/
+theorem isStraight_cocharacterTranslation_iff
+    (hσ : ∀ y, σ (P.cocharacterTranslation (.ofAdd y)) =
+      P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm y)))
+    (hx : P.cocharacterTranslation (.ofAdd x) ∈ periodicPts σ) :
+    σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) ↔
+      ∀ j, 0 < P.root' j x → 0 < (P.baseChange ℚ).root' j
+        (P.extendedAffineWeylGroup.subtype.newtonPoint σ
+          (P.cocharacterTranslation (.ofAdd x))) := by
+  have hroot (i : ℕ) (j : ι) : P.root' j ((δ.coweightEquiv.symm.toLinearMap ^ i) x) =
+      P.root' (δ.indexEquiv.symm^[i] j) x := by
+    induction i generalizing j with
+    | zero => simp
+    | succ i ih =>
+      rw [pow_succ', mul_apply_eq_comp, LinearEquiv.coe_toLinearMap,
+        Equiv.root'_coweightEquiv_symm_apply, ih, iterate_succ_apply]
+  -- The twisted norms are translations, and the shift of a translation along a root is its value.
+  have hshift (m : ℕ) (j : ι) :
+      b.alcoveShift (σ.twistedNorm m (P.cocharacterTranslation (.ofAdd x))) j =
+        ∑ i ∈ Finset.range m,
+          b.alcoveShift (P.cocharacterTranslation (.ofAdd x)) (δ.indexEquiv.symm^[i] j) := by
+    rw [twistedNorm_cocharacterTranslation (T := δ.coweightEquiv.symm.toLinearMap) hσ]
+    simp only [alcoveShift_cocharacterTranslation, toAdd_ofAdd, map_sum, hroot]
+  rw [isStraight_iff_forall_alcoveShift_nonneg_of_forall_eq_sum hshift hx]
+  -- Apply each condition to `-αⱼ`.
+  refine ⟨fun h j hj ↦ not_le.mp fun h0 ↦ hj.not_ge ?_,
+    fun h j hj ↦ not_lt.mp fun h0 ↦ hj.not_gt ?_⟩ <;>
+  simpa using h (P.reflectionPerm j j) (by simpa using h0)
+
+/-- **Centrality in the Newton Levi.** If the translation by `x` is straight, every root which
+vanishes on its Newton point vanishes on `x`. Here `σ` acts on the translations as an automorphism
+`δ` of `P`, which need not preserve the base, and the translation by `x` is periodic under `σ`, so
+that its Newton point exists. The latter is automatic if `δ` has finite order. -/
+theorem root'_eq_zero_of_isStraight_of_root'_newtonPoint_eq_zero
+    (hσ : ∀ y, σ (P.cocharacterTranslation (.ofAdd y)) =
+      P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm y)))
+    (hx : P.cocharacterTranslation (.ofAdd x) ∈ periodicPts σ)
+    (hs : σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)))
+    (hj : (P.baseChange ℚ).root' j (P.extendedAffineWeylGroup.subtype.newtonPoint σ
+      (P.cocharacterTranslation (.ofAdd x))) = 0) :
+    P.root' j x = 0 := by
+  have h := (isStraight_cocharacterTranslation_iff hσ hx).mp hs
+  refine le_antisymm (not_lt.mp fun h0 ↦ (h j h0).ne' hj) (not_lt.mp fun h0 ↦ ?_)
+  exact (h (P.reflectionPerm j j) (by simpa using h0)).ne' (by simpa using hj)
+
 /-! ### The length and the Newton point -/
 
-variable [P.flip.IsReduced] [Module.Free ℤ M] [Module.Finite ℤ M]
+variable [P.flip.IsReduced]
+
+/-- **The length of a translation through the rational Hodge invariant**: `ℓ(tₓ) = ⟨2ρ, x^◇⟩`, for
+the sum `2ρ` of the positive roots and an action preserving the base. -/
+theorem iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_hodgeDiamond
+    {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] [CompactSpace Γ]
+    {μ : Γ →* P.Aut} [Representation.IsSmooth (P.dualGaloisRepresentation μ)]
+    (hμ : ∀ γ, μ γ ∈ b.basedAut) (x : N) :
+    (b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) : ℚ) =
+      (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+        (b.hodgeDiamond μ x) := by
+  rw [b.toLinearMap_twoWeylVector_hodgeDiamond hμ,
+    ← b.iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresentative,
+    Int.cast_natCast]
+
+variable [Module.Free ℤ M] [Module.Finite ℤ M]
 
 /-- If the `n`-th twisted norm of `w` is a translation, its length is `n ⟨2ρ, ν⁺⟩`, for the dominant
 Newton point `ν⁺` of `w` and the sum `2ρ` of the positive roots. -/
@@ -371,6 +457,18 @@ theorem iwahoriWeylLength_twistedNorm_of_isNormTranslation (b : P.Base)
   rw [twistedNorm_eq_cocharacterTranslation h, ← Int.cast_natCast, hl,
     b.dominantNewtonPoint_eq_tmul h]
   simp [twoWeylVector_baseChange, hn]
+
+omit [P.IsReduced] [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+  [DecidableEq P.rationalRootSystem.Component] in
+/-- The number `⟨2ρ, ν⁺⟩` is nonnegative, for the dominant Newton point `ν⁺` of `w` and the sum `2ρ`
+of the positive roots. -/
+theorem toLinearMap_twoWeylVector_dominantNewtonPoint_nonneg (b : P.Base) :
+    0 ≤ (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+      (b.dominantNewtonPoint σ w) := by
+  refine toLinearMap_twoWeylVector_nonneg _ _ ((mem_dominantChamber_flip_iff _ _ _).2 fun i hi ↦ ?_)
+  rw [← flip_baseChange_coroot']
+  exact (mem_dominantChamber _ _ _).1 (b.dominantNewtonPoint_mem_dominantChamber σ w) i
+    (by simpa using hi)
 
 /-- **The length of `w` is at least `⟨2ρ, ν⁺⟩`**, for the dominant Newton point `ν⁺` of `w` and the
 sum `2ρ` of the positive roots. -/

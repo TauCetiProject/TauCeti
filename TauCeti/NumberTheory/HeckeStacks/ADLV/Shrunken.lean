@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Shrunken
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.FullSupport
-import TauCeti.GroupTheory.Perm.LongestElement
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.Demazure
 import TauCeti.NumberTheory.HeckeStacks.ADLV.KottwitzObstruction
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.FiniteSupport
@@ -71,11 +71,13 @@ product of the double cosets of `τ⁻¹ t_r y` and `x t_m τ`. We have `t_r y x
 `γ` is nonincreasing for a suitable `τ`. The product of the double cosets then meets that of `c t_γ`
 for the Demazure product `c` of `τ⁻¹` and `y x τ`. A standard parabolic subgroup that contains `c`
 contains `τ⁻¹` and `y x τ`, hence `y x`, so `c` has full support if `y x` does. This exchange takes
-the place of the reduction along chains of alcoves in He's proof.
+the place of the reduction along chains of alcoves in He's proof. The vector `r` is the descent
+vector of `y⁻¹` (`Equiv.Perm.descentVector`). The combinatorial part, with the definitions of `τ`,
+`γ` and `c`, is in `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Shrunken`.
 
 ## Main results
 
-* `TauCeti.ADLV.exists_forall_affineDeligneLusztigPoints_nonempty_of_shrunken`: the reduction from
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty`: the reduction from
   `x t_λ y` to `c t_γ`, for all `b`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_shrunken_of_isBasic`: nonemptiness for basic
   `b`, over a local ring with a surjective endomorphism.
@@ -153,7 +155,9 @@ of `y⁻¹`. -/
 private theorem exists_mul_mul_mem_doubleCoset_demazureMul (hπ : π ∈ maximalIdeal O)
     (hu : u = algebraMap O L π) {m r γ : Fin n → Multiplicative ℤ} {τ : Perm (Fin n)}
     (hr : Antitone r) (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → r i ≠ r j) (hγ : Antitone γ)
-    (h : ∀ i, γ i = r (y (x (τ i))) * m (τ i)) :
+    (h : (inl r * inr y * (inr x * inl m * inr τ) :
+      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) =
+        inr (y * x * τ) * inl γ) :
     ∃ g ∈ I, m_(inr τ⁻¹ * inl r * inr y) * g * m_(inr x * inl m * inr τ) ∈
       𝒞 (m_(inr ((permCoxeterSystem n).demazureMul τ⁻¹ (y * x * τ)) * inl γ)) := by
   obtain ⟨g, hg, hc⟩ :=
@@ -165,10 +169,6 @@ private theorem exists_mul_mul_mem_doubleCoset_demazureMul (hπ : π ∈ maximal
       (by simpa using hr) (by simpa using hy) hg)
   obtain ⟨p', hp', q', hq', hc⟩ := mem_doubleCoset.1 hc
   refine ⟨q, hq, ?_⟩
-  have hw : (inl r * inr y * (inr x * inl m * inr τ) :
-      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) =
-        inr (y * x * τ) * inl γ := by
-    ext i <;> simp [h]
   have hmem := iwahoriWeylLift_inr_mul_mul_iwahoriWeylLift_mem_doubleCoset hπ hu
     ((permCoxeterSystem n).demazureMul τ⁻¹ (y * x * τ)) (w := inl γ) (by simpa using hγ)
     (fun i j hij h ↦ absurd hij (by simpa using h.not_gt)) hq'
@@ -179,60 +179,13 @@ private theorem exists_mul_mul_mem_doubleCoset_demazureMul (hπ : π ∈ maximal
       rw [← hpq, map_mul _ (inl r * inr y)]
       group
     _ = p⁻¹ * (m_(inr τ⁻¹) * g * m_(inr (y * x * τ))) * m_(inl γ) := by
-      rw [hw, map_mul]
+      rw [h, map_mul]
       group
     _ = _ := by rw [hc]; group
 
 end Reduction
 
 variable {n : ℕ} {x y : Perm (Fin (n + 1))} {lam : Fin (n + 1) → ℤ}
-
-/-- For a shrunken element `x t_λ y` in normal form, the vector `λ` is the sum of a decreasing
-vector `λ - r` which is not constant on the pairs whose order `x` preserves, and a decreasing
-vector `r` which is not constant on the inversions of `y⁻¹`. -/
-private theorem exists_antitone_sub (hlam : Antitone lam)
-    (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → lam i ≠ lam j)
-    (hx : ∀ i j, i < j → x i < x j → (if y⁻¹ j < y⁻¹ i then 2 else 1) ≤ lam i - lam j) :
-    ∃ r : Fin (n + 1) → ℤ, Antitone r ∧ (∀ i j, i < j → y⁻¹ j < y⁻¹ i → r i ≠ r j) ∧
-      Antitone (lam - r) ∧ ∀ i j, i < j → x i < x j → lam i - r i ≠ lam j - r j := by
-  -- `r` drops by `1` at the descents of `y⁻¹`
-  let r : Fin (n + 1) → ℤ := Fin.partialSum fun k : Fin n ↦
-    if y⁻¹ k.succ < y⁻¹ k.castSucc then -1 else 0
-  have hr (k : Fin n) : r k.succ = r k.castSucc +
-      if y⁻¹ k.succ < y⁻¹ k.castSucc then -1 else 0 := Fin.partialSum_succ _ _
-  have h₁ : StrictMono fun j ↦ toLex (-r j, y⁻¹ j) := Fin.strictMono_iff_lt_succ.2 fun k ↦ by
-    have hne := y⁻¹.injective.ne k.castSucc_lt_succ.ne
-    rw [Prod.Lex.toLex_lt_toLex, hr]
-    split_ifs with h
-    · exact .inl (by simp)
-    · exact .inr ⟨by simp, (not_lt.1 h).lt_of_ne hne⟩
-  have h₂ : StrictMono fun j ↦ toLex (r j - lam j, OrderDual.toDual (x j)) :=
-    Fin.strictMono_iff_lt_succ.2 fun k ↦ by
-      have hk := k.castSucc_lt_succ
-      have hne := x.injective.ne hk.ne
-      have hle := hlam hk.le
-      have hy := hy _ _ hk
-      have hx := hx _ _ hk
-      simp only [Prod.Lex.toLex_lt_toLex, OrderDual.toDual_lt_toDual, hr]
-      split_ifs at hx ⊢ with h
-      · have := hy h
-        omega
-      · omega
-  have h₁' {i j} (hij : i < j) := Prod.Lex.toLex_lt_toLex.1 (h₁ hij)
-  have h₂' {i j} (hij : i < j) := Prod.Lex.toLex_lt_toLex.1 (h₂ hij)
-  refine ⟨r, antitone_iff_forall_lt.2 fun i j hij ↦ ?_, fun i j hij h h' ↦ ?_,
-    antitone_iff_forall_lt.2 fun i j hij ↦ ?_, fun i j hij h h' ↦ ?_⟩
-  · have := h₁' hij
-    omega
-  · have := h₁' hij
-    dsimp only at this
-    omega
-  · have := h₂' hij
-    simp only [Pi.sub_apply]
-    omega
-  · have := h₂' hij
-    simp only [OrderDual.toDual_lt_toDual] at this
-    omega
 
 section Reduction
 
@@ -247,58 +200,50 @@ local notation "I" =>
 `I ≤ σ(I)` that fixes the unit `u` of `L`, the image of an element of the maximal ideal of `O`. Let
 `w = x t_λ y` be shrunken in dominant normal form: `λ` is nonincreasing, not constant on the
 inversions of `y⁻¹`, and for all `i < j` with `x i < x j` the difference `λ i - λ j` is at least
-`1`, and at least `2` if `(i, j)` is an inversion of `y⁻¹`. Then there are a permutation `c` and a
-nonincreasing vector `γ` with the same sum as `λ`, such that every standard parabolic subgroup that
-contains `c` contains `y x`, and such that for every `b`, if `X_{c t_γ}(b)` is nonempty, then so is
-`X_w(b)`. -/
-theorem exists_forall_affineDeligneLusztigPoints_nonempty_of_shrunken
+`1`, and at least `2` if `(i, j)` is an inversion of `y⁻¹`. Let `c` be the permutation
+`TauCeti.GeneralLinear.shrunkenComparisonFinitePart x y λ` and let `γ` be the nonincreasing vector
+`TauCeti.GeneralLinear.shrunkenComparisonCocharacter x y λ`. For every `b`, if `X_{c t_γ}(b)` is
+nonempty, then so is `X_w(b)`. -/
+theorem affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty
     (hσ : I ≤ (I).map (GeneralLinearGroup.map σ)) (hπ : π ∈ maximalIdeal O)
     (hu : u = algebraMap O L π) (hσu : σ u = u) (hlam : Antitone lam)
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → lam i ≠ lam j)
-    (hx : ∀ i j, i < j → x i < x j → (if y⁻¹ j < y⁻¹ i then 2 else 1) ≤ lam i - lam j) :
-    ∃ (c : Perm (Fin (n + 1))) (γ : Fin (n + 1) → ℤ), Antitone γ ∧ ∑ i, γ i = ∑ i, lam i ∧
-      (∀ J, c ∈ (permCoxeterSystem (n + 1)).parabolic J →
-        y * x ∈ (permCoxeterSystem (n + 1)).parabolic J) ∧
-      ∀ b, (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b
-          (iwahoriWeylLift u (inr c * inl fun i ↦ .ofAdd (γ i)))).Nonempty →
-        (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b
-          (iwahoriWeylLift u (inr x * inl (fun i ↦ .ofAdd (lam i)) * inr y))).Nonempty := by
-  obtain ⟨r, hr, hry, hm, hmx⟩ := exists_antitone_sub hlam hy hx
-  -- `t_r y x t_(λ - r) = y x t_β`, and `τ` sorts `β`
-  let β (i : Fin (n + 1)) : ℤ := r (y (x i)) + (lam i - r i)
-  let τ := Tuple.sort (OrderDual.toDual ∘ β)
-  have hγ : Antitone (β ∘ τ) := fun _ _ hij ↦
-    OrderDual.toDual_le_toDual.1 (Tuple.monotone_sort (OrderDual.toDual ∘ β) hij)
-  refine ⟨(permCoxeterSystem (n + 1)).demazureMul τ⁻¹ (y * x * τ), β ∘ τ, hγ, ?_, fun J hJ ↦ ?_,
-    fun b hne ↦ ?_⟩
-  · have h : ∑ i, r (y (x i)) = ∑ i, r i := by
-      simpa only [Perm.mul_apply] using Equiv.sum_comp (y * x) r
-    simp only [Function.comp_apply, Equiv.sum_comp τ β, β, Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, h]
-    ring
-  · rw [CoxeterSystem.demazureMul_mem_parabolic_iff] at hJ
-    simpa using mul_mem hJ.2 hJ.1
-  · have hr' : Antitone fun i ↦ Multiplicative.ofAdd (r i) := fun _ _ hij ↦
-      Multiplicative.ofAdd_le.2 (hr hij)
-    have hry' (i j) (hij : i < j) (h : y⁻¹ j < y⁻¹ i) :
-        Multiplicative.ofAdd (r i) ≠ Multiplicative.ofAdd (r j) :=
-      Multiplicative.ofAdd.injective.ne (hry i j hij h)
-    obtain ⟨g, hg, h⟩ := exists_mul_mul_mem_doubleCoset_demazureMul hπ hu (x := x) (τ := τ)
-      (m := fun i ↦ .ofAdd (lam i - r i)) (γ := fun i ↦ .ofAdd ((β ∘ τ) i)) hr' hry'
-      (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (hγ hij)) (fun _ ↦ ofAdd_add _ _)
-    refine affineDeligneLusztigPoints_nonempty_of_mul_mul_map hσ (fun j hj ↦ ?_) hg
-      (x := iwahoriWeylLift u (inr τ⁻¹ * inl (fun i ↦ .ofAdd (r i)) * inr y))
-      (s := iwahoriWeylLift u (inr x * inl (fun i ↦ .ofAdd (lam i - r i)) * inr τ)) ?_
-    · have h := mul_mul_mem_doubleCoset_inr_mul_inl_mul_inr hπ hu τ
-        (m := fun i ↦ .ofAdd (lam i - r i)) (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (hm hij))
-        (fun i j hij h ↦ Multiplicative.ofAdd.injective.ne (hmx i j hij h)) hr' hry' hj
-      have hmr : (fun i ↦ Multiplicative.ofAdd (lam i - r i)) * (fun i ↦ .ofAdd (r i)) =
-          fun i ↦ Multiplicative.ofAdd (lam i) := by
-        ext i
-        simp
-      rwa [hmr] at h
-    · rwa [map_iwahoriWeylLift_of_apply_eq hσu,
-        affineDeligneLusztigPoints_congr _ b (doubleCoset_eq_of_mem h)]
+    (hx : ∀ i j, i < j → x i < x j → (if y⁻¹ j < y⁻¹ i then 2 else 1) ≤ lam i - lam j)
+    {b : GL (Fin (n + 1)) L}
+    (hne : (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b (iwahoriWeylLift u
+      (inr (shrunkenComparisonFinitePart x y lam) *
+        inl fun i ↦ .ofAdd (shrunkenComparisonCocharacter x y lam i)))).Nonempty) :
+    (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b
+      (iwahoriWeylLift u (inr x * inl (fun i ↦ .ofAdd (lam i)) * inr y))).Nonempty := by
+  let r := y⁻¹.descentVector
+  let m := lam - r
+  let τ := shrunkenFactorizationPerm x y lam
+  have hr : Antitone fun i ↦ Multiplicative.ofAdd (r i) := fun _ _ hij ↦
+    Multiplicative.ofAdd_le.2 (y⁻¹.antitone_descentVector hij)
+  have hry (i j) (hij : i < j) (h : y⁻¹ j < y⁻¹ i) :
+      Multiplicative.ofAdd (r i) ≠ Multiplicative.ofAdd (r j) :=
+    Multiplicative.ofAdd.injective.ne (Perm.descentVector_ne hij h)
+  have hmr : (fun i ↦ Multiplicative.ofAdd (m i)) * (fun i ↦ .ofAdd (r i)) =
+      fun i ↦ .ofAdd (lam i) := by
+    ext i
+    simp [m]
+  obtain ⟨g, hg, h⟩ := exists_mul_mul_mem_doubleCoset_demazureMul hπ hu (x := x) (τ := τ)
+    (m := fun i ↦ .ofAdd (m i)) (γ := fun i ↦ .ofAdd (shrunkenComparisonCocharacter x y lam i))
+    hr hry
+    (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (antitone_shrunkenComparisonCocharacter x y lam hij))
+    (inl_mul_inr_mul_inr_mul_inl_mul_inr_shrunkenFactorizationPerm x y lam)
+  rw [← shrunkenComparisonFinitePart_def] at h
+  refine affineDeligneLusztigPoints_nonempty_of_mul_mul_map hσ (fun j hj ↦ ?_) hg
+    (x := iwahoriWeylLift u (inr τ⁻¹ * inl (fun i ↦ .ofAdd (r i)) * inr y))
+    (s := iwahoriWeylLift u (inr x * inl (fun i ↦ .ofAdd (m i)) * inr τ)) ?_
+  · rw [← hmr]
+    exact mul_mul_mem_doubleCoset_inr_mul_inl_mul_inr hπ hu τ (m := fun i ↦ .ofAdd (m i))
+      (fun _ _ hij ↦ Multiplicative.ofAdd_le.2 (Perm.antitone_sub_descentVector hlam hy hij))
+      (fun i j hij h ↦ Multiplicative.ofAdd.injective.ne
+        (Perm.sub_descentVector_ne hlam hy hx hij h))
+      hr hry hj
+  · rwa [map_iwahoriWeylLift_of_apply_eq hσu,
+      affineDeligneLusztigPoints_congr _ b (doubleCoset_eq_of_mem h)]
 
 end Reduction
 
@@ -333,10 +278,12 @@ theorem affineDeligneLusztigPoints_nonempty_of_shrunken_of_isBasic
   have hπ : π ∈ maximalIdeal O := (mem_maximalIdeal _).2 fun h ↦
     (WithZero.exp_lt_one_iff.2 (by simp)).ne
       (hvπ.symm.trans (Valuation.Integers.one_of_isUnit' h hvO))
-  obtain ⟨c, γ, hγ, hsum, hc, h⟩ := exists_forall_affineDeligneLusztigPoints_nonempty_of_shrunken
-    (map_map_algebraMap_iwahori_of_surjective hσ hφ).ge hπ hu (by rw [hu, hσ, hφπ]) hlam hy hx
-  exact h b <| (affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_of_isBasic hσ hφ hφπ hv
-    hvO hvπ hper hu hγ (fun J hJ ↦ hfull J (hc J hJ)) hb).2 (hsum ▸ hκ)
+  refine affineDeligneLusztigPoints_nonempty_of_shrunken_of_nonempty
+    (map_map_algebraMap_iwahori_of_surjective hσ hφ).ge hπ hu (by rw [hu, hσ, hφπ]) hlam hy hx ?_
+  exact (affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_of_isBasic hσ hφ hφπ hv
+    hvO hvπ hper hu (antitone_shrunkenComparisonCocharacter x y lam)
+    (fun J hJ ↦ hfull J (mul_mem_parabolic_of_shrunkenComparisonFinitePart_mem hJ)) hb).2
+      (by rwa [sum_shrunkenComparisonCocharacter])
 
 end Basic
 
@@ -385,47 +332,24 @@ theorem eq_univ_of_affineDeligneLusztigPoints_nonempty_of_isBasic (hπ : Irreduc
       (iwahoriWeylLift u (inr x * inl (fun i ↦ .ofAdd (lam i)) * inr y))).Nonempty)
     {J : Set (Fin n)} (hJ : y * x ∈ (permCoxeterSystem (n + 1)).parabolic J) :
     J = Set.univ := by
-  by_contra hJu
   have hvπ := TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ
   have hv := TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ)
   have hκ := kottwitzInvariant_eq_neg_sum_of_nonempty hv
     (IsDiscreteValuationRing.maximalIdeal O).valuation_le_one hvπ hu hX
-  -- rewrite `w` for the opposite dominant vector `μ`, by conjugation with the order reversal
-  let μ (i : Fin (n + 1)) : ℤ := -lam i.rev
-  have hμ : Antitone μ := fun i j hij ↦ neg_le_neg (hlam (Fin.rev_le_rev.2 hij))
-  have hw : (inr x * inl (fun i ↦ .ofAdd (lam i)) * inr y :
-      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) =
-        SemidirectProduct.inr (x * Fin.revPerm) * inl (fun i ↦ Multiplicative.ofAdd (-μ i)) *
-          SemidirectProduct.inr (Fin.revPerm * y) := by
-    ext i <;> simp [μ]
-  have hsum : (n + 1) • (((-∑ i, lam i : ℤ) : ℚ) / ((n + 1 : ℕ) : ℚ)) = ∑ i, (μ i : ℚ) := by
-    have h : ∑ i, μ i = -∑ i, lam i := by
-      simpa [μ] using Equiv.sum_comp Fin.revPerm lam
+  have hslope := hb.hasNewtonSlopes hv hvπ
+  rw [hκ, Fintype.card_fin, ← hu] at hslope
+  have hsum : (n + 1) • (((-∑ i, lam i : ℤ) : ℚ) / ((n + 1 : ℕ) : ℚ)) =
+      ∑ i : Fin (n + 1), (-lam i.rev : ℚ) := by
+    have h : ∑ i : Fin (n + 1), -lam i.rev = -∑ i, lam i := by
+      simpa using Equiv.sum_comp Fin.revPerm lam
     rw [← h, nsmul_eq_mul]
     push_cast
     field_simp
-  have hslope := hb.hasNewtonSlopes hv hvπ
-  rw [hκ, Fintype.card_fin, ← hu] at hslope
-  rw [hw, affineDeligneLusztigPoints_eq_empty_of_mem_parabolic hσ hf hφ hπ hφπ hu hslope
-    antitone_const hμ (J := Fin.rev ⁻¹' J) ?_ ?_ ?_ ?_] at hX
-  · exact Set.not_nonempty_empty hX
-  · intro i j hij h
-    have hinv (k) : (Fin.revPerm * y).symm k = y⁻¹ k.rev := by
-      rw [Equiv.symm_apply_eq]
-      simp
-    have hne : y⁻¹ j.rev ≠ y⁻¹ i.rev := by simpa using hij.ne'
-    rw [hinv, hinv]
-    exact hne.lt_of_le (not_lt.1 fun h' ↦
-      hy j.rev i.rev (Fin.rev_lt_rev.2 hij) h' (neg_injective h).symm)
-  · exact fun h ↦ hJu <| Set.preimage_injective.2 Fin.rev_surjective <|
-      h.trans Set.preimage_univ.symm
-  · rw [show Fin.revPerm * y * (x * Fin.revPerm) = Fin.revPerm * (y * x) * Fin.revPerm by group]
-    exact revPerm_mul_mul_revPerm_mem_parabolic_iff.2 hJ
-  · intro i _
-    rw [Int.cast_prefixSum]
-    obtain ⟨i, j, hij⟩ := hne
-    exact Antitone.prefixSum_const_lt_prefixSum (fun i j hij ↦ Int.cast_le.2 (hμ hij)) hsum
-      ⟨i.rev, j.rev, by simpa [μ] using hij⟩ (Nat.succ_pos _) (by omega)
+  obtain ⟨i, j, hij⟩ := hne
+  exact eq_univ_of_affineDeligneLusztigPoints_nonempty_of_mem_parabolic hσ hf hφ hπ hφπ hu hslope
+    antitone_const hlam hy (fun k _ ↦ Antitone.prefixSum_const_lt_prefixSum
+      (fun i j hij ↦ neg_le_neg (Int.cast_le.2 (hlam (Fin.rev_le_rev.2 hij)))) hsum
+      ⟨i.rev, j.rev, by simpa using hij⟩ (by omega) (by omega)) hX hJ
 
 variable {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
   (hvπ : v (algebraMap O L π) = WithZero.exp (-1))

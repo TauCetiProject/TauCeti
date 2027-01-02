@@ -369,9 +369,8 @@ theorem exists_isGalois_exists_surjective [Finite ι] [DecidableEq ι] [∀ i, S
       ∃ β : externalProductPi ha hc U ⟶ T, Surjective β.hom.hom.left := by
   obtain ⟨U, hU, hUT⟩ := T.exists_isGalois_forall_exists_mem_range
   obtain ⟨β, hβ⟩ := hUT (Classical.arbitrary _)
-  refine ⟨U, hU, β, ⟨Set.range_eq_univ.mp ((hT _ ⟨?_, ?_⟩ fun i ↦ ?_).resolve_left ?_)⟩⟩
-  · exact β.hom.hom.left.isClosedMap.isClosed_range
-  · exact β.hom.hom.left.isOpenMap.isOpen_range
+  refine ⟨U, hU, β, ⟨Set.range_eq_univ.mp
+    ((hT _ (isClopen_range_hom_left β.hom) fun i ↦ ?_).resolve_left ?_)⟩⟩
   · exact (Scheme.Pullback.range_snd_of_isPullback (isPullback_hom_left β _)).symm
   · exact Set.Nonempty.ne_empty ⟨_, hβ⟩
 

@@ -17,7 +17,9 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 Inside the exterior algebra, the wedge product of exterior powers is the algebra product, and the
 wedge product of pure exterior products concatenates their vector families. Pairing
-`g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` expands along the last vector `v` (`pairingDual_ιMulti_wedge`). A
+`g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` expands along the last vector `v` (`pairingDual_ιMulti_wedge`). Pairing
+`x ∧ y` with functionals of which the last ones vanish on the first factor is a product of pairings
+(`pairingDual_ιMulti_append_wedge_map`). A
 trivialisation in a specified top degree gives the wedge pairing by composing the wedge product
 with that trivialisation; the degree transports disappear after identifying the degree with the
 finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments.
@@ -32,7 +34,9 @@ On the exterior-power bases induced by a basis `b`, Mathlib's
 `exteriorPower.wedgePairing_basis_exteriorPower` evaluates the wedge pairing of `e_s` and `e_t`.
 For the basis-induced trivialisation `b.exteriorPowerFinrankEquiv`, the volume of `b.topVector` is
 `1`, so `e_s` and `e_t` pair to the shuffle sign of `s` when `s` and `t` are disjoint and zero
-otherwise (`exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_apply`).
+otherwise (`exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_apply`). For a basis indexed by
+`Fin n`, two pure exterior products pair to the determinant of the concatenation of their families
+(`Module.Basis.wedgePairing_exteriorPowerFinrankEquiv_ιMulti`).
 The top exterior product `Module.Basis.topVector` of a basis indexed by `Fin n` is the wedge of
 the basis vectors; changing the basis multiplies it by the determinant of the new basis in the old
 one (`Module.Basis.topVector_eq_det_smul_topVector`), and extending scalars sends it to the top
@@ -126,6 +130,35 @@ theorem wedge_map_apply {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[
     wedge R N k l (exteriorPower.map k f x) (exteriorPower.map l f y) =
       exteriorPower.map (k + l) f (wedge R M k l x y) :=
   LinearMap.congr_fun₂ (wedge_map f) x y
+
+/-- **The pairing of a wedge product with adapted functionals.** Let `f : N → M` be linear, and let
+the functionals `ψ j` on `M` vanish on the image of `f`. For `x` in the image of `⋀ᵏ N` and any `y`,
+the pairing of `x ∧ y` with `φ₁ ∧ ⋯ ∧ φₖ ∧ ψ₁ ∧ ⋯ ∧ ψₗ` is the product of the pairings of `x` with
+`φ₁ ∧ ⋯ ∧ φₖ` and of `y` with `ψ₁ ∧ ⋯ ∧ ψₗ`. -/
+theorem pairingDual_ιMulti_append_wedge_map {N : Type*} [AddCommGroup N] [Module R N]
+    (f : N →ₗ[R] M) (φ : Fin k → Module.Dual R M) (ψ : Fin l → Module.Dual R M)
+    (h : ∀ j, ψ j ∘ₗ f = 0) (x : ⋀[R]^k N) (y : ⋀[R]^l M) :
+    pairingDual R M (k + l) (ιMulti R (k + l) (Fin.append φ ψ)) (wedge R M k l (map k f x) y) =
+      pairingDual R M k (ιMulti R k φ) (map k f x) * pairingDual R M l (ιMulti R l ψ) y := by
+  -- Both sides are bilinear in `x` and `y`, so these may be wedge products of vectors.
+  let L : ⋀[R]^k N →ₗ[R] ⋀[R]^l M →ₗ[R] R :=
+    ((wedge R M k l).compr₂ (pairingDual R M (k + l) (ιMulti R (k + l) (Fin.append φ ψ)))) ∘ₗ
+      map k f
+  let L' : ⋀[R]^k N →ₗ[R] ⋀[R]^l M →ₗ[R] R :=
+    (LinearMap.mul R R).compl₁₂ (pairingDual R M k (ιMulti R k φ) ∘ₗ map k f)
+      (pairingDual R M l (ιMulti R l ψ))
+  suffices L = L' from LinearMap.congr_fun₂ this x y
+  refine linearMap_ext (AlternatingMap.ext fun u ↦ linearMap_ext (AlternatingMap.ext fun v ↦ ?_))
+  have h0 (i : Fin k) (j : Fin l) : ψ j (f (u i)) = 0 := LinearMap.congr_fun (h j) (u i)
+  -- The matrix of the values of the functionals is block triangular.
+  have hM : (Matrix.of fun i j ↦ Fin.append φ ψ j (Fin.append (f ∘ u) v i)).reindex
+      finSumFinEquiv.symm finSumFinEquiv.symm =
+        Matrix.fromBlocks (Matrix.of fun i j ↦ φ j (f (u i))) 0
+          (Matrix.of fun i j ↦ φ j (v i)) (Matrix.of fun i j ↦ ψ j (v i)) := by
+    ext (i | i) (j | j) <;> simp [h0]
+  have hd := congrArg Matrix.det hM
+  rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂] at hd
+  simpa [L, L', pairingDual_ιMulti_ιMulti, Function.comp_def] using hd
 
 /-- If `⋀ᵏ⁺ˡ M` vanishes, the wedge product of the images of `⋀ᵏ M` and `⋀ˡ M` under a linear map
 vanishes. -/
@@ -368,6 +401,24 @@ theorem wedgePairing_exteriorPowerFinrankEquiv_apply
   · rw [wedgePairing_basis_exteriorPower _ hkl b s t,
       b.exteriorPowerFinrankEquiv_apply_topVector, one_smul]
     split_ifs <;> simp
+
+/-- **The wedge pairing for a basis trivialisation on pure exterior products**: for a basis `b`
+indexed by `Fin n` and `vol = b.exteriorPowerFinrankEquiv`, the exterior products of `u` and `v`
+pair to the determinant of the concatenated family `u, v` against `b`. -/
+theorem _root_.Module.Basis.wedgePairing_exteriorPowerFinrankEquiv_ιMulti {n : ℕ}
+    (b : Module.Basis (Fin n) R M) (hkl : k + l = Module.finrank R M) (hn : k + l = n)
+    (u : Fin k → M) (v : Fin l → M) :
+    wedgePairing b.exteriorPowerFinrankEquiv hkl (ιMulti R k u) (ιMulti R l v) =
+      b.det (Fin.append u v ∘ Fin.cast hn.symm) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact Subsingleton.elim _ _
+  subst hn
+  have h : (ιMulti R (k + l) (Fin.append u v) : ⋀[R]^(k + l) M) =
+      b.det (Fin.append u v) • ιMulti R (k + l) b := b.exteriorPower_ιMulti_eq_det_smul _
+  rw [wedgePairing_apply_eq_of_coe_mul_eq _ hkl _ _ (b.det (Fin.append u v) • b.topVector)]
+  · simp
+  · rw [← coe_wedge, wedge_ιMulti, h, Submodule.coe_smul, Submodule.coe_smul,
+      b.coe_topVector_eq_ιMulti hkl.symm, ιMulti_apply_coe]
 
 end exteriorPower
 

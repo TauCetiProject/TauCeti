@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactification.OnePoint.Basic
-public import Mathlib.Topology.Sets.Compacts
+public import TauCeti.Topology.Sets.Compacts
 
 /-!
 # The trace of a compact subset of a one-point compactification
@@ -16,8 +16,10 @@ Let `Z ⊆ M` be a subset of a topological space, with one-point compactificatio
 `Z` that lie in `K` (`TauCeti.onePointPreimage`). This trace is monotone in `K` and sends `⊥`,
 `⊤` and `⊔` to `∅`, `Z` and `∪`, the singleton of a point `z` of `Z` to `{z}`, and the singleton of
 `∞` to `∅`. When `Z⁺` is Hausdorff it also sends `⊓` to `∩`, and the trace is closed in `M` when
-`Z` is (`TauCeti.isClosed_onePointPreimage`). It is how sheaf-theoretic data on `M` along a closed,
-possibly noncompact, set `Z` is transported to the compact space `Z⁺`.
+`Z` is (`TauCeti.isClosed_onePointPreimage`); moreover a compact subset of `M` which misses the
+trace of `K` misses that of a compact neighbourhood of `K`
+(`TauCeti.exists_mem_compactNhds_disjoint_onePointPreimage`). It is how sheaf-theoretic data on `M`
+along a closed, possibly noncompact, set `Z` is transported to the compact space `Z⁺`.
 
 ## Main definitions
 
@@ -61,6 +63,12 @@ lemma onePointPreimage_eq_image (K : Compacts (OnePoint Z)) :
     onePointPreimage Z K = Subtype.val '' (((↑) : Z → OnePoint Z) ⁻¹' (K : Set (OnePoint Z))) := by
   ext; simp
 
+/-- The trace of the image in `Z⁺` of a compact subset of `Z` is its image in `M`. -/
+@[simp]
+lemma onePointPreimage_map_coe (K : Compacts Z) :
+    onePointPreimage Z (K.map _ OnePoint.continuous_coe) = Subtype.val '' (K : Set Z) := by
+  rw [onePointPreimage_eq_image, Compacts.coe_map, OnePoint.coe_injective.preimage_image]
+
 @[simp]
 lemma onePointPreimage_bot : onePointPreimage Z ⊥ = ∅ := by
   ext; simp [← SetLike.mem_coe]
@@ -96,5 +104,23 @@ lemma isClosed_onePointPreimage [T2Space (OnePoint Z)] (hZ : IsClosed Z)
     (K : Compacts (OnePoint Z)) : IsClosed (onePointPreimage Z K) :=
   onePointPreimage_eq_image K ▸ hZ.isClosedEmbedding_subtypeVal.isClosedMap _
     (K.isCompact.isClosed.preimage OnePoint.continuous_coe)
+
+/-- For a closed set `Z ⊆ M` and a compact `K ⊆ Z⁺`, every compact subset of `M` disjoint from the
+trace `K ∩ Z` is disjoint from the trace `L ∩ Z` of some compact neighbourhood `L` of `K`. -/
+lemma exists_mem_compactNhds_disjoint_onePointPreimage [T2Space (OnePoint Z)] (hZ : IsClosed Z)
+    (K : Compacts (OnePoint Z)) {T : Set M} (hT : IsCompact T)
+    (hTK : Disjoint T (onePointPreimage Z K)) :
+    ∃ L ∈ K.compactNhds, Disjoint T (onePointPreimage Z L) := by
+  -- The points of `Z⁺` coming from `T ∩ Z` form a compact set disjoint from `K`, so some compact
+  -- neighbourhood of `K` misses it.
+  have hT' : IsCompact (((↑) : Z → OnePoint Z) '' (Subtype.val ⁻¹' T)) :=
+    (hZ.isClosedEmbedding_subtypeVal.isCompact_preimage hT).image OnePoint.continuous_coe
+  obtain ⟨L, hL, hLT⟩ := K.exists_mem_compactNhds_disjoint hT'.isClosed <| by
+    rw [Set.disjoint_left]
+    rintro _ hzK ⟨z, hzT, rfl⟩
+    exact Set.disjoint_left.1 hTK hzT (coe_mem_onePointPreimage.2 hzK)
+  refine ⟨L, hL, Set.disjoint_left.2 fun x hxT hxL ↦ ?_⟩
+  obtain ⟨hxZ, hxL⟩ := mem_onePointPreimage.1 hxL
+  exact Set.disjoint_left.1 hLT hxL ⟨⟨x, hxZ⟩, hxT, rfl⟩
 
 end TauCeti

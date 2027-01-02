@@ -54,6 +54,8 @@ completion all twists along a chain `m, p m, p ^ 2 m, …` can be identified wit
   `TauCeti.EtaleLambdaPair.twistFrobeniusEquiv_twistCompletionMap`: the isomorphism extends the
   twist Frobenius, is the `v`-th iterate of the Frobenius on `R^_p`, is the identity for `v = 0`, is
   compatible with composition, and is natural in the pair.
+* `TauCeti.EtaleLambdaPair.twistCompletionInclude_injective`: the completed inclusion
+  `R^_p → (R^(m))^_p` is injective.
 
 ## References
 
@@ -218,6 +220,26 @@ theorem twistCompletionInclude_algebraMap (m : ℕ+) (r : P.alg) :
   rw [twistCompletionInclude_eq_completion_map]
   -- By definition, `R^(m)` is the algebra of the base change of the pair along `ψ_m`.
   exact (completion_map_algebraMap p _ r).trans (congrArg _ (toBaseChange_alg_apply ..))
+
+/-- The completed inclusion `R^_p → (R^(m))^_p` is injective, as `r ↦ 1 ⊗ r` is a base change of
+the faithfully flat Adams operation `ψ_m`, hence injective modulo every power of `p`. -/
+theorem twistCompletionInclude_injective (m : ℕ+) :
+    Function.Injective (twistCompletionInclude P p m) := by
+  have hψ : ((P.base.adams m).hom : P.base →+* P.base).FaithfullyFlat := by
+    rw [ArithmeticLambdaRingCat.hom_adams, ArithmeticLambdaStructure.toRingHom_adamsHom]
+    exact P.isPerfectlyCovered.faithfullyFlat m
+  have hι : (P.toBaseChange P.isPerfectlyCovered (P.base.adams m)).alg.FaithfullyFlat := by
+    have h : (P.toBaseChange P.isPerfectlyCovered (P.base.adams m)).alg =
+        TensorAlong.includeRightRingHom _ _ := RingHom.ext fun r ↦ by
+      rw [toBaseChange_alg_apply, TensorAlong.includeRightRingHom_apply]
+    exact h ▸ TensorAlong.faithfullyFlat_includeRightRingHom P.alg hψ
+  rw [twistCompletionInclude_eq_completion_map, completion_map_hom]
+  refine AdicCompletion.mapₐ_injective _ _ fun k ↦ quotientMap_injective' ?_
+  algebraize [(P.toBaseChange P.isPerfectlyCovered (P.base.adams m)).alg]
+  have h := comap_map_eq_self_of_faithfullyFlat
+    (B := (P.baseChange P.isPerfectlyCovered (P.base.adams m)).alg) (span {(p : P.alg)} ^ k)
+  rw [RingHom.algebraMap_toAlgebra, Ideal.map_pow, map_span_natCast] at h
+  exact h.le
 
 private theorem completionTwistEquiv_twistCompletionInclude (m : ℕ+)
     (x : AdicCompletion (span {(p : P.alg)}) P.alg) :

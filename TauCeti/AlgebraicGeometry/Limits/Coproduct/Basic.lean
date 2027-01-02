@@ -94,10 +94,11 @@ theorem isClopen_range_sigmaι (i : σ) : IsClopen (Set.range (Sigma.ι X i)) :=
 global function on the coproduct. -/
 theorem exists_basicOpen_eq_opensRange_sigmaι (i : σ) :
     ∃ g : Γ(∐ X, ⊤), (∐ X).basicOpen g = (Sigma.ι X i).opensRange :=
-  (∐ X).exists_basicOpen_eq_of_isCompl
+  have ⟨g, _, hg⟩ := (∐ X).exists_basicOpen_eq_of_isCompl (V := (Sigma.ι X i).opensRange)
     (W := ⟨(Set.range (Sigma.ι X i))ᶜ, (isClopen_range_sigmaι X i).compl.isOpen⟩)
     (IsCompl.of_eq (TopologicalSpace.Opens.ext (Set.inter_compl_self _))
       (TopologicalSpace.Opens.ext (Set.union_compl_self _)))
+  ⟨g, hg⟩
 
 /-- The summand chosen for a point of a summand is that summand. -/
 private theorem choose_sigmaι_jointly_surjective (i : σ) (x : X i) :

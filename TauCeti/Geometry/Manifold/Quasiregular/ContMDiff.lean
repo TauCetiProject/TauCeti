@@ -257,19 +257,14 @@ theorem ContMDiff.isKQuasiregularMap_of_isOrientationPreservingAt (hf : ContMDif
     (hlower : ∀ x (v : TangentSpace I x), α * ‖v‖ ≤ ‖mfderiv I J f x v‖)
     (hupper : ∀ x (v : TangentSpace I x), ‖mfderiv I J f x v‖ ≤ β * ‖v‖) :
     IsKQuasiregularMap oM oN ((β / α) ^ n) f := by
-  have hβ : 0 ≤ β := hα.le.trans hαβ
-  refine hf.isKQuasiregularMap_iff.mpr ⟨one_le_pow₀ ((one_le_div hα).mpr hαβ), fun x ↦ ?_⟩
+  rw [isKQuasiregularMap_iff_outerDistortion_le_ofReal, hf.outerDistortion_le_iff,
+    ENNReal.one_le_ofReal]
+  refine ⟨one_le_pow₀ ((one_le_div hα).mpr hαβ), fun x ↦ ?_⟩
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
-  have hfin : Module.finrank ℝ (TangentSpace I x) = n := Fact.out
-  rw [(hpres x).orientedJacobian_eq_normDet]
-  have hdet := (mfderiv I J f x).toLinearMap.pow_finrank_le_normDet_of_mul_norm_le hα.le (hlower x)
-  rw [hfin] at hdet
-  calc ‖mfderiv I J f x‖ ^ n ≤ β ^ n :=
-        pow_le_pow_left₀ (mfderiv I J f x).opNorm_nonneg
-          ((mfderiv I J f x).opNorm_le_bound hβ (hupper x)) n
-    _ = (β / α) ^ n * α ^ n := by rw [← mul_pow, div_mul_cancel₀ _ hα.ne']
-    _ ≤ _ := mul_le_mul_of_nonneg_left hdet (pow_nonneg (div_nonneg hβ hα.le) n)
+  exact _root_.Orientation.outerDistortion_le_ofReal_div_pow _ _
+    (isOrientationPreservingAt_iff_orientedJacobian_pos.mp (hpres x)) hα (hα.le.trans hαβ)
+    (hlower x) (hupper x)
 
 /-- A local Riemannian isometry that preserves orientations at every point is `1`-quasiregular. -/
 theorem TauCeti.IsLocalRiemannianIsometry.isKQuasiregularMap_one

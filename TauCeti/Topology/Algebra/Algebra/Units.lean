@@ -6,13 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.RingTheory.IsTensorProduct
+public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import Mathlib.Topology.Maps.Proper.Basic
+public import TauCeti.RingTheory.Norm.Units
+import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Algebra.Units.BaseChange
+import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -25,7 +34,13 @@ invertible.
 
 If `D` is a finite-dimensional division algebra over a locally compact Hausdorff topological field
 `K` with continuous inversion, and `t` is a unit of `K` with `t ^ n → 0`, then `Dˣ` is compact
-modulo the powers of the scalar `t`.
+modulo the powers of the scalar `t`. The norm takes `t` to a positive power of `t`, so it follows
+that the norm `Dˣ → Kˣ` is a proper map.
+
+If `D` is a free algebra over a local ring `K`, for instance any algebra over a field, and `A` is
+its base change to a commutative topological `K`-algebra `R` that contains `K` as a closed subring,
+for instance to the adeles of a number field, then the group `Dˣ Rˣ` of the products of a unit of
+`D` and a scalar unit is closed in `Aˣ`.
 
 ## Main results
 
@@ -33,6 +48,11 @@ modulo the powers of the scalar `t`.
   units.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
+* `IsModuleTopology.isProperMap_normUnits`: for such `K` and `D` the norm `Dˣ → Kˣ` is proper.
+* `IsModuleTopology.continuous_subgroup_units_of_linearMap`: a homomorphism between subgroups of
+  the units of two algebras over a topological field, the first one with the module topology, is
+  continuous if it is the restriction of a linear map.
+* `IsBaseChange.isClosed_range_unitsMap_sup_range_algebraMap`: `Dˣ Rˣ` is closed in `Aˣ`.
 -/
 
 public section
@@ -102,4 +122,77 @@ theorem compactSpace_units_quotient_zpowers (K D : Type*) [Field K] [Topological
   exact Units.compactSpace_quotient_zpowers
     (ht.map (φ := algebraMap K D) (continuous_algebraMap K D))
 
+/-- **The norm of a finite-dimensional division algebra over a locally compact field is proper** on
+the groups of units. The field is required to contain a unit `t` with `t ^ n → 0`; then the scalar
+`t` generates a cocompact subgroup of `Dˣ`, on which the norm is `t ^ n ↦ t ^ (d * n)`, where `d` is
+the dimension of `D`. -/
+theorem isProperMap_normUnits (K D : Type*) [Field K] [TopologicalSpace K]
+    [IsTopologicalRing K] [LocallyCompactSpace K] [IsOpenUnits K] [Ring D] [IsDomain D]
+    [Algebra K D] [FiniteDimensional K D] [TopologicalSpace D] [IsModuleTopology K D] {t : Kˣ}
+    (ht : IsTopologicallyNilpotent (t : K)) :
+    IsProperMap (TauCeti.Algebra.normUnits K : Dˣ → Kˣ) := by
+  have := IsOpenUnits.t2Space K
+  have := isTopologicalRing K D
+  let z : Dˣ := Units.map (algebraMap K D).toMonoidHom t
+  have : CompactSpace (Dˣ ⧸ (zpowersHom Dˣ z).range) := by
+    rw [Subgroup.range_zpowersHom]
+    exact compactSpace_units_quotient_zpowers K D ht
+  have hc : Continuous (TauCeti.Algebra.normUnits K : Dˣ → Kˣ) := by
+    rw [← TauCeti.Algebra.unitsMap_norm_eq_normUnits]
+    exact Units.continuous_map (TauCeti.continuous_algebraNorm K D)
+  refine MonoidHom.isProperMap_of_comp_of_compactSpace_quotient (j := zpowersHom _ z)
+    continuous_of_discreteTopology hc ?_
+  have htd : IsTopologicallyNilpotent ((t ^ Module.finrank K D : Kˣ) : K) := by
+    simpa using ht.pow (n := Module.finrank K D) Module.finrank_pos.ne'
+  convert ((Units.isClosedEmbedding_zpow htd).comp
+    Homeomorph.ofAdd.symm.isClosedEmbedding).isProperMap using 1
+  have hz : TauCeti.Algebra.normUnits K z = t ^ Module.finrank K D :=
+    Units.ext (by simp [z])
+  ext n
+  simp [hz]
+
+/-- **A homomorphism between groups of units which is linear in the algebras is continuous.** Let
+`A` and `B` be algebras over a topological field, where `A` has the module topology and the addition
+and the scalar multiplication of `B` are continuous. A homomorphism from a subgroup of `Aˣ` to a
+subgroup of `Bˣ` is continuous if it is the restriction of a linear map to `B`, defined on some
+subspace of `A`. -/
+theorem continuous_subgroup_units_of_linearMap {K A B : Type*} [Field K] [TopologicalSpace K]
+    [Ring A] [Algebra K A] [TopologicalSpace A] [IsModuleTopology K A]
+    [Ring B] [Algebra K B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul K B]
+    {S : Submodule K A} (f : S →ₗ[K] B) {H : Subgroup Aˣ} {H' : Subgroup Bˣ} {φ : H →* H'}
+    (hS : ∀ w ∈ H, (w : A) ∈ S)
+    (h : ∀ w : H, ((φ w : Bˣ) : B) = f ⟨(w : Aˣ), hS w w.property⟩) : Continuous φ := by
+  obtain ⟨L, hL⟩ := LinearMap.exists_extend f
+  have hL' (w : H) : L (w : Aˣ) = (φ w : Bˣ) :=
+    (LinearMap.congr_fun hL ⟨(w : Aˣ), hS w w.property⟩).trans (h w).symm
+  have hLc := continuous_of_linearMap L
+  exact IsEmbedding.subtypeVal.continuous_iff.2 <| Units.continuous_iff.2
+    ⟨(hLc.comp (Units.continuous_val.comp continuous_subtypeVal)).congr hL',
+      (hLc.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)).congr fun w ↦ by
+        simpa using hL' w⁻¹⟩
+
 end IsModuleTopology
+
+/-- **`Dˣ Rˣ` is closed in the units of a base change.** Let `D` be a free algebra over a local ring
+`K`, for instance any algebra over a field, let `R` be a commutative topological `K`-algebra that
+contains `K` as a closed subring, and let `A` be the base change of `D` to `R`, with the module
+topology. Then the products of a unit of `D` and a scalar unit over `R` form a closed subgroup of
+`Aˣ`. -/
+theorem IsBaseChange.isClosed_range_unitsMap_sup_range_algebraMap {K R D A : Type*}
+    [CommRing K] [IsLocalRing K] [CommRing R] [Algebra K R] [FaithfulSMul K R] [TopologicalSpace R]
+    [IsTopologicalRing R] [Ring D] [Algebra K D] [Module.Free K D] [Ring A] [Algebra R A]
+    [Algebra K A] [IsScalarTower K R A] [TopologicalSpace A] [IsModuleTopology R A] {f : D →ₐ[K] A}
+    (hf : IsBaseChange R f.toLinearMap) (hK : IsClosed (Set.range (algebraMap K R))) :
+    IsClosed (((Units.map (f : D →* A)).range ⊔ (Units.map (algebraMap R A : R →* A)).range :
+      Subgroup Aˣ) : Set Aˣ) := by
+  let b := Module.Free.chooseBasis K D
+  have h (i) : Continuous fun x : A ↦ (hf.basis b).repr x i :=
+    IsModuleTopology.continuous_of_linearMap ((hf.basis b).coord i)
+  have heq : (((Units.map (f : D →* A)).range ⊔ (Units.map (algebraMap R A : R →* A)).range :
+      Subgroup Aˣ) : Set Aˣ) = ⋂ i, ⋂ j, (fun g : Aˣ ↦
+        (hf.basis b).repr g i * (hf.basis b).repr ↑g⁻¹ j) ⁻¹' Set.range (algebraMap K R) := by
+    ext g
+    simpa using hf.mem_range_unitsMap_sup_range_algebraMap_iff b
+  rw [heq]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ hK.preimage
+    (((h i).comp Units.continuous_val).mul ((h j).comp Units.continuous_coe_inv))

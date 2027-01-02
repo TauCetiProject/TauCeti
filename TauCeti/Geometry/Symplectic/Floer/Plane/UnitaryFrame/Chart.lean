@@ -122,13 +122,13 @@ map of the plane into `M` which converges along the end, with its first derivati
 and the angle, to the orbit `x(t)`.
 
 Then there are a height `T ≥ T₀`, a unitary frame `Θ` near the orbit and a `Cⁿ` frame `χ` along `u`,
-unitary for `J` and `σ`, which beyond the height `T` is `Θ_t(u)`, and there are a radius `r > 0`, an
-open neighbourhood `D` of the diagonal of `M` and a constant `C` such that for every `z` the
-exponential chart `Φ z v = exp_{u z} (χ z v)` is injective on the ball of radius `r`, takes every
-value `y` with `(u z, y) ∈ D`, has invertible derivatives there, and the structure `J` and the Floer
-operator read in it, the latter rescaled by the cylindrical weight, are `C^m` in the fibre there
-with derivatives in the fibre of order at most `m` bounded by `C`. The orbit need not be
-nondegenerate and `u` need not solve an equation. -/
+unitary for `J` and `σ` and bounded below in the Riemannian metric, which beyond the height `T` is
+`Θ_t(u)`, and there are a radius `r > 0`, an open neighbourhood `D` of the diagonal of `M` and a
+constant `C` such that for every `z` the exponential chart `Φ z v = exp_{u z} (χ z v)` is injective
+on the ball of radius `r`, takes every value `y` with `(u z, y) ∈ D`, has invertible derivatives
+there, and the structure `J` and the Floer operator read in it, the latter rescaled by the
+cylindrical weight, are `C^m` in the fibre there with derivatives in the fibre of order at most `m`
+bounded by `C`. The orbit need not be nondegenerate and `u` need not solve an equation. -/
 theorem exists_unitary_frame_forall_norm_iteratedFDeriv_le (p : PSSPlane) (hσ : σ.IsSymplectic)
     (hF : finrank ℝ F = finrank ℝ E) (hn : 4 ≤ n) (hm : (m : ℕ∞) < n) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry H))
@@ -158,6 +158,7 @@ theorem exists_unitary_frame_forall_norm_iteratedFDeriv_le (p : PSSPlane) (hσ :
         (x.val 0) Θ Ψ ∧
       (∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 → ∀ v, χ (realChart p.cylindricalEndLift ζ) v =
         Θ ζ.2 (u (realChart p.cylindricalEndLift ζ)) v) ∧
+      (∃ a > 0, ∀ z v, a * ‖v‖ ≤ ‖χ z v‖) ∧
       let Φ := riemannianExpChart I u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))
       ∃ r > 0, ∃ D : Set (M × M), IsOpen D ∧ (∀ y, (y, y) ∈ D) ∧ ∃ C,
         ∀ z, InjOn (Φ z) (Metric.ball 0 r) ∧
@@ -203,7 +204,6 @@ theorem exists_unitary_frame_forall_norm_iteratedFDeriv_le (p : PSSPlane) (hσ :
   obtain ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, hΘs, hχe⟩ :=
     p.exists_contMDiff_unitary_frame_isUnitaryOrbitFrame (n := n) hσ hn hF hH hHs hJσ
       hJe hJₑ (fun z ↦ hJ _) hu (p.endLoopMap_eq_comp_heightChart u ▸ hul)
-  refine ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, hχe, ?_⟩
   have hχe' := p.forall_heightChart (P := fun z t ↦ ∀ v, χ z v = Θ t (u z) v) hχe
   have hχm (z : ℝ × ℝ) (v : F) : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent (m + 1)
       (fun w ↦ (⟨u w, χ w v⟩ : TangentBundle I M)) z :=
@@ -217,14 +217,14 @@ theorem exists_unitary_frame_forall_norm_iteratedFDeriv_le (p : PSSPlane) (hσ :
         (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX) _ _)
   obtain ⟨a, ha, b, hab⟩ := p.exists_pos_forall_mul_norm_le hχ.continuous (fun t _ ↦ hΘi t)
     (fun t _ v ↦ (hΘs t v).of_le (by simp)) hχe' hul
+  refine ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, hχe, ⟨a, ha, fun z v ↦ (hab z (mem_univ z) v).1⟩, ?_⟩
   simpa only [mem_univ, true_imp_iff] using
     hσ.isNondegenerate.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le (m := m)
       (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (Ks := fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
       (Kt := fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
-      (θ := fun _ : Unit ↦ p.heightChart)
-      (Θ := fun _ ↦ Θ) (x := fun _ t ↦ x.val t) (T₀ := T) (h := fun _ ↦ H)
-      (j := fun _ t y ↦ (Jₑ t y).toLinearMap.toContinuousLinearMap)
+      (θ := fun _ : Unit ↦ p.heightChart) (Θ := fun _ ↦ Θ) (x := fun _ t ↦ x.val t) (T₀ := T)
+      (h := fun _ ↦ H) (j := fun _ t y ↦ (Jₑ t y).toLinearMap.toContinuousLinearMap)
       isWeight_cylindricalWeight (fun _ ↦ p.isCylindricalEndChart_heightChart)
       p.exists_isCompact_union_iUnion ha hab
       (fun z _ ↦ hχm z) (fun z _ y ↦ (hJ _).of_le (mod_cast hm.le)) (fun z _ y ↦ hK 1 _)

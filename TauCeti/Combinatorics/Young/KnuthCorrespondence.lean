@@ -108,6 +108,18 @@ theorem robinsonSchenstedKnuth_fst (ws : List (α × β)) :
   | nil => simp
   | append_singleton ws w ih => simp [ih]
 
+/-- The recording tableau of a list of pairs is built from the top word and the recording word of
+the bottom word: each top letter is appended to the row given by the corresponding letter of the
+recording word. -/
+theorem _root_.List.robinsonSchenstedKnuth_snd_eq_foldl (ws : List (α × β)) :
+    (robinsonSchenstedKnuth ws).2 =
+      ((ws.map Prod.fst).zip (robinsonSchensted (ws.map Prod.snd)).2).foldl
+        (fun Q p => appendToRow p.1 p.2 Q) [] := by
+  induction ws using reverseRecOn with
+  | nil => simp
+  | append_singleton ws w ih =>
+    simp [robinsonSchenstedKnuth_fst, ih, zip_append]
+
 /-- The insertion tableau is a tableau. -/
 theorem isTableauRows_robinsonSchenstedKnuth_fst (ws : List (α × β)) :
     (robinsonSchenstedKnuth ws).1.IsTableauRows := by

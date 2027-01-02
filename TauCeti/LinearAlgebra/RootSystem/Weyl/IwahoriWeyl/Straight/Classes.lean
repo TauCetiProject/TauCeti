@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.BasicClass
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
@@ -61,8 +61,8 @@ arbitrary exponent `n ≠ 0`.
   `σ`-conjugate exactly when they have the same dominant Newton point and the same Kottwitz class**.
 * `RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`: if the
   group of the Kottwitz classes is torsion-free, the dominant Newton point is enough.
-* `RootPairing.Base.injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the same
-  statement as the injectivity of the pair of invariants on the straight classes.
+* `RootPairing.Base.injOn_twistedConjClassesInvariants`: the same statement as the injectivity
+  of the pair of invariants on the straight classes.
 
 ## References
 
@@ -311,21 +311,18 @@ theorem twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight
 /-- **Straight classes are determined by the Newton point and the Kottwitz class**, if `σ` is
 conjugation by the based automorphism `μ φ` of finite order and `Γ` acts through its powers: the
 pair of these invariants is injective on the straight `σ`-conjugacy classes. -/
-theorem injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants
+theorem injOn_twistedConjClassesInvariants
     (hb : μ φ ∈ b.basedAut) (hfin : IsOfFinOrder (μ φ))
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) :
-    InjOn (fun c : σ.TwistedConjClasses ↦
-      (b.twistedConjClassesNewtonPoint
-        (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ) c,
-        twistedConjClassesToCoinvariants (μ := μ)
-          (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj]) c))
+    InjOn (b.twistedConjClassesInvariants (μ := μ)
+        (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj])
+        (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ))
       {c | c.IsStraight b.iwahoriWeylLength} := by
   intro c hc d hd hcd
   obtain ⟨v, rfl, hv⟩ := TwistedConjClasses.isStraight_iff.mp hc
   obtain ⟨w, rfl, hw⟩ := TwistedConjClasses.isStraight_iff.mp hd
-  simp only [twistedConjClassesNewtonPoint_mk, twistedConjClassesToCoinvariants_mk,
-    Prod.mk.injEq] at hcd
+  simp only [twistedConjClassesInvariants_mk, Prod.mk.injEq] at hcd
   exact (twistedConjClasses_mk_eq_mk_iff_of_isStraight hb hfin hφ hσ hv hw).mpr hcd
 
 end RootPairing.Base

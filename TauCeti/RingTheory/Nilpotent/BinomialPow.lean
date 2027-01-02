@@ -35,6 +35,8 @@ The main results are:
 * `TauCeti.binomialPow_add`: `u ^ (t + s) = u ^ t * u ^ s`, so `t ↦ u ^ t` is a one-parameter
   group of units `TauCeti.binomialPowHom : Multiplicative R →* Aˣ`;
 * `TauCeti.binomialPow_intCast`: at integers it is the integer power of the unit `u`;
+* `Units.pow_dvd_zpow_sub_sum_ringChoose`: for units `a` and `a - b` of a commutative ring and
+  `n : ℤ`, the expansion `(a - b)ⁿ ≡ ∑ i < N, (-1)ⁱ (n choose i) aⁿ⁻ⁱ bⁱ` modulo `bᴺ`;
 * `TauCeti.pow_binomialPow_sub_one_eq_zero`: every binomial power is unipotent, with the same
   nilpotency bound as `u`;
 * `TauCeti.map_binomialPow`: binomial powers commute with algebra homomorphisms;
@@ -218,3 +220,40 @@ theorem binomialPow_eq_one_add_smul_log [Module ℚ A] (hu : IsNilpotent (u - 1)
   simp [smul_sum, Ring.choose_succ_smul_of_sq_eq_zero hε, pow_succ, add_comm _ (1 : A)]
 
 end TauCeti
+
+open Finset TauCeti in
+/-- **Binomial expansion of integer powers.** If `a` and `d = a - b` are units of a commutative
+ring, then for every `n : ℤ` the power `dⁿ` is congruent to `∑ i < N, (-1)ⁱ (n choose i) aⁿ⁻ⁱ bⁱ`
+modulo `bᴺ`. This is the binomial power of `d / a = 1 - b / a`, which is unipotent modulo `bᴺ`. -/
+theorem Units.pow_dvd_zpow_sub_sum_ringChoose {S : Type*} [CommRing S] (a d : Sˣ) {b : S}
+    (h : (a : S) - b = d) (N : ℕ) (n : ℤ) :
+    b ^ N ∣ ((d ^ n : Sˣ) : S) -
+      ∑ i ∈ range N, ((-1) ^ i * Ring.choose n i : ℤ) • (((a ^ (n - i) : Sˣ) : S) * b ^ i) := by
+  let q := Ideal.Quotient.mk (Ideal.span {b ^ N})
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
+  -- Modulo `b ^ N` the unit `g = d / a = 1 - b / a` is unipotent.
+  let g := Units.map q.toMonoidHom (d * a⁻¹)
+  have hg : (g : S ⧸ Ideal.span {b ^ N}) - 1 = q (-(b * ((a⁻¹ : Sˣ) : S))) := by
+    have hU : ((d * a⁻¹ : Sˣ) : S) = 1 - b * ((a⁻¹ : Sˣ) : S) := by
+      rw [Units.val_mul, ← h, sub_mul, Units.mul_inv]
+    rw [Units.coe_map, hU]
+    simp
+  have hN : ((g : S ⧸ Ideal.span {b ^ N}) - 1) ^ N = 0 := by
+    rw [hg, ← map_pow, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton, neg_pow, mul_pow]
+    exact (_root_.dvd_mul_right _ _).mul_left _
+  have key : q (((d * a⁻¹) ^ n : Sˣ) : S) =
+      ∑ i ∈ range N, Ring.choose n i • q (-(b * ((a⁻¹ : Sˣ) : S))) ^ i := by
+    have hpow := binomialPow_intCast (R := ℤ) ⟨N, hN⟩ n
+    rw [Int.cast_id, binomialPow_eq_sum hN, hg, ← map_zpow, Units.coe_map] at hpow
+    exact hpow.symm
+  have hd : d ^ n = a ^ n * (d * a⁻¹) ^ n := by
+    rw [← mul_zpow, mul_comm d, _root_.mul_inv_cancel_left]
+  have ha (i : ℕ) : ((a ^ (n - i) : Sˣ) : S) = (a ^ n : Sˣ) * ((a⁻¹ : Sˣ) : S) ^ i := by
+    rw [zpow_sub, zpow_natCast, ← inv_pow, Units.val_mul, Units.val_pow_eq_pow_val]
+  rw [hd, Units.val_mul, map_mul, key, mul_sum, map_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [mul_smul_comm, ← map_pow, ← map_mul, ← map_zsmul, ha]
+  congr 1
+  simp only [zsmul_eq_mul, neg_pow (b * _), mul_pow, Int.cast_mul, Int.cast_pow, Int.cast_neg,
+    Int.cast_one]
+  ring

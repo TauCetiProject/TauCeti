@@ -74,8 +74,11 @@ when the support is infinite.
   nonnegative terms outside the sets.
 * `TauCeti.exists_ne_one_of_finprod_ne_one`, `TauCeti.exists_ne_zero_of_finsum_ne_zero`: a
   product that is not `1` has a factor that is not `1`, and likewise for sums.
-* `TauCeti.finprod_comp_eq_of_injective` and `TauCeti.finsum_comp_eq_of_injective`: reindex
-  along an injection when the family is trivial outside its range.
+* `TauCeti.finprod_mem_eq_finprod_mem_preimage` and `TauCeti.finsum_mem_eq_finsum_mem_preimage`:
+  reindex a product (sum) over a set `s` along an injection `g`, as the product (sum) over
+  `g ⁻¹' s`, when the family is trivial on `s` outside the range of `g`;
+  `TauCeti.finprod_comp_eq_of_injective` and `TauCeti.finsum_comp_eq_of_injective` are the case
+  `s = univ`.
 * `TauCeti.finprod_fiberwise`: regroup a finitely supported product by the fibers of a map.
 * `TauCeti.map_finprod_mem'` and `TauCeti.map_finsum_mem'`: a (additive) monoid homomorphism
   commutes with a product (sum) over `s` with finitely many nontrivial factors (terms) in `s`;
@@ -299,13 +302,28 @@ theorem exists_ne_one_of_finprod_ne_one {f : α → M} (h : ∏ᶠ a, f a ≠ 1)
     (by rwa [finprod_mem_univ])
   exact ⟨a, ha⟩
 
-/-- Reindex a product along an injection when every factor outside its range is `1`. -/
-@[to_additive /-- Reindex a sum along an injection when every term outside its range is `0`. -/]
+/-- Reindex a product over a set `s` along an injection `g` when every factor in `s` outside the
+range of `g` is `1`: it is the product over the preimage of `s`. -/
+@[to_additive /-- Reindex a sum over a set `s` along an injection `g` when every term in `s` outside
+the range of `g` is `0`: it is the sum over the preimage of `s`. -/]
+theorem finprod_mem_eq_finprod_mem_preimage {g : α → β} (hg : Function.Injective g) (s : Set β)
+    (F : β → M) (hF : ∀ x ∈ s, x ∉ Set.range g → F x = 1) :
+    ∏ᶠ x ∈ s, F x = ∏ᶠ y ∈ g ⁻¹' s, F (g y) := by
+  rw [← finprod_mem_image hg.injOn]
+  refine finprod_mem_inter_mulSupport_eq' _ _ _ fun x hx ↦ ⟨fun hxs ↦ ?_, ?_⟩
+  · obtain ⟨y, rfl⟩ : x ∈ Set.range g := by_contra fun h ↦ hx (hF x hxs h)
+    exact ⟨y, hxs, rfl⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact hy
+
+/-- Reindex a product along an injection when every factor outside its range is `1`. This is the
+case `s = univ` of `TauCeti.finprod_mem_eq_finprod_mem_preimage`. -/
+@[to_additive /-- Reindex a sum along an injection when every term outside its range is `0`. This
+is the case `s = univ` of `TauCeti.finsum_mem_eq_finsum_mem_preimage`. -/]
 theorem finprod_comp_eq_of_injective {g : α → β} (hg : Function.Injective g) (F : β → M)
     (hF : ∀ x ∉ Set.range g, F x = 1) : (∏ᶠ y, F (g y)) = ∏ᶠ x, F x := by
-  rw [← finprod_mem_range (f := F) hg, ← finprod_mem_univ (f := F)]
-  exact finprod_mem_inter_mulSupport_eq' _ _ _ fun x hx ↦
-    ⟨fun _ ↦ Set.mem_univ x, fun _ ↦ by_contra fun h ↦ hx (hF x h)⟩
+  rw [← finprod_mem_univ (f := F), finprod_mem_eq_finprod_mem_preimage hg _ F fun x _ ↦ hF x,
+    preimage_univ, finprod_mem_univ]
 
 /-- Regroup a finitely supported product by the fibers of an arbitrary map. Neither the index
 sets nor the fibers need be finite. -/

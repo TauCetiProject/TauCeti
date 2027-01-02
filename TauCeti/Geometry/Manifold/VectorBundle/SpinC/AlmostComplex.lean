@@ -32,6 +32,8 @@ properties under which spinor bundles and `Spinᶜ` connections are considered o
   bundle of the canonical `Spinᶜ` structure of a `C^n` complex structure `J` is `C^n`, `n ≤ ∞`.
 * `TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure`: its
   frame map is `C^n` too.
+* `TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_canonicalSpinCStructureInl`: the canonical
+  map `p ↦ [p, 1]` from the unitary frame bundle is smooth.
 * `TauCeti.SmoothAlmostComplexStructure.contMDiffFiberBundle_canonicalSpinCStructure`,
   `TauCeti.SmoothAlmostComplexStructure.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure`:
   both, for an orthogonal smooth almost complex structure on a Riemannian four-manifold.
@@ -80,14 +82,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   (e : OrthonormalBasis (Fin 4) ℝ ℝ⁴)
   (h₀ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (e 0) = e 1) (h₂ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (e 2) = e 3)
 
-variable (J₀) in
-/-- The centralizer of `J₀` in the orthogonal group of `ℝ⁴` is closed, hence an embedded Lie
-subgroup. -/
-private def centralizerLieSubgroupData :
-    Lie.EmbeddedLieSubgroupData IO (Subgroup.centralizer {J₀})
-      (Lie.lieSubalgebraOfSubgroup (I := IO) (Subgroup.centralizer {J₀})).toSubmodule :=
-  .ofIsClosed (Set.isClosed_centralizer _)
-
 /-- **The canonical `Spinᶜ` structure of a `C^n` complex structure is `C^n`**, `n ≤ ∞`: its
 principal bundle is a `C^n` bundle when the vector bundle, its metric and `J` are `C^n`. -/
 theorem contMDiffFiberBundle_canonicalSpinCStructure {n : ℕ∞ω} [ENat.LEInfty n]
@@ -95,7 +89,7 @@ theorem contMDiffFiberBundle_canonicalSpinCStructure {n : ℕ∞ω} [ENat.LEInft
     (hJs : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
       fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E)) :
     ContMDiffFiberBundle n SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P IB IC := by
-  let d := centralizerLieSubgroupData J₀
+  let d := centralizerEmbeddedLieSubgroupData J₀
   let := d.chartedSpace
   have := d.lieGroup
   have := contMDiffFiberBundle_unitaryFrameLift hJ hJ₂ hJ₀ hF hJs d
@@ -112,13 +106,26 @@ theorem contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure [FiniteDimensi
     ContMDiff (IB.prod IC) (IB.prod IO) n
       (fiberwiseMap (F := SpinC) (F' := unitary (ℝ⁴ →L[ℝ] ℝ⁴))
         (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).frameFiber) := by
-  let d := centralizerLieSubgroupData J₀
+  let d := centralizerEmbeddedLieSubgroupData J₀
   let := d.chartedSpace
   exact (unitaryFrameLift hJ hJ₂ hJ₀ hF).contMDiff_fiberwiseMap_frameFiber_extendSpinC
     (unitarySpinCLift hJ₀ e h₀ h₂) (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
     (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂)
     ((contMDiff_unitarySpinCLift hJ₀ e h₀ h₂ d).of_le ENat.LEInfty.out)
     (contMDiff_fiberwiseMap_frameFiber_unitaryFrameLift hJ hJ₂ hJ₀ hF hJs d)
+
+/-- The canonical map `p ↦ [p, 1]` from the unitary frame bundle to the principal bundle of the
+canonical `Spinᶜ` structure is smooth, for any data of `U(ℝ⁴, J₀)` as an embedded Lie subgroup. -/
+theorem contMDiff_fiberwiseMap_canonicalSpinCStructureInl {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] (d : Lie.EmbeddedLieSubgroupData IO (Subgroup.centralizer {J₀}) E') :
+    letI := d.chartedSpace
+    ContMDiff (IB.prod 𝓘(ℝ, E')) (IB.prod IC) ∞
+      (fiberwiseMap (F := Subgroup.centralizer {J₀}) (F' := SpinC)
+        fun x (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) ↦
+          canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p) := by
+  let := d.chartedSpace
+  exact Extend.contMDiff_inl (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
+    (contMDiff_unitarySpinCLift hJ₀ e h₀ h₂ d)
 
 end OrthonormalFrameBundle
 

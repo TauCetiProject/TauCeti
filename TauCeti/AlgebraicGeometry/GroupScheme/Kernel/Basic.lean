@@ -280,6 +280,22 @@ instance isCommMonObj_kernel [IsCommMonObj G.X] : IsCommMonObj (kernel f).X :=
   (isCommMonObj_iff_isMulCommutative _).2 fun _ ↦ ⟨⟨fun y y' ↦ kernel_hom_ext (by
     simp only [MonObj.mul_comp, mul_comm])⟩⟩
 
+open scoped CategoryTheory.Obj in
+variable {f} in
+/-- If the kernel of a homomorphism `f` of group schemes is killed by `n`, then so is the kernel of
+every base change of `f`: its inclusion, as a point of the source, is killed by `n`. -/
+theorem kernel_ι_pullback_mapGrp_map_pow_eq_one {T : Scheme.{u}} (s : T ⟶ S) {n : ℕ}
+    (h : (kernel.ι f).hom.hom ^ n = 1) :
+    (kernel.ι ((Over.pullback s).mapGrp.map f)).hom.hom ^ n = 1 := by
+  have hs : ((Over.pullback s).mapGrp.map (kernel.ι f)).hom.hom ^ n = 1 := by
+    have h' := congrArg (Functor.homMonoidHom (Over.pullback s)) h
+    rw [map_pow, map_one] at h'
+    -- `mapGrp` puts the image group law on `(Over.pullback s).obj G.X`, by definition
+    exact h'
+  -- The inclusion is the base change of that of `kernel f`, up to the canonical isomorphism.
+  rw [← (Iso.inv_comp_eq _).2 (kernelBaseChangeIso_hom_comp_ι s f).symm, Grp.comp_hom_hom,
+    ← MonObj.comp_pow, hs, MonObj.comp_one]
+
 end Points
 
 /-- The underlying-scheme isomorphism from the base change of a scheme-theoretic kernel to the

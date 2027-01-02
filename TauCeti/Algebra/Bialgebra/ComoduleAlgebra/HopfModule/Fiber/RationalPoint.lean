@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StabilizerHopfIdeal
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
-public import TauCeti.LinearAlgebra.TensorProduct.FiberProjection
+public import TauCeti.LinearAlgebra.TensorProduct.Fiber.Projection
 
 /-!
 # The fibre of an equivariant module at a rational point

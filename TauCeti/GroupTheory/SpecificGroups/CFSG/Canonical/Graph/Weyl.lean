@@ -23,14 +23,17 @@ preserves the normalizer of `T` in the whole canonical ambient group
 (`GraphTwistedIndex.canonicalSteinberg_mem_normalizer_range_canonicalTorus_iff`), which contains
 `N`; that the two agree is not used here.
 
+A Weyl group element has a representative in `N` fixed by `F` exactly when it is invariant under the
+graph automorphism (`GraphTwistedIndex.exists_canonicalSteinberg_eq_and_weylProjection_eq_iff`). For
+an invariant element the pinned representative of a reduced word is fixed: `F` permutes the letters
+of the word by the graph automorphism, and by Matsumoto's theorem the pinned representative does not
+depend on the reduced word. On an untwisted family the graph automorphism is the identity, and every
+Weyl group element has a representative fixed by the Frobenius map.
+
 Because `q > 1` and `K` is algebraically closed, the Lang map `t ↦ t / F t` of the torus is
 surjective (`GraphTwistedIndex.exists_canonicalTorus_div_canonicalSteinberg_eq`), so a point `g`
 with `g / F g ∈ T` becomes a fixed point of `F` after an explicit torus correction
-(`GraphTwistedIndex.exists_canonicalSteinberg_canonicalTorus_inv_mul_eq`). Hence a Weyl group
-element has a representative in `N` fixed by `F` exactly when it is invariant under the graph
-automorphism (`GraphTwistedIndex.exists_canonicalSteinberg_eq_and_weylProjection_eq_iff`). On an
-untwisted family the graph automorphism is the identity, and every Weyl group element has a
-representative fixed by the Frobenius map.
+(`GraphTwistedIndex.exists_canonicalSteinberg_canonicalTorus_inv_mul_eq`).
 
 These are specializations of the statements for the graph–Frobenius map of a simply connected
 Chevalley group in `TauCeti/Algebra/AlgebraicGroup/Chevalley/Weyl/GraphAutomorphism.lean`.
@@ -137,7 +140,7 @@ theorem exists_canonicalSteinberg_eq_and_weylProjection_eq_iff
       d.datumGraphAut.weylGroupEquiv w = w := by
   rw [datumGraphAut_def, ← exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff
     d.val.dynkinType_valid d.diagramPerm_mem_diagramSymmetry d.val.characteristic
-    d.val.fieldExponent d.val.Closure d.val.one_lt_characteristic_pow_fieldExponent]
+    d.val.fieldExponent d.val.Closure]
   refine exists_congr fun n => and_congr_left' ?_
   exact Eq.congr_left (d.canonicalSteinberg_eq_chevalleyGraphAut_frobenius n.val)
 

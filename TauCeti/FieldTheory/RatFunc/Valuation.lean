@@ -24,6 +24,13 @@ for Laurent-series pole obstructions over rational function fields.
 
 public section
 
+/-- The valuation at infinity is surjective: `X ^ n` has valuation `exp n`. -/
+theorem RatFunc.inftyValuation_surjective (K : Type*) [Field K] [DecidableEq (RatFunc K)] :
+    Function.Surjective (inftyValuation K) := fun γ ↦ by
+  rcases eq_or_ne γ 0 with rfl | hγ
+  · exact ⟨0, map_zero _⟩
+  · exact ⟨X ^ WithZero.log γ, by rw [inftyValuation.X_zpow, WithZero.exp_log hγ]⟩
+
 /-- A nonzero polynomial has valuation `exp (deg p)` at infinity. -/
 theorem RatFunc.inftyValuation_algebraMap {K : Type*} [Field K] [DecidableEq (RatFunc K)]
     {p : Polynomial K} (hp : p ≠ 0) :

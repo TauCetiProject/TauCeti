@@ -9,12 +9,13 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot.Simple
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 
@@ -29,12 +30,15 @@ On any `H`-comodule the `m`-weight space equals the `(m : k)`-eigenspace of `h`
 (`cocharacterWeightSpace_cocharacter_eq_eigenspace`), so `t.cocharacter` acts on
 eigenspaces via `s ^ m` (`basePointsRepresentation_pointsHom_cocharacter_of_mem_eigenspace`) and
 its adjoint action on `Lie(G)` is `TauCeti.gradingAut`
-(`adDerivationLieEquiv_pointsHom_cocharacter`). Moreover, `P_G(t.cocharacter)`,
+(`adDerivationLieEquiv_pointsHom_cocharacter`); in particular its value at `s` fixes `h` and scales
+`e` by `s ^ 2` (`adjointRepresentation_pointsHom_cocharacter_h`,
+`adjointRepresentation_pointsHom_cocharacter_e`). Moreover, `P_G(t.cocharacter)`,
 `U_G(t.cocharacter)`, and `Z_G(t.cocharacter)` have Lie algebras spanned by `𝔤(n)` for `0 ≤ n`,
 `0 < n`, and `n = 0`; `Z_G(t.cocharacter)` lies in `C_G(h)` with the same Lie algebra;
 `t.symm.cocharacter = t.cocharacter.oppositeCocharacter`; adjoint conjugation by a rational
 point `g` corresponds to `BialgHom.conjCocharacter g`; and a rational point whose adjoint action
-fixes `h` commutes with the values of `t.cocharacter` (`commute_pointsHom_cocharacter`).
+fixes `h` commutes with the values of `t.cocharacter` (`commute_pointsHom_cocharacter`). Since `e`
+has weight `2`, `t.cocharacter` is never central (`not_isCentralPoint_cocharacter`).
 
 ## References
 
@@ -191,6 +195,28 @@ theorem adDerivationLieEquiv_pointsHom_cocharacter (t : IsSl2Triple h e f) (s : 
   rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     Derivation.adDerivationLieEquiv_apply]; exact hend.symm
 
+/-- The values of `t.cocharacter` fix the neutral element `h` under the adjoint action. -/
+-- Match the adjoint action before `Derivation.adjointRepresentation_apply` unfolds it.
+@[simp↓]
+theorem adjointRepresentation_pointsHom_cocharacter_h (t : IsSl2Triple h e f) (s : kˣ) :
+    Derivation.adjointRepresentation k H k (Cocharacter.pointsHom k t.cocharacter s) h = h := by
+  rw [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra,
+    t.adDerivationLieEquiv_pointsHom_cocharacter, gradingAut_apply_self]
+
+/-- The value of `t.cocharacter` at `s` scales the nilpositive element `e` by `s ^ 2` under the
+adjoint action. -/
+-- Match the adjoint action before `Derivation.adjointRepresentation_apply` unfolds it.
+@[simp↓]
+theorem adjointRepresentation_pointsHom_cocharacter_e (t : IsSl2Triple h e f) (s : kˣ) :
+    Derivation.adjointRepresentation k H k (Cocharacter.pointsHom k t.cocharacter s) e =
+      ((s ^ 2 : kˣ) : k) • e := by
+  rw [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra,
+    t.adDerivationLieEquiv_pointsHom_cocharacter,
+    gradingAut_apply_of_mem t.isInternal_eigenspace_ad s (j := 2)
+      (by simpa using t.lie_h_e_smul k)]
+  -- The weight `2` is an integer exponent in `gradingAut` and a natural number in the statement.
+  norm_cast
+
 /-- **The underlying submodule of `Lie(P_G(t.cocharacter))` is the supremum of the
 `(n : k)`-eigenspaces of `ad h` on `Lie(G)` for `0 ≤ n`.** -/
 theorem lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter (t : IsSl2Triple h e f) :
@@ -216,6 +242,20 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_cocharacter (t : IsSl2Triple h e f) 
       Module.End.eigenspace (ad k (Derivation k H (Bialgebra.CounitAlgebra k H k)) h) 0 := by
   rw [t.cocharacter.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace,
     t.derivationComp_cocharacter_unit]
+
+/-- **The cocharacter of an `sl₂` triple is not central**: it has weight `2` on `e`. -/
+theorem not_isCentralPoint_cocharacter (t : IsSl2Triple h e f) :
+    ¬HopfAlgebra.IsCentralPoint (toConv t.cocharacter.toAlgHom) := by
+  intro hc
+  -- If it is central, its Levi subgroup is `G`, so `ad h` is zero on `Lie(G)`.
+  have hL := t.lieSubalgebra_leviDefiningHopfIdeal_cocharacter
+  rw [t.cocharacter.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint.2 hc,
+    HopfIdeal.lieSubalgebra_bot] at hL
+  have he : ⁅h, e⁆ = 0 := by
+    rw [← ad_apply k, ← zero_smul k e, ← Module.End.mem_eigenspace_iff, ← hL]
+    exact Submodule.mem_top
+  rw [t.lie_h_e_nsmul, ← ofNat_smul_eq_nsmul k] at he
+  exact t.e_ne_zero ((smul_eq_zero_iff_right two_ne_zero).1 he)
 
 /-- **The dynamic Levi subgroup `Z_G(t.cocharacter)` and the centralizer `C_G(h)` have the same
 tangent Lie algebra.** -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Geometry.Symplectic.Manifold.Quotient.OrbitSpaceMap
 
 /-!
@@ -53,6 +54,8 @@ compose.
 * `TauCeti.SmoothTwoForm.isToricOrbifoldMapOn_iUnion_iff`: a map is a morphism over a union of sets
   of moment values exactly when it is a morphism over each of them.
 * `TauCeti.SmoothTwoForm.isToricOrbifoldIsoOn_iUnion_iff`: the same for isomorphisms.
+* `TauCeti.SmoothTwoForm.exists_isToricOrbifoldMapOn_union`: morphisms over two open sets of moment
+  values glue if they agree over the intersection.
 
 The bijections which are morphisms over all moment values are the isomorphisms of toric orbifolds,
 studied in `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isomorphism`.
@@ -285,5 +288,35 @@ theorem isToricOrbifoldIsoOn_iUnion_iff {κ : Sort*} {U : κ → Set (Dual ℝ (
     exact (h a).left_inv ha
   · obtain ⟨a, ha⟩ := mem_iUnion.1 hy
     exact (h a).right_inv ha
+
+/-- **Gluing morphisms of toric orbifolds.** Let the moment map of the source be invariant, and let
+`U` and `V` be sets of moment values with open preimages. Morphisms `φ` over `U` and `φ'` over `V`
+which agree over `U ∩ V` are the restrictions of a morphism over `U ∪ V`. -/
+theorem exists_isToricOrbifoldMapOn_union (hμ : ∀ (g : G₁) (x : P₁), μ₁ (g • x) = μ₁ x)
+    {V : Set (Dual ℝ (GroupLieAlgebra IT T))} (hU : IsOpen (μ₁ ⁻¹' U)) (hV : IsOpen (μ₁ ⁻¹' V))
+    (hφ : IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ U φ)
+    (hφ' : IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ V φ')
+    (h : ∀ x, μ₁ x ∈ U → μ₁ x ∈ V → φ (Quotient.mk _ x) = φ' (Quotient.mk _ x)) :
+    ∃ Φ : Quotient (orbitRel π₁.ker P₁) → Quotient (orbitRel π₂.ker P₂),
+      IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ (U ∪ V) Φ ∧
+      (∀ x, μ₁ x ∈ U → Φ (Quotient.mk _ x) = φ (Quotient.mk _ x)) ∧
+      ∀ x, μ₁ x ∈ V → Φ (Quotient.mk _ x) = φ' (Quotient.mk _ x) := by
+  classical
+  -- Use `φ` at the classes of the points over `U`, and `φ'` elsewhere.
+  let S : Set (Quotient (orbitRel π₁.ker P₁)) := Quotient.mk _ '' (μ₁ ⁻¹' U)
+  have hS (x : P₁) : Quotient.mk _ x ∈ S ↔ μ₁ x ∈ U := by
+    refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ mem_image_of_mem _ hx⟩
+    obtain ⟨k, rfl⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hyx
+    rwa [Subgroup.smul_def, hμ]
+  have hΦU (x : P₁) (hx : μ₁ x ∈ U) : S.piecewise φ φ' (Quotient.mk _ x) = φ (Quotient.mk _ x) :=
+    piecewise_eq_of_mem _ _ _ ((hS x).2 hx)
+  have hΦV (x : P₁) (hx : μ₁ x ∈ V) :
+      S.piecewise φ φ' (Quotient.mk _ x) = φ' (Quotient.mk _ x) := by
+    by_cases hxU : μ₁ x ∈ U
+    · rw [hΦU x hxU, h x hxU hx]
+    · exact piecewise_eq_of_notMem _ _ _ (mt (hS x).1 hxU)
+  refine ⟨S.piecewise φ φ', ?_, hΦU, hΦV⟩
+  rw [union_eq_iUnion, isToricOrbifoldMapOn_iUnion_iff, Bool.forall_bool]
+  exact ⟨hφ'.congr hV hμ hΦV, hφ.congr hU hμ hΦU⟩
 
 end TauCeti.SmoothTwoForm

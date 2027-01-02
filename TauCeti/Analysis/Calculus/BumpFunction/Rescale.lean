@@ -44,6 +44,8 @@ derivative of any `C¹` compactly supported function is finite
   the ball of its inner radius, and its directional derivatives are continuous.
 * `ContDiffBump.norm_fderiv_normed_le_of_rOut_div_rIn_eq`: the sup bound of the derivative of a
   normalized bump scales like `c ^ (n + 1)` under rescaling by `c`.
+* `ContDiffBump.integral_norm_fderiv_normed_apply_eq`: the `L¹` norm of a directional derivative of
+  a normalized bump is multiplied by `c` under rescaling by `c`.
 * `ContDiffBump.lintegral_eNorm_mul_eNorm_fderiv_normed_apply_eq`: the first moment of a
   directional derivative of a normalized bump only depends on the ratio of its radii.
 * `HasCompactSupport.lintegral_eNorm_mul_eNorm_fderiv_apply_ne_top`: this first moment is finite.
@@ -174,6 +176,23 @@ theorem lintegral_eNorm_mul_eNorm_fderiv_normed_apply_eq [MeasurableSpace E] [Bo
   -- Change variables `s = c • t`.
   rw [lintegral_const_mul' _ _ eNorm_ne_top, Measure.lintegral_comp_smul μ w hc.ne', ← mul_assoc,
     hone, one_mul]
+
+/-- **The `L¹` norm of the derivative of a normalized bump scales like the inverse radius.** If `φ`
+and `ψ` have the same ratio of radii, then `∫ ‖∂ᵥ (φ.normed μ)‖ = c ∫ ‖∂ᵥ (ψ.normed μ)‖`, where
+`c = ψ.rIn / φ.rIn`. -/
+theorem integral_norm_fderiv_normed_apply_eq [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] (φ ψ : ContDiffBump (0 : E))
+    (h : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn) (v : E) :
+    ∫ t, ‖fderiv ℝ (φ.normed μ) t v‖ ∂μ =
+      ψ.rIn / φ.rIn * ∫ t, ‖fderiv ℝ (ψ.normed μ) t v‖ ∂μ := by
+  have hc : 0 < ψ.rIn / φ.rIn := div_pos ψ.rIn_pos φ.rIn_pos
+  simp_rw [fderiv_normed_apply_eq_of_rOut_div_rIn_eq φ ψ h, norm_mul, norm_pow,
+    Real.norm_of_nonneg hc.le]
+  rw [integral_const_mul, Measure.integral_comp_smul_of_nonneg μ
+    (fun t ↦ ‖fderiv ℝ (ψ.normed μ) t v‖) _ (hR := hc.le), smul_eq_mul]
+  have := (pow_pos hc (Module.finrank ℝ E)).ne'
+  rw [pow_succ]
+  field_simp
 
 /-- **Rescaled bound for the derivative of a normalized bump.** If `φ` and `ψ` have the same ratio
 of radii and `‖D(ψ.normed μ)‖ ≤ M`, then `‖D(φ.normed μ)‖ ≤ c ^ (n + 1) M`, where

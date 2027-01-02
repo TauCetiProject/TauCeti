@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.Tower
@@ -14,7 +15,7 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Decomposition
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
 
 /-!
-# Restricting an induced module to a complementary subalgebra
+# Induced modules and complements of the subalgebra
 
 Let `A` and `H` be Lie subalgebras of a Lie algebra `L` over a commutative ring `R`, free over `R`
 and complementary as submodules of `L`. For a left `U(H)`-module `W`, the induced module
@@ -27,6 +28,11 @@ For a semisimple Lie algebra, `H` a Borel subalgebra and `A` the opposite nilrad
 the freeness over `U(n⁻)` of the modules induced from the Borel subalgebra. For the module `W = R`
 of a character of `H`, with the induced module presented as a quotient of `U(L)`, it is
 `LieAlgebra.LieCharacter.cyclicEquivOfIsCompl`.
+
+If the complement `A` is only a submodule, then the induced module still consists of the sums of
+elements `x ⊗ w`, with `x` an ordered monomial in generators of `A`. This is stated for the
+extension of scalars along `U(H) → U(L)` for any homomorphism `H → L`, and for any family which
+spans `L` together with its range. It needs no freeness.
 
 ## Main definitions
 
@@ -42,6 +48,8 @@ of a character of `H`, with the induced module presented as a quotient of `U(L)`
   `U(L) ⊗_{U(H)} W` is free over `U(A)`.
 * `LieSubalgebra.balancedExtension_one_tmul_injective`: `W` embeds in `U(L) ⊗_{U(H)} W` as
   `w ↦ 1 ⊗ w`.
+* `TauCeti.BalancedExtension.exists_sum_tmul_pbwMonomial_eq`: generation by the ordered monomials in
+  a family which spans `L` together with the range of `H → L`.
 
 ## References
 
@@ -199,3 +207,48 @@ theorem balancedExtension_one_tmul_injective :
   simp [ε]
 
 end LieSubalgebra
+
+namespace TauCeti.BalancedExtension
+
+open Module TauCeti.UniversalEnvelopingAlgebra
+
+variable {R H L W : Type*} [CommRing R] [LieRing H] [LieAlgebra R H] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup W] [Module (_root_.UniversalEnvelopingAlgebra R H) W]
+
+/-- **Ordered monomials generate an induced module.** Let `f : H → L` be a homomorphism of Lie
+algebras and let `b` be a family which, together with the range of `f`, spans `L`. Then every
+element of `U(L) ⊗_{U(H)} W` is a sum of elements `x ⊗ w`, with `x` an ordered monomial in the
+family `b`. -/
+theorem exists_sum_tmul_pbwMonomial_eq (f : H →ₗ⁅R⁆ L) {ι : Type*} [LinearOrder ι] {b : ι → L}
+    (hb : Submodule.span R (Set.range b) ⊔ LinearMap.range (f : H →ₗ[R] L) = ⊤)
+    (t : BalancedExtension (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R f)) W) :
+    ∃ w : (ι →₀ ℕ) →₀ W, (w.sum fun α w ↦
+      tmul _ (pbwMonomial R L b (α.toMultiset.sort (· ≤ ·))) w) = t := by
+  -- The sums of the asserted form are a submonoid.
+  let S : AddSubmonoid (BalancedExtension
+      (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R f)) W) :=
+    AddMonoidHom.mrange (Finsupp.liftAddHom (M := W) fun α : ι →₀ ℕ ↦
+      AddMonoidHom.mk' (tmul (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R f))
+        (pbwMonomial R L b (α.toMultiset.sort (· ≤ ·)))) fun _ _ ↦ tmul_add _ _ _)
+  suffices t ∈ S by simpa [S] using this
+  let _ : LinearOrder H := IsWellOrder.linearOrder WellOrderingRel
+  have hspan := span_range_pbwMonomial_mul_pbwMonomial_eq_top (a := b) (b := f)
+    (by rwa [← LieHom.coe_toLinearMap, ← LinearMap.coe_range, Submodule.span_eq])
+  induction t using induction_on with
+  | add x y hx hy => exact add_mem hx hy
+  | tmul s w =>
+    have hs := hspan ▸ Submodule.mem_top (x := s)
+    induction hs using Submodule.span_induction generalizing w with
+    | zero => simp
+    | add x y _ _ hx hy => rw [add_tmul]; exact add_mem (hx w) (hy w)
+    | smul r x _ hx =>
+      have := hx (algebraMap R (_root_.UniversalEnvelopingAlgebra R H) r • w)
+      rwa [tmul_smul, RingHom.coe_coe, AlgHom.commutes, ← Algebra.commutes,
+        ← Algebra.smul_def] at this
+    | mem x hx =>
+      obtain ⟨⟨α, β⟩, rfl⟩ := hx
+      -- The second factor is the image of a monomial in `U(H)`, which moves to `W`.
+      refine ⟨Finsupp.single α (pbwMonomial R H id (β.toMultiset.sort (· ≤ ·)) • w), ?_⟩
+      simp [tmul_smul, map_pbwMonomial]
+
+end TauCeti.BalancedExtension

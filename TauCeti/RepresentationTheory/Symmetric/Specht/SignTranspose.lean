@@ -15,9 +15,9 @@ public import TauCeti.RepresentationTheory.Symmetric.Transpose
 /-!
 # The Specht module of the conjugate partition
 
-Tensoring a Specht module with the sign representation gives the Specht module of the conjugate
-partition: `S^μ ⊗ sgn ≅ S^(μᵗ)`.  This is the representation-level form of the row/column symmetry
-of Young diagrams, and its trace is the character identity `χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`.
+Over `ℚ`, tensoring a Specht module with the sign representation gives the Specht module of the
+conjugate partition: `S^μ ⊗ sgn ≅ S^(μᵗ)`.  This is the representation-level form of the row/column
+symmetry of Young diagrams, and its trace is the character identity `χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`.
 
 The isomorphism comes from an explicit map between the Young-symmetrizer left ideals.  Let
 `ψ = TauCeti.YoungTableau.signTransposeAlgEquiv μ` be the sign-transpose isomorphism of group
@@ -59,8 +59,6 @@ is nonzero, and Schur's lemma makes it bijective.
   the tableau-level equivalence of the row-superstandard tableau.
 * `TauCeti.spechtModuleCharTwistSignEquiv_apply`,
   `TauCeti.spechtModuleCharTwistSignEquiv_symm_apply`: the sign-twist form on elements.
-* `TauCeti.spechtModule_tensor_sign_iso`: **`S^μ ⊗ sgn ≅ S^(μᵗ)`** in
-  `FDRep ℚ (Equiv.Perm (Fin n))`.
 * `TauCeti.spechtChar_conjugate`: **`χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`**.
 * `TauCeti.spechtChar_eq_zero_of_conjugate_eq`: the character of a self-conjugate shape vanishes on
   the odd permutations.
@@ -392,19 +390,11 @@ theorem spechtModuleCharTwistSignEquiv_symm_apply (μ : n.Partition)
     LinearEquiv.symm_apply_apply, Representation.Equiv.apply_symm_apply,
     Representation.Equiv.apply_symm_apply]
 
-/-- **The Specht module of the conjugate partition is the sign twist**: `S^μ ⊗ sgn_n ≅ S^(μᵗ)` in
-`FDRep ℚ (Equiv.Perm (Fin n))`. -/
-theorem spechtModule_tensor_sign_iso (μ : n.Partition) :
-    Nonempty (spechtModule (R := ℚ) μ ⊗ FDRep.ofLinearCharacter (signLinearCharacter ℚ (Fin n)) ≅
-      spechtModule (R := ℚ) μ.conjugate) :=
-  ⟨spechtModuleTensorSignIso μ⟩
-
 /-- **The character of the Specht module of the conjugate partition**:
 `χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`. -/
 theorem spechtChar_conjugate (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
     spechtChar μ.conjugate σ = (Equiv.Perm.sign σ : ℤ) * spechtChar μ σ := by
-  obtain ⟨e⟩ := spechtModule_tensor_sign_iso μ
-  have h := congrFun (FDRep.char_iso e) σ
+  have h := congrFun (FDRep.char_iso (spechtModuleTensorSignIso μ)) σ
   rw [FDRep.char_tensor, Pi.mul_apply, FDRep.char_ofLinearCharacter,
     coe_signLinearCharacter_apply] at h
   rw [← Int.cast_inj (α := ℚ), Int.cast_mul, mul_comm]

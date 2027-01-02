@@ -39,6 +39,8 @@ the scheme of crossed cocycles. The file defines it on coordinate rings.
 * `map_mapCocycle` states that this extension is natural in the `R`-algebra.
 * `TauCeti.crossedCocycleFunctor.mapCocycle_pointsFunctor` states that it is the extension of the
   coefficients for the functor of points.
+* `cocycleTwist_eq_cocycleTwist_iff` states that two twists agree exactly when the quotients of the
+  values of the cocycles are central.
 * `cocycleTwist_smul` identifies gauge transformations with conjugation of the twist.
 * `cocycleFunctor` is the functor of crossed cocycles with values in the points of `G`. It is
   corepresentable (`isCorepresentable_cocycleFunctor`). This holds for each action on the functor of
@@ -102,6 +104,15 @@ theorem cocycleTwist_apply (ρ : Θ →* Aut H) (c : CrossedCocycle (pointsActio
 @[simp]
 theorem cocycleTwist_one (ρ : Θ →* Aut H) : cocycleTwist ρ 1 = ρ :=
   MonoidHom.ext fun θ ↦ by simp
+
+/-- The twists by two crossed cocycles agree exactly when the quotients of their values are central
+points. -/
+theorem cocycleTwist_eq_cocycleTwist_iff {ρ : Θ →* Aut H}
+    {c c' : CrossedCocycle (pointsAction ρ R)} :
+    cocycleTwist ρ c = cocycleTwist ρ c' ↔ ∀ θ, HopfAlgebra.IsCentralPoint (c θ / c' θ) :=
+  MonoidHom.ext_iff.trans <| forall_congr' fun θ ↦ by
+    rw [cocycleTwist_apply, cocycleTwist_apply, mul_left_inj,
+      ← _root_.CommHopfAlgCat.innerAut_eq_one_iff, map_div, div_eq_one]
 
 /-- Gauge-equivalent cocycles give conjugate twisted actions. -/
 theorem cocycleTwist_smul (ρ : Θ →* Aut H) (g : WithConv (H →ₐ[R] R))

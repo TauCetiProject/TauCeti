@@ -122,6 +122,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   `TauCeti.isotropy_fundamental_eq_of_apply_fundamental_eq`: a linear map `A : T_x M → T_y N`
   sending each `ξ_M(x)` to `ξ_N(y)` carries `𝔤 · x` onto `𝔤 · y`, and if it is injective, `x` and
   `y` have the same isotropy algebra.
+* `TauCeti.orbitTangent_fundamental_eq_comap_of_map_smul`: an equivariant map `φ` with injective
+  differential at `x` identifies `𝔤 · x` with the preimage of `𝔤 · φ x` under `dφ_x`.
 * `TauCeti.tangentRepresentation_mem_orbitTangent_fundamental`: the tangent representation of the
   stabilizer of `x` preserves the orbit tangent space `𝔤 · x`; for a smooth action
   `TauCeti.mfderiv_smul_mem_orbitTangent_fundamental` states this for the differentials `dg_x`.
@@ -1203,6 +1205,23 @@ theorem orbitTangent_fundamental_eq_map {x : M} {y : N}
   ext v
   simp only [InfinitesimalAction.mem_orbitTangent_iff, Submodule.mem_map, ← hAG]
   exact ⟨fun ⟨Z, hZ⟩ ↦ ⟨_, ⟨Z, rfl⟩, hZ⟩, fun ⟨_, ⟨Z, hZ⟩, h⟩ ↦ ⟨Z, hZ ▸ h⟩⟩
+
+/-- **Orbit tangent spaces under equivariant immersions.** If `φ : M → N` has injective differential
+at `x`, and `φ (g • x) = g • φ x` for every `g`, then the orbit tangent space `𝔤 · x` is the
+preimage of `𝔤 · φ x` under `dφ_x`. -/
+theorem orbitTangent_fundamental_eq_comap_of_map_smul {φ : M → N} {x : M}
+    (hφx : ∀ g : G, φ (g • x) = g • φ x) (hinj : Function.Injective (mfderiv I' J φ x)) :
+    (InfinitesimalAction.fundamental I G I' M).orbitTangent x =
+      ((InfinitesimalAction.fundamental I G J N).orbitTangent (φ x)).comap
+        (mfderiv I' J φ x).toLinearMap := by
+  by_cases hφ : MDifferentiableAt I' J φ x
+  · rw [orbitTangent_fundamental_eq_map
+      (InfinitesimalAction.mfderiv_fundamental_of_map_smul hφ hφx),
+      Submodule.comap_map_eq_of_injective hinj]
+  · -- Otherwise `dφ_x` is `0`, and its injectivity makes `T_x M` trivial.
+    have : Subsingleton (TangentSpace I' x) :=
+      ⟨fun v w ↦ hinj (by rw [mfderiv_zero_of_not_mdifferentiableAt hφ]; rfl)⟩
+    exact Subsingleton.elim _ _
 
 end LinearMap
 

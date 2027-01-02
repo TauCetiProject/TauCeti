@@ -99,6 +99,15 @@ theorem crossingLaw_singleton_of_lt_two {k : ℕ} (hk : k < 2) : crossingLaw {k}
 theorem ae_two_le_crossingLaw : ∀ᵐ k ∂crossingLaw, 2 ≤ k :=
   ae_iff_of_countable.2 fun _ hk ↦ not_lt.1 fun h ↦ hk (crossingLaw_singleton_of_lt_two h)
 
+/-- Read as a law on `WithTop ℕ`, the crossing-time law has no mass at a time other than `k + 2` for
+a natural number `k`, in particular none at `⊤`. -/
+theorem map_natCast_crossingLaw_singleton_eq_zero {t : WithTop ℕ}
+    (ht : ∀ k : ℕ, ((k + 2 : ℕ) : WithTop ℕ) ≠ t) :
+    crossingLaw.map (Nat.cast : ℕ → WithTop ℕ) {t} = 0 := by
+  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton t)]
+  refine measure_mono_null (fun k hk ↦ ?_) (ae_iff.1 ae_two_le_crossingLaw)
+  exact fun h2 ↦ ht (k - 2) (by rwa [Nat.sub_add_cancel h2])
+
 /-- The crossing-time law has mean `5`, in `[0, ∞]`. -/
 theorem offspringMean_crossingLaw : crossingLaw.offspringMean = 5 := by
   rw [Measure.offspringMean_def, crossingLaw_def,
@@ -226,14 +235,7 @@ theorem gwKernel_pow_succ_crossingLaw_real_singleton (n j t : ℕ) :
     ((crossingLaw.gwKernel ^ (n + 1)) j).real {t} =
       ∑ c ∈ Finset.range (t / 2 + 1),
         ((crossingLaw.gwKernel ^ n) j).real {c} * (crossingLaw.gwKernel c).real {t} := by
-  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / 2 + 1)) :
-      (crossingLaw.gwKernel c) {t} = 0 := by
-    refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 (ae_two_mul_le_gwKernel_crossingLaw c))
-    simp only [Finset.mem_range, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hc hx ⊢
-    omega
-  rw [measureReal_def, Kernel.pow_add_apply_eq_tsum, pow_one,
-    tsum_eq_sum (s := Finset.range (t / 2 + 1)) fun c hc ↦ by rw [hzero c hc, mul_zero],
-    ENNReal.toReal_sum fun c _ ↦ by finiteness]
-  simp only [ENNReal.toReal_mul, measureReal_def]
+  rw [← Measure.gwKernel_pow_apply_bind_convolutionPower,
+    Measure.bind_convolutionPower_real_singleton two_pos ae_two_le_crossingLaw]
 
 end TauCeti.SierpinskiGasket

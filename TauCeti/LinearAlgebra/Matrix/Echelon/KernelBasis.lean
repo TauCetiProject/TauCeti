@@ -36,6 +36,9 @@ the negated entry of the reduced row of a pivot column there.
 * `TauCeti.linearIndependent_kernelVector`: **they are linearly independent**.
 * `TauCeti.span_kernelVector`: **they span the kernel**; with the previous two this makes
   `TauCeti.freeColumnBasis` a basis of it.
+* `TauCeti.mulVec_eq_zero_iff_forall_not_isFreeColumn`: the kernel is cut out by one equation for
+  each pivot column `c`, which expresses `v c` in terms of the free coordinates. Only free
+  coordinates after `c` occur (`TauCeti.kernelVector_eq_zero_of_lt`).
 * `TauCeti.card_isFreeColumn` and `TauCeti.finrank_ker_mulVecLin`: there are `n - A.rank` free
   columns, so the kernel has that dimension.
 * `TauCeti.mulVec_eq_zero_of_mem_kernelBasis`, `TauCeti.linearIndepOn_kernelBasis`,
@@ -104,6 +107,14 @@ theorem kernelVector_pivotColumn {j : Fin n} (hj : IsFreeColumn L j)
   rw [kernelVector_apply, ite_eq_right hne, zero_sub, Finset.sum_eq_single i
     (fun i' _ hne' => ite_eq_right ((pivotColumn_injective L).ne hne'))
     (fun h => absurd (Finset.mem_univ i) h), ite_eq_left rfl]
+
+/-- The kernel vector of a column vanishes in all later columns. -/
+theorem kernelVector_eq_zero_of_lt {j c : Fin n} (h : j < c) : kernelVector L j c = 0 := by
+  rw [kernelVector_apply, ite_eq_right h.ne', zero_sub, neg_eq_zero]
+  refine Finset.sum_eq_zero fun i _ => ite_eq_right_iff.mpr ?_
+  rintro rfl
+  rw [rowReduceMatrix_apply]
+  exact rowReduce_eq_zero_of_lt L (List.get_mem _ _) h
 
 /-- **Each reduced row annihilates each kernel vector.** -/
 theorem dotProduct_rowReduceMatrix_kernelVector (i : Fin (rowReduce L).length) (j : Fin n) :
@@ -230,6 +241,29 @@ theorem eq_sum_smul_kernelVector_of_mulVec_eq_zero {v : Fin n → F} (hv : A *�
       rw [Pi.smul_apply, kernelVector_pivotColumn j.property i, smul_eq_mul, mul_neg, mul_comm]
   rw [hrhs, eq_neg_iff_add_eq_zero, add_comm]
   exact hzero
+
+/-- **The equations of the kernel in echelon form**: `v` lies in the kernel exactly when its value
+in each pivot column is the combination of its values in the free columns whose coefficients are the
+entries of the kernel vectors. -/
+theorem mulVec_eq_zero_iff_forall_not_isFreeColumn {v : Fin n → F} :
+    A *ᵥ v = 0 ↔ ∀ c, ¬IsFreeColumn (List.ofFn A) c →
+      v c = ∑ j with IsFreeColumn (List.ofFn A) j, kernelVector (List.ofFn A) j c * v j := by
+  have h (c : Fin n) : (∑ j : {j : Fin n // IsFreeColumn (List.ofFn A) j},
+      v j.val • kernelVector (List.ofFn A) j.val) c =
+        ∑ j with IsFreeColumn (List.ofFn A) j, kernelVector (List.ofFn A) j c * v j := by
+    rw [Finset.sum_apply, ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_comm]
+  refine ⟨fun hv c _ => (congrFun (eq_sum_smul_kernelVector_of_mulVec_eq_zero A hv) c).trans (h c),
+    fun hv => ?_⟩
+  have hv' : v = ∑ j : {j : Fin n // IsFreeColumn (List.ofFn A) j},
+      v j.val • kernelVector (List.ofFn A) j.val := by
+    funext c
+    rw [h]
+    by_cases hc : IsFreeColumn (List.ofFn A) c
+    · simp [hc]
+    · exact hv c hc
+  rw [hv', Matrix.mulVec_sum]
+  simp [Matrix.mulVec_smul]
 
 /-- **The kernel vectors of the free columns span the kernel**: a vector in the kernel is the
 combination of them with its own values in the free columns as coefficients. -/

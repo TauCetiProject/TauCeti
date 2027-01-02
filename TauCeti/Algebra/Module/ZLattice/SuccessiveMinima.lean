@@ -11,10 +11,11 @@ public import TauCeti.Analysis.Convex.Body
 public import TauCeti.MeasureTheory.Group.GeometryOfNumbers.SuccessiveMinima
 import TauCeti.Algebra.Module.ZLattice.AdaptedBasis
 import TauCeti.Algebra.Module.ZLattice.GaugeBasis
+import TauCeti.Algebra.Module.ZLattice.LeastGauge
 import TauCeti.Algebra.Order.BigOperators.Factorial
 import TauCeti.Analysis.Convex.Gauge.Basic
+import TauCeti.Analysis.LocallyConvex.Absorbent
 import TauCeti.LinearAlgebra.Dimension.Submodule
-import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
 /-!
 # Successive minima of a lattice with respect to a convex body, and a basis from the minima
@@ -47,8 +48,6 @@ loss is the factor `∏ i < n, max 1 ((i + 1) / 2) = n! / 2 ^ (n - 1)`
 * `MeasureTheory.coe_successiveMin`: the minima are the foundational successive minima
   `MeasureTheory.successiveMin` of the set `K`, defined through the rank of `r • K ∩ L`;
   `ZLattice.successiveMinNat_eq` is the same comparison at all natural indices.
-* `ZLattice.exists_mem_notMem_forall_gauge_le`: outside a proper subspace, a discrete spanning
-  lattice has a vector of least gauge.
 * `ZLattice.exists_linearIndependent_gauge_eq_successiveMin`: independent lattice vectors attain
   all the successive minima simultaneously.
 * `ZLattice.successiveMin_le_iff`: `λ i ≤ t` exactly when `t • K` contains `i + 1` independent
@@ -67,7 +66,6 @@ loss is the factor `∏ i < n, max 1 ((i + 1) / 2) = n! / 2 ^ (n - 1)`
   minimum for the closed unit ball is at most the norm of any nonzero vector of `L`, and, when
   `L ≠ 0`, at least any lower bound for those norms.
 * `ZLattice.successiveMin_bot`: the minima of the zero submodule are `0`.
-* `ZLattice.finite_setOf_gauge_le`: a discrete lattice has finitely many vectors of bounded gauge.
 * `ZLattice.mem_span_image_Iio_of_gauge_lt_successiveMin`: lattice vectors of gauge below the
   `j`-th minimum lie in the span of the first `j` vectors attaining the minima; this is the
   hypothesis of Minkowski's second theorem (`ZLattice.prod_mul_measure_le_two_pow_mul_covolume`).
@@ -178,9 +176,8 @@ theorem successiveMin_antitone_body (L : Submodule ℤ E) (hK : 0 ∈ interior (
         Set.smul_set_mono (SetLike.coe_subset_coe.2 hKK') (hvLK j).2⟩⟩
   · have hS' : S' = ∅ := Set.eq_empty_of_forall_notMem fun t ⟨_, v, hv, hvLK⟩ ↦ by
       have habs : Absorbent ℝ (K : Set E) := absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hK)
-      obtain ⟨r, hr, hrs⟩ := (habs.absorbs_finite (Set.finite_range v)).exists_pos
-      exact hS ⟨r, hr.le, v, hv, fun j ↦
-        ⟨(hvLK j).1, hrs r (Real.norm_of_nonneg hr.le).ge ⟨j, rfl⟩⟩⟩
+      obtain ⟨r, hr, hrs⟩ := habs.exists_pos_forall_mem_smul v
+      exact hS ⟨r, hr.le, v, hv, fun j ↦ ⟨(hvLK j).1, hrs j⟩⟩
     rw [Set.not_nonempty_iff_eq_empty.1 hS, hS']
 
 section map
@@ -296,6 +293,13 @@ theorem successiveMinNat_of_le (L : Submodule ℤ E) (K : ConvexBody E) {i : ℕ
     (hi : finrank ℝ E ≤ i) : successiveMinNat L K i = 0 :=
   dite_eq_right hi.not_gt
 
+/-- The natural-index extension of the successive minima is nonnegative at every index. -/
+theorem successiveMinNat_nonneg (L : Submodule ℤ E) (K : ConvexBody E) (i : ℕ) :
+    0 ≤ successiveMinNat L K i := by
+  rcases lt_or_ge i (finrank ℝ E) with hi | hi
+  · exact (successiveMin_nonneg L K _).trans_eq (successiveMinNat_of_lt L K hi).symm
+  · exact (successiveMinNat_of_le L K hi).ge
+
 /-- The natural-index extension of the successive minima is the foundational successive minimum
 `MeasureTheory.successiveMin` at every index: below the dimension by
 `MeasureTheory.coe_successiveMin`, and beyond it both sides vanish. -/
@@ -310,41 +314,6 @@ end successiveMinNat
 
 /-! ### Attainment and thresholds for discrete spanning lattices -/
 
-/-- **Gauge sublevels of a lattice are finite.** For a discrete `ℤ`-submodule `L` of a real normed
-space `E` and a convex body `K` with `0` in its interior, only finitely many vectors of `L` have
-gauge at most `r`. The body need not be symmetric. -/
-theorem finite_setOf_gauge_le (L : Submodule ℤ E) [DiscreteTopology L]
-    (hK : 0 ∈ interior (K : Set E)) (r : ℝ) :
-    {x : E | x ∈ L ∧ gauge (K : Set E) x ≤ r}.Finite := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
-  -- The sublevel lies in the bounded dilate `c • K` with `c = max r 0 + 1`.
-  have hc : 0 < max r 0 + 1 := by positivity
-  refine (AddSubgroup.finite_inter L.toAddSubgroup (K.isBounded.smul₀ (max r 0 + 1))).subset ?_
-  rintro x ⟨hxL, hx⟩
-  refine ⟨?_, hxL⟩
-  rw [← ConvexBody.gauge_le_iff_mem_smul hK hc]
-  linarith [le_max_left r 0]
-
-/-- Let `L` be a discrete `ℤ`-submodule spanning a real normed space `E`, and let `K` be a convex
-body with `0` in its interior. Outside any proper subspace `V`, `L` has a vector of least gauge
-with respect to `K` among the vectors of `L` outside `V`. -/
-theorem exists_mem_notMem_forall_gauge_le (L : Submodule ℤ E) [DiscreteTopology L]
-    [IsZLattice ℝ L] (hK : 0 ∈ interior (K : Set E)) {V : Submodule ℝ E} (hV : V ≠ ⊤) :
-    ∃ w ∈ L, w ∉ V ∧ ∀ y ∈ L, y ∉ V → gauge (K : Set E) w ≤ gauge (K : Set E) y := by
-  obtain ⟨y₀, hy₀L, hy₀V⟩ : ∃ y ∈ L, y ∉ V := by
-    by_contra! h
-    exact hV (eq_top_iff.2 ((IsZLattice.span_top (K := ℝ) (L := L)).symm.le.trans (span_le.2 h)))
-  set c := gauge (K : Set E) y₀
-  -- The candidates of gauge at most `c` are finitely many.
-  set S := {y : E | y ∈ L ∧ y ∉ V ∧ gauge (K : Set E) y ≤ c}
-  have hS : S.Finite := (finite_setOf_gauge_le L hK c).subset fun y hy ↦ ⟨hy.1, hy.2.2⟩
-  obtain ⟨w, ⟨hwL, hwV, hwc⟩, hmin⟩ :=
-    S.exists_min_image (gauge (K : Set E)) hS ⟨y₀, hy₀L, hy₀V, le_rfl⟩
-  refine ⟨w, hwL, hwV, fun y hyL hyV ↦ ?_⟩
-  by_cases hy : gauge (K : Set E) y ≤ c
-  · exact hmin y ⟨hyL, hyV, hy⟩
-  · exact hwc.trans (not_le.1 hy).le
-
 /-- If a lattice vector `w` has least gauge among the lattice vectors outside the span of `m`
 vectors `a`, and `m + 1` independent lattice vectors have gauge at most that of `w`, then the gauge
 of `w` is the `m`-th successive minimum. -/
@@ -354,7 +323,7 @@ private theorem gauge_eq_successiveMin_of_forall_gauge_le (hK : 0 ∈ interior (
     {v : Fin (m + 1) → E} (hv : LinearIndependent ℝ v) (hvL : ∀ j, v j ∈ L)
     (hvw : ∀ j, gauge (K : Set E) (v j) ≤ gauge (K : Set E) w) :
     gauge (K : Set E) w = successiveMin L K ⟨m, hm⟩ := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
+  have := ConvexBody.finiteDimensional_of_mem_interior hK
   have hw₀ : 0 < gauge (K : Set E) w :=
     ((ConvexBody.gauge_pos_iff hK).2 (hv.ne_zero 0)).trans_le (hvw 0)
   have hvK (j : Fin (m + 1)) : v j ∈ gauge (K : Set E) w • (K : Set E) :=
@@ -380,7 +349,7 @@ private theorem exists_linearIndependent_gauge_eq_successiveMin_aux (L : Submodu
     ∃ a : Fin m → E, LinearIndependent ℝ a ∧
       (∀ j, a j ∈ L ∧ gauge (K : Set E) (a j) = successiveMin L K ⟨j, j.isLt.trans_le hm⟩) ∧
       ∀ y ∈ L, y ∉ span ℝ (Set.range a) → ∀ j, gauge (K : Set E) (a j) ≤ gauge (K : Set E) y := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
+  have := ConvexBody.finiteDimensional_of_mem_interior hK
   induction m with
   | zero =>
     exact ⟨Fin.elim0, linearIndependent_empty_type, fun j ↦ j.elim0, by simp⟩
@@ -393,7 +362,7 @@ private theorem exists_linearIndependent_gauge_eq_successiveMin_aux (L : Submodu
       have := finrank_range_le_card (R := ℝ) a
       rw [Set.finrank, h, finrank_top, Fintype.card_fin] at this
       omega
-    obtain ⟨w, hwL, hwV, hwmin⟩ := exists_mem_notMem_forall_gauge_le L hK hspan
+    obtain ⟨w, hwL, hwV, hwmin⟩ := exists_mem_notMem_forall_gauge_le L K.isCompact.closure hspan
     have hsnoc : LinearIndependent ℝ (Fin.snoc a w : Fin (m + 1) → E) := ha.finSnoc hwV
     have hsnocL (j : Fin (m + 1)) : (Fin.snoc a w : Fin (m + 1) → E) j ∈ L :=
       Fin.lastCases (by simpa using hwL) (fun k ↦ by simpa using (haL k).1) j
@@ -427,7 +396,7 @@ theorem exists_linearIndependent_gauge_eq_successiveMin (L : Submodule ℤ E) [D
 /-- The successive minima are nondecreasing. -/
 theorem monotone_successiveMin (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
     (hK : 0 ∈ interior (K : Set E)) : Monotone (successiveMin L K) := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
+  have := ConvexBody.finiteDimensional_of_mem_interior hK
   intro i j hij
   rw [← MeasureTheory.coe_successiveMin, ← MeasureTheory.coe_successiveMin, NNReal.coe_le_coe]
   exact MeasureTheory.successiveMin_mono (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hK))
@@ -470,7 +439,7 @@ least `i + 1`. -/
 theorem successiveMin_le_iff_finrank (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
     (hK : 0 ∈ interior (K : Set E)) {i : Fin (finrank ℝ E)} {t : ℝ} (ht : 0 ≤ t) :
     successiveMin L K i ≤ t ↔ i + 1 ≤ finrank ℝ (span ℝ ((L : Set E) ∩ t • (K : Set E))) := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
+  have := ConvexBody.finiteDimensional_of_mem_interior hK
   rw [successiveMin_le_iff L hK ht, Submodule.le_finrank_span_iff_exists_linearIndependent]
   simp only [Set.mem_inter_iff, SetLike.mem_coe]
 
@@ -519,22 +488,21 @@ theorem firstMinimum_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
     successiveMin L (ConvexBody.closedUnitBall E) ⟨0, hE⟩ ≤ ‖x‖ := by
   have hi : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
   refine successiveMin_le (norm_nonneg x) hi (fun _ ↦ hx) (fun _ ↦ ?_)
-  exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
-    ConvexBody.coe_closedUnitBall (norm_nonneg x)).2 le_rfl
+  exact (ConvexBody.mem_smul_closedUnitBall (norm_nonneg x)).2 le_rfl
 
 /-- The first successive minimum for the closed unit ball is at least any lower bound for the
 norms of the nonzero vectors of `L`, for any nonzero `ℤ`-submodule `L`. -/
 theorem le_firstMinimum_of_forall_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
     (hL : L ≠ ⊥) (hE : 0 < finrank ℝ E) {t : ℝ} (h : ∀ x ∈ L, x ≠ 0 → t ≤ ‖x‖) :
     t ≤ successiveMin L (ConvexBody.closedUnitBall E) ⟨0, hE⟩ := by
-  have hball {s : ℝ} (hs : 0 ≤ s) {x : E} := ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
-    (x := x) (ConvexBody.coe_closedUnitBall (E := E)) hs
   obtain ⟨x, hx, hx0⟩ := L.ne_bot_iff.1 hL
   have hi : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
   rw [successiveMin_def]
-  refine le_csInf ⟨‖x‖, norm_nonneg x, _, hi, fun _ ↦ ⟨hx, (hball (norm_nonneg x)).2 le_rfl⟩⟩ ?_
+  refine le_csInf ⟨‖x‖, norm_nonneg x, _, hi, fun _ ↦ ⟨hx,
+    (ConvexBody.mem_smul_closedUnitBall (norm_nonneg x)).2 le_rfl⟩⟩ ?_
   rintro s ⟨hs, v, hv, hvL⟩
-  exact (h (v 0) (hvL 0).1 (hv.ne_zero 0)).trans ((hball hs).1 (hvL 0).2)
+  exact (h (v 0) (hvL 0).1 (hv.ne_zero 0)).trans
+    ((ConvexBody.mem_smul_closedUnitBall hs).1 (hvL 0).2)
 
 /-- **Enlarging the lattice decreases the successive minima.** If `L ≤ M` for a discrete
 spanning lattice `L`, then every successive minimum of `M` with respect to `K` is at most the
@@ -597,7 +565,7 @@ theorem exists_basis_gauge_eq_successiveMin (L : Submodule ℤ E) [DiscreteTopol
       (∀ i, gauge (K : Set E) (b i) = successiveMin L K i) ∧
       (∀ i, b i ∈ successiveMin L K i • (K : Set E)) ∧
       ∀ i, ∀ x ∈ L, gauge (K : Set E) x < successiveMin L K i → x ∈ b.flag i.castSucc := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
+  have := ConvexBody.finiteDimensional_of_mem_interior hK
   obtain ⟨a, ha, haL⟩ := exists_linearIndependent_gauge_eq_successiveMin L hK
   set b := basisOfLinearIndependentOfCardEqFinrank' a ha (Fintype.card_fin _)
   have hb : ⇑b = a := coe_basisOfLinearIndependentOfCardEqFinrank' a ha _
@@ -617,7 +585,7 @@ theorem _root_.Submodule.exists_mem_norm_sub_le_finrank_mul_successiveMin_last
     ∃ x ∈ L, ‖u - x‖ ≤ finrank ℝ E *
       successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ := by
   have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
-    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+    ConvexBody.zero_mem_interior_closedUnitBall
   obtain ⟨b, hbL, hbg, -, -⟩ := exists_basis_gauge_eq_successiveMin L hK
   -- Subtracting the integer part of `u` in a basis attaining the minima leaves its fractional
   -- part, of length at most the sum of the basis lengths.
@@ -658,7 +626,7 @@ theorem exists_basis_mem_smul_successiveMin (L : Submodule ℤ E) [DiscreteTopol
     [IsZLattice ℝ L] (hK : 0 ∈ interior (K : Set E)) (hsymm : ∀ x ∈ K, -x ∈ K) :
     ∃ b : Basis (Fin (finrank ℝ E)) ℤ L, ∀ i : Fin (finrank ℝ E),
       (b i : E) ∈ (max 1 ((((i : ℕ) : ℝ) + 1) / 2) * successiveMin L K i) • (K : Set E) := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
+  have := ConvexBody.finiteDimensional_of_mem_interior hK
   have hK₀ : (K : Set E) ∈ 𝓝 0 := mem_interior_iff_mem_nhds.1 hK
   obtain ⟨a, ha, haL⟩ := exists_linearIndependent_gauge_eq_successiveMin L hK
   have hmono : Monotone fun i ↦ gauge (K : Set E) (a i) := by

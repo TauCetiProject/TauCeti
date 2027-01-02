@@ -52,7 +52,9 @@ The last two bound the auxiliary operator of the method composed with `A` and wi
 * `HasCompactSupport.memLp_langevinAnti_langevinAnti_comp_fst`: `A² g` is square-integrable for `Φ`
   of class `C¹` and `g` of class `C²` whose derivative has compact support.
 * `TauCeti.langevin_transport_estimate`: the bound of `A² g`.
-* `TauCeti.velocityAverage_langevinAnti_langevinSym`: the formula for `P A S f`.
+* `TauCeti.velocityAverage_langevinAnti_langevinSym`,
+  `TauCeti.integral_langevinAnti_langevinSym_mul_comp_fst`: the formula for `P A S f`, almost
+  everywhere and tested against a continuous function of the position.
 
 ## References
 
@@ -327,14 +329,36 @@ theorem velocityAverage_langevinAnti_langevinSym (α : ℝ) (hβ : 0 ≤ β) (h�
     rw [langevinAnti_comp_fst]
     exact (hg.contDiff_fderiv_apply (by simp)).neg
   have hSA : langevinSym α β (langevinAnti Φ β fun w ↦ g w.1) =
-      fun z ↦ -α * langevinAnti Φ β (fun w ↦ g w.1) z := by
-    rw [langevinAnti_comp_fst]
-    exact langevinSym_clm_apply α β fun x ↦ -fderiv ℝ g x
+      fun z ↦ -α * langevinAnti Φ β (fun w ↦ g w.1) z :=
+    langevinSym_langevinAnti_comp_fst Φ α β g
   have hsymm := integral_mul_langevinSym_comm α hβ Φ (fun _ _ ↦ hAg.contDiffAt)
     (hf.of_le (by norm_num)) hfc
   simp_rw [hSA, mul_left_comm _ (-α), integral_const_mul] at hsymm
   simp only [smul_eq_mul, Pi.smul_apply, mul_left_comm _ (-α), integral_const_mul]
   rw [htest hS hSc, htest hf₁ hfc, mul_neg, ← hsymm]
   simp_rw [mul_comm]
+
+/-- **`P A S = -α P A`**, in weak form: for `β ≥ 0`, `Φ` of class `C¹`, `f` of class `C³` with
+compact support and a continuous function `g` of the position,
+`∫ A (S f) · g(x) dμ_{Φ,β} = -α ∫ A f · g(x) dμ_{Φ,β}`. -/
+theorem integral_langevinAnti_langevinSym_mul_comp_fst (α : ℝ) (hβ : 0 ≤ β)
+    (hΦ : ContDiff ℝ 1 Φ) {f : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 3 f)
+    (hfc : HasCompactSupport f) (hg : Continuous g) :
+    ∫ z, langevinAnti Φ β (langevinSym α β f) z * g z.1 ∂langevinMeasure Φ β =
+      -α * ∫ z, langevinAnti Φ β f z * g z.1 ∂langevinMeasure Φ β := by
+  have hS : ContDiff ℝ 1 (langevinSym α β f) := ContDiff.langevinSym α β (by convert hf; norm_num)
+  have htest {h : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ} (hh : ContDiff ℝ 1 h)
+      (hhc : HasCompactSupport h) :
+      ∫ z, langevinAnti Φ β h z * g z.1 ∂langevinMeasure Φ β =
+        ∫ x, velocityAverage β (langevinAnti Φ β h) x * g x ∂gibbsMeasure Φ := by
+    have hint : Integrable (fun z ↦ langevinAnti Φ β h z * g z.1) (langevinMeasure Φ β) :=
+      ((hh.continuous_langevinAnti β (hΦ.continuous_gradient one_ne_zero)).mul
+        (hg.comp continuous_fst)).integrable_of_hasCompactSupport (hhc.langevinAnti Φ β).mul_right
+    rw [← integral_velocityAverage hint]
+    simp_rw [velocityAverage_def, integral_mul_const]
+  rw [htest hS (hfc.langevinSym α β), htest (hf.of_le (by norm_num)) hfc, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [velocityAverage_langevinAnti_langevinSym α hβ hΦ hf hfc] with x hx
+  rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]
 
 end TauCeti

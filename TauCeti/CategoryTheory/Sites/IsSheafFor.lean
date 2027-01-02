@@ -48,6 +48,9 @@ shows that a presheaf with a relatively representable morphism to a sheaf is a s
 * `CategoryTheory.Presieve.isSheafFor_ofArrows_of_factorsThru`: the sheaf condition for a family of
   arrows follows from that of a finer presieve `S` (one factoring through the arrows), once
   separated presieves on the sources of the arrows refine `S` along them.
+* `CategoryTheory.Presieve.IsSeparated.eq_of_forall_lift`: sections of a separated presheaf over `T`
+  are determined by their restrictions to the objects on which a point `T ⟶ X` lifts along a
+  covering arrow `Y ⟶ X`.
 * `CategoryTheory.NatTrans.isSheafFor_of_isSheafFor_pullback` and
   `CategoryTheory.NatTrans.isSheaf_of_isSheaf_pullback`: descent of the sheaf condition
   from the base changes along all sections.
@@ -136,6 +139,17 @@ theorem isSheafFor_ofArrows_of_factorsThru {W : C} {ι : Type*} {X : ι → C} (
     (href : ∀ i, (T i).FactorsThruAlong S (f i)) :
     (ofArrows X f).IsSheafFor P :=
   isSheafFor_of_factorsThru _ hfac hS fun _ _ ⟨i⟩ ↦ ⟨T i, hsep i, href i⟩
+
+/-- **Sections of a separated presheaf are determined where a point lifts.** Let `q : Y ⟶ X`
+generate a covering sieve and `x : T ⟶ X` be a `T`-point of `X`. Two sections over `T` of a
+separated presheaf are equal if they have the same restriction along every `g : U ⟶ T` for which
+`g ≫ x` lifts to a `U`-point of `Y`. -/
+theorem IsSeparated.eq_of_forall_lift {J : GrothendieckTopology C} (hP : IsSeparated J P)
+    {X Y T : C} {q : Y ⟶ X} (hq : Sieve.generate (singleton q) ∈ J X) (x : T ⟶ X)
+    {s t : P.obj (op T)}
+    (h : ∀ ⦃U : C⦄ (g : U ⟶ T) (a : U ⟶ Y), a ≫ q = g ≫ x → P.map g.op s = P.map g.op t) :
+    s = t :=
+  (hP _ (J.pullback_stable x hq)).ext fun _ g ⟨_, a, _, ⟨⟩, ha⟩ ↦ h g a ha
 
 namespace IsSheaf
 

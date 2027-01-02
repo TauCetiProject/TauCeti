@@ -63,6 +63,8 @@ the ranks of `F` and `G` add up to the rank of `F ∨ G`, and `y_F y_G = 0` othe
 * `Matroid.AugmentedChowRing.y_eq_finsum`,
   `Matroid.AugmentedChowRing.x_mul_x_eq_zero_of_not_le_of_not_le` and
   `Matroid.AugmentedChowRing.y_mul_x_eq_zero_of_notMem`: the defining relations.
+* `Matroid.AugmentedChowRing.algHom_ext_of_x_ne_of_y`: for any flat `F`, an algebra map out of
+  the augmented Chow ring is determined by its values on the classes `x_G` with `G ≠ F` and `y_e`.
 * `Matroid.AugmentedChowRing.map_mem_of_x_mem_of_y_mem`: an algebra map sending the generators
   into degree one respects the gradings.
 * `Matroid.AugmentedChowRing.y_sq_eq_zero`: `y_e² = 0`.
@@ -321,6 +323,29 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A]
     refine finsum_mem_induction (fun p ↦ f (Ideal.Quotient.mk _ p) = g (Ideal.Quotient.mk _ p))
       (by simp) (fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]) fun F _ ↦ ?_
     simpa using h F.val
+
+/-- Two algebra maps out of `C(M)` agree as soon as they agree on the classes `x_G` for `G ≠ F`
+and on the classes `y_e`, for any flat `F`: if `F` is proper, the linear relation of an element
+outside `F` expresses `x_F` through these, and `x_⊤ = 0`. -/
+theorem algHom_ext_of_x_ne_of_y [Finite M.Flat] {F : M.Flat} {A : Type*} [Ring A] [Algebra R A]
+    {f g : M.AugmentedChowRing R →ₐ[R] A} (hx : ∀ G, G ≠ F → f (x G) = g (x G))
+    (hy : ∀ e, f (y e) = g (y e)) : f = g := by
+  refine algHom_ext fun G ↦ ?_
+  rcases eq_or_ne G F with rfl | hG
+  · rcases eq_or_ne G ⊤ with rfl | hGtop
+    · rw [x_top, map_zero, map_zero]
+    obtain ⟨i, hiE, hiG⟩ : ∃ i ∈ M.E, i ∉ G := by
+      by_contra! h
+      exact hGtop (le_antisymm le_top fun i hi ↦ h i hi)
+    have hs : {G' : M.Flat | i ∉ G'}.Finite := toFinite _
+    have key : x G =
+        y i - ∑ᶠ G' ∈ {G' : M.Flat | i ∉ G'} \ {G}, (x G' : M.AugmentedChowRing R) := by
+      rw [y_eq_finsum hiE, ← finsum_mem_add_sdiff (singleton_subset_iff.2
+        (show G ∈ {G' : M.Flat | i ∉ G'} from hiG)) hs, finsum_mem_singleton, add_sub_cancel_right]
+    rw [key, map_sub, map_sub, TauCeti.map_finsum_mem _ _ (hs.subset sdiff_subset),
+      TauCeti.map_finsum_mem _ _ (hs.subset sdiff_subset), hy]
+    exact congrArg _ (finsum_mem_congr rfl fun G' hG' ↦ hx G' hG'.2)
+  · exact hx G hG
 
 /-- An algebra map out of the augmented Chow ring into a graded algebra respects the gradings as
 soon as it sends every generator `x_F` and `y_e` into degree one. -/

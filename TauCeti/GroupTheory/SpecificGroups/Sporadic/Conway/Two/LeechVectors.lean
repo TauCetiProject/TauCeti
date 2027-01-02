@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Sextet
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Basic
 import TauCeti.Data.Int.Digits
+import TauCeti.Data.Nat.Bit.Pack
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Primitive
 
@@ -42,13 +43,15 @@ needed for the proofs, which only use the properties stated above.
 
 ## The verification
 
-Four times each isometry has an integer matrix with small entries, which the kernel computes by
-evaluating the four factors on the coordinate vectors. The vectors have integer coordinates
-between `-4` and `3`, stored in a table. That the image of the vector of the
+Four times each isometry has an integer matrix with small entries, which the kernel compares
+with the images of the coordinate vectors under the product of the four factors. The vectors have
+integer coordinates between `-4` and `3`, stored in a table. That the image of the vector of the
 point `k` is, up to sign, the vector of the image of `k` is then a statement about integer
 vectors, and the kernel checks it for all `k` after packing each vector `c` into the single
 integer `∑ i, c i * 4096 ^ i`; signed digits of absolute value below `4096` determine the integer
-(`Int.sum_mul_eq_mul_of_sum_mul_sum_range_mul_pow_eq`).
+(`Int.sum_mul_eq_mul_of_sum_mul_sum_range_mul_pow_eq`). The tables store every coordinate plus `4`,
+and the kernel compares the packed vectors with this offset: it then only computes with natural
+numbers, which it multiplies and adds in one step.
 
 That vectors of distinct points are neither equal nor opposite needs no computation beyond one
 coordinate: being equal or opposite is an equivalence relation on the points that the generators
@@ -159,6 +162,15 @@ private theorem apply_intCast_eq_of_sum_mul_pack_eq {g : Co0} {m : ℕ → ℕ �
     mul_div_assoc', ← Finset.sum_div, hi]
   ring
 
+/-- A vector whose coordinates are stored as the natural numbers `f i`, with the offset `4`, is
+packed into the difference of the packed `f` and four times the packed all-ones vector. -/
+private theorem pack_sub_four (f : ℕ → ℕ) :
+    pack (fun i ↦ (f i : ℤ) - 4) = Nat.packRow 12 f 24 - 4 * Nat.packRow 12 (fun _ ↦ 1) 24 := by
+  simp only [pack, Nat.packRow_eq_sum, sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    one_mul]
+  push_cast
+  norm_num
+
 /-! ### The two isometries -/
 
 /-- The first sextet of the first isometry, as the labelling of the coordinates by its six
@@ -226,19 +238,14 @@ The body is exposed so that importing modules can compute with the matrix. -/
 @[expose] def matrixA (j i : ℕ) : ℤ :=
   (Nat.readField 3 matrixATable (24 * j + i) : ℤ) - 4
 
-/-- The entries of `matrixA` have absolute value at most `4`. -/
-private theorem abs_matrixA_le (j i : ℕ) : |matrixA j i| ≤ 4 := by
-  rw [matrixA, Nat.readField_eq_bitField]
-  exact Nat.abs_bitField_sub_le (by norm_num) _ _
-
 /-- **The matrix of `Co2.leechIsometryA`**: the coordinate `i` of the image of the coordinate
-vector `eⱼ` is `matrixA j i / 4`. The kernel evaluates the four factors of the isometry on the
-coordinate vectors. -/
+vector `eⱼ` is `matrixA j i / 4`. The three factors of the isometry that act first map `eⱼ` to
+an explicit vector (`Co0.sextetIsometry_single`), and the kernel evaluates the fourth on it. -/
 theorem leechIsometryA_apply_single (j i : Fin 24) :
     leechIsometryA (Pi.single j 1) i = (matrixA j i : ℚ) / 4 := by
   revert j i
-  simp only [leechIsometryA, Isometry.mul_apply, sextetIsometry_apply, signChangeHom_apply,
-    coordPermHom_apply]
+  simp only [leechIsometryA, Isometry.mul_apply, coordPermHom_single, signChangeHom_single,
+    sextetIsometry_single isSextet_sextetA₂, sextetIsometry_apply isSextet_sextetA₁]
   decide +kernel
 
 /-- The isometry `Co2.leechIsometryA` fixes the minimal vector `(2, 2, 0, …, 0)`. -/
@@ -317,19 +324,14 @@ The body is exposed so that importing modules can compute with the matrix. -/
 @[expose] def matrixB (j i : ℕ) : ℤ :=
   (Nat.readField 3 matrixBTable (24 * j + i) : ℤ) - 4
 
-/-- The entries of `matrixB` have absolute value at most `4`. -/
-private theorem abs_matrixB_le (j i : ℕ) : |matrixB j i| ≤ 4 := by
-  rw [matrixB, Nat.readField_eq_bitField]
-  exact Nat.abs_bitField_sub_le (by norm_num) _ _
-
 /-- **The matrix of `Co2.leechIsometryB`**: the coordinate `i` of the image of the coordinate
-vector `eⱼ` is `matrixB j i / 4`. The kernel evaluates the four factors of the isometry on the
-coordinate vectors. -/
+vector `eⱼ` is `matrixB j i / 4`. The three factors of the isometry that act first map `eⱼ` to
+an explicit vector (`Co0.sextetIsometry_single`), and the kernel evaluates the fourth on it. -/
 theorem leechIsometryB_apply_single (j i : Fin 24) :
     leechIsometryB (Pi.single j 1) i = (matrixB j i : ℚ) / 4 := by
   revert j i
-  simp only [leechIsometryB, Isometry.mul_apply, sextetIsometry_apply, signChangeHom_apply,
-    coordPermHom_apply]
+  simp only [leechIsometryB, Isometry.mul_apply, coordPermHom_single, signChangeHom_single,
+    sextetIsometry_single isSextet_sextetB₂, sextetIsometry_apply isSextet_sextetB₁]
   decide +kernel
 
 /-- The isometry `Co2.leechIsometryB` fixes the minimal vector `(2, 2, 0, …, 0)`. -/
@@ -853,41 +855,83 @@ private theorem apply_leechVector_of_sum_mul_pack_eq {g : Co0} {m : ℕ → ℕ 
     funext i
     norm_num
 
-/-- The kernel checks that four times `leechIsometryA` maps each vector to plus or minus four
-times the vector of the image point under `Co2.a`, on packed vectors. -/
-private theorem sum_entry_mul_pack_matrixA :
-    ∀ k ∈ List.range 2300,
-      ∑ j ∈ Finset.range 24, entry k j * pack (matrixA j) =
-          4 * pack (entry (a (Fin.ofNat 2300 k))) ∨
-        ∑ j ∈ Finset.range 24, entry k j * pack (matrixA j) =
-          -4 * pack (entry (a (Fin.ofNat 2300 k))) := by
+/-- The check that four times an isometry, given by the table `T` of its matrix, maps the vector of
+the point `k` to plus or minus four times the vector of the point `l`. For the stored coordinates
+`x j` of the first vector, the stored rows `r j` of the matrix, the stored second vector `y` and the
+all-ones vector `e`, the last three packed in base `4096 = 2 ^ 12`, this is the equation
+`∑ j, (x j - 4) * (r j - 4 * e) = ± 4 * (y - 4 * e)`. It is multiplied out, and every term stands on
+the side where its sign is positive; `384 * e` is the sum of the products `4 * (4 * e)` over the
+`24` rows. -/
+private def checkImage (T k l : ℕ) : Bool :=
+  Nat.force (Nat.readField 72 vectorTable k) fun u ↦
+  Nat.force (Nat.readField 72 vectorTable l) fun v ↦
+    let x := Nat.readField 3 u
+    let r j := Nat.packRow 12 (fun i ↦ Nat.readField 3 T (24 * j + i)) 24
+    let y := Nat.packRow 12 (Nat.readField 3 v) 24
+    let e := Nat.packRow 12 (fun _ ↦ 1) 24
+    let p := Nat.sumRange (fun j ↦ x j * r j) 24 + 384 * e
+    let n := 4 * (Nat.sumRange x 24 * e + Nat.sumRange r 24)
+    p + 16 * e == n + 4 * y || p + 4 * y == n + 16 * e
+
+/-- Let `g` be an isometry for which the table `T` stores the integer matrix of `4 g`: field
+`24 * j + i` of width `3` is the coordinate `i` of the image of `4 eⱼ`, plus `4`. If
+`checkImage T k l` is true, then `g` maps the vector of the point `k` to plus or minus the vector of
+the point `l`. -/
+private theorem apply_leechVector_of_checkImage {g : Co0} {T : ℕ}
+    (hg : ∀ j i : Fin 24, g (Pi.single j 1) i =
+      (((Nat.readField 3 T (24 * j + i) : ℤ) - 4 : ℤ) : ℚ) / 4)
+    {k l : Fin 2300} (h : checkImage T k l) :
+    g (leechVector k) = leechVector l ∨ g (leechVector k) = -leechVector l := by
+  have he k i : entry k i = (Nat.readField 3 (Nat.readField 72 vectorTable k) i : ℤ) - 4 := by
+    rw [entry]
+  -- the packed product with the offsets multiplied out
+  have hp (x r : ℕ → ℕ) (e : ℕ) : ∑ j ∈ Finset.range 24, ((x j : ℤ) - 4) * (r j - 4 * e) =
+      (∑ j ∈ Finset.range 24, x j * r j + 384 * e : ℕ) -
+        (4 * ((∑ j ∈ Finset.range 24, x j) * e + ∑ j ∈ Finset.range 24, r j) : ℕ) := by
+    simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
+      Finset.sum_const, Finset.card_range]
+    push_cast
+    ring
+  refine apply_leechVector_of_sum_mul_pack_eq
+    (m := fun j i ↦ (Nat.readField 3 T (24 * j + i) : ℤ) - 4) hg (fun j i ↦ ?_) ?_
+  · rw [Nat.readField_eq_bitField]
+    exact Nat.abs_bitField_sub_le (by norm_num) _ _
+  simp only [checkImage, Nat.force_eq, Nat.sumRange_eq_sum_range, Bool.or_eq_true, beq_iff_eq] at h
+  simp only [funext (he l), pack_sub_four, he k]
+  rw [hp _ fun j ↦ Nat.packRow 12 (fun i ↦ Nat.readField 3 T (24 * j + i)) 24]
+  omega
+
+/-- The check `checkImage` succeeds for the table of `matrixA`, every point `k` and its image under
+`Co2.a`. By `apply_leechVector_of_checkImage` this gives the action of `leechIsometryA` on the
+vectors, `leechIsometryA_apply_leechVector`. -/
+private theorem checkImage_a :
+    ∀ k ∈ List.range 2300, checkImage matrixATable k (a (Fin.ofNat 2300 k)) := by
   decide +kernel
 
-/-- The kernel checks that four times `leechIsometryB` maps each vector to plus or minus four
-times the vector of the image point under `Co2.b`, on packed vectors. -/
-private theorem sum_entry_mul_pack_matrixB :
-    ∀ k ∈ List.range 2300,
-      ∑ j ∈ Finset.range 24, entry k j * pack (matrixB j) =
-          4 * pack (entry (b (Fin.ofNat 2300 k))) ∨
-        ∑ j ∈ Finset.range 24, entry k j * pack (matrixB j) =
-          -4 * pack (entry (b (Fin.ofNat 2300 k))) := by
+/-- The check `checkImage` succeeds for the table of `matrixB`, every point `k` and its image under
+`Co2.b`. By `apply_leechVector_of_checkImage` this gives the action of `leechIsometryB` on the
+vectors, `leechIsometryB_apply_leechVector`. -/
+private theorem checkImage_b :
+    ∀ k ∈ List.range 2300, checkImage matrixBTable k (b (Fin.ofNat 2300 k)) := by
   decide +kernel
 
 /-- **The first isometry acts on the vectors as `Co2.a` acts on the points**, up to sign. -/
 theorem leechIsometryA_apply_leechVector (k : Fin 2300) :
     leechIsometryA (leechVector k) = leechVector (a k) ∨
       leechIsometryA (leechVector k) = -leechVector (a k) := by
-  have h := sum_entry_mul_pack_matrixA k (List.mem_range.mpr k.isLt)
+  have h := checkImage_a k (List.mem_range.mpr k.isLt)
   rw [Fin.ofNat_eq_cast, Fin.cast_val_eq_self] at h
-  exact apply_leechVector_of_sum_mul_pack_eq leechIsometryA_apply_single abs_matrixA_le h
+  exact apply_leechVector_of_checkImage
+    (fun j i ↦ by rw [leechIsometryA_apply_single, matrixA]) h
 
 /-- **The second isometry acts on the vectors as `Co2.b` acts on the points**, up to sign. -/
 theorem leechIsometryB_apply_leechVector (k : Fin 2300) :
     leechIsometryB (leechVector k) = leechVector (b k) ∨
       leechIsometryB (leechVector k) = -leechVector (b k) := by
-  have h := sum_entry_mul_pack_matrixB k (List.mem_range.mpr k.isLt)
+  have h := checkImage_b k (List.mem_range.mpr k.isLt)
   rw [Fin.ofNat_eq_cast, Fin.cast_val_eq_self] at h
-  exact apply_leechVector_of_sum_mul_pack_eq leechIsometryB_apply_single abs_matrixB_le h
+  exact apply_leechVector_of_checkImage
+    (fun j i ↦ by rw [leechIsometryB_apply_single, matrixB]) h
 
 /-! ### Vectors of distinct points are neither equal nor opposite -/
 

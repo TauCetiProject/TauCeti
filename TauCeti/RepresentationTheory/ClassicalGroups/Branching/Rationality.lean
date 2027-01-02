@@ -12,9 +12,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationalit
 # Rational representations under the block inclusion
 
 The block inclusion `TauCeti.glBlockSucc : GL (Fin n) ℂ →* GL (Fin (n + 1)) ℂ` replaces a
-matrix `g` by `diag(g, 1)`.  Polynomial and rational functions pull back along it
-(`TauCeti.Matrix.GeneralLinearGroup.comp_glBlockSucc_mem_polynomialFunctions` and
-`TauCeti.Matrix.GeneralLinearGroup.comp_glBlockSucc_mem_rationalFunctions`), so polynomial and
+matrix `g` by `diag(g, 1)`.  Its matrix entries are polynomial functions
+(`TauCeti.Matrix.GeneralLinearGroup.entry_glBlockSucc_mem_polynomialFunctions`), so polynomial and
 rational representations remain so after restriction.
 
 Applying this to the rational Weyl representations gives the coordinate-regularity statement needed
@@ -48,19 +47,14 @@ variable {ρ : Representation ℂ (GL (Fin (n + 1)) ℂ) W}
 /-- **A polynomial representation remains polynomial after restriction along the block
 inclusion.** -/
 theorem IsPolynomialRep.comp_glBlockSucc (h : IsPolynomialRep ρ) :
-    IsPolynomialRep (ρ.comp (glBlockSucc ℂ n)) := by
-  obtain ⟨b, -⟩ := (isPolynomialRep_iff ρ).mp h
-  exact (isPolynomialRep_iff_forall_mem_polynomialFunctions b).mpr fun i j =>
-    comp_glBlockSucc_mem_polynomialFunctions
-      ((isPolynomialRep_iff_forall_mem_polynomialFunctions b).mp h i j)
+    IsPolynomialRep (ρ.comp (glBlockSucc ℂ n)) :=
+  h.comp_of_forall_mem_polynomialFunctions entry_glBlockSucc_mem_polynomialFunctions
 
 /-- **A rational representation remains rational after restriction along the block inclusion.** -/
 theorem IsRationalRep.comp_glBlockSucc (h : IsRationalRep ρ) :
-    IsRationalRep (ρ.comp (glBlockSucc ℂ n)) := by
-  obtain ⟨b, -⟩ := (isRationalRep_iff ρ).mp h
-  exact (isRationalRep_iff_forall_mem_rationalFunctions b).mpr fun i j =>
-    comp_glBlockSucc_mem_rationalFunctions
-      ((isRationalRep_iff_forall_mem_rationalFunctions b).mp h i j)
+    IsRationalRep (ρ.comp (glBlockSucc ℂ n)) :=
+  h.comp_of_forall_mem_rationalFunctions fun i j =>
+    polynomialFunctions_le_rationalFunctions (entry_glBlockSucc_mem_polynomialFunctions i j)
 
 end Representations
 

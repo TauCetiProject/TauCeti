@@ -182,17 +182,13 @@ the units of `R`. This is the homomorphism `z γ ↦ ω z` on the group of produ
 noncomputable def centerMulRangeCharacter (ω : Aˣ →* D)
     (hω : ∀ x : Rˣ, ω (Units.map (algebraMap R A) x) = 1) :
     centerMulRange n R A →* D :=
-  (Subgroup.liftSupOfRightLeNormalizer (map (n := n) (algebraMap R A)).range
-    (Subgroup.center (GL n A)) (Subgroup.center_le_normalizer _) 1
-    (ω.comp (scalarEquivCenter n A).symm.toMonoidHom) (fun _ ↦ by ext; simp)
-    (fun ⟨g, ⟨⟨γ, hγ⟩, hg⟩⟩ ↦ by
-      obtain ⟨u, rfl⟩ := center_eq_range_scalar.le hg
-      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        scalarEquivCenter_symm_scalar, one_apply]
+  (Subgroup.liftSupRangeOfLeNormalizer (map (n := n) (algebraMap R A)).range (scalar n)
+    (center_eq_range_scalar.ge.trans (Subgroup.center_le_normalizer _)) ω fun u hu ↦ by
       obtain ⟨x, rfl⟩ := (scalar_mem_range_map_iff_of_injective
-        (FaithfulSMul.algebraMap_injective R A)).1 ⟨γ, hγ⟩
-      exact (hω x).symm)).comp
-    (MulEquiv.subgroupCongr (centerMulRange_def.trans (Subgroup.withCenter_def _))).toMonoidHom
+        (FaithfulSMul.algebraMap_injective R A)).1 hu
+      exact hω x).comp
+    (MulEquiv.subgroupCongr <| (centerMulRange_def.trans (Subgroup.withCenter_def _)).trans <|
+      congrArg _ center_eq_range_scalar).toMonoidHom
 
 /-- The value of the character `z γ ↦ ω z`. -/
 @[simp]
@@ -201,12 +197,15 @@ theorem centerMulRangeCharacter_scalar_mul_map (ω : Aˣ →* D)
     (h : scalar n u * map (algebraMap R A) γ ∈ centerMulRange n R A) :
     centerMulRangeCharacter ω hω ⟨_, h⟩ = ω u := by
   have hu : scalar n u ∈ Subgroup.center (GL n A) := TauCeti.scalar_mem_center u
-  rw [centerMulRangeCharacter, MonoidHom.comp_apply]
-  refine (congrArg _ (Subtype.ext (Subgroup.mem_center_iff.1 hu _).symm)).trans
-    ((Subgroup.liftSupOfRightLeNormalizer_mul _ _ _ _ _ _ _
-      (⟨_, γ, rfl⟩ : (map (n := n) (algebraMap R A)).range) ⟨_, hu⟩).trans ?_)
-  rw [one_apply, one_mul, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    scalarEquivCenter_symm_scalar]
+  have hγu : map (algebraMap R A) γ * scalar n u ∈
+      (map (n := n) (algebraMap R A)).range ⊔ (scalar n).range :=
+    mul_mem (Subgroup.mem_sup_left ⟨γ, rfl⟩) (Subgroup.mem_sup_right ⟨u, rfl⟩)
+  have hcongr
+      (e : centerMulRange n R A = (map (n := n) (algebraMap R A)).range ⊔ (scalar n).range) :
+      MulEquiv.subgroupCongr e ⟨_, h⟩ = ⟨_, hγu⟩ :=
+    Subtype.ext ((MulEquiv.subgroupCongr_apply e _).trans (Subgroup.mem_center_iff.1 hu _).symm)
+  rw [centerMulRangeCharacter, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hcongr,
+    Subgroup.liftSupRangeOfLeNormalizer_mul _ _ _ _ _ (MonoidHom.mem_range.2 ⟨γ, rfl⟩)]
 
 /-- The character `z γ ↦ ω z` restricts to `ω` on scalar matrices. -/
 @[simp]

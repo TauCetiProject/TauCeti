@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Pseudomeasure
 public import TauCeti.NumberTheory.Padics.Measure.Smoothing.Numerator
 public import TauCeti.NumberTheory.Padics.Measure.Units.Pseudomeasure
+public import TauCeti.RingTheory.Idempotents.SquareRootOne
 public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 
 /-!
@@ -63,8 +64,12 @@ moment separation, the interpolation property determines `ζ_p` among pseudo-mea
 * `AbstractMeasure.eq_kubotaLeopoldtPseudomeasure_of_moments`: uniqueness from the positive
   moments.
 * `AbstractMeasure.dirac_neg_one_smul_kubotaLeopoldtPseudomeasure`: `δ_(-1) ζ_p = ζ_p`.
+* `TauCeti.halfOneAdd_dirac_neg_one_smul_kubotaLeopoldtPseudomeasure`: the plus projector fixes
+  `ζ_p` when 2 is invertible.
 * `ContinuousMonoidHom.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero`: `ζ_p`
   vanishes at every character with `χ (-1) ≠ 1`.
+* `ContinuousMonoidHom.unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd`: vanishing
+  for odd integral-valued characters at every prime.
 
 ## References
 
@@ -233,6 +238,16 @@ theorem dirac_neg_one_smul_kubotaLeopoldtPseudomeasure :
   rwa [padicIntrinsicNumerator_neg_one, map_zero, sub_smul (M := unitsPseudomeasures p), one_smul,
     sub_eq_zero] at h
 
+/-- Over `ℤ_p` with 2 invertible, the plus projector `(1 + δ₋₁) / 2` fixes the zeta
+pseudomeasure. -/
+@[simp]
+theorem _root_.TauCeti.halfOneAdd_dirac_neg_one_smul_kubotaLeopoldtPseudomeasure
+    [Invertible (2 : ℤ_[p])] :
+    TauCeti.halfOneAdd ℤ_[p] (dirac ℤ_[p] (-1 : ℤ_[p]ˣ)) • kubotaLeopoldtPseudomeasure p =
+      kubotaLeopoldtPseudomeasure p :=
+  (TauCeti.halfOneAdd_smul_eq_self_iff ℤ_[p] (ω := dirac ℤ_[p] (-1 : ℤ_[p]ˣ))
+    (m := kubotaLeopoldtPseudomeasure p)).mpr dirac_neg_one_smul_kubotaLeopoldtPseudomeasure
+
 end AbstractMeasure
 
 open AbstractMeasure
@@ -266,6 +281,15 @@ theorem extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero {K : Typ
     χ.extendedPseudoCharacterEval j hj _ hχ (kubotaLeopoldtPseudomeasure p) = 0 := by
   rw [extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure χ j hj hχ h,
     padicIntrinsicNumerator_neg_one, map_zero, zero_div]
+
+/-- The zeta pseudomeasure vanishes at odd integral-valued characters, also at the prime 2. -/
+theorem unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd
+    (κ : ℤ_[p]ˣ →ₜ* ℤ_[p]) (hκ : κ ≠ 1) (hodd : κ (-1) = -1) :
+    κ.unitCharacterEval hκ (kubotaLeopoldtPseudomeasure p) = 0 := by
+  have hneg : κ (-1) ≠ 1 := by norm_num [hodd]
+  rw [κ.unitCharacterEval_eq_div hκ hneg, numerator_kubotaLeopoldtPseudomeasure,
+    Units.padicIntrinsicNumerator_neg_one, ← ContinuousMonoidHom.characterIntegralAlgHom_apply]
+  simp only [map_zero, PadicInt.coe_zero, zero_div]
 
 end ContinuousMonoidHom
 

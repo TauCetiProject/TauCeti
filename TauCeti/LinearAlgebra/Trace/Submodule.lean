@@ -23,7 +23,8 @@ decomposition into finite free submodules has as its trace the sum of these scal
 ranks, and
 when two finite free invariant submodules are complementary, the ambient trace is the sum of the
 traces on the two summands; over an integral domain `R`, on a rank-one invariant line `R ∙ v`
-(`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`.
+(`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`. The same holds for an
+endomorphism of a finite free module that takes values in the line `R ∙ v` through an eigenvector.
 -/
 
 public section
@@ -110,6 +111,23 @@ theorem trace_eq_trace_restrict_add_trace_restrict
   rw [← trace_prodMap', ← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict hAB hA hB,
     trace_conj']
 
+/-- **Trace of an endomorphism with values in a line.** Over an integral domain `R`, if an
+endomorphism `f` of a finite free module takes values in the line `R ∙ v` through an eigenvector
+`v ≠ 0` with eigenvalue `c`, then its trace is `c`. -/
+theorem trace_eq_of_range_le_span_singleton
+    {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [Module.Free R M]
+    [Module.Finite R M] {f : M →ₗ[R] M} {v : M} {c : R} (hv : v ≠ 0) (hf : f v = c • v)
+    (hrange : range f ≤ Submodule.span R {v}) : trace R M f = c := by
+  -- Write `f` as `x ↦ φ x • v` for a linear functional `φ`; then the trace is `φ v = c`.
+  let φ : M →ₗ[R] R := (LinearEquiv.toSpanNonzeroSingleton R M v hv).symm.toLinearMap ∘ₗ
+    f.codRestrict _ fun x ↦ hrange (mem_range_self f x)
+  have hφ (x : M) : φ x • v = f x := by
+    rw [comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.toSpanNonzeroSingleton_symm_apply_smul, codRestrict_apply]
+  have h : f = φ.smulRight v := ext fun x ↦ by rw [smulRight_apply, hφ]
+  rw [h, trace_smulRight]
+  exact smul_left_injective R hv ((hφ v).trans hf)
+
 /-- **Trace on a spanned invariant line.** Over an integral domain `R`, if `v ≠ 0` in a torsion-free
 `R`-module `M` is an eigenvector of `f` with eigenvalue `c`, then the restriction of `f` to `R ∙ v`
 has trace `c`. -/
@@ -124,14 +142,11 @@ theorem trace_restrict_span_singleton
       exact (Submodule.span R {v}).smul_mem a
         ((Submodule.span R {v}).smul_mem c (Submodule.mem_span_singleton_self v))) :
     trace R (Submodule.span R ({v} : Set M)) (f.restrict hspan) = c := by
-  let e : R ≃ₗ[R] Submodule.span R ({v} : Set M) := LinearEquiv.toSpanNonzeroSingleton R M v hv
-  have hconj : f.restrict hspan = e.conj (c • LinearMap.id) := by
-    refine ext fun x ↦ Subtype.ext ?_
-    obtain ⟨a, rfl⟩ := e.surjective x
-    rw [coe_restrict_apply, LinearEquiv.conj_apply, comp_apply, comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
-    simp [e, hf, smul_smul, mul_comm]
-  rw [hconj, trace_conj', map_smul, trace_id, Module.finrank_self, Nat.cast_one,
-    smul_eq_mul, mul_one]
+  have : Module.Free R (Submodule.span R ({v} : Set M)) :=
+    .of_equiv (LinearEquiv.toSpanNonzeroSingleton R M v hv)
+  refine trace_eq_of_range_le_span_singleton (v := ⟨v, Submodule.mem_span_singleton_self v⟩)
+    (fun h ↦ hv (congrArg Subtype.val h)) (Subtype.ext (by simpa using hf)) fun x _ ↦ ?_
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.property
+  exact Submodule.mem_span_singleton.mpr ⟨a, Subtype.ext (by simpa using ha)⟩
 
 end LinearMap

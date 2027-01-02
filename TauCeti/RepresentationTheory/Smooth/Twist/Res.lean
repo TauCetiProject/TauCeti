@@ -20,6 +20,12 @@ restriction of `V` by the character `χ ∘ φ` of `H`. Both are the module of `
 
 * `TauCeti.SmoothRep.twistCompResIso`: the natural isomorphism between the two functors. Its
   components are identities of the underlying modules.
+
+## Main results
+
+* `TauCeti.SmoothRep.twist_obj_resFunctor_obj_ρ_apply`,
+  `TauCeti.SmoothRep.twist_map_resFunctor_map_hom_hom_apply`: the action on a twist of a
+  restriction, and the twist of a restricted morphism.
 -/
 
 public section
@@ -33,6 +39,25 @@ universe w u v₁ v₂
 variable (A : Type u) [CommSemiring A] {G : Type v₁} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {H : Type v₂} [Group H] [TopologicalSpace H]
   [SeparatelyContinuousMul H]
+
+omit [SeparatelyContinuousMul G] in
+variable {A} in
+/-- An element `h` of `H` acts on the twist by `ψ` of the restriction of `V` along `φ` by
+`ψ h • ρ (φ h)`. -/
+theorem twist_obj_resFunctor_obj_ρ_apply {ψ : H →* Aˣ} (hψ : IsSmoothCharacter ψ) (φ : H →ₜ* G)
+    (V : SmoothRep.{w} A G) (h : H) (v : V.obj) :
+    ((twist ψ hψ).obj ((resFunctor A φ).obj V)).obj.ρ h v = ψ h • V.obj.ρ (φ h) v :=
+  (twist_obj_obj_ρ_apply ψ hψ ((resFunctor A φ).obj V) h v).trans <|
+    congrArg (ψ h • ·) (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ V h) v)
+
+omit [SeparatelyContinuousMul G] in
+variable {A} in
+/-- The twist of a restricted morphism is the same linear map. -/
+theorem twist_map_resFunctor_map_hom_hom_apply {ψ : H →* Aˣ} (hψ : IsSmoothCharacter ψ)
+    (φ : H →ₜ* G) {V W : SmoothRep.{w} A G} (f : V ⟶ W) (v : V.obj) :
+    ((twist ψ hψ).map ((resFunctor A φ).map f)).hom.hom v = f.hom.hom v :=
+  (twist_map_hom_hom_apply ψ hψ ((resFunctor A φ).map f) v).trans <|
+    (congrArg (fun k ↦ k.hom v) (resFunctor_map_hom φ f)).trans (Rep.resMap_hom_apply _ f.hom v)
 
 variable {A} in
 /-- **Restriction commutes with twists**: twisting by a smooth character `χ` of `G` and then

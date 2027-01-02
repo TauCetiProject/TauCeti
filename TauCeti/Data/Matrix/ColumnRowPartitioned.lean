@@ -49,10 +49,14 @@ and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along 
 
 * `Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm`: the regrouped blocks.
 
-If a matrix `T` acts on the columns `V` and on dual rows `Ψ` by the same matrix `W`, it is block
-diagonal in the coordinates given by a complement of `V`.
+Let a matrix `T` act on the columns `V` and on dual rows `Ψ`, with `Ψ V = 1`, by the same matrix
+`W`, and let `U` and `Φ` satisfy `Ψ U = 0` and `Φ V = 0`. Then multiplying `T` by the rows `Ψ`, `Φ`
+on the left and by the columns `V`, `U` on the right gives a block diagonal matrix. If the matrix of
+these rows and the matrix of these columns are also inverse to each other, which is not assumed, the
+product is `T` in the coordinates they give.
 
-* `Matrix.fromRows_mul_mul_fromCols_eq_fromBlocks`: the block diagonal matrix.
+* `Matrix.fromRows_mul_mul_fromCols_eq_fromBlocks`: the product is block diagonal, with blocks `W`
+  and `Φ T U`.
 
 Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
 variants), and partitioning by rows or columns gives equivalences `Matrix.fromRowsEquiv` and
@@ -120,8 +124,10 @@ theorem reindex_fromBlocks_zero_zero_mulVec_append [NonUnitalNonAssocSemiring R]
   rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
   simp only [Function.comp_def, Fin.append_left, Fin.append_right]
 
-/-- If `T` acts on the columns `V` and on the dual rows `Ψ` by the matrix `W`, then in the
-coordinates given by the columns `V`, `U` and the rows `Ψ`, `Φ` it is block diagonal. -/
+/-- Let `T` act on the columns `V` and on the dual rows `Ψ`, `Ψ V = 1`, by the matrix `W`. If
+`Ψ U = 0` and `Φ V = 0`, the product of the rows `Ψ`, `Φ`, the matrix `T` and the columns `V`, `U`
+is block diagonal with blocks `W` and `Φ T U`. When the matrix of the rows and the matrix of the
+columns are inverse to each other, this product is `T` in the coordinates they give. -/
 theorem fromRows_mul_mul_fromCols_eq_fromBlocks [Semiring R] {n l κ κ' : Type*} [Fintype n]
     [Fintype l] [DecidableEq l] {T : Matrix n n R} {V : Matrix n l R} {U : Matrix n κ R}
     {Ψ : Matrix l n R} {Φ : Matrix κ' n R} {W : Matrix l l R} (hΨV : Ψ * V = 1) (hΨU : Ψ * U = 0)

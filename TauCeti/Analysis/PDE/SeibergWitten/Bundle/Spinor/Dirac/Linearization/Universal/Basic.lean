@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearizati
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Universal.Annihilator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.UniqueContinuation
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Surjective
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -30,17 +31,17 @@ the universal linearization
 which is the elliptic gauge-fixed linearization `ℒ` with the additional directions `(0, -h, 0)`. The
 question is whether these directions eliminate the cokernel of `ℒ`.
 
-At an irreducible solution, that is, for `D_A⁺ ψ = 0` and `ψ` not identically zero on a connected
-manifold, the operator is onto on smooth sections exactly when no nonzero smooth solution `χ` of
-`D_A⁻ χ = 0` vanishes wherever `ψ` does not
-(`TauCeti.SpinCStructure.surjective_universalLinearizationSection_iff`). This holds if `ψ` is
-nonzero on a dense set. Both conditions follow from unique continuation for the Dirac operator,
-which this file neither proves nor assumes.
+They do at an irreducible solution, that is, for `D_A⁺ ψ = 0` and `ψ` not identically zero on a
+connected manifold: the operator is then onto on smooth sections
+(`TauCeti.SpinCStructure.surjective_universalLinearizationSection`). A section `L²`-orthogonal to
+its range is `(0, 0, χ)` with `χ` a negative spinor vanishing wherever `ψ` does not, and by unique
+continuation for `D_A⁺` the spinor `ψ` is nonzero on a dense set
+(`TauCeti.SpinCStructure.dense_setOf_ne_zero_of_halfSpinorDiracOperator_eq_zero`), so `χ = 0`.
 
 The projection from the kernel of the operator `H^(t + 1) × H^q → H^t`, for `t ≤ q`, to the
-perturbations is always Fredholm. When the operator is onto, finitely many smooth perturbations
-suffice, and the same ones serve for every Sobolev order; it then has a bounded right inverse, and
-the projection has the index of `ℒ`.
+perturbations is always Fredholm. When the operator is onto, in particular at an irreducible
+solution, finitely many smooth perturbations suffice, and the same ones serve for every Sobolev
+order; it then has a bounded right inverse, and the projection has the index of `ℒ`.
 This is the linear input of the Sard–Smale argument for generic perturbations.
 
 ## Main definitions
@@ -52,10 +53,9 @@ This is the linear input of the Sard–Smale argument for generic perturbations.
 ## Main results
 
 * `TauCeti.SpinCStructure.forall_integral_inner_universalLinearizationSection_eq_zero_iff`: the
-  smooth `L²`-annihilator at an irreducible solution.
-* `TauCeti.SpinCStructure.surjective_universalLinearizationSection_iff` and
-  `TauCeti.SpinCStructure.surjective_universalLinearizationSection_of_dense`: surjectivity on smooth
-  sections.
+  smooth `L²`-annihilator at an irreducible solution is zero.
+* `TauCeti.SpinCStructure.surjective_universalLinearizationSection`: surjectivity on smooth sections
+  at an irreducible solution.
 * `TauCeti.SpinCStructure.exists_forall_isCompl_range_sobolev_gaugeFixedLinearizationSection`:
   finitely many smooth perturbations eliminate the cokernel in every Sobolev order.
 * `TauCeti.SpinCStructure.surjective_sobolev_universalLinearizationSection_iff` and
@@ -202,11 +202,6 @@ local instance instFactFinrankTangentSpaceUniversalLinearization (x : X) :
 local notation "D⁺" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ s hs A'
   (leviCivitaConnection I₀ X) (Eq.refl (-(1 : ℂ))) (isMetricCompatible_leviCivitaConnection I₀)
 
-/-- The chiral Dirac operator `D_A⁻ : Γ(W⁻) → Γ(W⁺)`, over the Levi-Civita connection. -/
-local notation "D⁻" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ s hs A'
-  (leviCivitaConnection I₀ X) (Eq.symm (neg_neg (1 : ℂ)))
-    (isMetricCompatible_leviCivitaConnection I₀)
-
 /-! ### The universal linearization -/
 
 /-- **The universal linearization of the Seiberg–Witten equations on smooth sections**, at a
@@ -285,19 +280,18 @@ private theorem snd_fst_eq_zero_of_forall_integral_eq_zero (hA' : IsConnectionFo
     (F := Λ⁺) (V := s.selfDualTwoFormBundle o hQ b) (s := β) β.isClosed_tsupport.isCompact h0,
     ContMDiffSection.coe_zero, Pi.zero_apply]
 
-/-- **The smooth annihilator of the universal linearization at an irreducible solution.** On a
-closed connected four-manifold let `ψ` be a smooth positive spinor with `D_A⁺ ψ = 0` which does not
-vanish identically. A smooth section `(f, β, χ)` of `(ℝ ⊕ Λ⁺_s) ⊕ W⁻` is `L²`-orthogonal to the
-range of the universal linearization at `(A, ψ)` exactly when `f = 0`, `β = 0`, `D_A⁻ χ = 0` and
-`χ` vanishes at every point where `ψ` does not. -/
+/-- **The smooth annihilator of the universal linearization at an irreducible solution is zero.** On
+a closed connected four-manifold let `ψ` be a smooth positive spinor with `D_A⁺ ψ = 0` which does
+not vanish identically. A smooth section `(f, β, χ)` of `(ℝ ⊕ Λ⁺_s) ⊕ W⁻` is `L²`-orthogonal to the
+range of the universal linearization at `(A, ψ)` exactly when it is zero. -/
 theorem forall_integral_inner_universalLinearizationSection_eq_zero_iff [PreconnectedSpace X]
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A') {ψ : Γ(W⁺)}
     (hψ₀ : ψ ≠ 0) (hDψ : ∀ x, (D⁺) ψ x = 0) (w : Γ(ℝ⊕Λ⁺⊕W⁻)) :
     (∀ p, ∫ x, ((w x).1.1 * (s.universalLinearizationSection hs hA' ψ p x).1.1 +
       ⟪(w x).1.2, (s.universalLinearizationSection hs hA' ψ p x).1.2⟫_ℝ +
         (⟪(w x).2, (s.universalLinearizationSection hs hA' ψ p x).2⟫_ℂ).re)
-          ∂riemannianVolume I₀ X = 0) ↔
-      (∀ x, (w x).1 = 0) ∧ (∀ x, (D⁻) (fun y ↦ (w y).2) x = 0) ∧ ∀ x, ψ x ≠ 0 → (w x).2 = 0 := by
+          ∂riemannianVolume I₀ X = 0) ↔ w = 0 := by
+  refine ⟨fun H ↦ ?_, fun hw p ↦ by simp [hw]⟩
   let f := ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _
     (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ w)
   have hf : ⇑f = fun x ↦ (w x).1.1 := funext fun x ↦ by
@@ -307,36 +301,35 @@ theorem forall_integral_inner_universalLinearizationSection_eq_zero_iff [Preconn
   have key := s.forall_integral_gaugeRow_add_diracRow_eq_zero_iff hs h₂ hA' ψ.contMDiff
     (by simpa [ContMDiffSection.ext_iff] using hψ₀) hDψ hf'
     (χ := fun x ↦ (w x).2) (Bundle.Prod.contMDiff_snd.comp w.contMDiff)
-  constructor
-  · intro H
-    have hβ := s.snd_fst_eq_zero_of_forall_integral_eq_zero hs hA' ψ w H
-    obtain ⟨hf₀, hχ⟩ := key.1 fun θ φ hφ ↦ by
-      obtain ⟨σ, hθ, hσ⟩ := s.exists_variation_eq (ρ := ρ) (hρ := hρ) θ ⟨φ, hφ⟩
-      rw [← H (σ, 0)]
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      have h := s.pairing_universalLinearizationSection_of_eq_zero hs hA' ψ (hβ x) σ 0
-      rw [hθ, hσ, ContMDiffSection.coeFn_mk] at h
-      exact h.symm
-    exact ⟨fun x ↦ Prod.ext (congrFun hf₀ x) (hβ x), hχ⟩
-  · rintro ⟨hw, hχ⟩ ⟨σ, h⟩
-    rw [← key.2 ⟨funext fun x ↦ congrArg Prod.fst (hw x), hχ⟩ θ[σ] (fun y ↦ (σ y).2)
-      (Bundle.Prod.contMDiff_snd.comp σ.contMDiff)]
-    exact integral_congr_ae (.of_forall fun x ↦
-      s.pairing_universalLinearizationSection_of_eq_zero hs hA' ψ (congrArg Prod.snd (hw x)) σ h)
+  have hβ := s.snd_fst_eq_zero_of_forall_integral_eq_zero hs hA' ψ w H
+  obtain ⟨hf₀, -, hχ⟩ := key.1 fun θ φ hφ ↦ by
+    obtain ⟨σ, hθ, hσ⟩ := s.exists_variation_eq (ρ := ρ) (hρ := hρ) θ ⟨φ, hφ⟩
+    rw [← H (σ, 0)]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    have h := s.pairing_universalLinearizationSection_of_eq_zero hs hA' ψ (hβ x) σ 0
+    rw [hθ, hσ, ContMDiffSection.coeFn_mk] at h
+    exact h.symm
+  -- By unique continuation `ψ` is nonzero on a dense set, so the continuous `‖χ‖²` vanishes.
+  have hχ₀ := (s.continuous_norm_sq_halfSpinorBundle
+    (Bundle.Prod.contMDiff_snd.comp w.contMDiff)).ext_on
+      (s.dense_setOf_ne_zero_of_halfSpinorDiracOperator_eq_zero hs _ rfl _ hA' hDψ hψ₀)
+      continuous_const fun y hy ↦ show ‖(w y).2‖ ^ 2 = 0 by
+        rw [hχ y hy, norm_zero, zero_pow two_ne_zero]
+  exact ContMDiffSection.ext fun x ↦ Prod.ext (Prod.ext (congrFun hf₀ x) (hβ x))
+    (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (congrFun hχ₀ x)))
 
 end Annihilator
 
 /-! ### Surjectivity on smooth sections -/
 
-/-- **Surjectivity of the universal linearization on smooth sections.** On a closed connected
-four-manifold let `ψ` be a smooth positive spinor with `D_A⁺ ψ = 0` which does not vanish
-identically. The universal linearization at `(A, ψ)` is onto exactly when the only smooth solution
-`χ` of `D_A⁻ χ = 0` which vanishes at every point where `ψ` does not is `χ = 0`. -/
-theorem surjective_universalLinearizationSection_iff [PreconnectedSpace X]
+/-- **Surjectivity of the universal linearization at an irreducible solution.** On a closed
+connected four-manifold let `ψ` be a smooth positive spinor with `D_A⁺ ψ = 0` which does not vanish
+identically. Then the universal linearization at `(A, ψ)` is onto on smooth sections: the
+perturbations of the curvature equation eliminate the cokernel of the gauge-fixed linearization. -/
+theorem surjective_universalLinearizationSection [PreconnectedSpace X]
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A') {ψ : Γ(W⁺)}
     (hψ₀ : ψ ≠ 0) (hDψ : ∀ x, (D⁺) ψ x = 0) :
-    Function.Surjective (s.universalLinearizationSection hs hA' ψ) ↔
-      ∀ χ : Γ(W⁻), (∀ x, (D⁻) χ x = 0) → (∀ x, ψ x ≠ 0 → χ x = 0) → χ = 0 := by
+    Function.Surjective (s.universalLinearizationSection hs hA' ψ) := by
   let : MeasurableSpace X := borel X
   have : BorelSpace X := ⟨rfl⟩
   obtain ⟨g, hg⟩ := s.exists_contMDiffRiemannianMetric_gaugeFixedTargetBundle (o := o) (hQ := hQ)
@@ -347,42 +340,9 @@ theorem surjective_universalLinearizationSection_iff [PreconnectedSpace X]
     exact le_sup_left
   rw [← LinearMap.range_eq_top, (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
     ).eq_top_iff_forall_integral_inner_eq_zero hasSmoothPositiveDensity_riemannianVolume _ g hrange]
-  have hann (w : Γ(ℝ⊕Λ⁺⊕W⁻)) :
-      (∀ u ∈ LinearMap.range (s.universalLinearizationSection hs hA' ψ),
-        ∫ x, g.inner x (u x) (w x) ∂riemannianVolume I₀ X = 0) ↔
-      (∀ x, (w x).1 = 0) ∧ (∀ x, (D⁻) (fun y ↦ (w y).2) x = 0) ∧ ∀ x, ψ x ≠ 0 → (w x).2 = 0 := by
-    rw [← s.forall_integral_inner_universalLinearizationSection_eq_zero_iff hs h₂ hA' hψ₀ hDψ]
-    simp only [LinearMap.mem_range, forall_exists_index, forall_apply_eq_imp_iff, hg]
-  refine ⟨fun H χ hχ hχψ ↦ ?_, fun H w hw ↦ ?_⟩
-  · let w := ContMDiffSection.inrLinearMap ℝ I₀ (ℝ × Λ⁺) S⁻ ∞
-      (Trivial X ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) (s.halfSpinorBundle o hQ b ρ hρ (-1)) χ
-    have hw (x : X) : w x = (0, χ x) := ContMDiffSection.inrLinearMap_apply ..
-    have h := H w ((hann w).2 (by simpa only [hw, implies_true, true_and] using ⟨hχ, hχψ⟩))
-    exact ContMDiffSection.ext fun x ↦ congrArg Prod.snd
-      ((hw x).symm.trans (congrArg (fun u : Γ(ℝ⊕Λ⁺⊕W⁻) ↦ u x) h))
-  · obtain ⟨hw₁, hχ⟩ := (hann w).1 hw
-    let χ := ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _ w
-    have hχw : ⇑χ = fun x ↦ (w x).2 := funext fun x ↦ ContMDiffSection.sndLinearMap_apply ..
-    have h : χ = 0 := H χ (by rw [hχw]; exact hχ.1) (by rw [hχw]; exact hχ.2)
-    exact ContMDiffSection.ext fun x ↦ Prod.ext (hw₁ x)
-      ((congrFun hχw x).symm.trans (congrArg (fun u : Γ(W⁻) ↦ u x) h))
-
-/-- **Surjectivity of the universal linearization at a solution whose zeros have no interior.** On a
-closed connected four-manifold let `ψ` be a smooth positive spinor with `D_A⁺ ψ = 0` which is
-nonzero on a dense set. Then the universal linearization at `(A, ψ)` is onto on smooth sections. -/
-theorem surjective_universalLinearizationSection_of_dense [PreconnectedSpace X]
-    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A') {ψ : Γ(W⁺)}
-    (hψ : Dense {x | ψ x ≠ 0}) (hDψ : ∀ x, (D⁺) ψ x = 0) :
-    Function.Surjective (s.universalLinearizationSection hs hA' ψ) := by
-  rcases isEmpty_or_nonempty X with _ | _
-  · exact fun w ↦ ⟨0, ContMDiffSection.ext isEmptyElim⟩
-  obtain ⟨x₀, hx₀⟩ := hψ.nonempty
-  refine (s.surjective_universalLinearizationSection_iff hs h₂ hA'
-    (fun h ↦ hx₀ (by rw [h, ContMDiffSection.coe_zero, Pi.zero_apply])) hDψ).2
-      fun χ _ hχψ ↦ ContMDiffSection.ext fun x ↦ ?_
-  have h := (s.continuous_norm_sq_halfSpinorBundle χ.contMDiff).ext_on hψ continuous_const
-    fun y hy ↦ show ‖χ y‖ ^ 2 = 0 by rw [hχψ y hy, norm_zero, zero_pow two_ne_zero]
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (congrFun h x))
+  intro w hw
+  rw [← s.forall_integral_inner_universalLinearizationSection_eq_zero_iff hs h₂ hA' hψ₀ hDψ]
+  simpa only [LinearMap.mem_range, forall_exists_index, forall_apply_eq_imp_iff, hg] using hw
 
 /-! ### Sobolev spaces -/
 

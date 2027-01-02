@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
@@ -14,9 +15,12 @@ import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Coprime
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.PowerSeries.Quotient.Map
 
 /-!
 # Adic completeness and completion of `A[X] / (f)`
@@ -25,7 +29,9 @@ For a monic polynomial `f` over an `I`-adically complete ring `A`, the quotient 
 finite and free over `A`, hence complete for the extension of `I`.
 
 For any polynomial `f` over a commutative ring `R`, divisibility by a nonzero integer in
-`AdjoinRoot f` can be tested after passing to the `p`-adic completions of `R`, for all primes `p`.
+`AdjoinRoot f` can be tested after passing to the `p`-adic completions of `R`, for all primes `p`;
+for `f` monic and `R` torsion-free as a `ℤ`-module, so can divisibility of power series over
+`AdjoinRoot f` by a series whose constant coefficient divides a nonzero integer.
 Conversely, elements over all these completions can be approximated modulo a nonzero integer by one
 element of `AdjoinRoot f`.
 
@@ -40,6 +46,9 @@ period ring `A_max`.
   `AdjoinRoot f` is complete for the extension of `I`.
 * `AdjoinRoot.natCast_dvd_iff_forall_prime`: divisibility by a nonzero integer in `AdjoinRoot f` is
   detected over the `p`-adic completions of the base.
+* `AdjoinRoot.dvd_of_forall_adicCompletion`: for `f` monic over a `ℤ`-torsion-free ring,
+  divisibility in `(R[X]/(f))⟦X⟧` by a series whose constant coefficient divides a nonzero integer
+  is detected over the `p`-adic completions of the base.
 * `AdjoinRoot.exists_forall_natCast_dvd_sub_map`: elements over quotients of all the
   `p`-adic completions of the base are approximated modulo a nonzero integer by one element of
   `AdjoinRoot f`.
@@ -111,6 +120,34 @@ theorem AdjoinRoot.natCast_dvd_iff_forall_prime {R : Type*} [CommRing R] {f : R[
       ((TauCeti.natCast_pow_multiplicity_dvd p n).trans (h P))
   rw [AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective] at ha
   simpa [P, k, Ideal.span_singleton_pow, Ideal.map_span, Ideal.mem_span_singleton] using ha
+
+/-- **Local detection of divisibility by a power series.** Let `R` be torsion-free as a `ℤ`-module,
+let `f` be a monic polynomial over `R`, and let `F p` be its image over the `p`-adic completion
+`R̂_p` of `R`. A power series `g` over `R[X]/(f)` whose constant coefficient divides a nonzero
+integer divides a power series `h` as soon as, for every prime `p`, the image of `g` over
+`R̂_p[X]/(F p)` divides that of `h`. -/
+theorem AdjoinRoot.dvd_of_forall_adicCompletion {R : Type*} [CommRing R] [Module.IsTorsionFree ℤ R]
+    {f : R[X]} (hf : f.Monic) {F : ∀ p : Nat.Primes, (AdicCompletion (.span {((p : ℕ) : R)}) R)[X]}
+    (hF : ∀ p, F p = f.map (algebraMap R _)) {n : ℕ} (hn : n ≠ 0) {g h : PowerSeries (AdjoinRoot f)}
+    (hg : PowerSeries.constantCoeff g ∣ n)
+    (hdvd : ∀ p, PowerSeries.map (AdjoinRoot.map (algebraMap R _) f (F p) (hF p).dvd) g ∣
+      PowerSeries.map (AdjoinRoot.map (algebraMap R _) f (F p) (hF p).dvd) h) :
+    g ∣ h := by
+  let j (p : Nat.Primes) := AdjoinRoot.map (algebraMap R _) f (F p) (hF p).dvd
+  refine PowerSeries.dvd_of_forall_map_dvd_map (φ := j) rfl (fun p ↦ ?_) (fun b hb ↦ ?_) hdvd
+  · -- The image of the constant coefficient divides `n`, which is regular.
+    have := AdicCompletion.isTorsionFree_int_span_natCast (M := R) (p : ℕ) (R := R)
+    have hreg := ((hF p).symm ▸ hf.map _ : (F p).Monic).isRegular_natCast_adjoinRoot hn
+    exact (isLeftRegular_iff_isRegular.1 (hreg.left.of_dvd
+      (by simpa using _root_.map_dvd (j p) hg))).mem_nonZeroDivisors
+  · -- If `n = c u`, then `c` divides `b` exactly when `n` divides `u b`.
+    obtain ⟨u, hu⟩ := hg
+    have hu' : IsLeftRegular u :=
+      (hf.isRegular_natCast_adjoinRoot hn).left.of_dvd (Dvd.intro_left _ hu.symm)
+    obtain ⟨c, hc⟩ := (AdjoinRoot.natCast_dvd_iff_forall_prime (a := u * b) hF hn).2 fun p ↦ by
+      rw [← map_natCast (j p), hu, map_mul, mul_comm, map_mul]
+      exact mul_dvd_mul_left _ (hb p)
+    exact ⟨c, hu' (by dsimp only; rw [hc, hu]; ring)⟩
 
 /-- **Simultaneous approximation modulo an integer.** Let `f` be a polynomial over `R`. For every
 prime `p` let `σ p : R̂_p → B p` be a surjective ring homomorphism from the `p`-adic completion of

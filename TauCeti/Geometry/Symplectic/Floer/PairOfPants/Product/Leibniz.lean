@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSp
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Gluing
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.BrokenCount
 
 /-!
 # The Leibniz rule for the mod-two pair-of-pants product
@@ -39,8 +39,11 @@ The coefficient of `∂ m(a, b) + m(∂a, b) + m(a, ∂b)` at orbits with
 ends (`TauCeti.SymplecticForm.onceBrokenCount`). Its terms count exactly the once-broken pairs of
 pants of `TauCeti.SymplecticForm.BrokenPairOfPantsSpace`
 (`TauCeti.SymplecticForm.natCard_brokenPairOfPantsSpace_eq_onceBrokenCount`), where a trajectory at
-the output end is reflected, since the positive end chart reverses that end. These pairs are the
-boundary points of a compact one-dimensional manifold, so their number is even
+the output end is reflected, since the positive end chart reverses that end. The same holds for a
+trajectory paired with any other kind of configuration that is counted by the orbits at its ends
+(`TauCeti.SymplecticForm.natCard_sigma_prod_connectingModuliSpace_eq_onceBrokenCount`). The
+once-broken pairs of pants are the boundary points of a compact one-dimensional manifold, so their
+number is even
 (`TauCeti.SymplecticForm.even_onceBrokenCount_pairOfPantsCount`).
 
 ## References
@@ -60,154 +63,6 @@ open TauCeti.ThricePuncturedSphere.Puncture TauCeti.ConformalSobolev TauCeti.Flo
 open scoped NNReal Manifold
 
 namespace TauCeti.SymplecticForm
-
-section Count
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ}
-  {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
-  {B : Set V}
-
-/-- Replacing the orbit at one end before or after reading the orbits in the positive end charts
-gives the same loops. -/
-private theorem update_comp_endSign_mul (X : ∀ r, ω.periodicOrbitsIn (H r) B) (q : Puncture)
-    (w : ω.periodicOrbitsIn (H q) B) :
-    update (fun r t ↦ (X r).val (r.endSign * t)) q (fun t ↦ w.val (q.endSign * t)) =
-      fun r t ↦ (update X q w r).val (r.endSign * t) := by
-  funext r
-  obtain rfl | hr := eq_or_ne r q
-  · simp only [update_self]
-  · simp only [update_of_ne hr]
-
-/-- The moduli space of Floer pairs of pants whose ends are the orbits `x_r`, read in the positive
-end charts, has as many elements as there are Floer pairs of pants with ends `x_r`, as maps on
-`S`. -/
-private theorem natCard_floerPairOfPantsSpace_eq (X : ∀ r, ω.periodicOrbitsIn (H r) B) :
-    Nat.card (ω.floerPairOfPantsSpace K J H B fun r t ↦ (X r).val (r.endSign * t)) =
-      (thricePuncturedSphereReal.domRestrict ''
-        ω.floerPairsOfPantsWithEnds K J positiveEndChart X).ncard := by
-  rw [Nat.card_coe_set_eq, ← ncard_image_of_injective _ (DFunLike.coe_injective
-    (F := C(thricePuncturedSphereReal, V)))]
-  congr 1
-  ext g
-  constructor
-  · rintro ⟨f, hf, rfl⟩
-    obtain ⟨u, hu, h⟩ := mem_floerPairOfPantsSpace.1 hf
-    exact ⟨u, mem_floerPairsOfPantsWithEnds_positiveEndChart.2 h, funext fun z ↦ (hu z).symm⟩
-  · rintro ⟨u, hu, rfl⟩
-    have h := mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hu
-    have hc := (contDiffOn_one_of_mem_floerPairsOfPants h.1.choose_spec).continuousOn
-    exact ⟨⟨_, continuousOn_iff_continuous_domRestrict.1 hc⟩,
-      mem_floerPairOfPantsSpace.2 ⟨u, fun _ ↦ rfl, h⟩, rfl⟩
-
-/-- A connecting trajectory of the end data in the positive end chart is a connecting trajectory of
-the data at the end, for an input, and the reflection of one in the other direction, for the
-output. -/
-private theorem isConnectingTrajectory_of_positiveEndHamiltonian {r : Puncture}
-    (hH : Periodic (H r) 1) {x y : ℝ → V} {v : ℝ × ℝ → V}
-    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H r) (fun t ↦ Je r (r.endSign * t)) B
-      (fun t ↦ x (r.endSign * t)) (fun t ↦ y (r.endSign * t)) v) :
-    (r.endSign = 1 → ω.IsConnectingTrajectory (H r) (Je r) B x y v) ∧
-      (r.endSign = -1 → ω.IsConnectingTrajectory (H r) (Je r) B y x fun z ↦ v (-z)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (isConnectingTrajectory_comp_neg_iff hH).1 ?_⟩
-  · simpa only [positiveEndHamiltonian_of_endSign_eq_one H h, h, one_mul] using hv
-  · simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H h, h, neg_one_mul, neg_neg] using hv
-
-/-- The connecting trajectories modulo translation of the end data in the positive end chart are as
-many as those of the data at the end, in the same direction for an input and in the other direction
-for the output. -/
-private theorem natCard_connectingModuliSpace_positiveEndHamiltonian {r : Puncture}
-    (hH : Periodic (H r) 1) (x y : ℝ → V) :
-    (r.endSign = 1 → Nat.card (ω.ConnectingModuliSpace (positiveEndHamiltonian H r)
-        (fun t ↦ Je r (r.endSign * t)) B (fun t ↦ x (r.endSign * t)) fun t ↦ y (r.endSign * t)) =
-      Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B x y)) ∧
-    (r.endSign = -1 → Nat.card (ω.ConnectingModuliSpace (positiveEndHamiltonian H r)
-        (fun t ↦ Je r (r.endSign * t)) B (fun t ↦ x (r.endSign * t)) fun t ↦ y (r.endSign * t)) =
-      Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B y x)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simp only [positiveEndHamiltonian_of_endSign_eq_one H h, h, one_mul]
-  · simp only [positiveEndHamiltonian_of_endSign_eq_neg_one H h, h, neg_one_mul,
-      natCard_connectingModuliSpace_comp_neg hH]
-
-variable [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)]
-  [∀ r, DecidableEq (ω.periodicOrbitsIn (H r) B)]
-
-/-- The number of once-broken pairs of pants, as a sum over the end and the orbit at which they are
-broken. -/
-private theorem natCard_brokenPairOfPantsSpace_eq_sum
-    {Je' : Puncture → ℝ → V → AlmostComplexStructure V} (X : ∀ r, ω.periodicOrbitsIn (H r) B)
-    [Finite (ω.BrokenPairOfPantsSpace K J H Je' B fun r t ↦ (X r).val (r.endSign * t))] :
-    Nat.card (ω.BrokenPairOfPantsSpace K J H Je' B fun r t ↦ (X r).val (r.endSign * t)) =
-      ∑ q, ∑ w with w ≠ X q, (thricePuncturedSphereReal.domRestrict ''
-          ω.floerPairsOfPantsWithEnds K J positiveEndChart (update X q w)).ncard *
-        Nat.card (ω.ConnectingModuliSpace (positiveEndHamiltonian H q) (Je' q) B
-          (fun t ↦ w.val (q.endSign * t)) fun t ↦ (X q).val (q.endSign * t)) := by
-  set x : Puncture → ℝ → V := fun r t ↦ (X r).val (r.endSign * t)
-  let β (q : Puncture) (y : ℝ → V) := ω.floerPairOfPantsSpace K J H B (update x q y) ×
-    ω.ConnectingModuliSpace (positiveEndHamiltonian H q) (Je' q) B y (x q)
-  have h₁ (q : Puncture) : Finite (Σ y : {y // y ∈ ω.periodicOrbitsIn (positiveEndHamiltonian H q) B
-      ∧ y ≠ x q}, β q y) :=
-    .of_injective (fun p ↦ (⟨q, p⟩ : ω.BrokenPairOfPantsSpace K J H Je' B x)) fun _ _ h ↦
-      eq_of_heq (Sigma.mk.inj h).2
-  rw [Nat.card_sigma]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  -- The orbits at which the pair can break at the end `q` are the orbits of `H_q` other than `x_q`.
-  let e : {w : ω.periodicOrbitsIn (H q) B // w ≠ X q} ≃
-      {y // y ∈ ω.periodicOrbitsIn (positiveEndHamiltonian H q) B ∧ y ≠ x q} :=
-    ((positiveEndOrbitEquiv q).subtypeEquiv (q := fun y ↦ y.val ≠ x q) fun w ↦ by
-      simp only [x]
-      rw [← coe_positiveEndOrbitEquiv_apply q (X q), Ne, Ne, Subtype.val_inj,
-        (positiveEndOrbitEquiv q).injective.eq_iff]).trans
-      (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ ω.periodicOrbitsIn _ B) (· ≠ x q))
-  have he (w) : (e w).val = fun t ↦ w.val.val (q.endSign * t) := by
-    simp only [e, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
-      Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, coe_positiveEndOrbitEquiv_apply]
-  have h₂ : Finite (Σ w, β q (e w)) :=
-    .of_equiv _ (Equiv.sigmaCongrLeft (β := fun y ↦ β q y.val) e).symm
-  have h₃ (w) : Finite (β q (e w)) :=
-    .of_injective (fun p ↦ (⟨w, p⟩ : Σ w, β q (e w))) fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
-  rw [← Nat.card_congr (Equiv.sigmaCongrLeft (β := fun y ↦ β q y.val) e), Nat.card_sigma,
-    Finset.sum_subtype _ (p := (· ≠ X q)) (by simp)]
-  refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [Nat.card_prod, he, update_comp_endSign_mul, natCard_floerPairOfPantsSpace_eq]
-
-/-- **The once-broken pairs of pants are those counted by the failure of the Leibniz rule.** For
-one-periodic Hamiltonians `H_r` at the ends and orbits `x`, `y` and `z` in `B` of `H_0`, `H_1` and
-`H_∞`, suppose that there are finitely many once-broken Floer pairs of pants in `B` for the end
-structures `t ↦ J_r(±t)` whose asymptotic orbits, read in the positive end charts, are `t ↦ x(t)`,
-`t ↦ y(t)` and `t ↦ z(-t)`; the sign is that of the end, `+` at the inputs and `-` at the output.
-Then their number is `TauCeti.SymplecticForm.onceBrokenCount`, the sum over the three ends and the
-intermediate orbits of the products of the numbers of pairs of pants and of connecting trajectories
-of `(H_r, J_r)`. For regular data and
-`deg x + deg y = deg z + dim_ℂ F + 1` there are finitely many, by
-`TauCeti.SymplecticForm.finite_brokenPairOfPantsSpace`. -/
-theorem natCard_brokenPairOfPantsSpace_eq_onceBrokenCount (hH : ∀ q, Periodic (H q) 1)
-    (x : ω.periodicOrbitsIn (H zero) B) (y : ω.periodicOrbitsIn (H one) B)
-    (z : ω.periodicOrbitsIn (H inf) B)
-    [Finite (ω.BrokenPairOfPantsSpace K J H (fun r t ↦ Je r (r.endSign * t)) B fun r t ↦
-      (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t))] :
-    Nat.card (ω.BrokenPairOfPantsSpace K J H (fun r t ↦ Je r (r.endSign * t)) B fun r t ↦
-        (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t)) =
-      ω.onceBrokenCount Je (ω.pairOfPantsCount K J positiveEndChart) x y z := by
-  rw [natCard_brokenPairOfPantsSpace_eq_sum
-    (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B), Puncture.sum_univ, onceBrokenCount_def,
-    add_comm]
-  have h₀ (w) : update (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) zero w =
-      Puncture.rec w y z := funext fun r ↦ by cases r <;> simp
-  have h₁ (w) : update (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) one w =
-      Puncture.rec x w z := funext fun r ↦ by cases r <;> simp
-  have h₂ (w) : update (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) inf w =
-      Puncture.rec x y w := funext fun r ↦ by cases r <;> simp
-  refine congrArg₂ _ (Finset.sum_congr (by simp only [ne_comm]) fun w _ ↦ ?_) (congrArg₂ _
-    (Finset.sum_congr rfl fun w _ ↦ ?_) (Finset.sum_congr rfl fun w _ ↦ ?_))
-  · rw [mul_comm, h₂, pairOfPantsCount_def,
-      (natCard_connectingModuliSpace_positiveEndHamiltonian (hH inf) _ _).2 endSign_inf]
-  · rw [h₀, pairOfPantsCount_def,
-      (natCard_connectingModuliSpace_positiveEndHamiltonian (hH zero) _ _).1 endSign_zero]
-  · rw [h₁, pairOfPantsCount_def,
-      (natCard_connectingModuliSpace_positiveEndHamiltonian (hH one) _ _).1 endSign_one]
-
-end Count
 
 section Regular
 

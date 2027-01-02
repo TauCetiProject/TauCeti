@@ -260,13 +260,13 @@ def coconeEquivalence : (quotient J G ⟶ H) ≌ Cocone.{max (w + 1) u v} G H :=
   (stackificationUniversal.{w, w, w} J (toPseudofunctor.{max (w + 1) u v} G) H).trans
     (Cocone.ofStrongTransFunctor G H).asEquivalence
 
-/-- The equivalence `coconeEquivalence` sends `φ` to the cocone of its restriction to the prestack
-of `G`. -/
+/-- The functor of `coconeEquivalence` sends a strong transformation to the cocone of its
+restriction to the prestack of `G`. -/
 @[simp]
-lemma coconeEquivalence_functor_obj (φ : quotient J G ⟶ H) :
-    (coconeEquivalence J G H).functor.obj φ = Cocone.ofStrongTrans (unit J G ≫ φ) :=
-  congrArg (fun F ↦ (F ⋙ Cocone.ofStrongTransFunctor G H).obj φ)
-    (stackificationUniversal_functor.{w, w, w} J)
+lemma coconeEquivalence_functor :
+    (coconeEquivalence J G H).functor =
+      precomp H (unit J G) ⋙ Cocone.ofStrongTransFunctor G H :=
+  congrArg (· ⋙ Cocone.ofStrongTransFunctor G H) (stackificationUniversal_functor.{w, w, w} J)
 
 end desc
 

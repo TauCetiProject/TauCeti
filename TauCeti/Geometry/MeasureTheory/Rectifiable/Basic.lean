@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 public import Mathlib.Data.Nat.Pairing
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Countably rectifiable sets
@@ -25,7 +26,8 @@ localized and their parametrizations to be composed without imposing regularity 
 set. Patches are maps from subtypes, so even an empty target requires no arbitrary base point.
 In a finite-dimensional real normed space, the patches extend to Lipschitz maps defined
 on all of `EuclideanSpace ℝ (Fin k)` (`TauCeti.CountablyRectifiable.exists_lipschitzWith_cover`).
-Hence `μHE[k]` is σ-finite on a countably `k`-rectifiable set
+
+In every extended metric space `μHE[k]` is σ-finite on a countably `k`-rectifiable set
 (`TauCeti.CountablyRectifiable.sigmaFinite_restrict`), which is cut into countably many pieces of
 finite measure (`TauCeti.CountablyRectifiable.exists_iUnion_finite`), so that almost everywhere
 statements on it can be checked on subsets of finite measure
@@ -261,31 +263,60 @@ theorem CountablyRectifiable.exists_lipschitzWith_cover {k : ℕ} {s : Set V}
   rintro _ ⟨x, rfl⟩
   exact ⟨x, hFf n x⟩
 
+end FiniteDimensional
+
+/-- The image of a rectifiable set under a map that is locally Lipschitz on it is rectifiable. -/
+theorem CountablyRectifiable.image_of_locallyLipschitzOn (hs : CountablyRectifiable k s)
+    {g : X → Y} (hg : LocallyLipschitzOn s g) : CountablyRectifiable k (g '' s) := by
+  -- The patches and the null set that they miss are separable, hence so is `s`.
+  have hsep : TopologicalSpace.IsSeparable s := by
+    obtain ⟨A, f, hf, hnull⟩ := countablyRectifiable_iff.1 hs
+    have h0 := (Measure.euclideanHausdorffMeasure_eq_zero_iff.1 hnull).trans_ne ENNReal.zero_ne_top
+    refine ((Measure.isSeparable_of_hausdorffMeasure_ne_top h0).union
+      (.iUnion fun i ↦ TopologicalSpace.isSeparable_range (hf i).choose_spec.continuous)).mono ?_
+    rw [sdiff_union_self]
+    exact subset_union_left
+  obtain ⟨U, _, _, hcov, hLip⟩ := hg.exists_open_cover_lipschitzOnWith hsep
+  rw [← inter_eq_left.2 hcov, inter_iUnion, image_iUnion]
+  exact .iUnion fun n ↦ (hs.mono inter_subset_left).image (hLip n)
+
 /-- The `k`-dimensional Hausdorff measure is σ-finite on every countably `k`-rectifiable set. -/
-theorem CountablyRectifiable.sigmaFinite_restrict {k : ℕ} {s : Set V}
+theorem CountablyRectifiable.sigmaFinite_restrict {k : ℕ} {s : Set X}
     (hs : CountablyRectifiable k s) : SigmaFinite (μHE[k].restrict s) := by
-  obtain ⟨F, hF, hnull⟩ := hs.exists_lipschitzWith_cover
-  choose K hK using hF
-  let C (p : ℕ × ℕ) : Set V := F p.1 '' Metric.closedBall 0 p.2
-  have hCU : ⋃ p, C p = ⋃ n, range (F n) := by
-    simp_rw [C, iUnion_prod', ← image_iUnion, Metric.iUnion_closedBall_nat, image_univ]
-  have hCm (p : ℕ × ℕ) : MeasurableSet (C p) :=
-    ((isCompact_closedBall _ _).image (hK p.1).continuous).measurableSet
+  obtain ⟨A, f, hf, hnull⟩ := hs
+  choose K hK using hf
+  -- The images of the bounded parts of the patches have finite measure and cover `s` up to a null
+  -- set. They need not be measurable, so they are replaced by measurable hulls.
+  let C (p : ℕ × ℕ) : Set X :=
+    toMeasurable μHE[k] (f p.1 '' {a | ‖(a : EuclideanSpace ℝ (Fin k))‖ ≤ p.2})
+  have hCU : ⋃ n, range (f n) ⊆ ⋃ p, C p := by
+    refine iUnion_subset fun n ↦ ?_
+    rintro _ ⟨a, rfl⟩
+    obtain ⟨m, hm⟩ := exists_nat_ge ‖(a : EuclideanSpace ℝ (Fin k))‖
+    exact mem_iUnion.2 ⟨(n, m), subset_toMeasurable _ _ (mem_image_of_mem _ hm)⟩
+  have hCm (p : ℕ × ℕ) : MeasurableSet (C p) := measurableSet_toMeasurable _ _
   refine Measure.sigmaFinite_of_countable (S := insert (⋃ p, C p)ᶜ (range C))
     ((countable_range C).insert _) ?_ (by rw [sUnion_insert, sUnion_range, compl_union_self])
   rintro _ (rfl | ⟨p, rfl⟩)
-  · rw [Measure.restrict_apply (MeasurableSet.iUnion hCm).compl, hCU, inter_comm,
-      ← Set.sdiff_eq, hnull]
+  · rw [Measure.restrict_apply (MeasurableSet.iUnion hCm).compl, inter_comm, ← Set.sdiff_eq,
+      measure_mono_null (sdiff_subset_sdiff_right hCU) hnull]
     exact ENNReal.zero_lt_top
   · refine (Measure.restrict_apply_le _ _).trans_lt ?_
-    simpa only [Measure.euclideanHausdorffMeasure_lt_top_iff, finrank_euclideanSpace_fin] using
-      (hK p.1).lipschitzOnWith.hausdorffMeasure_image_lt_top Metric.isBounded_closedBall
+    rw [measure_toMeasurable]
+    refine ((hK p.1).lipschitzOnWith.euclideanHausdorffMeasure_image_le k).trans_lt
+      (ENNReal.mul_lt_top (by finiteness) ?_)
+    rw [← isometry_subtypeVal.euclideanHausdorffMeasure_image]
+    refine (measure_mono (t := Metric.closedBall 0 p.2) ?_).trans_lt ?_
+    · rintro _ ⟨a, ha, rfl⟩
+      simpa using ha
+    · rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
+      exact Metric.isBounded_closedBall.measure_lt_top
 
 /-- A countably `k`-rectifiable set is cut by countably many pairwise disjoint measurable sets
 covering the space into pieces of finite `μHE[k]` measure. -/
-theorem CountablyRectifiable.exists_iUnion_finite {k : ℕ} {s : Set V}
+theorem CountablyRectifiable.exists_iUnion_finite {k : ℕ} {s : Set X}
     (hs : CountablyRectifiable k s) :
-    ∃ C : ℕ → Set V, (∀ n, MeasurableSet (C n)) ∧ (⋃ n, C n) = univ ∧
+    ∃ C : ℕ → Set X, (∀ n, MeasurableSet (C n)) ∧ (⋃ n, C n) = univ ∧
       Pairwise (Disjoint on C) ∧ ∀ n, μHE[k] (s ∩ C n) ≠ ∞ := by
   have := hs.sigmaFinite_restrict
   refine ⟨disjointed (spanningSets (μHE[k].restrict s)),
@@ -295,9 +326,10 @@ theorem CountablyRectifiable.exists_iUnion_finite {k : ℕ} {s : Set V}
   rw [Measure.restrict_apply (measurableSet_spanningSets _ n), inter_comm]
   exact measure_mono (inter_subset_inter_left _ (disjointed_subset _ n))
 
-/-- A rectifiable set `Γ` is contained in a measurable rectifiable set `Γ'` with
-`μHE[k]⌞Γ' = μHE[k]⌞Γ`. -/
-theorem CountablyRectifiable.exists_measurable_superset {k : ℕ} {Γ : Set V}
+/-- A rectifiable set `Γ` in a finite-dimensional real normed space is contained in a measurable
+rectifiable set `Γ'` with `μHE[k]⌞Γ' = μHE[k]⌞Γ`. -/
+theorem CountablyRectifiable.exists_measurable_superset {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] {k : ℕ} {Γ : Set V}
     (hΓ : CountablyRectifiable k Γ) :
     ∃ Γ', Γ ⊆ Γ' ∧ MeasurableSet Γ' ∧ CountablyRectifiable k Γ' ∧
       (μHE[k] : Measure V).restrict Γ' = μHE[k].restrict Γ := by
@@ -323,8 +355,8 @@ theorem CountablyRectifiable.exists_measurable_superset {k : ℕ} {Γ : Set V}
 /-- A property holds at almost every point of a countably `k`-rectifiable null-measurable set as
 soon as it holds at almost every point of each of its null-measurable subsets of finite `μHE[k]`
 measure. -/
-theorem CountablyRectifiable.ae_of_forall_finite {k : ℕ} {s : Set V}
-    (hs : CountablyRectifiable k s) (hsm : NullMeasurableSet s μHE[k]) {p : V → Prop}
+theorem CountablyRectifiable.ae_of_forall_finite {k : ℕ} {s : Set X}
+    (hs : CountablyRectifiable k s) (hsm : NullMeasurableSet s μHE[k]) {p : X → Prop}
     (h : ∀ A ⊆ s, NullMeasurableSet A μHE[k] → μHE[k] A ≠ ∞ → ∀ᵐ x ∂μHE[k], x ∈ A → p x) :
     ∀ᵐ x ∂μHE[k], x ∈ s → p x := by
   obtain ⟨C, hCm, hCU, -, hC⟩ := hs.exists_iUnion_finite
@@ -332,8 +364,6 @@ theorem CountablyRectifiable.ae_of_forall_finite {k : ℕ} {s : Set V}
     h _ inter_subset_left (hsm.inter (hCm n).nullMeasurableSet) (hC n)] with x hx hxs
   obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
   exact hx n ⟨hxs, hn⟩
-
-end FiniteDimensional
 
 /-- A countably `k`-rectifiable subset of a Euclidean space of dimension larger than `k` is
 Lebesgue-null. -/

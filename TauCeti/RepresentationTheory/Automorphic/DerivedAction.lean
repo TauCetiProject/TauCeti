@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Cen
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
+public import TauCeti.Geometry.Lie.EnvelopingAlgebra.Center
 public import TauCeti.Geometry.Lie.EnvelopingAlgebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
@@ -19,6 +20,7 @@ public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 public import TauCeti.RingTheory.Derivation.Lie
 import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.ForwardDiff
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
@@ -37,7 +39,8 @@ it (`slice_representation`). The submodules `leftInvariantLieSubmodule` and, for
 `leftEquivariantLieSubmodule` are stable under every such operator. A finite-dimensional space of
 functions stable under right translation by a one-parameter subgroup of the archimedean group is
 stable under the derivative in its direction
-(`derivedAction_mem_of_forall_rightTranslate_mem`).
+(`derivedAction_mem_of_forall_rightTranslate_mem`). The derivative along a one-parameter subgroup
+bounds the variation of a function along it (`norm_apply_mul_mulInvariantExp_sub_le`).
 
 On a slice, the monomials in a family of real tangent vectors act as the iterated derivatives along
 the corresponding left-invariant vector fields (`slice_representation_pbwMonomial`). An element of
@@ -235,10 +238,9 @@ theorem representation_algebraMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[�
     representation ℂ _ (adelicSmoothFunctions I G D) u
         (algebraMap ℂ (adelicSmoothFunctions I G D) c) =
       Coalgebra.counit (R := ℂ) u • algebraMap ℂ (adelicSmoothFunctions I G D) c := by
-  rw [← Bialgebra.counitAlgHom_apply, UniversalEnvelopingAlgebra.counitAlgHom_eq_lift_zero]
-  apply LieHom.representation_apply_of_lie_eq_smul
-  intro X
-  rw [lie_eq_derivedAction, derivedAction_algebraMap, zero_apply, zero_smul]
+  refine ext fun t ↦ ?_
+  rw [slice_representation, map_smul, AlgHom.commutes, algebraMap_eq_complexSmoothConstants,
+    Lie.representation_complexSmoothConstants]
 
 /-- Constants are finite under the centre of the enveloping algebra. -/
 @[simp]
@@ -326,23 +328,20 @@ theorem norm_alternating_sum_apply_mul_mulInvariantExp_le (X : GroupLieAlgebra I
   simp only [h0]
   rwa [← hsum, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
 
+/-- **The mean value theorem along a one-parameter subgroup**: a bound for the derivative of `f`
+along `X` at the points `(x exp (s X), t)` with `0 ≤ s ≤ 1` bounds the difference of the values of
+`f` at `(x exp X, t)` and `(x, t)`. -/
+theorem norm_apply_mul_mulInvariantExp_sub_le [T2Space G] (f : adelicSmoothFunctions I G D)
+    (X : GroupLieAlgebra I G) (x : G) (t : D) {C : ℝ} (hC : ∀ s ∈ Set.Icc (0 : ℝ) 1,
+      ‖(derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val (x * mulInvariantExp (s • X), t)‖ ≤ C) :
+    ‖f.val (x * mulInvariantExp X, t) - f.val (x, t)‖ ≤ C := by
+  simpa using norm_image_sub_le_of_norm_deriv_le_segment_01'
+    (fun s _ ↦ (hasDerivAt_apply_mul_mulInvariantExp_smul X f x t s).hasDerivWithinAt)
+      fun s hs ↦ hC s (Set.Ico_subset_Icc_self hs)
+
 section Translation
 
 variable [ContinuousConstSMul (ConjAct D) D]
-
-/-- Covariance of right differentiation on real tangent vectors. -/
-theorem rightTranslate_derivedAction_one_tmul (y : G × D) (X : GroupLieAlgebra I G)
-    (f : adelicSmoothFunctions I G D) :
-    rightTranslate I G D y (derivedAction I G D (1 ⊗ₜ[ℝ] X) f) =
-      derivedAction I G D (1 ⊗ₜ[ℝ] Lie.tangentAd (I := I) y.1 X)
-        (rightTranslate I G D y f) := by
-  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-  rw [rightTranslate_apply, derivedAction_one_tmul_apply, derivedAction_one_tmul_apply,
-    coe_slice_rightTranslate, mvfderiv_comp_apply x
-      ((slice I G (t * y.2) f).contMDiff.mdifferentiableAt (by simp))
-      (mdifferentiableAt_mul_right (a := y.1) (b := x)),
-    Lie.mfderiv_mul_right_mulInvariantVectorField, Lie.tangentAd_apply,
-    Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
 
 /-- Right differentiation is equivariant for the adjoint action of the
 archimedean group. The finite coordinate of `y` acts trivially on the Lie algebra. -/
@@ -351,13 +350,10 @@ theorem rightTranslate_derivedAction (y : G × D) (X : ℂ ⊗[ℝ] GroupLieAlge
     rightTranslate I G D y (derivedAction I G D X f) =
       derivedAction I G D ((Lie.tangentAd (I := I) y.1).baseChange ℂ X)
         (rightTranslate I G D y f) := by
-  induction X using TensorProduct.inductionOn with
-  | tmul z X =>
-    rw [LieEquiv.baseChange_tmul]
-    rw [TensorProduct.tmul_eq_smul_one_tmul z X,
-      TensorProduct.tmul_eq_smul_one_tmul z (Lie.tangentAd (I := I) y.1 X)]
-    simp only [map_smul, LinearMap.smul_apply, rightTranslate_derivedAction_one_tmul]
-  | add X Y hX hY => simp only [map_add, LinearMap.add_apply, hX, hY]
+  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
+  have h := congrArg (· x) (Lie.smoothRightTranslate_lie y.1 X (slice I G (t * y.2) f))
+  simpa only [Lie.lie_eq_complexLeftInvariantDerivation, Lie.complexAd_apply, ← slice_derivedAction,
+    ← slice_rightTranslate, slice_apply] using h
 
 /-- Right translation is covariant for the complexified adjoint representation: the form of
 `rightTranslate_derivedAction` for the bracket of the Lie module. -/
@@ -400,15 +396,16 @@ theorem representation_rightTranslate (y : G × D)
   rw [Representation.inv_self_apply, Prod.fst_inv] at h
   rw [← h, Representation.self_inv_apply]
 
-/-- Covariance of the action of the centre of the enveloping algebra. The adjoint action on the
-centre may be nontrivial, if the group is not connected. -/
+/-- Covariance of the action of the centre of the enveloping algebra. The adjoint action
+`TauCeti.Lie.centerAd` on the centre may be nontrivial, if the group is not connected. -/
 theorem rightTranslate_centralAction (y : G × D)
     (z : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))
     (f : adelicSmoothFunctions I G D) :
     rightTranslate I G D y (centralAction ℂ _ (adelicSmoothFunctions I G D) z f) =
-      centralAction ℂ _ (adelicSmoothFunctions I G D) (Subalgebra.centerCongr
-        (mapEquiv ℂ ((Lie.tangentAd (I := I) y.1).baseChange ℂ)) z) (rightTranslate I G D y f) :=
-  map_centralAction_of_map_lie _ _ (fun X v ↦ by
+      centralAction ℂ _ (adelicSmoothFunctions I G D) (Lie.centerAd I G y.1 z)
+        (rightTranslate I G D y f) := by
+  rw [Lie.centerAd_apply]
+  exact map_centralAction_of_map_lie _ _ (fun X v ↦ by
     rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction]) z f
 
 /-- Right translation preserves finiteness under the centre of the enveloping algebra. The

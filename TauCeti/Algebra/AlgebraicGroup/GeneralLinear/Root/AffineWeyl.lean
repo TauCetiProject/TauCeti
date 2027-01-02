@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.DemazureProduct
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.HighestRoot
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -67,6 +68,15 @@ reflection is conjugate to an adjacent transposition by an element of length zer
   is shorter by one.
 * `TauCeti.GeneralLinear.exists_eq_mul_affineSimpleReflection_some_mul_of_length_mul_eq`: the same
   for the second factor of a product in which the lengths add up.
+* `TauCeti.GeneralLinear.iwahoriWeylLength_induction`: the resulting induction principle.
+* `TauCeti.GeneralLinear.iwahoriWeylBruhatLE_affineSimpleReflection_mul_iff`: the elements below
+  `s w` in the Bruhat order, if the simple reflection `s` lengthens `w`.
+* `TauCeti.GeneralLinear.iwahoriWeyl_induction_right`: induction on the length, with right
+  multiplication by elements of length zero and by adjacent transpositions.
+* `TauCeti.GeneralLinear.iwahoriWeylDemazureMul_mul_affineSimpleReflection_of_lt` and
+  `TauCeti.GeneralLinear.iwahoriWeylDemazureMul_mul_affineSimpleReflection_of_gt`: the Demazure
+  product `u ⋆ (v s)` for a simple reflection `s`, if `s` lengthens `u ⋆ v`, or if it shortens
+  `u ⋆ v` and lengthens `v`.
 
 ## References
 
@@ -560,6 +570,142 @@ theorem exists_eq_mul_affineSimpleReflection_some_mul_of_length_mul_eq
     ((congrArg _ (map_mul _ _ _)).symm.trans (hy'.trans (by rw [hs, add_comm])))
   simp only [← map_mul, hs] at h
   exact ⟨τ, k, y', hτ, rfl, hs, hy', h⟩
+
+/-- **The lifting property in coordinates.** If a simple reflection `s` lengthens `w` from the left,
+then the elements below `s w` in the Bruhat order are those `v` for which `v` or `s v` lies below
+`w`. -/
+theorem iwahoriWeylBruhatLE_affineSimpleReflection_mul_iff {t : Option (Fin n)}
+    {v w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hw : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) <
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (affineSimpleReflection n t * w))) :
+    (diagonalRootBase n).IwahoriWeylBruhatLE (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ v)
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (affineSimpleReflection n t * w)) ↔
+      (diagonalRootBase n).IwahoriWeylBruhatLE (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ v)
+          (diagonalExtendedAffineWeylGroupMulEquiv _ w) ∨
+        (diagonalRootBase n).IwahoriWeylBruhatLE
+          (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t * v))
+          (diagonalExtendedAffineWeylGroupMulEquiv _ w) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · simp at hw
+  obtain ⟨s, hs⟩ := exists_inclusion_simple_eq_affineSimpleReflection hn t
+  rw [map_mul, ← hs] at hw ⊢
+  rw [map_mul, ← hs]
+  exact (diagonalRootBase n).iwahoriWeylBruhatLE_inclusion_simple_mul_iff hw
+
+/-- **Induction on the length** in the Iwahori–Weyl group of `GL_(n+1)`. Every element of positive
+length is a product `τ s x` of an element `τ` of length zero, an adjacent transposition `s`, and an
+element `x` which is lengthened by `s`. So a property holds for all elements if it holds for the
+elements of length zero and passes from `x` to these products. -/
+@[elab_as_elim]
+theorem iwahoriWeylLength_induction
+    {P : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)) → Prop}
+    (zero : ∀ w, (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) = 0 → P w)
+    (mul : ∀ τ k x,
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ τ) = 0 →
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ x) <
+        (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv _ (affineSimpleReflection n (some k) * x)) →
+      P x → P (τ * (affineSimpleReflection n (some k) * x))) (w) : P w := by
+  induction hN : (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) generalizing w with
+  | zero => exact zero w hN
+  | succ N ih =>
+    obtain ⟨τ, k, x, hτ, rfl, hx⟩ := exists_eq_mul_affineSimpleReflection_some_mul
+      (g := w) (by omega)
+    rw [mul_assoc] at hx hN ⊢
+    refine mul τ k x hτ ?_ (ih x (by omega))
+    rw [map_mul, RootPairing.Base.iwahoriWeylLength_mul_of_left_eq_zero _ hτ] at hx
+    omega
+
+/-- **Induction on the length in the Iwahori–Weyl group of `GL_(n+1)`.** A property holds for all
+elements if it holds for `1` and is inherited under right multiplication by elements of length zero
+and by those transpositions of two adjacent indices that increase the length. The reflection of the
+affine node is not needed, since an element of length zero conjugates it to an adjacent
+transposition. -/
+@[elab_as_elim]
+theorem iwahoriWeyl_induction_right
+    {motive : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)) → Prop}
+    (one : motive 1)
+    (mul_zero : ∀ w τ, (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ τ) = 0 → motive w → motive (w * τ))
+    (mul_swap : ∀ w (k : Fin n), (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) <
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _
+        (w * .inr (swap k.castSucc k.succ))) → motive w →
+      motive (w * .inr (swap k.castSucc k.succ)))
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
+    motive w := by
+  obtain ⟨m, hm⟩ : ∃ m, (diagonalRootBase n).iwahoriWeylLength
+    (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) = m := ⟨_, rfl⟩
+  induction m generalizing w with
+  | zero => simpa using mul_zero 1 w hm one
+  | succ m ih =>
+    -- Write `w⁻¹ = τ s g` with `τ` of length zero, so that `w = (g⁻¹ s) τ⁻¹`.
+    obtain ⟨τ, k, g, hτ, hg, hℓ⟩ := exists_eq_mul_affineSimpleReflection_some_mul.{u} (g := w⁻¹)
+      (by simp [hm])
+    rw [map_inv, RootPairing.Base.iwahoriWeylLength_inv, hm] at hℓ
+    have hw : w = g⁻¹ * .inr (swap k.castSucc k.succ) * τ⁻¹ := by
+      rw [← inv_inv w, hg, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_affineSimpleReflection,
+        affineSimpleReflection_some, mul_assoc]
+    have hτ' : (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ τ⁻¹) = 0 := by simpa using hτ
+    have hg' : (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ g⁻¹) = m := by
+      rw [map_inv, RootPairing.Base.iwahoriWeylLength_inv]
+      omega
+    rw [hw, map_mul, RootPairing.Base.iwahoriWeylLength_mul_of_right_eq_zero _ _ hτ'] at hm
+    rw [hw]
+    exact mul_zero _ _ hτ' (mul_swap _ _ (by omega) (ih _ hg'))
+
+/-! ### The Demazure product with a simple reflection -/
+
+/-- Let `z` be the Demazure product `u ⋆ v`, and let `s` be a simple reflection with
+`ℓ(z s) > ℓ(z)`. Then `z s` is the Demazure product `u ⋆ (v s)`. -/
+theorem iwahoriWeylDemazureMul_mul_affineSimpleReflection_of_lt
+    {u v z : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    {t : Option (Fin n)}
+    (h : diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) z =
+      (diagonalRootBase n).iwahoriWeylDemazureMul (diagonalExtendedAffineWeylGroupMulEquiv _ u)
+        (diagonalExtendedAffineWeylGroupMulEquiv _ v))
+    (hz : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ z) <
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (z * affineSimpleReflection n t))) :
+    diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) (z * affineSimpleReflection n t) =
+      (diagonalRootBase n).iwahoriWeylDemazureMul (diagonalExtendedAffineWeylGroupMulEquiv _ u)
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (v * affineSimpleReflection n t)) := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    simp at hz
+  obtain ⟨s, hs⟩ := exists_inclusion_simple_eq_affineSimpleReflection.{u} hn t
+  rw [map_mul, ← hs, h] at hz ⊢
+  rw [map_mul, ← hs, RootPairing.Base.iwahoriWeylDemazureMul_mul_inclusion_simple_of_lt _ hz]
+
+/-- Let `z` be the Demazure product `u ⋆ v`, and let `s` be a simple reflection with `ℓ(v s) > ℓ(v)`
+and `ℓ(z s) < ℓ(z)`. Then `z` is also the Demazure product `u ⋆ (v s)`. -/
+theorem iwahoriWeylDemazureMul_mul_affineSimpleReflection_of_gt
+    {u v z : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    {t : Option (Fin n)}
+    (h : diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) z =
+      (diagonalRootBase n).iwahoriWeylDemazureMul (diagonalExtendedAffineWeylGroupMulEquiv _ u)
+        (diagonalExtendedAffineWeylGroupMulEquiv _ v))
+    (hv : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ v) <
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (v * affineSimpleReflection n t)))
+    (hz : (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (z * affineSimpleReflection n t)) <
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ z)) :
+    diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) z =
+      (diagonalRootBase n).iwahoriWeylDemazureMul (diagonalExtendedAffineWeylGroupMulEquiv _ u)
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (v * affineSimpleReflection n t)) := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    simp at hv
+  obtain ⟨s, hs⟩ := exists_inclusion_simple_eq_affineSimpleReflection.{u} hn t
+  rw [map_mul, ← hs] at hv hz
+  rw [h] at hz ⊢
+  rw [map_mul, ← hs, RootPairing.Base.iwahoriWeylDemazureMul_mul_inclusion_simple_of_gt _ hv hz]
 
 end Length
 

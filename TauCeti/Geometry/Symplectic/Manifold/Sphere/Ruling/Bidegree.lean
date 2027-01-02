@@ -35,6 +35,8 @@ unparametrized spheres of one class therefore lies in the same class.
 * `TauCeti.markedSphereBidegree_mk_of_contMDiff`: for a smooth sphere the bidegree is the pair of
   smooth mapping degrees of the components.
 * `TauCeti.isLocallyConstant_markedSphereBidegree`: the bidegree is locally constant.
+* `TauCeti.eventually_mk_mem_bidegreeMarkedSphereModuli`: smooth pseudoholomorphic spheres near a
+  sphere of bidegree `(m, n)` have bidegree `(m, n)`.
 
 ## References
 
@@ -46,8 +48,8 @@ public section
 
 noncomputable section
 
-open Function Matrix
-open scoped ContDiff Manifold MatrixGroups TauCeti.ComplexManifold
+open Function Matrix TauCeti.SmoothAlmostComplexStructure
+open scoped ContDiff Manifold MatrixGroups Topology TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -137,5 +139,27 @@ theorem markedSphereBidegree_eq_of_mem
   obtain ⟨u, z⟩ := x
   obtain ⟨hu, -, hm, hn⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hx
   rw [markedSphereBidegree_mk_of_contMDiff hu, hm, hn]
+
+/-- **Pseudoholomorphic spheres near a ruling sphere have its bidegree.** If `(u, z)` represents a
+point of the moduli space of `J`-holomorphic spheres of bidegree `(m, n)`, then every smooth
+`J`-holomorphic sphere `v` near `u` gives a point `[v, z]` of the same moduli space, since the
+bidegree is locally constant. -/
+theorem eventually_mk_mem_bidegreeMarkedSphereModuli
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)} {m n : ℤ}
+    {u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)} {z : OnePoint ℂ}
+    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) :
+    ∀ᶠ v : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ) in 𝓝 u,
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ v →
+        IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J v →
+          Quotient.mk _ (v, z) ∈ bidegreeMarkedSphereModuli J m n := by
+  have hc : Continuous fun v : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ) ↦
+      (Quotient.mk _ (v, z) :
+        MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) :=
+    continuous_quotient_mk'.comp (.prodMk_left z)
+  filter_upwards [hc.tendsto u ((isLocallyConstant_markedSphereBidegree.isOpen_fiber
+    (m, n)).mem_nhds (markedSphereBidegree_eq_of_mem hu))] with v hvd hvs hvh
+  have hd := (markedSphereBidegree_mk_of_contMDiff hvs z).symm.trans hvd
+  exact mk_mem_bidegreeMarkedSphereModuli_iff.2
+    ⟨hvs, hvh, congrArg Prod.fst hd, congrArg Prod.snd hd⟩
 
 end TauCeti

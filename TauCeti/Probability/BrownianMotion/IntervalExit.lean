@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Probability.Process.HittingTime
-import TauCeti.Order.Filter.AtTopBot
-import TauCeti.Order.WithBot
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Order.Filter.AtTopBot.Tendsto
 import TauCeti.Probability.BrownianMotion.Level.Hit
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.BrownianMotion.Version
@@ -56,16 +56,45 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ℝ≥0 �
   (hW : IsBrownianReal W P) (hWm : ∀ t, StronglyMeasurable (W t))
   (hWc : ∀ ω, Continuous (W · ω)) (hW0 : ∀ ω, W 0 ω = 0)
 
-include hW hWm hWc in
-private theorem martingale_stoppedProcess_intervalExit (a b : ℝ) :
-    Martingale (stoppedProcess W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0))
-      (Filtration.natural W hWm) P :=
-  have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hM := (hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm).martingale
-  hM.stoppedProcess (hM.stronglyAdapted.isStronglyProgressive_of_continuous hWc)
-    (.of_forall fun ω ↦ (hWc ω).isRightContinuous)
-    ((Filtration.stronglyAdapted_natural hWm).adapted.isStoppingTime_hittingAfter_compl_of_isOpen
-      hWc isOpen_Ioo 0)
+/-- The exit time of `x + W` from `(a, b)` is that of `W` from `(a - x, b - x)`. -/
+private theorem hittingAfter_const_add_compl_Ioo (W : ℝ≥0 → Ω → ℝ) (x a b : ℝ) (ω : Ω) :
+    Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
+      Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 :=
+  congrFun ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
+    rw [preimage_compl, preimage_const_add_Ioo]) ω
+
+/-- Stopping the process `W t ^ 2 - t` stops both terms. -/
+private theorem stoppedProcess_sq_sub_apply (W : ℝ≥0 → Ω → ℝ) (τ : Ω → WithTop ℝ≥0) (t : ℝ≥0)
+    (ω : Ω) : stoppedProcess (fun s ω ↦ W s ω ^ 2 - (s : ℝ)) τ t ω =
+      stoppedProcess W τ t ω ^ 2 - ((min (t : WithTop ℝ≥0) (τ ω)).untopA : ℝ) := by
+  simp only [stoppedProcess_eq_stoppedValue_apply, stoppedValue]
+
+include hW in
+private theorem ae_intervalExit_ne_top (a b : ℝ) :
+    ∀ᵐ ω ∂P, Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0 ≠ ⊤ := by
+  simpa only [zero_add] using hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b
+
+include hWc in
+private theorem isStoppingTime_intervalExit (a b : ℝ) :
+    IsStoppingTime (Filtration.natural W hWm)
+      (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0) :=
+  (Filtration.stronglyAdapted_natural hWm).adapted.isStoppingTime_hittingAfter_compl_of_isOpen
+    hWc isOpen_Ioo 0
+
+include hWc hW0 in
+private theorem norm_stoppedProcess_intervalExit_le (a b : ℝ) (t : ℝ≥0) (ω : Ω) :
+    ‖stoppedProcess W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0) t ω‖ ≤
+      max |a| |b| := by
+  by_cases h0 : (0 : ℝ) ∈ Icc a b
+  · have hmem := (hWc ω).stoppedProcess_hittingAfter_compl_Ioo_mem_Icc
+      (zero_le : (0 : ℝ≥0) ≤ t) (by simpa only [hW0 ω] using h0 : W 0 ω ∈ Icc a b)
+    exact Real.norm_eq_abs _ ▸ abs_le_max_abs_abs hmem.1 hmem.2
+  · -- The exit time is `0`.
+    have hτ : Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0 = (0 : ℝ≥0) :=
+      Function.hittingAfter_eq_start
+        (by simpa only [hW0 ω, mem_compl_iff] using fun h ↦ h0 (Ioo_subset_Icc_self h))
+    simp only [stoppedProcess, hτ, ← WithTop.coe_min]
+    simp [hW0]
 
 section
 include hW hWm hWc hW0
@@ -77,114 +106,89 @@ private theorem integral_min_intervalExit_eq_integral_sq (a b : ℝ) (T : ℝ≥
   let τ := fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0
   let M : ℝ≥0 → Ω → ℝ := fun t ω ↦ W t ω ^ 2 - (t : ℝ)
   have hWF := hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm
-  have hτ : IsStoppingTime (Filtration.natural W hWm) τ :=
-    (Filtration.stronglyAdapted_natural hWm).adapted.isStoppingTime_hittingAfter_compl_of_isOpen
-      hWc isOpen_Ioo 0
+  have hτ := isStoppingTime_intervalExit hWm hWc a b
   have hMc (ω : Ω) : Continuous (M · ω) := ((hWc ω).pow 2).sub NNReal.continuous_coe
   have hsq : (fun ω ↦ stoppedProcess W τ T ω ^ 2) = fun ω ↦ stoppedProcess M τ T ω +
       ((min (T : WithTop ℝ≥0) (τ ω)).untopA : ℝ) := funext fun _ ↦ by
-    simp only [stoppedProcess_eq_stoppedValue_apply, stoppedValue, M]; ring
+    simp only [M, stoppedProcess_sq_sub_apply, sub_add_cancel]
   have hMrc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω) := .of_forall fun ω ↦ (hMc ω).isRightContinuous
   have hint : Integrable (stoppedProcess M τ T) P :=
     hWF.martingale_sq_sub.integrable_stoppedProcess hMrc hτ T
   rw [hsq, integral_add hint (integrable_untopA_const_min hτ.measurable'.aemeasurable T),
     hWF.martingale_sq_sub.integral_stoppedProcess_eq hMrc hτ T]
-  simp [hW0, τ]
+  simp [hW0]
 
-private theorem integral_stoppedValue_intervalExit_eq_zero {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
+private theorem integral_stoppedValue_intervalExit_eq_zero (a b : ℝ) :
     ∫ ω, stoppedValue W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0) ω ∂P = 0 := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)
-  have hτ : IsStoppingTime (Filtration.natural W hWm) τ :=
-    (Filtration.stronglyAdapted_natural hWm).adapted.isStoppingTime_hittingAfter_compl_of_isOpen
-      hWc isOpen_Ioo 0
-  have hfin_ae := hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b; simp only [zero_add] at hfin_ae
-  refine ((hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm).martingale
+  have hτ := isStoppingTime_intervalExit hWm hWc a b
+  have hfin_ae := ae_intervalExit_ne_top hW a b
+  exact ((hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm).martingale
     |>.integral_stoppedValue_eq_of_norm_stoppedProcess_le
       (.of_forall fun ω ↦ (hWc ω).isRightContinuous) hτ hfin_ae (integrable_const (max |a| |b|))
-      fun t ↦ .of_forall fun ω ↦ ?_).trans (by simp [hW0])
-  have hmem := (hWc ω).stoppedProcess_hittingAfter_compl_Ioo_mem_Icc
-    (zero_le : (0 : ℝ≥0) ≤ t) (by simpa only [hW0 ω] using h0 : W 0 ω ∈ Icc a b)
-  exact Real.norm_eq_abs _ ▸ abs_le_max_abs_abs hmem.1 hmem.2
+      fun t ↦ .of_forall (norm_stoppedProcess_intervalExit_le hWc hW0 a b t)).trans (by simp [hW0])
 
-private theorem integrable_intervalExit_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
+private theorem integrable_intervalExit (a b : ℝ) :
     Integrable (fun ω ↦ ((Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0).untopA : ℝ)) P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0); let C : ℝ := max |a| |b|
-  have hτ_meas : Measurable τ := measurable_hittingAfter_of_isClosed (fun t ↦ (hWm t).measurable)
-    hWc isOpen_Ioo.isClosed_compl 0
-  have hfin_ae := hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b; simp only [zero_add] at hfin_ae
-  let u (n : ℕ) : Ω → ℝ := fun ω ↦ ((min ((n : ℝ≥0) : WithTop ℝ≥0) (τ ω)).untopA : ℝ)
-  have hlin_tend := lintegral_tendsto_of_tendsto_of_monotone
-    (f := fun n ω ↦ ENNReal.ofReal (u n ω)) (F := fun ω ↦ ENNReal.ofReal ((τ ω).untopA : ℝ))
-    (fun _ ↦ ((measurable_coe_nnreal_real.comp
-      (measurable_const.min hτ_meas).untopA).ennreal_ofReal).aemeasurable)
-    (.of_forall fun ω _ _ hmn ↦ ENNReal.ofReal_le_ofReal
-      (NNReal.coe_le_coe.mpr ((τ ω).monotone_untopA_min_coe (Nat.mono_cast hmn))))
+  let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)
+  have hτ_meas : Measurable τ := (isStoppingTime_intervalExit hWm hWc a b).measurable'
+  have hfin_ae := ae_intervalExit_ne_top hW a b
+  refine integrable_of_tendsto_of_integral_le (l := atTop) (D := max |a| |b| ^ 2)
+    (.of_forall fun n : ℕ ↦ integrable_untopA_const_min hτ_meas.aemeasurable (n : ℝ≥0))
+    (.of_forall fun _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _)
     (hfin_ae.mono fun ω hfin ↦ tendsto_nhds_of_eventually_eq
-      ((WithTop.eventually_min_natCast_eq hfin).mono fun _ hn ↦ by dsimp only [u, τ]; rw [hn]))
-  have hlin_le (n : ℕ) : ∫⁻ ω, ENNReal.ofReal (u n ω) ∂P ≤ ENNReal.ofReal (C ^ 2) := by
-    rw [← ofReal_integral_eq_lintegral_ofReal (integrable_untopA_const_min hτ_meas.aemeasurable
-        (n : ℝ≥0)) (.of_forall fun _ ↦ NNReal.coe_nonneg _),
-      integral_min_intervalExit_eq_integral_sq hW hWm hWc hW0 a b (n : ℝ≥0)]
-    refine ENNReal.ofReal_le_ofReal <| (le_abs_self _).trans <| by
-      simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using
-        norm_integral_le_of_norm_le_const (μ := P) (f := fun ω ↦ stoppedProcess W τ (n : ℝ≥0) ω ^ 2)
-          (C := C ^ 2) (.of_forall fun ω ↦ by
-            have hmem := (hWc ω).stoppedProcess_hittingAfter_compl_Ioo_mem_Icc
-              (zero_le : (0 : ℝ≥0) ≤ n) (by simpa only [hW0 ω] using h0 : W 0 ω ∈ Icc a b)
-            rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
-            exact pow_le_pow_left₀ (abs_nonneg _) (abs_le_max_abs_abs hmem.1 hmem.2) 2)
-  refine ⟨(measurable_coe_nnreal_real.comp hτ_meas.untopA).aestronglyMeasurable, ?_⟩
-  rw [HasFiniteIntegral, lintegral_congr fun _ ↦ Real.eNorm_eq_ofReal (NNReal.coe_nonneg _)]
-  exact (le_of_tendsto hlin_tend (.of_forall hlin_le)).trans_lt ENNReal.ofReal_lt_top
+      ((tendsto_natCast_atTop_atTop.eventually_inf_coe_eq hfin).mono fun _ hn ↦ by rw [hn]))
+    (.of_forall fun n ↦ ?_)
+  rw [integral_min_intervalExit_eq_integral_sq hW hWm hWc hW0 a b (n : ℝ≥0)]
+  refine (le_abs_self _).trans ?_
+  simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using
+    norm_integral_le_of_norm_le_const (μ := P) (f := fun ω ↦ stoppedProcess W τ (n : ℝ≥0) ω ^ 2)
+      (C := max |a| |b| ^ 2) (.of_forall fun ω ↦ (norm_pow _ 2).trans_le
+        (pow_le_pow_left₀ (norm_nonneg _) (norm_stoppedProcess_intervalExit_le hWc hW0 a b n ω) 2))
 
-private theorem integrable_stoppedValue_intervalExit {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
+private theorem integrable_stoppedValue_intervalExit (a b : ℝ) :
     Integrable (stoppedValue W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)) P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hfin_ae := hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b; simp only [zero_add] at hfin_ae
+  have hfin_ae := ae_intervalExit_ne_top hW a b
   refine .of_bound (stronglyMeasurable_stoppedValue_of_continuous hWm hWc
-      (measurable_hittingAfter_of_isClosed (fun t ↦ (hWm t).measurable) hWc
-        isOpen_Ioo.isClosed_compl 0)).aestronglyMeasurable (max |a| |b|)
+      (isStoppingTime_intervalExit hWm hWc a b).measurable').aestronglyMeasurable (max |a| |b|)
     (hfin_ae.mono fun ω hfin ↦ ?_)
-  rcases (hWc ω).eval_untopA_hittingAfter_compl_Ioo_eq_or_eq (by simpa only [hW0 ω] using h0) hfin
-    with h | h <;> simp [stoppedValue, h]
+  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hfin
+  simpa only [stoppedProcess, stoppedValue, ← hs, ← WithTop.coe_min, min_self] using
+    norm_stoppedProcess_intervalExit_le hWc hW0 a b s ω
 
 private theorem integral_intervalExit_eq_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
     ∫ ω, ((Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0).untopA : ℝ) ∂P = -a * b := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)
-  have hτ_meas : Measurable τ := measurable_hittingAfter_of_isClosed (fun t ↦ (hWm t).measurable)
-    hWc isOpen_Ioo.isClosed_compl 0
-  have hfin_ae := hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b; simp only [zero_add] at hfin_ae
-  have hlim_u := integral_tendsto_of_tendsto_of_monotone
-    (fun n ↦ integrable_untopA_const_min hτ_meas.aemeasurable (n : ℝ≥0))
-    (integrable_intervalExit_of_mem_Icc hW hWm hWc hW0 h0)
-    (.of_forall fun ω ↦ NNReal.coe_mono.comp ((τ ω).monotone_untopA_min_coe.comp Nat.mono_cast))
-    (hfin_ae.mono fun ω hfin ↦ tendsto_nhds_of_eventually_eq
-      ((WithTop.eventually_min_natCast_eq hfin).mono fun _ hn ↦ by rw [hn]))
-  have hlim_sq := tendsto_integral_of_dominated_convergence
-    (F := fun n ω ↦ stoppedProcess W τ (n : ℝ≥0) ω ^ 2) (f := fun ω ↦ stoppedValue W τ ω ^ 2)
-    (fun _ ↦ max |a| |b| ^ 2)
-    (fun n : ℕ ↦ ((martingale_stoppedProcess_intervalExit hW hWm hWc a b).integrable
-      (n : ℝ≥0)).aestronglyMeasurable.pow 2) (integrable_const _)
-    (fun n ↦ .of_forall fun ω ↦ by
-      have hmem := (hWc ω).stoppedProcess_hittingAfter_compl_Ioo_mem_Icc
-        (zero_le : (0 : ℝ≥0) ≤ n) (by simpa only [hW0 ω] using h0 : W 0 ω ∈ Icc a b)
-      rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) (abs_le_max_abs_abs hmem.1 hmem.2) 2)
-    (hfin_ae.mono fun ω hfin ↦ tendsto_nhds_of_eventually_eq
-      ((WithTop.eventually_min_natCast_eq hfin).mono fun _ hn ↦ by
-        simp only [stoppedProcess_eq_stoppedValue_apply, stoppedValue, τ, hn]))
-  have hpoly : (fun ω ↦ stoppedValue W τ ω ^ 2) =ᵐ[P]
-      fun ω ↦ -a * b + (a + b) * stoppedValue W τ ω := hfin_ae.mono fun ω hfin ↦ by
+  have hτ := isStoppingTime_intervalExit hWm hWc a b
+  have hfin_ae := ae_intervalExit_ne_top hW a b
+  have hint : Integrable (fun ω ↦ ((τ ω).untopA : ℝ)) P :=
+    integrable_intervalExit hW hWm hWc hW0 a b
+  -- Stop the martingale `W t ^ 2 - t`, which is dominated by `max |a| |b| ^ 2 + τ` until `τ`.
+  have h := (hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm).martingale_sq_sub
+    |>.integral_stoppedValue_eq_of_norm_stoppedProcess_le
+      (.of_forall fun ω ↦ (((hWc ω).pow 2).sub NNReal.continuous_coe).isRightContinuous) hτ hfin_ae
+      ((integrable_const (max |a| |b| ^ 2)).add hint) fun t ↦ hfin_ae.mono fun ω hfin ↦ by
+        have hle : ((min (t : WithTop ℝ≥0) (τ ω)).untopA : ℝ) ≤ (τ ω).untopA :=
+          NNReal.coe_le_coe.2 (WithTop.untopA_mono hfin (min_le_right _ _))
+        rw [stoppedProcess_sq_sub_apply]
+        refine (norm_sub_le _ _).trans (add_le_add ((norm_pow _ 2).trans_le (pow_le_pow_left₀
+          (norm_nonneg _) (norm_stoppedProcess_intervalExit_le hWc hW0 a b t ω) 2)) ?_)
+        rwa [Real.norm_of_nonneg (NNReal.coe_nonneg _)]
+  have hpoly : stoppedValue (fun t ω ↦ W t ω ^ 2 - (t : ℝ)) τ =ᵐ[P]
+      fun ω ↦ -a * b + (a + b) * stoppedValue W τ ω - (τ ω).untopA := hfin_ae.mono fun ω hfin ↦ by
     rcases (hWc ω).eval_untopA_hittingAfter_compl_Ioo_eq_or_eq (by simpa only [hW0 ω] using h0) hfin
       with h | h <;> (dsimp only [stoppedValue, τ]; rw [h]; ring)
-  rw [tendsto_nhds_unique hlim_u (hlim_sq.congr fun n ↦
-      (integral_min_intervalExit_eq_integral_sq hW hWm hWc hW0 a b (n : ℝ≥0)).symm),
-    integral_congr_ae hpoly, integral_add (integrable_const _)
-      ((integrable_stoppedValue_intervalExit hW hWm hWc hW0 h0).const_mul _)]
-  simp [integral_const_mul, integral_stoppedValue_intervalExit_eq_zero hW hWm hWc hW0 h0]
+  have hWτ : Integrable (fun ω ↦ (a + b) * stoppedValue W τ ω) P :=
+    (integrable_stoppedValue_intervalExit hW hWm hWc hW0 a b).const_mul (a + b)
+  have hzero : ∫ ω, stoppedValue W τ ω ∂P = 0 :=
+    integral_stoppedValue_intervalExit_eq_zero hW hWm hWc hW0 a b
+  have hadd : Integrable (fun ω ↦ -a * b + (a + b) * stoppedValue W τ ω) P :=
+    (integrable_const _).add hWτ
+  rw [integral_congr_ae hpoly, integral_sub hadd hint, integral_add (integrable_const _) hWτ] at h
+  exact (sub_eq_zero.1 (by simpa [integral_const_mul, hzero, hW0, bot_eq_zero] using h)).symm
 
 end
 end TauCeti.Probability
@@ -214,7 +218,7 @@ theorem hittingAfter_compl_Ioo_ae_eq_zero_of_notMem (hB : IsBrownianReal B P) {x
     (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0) =ᵐ[P] 0 := by
   obtain ⟨W, _, _, hW0, _, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   exact ((hWB.symm.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).trans (.of_forall fun ω ↦
-    le_antisymm (Function.hittingAfter_le_of_mem le_rfl (by simpa [hW0 ω] using hx)) bot_le)
+    (Function.hittingAfter_eq_start (by simpa [hW0 ω] using hx)).trans WithTop.coe_zero)
 
 /-- Evaluating `B` at `(Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA` is almost
 everywhere measurable, without assuming completeness of the ambient measurable space. -/
@@ -248,31 +252,27 @@ theorem measureReal_eval_hittingAfter_compl_Ioo_eq_right (hB : IsBrownianReal B 
       (x - a) / (b - a) := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-  have h0 : (0 : ℝ) ∈ Icc (a - x) (b - x) := ⟨sub_nonpos.mpr hx.1, sub_nonneg.mpr hx.2⟩
-  have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
-      Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
-    ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-      rw [preimage_compl, preimage_const_add_Ioo]) ω
   let Z : Ω → ℝ := fun ω ↦
     x + stoppedValue W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0) ω
   have hZ_meas : Measurable Z := (measurable_const_add x).comp
     (stronglyMeasurable_stoppedValue_of_continuous hWm hWc
-      (measurable_hittingAfter_of_isClosed (fun t ↦ (hWm t).measurable) hWc
-        isOpen_Ioo.isClosed_compl 0)).measurable
+      (isStoppingTime_intervalExit hWm hWc (a - x) (b - x)).measurable').measurable
   have hset_ae : {ω | x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = b}
       =ᵐ[P] Z ⁻¹' {b} := eventuallyEqSet_iff.mpr <|
     (hWB.and ((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0)).mono fun _ ⟨hω, _⟩ ↦ by
-      simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, Z, stoppedValue, ← hτ_eq, hω]
+      simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, Z, stoppedValue,
+        ← hittingAfter_const_add_compl_Ioo, hω]
   have hind_eq : (fun ω ↦ Z ω - a) =ᵐ[P] fun ω ↦ (b - a) * (Z ⁻¹' {b}).indicator 1 ω := by
     filter_upwards [hW.ae_eval_hittingAfter_compl_Ioo_eq_or_eq hx] with ω hω
-    dsimp only [Z, stoppedValue]; simp only [← hτ_eq]; rcases hω with hZa | hZb
+    dsimp only [Z, stoppedValue]; simp only [← hittingAfter_const_add_compl_Ioo]
+    rcases hω with hZa | hZb
     · rw [indicator_of_notMem (fun h ↦ hab.ne (hZa.symm.trans h)), mul_zero, sub_eq_zero.mpr hZa]
     · rw [indicator_of_mem hZb, Pi.one_apply, mul_one]; exact congrArg (· - a) hZb
-  have hS_int := integrable_stoppedValue_intervalExit hW hWm hWc hW0 h0
+  have hS_int := integrable_stoppedValue_intervalExit hW hWm hWc hW0 (a - x) (b - x)
   have hZa : ∫ ω, (Z ω - a) ∂P = x - a := by
     rw [integral_sub (f := Z) ((integrable_const x).add hS_int) (integrable_const a)]
     simp only [Z, integral_add (integrable_const x) hS_int, integral_const, probReal_univ, one_smul,
-      integral_stoppedValue_intervalExit_eq_zero hW hWm hWc hW0 h0, add_zero]
+      integral_stoppedValue_intervalExit_eq_zero hW hWm hWc hW0 (a - x) (b - x), add_zero]
   have hint := hZa.symm.trans (integral_congr_ae hind_eq)
   rw [integral_const_mul, integral_indicator_one (hZ_meas (measurableSet_singleton b))] at hint
   rw [measureReal_congr hset_ae, eq_div_iff (sub_ne_zero.mpr hab.ne'), mul_comm]; linarith
@@ -333,19 +333,10 @@ from any open interval `(a, b)` is integrable. -/
 theorem integrable_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x a b : ℝ) :
     Integrable (fun ω ↦ ((Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA : ℝ))
       P := by
-  have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  by_cases hx : x ∈ Ioo a b
-  · obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-    have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
-        Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
-      ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-        rw [preimage_compl, preimage_const_add_Ioo]) ω
-    exact (integrable_intervalExit_of_mem_Icc hW hWm hWc hW0
-        ⟨sub_nonpos.mpr hx.1.le, sub_nonneg.mpr hx.2.le⟩).congr
-      (((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).mono fun _ hω ↦ by
-        simp only [← hτ_eq, hω])
-  · exact (integrable_zero Ω ℝ P).congr
-      ((hB.hittingAfter_compl_Ioo_ae_eq_zero_of_notMem hx).mono fun _ hω ↦ by simp [hω])
+  obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
+  exact (integrable_intervalExit hW hWm hWc hW0 (a - x) (b - x)).congr
+    (((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).mono fun _ hω ↦ by
+      simp only [← hittingAfter_const_add_compl_Ioo, hω])
 
 /-- **Mean exit time of Brownian motion from `(a, b)`**: for `a ≤ b` and all `x : ℝ`,
 `∫ ω, ((Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA : ℝ) ∂P =`
@@ -355,12 +346,9 @@ theorem integral_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x : ℝ) {a b
       max 0 ((x - a) * (b - x)) := by
   by_cases hx : x ∈ Ioo a b
   · obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-    have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
-        Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
-      ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-        rw [preimage_compl, preimage_const_add_Ioo]) ω
     rw [integral_congr_ae (((hWB.symm.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).mono
-        fun _ hω ↦ congrArg (fun q : WithTop ℝ≥0 ↦ (q.untopA : ℝ)) (hω.trans (hτ_eq _))),
+        fun _ hω ↦ congrArg (fun q : WithTop ℝ≥0 ↦ (q.untopA : ℝ))
+          (hω.trans (hittingAfter_const_add_compl_Ioo W x a b _))),
       integral_intervalExit_eq_of_mem_Icc hW hWm hWc hW0
         ⟨sub_nonpos.mpr hx.1.le, sub_nonneg.mpr hx.2.le⟩,
       neg_sub, max_eq_right (mul_nonneg (sub_nonneg.mpr hx.1.le) (sub_nonneg.mpr hx.2.le))]

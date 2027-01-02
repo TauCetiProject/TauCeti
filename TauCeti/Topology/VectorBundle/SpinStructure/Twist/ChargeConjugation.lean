@@ -609,6 +609,14 @@ def chargeConjTwistEquivInverse (s : SpinCStructure F V n) :
   s.chargeConjTwistEquiv (fun _ e ↦ Extend.inl ν hν e) (fun _ e w ↦ Extend.inl_smul ν hν e w)
     (Extend.continuous_inl E ν hν)
 
+/-- The equivalence `(s.twist E).chargeConj ≃ s.chargeConj.twist E⁻¹` is
+`TauCeti.SpinCStructure.chargeConjTwistEquiv` for the map `e ↦ [e, 1]`. -/
+theorem chargeConjTwistEquivInverse_def (s : SpinCStructure F V n) :
+    s.chargeConjTwistEquivInverse E =
+      s.chargeConjTwistEquiv (fun _ e ↦ Extend.inl ν hν e) (fun _ e w ↦ Extend.inl_smul ν hν e w)
+        (Extend.continuous_inl E ν hν) :=
+  (rfl)
+
 /-- **The equivalence `(s.twist E).chargeConj ≃ s.chargeConj.twist E⁻¹` in a frame**: it sends
 `[[(p, e), a], h]` to `[([p, 1], [e, 1]), χ a h]`. -/
 @[simp]

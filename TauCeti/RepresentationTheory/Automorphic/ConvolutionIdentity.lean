@@ -11,14 +11,16 @@ public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Basic
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
-public import TauCeti.RepresentationTheory.GFinite
+public import TauCeti.RepresentationTheory.GFinite.Uniform
 import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CartanCasimir
 import TauCeti.Geometry.Lie.InvariantVectorField.Elliptic
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.TestFunction.Convolution.Deriv
 import TauCeti.Geometry.Lie.TestFunction.MeanValue
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 
 /-!
 # Functions finite under `K` and the centre are convolutions
@@ -31,10 +33,13 @@ archimedean points. Let `f` be a smooth function of finite level on `G × D`
 centre `Z` of the enveloping algebra of the complexified Lie algebra of `G`. This holds for
 automorphic forms; neither invariance under a discrete subgroup nor any growth condition is used.
 
-This file proves Harish-Chandra's theorem that there is a compactly supported smooth function `α` on
-`G`, with `α(k x k⁻¹) = α(x)` for `k ∈ K`, such that `f = f * α`
+This file proves that there is a compactly supported smooth function `α` on `G`, with
+`α(k x k⁻¹) = α(x)` for `k ∈ K`, such that `f = f * α`
 (`TauCeti.adelicSmoothFunctions.exists_lieTestFunction_forall_integral_mul_inv_mul_eq`). The same
-`α` serves for all `t ∈ D`. Every derivative of `f` is thereby again a convolution of `f` with a
+`α` serves for all `t ∈ D`. This is a theorem of Harish-Chandra without its control of the support:
+in the theorem, as stated by Borel (*Automorphic forms on reductive groups*, §4.2), `α` can be
+chosen with support in any prescribed neighbourhood of `1`. Here the support of `α` is only known to
+be compact. Every derivative of `f` is again a convolution of `f` with a
 test function (`exists_lieTestFunction_forall_representation_eq_integral_of_isCenterFinite`), so
 that it inherits growth estimates from `f`.
 
@@ -52,10 +57,20 @@ that it inherits growth estimates from `f`.
 
 The group `G` need not be connected, and `K` may act nontrivially on `Z`.
 
+One `α` serves for all functions in a space `P` that is uniformly finite under `K` and killed by a
+single ideal of finite codimension in `Z`
+(`TauCeti.adelicSmoothFunctions.exists_lieTestFunction_forall_mem_integral_mul_eq`). To see this,
+one applies the theorem to a single function on `G × S`, for a discrete group `S`, whose slices are
+the slices of all functions in `P`. If such functions have a common open level and are uniformly
+bounded on compact sets, they are equicontinuous
+(`TauCeti.adelicSmoothFunctions.equicontinuous_of_integral_mul_eq`).
+
 ## References
 
 * Harish-Chandra, *Discrete series for semisimple Lie groups II*, Acta Math. 116 (1966), §8,
   Theorem 1.
+* A. Borel, *Automorphic forms on reductive groups*, in *Automorphic Forms and Applications*,
+  IAS/Park City Math. Ser. 12 (2007), §4.2.
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations*,
   Proc. Sympos. Pure Math. 33, Part 1 (1979), §§1.6, 1.8, 4.2 and 4.3.
 * A. Borel, *Automorphic Forms on SL₂(ℝ)*, Cambridge Tracts in Mathematics 130, 1997, §§2.13–2.14.
@@ -65,7 +80,7 @@ public section
 
 open Function MeasureTheory Module Polynomial Set
 
-open scoped ContDiff LieGroup Manifold TensorProduct
+open scoped ContDiff LieGroup Manifold TensorProduct Topology
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -175,10 +190,11 @@ theorem exists_elliptic_forall_complexifyLinearMap_slice_eq_zero [T2Space G]
       aeval_algHom_apply ((onSlices I G D).restrictScalars ℝ) _ q
     rw [← slice_onSlices, ← h, hqV _ (hfV k hk), map_zero]
 
-/-- **Harish-Chandra's theorem on functions finite under `K` and the centre.** There is a test
-function `α` on `G`, invariant under conjugation by `K`, with
-`∫ α(y) f(x y, t) dμ(y) = f(x, t)`: the function `f` is fixed by the action of `α` by right
-translation. -/
+/-- **Harish-Chandra's theorem on functions finite under `K` and the centre, without control of the
+support.** For a left Haar measure `μ` on `G` there is a test function `α` on `G`, invariant under
+conjugation by `K`, with `∫ α(y) f(x y, t) dμ(y) = f(x, t)`: the function `f` is fixed by the action
+of `α` by right translation. Harish-Chandra's theorem also gives such an `α` with support in any
+prescribed neighbourhood of `1`; this is not part of the statement. -/
 theorem exists_lieTestFunction_forall_integral_mul_eq
     [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
     {f : adelicSmoothFunctions I G D}
@@ -200,9 +216,11 @@ theorem exists_lieTestFunction_forall_integral_mul_eq
   ext x
   simp
 
-/-- **Harish-Chandra's theorem in convolution form**: `f = f * α` for a test function `α` on `G`
-invariant under conjugation by `K`, where `(f * α)(x, t) = ∫ f(y, t) α(y⁻¹ x) dμ(y)` is the
-convolution over the archimedean component. -/
+/-- **Harish-Chandra's theorem in convolution form, without control of the support**: `f = f * α`
+for some test function `α` on `G` invariant under conjugation by `K`, where
+`(f * α)(x, t) = ∫ f(y, t) α(y⁻¹ x) dμ(y)` is the convolution over the archimedean component, for a
+left Haar measure `μ` on `G`. Harish-Chandra's theorem also gives such an `α` with support in any
+prescribed neighbourhood of `1`; this is not part of the statement. -/
 theorem exists_lieTestFunction_forall_integral_mul_inv_mul_eq
     [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
     {f : adelicSmoothFunctions I G D}
@@ -217,6 +235,92 @@ theorem exists_lieTestFunction_forall_integral_mul_inv_mul_eq
   · simpa [mul_assoc] using hα k hk x⁻¹
   · rw [← integral_mul_left_eq_self _ x, ← h x t]
     simp [mul_comm]
+
+/-! ### One test function for a whole space of functions -/
+
+/-- The uniform theorem for the values at `t s` of functions `φ s`, for `s` in a discrete group.
+These values make up a single function on `G × S`. -/
+private theorem exists_lieTestFunction_forall_integral_mul_eq_of_discrete
+    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
+    {P : Submodule ℂ (adelicSmoothFunctions I G D)}
+    (hK : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
+      ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) P)
+    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
+    (h𝔞 : Module.Finite ℂ (_ ⧸ 𝔞)) (hP : ∀ f ∈ P, ∀ z ∈ 𝔞, centralAction ℂ _ _ z f = 0)
+    {S : Type*} [Group S] [TopologicalSpace S] [DiscreteTopology S] (φ : S → P) (t : S → D) :
+    ∃ α : LieTestFunction I G, (∀ k ∈ C.fixedSubgroup, ∀ x, α (k * x * k⁻¹) = α x) ∧
+      ∀ s x, ∫ y, α y * (φ s).val.val (x * y, t s) ∂μ = (φ s).val.val (x, t s) := by
+  have : ContinuousConstSMul (ConjAct S) S := ⟨fun _ ↦ continuous_of_discreteTopology⟩
+  let F := ofSlices fun s ↦ slice I G (t s) (φ s).val
+  have hF s : slice I G s F = slice I G (t s) (φ s).val := slice_ofSlices _ s
+  have hFx x s : F.val (x, s) = (φ s).val.val (x, t s) := by
+    rw [← slice_apply, hF, slice_apply]
+  obtain ⟨n, k, hk⟩ := Representation.isUniformlyGFiniteOn_iff_exists_fin.1 hK
+  have hFK : Representation.IsGFinite ((rightTranslate I G S).comp
+      ((MonoidHom.inl G S).comp C.fixedSubgroup.subtype)) F := by
+    refine (Representation.isGFinite_iff _ _).2 <| Submodule.finite_span_range_iff_exists_fin.2
+      ⟨n, k, fun g ↦ (hk g).imp fun c hc ↦ ?_⟩
+    refine Subtype.ext (funext fun ⟨x, s⟩ ↦ ?_)
+    simpa [hFx] using congr($(hc _ (φ s).property).val (x, t s))
+  have hFZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) F := by
+    refine isCenterFinite_iff.2 ⟨𝔞, h𝔞, fun z hz ↦ adelicSmoothFunctions.ext fun s ↦ ?_⟩
+    rw [centralAction_apply, slice_representation, hF, ← slice_representation,
+      ← centralAction_apply, hP _ (φ s).property z hz, map_zero, map_zero]
+  obtain ⟨α, hα, h⟩ := exists_lieTestFunction_forall_integral_mul_eq C μ hFK hFZ
+  exact ⟨α, hα, fun s x ↦ by simpa only [hFx] using h x s⟩
+
+/-- **Harish-Chandra's theorem, uniformly.** Let `P` be a space of smooth functions of finite level
+that is uniformly finite under `K` and killed by an ideal of finite codimension in the centre of the
+enveloping algebra. Then a single test function `α` on `G`, invariant under conjugation by `K`,
+satisfies `∫ α(y) f(x y, t) dμ(y) = f(x, t)` for all `f ∈ P`. -/
+theorem exists_lieTestFunction_forall_mem_integral_mul_eq
+    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
+    {P : Submodule ℂ (adelicSmoothFunctions I G D)}
+    (hK : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
+      ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) P)
+    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
+    (h𝔞 : Module.Finite ℂ (_ ⧸ 𝔞)) (hP : ∀ f ∈ P, ∀ z ∈ 𝔞, centralAction ℂ _ _ z f = 0) :
+    ∃ α : LieTestFunction I G, (∀ k ∈ C.fixedSubgroup, ∀ x, α (k * x * k⁻¹) = α x) ∧
+      ∀ f ∈ P, ∀ x t, ∫ y, α y * f.val (x * y, t) ∂μ = f.val (x, t) := by
+  -- Every pair `(f, t)` occurs in the family indexed by `Multiplicative P × D`.
+  let S := Multiplicative P × D
+  let : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
+  obtain ⟨α, hα, h⟩ := exists_lieTestFunction_forall_integral_mul_eq_of_discrete C μ hK h𝔞 hP
+    (fun s : S ↦ s.1.toAdd) Prod.snd
+  exact ⟨α, hα, fun f hf x t ↦ h (.ofAdd ⟨f, hf⟩, t) x⟩
+
+/-! ### Equicontinuity -/
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- **Functions reproduced by one test function are equicontinuous.** Suppose that the smooth
+functions `F i` of a common open level `J` satisfy `∫ α(y) F i (x y, t) dμ(y) = F i (x, t)` for one
+test function `α` on `G`, and that they are uniformly bounded on every compact set. Then they are
+equicontinuous. -/
+theorem equicontinuous_of_integral_mul_eq [ContinuousConstSMul D D] [MeasurableSpace G]
+    [BorelSpace G] {μ : Measure G} [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
+    [μ.InnerRegularCompactLTTop] {ι : Type*} {F : ι → adelicSmoothFunctions I G D}
+    {J : OpenSubgroup D} (hJ : ∀ i, (F i).val ∈ level I G J.toSubgroup) {α : LieTestFunction I G}
+    (hα : ∀ i x t, ∫ y, α y * (F i).val (x * y, t) ∂μ = (F i).val (x, t))
+    (hF : ∀ S : Set (G × D), IsCompact S → ∃ M : ℝ, ∀ i, ∀ x ∈ S, ‖(F i).val x‖ ≤ M) :
+    Equicontinuous fun i ↦ (F i).val := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
+  rintro ⟨a, t⟩
+  -- On the slice at `t` this is equicontinuity of the convolutions with `α`.
+  have h := equicontinuous_integral_smul_apply_mul (μ := μ) (F := fun i x ↦ (F i).val (x, t))
+    (α.continuous.integrable_of_hasCompactSupport α.hasCompactSupport) α.hasCompactSupport
+    (fun i ↦ (contMDiff_slice (F i) t).continuous.aestronglyMeasurable) (fun S hS ↦
+      (hF (S ×ˢ {t}) (hS.prod isCompact_singleton)).imp fun M hM i x hx ↦
+        hM i (x, t) (mk_mem_prod hx (mem_singleton t))) a
+  simp only [smul_eq_mul, hα] at h
+  -- The functions do not depend on the second variable in the neighbourhood `t J` of `t`.
+  have hJt : ∀ᶠ t' in 𝓝 t, t⁻¹ * t' ∈ J :=
+    (continuous_const_smul t⁻¹).continuousAt.eventually_mem (J.isOpen.mem_nhds (by simp))
+  refine fun U hU ↦ ((h U hU).prod_nhds hJt).mono fun ⟨x, t'⟩ ⟨hx, ht'⟩ i ↦ ?_
+  have ht : (F i).val (x, t') = (F i).val (x, t) := by
+    simpa using mem_rightTranslationStabilizer.1 ((mem_level_iff.1 (hJ i)).2 x ht') t
+  simpa only [ht] using hx i
 
 /-! ### Derivatives -/
 

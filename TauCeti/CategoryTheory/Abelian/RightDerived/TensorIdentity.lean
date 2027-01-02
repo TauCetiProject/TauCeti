@@ -38,6 +38,11 @@ the right adjoint of restriction. For abstract groups this functor is called coi
   `CategoryTheory.Adjunction`: in degree zero it is the tensor identity for `R`.
 * `CategoryTheory.Adjunction.rightDerivedTensorIdentityIso_app_injectiveResolution`: its value on
   any injective resolution.
+* `CategoryTheory.Adjunction.whiskerRight_comp_rightDerivedTensorIdentityIso_hom_app`:
+  naturality in a map between two objects satisfying the same duality and exactness hypotheses.
+
+The proof applies `CategoryTheory.Functor.app_rightDerived_obj_comp_rightDerivedCompIso_hom_app`
+to `CategoryTheory.Adjunction.tensorIdentityIso_naturality_left`.
 
 ## References
 
@@ -115,5 +120,39 @@ theorem rightDerivedTensorIdentityIso_app_injectiveResolution [(tensorLeft Y).Ad
         (((tensorLeft (L.obj Y)).mapInjectiveResolution I).isoRightDerivedObj R n).symm :=
   R.rightDerivedCompIso_app_injectiveResolution (tensorLeft Y) (tensorLeft (L.obj Y)) R
     (adj.tensorIdentityIso Y Y') I n
+
+variable {Y₁ Y₂ : D} (Y₁' Y₂' : D) [ExactPairing Y₁ Y₁'] [ExactPairing Y₂ Y₂']
+  [(tensorLeft Y₁).PreservesEpimorphisms] [(tensorLeft (L.obj Y₁)).PreservesEpimorphisms]
+  [(tensorLeft (L.obj Y₁')).PreservesMonomorphisms] [(tensorLeft Y₂).PreservesEpimorphisms]
+  [(tensorLeft (L.obj Y₂)).PreservesEpimorphisms] [(tensorLeft (L.obj Y₂')).PreservesMonomorphisms]
+
+/-- The derived tensor identity is natural in maps between objects of `D` with right duals
+under the preservation assumptions on both pairs. -/
+@[reassoc]
+theorem whiskerRight_comp_rightDerivedTensorIdentityIso_hom_app (φ : Y₁ ⟶ Y₂) (n : ℕ) (N : C) :
+    φ ▷ (R.rightDerived n).obj N ≫ (adj.rightDerivedTensorIdentityIso Y₂ Y₂' n).hom.app N =
+      (adj.rightDerivedTensorIdentityIso Y₁ Y₁' n).hom.app N ≫
+        (R.rightDerived n).map (L.map φ ▷ N) := by
+  let := L.mapExactPairing Y₁ Y₁'
+  let := L.mapExactPairing Y₂ Y₂'
+  have := ExactPairing.additive_tensorLeft Y₁ Y₁'
+  have := ExactPairing.preservesHomology_tensorLeft Y₁ Y₁'
+  have := ExactPairing.additive_tensorLeft (L.obj Y₁) (L.obj Y₁')
+  have := ExactPairing.preservesHomology_tensorLeft (L.obj Y₁) (L.obj Y₁')
+  have := ExactPairing.additive_tensorLeft Y₂ Y₂'
+  have := ExactPairing.preservesHomology_tensorLeft Y₂ Y₂'
+  have := ExactPairing.additive_tensorLeft (L.obj Y₂) (L.obj Y₂')
+  have := ExactPairing.preservesHomology_tensorLeft (L.obj Y₂) (L.obj Y₂')
+  have : (tensorLeft (L.obj Y₁)).PreservesInjectiveObjects :=
+    Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+      (tensorLeftAdjunction (L.obj Y₁) (L.obj Y₁'))
+  have : (tensorLeft (L.obj Y₂)).PreservesInjectiveObjects :=
+    Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+      (tensorLeftAdjunction (L.obj Y₂) (L.obj Y₂'))
+  -- Each derived tensor identity is the rightDerivedCompIso for the ordinary tensor identity.
+  -- The components of the maps of tensoringLeft are the two right whiskerings.
+  exact R.app_rightDerived_obj_comp_rightDerivedCompIso_hom_app R (adj.tensorIdentityIso Y₁ Y₁')
+    (adj.tensorIdentityIso Y₂ Y₂') ((tensoringLeft D).map φ) ((tensoringLeft C).map (L.map φ))
+    (adj.tensorIdentityIso_naturality_left (W := Y₁') (W' := Y₂') φ) n N
 
 end CategoryTheory.Adjunction

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # A permutation model of the second Conway group
@@ -788,6 +789,19 @@ theorem a_mem : a ∈ Co2 := Co2_def ▸ Subgroup.subset_closure (by simp)
 
 /-- The second generator lies in the model. -/
 theorem b_mem : b ∈ Co2 := Co2_def ▸ Subgroup.subset_closure (by simp)
+
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators through their tables, in
+`50` rows of `46` points. -/
+
+noncomputable instance : Equiv.Perm.HasTable 12 46 50 a := .ofPerm a (by decide)
+
+noncomputable instance : Equiv.Perm.HasTable 12 46 50 b := .ofPerm b (by decide)
+
+noncomputable instance : Equiv.Perm.HasTable 12 46 50 a⁻¹ := .ofPerm _ (by decide)
+
+noncomputable instance : Equiv.Perm.HasTable 12 46 50 b⁻¹ := .ofPerm _ (by decide)
 
 /-! ### Generator orders -/
 

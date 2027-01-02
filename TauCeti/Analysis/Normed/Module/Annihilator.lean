@@ -25,9 +25,10 @@ Their order reversal, Galois connection and sum formulas are supplied by the gen
 
 This file proves norm closedness for annihilators and preannihilators. The closure invariance
 of continuous annihilators comes from `TauCeti.Topology.Algebra.Module.Orthogonal`, and the
-polynormable double-annihilator identity comes from `TauCeti.Analysis.LocallyConvex.Bipolar`.
-Over real or complex scalars, continuous annihilators distinguish norm closures, and a subspace
-is dense exactly when its annihilator is zero. The dual distance formula
+polynormable double-annihilator identity and the resulting density criterion
+`Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot` come from
+`TauCeti.Analysis.LocallyConvex.Bipolar`. Over real or complex scalars, continuous annihilators
+distinguish norm closures. The dual distance formula
 `Submodule.exists_dual_eq_infDist` applies without assuming the subspace is closed. A closed
 subspace whose annihilator is finite-dimensional has finite codimension
 (`Submodule.finiteDimensional_quotient_of_finiteDimensional_orthogonalBilin`). In finite dimension,
@@ -107,27 +108,6 @@ theorem orthogonalBilin_topDualPairing_flip_eq_iff_topologicalClosure_eq
   · intro h
     rw [← orthogonalBilin_topologicalClosure_topDualPairing_flip S,
       ← orthogonalBilin_topologicalClosure_topDualPairing_flip T, h]
-
-/-- A subspace is norm dense exactly when its continuous annihilator is zero. -/
-theorem dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot (S : Submodule 𝕜 E) :
-    Dense (S : Set E) ↔ S.orthogonalBilin (topDualPairing 𝕜 E).flip = ⊥ := by
-  rw [Submodule.dense_iff_topologicalClosure_eq_top]
-  constructor
-  · intro h
-    rw [← orthogonalBilin_topologicalClosure_topDualPairing_flip S, h]
-    ext f
-    simp only [Submodule.mem_bot, Submodule.mem_orthogonalBilin, LinearMap.flip_apply,
-      topDualPairing_apply]
-    constructor
-    · intro hf
-      apply ContinuousLinearMap.ext
-      intro x
-      simpa only [zero_apply] using hf x (Submodule.mem_top)
-    · rintro rfl
-      simp
-  · intro h
-    rw [← orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure S, h,
-      Submodule.orthogonalBilin_bot]
 
 /-- **Finite codimension from a finite-dimensional annihilator.** A closed subspace whose
 continuous annihilator is finite-dimensional has finite codimension: by the double-annihilator

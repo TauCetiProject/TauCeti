@@ -1,0 +1,246 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Comparison
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Inhomogeneous
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Algebra
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Graded.Evaluation
+import TauCeti.Data.Fin.PartialProd
+
+/-!
+# The comparison of continuous cochains preserves cup products
+
+Evaluating the Alexander–Whitney cup product of the coinduced resolution at a tuple
+`(x₀, …, xₘ₊ₙ)` pairs the first cochain at `(x₀, …, xₘ)` with the second at
+`(xₘ, …, xₘ₊ₙ)`
+(`TauCeti.TopPairing.resolutionEval_resolutionCup`).
+Restricting to the partial products `(1, g₀, g₀ g₁, …)` and using invariance of the second
+homogeneous cochain gives the translated cup product of inhomogeneous cochains.
+
+Consequently, dehomogenization `TopRep.homogeneousCochainsLinearEquiv` and the identification of
+the cohomology of continuous inhomogeneous cochains with continuous cohomology carry cup products to
+cup products, for every equivariant continuous bilinear pairing of topological representations.
+For a discrete `G`-algebra this is the inhomogeneous cup product `ContinuousMap.inhomogeneousCup`.
+
+## Main results
+
+* `TauCeti.TopPairing.homogeneousCochainsLinearEquiv_cupCochain`: dehomogenization of a cup product.
+* `TauCeti.TopPairing.resolutionCup_homogenization`: homogenization preserves cup products, with no
+  local compactness assumption.
+* `TauCeti.TopPairing.continuousInhomogeneousCochainsHomologyIso_hom_cup`: the comparison on
+  cohomology preserves cup products.
+
+## References
+
+* K. S. Brown, *Cohomology of Groups*, GTM 87, Springer (1982), Chapter V, §3.
+* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §4.
+-/
+
+public section
+
+namespace TauCeti.TopPairing
+
+open CategoryTheory TopRep
+
+universe u v w
+
+variable {R : Type u} [CommRing R] [TopologicalSpace R]
+  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {X Y Z : TopRep.{max v w} R G} (P : TopPairing X Y Z)
+
+/-- **Dehomogenization preserves cup products.** The dehomogenization of the Alexander–Whitney cup
+product of two homogeneous cochains is the translated cup product of their dehomogenizations. -/
+theorem homogeneousCochainsLinearEquiv_cupCochain [LocallyCompactSpace G]
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
+    (hY : Continuous fun p : G × Y.V ↦ Y.ρ p.1 p.2)
+    (hZ : Continuous fun p : G × Z.V ↦ Z.ρ p.1 p.2)
+    (m n : ℕ) (a : (homogeneousCochains X).X m) (b : (homogeneousCochains Y).X n)
+    (g : Fin (m + n) → G) :
+    homogeneousCochainsLinearEquiv Z hZ (m + n) (P.cupCochain m n a b) g =
+      P.bil (homogeneousCochainsLinearEquiv X hX m a (g ∘ Fin.castAdd n))
+        (Y.ρ (List.ofFn (g ∘ Fin.castAdd n)).prod
+          (homogeneousCochainsLinearEquiv Y hY n b (g ∘ Fin.natAdd m))) := by
+  simp only [homogeneousCochainsLinearEquiv_apply]
+  rw [coe_cupCochain, resolutionCupPairing_apply]
+  refine (P.resolutionEval_resolutionCup m n (m + n) (Nat.add_comm m n) a.val b.val
+    (Fin.partialProd g)).trans ?_
+  apply congrArg₂ (fun u v ↦ P.bil u v)
+  · apply congrArg (resolutionEval X (m + 1) a.val)
+    funext i
+    exact Fin.partialProd_comp_castAdd g (by omega) i
+  · rw [← resolutionEval_mul_left_of_forall_ρ_eq b.property]
+    apply congrArg (resolutionEval Y (n + 1) b.val)
+    funext j
+    exact Fin.partialProd_comp_natAdd g j
+
+/-- **Homogenization preserves cup products.** If a continuous inhomogeneous cochain `c` is the
+translated cup product of `f` and `g` under `P`, its homogeneous partner is the Alexander–Whitney
+cup product of the homogeneous partners of `f` and `g`. -/
+theorem resolutionCup_homogenization
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
+    (hY : Continuous fun p : G × Y.V ↦ Y.ρ p.1 p.2)
+    (hZ : Continuous fun p : G × Z.V ↦ Z.ρ p.1 p.2)
+    {m n : ℕ} (f : C(Fin m → G, X.V)) (g : C(Fin n → G, Y.V))
+    (c : C(Fin (m + n) → G, Z.V))
+    (hc : ∀ y : Fin (m + n) → G,
+      c y = P.bil (f (y ∘ Fin.castAdd n))
+        (Y.ρ (List.ofFn (y ∘ Fin.castAdd n)).prod (g (y ∘ Fin.natAdd m)))) :
+    P.resolutionCup m n (m + n) (Nat.add_comm m n)
+        (homogenization X hX m f, homogenization Y hY n g) =
+      homogenization Z hZ (m + n) c := by
+  apply resolutionEval_injective Z (m + n + 1)
+  funext x
+  refine (P.resolutionEval_resolutionCup m n (m + n) (Nat.add_comm m n)
+    (homogenization X hX m f) (homogenization Y hY n g) x).trans ?_
+  rw [resolutionEval_homogenization, resolutionEval_homogenization,
+    resolutionEval_homogenization, hc, ← P.equivariant]
+  have hprod :
+      (List.ofFn ((fun i : Fin (m + n) ↦ (x i.castSucc)⁻¹ * x i.succ) ∘
+        Fin.castAdd n)).prod =
+        (x 0)⁻¹ * x ⟨m, by omega⟩ := by
+    rw [← Fin.partialProd_last_eq_prod_ofFn,
+      ← Fin.partialProd_comp_castAdd (h := by omega)]
+    have h := congrFun (Fin.partialProd_left_inv x) ⟨m, by omega⟩
+    simp only [Pi.smul_apply, smul_eq_mul] at h
+    rw [← h, inv_mul_cancel_left]
+    exact congrArg _ (Fin.ext (Fin.val_last m))
+  apply congrArg₂ (fun u v ↦ P.bil u v)
+  · apply congrArg₂ (fun (z : G) (y : Fin m → G) ↦ X.ρ z (f y))
+    · simp
+    · funext i
+      -- The indices agree definitionally: both are the successive indices in the first block.
+      rfl
+  · rw [hprod, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+    apply congrArg₂ (fun (z : G) (y : Fin n → G) ↦ Y.ρ z (g y))
+    · simp
+    · funext i
+      -- The indices agree definitionally: both are successive indices after position m.
+      rfl
+
+/-- **The comparison on cohomology preserves cup products.** Let `za`, `zb` and `zc` be continuous
+inhomogeneous cocycles such that `zc` is the translated cup product of `za` and `zb`. Under the
+identification with continuous cohomology, the class of `zc` is the cup product of the classes of
+`za` and `zb`. -/
+theorem continuousInhomogeneousCochainsHomologyIso_hom_cup [LocallyCompactSpace G]
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
+    (hY : Continuous fun p : G × Y.V ↦ Y.ρ p.1 p.2)
+    (hZ : Continuous fun p : G × Z.V ↦ Z.ρ p.1 p.2)
+    {m n : ℕ} (za : (continuousInhomogeneousCochains X hX).cycles m)
+    (zb : (continuousInhomogeneousCochains Y hY).cycles n)
+    (zc : (continuousInhomogeneousCochains Z hZ).cycles (m + n))
+    (hc : ∀ y : Fin (m + n) → G,
+      ((continuousInhomogeneousCochains Z hZ).iCycles (m + n)).hom zc y =
+        P.bil (((continuousInhomogeneousCochains X hX).iCycles m).hom za (y ∘ Fin.castAdd n))
+          (Y.ρ (List.ofFn (y ∘ Fin.castAdd n)).prod
+            (((continuousInhomogeneousCochains Y hY).iCycles n).hom zb (y ∘ Fin.natAdd m)))) :
+    (continuousInhomogeneousCochainsHomologyIso Z hZ (m + n)).hom
+        (((continuousInhomogeneousCochains Z hZ).homologyπ (m + n)).hom zc) =
+      P.cup m n
+        ((continuousInhomogeneousCochainsHomologyIso X hX m).hom
+          (((continuousInhomogeneousCochains X hX).homologyπ m).hom za))
+        ((continuousInhomogeneousCochainsHomologyIso Y hY n).hom
+          (((continuousInhomogeneousCochains Y hY).homologyπ n).hom zb)) := by
+  obtain ⟨wa, ha⟩ := exists_cocycle_homogeneousCochainsLinearEquiv_iCycles_eq hX m za
+  obtain ⟨wb, hb⟩ := exists_cocycle_homogeneousCochainsLinearEquiv_iCycles_eq hY n zb
+  rw [continuousInhomogeneousCochainsHomologyIso_hom_homologyπ hX m za wa ha.symm,
+    continuousInhomogeneousCochainsHomologyIso_hom_homologyπ hY n zb wb hb.symm,
+    P.cup_π]
+  apply continuousInhomogeneousCochainsHomologyIso_hom_homologyπ hZ (m + n) zc
+  ext y
+  rw [iCycles_cupCocycles, P.homogeneousCochainsLinearEquiv_cupCochain hX hY hZ, ha, hb, hc]
+
+section DiscreteAlgebra
+
+variable {A : Type (max v w)} [Ring A] [Algebra R A] [TopologicalSpace A] [DiscreteTopology A]
+  [MulSemiringAction G A] [SMulCommClass G R A] [ContinuousSMul R A] [ContinuousSMul G A]
+  [LocallyCompactSpace G]
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G A] [LocallyCompactSpace G] in
+/-- A pairing identity for multiplication in a discrete algebra: replacing the two arguments by
+corresponding elements of the algebra turns the pairing into the translated product. -/
+private theorem ofDiscreteModuleMulPairing_bil_eq_mul
+    (u : (ofDiscreteModule R G A).V) (v : (ofDiscreteModule R G A).V)
+    (u' v' : A) (z : G) (hu : u' = u) (hv : v' = v) :
+    (ofDiscreteModuleMulPairing R G A).bil u ((ofDiscreteModule R G A).ρ z v) =
+      u' * (z • v') := by
+  -- The carrier of the discrete representation is semireducibly A.
+  have h₁ : (ofDiscreteModuleMulPairing R G A).bil u ((ofDiscreteModule R G A).ρ z v) =
+      (ofDiscreteModuleMulPairing R G A).bil u' ((ofDiscreteModule R G A).ρ z v') := by
+    rw [hu, hv]
+  -- The action of the discrete representation is the given action on `A`.
+  have h₂ : (ofDiscreteModuleMulPairing R G A).bil u' ((ofDiscreteModule R G A).ρ z v') =
+      (ofDiscreteModuleMulPairing R G A).bil u' (z • v') :=
+    congrArg ((ofDiscreteModuleMulPairing R G A).bil u') (ofDiscreteModule_ρ_apply_apply z v')
+  exact (h₁.trans h₂).trans (ofDiscreteModuleMulPairing_bil_apply R G A u' (z • v'))
+
+/-- For a discrete `G`-algebra `A`, dehomogenization carries the Alexander–Whitney cup product
+given by multiplication in `A` to the inhomogeneous cup product `ContinuousMap.inhomogeneousCup`. -/
+theorem homogeneousCochainsLinearEquiv_cupCochain_ofDiscreteModuleMulPairing
+    (m n : ℕ) (a : (homogeneousCochains (ofDiscreteModule R G A)).X m)
+    (b : (homogeneousCochains (ofDiscreteModule R G A)).X n)
+    (f : C(Fin m → G, A)) (g : C(Fin n → G, A))
+    (hf : ∀ x, f x = homogeneousCochainsLinearEquiv (ofDiscreteModule R G A)
+      (continuous_ofDiscreteModule_ρ G A) m a x)
+    (hg : ∀ x, g x = homogeneousCochainsLinearEquiv (ofDiscreteModule R G A)
+      (continuous_ofDiscreteModule_ρ G A) n b x)
+    (y : Fin (m + n) → G) :
+    homogeneousCochainsLinearEquiv (ofDiscreteModule R G A) (continuous_ofDiscreteModule_ρ G A)
+        (m + n) ((ofDiscreteModuleMulPairing R G A).cupCochain m n a b) y =
+      f.inhomogeneousCup g y := by
+  refine (homogeneousCochainsLinearEquiv_cupCochain (ofDiscreteModuleMulPairing R G A)
+    (continuous_ofDiscreteModule_ρ G A) (continuous_ofDiscreteModule_ρ G A)
+    (continuous_ofDiscreteModule_ρ G A) m n a b y).trans ?_
+  rw [ContinuousMap.inhomogeneousCup_apply]
+  exact ofDiscreteModuleMulPairing_bil_eq_mul _ _ _ _ _ (hf _) (hg _)
+
+/-- For a discrete `G`-algebra `A`, the identification of the cohomology of continuous
+inhomogeneous cochains with continuous cohomology carries the inhomogeneous cup product of cocycles
+to the cup product given by multiplication in `A`. -/
+theorem continuousInhomogeneousCochainsHomologyIso_hom_cup_ofDiscreteModuleMulPairing
+    {m n : ℕ}
+    (za : (continuousInhomogeneousCochains (ofDiscreteModule R G A)
+        (continuous_ofDiscreteModule_ρ G A)).cycles m)
+    (zb : (continuousInhomogeneousCochains (ofDiscreteModule R G A)
+        (continuous_ofDiscreteModule_ρ G A)).cycles n)
+    (zc : (continuousInhomogeneousCochains (ofDiscreteModule R G A)
+      (continuous_ofDiscreteModule_ρ G A)).cycles (m + n))
+    (f : C(Fin m → G, A)) (g : C(Fin n → G, A))
+    (hf : ∀ x, f x = ((continuousInhomogeneousCochains (ofDiscreteModule R G A)
+      (continuous_ofDiscreteModule_ρ G A)).iCycles m).hom za x)
+    (hg : ∀ x, g x = ((continuousInhomogeneousCochains (ofDiscreteModule R G A)
+      (continuous_ofDiscreteModule_ρ G A)).iCycles n).hom zb x)
+    (hc : ∀ y, ((continuousInhomogeneousCochains (ofDiscreteModule R G A)
+      (continuous_ofDiscreteModule_ρ G A)).iCycles (m + n)).hom zc y = f.inhomogeneousCup g y) :
+    (continuousInhomogeneousCochainsHomologyIso (ofDiscreteModule R G A)
+        (continuous_ofDiscreteModule_ρ G A)
+        (m + n)).hom
+        (((continuousInhomogeneousCochains (ofDiscreteModule R G A)
+            (continuous_ofDiscreteModule_ρ G A)).homologyπ
+          (m + n)).hom zc) =
+      (ofDiscreteModuleMulPairing R G A).cup m n
+        ((continuousInhomogeneousCochainsHomologyIso (ofDiscreteModule R G A)
+            (continuous_ofDiscreteModule_ρ G A)
+          m).hom
+          (((continuousInhomogeneousCochains (ofDiscreteModule R G A)
+              (continuous_ofDiscreteModule_ρ G A)).homologyπ
+            m).hom za))
+        ((continuousInhomogeneousCochainsHomologyIso (ofDiscreteModule R G A)
+            (continuous_ofDiscreteModule_ρ G A)
+          n).hom
+          (((continuousInhomogeneousCochains (ofDiscreteModule R G A)
+              (continuous_ofDiscreteModule_ρ G A)).homologyπ
+            n).hom zb)) := by
+  apply continuousInhomogeneousCochainsHomologyIso_hom_cup
+  intro y
+  rw [hc, ContinuousMap.inhomogeneousCup_apply]
+  exact (ofDiscreteModuleMulPairing_bil_eq_mul _ _ _ _ _ (hf _) (hg _)).symm
+
+end DiscreteAlgebra
+
+end TauCeti.TopPairing
+

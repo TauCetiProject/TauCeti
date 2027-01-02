@@ -36,6 +36,8 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.isConjugationEquiv_refl`, `BialgHom.IsConjugationEquiv.symm` and
   `BialgHom.IsConjugationEquiv.trans`: these isomorphisms form a groupoid.
 * `BialgHom.IsConjugationEquiv.comp_right`: homomorphisms of affine groups preserve them.
+* `BialgHom.IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq`: they match the cocharacters
+  of the two subgroups up to conjugation in `G`.
 * `BialgHom.exists_isConjugationEquiv`: they exist for conjugate closed diagonalizable
   subgroups over a base with connected spectrum.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
@@ -133,6 +135,27 @@ theorem isConjugationEquiv_comp_of_toAlgHom_eq {c : H →ₐc[R] H} {g : WithCon
   ⟨g, by ext; simp [← hc]⟩
 
 end Groupoid
+
+section Cocharacter
+
+variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
+  {π : H →ₐc[R] MonoidAlgebra R X} {ρ : H →ₐc[R] MonoidAlgebra R Y}
+
+/-- **Isomorphisms induced by conjugation match the cocharacters up to conjugation in `G`**: if `u`
+is induced by conjugation, then one rational point of `G` conjugates the cocharacter `ψ` of `D(Y)`
+to the cocharacter `ψ ∘ u` of `D(X)`, for all `ψ`. -/
+theorem IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq {u : X ≃* Y}
+    (h : π.IsConjugationEquiv ρ u) :
+    ∃ g : WithConv (H →ₐ[R] R), ∀ ψ : Y →* Multiplicative ℤ,
+      (ρ.cocharacter ψ).conjCocharacter g = π.cocharacter (ψ.comp u.toMonoidHom) := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨g, fun ψ ↦ ?_⟩
+  rw [conjCocharacter_def]
+  refine cocharacter_comp_of_comp_eq _ (coe_toAlgHom_injective ?_) ψ
+  rw [comp_toAlgHom, comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hg,
+    ← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
+
+end Cocharacter
 
 section Existence
 

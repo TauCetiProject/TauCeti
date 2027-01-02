@@ -37,6 +37,10 @@ rule on a circle a certified method for computing Taylor coefficients.
 
 * `DifferentiableOn.hasSum_sampleDFT_circleMap`: the one-sided alias sum for `d_k`.
 * `DiffContOnCl.norm_sampleDFT_circleMap_sub_le`: the geometric bound on the aliasing error.
+* `DiffContOnCl.norm_sampleDFT_sub_taylorCoeff_mul_pow_le`: the aliasing bound plus the averaged
+  sample error `N⁻¹ ∑_{j<N} ε j` when the samples are perturbed.
+* `DiffContOnCl.norm_taylorCoeff_sub_inv_pow_mul_sampleDFT_le`: the resulting enclosure of the
+  Taylor coefficient `aₖ`.
 
 ## References
 
@@ -113,3 +117,55 @@ theorem DiffContOnCl.norm_sampleDFT_circleMap_sub_le {H : ℂ → ℂ} {c : ℂ}
         ring
     _ ≤ M * (r / ρ) ^ (k + (l + 1) * N) := h
     _ = M * (r / ρ) ^ (k + N) * ((r / ρ) ^ N) ^ l := by ring
+
+/-- **Perturbed samples on a circle.** Let `H` be complex differentiable on the disc `ball c ρ`
+and continuous on its closure, with `‖H‖ ≤ M` on the circle `sphere c ρ`, and let `0 ≤ r < ρ`.
+If `g : ℝ → ℂ` differs from `θ ↦ H (c + r e^{iθ})` by at most `ε j` at the nodes `2πj/N`,
+`j < N`, then for `0 ≤ k < N` the trapezoidal value `sampleDFT N g k` approximates `aₖ rᵏ`,
+where `aₖ = (k!)⁻¹ H⁽ᵏ⁾(c)`, within
+`N⁻¹ ∑_{j < N} ε j + M (r / ρ) ^ (k + N) / (1 - (r / ρ) ^ N)`. -/
+theorem DiffContOnCl.norm_sampleDFT_sub_taylorCoeff_mul_pow_le {H : ℂ → ℂ} {g : ℝ → ℂ} {c : ℂ}
+    {ρ r M : ℝ} {ε : ℕ → ℝ} (hH : DiffContOnCl ℂ H (ball c ρ))
+    (hM : ∀ w ∈ sphere c ρ, ‖H w‖ ≤ M) (hr : 0 ≤ r) (hrρ : r < ρ) {N : ℕ} [NeZero N] {k : ℕ}
+    (hk : k < N)
+    (hg : ∀ j < N, ‖g (2 * π * j / N) - H (circleMap c r (2 * π * j / N))‖ ≤ ε j) :
+    ‖TauCeti.sampleDFT N g k - (k ! : ℂ)⁻¹ * iteratedDeriv k H c * (r : ℂ) ^ k‖ ≤
+      (N : ℝ)⁻¹ * ∑ j ∈ Finset.range N, ε j +
+        M * (r / ρ) ^ (k + N) / (1 - (r / ρ) ^ N) := by
+  have hpert := TauCeti.norm_sampleDFT_sub_le (N := N) g
+    (fun θ ↦ H (circleMap c r θ)) hg k
+  have halias := hH.norm_sampleDFT_circleMap_sub_le hM hr hrρ hk
+  calc
+    ‖TauCeti.sampleDFT N g k - (k ! : ℂ)⁻¹ * iteratedDeriv k H c * (r : ℂ) ^ k‖
+        ≤ ‖TauCeti.sampleDFT N g k - TauCeti.sampleDFT N (fun θ ↦ H (circleMap c r θ)) k‖ +
+          ‖TauCeti.sampleDFT N (fun θ ↦ H (circleMap c r θ)) k -
+            (k ! : ℂ)⁻¹ * iteratedDeriv k H c * (r : ℂ) ^ k‖ :=
+          norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ (N : ℝ)⁻¹ * ∑ j ∈ Finset.range N, ε j +
+          M * (r / ρ) ^ (k + N) / (1 - (r / ρ) ^ N) :=
+          add_le_add hpert halias
+
+/-- **Taylor coefficients from perturbed samples.** Let `H` be complex differentiable on the disc
+`ball c ρ` and continuous on its closure, with `‖H‖ ≤ M` on the circle `sphere c ρ`, and let
+`0 < r < ρ`. If `g : ℝ → ℂ` differs from `θ ↦ H (c + r e^{iθ})` by at most `ε j` at the nodes
+`2πj/N`, `j < N`, then for `0 ≤ k < N` the scaled trapezoidal value `r⁻ᵏ sampleDFT N g k`
+approximates the Taylor coefficient `aₖ = (k!)⁻¹ H⁽ᵏ⁾(c)` within
+`r⁻ᵏ (N⁻¹ ∑_{j < N} ε j + M (r / ρ) ^ (k + N) / (1 - (r / ρ) ^ N))`. -/
+theorem DiffContOnCl.norm_taylorCoeff_sub_inv_pow_mul_sampleDFT_le {H : ℂ → ℂ} {g : ℝ → ℂ} {c : ℂ}
+    {ρ r M : ℝ} {ε : ℕ → ℝ} (hH : DiffContOnCl ℂ H (ball c ρ))
+    (hM : ∀ w ∈ sphere c ρ, ‖H w‖ ≤ M) (hr : 0 < r) (hrρ : r < ρ) {N : ℕ} [NeZero N] {k : ℕ}
+    (hk : k < N)
+    (hg : ∀ j < N, ‖g (2 * π * j / N) - H (circleMap c r (2 * π * j / N))‖ ≤ ε j) :
+    ‖(k ! : ℂ)⁻¹ * iteratedDeriv k H c - ((r : ℂ) ^ k)⁻¹ * TauCeti.sampleDFT N g k‖ ≤
+      (r ^ k)⁻¹ * ((N : ℝ)⁻¹ * ∑ j ∈ Finset.range N, ε j +
+        M * (r / ρ) ^ (k + N) / (1 - (r / ρ) ^ N)) := by
+  have hrk : (r : ℂ) ^ k ≠ 0 := pow_ne_zero _ (ofReal_ne_zero.2 hr.ne')
+  have hbound := hH.norm_sampleDFT_sub_taylorCoeff_mul_pow_le hM hr.le hrρ hk hg
+  have hscale :
+      (k ! : ℂ)⁻¹ * iteratedDeriv k H c - ((r : ℂ) ^ k)⁻¹ * TauCeti.sampleDFT N g k =
+        ((r : ℂ) ^ k)⁻¹ *
+          ((k ! : ℂ)⁻¹ * iteratedDeriv k H c * (r : ℂ) ^ k - TauCeti.sampleDFT N g k) := by
+    field_simp [hrk]
+  rw [hscale, norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr.le,
+    norm_sub_rev]
+  exact mul_le_mul_of_nonneg_left hbound (by positivity)

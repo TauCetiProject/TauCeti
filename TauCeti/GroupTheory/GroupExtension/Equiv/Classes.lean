@@ -13,7 +13,8 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 # Equivalence classes of group extensions under kernel conjugation
 
 For two group extensions of the same group by the same kernel,
-`GroupExtension.equivConjSetoid` identifies equivalences up to conjugation by the kernel.
+`GroupExtension.equivConjSetoid` identifies equivalences up to conjugation by the kernel, the
+relation `GroupExtension.IsKerConj`.
 
 For a commutative kernel and an action induced by the target, with kernel and quotient in
 `Type`, a reference equivalence gives two constructions in `GroupExtension.InducesAction`:
@@ -27,8 +28,7 @@ For a commutative kernel and an action induced by the target, with kernel and qu
 ## References
 
 * R. Kottwitz, *B(G) for all local and global fields*, §§2.8–2.9.
-* The orbit description uses `MulAction.orbitRel`. The conjugacy relation follows
-  `GroupExtension.IsConj.setoid` for splittings.
+* The conjugacy relation follows `GroupExtension.IsConj.setoid` for splittings.
 -/
 
 public section
@@ -43,21 +43,14 @@ variable {Γ B E E' : Type*} [Group Γ] [Group B] [Group E] [Group E']
   (S : GroupExtension B E Γ) (T : GroupExtension B E' Γ)
 
 /-- Equivalences of extensions modulo conjugation by the target kernel. -/
-def equivConjSetoid : Setoid (S.Equiv T) :=
-  letI := MulAction.compHom (E → E') (MulAut.conj.comp T.inl)
-  Setoid.comap (fun f : S.Equiv T ↦ ⇑f) (MulAction.orbitRel B (E → E'))
+def equivConjSetoid : Setoid (S.Equiv T) where
+  r f g := T.IsKerConj f g
+  iseqv := ⟨fun f ↦ .refl f, .symm, .trans⟩
 
 /-- Two equivalences represent the same class exactly when they are kernel-conjugate. -/
--- This expands equality to an existential condition.
 theorem equivConjSetoid_mk_eq_iff (f g : S.Equiv T) :
-    Quotient.mk (S.equivConjSetoid T) f = Quotient.mk _ g ↔
-      ∃ a : B, ∀ e, g e = MulAut.conj (T.inl a) (f e) := by
-  let := MulAction.compHom (E → E') (MulAut.conj.comp T.inl)
-  rw [Quotient.eq, equivConjSetoid, Setoid.comap_rel]
-  rw [MulAction.orbitRel_apply, MulAction.mem_orbit_symm, MulAction.mem_orbit_iff]
-  refine exists_congr fun a ↦ ?_
-  rw [MulAction.compHom_smul_def, MonoidHom.comp_apply]
-  exact eq_comm.trans funext_iff
+    Quotient.mk (S.equivConjSetoid T) f = Quotient.mk _ g ↔ T.IsKerConj f g :=
+  Quotient.eq
 
 end
 
@@ -89,10 +82,10 @@ private theorem comparison_sub (hT : T.InducesAction) (f g k : S.Equiv T) :
 private theorem comparison_eq_iff (hT : T.InducesAction) (f g k : S.Equiv T) :
     H1π _ (hT.comparison f g) = H1π _ (hT.comparison f k) ↔
       (S.equivConjSetoid T).r g k := by
-  rw [eq_comm, ← sub_eq_zero, ← map_sub, comparison_sub, H1π_eq_zero_iff_exists_forall]
+  rw [← sub_eq_zero, ← map_sub, comparison_sub, H1π_eq_zero_iff_exists_forall]
   rw [← Quotient.eq, S.equivConjSetoid_mk_eq_iff]
   -- The additive coboundary equation for Additive B is the multiplicative one for B.
-  exact hT.isMulCoboundary₁_equivCocycles_iff g k
+  exact hT.isMulCoboundary₁_equivCocycles_iff k g
 
 /-- Every cohomology class arises from comparison with the given equivalence. -/
 private theorem comparison_surjective (hT : T.InducesAction) (f : S.Equiv T) :
