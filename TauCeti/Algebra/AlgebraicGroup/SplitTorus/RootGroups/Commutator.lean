@@ -159,7 +159,7 @@ private theorem root_eq_of_coeff_ne_zero (he : Function.Injective e)
     simp [φ, t]
   have hp : MulAut.conj (T.coordinateMap.hom.mapDomain t) (AlgHom.mapValue φ (D.rootProd e a)) =
       AlgHom.mapValue (mvPolynomialWeightCoact w) (D.rootProd e a) := by
-    simp only [ha, map_commutatorElement, hX 0 i rfl, hX 1 j rfl]
+    simp only [ha, map_commutatorElement, hX 0 i (by simp [w]), hX 1 j (by simp [w])]
   simp only [mapValue_rootProd] at hp
   rw [MulAut.conj_apply, mul_inv_eq_iff_eq_mul.mpr (D.mapDomain_mul_rootProd e t _)] at hp
   have hk := congrFun (D.rootProd_injective he hpos hp) k
@@ -242,10 +242,9 @@ private theorem exists_commutatorElement_rootPoints_X_eq [Nontrivial R]
       D.rootPoints i (.ofAdd x) ∈ unipotent _ (T.coordinateMap.hom.cocharacter ψ) := by
     simpa [rootProd_def] using D.rootProd_mem_unipotent (e := fun _ : Fin 1 ↦ i) (fun _ ↦ hi)
       fun _ ↦ x
-  have h₀ := hU i hi (X 0)
-  have h₁ := hU j hj (X 1)
-  obtain ⟨a, ha⟩ := (D.mem_unipotent_iff_exists_rootProd hbij).mp
-    (mul_mem (mul_mem (mul_mem h₀ h₁) (inv_mem h₀)) (inv_mem h₁))
+  obtain ⟨a, ha⟩ := (D.mem_unipotent_iff_exists_rootProd hbij).mp <|
+    Subgroup.commutator_le_self _ <|
+      Subgroup.commutator_mem_commutator (hU i hi (X 0)) (hU j hj (X 1))
   have key := D.eq_zero_or_exists_eq_smul hli hinj hpos' ha
   have hc (k : Fin N) : ∃ c : R, a (Fin.castAdd M k) = c • (X 0 ^ m k * X 1 ^ n k) := by
     obtain h | ⟨m', n', c, -, -, hk, h⟩ := key (Fin.castAdd M k)
@@ -290,8 +289,9 @@ theorem existsUnique_commutatorElement_rootPoints_X_eq
     D.nontrivialAdjointWeights_eq_range_root.ge
   obtain ⟨f, hi, hj⟩ := P.exists_dual_pos_of_linearIndependent hli
   let ψ := AddMonoidHom.toMultiplicative f.toAddMonoidHom
-  have hψ (x) : DiagonalizableGroup.pairing (.ofAdd x) ψ = f x :=
-    DiagonalizableGroup.pairing_def _ _
+  have hψ (x) : DiagonalizableGroup.pairing (.ofAdd x) ψ = f x := by
+    rw [DiagonalizableGroup.pairing_def, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+      toAdd_ofAdd, LinearMap.toAddMonoidHom_coe]
   have hpos (k) : 0 < DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ := by
     -- A root is not zero, so one of the two coefficients is positive.
     have hmn : 0 < m k ∨ 0 < n k := by

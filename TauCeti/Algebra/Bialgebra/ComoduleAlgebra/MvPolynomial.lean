@@ -166,7 +166,7 @@ theorem mvPolynomialWeightCoact_eq_tmul_single_iff (w : σ → G) {p : MvPolynom
     Comodule.mem_weightSpace_ofWeights_iff (basisMonomials σ R)]
   simp only [Finsupp.mem_support_iff, basisMonomials_repr_apply, monomialWeight_def,
     IsWeightedHomogeneous]
-  exact forall₂_congr fun _ _ ↦ (Additive.toMul.eq_symm_apply).symm
+  exact forall₂_congr fun _ _ ↦ by rw [← Additive.toMul_symm_eq, Equiv.eq_symm_apply]
 
 /-- **The invariants of a diagonal action** are the polynomials all of whose monomials have
 weight `1`: the weighted homogeneous polynomials of degree `0` for the weights `w`, read
