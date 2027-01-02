@@ -43,6 +43,8 @@ reparametrization of the class along surjections.
   reals with weights in `ℝ≥0`.
 * `ENNReal.ofReal_posPart`: `ENNReal.ofReal (x⁺) = ENNReal.ofReal x`.
 * `ENNReal.toNNReal_ofReal`: `(ENNReal.ofReal r).toNNReal = r.toNNReal`.
+* `ENNReal.preimage_ofReal_Ioc`: for finite `a` and `b`, the preimage of `(a, b]` under
+  `ENNReal.ofReal` is `(a.toReal, b.toReal]`.
 * `ENNReal.ofReal_div_sub_one`:
   `ENNReal.ofReal (p / (p - 1)) = ENNReal.ofReal p / (ENNReal.ofReal p - 1)` for `1 < p`.
 * `ENNReal.ne_top_of_pos_mul_toReal`: `q ≠ ∞` whenever `0 < a * q.toReal`.
@@ -99,6 +101,13 @@ theorem smul_ofReal_add_smul_ofReal (a b : ℝ≥0) {x y : ℝ} (hx : 0 ≤ x) (
 @[simp]
 theorem toNNReal_ofReal (r : ℝ) : (ENNReal.ofReal r).toNNReal = r.toNNReal :=
   toNNReal_coe r.toNNReal
+
+/-- The preimage under `ENNReal.ofReal` of an interval `(a, b]` with finite end points is the real
+interval `(a.toReal, b.toReal]`. -/
+theorem preimage_ofReal_Ioc {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) :
+    ENNReal.ofReal ⁻¹' Set.Ioc a b = Set.Ioc a.toReal b.toReal := by
+  ext x
+  simp [ENNReal.lt_ofReal_iff_toReal_lt ha, ENNReal.ofReal_le_iff_le_toReal hb]
 
 /-- `ENNReal.ofReal` absorbs the positive part since it already vanishes on `(-∞, 0]`. -/
 @[simp]
