@@ -56,8 +56,8 @@ pair `(x, x)`.
   metabolic form.
 * `TauCeti.ModuleWithInvolution.exists_add_apply_eq_metabolicForm_apply_self_iff`: a diagonal value
   of the metabolic form of `ω` is a norm if and only if the corresponding one of `ω` is.
-* `TauCeti.ModuleWithInvolution.exists_metabolicForm_prodForm_apply_eq`: a metabolic form becomes
-  isometric to the hyperbolic form after adding a suitable form.
+* `TauCeti.ModuleWithInvolution.exists_metabolicForm_prodForm_apply_eq`: a metabolic form and
+  the hyperbolic form become isometric after adding the same suitable form to both.
 * `TauCeti.ModuleWithInvolution.IsLagrangian.exists_metabolicForm_apply_eq`: a nonsingular symmetric
   form with a Lagrangian is isometric to a metabolic form.
 

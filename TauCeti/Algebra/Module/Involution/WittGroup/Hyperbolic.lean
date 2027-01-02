@@ -41,8 +41,11 @@ be cancelled.
   the orthogonal sum of `H(P)` and `H(Q)`.
 * `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.isIsometric_hyperbolic_formDual`: `H(DP)`
   is isometric to `H(P)`.
+* `isIsometric_metabolic_of_isLagrangian`, in the same namespace: a form with a Lagrangian `N` is
+  isometric to the metabolic form of its restriction to a complement of `N`. Hence the metabolic
+  forms are those isometric to some `metabolic`, `isMetabolic_iff_exists_isIsometric_metabolic`.
 * `exists_isIsometric_orthogonalSum_hyperbolic`, in the same namespace: a form with a Lagrangian `N`
-  is stably isometric to `H(N)`.
+  and `H(N)` become isometric after adding the same metabolic form to both.
 
 ## References
 
@@ -91,16 +94,22 @@ would keep `metabolic_form_apply` from applying. -/
 theorem metabolic_carrier : (metabolic hJ hω).carrier = .of R (Q × J.FormDual Q) :=
   rfl
 
+/-- The form of `metabolic hJ hω` is `metabolicForm`. This is not a `simp` lemma, since it would
+keep `metabolic_form_apply` from applying. -/
+theorem metabolic_form : (metabolic hJ hω).form =
+    metabolicForm (J.formDualEval_bijective hJ.bijective_secondAction) ω :=
+  rfl
+
 /-- The values of a metabolic form. -/
 @[simp]
 theorem metabolic_form_apply (x y : Q × J.FormDual Q) :
-    (metabolic hJ hω).form x y = x.2 y.1 + ω x.1 y.1 + J (y.2 x.1) :=
-  metabolicForm_apply _ ω x y
+    (metabolic hJ hω).form x y = x.2 y.1 + ω x.1 y.1 + J (y.2 x.1) := by
+  rw [metabolic_form, metabolicForm_apply]
 
 /-- The metabolic form of a pairing is metabolic: the dual `DQ` is a Lagrangian. -/
 @[simp]
 theorem isMetabolic_metabolic : IsMetabolic (metabolic hJ hω) :=
-  isMetabolic_iff.2 ⟨_, isLagrangian_metabolicForm _ ω⟩
+  isMetabolic_iff.2 ⟨_, by rw [metabolic_form]; exact isLagrangian_metabolicForm _ ω⟩
 
 end Metabolic
 
@@ -114,16 +123,22 @@ would keep `hyperbolic_form_apply` from applying. -/
 theorem hyperbolic_carrier : (hyperbolic hJ Q).carrier = .of R (Q × J.FormDual Q) :=
   rfl
 
+/-- The form of `hyperbolic hJ Q` is the metabolic form of the zero pairing. This is not a `simp`
+lemma, since it would keep `hyperbolic_form_apply` from applying. -/
+theorem hyperbolic_form : (hyperbolic hJ Q).form =
+    metabolicForm (J.formDualEval_bijective hJ.bijective_secondAction) 0 :=
+  rfl
+
 /-- The values of a hyperbolic form. -/
 @[simp]
 theorem hyperbolic_form_apply (x y : Q × J.FormDual Q) :
-    (hyperbolic hJ Q).form x y = x.2 y.1 + J (y.2 x.1) :=
-  (metabolic_form_apply hJ _ x y).trans (by simp)
+    (hyperbolic hJ Q).form x y = x.2 y.1 + J (y.2 x.1) := by
+  rw [hyperbolic_form, metabolicForm_apply, LinearMap.zero_apply, zero_apply, add_zero]
 
 /-- Hyperbolic forms are metabolic. -/
 @[simp]
 theorem isMetabolic_hyperbolic : IsMetabolic (hyperbolic hJ Q) :=
-  isMetabolic_metabolic hJ _
+  isMetabolic_iff.2 ⟨_, by rw [hyperbolic_form]; exact isLagrangian_metabolicForm _ 0⟩
 
 /-! ### Isometries of hyperbolic forms -/
 
@@ -166,6 +181,36 @@ theorem isIsometric_hyperbolic_formDual :
   exact .symm <| isIsometric_iff.2 ⟨g, fun x y ↦ (hyperbolic_form_apply hJ _ (g x) (g y)).trans <|
     .trans (by simp [g, add_comm]) (hyperbolic_form_apply hJ P x y).symm⟩
 
+/-! ### Forms with a Lagrangian are metabolic forms -/
+
+/-- **Forms with a Lagrangian are metabolic forms.** If `N` is a Lagrangian of `X` with complement
+`U`, then `X` is isometric to the metabolic form of its restriction to `U`. -/
+theorem isIsometric_metabolic_of_isLagrangian {X : J.NonsingularSymmetricForm}
+    {N U : Submodule R X.carrier} [Module.Finite R U] [Module.Projective R U]
+    (hN : IsLagrangian X.form.toLinearMap N) (hU : IsCompl N U) :
+    IsIsometric X (metabolic hJ (Q := U)
+      (ω := J.formDualMap U.subtype ∘ₗ X.form.toLinearMap ∘ₗ U.subtype)
+      (by rw [formTranspose_formDualMap_comp_comp, X.formTranspose_form])) := by
+  obtain ⟨_, g, hg⟩ := hN.exists_metabolicForm_apply_eq X.formTranspose_form hU
+  refine .symm <| isIsometric_iff.2 ⟨g, fun x y ↦ ?_⟩
+  rw [metabolic_form]
+  exact hg x y
+
+/-- A form is metabolic if and only if it is isometric to the metabolic form of a symmetric pairing
+on a finitely generated projective module. -/
+theorem isMetabolic_iff_exists_isIsometric_metabolic {X : J.NonsingularSymmetricForm} :
+    IsMetabolic X ↔ ∃ (Q : ModuleCat.{v} R) (_ : Module.Finite R Q) (_ : Module.Projective R Q)
+      (ω : Q →ₗ[R] J.FormDual Q) (hω : J.formTranspose ω = ω), IsIsometric X (metabolic hJ hω) := by
+  constructor
+  · intro hX
+    obtain ⟨N, hN⟩ := isMetabolic_iff.1 hX
+    obtain ⟨U, hU⟩ := hN.isComplemented
+    have : Module.Finite R U := .of_isCompl hU.symm
+    have : Module.Projective R U := .of_isCompl hU.symm
+    exact ⟨.of R U, ‹_›, ‹_›, _, _, isIsometric_metabolic_of_isLagrangian hJ hN hU⟩
+  · rintro ⟨Q, _, _, ω, hω, h⟩
+    exact (isMetabolic_metabolic hJ hω).of_isIsometric h.symm
+
 /-! ### Forms with a Lagrangian are stably hyperbolic -/
 
 section Stable
@@ -179,40 +224,40 @@ theorem isIsometric_metabolic_orthogonalSum (X : J.NonsingularSymmetricForm)
     IsIsometric ((metabolic hJ hω).orthogonalSum X) ((hyperbolic hJ Q).orthogonalSum X) := by
   obtain ⟨g, hg⟩ := exists_metabolicForm_prodForm_apply_eq
     (J.formDualEval_bijective hJ.bijective_secondAction) X.formTranspose_form u hu
-  exact .symm <| isIsometric_iff.2 ⟨g, hg⟩
+  refine .symm <| isIsometric_iff.2 ⟨g, fun x y ↦ ?_⟩
+  rw [orthogonalSum_form, orthogonalSum_form, metabolic_form, hyperbolic_form]
+  exact hg x y
 
-/-- A metabolic form becomes hyperbolic after adding a metabolic form. -/
+/-- The metabolic form of `ω` and the hyperbolic form `H(Q)` become isometric after adding the same
+metabolic form to both. -/
 theorem exists_isIsometric_metabolic_orthogonalSum : ∃ A : J.NonsingularSymmetricForm,
-    IsIsometric ((metabolic hJ hω).orthogonalSum A) ((hyperbolic hJ Q).orthogonalSum A) :=
-  ⟨metabolic hJ (ω := -ω) (by rw [map_neg, hω]), isIsometric_metabolic_orthogonalSum hJ hω _
-    (LinearMap.inl R Q (J.FormDual Q)) fun q q' ↦
+    IsMetabolic A ∧
+      IsIsometric ((metabolic hJ hω).orthogonalSum A) ((hyperbolic hJ Q).orthogonalSum A) :=
+  ⟨metabolic hJ (ω := -ω) (by rw [map_neg, hω]), isMetabolic_metabolic hJ _,
+    isIsometric_metabolic_orthogonalSum hJ hω _ (LinearMap.inl R Q (J.FormDual Q)) fun q q' ↦
       (metabolic_form_apply hJ _ (q, 0) (q', 0)).trans (by simp)⟩
 
 variable {X : J.NonsingularSymmetricForm} {N : Submodule R X.carrier}
 
 /-- **Forms with a Lagrangian are stably hyperbolic.** If `N` is a Lagrangian of `X`, then `X` and
-the hyperbolic form `H(N)` become isometric after adding a metabolic form. -/
+the hyperbolic form `H(N)` become isometric after adding the same metabolic form to both. -/
 theorem exists_isIsometric_orthogonalSum_hyperbolic [Module.Finite R N] [Module.Projective R N]
     (hN : IsLagrangian X.form.toLinearMap N) : ∃ A : J.NonsingularSymmetricForm,
-      IsIsometric (X.orthogonalSum A) ((hyperbolic hJ N).orthogonalSum A) := by
+      IsMetabolic A ∧ IsIsometric (X.orthogonalSum A) ((hyperbolic hJ N).orthogonalSum A) := by
   have := hJ.finite
   have := hJ.projective
   obtain ⟨U, hU⟩ := hN.isComplemented
   have : Module.Finite R U := .of_isCompl hU.symm
   have : Module.Projective R U := .of_isCompl hU.symm
-  let ω : U →ₗ[R] J.FormDual U := J.formDualMap U.subtype ∘ₗ X.form.toLinearMap ∘ₗ U.subtype
-  have hω : J.formTranspose ω = ω := by
-    rw [formTranspose_formDualMap_comp_comp, X.formTranspose_form]
-  obtain ⟨_, g, hg⟩ := hN.exists_metabolicForm_apply_eq X.formTranspose_form hU
-  have hX : IsIsometric X (metabolic hJ hω) := .symm <| isIsometric_iff.2 ⟨g, hg⟩
-  obtain ⟨A, hA⟩ := exists_isIsometric_metabolic_orthogonalSum hJ hω
+  have hX := isIsometric_metabolic_of_isLagrangian hJ hN hU
+  obtain ⟨A, hA, hXA⟩ := exists_isIsometric_metabolic_orthogonalSum hJ (Q := U) _
   -- The Lagrangian `N` is dual to its complement `U ≃ X / N`.
   let e : J.FormDual N ≃ₗ[R] U :=
     (LinearEquiv.ofBijective _ (hN.mkQ_comp_bijective (N.projectionOnto_comp_subtype hU))).trans
       (N.quotientEquivOfIsCompl U hU)
   have hH : IsIsometric (hyperbolic hJ U) (hyperbolic hJ N) :=
     (isIsometric_hyperbolic_congr hJ e.symm).trans (isIsometric_hyperbolic_formDual hJ N)
-  exact ⟨A, (hX.orthogonalSum (.refl A)).trans (hA.trans (hH.orthogonalSum (.refl A)))⟩
+  exact ⟨A, hA, (hX.orthogonalSum (.refl A)).trans (hXA.trans (hH.orthogonalSum (.refl A)))⟩
 
 end Stable
 

@@ -119,6 +119,7 @@ theorem exists_eq_sub (x : J.SymmetricGrothendieckWittGroup) : ∃ X Y, x = mk X
   obtain ⟨a, b, h⟩ := GrothendieckAddGroup.exists_eq_sub_of x
   obtain ⟨X, rfl⟩ := Quotient.mk_surjective a
   obtain ⟨Y, rfl⟩ := Quotient.mk_surjective b
+  -- By definition, `mk X` is the image of `⟦X⟧` in the group completion.
   exact ⟨X, Y, h⟩
 
 /-! ### The universal property -/
@@ -202,7 +203,8 @@ variable (hJ : J.IsInvertible)
 Grothendieck–Witt group. -/
 theorem mk_eq_mk_hyperbolic {N : Submodule R X.carrier} [Module.Finite R N] [Module.Projective R N]
     (hN : IsLagrangian X.form.toLinearMap N) : mk X = mk (hyperbolic hJ N) :=
-  mk_eq_mk_iff.2 (exists_isIsometric_orthogonalSum_hyperbolic hJ hN)
+  let ⟨A, _, h⟩ := exists_isIsometric_orthogonalSum_hyperbolic hJ hN
+  mk_eq_mk_iff.2 ⟨A, h⟩
 
 /-- The class of `b ⊕ (-b)` is that of the hyperbolic form on the underlying module of `b`. -/
 theorem mk_add_mk_neg (X : J.NonsingularSymmetricForm) :
@@ -212,7 +214,9 @@ theorem mk_add_mk_neg (X : J.NonsingularSymmetricForm) :
   have : Module.Finite R (LinearMap.range d) := .equiv e
   have : Module.Projective R (LinearMap.range d) := Module.Projective.of_equiv e
   rw [← mk_orthogonalSum, mk_eq_mk_of_isIsometric (isIsometric_hyperbolic_congr hJ e)]
-  exact mk_eq_mk_hyperbolic hJ (isLagrangian_range_prod_id_id X.form)
+  refine mk_eq_mk_hyperbolic hJ ?_
+  rw [orthogonalSum_form, neg_form]
+  exact isLagrangian_range_prod_id_id X.form
 
 end Metabolic
 

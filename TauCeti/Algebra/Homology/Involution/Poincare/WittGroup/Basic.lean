@@ -556,6 +556,7 @@ theorem exists_isMetabolic_orthogonalSum (hJ : J.IsInvertible) (P : J.SymmetricP
   have hQ := J.formDualEval_bijective (P := (J.formDualComplex P.complex).X (-1))
     hJ.bijective_secondAction
   have hω' : J.formTranspose (-ω) = -ω := by rw [map_neg, hω]
+  -- By `metabolic_form`, the form of `A` is `metabolicForm hQ (-ω)`.
   let A : J.NonsingularSymmetricForm := metabolic hJ hω'
   let Z : J.NonsingularSymmetricForm :=
     { carrier := (J.formDualComplex P.boundary.complex).X 0
