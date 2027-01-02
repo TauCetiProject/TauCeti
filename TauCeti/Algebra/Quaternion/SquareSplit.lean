@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.QuaternionBasis
-public import Mathlib.LinearAlgebra.Matrix.Notation
+public import TauCeti.Algebra.Quaternion.Splitting.NormEq
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -51,33 +50,18 @@ namespace QuaternionAlgebra
 
 variable {R : Type*} [CommRing R]
 
-private def secondSquareMatrixBasis (a b : R) :
-    _root_.QuaternionAlgebra.Basis (Matrix (Fin 2) (Fin 2) R) a 0 (b ^ 2) where
-  i := !![0, a; 1, 0]
-  j := !![b, 0; 0, -b]
-  k := !![0, -(a * b); b, 0]
-  i_mul_i := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-  j_mul_j := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-  i_mul_j := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-  j_mul_i := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-    ring
+private def secondSquareToMatrix (a b : R) :
+    ℍ[R,a,b ^ 2] →ₐ[R] Matrix (Fin 2) (Fin 2) R :=
+  _root_.QuaternionAlgebra.normEqToMatrix (u := a) (v := 1) (x := b) (y := 0)
+    (by simp) (by simp)
 
-private theorem secondSquareMatrixBasis_liftHom_apply (a b : R) (q : ℍ[R,a,b ^ 2]) :
-    (secondSquareMatrixBasis a b).liftHom q =
+private theorem secondSquareToMatrix_apply (a b : R) (q : ℍ[R,a,b ^ 2]) :
+    secondSquareToMatrix a b q =
       !![q.re + b * q.imJ, a * q.imI - a * b * q.imK;
         q.imI + b * q.imK, q.re - b * q.imJ] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [secondSquareMatrixBasis, _root_.QuaternionAlgebra.Basis.lift,
-      Algebra.algebraMap_eq_smul_one] <;> ring
+    simp [secondSquareToMatrix, _root_.QuaternionAlgebra.normEqToMatrix_apply] <;> ring
 
 variable [Invertible (2 : R)]
 
@@ -86,17 +70,17 @@ commutative ring in which two is invertible. It sends the quaternion generators 
 to `!![0, a; 1, 0]` and `!![b, 0; 0, -b]`, respectively. -/
 noncomputable def secondSquareEquivMatrix (a b : Rˣ) :
     ℍ[R,(a : R),(b : R) ^ 2] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R where
-  __ := (secondSquareMatrixBasis (a : R) (b : R)).liftHom
+  __ := secondSquareToMatrix (a : R) (b : R)
   invFun M :=
     ⟨⅟(2 : R) * (M 0 0 + M 1 1),
       ⅟(2 : R) * (((a⁻¹ : Rˣ) : R) * M 0 1 + M 1 0),
       ⅟(2 : R) * (((b⁻¹ : Rˣ) : R) * (M 0 0 - M 1 1)),
       ⅟(2 : R) * (((b⁻¹ : Rˣ) : R) * (M 1 0 - ((a⁻¹ : Rˣ) : R) * M 0 1))⟩
   left_inv q := by
-    rw [AlgHom.toFun_eq_coe, secondSquareMatrixBasis_liftHom_apply]
+    rw [AlgHom.toFun_eq_coe, secondSquareToMatrix_apply]
     ext <;> simp <;> grind [invOf_mul_self, Units.inv_mul]
   right_inv M := by
-    rw [AlgHom.toFun_eq_coe, secondSquareMatrixBasis_liftHom_apply]
+    rw [AlgHom.toFun_eq_coe, secondSquareToMatrix_apply]
     ext i j
     fin_cases i <;> fin_cases j <;> simp <;> grind [invOf_mul_self, Units.inv_mul]
 
@@ -106,7 +90,7 @@ theorem secondSquareEquivMatrix_apply (a b : Rˣ) (q : ℍ[R,(a : R),(b : R) ^ 2
     secondSquareEquivMatrix a b q =
       !![q.re + (b : R) * q.imJ, (a : R) * q.imI - (a : R) * (b : R) * q.imK;
         q.imI + (b : R) * q.imK, q.re - (b : R) * q.imJ] :=
-  secondSquareMatrixBasis_liftHom_apply (a : R) (b : R) q
+  secondSquareToMatrix_apply (a : R) (b : R) q
 
 /-- The inverse splitting equivalence recovers the four quaternion coordinates from the four
 matrix entries. -/

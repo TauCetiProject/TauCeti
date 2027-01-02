@@ -111,24 +111,18 @@ end One
 
 section ANegA
 
-private def aNegAMatrixBasis (a : R) :
-    _root_.QuaternionAlgebra.Basis (Matrix (Fin 2) (Fin 2) R) a 0 (-a) where
-  i := !![0, a; 1, 0]
-  j := !![0, -a; 1, 0]
-  k := !![a, 0; 0, -a]
-  i_mul_i := by simp [Matrix.one_fin_two]
-  j_mul_j := by simp [Matrix.one_fin_two]
-  i_mul_j := by simp
-  j_mul_i := by simp
+private def aNegAToMatrix (a : R) :
+    ℍ[R,a,-a] →ₐ[R] Matrix (Fin 2) (Fin 2) R :=
+  _root_.QuaternionAlgebra.normEqToMatrix (u := a) (v := 1) (x := 0) (y := 1)
+    (by simp) (by simp)
 
-private theorem aNegAMatrixBasis_liftHom_apply (a : R) (q : ℍ[R,a,-a]) :
-    (aNegAMatrixBasis a).liftHom q =
+private theorem aNegAToMatrix_apply (a : R) (q : ℍ[R,a,-a]) :
+    aNegAToMatrix a q =
       !![q.re + a * q.imK, a * (q.imI - q.imJ);
         q.imI + q.imJ, q.re - a * q.imK] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [aNegAMatrixBasis, _root_.QuaternionAlgebra.Basis.liftHom,
-      _root_.QuaternionAlgebra.Basis.lift, Algebra.algebraMap_eq_smul_one] <;> ring
+    simp [aNegAToMatrix, _root_.QuaternionAlgebra.normEqToMatrix_apply] <;> ring
 
 variable [Invertible (2 : R)]
 
@@ -138,15 +132,15 @@ private def aNegAMatrixInverse (a : Rˣ) (M : Matrix (Fin 2) (Fin 2) R) :
     ⅟2 * (M 1 0 - ↑a⁻¹ * M 0 1), ⅟2 * (↑a⁻¹ * (M 0 0 - M 1 1))⟩
 
 private theorem aNegAMatrixInverse_leftInverse (a : Rˣ) :
-    Function.LeftInverse (aNegAMatrixInverse a) (aNegAMatrixBasis (a : R)).liftHom := by
+    Function.LeftInverse (aNegAMatrixInverse a) (aNegAToMatrix (a : R)) := by
   intro q
-  rw [aNegAMatrixBasis_liftHom_apply]
+  rw [aNegAToMatrix_apply]
   ext <;> simp [aNegAMatrixInverse] <;> grind [invOf_mul_self, Units.inv_mul]
 
 private theorem aNegAMatrixInverse_rightInverse (a : Rˣ) :
-    Function.RightInverse (aNegAMatrixInverse a) (aNegAMatrixBasis (a : R)).liftHom := by
+    Function.RightInverse (aNegAMatrixInverse a) (aNegAToMatrix (a : R)) := by
   intro M
-  rw [aNegAMatrixBasis_liftHom_apply]
+  rw [aNegAToMatrix_apply]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [aNegAMatrixInverse] <;>
     grind [invOf_mul_self, Units.inv_mul]
@@ -155,7 +149,7 @@ private theorem aNegAMatrixInverse_rightInverse (a : Rˣ) :
 which two is invertible. It sends the quaternion generators `i` and `j` to
 `!![0, a; 1, 0]` and `!![0, -a; 1, 0]`, respectively. -/
 def aNegAEquivMatrix (a : Rˣ) : ℍ[R,(a : R),-(a : R)] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R :=
-  { (aNegAMatrixBasis (a : R)).liftHom with
+  { aNegAToMatrix (a : R) with
     invFun := aNegAMatrixInverse a
     left_inv := aNegAMatrixInverse_leftInverse a
     right_inv := aNegAMatrixInverse_rightInverse a }
@@ -166,7 +160,7 @@ theorem aNegAEquivMatrix_apply (a : Rˣ) (q : ℍ[R,(a : R),-(a : R)]) :
     aNegAEquivMatrix a q =
       !![q.re + (a : R) * q.imK, (a : R) * (q.imI - q.imJ);
         q.imI + q.imJ, q.re - (a : R) * q.imK] :=
-  aNegAMatrixBasis_liftHom_apply _ q
+  aNegAToMatrix_apply _ q
 
 /-- The inverse splitting equivalence recovers the four quaternion coordinates from the four
 matrix entries. -/
