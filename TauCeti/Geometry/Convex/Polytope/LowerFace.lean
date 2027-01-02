@@ -61,6 +61,9 @@ affinely independent.
   set cover its convex hull, for any heights.
 * `Set.Finite.exists_pos_forall_isLowerFace_subset`: if some lower faces cover the convex hull of
   a finite set, every lower face for heights close enough to the given ones lies in one of them.
+* `Set.IsLowerFace.exists_pos_forall_isLowerFace_add_mul`: a lower face of a lower face `B` of `A`,
+  for other heights, is a lower face of `A` for the heights of `B` perturbed by a small multiple of
+  the other heights.
 * `Set.Finite.exists_pos_forall_isLowerFace_add_mul`: under a small perturbation of the heights,
   every lower face lies in an old one, and the affinely independent old lower faces remain.
 * `Set.Finite.exists_isGenericHeight`, `Set.IsGenericHeight.finite_setOf_not_add_mul`: every finite
@@ -393,22 +396,39 @@ private theorem Finite.exists_pos_forall_exists_isLowerFace_of_add_mul (hA : A.F
     ← Finset.mul_sum] at h₁ h₂ ⊢
   linarith
 
+/-- **Lower faces of lower faces.** Let `B` be a lower face of a finite set `A` for the heights
+`ω₀`, and `s` a lower face of `B` for the heights `ω₁`. Then `s` is a lower face of `A` for the
+heights `ω₀ + ε * ω₁`, for all small enough `ε > 0`. -/
+theorem IsLowerFace.exists_pos_forall_isLowerFace_add_mul {B : Finset E} {ω₁ : E → 𝕜}
+    (hB : A.IsLowerFace ω₀ B) (hA : A.Finite) (h : (B : Set E).IsLowerFace ω₁ s) :
+    ∃ δ : 𝕜, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ → A.IsLowerFace (fun x => ω₀ x + ε * ω₁ x) s := by
+  obtain ⟨hBA, g₀, hg₀, hlt₀⟩ := hB
+  obtain ⟨hsB, g₁, hg₁, hlt₁⟩ := h
+  have := hA.to_subtype
+  -- The perturbation must not close the gaps between `g₀` and `ω₀` outside `B`.
+  obtain ⟨δ, hδ, hsmall⟩ := TauCeti.exists_pos_forall_mul_lt
+    (fun x : {x : A // (x : E) ∉ B} => g₁ x - ω₁ x) (d := fun x => ω₀ x - g₀ x)
+    fun x => sub_pos.2 (hlt₀ x x.val.property x.property)
+  refine ⟨δ, hδ, fun ε hε hεδ => ⟨hsB.trans hBA, g₀ + ε • g₁, fun x hx => ?_, fun x hx hxs => ?_⟩⟩
+  · simp [hg₀ x (hsB hx), hg₁ x hx]
+  · simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    by_cases hxB : x ∈ B
+    · rw [hg₀ x hxB]
+      linarith [mul_lt_mul_of_pos_left (hlt₁ x hxB hxs) hε]
+    · have := hsmall ε hε hεδ ⟨⟨x, hx⟩, hxB⟩
+      dsimp only at this
+      linarith
+
 /-- An affinely independent lower face of `A` for `ω₀` is a lower face for small perturbations of
 `ω₀`. -/
 private theorem IsLowerFace.exists_pos_forall_add_mul (h : A.IsLowerFace ω₀ s) (hA : A.Finite)
     (hs : AffineIndependent 𝕜 ((↑) : s → E)) (ω₁ : E → 𝕜) :
     ∃ δ : 𝕜, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ → A.IsLowerFace (fun x => ω₀ x + ε * ω₁ x) s := by
-  obtain ⟨hsA, g, hg, hlt⟩ := h
+  -- On the affinely independent set `s`, the heights `ω₁` are affine, so `s` is a lower face of
+  -- itself.
   obtain ⟨f, hf⟩ := hs.exists_affineMap_apply_eq fun x => ω₁ x
-  have := hA.to_subtype
-  obtain ⟨δ, hδ, hsmall⟩ := TauCeti.exists_pos_forall_mul_lt
-    (fun x : {x : A // (x : E) ∉ s} => f x - ω₁ x) (d := fun x => ω₀ x - g x)
-    fun x => sub_pos.2 (hlt x x.val.property x.property)
-  refine ⟨δ, hδ, fun ε hε hεδ => ⟨hsA, g + ε • f, fun x hx => ?_, fun x hx hxs => ?_⟩⟩
-  · simp [hg x hx, hf ⟨x, hx⟩]
-  · have := hsmall ε hε hεδ ⟨⟨x, hx⟩, hxs⟩
-    simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    linarith
+  exact h.exists_pos_forall_isLowerFace_add_mul hA
+    ⟨subset_rfl, f, fun x hx => hf ⟨x, hx⟩, fun x hx hxs => (hxs hx).elim⟩
 
 /-- **Small perturbations refine.** Let `A` be finite and perturb the heights `ω₀` by a small
 positive multiple of `ω₁`. On every subset `B` of `A`, each lower face for the perturbed heights
