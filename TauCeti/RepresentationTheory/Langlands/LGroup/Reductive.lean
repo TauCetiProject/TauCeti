@@ -45,6 +45,8 @@ datum.
 
 * `TauCeti.AbsoluteRootData.isTopologicalGroup_lGroup`: the L-group is a topological group if `W`
   is one and `f` is continuous.
+* `TauCeti.AbsoluteRootData.lGroupMap_injective` and `TauCeti.AbsoluteRootData.range_lGroupMap`:
+  injectivity and image of the homomorphism of L-groups given by a homomorphism `W' → W`.
 * `TauCeti.AbsoluteRootData.forall_commute_inl_inr_iff`: the elements of `W` which commute with the
   points of the dual group.
 
@@ -67,8 +69,8 @@ universe u v
 
 variable {k : Type v} [Field k] {G : FiniteTypeCommHopfAlgCat.{v, v} k}
   {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData G ι X Y)
-  {K : Type u} [Field K] [CharZero K] {H : _root_.CommHopfAlgCat.{u} K} [Algebra.FiniteType K H]
-  [Algebra.Smooth K H] {r : ℕ} {p : Pinning K H r} (N : p.torus.RootModel p.borel D.base.flip)
+  {K : Type u} [Field K] [CharZero K] {H : _root_.CommHopfAlgCat.{u} K} [Algebra.Smooth K H]
+  {r : ℕ} {p : Pinning K H r} (N : p.torus.RootModel p.borel D.base.flip)
   {W W' : Type*} [Group W] [Group W'] (f : W →* Field.absoluteGaloisGroup k)
   (A : Type*) [CommRing A] [Algebra K A]
 
@@ -86,6 +88,20 @@ Galois group, then this is the homomorphism from the Weil form to the Galois for
 abbrev lGroupMap {f : W →* Field.absoluteGaloisGroup k} {f' : W' →* Field.absoluteGaloisGroup k}
     (g : W' →* W) (hg : f.comp g = f') : D.LGroup N f' A →* D.LGroup N f A :=
   Langlands.LGroup.map (𝟙 H) g (fun w ↦ by subst hg; simp) A
+
+variable {f' : W' →* Field.absoluteGaloisGroup k} {g : W' →* W}
+
+/-- The homomorphism of L-groups given by an injective homomorphism `W' → W` is injective. -/
+theorem lGroupMap_injective (hg : f.comp g = f') (h : Function.Injective g) :
+    Function.Injective (D.lGroupMap N A g hg) :=
+  Langlands.LGroup.map_injective _ _ _ A (fun _ _ h ↦ by simpa using h) h
+
+/-- The image of the homomorphism of L-groups given by a homomorphism `W' → W` is the inverse image
+of the image of `W'` in `W`. -/
+theorem range_lGroupMap (hg : f.comp g = f') :
+    (D.lGroupMap N A g hg).range = g.range.comap rightHom :=
+  Subgroup.ext fun y ↦ (Langlands.LGroup.mem_range_map_iff _ _ _ A).trans <|
+    and_iff_right ⟨y.left, by simp⟩
 
 section Topology
 

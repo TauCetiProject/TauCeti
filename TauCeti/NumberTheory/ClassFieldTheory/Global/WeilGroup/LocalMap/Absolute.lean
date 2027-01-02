@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Relative
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
+import TauCeti.NumberTheory.LocalField.DenseSubfield
 
 /-!
 # The local Weil maps of the global Weil group
@@ -51,6 +52,7 @@ arithmetically: uniformizers correspond to arithmetic Frobenius lifts.
 * `AlgHom.exists_eq_conj_localWeilMap`: uniqueness up to conjugation.
 * `AlgHom.globalWeilToAbsolute_localWeilMap`: compatibility with the maps to the absolute Galois
   groups.
+* `AlgHom.localWeilMap_injective`: the local Weil maps are injective.
 * `AlgHom.relativeGlobalWeilToIdeleClass_globalWeilToRelative_localWeilMap`: compatibility with the
   maps `W_{L/K} → C_K` to the idele class group of `K`.
 * `AlgHom.exists_localWeilMap_eq_conj`: if the embeddings `j` and `j'` differ by the image of an
@@ -186,6 +188,25 @@ theorem _root_.AlgHom.globalWeilToAbsolute_localWeilMap (g : WeilGroup (v.adicCo
   obtain ⟨w, _, κ, hκ⟩ := exists_forall_apply_algebraMap_eq j L.toIntermediateField.val
   exact (AlgHom.isLocalWeilMap_globalWeilToRelative_comp_localWeilMap j _
     hκ).rightHom_apply_eq_restrictNormalHom j _ hκ g
+
+/-- **The local Weil map `W_{K_v} → W_K` is injective**, for a finite place `v` of `K` and every
+embedding of separable closures. -/
+theorem _root_.AlgHom.localWeilMap_injective : Function.Injective j.localWeilMap := by
+  -- The embedding of `Kˢ` in an algebraic closure of `K_v` given by `j`.
+  let i : SeparableClosure K →ₐ[K] AlgebraicClosure (v.adicCompletion K) :=
+    ((separableClosure (v.adicCompletion K)
+      (AlgebraicClosure (v.adicCompletion K))).val.restrictScalars K).comp j
+  have h (τ : Field.absoluteGaloisGroup (v.adicCompletion K)) :
+      absoluteGaloisGroupMap j (absoluteGaloisGroupRestrictEquiv _ τ) =
+        i.restrictAbsoluteGaloisGroup τ := by
+    refine ((AlgHom.restrictAbsoluteGaloisGroup_eq_iff i).2 fun x ↦ ?_).symm
+    exact (congrArg Subtype.val
+      (absoluteGaloisGroupMap_commutes j (absoluteGaloisGroupRestrictEquiv _ τ) x)).trans
+        (coe_absoluteGaloisGroupRestrictEquiv_apply _ _ _)
+  intro g g' hg
+  refine injective_weilToAbsolute _ <|
+    i.injective_restrictAbsoluteGaloisGroup_of_denseRange (v.denseRange_algebraMap K) ?_
+  rw [← h, ← h, ← j.globalWeilToAbsolute_localWeilMap, ← j.globalWeilToAbsolute_localWeilMap, hg]
 
 /-- **The local Weil map is compatible with the reciprocity maps.** If `g ∈ W_{K_v}` represents the
 Artin symbol of `x ∈ K_vˣ`, then the image of `j.localWeilMap g` under `W_K → W_{L/K} → C_K` is the
