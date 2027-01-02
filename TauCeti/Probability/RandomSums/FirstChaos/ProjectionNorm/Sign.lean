@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
-public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.OfReal
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import TauCeti.Probability.Independence.IdenticallyDistributed
@@ -23,8 +22,6 @@ the real structure of `E`. This file compares its norm with the norms of the pro
 `f ↦ ∑ i ∈ t, a i ⊗ ∫ conj (a i) • f` of `Lᵖ(μ; E)`, which are `𝕜`-linear, for independent
 coordinates `a i` with values in `𝕜`. Here `1 ≤ p ≤ ∞`.
 
-* For biorthogonal real coordinates, regarded as scalars in `𝕜`, the projection has the same norm as
-  over the real numbers (`TauCeti.BiorthogonalAt.enorm_truncation_ofReal`).
 * Let the `a i` be independent real signs, regarded as scalars in `𝕜`. A constant bounds the
   projection onto the coordinates in `t` exactly if it bounds the Rademacher projection on the cube
   of dimension `|t|` (`TauCeti.BiorthogonalAt.enorm_truncation_le_iff_rademacherProjection`).
@@ -49,27 +46,6 @@ open TauCeti.Probability (rademacherMeasure)
 open scoped ENNReal Real
 
 namespace TauCeti.BiorthogonalAt
-
-section RealCoordinates
-
-variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {p : ℝ≥0∞} {a b : ι → Ω → ℝ}
-
-/-- On a Banach space over `𝕜 = ℝ` or `ℂ`, the projection onto sums in real coordinates has the
-same norm as a `𝕜`-linear and as an `ℝ`-linear map. -/
-theorem enorm_truncation_ofReal {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedSpace 𝕜 E] [CompleteSpace E] [Fact (1 ≤ p)] (h : BiorthogonalAt a b p μ)
-    (t : Finset ι) : ‖(h.ofReal 𝕜).truncation E t‖ₑ = ‖h.truncation E t‖ₑ := by
-  have key (f : Lp E p μ) :
-      ‖(h.ofReal 𝕜).truncation E t f‖ₑ = ‖h.truncation E t f‖ₑ := by
-    simp only [enorm_truncation_apply_eq_eLpNorm, RCLike.conj_ofReal, conj_trivial,
-      RCLike.real_smul_eq_coe_smul (K := 𝕜)]
-  exact le_antisymm
-    (ContinuousLinearMap.opENorm_le_bound _ fun f ↦
-      (key f).trans_le (ContinuousLinearMap.le_opENorm _ _))
-    (ContinuousLinearMap.opENorm_le_bound _ fun f ↦
-      (key f).symm.trans_le (ContinuousLinearMap.le_opENorm _ _))
-
-end RealCoordinates
 
 variable {Ω ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   [Fintype κ] [DecidableEq κ] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]

@@ -10,8 +10,8 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import TauCeti.Analysis.Normed.Module.TypeCotype.RademacherProjection
 import TauCeti.Probability.Process.JohnNirenberg.UnitSum
-import TauCeti.Probability.RandomSums.CoefficientLaw.Unit
 import TauCeti.Probability.RandomSums.FirstChaos.ProjectionNorm.Sign
+import TauCeti.Probability.RandomSums.Norm.UnitLaw
 
 /-!
 # Nontrivial type implies K-convexity for real and complex spaces
@@ -79,18 +79,21 @@ theorem enorm_truncation_rademacherMeasure_le_of_tau_le (hp : 1 < p) (hpr : p �
   (h.enorm_truncation_le_iff_rademacherProjection hi ha t.equivFin.symm).2
     (eLpNorm_rademacherProjection_le_of_tau_le hp hpr hT)
 
-/-- **Type bounds the projections for unit laws.** Let `ν` be a unit probability law over `𝕜 = ℝ` or
+/-- **Type bounds the projections for unit laws.** Let `ν` be a unit law over `𝕜 = ℝ` or
 `ℂ`, let the Banach space `E` have type `p > 1` for `ν`, with constant at most `T` at the moment
 `r ≥ p`, and let `L = resolventConstant p (π / 2 * T)`. The projection of `Lʳ(μ; E)` onto the sums
 in finitely many independent coordinates of law `ν` has norm at most
 `π² / 4 * (exp (π L) (e + 1 / π) (4 L² + 1))`. -/
-theorem enorm_truncation_isUnitLaw_le_of_tau_le [IsProbabilityMeasure ν] (hν : ν.IsUnitLaw)
+theorem enorm_truncation_isUnitLaw_le_of_tau_le (hν : ν.IsUnitLaw)
     (hp : 1 < p) (hpr : p ≤ r) (hT : tau E ν (.ofReal p) (.ofReal r) ≤ T)
     (h : BiorthogonalAt a a (.ofReal r) μ) (hi : iIndepFun (fun i : t ↦ a i) μ)
     (ha : ∀ i : t, HasLaw (a i) ν μ) :
     ‖h.truncation E t‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4 *
       (Real.exp (π * resolventConstant p (π / 2 * T)) * ((Real.exp 1 + 1 / π) *
         (4 * resolventConstant p (π / 2 * T) ^ 2 + 1)))) := by
+  rcases t.eq_empty_or_nonempty with rfl | ⟨i, hi'⟩
+  · exact h.enorm_truncation_empty.trans_le bot_le
+  have : IsProbabilityMeasure ν := (ha ⟨i, hi'⟩).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure
   have hT' : tau E rademacherMeasure (.ofReal p) (.ofReal r) ≤ ((π / 2).toNNReal * T : ℝ≥0) := by
     rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
     exact (tau_le_mul_of_lawNorm_le fun _ x ↦
@@ -104,16 +107,22 @@ theorem enorm_truncation_isUnitLaw_le_of_tau_le [IsProbabilityMeasure ν] (hν :
 end Quantitative
 
 /-- **Nontrivial type implies K-convexity, for real and complex spaces.** Let `ν` be a unit
-probability law over `𝕜 = ℝ` or `ℂ`, and let the Banach space `E` have finite type constant for `ν`
+law over `𝕜 = ℝ` or `ℂ`, and let the Banach space `E` have finite type constant for `ν`
 at some exponent `p > 1` and some nonzero moment `s`. For every `1 < q < ∞` there is a constant that
-bounds all projections of `L^q(μ; E)` onto the sums in finitely many independent coordinates of law
-`ν`, on all probability spaces. -/
-theorem exists_forall_enorm_truncation_le_of_tau_lt_top [IsProbabilityMeasure ν] {p q s : ℝ≥0∞}
+bounds the canonical first-order coordinate projections of `L^q(μ; E)` for every finite family of
+independent coordinates of law `ν`, on all probability spaces. -/
+theorem exists_forall_enorm_truncation_le_of_tau_lt_top {p q s : ℝ≥0∞}
     [Fact (1 ≤ q)] (hν : ν.IsUnitLaw) (hp : 1 < p) (hs : s ≠ 0) (hT : tau E ν p s < ∞)
     (hq : 1 < q) (hq' : q ≠ ∞) :
     ∃ C : ℝ≥0, ∀ {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {a : ι → Ω → 𝕜}
       (h : BiorthogonalAt a a q μ) (t : Finset ι), iIndepFun (fun i : t ↦ a i) μ →
         (∀ i : t, HasLaw (a i) ν μ) → ‖h.truncation E t‖ₑ ≤ C := by
+  by_cases hprob : IsProbabilityMeasure ν
+  case neg =>
+    refine ⟨0, fun h t hi ha ↦ ?_⟩
+    rcases t.eq_empty_or_nonempty with rfl | ⟨i, hi'⟩
+    · exact h.enorm_truncation_empty.trans_le bot_le
+    exact (hprob ((ha ⟨i, hi'⟩).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure)).elim
   -- Take the first moment for `ν`, and then compare the type constants for real signs and for `ν`.
   have hs₁ : min s 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right s 1)
   have hs₀ : 0 < (min s 1).toReal :=

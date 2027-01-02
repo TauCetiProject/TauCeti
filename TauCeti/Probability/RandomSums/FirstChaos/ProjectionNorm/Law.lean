@@ -9,11 +9,11 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import TauCeti.MeasureTheory.Measure.Map.Basic
-import TauCeti.Probability.RandomSums.CoefficientLaw.Unit
 import TauCeti.Probability.RandomSums.FiniteSpace
 import TauCeti.Probability.RandomSums.FirstChaos.ProjectionNorm.Basic
 import TauCeti.Probability.RandomSums.Norm.EssentialSupremum
 import TauCeti.Probability.RandomSums.Norm.Symmetric
+import TauCeti.Probability.RandomSums.Norm.UnitLaw
 
 /-!
 # First-order projections and the law of the coordinates
@@ -226,11 +226,42 @@ variable {Ω Ω' ι ι' 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω
   [CompleteSpace E] {μ : Measure Ω} {μ' : Measure Ω'} {ν : Measure 𝕜} {p : ℝ≥0∞}
   [Fact (1 ≤ p)] {r : ι → Ω → 𝕜} {c : ι' → Ω' → 𝕜} {t : Finset ι} {t' : Finset ι'}
 
-private theorem ofReal_pi_sq_div_four :
-    ENNReal.ofReal (π ^ 2 / 4) = ENNReal.ofReal (π / 2) * ENNReal.ofReal (π / 2) := by
-  rw [← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  ring
+private theorem enorm_truncation_bounds_rademacherMeasure (h : BiorthogonalAt r r p μ)
+    (hi : iIndepFun (fun i : t ↦ r i) μ)
+    (hr : ∀ i : t, HasLaw (r i) (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) μ)
+    (h' : BiorthogonalAt c c p μ') (hi' : iIndepFun (fun i : t' ↦ c i) μ')
+    (hc : ∀ i : t', HasLaw (c i) ν μ') (hν : ν.IsUnitLaw) (hcard : t.card = t'.card) :
+    ‖h'.truncation E t'‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h.truncation E t‖ₑ ∧
+      ‖h.truncation E t‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h'.truncation E t'‖ₑ := by
+  -- The comparison of random sums is stated for the Borel σ-algebra `RCLike.measurableSpace`.
+  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
+  rcases t'.eq_empty_or_nonempty with rfl | ⟨j, hj⟩
+  · obtain rfl : t = ∅ := Finset.card_eq_zero.1 hcard
+    simp only [enorm_truncation_empty, mul_zero, le_refl, and_self]
+  have : IsProbabilityMeasure ν := (hc ⟨j, hj⟩).isProbabilityMeasure_iff.1 hi'.isProbabilityMeasure
+  have hdual (y : t → StrongDual 𝕜 E) :
+      (ν.map star).lawNorm p.conjExponent y ≤ ENNReal.ofReal (π / 2) *
+        ((rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)).map star).lawNorm p.conjExponent y ∧
+      ((rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)).map star).lawNorm p.conjExponent y ≤
+        ENNReal.ofReal (π / 2) * (ν.map star).lawNorm p.conjExponent y := by
+    have hp := ENNReal.HolderConjugate.one_le p.conjExponent p
+    rw [hν.map_star_eq, RCLike.star_def, map_conj_map_ofReal, lawNorm_map_ofReal]
+    exact ⟨hν.lawNorm_le_pi_div_two_mul_rademacherMeasure hp y,
+      hν.lawNorm_rademacherMeasure_le_pi_div_two_mul hp y⟩
+  have hπ : ENNReal.ofReal (π ^ 2 / 4) = ENNReal.ofReal (π / 2) * ENNReal.ofReal (π / 2) := by
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    ring
+  rw [hπ]
+  constructor
+  · refine h.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi hr h' hi' hc (.refl t)
+      (Finset.equivOfCardEq hcard) (fun x ↦ ?_) fun y ↦ (hdual y).1
+    rw [lawNorm_map_ofReal]
+    exact hν.lawNorm_le_pi_div_two_mul_rademacherMeasure Fact.out x
+  · refine h'.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi' hc h hi hr
+      (Finset.equivOfCardEq hcard) (.refl t) (fun x ↦ ?_) fun y ↦ (hdual y).2
+    rw [lawNorm_map_ofReal]
+    exact hν.lawNorm_rademacherMeasure_le_pi_div_two_mul Fact.out x
 
 /-- **Unit laws against signs.** On a space over `𝕜 = ℝ` or `ℂ`, the norm of the first-order
 projection for independent coordinates `c i` with a common unit law over `𝕜`, such as uniform phases
@@ -240,21 +271,8 @@ theorem enorm_truncation_isUnitLaw_le (h : BiorthogonalAt r r p μ)
     (hr : ∀ i : t, HasLaw (r i) (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) μ)
     (h' : BiorthogonalAt c c p μ') (hi' : iIndepFun (fun i : t' ↦ c i) μ')
     (hc : ∀ i : t', HasLaw (c i) ν μ') (hν : ν.IsUnitLaw) (hcard : t.card = t'.card) :
-    ‖h'.truncation E t'‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h.truncation E t‖ₑ := by
-  -- The comparison of random sums is stated for the Borel σ-algebra `RCLike.measurableSpace`.
-  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
-  rcases t'.eq_empty_or_nonempty with rfl | ⟨j, hj⟩
-  · exact h'.enorm_truncation_empty.trans_le bot_le
-  have := hi'.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := (hc ⟨j, hj⟩).isProbabilityMeasure_iff.1 inferInstance
-  rw [ofReal_pi_sq_div_four]
-  refine h.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi hr h' hi' hc (.refl t)
-    (Finset.equivOfCardEq hcard) (fun x ↦ ?_) fun y ↦ ?_
-  · rw [lawNorm_map_ofReal]
-    exact hν.lawNorm_le_pi_div_two_mul_rademacherMeasure Fact.out x
-  · rw [hν.map_star_eq, RCLike.star_def, map_conj_map_ofReal, lawNorm_map_ofReal]
-    exact hν.lawNorm_le_pi_div_two_mul_rademacherMeasure
-      (ENNReal.HolderConjugate.one_le p.conjExponent p) y
+    ‖h'.truncation E t'‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h.truncation E t‖ₑ :=
+  (h.enorm_truncation_bounds_rademacherMeasure hi hr h' hi' hc hν hcard).1
 
 /-- **Signs against unit laws.** On a space over `𝕜 = ℝ` or `ℂ`, the norm of the first-order
 projection for independent real signs `r i` is at most `π² / 4` times the norm for equally many
@@ -264,21 +282,8 @@ theorem enorm_truncation_rademacherMeasure_le (h : BiorthogonalAt r r p μ)
     (hr : ∀ i : t, HasLaw (r i) (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) μ)
     (h' : BiorthogonalAt c c p μ') (hi' : iIndepFun (fun i : t' ↦ c i) μ')
     (hc : ∀ i : t', HasLaw (c i) ν μ') (hν : ν.IsUnitLaw) (hcard : t.card = t'.card) :
-    ‖h.truncation E t‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h'.truncation E t'‖ₑ := by
-  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
-  rcases t.eq_empty_or_nonempty with rfl | ht
-  · exact h.enorm_truncation_empty.trans_le bot_le
-  obtain ⟨j, hj⟩ := Finset.card_pos.1 (hcard ▸ Finset.card_pos.2 ht)
-  have := hi'.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := (hc ⟨j, hj⟩).isProbabilityMeasure_iff.1 inferInstance
-  rw [ofReal_pi_sq_div_four]
-  refine h'.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi' hc h hi hr
-    (Finset.equivOfCardEq hcard) (.refl t) (fun x ↦ ?_) fun y ↦ ?_
-  · rw [lawNorm_map_ofReal]
-    exact hν.lawNorm_rademacherMeasure_le_pi_div_two_mul Fact.out x
-  · rw [hν.map_star_eq, RCLike.star_def, map_conj_map_ofReal, lawNorm_map_ofReal]
-    exact hν.lawNorm_rademacherMeasure_le_pi_div_two_mul
-      (ENNReal.HolderConjugate.one_le p.conjExponent p) y
+    ‖h.truncation E t‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h'.truncation E t'‖ₑ :=
+  (h.enorm_truncation_bounds_rademacherMeasure hi hr h' hi' hc hν hcard).2
 
 end UnitLaw
 

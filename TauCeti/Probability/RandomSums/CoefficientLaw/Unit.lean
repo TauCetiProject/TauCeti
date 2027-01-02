@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.RingEquiv
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.Probability.RandomSums.Norm.Realification
 
 /-!
 # Unit laws over a general scalar field are signs or phases
@@ -20,23 +19,12 @@ seminormed space over the field is a real or a complex space with the same norm,
 random norms for a unit probability law are those for signs or for phases
 (`MeasureTheory.Measure.IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw`). This transfers
 estimates known for both of these laws to unit probability laws over every `RCLike` field.
-
-As an application, the random norms for a unit probability law and for real signs bound each other
-up to the factor `π / 2` at every moment from one to infinity
-(`MeasureTheory.Measure.IsUnitLaw.lawNorm_le_pi_div_two_mul_rademacherMeasure` and
-`MeasureTheory.Measure.IsUnitLaw.lawNorm_rademacherMeasure_le_pi_div_two_mul`). Over `ℂ` this is the
-comparison of phases with signs, and over `ℝ` the two norms are equal.
-
-## References
-
-* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, §6.1, pp. 12–14.
 -/
 
 public section
 
 open TauCeti TauCeti.Probability
-open scoped ENNReal Real
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -70,42 +58,5 @@ theorem IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw [IsProbability
   rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with hI | hI
   · exact .inl (key (RCLike.realRingEquiv hI) (by simp) isUnitLaw_rademacherMeasure)
   · exact .inr (key (RCLike.complexRingEquiv hI) (by simp) isUnitLaw_phaseLaw)
-
-section PiDivTwo
-
-private theorem one_le_ofReal_pi_div_two : 1 ≤ ENNReal.ofReal (π / 2) :=
-  ENNReal.one_le_ofReal.2 Real.one_le_pi_div_two
-
-variable {ι : Type w} {E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedSpace ℝ E] {s : ℝ≥0∞} [IsProbabilityMeasure ν]
-
-/-- **Unit laws against signs.** Over `𝕜 = ℝ` or `ℂ`, the random norm with a unit probability law is
-at most `π / 2` times the real-sign norm, for moments at least one. -/
-theorem IsUnitLaw.lawNorm_le_pi_div_two_mul_rademacherMeasure (hν : IsUnitLaw ν) (hs : 1 ≤ s)
-    (x : ι → E) :
-    lawNorm ν s x ≤ ENNReal.ofReal (π / 2) * lawNorm rademacherMeasure s x := by
-  have huniq := Subsingleton.elim ‹NormedSpace ℝ E›
-  rcases IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw.{w} hν E with
-    ⟨i, h⟩ | ⟨_, h⟩
-  · obtain rfl := huniq i
-    exact (h ι s x).trans_le (le_mul_of_one_le_left' one_le_ofReal_pi_div_two)
-  · obtain rfl := huniq NormedSpace.complexToReal
-    exact (h ι s x).trans_le (lawNorm_phaseLaw_le_pi_div_two_mul_rademacherMeasure hs x)
-
-/-- **Signs against unit laws.** Over `𝕜 = ℝ` or `ℂ`, the real-sign norm is at most `π / 2` times
-the random norm with a unit probability law, for moments at least one. -/
-theorem IsUnitLaw.lawNorm_rademacherMeasure_le_pi_div_two_mul (hν : IsUnitLaw ν) (hs : 1 ≤ s)
-    (x : ι → E) :
-    lawNorm rademacherMeasure s x ≤ ENNReal.ofReal (π / 2) * lawNorm ν s x := by
-  have huniq := Subsingleton.elim ‹NormedSpace ℝ E›
-  rcases IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw.{w} hν E with
-    ⟨i, h⟩ | ⟨_, h⟩
-  · obtain rfl := huniq i
-    exact (h ι s x).ge.trans (le_mul_of_one_le_left' one_le_ofReal_pi_div_two)
-  · obtain rfl := huniq NormedSpace.complexToReal
-    exact (lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw hs x).trans_eq
-      (congrArg (_ * ·) (h ι s x).symm)
-
-end PiDivTwo
 
 end MeasureTheory.Measure

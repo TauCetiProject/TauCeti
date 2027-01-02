@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
-public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.OfReal
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
@@ -24,7 +24,8 @@ Let `a` be a family of scalar coordinates in `Lᵖ(μ)` with biorthogonal tests 
 `TauCeti.BiorthogonalAt.truncation`. As an operator on `Lᵖ(μ; E)` it is the finite biorthogonal
 projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`), and it has
 the same norm (`TauCeti.BiorthogonalAt.norm_truncation`). It keeps the terms `a i ⊗ x` with `i ∈ t`
-and deletes the others.
+and deletes the others. For real coordinates and tests, viewing them as scalars in `𝕜 = ℝ` or `ℂ`
+preserves the operator norm (`TauCeti.BiorthogonalAt.enorm_truncation_ofReal`).
 
 If arbitrarily large truncations are bounded by one constant on the closed span, then they
 approximate each of its elements (`TauCeti.BiorthogonalAt.eventually_dist_truncation_lt`). The
@@ -173,6 +174,16 @@ theorem truncation_apply (f : Lp E p μ) :
   congr 2
   exact integral_congr_ae ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
 
+/-- The truncation to no coordinates is the zero operator. -/
+@[simp]
+theorem truncation_empty : h.truncation E ∅ = 0 := by
+  ext1 f
+  simp [truncation_apply]
+
+/-- The extended operator norm of the empty truncation is zero. -/
+theorem enorm_truncation_empty : ‖h.truncation E ∅‖ₑ = 0 := by
+  rw [← ofReal_norm, h.truncation_empty, ContinuousLinearMap.opNorm_zero, ENNReal.ofReal_zero]
+
 /-- The truncation as an element of `Lᵖ(μ; E)`. -/
 theorem coe_truncation_apply (f : Lp E p μ) :
     (h.truncation E t f : Lp E p μ) =
@@ -201,11 +212,20 @@ theorem enorm_truncation_apply_eq_eLpNorm (f : Lp E p μ) :
   exact enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i)
     fun i : ι ↦ ∫ ω, conj (b i ω) • f ω ∂μ
 
-/-- The truncation to no coordinates has norm zero. -/
+/-- On a Banach space over `𝕜 = ℝ` or `ℂ`, the projection onto sums in real coordinates has the
+same norm as a `𝕜`-linear and as an `ℝ`-linear map. -/
 @[simp]
-theorem enorm_truncation_empty : ‖h.truncation E ∅‖ₑ = 0 :=
-  nonpos_iff_eq_zero.1 <| ContinuousLinearMap.opENorm_le_bound _ fun f ↦ by
-    simp [enorm_truncation_apply_eq_eLpNorm]
+theorem enorm_truncation_ofReal {a b : ι → Ω → ℝ} (h : BiorthogonalAt a b p μ)
+    (t : Finset ι) : ‖(h.ofReal 𝕜).truncation E t‖ₑ = ‖h.truncation E t‖ₑ := by
+  have key (f : Lp E p μ) :
+      ‖(h.ofReal 𝕜).truncation E t f‖ₑ = ‖h.truncation E t f‖ₑ := by
+    simp only [enorm_truncation_apply_eq_eLpNorm, RCLike.conj_ofReal, conj_trivial,
+      RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+  exact le_antisymm
+    (ContinuousLinearMap.opENorm_le_bound _ fun f ↦
+      (key f).trans_le (ContinuousLinearMap.le_opENorm _ _))
+    (ContinuousLinearMap.opENorm_le_bound _ fun f ↦
+      (key f).symm.trans_le (ContinuousLinearMap.le_opENorm _ _))
 
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]
