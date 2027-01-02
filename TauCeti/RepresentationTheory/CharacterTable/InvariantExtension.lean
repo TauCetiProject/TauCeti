@@ -87,9 +87,7 @@ private theorem characterPairing_self_eq_one [NeZero (N.index : k)]
   field_simp
   linear_combination h₁
 
-variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
-
-omit [Fintype N] [IsAlgClosed k] [Invertible (Nat.card G : k)] in
+omit [Fintype N] in
 /-- The pairings of the glued class function with virtual characters, in particular its
 coefficients in the basis of irreducible characters, lie in `n⁻¹ ℤ` for the index `n` of `N`,
 since the three pairings that make them up are pairings of virtual characters. -/
@@ -113,21 +111,26 @@ private theorem exists_index_mul_characterPairing_eq_intCast (hres : ∀ n : N, 
   push_cast
   ring
 
-/-- Some coefficient of the glued class function is a nonzero integer: restricting the expansion
-to `N` and pairing with `Y` finds an irreducible character `ψ` lying over `Y` with a nonzero
-coefficient, by Clifford's theorem `ψ|_N = e Y`, and then the second numerical condition makes the
-coefficient `⟨ψ, Θ⟩_G - e m`. The invariance of `Y` that Clifford's theorem needs comes from `F`
-being a class function. -/
-private theorem exists_characterPairing_eq_intCast_ne_zero [N.Normal]
+/-- Some irreducible character pairs with the glued class function to give the image of a
+nonzero integer. If `|G|` vanishes in `k`, the pairing is zero and `|G|` itself works. Otherwise,
+restricting the expansion to `N` and pairing with `Y` finds an irreducible character `ψ` lying
+over `Y` with a nonzero coefficient. Clifford's theorem gives `ψ|_N = e Y`, and the second
+numerical condition makes the coefficient `⟨ψ, Θ⟩_G - e m`. -/
+private theorem exists_characterPairing_eq_intCast_ne_zero [IsAlgClosed k] [N.Normal]
     (hres : ∀ n : N, F.val n = Y.val n) (hoff : Set.EqOn F.val Θ.val (N : Set G)ᶜ)
     (hY : (Y : N → k) ∈ irreducibleCharacters k N) (hΘ : (Θ : G → k) ∈ virtualCharacters k G)
     {m : ℤ} (h₂ : characterPairing Y (comap N.subtype Θ) = 1 + N.index * m) :
     ∃ ψ : ClassFunction k G, (ψ : G → k) ∈ irreducibleCharacters k G ∧
       ∃ w : ℤ, w ≠ 0 ∧ characterPairing ψ F = w := by
-  -- `|G| = n |N|` is invertible in `k`, hence so are the index `n` and `|N|`
+  by_cases hcard : (Nat.card G : k) = 0
+  · refine ⟨1, ?_, Nat.card G, Nat.cast_ne_zero.mpr Nat.card_pos.ne', ?_⟩
+    · have h1 : ((1 : ClassFunction k G) : G → k) = fun _ ↦ 1 := funext ClassFunction.one_apply
+      rw [h1]
+      exact one_mem_irreducibleCharacters
+    · rw [characterPairing_apply, Int.cast_natCast, hcard, inv_zero, zero_mul]
+  let _ : Invertible (Nat.card G : k) := invertibleOfNonzero hcard
   have hG : (N.index : k) * Nat.card N ≠ 0 := by
-    rw [← Nat.cast_mul, N.index_mul_card]
-    exact Invertible.ne_zero _
+    rwa [← Nat.cast_mul, N.index_mul_card]
   have hYY := characterPairing_self_of_mem_irreducibleCharacters hY (right_ne_zero_of_mul hG)
   -- `Y` is invariant under `G`, being the restriction of the class function `F`
   have hFN : comap N.subtype F = Y := Subtype.ext (funext fun n => by simp [hres])
@@ -151,7 +154,6 @@ private theorem exists_characterPairing_eq_intCast_ne_zero [N.Normal]
       fun h0 => hY₀ ?_⟩
     rw [characterPairing_symm, characterPairing_apply]
     simp [comap_apply, hc, h0]
-  have : NeZero (Nat.card G : k) := ⟨Invertible.ne_zero _⟩
   obtain ⟨e, -, he⟩ :=
     exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver hY hinv hmem
   have hcN : comap N.subtype (c i) = (e : k) • Y :=
@@ -190,7 +192,6 @@ theorem mem_irreducibleCharacters_of_restrict_eq_of_eqOn_compl {Y : ClassFunctio
     {m : ℤ} (h₂ : characterPairing Y (comap N.subtype Θ) = 1 + N.index * m) {χ : G → k}
     (hres : ∀ n : N, χ n = (Y : N → k) n) (hoff : Set.EqOn χ Θ (N : Set G)ᶜ) :
     χ ∈ irreducibleCharacters k G := by
-  let _ : Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   have : NeZero (N.index : k) := ⟨Nat.cast_ne_zero.mpr Subgroup.index_ne_zero_of_finite⟩
   -- `χ` is a class function: on `N` by the invariance of `Y`, off `N` because `Θ` is one
   have hcl : χ ∈ ClassFunction k G := by
