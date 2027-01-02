@@ -35,6 +35,10 @@ The derivative of the composition `y ↦ f (c - y)` with a point reflection is `
 Subtracting a constant does not change the derivative, as an equality of functions
 (`TauCeti.fderiv_sub_const_fun`).
 
+The derivative of `y ↦ c + a • f y` is `a • f'`, for a constant `c` and a scalar `a` of a division
+ring; no differentiability hypothesis is needed (`TauCeti.fderiv_const_add_const_smul`, and
+`TauCeti.fderiv_const_add_const_mul` for a product in the field).
+
 The determinant of `1 - Dg_y` is `(-1) ^ dim E` times the Jacobian determinant at `y` of the
 displacement `z ↦ g z - z`, whose zeros are the fixed points of `g`
 (`TauCeti.det_one_sub_fderiv_eq_neg_one_pow_mul`).
@@ -127,6 +131,21 @@ theorem fderiv_sub_const_fun {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {f : E → F} (c : F) : fderiv 𝕜 (f · - c) = fderiv 𝕜 f :=
   funext fun _ ↦ fderiv_sub_const c
+
+/-- The derivative of `y ↦ c + a • f y` is `a • f'`, for a scalar `a` of a division ring; no
+differentiability hypothesis is needed. -/
+theorem fderiv_const_add_const_smul {𝕜 R E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [DivisionRing R] [Module R F] [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F]
+    (c : F) (a : R) (f : E → F) (x : E) :
+    fderiv 𝕜 (fun y ↦ c + a • f y) x = a • fderiv 𝕜 f x := by
+  rw [fderiv_const_add, ← Pi.smul_def, fderiv_const_smul_field, Pi.smul_apply]
+
+/-- The derivative of `y ↦ c + a * f y` is `a • f'`; no differentiability hypothesis is needed. -/
+theorem fderiv_const_add_const_mul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (c a : 𝕜) (f : E → 𝕜) (x : E) :
+    fderiv 𝕜 (fun y ↦ c + a * f y) x = a • fderiv 𝕜 f x := by
+  simpa only [smul_eq_mul] using fderiv_const_add_const_smul c a f x
 
 /-- The determinant of `1 - Dg_y` is `(-1) ^ dim E` times the Jacobian determinant at `y` of the
 displacement `z ↦ g z - z`. -/
