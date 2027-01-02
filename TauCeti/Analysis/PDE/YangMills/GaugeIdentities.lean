@@ -103,6 +103,18 @@ def connectionCovariantDerivative (A : E → E →L[𝕜] 𝔸) (B : E → 𝔸)
 
 variable {𝕜}
 
+/-- The curvature as a family of continuous bilinear maps. -/
+theorem connectionCurvature_def (A : E → E →L[𝕜] 𝔸) :
+    connectionCurvature 𝕜 A = fun x ↦ fderiv 𝕜 A x - (fderiv 𝕜 A x).flip +
+      ((mul 𝕜 𝔸).bilinearComp (A x) (A x) - ((mul 𝕜 𝔸).bilinearComp (A x) (A x)).flip) :=
+  (rfl)
+
+/-- The covariant derivative as a family of continuous linear maps. -/
+theorem connectionCovariantDerivative_def (A : E → E →L[𝕜] 𝔸) (B : E → 𝔸) :
+    connectionCovariantDerivative 𝕜 A B =
+      fun x ↦ fderiv 𝕜 B x + ((mul 𝕜 𝔸).flip (B x) - mul 𝕜 𝔸 (B x)) ∘L A x :=
+  (rfl)
+
 @[simp]
 theorem gaugeAction_apply (O : E → 𝔸) (A : E → E →L[𝕜] 𝔸) (x v : E) :
     gaugeAction 𝕜 O A x v = O x * A x v * (O x)⁻¹ʳ - rightMaurerCartan 𝕜 O x v :=
