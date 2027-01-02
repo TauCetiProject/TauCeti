@@ -126,8 +126,10 @@ theorem coeffMap_coordSum : coeffMap R S σ (coordSum R σ) = coordSum S σ := b
 /-- Unchanged coefficients induce the identity. -/
 @[simp]
 theorem coeffMap_self : coeffMap R R σ = AlgHom.id R (Forms R σ) := by
-  rw [coeffMap, QuotientByConstants.coeffMap_self]
-  exact DividedPowerForms.map_id
+  have h : (Algebra.linearMap R R).compLeft σ = LinearMap.id := by
+    ext v i
+    simp
+  rw [coeffMap, h, QuotientByConstants.coeffMap_self, DividedPowerForms.map_id]
 
 variable {R σ}
 
@@ -139,15 +141,27 @@ theorem coeffMap_coeffMap [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTowe
   congr 2
   · ext v i
     simp [← IsScalarTower.algebraMap_apply]
-  · exact LinearMap.ext (QuotientByConstants.coeffMap_coeffMap S T)
+  · refine LinearMap.ext fun q ↦ ?_
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      QuotientByConstants.coeffMap_coeffMap]
 
 /-- **The change of coefficients commutes with the pullback** along a map of vertex sets. -/
 theorem coeffMap_pullback (φ : τ → σ) (x : Forms R σ) :
     coeffMap R S τ (pullback R φ x) = pullback S φ (coeffMap R S σ x) := by
+  -- The two squares of linear maps, on functions and on functions modulo constants.
+  have h₀ : ((Algebra.linearMap R S).compLeft τ).restrictScalars R ∘ₗ LinearMap.funLeft R R φ =
+      (LinearMap.funLeft S S φ).restrictScalars R ∘ₗ (Algebra.linearMap R S).compLeft σ := by
+    ext v i
+    simp
+  have h₁ : (QuotientByConstants.coeffMap R S τ).restrictScalars R ∘ₗ
+      QuotientByConstants.funLeft R φ =
+      (QuotientByConstants.funLeft S φ).restrictScalars R ∘ₗ
+        QuotientByConstants.coeffMap R S σ := by
+    refine LinearMap.ext fun q ↦ ?_
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      QuotientByConstants.coeffMap_funLeft]
   rw [pullback_apply, pullback_apply, coeffMap_apply, coeffMap_apply, DividedPowerForms.map_map,
-    DividedPowerForms.map_map]
-  congr 2
-  exact LinearMap.ext (QuotientByConstants.coeffMap_funLeft S φ)
+    DividedPowerForms.map_map, h₀, h₁]
 
 /-! ### Values on the coordinates -/
 

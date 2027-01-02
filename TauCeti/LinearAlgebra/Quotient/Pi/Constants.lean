@@ -99,7 +99,7 @@ theorem coeffMap_mk [Ring S] [Algebra R S] (v : ι → R) :
 /-- Unchanged coefficients induce the identity. -/
 @[simp]
 theorem coeffMap_self : coeffMap R R ι = LinearMap.id :=
-  linearMap_qext _ (LinearMap.ext fun v ↦ coeffMap_mk R R ι v)
+  linearMap_qext _ (LinearMap.ext fun v ↦ by simp)
 
 variable {R ι}
 

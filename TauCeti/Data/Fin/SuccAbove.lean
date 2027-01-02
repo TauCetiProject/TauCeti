@@ -29,6 +29,8 @@ indexed by a sum of two blocks.
 * `Fin.val_predAbove`: the value of `p.predAbove i`, read off the comparison of `i` with `p`.
 * `Fin.predAbove_eq_iff_of_lt` and `Fin.predAbove_eq_iff_of_gt`: the only preimage under
   `p.predAbove` of an index different from `p`.
+* `Fin.predAbove_eq_self_iff`: the preimages of `p` under `p.predAbove` are `p.castSucc` and
+  `p.succ`.
 * `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
   agree, deleting `p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers the
   tuple.
@@ -93,6 +95,13 @@ theorem predAbove_eq_iff_of_gt {n : ℕ} {p i : Fin n} (h : p < i) {x : Fin (n +
     p.predAbove x = i ↔ x = i.succ := by
   simp only [lt_def, Fin.ext_iff, val_predAbove, val_succ] at h ⊢
   split_ifs <;> omega
+
+/-- The index `p` has exactly the two preimages `p.castSucc` and `p.succ` under `p.predAbove`. -/
+theorem predAbove_eq_self_iff {n : ℕ} {p : Fin n} {x : Fin (n + 1)} :
+    p.predAbove x = p ↔ x = p.castSucc ∨ x = p.succ := by
+  refine ⟨fun h ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_, ?_⟩
+  · rw [← succAbove_predAbove hx, h, succAbove_castSucc_self]
+  · rintro (rfl | rfl) <;> simp
 
 /-- When `f` takes equal values at the adjacent indices `p.castSucc` and `p.succ`, deleting
 `p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers `f`. -/

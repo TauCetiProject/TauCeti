@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.DividedPowerSimplex.Forms
 public import TauCeti.Algebra.Homology.DG.Algebra.Category
 public import TauCeti.Data.Fin.SuccAbove
 public import Mathlib.AlgebraicTopology.SimplexCategory.Defs
-import TauCeti.Order.Fin.Basic
 
 /-!
 # Pullback of relative divided-power forms
@@ -185,10 +184,8 @@ theorem pullback_dpCoord [Fintype τ] [DecidableEq τ] (φ : τ → σ) (r : ℕ
 theorem pullback_dpCoord_of_fiber_eq_singleton [DecidableEq τ] {φ : τ → σ} {i : σ} {j : τ}
     (h : ∀ l, φ l = i ↔ l = j) (r : ℕ) :
     pullback R φ (dpCoord R σ r i) = dpCoord R τ r j := by
-  have hv : LinearMap.funLeft R R φ (Pi.single i 1) = Pi.single j 1 := by
-    ext l
-    simp [Pi.single_apply, h]
-  rw [dpCoord_def, pullback_algebraMap, map_apply_dp, hv, dpCoord_def]
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp,
+    LinearMap.funLeft_single_of_fiber_eq_singleton R h, dpCoord_def]
 
 /-- If `φ` is injective, it pulls the divided powers of the coordinate at `φ j` back to those at
 `j`: `φ^* γᵣ(x_{φ j}) = γᵣ(xⱼ)`. -/

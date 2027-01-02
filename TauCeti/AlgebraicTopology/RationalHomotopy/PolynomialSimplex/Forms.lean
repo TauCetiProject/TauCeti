@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
 public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialSimplex.Simplicial
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Functor
-import TauCeti.Order.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.RingTheory.Kaehler.DeRham.FreeGradedCommutative
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.PoincareLemma
 

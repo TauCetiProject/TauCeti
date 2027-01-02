@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.LiftExterior
 public import TauCeti.RingTheory.DividedPowerAlgebra.Derivation
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.IntegerGrading
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -140,14 +141,16 @@ variable (S : Type*) [CommSemiring S] [Algebra R S]
 def mapOneForms (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
     DividedPowerAlgebra R M ⊗[R] Q →ₛₗ[(DividedPowerAlgebra.map S g).toRingHom]
       DividedPowerAlgebra S M' ⊗[S] Q' :=
-  LinearMap.baseChangeₛₗ (σ := algebraMap R S) { h with map_smul' := fun r q ↦ by simp }
-    fun r ↦ by simp [← IsScalarTower.algebraMap_apply]
+  (h.toSemilinearMapOfCompHom (σ := algebraMap R S)
+    fun r q ↦ (algebraMap_smul S r q).symm).baseChangeₛₗ
+      fun r ↦ by simp [← IsScalarTower.algebraMap_apply]
 
 /-- The map of one-forms sends `a ⊗ₜ q` to `DividedPowerAlgebra.map S g a ⊗ₜ h q`. -/
 @[simp]
 theorem mapOneForms_tmul (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') (a : DividedPowerAlgebra R M)
-    (q : Q) : mapOneForms S g h (a ⊗ₜ q) = DividedPowerAlgebra.map S g a ⊗ₜ h q :=
-  LinearMap.baseChangeₛₗ_tmul _ _ a q
+    (q : Q) : mapOneForms S g h (a ⊗ₜ q) = DividedPowerAlgebra.map S g a ⊗ₜ h q := by
+  rw [mapOneForms, LinearMap.baseChangeₛₗ_tmul, LinearMap.coe_toSemilinearMapOfCompHom,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- **The derivation along `π` is natural**, also along a change of coefficients `R → S`: if
 `h ∘ π = π' ∘ g`, then the derivation along `π'` of `DividedPowerAlgebra.map S g a` is the image of
@@ -173,8 +176,11 @@ end OneForms
 /-- Over one base ring the map of one-forms is the tensor product `Γ_R(g) ⊗ h`. -/
 theorem coe_mapOneForms {M' Q' : Type*} [AddCommMonoid M'] [Module R M'] [AddCommMonoid Q']
     [Module R Q'] (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
-    ⇑(mapOneForms R g h) = TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h :=
-  LinearMap.coe_baseChangeₛₗ _ (fun _ ↦ rfl) _ _
+    ⇑(mapOneForms R g h) = TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h := by
+  funext ω
+  induction ω using TensorProduct.inductionOn with
+  | tmul a q => rw [mapOneForms_tmul, TensorProduct.map_tmul, AlgHom.toLinearMap_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 end Derivation
 
