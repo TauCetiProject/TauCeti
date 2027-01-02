@@ -384,20 +384,6 @@ open TauCeti.GaloisDescent
 variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
 variable [Ring A] [Algebra k A]
 
-/-- As subspaces of `L ⊗[k] A`, the extension of the contraction of an ideal `I` to `A` is the
-scalar extension of the subspace of the vectors `a` with `1 ⊗ a` in `I`. -/
-private theorem restrictScalars_map_comap_includeRight (I : Ideal (L ⊗[k] A)) :
-    ((I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
-      (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).restrictScalars k =
-        ((((I.restrictScalars L).restrictScalars k).comap
-          (TensorProduct.mk k L A 1)).baseChange L).restrictScalars k := by
-  have hcomap : (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom
-      ).restrictScalars k =
-        ((I.restrictScalars L).restrictScalars k).comap (TensorProduct.mk k L A 1) := by
-    ext a
-    simp
-  rw [← Ideal.rightTensorIdeal_def, Ideal.restrictScalars_rightTensorIdeal_eq_baseChange, hcomap]
-
 /-- Let `σ` be an automorphism of the field `L` over `k` with fixed field `k`, for instance a
 Frobenius. An ideal of the scalar extension `L ⊗[k] A` of an algebra which `σ` maps into itself is
 extended from its contraction to `A`. -/
@@ -407,9 +393,9 @@ theorem map_comap_includeRight_eq_of_forall_algEquiv_smul_mem {σ : L ≃ₐ[k] 
     (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
       (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom = I := by
   apply Submodule.restrictScalars_injective k
-  rw [restrictScalars_map_comap_includeRight,
-    Submodule.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ _ hI,
-    Submodule.restrictScalars_restrictScalars]
+  have h := Submodule.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ (I.restrictScalars L) hI
+  rw [Submodule.restrictScalars_restrictScalars] at h
+  rw [restrictScalars_map_comap_includeRight, h, Submodule.restrictScalars_restrictScalars]
 
 variable (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G k L]
   [Algebra.IsInvariant k L G]
@@ -424,9 +410,9 @@ theorem map_comap_includeRight_eq_of_forall_smul_mem (I : Ideal (L ⊗[k] A))
     (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
       (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom = I := by
   apply Submodule.restrictScalars_injective k
-  rw [restrictScalars_map_comap_includeRight,
-    Submodule.baseChange_comap_eq_of_forall_smul_mem G _ hI,
-    Submodule.restrictScalars_restrictScalars]
+  have h := Submodule.baseChange_comap_eq_of_forall_smul_mem G (I.restrictScalars L) hI
+  rw [Submodule.restrictScalars_restrictScalars] at h
+  rw [restrictScalars_map_comap_includeRight, h, Submodule.restrictScalars_restrictScalars]
 
 /-- Let a group `G` act on the field `L` over `k` with fixed field `k`. An ideal of the scalar
 extension `A ⊗[k] L` of an algebra that is stable under the action of `G` on the scalar factor is

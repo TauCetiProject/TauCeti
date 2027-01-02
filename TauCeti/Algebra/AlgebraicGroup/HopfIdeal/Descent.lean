@@ -22,12 +22,13 @@ Hopf algebra `H`. This file identifies the Hopf ideals of a scalar extension `L 
 from Hopf ideals of `H`, that is, the closed subgroups of the base-changed group that are defined
 over `k`.
 
-A Hopf ideal of a scalar extension descends as soon as its underlying ideal does. So when the
-ground-field map is surjective, every Hopf ideal after scalar extension comes from a Hopf ideal over
-the original field. This applies to an algebraic extension of an algebraically closed field and
-allows geometric subgroup conditions to be checked over that field itself. For the same reason, a
-closed subgroup over an algebraic extension which is cut out by finitely many equations is defined
-over a finite subextension, over which the coefficients of the equations lie.
+A Hopf ideal of a scalar extension descends as soon as its underlying ideal does. This is the
+descent step for closed subgroups characterized geometrically, such as the unipotent radical. So
+every Hopf ideal descends when the ground-field map is surjective. This applies to an algebraic
+extension of an algebraically closed field and allows geometric subgroup conditions to be checked
+over that field itself. For the same reason, a closed subgroup over an algebraic extension which is
+cut out by finitely many equations is defined over a finite subextension, over which the
+coefficients of the equations lie.
 
 Let a group `G` act on a field `L` with fixed field `k`. Then a Hopf ideal of `L ⊗[k] H` descends
 exactly when it is fixed by `G`, because the same holds for ideals
@@ -41,11 +42,8 @@ instance an algebraically closed field over a perfect subfield, which may be tra
 (`TauCeti.IsAlgClosed.isGaloisGroup`). A Hopf ideal of `L ⊗[k] H` descends exactly when it is
 Galois-stable, that is, stable under the action of `Gal(L / k)` on the scalar factor. The descended
 Hopf ideal is unique, consists of the elements `h` with `1 ⊗ h` in the given ideal, and is the
-coefficient Hopf ideal in any basis of `L`. Descent of subspaces along `L / k`
-(`Submodule.baseChange_comap_eq_of_forall_map_mem`) supplies the underlying ideal, and the
-coefficient Hopf ideal supplies the Hopf structure without rechecking it. This is the descent step
-for closed subgroups characterized geometrically, such as the unipotent radical, over a perfect
-field, whose algebraic closure is Galois.
+coefficient Hopf ideal in any basis of `L`. This applies to an algebraic closure of a perfect field,
+which is Galois.
 
 ## Main declarations
 

@@ -380,9 +380,8 @@ ideal `J` if and only if `1 ⊗ x` lies in its base change. -/
 theorem one_tmul_mem_baseChangeHopfIdeal_iff_of_isPure (hK : (algebraMap k K).IsPure)
     {J : HopfIdeal k H} {x : H} :
     (1 : K) ⊗ₜ[k] x ∈ baseChangeHopfIdeal (K := K) J ↔ x ∈ J := by
-  rw [mem_baseChangeHopfIdeal_iff, baseChangeMap_apply_tmul, ← mkQuotient_eq_zero_iff H J x]
-  exact map_eq_zero_iff (TensorProduct.mk k K (CommHopfAlgCat.quotient H J) 1)
-    (hK.injective_tensorProduct_mk _)
+  rw [mem_baseChangeHopfIdeal_iff, baseChangeMap_apply_tmul, ← mkQuotient_eq_zero_iff H J x,
+    ← TensorProduct.mk_apply, map_eq_zero_iff _ (hK.injective_tensorProduct_mk _)]
 
 /-- If `k → K` is pure, for instance faithfully flat or split, then base change preserves and
 reflects containment of Hopf ideals. -/

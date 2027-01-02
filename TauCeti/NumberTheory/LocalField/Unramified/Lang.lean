@@ -68,7 +68,7 @@ theorem exists_inv_mul_mapValue_integerFrobenius_eq [Algebra R 𝒪[E]] [Algebra
       x⁻¹ * AlgHom.mapValue ((integerFrobenius E).toAlgHom.restrictScalars R) x = y := by
   exact HopfAlgebra.exists_inv_mul_mapValue_eq (k := 𝓀[E])
     (φ := (integerFrobenius E).toAlgHom.restrictScalars R) H hH (IsNoetherian.noetherian _)
-    (fun x ↦ residue_integerFrobenius x) y
+    (fun x ↦ by simp) y
 
 /-- **Lang's theorem in the generic fibre of a smooth model.** Let `K → E` be a homomorphism of
 fields which restricts to a map `R → 𝒪[E]`, and let `𝒢` be a formally smooth affine group over `R`
@@ -147,7 +147,9 @@ theorem exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate {K : Type u} [Field K
     ∃ I : HopfIdeal E (CommHopfAlgCat.baseChange (K := E) H),
       HopfIdeal.IsBorel E (CommHopfAlgCat.baseChange (K := E) H) I := by
   obtain ⟨h, hh⟩ := exists_mapValue_frobenius_mul_eq hR 𝒢 h𝒢 e hs (c := AlgHom.mapValue ι g)
-    fun a ha ↦ by rw [AlgHom.mapValue_apply]; exact hgs a ha
+    fun a ha ↦ by
+      rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+      exact hgs a ha
   refine (hB.mapScalarsHopfIdeal ι).exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate
     (φ := frobenius E) (fun x ↦ (frobenius_eq_self_iff (E := E)).mp) ?_ hh
   rw [CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal, hσ,

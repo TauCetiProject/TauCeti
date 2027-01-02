@@ -200,12 +200,13 @@ theorem exists_inv_mul_mapValue_eq (H : _root_.CommHopfAlgCat.{u} R) [Algebra.Fo
   have hza (a : H) : residue O (z a) = (e.symm x).ofConv a := DFunLike.congr_fun hz a
   have hzx : AlgHom.mapValue r (toConv z) = e.symm x := by
     rw [AlgHom.mapValue_apply]
-    exact ofConv_injective (AlgHom.ext fun a ↦ (hr (z a)).trans (hza a))
+    refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
+    simp only [AlgHom.comp_apply, hr, hza]
   have hφz : AlgHom.mapValue r (AlgHom.mapValue φ (toConv z)) =
       e.symm (FiniteField.frobeniusPoints k 1 x) := by
     rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-    refine ofConv_injective (AlgHom.ext fun a ↦ ((hr _).trans (hφ (z a))).trans ?_)
-    rw [hza]
+    refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
+    simp only [AlgHom.comp_apply, hr, hφ, hza]
     simp [e]
   have hzy : AlgHom.mapValue r ((toConv z)⁻¹ * AlgHom.mapValue φ (toConv z) * y⁻¹) = 1 := by
     rw [map_mul, map_mul, map_inv, map_inv, hzx, hφz, ← map_inv, ← map_mul, hx,

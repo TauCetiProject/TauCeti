@@ -254,14 +254,15 @@ theorem existsUnique_forall_mul_inv_mem_congruenceSubgroup {I : Ideal R} [IsAdic
   have hlk (c : k) : l (algebraMap k H c) = algebraMap k R c :=
     congrFun (IsHausdorff.funext' I (f := fun c ↦ l (algebraMap k H c)) fun N c ↦ by
       rw [hl, AlgHom.commutes, Ideal.Quotient.mk_algebraMap]) c
+  let p₀ : H →ₐ[k] R := { l with commutes' := hlk }
+  -- the underlying ring homomorphism of `p₀` is `l` by definition
+  have hp₀ (a : H) : p₀ a = l a := rfl
   simp only [hF]
-  refine ⟨toConv { l with commutes' := hlk }, fun N ↦ ?_, fun p hp ↦ ?_⟩
+  refine ⟨toConv p₀, fun N ↦ ?_, fun p hp ↦ ?_⟩
   · refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
-    rw [hFa, ofConv_toConv]
-    exact hl N a
+    rw [hFa, ofConv_toConv, hp₀, hl]
   · refine ofConv_injective (DFunLike.coe_injective (IsHausdorff.funext' I fun N a ↦ ?_))
-    rw [ofConv_toConv, ← hFa, hp N]
-    exact (hl N a).symm
+    rw [ofConv_toConv, ← hFa, hp N, hp₀, hl]
 
 /-- **Convergence of infinite products of points.** Let `R` be `I`-adically complete, and let `u n`
 be a point of the congruence subgroup of `G(R)` of level `I ^ (n + 1)`, for every `n`. Then there is
