@@ -26,10 +26,10 @@ and a measure `ν` on the Bessel subgroup `besselS` if:
 1. its degree equals `DiscreteSeries.weylDimensionOfParam l`, the extended Weyl dimension at
    `λ = l / 2` (agreeing with Weyl's dimension polynomial at `λ` when the entries of `l` are
    distinct);
-2. it has **Schur type** `(diagram, detExp)` (`TauCeti.HasSchurType`): after an invertible change
-   of coordinates, its `U(k)`-representation `B.type` is given by the transposed Schur matrix
-   `DualWeylModule.schurRep diagram detExp` evaluated at `gᵀ`
-   (written as `GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits g⁻¹)` for `g ∈ U(k)`);
+2. its `U(k)`-representation `B.type` has **Schur type** `(diagram, detExp)`
+   (`TauCeti.HasSchurType`): after an invertible change of coordinates, its matrix representation
+   is given by the transposed Schur matrix `DualWeylModule.schurRep diagram detExp` evaluated at
+   `gᵀ` (written as `GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits g⁻¹)` for `g ∈ U(k)`);
 3. its full Bessel function `B.full` is fixed by right convolution with the discrete-series kernel
    `z ↦ B.deg · conj (flenstedJensen ε l z)` carried from `U(diag ε)` along `frameEquiv hp`;
 4. its full Bessel function is a real scalar multiple of a convergent Bessel average
@@ -38,14 +38,14 @@ and a measure `ν` on the Bessel subgroup `besselS` if:
 
 ## Main definitions
 
-* `TauCeti.HasSchurType`: predicate that a Bessel system has `U(k)`-type conjugate to the
-  transposed Schur representation of `(diagram, detExp)` at `gᵀ`.
+* `TauCeti.HasSchurType`: predicate that a `U(k)`-representation on `EuclideanSpace ℂ I` is
+  conjugate to the transposed Schur representation of `(diagram, detExp)` at `gᵀ`.
 * `TauCeti.IsDiscreteSeriesBessel`: predicate that a Bessel system has discrete-series type
   `(l, diagram, detExp)`.
 
 ## Main results
 
-* `TauCeti.HasSchurType.card_index_eq`: the number of coordinates `#B.Index` equals the
+* `TauCeti.HasSchurType.card_index_eq`: the number of coordinates `#I` equals the
   number of bounded semistandard tableaux `Fintype.card (BoundedSSYT k diagram)`.
 
 ## References
@@ -67,44 +67,39 @@ open scoped ComplexConjugate
 
 namespace TauCeti
 
-/-- A Bessel system `B` on `U(splitGram ϱ (middleGram N))` has **Schur type** `(diagram, detExp)`
-if, after an invertible change of coordinates `A`, its `U(k)`-representation `B.type` on the values
-is given by the transposed Schur matrix `DualWeylModule.schurRep diagram detExp` at
-`gᵀ = conj(g⁻¹)`. -/
-structure HasSchurType {ϱ k : ℕ} {N : ℂ}
-    [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) N)))]
-    {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) N)))}
-    {b : ℝ} {f : ℕ}
-    (B : BesselSystem ϱ N μ μq b f)
+/-- A `U(k)`-representation `π` on `EuclideanSpace ℂ I` has **Schur type** `(diagram, detExp)`
+if, after an invertible change of coordinates `A`, its matrix representation is given by the
+transposed Schur matrix `DualWeylModule.schurRep diagram detExp` at `gᵀ = conj(g⁻¹)`. -/
+structure HasSchurType {k : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
+    (π : unitaryGroup (Fin k) ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I))
     (diagram : YoungDiagram) (detExp : ℤ)
-    [DecidableEq B.Index] [DecidableEq (BoundedSSYT k diagram)] : Prop where
-  /-- After an invertible change of coordinates `A`, the representation `B.type` on the values is
-  given by the transposed Schur matrix of `(diagram, detExp)` at `gᵀ = conj(g⁻¹)`. -/
-  exists_mul_type_eq_schurRep_transpose_mul :
-    ∃ (A : Matrix (BoundedSSYT k diagram) B.Index ℂ)
-      (A' : Matrix B.Index (BoundedSSYT k diagram) ℂ),
+    [DecidableEq (BoundedSSYT k diagram)] : Prop where
+  /-- After an invertible change of coordinates `A`, the matrix of `π` is given by the transposed
+  Schur matrix of `(diagram, detExp)` at `gᵀ = conj(g⁻¹)`. -/
+  exists_mul_toMatrix_eq_schurRep_transpose_mul :
+    ∃ (A : Matrix (BoundedSSYT k diagram) I ℂ)
+      (A' : Matrix I (BoundedSSYT k diagram) ℂ),
       A * A' = 1 ∧
       A' * A = 1 ∧
       ∀ g : unitaryGroup (Fin k) ℂ,
-        A * LinearMap.toMatrix (EuclideanSpace.basisFun B.Index ℂ).toBasis
-            (EuclideanSpace.basisFun B.Index ℂ).toBasis (B.type g).toLinearMap =
+        A * LinearMap.toMatrix (EuclideanSpace.basisFun I ℂ).toBasis
+            (EuclideanSpace.basisFun I ℂ).toBasis (π g).toLinearMap =
           (DualWeylModule.schurRep diagram detExp
             (GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits g⁻¹)) :
               Matrix (BoundedSSYT k diagram) (BoundedSSYT k diagram) ℂ)ᵀ * A
 
 namespace HasSchurType
 
-/-- If a Bessel system has Schur type `(diagram, detExp)`, then the cardinality of its coordinate
-index set equals the number of bounded semistandard tableaux of `diagram`. -/
-theorem card_index_eq {ϱ k : ℕ} {N : ℂ}
-    [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) N)))]
-    {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) N)))}
-    {b : ℝ} {f : ℕ} {B : BesselSystem ϱ N μ μq b f}
+/-- If a `U(k)`-representation on `EuclideanSpace ℂ I` has Schur type `(diagram, detExp)`, then
+the cardinality of its coordinate index set `I` equals the number of bounded semistandard tableaux
+of `diagram`. -/
+theorem card_index_eq {k : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
+    {π : unitaryGroup (Fin k) ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
     {diagram : YoungDiagram} {detExp : ℤ}
-    [DecidableEq B.Index] [DecidableEq (BoundedSSYT k diagram)]
-    (hB : HasSchurType B diagram detExp) :
-    Fintype.card B.Index = Fintype.card (BoundedSSYT k diagram) := by
-  obtain ⟨A, A', hAA', hA'A, -⟩ := hB.exists_mul_type_eq_schurRep_transpose_mul
+    [DecidableEq (BoundedSSYT k diagram)]
+    (hπ : HasSchurType π diagram detExp) :
+    Fintype.card I = Fintype.card (BoundedSSYT k diagram) := by
+  obtain ⟨A, A', hAA', hA'A, -⟩ := hπ.exists_mul_toMatrix_eq_schurRep_transpose_mul
   exact Matrix.square_of_invertible A' A hA'A hAA'
 
 end HasSchurType
@@ -136,7 +131,7 @@ structure IsDiscreteSeriesBessel {ϱ k : ℕ}
   distinct). -/
   deg_eq : B.deg = (DiscreteSeries.weylDimensionOfParam l : ℝ)
   /-- The `U(k)`-representation `B.type` on the values has Schur type `(diagram, detExp)`. -/
-  hasSchurType : HasSchurType B diagram detExp
+  hasSchurType : HasSchurType B.type diagram detExp
   /-- The full Bessel function is fixed by right convolution with
   `B.deg · conj (flenstedJensen ε l)` transported from `U(diag ε)` along `frameEquiv hp`. -/
   integral_deg_mul_conj_flenstedJensen_mul_full

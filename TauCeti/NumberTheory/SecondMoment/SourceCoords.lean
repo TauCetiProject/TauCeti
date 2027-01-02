@@ -15,7 +15,7 @@ public import TauCeti.NumberTheory.SecondMoment.MainSecondMoment
 
 Fix filling data `S` over a CM field `E` (`TauCeti.SecondMoment.Filling`) on `κ = Fin k`, with
 Bessel systems `S.besselSystem v` at each infinite place `v`. Suppose that at every infinite place
-`v`, `S.besselSystem v` has Schur type `(diagram v, detExp v)` (`TauCeti.HasSchurType`).
+`v`, `(S.besselSystem v).type` has Schur type `(diagram v, detExp v)` (`TauCeti.HasSchurType`).
 
 This file builds the global change of coordinates between the Weyl coordinate space
 `DualWeylModule.WeylCoord (fun _ ↦ k) diagram` and the global Bessel coordinate space
@@ -109,10 +109,10 @@ theorem besselDegree_eq_prod_weylDimensionOfParam
 
 end DiscreteSeries
 
-/-- When every local Bessel system has Schur type `(diagram v, detExp v)`, the source dimension
-`S.sourceDim` equals `#Classes · dim(WeylCoord)`. -/
+/-- When every local Bessel type `(S.besselSystem v).type` has Schur type `(diagram v, detExp v)`,
+the source dimension `S.sourceDim` equals `#Classes · dim(WeylCoord)`. -/
 theorem sourceDim_eq_card_mul_finrank
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v)) :
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v)) :
     S.sourceDim =
       Nat.card S.Classes * finrank ℂ (WeylCoord (fun _ : InfinitePlace E ↦ k) diagram) := by
   classical
@@ -124,13 +124,13 @@ theorem sourceDim_eq_card_mul_finrank
 
 variable [DecidableEq (InfinitePlace E)]
 
-/-- **Existence of the global Weyl–Bessel coordinate isomorphism.** When every local Bessel system
-of `S` has Schur type `(diagram v, detExp v)`, there is a linear isomorphism
-`L : WeylCoord (fun _ ↦ k) diagram ≃ₗ[ℂ] (S.BesselCoord → ℂ)` intertwining `prodSchurRep` at
-`g_vᵀ = conj(g_v⁻¹)` with right multiplication by the Kronecker product of the local
-`U(k)`-representation matrices `(S.besselSystem v).type (g v)`. -/
+/-- **Existence of the global Weyl–Bessel coordinate isomorphism.** When every local Bessel type
+`(S.besselSystem v).type` of `S` has Schur type `(diagram v, detExp v)`, there is a linear
+isomorphism `L : WeylCoord (fun _ ↦ k) diagram ≃ₗ[ℂ] (S.BesselCoord → ℂ)` intertwining
+`prodSchurRep` at `g_vᵀ = conj(g_v⁻¹)` with right multiplication by the Kronecker product of the
+local `U(k)`-representation matrices `(S.besselSystem v).type (g v)`. -/
 theorem exists_weylBesselEquiv
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v)) :
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v)) :
     ∃ L : WeylCoord (fun _ : InfinitePlace E ↦ k) diagram ≃ₗ[ℂ] (S.BesselCoord → ℂ),
       ∀ (g : InfinitePlace E → unitaryGroup (Fin k) ℂ)
         (x : WeylCoord (fun _ : InfinitePlace E ↦ k) diagram),
@@ -142,7 +142,7 @@ theorem exists_weylBesselEquiv
             ((prodSchurRep (N := fun _ : InfinitePlace E ↦ k) diagram detExp fun v ↦
               GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (g v)⁻¹)).val *ᵥ
                 x.coords)) := by
-  choose A A' hAA' hA'A hA using fun v ↦ (hB v).exists_mul_type_eq_schurRep_transpose_mul
+  choose A A' hAA' hA'A hA using fun v ↦ (hB v).exists_mul_toMatrix_eq_schurRep_transpose_mul
   obtain ⟨M, -, hM⟩ := Matrix.exists_linearEquiv_vecMul_kroneckerPi_eq
     (ρ := fun v (g : unitaryGroup (Fin k) ℂ) ↦
       LinearMap.toMatrix (EuclideanSpace.basisFun (S.besselSystem v).Index ℂ).toBasis
@@ -161,14 +161,14 @@ theorem exists_weylBesselEquiv
 /-- A chosen global Weyl–Bessel coordinate isomorphism from `exists_weylBesselEquiv`, mapping
 `WeylCoord (fun _ ↦ k) diagram` onto `S.BesselCoord → ℂ`. -/
 def weylBesselEquiv
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v)) :
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v)) :
     WeylCoord (fun _ : InfinitePlace E ↦ k) diagram ≃ₗ[ℂ] (S.BesselCoord → ℂ) :=
   (S.exists_weylBesselEquiv hB).choose
 
 /-- `weylBesselEquiv` turns the product Schur matrix at `g_vᵀ = conj(g_v⁻¹)` into right
 multiplication by the Kronecker product of the local Bessel representation matrices. -/
 theorem weylBesselEquiv_vecMul
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v))
     (g : InfinitePlace E → unitaryGroup (Fin k) ℂ)
     (x : WeylCoord (fun _ : InfinitePlace E ↦ k) diagram) :
     S.weylBesselEquiv hB x ᵥ* kroneckerPi (fun v : InfinitePlace E ↦
@@ -185,7 +185,7 @@ theorem weylBesselEquiv_vecMul
 `Φ.schurWeightRep k diagram detExp` with right multiplication by the Kronecker product of the local
 Bessel representation matrices at the components `Φ.unitaryAt v 1 z`. -/
 theorem weylBesselEquiv_schurWeightRep
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v))
     (Φ : CMType E) (z : infiniteAdelicUnitaryGroup E (1 : Fin k → ℤˣ))
     (x : WeylCoord (fun _ : InfinitePlace E ↦ k) diagram) :
     S.weylBesselEquiv hB (Φ.schurWeightRep k diagram detExp z⁻¹ x) =
@@ -217,7 +217,7 @@ theorem weylBesselEquiv_schurWeightRep
 `Φ.schurWeightRep k diagram detExp` and level `S.level` with
 `EuclideanSpace ℂ (S.Classes × S.BesselCoord)`. -/
 def sourceFormCoords
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v))
     (Φ : CMType E) :
     S.levelForms (Φ.schurWeightRep k diagram detExp) ≃ₗ[ℂ]
       EuclideanSpace ℂ (S.Classes × S.BesselCoord) :=
@@ -229,7 +229,7 @@ def sourceFormCoords
 coordinate of its value at `Quotient.out c`. -/
 @[simp]
 theorem sourceFormCoords_apply
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v))
     (Φ : CMType E) (φ : S.levelForms (Φ.schurWeightRep k diagram detExp))
     (c : S.Classes) (i : S.BesselCoord) :
     S.sourceFormCoords hB Φ φ (c, i) = S.weylBesselEquiv hB (φ.val.val (Quotient.out c)) i :=
@@ -241,7 +241,7 @@ theorem sourceFormCoords_apply
 whose Bessel coordinates are `x (c, ·)`. -/
 @[simp]
 theorem sourceFormCoords_symm_apply_rep
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v))
     (Φ : CMType E) (x : EuclideanSpace ℂ (S.Classes × S.BesselCoord)) (c : S.Classes) :
     ((S.sourceFormCoords hB Φ).symm x).val.val (Quotient.out c) =
       (S.weylBesselEquiv hB).symm fun i ↦ x (c, i) :=
@@ -249,11 +249,11 @@ theorem sourceFormCoords_symm_apply_rep
     (Φ.schurWeightRep k diagram detExp) S.isUnitaryLevel.isOpen
     Quotient.out Quotient.out_eq (fun q ↦ S.free (Quotient.out q)) (S.weylBesselEquiv hB) x c
 
-/-- **Dimension of the source forms.** When every local Bessel system has Schur type
-`(diagram v, detExp v)`, the space of algebraic modular forms on `U(X₀)` of weight
+/-- **Dimension of the source forms.** When every local Bessel type `(S.besselSystem v).type` has
+Schur type `(diagram v, detExp v)`, the space of algebraic modular forms on `U(X₀)` of weight
 `Φ.schurWeightRep k diagram detExp` and level `S.level` has dimension `S.sourceDim`. -/
 theorem finrank_levelForms_schurWeightRep
-    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v))
     (Φ : CMType E) :
     finrank ℂ (S.levelForms (Φ.schurWeightRep k diagram detExp)) = S.sourceDim :=
   (S.finrank_levelForms (Φ.schurWeightRep k diagram detExp)).trans
