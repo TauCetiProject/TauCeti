@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobeniu
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Localization.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.FixedRatio
 import TauCeti.RingTheory.Perfectoid.PreTilt.FrobeniusResidue
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -133,12 +134,10 @@ theorem isLinearFrob_trivial {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module
     let φ' := φ.extendScalarsOfIsLocalization ℚ_[ℓ] (nonZeroDivisors ℤ_[ℓ])
     have he : e (TensorProduct.map φ.toLinearMap LinearMap.id x) =
         TensorProduct.map φ'.toLinearMap LinearMap.id (e x) := by
-      induction x using TensorProduct.inductionOn with
-      | tmul r v =>
-        simp only [e, φ', TensorProduct.map_tmul, LinearMap.id_coe, id_eq,
-          TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
-          AlgHom.toLinearMap_apply, AlgHom.extendScalarsOfIsLocalization_apply]
-      | add x y hx hy => simp only [map_add, hx, hy]
+      rw [LinearEquiv.symm_apply_eq]
+      have hφ' : φ'.restrictScalars ℤ_[ℓ] = φ := by ext a; simp [φ']
+      simpa [e, LinearMap.rTensor_def, hφ'] using
+        (TensorProduct.AlgebraTensorModule.cancelBaseChange_rTensor_algHom φ' (e x)).symm
     rw [he, ← b.map_baseChange_repr φ'.toLinearMap]
     simp only [φ', AlgHom.toLinearMap_apply, AlgHom.extendScalarsOfIsLocalization_apply]
   have htriv (g : Γ) : Representation.trivial ℤ_[ℓ] Γ V g = LinearMap.id :=
@@ -153,18 +152,12 @@ theorem isLinearFrob_trivial {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module
     ext i
     rw [hmap (frobGal ℓ m (j s)) d i]
     refine frobGal_eq_self_of_eventually_eq hs ?_
-    have hnear : ∀ᶠ g : Γ in (𝓝 1).comap j,
-        bMaxGaloisAction ℓ (j g) ((b.baseChange (BMax ℓ)).repr (e d) i) =
-          (b.baseChange (BMax ℓ)).repr (e d) i := by
-      filter_upwards [hd] with g hg
-      have hi := DFunLike.congr_fun
-        (congrArg (fun x ↦ (b.baseChange (BMax ℓ)).repr (e x)) hg) i
-      rw [htriv g, hmap (frobGal ℓ 0 (j g)) d i] at hi
-      simpa [frobGal_apply] using hi
-    rw [Filter.eventually_comap] at hnear
-    filter_upwards [hnear, hj] with σ hσ hmem
-    obtain ⟨g, rfl⟩ := hmem
-    exact hσ g rfl
+    rw [← Filter.map_comap_of_mem hj, Filter.eventually_map]
+    filter_upwards [hd] with g hg
+    have hi := DFunLike.congr_fun
+      (congrArg (fun x ↦ (b.baseChange (BMax ℓ)).repr (e x)) hg) i
+    rw [htriv g, hmap (frobGal ℓ 0 (j g)) d i] at hi
+    simpa [frobGal_apply] using hi
   exact (e.injective ((b.baseChange (BMax ℓ)).repr.injective hcoord)).symm
 
 /-- On the trivial representation of `Γ` on a `ℤ_ℓ`-module `V` with compatible `R`-module structure,

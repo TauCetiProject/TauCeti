@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual.Level
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Labelled
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Labeled
 public import TauCeti.RingTheory.RamificationInertia.Inertia
 
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
@@ -27,7 +27,7 @@ structure induced by reduction at `w`), multiplicative characters `T w` of `F w`
   (`TauCeti.ConjSelfDual.IsConjSelfDualOfLevel`), each `T w` (`w ∈ O.chosen`) is injective, and
   at every chosen place `w` and every `p`-adic embedding `e : Ω →+* ℚ_pᵃˡᵍ` over `w`, the label
   polynomial `L w` kills inertia at level `N(w) ^ (#r)! - 1` in the sense of
-  `TauCeti.GaloisRep.IsLabelledAt` and `TauCeti.GaloisRep.PolyKillsAt` — meaning direct evaluation
+  `TauCeti.GaloisRep.IsLabeledAt` and `TauCeti.GaloisRep.PolyKillsAt` — meaning direct evaluation
   `P(R s) = 0` when `w ∤ ℓ`, and killing the linear Frobenius on `B_max`-periods when `w ∣ ℓ`.
 
 Whenever each character `T w` (`w ∈ O.chosen`) is injective, the trivial rank-one representation
@@ -52,7 +52,7 @@ Adapted from `New.Selmer.IsRepOfType` in
 in `src/New/Congruences/FitTwistsExist.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), stated here
-with Tau Ceti's `TauCeti.ConjSelfDual.IsConjSelfDualOfLevel`, `TauCeti.GaloisRep.IsLabelledAt`,
+with Tau Ceti's `TauCeti.ConjSelfDual.IsConjSelfDualOfLevel`, `TauCeti.GaloisRep.IsLabeledAt`,
 `TauCeti.GaloisRep.PolyKillsAt`, and `TauCeti.ThetaLift.DescentPair`.
 -/
 
@@ -75,7 +75,7 @@ carrying the `𝓞 E`-algebra structure induced by reduction at `w`, and multipl
 `T w` of `F w`) if it is conjugate self-dual of level `S` (with twist `t`, jumps `J`, and allowed
 ramification set `M`), each `T w` is injective, and at every chosen place `w` of `O` and every
 `p`-adic embedding `e : Ω →+* ℚ_pᵃˡᵍ` over `w`, the label `L w` kills inertia at level
-`N(w) ^ (#r)! - 1` in the sense of `TauCeti.GaloisRep.IsLabelledAt` and
+`N(w) ^ (#r)! - 1` in the sense of `TauCeti.GaloisRep.IsLabeledAt` and
 `TauCeti.GaloisRep.PolyKillsAt` (direct polynomial evaluation away from `ℓ`, and killing the
 linear Frobenius on `B_max`-periods above `ℓ`). -/
 structure IsRepOfType
@@ -98,10 +98,10 @@ structure IsRepOfType
   polynomial `L w` kills inertia at level `N(w) ^ (#r)! - 1` in the sense of
   `TauCeti.GaloisRep.PolyKillsAt` (direct evaluation away from `ℓ`, and killing the linear
   Frobenius on `B_max`-periods above `ℓ`). -/
-  isLabelledAt :
+  isLabeledAt :
     ∀ (w : O.chosen) {p : ℕ} [Fact p.Prime] (e : Ω →+* PadicAlgCl p)
       (hw : (e.comp (algebraMap E Ω)).padicPrime p = w.val),
-      GaloisRep.IsLabelledAt E e
+      GaloisRep.IsLabeledAt E e
         (@HeightOneSpectrum.coprime_absNorm_pow_sub_one (𝓞 E) _ _ _ _ w.val p
           (hw ▸ (e.comp (algebraMap E Ω)).liesOver_span_padicPrime (p := p))
           _ (Nat.factorial_ne_zero (Fintype.card r)))
@@ -130,7 +130,7 @@ theorem mono_level (h : IsRepOfType c χ ι M O T t J L S R) (hSS' : S ⊆ S') :
     IsRepOfType c χ ι M O T t J L S' R where
   toIsConjSelfDualOfLevel := h.toIsConjSelfDualOfLevel.mono_level hSS'
   injective_char := h.injective_char
-  isLabelledAt := h.isLabelledAt
+  isLabeledAt := h.isLabeledAt
 
 end IsRepOfType
 
@@ -173,9 +173,9 @@ theorem isRepOfType_one [Unique m]
         simpa [hfinrank] using
           GaloisRep.hasJumpsAt_trivial (K := E) (V := m → PadicAlgCl ℓ) (A := A) (ι := ι)
       injective_char := hT
-      isLabelledAt := fun w p _ e hw ↦ by
+      isLabeledAt := fun w p _ e hw ↦ by
         rw [htriv]
-        exact GaloisRep.isLabelledAt_X_sub_one fun s _ ↦
+        exact GaloisRep.isLabeledAt_X_sub_one fun s _ ↦
           GaloisRep.polyKillsAt_trivial (K := E) (V := m → PadicAlgCl ℓ) (by simp) }
 
 end TauCeti.ConjSelfDual

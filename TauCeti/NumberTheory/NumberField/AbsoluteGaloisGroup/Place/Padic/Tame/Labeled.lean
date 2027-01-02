@@ -17,23 +17,23 @@ complex multiplicative character of a field `F` over `𝓞 K`, `m` a level copri
 `F` (typically the residue field of the place of `K` below `A`).
 
 A relation `P : Gal(Ω/K) → ℚ_ℓᵃˡᵍ[X] → Prop` (typically `TauCeti.GaloisRep.PolyKillsAt`) is
-*labelled by `c` at level `m`* (`TauCeti.GaloisRep.IsLabelledAt`) if, whenever `s ∈ Gal(Ω/K)` has
+*labeled by `c` at level `m`* (`TauCeti.GaloisRep.IsLabeledAt`) if, whenever `s ∈ Gal(Ω/K)` has
 tame exponent `a` at level `m` (`TauCeti.PadicAlgCl.IsTameExponentAt`), `P` holds for `s` and the
 polynomial `∏ x ∈ c.aroots F, (X - ι ((T ^ a) x))`.
 
 ## Main definitions
 
-* `TauCeti.GaloisRep.IsLabelledAt`: `P` holds at every element with tame exponent `a` for the
+* `TauCeti.GaloisRep.IsLabeledAt`: `P` holds at every element with tame exponent `a` for the
   polynomial whose roots are `ι ((T ^ a) x)` as `x` runs over the roots of `c` in `F`.
 
 ## Main results
 
-* `TauCeti.GaloisRep.isLabelledAt_iff`: unfolding lemma.
-* `TauCeti.GaloisRep.IsLabelledAt.mono`: monotonicity in the predicate `P`.
-* `TauCeti.GaloisRep.isLabelledAt_congr`: `IsLabelledAt` depends only on the place `A` induced by
+* `TauCeti.GaloisRep.isLabeledAt_iff`: unfolding lemma.
+* `TauCeti.GaloisRep.IsLabeledAt.mono`: monotonicity in the predicate `P`.
+* `TauCeti.GaloisRep.isLabeledAt_congr`: `IsLabeledAt` depends only on the place `A` induced by
   `e`, not on the choice of embedding `e`.
-* `TauCeti.GaloisRep.isLabelledAt_X_sub_one`: if `P s (X - 1)` holds for every `s ∈ I_A`, then
-  `P` is labelled by `X - 1`.
+* `TauCeti.GaloisRep.isLabeledAt_X_sub_one`: if `P s (X - 1)` holds for every `s ∈ I_A`, then
+  `P` is labeled by `X - 1`.
 
 ## Provenance
 
@@ -64,39 +64,39 @@ variable {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [NumberField K]
 of the relation `P` between automorphisms and polynomials: whenever `s` has tame exponent `a` at
 level `m` (`TauCeti.PadicAlgCl.IsTameExponentAt`), `P` holds for `s` and
 `∏ x ∈ c.aroots F, (X - C (ι ((T ^ a) x)))`. -/
-def IsLabelledAt (P : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop) (c : R₀[X]) : Prop :=
+def IsLabeledAt (P : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop) (c : R₀[X]) : Prop :=
   ∀ ⦃s : Ω ≃ₐ[K] Ω⦄ ⦃a : ℕ⦄, PadicAlgCl.IsTameExponentAt K e hm T a s →
     P s ((c.aroots F).map fun x : F ↦ X - C (ι ((T ^ a) x))).prod
 
 variable {K e hm T ι}
 
-/-- Unfolding of `TauCeti.GaloisRep.IsLabelledAt`. -/
-theorem isLabelledAt_iff {P : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop} {c : R₀[X]} :
-    IsLabelledAt K e hm T ι P c ↔
+/-- Unfolding of `TauCeti.GaloisRep.IsLabeledAt`. -/
+theorem isLabeledAt_iff {P : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop} {c : R₀[X]} :
+    IsLabeledAt K e hm T ι P c ↔
       ∀ ⦃s : Ω ≃ₐ[K] Ω⦄ ⦃a : ℕ⦄, PadicAlgCl.IsTameExponentAt K e hm T a s →
         P s ((c.aroots F).map fun x : F ↦ X - C (ι ((T ^ a) x))).prod :=
   Iff.rfl
 
-/-- `IsLabelledAt` is monotone in the predicate `P`. -/
-theorem IsLabelledAt.mono {P P' : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop} {c : R₀[X]}
-    (h : IsLabelledAt K e hm T ι P c) (hPP' : ∀ s Q, P s Q → P' s Q) :
-    IsLabelledAt K e hm T ι P' c :=
+/-- `IsLabeledAt` is monotone in the predicate `P`. -/
+theorem IsLabeledAt.mono {P P' : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop} {c : R₀[X]}
+    (h : IsLabeledAt K e hm T ι P c) (hPP' : ∀ s Q, P s Q → P' s Q) :
+    IsLabeledAt K e hm T ι P' c :=
   fun s _ hexp ↦ hPP' s _ (h hexp)
 
-/-- `IsLabelledAt` depends only on the valuation subring induced by `e`, not on the choice of
+/-- `IsLabeledAt` depends only on the valuation subring induced by `e`, not on the choice of
 embedding `e`. -/
-theorem isLabelledAt_congr {e' : Ω →+* PadicAlgCl p}
+theorem isLabeledAt_congr {e' : Ω →+* PadicAlgCl p}
     (h : (integerValuationSubring p).comap e = (integerValuationSubring p).comap e')
     {P : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop} {c : R₀[X]} :
-    IsLabelledAt K e hm T ι P c ↔ IsLabelledAt K e' hm T ι P c := by
-  simp only [IsLabelledAt, PadicAlgCl.isTameExponentAt_congr h]
+    IsLabeledAt K e hm T ι P c ↔ IsLabeledAt K e' hm T ι P c := by
+  simp only [IsLabeledAt, PadicAlgCl.isTameExponentAt_congr h]
 
 /-- If `P s (X - 1)` holds for every element `s` of the inertia group at the place induced by `e`,
-then `P` is labelled by `X - 1`. -/
-theorem isLabelledAt_X_sub_one {P : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop}
+then `P` is labeled by `X - 1`. -/
+theorem isLabeledAt_X_sub_one {P : (Ω ≃ₐ[K] Ω) → (PadicAlgCl ℓ)[X] → Prop}
     (hP : ∀ s ∈ (((integerValuationSubring p).comap e).inertiaSubgroup K).map (Subgroup.subtype _),
       P s (X - 1)) :
-    IsLabelledAt K e hm T ι P (X - 1 : R₀[X]) := by
+    IsLabeledAt K e hm T ι P (X - 1 : R₀[X]) := by
   intro s _ hexp
   have hroots : ((X - 1 : R₀[X]).aroots F) = {1} := by
     rw [← C_1, aroots_X_sub_C, map_one]
