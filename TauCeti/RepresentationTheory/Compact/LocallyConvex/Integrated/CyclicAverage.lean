@@ -74,8 +74,7 @@ theorem tendsto_aeval_cyclicAveragePoly [Fact (0 < T)] [CompleteSpace V]
           locallyConvexHaarAverageMap_apply_eq_integral π hπ v
       _ = ∫ x, f x ∂AddCircle.haarAddCircle :=
           ((measurePreserving_ofAdd_haarAddCircle T).integral_comp
-            (Homeomorph.toMeasurableEquiv ⟨Multiplicative.ofAdd, continuous_ofAdd,
-              continuous_toAdd⟩).measurableEmbedding fun g ↦ f g.toAdd).symm
+            Homeomorph.ofAdd.toMeasurableEquiv.measurableEmbedding fun g ↦ f g.toAdd).symm
       _ = T⁻¹ • ∫ u in (0 : ℝ)..T, f u := by
           rw [AddCircle.integral_haarAddCircle, ← AddCircle.intervalIntegral_preimage T 0, zero_add]
       _ = ∫ u in (0 : ℝ)..1, f ((T * u : ℝ)) := by

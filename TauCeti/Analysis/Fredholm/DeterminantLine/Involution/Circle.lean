@@ -204,20 +204,22 @@ variable (hJ : Continuous J) (hJ' : Continuous J') (hJE : ∀ g x, π g (J x) = 
   (hJF : ∀ g y, ρ g (J' y) = J' (ρ g y)) (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F))
   (hAF : A.IsFredholm) (hK : IsCompactOperator ⇑(B - A))
   (hAπ : ∀ g, A.comp (π g) = (ρ g).comp A) (hBπ : ∀ g, B.comp (π g) = (ρ g).comp B)
-  (hAc : Function.Bijective (A.restrictEigenspace (comp_haarReflection hπ hρ hAπ) (-1)))
-  (hBc : Function.Bijective (B.restrictEigenspace (comp_haarReflection hπ hρ hBπ) (-1)))
+  (hAc : Function.Bijective
+    (A.restrictEigenspace (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ) (-1)))
+  (hBc : Function.Bijective
+    (B.restrictEigenspace (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) (-1)))
 
 include hAc hBc in
 /-- The determinant sign of the restriction of a circle-invariant operator to the vectors of average
 zero is `1`, when it and its complex-linear reference are bijective there. -/
 private theorem detLineSign_restrictEigenspace_haarReflection_neg_one :
-    ((hA.restrictEigenspace (haarReflection_apply_comm π hπ (C := ⟨J.toLinearMap, hJ⟩) hJE)
-        (haarReflection_apply_comm ρ hρ (C := ⟨J'.toLinearMap, hJ'⟩) hJF)
-        (comp_haarReflection hπ hρ hAπ) (-1)).canonicalDetLineOrientation
+    ((hA.restrictEigenspace (haarReflection_apply_comm π hπ hJ hJE)
+        (haarReflection_apply_comm ρ hρ hJ' hJF)
+        (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ) (-1)).canonicalDetLineOrientation
       (hAF.restrictEigenspace_neg_one (haarReflection_involutive π hπ)
-        (haarReflection_involutive ρ hρ) (comp_haarReflection hπ hρ hAπ))
-      (hK.restrictEigenspace_sub (comp_haarReflection hπ hρ hAπ)
-        (comp_haarReflection hπ hρ hBπ) (-1))).detLineSign = 1 := by
+        (haarReflection_involutive ρ hρ) (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ))
+      (hK.restrictEigenspace_sub (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ)
+        (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) (-1))).detLineSign = 1 := by
   -- The circle acts on the vectors of average zero, without nonzero invariant vectors.
   have hE := fun g (x : E) ↦ apply_mem_eigenspace_haarReflection_neg_one π hπ g (v := x)
   have hF := fun g (y : F) ↦ apply_mem_eigenspace_haarReflection_neg_one ρ hρ g (v := y)
@@ -248,26 +250,29 @@ orientation of `B` is that of the element of `det B` corresponding to `u ⊗ 1`,
 generator given by bijectivity on the vectors of average zero. The restriction `B₀` may have a
 kernel and a cokernel. -/
 theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_of_circle
-    [FiniteDimensional ℝ (B.restrictEigenspace (comp_haarReflection hπ hρ hBπ) 1).ker]
-    [FiniteDimensional ℝ (B.restrictEigenspace (comp_haarReflection hπ hρ hBπ) (-1)).ker]
+    [FiniteDimensional ℝ
+      (B.restrictEigenspace (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) 1).ker]
+    [FiniteDimensional ℝ
+      (B.restrictEigenspace (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) (-1)).ker]
     [FiniteDimensional ℝ (eigenspace (haarReflection ρ hρ : End ℝ F) 1 ⧸
-      (B.restrictEigenspace (comp_haarReflection hπ hρ hBπ) 1).range)]
+      (B.restrictEigenspace (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) 1).range)]
     [FiniteDimensional ℝ (eigenspace (haarReflection ρ hρ : End ℝ F) (-1) ⧸
-      (B.restrictEigenspace (comp_haarReflection hπ hρ hBπ) (-1)).range)]
-    {u : (B.restrictEigenspace (comp_haarReflection hπ hρ hBπ) 1 :
+      (B.restrictEigenspace (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) (-1)).range)]
+    {u : (B.restrictEigenspace (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) 1 :
       eigenspace (haarReflection π hπ : End ℝ E) 1 →ₗ[ℝ]
         eigenspace (haarReflection ρ hρ : End ℝ F) 1).detLine} (hu : u ≠ 0)
     (hou : rayOfNeZero ℝ u hu =
-      (hA.restrictEigenspace (haarReflection_apply_comm π hπ (C := ⟨J.toLinearMap, hJ⟩) hJE)
-        (haarReflection_apply_comm ρ hρ (C := ⟨J'.toLinearMap, hJ'⟩) hJF)
-        (comp_haarReflection hπ hρ hAπ) 1).canonicalDetLineOrientation
+      (hA.restrictEigenspace (haarReflection_apply_comm π hπ hJ hJE)
+        (haarReflection_apply_comm ρ hρ hJ' hJF)
+        (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ) 1).canonicalDetLineOrientation
       (hAF.restrictEigenspace_one (haarReflection_involutive π hπ)
-        (haarReflection_involutive ρ hρ) (comp_haarReflection hπ hρ hAπ))
-      (hK.restrictEigenspace_sub (comp_haarReflection hπ hρ hAπ)
-        (comp_haarReflection hπ hρ hBπ) 1)) :
+        (haarReflection_involutive ρ hρ) (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ))
+      (hK.restrictEigenspace_sub (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ)
+        (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) 1)) :
     hA.canonicalDetLineOrientation hAF hK =
       rayOfNeZero ℝ ((detLineEigenspaceEquiv B (haarReflection_involutive π hπ)
-          (haarReflection_involutive ρ hρ) (comp_haarReflection hπ hρ hBπ)).symm
+          (haarReflection_involutive ρ hρ)
+          (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ)).symm
         (u ⊗ₜ (LinearMap.detLineEquivOfBijective hBc).symm 1))
         ((LinearEquiv.map_ne_zero_iff _).2
           (tmul_ne_zero hu ((LinearEquiv.map_ne_zero_iff _).2 one_ne_zero))) :=
@@ -284,19 +289,19 @@ the canonical orientation of `B` is that of its restriction to the invariant vec
 from the restriction of `A`. -/
 theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_circle :
     (hA.canonicalDetLineOrientation hAF hK).detLineSign =
-      ((hA.restrictEigenspace (haarReflection_apply_comm π hπ (C := ⟨J.toLinearMap, hJ⟩) hJE)
-          (haarReflection_apply_comm ρ hρ (C := ⟨J'.toLinearMap, hJ'⟩) hJF)
-          (comp_haarReflection hπ hρ hAπ) 1).canonicalDetLineOrientation
+      ((hA.restrictEigenspace (haarReflection_apply_comm π hπ hJ hJE)
+          (haarReflection_apply_comm ρ hρ hJ' hJF)
+          (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ) 1).canonicalDetLineOrientation
         (hAF.restrictEigenspace_one (haarReflection_involutive π hπ)
-          (haarReflection_involutive ρ hρ) (comp_haarReflection hπ hρ hAπ))
-        (hK.restrictEigenspace_sub (comp_haarReflection hπ hρ hAπ)
-          (comp_haarReflection hπ hρ hBπ) 1)).detLineSign := by
+          (haarReflection_involutive ρ hρ) (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ))
+        (hK.restrictEigenspace_sub (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ)
+          (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ) 1)).detLineSign := by
   rw [hA.detLineSign_canonicalDetLineOrientation_eq_mul (haarReflection_involutive π hπ)
       (haarReflection_involutive ρ hρ)
-      (haarReflection_apply_comm π hπ (C := ⟨J.toLinearMap, hJ⟩) hJE)
-      (haarReflection_apply_comm ρ hρ (C := ⟨J'.toLinearMap, hJ'⟩) hJF) hAF hK
-      (comp_haarReflection hπ hρ hAπ)
-      (comp_haarReflection hπ hρ hBπ),
+      (haarReflection_apply_comm π hπ hJ hJE)
+      (haarReflection_apply_comm ρ hρ hJ' hJF) hAF hK
+      (comp_haarReflection_eq_haarReflection_comp hπ hρ hAπ)
+      (comp_haarReflection_eq_haarReflection_comp hπ hρ hBπ),
     detLineSign_restrictEigenspace_haarReflection_neg_one hπ hρ hJ hJ' hJE hJF hA hAF hK hAπ hBπ
       hAc hBc, mul_one]
 

@@ -201,7 +201,7 @@ variable {F : Type*} [AddCommGroup F] [Module k F] [Module ℝ F] [UniformSpace 
   {ρ : ContRepresentation k G F} (hρ : Continuous fun p : G × F ↦ ρ p.1 p.2) {B : E →L[k] F}
 
 /-- An operator intertwining two actions intertwines their Haar reflections. -/
-theorem comp_haarReflection (hB : ∀ g, B.comp (π g) = (ρ g).comp B) :
+theorem comp_haarReflection_eq_haarReflection_comp (hB : ∀ g, B.comp (π g) = (ρ g).comp B) :
     B.comp (haarReflection π hπ) = (haarReflection ρ hρ).comp B := by
   ext x
   simp only [ContinuousLinearMap.comp_apply, haarReflection_apply, map_sub, map_smul,
@@ -213,7 +213,8 @@ the Haar reflections, if and only if its kernel consists of invariant vectors an
 contains the vectors of average zero. -/
 theorem bijective_restrictEigenspace_haarReflection_neg_one_iff
     (hB : ∀ g, B.comp (π g) = (ρ g).comp B) :
-    Function.Bijective (B.restrictEigenspace (comp_haarReflection hπ hρ hB) (-1)) ↔
+    Function.Bijective
+        (B.restrictEigenspace (comp_haarReflection_eq_haarReflection_comp hπ hρ hB) (-1)) ↔
       (∀ x, B x = 0 → x ∈ π.invariants) ∧
         ∀ y, locallyConvexHaarAverageMap ρ hρ y = 0 → ∃ x, B x = y := by
   set P := locallyConvexHaarAverageMap π hπ
@@ -242,11 +243,15 @@ theorem bijective_restrictEigenspace_haarReflection_neg_one_iff
 end Intertwining
 
 /-- The Haar reflection commutes with every continuous linear endomorphism commuting with the
-action. -/
-theorem haarReflection_apply_comm {C : E →L[k] E} (hC : ∀ g x, π g (C x) = C (π g x)) (v : E) :
-    haarReflection π hπ (C v) = C (haarReflection π hπ v) :=
-  (DFunLike.congr_fun (comp_haarReflection hπ hπ fun g ↦
-    ContinuousLinearMap.ext fun x ↦ (hC g x).symm) v).symm
+action. The endomorphism is a linear map with a continuity hypothesis, so that the lemma applies
+directly to structures whose underlying map is a `LinearMap`, such as
+`TauCeti.AlmostComplexStructure`. -/
+theorem haarReflection_apply_comm {C : E →ₗ[k] E} (hC : Continuous C)
+    (hCπ : ∀ g x, π g (C x) = C (π g x)) (v : E) :
+    haarReflection π hπ (C v) = C (haarReflection π hπ v) := by
+  have h := comp_haarReflection_eq_haarReflection_comp hπ hπ (B := ⟨C, hC⟩) fun g ↦
+    ContinuousLinearMap.ext fun x ↦ by simp [hCπ]
+  simpa using congr($h v).symm
 
 end LocallyConvex
 
