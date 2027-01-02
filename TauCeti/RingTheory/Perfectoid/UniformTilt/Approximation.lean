@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Gauge
+import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Existence
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Quotient
 
 /-!
@@ -21,6 +22,12 @@ For approximation, a single scaling of surjectivity modulo `p` gives an arbitrar
 small loss in the bound. Approximating the residual a second time and using the defect
 bound removes that loss. The estimate `gauge_sub_sharp_add_le` combines two corrections
 within a common ball when the error factor dominates the gauge of `p` and contracts the radius.
+
+Iterating the approximation shows that a closed additive subgroup which contains the sharps of all
+topologically nilpotent elements of the tilt contains all topologically nilpotent elements
+(`mem_of_forall_isTopologicallyNilpotent_coeff_zero_mem`). In particular, a closed subring contains
+all topologically nilpotent elements if the elements of the tilt with all coordinates in it form an
+open subring (`mem_of_isOpen_coeffSubring`).
 
 See K. S. Kedlaya, *Sheaves, stacks, and shtukas*, Arizona Winter School 2017, §§2.6–2.8,
 and K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory II*, Theorem 3.3.18.
@@ -140,5 +147,47 @@ theorem exists_gauge_sub_sharp_le (a : A) :
   obtain ⟨z, hz⟩ := exists_gauge_sub_sharp_le_of_lt ϖ hres
   have herr := gauge_sub_sharp_add_le ϖ le_rfl hpa.le le_rfl hres.le hz
   exact ⟨y + z, herr, heq _ (herr.trans_lt hpa)⟩
+
+/-- A closed additive subgroup of a perfectoid Tate ring which contains the sharps of all
+topologically nilpotent elements of the tilt contains all topologically nilpotent elements. -/
+theorem mem_of_forall_isTopologicallyNilpotent_coeff_zero_mem {H : AddSubgroup A}
+    (hH : IsClosed (H : Set A))
+    (hsharp : ∀ c : uniformTilt p A, IsTopologicallyNilpotent c → coeff p A 0 c ∈ H)
+    {x : A} (hx : IsTopologicallyNilpotent x) : x ∈ H := by
+  obtain ⟨ϖ⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := A)
+  have hq : ϖ.gauge (p : A) < 1 := ϖ.gauge_lt_one_iff.mpr Fact.out
+  have happrox (n : ℕ) : ∃ a ∈ H, ϖ.gauge (x - a) ≤ ϖ.gauge (p : A) ^ n * ϖ.gauge x := by
+    induction n with
+    | zero => exact ⟨0, zero_mem _, by simp⟩
+    | succ n ih =>
+      obtain ⟨a, ha, hxa⟩ := ih
+      obtain ⟨y, hy, hy'⟩ := exists_gauge_sub_sharp_le ϖ (x - a)
+      refine ⟨a + coeff p A 0 y, add_mem ha (hsharp y ?_), ?_⟩
+      · rw [isTopologicallyNilpotent_iff_coeff_zero, ← ϖ.gauge_lt_one_iff, hy']
+        exact hxa.trans_lt <| (mul_le_of_le_one_left (apply_nonneg _ _)
+          (pow_le_one₀ (apply_nonneg _ _) hq.le)).trans_lt (ϖ.gauge_lt_one_iff.mpr hx)
+      · rw [← sub_sub, pow_succ', mul_assoc]
+        exact hy.trans (mul_le_mul_of_nonneg_left hxa (apply_nonneg _ _))
+  choose a ha hxa using happrox
+  have h0 : Tendsto (fun n ↦ x - a n) atTop (𝓝 0) := by
+    refine ϖ.gauge_hasBasis_nhds_zero.tendsto_right_iff.mpr fun ε hε ↦ ?_
+    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (apply_nonneg _ _) hq).mul_const (ϖ.gauge x)
+    rw [zero_mul] at h
+    exact (h.eventually (gt_mem_nhds hε)).mono fun n hn ↦ (hxa n).trans_lt hn
+  exact hH.mem_of_tendsto (by simpa using h0.const_sub x) (.of_forall ha)
+
+/-- Let `H` be a closed subring of a perfectoid Tate ring. If the elements of the tilt with all
+coordinates in `H` form an open subring, then `H` contains all topologically nilpotent elements. -/
+theorem mem_of_isOpen_coeffSubring {H : Subring A} {hH : IsClosed (H : Set A)}
+    (ho : IsOpen (coeffSubring p hH : Set (uniformTilt p A))) {x : A}
+    (hx : IsTopologicallyNilpotent x) : x ∈ H := by
+  refine mem_of_forall_isTopologicallyNilpotent_coeff_zero_mem (p := p) (H := H.toAddSubgroup) hH
+    (fun c hc ↦ ?_) hx
+  -- a power `c ^ p ^ n` has all coordinates in `H`, and its `n`-th coordinate is the sharp of `c`
+  obtain ⟨n, hn⟩ := eventually_atTop.mp (hc.eventually_mem (ho.mem_nhds (zero_mem _)))
+  have h := mem_coeffSubring_iff.mp (hn _ (Nat.lt_pow_self hp.out.one_lt).le) n
+  have hc0 := coeff_pow_p_pow c 0 n
+  rw [zero_add] at hc0
+  rwa [map_pow, hc0] at h
 
 end TauCeti.Perfectoid.uniformTilt
