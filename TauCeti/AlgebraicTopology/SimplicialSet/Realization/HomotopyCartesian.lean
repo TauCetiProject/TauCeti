@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 import Mathlib.CategoryTheory.Adhesive.Basic
@@ -13,6 +14,8 @@ import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Pullback
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 import TauCeti.Topology.Homotopy.HomotopyPullback.OpenCover
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
 
@@ -42,6 +45,8 @@ vertices implies the general one.
 
 * `SSet.isHomotopyCartesian_toTop_map_of_isPullback`: the realization of a pullback square of `p` is
   homotopy-cartesian. The hypothesis on `p` may be checked on any choice of base changes.
+* `SSet.isHomotopyCartesian_toTop_map_of_fibration`: in particular this holds for a Kan fibration
+  over a Kan complex.
 
 ## References
 
@@ -219,5 +224,33 @@ theorem isHomotopyCartesian_toTop_map_of_isPullback {p : X ⟶ S}
     rw [hf]
     infer_instance
   exact hp'.vertexCartesian.isHomotopyCartesian (hp'.of_isPullback sq).vertexCartesian sq
+
+/-- **Pullbacks of Kan fibrations realize to homotopy-cartesian squares.** If `p : X ⟶ S` is a Kan
+fibration over a Kan complex, then every pullback square of `p` realizes to a homotopy-cartesian
+square. -/
+theorem isHomotopyCartesian_toTop_map_of_fibration {p : X ⟶ S} [Fibration p] [KanComplex S]
+    {Y K : SSet.{u}} {a : Y ⟶ X} {q : Y ⟶ K} {s : K ⟶ S} (sq : IsPullback a q p s) :
+    (sq.toCommSq.map toTop).IsHomotopyCartesian := by
+  refine isHomotopyCartesian_toTop_map_of_isPullback (fun {n} σ v ↦ ?_) sq
+  -- Factor `σ` as an anodyne extension `i` followed by a Kan fibration. The base change of `p` to
+  -- the Kan complex `d.Z` is a Kan fibration, and `i` and `v ≫ i` are weak homotopy equivalences.
+  let d := MorphismProperty.factorizationData anodyneExtensions (fibrations SSet.{u}) σ
+  have : Fibration d.p := (fibration_iff _).2 d.hp
+  have : KanComplex d.Z := isFibrant_of_fibration d.p
+  have := d.hi.isWeakHomotopyEquivalence
+  have hv : IsWeakHomotopyEquivalence v := by
+    have : IsWeakHomotopyEquivalence (v ≫ stdSimplex.isTerminalObj₀.from Δ[n]) := by
+      rw [stdSimplex.isTerminalObj₀.hom_ext (v ≫ _) (𝟙 _)]
+      infer_instance
+    exact .of_postcomp v (stdSimplex.isTerminalObj₀.from Δ[n])
+  have sqZ := IsPullback.of_hasPullback p d.p
+  have sqE := IsPullback.of_hasPullback (pullback.snd p d.p) d.i
+  have sqF := IsPullback.of_hasPullback (pullback.snd (pullback.snd p d.p) d.i) v
+  have := isWeakHomotopyEquivalence_fst_of_isPullback sqE
+  have := isWeakHomotopyEquivalence_fst_of_isPullback (sqF.paste_horiz sqE)
+  have := IsWeakHomotopyEquivalence.of_postcomp
+    (pullback.fst (pullback.snd (pullback.snd p d.p) d.i) v) (pullback.fst (pullback.snd p d.p) d.i)
+  exact ⟨_, _, _, _, _, _, by simpa only [d.fac] using sqE.paste_horiz sqZ, sqF,
+    weakEquivalence_of_isWeakHomotopyEquivalence _⟩
 
 end SSet
