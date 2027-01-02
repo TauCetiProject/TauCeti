@@ -63,16 +63,12 @@ open PointTopology
 
 variable {F : Type} [Field F] [NumberField F] {n : ℕ}
 
-variable (F) in
-/-- At every finite place an embedding of the separable closure of `F` in that of `F_v`. -/
-abbrev Langlands.LocalEmbeddings : Type :=
-  ∀ v : HeightOneSpectrum (𝓞 F), SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)
-
 variable (n) in
 /-- The families of local classes at the finite places of `F` for the trivial action of `W_F` on
-`GL_n(ℂ)`. The homomorphisms are the local Weil maps of the embeddings `j v`, and the inertia groups
-are the kernels of the degree. -/
-abbrev Langlands.GLLocalClasses (j : Langlands.LocalEmbeddings F) : Type :=
+`GL_n(ℂ)`. The homomorphisms are the local Weil maps of the embeddings `j v` of separable closures,
+and the inertia groups are the kernels of the degree. -/
+abbrev Langlands.GLLocalClasses (j : ∀ v : HeightOneSpectrum (𝓞 F),
+    SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)) : Type :=
   ∀ v : HeightOneSpectrum (𝓞 F),
     LocalClasses (1 : GlobalWeilGroup F →* Aut (coordinateHopfAlgebra ℂ n))
       ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F)
@@ -81,7 +77,8 @@ abbrev Langlands.GLLocalClasses (j : Langlands.LocalEmbeddings F) : Type :=
 namespace AdelicPoints.AutomorphicData
 
 variable {d : AutomorphicData F (coordinateHopfAlgebra F n)} (hd : d.HasReductiveCartanDatum)
-  (j : Langlands.LocalEmbeddings F)
+  (j j' : ∀ v : HeightOneSpectrum (𝓞 F),
+    SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F))
 
 /-- **The Satake systems of all automorphic representations** of `GL_n`: the families
 `v ↦ c_v(π)`, where `π` runs through the irreducible admissible subquotients of the joint module of
@@ -134,12 +131,11 @@ theorem satakeSystem_mem_automorphicSatakeSystems {V : Type*} [AddCommGroup V] [
   rw [automorphicSatakeSystems_def]
   exact h.satakeSystem_mem ..
 
-variable {j} in
+variable {j j'} in
 /-- **Transport to conjugates.** If the local Weil map of `j' v` is the conjugate of the one of
 `j v` by `u v`, then the transports of the Satake systems for `j` are the Satake systems for
 `j'`. -/
-theorem conj_automorphicSatakeSystems {j' : Langlands.LocalEmbeddings F}
-    {u : HeightOneSpectrum (𝓞 F) → GlobalWeilGroup F}
+theorem conj_automorphicSatakeSystems {u : HeightOneSpectrum (𝓞 F) → GlobalWeilGroup F}
     (hu : ∀ v w, ((j' v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F) w =
       u v * ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F) w *
         (u v)⁻¹) :

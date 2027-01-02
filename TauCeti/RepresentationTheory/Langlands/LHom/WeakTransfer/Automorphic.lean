@@ -95,7 +95,9 @@ variable {d : AutomorphicData F (coordinateHopfAlgebra F n)}
   {d' : AutomorphicData F (coordinateHopfAlgebra F m)}
   {d'' : AutomorphicData F (coordinateHopfAlgebra F k)}
   {hd : d.HasReductiveCartanDatum} {hd' : d'.HasReductiveCartanDatum}
-  {hd'' : d''.HasReductiveCartanDatum} {j : LocalEmbeddings F}
+  {hd'' : d''.HasReductiveCartanDatum}
+  {j j' : ∀ v : HeightOneSpectrum (𝓞 F),
+    SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)}
 
 /-! ### The Weil form -/
 
@@ -109,8 +111,9 @@ unramified, and `c_v(Π) = φ_v(c_v(π))`. This is a definition. It is a conject
 admissible `φ`. -/
 def GLFunctorialityW (φ : LHom (1 : GlobalWeilGroup F →* Aut (coordinateHopfAlgebra ℂ n))
       (1 : GlobalWeilGroup F →* Aut (coordinateHopfAlgebra ℂ m)))
-    (hd : d.HasReductiveCartanDatum) (hd' : d'.HasReductiveCartanDatum) (j : LocalEmbeddings F) :
-    Prop :=
+    (hd : d.HasReductiveCartanDatum) (hd' : d'.HasReductiveCartanDatum)
+    (j : ∀ v : HeightOneSpectrum (𝓞 F),
+      SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)) : Prop :=
   φ.IsWeaklyFunctorial (fun v ↦ (j v).localWeilMap) (fun v ↦ (weilDegree (v.adicCompletion F)).ker)
     (d.automorphicSatakeSystems hd j) (d'.automorphicSatakeSystems hd' j)
 
@@ -132,9 +135,10 @@ theorem glFunctorialityW_smul_iff (g : WithConv (coordinateHopfAlgebra ℂ m →
     (g • φ).GLFunctorialityW hd hd' j ↔ φ.GLFunctorialityW hd hd' j := by
   rw [glFunctorialityW_iff, glFunctorialityW_iff, isWeaklyFunctorial_smul_iff]
 
+variable (j j') in
 /-- **Functoriality does not depend on the embeddings `j v`** of separable closures, because the
 local Weil maps of two embeddings are conjugate by elements of `W_F`. -/
-theorem glFunctorialityW_localEmbeddings_iff (j j' : LocalEmbeddings F) :
+theorem glFunctorialityW_localEmbeddings_iff :
     φ.GLFunctorialityW hd hd' j ↔ φ.GLFunctorialityW hd hd' j' := by
   have hj (v) : ∃ u : GlobalWeilGroup F,
       ∀ w, (j' v).localWeilMap w = u * (j v).localWeilMap w * u⁻¹ := by
@@ -209,8 +213,9 @@ section Galois
 The trivial action of `Γ_F` pulls back to the trivial action of `W_F` by definition. -/
 def GLFunctorialityΓ (φ : LHom (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ n))
       (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ m)))
-    (hd : d.HasReductiveCartanDatum) (hd' : d'.HasReductiveCartanDatum) (j : LocalEmbeddings F) :
-    Prop :=
+    (hd : d.HasReductiveCartanDatum) (hd' : d'.HasReductiveCartanDatum)
+    (j : ∀ v : HeightOneSpectrum (𝓞 F),
+      SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)) : Prop :=
   GLFunctorialityW (φ.comap (globalWeilToAbsolute F)) hd hd' j
 
 variable {φ : LHom (1 : AbsoluteGaloisGroup F →* Aut (coordinateHopfAlgebra ℂ n))
@@ -237,9 +242,10 @@ theorem glFunctorialityΓ_smul_iff (g : WithConv (coordinateHopfAlgebra ℂ m �
   rw [glFunctorialityΓ_iff, glFunctorialityΓ_iff, comap_smul]
   exact glFunctorialityW_smul_iff g
 
+variable (j j') in
 /-- **Functoriality for the Galois form does not depend on the embeddings `j v`** of separable
 closures. -/
-theorem glFunctorialityΓ_localEmbeddings_iff (j j' : LocalEmbeddings F) :
+theorem glFunctorialityΓ_localEmbeddings_iff :
     φ.GLFunctorialityΓ hd hd' j ↔ φ.GLFunctorialityΓ hd hd' j' := by
   rw [glFunctorialityΓ_iff, glFunctorialityΓ_iff]
   exact glFunctorialityW_localEmbeddings_iff j j'
