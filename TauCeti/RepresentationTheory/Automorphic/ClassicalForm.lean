@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Cen
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.Geometry.Lie.EnvelopingAlgebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
-public import TauCeti.RepresentationTheory.GFinite
+public import TauCeti.RepresentationTheory.GFinite.Uniform
 public import TauCeti.Topology.Algebra.Group.Height
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.RepresentationTheory.GFinite.Conjugate
@@ -28,6 +28,8 @@ is a maximal compact subgroup.
 * `TauCeti.classicalAutomorphicForms I Δ K h`: the space of classical automorphic forms.
 * `TauCeti.classicalAutomorphicFormsSubrepresentation I Δ K h`: right translation by the normalizer
   of `K` on this space.
+* `TauCeti.classicalAutomorphicFormsOfType I Δ K h 𝔞 σ`: the subspace of the forms killed by the
+  ideal `𝔞` of the centre of the enveloping algebra and of type `σ` under `K`.
 
 ## Main results
 
@@ -35,6 +37,8 @@ is a maximal compact subgroup.
   forms for `Δ` onto those for `g Δ g⁻¹`.
 * `TauCeti.map_smoothRightTranslate_classicalAutomorphicForms`: right translation by `a` carries the
   forms for `K` onto those for `a K a⁻¹`.
+* `TauCeti.IsClassicalAutomorphicForm.exists_mem_classicalAutomorphicFormsOfType`: every form has a
+  type.
 
 ## References
 
@@ -218,5 +222,99 @@ theorem mem_classicalAutomorphicFormsSubrepresentation {h : GroupHeight G} :
       IsClassicalAutomorphicForm Δ K h f := by
   rw [← Subrepresentation.mem_toSubmodule, classicalAutomorphicFormsSubrepresentation_toSubmodule,
     mem_classicalAutomorphicForms]
+
+/-! ### Forms of a fixed type -/
+
+section FixedType
+
+open _root_.TauCeti.UniversalEnvelopingAlgebra
+
+local notation "Z" => Subalgebra.center ℂ
+  (_root_.UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+
+variable {W : Type*} [AddCommGroup W] [Module ℂ W] {σ : Representation ℂ K W}
+
+variable (I Δ K) in
+/-- **The classical automorphic forms of a fixed type**: those killed by the ideal `𝔞` of the centre
+of the enveloping algebra and of type `σ` under `K`, that is, in the `σ`-isotypic component for
+right translation by `K`. The representation `σ` need not be irreducible. -/
+def classicalAutomorphicFormsOfType (h : ∀ x, 1 ≤ height x) (𝔞 : Ideal Z)
+    (σ : Representation ℂ K W) : Submodule ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  classicalAutomorphicForms I Δ K h ⊓
+    (⨅ z ∈ 𝔞, LinearMap.ker (centralAction ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ z)) ⊓
+      Representation.isotypicComponent ((smoothRightTranslate I G).comp K.subtype) σ
+
+theorem mem_classicalAutomorphicFormsOfType {h : ∀ x, 1 ≤ height x} {𝔞 : Ideal Z} :
+    f ∈ classicalAutomorphicFormsOfType I Δ K h 𝔞 σ ↔
+      IsClassicalAutomorphicForm Δ K height f ∧
+        (∀ z ∈ 𝔞, centralAction ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ z f = 0) ∧
+          f ∈ Representation.isotypicComponent ((smoothRightTranslate I G).comp K.subtype) σ := by
+  simp only [classicalAutomorphicFormsOfType, Submodule.mem_inf, mem_classicalAutomorphicForms,
+    Submodule.mem_iInf, LinearMap.mem_ker, and_assoc]
+
+theorem classicalAutomorphicFormsOfType_le_classicalAutomorphicForms {h : ∀ x, 1 ≤ height x}
+    {𝔞 : Ideal Z} :
+    classicalAutomorphicFormsOfType I Δ K h 𝔞 σ ≤ classicalAutomorphicForms I Δ K h :=
+  inf_le_left.trans inf_le_left
+
+/-- Shrinking the group `Δ` or the ideal, or replacing the type by one of which it is a quotient,
+enlarges the space of forms. -/
+theorem classicalAutomorphicFormsOfType_anti {h : ∀ x, 1 ≤ height x} {Δ' : Subgroup G}
+    {𝔞 𝔞' : Ideal Z} {W' : Type*} [AddCommGroup W'] [Module ℂ W'] {σ' : Representation ℂ K W'}
+    (hΔ : Δ' ≤ Δ) (h𝔞 : 𝔞' ≤ 𝔞) (π : Representation.IntertwiningMap σ' σ)
+    (hπ : Function.Surjective π) :
+    classicalAutomorphicFormsOfType I Δ K h 𝔞 σ ≤
+      classicalAutomorphicFormsOfType I Δ' K h 𝔞' σ' := by
+  intro f hf
+  rw [mem_classicalAutomorphicFormsOfType] at hf ⊢
+  exact ⟨hf.1.mono hΔ, fun z hz ↦ hf.2.1 z (h𝔞 hz),
+    Representation.isotypicComponent_le_of_surjective π hπ hf.2.2⟩
+
+/-- **Every classical automorphic form has a type**: it is killed by some ideal of finite
+codimension, and it has the type of some finite-dimensional representation of `K`. -/
+theorem IsClassicalAutomorphicForm.exists_mem_classicalAutomorphicFormsOfType
+    (hf : IsClassicalAutomorphicForm Δ K height f) (h : ∀ x, 1 ≤ height x) :
+    ∃ (𝔞 : Ideal Z) (n : ℕ) (σ : Representation ℂ K (Fin n → ℂ)),
+      Module.Finite ℂ (Z ⧸ 𝔞) ∧ f ∈ classicalAutomorphicFormsOfType I Δ K h 𝔞 σ := by
+  obtain ⟨𝔞, h𝔞, hf𝔞⟩ := isCenterFinite_iff.mp hf.centerFinite
+  obtain ⟨n, σ, hσ⟩ := Representation.isGFinite_iff_exists_mem_isotypicComponent.mp hf.compactFinite
+  exact ⟨𝔞, n, σ, h𝔞, mem_classicalAutomorphicFormsOfType.mpr ⟨hf, hf𝔞, hσ⟩⟩
+
+omit [CompleteSpace E] in
+/-- Left translation preserves the type under right translation by `K`. -/
+theorem smoothLeftTranslate_mem_isotypicComponent (a : G)
+    (hf : f ∈ Representation.isotypicComponent ((smoothRightTranslate I G).comp K.subtype) σ) :
+    smoothLeftTranslate I G a f ∈
+      Representation.isotypicComponent ((smoothRightTranslate I G).comp K.subtype) σ :=
+  let τ : Representation.IntertwiningMap ((smoothRightTranslate I G).comp K.subtype)
+      ((smoothRightTranslate I G).comp K.subtype) :=
+    ⟨smoothLeftTranslate I G a, fun k ↦ LinearMap.ext fun f ↦ by ext x; simp [mul_assoc]⟩
+  τ.map_mem_isotypicComponent σ hf
+
+/-- Left translation by `a` takes forms for `Δ` to forms for `a Δ a⁻¹`, with the same ideal and the
+same type. -/
+theorem smoothLeftTranslate_mem_classicalAutomorphicFormsOfType (h : GroupHeight G) (a : G)
+    {𝔞 : Ideal Z} (hf : f ∈ classicalAutomorphicFormsOfType I Δ K h.one_le 𝔞 σ) :
+    smoothLeftTranslate I G a f ∈
+      classicalAutomorphicFormsOfType I (MulAut.conj a • Δ) K h.one_le 𝔞 σ := by
+  rw [mem_classicalAutomorphicFormsOfType] at hf ⊢
+  refine ⟨hf.1.smoothLeftTranslate h.nonneg a (h.hasModerateGrowth_self_comp_mul_left a⁻¹),
+    fun z hz ↦ ?_, smoothLeftTranslate_mem_isotypicComponent a hf.2.2⟩
+  rw [centralAction_apply, ← Lie.smoothLeftTranslate_representation, ← centralAction_apply,
+    hf.2.1 z hz, map_zero]
+
+/-- **Left translation by `a` carries the classical automorphic forms of a fixed type for `Δ` onto
+those for `a Δ a⁻¹`**, with the same ideal and the same type. -/
+theorem map_smoothLeftTranslate_classicalAutomorphicFormsOfType (h : GroupHeight G) (a : G)
+    {𝔞 : Ideal Z} :
+    (classicalAutomorphicFormsOfType I Δ K h.one_le 𝔞 σ).map (smoothLeftTranslate I G a) =
+      classicalAutomorphicFormsOfType I (MulAut.conj a • Δ) K h.one_le 𝔞 σ := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun f hf ↦
+    smoothLeftTranslate_mem_classicalAutomorphicFormsOfType h a hf) fun f hf ↦
+      ⟨smoothLeftTranslate I G a⁻¹ f, ?_, (smoothLeftTranslate I G).self_inv_apply a f⟩
+  simpa only [map_inv, inv_smul_smul, SetLike.mem_coe] using
+    smoothLeftTranslate_mem_classicalAutomorphicFormsOfType h a⁻¹ hf
+
+end FixedType
 
 end TauCeti

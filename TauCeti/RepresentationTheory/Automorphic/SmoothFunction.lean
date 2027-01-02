@@ -192,27 +192,35 @@ theorem mem_level_iff_slice_mul {J : Subgroup D} {f : adelicSmoothFunctions I G 
 
 section OfSlices
 
-variable [DiscreteTopology D]
+variable {u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
 
-/-- Over a discrete group `D`, every family of smooth functions on `G` indexed by `D` is the family
-of slices of a smooth function on `G × D`. -/
-def ofSlices (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : adelicSmoothFunctions I G D :=
-  ⟨fun p ↦ u p.2 p.1, mem_iff.2 ⟨⟨⊥, isOpen_discrete _⟩, mem_level_iff.2
-    ⟨fun t ↦ (u t).contMDiff, fun _ ↦ bot_le⟩⟩⟩
+/-- A family of smooth functions on `G` indexed by `D` is the family of slices of a smooth function
+of finite level on `G × D` if it is right invariant under an open subgroup of `D`. Over a discrete
+group `D` every family is, by the trivial subgroup. -/
+def ofSlices (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
+    (hu : ∃ J : OpenSubgroup D, ∀ t, ∀ j ∈ J, u (t * j) = u t) : adelicSmoothFunctions I G D :=
+  ⟨fun p ↦ u p.2 p.1, mem_iff.2 <| hu.imp fun _ h ↦ mem_level_iff.2
+    ⟨fun t ↦ (u t).contMDiff, fun _ j hj ↦ mem_rightTranslationStabilizer.2 fun t ↦ by
+      rw [h t j hj]⟩⟩
 
 @[simp]
-theorem ofSlices_apply (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (p : G × D) :
-    (ofSlices u).val p = u p.2 p.1 := by rfl
+theorem ofSlices_apply (hu : ∃ J : OpenSubgroup D, ∀ t, ∀ j ∈ J, u (t * j) = u t) (p : G × D) :
+    (ofSlices u hu).val p = u p.2 p.1 := by rfl
 
 @[simp]
-theorem slice_ofSlices (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (t : D) :
-    slice I G t (ofSlices u) = u t := by
+theorem slice_ofSlices (hu : ∃ J : OpenSubgroup D, ∀ t, ∀ j ∈ J, u (t * j) = u t) (t : D) :
+    slice I G t (ofSlices u hu) = u t := by
   ext x
   rw [slice_apply, ofSlices_apply]
 
+/-- The slices of a smooth function of finite level are right invariant under an open subgroup. -/
+theorem exists_openSubgroup_forall_slice_mul_eq (f : adelicSmoothFunctions I G D) :
+    ∃ J : OpenSubgroup D, ∀ t, ∀ j ∈ J, slice I G (t * j) f = slice I G t f :=
+  (mem_iff.1 f.property).imp fun _ h t ↦ mem_level_iff_slice_mul.1 h t
+
 @[simp]
 theorem ofSlices_slice (f : adelicSmoothFunctions I G D) :
-    ofSlices (fun t ↦ slice I G t f) = f :=
+    ofSlices (fun t ↦ slice I G t f) (exists_openSubgroup_forall_slice_mul_eq f) = f :=
   ext fun t ↦ slice_ofSlices _ t
 
 end OfSlices

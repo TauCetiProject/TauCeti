@@ -251,7 +251,8 @@ private theorem exists_lieTestFunction_forall_integral_mul_eq_of_discrete
     ∃ α : LieTestFunction I G, (∀ k ∈ C.fixedSubgroup, ∀ x, α (k * x * k⁻¹) = α x) ∧
       ∀ s x, ∫ y, α y * (φ s).val.val (x * y, t s) ∂μ = (φ s).val.val (x, t s) := by
   have : ContinuousConstSMul (ConjAct S) S := ⟨fun _ ↦ continuous_of_discreteTopology⟩
-  let F := ofSlices fun s ↦ slice I G (t s) (φ s).val
+  let F := ofSlices (fun s ↦ slice I G (t s) (φ s).val)
+    ⟨⟨⊥, isOpen_discrete _⟩, fun s j hj ↦ by rw [Subgroup.mem_bot.1 hj, mul_one]⟩
   have hF s : slice I G s F = slice I G (t s) (φ s).val := slice_ofSlices _ s
   have hFx x s : F.val (x, s) = (φ s).val.val (x, t s) := by
     rw [← slice_apply, hF, slice_apply]
