@@ -730,6 +730,20 @@ theorem coeff_single_mul_mul_single_inv {R M : Type*} [Semiring R] [Monoid M]
     coeff_single_mul_eq_mul_coeff (↑u⁻¹ * (h * u)) fun _ _ ↦ (Units.eq_inv_mul_iff_mul_eq u).symm,
     one_mul, mul_one, mul_assoc]
 
+/-- Evaluating after a change of coefficients and a change of character values
+agrees with applying the semilinear map to the original evaluation. -/
+theorem _root_.RingHom.lift_mapRingHom_of_semilinear {G k k' R S : Type*} [Monoid G]
+    [CommSemiring k] [CommSemiring k'] [Semiring R] [Semiring S] [Algebra k R] [Algebra k' S]
+    (σ : k →+* k') (f : R →+* S) (hf : ∀ z : k, f (algebraMap k R z) = algebraMap k' S (σ z))
+    (χ : G →* R) (z : MonoidAlgebra k G) :
+    lift k' S G (f.toMonoidHom.comp χ) (mapRingHom G σ z) = f (lift k R G χ z) := by
+  induction z using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | single g a =>
+    simp only [mapRingHom_single, lift_single, Algebra.smul_def, MonoidHom.comp_apply,
+      RingHom.coe_toMonoidHom, map_mul, hf]
+
 /-- Over a finite monoid, the algebra map `lift F` out of `R[M]` sends `x` to the finite sum
 `∑ m, x_m • F m`. -/
 theorem lift_apply_eq_sum {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Monoid M]

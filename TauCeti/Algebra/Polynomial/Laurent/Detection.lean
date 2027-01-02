@@ -129,17 +129,25 @@ theorem laurent_eval₂_injective_iff_transcendental {R S : Type*} [CommRing R] 
     funext fun p ↦ (TauCeti.laurentEval_eq_eval₂ u p).symm
   rw [h, laurentEval_injective_iff_transcendental]
 
+/-- Integer exponents are determined by their powers on a family of units with infinite
+range in a commutative ring with no zero divisors. -/
+theorem _root_.Set.Infinite.val_zpow_injective {R ι : Type*} [CommRing R] [NoZeroDivisors R]
+    {u : ι → Rˣ} (hu : Set.Infinite (Set.range u)) :
+    Function.Injective (fun n : ℤ ↦ fun i ↦ ((u i ^ n : Rˣ) : R)) := by
+  have : Nontrivial R := by
+    obtain ⟨a, _, b, _, hab⟩ := hu.nontrivial
+    exact ⟨a, b, Units.val_injective.ne hab⟩
+  intro m n h
+  have he : (LaurentPolynomial.T m : LaurentPolynomial R) = LaurentPolynomial.T n := by
+    apply RingHom.laurent_eval₂_family_injective (RingHom.id R) Function.injective_id u hu
+    simpa only [LaurentPolynomial.eval₂_T] using h
+  exact AddMonoidAlgebra.single_left_injective one_ne_zero he
+
 /-- Two integer exponents that give the same power function on the units of a commutative
 ring with no zero divisors and infinitely many units must be equal. -/
 theorem val_zpow_injective_of_infinite (R : Type*) [CommRing R] [NoZeroDivisors R] [Infinite Rˣ] :
-    Function.Injective (fun n : ℤ ↦ fun t : Rˣ ↦ ((t ^ n : Rˣ) : R)) := by
-  have : Nontrivial R := Units.val_injective.nontrivial
-  intro m n h
-  have he : (LaurentPolynomial.T m : LaurentPolynomial R) = LaurentPolynomial.T n := by
-    apply RingHom.laurent_eval₂_family_injective (RingHom.id R) Function.injective_id id
-      (Set.infinite_range_of_injective Function.injective_id)
-    simpa only [LaurentPolynomial.eval₂_T, id_eq] using h
-  exact AddMonoidAlgebra.single_left_injective one_ne_zero he
+    Function.Injective (fun n : ℤ ↦ fun t : Rˣ ↦ ((t ^ n : Rˣ) : R)) :=
+  (Set.infinite_range_of_injective (Function.injective_id (α := Rˣ))).val_zpow_injective
 
 /-- The unit group of a commutative ring with no zero divisors has exponent zero exactly when it is
 infinite. -/
