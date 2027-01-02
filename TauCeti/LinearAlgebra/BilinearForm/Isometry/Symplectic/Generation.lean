@@ -37,6 +37,8 @@ finite-dimensional space, in every characteristic.
   symplectic coordinates is nondegenerate.
 * `LinearMap.BilinForm.IsAlt.exists_linearEquiv_eq_dotProduct_JFin_mulVec`: a nondegenerate
   alternating form on a finite-dimensional space has standard symplectic coordinates.
+* `LinearMap.BilinForm.IsAlt.nonempty_isometryGroup_mulEquiv_GLSymplecticFin`: its isometry group is
+  therefore a standard symplectic group.
 * `LinearMap.BilinForm.IsAlt.eq_top_of_symplecticTransvection_mem`,
   `LinearMap.BilinForm.IsAlt.closure_range_symplecticTransvection`: **the symplectic
   transvections generate the isometry group of a nondegenerate alternating form.**
@@ -168,6 +170,16 @@ theorem exists_linearEquiv_eq_dotProduct_JFin_mulVec :
   exact ⟨m, b'.equivFun, fun x y ↦ by
     rw [BilinForm.apply_eq_dotProduct_toMatrix_mulVec b', hb', Module.Basis.equivFun_apply,
       Module.Basis.equivFun_apply]⟩
+
+/-- **The isometry group of a nondegenerate alternating form on a finite-dimensional space is a
+standard symplectic group** `Sp(2m)`, with `m` half the dimension of the space. -/
+theorem nonempty_isometryGroup_mulEquiv_GLSymplecticFin :
+    Nonempty (ω.isometryGroup ≃* GLSymplecticFin (Module.finrank K V / 2) K) := by
+  obtain ⟨m, e, he⟩ := hω.exists_linearEquiv_eq_dotProduct_JFin_mulVec hnd
+  obtain rfl : m = Module.finrank K V / 2 := by
+    rw [e.finrank_eq, Module.finrank_fin_fun]
+    lia
+  exact ⟨isometryGroupEquivGLSymplecticFin he⟩
 
 /-- **The symplectic transvections generate the isometry group of a nondegenerate alternating
 form.** A subgroup of the isometry group of a nondegenerate alternating form on a

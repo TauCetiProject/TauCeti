@@ -134,7 +134,7 @@ theorem IsSl2TripleOrZero.exists_isHyperbolicShift_of_two_le_finrank [IsSepClose
   · exact hγ.exists_isotropic_pair_of_isSepClosed hs (hJ n hn)
   · -- For an alternating form every vector is isotropic, so a pair with `γ_n(u, v) = 1` suffices.
     have := Module.nontrivial_of_finrank_pos (R := K) (two_pos.trans_le (hJ n hn))
-    obtain ⟨u, v, huv⟩ := LinearMap.BilinForm.exists_apply_eq_one_of_ne_zero hγ.ne_zero
+    obtain ⟨u, v, huv⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 hγ.ne_zero
     exact ⟨u, v, ha u, ha v, huv⟩
 
 end Field

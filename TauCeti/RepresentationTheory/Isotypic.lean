@@ -17,6 +17,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
+import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 
 /-!
 # Isotypic components of a representation
@@ -105,6 +106,11 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   `Representation.eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero` is the converse.
 * `Representation.iSup_isotypicComponent_eq_top`: a semisimple representation is the sum of the
   isotypic components of a family containing every irreducible subrepresentation up to
+  equivalence. Hence the images of all equivariant maps from the members of such a family span it
+  (`Representation.submodule_eq_top_of_forall_apply_mem`), and linear maps agreeing on these images
+  are equal (`Representation.linearMap_ext_of_forall_apply`).
+* `Representation.exists_representatives`: a family of irreducible subrepresentations, indexed by
+  the isotypic components of the `k[G]`-module, represents each of them exactly once up to
   equivalence.
 
 ## References
@@ -702,7 +708,53 @@ theorem iSup_isotypicComponent_eq_top [ρ.IsSemisimpleRepresentation]
     (e ⟨v, hv⟩)
   simpa using hf
 
+/-- **The images of the equivariant maps `σ i → ρ` span a semisimple `ρ`**: a subspace containing
+all of them is everything, when every irreducible subrepresentation of `ρ` is equivalent to some
+`σ i`. -/
+theorem submodule_eq_top_of_forall_apply_mem [ρ.IsSemisimpleRepresentation]
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    {P : Submodule k V} (hP : ∀ i (f : IntertwiningMap (σ i) ρ) w, f w ∈ P) : P = ⊤ := by
+  rw [eq_top_iff, ← iSup_isotypicComponent_eq_top hρ]
+  refine iSup_le fun i ↦ (ρ.isotypicComponent_le_iff (σ i)).2 fun f ↦ ?_
+  rintro _ ⟨w, rfl⟩
+  exact hP i f w
+
+/-- **Linear maps out of a semisimple `ρ` are determined on the images of the equivariant maps
+`σ i → ρ`**, when every irreducible subrepresentation of `ρ` is equivalent to some `σ i`. -/
+theorem linearMap_ext_of_forall_apply [ρ.IsSemisimpleRepresentation]
+    (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
+    {N : Type*} [AddCommMonoid N] [Module k N] {S T : V →ₗ[k] N}
+    (h : ∀ i (f : IntertwiningMap (σ i) ρ) w, S (f w) = T (f w)) : S = T :=
+  LinearMap.eqLocus_eq_top.1 (submodule_eq_top_of_forall_apply_mem hρ h)
+
 end Family
+
+open scoped MonoidAlgebra in
+/-- **Representatives of the irreducible subrepresentations.** Every representation `ρ` has a family
+of irreducible subrepresentations that represents each equivalence class of irreducible
+subrepresentations exactly once. It is indexed by the isotypic components of the `k[G]`-module of
+`ρ`, so it is finite if `ρ` is finite-dimensional. -/
+theorem exists_representatives (ρ : Representation k G V) :
+    ∃ σ : isotypicComponents k[G] ρ.asModule → Subrepresentation ρ,
+      (∀ c, (σ c).toRepresentation.IsIrreducible) ∧
+      (∀ c d, Nonempty ((σ c).toRepresentation.Equiv (σ d).toRepresentation) → c = d) ∧
+      ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+        ∃ c, Nonempty (U.toRepresentation.Equiv (σ c).toRepresentation) := by
+  choose S hS hSc using fun c : isotypicComponents k[G] ρ.asModule ↦ c.property
+  have hσ (c) : IsSimpleModule k[G] (Subrepresentation.ofSubmodule' (S c)).asSubmodule := hS c
+  refine ⟨fun c ↦ .ofSubmodule' (S c), fun c ↦ isIrreducible_toRepresentation_of_isAtom
+    (Subrepresentation.isSimpleModule_asSubmodule_iff.1 (hσ c)), fun c d h ↦ Subtype.ext ?_,
+    fun U hU ↦ ?_⟩
+  · rw [hSc c, hSc d]
+    exact TauCeti.isotypicComponent_eq_isotypicComponent_iff.2
+      ((Subrepresentation.nonempty_toRepresentation_equiv_iff _ _).1 h)
+  · have : IsSimpleModule k[G] U.asSubmodule := U.asModuleEquivAsSubmodule.isSimpleModule_iff.1
+      ((irreducible_iff_isSimpleModule_asModule _).1 hU)
+    let c : isotypicComponents k[G] ρ.asModule := ⟨_, U.asSubmodule, this, rfl⟩
+    exact ⟨c, (U.nonempty_toRepresentation_equiv_iff (.ofSubmodule' (S c))).2
+      (TauCeti.isotypicComponent_eq_isotypicComponent_iff.1 (hSc c))⟩
 
 section Projection
 
