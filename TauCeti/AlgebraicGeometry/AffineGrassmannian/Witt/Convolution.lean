@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Descent
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
+import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.FieldOfDefinition
 
 /-!
@@ -23,6 +25,10 @@ every perfect field point. Such a chain is determined by the lattices `Λ₁, �
 bounds one obtains the product `Gr^d`, and the bounds define a closed subfunctor. We use this
 description by successive lattices instead of a twisted product. The *convolution map* sends the
 chain to its last lattice `Λ_d`.
+
+Equations between the lattices of a chain can involve `Λ₀`. For them we also describe the bounded
+convolution Grassmannian as a closed subfunctor of `Gr^(d+1)`, the *based* bounded chains
+`Λ₀, Λ₁, …, Λ_d`, which include the standard lattice `Λ₀`.
 
 For antitone `μ_i`, the image of the convolution map on points over perfect fields consists of the
 lattices in relative position at most `∑ i, μ_i` to the standard lattice. The main result is that
@@ -45,16 +51,23 @@ For `l = ∑ i, μ_i` the bound is zero, and over a perfect field such a chain i
 * `TauCeti.AffineGrassmannian.wittBoundedConvolutionGrassmannian`: the bounded convolution
   Grassmannian, as a subfunctor of `Gr^d`.
 * `TauCeti.AffineGrassmannian.wittConvolutionMap`: the convolution map to `Gr`.
+* `TauCeti.AffineGrassmannian.wittBasedBoundedChains`: the bounded chains which begin with the
+  standard lattice, as a subfunctor of `Gr^(d+1)`.
+* `TauCeti.AffineGrassmannian.wittBasedBoundedChainsIso`: they are isomorphic to the bounded
+  convolution Grassmannian.
 
 ## Main results
 
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittBoundedConvolutionGrassmannian_iff`: the
   bounded convolution Grassmannian is closed in `Gr^d`.
+* `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittBasedBoundedChains_iff`: the based bounded
+  chains are closed in `Gr^(d+1)`.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_wittConvolutionMap`: the
   convolution map takes values in the locus of relative position at most `∑ i, μ_i`.
 * `TauCeti.AffineGrassmannian.mem_range_wittConvolutionMap_iff`: over perfect fields its image is
   this locus.
-* `TauCeti.AffineGrassmannian.two_mul_dimension_fiber_wittConvolutionMap_le`: the convolution map is
+* `TauCeti.AffineGrassmannian.dimension_fiber_wittConvolutionMap_le` and
+  `TauCeti.AffineGrassmannian.two_mul_dimension_fiber_wittConvolutionMap_le`: the convolution map is
   stratified semismall.
 
 ## References
@@ -130,6 +143,12 @@ theorem wittConsStandard_app_injective :
     Function.Injective ((wittConsStandard p k n d).app S) :=
   fun _ _ h ↦ Fin.cons_right_injective _ <|
     (wittConsStandard_app_apply _).symm.trans <| h.trans <| wittConsStandard_app_apply _
+
+/-- Putting the standard lattice in front of a tuple of lattices is a monomorphism. -/
+instance mono_wittConsStandard : Mono (wittConsStandard.{w} p k n d) :=
+  have (S : PerfectFpAlgCat.{w} p k) : Mono ((wittConsStandard p k n d).app S) :=
+    (mono_iff_injective _).2 wittConsStandard_app_injective
+  NatTrans.mono_of_mono_app _
 
 variable (k) in
 /-- The *bounded convolution Grassmannian*: the tuples `Λ₁, …, Λ_d` of lattices such that, for the
@@ -242,6 +261,104 @@ theorem mem_range_wittConvolutionMap_iff (hμ : Pairwise fun i j ↦ Monovary (�
     mem_wittBoundedChains_iff_hasRelativePositionLE.2 hΓ⟩,
     (wittConvolutionMap_app_apply _).trans hΓ'⟩
 
+/-! ### Chains which include the standard lattice -/
+
+variable (k) in
+/-- The *based bounded chains*: the chains `Λ₀, …, Λ_d` of lattices such that `Λ₀` is the standard
+lattice, and the relative position of `Λ_i` and `Λ_{i+1}` is at most `μ i` at every perfect field
+point. They are the image of the bounded convolution Grassmannian under the map which puts the
+standard lattice in front. -/
+noncomputable def wittBasedBoundedChains (μ : Fin d → Fin n → ℤ) :
+    Subfunctor (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
+      perfectAlgebraWittLatticeFunctor.{u, w} p n k) :=
+  (wittBoundedConvolutionGrassmannian k μ).image (wittConsStandard p k n d)
+
+/-- The based bounded chains are the image of the bounded convolution Grassmannian. -/
+theorem wittBasedBoundedChains_eq_image (μ : Fin d → Fin n → ℤ) :
+    wittBasedBoundedChains.{w} (p := p) k μ =
+      (wittBoundedConvolutionGrassmannian k μ).image (wittConsStandard p k n d) :=
+  (rfl)
+
+/-- The based bounded chains are the bounded chains which begin with the standard lattice. -/
+theorem wittBasedBoundedChains_eq_range_inf (μ : Fin d → Fin n → ℤ) :
+    wittBasedBoundedChains.{w} (p := p) k μ =
+      Subfunctor.range (wittConsStandard p k n d) ⊓ wittBoundedChains k μ := by
+  rw [wittBasedBoundedChains_eq_image, wittBoundedConvolutionGrassmannian,
+    Subfunctor.image_preimage_eq_range_inf]
+
+/-- Unfolds `TauCeti.AffineGrassmannian.wittBasedBoundedChains`. -/
+@[simp↓]
+theorem mem_wittBasedBoundedChains {Λ : Fin (d + 1) → ProjectiveLattice (𝕎 S.obj)
+    (Localization.Away (p : 𝕎 S.obj)) (Fin n → Localization.Away (p : 𝕎 S.obj))} :
+    Λ ∈ (wittBasedBoundedChains k μ).obj S ↔
+      Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n) ∧
+        ∀ i : Fin d, HasWittRelativePositionLE (μ i) (Λ i.castSucc) (Λ i.succ) := by
+  rw [wittBasedBoundedChains_eq_range_inf, Subfunctor.min_obj, Subfunctor.range_obj]
+  exact (Set.mem_inter_iff _ _ _).trans <|
+    and_congr mem_range_wittConsStandard_iff mem_wittBoundedChains
+
+/-- Larger bounds allow more based chains. -/
+theorem wittBasedBoundedChains_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
+    wittBasedBoundedChains.{w} (p := p) k μ ≤ wittBasedBoundedChains k μ' := by
+  simpa only [wittBasedBoundedChains_eq_range_inf] using
+    inf_le_inf_left _ (wittBoundedChains_mono h)
+
+/-- **The based bounded chains are closed** in the product of affine Grassmannians. -/
+theorem exists_ideal_map_mem_wittBasedBoundedChains_iff (μ : Fin d → Fin n → ℤ)
+    (Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
+      perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S) :
+    ∃ I : Ideal S.obj, ∀ {T : PerfectFpAlgCat.{w} p k} (f : S ⟶ T),
+      (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈
+          (wittBasedBoundedChains k μ).obj T ↔
+        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) := by
+  rw [wittBasedBoundedChains_eq_range_inf]
+  refine FunctorOfPoints.exists_ideal_map_mem_inf_iff ?_
+    (exists_ideal_map_mem_wittBoundedChains_iff μ Λ)
+  simpa only [Subfunctor.range_obj, mem_range_wittConsStandard_iff, FunctorToTypes.pi_map_apply]
+    using exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_standard_iff (Λ 0)
+
+variable (p k) in
+/-- The based bounded chains are the points of the bounded convolution Grassmannian: the isomorphism
+removes the first lattice, and its inverse puts the standard lattice in front. -/
+noncomputable def wittBasedBoundedChainsIso (μ : Fin d → Fin n → ℤ) :
+    (wittBasedBoundedChains.{w} (p := p) k μ).toFunctor ≅
+      (wittBoundedConvolutionGrassmannian k μ).toFunctor :=
+  (Subfunctor.isoOfRangeEq ((wittBoundedConvolutionGrassmannian k μ).ι ≫ wittConsStandard p k n d)
+    (by rw [Subfunctor.range_comp, Subfunctor.range_ι, wittBasedBoundedChains_eq_image])).symm
+
+/-- The inverse of `TauCeti.AffineGrassmannian.wittBasedBoundedChainsIso` puts the standard lattice
+in front of a tuple. -/
+@[simp↓]
+theorem wittBasedBoundedChainsIso_inv_app_val
+    (x : (wittBoundedConvolutionGrassmannian k μ).toFunctor.obj S) :
+    ((wittBasedBoundedChainsIso p k μ).inv.app S x).val =
+      (wittConsStandard p k n d).app S x.val := by
+  have h : (wittBasedBoundedChainsIso p k μ).inv ≫ (wittBasedBoundedChains k μ).ι =
+      (wittBoundedConvolutionGrassmannian k μ).ι ≫ wittConsStandard p k n d := by
+    rw [wittBasedBoundedChainsIso, Iso.symm_inv, Subfunctor.isoOfRangeEq_hom_ι]
+  have h := ConcreteCategory.congr_hom (congr_app h S) x
+  rwa [NatTrans.comp_app_apply, NatTrans.comp_app_apply, Subfunctor.ι_app, Subfunctor.ι_app,
+    TypeCat.ofHom_apply, TypeCat.ofHom_apply] at h
+
+/-- The isomorphism `TauCeti.AffineGrassmannian.wittBasedBoundedChainsIso` removes the first lattice
+of a chain. -/
+@[simp↓]
+theorem wittBasedBoundedChainsIso_hom_app_val
+    (x : (wittBasedBoundedChains k μ).toFunctor.obj S) :
+    ((wittBasedBoundedChainsIso p k μ).hom.app S x).val = Fin.tail x.val := by
+  have h := wittBasedBoundedChainsIso_inv_app_val ((wittBasedBoundedChainsIso p k μ).hom.app S x)
+  rw [Iso.hom_inv_id_app_apply, wittConsStandard_app_apply] at h
+  exact ((congrArg Fin.tail h).trans (Fin.tail_cons _ _)).symm
+
+/-- On chains which include the standard lattice, the convolution map is the last lattice. -/
+@[simp↓]
+theorem wittConvolutionMap_app_wittBasedBoundedChainsIso_hom
+    (x : (wittBasedBoundedChains k μ).toFunctor.obj S) :
+    (wittConvolutionMap k μ).app S ((wittBasedBoundedChainsIso p k μ).hom.app S x) =
+      x.val (Fin.last d) := by
+  rw [wittConvolutionMap_app_apply, ← wittBasedBoundedChainsIso_inv_app_val,
+    Iso.hom_inv_id_app_apply]
+
 section Fiber
 
 variable {K : Type w} [Field K] [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (.of k K)}
@@ -310,6 +427,23 @@ private theorem exists_map_eq_of_mem_fiber_wittConvolutionMap (hμ : ∀ i, Anti
     (y := ⟨Λ₁, hΛ₁⟩) (z := z) (Subtype.ext hz)
   exact ⟨E', Field.toIsField E, φ, y, hy, hr⟩
 
+/-- Let the bounds `μ i` be antitone, and let `Λ` be a lattice over a perfect field `K` in relative
+position `l` to the standard lattice. Then the dimension of the fibre of the convolution map over
+`Λ` is at most the integer part of `⟨2ρ, ∑ i, μ i - l⟩ / 2`, or `0` if this is negative. -/
+theorem dimension_fiber_wittConvolutionMap_le (hμ : ∀ i, Antitone (μ i)) {l : Fin n → ℤ}
+    {Λ : (perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj ⟨.of k K, hK⟩}
+    (hΛ : HasWittRelativePosition l (standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin n)) Λ) :
+    dimension (fiber (wittConvolutionMap k μ) Λ).toFunctor ≤
+      (((twoRhoPairing (∑ i, μ i - l)).toNat / 2 : ℕ) : WithBot ℕ∞) := by
+  refine dimension_le_iff.2 fun x ↦ ?_
+  induction x with | mk T hT z =>
+  obtain ⟨E, hE, φ, y, rfl, r, hr, hr'⟩ :=
+    exists_map_eq_of_mem_fiber_wittConvolutionMap hμ hΛ hT z
+  rw [pointSet.mk_map hE]
+  refine WithBot.coe_le_coe.2 ((pointSet.trdeg_mk_le hE y).trans ?_)
+  refine (Cardinal.toENat_le_natCast.2 (hr.trans ?_))
+  exact_mod_cast (by omega : r ≤ (twoRhoPairing (∑ i, μ i - l)).toNat / 2)
+
 /-- **The convolution map is stratified semismall.** Let the bounds `μ i` be antitone, and let `Λ`
 be a lattice over a perfect field `K` in relative position `l` to the standard lattice. Then the
 fibre of the convolution map over `Λ` satisfies `2 · dim (fibre) ≤ ⟨2ρ, ∑ i, μ i - l⟩`, where the
@@ -325,16 +459,7 @@ theorem two_mul_dimension_fiber_wittConvolutionMap_le (hμ : ∀ i, Antitone (μ
     (hΛ : HasWittRelativePosition l (standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin n)) Λ) :
     2 * dimension (fiber (wittConvolutionMap k μ) Λ).toFunctor ≤
       ((twoRhoPairing (∑ i, μ i - l)).toNat : WithBot ℕ∞) := by
-  have h : dimension (fiber (wittConvolutionMap k μ) Λ).toFunctor ≤
-      (((twoRhoPairing (∑ i, μ i - l)).toNat / 2 : ℕ) : WithBot ℕ∞) := by
-    refine dimension_le_iff.2 fun x ↦ ?_
-    induction x with | mk T hT z =>
-    obtain ⟨E, hE, φ, y, rfl, r, hr, hr'⟩ :=
-      exists_map_eq_of_mem_fiber_wittConvolutionMap hμ hΛ hT z
-    rw [pointSet.mk_map hE]
-    refine WithBot.coe_le_coe.2 ((pointSet.trdeg_mk_le hE y).trans ?_)
-    refine (Cardinal.toENat_le_natCast.2 (hr.trans ?_))
-    exact_mod_cast (by omega : r ≤ (twoRhoPairing (∑ i, μ i - l)).toNat / 2)
+  have h := dimension_fiber_wittConvolutionMap_le hμ hΛ
   rw [two_mul]
   refine (add_le_add h h).trans ?_
   exact_mod_cast (by omega)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Degree
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 public import Mathlib.RingTheory.Valuation.Integers
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -20,15 +21,18 @@ import TauCeti.RingTheory.Valuation.Integers
 Let `R` be a discrete valuation ring with uniformizer `ϖ` and fraction field `K`. This file computes
 the degree (`TauCeti.ProjectiveLattice.degree`) of the lattices in `K^ι` that occur in the
 description of the affine Grassmannian of `GL_ι`: the lattice `diag(ϖ^k) R^ι` has degree `∑ i, k i`,
-and a lattice of quotient type at most `μ` has degree `∑ i, μ i`. In rank one the degree is a
-bijection from lattices to integers, whose inverse sends `d` to `ϖ^d R`: the affine Grassmannian of
-the multiplicative group has the weight lattice `ℤ` as its set of points.
+and a lattice of quotient type at most `μ` has degree `∑ i, μ i`. If two lattices are in relative
+position `a`, their degrees differ by `∑ i, a i`. In rank one the degree is a bijection from
+lattices to integers, whose inverse sends `d` to `ϖ^d R`: the affine Grassmannian of the
+multiplicative group has the weight lattice `ℤ` as its set of points.
 
 ## Main results
 
 * `TauCeti.ProjectiveLattice.degree_diagonal`: the degree of `diag(ϖ^k) R^ι` is `∑ i, k i`.
 * `TauCeti.ProjectiveLattice.HasQuotientTypeLE.degree_eq`: a lattice of quotient type at most `μ`
   has degree `∑ i, μ i`.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.degree_eq`: if `Λ` and `Λ'` are in relative
+  position `a`, the degree of `Λ'` is that of `Λ` plus `∑ i, a i`.
 * `TauCeti.ProjectiveLattice.diagonal_degree_eq`: every lattice in `K` is `ϖ^d R` for its degree
   `d`.
 * `TauCeti.ProjectiveLattice.degree_bijective_fin_one`: in rank one, the degree is a bijection from
@@ -87,6 +91,15 @@ theorem degree_diagonal [FaithfulSMul R K] {ι : Type*} [Fintype ι] [DecidableE
   lia
 
 variable [IsFractionRing R K]
+
+/-- If `Λ` and `Λ'` are in relative position `a`, for a uniformizer `ϖ` of `R`, then the degree of
+`Λ'` is that of `Λ` plus `∑ i, a i`. -/
+theorem HasRelativePosition.degree_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {hξ : IsUnit (algebraMap R K ϖ)} {a : ι → ℤ} {Λ Λ' : ProjectiveLattice R K (ι → K)}
+    (h : HasRelativePosition hξ a Λ Λ') (hϖ : Irreducible ϖ) :
+    Λ'.degree = Λ.degree + ∑ i, a i := by
+  obtain ⟨g, rfl, rfl⟩ := hasRelativePosition_iff.1 h
+  rw [degree_GL_smul (nonZeroDivisors R), degree_diagonal hϖ]
 
 /-- **Lattices of rank one.** Every lattice in the fraction field `K` is `ϖ^d R`, where `d` is its
 degree. -/

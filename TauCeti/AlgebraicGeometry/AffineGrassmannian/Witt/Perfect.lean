@@ -37,7 +37,9 @@ Scholze.
   by base change, in particular structure maps
   (`TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_perfectStructureMap`).
 * `TauCeti.AffineGrassmannian.exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff`: on perfect
-  `k`-algebras, equality of two lattices is a closed condition.
+  `k`-algebras, equality of two lattices is a closed condition. In particular
+  (`TauCeti.AffineGrassmannian.exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_standard_iff`),
+  being the standard lattice is a closed condition.
 * `TauCeti.AffineGrassmannian.determinantWittLatticeSubfunctor p n N`: the lattices of determinant
   `p ^ N`.
 
@@ -177,5 +179,23 @@ theorem exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff {n : ℕ} {k : 
   refine ⟨wittIncidenceIdeal Λ Λ' ⊔ wittIncidenceIdeal Λ' Λ, fun {T} φ ↦ ?_⟩
   rw [perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply,
     wittIncidenceIdeal_sup_le_ker_iff T.property.natCast_eq_zero]
+
+/-- **Being the standard lattice is a closed condition.** For a lattice over a perfect `k`-algebra
+`S` there is an ideal of `S` which a map `S ⟶ T` of perfect `k`-algebras kills exactly when the base
+change of the lattice to `T` is the standard lattice. -/
+theorem exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_standard_iff {n : ℕ} {k : Type v}
+    [CommRing k] {S : CommAlgCat.PerfectFpAlgCat.{u} p k}
+    (Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
+    ∃ I : Ideal S.obj, ∀ {T : CommAlgCat.PerfectFpAlgCat.{u} p k} (φ : S ⟶ T),
+      (perfectAlgebraWittLatticeFunctor p n k).map φ Λ =
+        ProjectiveLattice.standard (WittVector p T.obj)
+          (Localization.Away (p : WittVector p T.obj)) (Fin n) ↔
+          I ≤ RingHom.ker (φ.hom.hom : S.obj →+* T.obj) := by
+  obtain ⟨I, hI⟩ := exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff Λ
+    (ProjectiveLattice.standard (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
+      (Fin n))
+  refine ⟨I, fun {T} φ ↦ ?_⟩
+  rw [← hI, perfectAlgebraWittLatticeFunctor_map_apply φ (ProjectiveLattice.standard _ _ _),
+    ProjectiveLattice.awayNatCastBaseChange_standard]
 
 end TauCeti.AffineGrassmannian
