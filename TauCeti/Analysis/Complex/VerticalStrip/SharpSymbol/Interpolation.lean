@@ -27,9 +27,7 @@ with application to the Gan–Gross–Prasad conjecture*, §2.2, Lemma 2.10 (arX
 
 public section
 
-open Matrix
-
-namespace TauCeti
+open Matrix TauCeti
 
 variable {ι : Type*} [Fintype ι]
 variable {θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ))}
@@ -37,7 +35,7 @@ variable {θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ))}
 /-- If the set of translates is contained in an affine lattice and in a complement to `V`,
 a moderate symbol can have finite shifted support for this family and be nonzero on an
 arbitrary finite set `A`. -/
-theorem exists_mem_moderateSymbols_finite_shiftedSupport
+theorem IsCompl.exists_mem_moderateSymbols_finite_shiftedSupport
     {V U : Submodule ℝ (ι → ℝ)} {Y : Set (ι → ℝ)} (hVU : IsCompl V U)
     (hYU : Y ⊆ U) {κ : Type*} [Fintype κ] {b : κ → ι → ℂ}
     (hb : LinearIndependent ℂ b) {a : ι → ℂ}
@@ -80,7 +78,7 @@ theorem exists_mem_moderateSymbols_finite_shiftedSupport
 /-- A finite collection of sets of translates, each contained in an affine lattice and in a
 complement to its direction subspace, admits a common sharp symbol nonzero on any prescribed
 finite set. -/
-theorem exists_mem_sharpSymbols_forall_ne_zero (hθ : θ.Finite)
+theorem Set.Finite.exists_mem_sharpSymbols_forall_ne_zero (hθ : θ.Finite)
     (hlat : ∀ VY ∈ θ, ∃ (U : Submodule ℝ (ι → ℝ)) (n : ℕ) (a : ι → ℂ) (b : Fin n → ι → ℂ),
       IsCompl VY.1 U ∧ VY.2 ⊆ U ∧ LinearIndependent ℂ b ∧
       (fun y : ι → ℝ ↦ fun i ↦ (y i : ℂ)) '' VY.2 ⊆ affineSpectralLattice a b)
@@ -92,7 +90,7 @@ theorem exists_mem_sharpSymbols_forall_ne_zero (hθ : θ.Finite)
       ∃ μ ∈ moderateSymbols ι, (shiftedSupport p.val.1 p.val.2 μ).Finite ∧
         ∀ z ∈ A, μ z ≠ 0 := by
     obtain ⟨U, n, a, b, hVU, hYU, hb, hY⟩ := hlat p.val p.property
-    exact exists_mem_moderateSymbols_finite_shiftedSupport hVU hYU hb hY A
+    exact hVU.exists_mem_moderateSymbols_finite_shiftedSupport hYU hb hY A
   choose f hmod hsupp hne using hex
   refine ⟨∏ p, f p, mem_sharpSymbols_iff_mem_moderateSymbols.2
     ⟨Subalgebra.prod_mem _ fun p _ ↦ hmod p, ?_⟩, ?_⟩
@@ -106,7 +104,7 @@ theorem exists_mem_sharpSymbols_forall_ne_zero (hθ : θ.Finite)
 /-- **Weyl-invariant sharp interpolation.** If each set of translates in a finite collection is
 contained in an affine lattice and in a complement to its direction subspace, there is a sharp
 symbol invariant under a finite group of real matrices and nonzero on a prescribed finite set. -/
-theorem exists_mem_sharpSymbols_invariant_forall_ne_zero [DecidableEq ι]
+theorem Subgroup.exists_mem_sharpSymbols_invariant_forall_ne_zero [DecidableEq ι]
     (W : Subgroup (GL ι ℝ)) [Finite W] (hθ : θ.Finite)
     (hlat : ∀ VY ∈ θ, ∃ (U : Submodule ℝ (ι → ℝ)) (n : ℕ) (a : ι → ℂ) (b : Fin n → ι → ℂ),
       IsCompl VY.1 U ∧ VY.2 ⊆ U ∧ LinearIndependent ℂ b ∧
@@ -117,22 +115,20 @@ theorem exists_mem_sharpSymbols_invariant_forall_ne_zero [DecidableEq ι]
   let := Fintype.ofFinite W
   let B := Finset.univ.biUnion fun w : W ↦
     A.image fun z ↦ (((w : GL ι ℝ) : Matrix ι ι ℝ).map (↑) *ᵥ z)
-  obtain ⟨μ, hμ, hne⟩ := exists_mem_sharpSymbols_forall_ne_zero hθ hlat B
+  obtain ⟨μ, hμ, hne⟩ := hθ.exists_mem_sharpSymbols_forall_ne_zero hlat B
   refine ⟨_, prod_comp_mulVec_mem_sharpSymbols W hμ, fun z hz ↦
     (prod_comp_mulVec_ne_zero_iff W μ z).2 fun w ↦ hne _
       (Finset.mem_biUnion.2 ⟨w, Finset.mem_univ w, Finset.mem_image_of_mem _ hz⟩)⟩
 
 /-- A Weyl-invariant sharp symbol can be normalized to take value `1` at a prescribed point. -/
-theorem exists_mem_sharpSymbols_invariant_apply_eq_one [DecidableEq ι]
+theorem Subgroup.exists_mem_sharpSymbols_invariant_apply_eq_one [DecidableEq ι]
     (W : Subgroup (GL ι ℝ)) [Finite W] (hθ : θ.Finite)
     (hlat : ∀ VY ∈ θ, ∃ (U : Submodule ℝ (ι → ℝ)) (n : ℕ) (a : ι → ℂ) (b : Fin n → ι → ℂ),
       IsCompl VY.1 U ∧ VY.2 ⊆ U ∧ LinearIndependent ℂ b ∧
       (fun y : ι → ℝ ↦ fun i ↦ (y i : ℂ)) '' VY.2 ⊆ affineSpectralLattice a b)
     (z : ι → ℂ) :
     ∃ μ ∈ sharpSymbols θ ⊓ (invariantFunctions W).toNonUnitalSubalgebra, μ z = 1 := by
-  obtain ⟨μ, hμ, hne⟩ := exists_mem_sharpSymbols_invariant_forall_ne_zero W hθ hlat {z}
+  obtain ⟨μ, hμ, hne⟩ := W.exists_mem_sharpSymbols_invariant_forall_ne_zero hθ hlat {z}
   have hz := hne z (Finset.mem_singleton_self z)
   exact ⟨(μ z)⁻¹ • μ, SMulMemClass.smul_mem _ hμ,
     by simp only [Pi.smul_apply, smul_eq_mul, inv_mul_cancel₀ hz]⟩
-
-end TauCeti
