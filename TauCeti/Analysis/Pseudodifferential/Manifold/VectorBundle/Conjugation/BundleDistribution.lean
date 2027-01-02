@@ -48,9 +48,10 @@ regularity holds for it with the characteristic set of `D_ℂ`, which is symmetr
 (`TauCeti.mk_neg_mem_sectionClassicalCharacteristicSet_complexifyLinearMap_iff`).
 
 Real operators are also obtained from arbitrary operators between the complexified bundles by taking
-real parts: for `P : Γ(ℂ ⊗ V) → Γ(ℂ ⊗ W)` the action of `s ↦ Re (P (1 ⊗ s))` on distributional
-sections is `v ↦ Re (P (1 ⊗ v))`
-(`TauCeti.BundleTest.extendBundleDistributionCLM_realPartLinearMap_comp`).
+real or imaginary parts: for `P : Γ(ℂ ⊗ V) → Γ(ℂ ⊗ W)` the action of `s ↦ Re (P (1 ⊗ s))` on
+distributional sections is `v ↦ Re (P (1 ⊗ v))`, and similarly for imaginary parts
+(`TauCeti.BundleTest.extendBundleDistributionCLM_realPartLinearMap_comp`,
+`TauCeti.BundleTest.extendBundleDistributionCLM_imaginaryPartLinearMap_comp`).
 
 ## Main definitions
 
@@ -65,8 +66,9 @@ sections is `v ↦ Re (P (1 ⊗ v))`
   `TauCeti.BundleTest.realPartCLM_extendBundleDistributionCLM_complexifyLinearMap`,
   `TauCeti.BundleTest.imaginaryPartCLM_extendBundleDistributionCLM_complexifyLinearMap`:
   `D_ℂ (1 ⊗ v) = 1 ⊗ D v`, `Re (D_ℂ u) = D (Re u)` and `Im (D_ℂ u) = D (Im u)`.
-* `TauCeti.BundleTest.extendBundleDistributionCLM_realPartLinearMap_comp`: the action of the real
-  part of an operator between complexified bundles.
+* `TauCeti.BundleTest.extendBundleDistributionCLM_realPartLinearMap_comp`,
+  `TauCeti.BundleTest.extendBundleDistributionCLM_imaginaryPartLinearMap_comp`: the actions of the
+  real and imaginary parts of an operator between complexified bundles.
 * `TauCeti.BundleTest.extendBundleDistributionCLM_realSectionPseudodifferentialCLM_ofSection`: the
   action of `D` on distributional sections extends `D`.
 * `waveFrontSet_extendBundleDistributionCLM_realSectionPseudodifferentialCLM_subset`,
@@ -450,6 +452,35 @@ theorem extendBundleDistributionCLM_realPartLinearMap_comp
     ContinuousLinearMap.extendBundleDistributionCLM_comp ⟨_, hPt⟩
       ⟨_, isDensityTranspose_oneTmulCLM⟩,
     extendBundleDistributionCLM_realPartCLM, extendBundleDistributionCLM_oneTmulCLM]
+  rfl
+
+/-- **The action of the imaginary part of an operator.** For a classical pseudodifferential operator
+`P : Γ(ℂ ⊗ V) → Γ(ℂ ⊗ W)`, the real operator `s ↦ Im (P (1 ⊗ s))` acts on the distributional
+sections of `V` by `v ↦ Im (P (1 ⊗ v))`. -/
+theorem extendBundleDistributionCLM_imaginaryPartLinearMap_comp
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hD : complexifyLinearMap (imaginaryPartLinearMap 𝓘(ℝ, CoordinateSpace n) G ∞ W ∘ₗ
+        P.restrictScalars ℝ ∘ₗ oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V) ∈
+      sectionClassicalPseudodifferentialOperators m :=
+    complexifyLinearMap_imaginaryPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators
+      hP)
+    (v : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V) :
+    (realSectionPseudodifferentialCLM _ hD).extendBundleDistributionCLM v =
+      BundleDistribution.imaginaryPartCLM
+        ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
+          (BundleDistribution.oneTmulCLM v)) := by
+  have hPt := isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP
+  have key : realSectionPseudodifferentialCLM _ hD =
+      imaginaryPartCLM ∘L sectionPseudodifferentialCLM P hP ∘L oneTmulCLM := by
+    ext s x
+    simp
+  rw [key, ContinuousLinearMap.extendBundleDistributionCLM_comp
+      ⟨_, isDensityTranspose_imaginaryPartCLM⟩ ⟨_, hPt.comp isDensityTranspose_oneTmulCLM⟩,
+    ContinuousLinearMap.extendBundleDistributionCLM_comp ⟨_, hPt⟩
+      ⟨_, isDensityTranspose_oneTmulCLM⟩,
+    extendBundleDistributionCLM_imaginaryPartCLM, extendBundleDistributionCLM_oneTmulCLM]
   rfl
 
 /-- The action of a real operator on distributional sections extends the operator: it sends the

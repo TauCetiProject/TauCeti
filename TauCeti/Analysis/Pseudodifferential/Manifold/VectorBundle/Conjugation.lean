@@ -238,6 +238,7 @@ theorem sectionClassicalPrincipalSymbol_intrinsicConj (P : Γℂ⟮F, V⟯ →�
 
 /-- The principal symbol of the conjugate `Pᶜ` is bijective at `ξ` exactly when that of `P` is
 bijective at `-ξ`. -/
+@[simp]
 theorem bijective_sectionClassicalPrincipalSymbol_intrinsicConj_iff {x : M}
     {ξ : TangentSpace I₀ x →L[ℝ] ℝ} :
     Function.Bijective

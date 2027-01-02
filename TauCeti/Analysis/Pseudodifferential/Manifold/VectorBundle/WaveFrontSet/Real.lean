@@ -16,11 +16,12 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.Bu
 Let `V` be a smooth real vector bundle of finite rank over a `σ`-compact manifold `M` of positive
 dimension modelled on `ℝⁿ`. The wave front set of a distributional section `v` of `V` is defined by
 Fourier decay in charts and frames. This file characterizes it by real pseudodifferential operators
-`D : Γ(V) → Γ(V)`, those whose complexification `D_ℂ` is a classical pseudodifferential operator:
+`D : Γ(V) → Γ(V)`, those whose complexification `D_ℂ` is a classical pseudodifferential operator.
+For every real `m`:
 
-* `ξ ∉ WF(v)` exactly when some real `D` of order `0` with `ξ ∉ Char(D_ℂ)` makes `D v` smooth;
-* for every real `m`, `ξ ∉ WF_s(v)` exactly when some real `D` of order `m` with `ξ ∉ Char(D_ℂ)`
-  makes `D v` microlocally `H^{s - m}` at every covector.
+* `ξ ∉ WF(v)` exactly when some real `D` of order `m` with `ξ ∉ Char(D_ℂ)` makes `D v` smooth;
+* `ξ ∉ WF_s(v)` exactly when some real `D` of order `m` with `ξ ∉ Char(D_ℂ)` makes `D v`
+  microlocally `H^{s - m}` at every covector.
 
 Equivalently, `WF(v)` and `WF_s(v)` are the intersections of the characteristic sets of these
 operators (Hörmander III, §18.1). No condition at `-ξ` is needed, unlike for complex operators
@@ -33,16 +34,17 @@ acting on complex bundles
 If `ξ` lies outside the characteristic set of a real `D` for which `D v` is smooth, microlocal
 elliptic regularity shows `ξ ∉ WF(v)`.
 
-Conversely, the characterization for complex bundles provides an operator `P` of order `m` on
+Conversely, the characterization for complex bundles provides an operator `P` of order `0` on
 `Γ(ℂ ⊗ V)`, noncharacteristic at `ξ`, for which `P (1 ⊗ v)` is smooth. The real part of `P` may be
 characteristic at `ξ`, since its symbol there is the mean of `σ(P)(ξ)` and the conjugate of
-`σ(P)(-ξ)`. So `P` is first multiplied by an operator `B` of order `0` with
+`σ(P)(-ξ)`. So `P` is first multiplied by an operator `B` of order `m` with
 
 `σ(B)(ξ) = σ(P)(ξ)⁻¹`, `σ(B)(-ξ) = 0`
 
-(`TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_apply_eq_and_apply_neg_eq`). The real
-operator `D s = Re (B (P (1 ⊗ s)))` then has symbol `1/2` at `ξ`, and `D v = Re (B (P (1 ⊗ v)))` is
-smooth.
+(`TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_apply_eq_and_apply_eq`). The real operator
+`D s = Re (B (P (1 ⊗ s)))` of order `m` then has symbol `1/2` at `ξ`, and
+`D v = Re (B (P (1 ⊗ v)))` is smooth. For `WF_s(v)` the operator `P` has order `m` and `B` has
+order `0`.
 
 ## Main results
 
@@ -83,16 +85,17 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {m : ℝ}
 
 /-- Every operator `P` of order `m` on `Γ(ℂ ⊗ V)` that is noncharacteristic at `ξ` can be composed
-with an operator `B` of order `0` so that the real part of `B ∘ P` is noncharacteristic at `ξ`. -/
-private theorem exists_notMem_sectionClassicalCharacteristicSet_realPartLinearMap_comp
+with an operator `B` of any order `m'` so that the real part of `B ∘ P`, of order `m' + m`, is
+noncharacteristic at `ξ`. -/
+private theorem exists_notMem_sectionClassicalCharacteristicSet_realPartLinearMap_comp (m' : ℝ)
     {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hξ : TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m P) :
     ∃ B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯ →ₗ[ℂ]
         Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯,
-      B ∈ sectionClassicalPseudodifferentialOperators 0 ∧
-      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m
+      B ∈ sectionClassicalPseudodifferentialOperators m' ∧
+      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet (m' + m)
         (complexifyLinearMap (realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V ∘ₗ
           (B ∘ₗ P).restrictScalars ℝ ∘ₗ oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V)) := by
   by_cases h0 : ξ = 0
@@ -102,21 +105,21 @@ private theorem exists_notMem_sectionClassicalCharacteristicSet_realPartLinearMa
   -- An operator `B` with symbol `σ(P)(ξ)⁻¹` at `ξ` and `0` at `-ξ`.
   set A := LinearEquiv.ofBijective _ hbij
   obtain ⟨b, hb, hbξ, hbξ'⟩ :=
-    exists_mem_sectionHomogeneousCotangentSymbols_apply_eq_and_apply_neg_eq
+    exists_mem_sectionHomogeneousCotangentSymbols_apply_eq_and_apply_eq
       (V := Complexification F) (E := fun x ↦ ℂ ⊗[ℝ] V x) (W := Complexification F)
-      (F := fun x ↦ ℂ ⊗[ℝ] V x) 0 x h0 A.symm.toLinearMap 0
+      (F := fun x ↦ ℂ ⊗[ℝ] V x) m' x
+      (fun h ↦ h0 (eq_zero_of_sameRay_self_neg h)) A.symm.toLinearMap 0
   obtain ⟨⟨B, hB⟩, hBb⟩ := sectionClassicalPrincipalSymbolLinearMap_surjective ⟨b, hb⟩
-  obtain rfl : sectionClassicalPrincipalSymbol 0 B = b := by
+  obtain rfl : sectionClassicalPrincipalSymbol m' B = b := by
     simpa using congrArg Subtype.val hBb
   refine ⟨B, hB, fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).2 ?_⟩
-  have hBP : B ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators m := by
-    simpa using comp_mem_sectionClassicalPseudodifferentialOperators hB hP
+  have hBP := comp_mem_sectionClassicalPseudodifferentialOperators hB hP
   have hσ (η : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-      sectionClassicalPrincipalSymbol m (B ∘ₗ P) x η =
-        sectionClassicalPrincipalSymbol 0 B x η ∘ₗ sectionClassicalPrincipalSymbol m P x η := by
-    simpa using sectionClassicalPrincipalSymbol_comp hB hP x η
+      sectionClassicalPrincipalSymbol (m' + m) (B ∘ₗ P) x η =
+        sectionClassicalPrincipalSymbol m' B x η ∘ₗ sectionClassicalPrincipalSymbol m P x η :=
+    sectionClassicalPrincipalSymbol_comp hB hP x η
   -- The real part of `B ∘ P` has symbol `1/2` at `ξ`.
-  have hD : sectionClassicalPrincipalSymbol m (complexifyLinearMap
+  have hD : sectionClassicalPrincipalSymbol (m' + m) (complexifyLinearMap
       (realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V ∘ₗ (B ∘ₗ P).restrictScalars ℝ ∘ₗ
         oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V)) x ξ =
       (2⁻¹ : ℂ) • LinearMap.id := by
@@ -132,63 +135,60 @@ private theorem exists_notMem_sectionClassicalCharacteristicSet_realPartLinearMa
 variable [NeZero n] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   {v : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V}
 
-/-- For an operator `P` of order `m` on `Γ(ℂ ⊗ V)` that is noncharacteristic at `ξ` there is a real
-operator `D` of order `m`, noncharacteristic at `ξ`, such that `D v` is at least as regular
-microlocally as `P (1 ⊗ v)` for every distributional section `v` of `V`. -/
-private theorem exists_realSectionPseudodifferentialCLM_waveFrontSet_subset
+/-- For an operator `P` of order `m` on `Γ(ℂ ⊗ V)` that is noncharacteristic at `ξ` and every real
+`m'` there is a real operator `D` of order `m' + m`, noncharacteristic at `ξ`, such that
+`WF(D v) ⊆ WF(P (1 ⊗ v))` and `WF_{s - m'}(D v) ⊆ WF_s(P (1 ⊗ v))` for every distributional section
+`v` of `V`. -/
+private theorem exists_realSectionPseudodifferentialCLM_waveFrontSet_subset (m' : ℝ)
     {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hξ : TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m P) :
     ∃ (D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
-      (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m),
-      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m (complexifyLinearMap D) ∧
+      (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators (m' + m)),
+      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet (m' + m) (complexifyLinearMap D) ∧
       ∀ v : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V,
         waveFrontSet 𝓘(ℝ, CoordinateSpace n)
             ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v) ⊆
           waveFrontSet 𝓘(ℝ, CoordinateSpace n) ((sectionPseudodifferentialCLM P
             hP).extendBundleDistributionCLM (BundleDistribution.oneTmulCLM v)) ∧
-        ∀ s, sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
+        ∀ s, sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m')
             ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v) ⊆
           sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s ((sectionPseudodifferentialCLM P
             hP).extendBundleDistributionCLM (BundleDistribution.oneTmulCLM v)) := by
   obtain ⟨B, hB, hBξ⟩ :=
-    exists_notMem_sectionClassicalCharacteristicSet_realPartLinearMap_comp hP hξ
-  have hBP : B ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators m := by
-    simpa using comp_mem_sectionClassicalPseudodifferentialOperators hB hP
+    exists_notMem_sectionClassicalCharacteristicSet_realPartLinearMap_comp m' hP hξ
+  have hBP := comp_mem_sectionClassicalPseudodifferentialOperators hB hP
   refine ⟨_,
     complexifyLinearMap_realPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators hBP,
     hBξ, fun v ↦ ?_⟩
   rw [extendBundleDistributionCLM_realPartLinearMap_comp hBP,
-    sectionPseudodifferentialCLM_eq_of_mem hBP
-      (comp_mem_sectionClassicalPseudodifferentialOperators hB hP),
     extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp hB hP]
   refine ⟨(waveFrontSet_realPartCLM_subset _).trans
       (waveFrontSet_extendBundleDistributionCLM_sectionPseudodifferentialCLM_subset hB _),
-    fun s ↦ (sobolevWaveFrontSet_realPartCLM_subset _ _).trans ?_⟩
-  simpa using
-    sobolevWaveFrontSet_extendBundleDistributionCLM_sectionPseudodifferentialCLM_subset hB s
-      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
-        (BundleDistribution.oneTmulCLM v))
+    fun s ↦ (sobolevWaveFrontSet_realPartCLM_subset _ _).trans
+      (sobolevWaveFrontSet_extendBundleDistributionCLM_sectionPseudodifferentialCLM_subset
+        hB s _)⟩
 
-/-- **The wave front set by real elliptic test operators** (Hörmander III, §18.1). A covector `ξ` at
-`x` lies outside the wave front set of a distributional section `v` of the real bundle `V` exactly
-when some real operator `D : Γ(V) → Γ(V)`, whose complexification `D_ℂ` is a classical
-pseudodifferential operator of order `0` with `ξ ∉ Char(D_ℂ)`, makes `D v` smooth, that is, gives
-`D v` an empty wave front set. -/
-theorem notMem_waveFrontSet_iff_exists_extendBundleDistributionCLM_real :
+/-- **The wave front set by real elliptic test operators** (Hörmander III, §18.1). For every real
+`m`, a covector `ξ` at `x` lies outside the wave front set of a distributional section `v` of the
+real bundle `V` exactly when some real operator `D : Γ(V) → Γ(V)`, whose complexification `D_ℂ` is a
+classical pseudodifferential operator of order `m` with `ξ ∉ Char(D_ℂ)`, makes `D v` smooth, that
+is, gives `D v` an empty wave front set. -/
+theorem notMem_waveFrontSet_iff_exists_extendBundleDistributionCLM_real (m : ℝ) :
     TotalSpace.mk x ξ ∉ waveFrontSet 𝓘(ℝ, CoordinateSpace n) v ↔
       ∃ (D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
-        (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators 0),
-        TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet 0 (complexifyLinearMap D) ∧
+        (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m),
+        TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m (complexifyLinearMap D) ∧
         waveFrontSet 𝓘(ℝ, CoordinateSpace n)
           ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v) = ∅ := by
   refine ⟨fun hv ↦ ?_, fun ⟨D, hD, hDξ, hWF⟩ hv ↦ ?_⟩
   · rw [← waveFrontSet_oneTmulCLM v] at hv
     obtain ⟨P, hP, hPξ, -, hWF⟩ :=
       notMem_waveFrontSet_iff_exists_extendBundleDistributionCLM.1 hv
-    obtain ⟨D, hD, hDξ, hDv⟩ :=
-      exists_realSectionPseudodifferentialCLM_waveFrontSet_subset hP hPξ
+    have h := exists_realSectionPseudodifferentialCLM_waveFrontSet_subset m hP hPξ
+    rw [add_zero] at h
+    obtain ⟨D, hD, hDξ, hDv⟩ := h
     exact ⟨D, hD, hDξ, subset_empty_iff.1 (hWF ▸ (hDv v).1)⟩
   · simpa [hWF, hDξ] using
       waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_real_union hD v hv
@@ -209,8 +209,10 @@ theorem notMem_sobolevWaveFrontSet_iff_exists_extendBundleDistributionCLM_real {
   · rw [← sobolevWaveFrontSet_oneTmulCLM s v] at hv
     obtain ⟨P, hP, hPξ, -, hWF⟩ :=
       (notMem_sobolevWaveFrontSet_iff_exists_extendBundleDistributionCLM m).1 hv
-    obtain ⟨D, hD, hDξ, hDv⟩ :=
-      exists_realSectionPseudodifferentialCLM_waveFrontSet_subset hP hPξ
+    have h := exists_realSectionPseudodifferentialCLM_waveFrontSet_subset 0 hP hPξ
+    simp only [sub_zero] at h
+    rw [zero_add] at h
+    obtain ⟨D, hD, hDξ, hDv⟩ := h
     exact ⟨D, hD, hDξ, subset_empty_iff.1 (hWF ▸ (hDv v).2 (s - m))⟩
   · have h := sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_real_union
       hD (s - m) v
@@ -218,26 +220,26 @@ theorem notMem_sobolevWaveFrontSet_iff_exists_extendBundleDistributionCLM_real {
     simpa [hWF, hDξ] using h hv
 
 /-- **The wave front set as an intersection of characteristic sets of real operators** (Hörmander
-III, §18.1). The wave front set of a distributional section `v` of the real bundle `V` is the
-intersection of the characteristic sets of the real pseudodifferential operators
-`D : Γ(V) → Γ(V)` of order `0` for which `D v` is smooth. -/
-theorem waveFrontSet_eq_iInter_sectionClassicalCharacteristicSet_real
+III, §18.1). For every real `m`, the wave front set of a distributional section `v` of the real
+bundle `V` is the intersection of the characteristic sets of the real pseudodifferential operators
+`D : Γ(V) → Γ(V)` of order `m` for which `D v` is smooth. -/
+theorem waveFrontSet_eq_iInter_sectionClassicalCharacteristicSet_real (m : ℝ)
     (v : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V) :
     waveFrontSet 𝓘(ℝ, CoordinateSpace n) v =
       ⋂ (D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
-        (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators 0)
+        (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
         (_ : waveFrontSet 𝓘(ℝ, CoordinateSpace n)
           ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v) = ∅),
-        sectionClassicalCharacteristicSet 0 (complexifyLinearMap D) := by
+        sectionClassicalCharacteristicSet m (complexifyLinearMap D) := by
   ext ⟨x, ξ⟩
   simp only [mem_iInter]
   refine ⟨fun hp D hD hWF ↦ ?_, fun h ↦ ?_⟩
   · by_contra hDξ
-    exact notMem_waveFrontSet_iff_exists_extendBundleDistributionCLM_real.2
+    exact (notMem_waveFrontSet_iff_exists_extendBundleDistributionCLM_real m).2
       ⟨D, hD, hDξ, hWF⟩ hp
   · by_contra hp
     obtain ⟨D, hD, hDξ, hWF⟩ :=
-      notMem_waveFrontSet_iff_exists_extendBundleDistributionCLM_real.1 hp
+      (notMem_waveFrontSet_iff_exists_extendBundleDistributionCLM_real m).1 hp
     exact hDξ (h D hD hWF)
 
 /-- **The `H^s` wave front set as an intersection of characteristic sets of real operators**
