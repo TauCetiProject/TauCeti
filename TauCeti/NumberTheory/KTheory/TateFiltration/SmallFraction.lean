@@ -8,9 +8,9 @@ module
 public import TauCeti.NumberTheory.KTheory.TateFiltration.Criterion
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.StretchedBall
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.CongruenceLattice.SmallTuple
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
-import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # Small fractions in the steps of Tate's filtration
@@ -149,11 +149,8 @@ theorem one_le_of_mem_smallUnits (hξ : |∏ w, ξ w ^ mult w| = 1) {a : S.unit 
     (ha : a ∈ smallUnits S ξ t) : 1 ≤ t := by
   obtain ⟨x, hx, hxt⟩ := ha
   have hx0 : x ≠ 0 := fun h ↦ (a : Kˣ).ne_zero (by simp [← hx, h])
-  have hN := norm_le_of_mem_convexBodySumSq
-    (prod_pow_mult_ne_zero_iff.1 (abs_ne_zero.1 (hξ ▸ one_ne_zero))) hxt
-  rw [hξ, mul_one, norm_eq_norm, ← Algebra.coe_norm_int] at hN
-  refine le_trans ?_ hN
-  exact_mod_cast Int.one_le_abs (Algebra.norm_ne_zero_iff.2 hx0)
+  simpa [hξ] using one_le_mul_of_mixedEmbedding_mem_convexBodySumSq
+    (prod_pow_mult_ne_zero_iff.1 (abs_ne_zero.1 (hξ ▸ one_ne_zero))) hx0 hxt
 
 /-- An `S`-unit in `𝓞 K` whose absolute values are all at most `c` is a small fraction with bound
 `c ^ n`, where `n = [K : ℚ]`. -/
@@ -216,25 +213,17 @@ theorem div_mem_tateUnitSubgroup_of_mem_smallUnits_of_mem_inv (hv : v ∉ S)
   have hmem : (x * (b' : Kˣ) - y * (a' : Kˣ) : K) ∈ (I : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
     simpa only [Algebra.smul_def, FractionalIdeal.mem_coeToSubmodule] using
       sub_mem (Submodule.smul_mem _ x hb') (Submodule.smul_mem _ y ha')
-  obtain ⟨J, hJ, hJN⟩ := FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_of_mem_inv hmem
-  rw [FractionalIdeal.coeIdeal_absNorm] at hJN
   have hN := norm_mul_sub_mul_le_of_mem_convexBodySumSq (hne hξ) (hne hξ') hxt hyt hbt' hat'
-  rw [hξ, hξ', mul_one, mul_one, ← map_mul, ← map_mul, ← map_sub, norm_eq_norm] at hN
-  refine div_mem_tateUnitSubgroup_of_le_spanSingleton hS hπ hπv (J := J) ?_ ?_ ?_ ?_
+  rw [hξ, hξ', mul_one, mul_one, ← map_mul, ← map_mul, ← map_sub] at hN
+  obtain ⟨J, hJ0, hJ, hJN⟩ := exists_coeIdeal_eq_spanSingleton_mul_and_absNorm_le h0 hmem hN
+  rw [FractionalIdeal.coeIdeal_absNorm, Rat.cast_natCast] at hJN
+  refine div_mem_tateUnitSubgroup_of_le_spanSingleton hS hπ hπv ?_ hJ0 ?_ ?_
   · rw [← Set.unitResidue_eq_unitResidue_iff hv]
     rw [map_div, map_div, div_eq_div_iff_mul_eq_mul] at h
     rw [map_mul, map_mul, h, mul_comm]
-  · have hI : I ≠ ⊥ := fun h ↦ (b' : Kˣ).ne_zero <| by simp [h] at hb'
-    exact FractionalIdeal.coeIdeal_ne_zero (K := K).1 <| hJ ▸
-      mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.2 h0)
-        (FractionalIdeal.coeIdeal_ne_zero.2 hI)
   · rw [hJ, hval]
     exact mul_le_of_le_one_right' FractionalIdeal.coeIdeal_le_one
-  · have hJN' : (Ideal.absNorm J : ℝ) =
-        |Algebra.norm ℚ (x * (b' : Kˣ) - y * (a' : Kˣ) : K)| * Ideal.absNorm I := by
-      exact_mod_cast hJN
-    rw [← Nat.cast_lt (α := ℝ), Nat.cast_pow, hJN']
-    exact (mul_le_mul_of_nonneg_right hN (Nat.cast_nonneg _)).trans_lt htt
+  · exact_mod_cast hJN.trans_lt htt
 
 /-- **The comparison of small fractions.** Let `v ∉ S` be a prime of norm `q` such that `S` contains
 all primes of smaller norm, and let `π` be a unit away from `S ∪ {v}` of order one at `v`. Two small

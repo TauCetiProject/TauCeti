@@ -18,6 +18,7 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
 /-!
 # Stretched Euclidean balls in the mixed space, and their Minkowski threshold
@@ -72,6 +73,8 @@ In the namespace `TauCeti.NumberField.mixedEmbedding`:
 * `convex_convexBodySumSq`, `isCompact_convexBodySumSq`, `neg_mem_convexBodySumSq`: they are
   convex, compact and symmetric.
 * `norm_le_of_mem_convexBodySumSq`: the bound for the norm on `ξ B_t`.
+* `one_le_mul_of_mixedEmbedding_mem_convexBodySumSq`: if `ξ B_t` contains a nonzero algebraic
+  integer, then `1 ≤ t * |∏ w, ξ w ^ [K_w : ℝ]|`.
 * `convexBodySumSq_one_subset_convexBodySum`: the ball `B_t` lies in Mathlib's `convexBodySum` with
   the bound `n * t ^ (1 / n)`.
 * `norm_mul_sub_mul_le_of_mem_convexBodySumSq`: the norm of a difference of two products of points
@@ -255,6 +258,15 @@ theorem norm_le_of_mem_convexBodySumSq (hξ : ∀ w, ξ w ≠ 0) {x : mixedSpace
     _ ≤ ((∑ w, mult w * (normAtPlace w x / ξ w) ^ 2) / finrank ℚ K) ^
           ((finrank ℚ K : ℝ) / 2) := by gcongr
     _ ≤ t := mem_convexBodySumSq.1 hx
+
+/-- A stretched ball `ξ B_t` contains a nonzero algebraic integer only if
+`1 ≤ t * |∏ w, ξ w ^ mult w|`, because the norm of this integer is a nonzero integer. -/
+theorem one_le_mul_of_mixedEmbedding_mem_convexBodySumSq (hξ : ∀ w, ξ w ≠ 0) {x : 𝓞 K}
+    (hx0 : x ≠ 0) (hx : mixedEmbedding K x ∈ convexBodySumSq ξ t) :
+    1 ≤ t * |∏ w, ξ w ^ mult w| := by
+  refine le_trans ?_ (norm_le_of_mem_convexBodySumSq hξ hx)
+  rw [norm_eq_norm]
+  exact_mod_cast RingOfIntegers.one_le_abs_norm hx0
 
 /-- The product of a point of `ξ B_t` and a point of `ξ' B_t'`, scaled back by `ξ ξ'`, has weighted
 sum of absolute values at most `n * (t * t') ^ (1 / n)`, by the Cauchy–Schwarz inequality. -/
@@ -509,13 +521,8 @@ theorem one_le_convexBodySumSqConst : 1 ≤ convexBodySumSqConst K := by
   obtain ⟨a, ha, ha0, haB⟩ := exists_ne_zero_mem_ideal_mem_convexBodySumSq (K := K) (ξ := 1)
     (t := convexBodySumSqConst K) 1 (by simp)
   obtain ⟨b, rfl⟩ := (FractionalIdeal.mem_one_iff _).1 ha
-  have hb : 1 ≤ |Algebra.norm ℤ b| :=
-    Int.one_le_abs (Algebra.norm_ne_zero_iff.2 (by simpa using ha0))
-  calc (1 : ℝ) ≤ mixedEmbedding.norm (mixedEmbedding K (algebraMap (𝓞 K) K b)) := by
-        rw [norm_eq_norm, ← Algebra.coe_norm_int]
-        exact_mod_cast hb
-    _ ≤ convexBodySumSqConst K := by
-        simpa using norm_le_of_mem_convexBodySumSq (fun _ ↦ one_ne_zero) haB
+  simpa using one_le_mul_of_mixedEmbedding_mem_convexBodySumSq (fun _ ↦ one_ne_zero)
+    (by simpa using ha0) haB
 
 /-- The Minkowski threshold of `ℚ` is `1`: the ball `B_t` is the interval `[-t, t]`. -/
 @[simp]

@@ -13,9 +13,9 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.StretchedBall
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.RingTheory.DedekindDomain.SInteger.ClassGroup
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Insert
-import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -298,19 +298,13 @@ theorem exists_mem_unit_insert_and_ord_eq_neg_one_of_lt_absNorm {K : Type*} [Fie
     (by simp [FractionalIdeal.coeIdeal_absNorm, div_eq_inv_mul])
   rw [Units.val_inv_eq_inv_val, HeightOneSpectrum.coe_unitOfPrime] at hav
   -- the ideal `a v` has norm at most `d_K`
-  obtain ⟨J, hJ, hJN⟩ := FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_of_mem_inv hav
-  rw [FractionalIdeal.coeIdeal_absNorm] at hJN
-  have hJle : (Ideal.absNorm J : ℝ) ≤ convexBodySumSqConst K := by
-    have hN := norm_le_of_mem_convexBodySumSq (fun _ ↦ one_ne_zero) haB
-    rw [norm_eq_norm] at hN
-    have hJN' : (Ideal.absNorm J : ℝ) = |Algebra.norm ℚ a| * Ideal.absNorm v.asIdeal := by
-      exact_mod_cast hJN
-    rw [hJN', ← le_div_iff₀ hq]
-    simpa using hN
+  obtain ⟨J, hJ0, hJ, hJle⟩ := exists_coeIdeal_eq_spanSingleton_mul_and_absNorm_le ha0 hav
+    (norm_le_of_mem_convexBodySumSq (fun _ ↦ one_ne_zero) haB)
+  replace hJle : (Ideal.absNorm J : ℝ) ≤ convexBodySumSqConst K := by
+    simpa [FractionalIdeal.coeIdeal_absNorm, hq.ne'] using hJle
   have hv0 := FractionalIdeal.coeIdeal_ne_zero (K := K).2 v.ne_bot
   have ha0' : FractionalIdeal.spanSingleton (𝓞 K)⁰ a ≠ 0 :=
     FractionalIdeal.spanSingleton_ne_zero_iff.2 ha0
-  have hJ0 : J ≠ ⊥ := FractionalIdeal.coeIdeal_ne_zero (K := K).1 (hJ ▸ mul_ne_zero ha0' hv0)
   -- so a prime `w` of larger norm does not divide it
   have hord {w : HeightOneSpectrum (𝓞 K)} (hw : convexBodySumSqConst K < Ideal.absNorm w.asIdeal) :
       (w.valuation K).ord a =

@@ -56,6 +56,9 @@ absolute discriminant.
   and complex-place factors cancel in that power, leaving the discriminant factor.
 * `NumberField.mixedEmbedding.norm_ne_zero_of_mem_idealLattice`: the nonzero points of an ideal
   lattice have nonzero norm.
+* `NumberField.mixedEmbedding.exists_coeIdeal_eq_spanSingleton_mul_and_absNorm_le`: for a nonzero
+  `x ∈ I⁻¹` of mixed norm at most `c`, the product `x I` is a nonzero ideal of `𝓞 K` of norm at most
+  `c * N(I)`.
 * `NumberField.mixedEmbedding.mixedEmbedding_mul_mem_idealLattice_iff`: multiplication by the
   image of `a ∈ Kˣ` carries the lattice of `I` onto the lattice of `(a) I`.
 * `NumberField.mixedEmbedding.norm_coe_idealLattice_eq_zero_iff`: a point of `idealLattice K I`
@@ -186,6 +189,25 @@ theorem norm_ne_zero_of_mem_idealLattice {I : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
     (hx : x ∈ idealLattice K I) (h0 : x ≠ 0) : mixedEmbedding.norm x ≠ 0 := by
   obtain ⟨a, -, rfl⟩ := (mem_idealLattice K I).mp hx
   exact fun h ↦ h0 ((norm_eq_zero_iff' (mem_range_self a)).mp h)
+
+/-- **The cofactor ideal of an element of bounded norm.** If `x` is a nonzero element of the inverse
+of a fractional ideal `I`, and the norm of its image in the mixed space is at most `c`, then `x I`
+is a nonzero ideal of `𝓞 K` of absolute norm at most `c * N(I)`. -/
+theorem exists_coeIdeal_eq_spanSingleton_mul_and_absNorm_le {I : FractionalIdeal (𝓞 K)⁰ K} {x : K}
+    (hx0 : x ≠ 0) (hx : x ∈ I⁻¹) {c : ℝ} (hc : mixedEmbedding.norm (mixedEmbedding K x) ≤ c) :
+    ∃ J : Ideal (𝓞 K), J ≠ ⊥ ∧
+      (J : FractionalIdeal (𝓞 K)⁰ K) = FractionalIdeal.spanSingleton (𝓞 K)⁰ x * I ∧
+      (Ideal.absNorm J : ℝ) ≤ c * FractionalIdeal.absNorm I := by
+  have hI : I ≠ 0 := fun h ↦ hx0 <| by simpa [h] using hx
+  obtain ⟨J, hJ, hJN⟩ := FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_of_mem_inv hx
+  refine ⟨J, FractionalIdeal.coeIdeal_ne_zero (K := K).1 <| hJ ▸
+    mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.2 hx0) hI, hJ, ?_⟩
+  rw [norm_eq_norm] at hc
+  calc (Ideal.absNorm J : ℝ) = |Algebra.norm ℚ x| * FractionalIdeal.absNorm I := by
+        exact_mod_cast hJN
+    _ ≤ c * FractionalIdeal.absNorm I := by
+        gcongr
+        exact_mod_cast FractionalIdeal.absNorm_nonneg I
 
 /-- Multiplication by the image of `a ∈ Kˣ` carries the lattice of `I` onto the lattice of
 `(a) I`. -/
