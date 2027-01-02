@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Ring.Subring
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.Topology.Algebra.Algebra
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
-import TauCeti.RingTheory.Huber.Matrix
+import TauCeti.RingTheory.Huber.Matrix.Bounded
 import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.Topology.Algebra.Module.Finite
 
