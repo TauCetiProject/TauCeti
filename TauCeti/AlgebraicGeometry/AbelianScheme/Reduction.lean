@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Reduction
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
 import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 
 /-!
@@ -28,6 +28,8 @@ torsion killed by an invertible integer.
 
 public section
 
+open scoped CategoryTheory.Obj
+
 open AlgebraicGeometry CategoryTheory MonoidalCategory
 open scoped CategoryTheory.MonObj
 
@@ -44,25 +46,31 @@ noncomputable def fractionRingReductionHom :
       (A.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).toOver) →*
     (𝟙_ (Over (Spec (.of (IsLocalRing.ResidueField R)))) ⟶
       (A.baseChange (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).toOver) :=
-  let eK := GroupScheme.baseChangeSectionMulEquiv
-    (Spec.map (CommRingCat.ofHom (algebraMap R K))) (Grp.mk A.toOver)
-  let eκ := GroupScheme.baseChangeSectionMulEquiv
-    (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) (Grp.mk A.toOver)
+  let s := Spec.map (CommRingCat.ofHom (algebraMap R K))
+  let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
+  let eK := Over.sectionsMulEquivPullback s A.toOver
+  let eκ := Over.sectionsMulEquivPullback r A.toOver
+  -- `eK` and `eκ` are about sections of `(Over.pullback _).obj A.toOver`. These are the sections of
+  -- `(A.baseChange _).toOver`, with the same group law, by definition: see `baseChange_toOver` and
+  -- `grpMk_baseChange_toOver`. The two proofs below use the same identification.
   eκ.symm.toMonoidHom.comp ((GroupScheme.fractionRingReductionHom A.toOver K).comp eK.toMonoidHom)
 
 -- Simplify before descending into the dependent point-group coercions.
 /-- Viewing fibre sections as relative points identifies abelian-scheme reduction with
 group-scheme reduction. -/
 @[simp↓]
-theorem baseChangeSectionMulEquiv_fractionRingReductionHom
+theorem sectionsMulEquivPullback_fractionRingReductionHom
     (P : 𝟙_ (Over (Spec (.of K))) ⟶
       (A.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).toOver) :
-    GroupScheme.baseChangeSectionMulEquiv (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
-        (Grp.mk A.toOver) (A.fractionRingReductionHom K P) =
+    let s := Spec.map (CommRingCat.ofHom (algebraMap R K))
+    let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
+    Over.sectionsMulEquivPullback r A.toOver (A.fractionRingReductionHom K P) =
       GroupScheme.fractionRingReductionHom A.toOver K
-        (GroupScheme.baseChangeSectionMulEquiv (Spec.map (CommRingCat.ofHom (algebraMap R K)))
-          (Grp.mk A.toOver) P) := by
+        (Over.sectionsMulEquivPullback s A.toOver P) := by
   unfold fractionRingReductionHom
+  -- `P` is a section of the base change of `A`, which is the pullback of `A.toOver` by definition
+  -- (`baseChange_toOver`), but not syntactically, so `rw` does not find `MonoidHom.comp_apply` or
+  -- `MulEquiv.apply_symm_apply`.
   exact MulEquiv.apply_symm_apply _ _
 
 /-- Reduction is injective on the `n`-torsion of the generic fibre when `n` is invertible in
@@ -73,7 +81,7 @@ theorem fractionRingReductionHom_injOn_pow_eq_one_of_isUnit
   let s := Spec.map (CommRingCat.ofHom (algebraMap R K))
   let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
   let e : (𝟙_ (Over (Spec (.of K))) ⟶ (A.baseChange s).toOver) ≃* _ :=
-    GroupScheme.baseChangeSectionMulEquiv s (Grp.mk A.toOver)
+    Over.sectionsMulEquivPullback s A.toOver
   let : IsCommMonObj
       (A.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).toOver :=
     (A.baseChange s).toAbelianVariety.isCommMonObj
@@ -86,8 +94,10 @@ theorem fractionRingReductionHom_injOn_pow_eq_one_of_isUnit
   apply e.injective
   apply GroupScheme.eq_of_fractionRingReductionHom_eq_of_pow_eq_one A.toOver K hn
     (hc.map e) (map_torsion P hP) (map_torsion Q hQ)
-  have h := congrArg (GroupScheme.baseChangeSectionMulEquiv r (Grp.mk A.toOver)) hred
-  exact (A.baseChangeSectionMulEquiv_fractionRingReductionHom K P).symm.trans
-    (h.trans (A.baseChangeSectionMulEquiv_fractionRingReductionHom K Q))
+  -- `hred` is about sections of `(A.baseChange r).toOver`. This is `(Over.pullback r).obj A.toOver`
+  -- by definition (`baseChange_toOver`).
+  have h := congrArg (Over.sectionsMulEquivPullback r A.toOver) hred
+  rwa [A.sectionsMulEquivPullback_fractionRingReductionHom K P,
+    A.sectionsMulEquivPullback_fractionRingReductionHom K Q] at h
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

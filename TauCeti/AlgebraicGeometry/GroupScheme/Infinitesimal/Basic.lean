@@ -15,7 +15,9 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 The reduction map on points is the monoid-valued Yoneda restriction. Its kernel consists
 of points that restrict to the unit and is preserved by commutative squares of test schemes
-and by homomorphisms of group schemes.
+and by homomorphisms of group schemes. The pullback adjunction identifies the infinitesimal
+points before and after base change
+(`TauCeti.GroupScheme.homEquiv_symm_mem_infinitesimalPoints_iff`).
 
 ## Main definitions
 
@@ -92,6 +94,27 @@ theorem infinitesimalPoints_le_comap {H : Over S} [GrpObj H] (f : G ⟶ H) [IsMo
   rw [← Category.assoc, hy, MonObj.one_comp]
 
 end Subgroup
+
+open scoped CategoryTheory.Obj in
+/-- **Base change of infinitesimal points.** A point of the base change of `G` along `s` over
+`t` is infinitesimal for `i` exactly when the corresponding point of `G` over `t ≫ s` is. -/
+theorem homEquiv_symm_mem_infinitesimalPoints_iff (s : T ⟶ S) {G : Over S} [GrpObj G]
+    {T₀ T₁ : Scheme.{u}} {i : T₀ ⟶ T₁} {t : T₁ ⟶ T}
+    {y : Over.mk t ⟶ (Over.pullback s).obj G} :
+    ((Over.mapPullbackAdj s).homEquiv (Over.mk t) G).symm y ∈ infinitesimalPoints G i (t ≫ s) ↔
+      y ∈ infinitesimalPoints ((Over.pullback s).obj G) i t := by
+  -- The statement reads a point from `(Over.map s).obj (Over.mk t)` as one from
+  -- `Over.mk (t ≫ s)`, by definition (`Over.map_obj_left`, `Over.map_obj_hom`).
+  rw [mem_infinitesimalPoints_iff_left, mem_infinitesimalPoints_iff_left]
+  rw [Over.mapPullbackAdj_homEquiv_symm_left, ← Over.pullback_one_left_fst]
+  let j : Over.mk (i ≫ t) ⟶ Over.mk t := Over.homMk i
+  refine ⟨fun hy ↦ ?_, fun hy ↦ by rw [reassoc_of% hy]⟩
+  -- `IsPullback.of_hasPullback` is about `pullback G.hom s` and `pullback.snd G.hom s`. These are
+  -- the source and the structure morphism of `(Over.pullback s).obj G` by definition
+  -- (`Over.pullback_obj_left`, `Over.pullback_obj_hom`).
+  have hj : j ≫ y = j ≫ 1 := Over.hom_ext_of_isPullback (.of_hasPullback G.hom s) <| by
+    simpa only [j, Over.comp_left, Over.homMk_left, Category.assoc] using hy
+  simpa only [j, Over.comp_left, Over.homMk_left] using congrArg Over.Hom.left hj
 
 /-- Restriction along `q` carries infinitesimal points for `i` to infinitesimal points for `i'`
 when `q` and `k` give a commutative square from `i'` to `i`. -/

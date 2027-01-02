@@ -5,25 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Base change of central isogenies of group schemes
 
 This file proves that central kernels of group-scheme morphisms remain central after arbitrary
-base change, by identifying the point groups before and after base change through the pullback
-adjunction (`TauCeti.GroupScheme.baseChangePointMulEquiv`). Consequently, central isogenies over
-a commutative ring remain so after base change along a morphism between affine bases. For a
-commutative source, the base-changed isogeny is central without any centrality
-hypothesis. The group-scheme base change is the pullback functor on the over category, lifted to
-group objects.
+base change. Consequently, central isogenies over a commutative ring remain so after base change
+along a morphism between affine bases. For a commutative source, the base-changed isogeny is central
+without any centrality hypothesis. The group-scheme base change is the pullback functor on the over
+category, lifted to group objects.
 
 ## Main declarations
 
-* `TauCeti.GroupScheme.baseChangePointMulEquiv_pointMap`: the point-group identification
-  intertwines a base-changed morphism with the original morphism.
 * `TauCeti.GroupScheme.HasCentralKernel.baseChange`: central kernels remain central after arbitrary
   base change.
 * `TauCeti.GroupScheme.IsCentralIsogeny.baseChange`: central isogenies remain central after base
@@ -41,6 +38,8 @@ The base-change argument follows
 
 public section
 
+open scoped CategoryTheory.Obj
+
 open CategoryTheory
 open scoped CategoryTheory.MonObj
 namespace TauCeti.GroupScheme
@@ -53,17 +52,6 @@ section BaseChange
 
 variable {X Y : Scheme.{u}} {G H : Grp (Over X)}
 
-/-- The point-group identification intertwines a base-changed morphism with the original
-morphism: `baseChangePointMulEquiv_naturality_right` for the underlying morphism of `f`. -/
-theorem baseChangePointMulEquiv_pointMap
-    (s : Y ⟶ X) (f : G ⟶ H) (T : Over Y)
-    (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
-    baseChangePointMulEquiv s H T
-        (pointMap ((Over.pullback s).mapGrp.map f) T p) =
-      pointMap f ((Over.map s).obj T) (baseChangePointMulEquiv s G T p) := by
-  simp only [pointMap_apply, Functor.mapGrp_map_hom_hom]
-  exact baseChangePointMulEquiv_naturality_right s T f.hom.hom p
-
 /-- Arbitrary base change preserves central kernels of group-scheme morphisms. -/
 theorem HasCentralKernel.baseChange
     (s : Y ⟶ X) {f : G ⟶ H} (hf : HasCentralKernel f) :
@@ -72,11 +60,23 @@ theorem HasCentralKernel.baseChange
   intro T p hp
   rw [Subgroup.mem_center_iff]
   intro q
-  let eG := baseChangePointMulEquiv s G T
+  -- `p` and `q` are points of `((Over.pullback s).mapGrp.obj G).X`, which is
+  -- `(Over.pullback s).obj G.X` with its induced group structure by definition
+  -- (`Functor.mapGrp_obj_X`, `Functor.mapGrp_obj_grp_mul`).
+  -- The type of `eG` names the first form, so that `map_mul` rewrites `q * p` and `p * q`.
+  let eG : (T ⟶ ((Over.pullback s).mapGrp.obj G).X) ≃* ((Over.map s).obj T ⟶ G.X) :=
+    ((Over.mapPullbackAdj s).homMulEquivOfMonObj T G.X).symm
   have hp₀ : pointMap ((Over.pullback s).mapGrp.map f) T p = 1 :=
     (MonoidHom.mem_ker).mp hp
   have hp' : pointMap f ((Over.map s).obj T) (eG p) = 1 := by
-    rw [← baseChangePointMulEquiv_pointMap, hp₀, map_one]
+    rw [pointMap_apply, Functor.mapGrp_map_hom_hom] at hp₀
+    rw [pointMap_apply]
+    -- `homMulEquivOfMonObj_symm_apply` is about the second form, so `rw` does not evaluate `eG p`.
+    -- The units for `H` in `hp₀` and in `comp_pullback_map_eq_one_iff` agree in the same way, by
+    -- `Functor.mapGrp_obj_X` and `Functor.mapGrp_obj_grp_one`.
+    exact (congrArg (· ≫ f.hom.hom)
+      ((Over.mapPullbackAdj s).homMulEquivOfMonObj_symm_apply (P := G.X) p)).trans
+        ((Over.comp_pullback_map_eq_one_iff s f.hom.hom p).mp hp₀)
   have hf' := (hasCentralKernel_iff_pointMap_ker_le_center f).mp hf
   have hc := Subgroup.mem_center_iff.mp
     (hf' ((Over.map s).obj T) ((MonoidHom.mem_ker).mpr hp')) (eG q)

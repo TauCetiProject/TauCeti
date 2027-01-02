@@ -10,12 +10,12 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.ClosedSubscheme
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.Over
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # The kernel of the Mumford map as a closed subgroup scheme
@@ -142,8 +142,11 @@ theorem pairingKernelIdeal_pullback_fst {S' : Scheme.{u}} (s : S' ⟶ S)
   -- Let `G' = G ×_S S'`. The projection `G' ×_{S'} G' ⟶ G ×_S G`, along which the Mumford class of
   -- `c` pulls back to that of its pullback, is the base change of `G' ⟶ G` along the first
   -- projection.
+  -- `hp` is about `pullback G.hom s` and `pullback.snd G.hom s`. These are the source and the
+  -- structure morphism of `(Over.pullback s).obj G` by definition (`Over.pullback_obj_left`,
+  -- `Over.pullback_obj_hom`).
   have hm := pullback_map_mumfordClass (H := (Over.pullback s).obj G) s _ hp.symm
-    (pullback_mapGrp_one_left_fst s (Grp.mk G) (𝟙_ (Over S'))) (pullback_mul_left_fst s) c
+    (by rw [Functor.obj.η_def, Over.baseChange_section_left_fst]) (Over.mul_left_pullback_fst s G) c
   rw [pairingKernelIdeal_def, pairingKernelIdeal_def, ← hm]
   exact (comap_trivialLocus (lift_id_unit_left_comp_fst G) _
     (pullback_lift_id_unit_mumfordClass G c)

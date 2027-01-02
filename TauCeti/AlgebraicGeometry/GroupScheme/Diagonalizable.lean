@@ -10,9 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.OfSpecZ
 public import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.Basic
 public import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.RingTheory.Noetherian.ULift
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # Diagonalizable group schemes over a base
@@ -68,8 +68,7 @@ The base change `(Over.pullback f).mapGrp.obj (diagonalizable S M)` agrees with
 reducible, and likewise `(diagonalizable S M).X.left` agrees with the fibre product
 `D_ℤ(M) ×_{Spec ℤ} S` only at default transparency. So `rw` and `simp` cannot rewrite composites
 that pass between the two forms. `diagonalizableToPullback` and `diagonalizableFst` are therefore
-stated with their sources and targets written out, and the facts about
-`diagonalizableBaseChangeIso` are restated through `diagonalizableToPullback` once, with `change`.
+stated with their sources and targets written out.
 
 ## References
 
@@ -263,33 +262,24 @@ theorem mul_left_diagonalizableBaseChangeMap :
       pullback.map _ _ _ _ (diagonalizableBaseChangeMap M f) (diagonalizableBaseChangeMap M f) f
           (diagonalizableBaseChangeMap_hom M f).symm (diagonalizableBaseChangeMap_hom M f).symm ≫
         μ[(diagonalizable S M).X].left := by
-  -- `μ` is the product of the two projections, and the base-change isomorphism is multiplicative
-  have h := pullback_mapGrp_mul_left_fst f (diagonalizable S M) _
-    (CartesianMonoidalCategory.fst (diagonalizable S' M).X (diagonalizable S' M).X ≫
-      (diagonalizableBaseChangeIso M f).inv.hom.hom)
-    (CartesianMonoidalCategory.snd (diagonalizable S' M).X (diagonalizable S' M).X ≫
-      (diagonalizableBaseChangeIso M f).inv.hom.hom)
-  rw [← MonObj.mul_comp, ← MonObj.mul_eq_mul] at h
-  change (μ[(diagonalizable S' M).X].left ≫ diagonalizableToPullback M f) ≫ pullback.fst _ _ =
-    pullback.lift ((pullback.fst (diagonalizable S' M).X.hom (diagonalizable S' M).X.hom ≫
-        diagonalizableToPullback M f) ≫ pullback.fst _ _)
-      ((pullback.snd (diagonalizable S' M).X.hom (diagonalizable S' M).X.hom ≫
-        diagonalizableToPullback M f) ≫ pullback.fst _ _) _ ≫
-      μ[(diagonalizable S M).X].left at h
-  simpa using h
+  let φ := (diagonalizableBaseChangeIso M f).inv.hom.hom
+  -- `φ` is a morphism to `((Over.pullback f).mapGrp.obj (diagonalizable S M)).X`, and
+  -- `mul_left_pullback_fst` is about `(Over.pullback f).obj (diagonalizable S M).X`. The two agree
+  -- by definition (`Functor.mapGrp_obj_X`, `Functor.mapGrp_obj_grp_mul`), but not syntactically,
+  -- here and in the last step, so neither `rw [h]` nor `simpa using h` matches the goal.
+  have h := Over.mul_left_comp_paste (f' := 𝟙 S') (g' := φ.left) pullback.condition
+    (Over.mul_left_pullback_fst f (diagonalizable S M).X) (by simp) (Over.mul_hom_left φ)
+  simp only [Category.id_comp] at h
+  unfold diagonalizableBaseChangeMap diagonalizableToPullback
+  exact h
 
-open MonoidalCategory in
 /-- The morphism `D_{S'}(M) ⟶ D_S(M)` carries the identity of `D_{S'}(M)` to that of `D_S(M)`. -/
 @[reassoc]
 theorem one_left_diagonalizableBaseChangeMap :
     η[(diagonalizable S' M).X].left ≫ diagonalizableBaseChangeMap M f =
-      f ≫ η[(diagonalizable S M).X].left := by
-  have h := pullback_mapGrp_one_left_fst f (diagonalizable S M) (𝟙_ (Over S'))
-  rw [← MonObj.one_comp (diagonalizableBaseChangeIso M f).inv.hom.hom, ← MonObj.one_eq_one,
-    Over.tensorUnit_hom] at h
-  change (η[(diagonalizable S' M).X].left ≫ diagonalizableToPullback M f) ≫ pullback.fst _ _ =
-    𝟙 S' ≫ f ≫ η[(diagonalizable S M).X].left at h
-  simpa using h
+      f ≫ η[(diagonalizable S M).X].left :=
+  Over.one_left_comp_of_mul_left_comp (diagonalizableBaseChangeMap_hom M f)
+    (mul_left_diagonalizableBaseChangeMap M f)
 
 /-- The morphism induced by the identity of `S` is the identity. -/
 @[simp]

@@ -77,13 +77,16 @@ theorem kernelAction_smul_left {T : Over H.X.left}
     (x : T ⟶ Over.mk f.hom.hom.left) :
     let := kernelAction f
     (m • x).left =
-      ((baseChangePointMulEquiv H.X.hom (kernel f) T m ≫ (kernel.ι f).hom.hom) *
+      ((((Over.mapPullbackAdj H.X.hom).homEquiv T (kernel f).X).symm m ≫ (kernel.ι f).hom.hom) *
         ((Over.map H.X.hom).map x ≫
           (Over.mapMkIso f.hom.hom.left (Over.w f.hom.hom)).hom)).left := by
   let := kernelBaseAction f
+  -- `kernelAction f` is `Over.modObjMkLeft` by definition. Here `m` is a point of
+  -- `((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X`, and `modObjMkLeft_smul_left` is about
+  -- points of `(Over.pullback H.X.hom).obj (kernel f).X`. The two agree by definition
+  -- (`Functor.mapGrp_obj_X`), but not syntactically, so `rw` does not find the action.
   refine (Over.modObjMkLeft_smul_left f.hom.hom (isPullback_kernelBaseAction f).w m x).trans ?_
-  rw [Hom.smul_def, kernelBaseAction_smul, MonObj.comp_mul, lift_fst_assoc, lift_snd,
-    baseChangePointMulEquiv_apply]
+  simp only [Hom.smul_def, kernelBaseAction_smul, MonObj.comp_mul, lift_fst_assoc, lift_snd]
 
 /-- For the kernel action, the map `(m, x) ↦ (m • x, x)` from the product of the
 base-changed kernel and the source to the fibre square of `f` is an isomorphism. -/

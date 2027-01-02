@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.CategoryTheory.Comma.Over.IteratedSlice
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The sheaf of points of a base change of a group scheme
@@ -17,7 +17,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 Let `G` be a group scheme over `S` and `T` a scheme over `S`. Over a scheme `W` over `T`, the
 morphisms `W ⟶ G` over `S` correspond to the morphisms `W ⟶ G_T` over `T`, where
 `G_T = G ×_S T` is the base change, multiplicatively
-(`TauCeti.GroupScheme.baseChangePointMulEquiv`). This file states this comparison for sheaves of
+(`CategoryTheory.Adjunction.homMulEquivOfMonObj`). This file states the comparison for sheaves of
 points on the big fppf sites: the restriction of the sheaf of points of `G` to the slice of the big
 fppf site of `S` over `T`, transported to the big fppf site of `T` along
 `Over.iteratedSliceEquiv`, is the sheaf of points of `G_T`. For `g : T' ⟶ T` over `S`, the
@@ -35,6 +35,8 @@ restriction of the sheaf of points of `G_T` along `Over.map g.left` is the sheaf
 
 public section
 
+open scoped CategoryTheory.Obj
+
 open CategoryTheory Opposite AlgebraicGeometry
 open scoped MonObj
 
@@ -47,24 +49,36 @@ open GrothendieckTopology
 variable {S : Scheme.{u}} (G : Grp (Over S)) (T : Over S)
 
 /-- The sections of the sheaf of points of `G` over `(Over.map T.hom).obj W`, for a scheme `W` over
-`T`, are the points of the base change `G_T` with values in `W`: the inverse of
-`baseChangePointMulEquiv`, between the groups of sections of the sheaves of points. -/
+`T`, are the points of the base change `G_T` with values in `W`, by multiplicative transposition
+under the pullback adjunction. -/
 noncomputable def uliftYonedaGrpOverMulEquiv (W : (Over T.left)ᵒᵖ) :
     ((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).obj.obj
         (op ((Over.map T.hom).obj W.unop)) ≃*
       ((Scheme.fppfTopology.over T.left).uliftYonedaGrp.{w}.obj
         ((Over.pullback T.hom).mapGrp.obj G)).obj.obj W :=
-  (uliftYonedaGrpObjEquiv G _).trans ((baseChangePointMulEquiv T.hom G W.unop).symm.trans
-    (uliftYonedaGrpObjEquiv _ W).symm)
+  -- The adjunction gives points of `(Over.pullback T.hom).obj G.X`, and the last equivalence is
+  -- stated for `((Over.pullback T.hom).mapGrp.obj G).X`. The two objects and their group structures
+  -- agree by definition (`Functor.mapGrp_obj_X`, `Functor.mapGrp_obj_grp_mul`).
+  (uliftYonedaGrpObjEquiv G _).trans <|
+    ((Over.mapPullbackAdj T.hom).homMulEquivOfMonObj W.unop G.X).trans
+      (uliftYonedaGrpObjEquiv ((Over.pullback T.hom).mapGrp.obj G) W).symm
 
+/-- On underlying points the comparison of sections is forward transposition along the
+pullback adjunction. -/
 @[simp]
 lemma uliftYonedaGrpObjEquiv_uliftYonedaGrpOverMulEquiv (W : (Over T.left)ᵒᵖ)
     (g : ((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).obj.obj
       (op ((Over.map T.hom).obj W.unop))) :
     uliftYonedaGrpObjEquiv _ W (uliftYonedaGrpOverMulEquiv G T W g) =
       (Over.mapPullbackAdj T.hom).homEquiv _ _ (uliftYonedaGrpObjEquiv G _ g) := by
-  rw [uliftYonedaGrpOverMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    MulEquiv.apply_symm_apply, baseChangePointMulEquiv_symm_apply]
+  let e := uliftYonedaGrpObjEquiv ((Over.pullback T.hom).mapGrp.obj G) W
+    (J := Scheme.fppfTopology.over T.left)
+  rw [uliftYonedaGrpOverMulEquiv, MulEquiv.trans_apply]
+  -- As above, the two forms of the pullback agree by `Functor.mapGrp_obj_X`, but not
+  -- syntactically, so `rw` cannot cancel `e` with its inverse.
+  refine (congrArg e (MulEquiv.trans_apply _ _ _)).trans ?_
+  exact (e.apply_symm_apply _).trans
+    ((Over.mapPullbackAdj T.hom).homMulEquivOfMonObj_apply (uliftYonedaGrpObjEquiv G _ g))
 
 /-- **The sheaf of points of a base change.** The restriction of the sheaf of points of `G` to the
 slice of the big fppf site of `S` over `T`, transported to the big fppf site of `T` along
@@ -92,6 +106,7 @@ noncomputable def uliftYonedaGrpOverIso :
           ((Over.pullback T.hom).mapGrp.obj G)).obj.map f (uliftYonedaGrpOverMulEquiv G T W g'))
       rw [uliftYonedaGrpObjEquiv_uliftYonedaGrpOverMulEquiv, uliftYonedaGrpObjEquiv_map,
         uliftYonedaGrpObjEquiv_map, uliftYonedaGrpObjEquiv_uliftYonedaGrpOverMulEquiv]
+      -- The two forms of the pullback agree as in `uliftYonedaGrpOverMulEquiv`.
       exact Adjunction.homEquiv_naturality_left _ _ _)
 
 @[simp]
@@ -115,6 +130,7 @@ lemma uliftYonedaGrpObjEquiv_uliftYonedaGrpOverIso_inv (W : (Over T.left)ᵒᵖ)
   have hx : (uliftYonedaGrpOverIso G T).hom.hom.app W
       ((uliftYonedaGrpOverIso G T).inv.hom.app W h) = h :=
     congrArg (fun φ ↦ (φ.hom.app W).hom h) (uliftYonedaGrpOverIso G T).inv_hom_id
+  -- The transpose is taken of a point of the bundled pullback, as in `uliftYonedaGrpOverMulEquiv`.
   refine (Equiv.eq_symm_apply _).2 ?_
   exact (uliftYonedaGrpObjEquiv_uliftYonedaGrpOverIso_hom G T W _).symm.trans
     (congrArg (uliftYonedaGrpObjEquiv _ W) hx)
