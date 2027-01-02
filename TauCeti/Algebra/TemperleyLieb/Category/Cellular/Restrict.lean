@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Basic
-public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.LastDefect
+public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Last.Defect
 
 /-!
 # Restriction of Temperley–Lieb Gram matrices

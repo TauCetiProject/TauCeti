@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.LastDefect
+public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Last.Defect
 
 /-!
 # Gluing half-diagrams with a last arc
