@@ -325,22 +325,22 @@ variable {rep : P.weylGroup → WithConv (H →ₐ[R] R)}
 
 include hrep
 
-omit [Module.Projective R (Bialgebra.CotangentSpace R H)] [IsAlgClosed E]
-  [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))] hψ in
+omit [Module.Projective R (Bialgebra.CotangentSpace R H)] hψ in
 /-- If `n⁻¹` acts on the torus through `w'`, then `n_{w w'}` and `n_w n` differ by a point of the
 centralizer of every cocharacter of the torus. -/
-private theorem inv_mapValue_mul_mem_levi {w w' : P.weylGroup} {n : WithConv (H →ₐ[R] E)}
+private theorem inv_mapValue_mul_mem_levi {A : Type*} [CommRing A] [Algebra R A]
+    {w w' : P.weylGroup} {n : WithConv (H →ₐ[R] A)}
     (hn : T.coordinateMap.hom.ConjugatesBy n⁻¹ (MulDistribMulAction.toMulAut P.Aut
       (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) w').toMonoidHom)
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) :
-    (AlgHom.mapValue (Algebra.ofId R E) (rep (w * w')))⁻¹ *
-      (AlgHom.mapValue (Algebra.ofId R E) (rep w) * n) ∈
-        levi E (T.coordinateMap.hom.cocharacter ψ) := by
-  have hrepE (w) := (hrep w).mapValue (Algebra.ofId R E)
-  simp only [map_inv] at hrepE
-  have h := (hrepE w).mul_inv hn
+    (AlgHom.mapValue (Algebra.ofId R A) (rep (w * w')))⁻¹ *
+      (AlgHom.mapValue (Algebra.ofId R A) (rep w) * n) ∈
+        levi A (T.coordinateMap.hom.cocharacter ψ) := by
+  have hrepA (w) := (hrep w).mapValue (Algebra.ofId R A)
+  simp only [map_inv] at hrepA
+  have h := (hrepA w).mul_inv hn
   rw [← map_mul, ← Subgroup.coe_mul] at h
-  simpa only [inv_inv] using (hrepE (w * w')).mul_inv_mem_levi h ψ
+  simpa only [inv_inv] using (hrepA (w * w')).mul_inv_mem_levi h ψ
 
 include D
 
@@ -358,7 +358,8 @@ private theorem exists_mapValue_mul_mul_eq_mul_weylElement {i : ι} (hi : i ∈ 
   obtain ⟨p', hp', q', hq', h | h⟩ := D.exists_mul_weylElement_eq hψ E hi hp hq
   · exact ⟨w, p', hp', q', hq', by rw [← h]; simp only [mul_assoc]⟩
   · -- `n_w n_i(1)` and `n_{w s_i}` differ by a point of the centralizer of the torus.
-    have hz := inv_mapValue_mul_mem_levi E hrep (w := w) (D.conjugatesBy_weylElement_inv i 1) ψ⁻¹
+    have hz := inv_mapValue_mul_mem_levi hrep (w := w)
+      (D.conjugatesBy_weylElement_inv i (1 : Eˣ)) ψ⁻¹
     refine ⟨w * RootPairing.weylGroup.ofIdx P i, _, mul_mem (levi_le_parabolic hz) hp', q', hq', ?_⟩
     rw [mul_assoc (AlgHom.mapValue (Algebra.ofId R E) (rep w)) (p * q), h]
     simp only [mul_assoc, mul_inv_cancel_left]
@@ -445,7 +446,7 @@ theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
       (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (w⁻¹ : P.weylGroup)).toMonoidHom := by
     simpa only [m, Subgroup.coe_inv, map_inv, MulAut.inv_def] using
       ((hrep w).mapValue (Algebra.ofId R E)).inv
-  have hz := inv_mapValue_mul_mem_levi E hrep (w := v) hw ψ⁻¹
+  have hz := inv_mapValue_mul_mem_levi hrep (w := v) hw ψ⁻¹
   exact ⟨v * w⁻¹, _, mul_mem (levi_le_parabolic hz) hp', _, hq', by
     rw [eq_mul_inv_of_mul_eq h.symm]
     simp only [m, mul_assoc, inv_mul_cancel_left, mul_inv_cancel_left]⟩

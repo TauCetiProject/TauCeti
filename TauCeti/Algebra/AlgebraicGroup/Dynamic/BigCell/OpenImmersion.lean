@@ -189,27 +189,6 @@ theorem etale_tripleBigCellCoordinateMap [Algebra.Smooth R H] :
     inferInstance
   simpa only [CommRingCat.hom_ofHom] using (HasRingHomProperty.Spec_iff (P := @Etale)).mp h
 
-/-- A homomorphism of `R`-algebras `x` factors through another one `φ` exactly when the morphism of
-spectra `Spec x` factors through `Spec φ`. -/
-private theorem exists_comp_specMap_eq_iff {R A B K : Type u} [CommRing R] [CommRing A]
-    [CommRing B] [CommRing K] [Algebra R A] [Algebra R B] [Algebra R K] (φ : A →ₐ[R] B)
-    (x : A →ₐ[R] K) :
-    (∃ q : Spec (.of K) ⟶ Spec (.of B), q ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) =
-      Spec.map (CommRingCat.ofHom x.toRingHom)) ↔ ∃ f : B →ₐ[R] K, f.comp φ = x := by
-  constructor
-  · rintro ⟨q, hq⟩
-    -- The morphism `q` is over `Spec R`, because `Spec φ` and `Spec x` are.
-    have hφ := (Spec.homEquivAlgHom.symm φ).property
-    have hx := (Spec.homEquivAlgHom.symm x).property
-    rw [Spec.homEquivAlgHom_symm_apply_val] at hφ hx
-    obtain ⟨f, rfl⟩ := exists_algHom_SpecMap_eq q (by rw [← hφ, ← hx, ← hq, Category.assoc])
-    rw [← Spec.map_comp, Spec.map_inj] at hq
-    exact ⟨f, AlgHom.ext (ConcreteCategory.congr_hom hq)⟩
-  · rintro ⟨f, rfl⟩
-    exact ⟨Spec.map (CommRingCat.ofHom f.toRingHom), by
-      simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe,
-        AlgHom.comp_toRingHom]⟩
-
 open MonoidalCategory CartesianMonoidalCategory in
 open scoped CategoryTheory.MonObj in
 /-- **The points of a translate of the big cell.** Let `g` be a rational point of `G`. A point `y`
@@ -236,7 +215,7 @@ theorem exists_comp_specMap_tripleBigCellCoordinateMap_leftTranslation_eq_iff
   -- The scheme underlying `(Spec A).asOver (Spec R)` is `Spec A` by definition.
   refine (exists_comp_leftTranslation_hom_left_eq_iff _ _ (Spec.mapMulEquiv y)).trans ?_
   rw [hg, ← map_inv, ← map_mul, CommHopfAlgCat.mapMulEquiv_left, ← hx]
-  refine (exists_comp_specMap_eq_iff _ x).trans
+  refine (exists_comp_SpecMap_algHom_eq_iff _ x).trans
     (l.exists_comp_tripleBigCellCoordinateMap_eq_iff.trans ?_)
   simp only [hx, toConv_ofConv, eq_inv_mul_iff_mul_eq]
 

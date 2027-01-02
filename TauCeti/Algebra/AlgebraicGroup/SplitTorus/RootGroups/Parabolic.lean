@@ -131,7 +131,7 @@ variable [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace
 omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
 /-- A point of `G` lies in `P(ψ)` exactly when the corresponding point of `G_K` kills the ideal of
 the dynamic parabolic subgroup of `ψ` in `G_K`. -/
-private theorem mem_parabolic_cocharacter_iff_toIdeal_le_ker (K : Type u) [Field K] [Algebra R K]
+private theorem mem_parabolic_cocharacter_iff_toIdeal_le_ker (K : Type u) [CommRing K] [Algebra R K]
     {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
     {g : WithConv (H →ₐ[R] A)} :
     g ∈ parabolic A (T.coordinateMap.hom.cocharacter ψ) ↔
