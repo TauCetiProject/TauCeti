@@ -35,6 +35,8 @@ In degrees `n ≥ 3` the whole group `K_nᴹ(K)` is uniquely `m`-divisible
 * `TauCeti.SymbolGroup.eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero` and
   `TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel`: `U(K)` has no `m`-torsion, and hence is
   uniquely `m`-divisible.
+* `TauCeti.SymbolGroup.normResidueHom_eq_zero_iff_of_nsmul_eq_zero`: a class of `K₂(K)` killed by
+  `m` is zero exactly when `h_K` is trivial on it.
 * `TauCeti.SymbolGroup.bijOn_normResidueHom_nsmul_eq_zero`: the full norm-residue map identifies the
   `m`-torsion of `K₂(K)` with the `m`-torsion of `μ(K)`.
 * `TauCeti.MilnorK.bijective_nsmul_degree_of_isNonarchimedeanLocalField`: `K_nᴹ(K)` is uniquely
@@ -90,6 +92,15 @@ theorem bijective_nsmul_normResidueKernel {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0) :
     AddSubgroup.isDivisible_iff_surjective_nsmul.1 (isDivisible_normResidueKernel K) m hm0⟩
   refine eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero hm (x - y).property ?_
   exact congrArg Subtype.val ((smul_sub m x y).trans (sub_eq_zero.2 hxy))
+
+/-- **The full norm-residue map detects torsion prime to the residue characteristic**: if `m` is
+invertible in the residue field and kills `x ∈ K₂(K)`, then `x = 0` exactly when its image in `μ(K)`
+is trivial. -/
+theorem normResidueHom_eq_zero_iff_of_nsmul_eq_zero {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
+    {x : SymbolGroup K} (hmx : m • x = 0) :
+    normResidueHom K (Nat.card (CommGroup.torsion Kˣ)) x = 0 ↔ x = 0 :=
+  ⟨fun hx ↦ eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero hm (mem_normResidueKernel_iff.2 hx)
+    hmx, fun hx ↦ by rw [hx, map_zero]⟩
 
 variable (K) in
 /-- For `m` invertible in the residue field, the full norm-residue map `K₂(K) → μ(K)` identifies the
