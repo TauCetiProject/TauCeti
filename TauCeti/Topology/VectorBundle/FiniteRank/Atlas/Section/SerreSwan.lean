@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Pullback
 import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.CategoryTheory.Functor.MapBijective
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
@@ -47,11 +47,16 @@ section.
 * `TauCeti.FiniteRankAtlas.serreSwanEquivalence`: Swan's theorem, as an equivalence of categories.
 * `TauCeti.FiniteRankAtlas.serreSwanEquivalenceInverseSectionEquiv`: the sections of the bundle
   attached to a finitely generated projective module `P` are `P`, naturally in `P`.
+* `TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso`: naturality in the base.
+  Taking sections turns the pullback of bundles along `f : X → Y` into extension of scalars along
+  `C(Y, 𝕜) → C(X, 𝕜)`.
 
 ## Main results
 
 * `TauCeti.FiniteRankAtlas.sectionFunctor_map_bijective`: every `C(X, 𝕜)`-linear map between
-  modules of sections is induced by a unique bundle morphism.
+  modules of sections is induced by a unique bundle morphism. Over an arbitrary space this holds for
+  maps out of the sections of a bundle pulled back from a compact normal space
+  (`TauCeti.FiniteRankAtlas.sectionFunctor_map_bijective_pullback`).
 * `TauCeti.FiniteRankAtlas.essImage_sectionFunctor`: the modules of sections are, up to isomorphism,
   exactly the finitely generated projective modules.
 * `TauCeti.FiniteRankAtlas.nonempty_iso_iff_nonempty_section_linearEquiv`: bundles are
@@ -80,6 +85,35 @@ theorem sectionFunctor_map_bijective (A D : FiniteRankAtlas 𝕜 X) :
     Function.Bijective ((sectionFunctor 𝕜 X).map : (A ⟶ D) → _) := by
   obtain ⟨N, ⟨r⟩⟩ := A.exists_retract_trivial
   exact (sectionFunctor 𝕜 X).map_bijective_of_retract r (sectionFunctor_map_bijective_trivial N D)
+
+/-- The section functor over any space `Z` is bijective on morphisms out of a bundle pulled back
+from a compact normal space. -/
+theorem sectionFunctor_map_bijective_pullback {Z : Type*} [TopologicalSpace Z] (f : C(Z, X))
+    (A : FiniteRankAtlas 𝕜 X) (D : FiniteRankAtlas 𝕜 Z) :
+    Function.Bijective ((sectionFunctor 𝕜 Z).map : (A.pullback f ⟶ D) → _) := by
+  obtain ⟨N, ⟨r⟩⟩ := A.exists_retract_trivial
+  -- The pullback of the trivial bundle is literally the trivial bundle (`pullback_trivial`).
+  exact (sectionFunctor 𝕜 Z).map_bijective_of_retract (r.map (pullbackFunctor 𝕜 f))
+    (sectionFunctor_map_bijective_trivial N D)
+
+/-- A linear equivalence between the sections of two bundles over any space `Z`, pulled back from
+compact normal spaces, is induced by an isomorphism of bundles. -/
+theorem exists_iso_section_map_eq {Z Y : Type*} [TopologicalSpace Z] [TopologicalSpace Y]
+    [CompactSpace Y] [NormalSpace Y] {f : C(Z, X)} {g : C(Z, Y)} {A : FiniteRankAtlas 𝕜 X}
+    {D : FiniteRankAtlas 𝕜 Y}
+    (θ : (A.pullback f).Section ≃ₗ[C(Z, 𝕜)] (D.pullback g).Section) :
+    ∃ e : A.pullback f ≅ D.pullback g, Section.map e.hom = θ.toLinearMap := by
+  have hA := sectionFunctor_map_bijective_pullback (𝕜 := 𝕜) f A
+  have hD := sectionFunctor_map_bijective_pullback (𝕜 := 𝕜) g D
+  obtain ⟨φ, hφ⟩ := (hA _).2 (ModuleCat.ofHom θ.toLinearMap)
+  obtain ⟨ψ, hψ⟩ := (hD _).2 (ModuleCat.ofHom θ.symm.toLinearMap)
+  replace hφ : Section.map φ = θ.toLinearMap := congrArg ModuleCat.Hom.hom hφ
+  replace hψ : Section.map ψ = θ.symm.toLinearMap := congrArg ModuleCat.Hom.hom hψ
+  have hφψ : Section.map (φ ≫ ψ) = Section.map (𝟙 _) := by
+    rw [Section.map_comp, hφ, hψ, Section.map_id, LinearEquiv.symm_comp]
+  have hψφ : Section.map (ψ ≫ φ) = Section.map (𝟙 _) := by
+    rw [Section.map_comp, hφ, hψ, Section.map_id, LinearEquiv.comp_symm]
+  exact ⟨⟨φ, ψ, (hA _).1 (ModuleCat.hom_ext hφψ), (hD _).1 (ModuleCat.hom_ext hψφ)⟩, hφ⟩
 
 instance : (sectionFunctor 𝕜 X).Full := ⟨(sectionFunctor_map_bijective _ _).2⟩
 
@@ -170,6 +204,47 @@ theorem serreSwanEquivalenceInverseSectionEquiv_map
       φ.hom (serreSwanEquivalenceInverseSectionEquiv P s) :=
   -- This is naturality of the counit, evaluated at `s`.
   congr($((serreSwanEquivalence 𝕜 X).counitIso.hom.naturality φ).hom s)
+
+section Pullback
+
+variable {Y : Type u} [TopologicalSpace Y] [CompactSpace Y] [NormalSpace Y] (f : C(X, Y))
+
+variable (𝕜) in
+/-- **Swan's theorem is natural in the base.** For a continuous map `f : X → Y` of compact normal
+spaces, taking sections of pullbacks along `f` is naturally isomorphic to extending scalars of
+modules of sections along `C(Y, 𝕜) → C(X, 𝕜)`. The inverse is `c ⊗ s ↦ c • (s ∘ f)`, the comparison
+map `TauCeti.FiniteRankAtlas.Section.baseChange`. -/
+noncomputable def pullbackCompFiniteProjectiveSectionFunctorIso :
+    pullbackFunctor 𝕜 f ⋙ finiteProjectiveSectionFunctor 𝕜 X ≅
+      finiteProjectiveSectionFunctor 𝕜 Y ⋙ RingHom.finiteProjectiveModulesExtendScalars
+        (ContinuousMap.compRightAlgHom 𝕜 𝕜 f : C(Y, 𝕜) →+* C(X, 𝕜)) :=
+  Iso.symm <| NatIso.ofComponents
+    (F := finiteProjectiveSectionFunctor 𝕜 Y ⋙ RingHom.finiteProjectiveModulesExtendScalars
+        (ContinuousMap.compRightAlgHom 𝕜 𝕜 f : C(Y, 𝕜) →+* C(X, 𝕜)))
+    (G := pullbackFunctor 𝕜 f ⋙ finiteProjectiveSectionFunctor 𝕜 X)
+    (fun A ↦ ObjectProperty.isoMk _ (Section.baseChangeEquiv A f).toModuleIso)
+    fun {A D} g ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun z ↦
+      -- On underlying linear maps this is naturality of the comparison map.
+      (Section.baseChangeEquiv_apply D f _).trans <| (Section.baseChange_map f g z).trans <|
+        congrArg (Section.map (pullbackMap f g)) (Section.baseChangeEquiv_apply A f z).symm
+
+/-- On underlying linear maps, the components of
+`TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso` are the inverses of the
+comparison isomorphisms. -/
+theorem pullbackCompFiniteProjectiveSectionFunctorIso_hom_app_hom_hom (A : FiniteRankAtlas 𝕜 Y) :
+    ((pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 f).hom.app A).hom.hom =
+      (Section.baseChangeEquiv A f).symm.toLinearMap :=
+  (rfl)
+
+/-- On underlying linear maps, the inverse components of
+`TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso` are the comparison maps
+`c ⊗ s ↦ c • (s ∘ f)`. -/
+theorem pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom (A : FiniteRankAtlas 𝕜 Y) :
+    ((pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 f).inv.app A).hom.hom =
+      Section.baseChange A f :=
+  Section.coe_baseChangeEquiv A f
+
+end Pullback
 
 /-- Over a compact normal base two bundles are isomorphic exactly when their modules of continuous
 sections are isomorphic over the continuous functions. -/

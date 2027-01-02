@@ -30,6 +30,8 @@ For a continuous map `f : s → X` on a subset `s` of a topological additive gro
 *displacement* `ContinuousMap.displacement f` is the continuous map `z ↦ z - f z`, whose zeros are
 the fixed points of `f` (`ContinuousMap.preimage_displacement_zero`).
 
+Precomposition `ContinuousMap.compRightAlgHom R A` with a composite `g ∘ f` is precomposition with
+`g` followed by precomposition with `f` (`ContinuousMap.compRightAlgHom_comp`).
 For continuous maps `i : C(S, X)` and `j : C(S, Y)`, a pair `(f, g)` of functions with values in a
 topological algebra lies in the fibre product `AlgHom.pullback` of the restrictions
 `ContinuousMap.compRightAlgHom R A i` and `ContinuousMap.compRightAlgHom R A j` exactly when
@@ -122,6 +124,26 @@ theorem displacement_comp_inclusion {U V : Opens X} (hVU : V ≤ U) (f : C(U, X)
   simp [inclusion]
 
 end Displacement
+
+/-- Precomposition with a composite is the composite of the precompositions, in the opposite
+order. -/
+theorem compRightAlgHom_comp (R A : Type*) {X Y Z : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A] [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] (g : C(Y, Z)) (f : C(X, Y)) :
+    compRightAlgHom R A (g.comp f) = (compRightAlgHom R A f).comp (compRightAlgHom R A g) :=
+  AlgHom.ext fun _ ↦ rfl
+
+/-- A commutative square `i ∘ m = j ∘ g` of continuous maps gives a commutative square of
+precompositions, as ring homomorphisms. -/
+theorem toRingHom_compRightAlgHom_comp_eq (R A : Type*) {S X Y Z : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A] [TopologicalSpace S]
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] {m : C(S, X)} {g : C(S, Y)}
+    {i : C(X, Z)} {j : C(Y, Z)} (h : i.comp m = j.comp g) :
+    (compRightAlgHom R A m : C(X, A) →+* C(S, A)).comp (compRightAlgHom R A i : C(Z, A) →+* _) =
+      (compRightAlgHom R A g : C(Y, A) →+* C(S, A)).comp
+        (compRightAlgHom R A j : C(Z, A) →+* _) := by
+  rw [← AlgHom.comp_toRingHom, ← AlgHom.comp_toRingHom, ← compRightAlgHom_comp,
+    ← compRightAlgHom_comp, h]
 
 /-- A pair of functions lies in the fibre product of the restrictions along `i : C(S, X)` and
 `j : C(S, Y)` exactly when the two functions agree on `S`. -/

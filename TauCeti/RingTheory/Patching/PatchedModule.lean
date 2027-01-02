@@ -57,6 +57,8 @@ square of opposite rings.
   `TauCeti.PatchedModule.fstHom` and `TauCeti.PatchedModule.sndHom`.
 * `TauCeti.PatchedModule.lift`: the universal property of the patched module.
 * `TauCeti.PatchedModule.map`: the `D`-linear map induced by a morphism of patching triples.
+* `TauCeti.PatchedModule.congr`: the `D`-linear isomorphism induced by an isomorphism of patching
+  triples.
 * `TauCeti.PatchedModule.equivOfEq`: the isomorphism of the patched modules of equal gluing maps.
 * `TauCeti.BalancedExtension.commSqEquiv h P`: the gluing isomorphism
   `Q ⊗_{A₁} (A₁ ⊗_D P) ≃ Q ⊗_{A₂} (A₂ ⊗_D P)`, `t ⊗ (s ⊗ p) ↦ (t * π₁ s) ⊗ (1 ⊗ p)`, with
@@ -295,6 +297,43 @@ theorem mem_range_map_iff {i₁ : P₁ →ₗ[A₁] P₁'} {i₂ : P₂ →ₗ[A
     (by simpa using hx.2)⟩⟩
   rintro ⟨y, rfl⟩
   simp [h₁, h₂]
+
+/-- The `D`-linear isomorphism `M(P₁, P₂, α) ≃ M(P₁', P₂', α')`, `(x, y) ↦ (e₁ x, e₂ y)`, induced by
+an isomorphism of patching triples: linear equivalences `e₁ : P₁ ≃ P₁'` and `e₂ : P₂ ≃ P₂'` whose
+extensions to `Q` intertwine `α` and `α'`. -/
+def congr (e₁ : P₁ ≃ₗ[A₁] P₁') (e₂ : P₂ ≃ₗ[A₂] P₂')
+    (he : ∀ x, α' (BalancedExtension.map π₁ e₁.toLinearMap x) =
+      BalancedExtension.map π₂ e₂.toLinearMap (α x)) :
+    PatchedModule h α ≃ₗ[D] PatchedModule h α' :=
+  .ofLinearMap (map e₁.toLinearMap e₂.toLinearMap he)
+    (map e₁.symm.toLinearMap e₂.symm.toLinearMap fun x ↦ by
+      simpa [map_map_of_comp_eq_id] using
+        (congrArg (BalancedExtension.map π₂ e₂.symm.toLinearMap)
+          (he (BalancedExtension.map π₁ e₁.symm.toLinearMap x))).symm)
+    (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
+    (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
+
+section Congr
+
+variable (e₁ : P₁ ≃ₗ[A₁] P₁') (e₂ : P₂ ≃ₗ[A₂] P₂')
+  (he : ∀ x, α' (BalancedExtension.map π₁ e₁.toLinearMap x) =
+    BalancedExtension.map π₂ e₂.toLinearMap (α x))
+
+@[simp]
+theorem fst_congr (x : PatchedModule h α) : (congr e₁ e₂ he x).fst = e₁ x.fst := (rfl)
+
+@[simp]
+theorem snd_congr (x : PatchedModule h α) : (congr e₁ e₂ he x).snd = e₂ x.snd := (rfl)
+
+@[simp]
+theorem fst_congr_symm (x : PatchedModule h α') :
+    ((congr e₁ e₂ he).symm x).fst = e₁.symm x.fst := (rfl)
+
+@[simp]
+theorem snd_congr_symm (x : PatchedModule h α') :
+    ((congr e₁ e₂ he).symm x).snd = e₂.symm x.snd := (rfl)
+
+end Congr
 
 end Map
 

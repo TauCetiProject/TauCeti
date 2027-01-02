@@ -35,6 +35,11 @@ composites of transformations. The special case in which only `C` and `G` change
 * `CategoryTheory.Limits.CategoricalPullback.map`: the functor `F ⊡ G ⥤ F' ⊡ G'`.
 * `CategoryTheory.Limits.CategoricalPullback.essSurj_map`: it is essentially surjective when `L` and
   `R` are and `M` is full and reflects isomorphisms.
+* `CategoryTheory.Limits.CategoricalPullback.faithful_map`,
+  `CategoryTheory.Limits.CategoricalPullback.full_map`: it is faithful when `L` and `R` are, and
+  full when `L` and `R` are and `M` is faithful.
+* `CategoryTheory.Limits.CategoricalPullback.isEquivalence_map`: it is an equivalence when `L` and
+  `R` are and `M` is fully faithful.
 * `CategoryTheory.Limits.CategoricalPullback.mapIsoOfIso`: isomorphic transformations induce
   isomorphic functors.
 * `CategoryTheory.Limits.CategoricalPullback.mapIdIso`,
@@ -126,6 +131,39 @@ instance essSurj_map [ψ.left.EssSurj] [ψ.right.EssSurj] [ψ.base.Full]
     -- definition, so `simp` cannot remove it.
     exact h.trans <| congrArg (· ≫ G'.map c.hom) <|
       congrArg (F'.map a.hom ≫ x.iso.hom ≫ ·) (Category.comp_id _).symm
+
+/-- The functor induced by a transformation of cospans is faithful when its two outer functors
+are. -/
+instance faithful_map [ψ.left.Faithful] [ψ.right.Faithful] : (map ψ).Faithful where
+  map_injective h :=
+    hom_ext (ψ.left.map_injective (congrArg Hom.fst h)) (ψ.right.map_injective (congrArg Hom.snd h))
+
+/-- The functor induced by a transformation of cospans is full when its two outer functors are and
+its middle functor is faithful. -/
+instance full_map [ψ.left.Full] [ψ.right.Full] [ψ.base.Faithful] : (map ψ).Full where
+  map_surjective {x y} f := by
+    obtain ⟨a, ha⟩ : ∃ a : x.fst ⟶ y.fst, ψ.left.map a = f.fst := ψ.left.map_surjective f.fst
+    obtain ⟨c, hc⟩ : ∃ c : x.snd ⟶ y.snd, ψ.right.map c = f.snd := ψ.right.map_surjective f.snd
+    refine ⟨⟨a, c, ψ.base.map_injective ?_⟩, hom_ext ha hc⟩
+    -- The square of `f`, with the comparisons of the images written out by `map_obj_iso_hom`.
+    have hw : F'.map (ψ.left.map a) ≫ ψ.squareLeft.iso.inv.app y.fst ≫ ψ.base.map y.iso.hom ≫
+          ψ.squareRight.iso.hom.app y.snd =
+        (ψ.squareLeft.iso.inv.app x.fst ≫ ψ.base.map x.iso.hom ≫
+          ψ.squareRight.iso.hom.app x.snd) ≫ G'.map (ψ.right.map c) := by
+      rw [← map_obj_iso_hom, ← map_obj_iso_hom, ha, hc]
+      exact f.w
+    have hl := ψ.squareLeft.iso.inv.naturality a
+    have hr := ψ.squareRight.iso.hom.naturality c
+    rw [Functor.comp_map, Functor.comp_map] at hl hr
+    rw [← cancel_epi (ψ.squareLeft.iso.inv.app x.fst),
+      ← cancel_mono (ψ.squareRight.iso.hom.app y.snd)]
+    rw [reassoc_of% hl, Category.assoc, Category.assoc, ← hr] at hw
+    simpa only [Functor.map_comp, Category.assoc] using hw
+
+/-- The functor induced by a transformation of cospans is an equivalence when its two outer functors
+are and its middle functor is fully faithful. -/
+instance isEquivalence_map [ψ.left.IsEquivalence] [ψ.right.IsEquivalence] [ψ.base.Full]
+    [ψ.base.Faithful] : (map ψ).IsEquivalence where
 
 /-- Isomorphic transformations of cospans induce isomorphic functors of categorical pullbacks. The
 component at `(a, c, α)` is the pair of components at `a` and `c` of the outer isomorphisms. -/

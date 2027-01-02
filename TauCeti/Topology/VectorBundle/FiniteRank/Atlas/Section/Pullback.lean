@@ -21,11 +21,14 @@ bundle atlas. A continuous section `s` of `A` pulls back to the section `x ↦ s
 
 `C(X, 𝕜) ⊗ Γ(Y, A) → Γ(X, f* A)`, `c ⊗ s ↦ c • (s ∘ f)`,
 
-natural in `A` (`TauCeti.FiniteRankAtlas.Section.baseChange_map`). It is an isomorphism when `A` is
-trivial of constant rank, since both sides are free on the constant coordinate sections. When `Y` is
-compact and normal and the scalars are real or complex, every bundle is a direct summand of a
-trivial one, so the comparison map is an isomorphism for every `A`
-(`TauCeti.FiniteRankAtlas.Section.baseChangeEquiv`). No condition is imposed on `X`.
+natural in `A` (`TauCeti.FiniteRankAtlas.Section.baseChange_map`). Pulling back along the two ways
+round a commutative square gives the same section
+(`TauCeti.FiniteRankAtlas.Section.map_pullbackFunctorCompIsoOfCommSq_hom_app`).
+
+The comparison map is an isomorphism when `A` is trivial of constant rank, since both sides are free
+on the constant coordinate sections. When `Y` is compact and normal and the scalars are real or
+complex, every bundle is a direct summand of a trivial one, so the comparison map is an isomorphism
+for every `A` (`TauCeti.FiniteRankAtlas.Section.baseChangeEquiv`). No condition is imposed on `X`.
 
 The extension of scalars is `TauCeti.BalancedExtension`, which takes the ring homomorphism as an
 argument instead of an algebra structure. For a bundle with a fixed model fibre the pullback of
@@ -81,6 +84,29 @@ theorem map_pullback (g : A ⟶ D) (s : A.Section) :
     rw [map_apply, fiberMap_pullbackMap, pullback_apply, pullback_apply]
     exact (map_apply g s (f x)).symm
 
+/-- Pulling a section back along the two ways round a commutative square gives the same section,
+under the identification `pullbackFunctorCompIsoOfCommSq` of the two pullbacks of the bundle. -/
+@[simp]
+theorem map_pullbackFunctorCompIsoOfCommSq_hom_app {S T : Type*} [TopologicalSpace S]
+    [TopologicalSpace T] {m : C(S, X)} {g : C(S, Y)} {i : C(X, T)} {j : C(Y, T)}
+    (h : i.comp m = j.comp g) {B : FiniteRankAtlas 𝕜 T} (s : B.Section) :
+    map (A := (B.pullback i).pullback m) (D := (B.pullback j).pullback g)
+        ((pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app B) (pullback m (pullback i s)) =
+      pullback g (pullback j s) := by
+  refine ext fun x ↦ (map_apply _ _ x).trans ?_
+  rw [pullback_apply, pullback_apply, pullback_apply, pullback_apply]
+  refine (TotalSpace.mk_inj (E := B.Fiber)).1 <|
+    (mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app h B x (s (i (m x)))).trans ?_
+  exact congrArg (fun y ↦ (⟨y, s y⟩ : TotalSpace Unit B.Fiber)) (DFunLike.congr_fun h x)
+
+/-- Let `a : f* A ⟶ E` and `b : f* D ⟶ E'` be maps out of pulled-back bundles that intertwine the
+pullback of `g : A ⟶ D` with `c : E ⟶ E'`. Then `b` sends the pullback of `g s` to the image under
+`c` of `a` applied to the pullback of `s`, for every section `s` of `A`. -/
+theorem map_pullback_map_eq {E E' : FiniteRankAtlas 𝕜 X} {g : A ⟶ D} {a : A.pullback f ⟶ E}
+    {b : D.pullback f ⟶ E'} {c : E ⟶ E'} (h : pullbackMap f g ≫ b = a ≫ c) (s : A.Section) :
+    map b (pullback f (map g s)) = map c (map a (pullback f s)) := by
+  rw [← map_pullback, ← LinearMap.comp_apply, ← map_comp, h, map_comp, LinearMap.comp_apply]
+
 variable (A) in
 /-- The comparison map `C(X, 𝕜) ⊗ Γ(Y, A) → Γ(X, f* A)`, `c ⊗ s ↦ c • (s ∘ f)`, from the extension
 of scalars of the sections of `A` to the sections of its pullback. -/
@@ -91,6 +117,12 @@ def baseChange : BalancedExtension (ContinuousMap.compRightAlgHom 𝕜 𝕜 f : 
 @[simp] theorem baseChange_tmul (c : C(X, 𝕜)) (s : A.Section) :
     baseChange A f (BalancedExtension.tmul _ c s) = c • pullback f s :=
   BalancedExtension.lift_tmul _ c s
+
+/-- The comparison map sends `1 ⊗ s` to the pullback `s ∘ f`. Not `@[simp]`: `simp` first rewrites
+the left-hand side by `baseChange_tmul`. -/
+theorem baseChange_one_tmul (s : A.Section) :
+    baseChange A f (BalancedExtension.tmul _ 1 s) = pullback f s :=
+  (baseChange_tmul f 1 s).trans (one_smul C(X, 𝕜) (pullback f s))
 
 /-- The comparison map is natural in the bundle. -/
 theorem baseChange_map (g : A ⟶ D) (z : BalancedExtension _ A.Section) :
@@ -148,10 +180,12 @@ noncomputable def baseChangeEquiv :
 @[simp] theorem baseChangeEquiv_apply (z : BalancedExtension _ A.Section) :
     baseChangeEquiv A f z = baseChange A f z := (rfl)
 
+@[simp] theorem coe_baseChangeEquiv : (baseChangeEquiv A f).toLinearMap = baseChange A f :=
+  LinearMap.ext (baseChangeEquiv_apply A f)
+
 @[simp] theorem baseChangeEquiv_symm_pullback (s : A.Section) :
     (baseChangeEquiv A f).symm (pullback f s) = BalancedExtension.tmul _ 1 s := by
-  rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_apply, baseChange_tmul]
-  exact (one_smul C(X, 𝕜) (pullback f s)).symm
+  rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_apply, baseChange_one_tmul]
 
 end Compact
 
