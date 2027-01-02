@@ -81,8 +81,8 @@ reflection `θ ↦ -θ`.
 
 * M. W. Hirsch, *Differential Topology*, Springer GTM 33 (1976), Chapter 8, §§1–2, for
   diffeotopies and their extension across collars.
-* B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 2.1, for lifts of circle
-  homeomorphisms and the two isotopy classes of homeomorphisms of the circle.
+* B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 5.5.2, for the lifts to `ℝ` of
+  orientation-preserving homeomorphisms of the circle.
 -/
 
 public section

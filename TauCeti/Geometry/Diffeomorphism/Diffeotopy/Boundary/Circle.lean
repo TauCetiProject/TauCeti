@@ -31,8 +31,8 @@ The collars are supplied as geometric data; no collar-existence theorem is assum
 
 * M. W. Hirsch, *Differential Topology*, Springer GTM 33 (1976), Chapter 8, §§1–2
   (extension of isotopies across collars).
-* B. Farb and D. Margalit, *A Primer on Mapping Class Groups*, Section 2.1
-  (degree-one lifts of orientation-preserving circle maps).
+* B. Farb and D. Margalit, *A Primer on Mapping Class Groups*, Section 5.5.2 (degree-one lifts of
+  orientation-preserving circle homeomorphisms).
 -/
 
 public section
