@@ -99,21 +99,20 @@ private structure IsCRDisc [NormedSpace ℝ F] (J : F → F →L[ℝ] F) (U : Se
   eq_zero : ∀ z ∈ U, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z Complex.I) = 0
 
 /-- Discs for the equation stay discs under a real rescaling of the domain. -/
-private theorem IsCRDisc.comp_smul [NormedSpace ℝ F] {J : F → F →L[ℝ] F} {u : ℂ → F} {s t : ℝ}
-    (hu : IsCRDisc J (ball 0 s) u) (h : ∀ z ∈ ball (0 : ℂ) t, (s * t⁻¹) • z ∈ ball (0 : ℂ) s) :
-    IsCRDisc J (ball 0 t) fun z ↦ u ((s * t⁻¹) • z) where
-  contDiffOn := hu.contDiffOn.comp (contDiff_const_smul (s * t⁻¹)).contDiffOn h
+private theorem IsCRDisc.comp_smul [NormedSpace ℝ F] {J : F → F →L[ℝ] F} {u : ℂ → F}
+    {U V : Set ℂ} {c : ℝ} (hu : IsCRDisc J U u) (h : MapsTo (c • ·) V U) :
+    IsCRDisc J V fun z ↦ u (c • z) where
+  contDiffOn := hu.contDiffOn.comp (contDiff_const_smul c).contDiffOn h
   eq_zero z hz := by
-    have := hu.eq_zero _ (h z hz)
+    have := hu.eq_zero _ (h hz)
     simp only [fderiv_comp_smul, smul_apply, map_smul]
     rw [← smul_add, this, smul_zero]
 
-private theorem smul_mem_ball {s t : ℝ} (hs : 0 < s) (ht : 0 < t) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) t) : (s * t⁻¹) • z ∈ ball (0 : ℂ) s := by
+private theorem mapsTo_smul_ball {c s t : ℝ} (hc : 0 < c) (h : c * t ≤ s) :
+    MapsTo (c • ·) (ball (0 : ℂ) t) (ball 0 s) := fun z hz ↦ by
   rw [mem_ball_zero_iff] at hz ⊢
-  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-  calc s * t⁻¹ * ‖z‖ < s * t⁻¹ * t := by gcongr
-    _ = s := by field_simp
+  rw [norm_smul, Real.norm_of_nonneg hc.le]
+  exact (mul_lt_mul_of_pos_left hz hc).trans_le h
 
 /-- A family of discs `u c`, for small `c`, close to the translates `V + c` of a disc `V = u 0` on
 the disc of radius `s`. -/
@@ -147,39 +146,35 @@ private theorem exists_pos_forall_exists_translates
       ∃ ρ > 0, ∃ u : F → ℂ → F, IsTranslateFamily J s κ ρ V u := by
   obtain ⟨r, hr, H⟩ := hJ.exists_pos_forall_exists_forall_eq_of_eval_eq_zero hJ0 hJsq hκ
   refine ⟨r, hr, fun s hs hs1 V hV hVr hDV ↦ ?_⟩
-  have hm {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : (s * (1 : ℝ)⁻¹) • z ∈ ball (0 : ℂ) s :=
-    smul_mem_ball hs one_pos hz
-  have hm' {z : ℂ} (hz : z ∈ ball (0 : ℂ) s) : ((1 : ℝ) * s⁻¹) • z ∈ ball (0 : ℂ) 1 :=
-    smul_mem_ball one_pos hs hz
-  have hV' := hV.comp_smul fun z hz ↦ hm hz
-  obtain ⟨ρ, hρ, u, h1, h2, -, h4, h5, h6⟩ := H (fun z ↦ V ((s * (1 : ℝ)⁻¹) • z)) hV'.contDiffOn
+  have hm : MapsTo (s • ·) (ball (0 : ℂ) 1) (ball 0 s) := mapsTo_smul_ball hs (mul_one s).le
+  have hm' : MapsTo (s⁻¹ • ·) (ball (0 : ℂ) s) (ball 0 1) :=
+    mapsTo_smul_ball (inv_pos.2 hs) (inv_mul_cancel₀ hs.ne').le
+  have hV' := hV.comp_smul hm
+  obtain ⟨ρ, hρ, u, h1, h2, -, h4, h5, h6⟩ := H (fun z ↦ V (s • z)) hV'.contDiffOn
     (fun z hz ↦ hVr _ (hm hz)) (fun z hz ↦ by
-      rw [fderiv_comp_smul, norm_smul, Real.norm_of_nonneg (by positivity)]
+      rw [fderiv_comp_smul, norm_smul, Real.norm_of_nonneg hs.le]
       calc _ ≤ 1 * r := by
             gcongr
-            · simpa using hs1
-            · exact hDV _ (hm hz)
+            exact hDV _ (hm hz)
         _ = r := one_mul r) hV'.eq_zero 1 one_ne_zero
-  have hss (z : ℂ) : (s * (1 : ℝ)⁻¹) • ((1 : ℝ) * s⁻¹) • z = z := by
-    rw [smul_smul, inv_one, mul_one, one_mul, mul_inv_cancel₀ hs.ne', one_smul]
-  refine ⟨ρ, hρ, fun c z ↦ u c (((1 : ℝ) * s⁻¹) • z), ?_⟩
-  refine ⟨fun c ↦ IsCRDisc.comp_smul ⟨h1 c, h2 c⟩ fun z hz ↦ hm' hz,
+  refine ⟨ρ, hρ, fun c z ↦ u c (s⁻¹ • z), ?_⟩
+  refine ⟨fun c ↦ IsCRDisc.comp_smul ⟨h1 c, h2 c⟩ hm',
     fun c c' hc hc' z hz ↦ by simpa using h4 c c' hc hc' _ (hm' hz),
-    fun z hz ↦ by simp only [h5 (hm' hz), hss], fun R hR ε hε ↦ ?_⟩
+    fun z hz ↦ by simp only [h5 (hm' hz), smul_inv_smul₀ hs.ne'], fun R hR ε hε ↦ ?_⟩
   have hK : closedBall (0 : ℂ) (R / s) ⊆ ball 0 1 := closedBall_subset_ball ((div_lt_one hs).2 hR)
   have h7 := (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball).1 h6 _ hK
     (isCompact_closedBall _ _)
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 h7 (ε * s) (by positivity)] with c hc z hz
-  have hz' : ((1 : ℝ) * s⁻¹) • z ∈ closedBall (0 : ℂ) (R / s) := by
+  have hz' : s⁻¹ • z ∈ closedBall (0 : ℂ) (R / s) := by
     rw [mem_closedBall_zero_iff] at hz ⊢
-    rw [norm_smul, Real.norm_of_nonneg (by positivity), one_mul, div_eq_inv_mul]
+    rw [norm_smul, Real.norm_of_nonneg (inv_pos.2 hs).le, div_eq_inv_mul]
     gcongr
   have h8 := hc _ hz'
-  rw [dist_eq_norm, norm_sub_rev, fderiv_comp_smul, hss] at h8
+  rw [dist_eq_norm, norm_sub_rev, fderiv_comp_smul, smul_inv_smul₀ hs.ne'] at h8
   rw [fderiv_comp_smul]
-  have h9 : ((1 : ℝ) * s⁻¹) • fderiv ℝ (u c) (((1 : ℝ) * s⁻¹) • z) - fderiv ℝ V z =
-      s⁻¹ • (fderiv ℝ (u c) (((1 : ℝ) * s⁻¹) • z) - (s * (1 : ℝ)⁻¹) • fderiv ℝ V z) := by
-    rw [smul_sub, smul_smul, inv_one, mul_one, one_mul, inv_mul_cancel₀ hs.ne', one_smul]
+  have h9 : s⁻¹ • fderiv ℝ (u c) (s⁻¹ • z) - fderiv ℝ V z =
+      s⁻¹ • (fderiv ℝ (u c) (s⁻¹ • z) - s • fderiv ℝ V z) := by
+    rw [smul_sub, inv_smul_smul₀ hs.ne']
   rw [h9, norm_smul, norm_inv, Real.norm_of_nonneg hs.le, inv_mul_le_iff₀ hs, mul_comm s ε]
   exact h8.le
 
