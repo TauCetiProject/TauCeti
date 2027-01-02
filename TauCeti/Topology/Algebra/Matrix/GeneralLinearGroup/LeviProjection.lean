@@ -11,7 +11,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjecti
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.Order.Compare
+import TauCeti.Topology.Algebra.Group.Subgroup.Congr
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.Topology.Instances.Matrix
 
@@ -26,6 +28,10 @@ subgroup is a continuous section.
 ## Main definitions
 
 * `TauCeti.continuousLeviProjection b R`: the Levi projection, as a continuous homomorphism.
+* `TauCeti.leviProdUnitriangularHomeomorph b R`: the Levi decomposition `P = M N` of the block upper
+  triangular subgroup, as the homeomorphism `M × N ≃ₜ P`, `(m, n) ↦ m * n`.
+* `TauCeti.piUnitsEquivLeviSubgroup hb`: for an injective ranking, the isomorphism of topological
+  groups from `m → Rˣ` to the Levi subgroup, given by diagonal matrices.
 * `TauCeti.leviProjectionRestrict R h`: for a ranking `b'` finer than `b`, the Levi projection of
   `b` from the parabolic subgroup of `b'` to the parabolic subgroup it defines in the Levi subgroup
   of `b`.
@@ -37,6 +43,10 @@ subgroup is a continuous section.
 ## Main results
 
 * `TauCeti.isOpenQuotientMap_continuousLeviProjection`: the projection is an open quotient map.
+* `TauCeti.leviProjection_leviProdUnitriangularHomeomorph`: the Levi projection of `m * n` is `m`.
+* `TauCeti.leviProdUnitriangularHomeomorph_symm_apply_fst`,
+  `TauCeti.coe_leviProdUnitriangularHomeomorph_symm_apply_snd`: the factors of `p` in the Levi
+  decomposition are `φ p` and `(φ p)⁻¹ * p`, for the Levi projection `φ`.
 * `TauCeti.leviSubgroupLeviProjection_leviSubgroupLeviInclusion`,
   `TauCeti.ker_leviSubgroupLeviProjection`: the inclusion of the Levi subgroup of `b'` is a section
   of the projection onto it, and the kernel is the block upper unitriangular subgroup.
@@ -109,6 +119,98 @@ theorem isOpenQuotientMap_continuousLeviProjection [IsTopologicalRing R] :
   MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
     IsQuotientMap.of_inverse (continuous_inclusion leviSubgroup_le_blockTriangularGroup)
       (continuousLeviProjection b R).continuous leviProjection_inclusion
+
+variable (b R) in
+/-- **The Levi decomposition of a standard parabolic subgroup of `GL m R`**: multiplication
+`(m, n) ↦ m * n` is a homeomorphism from the product of the block diagonal and the block upper
+unitriangular subgroup onto the block upper triangular subgroup. The inverse sends `p` to
+`(φ p, (φ p)⁻¹ * p)` for the Levi projection `φ`. -/
+def leviProdUnitriangularHomeomorph [IsTopologicalRing R] :
+    leviSubgroup b R × unitriangularSubgroup b R ≃ₜ blockTriangularGroup R b where
+  toFun p := Subgroup.inclusion leviSubgroup_le_blockTriangularGroup p.1 *
+    Subgroup.inclusion (unitriangularSubgroup_le_blockTriangularGroup b) p.2
+  invFun p := ⟨leviProjection b R p, ⟨(leviProjection b R p : GL m R)⁻¹ * p, by
+    simpa using (leviProjection_eq_one_iff
+      ((Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection b R p))⁻¹ * p)).1
+      (by rw [map_mul, map_inv, leviProjection_inclusion, inv_mul_cancel])⟩⟩
+  left_inv p := by
+    have h : leviProjection b R (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup p.1 *
+        Subgroup.inclusion (unitriangularSubgroup_le_blockTriangularGroup b) p.2) = p.1 := by
+      rw [map_mul, leviProjection_inclusion, (leviProjection_eq_one_iff _).2 (by simp), mul_one]
+    ext1 <;> simp [h]
+  right_inv p := by ext1; simp
+  continuous_toFun := continuous_induced_rng.2 <| by
+    simp only [Function.comp_def, Subgroup.coe_mul, Subgroup.coe_inclusion]
+    fun_prop
+  continuous_invFun := by
+    have h : Continuous fun p ↦ leviProjection b R p := (continuousLeviProjection b R).continuous
+    fun_prop
+
+/-- The homeomorphism `M × N ≃ₜ P` is multiplication. -/
+theorem leviProdUnitriangularHomeomorph_apply [IsTopologicalRing R]
+    (p : leviSubgroup b R × unitriangularSubgroup b R) :
+    leviProdUnitriangularHomeomorph b R p =
+      Subgroup.inclusion leviSubgroup_le_blockTriangularGroup p.1 *
+        Subgroup.inclusion (unitriangularSubgroup_le_blockTriangularGroup b) p.2 :=
+  (rfl)
+
+/-- The homeomorphism `M × N ≃ₜ P` is multiplication in `GL m R`. -/
+@[simp]
+theorem coe_leviProdUnitriangularHomeomorph_apply [IsTopologicalRing R]
+    (p : leviSubgroup b R × unitriangularSubgroup b R) :
+    (leviProdUnitriangularHomeomorph b R p : GL m R) = p.1 * p.2 :=
+  (rfl)
+
+/-- The block diagonal factor of `p` in the Levi decomposition is the Levi projection of `p`. -/
+@[simp]
+theorem leviProdUnitriangularHomeomorph_symm_apply_fst [IsTopologicalRing R]
+    (p : blockTriangularGroup R b) :
+    ((leviProdUnitriangularHomeomorph b R).symm p).1 = leviProjection b R p :=
+  (rfl)
+
+/-- The Levi projection of `m * n` is `m`. -/
+@[simp]
+theorem leviProjection_leviProdUnitriangularHomeomorph [IsTopologicalRing R]
+    (p : leviSubgroup b R × unitriangularSubgroup b R) :
+    leviProjection b R (leviProdUnitriangularHomeomorph b R p) = p.1 := by
+  rw [← leviProdUnitriangularHomeomorph_symm_apply_fst, Homeomorph.symm_apply_apply]
+
+/-- The block upper unitriangular factor of `p` in the Levi decomposition is `(φ p)⁻¹ * p`, for the
+Levi projection `φ`. -/
+@[simp]
+theorem coe_leviProdUnitriangularHomeomorph_symm_apply_snd [IsTopologicalRing R]
+    (p : blockTriangularGroup R b) :
+    (((leviProdUnitriangularHomeomorph b R).symm p).2 : GL m R) =
+      (leviProjection b R p : GL m R)⁻¹ * p :=
+  (rfl)
+
+omit [LinearOrder α] in
+/-- **The Levi subgroup of an injective ranking is the diagonal torus**: the diagonal matrices give
+an isomorphism of topological groups from the product of the unit groups. The inverse reads off the
+diagonal entries. -/
+noncomputable def piUnitsEquivLeviSubgroup (hb : Function.Injective b) :
+    (m → Rˣ) ≃ₜ* leviSubgroup b R :=
+  (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨GeneralLinearGroup.diagonal, continuous_diagGL⟩
+    isEmbedding_diagGL).trans
+      (.subgroupCongr (leviSubgroup_eq_range_diagonal_of_injective hb R).symm)
+
+omit [LinearOrder α] in
+/-- The isomorphism sends `t` to the diagonal matrix with entries `t`. -/
+@[simp]
+theorem coe_piUnitsEquivLeviSubgroup_apply (hb : Function.Injective b) (t : m → Rˣ) :
+    (piUnitsEquivLeviSubgroup hb t : GL m R) = GeneralLinearGroup.diagonal t := by
+  rw [piUnitsEquivLeviSubgroup, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.coe_subgroupCongr_apply, ContinuousMonoidHom.equivRangeOfIsEmbedding_apply]
+  simp
+
+omit [LinearOrder α] in
+/-- The inverse isomorphism reads off the diagonal entries. -/
+@[simp]
+theorem coe_piUnitsEquivLeviSubgroup_symm_apply (hb : Function.Injective b)
+    (g : leviSubgroup b R) (i : m) :
+    ((piUnitsEquivLeviSubgroup hb).symm g i : R) = (g : GL m R).val i i := by
+  obtain ⟨t, rfl⟩ := (piUnitsEquivLeviSubgroup hb).surjective g
+  simp
 
 omit [LinearOrder α] in
 /-- The Levi subgroup is closed in `GL m R` if `R` is Hausdorff. -/

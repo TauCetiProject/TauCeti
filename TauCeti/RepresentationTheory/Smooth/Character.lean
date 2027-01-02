@@ -43,6 +43,9 @@ the line of `χ ∘ φ` (`TauCeti.IsSmoothCharacter.resSmoothRepIso`).
 * `TauCeti.IsSmoothCharacter.isAdmissible_charTwist`,
   `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_iff`: over a noetherian ring, the same for
   admissibility.
+* `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_of_forall_le_ker`: over every commutative ring,
+  the twist of an admissible representation by a smooth character trivial on the compact open
+  subgroups is admissible.
 
 ## References
 
@@ -169,6 +172,17 @@ universe u
 
 variable {A : Type u} [CommRing A] {G : Type*} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {χ : G →* Aˣ}
+
+/-- The twist of an admissible representation by a smooth character that is trivial on the compact
+open subgroups is admissible: it has the same invariants under these subgroups. -/
+theorem IsSmoothCharacter.isAdmissible_charTwist_of_forall_le_ker (hχ : IsSmoothCharacter χ)
+    (hχK : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → (U : Subgroup G) ≤ χ.ker) {V : Type*}
+    [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsAdmissible ρ] :
+    IsAdmissible (charTwist χ ρ) where
+  toIsSmooth := hχ.isSmooth_charTwist ρ
+  finite_invariants U hU := by
+    rw [charTwist_comp_subtype_of_le_ker χ ρ (hχK U hU)]
+    exact IsAdmissible.finite_invariants U hU
 
 /-- The character line `A(χ)` as an object of the smooth category. -/
 noncomputable abbrev IsSmoothCharacter.smoothRep (hχ : IsSmoothCharacter χ) : SmoothRep.{u} A G :=

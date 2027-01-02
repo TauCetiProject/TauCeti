@@ -134,13 +134,11 @@ theorem gl2NormalizedBigCellHom_app_hom_hom_apply
         ((normalizedParabolicIndGL.{u, v, 0, w} A id r).obj W)).obj.ρ.comp
           ((unitriangularSubgroup (id : Fin 2 → Fin 2) F).subgroupOf
             (blockTriangularGroup F id)).subtype)
-        (cellSection.{u, v, w} (X := (twist _ (Subgroup.isSmoothCharacter_modulusChar
-          (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
-          (one_lt_natCard_residueField (K := F) (R := ℕ))
-          (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)).obj
-            ((resFunctor A (continuousLeviProjection id F)).obj W))
+        (cellSection.{u, v, w}
+          (X := (normalizedInflationGL.{u, v, 0, w} A (id : Fin 2 → Fin 2) r).obj W)
           hasOpenBigCell_gl2WeylElement hUN ho hc x) := by
   rw [gl2NormalizedBigCellHom_def]
+  -- `normalizedInflationGL` is by definition inflation followed by the twist in that lemma.
   exact normalizedBigCellHom_app_hom_hom_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ W x
 
 /-- The classes from the big cell are in the kernel of the counit of normalized Frobenius

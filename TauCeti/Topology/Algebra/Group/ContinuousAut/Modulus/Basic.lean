@@ -54,6 +54,8 @@ coefficients in any ring in which the indices are invertible.
 * `Subgroup.conjModulus_apply_eq_one_of_mem`: `mod_N` is trivial on the elements of `N` that lie in
   a compact open subgroup of `N`.
 * `Subgroup.isOpen_ker_conjModulus`: the kernel of `mod_N` is open.
+* `Subgroup.conjModulus_apply_eq_one_of_mem_of_isCompact`: `mod_N` is trivial on the compact
+  subgroups of the normalizer of `N`.
 
 ## References
 
@@ -261,5 +263,20 @@ theorem isOpen_ker_conjModulus : IsOpen (N.conjModulus.ker : Set (normalizer (N 
   refine MonoidHom.mem_ker.2 ((N.conjModulus_apply m).trans <|
     ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact ?_)
   rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup, hm]
+
+variable {N} in
+/-- **The conjugation modulus is trivial on compact subgroups** of the normalizer of `N`: the kernel
+has finite index in such a subgroup, and a positive rational number with a power equal to `1` is
+`1`. -/
+theorem conjModulus_apply_eq_one_of_mem_of_isCompact {K : Subgroup (normalizer (N : Set G))}
+    (hK : IsCompact (K : Set (normalizer (N : Set G)))) {m : normalizer (N : Set G)} (hm : m ∈ K) :
+    N.conjModulus m = 1 := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have := quotient_finite_of_isOpen (N.conjModulus.ker.subgroupOf K)
+    (N.isOpen_ker_conjModulus.preimage continuous_subtypeVal)
+  obtain ⟨n, hn, -, h⟩ := exists_pow_mem_of_relIndex_ne_zero
+    (index_ne_zero_of_finite (H := N.conjModulus.ker.subgroupOf K)) hm
+  have h : N.conjModulus m ^ n = 1 := by rw [← map_pow, MonoidHom.mem_ker.1 h.1]
+  exact (pow_eq_one_iff_of_nonneg zero_le hn.ne').1 h
 
 end Subgroup

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
@@ -57,6 +58,8 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.permutationGL_mem_integralGL`, `HeckeRing.GLn.diagonal_unitsMap_mem_integralGL`
   and `HeckeRing.GLn.transvectionUnit_algebraMap_mem_integralGL`: the permutation matrices, the
   diagonal matrices with entries in `Rˣ` and the transvections over `R` lie in `GL_ι(R)`.
+* `HeckeRing.GLn.leviProjection_mem_integralGL`: the Levi projection of a standard parabolic
+  subgroup maps `P ∩ GL_ι(R)` into `GL_ι(R)`.
 * `HeckeRing.GLn.diag_mem_range_unitsMap_of_mem_integralGL`: the diagonal entries of an upper
   triangular matrix in `GL_ι(R)` are units of `R`, if `R → K` is injective.
 * `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
@@ -129,6 +132,40 @@ theorem diagonal_unitsMap_mem_integralGL (u : ι → Rˣ) :
 theorem transvectionUnit_algebraMap_mem_integralGL {i j : ι} (hij : i ≠ j) (c : R) :
     TauCeti.transvectionUnit hij (algebraMap R K c) ∈ integralGL R K ι :=
   ⟨TauCeti.transvectionUnit hij c, TauCeti.map_transvectionUnit _ hij c⟩
+
+open TauCeti in
+/-- **The Levi projection preserves integrality**: the block diagonal part of a block upper
+triangular matrix in `GL_ι(R)` is in `GL_ι(R)`. The map `R → K` need not be injective. -/
+theorem leviProjection_mem_integralGL {α : Type*} [LinearOrder α] {b : ι → α}
+    {p : blockTriangularGroup K b} (hp : (p : GL ι K) ∈ integralGL R K ι) :
+    (leviProjection b K p : GL ι K) ∈ integralGL R K ι := by
+  obtain ⟨g, hg⟩ := hp
+  -- Over the image `S` of `R` in `K` the matrix is still block upper triangular.
+  let S := (algebraMap R K).range
+  let f := (algebraMap R K).rangeRestrict
+  have hS (h : GL ι R) : GeneralLinearGroup.map S.subtype (GeneralLinearGroup.map f h) =
+      GeneralLinearGroup.map (algebraMap R K) h :=
+    GeneralLinearGroup.ext fun i j ↦ by simp [S, f]
+  let q : blockTriangularGroup S b := ⟨GeneralLinearGroup.map f g, by
+    have h := mem_blockTriangularGroup_iff.1 p.property
+    rw [← hg, ← hS] at h
+    exact mem_blockTriangularGroup_iff.2 fun i j hij ↦ Subtype.val_injective (by simpa using h hij)⟩
+  -- Its Levi projection is `q * u` for a block unitriangular `u`, which lifts to `R`.
+  let u := q⁻¹ * Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+    (leviProjection b S q)
+  have hu : (u : GL ι S) ∈ unitriangularSubgroup b S :=
+    (leviProjection_eq_one_iff u).1 <| by
+      rw [map_mul, map_inv, leviProjection_inclusion, inv_mul_cancel]
+  obtain ⟨v, -, hv⟩ := (map_generalLinearGroupMap_unitriangularSubgroup_of_surjective b
+    (algebraMap R K).rangeRestrict_surjective).ge hu
+  refine ⟨g * v, ?_⟩
+  have h : GeneralLinearGroup.map f (g * v) = leviProjection b S q := by
+    rw [map_mul, hv]
+    simp [u, q]
+  rw [← hS, h]
+  ext1
+  rw [coe_leviProjection, ← hg, ← hS]
+  simp [blockDiagonalPart_map, q]
 
 /-- Inverse transpose preserves `GL_ι(R)`. Not tagged `@[simp]` because `integralGL` is an `abbrev`
 for `MonoidHom.range`, so `MonoidHom.mem_range` already simplifies the left-hand side (`simpNF`). -/
@@ -225,24 +262,17 @@ theorem diagonal_mem_integralGL_of_mul_mem {m R K : Type*} [Fintype m] [LinearOr
     (hu : u ∈ TauCeti.upperUnitriangularGroup m K)
     (h : GeneralLinearGroup.diagonal t * u ∈ integralGL R K m) :
     GeneralLinearGroup.diagonal t ∈ integralGL R K m := by
-  -- It suffices to lift `u`: its entries are those of `t * u`, times the diagonal entries of
-  -- `(t * u)⁻¹`, which are the inverses of those of `t`.
-  refine ((integralGL R K m).mul_mem_cancel_right ?_).1 h
-  obtain ⟨B, hB⟩ := inv_mem h
-  obtain ⟨A, hA⟩ := h
-  have hA_apply (i j : m) : algebraMap R K (A i j) = t i * u i j := by
-    simpa using congr($hA i j)
-  have hB_apply (i : m) : algebraMap R K (B i i) = ((t i)⁻¹ : Kˣ) := by
-    have hu' := TauCeti.UpperUnitriangularGroup.mem_iff.1 (inv_mem hu)
-    rw [_root_.mul_inv_rev, ← map_inv] at hB
-    simpa [-coe_units_inv, -map_inv, hu'.apply_diag] using congr($hB i i)
-  refine ⟨TauCeti.upperUnitriangularOfEntries fun p ↦
-    B p.val.fst p.val.fst * A p.val.fst p.val.snd, ?_⟩
-  rw [← TauCeti.UpperUnitriangularGroup.coe_map]
-  refine congrArg Subtype.val (a₂ := ⟨u, hu⟩) (TauCeti.UpperUnitriangularGroup.ext fun i j hij ↦ ?_)
-  rw [TauCeti.UpperUnitriangularGroup.map_apply, TauCeti.coe_upperUnitriangularOfEntries_apply,
-    TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem _ _ hij.ne hij, map_mul, hA_apply, hB_apply,
-    Units.inv_mul_cancel_left]
+  -- For the ranking by `id`, the Levi projection of `t * u` is `t`.
+  let t' : TauCeti.leviSubgroup (id : m → m) K :=
+    ⟨GeneralLinearGroup.diagonal t, TauCeti.diagGL_mem_leviSubgroup id t⟩
+  have hu' : u ∈ TauCeti.unitriangularSubgroup (id : m → m) K := by
+    rwa [TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id]
+  let u' : TauCeti.blockTriangularGroup K (id : m → m) :=
+    ⟨u, TauCeti.unitriangularSubgroup_le_blockTriangularGroup id hu'⟩
+  have := leviProjection_mem_integralGL
+    (p := Subgroup.inclusion TauCeti.leviSubgroup_le_blockTriangularGroup t' * u') h
+  rwa [map_mul, TauCeti.leviProjection_inclusion, (TauCeti.leviProjection_eq_one_iff u').2 hu',
+    mul_one] at this
 
 /-- When `R → K` is injective, the diagonal entries of an upper triangular matrix in `GL_m(R)` are
 units of `R`. -/
