@@ -300,28 +300,30 @@ theorem weightCoordinates_map (φ : CartanDatum.Hom D D') (hq : q ≠ 0) (μ : X
       AlgEquiv.toLinearMap_apply, halfEquiv_halfScale, φ.pairing_weightMap, φ.pairing_root_map]
   simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply] using LinearMap.congr_fun h u
 
+/-- The map between the tensor squares of the half algebras given by a morphism of Cartan data is
+bijective. -/
+private theorem bijective_map_halfEquiv (φ : CartanDatum.Hom D D') :
+    Function.Bijective
+      (TensorProduct.map (halfEquiv φ q).toLinearMap (halfEquiv φ q).toLinearMap) :=
+  TensorProduct.map_bijective (halfEquiv φ q).bijective (halfEquiv φ q).bijective
+
 /-- **The left ideals of weights are compatible with morphisms of Cartan data.** For a morphism
 `φ : D → D'` and a weight `μ` of `D'`, the image of `u` in `U_q(D')` lies in the left ideal of `μ`
 if and only if `u` lies in the left ideal of the weight `φ^* μ` of `D`. -/
 theorem map_mem_weightLeftIdeal_iff (φ : CartanDatum.Hom D D') (hq : q ≠ 0) {μ : X'}
     {u : QuantizedEnvelopingAlgebra D q} :
     map φ q u ∈ weightLeftIdeal D' q μ ↔ u ∈ weightLeftIdeal D q (φ.weightMap μ) := by
-  have hinj : Function.Injective (TensorProduct.map (halfEquiv φ q).toLinearMap
-      (halfEquiv φ q).toLinearMap) :=
-    (TensorProduct.congr (halfEquiv φ q).toLinearEquiv (halfEquiv φ q).toLinearEquiv).injective
   rw [mem_weightLeftIdeal_iff hq, mem_weightLeftIdeal_iff hq, weightCoordinates_map,
-    map_eq_zero_iff _ hinj]
+    map_eq_zero_iff _ (bijective_map_halfEquiv φ).injective]
 
 /-- For a morphism `φ : D → D'` of Cartan data and a weight `μ` of `D'`, every element of `U_q(D')`
 is congruent to the image of an element of `U_q(D)` modulo the left ideal of `μ`. -/
 theorem exists_sub_map_mem_weightLeftIdeal (φ : CartanDatum.Hom D D') (hq : q ≠ 0) (μ : X')
     (u' : QuantizedEnvelopingAlgebra D' q) : ∃ u, u' - map φ q u ∈ weightLeftIdeal D' q μ := by
-  obtain ⟨t, ht⟩ := (TensorProduct.congr (halfEquiv φ q).toLinearEquiv
-    (halfEquiv φ q).toLinearEquiv).surjective (weightCoordinates D' hq μ u')
+  obtain ⟨t, ht⟩ := (bijective_map_halfEquiv φ).surjective (weightCoordinates D' hq μ u')
   refine ⟨halvesMul D q t, ?_⟩
   rw [mem_weightLeftIdeal_iff hq, map_sub, weightCoordinates_map, weightCoordinates_halvesMul,
-    sub_eq_zero]
-  exact ht.symm
+    ht, sub_self]
 
 end Functoriality
 
