@@ -90,6 +90,9 @@ constant `c` to `g` does not change `d_g`, so `2 ‖g + c - h‖` is also a boun
   and the largest sum of distances.
 * `TauCeti.CodedTree.proj_eq_proj_iff`: `p_g s = p_g t` exactly when `d_g(s, t) = 0`.
 * `TauCeti.CodedTree.continuous_proj`: `p_g` is continuous; so `T_g` is compact.
+* `TauCeti.CodedTree.isQuotientMap_proj`: `p_g` is a quotient map.
+* `TauCeti.CodedTree.continuous_lift`: the descent of a continuous function respecting `d_g = 0`
+  is continuous.
 * `TauCeti.CodedTree.dist_proj`: `dist (p_g s) (p_g t) = d_g(s, t)`.
 * `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
   `p_g(s)` is `g s - g 0`; so the largest distance to the root is `max g - g 0`
@@ -676,6 +679,20 @@ theorem diam_univ (g : C(I, ℝ)) :
       (Metric.diam (univ : Set (CodedTree g))) :=
     ⟨⟨(s, t), h⟩, forall_mem_range.2 fun p ↦ codingDist_le_diam g p.1 p.2⟩
   exact hg.isLUB.iSup_eq.symm
+
+/-- The projection `p_g : [0, 1] → T_g` is a quotient map. -/
+theorem isQuotientMap_proj (g : C(I, ℝ)) : Topology.IsQuotientMap (proj g) :=
+  Topology.IsQuotientMap.of_surjective_continuous (surjective_proj g) (continuous_proj g)
+
+/-- The descent of a continuous function on `[0, 1]` respecting `d_g(s, t) = 0` to `T_g` is
+continuous. -/
+@[fun_prop, continuity]
+theorem continuous_lift (g : C(I, ℝ)) {X : Type*} [TopologicalSpace X] {f : I → X}
+    (hf : ∀ s t, codingDist g s t = 0 → f s = f t) (hc : Continuous f) :
+    Continuous (lift g f hf) :=
+  (isQuotientMap_proj g).continuous_iff.2 <| by
+    have hcomp : lift g f hf ∘ proj g = f := funext fun s ↦ lift_proj g f hf s
+    rwa [hcomp]
 
 /-- `T_g` is a geodesic space: any two of its points are joined by a geodesic segment. -/
 instance instIsGeodesicSpace (g : C(I, ℝ)) : IsGeodesicSpace (CodedTree g) :=
