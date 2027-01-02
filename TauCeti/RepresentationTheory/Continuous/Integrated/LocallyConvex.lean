@@ -146,7 +146,6 @@ theorem _root_.ContinuousLinearMap.apply_locallyConvexIntegratedOperatorCc {F : 
 theorem eq_locallyConvexIntegratedOperatorCc_apply_iff {f : C_c(G, 𝕜)} {v w : V} :
     w = locallyConvexIntegratedOperatorCc π hπ μ f v ↔
       ∀ ℓ : V →L[𝕜] 𝕜, ℓ w = ∫ g, f g * ℓ (π g v) ∂μ := by
-  have : IsScalarTower ℝ 𝕜 V := inferInstance
   rw [SeparatingDual.eq_iff_forall_dual_eq (R := 𝕜)]
   simp only [ContinuousLinearMap.apply_locallyConvexIntegratedOperatorCc π hπ μ, smul_eq_mul]
 
@@ -155,7 +154,6 @@ theorem eq_locallyConvexIntegratedOperatorCc_apply_iff {f : C_c(G, 𝕜)} {v w :
 theorem _root_.Seminorm.apply_locallyConvexIntegratedOperatorCc_le {p : Seminorm 𝕜 V}
     (hp : Continuous p) (f : C_c(G, 𝕜)) (v : V) :
     p (locallyConvexIntegratedOperatorCc π hπ μ f v) ≤ ∫ g, ‖f g‖ * p (π g v) ∂μ := by
-  have : IsScalarTower ℝ 𝕜 V := inferInstance
   rw [locallyConvexIntegratedOperatorCc_apply]
   refine ((p.restrictScalars ℝ).apply_compactSupportIntegral_le μ hp _ _).trans_eq ?_
   simp [map_smul_eq_mul]
@@ -165,7 +163,6 @@ it contains `π(f) v`. The subspace need not be invariant. -/
 theorem locallyConvexIntegratedOperatorCc_apply_mem {W : Submodule 𝕜 V} (hW : IsClosed (W : Set V))
     {f : C_c(G, 𝕜)} {v : V} (h : ∀ g ∈ tsupport f, π g v ∈ W) :
     locallyConvexIntegratedOperatorCc π hπ μ f v ∈ W := by
-  have : IsScalarTower ℝ 𝕜 V := inferInstance
   rw [locallyConvexIntegratedOperatorCc_apply, ← Submodule.restrictScalars_mem ℝ]
   refine ContinuousMap.compactSupportIntegral_mem μ (by simpa using hW) _ fun g ↦ ?_
   rw [Submodule.restrictScalars_mem, ContinuousMap.coe_mk]
@@ -200,7 +197,6 @@ theorem _root_.Seminorm.apply_locallyConvexIntegratedOperatorCc_sub_le {p : Semi
     (hp : Continuous p) (f : C_c(G, 𝕜)) (v : V) :
     p (locallyConvexIntegratedOperatorCc π hπ μ f v - (∫ g, f g ∂μ) • v) ≤
       ∫ g, ‖f g‖ * p (π g v - v) ∂μ := by
-  have : IsScalarTower ℝ 𝕜 V := inferInstance
   have ht : Continuous fun p : G × V ↦ trivial 𝕜 G V p.1 p.2 := by simpa using continuous_snd
   have h₁ := hasCompactSupport_weightedOrbit π hπ f v
   have h₂ := hasCompactSupport_weightedOrbit (trivial 𝕜 G V) ht f v
@@ -266,7 +262,6 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopo
 theorem locallyConvexIntegratedOperatorCc_haarProb (f : C_c(G, 𝕜)) :
     locallyConvexIntegratedOperatorCc π hπ (haarProb G) f =
       locallyConvexIntegratedOperator π hπ f.toContinuousMap := by
-  have : IsScalarTower ℝ 𝕜 V := inferInstance
   ext v
   refine .symm <| (eq_locallyConvexIntegratedOperatorCc_apply_iff π hπ _).2 fun ℓ ↦ ?_
   rw [locallyConvexIntegratedOperator_apply, ℓ.apply_compactIntegral]

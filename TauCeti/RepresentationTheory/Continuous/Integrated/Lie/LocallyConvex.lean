@@ -73,10 +73,11 @@ theorem tendsto_locallyConvexIntegratedOperatorCc_smoothApproximateIdentity [Fin
       (LieTestFunction.toCompactlySupportedContinuousMap I G
         (LieTestFunction.smoothApproximateIdentity I μ U)) v) atBot (𝓝 v) := by
   refine tendsto_locallyConvexIntegratedOperatorCc π hπ μ (by simp) (fun φ hφ hφ₁ ↦ ?_) v
-  rw [← Complex.ofReal_re 0, ← hφ₁]
-  have h := LieTestFunction.tendsto_integral_smoothApproximateIdentity_smul I μ
-    (Complex.continuous_ofReal.comp hφ)
-  refine (Complex.continuous_re.tendsto _).comp h |>.congr fun U ↦ ?_
+  have h := (Complex.continuous_re.tendsto _).comp <|
+    LieTestFunction.tendsto_integral_smoothApproximateIdentity_smul I μ
+      (Complex.continuous_ofReal.comp hφ)
+  simp only [Function.comp_apply, hφ₁, Complex.ofReal_zero, Complex.zero_re] at h
+  refine h.congr fun U ↦ ?_
   have hn (x : G) : LieTestFunction.smoothApproximateIdentity I μ U x =
       ‖LieTestFunction.smoothApproximateIdentity I μ U x‖ :=
     (Complex.norm_of_nonneg' (LieTestFunction.smoothApproximateIdentity_nonneg I μ U x)).symm

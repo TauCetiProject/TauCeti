@@ -283,11 +283,11 @@ theorem compactSupportIntegral_mem {W : Submodule ℝ E} (hW : IsClosed (W : Set
   have := hW.completeSpace_coe
   have : IsUniformAddGroup W := W.toAddSubgroup.isUniformAddGroup
   let g : C(X, W) := ⟨fun x ↦ ⟨f x, h x⟩, f.continuous.subtype_mk h⟩
-  have hg : HasCompactSupport g :=
-    hf.mono' fun x hx ↦ subset_closure fun h0 ↦ hx (Subtype.ext h0)
+  have hg : HasCompactSupport g := hf.mono fun x ↦ by simp [g]
   have hfg : (ContinuousMap.ofClass W.subtypeL).comp g = f := by ext; simp [g]
-  have hW := W.subtypeL.compactSupportIntegral_comp_comm μ g hg
-  simp only [hfg, Submodule.subtypeL_apply] at hW
-  exact hW ▸ Subtype.property _
+  have hint := W.subtypeL.compactSupportIntegral_comp_comm μ g hg
+  simp only [hfg, Submodule.subtypeL_apply] at hint
+  rw [hint]
+  exact Submodule.coe_mem _
 
 end ContinuousMap
