@@ -352,7 +352,7 @@ theorem finrank_range_negativeSpectralProjection (hh : IsStrictlyPositive h♯)
     Module.finrank ℝ ((q.negativeSpectralProjection h).range) =
       sigNeg q.toBilinForm.toQuadraticMap := by
   obtain ⟨hcompl, hneg, hpos⟩ := isCompl_range_ker_negativeSpectralProjection hh hq
-  refine (QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _ hcompl
+  refine (QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef _ hcompl.codisjoint
     (fun x hx0 ↦ ?_) fun x hx ↦ by simpa using hpos x hx).symm
   have := hneg x x.property (by simpa using hx0)
   simpa [QuadraticMap.restrict_apply] using this
@@ -364,7 +364,7 @@ theorem finrank_ker_negativeSpectralProjection (hh : IsStrictlyPositive h♯)
     Module.finrank ℝ ((q.negativeSpectralProjection h).ker) =
       sigPos q.toBilinForm.toQuadraticMap := by
   obtain ⟨hcompl, hneg, -⟩ := isCompl_range_ker_negativeSpectralProjection hh hq
-  refine (QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _ hcompl.symm
+  refine (QuadraticForm.sigPos_eq_finrank_of_codisjoint_of_posDef _ hcompl.symm.codisjoint
     (fun x hx0 ↦ ?_) fun x hx ↦ ?_).symm
   · -- A vector `x` of the kernel is its own complement `x - P x`.
     have hxP : (x : E) - q.negativeSpectralProjection h x = x := by

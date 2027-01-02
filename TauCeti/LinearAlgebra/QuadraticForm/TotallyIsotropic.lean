@@ -41,6 +41,8 @@ vector of `W`, that is, when the restriction of `Q` to `W` is zero.
 * `QuadraticMap.IsTotallyIsotropic.eq_zero_of_polar_eq_zero`: for a form with trivial radical and
   `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'` which is polar-orthogonal to `W`
   vanishes.
+* `QuadraticMap.IsTotallyIsotropic.isCompl_of_codisjoint`: for a form with trivial radical, two
+  totally isotropic subspaces spanning the space are complementary.
 * `QuadraticMap.IsTotallyIsotropic.finrank_eq_of_codisjoint`: two totally isotropic subspaces
   spanning a quadratic space with trivial radical have the same `finrank` (the dimension when
   finite, and `0` for both otherwise).
@@ -251,6 +253,14 @@ theorem IsTotallyIsotropic.eq_zero_of_polar_eq_zero (hW' : Q.IsTotallyIsotropic 
     rw [polar_add_right, hW'.polar_eq_zero hy hz', polar_comm, hyW x hx, add_zero]
   have hrad : y ∈ Q.radical := ⟨hW'.apply_eq_zero hy, LinearMap.ext hpolar⟩
   simpa [hQ] using hrad
+
+/-- Two totally isotropic subspaces spanning a space on which `Q` has trivial radical are
+complementary. -/
+theorem IsTotallyIsotropic.isCompl_of_codisjoint (hW : Q.IsTotallyIsotropic W)
+    (hW' : Q.IsTotallyIsotropic W') (hQ : Q.radical = ⊥) (hWW' : Codisjoint W W') :
+    IsCompl W W' :=
+  ⟨Submodule.disjoint_def.2 fun _ hxW hxW' ↦
+    hW'.eq_zero_of_polar_eq_zero hQ hWW' hxW' fun _ ha ↦ hW.polar_eq_zero ha hxW, hWW'⟩
 
 /-- For `Q` with trivial radical and `W ⊔ W' = ⊤` with `W'` totally isotropic, the polar pairing
 of `W'` with `W` is injective in the `W'` variable. -/

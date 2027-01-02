@@ -277,8 +277,8 @@ private theorem sigNeg_hessianQuadraticForm_eq_finrank_range_descExt {x₀ : W �
       (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀) =
       finrank ℝ (LinearMap.range (descExt W w (ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i))) := by
   set b := ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i
-  refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
-    (isCompl_range_descExt_ker_descRestr b) (fun v hv ↦ ?_)
+  refine QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef _
+    (isCompl_range_descExt_ker_descRestr b).codisjoint (fun v hv ↦ ?_)
     fun v hv ↦ hessianQuadraticForm_norm_add_sum_smul_sq_nonneg (mem_ker_descRestr.1 hv)
   obtain ⟨g, hg⟩ := LinearMap.mem_range.1 v.property
   rw [QuadraticMap.restrict_apply, neg_apply, neg_pos]

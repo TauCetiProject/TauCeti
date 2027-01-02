@@ -100,22 +100,17 @@ theorem nondegenerate_domainCrossingForm_neg (hA : Injective ((ι : D →ₗ[ℝ
 /-- The crossing form with derivative `-ι`, which is `x ↦ -‖ι x‖²`, takes no positive values, so
 its positive index of inertia vanishes. -/
 @[simp]
-theorem sigPos_domainCrossingForm_neg : sigPos (ι.domainCrossingForm A (-ι)) = 0 := by
-  by_cases hfin : FiniteDimensional ℝ A.ker
-  · exact (QuadraticForm.forall_nonpos_iff_sigPos_eq_zero _).1 fun x ↦ by simp
-  · exact QuadraticForm.sigPos_eq_zero_of_not_finite _ hfin
+theorem sigPos_domainCrossingForm_neg : sigPos (ι.domainCrossingForm A (-ι)) = 0 :=
+  QuadraticForm.sigPos_eq_zero_of_nonpos fun x ↦ by simp
 
 /-- If `ι` is injective on the kernel of `A`, the crossing form with derivative `-ι` is negative
 definite, so its negative index of inertia is the dimension of the kernel. -/
 theorem sigNeg_domainCrossingForm_neg (hA : Injective ((ι : D →ₗ[ℝ] H) ∘ₗ A.ker.subtype)) :
     sigNeg (ι.domainCrossingForm A (-ι)) = finrank ℝ A.ker := by
-  by_cases hfin : FiniteDimensional ℝ A.ker
-  swap
-  · rw [QuadraticForm.sigNeg_eq_zero_of_not_finite _ hfin, finrank_of_not_finite hfin]
-  rw [QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _ isCompl_top_bot
-    (fun x hx ↦ ?_) (fun x hx ↦ by simp [(Submodule.mem_bot ℝ).1 hx]), finrank_top]
-  simp only [QuadraticMap.restrict_apply, neg_apply, neg_pos]
-  exact domainCrossingForm_neg_lt_zero hA fun h ↦ hx (Subtype.ext h)
+  rw [← sigPos_neg]
+  refine QuadraticForm.sigPos_eq_finrank_of_posDef fun x hx ↦ ?_
+  rw [neg_apply, neg_pos]
+  exact domainCrossingForm_neg_lt_zero hA hx
 
 end ContinuousLinearMap
 

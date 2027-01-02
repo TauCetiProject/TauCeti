@@ -217,16 +217,11 @@ theorem isLorentzian_iff_exists_apply_self_neg [FiniteDimensional ℝ V] :
     rw [hx x] at hxx
     exact lt_irrefl _ hxx
   · -- `b` is negative definite on the line `ℝ v` and positive semidefinite on its complement.
-    rw [QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
-      (isCompl_span_singleton_orthogonal (B := b) hv.ne), finrank_span_singleton hv0]
-    · rintro ⟨x, hx⟩ hx0
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx
-      have hc : c ≠ 0 := by
-        rintro rfl
-        simp at hx0
-      simp only [QuadraticMap.restrict_apply, _root_.neg_apply, BilinMap.toQuadraticMap_apply,
-        map_smul, LinearMap.smul_apply, smul_eq_mul]
-      nlinarith [mul_self_pos.mpr hc]
+    rw [QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef _
+      (isCompl_span_singleton_orthogonal (B := b) hv.ne).codisjoint,
+      finrank_span_singleton hv0]
+    · exact QuadraticMap.posDef_restrict_span_singleton (Q := -b.toQuadraticMap) (y := v)
+        (by simpa using hv)
     · intro x hx
       rcases eq_or_ne x 0 with rfl | hx0
       · simp

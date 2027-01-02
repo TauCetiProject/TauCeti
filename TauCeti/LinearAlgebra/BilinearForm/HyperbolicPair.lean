@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Signature
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -34,9 +35,12 @@ both lines, and its polar form pairs them perfectly: `polar (a (1 ⊗ v)) (c (1 
   (`LinearMap.BilinForm.nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span`);
 * over a linearly ordered field both of its indices of inertia are one
   (`LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`,
-  `LinearMap.BilinForm.sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`), by the
-  signature of a form split by complementary totally isotropic subspaces
-  (`QuadraticForm.sigPos_eq_finrank_of_isCompl`).
+  `LinearMap.BilinForm.sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`): the
+  isotropic line through `1 ⊗ t` has half the dimension, so the two indices are equal
+  (`QuadraticForm.sigPos_eq_sigNeg_of_isTotallyIsotropic`), and they add up to the dimension
+  (`QuadraticForm.sigPos_add_sigNeg_of_nondegenerate`).
+
+None of these three facts uses `B v v = 0`.
 
 The vector `1 ⊗ t + L (1 ⊗ v)` has square `2L`
 (`LinearMap.BilinForm.baseChange_apply_tmul_add_smul_tmul_self`). Over a linearly ordered field,
@@ -307,34 +311,44 @@ end CharZero
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
-/-- **Positive index one.** If `v, t` is a hyperbolic pair of a `ℤ`-valued form `B` spanning `H`
-modulo torsion, then over a linearly ordered field `𝕜` the quadratic form `x ↦ B_𝕜 x x` on
+/-- Both indices of inertia are one: they are equal, since the isotropic line through `1 ⊗ t` has
+half the dimension, and they add up to the dimension two. -/
+private theorem sigPos_eq_one_and_sigNeg_eq_one (ht : B t t = 0) (hvt : B v t = 1)
+    (htv : B t v = 1) (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
+    sigPos (B.baseChange 𝕜).toQuadraticMap = 1 ∧ sigNeg (B.baseChange 𝕜).toQuadraticMap = 1 := by
+  have := finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
+  have hdim := finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
+  have hnd :=
+    nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
+  have hsum := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _ hnd
+  have hline : Module.finrank 𝕜 (𝕜 ∙ ((1 : 𝕜) ⊗ₜ[ℤ] t)) = 1 :=
+    finrank_span_singleton (one_tmul_ne_zero hvt htv).2
+  have hiso := isTotallyIsotropic_span_one_tmul (𝕜 := 𝕜) ht
+  let _ : Invertible (2 : 𝕜) := invertibleOfNonzero two_ne_zero
+  have heq := QuadraticForm.sigPos_eq_sigNeg_of_isTotallyIsotropic hnd hiso (by omega)
+  omega
+
+/-- **Positive index one.** Let `v, t` span `H` modulo torsion, with `B t t = 0` and
+`B v t = B t v = 1` for a `ℤ`-valued form `B`, for example a hyperbolic pair; the value of `B v v`
+does not matter. Then over a linearly ordered field `𝕜` the quadratic form `x ↦ B_𝕜 x x` on
 `𝕜 ⊗[ℤ] H` has positive index of inertia one. When `B` is the intersection form on
 `H = H²(X; ℤ)` of a closed oriented four-manifold `X` and `𝕜 = ℝ`, this is `b₂⁺(X) = 1`. -/
-theorem sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span (hv : B v v = 0)
-    (ht : B t t = 0) (hvt : B v t = 1) (htv : B t v = 1)
+theorem sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span (ht : B t t = 0)
+    (hvt : B v t = 1) (htv : B t v = 1)
     (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
-    sigPos (B.baseChange 𝕜).toQuadraticMap = 1 := by
-  have := finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
-  rw [QuadraticForm.sigPos_eq_finrank_of_isCompl _
-      (nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt htv hspan)
-      (isCompl_span_one_tmul ht hvt htv hspan)
-      (isTotallyIsotropic_span_one_tmul hv)
-      (isTotallyIsotropic_span_one_tmul ht),
-    finrank_span_singleton (one_tmul_ne_zero hvt htv).1]
+    sigPos (B.baseChange 𝕜).toQuadraticMap = 1 :=
+  (sigPos_eq_one_and_sigNeg_eq_one ht hvt htv hspan).1
 
-/-- **Negative index one.** If `v, t` is a hyperbolic pair of a `ℤ`-valued form `B` spanning `H`
-modulo torsion, then over a linearly ordered field `𝕜` the quadratic form `x ↦ B_𝕜 x x` on
+/-- **Negative index one.** Let `v, t` span `H` modulo torsion, with `B t t = 0` and
+`B v t = B t v = 1` for a `ℤ`-valued form `B`, for example a hyperbolic pair; the value of `B v v`
+does not matter. Then over a linearly ordered field `𝕜` the quadratic form `x ↦ B_𝕜 x x` on
 `𝕜 ⊗[ℤ] H` has negative index of inertia one. When `B` is the intersection form on
 `H = H²(X; ℤ)` of a closed oriented four-manifold `X` and `𝕜 = ℝ`, this is `b₂⁻(X) = 1`. -/
-theorem sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span (hv : B v v = 0)
-    (ht : B t t = 0) (hvt : B v t = 1) (htv : B t v = 1)
+theorem sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span (ht : B t t = 0)
+    (hvt : B v t = 1) (htv : B t v = 1)
     (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
-    sigNeg (B.baseChange 𝕜).toQuadraticMap = 1 := by
-  rw [QuadraticForm.sigNeg_eq_sigPos_of_isCompl _ (isCompl_span_one_tmul ht hvt htv hspan)
-      (isTotallyIsotropic_span_one_tmul hv)
-      (isTotallyIsotropic_span_one_tmul ht),
-    sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span hv ht hvt htv hspan]
+    sigNeg (B.baseChange 𝕜).toQuadraticMap = 1 :=
+  (sigPos_eq_one_and_sigNeg_eq_one ht hvt htv hspan).2
 
 /-- **The half of the positive cone containing `t + L v`.** Let `v, t` be a hyperbolic pair of a
 `ℤ`-valued form `B` spanning `H` modulo torsion. A vector `y` of `𝕜 ⊗[ℤ] H` with `B_𝕜 y y > 0`
@@ -353,7 +367,7 @@ theorem baseChange_apply_tmul_add_smul_tmul_pos_iff (hv : B v v = 0) (ht : B t t
   have h := QuadraticForm.polar_pos_iff_polar_pos (x := (1 : 𝕜) ⊗ₜ t) (y := y)
     (z := (1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v)
     (nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt htv hspan)
-    (sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span hv ht hvt htv hspan).le
+    (sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span ht hvt htv hspan).le
     (by simp [ht]) (one_tmul_ne_zero hvt htv).2 (by rwa [BilinMap.toQuadraticMap_apply])
     (by rw [BilinMap.toQuadraticMap_apply, baseChange_apply_tmul_add_smul_tmul_self hv ht hvt htv]
         positivity)

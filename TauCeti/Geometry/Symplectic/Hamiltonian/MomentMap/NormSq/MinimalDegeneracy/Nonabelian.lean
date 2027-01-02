@@ -530,8 +530,8 @@ private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
       LinearMap.ext fun v ↦ (LinearEquiv.ofBijective_apply _ v).symm,
     Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
     manifoldMorseIndex_eq_morseIndex_comp_symm (by simp) hy hf hc, morseIndex_def,
-    ← sigPos_neg, QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _
-      (isCompl_coordSubmodule {k | ¬0 < α k 1}).symm
+    ← sigPos_neg, QuadraticForm.sigPos_eq_finrank_of_codisjoint_of_posDef _
+      (isCompl_coordSubmodule {k | ¬0 < α k 1}).symm.codisjoint
       (posDef_restrict_neg_hessianQuadraticForm h hK hψ hrot hy hμ hz0)
       fun w hw ↦ by
         simpa using hessianQuadraticForm_nonneg_of_mem_coordSubmodule h hK hKpos hψ hy hμ hw,
