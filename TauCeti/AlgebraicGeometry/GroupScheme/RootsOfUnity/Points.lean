@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
 import TauCeti.Algebra.Group.ULift
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # Sections of the group scheme of roots of unity
@@ -58,15 +59,8 @@ theorem muSectionCharacterMulEquiv_apply
         (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))
         (CartesianMonoidalCategory.toUnit _ ≫ x ≫
           (diagonalizableSpecIso (ULift.{u} (ZMod N)) R).hom.hom.hom) := by
-  apply congrArg (DiagonalizableGroup.schemePointsMulEquiv (R := R) (A := R) _)
-  simp only [MulEquiv.toFun_eq_coe, specSectionsMulEquiv_apply]
-  let e := asIso (diagonalizableSpecIso (ULift.{u} (ZMod N)) R).hom.hom.hom
-  -- The generated equation evaluates on the carrier of the Yoneda monoid.
-  calc
-    _ = (MonCat.ofHom (IsMonHom.monoidHom e.hom _)).hom
-        (CartesianMonoidalCategory.toUnit _ ≫ x) := Hom.mulEquivCongrRight_apply e _ _
-    _ = _ := by
-      simp only [MonCat.hom_ofHom, IsMonHom.monoidHom_apply, Category.assoc, e, asIso_hom]
+  simp only [muSectionCharacterMulEquiv, MulEquiv.trans_apply, specSectionsMulEquiv_apply,
+    Hom.mulEquivCongrRight_eq_comp, asIso_hom, Category.assoc]
 
 /-- The morphism `μ_d ⟶ μ_N` induced by a homomorphism `φ : ℤ/Nℤ → ℤ/dℤ` acts on section characters
 by precomposition with `φ`. -/
