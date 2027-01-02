@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.WittVector.Big.Teichmuller
 import Mathlib.Algebra.Module.Torsion.Free
 import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.RingTheory.Localization.Int
 
 /-!
 # The full big Witt vectors
@@ -41,6 +42,8 @@ endomorphisms `ψ_n` such that each `ψ_p` lifts the `p`-th power map modulo `p`
 * `TauCeti.BigWittVector.coeff_natCast_self_mul`: the `p`-th coordinate of `p * x`; for an
   integer `x = m` this is `TauCeti.BigWittVector.coeff_natCast_mul`.
 * `TauCeti.BigWittVector.frobeniusEnd_teichmuller`: `F_n([r]) = [r ^ n]`.
+* `TauCeti.BigWittVector.isUnit_natCast_iff`: a natural number is invertible in `W_S(R)`, for any
+  nonempty truncation set `S`, exactly when it is invertible in `R`.
 
 ## References
 
@@ -214,5 +217,35 @@ theorem exists_ghostComponent_eq (ψ : ℕ+ →* (R →+* R))
   rw [ghostComponent_apply, ← hn]
   exact ghostPolynomial_congr fun d hd ↦
     coeff_mk'_of_mem _ (TruncationSet.mem_top.2 (Nat.pos_of_dvd_of_pos hd n.pos))
+
+/-- A natural number that is invertible in `R` is invertible in `W_S(R)`. -/
+theorem isUnit_natCast {S : TruncationSet} {n : ℕ} (hn : IsUnit (n : R)) :
+    IsUnit (n : BigWittVector S R) := by
+  rcases eq_or_ne n 0 with rfl | hn₀
+  · have : Subsingleton R := isUnit_zero_iff.1 (by simpa using hn) |> subsingleton_of_zero_eq_one
+    exact isUnit_of_subsingleton _
+  -- Over `ℤ[1/n]` the constant sequence `1/n` is a sequence of ghost components by Dwork's
+  -- criterion, and the big Witt vector it comes from is the inverse of `n`.
+  let A := Localization.Away (n : ℤ)
+  have hA : IsUnit (n : A) := isUnit_natCast_localizationAway_self n
+  have hn₀' : (n : ℤ) ≠ 0 := by exact_mod_cast hn₀
+  have : IsDomain A :=
+    IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors hn₀')
+  have : CharZero A := charZero_localizationAway hn₀' A
+  obtain ⟨x, hx⟩ := exists_ghostComponent_eq (1 : ℕ+ →* (A →+* A)) (fun p hp a ↦ by
+    rw [← neg_sub, neg_mem_iff, Ideal.mem_span_singleton]
+    exact natCast_dvd_pow_sub_self_of_isLocalization_int (.powers (n : ℤ)) hp a) (hA.unit⁻¹ : Aˣ)
+  have h1 : (n : BigWittVector ⊤ A) * x = 1 := eq_of_ghostComponent_eq fun k ↦ by
+    simp [hx]
+  let f : A →+* R := IsLocalization.Away.lift (n : ℤ) (g := Int.castRingHom R) (by simpa using hn)
+  have h2 := (isUnit_iff_exists_inv.2 ⟨x, h1⟩).map ((restrict (le_top : S ≤ ⊤)).comp (map f))
+  simpa using h2
+
+/-- A natural number is invertible in `W_S(R)`, for a nonempty truncation set `S`, exactly when it
+is invertible in `R`. -/
+theorem isUnit_natCast_iff {S : TruncationSet} (h1 : 1 ∈ S) {n : ℕ} :
+    IsUnit (n : BigWittVector S R) ↔ IsUnit (n : R) :=
+  ⟨fun h ↦ by simpa using h.map ((Pi.evalRingHom _ ⟨1, h1⟩).comp (ghostMap (S := S) (R := R))),
+    isUnit_natCast⟩
 
 end TauCeti.BigWittVector
