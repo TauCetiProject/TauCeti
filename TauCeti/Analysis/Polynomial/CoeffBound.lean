@@ -5,55 +5,63 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Polynomial
+public import Mathlib.Algebra.Polynomial.Splits
 public import TauCeti.Analysis.Polynomial.L1Norm
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
+import TauCeti.Analysis.Normed.Ring.Multiset
+import TauCeti.Analysis.Polynomial.Monic.RootBound
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
 # Coefficient bounds in terms of root bounds
 
-Mathlib's `Polynomial.coeff_le_of_roots_le` bounds every coefficient of a monic polynomial by
-`B ^ (p.natDegree - i)` times a binomial coefficient, where `B` bounds all its roots. This file
-adds the estimate for the constant coefficient that keeps the factor of a distinguished root `w`
-separate:
+Mathlib's `Polynomial.coeff_le_of_roots_le` bounds every coefficient of a monic split polynomial
+over a normed field by `B ^ (p.natDegree - i)` times a binomial coefficient, where `B` bounds all
+its roots. This file adds coefficient bounds over a seminormed commutative integral domain that
+keep a distinguished root `w` separate from a bound `B` on the remaining roots `p.roots.erase w`:
 
   `‖p.coeff 0‖ ≤ ‖w‖ * B ^ (p.natDegree - 1)`
 
-for a monic `p` with a root `w` and all roots in the closed disc of radius `B`.
+and, assuming `‖1‖ = 1`, for every `k ≤ p.natDegree`,
 
-It also bounds an explicit finite product `∏ₖ (X - zₖ)` over a seminormed commutative ring with
-`‖1‖ = 1`. If `‖zₖ‖ ≤ Mₖ`, every coefficient has norm at most `∏ₖ (1 + Mₖ)`; the bounds `Mₖ`
-may differ from root to root. If the roots are moved to `wₖ` with `‖zₖ‖ ≤ M` and
-`‖wₖ - zₖ‖ ≤ δ`, every coefficient moves by at most `h δ (1 + M + δ) ^ (h - 1)`, where `h` is
-the number of factors; in particular it moves by less than `1 / 4` once
+  `‖p.coeff (p.natDegree - k)‖ ≤ C(n - 1, k - 1) * ‖w‖ * B ^ (k - 1) + C(n - 1, k) * B ^ k`.
+
+It also bounds an explicit finite product `∏ₖ (X - zₖ)` over a seminormed commutative ring. When
+`‖1‖ = 1` and `‖zₖ‖ ≤ Mₖ`, every coefficient (and the coefficient l¹-norm) is at most
+`∏ₖ (1 + Mₖ)`, where the bounds `Mₖ` may differ from root to root. Without assuming `‖1‖ = 1`,
+if the roots are moved to `wₖ` with `‖zₖ‖ ≤ M` and `‖wₖ - zₖ‖ ≤ δ`, the difference of products
+has coefficient l¹-norm (and hence every coefficient) at most `h δ (1 + M + δ) ^ (h - 1)`, where
+`h` is the number of factors; in particular it is less than `1 / 4` once
 `4 h (2 + M) ^ (h - 1) δ < 1`. These are the estimates used to recover a polynomial with integer
 coefficients, such as a Hilbert class polynomial, from sufficiently precise approximations to
 its roots.
 
-The recovery step itself is the last part of the file. An integer polynomial is determined by
-real intervals around its coefficients that each contain a single integer, and two integer
-polynomials whose coefficients lie within a combined distance `< 1` of those of a common
-polynomial over `ℝ` or `ℂ` are equal. Consequently, if an integer polynomial `Q` is
-`∏ₖ (X - zₖ)` and the roots are known to precision `δ` as above, then `Q` is the only integer
-polynomial whose coefficients lie within `3 / 4` of those of the approximate product.
+The recovery step itself rests on a separation argument: over any seminormed ring with `1 ≤ ‖1‖`
+and `NormSMulClass ℤ R` (such as `ℝ`, `ℂ`, or `ℤ`), two integer polynomials whose coefficients lie
+within a combined distance `< 1` of those of a common polynomial are equal. Consequently, if an
+integer polynomial `Q` maps to `∏ₖ (X - zₖ)` and the roots are known to precision `δ` as above,
+then `Q` is the only integer polynomial whose coefficients lie within `3 / 4` of those of the
+approximate product.
 
 ## Main results
 
-* `Polynomial.norm_coeff_zero_le_norm_mul_pow_of_roots_le`: the constant coefficient of a monic
-  polynomial with bounded roots is at most `‖w‖ * B ^ (p.natDegree - 1)` at each root `w`.
-* `Polynomial.norm_coeff_le_of_roots_erase_le`: the coefficients of a monic polynomial with a
-  distinguished root of norm at most `B` and all other roots of norm at most `1`.
-* `Polynomial.l1Norm_prod_X_sub_C_le`, `Polynomial.norm_coeff_prod_X_sub_C_le`: the coefficients
-  of `∏ₖ (X - zₖ)` with `‖zₖ‖ ≤ Mₖ` are bounded by `∏ₖ (1 + Mₖ)`.
-* `Polynomial.l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le`,
-  `Polynomial.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_le`: perturbing every root by at most `δ`
-  changes each coefficient by at most `h δ (1 + M + δ) ^ (h - 1)`.
-* `Polynomial.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`: the perturbation is
+* `Polynomial.norm_coeff_zero_le_norm_mul_pow_of_roots_erase_le`: the constant coefficient of a
+  monic split polynomial is at most `‖w‖ * B ^ (p.natDegree - 1)` at each root `w` when all
+  remaining roots have norm at most `B`.
+* `Polynomial.norm_coeff_le_of_roots_erase_le`: every coefficient `p.coeff (n - k)` (`k ≤ n`) of
+  a monic split polynomial with a root `w` and all remaining roots of norm at most `B`.
+* `Polynomial.l1Norm_mul_prod_X_sub_C_le`, `Finset.l1Norm_prod_X_sub_C_le`,
+  `Finset.norm_coeff_prod_X_sub_C_le`: multiplying by `∏ₖ (X - zₖ)` with `‖zₖ‖ ≤ Mₖ` scales
+  the l¹-norm by at most `∏ₖ (1 + Mₖ)`, bounding the l¹-norm and coefficients of the product.
+* `Finset.l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le`,
+  `Finset.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_le`: perturbing every root by at most `δ`
+  changes the l¹-norm and each coefficient by at most `h δ (1 + M + δ) ^ (h - 1)`.
+* `Finset.l1Norm_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`,
+  `Finset.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`: the perturbation is
   below `1 / 4` once `4 h (2 + M) ^ (h - 1) δ < 1`.
-* `Polynomial.eq_of_coeff_mem_Icc`: an integer polynomial is the one whose coefficients are the
-  unique integers in real intervals containing its coefficients.
 * `Polynomial.eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one`: two integer polynomials whose
   coefficients are within a combined distance `< 1` of those of a common polynomial are equal.
-* `Polynomial.eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le`: an integer polynomial
+* `Finset.eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le`: an integer polynomial
   `∏ₖ (X - zₖ)` is recovered from approximations `wₖ` to its roots at the precision above, as the
   only integer polynomial within `3 / 4` of `∏ₖ (X - wₖ)` coefficientwise.
 
@@ -69,109 +77,122 @@ open Polynomial
 
 namespace Polynomial
 
-variable {K : Type*} [NormedField K]
+section Roots
+
+variable {R : Type*} [SeminormedCommRing R] [IsDomain R] [DecidableEq R]
 
 /-- **The constant coefficient against a distinguished root.** A monic polynomial `p` that splits
-over a normed field, all of whose roots are bounded by `B`, has constant coefficient at most
-`‖w‖ * B ^ (p.natDegree - 1)` at each root `w`: it is `±w` times the product of the remaining
-roots, each of modulus at most `B`. -/
-theorem norm_coeff_zero_le_norm_mul_pow_of_roots_le {p : K[X]} {B : ℝ} (hp : p.Monic)
-    (hs : Splits p) (hB : ∀ z ∈ p.roots, ‖z‖ ≤ B) {w : K} (hw : p.IsRoot w) :
+over a seminormed commutative integral domain, with a root `w` whose remaining roots all have norm
+at most `B`, has constant coefficient of norm at most `‖w‖ * B ^ (p.natDegree - 1)`. -/
+theorem norm_coeff_zero_le_norm_mul_pow_of_roots_erase_le {p : R[X]} {B : ℝ} (hp : p.Monic)
+    (hs : Splits p) {w : R} (hw : p.IsRoot w) (hB : ∀ z ∈ p.roots.erase w, ‖z‖ ≤ B) :
     ‖p.coeff 0‖ ≤ ‖w‖ * B ^ (p.natDegree - 1) := by
-  set q := p /ₘ (X - C w)
-  have hfac : (X - C w) * q = p := mul_divByMonic_eq_iff_isRoot.mpr hw
-  have hqmono : q.Monic := by
-    have h := congrArg leadingCoeff hfac
-    rw [leadingCoeff_mul, (monic_X_sub_C w).leadingCoeff, one_mul, hp.leadingCoeff] at h
-    exact h
-  have hq0 : q ≠ 0 := hqmono.ne_zero
-  have hqdeg : q.natDegree = p.natDegree - 1 := by
-    have h := congrArg natDegree hfac
-    rw [natDegree_mul (monic_X_sub_C w).ne_zero hq0, natDegree_X_sub_C] at h
-    omega
-  -- every root of the quotient is a root of `p`
-  have hqr : ∀ z ∈ q.roots, ‖z‖ ≤ B := by
-    intro z hz
-    refine hB z ((mem_roots hp.ne_zero).mpr ?_)
-    rw [Polynomial.IsRoot.def, ← hfac, eval_mul, eval_sub, eval_X, eval_C]
-    exact mul_eq_zero_of_right _ ((mem_roots hq0).mp hz)
-  have hcoeff : ‖q.coeff 0‖ ≤ B ^ q.natDegree := by
-    have hqp : q ∣ p := ⟨X - C w, by rw [← hfac, mul_comm]⟩
-    have h := coeff_le_of_roots_le (p := q) (f := RingHom.id K) (B := B) 0 hqmono
-      (by simpa using hs.of_dvd hp.ne_zero hqp) (by simpa using hqr)
-    simpa only [map_id, tsub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one] using h
-  -- the constant term of `p` is `-w` times that of the quotient
-  have hconst : p.coeff 0 = -w * q.coeff 0 := by
-    rw [coeff_zero_eq_eval_zero, ← hfac, eval_mul, eval_sub, eval_X, eval_C, zero_sub,
-      coeff_zero_eq_eval_zero]
-  rw [hconst, norm_mul, norm_neg, ← hqdeg]
-  exact mul_le_mul_of_nonneg_left hcoeff (norm_nonneg w)
+  have hw' : w ∈ p.roots := (mem_roots hp.ne_zero).mpr hw
+  have hcard : (p.roots.erase w).card = p.natDegree - 1 := by
+    rw [Multiset.card_erase_of_mem hw', hs.natDegree_eq_card_roots, Nat.pred_eq_sub_one]
+  have h0 : ‖p.coeff 0‖ = ‖w * (p.roots.erase w).prod‖ := by
+    rw [hs.coeff_zero_eq_prod_roots_of_monic hp, ← Multiset.cons_erase hw', Multiset.prod_cons]
+    rcases Nat.even_or_odd p.natDegree with h | h <;> simp [h.neg_one_pow]
+  rw [h0, ← hcard]
+  rcases eq_or_ne (p.roots.erase w) 0 with hs0 | hs0
+  · simp [hs0]
+  · calc ‖w * (p.roots.erase w).prod‖
+        ≤ ‖w‖ * ‖(p.roots.erase w).prod‖ := norm_mul_le _ _
+      _ ≤ ‖w‖ * ((p.roots.erase w).map norm).prod :=
+        mul_le_mul_of_nonneg_left ((p.roots.erase w).norm_prod_le' hs0) (norm_nonneg w)
+      _ ≤ ‖w‖ * B ^ (p.roots.erase w).card := by
+        gcongr
+        simpa using Multiset.prod_map_le_prod_map₀ norm (fun _ ↦ B)
+          (fun _ _ ↦ norm_nonneg _) hB
 
 /-- **The coefficients against a distinguished root.** A monic polynomial `p` that splits over a
-normed field, with a root `w` of norm at most `B` whose remaining roots have norm at most `1`,
-has its coefficient of `X ^ (n - k)`, for `k < n = p.natDegree`, bounded in norm by
-`C(n-1, k-1) * B + C(n-1, k)`: it is `q_(n-k-1) - w * q_(n-k)` for the cofactor `q` of `X - w`,
-whose coefficients are bounded by Mathlib's `coeff_le_of_roots_le`. -/
-theorem norm_coeff_le_of_roots_erase_le [DecidableEq K] {p : K[X]} {B : ℝ} (hp : p.Monic)
-    (hs : Splits p) {w : K} (hw : p.IsRoot w) (hwB : ‖w‖ ≤ B)
-    (hB : ∀ z ∈ p.roots.erase w, ‖z‖ ≤ 1) {k : ℕ} (hkn : k < p.natDegree) :
+seminormed commutative integral domain with `‖1‖ = 1`, with a root `w` whose remaining roots have
+norm at most `B`, has its coefficient of `X ^ (n - k)` (for `k ≤ n = p.natDegree`) bounded in norm
+by `C(n - 1, k - 1) * ‖w‖ * B ^ (k - 1) + C(n - 1, k) * B ^ k`. -/
+theorem norm_coeff_le_of_roots_erase_le [NormOneClass R] {p : R[X]} {B : ℝ} (hp : p.Monic)
+    (hs : Splits p) {w : R} (hw : p.IsRoot w) (hB : ∀ z ∈ p.roots.erase w, ‖z‖ ≤ B)
+    {k : ℕ} (hkn : k ≤ p.natDegree) :
     ‖p.coeff (p.natDegree - k)‖ ≤
-      (p.natDegree - 1).choose (k - 1) * B + (p.natDegree - 1).choose k := by
-  rcases k.eq_zero_or_pos with rfl | hk
-  · have hB0 : 0 ≤ B := (norm_nonneg w).trans hwB
-    simp only [Nat.sub_zero, hp.coeff_natDegree, norm_one, zero_tsub, Nat.choose_zero_right,
-      Nat.cast_one, one_mul]
-    linarith
-  set q := p /ₘ (X - C w)
-  have hfac : (X - C w) * q = p := mul_divByMonic_eq_iff_isRoot.mpr hw
-  have hqmono : q.Monic := (monic_X_sub_C w).of_mul_monic_left (by rw [hfac]; exact hp)
-  have hqdeg : q.natDegree = p.natDegree - 1 := by
-    simpa [q] using natDegree_divByMonic p (monic_X_sub_C w)
-  have hqroots : q.roots = p.roots.erase w := by
-    rw [← hfac, roots_mul (hfac ▸ hp.ne_zero), roots_X_sub_C]
-    simp
-  have hqcoeff : ∀ j, ‖q.coeff j‖ ≤ (p.natDegree - 1).choose j := fun j => by
-    have hqp : q ∣ p := ⟨X - C w, by rw [← hfac, mul_comm]⟩
-    have h := coeff_le_of_roots_le (p := q) (f := RingHom.id K) (B := 1) j hqmono
-      (by simpa using hs.of_dvd hp.ne_zero hqp) (by simpa [hqroots] using hB)
-    simpa [hqdeg] using h
-  have hsplit : p.coeff (p.natDegree - k) =
-      q.coeff (p.natDegree - k - 1) - w * q.coeff (p.natDegree - k) := by
-    have h := coeff_X_sub_C_mul (p := q) (r := w) (a := p.natDegree - k - 1)
-    rwa [hfac, show p.natDegree - k - 1 + 1 = p.natDegree - k by omega] at h
-  have hsym1 : (p.natDegree - 1).choose (p.natDegree - k - 1) = (p.natDegree - 1).choose k := by
-    rw [show p.natDegree - k - 1 = p.natDegree - 1 - k by omega,
-      Nat.choose_symm (Nat.le_sub_one_of_lt hkn)]
-  have hsym2 : (p.natDegree - 1).choose (p.natDegree - k) =
-      (p.natDegree - 1).choose (k - 1) := by
-    rw [show p.natDegree - k = p.natDegree - 1 - (k - 1) by omega,
-      Nat.choose_symm (Nat.sub_le_sub_right hkn.le 1)]
-  rw [hsplit]
-  calc ‖q.coeff (p.natDegree - k - 1) - w * q.coeff (p.natDegree - k)‖
-      ≤ ‖q.coeff (p.natDegree - k - 1)‖ + ‖w‖ * ‖q.coeff (p.natDegree - k)‖ := by
-        rw [← norm_mul]; exact norm_sub_le _ _
-    _ ≤ (p.natDegree - 1).choose k + B * (p.natDegree - 1).choose (k - 1) := by
-        refine add_le_add (by rw [← hsym1]; exact hqcoeff _) (mul_le_mul hwB
-          (by rw [← hsym2]; exact hqcoeff _) (norm_nonneg _) (hwB.trans' (norm_nonneg w)))
-    _ = (p.natDegree - 1).choose (k - 1) * B + (p.natDegree - 1).choose k := by ring
+      (p.natDegree - 1).choose (k - 1) * ‖w‖ * B ^ (k - 1) +
+        (p.natDegree - 1).choose k * B ^ k := by
+  have hw' : w ∈ p.roots := (mem_roots hp.ne_zero).mpr hw
+  have hcard : (p.roots.erase w).card = p.natDegree - 1 := by
+    rw [Multiset.card_erase_of_mem hw', hs.natDegree_eq_card_roots, Nat.pred_eq_sub_one]
+  have hesymm (j : ℕ) : ‖(p.roots.erase w).esymm j‖ ≤ (p.natDegree - 1).choose j * B ^ j :=
+    hcard ▸ Multiset.norm_esymm_le hB j
+  -- up to sign, the coefficient is the elementary symmetric function `eₖ` of the roots
+  have hcoeff : ‖p.coeff (p.natDegree - k)‖ = ‖p.roots.esymm k‖ := by
+    have h := Multiset.norm_coeff_prod_X_sub_C (s := p.roots) (Nat.sub_le _ k)
+    rwa [← hs.eq_prod_roots_of_monic hp, ← hs.natDegree_eq_card_roots, Nat.sub_sub_self hkn] at h
+  rw [hcoeff, ← Multiset.cons_erase hw']
+  cases k with
+  | zero => simp [Multiset.esymm]
+  | succ j =>
+    rw [Multiset.esymm_cons, Nat.add_sub_cancel]
+    calc ‖(p.roots.erase w).esymm (j + 1) + w * (p.roots.erase w).esymm j‖
+        ≤ ‖(p.roots.erase w).esymm (j + 1)‖ + ‖w‖ * ‖(p.roots.erase w).esymm j‖ :=
+          (norm_add_le _ _).trans (by gcongr; exact norm_mul_le _ _)
+      _ ≤ (p.natDegree - 1).choose (j + 1) * B ^ (j + 1) +
+            ‖w‖ * ((p.natDegree - 1).choose j * B ^ j) := by gcongr <;> exact hesymm _
+      _ = (p.natDegree - 1).choose j * ‖w‖ * B ^ j +
+            (p.natDegree - 1).choose (j + 1) * B ^ (j + 1) := by ring
+
+end Roots
+
+/-- **Multiplying by a root product.** If `‖z i‖ ≤ M i` for every `i ∈ s`, multiplying a
+polynomial `Q` by `∏ i ∈ s, (X - C (z i))` scales its coefficient l¹-norm by at most
+`∏ i ∈ s, (1 + M i)`. -/
+theorem l1Norm_mul_prod_X_sub_C_le {R : Type*} [SeminormedCommRing R] {ι : Type*} (Q : R[X])
+    (s : Finset ι) (z : ι → R) {M : ι → ℝ} (hz : ∀ i ∈ s, ‖z i‖ ≤ M i) :
+    (Q * ∏ i ∈ s, (X - C (z i))).l1Norm ≤ Q.l1Norm * ∏ i ∈ s, (1 + M i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    have hza := hz a (Finset.mem_insert_self a s)
+    have hih := ih fun i hi ↦ hz i (Finset.mem_insert_of_mem hi)
+    have : 0 ≤ (Q * ∏ i ∈ s, (X - C (z i))).l1Norm := l1Norm_nonneg _
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, mul_comm (X - C (z a)), ← mul_assoc,
+      mul_comm (1 + M a), ← mul_assoc]
+    exact (l1Norm_mul_X_sub_C_le _ _).trans (by gcongr; exact this.trans hih)
+
+/-- **Integer polynomials near a common polynomial.** Let `P` and `Q` be integer polynomials and
+`A` a polynomial over a seminormed ring `R` with `1 ≤ ‖1‖` and `NormSMulClass ℤ R` (such as `ℝ`,
+`ℂ`, or `ℤ`). If for each `k ≤ max P.natDegree Q.natDegree` the distances from `P.coeff k` and
+from `Q.coeff k` to `A.coeff k` add up to less than `1`, then `P = Q`. -/
+theorem eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one {R : Type*} [SeminormedRing R]
+    [NormSMulClass ℤ R] (h₁ : 1 ≤ ‖(1 : R)‖) {P Q : ℤ[X]} (A : R[X])
+    (h : ∀ k ≤ max P.natDegree Q.natDegree,
+      ‖(P.coeff k : R) - A.coeff k‖ + ‖(Q.coeff k : R) - A.coeff k‖ < 1) :
+    P = Q := by
+  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦ ?_
+  have hlt : ‖((P.coeff k - Q.coeff k : ℤ) : R)‖ < 1 := by
+    rw [Int.cast_sub]
+    exact (norm_sub_le_norm_sub_add_norm_sub _ (A.coeff k) _).trans_lt
+      (by simpa [norm_sub_rev] using h k hk)
+  rw [norm_intCast_eq_abs_mul_norm_one] at hlt
+  have habs : ((|P.coeff k - Q.coeff k| : ℤ) : ℝ) < 1 :=
+    (le_mul_of_one_le_right (by positivity) h₁).trans_lt hlt
+  exact sub_eq_zero.mp (Int.abs_lt_one_iff.mp (by exact_mod_cast habs))
+
+end Polynomial
+
+namespace Finset
 
 section RootProduct
 
-open scoped Finset
-
-variable {R : Type*} [SeminormedCommRing R] [NormOneClass R] {ι : Type*}
+variable {R : Type*} [SeminormedCommRing R] {ι : Type*}
 
 /-- **Coefficient length of a root product.** If `‖z i‖ ≤ M i` for every `i ∈ s`, the
 coefficient l¹-norm of `∏ i ∈ s, (X - C (z i))` is at most `∏ i ∈ s, (1 + M i)`. -/
-theorem l1Norm_prod_X_sub_C_le (s : Finset ι) (z : ι → R) {M : ι → ℝ}
+theorem l1Norm_prod_X_sub_C_le [NormOneClass R] (s : Finset ι) (z : ι → R) {M : ι → ℝ}
     (hz : ∀ i ∈ s, ‖z i‖ ≤ M i) :
-    (∏ i ∈ s, (X - C (z i))).l1Norm ≤ ∏ i ∈ s, (1 + M i) :=
-  (l1Norm_prod_le s _).trans <| Finset.prod_le_prod₀ (fun _ _ ↦ l1Norm_nonneg _) fun i hi ↦ by
-    simpa only [l1Norm_X_sub_C, add_le_add_iff_left] using hz i hi
+    (∏ i ∈ s, (X - C (z i))).l1Norm ≤ ∏ i ∈ s, (1 + M i) := by
+  simpa using l1Norm_mul_prod_X_sub_C_le (1 : R[X]) s z hz
 
 /-- **Coefficients of a root product.** If `‖z i‖ ≤ M i` for every `i ∈ s`, every coefficient
 of `∏ i ∈ s, (X - C (z i))` has norm at most `∏ i ∈ s, (1 + M i)`. -/
-theorem norm_coeff_prod_X_sub_C_le (s : Finset ι) (z : ι → R) {M : ι → ℝ}
+theorem norm_coeff_prod_X_sub_C_le [NormOneClass R] (s : Finset ι) (z : ι → R) {M : ι → ℝ}
     (hz : ∀ i ∈ s, ‖z i‖ ≤ M i) (n : ℕ) :
     ‖(∏ i ∈ s, (X - C (z i))).coeff n‖ ≤ ∏ i ∈ s, (1 + M i) :=
   (norm_coeff_le_l1Norm _ n).trans (l1Norm_prod_X_sub_C_le s z hz)
@@ -193,12 +214,11 @@ theorem l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le (s : Finset ι) (z w : ι → R)
     have hM : 0 ≤ 1 + M := by linarith [(norm_nonneg _).trans hza]
     have ih := ih (fun i hi ↦ hz i (Finset.mem_insert_of_mem hi))
       (fun i hi ↦ hw i (Finset.mem_insert_of_mem hi))
-    have hprod := l1Norm_prod_X_sub_C_le s z (M := fun _ ↦ M)
-      fun i hi ↦ hz i (Finset.mem_insert_of_mem hi)
-    rw [Finset.prod_const] at hprod
-    -- the new factor contributes `(X - w a) (∏ (X - w) - ∏ (X - z)) + (z a - w a) ∏ (X - z)`
+    have hprod : (C (z a - w a) * ∏ i ∈ s, (X - C (z i))).l1Norm ≤ ‖z a - w a‖ * (1 + M) ^ #s := by
+      simpa only [l1Norm_C, Finset.prod_const] using l1Norm_mul_prod_X_sub_C_le (C (z a - w a)) s z
+        (M := fun _ ↦ M) fun i hi ↦ hz i (Finset.mem_insert_of_mem hi)
     have hsplit : ∏ i ∈ insert a s, (X - C (w i)) - ∏ i ∈ insert a s, (X - C (z i)) =
-        (X - C (w a)) * (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))) +
+        (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))) * (X - C (w a)) +
           C (z a - w a) * ∏ i ∈ s, (X - C (z i)) := by
       rw [Finset.prod_insert ha, Finset.prod_insert ha, C_sub]
       ring
@@ -206,21 +226,17 @@ theorem l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le (s : Finset ι) (z w : ι → R)
       have := (norm_add_le (w a - z a) (z a)).trans (add_le_add hwa hza)
       rw [sub_add_cancel] at this
       linarith
-    -- `(1 + M + δ) * (#s * δ * (1 + M + δ) ^ (#s - 1)) = #s * δ * (1 + M + δ) ^ #s`
-    have hpow : (1 + M + δ) * (#s * δ * (1 + M + δ) ^ (#s - 1)) =
+    have hpow : #s * δ * (1 + M + δ) ^ (#s - 1) * (1 + M + δ) =
         #s * δ * (1 + M + δ) ^ #s := by
       rcases Nat.eq_zero_or_pos #s with h | h
       · simp [h]
       · rw [← Nat.sub_add_cancel h, pow_succ, Nat.add_sub_cancel]
         ring
     rw [hsplit, Finset.card_insert_of_notMem ha, Nat.add_sub_cancel, Nat.cast_add_one]
-    calc _ ≤ (1 + ‖w a‖) * (#s * δ * (1 + M + δ) ^ (#s - 1)) + ‖z a - w a‖ * (1 + M) ^ #s := by
-          refine (l1Norm_add_le _ _).trans (add_le_add ?_ ?_)
-          · rw [← l1Norm_X_sub_C]
-            exact (l1Norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (l1Norm_nonneg _))
-          · rw [← l1Norm_C]
-            exact (l1Norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hprod (l1Norm_nonneg _))
-      _ ≤ (1 + M + δ) * (#s * δ * (1 + M + δ) ^ (#s - 1)) + δ * (1 + M + δ) ^ #s := by
+    calc _ ≤ #s * δ * (1 + M + δ) ^ (#s - 1) * (1 + ‖w a‖) + ‖z a - w a‖ * (1 + M) ^ #s :=
+          (l1Norm_add_le _ _).trans
+            (add_le_add ((l1Norm_mul_X_sub_C_le _ _).trans (by gcongr)) hprod)
+      _ ≤ #s * δ * (1 + M + δ) ^ (#s - 1) * (1 + M + δ) + δ * (1 + M + δ) ^ #s := by
           have hza' : ‖z a - w a‖ ≤ δ := by rwa [norm_sub_rev]
           have h1M : (1 + M) ^ #s ≤ (1 + M + δ) ^ #s := pow_le_pow_left₀ hM (by linarith) _
           gcongr
@@ -239,14 +255,13 @@ theorem norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_le (s : Finset ι) (z w : ι �
   (norm_coeff_le_l1Norm _ n).trans (l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le s z w hz hw)
 
 /-- **A safe precision for the roots of a product.** Let `s` have `h` elements, `‖z i‖ ≤ M` and
-`‖w i - z i‖ ≤ δ` for every `i ∈ s`. If `4 h (2 + M) ^ (h - 1) δ < 1`, every coefficient of
-`∏ i ∈ s, (X - C (w i))` differs from the corresponding coefficient of
-`∏ i ∈ s, (X - C (z i))` by less than `1 / 4`. -/
-theorem norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four (s : Finset ι) (z w : ι → R)
+`‖w i - z i‖ ≤ δ` for every `i ∈ s`. If `4 h (2 + M) ^ (h - 1) δ < 1`, then the coefficient
+l¹-norm of `∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))` is less than `1 / 4`. -/
+theorem l1Norm_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four (s : Finset ι) (z w : ι → R)
     {M δ : ℝ} (hz : ∀ i ∈ s, ‖z i‖ ≤ M) (hw : ∀ i ∈ s, ‖w i - z i‖ ≤ δ)
-    (hδ : 4 * #s * (2 + M) ^ (#s - 1) * δ < 1) (n : ℕ) :
-    ‖(∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))).coeff n‖ < 1 / 4 := by
-  refine (norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_le s z w hz hw n).trans_lt ?_
+    (hδ : 4 * #s * (2 + M) ^ (#s - 1) * δ < 1) :
+    (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))).l1Norm < 1 / 4 := by
+  refine (l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le s z w hz hw).trans_lt ?_
   obtain rfl | ⟨a, ha⟩ := s.eq_empty_or_nonempty
   · norm_num
   have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hw a ha)
@@ -262,68 +277,41 @@ theorem norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four (s : Finset ι)
     pow_le_pow_left₀ (by linarith) (by linarith) _
   nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) #s) hδ0]
 
+/-- **A safe precision for the roots of a product, coefficientwise.** Let `s` have `h` elements,
+`‖z i‖ ≤ M` and `‖w i - z i‖ ≤ δ` for every `i ∈ s`. If `4 h (2 + M) ^ (h - 1) δ < 1`, every
+coefficient of `∏ i ∈ s, (X - C (w i))` differs from the corresponding coefficient of
+`∏ i ∈ s, (X - C (z i))` by less than `1 / 4`. -/
+theorem norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four (s : Finset ι) (z w : ι → R)
+    {M δ : ℝ} (hz : ∀ i ∈ s, ‖z i‖ ≤ M) (hw : ∀ i ∈ s, ‖w i - z i‖ ≤ δ)
+    (hδ : 4 * #s * (2 + M) ^ (#s - 1) * δ < 1) (n : ℕ) :
+    ‖(∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))).coeff n‖ < 1 / 4 :=
+  (norm_coeff_le_l1Norm _ n).trans_lt
+    (l1Norm_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four s z w hz hw hδ)
+
 end RootProduct
 
-section Recovery
-
-/-! ### Recovering integer polynomials -/
-
-open scoped Finset
-
-/-- **Recovery from coefficient intervals.** Let `P` and `Q` be integer polynomials and, for each
-`k ≤ max P.natDegree Q.natDegree`, let `[l k, u k]` be a real interval that contains `Q.coeff k`
-and contains no integer other than `P.coeff k`. Then `P = Q`.
-
-The hypothesis is on the exact coefficient `Q.coeff k`, not on an approximation to it; the width
-of the intervals plays no role beyond the uniqueness of the integer they contain. -/
-theorem eq_of_coeff_mem_Icc {P Q : ℤ[X]} {l u : ℕ → ℝ}
-    (hQ : ∀ k ≤ max P.natDegree Q.natDegree, (Q.coeff k : ℝ) ∈ Set.Icc (l k) (u k))
-    (hP : ∀ k ≤ max P.natDegree Q.natDegree, ∀ m : ℤ, (m : ℝ) ∈ Set.Icc (l k) (u k) →
-      m = P.coeff k) :
-    P = Q :=
-  (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦
-    (hP k hk _ (hQ k hk)).symm
-
-variable {𝕜 : Type*} [RCLike 𝕜]
-
-/-- **Integer polynomials near a common polynomial.** Let `P` and `Q` be integer polynomials and
-`A` a polynomial over `ℝ` or `ℂ`. If for each `k ≤ max P.natDegree Q.natDegree` the distances
-from `P.coeff k` and from `Q.coeff k` to `A.coeff k` add up to less than `1`, then `P = Q`. -/
-theorem eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one {P Q : ℤ[X]} (A : 𝕜[X])
-    (h : ∀ k ≤ max P.natDegree Q.natDegree,
-      ‖(P.coeff k : 𝕜) - A.coeff k‖ + ‖(Q.coeff k : 𝕜) - A.coeff k‖ < 1) :
-    P = Q := by
-  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦ ?_
-  have hlt : ‖((P.coeff k - Q.coeff k : ℤ) : 𝕜)‖ < 1 := by
-    rw [Int.cast_sub]
-    exact (norm_sub_le_norm_sub_add_norm_sub _ (A.coeff k) _).trans_lt
-      (by simpa [norm_sub_rev] using h k hk)
-  rw [← RCLike.ofReal_intCast, RCLike.norm_ofReal] at hlt
-  have := abs_lt.mp (show |P.coeff k - Q.coeff k| < 1 by exact_mod_cast hlt)
-  omega
-
 /-- **Recovering an integer root product from approximate roots.** Let `Q` be an integer
-polynomial equal to `∏ i ∈ s, (X - C (z i))` over `ℝ` or `ℂ`, where `s` has `h` elements and
-`‖z i‖ ≤ M`, and let `‖w i - z i‖ ≤ δ` with `4 h (2 + M) ^ (h - 1) δ < 1`. Then `Q` is the only
-integer polynomial `P` each of whose coefficients of index at most `max P.natDegree Q.natDegree`
-lies within `3 / 4` of the corresponding coefficient of `∏ i ∈ s, (X - C (w i))`.
+polynomial mapping to `∏ i ∈ s, (X - C (z i))` over a seminormed commutative ring `R` with
+`1 ≤ ‖1‖` and `NormSMulClass ℤ R`, where `s` has `h` elements and `‖z i‖ ≤ M`, and let
+`‖w i - z i‖ ≤ δ` with `4 h (2 + M) ^ (h - 1) δ < 1`. Then `Q` is the only integer polynomial `P`
+each of whose coefficients of index at most `max P.natDegree Q.natDegree` lies within `3 / 4` of
+the corresponding coefficient of `∏ i ∈ s, (X - C (w i))`.
 
-The coefficients of `Q` lie within `1 / 4` of those of the approximate product, so rounding each
-coefficient of that product to a nearest integer produces such a `P`. -/
-theorem eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le {ι : Type*} {P Q : ℤ[X]}
-    (s : Finset ι) (z w : ι → 𝕜) {M δ : ℝ}
-    (hQ : Q.map (Int.castRingHom 𝕜) = ∏ i ∈ s, (X - C (z i)))
+In particular, rounding each coefficient of `∏ i ∈ s, (X - C (w i))` to a nearest integer produces
+such a `P`. -/
+theorem eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le {R : Type*} [SeminormedCommRing R]
+    [NormSMulClass ℤ R] {ι : Type*} {P Q : ℤ[X]}
+    (s : Finset ι) (z w : ι → R) {M δ : ℝ} (h₁ : 1 ≤ ‖(1 : R)‖)
+    (hQ : Q.map (Int.castRingHom R) = ∏ i ∈ s, (X - C (z i)))
     (hz : ∀ i ∈ s, ‖z i‖ ≤ M) (hw : ∀ i ∈ s, ‖w i - z i‖ ≤ δ)
     (hδ : 4 * #s * (2 + M) ^ (#s - 1) * δ < 1)
     (hP : ∀ k ≤ max P.natDegree Q.natDegree,
-      ‖(P.coeff k : 𝕜) - (∏ i ∈ s, (X - C (w i))).coeff k‖ ≤ 3 / 4) :
+      ‖(P.coeff k : R) - (∏ i ∈ s, (X - C (w i))).coeff k‖ ≤ 3 / 4) :
     P = Q := by
-  refine eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one (∏ i ∈ s, (X - C (w i))) fun k hk ↦ ?_
-  have hQk : ‖(Q.coeff k : 𝕜) - (∏ i ∈ s, (X - C (w i))).coeff k‖ < 1 / 4 := by
+  refine eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one h₁ (∏ i ∈ s, (X - C (w i))) fun k hk ↦ ?_
+  have hQk : ‖(Q.coeff k : R) - (∏ i ∈ s, (X - C (w i))).coeff k‖ < 1 / 4 := by
     have := norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four s z w hz hw hδ k
     rwa [coeff_sub, ← hQ, coeff_map, eq_intCast, norm_sub_rev] at this
   linarith [hP k hk]
 
-end Recovery
-
-end Polynomial
+end Finset

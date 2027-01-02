@@ -46,6 +46,8 @@ is proved in `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed`.
 * `TauCeti.Comodule.coactSubTmulOne` and `TauCeti.Comodule.ker_coactSubTmulOne`: the difference
   `m ↦ coact m - m ⊗ 1` between the coaction and the linear map `m ↦ m ⊗ 1`, and its kernel.
 * `TauCeti.Comodule.Hom.fixedMap`: the induced linear map on invariant vectors.
+* `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective_rTensor`: reflection of invariance
+  along comodule morphisms that stay injective after the tensor product with `C`.
 * `TauCeti.Comodule.Hom.ofFixed`: conversely, a linear map from a comodule with trivial coaction
   into the invariant vectors of another comodule, as a comodule morphism.
 * `TauCeti.Comodule.Hom.mem_fixedSubcomodule_of_injOn`: reflection of invariance along comodule
@@ -172,6 +174,15 @@ theorem mem_fixedSubcomodule (f : Hom R C M N) {m : M}
   rw [← f.map_coact_apply, hm]
   simp
 
+/-- A comodule morphism that stays injective after the tensor product with `C` reflects invariant
+vectors. If `C` is flat, it is enough that the morphism is injective
+(`TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`). -/
+theorem mem_fixedSubcomodule_iff_of_injective_rTensor (f : Hom R C M N)
+    (hf : Function.Injective (f.toLinearMap.rTensor C)) (m : M) :
+    f m ∈ fixedSubcomodule R C N ↔ m ∈ fixedSubcomodule R C M := by
+  rw [Comodule.mem_fixedSubcomodule, Comodule.mem_fixedSubcomodule, ← hf.eq_iff,
+    LinearMap.rTensor_tmul, f.coe_toLinearMap, LinearMap.rTensor_def, f.map_coact_apply]
+
 /-- The restriction of a comodule morphism to invariant vectors. -/
 def fixedMap (f : Hom R C M N) :
     fixedSubcomodule R C M →ₗ[R] fixedSubcomodule R C N :=
@@ -295,9 +306,8 @@ theorem mem_fixedSubcomodule_of_injOn (f : Hom R C M N) {p : Submodule R M} (hf 
 theorem mem_fixedSubcomodule_iff_of_injective (f : Hom R C M N)
     (hf : Function.Injective f) (m : M) :
     f m ∈ fixedSubcomodule R C N ↔ m ∈ fixedSubcomodule R C M :=
-  ⟨f.mem_fixedSubcomodule_of_injOn (p := ⊤) hf.injOn
-    (by simpa [LinearMap.rTensor_def] using Subcomodule.coact_mem_tensor_top m),
-    f.mem_fixedSubcomodule⟩
+  f.mem_fixedSubcomodule_iff_of_injective_rTensor
+    (Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hf) m
 
 /-- Let `f : M → N` and `g : M → P` be comodule morphisms over a flat coalgebra such that
 `f x = f y` implies `g x = g y`. If `f m` is invariant, then so is `g m`. The map `f` need not be
