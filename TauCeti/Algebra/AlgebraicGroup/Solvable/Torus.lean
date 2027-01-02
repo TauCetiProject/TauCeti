@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Recognition
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Derived.PointCommutator
 import TauCeti.Algebra.AlgebraicGroup.Solvable.SemisimplePoints
-import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.SeparablyClosed
 
 /-!
 # Connected solvable groups without unipotent points are tori

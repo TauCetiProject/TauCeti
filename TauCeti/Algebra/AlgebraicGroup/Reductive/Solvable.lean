@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Radical
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Reductive
-import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.SeparablyClosed
 
 /-!
 # Solvable reductive groups are tori

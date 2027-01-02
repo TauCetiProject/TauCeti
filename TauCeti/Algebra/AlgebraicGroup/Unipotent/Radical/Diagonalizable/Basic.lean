@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
-import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.RingTheory.TensorProduct.Reduced

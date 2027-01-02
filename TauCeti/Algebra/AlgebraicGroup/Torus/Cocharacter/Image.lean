@@ -39,8 +39,7 @@ theorem HopfIdeal.torusCommHopfAlgProperty_quotient_ker {k : Type u} [Field k]
     {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     (μ : H.obj ⟶ CommHopfAlgCat.of k (LaurentPolynomial k)) :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H (HopfIdeal.ker μ.hom)) :=
-  (splitTorusCommHopfAlgProperty.torus k _
-    (splitTorusCommHopfAlgProperty_laurentPolynomial k)).of_injective
-      (ObjectProperty.homMk (CommHopfAlgCat.imageι μ)) (CommHopfAlgCat.imageι_injective μ)
+  (splitTorusCommHopfAlgProperty.torus k (FiniteTypeCommHopfAlgCat.of k (LaurentPolynomial k))
+    (splitTorusCommHopfAlgProperty_laurentPolynomial k)).quotient_ker μ
 
 end TauCeti

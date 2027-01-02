@@ -184,26 +184,16 @@ private theorem IsMinimalDynamicParabolic.pairing_ne_zero_of_basis {σ : Type u}
     DiagonalizableGroup.pairing χ ψ ≠ 0 := by
   intro hχψ
   obtain ⟨ρ, hρ⟩ := π.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
-  -- For large `N` the parabolic subgroup of `N ψ + ρ'` is contained in that of `ψ`, so they are
+  -- For large `N` the parabolic subgroup of `ρ' + N ψ` is contained in that of `ψ`, so they are
   -- equal.
   have key (ρ' : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) :
       0 ≤ DiagonalizableGroup.pairing χ ρ' := by
-    obtain ⟨N, hN⟩ := ((Derivation.finite_nontrivialAdjointWeights π).image
-      fun χ ↦ |DiagonalizableGroup.pairing χ ρ'|).bddAbove
-    have hpair (χ) : DiagonalizableGroup.pairing χ (ψ ^ (N + 1) * ρ') =
-        (N + 1) * DiagonalizableGroup.pairing χ ψ + DiagonalizableGroup.pairing χ ρ' := by
-      rw [DiagonalizableGroup.pairing_mul_right, DiagonalizableGroup.pairing_zpow_right]
-    have hle : parabolicDefiningHopfIdeal (π.cocharacter ψ) ≤
-        parabolicDefiningHopfIdeal (π.cocharacter (ψ ^ (N + 1) * ρ')) := by
-      refine (BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff (H := .of k H) π _ _).mpr
-        fun χ' hχ' h0 ↦ ?_
-      have hb := abs_le.mp (hN ⟨χ', hχ', rfl⟩)
-      rw [hpair] at h0
-      by_contra! hneg
-      nlinarith [abs_nonneg (DiagonalizableGroup.pairing χ' ρ')]
+    obtain ⟨N, hN⟩ :=
+      π.exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow (H := .of k H) ρ' ψ
     have h0 := (BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff (H := .of k H) π ψ _).mp
-      (h.eq_of_le hle).le χ hχ hχψ.ge
-    rwa [hpair, hχψ, mul_zero, zero_add] at h0
+      (h.eq_of_le (hN N le_rfl)).le χ hχ hχψ.ge
+    rwa [DiagonalizableGroup.pairing_mul_right, ← zpow_natCast,
+      DiagonalizableGroup.pairing_zpow_right, hχψ, mul_zero, add_zero] at h0
   have h₁ := key ρ⁻¹
   rw [DiagonalizableGroup.pairing_inv_right] at h₁
   exact hρ χ hχ (le_antisymm (by linarith) (key ρ))

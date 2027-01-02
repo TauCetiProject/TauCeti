@@ -9,9 +9,12 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
+public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Descent
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 
 /-!
 # Cocharacters through a diagonalizable subgroup
@@ -44,11 +47,15 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   groups.
 * `BialgHom.cocharacter_comp_of_comp_eq`: the same for a homomorphism of groups that restricts to a
   homomorphism `D(X) → D(Y)`.
+* `BialgHom.exists_cocharacter_eq_of_commute`: two commuting cocharacters of `G` are cocharacters of
+  one group `D(X)` over `G`.
 * `BialgHom.cocharacter_monoidAlgebraBaseChange`: the cocharacter of a fixed `ψ` commutes with base
   change.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
 * `BialgHom.pointsHom_cocharacter_mul`, `BialgHom.cocharacter_pow` and `BialgHom.cocharacter_inv`:
   products, powers and inverses of cocharacters of `D(X)`.
+* `BialgHom.genericPoint_cocharacter_mul`: the generic point of a product of two cocharacters of
+  `D(X)`.
 * `BialgHom.cocharacterWeightSpace_cocharacter`: the weight spaces of a representation for the
   cocharacter of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given
   pairing with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
@@ -247,6 +254,15 @@ theorem pointsHom_cocharacter_mul (ψ ψ' : X →* Multiplicative ℤ) (u : Aˣ)
   simp only [map_mul, _root_.mul_apply, DiagonalizableGroup.pointsMulEquiv_cocharPoints,
     toAdd_mul, zpow_add]
 
+variable (A) in
+/-- The generic point of a product of two cocharacters of `D(X)` is the product of their generic
+points. -/
+theorem genericPoint_cocharacter_mul (ψ ψ' : X →* Multiplicative ℤ) :
+    Cocharacter.genericPoint A (π.cocharacter (ψ * ψ')) =
+      Cocharacter.genericPoint A (π.cocharacter ψ) *
+        Cocharacter.genericPoint A (π.cocharacter ψ') := by
+  simp only [Cocharacter.genericPoint_eq_pointsHom, pointsHom_cocharacter_mul]
+
 /-- The trivial cocharacter of `D(X)` sends every unit to the identity point. -/
 @[simp]
 theorem pointsHom_cocharacter_one (u : Aˣ) :
@@ -410,5 +426,42 @@ theorem weightFiltration_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
       ⨆ (χ) (_ : a ≤ DiagonalizableGroup.pairing χ ψ),
         DiagonalizableGroup.weightSpace V π.toCoalgHom χ := by
   rw [weightFiltration_def, iSup_cocharacterWeightSpace_cocharacter π V ψ (a ≤ ·)]
+
+open TauCeti.Bialgebra.TensorProduct TauCeti.AffineGroup.Product in
+/-- **Two commuting cocharacters factor through one diagonalizable group.** If the cocharacters `l`
+and `m` of `G` commute, then there is a homomorphism `D(X) → G` such that both come from
+cocharacters of `D(X)`. One can take the torus `𝔾ₘ × 𝔾ₘ` for `D(X)`. -/
+theorem exists_cocharacter_eq_of_commute (l m : H →ₐc[R] LaurentPolynomial R)
+    (h : Commute
+      (mapDomain l (toConv (includeLeft (R := R) (H₁ := LaurentPolynomial R)
+        (H₂ := LaurentPolynomial R)).toAlgHom))
+      (mapDomain m (toConv (includeRight (R := R) (H₁ := LaurentPolynomial R)
+        (H₂ := LaurentPolynomial R)).toAlgHom))) :
+    ∃ (X : Type x) (_ : CommGroup X) (π : H →ₐc[R] MonoidAlgebra R X)
+      (ψ ψ' : X →* Multiplicative ℤ), π.cocharacter ψ = l ∧ π.cocharacter ψ' = m := by
+  let Z := Multiplicative ℤ
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  obtain ⟨φ, ⟨hφl, hφm⟩, -⟩ := existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq
+    (f := e.toBialgHom.comp l) (g := e.toBialgHom.comp m) (by
+      simpa only [mapDomain_comp, MonoidHom.comp_apply] using commute_mapDomain_of_commute h _ _)
+  let π := (MonoidAlgebra.prodTensorBialgEquiv (G := Z) (H := Z) R).symm.toBialgHom.comp φ
+  -- The character group `ℤ × ℤ` is lifted to the universe of `X`.
+  let i : Z × Z ≃* ULift.{x} (Z × Z) := MulEquiv.ulift.symm
+  have key (f : Z × Z →* Z) (n : H →ₐc[R] LaurentPolynomial R)
+      (hn : (MonoidAlgebra.mapDomainBialgHom R f).comp π = e.toBialgHom.comp n) :
+      ((MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π).cocharacter
+        (f.comp i.symm.toMonoidHom) = n := by
+    have hi : ((MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π).cocharacter
+        (f.comp i.symm.toMonoidHom) = π.cocharacter f := by
+      simpa [MonoidHom.comp_assoc] using
+        cocharacter_comp_of_comp_eq (σ := BialgHom.id R H) (BialgHom.comp_id _)
+          (π := (MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π)
+          (f.comp i.symm.toMonoidHom)
+    exact hi.trans (cocharacter_eq_iff.mpr hn)
+  refine ⟨_, _, _, _, _, key (MonoidHom.fst Z Z) l ?_, key (MonoidHom.snd Z Z) m ?_⟩
+  · rw [← BialgHom.comp_assoc, MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm,
+      hφl]
+  · rw [← BialgHom.comp_assoc, MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm,
+      hφm]
 
 end BialgHom

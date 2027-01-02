@@ -51,6 +51,8 @@ commutative group functor exactly when `H` is cocommutative
   be tested after an injective map of value algebras.
   `TauCeti.HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective` is the version for
   a map which stays injective after tensoring with the bialgebra.
+* `TauCeti.HopfAlgebra.IsCentralPoint.bialgHom_comp`: a composite `G'' → G' → G` is central if
+  `G' → G` is.
 * `TauCeti.HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff`: centrality of a homomorphism is
   invariant under an isomorphism of its source.
 * `TauCeti.HopfAlgebra.commute_includeLeft_includeRight_iff_isCocomm`: the two tensor-factor
@@ -165,17 +167,23 @@ theorem IsCentralPoint.mapValue {g : WithConv (H →ₐ[R] A)} (hg : IsCentralPo
   rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp]
   exact hg.commute_mapValue (ψ.comp φ) h
 
+/-- If a homomorphism `Spec A → Spec H` is central, then so is each composite
+`Spec B → Spec A → Spec H`. -/
+theorem IsCentralPoint.bialgHom_comp {A : Type w} {B : Type x} [CommRing A] [_root_.Bialgebra R A]
+    [CommRing B] [_root_.Bialgebra R B] {π : H →ₐc[R] A} (hπ : IsCentralPoint (toConv π.toAlgHom))
+    (f : A →ₐc[R] B) : IsCentralPoint (toConv (f.comp π).toAlgHom) := by
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using
+    hπ.mapValue f.toAlgHom
+
 /-- Composition with an isomorphism of coordinate rings `A ≃ B` does not change whether a
 homomorphism `Spec A → Spec H` is central. -/
 theorem isCentralPoint_bialgEquiv_comp_iff {A : Type w} {B : Type x} [CommRing A]
     [_root_.Bialgebra R A] [CommRing B] [_root_.Bialgebra R B] (e : A ≃ₐc[R] B) (π : H →ₐc[R] A) :
     IsCentralPoint (toConv (e.toBialgHom.comp π).toAlgHom) ↔
       IsCentralPoint (toConv π.toAlgHom) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by
-    simpa only [AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using
-      h.mapValue e.toBialgHom.toAlgHom⟩
-  convert h.mapValue e.symm.toBialgHom.toAlgHom using 1
-  exact ofConv_injective (AlgHom.ext fun x ↦ by simp [AlgHom.mapValue_apply])
+  refine ⟨fun h ↦ ?_, fun h ↦ h.bialgHom_comp e.toBialgHom⟩
+  convert h.bialgHom_comp e.symm.toBialgHom using 1
+  exact ofConv_injective (AlgHom.ext fun x ↦ by simp)
 
 section CoordinateEquiv
 
