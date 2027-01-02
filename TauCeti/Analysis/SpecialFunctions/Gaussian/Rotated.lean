@@ -405,15 +405,14 @@ end Finset
 
 namespace Complex
 
-/-- For every `t : ℂ`, `exp (2 * I * (-π / 4)) / (-t * I) = t⁻¹`. -/
+/-- For every `t : ℂ`, `exp (2 * I * (-π / 4)) / -(t * I) = t⁻¹`. -/
 @[simp]
 theorem exp_two_I_mul_neg_pi_div_four_div_neg_mul_I (t : ℂ) :
-    Complex.exp (2 * Complex.I * ((-Real.pi / 4 : ℝ) : ℂ)) / (-t * Complex.I) = t⁻¹ := by
-  have hexp : Complex.exp (2 * Complex.I * ((-Real.pi / 4 : ℝ) : ℂ)) = -Complex.I := by
-    push_cast
+    Complex.exp (2 * Complex.I * (-(Real.pi : ℂ) / 4)) / -(t * Complex.I) = t⁻¹ := by
+  have hexp : Complex.exp (2 * Complex.I * (-(Real.pi : ℂ) / 4)) = -Complex.I := by
     rw [show 2 * Complex.I * (-(Real.pi : ℂ) / 4) = -(Real.pi : ℂ) / 2 * Complex.I by ring,
       Complex.exp_neg_pi_div_two_mul_I]
-  rw [hexp, neg_mul, neg_div_neg_eq, div_mul_eq_div_div_swap, div_self Complex.I_ne_zero, one_div]
+  rw [hexp, neg_div_neg_eq, div_mul_eq_div_div_swap, div_self Complex.I_ne_zero, one_div]
 
 end Complex
 
@@ -424,8 +423,8 @@ the convergence condition `0 < (exp (2 * I * θ) / g_s).re` used by the integral
 theorem re_exp_two_I_mul_neg_pi_div_four_div_neg_mul_I_pos {t : ℝ} (ht : 0 < t) :
     0 < (Complex.exp (2 * Complex.I * ((-Real.pi / 4 : ℝ) : ℂ)) /
       (-(t : ℂ) * Complex.I)).re := by
-  rw [Complex.exp_two_I_mul_neg_pi_div_four_div_neg_mul_I (t : ℂ), ← Complex.ofReal_inv,
-    Complex.ofReal_re]
+  simp only [Complex.ofReal_div, Complex.ofReal_neg, Complex.ofReal_ofNat, neg_mul,
+    Complex.exp_two_I_mul_neg_pi_div_four_div_neg_mul_I, ← Complex.ofReal_inv, Complex.ofReal_re]
   exact inv_pos.mpr ht
 
 end LT.lt
