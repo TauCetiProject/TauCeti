@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Body
 public import TauCeti.Geometry.Euclidean.Volume.HyperplaneSection
-import TauCeti.Analysis.Convex.Integral
+import TauCeti.Analysis.Convex.Body.Measure
 
 /-!
 # Central hyperplane sections of convex bodies
@@ -48,12 +48,6 @@ namespace ConvexBody
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (K : ConvexBody E) {θ : E}
-
-/-- A convex body of positive volume with barycenter `0` contains `0` in its interior. -/
-theorem zero_mem_interior_of_integral_eq_zero (h0 : volume (K : Set E) ≠ 0)
-    (hbar : ∫ x in (K : Set E), x = 0) : (0 : E) ∈ interior (K : Set E) := by
-  have h := K.convex.setAverage_mem_interior h0 K.isCompact.measure_ne_top
-  rwa [setAverage_eq, hbar, smul_zero] at h
 
 /-- For a convex body of positive volume with barycenter `0` and a unit vector `θ`, the
 `(n - 1)`-dimensional volume of the section by `{x | ⟪x, θ⟫ = t}` is continuous at `t = 0`. -/

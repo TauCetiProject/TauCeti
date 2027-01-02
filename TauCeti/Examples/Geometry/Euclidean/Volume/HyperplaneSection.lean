@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.Volume.HyperplaneSection
+import TauCeti.MeasureTheory.Constructions.PiLp
 
 /-!
 # The central section of the cube by a coordinate hyperplane
@@ -27,23 +28,6 @@ namespace TauCeti.Examples.HyperplaneSection
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The image of Lebesgue measure on the cube `[-1/2, 1/2]^ι` under a coordinate is Lebesgue measure
-on `[-1/2, 1/2]`. -/
-private theorem measurePreserving_apply_restrict_cube (i : ι) :
-    MeasurePreserving (fun x : EuclideanSpace ℝ ι ↦ x i)
-      (volume.restrict {x | ∀ j, x j ∈ Icc (-(1 / 2) : ℝ) (1 / 2)})
-      (volume.restrict (Icc (-(1 / 2)) (1 / 2))) := by
-  have hprob : IsProbabilityMeasure (volume.restrict (Icc (-(1 / 2) : ℝ) (1 / 2))) :=
-    ⟨by simp only [Measure.restrict_apply_univ, Real.volume_Icc]; norm_num⟩
-  have hcube : WithLp.ofLp ⁻¹' univ.pi (fun _ : ι ↦ Icc (-(1 / 2) : ℝ) (1 / 2)) =
-      {x : EuclideanSpace ℝ ι | ∀ j, x j ∈ Icc (-(1 / 2) : ℝ) (1 / 2)} := by
-    ext x
-    simp only [mem_preimage, mem_univ_pi, mem_ofPred_eq]
-  have h := (PiLp.volume_preserving_ofLp ι).restrict_preimage
-    (MeasurableSet.univ_pi fun _ : ι ↦ measurableSet_Icc (a := (-(1 / 2) : ℝ)) (b := 1 / 2))
-  rw [hcube, volume_pi, Measure.restrict_pi_pi] at h
-  exact (measurePreserving_eval _ i).comp h
-
 /-- The central section of the cube `[-1/2, 1/2]^ι` by a coordinate hyperplane has volume `1`. -/
 theorem euclideanHausdorffMeasure_cube_inter_hyperplane_eq_one [DecidableEq ι] (i : ι) :
     μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]
@@ -53,7 +37,11 @@ theorem euclideanHausdorffMeasure_cube_inter_hyperplane_eq_one [DecidableEq ι] 
   have hs : Convex ℝ s := by
     intro x hx y hy a b ha hb hab j
     exact convex_Icc (-(1 / 2) : ℝ) (1 / 2) (hx j) (hy j) ha hb hab
-  have hmp := measurePreserving_apply_restrict_cube i
+  -- The `i`-th coordinate maps Lebesgue measure on the cube to Lebesgue measure on `[-1/2, 1/2]`.
+  have hmp := PiLp.measurePreserving_apply_restrict_map_toLp_pi (p := 2) (fun _ : ι ↦ volume)
+    (t := fun _ ↦ Icc (-(1 / 2) : ℝ) (1 / 2)) (i := i)
+    fun _ _ ↦ by rw [Real.volume_Icc]; norm_num
+  rw [← volume_pi, (PiLp.volume_preserving_toLp ι).map_eq] at hmp
   have hvol : volume s = 1 := by
     have h := hmp.measure_preimage MeasurableSet.univ.nullMeasurableSet
     simp only [preimage_univ, Measure.restrict_apply_univ, Real.volume_Icc] at h
@@ -70,8 +58,7 @@ theorem euclideanHausdorffMeasure_cube_inter_hyperplane_eq_one [DecidableEq ι] 
       (volume.withDensity ((Icc (-(1 / 2) : ℝ) (1 / 2)).indicator 1)) volume[|s] := by
     rw [withDensity_indicator_one measurableSet_Icc, ProbabilityTheory.cond, hvol, inv_one,
       one_smul]
-    convert hmp.hasLaw using 2 with x
-    simp [EuclideanSpace.inner_single_right]
+    simpa [s, EuclideanSpace.inner_single_right] using hmp.hasLaw
   have hmem : Icc (-(1 / 2) : ℝ) (1 / 2) ∈ nhds 0 := Icc_mem_nhds (by norm_num) (by norm_num)
   have hcont : ContinuousAt ((Icc (-(1 / 2) : ℝ) (1 / 2)).indicator (1 : ℝ → ℝ≥0∞)) 0 :=
     (continuousAt_const (y := (1 : ℝ≥0∞))).congr <|

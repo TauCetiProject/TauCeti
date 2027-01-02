@@ -9,7 +9,6 @@ public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.Analysis.Convex.LogConcave
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Lebesgue.BrunnMinkowski.Section
-import TauCeti.MeasureTheory.Measure.LogConcave
 
 /-!
 # Volumes of hyperplane sections as densities of marginals
@@ -17,11 +16,13 @@ import TauCeti.MeasureTheory.Measure.LogConcave
 Let `E` be a real inner product space of finite dimension `n`, let `s` be a subset of `E` and let
 `θ` be a unit vector. The `(n - 1)`-dimensional volume of the section of `s` by the hyperplane
 `{x | ⟪x, θ⟫ = t}` is `μHE[n - 1] (s ∩ {x | ⟪x, θ⟫ = t})`, for Mathlib's Euclidean Hausdorff
-measure. This file studies it as a function of the height `t`.
+measure. For every set `s` it is the Lebesgue measure of a subset of `(ℝ ∙ θ)ᗮ`
+(`TauCeti.euclideanHausdorffMeasure_inter_setOf_inner_eq`). This file studies it as a function of
+the height `t`.
 
-By Cavalieri's principle, this function is the density of the image of Lebesgue measure on `s`
-under `x ↦ ⟪x, θ⟫`. So if `X` is uniformly distributed on `s`, then `⟪X, θ⟫` has density
-`t ↦ (volume s)⁻¹ * μHE[n - 1] (s ∩ {x | ⟪x, θ⟫ = t})`.
+For a Lebesgue-measurable set `s`, this function is, by Cavalieri's principle, the density of the
+image of Lebesgue measure on `s` under `x ↦ ⟪x, θ⟫`. So if `X` is uniformly distributed on such a
+set `s`, then `⟪X, θ⟫` has density `t ↦ (volume s)⁻¹ * μHE[n - 1] (s ∩ {x | ⟪x, θ⟫ = t})`.
 
 A density is only determined almost everywhere, so its value at a given height needs a choice of
 representative. For a convex set `s` the section function is log-concave, by the Brunn–Minkowski
@@ -30,11 +31,10 @@ of `⟪X, θ⟫` which is continuous at such a height takes there the value give
 
 ## Main results
 
-* `TauCeti.euclideanHausdorffMeasure_inter_setOf_inner_eq`: the volume of a hyperplane section is
-  the Lebesgue measure of the corresponding subset of `(ℝ ∙ θ)ᗮ`.
-* `TauCeti.map_inner_restrict_volume`: the section function is the density of the image of
-  Lebesgue measure on `s` under `x ↦ ⟪x, θ⟫`.
-* `MeasureTheory.pdf.IsUniform.hasLaw_inner`: the law of `⟪X, θ⟫` for `X` uniform on `s`.
+* `TauCeti.map_inner_restrict_volume`: for a Lebesgue-measurable set `s`, the section function is
+  the density of the image of Lebesgue measure on `s` under `x ↦ ⟪x, θ⟫`.
+* `MeasureTheory.pdf.IsUniform.hasLaw_inner`: the law of `⟪X, θ⟫` for `X` uniform on a
+  Lebesgue-measurable set `s`.
 * `Convex.logConcave_euclideanHausdorffMeasure_inter_setOf_inner_eq`: the section function of a
   convex set is log-concave.
 * `Convex.continuousAt_euclideanHausdorffMeasure_inter_setOf_inner_eq`: it is continuous at the
@@ -58,17 +58,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {θ : E} {s : Set E}
 
 namespace TauCeti
-
-/-- The `(n - 1)`-dimensional volume of the section of a set `s` by the hyperplane
-`{x | ⟪x, θ⟫ = t}`, for a unit vector `θ`, is the Lebesgue measure of the set of `y ∈ (ℝ ∙ θ)ᗮ` with
-`y + t • θ ∈ s`. The set `s` is arbitrary. -/
-theorem euclideanHausdorffMeasure_inter_setOf_inner_eq (hθ : ‖θ‖ = 1) (s : Set E) (t : ℝ) :
-    μHE[finrank ℝ E - 1] (s ∩ {x | ⟪x, θ⟫ = t}) =
-      volume {y : (ℝ ∙ θ)ᗮ | (y : E) + t • θ ∈ s} := by
-  rw [← Measure.restrict_apply' (measurableSet_eq_fun (by fun_prop) measurable_const),
-    euclideanHausdorffMeasure_restrict_setOf_inner_eq hθ,
-    (isometry_smul_add_coe t).isClosedEmbedding.measurableEmbedding.map_apply]
-  simp only [preimage, add_comm]
 
 /-- The volume of the hyperplane sections of a Lebesgue-measurable set orthogonal to a unit vector
 is an almost everywhere measurable function of the height. -/
@@ -96,7 +85,7 @@ theorem map_inner_restrict_volume (hθ : ‖θ‖ = 1) (hs : NullMeasurableSet s
 end TauCeti
 
 /-- **The law of a linear functional of a uniform random vector.** If `X` is uniformly distributed
-on a set `s` and `θ` is a unit vector, then `⟪X, θ⟫` has density
+on a Lebesgue-measurable set `s` and `θ` is a unit vector, then `⟪X, θ⟫` has density
 `t ↦ (volume s)⁻¹ * μHE[n - 1] (s ∩ {x | ⟪x, θ⟫ = t})`, where `n` is the dimension of the space. -/
 theorem MeasureTheory.pdf.IsUniform.hasLaw_inner {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {X : Ω → E} (hX : pdf.IsUniform X s P) (hs : NullMeasurableSet s)
@@ -105,11 +94,12 @@ theorem MeasureTheory.pdf.IsUniform.hasLaw_inner {Ω : Type*} {mΩ : MeasurableS
       (volume s)⁻¹ * μHE[finrank ℝ E - 1] (s ∩ {x | ⟪x, θ⟫ = t})) P := by
   refine HasLaw.fun_comp (Y := fun x ↦ ⟪x, θ⟫) ⟨by fun_prop, ?_⟩ hX
   have hm : Measurable fun x : E ↦ ⟪x, θ⟫ := by fun_prop
+  rw [ProbabilityTheory.cond, Measure.map_smul _ hm.aemeasurable,
+    TauCeti.map_inner_restrict_volume hθ hs]
   ext I hI
-  rw [Measure.map_apply hm hI, ProbabilityTheory.cond, smul_apply, smul_eq_mul,
-    ← Measure.map_apply hm hI, TauCeti.map_inner_restrict_volume hθ hs, withDensity_apply _ hI,
-    withDensity_apply _ hI, lintegral_const_mul'' _
-      (TauCeti.aemeasurable_euclideanHausdorffMeasure_inter_setOf_inner_eq hθ hs).restrict]
+  simp only [smul_apply, smul_eq_mul, withDensity_apply _ hI]
+  exact (lintegral_const_mul'' _
+    (TauCeti.aemeasurable_euclideanHausdorffMeasure_inter_setOf_inner_eq hθ hs).restrict).symm
 
 namespace Convex
 

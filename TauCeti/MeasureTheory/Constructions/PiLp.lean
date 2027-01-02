@@ -35,6 +35,9 @@ for every exponent `p`.
   factor is null for every additive Haar measure.
 * `PiLp.measurePreserving_apply_map_toLp_pi`: the `i`-th coordinate pushes a product of
   probability measures, transported to `PiLp p β`, to its `i`-th factor.
+* `PiLp.measurePreserving_apply_restrict_map_toLp_pi`: on a box whose sides in the other factors
+  have measure `1`, such as a unit cube, the `i`-th coordinate pushes the product measure to the
+  `i`-th factor measure on the `i`-th side.
 -/
 
 public section
@@ -79,6 +82,27 @@ theorem measurePreserving_apply_map_toLp_pi [Fintype ι] [∀ i, MeasurableSpace
   refine ⟨by fun_prop, ?_⟩
   rw [Measure.map_map (by fun_prop) (WithLp.measurable_toLp p _)]
   exact (measurePreserving_eval μ i).map_eq
+
+/-- Let `{x | ∀ j, x j ∈ t j}` be a box in a finite `L^p` product whose sides `t j`, `j ≠ i`, have
+measure `1`. The `i`-th coordinate pushes the product measure on this box forward to the `i`-th
+factor measure on `t i`. For Lebesgue measure this applies to cubes of side `1`. The sides need not
+be measurable. -/
+theorem measurePreserving_apply_restrict_map_toLp_pi [Fintype ι] [∀ i, MeasurableSpace (β i)]
+    (μ : ∀ i, Measure (β i)) [∀ i, SigmaFinite (μ i)] {t : ∀ i, Set (β i)} {i : ι}
+    (ht : ∀ j ≠ i, μ j (t j) = 1) :
+    MeasurePreserving (fun x : PiLp p β ↦ x i)
+      (((Measure.pi μ).map (WithLp.toLp p)).restrict {x | ∀ j, x j ∈ t j})
+      ((μ i).restrict (t i)) := by
+  classical
+  refine ⟨by fun_prop, ?_⟩
+  have hbox : WithLp.toLp p ⁻¹' {x : PiLp p β | ∀ j, x j ∈ t j} = Set.univ.pi t := by
+    ext x
+    simp
+  rw [← MeasurableEquiv.coe_toLp, (MeasurableEquiv.toLp p _).restrict_map,
+    MeasurableEquiv.coe_toLp, hbox, Measure.restrict_pi_pi,
+    Measure.map_map (by fun_prop) (WithLp.measurable_toLp p _)]
+  refine (Measure.pi_map_eval _ i).trans ?_
+  rw [Finset.prod_eq_one fun j hj ↦ by simpa using ht j (Finset.ne_of_mem_erase hj), one_smul]
 
 /-- On a finite product of finite-dimensional real Hausdorff topological vector spaces, the
 coordinate hyperplane `{x | x j = a}` in a nontrivial factor `β j` is null for every additive Haar

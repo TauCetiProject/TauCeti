@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Probability.Moments.IsotropicPosition
-import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.Measure
@@ -67,8 +66,6 @@ position, centred with the identity as covariance operator, which again has a lo
 * `TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`: an integrable log-concave function with
   nonzero integral is bounded by `A * exp (-(b * ‖x‖))` everywhere.
 * `TauCeti.LogConcave.iSup_ne_top`: such a function is bounded.
-* `TauCeti.LogConcave.continuousOn_interior_support`: a log-concave function is continuous on the
-  interior of its support.
 * `TauCeti.LogConcave.aemeasurable`: a log-concave function is almost everywhere measurable for
   every additive Haar measure.
 * `MeasureTheory.Measure.HasLogConcaveDensity.of_withDensity_addHaar`: every log-concave weight,
@@ -372,24 +369,6 @@ theorem exists_le_mul_exp_neg_mul_norm (hf : LogConcave f) (h0 : ∫⁻ x, f x �
     gcongr
     · linarith
     · nlinarith
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A log-concave function on a finite-dimensional real normed space is continuous on the interior
-of its support, as a function with values in `[0, ∞]`. -/
-theorem continuousOn_interior_support (hf : LogConcave f) :
-    ContinuousOn f (interior (Function.support f)) := by
-  -- Either `f = ∞` on the whole interior, or `f` is finite there.
-  by_cases hinf : ∃ x ∈ interior (Function.support f), f x = ∞
-  · obtain ⟨x₀, -, hx₀⟩ := hinf
-    exact (continuousOn_const (c := ∞)).congr fun z hz ↦ hf.eq_top_of_mem_interior_support hx₀ hz
-  · push Not at hinf
-    -- `log f` is concave, hence continuous, so `f = ofReal (exp (log f))` is too.
-    have hlog := (hf.concaveOn_log_toReal hf.convex_support.interior
-      (fun _ hx ↦ interior_subset hx) hinf).continuousOn isOpen_interior
-    refine (ENNReal.continuous_ofReal.comp_continuousOn
-      (Real.continuous_exp.comp_continuousOn hlog)).congr fun x hx ↦ ?_
-    simp [Real.exp_log (ENNReal.toReal_pos (interior_subset hx) (hinf x hx)),
-      ENNReal.ofReal_toReal (hinf x hx)]
 
 /-- A log-concave function on a finite-dimensional real normed space is almost everywhere
 measurable for every additive Haar measure. -/
