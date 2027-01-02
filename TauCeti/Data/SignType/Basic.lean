@@ -72,6 +72,7 @@ distributive negation.
   signs `b`, `b'` forces `b = b'` and `a = a'`.
 * `Int.mem_range_signType_cast_iff`: an integer is the image of a sign if and only if it lies
   between `-1` and `1`.
+* `Int.coe_sign_of_bounds`: taking the sign preserves every integer in that range.
 -/
 
 public section
@@ -296,5 +297,11 @@ theorem mem_range_signType_cast_iff {x : ℤ} :
   · intro h
     obtain rfl | rfl | rfl : x = -1 ∨ x = 0 ∨ x = 1 := by omega
     exacts [⟨-1, by simp⟩, ⟨0, by simp⟩, ⟨1, by simp⟩]
+
+/-- An integer between `-1` and `1` is the integer value of its sign. -/
+theorem coe_sign_of_bounds {z : ℤ} (hl : -1 ≤ z) (hu : z ≤ 1) :
+    (SignType.sign z : ℤ) = z := by
+  obtain ⟨s, rfl⟩ := mem_range_signType_cast_iff.mpr ⟨hl, hu⟩
+  cases s <;> decide
 
 end Int
