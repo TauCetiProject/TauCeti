@@ -132,7 +132,7 @@ theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(�
       (maximalIntegralCurveInterval (-mgradient I f) x) :=
   (contMDiffOn_two_of_isMIntegralCurveOn
     (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf))
-    fun _ _ ↦ (contMDiff_neg_mgradient_one hf).contMDiffAt).of_le one_le_two
+    (contMDiff_neg_mgradient_one hf).contMDiffOn).of_le one_le_two
 
 /-- **Reversing time in a negative gradient trajectory.** The maximal integral curve of `-grad (-f)`
 through `x` is that of `-grad f` run backwards. The flow of `-grad f` need not be complete. -/
