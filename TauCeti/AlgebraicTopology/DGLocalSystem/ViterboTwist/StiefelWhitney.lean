@@ -15,7 +15,8 @@ public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
 # The Viterbo twist of the second Stiefel–Whitney class of the tangent bundle
 
 Let `M` be a `C¹` manifold of dimension `d`, modelled on a real normed space `E` without
-boundary, and `R` a commutative ring. The Viterbo isomorphism with DG coefficients for the
+boundary, and `R` a commutative ring. The construction of `η₀` here does not require compactness.
+For `M` closed, the Viterbo isomorphism with DG coefficients for the
 cotangent bundle of `M` identifies symplectic homology with the homology of the free loop space
 `𝓛M` twisted by the degree-zero rank-one local system
 

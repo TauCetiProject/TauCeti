@@ -13,7 +13,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.StiefelWhitney
 # The Viterbo twist of a manifold
 
 Let `M` be a `C¹` manifold of dimension `d`, modelled on `E`, with a continuous Riemannian
-metric `g`. The degree-zero twist of the Viterbo isomorphism with DG coefficients for the cotangent
+metric `g`. We construct `η₀` without assuming compactness. For `M` closed, the degree-zero twist
+of the Viterbo isomorphism with DG coefficients for the cotangent
 bundle of `M` (Barraud–Damian–Humilière–Oancea, §§1.5 and 4.1) is the rank-one local system
 
 `η₀ = σ ⊗ ev₀^*(o_M^{-1}) ⊗ ev₀^*(o_M^{-w})`
