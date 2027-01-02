@@ -15,7 +15,6 @@ public import TauCeti.QuantumGroups.QuantumInteger.Neg
 
 import Mathlib.Algebra.Field.NegOnePow
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
