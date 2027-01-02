@@ -25,7 +25,8 @@ of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`
 (`Subgroup.isCompact_image_mk_preimage_mk`).
 
 In a compact group the projection to the quotient by a closed normal subgroup is a closed map, so
-the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`).
+the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`). In any group this holds
+for the closed subgroups that contain the normal subgroup (`QuotientGroup.isClosed_map_mk'_of_le`).
 
 The kernel of that projection, as a continuous homomorphism, is the subgroup, so it is compact
 (`QuotientTopGroup.compactSpace_ker_mk`).
@@ -93,6 +94,15 @@ instance isClosed_map_mk' {G : Type*} [Group G] [TopologicalSpace G] [IsTopologi
   have hM : IsClosed (M : Set G) := inferInstance
   rw [Subgroup.coe_map]
   exact isClosedMap_coe hN.isCompact _ hM
+
+/-- The image in `G ⧸ N` of a closed subgroup that contains the normal subgroup `N` is closed. -/
+@[to_additive /-- The image in `G ⧸ N` of a closed additive subgroup that contains the normal
+additive subgroup `N` is closed. -/]
+theorem isClosed_map_mk'_of_le {G : Type*} [Group G] [TopologicalSpace G] {N : Subgroup G}
+    [N.Normal] {M : Subgroup G} (hM : IsClosed (M : Set G)) (hN : N ≤ M) :
+    IsClosed (M.map (mk' N) : Set (G ⧸ N)) := by
+  rwa [← (isQuotientMap_mk N).isClosed_preimage, ← coe_mk', ← Subgroup.coe_comap,
+    Subgroup.comap_map_eq_self (by simpa using hN)]
 
 end QuotientGroup
 

@@ -59,6 +59,8 @@ first-countable groups and topological vector spaces use the Baire category theo
   measurable open sets is continuous.
 * `Subgroup.exists_isOpen_of_iUnion_eq_univ` / `AddSubgroup.exists_isOpen_of_iUnion_eq_univ`: if a
   Baire group is the union of countably many closed subgroups, then one of them is open.
+* `Group.discreteTopology_of_countable` / `AddGroup.discreteTopology_of_countable`: a countable
+  Baire group whose points are closed is discrete.
 * `TauCeti.baireSpace_of_complete_isUniformGroup` /
   `TauCeti.baireSpace_of_complete_isUniformAddGroup`: a complete uniform group with countably
   generated neighbourhood filter at the identity is a Baire space.
@@ -99,6 +101,20 @@ theorem Subgroup.exists_isOpen_of_iUnion_eq_univ {G : Type*} [Group G] [Topologi
     ∃ i, IsOpen (H i : Set G) := by
   obtain ⟨i, x, hx⟩ := nonempty_interior_of_iUnion_of_closed hc hu
   exact ⟨i, (H i).isOpen_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)⟩
+
+/-- **A countable Baire group is discrete**, if its points are closed. In particular, a countable
+closed subgroup of a locally compact Hausdorff group is discrete. -/
+@[to_additive /-- **A countable Baire additive group is discrete**, if its points are closed. In
+particular, a countable closed subgroup of a locally compact Hausdorff additive group is
+discrete. -/]
+theorem Group.discreteTopology_of_countable (G : Type*) [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [T1Space G] [BaireSpace G] [Countable G] : DiscreteTopology G := by
+  obtain ⟨g, x, hx⟩ := nonempty_interior_of_iUnion_of_closed (f := fun g : G ↦ ({g} : Set G))
+    (fun _ ↦ isClosed_singleton) (iUnion_of_singleton G)
+  obtain rfl : x = g := interior_subset hx
+  have h : IsOpen ({x} : Set G) := isOpen_singleton_iff_nhds_eq_pure x |>.2 <|
+    (Filter.le_pure_iff.2 (mem_interior_iff_mem_nhds.1 hx)).antisymm (pure_le_nhds x)
+  exact discreteTopology_of_isOpen_singleton_one (by simpa using isOpenMap_mul_left x⁻¹ _ h)
 
 namespace BaireMeasurableSet
 

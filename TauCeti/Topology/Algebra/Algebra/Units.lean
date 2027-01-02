@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.RingTheory.Norm.Units
+import Mathlib.LinearAlgebra.Unimodular
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Algebra.Units.BaseChange
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
@@ -52,6 +53,8 @@ for instance to the adeles of a number field, then the group `Dˣ Rˣ` of the pr
 * `IsModuleTopology.continuous_subgroup_units_of_linearMap`: a homomorphism between subgroups of
   the units of two algebras over a topological field, the first one with the module topology, is
   continuous if it is the restriction of a linear map.
+* `IsModuleTopology.isClosed_range_unitsMap_algebraMap`: the scalar units are closed in the units of
+  a free Hausdorff algebra.
 * `IsBaseChange.isClosed_range_unitsMap_sup_range_algebraMap`: `Dˣ Rˣ` is closed in `Aˣ`.
 -/
 
@@ -170,6 +173,31 @@ theorem continuous_subgroup_units_of_linearMap {K A B : Type*} [Field K] [Topolo
     ⟨(hLc.comp (Units.continuous_val.comp continuous_subtypeVal)).congr hL',
       (hLc.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)).congr fun w ↦ by
         simpa using hL' w⁻¹⟩
+
+/-- **The scalar units are closed in the units** of a free algebra with the module topology, if the
+algebra is Hausdorff. -/
+theorem isClosed_range_unitsMap_algebraMap (R A : Type*) [CommRing R] [TopologicalSpace R]
+    [Ring A] [Algebra R A] [Module.Free R A] [TopologicalSpace A] [IsModuleTopology R A]
+    [T2Space A] : IsClosed ((Units.map (algebraMap R A : R →* A)).range : Set Aˣ) := by
+  cases subsingleton_or_nontrivial A
+  · exact (Set.toFinite _).isClosed
+  have := toContinuousAdd R A
+  -- For a linear form `Φ` with `Φ 1 = 1`, the scalars are the `a` with `Φ a • 1 = a`.
+  obtain ⟨Φ, hΦ⟩ := Module.isUnimodular_iff.1 (Module.Free.isUnimodular_one (R := R) (A := A))
+  have hΦc : Continuous fun a : A ↦ Φ a • (1 : A) :=
+    continuous_of_linearMap (Φ.smulRight (1 : A))
+  have heq : ((Units.map (algebraMap R A : R →* A)).range : Set Aˣ) =
+      {g : Aˣ | Φ g • (1 : A) = g} := by
+    ext g
+    refine ⟨?_, fun (h : Φ g • (1 : A) = g) ↦ ?_⟩
+    · rintro ⟨r, rfl⟩
+      simp [Algebra.algebraMap_eq_smul_one, hΦ]
+    · have hg : Φ g * Φ ↑g⁻¹ = 1 := by
+        have := congrArg Φ g.mul_inv
+        rwa [← h, smul_one_mul, map_smul, smul_eq_mul, hΦ] at this
+      exact ⟨Units.mkOfMulEqOne _ _ hg, Units.ext (by simpa [Algebra.algebraMap_eq_smul_one])⟩
+  rw [heq]
+  exact isClosed_eq (hΦc.comp Units.continuous_val) Units.continuous_val
 
 end IsModuleTopology
 
