@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.NumberTheory.LucasSequence.Specializations
 
 /-!
@@ -53,6 +57,12 @@ polynomial of degree at most `n + 1` with constant coefficient `1`.
   at `C α`, `C β`, `X`, so it inherits symmetry (`TauCeti.symPowerEulerPolynomial_comm`) and
   dependence on `α + β` and `α β` only
   (`TauCeti.symPowerEulerPolynomial_eq_of_add_eq_of_mul_eq`).
+* `TauCeti.reflect_symPowerEulerPolynomial`: the reflection of this polynomial is the monic
+  polynomial `∏_{j=0}^{n} (X - α ^ j β ^ (n - j))`, whose roots over a domain are the Satake
+  parameters, so that one depends on `α + β` and `α β` only, too
+  (`TauCeti.prod_X_sub_C_pow_mul_pow_eq_of_add_eq_of_mul_eq`).
+* `TauCeti.prod_X_sub_C_pow_mul_pow_eq_prod_mul_ite`, `TauCeti.prod_X_sub_C_pow_mul_neg_pow`: that
+  polynomial with the factors for `j` and `n - j` paired, and its value for `β = -α`.
 
 ## References
 
@@ -282,5 +292,68 @@ theorem natDegree_symPowerEulerPolynomial_of_mul_ne_zero [NoZeroDivisors R] {α 
     (h : α * β ≠ 0) (n : ℕ) : (symPowerEulerPolynomial n α β).natDegree = n + 1 :=
   have : Nontrivial R := ⟨⟨_, _, h⟩⟩
   natDegree_symPowerEulerPolynomial (.of_ne_zero h) n
+
+/-! ### The monic polynomial with the factors `X - α ^ j β ^ (n - j)` -/
+
+/-- **The reflection of the Euler polynomial** is the monic polynomial with the linear factors
+`X - α ^ j β ^ (n - j)`. Over a domain its roots are the Satake parameters of the `n`-th symmetric
+power. -/
+theorem reflect_symPowerEulerPolynomial (n : ℕ) (α β : R) :
+    (symPowerEulerPolynomial n α β).reflect (n + 1) =
+      ∏ j ∈ range (n + 1), (X - C (α ^ j * β ^ (n - j))) := by
+  have h := reflect_prod (range (n + 1)) (fun j ↦ 1 - C (α ^ j * β ^ (n - j)) * X) (fun _ ↦ 1)
+    fun _ _ ↦ natDegree_one_sub_C_mul_X_le _
+  rw [sum_const, card_range, smul_eq_mul, mul_one] at h
+  rw [symPowerEulerPolynomial_def, h]
+  exact prod_congr rfl fun _ _ ↦ by simpa only [pow_one] using reflect_one_sub_C_mul_X_pow _ 1
+
+/-- The product of the factors `X - α ^ j β ^ (n - j)` depends only on `α + β` and `α β`. -/
+theorem prod_X_sub_C_pow_mul_pow_eq_of_add_eq_of_mul_eq {α β α' β' : R} (hs : α + β = α' + β')
+    (hp : α * β = α' * β') (n : ℕ) :
+    ∏ j ∈ range (n + 1), (X - C (α ^ j * β ^ (n - j))) =
+      ∏ j ∈ range (n + 1), (X - C (α' ^ j * β' ^ (n - j))) := by
+  rw [← reflect_symPowerEulerPolynomial, symPowerEulerPolynomial_eq_of_add_eq_of_mul_eq hs hp,
+    reflect_symPowerEulerPolynomial]
+
+/-- The product of the factors `X - α ^ j β ^ (n - j)`, with those for `j` and `n - j` paired.
+For even `n` this leaves the factor `X - (α β) ^ (n / 2)` for the middle index. -/
+theorem prod_X_sub_C_pow_mul_pow_eq_prod_mul_ite (n : ℕ) (α β : R) :
+    ∏ j ∈ range (n + 1), (X - C (α ^ j * β ^ (n - j))) =
+      (∏ j ∈ range ((n + 1) / 2),
+        (X - C (α ^ (n - j) * β ^ j)) * (X - C (β ^ (n - j) * α ^ j))) *
+          if Even n then X - C ((α * β) ^ (n / 2)) else 1 := by
+  rw [prod_range_succ_eq_prod_mul_mul_ite]
+  congr 1
+  · refine prod_congr rfl fun j hj ↦ ?_
+    rw [Nat.sub_sub_self (by have := mem_range.1 hj; lia), mul_comm (X - _), mul_comm (α ^ j)]
+  · refine ite_congr rfl (fun hn ↦ ?_) fun _ ↦ rfl
+    rw [mul_pow, show n - n / 2 = n / 2 by have := Nat.div_two_mul_two_of_even hn; lia]
+
+/-- The product of the factors `X - α ^ j β ^ (n - j)` for `β = -α`: these are `X - α ^ n` and
+`X + α ^ n` in turn, so the product is a power of `X ^ 2 - α ^ (2 n)`, times `X - α ^ n` if `n` is
+even. It is written in terms of `α ^ 2`, as `X ^ 2 - α ^ 2 = (X - α) (X + α)`. -/
+theorem prod_X_sub_C_pow_mul_neg_pow (n : ℕ) (α : R) :
+    ∏ j ∈ range (n + 1), (X - C (α ^ j * (-α) ^ (n - j))) =
+      (X ^ 2 - C ((α ^ 2) ^ n)) ^ ((n + 1) / 2) *
+        if Even n then X - C ((α ^ 2) ^ (n / 2)) else 1 := by
+  have hsign {j : ℕ} (hj : j ∈ range (n + 1)) :
+      α ^ (n - j) * (-α) ^ (n - (n - j)) = (-1) ^ j * α ^ n := by
+    have hjn := mem_range_succ_iff.1 hj
+    rw [Nat.sub_sub_self hjn, neg_pow, mul_left_comm, pow_sub_mul_pow _ hjn]
+  have heven (i : ℕ) : (-1 : R) ^ (2 * i) * α ^ n = α ^ n := by
+    rw [(even_two_mul i).neg_one_pow, one_mul]
+  have hodd (i : ℕ) : (-1 : R) ^ (2 * i + 1) * α ^ n = -α ^ n := by
+    rw [(odd_two_mul_add_one i).neg_one_pow, neg_one_mul]
+  -- The factors for `2 i` and `2 i + 1` are `X - α ^ n` and `X + α ^ n`.
+  have hpairs (m : ℕ) : ∏ j ∈ range (2 * m), (X - C ((-1) ^ j * α ^ n)) =
+      (X ^ 2 - C ((α ^ 2) ^ n)) ^ m := by
+    simp only [prod_range_two_mul, heven, hodd, prod_const, card_range, ← mul_pow,
+      X_pow_two_sub_C_eq_mul (pow_right_comm α n 2)]
+  rw [← prod_range_reflect, Nat.add_sub_cancel, prod_congr rfl fun j hj ↦ by rw [hsign hj]]
+  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
+  · rw [prod_range_succ, hpairs, heven, ite_eq_left (even_two_mul m),
+      show (2 * m + 1) / 2 = m by omega, Nat.mul_div_cancel_left _ two_pos, pow_mul α 2 m]
+  · rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring, hpairs, Nat.mul_div_cancel_left _ two_pos,
+      ite_eq_right (by simp), mul_one]
 
 end TauCeti

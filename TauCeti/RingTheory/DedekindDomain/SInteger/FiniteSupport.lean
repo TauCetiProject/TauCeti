@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import Mathlib.RingTheory.Ideal.Over
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
 /-!
@@ -56,14 +57,9 @@ theorem eventually_forall_liesOver_valuation_le_one {A B L : Type*} [CommRing A]
     ∀ᶠ v : HeightOneSpectrum A in Filter.cofinite, ∀ w : HeightOneSpectrum B,
       w.asIdeal.LiesOver v.asIdeal → ∀ x ∈ F, w.valuation L x ≤ 1 := by
   have h (x : L) : ∀ᶠ v : HeightOneSpectrum A in Filter.cofinite, ∀ w : HeightOneSpectrum B,
-      w.asIdeal.LiesOver v.asIdeal → w.valuation L x ≤ 1 := by
-    -- An exceptional `v` is determined by one of the finitely many places where `x` has a pole.
-    refine Filter.eventually_cofinite.2 <|
-      (((HeightOneSpectrum.Support.finite B x).image fun w ↦ w.asIdeal.under A).preimage
-        fun _ _ _ _ ↦ HeightOneSpectrum.ext).subset fun v hv ↦ ?_
-    simp only [Set.mem_ofPred_eq, not_forall, not_le] at hv
-    obtain ⟨w, hw, hx⟩ := hv
-    exact ⟨w, hx, hw.over.symm⟩
+      w.asIdeal.LiesOver v.asIdeal → w.valuation L x ≤ 1 :=
+    HeightOneSpectrum.eventually_forall_liesOver <| Filter.eventually_cofinite.2 <| by
+      simpa [HeightOneSpectrum.Support] using HeightOneSpectrum.Support.finite B x
   exact ((Filter.eventually_all_finset F).2 fun x _ ↦ h x).mono
     fun v hv w hw x hx ↦ hv x hx w hw
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Compatibility
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.PrimeIdele
 import TauCeti.GroupTheory.Abelianization.Basic
 
 /-!
@@ -13,8 +14,7 @@ import TauCeti.GroupTheory.Abelianization.Basic
 
 Let `L/K` be a finite Galois extension of number fields and `v` a finite place of `K`. The
 **prime idele class** `primeIdeleClass K v ∈ C_K` is the class of the idele with a chosen
-uniformizer of `K_v` at `v` and `1` at every other place. It is the idelic counterpart of the prime
-ideal `v`.
+uniformizer of `K_v` at `v` and `1` at every other place.
 
 If `v` is unramified in `L` and `σ ∈ Gal(L/K)` is an arithmetic Frobenius at a prime `Q` of `L`
 above `v`, then the global Artin symbol of the class of the idele concentrated at `v` with
@@ -44,10 +44,6 @@ the ramified ones: for an abelian `L/K` and `v ∉ S`, the Artin symbol of the p
 a homomorphism on the ideals prime to `S` is determined by its values on primes, every such
 homomorphism whose prime values are the global Artin symbols of the prime idele classes is
 `artinHomAway` itself (`eq_artinHomAway_of_globalArtinMap`).
-
-## Main definitions
-
-* `TauCeti.ClassFieldTheory.primeIdeleClass K v`: the idele class of a chosen uniformizer at `v`.
 
 ## Main results
 
@@ -98,22 +94,6 @@ open IsDedekindDomain _root_.NumberField
 open scoped nonZeroDivisors
 
 variable (K : Type) [Field K] [NumberField K]
-
-/-- **The prime idele class at a finite place** `v` of a number field `K`: the class in the idele
-class group of the idele whose component at `v` is a chosen uniformizer of `K_v` and whose other
-components are `1`. At a place unramified in a finite Galois extension its global Artin symbol is
-the class of Frobenius (`globalArtinMap_primeIdeleClass_eq_of_isArithFrobAt`), and the same holds
-for the class of any uniformizer at `v` (`globalArtinMap_ofAdicCompletion_eq_of_isArithFrobAt`), so
-the symbol does not depend on the choice. -/
-def primeIdeleClass (v : HeightOneSpectrum (𝓞 K)) : IdeleClassGroup (𝓞 K) K :=
-  IdeleClassGroup.ofAdicCompletion (𝓞 K) K v (exists_isUniformizer (v.adicCompletion K)).choose
-
-/-- The prime idele class at `v` is the class of the idele concentrated at `v` with a uniformizer
-of `K_v` as component. -/
-theorem exists_isUniformizer_primeIdeleClass_eq (v : HeightOneSpectrum (𝓞 K)) :
-    ∃ π : (v.adicCompletion K)ˣ, IsUniformizer (v.adicCompletion K) π ∧
-      primeIdeleClass K v = IdeleClassGroup.ofAdicCompletion (𝓞 K) K v π :=
-  ⟨_, (exists_isUniformizer (v.adicCompletion K)).choose_spec, rfl⟩
 
 variable {K} (L : Type) [Field L] [NumberField L] [Algebra K L]
 

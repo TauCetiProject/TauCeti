@@ -54,6 +54,8 @@ The Selmer group of the fraction field of `B` relative to these primes is
   for rings mapping compatibly to a common nontrivial algebra over a fraction field.
 * `IsDedekindDomain.HeightOneSpectrum.finite_liesOver`: finitely many height one primes lie over
   a given one.
+* `IsDedekindDomain.HeightOneSpectrum.eventually_forall_liesOver`: a property of almost all height
+  one primes of `B` holds, for almost all `v`, at all the primes above `v`.
 
 ## Provenance
 
@@ -244,6 +246,18 @@ lemma tendsto_under_cofinite_of_isFractionRing [IsDomain R] [IsDedekindDomain B]
     Filter.Tendsto (under R (B := B)) Filter.cofinite Filter.cofinite :=
   have := FaithfulSMul.of_field_isFractionRing R B K L
   tendsto_under_cofinite R B
+
+variable {R B} in
+/-- A property of almost all height one primes of `B` holds, for almost all height one primes `v` of
+`R`, at all primes of `B` above `v`. -/
+theorem eventually_forall_liesOver {p : HeightOneSpectrum B → Prop}
+    (h : ∀ᶠ w in Filter.cofinite, p w) :
+    ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite, ∀ w : HeightOneSpectrum B,
+      w.asIdeal.LiesOver v.asIdeal → p w := by
+  have hR := Filter.eventually_comap.1 <|
+    h.filter_mono (Filter.comap_cofinite_le fun w : HeightOneSpectrum B ↦ w.asIdeal.under R)
+  exact (HeightOneSpectrum.asIdeal_injective.tendsto_cofinite.eventually hR).mono
+    fun v hv w hw ↦ hv w hw.over.symm
 
 end HeightOneSpectrum
 

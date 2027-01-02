@@ -54,18 +54,14 @@ theorem finprod_hilbertSymbol_eq_ite {K : Type*} [Field K] [Algebra K L]
       if τ • v = v then hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ) else
         hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ) *
           hilbertSymbol (v.unitAtFinitePlace β') (v.unitAtFinitePlace γ') := by
-  have hset : ∀ v' : HeightOneSpectrum (𝓞 L), v'.asIdeal.under R = v.asIdeal.under R ↔
-      v' ∈ ({v, τ • v} : Set (HeightOneSpectrum (𝓞 L))) := fun v' ↦
-    under_asIdeal_eq_iff_eq_or_eq_smul R v hτ
-  simp only [hset]
-  split_ifs with h
-  · rw [h, Set.pair_eq_singleton, finprod_mem_singleton]
-  · rw [finprod_mem_pair (Ne.symm h)]
-    congr 1
-    have hβ' : Units.map (τ.toRingEquiv : L →* L) β' = β := Units.ext (by simpa using hβ)
-    have hγ' : Units.map (τ.toRingEquiv : L →* L) γ' = γ := Units.ext (by simpa using hγ)
+  have hβ' : Units.map (τ.toRingEquiv : L →* L) β' = β := Units.ext (by simpa using hβ)
+  have hγ' : Units.map (τ.toRingEquiv : L →* L) γ' = γ := Units.ext (by simpa using hγ)
+  have h : hilbertSymbol ((τ • v).unitAtFinitePlace β) ((τ • v).unitAtFinitePlace γ) =
+      hilbertSymbol (v.unitAtFinitePlace β') (v.unitAtFinitePlace γ') := by
     rw [← equivOfRingEquiv_mapRingEquiv_toRingEquiv, ← hβ', ← hγ',
       hilbertSymbol_unitAtFinitePlace_equivOfRingEquiv]
+  rw [finprod_under_asIdeal_eq_ite R v hτ fun v' ↦
+    hilbertSymbol (v'.unitAtFinitePlace β) (v'.unitAtFinitePlace γ), h]
 
 open Classical in
 /-- **The product of the Hilbert symbols above `p` in a quadratic field.** In terms of one place `v`
