@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.DataFamily
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Index
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Classes
 
 /-!
@@ -58,8 +58,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
   the recapping laws.
 * `continuationCylinderFamilyCount_union`: the count is additive in the parameter set, for finite
   sets of rigid solutions and if there is none over the overlap.
-* `continuationCylinderFamilyCount_singleton`: over a point this is the count for one choice of
-  data.
 * `rigidContinuationCylinderFamilySpace_eq_empty_of_index_nonneg`: there are no rigid solutions over
   a space of positive dimension if no continuation cylinder has negative index.
 * `finite_setOf_continuationCylinderFamilyCount_ne_zero_and_area_lt`: finitely many classes with a
@@ -228,28 +226,6 @@ theorem continuationCylinderFamilyCount_union {C C' : Set P}
     continuationCylinderFamilyCount_def]
   exact disjoint_left.2 fun r hr hr' ↦
     eq_empty_iff_forall_notMem.1 hd r ⟨⟨hr.1, hr'.1⟩, hr.2⟩
-
-/-- **Families over a point.** If `P` is zero-dimensional, the rigid solutions of a family over the
-point `p` are the rigid continuation cylinders of the data at `p`. -/
-theorem rigidContinuationCylinderFamilySpace_singleton (hP : Module.finrank ℝ P = 0) (p : P) :
-    rigidContinuationCylinderFamilySpace hσ hc hH₀ hH₁ H J {p} κ₀ κ₁ A =
-      Prod.mk p '' rigidContinuationCylinderSpace hσ hc hH₀ hH₁ (H p) (J p) κ₀ κ₁ A := by
-  ext ⟨q, u⟩
-  simp only [mem_rigidContinuationCylinderFamilySpace, mem_singleton_iff, hP, Nat.cast_zero,
-    add_zero, mem_image, mem_rigidContinuationCylinderSpace, Prod.mk.injEq]
-  constructor
-  · rintro ⟨rfl, h⟩
-    exact ⟨u, h, rfl, rfl⟩
-  · rintro ⟨_, h, rfl, rfl⟩
-    exact ⟨rfl, h⟩
-
-/-- **The count of a family over a point** is the count for the data at this point. -/
-theorem continuationCylinderFamilyCount_singleton (hP : Module.finrank ℝ P = 0) (p : P) :
-    continuationCylinderFamilyCount hσ hc hH₀ hH₁ H J {p} κ₀ κ₁ A =
-      continuationCylinderCount hσ hc hH₀ hH₁ (H p) (J p) κ₀ κ₁ A := by
-  rw [continuationCylinderFamilyCount_def, rigidContinuationCylinderFamilySpace_singleton _ _ _ _ _
-    _ _ _ _ hP, ncard_image_of_injective _ (Prod.mk_right_injective p),
-    continuationCylinderCount_def]
 
 end Parameters
 

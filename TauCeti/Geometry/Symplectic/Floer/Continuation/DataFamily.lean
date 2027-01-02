@@ -214,10 +214,10 @@ theorem exists_forall_abs_setIntegral_hamiltonianCurvature_le [CompactSpace M]
     isCompact_univ).exists_bound_of_continuousOn
       ((hω.continuousOn_hamiltonianCurvature_family hW (Ks := fun _ _ _ ↦ 0)
         (fun _ _ _ ↦ contMDiffAt_const) fun q hq x ↦ hq x (mem_univ x)).mono (prod_mono_left hsub))
-  exact ⟨_, fun p hp u hu ↦ ((hD.isContinuationData hp
-    ).integrableOn_and_abs_setIntegral_hamiltonianCurvature_le_of_forall_abs_le
-      (fun z hz ↦ (hr₀ p hp z hz).1) (fun z hz ↦ (hr₁ p hp z hz).1)
-      (fun z hz x ↦ hB ((p, z), x) ⟨⟨hp, hz⟩, mem_univ _⟩) hu).2⟩
+  exact ⟨_, fun p hp u hu ↦
+    (ω.integrableOn_and_abs_setIntegral_hamiltonianCurvature_le_of_forall_abs_le
+      ((hD.isContinuationData hp).contMDiff.of_le (by simp)) (fun z hz ↦ (hr₀ p hp z hz).1)
+      (fun z hz ↦ (hr₁ p hp z hz).1) (fun z hz x ↦ hB ((p, z), x) ⟨⟨hp, hz⟩, mem_univ _⟩) hu).2⟩
 
 end IsContinuationDataFamily
 

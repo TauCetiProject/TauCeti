@@ -23,8 +23,9 @@ Floer data on the cylinder, of period one in `t`, which do not depend on `s` for
 of the Floer equation `∂ₛu + J(s, t)(u) (∂ₜu - X_{H(s, t)}(u)) = 0` on a band `(a, b) × ℝ` controls
 the integral of every closed two-form `φ` along `u`: for every `E₀` there is a constant `C` with
 `‖∫_{[x, y] × [0, 1]} u^* φ‖ ≤ C` for all solutions of energy at most `E₀`, on all bands, and all
-heights `x ≤ y` in the band. For data `H_p`, `J_p` with fixed ends which depend continuously on a
-parameter `p` in a compact set, the constant can be chosen independently of `p`.
+heights `x ≤ y` in the band. For data `H_p`, `J_p` with fixed ends, where the Hamiltonian vector
+fields `X_{H_p(s, t)}` and the almost complex structures `J_p(s, t)` are continuous in the charts of
+`M` jointly in the parameter `p` in a compact set, the constant can be chosen independently of `p`.
 
 For data independent of `s` this is
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer`. Here it
@@ -67,7 +68,9 @@ variable {E HM M G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- **The bound over a part in a fixed window.** Let `H_p` and `J_p` be a family of Floer data on
-the cylinder, continuous in the charts of `M` over a compact set `C` of parameters. The integrals of
+the cylinder such that the Hamiltonian vector fields `X_{H_p(s, t)}` and the almost complex
+structures `J_p(s, t)` are continuous in the charts of `M`, jointly in `p`, `(s, t)` and the point,
+over a compact set `C` of parameters. The integrals of
 a continuous two-form over the parts `[x, y] × [0, 1]`, with `m ≤ x ≤ y ≤ m'`, of the solutions of
 the Floer equations of `H_p` and `J_p`, `p ∈ C`, on a band, of energy at most `E₀`, are bounded. -/
 private theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_mem_Icc
@@ -147,14 +150,16 @@ private theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_eqOn
 
 /-- **Closed two-forms over the continuation cylinders of a compact family.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`. Let `H_p(s, t)` and `J_p(s, t)` be Floer data on
-the cylinder for the parameters `p` in a compact set `C`, continuous jointly in the charts of `M`
-and with `J_p` tamed by `ω`. Suppose that all of them are `H₀(t)`, `J₀(t)` for `s ≤ s₀` and
-`H₁(t)`, `J₁(t)` for `s ≥ s₁`, where `H₀` and `H₁` are `C³` and of period one with isolated
-one-periodic orbits, and `J₀` and `J₁` are `C²` in charts, of period one and tamed by `ω`. For every
-closed `C¹` two-form `φ` on `M` and every `E₀` there is a constant `B` such that
-`‖∫_{[x, y] × [0, 1]} u^* φ‖ ≤ B` for every `p ∈ C`, every solution `u` of the Floer equation of
-`H_p` and `J_p` on a band `(a, b) × ℝ`, periodic in `t` and of energy at most `E₀`, and all heights
-`x ≤ y` in `(a, b)`. The constant does not depend on `p`, on the band or on the length `y - x`. -/
+the cylinder for the parameters `p` in a compact set `C`, such that the Hamiltonian vector fields
+`X_{H_p(s, t)}` and the almost complex structures `J_p(s, t)` are continuous in the charts of `M`,
+jointly in `p`, `(s, t)` and the point, and with `J_p` tamed by `ω`. Suppose that all of them are
+`H₀(t)`, `J₀(t)` for `s ≤ s₀` and `H₁(t)`, `J₁(t)` for `s ≥ s₁`, where `H₀` and `H₁` are `C³` and
+of period one with isolated one-periodic orbits, and `J₀` and `J₁` are `C²` in charts, of period one
+and tamed by `ω`. For every closed `C¹` two-form `φ` on `M` and every `E₀` there is a constant `B`
+such that `‖∫_{[x, y] × [0, 1]} u^* φ‖ ≤ B` for every `p ∈ C`, every solution `u` of the Floer
+equation of `H_p` and `J_p` on a band `(a, b) × ℝ`, periodic in `t` and of energy at most `E₀`, and
+all heights `x ≤ y` in `(a, b)`. The constant does not depend on `p`, on the band or on the length
+`y - x`. -/
 theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer_of_ends_of_isCompact
     (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0) (hC : IsCompact C)
     (hX : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry H))

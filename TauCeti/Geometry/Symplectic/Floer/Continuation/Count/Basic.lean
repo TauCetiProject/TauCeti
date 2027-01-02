@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.Index
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Family.Basic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Classes
 
 /-!
@@ -18,6 +18,10 @@ continuation cylinders of index `0` from `x₀` to `x₁` are isolated. This fil
 class `A` in the period group relative to `κ₀` and `κ₁`
 (`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder.cylinderClass`), and counts them class by
 class. The counts are the coefficients of the continuation map of Floer homology.
+
+One choice of data is a family over a point, so the rigid cylinders are the rigid solutions of the
+constant family over a point (`TauCeti.SmoothTwoForm.rigidContinuationCylinderFamilySpace`), and the
+properties below are deduced from those for families.
 
 * If the class `A` contains a cylinder of index `0`, then `μ(x₀, κ₀) = 2 c₁(A) + μ(x₁, κ₁)` for the
   gradings `μ`.
@@ -43,6 +47,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `continuationCylinderFamilyCount_singleton`: the count of a family over a point is the count for
+  the data at this point.
 * `hamiltonianGrading_eq_of_nonempty_rigidContinuationCylinderSpace`: the grading of the left end.
 * `rigidContinuationCylinderSpace_vadd_vadd` and `continuationCylinderCount_vadd_vadd`: the
   recapping laws.
@@ -115,11 +121,58 @@ theorem mem_rigidContinuationCylinderSpace {u : C(ℝ × ℝ, M)} :
         hu.index hσ hc hH₀ hH₁ κ₀ κ₁ = 0 ∧ hu.cylinderClass κ₀ κ₁ = A :=
   Iff.rfl
 
+section Family
+
+/-! ### Families over a point -/
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+
+variable (hσ hc hH₀ hH₁ κ₀ κ₁ A) in
+/-- **Families over a point.** If `P` is zero-dimensional, the rigid solutions of a family over the
+point `p` are the rigid continuation cylinders of the data at `p`. -/
+theorem rigidContinuationCylinderFamilySpace_singleton (H : P → ℝ × ℝ → M → ℝ)
+    (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
+    (hP : Module.finrank ℝ P = 0) (p : P) :
+    rigidContinuationCylinderFamilySpace hσ hc hH₀ hH₁ H J {p} κ₀ κ₁ A =
+      Prod.mk p '' rigidContinuationCylinderSpace hσ hc hH₀ hH₁ (H p) (J p) κ₀ κ₁ A := by
+  ext ⟨q, u⟩
+  simp only [mem_rigidContinuationCylinderFamilySpace, mem_singleton_iff, hP, Nat.cast_zero,
+    add_zero, mem_image, mem_rigidContinuationCylinderSpace, Prod.mk.injEq]
+  constructor
+  · rintro ⟨rfl, h⟩
+    exact ⟨u, h, rfl, rfl⟩
+  · rintro ⟨_, h, rfl, rfl⟩
+    exact ⟨rfl, h⟩
+
+variable (hσ hc hH₀ hH₁ κ₀ κ₁ A) in
+/-- **The count of a family over a point** is the count for the data at this point. -/
+theorem continuationCylinderFamilyCount_singleton (H : P → ℝ × ℝ → M → ℝ)
+    (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
+    (hP : Module.finrank ℝ P = 0) (p : P) :
+    continuationCylinderFamilyCount hσ hc hH₀ hH₁ H J {p} κ₀ κ₁ A =
+      continuationCylinderCount hσ hc hH₀ hH₁ (H p) (J p) κ₀ κ₁ A := by
+  rw [continuationCylinderFamilyCount_def, rigidContinuationCylinderFamilySpace_singleton _ _ _ _ _
+    _ _ _ _ hP, ncard_image_of_injective _ (Prod.mk_right_injective p),
+    continuationCylinderCount_def]
+
+variable (hσ hc hH₀ hH₁ H J κ₀ κ₁ A) in
+/-- The rigid continuation cylinders for one choice of data are the rigid solutions of the constant
+family over a point. -/
+private theorem rigidContinuationCylinderSpace_eq_preimage :
+    rigidContinuationCylinderSpace hσ hc hH₀ hH₁ H J κ₀ κ₁ A = Prod.mk 0 ⁻¹'
+      rigidContinuationCylinderFamilySpace hσ hc hH₀ hH₁ (fun _ : Unit ↦ H) (fun _ ↦ J) {0} κ₀ κ₁
+        A := by
+  rw [rigidContinuationCylinderFamilySpace_singleton _ _ _ _ _ _ _ _ _
+    Module.finrank_zero_of_subsingleton, preimage_image_eq _ (Prod.mk_right_injective _)]
+
+end Family
+
 variable (hσ hc hH₀ hH₁ H J κ₀ κ₁) in
 /-- The spaces of rigid continuation cylinders of different classes are disjoint. -/
 theorem pairwise_disjoint_rigidContinuationCylinderSpace :
-    Pairwise (Disjoint on rigidContinuationCylinderSpace hσ hc hH₀ hH₁ H J κ₀ κ₁) :=
-  fun _ _ hA ↦ disjoint_left.2 fun _ ⟨_, _, h⟩ ⟨_, _, h'⟩ ↦ hA (h.symm.trans h')
+    Pairwise (Disjoint on rigidContinuationCylinderSpace hσ hc hH₀ hH₁ H J κ₀ κ₁) := fun _ _ hA ↦ by
+  simpa only [onFun, rigidContinuationCylinderSpace_eq_preimage] using
+    (pairwise_disjoint_rigidContinuationCylinderFamilySpace hσ hc hH₀ hH₁ _ _ _ κ₀ κ₁ hA).preimage _
 
 variable (hσ hc hH₀ hH₁ H J κ₀ κ₁) in
 /-- The spaces of rigid continuation cylinders of the different classes make up the set of all
@@ -128,9 +181,10 @@ theorem iUnion_rigidContinuationCylinderSpace :
     ⋃ A, rigidContinuationCylinderSpace hσ hc hH₀ hH₁ H J κ₀ κ₁ A =
       {u : C(ℝ × ℝ, M) | ∃ hu : IsFiniteEnergyContinuationCylinder σ H J x₀.val x₁.val u,
         hu.index hσ hc hH₀ hH₁ κ₀ κ₁ = 0} := by
+  simp only [rigidContinuationCylinderSpace_eq_preimage, ← preimage_iUnion,
+    iUnion_rigidContinuationCylinderFamilySpace]
   ext u
-  simp only [mem_iUnion, mem_rigidContinuationCylinderSpace, mem_ofPred_eq]
-  exact ⟨fun ⟨_, hu, h₀, _⟩ ↦ ⟨hu, h₀⟩, fun ⟨hu, h₀⟩ ↦ ⟨_, hu, h₀, rfl⟩⟩
+  simp [Module.finrank_zero_of_subsingleton]
 
 /-- **The grading of the left end of a rigid continuation cylinder.** If the class `A` contains a
 continuation cylinder of index `0`, then `μ(x₀, κ₀) = 2 c₁(A) + μ(x₁, κ₁)`. -/
@@ -138,9 +192,10 @@ theorem hamiltonianGrading_eq_of_nonempty_rigidContinuationCylinderSpace
     (h : (rigidContinuationCylinderSpace hσ hc hH₀ hH₁ H J κ₀ κ₁ A).Nonempty) :
     CappedOrbit.hamiltonianGrading hσ hc hH₀ ⟨x₀, κ₀⟩ =
       2 * PeriodGroup.chern _ _ A + CappedOrbit.hamiltonianGrading hσ hc hH₁ ⟨x₁, κ₁⟩ := by
-  obtain ⟨u, hu, h₀, rfl⟩ := h
-  rw [IsFiniteEnergyContinuationCylinder.index_def] at h₀
-  linarith
+  rw [rigidContinuationCylinderSpace_eq_preimage] at h
+  obtain ⟨_, hu⟩ := h
+  simpa [Module.finrank_zero_of_subsingleton] using
+    hamiltonianGrading_eq_of_nonempty_rigidContinuationCylinderFamilySpace ⟨_, hu⟩
 
 /-- A class with a nonzero count contains a rigid continuation cylinder. -/
 theorem nonempty_rigidContinuationCylinderSpace_of_continuationCylinderCount_ne_zero
@@ -161,10 +216,8 @@ relative to the cap classes `B₀ + κ₀` and `B₁ + κ₁` are those of class
 theorem rigidContinuationCylinderSpace_vadd_vadd (B₀ B₁ : SphericalPeriodGroup a c) :
     rigidContinuationCylinderSpace hσ hc hH₀ hH₁ H J (B₀ +ᵥ κ₀) (B₁ +ᵥ κ₁) A =
       rigidContinuationCylinderSpace hσ hc hH₀ hH₁ H J κ₀ κ₁ (A + B₁ - B₀) := by
-  ext u
-  refine exists_congr fun hu ↦ ?_
-  rw [hu.index_eq_index hσ hc hH₀ hH₁ _ κ₀ _ κ₁, hu.cylinderClass_vadd_vadd, sub_eq_iff_eq_add,
-    eq_sub_iff_add_eq]
+  simp only [rigidContinuationCylinderSpace_eq_preimage,
+    rigidContinuationCylinderFamilySpace_vadd_vadd]
 
 /-- **The recapping law of the counts.** The count in the class `A` relative to the cap classes
 `B₀ + κ₀` and `B₁ + κ₁` is the count in the class `A + B₁ - B₀` relative to `κ₀` and `κ₁`. -/
@@ -249,11 +302,12 @@ theorem finite_setOf_continuationCylinderCount_ne_zero_and_area_lt (hσ : σ.IsS
     (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁) (L : ℝ) :
     {A | continuationCylinderCount hσ hc hD.contMDiff_left hD.contMDiff_right H J κ₀ κ₁ A ≠ 0 ∧
       PeriodGroup.area _ _ A < L}.Finite := by
-  refine (finite_setOf_continuationCylinderClass_eq_and_area_lt hnd₀ hnd₁ hσ ha hD κ₀ κ₁ L).subset
-    fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
-  obtain ⟨u, hu, -, huA⟩ :=
-    nonempty_rigidContinuationCylinderSpace_of_continuationCylinderCount_ne_zero hA
-  exact ⟨u, hu, huA⟩
+  -- One choice of data is a constant family over a point.
+  simpa only [continuationCylinderFamilyCount_singleton _ _ _ _ _ _ _ _ _
+    Module.finrank_zero_of_subsingleton] using
+    finite_setOf_continuationCylinderFamilyCount_ne_zero_and_area_lt hnd₀ hnd₁ hσ ha hc
+      hD.contMDiff_left hD.contMDiff_right (hD.isContinuationDataFamily ({0} : Set Unit))
+      isCompact_singleton κ₀ κ₁ L
 
 end Finite
 

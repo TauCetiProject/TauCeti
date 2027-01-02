@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Family.Basic
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Map
+public import TauCeti.Geometry.Symplectic.Floer.NovikovRing
+public import TauCeti.RingTheory.NovikovModule.Grading
+public import TauCeti.RingTheory.NovikovModule.KernelMap
+public import TauCeti.RingTheory.NovikovModule.Topology
 import TauCeti.Geometry.Symplectic.Floer.Cap.NovikovModule
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 
 /-!
 # The mod-two operator of a family of continuation data in a closed symplectic manifold
@@ -34,7 +39,8 @@ which the cap of `p₀` is obtained by following that of `p₁` along `u`. The n
 * **Filtration and degree.** The operator raises the action filtration by at most `B`, and it lowers
   the cochain degree `n - μ` by `dim P`.
 * **The case of a point.** If `P` is a point, the operator is the continuation map
-  `TauCeti.SmoothTwoForm.floerContinuationMap`.
+  `TauCeti.SmoothTwoForm.floerContinuationMap`, which is defined as the operator of the constant
+  family over a point.
 * **The case of a path.** If `P = ℝ` and `C = [0, 1]`, the operator has degree `-1` and is the
   candidate for a chain homotopy between the continuation maps `Φ_0` and `Φ_1` of the data at `0`
   and `1`. For consecutive paths the operators add up. If the data at every `p` are regular, in the
@@ -64,7 +70,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `floerContinuationFamilyMap_mem_potentialFiltration`: the shift of the action filtration.
 * `floerContinuationFamilyMap_mem_gradeBy`: the operator has degree `-dim P`.
 * `continuous_floerContinuationFamilyMap`: continuity.
-* `floerContinuationFamilyMap_singleton`: over a point the operator is the continuation map.
 * `floerContinuationFamilyMap_union`: additivity in the parameter set.
 * `floerContinuationFamilyMap_eq_zero_of_index_nonneg`: the operator vanishes for data without
   continuation cylinders of negative index.
@@ -132,15 +137,6 @@ theorem floerContinuationFamilyKernel_empty :
     floerContinuationFamilyKernel (a := a) hσ hc hH₀ hH₁ H J ∅ = 0 := by
   ext p₁ p₀
   simp [floerContinuationFamilyKernel_def]
-
-/-- **The coefficients of a family over a point** are the coefficients of the continuation map of
-the data at this point. -/
-theorem floerContinuationFamilyKernel_singleton (hP : Module.finrank ℝ P = 0) (p : P) :
-    floerContinuationFamilyKernel (a := a) hσ hc hH₀ hH₁ H J {p} =
-      floerContinuationKernel hσ hc hH₀ hH₁ (H p) (J p) := by
-  ext p₁ p₀
-  rw [floerContinuationFamilyKernel_def, continuationCylinderFamilyCount_singleton _ _ _ _ _ _ _ _
-    _ hP, floerContinuationKernel_def]
 
 variable {hσ hc hH₀ hH₁ H J C}
 
@@ -445,18 +441,6 @@ theorem continuous_floerContinuationFamilyMap :
   refine Continuous.congr ?_ fun f ↦ (novikovKernelMap_apply _ _ _ _ _ f).symm
   exact continuous_kernelMap _ _
 
-omit hD hC in
-/-- **Over a point the operator is the continuation map** of the data at this point
-(`TauCeti.SmoothTwoForm.floerContinuationMap`). -/
-theorem floerContinuationFamilyMap_singleton (hP : Module.finrank ℝ P = 0) {p : P}
-    (hD : IsContinuationDataFamily hσ.isNondegenerate H₀ H₁ J₀ J₁ {p} H J)
-    (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hH₁)) :
-    floerContinuationFamilyMap hσ ha hc hH₀ hH₁ hD isCompact_singleton hnd₀ hnd₁ f =
-      floerContinuationMap hσ ha hc (hD.isContinuationData (mem_singleton p)) hnd₀ hnd₁ f := by
-  ext p₀
-  rw [floerContinuationFamilyMap_apply_val, floerContinuationMap_apply_val,
-    floerContinuationFamilyKernel_singleton hσ hc hH₀ hH₁ H J hP]
-
 omit hD in
 /-- **The operator of a family is additive in the parameter set**, if for all capped orbits there
 are finitely many rigid solutions of class `0` over each of the two parameter sets, and none over
@@ -482,11 +466,17 @@ theorem floerContinuationFamilyMap_union {C' : Set P} (hC' : IsCompact C')
     (hc := hc) (hH₀ := hH₀) (hH₁ := hH₁) ha (hD.mono subset_union_left) hC
   obtain ⟨B', hB'⟩ := exists_hamiltonianAction_le_of_floerContinuationFamilyKernel_ne_zero
     (hc := hc) (hH₀ := hH₀) (hH₁ := hH₁) ha (hD.mono subset_union_right) hC'
-  ext p₀
-  simp only [Submodule.coe_add, Pi.add_apply, floerContinuationFamilyMap_apply_val,
-    floerContinuationFamilyKernel_union hd hfin hfin', mul_add]
-  exact finsum_add_distrib (finite_support_mul_kernelMap hB f p₀)
-    (finite_support_mul_kernelMap hB' f p₀)
+  obtain ⟨B'', hB''⟩ := exists_hamiltonianAction_le_of_floerContinuationFamilyKernel_ne_zero
+    (hc := hc) (hH₀ := hH₀) (hH₁ := hH₁) ha hD (hC.union hC')
+  have hk := floerContinuationFamilyKernel_union (a := a) hd hfin hfin'
+  -- The kernel over `C ∪ C'` is the sum of the kernels, so the map is the sum of the kernel maps.
+  rw [floerContinuationFamilyMap_eq_kernelMap hσ ha hc hH₀ hH₁ hD _ hnd₀ hnd₁ hB'',
+    floerContinuationFamilyMap_eq_kernelMap hσ ha hc hH₀ hH₁ _ hC hnd₀ hnd₁ hB,
+    floerContinuationFamilyMap_eq_kernelMap hσ ha hc hH₀ hH₁ _ hC' hnd₀ hnd₁ hB',
+    ← LinearMap.add_apply, ← kernelMap_add _ _ _ _ (fun p₁ p₀ h ↦ hB'' p₁ p₀ (by rwa [hk]))
+      fun p₁ ↦ hk ▸ floerContinuationFamilyKernel_mem_novikovModule hσ ha hc hH₀ hH₁ hD
+        (hC.union hC') hnd₀ hnd₁ p₁]
+  exact LinearMap.congr_fun ((kernelMap_inj _ _ _ _).2 hk) f
 
 /-- **The operator vanishes for data without cylinders of negative index.** If the space `P` of
 parameters has positive dimension and, for every `p ∈ C`, all continuation cylinders between
