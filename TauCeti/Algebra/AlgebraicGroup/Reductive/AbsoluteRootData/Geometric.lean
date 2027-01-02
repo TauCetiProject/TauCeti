@@ -10,9 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.GeometricModel
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PointAction
+public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Realization
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
@@ -32,7 +31,7 @@ In characteristic zero, `GeometricAbsoluteRootData.ofDatum` uses the original
 torus over the algebraic closure and chooses a Borel realizing the given base.
 For each Galois element, `GeometricAbsoluteRootData.exists_conjugate_borel_pair_scalarConj`
 compares the Borel ideals and parametrized tori by a single inner conjugation.
-Its consequence `GeometricAbsoluteRootData.compatible` describes the same action on points.
+Its consequence `GeometricAbsoluteRootData.exists_conj_geometricAction` gives the action on points.
 
 The proof computes the action on the characters in two ways. Transport from the
 rational torus determines it up to the Weyl group. Conjugating the Borel pair
@@ -62,17 +61,12 @@ variable {k : Type u} [Field k]
 
 open scoped TensorProduct
 
-/-- The coordinate algebra of a reductive group is smooth over its base field. -/
-instance ReductiveCommHopfAlgCat.smooth (G : ReductiveCommHopfAlgCat.{u} k) :
-    Algebra.Smooth k G.obj.obj :=
-  G.property.smooth
-
 /-- An absolute root datum together with a geometric Borel pair realizing its base.
 The action is the one computed from the rational torus of `datum`. The geometric
 torus in the pair need not be the scalar extension of that rational torus. -/
-structure GeometricAbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
+structure GeometricAbsoluteRootData (G : FiniteTypeCommHopfAlgCat.{u, u} k) where
   /-- A model of the geometric fiber. -/
-  fiber : CommHopfAlgCat.GeometricModel G.obj.obj
+  fiber : CommHopfAlgCat.GeometricModel G.obj
   /-- Indices for the absolute roots and their corresponding coroots. -/
   index : Type v
   /-- The character lattice of the geometric maximal torus. -/
@@ -82,7 +76,7 @@ structure GeometricAbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
   [charAdd : AddCommGroup character]
   [cocharAdd : AddCommGroup cocharacter]
   /-- The absolute based root datum with its rational maximal torus. -/
-  datum : AbsoluteRootData G.obj index character cocharacter
+  datum : AbsoluteRootData G index character cocharacter
   /-- The dimension of the maximal torus, including the central directions. -/
   rank : ℕ
   /-- The chosen split maximal torus over the algebraic closure. -/
@@ -107,24 +101,24 @@ namespace GeometricAbsoluteRootData
 
 attribute [instance] charAdd cocharAdd
 
-variable {G : ReductiveCommHopfAlgCat.{u} k} (A : GeometricAbsoluteRootData.{u, v, w, z} G)
+variable {G : FiniteTypeCommHopfAlgCat.{u, u} k} (A : GeometricAbsoluteRootData.{u, v, w, z} G)
 
 open Field.absoluteGaloisGroup
 
 local notation "C" => AlgebraicClosure k
-local notation "F" => CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj
+local notation "F" => CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj
 
 section OfDatum
 
 variable [CharZero k] {ι : Type v} {X : Type w} {Y : Type z} [AddCommGroup X] [AddCommGroup Y]
-  (D : AbsoluteRootData G.obj ι X Y)
+  (D : AbsoluteRootData G ι X Y)
 
 /-- Realize a given absolute root datum over a field of characteristic zero on the
 geometric fiber itself. The maximal torus is the scalar extension of the original one,
 and the chosen Borel has the prescribed simple roots. -/
 @[expose] noncomputable def ofDatum : GeometricAbsoluteRootData.{u, v, w, z} G :=
   let e := D.geometricBasis.repr
-  let h := D.exists_isBorel_geometricTorus e
+  let h := D.exists_isBorelOver_geometricTorus e
   { fiber := ⟨F, Iso.refl F⟩
     index := ι
     character := X
@@ -138,8 +132,7 @@ and the chosen Borel has the prescribed simple roots. -/
     model := h.choose_spec.2.2.choose
     isConjugationEquiv := by
       rw [h.choose_spec.2.2.choose_spec, ← D.geometricCoordinates_def e]
-      change (D.torusRestriction.comp (_root_.CommHopfAlgCat.Hom.hom (𝟙 F))).IsConjugationEquiv
-        (D.geometricTorus e).coordinateMap.hom (D.geometricCoordinates e)
+      simp only [Iso.refl_hom]
       rw [CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.comp_id]
       exact D.isConjugationEquiv_geometricTorus e }
 
@@ -161,7 +154,7 @@ theorem ofDatum_torus : (ofDatum D).torus = D.geometricTorus D.geometricBasis.re
 @[simp]
 theorem ofDatum_model_characterEquiv :
     (ofDatum D).model.characterEquiv = D.geometricBasis.repr :=
-  (D.exists_isBorel_geometricTorus D.geometricBasis.repr).choose_spec.2.2.choose_spec
+  (D.exists_isBorelOver_geometricTorus D.geometricBasis.repr).choose_spec.2.2.choose_spec
 
 end OfDatum
 
@@ -170,7 +163,9 @@ of the original group. -/
 noncomputable abbrev standardTorus : SplitMaximalTorus C F A.rank :=
   A.torus.comapOfIso A.fiber.identify.symm
 
-private theorem standardTorus_conjugation :
+/-- Conjugation still realizes the character identification after transporting the
+chosen torus back to the scalar extension. -/
+theorem standardTorus_conjugation :
     A.datum.torusRestriction.IsConjugationEquiv A.standardTorus.coordinateMap.hom
       (MulEquiv.toAdditive.symm
         (A.datum.characterEquiv.symm.trans A.model.characterEquiv).toAddEquiv) := by
@@ -188,7 +183,7 @@ private theorem isConjugationEquiv_torusGaloisAction (σ : Field.absoluteGaloisG
     (A.standardTorus.scalarConj (toAlgEquiv σ)).coordinateMap.hom.IsConjugationEquiv
       A.standardTorus.coordinateMap.hom (A.model.characterAut (A.datum.torusGaloisAction σ)) := by
   have h := A.standardTorus_conjugation
-  have h' := A.standardTorus.scalarConj_isConjugationEquiv h (toAlgEquiv σ)
+  have h' := A.standardTorus.isConjugationEquiv_scalarConj h (toAlgEquiv σ)
     (MulDistribMulAction.toMulAut _ _ (toAlgEquiv σ)) (fun x ↦ by
       rw [AbsoluteRootData.torusRestriction_def]
       exact BialgHom.characterRestriction_smul _ _ _ _)
@@ -198,11 +193,15 @@ private theorem isConjugationEquiv_torusGaloisAction (σ : Field.absoluteGaloisG
   obtain ⟨y, rfl⟩ := Multiplicative.ofAdd.surjective x
   obtain ⟨z, rfl⟩ := A.model.characterEquiv.surjective y
   rw [A.model.characterAut_apply, LinearEquiv.symm_apply_apply]
-  change Multiplicative.ofAdd (A.model.characterEquiv (A.datum.torusGaloisAction σ • z)) =
-    Multiplicative.ofAdd (A.model.characterEquiv (A.datum.characterEquiv.symm
-      (σ • A.datum.characterEquiv (A.model.characterEquiv.symm (A.model.characterEquiv z)))))
-  rw [LinearEquiv.symm_apply_apply, ← A.datum.characterEquiv_torusGaloisAction_smul,
-    LinearEquiv.symm_apply_apply]
+  rw [← A.datum.geometricCoordinates_def A.model.characterEquiv, MulEquiv.trans_apply,
+    ← A.datum.geometricCoordinates_apply A.model.characterEquiv z]
+  simp only [MulEquiv.symm_trans_apply, MulEquiv.symm_symm, MulEquiv.symm_apply_apply,
+    MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
+  -- The Galois action on geometric characters is the action through toAlgEquiv.
+  change _ = A.datum.geometricCoordinates A.model.characterEquiv
+    (σ • A.datum.characterEquiv z).toMul
+  rw [← A.datum.characterEquiv_torusGaloisAction_smul,
+    AbsoluteRootData.geometricCoordinates_apply]
 
 -- The conjugation found using the Borels and the one coming from the rational torus
 -- differ, on characters, by a Weyl element.
@@ -225,13 +224,23 @@ private theorem characterAut_eq_of_conj (σ : Field.absoluteGaloisGroup k)
   rw [map_mul, A.model.characterAut_weylGroupEquiv]
   apply MulEquiv.ext
   intro x
-  exact congrArg (φ.toMultiplicative)
-    ((A.model.characterAut (A.datum.torusGaloisAction σ)).symm_apply_apply x)
+  rw [MulAut.mul_apply, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
 
 /-- The defining ideal of the Borel on the scalar extension of the original group. -/
 noncomputable abbrev standardBorel : HopfIdeal C F :=
   A.borel.comapOfSurjective A.fiber.identify.inv.hom
     (ConcreteCategory.bijective_of_isIso A.fiber.identify.inv).2
+
+/-- Transporting the Borel ideal along the identification of the geometric fiber
+gives a Borel subgroup of the scalar extension. -/
+theorem isBorelOver_standardBorel : A.standardBorel.IsBorelOver C F :=
+  A.isBorel.comapOfIso A.fiber.identify.symm
+
+/-- The transported maximal torus lies in the transported Borel subgroup. -/
+theorem standardBorel_le_definingIdeal_standardTorus :
+    A.standardBorel ≤ A.standardTorus.definingIdeal := by
+  rw [standardTorus, SplitMaximalTorus.definingIdeal_comapOfIso]
+  exact HopfIdeal.comapOfSurjective_mono _ _ A.borel_le_torus
 
 private theorem mem_basedAut_of_characterCongr (δ : A.datum.rootDatum.Aut)
     (φ : (ULift.{u} (Fin A.rank) →₀ ℤ) ≃+ (ULift.{u} (Fin A.rank) →₀ ℤ))
@@ -287,10 +296,9 @@ theorem exists_conjugate_borel_pair_scalarConj (σ : Field.absoluteGaloisGroup k
       CommHopfAlgCat.mapBaseChangeHopfIdeal (toAlgEquiv σ) A.standardBorel =
         A.standardBorel.comapOfSurjective ((F).innerConjugationIso g).hom.hom
           (ConcreteCategory.bijective_of_isIso ((F).innerConjugationIso g).hom).2 := by
-  have hB : A.standardBorel.IsBorelOver C F := A.isBorel.comapOfIso A.fiber.identify.symm
-  have hBT : A.standardBorel ≤ A.standardTorus.definingIdeal := by
-    rw [standardTorus, SplitMaximalTorus.definingIdeal_comapOfIso]
-    exact HopfIdeal.comapOfSurjective_mono _ _ A.borel_le_torus
+  have : Algebra.Smooth k G.obj := A.datum.reductive.smooth
+  have hB := A.isBorelOver_standardBorel
+  have hBT := A.standardBorel_le_definingIdeal_standardTorus
   obtain ⟨g, φ, hg, hconj⟩ := A.standardTorus.exists_conjugate_borel_pair
     (A.standardTorus.scalarConj (toAlgEquiv σ)) hB hBT
       (hB.mapBaseChangeHopfIdeal (toAlgEquiv σ))
@@ -311,7 +319,7 @@ private noncomputable abbrev onStandard :
   (_root_.CommHopfAlgCat.ofIso A.fiber.identify.symm).mapDomainMulEquiv
 
 private theorem onStandard_smul (σ : Field.absoluteGaloisGroup k)
-    (x : WithConv (A.fiber.obj →ₐ[C] C)) (a : C ⊗[k] G.obj.obj) :
+    (x : WithConv (A.fiber.obj →ₐ[C] C)) (a : C ⊗[k] G.obj) :
     (A.onStandard (A.fiber.identify.geometricAction σ x)).ofConv (toAlgEquiv σ • a) =
       toAlgEquiv σ ((A.onStandard x).ofConv a) := by
   simp only [onStandard, BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply,
@@ -327,13 +335,6 @@ private theorem onStandard_mem_iff (x : WithConv (A.fiber.obj →ₐ[C] C)) :
   exact (BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff
     A.fiber.identify.inv.hom (ConcreteCategory.bijective_of_isIso A.fiber.identify.inv).2
     A.borel (CommAlgCat.of C C) x).symm
-
-private theorem inner_apply (g y : WithConv (F →ₐ[C] C)) (a : F) :
-    y.ofConv (((F).innerConjugationIso g).hom a) = (g * y * g⁻¹).ofConv a := by
-  change (y.ofConv.comp ((F).innerConjugationIso g).hom.hom.toAlgHom) a = _
-  rw [_root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-  exact DFunLike.congr_fun
-    (congrArg WithConv.ofConv (HopfAlgebra.comp_pointConjugationAlgHom_self g y)) a
 
 private theorem onStandard_borel (σ : Field.absoluteGaloisGroup k)
     (g : WithConv (F →ₐ[C] C))
@@ -352,11 +353,11 @@ private theorem onStandard_borel (σ : Field.absoluteGaloisGroup k)
   rw [← hB] at hm
   refine Iff.trans ?_ hm
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  have hs (a : C ⊗[k] G.obj.obj) : toAlgEquiv σ • a ∈
+  have hs (a : C ⊗[k] G.obj) : toAlgEquiv σ • a ∈
       CommHopfAlgCat.mapBaseChangeHopfIdeal (toAlgEquiv σ) A.standardBorel ↔
       a ∈ A.standardBorel := by
     rw [← ScalarAut.tensorProductMap_eq_smul, CommHopfAlgCat.mem_mapBaseChangeHopfIdeal_map_iff]
-  have he (a : C ⊗[k] G.obj.obj) : y.ofConv (toAlgEquiv σ • a) = 0 ↔
+  have he (a : C ⊗[k] G.obj) : y.ofConv (toAlgEquiv σ • a) = 0 ↔
       (A.onStandard x).ofConv a = 0 := by
     unfold y
     rw [A.onStandard_smul, map_eq_zero_iff _ (toAlgEquiv σ).injective]
@@ -381,9 +382,11 @@ private theorem torus_eval (σ : Field.absoluteGaloisGroup k)
         (Units.map e.toAlgHom.toMonoidHom).comp t := by
     refine MonoidHom.ext fun x ↦ Units.ext ?_
     obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    change (A.datum.galoisAction.torusPointAction σ t
-      (.ofAdd ((A.datum.galoisAction σ).weightEquiv x)) : C) = toAlgEquiv σ (t (.ofAdd x))
-    rw [MonoidHom.torusPointAction_apply, LinearEquiv.symm_apply_apply]
+    simp only [MonoidHom.comp_apply, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
+      toAdd_ofAdd, Units.coe_map, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
+      MonoidHom.torusPointAction_apply, LinearEquiv.symm_apply_apply]
+    -- The map on units is the underlying ring map of the same automorphism.
+    rfl
   rw [ht]
   let ψ := DiagonalizableGroup.pointsMulEquiv (A.model.torusPointsMulEquiv t)
   have hm : DiagonalizableGroup.pointsMulEquiv
@@ -412,7 +415,7 @@ private theorem onStandard_torus (σ : Field.absoluteGaloisGroup k)
   apply AlgHom.ext
   intro a
   obtain ⟨b, rfl⟩ := MulAction.surjective (toAlgEquiv σ) a
-  rw [A.onStandard_smul, ← inner_apply]
+  rw [A.onStandard_smul, ← _root_.CommHopfAlgCat.innerConjugationIso_hom_apply]
   simp only [onStandard, BialgEquiv.mapDomainMulEquiv_apply]
   rw [CommHopfAlgCat.coe_ofIso, Iso.symm_hom, BialgHom.mapDomain_apply_apply,
     BialgHom.mapDomain_apply_apply, A.model.torusPoints_apply, A.model.torusPoints_apply]
@@ -431,7 +434,7 @@ private theorem onStandard_torus (σ : Field.absoluteGaloisGroup k)
 /-- A single inner conjugation brings the conjugate Borel
 back to the chosen Borel and acts on the torus by the based Galois action.
 The inverse action on the character is paired with the direct action on its value. -/
-theorem compatible (σ : Field.absoluteGaloisGroup k) :
+theorem exists_conj_geometricAction (σ : Field.absoluteGaloisGroup k) :
     let U := CommHopfAlgCat.quotientPointsSubgroup A.fiber.obj A.borel
       (CommAlgCat.of C C)
     ∃ g : WithConv (A.fiber.obj →ₐ[C] C),
@@ -457,7 +460,7 @@ nontrivial based automorphism. -/
 theorem comparison_eq_iff
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
     (D : AbsoluteRootData H ι X Y)
-    (e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj ≅
+    (e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)
     {f : D.rootDatum.Equiv A.datum.rootDatum} :
     D.comparison A.datum e = f ↔
@@ -478,11 +481,10 @@ theorem comparison_eq_iff
     obtain ⟨y, hy⟩ := D.characterEquiv.surjective (Additive.ofMul x)
     rw [← show (D.characterEquiv y).toMul = x from congrArg Additive.toMul hy,
       MulEquiv.trans_apply, D.characterMulEquiv_apply]
-    change Multiplicative.ofAdd (A.model.characterEquiv
-        (f.weightEquiv (D.characterEquiv.symm (D.characterEquiv y)))) =
-      Multiplicative.ofAdd (A.model.characterEquiv
-        (A.datum.characterEquiv.symm (A.datum.characterEquiv (f.weightEquiv y))))
-    rw [LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+    rw [← D.geometricCoordinates_def (f.weightEquiv.trans A.model.characterEquiv),
+      ← A.datum.geometricCoordinates_def A.model.characterEquiv,
+      AbsoluteRootData.geometricCoordinates_apply, AbsoluteRootData.geometricCoordinates_apply,
+      LinearEquiv.trans_apply]
   · intro h
     have h' := (h.trans A.isConjugationEquiv.symm).comp_right A.fiber.identify.inv.hom
     have he : A.fiber.identify.hom.hom.comp A.fiber.identify.inv.hom =
@@ -493,10 +495,12 @@ theorem comparison_eq_iff
     convert h' using 1
     rw [D.characterMulEquiv_eq_iff]
     intro x
-    change (A.datum.characterEquiv (f.weightEquiv x)).toMul =
-      (A.datum.characterEquiv (A.model.characterEquiv.symm (A.model.characterEquiv
-        (f.weightEquiv (D.characterEquiv.symm (D.characterEquiv x)))))).toMul
-    rw [LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+    rw [MulEquiv.trans_apply,
+      ← D.geometricCoordinates_def (f.weightEquiv.trans A.model.characterEquiv),
+      ← A.datum.geometricCoordinates_def A.model.characterEquiv,
+      AbsoluteRootData.geometricCoordinates_apply, LinearEquiv.trans_apply,
+      ← A.datum.geometricCoordinates_apply A.model.characterEquiv (f.weightEquiv x),
+      MulEquiv.symm_apply_apply]
 
 /-- If the scalar conjugate of the comparison differs by an inner automorphism at
 `σ`, the same conjugator of the geometric Borel pair works on all torus points after
@@ -504,7 +508,7 @@ transport through the canonical based equivalence. -/
 theorem exists_conj_geometricAction_of_scalarConj_eq
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
     (D : AbsoluteRootData H ι X Y)
-    {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj ≅
+    {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj}
     (σ : Field.absoluteGaloisGroup k) {u : GaloisPoints k H.obj (AlgebraicClosure k)}
     (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso u).hom).hom) :
@@ -517,7 +521,7 @@ theorem exists_conj_geometricAction_of_scalarConj_eq
       ∀ t : Multiplicative X →* (AlgebraicClosure k)ˣ,
         g * A.fiber.identify.geometricAction σ (A.model.torusPoints (t.comp f)) * g⁻¹ =
           A.model.torusPoints ((D.galoisAction.torusPointAction σ t).comp f) := by
-  obtain ⟨g, hg, ht⟩ := A.compatible σ
+  obtain ⟨g, hg, ht⟩ := A.exists_conj_geometricAction σ
   refine ⟨g, hg, fun t ↦ ?_⟩
   rw [ht, MonoidHom.torusPointAction_comp_weightEquiv_symm D.galoisAction A.datum.galoisAction
     (D.comparison A.datum e) σ (D.autCongr_comparison_galoisAction A.datum hσ)]
@@ -528,7 +532,7 @@ Taking the identity twist allows an arbitrary change of rational maximal torus. 
 theorem exists_conj_geometricAction_of_isInnerTwist
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
     (D : AbsoluteRootData H ι X Y)
-    {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj ≅
+    {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj}
     (h : GaloisPoints.IsInnerTwist e) (σ : Field.absoluteGaloisGroup k) :
     let U := CommHopfAlgCat.quotientPointsSubgroup A.fiber.obj A.borel

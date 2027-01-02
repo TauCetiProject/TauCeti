@@ -93,6 +93,15 @@ theorem innerConjugationIso_hom_toAlgHom
   simp only [innerConjugationIso, _root_.CommHopfAlgCat.isoMk_hom,
     _root_.CommHopfAlgCat.hom_ofHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
 
+/-- Evaluating the pullback of a function by inner conjugation at a point gives
+its value at the conjugated point. -/
+@[simp]
+theorem innerConjugationIso_hom_apply (g y : WithConv (H →ₐ[R] R)) (a : H) :
+    y.ofConv ((H.innerConjugationIso g).hom a) = (g * y * g⁻¹).ofConv a := by
+  rw [← BialgHom.coe_toAlgHom, ← AlgHom.comp_apply, innerConjugationIso_hom_toAlgHom]
+  exact DFunLike.congr_fun
+    (congrArg WithConv.ofConv (HopfAlgebra.comp_pointConjugationAlgHom_self g y)) a
+
 /-- The coordinate bialgebra morphism of inner conjugation is the point-conjugation bialgebra
 equivalence. -/
 theorem innerConjugationIso_hom_hom

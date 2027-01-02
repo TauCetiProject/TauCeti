@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Coordinates
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.Group.Action.Faithful
@@ -112,80 +111,22 @@ private noncomputable abbrev characterDatum : RootDatum ι
 private noncomputable abbrev characterDatumEquiv : D.rootDatum.Equiv D.characterDatum :=
   D.rootDatum.equivMapDual (.refl ι) D.characterEquiv
 
-/-- The characters of the torus, with the type tags `Multiplicative (Additive _)` which arise from
-the weight lattice of `D.characterDatum`. -/
-private noncomputable abbrev characterTag :
-    CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
-      Multiplicative (CommHopfAlgCat.additiveCharacterGroup
-        (CommHopfAlgCat.quotient H.obj D.torus)) :=
-  (MulEquiv.multiplicativeAdditive _).symm
-
-/-- `D.torusRestriction` with the type tags of `D.characterTag`. -/
-private noncomputable abbrev taggedTorusRestriction :=
-  (MonoidAlgebra.domCongrBialgEquiv (AlgebraicClosure k) (AlgebraicClosure k)
-    D.characterTag).toBialgHom.comp D.torusRestriction
-
-private theorem toMulAut_autCongr_characterDatumEquiv (f : D.rootDatum.Aut) :
-    MulDistribMulAction.toMulAut D.characterDatum.Aut (Multiplicative
-        (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))
-        (D.characterDatumEquiv.autCongr f) =
-      (D.characterTag.symm.trans (D.characterMulEquiv D f.weightEquiv)).trans D.characterTag := by
-  ext1 χ
-  obtain ⟨x, rfl⟩ : ∃ x, Multiplicative.ofAdd (D.characterEquiv x) = χ :=
-    ⟨D.characterEquiv.symm χ.toAdd, by rw [LinearEquiv.apply_symm_apply, ofAdd_toAdd]⟩
-  have he (x : X) : D.characterDatumEquiv.weightEquiv x = D.characterEquiv x :=
-    LinearEquiv.congr_fun (D.rootDatum.equivMapDual_weightEquiv _ _) x
-  have hsmul := (D.characterDatumEquiv.autCongr_smul f x).trans (he (f • x))
-  rw [he] at hsmul
-  simp only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-    ← Multiplicative.ofAdd_smul, hsmul, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
-    MulEquiv.symm_symm, MulEquiv.trans_apply, MulEquiv.multiplicativeAdditive_apply, toAdd_ofAdd,
-    characterMulEquiv_apply, MulEquiv.multiplicativeAdditive_symm_apply, ofMul_toMul]
-
-private theorem nontrivialAdjointWeights_taggedTorusRestriction :
-    Derivation.nontrivialAdjointWeights D.taggedTorusRestriction =
-      Set.range fun i ↦ Multiplicative.ofAdd (D.characterDatum.root i) := by
-  ext χ
-  obtain ⟨χ, rfl⟩ := D.characterTag.surjective χ
-  have hχ := D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)
-  rw [toMul_ofMul, ← torusRestriction_def] at hχ
-  rw [MulEquiv.mem_nontrivialAdjointWeights_domCongr_iff, ← hχ, D.mem_absoluteRoots_iff]
-  refine exists_congr fun i ↦ ?_
-  simp only [mapDual_root_apply, _root_.Equiv.refl_symm, _root_.Equiv.refl_apply,
-    MulEquiv.multiplicativeAdditive_symm_apply, Multiplicative.ofAdd.injective.eq_iff]
-
 /-- **An automorphism of the root datum acts on the characters of the torus through the absolute
 Weyl group exactly when it belongs to the Weyl group of the root datum.** -/
 theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
     D.characterMulEquiv D f.weightEquiv ∈ D.torus.absoluteWeylGroup D.isTorus ↔
       f ∈ D.rootDatum.weylGroup := by
-  have hsurj := D.torusRestriction_surjective
-  have hsurj' : Function.Surjective D.taggedTorusRestriction :=
-    (MonoidAlgebra.domCongrBialgEquiv (AlgebraicClosure k) (AlgebraicClosure k)
-      D.characterTag).surjective.comp hsurj
-  -- The statement can be tested on the root datum transported to the characters of the torus.
-  have key (f : D.rootDatum.Aut) :
-      D.characterMulEquiv D f.weightEquiv ∈ D.torus.absoluteWeylGroup D.isTorus ↔
-        MulDistribMulAction.toMulAut D.characterDatum.Aut _ (D.characterDatumEquiv.autCongr f) ∈
-          BialgHom.weylGroup D.taggedTorusRestriction hsurj' := by
-    rw [toMulAut_autCongr_characterDatumEquiv, D.torus.absoluteWeylGroup_def,
-      (BialgHom.isConjugationEquiv_domCongr _ _).symm_trans_trans_mem_weylGroup_iff hsurj hsurj']
-    simp only [torusRestriction_def]
-  have hrefl (i : ι) : MulDistribMulAction.toMulAut D.characterDatum.Aut _
-      (Equiv.reflection D.characterDatum i) ∈
-        BialgHom.weylGroup D.taggedTorusRestriction hsurj' := by
-    have h := (key (Equiv.reflection D.rootDatum i)).mp <| by
-      rw [Equiv.reflection_weightEquiv]
-      exact D.characterMulEquiv_reflection_mem_absoluteWeylGroup i
-    rwa [Equiv.autCongr_reflection, D.rootDatum.equivMapDual_indexEquiv] at h
   -- The group is smooth and connected over the algebraic closure.
   have hH := (reductiveCommHopfAlgProperty_iff k H).mp D.reductive
   have hsmooth : Algebra.Smooth k H.obj := hH.1
   have hconn : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] H.obj)) :=
     hH.2.1.connectedSpace_algebraicClosureBaseChange
   have := D.characterDatumEquiv.isReduced
-  rw [key, BialgHom.weylGroup_eq_map_weylGroup
-    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem
+  rw [← D.toMulAut_autCongr_mem_weylGroup_iff D.characterEquiv f,
+    BialgHom.weylGroup_eq_map_weylGroup
+      (D.nontrivialAdjointWeights_torusRestrictionIn D.characterEquiv)
+      (D.reflection_mem_weylGroup_torusRestrictionIn D.characterEquiv),
+    Subgroup.mem_map_iff_mem
       MulDistribMulAction.toMulAut_multiplicative_injective,
     ← D.characterDatumEquiv.map_weylGroup]
   exact Subgroup.mem_map_iff_mem

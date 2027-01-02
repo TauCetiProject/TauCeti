@@ -180,6 +180,11 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 theorem smooth (hH : reductiveCommHopfAlgProperty k H) : Algebra.Smooth k H :=
   geometricNormalSubgroupFreeCommHopfAlgProperty.smooth hH
 
+/-- The coordinate algebra of a reductive group is smooth over its base field. -/
+instance _root_.TauCeti.ReductiveCommHopfAlgCat.smooth (G : ReductiveCommHopfAlgCat.{u} k) :
+    Algebra.Smooth k G.obj.obj :=
+  G.property.smooth
+
 /-- A reductive finite-type commutative Hopf algebra is geometrically connected. -/
 theorem geometricallyConnected (hH : reductiveCommHopfAlgProperty k H) :
     geometricallyConnectedCommHopfAlgProperty k H.obj :=

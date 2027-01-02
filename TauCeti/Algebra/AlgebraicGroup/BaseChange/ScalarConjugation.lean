@@ -337,7 +337,7 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
 /-- Scalar conjugation carries the inner automorphism defined by a point to the inner
 automorphism defined by its image under the same scalar automorphism. -/
 @[simp]
-theorem scalarConjIso_inner (σ : K ≃ₐ[k] K)
+theorem scalarConjIso_innerConjugationIso (σ : K ≃ₐ[k] K)
     (g : WithConv (baseChange (K := K) H →ₐ[K] K)) :
     scalarConjIso σ ((baseChange (K := K) H).innerConjugationIso g) =
       (baseChange (K := K) H).innerConjugationIso ((SemilinearAut.standard H σ).toPointsAut g) := by

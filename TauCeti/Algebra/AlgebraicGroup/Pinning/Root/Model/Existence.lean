@@ -71,7 +71,7 @@ private theorem exists_pinning_rootModel_aux (b : P.Base) :
   obtain ⟨H, _, T, -, hH, -, -, hroots, hrefl⟩ :=
     exists_splitMaximalTorus_lieEquiv k b.chevalleyConstants
   have : Algebra.Smooth k H := hH.smooth
-  obtain ⟨B, hB, hBT, M, -⟩ := T.exists_isBorel_rootModel hH b hroots hrefl
+  obtain ⟨B, hB, hBT, M, -⟩ := T.exists_isBorelOver_rootModel hH b hroots hrefl
   obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB hBT
   exact ⟨H, inferInstance, inferInstance, p, ⟨M.copy hpT hpB⟩⟩
 

@@ -211,10 +211,10 @@ theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k 
     CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso]
 
 open TauCeti.CommHopfAlgCat in
-/-- If an identification of the characters is realized by conjugation to a split maximal
-torus, transporting the source characters gives such an identification for the scalar
-conjugate of the torus. -/
-theorem scalarConj_isConjugationEquiv
+/-- Suppose `π (σ • x)` is obtained from `π x` by applying `σ` to the coefficients
+and `a` to the characters. If conjugation identifies the characters via `u` from `π`
+to `T`, then it does so via `a.symm.trans u` from `π` to the scalar conjugate of `T`. -/
+theorem isConjugationEquiv_scalarConj
     (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
     {X : Type*} [CommMonoid X] {π : CommHopfAlgCat.baseChange (K := L) H →ₐc[L] MonoidAlgebra L X}
     {u : X ≃* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
@@ -240,7 +240,7 @@ theorem scalarConj_isConjugationEquiv
   obtain ⟨x, rfl⟩ := MulAction.surjective σ z
   have he := SplitMaximalTorus.hom_scalarConj_coordinateMap_smul σ
     (T.comapOfIso ((CommHopfAlgCat.baseChange (K := L) H).innerConjugationIso g)) x
-  rw [SplitMaximalTorus.scalarConj_comapOfIso, scalarConjIso_inner,
+  rw [SplitMaximalTorus.scalarConj_comapOfIso, scalarConjIso_innerConjugationIso,
     SplitMaximalTorus.comapOfIso_coordinateMap, _root_.CommHopfAlgCat.hom_comp,
     BialgHom.comp_apply, eq x] at he
   rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, BialgHom.coe_toAlgHom,

@@ -75,10 +75,11 @@ theorem geometricAction_apply_smul
     (a : AlgebraicClosure k ⊗[k] G) :
     (e.geometricAction σ x).ofConv (e.inv (Field.absoluteGaloisGroup.toAlgEquiv σ • a)) =
       Field.absoluteGaloisGroup.toAlgEquiv σ (x.ofConv (e.inv a)) := by
-  induction a using TensorProduct.inductionOn with
-  | add a b ha hb => simp only [TauCeti.ScalarAut.smul_add_tensor, map_add, ha, hb]
-  | tmul r a =>
-    rw [TauCeti.ScalarAut.smul_tmul, geometricAction_apply_tmul,
-      TensorProduct.tmul_eq_smul_one_tmul r a, map_smul, map_smul, smul_eq_mul, map_mul]
+  have he (b : AlgebraicClosure k ⊗[k] G) :
+      _root_.CommHopfAlgCat.ofIso e.symm b = e.inv b :=
+    _root_.CommHopfAlgCat.ofIso_apply e.symm _
+  rw [← he, ← he, geometricAction_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  exact BialgEquiv.scalarActionOnPoints_apply_smul (k := k) (K := AlgebraicClosure k) (A := G)
+    (_root_.CommHopfAlgCat.ofIso e.symm) (Field.absoluteGaloisGroup.toAlgEquiv σ) x a
 
 end CategoryTheory.Iso

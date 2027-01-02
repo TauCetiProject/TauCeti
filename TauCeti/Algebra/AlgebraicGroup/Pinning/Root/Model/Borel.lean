@@ -34,7 +34,7 @@ variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
 /-- If the roots on the coordinate lattice of a split maximal torus are precisely the
 nonzero adjoint weights and the reflections are realized by the normalizer, each base
 determines a Borel containing that torus. The model identifies characters by the identity. -/
-theorem exists_isBorel_rootModel (T : SplitMaximalTorus k H r)
+theorem exists_isBorelOver_rootModel (T : SplitMaximalTorus k H r)
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (b : P.Base)
     (hroots : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i))

@@ -36,6 +36,17 @@ structure GeometricModel (G : _root_.CommHopfAlgCat.{v} k) where
   /-- The identification of this model with the original group after scalar extension. -/
   identify : obj ≅ CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G
 
+/-- A model of the geometric fiber of a group of finite type is of finite type. -/
+instance GeometricModel.finiteType {G : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k G]
+    (M : GeometricModel G) :
+    Algebra.FiniteType (AlgebraicClosure k) M.obj := by
+  let : Algebra.FiniteType (AlgebraicClosure k)
+      (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G) :=
+    inferInstanceAs (Algebra.FiniteType (AlgebraicClosure k)
+      (TensorProduct k (AlgebraicClosure k) G))
+  let e := (_root_.CommHopfAlgCat.ofIso M.identify.symm).toAlgEquiv
+  exact Algebra.FiniteType.of_surjective e.toAlgHom e.surjective
+
 /-- Smoothness of the given group implies smoothness of any model of its geometric fiber. -/
 instance GeometricModel.smooth {G : _root_.CommHopfAlgCat.{v} k} [Algebra.Smooth k G]
     (M : GeometricModel G) :

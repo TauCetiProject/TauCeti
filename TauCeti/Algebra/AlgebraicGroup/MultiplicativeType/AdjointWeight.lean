@@ -254,6 +254,8 @@ theorem characterRestriction_smul (σ : K ≃ₐ[k] K) (x : K ⊗[k] H) :
         ScalarAut.algebraTensorProductMap_eq_smul]
     simp only [MonoidAlgebra.mapAlgHom_single, MonoidAlgebra.domCongr_single, he,
       MulDistribMulAction.toMulAut_apply]
+    -- The chosen algebra structure has structure map σ. The character action is
+    -- the underlying map of the multiplicative equivalence attached to σ.
     rfl
 
 /-- **The automorphisms of the splitting field permute the nontrivial adjoint weights.** -/
