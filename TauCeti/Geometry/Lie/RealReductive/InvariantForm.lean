@@ -51,6 +51,8 @@ these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
   `TauCeti.Lie.ReductiveCartanDatum.posDef_innerForm`: `B_θ` is an inner product.
 * `TauCeti.Lie.ReductiveCartanDatum.innerForm_Ad_of_mem_fixedSubgroup`: `B_θ` is invariant under
   `Ad k` for `k` in the fixed subgroup of `θ`.
+* `TauCeti.Lie.ReductiveCartanDatum.orthogonal_fixedSubalgebra_eq_cartanP`: `𝔭` is the orthogonal
+  complement of `𝔨` for `B`.
 * `TauCeti.Lie.ReductiveCartanDatum.posDef_form_restrict`: `B` is an inner product on every subspace
   of `𝔭`.
 * `TauCeti.Lie.ReductiveCartanDatum.form_cartanPProjection` and
@@ -159,6 +161,14 @@ theorem form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP {X Y : LeftInvariantD
     D.form X Y = 0 :=
   LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
     (two_ne_zero.isUnit.isSMulRegular ℝ) D.form_differential hX hY
+
+/-- **`𝔭` is the orthogonal complement of `𝔨` for `B`.** -/
+theorem orthogonal_fixedSubalgebra_eq_cartanP :
+    D.form.orthogonal D.differential.toLieHom.fixedSubalgebra.toSubmodule =
+      D.differential.cartanP :=
+  D.differential.orthogonal_fixedSubalgebra_eq_cartanP two_ne_zero.isUnit D.involutive_differential
+    D.form_differential fun X hX h ↦ by_contra fun h0 ↦
+      (D.form_apply_self_neg_of_mem_fixedSubalgebra hX h0).ne (h X hX)
 
 /-- `B` is positive definite on every subspace of `𝔭`, for instance on a maximal abelian one. -/
 theorem posDef_form_restrict {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}

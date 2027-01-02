@@ -48,13 +48,14 @@ over `K[ε]/(ε²)` with the self-extensions given by outer derivations of `Û`,
 central automorphisms and their equivariance for loops, and comparisons of commutators over
 `K[ε, η]/(ε², η²)`. None of these are part of the types here, so the two conjectures assert less
 than the existence of such a refinement. One part of the first-order data for a given lift is
-defined in `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: an equivariant comparison
-of the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a
-fixed choice of derivations `D_f`. The lifts with such a comparison which is compatible with
-reduction modulo `ε` form the type `TauCeti.CurrentAlgebra.ArtinianOperFirstOrderRefinement`, and
-for them transport along an infinitesimal arrow adds the class of the self-extension given by a
-derivation over the arrow to the class of a first-order deformation. This type does not include the
-inner and central automorphisms of the self-extensions, or the second-order data.
+defined in `TauCeti.CurrentAlgebra.InfinitesimalOperSystem.Comparison`: an equivariant comparison of
+the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a fixed
+choice of derivations `D_f`. The lifts with such a comparison which is compatible with reduction
+modulo `ε` form the types `TauCeti.CurrentAlgebra.ArtinianOperFirstOrderRefinement` and
+`TauCeti.CurrentAlgebra.JetOperFirstOrderRefinement`, and for them transport along an infinitesimal
+arrow adds the class of the self-extension given by a derivation over the arrow to the class of a
+first-order deformation. These types do not include the inner and central automorphisms of the
+self-extensions, or the second-order data.
 
 A lift over all Artinian coefficients has a value over each algebra `R`
 (`TauCeti.CurrentAlgebra.ArtinianLift.operValue`), which is a coherent equivariant lift of the
@@ -207,10 +208,7 @@ This is the relative lift only: no comparison with extensions given by derivatio
 dual numbers, and no second-order comparison, is part of the data. -/
 abbrev ArtinianOperLift : Type _ :=
   ArtinianLift hΦ hΦs a (artinianOperCharacter hΦ hΦs h)
-    (by
-      exact fun _ g z ↦
-        baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
-          hΦ hΦs a g 1 z.property)
+    (artinianLoopsFixCenter_specialLinear hΦ hΦs a)
     (map_comp_artinianOperCharacter hΦ hΦs h)
 
 /-- **Lifts of the critical categories of opers over jets of order `n`**: the data of
@@ -219,10 +217,7 @@ power zero. For `n = 2` these are the lifts over two-jets, where the maximal ide
 there, this is the relative lift only, without first-order or second-order comparison data. -/
 abbrev JetOperLift (n : ℕ) : Type _ :=
   JetLift hΦ hΦs a (artinianOperCharacter hΦ hΦs h)
-    (by
-      exact fun _ g z ↦
-        baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
-          hΦ hΦs a g 1 z.property)
+    (artinianLoopsFixCenter_specialLinear hΦ hΦs a)
     (map_comp_artinianOperCharacter hΦ hΦs h) n
 
 /-- **The value at the point.** A lift over all Artinian coefficients has a value over `K`, a
@@ -231,9 +226,8 @@ of discrete `Û`-modules with central characters `χ_q`, by
 `TauCeti.CurrentAlgebra.residueCharacter_artinianOperCharacter_artinianOper`. -/
 example (L : ArtinianOperLift hΦ hΦs h) :
     PointLift hΦ hΦs a (residueCharacter hΦ hΦs a (artinianOperCharacter hΦ hΦs h))
-      (residueCharacter_comp_centerCongr_symm hΦ hΦs a _ fun _ g z ↦
-        baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
-          hΦ hΦs a g 1 z.property) :=
+      (residueCharacter_comp_centerCongr_symm hΦ hΦs a _
+        (artinianLoopsFixCenter_specialLinear hΦ hΦs a)) :=
   L.toPointLift
 
 /-! ### Lifts over a fixed algebra of coefficients -/

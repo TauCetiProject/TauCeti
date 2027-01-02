@@ -30,6 +30,7 @@ Hausdorff.
 * `TauCeti.UniformGrowthStage I H Γ J N`: the space with its topology.
 * `TauCeti.UniformGrowthStage.toLeftInvariant`: the left `Γ`-invariant function underlying an
   element.
+* `TauCeti.UniformGrowthStage.toInvariants`: an element as a vector fixed by the level `J`.
 * `TauCeti.UniformGrowthStage.codRestrict`: the linear map to a stage given by a linear map to the
   smooth functions with values in the stage.
 * `TauCeti.UniformGrowthStage.restrict`: the linear map between two stages given by an operator on
@@ -132,6 +133,19 @@ def toLeftInvariant : UniformGrowthStage I H Γ J N →ₗ[ℂ] leftInvariant I 
 @[simp]
 theorem coe_toLeftInvariant (f : UniformGrowthStage I H Γ J N) :
     (toLeftInvariant I H Γ J N f : adelicSmoothFunctions I G D) = toSmooth I H Γ J N f :=
+  (rfl)
+
+variable (I H Γ J N) in
+/-- A function of uniform growth of level `J`, as a vector fixed by the right translations by
+`J`. -/
+def toInvariants [ContinuousConstSMul (ConjAct D) D] : UniformGrowthStage I H Γ J N →ₗ[ℂ]
+    Representation.invariants ((finiteRightTranslate I G D).comp J.subtype) :=
+  (toSmooth I H Γ J N).codRestrict _ fun f ↦
+    mem_invariants_finiteRightTranslate_iff.2 (mem_uniformGrowthStage.1 (toSmooth_mem f)).1
+
+@[simp]
+theorem coe_toInvariants [ContinuousConstSMul (ConjAct D) D] (f : UniformGrowthStage I H Γ J N) :
+    (toInvariants I H Γ J N f : adelicSmoothFunctions I G D) = toSmooth I H Γ J N f :=
   (rfl)
 
 /-- A linear map to the smooth functions of finite level with values in a stage, as a linear map to

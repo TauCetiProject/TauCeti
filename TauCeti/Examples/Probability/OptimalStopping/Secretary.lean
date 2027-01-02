@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.Optimality
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.NumberTheory.Harmonic.Bounds
 
 /-!
-# Small secretary problems
+# Small and large secretary problems
 
 Suppose the relative ranks are measurable, independent and uniform on their respective ranges.
 In a nonempty pool the first candidate is almost surely a record, so rewarding any record
@@ -19,6 +21,12 @@ candidates the second threshold wins with probability `11 / 24`.
 `TauCeti.Examples.secretaryThreshold_two_table` gives both winning probabilities for two
 candidates, and `TauCeti.Examples.secretaryThreshold_secretaryValue_table` gives the exact optimal
 thresholds and winning probabilities for three through ten candidates.
+
+For larger pools the limit `1 / e ≈ 0.3678794` is visible.
+`TauCeti.Examples.secretaryThreshold_large_table` gives the optimal thresholds `38`, `369` and
+`367880` for `100`, `1000` and `10 ^ 6` candidates, read off from the general bounds on the
+threshold, and `TauCeti.Examples.secretaryValue_large_table` gives the winning probabilities
+`0.371043`, `0.368196` and `0.3678798`, rounded to the digits shown.
 
 ## References
 
@@ -100,5 +108,46 @@ example : ∀ n ∈ Set.Icc 3 10, ∀ r ∈ Set.Icc 1 n,
   interval_cases n <;>
     norm_num [secretaryThreshold_secretaryValue_table, thresholdWinProb_of_ne_one,
       sum_Icc_succ_top] at hle
+
+/-! ### Large pools -/
+
+/-- The least optimal thresholds for `100`, `1000` and `10 ^ 6` candidates. -/
+public theorem secretaryThreshold_large_table :
+    secretaryThreshold 100 = 38 ∧ secretaryThreshold 1000 = 369 ∧
+      secretaryThreshold (10 ^ 6) = 367880 := by
+  have hlo := Real.exp_neg_one_gt_d9
+  have hhi := Real.exp_neg_one_lt_d9
+  refine ⟨?_, ?_, ?_⟩ <;> apply secretaryThreshold_eq_of_lt_of_le <;> norm_num <;> linarith
+
+/-- The optimal winning probabilities for `100`, `1000` and `10 ^ 6` candidates, rounded to six,
+six and seven decimals. -/
+public theorem secretaryValue_large_table :
+    |secretaryValue 100 - 0.371043| < 5e-7 ∧ |secretaryValue 1000 - 0.368196| < 5e-7 ∧
+      |secretaryValue (10 ^ 6) - 0.3678798| < 5e-8 := by
+  obtain ⟨h1, h2, h3⟩ := secretaryThreshold_large_table
+  have hlo := Real.exp_neg_one_gt_d9
+  have hhi := Real.exp_neg_one_lt_d9
+  refine ⟨?_, ?_, ?_⟩
+  · -- For `100` candidates the sum is evaluated exactly.
+    rw [secretaryValue_def, h1, thresholdWinProb_eq_sum_Ico (by norm_num), abs_lt,
+      sum_Ico_eq_sum_range]
+    norm_num [sum_range_succ]
+  · have h := harmonic_sub_harmonic_mem_Icc (a := 367) (b := 999) (t := 1)
+      (l := 1.00053197) (u := 1.00053198) (by norm_num) (by norm_num)
+      (by norm_num; linarith) (by norm_num; linarith)
+    rw [secretaryValue_def, h2, thresholdWinProb_add_two (a := 367) (b := 999) (by norm_num),
+      abs_lt]
+    generalize (harmonic 999 : ℝ) - harmonic 367 = x at h ⊢
+    norm_num at h ⊢
+    constructor <;> linarith [h.1, h.2]
+  · have h := harmonic_sub_harmonic_mem_Icc (a := 367878) (b := 999999) (t := 1)
+      (l := 1.000002058) (u := 1.000002059) (by norm_num) (by norm_num)
+      (by norm_num; linarith) (by norm_num; linarith)
+    rw [secretaryValue_def, h3,
+      show (10 : ℕ) ^ 6 = 999999 + 1 by norm_num,
+      thresholdWinProb_add_two (a := 367878) (b := 999999) (by norm_num), abs_lt]
+    generalize (harmonic 999999 : ℝ) - harmonic 367878 = x at h ⊢
+    norm_num at h ⊢
+    constructor <;> linarith [h.1, h.2]
 
 end TauCeti.Examples

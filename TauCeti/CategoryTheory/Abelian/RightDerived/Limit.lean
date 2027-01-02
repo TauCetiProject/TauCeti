@@ -129,13 +129,12 @@ private lemma shortExact_homDiagram {S : ShortComplex (J ⥤ C)} (hS : S.ShortEx
   have : PreservesFiniteColimits (homDiagram I J) := ⟨fun _ _ _ ↦ inferInstance⟩
   exact hS.op.map_of_exact _
 
-variable [Small.{v} J] [LocallySmall.{v} J] [HasColimitsOfShape J C] [HasExactColimitsOfShape J C]
+variable [Small.{v} J] [HasColimitsOfShape J C] [HasExactColimitsOfShape J C]
 
 /-- A compatible family of morphisms `K j ⟶ I` extends along a monomorphism `K ⟶ P`. -/
 private lemma epi_lim_map_homDiagram {K P : J ⥤ C} (f : K ⟶ P) [Mono f] :
     Epi (lim.map ((homDiagram I J).map f.op)) := by
   let G := preadditiveYoneda.obj I
-  have := preservesLimitsOfShape_preadditiveYoneda_obj I Jᵒᵖ
   have : HasColimitsOfShape Jᵒᵖᵒᵖ C := hasColimitsOfShape_of_equivalence (opOpEquivalence J).symm
   have : HasExactColimitsOfShape Jᵒᵖᵒᵖ C := .of_domain_equivalence C (opOpEquivalence J).symm
   have := hasExactLimitsOfShape_opposite C Jᵒᵖ
@@ -145,7 +144,7 @@ private lemma epi_lim_map_homDiagram {K P : J ⥤ C} (f : K ⟶ P) [Mono f] :
   have : (Functor.opHom J C).IsEquivalence := (Functor.opUnopEquiv J C).isEquivalence_functor
   exact ((Functor.whiskeringRight Jᵒᵖ _ _).obj G ⋙ lim).map_epi ((Functor.opHom J C).map f.op)
 
-variable [∀ j : J, HasCoproductsOfShape (Σ i : J, (i ⟶ j)) C]
+variable [LocallySmall.{v} J] [∀ j : J, HasCoproductsOfShape (Σ i : J, (i ⟶ j)) C]
 
 omit [Injective I] [HasColimitsOfShape J C] [HasExactColimitsOfShape J C] in
 /-- There is a short exact sequence of diagrams `0 ⟶ K ⟶ P ⟶ D ⟶ 0` such that the inverse system
@@ -164,8 +163,6 @@ private lemma exists_shortExact_rightAcyclic (D : J ⥤ C) :
   have : Epi p := NatTrans.epi_of_epi_app p
   refine ⟨.mk (kernel.ι p) p (kernel.condition p),
     .mk' (ShortComplex.exact_kernel p) inferInstance inferInstance, rfl, ?_⟩
-  have (Y : Jᵒᵖ) : PreservesLimitsOfShape (StructuredArrow Y (objIncl J).op)
-      (preadditiveYoneda.obj I) := preservesLimitsOfShape_preadditiveYoneda_obj I _
   have h := ((Functor.isPointwiseLeftKanExtensionOfIsLeftKanExtension _
     ((objIncl J).lanUnit.app (objIncl J ⋙ D))).op.postcompose
       (preadditiveYoneda.obj I)).isRightKanExtension

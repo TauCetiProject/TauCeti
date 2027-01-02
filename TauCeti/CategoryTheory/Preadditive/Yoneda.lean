@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Category.Grp.EpiMono
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
-public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -90,7 +89,7 @@ which is moreover additive.
   sequence with zero composite.
 * `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda`: the embedding preserves small limits.
 * `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda_obj`: the functor `(-, X)` preserves
-  limits of each essentially small shape.
+  limits of every shape.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_zero` and
   `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_zero`: the corepresentation and its
   inverse preserve zero.
@@ -406,10 +405,12 @@ instance preservesLimitsOfShape_preadditiveYoneda (J : Type*) [Category* J] [Sma
   exact preservesLimitsOfShape_of_reflects_of_preserves _
     ((Functor.whiskeringRight Cᵒᵖ AddCommGrpCat (Type v)).obj (forget AddCommGrpCat))
 
-/-- The functor `(-, X)` into abelian groups preserves limits of each essentially small shape. -/
-lemma preservesLimitsOfShape_preadditiveYoneda_obj (X : C) (J : Type*) [Category* J]
-    [EssentiallySmall.{v} J] : PreservesLimitsOfShape J (preadditiveYoneda.obj X) :=
-  preservesLimitsOfShape_of_equiv (equivSmallModel.{v} J).symm _
+/-- The functor `(-, X)` into abelian groups preserves limits of every shape. -/
+instance preservesLimitsOfShape_preadditiveYoneda_obj (X : C) (J : Type*) [Category* J] :
+    PreservesLimitsOfShape J (preadditiveYoneda.obj X) := by
+  have : PreservesLimitsOfShape J (preadditiveYoneda.obj X ⋙ forget AddCommGrpCat.{v}) :=
+    inferInstanceAs (PreservesLimitsOfShape J (yoneda.obj X))
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ (forget AddCommGrpCat.{v})
 
 namespace Functor.CorepresentableBy
 

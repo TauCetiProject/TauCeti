@@ -163,9 +163,9 @@ theorem IsLongest.inf_ne_bot_iff (hp : p.IsLongest) (hq : q.IsLongest) :
     Ideal.span {Ideal.Quotient.mk I (ofArrow a)} ⊓
       Ideal.span {Ideal.Quotient.mk I (ofArrow b)} ≠ ⊥ ↔
       ∃ c : kˣ, p.fullPath - (c : k) • q.fullPath ∈ I := by
-  simp only [← Ideal.Quotient.eq, Ideal.Quotient.mk_smul, ← vector_val]
   constructor
   · intro hn
+    simp only [← Ideal.Quotient.eq, Ideal.Quotient.mk_smul, ← vector_val]
     obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp hn
     have hq' := hq.mem_of_mem_inf hs (U := Ideal.span {Ideal.Quotient.mk I (ofArrow a)})
       ⟨hx.2, hx.1⟩ hx0
@@ -176,10 +176,8 @@ theorem IsLongest.inf_ne_bot_iff (hp : p.IsLongest) (hq : q.IsLongest) :
     rw [hr'] at hc
     exact ⟨Units.mk0 c (fun h ↦ p.vector_val_ne_zero (by rw [hc, h, zero_smul])), hc⟩
   · rintro ⟨c, hc⟩
-    refine (Submodule.ne_bot_iff _).mpr ⟨p.vector.val, ⟨p.vector.property, ?_⟩,
-      p.vector_val_ne_zero⟩
-    rw [hc]
-    exact Submodule.smul_of_tower_mem _ _ q.vector.property
+    refine (Submodule.ne_bot_iff _).mpr ⟨_, mk_fullPath_mem_inf_of_sub_smul_mem hc, ?_⟩
+    simpa only [vector_val] using p.vector_val_ne_zero
 
 end Socle
 

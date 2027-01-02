@@ -232,6 +232,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   near `x`.
 * `ENNReal.exists_pos_forall_mem_Icc_rpow_le_add`: for `x < r`, a radius `η > 0` with
   `x + η ≤ r` and `y ^ d ≤ x ^ d + ε` for `y ∈ [x, x + η]`.
+* `ENNReal.exists_nnreal_pos_mul_rpow_lt`: for finite `K`, `c ≠ 0` and a nonzero exponent `δ`, some
+  `r > 0` in `ℝ≥0` satisfies `K * r ^ δ < c`.
 * `ENNReal.continuous_const_rpow`: `y ↦ a ^ y` is continuous for `a ∉ {0, ∞}`.
 * `ENNReal.tendsto_rpow_one_div_atTop`: `c ^ (1 / p) → 1` as `p → ∞` for `c ∉ {0, ∞}`.
 * `ENNReal.tendsto_const_mul_rpow_one_div_atTop`: `M * c ^ (1 / p) → M` as `p → ∞` for
@@ -863,6 +865,15 @@ theorem exists_pos_forall_mem_Icc_rpow_le_add {x r ε : ℝ≥0∞} (hxr : x < r
     (hg.eventually (eventually_forall_mem_Icc_rpow_le_add x hε d))).filter_mono
     nhdsWithin_le_nhds |>.and self_mem_nhdsWithin).exists (f := 𝓝[>] (0 : ℝ≥0))
   exact ⟨η, hη0, hηr.le, hηd⟩
+
+/-- For every finite `K`, every `c ≠ 0` and every nonzero exponent `δ`, some `r > 0` in `ℝ≥0` has
+`K * r ^ δ < c`: small `r` when `δ > 0`, large `r` when `δ < 0`. This is the form of
+`Real.exists_pos_mul_rpow_lt` in `ℝ≥0∞`. -/
+theorem exists_nnreal_pos_mul_rpow_lt {K c : ℝ≥0∞} (hK : K ≠ ∞) (hc : c ≠ 0) {δ : ℝ}
+    (hδ : δ ≠ 0) : ∃ r : ℝ≥0, 0 < r ∧ K * (r : ℝ≥0∞) ^ δ < c := by
+  obtain ⟨n, hn, hlt⟩ := exists_nnreal_pos_mul_lt hK hc
+  refine ⟨n ^ δ⁻¹, NNReal.rpow_pos hn, ?_⟩
+  rwa [← coe_rpow_of_ne_zero (NNReal.rpow_pos hn).ne', NNReal.rpow_inv_rpow hδ, mul_comm]
 
 /-- For a finite nonzero base `a`, the power `y ↦ a ^ y` is continuous in the real exponent. -/
 theorem continuous_const_rpow (a : ℝ≥0∞) (h0 : a ≠ 0) (htop : a ≠ ∞) :
