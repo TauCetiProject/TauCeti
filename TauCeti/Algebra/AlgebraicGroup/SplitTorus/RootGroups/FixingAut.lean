@@ -244,12 +244,7 @@ theorem baseChangeAction_adjointTorusAut :
     (pointsMulEquiv (R := S)).symm (pointsMulEquiv (R := R) t)
   have ht' (x : P.rootSpan ℤ) : t'.ofConv (.single (.ofAdd x) 1) =
       algebraMap S B (((Units.map (algebraMap R S : R →* S)).comp χ) (.ofAdd x)) := by
-    have hx := ht (.ofAdd x)
-    rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, LinearMap.toAddMonoidHom_coe,
-      Submodule.subtype_apply] at hx
-    rw [show t' = _ from pointsMulEquiv_symm_apply _, ofConv_toConv, point_single_one,
-      pointsMulEquiv_apply, charOfPoint_apply_coe, hx, IsScalarTower.algebraMap_apply R S B,
-      MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass]
+    simpa [t', ← IsScalarTower.algebraMap_apply] using ht (.ofAdd x)
   have hπ : (T.baseChange S).coordinateMap.hom.mapDomain t' =
       AlgHom.baseChangePointsMulEquiv (T.coordinateMap.hom.mapDomain t) := by
     rw [hom_baseChange_coordinateMap, ← MulEquiv.symm_apply_eq, ← pointsHomOfBaseChange_toAlgHom,
@@ -402,24 +397,17 @@ theorem dualCotangentMap_adjointTorusAut_rootVector (i : ι) :
 include D in
 /-- The action of the rational points of the adjoint torus on `G` is faithful. -/
 theorem adjointTorusAut_injective : Function.Injective (T.adjointTorusAut hZ) := by
-  refine fun χ χ' h ↦ MonoidHom.ext fun x ↦ ?_
-  have key (i : ι) : χ (.ofAdd (P.rootSpanMem ℤ i)) = χ' (.ofAdd (P.rootSpanMem ℤ i)) := by
-    have h1 := D.mapDomain_adjointTorusAut_rootPoints hZ χ i (1 : R)
-    rw [h, mapDomain_adjointTorusAut_rootPoints] at h1
-    have h2 := congrArg Multiplicative.toAdd (D.rootPoints_injective _ h1)
-    rw [← inv_inj]
-    exact Units.ext (by simpa [Units.smul_def] using h2.symm)
-  -- The roots generate the root lattice.
-  obtain ⟨x, hx⟩ := x
-  induction hx using Submodule.span_induction with
-  | mem x hx => obtain ⟨i, rfl⟩ := hx; exact key i
-  | zero => exact (map_one χ).trans (map_one χ').symm
-  | add x y hx hy h h' =>
-    exact (map_mul χ (.ofAdd ⟨x, hx⟩) (.ofAdd ⟨y, hy⟩)).trans <|
-      (congrArg₂ (· * ·) h h').trans (map_mul χ' _ _).symm
-  | smul n x hx h =>
-    exact (map_zpow χ (.ofAdd ⟨x, hx⟩) n).trans <|
-      (congrArg (· ^ n) h).trans (map_zpow χ' _ n).symm
+  intro χ χ' h
+  -- The roots generate the root lattice, so it is enough to compare the values at the roots.
+  refine MonoidHom.toAdditiveRight.injective <| AddMonoidHom.toIntLinearMap_injective <|
+    (Submodule.linearMap_eq_iff_of_eq_span _ _ rfl).mpr ?_
+  rintro ⟨_, i, rfl⟩
+  have h1 := D.mapDomain_adjointTorusAut_rootPoints hZ χ i (1 : R)
+  rw [h, mapDomain_adjointTorusAut_rootPoints] at h1
+  have h2 := congrArg Multiplicative.toAdd (D.rootPoints_injective _ h1)
+  have h3 : χ (.ofAdd (P.rootSpanMem ℤ i)) = χ' (.ofAdd (P.rootSpanMem ℤ i)) :=
+    inv_injective (Units.ext (by simpa [Units.smul_def] using h2.symm))
+  exact congrArg Additive.ofMul h3
 
 end Action
 

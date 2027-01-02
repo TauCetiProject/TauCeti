@@ -101,7 +101,7 @@ subgroup. -/
 theorem _root_.BialgHom.projective_coinvariants_kerOfSurjective :
     Module.Projective (kerOfSurjective π hπ).coinvariants H := by
   let := ComoduleAlgebra.Corestrict (A := H) π
-  have h := ComoduleAlgebra.projective_coinvariants_monoidAlgebra
+  have h := ComoduleAlgebra.projective_coinvariants_monoidAlgebra_of_surjective_galoisMap
     (π.surjective_galoisMap_corestrict hπ)
   rwa [π.coinvariants_corestrict_eq_coinvariants_kerOfSurjective hπ] at h
 
@@ -110,7 +110,7 @@ faithfully flat module over the functions invariant under `D(X)`. -/
 theorem _root_.BialgHom.faithfullyFlat_coinvariants_kerOfSurjective :
     Module.FaithfullyFlat (kerOfSurjective π hπ).coinvariants H := by
   let := ComoduleAlgebra.Corestrict (A := H) π
-  have h := ComoduleAlgebra.faithfullyFlat_coinvariants_monoidAlgebra
+  have h := ComoduleAlgebra.faithfullyFlat_coinvariants_monoidAlgebra_of_surjective_galoisMap
     (π.surjective_galoisMap_corestrict hπ)
   rwa [π.coinvariants_corestrict_eq_coinvariants_kerOfSurjective hπ] at h
 
@@ -121,7 +121,7 @@ theorem _root_.BialgHom.canonicalMap_bijective_kerOfSurjective :
     Function.Bijective (kerOfSurjective π hπ).canonicalMap :=
   let := ComoduleAlgebra.Corestrict (A := H) π
   (π.bijective_galoisMap_corestrict_iff hπ).mp <|
-    ComoduleAlgebra.bijective_galoisMap_coinvariants_monoidAlgebra
+    ComoduleAlgebra.bijective_galoisMap_coinvariants_monoidAlgebra_of_surjective_galoisMap
       (π.surjective_galoisMap_corestrict hπ)
 
 end HopfIdeal

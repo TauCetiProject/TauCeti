@@ -33,11 +33,11 @@ of `R[M]`, the same criterion is `TauCeti.ComoduleAlgebra.surjective_galoisMap_i
 
 * `TauCeti.ComoduleAlgebra.surjective_galoisMap_iff_forall_one_mem`: an action of `D(M)` is free if
   and only if the grading is strong.
-* `TauCeti.ComoduleAlgebra.projective_coinvariants_monoidAlgebra`,
-  `TauCeti.ComoduleAlgebra.faithfullyFlat_coinvariants_monoidAlgebra`: for a free action, `A` is a
-  projective and faithfully flat module over the invariants.
-* `TauCeti.ComoduleAlgebra.bijective_galoisMap_coinvariants_monoidAlgebra`: for a free action, the
-  Galois map over the invariants is bijective.
+* `TauCeti.ComoduleAlgebra.projective_coinvariants_monoidAlgebra_of_surjective_galoisMap`,
+  `TauCeti.ComoduleAlgebra.faithfullyFlat_coinvariants_monoidAlgebra_of_surjective_galoisMap`: for a
+  free action, `A` is a projective and faithfully flat module over the invariants.
+* `TauCeti.ComoduleAlgebra.bijective_galoisMap_coinvariants_monoidAlgebra_of_surjective_galoisMap`:
+  for a free action, the Galois map over the invariants is bijective.
 * `TauCeti.ComoduleAlgebra.surjective_galoisMap_monoidAlgebra_iff`: the action is free if and only
   if `Spec A` is a torsor over the spectrum of the invariants.
 
@@ -121,6 +121,23 @@ theorem surjective_galoisMap_iff_forall_one_mem :
         have := γ.range.smul_mem (key m (h m)) (r • a)
         simpa [TensorProduct.smul_tmul', TensorProduct.smul_tmul] using this
 
+/-- For a function `a` of weight `m⁻¹`, the map `c ↦ c_m a` to the coinvariants, where `c_m` is the
+component of `c` of weight `m`. It is linear over the coinvariants. -/
+private noncomputable def weightProjMul {m : M} {a : A} (ha : a ∈ weightSpace R M A m⁻¹) :
+    A →ₗ[coinvariants R (MonoidAlgebra R M) A] coinvariants R (MonoidAlgebra R M) A where
+  toFun c := ⟨weightDecompositionOver R M A c m * a, by
+    rw [weightDecompositionOver_apply]
+    exact mul_mem_coinvariants (weightProj_mem_weightSpace m c) ha⟩
+  map_add' c d := Subtype.ext (by simp only [map_add, add_apply, add_mul, Subalgebra.coe_add])
+  map_smul' c d := Subtype.ext (by
+    simp only [map_smul, smul_apply, Algebra.smul_mul_assoc, RingHom.id_apply, smul_eq_mul,
+      Subalgebra.coe_mul]
+    exact Subalgebra.smul_def _ _)
+
+private theorem coe_weightProjMul_apply {m : M} {a : A} (ha : a ∈ weightSpace R M A m⁻¹) (c : A) :
+    (weightProjMul ha c : A) = weightProj R M A m c * a :=
+  congrArg (· * a) (weightDecompositionOver_apply c m)
+
 section Strong
 
 variable (hfree : Function.Surjective
@@ -131,31 +148,24 @@ include hfree
 /-- **A free action of `D(M)` has projective coordinate algebra over the invariants.** Let `A` be a
 commutative comodule algebra over `R[M]` such that the Galois map `A ⊗[R] A → A ⊗[R] R[M]` is
 surjective. Then `A` is a projective module over its coinvariants. -/
-theorem projective_coinvariants_monoidAlgebra :
+theorem projective_coinvariants_monoidAlgebra_of_surjective_galoisMap :
     Module.Projective (coinvariants R (MonoidAlgebra R M) A) A := by
   classical
-  set B := coinvariants R (MonoidAlgebra R M) A
   -- The `m`-th weight projection times `x ∈ A_{m⁻¹} A_m` factors through a free module.
   have key (m : M) {x : A} (hx : x ∈ weightSpace R M A m⁻¹ * weightSpace R M A m) :
-      ∃ s : A →ₗ[B] (A →₀ B), ∀ a ∈ weightSpace R M A m,
-        Finsupp.linearCombination B id (s a) = a * x := by
+      ∃ s : A →ₗ[coinvariants R (MonoidAlgebra R M) A] (A →₀ coinvariants R (MonoidAlgebra R M) A),
+        ∀ a ∈ weightSpace R M A m, Finsupp.linearCombination _ id (s a) = a * x := by
     induction hx using Submodule.mul_induction_on' with
     | mem_mul_mem a ha b _ =>
-      let f : A →ₗ[B] B :=
-        { toFun c := ⟨weightProj R M A m c * a,
-            mul_mem_coinvariants (weightProj_mem_weightSpace m c) ha⟩
-          map_add' c d := Subtype.ext (by simp [add_mul])
-          map_smul' c d := Subtype.ext (by
-            simp [Subalgebra.smul_def, mul_assoc,
-              weightProj_mul_of_mem (mem_coinvariants_iff_mem_weightSpace_one.mp c.property)]) }
-      exact ⟨Finsupp.lsingle b ∘ₗ f, fun c hc ↦ by
-        simp [f, Subalgebra.smul_def, weightProj_of_mem hc, mul_assoc]⟩
+      exact ⟨Finsupp.lsingle b ∘ₗ weightProjMul ha, fun c hc ↦ by
+        simp [Subalgebra.smul_def, coe_weightProjMul_apply, weightProj_of_mem hc, mul_assoc]⟩
     | add x _ y _ hx hy =>
       obtain ⟨s, hs⟩ := hx
       obtain ⟨t, ht⟩ := hy
       exact ⟨s + t, fun a ha ↦ by simp [hs a ha, ht a ha, mul_add]⟩
   choose s hs using fun m ↦ key m (surjective_galoisMap_iff_forall_one_mem.mp hfree m)
-  refine ⟨Finsupp.lsum B s ∘ₗ weightDecompositionOver R M A, fun a ↦ ?_⟩
+  refine ⟨Finsupp.lsum (coinvariants R (MonoidAlgebra R M) A) s ∘ₗ weightDecompositionOver R M A,
+    fun a ↦ ?_⟩
   have hw : weightDecompositionOver R M A a = weightDecomposition R M A a :=
     Finsupp.ext fun m ↦ by simp
   conv_rhs => rw [← weightDecomposition_sum (R := R) (G := M) a]
@@ -166,7 +176,7 @@ theorem projective_coinvariants_monoidAlgebra :
 /-- **A free action of `D(M)` is a torsor over the invariants: the Galois isomorphism.** Let `A`
 be a commutative comodule algebra over `R[M]` such that the Galois map `A ⊗[R] A → A ⊗[R] R[M]` is
 surjective. Then the Galois map over the coinvariants is bijective. -/
-theorem bijective_galoisMap_coinvariants_monoidAlgebra :
+theorem bijective_galoisMap_coinvariants_monoidAlgebra_of_surjective_galoisMap :
     Function.Bijective (galoisMap (coinvariants R (MonoidAlgebra R M) A)
       algebraMap_coinvariants_mem) := by
   classical
@@ -221,24 +231,19 @@ variable {R M A : Type*} [CommRing R] [Group M] [CommRing A] [Algebra R A]
 /-- **A free action of `D(M)` is a torsor over the invariants: faithful flatness.** Let `A` be a
 commutative comodule algebra over `R[M]` such that the Galois map `A ⊗[R] A → A ⊗[R] R[M]` is
 surjective. Then `A` is faithfully flat over its coinvariants. -/
-theorem faithfullyFlat_coinvariants_monoidAlgebra
+theorem faithfullyFlat_coinvariants_monoidAlgebra_of_surjective_galoisMap
     (hfree : Function.Surjective
       (galoisMap R fun r ↦ (coinvariants R (MonoidAlgebra R M) A).algebraMap_mem r)) :
     Module.FaithfullyFlat (coinvariants R (MonoidAlgebra R M) A) A := by
-  have := projective_coinvariants_monoidAlgebra hfree
+  have := projective_coinvariants_monoidAlgebra_of_surjective_galoisMap hfree
   refine (Module.FaithfullyFlat.iff_flat_and_ideal_smul_eq_top _ _).mpr
     ⟨inferInstance, fun I hI ↦ (Ideal.eq_top_iff_one I).mpr ?_⟩
   -- The projection to weight `1` is a linear functional over the coinvariants, and `1 ↦ 1`.
-  let f : A →ₗ[coinvariants R (MonoidAlgebra R M) A] coinvariants R (MonoidAlgebra R M) A :=
-    { toFun a := ⟨weightDecompositionOver R M A a 1, by
-        rw [mem_coinvariants_iff_mem_weightSpace_one, weightDecompositionOver_apply]
-        exact weightProj_mem_weightSpace 1 a⟩
-      map_add' a b := Subtype.ext (by simp)
-      map_smul' c a := Subtype.ext (by
-        simp [Subalgebra.smul_def,
-          weightProj_mul_of_mem (mem_coinvariants_iff_mem_weightSpace_one.mp c.property)]) }
-  have hf : f 1 = 1 := Subtype.ext <| (weightDecompositionOver_apply 1 1).trans <|
-    weightProj_of_mem (mem_coinvariants_iff_mem_weightSpace_one.mp (one_mem _))
+  have hone : (1 : A) ∈ weightSpace R M A 1 :=
+    mem_coinvariants_iff_mem_weightSpace_one.mp (one_mem _)
+  let f := weightProjMul (m := (1 : M)) (a := (1 : A)) (by rwa [inv_one])
+  have hf : f 1 = 1 := Subtype.ext <| by
+    rw [coe_weightProjMul_apply, mul_one, weightProj_of_mem hone, Subalgebra.coe_one]
   have h1 : (1 : A) ∈ I • (⊤ : Submodule (coinvariants R (MonoidAlgebra R M) A) A) := by
     rw [hI]
     exact Submodule.mem_top
@@ -255,8 +260,8 @@ theorem surjective_galoisMap_monoidAlgebra_iff :
       Module.FaithfullyFlat (coinvariants R (MonoidAlgebra R M) A) A ∧
         Function.Bijective (galoisMap (coinvariants R (MonoidAlgebra R M) A)
           algebraMap_coinvariants_mem) :=
-  ⟨fun h ↦ ⟨faithfullyFlat_coinvariants_monoidAlgebra h,
-    bijective_galoisMap_coinvariants_monoidAlgebra h⟩,
+  ⟨fun h ↦ ⟨faithfullyFlat_coinvariants_monoidAlgebra_of_surjective_galoisMap h,
+    bijective_galoisMap_coinvariants_monoidAlgebra_of_surjective_galoisMap h⟩,
     fun h ↦ (surjective_galoisMap_iff_surjective_galoisMap _).mp h.2.2⟩
 
 end Ring
