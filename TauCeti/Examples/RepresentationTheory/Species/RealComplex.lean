@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.RepresentationTheory.Species.DivisionAlgebra
 public import TauCeti.RepresentationTheory.Species.RankTwo.Field
 import Mathlib.Tactic.FinCases
-import TauCeti.Logic.Equiv.Set
 
 /-!
 # The real–complex species
@@ -17,8 +16,8 @@ import TauCeti.Logic.Equiv.Set
 For the arrow from the reals to the complex numbers the Cartan matrix is of type
 `B₂` in Mathlib's convention. Its source is the real vertex, so the first row
 contains the right rank two. The two vertex vectors have different Tits values.
-The rank-two certificate gives all four indecomposable classes, including the
-source simple omitted from the subspace problem.
+The certificate for the opposite arrow gives all four indecomposable classes,
+including the source simple omitted from the subspace problem.
 
 ## Reference
 
@@ -48,8 +47,8 @@ theorem titsForm_realComplex (x : Bool → ℝ) :
   rw [titsForm_ofDivisionAlgebra]
   simp
 
-/-- The real–complex arrow has the four-term certificate of type `B₂`.
-The opposite converts the left-module problem to the certificate convention. -/
+/-- The opposite of the real–complex arrow has the four-term certificate of type `B₂`.
+Its first entry is the complex dimension at the target of the original arrow. -/
 theorem isRankTwoCertificate_realComplex :
     ((ofDivisionAlgebra ℝ ℂ).arrowAt false true).op.IsRankTwoCertificate [1, 2, 1, 2] := by
   rw [isRankTwoCertificate_op_iff, valuation_ofDivisionAlgebra, Complex.finrank_real_complex]
@@ -72,20 +71,11 @@ theorem bijOn_dimensionVector_realComplex :
         isRankTwoCertificate_realComplex.finiteLeft_of_op ↦
       ((fromSkeleton _).obj X).obj.dimensionVector)
       Set.univ {(0, 1), (1, 1), (2, 1), (1, 0)} := by
-  -- Specialize additivity before the endpoints reduce to ℝ and ℂ.
-  have : ((ofDivisionAlgebra ℝ ℂ).tensor false true).Additive :=
-    let add (M : Species.Arrow.{0}) (h : M.FiniteLeft) : (M.tensorFunctor h).Additive :=
-      inferInstance
-    add _ isRankTwoCertificate_realComplex.finiteLeft_of_op
-  have h := isRankTwoCertificate_realComplex.isReflectionSequence
-  let e := h.branchEquiv DimensionSequence.typeB₂.1
   have hv : (↑(DimensionSequence.branchSystem [1, 2, 1, 2]) : Set (ℤ × ℤ)) =
       {(0, 1), (1, 1), (2, 1), (1, 0)} := by
     ext v
     simp [DimensionSequence.mem_branchSystem, DimensionSequence.typeB₂.2]
   rw [← hv]
-  refine Equiv.bijOn_of_coe_eq ((Equiv.Set.univ _).trans e) fun X ↦ ?_
-  exact (congrArg (fun Y ↦ (e Y).val) (toSkeleton_fromSkeleton_obj X.val).symm).trans
-    (h.branchEquiv_apply DimensionSequence.typeB₂.1 _)
+  exact isRankTwoCertificate_realComplex.bijOn_dimensionVector
 
 end TauCeti.FieldSpecies

@@ -11,9 +11,9 @@ public import TauCeti.RepresentationTheory.Species.RankTwo.Period
 /-!
 # Rank-two certificates over a common field
 
-For an arrow of a field species, `Species.Arrow.finiteLeft_and_finrank_rightDualIterate`
-computes the left ranks of its successive right duals. Combining that alternation with
-reflection and periodicity gives a numerical test for a full semilinear certificate.
+For the opposite of an arrow of a field species, a full semilinear certificate
+can be tested using the valuation of the original arrow. The sequence starts
+at the target and alternates the target and source ranks.
 
 ## Reference
 
@@ -25,22 +25,16 @@ public section
 
 namespace TauCeti
 
-/-- A rank-two certificate for an arrow of a field species is exactly a dimension
-sequence alternating the two ranks, starting with the target rank. -/
+/-- A rank-two certificate for the opposite of a field-species arrow is exactly a
+dimension sequence alternating the original arrow's ranks, starting with its left
+rank at the target. -/
 theorem FieldSpecies.isRankTwoCertificate_op_iff {k ι : Type*} [Field k] (S : FieldSpecies k ι)
     (i j : ι) (l : List ℕ) :
     (S.arrowAt i j).op.IsRankTwoCertificate l ↔ DimensionSequence.IsDimensionSequence l ∧
       ∀ (n : ℕ) (hn : n < l.length),
         l[n] = if Even n then (S.valuation i j).2 else (S.valuation i j).1 := by
-  have ranks := (S.arrowAt i j).finiteLeft_and_finrank_rightDualIterate k
-    (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
   simp only [Species.valuation_fst, Species.valuation_snd]
-  constructor
-  · intro hc
-    obtain ⟨hl, _, hd⟩ := (Species.Arrow.isRankTwoCertificate_op_iff _ _).mp hc
-    exact ⟨hl, fun n hn ↦ (hd n hn).2.trans (ranks n).2⟩
-  · rintro ⟨hl, hd⟩
-    exact Species.Arrow.isRankTwoCertificate_op_of_isDimensionSequence hl fun n hn ↦
-      ⟨(ranks n).1, (hd n hn).trans (ranks n).2.symm⟩
+  exact (S.arrowAt i j).isRankTwoCertificate_op_iff_of_isFiniteLength k
+    (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩) l
 
 end TauCeti
