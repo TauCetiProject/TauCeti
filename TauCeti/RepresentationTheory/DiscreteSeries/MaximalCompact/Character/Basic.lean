@@ -72,15 +72,9 @@ include hπ hirr hφ
 /-- If `m_w` is a matrix coefficient of an irreducible representation of `K_ε`, then its squared
 `L²` norm is the reciprocal of the dimension. -/
 theorem kTypeNormSq_eq_inv_finrank : kTypeNormSq ε w = (Module.finrank ℂ V : ℝ)⁻¹ := by
-  -- Elements of `K_ε` are unitary, so `m_w(k⁻¹)` is the conjugate of `m_w(k)`.
-  have hinv (k : maxCompact ε) : (((k⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd
-      w = conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
-    rw [Subgroup.coe_inv, coe_units_inv, principalMinorProd_inv_of_mem_unitaryGroup
-      (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 k.property).2),
-      starRingEnd_apply]
   have h := π.integral_mul_eq_finrank_inv_mul hπ hirr φ φ v v
-  simp only [hφ, hinv, Complex.mul_conj',
-    apply_eq_one_of_coeff π hφ, mul_one] at h
+  simp only [hφ, Subgroup.coe_inv, Matrix.coe_units_inv, principalMinorProd_inv_coe_maxCompact,
+    Complex.mul_conj', apply_eq_one_of_coeff π hφ, mul_one] at h
   rw [kTypeNormSq_def, ← Complex.ofReal_inj, ← integral_complex_ofReal]
   push_cast
   exact h

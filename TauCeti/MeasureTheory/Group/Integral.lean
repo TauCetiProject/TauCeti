@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Integration on groups
@@ -100,6 +101,10 @@ need to be measurable.
   translates of an integrable function under a measure-preserving action.
 * `TauCeti.integral_mul_integral_eq_integral_integral_mul`: the product of two integrals against
   a left-invariant measure as an iterated correlation integral.
+* `TauCeti.integral_prod_eq_of_mul_right_mean` and `TauCeti.integral_prod_eq_of_add_right_mean`:
+  averaging an integrable function on `Y × G` over right translation of the second coordinate by a
+  measurable map from a probability space preserves its product integral against `ρ.prod μ` when
+  `μ` is right-invariant.
 * `TauCeti.integral_integral_mul_comp_inv_mul_swap`: Fubini for a convolution of integrable
   weights tested against an essentially bounded function.
 * `TauCeti.integral_mul_conj_inv_mul`: the autocorrelation `t ↦ ∫ g, x g * conj (x (t * g))` is
@@ -605,5 +610,30 @@ theorem integral_eq_mul_of_section [MeasurableNeg X] {𝕜 : Type*} [RCLike 𝕜
     ENNReal.toReal_one, RCLike.ofReal_one, mul_one]
 
 end Section
+
+/-- **Averaging a product integral over right translations in a group.** Let `ρ` be an s-finite
+measure on `Y`, `μ` a right-invariant s-finite measure on a measurable multiplication space `G`,
+and `ν` a probability measure on `W`. For a measurable map `τ : W → G` and a `(ρ.prod μ)`-integrable
+function `f : Y × G → E`, averaging `f (y, g * τ θ)` over `θ` against `ν` preserves the product
+integral. -/
+@[to_additive
+/-- **Averaging a product integral over right translations in an additive group.** Let `ρ` be an
+s-finite measure on `Y`, `μ` a right-invariant s-finite measure on a measurable addition space `G`,
+and `ν` a probability measure on `W`. For a measurable map `τ : W → G` and a `(ρ.prod μ)`-integrable
+function `f : Y × G → E`, averaging `f (y, g + τ θ)` over `θ` against `ν` preserves the product
+integral. -/]
+theorem integral_prod_eq_of_mul_right_mean {G Y W E : Type*} [Mul G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableSpace Y] [MeasurableSpace W] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ρ : Measure Y} {μ : Measure G} {ν : Measure W} [SFinite ρ] [SFinite μ]
+    [μ.IsMulRightInvariant] [IsProbabilityMeasure ν] {τ : W → G} (hτ : Measurable τ)
+    {f g : Y × G → E} (hf : Integrable f (ρ.prod μ))
+    (hmean : ∀ᵐ p ∂ρ.prod μ, ∫ θ, f (p.1, p.2 * τ θ) ∂ν = g p) :
+    ∫ p, f p ∂ρ.prod μ = ∫ p, g p ∂ρ.prod μ :=
+  MeasureTheory.integral_eq_of_probability_mean (ν := ν) (T := fun θ p ↦ (p.1, p.2 * τ θ))
+    ((measurable_fst.comp measurable_snd).prodMk
+      ((measurable_snd.comp measurable_snd).mul (hτ.comp measurable_fst)))
+    (ae_of_all _ fun θ ↦
+      ((MeasurePreserving.id ρ).prod (measurePreserving_mul_right μ (τ θ))).map_eq)
+    hf hmean
 
 end TauCeti

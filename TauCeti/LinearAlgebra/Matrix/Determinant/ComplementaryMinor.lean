@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
@@ -52,6 +53,9 @@ matrices in it.
   identity takes for a pair of inverse matrices of determinant one.
 * `Matrix.det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl_nonsing_inv`: the
   form it takes for a matrix and its nonsingular inverse.
+* `Matrix.principalMinor_compl_eq_det_mul_principalMinor_of_mul_eq_one` and
+  `Matrix.principalMinor_compl_eq_det_mul_principalMinor_nonsing_inv`: Jacobi's complementary
+  principal-minor identity for a subset `s` and its complement `sᶜ`.
 
 The form it takes for the part of the Leibniz expansion of `det A` made of the permutations sending
 prescribed rows to prescribed columns is
@@ -185,5 +189,31 @@ theorem det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl_nonsin
         (A⁻¹.submatrix (⇑σ ∘ ⇑e ∘ Sum.inl) (⇑τ ∘ ⇑e ∘ Sum.inl)).det :=
   det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl A A⁻¹
     (mul_nonsing_inv A hA) e σ τ
+
+/-- **Jacobi's complementary principal-minor identity.** For mutually inverse matrices `A` and `B`
+(`A * B = 1`), the principal minor of `A` on the complement `sᶜ` of a subset `s` equals `det A`
+times the principal minor of `B` on `s`. -/
+theorem principalMinor_compl_eq_det_mul_principalMinor_of_mul_eq_one
+    [Fintype n] [DecidableEq n] (A B : Matrix n n R) (hAB : A * B = 1) (s : Finset n) :
+    A.principalMinor sᶜ = A.det * B.principalMinor s := by
+  let e : {a // a ∈ s} ⊕ {a // a ∈ sᶜ} ≃ n :=
+    (Equiv.sumCongr (Equiv.refl _) (Equiv.subtypeEquivRight fun a ↦ Finset.mem_compl)).trans
+      (Equiv.sumCompl (· ∈ s))
+  have h := det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl A B hAB e 1 1
+  simp only [Equiv.Perm.sign_one, Equiv.Perm.coe_one, Function.id_comp, Units.val_one,
+    Int.cast_one, one_mul] at h
+  have hinl : (⇑e ∘ Sum.inl : {a // a ∈ s} → n) = Subtype.val := by
+    ext x; simp [e]
+  have hinr : (⇑e ∘ Sum.inr : {a // a ∈ sᶜ} → n) = Subtype.val := by
+    ext x; simp [e]
+  rw [principalMinor_def, principalMinor_def, ← hinl, ← hinr]
+  exact h
+
+/-- **Jacobi's complementary principal-minor identity** written with the nonsingular inverse: for a
+matrix with invertible determinant, `A.principalMinor sᶜ = A.det * A⁻¹.principalMinor s`. -/
+theorem principalMinor_compl_eq_det_mul_principalMinor_nonsing_inv
+    [Fintype n] [DecidableEq n] (A : Matrix n n R) (hA : IsUnit A.det) (s : Finset n) :
+    A.principalMinor sᶜ = A.det * A⁻¹.principalMinor s :=
+  principalMinor_compl_eq_det_mul_principalMinor_of_mul_eq_one A A⁻¹ (mul_nonsing_inv A hA) s
 
 end Matrix

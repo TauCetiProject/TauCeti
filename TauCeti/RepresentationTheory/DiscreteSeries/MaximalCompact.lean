@@ -44,11 +44,11 @@ functions on `K` built from the product of principal minors
   into `K_ε` under the sorting isomorphism `TauCeti.Fock.indefiniteUnitaryGroupEquiv` exactly when
   it is a unitary matrix.
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
-  as a homomorphism `(ι → Circle) →* K_ε`.
+  as a homomorphism `(ι → Circle) →* K_ε`, with continuity `TauCeti.Fock.continuous_diagTorusK`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
 * `TauCeti.Fock.kTypeNormSq ε w`: the squared `L²` norm `‖m_w‖²_K = ∫_K |m_w(k)|² dk`.
-* `TauCeti.Fock.kTypeNormSq_pos`, `TauCeti.Fock.kTypeNormSq_le_one`: the bounds
-  `0 < kTypeNormSq ε w ≤ 1`.
+* `TauCeti.Fock.kTypeNormSq_pos`, `TauCeti.Fock.kTypeNormSq_le_one`,
+  `TauCeti.Fock.kTypeNormSq_neg`: the bounds `0 < kTypeNormSq ε w ≤ 1` and negation symmetry.
 * `TauCeti.Fock.kTypeChar ε w`: the continuous class function on `K_ε`
   `χ_w(g) = (∫_K m_w(y⁻¹ g y) dy) / ‖m_w‖²_K`, the conjugation average of `m_w` normalised
   by its squared norm (`TauCeti.Fock.kTypeChar_conj`).
@@ -106,6 +106,35 @@ theorem mem_maxCompact_iff {g : GL ι ℂ} :
 
 theorem maxCompact_le_unitaryGroup : maxCompact ε ≤ unitaryGroup ε :=
   inf_le_left
+
+variable {ε} in
+/-- Every element of `K_ε` has a unitary underlying matrix. -/
+theorem coe_maxCompact_mem_unitaryGroup (k : maxCompact ε) :
+    ((k : GL ι ℂ) : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ :=
+  mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 k.property).2
+
+variable {ε} in
+/-- For `k ∈ K_ε`, the conjugate transpose `star k` equals the matrix inverse `k⁻¹`. -/
+theorem star_coe_maxCompact_eq_inv (k : maxCompact ε) :
+    star ((k : GL ι ℂ) : Matrix ι ι ℂ) = ((k : GL ι ℂ) : Matrix ι ι ℂ)⁻¹ :=
+  (inv_eq_left_inv (mem_unitaryGroup_iff'.1 (coe_maxCompact_mem_unitaryGroup k))).symm
+
+variable {ε} in
+/-- For `k ∈ K_ε` and a weight `w`, `m_w(k⁻¹) = conj (m_w(k))`. -/
+@[simp]
+theorem principalMinorProd_inv_coe_maxCompact (k : maxCompact ε) (w : ι → ℤ) :
+    (((k : GL ι ℂ) : Matrix ι ι ℂ)⁻¹).principalMinorProd w =
+      conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
+  rw [Matrix.principalMinorProd_inv_of_mem_unitaryGroup (coe_maxCompact_mem_unitaryGroup k),
+    Complex.star_def]
+
+variable {ε} in
+/-- For `k ∈ K_ε` and a weight `w`, `m_{-w}(k) = conj (m_w(k))`. -/
+@[simp]
+theorem principalMinorProd_neg_coe_maxCompact (k : maxCompact ε) (w : ι → ℤ) :
+    ((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (-w) =
+      conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
+  rw [Matrix.principalMinorProd_neg, principalMinorProd_inv_coe_maxCompact]
 
 variable {ε} in
 /-- An element of `U(p, q)` goes into `K_ε` under `TauCeti.Fock.indefiniteUnitaryGroupEquiv`
@@ -213,6 +242,13 @@ theorem diagTorusK_val (t : ι → Circle) :
     ((diagTorusK ε t : GL ι ℂ) : Matrix ι ι ℂ) = Matrix.diagonal fun i ↦ (t i : ℂ) := by
   simp [diagTorusK]
 
+/-- The diagonal torus homomorphism `TauCeti.Fock.diagTorusK ε` is continuous. -/
+@[fun_prop]
+theorem continuous_diagTorusK : Continuous (diagTorusK ε) :=
+  Continuous.subtype_mk
+    ((continuous_subtypeVal.comp (continuous_diagTorus ε)).congr fun t ↦
+      Units.ext (by simp [val_diagTorus])) _
+
 /-! ### The norm and the character of a `K`-type -/
 
 /-- The product of principal minors `m_w` is continuous on `K_ε`: the general continuity
@@ -276,6 +312,13 @@ theorem kTypeNormSq_le_one (w : ι → ℤ) : kTypeNormSq ε w ≤ 1 := by
               (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mp
                 ((mem_maxCompact_iff ε).mp k.property).2) w)
     _ = 1 := by simp
+
+/-- Negating the weight does not change the squared `L²` norm `TauCeti.Fock.kTypeNormSq`. -/
+@[simp]
+theorem kTypeNormSq_neg (w : ι → ℤ) : kTypeNormSq ε (-w) = kTypeNormSq ε w := by
+  simp only [kTypeNormSq_def]
+  refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
+  simp only [principalMinorProd_neg_coe_maxCompact, RCLike.norm_conj]
 
 /-- The character `χ_w` of a `K`-type of weight `w`: the conjugation average of the product
 of principal minors `m_w` over `K_ε`, divided by `‖m_w‖²_K`. It is a continuous class

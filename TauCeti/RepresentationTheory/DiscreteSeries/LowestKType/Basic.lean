@@ -43,8 +43,9 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
   only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
 * `TauCeti.two_mul_sum_lowestKType`: since the entries of `2ρ_r` sum to zero for a symmetric
   relation (`TauCeti.sum_twoRhoOn_eq_zero`), the lowest `K`-type and `l / 2` have the same sum.
-* `TauCeti.lowestKType_two_mul_sub`: reflecting `l` to `2 c - l` reflects its lowest `K`-type to
-  `c - Λ`.
+* `TauCeti.paramAddRho_two_mul_sub`, `TauCeti.lowestKType_two_mul_sub`, `TauCeti.paramAddRho_neg`,
+  `TauCeti.lowestKType_neg`: reflecting `l` to `2 c - l` reflects `paramAddRho l` and its lowest
+  `K`-type to `c - paramAddRho l` and `c - Λ`, and in particular negating `l` negates both.
 * `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
   sign vector `1`.
 * `TauCeti.abs_lowestKType_le_abs_add`: `|lowestKType s l a| ≤ |l a| + 2 card n`.
@@ -214,22 +215,50 @@ theorem two_mul_sum_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l 
     sum_add_distrib, ← mul_sum, h₀, h₁]
   ring
 
+/-- Reflecting an injective `l` to `2 c - l` reflects `paramAddRho l` to `c - paramAddRho l` at
+every index `a` where `l a` has the parity of `card n - 1`. -/
+theorem paramAddRho_two_mul_sub {l : n → ℤ} (hl : l.Injective) (c : ℤ) (a : n)
+    (hpar : Even (l a + Fintype.card n - 1)) :
+    paramAddRho (fun i ↦ 2 * c - l i) a = c - paramAddRho l a := by
+  have hl' : (fun i ↦ 2 * c - l i).Injective := fun i j h ↦ hl (by simpa using h)
+  have hpar' : Even (2 * c - l a + Fintype.card n - 1) := by
+    obtain ⟨k, hk⟩ := hpar
+    exact ⟨c - l a + k, by omega⟩
+  have hrho : twoRhoOn (fun i ↦ 2 * c - l i) (fun _ _ ↦ True) a =
+      -twoRhoOn l (fun _ _ ↦ True) a := by
+    rw [← twoRhoOn_neg]
+    exact twoRhoOn_eq_of_lt_iff (fun b _ ↦ by simp) (fun b _ ↦ by simp)
+  have h₁ := two_mul_paramAddRho hl' a hpar'
+  have h₂ := two_mul_paramAddRho hl a hpar
+  rw [hrho] at h₁
+  omega
+
 /-- Reflecting an injective `l` to `2 c - l` reflects its lowest `K`-type `Λ` to `c - Λ` at every
 index `a` where `l a` has the parity of `card n - 1`. -/
 theorem lowestKType_two_mul_sub {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ}
     (hl : l.Injective) (c : ℤ) (a : n) (hpar : Even (l a + Fintype.card n - 1)) :
     lowestKType s (fun i ↦ 2 * c - l i) a = c - lowestKType s l a := by
-  have hl' : (fun i ↦ 2 * c - l i).Injective := fun i j h ↦ hl (by simpa using h)
-  have hpar' : Even (2 * c - l a + Fintype.card n - 1) := by
-    obtain ⟨k, hk⟩ := hpar
-    exact ⟨c - l a + k, by omega⟩
-  have hrho (r : n → n → Prop) [DecidableRel r] :
-      twoRhoOn (fun i ↦ 2 * c - l i) r a = -twoRhoOn l r a := by
+  have hrho : twoRhoOn (fun i ↦ 2 * c - l i) (fun i j ↦ s i = s j) a =
+      -twoRhoOn l (fun i j ↦ s i = s j) a := by
     rw [← twoRhoOn_neg]
     exact twoRhoOn_eq_of_lt_iff (fun b _ ↦ by simp) (fun b _ ↦ by simp)
-  have h₁ := two_mul_lowestKType s hl' a hpar'
-  have h₂ := two_mul_lowestKType s hl a hpar
-  rw [hrho, hrho] at h₁
+  rw [lowestKType_def, lowestKType_def, paramAddRho_two_mul_sub hl c a hpar, hrho]
   omega
+
+/-- Negating an injective `l` negates `paramAddRho l` at every index `a` where `l a` has the parity
+of `card n - 1`. -/
+theorem paramAddRho_neg {l : n → ℤ} (hl : l.Injective) (a : n)
+    (hpar : Even (l a + Fintype.card n - 1)) :
+    paramAddRho (-l) a = -paramAddRho l a := by
+  have h := paramAddRho_two_mul_sub hl 0 a hpar
+  rwa [show (fun i ↦ 2 * (0 : ℤ) - l i) = -l by ext i; simp, zero_sub] at h
+
+/-- Negating an injective `l` negates `lowestKType s l` at every index `a` where `l a` has the
+parity of `card n - 1`. -/
+theorem lowestKType_neg {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ} (hl : l.Injective)
+    (a : n) (hpar : Even (l a + Fintype.card n - 1)) :
+    lowestKType s (-l) a = -lowestKType s l a := by
+  have h := lowestKType_two_mul_sub s hl 0 a hpar
+  rwa [show (fun i ↦ 2 * (0 : ℤ) - l i) = -l by ext i; simp, zero_sub] at h
 
 end TauCeti

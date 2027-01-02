@@ -33,6 +33,9 @@ preserve any block-diagonal centralizer
 
 ## Main results
 
+* `TauCeti.DiscreteSeries.exists_maxCompact_mul_posDef`: every `g ∈ TauCeti.Fock.unitaryGroup ε`
+  factors as `g = k * z` with `k ∈ TauCeti.Fock.maxCompact ε` and `z ∈ TauCeti.Fock.unitaryGroup ε`
+  positive definite.
 * `TauCeti.DiscreteSeries.exists_eq_expU_mul_expU`: every `g ∈ TauCeti.Fock.unitaryGroup ε` is a
   product `TauCeti.expU X * TauCeti.expU Y` of two exponentials from
   `Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)`.
@@ -61,13 +64,25 @@ descended from https://github.com/lsernau/grh-lean).
 public section
 
 open Matrix
-open scoped MatrixOrder Matrix.Norms.L2Operator Topology
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator Topology
 
 namespace TauCeti.DiscreteSeries
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Every element `g ∈ TauCeti.Fock.unitaryGroup ε` admits a polar decomposition `g = k * z` with
+`k ∈ TauCeti.Fock.maxCompact ε` and `z ∈ TauCeti.Fock.unitaryGroup ε` positive definite. -/
+theorem exists_maxCompact_mul_posDef {ε : n → ℤˣ} (g : TauCeti.Fock.unitaryGroup ε) :
+    ∃ (k : TauCeti.Fock.maxCompact ε) (z : TauCeti.Fock.unitaryGroup ε),
+      ((z : GL n ℂ) : Matrix n n ℂ).PosDef ∧
+      (g : GL n ℂ) = (k : GL n ℂ) * (z : GL n ℂ) := by
+  obtain ⟨k, hkU, hku, z, hzU, hzpos, hgz⟩ :=
+    unitaryGroupOf.exists_unitary_mul_posDef_eq TauCeti.Fock.signMatrix_mul_signMatrix g.property
+  exact ⟨⟨k, (TauCeti.Fock.mem_maxCompact_iff ε).2
+    ⟨hkU, TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 hku⟩⟩,
+    ⟨z, hzU⟩, hzpos, hgz⟩
 
 private theorem exists_eq_expU_mul_expU_of_mem {ε ε' : n → ℤˣ} (g : TauCeti.Fock.unitaryGroup ε)
     (hg : ((g : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') :
