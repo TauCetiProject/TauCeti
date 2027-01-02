@@ -10,8 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Integration
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
@@ -19,11 +17,9 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Reductive.WeylInvariant
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
-import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Descent
 import TauCeti.Algebra.Lie.Reductive.Basic
-import TauCeti.GroupTheory.GroupAction.Norm
 
 /-!
 # Characters of a reductive group as characters of a maximal torus
@@ -39,14 +35,14 @@ Weyl-invariant character of `T`. The linear form on `Lie G` which is the differe
 `Lie T`, and zero on the root spaces, is a homomorphism of Lie algebras. For this one needs that the
 differential of `x` vanishes on `Lie T ∩ [Lie G, Lie G]`. Let `h` be an element of this
 intersection. The sum of its Weyl orbit lies in `[Lie G, Lie G]`, and it is central, because the
-Weyl orbit of every root sums to zero. So this sum is zero. As the differential of `x` is Weyl
-invariant, it vanishes at `h`. The homomorphism `Lie G → Lie 𝔾ₘ` then integrates to a character of
-`G` which extends `x` (`TauCeti.SplitMaximalTorus.existsUnique_derivationCompLieHom_eq`).
+Weyl orbit of every root sums to zero
+(`TauCeti.reductiveCommHopfAlgProperty.prod_weylGroup_apply_eq_one`). So this sum is zero. As the
+differential of `x` is Weyl invariant, it vanishes at `h`. The homomorphism `Lie G → Lie 𝔾ₘ` then
+integrates to a character of `G` which extends `x`
+(`TauCeti.SplitMaximalTorus.existsUnique_derivationCompLieHom_eq`).
 
 ## Main results
 
-* `TauCeti.reductiveCommHopfAlgProperty.prod_weylGroup_apply_eq_one`: the Weyl orbit of a root sums
-  to zero, in every characteristic.
 * `TauCeti.reductiveCommHopfAlgProperty.exists_groupLike_map_eq_single_iff`: a character of a
   maximal torus extends to the reductive group exactly when the Weyl group fixes it, in
   characteristic zero.
@@ -69,32 +65,7 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 namespace reductiveCommHopfAlgProperty
 
-variable [IsAlgClosed k]
-
-/-- **The Weyl orbit of a root sums to zero**, counted with multiplicity: for a maximal torus
-`D(X)` of a reductive group over an algebraically closed field of any characteristic, the product in
-`X` of the images of a root under the elements of the Weyl group is trivial. -/
-theorem prod_weylGroup_apply_eq_one (hH : reductiveCommHopfAlgProperty k H) {X : Type w}
-    [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π)
-    (hT : HopfIdeal.IsMaximalTorus k H.obj (HopfIdeal.kerOfSurjective π hπ))
-    [Fintype (BialgHom.weylGroup π hπ)] {α : X} (hα : α ∈ Derivation.nontrivialAdjointWeights π) :
-    ∏ w : BialgHom.weylGroup π hπ, w.val α = 1 := by
-  have := DiagonalizableGroup.free_additive_of_torus_quotient π hπ rfl hT.torus
-  -- It suffices that every cocharacter `ψ` kills the product.
-  suffices h : ∀ ψ : X →* Multiplicative ℤ, ψ (∏ w : BialgHom.weylGroup π hπ, w.val α) = 1 by
-    refine Additive.ofMul.injective ((forall_dual_apply_eq_zero_iff ℤ _).mp fun φ ↦ ?_)
-    simpa using congrArg Multiplicative.toAdd
-      (h (AddMonoidHom.toMultiplicativeRight φ.toAddMonoidHom))
-  intro ψ
-  -- The sum of the Weyl orbit of `ψ` is Weyl invariant, so it is central and kills `α`.
-  have hc := hH.isCentralPoint_cocharacter_of_forall_comp_eq π hπ hT fun _ ↦
-    ψ.prod_comp_mulAut_comp_eq (BialgHom.weylGroup π hπ)
-  rw [← BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
-    BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff hH.geometricallyConnected] at hc
-  rw [map_prod]
-  simpa [DiagonalizableGroup.pairing_def, ← toAdd_prod] using hc α hα
-
-variable [CharZero k]
+variable [IsAlgClosed k] [CharZero k]
 
 attribute [local instance] Derivation.adjointComodule in
 /-- **Weyl-invariant characters vanish on the toral part of the derived algebra.** -/
