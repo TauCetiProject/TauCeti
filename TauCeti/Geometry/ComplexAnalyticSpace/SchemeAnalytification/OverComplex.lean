@@ -49,26 +49,52 @@ theorem specULiftIso_hom :
     specULiftIso.hom = Spec.map (CommRingCat.ofHom (ULift.ringEquiv (R := ℂ)).toRingHom) :=
   (rfl)
 
+/-- The inverse of `specULiftIso` is the spectrum of the ring isomorphism `ℂ ≃ ULift ℂ`. -/
+theorem specULiftIso_inv :
+    specULiftIso.inv = Spec.map (CommRingCat.ofHom (ULift.ringEquiv (R := ℂ)).symm.toRingHom) :=
+  (rfl)
+
 /-- The morphism `X ⟶ Spec (ULift ℂ)` corresponding to `f : X ⟶ Spec ℂ`. -/
-@[expose]
-def uliftStructureMap : X ⟶ Spec (.of (ULift.{0} ℂ)) :=
+def _root_.AlgebraicGeometry.Scheme.Hom.uliftStructureMap : X ⟶ Spec (.of (ULift.{0} ℂ)) :=
   f ≫ specULiftIso.hom
+
+/-- The morphism `f.uliftStructureMap` is the composite of `f` with `Spec ℂ ≅ Spec (ULift ℂ)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.uliftStructureMap_def :
+    f.uliftStructureMap = f ≫ specULiftIso.hom :=
+  (rfl)
+
+/-- Passing to `Spec (ULift ℂ)` commutes with precomposition. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.uliftStructureMap_comp {Y : Scheme.{0}} (j : Y ⟶ X) :
+    Scheme.Hom.uliftStructureMap (j ≫ f) = j ≫ f.uliftStructureMap := by
+  simp only [Scheme.Hom.uliftStructureMap_def, Category.assoc]
 
 variable {f}
 
 /-- The bijection between complex points and `ULift ℂ`-valued points, given by composition with the
 isomorphism `Spec ℂ ≅ Spec (ULift ℂ)`. -/
-def uliftPointEquiv : Points (R := ℂ) f ≃ Points (R := ULift.{0} ℂ) (uliftStructureMap f) :=
+def uliftPointEquiv : Points (R := ℂ) f ≃ Points (R := ULift.{0} ℂ) f.uliftStructureMap :=
   specULiftIso.homFromEquiv.subtypeEquiv fun p ↦ by
-    rw [Spec.algebraMap_self, Spec.algebraMap_self, Iso.homFromEquiv_apply, uliftStructureMap,
-      Category.assoc, Iso.inv_comp_eq, Category.comp_id, ← Category.assoc]
-    exact ⟨fun h ↦ by rw [h, Category.id_comp],
-      fun h ↦ (cancel_mono specULiftIso.hom).mp (h.trans (Category.id_comp _).symm)⟩
+    simp only [Spec.algebraMap_self, Iso.homFromEquiv_apply, Scheme.Hom.uliftStructureMap_def,
+      Category.assoc, Iso.inv_comp_eq, Category.comp_id]
+    exact (cancel_mono_id specULiftIso.hom).symm.trans (by rw [Category.assoc])
+
+/-- The underlying morphism of `uliftPointEquiv p` is that of `p`, precomposed with the isomorphism
+`Spec (ULift ℂ) ≅ Spec ℂ`. -/
+theorem uliftPointEquiv_val (p : Points (R := ℂ) f) :
+    (uliftPointEquiv p).val = specULiftIso.inv ≫ p.val :=
+  (rfl)
+
+/-- The underlying morphism of `uliftPointEquiv.symm q` is that of `q`, precomposed with the
+isomorphism `Spec ℂ ≅ Spec (ULift ℂ)`. -/
+theorem uliftPointEquiv_symm_val (q : Points (R := ULift.{0} ℂ) f.uliftStructureMap) :
+    (uliftPointEquiv.symm q).val = specULiftIso.hom ≫ q.val :=
+  (rfl)
 
 /-- Corresponding points have the same underlying point of `X`. -/
 @[simp]
 theorem uliftPointEquiv_closedPoint (p : Points (R := ℂ) f) :
     (uliftPointEquiv p).val (closedPoint (ULift.{0} ℂ)) = p.val (closedPoint ℂ) := by
+  rw [uliftPointEquiv_val]
   refine (Scheme.Hom.comp_apply _ _ _).trans (congrArg p.val ?_)
   exact Subsingleton.elim (α := PrimeSpectrum ℂ) _ _
 
@@ -77,7 +103,8 @@ theorem uliftPointEquiv_closedPoint (p : Points (R := ℂ) f) :
 theorem sectionValue_uliftPointEquiv (p : Points (R := ℂ) f) {U : X.Opens} (s : Γ(X, U)) :
     (uliftPointEquiv p).val.sectionValue s = ULift.up (p.val.sectionValue s) := by
   by_cases h : p.val (closedPoint ℂ) ∈ U
-  · exact Scheme.Hom.sectionValue_specMap_comp _ _
+  · rw [uliftPointEquiv_val, specULiftIso_inv]
+    exact Scheme.Hom.sectionValue_specMap_comp _ _
       (Scheme.preimage_eq_top_of_closedPoint_mem _ h) s
   · rw [Scheme.Hom.sectionValue_of_apply_closedPoint_notMem _ h,
       Scheme.Hom.sectionValue_of_apply_closedPoint_notMem _ (by rwa [uliftPointEquiv_closedPoint])]
@@ -86,7 +113,7 @@ theorem sectionValue_uliftPointEquiv (p : Points (R := ℂ) f) {U : X.Opens} (s 
 /-- The spaces of complex points and of `ULift ℂ`-valued points are homeomorphic, as the topology on
 either side is determined by the values of sections on affine open subsets. -/
 def uliftPointHomeomorph :
-    Points (R := ℂ) f ≃ₜ Points (R := ULift.{0} ℂ) (uliftStructureMap f) where
+    Points (R := ℂ) f ≃ₜ Points (R := ULift.{0} ℂ) f.uliftStructureMap where
   toEquiv := uliftPointEquiv
   continuous_toFun := continuous_iff_continuousAt.mpr fun p ↦ by
     obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset
@@ -102,7 +129,7 @@ def uliftPointHomeomorph :
       (x := p.val (closedPoint ℂ)) (U := (⊤ : X.Opens)) trivial
     refine (continuousAt_iff_of_isAffineOpen hU ((congrArg (fun q : Points (R := ℂ) f ↦
       q.val (closedPoint ℂ) ∈ U) (uliftPointEquiv.symm_apply_apply p)).mpr hpU)).mpr fun s ↦ ?_
-    have hid : ContinuousAt (fun q : Points (R := ULift.{0} ℂ) (uliftStructureMap f) ↦ q)
+    have hid : ContinuousAt (fun q : Points (R := ULift.{0} ℂ) f.uliftStructureMap ↦ q)
       (uliftPointEquiv p) := continuousAt_id
     refine (continuous_uliftDown.continuousAt.comp ((continuousAt_iff_of_isAffineOpen hU
       (by exact Set.mem_of_eq_of_mem (uliftPointEquiv_closedPoint p) hpU)).mp hid s)).congr
@@ -121,8 +148,18 @@ variable (f) in
 /-- The scheme over `Spec (ULift ℂ)` given by a morphism `f : X ⟶ Spec ℂ` locally of finite type. -/
 @[expose]
 def ofHom [LocallyOfFiniteType f] : LocallyOfFiniteTypeComplexScheme.{0} :=
-  ⟨Over.mk (uliftStructureMap f),
-    (inferInstance : LocallyOfFiniteType (f ≫ specULiftIso.hom))⟩
+  ⟨Over.mk f.uliftStructureMap,
+    f.uliftStructureMap_def ▸ (inferInstance : LocallyOfFiniteType (f ≫ specULiftIso.hom))⟩
+
+/-- The underlying scheme of `ofHom f` is `X`. -/
+@[simp]
+theorem ofHom_obj_left [LocallyOfFiniteType f] : (ofHom f).obj.left = X :=
+  rfl
+
+/-- The structure morphism of `ofHom f` is `f.uliftStructureMap`. -/
+@[simp]
+theorem ofHom_obj_hom [LocallyOfFiniteType f] : (ofHom f).obj.hom = f.uliftStructureMap :=
+  rfl
 
 variable {Y : Scheme.{0}} {g : Y ⟶ Spec (.of ℂ)}
 
@@ -130,7 +167,7 @@ variable {Y : Scheme.{0}} {g : Y ⟶ Spec (.of ℂ)}
 def ofHomMap [LocallyOfFiniteType f] [LocallyOfFiniteType g] (j : X ⟶ Y) (hj : j ≫ g = f) :
     ofHom f ⟶ ofHom g :=
   ObjectProperty.homMk <| Over.homMk j <|
-    (Category.assoc _ _ _).symm.trans (congrArg (· ≫ specULiftIso.hom) hj)
+    (g.uliftStructureMap_comp j).symm.trans (congrArg Scheme.Hom.uliftStructureMap hj)
 
 /-- The underlying morphism of schemes of `ofHomMap j hj` is `j`. -/
 @[simp]

@@ -139,6 +139,14 @@ theorem toOver_hom : (toOver.{u} I X).hom = (locallyRingedSpace I X).ulift.{u}.t
         ((locallyRingedSpace I X).uliftΓIso.{u}).inv) :=
   (rfl)
 
+/-! ### Stalks
+
+The comparison of the stalks of `toOver I X` with germs of holomorphic functions, its values on
+constant germs and the criterion for units follow the same results for closed analytic subspaces in
+`TauCeti.Geometry.ComplexAnalyticSpace.Basic`: `TauCeti.closedAnalyticSubspace.toOverStalkEquiv`,
+`TauCeti.closedAnalyticSubspace.toOverStalkEquiv_constantGerm` and
+`TauCeti.closedAnalyticSubspace.isUnit_sub_constantGerm_iff`. -/
+
 section Stalk
 
 open AlgebraicGeometry.LocallyRingedSpace.Hom (constantGerm constantGerm_apply

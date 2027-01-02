@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Manifold
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
-public import TauCeti.Topology.Algebra.PointTopology.Scheme.SectionValue
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
 
@@ -21,6 +20,12 @@ spaces `M ⟶ X` over `ℂ` (`IsHolomorphicFamily.toScheme`): a section `s` is p
 `m ↦ s (F m)`. If `X` is locally of finite type over `ℂ`, the universal property of the
 analytification lifts it to a morphism `M ⟶ X^an` (`IsHolomorphicFamily.toAnalytification`), which
 on points is `F` itself (`IsHolomorphicFamily.complexPointHomeomorph_toAnalytification`).
+
+The definition is the analogue, for families parametrised by a complex manifold, of
+`TauCeti.SchemePointTopology.IsAnalyticFamilyAt`, which is for families parametrised by a normed
+space. The proof that the parameters whose point lies in an open subset form an open set
+(`IsHolomorphicFamily.isOpen_preimage`) is that of
+`TauCeti.SchemePointTopology.IsAnalyticFamilyAt.eventually_mem`.
 
 ## References
 
@@ -48,12 +53,18 @@ variable (I) in
 /-- A family `F` of complex points of `X`, parametrised by a complex manifold `M`, is holomorphic if
 every section `s` of `𝒪_X` has holomorphic values `m ↦ s (F m)` near each parameter `m` with `F m`
 in the domain of `s`. -/
-@[expose]
 def IsHolomorphicFamily (F : M → Points (R := ULift.{u} ℂ) f) : Prop :=
   ∀ ⦃U : X.Opens⦄ (s : Γ(X, U)) ⦃m : M⦄, (F m).val (closedPoint (ULift.{u} ℂ)) ∈ U →
     ContMDiffAt I 𝓘(ℂ) ω (fun m' ↦ ((F m').val.sectionValue s).down) m
 
 variable {F : M → Points (R := ULift.{u} ℂ) f}
+
+/-- A family of complex points is holomorphic exactly when every section of `𝒪_X` has holomorphic
+values along it. -/
+theorem isHolomorphicFamily_iff : IsHolomorphicFamily I F ↔
+    ∀ ⦃U : X.Opens⦄ (s : Γ(X, U)) ⦃m : M⦄, (F m).val (closedPoint (ULift.{u} ℂ)) ∈ U →
+      ContMDiffAt I 𝓘(ℂ) ω (fun m' ↦ ((F m').val.sectionValue s).down) m :=
+  Iff.rfl
 
 /-- The parameters whose point lies in an open subset of `X` form an open set: the value of the
 section `1` is `1` there and, by convention, `0` elsewhere. -/
@@ -149,7 +160,7 @@ private theorem isUnit_germ_of_isUnit_stalkMap (m : M) {U : X.Opens}
   have h3 := (isUnit_germ_sub_constantGerm_iff (W := (Opens.map hF.base).obj U) hm
     (ULift.up (hF.sectionsHom U s)) 0).mp h2
   have h5 := Points.isUnit_germ_sub_germ_app_iff (F m) rfl hm s 0
-  rw [map_zero, map_zero, map_zero, map_zero, sub_zero, sub_zero] at h5
+  simp only [map_zero, sub_zero] at h5
   exact h5.mpr (isUnit_iff_ne_zero.mpr fun h6 ↦
     h3 ((hF.sectionsHom_apply U s ⟨m, hm⟩).trans (congrArg ULift.down h6)))
 
@@ -175,10 +186,19 @@ def toScheme : toOver.{u} I M ⟶ Over.mk f.toLRSHom :=
     refine (congrArg ULift.down (Points.sectionValue_app_top_ΓSpecIso_inv (F m.val) c)).trans ?_
     exact (algebraMap_apply _ _ _).symm)
 
-/-- On points, `hF.toScheme` sends `m` to the underlying point of `F m`. -/
+/-- On points, `hF.toScheme` sends `m` to the underlying point of `F m`. This is not a `simp` lemma:
+`simp` rewrites the target `(Over.mk f.toLRSHom).left` inside its left-hand side. -/
 theorem toScheme_base (m : M) :
     hF.toScheme.left.base (ULift.up m) = (F m).val (closedPoint (ULift.{u} ℂ)) :=
   (rfl)
+
+/-- On sections, `hF.toScheme` pulls `s` back to the holomorphic function `m ↦ s (F m)`. -/
+theorem toScheme_c_app_apply {U : X.Opens} (s : Γ(X, U)) {m : M}
+    (hm : hF.toScheme.left.base (ULift.up m) ∈ U) :
+    toFun I M (op ((locallyRingedSpace I M).uliftOpensEquiv.{u}.functor.obj
+        ((Opens.map hF.toScheme.left.base).obj U)))
+      (hF.toScheme.left.c.app (op U) s).down ⟨m, hm⟩ = ((F m).val.sectionValue s).down :=
+  hF.sectionsHom_apply U s ⟨m, hm⟩
 
 section Analytification
 
@@ -193,11 +213,13 @@ def toAnalytification :
   (complexSchemeAnalytification.homEquiv X (ofManifold.{u} I M)).symm hF.toScheme
 
 /-- The morphism `hF.toAnalytification` lifts `hF.toScheme` along the comparison `X^an ⟶ X`. -/
+@[reassoc (attr := simp)]
 theorem toAnalytification_comp_comparison :
     hF.toAnalytification.hom ≫ complexSchemeAnalytification.comparison X = hF.toScheme :=
   complexSchemeAnalytification.homEquiv_symm_hom_comp_comparison _
 
 /-- The point `hF.toAnalytification m` of `X^an` lies over the underlying point of `F m`. -/
+@[simp]
 theorem comparison_toAnalytification_base (m : M) :
     (complexSchemeAnalytification.comparison X).left.base
       (hF.toAnalytification.hom.left.base (ULift.up m)) = (F m).val (closedPoint (ULift.{u} ℂ)) :=

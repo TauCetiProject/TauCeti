@@ -11,7 +11,7 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Chart
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.Geometry.ComplexAnalyticSpace.Noetherian
-import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine
+import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine.Basic
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
@@ -48,8 +48,9 @@ and an open subspace of `X^an`. So the stalk map of `φ_X` at `x` is isomorphic 
 * `TauCeti.complexSchemeAnalytification.exists_sub_stalkMap_comparison_mem`: every analytic germ is
   congruent to an algebraic one modulo the `k`-th power of the maximal ideal.
 * `TauCeti.complexSchemeAnalytification.map_maximalIdeal_stalkMap_comparison`: the maximal ideal of
-  `𝒪_{X,φ_X(x)}` generates that of `𝒪_{X^an,x}`. Hence for a formally unramified morphism
-  `f : X ⟶ Y`, the maximal ideal of `𝒪_{Y^an,f^an(x)}` generates that of `𝒪_{X^an,x}`
+  `𝒪_{X,φ_X(x)}` generates that of `𝒪_{X^an,x}`. Hence for a morphism `f : X ⟶ Y` whose stalk map
+  at `φ_X(x)` is formally unramified, the maximal ideal of `𝒪_{Y^an,f^an(x)}` generates that of
+  `𝒪_{X^an,x}`
   (`TauCeti.complexSchemeAnalytification.map_maximalIdeal_stalkMap_map`).
 * `TauCeti.complexSchemeAnalytification.faithfullyFlat_stalkMap_comparison`: the stalk map is
   faithfully flat.
@@ -235,11 +236,11 @@ theorem map_maximalIdeal_stalkMap_comparison :
   exact add_mem (Ideal.mem_sup_left (Ideal.mem_map_of_mem _ ha')) (Ideal.mem_sup_right ha)
 
 variable {X} in
-/-- **Unramified morphisms after analytification.** If `f : X ⟶ Y` is formally unramified, then
-along the stalk map of `f^an` at `x` the maximal ideal of `𝒪_{Y^an,f^an(x)}` generates that of
-`𝒪_{X^an,x}`. -/
+/-- **Unramified morphisms after analytification.** If the stalk map of `f : X ⟶ Y` at the image of
+`x` in `X` is formally unramified, for instance if `f` is, then along the stalk map of `f^an` at `x`
+the maximal ideal of `𝒪_{Y^an,f^an(x)}` generates that of `𝒪_{X^an,x}`. -/
 theorem map_maximalIdeal_stalkMap_map {Y : LocallyOfFiniteTypeComplexScheme.{u}} (f : X ⟶ Y)
-    [FormallyUnramified f.hom.left] :
+    (hf : (f.hom.left.stalkMap ((comparison X).left.base x)).hom.FormallyUnramified) :
     (maximalIdeal ((complexSchemeAnalytification.obj Y).obj.left.presheaf.stalk
       ((complexSchemeAnalytification.map f).hom.left.base x))).map
         ((complexSchemeAnalytification.map f).hom.left.stalkMap x).hom =
@@ -252,6 +253,6 @@ theorem map_maximalIdeal_stalkMap_map {Y : LocallyOfFiniteTypeComplexScheme.{u}}
   rw [map_hom_left_comp_comparison_left]
   exact LocallyRingedSpace.map_maximalIdeal_stalkMap_comp_eq
     (map_maximalIdeal_stalkMap_comparison X x)
-    (f.hom.left.map_maximalIdeal_stalkMap_of_formallyUnramified ((comparison X).left.base x))
+    (f.hom.left.map_maximalIdeal_stalkMap_of_formallyUnramified_stalkMap _ hf)
 
 end TauCeti.complexSchemeAnalytification

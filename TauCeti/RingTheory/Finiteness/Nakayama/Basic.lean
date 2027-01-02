@@ -23,6 +23,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Support
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalProperties.Fiber
 import TauCeti.RingTheory.Spectrum.Prime.Point
@@ -237,39 +238,18 @@ theorem bijective_of_bijective_comp_of_ker_le_map {A B C : Type*} [CommRing A] [
     [CommRing C] {s : A →+* B} {r : B →+* C} (h : Function.Bijective (r.comp s)) {I : Ideal A}
     (hI : I.map s ≤ Ring.jacobson B) (hker : ker r ≤ I.map s) (hfg : (ker r).FG) :
     Function.Bijective r := by
-  -- Every element of `I B` is congruent to an element of `s(I)` modulo `I B • ker r`.
-  have key : ∀ b ∈ I.map s, ∃ a ∈ I, b - s a ∈ I.map s • ker r := by
-    intro b hb
-    induction hb using Submodule.span_induction with
-    | mem b hb =>
-      obtain ⟨a, ha, rfl⟩ := hb
-      exact ⟨a, ha, by simp⟩
-    | zero => exact ⟨0, zero_mem _, by simp⟩
-    | add b b' _ _ hb hb' =>
-      obtain ⟨a, ha, hab⟩ := hb
-      obtain ⟨a', ha', hab'⟩ := hb'
-      refine ⟨a + a', add_mem ha ha', ?_⟩
-      rw [map_add, add_sub_add_comm]
-      exact add_mem hab hab'
-    | smul c b _ hb =>
-      obtain ⟨a, ha, hab⟩ := hb
-      obtain ⟨d, hd⟩ := h.surjective (r c)
-      refine ⟨d * a, I.mul_mem_left d ha, ?_⟩
-      have hc : c - s d ∈ ker r := by
-        rw [mem_ker, map_sub, ← hd, comp_apply, sub_self]
-      have e : c • b - s (d * a) = c * (b - s a) + s a * (c - s d) := by
-        rw [map_mul, smul_eq_mul]; ring
-      rw [e]
-      exact add_mem (Ideal.mul_mem_left _ c hab)
-        (Submodule.smul_mem_smul (Ideal.mem_map_of_mem s ha) hc)
+  -- `r` followed by the inverse of `r ∘ s` is an augmentation of the `A`-algebra `B`.
+  let := s.toAlgebra
+  let e := RingEquiv.ofBijective (r.comp s) h
+  let ε : B →ₐ[A] A :=
+    { __ := e.symm.toRingHom.comp r, commutes' := fun a ↦ e.symm_apply_apply a }
+  have hε : ker (ε : B →+* A) = ker r :=
+    ker_comp_of_injective r (f := e.symm.toRingHom) e.symm.injective
   have hbot : ker r = ⊥ := by
     refine Submodule.eq_bot_of_le_smul_of_le_jacobson (I.map s) _ hfg (fun b hb ↦ ?_) hI
-    obtain ⟨a, -, ha⟩ := key b (hker hb)
-    have h0 : r.comp s a = 0 := by
-      have := mem_ker.mp (Submodule.smul_le_right ha)
-      rwa [map_sub, mem_ker.mp hb, zero_sub, neg_eq_zero] at this
-    rw [(injective_iff_map_eq_zero _).mp h.injective a h0, map_zero, sub_zero] at ha
-    exact ha
+    have := ε.map_algebraMap_inf_ker_eq_mul I
+    rw [hε] at this
+    exact this.le ⟨hker hb, hb⟩
   exact ⟨(injective_iff_ker_eq_bot r).mpr hbot, fun c ↦ (h.surjective c).imp' s fun _ h' ↦ h'⟩
 
 end RingHom

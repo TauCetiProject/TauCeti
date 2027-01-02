@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine
+public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine.Basic
 
 /-!
 # Examples of analytifications of open subschemes

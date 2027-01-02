@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.OverComplex
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -79,7 +78,7 @@ variable (f n) in
 `X(ℂ)`: regular functions are holomorphic. -/
 private theorem isHolomorphicFamily_uliftPointEquiv :
     IsHolomorphicFamily 𝓘(ℂ, Fin n → ℂ) (uliftPointEquiv (f := f)) := by
-  intro U s p hp
+  refine isHolomorphicFamily_iff.mpr fun U s p hp ↦ ?_
   refine (contMDiffAt_sectionValue s (uliftPointEquiv_closedPoint p ▸ hp)).congr_of_eventuallyEq
     (.of_forall fun q ↦ ?_)
   exact congrArg ULift.down (sectionValue_uliftPointEquiv q s)
@@ -95,6 +94,7 @@ def ofManifoldHom : ofManifold.{0} 𝓘(ℂ, Fin n → ℂ) (Points (R := ℂ) f
 
 /-- The morphism `ofManifoldHom f n` sends a complex point `q` to a point of `X^an` lying over the
 underlying point of `q`. -/
+@[simp]
 theorem comparison_ofManifoldHom_base (q : Points (R := ℂ) f) :
     (comparison (ofHom f)).left.base
       ((ofManifoldHom f n).hom.left.base (ULift.up q)) = q.val (closedPoint ℂ) :=
@@ -149,7 +149,8 @@ theorem stalkMap_ofManifoldHom_bijective (p : Points (R := ℂ) f) :
     (congrArg (fun k ↦ k.hom.left) hg).symm
     (ofManifoldMap_hom_left_base_apply _ _ (⟨p, mem_pointsOpens.mpr hpU⟩ : pointsOpens f U))
     ((ConcreteCategory.isIso_iff_bijective _).mp (LocallyRingedSpace.IsOpenImmersion.stalk_iso _ _))
-    (stalkMap_bijective_of_isEtaleCoordinates (z := fun i : Fin n ↦ z ⟨i⟩) hz g hgq hx _)
+    (stalkMap_bijective_of_isEtaleCoordinates (z := fun i : Fin n ↦ z ⟨i⟩) hz g hgq hx.contMDiff
+      (hx _))
     ((ConcreteCategory.isIso_iff_bijective _).mp (LocallyRingedSpace.IsOpenImmersion.stalk_iso _ _))
 
 variable (f n)
