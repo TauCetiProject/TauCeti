@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Rep.Ihom
 public import TauCeti.Algebra.Homology.Embedding.Regrade
 import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 public import TauCeti.Algebra.Homology.Kronecker
-public import Mathlib.Algebra.Category.ModuleCat.Injective
 
 /-!
 # Linear duality of Tate cohomology
@@ -271,6 +270,8 @@ def tateComplexDualIso :
       (by simp)).toModuleIso)
     (fun i j _ ↦ by
       ext f : 2
+      rw [ModuleCat.comp_apply, ModuleCat.comp_apply, TauCeti.ChainComplex.linearYonedaObj_d_apply,
+        HomologicalComplex.restriction_d]
       exact (tateComplexDualEquiv_d M V i j _ _ (by simp) (by simp) f).symm)
 
 -- Use explicitly with rw: simp normalizes the linear Yoneda complex carrier type.
@@ -331,15 +332,24 @@ theorem tateCohomologyKronecker_homologyπ (i j : ℤ)
   simp only [tateCohomologyKronecker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.arrowCongr_apply, LinearEquiv.refl_apply, Iso.toLinearEquiv_apply,
     Iso.toLinearEquiv_symm, Iso.symm_hom, homologyMapIso_hom]
-  rw [moduleCat_homologyMap_homologyπ]
-  -- Compose restriction transport with the homology projection before evaluating at the cycle.
-  rw [← ModuleCat.comp_apply _ _ x, homologyπ_restrictionHomologyIsoOfSurjective_inv]
-  rw [ModuleCat.comp_apply, ModuleCat.homLinearEquiv_apply]
-  rw [AddEquiv.toFun_eq_coe, ModuleCat.homAddEquiv_apply]
-  rw [TauCeti.ChainComplex.kronecker_homologyπ_homologyπ, moduleCat_iCycles_cyclesMap_apply]
-  rw [tateComplexDualIso_hom_f_apply]
-  congr 1
-  rw [← ModuleCat.comp_apply, restrictionCyclesIsoOfSurjective_inv_iCycles_self]
+  let e := embeddingDownUpSub ℤ (-1)
+  let he := embeddingDownUpSub_f_surjective ℤ (-1)
+  have hπ := ConcreteCategory.congr_hom
+    ((tateComplex M).homologyπ_restrictionHomologyIsoOfSurjective_inv e he i _ rfl) x
+  have hx := ConcreteCategory.congr_hom
+    ((tateComplex M).restrictionCyclesIsoOfSurjective_inv_iCycles_self e he i) x
+  simp only [ModuleCat.comp_apply] at hπ hx
+  rw [hπ, moduleCat_homologyMap_homologyπ]
+  let C := (tateComplex M).restriction e
+  let D := _root_.ChainComplex.linearYonedaObj C k (ModuleCat.of k V)
+  -- The Kronecker evaluation lemma uses the concrete morphism underlying homLinearEquiv.
+  change ConcreteCategory.hom
+    (TauCeti.ChainComplex.kronecker k C (ModuleCat.of k V) i
+      (D.homologyπ i (cyclesMap (tateComplexDualIso M V).hom i φ)))
+    (C.homologyπ i ((restrictionCyclesIsoOfSurjective e he (tateComplex M) i _ rfl).inv x)) = _
+  dsimp only [C, D]
+  rw [TauCeti.ChainComplex.kronecker_homologyπ_homologyπ, moduleCat_iCycles_cyclesMap_apply,
+    tateComplexDualIso_hom_f_apply, hx]
 
 section Naturality
 
@@ -477,7 +487,13 @@ theorem tateComplexDualEquiv_coefficient_naturality (g : V →ₗ[k] V') (i j : 
   simpa only [MulEquiv.refl_symm, TauCeti.TateCohomology.cochainsMap_refl,
     hid, HomologicalComplex.id_f, Category.id_comp] using
     tateComplexDualEquiv_cochainsMap_postcomp M V M (MulEquiv.refl G) (𝟙 M) b g
-      (fun _ _ ↦ rfl) i j h f
+      (fun φ x ↦ by
+        -- Restriction along the identity is definitionally the original representation.
+        change b.hom φ x = g (φ ((𝟙 M : M ⟶ M).hom x))
+        rw [Rep.hom_id, Representation.IntertwiningMap.id_apply]
+        simpa only [LinearMap.comp_apply, Rep.trivialFunctor_map_hom, ModuleCat.hom_ofHom] using!
+          LinearMap.congr_fun (Rep.ihom_map_hom_apply M
+            ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g)) φ) x) i j h f
 
 /-- Applying a linear map to the target of the Tate pairing agrees with the pairing after
 changing the target of the contragredient representation by that map. -/
@@ -499,7 +515,13 @@ theorem tateCohomologyKronecker_coefficient_naturality (g : V →ₗ[k] V') (i j
   simpa only [MulEquiv.refl_symm, TauCeti.TateCohomology.map_refl,
     hid, ModuleCat.id_apply] using
     tateCohomologyKronecker_map_postcomp M V M (MulEquiv.refl G) (𝟙 M) b g
-      (fun _ _ ↦ rfl) i j h φ x
+      (fun ℓ m ↦ by
+        -- Restriction along the identity is definitionally the original representation.
+        change b.hom ℓ m = g (ℓ ((𝟙 M : M ⟶ M).hom m))
+        rw [Rep.hom_id, Representation.IntertwiningMap.id_apply]
+        simpa only [LinearMap.comp_apply, Rep.trivialFunctor_map_hom, ModuleCat.hom_ofHom] using!
+          LinearMap.congr_fun (Rep.ihom_map_hom_apply M
+            ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g)) ℓ) m) i j h φ x
 
 end CoefficientNaturality
 
