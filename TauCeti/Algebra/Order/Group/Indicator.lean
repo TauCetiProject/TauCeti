@@ -27,6 +27,8 @@ on `s`.
 
 * `Set.indicator_one_nonneg`: `0 ≤ s.indicator 1 a`.
 * `Set.indicator_one_le_one`: `s.indicator 1 a ≤ 1`.
+* `Set.indicator_one_mem_Icc`: `s.indicator 1 a ∈ [0, 1]`.
+* `Set.abs_indicator_one_le_one`: `|s.indicator 1 a| ≤ 1`.
 * `Set.abs_indicator_one_sub_of_mem_Icc`: `|s.indicator 1 x - y| = if x ∈ s then 1 - y else y`
   for `y ∈ [0, 1]`.
 * `IsUpperSet.monotone_indicator`: the indicator of an upper set `s` of a function which is monotone
@@ -51,9 +53,18 @@ theorem indicator_one_nonneg (s : Set α) (a : α) : 0 ≤ s.indicator (1 : α �
 theorem indicator_one_le_one (s : Set α) (a : α) : s.indicator (1 : α → M) a ≤ 1 :=
   indicator_le_self' (fun _ _ => zero_le_one) a
 
+/-- The indicator of a set with value one takes values in `[0, 1]`. -/
+theorem indicator_one_mem_Icc (s : Set α) (a : α) : s.indicator (1 : α → M) a ∈ Icc 0 1 :=
+  ⟨indicator_one_nonneg s a, indicator_one_le_one s a⟩
+
 end ZeroLEOne
 
-section AbsSub
+/-- The indicator of a set with value one has absolute value at most one. -/
+theorem abs_indicator_one_le_one {α R : Type*} [AddGroup R] [Lattice R] [AddLeftMono R] [One R]
+    [ZeroLEOneClass R] (s : Set α) (a : α) : |s.indicator (1 : α → R) a| ≤ 1 :=
+  (abs_of_nonneg (indicator_one_nonneg s a)).trans_le (indicator_one_le_one s a)
+
+section Abs
 
 variable {α R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R] [One R]
 
@@ -65,7 +76,7 @@ theorem abs_indicator_one_sub_of_mem_Icc (s : Set α) (x : α) [Decidable (x ∈
   · simp [hx, abs_of_nonneg (sub_nonneg.2 hy.2)]
   · simp [hx, abs_of_nonneg hy.1]
 
-end AbsSub
+end Abs
 
 end Set
 
