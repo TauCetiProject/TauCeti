@@ -12,7 +12,6 @@ public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Computability.SingleOracle.Characteristic
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
@@ -555,20 +554,12 @@ theorem isPi_one_isExtendable {X : Set ℕ} {T : Set (List Bool)}
     TauCeti.ArithmeticalHierarchy.IsPi X 1 (IsExtendable T) := by
   have hmem : TauCeti.ArithmeticalHierarchy.IsSigma X 0 (· ∈ T) :=
     turingReducible_encodeTree_iff.1 hTc
-  have hidx : Primrec fun q : (List Bool × ℕ) × ℕ =>
-      q.1.1 ++ (List.allBoolLists q.1.2).getD q.2 [] :=
-    Primrec.list_append.comp (Primrec.fst.comp Primrec.fst)
-      ((Primrec.list_getD ([] : List Bool)).comp
-        (Primrec.list_allBoolLists.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd)
-  have hbound : ComputableIn {X.oracle} fun p : List Bool × ℕ => (List.allBoolLists p.2).length :=
-    (Primrec.list_length.comp (Primrec.list_allBoolLists.comp Primrec.snd)).computableIn
   have hmat : TauCeti.ArithmeticalHierarchy.IsSigma X 0
       (fun p : List Bool × ℕ => ∃ τ : List Bool, τ.length = p.2 ∧ p.1 ++ τ ∈ T) :=
-    ((hmem.preimage hidx.computableIn).exists_lt hbound).of_eq fun p => by
-      simp_rw [← List.mem_allBoolLists, List.exists_mem_iff_getElem]
-      exact exists_congr fun i =>
-        ⟨fun ⟨hi, h⟩ => ⟨hi, by rwa [← List.getD_eq_getElem _ [] hi]⟩,
-         fun ⟨hi, h⟩ => ⟨hi, by rwa [List.getD_eq_getElem _ [] hi]⟩⟩
+    ((hmem.preimage (Primrec.list_append.comp (Primrec.fst.comp Primrec.fst)
+        Primrec.snd).computableIn).exists_mem_list
+      (Primrec.list_allBoolLists.computableIn.comp ComputableIn.snd)).of_eq fun _ => by
+      simp only [List.mem_allBoolLists]
   exact TauCeti.ArithmeticalHierarchy.isPi_succ_iff.mpr ⟨_, hmat, fun _ => isExtendable_iff⟩
 
 /-- Finiteness of a uniform family of trees `T : ι → Descriptive.tree α` over a finite alphabet
@@ -717,7 +708,7 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
     (Primrec.bool_toNat.comp <|
       Primrec.option_casesOn (Primrec.decode₂.comp Primrec.fst) (Primrec.const false) htest).of_eq
       fun q => by cases hd : Encodable.decode₂ (List Bool) q.1 <;> simp [g, hd]
-  obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg
+  obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg.to_comp
   obtain ⟨cp, hcp⟩ := TauCeti.Oracle.Single.Code.exists_code_of_computable (g := fun n =>
     Nat.pair n ((Encodable.decode₂ (List Bool) n).elim 0 List.length)) <|
     Primrec.to_comp <| Primrec₂.natPair.comp Primrec.id <|
@@ -726,9 +717,10 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
         fun n => by cases Encodable.decode₂ (List Bool) n <;> simp
   refine ⟨.comp ca cp, fun X => TauCeti.Oracle.Single.computesCharFun_iff.2 (funext fun n => ?_)⟩
   classical
-  rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind, hca,
+  rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind,
+    hca _ (X.indicator 1) _ _ (fun _ _ => by simp),
     Set.oracle_apply, Set.indicator_apply]
-  simp only [Part.some_inj]
+  simp only [Part.some_inj, Encodable.encode_nat]
   cases hd : Encodable.decode₂ (List Bool) n with
   | none =>
     have hnot : n ∉ encodeTree {w : List Bool | X.ExtendsBits w} := by

@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Category.Preorder
 import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.Algebra.Homology.ShortComplex.Ab
 import TauCeti.Algebra.Category.Grp.CommSq
 
 /-!
@@ -125,7 +124,7 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
     have hsurj : Function.Surjective S.g := (AddCommGrpCat.epi_iff_surjective S.g).mp h.epi_g
     refine ⟨fun x hx₁ hx₂ ↦ hinj (he_inj ?_), fun x y hxy ↦ ?_, fun z ↦ ?_⟩
     · rw [hf_eq, hx₁, hx₂, map_zero, map_zero, Prod.mk_zero_zero]
-    · exact CommSq.exists_eq_of_exact_shortComplex' h.exact x y hxy
+    · exact (CommSq.exact_shortComplex'_iff _).1 h.exact x y hxy
     · obtain ⟨w, rfl⟩ := hsurj z
       obtain ⟨⟨x, y⟩, rfl⟩ := he_surj w
       exact ⟨x, y, hg_eq (x, y)⟩
@@ -139,13 +138,7 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
     have : Epi S.g := (AddCommGrpCat.epi_iff_surjective S.g).mpr fun z ↦ by
       obtain ⟨x, y, rfl⟩ := h.exists_eq_sub z
       exact ⟨e.inv (x, y), hg_eq (x, y)⟩
-    refine ShortComplex.ShortExact.mk ((ShortComplex.ab_exact_iff S).mpr fun w hw ↦ ?_)
-    obtain ⟨⟨x, y⟩, rfl⟩ := he_surj w
-    rw [hg_eq] at hw
-    obtain ⟨f, hf₁, hf₂⟩ := h.exists_glue x y (sub_eq_zero.mp hw)
-    refine ⟨f, he_inj ?_⟩
-    rw [hf_eq, hf₁, hf₂]
-    symm
-    simp [← ConcreteCategory.comp_apply]
+    have hS : S.Exact := (CommSq.exact_shortComplex'_iff _).2 h.exists_glue
+    exact ShortComplex.ShortExact.mk hS
 
 end CategoryTheory.Functor
