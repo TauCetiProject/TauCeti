@@ -123,11 +123,8 @@ theorem exists_two_mul_mem_valueSet_of_notMem_primedValueSet {k : ℝ}
   let w := Subgroup.inclusion (D.doubleRootSubgroup_le i) v
   have hlt : (k : WithTop ℝ) < φ i (u * w) := lt_of_not_ge hv
   have hw : φ i w = k := by
-    have hl := φ.min_le_apply_mul i u⁻¹ (u * w)
-    have hr := φ.min_le_apply_mul i (u * w) w⁻¹
-    rw [φ.apply_inv, hu, inv_mul_cancel_left, min_eq_left hlt.le] at hl
-    rw [φ.apply_inv, mul_inv_cancel_right, hu] at hr
-    exact le_antisymm (le_of_not_gt fun ht ↦ (lt_min hlt ht).not_ge hr) hl
+    rw [← inv_mul_cancel_left u w, φ.apply_mul_eq_left_of_lt (by rwa [φ.apply_inv, hu]),
+      φ.apply_inv, hu]
   have hvj : (v : G) ∈ D.U j := D.doubleRootSubgroup_eq hj ▸ v.property
   refine ⟨j, hj, φ.apply_mem_valueSet (u := ⟨v, hvj⟩) ?_⟩
   rw [φ.apply_eq_two_smul i j hj, two_mul, ← two_nsmul, WithTop.coe_nsmul]
