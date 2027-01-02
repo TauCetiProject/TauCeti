@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.Hardy.Space
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 import TauCeti.Probability.Martingale.MaximalInequality.DyadicL1
-import TauCeti.Probability.Martingale.MaximalInequality.HardySpace
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
 /-!
@@ -19,22 +18,24 @@ Let `ℱ` be a filtration with σ-finite levels and a countable index set, and w
 the `Lᵖ` classes with an `ℱ₊`-measurable representative whose martingale maximal function
 `f★ = ⨆ i, ‖fᵢ‖` is in `Lᵖ`, with norm `‖f★‖_p`. On a nonempty directed index set
 `‖f‖_p ≤ ‖f★‖_p` (`MeasureTheory.AEStronglyMeasurable.eNorm_le_eMartingaleHardyNorm`), so `Hᵖ`
-embeds contractively into `Lᵖ`. This file bounds `‖f★‖_p` by `‖f‖_p` in the other direction and
-compares the two spaces in the three regimes of the exponent.
+embeds contractively into `Lᵖ`. This file compares the two spaces in the three regimes of the
+exponent, using bounds of `‖f★‖_p` by `‖f‖_p` in the other direction. The comparisons of the norms
+on `Hᵖ` and the identifications of the spaces below assume a nonempty directed index set; the
+upper bounds and the membership criteria do not.
 
 * `p = ∞`. Every `fᵢ` is bounded by the essential supremum of `f`, so `‖f★‖_∞ ≤ ‖f‖_∞`
-  (`TauCeti.eMartingaleHardyNorm_top_le`). Hence `H^∞` is the space of `ℱ₊`-measurable classes of
-  `L^∞` (`TauCeti.mem_martingaleHardySpace_top_iff`), the two norms agree on it
-  (`TauCeti.MartingaleHardySpace.norm_toLpCLM_top`), and for a filtration generating the
-  σ-algebra `H^∞` is isometrically `L^∞`
+  (`MeasureTheory.Lp.eMartingaleHardyNorm_top_le`). Hence `H^∞` is the space of `ℱ₊`-measurable
+  classes of `L^∞` (`TauCeti.mem_martingaleHardySpace_top_iff`). On a nonempty directed index set
+  the two norms agree on it (`TauCeti.MartingaleHardySpace.norm_toLpCLM_apply_top`), and for a
+  filtration generating the σ-algebra `H^∞` is isometrically `L^∞`
   (`TauCeti.MartingaleHardySpace.equivLpTopOfISupEq`).
 * `1 < p < ∞`, on a linearly ordered index set. Doob's inequality gives
   `‖f★‖_p ≤ p' ‖f‖_p` with `p' = p / (p - 1)`
   (`TauCeti.eMartingaleHardyNorm_le_mul_eNorm`). Hence `Hᵖ` is again the space of
-  `ℱ₊`-measurable classes of `Lᵖ` (`TauCeti.mem_martingaleHardySpace_iff_of_one_lt`), with
-  `‖f‖_p ≤ ‖f‖_{Hᵖ} ≤ p' ‖f‖_p`
-  (`TauCeti.MartingaleHardySpace.norm_le_mul_norm_toLpCLM`), and for a filtration generating the
-  σ-algebra the inclusion is an isomorphism of Banach spaces
+  `ℱ₊`-measurable classes of `Lᵖ` (`TauCeti.mem_martingaleHardySpace_iff_of_one_lt`). On a
+  nonempty linearly ordered index set `‖f‖_p ≤ ‖f‖_{Hᵖ} ≤ p' ‖f‖_p`
+  (`TauCeti.MartingaleHardySpace.norm_le_mul_norm_toLpCLM_apply`), and for a filtration
+  generating the σ-algebra the inclusion is an isomorphism of Banach spaces
   (`TauCeti.MartingaleHardySpace.continuousLinearEquivLpOfISupEq`, which also covers `p = ∞`).
   Doob's inequality needs the linear order: on a directed set the maximal function is also taken
   over incomparable times.
@@ -61,28 +62,6 @@ variable {Ω E ι : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 section Norm
-
-section Top
-
-variable [Preorder ι] [Countable ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
-
-/-- On a countable filtration with σ-finite levels, the martingale Hardy norm of an `L^∞` class is
-at most its `L^∞` norm: every relative conditional expectation is bounded by the essential supremum
-of the class. -/
-theorem eMartingaleHardyNorm_top_le (u : Lp E ∞ μ) : eMartingaleHardyNorm ℱ u ≤ ‖u‖ₑ := by
-  rw [eMartingaleHardyNorm_def, Lp.eNorm_def]
-  exact eLpNorm_top_iSup_eNorm_le_of_isRelativeCondExp fun i ↦
-    isRelativeCondExp_relativeCondExpLpCLM (𝕜 := ℝ) (ℱ.le i) u
-
-/-- **The `H^∞` and `L^∞` norms agree.** On a nonempty countable directed filtration with
-σ-finite levels, the martingale Hardy norm of an `L^∞` class that is almost everywhere strongly
-measurable for the terminal σ-algebra `⨆ i, ℱ i` is its `L^∞` norm. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.eMartingaleHardyNorm_top_eq [Nonempty ι]
-    [IsDirected ι (· ≤ ·)] {u : Lp E ∞ μ} (hu : AEStronglyMeasurable[⨆ i, ℱ i] u μ) :
-    eMartingaleHardyNorm ℱ u = ‖u‖ₑ :=
-  le_antisymm (eMartingaleHardyNorm_top_le u) hu.eNorm_le_eMartingaleHardyNorm
-
-end Top
 
 /-- **Doob's inequality for the martingale Hardy norm.** On a filtration with σ-finite levels,
 indexed by a countable linear order, the martingale Hardy norm of an `Lᵖ` class, `1 < p < ∞`, is
@@ -126,7 +105,7 @@ theorem mem_martingaleHardySpace_top_iff [Preorder ι] {ℱ : Filtration ι m}
     [SigmaFiniteFiltration μ ℱ] {f : Ω →ₘ[μ] E} :
     f ∈ MartingaleHardySpace 𝕜 E ∞ ℱ μ ↔ f ∈ Lp E ∞ μ ∧ AEStronglyMeasurable[⨆ i, ℱ i] f μ :=
   mem_martingaleHardySpace_iff_of_forall_lt_top fun u ↦
-    (eMartingaleHardyNorm_top_le u).trans_lt eNorm_lt_top
+    (Lp.eMartingaleHardyNorm_top_le u).trans_lt eNorm_lt_top
 
 /-- **`Hᵖ` is the space of terminal-measurable `Lᵖ` classes for `1 < p`.** On a filtration with
 σ-finite levels, indexed by a countable linear order, a class belongs to `Hᵖ`, `1 < p ≤ ∞`, if and
@@ -165,7 +144,8 @@ variable [Preorder ι] [IsDirected ι (· ≤ ·)] {ℱ : Filtration ι m} [Sigm
 
 /-- **The inclusion of `H^∞` into `L^∞` is isometric.** On a nonempty countable directed
 filtration with σ-finite levels, the `L^∞` norm of an `H^∞` input is its `H^∞` norm. -/
-theorem norm_toLpCLM_top (f : MartingaleHardySpace 𝕜 E ∞ ℱ μ) :
+@[simp]
+theorem norm_toLpCLM_apply_top (f : MartingaleHardySpace 𝕜 E ∞ ℱ μ) :
     ‖toLpCLM 𝕜 E ∞ ℱ μ f‖ = ‖f‖ := by
   have hf : AEStronglyMeasurable[⨆ i, ℱ i] (toLpCLM 𝕜 E ∞ ℱ μ f) μ := by
     rw [coe_toLpCLM_apply]
@@ -178,15 +158,27 @@ levels that generates the σ-algebra, the inclusion of `H^∞` into `L^∞` is a
 equivalence. -/
 def equivLpTopOfISupEq (hℱ : ⨆ i, ℱ i = m) : MartingaleHardySpace 𝕜 E ∞ ℱ μ ≃ₗᵢ[𝕜] Lp E ∞ μ :=
   LinearIsometryEquiv.ofSurjective
-    { toLinearMap := (toLpCLM 𝕜 E ∞ ℱ μ).toLinearMap, norm_map' := norm_toLpCLM_top }
+    { toLinearMap := (toLpCLM 𝕜 E ∞ ℱ μ).toLinearMap, norm_map' := norm_toLpCLM_apply_top }
     (toLpCLM_surjective_of_forall_lt_top hℱ fun u ↦
-      (eMartingaleHardyNorm_top_le u).trans_lt eNorm_lt_top)
+      (Lp.eMartingaleHardyNorm_top_le u).trans_lt eNorm_lt_top)
+
+/-- The isometric identification of `H^∞` with `L^∞` is the inclusion of `H^∞` into `L^∞`. -/
+theorem equivLpTopOfISupEq_apply (hℱ : ⨆ i, ℱ i = m) (f : MartingaleHardySpace 𝕜 E ∞ ℱ μ) :
+    equivLpTopOfISupEq hℱ f = toLpCLM 𝕜 E ∞ ℱ μ f := by
+  rw [equivLpTopOfISupEq, LinearIsometryEquiv.coe_ofSurjective, LinearIsometry.coe_mk,
+    ContinuousLinearMap.coe_coe]
+
+/-- The inclusion of `H^∞` into `L^∞` inverts the identification of `L^∞` with `H^∞`. -/
+@[simp]
+theorem toLpCLM_equivLpTopOfISupEq_symm_apply (hℱ : ⨆ i, ℱ i = m) (u : Lp E ∞ μ) :
+    toLpCLM 𝕜 E ∞ ℱ μ ((equivLpTopOfISupEq hℱ).symm u) = u := by
+  rw [← equivLpTopOfISupEq_apply hℱ, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The isometric identification of `H^∞` with `L^∞` preserves the underlying function class. -/
 @[simp]
 theorem coe_equivLpTopOfISupEq_apply (hℱ : ⨆ i, ℱ i = m) (f : MartingaleHardySpace 𝕜 E ∞ ℱ μ) :
-    (equivLpTopOfISupEq hℱ f : Ω →ₘ[μ] E) = f :=
-  coe_toLpCLM_apply f
+    (equivLpTopOfISupEq hℱ f : Ω →ₘ[μ] E) = f := by
+  rw [equivLpTopOfISupEq_apply, coe_toLpCLM_apply]
 
 /-- The inverse identification of `L^∞` with `H^∞` preserves the underlying function class. -/
 @[simp]
@@ -204,7 +196,7 @@ variable [LinearOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
 countable linear order, the `Hᵖ` norm of an input, `1 < p < ∞`, is at most `p / (p - 1)` times
 its `Lᵖ` norm. Together with `TauCeti.MartingaleHardySpace.norm_toLpCLM_apply_le`, the two norms
 are equivalent. -/
-theorem norm_le_mul_norm_toLpCLM (hp : 1 < p) (hp_top : p ≠ ∞)
+theorem norm_le_mul_norm_toLpCLM_apply (hp : 1 < p) (hp_top : p ≠ ∞)
     (f : MartingaleHardySpace 𝕜 E p ℱ μ) :
     ‖f‖ ≤ p.toReal / (p.toReal - 1) * ‖toLpCLM 𝕜 E p ℱ μ f‖ := by
   have hp1 : 1 < p.toReal := by
@@ -221,7 +213,7 @@ private theorem toLpCLM_bijective_of_one_lt (hp : 1 < p) (hℱ : ⨆ i, ℱ i = 
     Function.Bijective (toLpCLM 𝕜 E p ℱ μ) := by
   refine ⟨toLpCLM_injective, toLpCLM_surjective_of_forall_lt_top hℱ fun u ↦ ?_⟩
   rcases eq_or_ne p ∞ with rfl | hp_top
-  · exact (eMartingaleHardyNorm_top_le u).trans_lt eNorm_lt_top
+  · exact (Lp.eMartingaleHardyNorm_top_le u).trans_lt eNorm_lt_top
   · exact (eMartingaleHardyNorm_le_mul_eNorm hp hp_top u).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top)
 
@@ -230,8 +222,8 @@ countable linear order, that generates the σ-algebra, the inclusion of `Hᵖ` i
 `1 < p ≤ ∞`, is an isomorphism of normed spaces. The `Lᵖ` norm is at most the `Hᵖ` norm, which
 is at most `p / (p - 1)` times the `Lᵖ` norm for `p < ∞`
 (`TauCeti.MartingaleHardySpace.norm_toLpCLM_apply_le` and
-`TauCeti.MartingaleHardySpace.norm_le_mul_norm_toLpCLM`) and equal to it for `p = ∞`, where the
-identification is isometric even on a directed index set
+`TauCeti.MartingaleHardySpace.norm_le_mul_norm_toLpCLM_apply`) and equal to it for `p = ∞`, where
+the identification is isometric even on a directed index set
 (`TauCeti.MartingaleHardySpace.equivLpTopOfISupEq`). -/
 def continuousLinearEquivLpOfISupEq (hp : 1 < p) (hℱ : ⨆ i, ℱ i = m) :
     MartingaleHardySpace 𝕜 E p ℱ μ ≃L[𝕜] Lp E p μ :=
@@ -246,15 +238,29 @@ def continuousLinearEquivLpOfISupEq (hp : 1 < p) (hℱ : ⨆ i, ℱ i = m) :
       rw [h]
       split_ifs with hp_top
       · subst hp_top
-        rw [one_mul, norm_toLpCLM_top]
-      · exact norm_le_mul_norm_toLpCLM hp hp_top f
+        rw [one_mul, norm_toLpCLM_apply_top]
+      · exact norm_le_mul_norm_toLpCLM_apply hp hp_top f
+
+/-- The identification of `Hᵖ` with `Lᵖ`, `1 < p ≤ ∞`, is the inclusion of `Hᵖ` into `Lᵖ`. -/
+theorem continuousLinearEquivLpOfISupEq_apply (hp : 1 < p) (hℱ : ⨆ i, ℱ i = m)
+    (f : MartingaleHardySpace 𝕜 E p ℱ μ) :
+    continuousLinearEquivLpOfISupEq hp hℱ f = toLpCLM 𝕜 E p ℱ μ f := by
+  rw [continuousLinearEquivLpOfISupEq, LinearEquiv.toContinuousLinearEquivOfBounds,
+    ContinuousLinearEquiv.coe_mk, LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe]
+
+/-- The inclusion of `Hᵖ` into `Lᵖ`, `1 < p ≤ ∞`, inverts the identification of `Lᵖ` with `Hᵖ`. -/
+@[simp]
+theorem toLpCLM_continuousLinearEquivLpOfISupEq_symm_apply (hp : 1 < p) (hℱ : ⨆ i, ℱ i = m)
+    (u : Lp E p μ) :
+    toLpCLM 𝕜 E p ℱ μ ((continuousLinearEquivLpOfISupEq hp hℱ).symm u) = u := by
+  rw [← continuousLinearEquivLpOfISupEq_apply hp hℱ, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- The identification of `Hᵖ` with `Lᵖ`, `1 < p ≤ ∞`, preserves the underlying function class. -/
 @[simp]
 theorem coe_continuousLinearEquivLpOfISupEq_apply (hp : 1 < p) (hℱ : ⨆ i, ℱ i = m)
     (f : MartingaleHardySpace 𝕜 E p ℱ μ) :
-    (continuousLinearEquivLpOfISupEq hp hℱ f : Ω →ₘ[μ] E) = f :=
-  coe_toLpCLM_apply f
+    (continuousLinearEquivLpOfISupEq hp hℱ f : Ω →ₘ[μ] E) = f := by
+  rw [continuousLinearEquivLpOfISupEq_apply, coe_toLpCLM_apply]
 
 /-- The inverse identification of `Lᵖ` with `Hᵖ`, `1 < p ≤ ∞`, preserves the underlying function
 class. -/
