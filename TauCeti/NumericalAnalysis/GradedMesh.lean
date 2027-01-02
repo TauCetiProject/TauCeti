@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.VolterraCollocation
+public import TauCeti.NumericalAnalysis.VolterraCollocation.Basic
 public import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds

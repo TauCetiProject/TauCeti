@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Polynomial.L1Norm
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.Polynomial.Monic.RootBound
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
-# Coefficient bounds in terms of root bounds
+# Coefficient bounds in terms of roots or of values at nodes
 
 Mathlib's `Polynomial.coeff_le_of_roots_le` bounds every coefficient of a monic split polynomial
 over a normed field by `B ^ (p.natDegree - i)` times a binomial coefficient, where `B` bounds all
@@ -35,6 +37,10 @@ has coefficient l¹-norm (and hence every coefficient) at most `h δ (1 + M + δ
 `4 h (2 + M) ^ (h - 1) δ < 1`. These are the estimates used to recover a polynomial with integer
 coefficients, such as a Hilbert class polynomial, from sufficiently precise approximations to
 its roots.
+
+Over a normed field, a polynomial of degree less than the number of distinct nodes `vᵢ` is also
+controlled by its values at the scaled nodes `h vᵢ`: these bound its `k`-th coefficient times
+`‖h‖ ^ k`, with a constant that does not depend on `h`.
 
 The recovery step itself rests on a separation argument: over any seminormed ring with `1 ≤ ‖1‖`
 and `NormSMulClass ℤ R` (such as `ℝ`, `ℂ`, or `ℤ`), two integer polynomials whose coefficients lie
@@ -59,6 +65,9 @@ approximate product.
 * `Finset.l1Norm_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`,
   `Finset.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`: the perturbation is
   below `1 / 4` once `4 h (2 + M) ^ (h - 1) δ < 1`.
+* `Polynomial.norm_coeff_mul_pow_le_of_norm_eval_mul_le`: the `k`-th coefficient times `‖h‖ ^ k`
+  is at most `∑ᵢ ‖[X^k] ℓᵢ‖` times a bound for the values at the points `h vᵢ`, where `ℓᵢ` are the
+  Lagrange basis polynomials of the nodes `v`.
 * `Polynomial.eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one`: two integer polynomials whose
   coefficients are within a combined distance `< 1` of those of a common polynomial are equal.
 * `Finset.eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le`: an integer polynomial
@@ -138,6 +147,26 @@ theorem norm_coeff_le_of_roots_erase_le [NormOneClass R] {p : R[X]} {B : ℝ} (h
             (p.natDegree - 1).choose (j + 1) * B ^ (j + 1) := by ring
 
 end Roots
+
+/-- **Coefficients from values at scaled nodes.** Let `v i`, `i ∈ s`, be distinct nodes and let `p`
+have degree less than their number. If `‖p (h * v i)‖ ≤ ε` at every node, then
+`‖p.coeff k‖ * ‖h‖ ^ k ≤ (∑ᵢ ‖[X^k] ℓᵢ‖) * ε`, where `ℓᵢ` are the Lagrange basis polynomials of the
+nodes `v`. The factor in front of `ε` does not depend on `h`. -/
+theorem norm_coeff_mul_pow_le_of_norm_eval_mul_le {K ι : Type*} [NormedField K]
+    [DecidableEq ι] {s : Finset ι} {v : ι → K} (hv : Set.InjOn v s) {p : K[X]}
+    (hp : p.degree < s.card) {h : K} {ε : ℝ}
+    (hε : ∀ i ∈ s, ‖p.eval (h * v i)‖ ≤ ε) (k : ℕ) :
+    ‖p.coeff k‖ * ‖h‖ ^ k ≤ (∑ i ∈ s, ‖(Lagrange.basis s v i).coeff k‖) * ε := by
+  have hdeg : (p.comp (C h * X)).degree < s.card := by
+    rcases eq_or_ne h 0 with rfl | hh
+    · rcases s.eq_empty_or_nonempty with rfl | hs
+      · simp_all
+      · simpa using degree_C_le.trans_lt (by exact_mod_cast hs.card_pos)
+    · rwa [degree_comp (by rw [degree_C_mul_X hh]; exact one_pos), degree_C_mul_X hh, mul_one]
+  rw [← norm_pow, ← norm_mul, ← comp_C_mul_X_coeff, ← Lagrange.sum_coeff_basis_mul_eval hv hdeg,
+    Finset.sum_mul]
+  refine norm_sum_le_of_le s fun i hi ↦ (norm_mul_le _ _).trans ?_
+  exact mul_le_mul_of_nonneg_left (by simpa using hε i hi) (norm_nonneg _)
 
 /-- **Multiplying by a root product.** If `‖z i‖ ≤ M i` for every `i ∈ s`, multiplying a
 polynomial `Q` by `∏ i ∈ s, (X - C (z i))` scales its coefficient l¹-norm by at most
