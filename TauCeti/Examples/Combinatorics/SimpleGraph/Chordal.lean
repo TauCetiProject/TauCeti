@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
 
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph.Enumeration
-import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Hasse
 
@@ -307,21 +306,8 @@ chordal are the labelled 4-cycles: the `24` bijections from `Fin 4` give each of
 of the `8` automorphisms of `cycleGraph 4`. -/
 theorem natCard_isChordal_of_natCard_eq_four {V : Type*} (hV : Nat.card V = 4) :
     Nat.card {G : SimpleGraph V // G.IsChordal} = 61 := by
-  classical
-  have : Finite V := Nat.finite_of_card_ne_zero (by lia)
-  -- the graphs that are not chordal are the labelled 4-cycles
-  have hnot : Nat.card {G : SimpleGraph V // ¬G.IsChordal} = 3 := by
-    have h :
-        Nat.card {G : SimpleGraph V // G.Connected ∧ ∀ v, (G.neighborSet v).ncard = 2} = 3 := by
-      simp [natCard_connected_ncard_neighborSet_eq_two, hV, Nat.factorial]
-    rw [← h]
-    refine Nat.card_congr (Equiv.subtypeEquivRight fun G ↦ ?_)
-    rw [← nonempty_cycleGraph_iso_iff (by lia), hV,
-      not_isChordal_iff_nonempty_iso_cycleGraph_four hV]
-    exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
-  have hsum := Nat.card_congr (Equiv.sumCompl fun G : SimpleGraph V ↦ G.IsChordal)
-  rw [Nat.card_sum, hnot, card_simpleGraph, hV] at hsum
-  have htotal : 2 ^ (4 : ℕ).choose 2 = 64 := by simp [Nat.choose]
-  lia
+  have h := natCard_subtype_of_not_iff_nonempty_iso_cycleGraph (by lia) fun G : SimpleGraph V ↦ by
+    rw [hV]; exact not_isChordal_iff_nonempty_iso_cycleGraph_four hV
+  simpa [hV, Nat.factorial, Nat.choose] using h
 
 end TauCeti.ChordalExample
