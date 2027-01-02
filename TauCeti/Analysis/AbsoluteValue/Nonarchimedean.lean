@@ -5,40 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Analysis.Normed.Field.WithAbs
 public import Mathlib.Analysis.Normed.Group.Ultra
-public import Mathlib.Analysis.Normed.Ring.WithAbs
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import TauCeti.Analysis.AbsoluteValue.LiesOver
 
-import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
-import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Rpow
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # Nonarchimedean absolute values
 
-Facts about nonarchimedean real absolute values. They are what is needed to describe the absolute
-values of a finite extension of number fields lying over a finite place without passing to a
-completion: such an absolute value is bounded on `ℤ`, hence nonarchimedean and bounded by `1` on
-the ring of integers, and it is a real power, with exponent the inverse of a local degree, of the
-absolute value of a finite place of the extension.
+Facts about nonarchimedean absolute values, their extensions (`AbsoluteValue.LiesOver`), their
+completions, and their real powers. They are what is needed to describe the absolute values of a
+finite extension of number fields lying over a finite place without passing to a completion: such
+an absolute value is bounded on `ℤ`, hence nonarchimedean and bounded by `1` on the ring of
+integers, and it is a real power, with exponent the inverse of a local degree, of the absolute
+value of a finite place of the extension.
 
-* Using Mathlib's `AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one`, an absolute value
-  on a field lying over another is nonarchimedean if and only if the base absolute value is
-  (`AbsoluteValue.isNonarchimedean_of_liesOver`, `AbsoluteValue.isNonarchimedean_under_of_liesOver`,
-  `AbsoluteValue.isNonarchimedean_iff_of_liesOver`). Being bounded by `1` on the natural numbers is
-  the same as being bounded there (`AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast`), it
-  is preserved by equivalence (`AbsoluteValue.IsEquiv.isNonarchimedean_iff`), and it holds for every
-  absolute value on a field of positive characteristic (`AbsoluteValue.isNonarchimedean_of_charP`),
-  so a field with an archimedean absolute value has characteristic zero
-  (`AbsoluteValue.charZero_of_not_isNonarchimedean`).
+* For values in an Archimedean linearly ordered strictly ordered semiring with `ExistsAddOfLE`, an
+  absolute value on a commutative semiring lying over another is nonarchimedean if and only if the
+  base absolute value is (`AbsoluteValue.isNonarchimedean_iff_of_liesOver`, with implications
+  `AbsoluteValue.isNonarchimedean_of_liesOver` and
+  `AbsoluteValue.isNonarchimedean_under_of_liesOver`). This rests on the boundedness criterion
+  `AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast` of
+  `TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean`. Being nonarchimedean is also preserved by
+  equivalence (`AbsoluteValue.IsEquiv.isNonarchimedean_iff`).
 * `IsNonarchimedean.isUltrametricDist_withAbs`: equipping a ring with a nonarchimedean real
   absolute value through `WithAbs` produces an ultrametric distance. For a field, the completion is
   ultrametric too (`IsNonarchimedean.isUltrametricDist_completion`), and each of its elements has
@@ -51,20 +51,13 @@ absolute value of a finite place of the extension.
   `R`; over `ℤ` the hypothesis on the base is automatic.
 * `AbsoluteValue.nonarchRpow`: for `t > 0`, the function `x ↦ v x ^ t` is again an absolute value
   (an `AbsoluteValue.rpow`) when `v` is nonarchimedean, equivalent to `v`, nonarchimedean, and
-  lying over the corresponding power of the restriction of `v`. For an archimedean absolute value
-  only `t ≤ 1` works in general; the example at the end of the file checks that `|·| ^ 2` on `ℚ`
-  is not an absolute value.
+  lying over the corresponding power of the restriction of `v`
+  (`AbsoluteValue.under_nonarchRpow`). For an archimedean absolute value only `t ≤ 1` works in
+  general; the example at the end of the file checks that `|·| ^ 2` on `ℚ` is not an absolute value.
 * `AbsoluteValue.isNonarchimedean_comp` and `AbsoluteValue.isNonarchimedean_comp_iff_of_surjective`:
   the restriction of a nonarchimedean absolute value along an injective ring homomorphism is
   nonarchimedean, and along a bijective ring homomorphism the pullback is nonarchimedean if and
   only if the original absolute value is.
-* `AbsoluteValue.isNonarchimedean_trivial`: the trivial absolute value on any semiring without zero
-  divisors is nonarchimedean.
-* `AbsoluteValue.isNontrivial_iff_of_liesOver`: an absolute value on an algebraic field extension
-  is nontrivial if and only if its restriction to the base is. This is an application of the
-  integrality bound above.
-* `AbsoluteValue.under_liesOver_of_liesOver`: in a tower `L / M / K`, the restriction to `M` of an
-  absolute value lying over `v` lies over `v`.
 * `IsUltrametricDist.isNonarchimedean_toAbsoluteValue_norm`: the multiplicative norm of an
   ultrametric normed ring is a nonarchimedean absolute value;
   `NormedField.isNonarchimedean_toAbsoluteValue`: the same for the bundled absolute value
@@ -77,23 +70,7 @@ absolute value of a finite place of the extension.
 
 public section
 
-open Polynomial
-
 namespace AbsoluteValue
-
-/-- An absolute value lying over `v` agrees with `v` on the base. -/
-theorem LiesOver.apply_algebraMap {K L S : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
-    [FaithfulSMul K L] [PartialOrder S] [Semiring S] {w : AbsoluteValue L S}
-    (v : AbsoluteValue K S) [w.LiesOver v] (x : K) : w (algebraMap K L x) = v x := by
-  rw [← LiesOver.under_eq w v, under_def, comp_apply]
-
-/-- In a tower `L / M / K`, the restriction to `M` of an absolute value on `L` lying over `v` also
-lies over `v`. -/
-instance under_liesOver_of_liesOver {K M L S : Type*} [CommSemiring K] [CommSemiring M] [Semiring L]
-    [Algebra K M] [Algebra M L] [Algebra K L] [IsScalarTower K M L] [FaithfulSMul K M]
-    [FaithfulSMul M L] [FaithfulSMul K L] [PartialOrder S] [Semiring S] {w : AbsoluteValue L S}
-    {v : AbsoluteValue K S} [w.LiesOver v] : (w.under M).LiesOver v :=
-  (under_liesOver_iff M).mpr ‹_›
 
 /-- The restriction of a nonarchimedean absolute value along an injective ring homomorphism is
 nonarchimedean. -/
@@ -121,63 +98,29 @@ theorem isNonarchimedean_under_of_liesOver {K L S : Type*} [CommSemiring K] [Sem
   rw [← LiesOver.under_eq w u, under_def]
   exact isNonarchimedean_comp hw _
 
-/-- The trivial absolute value is nonarchimedean. -/
-theorem isNonarchimedean_trivial {R S : Type*} [Semiring R] [DecidablePred fun x : R ↦ x = 0]
-    [NoZeroDivisors R] [Semiring S] [LinearOrder S] [IsOrderedRing S] [Nontrivial S] :
-    IsNonarchimedean (AbsoluteValue.trivial : AbsoluteValue R S) := by
-  intro x y
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · rcases eq_or_ne (x + y) 0 with hxy | hxy
-    · simp [hxy]
-    · simp [trivial_apply hx, trivial_apply hxy]
+section CommSemiring
 
-section Field
+variable {F S : Type*} [CommSemiring F] [Semiring S] [LinearOrder S] [IsStrictOrderedRing S]
+  [ExistsAddOfLE S] [Archimedean S] {v : AbsoluteValue F S}
 
-variable {F : Type*} [Field F] {v : AbsoluteValue F ℝ}
-
-/-- An absolute value on a field lying over a nonarchimedean absolute value is nonarchimedean: it
-agrees with the latter on the natural numbers, where both are therefore bounded by `1`. -/
+/-- An absolute value on a commutative semiring, with values in an Archimedean linearly ordered
+strictly ordered semiring with `ExistsAddOfLE`, lying over a nonarchimedean absolute value is
+nonarchimedean. -/
 theorem isNonarchimedean_of_liesOver {K : Type*} [CommSemiring K] [Algebra K F] [FaithfulSMul K F]
-    {u : AbsoluteValue K ℝ} [v.LiesOver u] (hu : IsNonarchimedean u) : IsNonarchimedean v :=
-  isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ by
-    have : Nontrivial K := (algebraMap K F).domain_nontrivial
-    rw [← map_natCast (algebraMap K F), LiesOver.apply_algebraMap u]
-    exact hu.apply_natCast_le_one (by simp) (map_one _)
+    {u : AbsoluteValue K S} [v.LiesOver u] (hu : IsNonarchimedean u) : IsNonarchimedean v := by
+  refine isNonarchimedean_iff_bddAbove_range_natCast.mpr ?_
+  simpa only [← map_natCast (algebraMap K F), LiesOver.apply_algebraMap u] using
+    bddAbove_range_natCast_of_isNonarchimedean hu
 
-/-- An absolute value on a field is nonarchimedean if and only if it is bounded on the natural
-numbers. -/
-theorem isNonarchimedean_iff_bddAbove_range_natCast :
-    IsNonarchimedean v ↔ BddAbove (Set.range fun n : ℕ ↦ v n) := by
-  refine ⟨fun hv ↦ ⟨1, Set.forall_mem_range.2 fun n ↦ ?_⟩, fun ⟨B, hB⟩ ↦ ?_⟩
-  · exact isNonarchimedean_iff_forall_natCast_le_one.1 hv n
-  refine isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ not_lt.1 fun hn ↦ ?_
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt B hn
-  exact hk.not_ge <| by simpa using hB (Set.mem_range_self (n ^ k))
-
-/-- Every absolute value on a field of positive characteristic is nonarchimedean. -/
-theorem isNonarchimedean_of_charP (p : ℕ) [CharP F p] [NeZero p] (v : AbsoluteValue F ℝ) :
-    IsNonarchimedean v := by
-  refine isNonarchimedean_iff_bddAbove_range_natCast.2 <|
-    ((Set.finite_range fun m : Fin p ↦ v (m : ℕ)).bddAbove).mono ?_
-  rintro _ ⟨n, rfl⟩
-  exact ⟨⟨n % p, Nat.mod_lt n (NeZero.pos p)⟩, by simp [← CharP.cast_eq_mod]⟩
-
-/-- A field carrying an archimedean absolute value has characteristic zero. -/
-theorem charZero_of_not_isNonarchimedean (hv : ¬ IsNonarchimedean v) : CharZero F := by
-  obtain h | ⟨p, hp, _⟩ := CharP.exists' F
-  · exact h
-  · have : NeZero p := ⟨hp.out.ne_zero⟩
-    exact absurd (isNonarchimedean_of_charP p v) hv
-
-end Field
-
-/-- An absolute value on a field lying over an absolute value `u` is nonarchimedean if and only if
-`u` is nonarchimedean. -/
-theorem isNonarchimedean_iff_of_liesOver {K F : Type*} [CommSemiring K] [Field F] [Algebra K F]
-    [FaithfulSMul K F] (v : AbsoluteValue F ℝ) (u : AbsoluteValue K ℝ) [v.LiesOver u] :
+/-- An absolute value on a commutative semiring, with values in an Archimedean linearly ordered
+strictly ordered semiring with `ExistsAddOfLE`, lying over an absolute value `u` is nonarchimedean
+if and only if `u` is nonarchimedean. -/
+theorem isNonarchimedean_iff_of_liesOver {K : Type*} [CommSemiring K] [Algebra K F]
+    [FaithfulSMul K F] (v : AbsoluteValue F S) (u : AbsoluteValue K S) [v.LiesOver u] :
     IsNonarchimedean v ↔ IsNonarchimedean u :=
   ⟨isNonarchimedean_under_of_liesOver u, isNonarchimedean_of_liesOver⟩
+
+end CommSemiring
 
 /-- Equivalent absolute values are both nonarchimedean or both archimedean. -/
 theorem IsEquiv.isNonarchimedean_iff {R S : Type*} [Semiring R] [Semiring S] [LinearOrder S]
@@ -215,11 +158,9 @@ theorem exists_apply_eq_norm_completion {K : Type*} [Field K] {v : AbsoluteValue
   rcases eq_or_ne z 0 with rfl | hz
   · exact ⟨0, by simp⟩
   have := hv.isUltrametricDist_completion
-  obtain ⟨a, ha⟩ := Metric.denseRange_iff.1 (Completion.denseRange_coe v) z _ (norm_pos_iff.2 hz)
-  refine ⟨a.ofAbs, ?_⟩
-  rw [dist_eq_norm, sub_eq_add_neg] at ha
-  rw [IsUltrametricDist.norm_eq_of_add_norm_lt_max (ha.trans_le (le_max_left _ _)), norm_neg,
-    Completion.norm_coe]
+  obtain ⟨a, ha⟩ := IsUltrametricDist.exists_norm_eq_of_denseRange (Completion.denseRange_coe v)
+    (norm_ne_zero_iff.mpr hz)
+  exact ⟨a.ofAbs, by rwa [Completion.norm_coe] at ha⟩
 
 section IsIntegral
 
@@ -238,6 +179,8 @@ theorem apply_le_one_of_isIntegral_int (hv : IsNonarchimedean v) {x : F} (hx : I
 
 end IsIntegral
 
+section nonarchRpow
+
 variable {R : Type*} [Semiring R] (v : AbsoluteValue R ℝ) (hv : IsNonarchimedean v) {t : ℝ}
   (ht : 0 < t)
 
@@ -245,14 +188,14 @@ variable {R : Type*} [Semiring R] (v : AbsoluteValue R ℝ) (hv : IsNonarchimede
 absolute value. The strong triangle inequality is what makes it subadditive; for an archimedean
 `v` and `t > 1` it is in general not an absolute value. -/
 noncomputable def nonarchRpow : AbsoluteValue R ℝ :=
-  v.rpow ht fun x y ↦ (hv.rpow v.nonneg ht.le x y).trans
-    (max_le_add_of_nonneg (Real.rpow_nonneg (v.nonneg x) t) (Real.rpow_nonneg (v.nonneg y) t))
+  v.rpow ht fun _ _ ↦ (hv.rpow v.nonneg ht.le).add_le fun _ ↦ Real.rpow_nonneg (v.nonneg _) t
 
 @[simp]
 theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
   v.rpow_apply ht _ x
 
-/-- A real power of a nonarchimedean absolute value is nonarchimedean. -/
+/-- For `0 < t`, the `t`-th power of a nonarchimedean absolute value is nonarchimedean. -/
+@[simp]
 theorem isNonarchimedean_nonarchRpow : IsNonarchimedean (v.nonarchRpow hv ht) := fun x y ↦ by
   simpa using hv.rpow v.nonneg ht.le x y
 
@@ -272,35 +215,26 @@ theorem nonarchRpow_nonarchRpow {s : ℝ} (hs : 0 < s)
   ext
   simp [Real.rpow_mul (v.nonneg _)]
 
-/-- Real powers of nonarchimedean absolute values preserve lying over: if `w` lies over `u`, then
-`w ^ t` lies over `u ^ t`. -/
+end nonarchRpow
+
+/-- For `0 < t`, restricting the `t`-th power of a nonarchimedean absolute value to the base of an
+algebra is the same as raising the restriction to the power `t`. -/
+@[simp]
+theorem under_nonarchRpow {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
+    [FaithfulSMul K L] {w : AbsoluteValue L ℝ} (hw : IsNonarchimedean w) {t : ℝ} (ht : 0 < t) :
+    (w.nonarchRpow hw ht).under K =
+      (w.under K).nonarchRpow (isNonarchimedean_under_of_liesOver _ hw) ht := by
+  ext x
+  simp only [under_apply, nonarchRpow_apply]
+
+/-- Positive real powers of nonarchimedean absolute values preserve lying over: if `w` lies over `u`
+and `0 < t`, then `w ^ t` lies over `u ^ t`. -/
 theorem liesOver_nonarchRpow {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
     [FaithfulSMul K L] {w : AbsoluteValue L ℝ} {u : AbsoluteValue K ℝ} [w.LiesOver u]
-    (hw : IsNonarchimedean w) (hu : IsNonarchimedean u) :
-    (w.nonarchRpow hw ht).LiesOver (u.nonarchRpow hu ht) := by
-  refine ⟨ext fun x ↦ ?_⟩
-  simp [under_def, LiesOver.apply_algebraMap u]
-
-/-- An absolute value on an algebraic field extension `L / K` is nontrivial if and only if its
-restriction to `K` is. -/
-theorem isNontrivial_iff_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [Algebra.IsAlgebraic K L] (w : AbsoluteValue L ℝ) (u : AbsoluteValue K ℝ) [w.LiesOver u] :
-    w.IsNontrivial ↔ u.IsNontrivial := by
-  refine ⟨fun hw ↦ ?_, fun ⟨k, hk, hk1⟩ ↦
-    ⟨algebraMap K L k, by simpa using hk, by rwa [LiesOver.apply_algebraMap u]⟩⟩
-  -- If `w` is trivial on `K`, it is bounded by `1` on the natural numbers, hence nonarchimedean,
-  -- and so bounded by `1` on every element of `L`, which is integral over `K`; but a nontrivial `w`
-  -- exceeds `1` somewhere.
-  by_contra hu
-  have hle (k : K) : w (algebraMap K L k) ≤ 1 := by
-    rw [LiesOver.apply_algebraMap u]
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · exact (u.not_isNontrivial_iff.mp hu k hk).le
-  have hna : IsNonarchimedean w :=
-    isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ by simpa using hle n
-  obtain ⟨x, hx⟩ := hw.exists_abv_gt_one
-  exact hx.not_ge (hna.apply_le_one_of_isIntegral hle (Algebra.IsIntegral.isIntegral x))
+    (hw : IsNonarchimedean w) {t : ℝ} (ht : 0 < t) :
+    (w.nonarchRpow hw ht).LiesOver
+      (u.nonarchRpow (isNonarchimedean_under_of_liesOver u hw) ht) :=
+  ⟨by simp only [under_nonarchRpow, LiesOver.under_eq w u]⟩
 
 end AbsoluteValue
 

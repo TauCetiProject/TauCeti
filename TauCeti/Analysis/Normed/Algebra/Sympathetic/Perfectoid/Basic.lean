@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Huber.Padic.Field
 public import TauCeti.RingTheory.Perfectoid.Pair
 
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
+import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Perfectoid.PrincipalUnits
 
@@ -79,9 +79,9 @@ variable {C : Type u} [NormedField C]
 instance isUltrametricDist [IsUltrametricDist C] (Λ : SympatheticAlgebra.{u, v} p C) :
     IsUltrametricDist Λ :=
   IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm <|
-    (normRingSeminorm Λ).isNonarchimedean_of_isPowMul_of_forall_natCast_le_one
-      Λ.isSympathetic.isPowMul_norm fun n ↦ by
-      rw [normRingSeminorm_apply, ← map_natCast (algebraMap C Λ), norm_algebraMap']
+    Λ.isSympathetic.isPowMul_norm.isNonarchimedean_of_forall_natCast_le_one norm_add_le
+      norm_mul_le fun n ↦ by
+      rw [← map_natCast (algebraMap C Λ), norm_algebraMap']
       exact IsUltrametricDist.norm_natCast_le_one C n
 
 /-- The power-bounded elements of a sympathetic algebra which is a Tate ring form its closed unit

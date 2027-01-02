@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.Analysis.AbsoluteValue.Rpow
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import Mathlib.Analysis.Normed.Field.Ultra
+import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Completion
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic

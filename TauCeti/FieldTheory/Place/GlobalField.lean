@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Place.ProductFormula
 
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Analysis.Normed.Field.Ultra
+import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.FieldTheory.Place.Rat

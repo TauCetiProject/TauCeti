@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Analytic.WeakJet.Basic
+import Mathlib.Analysis.Normed.Group.Ultra
+import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Analytic.Determinant
 import TauCeti.Analysis.Analytic.Uniqueness

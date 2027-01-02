@@ -5,9 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Order.CompleteLattice.Basic
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Ring.Pow
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
@@ -54,6 +60,14 @@ ordered additive group, cannot decrease by at least a fixed positive amount at e
 infinite descending chain. So a nonempty subset of the domain along which it increases by at least
 that amount between any two points has a least element.
 
+Two power inequalities hold in Archimedean linearly ordered semirings with `ExistsAddOfLE`, which
+need not be commutative or embed in a field. If the semiring is strictly ordered
+(`IsStrictOrderedRing`), a bound `a ^ n ≤ (n + 1) * M ^ n` for every `n` forces `a ≤ M`, which turns
+the binomial expansion into the ultrametric inequality for power-multiplicative functions. If it is
+only ordered (`IsOrderedRing`) and `r > 1` is right regular, some power `R` of `r` has every `R ^ d`
+greater than `∑ i < d, R ^ i`, which shows that an absolute value trivial on a base ring is `1` at
+every nonzero algebraic element.
+
 ## Main results
 
 * `Nat.exists_isLeast_dvd_and_lt_le_add`: the least multiple of `q` strictly above a nonnegative
@@ -98,6 +112,11 @@ that amount between any two points has a least element.
   supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 * `TauCeti.exists_nnrat_btwn`: in an Archimedean ordered field, between an element and a larger
   positive element there is a nonnegative rational.
+* `TauCeti.le_of_forall_pow_le_succ_mul_pow`: in an Archimedean linearly ordered strictly ordered
+  semiring with `ExistsAddOfLE`, if `a ^ n ≤ (n + 1) * M ^ n` for all `n : ℕ`, then `a ≤ M`.
+* `TauCeti.not_forall_exists_pow_le_sum_range`: in an Archimedean linearly ordered semiring with
+  `ExistsAddOfLE`, there is no right regular `r > 1` such that every power `r ^ m` satisfies
+  `(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i` for some `d`.
 -/
 
 public section
@@ -425,6 +444,87 @@ theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice �
     (iSup_le fun m ↦ le_iSup₂_of_le (1 / (m + 1)) Nat.one_div_pos_of_nat le_rfl)
   obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
   exact le_iSup_of_le m (hf hm.le)
+
+/-- In an Archimedean linearly ordered strictly ordered semiring with `ExistsAddOfLE`, if
+`a ^ n ≤ (n + 1) * M ^ n` for all `n : ℕ`, then `a ≤ M`.
+
+This is the growth step in the binomial argument for
+`IsPowMul.isNonarchimedean_of_forall_natCast_le_one`. For `S = ℝ` it is part of the proof of
+Mathlib's `IsUltrametricDist.isUltrametricDist_of_forall_pow_norm_le_nsmul_pow_max_one_norm`: the
+powers of a ratio `a / M > 1` eventually exceed `n + 1`. Here the ratio is replaced by a fraction
+`(k + 1) / k > 1` with `(k + 1) • M ≤ k • a`. -/
+theorem le_of_forall_pow_le_succ_mul_pow {S : Type*} [Semiring S] [LinearOrder S]
+    [IsStrictOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {a M : S}
+    (hpow : ∀ n : ℕ, a ^ n ≤ ((n + 1 : ℕ) : S) * M ^ n) : a ≤ M := by
+  rcases le_or_gt M 0 with hM0 | hM
+  · have h1 := hpow 1
+    simp only [pow_one, Nat.cast_add, Nat.cast_one, add_mul, one_mul] at h1
+    exact h1.trans (add_le_of_nonpos_right hM0)
+  by_contra! hlt
+  obtain ⟨d, hd, hxy⟩ := exists_pos_add_of_lt' hlt
+  obtain ⟨k, hk⟩ := Archimedean.arch M hd
+  have hkpos : 0 < k := Nat.pos_of_ne_zero fun h0 ↦ hM.not_ge (by simpa [h0] using hk)
+  have hstep : (k + 1) • M ≤ k • (M + d) := by
+    rw [succ_nsmul, nsmul_add]; exact add_le_add_right hk _
+  have hnat_le (n : ℕ) : (k + 1) ^ n ≤ k ^ n * (n + 1) := by
+    refine Nat.cast_le.mp (le_of_mul_le_mul_right ?_ (pow_pos hM n))
+    calc ((k + 1) ^ n : ℕ) * M ^ n = ((k + 1) • M) ^ n := by
+            rw [nsmul_eq_mul, (Nat.cast_commute _ _).mul_pow, Nat.cast_pow]
+      _ ≤ (k • (M + d)) ^ n := pow_le_pow_left₀ (nsmul_nonneg hM.le _) hstep n
+      _ = (k ^ n : ℕ) * a ^ n := by
+            rw [nsmul_eq_mul, (Nat.cast_commute _ _).mul_pow, Nat.cast_pow, hxy]
+      _ ≤ (k ^ n : ℕ) * (((n + 1 : ℕ) : S) * M ^ n) :=
+            mul_le_mul_of_nonneg_left (hpow n) (Nat.cast_nonneg _)
+      _ = ((k ^ n * (n + 1) : ℕ) : S) * M ^ n := by rw [Nat.cast_mul, mul_assoc]
+  have hk_real : (0 : ℝ) < k := Nat.cast_pos.mpr hkpos
+  obtain ⟨n, hn⟩ := Real.exists_natCast_add_one_lt_pow_of_one_lt
+    ((one_lt_div hk_real).mpr (by linarith : (k : ℝ) < k + 1))
+  rw [div_pow, lt_div_iff₀ (pow_pos hk_real n), mul_comm] at hn
+  exact hn.not_ge (by exact_mod_cast hnat_le n)
+
+/-- In an Archimedean linearly ordered semiring with `ExistsAddOfLE`, there is no right regular
+element `r > 1` such that every power `r ^ m` satisfies `(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i` for
+some `d`. -/
+theorem not_forall_exists_pow_le_sum_range {S : Type*} [Semiring S] [LinearOrder S]
+    [IsOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {r : S} (hr : 1 < r)
+    (hreg : IsRightRegular r) :
+    ¬ ∀ m : ℕ, ∃ d : ℕ, (r ^ m) ^ d ≤ ∑ i ∈ Finset.range d, (r ^ m) ^ i := by
+  intro hpoly
+  have : Nontrivial S := ⟨⟨1, r, hr.ne⟩⟩
+  -- `1 = 2` would make every multiple of `1` at most `1`, bounding `r` by `1`.
+  have h12 : (1 : S) ≠ 1 + 1 := fun h12 ↦ by
+    have hn1 (n : ℕ) : n • (1 : S) ≤ 1 := by
+      induction n with
+      | zero => simp
+      | succ n ih => rw [succ_nsmul]; exact (add_le_add_left ih 1).trans_eq h12.symm
+    obtain ⟨n, hn⟩ := Archimedean.arch r (zero_lt_one' S)
+    exact hr.not_ge (hn.trans (hn1 n))
+  obtain ⟨d, hd, rfl⟩ := exists_pos_add_of_lt' hr
+  obtain ⟨m, hm⟩ := Archimedean.arch (2 : S) hd
+  -- By Bernoulli's inequality some power of `r` has the form `e + 1` with `2 ≤ e`.
+  obtain ⟨e, he, hR⟩ : ∃ e, 2 ≤ e ∧ (1 + d) ^ m = e + 1 := by
+    have hbern : 1 + m • d ≤ (1 + d) ^ m := by
+      simpa only [nsmul_eq_mul] using
+        one_add_le_pow_of_two_add_nonneg (add_nonneg zero_le_two hd.le) m
+    rcases hbern.eq_or_lt with hR | hlt
+    · exact ⟨m • d, hm, by rw [← hR, add_comm]⟩
+    · obtain ⟨c, hc, hR⟩ := exists_pos_add_of_lt' hlt
+      exact ⟨m • d + c, hm.trans (le_add_of_nonneg_right hc.le),
+        by rw [← hR, add_assoc, add_comm]⟩
+  have he0 (n : ℕ) : 0 ≤ (e + 1) ^ n :=
+    pow_nonneg (add_nonneg (zero_le_two.trans he) zero_le_one) n
+  obtain ⟨k, hk⟩ := hpoly m
+  rw [hR] at hk
+  -- `(e + 1) ^ k` absorbs its own double, and cancelling it gives `1 = 2`.
+  have hdouble : (e + 1) ^ k = (e + 1) ^ k + (e + 1) ^ k :=
+    (le_add_of_nonneg_left (he0 k)).antisymm <| calc
+      (e + 1) ^ k + (e + 1) ^ k ≤ (∑ i ∈ Finset.range k, (e + 1) ^ i) * 2 := by
+        rw [mul_two]; exact add_le_add hk hk
+      _ ≤ (∑ i ∈ Finset.range k, (e + 1) ^ i) * e + 1 :=
+        (mul_le_mul_of_nonneg_left he (Finset.sum_nonneg fun i _ ↦ he0 i)).trans
+          (le_add_of_nonneg_right zero_le_one)
+      _ = (e + 1) ^ k := geom_sum_mul_add e k
+  exact h12 (((hreg.pow m).pow k) (by simpa only [hR, one_mul, add_mul] using hdouble))
 
 end TauCeti
 

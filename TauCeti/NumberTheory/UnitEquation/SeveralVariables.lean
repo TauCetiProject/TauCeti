@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.NumberTheory.UnitEquation.Nondegenerate
 
+import TauCeti.Analysis.AbsoluteValue.LiesOver
 import TauCeti.LinearAlgebra.Dual.GeneralPosition
 import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Vojta
 import TauCeti.NumberTheory.UnitEquation.Approximation
@@ -70,8 +71,7 @@ private theorem exists_finset_submodule_of_sum_unit_eq_one {κ : Type*} [Fintype
     ∃ T : Finset (Submodule K (κ → K)), (∀ W ∈ T, W ≠ ⊤) ∧
       ∀ y : κ → Kˣ, (∀ i, y i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K) →
         ∑ i, (y i : K) = 1 → ∃ W ∈ T, (fun i ↦ (y i : K)) ∈ W := by
-  have hid (v : AbsoluteValue K ℝ) : (id v).LiesOver v :=
-    ⟨AbsoluteValue.ext fun x ↦ by simp [AbsoluteValue.under_apply]⟩
+  have hid (v : AbsoluteValue K ℝ) : (id v).LiesOver v := ⟨v.under_self⟩
   have hgen : Dual.IsGeneralPosition fun k : (univ : Finset (Option κ)) ↦
       (k : Option κ).elim (∑ i : κ, LinearMap.proj i) (LinearMap.proj (R := K)) :=
     Dual.isGeneralPosition_subtype_iff.mpr fun s _ hs ↦
