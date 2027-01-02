@@ -16,7 +16,9 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 The defining Hopf ideals of the dynamic parabolic, Levi, and unipotent subgroup commute
 with arbitrary extension of the base ring. Thus formation of these closed subgroup
-schemes commutes with base change, including passage to geometric fibres.
+schemes commutes with base change, including passage to geometric fibres. In particular an inclusion
+between the dynamic parabolic subgroups of two cocharacters persists under base change
+(`TauCeti.Cocharacter.parabolicDefiningHopfIdeal_baseChangeCocharacter_le`).
 
 The proof compares points over every commutative value algebra using
 `Dynamic.BaseChange.Points`, then recovers the defining ideals by their universal quotient
@@ -57,6 +59,17 @@ theorem baseChangeHopfIdeal_parabolicDefiningHopfIdeal
   rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal] at hp ⊢
   simpa only [g₀, MulEquiv.apply_symm_apply] using
     hp.symm.trans (baseChangePointsMulEquiv_mem_parabolic_iff (S := S) l g₀).symm
+
+/-- If the dynamic parabolic subgroup of `l` lies in that of `m`, then the same holds after base
+change. -/
+theorem parabolicDefiningHopfIdeal_baseChangeCocharacter_le (S : Type*) [CommRing S] [Algebra R S]
+    {l m : H →ₐc[R] LaurentPolynomial R}
+    (h : parabolicDefiningHopfIdeal m ≤ parabolicDefiningHopfIdeal l) :
+    parabolicDefiningHopfIdeal (m.baseChangeCocharacter S) ≤
+      parabolicDefiningHopfIdeal (l.baseChangeCocharacter S) := by
+  rw [← baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
+    ← baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
+  exact CommHopfAlgCat.baseChangeHopfIdeal_mono h
 
 /-- Formation of the dynamic Levi defining Hopf ideal commutes with arbitrary base change. -/
 @[simp]

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Product
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Group.Prod
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.ProductIdeal
 
 /-!
 # Homomorphisms out of a product of affine groups
@@ -31,6 +33,8 @@ trivial, the homomorphism factors through the projection to the other factor.
 * `TauCeti.AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`:
   two homomorphisms whose images commute are the restrictions of a unique homomorphism out of the
   product.
+* `TauCeti.AffineGroup.Product.toIdeal_le_ker_of_projectLeft_of_projectRight`: a homomorphism out of
+  a product factors through every closed subgroup through which its two restrictions factor.
 
 ## References
 
@@ -175,6 +179,37 @@ theorem existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq {f : Q →ₐc
   simpa [BialgHom.mapDomain_apply, hφ] using h'.symm
 
 end OfCommute
+
+section HopfIdeal
+
+variable {R H₁ H₂ Q : Type*} [CommRing R]
+variable [CommRing H₁] [CommRing H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
+variable [CommRing Q] [HopfAlgebra R Q]
+
+/-- **A homomorphism `G₁ × G₂ → G` factors through a closed subgroup of `G` as soon as its
+restrictions to `G₁` and `G₂` do.** Here `I` is the ideal of the closed subgroup. -/
+theorem toIdeal_le_ker_of_projectLeft_of_projectRight {I : HopfIdeal R Q}
+    {φ : Q →ₐc[R] H₁ ⊗[R] H₂}
+    (h₁ : I.toIdeal ≤ RingHom.ker (projectLeft.comp φ).toAlgHom.toRingHom)
+    (h₂ : I.toIdeal ≤ RingHom.ker (projectRight.comp φ).toAlgHom.toRingHom) :
+    I.toIdeal ≤ RingHom.ker φ.toAlgHom.toRingHom := by
+  -- Apply `φ` to the universal point of `G₁ × G₂`, which is the product of its two components.
+  have h := I.toIdeal_le_ker_convMul
+    (BialgHom.mapDomain (projectLeft.comp φ)
+      (BialgHom.mapDomain includeLeft (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))))
+    (BialgHom.mapDomain (projectRight.comp φ)
+      (BialgHom.mapDomain includeRight (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))))
+    (fun x hx ↦ by
+      have hx' : projectLeft (φ x) = 0 := h₁ hx
+      simp [BialgHom.mapDomain_apply, hx'])
+    (fun x hx ↦ by
+      have hx' : projectRight (φ x) = 0 := h₂ hx
+      simp [BialgHom.mapDomain_apply, hx'])
+  rw [mapDomain_projectLeft_mul_projectRight, BialgHom.mapDomain_apply, ofConv_toConv,
+    ofConv_toConv, AlgHom.id_comp] at h
+  exact h
+
+end HopfIdeal
 
 end AffineGroup.Product
 

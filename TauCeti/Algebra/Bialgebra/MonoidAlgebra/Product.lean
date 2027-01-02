@@ -34,6 +34,9 @@ This is generic monoid-algebra API used by the diagonalizable-group product calc
 * `MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul`: under this
   isomorphism, the morphism induced by `φ.coprod ψ : G × H → P` is the product of the morphisms
   induced by `φ` and `ψ`.
+* `MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm` and
+  `MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm`: under this isomorphism, the
+  morphisms induced by the projections of `G × H` are the counit projections of the tensor product.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_coprod_surjective`: if `D(X)` is a closed diagonalizable
   subgroup of a product `G × G'` whose projections to the factors factor through `D(M)` and `D(N)`,
   then `D(X) → D(M × N)` is a closed immersion.
@@ -100,6 +103,26 @@ theorem _root_.MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_
   rw [prodTensorBialgEquiv_symm_apply, tensorEquiv_tmul, map_mul]
   simp only [mapDomainRingHom_apply, ← coe_mapDomainBialgHom, mapDomainBialgHom_mapDomainBialgHom,
     MonoidHom.coprod_comp_inl, MonoidHom.coprod_comp_inr]
+
+/-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism induced by the projection `G × H → G` is the counit
+projection to the left factor. -/
+@[simp]
+theorem _root_.MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm :
+    (mapDomainBialgHom R (MonoidHom.fst G H)).comp
+      (prodTensorBialgEquiv R (G := G) (H := H)).symm.toBialgHom =
+      Bialgebra.TensorProduct.projectLeft := by
+  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext ?_ ?_)
+  all_goals ext; simp [one_def]
+
+/-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism induced by the projection `G × H → H` is the counit
+projection to the right factor. -/
+@[simp]
+theorem _root_.MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm :
+    (mapDomainBialgHom R (MonoidHom.snd G H)).comp
+      (prodTensorBialgEquiv R (G := G) (H := H)).symm.toBialgHom =
+      Bialgebra.TensorProduct.projectRight := by
+  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext ?_ ?_)
+  all_goals ext; simp [one_def]
 
 /-- **Closed diagonalizable subgroups of a product.** Let `D(X)` be a closed diagonalizable subgroup
 of `G × G'`, and suppose that its projections to `G` and `G'` factor through the morphisms
