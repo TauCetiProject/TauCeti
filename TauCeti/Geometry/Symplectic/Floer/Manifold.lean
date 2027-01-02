@@ -497,6 +497,25 @@ theorem IsNondegenerate.floerEnergyDensity_zero_left_eq_symplecticFormAt
   rw [hρ, ← (hω.symplecticFormAt (u z)).neg_eq (J η)]
   simp
 
+/-- For a solution of the Floer equation `∂_s u + J (∂_t u - X_{K_t}(u)) = 0` at `(s, t)`, for a
+perturbation `K = K_t dt` without `ds` component, the energy density at `(s, t)` is the energy form
+`ω(v, J v)` of the velocity `v = ∂_s u` of the curve `u(·, t)`. -/
+theorem IsNondegenerate.symplecticFormAt_curveVelocity_eq_floerEnergyDensity
+    (hω : ω.IsNondegenerate) {s t : ℝ} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (s, t))
+    {J : AlmostComplexStructure (TangentSpace I (u (s, t)))}
+    (hfloer : mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineReal +
+      J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineImag -
+        ω.hamiltonianVectorField (Kt (s, t)) (u (s, t))) = 0) :
+    hω.symplecticFormAt (u (s, t)) (Manifold.curveVelocity I (fun s ↦ u (s, t)) s)
+        (J (Manifold.curveVelocity I (fun s ↦ u (s, t)) s)) =
+      ω.floerEnergyDensity (fun _ _ ↦ 0) Kt u (s, t) := by
+  have hv := Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t)) hu
+  rw [← stdComplexLineReal_eq] at hv
+  have h := hω.floerEnergyDensity_eq_symplecticFormAt
+    (isComplexLinearMap_perturbedMFDeriv_zero_left_iff.2 hfloer)
+  rw [hv]
+  simpa [perturbedMFDeriv_apply_stdComplexLineReal, hamiltonianVectorField_const] using h.symm
+
 /-- A solution of the Floer equation `∂_s u + J (∂_t u - X_{K_t}(u)) = 0` for a perturbation
 `K = K_t dt` without `ds` component has nonnegative energy density at `z` when `J` is tamed by `ω`
 at `u z`. -/

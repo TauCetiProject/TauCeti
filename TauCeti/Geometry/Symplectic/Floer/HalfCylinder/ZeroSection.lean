@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Codisc
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
+public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Domain
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.CollarEnergy
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.ExactLagrangian
 import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
 import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
 import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -43,6 +46,14 @@ depend only on `x`, `H` and `J`.
   (`TauCeti.CotangentBundle.neg_integral_boundary_le_of_boundary_snd_eq_zero`), with equality only
   if `u(s, t) = u(b, t)`
   (`TauCeti.CotangentBundle.apply_eq_apply_boundary_of_boundary_snd_eq_zero_of_le_neg_integral`).
+* **Energy near the boundary.** Suppose in addition to the hypotheses for confinement that `H` is
+  `C¹`, that `J = J_t` does not depend on `s` and, for `t ∈ [0, 1]`, is tamed by `ω` at the points
+  with `‖p‖ ≤ R` and continuous in `(t, y)` in the charts at these points, and that the loops
+  `u(s, ·)` converge to `x` in `C¹`. Then there are
+  `C` and `μ > 0`, independent of `u`, `x` and `b`, such that the energy over the collar
+  `[b - h, b] × [0, 1]` is at most `C h ^ μ (1 + |A_H(x)|)` for `0 < h ≤ 1`
+  (`TauCeti.CotangentBundle.exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow`). So energy
+  does not concentrate along the boundary in families of half-cylinders.
 
 As in `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.ExactLagrangian`, a half-cylinder is given as
 the restriction to `s ≤ b` of a `C²` map of the plane of period one in `t`.
@@ -307,6 +318,123 @@ theorem apply_eq_apply_boundary_of_boundary_snd_eq_zero_of_le_neg_integral
       (by rwa [NegMemClass.coe_neg, pathIntegral_neg, neg_neg]) hs ht
 
 end Energy
+
+/-! ### Energy near the boundary -/
+
+section Collar
+
+omit [FiniteDimensional ℝ E] in
+/-- A time-dependent Hamiltonian on `T*M`, for `M` compact, is bounded on the zero section for
+`t ∈ [0, 1]`. -/
+private theorem exists_forall_abs_apply_zeroSection_le [CompactSpace M]
+    (hH : ContMDiff (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1 (uncurry H)) :
+    ∃ C, ∀ t ∈ Icc (0 : ℝ) 1, ∀ q : M,
+      |H t (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q)| ≤ C := by
+  obtain ⟨C, hC⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
+    (isCompact_univ (X := M))).exists_bound_of_continuousOn (f := fun z : ℝ × M ↦ H z.1
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.2))
+    (hH.continuous.comp (continuous_fst.prodMk
+      ((contMDiff_zeroSection ℝ _ (n := 0) (IB := I)).continuous.comp
+        continuous_snd))).continuousOn
+  exact ⟨C, fun t ht q ↦ hC (t, q) ⟨ht, mem_univ _⟩⟩
+
+variable [I.Boundaryless] [CompactSpace M] [T2Space M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x)]
+
+/-- **Energy does not concentrate at the boundary of Floer half-cylinders with boundary on the zero
+section.** Let `M` be a closed Riemannian manifold, and let `H` and `J` be as in
+`TauCeti.CotangentBundle.norm_snd_le_of_tendsto_halfCylinder_end`: for `‖p‖ > R`, where `R ≥ 1`, the
+`C¹` Hamiltonian is `H_t(q, p) = φ(‖p‖) + d(t)`, and `J_t` is of contact type with
+`ω(v, J_t v) ≥ 0`, where `ω = -dλ`. For `t ∈ [0, 1]`, let `J_t` be tamed by `ω` at the points with
+`‖p‖ ≤ R` and, read in the charts at these points, continuous in `(t, y)`. There are constants `C`
+and `μ > 0`, depending only on the metric, `R`, `H` and `J`, such that the energy of the collar
+`[b - h, b] × [0, 1]`, for `0 < h ≤ 1`, is at most `C h ^ μ (1 + |A_H(x)|)` for every solution `u`
+of the Floer equation on `(-∞, b] × (ℝ ⧸ ℤ)` with boundary loop `u(b, ·)` on the zero section whose
+loops `u(s, ·)` converge in `C¹`, as `s → -∞`, to a loop `x` in `{‖p‖ ≤ R}` of action
+`A_H(x) = ∫_x λ - ∫₀¹ H(t, x(t)) dt`. -/
+theorem exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow
+    {J : ℝ → SmoothAlmostComplexStructure (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)}
+    {R : ℝ} (hR : 1 ≤ R) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ) {d : ℝ → ℝ}
+    (hK : ∀ t (y : CotangentBundle I M), R < ‖y.snd‖ → H t y = φ ‖y.snd‖ + d t)
+    (hcontact : ∀ t (y : CotangentBundle I M), R < ‖y.snd‖ → ∀ v,
+      mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (fun z : CotangentBundle I M ↦ ‖z.snd‖) y (J t y v) =
+        (liouvilleForm I M).val y ![v])
+    (hnonneg : ∀ t (y : CotangentBundle I M), R < ‖y.snd‖ → ∀ v,
+      0 ≤ (symplecticForm I M).eval₂ y v (J t y v))
+    (hH : ContMDiff (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1 (uncurry H))
+    (hJ : ∀ y : CotangentBundle I M, ‖y.snd‖ ≤ R → ContinuousOn
+      (Floer.almostComplexInChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) y
+        fun t ↦ (J t).almostComplexStructureAt)
+      (Icc 0 1 ×ˢ (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) y).target))
+    (hJt : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y : CotangentBundle I M, ‖y.snd‖ ≤ R →
+      ((isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate.symplecticFormAt y).Tames
+        ((J t).almostComplexStructureAt y)) :
+    ∃ C μ : ℝ, 0 < μ ∧ ∀ ⦃u : ℝ × ℝ → CotangentBundle I M⦄ ⦃x : ℝ → CotangentBundle I M⦄ ⦃b : ℝ⦄,
+      ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 u →
+      (∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) →
+      (∀ z : ℝ × ℝ, z.1 ≤ b →
+        mfderiv 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u z stdComplexLineReal +
+          J z.2 (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u z stdComplexLineImag -
+            (symplecticForm I M).hamiltonianVectorField (H z.2) (u z)) = 0) →
+      (∀ t ∈ Icc (0 : ℝ) 1, (u (b, t)).snd = 0) → (∀ t ∈ Icc (0 : ℝ) 1, ‖(x t).snd‖ ≤ R) →
+      (∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+        (⟨u z, Manifold.curveVelocity (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (fun τ ↦ u (z.1, τ)) z.2⟩ :
+          TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
+        (atBot ×ˢ 𝓝[Icc 0 1] t)
+        (𝓝 ⟨x t, Manifold.curveVelocity (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) x t⟩)) →
+      ∀ ⦃h : ℝ⦄, h ∈ Ioc 0 1 → ∫ z in Icc (b - h) b ×ˢ Icc 0 1,
+          (symplecticForm I M).floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤
+        C * h ^ μ *
+          (1 + |pathIntegral (liouvilleForm I M).val x 0 1 - ∫ t in 0..1, H t (x t)|) := by
+  have hω := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
+  have hQ : IsCompact {y : CotangentBundle I M | ‖y.snd‖ ≤ R} := by
+    have := IsContMDiffRiemannianBundle.of_le (IB := I) (F := E)
+      (E := fun x : M ↦ TangentSpace I x) (zero_le (a := ((⊤ : ℕ∞) : WithTop ℕ∞)))
+    simpa using isCompact_setOf_norm_snd_le_inter_preimage_proj (I := I) (isCompact_univ (X := M)) R
+  obtain ⟨μ, hμ, hdecay⟩ := hω.exists_forall_setIntegral_floerEnergyDensity_le_rpow_mul
+    mextDeriv_neg_liouvilleForm hQ hH hJ hJt
+  obtain ⟨C, hC⟩ := exists_forall_abs_apply_zeroSection_le hH
+  refine ⟨2 + C, μ, hμ, fun u x b hu hper hfl hb hx hlim h hh ↦ ?_⟩
+  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0 (by simp) (u (b, 0)).proj)
+  have hfl' (z : ℝ × ℝ) (hz : z.1 ≤ b) :
+      mfderiv 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u z stdComplexLineReal +
+        (J z.2).almostComplexStructureAt (u z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u z stdComplexLineImag -
+            (symplecticForm I M).hamiltonianVectorField (H z.2) (u z)) = 0 := by
+    rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
+    exact hfl z hz
+  -- The half-cylinder stays in `{‖p‖ ≤ R}`, where `J` is tamed by `ω`.
+  have hconf (z : ℝ × ℝ) (hz : z.1 ≤ b) : ‖(u z).snd‖ ≤ R :=
+    norm_snd_le_of_tendsto_halfCylinder_end (J := fun z ↦ J z.2) hR hφ hK
+      (fun w y _ ↦ hcontact w.2 y) (fun w y _ ↦ hnonneg w.2 y) hu hper (fun z hz ↦ hfl z hz.le)
+      (fun t ht ↦ ((ContinuousLinearMap.opNorm_zero_iff _).2 (hb t ht)).trans_le
+        (zero_le_one.trans hR)) hx
+      (fun t ht ↦ ((FiberBundle.continuous_proj _ _).tendsto _).comp (hlim t ht)) hz
+  have hE := setLIntegral_floerEnergyDensity_Iic_le_of_boundary_snd_eq_zero hH hu hper
+    (fun z ↦ (J z.2).almostComplexStructureAt (u z)) (fun z hz ↦ hJt z.2 hz.2 (u z) (hconf z hz.1))
+    (fun z hz ↦ hfl' z hz.1) hlim hb fun t ht q ↦ (le_abs_self _).trans (hC t ht q)
+  -- The energy of the unit collar is at most the energy of the half-cylinder.
+  have hE1 := (integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
+    (Ω := Icc (b - 1) b ×ˢ Icc 0 1)
+    (hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH)
+      (hu.of_le one_le_two)).aestronglyMeasurable
+    (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦
+      hω.floerEnergyDensity_zero_left_nonneg (Kt := fun w ↦ H w.2)
+        (hJt z.2 hz.2 (u z) (hconf z hz.1.2)) (hfl' z hz.1.2))
+    (prod_mono Icc_subset_Iic_self le_rfl) (le_max_right _ 0)
+    (hE.trans (ENNReal.ofReal_le_ofReal (le_max_left _ 0)))).2
+  refine (hdecay hu hper (fun z hz ↦ hconf z hz.1.2) (fun z hz ↦ hfl' z hz.1.2) (fun t ht ↦ ?_)
+    hh).trans ?_
+  · ext v
+    simp [hb t ht]
+  · set A := pathIntegral (liouvilleForm I M).val x 0 1 - ∫ t in 0..1, H t (x t)
+    have h1 : max (A + C) 0 ≤ |A| + C := max_le (by linarith [le_abs_self A]) (by positivity)
+    rw [mul_comm (2 + C), mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh.1.le μ)
+    nlinarith [abs_nonneg A]
+
+end Collar
 
 end CotangentBundle
 

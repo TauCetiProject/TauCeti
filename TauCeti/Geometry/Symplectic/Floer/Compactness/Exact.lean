@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Limit
 import TauCeti.Analysis.ODE.Riccati
-import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Symplectic.Floer.Compactness.LocallyBounded
-import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.Geometry.Symplectic.Floer.Tameness.Chart
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -83,71 +82,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
   {J₀ : SmoothAlmostComplexStructure I M}
-
-/-- Near every point the square of a one-form is at most a multiple of the energy form
-`ω(v, J₀ v)`. -/
-private theorem Tames.exists_mem_nhds_forall_sq_apply_le (hJ₀ : ω.Tames J₀)
-    (β : SmoothForm I M ℝ 1) (α : M) :
-    ∃ V ∈ 𝓝 α, ∃ C ≥ 0, ∀ x ∈ V, ∀ v : TangentSpace I x,
-      (β.val x fun _ ↦ v) ^ 2 ≤ C * SmoothBundleForm.eval₂ ω x v (J₀ x v) := by
-  have hω := hJ₀.isNondegenerate
-  set φ := extChartAt I α
-  set T := trivializationAt E (TangentSpace I) α
-  obtain ⟨r, hr, B, -, hball, hβ⟩ := β.isSmoothForm.exists_ball_norm_inChartAt_le α
-  -- In the chart at `α` the form `β` is bounded and the energy form is coercive on a closed ball.
-  have hK : closedBall (φ α) (r / 2) ⊆ ball (φ α) r := closedBall_subset_ball (half_lt_self hr)
-  obtain ⟨c, hc, _, hcC⟩ := hω.exists_pos_forall_mul_norm_sq_le_eval₂_le_mul_norm_sq α
-    (P := ℝ) (J := fun _ ↦ J₀.almostComplexStructureAt) (isCompact_singleton (x := 0))
-    (isCompact_closedBall (φ α) (r / 2)) (hK.trans hball)
-    ((Floer.contDiffOn_almostComplexInChartAt_const (n := 0) J₀ α).continuousOn.mono
-      (prod_mono (subset_univ _) (hK.trans hball)))
-    (fun _ _ y _ ↦ hω.tames_iff.1 hJ₀ _)
-  refine ⟨φ.source ∩ φ ⁻¹' closedBall (φ α) (r / 2), inter_mem (extChartAt_source_mem_nhds α)
-    ((continuousAt_extChartAt α).preimage_mem_nhds (closedBall_mem_nhds _ (half_pos hr))),
-    B ^ 2 / c, by positivity, fun x ⟨hxs, hxK⟩ ↦ ?_⟩
-  obtain ⟨y, hy, rfl⟩ : ∃ y ∈ φ.target, φ.symm y = x := ⟨φ x, φ.map_source hxs, φ.left_inv hxs⟩
-  rw [mem_preimage, φ.right_inv hy] at hxK
-  intro v
-  have hyb : φ.symm y ∈ T.baseSet :=
-    TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hy
-  obtain ⟨ξ, rfl⟩ : ∃ ξ, T.symmL ℝ (φ.symm y) ξ = v :=
-    ⟨_, Trivialization.symmL_continuousLinearMapAt _ hyb v⟩
-  have hlow := (hcC 0 rfl y hxK ξ).1
-  simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at hlow
-  have hup : ‖β.val (φ.symm y) fun _ ↦ T.symmL ℝ (φ.symm y) ξ‖ ≤ B * ‖ξ‖ := by
-    have h : β.val (φ.symm y) (fun _ ↦ T.symmL ℝ (φ.symm y) ξ) =
-        RoughForm.inChartAt β.val α y fun _ ↦ ξ := by
-      rw [RoughForm.inChartAt_apply, TangentBundle.symmL_trivializationAt
-        (extChartAt_source (I := I) α ▸ φ.map_target hy), φ.right_inv hy]
-      rfl
-    rw [h]
-    simpa using (RoughForm.inChartAt β.val α y).le_of_opNorm_le (hβ y (hK hxK)) fun _ ↦ ξ
-  rw [Real.norm_eq_abs] at hup
-  calc (β.val (φ.symm y) fun _ ↦ T.symmL ℝ (φ.symm y) ξ) ^ 2 ≤ (B * ‖ξ‖) ^ 2 :=
-        sq_le_sq.2 (hup.trans (le_abs_self _))
-    _ = B ^ 2 / c * (c * ‖ξ‖ ^ 2) := by field_simp
-    _ ≤ _ := by gcongr
-
-/-- **A one-form is bounded by the energy form on a compact set.** Let the two-form `ω` tame the
-smooth almost complex structure `J₀`, and let `β` be a smooth one-form. On a compact set `Q` there
-is a constant `C` with `β(v)² ≤ C ω(v, J₀ v)` for all tangent vectors `v` at the points of `Q`. -/
-theorem Tames.exists_forall_sq_apply_le (hJ₀ : ω.Tames J₀) (β : SmoothForm I M ℝ 1) {Q : Set M}
-    (hQ : IsCompact Q) :
-    ∃ C ≥ 0, ∀ x ∈ Q, ∀ v : TangentSpace I x,
-      (β.val x fun _ ↦ v) ^ 2 ≤ C * SmoothBundleForm.eval₂ ω x v (J₀ x v) := by
-  refine hQ.induction_on (p := fun S ↦ ∃ C ≥ 0, ∀ x ∈ S, ∀ v : TangentSpace I x,
-      (β.val x fun _ ↦ v) ^ 2 ≤ C * SmoothBundleForm.eval₂ ω x v (J₀ x v))
-    ⟨0, le_rfl, fun _ hx ↦ absurd hx (notMem_empty _)⟩
-    (fun _ _ hst ⟨C, hC, h⟩ ↦ ⟨C, hC, fun x hx ↦ h x (hst hx)⟩)
-    (fun _ _ ⟨C₁, hC₁, h₁⟩ ⟨C₂, hC₂, h₂⟩ ↦ ⟨C₁ + C₂, by positivity, fun x hx v ↦ ?_⟩)
-    fun α _ ↦ ?_
-  · have h0 := hJ₀.eval₂_nonneg x v
-    rw [add_mul]
-    rcases hx with hx | hx
-    · exact (h₁ x hx v).trans (le_add_of_nonneg_right (by positivity))
-    · exact (h₂ x hx v).trans (le_add_of_nonneg_left (by positivity))
-  · obtain ⟨V, hV, h⟩ := hJ₀.exists_mem_nhds_forall_sq_apply_le β α
-    exact ⟨V, mem_nhdsWithin_of_mem_nhds hV, h⟩
 
 /-! ### Holomorphic cylinders and planes with values in a compact set -/
 

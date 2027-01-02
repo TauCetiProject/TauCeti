@@ -10,6 +10,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 
 /-!
 # Integrated Floer energy identities for manifold targets
@@ -34,6 +35,11 @@ set, the energy over every region containing it is `∫ u^* ω - ∫ R_K(u)`
 depends on the data near its boundary: two data that agree outside the region give the same value
 (`IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`).
 
+Along a segment `[a, b] × {t}` the energy density of a solution also bounds the variation of the
+Hamiltonian: if `dH_t(v)² ≤ C ω(v, J v)` along the segment, then
+`(H_t(u(b, t)) - H_t(u(a, t)))² ≤ C (b - a) ∫ₐᵇ ρ(s, t) ds`
+(`SmoothTwoForm.IsNondegenerate.sq_sub_le_mul_integral_floerEnergyDensity`).
+
 This file also records the integrability of the area and energy densities over compact sets,
 monotonicity of the energy in the domain for Floer solutions under tamed structures, shrinking an
 integration region to the support of the perturbation, and the constant-form specializations to
@@ -57,6 +63,8 @@ symplectic vector spaces.
 * `SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_le_sub`: on a solution for tamed
   structures the energy over a region inside `T \ U` is at most the energy over `T` minus that
   over `U`.
+* `SmoothTwoForm.IsNondegenerate.sq_sub_le_mul_integral_floerEnergyDensity`: the variation of the
+  Hamiltonian along a segment in the `s`-direction is bounded by the energy density there.
 * `IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`:
   changing the perturbation data inside a compact region `D` does not change the energy plus the
   integrated curvature over `D`; the vector-space case is
@@ -387,6 +395,46 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_le_sub (hω : ω.IsNondeg
   rw [← setIntegral_sdiff hU hint hUT]
   exact hω.setIntegral_floerEnergyDensity_mono_set hS (hint.mono_set sdiff_subset)
     (fun z hz ↦ hJ z hz.1) (fun z hz ↦ hfl z hz.1)
+
+/-- **The variation of the Hamiltonian along a Floer solution.** Let `u` be a `C¹` map solving the
+Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the segment `[a, b] × {t}`, for a `C¹`
+time-dependent Hamiltonian `H`. If `dH_t(v)² ≤ C ω(v, J v)` for the tangent vectors `v` at the
+points of `u` on this segment, then the energy density `ρ` of `u` satisfies
+`(H_t(u(b, t)) - H_t(u(a, t)))² ≤ C (b - a) ∫ₐᵇ ρ(s, t) ds`. -/
+theorem IsNondegenerate.sq_sub_le_mul_integral_floerEnergyDensity [FiniteDimensional ℝ E]
+    (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    {a b t C : ℝ} (hab : a ≤ b) {J : (s : ℝ) → AlmostComplexStructure (TangentSpace I (u (s, t)))}
+    (hfl : ∀ s ∈ Icc a b, mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineReal +
+      J s (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineImag -
+        ω.hamiltonianVectorField (H t) (u (s, t))) = 0)
+    (hC : ∀ s ∈ Icc a b, ∀ v : TangentSpace I (u (s, t)), mvfderiv I (H t) (u (s, t)) v ^ 2 ≤
+      C * hω.symplecticFormAt (u (s, t)) v (J s v)) :
+    (H t (u (b, t)) - H t (u (a, t))) ^ 2 ≤
+      C * (b - a) * ∫ s in a..b, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
+  have hρ : Continuous fun s ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) :=
+    (hω.continuous_floerEnergyDensity_zero_left
+      (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)) hu).comp
+        (by fun_prop)
+  have hHt : ContMDiff I 𝓘(ℝ, ℝ) 1 (H t) := hH.comp (contMDiff_const.prodMk contMDiff_id)
+  have hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 fun s ↦ u (s, t) :=
+    hu.comp (contDiff_id.prodMk contDiff_const).contMDiff
+  have hc : ContDiff ℝ 1 (H t ∘ fun s ↦ u (s, t)) := (hHt.comp hγ).contDiff
+  have hc' := ((hc.continuous_deriv le_rfl).norm.pow 2).intervalIntegrable (μ := volume) a b
+  have hint : ∫ s in a..b, ‖deriv (H t ∘ fun s ↦ u (s, t)) s‖ ^ 2 ≤
+      ∫ s in a..b, C * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) :=
+    intervalIntegral.integral_mono_on hab hc' ((hρ.const_mul C).intervalIntegrable _ _)
+      fun s hs ↦ by
+        rw [Manifold.deriv_comp_curve ((hHt _).mdifferentiableAt one_ne_zero)
+          ((hγ _).mdifferentiableAt one_ne_zero), Real.norm_eq_abs, sq_abs,
+          ← hω.symplecticFormAt_curveVelocity_eq_floerEnergyDensity (Kt := fun w ↦ H w.2)
+            ((hu _).mdifferentiableAt one_ne_zero) (hfl s hs)]
+        exact hC s hs _
+  have h := (hc.continuous.continuousOn.norm_sub_sq_le_mul_integral_norm_deriv_sq hab
+    (hc.differentiable one_ne_zero).differentiableOn hc').trans
+    (mul_le_mul_of_nonneg_left hint (sub_nonneg.2 hab))
+  rw [intervalIntegral.integral_const_mul, Real.norm_eq_abs, sq_abs] at h
+  exact h.trans_eq (by ring)
 
 /-- **Changing the perturbation inside a compact region, for a manifold target.** Let `u` and two
 perturbation data `K = K_s ds + K_t dt` and `K' = K'_s ds + K'_t dt` be `C¹` over an open set `U`
