@@ -26,7 +26,7 @@ This file specializes the normal crossings logarithmic forms theory of
   pole at `0`.
 * `TauCeti.DeRham.invSelf_X_notMem_logForms_zero`: on `𝔸¹` over a nontrivial base ring `A`, `1 / X`
   is not a logarithmic `0`-form along `X`.
-* `TauCeti.DeRham.mvPolynomial_dlogProd_mem_weightFiltration_iff`: a product of `l` distinct
+* `Finset.mvPolynomial_dlogProd_mem_weightFiltration_iff`: a product of `l` distinct
   coordinate logarithmic differentials lies in `W_m Ω^l` iff `l ≤ m` over a nontrivial base ring.
 * `TauCeti.DeRham.dlogForm_X_mem_weightFiltration_one` and
   `TauCeti.DeRham.dlogForm_X_notMem_weightFiltration_zero`: on `𝔸¹`, `dX / X` lies in `W_1 Ω¹`
@@ -117,14 +117,14 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
 /-- Over a nontrivial base ring, a product of `l` distinct coordinate logarithmic differentials
 lies in `W_m Ω^l` if and only if `l ≤ m`. -/
 @[simp↓]
-theorem mvPolynomial_dlogProd_mem_weightFiltration_iff {A T ι : Type*}
+theorem _root_.Finset.mvPolynomial_dlogProd_mem_weightFiltration_iff {A T ι : Type*}
     [CommRing A] [Nontrivial A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
     [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
     [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
     {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) (m : ℕ) :
     dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∈
       weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l ↔ l ≤ m :=
-  dlogProd_mem_weightFiltration_iff (KaehlerDifferential.mvPolynomialBasis A ι)
+  (KaehlerDifferential.mvPolynomialBasis A ι).dlogProd_mem_weightFiltration_iff
     MvPolynomial.X s (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
     (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
     (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) v hv
@@ -132,14 +132,14 @@ theorem mvPolynomial_dlogProd_mem_weightFiltration_iff {A T ι : Type*}
 
 /-- A product of logarithmic differentials of distinct branches of a coordinate divisor
 has full weight, independently of their order. -/
-theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
+theorem _root_.Finset.mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
     [CommRing A] [Nontrivial A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
     [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
     [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
     {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) {m : ℕ} (hm : m < l) :
     dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∉
       weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l :=
-  (mvPolynomial_dlogProd_mem_weightFiltration_iff s v hv m).not.mpr (not_le.mpr hm)
+  (s.mvPolynomial_dlogProd_mem_weightFiltration_iff v hv m).not.mpr (not_le.mpr hm)
 
 /-- On `𝔸¹`, `dX / X` belongs to `W_1 Ω¹(log X)`. -/
 theorem dlogForm_X_mem_weightFiltration_one {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]
@@ -161,7 +161,7 @@ theorem dlogForm_X_notMem_weightFiltration_zero {A T : Type*} [CommRing A] [Nont
       weightFiltration A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ 0 1 := by
   let v : Fin 1 ↪ Unit := ⟨fun _ ↦ (), fun a b _ ↦ Subsingleton.elim a b⟩
   simpa only [dlogProd_fin_one] using
-    (mvPolynomial_dlogProd_notMem_weightFiltration_of_lt (A := A) (T := T)
+    (Finset.mvPolynomial_dlogProd_notMem_weightFiltration_of_lt (A := A) (T := T)
       (m := 0) Finset.univ v (fun _ ↦ Finset.mem_univ _) (by omega))
 
 /-- On `𝔸²`, `dX₀ / X₀ ∧ dX₁ / X₁` belongs to `W_2 Ω²(log (X₀ X₁))`. -/
@@ -182,6 +182,6 @@ theorem dlogProd_affinePlane_notMem_weightFiltration_one {A T : Type*} [CommRing
     dlogProd A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ
         (Function.Embedding.refl (Fin 2)) (fun _ ↦ Finset.mem_univ _) ∉
       weightFiltration A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ 1 2 :=
-  mvPolynomial_dlogProd_notMem_weightFiltration_of_lt Finset.univ _ _ (by omega)
+  Finset.mvPolynomial_dlogProd_notMem_weightFiltration_of_lt Finset.univ _ _ (by omega)
 
 end TauCeti.DeRham
