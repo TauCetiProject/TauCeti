@@ -295,7 +295,7 @@ noncomputable def hochschildToMixedCone : X.hochschildComplex.extend e ⟶ X.mix
   inr _
 
 /-- In natural degrees, `hochschildToMixedCone` is the inclusion `inHochschild`. -/
-@[reassoc (attr := simp)]
+@[simp]
 lemma hochschildToMixedCone_f :
     X.hochschildToMixedCone.f n =
       (X.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫ X.inHochschild n := by
