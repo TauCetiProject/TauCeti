@@ -124,6 +124,17 @@ variable {i : A' →ₜ* A} {p : A →ₜ* A''} (hE : IsGroupExtension G i p)
 
 include hE
 
+/-- The kernel of a group extension may be replaced by an equivariantly and topologically isomorphic
+group. -/
+theorem comp_continuousMulEquiv {B' : Type*} [Group B'] [TopologicalSpace B']
+    [MulDistribMulAction G B'] (e : B' ≃ₜ* A') (he : ∀ (g : G) (b : B'), e (g • b) = g • e b) :
+    IsGroupExtension G (i.comp e.toContinuousMonoidHom) p where
+  map_smul_left g b := by simp [he, hE.map_smul_left]
+  map_smul_right := hE.map_smul_right
+  isEmbedding := hE.isEmbedding.comp e.toHomeomorph.isEmbedding
+  surjective := hE.surjective
+  mulExact a := (hE.mulExact a).trans <| by simp [e.surjective.exists]
+
 /-- **Exactness at `Aᴳ`**: a fixed point of `A` maps to `1` in `A''` exactly when it comes from a
 fixed point of `A'`. Since `i` is injective, `A'ᴳ → Aᴳ` is injective as well. -/
 theorem apply_eq_one_iff_exists_mem_fixedPoints {a : A} (ha : a ∈ FixedPoints.subgroup G A) :

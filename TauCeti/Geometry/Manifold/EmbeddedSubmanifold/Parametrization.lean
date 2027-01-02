@@ -32,6 +32,8 @@ is the tangent space of `A`
 
 * `TauCeti.IsEmbeddedSubmanifoldAt.exists_isLocalParametrization`: existence, with `O` in a given
   neighbourhood and `T` a ball.
+* `TauCeti.IsEmbeddedSubmanifoldAt.exists_isOpen_isConnected_inter`: a submanifold is connected in
+  arbitrarily small open neighbourhoods of each of its points.
 * `TauCeti.exists_countable_cover_isLocalParametrization`: countably many of them, around points of
   the submanifold, cover an embedded submanifold.
 * `TauCeti.IsLocalParametrization.fderiv_retraction_comp_fderiv`: `dρ ∘ dψ = 1`, so `ψ` is an
@@ -228,6 +230,17 @@ theorem IsEmbeddedSubmanifoldAt.exists_isLocalParametrization {E : Type*} [Norme
       exact ht
   · rintro ⟨hyA, -, hys, hyb⟩
     exact ⟨p (φ y), hyb, by simp only [hip _ ((hA.mem_iff hys).1 hyA), φ.left_inv hys]⟩
+
+/-- **An embedded submanifold is locally connected.** If `A` is a `C^r` embedded `k`-submanifold
+near a point `x ∈ A`, then every neighbourhood `N` of `x` contains an open `O ∋ x` with `A ∩ O`
+connected. -/
+theorem IsEmbeddedSubmanifoldAt.exists_isOpen_isConnected_inter {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {r : ℕ∞ω} {k : ℕ} {A N : Set E} {x : E}
+    (h : IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k A x) (hx : x ∈ A) (hN : N ∈ 𝓝 x) :
+    ∃ O : Set E, IsOpen O ∧ x ∈ O ∧ O ⊆ N ∧ IsConnected (A ∩ O) := by
+  obtain ⟨ψ, ρ, O, ε, hxO, hON, hψ⟩ := h.exists_isLocalParametrization hx hN
+  exact ⟨O, hψ.isOpen_target, hxO, hON, ⟨x, hx, hxO⟩, hψ.image_eq ▸
+    (convex_ball _ _).isPreconnected.image ψ hψ.contDiffOn.continuousOn⟩
 
 /-- **A submanifold is covered by countably many local parametrizations** by balls of `ℝ^k`. They
 are indexed by points `x` of the submanifold, and the one with index `x` is a parametrization

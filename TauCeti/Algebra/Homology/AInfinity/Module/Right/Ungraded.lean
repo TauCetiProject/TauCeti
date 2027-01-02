@@ -252,6 +252,49 @@ theorem ungradedStasheffMul_apply_eq_of_apply_eq
     rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
     simp only [hg]
 
+/-- **Naturality of the differential terms.** If the components with some algebra input of two
+families, at module inputs `m'` and `m`, correspond under a linear map `q`, then so do their
+differential terms. -/
+theorem ungradedStasheffDiff_apply_eq_map_of_apply_eq_map {M' N' : Type*} [AddCommGroup M']
+    [Module R M'] [AddCommGroup N'] [Module R N']
+    (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] N'))
+    (q : N →ₗ[R] N') {m : M} {m' : M'} (h : ∀ k ≠ 0, ∀ a : Fin k → A, act' k a m' = q (act k a m))
+    (d : A →ₗ[R] A) (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffDiff act' d n a m' = q (ungradedStasheffDiff act d n a m) := by
+  rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_apply, map_sum]
+  exact Finset.sum_congr rfl fun l _ => h n (by have := l.isLt; omega) _
+
+/-- **Naturality of the product terms.** If the components with some algebra input of two
+families, at module inputs `m'` and `m`, correspond under a linear map `q`, then so do their
+product terms. -/
+theorem ungradedStasheffMul_apply_eq_map_of_apply_eq_map {M' N' : Type*} [AddCommGroup M']
+    [Module R M'] [AddCommGroup N'] [Module R N']
+    (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] N'))
+    (q : N →ₗ[R] N') {m : M} {m' : M'} (h : ∀ k ≠ 0, ∀ a : Fin k → A, act' k a m' = q (act k a m))
+    (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffMul act' n a m' = q (ungradedStasheffMul act n a m) := by
+  cases n with
+  | zero => rw [ungradedStasheffMul_zero_apply, ungradedStasheffMul_zero_apply, map_zero]
+  | succ n =>
+    rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply, map_sum]
+    exact Finset.sum_congr rfl fun l _ => h n (by have := l.isLt; omega) _
+
+/-- The differential and product terms of a family with `n` algebra inputs vanish at a module input
+`m` at which its components with some algebra input, and at least `n - 1` of them, vanish. -/
+theorem add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero {m : M} {n : ℕ}
+    (h : ∀ k ≠ 0, n ≤ k + 1 → ∀ a : Fin k → A, act k a m = 0) (d : A →ₗ[R] A) (a : Fin n → A)
+    (x : N) : x + ungradedStasheffDiff act d n a m + ungradedStasheffMul act n a m = x := by
+  have hD : ungradedStasheffDiff act d n a m = 0 := by
+    rw [ungradedStasheffDiff_apply]
+    exact Finset.sum_eq_zero fun l _ => h n (by have := l.isLt; omega) (by omega) _
+  have hM : ungradedStasheffMul act n a m = 0 := by
+    cases n with
+    | zero => exact ungradedStasheffMul_zero_apply _ _ _
+    | succ n =>
+      rw [ungradedStasheffMul_succ_apply]
+      exact Finset.sum_eq_zero fun l _ => h n (by have := l.isLt; omega) le_rfl _
+  rw [hD, hM, add_zero, add_zero]
+
 end StasheffTermsApply
 
 /-! ### The relations as multilinear maps -/
@@ -730,13 +773,8 @@ noncomputable def toUngradedAInfinityRightModule [CharP R 2]
         rcases le_or_gt 2 (k : ℕ) with hk | hk
         · rw [dgAct_apply_of_two_le dM hk, map_zero]
         · exact dgAct_apply_of_two_le dM (by omega) _ _
-      have hdiff : ungradedStasheffDiff (dgAct dM) d (n + 3) a m = 0 := by
-        rw [ungradedStasheffDiff_apply]
-        exact sum_eq_zero fun l _ => dgAct_apply_of_two_le dM (by omega) _ _
-      have hmul : ungradedStasheffMul (dgAct dM) (n + 3) a m = 0 := by
-        rw [ungradedStasheffMul_succ_apply]
-        exact sum_eq_zero fun l _ => dgAct_apply_of_two_le dM (by omega) _ _
-      rw [hcomp, hdiff, hmul, add_zero, add_zero]
+      rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (dgAct dM)
+        fun k _ hk _ => dgAct_apply_of_two_le dM (by omega) _ _, hcomp]
 
 /-- The operation `m₁` of a differential module viewed as an `A∞` module is its differential. -/
 @[simp]

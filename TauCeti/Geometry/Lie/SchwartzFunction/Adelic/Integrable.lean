@@ -40,6 +40,8 @@ weighted integral of a derivative is at most a seminorm of the function times
 * `TauCeti.AdelicSchwartzFunction.integrable_mul_inv_mul`: the convolution integrand
   `q ↦ Φ q * Ψ (q⁻¹ * p)` is integrable.
 * `TauCeti.adelicSchwartzStage.integral_pow_mul_invariantDeriv_le`: the bound by a seminorm.
+* `TauCeti.AdelicSchwartzFunction.continuous_integralSeminorm`: the weighted `L¹` seminorms
+  `Φ ↦ ∫ K ^ k * ‖Φ‖` are continuous, if `m` is s-finite.
 
 ## References
 
@@ -159,30 +161,102 @@ theorem integrable_mul_inv_mul [CompleteSpace E] (hH : H.HasIntegrableInvPow μ)
 
 end AdelicSchwartzFunction
 
-omit [OpensMeasurableSpace G] in
+omit [OpensMeasurableSpace G] [OpensMeasurableSpace Gf] in
 /-- **The weighted integrals of the derivatives are bounded by a seminorm**, for functions of a
 compact support `C` in the finite variable and an open level: the `L¹` norm of `H ^ r * L_w R_v Φ`
 is at most `p_{r + N, w, v} Φ * ∫ H ^ (-N) ∂μ * m C`. -/
-theorem adelicSchwartzStage.integral_pow_mul_invariantDeriv_le [T2Space Gf] [SFinite m] {N : ℕ}
+theorem adelicSchwartzStage.integral_pow_mul_invariantDeriv_le [SFinite m] {N : ℕ}
     (hN : Integrable (fun g ↦ (H g ^ N)⁻¹) μ) {C : Set Gf} {J : Subgroup Gf} (hC : IsCompact C)
     (hJ : IsOpen (J : Set Gf)) (r : ℕ) (w v : List (GroupLieAlgebra I G))
     (φ : adelicSchwartzStage I H C J) :
     ∫ p, H p.1 ^ r * ‖invariantDeriv w v (φ.val p.2) p.1‖ ∂μ.prod m ≤
       seminorm (r + N) w v φ * (∫ g, (H g ^ N)⁻¹ ∂μ) * m.real C := by
   have := (GroupHeight.hasIntegrableInvPow_def.2 ⟨N, hN⟩).sigmaFinite
-  have hCm := hC.isClosed.measurableSet
-  have hi : Integrable (C.indicator (1 : Gf → ℝ)) m :=
-    (integrable_indicator_iff hCm).2 (integrableOn_const hC.measure_lt_top.ne)
+  -- `C` need not be measurable if `Gf` is not Hausdorff, so a measurable hull `S` replaces it.
+  let S := toMeasurable m C
+  have hS : MeasurableSet S := measurableSet_toMeasurable m C
+  have hi : Integrable (S.indicator (1 : Gf → ℝ)) m :=
+    (integrable_indicator_iff hS).2 <| integrableOn_const <| by
+      simpa [S, measure_toMeasurable] using hC.measure_lt_top.ne
   have h := integral_prod_mul (μ := μ) (ν := m)
-    (fun g ↦ seminorm (r + N) w v φ * (H g ^ N)⁻¹) (C.indicator (1 : Gf → ℝ))
-  rw [integral_const_mul, integral_indicator_one hCm] at h
+    (fun g ↦ seminorm (r + N) w v φ * (H g ^ N)⁻¹) (S.indicator (1 : Gf → ℝ))
+  rw [integral_const_mul, integral_indicator_one hS, measureReal_def, measure_toMeasurable,
+    ← measureReal_def] at h
   rw [← h]
   refine integral_mono_of_nonneg (.of_forall fun p ↦ mul_nonneg (pow_nonneg (H.nonneg p.1) r)
     (norm_nonneg _)) ((hN.const_mul _).mul_prod hi) (.of_forall fun p ↦ ?_)
-  by_cases hp : p.2 ∈ C
+  by_cases hp : p.2 ∈ S
   · simp only [Set.indicator_of_mem hp, Pi.one_apply, mul_one]
     rw [← div_eq_mul_inv, le_div_iff₀ (pow_pos (H.pos p.1) N), mul_right_comm, ← pow_add]
     exact le_seminorm hC hJ (r + N) w v φ p.1 p.2
-  · simp [Set.indicator_of_notMem hp, (mem_biInvariantSupportedIn.1 φ.property).1 p.2 hp]
+  · simp [Set.indicator_of_notMem hp, (mem_biInvariantSupportedIn.1 φ.property).1 p.2
+      fun h ↦ hp (subset_toMeasurable m C h)]
+
+namespace AdelicSchwartzFunction
+
+variable [SecondCountableTopologyEither G Gf] {K : GroupHeight (G × Gf)}
+  (hK : K.restrictFst.HasIntegrableInvPow μ)
+
+variable (I m) in
+/-- **The weighted `L¹` seminorm** `Φ ↦ ∫ K ^ k * ‖Φ‖` on adelic Schwartz functions, for a height
+`K` on `G × Gf` such that some negative power of `K (·, 1)` is integrable. -/
+noncomputable def integralSeminorm (k : ℕ) :
+    Seminorm ℂ (AdelicSchwartzFunction I K.restrictFst Gf) :=
+  .of (fun Φ ↦ ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m)
+    (fun Φ Ψ ↦ by
+      rw [← integral_add (integrable_pow_mul_norm hK Φ k) (integrable_pow_mul_norm hK Ψ k)]
+      refine integral_mono (integrable_pow_mul_norm hK (Φ + Ψ) k)
+        ((integrable_pow_mul_norm hK Φ k).add (integrable_pow_mul_norm hK Ψ k)) fun p ↦ ?_
+      rw [add_apply, ← mul_add]
+      exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (K.nonneg p) k))
+    fun c Φ ↦ by simp only [smul_apply, norm_smul, mul_left_comm _ ‖c‖, integral_const_mul]
+
+variable (m) in
+@[simp]
+theorem integralSeminorm_apply (k : ℕ) (Φ : AdelicSchwartzFunction I K.restrictFst Gf) :
+    integralSeminorm I m hK k Φ = ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m :=
+  (rfl)
+
+variable (I m) in
+/-- **The weighted `L¹` seminorms are continuous** on the space of adelic Schwartz functions,
+if `m` is s-finite. -/
+theorem continuous_integralSeminorm [SFinite m] (k : ℕ) :
+    Continuous (integralSeminorm I m hK k) := by
+  refine (FinalLocallyConvexTopology.continuous_seminorm_iff (stageFamily I K.restrictFst Gf) _).2
+    fun ⟨C, J⟩ ↦ ?_
+  obtain ⟨N, hN⟩ := GroupHeight.hasIntegrableInvPow_def.1 hK
+  obtain ⟨c, hc₀, hc⟩ := K.exists_forall_mem_le_restrictFst C.isCompact
+  have hI : 0 ≤ ∫ g, (K.restrictFst g ^ N)⁻¹ ∂μ :=
+    integral_nonneg fun g ↦ inv_nonneg.2 (pow_nonneg (K.restrictFst.nonneg g) N)
+  obtain ⟨b, hb⟩ : ∃ b : NNReal, (b : ℝ) = c ^ k * ((∫ g, (K.restrictFst g ^ N)⁻¹ ∂μ) * m.real C) :=
+    ⟨⟨_, by positivity⟩, rfl⟩
+  rw [coe_stageFamily, ← Seminorm.coe_comp]
+  refine Seminorm.continuous_of_le (p := (integralSeminorm I m hK k).comp (ofStage C J))
+    (q := b • adelicSchwartzStage.seminorm (k + N) [] [])
+    ((adelicSchwartzStage.continuous_seminorm C.isCompact J.isOpen (k + N) [] []).const_smul b)
+    (Seminorm.le_def.2 fun φ ↦ ?_)
+  have h := adelicSchwartzStage.integral_pow_mul_invariantDeriv_le (m := m) hN C.isCompact
+    J.isOpen k [] [] φ
+  have hi := integrable_pow_mul_invariantDeriv hK k [] [] (ofStage C J φ) (m := m)
+  simp only [invariantDeriv_nil_nil] at h hi
+  calc integralSeminorm I m hK k (ofStage C J φ)
+      ≤ ∫ p, c ^ k * (K.restrictFst p.1 ^ k * ‖ofStage C J φ p‖) ∂μ.prod m := by
+        refine integral_mono (integrable_pow_mul_norm hK _ k) (hi.const_mul _) fun p ↦ ?_
+        by_cases hp : p.2 ∈ C
+        · simp only [← mul_assoc, ← mul_pow]
+          gcongr
+          · exact K.nonneg p
+          · exact (hc p.1 p.2 hp).1
+        · simp [(mem_biInvariantSupportedIn.1 φ.property).1 p.2 hp]
+    _ ≤ c ^ k * (adelicSchwartzStage.seminorm (k + N) [] [] φ *
+          (∫ g, (K.restrictFst g ^ N)⁻¹ ∂μ) * m.real C) := by
+        rw [integral_const_mul]
+        simp only [ofStage_apply]
+        gcongr
+    _ = (b • adelicSchwartzStage.seminorm (k + N) [] []) φ := by
+        rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul, hb]
+        ring
+
+end AdelicSchwartzFunction
 
 end TauCeti

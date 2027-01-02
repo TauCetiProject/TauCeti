@@ -71,6 +71,8 @@ The case of Laurent series and formal coordinates is in `TauCeti.Algebra.Lie.Ope
   `c = κ(f, q)` changes by `a δ(c) + 2 δ(a) c - (1/2) κ(f, e) δ³(a)`.
 * `IsSl2Triple.operLieDeriv_commutator`: the infinitesimal pullbacks represent the derivations
   `a δ`.
+* `IsSl2Triple.smul_gradedPullback_operLieDeriv`: the infinitesimal pullbacks are equivariant under
+  pullbacks.
 
 ## References
 
@@ -115,10 +117,7 @@ theorem gradedPullback_mem_ker_ad_e (σ : B →ₐ[K] B') (v : B'ˣ) {q : B ⊗[
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
     gradedPullback hρ σ v q ∈ (ad K 𝔤 e).ker.baseChange B' := by
   have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast hρ
-  rw [ad_eq_toEnd] at hq ⊢
-  refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hq
-  rw [smul_lie]
-  exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hx)
+  exact gradedPullback_mem_baseChange hρ σ v (fun x ↦ t.lie_inv_two_smul_h_mem_ker_ad_e) hq
 
 /-! ### The pullback -/
 
@@ -372,11 +371,8 @@ theorem baseChange_one_tmul_f_operLieDeriv {κ : LinearMap.BilinForm K 𝔤} (h�
 theorem operLieDeriv_mem_ker_ad_e (a : B) {q : B ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
     t.operLieDeriv δ a q ∈ (ad K 𝔤 e).ker.baseChange B := by
   rw [operLieDeriv_def]
-  refine sub_mem (gradedLieDeriv_mem_baseChange (fun x hx ↦ ?_) δ a hq)
+  exact sub_mem (gradedLieDeriv_mem_baseChange (fun x ↦ t.lie_inv_two_smul_h_mem_ker_ad_e) δ a hq)
     (Submodule.smul_mem _ _ (Submodule.tmul_mem_baseChange_of_mem 1 (by simp)))
-  rw [ad_eq_toEnd] at hx ⊢
-  rw [smul_lie]
-  exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hx)
 
 /-- **The infinitesimal pullbacks represent the derivations `a δ`.** The affine maps `δ_a`, with
 linear parts `L_a q = a δ(q) + δ(a) (q + [ρ, q])` (`TauCeti.gradedLieDeriv`), satisfy
@@ -418,6 +414,31 @@ theorem operPullback_eq_add_smul_operLieDeriv {δ : Derivation K B B} {σ : B �
   rw [operPullback_def, operLieDeriv_def, δ.schwarzian_of_val_eq_one_add hε hδ hv, smul_sub,
     ← add_sub_assoc, smul_smul, mul_left_comm,
     smul_gradedPullback_eq_add_smul_gradedLieDeriv hρ hε hσ hv]
+
+/-- **The infinitesimal pullbacks are equivariant.** Let `σ` satisfy the chain rule
+`δ' (σ b) = v σ(δ b)`, so that the vector field `a δ` pulls back to `v⁻¹ σ(a) δ'`. Then the linear
+part `q ↦ v v^ρ(σ(q))` of the pullback `q ↦ q^σ` carries the infinitesimal pullback `δ_a q` along
+`a δ` to the infinitesimal pullback of `q^σ` along `v⁻¹ σ(a) δ'`. -/
+theorem smul_gradedPullback_operLieDeriv {δ : Derivation K B B} {δ' : Derivation K B' B'}
+    {σ : B →ₐ[K] B'} {v : B'ˣ} (hσ : ∀ b, δ' (σ b) = v * σ (δ b)) (a : B) (q : B ⊗[K] 𝔤) :
+    (v : B') • gradedPullback hρ σ v (t.operLieDeriv δ a q) =
+      t.operLieDeriv δ' (↑v⁻¹ * σ a) (t.operPullback hρ σ v δ' q) := by
+  have h2 (c : B') : gradedLieDeriv ((2 : K)⁻¹ • h) δ' (↑v⁻¹ * σ a) (c • (1 : B') ⊗ₜ[K] e) =
+      (↑v⁻¹ * σ a * δ' c + 2 * (δ' (↑v⁻¹ * σ a) * c)) • 1 ⊗ₜ e := by
+    have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast hρ
+    have he := gradedLieDeriv_tmul_of_mem (j := 1) t.e_mem_eigenspace_ad_inv_two_smul δ'
+      (↑v⁻¹ * σ a) c
+    simpa [TensorProduct.smul_tmul', one_add_one_eq_two] using he
+  -- The transformation of `δ³ a` cancels the Lie derivative of the Schwarzian term of `q^σ`.
+  have hS := δ.sq_mul_map_iterate_three δ' hσ a
+  rw [operLieDeriv_def, operLieDeriv_def, operPullback_def, map_sub, map_sub, smul_sub,
+    smul_gradedPullback_gradedLieDeriv hρ hσ, h2, gradedPullback_smul,
+    t.gradedPullback_one_tmul_e hρ]
+  generalize ↑v⁻¹ * σ a = a' at *
+  simp only [map_mul, TauCeti.map_invOf_ofNat, Derivation.leibniz, smul_smul, sub_sub, ← add_smul,
+    smul_eq_mul, Derivation.map_invOf_ofNat, mul_zero, add_zero]
+  congr 2
+  linear_combination ⅟(2 : B') * hS
 
 end Deriv
 
