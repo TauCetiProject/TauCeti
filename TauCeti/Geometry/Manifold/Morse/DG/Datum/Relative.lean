@@ -92,12 +92,10 @@ theorem relativeCocycle_m_criticalPointsNegEquiv
     D.relativeCocycle.m (D.criticalPointsNegEquiv x) (D.criticalPointsNegEquiv y) =
       D.neg.barraudCorneaCocycle.m x y := by
   rw [DGMorseRegionDatum.relativeCocycle_m, DGMorseRegionDatum.cochainCocycle_m,
-    cocycle_m_eq_barraudCorneaCocycle_m, barraudCorneaCocycle_def D.neg]
-  refine ((D.isAdapted.barraudCorneaCocycle_negMorseTwistingChainSystem_m D.isMorse
-    D.subset_closure_range_level D.evalMap_eq D.level_ne D.chainSystem x y).trans ?_).symm
-  rw [IsAdaptedPseudoGradient.barraudCorneaCochainCocycle_m, barraudCorneaCocycle_def]
-  -- The critical points on the two sides agree by `coe_criticalPointsNegEquiv`, proved by `rfl`.
-  rfl
+    cocycle_m_eq_barraudCorneaCocycle_m, barraudCorneaCocycle_neg,
+    IsAdaptedPseudoGradient.barraudCorneaCocycle_negMorseTwistingChainSystem_m,
+    IsAdaptedPseudoGradient.barraudCorneaCochainCocycle_m, barraudCorneaCocycle_def,
+    coe_criticalPointsNegEquiv, coe_criticalPointsNegEquiv]
 
 /-- **The DG Morse complex of the opposite datum is the relative complex** of a DG Morse datum of a
 closed manifold, naturally in the DG local system, by relabelling the critical points. -/
