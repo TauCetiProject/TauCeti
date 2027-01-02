@@ -22,6 +22,7 @@ import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Ring.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -42,10 +43,10 @@ The subgroup `GL_n(𝒪)` is compact open of invertible pro-order in `k`
 the other statements of `TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic`, on the vectors
 spanning the invariants and on their Hecke character, apply to it directly.
 
-Both bounds are cases of statements for an open embedding `R → F` of a compact Hausdorff topological
-ring into a topological field, with `k` of any characteristic in which `GL_n(R)` has invertible
-pro-order, when the Hecke algebra of level `GL_n(R)` is commutative. This holds for instance when
-`R` is a compact open valuation subring of `F`
+These results are cases of statements for an open embedding `R → F` of a compact Hausdorff
+topological ring into a topological field, with `k` of any characteristic in which `GL_n(R)` has
+invertible pro-order, when the Hecke algebra of level `GL_n(R)` is commutative. This holds for
+instance when `R` is a compact open valuation subring of `F`
 (`ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`).
 
 Over a commutative ring in which `GL_n(𝒪)` has invertible pro-order, the generalized Steinberg
@@ -56,11 +57,14 @@ since `GL_n(𝒪)` is transitive on the flag varieties.
 
 * `HeckeRing.GLn.finrank_invariants_integralGL_le_one`,
   `HeckeRing.GLn.rank_invariants_integralGL_le_one_of_uncountable`: the bounds for a compact ring
-  openly embedded in a topological field, with commutative Hecke algebra.
+  openly embedded in a topological field, with commutative Hecke algebra;
+  `HeckeRing.GLn.finrank_invariants_integralGL_eq_one_of_uncountable`: over an uncountable field,
+  nonzero invariants are a line.
 * `Representation.finrank_spherical_le_one`: the bound for an irreducible admissible representation
   of `GL_n` of a nonarchimedean local field.
 * `Representation.rank_spherical_le_one_of_uncountable`: over an uncountable field, the bound
-  without admissibility.
+  without admissibility; `Representation.finrank_spherical_eq_one_of_uncountable`: the invariants
+  are a line if they are nonzero.
 * `TauCeti.invariants_integralGL_generalizedSteinberg_eq_bot`: over a commutative ring in
   which `GL_n(𝒪)` has invertible pro-order, the generalized Steinberg representation of a set of
   simple reflections, not all of them, has no nonzero `GL_n(𝒪)`-invariants.
@@ -111,6 +115,21 @@ theorem rank_invariants_integralGL_le_one_of_uncountable [SecondCountableTopolog
   have := QuotientGroup.countable_of_isOpen (isOpen_integralGL n h)
   HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (isOpen_integralGL n h) hU
 
+omit [IsTopologicalRing R] in
+/-- **The line of `GL_n(R)`-invariants, uncountable field.** Over an uncountable algebraically
+closed field, and for a second countable field `F`, the `GL_n(R)`-invariants of an irreducible
+representation of `GL_n(F)` are a line if they are nonzero, under the hypotheses on `R` of
+`HeckeRing.GLn.finrank_invariants_integralGL_le_one`. -/
+theorem finrank_invariants_integralGL_eq_one_of_uncountable [SecondCountableTopology F]
+    [Uncountable k] (h : IsOpenEmbedding (algebraMap R F))
+    (hU : HasUnitProOrder k (integralGL R F n))
+    (h0 : invariants (ρ.comp (integralGL R F n).subtype) ≠ ⊥) :
+    Module.finrank k (invariants (ρ.comp (integralGL R F n).subtype)) = 1 :=
+  have := h.isInducing.isTopologicalRing (algebraMap R F)
+  have := compactSpace_integralGL n h.continuous
+  have := QuotientGroup.countable_of_isOpen (isOpen_integralGL n h)
+  HeckeAlgebraLevel.finrank_invariants_eq_one_of_uncountable (isOpen_integralGL n h) hU h0
+
 end HeckeRing.GLn
 
 namespace Representation
@@ -139,6 +158,17 @@ theorem rank_spherical_le_one_of_uncountable [Uncountable k] :
     Module.rank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 :=
   rank_invariants_integralGL_le_one_of_uncountable
     (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal (hasUnitProOrder_of_algebra ℚ)
+
+/-- **The spherical line of an unramified representation of `GL_n`.** Let `F` be a nonarchimedean
+local field and `k` an uncountable algebraically closed field of characteristic zero, such as `ℂ`.
+If an irreducible representation of `GL_n(F)` over `k` has a nonzero vector fixed by `GL_n(𝒪[F])`,
+then the fixed vectors form a line. Smoothness is not a hypothesis, since it follows from the
+existence of such a vector. -/
+theorem finrank_spherical_eq_one_of_uncountable [Uncountable k]
+    (h : invariants (ρ.comp (integralGL 𝒪[F] F n).subtype) ≠ ⊥) :
+    Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) = 1 :=
+  finrank_invariants_integralGL_eq_one_of_uncountable
+    (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal (hasUnitProOrder_of_algebra ℚ) h
 
 end Representation
 

@@ -116,11 +116,7 @@ theorem nonempty_iso_ofFramed_iff (ρ σ : Γ →ₜ* GL n A) :
     obtain ⟨Q, hQ⟩ := e.toRepresentationEquiv.symm.exists_conj_ofGL
     exact ⟨Q, hQ⟩
   · rintro ⟨P, hP⟩
-    let L : (n → A) ≃ₗ[A] (n → A) := Matrix.GeneralLinearGroup.toLin P |>.toLinearEquiv
-    refine ⟨Iso.ofEquiv (.mk L fun g => LinearMap.ext fun v => ?_)⟩
-    have hg : (σ g : Matrix n n A) * P = P * ρ g := by simp [hP g, mul_assoc]
-    have := congr_arg (fun M => M *ᵥ v) hg
-    simpa [L, ofFramed_apply, Matrix.mulVec_mulVec] using this.symm
+    exact ⟨Iso.ofEquiv (P.ofGLIntertwiner fun g ↦ (eq_mul_inv_iff_mul_eq.mp (hP g)).symm)⟩
 
 /-- **The characteristic polynomials of a framed representation** are those of its matrices. -/
 @[simp]

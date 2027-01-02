@@ -310,9 +310,7 @@ subgroup of the commutative group of points of `G` with values in `Z`. -/
 noncomputable def torsionPointsMulEquiv :
     (Z ⟶ (torsion G n).X) ≃* (zpowGroupHom n : (Z ⟶ G.X) →* (Z ⟶ G.X)).ker :=
   (kernelPointsMulEquiv _ Z).trans <| MulEquiv.subgroupCongr <|
-    congrArg MonoidHom.ker <| MonoidHom.ext fun (x : Z ⟶ G.X) ↦
-      (congrArg (x ≫ ·) (CommGrp.intCast_hom_hom_hom G n)).trans <|
-        (GrpObj.comp_zpow x (𝟙 G.X) n).trans (congrArg (· ^ n) (Category.comp_id x))
+    congrArg MonoidHom.ker <| CommGrp.monoidHom_intCast_hom_hom_hom G n Z
 
 /-- A point of the `n`-torsion corresponds to its image in `G`. -/
 @[simp]

@@ -106,10 +106,9 @@ theorem invariantsComap_surjective_of_range_pow_succ_eq (hsurj : Function.Surjec
     (hT : ∃ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ (n + 1)) =
       LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n)) :
     Function.Surjective (pr.invariantsComap K) :=
-  pr.invariantsComap_surjective_of_eq_smul hsurj hN hK (fun c hc ↦
-      let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc
-      ⟨n, hn.2, h⟩)
-    haK (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon
+  pr.invariantsComap_surjective_of_eq_smul hsurj hN hK
+    (Subgroup.exists_mem_eq_mul (L := (K ⊓ N' : Subgroup G)) hf.exists_eq_mul) haK
+    (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon
     (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
       (K.isOpen_conjAct_smul_subgroupOf hKo _))
     (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
@@ -335,7 +334,7 @@ end IntertwiningMap
 representation of `G`, let `φ : M → G` be a continuous homomorphism, and let `pr : V → W` be a
 surjective intertwining map that kills the vectors `n v - v` with `n ∈ N`. Suppose that every
 compact open subgroup of `M` contains `φ⁻¹(K)` for some compact open subgroup `K` of `G`, of
-pro-order invertible in `A`, that factors as `N φ(φ⁻¹(K)) L` for a set `L`, where for some `a` in
+pro-order invertible in `A`, such that `K ⊆ N φ(φ⁻¹(K)) L` for a set `L`, where for some `a` in
 `M` the element `a⁻¹` conjugates `φ⁻¹(K)` into itself and `L` into `K`, and the powers of `φ(a)⁻¹`
 conjugate `L` into every neighbourhood of `1`. Then `W` is an admissible representation of `M`. For
 an Iwahori factorization `L` is `K ∩ N'`, and `a` is positive. -/

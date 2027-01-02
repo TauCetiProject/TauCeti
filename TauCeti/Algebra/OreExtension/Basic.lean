@@ -858,6 +858,13 @@ theorem coeff_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
   | zero => simp
   | add m a p _ _ hp => simp [hp, coeff_monomial, apply_ite f]
 
+/-- The map of Ore extensions induced by `f` is semilinear over `f`. -/
+@[simp]
+theorem mapRingHom_smul (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (a : R) (p : OreExtension σ δ) :
+    mapRingHom f hσ hδ (a • p) = f a • mapRingHom f hσ hδ p := by
+  rw [smul_eq_C_mul, smul_eq_C_mul, map_mul, mapRingHom_C]
+
 /-- An Ore polynomial is in the range of the map of Ore extensions induced by `f` exactly when its
 coefficients are in the range of `f`. -/
 theorem mem_range_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
@@ -929,6 +936,13 @@ theorem coeff_mapAlgHom (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
     (hδ : ∀ a, f (δ a) = δ' (f a)) (p : OreExtension σ δ) (n : ℕ) :
     coeff (mapAlgHom f hσ hδ p) n = f (coeff p n) :=
   coeff_mapRingHom (f : R →+* R') hσ hδ p n
+
+/-- The map of Ore extensions induced by `f` is semilinear over `f`. -/
+@[simp]
+theorem mapAlgHom_smul (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (a : R) (p : OreExtension σ δ) :
+    mapAlgHom f hσ hδ (a • p) = f a • mapAlgHom f hσ hδ p :=
+  mapRingHom_smul (f : R →+* R') hσ hδ a p
 
 /-- An algebra equivalence of coefficients intertwining the twists and the skew derivations
 induces a `k`-algebra equivalence of Ore extensions, which is `e` on the coefficients and fixes
