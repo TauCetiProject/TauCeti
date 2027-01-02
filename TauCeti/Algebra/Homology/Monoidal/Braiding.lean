@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ComplexShape.Signs
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
+public import TauCeti.CategoryTheory.Monoidal.Braided.TensorPow
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.Tactic.Ring
@@ -47,6 +48,9 @@ structures.
 * `TauCeti.ι_tensorμ`: on a homogeneous summand, the middle-four interchange
   `MonoidalCategory.tensorμ` of cochain complexes is that of `C`, with the Koszul sign of
   the two factors it exchanges.
+* `TauCeti.ιTensorObj_tensorPowSuccIso_hom_tensorPowShiftIso_inv`: on a homogeneous summand, the
+  inverse of the cyclic shift of a tensor power moves the last factor to the front with the Koszul
+  sign.
 
 The two auxiliary equations `HomologicalComplex.whiskerLeft_eq_mapBifunctorMap` and
 `HomologicalComplex.whiskerRight_eq_mapBifunctorMap` of
@@ -335,6 +339,26 @@ variable [∀ X, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X
 noncomputable instance koszulSymmetricCategory :
     SymmetricCategory (CochainComplex C ℤ) where
   symmetry X Y := HomologicalComplex.tensorBraiding_hom_comp_tensorBraiding_hom X Y
+
+variable {C} in
+/-- **The Koszul sign of the cyclic shift of a tensor power.** The inverse of the cyclic shift
+`tensorPowShiftIso A n` moves the last factor of `tensorPow A (n + 1)` to the front. On the summand
+of `tensorPow A n ⊗ A` of bidegree `(p, q)`, it exchanges the two factors with the sign
+`(-1) ^ (p * q)`. -/
+@[reassoc]
+lemma ιTensorObj_tensorPowSuccIso_hom_tensorPowShiftIso_inv (A : CochainComplex C ℤ) (n : ℕ)
+    (p q j : ℤ) (h : p + q = j) :
+    HomologicalComplex.ιTensorObj (tensorPow A n) A p q j h ≫ (tensorPowSuccIso A n).hom.f j ≫
+        (tensorPowShiftIso A n).inv.f j =
+      (p * q).negOnePow • ((β_ ((tensorPow A n).X p) (A.X q)).hom ≫
+        HomologicalComplex.ιTensorObj A (tensorPow A n) q p j ((add_comm q p).trans h)) := by
+  have e : (tensorPowSuccIso A n).hom ≫ (tensorPowShiftIso A n).inv =
+      (β_ (tensorPow A n) A).hom := by
+    rw [tensorPowShiftIso_inv, Iso.hom_inv_id_assoc,
+      SymmetricCategory.braiding_swap_eq_inv_braiding]
+  rw [← HomologicalComplex.comp_f, e, braiding_eq_tensorBraiding]
+  simpa only [ComplexShape.σ_up_ℤ] using
+    HomologicalComplex.ιTensorObj_tensorBraiding_hom_f (tensorPow A n) A p q j h
 
 end Symmetric
 

@@ -69,7 +69,7 @@ lemma fromSimplex_map_σ_apply_natCast {n : ℕ} (i : Fin (n + 1)) {r : ℕ} (hr
   exact h
 
 /-- `δ i` fixes `-1` for `i ≤ n`, as it sends `n` to `n + 1`. -/
-private lemma δ_apply_neg_one {n : ℕ} (i : Fin (n + 2)) (hi : (i : ℕ) ≤ n) :
+lemma fromSimplex_map_δ_apply_neg_one {n : ℕ} (i : Fin (n + 2)) (hi : (i : ℕ) ≤ n) :
     fromSimplex.map (SimplexCategory.δ i) (-1) = -1 := by
   conv_lhs => rw [show (-1 : ℤ) = ((Fin.last n : ℕ) : ℤ) +
     (-1) * ((((SimplexCategory.mk n).len : ℕ) : ℤ) + 1) by simp]
@@ -78,7 +78,7 @@ private lemma δ_apply_neg_one {n : ℕ} (i : Fin (n + 2)) (hi : (i : ℕ) ≤ n
   split_ifs <;> push_cast <;> omega
 
 /-- `σ i` sends `-1` to `-1`, as it sends `n + 1` to `n`. -/
-private lemma σ_apply_neg_one {n : ℕ} (i : Fin (n + 1)) :
+lemma fromSimplex_map_σ_apply_neg_one {n : ℕ} (i : Fin (n + 1)) :
     fromSimplex.map (SimplexCategory.σ i) (-1) = -1 := by
   conv_lhs => rw [show (-1 : ℤ) = ((Fin.last (n + 1) : ℕ) : ℤ) +
     (-1) * ((((SimplexCategory.mk (n + 1)).len : ℕ) : ℤ) + 1) by simp]
@@ -95,7 +95,7 @@ lemma fromSimplex_map_δ_apply_natCast_sub_one {n : ℕ} (i : Fin (n + 2)) (hi :
     fromSimplex.map (SimplexCategory.δ i) ((r : ℤ) - 1) =
       if r ≤ (i : ℕ) then (r : ℤ) - 1 else r := by
   rcases r with _ | r
-  · simpa using δ_apply_neg_one i hi
+  · simpa using fromSimplex_map_δ_apply_neg_one i hi
   · rw [Nat.cast_succ, add_sub_cancel_right, fromSimplex_map_δ_apply_natCast i (by omega)]
     simp only [Nat.succ_le_iff]
 
@@ -104,7 +104,7 @@ lemma fromSimplex_map_σ_apply_natCast_sub_one {n : ℕ} (i : Fin (n + 1)) {r : 
     fromSimplex.map (SimplexCategory.σ i) ((r : ℤ) - 1) =
       if (i : ℕ) + 1 < r then (r : ℤ) - 2 else r - 1 := by
   rcases r with _ | r
-  · simpa using σ_apply_neg_one i
+  · simpa using fromSimplex_map_σ_apply_neg_one i
   · rw [Nat.cast_succ, add_sub_cancel_right, fromSimplex_map_σ_apply_natCast i (by omega)]
     split_ifs <;> omega
 
@@ -163,7 +163,7 @@ lemma σ_zero_comp_τ (n : ℕ) :
   rcases r with _ | _ | r
   · rw [show ((0 : ℕ) : ℤ) - 1 - 1 = -2 by simp, σ_last_apply_neg_two]
     simp
-  · rw [show ((0 + 1 : ℕ) : ℤ) - 1 - 1 = -1 by simp, σ_apply_neg_one]
+  · rw [show ((0 + 1 : ℕ) : ℤ) - 1 - 1 = -1 by simp, fromSimplex_map_σ_apply_neg_one]
     simp
   · rw [show ((r + 1 + 1 : ℕ) : ℤ) - 1 - 1 = (r : ℤ) by push_cast; ring,
       fromSimplex_map_σ_apply_natCast _ (by omega)]

@@ -46,8 +46,9 @@ For a monoid object `M`, `TauCeti.listTensorMul M l` multiplies the factors of t
 product of copies of `M` labelled by `l`, with the unit for the empty list. It is compatible with
 splitting a concatenation (`listTensorAppendIso_hom_listTensorMul`) and with grouping
 (`listTensorFlatMapIso_hom_listTensorMul`): multiplying the factors of each group and then the
-results is multiplying all factors at once. These are the components of the maps of the category
-of operators that a commutative monoid object defines.
+results is multiplying all factors at once. Homomorphisms of monoid objects commute with it
+(`listTensorMul_naturality`). These are the components of the maps of the category of operators that
+a commutative monoid object defines.
 
 ## References
 
@@ -444,6 +445,19 @@ lemma listTensorFlatMapIso_hom_listTensorMul (L : κ → List ι) (N : List κ) 
     congr 1
     simp only [tensorHom_def, MonoidalCategory.whiskerLeft_comp, Category.assoc]
     rw [whisker_exchange_assoc]
+
+variable {M} {N : C} [MonObj N]
+
+/-- Homomorphisms of monoid objects commute with the multiplication of the factors of an ordered
+tensor product. -/
+@[reassoc]
+lemma listTensorMul_naturality (f : M ⟶ N) [IsMonHom f] (l : List ι) :
+    listTensorMap (fun _ ↦ f) l ≫ listTensorMul N l = listTensorMul M l ≫ f := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [listTensorMap_cons, listTensorMul_cons, tensorHom_def, Category.assoc,
+      ← whiskerLeft_comp_assoc, ih, IsMonHom.mul_hom, whisker_exchange_assoc]
 
 end Mon
 

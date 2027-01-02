@@ -523,6 +523,26 @@ lemma listTensorPermIso_perm_append_comm_assoc_hom {l₁ l₂ : List ι}
     rw [BraidedCategory.braiding_tensor_left_hom]
     monoidal
 
+/-- Moving the first factor `X a` to the end is the braiding with the other factors if `X a` has
+identity self-braiding whenever `a` occurs among them. -/
+@[reassoc]
+lemma listTensorPermIso_perm_append_singleton_hom {a : ι} {l : List ι}
+    (ha : a ∈ l → (β_ (X a) (X a)).hom = 𝟙 _) :
+    (listTensorPermIso X (List.perm_append_singleton a l).symm).hom ≫
+        (listTensorAppendIso X l [a]).hom ≫ _ ◁ (ρ_ (X a)).hom =
+      (β_ (X a) (listTensor X l)).hom := by
+  have h := listTensorPermIso_perm_middle_hom X ha []
+  have hl : l = l ++ [] := (List.append_nil l).symm
+  have hr : (listTensorAppendIso X l []).hom =
+      eqToHom (congrArg (listTensor X) hl.symm) ≫ (ρ_ (listTensor X l)).inv := by
+    rw [Iso.eq_comp_inv, listTensorAppendIso_nil_right_hom]
+  rw [← listTensorPermIso_hom_listTensorPermIso_hom X ((List.Perm.of_eq hl).cons a)
+      List.perm_middle.symm, Category.assoc, reassoc_of% h,
+    listTensorPermIso_cons X a (.of_eq hl), listTensorPermIso_of_eq X hl, hr, whiskerLeftIso_hom,
+    eqToIso.hom, ← MonoidalCategory.whiskerLeft_comp_assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
+  monoidal
+
 /-- Reordering groups commutes with grouping if `X a` has identity self-braiding whenever `a`
 belongs to both `L j` and `L k` for distinct `j` and `k` in `M`. Repetitions of a single group
 label impose no further condition. -/
