@@ -54,9 +54,9 @@ The scheme-theoretic counterparts, for schemes in a single universe, are
 
 ## Main declarations
 
-* `AlgHom.connectedSpace_primeSpectrum_tensorProduct`: connectedness of the
-  spectrum of an algebra over any commutative ring descends from an extension of a field over that
-  ring.
+* `AlgHom.connectedSpace_primeSpectrum_tensorProduct`: for an algebra `A` over any
+  commutative ring `R` and a homomorphism `E → F` of commutative `R`-algebras with `E` a field,
+  connectedness of the spectrum of `F ⊗[R] A` descends to that of `E ⊗[R] A`.
 * `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_isAlgClosed_tensorProduct`: connectedness
   over one algebraically closed extension gives connectedness over every field extension.
 * `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_algHom`: a connected algebra with a

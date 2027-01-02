@@ -211,13 +211,48 @@ theorem corootPoints_mul_weylElement (i : ι) (c u : Aˣ) :
     pointsMulEquiv_cocharPoints_symm_zpowersHom, LinearMap.pairing_coweightCocharacter, toAdd_ofAdd,
     P.root_coroot_eq_pairing, P.pairing_same, zpow_two, pow_two]
 
+/-- **A Weyl element acts on the torus through the reflection of its root:**
+`n_i(u) t n_i(u)⁻¹ = s_i(t)`. -/
+theorem weylElement_mul_mapDomain (i : ι)
+    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) (u : Aˣ) :
+    D.weylElement i u * T.coordinateMap.hom.mapDomain t =
+      T.coordinateMap.hom.mapDomain (pointsMap (MulDistribMulAction.toMulAut P.Aut
+        (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom t) *
+        D.weylElement i u := by
+  rw [mapDomain_pointsMap_reflection, mul_assoc, mapDomain_mul_weylElement,
+    D.weylElement_eq_corootPoints_mul i (_ * u), D.weylElement_eq_corootPoints_mul i u, map_mul]
+  simp only [mul_assoc, inv_mul_cancel_left]
+
+/-- **A Weyl element acts on the torus through the reflection of its root**, in the sense of
+`BialgHom.ConjugatesBy`: `n_i(u) t n_i(u)⁻¹ = s_i(t)` for all points `t` of `T` with values in
+algebras over the ring of values of `n_i(u)`. -/
+theorem conjugatesBy_weylElement (i : ι) (u : Aˣ) :
+    T.coordinateMap.hom.ConjugatesBy (D.weylElement i u) (MulDistribMulAction.toMulAut P.Aut
+      (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom :=
+  (BialgHom.conjugatesBy_iff _).mpr fun t ↦ by
+    rw [mapValue_weylElement]
+    exact D.weylElement_mul_mapDomain i t _
+
+/-- **A Weyl element acts on cocharacters through the coreflection:**
+`n_i(u) λ_y(c) = λ_{s_i y}(c) n_i(u)`. -/
+theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
+    D.weylElement i u * Cocharacter.pointsHom A (T.cocharacter P y) c =
+      Cocharacter.pointsHom A (T.cocharacter P (P.coreflection i y)) c * D.weylElement i u := by
+  -- The pairing is invariant: `⟨s_i χ, y⟩ = ⟨χ, s_i y⟩`.
+  have h : (P.toLinearMap.coweightCocharacter y).comp (MulDistribMulAction.toMulAut P.Aut
+      (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom =
+      P.toLinearMap.coweightCocharacter (P.coreflection i y) := by
+    ext χ
+    simp [RootPairing.reflection_apply, RootPairing.coreflection_apply, mul_comm]
+  rw [cocharacter_def, cocharacter_def, ← h]
+  exact (D.conjugatesBy_weylElement i u).mul_pointsHom_cocharacter _ c
+
 /-- **A Weyl element inverts the coroot of its root:** `n_i(u) α_i^∨(c) = α_i^∨(c⁻¹) n_i(u)`. -/
 theorem weylElement_mul_corootPoints (i : ι) (u c : Aˣ) :
     D.weylElement i u * T.corootPoints P i c = T.corootPoints P i c⁻¹ * D.weylElement i u := by
-  have h := D.corootPoints_mul_weylElement i c u
-  rw [D.weylElement_eq_corootPoints_mul i (c ^ 2 * u), map_mul, mul_assoc (T.corootPoints P i _),
-    ← D.weylElement_eq_corootPoints_mul, map_pow, pow_two, mul_assoc, mul_assoc, mul_right_inj] at h
-  rw [map_inv, eq_inv_mul_iff_mul_eq, ← h]
+  simpa only [corootPoints_def, RootPairing.coreflection_apply_self, cocharacter_neg,
+    Cocharacter.pointsHom_oppositeCocharacter] using
+    D.weylElement_mul_pointsHom_cocharacter i u c (P.coroot i)
 
 /-- **The square of a Weyl element is the coroot at `-1`:** `n_i(u)² = α_i^∨(-1)`. -/
 @[simp]
@@ -398,28 +433,6 @@ theorem weylElement_mul_rootPoints_mul_weylElement (i : ι) (u : Aˣ) :
     ← mul_assoc _ _ (D.rootPoints i _), hsq]
   simp only [mul_assoc]
 
-/-- **A Weyl element acts on the torus through the reflection of its root:**
-`n_i(u) t n_i(u)⁻¹ = s_i(t)`. -/
-theorem weylElement_mul_mapDomain (i : ι)
-    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) (u : Aˣ) :
-    D.weylElement i u * T.coordinateMap.hom.mapDomain t =
-      T.coordinateMap.hom.mapDomain (pointsMap (MulDistribMulAction.toMulAut P.Aut
-        (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom t) *
-        D.weylElement i u := by
-  rw [mapDomain_pointsMap_reflection, mul_assoc, mapDomain_mul_weylElement,
-    D.weylElement_eq_corootPoints_mul i (_ * u), D.weylElement_eq_corootPoints_mul i u, map_mul]
-  simp only [mul_assoc, inv_mul_cancel_left]
-
-/-- **A Weyl element acts on the torus through the reflection of its root**, in the sense of
-`BialgHom.ConjugatesBy`: `n_i(u) t n_i(u)⁻¹ = s_i(t)` for all points `t` of `T` with values in
-algebras over the ring of values of `n_i(u)`. -/
-theorem conjugatesBy_weylElement (i : ι) (u : Aˣ) :
-    T.coordinateMap.hom.ConjugatesBy (D.weylElement i u) (MulDistribMulAction.toMulAut P.Aut
-      (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom :=
-  (BialgHom.conjugatesBy_iff _).mpr fun t ↦ by
-    rw [mapValue_weylElement]
-    exact D.weylElement_mul_mapDomain i t _
-
 /-- The inverse of a Weyl element also acts on the torus through the reflection of its root, here
 written as an element of the Weyl group of `P`. -/
 theorem conjugatesBy_weylElement_inv (i : ι) (u : Aˣ) :
@@ -453,20 +466,6 @@ theorem exists_mem_closure_conjugatesBy_inv (b : P.Base) (w : P.weylGroup) :
     refine ⟨D.weylElement i 1 * n, mul_mem (Subgroup.subset_closure ⟨i, rfl⟩) hn, ?_⟩
     rw [wordProd_cons, Subgroup.coe_mul, map_mul]
     exact (D.conjugatesBy_weylElement_inv i 1).mul_inv hnw
-
-/-- **A Weyl element acts on cocharacters through the coreflection:**
-`n_i(u) λ_y(c) = λ_{s_i y}(c) n_i(u)`. -/
-theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
-    D.weylElement i u * Cocharacter.pointsHom A (T.cocharacter P y) c =
-      Cocharacter.pointsHom A (T.cocharacter P (P.coreflection i y)) c * D.weylElement i u := by
-  -- The pairing is invariant: `⟨s_i χ, y⟩ = ⟨χ, s_i y⟩`.
-  have h : (P.toLinearMap.coweightCocharacter y).comp (MulDistribMulAction.toMulAut P.Aut
-      (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom =
-      P.toLinearMap.coweightCocharacter (P.coreflection i y) := by
-    ext χ
-    simp [RootPairing.reflection_apply, RootPairing.coreflection_apply, mul_comm]
-  rw [cocharacter_def, cocharacter_def, ← h]
-  exact (D.conjugatesBy_weylElement i u).mul_pointsHom_cocharacter _ c
 
 /-- A rational Weyl element normalizes the torus. -/
 theorem weylElement_mem_normalizerPoints (i : ι) (u : Rˣ) :

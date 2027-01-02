@@ -191,6 +191,21 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
   simp [hT]
 
 open AdditiveGroup Cocharacter LaurentPolynomial in
+/-- If `⟨α, ψ⟩ = n ≥ 0`, then the conjugation family of `x(a)` under the cocharacter of `ψ` extends
+over the origin as `x(a X ^ n)`. -/
+private theorem HasConjugationWeight.ofPolyPoint_mapDomain {R H X A : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
+    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (h : x.HasConjugationWeight π α) {ψ : X →* Multiplicative ℤ} {n : ℕ}
+    (hn : DiagonalizableGroup.pairing α ψ = n) (a : A) :
+    ofPolyPoint A (x.mapDomain
+        (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) =
+      conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) := by
+  rw [h.conjugate_mapDomain, mul_comm, hn, ofPolyPoint_def,
+    mapValue_mapDomain_gaPointsMulEquiv_symm]
+  simp
+
+open AdditiveGroup Cocharacter LaurentPolynomial in
 /-- **A subgroup `𝔾ₐ` in the dynamic parabolic subgroup of a cocharacter.** Let `x : 𝔾ₐ → G` be a
 closed subgroup that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of
 `D(X)`. The point `x(a)` lies in the dynamic parabolic subgroup of the cocharacter of `ψ` exactly
@@ -211,11 +226,7 @@ theorem HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff {R H X A : 
     simpa [hy] using h0
   · rintro (hn | rfl)
     · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hn
-      refine mem_parabolic_of_eq
-        (F := x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) ?_
-      rw [h.conjugate_mapDomain, mul_comm, hn, ofPolyPoint_def,
-        mapValue_mapDomain_gaPointsMulEquiv_symm]
-      simp
+      exact mem_parabolic_of_eq (h.ofPolyPoint_mapDomain hn a)
     · rw [ofAdd_zero, map_one, map_one]
       exact one_mem _
 
@@ -309,16 +320,7 @@ theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter
   -- `0` with `t`.
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hα.le
   have hn0 : n ≠ 0 := by rintro rfl; simp [hn] at hα
-  have hF : ofPolyPoint A (x.mapDomain
-      (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) =
-      conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) := by
-    -- Both sides are points of `x`, with parameters `a T ^ n` and `T ^ n a`.
-    have hparam : Polynomial.toLaurent (Polynomial.C a * Polynomial.X ^ n) =
-        T (DiagonalizableGroup.pairing α ψ) * C a := by
-      rw [mul_comm, hn]
-      simp
-    rw [h.conjugate_mapDomain, ofPolyPoint_def, mapValue_mapDomain_gaPointsMulEquiv_symm]
-    simp [hparam]
+  have hF := h.ofPolyPoint_mapDomain hn a
   have hzero : Polynomial.aeval (0 : A) (Polynomial.C a * Polynomial.X ^ n) = 0 := by simp [hn0]
   refine mem_unipotent_iff.mpr ⟨mem_parabolic_of_eq hF, ?_⟩
   rw [limit_apply, extend_unique hF, evalZeroPoint_def, mapValue_mapDomain_gaPointsMulEquiv_symm,
@@ -333,17 +335,15 @@ theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter_iff
     (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ unipotent A (π.cocharacter ψ) ↔
       0 < DiagonalizableGroup.pairing α ψ ∨ a = 0 := by
-  refine ⟨fun hu ↦ (lt_or_ge 0 _).imp_right fun hle ↦ ?_, ?_⟩
-  · rcases hle.eq_or_lt with h0 | hlt
-    · have h₁ := eq_one_of_mem_unipotent_of_mem_levi hu
-        ((h.mapDomain_mem_levi_cocharacter_iff hx ψ a).mpr (.inl h0))
+  refine ⟨fun hu ↦ ?_, ?_⟩
+  · obtain hα | ha := (h.mapDomain_mem_parabolic_cocharacter_iff hx ψ a).mp
+      (unipotent_le_parabolic hu)
+    · -- If `⟨α, ψ⟩ = 0`, then `x(a)` also lies in the Levi subgroup of `ψ`.
+      refine hα.lt_or_eq.imp_right fun h0 ↦ ?_
+      have h₁ := eq_one_of_mem_unipotent_of_mem_levi hu
+        ((h.mapDomain_mem_levi_cocharacter_iff hx ψ a).mpr (.inl h0.symm))
       simpa using mapDomain_injective_of_surjective x hx (h₁.trans (map_one _).symm)
-    · -- Otherwise `x(a)` also lies in the dynamic unipotent subgroup of `ψ⁻¹`.
-      have h' := h.mapDomain_mem_unipotent_cocharacter ψ⁻¹ (by simpa using hlt) a
-      rw [cocharacter_inv] at h'
-      have h₁ := Subgroup.disjoint_def.mp (disjoint_unipotent_parabolic_oppositeCocharacter _) hu
-        (unipotent_le_parabolic h')
-      simpa using mapDomain_injective_of_surjective x hx (h₁.trans (map_one _).symm)
+    · exact .inr ha
   · rintro (hα | rfl)
     · exact h.mapDomain_mem_unipotent_cocharacter ψ hα a
     · rw [ofAdd_zero, map_one, map_one]

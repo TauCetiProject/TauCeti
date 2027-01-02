@@ -10,11 +10,13 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.SingularCocharacter
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
 import TauCeti.Algebra.Ring.Card
 import TauCeti.GroupTheory.Commutator.Subgroup
+import TauCeti.LinearAlgebra.RootSystem.Positive
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Opposite root groups and solvable subgroups
@@ -158,8 +160,7 @@ theorem rootVector_opposite_notMem_lieSubalgebra [P.IsReduced] {B : HopfIdeal k 
     {i : ι} (hi : D.rootVector i ∈ B.lieSubalgebra) :
     D.rootVector (P.reflectionPerm i i) ∉ B.lieSubalgebra := by
   intro hi'
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := D.finite_index
   obtain ⟨ψ, hψ⟩ := P.exists_forall_pairing_ofAdd_root_eq_zero_iff i
   refine D.not_geometricallySolvable_of_le_identityComponent_leviDefiningHopfIdeal_cocharacter
     ((D.le_identityComponent_leviDefiningHopfIdeal_cocharacter_iff hB).mpr fun j hj ↦ ?_)

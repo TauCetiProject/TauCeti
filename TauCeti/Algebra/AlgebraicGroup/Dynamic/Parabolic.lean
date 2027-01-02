@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 import Mathlib.Algebra.Group.End
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Scale
 
 /-!
@@ -421,9 +422,7 @@ theorem mapValue_mem_levi_iff (hφ : Function.Injective φ) {g : WithConv (H →
     AlgHom.mapValue φ g ∈ levi B l ↔ g ∈ levi A l := by
   refine ⟨fun hg ↦ ?_, fun hg ↦ levi_le_comap φ hg⟩
   rw [mem_levi_iff, ← mapValue_conjugate_mapAlgHom, ← mapValue_constPoint] at hg
-  refine mem_levi_iff.mpr (AlgHom.mapValue_injective (fun a b hab ↦ ?_) hg)
-  refine LaurentPolynomial.ext fun n ↦ hφ ?_
-  simpa using congrArg (fun p : LaurentPolynomial B ↦ p.coeff n) hab
+  exact mem_levi_iff.mpr (AlgHom.mapValue_injective (AddMonoidAlgebra.mapAlgHom_injective hφ) hg)
 
 /-- The extension over the origin is natural in the value algebra. -/
 theorem extend_mapValue (g : parabolic A l) :

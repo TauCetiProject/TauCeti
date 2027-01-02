@@ -19,17 +19,20 @@ Let `T` be a split maximal torus of an affine group `G` with root groups `x_i` f
 let `ψ` and `ψ'` be cocharacters of `T`. This file compares the dynamic subgroups `U(ψ)`, `P(ψ)` and
 `P(ψ')` of `G` through the signs of the pairings `⟨α_i, ψ⟩` and `⟨α_i, ψ'⟩` with the roots.
 
-The point `x_i(a)` lies in `U(ψ)` if and only if `⟨α_i, ψ⟩ > 0` or `a = 0`, over every commutative
-algebra. Suppose that the cotangent space of `G` is projective over the base, and let `K` be a field
-over the base with `G_K` smooth. Then the Lie algebra of `G_K` gives two inclusions on points over
-every commutative `K`-algebra: `P(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ ≥ 0`, and
-`U(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ > 0`. The first inclusion needs `G_K`
-connected, because `P(ψ)` is the whole group for `ψ = 1`.
+The point `x_i(a)` lies in `U(ψ)` if and only if `⟨α_i, ψ⟩ > 0` or `a = 0`, and in `P(ψ)` if and
+only if `⟨α_i, ψ⟩ ≥ 0` or `a = 0`, over every commutative algebra. Suppose that the cotangent space
+of `G` is projective over the base, and let `K` be a field over the base with `G_K` smooth. Then the
+Lie algebra of `G_K` gives two inclusions on points over every commutative `K`-algebra:
+`P(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ ≥ 0`, and `U(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0`
+whenever `⟨α_i, ψ⟩ > 0`. The first inclusion needs `G_K` connected, because `P(ψ)` is the whole
+group for `ψ = 1`.
 
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_unipotent_cocharacter_iff`: the root groups
   in `U(ψ)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_parabolic_cocharacter_iff`: the root groups
+  in `P(ψ)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.parabolic_cocharacter_le_parabolic_cocharacter`: the
   inclusion `P(ψ) ⊆ P(ψ')` over algebras over a field.
 * `TauCeti.SplitMaximalTorus.RootGroups.unipotent_cocharacter_le_parabolic_cocharacter`: the
@@ -69,6 +72,17 @@ theorem rootPoints_mem_unipotent_cocharacter_iff
   rw [rootPoints_ofAdd]
   exact (D.hasConjugationWeight i).mapDomain_mem_unipotent_cocharacter_iff (D.rootHom_surjective i)
     ψ a
+
+/-- **The root groups in a dynamic parabolic subgroup.** The point `x_i(a)` lies in `P(ψ)` exactly
+when `0 ≤ ⟨α_i, ψ⟩` or `a = 0`. -/
+@[simp]
+theorem rootPoints_mem_parabolic_cocharacter_iff
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (i : ι) (a : A) :
+    D.rootPoints i (.ofAdd a) ∈ parabolic A (T.coordinateMap.hom.cocharacter ψ) ↔
+      0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ∨ a = 0 := by
+  rw [rootPoints_ofAdd]
+  exact (D.hasConjugationWeight i).mapDomain_mem_parabolic_cocharacter_iff
+    (D.rootHom_surjective i) ψ a
 
 end RootPoints
 

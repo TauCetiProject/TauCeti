@@ -204,11 +204,8 @@ theorem closure_parabolic_union_range_weylElement_eq_top (E : Type*) [Field E]
   · rintro _ ⟨t, rfl⟩
     exact hK (levi_le_parabolic (T.coordinateMap.hom.mapDomain_mem_levi_cocharacter ψ t))
   rintro _ ⟨a, rfl⟩
-  obtain hj | hj | hj := lt_trichotomy 0 (pairing (.ofAdd (P.root j)) ψ)
-  · exact hK (unipotent_le_parabolic
-      ((D.rootPoints_mem_unipotent_cocharacter_iff ψ j a.toAdd).mpr (.inl hj)))
-  · exact hK (levi_le_parabolic
-      ((D.rootPoints_mem_levi_cocharacter_iff ψ j a.toAdd).mpr (.inl hj.symm)))
+  obtain hj | hj := le_or_gt 0 (pairing (.ofAdd (P.root j)) ψ)
+  · exact hK ((D.rootPoints_mem_parabolic_cocharacter_iff ψ j a.toAdd).mpr (.inl hj))
   -- A lift `n` of the reflection in `α_j` conjugates `x_j` into the unipotent subgroup of `ψ`.
   obtain ⟨n, hn, hnj⟩ := D.exists_mem_closure_conjugatesBy_inv b (RootPairing.weylGroup.ofIdx P j)
   let m := AlgHom.mapValue (H := H) (Algebra.ofId R E) n
@@ -254,8 +251,7 @@ private theorem levi_subset {i : ι} (hi : 0 < pairing (.ofAdd (P.root i)) ψ)
   · rintro _ ⟨t, rfl⟩
     exact levi_le_parabolic (T.coordinateMap.hom.mapDomain_mem_levi_cocharacter ψ t)
   · rintro _ ⟨a, rfl⟩
-    exact unipotent_le_parabolic
-      ((D.rootPoints_mem_unipotent_cocharacter_iff ψ i a.toAdd).mpr (.inl hi))
+    exact (D.rootPoints_mem_parabolic_cocharacter_iff ψ i a.toAdd).mpr (.inl hi.le)
 
 variable [Finite ι]
 
@@ -303,9 +299,9 @@ private theorem exists_mul_weylElement_eq {i : ι} (hi : i ∈ b.support)
     D.levi_subset E hi' (fun j ↦ (h0 j).mp) hz
   · refine ⟨v * D.rootPoints (P.reflectionPerm i i) c, mul_mem (hle hv) ?_, x * u, mul_mem hx hu',
       .inl (by simp only [mul_assoc])⟩
-    refine unipotent_le_parabolic
-      ((D.rootPoints_mem_unipotent_cocharacter_iff ψ⁻¹ _ c.toAdd).mpr (.inl ?_))
-    rwa [P.pairing_ofAdd_root_reflectionPerm_self, pairing_inv_right, neg_neg]
+    refine (D.rootPoints_mem_parabolic_cocharacter_iff ψ⁻¹ _ c.toAdd).mpr (.inl ?_)
+    rw [P.pairing_ofAdd_root_reflectionPerm_self, pairing_inv_right, neg_neg]
+    exact hi'.le
   · rw [← levi_oppositeCocharacter] at hn
     refine ⟨(D.weylElement i 1)⁻¹ * v * D.weylElement i 1, hle ?_, x * u, mul_mem hx hu',
       .inr (by simp only [smul_eq_mul, mul_assoc, mul_inv_cancel_left])⟩
