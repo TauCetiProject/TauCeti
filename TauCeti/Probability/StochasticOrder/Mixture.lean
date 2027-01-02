@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Mixture.Basic
+public import TauCeti.Probability.StochasticOrder.Convex
 public import TauCeti.Probability.StochasticOrder.Integral
 
 /-!
-# Mixtures in the usual stochastic order
+# Mixtures in the usual stochastic order and convex order
 
 The usual stochastic order of real probability laws, written as the reversed pointwise comparison
 `∀ x, cdf ν x ≤ cdf μ x` of distribution functions, is closed under mixing. The cdf of a mixture
@@ -19,8 +20,11 @@ Mixing one stochastically increasing family against two ordered mixing laws also
 mixtures, since the cdf of a component is then a nonincreasing function of the parameter and the
 usual order of the mixing laws compares the expectations of monotone functions.
 
+For the convex order, pointwise comparison also passes to the mixture. Testing with the
+norm shows that a finite first moment of the upper mixture suffices for both mixtures.
+
 A Markov kernel `κ` is a measurable family of probability laws, and `κ ∘ₘ rho` is
-`rho.bind κ`, so both results apply verbatim to mixtures of kernels.
+`rho.bind κ`, so the cdf comparisons also apply to mixtures of kernels.
 
 ## Main results
 
@@ -28,11 +32,13 @@ A Markov kernel `κ` is a measurable family of probability laws, and `κ ∘ₘ 
   against a common law are ordered.
 * `MeasureTheory.Measure.cdf_bind_le_cdf_bind_of_antitone`: a stochastically increasing family
   mixed against two ordered laws gives ordered mixtures.
+* `TauCeti.ConvexOrderLE.bind`: mixing two families of measures in convex order against the
+  same measure preserves convex order when the upper mixture has finite first moment.
 
 ## References
 
-* M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, Theorem 1.A.3(d) and
-  Theorem 1.A.6.
+* M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, Theorems 1.A.3(d),
+  1.A.6 and 3.A.12(b).
 -/
 
 public section
@@ -71,3 +77,31 @@ theorem cdf_bind_le_cdf_bind_of_antitone {K : ℝ → Measure ℝ} [∀ θ, IsPr
     cdf_le_iff_integral_le_of_monotone.1 hρ _ (hK x).neg (hint ρ₁) (hint ρ₂)
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+open MeasureTheory.Measure
+
+/-- Convex order is preserved by mixing against a common measure. The upper mixture's
+finite first moment bounds that of the lower mixture by testing with the norm. -/
+theorem ConvexOrderLE.bind {α : Type*} [MeasurableSpace α] (ρ : Measure α)
+    (κ η : Kernel α ℝ) (h : ∀ᵐ a ∂ρ, ConvexOrderLE (κ a) (η a))
+    (hη : Integrable id (η ∘ₘ ρ)) : ConvexOrderLE (κ ∘ₘ ρ) (η ∘ₘ ρ) := by
+  have hK : AEMeasurable κ ρ := κ.aemeasurable
+  have hL : AEMeasurable η ρ := η.aemeasurable
+  refine convexOrderLE_def.mpr ⟨?_, hη, fun φ hφ h₁ h₂ ↦ ?_⟩
+  · refine (Measure.integrable_comp_iff (κ := κ) continuous_id.aestronglyMeasurable).mpr
+      ⟨h.mono fun _ ha ↦ ha.integrable_left, ?_⟩
+    have hn := integrable_integral_norm_of_integrable_comp hη
+    refine hn.mono_nonneg (aestronglyMeasurable_integral_bind hK
+      continuous_norm.aestronglyMeasurable) (ae_of_all _ fun _ ↦ integral_nonneg fun x ↦
+        norm_nonneg _) ?_
+    exact h.mono fun _ ha ↦ ha.integral_le (convexOn_norm convex_univ)
+      ha.integrable_left.norm ha.integrable_right.norm
+  · rw [integral_bind hK h₁, integral_bind hL h₂]
+    refine integral_mono_ae (integrable_integral_bind hK h₁) (integrable_integral_bind hL h₂) ?_
+    filter_upwards [h, ae_integrable_of_integrable_comp h₁,
+      ae_integrable_of_integrable_comp h₂] with a ha hκ hη'
+    exact ha.integral_le hφ hκ hη'
+
+end TauCeti
