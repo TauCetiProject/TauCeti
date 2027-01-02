@@ -8,6 +8,9 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
+public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Moments.Poisson.Chernoff
 import TauCeti.Probability.Moments.Poisson.MGF
 
@@ -38,6 +41,9 @@ renewal theorems with infinite mean, are proved.
 * `ProbabilityTheory.iIndepFun.exists_measureReal_sum_range_ge_le_tailFn`: for identically
   distributed summands whose tail `F((x, ∞))` is regularly varying with index `-α`, `α < 1`, and
   for `γ > 0`, `P(X 0 + ⋯ + X (n - 1) ≥ x, max X i ≤ γ x) ≤ e^{1/γ} (K n F((x, ∞)))^{1/γ}`.
+* `MeasureTheory.Measure.exists_measureReal_convolutionPower_restrict_Iic_Ici_le`: the same bound
+  for the mass of `[y, ∞)` under the convolution powers of the restriction of a law `F` on `ℝ≥0`
+  to `[0, γ y]`.
 
 ## Implementation notes
 
@@ -255,3 +261,32 @@ theorem exists_measureReal_sum_range_ge_le_tailFn {X : ℕ → Ω → ℝ≥0} (
       _ = K₁ * γ * K₂ * n * TauCeti.tailFn F x * x := by ring
 
 end ProbabilityTheory.iIndepFun
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+/-- **The Fuk–Nagaev inequality for a truncated convolution power.** If the tail of `F` is regularly
+varying with index `-α`, `α < 1`, then for every `γ ≥ 0` there is `C > 0` such that for every
+`y > 0` and every `j`, the `j`-th convolution power of the restriction of `F` to `[0, γ y]` gives
+`[y, ∞)` a mass at most `C (j F((y, ∞))) ^ (1 / γ)`, where `1 / 0 = 0`. -/
+theorem exists_measureReal_convolutionPower_restrict_Iic_Ici_le (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] {α : ℝ} (hα : α < 1) (hF : IsRegularlyVarying (-α) (tailFn F))
+    (γ : ℝ≥0) :
+    ∃ C > 0, ∀ y : ℝ≥0, 0 < y → ∀ j : ℕ,
+      ((F.restrict (Iic (γ * y))).convolutionPower j).real (Ici y) ≤
+        C * (j * tailFn F y) ^ (γ⁻¹ : ℝ) := by
+  -- Realize `F` as the law of the coordinates of a product space.
+  have hiid := F.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  obtain ⟨K, hK, hle⟩ := hiid.iIndepFun.exists_measureReal_sum_range_ge_le_tailFn
+    (fun n ↦ hiid.identDistrib n 0) hα ((hiid.map_eq 0).symm ▸ hF) γ
+  rw [hiid.map_eq 0] at hle
+  refine ⟨Real.exp (γ : ℝ)⁻¹ * K ^ (γ⁻¹ : ℝ), by positivity, fun y hy j ↦ ?_⟩
+  have h := (hiid.iIndepFun.restrict (Finset.range j)).measure_sum_mem_and_forall_mem
+    (fun i _ ↦ hiid.hasLaw i) (measurableSet_Ici (a := y)) (measurableSet_Iic (a := γ * y))
+  rw [Finset.card_range] at h
+  rw [measureReal_def, ← h, mul_assoc,
+    ← Real.mul_rpow hK.le (mul_nonneg j.cast_nonneg (tailFn_nonneg F _)), ← mul_assoc K]
+  simpa [measureReal_def, ← NNReal.coe_le_coe] using hle j y (NNReal.coe_pos.2 hy)
+
+end MeasureTheory.Measure

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Powerset
 public import TauCeti.Combinatorics.Enumerative.Composition
+import TauCeti.Combinatorics.Enumerative.Composition.Descent
 
 /-!
 # Compositions with a given number of parts

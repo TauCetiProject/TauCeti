@@ -23,7 +23,8 @@ without an inner-product-space structure:
   (`LinearMap.BilinForm.repr_apply_eq_apply_basis`);
 * the matrix of a `B`-adjoint is the transpose: if `B (f x) y = B x (g y)`, then
   `(toMatrix b b f)ᵀ = toMatrix b b g` (`LinearMap.IsAdjointPair.transpose_toMatrix`, the case
-  `J = J' = 1` of `isAdjointPair_toLinearMap₂`).
+  `J = J' = 1` of `isAdjointPair_toLinearMap₂`), and conversely
+  (`LinearMap.IsAdjointPair.of_transpose_toMatrix`).
 
 Such bases exist for every positive definite symmetric bilinear form on a finite-dimensional real
 vector space (`LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one`): this is the case of no
@@ -86,5 +87,16 @@ theorem transpose_toMatrix (h : LinearMap.IsAdjointPair B B f g)
   rw [← Matrix.toLinearMap₂_toMatrix₂ b b B, hb, ← Matrix.toLin_toMatrix b b f,
     ← Matrix.toLin_toMatrix b b g] at h
   simpa [Matrix.IsAdjointPair] using (isAdjointPair_toLinearMap₂ b b _ _ _ _).1 h
+
+/-- **Transposes are adjoints in an orthonormal basis.** If `B` has the identity matrix in the
+basis `b` and the matrix of `g` in `b` is the transpose of that of `f`, then
+`B (f x) y = B x (g y)` for all `x` and `y`. This is the converse of
+`LinearMap.IsAdjointPair.transpose_toMatrix`. -/
+theorem of_transpose_toMatrix (hb : LinearMap.toMatrix₂ b b B = 1)
+    (h : (LinearMap.toMatrix b b f)ᵀ = LinearMap.toMatrix b b g) :
+    LinearMap.IsAdjointPair B B f g := by
+  rw [← Matrix.toLinearMap₂_toMatrix₂ b b B, hb, ← Matrix.toLin_toMatrix b b f,
+    ← Matrix.toLin_toMatrix b b g, isAdjointPair_toLinearMap₂]
+  simpa [Matrix.IsAdjointPair] using h
 
 end LinearMap.IsAdjointPair

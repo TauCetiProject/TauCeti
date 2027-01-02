@@ -155,6 +155,14 @@ theorem coinvariantsAverage_mem_invariants (c : Coinvariants σ) :
   rw [coinvariantsAverage_mk]
   exact (σ.baseChange B).smoothAverage_apply_mem_invariants hB _
 
+/-- An identity `a ⊗ c = a' ⊗ c'` in the extension `B ⊗[A] V_K` of the coinvariants gives the same
+identity `a • e(c) = a' • e(c')` between the averages in `B ⊗[A] V`. -/
+theorem smul_coinvariantsAverage_eq_of_tmul_eq {a a' : B} {c c' : Coinvariants σ}
+    (h : a ⊗ₜ[A] c = a' ⊗ₜ[A] c') :
+    a • σ.coinvariantsAverage hB c = a' • σ.coinvariantsAverage hB c' := by
+  simpa only [LinearMap.liftBaseChange_tmul] using
+    congrArg ((σ.coinvariantsAverage hB).liftBaseChange B) h
+
 /-- Averaging coinvariants is natural in intertwining maps. -/
 theorem coinvariantsAverage_map {W : Type*} [AddCommGroup W] [Module A W]
     {ρ : Representation A K W} [IsSmooth ρ] (f : σ.IntertwiningMap ρ) (c : Coinvariants σ) :

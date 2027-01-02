@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Paley.Clique
 public import TauCeti.Examples.Combinatorics.SimpleGraph.Paley.Basic
 import Mathlib.Data.Fintype.Parity
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.FieldTheory.Finite.EulerCriterion
 
 /-!
 # Examples of cliques in Paley graphs
@@ -17,8 +18,9 @@ The clique number `ω` and the independence number `α` of small Paley graphs, f
 bound `TauCeti.indepNum_le_sqrt_and_cliqueNum_le_sqrt` and its sharpness for square orders,
 `TauCeti.indepNum_eq_and_cliqueNum_eq_of_sq`.
 
-* For the square orders `9, 25, 49` the bound is attained: `α = ω = 3, 5, 7`. Over `𝔽₉` the
-  subfield `𝔽₃` is a clique, since `-1` is a square in `𝔽₉`.
+* For the square orders `9, 25, 49` the bound is attained: `α = ω = 3, 5, 7`. The
+  subfields `𝔽₃`, `𝔽₅` and `𝔽₇`, over which these fields have degree `2`, are cliques. Over
+  `𝔽₁₂₅`, of odd degree `3` over `𝔽₅`, the subfield `𝔽₅` is not.
 * For orders `5` and `13` we get `α = ω = 2` and `α = ω = 3`, respectively. In these cases
   an edge, respectively a triangle, together with the square-root bound decides `ω`.
 * For orders `17, 29, 37, 41, 53, 61` the square-root bound alone leaves room for a larger
@@ -36,13 +38,29 @@ namespace TauCeti.PaleyExample
 
 /-! ### Square orders -/
 
--- Over `𝔽₉` the subfield `𝔽₃` is a clique: its nonzero elements `±1` are squares in `𝔽₉`.
-example : (paleyGraph F9).IsClique (Set.range (algebraMap (ZMod 3) F9)) := by
-  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ hab
-  rw [paleyGraph_adj]
-  refine ⟨hab, ?_⟩
-  revert a b
-  decide
+-- The subfields `𝔽₃ ⊆ 𝔽₉`, `𝔽₅ ⊆ 𝔽₂₅` and `𝔽₇ ⊆ 𝔽₄₉` are cliques.
+example : (paleyGraph F9).IsClique (Set.range (algebraMap (ZMod 3) F9)) :=
+  isClique_paleyGraph_range_algebraMap
+    (QuadraticAlgebra.finrank_eq_two (-1 : ZMod 3) 0 ▸ even_two)
+
+example : (paleyGraph (GaloisField 5 2)).IsClique (Set.range (algebraMap (ZMod 5) _)) :=
+  isClique_paleyGraph_range_algebraMap (by rw [GaloisField.finrank 5 two_ne_zero]; exact even_two)
+
+example : (paleyGraph (GaloisField 7 2)).IsClique (Set.range (algebraMap (ZMod 7) _)) :=
+  isClique_paleyGraph_range_algebraMap (by rw [GaloisField.finrank 7 two_ne_zero]; exact even_two)
+
+-- Even degree is needed: `2` is not a square in `𝔽₁₂₅`, so `𝔽₅` is not a clique there.
+example : ¬(paleyGraph (GaloisField 5 3)).IsClique (Set.range (algebraMap (ZMod 5) _)) := by
+  have hodd : Odd (Module.finrank (ZMod 5) (GaloisField 5 3)) := by
+    rw [GaloisField.finrank 5 three_ne_zero]
+    decide
+  have hsq {a : ZMod 5} (ha : ¬IsSquare a) : ¬IsSquare (algebraMap _ (GaloisField 5 3) a) :=
+    FiniteField.not_isSquare_algebraMap_iff.2 ⟨ha, hodd⟩
+  intro h
+  have := (paleyGraph_adj.1 (h ⟨2, rfl⟩ ⟨0, rfl⟩
+    ((algebraMap (ZMod 5) (GaloisField 5 3)).injective.ne (by decide)))).2
+  rw [← map_sub, ← map_sub] at this
+  exact this.elim (hsq (by decide)) (hsq (by decide))
 
 example : (paleyGraph F9).indepNum = 3 ∧ (paleyGraph F9).cliqueNum = 3 :=
   indepNum_eq_and_cliqueNum_eq_of_sq (by simp [card_F9]) (by simp [card_F9])

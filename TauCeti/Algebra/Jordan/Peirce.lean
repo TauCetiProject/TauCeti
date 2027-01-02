@@ -25,6 +25,8 @@ Its Lagrange projections give a unique decomposition into the `1`, `⅟2` and `0
 packaged as the internal grading `TauCeti.Jordan.peirceGrading` by `Fin 3`. The projections are
 its homogeneous components, so their idempotence and orthogonality are those of
 `TauCeti.homogeneousComponent`.
+Passing from `c` to `1 - c` exchanges the first and the last projection polynomial and keeps the
+middle one (`TauCeti.Jordan.peirceOne_one_sub`, `TauCeti.Jordan.peirceHalf_one_sub`).
 When two is invertible, `mulLeft_eq_peirceOne_add_invOf_two_smul_peirceHalf` writes left
 multiplication as a weighted sum of the first two projection polynomials. For an
 idempotent, `isProj_peirceProjections` identifies the submodules they project onto.
@@ -86,6 +88,12 @@ theorem peirceSpace_one_sub {R J : Type*} [CommRing R] [NonAssocCommRing J] [Mod
   simp only [mem_peirceSpace, sub_mul, one_mul, sub_smul, one_smul]
   exact ⟨fun h ↦ by rw [← h, sub_sub_cancel], fun h ↦ by rw [h, sub_sub_cancel]⟩
 
+/-- In a unital commutative algebra the `1`-Peirce space of the unit is the whole algebra. -/
+@[simp]
+theorem peirceSpace_one_one (R : Type*) [CommRing R] {J : Type*} [NonAssocCommRing J] [Module R J]
+    [SMulCommClass R J J] : peirceSpace R (1 : J) 1 = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ mem_peirceSpace.mpr (by rw [one_mul, one_smul])
+
 open Polynomial in
 variable (R) in
 /-- The projection polynomial `2L² - L` onto the `1`-space. -/
@@ -114,6 +122,39 @@ theorem peirceHalf_apply (c y : J) :
 theorem peirceZero_apply (c y : J) :
     peirceZero R c y = y - (3 : R) • (c * y) + (2 : R) • (c * (c * y)) := by
   simp [peirceZero, pow_two, Module.algebraMap_end_apply]
+
+section OneSub
+
+variable (R : Type*) [CommRing R] {J : Type*} [NonAssocCommRing J] [Module R J]
+  [SMulCommClass R J J] (c : J)
+
+/-- The `one` projection polynomial at `1 - c` is the `zero` projection polynomial at `c`, even
+without idempotence. -/
+@[simp]
+theorem peirceOne_one_sub : peirceOne R (1 - c) = peirceZero R c := by
+  ext y
+  simp only [peirceOne_apply, peirceZero_apply, sub_mul, mul_sub, one_mul]
+  module
+
+/-- The `half` projection polynomials at `1 - c` and at `c` agree, even without idempotence. -/
+@[simp]
+theorem peirceHalf_one_sub : peirceHalf R (1 - c) = peirceHalf R c := by
+  ext y
+  simp only [peirceHalf_apply, sub_mul, mul_sub, one_mul]
+  module
+
+/-- The `zero` projection polynomial at `1 - c` is the `one` projection polynomial at `c`, even
+without idempotence. -/
+@[simp]
+theorem peirceZero_one_sub : peirceZero R (1 - c) = peirceOne R c := by
+  rw [← peirceOne_one_sub, sub_sub_cancel]
+
+/-- The half-spaces of `1 - c` and of `c` agree. -/
+theorem peirceSpace_one_sub_invOf_two [Invertible (2 : R)] :
+    peirceSpace R (1 - c) ⅟(2 : R) = peirceSpace R c ⅟(2 : R) := by
+  rw [peirceSpace_one_sub, ← invOf_two_add_invOf_two (R := R), add_sub_cancel_right]
+
+end OneSub
 
 /-- The three projection polynomials resolve the identity, even without idempotence. -/
 @[simp]

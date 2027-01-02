@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.FixedPoints.Basic
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import Mathlib.Topology.Algebra.ConstMulAction
@@ -75,6 +76,45 @@ theorem coe_restrictComplHomeomorph_apply (f : homeomorphPreservingSet P) (x : (
     ((restrictComplHomeomorph P f x : (Pᶜ : Set X)) : X) = (f.val : X → X) x := by
   unfold restrictComplHomeomorph
   rfl
+
+/-- Homeomorphisms preserving the marks and fixing a specified subset of the complement. -/
+def markedHomeomorphFixingSubgroup (P : Set X) (C : Set (Pᶜ : Set X)) :
+    Subgroup (homeomorphPreservingSet P) :=
+  (fixingSubgroup ((Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) C).comap (restrictComplHomeomorph P)
+
+/-- Fixing a subset of the complement is equivalent to fixing its image in the ambient space. -/
+theorem mem_markedHomeomorphFixingSubgroup_iff {C : Set (Pᶜ : Set X)}
+    {f : homeomorphPreservingSet P} :
+    f ∈ markedHomeomorphFixingSubgroup P C ↔ EqOn f.val id (Subtype.val '' C) := by
+  rw [markedHomeomorphFixingSubgroup, Subgroup.mem_comap, mem_fixingSubgroup_iff]
+  constructor
+  · rintro hf _ ⟨x, hx, rfl⟩
+    simpa only [Homeomorph.smul_def, coe_restrictComplHomeomorph_apply, id_eq] using
+      congrArg Subtype.val (hf x hx)
+  · intro hf x hx
+    apply Subtype.ext
+    rw [Homeomorph.smul_def, coe_restrictComplHomeomorph_apply]
+    exact hf (mem_image_of_mem _ hx)
+
+/-- Restrict a marked homeomorphism fixing the specified subset to the punctured space. -/
+def restrictComplHomeomorphFixing (P : Set X) (C : Set (Pᶜ : Set X)) :
+    markedHomeomorphFixingSubgroup P C →*
+      fixingSubgroup ((Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) C :=
+  (restrictComplHomeomorph P).subgroupComap _
+
+/-- Restriction relative to a fixed subset acts by the usual puncture restriction. -/
+@[simp]
+theorem restrictComplHomeomorphFixing_val {C : Set (Pᶜ : Set X)}
+    (f : markedHomeomorphFixingSubgroup P C) :
+    (restrictComplHomeomorphFixing P C f).val = restrictComplHomeomorph P f.val :=
+  (rfl)
+
+/-- Bijective puncture restriction stays bijective when both groups fix the same subset. -/
+theorem restrictComplHomeomorphFixing_bijective (C : Set (Pᶜ : Set X))
+    (h : Function.Bijective (restrictComplHomeomorph P)) :
+    Function.Bijective (restrictComplHomeomorphFixing P C) :=
+  ⟨MonoidHom.subgroupComap_injective _ _ h.injective,
+    MonoidHom.subgroupComap_surjective _ _ h.surjective⟩
 
 /-- Restrict the marked-set stabilizer to its action on the marked set. -/
 def markedSetPerm (P : Set X) : homeomorphPreservingSet P →* Equiv.Perm P :=

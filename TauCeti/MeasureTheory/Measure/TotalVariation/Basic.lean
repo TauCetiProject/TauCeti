@@ -24,8 +24,8 @@ variation of the signed measure `μ - ν` on the whole space. With this normaliz
 between two probability measures lies in `[0, 2]`: it is the signed-measure norm `‖μ - ν‖`, twice
 the distance `sup_A |μ A - ν A|` that some authors use instead.
 
-This file expresses `etvDist` through measurable events. It is the sum of the largest excess
-`μ A - ν A` and the largest excess `ν A - μ A`, so eventwise bounds
+This file expresses `etvDist` through measurable events. For finite measures it is the sum of the
+largest excess `μ A - ν A` and the largest excess `ν A - μ A`, so eventwise bounds
 
 ```text
 μ A ≤ ν A + c,    ν A ≤ μ A + d    (A measurable)
@@ -42,6 +42,9 @@ estimates into total-variation estimates.
   differ by at most `tvDist μ ν`;
 * `MeasureTheory.abs_measureReal_sub_le_tvDist_div_two`: for measures of the same finite total
   mass, the masses of every set differ by at most half the total variation distance;
+* `MeasureTheory.abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist`: for finite measures,
+  the mass differences of a measurable event and of its complement add up, in absolute value, to at
+  most `tvDist μ ν`;
 * `MeasureTheory.sum_abs_measureReal_sub_le_tvDist`: the sum of the absolute differences
   over a finite measurable partition is at most `tvDist μ ν`;
 * `MeasureTheory.tvDist_div_two_le_one`: the normalized distance between probability measures
@@ -61,6 +64,17 @@ estimates into total-variation estimates.
   over `ν` on an event plus the largest excess of `ν` over `μ`;
 * `Set.measure_le_add_etvDist`: the mass of any set under `μ` is at most its mass under `ν`
   plus `etvDist μ ν`;
+* `MeasureTheory.iSup_measure_sub_eq_measure_univ_sub_inf`: for a finite measure `μ` and any
+  measure `ν`, the largest excess of `μ` over `ν` is the mass of `μ` not shared with `ν`, the shared
+  part being `μ ⊓ ν`;
+* `MeasureTheory.etvDist_add_two_mul_measure_univ_inf`: for any two measures, `etvDist μ ν` plus
+  twice the shared mass is the sum of the masses;
+  `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_measureReal_inf` is its real-valued form
+  for finite measures, with twice the shared mass subtracted;
+* `MeasureTheory.etvDist_add_measure_univ_eq_two_mul_iSup_sub_add`: for any two measures,
+  `etvDist μ ν` plus the mass of `μ` is twice the supremum of the excesses of `μ` over `ν` plus the
+  mass of `ν`; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub_add` is its real-valued form
+  for finite measures, with the difference of the masses as a correction;
 * `MeasureTheory.iSup_measure_sub_comm`, `MeasureTheory.etvDist_eq_two_mul_iSup_sub`: for finite
   measures of equal total mass, the two one-sided excesses agree and `etvDist μ ν` is twice either
   of them; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub` and
@@ -89,6 +103,14 @@ estimates into total-variation estimates.
   `MeasureTheory.tvDist_le_two_mul_iff` is its real-valued form;
 * `MeasureTheory.tvDist_dirac_left`: the distance from a point mass to a probability measure
   is twice its mass outside the point.
+
+## Provenance
+
+The formula for measures of different masses, `etvDist_add_measure_univ_eq_two_mul_iSup_sub_add`,
+is a form without subtraction of `etvDist_eq_two_mul_iSup_sub_add` in
+Statlib (https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
+Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`Statlib/Divergence/TotalVariation/Event.lean` by Rémy Degenne. The proof here is different.
 -/
 
 public section
@@ -179,7 +201,7 @@ theorem iSup_measure_sub_eq_iSup_measurableSet (μ ν : Measure α) :
         (toMeasurable ν A) (measurableSet_toMeasurable ν A)
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
-/-- Bounding the largest excess `μ B - ν B` over measurable events `B` by `c` implies
+/-- Bounding the supremum of the excesses `μ B - ν B` over measurable events `B` by `c` implies
 `μ A ≤ ν A + c` for every set `A`, measurable or not. -/
 theorem measure_le_add_of_iSup_sub_le {c : ℝ≥0∞}
     (h : (⨆ (B : Set α) (_ : MeasurableSet B), μ B - ν B) ≤ c) (A : Set α) :
@@ -187,7 +209,8 @@ theorem measure_le_add_of_iSup_sub_le {c : ℝ≥0∞}
   rw [← iSup_measure_sub_eq_iSup_measurableSet, iSup_le_iff] at h
   exact tsub_le_iff_left.1 (h A)
 
-/-- Total variation bounds the difference of the masses of each measurable event. -/
+/-- For finite measures, total variation bounds the difference of the masses of each measurable
+event. -/
 theorem abs_measureReal_sub_le_tvDist {s : Set α} (hs : MeasurableSet s) :
     |μ.real s - ν.real s| ≤ tvDist μ ν := by
   have h := (VectorMeasure.eNorm_measure_le_variation
@@ -197,8 +220,21 @@ theorem abs_measureReal_sub_le_tvDist {s : Set α} (hs : MeasurableSet s) :
   simpa only [_root_.sub_apply, Measure.toSignedMeasure_apply_measurable hs,
     toReal_eNorm, Real.norm_eq_abs, tvDist] using hr
 
-/-- Total variation bounds the sum of the absolute mass differences over a finite measurable
-partition of the whole space. -/
+/-- **Total variation and an event.** For finite measures, the mass differences of a measurable
+event and of its complement add up, in absolute value, to at most the total variation distance. The
+left side is the total variation distance between the laws of the indicator of the event under `μ`
+and `ν`. For measures of the same total mass the two terms are equal; see
+`abs_measureReal_sub_le_tvDist_div_two`. -/
+theorem abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist {s : Set α}
+    (hs : MeasurableSet s) :
+    |μ.real s - ν.real s| + |μ.real sᶜ - ν.real sᶜ| ≤ tvDist μ ν := by
+  rw [← tvDist_restrict_add_compl hs]
+  simpa using add_le_add
+    (abs_measureReal_sub_le_tvDist (μ := μ.restrict s) (ν := ν.restrict s) .univ)
+    (abs_measureReal_sub_le_tvDist (μ := μ.restrict sᶜ) (ν := ν.restrict sᶜ) .univ)
+
+/-- For finite measures, total variation bounds the sum of the absolute mass differences over a
+finite measurable partition of the whole space. -/
 theorem sum_abs_measureReal_sub_le_tvDist
     (P : Finpartition (⟨univ, MeasurableSet.univ⟩ : Subtype (MeasurableSet (α := α)))) :
     ∑ p ∈ P.parts, |μ.real p - ν.real p| ≤ tvDist μ ν := by
@@ -243,33 +279,14 @@ theorem _root_.Set.measure_le_add_etvDist (A : Set α) : μ A ≤ ν A + etvDist
   · simp [etvDist_of_not_isFiniteMeasure h]
 
 omit [IsFiniteMeasure ν] in
-/-- For a finite measure and a measure of the same total mass, the largest excess of `μ` over `ν`
-equals the largest excess of `ν` over `μ`. -/
-theorem iSup_measure_sub_comm (h : μ univ = ν univ) :
-    (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) =
-      ⨆ (A : Set α) (_ : MeasurableSet A), ν A - μ A := by
-  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
-  rw [← Measure.toJordanDecomposition_toSignedMeasure_sub_posPart_univ_eq_iSup,
-    ← Measure.toJordanDecomposition_toSignedMeasure_sub_negPart_univ_eq_iSup,
-    Measure.toJordanDecomposition_toSignedMeasure_sub_posPart_univ_eq_negPart_univ_iff.2 h]
-
-omit [IsFiniteMeasure ν] in
-/-- For a finite measure and a measure of the same total mass (e.g. two probability measures), the
-total variation distance is twice the largest excess `μ A - ν A` over measurable events. -/
-theorem etvDist_eq_two_mul_iSup_sub (h : μ univ = ν univ) :
-    etvDist μ ν = 2 * ⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A := by
-  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
-  rw [etvDist_eq_totalVariation_toSignedMeasure_sub_univ,
-    Measure.totalVariation_toSignedMeasure_sub_univ_eq_two_mul_iSup h]
-
-omit [IsFiniteMeasure ν] in
-/-- **Total variation and overlap.** For a finite measure `μ` and a measure `ν` of the same total
-mass (e.g. two probability measures), the total variation distance is twice the mass of `μ` that
-is not shared with `ν`, the shared part being the infimum `μ ⊓ ν`. -/
-theorem etvDist_eq_two_mul_measure_univ_sub_inf (h : μ univ = ν univ) :
-    etvDist μ ν = 2 * (μ univ - (μ ⊓ ν) univ) := by
-  rw [etvDist_eq_two_mul_iSup_sub h, Measure.inf_apply .univ]
-  congr 1
+/-- **Excess and overlap.** For a finite measure `μ` and any measure `ν`, the largest excess
+`μ A - ν A` over measurable events is the mass of `μ` that is not shared with `ν`, the shared part
+being the infimum `μ ⊓ ν`. Finiteness of `μ` is needed: if some measurable event contains `x` but
+not `y`, then for `μ = δ_x + ∞ • δ_y` and `ν = ∞ • δ_y` the excess is `1` and the right side is
+`∞ - ∞ = 0`. -/
+theorem iSup_measure_sub_eq_measure_univ_sub_inf :
+    (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) = μ univ - (μ ⊓ ν) univ := by
+  rw [Measure.inf_apply .univ]
   refine le_antisymm (iSup₂_le fun A hA => ?_) (tsub_le_iff_tsub_le.1 (le_sInf ?_))
   · -- Splitting `univ` into `Aᶜ`, measured by `μ`, and `A`, measured by `ν`.
     calc μ A - ν A = μ univ - (μ Aᶜ + ν A) := by
@@ -282,16 +299,96 @@ theorem etvDist_eq_two_mul_measure_univ_sub_inf (h : μ univ = ν univ) :
     exact le_iSup_of_le tᶜ
       (tsub_le_tsub_right (tsub_le_iff_left.2 (measure_univ_le_add_compl t)) _)
 
+omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
+/-- **Total variation and overlap.** For any two measures, the total variation distance plus twice
+the shared mass `(μ ⊓ ν) univ` is the sum of the total masses. No equality of the masses is needed,
+and if one of the measures is infinite, both sides are `∞`. -/
+theorem etvDist_add_two_mul_measure_univ_inf (μ ν : Measure α) :
+    etvDist μ ν + 2 * (μ ⊓ ν) univ = μ univ + ν univ := by
+  by_cases h : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := h
+    have hμ := iSup_measure_sub_eq_measure_univ_sub_inf (μ := μ) (ν := ν)
+    have hν := iSup_measure_sub_eq_measure_univ_sub_inf (μ := ν) (ν := μ)
+    rw [inf_comm] at hν
+    rw [etvDist_eq_iSup_sub_add_iSup_sub, hμ, hν, two_mul, add_add_add_comm,
+      tsub_add_cancel_of_le ((inf_le_left : μ ⊓ ν ≤ μ) univ),
+      tsub_add_cancel_of_le ((inf_le_right : μ ⊓ ν ≤ ν) univ)]
+  · rw [etvDist_of_not_isFiniteMeasure h, top_add]
+    simp only [not_and_or, not_isFiniteMeasure_iff] at h
+    rcases h with h | h <;> simp [h]
+
+omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
+/-- For any two measures, the total variation distance plus the total mass of `μ` is twice the
+supremum of the excesses `μ A - ν A` over measurable events plus the total mass of `ν`. If one of
+the measures is infinite, both sides are `∞`. For equal finite masses see
+`etvDist_eq_two_mul_iSup_sub`. -/
+theorem etvDist_add_measure_univ_eq_two_mul_iSup_sub_add (μ ν : Measure α) :
+    etvDist μ ν + μ univ =
+      2 * (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) + ν univ := by
+  by_cases hν : IsFiniteMeasure ν
+  swap
+  · rw [etvDist_of_not_isFiniteMeasure_right hν, not_isFiniteMeasure_iff.1 hν, top_add, add_top]
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · have htop : (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) = ∞ := by
+      refine eq_top_iff.2 (le_iSup₂_of_le univ .univ ?_)
+      rw [not_isFiniteMeasure_iff.1 hμ, ENNReal.top_sub (measure_ne_top ν univ)]
+    rw [etvDist_of_not_isFiniteMeasure_left hμ, htop, top_add, ENNReal.mul_top two_ne_zero,
+      top_add]
+  have hinf : (μ ⊓ ν) univ ≤ μ univ := (inf_le_left : μ ⊓ ν ≤ μ) univ
+  -- Add twice the shared mass to both sides.
+  rw [← ENNReal.add_left_inj (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
+    (ne_top_of_le_ne_top (measure_ne_top μ univ) hinf) : 2 * (μ ⊓ ν) univ ≠ ∞), add_right_comm,
+    etvDist_add_two_mul_measure_univ_inf, iSup_measure_sub_eq_measure_univ_sub_inf,
+    add_right_comm (2 * _), ← mul_add, tsub_add_cancel_of_le hinf]
+  ring
+
+/-- The real-valued form of `etvDist_add_two_mul_measure_univ_inf`: the total variation distance
+between finite measures is the sum of the total masses minus twice the shared mass. -/
+theorem tvDist_eq_measureReal_univ_add_sub_two_mul_measureReal_inf :
+    tvDist μ ν = μ.real univ + ν.real univ - 2 * (μ ⊓ ν).real univ := by
+  have : IsFiniteMeasure (μ ⊓ ν) := isFiniteMeasure_of_le μ inf_le_left
+  have h := congrArg ENNReal.toReal (etvDist_add_two_mul_measure_univ_inf μ ν)
+  rw [ENNReal.toReal_add (etvDist_ne_top μ ν) (by finiteness), ENNReal.toReal_mul,
+    ENNReal.toReal_ofNat, ENNReal.toReal_add (by finiteness) (by finiteness)] at h
+  exact eq_sub_of_add_eq h
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure and a measure of the same total mass, the largest excess of `μ` over `ν`
+equals the largest excess of `ν` over `μ`. -/
+theorem iSup_measure_sub_comm (h : μ univ = ν univ) :
+    (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) =
+      ⨆ (A : Set α) (_ : MeasurableSet A), ν A - μ A := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  rw [iSup_measure_sub_eq_measure_univ_sub_inf, iSup_measure_sub_eq_measure_univ_sub_inf, h,
+    inf_comm]
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure and a measure of the same total mass (e.g. two probability measures), the
+total variation distance is twice the largest excess `μ A - ν A` over measurable events. -/
+theorem etvDist_eq_two_mul_iSup_sub (h : μ univ = ν univ) :
+    etvDist μ ν = 2 * ⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A := by
+  rw [← ENNReal.add_left_inj (measure_ne_top μ univ),
+    etvDist_add_measure_univ_eq_two_mul_iSup_sub_add, h]
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure `μ` and a measure `ν` of the same total mass (e.g. two probability
+measures), the total variation distance is twice the mass of `μ` that is not shared with `ν`, the
+shared part being the infimum `μ ⊓ ν`. -/
+theorem etvDist_eq_two_mul_measure_univ_sub_inf (h : μ univ = ν univ) :
+    etvDist μ ν = 2 * (μ univ - (μ ⊓ ν) univ) := by
+  rw [etvDist_eq_two_mul_iSup_sub h, iSup_measure_sub_eq_measure_univ_sub_inf]
+
 omit [IsFiniteMeasure ν] in
 /-- The real-valued form of `etvDist_eq_two_mul_measure_univ_sub_inf`: for a finite measure `μ`
 and a measure `ν` of the same total mass, `tvDist μ ν` is twice the real mass of `μ` not shared
 with `ν`. -/
 theorem tvDist_eq_two_mul_measureReal_univ_sub_inf (h : μ univ = ν univ) :
     tvDist μ ν = 2 * (μ.real univ - (μ ⊓ ν).real univ) := by
-  have : IsFiniteMeasure (μ ⊓ ν) := isFiniteMeasure_of_le μ inf_le_left
-  rw [tvDist, etvDist_eq_two_mul_measure_univ_sub_inf h, ENNReal.toReal_mul,
-    ENNReal.toReal_sub_of_le ((inf_le_left : μ ⊓ ν ≤ μ) univ) (measure_ne_top μ univ)]
-  simp [measureReal_def]
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  rw [tvDist_eq_measureReal_univ_add_sub_two_mul_measureReal_inf, measureReal_def ν, ← h,
+    ← measureReal_def]
+  ring
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- **Total variation from a common lower bound.** If a finite measure `ρ` lies below both `μ` and
@@ -369,8 +466,9 @@ theorem tvDist_le_tanh_mul_of_smul_le_of_le_smul {t : ℝ}
     ← measureReal_add_measureReal_compl hs.measurableSet (μ := ν)]
   linarith [key (hreal h₁ s), key (hreal h₂ sᶜ)]
 
-/-- **Total variation from eventwise bounds.** If every measurable event has `μ`-mass at most its
-`ν`-mass plus `c`, and `ν`-mass at most its `μ`-mass plus `d`, then `etvDist μ ν ≤ c + d`. -/
+/-- **Total variation from eventwise bounds.** For finite measures, if every measurable event has
+`μ`-mass at most its `ν`-mass plus `c`, and `ν`-mass at most its `μ`-mass plus `d`, then
+`etvDist μ ν ≤ c + d`. -/
 theorem etvDist_le_of_forall_le_add {c d : ℝ≥0∞}
     (h₁ : ∀ A, MeasurableSet A → μ A ≤ ν A + c) (h₂ : ∀ A, MeasurableSet A → ν A ≤ μ A + d) :
     etvDist μ ν ≤ c + d := by
@@ -465,6 +563,26 @@ theorem IsHahnDecomposition.abs_measureReal_sub_eq_tvDist_div_two {s : Set α}
   rw [abs_sub_comm, hs.measureReal_sub_eq_tvDist_div_two h,
     abs_of_nonneg (div_nonneg tvDist_nonneg zero_le_two)]
 
+/-- The total variation distance between finite measures is twice the supremum of
+`μ.real A - ν.real A` over measurable events `A`, corrected by the difference
+`ν.real univ - μ.real univ` of the total masses, of either sign. This is the real-valued form of
+`etvDist_add_measure_univ_eq_two_mul_iSup_sub_add`. -/
+theorem tvDist_eq_two_mul_iSup_measureReal_sub_add :
+    tvDist μ ν = 2 * (⨆ (A : Set α) (_ : MeasurableSet A), (μ.real A - ν.real A)) +
+      (ν.real univ - μ.real univ) := by
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
+  -- An event and its complement share the total variation distance.
+  have hle (A : Set α) (hA : MeasurableSet A) :
+      μ.real A - ν.real A ≤ (tvDist μ ν + (μ.real univ - ν.real univ)) / 2 := by
+    linarith [abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist (μ := μ) (ν := ν) hA,
+      le_abs_self (μ.real A - ν.real A), neg_abs_le (μ.real Aᶜ - ν.real Aᶜ),
+      measureReal_add_measureReal_compl (μ := μ) hA, measureReal_add_measureReal_compl (μ := ν) hA]
+  rw [TauCeti.cbiSup_eq_of_forall_le_of_le (by simpa using hle ∅ .empty) hle
+    hs.measurableSet.compl]
+  · ring
+  · linarith [hs.tvDist_eq, measureReal_add_measureReal_compl (μ := μ) hs.measurableSet,
+      measureReal_add_measureReal_compl (μ := ν) hs.measurableSet]
+
 omit [IsFiniteMeasure ν] in
 /-- For a finite measure and a measure of the same total mass (e.g. two probability measures), the
 total variation distance is twice the supremum of `μ.real A - ν.real A` over measurable events
@@ -472,12 +590,8 @@ total variation distance is twice the supremum of `μ.real A - ν.real A` over m
 theorem tvDist_eq_two_mul_iSup_measureReal_sub (h : μ univ = ν univ) :
     tvDist μ ν = 2 * ⨆ (A : Set α) (_ : MeasurableSet A), (μ.real A - ν.real A) := by
   have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
-  obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
-  rw [TauCeti.cbiSup_eq_of_forall_le_of_le
-    (by rw [Real.sSup_empty]; exact div_nonneg tvDist_nonneg zero_le_two)
-    (fun A _ ↦ (abs_le.1 (abs_measureReal_sub_le_tvDist_div_two h A)).2)
-    hs.measurableSet.compl (hs.measureReal_compl_sub_eq_tvDist_div_two h).ge]
-  ring
+  rw [tvDist_eq_two_mul_iSup_measureReal_sub_add, measureReal_def ν univ, ← h, ← measureReal_def,
+    sub_self, add_zero]
 
 omit [IsFiniteMeasure ν] in
 /-- **Total variation distance, statistical form.** For a finite measure and a measure of the same

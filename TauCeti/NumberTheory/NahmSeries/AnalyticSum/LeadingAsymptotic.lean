@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.ResidueMajorant
 public import TauCeti.NumberTheory.NahmSeries.RogersValue
-import TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion
+import TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion.Basic
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!

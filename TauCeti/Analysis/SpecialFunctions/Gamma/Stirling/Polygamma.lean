@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Envelope
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.NumberTheory.Bernoulli
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 
 /-!
@@ -36,6 +37,10 @@ On `(0, ∞)`, Alzer's complete monotonicity theorem
 * `TauCeti.digamma_lt_log_sub_inv_two_mul`, `TauCeti.log_sub_inv_two_mul_sub_lt_digamma`,
   `TauCeti.digamma_lt_log_sub_inv_two_mul_sub_sum`,
   `TauCeti.log_sub_inv_two_mul_sub_sum_lt_digamma`: digamma brackets on `(0, ∞)`.
+* `TauCeti.digamma_lt_log_sub_inv_two_mul_sub_add`,
+  `TauCeti.log_sub_inv_two_mul_sub_add_sub_lt_digamma`:
+  the `m = 1` cases of the arbitrary-order brackets, an order-four upper bound
+  and an order-six lower bound.
 * `TauCeti.polygammaStirlingSum`: the Stirling sum of a polygamma function, over any division ring.
 * `TauCeti.iteratedDeriv_succ_stirlingSeriesRemainder`,
   `TauCeti.iteratedDeriv_succ_realStirlingSeriesRemainder`: the higher derivatives of the remainder
@@ -104,6 +109,40 @@ theorem log_sub_inv_two_mul_sub_sum_lt_digamma (m : ℕ) {x : ℝ} (hx : 0 < x) 
   have hidx : 2 * m + 2 = (2 * m + 1) + 1 := by omega
   rw [pow_one, iteratedDeriv_one, deriv.fun_neg, deriv_realStirlingSeriesRemainder (2 * m + 2) hx,
     hidx, Finset.Ico_add_one_right_eq_Icc] at h
+  linarith
+
+/-- Order-four upper digamma bracket on `(0, ∞)`:
+`ψ(x) < log x - 1 / (2x) - 1 / (12x²) + 1 / (120x⁴)`. -/
+theorem digamma_lt_log_sub_inv_two_mul_sub_add {x : ℝ} (hx : 0 < x) :
+    Real.digamma x < Real.log x - 1 / (2 * x) - 1 / (12 * x ^ 2) + 1 / (120 * x ^ 4) := by
+  have h := digamma_lt_log_sub_inv_two_mul_sub_sum 1 hx
+  have hs : Finset.Icc 1 (2 * 1) = ({1, 2} : Finset ℕ) := by decide
+  have key :
+      ∑ j ∈ ({1, 2} : Finset ℕ), (bernoulli (2 * j) : ℝ) / ((2 * j : ℝ) * x ^ (2 * j)) =
+        1 / (12 * x ^ 2) - 1 / (120 * x ^ 4) := by
+    rw [Finset.sum_insert (by decide), Finset.sum_singleton]
+    norm_num [bernoulli_two, bernoulli_four]
+    field_simp
+    ring
+  rw [hs, key] at h
+  linarith
+
+/-- Order-six lower digamma bracket on `(0, ∞)`:
+`log x - 1 / (2x) - 1 / (12x²) + 1 / (120x⁴) - 1 / (252x⁶) < ψ(x)`. -/
+theorem log_sub_inv_two_mul_sub_add_sub_lt_digamma {x : ℝ} (hx : 0 < x) :
+    Real.log x - 1 / (2 * x) - 1 / (12 * x ^ 2) + 1 / (120 * x ^ 4) -
+        1 / (252 * x ^ 6) < Real.digamma x := by
+  have h := log_sub_inv_two_mul_sub_sum_lt_digamma 1 hx
+  have hs : Finset.Icc 1 (2 * 1 + 1) = ({1, 2, 3} : Finset ℕ) := by decide
+  have key :
+      ∑ j ∈ ({1, 2, 3} : Finset ℕ),
+          (bernoulli (2 * j) : ℝ) / ((2 * j : ℝ) * x ^ (2 * j)) =
+        1 / (12 * x ^ 2) - 1 / (120 * x ^ 4) + 1 / (252 * x ^ 6) := by
+    rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
+    norm_num [bernoulli_two, bernoulli_four, bernoulli_six]
+    field_simp
+    ring
+  rw [hs, key] at h
   linarith
 
 /-- Leading upper digamma bound on `(0, ∞)`: `ψ(x) < log x - 1 / (2x)`. -/

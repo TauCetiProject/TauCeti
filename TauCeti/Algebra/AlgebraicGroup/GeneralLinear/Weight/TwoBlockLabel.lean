@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.Order.Fin.Basic
 
 /-!
 # The two-block labelling of the indices
@@ -22,6 +23,7 @@ the indices into two blocks: label `0` on the indices below `r` and label `1` on
 
 * `TauCeti.GeneralLinear.twoBlockLabel_eq_iff`, `TauCeti.GeneralLinear.twoBlockLabel_lt_iff`:
   equality and strict comparison of two labels.
+* `TauCeti.GeneralLinear.monotone_twoBlockLabel`: `twoBlockLabel r` is monotone.
 
 ## References
 
@@ -70,5 +72,11 @@ theorem twoBlockLabel_lt_iff (r : ℕ) (b b' : Fin k) :
     twoBlockLabel r b < twoBlockLabel r b' ↔ (b : ℕ) < r ∧ r ≤ (b' : ℕ) := by
   unfold twoBlockLabel
   split_ifs <;> simp_all
+
+/-- The two-block labelling `twoBlockLabel r` is monotone. -/
+theorem monotone_twoBlockLabel (r : ℕ) : Monotone (twoBlockLabel (k := k) r) := by
+  intro i j hij
+  unfold twoBlockLabel
+  split_ifs <;> omega
 
 end TauCeti.GeneralLinear

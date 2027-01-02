@@ -7,10 +7,10 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.TensorProduct.FractionRing
 import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.FieldTheory.RatFunc.Map
-import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Rational function fields as fraction rings of tensor products

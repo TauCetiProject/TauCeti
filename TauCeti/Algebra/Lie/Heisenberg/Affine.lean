@@ -123,18 +123,12 @@ theorem mode_apply (n : ℤ) (h : H) :
 /-- Two linear maps out of the Heisenberg Lie algebra agree when they agree on every mode and on
 the central element `K`. -/
 @[ext]
-theorem linearMap_ext {M : Type*} [AddCommGroup M] [Module R M]
+theorem linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
     {f g : HeisenbergAlgebra B hB →ₗ[R] M} (hmode : ∀ n h, f (mode B hB n h) = g (mode B hB n h))
     (hK : f (centralElement _) = g (centralElement _)) : f = g := by
-  refine LinearMap.ext fun x ↦ ?_
-  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd (heisenbergCocycle B hB)).surjective x
-  rw [ofTwoCocycle.ofProd_eq_add_smul_centralElement, map_add, map_add, map_smul, map_smul, hK]
-  congr 1
-  obtain ⟨v, rfl⟩ := (toFinsupp R ℤ H).symm.surjective u
-  induction v using Finsupp.induction_linear with
-  | zero => simp [Prod.mk_zero_zero]
-  | add v w hv hw => simpa [← map_add, ← of_add] using congr($hv + $hw)
-  | single n h => simpa [mode_apply, toFinsupp_symm_single] using hmode n h
+  refine ofTwoCocycle.linearMap_ext ?_ hK
+  ext n h
+  simpa [mode_apply] using hmode n h
 
 /-- **The Heisenberg bracket.** `[h(m), k(n)] = m B(h, k) δ_{m+n,0} K`. -/
 @[simp]

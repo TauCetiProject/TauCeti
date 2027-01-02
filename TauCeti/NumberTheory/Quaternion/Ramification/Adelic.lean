@@ -29,9 +29,15 @@ identified, even if the algebras are not isomorphic over `F`.
 
 ## Main results
 
+* `TauCeti.QuaternionAlgebra.exists_nonempty_algEquiv_matrix_adicCompletionIntegers`: at a place
+  where `2` and the parameters are units, the completion comes from a split quaternion algebra over
+  the local integers.
 * `TauCeti.QuaternionAlgebra.exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff`:
   at a place where `2` and the parameters are units, the completions are isomorphic by an
   isomorphism that preserves integrality of the coordinates.
+* `TauCeti.QuaternionAlgebra.exists_reducedTrace_eq_normForm_eq_of_mem_adicCompletionIntegers`: at
+  such a place every integral reduced trace and reduced norm is attained by an element with integral
+  coordinates.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_finiteAdeleRingAway_iff`: the criterion over
   `𝔸_f^S`.
 
@@ -50,6 +56,28 @@ open scoped Quaternion
 namespace TauCeti.QuaternionAlgebra
 
 /-- Let `K` be the fraction field of a Dedekind domain and `v` a finite place with finite residue
+field at which `2`, `a` and `b` are units. Then `ℍ[K_v,a,b]` comes from a split quaternion algebra
+over the local integers. -/
+theorem exists_nonempty_algEquiv_matrix_adicCompletionIntegers
+    {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {v : HeightOneSpectrum R} [Finite (R ⧸ v.asIdeal)]
+    {a b : K} (h2 : v.valuation K 2 = 1) (ha : v.valuation K a = 1) (hb : v.valuation K b = 1) :
+    ∃ a' b' : v.adicCompletionIntegers K,
+      algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) a' = algebraMap K _ a ∧
+      algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) b' = algebraMap K _ b ∧
+      Nonempty (ℍ[v.adicCompletionIntegers K,a',b'] ≃ₐ[v.adicCompletionIntegers K]
+        Matrix (Fin 2) (Fin 2) (v.adicCompletionIntegers K)) := by
+  have hunit {x : K} (hx : v.valuation K x = 1) : ∃ x' : v.adicCompletionIntegers K, IsUnit x' ∧
+      algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) x' = algebraMap K _ x :=
+    v.exists_isUnit_adicCompletionIntegers_of_valuation_eq_one hx
+  obtain ⟨t, ht, ht2⟩ := hunit h2
+  obtain rfl : t = 2 := FaithfulSMul.algebraMap_injective (v.adicCompletionIntegers K)
+    (v.adicCompletion K) (by simp only [ht2, map_ofNat])
+  obtain ⟨a', ha', haa⟩ := hunit ha
+  obtain ⟨b', hb', hbb⟩ := hunit hb
+  exact ⟨a', b', haa, hbb, nonempty_algEquiv_matrix_iff_of_henselianLocalRing.2 ⟨ht, ha', hb'⟩⟩
+
+/-- Let `K` be the fraction field of a Dedekind domain and `v` a finite place with finite residue
 field at which `2`, `a`, `b`, `c` and `d` are units. The completions of `ℍ[K,a,b]` and `ℍ[K,c,d]`
 at `v` are isomorphic by an isomorphism that preserves and reflects the quaternions with
 coordinates in the local integers. -/
@@ -62,19 +90,11 @@ theorem exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff
       ℍ[v.adicCompletion K,algebraMap K _ c,algebraMap K _ d],
       ∀ x, (∀ k, equivTuple _ _ _ (e x) k ∈ v.adicCompletionIntegers K) ↔
         ∀ k, equivTuple _ _ _ x k ∈ v.adicCompletionIntegers K := by
-  have hunit {x : K} (hx : v.valuation K x = 1) : ∃ x' : v.adicCompletionIntegers K, IsUnit x' ∧
-      algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) x' = algebraMap K _ x :=
-    v.exists_isUnit_adicCompletionIntegers_of_valuation_eq_one hx
-  obtain ⟨t, ht, ht2⟩ := hunit h2
-  obtain rfl : t = 2 := FaithfulSMul.algebraMap_injective (v.adicCompletionIntegers K)
-    (v.adicCompletion K) (by simp only [ht2, map_ofNat])
-  obtain ⟨a', ha', haa⟩ := hunit ha
-  obtain ⟨b', hb', hbb⟩ := hunit hb
-  obtain ⟨c', hc', hcc⟩ := hunit hc
-  obtain ⟨d', hd', hdd⟩ := hunit hd
   -- Both algebras are split over the local integers, so they are isomorphic there.
-  obtain ⟨f⟩ := nonempty_algEquiv_matrix_iff_of_henselianLocalRing.2 ⟨ht, ha', hb'⟩
-  obtain ⟨g⟩ := nonempty_algEquiv_matrix_iff_of_henselianLocalRing.2 ⟨ht, hc', hd'⟩
+  obtain ⟨a', b', haa, hbb, ⟨f⟩⟩ :=
+    exists_nonempty_algEquiv_matrix_adicCompletionIntegers h2 ha hb
+  obtain ⟨c', d', hcc, hdd, ⟨g⟩⟩ :=
+    exists_nonempty_algEquiv_matrix_adicCompletionIntegers h2 hc hd
   refine ⟨baseChangeCongr (algebraMap _ _) haa (map_zero _) hbb hcc (map_zero _) hdd
     (f.trans g.symm), fun x ↦ ?_⟩
   have hrange (z : v.adicCompletion K) :
@@ -84,6 +104,28 @@ theorem exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff
     (map_zero _) hdd (f.trans g.symm) (x := x)
   simpa only [mem_range_map, hrange, equivTuple_apply, Fin.forall_fin_succ, Fin.forall_fin_zero_pi,
     Matrix.cons_val_zero, Matrix.cons_val_succ, IsEmpty.forall_iff, and_true] using h
+
+/-- Let `K` be the fraction field of a Dedekind domain and `v` a finite place with finite residue
+field at which `2`, `a` and `b` are units. For all `t` and `n` in the local integers there is a
+quaternion over `K_v` with coordinates in the local integers, reduced trace `t` and reduced norm
+`n`. -/
+theorem exists_reducedTrace_eq_normForm_eq_of_mem_adicCompletionIntegers
+    {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {v : HeightOneSpectrum R} [Finite (R ⧸ v.asIdeal)]
+    {a b : K} (h2 : v.valuation K 2 = 1) (ha : v.valuation K a = 1) (hb : v.valuation K b = 1)
+    {t n : v.adicCompletion K} (ht : t ∈ v.adicCompletionIntegers K)
+    (hn : n ∈ v.adicCompletionIntegers K) :
+    ∃ x : ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b],
+      (∀ k, equivTuple _ _ _ x k ∈ v.adicCompletionIntegers K) ∧
+        reducedTrace _ 0 _ x = t ∧ normForm _ 0 _ x = n := by
+  obtain ⟨a', b', haa, hbb, ⟨e⟩⟩ :=
+    exists_nonempty_algEquiv_matrix_adicCompletionIntegers h2 ha hb
+  obtain ⟨x, hxt, hxn⟩ := exists_reducedTrace_eq_normForm_eq_of_algEquiv_matrix e ⟨t, ht⟩ ⟨n, hn⟩
+  refine ⟨map a' 0 b' (algebraMap _ _) haa (map_zero _) hbb x, fun k ↦ ?_, ?_, ?_⟩
+  · rw [equivTuple_map]
+    exact SetLike.coe_mem _
+  · rw [reducedTrace_map, hxt, ValuationSubring.algebraMap_apply]
+  · rw [normForm_map, hxn, ValuationSubring.algebraMap_apply]
 
 variable {F : Type*} [Field F] [NumberField F] {a b c d : Fˣ}
 
