@@ -35,13 +35,10 @@ namespace MeasureTheory
 private theorem measure_visit_pair_lt {M Y : Type*} [MeasurableSpace M] [SMul M Y]
     {m : Measure M} {B K : Set M} {x y : Y} {S : Set Y} {δ : ℝ≥0∞}
     (hs : δ * (m B + m K) < m B * m B)
-    (hx : m {z ∈ K | id z • x ∈ S} ≤ δ) (hy : m {z ∈ K | id z • y ∈ S} ≤ δ) :
+    (hx : m (K ∩ (· • x) ⁻¹' S) ≤ δ) (hy : m (K ∩ (· • y) ⁻¹' S) ≤ δ) :
     m B * m (K ∩ (· • x) ⁻¹' S) + m K * m (K ∩ (· • y) ⁻¹' S) < m B * m B := by
-  have he (a : Y) : K ∩ (· • a) ⁻¹' S = {z ∈ K | id z • a ∈ S} := by
-    ext z
-    simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq, id_eq]
   refine lt_of_le_of_lt ?_ hs
-  rw [he x, he y, mul_comm δ, add_mul]
+  rw [mul_comm δ, add_mul]
   gcongr
 
 private theorem exists_mem_notMem_and_notMem {N : Type*} [MeasurableSpace N] {m : Measure N}
@@ -103,7 +100,7 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
     ∃ ε : ℝ≥0∞, 0 < ε ∧ ∃ V ∈ 𝓝 (1 : G), ∀ Q : Set X, MeasurableSet Q → μ Qᶜ < ε →
       ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ∀ g ∈ V, g • x ∈ A →
         ∀ c ∈ V, c * g⁻¹ ∈ N → ∃ y ∈ Q, c • y ∈ Q := by
-  obtain ⟨W, hw1, hw, hWc⟩ := exists_mem_nhds_isCompact_isClosed (1 : G)
+  obtain ⟨W, hw, hw1⟩ := exists_compact_mem_nhds (1 : G)
   have : LocallyCompactSpace N := hn.locallyCompactSpace
   let V := W ∩ W⁻¹
   let B : Set N := Subtype.val ⁻¹' W
@@ -127,10 +124,8 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
     calc
       _ ≤ m K * ε := by gcongr
       _ < _ := by rwa [mul_comm]
-  have hK : IsClosed K :=
-    (hWc.mul_left_of_isCompact (hw.mul hw)).preimage continuous_subtypeVal
   obtain ⟨A, hA, ha, he⟩ := exists_measure_visits_le m (f := id)
-    (measurable_smul hq.compl) (fun u ↦ measurePreserving_smul u μ) hq.compl hK.measurableSet
+    (measurable_smul hq.compl) K (.of_forall fun u ↦ measurePreserving_smul u μ)
     ((mul_comm _ _).trans_lt hle)
   refine ⟨A, hA, ha, fun x hx g hg hy c hc hcg ↦ ?_⟩
   have hgN : g ∈ Subgroup.normalizer (N : Set G) := by
@@ -141,7 +136,7 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
   have ht : ∀ v, (θ v).val = c * v.val * g⁻¹ := affine_apply hcg hgN
   have heq := measure_preimage_mul_normalizerConj m a ⟨g, hgN⟩
   obtain ⟨hθ, hθ'⟩ := mapsTo_triple_product hg hc ht
-  have hsmall := measure_visit_pair_lt hs (he _ hx) (he _ hy)
+  have hsmall := measure_visit_pair_lt (S := Qᶜ) (x := x) (y := g • x) hs (he _ hx) (he _ hy)
   obtain ⟨u, -, hu, hu'⟩ := exists_mem_notMem_and_notMem hkb hθ hθ' heq hsmall
   simp only [mem_preimage] at hu hu'
   refine ⟨u • x, notMem_compl_iff.mp hu, ?_⟩

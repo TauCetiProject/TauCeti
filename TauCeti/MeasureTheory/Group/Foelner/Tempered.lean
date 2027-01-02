@@ -120,4 +120,23 @@ theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZ
 
 end IsTemperedFoelner
 
+/-- If the relative volume of the symmetric difference tends to zero, thickening
+by `K` eventually increases the volume by a factor of at most `c` for each `c > 1`. -/
+theorem eventually_measure_mul_le_of_tendsto {H : Type*} [MeasurableSpace H] [Mul H]
+    {ι : Type*} {l : Filter ι} {m : Measure H} {F : ι → Set H} {K : Set H} {c : ℝ≥0∞}
+    (h : Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) l (𝓝 0))
+    (hc : 1 < c) : ∀ᶠ j in l, m (K * F j) ≤ c * m (F j) := by
+  let δ := min (c - 1) 1
+  have hd : 0 < δ := lt_min (tsub_pos_of_lt hc) zero_lt_one
+  have hfin : δ ≠ ∞ := (lt_of_le_of_lt (min_le_right _ _) ENNReal.one_lt_top).ne
+  filter_upwards [h.eventually_lt_const hd] with j hj
+  have hle := (ENNReal.div_le_iff_le_mul (Or.inr hfin) (Or.inr hd.ne')).mp hj.le
+  calc
+    _ ≤ m (F j) + m ((K * F j) ∆ F j) := tsub_le_iff_left.mp le_measure_symmDiff
+    _ ≤ m (F j) + (c - 1) * m (F j) :=
+      add_le_add_right (hle.trans (mul_le_mul_left (min_le_left _ _) _)) _
+    _ = c * m (F j) := by
+      simpa only [add_tsub_cancel_of_le hc.le, one_mul] using
+        (add_mul (1 : ℝ≥0∞) (c - 1) (m (F j))).symm
+
 end TauCeti.MeasureTheory

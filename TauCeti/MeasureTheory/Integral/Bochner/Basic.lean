@@ -307,6 +307,15 @@ theorem norm_integral_kernel_smul_le {α 𝕜 E : Type*} [MeasurableSpace α]
 
 end TauCeti
 
+/-- If the norm of one integral in a family exceeds its threshold, the integral
+of the norm exceeds the same threshold. No measurability assumption is needed. -/
+theorem MeasureTheory.setOf_exists_lt_eNorm_integral_subset {ι X α E : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ : ι → Measure α) (b : ι → ℝ≥0∞) (f : ι → X → α → E) :
+    {x | ∃ i, b i < ‖∫ u, f i x u ∂μ i‖ₑ} ⊆ {x | ∃ i, b i < ∫⁻ u, ‖f i x u‖ₑ ∂μ i} := by
+  rintro x ⟨i, hi⟩
+  exact ⟨i, hi.trans_le (eNorm_integral_le_lintegral_eNorm _)⟩
+
 /-- The integral of `e • f`, for an integrable scalar function `e` and an almost-everywhere bounded
 vector function `f`, has norm at most `(∫ ‖e‖) * C`. -/
 theorem MeasureTheory.norm_integral_smul_le {α 𝕜 E : Type*}
