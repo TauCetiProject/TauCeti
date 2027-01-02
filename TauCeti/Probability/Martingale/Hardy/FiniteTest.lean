@@ -20,26 +20,33 @@ Let `ℱ` be a filtration indexed by `ℤ` with σ-finite levels. A *finite test
 is a martingale on a cover (`TauCeti.MartingaleOnCover`) that is constant up to time `a` and from
 time `b` on. Its terminal value `g b` is an input of the martingale Hardy space `Hᵖ`
 (`TauCeti.MartingaleHardySpace`) as soon as it lies in `Lᵖ`, and its `Hᵖ` norm is then the `Lᵖ` norm
-of its running maximum at time `b`.
+of its running maximum at time `b`. Both facts concern only the levels up to time `b`, so they hold
+for martingales that are not constant after time `b`.
 
 For `1 ≤ p < ∞` the terminal values of finite tests are dense in `Hᵖ`. An input is approximated in
 the `Hᵖ` norm by keeping its backward limit and its martingale differences in a window `(a, b]`.
 This includes the endpoint `p = 1`, whereas finite tests are in general not dense in `L¹`
-(`TauCeti.not_dense_setOf_ae_eq_halfLineAtomFiltration`). Hence a continuous map on `Hᵖ` is
-determined by its values on finite tests. This identifies the extension to `Hᵖ` of an operator
-defined on finite tests, such as a martingale transform.
+(`TauCeti.not_dense_setOf_ae_eq_halfLineAtomFiltration`). Hence a continuous map from `Hᵖ` into a
+Hausdorff space is determined by its values on finite tests. This identifies the extension to `Hᵖ`
+of an operator defined on finite tests, such as a martingale transform.
 
 ## Main results
 
-* `TauCeti.MartingaleOnCover.mem_martingaleHardySpace`: the terminal value of a finite test belongs
-  to `Hᵖ` as soon as it lies in `Lᵖ`.
-* `TauCeti.MartingaleOnCover.eMartingaleHardyNorm_eq_eLpNorm_runningMax`: its maximal norm is
-  `‖max_{j ≤ b} ‖g j‖‖_p`. `TauCeti.MartingaleHardySpace.eNorm_eq_eLpNorm_runningMax` is the version
-  for elements of `Hᵖ`.
+* `TauCeti.MartingaleOnCover.mem_martingaleHardySpace`: if a martingale on a cover `g` is almost
+  everywhere constant up to some time, then `g b` belongs to `Hᵖ` as soon as it lies in `Lᵖ`.
+* `TauCeti.MartingaleOnCover.eMartingaleHardyNorm_eq_eLpNorm_runningMax`: the maximal norm of `g b`
+  is `‖max_{j ≤ b} ‖g j‖‖_p`. `TauCeti.MartingaleHardySpace.eNorm_eq_eLpNorm_runningMax` is the
+  version for elements of `Hᵖ`.
 * `TauCeti.MartingaleHardySpace.dense_setOf_ae_eq_martingaleOnCover`: density of finite tests in
   `Hᵖ` for `1 ≤ p < ∞`.
-* `TauCeti.MartingaleHardySpace.eq_of_forall_finiteTest`: continuous maps on `Hᵖ` that agree on
-  finite tests are equal.
+* `TauCeti.MartingaleHardySpace.eq_of_forall_finiteTest`: continuous maps from `Hᵖ` into a Hausdorff
+  space that agree on finite tests are equal.
+
+## Implementation notes
+
+The density and extensionality statements follow the `Lᵖ` versions for `1 < p < ∞`,
+`TauCeti.dense_setOf_ae_eq_martingaleOnCover` and `TauCeti.eq_of_forall_finiteTest`, in
+`TauCeti.Probability.Martingale.Convergence.Generated`.
 
 ## References
 
@@ -58,21 +65,17 @@ variable {Ω 𝕜 E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedF
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
   {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **The maximal norm of a finite test.** Let the measure be σ-finite on every level of a
-filtration indexed by `ℤ`, and let `1 ≤ p ≤ ∞`. If a martingale on a cover `g` is almost everywhere
-constant from time `b` on, then the extended maximal norm of an `Lᵖ` class that is almost everywhere
-equal to `g b` is the `Lᵖ` norm of the running maximum of `g` at time `b`. -/
+/-- **The maximal norm of a value of a martingale.** Let the measure be σ-finite on every level of a
+filtration indexed by `ℤ`, and let `1 ≤ p ≤ ∞`. If `g` is a martingale on a cover, then the extended
+maximal norm of an `Lᵖ` class that is almost everywhere equal to `g b` is the `Lᵖ` norm of the
+running maximum of `g` at time `b`. -/
 theorem MartingaleOnCover.eMartingaleHardyNorm_eq_eLpNorm_runningMax {g : ℤ → Ω → E}
-    (hg : MartingaleOnCover g ℱ μ) {b : ℤ} (hb : ∀ j, b ≤ j → g j =ᵐ[μ] g b) {u : Lp E p μ}
-    (hu : u =ᵐ[μ] g b) : eMartingaleHardyNorm ℱ u = eLpNorm (runningMax g b) p μ := by
+    (hg : MartingaleOnCover g ℱ μ) {b : ℤ} {u : Lp E p μ} (hu : u =ᵐ[μ] g b) :
+    eMartingaleHardyNorm ℱ u = eLpNorm (runningMax g b) p μ := by
   -- The levels of `g` stopped at time `b` are relative conditional expectations of `u`.
-  have hrel (j : ℤ) : IsRelativeCondExp (ℱ.le j) μ u (g (min j b)) := by
-    rcases le_total j b with hj | hj
-    · rw [min_eq_left hj]
-      exact (hg.isRelativeCondExp hj).congr_left hu.symm
-    · rw [min_eq_right hj]
-      exact ((hg.isRelativeCondExp le_rfl).congr_left ((hb j hj).trans hu.symm)).congr_right
-        (hb j hj)
+  have hrel (j : ℤ) : IsRelativeCondExp (ℱ.le j) μ u (g (min j b)) :=
+    ((hg.min_const b).isRelativeCondExp (le_max_left j b)).congr_left
+      (by simpa only [min_eq_right (le_max_right j b)] using hu.symm)
   rw [eMartingaleHardyNorm_eq_eLpNorm_of_isRelativeCondExp hrel]
   congr 1 with ω
   rw [runningMax_def]
@@ -80,31 +83,32 @@ theorem MartingaleOnCover.eMartingaleHardyNorm_eq_eLpNorm_runningMax {g : ℤ �
     (f := fun j : ℤ ↦ (⟨min j b, min_le_right j b⟩ : {i : ℤ // i ≤ b}))
     (fun i ↦ ⟨i, Subtype.ext (min_eq_left i.property)⟩) fun i ↦ ‖g i ω‖ₑ
 
-/-- **Finite tests are `Hᵖ` inputs.** Let the measure be σ-finite on every level of a filtration
-indexed by `ℤ`, and let `1 ≤ p ≤ ∞`. If a martingale on a cover `g` is almost everywhere constant up
-to time `a` and from time `b ≥ a` on, and `g b ∈ Lᵖ`, then the almost everywhere class of `g b`
-belongs to the martingale Hardy space `Hᵖ`. -/
+/-- **Values of martingales with a constant past are `Hᵖ` inputs.** Let the measure be σ-finite on
+every level of a filtration indexed by `ℤ`, and let `1 ≤ p ≤ ∞`. If a martingale on a cover `g` is
+almost everywhere constant up to some time `a`, and `g b ∈ Lᵖ`, then the almost everywhere class of
+`g b` belongs to the martingale Hardy space `Hᵖ`. This applies to finite tests. -/
 theorem MartingaleOnCover.mem_martingaleHardySpace {g : ℤ → Ω → E}
-    (hg : MartingaleOnCover g ℱ μ) {a b : ℤ} (hab : a ≤ b) (ha : ∀ j ≤ a, g j =ᵐ[μ] g a)
-    (hb : ∀ j, b ≤ j → g j =ᵐ[μ] g b) (hgb : MemLp (g b) p μ) {u : Ω →ₘ[μ] E}
-    (hu : u =ᵐ[μ] g b) : u ∈ MartingaleHardySpace 𝕜 E p ℱ μ := by
+    (hg : MartingaleOnCover g ℱ μ) {a b : ℤ} (ha : ∀ j ≤ a, g j =ᵐ[μ] g a)
+    (hgb : MemLp (g b) p μ) {u : Ω →ₘ[μ] E} (hu : u =ᵐ[μ] g b) :
+    u ∈ MartingaleHardySpace 𝕜 E p ℱ μ := by
   have huLp : u ∈ Lp E p μ := Lp.mem_Lp_iff_memLp.2 (hgb.ae_eq hu.symm)
   refine mem_martingaleHardySpace_iff.2 ⟨huLp, ((hg.stronglyAdapted b).mono
     (le_iSup ℱ b)).aestronglyMeasurable.congr hu.symm, ?_⟩
-  rw [hg.eMartingaleHardyNorm_eq_eLpNorm_runningMax (u := ⟨u, huLp⟩) hb hu]
-  exact hg.eLpNorm_runningMax_lt_top hab ha Fact.out hgb
+  rw [hg.eMartingaleHardyNorm_eq_eLpNorm_runningMax (u := ⟨u, huLp⟩) hu]
+  exact hg.eLpNorm_runningMax_lt_top (min_le_right a b) (fun j hj ↦
+    (ha j (hj.trans (min_le_left a b))).trans (ha _ (min_le_left a b)).symm) Fact.out hgb
 
 namespace MartingaleHardySpace
 
-/-- **The `Hᵖ` norm of a finite test.** Let the measure be σ-finite on every level of a filtration
-indexed by `ℤ`, and let `1 ≤ p ≤ ∞`. If a martingale on a cover `g` is almost everywhere constant
-from time `b` on, then the norm of an element of the martingale Hardy space `Hᵖ` that is almost
-everywhere equal to `g b` is the `Lᵖ` norm of the running maximum of `g` at time `b`. -/
+/-- **The `Hᵖ` norm of a value of a martingale.** Let the measure be σ-finite on every level of a
+filtration indexed by `ℤ`, and let `1 ≤ p ≤ ∞`. If `g` is a martingale on a cover, then the norm of
+an element of the martingale Hardy space `Hᵖ` that is almost everywhere equal to `g b` is the `Lᵖ`
+norm of the running maximum of `g` at time `b`. -/
 theorem eNorm_eq_eLpNorm_runningMax {u : MartingaleHardySpace 𝕜 E p ℱ μ} {g : ℤ → Ω → E}
-    (hg : MartingaleOnCover g ℱ μ) {b : ℤ} (hb : ∀ j, b ≤ j → g j =ᵐ[μ] g b) (hu : u =ᵐ[μ] g b) :
+    (hg : MartingaleOnCover g ℱ μ) {b : ℤ} (hu : u =ᵐ[μ] g b) :
     ‖u‖ₑ = eLpNorm (runningMax g b) p μ := by
   rw [← eMartingaleHardyNorm_toLpCLM]
-  exact hg.eMartingaleHardyNorm_eq_eLpNorm_runningMax hb (by rwa [coe_toLpCLM_apply])
+  exact hg.eMartingaleHardyNorm_eq_eLpNorm_runningMax (by rwa [coe_toLpCLM_apply])
 
 /-- **Density of finite tests in `Hᵖ`.** Let the measure be σ-finite on every level of a filtration
 indexed by `ℤ`, and let `1 ≤ p < ∞`. The elements of the martingale Hardy space `Hᵖ` that are almost
@@ -152,9 +156,8 @@ theorem dense_setOf_ae_eq_martingaleOnCover (hp_top : p ≠ ∞) :
     (truncateDifferences_of_ge ht hj).trans (truncateDifferences_of_ge ht le_rfl).symm
   have hWp : MemLp (W t.2) p μ :=
     memLp_truncateDifferences (zero_lt_one.trans_le hp).ne' hFm hFM hc t.1 t.2 t.2
-  let w : MartingaleHardySpace 𝕜 E p ℱ μ := ⟨_, hW.mem_martingaleHardySpace ht
-    (fun j hj ↦ .of_eq (hWa j hj)) (fun j hj ↦ .of_eq (hWb j hj)) hWp
-    (AEEqFun.coeFn_mk _ hWp.aestronglyMeasurable)⟩
+  let w : MartingaleHardySpace 𝕜 E p ℱ μ := ⟨_, hW.mem_martingaleHardySpace
+    (fun j hj ↦ .of_eq (hWa j hj)) hWp (AEEqFun.coeFn_mk _ hWp.aestronglyMeasurable)⟩
   have hw : w =ᵐ[μ] W t.2 := AEEqFun.coeFn_mk _ _
   refine ⟨w, ⟨t.1, t.2, ht, W, hW, hWa, hWb, hw⟩, ?_⟩
   have hsub (j : ℤ) : IsRelativeCondExp (ℱ.le j) μ (u - w : MartingaleHardySpace 𝕜 E p ℱ μ)
