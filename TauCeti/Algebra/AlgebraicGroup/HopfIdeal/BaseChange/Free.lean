@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
-import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.TensorProduct.Ideal
 
 /-!
 # Free base change and common-kernel Hopf ideals
@@ -95,21 +95,6 @@ ideal of `H`, which gives the reverse of `baseChangeHopfIdeal_commonKernelHopfId
 
 variable {κ : Type*} [DecidableEq κ] (b : Module.Basis κ k K)
 
-/-- An element of `K ⊗[k] A` lies in the extension of an ideal `𝔞` of `A` exactly when all its
-coefficients in a basis of `K` lie in `𝔞`. -/
-private theorem mem_map_includeRight_iff {A : Type*} [CommRing A] [Algebra k A] (𝔞 : Ideal A)
-    (y : K ⊗[k] A) :
-    y ∈ 𝔞.map (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A) ↔
-      ∀ j, equivFinsuppOfBasisLeft b y j ∈ 𝔞 := by
-  have h := congrArg (y ∈ ·) (Algebra.TensorProduct.lTensor_ker (A := K) _
-    (Ideal.Quotient.mkₐ_surjective k 𝔞))
-  rw [Ideal.Quotient.mkₐ_ker] at h
-  -- `includeRightRingHom` is the underlying ring homomorphism of `includeRight` by definition
-  refine (iff_of_eq h).symm.trans ?_
-  rw [RingHom.mem_ker, RingHom.coe_coe, ← AlgHom.lTensor_toLinearMap_apply,
-    b.lTensor_eq_zero_iff_forall_equivFinsuppOfBasisLeft]
-  simp [Ideal.Quotient.eq_zero_iff_mem]
-
 /-- Taking a coefficient commutes with the counit. -/
 private theorem counit_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
     Coalgebra.counit (R := k) (equivFinsuppOfBasisLeft b y j) =
@@ -150,9 +135,9 @@ private theorem comul_mem_of_mem_coefficientSet (I : HopfIdeal K (baseChange (K 
   obtain ⟨y, hy, j, rfl⟩ := hx
   have hle : I.toIdeal ≤ (Ideal.span (coefficientSet b I)).map
       (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) := fun z hz ↦
-    (mem_map_includeRight_iff b _ z).mpr fun i ↦
+    (b.mem_map_includeRight_iff _ z).mpr fun i ↦
       Ideal.subset_span ⟨z, HopfIdeal.mem_toIdeal.mp hz, i, rfl⟩
-  have hcomul := (mem_map_includeRight_iff b _ _).mp (map_comul_mem_map_includeRight hle hy) j
+  have hcomul := (b.mem_map_includeRight_iff _ _).mp (map_comul_mem_map_includeRight hle hy) j
   simpa only [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
     Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, AlgHom.toLinearMap_apply,
     Bialgebra.comulAlgHom_apply] using hcomul

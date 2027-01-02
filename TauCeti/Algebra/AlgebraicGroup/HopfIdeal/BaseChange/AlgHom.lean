@@ -155,9 +155,9 @@ theorem mapScalarsHopfIdeal_eq_iff_baseChangeHopfIdeal_eq [Algebra S S'] [IsScal
   rw [← comapOfSurjective_mapScalarsHopfIdeal f hf,
     HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff]
 
-/-- Let `f` be the structure map of `S'` over `S`, and let `𝔞` be an ideal of `S ⊗[k] H`. The pullback
-along the bialgebra tower comparison of the extension of `𝔞` along `f ⊗ id` is the extension of `𝔞`
-along `x ↦ 1 ⊗ x ∈ S' ⊗[S] (S ⊗[k] H)`. -/
+/-- Let `f` be the structure map of `S'` over `S`, and let `𝔞` be an ideal of `S ⊗[k] H`. The
+pullback along the bialgebra tower comparison of the extension of `𝔞` along `f ⊗ id` is the
+extension of `𝔞` along `x ↦ 1 ⊗ x ∈ S' ⊗[S] (S ⊗[k] H)`. -/
 theorem comap_baseChangeTowerBialgEquiv_map_tensorProductMap [Algebra S S'] [IsScalarTower k S S']
     (f : S →ₐ[k] S') (hf : ∀ s : S, algebraMap S S' s = f s) (𝔞 : Ideal (S ⊗[k] H)) :
     (𝔞.map (Algebra.TensorProduct.map f (AlgHom.id k H))).comap
