@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Tuple
+import TauCeti.Algebra.FreeMonoid.Basic
 import TauCeti.AlgebraicTopology.CyclicCategory.Relations
 import TauCeti.Logic.Equiv.Fin.Rotate
 
@@ -73,17 +74,11 @@ lemma length_window (f : a ⟶ b) (j : Fin (a.len + 1)) :
   rw [window_apply, List.length_map, Int.range, List.length_map, List.length_range,
     add_sub_add_right_eq_sub]
 
-/-- The product of generators of a free monoid is the word formed by them. -/
-private lemma toList_prod_map_of {α β : Type*} (g : α → β) (l : List α) :
-    (l.map fun i ↦ FreeMonoid.of (g i)).prod.toList = l.map g := by
-  -- `List.flatMap` is the concatenation of `List.map` by definition.
-  rw [FreeMonoid.toList_prod, List.map_map]
-  exact List.map_eq_flatMap.symm
-
 /-- The windows are the value of the action of `f` on the tuple of generators of a free monoid. -/
 lemma toList_barMap_of (f : a ⟶ b) (j : Fin (a.len + 1)) :
     (barMap f FreeMonoid.of j).toList = window f j := by
-  rw [barMap_eq_prod_map_window, toList_prod_map_of, List.map_id']
+  rw [barMap_eq_prod_map_window, FreeMonoid.prod_map_of, FreeMonoid.toList_ofList,
+    List.map_id']
 
 /-- The windows of the identity have one element. -/
 @[simp]
@@ -120,10 +115,9 @@ lemma flatMap_window (f : a ⟶ b) : (List.finRange (a.len + 1)).flatMap (window
     ring
   rw [hf, neg_add_cancel, ← Nat.cast_succ, map_intRange_zero_periodicExtension (barMap f _),
     List.ofFn_eq_map, FreeMonoid.toList_prod, List.map_map] at h
-  have h' := toList_prod_map_of (periodicExtension (d := b.len + 1) id)
-    (Int.range (f (-1) + 1) (f (-1) + 1 + (b.len + 1 : ℕ)))
   rw [show periodicExtension FreeMonoid.of = fun i ↦ FreeMonoid.of (periodicExtension id i) from
-    (comp_periodicExtension (d := b.len + 1) FreeMonoid.of id).symm, h'] at h
+    (comp_periodicExtension (d := b.len + 1) FreeMonoid.of id).symm, FreeMonoid.prod_map_of,
+    FreeMonoid.toList_ofList] at h
   refine Eq.trans ?_ h
   exact congrArg List.flatten (List.map_congr_left fun j _ ↦ (toList_barMap_of f j).symm)
 
@@ -154,7 +148,7 @@ lemma window_τ_succ (j : Fin n) : window (τ n) j.succ = [j.castSucc] :=
 /-- The windows of a coface map other than the last one are in increasing order. -/
 lemma finRange_eq_flatMap_window_δ (i : Fin (n + 1)) : List.finRange (n + 2) =
     (List.finRange (n + 1)).flatMap (window (fromSimplex.map (SimplexCategory.δ i.castSucc))) :=
-  finRange_eq_flatMap_window _ (δ_apply_neg_one _ (Nat.le_of_lt_succ i.isLt))
+  finRange_eq_flatMap_window _ (fromSimplex_map_δ_apply_neg_one _ (Nat.le_of_lt_succ i.isLt))
 
 /-- The `i`-th window of the coface map `δ i`, for `i` not the last index, has two elements; its
 other windows have one element. -/
@@ -171,7 +165,7 @@ lemma length_window_δ (i j : Fin (n + 1)) :
 /-- The windows of a codegeneracy map are in increasing order. -/
 lemma finRange_eq_flatMap_window_σ (i : Fin (n + 1)) : List.finRange (n + 1) =
     (List.finRange (n + 2)).flatMap (window (fromSimplex.map (SimplexCategory.σ i))) :=
-  finRange_eq_flatMap_window _ (σ_apply_neg_one i)
+  finRange_eq_flatMap_window _ (fromSimplex_map_σ_apply_neg_one i)
 
 /-- The window of the codegeneracy map `σ i` at `i + 1` is empty; its other windows have one
 element. -/

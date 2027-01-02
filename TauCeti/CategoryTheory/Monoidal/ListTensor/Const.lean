@@ -24,12 +24,12 @@ concatenation, and as a map of tensor powers it depends only on the lengths of t
 
 * `TauCeti.listTensorConstIso A l h`: the isomorphism `listTensor (fun _ ↦ A) l ≅ tensorPow A n` for
   a list `l` of length `n`.
-* `TauCeti.tensorPowLift (𝟙 M) n`: the multiplication `tensorPow M n ⟶ M`.
 * `TauCeti.listTensorMulBlocks M L N`: the multiplication of blocks.
 * `TauCeti.tensorPowMulBlocks M L N hn hm`: the multiplication of blocks, on tensor powers.
 
 ## Main results
 
+* `TauCeti.listTensorConstIso_hom_tensorPowLift_id`: multiplying all factors ignores the labels.
 * `TauCeti.listTensorMulBlocks_listTensorMulBlocks`: multiplication in two stages.
 * `TauCeti.tensorPowMulBlocks_cons`: splitting off the first block, and its special cases for blocks
   of length at most two.
@@ -224,6 +224,8 @@ lemma tensorPowMulBlocks_cons (L : κ → List ι) (j : κ) (N : List κ) {k n m
     ← cancel_epi (listTensorAppendIso (fun _ ↦ M) (L j) (N.flatMap L)).hom, reassoc_of% h,
     tensorHom_comp_tensorHom, listTensorConstIso_hom_tensorPowLift_id, tensorPowMulBlocks_def,
     tensorPowMulBlocks_def, Iso.hom_inv_id_assoc, listTensorMulBlocks_def, listTensorMulBlocks_def]
+  -- `List.flatMap_cons` is not a definitional lemma, so `dsimp` cannot use it to rewrite the
+  -- lists in the types of the morphisms; unfolding `List.flatMap` and folding it back can.
   dsimp only [List.flatMap_def, List.map, List.flatten_cons]
   dsimp only [← List.flatMap_def]
   rw [Iso.hom_inv_id_assoc, listTensorFlatMapIso_cons, listTensorConstIso_cons]

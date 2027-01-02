@@ -29,7 +29,9 @@ These maps are compatible with composition (`TauCeti.tensorPowMulFibers_comp`): 
 finite sets and maps with ordered fibers acts on the tensor powers of `M`. This is the coherence
 needed to construct cyclic and symmetric bar constructions, as the category `Δ`, Connes' cyclic
 category and the symmetric groups all map to it. It follows from the coherence theorem for ordered
-tensor products, `TauCeti.listTensorPermIso`. For commutative `M` the orderings do not matter.
+tensor products, `TauCeti.listTensorPermIso`. For commutative `M`, multiplying along the fibers and
+then multiplying the results is multiplying all factors
+(`TauCeti.tensorPowMulFibers_tensorPowLift_id`).
 
 ## Main definitions
 

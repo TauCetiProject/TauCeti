@@ -97,10 +97,27 @@ lemma map_toCyclic_map {a b : ParacyclicCategory} (f : a ⟶ b) :
       tensorPowMulFibers A (window f) (perm_flatMap_window f) :=
   (rfl)
 
+/-- If the windows of `f` and `g` are in increasing order, the first window of `f` has one element,
+and its other windows have the lengths of the windows of `g`, then `f` acts as `g` on the last
+factors. -/
+private lemma map_toCyclic_map_eq_whiskerLeft {m : ℕ}
+    {f : ParacyclicCategory.mk (m + 1) ⟶ ParacyclicCategory.mk (n + 1)}
+    {g : ParacyclicCategory.mk m ⟶ ParacyclicCategory.mk n}
+    (hf : List.finRange (n + 2) = (List.finRange (m + 2)).flatMap (window f))
+    (hg : List.finRange (n + 1) = (List.finRange (m + 1)).flatMap (window g))
+    (h₀ : (window f 0).length = 1)
+    (h : ∀ j : Fin (m + 1), (window f j.succ).length = (window g j).length) :
+    (monObjCyclicBar A).map (toCyclic.map f).op =
+      A ◁ (monObjCyclicBar A).map (toCyclic.map g).op := by
+  rw [map_toCyclic_map, map_toCyclic_map]
+  exact tensorPowMulFibers_succ A hf hg h₀ h
+
 /-- The cyclic operator moves the last factor to the front: it is the inverse of the cyclic shift
 `tensorPowShiftIso A n`. -/
 @[simp]
 lemma map_τ : (monObjCyclicBar A).map (CyclicCategory.τ n).op = (tensorPowShiftIso A n).inv :=
+  -- `CyclicCategory.τ n` is `toCyclic.map (ParacyclicCategory.τ n)` by definition. The lemma
+  -- `toCyclic_map_τ` cannot be used to rewrite, as the objects agree only up to unfolding.
   (map_toCyclic_map A (ParacyclicCategory.τ n)).trans <|
     tensorPowMulFibers_rotate A window_τ_zero window_τ_succ _
 
@@ -110,6 +127,8 @@ lemma map_δ_zero :
     (monObjCyclicBar A).map
         (CyclicCategory.fromSimplex.map (SimplexCategory.δ (0 : Fin (n + 2)))).op =
       (α_ A A (tensorPow A n)).inv ≫ μ ▷ tensorPow A n :=
+  -- `CyclicCategory.fromSimplex` is `ParacyclicCategory.fromSimplex ⋙ toCyclic` by definition; see
+  -- `map_τ` for why this is not a rewrite.
   (map_toCyclic_map A (ParacyclicCategory.fromSimplex.map (SimplexCategory.δ 0))).trans <|
     tensorPowMulFibers_of_length_eq_two A (finRange_eq_flatMap_window_δ 0) (length_window_δ 0 0)
       fun j ↦ (length_window_δ 0 j.succ).trans (ite_eq_right (Fin.succ_ne_zero j))
@@ -122,15 +141,12 @@ lemma map_δ_succ (i : Fin (n + 1)) :
       A ◁ (monObjCyclicBar A).map
         (CyclicCategory.fromSimplex.map (SimplexCategory.δ i.castSucc)).op := by
   rw [← Fin.castSucc_succ]
-  exact (map_toCyclic_map A
-    (ParacyclicCategory.fromSimplex.map (SimplexCategory.δ i.succ.castSucc))).trans <|
-    (tensorPowMulFibers_succ A (finRange_eq_flatMap_window_δ i.succ)
-      (finRange_eq_flatMap_window_δ i)
-      ((length_window_δ i.succ 0).trans (ite_eq_right (Fin.succ_ne_zero i).symm))
-      fun j ↦ (length_window_δ i.succ j.succ).trans
-        ((if_congr (Fin.succ_inj) rfl rfl).trans (length_window_δ i j).symm)).trans <|
-    congrArg (A ◁ ·) (map_toCyclic_map A
-      (ParacyclicCategory.fromSimplex.map (SimplexCategory.δ i.castSucc))).symm
+  -- See `map_δ_zero` for the unfolding of `CyclicCategory.fromSimplex`.
+  exact map_toCyclic_map_eq_whiskerLeft A (finRange_eq_flatMap_window_δ i.succ)
+    (finRange_eq_flatMap_window_δ i)
+    ((length_window_δ i.succ 0).trans (ite_eq_right (Fin.succ_ne_zero i).symm))
+    fun j ↦ (length_window_δ i.succ j.succ).trans
+      ((if_congr Fin.succ_inj rfl rfl).trans (length_window_δ i j).symm)
 
 /-- The last face moves the last factor to the front and multiplies it with the first one. -/
 @[simp]
@@ -151,27 +167,26 @@ lemma map_σ_zero :
   let L : Fin (n + 1) → List (Fin n) := Fin.cases [] ([·])
   have hL : List.finRange n = (List.finRange (n + 1)).flatMap L := by
     simp [List.finRange_succ, List.flatMap_map, L]
-  rw [← tensorPowMulFibers_of_length_eq_zero A hL rfl fun _ ↦ rfl]
+  rw [← tensorPowMulFibers_of_length_eq_zero A hL (by simp [L]) fun _ ↦ by simp [L]]
+  -- See `map_δ_zero` for the unfolding of `CyclicCategory.fromSimplex`.
   refine (map_toCyclic_map A (ParacyclicCategory.fromSimplex.map (SimplexCategory.σ 0))).trans
     (tensorPowMulFibers_succ A (finRange_eq_flatMap_window_σ 0) hL (length_window_σ 0 0) fun j ↦
       (length_window_σ 0 j.succ).trans ?_)
   cases j using Fin.cases with
-  | zero => rfl
-  | succ j => exact ite_eq_right fun h ↦ Fin.succ_ne_zero j (Fin.succ_inj.1 h)
+  | zero => simp [L]
+  | succ j => exact (ite_eq_right fun h ↦ Fin.succ_ne_zero j (Fin.succ_inj.1 h)).trans (by simp [L])
 
 /-- The degeneracy `s_{i + 1}` is the degeneracy `sᵢ` of the last factors. -/
 @[simp]
 lemma map_σ_succ (i : Fin (n + 1)) :
     (monObjCyclicBar A).map (CyclicCategory.fromSimplex.map (SimplexCategory.σ i.succ)).op =
       A ◁ (monObjCyclicBar A).map (CyclicCategory.fromSimplex.map (SimplexCategory.σ i)).op :=
-  (map_toCyclic_map A (ParacyclicCategory.fromSimplex.map (SimplexCategory.σ i.succ))).trans <|
-    (tensorPowMulFibers_succ A (finRange_eq_flatMap_window_σ i.succ)
-      (finRange_eq_flatMap_window_σ i)
-      ((length_window_σ i.succ 0).trans (ite_eq_right (Fin.succ_ne_zero _).symm))
-      fun j ↦ (length_window_σ i.succ j.succ).trans
-        ((if_congr (Fin.succ_inj) rfl rfl).trans (length_window_σ i j).symm)).trans <|
-    congrArg (A ◁ ·)
-      (map_toCyclic_map A (ParacyclicCategory.fromSimplex.map (SimplexCategory.σ i))).symm
+  -- See `map_δ_zero` for the unfolding of `CyclicCategory.fromSimplex`.
+  map_toCyclic_map_eq_whiskerLeft A (finRange_eq_flatMap_window_σ i.succ)
+    (finRange_eq_flatMap_window_σ i)
+    ((length_window_σ i.succ 0).trans (ite_eq_right (Fin.succ_ne_zero _).symm))
+    fun j ↦ (length_window_σ i.succ j.succ).trans
+      ((if_congr Fin.succ_inj rfl rfl).trans (length_window_σ i j).symm)
 
 end monObjCyclicBar
 
