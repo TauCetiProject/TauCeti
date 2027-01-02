@@ -74,6 +74,8 @@ bijective.
 * `TauCeti.CompletedRelativeBarH1.topology_eq_adicModuleTopology`: the topology of a finitely
   generated completed homology is `I`-adic.
 * `TauCeti.CompletedRelativeBarH1.of_bijective`: the discrete case.
+* `TauCeti.CompletedRelativeBarH1.map_bijective_iff_forall_mem_ker`: a surjection of pairs induces a
+  bijection exactly when the classes of its kernel vanish.
 
 ## References
 
@@ -579,6 +581,55 @@ lemma map_comp_map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f)
         (by rw [← Subgroup.comap_comap]; exact hH.trans (Subgroup.comap_mono hH'))
         (u ≫ (Rep.resFunctor f).map u') :=
   continuousLinearMap_ext fun g m ↦ by simp
+
+/-- The projection of `map I f hf hH u x` to the level at `V` can be computed at the level of any
+open normal subgroup `U` with `f(U) ≤ V`. -/
+lemma proj_map_of_le (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
+    {U : OpenNormalSubgroup Γ} {V : OpenNormalSubgroup Γ'}
+    (hUV : U.toSubgroup ≤ V.toSubgroup.comap f) (n : ℕ)
+    (x : CompletedRelativeBarH1 I H M) :
+    proj I H' M' V n (map I f hf hH u x) = mapLevel le_rfl f hH hUV u (proj I H M U n x) := by
+  rw [proj_map, ← transitionMap_proj (U := U) (V := V.comap f hf) hUV le_rfl x]
+  exact mapLevel_transitionMap ..
+
+/-- **Bijectivity for surjections of pairs.** Let `f : Γ →* Γ'` be a continuous open surjection and
+`u : M ⟶ Res_f M'` bijective. The induced map from the completed relative homology of `(Γ, H; M)` to
+that of `(Γ', f(H); M')` is bijective exactly when the classes `[g] ⊗ m` with `g ∈ ker f` vanish in
+the former. For the relative homology of the abstract groups this is
+`TauCeti.RelativeBarH1.map_bijective_iff_forall_mem_ker`. -/
+theorem map_bijective_iff_forall_mem_ker {f : Γ →* Γ'} (hf : Continuous f) (hopen : IsOpenMap f)
+    (hH : H.map f = H') {u : M ⟶ Rep.res f M'} (hsurj : Function.Surjective f)
+    (hu : Function.Bijective u.hom) :
+    Function.Bijective (map I f hf (Subgroup.map_le_iff_le_comap.1 hH.le) u) ↔
+      ∀ g ∈ f.ker, of I H M ∘ₗ RelativeBarH1.mk H M g = 0 := by
+  refine ⟨fun h g hg ↦ LinearMap.ext fun m ↦ h.injective ?_, fun h ↦ ?_⟩
+  · simp [MonoidHom.mem_ker.1 hg]
+  -- At every level `U` of `Γ`, the map to the level `f(U)` of `Γ'` is bijective.
+  obtain ⟨V, hV⟩ : ∃ V : OpenNormalSubgroup Γ → OpenNormalSubgroup Γ',
+      ∀ U, U.toSubgroup.map f = (V U).toSubgroup :=
+    ⟨fun U ↦ { toOpenSubgroup := ⟨U.toSubgroup.map f, hopen _ U.isOpen⟩
+               isNormal' := U.isNormal'.map f hsurj }, fun _ ↦ rfl⟩
+  have hUV (U : OpenNormalSubgroup Γ) : U.toSubgroup ≤ (V U).toSubgroup.comap f :=
+    Subgroup.map_le_iff_le_comap.1 (hV U).le
+  have hlevel (U : OpenNormalSubgroup Γ) (n : ℕ) :=
+    (mapLevel_bijective_iff_forall_mem_ker (J := I ^ n) hH (hV U) hsurj hu).2 fun g hg ↦
+      LinearMap.ext fun m ↦ by
+        simpa using congrArg (proj I H M U n) (LinearMap.congr_fun (h g hg) m)
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ext fun U n ↦ (hlevel U n).injective ?_,
+    fun z ↦ ?_⟩
+  · rw [← proj_map_of_le f hf _ u (hUV U), hx]
+    simp
+  · -- The preimages of the components of `z` at the levels `f(U)` form a compatible family.
+    choose a ha using fun U n ↦ (hlevel U n).surjective (proj I H' M' (V U) n z)
+    refine ⟨mk I H M a fun U U' hU m n hmn ↦ (hlevel U' m).injective ?_, ext fun W n ↦ ?_⟩
+    · have hV' : V U ≤ V U' := (hV U).ge.trans ((Subgroup.map_mono hU).trans (hV U').le)
+      rw [ha, ← transitionMap_proj hV' hmn, ← ha]
+      exact (transitionMap_mapLevel ..).symm
+    · -- At `W`, compute through the level `f(f⁻¹(W)) ≤ W`.
+      have hW : V (W.comap f hf) ≤ W := (hV _).ge.trans (Subgroup.map_comap_le f W.toSubgroup)
+      rw [proj_map_of_le f hf _ u (U := W.comap f hf) le_rfl, proj_mk,
+        ← transitionMap_proj hW le_rfl, ← ha]
+      exact (transitionMap_mapLevel_eq_mapLevel ..).symm
 
 end Functoriality
 
