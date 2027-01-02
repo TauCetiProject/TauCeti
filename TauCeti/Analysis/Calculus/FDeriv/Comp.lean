@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Congr
@@ -78,6 +79,9 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   `ContinuousLinearMap.fderiv_comp_left_of_leftInverse`: the chain rule for precomposition with a
   split surjection and postcomposition with a split injection, with no differentiability
   assumption.
+* `TauCeti.fderiv_uncurry_comp_add_apply`, `TauCeti.fderiv_uncurry_comp_sub_apply`: the
+  derivative of a travelling wave `(t, x) ↦ A (x + t)` or `(t, x) ↦ A (x - t)` along `v` is
+  `(v₁ + v₂) A'(x + t)`, respectively `(v₂ - v₁) A'(x - t)`, for every `A`.
 * `ContinuousLinearMap.hasFDerivAt_comp_left_iff_of_isEmbedding`,
   `ContinuousLinearMap.comp_comp_eq_of_hasFDerivAt_comp_left`: postcomposition with an embedding
   `Φ` turns the derivatives of `k` into those of `Φ ∘ k`, and every derivative of `Φ ∘ k` arises
@@ -452,6 +456,36 @@ theorem _root_.ContinuousLinearMap.fderiv_comp_right_of_rightInverse [Continuous
     simp
 
 end CompRight
+
+section TravellingWave
+
+/-- The derivative of a left-moving wave `(t, x) ↦ A (x + t)` along `v` is
+`(v₁ + v₂) A'(x + t)`, for every `A`: if `A` is not differentiable at `x + t`, both sides are
+`0`. -/
+theorem fderiv_uncurry_comp_add_apply (A : 𝕜 → F) (t x : 𝕜) (v : 𝕜 × 𝕜) :
+    fderiv 𝕜 (Function.uncurry fun s y ↦ A (y + s)) (t, x) v = (v.1 + v.2) • deriv A (x + t) := by
+  have h := (ContinuousLinearMap.snd 𝕜 𝕜 𝕜 + .fst 𝕜 𝕜 𝕜).fderiv_comp_right_of_rightInverse
+    (.inr 𝕜 𝕜 𝕜) (fun _ ↦ by simp) A (t, x)
+  have hfun : (Function.uncurry fun s y ↦ A (y + s)) = A ∘ ⇑(ContinuousLinearMap.snd 𝕜 𝕜 𝕜 +
+      .fst 𝕜 𝕜 𝕜) := by
+    ext ⟨s, y⟩; simp
+  rw [hfun, h]
+  simp [fderiv_eq_smul_deriv, add_smul, add_comm]
+
+/-- The derivative of a right-moving wave `(t, x) ↦ A (x - t)` along `v` is
+`(v₂ - v₁) A'(x - t)`, for every `A`: if `A` is not differentiable at `x - t`, both sides are
+`0`. -/
+theorem fderiv_uncurry_comp_sub_apply (A : 𝕜 → F) (t x : 𝕜) (v : 𝕜 × 𝕜) :
+    fderiv 𝕜 (Function.uncurry fun s y ↦ A (y - s)) (t, x) v = (v.2 - v.1) • deriv A (x - t) := by
+  have h := (ContinuousLinearMap.snd 𝕜 𝕜 𝕜 - .fst 𝕜 𝕜 𝕜).fderiv_comp_right_of_rightInverse
+    (.inr 𝕜 𝕜 𝕜) (fun _ ↦ by simp) A (t, x)
+  have hfun : (Function.uncurry fun s y ↦ A (y - s)) = A ∘ ⇑(ContinuousLinearMap.snd 𝕜 𝕜 𝕜 -
+      .fst 𝕜 𝕜 𝕜) := by
+    ext ⟨s, y⟩; simp
+  rw [hfun, h]
+  simp [fderiv_eq_smul_deriv, sub_smul]
+
+end TravellingWave
 
 section SurjectiveComp
 

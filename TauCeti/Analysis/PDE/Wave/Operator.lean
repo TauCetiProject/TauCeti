@@ -35,6 +35,8 @@ constant or equal to `u`.
 ## Main statements
 
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
+* `TauCeti.waveOp_eq_deriv_deriv_sub_deriv_deriv`, `TauCeti.waveOp_eq_zero_iff_deriv_deriv_eq`: in
+  one space dimension `Pu = ∂ₜ²u - ∂ₓ²u`, so `Pu = 0` is the equation `∂ₜ²u = ∂ₓ²u`.
 * `TauCeti.fderiv_uncurry_apply_eq_timeDeriv_add_inner_gradient`: the joint differential of a real
   function `φ` of `(t, x)` in the direction `(s, y)` is `s ∂ₜφ + ⟪∇φ, y⟫`.
 * `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
@@ -115,6 +117,16 @@ def waveOp (u : ℝ → E → F) (t : ℝ) (x : E) : F :=
 theorem waveOp_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     waveOp u t x = deriv (deriv fun s ↦ u s x) t - Δ (u t) x :=
   (rfl)
+
+/-- In one space dimension, `Pu = ∂ₜ²u - ∂ₓ²u`. -/
+theorem waveOp_eq_deriv_deriv_sub_deriv_deriv (u : ℝ → ℝ → F) (t x : ℝ) :
+    waveOp u t x = deriv (fun s ↦ deriv (fun r ↦ u r x) s) t - deriv (deriv (u t)) x := by
+  rw [waveOp_def, laplacian_eq_iteratedDeriv_real, iteratedDeriv_succ, iteratedDeriv_one]
+
+/-- In one space dimension, `Pu = 0` at `(t, x)` if and only if `∂ₜ²u = ∂ₓ²u` there. -/
+theorem waveOp_eq_zero_iff_deriv_deriv_eq {u : ℝ → ℝ → F} {t x : ℝ} :
+    waveOp u t x = 0 ↔ deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = deriv (deriv (u t)) x := by
+  rw [waveOp_eq_deriv_deriv_sub_deriv_deriv, sub_eq_zero]
 
 /-- The wave operator commutes with translation in time. -/
 @[simp]
