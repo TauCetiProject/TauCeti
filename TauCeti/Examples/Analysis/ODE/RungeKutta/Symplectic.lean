@@ -52,18 +52,6 @@ theorem symplecticForm_fderiv_implicitMidpoint_step {V : Type*} [NormedAddCommGr
     ((algStabMatrix_eq_zero_iff _).1 implicitMidpoint_algStabMatrix)
     implicitMidpoint_sum_abs_A_le hH hX (by linarith) t y u v
 
-/-- The absolute row sums of the two-stage Gauss matrix are at most `1/2 + √3/6`. -/
-theorem gaussLegendre_sum_abs_A_le (i : Fin 2) : ∑ j, |gaussLegendre.A i j| ≤ 1 / 2 + √3 / 6 := by
-  have h32 : 3 / 2 ≤ √3 := Real.le_sqrt_of_sq_le (by norm_num)
-  have h1 : |1 / 4 - √3 / 6| = √3 / 6 - 1 / 4 := by
-    rw [abs_of_nonpos (by linarith), neg_sub]
-  have h2 : |1 / 4 + √3 / 6| = 1 / 4 + √3 / 6 := abs_of_nonneg (by positivity)
-  revert i
-  refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
-  · norm_num [Fin.sum_univ_two, h1]
-  · norm_num [Fin.sum_univ_two, h2]
-    linarith
-
 /-- The two-stage Gauss method is symplectic. -/
 theorem symplecticForm_fderiv_gaussLegendre_step {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] (ω₀ : SymplecticForm V) {H : ℝ → V → ℝ} {L : ℝ≥0}

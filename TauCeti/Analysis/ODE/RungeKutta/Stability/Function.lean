@@ -52,11 +52,14 @@ at the constant vector `(z, …, z)`, that is, for an autonomous test equation.
 
 * `TauCeti.ButcherTableau.anStabilityFunction_const`: `R` is the AN-stability function at a
   constant vector.
+* `TauCeti.ButcherTableau.norm_stabilityFunction_eq_one_of_algStabMatrix_eq_zero`: `‖R z‖ = 1` on
+  the imaginary axis if the algebraic-stability matrix vanishes.
 * `TauCeti.ButcherTableau.stabilityFunction_eq_of_forall_eq`: `R z = 1 + z ∑ i, b i u i` for every
   solution `u` of `u = 𝟙 + z A u`, when `det (1 - z A) ≠ 0`.
 * `TauCeti.ButcherTableau.existsUnique_isStage_smul`: the stage equations of the test equation
   have exactly one solution when `det (1 - h λ A) ≠ 0`, and by
-  `TauCeti.ButcherTableau.existsUnique_isStage_smul_iff` only then.
+  `TauCeti.ButcherTableau.existsUnique_isStage_smul_iff` on a nonzero complex vector space only
+  then.
 * `TauCeti.ButcherTableau.add_smul_sum_eq_stabilityFunction_smul`,
   `TauCeti.ButcherTableau.add_smul_increment_eq_stabilityFunction_smul`: one step of the method on
   the test equation multiplies by `R (h λ)`;
@@ -134,6 +137,14 @@ theorem anStabilityFunction_const (z : ℂ) :
   exact congrArg _ (sum_congr rfl fun _ _ ↦ by ring)
 
 variable {T}
+
+/-- **Unit modulus on the imaginary axis.** If the algebraic-stability matrix of the tableau
+vanishes, its stability function satisfies `‖R z‖ = 1` for every `z` with real part `0`. Where
+`det (1 - z A) = 0`, `R z` is `1` by convention. -/
+theorem norm_stabilityFunction_eq_one_of_algStabMatrix_eq_zero (hT : T.algStabMatrix = 0) {z : ℂ}
+    (hz : z.re = 0) : ‖T.stabilityFunction z‖ = 1 := by
+  rw [← anStabilityFunction_const]
+  exact norm_anStabilityFunction_eq_one_of_algStabMatrix_eq_zero hT fun _ ↦ hz
 
 /-- The vector `u = (1 - z A)⁻¹ 𝟙` solves `u = 𝟙 + z A u` when `det (1 - z A) ≠ 0`. -/
 theorem one_sub_smul_inv_mulVec_apply {z : ℂ}

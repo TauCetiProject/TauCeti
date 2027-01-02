@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
 public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 public import TauCeti.Examples.Analysis.ODE.RungeKutta.AlgebraicStability
-import TauCeti.Analysis.ODE.RungeKutta.Invariants
 import TauCeti.Examples.Analysis.ODE.RungeKutta.StabilityFunction
 
 /-!
@@ -115,13 +114,9 @@ theorem energy_oneStepSeq_oscillator_of_algStabMatrix_eq_zero (hT : T.algStabMat
     (oneStepSeq (T.increment fun _ x ↦ (x.2, -x.1)) t₀ h y₀ n).1 ^ 2 +
         (oneStepSeq (T.increment fun _ x ↦ (x.2, -x.1)) t₀ h y₀ n).2 ^ 2 =
       y₀.1 ^ 2 + y₀.2 ^ 2 := by
-  let B : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ →ₗ[ℝ] ℝ :=
-    (LinearMap.mul ℝ ℝ).compl₁₂ (.fst ℝ ℝ ℝ) (.fst ℝ ℝ ℝ) +
-      (LinearMap.mul ℝ ℝ).compl₁₂ (.snd ℝ ℝ ℝ) (.snd ℝ ℝ ℝ)
-  have hB (u v : ℝ × ℝ) : B u v = u.1 * v.1 + u.2 * v.2 := by simp [B]
-  have := bilin_oneStepSeq_increment hT B (f := fun _ x ↦ (x.2, -x.1))
-    (fun _ u ↦ by simp only [hB]; ring) t₀ h y₀ n
-  simpa only [hB, ← sq] using this
+  have hR (m : ℕ) : ‖T.stabilityFunction (h m * -Complex.I)‖ = 1 :=
+    norm_stabilityFunction_eq_one_of_algStabMatrix_eq_zero hT (by simp)
+  simp only [energy_oneStepSeq_oscillator, hR, one_pow, prod_const_one, one_mul]
 
 /-! ### The steps of three implicit methods -/
 

@@ -136,22 +136,12 @@ theorem det_one_sub_smul_gaussLegendre_ne_zero (h : ℝ) :
 /-- The implicit midpoint stability function satisfies `‖R (-i h)‖ = 1`. The trapezoidal rule has
 the same stability function (`TauCeti.stabilityFunction_trapezoid`). -/
 theorem norm_stabilityFunction_implicitMidpoint (h : ℝ) :
-    ‖implicitMidpoint.stabilityFunction (h * -Complex.I)‖ = 1 := by
-  have hconj : 1 + h * -Complex.I / 2 = starRingEnd ℂ (1 - h * -Complex.I / 2) := by
-    simp [map_ofNat, neg_div]
-  rw [stabilityFunction_implicitMidpoint fun hz ↦ by simpa using congrArg Complex.re hz, norm_div,
-    hconj, Complex.norm_conj, div_self]
-  exact norm_ne_zero_iff.2 fun h0 ↦ by simpa using congrArg Complex.re h0
+    ‖implicitMidpoint.stabilityFunction (h * -Complex.I)‖ = 1 :=
+  norm_stabilityFunction_eq_one_of_algStabMatrix_eq_zero implicitMidpoint_algStabMatrix (by simp)
 
 /-- The stability function of the two-stage Gauss method satisfies `‖R (-i h)‖ = 1`. -/
 theorem norm_stabilityFunction_gaussLegendre (h : ℝ) :
-    ‖gaussLegendre.stabilityFunction (h * -Complex.I)‖ = 1 := by
-  have hden := det_one_sub_smul_gaussLegendre_ne_zero h
-  rw [det_one_sub_smul_gaussLegendre] at hden
-  have hconj : 1 + h * -Complex.I / 2 + (h * -Complex.I) ^ 2 / 12 =
-      starRingEnd ℂ (1 - h * -Complex.I / 2 + (h * -Complex.I) ^ 2 / 12) := by
-    simp [map_ofNat, neg_div]
-  rw [stabilityFunction_gaussLegendre hden, norm_div, hconj, Complex.norm_conj,
-    div_self (norm_ne_zero_iff.2 hden)]
+    ‖gaussLegendre.stabilityFunction (h * -Complex.I)‖ = 1 :=
+  norm_stabilityFunction_eq_one_of_algStabMatrix_eq_zero gaussLegendre_algStabMatrix (by simp)
 
 end TauCeti.Examples.ButcherTableau

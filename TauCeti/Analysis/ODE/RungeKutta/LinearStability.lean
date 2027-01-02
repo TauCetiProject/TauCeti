@@ -53,8 +53,9 @@ to `(1 + z/2) / (1 - z/2)` for `z ≠ 2`, tends to `-1` at infinity.
 
 ## Main results
 
-* `TauCeti.ButcherTableau.norm_oneStepSeq_increment_smul_le`: if every `h m λ` lies in the
-  stability region, then `‖Y n‖ ≤ ‖Y 0‖`.
+* `TauCeti.ButcherTableau.norm_oneStepSeq_increment_smul_le`: if `‖R (h m λ)‖ ≤ 1`
+  for every `m < n`, in particular if every `h m λ` lies in the stability region, then
+  `‖Y n‖ ≤ ‖Y 0‖`.
 * `TauCeti.ButcherTableau.tendsto_norm_oneStepSeq_increment_smul_atTop`: with a constant step
   `h` and `‖R (h λ)‖ > 1`, the numerical solution from `Y 0 ≠ 0` is unbounded.
 * `TauCeti.ButcherTableau.isBounded_stabilityRegion_iff_of_isExplicit`,
@@ -226,14 +227,15 @@ section TestEquation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {lam : ℂ} {t₀ : ℝ} {y₀ : E}
 
-/-- **Bounded numerical solutions.** If `h m λ` lies in the stability region for every `m < n`,
-the `n`-th value of the numerical solution of `y' = λ y` is at most the initial value in norm. -/
+/-- **Bounded numerical solutions.** If `‖R (h m λ)‖ ≤ 1` for every `m < n`, the `n`-th value of
+the numerical solution of `y' = λ y` is at most the initial value in norm. This holds in particular
+if every `h m λ` lies in the stability region. -/
 theorem norm_oneStepSeq_increment_smul_le {h : ℕ → ℝ} {n : ℕ}
-    (hz : ∀ m < n, (h m : ℂ) * lam ∈ T.stabilityRegion) :
+    (hz : ∀ m < n, ‖T.stabilityFunction (h m * lam)‖ ≤ 1) :
     ‖oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ h y₀ n‖ ≤ ‖y₀‖ := by
   rw [oneStepSeq_increment_smul_eq_prod_smul, norm_smul, norm_prod]
   exact mul_le_of_le_one_left (norm_nonneg _)
-    (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun m hm ↦ (hz m (mem_range.mp hm)).2)
+    (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun m hm ↦ hz m (mem_range.mp hm))
 
 /-- **Unbounded numerical solutions.** With a constant step `h` and `‖R (h λ)‖ > 1`, the
 numerical solution of `y' = λ y` from a nonzero initial value tends to infinity in norm. -/

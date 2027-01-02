@@ -40,7 +40,8 @@ Two further systems have other invariants.
 * The free rigid body `u' = u × (w u)` on `ℝ³`, with `w` the vector of inverse principal moments of
   inertia, conserves `|u|²` and `∑ w i * u i ^ 2`. So does every step of a method with vanishing
   algebraic-stability matrix, such as the implicit midpoint method and the two-stage Gauss method.
-  Every method has such steps from every state when the step size is small.
+  The stage equations of every tableau have a solution from every state when the step size is small;
+  conservation needs the condition on the tableau.
 * For `f t u = M u` with all column sums of `M` equal to `0`, every step of every tableau conserves
   the sum of the coordinates.
 -/
