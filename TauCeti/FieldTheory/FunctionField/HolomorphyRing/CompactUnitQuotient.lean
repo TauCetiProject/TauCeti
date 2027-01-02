@@ -85,7 +85,7 @@ in `TauCeti.FieldTheory.FunctionField.HolomorphyRing.CompletionTensor`).
 ## References
 
 * L. Moret-Bailly, *Groupes de Picard et problèmes de Skolem II*, Ann. Sci. ÉNS 22 (1989),
-  proof of Lemme 3.10.4.
+  Lemmes 3.10.3 and 3.10.4 and their proofs.
 * M. Rosen, *Number Theory in Function Fields*, GTM 210, Springer, 2002, Chapter 14.
 -/
 
