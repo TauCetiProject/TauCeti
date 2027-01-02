@@ -70,7 +70,7 @@ theorem trace_asHom : ∀ {n : ℕ} (x : TLAlg R δ n),
     -- `rightTrace_tensorObj` applies because `of (n + 1)` is `of n ⊗ of 1`, by definition
     -- (`tensorObj_of`).
     refine (rightTrace_tensorObj (X := of n) (Y := of 1) x.asHom).trans ?_
-    rw [pivotalExactPairing_evaluation_eq]
+    rw [rightPartialTrace_def, pivotalExactPairing_evaluation_eq]
     -- The dual of `of 1` is `of 1` by definition.
     rfl
 

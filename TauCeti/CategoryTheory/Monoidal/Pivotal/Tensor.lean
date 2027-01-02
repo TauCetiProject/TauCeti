@@ -35,10 +35,11 @@ traces and dimensions are therefore multiplicative without further hypotheses.
   product of the pivotal pairings, up to `rightDualTensorIso X Y`, which is therefore also a
   comparison of left duals (`TauCeti.rightDualTensorIso_hom_eq_leftMate`);
 * `TauCeti.leftTrace_tensorObj`, `TauCeti.leftTrace_leftPartialTrace`,
-  `TauCeti.leftPartialTrace_tensorObj`, `TauCeti.rightTrace_tensorObj`,
+  `TauCeti.leftPartialTrace_tensorObj`, `TauCeti.rightPartialTrace_tensorObj`,
+  `TauCeti.rightTrace_tensorObj`,
   `TauCeti.leftTrace_tensorHom` and `TauCeti.rightTrace_tensorHom`: the traces of endomorphisms of
-  `X ⊗ Y` via partial trace, iterated left partial trace over `X₁ ⊗ X₂`, and traces of `f ⊗ₘ g` as
-  nested loops;
+  `X ⊗ Y` via partial trace, iterated left and right partial traces over `X₁ ⊗ X₂`, and traces of
+  `f ⊗ₘ g` as nested loops;
 * `TauCeti.leftTrace_whiskerLeft_comp` and `TauCeti.rightTrace_whiskerRight_comp`: tracing out
   the whiskering factor of `(W ◁ f) ≫ g` or `(f ▷ W) ≫ g`;
 * `TauCeti.leftTrace_tensorHom_eq_comp`, `TauCeti.rightTrace_tensorHom_eq_comp`,
@@ -200,12 +201,56 @@ theorem leftPartialTrace_tensorObj {X₁ X₂ Y Z : C} (h : (X₁ ⊗ X₂) ⊗ 
         ExactPairing.tensor_evaluation]
       monoidal
 
+/-- **Iterated right partial trace**: tracing out a tensor product `X₁ ⊗ X₂` is the same as
+tracing out `X₂` first and then `X₁`. -/
+theorem rightPartialTrace_tensorObj {X₁ X₂ Y Z : C}
+    (h : Y ⊗ (X₁ ⊗ X₂) ⟶ Z ⊗ (X₁ ⊗ X₂)) :
+    rightPartialTrace h =
+      rightPartialTrace (X := X₁)
+        (rightPartialTrace (X := X₂) ((α_ Y X₁ X₂).hom ≫ h ≫ (α_ Z X₁ X₂).inv)) := by
+  rw [rightPartialTrace_def, rightPartialTrace_def, rightPartialTrace_def,
+    pivotalExactPairing_tensor_evaluation]
+  calc
+    _ = (ρ_ Y).inv ≫
+          Y ◁ (η_ (X₁ ⊗ X₂) (X₁ ⊗ X₂)ᘁ ≫
+            (X₁ ⊗ X₂) ◁ (rightDualTensorIso X₁ X₂).hom) ≫
+          (α_ Y (X₁ ⊗ X₂) (X₂ᘁ ⊗ X₁ᘁ)).inv ≫ h ▷ (X₂ᘁ ⊗ X₁ᘁ) ≫
+          (α_ Z (X₁ ⊗ X₂) (X₂ᘁ ⊗ X₁ᘁ)).hom ≫
+          Z ◁ @evaluation C _ _ (X₂ᘁ ⊗ X₁ᘁ) (X₁ ⊗ X₂)
+            (@ExactPairing.tensor C _ _ X₂ᘁ X₁ᘁ X₂ X₁
+              (pivotalExactPairing X₂) (pivotalExactPairing X₁)) ≫ (ρ_ Z).hom := by
+      calc
+        _ = (ρ_ Y).inv ≫ Y ◁ η_ (X₁ ⊗ X₂) (X₁ ⊗ X₂)ᘁ ≫
+              (α_ Y (X₁ ⊗ X₂) (X₁ ⊗ X₂)ᘁ).inv ≫
+              (h ▷ (X₁ ⊗ X₂)ᘁ ≫
+                (Z ⊗ (X₁ ⊗ X₂)) ◁ (rightDualTensorIso X₁ X₂).hom) ≫
+              (α_ Z (X₁ ⊗ X₂) (X₂ᘁ ⊗ X₁ᘁ)).hom ≫
+              Z ◁ @evaluation C _ _ (X₂ᘁ ⊗ X₁ᘁ) (X₁ ⊗ X₂)
+                (@ExactPairing.tensor C _ _ X₂ᘁ X₁ᘁ X₂ X₁
+                  (pivotalExactPairing X₂) (pivotalExactPairing X₁)) ≫ (ρ_ Z).hom := by
+            monoidal
+        _ = (ρ_ Y).inv ≫ Y ◁ η_ (X₁ ⊗ X₂) (X₁ ⊗ X₂)ᘁ ≫
+              (α_ Y (X₁ ⊗ X₂) (X₁ ⊗ X₂)ᘁ).inv ≫
+              ((Y ⊗ (X₁ ⊗ X₂)) ◁ (rightDualTensorIso X₁ X₂).hom ≫
+                h ▷ (X₂ᘁ ⊗ X₁ᘁ)) ≫
+              (α_ Z (X₁ ⊗ X₂) (X₂ᘁ ⊗ X₁ᘁ)).hom ≫
+              Z ◁ @evaluation C _ _ (X₂ᘁ ⊗ X₁ᘁ) (X₁ ⊗ X₂)
+                (@ExactPairing.tensor C _ _ X₂ᘁ X₁ᘁ X₂ X₁
+                  (pivotalExactPairing X₂) (pivotalExactPairing X₁)) ≫ (ρ_ Z).hom := by
+            rw [← whisker_exchange]
+        _ = _ := by monoidal
+    _ = _ := by
+      rw [coevaluation_comp_whiskerLeft_rightDualTensorIso_hom,
+        ExactPairing.tensor_coevaluation,
+        @ExactPairing.tensor_evaluation C _ _ _ _ _ _ (pivotalExactPairing X₂)
+          (pivotalExactPairing X₁)]
+      monoidal
+
 /-- **Partial-trace decomposition of the right trace**: the right trace of `h : X ⊗ Y ⟶ X ⊗ Y` is
 the right trace on `X` of the right partial trace of `h` over `Y`. -/
 theorem rightTrace_tensorObj {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
-    rightTrace h = rightTrace ((ρ_ X).inv ≫ X ◁ η_ Y Yᘁ ≫ (α_ X Y Yᘁ).inv ≫
-      h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom ≫ X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y) ≫
-        (ρ_ X).hom) := by
+    rightTrace h = rightTrace (rightPartialTrace h) := by
+  rw [rightPartialTrace_def]
   rw [rightTrace_def, rightTrace_def, pivotalExactPairing_tensor_evaluation,
     ← whisker_exchange_assoc, coevaluation_comp_whiskerLeft_rightDualTensorIso_hom_assoc,
     ExactPairing.tensor_coevaluation,
@@ -213,14 +258,19 @@ theorem rightTrace_tensorObj {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
       (pivotalExactPairing X)]
   monoidal
 
+/-- Taking the right trace of the right partial trace recovers the right trace on `X ⊗ Y`. -/
+@[simp]
+theorem rightTrace_rightPartialTrace {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
+    rightTrace (rightPartialTrace h) = rightTrace h :=
+  (rightTrace_tensorObj h).symm
+
 /-- **Closing `X` on the left and `Y` on the right can be done in either order.** On the left,
 `h` is first closed over `Y`, as in `rightTrace_tensorObj`, and then over `X`; on the right, it is
 first closed over `X`. -/
 theorem leftTrace_rightPartialTrace_eq_rightTrace_leftPartialTrace {X Y : C}
     (h : X ⊗ Y ⟶ X ⊗ Y) :
-    leftTrace ((ρ_ X).inv ≫ X ◁ η_ Y Yᘁ ≫ (α_ X Y Yᘁ).inv ≫
-      h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom ≫ X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y) ≫
-        (ρ_ X).hom) = rightTrace (leftPartialTrace h) := by
+    leftTrace (rightPartialTrace h) = rightTrace (leftPartialTrace h) := by
+  rw [rightPartialTrace_def]
   have e := leftTrace_conj (ρ_ X) (X ◁ η_ Y Yᘁ ≫ ((α_ X Y Yᘁ).inv ≫ h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom) ≫
     X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y))
   simp only [Category.assoc] at e ⊢
@@ -237,14 +287,8 @@ theorem leftTrace_whiskerLeft_comp (W : C) {X Y : C} (f : X ⟶ Y) (g : W ⊗ Y 
 /-- **Tracing out a right whiskering factor.** The right trace of `(f ▷ W) ≫ g` is the right trace
 of `f` followed by the right partial trace of `g` over `W`. -/
 theorem rightTrace_whiskerRight_comp (W : C) {X Y : C} (f : X ⟶ Y) (g : Y ⊗ W ⟶ X ⊗ W) :
-    rightTrace ((f ▷ W) ≫ g) = rightTrace (f ≫ (ρ_ Y).inv ≫ Y ◁ η_ W Wᘁ ≫ (α_ Y W Wᘁ).inv ≫
-      g ▷ Wᘁ ≫ (α_ X W Wᘁ).hom ≫ X ◁ @evaluation C _ _ Wᘁ W (pivotalExactPairing W) ≫
-        (ρ_ X).hom) := by
-  rw [rightTrace_tensorObj]
-  congr 1
-  simp only [comp_whiskerRight, Category.assoc]
-  rw [← associator_inv_naturality_left_assoc, whisker_exchange_assoc,
-    ← rightUnitor_inv_naturality_assoc]
+    rightTrace ((f ▷ W) ≫ g) = rightTrace (f ≫ rightPartialTrace g) := by
+  rw [rightTrace_tensorObj, rightPartialTrace_whiskerRight_comp]
 
 /-- **The left trace of a tensor product** is a nested loop: the left trace of `f` acts on `Y`
 from the left, inside the left trace of `g`. -/
