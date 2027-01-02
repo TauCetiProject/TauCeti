@@ -36,6 +36,7 @@ rank the number of its vertices. A *facet* of `P` is a nonempty face of dimensio
 ## Main results
 
 * `AffineIndependent.faceRank_convexHull`: the rank of a simplex is its number of vertices.
+* `Set.IsFacet.ne`: a facet is a proper face.
 * `Set.IsFacet.faceRank_add_one`: a facet has rank one less than the whole set.
 * `IsExposed.faceRank_lt`: a proper face of a set with finite-dimensional affine hull has smaller
   rank than the whole set.
@@ -162,6 +163,12 @@ theorem isFacet_iff : IsFacet P F ↔ IsExposed ℝ P F ∧ F.Nonempty ∧
     finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ P) :=
   ⟨fun h => ⟨h.isExposed, h.nonempty, h.finrank_vectorSpan_add_one⟩,
     fun ⟨h₁, h₂, h₃⟩ => ⟨h₁, h₂, h₃⟩⟩
+
+/-- A facet is a proper face. -/
+theorem IsFacet.ne (h : IsFacet P F) : F ≠ P := by
+  rintro rfl
+  have := h.finrank_vectorSpan_add_one
+  omega
 
 /-- A facet has rank one less than the whole set. -/
 theorem IsFacet.faceRank_add_one (h : IsFacet P F) : faceRank F + 1 = faceRank P := by
