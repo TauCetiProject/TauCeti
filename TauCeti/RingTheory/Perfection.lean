@@ -21,6 +21,7 @@ terms is, since the inverses of its terms are again compatible.
 
 ## Main definitions
 
+* `TauCeti.HasCompatibleRoots`: an element starts a compatible system of `p`-power roots.
 * `PreTilt.equivPerfection`: the ring isomorphism `PreTilt O p ≃+* Perfection (ModP O p) p`.
 * `Perfection.powIndexEquiv`: resampling at multiples of a positive index identifies compatible
   `p`-power systems with compatible `p^f`-power systems.
@@ -308,6 +309,36 @@ theorem map_pow_of_succ_pow_eq {M N F : Type*} [Monoid M] [Monoid N] [FunLike F 
     [MonoidHomClass F M N] (f : F) {p : ℕ} {t : ℕ → M} (ht : ∀ k, t (k + 1) ^ p = t k) (k : ℕ) :
     f (t (k + 1)) ^ p = f (t k) := by
   rw [← map_pow, ht]
+
+section Roots
+
+open Perfection
+
+variable {M N : Type*} {p : ℕ} {x : M}
+
+/-- An element admits compatible `p`-power roots when it starts a sequence
+`x₀, x₁, …` with `xₙ₊₁ ^ p = xₙ`. -/
+def HasCompatibleRoots [Pow M ℕ] (p : ℕ) (x : M) : Prop :=
+  ∃ t : Perfection M p, t.val 0 = x
+
+theorem hasCompatibleRoots_def [CommMonoid M] :
+    HasCompatibleRoots p x ↔ ∃ t : Perfection M p, coeffMonoidHom M p 0 t = x := Iff.rfl
+
+theorem hasCompatibleRoots_iff [Pow M ℕ] :
+    HasCompatibleRoots p x ↔ ∃ t : ℕ → M, t 0 = x ∧ ∀ n, t (n + 1) ^ p = t n := by
+  constructor
+  · rintro ⟨t, rfl⟩
+    exact ⟨t.val, rfl, t.property⟩
+  · rintro ⟨t, rfl, ht⟩
+    exact ⟨⟨t, ht⟩, rfl⟩
+
+/-- A homomorphism carries a compatible system of roots to one in the target. -/
+theorem HasCompatibleRoots.map [Monoid M] [Monoid N] (hx : HasCompatibleRoots p x) (f : M →* N) :
+    HasCompatibleRoots p (f x) := by
+  obtain ⟨t, rfl, ht⟩ := hasCompatibleRoots_iff.mp hx
+  exact hasCompatibleRoots_iff.mpr ⟨fun n ↦ f (t n), rfl, map_pow_of_succ_pow_eq f ht⟩
+
+end Roots
 
 /-- For compatible `p`-power roots `t (k + 1) ^ p = t k`, the root `t (j + k)` is a `p ^ k`-th
 root of `t j`. -/
