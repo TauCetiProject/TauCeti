@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
 public import TauCeti.NumberTheory.NumberField.Units.Log.Embedding
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 public import TauCeti.RepresentationTheory.RestrictScalars
@@ -17,7 +18,8 @@ of functions on its infinite places whose coordinate sum is zero. Unlike a logar
 which omits a distinguished place, this presentation is compatible with field automorphisms:
 an automorphism permutes the logarithmic coordinates by its action on infinite places.
 `Subgroup.unitLogLattice` gives the logarithmic image of a subgroup of units as a discrete
-sublattice of `fullUnitLattice`.
+sublattice of `fullUnitLattice`. `unitLogProjection` projects `ℝ^{InfinitePlace K}` onto the
+hyperplane along the vector of multiplicities of the infinite places.
 
 This is the archimedean part of the equivariant S-unit logarithmic lattice used to compute
 Herbrand quotients. We transfer the lattice property from Mathlib's `NumberField.Units.unitLattice`
@@ -123,6 +125,46 @@ def unitLogCoordinates : singleParityCheckCode ℝ (InfinitePlace K) ≃ₗ[ℝ]
 the others. -/
 @[simp] theorem unitLogCoordinates_symm_apply (y : logSpace K) (w : InfinitePlace K) :
     ((unitLogCoordinates K).symm y).val w = NumberField.Units.logSpaceExtend K y w := by rfl
+
+/-- The projection of `ℝ^{InfinitePlace K}` onto the sum-zero hyperplane along the vector of
+multiplicities `(mult w)_w`, sending `f` to `(f w - (mult w / [K : ℚ]) ∑_v f v)_w`. It is Mathlib's
+`NumberField.mixedEmbedding.fundamentalCone.realSpaceToLogSpace` read in the coordinates
+`TauCeti.unitLogCoordinates`. -/
+def unitLogProjection :
+    (InfinitePlace K → ℝ) →ₗ[ℝ] singleParityCheckCode ℝ (InfinitePlace K) :=
+  (unitLogCoordinates K).symm.toLinearMap ∘ₗ mixedEmbedding.fundamentalCone.realSpaceToLogSpace
+
+variable {K} in
+/-- In the coordinates omitting the distinguished place, the projection onto the sum-zero hyperplane
+is Mathlib's `NumberField.mixedEmbedding.fundamentalCone.realSpaceToLogSpace`. -/
+theorem unitLogCoordinates_unitLogProjection (f : InfinitePlace K → ℝ) :
+    unitLogCoordinates K (unitLogProjection K f) =
+      mixedEmbedding.fundamentalCone.realSpaceToLogSpace f :=
+  (unitLogCoordinates K).apply_symm_apply _
+
+variable {K} in
+/-- The coordinates of the projection onto the sum-zero hyperplane. -/
+@[simp] theorem coe_unitLogProjection_apply (f : InfinitePlace K → ℝ) (w : InfinitePlace K) :
+    (unitLogProjection K f : InfinitePlace K → ℝ) w =
+      f w - (mult w / Module.finrank ℚ K : ℝ) * ∑ v, f v := by
+  set g : InfinitePlace K → ℝ := fun w ↦ f w - (mult w / Module.finrank ℚ K : ℝ) * ∑ v, f v
+  have hg : ∑ w, g w = 0 := by
+    rw [Finset.sum_sub_distrib, ← Finset.sum_mul, sum_mult_div_finrank K, one_mul, sub_self]
+  have h : mixedEmbedding.fundamentalCone.realSpaceToLogSpace f = fun w ↦ g w.val := by
+    ext w
+    rw [mixedEmbedding.fundamentalCone.realSpaceToLogSpace_apply]
+    ring
+  rw [← (unitLogCoordinates K).symm_apply_apply (unitLogProjection K f),
+    unitLogCoordinates_unitLogProjection, h, unitLogCoordinates_symm_apply,
+    NumberField.Units.logSpaceExtend_eq_self hg]
+
+variable {K} in
+/-- The projection onto the sum-zero hyperplane fixes the hyperplane. -/
+@[simp] theorem unitLogProjection_coe (x : singleParityCheckCode ℝ (InfinitePlace K)) :
+    unitLogProjection K (x : InfinitePlace K → ℝ) = x := by
+  ext w
+  rw [coe_unitLogProjection_apply,
+    (mem_singleParityCheckCode ℝ (InfinitePlace K)).mp x.property, mul_zero, sub_zero]
 
 /-- The full logarithmic embedding has Mathlib's logarithmic embedding as its coordinates. -/
 @[simp] theorem unitLogCoordinates_embedding (u : Additive (𝓞 K)ˣ) :
