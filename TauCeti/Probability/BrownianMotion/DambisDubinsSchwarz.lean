@@ -11,6 +11,8 @@ public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Probability.BrownianMotion.LevyCharacterization
 import TauCeti.Probability.Martingale.Local.TimeChange
 import TauCeti.Probability.Martingale.Local.Version
+import TauCeti.Probability.Martingale.NullAugmentation
+import TauCeti.Probability.Martingale.RightContinuousFiltration
 import TauCeti.Probability.Process.HittingTime
 
 /-!
@@ -45,11 +47,11 @@ determined by `M`, and the underlying probability space need not carry any Brown
 
 ## Main results
 
-* `ProbabilityTheory.Locally.isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi`,
+* `TauCeti.Probability.isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi`,
   `ProbabilityTheory.Locally.isFilteredPreBrownianReal_stoppedValue_hittingAfter_Ioi`: the time
   change of strongly progressive local martingales by the inverse of the clock is pre-Brownian
   relative to the time-changed filtration.
-* `ProbabilityTheory.Locally.exists_isBrownianVector_ae_forall_eq_toNNReal`,
+* `TauCeti.Probability.exists_isBrownianVector_ae_forall_eq_toNNReal`,
   `ProbabilityTheory.Locally.exists_isBrownianReal_ae_forall_eq_toNNReal`: **the theorem of Dambis,
   Dubins and Schwarz** on an arbitrary filtration.
 
@@ -67,13 +69,13 @@ determined by `M`, and the underlying probability space need not carry any Brown
 
 public section
 
-open Filter Function MeasureTheory Set TauCeti.Probability
+open Filter Function MeasureTheory ProbabilityTheory Set TauCeti.Probability
 open scoped NNReal
-
-namespace ProbabilityTheory.Locally
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {𝓕 : Filtration ℝ≥0 mΩ} {A : ℝ≥0 → Ω → ℝ}
+
+namespace TauCeti.Probability
 
 /-- **The time change of local martingales with a common clock is a vector pre-Brownian motion.**
 Let `M i`, for `i` in any index type, be strongly progressive local martingales which have almost
@@ -121,30 +123,9 @@ theorem isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi {ι : Type*}
       (hM i).martingale_norm_sq_stoppedValue_hittingAfter_Ioi_sub (hprog i) (hrc i) (hL2 i)
         (hnorm i) hAc (hA.and hA0 |>.mono fun _ h t ↦ h.2.ge.trans (h.1.1 zero_le)) hA0 hfin hT
   · simpa only [Real.inner_apply] using
-      (hM i).martingale_inner_stoppedValue_hittingAfter_Ioi (hM j)
+      (hM i).martingale_inner_stoppedValue_hittingAfter_Ioi (𝕜 := ℝ) (hM j)
         (by simpa only [Real.inner_apply] using hmul hij) (hprog i) (hprog j) (hrc i) (hrc j)
         (hL2 i) (hL2 j) (hnorm i) (hnorm j) hAc hA0 hfin hT
-
-/-- **The time change of a local martingale by the inverse of its clock is a pre-Brownian motion.**
-Let `M` be a strongly progressive local martingale which has almost surely continuous paths and
-starts at zero. Let the clock `A` be almost surely continuous and nondecreasing with `A 0 = 0`, and
-let it tend to infinity. Suppose that `M ^ 2 - A` is a local martingale, and that the times
-`T s = inf {t | s < A t}` are stopping times. Then `s ↦ M (T s)` is a pre-Brownian motion relative
-to the filtration of the events known at the times `T s`. -/
-theorem isFilteredPreBrownianReal_stoppedValue_hittingAfter_Ioi {M : ℝ≥0 → Ω → ℝ}
-    (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P) (hprog : IsStronglyProgressive 𝓕 M)
-    (hMc : ∀ᵐ ω ∂P, Continuous (M · ω)) (h0 : ∀ᵐ ω ∂P, M 0 ω = 0)
-    (hsq : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ M t ω ^ 2 - A t ω) P)
-    (hA : ∀ᵐ ω ∂P, Monotone (A · ω) ∧ Continuous (A · ω)) (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0)
-    (htop : ∀ᵐ ω ∂P, Tendsto (A · ω) atTop atTop)
-    (hT : ∀ s : ℝ≥0, IsStoppingTime 𝓕 fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) :
-    IsFilteredPreBrownianReal
-      (𝓕.ofStoppingTimes (fun (s : ℝ≥0) ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) hT
-        fun _ _ hs ω ↦ monotone_hittingAfter_Ioi (A · ω) 0 (NNReal.coe_le_coe.2 hs))
-      (fun (s : ℝ≥0) ↦ stoppedValue M fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) P :=
-  (isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi (M := fun _ : Unit ↦ M)
-    (fun _ ↦ hM) (fun _ ↦ hprog) (fun _ ↦ hMc) (fun _ ↦ h0) (fun _ ↦ hsq)
-    Subsingleton.pairwise hA hA0 htop hT).isFilteredPreBrownianReal ()
 
 /-- The theorem of Dambis, Dubins and Schwarz for vectors, for adapted processes all of whose paths
 are continuous and a right-continuous filtration. The Brownian motion is the time change by the
@@ -211,15 +192,15 @@ theorem exists_isBrownianVector_ae_forall_eq_toNNReal {ι : Type*} {M : ι → �
     filter_upwards [hYM k, hKM] with ω h1 h2 t
     simp only [C, h1 t, h2 t, sub_sub_cancel]
   have hYsq (i : ι) : Locally (fun Y ↦ Martingale Y 𝓖 P) 𝓖 (fun t ω ↦ Y i t ω ^ 2 - C t ω) P := by
-    refine (hsq i).martingale_rightCont_ambientNullAugmentation_of_indist
-      (fun t ↦ ((hYG i t).pow 2).sub (hCG t))
-      (fun ω ↦ (((hYc i ω).pow 2).sub (hCc ω)).isRightContinuous) ?_
+    refine ((hsq i).martingale_ambientNullAugmentation_of_indist ?_).martingale_rightCont
+      fun _ ↦ .of_forall fun ω ↦ (((hYc i ω).pow 2).sub (hCc ω)).continuousWithinAt
     filter_upwards [hYM i, hCA] with ω h1 h2 t
     rw [h1, h2]
   have hYmul : Pairwise fun i j ↦
       Locally (fun Y ↦ Martingale Y 𝓖 P) 𝓖 (fun t ω ↦ Y i t ω * Y j t ω) P := by
-    refine fun i j hij ↦ (hmul hij).martingale_rightCont_ambientNullAugmentation_of_indist
-      (fun t ↦ (hYG i t).mul (hYG j t)) (fun ω ↦ ((hYc i ω).mul (hYc j ω)).isRightContinuous) ?_
+    refine fun i j hij ↦
+      ((hmul hij).martingale_ambientNullAugmentation_of_indist ?_).martingale_rightCont
+        fun _ ↦ .of_forall fun ω ↦ ((hYc i ω).mul (hYc j ω)).continuousWithinAt
     filter_upwards [hYM i, hYM j] with ω h1 h2 t
     rw [h1, h2]
   have hY0 (i : ι) : ∀ᵐ ω ∂P, Y i 0 ω = 0 := by
@@ -234,6 +215,31 @@ theorem exists_isBrownianVector_ae_forall_eq_toNNReal {ι : Type*} {M : ι → �
   refine ⟨B, hB, fun i ↦ ?_⟩
   filter_upwards [hYB i, hYM i, hCA] with ω h1 h2 h3 t
   rw [← h2, h1, h3]
+
+end TauCeti.Probability
+
+namespace ProbabilityTheory.Locally
+
+/-- **The time change of a local martingale by the inverse of its clock is a pre-Brownian motion.**
+Let `M` be a strongly progressive local martingale which has almost surely continuous paths and
+starts at zero. Let the clock `A` be almost surely continuous and nondecreasing with `A 0 = 0`, and
+let it tend to infinity. Suppose that `M ^ 2 - A` is a local martingale, and that the times
+`T s = inf {t | s < A t}` are stopping times. Then `s ↦ M (T s)` is a pre-Brownian motion relative
+to the filtration of the events known at the times `T s`. -/
+theorem isFilteredPreBrownianReal_stoppedValue_hittingAfter_Ioi {M : ℝ≥0 → Ω → ℝ}
+    (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P) (hprog : IsStronglyProgressive 𝓕 M)
+    (hMc : ∀ᵐ ω ∂P, Continuous (M · ω)) (h0 : ∀ᵐ ω ∂P, M 0 ω = 0)
+    (hsq : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ M t ω ^ 2 - A t ω) P)
+    (hA : ∀ᵐ ω ∂P, Monotone (A · ω) ∧ Continuous (A · ω)) (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0)
+    (htop : ∀ᵐ ω ∂P, Tendsto (A · ω) atTop atTop)
+    (hT : ∀ s : ℝ≥0, IsStoppingTime 𝓕 fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) :
+    IsFilteredPreBrownianReal
+      (𝓕.ofStoppingTimes (fun (s : ℝ≥0) ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) hT
+        fun _ _ hs ω ↦ monotone_hittingAfter_Ioi (A · ω) 0 (NNReal.coe_le_coe.2 hs))
+      (fun (s : ℝ≥0) ↦ stoppedValue M fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) P :=
+  (isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi (M := fun _ : Unit ↦ M)
+    (fun _ ↦ hM) (fun _ ↦ hprog) (fun _ ↦ hMc) (fun _ ↦ h0) (fun _ ↦ hsq)
+    Subsingleton.pairwise hA hA0 htop hT).isFilteredPreBrownianReal ()
 
 /-- **The theorem of Dambis, Dubins and Schwarz.** Let `M` be a local martingale which has almost
 surely continuous paths and starts at zero. Let `A` be almost surely continuous and nondecreasing

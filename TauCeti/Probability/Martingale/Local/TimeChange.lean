@@ -63,7 +63,7 @@ with `M 0 = 0`: by Lévy's characterization, a continuous martingale `N` with `N
 public section
 
 open Filter Function MeasureTheory Set TauCeti
-open scoped NNReal RealInnerProductSpace
+open scoped NNReal
 
 namespace ProbabilityTheory.Locally
 
@@ -201,15 +201,17 @@ end Martingale
 
 /-- **The inner product of two time-changed local martingales is a martingale.** Let the local
 martingales `M` and `M'` have the same clock `A`: the processes `‖M‖² - A` and `‖M'‖² - A` are local
-martingales too. Here `M` and `M'` are Hilbert-valued and strongly progressive with almost surely
-right-continuous paths and square-integrable initial values, and `A` is almost surely continuous
-with `A 0 = 0`. Suppose that the times `T s = inf {t | s < A t}` are stopping times and almost
-surely finite. If `⟪M, M'⟫` is a local martingale, then `s ↦ ⟪M (T s), M' (T s)⟫` is a martingale
-for the filtration of the events known at the times `T s`. -/
-theorem martingale_inner_stoppedValue_hittingAfter_Ioi [InnerProductSpace ℝ E] [CompleteSpace E]
-    {M' : ℝ≥0 → Ω → E} (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P)
+martingales too. Here `M` and `M'` take values in a real or complex Hilbert space, and are strongly
+progressive with almost surely right-continuous paths and square-integrable initial values, and `A`
+is almost surely continuous with `A 0 = 0`. Suppose that the times `T s = inf {t | s < A t}` are
+stopping times and almost surely finite. If `⟪M, M'⟫` is a local martingale, then
+`s ↦ ⟪M (T s), M' (T s)⟫` is a martingale for the filtration of the events known at the times
+`T s`. -/
+theorem martingale_inner_stoppedValue_hittingAfter_Ioi {𝕜 : Type*} [RCLike 𝕜]
+    [InnerProductSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E] {M' : ℝ≥0 → Ω → E}
+    (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P)
     (hM' : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M' P)
-    (hMM' : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ ⟪M t ω, M' t ω⟫) P)
+    (hMM' : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ inner 𝕜 (M t ω) (M' t ω)) P)
     (hprog : IsStronglyProgressive 𝓕 M) (hprog' : IsStronglyProgressive 𝓕 M')
     (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hMc' : ∀ᵐ ω ∂P, IsRightContinuous (M' · ω))
     (h0 : MemLp (M 0) 2 P) (h0' : MemLp (M' 0) 2 P)
@@ -219,8 +221,8 @@ theorem martingale_inner_stoppedValue_hittingAfter_Ioi [InnerProductSpace ℝ E]
     (hfin : ∀ s : ℝ≥0, ∀ᵐ ω ∂P, hittingAfter (A · ω) (Ioi (s : ℝ)) 0 ≠ ⊤)
     (hT : ∀ s : ℝ≥0, IsStoppingTime 𝓕 fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) :
     Martingale (fun (s : ℝ≥0) ω ↦
-        ⟪stoppedValue M (fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) ω,
-          stoppedValue M' (fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) ω⟫)
+        inner 𝕜 (stoppedValue M (fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) ω)
+          (stoppedValue M' (fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) ω))
       (𝓕.ofStoppingTimes (fun (s : ℝ≥0) ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0) hT
         fun _ _ hs ω ↦ monotone_hittingAfter_Ioi (A · ω) 0 (NNReal.coe_le_coe.2 hs)) P := by
   have hA0t (t : ℝ≥0) : ∀ᵐ ω ∂P, A 0 ω ∈ Icc (0 : ℝ) t :=
@@ -237,11 +239,11 @@ theorem martingale_inner_stoppedValue_hittingAfter_Ioi [InnerProductSpace ℝ E]
       hM.exists_memLp_two_forall_le_hittingAfter_Ioi hprog hMc h0 hMA hAc (hA0t t) (hT t)
     obtain ⟨g', hg', hgM'⟩ :=
       hM'.exists_memLp_two_forall_le_hittingAfter_Ioi hprog' hMc' h0' hMA' hAc (hA0t t) (hT t)
-    have hrc : ∀ᵐ ω ∂P, IsRightContinuous fun u ↦ ⟪M u ω, M' u ω⟫ := by
+    have hrc : ∀ᵐ ω ∂P, IsRightContinuous fun u ↦ inner 𝕜 (M u ω) (M' u ω) := by
       filter_upwards [hMc, hMc'] with ω h1 h2 u
       exact (h1 u).inner (h2 u)
     have hdom : ∀ᵐ ω ∂P, ∀ u : ℝ≥0, (u : WithTop ℝ≥0) ≤ hittingAfter (A · ω) (Ioi (t : ℝ)) 0 →
-        ‖⟪M u ω, M' u ω⟫‖ ≤ g ω * g' ω := by
+        ‖inner 𝕜 (M u ω) (M' u ω)‖ ≤ g ω * g' ω := by
       filter_upwards [hgM, hgM'] with ω h1 h2 u hu
       exact (norm_inner_le_norm _ _).trans (mul_le_mul (h1 u hu).1 (h2 u hu).1 (norm_nonneg _)
         ((norm_nonneg _).trans (h1 u hu).1))

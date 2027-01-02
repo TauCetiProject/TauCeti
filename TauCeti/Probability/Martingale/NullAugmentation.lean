@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Completion
 public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 public import Mathlib.Probability.Martingale.Basic
+public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.LocalProperty
 
@@ -25,7 +26,8 @@ This is the completion step in passing from raw to usual stochastic bases; takin
 right-continuous hull is a separate operation.
 
 Adjoining only the null events which are measurable in the ambient space also preserves martingales
-and native local martingales. It changes neither the ambient measurable space nor the measure.
+and native local martingales. It changes neither the ambient measurable space nor the measure. Every
+process indistinguishable from a native local martingale is one on the filtration so obtained.
 
 ## References
 
@@ -137,5 +139,30 @@ theorem martingale_ambientNullAugmentation (hX : Locally (fun Y ↦ Martingale Y
   obtain ⟨τ, hτ, hM⟩ := hX
   exact ⟨τ, hτ.mono_filtration ((Filtration.ambientNullAugmentation P).le_closure ℱ),
     fun n ↦ (hM n).ambientNullAugmentation⟩
+
+/-- A process indistinguishable from a native local martingale is a native local martingale for the
+filtration with the ambient-measurable null events adjoined. Neither process need be adapted or have
+regular paths: the localizing times are set to the initial time on a null event which contains all
+sample points where the two processes differ. -/
+theorem martingale_ambientNullAugmentation_of_indist {Y : ι → Ω → E}
+    (hX : Locally (fun U ↦ Martingale U ℱ P) ℱ X P) (hXY : X ≡ᵐ[P] Y) :
+    Locally (fun U ↦ Martingale U (Filtration.ambientNullAugmentation P ℱ) P)
+      (Filtration.ambientNullAugmentation P ℱ) Y P := by
+  obtain ⟨τ, hτ, hM⟩ := locally_iff_stopIndicator.1 hX.martingale_ambientNullAugmentation
+  obtain ⟨N, hN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hXY)
+  have hNt (t : ι) : MeasurableSet[Filtration.ambientNullAugmentation P ℱ t] Nᶜ :=
+    (Filtration.measurableSet_ambientNullAugmentation_of_null P ℱ t hNm hN0).compl
+  have hNae : ∀ᵐ ω ∂P, ω ∈ Nᶜ := measure_eq_zero_iff_ae_notMem.1 hN0
+  refine hτ.locally_of_indicator (A := fun _ ↦ Nᶜ) (fun _ ↦ hNt ⊥) monotone_const
+    (hNae.mono fun _ h ↦ .of_forall fun _ ↦ h) fun n ↦ ?_
+  have heq (t : ι) : Nᶜ.indicator (stopIndicator (τ n) Y t) =
+      Nᶜ.indicator (stopIndicator (τ n) X t) := by
+    refine Set.indicator_congr fun ω hω ↦ ?_
+    have h : ∀ t, X t ω = Y t ω := not_not.1 fun h ↦ hω (hN h)
+    simp only [stopIndicator_apply, h]
+  simp only [heq]
+  refine (hM n).congr (fun t ↦ ((hM n).stronglyMeasurable t).indicator (hNt t)) fun t ↦ ?_
+  filter_upwards [hNae] with ω hω
+  rw [Set.indicator_of_mem hω]
 
 end ProbabilityTheory.Locally
