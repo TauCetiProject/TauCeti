@@ -70,7 +70,8 @@ namespace MeasureTheory.Measure
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_tendsto_iterate_symm
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : m.IsMulRightInvariant := by
-  have : SigmaCompactSpace V := D.toHomeomorph.sigmaCompactSpace_of_tendsto_iterate_symm hD
+  have : SigmaCompactSpace V :=
+    D.toHomeomorph.sigmaCompactSpace_of_tendsto_iterate_symm (x := 1) (by simpa using hD)
   exact isMulRightInvariant_of_modularCharacter_eq_one m fun g ↦
     TauCeti.modularCharacter_eq_one_of_tendsto_iterate (D := D.symm) (hD g)
 

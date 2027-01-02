@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Basic
 public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
-public import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadicalModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Unipotent.RadicalModulus
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 

@@ -29,7 +29,7 @@ automorphism and its inverse are continuous, then the map multiplies Haar measur
 
 For the unipotent radical `G` of a parabolic subgroup, contracted by a cocharacter, and conjugation
 `φ` by an element of the Levi subgroup, this is the change of variables in the descent of orbital
-integrals; see `TauCeti.NumberTheory.LocalField.Haar.UnipotentOrbitalIntegral`.
+integrals; see `TauCeti.NumberTheory.LocalField.Haar.Unipotent.OrbitalIntegral`.
 
 ## References
 

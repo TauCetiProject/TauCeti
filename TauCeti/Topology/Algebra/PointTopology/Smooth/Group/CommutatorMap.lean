@@ -188,8 +188,10 @@ private theorem isHomeomorph_and_map_commutatorMap_normalizerConj {D : N ≃* N}
       (A := H ⧸ I.toIdeal) (B := K)).trans (I.quotientLieEquiv (B := K)).toLinearEquiv) ?_
     rw [LinearMap.comp_sub, LinearMap.sub_comp, Module.End.one_eq_id, Module.End.one_eq_id,
       LinearMap.comp_id, LinearMap.id_comp]
-    exact congrArg _ (LinearMap.ext fun x ↦
-      I.quotientLieEquiv_cotangentLinearEquiv_dualCotangentMap ⟨m, hm⟩ x)
+    refine congrArg _ (LinearMap.ext fun x ↦ ?_)
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      LieEquiv.coe_toLinearEquiv] using
+        I.quotientLieEquiv_cotangentLinearEquiv_dualCotangentMap ⟨m, hm⟩ x
   -- carry the contracting automorphism over to the points of the coordinate ring of `N`
   let D' := (e.toMulEquiv.trans D).trans e.symm.toMulEquiv
   have hD'D : Function.Semiconj e D' D := fun x ↦ by simp [D']

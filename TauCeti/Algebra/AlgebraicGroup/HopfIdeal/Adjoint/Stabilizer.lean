@@ -183,7 +183,8 @@ theorem projectiveDet_dualCotangentMap_quotientConjugationEquiv
   refine (LinearMap.projectiveDet_eq_map_of_comp_eq (σ := RingHom.id R)
     ((Derivation.cotangentLinearEquiv (R := R) (A := H ⧸ I.toIdeal) (B := R)).trans
       (I.quotientLieEquiv (B := R)).toLinearEquiv) _ _ fun x ↦ ?_).symm
-  exact (I.quotientLieEquiv_cotangentLinearEquiv_dualCotangentMap g x).symm
+  simp only [LinearEquiv.trans_apply, LieEquiv.coe_toLinearEquiv,
+    quotientLieEquiv_cotangentLinearEquiv_dualCotangentMap]
 
 /-- **The adjoint determinant does not depend on the ambient group.** Let `P → G` be a closed
 immersion of affine groups, given by the surjective coordinate map `f`, and let `N` be a normal
