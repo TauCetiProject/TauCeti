@@ -42,6 +42,9 @@ C⋆-dynamical system. For a compact group with normalized Haar measure and scal
 * `MeasureTheory.Measure.leftRegular_indicatorConstLp_singleton` and
   `MeasureTheory.Measure.leftRegular_countHilbertBasis`: left translation by `g` sends the
   singleton indicator (and point-mass basis vector) at `h` to that at `g * h`.
+* `MeasureTheory.Measure.mem_invariants_restrict_leftRegular_iff`: for a homomorphism `φ : H →* G`,
+  an element `f` of `Lᵖ(G, E)` is fixed by left translation by every `φ h` if and only if, for every
+  `h`, `f (φ h * x) = f x` for almost every `x`.
 * `MeasureTheory.Measure.invariants_count_leftRegular`,
   `MeasureTheory.Measure.invariants_restrict_count_leftRegular`: for an infinite group (or the
   restriction along an injective homomorphism from an infinite group), counting-measure `Lᵖ`,
@@ -130,6 +133,21 @@ theorem leftRegular_indicatorConstLp_singleton (g h : G)
   simp
 
 section Invariants
+
+/-- An element of `Lᵖ(G, E)` is invariant under the restriction of the left regular representation
+along `φ : H →* G` if and only if it is almost everywhere invariant under left multiplication by
+each `φ h`. -/
+theorem mem_invariants_restrict_leftRegular_iff {H : Type*} [Group H] (φ : H →* G) {f : Lp E p μ} :
+    f ∈ ((μ.leftRegular 𝕜 E p).restrict φ).invariants ↔
+      ∀ h : H, (fun x ↦ f (φ h * x)) =ᵐ[μ] f := by
+  let _ : MulAction H G := MulAction.compHom G φ
+  have hμ (h : H) : MeasurePreserving (h • · : G → G) μ μ := measurePreserving_mul_left μ (φ h)
+  refine Iff.trans ?_ (TauCeti.mem_invariants_lpKoopman_iff (𝕜 := 𝕜) (hμ := hμ))
+  rw [ContRepresentation.mem_invariants, ContRepresentation.mem_invariants]
+  refine forall_congr' fun h ↦ ?_
+  rw [ContRepresentation.restrict_apply_apply, leftRegular_apply, TauCeti.lpKoopman_apply]
+  simp only [← map_inv]
+  rfl
 
 /-- Restricting the counting-measure regular representation on `Lᵖ` (`1 ≤ p < ∞`) along an
 injective homomorphism from an infinite group leaves only the zero invariant vector. -/

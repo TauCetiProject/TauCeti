@@ -33,6 +33,8 @@ of `G × G`.
 
 ## Main statements
 
+* `TauCeti.leftRegularLp_eq_leftRegular`: `leftRegularLp` is `MeasureTheory.Measure.leftRegular` for
+  `haarProb G`, so general results on the latter apply to it.
 * `TauCeti.leftRegularLp_apply`: `λ g` is `Lp.compMeasurePreserving (g⁻¹ * ·)`, the form in which
   Mathlib and `TauCeti.RepresentationTheory.Compact.Convolution` phrase left translation.
 * `TauCeti.coeFn_leftRegularLp`: `λ g f` is represented by `x ↦ f (g⁻¹ * x)`.
@@ -63,6 +65,11 @@ Haar measure and scalar coefficients. Only strong continuity is asserted; operat
 is not needed and generally fails for infinite compact groups. -/
 noncomputable def leftRegularLp : ContRepresentation 𝕜 G (Lp 𝕜 2 (haarProb G)) :=
   (haarProb G).leftRegular 𝕜 𝕜 2
+
+/-- The left regular representation on `L²(G)` is the general left regular representation for
+normalized Haar measure, `p = 2` and scalar coefficients. -/
+theorem leftRegularLp_eq_leftRegular : leftRegularLp 𝕜 G = (haarProb G).leftRegular 𝕜 𝕜 2 :=
+  (rfl)
 
 /-- **Left translation on `L²(G)`, unfolded to the underlying `Lp.compMeasurePreserving`.** The
 body of `leftRegularLp` is not exposed, so this is the lemma that moves a statement between the

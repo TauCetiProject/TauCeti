@@ -51,13 +51,8 @@ everywhere invariant under left multiplication by each element of `H`. -/
 theorem mem_invariants_restrict_leftRegularLp_iff (v : Lp 𝕜 2 (haarProb G)) :
     v ∈ ((leftRegularLp 𝕜 G).restrict H.subtype).invariants ↔
       ∀ h : H, (fun x ↦ v ((h : G) * x)) =ᵐ[haarProb G] v := by
-  rw [ContRepresentation.mem_invariants, ← (Equiv.inv H).forall_congr_right]
-  refine forall_congr' fun h ↦ ?_
-  have hv := coeFn_leftRegularLp (h : G)⁻¹ v
-  rw [inv_inv] at hv
-  rw [ContRepresentation.restrict_apply_apply, Equiv.inv_apply, H.coe_subtype, H.coe_inv,
-    Lp.ext_iff]
-  exact ⟨hv.symm.trans, hv.trans⟩
+  rw [leftRegularLp_eq_leftRegular]
+  exact (haarProb G).mem_invariants_restrict_leftRegular_iff 2 H.subtype
 
 /-- The class in `L²(G)` of a continuous left `H`-invariant function is fixed by left translation by
 `H`. -/
