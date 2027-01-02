@@ -116,11 +116,11 @@ instance : 𝒥.cohSupported.IsClosedUnderCokernels where
     ⟨ObjectProperty.prop_of_isColimit_cokernelCofork _ hk hf.1.1 hf.2.1,
       ObjectProperty.prop_of_isColimit_cokernelCofork _ hk hf.1.2 hf.2.2⟩
 
-/-- If `𝒥` is of finite type, the structure sheaf `𝒪_Z ⧸ 𝒥 𝒪_Z` of the inverse image `f⁻¹ V(𝒥)` along
-a morphism `f : Z ⟶ X`, as an `𝒪_Z`-module, lies in `Coh_Y(Z)` for every closed formal subscheme
-`Y = V(ℒ)` of `Z` containing `f⁻¹ V(𝒥)`. -/
-theorem cohSupported_cokernel_extension_ι {Z : FormalScheme.{u}} {ℒ : Z.IdealSheafData} {f : Z ⟶ X}
-    [𝒥.toSheafOfModules.IsFiniteType] (h : ℒ ≤ 𝒥.extension f) :
+/-- If `𝒥` is of finite type, the structure sheaf `𝒪_Z ⧸ 𝒥 𝒪_Z` of the inverse image `f⁻¹ V(𝒥)`
+along a morphism `f : Z ⟶ X`, as an `𝒪_Z`-module, lies in `Coh_Y(Z)` for every closed formal
+subscheme `Y = V(ℒ)` of `Z` containing `f⁻¹ V(𝒥)`. -/
+theorem cohSupported_cokernel_extension_ι {Z : FormalScheme.{u}} {ℒ : Z.IdealSheafData}
+    {f : Z ⟶ X} [𝒥.toSheafOfModules.IsFiniteType] (h : ℒ ≤ 𝒥.extension f) :
     ℒ.cohSupported (cokernel (𝒥.extension f).ι) := by
   have h𝒥 := cohSupported_iff.mp (cohSupported_cokernel_ι (𝒥 := 𝒥))
   have := h𝒥.1

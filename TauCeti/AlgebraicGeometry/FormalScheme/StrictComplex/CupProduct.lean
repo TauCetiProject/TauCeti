@@ -181,7 +181,7 @@ theorem strictK0_one_eq_of_single :
     (1 : StrictK0 (⊥ : X.IdealSheafData)) =
       .of ⟨(single X.Modules (.up ℤ) 0).obj (SheafOfModules.unit X.ringCatSheaf),
         strictComplexes_single_iff.mpr ⟨isFiniteLocallyFree_unit X, by simp⟩⟩ :=
-  -- the unit complex is by definition the tensor unit of `X.Modules` in degree zero, and this tensor
+  -- the unit complex is by definition the tensor unit of `X.Modules` in degree zero, and the tensor
   -- unit is by definition the structure sheaf
   strictK0_one_def
 
