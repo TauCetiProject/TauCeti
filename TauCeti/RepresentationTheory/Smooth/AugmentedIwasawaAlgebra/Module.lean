@@ -12,10 +12,10 @@ import TauCeti.RepresentationTheory.AsModule
 /-!
 # Modules over the augmented Iwasawa algebra
 
-Let `G` be a topological group over a commutative semiring `A`, and let `A⟨G⟩` be its augmented
-Iwasawa algebra (`TauCeti.augmentedIwasawaAlgebra`). Every smooth representation `ρ` of `G` on an
-`A`-module `V` carries a canonical `A⟨G⟩`-module structure extending the action of `G`
-(`Representation.augmentedIwasawaAlgebraModule`).
+Let `G` be a topological group and `A` a commutative semiring, and let `A⟨G⟩` be the augmented
+Iwasawa algebra of `G` over `A` (`TauCeti.augmentedIwasawaAlgebra`). Every smooth representation
+`ρ` of `G` on an `A`-module `V` carries a canonical `A⟨G⟩`-module structure extending the action of
+`G` (`Representation.augmentedIwasawaAlgebraModule`).
 
 This file develops the dictionary between smooth representations of `G` and `A⟨G⟩`-modules:
 
@@ -92,6 +92,39 @@ theorem IntertwiningMap.toAugmentedIwasawaAlgebraLinearMap_apply [IsSmooth ρ] [
     (f : ρ.IntertwiningMap σ) (v : V) :
     f.toAugmentedIwasawaAlgebraLinearMap v = f v :=
   (rfl)
+
+/-- An intertwining map between smooth representations is surjective if and only if the attached
+`A⟨G⟩`-linear map is surjective. -/
+theorem IntertwiningMap.toAugmentedIwasawaAlgebraLinearMap_surjective_iff
+    [IsSmooth ρ] [IsSmooth σ] (f : ρ.IntertwiningMap σ) :
+    Function.Surjective f.toAugmentedIwasawaAlgebraLinearMap ↔ Function.Surjective f :=
+  Iff.rfl
+
+/-- The `A⟨G⟩`-linear map attached to the identity intertwining map is the identity linear map. -/
+@[simp]
+theorem IntertwiningMap.toAugmentedIwasawaAlgebraLinearMap_id
+    (ρ : Representation A G V) [IsSmooth ρ] :
+    letI := ρ.augmentedIwasawaAlgebraModule
+    (IntertwiningMap.id ρ).toAugmentedIwasawaAlgebraLinearMap = LinearMap.id := by
+  let := ρ.augmentedIwasawaAlgebraModule
+  exact LinearMap.ext fun _ ↦ rfl
+
+/-- The `A⟨G⟩`-linear map attached to a composition of intertwining maps is the composition of the
+attached `A⟨G⟩`-linear maps. -/
+@[simp]
+theorem IntertwiningMap.toAugmentedIwasawaAlgebraLinearMap_comp
+    {U : Type*} [AddCommMonoid U] [Module A U] {τ : Representation A G U}
+    [IsSmooth ρ] [IsSmooth σ] [IsSmooth τ]
+    (g : σ.IntertwiningMap τ) (f : ρ.IntertwiningMap σ) :
+    letI := ρ.augmentedIwasawaAlgebraModule
+    letI := σ.augmentedIwasawaAlgebraModule
+    letI := τ.augmentedIwasawaAlgebraModule
+    (g.comp f).toAugmentedIwasawaAlgebraLinearMap =
+      g.toAugmentedIwasawaAlgebraLinearMap.comp f.toAugmentedIwasawaAlgebraLinearMap := by
+  let := ρ.augmentedIwasawaAlgebraModule
+  let := σ.augmentedIwasawaAlgebraModule
+  let := τ.augmentedIwasawaAlgebraModule
+  exact LinearMap.ext fun _ ↦ rfl
 
 /-- **Intertwining maps between smooth representations are `A⟨G⟩`-linear maps**, `A`-linearly. -/
 noncomputable def IntertwiningMap.equivLinearMapAugmentedIwasawaAlgebra [IsSmooth ρ] [IsSmooth σ] :

@@ -17,8 +17,8 @@ import TauCeti.RingTheory.Length
 /-!
 # Finite presentation of smooth representations over the augmented Iwasawa algebra
 
-Let `G` be a topological group over a commutative ring `A`, and let `A⟨G⟩` be its augmented
-Iwasawa algebra (`TauCeti.augmentedIwasawaAlgebra`). Using the `A⟨G⟩`-module dictionary from
+Let `G` be a topological group and `A` a commutative ring, and let `A⟨G⟩` be the augmented Iwasawa
+algebra of `G` over `A` (`TauCeti.augmentedIwasawaAlgebra`). Using the `A⟨G⟩`-module dictionary from
 `TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Module` and the extension-of-scalars
 isomorphism `c-Ind_U^G W ≃ₗ[A⟨G⟩] A⟨G⟩ ⊗_{A[[U]]} W` from
 `TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.CompactInduction`, this file proves
@@ -30,26 +30,33 @@ finite-presentation results for compact inductions and characterizes smooth fini
 * If `U` is an open subgroup contained in a compact subgroup `U₀` with `A[[U₀]]` left Noetherian,
   and `σ` is a smooth representation of `U` finitely generated over `A`, then `c-Ind_U^G W` is
   finitely presented over `A⟨G⟩`.
-* When `G` has a compact open subgroup `U₀` with `A[[U₀]]` left Noetherian, a smooth representation
-  whose finitely generated `A`-submodules have finite length is finitely presented in the smooth
-  sense if and only if its underlying module is finitely presented over `A⟨G⟩`.
-* For a torsion representation over a ring of Krull dimension at most one, the finite-length
-  hypothesis holds automatically, and Noetherianity of `A` follows from that of `A[[U₀]]` via the
-  augmentation map.
+* Smooth finite presentation implies finite presentation over `A⟨G⟩` when `G` has a compact open
+  subgroup `U₀` with `A[[U₀]]` left Noetherian.
+* Conversely, a smooth representation finitely presented over `A⟨G⟩` is finitely presented in the
+  smooth sense when `G` has a compact open subgroup and every finitely generated `A`-submodule has
+  finite length.
+* Combining both gives the equivalence, and for a torsion representation over a ring of Krull
+  dimension at most one, the finite-length hypothesis holds automatically (with Noetherianity of
+  `A` following from that of `A[[U₀]]` via the augmentation map).
 
 ## Main results
 
 * `Representation.finitePresentation_compactInduction_augmentedIwasawaAlgebra`: for a compact open
   subgroup `U` and a smooth representation `σ` finitely presented over `A[[U]]`, `c-Ind_U^G W` is
   finitely presented over `A⟨G⟩`.
-* `Representation.finitePresentation_compactInduction_of_le`: for an open subgroup `U ≤ U₀` with
-  `U₀` compact and `A[[U₀]]` left Noetherian, and a smooth representation `σ` finitely generated
-  over `A`, `c-Ind_U^G W` is finitely presented over `A⟨G⟩`.
-* `Representation.IsFinitelyPresented.finitePresentation_augmentedIwasawaAlgebra`,
-  `Representation.isFinitelyPresented_of_finitePresentation_augmentedIwasawaAlgebra`,
-  `Representation.isFinitelyPresented_iff_finitePresentation_augmentedIwasawaAlgebra`, and
+* `Representation.finitePresentation_compactInduction_augmentedIwasawaAlgebra_of_le`: for an open
+  subgroup `U ≤ U₀` with `U₀` compact and `A[[U₀]]` left Noetherian, and a smooth representation
+  `σ` finitely generated over `A`, `c-Ind_U^G W` is finitely presented over `A⟨G⟩`.
+* `Representation.IsFinitelyPresented.finitePresentation_augmentedIwasawaAlgebra`: smooth finite
+  presentation implies finite presentation over `A⟨G⟩` when `G` has a compact open subgroup `U₀`
+  with `A[[U₀]]` left Noetherian.
+* `Representation.isFinitelyPresented_of_finitePresentation_augmentedIwasawaAlgebra`: a smooth
+  representation finitely presented over `A⟨G⟩` is finitely presented in the smooth sense when `G`
+  has a compact open subgroup and every finitely generated `A`-submodule has finite length.
+* `Representation.isFinitelyPresented_iff_finitePresentation_augmentedIwasawaAlgebra` and
   `Representation.isFinitelyPresented_iff_finitePresentation_augmentedIwasawaAlgebra_of_isTorsion`:
-  smooth finite presentation is equivalent to finite presentation over `A⟨G⟩`.
+  smooth finite presentation is equivalent to finite presentation over `A⟨G⟩`, under both sets of
+  hypotheses above, and for torsion representations over a ring of Krull dimension at most one.
 
 ## References
 
@@ -89,7 +96,8 @@ theorem finitePresentation_compactInduction_augmentedIwasawaAlgebra [CompactSpac
 /-- If `U` is an open subgroup contained in a compact subgroup `U₀` whose completed group algebra
 `A[[U₀]]` is left Noetherian, then the compact induction of any finitely generated smooth
 representation `σ` of `U` is finitely presented over `A⟨G⟩`. -/
-theorem finitePresentation_compactInduction_of_le (hU : IsOpen (U : Set G)) {U₀ : Subgroup G}
+theorem finitePresentation_compactInduction_augmentedIwasawaAlgebra_of_le
+    (hU : IsOpen (U : Set G)) {U₀ : Subgroup G}
     [CompactSpace U₀] (hUU₀ : U ≤ U₀) [IsNoetherianRing (completedGroupAlgebra A U₀)]
     [Module.Finite A W] :
     letI := σ.compactInduction.toRepresentation.augmentedIwasawaAlgebraModule
@@ -149,12 +157,12 @@ theorem IsFinitelyPresented.finitePresentation_augmentedIwasawaAlgebra
   obtain ⟨W, hW, p, hp, hpk⟩ := hle U' inf_le_left
   have : IsNoetherian A W.obj.V := (isFiniteLength_iff_isNoetherian_isArtinian.1 hW).1
   let := W.obj.ρ.compactInduction.toRepresentation.augmentedIwasawaAlgebraModule
-  have := finitePresentation_compactInduction_of_le W.obj.ρ U'.isOpen
+  have := finitePresentation_compactInduction_augmentedIwasawaAlgebra_of_le W.obj.ρ U'.isOpen
     (inf_le_right : (U' : Subgroup G) ≤ U₀)
   refine Module.finitePresentation_of_surjective
     (M := W.obj.ρ.compactInduction.toSubmodule) (N := V)
     p.toAugmentedIwasawaAlgebraLinearMap
-    (fun v ↦ (hp v).imp fun x hx ↦ (p.toAugmentedIwasawaAlgebraLinearMap_apply x).trans hx) ?_
+    (p.toAugmentedIwasawaAlgebraLinearMap_surjective_iff.2 hp) ?_
   rw [p.ker_toAugmentedIwasawaAlgebraLinearMap]
   exact (Subrepresentation.fg_orderIsoAugmentedIwasawaAlgebraSubmodule_iff p.ker).2 hpk
 
@@ -180,7 +188,7 @@ theorem isFinitelyPresented_of_finitePresentation_augmentedIwasawaAlgebra [IsSmo
   have hker := Module.FinitePresentation.fg_ker
     (M := W.obj.ρ.compactInduction.toSubmodule) (N := V)
     p.toAugmentedIwasawaAlgebraLinearMap
-    (fun v ↦ (hp v).imp fun x hx ↦ (p.toAugmentedIwasawaAlgebraLinearMap_apply x).trans hx)
+    (p.toAugmentedIwasawaAlgebraLinearMap_surjective_iff.2 hp)
   rw [p.ker_toAugmentedIwasawaAlgebraLinearMap,
     Subrepresentation.fg_orderIsoAugmentedIwasawaAlgebraSubmodule_iff] at hker
   exact isFinitelyPresented_iff_exists_surjective_finite_asModule_ker.2 ⟨U, W, hU, hW, p, hp, hker⟩

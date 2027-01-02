@@ -12,10 +12,11 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 /-!
 # Compact induction as extension of scalars over the augmented Iwasawa algebra
 
-Let `G` be a topological group over a commutative ring `A`, let `U` be a compact open subgroup of
+Let `G` be a topological group and `A` a commutative ring, let `U` be a compact open subgroup of
 `G`, and let `σ` be a smooth representation of `U` on an `A`-module `W`. This file identifies the
-compact induction `c-Ind_U^G W`, equipped with its canonical `A⟨G⟩`-module structure, with the
-extension of scalars `A⟨G⟩ ⊗_{A[[U]]} W` along the natural homomorphism `A[[U]] → A⟨G⟩`.
+compact induction `c-Ind_U^G W`, equipped with its canonical module structure over the augmented
+Iwasawa algebra `A⟨G⟩` of `G` over `A`, with the extension of scalars `A⟨G⟩ ⊗_{A[[U]]} W` along the
+natural homomorphism `A[[U]] → A⟨G⟩`.
 
 The map `A⟨G⟩ ⊗_{A[[U]]} W → c-Ind_U^G W` is induced by the identity-coset embedding
 `Representation.compactInductionUnit`. Its inverse is obtained from Frobenius reciprocity
@@ -32,6 +33,8 @@ The map `A⟨G⟩ ⊗_{A[[U]]} W → c-Ind_U^G W` is induced by the identity-cos
   tensor `x ⊗ w` to the action of `x` on the identity-coset vector of `w`.
 * `Representation.compactInductionEquivBalancedExtension_compactInductionUnit`: the isomorphism
   sends the identity-coset vector of `w` to `1 ⊗ w`.
+* `Representation.compactInductionEquivBalancedExtension_compactInductionMap`: naturality of the
+  isomorphism in `σ`, carrying `compactInductionMap φ` to `BalancedExtension.map`.
 
 ## References
 
@@ -51,7 +54,11 @@ namespace Representation
 
 variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G] [ContinuousMul G]
   {U : Subgroup G} [CompactSpace U]
-  {W : Type*} [AddCommGroup W] [Module A W] (σ : Representation A U W) [IsSmooth σ]
+  {W : Type*} [AddCommGroup W] [Module A W]
+
+section
+
+variable (σ : Representation A U W) [IsSmooth σ]
 
 /-- The `A`-representation of `G` on `A⟨G⟩ ⊗_{A[[U]]} W` given by left multiplication by the
 images of elements of `G` in `A⟨G⟩`. -/
@@ -268,6 +275,8 @@ noncomputable def compactInductionEquivBalancedExtension (hU : IsOpen (U : Set G
     ⟨(compactInductionToBalancedExtension_leftInverse σ hU).injective,
      (balancedExtensionToCompactInduction_rightInverse σ hU).surjective⟩).symm
 
+/-- The inverse of `compactInductionEquivBalancedExtension` sends `x ⊗ w` to the action of
+`x ∈ A⟨G⟩` on the identity-coset vector of `w`. -/
 @[simp]
 theorem compactInductionEquivBalancedExtension_symm_tmul (hU : IsOpen (U : Set G))
     (x : augmentedIwasawaAlgebra A G) (w : W) :
@@ -282,6 +291,7 @@ theorem compactInductionEquivBalancedExtension_symm_tmul (hU : IsOpen (U : Set G
   let := σ.completedGroupAlgebraModule
   exact balancedExtensionToCompactInduction_tmul σ hU x w
 
+/-- `compactInductionEquivBalancedExtension` sends the identity-coset vector of `w` to `1 ⊗ w`. -/
 @[simp]
 theorem compactInductionEquivBalancedExtension_compactInductionUnit (hU : IsOpen (U : Set G))
     (w : W) :
@@ -295,5 +305,42 @@ theorem compactInductionEquivBalancedExtension_compactInductionUnit (hU : IsOpen
   apply (compactInductionEquivBalancedExtension σ hU).symm.injective
   rw [LinearEquiv.symm_apply_apply, compactInductionEquivBalancedExtension_symm_tmul, map_one,
     one_apply_eq_self]
+
+end
+
+/-- `compactInductionEquivBalancedExtension` is natural in the representation: compact induction
+of an intertwining map `φ : σ → τ` corresponds to extension of scalars of `φ` viewed as an
+`A[[U]]`-linear map. -/
+theorem compactInductionEquivBalancedExtension_compactInductionMap
+    {W' : Type*} [AddCommGroup W'] [Module A W']
+    {σ : Representation A U W} {τ : Representation A U W'} [IsSmooth σ] [IsSmooth τ]
+    (hU : IsOpen (U : Set G)) (φ : σ.IntertwiningMap τ) (x : σ.compactInduction.toSubmodule) :
+    letI := σ.compactInduction.toRepresentation.augmentedIwasawaAlgebraModule
+    letI := τ.compactInduction.toRepresentation.augmentedIwasawaAlgebraModule
+    letI := σ.completedGroupAlgebraModule
+    letI := τ.completedGroupAlgebraModule
+    compactInductionEquivBalancedExtension τ hU (compactInductionMap φ x) =
+      BalancedExtension.map
+        (RingHomClass.toRingHom (ofCompleted (A := A) U.subtype continuous_subtypeVal))
+        ({ toFun := φ
+           map_add' := φ.map_add
+           map_smul' := fun r w ↦ by
+             simpa only [completedGroupAlgebraModule_smul, RingHom.id_apply] using
+               φ.map_completedSMul r w } : W →ₗ[completedGroupAlgebra A U] W')
+        (compactInductionEquivBalancedExtension σ hU x) := by
+  let := σ.compactInduction.toRepresentation.augmentedIwasawaAlgebraModule
+  let := τ.compactInduction.toRepresentation.augmentedIwasawaAlgebraModule
+  let := σ.completedGroupAlgebraModule
+  let := τ.completedGroupAlgebraModule
+  obtain ⟨z, rfl⟩ := (compactInductionEquivBalancedExtension σ hU).symm.surjective x
+  rw [LinearEquiv.apply_symm_apply]
+  induction z using BalancedExtension.induction_on with
+  | tmul a w =>
+    rw [compactInductionEquivBalancedExtension_symm_tmul,
+      (compactInductionMap φ).map_asAugmentedIwasawaAlgebraHom,
+      compactInductionMap_compactInductionUnit, BalancedExtension.map_tmul,
+      ← compactInductionEquivBalancedExtension_symm_tmul, LinearEquiv.apply_symm_apply]
+    rfl
+  | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, map_add, map_add, h₁, h₂]
 
 end Representation
