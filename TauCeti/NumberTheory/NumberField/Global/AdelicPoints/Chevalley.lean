@@ -48,9 +48,9 @@ All in the namespace `TauCeti.IntegralModel.SIntegerModel`.
   `baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff`: the integral points of this model are
   the matrix points over `𝒪_v` and over `𝒪[Breve K_v]`.
 * `eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut`: the description of
-  `(G(K_v), 𝓗(𝒪_v))` as the fixed points of `F`, for almost all `v`.
-  `TauCeti.DynkinType.existsUnique_mem_doubleCoset_of_map_eq_map_fixedSubgroup` gives the Cartan
-  decomposition for every isomorphism with this property.
+  `(G(K_v), 𝓗(𝒪_v))` as the fixed points of `F`, for almost all `v`. The
+  Cartan decomposition for every isomorphism with this property is
+  `DynkinType.existsUnique_dominantCocharacters_mem_doubleCoset_of_map_eq_map_fixedSubgroup`.
 * `eventually_isMulCommutative_heckeFunctionAlgebra_level`: the Hecke algebra is commutative for
   almost all `v`.
 

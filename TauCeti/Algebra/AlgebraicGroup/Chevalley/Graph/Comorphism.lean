@@ -90,6 +90,8 @@ noncomputable def chevalleyGraphIso :
 
 /-- Precomposition with the inverse of `chevalleyGraphIso` is the graph automorphism on points, with
 values in a commutative ring in any universe. -/
+-- With plain `simp` this never applies, because `mapDomain_apply` rewrites the left side first.
+@[simp↓]
 theorem mulEquiv_mapDomain_chevalleyGraphIso_inv {A : CommAlgCat.{v} ℤ}
     (q : HopfAlgebra.points (R := ℤ) (H := (t.scChevalleyDatum ht).coordinateHopfAlgebra) A) :
     ((t.scChevalleyDatum ht).pointsPresentation A).mulEquiv
@@ -143,7 +145,7 @@ theorem chevalleyGraphIso_mul (hτ : τ ∈ t.diagramSymmetry) :
 
 /-- The inverse symmetry of the diagram gives the inverse automorphism of `ℤ[𝒢]`. -/
 @[simp]
-theorem chevalleyGraphIso_inv_eq_symm :
+theorem chevalleyGraphIso_inv_mem_eq_symm :
     t.chevalleyGraphIso ht (t.diagramSymmetry.inv_mem hσ) = (t.chevalleyGraphIso ht hσ).symm :=
   (t.eq_chevalleyGraphIso ht _ fun A q ↦ by
     apply (t.chevalleyGraphAut ht hσ A).injective
@@ -207,7 +209,7 @@ theorem chevalleyGraphBialgEquiv_inv :
     t.chevalleyGraphBialgEquiv ht (t.diagramSymmetry.inv_mem hσ) K =
       (t.chevalleyGraphBialgEquiv ht hσ K).symm :=
   BialgEquiv.ext fun x ↦ by
-    rw [chevalleyGraphBialgEquiv, chevalleyGraphIso_inv_eq_symm ht hσ, Functor.mapIso_symm,
+    rw [chevalleyGraphBialgEquiv, chevalleyGraphIso_inv_mem_eq_symm ht hσ, Functor.mapIso_symm,
       chevalleyGraphBialgEquiv, _root_.CommHopfAlgCat.ofIso_apply, Iso.symm_hom]
     exact (_root_.CommHopfAlgCat.ofIso_symm_apply
       (CommHopfAlgCat.baseChangeFunctor.mapIso (t.chevalleyGraphIso ht hσ)) x).symm

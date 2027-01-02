@@ -46,9 +46,10 @@ group and for the units of `𝒪[Breve E]`
   exactly when `l` is invariant under `σ`.
 * `TauCeti.DynkinType.exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_frobenius_eq`:
   the Chevalley involution sends `g⁻¹` into `G₀ g G₀` for every `g ∈ G`.
-* `TauCeti.DynkinType.existsUnique_mem_doubleCoset_of_map_eq_map_fixedSubgroup`,
-  `TauCeti.DynkinType.isMulCommutative_heckeFunctionAlgebra_of_map_eq_map_fixedSubgroup`: the Cartan
-  decomposition and the commutativity of the Hecke algebra for a pair isomorphic to `(G, G₀)`.
+* `TauCeti.DynkinType.existsUnique_dominantCocharacters_mem_doubleCoset_of_map_eq_map_fixedSubgroup`:
+  the Cartan decomposition for a pair isomorphic to `(G, G₀)`.
+* `TauCeti.DynkinType.isMulCommutative_heckeFunctionAlgebra_of_map_eq_map_fixedSubgroup`: the
+  commutativity of the Hecke algebra for such a pair.
 
 ## References
 
@@ -166,7 +167,7 @@ variable {G : Type*} [Group G] {U : Subgroup G}
 isomorphism of `G` with `𝒢(Breve E)^F` which carries `U` onto `G₀ = 𝒢(𝒪[Breve E])^F`, and let `π` be
 the image in `Breve E` of a uniformizer of `E`. Every point of `G` lies in the double coset
 `U Ψ⁻¹(T(π^l)) U` of exactly one dominant cocharacter `l` invariant under `σ`. -/
-theorem existsUnique_mem_doubleCoset_of_map_eq_map_fixedSubgroup
+theorem existsUnique_dominantCocharacters_mem_doubleCoset_of_map_eq_map_fixedSubgroup
     (Ψ : G ≃* fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E])
     (hU : U.map ((fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E]).subtype.comp
       Ψ.toMonoidHom) = (fixedSubgroup Φ[𝒪[Breve E], integerFrobenius E]).map ι)

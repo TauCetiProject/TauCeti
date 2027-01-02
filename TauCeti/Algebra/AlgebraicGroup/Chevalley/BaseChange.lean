@@ -160,9 +160,7 @@ theorem baseChangePointsContinuousMulEquiv_apply (g : D.points B) :
     D.baseChangePointsContinuousMulEquiv K B g = D.baseChangePointsMulEquiv K B g := by
   rw [baseChangePointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
     PointTopology.baseChangePointsContinuousMulEquiv_apply, baseChangePointsMulEquiv,
-    MulEquiv.trans_apply, MulEquiv.symm_toContinuousMulEquiv]
-  -- `MulEquiv.toContinuousMulEquiv` does not change the function.
-  rfl
+    MulEquiv.trans_apply, MulEquiv.symm_toContinuousMulEquiv, MulEquiv.toContinuousMulEquiv_apply]
 
 @[simp↓]
 theorem baseChangePointsContinuousMulEquiv_symm_apply
