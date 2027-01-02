@@ -129,11 +129,9 @@ theorem finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul {𝕜 : Typ
       (QuotientGroup.continuous_liftPeriodic (hρ φ v).norm hper)).bddAbove
     exact ⟨C, fun g ↦ (hι _).trans_le
       (hC ⟨(g : G ⧸ Z), QuotientGroup.liftPeriodic_mk Z _ hper g⟩)⟩
-  have := hirr.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have := hb.finiteDimensional_cyclicSubrepresentation v
-  rw [toSubmodule_cyclicSubrepresentation, hirr.span_range_apply_eq_top hv] at this
-  exact Module.Finite.equiv Submodule.topEquiv
+  refine hirr.finiteDimensional_of_forall_isGFinite fun v ↦ (ρ.isGFinite_iff v).2 ?_
+  rw [← toSubmodule_cyclicSubrepresentation]
+  exact hb.finiteDimensional_cyclicSubrepresentation v
 
 variable [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ G V}
 

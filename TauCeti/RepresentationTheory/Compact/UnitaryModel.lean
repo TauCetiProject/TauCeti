@@ -14,7 +14,6 @@ import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.GFinite.Model
-import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
