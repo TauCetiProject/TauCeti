@@ -14,7 +14,6 @@ import TauCeti.Geometry.Lie.RealReductive.AlgebraicGroup
 import TauCeti.Geometry.Lie.RealReductive.Conjugation
 import TauCeti.Geometry.Lie.RestrictScalars
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.AlgEquiv
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 
 /-!
 # Real reductive groups of points at the infinite places

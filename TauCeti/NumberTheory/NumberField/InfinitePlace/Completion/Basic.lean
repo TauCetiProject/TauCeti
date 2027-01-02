@@ -23,7 +23,9 @@ idele norm.
 the completion into `ℂ` and, at a real place, into `ℝ` preserve norms.
 `NumberField.InfinitePlace.Completion.norm_algebraMap` compares the completion norm with the place
 absolute value on the dense base field (so natural numbers and numerals keep their usual
-absolute value, `NumberField.InfinitePlace.Completion.norm_natCast`), and
+absolute value, `NumberField.InfinitePlace.Completion.norm_natCast`),
+`NumberField.InfinitePlace.Completion.extensionEmbedding_algebraMap` the embedding of the completion
+into `ℂ` with the embedding of the place, and
 `NumberField.InfinitePlace.Completion.extensionEmbeddingOfIsReal_algebraMap` the real embedding of
 the completion at a real place with the real embedding of the place. Moreover
 `NumberField.InfinitePlace.Completion.funext_of_continuous` says that continuous maps out of the
@@ -109,6 +111,14 @@ theorem Completion.extensionEmbeddingOfIsReal_algebraMap {w : InfinitePlace K} (
       embedding_of_isReal hw x := by
   rw [Completion.algebraMap_apply_eq_coe, Completion.extensionEmbeddingOfIsReal_coe,
     WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
+
+/-- The embedding of the completion `K_w` into `ℂ` restricts on `K` to the embedding attached to
+`w`. -/
+@[simp]
+theorem Completion.extensionEmbedding_algebraMap (w : InfinitePlace K) (x : K) :
+    Completion.extensionEmbedding w (algebraMap K w.Completion x) = w.embedding x := by
+  rw [Completion.algebraMap_apply_eq_coe, Completion.extensionEmbedding_coe, WithAbs.equiv_apply,
+    WithAbs.ofAbs_toAbs]
 
 /-- The diagonal algebra structures on an archimedean completion form a scalar tower. -/
 instance {R : Type*} [CommSemiring R] [Algebra R K] (w : InfinitePlace K) :

@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.Topology.Algebra.Algebra.Equiv
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 
 /-!
-# The completion at a complex place as a topological algebra
+# Archimedean completions as topological algebras
 
-Let `w` be a complex place of a field `K`. The embedding `K → ℂ` attached to `w` makes `ℂ` a
-`K`-algebra, and the completion `w.Completion` is isomorphic to it as a topological `K`-algebra
-(`NumberField.InfinitePlace.Completion.complexContinuousAlgEquiv`). The counterpart for real places
-is `NumberField.InfinitePlace.Completion.realContinuousAlgEquiv`.
+Let `w` be an infinite place of a field `K`. At a real place the embedding `K → ℝ` attached to `w`
+makes `ℝ` a `K`-algebra, and the completion `w.Completion` is isomorphic to it as a topological
+`K`-algebra. At a complex place the same holds for `ℂ` and the embedding `K → ℂ`.
 
 ## Main definitions
 
+* `NumberField.InfinitePlace.Completion.realContinuousAlgEquiv` identifies `ℝ` with the completion
+  at a real place as topological algebras over the ground field.
 * `NumberField.InfinitePlace.Completion.complexContinuousAlgEquiv` identifies `ℂ` with the
   completion at a complex place as topological algebras over the ground field.
 -/
@@ -28,7 +28,42 @@ noncomputable section
 
 namespace NumberField.InfinitePlace.Completion
 
-variable {K : Type*} [Field K] {w : InfinitePlace K} (hw : w.IsComplex)
+variable {K : Type*} [Field K]
+
+section RealPlace
+
+variable {w : InfinitePlace K} [Algebra K ℝ] (hw : w.IsReal)
+  (he : algebraMap K ℝ = embedding_of_isReal hw)
+
+/-- The isomorphism of topological `K`-algebras from `ℝ` to the completion at a real
+place `w` when the algebra map is the embedding attached to `w`. Its inverse is
+`extensionEmbeddingOfIsReal hw`. -/
+def realContinuousAlgEquiv : ℝ ≃A[K] w.Completion where
+  __ := AlgEquiv.ofCommutes (R := K) (ringEquivRealOfIsReal hw).symm fun x ↦ by
+    apply (ringEquivRealOfIsReal hw).injective
+    rw [RingEquiv.apply_symm_apply, he, ringEquivRealOfIsReal_apply,
+      extensionEmbeddingOfIsReal_algebraMap]
+  continuous_toFun := (isometryEquivRealOfIsReal hw).symm.continuous
+  continuous_invFun := (isometryEquivRealOfIsReal hw).continuous
+
+@[simp]
+theorem realContinuousAlgEquiv_apply (x : ℝ) :
+    realContinuousAlgEquiv hw he x = ofReal w x := by
+  -- Expose the underlying algebra equivalence through the completion's coercions.
+  erw [realContinuousAlgEquiv, ContinuousAlgEquiv.coe_mk, AlgEquiv.ofCommutes_apply]
+  rw [RingEquiv.symm_apply_eq, ringEquivRealOfIsReal_apply, extensionEmbeddingOfIsReal_ofReal]
+
+@[simp]
+theorem realContinuousAlgEquiv_symm_apply (x : w.Completion) :
+    (realContinuousAlgEquiv hw he).symm x = extensionEmbeddingOfIsReal hw x := by
+  rw [ContinuousAlgEquiv.symm_apply_eq, realContinuousAlgEquiv_apply,
+    ofReal_extensionEmbeddingOfIsReal]
+
+end RealPlace
+
+section ComplexPlace
+
+variable {w : InfinitePlace K} (hw : w.IsComplex)
 
 /-- At a complex place, the extension embedding inverts the inverse of the ring isomorphism
 `w.Completion ≃+* ℂ`. -/
@@ -44,8 +79,8 @@ place `w` when the algebra map is the embedding attached to `w`. Its inverse is
 `extensionEmbedding w`. -/
 def complexContinuousAlgEquiv : ℂ ≃A[K] w.Completion where
   __ := AlgEquiv.ofCommutes (R := K) (ringEquivComplexOfIsComplex hw).symm fun x ↦ by
-    rw [RingEquiv.symm_apply_eq, he, ringEquivComplexOfIsComplex_apply, algebraMap_apply_eq_coe,
-      extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
+    rw [RingEquiv.symm_apply_eq, he, ringEquivComplexOfIsComplex_apply,
+      extensionEmbedding_algebraMap]
   continuous_toFun := (isometryEquivComplexOfIsComplex hw).symm.continuous
   continuous_invFun := (isometryEquivComplexOfIsComplex hw).continuous
 
@@ -59,5 +94,7 @@ theorem complexContinuousAlgEquiv_symm_apply (x : w.Completion) :
     (complexContinuousAlgEquiv hw he).symm x = extensionEmbedding w x := by
   rw [ContinuousAlgEquiv.symm_apply_eq, complexContinuousAlgEquiv_apply, RingEquiv.eq_symm_apply,
     ringEquivComplexOfIsComplex_apply]
+
+end ComplexPlace
 
 end NumberField.InfinitePlace.Completion

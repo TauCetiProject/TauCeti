@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
-import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Closed
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.GeneralLinear
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -24,7 +23,7 @@ The theorem holds for all linearly reductive groups of finite type, connected or
 
 To prove it, embed `G` in some `GLₙ`. As `G` is linearly reductive, it is the stabilizer of a vector
 with closed orbit in a representation of `GLₙ`
-(`exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range`, in the namespace
+(`exists_kerOfSurjective_eq_stabilizerHopfIdeal_and_isClosed_range`, in the namespace
 `TauCeti.GeneralLinear.ClosedImmersion`), and such stabilizers have Cartan involutions by the
 theorem of Kempf and Ness
 (`TauCeti.GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal`).
@@ -47,7 +46,6 @@ theorem of Kempf and Ness
 public section
 
 open CategoryTheory
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -57,20 +55,11 @@ theorem IsCartanInvolution.exists_of_isLinearlyReductive (H : CommHopfAlgCat.{0}
     [Algebra.FiniteType ℝ H] (hH : Coalgebra.IsLinearlyReductive.{0, 0, 0} ℝ H) :
     ∃ θ : H ≅ H, IsCartanInvolution θ := by
   obtain ⟨e⟩ : Nonempty (GeneralLinear.ClosedImmersion ℝ H) := inferInstance
-  obtain ⟨m, φ, w, hker, hcl⟩ :=
-    e.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range hH
-  let _ := GeneralLinear.corestrictStandardComodule ℝ m φ
-  let _ : TopologicalSpace (ℂ ⊗[ℝ] (Fin m → ℝ)) := moduleTopology ℂ _
-  have : IsModuleTopology ℂ (ℂ ⊗[ℝ] (Fin m → ℝ)) := ⟨rfl⟩
-  have hw : HopfIdeal.kerOfSurjective e.coord e.surjective =
-      Comodule.stabilizerHopfIdeal ℝ (GeneralLinear.coordinateHopfAlgebra ℝ e.dim) w := by
-    ext x
-    rw [HopfIdeal.mem_kerOfSurjective, ← HopfIdeal.mem_toIdeal, ← hker, RingHom.mem_ker,
-      RingHom.coe_coe]
-  obtain ⟨θ, hθ⟩ := GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal
-    (Comodule.isClosed_range_endOfPoint_tmul (K := ℂ) hcl)
+  obtain ⟨V, _, _, _, _, _, _, v, hker, hcl⟩ :=
+    e.exists_kerOfSurjective_eq_stabilizerHopfIdeal_and_isClosed_range hH ℂ
+  obtain ⟨θ, hθ⟩ := GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal hcl
   let i := _root_.CommHopfAlgCat.isoMk
-    (HopfIdeal.kerLiftBialgEquivOfEq e.coord e.surjective hw)
+    (HopfIdeal.kerLiftBialgEquivOfEq e.coord e.surjective hker)
   exact ⟨_, (isCartanInvolution_conj_iff i).2 hθ⟩
 
 /-- **Every reductive group over `ℝ` has a Cartan involution.** -/

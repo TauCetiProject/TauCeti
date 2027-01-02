@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.ClosedOrbit
-import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Closed
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer.GeneralLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
@@ -63,20 +62,16 @@ theorem exists_isSelfAdjointLinearGroup_conj_smul_range_onPoints {H : Type v} [C
     (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℝ H) :
     ∃ a : GL (Fin e.dim) ℝ,
       (MulAut.conj a • (e.onPoints ℝ).range).IsSelfAdjointLinearGroup := by
-  obtain ⟨m, φ, w, hker, hcl⟩ :=
-    e.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range hH
-  let _ := corestrictStandardComodule ℝ m φ
-  let _ : TopologicalSpace (ℂ ⊗[ℝ] (Fin m → ℝ)) := moduleTopology ℂ _
-  have : IsModuleTopology ℂ (ℂ ⊗[ℝ] (Fin m → ℝ)) := ⟨rfl⟩
+  obtain ⟨V, _, _, _, _, _, _, v, hker, hcl⟩ :=
+    e.exists_kerOfSurjective_eq_stabilizerHopfIdeal_and_isClosed_range hH ℂ
   have hrange : (e.onPoints ℝ).range = hopfIdealPointsSubgroup e.dim
-      (Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ e.dim) w) ℝ := by
+      (Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ e.dim) v) ℝ := by
     ext g
-    rw [← SetLike.mem_coe, MonoidHom.coe_range, mem_range_onPoints_iff,
+    rw [← hker, ← SetLike.mem_coe, MonoidHom.coe_range, mem_range_onPoints_iff,
       mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint]
-    simp only [← HopfIdeal.mem_toIdeal, ← hker, RingHom.mem_ker, RingHom.coe_coe]
+    simp only [HopfIdeal.mem_kerOfSurjective]
   rw [hrange]
-  exact exists_isSelfAdjointLinearGroup_conj_smul_hopfIdealPointsSubgroup
-    (Comodule.isClosed_range_endOfPoint_tmul (K := ℂ) hcl)
+  exact exists_isSelfAdjointLinearGroup_conj_smul_hopfIdealPointsSubgroup hcl
 
 /-- **The complex points of a linearly reductive subgroup of `GLₙ` are conjugate to a star-stable
 group.** Let `k` be a field with a homomorphism to `ℂ`, and let `G` be a linearly reductive group
