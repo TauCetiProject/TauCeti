@@ -83,8 +83,7 @@ theorem extensionEmbedding_ofReal (r : ℝ) : extensionEmbedding w (ofReal w r) 
   split_ifs with hw
   · rw [← extensionEmbeddingOfIsReal_apply hw, ← ringEquivRealOfIsReal_apply hw]
     simp
-  · rw [← ringEquivComplexOfIsComplex_apply (not_isReal_iff_isComplex.mp hw)]
-    simp
+  · simp
 
 /-- An element of the completion is `ofReal w r` exactly when the extension embedding sends it to
 `r`. -/

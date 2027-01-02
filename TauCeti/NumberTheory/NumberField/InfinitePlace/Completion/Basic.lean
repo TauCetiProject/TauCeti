@@ -120,6 +120,32 @@ theorem Completion.extensionEmbedding_algebraMap (w : InfinitePlace K) (x : K) :
   rw [Completion.algebraMap_apply_eq_coe, Completion.extensionEmbedding_coe, WithAbs.equiv_apply,
     WithAbs.ofAbs_toAbs]
 
+/-- At a complex place, the embedding of the completion into `ℂ` cancels the inverse of the ring
+isomorphism `w.Completion ≃+* ℂ`. -/
+@[simp]
+theorem Completion.extensionEmbedding_ringEquivComplexOfIsComplex_symm {w : InfinitePlace K}
+    (hw : w.IsComplex) (z : ℂ) :
+    Completion.extensionEmbedding w ((Completion.ringEquivComplexOfIsComplex hw).symm z) = z := by
+  rw [← Completion.ringEquivComplexOfIsComplex_apply hw, RingEquiv.apply_symm_apply]
+
+/-- At a complex place, the inverse of the ring isomorphism `w.Completion ≃+* ℂ` cancels the
+embedding of the completion into `ℂ`. -/
+@[simp]
+theorem Completion.ringEquivComplexOfIsComplex_symm_extensionEmbedding {w : InfinitePlace K}
+    (hw : w.IsComplex) (x : w.Completion) :
+    (Completion.ringEquivComplexOfIsComplex hw).symm (Completion.extensionEmbedding w x) = x := by
+  rw [← Completion.ringEquivComplexOfIsComplex_apply hw, RingEquiv.symm_apply_apply]
+
+/-- At a complex place, the inverse of the ring isomorphism `w.Completion ≃+* ℂ` sends the image of
+an element of `K` under the embedding of `w` to its canonical image in the completion. -/
+@[simp]
+theorem Completion.ringEquivComplexOfIsComplex_symm_embedding {w : InfinitePlace K}
+    (hw : w.IsComplex) (x : K) :
+    (Completion.ringEquivComplexOfIsComplex hw).symm (w.embedding x) =
+      algebraMap K w.Completion x := by
+  rw [← Completion.extensionEmbedding_algebraMap,
+    Completion.ringEquivComplexOfIsComplex_symm_extensionEmbedding]
+
 /-- The diagonal algebra structures on an archimedean completion form a scalar tower. -/
 instance {R : Type*} [CommSemiring R] [Algebra R K] (w : InfinitePlace K) :
     IsScalarTower R K w.Completion := by

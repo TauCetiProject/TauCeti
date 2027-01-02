@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.Reductive
-import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Ascent.Basic
 import TauCeti.Geometry.Lie.RealReductive.Matrix
 import TauCeti.Topology.Algebra.PointTopology.RealComponents
 
@@ -39,7 +38,7 @@ transpose, so the statements follow from `TauCeti.Lie.isRealReductive_of_isClose
 public section
 
 open Matrix.GeneralLinearGroup WithConv
-open scoped ContDiff Manifold TensorProduct
+open scoped ContDiff Manifold
 
 namespace TauCeti.Lie
 
@@ -58,21 +57,9 @@ theorem isRealReductive_realPoints [Algebra k ℝ]
     [ChartedSpace HE (WithConv (H →ₐ[k] ℝ))] [LieGroup I ∞ (WithConv (H →ₐ[k] ℝ))]
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
     IsRealReductive I (WithConv (H →ₐ[k] ℝ)) := by
-  obtain ⟨e⟩ : Nonempty (ClosedImmersion ℝ (ℝ ⊗[k] H)) := inferInstance
-  obtain ⟨a, ha⟩ := e.exists_isSelfAdjointLinearGroup_conj_smul_range_onPoints (hH.baseChange ℝ)
-  let b : WithConv (H →ₐ[k] ℝ) ≃ₜ* WithConv (ℝ ⊗[k] H →ₐ[ℝ] ℝ) :=
-    baseChangePointsContinuousMulEquiv
-  let f := (e.onPoints ℝ).comp b.toMulEquiv.toMonoidHom
-  have hf : ⇑f = e.onPoints ℝ ∘ b.toHomeomorph := by
-    ext1
-    simp [f]
-  have hrange : f.range = (e.onPoints ℝ).range :=
-    MonoidHom.range_comp_of_surjective _ _ b.toMulEquiv.surjective
-  refine isRealReductive_of_isClosedEmbedding_of_conj (f := f) (a := a) ?_ ?_
-  · rw [hf]
-    exact (e.isClosedEmbedding_onPoints ℝ).comp b.toHomeomorph.isClosedEmbedding
-  · rw [hrange]
-    exact ha.star_mem
+  obtain ⟨e⟩ : Nonempty (ClosedImmersion k H) := inferInstance
+  obtain ⟨a, ha⟩ := e.exists_isSelfAdjointLinearGroup_conj_smul_range_onPoints hH
+  exact isRealReductive_of_isClosedEmbedding_of_conj (e.isClosedEmbedding_onPoints ℝ) ha.star_mem
 
 /-- **The complex points of a linearly reductive group are a real reductive group.** Let `G` be a
 linearly reductive group of finite type over a field `k` with a homomorphism to `ℂ`. For any real

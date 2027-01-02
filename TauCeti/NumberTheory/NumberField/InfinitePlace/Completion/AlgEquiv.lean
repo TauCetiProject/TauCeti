@@ -63,24 +63,15 @@ end RealPlace
 
 section ComplexPlace
 
-variable {w : InfinitePlace K} (hw : w.IsComplex)
-
-/-- At a complex place, the extension embedding inverts the inverse of the ring isomorphism
-`w.Completion ≃+* ℂ`. -/
-@[simp]
-theorem extensionEmbedding_ringEquivComplexOfIsComplex_symm (z : ℂ) :
-    extensionEmbedding w ((ringEquivComplexOfIsComplex hw).symm z) = z := by
-  rw [← ringEquivComplexOfIsComplex_apply hw, RingEquiv.apply_symm_apply]
-
-variable [Algebra K ℂ] (he : algebraMap K ℂ = w.embedding)
+variable {w : InfinitePlace K} [Algebra K ℂ] (hw : w.IsComplex)
+  (he : algebraMap K ℂ = w.embedding)
 
 /-- The isomorphism of topological `K`-algebras from `ℂ` to the completion at a complex
 place `w` when the algebra map is the embedding attached to `w`. Its inverse is
 `extensionEmbedding w`. -/
 def complexContinuousAlgEquiv : ℂ ≃A[K] w.Completion where
   __ := AlgEquiv.ofCommutes (R := K) (ringEquivComplexOfIsComplex hw).symm fun x ↦ by
-    rw [RingEquiv.symm_apply_eq, he, ringEquivComplexOfIsComplex_apply,
-      extensionEmbedding_algebraMap]
+    rw [he, ringEquivComplexOfIsComplex_symm_embedding]
   continuous_toFun := (isometryEquivComplexOfIsComplex hw).symm.continuous
   continuous_invFun := (isometryEquivComplexOfIsComplex hw).continuous
 
@@ -92,8 +83,8 @@ theorem complexContinuousAlgEquiv_apply (z : ℂ) :
 @[simp]
 theorem complexContinuousAlgEquiv_symm_apply (x : w.Completion) :
     (complexContinuousAlgEquiv hw he).symm x = extensionEmbedding w x := by
-  rw [ContinuousAlgEquiv.symm_apply_eq, complexContinuousAlgEquiv_apply, RingEquiv.eq_symm_apply,
-    ringEquivComplexOfIsComplex_apply]
+  rw [ContinuousAlgEquiv.symm_apply_eq, complexContinuousAlgEquiv_apply,
+    ringEquivComplexOfIsComplex_symm_extensionEmbedding]
 
 end ComplexPlace
 

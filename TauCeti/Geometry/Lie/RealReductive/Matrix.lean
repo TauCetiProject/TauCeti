@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Adjoint
 public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Symplectic
 public import TauCeti.Geometry.Lie.RealReductive.Basic
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.Realify
 
@@ -93,17 +95,14 @@ theorem isRealReductive_of_isClosedEmbedding_of_conj {𝕜 : Type*} [RCLike 𝕜
     (hf : Topology.IsClosedEmbedding f) {a : GL m 𝕜}
     (ha : ∀ g ∈ MulAut.conj a • f.range, star g ∈ MulAut.conj a • f.range) :
     IsRealReductive I G := by
-  have hconj : ⇑((MulAut.conj a).toMonoidHom.comp f) =
-      (Homeomorph.mulLeft a).trans (Homeomorph.mulRight a⁻¹) ∘ f := by
+  have hconj : ⇑((MulAut.conj a : GL m 𝕜 →* GL m 𝕜).comp f) =
+      (ContinuousAut.conj a).toHomeomorph ∘ f := by
     ext1
     simp
-  have hrange : ((MulAut.conj a).toMonoidHom.comp f).range = MulAut.conj a • f.range := by
-    ext
-    simp [Subgroup.mem_smul_pointwise_iff_exists]
-  refine isRealReductive_of_isClosedEmbedding (f := (MulAut.conj a).toMonoidHom.comp f) ?_ ?_
+  refine isRealReductive_of_isClosedEmbedding (f := (MulAut.conj a : GL m 𝕜 →* GL m 𝕜).comp f) ?_ ?_
   · rw [hconj]
     exact (Homeomorph.isClosedEmbedding _).comp hf
-  · rwa [hrange]
+  · rwa [MonoidHom.range_comp, map_conj_eq_conj_smul]
 
 /-- **A star-stable matrix Lie group with finitely many components is real reductive**: for `𝕜 = ℝ`
 or `ℂ`, let `H ≤ GL(m, 𝕜)` be a subgroup which is a real Lie group for its subspace topology, or
