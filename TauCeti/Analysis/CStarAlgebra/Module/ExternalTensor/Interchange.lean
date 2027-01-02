@@ -168,37 +168,13 @@ private theorem interchangeAlg_tmul (z : InteriorTensorProduct E φ)
 
 private theorem denseRange_interchangeAlg : DenseRange (interchangeAlg E E' φ φ') := by
   refine DenseRange.of_forall_isClosed_submodule_eq_top fun p hp hrange => ?_
-  -- The elementary tensor as a bounded bilinear map, continuous in each variable.
-  let T : ExternalTensorProduct B B' E E' →L[ℂ] ExternalTensorProduct C C' F F' →L[ℂ]
-      InteriorTensorProduct (ExternalTensorProduct B B' E E') (leftAction φ φ') :=
-    LinearMap.mkContinuous₂
-      (TensorProduct.curry (InteriorTensorProduct.ofTensor _ (leftAction φ φ'))) 1
-      fun z w => by simpa using InteriorTensorProduct.norm_tmul_le z w
-  have hT (z : ExternalTensorProduct B B' E E') (w : ExternalTensorProduct C C' F F') :
-      T z w = InteriorTensorProduct.tmul _ (leftAction φ φ') z w := by
-    simp [T]
-  have h₀ (x : E) (x' : E') (y : F) (y' : F') : T (tmul B B' x x') (tmul C C' y y') ∈ p := by
-    have h := hrange (InteriorTensorProduct.tmul E φ x y ⊗ₜ InteriorTensorProduct.tmul E' φ' x' y')
-    rw [hT]
-    rwa [interchangeAlg_tmul, ← InteriorTensorProduct.ofTensor_tmul,
-      ← InteriorTensorProduct.ofTensor_tmul, shuffleCLM_ofTensor, shuffle_tmul] at h
-  have h₁ (y : F) (y' : F') (z : ExternalTensorProduct B B' E E') :
-      T z (tmul C C' y y') ∈ p :=
-    (T.flip (tmul C C' y y')).continuous.apply_mem_of_dense_span
-      (Submodule.dense_iff_topologicalClosure_eq_top.2
-        (topologicalClosure_span_range_tmul B B' E E')) hp
-      (by rintro _ ⟨⟨x, x'⟩, rfl⟩; exact h₀ x x' y y') z
-  have h₂ (z : ExternalTensorProduct B B' E E') (w : ExternalTensorProduct C C' F F') :
-      T z w ∈ p :=
-    (T z).continuous.apply_mem_of_dense_span
-      (Submodule.dense_iff_topologicalClosure_eq_top.2
-        (topologicalClosure_span_range_tmul C C' F F')) hp
-      (by rintro _ ⟨⟨y, y'⟩, rfl⟩; exact h₁ y y' z) w
-  rw [eq_top_iff, ← InteriorTensorProduct.topologicalClosure_span_range_tmul
-    (ExternalTensorProduct B B' E E') (leftAction φ φ')]
+  rw [eq_top_iff, ← InteriorTensorProduct.topologicalClosure_span_image2_tmul
+    (topologicalClosure_span_range_tmul B B' E E') (topologicalClosure_span_range_tmul C C' F F')]
   refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr ?_) hp
-  rintro _ ⟨⟨z, w⟩, rfl⟩
-  simpa only [hT, SetLike.mem_coe] using h₂ z w
+  rintro _ ⟨_, ⟨⟨x, x'⟩, rfl⟩, _, ⟨⟨y, y'⟩, rfl⟩, rfl⟩
+  have h := hrange (InteriorTensorProduct.tmul E φ x y ⊗ₜ InteriorTensorProduct.tmul E' φ' x' y')
+  rwa [interchangeAlg_tmul, ← InteriorTensorProduct.ofTensor_tmul,
+    ← InteriorTensorProduct.ofTensor_tmul, shuffleCLM_ofTensor, shuffle_tmul] at h
 
 variable (E E' φ φ') in
 /-- **The interchange unitary**
