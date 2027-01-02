@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.NeckConstraint
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.StrictFDeriv
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Fredholm.Criteria
@@ -45,7 +46,7 @@ each `R` by one real condition, `lu (ξ (zu - (R, 0))) = 0`
   `R` the linearized operator along `w_R`, stabilized by the translate of `ι`, together with the
   condition is invertible, with an inverse bounded independently of `R`.
 * `TauCeti.SymplecticForm.`
-  `exists_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_preglue_comp_sub`: for
+  `exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_add_comp_sub`: for
   large `R` exactly one pair `(ξ_R, σ_R)` in a ball around `(0, σ₀)` that does not depend on `R`
   satisfies the condition and makes `w_R + ξ_R` a solution of the equation at `σ_R`, and the pair
   tends to `(0, σ₀)` exponentially as `R → ∞`.
@@ -210,12 +211,15 @@ private theorem eventually_finrank_ker_coprod_preglue_comp_sub
 
 include hqt hku in
 /-- **The stabilized linearized operators along the pre-glued maps, with a point condition, are
-uniformly invertible.** Let `u` and `v` be `C¹` and converge in `C¹` to the orbit `x`, as `s → ∞`
-and as `s → -∞`. Let `D_u` have a bounded right inverse and a kernel of dimension one, and let `ζ`
-be in this kernel with `lu (ζ zu) ≠ 0`. Let `ι : Λ → L^q` be a linear map on a finite-dimensional
-space whose values vanish for `s < -T`, such that `(ξ, σ) ↦ D_v ξ + ι σ` is bijective. Then, for
-large `R`, the operator `(ξ, σ) ↦ (D_{w_R} ξ + (ι σ)(s - R, t), lu (ξ (zu - (R, 0))))` of the data
-translated by `R` has a two-sided inverse, of norm bounded independently of `R`.
+uniformly invertible.** Let `2 < q < ∞`, let `u` be `C¹` for the data `(J_t, 0, H_t)` and `v` be
+`C¹` for data `(J_v, K_s, K_t)` that are equal to `(J_t, 0, H_t)` for large `-s`, and let `u` and
+`v` converge in `C¹` to the orbit `x`, as `s → ∞` and as `s → -∞`. Let the linearized coefficients
+along `v` be essentially bounded. Let `D_u` have a bounded right inverse and a kernel of dimension
+one, and let `ζ` be in this kernel with `lu (ζ zu) ≠ 0`. Let `ι : Λ → L^q` be a linear map on a
+finite-dimensional space whose values vanish for `s < -T`, such that `(ξ, σ) ↦ D_v ξ + ι σ` is
+bijective. Then, for large `R`, the operator
+`(ξ, σ) ↦ (D_{w_R} ξ + (ι σ)(s - R, t), lu (ξ (zu - (R, 0))))` of the data translated by `R` has a
+two-sided inverse, of norm bounded independently of `R`.
 
 For `Λ = Unit` this is the uniform invertibility of `ξ ↦ (D_{w_R} ξ, lu (ξ (zu - (R, 0))))` when
 `D_v` is bijective. -/
@@ -303,26 +307,9 @@ private theorem approximatesLinearOn_translate {Λ : Type*} [NormedAddCommGroup 
   rw [hn] at h
   rw [← LinearIsometryEquiv.norm_map (translateLp (-R))] at h
   refine le_of_eq_of_le (congrArg norm ?_) h
-  simp only [map_sub, ContinuousLinearMap.coprod_apply, zero_apply, zero_add]
-  rfl
-
-omit [FiniteDimensional ℝ V] in
-/-- A strictly differentiable map is as close to its derivative as the Newton iteration with an
-inverse of norm at most `A` needs, on a ball so small that an error of `b` times the radius is
-admissible as well. -/
-private theorem exists_approximatesLinearOn_closedBall_and_mul_le {Λ : Type*}
-    [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] {Φ : W1p V q × Λ → Lp V q stripMeasure}
-    {L : W1p V q × Λ →L[ℝ] Lp V q stripMeasure} {y : W1p V q × Λ}
-    (hΦ : HasStrictFDerivAt Φ L y) (A : ℝ) {b : ℝ} (hb : 0 ≤ b) :
-    ∃ (c : ℝ≥0) (r : ℝ), 0 < r ∧ 4 * A * c ≤ 1 ∧
-      ApproximatesLinearOn Φ L (Metric.closedBall y r) c ∧ b * r ≤ c := by
-  obtain ⟨c, hc, hAc⟩ := exists_pos_mul_lt one_pos (4 * A)
-  obtain ⟨s, hs, hsΦ⟩ := hΦ.approximates_deriv_on_nhds (c := ⟨c, hc.le⟩) (.inr hc)
-  obtain ⟨r₁, hr₁, hrs⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hs
-  obtain ⟨r₂, hr₂, hL⟩ := exists_pos_mul_lt hc b
-  exact ⟨⟨c, hc.le⟩, min r₁ r₂, lt_min hr₁ hr₂, hAc.le,
-    hsΦ.mono_set ((Metric.closedBall_subset_closedBall (min_le_left _ _)).trans hrs),
-    (mul_le_mul_of_nonneg_left (min_le_right _ _) hb).trans hL.le⟩
+  simp only [map_sub, ContinuousLinearMap.coprod_apply, zero_apply, zero_add,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
 /-- The Newton iteration for data translated by `R` and a further term translated by `R`: the bounds
 on the data `D` and on the further term `Φ` do not depend on `R`. -/
@@ -401,7 +388,7 @@ Then there are `C'` and `r > 0` such that, for every large `R`, there is a pair 
 the only such pair in the ball of radius `r` for which `w_R + ξ` solves almost everywhere the Floer
 equation of the translated data `D(s - R, t)` with the further term
 `Φ(ξ(s + R, t), σ)(s - R, t)`. -/
-theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_preglue_comp_sub
+theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_add_comp_sub
     (ω : SymplecticForm V) (hq : 2 < q) (hqt : q ≠ ∞)
     (hJp : Periodic J 1) (hHp : Periodic H 1)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
@@ -484,9 +471,9 @@ theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_
       (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) hdv (eventually_forall_lt_zero_comp_sub_eq hdv)
       (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) (fun z _ ↦ huF z) fun z _ ↦ hvF z
   -- The further term is within `c` of its linearization near `(0, σ₀)`.
-  have hB'0 : 0 ≤ B' := (norm_nonneg _).trans (hB' 0 0)
-  obtain ⟨c, r, hr, hAc, hrΦ, hrc⟩ := exists_approximatesLinearOn_closedBall_and_mul_le hΦ (max A 0)
-    (b := ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)) (by positivity)
+  obtain ⟨c, hc, hAc⟩ := exists_pos_mul_lt one_pos (4 * max A 0)
+  obtain ⟨r, hr, hrΦ, hrc⟩ := hΦ.exists_approximatesLinearOn_closedBall (ε := ⟨c, hc.le⟩) hc
+    (‖continuousValue (V := V) q‖ * (2 * K + M * B' + N))
   refine ⟨2 * max A 0 * C'', r, hr, ?_⟩
   filter_upwards [hA, hC'', (Real.tendsto_const_mul_exp_neg_mul_atTop (2 * max A 0 * C'')
     hκ).eventually (ge_mem_nhds hr)] with R ⟨S, hS, hS', hSn⟩ hF hRr
@@ -500,7 +487,7 @@ theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_
     hqt hJv hKsv hKtv hJC hJ'K hJ'L hG'K hG'L hΦ0 hrΦ R
     (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu1.differentiable one_ne_zero)
       (hv.differentiable one_ne_zero)).continuous.aestronglyMeasurable (hB' R) hS hS'
-    (hSn.trans (le_max_left _ _)) hM hAc hrc (hE.trans hRr)
+    (hSn.trans (le_max_left _ _)) hM hAc.le hrc (hE.trans hRr)
   exact ⟨y₀, hy₀, hy₀n.trans hE, hy₀n.trans (hE.trans hRr), hy₀u⟩
 
 end SymplecticForm
