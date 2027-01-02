@@ -26,10 +26,11 @@ import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 # Kummer extensions inside an ultrametric normed algebra
 
 Let `F` be an ultrametric normed commutative algebra over a normed field `K` which contains a
-primitive `n`-th root of unity `ζ`, let `A` be a subalgebra of `F`, and let `y ∈ F` be such that
-`‖y‖ ≤ 1`, `u = y ^ n` lies in `A` and `‖u - 1‖ < 1`. Suppose that `F` has a norm-nonincreasing
-endomorphism which fixes `A` and multiplies `y` by `ζ`. We call such a `y` a *Kummer generator* over
-`A` (`TauCeti.IsKummerGenerator`), and study the subalgebra `A[y]` with the norm of `F`.
+primitive `n`-th root of unity `ζ`, where `n ≠ 0`, let `A` be a subalgebra of `F`, and let `y ∈ F`
+be such that `‖y‖ ≤ 1`, `u = y ^ n` lies in `A` and `‖u - 1‖ < 1`. Suppose that `F` has a
+norm-nonincreasing endomorphism which fixes `A` and multiplies `y` by `ζ`. We call such a `y` a
+*Kummer generator* over `A` (`TauCeti.IsKummerGenerator`), and study the subalgebra `A[y]` with the
+norm of `F`.
 
 The twisted traces `∑ k < n, ζ ^ (-i k) σ ^ k` isolate the terms of `b = ∑ i < n, a_i y ^ i`, which
 gives `‖n‖ ‖a_i‖ ≤ ‖b‖`. Hence `A[y]` is the free `A`-module on `1, y, …, y ^ (n - 1)`, with a norm
@@ -67,11 +68,13 @@ namespace TauCeti
 variable {K F : Type*} [NormedField K] [NormedCommRing F] [NormedAlgebra K F]
 
 /-- An element `y` of a normed algebra `F` over a normed field `K` is a **Kummer generator** of
-degree `n` over a subalgebra `A`, for a primitive `n`-th root of unity `ζ` of `K` and a
+degree `n ≠ 0` over a subalgebra `A`, for a primitive `n`-th root of unity `ζ` of `K` and a
 norm-nonincreasing endomorphism `σ` of `F` fixing `A`, when `y ^ n` is an element of `A`
 at distance less than `1` from `1`, `‖y‖ ≤ 1` and `σ y = ζ • y`. -/
 structure IsKummerGenerator (ζ : K) (n : ℕ) (σ : F →ₐ[K] F) (A : Subalgebra K F) (y : F) :
     Prop where
+  /-- The degree `n` is not zero. -/
+  ne_zero : n ≠ 0
   /-- `ζ` is a primitive `n`-th root of unity. -/
   isPrimitiveRoot : IsPrimitiveRoot ζ n
   /-- The endomorphism `σ` does not increase norms. -/
@@ -154,10 +157,8 @@ private noncomputable def toNormed (h : IsKummerGenerator ζ n σ A y) :
     AdjoinRoot (X ^ n - C (⟨y ^ n, h.pow_mem⟩ : A)) →ₐ[A] F :=
   (AdjoinRoot.algHomEquiv F _).symm ⟨y, h.aeval_eq_zero⟩
 
-variable [NeZero n]
-
 omit [IsUltrametricDist F] in
-private theorem toNormed_eq_sum [Nontrivial F] (h : IsKummerGenerator ζ n σ A y)
+private theorem toNormed_eq_sum [NeZero n] [Nontrivial F] (h : IsKummerGenerator ζ n σ A y)
     (b : AdjoinRoot (X ^ n - C (⟨y ^ n, h.pow_mem⟩ : A))) :
     h.toNormed b = ∑ j : Fin n,
       ((AdjoinRoot.basisXPowSubC n (⟨y ^ n, h.pow_mem⟩ : A)).repr b j : F) * y ^ (j : ℕ) := by
@@ -171,6 +172,7 @@ omit [IsUltrametricDist F] in
 `1, y, …, y ^ (n - 1)`. -/
 theorem mem_adjoin_iff (h : IsKummerGenerator ζ n σ A y) {b : F} :
     b ∈ Algebra.adjoin A {y} ↔ ∃ a : Fin n → A, b = ∑ j : Fin n, (a j : F) * y ^ (j : ℕ) := by
+  have : NeZero n := ⟨h.ne_zero⟩
   refine ⟨fun hb ↦ ?_, ?_⟩
   · cases subsingleton_or_nontrivial F
     · exact ⟨0, Subsingleton.elim _ _⟩
@@ -181,7 +183,7 @@ theorem mem_adjoin_iff (h : IsKummerGenerator ζ n σ A y) {b : F} :
     exact sum_mem fun j _ ↦ (Algebra.adjoin A {y}).smul_mem
       (_root_.pow_mem (Algebra.subset_adjoin rfl) _) (a j)
 
-private theorem norm_repr_le [Nontrivial F] (h : IsKummerGenerator ζ n σ A y)
+private theorem norm_repr_le [NeZero n] [Nontrivial F] (h : IsKummerGenerator ζ n σ A y)
     (b : AdjoinRoot (X ^ n - C (⟨y ^ n, h.pow_mem⟩ : A))) (i : Fin n) :
     ‖(n : K)‖ * ‖((AdjoinRoot.basisXPowSubC n (⟨y ^ n, h.pow_mem⟩ : A)).repr b i : F)‖ ≤
       ‖h.toNormed b‖ := by
@@ -189,11 +191,13 @@ private theorem norm_repr_le [Nontrivial F] (h : IsKummerGenerator ζ n σ A y)
   exact h.norm_natCast_mul_norm_coe_le _ i
 
 omit [IsUltrametricDist F] in
-private theorem norm_natCast_pos (h : IsKummerGenerator ζ n σ A y) : 0 < ‖(n : K)‖ :=
-  norm_pos_iff.mpr h.isPrimitiveRoot.neZero'.ne
+private theorem norm_natCast_pos (h : IsKummerGenerator ζ n σ A y) : 0 < ‖(n : K)‖ := by
+  have : NeZero n := ⟨h.ne_zero⟩
+  exact norm_pos_iff.mpr h.isPrimitiveRoot.neZero'.ne
 
 private theorem toNormed_injective [Nontrivial F] (h : IsKummerGenerator ζ n σ A y) :
     Function.Injective h.toNormed := by
+  have : NeZero n := ⟨h.ne_zero⟩
   rw [injective_iff_map_eq_zero]
   intro b hb
   refine (AdjoinRoot.basisXPowSubC n (⟨y ^ n, h.pow_mem⟩ : A)).ext_elem fun i ↦ ?_
@@ -257,6 +261,7 @@ when `A` is complete, so that `y ^ n` is a unit of `A`. -/
 theorem connectedSpace_primeSpectrum_adjoin [HasSummableGeomSeries A]
     [ConnectedSpace (PrimeSpectrum A)] (h : IsKummerGenerator ζ n σ A y) (hn : n.Prime)
     (hroot : ∀ w ∈ A, w ^ n ≠ y ^ n) : ConnectedSpace (PrimeSpectrum (Algebra.adjoin A {y})) := by
+  have : NeZero n := ⟨h.ne_zero⟩
   have : Nontrivial A := (PrimeSpectrum.nonempty_iff_nontrivial).mp inferInstance
   have : Nontrivial F := A.subtype_injective.nontrivial
   let b := (AdjoinRoot.basisXPowSubC n (⟨y ^ n, h.pow_mem⟩ : A)).map h.equivAdjoin.toLinearEquiv
@@ -287,6 +292,7 @@ private theorem norm_liftKummer_le [Nontrivial F] {E : Type*} [NormedCommRing E]
     (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) {z : E} (hz : z ^ n = φ ⟨y ^ n, h.pow_mem⟩) (hz₁ : ‖z‖ ≤ 1)
     (b : AdjoinRoot (X ^ n - C (⟨y ^ n, h.pow_mem⟩ : A))) :
     ‖h.liftKummer φ z hz b‖ ≤ ‖(n : K)‖⁻¹ * ‖h.toNormed b‖ := by
+  have : NeZero n := ⟨h.ne_zero⟩
   conv_lhs => rw [← (AdjoinRoot.basisXPowSubC n (⟨y ^ n, h.pow_mem⟩ : A)).sum_repr b, map_sum]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun j _ ↦ ?_
   rw [Algebra.smul_def, map_mul, AdjoinRoot.basisXPowSubC_apply, map_pow, liftKummer,
@@ -305,6 +311,7 @@ theorem exists_algHom_adjoin {E : Type*} [NormedCommRing E] [Nontrivial E] [Norm
     ∃ ψ : (Algebra.adjoin A {y}).restrictScalars K →ₐ[K] E,
       (∀ (a : A) (ha : (a : F) ∈ Algebra.adjoin A {y}), ψ ⟨a, ha⟩ = φ a) ∧
         ∀ b, ‖ψ b‖ ≤ ‖(b : F)‖ := by
+  have : NeZero n := ⟨h.ne_zero⟩
   have : NormOneClass E := hE.normOneClass
   have : Nontrivial A := φ.toRingHom.domain_nontrivial
   have : Nontrivial F := A.subtype_injective.nontrivial

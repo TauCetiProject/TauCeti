@@ -224,6 +224,7 @@ private theorem isKummerGenerator_root {ζ : C} (hζ : IsPrimitiveRoot ζ p) {k 
     {B : Subalgebra C (Branched p C A)} (hB : IsStage hζ.pow_eq_one k B) {f : Branched p C A}
     (hf : f ∈ B) (hf₁ : ‖f - 1‖ < 1) :
     IsKummerGenerator ζ p (shift hζ.pow_eq_one k) B (root k f) where
+  ne_zero := (Fact.out : p.Prime).ne_zero
   isPrimitiveRoot := hζ
   norm_map_le := norm_shift_le _ k
   map_of_mem := hB.shift_eq k le_rfl
@@ -244,7 +245,6 @@ variable [CompleteSpace C]
 private theorem IsStage.step {ζ : C} (hζ : IsPrimitiveRoot ζ p) {k : ℕ}
     {B : Subalgebra C (Branched p C A)} (hB : IsStage hζ.pow_eq_one k B) (f : Branched p C A) :
     IsStage hζ.pow_eq_one (k + 1) (step k B f) := by
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   have := hB.connectedSpace
   have : CompleteSpace B := hB.isClosed.completeSpace_coe
   rw [SympatheticAlgebra.step]
