@@ -46,6 +46,9 @@ tends to `y` as soon as `Φ` has derivative `y` at `t`. This is the form
 * `TauCeti.ImproperLaplaceConvergent.tendsto_postWidder_of_continuousAt`: the formula at points of
   continuity.
 * `TauCeti.ImproperLaplaceConvergent.ae_tendsto_postWidder`: the formula almost everywhere.
+* `TauCeti.ImproperLaplaceConvergent.ae_eq_of_eventually_improperLaplace_eq`: two functions whose
+  improper Laplace integrals converge at some point and whose transforms agree at all sufficiently
+  large real points are equal almost everywhere on `(0, ∞)`.
 
 ## References
 
@@ -484,5 +487,25 @@ theorem ImproperLaplaceConvergent.ae_tendsto_postWidder (hf : ImproperLaplaceCon
     (hF.locallyIntegrableOn.integrableOn_uIcc_of_Ici hT).intervalIntegrable,
     ae_restrict_mem measurableSet_Ioi] with t ht ht0
   exact hf.tendsto_postWidder_of_hasDerivAt ht0 ht
+
+/-! ### Uniqueness -/
+
+/-- **Uniqueness of the original.** If the improper Laplace integrals of `f` and `g` each converge
+at some point and their transforms agree at all sufficiently large real points, then `f = g` almost
+everywhere on `(0, ∞)`. -/
+theorem ImproperLaplaceConvergent.ae_eq_of_eventually_improperLaplace_eq {g : ℝ → E} {s₁ : ℂ}
+    (hf : ImproperLaplaceConvergent f s₀) (hg : ImproperLaplaceConvergent g s₁)
+    (h : ∀ᶠ x : ℝ in atTop, improperLaplace f (x : ℂ) = improperLaplace g (x : ℂ)) :
+    f =ᵐ[volume.restrict (Ioi 0)] g := by
+  obtain ⟨a, ha⟩ := eventually_atTop.mp h
+  filter_upwards [hf.ae_tendsto_postWidder, hg.ae_tendsto_postWidder,
+    ae_restrict_mem measurableSet_Ioi] with t hft hgt ht
+  refine tendsto_nhds_unique hft (hgt.congr' ?_)
+  filter_upwards [(tendsto_natCast_atTop_atTop.atTop_div_const (mem_Ioi.mp ht)).eventually_gt_atTop
+    a] with k hk
+  have heq : (fun x : ℝ ↦ improperLaplace g (x : ℂ)) =ᶠ[𝓝 (k / t)]
+      fun x : ℝ ↦ improperLaplace f (x : ℂ) := by
+    filter_upwards [Ioi_mem_nhds hk] with x hx using (ha x (le_of_lt hx)).symm
+  rw [heq.iteratedDeriv_eq k]
 
 end TauCeti
