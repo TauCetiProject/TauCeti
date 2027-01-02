@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Invariance
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 import TauCeti.MeasureTheory.Function.ZeroAtInftyRepresentative
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -246,20 +247,12 @@ theorem integral_norm_repr_le (f : S₀) :
 /-- The inclusion into `L¹(E)` of the signal itself, as distinct from the coefficient
 map `toL1` into `L¹(E × E)`. -/
 def reprL1 : S₀ →L[ℂ] Lp ℂ 1 (volume : Measure E) :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ (integrable_repr f).toL1 _
-      map_add' := fun f g ↦ by
-        rw [← Integrable.toL1_add]
-        exact (Integrable.toL1_eq_toL1_iff _ _ _ _).2 (.of_forall fun t ↦ by simp)
-      map_smul' := fun c f ↦ by
-        rw [RingHom.id_apply, ← Integrable.toL1_smul']
-        exact (Integrable.toL1_eq_toL1_iff _ _ _ _).2 (.of_forall fun t ↦ by simp) }
-    ‖(G).toLp 1 volume‖ fun f ↦
-      (L1.norm_of_fun_eq_integral_norm (integrable_repr f)).trans_le (integral_norm_repr_le f)
+  orbitLpCLM (fun t ↦ ZeroAtInftyContinuousMap.evalCLM ℂ t ∘L repr)
+    fun f ↦ by simpa [memLp_one_iff_integrable] using integrable_repr f
 
 /-- The `L¹` class is represented by the same continuous function as the `L²` class. -/
 theorem coeFn_reprL1 (f : S₀) : ⇑(reprL1 f) =ᵐ[volume] repr f :=
-  (integrable_repr f).coeFn_toL1
+  (coeFn_orbitLpCLM _ _ f).trans (.of_forall fun t ↦ by simp)
 
 /-- The inclusion into `L¹` is injective. -/
 theorem reprL1_injective : Function.Injective (reprL1 (E := E)) := by
@@ -270,8 +263,9 @@ theorem reprL1_injective : Function.Injective (reprL1 (E := E)) := by
     (h.symm ▸ (coeFn_reprL1 g).trans (coeFn_toL2 g).symm)
 
 /-- The signal’s `L¹` norm is bounded by the Gaussian integral norm times its Feichtinger norm. -/
-theorem norm_reprL1_le (f : S₀) : ‖reprL1 f‖ ≤ ‖(G).toLp 1 volume‖ * ‖f‖ :=
-  (L1.norm_of_fun_eq_integral_norm (integrable_repr f)).trans_le (integral_norm_repr_le f)
+theorem norm_reprL1_le (f : S₀) : ‖reprL1 f‖ ≤ ‖(G).toLp 1 volume‖ * ‖f‖ := by
+  rw [L1.norm_eq_integral_norm]
+  exact (integral_congr_ae ((coeFn_reprL1 f).fun_comp norm)).trans_le (integral_norm_repr_le f)
 
 /-- The continuous representative of the Gaussian is the normalized Schwartz function. -/
 @[simp] theorem repr_unitGaussian : repr (unitGaussian E) = (G).toZeroAtInfty := by

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -220,8 +221,15 @@ theorem adjoint_analysis_analysis (g h f : H) :
 /-- An integrable weight gives an absolutely convergent superposition of shifts. -/
 theorem integrable_smul_shift {a : E × E → ℂ} (ha : Integrable a) (g : H) :
     Integrable fun z ↦ a z • shift z g :=
-  ha.smul_of_top_left (memLp_top_of_bound (continuous_shift g).aestronglyMeasurable ‖g‖
-    (ae_of_all _ fun z ↦ (shift z).norm_map g |>.le))
+  ha.smul_bdd_of_continuous ‖g‖ (continuous_shift g) (.of_forall fun z ↦ ((shift z).norm_map g).le)
+
+/-- Testing a superposition of shifts against a signal `k` integrates the weight against the
+conjugate of `V_g k`. -/
+theorem inner_integral_smul_shift (g k : H) {a : E × E → ℂ} (ha : Integrable a) :
+    ⟪k, ∫ z, a z • shift z g⟫_ℂ = ∫ z, ⟪stft g k z, a z⟫_ℂ := by
+  rw [← integral_inner (integrable_smul_shift ha g)]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [inner_smul_right, stft_apply, inner_conj_symm, RCLike.inner_apply]
 
 /-- On L¹ ∩ L², integrating the shifted window agrees with the adjoint analysis map. -/
 theorem integral_smul_shift_eq_adjoint_analysis (g : H) {a : E × E → ℂ}
@@ -229,10 +237,10 @@ theorem integral_smul_shift_eq_adjoint_analysis (g : H) {a : E × E → ℂ}
     {F : Lp ℂ 2 (volume : Measure (E × E))} (hF : ⇑F =ᵐ[volume] a) :
     (∫ z, a z • shift z g) = (analysis g).adjoint F := by
   refine ext_inner_left ℂ fun k ↦ ?_
-  rw [← integral_inner (integrable_smul_shift ha g), inner_adjoint_analysis]
+  rw [inner_integral_smul_shift g k ha, inner_adjoint_analysis]
   refine integral_congr_ae ?_
   filter_upwards [hF] with z hz
-  simp [hz, stft_apply, inner_smul_right, RCLike.inner_apply, inner_conj_symm]
+  rw [hz]
 
 /-- Strong mixed-window reconstruction in L² for integrable coefficients. -/
 theorem integral_stft_smul_shift {g f : H} (hgf : Integrable (stft g f)) (h : H) :

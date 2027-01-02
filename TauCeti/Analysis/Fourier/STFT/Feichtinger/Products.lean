@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Representative
 public import Mathlib.Analysis.Fourier.Convolution
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 
 /-!
@@ -26,7 +27,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped FourierTransform Convolution ENNReal
+open scoped FourierTransform Convolution
 
 namespace TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra
 
@@ -37,16 +38,11 @@ local notation "S₀" => FeichtingerAlgebra E
 local notation "A" => Lp ℂ 1 (volume : Measure E)
 local notation "γ" => SchwartzMap.toLp (TimeFrequencyAnalysis.unitGaussian E) 1 (volume : Measure E)
 
-private theorem memLp_translate (f : S₀) :
-    MemLp (fun x ↦ shift (x, 0) f) ∞ volume :=
-  memLp_top_of_bound ((continuous_shift f).comp
-    (continuous_id.prodMk continuous_const)).aestronglyMeasurable ‖f‖
-    (Filter.Eventually.of_forall fun _ ↦ (LinearIsometry.norm_map _ _).le)
-
-/-- The weighted translates in the convolution formula are integrable in the algebra norm. -/
-theorem integrable_smul_translate (a : A) (f : S₀) :
+/-- The translates of a signal with integrable weights are integrable in the algebra norm. -/
+theorem integrable_smul_translate {a : E → ℂ} (ha : Integrable a) (f : S₀) :
     Integrable fun x ↦ a x • shift (x, 0) f :=
-  (L1.integrable_coeFn a).smul_of_top_left (memLp_translate f)
+  ha.smul_bdd_of_continuous ‖f‖ ((continuous_shift f).comp
+    (continuous_id.prodMk continuous_const)) (.of_forall fun _ ↦ (LinearIsometry.norm_map _ _).le)
 
 private theorem ae_norm_translate_le (f : S₀) :
     ∀ᵐ x : E, ‖(shift (x, 0)).toContinuousLinearMap f‖ ≤ 1 * ‖f‖ :=
@@ -56,7 +52,8 @@ private theorem ae_norm_translate_le (f : S₀) :
 /-- Convolution with an arbitrary integrable kernel acts continuously on Feichtinger's algebra. -/
 def convolutionL1 : A →L[ℂ] S₀ →L[ℂ] S₀ :=
   weightedStrongIntegralL1 (fun x ↦ (shift (x, 0)).toContinuousLinearMap) volume
-    integrable_smul_translate ⟨1, zero_le_one, ae_norm_translate_le⟩
+    (fun a ↦ integrable_smul_translate (L1.integrable_coeFn a))
+    ⟨1, zero_le_one, ae_norm_translate_le⟩
 
 /-- Convolution integrates translates in the norm of Feichtinger's algebra. -/
 theorem convolutionL1_apply (a : A) (f : S₀) :
@@ -68,7 +65,7 @@ theorem norm_convolutionL1_le (a : A) (f : S₀) : ‖convolutionL1 a f‖ ≤ �
   apply ContinuousLinearMap.le_of_opNorm_le
   rw [convolutionL1]
   simpa only [one_mul] using norm_weightedStrongIntegralL1_apply_le _ volume
-    integrable_smul_translate zero_le_one ae_norm_translate_le a
+    (fun a ↦ integrable_smul_translate (L1.integrable_coeFn a)) zero_le_one ae_norm_translate_le a
 
 /-- On continuous representatives, convolution by an L¹ kernel agrees everywhere with
 ordinary convolution. -/
@@ -78,7 +75,7 @@ ordinary convolution. -/
   rw [convolutionL1_apply, convolution_def]
   simpa [ContinuousLinearMap.mul_apply', smul_eq_mul] using
     ((ZeroAtInftyContinuousMap.evalCLM ℂ t ∘L repr).integral_comp_comm
-      (integrable_smul_translate a f)).symm
+      (integrable_smul_translate (L1.integrable_coeFn a) f)).symm
 
 /-- Convolution of two members of Feichtinger's algebra. -/
 def convolution : S₀ →L[ℂ] S₀ →L[ℂ] S₀ := convolutionL1 ∘L reprL1

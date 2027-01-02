@@ -40,7 +40,7 @@ into `B`.
 ## Main declarations
 
 * `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.synthesis`: synthesis `L¹(E × E) → S₀(E)`,
-  with `norm_synthesis_le` and `toL2_synthesis_eq_adjoint_analysis`.
+  with `norm_synthesis` and `toL2_synthesis_eq_adjoint_analysis`.
 * `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.analysisL1`: analysis `S₀(E) → L¹(E × E)`
   with a window in `S₀(E)`.
 * `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.synthesis_analysisL1` and
@@ -156,11 +156,7 @@ theorem toL2_synthesis (g : FeichtingerAlgebra E) (F : M) :
 coefficients against the conjugate of `V_g k`. -/
 theorem inner_toL2_synthesis (g : FeichtingerAlgebra E) (F : M) (k : H) :
     ⟪k, (synthesis g F).toL2⟫_ℂ = ∫ z, ⟪stft g.toL2 k z, F z⟫_ℂ := by
-  have hint := toL2CLM.integrable_comp (integrable_smul_shift (L1.integrable_coeFn F) g)
-  simp only [map_smul, toL2CLM_apply, toL2_shift] at hint
-  rw [toL2_synthesis, ← integral_inner hint]
-  refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  simp only [inner_smul_right, stft_apply, inner_conj_symm, RCLike.inner_apply]
+  rw [toL2_synthesis, inner_integral_smul_shift _ _ (L1.integrable_coeFn F)]
 
 /-- On `L¹ ∩ L²` synthesis in Feichtinger's algebra is the Hilbert adjoint of analysis. -/
 theorem toL2_synthesis_eq_adjoint_analysis (g : FeichtingerAlgebra E) {F : M} {G : K}
@@ -304,12 +300,12 @@ theorem exists_injective_comp_eq_toL2CLM {B : Type*} [NormedAddCommGroup B] [Nor
     -- `ι` carries the integral of the lifted orbit to synthesis in `S₀(E)`.
     have hι : ι (representableOperatorMap ℂ (hu.toLp _) (analysisL1 g f)) =
         (synthesis g (analysisL1 g f)).toL2 := by
-      have hint : Integrable fun z ↦ analysisL1 g f z • hu.toLp u z :=
-        (L1.integrable_coeFn _).smul_of_top_left (Lp.memLp _)
-      rw [representableOperatorMap_apply, ← ι.integral_comp_comm hint, toL2_synthesis]
+      have hint : Integrable fun z ↦ analysisL1 g f z • u z :=
+        (L1.integrable_coeFn _).smul_of_top_left hu
+      rw [representableOperatorMap_toLp, ← ι.integral_comp_comm hint, toL2_synthesis]
       refine integral_congr_ae ?_
-      filter_upwards [hu.coeFn_toLp, hιu] with z hz hιz
-      rw [map_smul, hz, hιz]
+      filter_upwards [hιu] with z hιz
+      rw [map_smul, hιz]
     simp [-synthesis_analysisL1, j, hι, ← toL2_smul, inv_sq_norm_toL2_smul_synthesis_analysisL1 hg]
   refine ⟨j, fun f₁ f₂ h ↦ toL2CLM_injective ?_, hj⟩
   rw [← hj, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h]
