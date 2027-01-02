@@ -18,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.ExtendedOperator
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.CompactSupport
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
+import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Basic
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.FloerPlanes
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
@@ -169,15 +170,11 @@ private theorem exists_periodicOrbitsIn_forall_tendsto_of_mem_floerPlanes {E a :
     ∃ y : ω.periodicOrbitsIn H B, ∀ t,
       Tendsto (fun s ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) atTop
         (𝓝 (y.val t)) := by
-  obtain ⟨y, hyp, hyd, hyB, -, κ, hκ, C, hC⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPlanes hKH₁ hH hB
-      (fun t x _ ↦ ω.tames_endStructure_of_eq (fun z ↦ (hJc z x).tames) hJeq t) hJeq hL hnd hKs₁
-      hKt₁ hJ hu
-  refine ⟨⟨y, mem_periodicOrbitsIn.2 ⟨hyp, hyd, hyB⟩⟩, fun t ↦ tendsto_iff_norm_sub_tendsto_zero.2
-    (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _)
-      (hC.mono fun s hs ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t)) ?_)⟩
-  simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-    (tendsto_id.const_mul_atTop hκ)).const_mul C
+  obtain ⟨y, hy, huy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH₁ hH hB
+    (fun z x _ ↦ (hJc z x).tames) hJeq hL hnd hKs₁ hKt₁ hJ (contDiff_one_of_mem_floerPlanes hu)
+    (apply_mem_of_mem_floerPlanes hu) (isComplexLinearMap_of_mem_floerPlanes hu)
+  exact ⟨⟨y, mem_periodicOrbitsIn.2 ⟨huy.periodic, hy, huy.asymptotic_mem hB.isClosed⟩⟩,
+    huy.tendstoUniformly.tendsto_at⟩
 
 end Solutions
 

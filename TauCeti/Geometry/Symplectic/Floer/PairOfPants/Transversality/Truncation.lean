@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.CompactFamily
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Truncation
 import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent.Truncation
 
 /-!
@@ -37,8 +37,6 @@ of such maps. For the zeroth-order term, which has a factor `ρ^(-1/2)` for the 
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `exists_forall_pairOfPantsFamily_eq_mul_of_notMem_truncation`: on the ends the data of a family
-  with fixed ends belong to finitely many compact families, which do not depend on the parameter.
 * `exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn`: for a smooth family of
   data `(J_p, K_p)` that agree on the ends, a smooth family of data equal to them near `B`, zero
   over the punctures, and bounded in `J_p`, for which `J_p` and the zeroth-order term of the Floer
@@ -63,47 +61,227 @@ namespace TauCeti.SymplecticForm
 
 open Floer
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {P : Type*}
-  {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ} {J : P → ℝ × ℝ → V → V →L[ℝ] V}
-  {Je : Puncture → ℝ → V → V →L[ℝ] V} {B : Set V} {O : Set P}
+/-- **Uniform bounds from the core and the ends.** Let `F(z, y)` be smooth on `S × V`, for the pair
+of pants `S = ℂ ∖ {0, 1}`, and constant in `y` off a compact set `D`, for every `z ∈ S`. Suppose
+that beyond the height `T` of every end `r`, for angles in `[0, 1)`, the map `F(z, ·)` is one of the
+maps `Φ_r(p, ·)` of a smooth family, for a parameter `p` in a compact set `Q`. Then the derivatives
+in `y` of any order of `F` are bounded uniformly in `z ∈ S`. -/
+private theorem exists_forall_norm_iteratedFDeriv_le {V Y P : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {F : ℝ × ℝ → V → Y} {D : Set V} {Φ : Puncture → P → V → Y} {Q : Set P} {T : ℝ}
+    (hF : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry F) (thricePuncturedSphereReal ×ˢ univ)) (hD : IsCompact D)
+    (hFD : ∀ z ∈ thricePuncturedSphereReal, ∃ c, ∀ y ∉ D, F z y = c)
+    (hΦ : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Φ r))) (hQ : IsCompact Q)
+    (hΦD : ∀ r, ∀ p ∈ Q, ∃ c, ∀ y ∉ D, Φ r p y = c)
+    (hend : ∀ r, ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → ζ.2 ∈ Ico (0 : ℝ) 1 →
+      ∃ p ∈ Q, F (positiveEndChart r ζ) = Φ r p) (k : ℕ) :
+    ∃ C : ℝ≥0, ∀ z ∈ thricePuncturedSphereReal, ∀ y, ‖iteratedFDeriv ℝ k (F z) y‖ ≤ C := by
+  have hk : (k : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hcore := preimage_truncation_subset_thricePuncturedSphereReal T
+  obtain ⟨C, hC⟩ := (hF.of_le hk).exists_forall_norm_iteratedFDeriv_le_of_isCompact
+    isOpen_thricePuncturedSphereReal (isCompact_preimage_truncation T) hcore hD
+      fun z hz ↦ hFD z (hcore hz)
+  choose C' hC' using fun r ↦ ((hΦ r).of_le hk).contDiffOn
+    |>.exists_forall_norm_iteratedFDeriv_le_of_isCompact isOpen_univ hQ (subset_univ Q) hD (hΦD r)
+  refine ⟨C ⊔ Finset.univ.sup C', fun z hz y ↦ ?_⟩
+  obtain h | h := subset_preimage_truncation_union_iUnion_image_positiveEndChart T hz
+  · exact (hC z h y).trans (mod_cast le_sup_left)
+  · obtain ⟨r, ζ, ⟨hζ, hζ'⟩, rfl⟩ := mem_iUnion.1 h
+    obtain ⟨p, hp, hFp⟩ := hend r ζ (le_of_lt hζ) hζ'
+    rw [hFp]
+    exact (hC' r p hp y).trans (mod_cast (Finset.le_sup (Finset.mem_univ r)).trans le_sup_right)
 
-/-- **The data on the ends of the pair of pants form compact families.** For `p ∈ O` let `K_p` be
-`H_r(t) dt` beyond the height `T₀` on every end `r` of the pair of pants `S`, for one-periodic
-Hamiltonians `H_r`, and let `J_p(z, y)` be `J_r(t, y)` there, in the positive end charts. At a point
-`z` of `S` outside the truncation at the height `T₀` the components of `K_p` are `a H_r(τ, y)` and
-`b H_r(τ, y)`, and `J_p(z, y)` is `J_r(t, y)`, for some end `r`, for `τ, t ∈ [0, 1]`, and for
-numbers `a` and `b`, the components of `dt`, that are at most one in the orthonormal frame of the
-cylindrical weight. None of these depends on `p`. -/
-theorem exists_forall_pairOfPantsFamily_eq_mul_of_notMem_truncation
-    (hKH : ∀ p ∈ O, ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
-      K p w x = H r (r.endCoord w).im x • r.endAngularForm w)
-    (hH : ∀ r, Periodic (H r) 1)
-    (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r ζ.2)
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-    (hzT : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation T₀) :
-    ∃ r, ∃ τ ∈ Icc (0 : ℝ) 1, ∃ t ∈ Icc (0 : ℝ) 1, ∃ a b : ℝ,
-      |(√(cylindricalWeight z))⁻¹ * a| ≤ 1 ∧ |(√(cylindricalWeight z))⁻¹ * b| ≤ 1 ∧
-        ∀ p ∈ O, J p z = Je r t ∧
-          (∀ y, K p (Complex.equivRealProdCLM.symm z) y 1 = a * H r τ y) ∧
-          ∀ y, K p (Complex.equivRealProdCLM.symm z) y Complex.I = b * H r τ y := by
-  obtain ⟨r, ζ, ⟨hζ, hζ'⟩, rfl⟩ := mem_iUnion.1
-    ((subset_preimage_truncation_union_iUnion_image_positiveEndChart T₀ hz).resolve_left hzT)
-  set w := Complex.equivRealProdCLM.symm (positiveEndChart r ζ)
-  have hτ : H r (r.endCoord w).im = H r (Int.fract (r.endCoord w).im) := by
-    have h := (hH r).sub_int_mul_eq (x := (r.endCoord w).im) ⌊(r.endCoord w).im⌋
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
+  {Je : Puncture → ℝ → V → V →L[ℝ] V} {B : Set V} {χ : V → ℝ}
+
+/-- The model on an end `r` of the zeroth-order term of the truncated data: for `p = ((a, b), τ, t)`
+it is `-a X_{χ H_r(τ)}(y) - J_r(t, χ(y) y) (b X_{χ H_r(τ)}(y))`. -/
+private noncomputable def endModel (ω : SymplecticForm V) (H : Puncture → ℝ → V → ℝ)
+    (Je : Puncture → ℝ → V → V →L[ℝ] V) (χ : V → ℝ) (r : Puncture) (p : (ℝ × ℝ) × ℝ × ℝ) (y : V) :
+    V :=
+  -(p.1.1 • ω.hamiltonianVectorField (fun y ↦ χ y * H r p.2.1 y) y) -
+    Je r p.2.2 (χ y • y) (p.1.2 • ω.hamiltonianVectorField (fun y ↦ χ y * H r p.2.1 y) y)
+
+private theorem contDiff_endModel (ω : SymplecticForm V) {r : Puncture}
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry (H r))) (hJe : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Je r)))
+    (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (endModel ω H Je χ r)) := by
+  have hHχ : ContDiff ℝ ((⊤ : ℕ∞) + 1) (uncurry fun t y ↦ χ y * H r t y) :=
+    (hχ.comp contDiff_snd).mul hH
+  have hX : ContDiff ℝ (⊤ : ℕ∞) fun q : ((ℝ × ℝ) × ℝ × ℝ) × V ↦
+      ω.hamiltonianVectorField (fun y ↦ χ y * H r q.1.2.1 y) q.2 :=
+    (ω.contDiff_hamiltonianVectorField_uncurry hHχ).comp (contDiff_fst.snd.fst.prodMk contDiff_snd)
+  have hJq : ContDiff ℝ (⊤ : ℕ∞) fun q : ((ℝ × ℝ) × ℝ × ℝ) × V ↦ Je r q.1.2.2 (χ q.2 • q.2) :=
+    hJe.comp (contDiff_fst.snd.snd.prodMk ((hχ.comp contDiff_snd).smul contDiff_snd))
+  exact (contDiff_fst.fst.fst.smul hX).neg.sub (hJq.clm_apply (contDiff_fst.fst.snd.smul hX))
+
+/-- The zeroth-order term of the Floer operator, for Hamiltonians multiplied by a function `χ` of
+the target point, on an end of the pair of pants: it is a member of the compact family of the
+models `endModel`. -/
+private theorem exists_floerConformalZerothOrder_eq_endModel (ω : SymplecticForm V) {r : Puncture}
+    (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : Periodic (H r) 1)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) (hζ' : ζ.2 ∈ Ico (0 : ℝ) 1)
+    (hJeq : J (positiveEndChart r ζ) = Je r ζ.2) (χ : V → ℝ) :
+    ∃ p ∈ (Icc (-1 : ℝ) 1 ×ˢ Icc (-1 : ℝ) 1) ×ˢ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
+      ω.floerConformalZerothOrder cylindricalWeight (fun z y ↦ J z (χ y • y))
+        (fun z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y Complex.I) (positiveEndChart r ζ) =
+          endModel ω H Je χ r p := by
+  set z := positiveEndChart r ζ
+  set c := (√(cylindricalWeight z))⁻¹
+  set θ := r.endAngularForm (Complex.equivRealProdCLM.symm z)
+  set τ := (r.endCoord (Complex.equivRealProdCLM.symm z)).im
+  have hτ : H r τ = H r (Int.fract τ) := by
+    have h := hH.sub_int_mul_eq (x := τ) ⌊τ⌋
     rw [mul_one] at h
     exact h.symm
-  have hθ {v : ℂ} (hv : ‖v‖ ≤ 1) := abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le r
-    (equivRealProdCLM_symm_positiveEndChart_ne_endCenter r ζ) hv
-  have hζ₀ : T₀ ≤ ζ.1 := le_of_lt hζ
-  have hK (p) (hp : p ∈ O) (v : ℂ) (y : V) :
-      K p w y v = r.endAngularForm w v * H r (Int.fract (r.endCoord w).im) y := by
-    rw [perturbation_positiveEndChart_eq_mul_of_le (hKH p hp r) hζ₀, ← hτ]
-  exact ⟨r, _, ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, ζ.2, Ico_subset_Icc_self hζ', _, _,
-    hθ (v := 1) (by simp), hθ (v := Complex.I) (by simp),
-    fun p hp ↦ ⟨hJeq p hp r ζ hζ₀, hK p hp 1, hK p hp Complex.I⟩⟩
+  have hKζ (v : ℂ) : (fun y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y v) =
+      fun y ↦ θ v * (χ y * H r (Int.fract τ) y) := funext fun y ↦ by
+    rw [perturbation_positiveEndChart_eq_mul_of_le hKH hζ, ← hτ]
+    ring
+  have hθ (v : ℂ) (hv : ‖v‖ ≤ 1) : c * θ v ∈ Icc (-1 : ℝ) 1 :=
+    abs_le.1 (abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le r
+      (equivRealProdCLM_symm_positiveEndChart_ne_endCenter r ζ) hv)
+  refine ⟨((c * θ 1, c * θ Complex.I), Int.fract τ, ζ.2), ⟨⟨hθ 1 (by simp), hθ _ (by simp)⟩,
+    ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, Ico_subset_Icc_self hζ'⟩, funext fun y ↦ ?_⟩
+  rw [ω.floerConformalZerothOrder_eq_of_eq_const_mul cylindricalWeight _ (hKζ 1) (hKζ Complex.I)]
+  simp only [endModel, hJeq, c]
 
-variable [FiniteDimensional ℝ V]
+omit [FiniteDimensional ℝ V] in
+/-- The derivatives of the truncated endomorphisms `J(z, χ(y) y)` in the target point are bounded
+over the pair of pants, in every order: they are constant in `y` off the support of `χ`, and on the
+ends they are the maps `J_r(t, χ(y) y)` for `t` in a compact interval. -/
+private theorem exists_forall_norm_iteratedFDeriv_comp_smul_le
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z y ↦ J z (χ y • y))
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJe : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Je r))) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχc : HasCompactSupport χ) (k : ℕ) :
+    ∃ C : ℝ≥0, ∀ z ∈ thricePuncturedSphereReal, ∀ y,
+      ‖iteratedFDeriv ℝ k (fun y ↦ J z (χ y • y)) y‖ ≤ C := by
+  have hχ0 {y : V} (hy : y ∉ tsupport χ) : χ y = 0 := image_eq_zero_of_notMem_tsupport hy
+  exact exists_forall_norm_iteratedFDeriv_le (T := T₀)
+    (Φ := fun r (t : ℝ) y ↦ Je r t (χ y • y)) (Q := Icc 0 1) hJ hχc.isCompact
+    (fun z _ ↦ ⟨J z 0, fun y hy ↦ by simp only [hχ0 hy, zero_smul]⟩)
+    (fun r ↦ (hJe r).comp (contDiff_fst.prodMk ((hχ.comp contDiff_snd).smul contDiff_snd)))
+    isCompact_Icc (fun r t _ ↦ ⟨Je r t 0, fun y hy ↦ by simp only [hχ0 hy, zero_smul]⟩)
+    (fun r ζ hζ hζ' ↦ ⟨ζ.2, Ico_subset_Icc_self hζ', by simp only [hJeq r ζ hζ]⟩) k
+
+/-- The derivatives in the target point of the zeroth-order term of the truncated data are bounded
+over the pair of pants, in every order: the term vanishes off the support of `χ`, and on the ends it
+runs through the compact family of the models `endModel`. -/
+private theorem exists_forall_norm_iteratedFDeriv_floerConformalZerothOrder_le
+    (ω : SymplecticForm V)
+    (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hG : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (ω.floerConformalZerothOrder cylindricalWeight
+        (fun z y ↦ J z (χ y • y)) (fun z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y 1)
+        fun z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y Complex.I))
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hHs : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (H r)))
+    (hJe : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Je r))) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχc : HasCompactSupport χ) (k : ℕ) :
+    ∃ C : ℝ≥0, ∀ z ∈ thricePuncturedSphereReal, ∀ y,
+      ‖iteratedFDeriv ℝ k (ω.floerConformalZerothOrder cylindricalWeight
+        (fun z y ↦ J z (χ y • y)) (fun z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y Complex.I) z) y‖ ≤ C := by
+  have hX (k : V → ℝ) {y : V} (hy : y ∉ tsupport χ) :
+      ω.hamiltonianVectorField (fun y ↦ χ y * k y) y = 0 :=
+    ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦ hy (tsupport_mul_subset_left h)
+  exact exists_forall_norm_iteratedFDeriv_le (T := T₀) (Φ := endModel ω H Je χ) hG hχc.isCompact
+    (fun z _ ↦ ⟨0, fun _ hy ↦ ω.floerConformalZerothOrder_mul_eq_zero _ _ _ _ z hy⟩)
+    (fun r ↦ contDiff_endModel ω (hHs r) (hJe r) hχ)
+    ((isCompact_Icc.prod isCompact_Icc).prod (isCompact_Icc.prod isCompact_Icc))
+    (fun r p _ ↦ ⟨0, fun y hy ↦ by
+      simp only [endModel, hX _ hy, smul_zero, map_zero, neg_zero, sub_zero]⟩)
+    (fun r ζ hζ hζ' ↦
+      ω.exists_floerConformalZerothOrder_eq_endModel (hKH r) (hH r) hζ hζ' (hJeq r ζ hζ) χ) k
+
+/-- Multiplying the Hamiltonians by a compactly supported function `χ` of the target point, and
+composing the endomorphisms with `y ↦ χ(y) y`, gives smooth data for which all derivatives in the
+target point of the endomorphisms and of the zeroth-order term of the Floer operator in the
+orthonormal frame are bounded over the pair of pants. -/
+private theorem contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le (ω : SymplecticForm V)
+    (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J) (thricePuncturedSphereReal ×ˢ univ))
+    (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hχc : HasCompactSupport χ) :
+    let J₁ : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ J z (χ y • y)
+    let K₁ : ℂ → ℝ × ℝ → V → ℝ := fun v z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y v
+    let G₁ := ω.floerConformalZerothOrder cylindricalWeight J₁ (K₁ 1) (K₁ Complex.I)
+    ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J₁) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ 1)) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ Complex.I)) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry G₁) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ∀ k, ∃ C : ℝ≥0, ∀ z ∈ thricePuncturedSphereReal, ∀ y,
+        ‖iteratedFDeriv ℝ k (J₁ z) y‖ ≤ C ∧ ‖iteratedFDeriv ℝ k (G₁ z) y‖ ≤ C := by
+  intro J₁ K₁ G₁
+  have hJ₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J₁) (thricePuncturedSphereReal ×ˢ univ) :=
+    hJ.comp (contDiff_fst.prodMk ((hχ.comp contDiff_snd).smul contDiff_snd)).contDiffOn
+      fun q hq ↦ ⟨hq.1, mem_univ _⟩
+  have hKs₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ 1)) (thricePuncturedSphereReal ×ˢ univ) :=
+    (hχ.comp contDiff_snd).contDiffOn.mul hKs
+  have hKt₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ Complex.I)) (thricePuncturedSphereReal ×ˢ univ) :=
+    (hχ.comp contDiff_snd).contDiffOn.mul hKt
+  have hG₁ := ω.contDiffOn_uncurry_floerConformalZerothOrder (n := (⊤ : ℕ∞))
+    isOpen_thricePuncturedSphereReal contDiffOn_cylindricalWeight
+    (fun z hz ↦ isWeight_cylindricalWeight.pos z hz) hJ₁ (by simpa using hKs₁) (by simpa using hKt₁)
+  have hJe (r : Puncture) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Je r)) :=
+    contDiff_uncurry_of_forall_positiveEndChart_eq hJ (hJeq r)
+  refine ⟨hJ₁, hKs₁, hKt₁, hG₁, fun k ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_comp_smul_le hJeq hJ₁ hJe hχ hχc k
+  obtain ⟨C', hC'⟩ := ω.exists_forall_norm_iteratedFDeriv_floerConformalZerothOrder_le hKH hH hJeq
+    hG₁ (fun r ↦ contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) hKs hKt) hJe hχ
+    hχc k
+  exact ⟨C ⊔ C', fun z hz y ↦ ⟨(hC z hz y).trans (mod_cast le_sup_left),
+    (hC' z hz y).trans (mod_cast le_sup_right)⟩⟩
+
+/-- For the truncated data of
+`TauCeti.SymplecticForm.contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le`, the
+endomorphisms and the zeroth-order term of the Floer operator in the orthonormal frame are uniformly
+`C^n` in the target point over the pair of pants, for every `n`. -/
+private theorem isUniformlyContDiffOn_cutoff (ω : SymplecticForm V)
+    (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J) (thricePuncturedSphereReal ×ˢ univ))
+    (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hχc : HasCompactSupport χ) :
+    let J₁ : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ J z (χ y • y)
+    let K₁ : ℂ → ℝ × ℝ → V → ℝ := fun v z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y v
+    ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J₁) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ 1)) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ Complex.I)) (thricePuncturedSphereReal ×ˢ univ) ∧
+      (∃ C : ℝ≥0, ∀ z ∈ thricePuncturedSphereReal, ∀ y, ‖J₁ z y‖ ≤ C) ∧
+      ∀ n, IsUniformlyContDiffOn n thricePuncturedSphereReal univ J₁ ∧
+        IsUniformlyContDiffOn n thricePuncturedSphereReal univ
+          (ω.floerConformalZerothOrder cylindricalWeight J₁ (K₁ 1) (K₁ Complex.I)) := by
+  intro J₁ K₁
+  have hSo := isOpen_thricePuncturedSphereReal
+  obtain ⟨hJ₁, hKs₁, hKt₁, hG₁, hb⟩ :=
+    ω.contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le hKH hH hJeq hKs hKt hJ hχ hχc
+  refine ⟨hJ₁, hKs₁, hKt₁, (hb 0).imp fun C hC z hz y ↦ by simpa using (hC z hz y).1, fun n ↦
+    ⟨.of_norm_iteratedFDeriv_le hSo isOpen_univ convex_univ (hJ₁.of_le (mod_cast le_top))
+      fun k _ _ ↦ ?_, .of_norm_iteratedFDeriv_le hSo isOpen_univ convex_univ
+        (hG₁.of_le (mod_cast le_top)) fun k _ _ ↦ ?_⟩⟩
+  · exact (hb k).elim fun C h ↦ ⟨C, fun z hz y _ ↦ (h z hz y).1⟩
+  · exact (hb k).elim fun C h ↦ ⟨C, fun z hz y _ ↦ (h z hz y).2⟩
 
 /-- **Truncated families of Floer data on the pair of pants.** For parameters `p` in a set `O` let
 `K_p` be a perturbation which is `H_r(t) dt` beyond the height `T₀` of every end `r` of the pair of
@@ -117,8 +295,9 @@ zeroth-order term of the Floer operator, in the orthonormal frame of the cylindr
 uniformly `C^n` in `y` over `S`. The values of `J'_p` over `S` are values of `J_p`, so `J'_p` is
 almost complex if `J_p` is, and over the points where the data at two parameters agree, the new data
 at these parameters agree. -/
-theorem exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn
-    [NormedAddCommGroup P] [NormedSpace ℝ P] (ω : SymplecticForm V)
+theorem exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {O : Set P} {K : P → ℂ → V → ℂ →L[ℝ] ℝ}
+    {J : P → ℝ × ℝ → V → V →L[ℝ] V} (ω : SymplecticForm V)
     (hKH : ∀ p ∈ O, ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
       K p w x = H r (r.endCoord w).im x • r.endAngularForm w)
     (hH : ∀ r, Periodic (H r) 1)
@@ -147,29 +326,39 @@ theorem exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn
         ∀ n, IsUniformlyContDiffOn n thricePuncturedSphereReal univ (J' p) ∧
           IsUniformlyContDiffOn n thricePuncturedSphereReal univ
             (ω.floerConformalZerothOrder cylindricalWeight (J' p) (Ks' p) (Kt' p)) := by
-  -- The end data are smooth; if there are no parameters, they do not matter.
-  obtain ⟨H', Je', hH', hJe', hend⟩ : ∃ (H' : Puncture → ℝ → V → ℝ)
-      (Je' : Puncture → ℝ → V → V →L[ℝ] V), (∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (H' r))) ∧
-      (∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Je' r))) ∧ (O.Nonempty → H' = H ∧ Je' = Je) := by
-    obtain rfl | ⟨p₀, hp₀⟩ := O.eq_empty_or_nonempty
-    · exact ⟨0, 0, fun _ ↦ contDiff_const, fun _ ↦ contDiff_const, by simp⟩
-    have hs : MapsTo (Prod.mk p₀) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
-      fun _ ↦ mk_mem_prod hp₀
-    exact ⟨H, Je, fun r ↦ contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH p₀ hp₀ r) (hH r)
-      (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs),
-      fun r ↦ contDiff_uncurry_of_forall_positiveEndChart_eq (hJ.comp_prodMap_prodMk_right hs)
-        (hJeq p₀ hp₀ r), fun _ ↦ ⟨rfl, rfl⟩⟩
-  obtain ⟨J', Ks', Kt', hJ', hKs', hKt', h0, hag, hr, hJK, hu⟩ :=
-    ω.exists_floerFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn
-      isOpen_thricePuncturedSphereReal contDiffOn_cylindricalWeight isWeight_cylindricalWeight.pos
-      (isCompact_preimage_truncation T₀) (preimage_truncation_subset_thricePuncturedSphereReal T₀)
-      hH' hJe' (fun p hp z hz hzT ↦ by
-        obtain ⟨rfl, rfl⟩ := hend ⟨p, hp⟩
-        obtain ⟨r, τ, hτ, t, ht, a, b, ha, hb, h⟩ :=
-          exists_forall_pairOfPantsFamily_eq_mul_of_notMem_truncation hKH hH hJeq hz hzT
-        exact ⟨r, τ, hτ, t, ht, a, b, ha, hb, h p hp⟩) hJ hKs hKt hB
-  exact ⟨J', Ks', Kt', hJ', hKs', hKt', h0, hag, hr,
-    fun p q z h₁ h₂ ↦ hJK p q z h₁ (by simp only [h₂]) (by simp only [h₂]), hu⟩
+  set S := thricePuncturedSphereReal
+  obtain ⟨χ, hχ, -, hχ1, hχc, -⟩ := hB.exists_contDiff_cutoff_eventuallyEq_one isOpen_univ
+    (subset_univ B)
+  -- Truncate the data at every parameter, and extend them by zero to the punctures.
+  let J₁ : P → ℝ × ℝ → V → V →L[ℝ] V := fun p z y ↦ J p z (χ y • y)
+  let K₁ : ℂ → P → ℝ × ℝ → V → ℝ := fun v p z y ↦ χ y * K p (Complex.equivRealProdCLM.symm z) y v
+  have hJ₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J₁)) ((O ×ˢ S) ×ˢ univ) :=
+    hJ.comp (contDiff_fst.prodMk ((hχ.comp contDiff_snd).smul contDiff_snd)).contDiffOn
+      fun q hq ↦ ⟨hq.1, mem_univ _⟩
+  have hχ' : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × V ↦ χ q.2) ((O ×ˢ S) ×ˢ univ) :=
+    (hχ.comp contDiff_snd).contDiffOn
+  refine ⟨fun p ↦ S.indicator (J₁ p), fun p ↦ S.indicator (K₁ 1 p),
+    fun p ↦ S.indicator (K₁ Complex.I p),
+    hJ₁.congr fun q hq ↦ congrFun (indicator_of_mem hq.1.2 _) _,
+    (hχ'.mul hKs).congr fun q hq ↦ congrFun (indicator_of_mem hq.1.2 _) _,
+    (hχ'.mul hKt).congr fun q hq ↦ congrFun (indicator_of_mem hq.1.2 _) _,
+    fun p z hz ↦ ⟨indicator_of_notMem hz _, indicator_of_notMem hz _, indicator_of_notMem hz _⟩,
+    (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy p z hz ↦ by simp [hz, J₁, K₁, hy],
+    fun p z hz ↦ ?_, fun p q z h₁ h₂ ↦ ?_, fun p hp ↦ ?_⟩
+  · simp only [indicator_of_mem hz]
+    exact range_subset_iff.2 fun y ↦ mem_range_self _
+  · by_cases hz : z ∈ S <;> simp [hz, J₁, K₁, h₁, h₂]
+  have hs : MapsTo (Prod.mk p) S (O ×ˢ S) := fun _ ↦ mk_mem_prod hp
+  obtain ⟨-, -, -, ⟨C, hC⟩, hu⟩ := ω.isUniformlyContDiffOn_cutoff (hKH p hp) hH (hJeq p hp)
+    (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
+    (hJ.comp_prodMap_prodMk_right hs) hχ hχc
+  refine ⟨⟨C, fun z y ↦ ?_⟩, fun n ↦ ⟨(hu n).1.congr isOpen_univ fun z hz y _ ↦
+    congrFun (indicator_of_mem hz _) y, (hu n).2.congr isOpen_univ fun z hz y _ ↦ ?_⟩⟩
+  · by_cases hz : z ∈ S
+    · simpa [hz] using hC z hz y
+    · simp [hz]
+  · simp only [floerConformalZerothOrder_def, floerZerothOrder_def,
+      indicator_of_mem (show z ∈ S from hz), J₁, K₁]
 
 /-- Let `J₁`, `Ks₁`, `Kt₁` be families over the pair of pants `S = ℂ ∖ {0, 1}` for which `J₁` and
 the zeroth-order term of the Floer operator are smooth, with derivatives in `y` bounded uniformly
@@ -236,7 +425,7 @@ height `max T₀ 2`, that agree with the given ones for `y` near `B`, and such t
 Unlike in `exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn`, the truncated
 data are again a perturbation, Hamiltonians at the ends, and almost complex structures. -/
 theorem exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_bounds
-    (ω : SymplecticForm V) {K : ℂ → V → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V}
     {Je : Puncture → ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
       K w x = H r (r.endCoord w).im x • r.endAngularForm w)
@@ -281,22 +470,11 @@ theorem exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_boun
   obtain ⟨χ, hχ, -, hχ1, hχc, -⟩ := hB.exists_contDiff_cutoff_eventuallyEq_one isOpen_univ
     (subset_univ B)
   set S := thricePuncturedSphereReal
-  have hHs (r) := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) hKs hKt
   obtain ⟨hJ₁, hKs₁, hKt₁, hG₁, hb⟩ :=
     ω.contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le
       (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (Je := fun r t y ↦ (Je r t y).toLinearMap.toContinuousLinearMap)
-      isOpen_thricePuncturedSphereReal contDiffOn_cylindricalWeight isWeight_cylindricalWeight.pos
-      (isCompact_preimage_truncation T₀) (preimage_truncation_subset_thricePuncturedSphereReal T₀)
-      hHs (fun r ↦ contDiff_uncurry_of_forall_positiveEndChart_eq
-        (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (Je := fun t y ↦ (Je r t y).toLinearMap.toContinuousLinearMap) hJ
-        fun ζ hζ ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq r ζ hζ))
-      (fun z hz hzT ↦ by
-        simpa using exists_forall_pairOfPantsFamily_eq_mul_of_notMem_truncation (O := univ)
-          (K := fun _ : Unit ↦ K) (J := fun _ z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-          (Je := fun r t y ↦ (Je r t y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ hKH) hH
-          (fun _ _ r ζ hζ ↦ by simp only [hJeq r ζ hζ]) hz hzT) hJ hKs hKt hχ hχc
+      (Je := fun r t y ↦ (Je r t y).toLinearMap.toContinuousLinearMap) hKH hH
+      (fun r ζ hζ ↦ by simp only [hJeq r ζ hζ]) hKs hKt hJ hχ hχc
   -- Over the punctures take `K' = 0`, and for `J'` its values over a point `z₀` of `S`.
   obtain ⟨z₀, hz₀⟩ : S.Nonempty :=
     ⟨_, positiveEndChart_mem_thricePuncturedSphereReal (q := .zero) (z := (1, 0)) one_pos⟩
@@ -308,9 +486,7 @@ theorem exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_boun
       χ y • K (Complex.equivRealProdCLM.symm z) y := by simp [K', hz]
   refine ⟨K', fun r t y ↦ χ y * H r t y, fun z y ↦ J (π z) (χ y • y), fun r t y ↦ Je r t (χ y • y),
     fun r w x hw ↦ ?_, fun r t ↦ by simp only [hH r t], fun r ζ hζ ↦ ?_,
-    hKs₁.congr fun q hq ↦ by simp [uncurry_def, hK'S hq.1],
-    hKt₁.congr fun q hq ↦ by simp [uncurry_def, hK'S hq.1],
-    hJ₁.congr fun q hq ↦ by simp [uncurry_def, hπ hq.1], ?_, fun r ↦ ?_,
+    hKs₁.congr fun q hq ↦ ?_, hKt₁.congr fun q hq ↦ ?_, hJ₁.congr fun q hq ↦ ?_, ?_, fun r ↦ ?_,
     ω.forall_contDiff_and_exists_norm_iteratedFDeriv_le_of_eq_zero hJ₁ hKt₁ hG₁ hb
       (fun z ↦ ⟨π z, hπS z, rfl⟩) (fun z hz ↦ by simp only [hπ hz])
       (fun z hz y ↦ by simp [K', show z ∈ S from hz])
@@ -322,10 +498,15 @@ theorem exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_boun
     simp only [K', hwS, ite_true, hKH r w x ((le_max_left _ _).trans hw), smul_smul]
   · simp only [hπ (positiveEndChart_mem_thricePuncturedSphereReal
       (two_pos.trans_le ((le_max_right _ _).trans hζ))), hJeq r ζ ((le_max_left _ _).trans hζ)]
-  · exact (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy ↦
-      ⟨fun z hz ↦ by simp [hK'S hz, hπ hz, hy], fun r t ↦ by simp [hy]⟩
+  · simp [uncurry_def, hK'S hq.1]
+  · simp [uncurry_def, hK'S hq.1]
+  · simp [uncurry_def, hπ hq.1]
+  · refine (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy ↦ ⟨fun z hz ↦ ?_, fun r t ↦ ?_⟩
+    · simp [hK'S hz, hπ hz, hy]
+    · simp [hy]
   · exact ω.exists_lipschitzWith_timeDependentHamiltonianSuspension_of_isCompact
-      (((hχ.comp contDiff_snd).mul (hHs r)).of_le (by simp)) (fun t ↦ by simp only [hH r t])
-      hχc.isCompact fun t x hx ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
+      (((hχ.comp contDiff_snd).mul (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r)
+        hKs hKt)).of_le (by simp)) (fun t ↦ by simp only [hH r t]) hχc.isCompact fun t x hx ↦ by
+          simp [image_eq_zero_of_notMem_tsupport hx]
 
 end TauCeti.SymplecticForm

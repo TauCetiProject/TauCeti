@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
 
 /-!
@@ -154,8 +155,7 @@ theorem memLp_orthonormalJet_sub_of_mem_floerPlanes
         (𝓝 (y t))) : x = y := funext fun t ↦ tendsto_nhds_unique
     (tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _)
       (hf.mono fun s hs ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t))
-      (by simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop hδ)).const_mul c))) (hfy t)
+      (Real.tendsto_const_mul_exp_neg_mul_atTop c hδ))) (hfy t)
   obtain rfl := hlim hκ hC huy
   obtain rfl := hlim hκ' hC' hvy
   have hφ := contDiff_realChart (positive.contDiff_cylindricalEndLift (n := 1))
