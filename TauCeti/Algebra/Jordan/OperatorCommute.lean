@@ -10,10 +10,9 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Algebra.Jordan.Frame.Basic
 public import TauCeti.Algebra.Jordan.Frame.Peirce
 public import TauCeti.Algebra.Jordan.FunctionalCalculus
-public import TauCeti.Algebra.Jordan.Quadratic
 public import TauCeti.Algebra.Jordan.SquareCone
 import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Jordan.Frame.Spectral
 import TauCeti.Algebra.Jordan.FundamentalFormula
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
@@ -29,11 +28,12 @@ commutation with the commutation of `P(a)` and `P(b)`.
 
 Everything rests on one formula. Write `a = ∑ i, a i • c i` for a complete system `c`. Then the
 component of `[L_a, L_b] a` in the Peirce space `J_ij` is `-(a i - a j)² / 4` times the component of
-`b`. So if the `a i` are distinct and `a` and `b` operator commute, then `b` lies in the sum of the
-spaces `J_1(c i)`. In a finite-dimensional formally real algebra over a real closed field, it
+`b`. Over a domain with invertible `2` and a torsion-free module, if the `a i` are distinct and
+`a` and `b` operator commute, then `b` lies in the sum of the spaces `J_1(c i)`.
+In a finite-dimensional formally real algebra over a real closed field, it
 follows that `a` and `b` are linear combinations of the same Jordan frame.
 
-For the converse direction from `P` to `L`, let `a` lie in the cone of squares and let `P(a)`
+For the converse direction from `P` to `L`, let `a` be a nonzero square and let `P(a)`
 commute with `P(b)`. Let `p` be the spectral idempotent of the largest eigenvalue `r > 0` of `a`.
 The eigenspace of `P(a)` for `r²` is `J_1(p)`, so `P(b) p` lies in `J_1(p)`. The trace form then
 shows that `b` has no component in the half Peirce space of `p`, so `b` operator commutes with `p`.
@@ -84,14 +84,17 @@ section Basic
 variable {R J : Type*} [CommRing R] [NonUnitalNonAssocCommRing J] [Module R J]
   [SMulCommClass R J J]
 
+private theorem mul_mul_of_commute_mulLeft {a b : J}
+    (h : Commute (LinearMap.mulLeft R a) (LinearMap.mulLeft R b)) :
+    a * (a * b) = a * a * b := by
+  simpa only [mul_apply_eq_comp, LinearMap.mulLeft_apply, mul_comm b] using
+    LinearMap.congr_fun h.eq a
+
 /-- If `L_a` and `L_b` commute, then `P(a) b = a² b`. -/
 theorem quadratic_apply_of_commute {a b : J}
     (h : Commute (LinearMap.mulLeft R a) (LinearMap.mulLeft R b)) :
     quadratic R a b = a * a * b := by
-  have hab : a * (a * b) = a * a * b := by
-    have h := LinearMap.congr_fun h.eq a
-    simpa only [mul_apply_eq_comp, LinearMap.mulLeft_apply, mul_comm b] using h
-  rw [quadratic_apply, hab, two_smul, add_sub_cancel_right]
+  rw [quadratic_apply, mul_mul_of_commute_mulLeft h, two_smul, add_sub_cancel_right]
 
 variable (R) in
 /-- The submodule of all `b` such that `L_b` commutes with `L_a`. -/
@@ -100,8 +103,10 @@ private def commutantSubmodule (a : J) : Submodule R J :=
     (LinearMap.mulRight R (LinearMap.mulLeft R a) ∘ₗ LinearMap.mul R J)
 
 private theorem mem_commutantSubmodule {a b : J} :
-    b ∈ commutantSubmodule R a ↔ Commute (LinearMap.mulLeft R a) (LinearMap.mulLeft R b) :=
-  Iff.rfl
+    b ∈ commutantSubmodule R a ↔ Commute (LinearMap.mulLeft R a) (LinearMap.mulLeft R b) := by
+  have h : LinearMap.mul R J b = LinearMap.mulLeft R b := by ext; simp
+  simp only [commutantSubmodule, LinearMap.mem_eqLocus, LinearMap.comp_apply,
+    LinearMap.mulLeft_apply, LinearMap.mulRight_apply, h, commute_iff_eq]
 
 private theorem commute_mulLeft_sum_smul_left {ι : Type*} [Fintype ι] {x : ι → J} {b : J}
     {a : ι → R}
@@ -120,18 +125,17 @@ theorem commute_mulLeft_iff_peirceHalf_eq_zero (hp : IsIdempotentElem p) {b : J}
     Commute (LinearMap.mulLeft R p) (LinearMap.mulLeft R b) ↔ peirceHalf R p b = 0 := by
   constructor
   · intro h
-    have h1 : p * (b * p) = b * (p * p) := LinearMap.congr_fun h.eq p
-    rw [hp.eq, mul_comm b p] at h1
-    rw [peirceHalf_apply, h1, sub_self]
+    rw [peirceHalf_apply, mul_mul_of_commute_mulLeft h, hp.eq, sub_self]
   · intro h
     have hb : b = peirceOne R p b + peirceZero R p b := by
       simpa only [h, add_zero] using (peirceOne_add_peirceHalf_add_peirceZero (R := R) p b).symm
     rw [← mem_commutantSubmodule, hb]
-    exact add_mem
-      (LinearMap.ext (mul_left_comm_of_mem_peirceSpace_one_or_zero hp.eq
-        (Or.inl (peirceOne_mem_peirceSpace (R := R) hp.eq b))))
-      (LinearMap.ext (mul_left_comm_of_mem_peirceSpace_one_or_zero hp.eq
-        (Or.inr (peirceZero_mem_peirceSpace (R := R) hp.eq b))))
+    have hmem {x : J} (hx : x ∈ peirceSpace R p 1 ∨ x ∈ peirceSpace R p 0) :
+        x ∈ commutantSubmodule R p :=
+      mem_commutantSubmodule.mpr (LinearMap.ext (mul_left_comm_of_mem_peirceSpace_one_or_zero
+        hp.eq hx))
+    exact add_mem (hmem (Or.inl (peirceOne_mem_peirceSpace hp.eq b)))
+      (hmem (Or.inr (peirceZero_mem_peirceSpace hp.eq b)))
 
 private theorem commute_mulLeft_mul_of_isIdempotentElem (hp : IsIdempotentElem p) {x y : J}
     (hx : Commute (LinearMap.mulLeft R p) (LinearMap.mulLeft R x))
@@ -147,42 +151,6 @@ section PeirceBlock
 variable {ι R J : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [Invertible (2 : R)]
   [NonAssocCommRing J] [Module R J] [SMulCommClass R J J] [IsCommJordan J] {c : ι → J}
 
-/-- An element is determined by its components in the Peirce blocks of a complete system. -/
-theorem ext_peirceBlockProj (hc : IsCompleteSystem c) {x y : J}
-    (h : ∀ i j, peirceBlockProj R c i j x = peirceBlockProj R c i j y) : x = y := by
-  let _ := (isInternal_peirceBlock (R := R) hc).chooseDecomposition
-  refine homogeneousComponent_ext (peirceBlock R c) fun s ↦ ?_
-  induction s using Sym2.ind with
-  | _ i j => simpa only [homogeneousComponent_peirceBlock hc] using h i j
-
-private theorem peirceBlockProj_apply_of_forall_mem (hc : IsCompleteSystem c)
-    {f : Module.End R J} {μ : ι → ι → R}
-    (hf : ∀ i j, ∀ y ∈ peirceBlock R c s(i, j), f y = μ i j • y) (i j : ι) (y : J) :
-    peirceBlockProj R c i j (f y) = μ i j • peirceBlockProj R c i j y := by
-  let _ := (isInternal_peirceBlock (R := R) hc).chooseDecomposition
-  have hmem (s : Sym2 ι) (x : J) (hx : x ∈ peirceBlock R c s) : f x ∈ peirceBlock R c s := by
-    induction s using Sym2.ind with
-    | _ k l => exact hf k l x hx ▸ Submodule.smul_mem _ _ hx
-  rw [← coe_decompose_peirceBlock hc, ← DirectSum.map_decompose_restrict _ _ f hmem,
-    coe_decompose_peirceBlock hc, hf i j _ (peirceBlockProj_mem hc i j y)]
-
-/-- Multiplication by `∑ k, a k • c k` scales the component in `J_ij` by `(a i + a j) / 2`. -/
-theorem peirceBlockProj_sum_smul_mul (hc : IsCompleteSystem c) (a : ι → R) (i j : ι) (y : J) :
-    peirceBlockProj R c i j ((∑ k, a k • c k) * y) =
-      ((a i + a j) * ⅟(2 : R)) • peirceBlockProj R c i j y :=
-  peirceBlockProj_apply_of_forall_mem hc (f := LinearMap.mulLeft R (∑ k, a k • c k))
-    (μ := fun i j ↦ (a i + a j) * ⅟(2 : R))
-    (fun _ _ _ hy ↦ sum_smul_mul_of_mem_peirceBlock hc a hy) i j y
-
-/-- The quadratic representation of `∑ k, a k • c k` scales the component in `J_ij` by
-`a i * a j`. -/
-theorem peirceBlockProj_quadratic_sum_smul (hc : IsCompleteSystem c) (a : ι → R) (i j : ι)
-    (y : J) :
-    peirceBlockProj R c i j (quadratic R (∑ k, a k • c k) y) =
-      (a i * a j) • peirceBlockProj R c i j y :=
-  peirceBlockProj_apply_of_forall_mem hc (μ := fun i j ↦ a i * a j)
-    (fun _ _ _ hy ↦ quadratic_sum_smul_of_mem_peirceBlock hc a hy) i j y
-
 /-- For `a = ∑ k, a k • c k`, the component of `[L_a, L_b] a` in `J_ij` is `-(a i - a j)² / 4`
 times the component of `b`. -/
 theorem peirceBlockProj_commutator_apply (hc : IsCompleteSystem c) (a : ι → R) (b : J)
@@ -190,29 +158,10 @@ theorem peirceBlockProj_commutator_apply (hc : IsCompleteSystem c) (a : ι → R
     peirceBlockProj R c i j ((∑ k, a k • c k) * (b * ∑ k, a k • c k) -
         b * ((∑ k, a k • c k) * ∑ k, a k • c k)) =
       -(⅟(2 : R) * (a i - a j)) ^ 2 • peirceBlockProj R c i j b := by
-  rw [mul_comm b, mul_comm b, map_sub, peirceBlockProj_sum_smul_mul hc,
-    peirceBlockProj_sum_smul_mul hc, hc.sum_smul_mul_sum_smul,
-    peirceBlockProj_sum_smul_mul hc, smul_smul, ← sub_smul]
+  simp only [mul_comm b, map_sub, peirceBlockProj_sum_smul_mul hc, hc.sum_smul_mul_sum_smul,
+    smul_smul, ← sub_smul]
   congr 1
   linear_combination (a i * a i + a j * a j) * ⅟(2 : R) * invOf_mul_self (2 : R)
-
-/-- An element all of whose off-diagonal components vanish is the sum of its components in the
-spaces `J_1(c i)`. -/
-theorem sum_peirceOne_eq_self (hc : IsCompleteSystem c) {b : J}
-    (h : ∀ i j, i ≠ j → peirceBlockProj R c i j b = 0) : ∑ i, peirceOne R (c i) b = b := by
-  classical
-  let _ := (isInternal_peirceBlock (R := R) hc).chooseDecomposition
-  have hsupp : (DirectSum.decompose (peirceBlock R c) b).support ⊆
-      Finset.univ.image (Sym2.diag : ι → Sym2 ι) := fun s hs ↦ by
-    rw [DirectSum.mem_support_decompose_iff] at hs
-    induction s using Sym2.ind with
-    | _ i j =>
-      rw [coe_decompose_peirceBlock hc] at hs
-      obtain rfl : i = j := by_contra fun hij ↦ hs (h i j hij)
-      exact Finset.mem_image_of_mem Sym2.diag (Finset.mem_univ i)
-  have hsum := DirectSum.sum_decompose_of_support_subset _ b hsupp
-  rw [Finset.sum_image Sym2.diag_injective.injOn] at hsum
-  simpa only [Sym2.diag, coe_decompose_peirceBlock hc, peirceBlockProj_diag] using hsum
 
 omit [DecidableEq ι] in
 /-- If `b` lies in the sum of the spaces `J_1(c i)`, then `L_b` commutes with every `L_(c j)`. -/
@@ -231,16 +180,6 @@ theorem commute_mulLeft_of_mem_iSup_peirceSpace_one (hc : IsCompleteSystem c) {b
     rw [zero_smul, mul_comm]
     exact mul_eq_zero_of_mem_peirceSpace_one_of_mem_peirceSpace_zero (R := R)
       (hc.isIdempotentElem i).eq hx (mem_peirceSpace.mpr (by simp [hc.orthogonal hij]))
-
-omit [DecidableEq ι] in
-private theorem quadratic_sum_smul_comp (hc : IsCompleteSystem c) (a b : ι → R) :
-    quadratic R (∑ k, a k • c k) ∘ₗ quadratic R (∑ k, b k • c k) =
-      quadratic R (∑ k, (a k * b k) • c k) := by
-  classical
-  refine LinearMap.ext fun y ↦ ext_peirceBlockProj (R := R) hc fun i j ↦ ?_
-  rw [LinearMap.comp_apply, peirceBlockProj_quadratic_sum_smul hc,
-    peirceBlockProj_quadratic_sum_smul hc, peirceBlockProj_quadratic_sum_smul hc, smul_smul,
-    mul_mul_mul_comm]
 
 end PeirceBlock
 
@@ -286,11 +225,9 @@ omit [IsDomain R] [Invertible (2 : R)] [SMulCommClass R J J] [Module.IsTorsionFr
 private theorem sum_subtype_mul_ne_zero (p : ι → J) (q : κ → J) (γ : ι × κ → R) :
     ∑ s : {s : ι × κ // p s.1 * q s.2 ≠ 0}, γ s.val • (p s.val.1 * q s.val.2) =
       ∑ i, ∑ j, γ (i, j) • (p i * q j) := by
-  classical
-  rw [← Fintype.sum_prod_type' (fun i j ↦ γ (i, j) • (p i * q j)),
-    ← Finset.sum_subtype (Finset.univ.filter fun s : ι × κ ↦ p s.1 * q s.2 ≠ 0) (by simp)
-      (fun s ↦ γ s • (p s.1 * q s.2))]
-  exact Finset.sum_filter_of_ne fun s _ hs h0 ↦ hs (by rw [h0, smul_zero])
+  rw [Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _)
+    (fun s : ι × κ ↦ γ s • (p s.1 * q s.2)) (fun _ _ hs ↦ by rw [not_not.mp hs, smul_zero]),
+    Fintype.sum_prod_type]
 
 omit [IsDomain R] [Module.IsTorsionFree R J] in
 /-- The nonzero products of the members of two operator commuting complete systems form a complete
@@ -301,11 +238,10 @@ private theorem isCompleteSystem_mul_of_commute {p : ι → J} {q : κ → J} (h
     IsCompleteSystem fun s : {s : ι × κ // p s.1 * q s.2 ≠ 0} ↦ p s.val.1 * q s.val.2 := by
   classical
   have hp1 (i j) : p i * q j ∈ peirceBlock R p s(i, i) := by
-    have h : p i * (q j * p i) = q j * (p i * p i) := LinearMap.congr_fun (h i j).eq (p i)
-    rwa [(hp.isIdempotentElem i).eq, mul_comm (q j), ← mem_peirceBlock_diag (R := R)] at h
+    rw [mem_peirceBlock_diag, mul_mul_of_commute_mulLeft (h i j), (hp.isIdempotentElem i).eq]
   have hq1 (i j) : p i * q j ∈ peirceBlock R q s(j, j) := by
-    have h : p i * (q j * q j) = q j * (p i * q j) := LinearMap.congr_fun (h i j).eq (q j)
-    rwa [(hq.isIdempotentElem j).eq, eq_comm, ← mem_peirceBlock_diag (R := R)] at h
+    rw [mul_comm (p i), mem_peirceBlock_diag, mul_mul_of_commute_mulLeft (h i j).symm,
+      (hq.isIdempotentElem j).eq]
   refine ⟨fun s ↦ s.property, fun s t hst ↦ ?_, ?_⟩
   · by_cases h1 : s.val.1 = t.val.1
     · have h2 : s.val.2 ≠ t.val.2 := fun h2 ↦ hst (Subtype.ext (Prod.ext h1 h2))
@@ -377,12 +313,12 @@ theorem commute_quadratic_of_commute_mulLeft
     (congrArg (quadratic K) (mul_comm a b)).trans (quadratic_comp_quadratic_of_commute h.symm).symm
 
 variable (K) in
-/-- The subalgebra of all `b` such that `L_b` commutes with `L_a`. Its `NonAssocCommRing`
-instance equips it with the ambient unit `1`. -/
+/-- The subalgebra of all `b` such that `L_b` commutes with `L_a`. Its unit is the ambient `1`. -/
 def operatorCommutant (a : J) : NonUnitalSubalgebra K J :=
   (commutantSubmodule K a).toNonUnitalSubalgebra fun x y hx hy ↦ by
     let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
     obtain ⟨n, p, α, hp, hα, rfl⟩ := spectralResolution K a
+    rw [mem_commutantSubmodule] at hx hy ⊢
     exact (commute_mulLeft_sum_smul_iff_forall hp hα).mpr fun i ↦
       commute_mulLeft_mul_of_isIdempotentElem (hp.isIdempotentElem i)
         ((commute_mulLeft_sum_smul_iff_forall hp hα).mp hx i)
@@ -391,17 +327,18 @@ def operatorCommutant (a : J) : NonUnitalSubalgebra K J :=
 /-- Membership in the operator commutant is operator commutation. -/
 @[simp]
 theorem mem_operatorCommutant :
-    b ∈ operatorCommutant K a ↔ Commute (LinearMap.mulLeft K a) (LinearMap.mulLeft K b) :=
-  Iff.rfl
+    b ∈ operatorCommutant K a ↔ Commute (LinearMap.mulLeft K a) (LinearMap.mulLeft K b) := by
+  rw [operatorCommutant, Submodule.mem_toNonUnitalSubalgebra, mem_commutantSubmodule]
 
 /-- Membership in the operator commutant is a symmetric relation. -/
-theorem mem_operatorCommutant_comm : b ∈ operatorCommutant K a ↔ a ∈ operatorCommutant K b :=
-  ⟨Commute.symm, Commute.symm⟩
+theorem mem_operatorCommutant_comm : b ∈ operatorCommutant K a ↔ a ∈ operatorCommutant K b := by
+  rw [mem_operatorCommutant, mem_operatorCommutant]
+  exact ⟨Commute.symm, Commute.symm⟩
 
 variable (K a) in
 /-- Every element lies in its own operator commutant. -/
 theorem self_mem_operatorCommutant : a ∈ operatorCommutant K a :=
-  Commute.refl _
+  mem_operatorCommutant.mpr (Commute.refl _)
 
 variable (K a) in
 /-- The unit lies in every operator commutant. -/
@@ -413,21 +350,28 @@ instance : NonAssocCommRing (operatorCommutant K a) :=
   NonUnitalSubringClass.nonAssocCommRingOfUnit (operatorCommutant K a)
     (one_mem_operatorCommutant K a) fun _ _ ↦ one_mul _
 
+/-- The unit of the operator commutant is the unit of the ambient algebra. -/
+@[simp]
+theorem coe_one_operatorCommutant : ((1 : operatorCommutant K a) : J) = 1 := (rfl)
+
 /-- The operator commutant of `a = ∑ i, a i • c i` with distinct `a i` is the sum of the spaces
 `J_1(c i)`. -/
 theorem toSubmodule_operatorCommutant_sum_smul {ι : Type*} [Fintype ι] {c : ι → J} {α : ι → K}
     (hc : IsCompleteSystem c) (hα : Function.Injective α) :
     (operatorCommutant K (∑ i, α i • c i)).toSubmodule = ⨆ i, peirceSpace K (c i) 1 := by
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  exact Submodule.ext fun _ ↦ commute_mulLeft_sum_smul_iff_mem_iSup hc hα
+  ext
+  simp only [NonUnitalSubalgebra.mem_toSubmodule, mem_operatorCommutant,
+    commute_mulLeft_sum_smul_iff_mem_iSup hc hα]
 
 /-- The operator commutant is closed under the functional calculus. -/
 theorem spectralMap_mem_operatorCommutant (hb : b ∈ operatorCommutant K a) (f : K → K) :
     spectralMap K f b ∈ operatorCommutant K a := by
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   obtain ⟨n, q, β, hq, hβ, hrep⟩ := spectralResolution K b
-  rw [mem_operatorCommutant_comm, hrep] at hb
-  rw [mem_operatorCommutant_comm, spectralMap_eq_sum_of_isCompleteSystem hq hrep]
+  rw [mem_operatorCommutant_comm, mem_operatorCommutant, hrep] at hb
+  rw [mem_operatorCommutant_comm, mem_operatorCommutant,
+    spectralMap_eq_sum_of_isCompleteSystem hq hrep]
   exact commute_mulLeft_sum_smul_left fun j _ ↦
     (commute_mulLeft_sum_smul_iff_forall hq hβ).mp hb j
 
@@ -439,39 +383,6 @@ theorem quadratic_mem_operatorCommutant {x y : J} (hx : x ∈ operatorCommutant 
     (mul_mem (mul_mem hx hx) hy)
 
 end RealClosed
-
-section Trace
-
-variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
-  [Module K V] [Module.Finite K V] {B : LinearMap.BilinForm K V}
-
-private theorem commute_mul_self_of_mul_eq (hB : B.IsSymm)
-    (hpos : (LinearMap.BilinMap.toQuadraticMap B).PosDef) {S T : Module.End K V}
-    (hS : B.IsSelfAdjoint S) (hT : B.IsSelfAdjoint T) (h : S * T * T * S = T * S * S * T) :
-    Commute (S * S) T := by
-  have hskew : S * S * T - T * S * S ∈ B.skewAdjointSubmodule := by
-    refine (LinearMap.mem_skewAdjointSubmodule _).mpr fun x y ↦ ?_
-    simp only [Pi.neg_apply, LinearMap.sub_apply, mul_apply_eq_comp, map_sub, map_neg]
-    rw [hS, hS, hT, hT, hS, hS, neg_sub]
-  have hN := (B.trace_mul_self_eq_zero_iff_of_posDef hB hpos _ hskew).mp ?_
-  · exact (sub_eq_zero.mp hN).trans (mul_assoc _ _ _)
-  · -- Each of the four terms of `N * N` has the trace of `S ^ 4 * T ^ 2`.
-    have h1 : LinearMap.trace K V (S * S * (T * S * S * T)) =
-        LinearMap.trace K V (S * (S * S * S * T * T)) := by
-      rw [← h, LinearMap.trace_mul_comm K S]
-      exact congrArg _ (by noncomm_ring)
-    have h2 := LinearMap.trace_mul_comm K (S * S * T * T) (S * S)
-    have h3 := LinearMap.trace_mul_comm K T (S * S * S * S * T)
-    have h4 : LinearMap.trace K V (T * S * S * T * (S * S)) =
-        LinearMap.trace K V (S * S * (T * S * S * T)) := LinearMap.trace_mul_comm K _ _
-    have hexp : (S * S * T - T * S * S) * (S * S * T - T * S * S) =
-        S * S * (T * S * S * T) - S * S * T * T * (S * S) - T * (S * S * S * S * T) +
-          T * S * S * T * (S * S) := by noncomm_ring
-    rw [hexp, map_add, map_sub, map_sub, h4, h1, h2, h3]
-    simp only [← mul_assoc]
-    ring
-
-end Trace
 
 section Ordered
 
@@ -490,22 +401,6 @@ theorem mul_mem_squareCone_of_commute (ha : a ∈ squareCone J) (hb : b ∈ squa
   rw [hc.sum_smul_mul_sum_smul, hc.sum_smul_mem_squareCone_iff]
   exact fun i ↦ mul_nonneg (ha i) (hb i)
 
-omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] [Module.Finite K J]
-  [IsFormallyReal J] in
-/-- The trace form of the half Peirce component of `b` with itself. -/
-private theorem traceForm_peirceHalf_self [Invertible (2 : K)] {p : J} (hp : IsIdempotentElem p) :
-    traceForm K (peirceHalf K p b) (peirceHalf K p b) =
-      4 * (traceForm K b (p * b) - traceForm K (p * b) (p * b)) := by
-  have hB := traceForm_assoc K (J := J)
-  have hhalf {y : J} (hy : p * y = ⅟(2 : K) • y) :
-      traceForm K (peirceHalf K p b) y = traceForm K b y := by
-    rw [peirceHalf_apply, map_sub, map_smul, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-      LinearMap.smul_apply, hB, hB, hB, hy, mul_smul_comm, hy]
-    simp only [map_smul, smul_eq_mul]
-    linear_combination (1 - 2 * ⅟(2 : K)) * traceForm K b y * invOf_mul_self (2 : K)
-  rw [hhalf (mem_peirceSpace.mp (peirceHalf_mem_peirceSpace hp.eq b)), peirceHalf_apply, map_sub,
-    map_smul, map_smul, ← hB p b (p * b), smul_eq_mul, smul_eq_mul, mul_sub]
-
 /-- An idempotent `p` with `P(b) p ∈ J_1(p)` operator commutes with `b`. -/
 private theorem commute_mulLeft_of_mul_quadratic_eq {p : J} (hp : IsIdempotentElem p)
     (h : p * quadratic K b p = quadratic K b p) :
@@ -513,7 +408,8 @@ private theorem commute_mulLeft_of_mul_quadratic_eq {p : J} (hp : IsIdempotentEl
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have hB := traceForm_assoc K (J := J)
   have h1 : traceForm K p (b * b * p) = traceForm K b (p * b) := by
-    rw [mul_comm (b * b), ← hB, hp.eq, traceForm_comm, hB, mul_comm b p]
+    rw [mul_comm (b * b), ← hB, hp.eq]
+    simpa only [mul_comm b p] using (traceForm_comm K p (b * b)).trans (hB b b p)
   have h2 : traceForm K 1 (b * b * p) = traceForm K b (p * b) := by
     rw [← hB, mul_one, hB, mul_comm b p]
   have h3 : traceForm K p (b * (b * p)) = traceForm K (p * b) (p * b) := by
@@ -523,18 +419,17 @@ private theorem commute_mulLeft_of_mul_quadratic_eq {p : J} (hp : IsIdempotentEl
   -- The hypothesis gives `B(1 - p, P(b) p) = 0`. The left side is `2 (B(b, p b) - B(p b, p b))`.
   have h5 : traceForm K p (quadratic K b p) = traceForm K 1 (quadratic K b p) := by
     rw [← mul_one p, hB, mul_one, h]
-  rw [quadratic_apply, map_sub, map_sub, map_smul, map_smul, h1, h2, h3, h4, smul_eq_mul,
-    smul_eq_mul] at h5
+  simp only [quadratic_apply, map_sub, map_smul, h1, h2, h3, h4, smul_eq_mul] at h5
   rw [commute_mulLeft_iff_peirceHalf_eq_zero hp]
   by_contra hne
   have hpos : 0 < traceForm K (peirceHalf K p b) (peirceHalf K p b) := posDef_traceForm K _ hne
-  rw [traceForm_peirceHalf_self hp] at hpos
+  rw [associativeForm_peirceHalf_self hB hp, smul_eq_mul] at hpos
   linarith
 
 omit [IsRealClosed K] [Module.Finite K J] [IsFormallyReal J] in
-/-- If `τ i` is the largest eigenvalue of `∑ j, τ j • p j`, attained only at `i`, then `J_1(p i)` is
-an eigenspace of its quadratic representation. An operator `P(b)` that commutes with the latter maps
-`p i` into this space. -/
+/-- Suppose all `τ j` are nonnegative and `τ i > 0` is the unique maximum. Then `J_1(p i)` is
+the eigenspace of the quadratic representation of `∑ j, τ j • p j` for `τ i ^ 2`. An operator
+`P(b)` commuting with this representation maps `p i` into that space. -/
 private theorem mul_quadratic_eq_of_commute_quadratic {ι : Type*} [Fintype ι] {p : ι → J}
     (hp : IsCompleteSystem p) {τ : ι → K} {i : ι} (h0 : ∀ j, 0 ≤ τ j) (hle : ∀ j, τ j ≤ τ i)
     (heq : ∀ j, τ j = τ i → j = i) (hi : 0 < τ i)
@@ -556,22 +451,20 @@ private theorem mul_quadratic_eq_of_commute_quadratic {ι : Type*} [Fintype ι] 
     have hk : τ k = τ i := by nlinarith [h0 k, h0 l, hle k, hle l]
     have hl : τ l = τ i := by nlinarith [h0 k, h0 l, hle k, hle l]
     rw [heq k hk, heq l hl]
-  let _ := (isInternal_peirceBlock (R := K) hp).chooseDecomposition
-  have hsupp : (DirectSum.decompose (peirceBlock K p) (quadratic K b (p i))).support ⊆
-      {s(i, i)} := fun s hs ↦ by
-    rw [DirectSum.mem_support_decompose_iff] at hs
-    induction s using Sym2.ind with
-    | _ k l =>
-      rw [coe_decompose_peirceBlock hp] at hs
-      exact Finset.mem_singleton.mpr (not_imp_comm.mp (hz k l) hs)
-  have h1 := DirectSum.sum_decompose_of_support_subset _ (quadratic K b (p i)) hsupp
-  rw [Finset.sum_singleton, coe_decompose_peirceBlock hp] at h1
-  exact mem_peirceBlock_diag.mp (h1 ▸ peirceBlockProj_mem hp i i _)
+  have hsum := sum_peirceOne_eq_self (R := K) hp (b := quadratic K b (p i))
+    fun k l hkl ↦ hz k l fun hdiag ↦
+      hkl (Sym2.mk_isDiag_iff.mp (hdiag.symm ▸ Sym2.diag_isDiag i))
+  rw [Finset.sum_eq_single i] at hsum
+  · simpa only [hsum, one_smul] using mem_peirceSpace.mp
+      (peirceOne_mem_peirceSpace (R := K) (hp.isIdempotentElem i).eq (quadratic K b (p i)))
+  · intro j _ hji
+    simpa only [peirceBlockProj_diag] using hz j j (by simp [hji])
+  · simp
 
 omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- If `a` lies in the cone of squares and `P(a)` commutes with `P(b)`, then `L_a` commutes with
-`L_b`. Without the hypothesis on `a` this fails: take `a = σ_x` and `b = σ_z` among the Hermitian
-`2 × 2` matrices. -/
+`L_b`. Without the hypothesis on `a` this fails: take `a = (0, e₁)` and `b = (0, e₂)`
+in the real spin factor on `ℝ²` with its usual dot product. -/
 theorem commute_mulLeft_of_commute_quadratic (ha : a ∈ squareCone J)
     (h : Commute (quadratic K a) (quadratic K b)) :
     Commute (LinearMap.mulLeft K a) (LinearMap.mulLeft K b) := by
@@ -632,13 +525,13 @@ theorem commute_mulLeft_mul_self_of_quadratic_apply_eq {x y : J}
     (quadratic_comp_quadratic_of_commute (Commute.refl _)).symm
   refine commute_mulLeft_of_commute_quadratic (mem_squareCone.mpr ⟨x, rfl⟩) ?_
   rw [hsq]
-  refine commute_mul_self_of_mul_eq (B := traceForm K) ⟨fun u v ↦ traceForm_comm K u v⟩
-    (posDef_traceForm K) (isSelfAdjoint_quadratic (traceForm_assoc K) x)
+  refine LinearMap.BilinForm.commute_mul_self_of_isSelfAdjoint_of_mul_eq (traceForm K)
+    (posDef_traceForm K)
+    (isSelfAdjoint_quadratic (traceForm_assoc K) x)
     (isSelfAdjoint_quadratic (traceForm_assoc K) y) ?_
   have h2 := isSMulRegular_two K J
   have hxy := congrArg (quadratic K) h
-  rw [fundamentalFormula K h2, fundamentalFormula K h2, hsq, hsq] at hxy
-  exact hxy
+  simpa only [fundamentalFormula K h2, hsq, ← Module.End.mul_eq_comp, mul_assoc] using hxy
 
 end Ordered
 
@@ -672,16 +565,18 @@ theorem quadratic_jordanSqrt_comp_quadratic_jordanSqrt (ha : a ∈ squareCone J)
     quadratic ℝ (jordanSqrt a) ∘ₗ quadratic ℝ (jordanSqrt b) =
       quadratic ℝ (jordanSqrt (a * b)) := by
   rw [jordanSqrt_mul_of_commute ha h]
-  exact quadratic_comp_quadratic_of_commute (mem_operatorCommutant.mp
-    (jordanSqrt_mem_operatorCommutant (mem_operatorCommutant_comm.mp
-      (jordanSqrt_mem_operatorCommutant (mem_operatorCommutant_comm.mp h)))))
+  apply quadratic_comp_quadratic_of_commute
+  rw [← mem_operatorCommutant]
+  apply jordanSqrt_mem_operatorCommutant
+  rw [mem_operatorCommutant_comm]
+  exact jordanSqrt_mem_operatorCommutant (mem_operatorCommutant.mpr h.symm)
 
 /-- If `a` and `b` operator commute and `a` lies in the cone of squares, then `P(√a) b = a b`. -/
 theorem quadratic_jordanSqrt_apply_of_commute (ha : a ∈ squareCone J)
     (h : Commute (LinearMap.mulLeft ℝ a) (LinearMap.mulLeft ℝ b)) :
     quadratic ℝ (jordanSqrt a) b = a * b := by
-  rw [quadratic_apply_of_commute (mem_operatorCommutant.mp (mem_operatorCommutant_comm.mp
-    (jordanSqrt_mem_operatorCommutant (mem_operatorCommutant_comm.mp h)))),
+  have hs := jordanSqrt_mem_operatorCommutant (mem_operatorCommutant.mpr h.symm)
+  rw [quadratic_apply_of_commute (mem_operatorCommutant.mp hs).symm,
     (jordanSqrt_spec (mem_squareCone.mp ha)).2.1]
 
 /-- For `a` and `b` in the cone of squares, `P(√a) b = P(√b) a` iff `L_a` and `L_b` commute. -/
@@ -695,6 +590,7 @@ theorem quadratic_jordanSqrt_apply_eq_iff_commute_mulLeft (ha : a ∈ squareCone
   · have h1 := commute_mulLeft_mul_self_of_quadratic_apply_eq (K := ℝ) (x := jordanSqrt a)
       (y := jordanSqrt b) (by rwa [ha2, hb2])
     rw [ha2, ← mem_operatorCommutant] at h1
+    rw [← mem_operatorCommutant]
     exact hb2 ▸ mul_mem h1 h1
   · rw [quadratic_jordanSqrt_apply_of_commute ha h, quadratic_jordanSqrt_apply_of_commute hb h.symm,
       mul_comm]

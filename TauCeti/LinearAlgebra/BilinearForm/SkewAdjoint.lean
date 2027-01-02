@@ -8,8 +8,9 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.Trace
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.BilinearForm.Symmetric
+import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -27,6 +28,8 @@ zero. These trace criteria apply without choosing a norm or an inner-product-spa
 * `LinearMap.BilinForm.trace_mul_self_nonpos_of_posDef`: the trace of the square of a
   skew-adjoint endomorphism is nonpositive.
 * `LinearMap.BilinForm.trace_mul_self_eq_zero_iff_of_posDef`: equality holds exactly at zero.
+* `LinearMap.BilinForm.commute_mul_self_of_isSelfAdjoint_of_mul_eq`: a criterion for the square
+  of one self-adjoint endomorphism to commute with another.
 
 ## References
 
@@ -166,6 +169,42 @@ theorem trace_mul_self_eq_zero_iff_of_posDef (B : LinearMap.BilinForm F V)
     (A := A) (A' := -A)
     ((LinearMap.mem_skewAdjointSubmodule A).mp hA)
   rwa [mul_neg, map_neg, neg_eq_zero] at h
+
+/-- Let `S` and `T` be self-adjoint for a positive definite bilinear form on a finite-dimensional
+space over a linearly ordered field. If `S T² S = T S² T`, then `S²` commutes with `T`. -/
+theorem commute_mul_self_of_isSelfAdjoint_of_mul_eq (B : LinearMap.BilinForm F V)
+    (hpos : B.toQuadraticMap.PosDef) {S T : Module.End F V}
+    (hS : B.IsSelfAdjoint S) (hT : B.IsSelfAdjoint T) (h : S * T * T * S = T * S * S * T) :
+    Commute (S * S) T := by
+  -- Symmetrizing preserves both self-adjointness and positive definiteness.
+  have hadj {A : Module.End F V} (hA : B.IsSelfAdjoint A) :
+      LinearMap.IsAdjointPair (B + B.flip) (B + B.flip) A A := by
+    intro x y
+    simp only [LinearMap.add_apply, LinearMap.BilinForm.flip_apply, hA x y, hA y x]
+  have hskew : S * S * T - T * S * S ∈ (B + B.flip).skewAdjointSubmodule := by
+    have hSS := (hadj hS).mul (hadj hS)
+    rw [mul_assoc T S S, LinearMap.mem_skewAdjointSubmodule]
+    intro x y
+    simpa only [Pi.neg_apply, LinearMap.sub_apply, Pi.sub_apply, neg_sub] using
+      (hSS.mul (hadj hT)).sub ((hadj hT).mul hSS) x y
+  have hN := ((B + B.flip).trace_mul_self_eq_zero_iff_of_posDef B.isSymm_add_flip
+    (B.posDef_toQuadraticMap_add_flip_iff.mpr hpos) _ hskew).mp ?_
+  · exact (sub_eq_zero.mp hN).trans (mul_assoc _ _ _)
+  · -- Each of the four terms of `N * N` has the trace of `S ^ 4 * T ^ 2`.
+    have h1 : LinearMap.trace F V (S * S * (T * S * S * T)) =
+        LinearMap.trace F V (S * (S * S * S * T * T)) := by
+      rw [← h, LinearMap.trace_mul_comm F S]
+      exact congrArg _ (by noncomm_ring)
+    have h2 := LinearMap.trace_mul_comm F (S * S * T * T) (S * S)
+    have h3 := LinearMap.trace_mul_comm F T (S * S * S * S * T)
+    have h4 : LinearMap.trace F V (T * S * S * T * (S * S)) =
+        LinearMap.trace F V (S * S * (T * S * S * T)) := LinearMap.trace_mul_comm F _ _
+    have hexp : (S * S * T - T * S * S) * (S * S * T - T * S * S) =
+        S * S * (T * S * S * T) - S * S * T * T * (S * S) - T * (S * S * S * S * T) +
+          T * S * S * T * (S * S) := by noncomm_ring
+    simp only [hexp, map_add, map_sub, h4, h1, h2, h3]
+    simp only [← mul_assoc]
+    ring
 
 end OrderedField
 

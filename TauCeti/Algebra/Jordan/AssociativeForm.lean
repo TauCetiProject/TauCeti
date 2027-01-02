@@ -23,6 +23,7 @@ For an idempotent `p`, the Peirce spaces are mutually orthogonal when two is inv
 The identity `associativeForm_mul_self_of_isIdempotentElem` expresses `B p (y * y)` using
 only the one and half components of `y`. For a positive definite form over an ordered
 ring, this pairing vanishes exactly when `y` lies in the zero space.
+The self-pairing of the half component is given by `associativeForm_peirceHalf_self`.
 
 See Faraut and Korányi, *Analysis on Symmetric Cones*, Theorem III.2.1.
 -/
@@ -90,6 +91,16 @@ theorem associativeForm_mul_self_of_isIdempotentElem
     _ = _ := by
       simp only [map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, h₁₂, h₁₀,
         h₂₁, h₂₀, smul_zero, add_zero, zero_add]
+
+/-- For an associative bilinear map and an idempotent `p`, the self-pairing of the half
+Peirce component of `b` is four times the difference of `B b (p * b)` and `B (p * b) (p * b)`. -/
+theorem associativeForm_peirceHalf_self (hB : ∀ a b c, B (a * b) c = B b (a * c))
+    {p : J} (hp : IsIdempotentElem p) (b : J) :
+    B (peirceHalf R p b) (peirceHalf R p b) = (4 : R) • (B b (p * b) - B (p * b) (p * b)) := by
+  have hadj (y : J) : B (peirceHalf R p b) y = B b (peirceHalf R p y) := by
+    simp only [peirceHalf_apply, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, hB]
+  rw [hadj, peirceHalf_of_mem_peirceSpace_invOf_two (peirceHalf_mem_peirceSpace hp.eq b)]
+  simp only [peirceHalf_apply, map_sub, map_smul, smul_sub, hB]
 
 end Peirce
 
