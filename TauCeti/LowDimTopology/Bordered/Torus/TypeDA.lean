@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Torus
-public import TauCeti.LowDimTopology.Bordered.TypeDA.LowArity
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 
 /-!
 # The identity type `DA` bimodule over the torus algebra

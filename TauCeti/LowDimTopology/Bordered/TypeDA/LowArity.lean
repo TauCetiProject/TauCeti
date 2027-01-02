@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Multilinear.LowArity
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
-public import TauCeti.RingTheory.Idempotents.Corner.Peirce
 import TauCeti.Algebra.BigOperators.Fin.Cut
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.Fintype.BigOperators
