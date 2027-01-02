@@ -84,7 +84,8 @@ theorem relIndexStabilizerOnOrbit_dvd_orbitRelQuotientMap {Y : Type*} [MulAction
     (N : Subgroup G) [N.Normal] (p : X →[G] Y) (q : orbitRel.Quotient G X) :
     N.relIndexStabilizerOnOrbit q ∣ N.relIndexStabilizerOnOrbit (p.orbitRelQuotientMap q) := by
   induction q using Quotient.inductionOn with | h x => ?_
-  rw [MulActionHom.orbitRelQuotientMap_mk, relIndexStabilizerOnOrbit_mk]
+  rw [MulActionHom.orbitRelQuotientMap_mk, relIndexStabilizerOnOrbit_mk,
+    relIndexStabilizerOnOrbit_mk]
   exact relIndex_dvd_of_le_right (p.stabilizer_le_of_apply_eq rfl)
 
 end Subgroup
