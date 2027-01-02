@@ -38,17 +38,18 @@ of two submanifolds, does not depend on the charts used to verify it.
   chart at a point carries the tangent cone of a set there onto the tangent cone of its image.
 * `TauCeti.image_tangentConeAt_eq_of_preimage_eq`: the same for a homeomorphism carrying one set
   onto another, with invertible derivative at the point.
+* `TauCeti.IsSliceChart.tangentConeAt_preimage_symm`: if a chart `e` of a topological space
+  flattens `S` onto a subset `T` of the model space, the tangent cone of `S` read in `e` is that of
+  `T`; if `T` is a closed subspace, it is `T` itself at the points of `S`
+  (`TauCeti.IsSliceChart.tangentConeAt_preimage_symm_of_isClosed`).
 * `TauCeti.IsSliceChart.tangentConeAt_eq_preimage`: for a chart `e` flattening `S` onto a closed
   subspace `L`, with invertible derivative `A` at a point of `S` in its source, the tangent cone of
   `S` at that point is the preimage of `L` under `A`.
 * `TauCeti.IsSliceChart.span_tangentConeAt_eq_comap`: hence the span of the tangent cone is that
   preimage, viewed as a subspace, and it has the dimension of the model subspace
   (`TauCeti.IsSliceChart.finrank_span_tangentConeAt`).
-* `TauCeti.IsSliceChart.map_apply_eq_zero_iff`: if a chart `e` flattens `S` onto `L` and `q` is a
-  linear map with kernel `L`, then `S` is the zero set of `q ∘ e` on the source of `e`.
-* `TauCeti.IsSliceChart.ker_comp_eq_span_tangentConeAt`: if moreover `L` is closed and `e` has
-  invertible derivative `A` at a point of `S` in its source, then the kernel of `q ∘ A` is the
-  tangent space of `S` at that point.
+* `TauCeti.IsSliceChart.ker_comp_eq_span_tangentConeAt`: in the same situation, if `q` is a linear
+  map with kernel `L`, then the kernel of `q ∘ A` is the tangent space of `S` at the point.
 * `TauCeti.IsSliceChart.eventually_forall_mem_span_tangentConeAt_inner_nonneg`: near a point
   where a `C¹` flattening chart is tangent to the identity, the tangent spaces of the flattened
   set stay in the cone where a quadratic form coercive on the model subspace is nonnegative.
@@ -62,21 +63,6 @@ of two submanifolds, does not depend on the charts used to verify it.
 public section
 
 open Filter Set Topology
-
-namespace TauCeti.IsSliceChart
-
-/-- If the chart `e` flattens `S` onto `L` and `q` is a linear map of kernel `L`, then `S` is the
-zero set of `q ∘ e` on the source of `e`. -/
-theorem map_apply_eq_zero_iff {R E F G : Type*} [Semiring R] [TopologicalSpace E]
-    [AddCommMonoid F] [Module R F] [TopologicalSpace F]
-    [AddCommMonoid G] [Module R G] {e : OpenPartialHomeomorph E F} {L : Submodule R F} {S : Set E}
-    (h : IsSliceChart e (L : Set F) S) {q : F →ₗ[R] G} (hker : q.ker = L) {z : E}
-    (hz : z ∈ e.source) : q (e z) = 0 ↔ z ∈ S := by
-  rw [← LinearMap.mem_ker, hker, ← SetLike.mem_coe, ← h.mem_iff hz]
-
-end TauCeti.IsSliceChart
-
-section Normed
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -147,21 +133,38 @@ namespace IsSliceChart
 variable {e : OpenPartialHomeomorph E F} {L : Submodule 𝕜 F} {S : Set E} {y : E}
   {A : E ≃L[𝕜] F}
 
+/-- If a chart `e` of a topological space flattens `S` onto a subset `T` of the model space, the
+tangent cone of `S` read in `e`, at a point of the source of `e`, is that of `T`. -/
+theorem tangentConeAt_preimage_symm {𝕜 X F : Type*} [TopologicalSpace X] [AddCommGroup F]
+    [SMul 𝕜 F] [TopologicalSpace F] [ContinuousAdd F] {e : OpenPartialHomeomorph X F} {T : Set F}
+    {S : Set X} {y : X} (h : IsSliceChart e T S) (hy : y ∈ e.source) :
+    tangentConeAt 𝕜 (e.symm ⁻¹' S) (e y) = tangentConeAt 𝕜 T (e y) := by
+  have ht : e.target ∈ 𝓝 (e y) := e.open_target.mem_nhds (e.map_source hy)
+  have hS : e.symm ⁻¹' S ∩ e.target = T ∩ e.target := by
+    ext w
+    refine and_congr_left fun hw ↦ ?_
+    rw [mem_preimage, h.mem_iff (e.map_target hw), e.right_inv hw]
+  rw [← tangentConeAt_inter_nhds ht, hS, tangentConeAt_inter_nhds ht]
+
+/-- If a chart `e` of a topological space flattens `S` onto a closed subspace `L`, the tangent cone
+of `S` read in `e`, at a point of `S` in the source of `e`, is `L`. -/
+theorem tangentConeAt_preimage_symm_of_isClosed {𝕜 X F : Type*} [DivisionRing 𝕜]
+    [TopologicalSpace 𝕜] [(𝓝[≠] (0 : 𝕜)).NeBot] [TopologicalSpace X] [AddCommGroup F] [Module 𝕜 F]
+    [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul 𝕜 F] {e : OpenPartialHomeomorph X F}
+    {L : Submodule 𝕜 F} {S : Set X} {y : X} (h : IsSliceChart e (L : Set F) S)
+    (hL : IsClosed (L : Set F)) (hy : y ∈ e.source) (hyS : y ∈ S) :
+    tangentConeAt 𝕜 (e.symm ⁻¹' S) (e y) = L := by
+  rw [h.tangentConeAt_preimage_symm hy, L.tangentConeAt_eq hL ((h.mem_iff hy).1 hyS)]
+
 /-- **The tangent cone of a flattened set.** If the chart `e` flattens `S` onto a closed linear
 subspace `L` and has invertible derivative `A` at a point `y` of `S`, then the tangent cone of `S`
 at `y` is `A⁻¹ L`. -/
 theorem tangentConeAt_eq_preimage (h : IsSliceChart e (L : Set F) S) (hL : IsClosed (L : Set F))
     (hy : y ∈ e.source) (hyS : y ∈ S) (hA : HasFDerivAt e (A : E →L[𝕜] F) y) :
     tangentConeAt 𝕜 S y = A ⁻¹' L := by
-  have hey : e y ∈ L := (h.mem_iff hy).1 hyS
-  have ht : e.target ∈ 𝓝 (e y) := e.open_target.mem_nhds (e.map_source hy)
-  have hS : e.symm ⁻¹' S ∩ e.target = (L : Set F) ∩ e.target := by
-    ext w
-    refine and_congr_left fun hw ↦ ?_
-    rw [mem_preimage, h.mem_iff (e.map_target hw), e.right_inv hw, SetLike.mem_coe]
   rw [← preimage_image_eq (tangentConeAt 𝕜 S y) A.injective,
-    image_tangentConeAt_eq_tangentConeAt_preimage_symm hy hA, ← tangentConeAt_inter_nhds ht, hS,
-    tangentConeAt_inter_nhds ht, L.tangentConeAt_eq hL hey]
+    image_tangentConeAt_eq_tangentConeAt_preimage_symm hy hA,
+    h.tangentConeAt_preimage_symm_of_isClosed hL hy hyS]
 
 /-- The span of the tangent cone of a set flattened onto a closed subspace `L`, at a point where
 the chart has invertible derivative `A`, is the subspace `A⁻¹ L`. -/
@@ -290,5 +293,3 @@ theorem exists_isSliceChart_bot_of_disjoint {n : ℕ∞ω} {A U : Set E} {y : E}
 end Flatten
 
 end TauCeti
-
-end Normed

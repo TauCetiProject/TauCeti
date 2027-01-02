@@ -136,7 +136,7 @@ theorem exists_param_of_span_mtangentConeAt_sup_eq_top [FiniteDimensional 𝕜 E
   -- `A'` carries the tangent space of `s` onto `L`.
   have hA'L : ∀ z ∈ L, A'.symm z ∈ T := by
     intro z hz
-    rw [← SetLike.mem_coe, ← tangentConeAt_preimage_symm_eq hs hL hy hys,
+    rw [← SetLike.mem_coe, ← hs.tangentConeAt_preimage_symm_of_isClosed hL hy hys,
       ← image_mtangentConeAt_eq_tangentConeAt hy hA'] at hz
     obtain ⟨u, hu, rfl⟩ := hz
     rw [ContinuousLinearEquiv.symm_apply_apply]
@@ -220,7 +220,7 @@ private theorem exists_isSliceChart_inter_preimage_of_mvfderiv_ne_zero [FiniteDi
   -- `A'` carries the tangent space `F` of the cut onto its image `F` in `q'`.
   have hA'F : ∀ z ∈ F, A'.symm z ∈ F := by
     intro z hz
-    rw [← SetLike.mem_coe, ← tangentConeAt_preimage_symm_eq hs₀
+    rw [← SetLike.mem_coe, ← hs₀.tangentConeAt_preimage_symm_of_isClosed
       (Submodule.isClosed_of_finiteDimensional _) hyq' ⟨hys, rfl⟩,
       ← image_mtangentConeAt_eq_tangentConeAt hyq' hA', hmT] at hz
     obtain ⟨u, hu, rfl⟩ := hz

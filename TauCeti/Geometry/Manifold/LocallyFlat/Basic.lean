@@ -79,6 +79,8 @@ locally flat embedded discs are the objects used to define topological sliceness
 * `TauCeti.IsSliceChart.preimage_of_eqOn_add`: if `ρ ∘ f ∘ φ⁻¹ = a + b` with `a` valued in a
   submodule `W` and `b` in a submodule `Z` disjoint from it, and `ρ` flattens `B` onto `Z`, then
   `φ` flattens `f⁻¹ B` onto the zeros of `a`.
+* `TauCeti.IsSliceChart.map_apply_eq_zero_iff`: if a chart `φ` flattens `A` onto a submodule `L`
+  and `q` is a linear map with kernel `L`, then `A` is the zero set of `q ∘ φ` on the source of `φ`.
 * `TauCeti.isSliceChart_singleton`: a chart flattens each point of its source onto its
   coordinates.
 * `TauCeti.isSliceChart_univ_top` and `TauCeti.isSliceChart_singleton_bot`: a chart flattens its
@@ -377,6 +379,13 @@ theorem preimage_of_eqOn_add {R : Type*} [Ring R] [AddCommGroup F'] [Module R F'
   rw [mem_preimage, h.mem_iff (hf hy), hy', SetLike.mem_coe, add_mem_cancel_right (b _).property,
     mem_ofPred_eq, ← ZeroMemClass.coe_eq_zero]
   exact ⟨Submodule.disjoint_def.1 hWZ _ (a _).property, fun h0 ↦ h0 ▸ Z.zero_mem⟩
+
+/-- If the chart `φ` flattens `A` onto `L` and `q` is a linear map of kernel `L`, then `A` is the
+zero set of `q ∘ φ` on the source of `φ`. -/
+theorem map_apply_eq_zero_iff {R G : Type*} [Semiring R] [AddCommMonoid F] [Module R F]
+    [AddCommMonoid G] [Module R G] {L : Submodule R F} (h : IsSliceChart φ (L : Set F) A)
+    {q : F →ₗ[R] G} (hker : q.ker = L) {y : M} (hy : y ∈ φ.source) : q (φ y) = 0 ↔ y ∈ A := by
+  rw [← LinearMap.mem_ker, hker, ← SetLike.mem_coe, ← h.mem_iff hy]
 
 section Parametrization
 

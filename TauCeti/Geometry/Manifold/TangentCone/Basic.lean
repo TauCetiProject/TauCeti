@@ -99,8 +99,6 @@ at `y`.
   tangent space of a preimage is the preimage of the tangent space when the dimensions agree.
 * `TauCeti.image_mtangentConeAt_eq_tangentConeAt`: read in another chart, the tangent cone is
   carried onto the tangent cone in that chart by the derivative of the transition map.
-* `TauCeti.tangentConeAt_preimage_symm_eq`: read in a chart that flattens a set onto a closed
-  subspace `L`, the tangent cone of the set at each of its points is `L`.
 * `TauCeti.map_mtangentConeAt_eq_zero`: a linear map that vanishes on a set read in a chart kills
   its tangent cone carried into that chart.
 * `TauCeti.IsSliceChart.span_mtangentConeAt_eq_comap`: the tangent space of a flattened set is the
@@ -489,27 +487,6 @@ theorem image_mtangentConeAt_eq_tangentConeAt (hy : y ∈ q.source) {A : E ≃L[
     image_tangentConeAt_eq_tangentConeAt_preimage_symm hy' hA, hey, ← tangentConeAt_inter_nhds ht,
     hs, tangentConeAt_inter_nhds ht]
 
-omit [ChartedSpace E M] in
-/-- If a chart `q` flattens `s` onto `S`, the tangent cone of `s` read in `q` at a point of its
-source is that of `S`. -/
-private theorem tangentConeAt_preimage_symm_eq_tangentConeAt {S : Set E} (hs : IsSliceChart q S s)
-    (hy : y ∈ q.source) : tangentConeAt 𝕜 (q.symm ⁻¹' s) (q y) = tangentConeAt 𝕜 S (q y) := by
-  have ht : q.target ∈ 𝓝 (q y) := q.open_target.mem_nhds (q.map_source hy)
-  have hset : q.symm ⁻¹' s ∩ q.target = S ∩ q.target := by
-    ext w
-    refine and_congr_left fun hw ↦ ?_
-    rw [mem_preimage, hs.mem_iff (q.map_target hw), q.right_inv hw]
-  rw [← tangentConeAt_inter_nhds ht, hset, tangentConeAt_inter_nhds ht]
-
-omit [ChartedSpace E M] in
-/-- If a chart `q` flattens `s` onto a closed subspace `L`, the tangent cone of `s` read in `q` at
-a point `y` of `s` is `L`. -/
-theorem tangentConeAt_preimage_symm_eq (hs : IsSliceChart q (L : Set E) s)
-    (hL : IsClosed (L : Set E)) (hy : y ∈ q.source) (hys : y ∈ s) :
-    tangentConeAt 𝕜 (q.symm ⁻¹' s) (q y) = L := by
-  rw [tangentConeAt_preimage_symm_eq_tangentConeAt hs hy,
-    L.tangentConeAt_eq hL ((hs.mem_iff hy).1 hys)]
-
 /-- If `P ∘ q` vanishes on `s` near a point `y` of `s`, then `P` kills the tangent cone of `s`
 at `y`, carried into the chart `q` by the derivative `A` of the transition map. -/
 theorem map_mtangentConeAt_eq_zero {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -615,7 +592,7 @@ theorem IsSliceChart.span_mtangentConeAt_eq_comap (hn : n ≠ 0)
   obtain ⟨hy', -, -, -⟩ := isSliceChart_chartAt_symm_trans hq hs hy
   obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans_of_mem_atlas hn (chart_mem_atlas E y) hq hy'
   have himg := image_mtangentConeAt_eq_tangentConeAt (s := s) hy hA
-  rw [tangentConeAt_preimage_symm_eq hs hL hy hys] at himg
+  rw [hs.tangentConeAt_preimage_symm_of_isClosed hL hy hys] at himg
   rw [OpenPartialHomeomorph.coe_trans] at hA
   rw [(hasMFDerivAt_iff_hasFDerivAt_comp_chartAt_symm.2 hA).mfderiv,
     ← A.injective.preimage_image (mtangentConeAt 𝓘(𝕜, E) s y), himg]
@@ -663,7 +640,7 @@ theorem IsSliceChart.span_mtangentConeAt_sup_eq_top (hn : n ≠ 0)
     rintro _ ⟨v, hv, rfl⟩
     obtain ⟨w, hw, rfl⟩ : v ∈ A '' mtangentConeAt 𝓘(𝕜, E) s y :=
       (image_mtangentConeAt_eq_tangentConeAt (s := s) hy hA).trans
-        (tangentConeAt_preimage_symm_eq_tangentConeAt hs hy) ▸
+        (hs.tangentConeAt_preimage_symm hy) ▸
           L.subset_tangentConeAt ((hs.mem_iff hy).1 hys) hv
     exact Submodule.subset_span (by simpa using hw)
   refine eq_top_iff.2 (le_trans ?_ (sup_le_sup (key h₁ hy₁) (key h₂ hy₂)))
