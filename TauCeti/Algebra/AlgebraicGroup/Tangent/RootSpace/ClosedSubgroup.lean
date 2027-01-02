@@ -141,13 +141,16 @@ theorem mem_nontrivialAdjointWeights_liftBialgHom_iff_of_lieSubalgebra_eq {p : M
         (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap) {α : M} :
     α ∈ Derivation.nontrivialAdjointWeights (Bialgebra.Quotient.liftBialgHom I.toIdeal π hπ) ↔
       α ∈ Derivation.nontrivialAdjointWeights π ∧ p α := by
-  rw [BialgHom.mem_nontrivialAdjointWeights_iff_of_range_eq (p := p) _
+  have hrange : LinearMap.range
+      (Derivation.dualCotangentMap (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) =
+        ⨆ (β) (_ : p β), Derivation.adjointWeightSpace π β := by
+    rw [← I.comap_cotangentLinearEquiv_lieSubalgebra, hI,
+      Submodule.comap_map_eq_of_injective (LinearEquiv.injective _)]
+  rw [BialgHom.mem_nontrivialAdjointWeights_iff_of_range_eq _
       (BialgHom.dualCotangentMap_injective_of_surjective _
-        (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)),
+        (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)) _
+      (by rw [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom, hrange]),
     Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom]
-  rw [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom,
-    ← I.comap_cotangentLinearEquiv_lieSubalgebra, hI,
-    Submodule.comap_map_eq_of_injective (LinearEquiv.injective _)]
 
 end Lift
 
