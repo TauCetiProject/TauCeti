@@ -395,15 +395,8 @@ private theorem integrableOn_sqrt_mul_cutBessel {ν : ℂ} (hν : -3 / 2 < ν.re
 private theorem hankelTransform_cutBessel (ν : ℂ) (r₀ : ℝ) {K : ℝ} (hK : 0 ≤ K) :
     hankelTransform ν (cutBessel ν r₀ K) =
       finiteHankelTransform ν K (fun k ↦ besselJ ν (r₀ * k)) := by
-  funext r
-  rw [hankelTransform_def, finiteHankelTransform_def, intervalIntegral.integral_of_le hK,
-    ← inter_eq_right.2 (Ioc_subset_Ioi_self : Ioc 0 K ⊆ Ioi 0),
-    ← setIntegral_indicator measurableSet_Ioc]
-  refine integral_congr_ae (.of_forall fun k ↦ ?_)
-  simp only [cutBessel_def, indicator_apply]
-  split_ifs
-  · rw [mul_comm (r₀ : ℂ) k]
-  · simp
+  rw [cutBessel_def, hankelTransform_indicator_Ioc ν hK]
+  simp only [mul_comm _ (r₀ : ℂ)]
 
 /-- The truncated inversion integral is the integral of `f` against the truncated kernel, by the
 Parseval relation. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Endpoint
@@ -31,6 +32,8 @@ the value `f a`, and not the derivative.
 
 ## Main results
 
+* `TauCeti.hankelTransform_indicator_Ioc`: cutting a profile off to `(0, a]` gives the finite
+  Hankel transform for `0 ≤ a`.
 * `TauCeti.finiteHankelTransform_zero_radius`: the transform vanishes when the radius is zero.
 * `TauCeti.finiteHankelTransform_add`, `TauCeti.finiteHankelTransform_sub`,
   `TauCeti.finiteHankelTransform_const_mul`, `TauCeti.finiteHankelTransform_neg`: linearity, with
@@ -77,6 +80,18 @@ noncomputable def finiteHankelTransform (ν : ℂ) (a : ℝ) (f : ℝ → ℂ) (
 theorem finiteHankelTransform_def (ν : ℂ) (a : ℝ) (f : ℝ → ℂ) (k : ℝ) :
     finiteHankelTransform ν a f k = ∫ r in (0 : ℝ)..a, f r * besselJ ν (k * r) * r := by
   rw [finiteHankelTransform]
+
+/-- For a nonnegative radius, the Hankel transform of a profile restricted to `(0, a]` and
+extended by zero is its finite Hankel transform. -/
+theorem hankelTransform_indicator_Ioc (ν : ℂ) {a : ℝ} (ha : 0 ≤ a) (f : ℝ → ℂ) :
+    hankelTransform ν ((Ioc 0 a).indicator f) = finiteHankelTransform ν a f := by
+  funext k
+  rw [hankelTransform_def, finiteHankelTransform_def]
+  conv_rhs =>
+    rw [intervalIntegral.integral_of_le ha,
+      ← inter_eq_right.2 (Ioc_subset_Ioi_self : Ioc 0 a ⊆ Ioi 0),
+      ← setIntegral_indicator measurableSet_Ioc]
+  simp only [indicator_mul_left]
 
 /-- The finite Hankel transform on the empty interval is `0`. -/
 @[simp]
