@@ -83,7 +83,7 @@ theorem HasRelativePositionLE.hasRelativePosition_and_hasRelativePosition_of_add
   have hbν' := (majorizes_comp_perm_left_iff σ).mpr hbν
   have hle := ha.hasRelativePositionLE.trans hb'.hasRelativePositionLE hϖ hab
   obtain ⟨hμa, hνb⟩ := haμ.majorizes_and_majorizes_of_add hbν' hμν
-    ((h''.hasRelativePositionLE_iff_majorizes hϖ).mp hle)
+    ((h''.hasRelativePositionLE_iff_majorizes hϖ.not_isUnit).mp hle)
   obtain ⟨σ', hσ'⟩ := majorizes_both_iff_exists_perm.mp ⟨hμa, haμ⟩
   obtain ⟨τ', hτ'⟩ := majorizes_both_iff_exists_perm.mp ⟨hνb, hbν'⟩
   rw [hσ', hτ']

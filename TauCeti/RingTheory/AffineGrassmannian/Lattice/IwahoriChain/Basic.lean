@@ -68,8 +68,8 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
 * `TauCeti.ProjectiveLattice.HasChainPosition.abs_toAdd_left_le_of_isBoundedBy`: a bound for the
   relative position of two bounded chains, if `ξ` is not a unit in `B`.
 * `TauCeti.ProjectiveLattice.IsStandardChain.exists_hasChainPosition` and
-  `TauCeti.ProjectiveLattice.HasChainPosition.unique`: existence and uniqueness of the relative
-  position over a discrete valuation ring.
+  `TauCeti.ProjectiveLattice.HasChainPosition.unique`: existence of the relative position over
+  a discrete valuation ring, and its uniqueness whenever `ξ` is not a unit.
 * `TauCeti.ProjectiveLattice.IsStandardChain.hasChainPosition_iff_forall_hasRelativePosition`: the
   relative position of two chains in terms of the relative positions of their members.
 * `TauCeti.ProjectiveLattice.hasChainPosition_awayNatCastBaseChange_iff`: the relative position of
@@ -685,9 +685,11 @@ theorem IsStandardChain.exists_hasChainPosition (hΛ : IsStandardChain hϖL Λ)
   rw [iwahori, hϖ.maximalIdeal_eq] at hw
   exact hasChainPosition_smul_standardChain_iff.mpr hw
 
-/-- **Uniqueness of the relative position of two chains** over a discrete valuation ring. -/
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- **Uniqueness of the relative position of two chains** if `ϖ` is not a unit, for example a
+uniformizer of a discrete valuation ring. -/
 theorem HasChainPosition.unique (h : HasChainPosition hϖL w Λ Λ')
-    (h' : HasChainPosition hϖL w' Λ Λ') (hϖ : Irreducible ϖ) : w = w' :=
+    (h' : HasChainPosition hϖL w' Λ Λ') (hϖ : ¬ IsUnit ϖ) : w = w' :=
   eq_of_forall_chainPosition_eq_comp fun i j ↦
     (h.hasRelativePosition i j).exists_perm (h'.hasRelativePosition i j) hϖ
 
@@ -702,7 +704,7 @@ theorem IsStandardChain.hasChainPosition_iff_forall_hasRelativePosition
   refine ⟨HasChainPosition.hasRelativePosition, fun h ↦ ?_⟩
   obtain ⟨w', hw'⟩ := hΛ.exists_hasChainPosition hΛ' hϖ
   obtain rfl : w = w' := eq_of_forall_chainPosition_eq_comp fun i j ↦
-    (h i j).exists_perm (hw'.hasRelativePosition i j) hϖ
+    (h i j).exists_perm (hw'.hasRelativePosition i j) hϖ.not_isUnit
   exact hw'
 
 /-- **Relative positions of chains descend.** Let `f : B → B'` be a map of discrete valuation rings
@@ -729,7 +731,7 @@ theorem hasChainPosition_awayNatCastBaseChange_iff {B B' : Type*} [CommRing B] [
   obtain ⟨w', hw'⟩ := ((isStandardChain_awayNatCastBaseChange_iff f hf hB').1
     h.isStandardChain_left).exists_hasChainPosition
       ((isStandardChain_awayNatCastBaseChange_iff f hf hB').1 h.isStandardChain_right) hm
-  rwa [h.unique (hw'.awayNatCastBaseChange f hB') hm']
+  rwa [h.unique (hw'.awayNatCastBaseChange f hB') hm'.not_isUnit]
 
 end DiscreteValuationRing
 

@@ -366,7 +366,8 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
     have h₂ := twoRhoPairing_eq_card_mul_card_compl hμ hm
     -- The vectors `μ` and `b` have the same sum, so they take the value `m` equally often.
     have hcard : #{i | μ i = m} = #P := by
-      have hsum := ((hP.hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).1 h).sum
+      have hsum :=
+        ((hP.hasRelativePositionLE_iff_majorizes (WittVector.irreducible p).not_isUnit).1 h).sum
       have hμm (i) : μ i = if μ i = m then m else m + 1 := by have := hm i; split_ifs <;> omega
       rw [sum_congr rfl fun i _ ↦ hμm i, sum_ite_eq_card_nsmul_add,
         sum_ite_eq_card_nsmul_add] at hsum
@@ -476,7 +477,7 @@ theorem exists_intermediateField_forall_awayNatCastBaseChange_eq_of_chain
   rw [← awayNatCastBaseChange_comp, ← WittVector.map_comp, ← IsScalarTower.algebraMap_eq, h₁,
     hΛ₀] at h₃
   obtain ⟨σ, hσ⟩ := h₃.exists_perm ((hasRelativePosition_zero_iff (.powers (p : 𝕎 M))).2 rfl)
-    (WittVector.irreducible p)
+    (WittVector.irreducible p).not_isUnit
   rw [Pi.zero_comp] at hσ
   rw [hσ, twoRhoPairing_zero] at hle
   rw [twoRhoPairing_sub, twoRhoPairing_sum]

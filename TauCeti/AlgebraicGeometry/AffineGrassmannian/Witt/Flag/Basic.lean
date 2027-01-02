@@ -308,7 +308,7 @@ theorem eq_of_mem_wittChainPositionLocus [Nontrivial S.obj] {x : F.obj S}
     (h' : x ∈ (wittChainPositionLocus w' α β).obj S) : w = w' := by
   obtain ⟨K, _, _, _, ⟨φ⟩⟩ := exists_ringHom_perfectField S.property.natCast_eq_zero
   exact (mem_wittChainPositionLocus.1 h φ).unique (mem_wittChainPositionLocus.1 h' φ)
-    (WittVector.irreducible p)
+    (WittVector.irreducible p).not_isUnit
 
 variable (w α β) in
 /-- A point over a perfect field lies in the locus if this holds over some perfect extension

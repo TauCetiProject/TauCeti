@@ -119,7 +119,7 @@ private theorem exists_finset_forall_hasChainPosition_panelChain
     simp only [Finset.mem_singleton, forall_eq]
     constructor
     · rintro h rfl
-      have := h.unique hc (WittVector.irreducible p)
+      have := h.unique hc (WittVector.irreducible p).not_isUnit
       rw [← this] at hy
       exact lt_irrefl _ hy
     · have hmax := PrincipalIdealRing.isMaximal_of_irreducible (WittVector.irreducible (k := T) p)

@@ -19,9 +19,11 @@ closed, that is, `Λ_d = ϖ^(d/2) Λ₀`, it is the height function of a Dyck wo
 
 A walk in a tree which leaves a vertex and comes back at the same distance without going below it
 returns to the same vertex. So every level chord `(i, j)` of `h` gives an equation
-`Λ_j = ϖ^((j - i)/2) Λ_i`. The chains satisfying these equations for a given `h` are the
-*Dyck chains* of shape `h`. Every chain is a Dyck chain for its own distance function, so the closed
-chains of length `2n` are the union of the sets of Dyck chains for the Dyck words of semilength `n`.
+`Λ_j = ϖ^((j - i)/2) Λ_i`; here `j - i` is even. The chains satisfying these equations for a given
+`h` are the *Dyck chains* of shape `h`. For functions `h` with other steps there can be level chords
+of odd length, and then `(j - i)/2` is the quotient in `ℕ`, rounded down. Every chain is a Dyck
+chain for its own distance function, so the closed chains of length `2n` are the union of the sets
+of Dyck chains for the Dyck words of semilength `n`.
 A chain can be a Dyck chain for several functions `h`. But if the residue field is infinite, then
 for every `h` which starts at `0` and has steps `1` and `-1` there is a *free* chain, which
 satisfies the equation `Λ_j = ϖ^((j - i)/2) Λ_i`, for `j - i` even, only if `(i, j)` is a level
@@ -34,10 +36,10 @@ chord of `h`.
 ## Main results
 
 * `TauCeti.ProjectiveLattice.isDyckChain_succ_iff_of_up` and
-  `TauCeti.ProjectiveLattice.exists_isDyckChain_succ_iff_of_down`: if `h` goes up in the last step,
-  the last lattice is an arbitrary neighbour of the one before it; if `h` goes down in the last step
-  and is the height function of a prefix of a Dyck word, the last lattice is determined by the rest
-  of the chain.
+  `TauCeti.ProjectiveLattice.isDyckChain_succ_iff_of_down`: if `h` goes up in the last step,
+  the last lattice is an arbitrary neighbour of the one before it; if `h` goes down by one in the
+  last step and is a height function of a prefix of a Dyck word before it, the last lattice is
+  determined by the rest of the chain.
 * `TauCeti.ProjectiveLattice.exists_isDyckChain`: every chain of neighbours is a Dyck chain.
 * `TauCeti.ProjectiveLattice.exists_dyckWord_isDyckChain`: closed chains come from Dyck words.
 * `TauCeti.ProjectiveLattice.exists_isDyckChain_forall_isLevelChord`: free chains.
@@ -63,7 +65,9 @@ variable {B K : Type*} [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K
 variable (hξ h) in
 /-- A chain `Λ₀, …, Λ_d` of lattices in `K²` is a *Dyck chain* of shape `h : ℕ → ℕ` if `Λ_i` and
 `Λ_{i+1}` are in relative position `(1, 0)` for all `i < d`, and `Λ_j = ξ^((j - i)/2) Λ_i` for every
-level chord `(i, j)` of `h`. Only the values of `h` on `0, …, d` matter. -/
+level chord `(i, j)` of `h`. The exponent is the quotient in `ℕ`, rounded down; if the steps of `h`
+are `1` and `-1`, then `j - i` is even (`TauCeti.even_sub_of_forall_step`). Only the values of `h`
+on `0, …, d` matter. -/
 structure IsDyckChain (Λ : Fin (d + 1) → ProjectiveLattice B K (Fin 2 → K)) : Prop where
   /-- Successive lattices are neighbours. -/
   step (i : Fin d) : HasRelativePosition hξ (Pi.single 0 1) (Λ i.castSucc) (Λ i.succ)
@@ -71,16 +75,31 @@ structure IsDyckChain (Λ : Fin (d + 1) → ProjectiveLattice B K (Fin 2 → K))
   eq_smul (i j : Fin (d + 1)) (hij : IsLevelChord h i j) :
     Λ j = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((j - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i
 
+section Scalar
+
+variable {i j l : ℕ} {M M' N : ProjectiveLattice B K (Fin 2 → K)}
+
 omit [FaithfulSMul B K] in
-/-- The scalars `ξ ^ ((j - i)/2)` which occur in Dyck chains are multiplicative. -/
-private theorem scalar_smul_scalar_smul {i j l : ℕ} (hij : i ≤ j) (hjl : j ≤ l) (he : Even (j - i))
-    (Λ : ProjectiveLattice B K (Fin 2 → K)) :
-    GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((l - j) / 2 : ℕ) : ℤ)) •
-        GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((j - i) / 2 : ℕ) : ℤ)) • Λ =
-      GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((l - i) / 2 : ℕ) : ℤ)) • Λ := by
+/-- Let `i ≤ j ≤ l` with `j - i` even, and `M' = ξ^((j - i)/2) M`, where quotients are taken in `ℕ`.
+Then the equation `N = ξ^((l - j)/2) M'` is the equation `N = ξ^((l - i)/2) M`. -/
+private theorem eq_scalar_smul_iff_of_eq (hij : i ≤ j) (hjl : j ≤ l) (he : Even (j - i))
+    (h : M' = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((j - i) / 2 : ℕ) : ℤ)) • M) :
+    N = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((l - j) / 2 : ℕ) : ℤ)) • M' ↔
+      N = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((l - i) / 2 : ℕ) : ℤ)) • M := by
   obtain ⟨m, hm⟩ := he
   have hsum : (((l - j) / 2 : ℕ) : ℤ) + ((j - i) / 2 : ℕ) = ((l - i) / 2 : ℕ) := by omega
-  rw [← scalar_zpow_add_smul, hsum]
+  rw [h, ← scalar_zpow_add_smul, hsum]
+
+omit [FaithfulSMul B K] in
+/-- Let `i ≤ j ≤ l` with `j - i` even, and `N = ξ^((l - i)/2) M`. If also `N = ξ^((l - j)/2) M'`,
+then `M' = ξ^((j - i)/2) M`. -/
+private theorem eq_scalar_smul_of_eq (hij : i ≤ j) (hjl : j ≤ l) (he : Even (j - i))
+    (h : N = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((l - i) / 2 : ℕ) : ℤ)) • M)
+    (h' : N = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((l - j) / 2 : ℕ) : ℤ)) • M') :
+    M' = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((j - i) / 2 : ℕ) : ℤ)) • M :=
+  smul_left_cancel _ (h'.symm.trans ((eq_scalar_smul_iff_of_eq hij hjl he rfl).2 h))
+
+end Scalar
 
 /-- Every chain with no steps is a Dyck chain. -/
 @[simp]
@@ -95,74 +114,85 @@ theorem IsDyckChain.congr {h' : ℕ → ℕ} {Λ : Fin (d + 1) → ProjectiveLat
 
 /-- A Dyck chain remains one if the last lattice is removed. -/
 theorem IsDyckChain.init {Λ : Fin (d + 1 + 1) → ProjectiveLattice B K (Fin 2 → K)}
-    (hΛ : IsDyckChain hξ h Λ) : IsDyckChain hξ h (Fin.init Λ) :=
-  ⟨fun i ↦ hΛ.step i.castSucc, fun i j hij ↦ hΛ.eq_smul i.castSucc j.castSucc hij⟩
+    (hΛ : IsDyckChain hξ h Λ) : IsDyckChain hξ h (Fin.init Λ) where
+  step i := by simpa only [Fin.init, Fin.succ_castSucc] using hΛ.step i.castSucc
+  eq_smul i j hij := by
+    simpa only [Fin.init, Fin.val_castSucc] using hΛ.eq_smul i.castSucc j.castSucc (by simpa)
+
+/-- A chain of `d + 1` steps is a Dyck chain if it is one without its last lattice, the last step is
+of type `(1, 0)`, and the equations for the level chords which end at the last place hold. -/
+private theorem IsDyckChain.of_init {Λ : Fin (d + 1 + 1) → ProjectiveLattice B K (Fin 2 → K)}
+    (hΛ : IsDyckChain hξ h (Fin.init Λ))
+    (hl : HasRelativePosition hξ (Pi.single 0 1) (Λ (Fin.last d).castSucc) (Λ (Fin.last (d + 1))))
+    (heq : ∀ i : Fin (d + 1), IsLevelChord h i (d + 1) → Λ (Fin.last (d + 1)) =
+      GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) •
+        Λ i.castSucc) : IsDyckChain hξ h Λ where
+  step i := by
+    induction i using Fin.lastCases with
+    | last => rwa [Fin.succ_last]
+    | cast i => simpa only [Fin.init, Fin.succ_castSucc] using hΛ.step i
+  eq_smul i j hij := by
+    induction i using Fin.lastCases with
+    | last =>
+      obtain rfl : j = Fin.last (d + 1) := (Fin.last_le_iff.1 hij.le)
+      simp
+    | cast i =>
+      induction j using Fin.lastCases with
+      | last => simpa using heq i (by simpa using hij)
+      | cast j => simpa only [Fin.init, Fin.val_castSucc] using hΛ.eq_smul i j (by simpa using hij)
 
 /-- **Steps up.** If `h` goes up in the last step, the last lattice of a Dyck chain of shape `h` can
 be any neighbour of the lattice before it. -/
 theorem isDyckChain_succ_iff_of_up {Λ : Fin (d + 1 + 1) → ProjectiveLattice B K (Fin 2 → K)}
-    (hd : h (d + 1) = h d + 1) :
+    (hd : h d < h (d + 1)) :
     IsDyckChain hξ h Λ ↔ IsDyckChain hξ h (Fin.init Λ) ∧
       HasRelativePosition hξ (Pi.single 0 1) (Λ (Fin.last d).castSucc) (Λ (Fin.last (d + 1))) := by
-  refine ⟨fun hΛ ↦ ⟨hΛ.init, hΛ.step (Fin.last d)⟩, fun ⟨hΛ, hl⟩ ↦ ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩⟩
-  · induction i using Fin.lastCases with
-    | last => exact hl
-    | cast i => exact hΛ.step i
-  · induction j using Fin.lastCases with
-    | last =>
-      obtain rfl : i = Fin.last (d + 1) := Fin.ext (hij.eq_of_up hd)
-      simp
-    | cast j =>
-      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2
-        (Fin.ne_of_val_ne (hij.le.trans_lt j.castSucc_lt_last).ne)
-      exact hΛ.eq_smul i j hij
+  refine ⟨fun hΛ ↦ ⟨hΛ.init, ?_⟩, fun ⟨hΛ, hl⟩ ↦ hΛ.of_init hl fun i hi ↦ ?_⟩
+  · simpa only [Fin.succ_last] using hΛ.step (Fin.last d)
+  · exact absurd (hi.eq_of_up hd) i.is_lt.ne
 
-/-- **Steps down.** Let `h 0, …, h (d + 1)` be the heights of a prefix of a Dyck word. If `h` goes
-down in the last step, the last lattice of a Dyck chain of shape `h` is determined by the other
-lattices: it is a multiple of an earlier lattice `Λ_i`, where `h` has a level chord from `i` to the
-end. -/
-theorem exists_isDyckChain_succ_iff_of_down (hh : IsDyckHeight h (d + 1))
-    (hd : h d = h (d + 1) + 1) : ∃ i : Fin d, IsLevelChord h i (d + 1) ∧
-      ∀ Λ : Fin (d + 1 + 1) → ProjectiveLattice B K (Fin 2 → K),
-        IsDyckChain hξ h Λ ↔ IsDyckChain hξ h (Fin.init Λ) ∧ Λ (Fin.last (d + 1)) =
-          GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) •
-            Λ i.castSucc.castSucc := by
-  obtain ⟨i, hid, hi, hi'⟩ := (hh.mono d.le_succ).exists_isLevelChord_of_down hd
-  let i : Fin d := ⟨i, hid⟩
-  refine ⟨i, hi, fun Λ ↦ ⟨fun hΛ ↦ ⟨hΛ.init,
-    hΛ.eq_smul i.castSucc.castSucc (Fin.last (d + 1)) hi⟩,
-    fun ⟨hΛ, hl⟩ ↦ ⟨fun j ↦ ?_, fun j l hjl ↦ ?_⟩⟩⟩
-  · induction j using Fin.lastCases with
-    | last =>
-      have h₁ : Λ (Fin.last d).castSucc = _ := hΛ.eq_smul i.succ (Fin.last d) hi'
-      -- Here `ξ ^ ((d + 1 - i)/2) Λ_i` is `ξ ^ ((d - (i + 1))/2)` times `ξ Λ_i`.
-      have hexp : (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ) =
-          (((Fin.last d : ℕ) - (i.succ : ℕ) : ℕ) / 2 : ℕ) + 1 := by
-        have := i.is_lt
-        rw [Fin.val_last, Fin.val_succ]
-        omega
-      rw [Fin.succ_last, h₁, hl, hexp, scalar_zpow_add_smul, hasRelativePosition_smul_iff]
-      exact (hΛ.step i).single_scalar_smul
-    | cast j => exact hΛ.step j
-  · induction l using Fin.lastCases with
-    | last =>
-      induction j using Fin.lastCases with
-      | last => simp
-      | cast j =>
-        rw [hl]
-        obtain hij | hij := le_total (i : ℕ) j
-        · have hc := hi.of_trans_right hjl hij
-          have e : Λ j.castSucc = _ := hΛ.eq_smul i.castSucc j hc
-          rw [e]
-          exact (scalar_smul_scalar_smul hij hjl.le (hh.even_sub hc (by omega)) _).symm
-        · have hc := hjl.of_trans_right hi hij
-          have e : Λ i.castSucc.castSucc = _ := hΛ.eq_smul j i.castSucc hc
-          rw [e]
-          exact scalar_smul_scalar_smul hij hi.le (hh.even_sub hc (by omega)) _
-    | cast l =>
-      obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2
-        (Fin.ne_of_val_ne (hjl.le.trans_lt l.castSucc_lt_last).ne)
-      exact hΛ.eq_smul j l hjl
+/-- **Steps down.** Let `h 0, …, h d` be the heights of a prefix of a Dyck word, and let `h` go down
+by one in the step from `d` to `d + 1`. Then the last lattice of a Dyck chain `Λ₀, …, Λ_{d+1}` of
+shape `h` is determined by the other lattices: it is the multiple `ξ^((d + 1 - i)/2) Λ_i`, for any
+level chord of `h` from a place `i ≤ d` to `d + 1`. Such a chord exists by
+`TauCeti.exists_isLevelChord_of_down`. -/
+theorem isDyckChain_succ_iff_of_down {Λ : Fin (d + 1 + 1) → ProjectiveLattice B K (Fin 2 → K)}
+    (hh : IsDyckHeight h d) (hd : h d = h (d + 1) + 1) {i : Fin (d + 1)}
+    (hi : IsLevelChord h i (d + 1)) :
+    IsDyckChain hξ h Λ ↔ IsDyckChain hξ h (Fin.init Λ) ∧ Λ (Fin.last (d + 1)) =
+      GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) •
+        Λ i.castSucc := by
+  refine ⟨fun hΛ ↦ ⟨hΛ.init, ?_⟩, fun ⟨hΛ, hl⟩ ↦ ?_⟩
+  · simpa using hΛ.eq_smul i.castSucc (Fin.last (d + 1)) (by simpa using hi)
+  have heven {a b : ℕ} (hab : IsLevelChord h a b) (hb : b ≤ d) : Even (b - a) :=
+    even_sub_of_forall_step hab.eq fun k hk ↦ hh.step k (hk.2.trans_le hb)
+  -- The chords from `i` and from `j` to `d + 1` differ by a chord between `i` and `j`.
+  have heq (j : Fin (d + 1)) (hj : IsLevelChord h j (d + 1)) : Λ (Fin.last (d + 1)) =
+      GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((d + 1 - j : ℕ) / 2 : ℕ) : ℤ)) •
+        Λ j.castSucc := by
+    obtain hij | hij := le_total (i : ℕ) j
+    · have hc := hi.of_trans_right hj hij
+      exact (eq_scalar_smul_iff_of_eq hij hj.le (heven hc j.is_le) (hΛ.eq_smul i j hc)).2 hl
+    · have hc := hj.of_trans_right hi hij
+      exact (eq_scalar_smul_iff_of_eq hij hi.le (heven hc i.is_le) (hΛ.eq_smul j i hc)).1 hl
+  refine hΛ.of_init ?_ heq
+  -- For the last step, take the step up from `m` to `m + 1` which matches the step down.
+  obtain ⟨m, hm, hm₁, hm₂⟩ := exists_isLevelChord_of_down d.zero_le (by simp [hh.zero])
+    (fun k hk ↦ by have := hh.step k hk.2; omega) hd
+  let m : Fin d := ⟨m, hm.2⟩
+  have h₁ : Λ (Fin.last d).castSucc = GeneralLinearGroup.scalar (Fin 2)
+      (hξ.unit ^ (((d - (m + 1) : ℕ) / 2 : ℕ) : ℤ)) • Λ m.succ.castSucc := by
+    simpa only [Fin.init, Fin.val_last, Fin.val_succ] using
+      hΛ.eq_smul m.succ (Fin.last d) (by simpa using hm₂)
+  -- Here `ξ ^ ((d + 1 - m)/2) Λ_m` is `ξ ^ ((d - (m + 1))/2)` times `ξ Λ_m`.
+  have hexp : (((d + 1 - m : ℕ) / 2 : ℕ) : ℤ) = ((d - (m + 1) : ℕ) / 2 : ℕ) + 1 := by
+    have := m.is_lt
+    omega
+  have hs : HasRelativePosition hξ (Pi.single 0 1) (Λ m.castSucc.castSucc) (Λ m.succ.castSucc) := by
+    simpa only [Fin.init] using hΛ.step m
+  rw [h₁, heq m.castSucc hm₁, Fin.val_castSucc, hexp, scalar_zpow_add_smul,
+    hasRelativePosition_smul_iff]
+  exact hs.single_scalar_smul
 
 omit [FaithfulSMul B K] in
 /-- Suppose that a chain `Λ₀, …, Λ_d` satisfies the equation `Λ_j = ξ^((j - i)/2) Λ_i` only for the
@@ -221,26 +251,28 @@ theorem exists_isDyckChain_forall_isLevelChord {Λ₀ : ProjectiveLattice B K (F
       obtain ⟨M, hM, hM'⟩ := (hinf' (Fin.last d)).exists_notMem_finite (Set.finite_range
         fun i : Fin (d + 1) ↦ GeneralLinearGroup.scalar (Fin 2)
           (hξ.unit ^ (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i)
-      refine ⟨Fin.snoc Λ M, h0' M, (isDyckChain_succ_iff_of_up hd).2 ⟨?_, ?_⟩,
+      refine ⟨Fin.snoc Λ M, h0' M, (isDyckChain_succ_iff_of_up (by omega)).2 ⟨?_, ?_⟩,
         isLevelChord_of_snoc hfree fun i _ e ↦ (hM' ⟨i, e.symm⟩).elim⟩
       · rwa [Fin.init_snoc]
       · rwa [Fin.snoc_last, Fin.snoc_castSucc]
-    · obtain ⟨i, hi, hiff⟩ := exists_isDyckChain_succ_iff_of_down (hξ := hξ) hh hd
+    · obtain ⟨i, hid, hi, -⟩ := exists_isLevelChord_of_down d.zero_le (by simp [hh.zero])
+        (fun k hk ↦ by have := hh.step k (hk.2.trans d.lt_succ_self); omega) hd
+      let i : Fin (d + 1) := ⟨i, hid.2.trans d.lt_succ_self⟩
       refine ⟨Fin.snoc Λ (GeneralLinearGroup.scalar (Fin 2)
-          (hξ.unit ^ (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i.castSucc), h0' _,
-        (hiff _).2
+          (hξ.unit ^ (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i), h0' _,
+        (isDyckChain_succ_iff_of_down (hh.mono d.le_succ) hd hi).2
           ⟨by rwa [Fin.init_snoc], by rw [Fin.snoc_last, Fin.snoc_castSucc]⟩,
         isLevelChord_of_snoc hfree fun j he e ↦ ?_⟩
       have hj := j.is_le
-      have hi₂ : Even (d + 1 - i : ℕ) := hh.even_sub hi le_rfl
+      have hi₂ : Even (d + 1 - i : ℕ) := even_sub_of_forall_step hi.eq fun k hk ↦ hh.step k hk.2
       rw [Nat.even_sub (by omega)] at he hi₂
       obtain hij | hij := le_total (i : ℕ) j
       · have hij₂ : Even (j - i : ℕ) := by rw [Nat.even_sub hij]; tauto
-        exact (hfree i.castSucc j hij hij₂ (smul_left_cancel _ (e.symm.trans
-          (scalar_smul_scalar_smul hij (by omega) hij₂ _).symm))).of_trans_left hi (by omega)
+        exact (hfree i j hij hij₂
+          (eq_scalar_smul_of_eq hij (by omega) hij₂ rfl e)).of_trans_left hi (by omega)
       · have hij₂ : Even (i - j : ℕ) := by rw [Nat.even_sub hij]; tauto
-        exact (hfree j i.castSucc hij hij₂ (smul_left_cancel _ (e.trans
-          (scalar_smul_scalar_smul hij (by omega) hij₂ _).symm))).trans hi
+        exact (hfree j i hij hij₂
+          (eq_scalar_smul_of_eq hij (by omega) hij₂ e rfl)).trans hi
 
 end Ring
 
@@ -273,13 +305,9 @@ theorem exists_isDyckChain (hϖ : Irreducible ϖ)
   have h0 : b 0 = 0 ∧ h 0 = 0 := (hpos 0).fin_two_unique hϖ.not_isUnit (by
     rw [show ![(0 : ℤ) + (0 : ℕ), 0] = 0 from funext fun i ↦ by fin_cases i <;> simp]
     exact (hasRelativePosition_zero_iff (nonZeroDivisors R)).2 rfl)
-  have hb' (k : ℕ) (hk : k ≤ d) : 2 * b k + h k = k := by
+  have hb' (k : ℕ) (hk : k ≤ d) : 2 * b k + h k = k ∧ 0 ≤ b k := by
     induction k with
     | zero => simp [h0]
-    | succ k ih => have := hb k hk; have := ih (by omega); omega
-  have hb0 (k : ℕ) (hk : k ≤ d) : 0 ≤ b k := by
-    induction k with
-    | zero => exact h0.1.ge
     | succ k ih => have := hb k hk; have := ih (by omega); omega
   refine ⟨h, ⟨h0.2, fun k hk ↦ by have := hb k hk; omega⟩, ⟨hΛ, fun i j hij ↦ ?_⟩, fun i ↦ ?_⟩
   · have hj := j.is_le
@@ -293,7 +321,7 @@ theorem exists_isDyckChain (hϖ : Irreducible ϖ)
     have := hij.eq
     have := hij.le
     rw [toSubmodule_injective h₁, show b j - b i = (((j - i : ℕ) / 2 : ℕ) : ℤ) by omega]
-  · obtain ⟨v, hv⟩ := Int.eq_ofNat_of_zero_le (hb0 i i.is_le)
+  · obtain ⟨v, hv⟩ := Int.eq_ofNat_of_zero_le (hb' i i.is_le).2
     have := hb' i i.is_le
     have h := hpos i
     rw [hv, hM] at h
