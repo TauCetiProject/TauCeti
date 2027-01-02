@@ -14,13 +14,14 @@ import TauCeti.Topology.Sheaves.Functors
 # The endomorphism of a direct image
 
 Let `φ` be an endomorphism of a topological space `X` and let `q : X ⟶ Z` be a continuous map with
-`q ∘ φ = q`. The preimage under `q` of an open is stable under `φ`, so a morphism of sheaves
+`q ∘ φ = q`. The preimage under `q` of an open is stable under `φ`, so a morphism of presheaves
 `Φ : F ⟶ φ_* F` acts on the sections of `F` over such preimages. This gives an endomorphism of the
 direct image `q_* F`.
 
 ## Main definitions
 
-* `TopCat.Sheaf.pushforwardEnd`: the endomorphism of `q_* F` given by `Φ : F ⟶ φ_* F`.
+* `TopCat.Presheaf.pushforwardEnd`, `TopCat.Sheaf.pushforwardEnd`: the endomorphism of `q_* F` given
+  by `Φ : F ⟶ φ_* F`, for presheaves and for sheaves.
 
 ## Main results
 
@@ -39,16 +40,34 @@ namespace TopCat
 
 variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z}
 
-variable {C : Type*} [Category* C] (w : 𝟙 X ≫ q = φ ≫ q) {F G : X.Sheaf C}
+variable {C : Type*} [Category* C] (w : 𝟙 X ≫ q = φ ≫ q)
 
-/-- The endomorphism of the direct image `q_* F` given by a morphism `Φ : F ⟶ φ_* F`, where
-`q ∘ φ = q`: the composite `q_* F ⟶ q_* φ_* F = (φ ≫ q)_* F = q_* F`. On the sections over `U`,
-which are those of `F` over the `φ`-stable open `q⁻¹ U`, it is `Φ`. For the structure sheaf of a
-sheafed space this is `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`. -/
+/-- The endomorphism of the direct image `q_* F` of a presheaf given by a morphism `Φ : F ⟶ φ_* F`,
+where `q ∘ φ = q`: the composite `q_* F ⟶ q_* φ_* F = (φ ≫ q)_* F = q_* F`. On the sections over
+`U`, which are those of `F` over the `φ`-stable open `q⁻¹ U`, it is `Φ`. -/
+def Presheaf.pushforwardEnd {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pushforward C φ).obj F) :
+    (Presheaf.pushforward C q).obj F ⟶ (Presheaf.pushforward C q).obj F :=
+  (Presheaf.pushforward C q).map Φ ≫ (Presheaf.Pushforward.comp φ q F).inv ≫
+    (Presheaf.pushforwardEq (w.symm.trans (Category.id_comp q)) F).hom
+
+/-- On sections over `U`, `pushforwardEnd` is `Φ` followed by the restriction from `φ⁻¹ (q⁻¹ U)` to
+`q⁻¹ U`. -/
+@[simp]
+theorem Presheaf.pushforwardEnd_app {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pushforward C φ).obj F)
+    (U : (Opens Z)ᵒᵖ) :
+    (pushforwardEnd w Φ).app U = Φ.app (op ((Opens.map q).obj U.unop)) ≫
+        F.map (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op :=
+  (Presheaf.pushforward_map_comp_pushforwardEq_hom_app _ Φ U).trans
+    (congrArg (_ ≫ F.map ·) (Subsingleton.elim _ _))
+
+variable {F G : X.Sheaf C}
+
+/-- The endomorphism of the direct image `q_* F` of a sheaf given by a morphism `Φ : F ⟶ φ_* F`,
+where `q ∘ φ = q`. It is `TopCat.Presheaf.pushforwardEnd` on the underlying presheaves. For the
+structure sheaf of a sheafed space this is `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`. -/
 def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
     (Sheaf.pushforward C q).obj F ⟶ (Sheaf.pushforward C q).obj F :=
-  ⟨(Presheaf.pushforward C q).map Φ.hom ≫ (Presheaf.Pushforward.comp φ q F.obj).inv ≫
-    (Presheaf.pushforwardEq (w.symm.trans (Category.id_comp q)) F.obj).hom⟩
+  ⟨Presheaf.pushforwardEnd w Φ.hom⟩
 
 /-- On sections over `U`, `pushforwardEnd` is `Φ` followed by the restriction from `φ⁻¹ (q⁻¹ U)` to
 `q⁻¹ U`. -/
@@ -56,8 +75,7 @@ def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
 theorem Sheaf.pushforwardEnd_hom_app (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) (U : (Opens Z)ᵒᵖ) :
     (pushforwardEnd w Φ).hom.app U = Φ.hom.app (op ((Opens.map q).obj U.unop)) ≫
         F.obj.map (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op :=
-  (Presheaf.pushforward_map_comp_pushforwardEq_hom_app _ Φ.hom U).trans
-    (congrArg (_ ≫ F.obj.map ·) (Subsingleton.elim _ _))
+  Presheaf.pushforwardEnd_app w Φ.hom U
 
 /-- `pushforwardEnd` is natural: a morphism `f : F ⟶ G` that intertwines `Φ` with `Ψ` induces a
 morphism of direct images that intertwines the induced endomorphisms. -/

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
+public import Mathlib.Topology.Category.TopCat.Opens
 public import TauCeti.Dynamics.WanderingSet
+public import TauCeti.Topology.Sets.Opens.Translate
 
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.Perm.Basic
@@ -33,6 +35,8 @@ injective on wandering opens, and the preimage of the image of a set is the unio
 
 ## Main results
 
+* `TopCat.opensMap_obj_opensTranslate`: the preimage of a translate `φ⁻ᵏ V` under `φ` is the next
+  one.
 * `TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient`: the fibres of `q` are the orbits of `φ`.
   `TopCat.apply_eq_apply_iff_perm_zpow_of_isColimit_cyclicQuotient` is the version for a continuous
   bijection `φ`.
@@ -54,6 +58,13 @@ namespace TopCat
 universe u
 
 variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z} {w : 𝟙 X ≫ q = φ ≫ q}
+
+/-- The preimage of `e⁻ᵏ V` under `e` is `e⁻⁽ᵏ⁺¹⁾ V`. -/
+theorem opensMap_obj_opensTranslate {e : X ≃ₜ X} {V : TopologicalSpace.Opens X} (he : ⇑φ = e)
+    (k : ℤ) : (TopologicalSpace.Opens.map φ).obj (e.opensTranslate V k) =
+      e.opensTranslate V (k + 1) := by
+  ext x
+  simp [he, zpow_add_one]
 
 section OfIsColimit
 

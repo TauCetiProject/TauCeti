@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Topology.Category.TopCat.CyclicQuotient
@@ -13,6 +13,7 @@ public import TauCeti.Topology.Sets.Opens.Translate
 public import TauCeti.Topology.Sheaves.Pushforward.End
 
 import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
+import TauCeti.CategoryTheory.Sites.IsSheafForTrans
 import TauCeti.CategoryTheory.Sites.Preadditive
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Data.Int.Recursion
@@ -102,8 +103,12 @@ theorem Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen
     -- the restriction maps of `F ⋙ forget` are those of `F` by definition
     exact hF'.exists_isGluing_of_pairwise_disjoint
       (fun _ _ hij ↦ hV.disjoint_opensTranslate hij) s
+  -- the translates cover `W`
+  have hcover : Sieve.ofArrows _ (fun k ↦ homOfLE (hT k)) ∈ Opens.grothendieckTopology _ W :=
+    (TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr fun _ hx ↦
+      Opens.mem_iSup.mp ((Homeomorph.iSup_opensTranslate_eq hW).ge hx)
   refine ⟨r, (((isSheaf_iff_isSheaf_of_type _ _).mp hF').isSheafFor _
-    (Homeomorph.ofArrows_opensTranslate_mem hW)).isSeparatedFor.ext ?_⟩
+    hcover).isSeparatedFor.ext ?_⟩
   rintro _ _ ⟨j⟩
   obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by lia⟩
   -- by definition, `T k` is evaluated one map at a time, and the restriction maps of `φ_* F` are

@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transpor
 import Mathlib.Topology.Sheaves.Limits
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Units
+import TauCeti.Topology.Sheaves.Pushforward.End
 
 /-!
 # The structure presheaf of the Frobenius orbit space
@@ -301,9 +302,9 @@ the map `𝒪_𝒴(q⁻¹U) → 𝒪_𝒴(φ⁻¹q⁻¹U) = 𝒪_𝒴(q⁻¹U)` 
 def pushforwardSpaYPresheafFrobenius :
     (TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ) ⟶
       (TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ) :=
-  (TopCat.Presheaf.pushforward _ (quotientTopHom hI)).map (spaYPresheafFrobenius P hI) ≫
-    (TopCat.Presheaf.Pushforward.comp _ _ _).inv ≫
-    (TopCat.Presheaf.pushforwardEq (frobeniusTopHom_comp_quotientTopHom hI) _).hom
+  TopCat.Presheaf.pushforwardEnd
+    ((Category.id_comp _).trans (frobeniusTopHom_comp_quotientTopHom hI).symm)
+    (spaYPresheafFrobenius P hI)
 
 /-- The component of `pushforwardSpaYPresheafFrobenius` on `U ⊆ 𝒳` is the component of
 `spaYPresheafFrobenius` on `q⁻¹U`, followed by the identification `φ⁻¹q⁻¹U = q⁻¹U`. -/
@@ -315,7 +316,8 @@ theorem pushforwardSpaYPresheafFrobenius_app (U : (Opens (spaX hI))ᵒᵖ) :
           (by rw [← Opens.map_comp_obj, frobeniusTopHom_comp_quotientTopHom] :
             (Opens.map (frobeniusTopHom hI)).obj ((Opens.map (quotientTopHom hI)).obj U.unop) =
               (Opens.map (quotientTopHom hI)).obj U.unop))) := by
-  simp [pushforwardSpaYPresheafFrobenius]
+  rw [pushforwardSpaYPresheafFrobenius, TopCat.Presheaf.pushforwardEnd_app]
+  exact congrArg (_ ≫ (spaYPresheaf P ϖ).map ·) (Subsingleton.elim _ _)
 
 end Frobenius
 
