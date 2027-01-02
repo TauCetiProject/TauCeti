@@ -25,9 +25,10 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Integral.SchurTest
 
 /-!
-# Young's inequality for convolution
+# Young's inequality for convolution and averages of translates
 
-This file proves four forms of Young's inequality for convolution.
+This file proves five forms of Young's inequality, covering convolution on a group and averages of
+translates along a map into a group.
 
 ## `L¹ ⋆ L² ⊆ L²` for the Lebesgue-integral convolution
 
@@ -57,8 +58,9 @@ let `ν` be an s-finite measure, and let `(f ⋆ₘₗ[ν] g) x = ∫⁻ y, f y 
 (`MeasureTheory.eLpNorm_mlconvolution_le_lintegral_mul`, with additive form
 `MeasureTheory.eLpNorm_lconvolution_le_lintegral_mul`). It is the weighted form
 `TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le` of Minkowski's integral inequality together with
-the invariance `‖g (y⁻¹ * ·)‖_p = ‖g‖_p` of the `Lᵖ` norm under left translation. This is the
-argument for the bound `MeasureTheory.eLpNorm_lintegral_convolution_le` of the next section.
+the invariance `‖g (y⁻¹ * ·)‖_p = ‖g‖_p` of the `Lᵖ` norm under left translation. The same
+argument gives the translate-average bound `AEMeasurable.eLpNorm_lintegral_mul_eNorm_comp_sub_le`
+of the next section.
 
 For the convolution `(f ⋆ₘ[ν] g) x = ∫ y, f y * g (y⁻¹ * x) ∂ν` of scalar functions
 (`MeasureTheory.mconvolution`), with `f` and `g` almost everywhere strongly measurable, this
@@ -67,6 +69,30 @@ and `L¹ ⋆ Lᵖ ⊆ Lᵖ` (`MeasureTheory.Integrable.memLp_mconvolution`), as 
 convolution below. If `μ` is moreover invariant under inversion, Hölder's inequality gives the
 pointwise bound `‖(f ⋆ₘ[μ] g) x‖ ≤ ‖f‖_p ‖g‖_q` for Hölder conjugate `p` and `q`
 (`MeasureTheory.eNorm_mconvolution_le_eLpNorm_mul_eLpNorm`).
+
+## Averages of translates along a map into a group
+
+Let `μ` be an s-finite right-invariant measure on a measurable additive group `G`, let `ν` be an
+s-finite measure on a measurable space `E`, and let `π : E → G` be almost everywhere measurable.
+For `1 ≤ p ≤ ∞`, an almost everywhere measurable weight `w : E → ℝ≥0∞`, and an almost everywhere
+strongly measurable `g : G → F`, the weighted form
+`TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le` of Minkowski's integral inequality together with
+right-translation invariance `‖g (· - π y)‖_p = ‖g‖_p` yields the lower-integral bound
+
+`‖x ↦ ∫⁻ y, w y * ‖g (x - π y)‖ₑ ∂ν‖_p ≤ (∫⁻ y, w y ∂ν) ‖g‖_p`
+
+(`AEMeasurable.eLpNorm_lintegral_mul_eNorm_comp_sub_le`). For an almost everywhere strongly
+measurable kernel `k : E → 𝕜` acting on a real normed space `F` via a bounded scalar
+multiplication, the Bochner average `x ↦ ∫ y, k y • g (x - π y) ∂ν` is almost everywhere strongly
+measurable when `g` is (`MeasureTheory.AEStronglyMeasurable.integral_smul_comp_sub_comp`) and
+satisfies
+
+`‖x ↦ ∫ y, k y • g (x - π y) ∂ν‖_p ≤ (∫⁻ y, ‖k y‖ₑ ∂ν) ‖g‖_p`
+
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_integral_smul_comp_sub_comp_le`). Taking `E = G`
+and `π = id` recovers the `L¹ ⋆ Lᵖ` lower-integral bound
+`MeasureTheory.eLpNorm_lintegral_convolution_le` below, while taking the covering map
+`ℝ → AddCircle 1` applies to kernels on `ℝ` acting on periodic functions.
 
 ## `L¹ ⋆ Lᵖ ⊆ Lᵖ` for the Bochner convolution
 
@@ -82,9 +108,8 @@ integrability hypotheses: it is informative exactly when the right side is finit
 from the pointwise bound `‖(f ⋆[L] g)(x)‖ₑ ≤ ‖L‖ₑ ∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ` and the bound
 `‖x ↦ ∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ‖_p ≤ ‖f‖₁ ‖g‖_p` on this lower integral, which after
 multiplication by `‖L‖ₑ` dominates `‖f ⋆[L] g‖ₑ`
-(`MeasureTheory.eLpNorm_lintegral_convolution_le`). The latter is the weighted form
-`TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le` of Minkowski's integral inequality together with
-the translation invariance `‖g (· - t)‖_p = ‖g‖_p`.
+(`MeasureTheory.eLpNorm_lintegral_convolution_le`). The latter is the case `E = G`, `π = id`,
+`ν = μ` of `AEMeasurable.eLpNorm_lintegral_mul_eNorm_comp_sub_le` above.
 When `f` is integrable and `g ∈ Lᵖ`, the unscaled lower integral therefore has finite `Lᵖ` norm, so
 it is finite almost everywhere. At each such `x` the integrand `t ↦ L (f t) (g (x - t))` is
 integrable, that is, almost everywhere strongly measurable with finite lower integral of its norm
