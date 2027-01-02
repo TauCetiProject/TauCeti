@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.Grp.EpiMono
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
+public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -19,6 +20,7 @@ public import Mathlib.CategoryTheory.Yoneda
 
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 
 /-!
 # The preadditive Yoneda and coYoneda functors
@@ -87,6 +89,8 @@ which is moreover additive.
 * `CategoryTheory.exact_preadditiveYoneda_map_iff`: exactness at a representable functor, for a
   sequence with zero composite.
 * `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda`: the embedding preserves small limits.
+* `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda_obj`: the functor `(-, X)` preserves
+  limits of each essentially small shape.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_zero` and
   `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_zero`: the corepresentation and its
   inverse preserve zero.
@@ -401,6 +405,11 @@ instance preservesLimitsOfShape_preadditiveYoneda (J : Type*) [Category* J] [Sma
     infer_instance
   exact preservesLimitsOfShape_of_reflects_of_preserves _
     ((Functor.whiskeringRight Cᵒᵖ AddCommGrpCat (Type v)).obj (forget AddCommGrpCat))
+
+/-- The functor `(-, X)` into abelian groups preserves limits of each essentially small shape. -/
+lemma preservesLimitsOfShape_preadditiveYoneda_obj (X : C) (J : Type*) [Category* J]
+    [EssentiallySmall.{v} J] : PreservesLimitsOfShape J (preadditiveYoneda.obj X) :=
+  preservesLimitsOfShape_of_equiv (equivSmallModel.{v} J).symm _
 
 namespace Functor.CorepresentableBy
 

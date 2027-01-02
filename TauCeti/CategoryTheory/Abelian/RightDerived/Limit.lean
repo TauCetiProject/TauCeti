@@ -22,9 +22,13 @@ import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Injective
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
+import TauCeti.Algebra.Category.Grp.AB
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Opposite
+import TauCeti.CategoryTheory.Comma.StructuredArrow.Discrete
+import TauCeti.CategoryTheory.Functor.KanExtension.EpiMono
 import TauCeti.CategoryTheory.Functor.KanExtension.Opposite
+import TauCeti.CategoryTheory.Preadditive.Yoneda
 
 /-!
 # Higher inverse limits of morphisms from an exact colimit to an injective object
@@ -38,8 +42,8 @@ filtered `J` and a Grothendieck abelian category `C`.
 ## Main results
 
 * `CategoryTheory.Functor.rightAcyclic_lim_of_isRightKanExtension`: a right Kan extension along
-  `L : A ⥤ B` is acyclic for `lim`, if limits over `A` and over each `StructuredArrow Y L` are exact
-  and the two functor categories have enough injectives.
+  `L : A ⥤ B` of a functor acyclic for `lim` is acyclic for `lim`, if limits over each
+  `StructuredArrow Y L` are exact and the two functor categories have enough injectives.
 * `CategoryTheory.Functor.rightAcyclic_lim_op_comp_preadditiveYoneda_obj`: the inverse system
   `j ↦ Hom(D j, I)` is acyclic for `lim`, under the conditions above.
 
@@ -59,38 +63,18 @@ namespace CategoryTheory
 
 section RightKanExtension
 
-variable {A B E : Type*} [Category* A] [Category* B] [Category* E] [Abelian E] (L : A ⥤ B)
-  [∀ Y, HasLimitsOfShape (StructuredArrow Y L) E]
-  [∀ Y, HasExactLimitsOfShape (StructuredArrow Y L) E]
+variable {A B E : Type*} [Category* A] [Category* B] [Category* E] [Abelian E]
 
-/-- Right Kan extension along `L` preserves epimorphisms if limits over each `StructuredArrow Y L`
-are exact. -/
-instance Functor.preservesEpimorphisms_ran : (L.ran (H := E)).PreservesEpimorphisms where
-  preserves {M N} f hf := by
-    have (Y : B) : Epi ((L.ran.map f).app Y) := by
-      let φ := whiskerLeft (StructuredArrow.proj Y L) f
-      have h : (L.ran.map f).app Y =
-          (L.ranObjObjIsoLimit M Y).hom ≫ lim.map φ ≫ (L.ranObjObjIsoLimit N Y).inv := by
-        rw [← Category.assoc, Iso.eq_comp_inv]
-        refine limit.hom_ext fun g ↦ ?_
-        have := NatTrans.congr_app (L.ranCounit.naturality f) g.right
-        simp only [comp_map, whiskeringLeft_obj_map, NatTrans.comp_app, whiskerLeft_app,
-          id_map] at this
-        simp only [Category.assoc, ranObjObjIsoLimit_hom_π, lim_map, limMap_π,
-          ranObjObjIsoLimit_hom_π_assoc, φ, whiskerLeft_app]
-        rw [← NatTrans.naturality_assoc]
-        exact congrArg _ this
-      have (k : StructuredArrow Y L) : Epi (φ.app k) := inferInstanceAs (Epi (f.app _))
-      have := NatTrans.epi_of_epi_app φ
-      exact h ▸ inferInstance
-    exact NatTrans.epi_of_epi_app _
-
-/-- A right Kan extension `M` along `L : A ⥤ B` is acyclic for the limit, if limits over `A` and
-over each `StructuredArrow Y L` are exact, and `A ⥤ E` and `B ⥤ E` have enough injectives. -/
-theorem Functor.rightAcyclic_lim_of_isRightKanExtension [HasLimitsOfShape A E]
-    [HasExactLimitsOfShape A E] [HasLimitsOfShape B E] [EnoughInjectives (A ⥤ E)]
-    [EnoughInjectives (B ⥤ E)] {M : B ⥤ E} {N : A ⥤ E} (α : L ⋙ M ⟶ N)
-    [hM : M.IsRightKanExtension α] : (lim : (B ⥤ E) ⥤ E).rightAcyclic M := by
+/-- Let `M` be a right Kan extension of `N` along `L : A ⥤ B`. If `N` is acyclic for the limit, then
+`M` is acyclic for the limit, provided that limits over each `StructuredArrow Y L` are exact, and
+that `A ⥤ E` and `B ⥤ E` have enough injectives. -/
+theorem Functor.rightAcyclic_lim_of_isRightKanExtension (L : A ⥤ B)
+    [∀ Y, HasLimitsOfShape (StructuredArrow Y L) E]
+    [∀ Y, HasExactLimitsOfShape (StructuredArrow Y L) E] [HasLimitsOfShape A E]
+    [HasLimitsOfShape B E] [EnoughInjectives (A ⥤ E)] [EnoughInjectives (B ⥤ E)]
+    {M : B ⥤ E} {N : A ⥤ E} (α : L ⋙ M ⟶ N) [hM : M.IsRightKanExtension α]
+    (hN : (lim : (A ⥤ E) ⥤ E).rightAcyclic N) : (lim : (B ⥤ E) ⥤ E).rightAcyclic M := by
+  rw [Functor.rightAcyclic_iff] at hN
   let R := L.ran (H := E)
   let adj := L.ranAdjunction E
   have : R.Additive := adj.right_adjoint_additive
@@ -98,10 +82,10 @@ theorem Functor.rightAcyclic_lim_of_isRightKanExtension [HasLimitsOfShape A E]
   have : R.PreservesInjectiveObjects :=
     Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms adj
   have : R.PreservesHomology := Functor.preservesHomology_of_preservesEpis_and_kernels R
-  have : PreservesFiniteColimits (R ⋙ lim) := preservesFiniteColimits_of_natIso L.ranCompLimIso.symm
   have h := rightAcyclic_obj_of_comp R lim (A := N)
     ((R.rightAcyclic_iff N).2 (R.isZero_rightDerived_succ N))
-    (((R ⋙ lim).rightAcyclic_iff N).2 ((R ⋙ lim).isZero_rightDerived_succ N))
+    (((R ⋙ lim).rightAcyclic_iff N).2 fun q ↦
+      (hN q).of_iso ((NatIso.rightDerived L.ranCompLimIso (q + 1)).app N))
   exact ObjectProperty.prop_of_iso _ (rightKanExtensionUnique _ (L.ranCounit.app N) M α) h
 
 end RightKanExtension
@@ -113,48 +97,15 @@ variable {J : Type w} [Category.{w'} J]
 /-- The inclusion of the discrete category on the objects of `J`. -/
 private abbrev objIncl (J : Type w) [Category.{w'} J] : Discrete J ⥤ J := Discrete.functor id
 
-/-- The objects of `J` over `j`, as a functor from a discrete category. -/
-private abbrev sigmaToCostructuredArrow (j : J) :
-    Discrete (Σ i : J, (i ⟶ j)) ⥤ CostructuredArrow (objIncl J) j :=
-  Discrete.functor fun p ↦ CostructuredArrow.mk (S := objIncl J) (Y := Discrete.mk p.1) p.2
-
-private instance (j : J) : (sigmaToCostructuredArrow j).IsEquivalence where
-  faithful := ⟨fun _ ↦ Subsingleton.elim _ _⟩
-  full := ⟨by
-    rintro ⟨⟨i, p⟩⟩ ⟨⟨i', p'⟩⟩ f
-    obtain rfl : i = i' := Discrete.eq_of_hom f.left
-    obtain rfl : p = p' := by
-      have h := CostructuredArrow.w f
-      rw [show f.left = 𝟙 _ from Subsingleton.elim _ _, Functor.map_id, Category.id_comp] at h
-      exact h.symm
-    exact ⟨𝟙 _, CostructuredArrow.hom_ext _ _ (Subsingleton.elim _ _)⟩⟩
-  essSurj := ⟨fun X ↦ ⟨⟨⟨X.left.as, X.hom⟩⟩, ⟨CostructuredArrow.isoMk (Iso.refl _)⟩⟩⟩
-
-/-- The objects of `Jᵒᵖ` under `Y`, as the opposite of a discrete category. -/
-private noncomputable def sigmaEquivStructuredArrow (Y : Jᵒᵖ) :
-    (Discrete (Σ i : J, (i ⟶ Y.unop)))ᵒᵖ ≌ StructuredArrow Y (objIncl J).op :=
-  (sigmaToCostructuredArrow Y.unop).asEquivalence.op.trans
-    (costructuredArrowOpEquivalence (objIncl J) Y.unop)
-
-private lemma hasExactLimitsOfShape_discrete_op (X : Type*) [Small.{v} X] :
-    HasExactLimitsOfShape (Discrete X)ᵒᵖ AddCommGrpCat.{v} :=
-  .of_domain_equivalence _ ((Discrete.equivalence (equivShrink X)).symm.trans
-    (Discrete.opposite X).symm)
-
 variable [Small.{v} J] [LocallySmall.{v} J]
 
 private instance (Y : Jᵒᵖ) :
     HasExactLimitsOfShape (StructuredArrow Y (objIncl J).op) AddCommGrpCat.{v} :=
-  have := hasExactLimitsOfShape_discrete_op.{v} (Σ i : J, (i ⟶ Y.unop))
-  .of_domain_equivalence _ (sigmaEquivStructuredArrow Y)
+  .of_domain_equivalence _ (Discrete.sigmaEquivalenceStructuredArrowOp id Y)
 
 end Discrete
 
 variable {J : Type w} [Category.{w'} J] {C : Type u} [Category.{v} C]
-
-private lemma preservesLimitsOfShape_preadditiveYoneda_obj [Preadditive C] (I : C) (K : Type*)
-    [Category* K] [EssentiallySmall.{v} K] : PreservesLimitsOfShape K (preadditiveYoneda.obj I) :=
-  preservesLimitsOfShape_of_equiv (equivSmallModel.{v} K).symm _
 
 variable [Abelian C] (I : C)
 
@@ -205,7 +156,8 @@ private lemma exists_shortExact_rightAcyclic (D : J ⥤ C) :
         (S.X₂.op ⋙ preadditiveYoneda.obj I) := by
   -- `P` is the left Kan extension of the family of objects of `D`.
   have (j : J) : HasColimitsOfShape (CostructuredArrow (objIncl J) j) C :=
-    hasColimitsOfShape_of_equivalence (sigmaToCostructuredArrow j).asEquivalence
+    hasColimitsOfShape_of_equivalence (J := Discrete (Σ i : J, (i ⟶ j)))
+      (Discrete.sigmaEquivalenceCostructuredArrow id j)
   let p := ((objIncl J).lanAdjunction C).counit.app D
   have (j : J) : Epi (p.app j) := epi_of_epi_fac
     ((objIncl J).lanUnit_app_app_lanAdjunction_counit_app_app D ⟨j⟩)
@@ -214,10 +166,13 @@ private lemma exists_shortExact_rightAcyclic (D : J ⥤ C) :
     .mk' (ShortComplex.exact_kernel p) inferInstance inferInstance, rfl, ?_⟩
   have (Y : Jᵒᵖ) : PreservesLimitsOfShape (StructuredArrow Y (objIncl J).op)
       (preadditiveYoneda.obj I) := preservesLimitsOfShape_preadditiveYoneda_obj I _
-  have h := (((objIncl J).isPointwiseLeftKanExtensionLeftKanExtensionUnit
-    (objIncl J ⋙ D)).op.postcompose (preadditiveYoneda.obj I)).isRightKanExtension
-  have := hasExactLimitsOfShape_discrete_op.{v} J
+  have h := ((Functor.isPointwiseLeftKanExtensionOfIsLeftKanExtension _
+    ((objIncl J).lanUnit.app (objIncl J ⋙ D))).op.postcompose
+      (preadditiveYoneda.obj I)).isRightKanExtension
+  have : HasExactLimitsOfShape (Discrete J)ᵒᵖ AddCommGrpCat.{v} :=
+    .of_domain_equivalence _ (Discrete.opposite J).symm
   exact Functor.rightAcyclic_lim_of_isRightKanExtension _ _ (hM := h)
+    ((Functor.rightAcyclic_iff _ _).2 (Functor.isZero_rightDerived_succ _ _))
 
 /-- **Higher inverse limits of `Hom(D j, I)` vanish.** Let `I` be an injective object of an abelian
 category `C`, and let `J` be a category which is small relative to the morphisms of `C`. Suppose

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.RingTheory.TensorProduct.Injective
 
@@ -67,6 +68,8 @@ picking out the coefficient of a character, this says how the weight projections
   after composition with a homomorphism `D(X) → D(Y)` given by an injective map `Y → X`.
 * `BialgHom.HasConjugationWeight.pointsHom_mul_mapDomain`: if `X` is a group, then a cocharacter `ψ`
   of `D(X)` acts on `x` through its pairing with `α`, by `ψ(u) x(a) = x(u ^ ⟨α, ψ⟩ a) ψ(u)`.
+* `BialgHom.HasConjugationWeight.conjugate_mapDomain`: conjugation by the generic point of the
+  cocharacter `λ` of `ψ` is `λ(t) x(a) λ(t)⁻¹ = x(t ^ ⟨α, ψ⟩ a)` over Laurent polynomials.
 * `BialgHom.HasConjugationWeight.comp_pointConjugationBialgEquiv`: if `n⁻¹` acts on `D(X)` through
   `w`, then the conjugate of `x` by `n` is normalized through `w α`.
 * `BialgHom.HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff`: the commutation relation
@@ -260,6 +263,31 @@ theorem HasConjugationWeight.pointsHom_mul_mapDomain {R H X A : Type*} [CommRing
   rw [pointsHom_cocharacter, h.mapDomain_mul_mapDomain, ← DiagonalizableGroup.charOfPoint_apply_coe,
     ← DiagonalizableGroup.pointsMulEquiv_apply,
     DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom]
+
+open Cocharacter LaurentPolynomial in
+/-- The point `x(a)` of a homomorphism `x` from `𝔾ₐ`, as a constant point over Laurent polynomials,
+is `x` of the constant `a`. -/
+theorem constPoint_mapDomain_gaPointsMulEquiv_symm {A : Type*} [CommSemiring A] [Algebra R A]
+    (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
+    constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
+  rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
+    IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
+
+open Cocharacter LaurentPolynomial in
+/-- **Conjugation of a subgroup `𝔾ₐ` by a cocharacter.** Let `x : 𝔾ₐ → G` be a homomorphism that
+`D(X)` normalizes through the character `α`, and let `λ` be the cocharacter of `G` given by a
+cocharacter `ψ` of `D(X)`. Then `λ(t) x(a) λ(t)⁻¹ = x(t ^ ⟨α, ψ⟩ a)` over Laurent polynomials. -/
+theorem HasConjugationWeight.conjugate_mapDomain {R H X A : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
+    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ) (a : A) :
+    conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm
+        (.ofAdd (T (DiagonalizableGroup.pairing α ψ) * C a))) := by
+  rw [conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm, genericPoint_eq_pointsHom,
+    h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a), mul_inv_cancel_right]
+  simp
 
 /-- **Conjugation of a homomorphism of weight `α`.** Suppose that `D(X)` normalizes `x : 𝔾ₐ → G`
 through `α`, and let `n` be a rational point of `G` such that `n⁻¹` acts on `D(X)` through `w`. Then
