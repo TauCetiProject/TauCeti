@@ -33,7 +33,8 @@ notion of convergence of the zero sets of a sequence of sections on a noncompact
 * **Compact separation.** A compact set disjoint from the limit has a neighbourhood that the sets
   eventually miss (`TauCeti.IsKuratowskiLimit.exists_mem_nhdsSet_eventually_disjoint`).
 * **Limits of points.** Along a nontrivial filter, if `y i ∈ Z i` eventually and `y i → x`, then
-  `x ∈ Z₀` (`TauCeti.IsKuratowskiLimit.mem_of_tendsto`).
+  `x ∈ Z₀` (`TauCeti.IsKuratowskiLimit.mem_of_tendsto`). It suffices that `y i ∈ Z i` frequently
+  (`TauCeti.IsKuratowskiLimit.mem_of_frequently_of_tendsto`).
 * **Sequential compactness.** In a second-countable space every sequence of sets has a
   subsequence with a Kuratowski limit (`TauCeti.exists_strictMono_isKuratowskiLimit`). The proof
   records, for each set `b` of a countable basis, whether `Z n` meets `b`; this is a point of the
@@ -169,14 +170,20 @@ theorem exists_mem_nhdsSet_eventually_disjoint (h : IsKuratowskiLimit l Z Z₀) 
   exact ⟨V, mem_nhdsWithin_of_mem_nhds (hV.mem_nhds hxV), V, hV.mem_nhdsSet.2 subset_rfl,
     hZU.mono fun i hi ↦ hi.mono_right hVU⟩
 
+/-- **Limits of points frequently in the sets lie in the Kuratowski limit.** If frequently
+`y i ∈ Z i`, and `y i → x`, then `x` lies in the Kuratowski limit. -/
+theorem mem_of_frequently_of_tendsto (h : IsKuratowskiLimit l Z Z₀) {y : ι → X} {x : X}
+    (hy : ∃ᶠ i in l, y i ∈ Z i) (hyx : Tendsto y l (𝓝 x)) : x ∈ Z₀ := by
+  by_contra hx
+  obtain ⟨U, hU, hZU⟩ := h.exists_mem_nhds_eventually_disjoint x hx
+  obtain ⟨i, hi, hiU, hi'⟩ := (hy.and_eventually ((hyx.eventually_mem hU).and hZU)).exists
+  exact Set.disjoint_left.1 hi' hi hiU
+
 /-- **Limits of points of the sets lie in the Kuratowski limit.** If eventually `y i ∈ Z i`, and
 `y i → x` along a nontrivial filter, then `x` lies in the Kuratowski limit. -/
 theorem mem_of_tendsto [l.NeBot] (h : IsKuratowskiLimit l Z Z₀) {y : ι → X} {x : X}
-    (hy : ∀ᶠ i in l, y i ∈ Z i) (hyx : Tendsto y l (𝓝 x)) : x ∈ Z₀ := by
-  by_contra hx
-  obtain ⟨U, hU, hZU⟩ := h.exists_mem_nhds_eventually_disjoint x hx
-  obtain ⟨i, hi, hiU, hi'⟩ := (hy.and ((hyx.eventually_mem hU).and hZU)).exists
-  exact Set.disjoint_left.1 hi' hi hiU
+    (hy : ∀ᶠ i in l, y i ∈ Z i) (hyx : Tendsto y l (𝓝 x)) : x ∈ Z₀ :=
+  h.mem_of_frequently_of_tendsto hy.frequently hyx
 
 end IsKuratowskiLimit
 

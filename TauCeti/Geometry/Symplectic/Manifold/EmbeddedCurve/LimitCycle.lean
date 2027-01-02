@@ -39,8 +39,10 @@ finitely many disjoint embedded `J`-holomorphic curves `C i`.
   with the multiplicities `mᵢ` are a configuration of embedded pseudoholomorphic curves
   (`TauCeti.embeddedCurveConfigurations`) in the class `PD(c₁(L))`, with union `Z`
   (`TauCeti.IsSectionZeroChargeLimit.`
-  `exists_mem_embeddedCurveConfigurations_biUnion_support_eq`). These are the configurations over
-  which Taubes's count of curves runs.
+  `exists_mem_embeddedCurveConfigurations_biUnion_support_eq`). If finitely many marked
+  points lie in `Z`, the curves of this configuration pass through them
+  (`TauCeti.IsSectionZeroChargeLimit.exists_mem_pointConfigurations_biUnion_support_eq`), so it is
+  one of those over which Taubes's count of curves through the points runs.
 * **Torsion.** If moreover `Z` is closed, the limit charges are positive, a closed two-form tames
   `J`, and `c₁(L)` is a torsion class, then `Z` is empty and `c₁(L) = 0`
   (`TauCeti.IsSectionZeroChargeLimit.`
@@ -263,6 +265,34 @@ theorem exists_mem_embeddedCurveConfigurations_biUnion_support_eq [Finite κ]
     · obtain ⟨i, hi⟩ := mem_iUnion.1 (hZ hy)
       exact mem_iUnion₂.2 ⟨_, Finsupp.mem_support_finsetSum_single_iff.2 ⟨i, Finset.mem_univ i,
         ((hdich i).resolve_right fun h ↦ Set.disjoint_left.1 h.1 hi hy).2, rfl⟩, hi⟩
+
+/-- **The limit cycle through marked points.** In the setting of
+`TauCeti.IsSectionZeroChargeLimit.exists_mem_embeddedCurveConfigurations_biUnion_support_eq`, let
+the finitely many points `y p` lie in the support `Z`. Then `Z` is the union of the curves of a
+configuration in the class Poincaré dual to `c₁(L)` whose curves pass through all the points
+(`TauCeti.pointConfigurations`). These are the configurations over which Taubes's count
+`TauCeti.SmoothAlmostComplexStructure.taubesCount` of curves through the points `y p` runs. -/
+theorem exists_mem_pointConfigurations_biUnion_support_eq [Finite κ] {P : Type*} [Finite P]
+    {y : P → X}
+    (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
+    (hC : Pairwise (Disjoint on fun i ↦ range (C i).toFun)) (hZ : Z ⊆ ⋃ i, range (C i).toFun)
+    (hZc : IsClosed Z)
+    (hpos : ∀ (σ : C(𝔻, X)), IsCompact (σ ⁻¹' Z) → ∀ u : ℂ → X, (∀ z : 𝔻, u z = σ z) →
+      IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+        (ball 0 1) → (∃ z w, σ z ≠ σ w) → (∃ z, σ z ∈ Z) →
+          0 < limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z σ)
+    (hy : ∀ p, y p ∈ Z) :
+    ∃ c ∈ pointConfigurations Disjoint (embeddedCurveClass J)
+      (fun S ↦ (toFinite {p | y p ∈ S}).toFinset) {S | IsEmbeddedPseudoholomorphicImage J S}
+      (((J.orientation hE).toHomologicalOrientation hE).secondPoincareDualEquiv hE rfl
+        (TopCat.uliftIntegralCohomologyEquiv (TopCat.of X) 2
+          (lineFirstChernClass ℂ L (finrank_self ℂ)))), ⋃ S ∈ c.support, S = Z := by
+  obtain ⟨c, hc, hcZ⟩ :=
+    h.exists_mem_embeddedCurveConfigurations_biUnion_support_eq hE hC hZ hZc hpos
+  rw [embeddedCurveConfigurations_def] at hc
+  refine ⟨c, mem_pointConfigurations.2 ⟨hc, fun p ↦ ?_⟩, hcZ⟩
+  obtain ⟨S, hS, hpS⟩ := mem_iUnion₂.1 (hcZ ▸ hy p)
+  exact ⟨S, hS, by simpa using hpS⟩
 
 include hE in
 /-- **Torsion first Chern classes give empty limits.** In the setting of

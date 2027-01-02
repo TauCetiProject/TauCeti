@@ -64,6 +64,12 @@ Euler class. The rank hypothesis is `finrank ℂ F = 1`, and the class lives in 
 definitionally the degree `2 * 0 + 2` of `complexEulerClass` in rank `0 + 1`. Integral
 coefficients are `ULift ℤ`, as for the Euler class.
 
+The definition takes the real structures of the fibres as instance arguments, so that it applies to
+bundles of real inner product spaces with a compatible complex structure. They are determined by the
+complex structures: through `TauCeti.lineFirstChernClass_def`,
+`TauCeti.complexEulerClass_eq_complexToReal` replaces them by the restrictions
+`Module.complexToReal`.
+
 The determinant line `TauCeti.DetBundle ℂ F E` has model fibre `ℂ : Type`, while Euler classes ask
 for the base, the fibres and the model fibre to lie in a common universe. So
 `TauCeti.firstChernClass` is stated for bases and fibres in `Type`; the model fibre `F` of `E` is
