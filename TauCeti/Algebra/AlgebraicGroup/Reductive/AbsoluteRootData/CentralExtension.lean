@@ -319,8 +319,27 @@ theorem coroot_descend (i : ι) :
     (D.descend hf hker hJ).rootDatum.coroot i =
       D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le := by
   have h := (D.descendHom hf hker hJ).coroot_coweightMap_apply _ _ i
-  rw [descendHom_indexEquiv, descendHom_coweightMap] at h
-  exact h.symm
+  rw [descendHom_indexEquiv, descendHom_coweightMap, Equiv.refl_symm, Equiv.refl_apply] at h
+  rw [← h]
+  ext χ
+  simp [coroot']
+
+/-- The root datum of the descended absolute root datum pairs the characters of `T` with the linear
+forms on them by evaluation. -/
+@[simp]
+theorem toLinearMap_descend :
+    (D.descend hf hker hJ).rootDatum.toLinearMap = Module.Dual.eval ℤ _ :=
+  have hT := (D.isMaximalTorus_baseChange_of_map_eq hf hker hJ).of_baseChange_of_isAlgebraic.torus
+  have := hT.hasUniqueDiv_additiveCharacterGroup
+  have := hT.isReflexive_additiveCharacterGroup
+  have := D.finite_index
+  comapWeight_toLinearMap ..
+
+/-- The pairings of the roots and coroots of the descended absolute root datum are those of `D`. -/
+@[simp]
+theorem pairing_descend (i j : ι) :
+    (D.descend hf hker hJ).rootDatum.pairing i j = D.rootDatum.pairing i j := by
+  simpa using (D.descendHom hf hker hJ).pairing (i := i) (j := j) |>.symm
 
 end Descent
 
@@ -343,13 +362,15 @@ private theorem exists_hom_of_torus_map_eq :
     ∃ φ : D'.rootDatum.Hom D.rootDatum, ∀ x, D.characterEquiv (φ.weightMap x) =
       CommHopfAlgCat.additiveCharacterMap (CommHopfAlgCat.quotientMap D'.torus D.torus f.hom h.le)
         (D'.characterEquiv x) := by
-  let E := D.descend hf hker h
-  obtain ⟨g, hg⟩ := exists_characterMulEquiv_weightEquiv_eq (D := D') (D' := E) (e := .refl _)
-    (u := .refl _) (HopfIdeal.isCharacterConjugation_self_iff.mpr (one_mem _))
+  obtain ⟨g, hg⟩ := exists_characterMulEquiv_weightEquiv_eq (D := D')
+    (D' := D.descend hf hker h) (e := .refl _) (u := .refl _)
+    (HopfIdeal.isCharacterConjugation_self_iff.mpr (one_mem _))
   refine ⟨(D.descendHom hf hker h).comp g.toHom, fun x ↦ ?_⟩
+  -- The characters of the torus of `D.descend hf hker h` are those of `D'.torus` only after
+  -- unfolding `descend`, so rewriting with `characterEquiv_descend` fails.
   have hx : g.toHom.weightMap x = D'.characterEquiv x :=
-    (LinearEquiv.congr_fun (D.characterEquiv_descend hf hker h) _).symm.trans <|
-      Additive.toMul.injective ((D'.characterMulEquiv_eq_iff E).mp hg x)
+    (LinearEquiv.congr_fun (D.characterEquiv_descend hf hker h) (g.weightEquiv x)).symm.trans <|
+      Additive.toMul.injective ((D'.characterMulEquiv_eq_iff _).mp hg x)
   rw [← characterEquiv_characterPullback, ← hx]
   simp
 
@@ -551,7 +572,8 @@ theorem extensionKernelToFundamentalGroup_injective :
   have : Module.IsReflexive ℤ Y := .of_isPerfPair D.rootDatum.flip.toLinearMap
   have : HasUniqueDiv Y := .of_isTorsionFree ℤ Y
   let D' := D.descend hf hker (D.isMaximalTorus.map_comap hf hker)
-  have h : D'.torus.map f.hom.hom = D.torus := D.isMaximalTorus.map_comap hf hker
+  have h : D'.torus.map f.hom.hom = D.torus := by
+    rw [torus_descend, D.isMaximalTorus.map_comap hf hker]
   rw [extensionKernelToFundamentalGroup_eq]
   exact (D.torusExtensionHom hf hker D' h).mkQ_comp_injective
     (D.cocharacterEquiv.symm.injective.comp (D.cocharacterMap_shortExact hf hker D' h).1)

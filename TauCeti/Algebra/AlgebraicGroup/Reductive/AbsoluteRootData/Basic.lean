@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Subgroup
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
@@ -193,7 +194,7 @@ theorem finite_index : Finite ι :=
 /-- The torus of an absolute root datum, as an object of the category of tori. -/
 @[expose]
 noncomputable def torusObj : TorusCommHopfAlgCat k :=
-  ⟨FiniteTypeCommHopfAlgCat.quotient H D.torus, D.isTorus⟩
+  .ofHopfIdeal D.isTorus
 
 /-- **The restriction to the torus** over the algebraic closure, with values in the group algebra of
 its characters: the coordinate map of the closed immersion `T → G` over the algebraic closure, where

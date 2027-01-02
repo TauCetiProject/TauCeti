@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
@@ -167,9 +168,8 @@ theorem fundamentalGroupMap_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [
 
 /-- A morphism which is surjective on coweights is surjective on algebraic fundamental groups. -/
 theorem fundamentalGroupMap_surjective (hf : Function.Surjective f.coweightMap) :
-    Function.Surjective f.fundamentalGroupMap := by
-  rw [← LinearMap.range_eq_top, fundamentalGroupMap, Submodule.range_mapQ,
-    LinearMap.range_eq_top.mpr hf, Submodule.map_top, Submodule.range_mkQ]
+    Function.Surjective f.fundamentalGroupMap :=
+  Submodule.mapQ_surjective _ _ _ _ hf
 
 /-- The kernel of the induced map consists of the classes of the coweights in the kernel of the
 coweight map. -/
