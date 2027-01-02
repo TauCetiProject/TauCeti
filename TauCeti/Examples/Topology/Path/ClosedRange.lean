@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Compactification.OnePoint.Basic
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Instances.RatLemmas
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Topology.Compactification.OnePoint.Basic
+import TauCeti.Topology.Compactification.OnePoint.FiniteDimension
 import TauCeti.Topology.Compactification.OnePoint.PathConnected
 import TauCeti.Topology.Compactification.OnePoint.Separation
 import TauCeti.Topology.Path.LoopCancellation
@@ -33,8 +32,9 @@ this file show that the second condition is strictly weaker than the first.
 ## Main declarations
 
 * `TauCeti.not_t2Space_onePoint_rat`: the one-point compactification of `ℚ` is not Hausdorff.
-* `TauCeti.not_t2Space_onePoint_of_not_finiteDimensional`: neither is that of an
-  infinite-dimensional topological vector space over a complete nontrivially normed field.
+
+That the one-point compactification of an infinite-dimensional topological vector space is not
+Hausdorff is `OnePoint.not_t2Space_of_not_finiteDimensional`.
 
 ## References
 
@@ -59,14 +59,6 @@ example {K : Type*} [TopologicalSpace K] [CompactSpace K] {f : K → OnePoint �
     IsClosed (range f) :=
   (isCompact_range hf).isClosed_onePoint
 
-/-- The one-point compactification of an infinite-dimensional topological vector space over a
-complete nontrivially normed field is not Hausdorff. -/
-theorem not_t2Space_onePoint_of_not_finiteDimensional {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-    [ContinuousSMul 𝕜 E] (hE : ¬ FiniteDimensional 𝕜 E) : ¬ T2Space (OnePoint E) := fun h ↦
-  have ⟨_, _⟩ := OnePoint.t2Space_iff.1 h
-  hE (.of_locallyCompactSpace 𝕜)
-
 -- The image of every compact space in the one-point compactification of a normed space is closed.
 example {E K : Type*} [NormedAddCommGroup E] [TopologicalSpace K] [CompactSpace K]
     {f : K → OnePoint E} (hf : Continuous f) : IsClosed (range f) :=
@@ -76,7 +68,7 @@ example {E K : Type*} [NormedAddCommGroup E] [TopologicalSpace K] [CompactSpace 
 -- closed, so any two distinct points of it are joined by an arc.
 example : ¬ T2Space (OnePoint (lp (fun _ : ℕ ↦ ℝ) 2)) ∧
     ∀ x y : OnePoint (lp (fun _ : ℕ ↦ ℝ) 2), x ≠ y → ∃ γ : Path x y, Injective γ := by
-  refine ⟨not_t2Space_onePoint_of_not_finiteDimensional (𝕜 := ℝ) lp.not_finite, fun x y hxy ↦ ?_⟩
+  refine ⟨OnePoint.not_t2Space_of_not_finiteDimensional (𝕜 := ℝ) lp.not_finite, fun x y hxy ↦ ?_⟩
   obtain ⟨γ, hγ, -⟩ := (PathConnectedSpace.somePath x y)
     |>.exists_injective_path_range_subset_of_isClosed_range
       (fun _ _ γ ↦ (isCompact_range γ.continuous).isClosed_onePoint) hxy

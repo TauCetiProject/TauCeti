@@ -18,11 +18,11 @@ compactification `OnePoint X`. So the one-point compactification of a path-conne
 contains such a ray is path-connected. This applies to every nontrivial Hausdorff real topological
 vector space, of finite or infinite dimension.
 
-If `X` is Hausdorff, then two distinct points of `OnePoint X` that are joined by a path are joined
-by an arc, that is, by an injective path. This does not ask `X` to be locally compact, so
-`OnePoint X` need not be Hausdorff. What the proof uses is that every path in `OnePoint X` permits
-loop deletion: near a parameter at which it is not at `∞`, the path stays in a compact subset of
-`X`, and this has a complement that is a neighbourhood of `∞`.
+If `X` is Hausdorff, then a path between two distinct points of `OnePoint X` contains an arc between
+them, that is, an injective path. This does not ask `X` to be locally compact, so `OnePoint X` need
+not be Hausdorff. What the proof uses is that every path in `OnePoint X` permits loop deletion: near
+a parameter at which it is not at `∞`, the path stays in a compact subset of `X`, and this has a
+complement that is a neighbourhood of `∞`.
 
 ## Main declarations
 
@@ -32,6 +32,8 @@ loop deletion: near a parameter at which it is not at `∞`, the path stays in a
   a path-connected one-point compactification.
 * `OnePoint.instPathConnectedSpace`: the one-point compactification of a nontrivial Hausdorff real
   topological vector space is path-connected.
+* `Path.exists_injective_path_range_subset_onePoint`: a path between distinct points of `OnePoint X`
+  contains an injective path between them, for `X` Hausdorff.
 * `Joined.exists_injective_path_onePoint`: distinct points of `OnePoint X` that are joined by a
   path are joined by an injective path, for `X` Hausdorff.
 -/
@@ -81,26 +83,18 @@ instance OnePoint.instPathConnectedSpace {E : Type*} [Zero E] [MulActionWithZero
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   refine ContinuousOn.pathConnectedSpace_onePoint_of_tendsto (f := fun t : ℝ ↦ t • v)
     (by fun_prop) (hasBasis_coclosedCompact.tendsto_right_iff.2 fun K ⟨_, hK⟩ ↦ ?_)
-  -- If `t • v` is in `K` for arbitrarily large `t`, it accumulates at some `k`, and then
-  -- `v = t⁻¹ • t • v` accumulates at `0 • k = 0`.
-  by_contra hfreq
-  have : NeBot (atTop ⊓ 𝓟 {t : ℝ | t • v ∈ K}) :=
-    frequently_mem_iff_neBot.1 (by simpa [Filter.Frequently] using hfreq)
-  obtain ⟨u, hu⟩ := Ultrafilter.exists_le (atTop ⊓ 𝓟 {t : ℝ | t • v ∈ K})
-  obtain ⟨k, -, hk⟩ := hK.ultrafilter_le_nhds (u.map fun t : ℝ ↦ t • v)
-    (tendsto_principal.2 (le_principal_iff.1 (hu.trans inf_le_right)))
-  have hlim : Tendsto (fun t : ℝ ↦ t⁻¹ • t • v) u (𝓝 ((0 : ℝ) • k)) :=
-    (tendsto_inv_atTop_zero.mono_left (hu.trans inf_le_left)).smul hk
-  have hev : (fun t : ℝ ↦ t⁻¹ • t • v) =ᶠ[u] fun _ ↦ v :=
-    (hu.trans inf_le_left) ((eventually_ne_atTop 0).mono fun t ht ↦ inv_smul_smul₀ ht v)
-  exact hv (by simpa using tendsto_const_nhds_iff.1 (hlim.congr' hev))
+  -- For `s` near `0`, no point of `s • K` is `v`; take `s = t⁻¹` for large `t`.
+  have hK0 : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ k ∈ K, s • k ≠ v :=
+    hK.eventually_forall_of_forall_eventually fun k _ ↦
+      (continuous_smul.continuousAt (x := ((0 : ℝ), k))).eventually_ne (by simpa using hv.symm)
+  filter_upwards [tendsto_inv_atTop_zero.eventually hK0, eventually_ne_atTop 0] with t ht ht0 hmem
+  exact ht _ hmem (inv_smul_smul₀ ht0 v)
 
-/-- Distinct points of the one-point compactification of a Hausdorff space `X` that are joined by a
-path are joined by an injective path, even if `X` is not locally compact and the compactification is
-therefore not Hausdorff. -/
-theorem Joined.exists_injective_path_onePoint [T2Space X] {x y : OnePoint X} (h : Joined x y)
-    (hxy : x ≠ y) : ∃ γ : Path x y, Injective γ := by
-  obtain ⟨γ⟩ := h
+/-- A path between distinct points of the one-point compactification of a Hausdorff space `X`
+contains an injective path between them, even if `X` is not locally compact and the compactification
+is therefore not Hausdorff. -/
+theorem Path.exists_injective_path_range_subset_onePoint [T2Space X] {x y : OnePoint X}
+    (γ : Path x y) (hxy : x ≠ y) : ∃ γ' : Path x y, Injective γ' ∧ range γ' ⊆ range γ := by
   -- Near a parameter at which `γ` is at `∞` and one at which it is not, `γ` takes distinct values.
   have hinf (s t : I) (hs : γ s = ∞) (ht : γ t ≠ ∞) : ∀ᶠ p in 𝓝 s ×ˢ 𝓝 t, γ p.1 ≠ γ p.2 := by
     obtain ⟨K, hKt, hK, hKc⟩ := local_compact_nhds
@@ -114,8 +108,7 @@ theorem Joined.exists_injective_path_onePoint [T2Space X] {x y : OnePoint X} (h 
     filter_upwards [prod_mem_prod
       ((hcl.isOpen_compl.preimage γ.continuous).mem_nhds hsK) hKt] with p hp heq
     exact hp.1 ⟨p.2, hp.2, heq.symm⟩
-  refine (γ.exists_injective_path_range_subset_of_loopDeletion (fun s t _ hst ↦ ?_) hxy).imp
-    fun _ ↦ And.left
+  refine γ.exists_injective_path_range_subset_of_loopDeletion (fun s t _ hst ↦ ?_) hxy
   replace hst := hst.filter_mono (prod_mono nhdsWithin_le_nhds nhdsWithin_le_nhds)
   by_contra hne
   by_cases hs : γ s = ∞
@@ -133,3 +126,9 @@ theorem Joined.exists_injective_path_onePoint [T2Space X] {x y : OnePoint X} (h 
   exact hst (mem_of_superset
     (prod_mem_prod (γ.continuous.continuousAt hU) (γ.continuous.continuousAt hV))
     fun p hp heq ↦ hUV.ne_of_mem hp.1 hp.2 heq)
+
+/-- Distinct points of the one-point compactification of a Hausdorff space `X` that are joined by a
+path are joined by an injective path. -/
+theorem Joined.exists_injective_path_onePoint [T2Space X] {x y : OnePoint X} (h : Joined x y)
+    (hxy : x ≠ y) : ∃ γ : Path x y, Injective γ :=
+  (h.somePath.exists_injective_path_range_subset_onePoint hxy).imp fun _ ↦ And.left
