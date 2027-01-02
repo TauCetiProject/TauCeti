@@ -42,15 +42,6 @@ theorem finsum_mem_preimage_δ₀_singleton {M : Type*} [AddCommMonoid M]
       exact ⟨⟨x, a⟩, rfl⟩
     · rintro ⟨b, rfl⟩
       exact precomp_δ₀ _ _
-  rw [hrange, finsum_mem_range]
-  rintro ⟨x, a⟩ ⟨y, b⟩ h
-  have he := congrArg (fun τ : ComposableArrows C (n + 1) ↦
-    τ.totalArrow 0 1 (Fin.zero_le _)) h
-  have ha := totalArrow_precomp_zero_one (⟨x, σ.left, a⟩ : Quiver.Total C) σ rfl
-  have hb := totalArrow_precomp_zero_one (⟨y, σ.left, b⟩ : Quiver.Total C) σ rfl
-  simp only [eqToHom_refl, Category.comp_id] at ha hb
-  rw [ha, hb] at he
-  obtain ⟨rfl, _, hab⟩ := Quiver.Total.mk.inj he
-  exact Sigma.ext rfl hab
+  rw [hrange, finsum_mem_range σ.precomp_injective]
 
 end CategoryTheory.ComposableArrows

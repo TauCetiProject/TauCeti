@@ -43,6 +43,8 @@ All vertices of a composable string in a groupoid have the same isomorphism clas
 * `CategoryTheory.ComposableArrows.ext_of_totalArrow`: a string is determined by its arrows.
 * `CategoryTheory.ComposableArrows.ext_succ_of_totalArrow`: a string is determined by its first
   arrow and its remaining arrows.
+* `CategoryTheory.ComposableArrows.precomp_injective`: different arrows into the first vertex of a
+  string give different strings when prepended.
 * `CategoryTheory.ComposableArrows.quotient_mk_obj`: the vertices of a string in a groupoid are
   isomorphic.
 -/
@@ -193,6 +195,18 @@ theorem ext_succ_of_totalArrow {F G : ComposableArrows C (n + 1)} (h : F.δ₀ =
     (w : F.totalArrow 0 1 (Fin.zero_le _) = G.totalArrow 0 1 (Fin.zero_le _)) : F = G := by
   obtain ⟨h₀, h₁, hw⟩ := Quiver.Total.mk.inj w
   exact ext_succ h₀ h ((conj_eqToHom_iff_heq _ _ h₀ h₁).2 hw)
+
+/-- Different arrows into the first vertex of a string give different strings when prepended. -/
+theorem precomp_injective (F : ComposableArrows C n) :
+    Function.Injective fun b : Σ X, (X ⟶ F.left) ↦ F.precomp b.2 := by
+  rintro ⟨X, a⟩ ⟨Y, b⟩ h
+  have he := congrArg (fun G : ComposableArrows C (n + 1) ↦ G.totalArrow 0 1 (Fin.zero_le _)) h
+  have ha := totalArrow_precomp_zero_one (⟨X, F.left, a⟩ : Quiver.Total C) F rfl
+  have hb := totalArrow_precomp_zero_one (⟨Y, F.left, b⟩ : Quiver.Total C) F rfl
+  simp only [eqToHom_refl, Category.comp_id] at ha hb
+  rw [ha, hb] at he
+  obtain ⟨rfl, _, hab⟩ := Quiver.Total.mk.inj he
+  exact Sigma.ext rfl hab
 
 /-- Applying a functor to a string with a prepended arrow prepends the image of that arrow to the
 image of the string. -/

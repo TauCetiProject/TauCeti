@@ -59,11 +59,8 @@ theorem continuous_cutoffPrepend {c : C → k} (hcs : Continuous c)
   have hp := ComposableArrows.isLocalHomeomorph_δ₀ hs.continuous
     IsTopologicalGroupoid.continuous_unit hcomp ht n
   have hcinv ⦃K : Set C⦄ (hK : IsCompact K) :
-      IsCompact (Quiver.Total.right ⁻¹' K ∩ Quiver.Total.left ⁻¹' tsupport c) := by
-    convert (IsTopologicalGroupoid.inverseHomeomorph C).isClosedEmbedding.isCompact_preimage
-      (hc hK) using 1
-    ext a
-    simp
+      IsCompact (Quiver.Total.right ⁻¹' K ∩ Quiver.Total.left ⁻¹' tsupport c) :=
+    IsTopologicalGroupoid.isCompact_preimage_right_inter_preimage_left_iff.2 (hc hK)
   have hsum := hp.continuous_finsum_mem_preimage_singleton hw
     (fun K hK ↦ (ComposableArrows.isCompact_preimage_δ₀_inter hs.continuous
       IsTopologicalGroupoid.continuous_unit hcomp ht.continuous hcinv hK).of_isClosed_subset
