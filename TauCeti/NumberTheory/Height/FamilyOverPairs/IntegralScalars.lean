@@ -70,6 +70,10 @@ instance isFullLattice_restrictIntegers {V : Type*} [AddCommGroup V] [Module ℂ
     (Subring.inclusion ι.integers_eq_integralScalarSubring.le).toAlgebra
   have : IsScalarTower ι.integers (RingHom.integralScalarSubring ι.iso.toRingHom) V :=
     .of_algebraMap_smul fun _ _ ↦ rfl
+  have h : ι.restrictIntegers L = L.restrictScalars ι.integers := by
+    ext x
+    rw [mem_restrictIntegers, Submodule.restrictScalars_mem]
+  rw [h]
   exact Submodule.IsFullLattice.restrictScalars_of_surjective (A := ι.integers)
     (fun ⟨z, hz⟩ ↦ ⟨⟨z, ι.integers_eq_integralScalarSubring.ge hz⟩, rfl⟩) L
 
