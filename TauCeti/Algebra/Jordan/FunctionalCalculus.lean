@@ -78,6 +78,18 @@ theorem spectralEigenvalues_eq_eigenvalues [DecidableEq K] [P : Pow A ℕ] [NatP
   rw [spectralEigenvalues, hd]
   rfl
 
+open TauCeti.NatPowAssoc in
+/-- Every eigenvalue of `x` is an eigenvalue of left multiplication by `x`. The converse fails
+in general, because `x` acts on an off-diagonal Peirce block by the mean of two eigenvalues. -/
+theorem hasEigenvalue_mulLeft_of_mem_spectralEigenvalues {x : A} {μ : K}
+    (hμ : μ ∈ spectralEigenvalues K x) : Module.End.HasEigenvalue (LinearMap.mulLeft K x) μ := by
+  classical
+  let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
+  let : Pow A ℕ := ⟨fun y n ↦ npowRec n y⟩
+  let : NatPowAssoc A := natPowAssoc (TauCeti.isSMulRegular_two K A)
+  rw [spectralEigenvalues_eq_eigenvalues] at hμ
+  exact hasEigenvalue_mulLeft_of_mem_eigenvalues hμ
+
 /-- In a complete system, the eigenvalues are exactly the distinct coefficients. -/
 theorem spectralEigenvalues_eq_image_of_isCompleteSystem [DecidableEq K] {ι : Type*} [Fintype ι]
     {p : ι → A} {a : ι → K} (hp : IsCompleteSystem p) {x : A} (hx : x = ∑ i, a i • p i) :

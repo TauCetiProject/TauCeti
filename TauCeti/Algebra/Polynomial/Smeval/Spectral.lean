@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Algebra.Polynomial.Smeval.Minpoly
 public import TauCeti.LinearAlgebra.Lagrange
@@ -23,9 +24,11 @@ For any split squarefree minimal polynomial, `smevalRingHom_eq_sum_lagrangeBasis
 evaluation as a linear combination of the values at the roots.
 
 The distinct roots of the minimal polynomial are the *eigenvalues* of the element
-(`TauCeti.NatPowAssoc.eigenvalues`). The *spectral idempotent* at `μ` is the value at the
-element of the Lagrange basis polynomial `∏_{ν ≠ μ} (X - ν) / (μ - ν)` on the eigenvalues
-(`TauCeti.NatPowAssoc.spectralIdempotent`). For a split squarefree minimal polynomial:
+(`TauCeti.NatPowAssoc.eigenvalues`), and each is an eigenvalue of left multiplication by the
+element (`TauCeti.NatPowAssoc.hasEigenvalue_mulLeft_of_mem_eigenvalues`). The *spectral idempotent*
+at `μ` is the value at the element of the Lagrange basis polynomial `∏_{ν ≠ μ} (X - ν) / (μ - ν)`
+on the eigenvalues (`TauCeti.NatPowAssoc.spectralIdempotent`). For a split squarefree minimal
+polynomial:
 
 * `TauCeti.NatPowAssoc.smevalRingHom_eq_sum`: `f(x) = ∑ μ, f(μ) • p μ` for every polynomial `f`;
 * `TauCeti.NatPowAssoc.sum_smul_spectralIdempotent`: `∑ μ, μ • p μ = x`;
@@ -129,6 +132,25 @@ theorem eigenvalues_def : eigenvalues K x = (minpoly K x).roots.toFinset :=
 @[simp]
 theorem mem_eigenvalues {μ : K} : μ ∈ eigenvalues K x ↔ μ ∈ (minpoly K x).roots :=
   Multiset.mem_toFinset
+
+/-- Every eigenvalue of `x` is an eigenvalue of left multiplication by `x`. -/
+theorem hasEigenvalue_mulLeft_of_mem_eigenvalues {K S : Type*} [Field K] [DecidableEq K]
+    [NonAssocRing S] [Pow S ℕ] [NatPowAssoc S] [Module K S] [SMulCommClass K S S]
+    [IsScalarTower K S S] {x : S} {μ : K} (hμ : μ ∈ eigenvalues K x) :
+    Module.End.HasEigenvalue (LinearMap.mulLeft K x) μ := by
+  rw [mem_eigenvalues] at hμ
+  obtain ⟨q, hq⟩ := dvd_iff_isRoot.2 (isRoot_of_mem_roots hμ)
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    exact ne_zero_of_mem_roots hμ (by simpa using hq)
+  -- The value at `x` of the cofactor `q` of `X - μ` in the minimal polynomial is an eigenvector.
+  refine Module.End.hasEigenvalue_of_hasEigenvector (x := smevalRingHom K x q)
+    (Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h ↦ ?_⟩)
+  · have h : smevalRingHom K x (minpoly K x) = 0 := smevalRingHom_minpoly x
+    rw [hq] at h
+    simpa [sub_mul, smul_mul_assoc, sub_eq_zero] using h
+  · have h1 : (X - C μ) * q ∣ 1 * q := by simpa [← hq] using (minpoly_dvd_iff x).2 h
+    exact not_isUnit_X_sub_C μ (isUnit_of_dvd_one ((mul_dvd_mul_iff_right hq0).1 h1))
 
 variable (K) in
 /-- The spectral idempotent of `x` at `μ`: the value at `x` of the Lagrange basis polynomial
