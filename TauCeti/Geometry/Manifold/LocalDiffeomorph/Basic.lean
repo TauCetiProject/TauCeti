@@ -55,10 +55,10 @@ diffeomorphism of the model space read through it has explicit source and forwar
 
 ## Main results
 
-* `TauCeti.isLocalDiffeomorphAt_comp_extChartAt_symm_add`: a `C^n` map, `1 ≤ n`, from a boundaryless
-  manifold to a manifold modelled on a finite-dimensional space `E`, restricted to a chart slice
-  parametrized by `E`, is a local diffeomorphism at the base point if its differential is injective
-  along the slice.
+* `TauCeti.isLocalDiffeomorphAt_comp_extChartAt_symm_add`: a `C^n` map, `1 ≤ n`, from a manifold
+  with a boundaryless model to a manifold modelled on a finite-dimensional space `E`, restricted to
+  a chart slice parametrized by `E`, is a local diffeomorphism at the base point if its differential
+  is injective along the slice.
 * `IsLocalDiffeomorph.coe_diffeomorphOfBijective`: the associated global diffeomorphism
   has the original forward map.
 * `OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`: extend any maximal-atlas chart
