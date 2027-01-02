@@ -139,9 +139,11 @@ private theorem strip_subset {ε ε' : ℝ} (h : ε' ≤ ε) : 𝕊 ε' ⊆ 𝕊
 
 /-! ### Bounds by exponentials -/
 
-/-- A continuous function whose square is exponentially close to `m²` on a preconnected set is
-exponentially close to a real constant, and its norm is at least `m / 2`. In the proof the constant
-is one of `±m`, which the statement does not record. -/
+/-- Let `m > 0`, and let `f` be continuous on a preconnected set `H`, with
+`‖f z ^ 2 - m ^ 2‖ ≤ K exp (-π |Re z|)` on `H`, where this bound is at most `m ^ 2 / 2` everywhere
+on `H`. Then there is a real constant `κ` with `‖f z - κ‖ ≤ K / m * exp (-π |Re z|)` and
+`m / 2 ≤ ‖f z‖` on `H`. In the proof the constant is one of `±m`, which the statement does not
+record. -/
 private theorem exists_forall_norm_sub_le_of_sq {f : ℂ → ℂ} {H : Set ℂ} {m K : ℝ} (hm : 0 < m)
     (hH : IsPreconnected H) (hf : ContinuousOn f H)
     (h : ∀ z ∈ H, ‖f z ^ 2 - (m : ℂ) ^ 2‖ ≤ K * rexp (-(π * |z.re|)))
@@ -471,11 +473,12 @@ private theorem norm_add_le_of_norm_sub_le {x k : ℂ} {K L t : ℝ}
         gcongr
     _ ≤ 3 * K * L := by nlinarith
 
-/-- **The frame at an end.** Suppose that `g (p 0 - p 1)` is comparable to a function `L`, differs
-from `k` by at most a multiple of `L exp (-π |Re z|)`, and that `k` is at most a multiple of `L`.
-Then the derivative of the rectangle is at most a multiple of `exp (-θ 0 |Re z|)`, the second member
-of the frame is at most a multiple of `L exp (-θ 1 |Re z|)`, and the inverse of the determinant of
-the two is at most a multiple of the inverse of the product of these sizes. -/
+/-- **The frame at an end.** Let the end `H` be open and let `θ 0 ≤ θ 1`. Suppose that on `H` the
+norm of `g (p 0 - p 1)` is at least a positive multiple of a function `L > 0`, that `g (p 0 - p 1)`
+differs from `k` by at most a multiple of `L exp (-π |Re z|)`, and that `k` is at most a multiple of
+`L`. Then the derivative of the rectangle is at most a multiple of `exp (-θ 0 |Re z|)`, the second
+member of the frame is at most a multiple of `L exp (-θ 1 |Re z|)`, and the inverse of the
+determinant of the two is at most a multiple of the inverse of the product of these sizes. -/
 private theorem IsCornerEnd.exists_frame_bounds {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : Fin 2 → ℂ → ℂ}
     {θ : Fin 2 → ℝ} (h : IsCornerEnd v H p θ) (hθ : θ 0 ≤ θ 1) (hH : IsOpen H) {g k : ℂ → ℂ}
     {L : ℂ → ℝ} {c K : ℝ} (hc : 0 < c) (hL : ∀ z ∈ H, c * L z ≤ ‖g z * (p 0 z - p 1 z)‖)
@@ -637,9 +640,11 @@ end IsHolomorphicRectangle
 
 /-! ### The frame near the ends -/
 
-/-- **The frame near `-∞`.** There is a real number `κ` such that the frame has the expected size
-for every constant `κ'` in `k = κ + κ' exp (π z)`. In the proof `κ` is the limit of the function
-`g (p 0 - p 1)`, whose square is the model function; the statement only gives the bounds. -/
+/-- **The frame near `-∞`.** Let `θ 0 ≤ θ 1`, and let `g` be continuous on the strip with
+`(g (x - y))²` equal to the model function, where `x` and `y` are the points of the pair. Then there
+are `R'` and a real number `κ` such that, for every real constant `κ'` in `k = κ + κ' exp (π z)`,
+the frame has the expected size on the part of the strip with `Re z < -R'`. In the proof `κ` is the
+limit of `g (p 0 - p 1)`; the statement only gives the bounds. -/
 private theorem IsCornerEnd.exists_frame_bounds_atBot {v : ℂ → Sym ℂ 2} {ε R : ℝ}
     {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ} (h : IsCornerEnd v {z ∈ 𝕊 ε | z.re < -R} p θ)
     (hθ : θ 0 ≤ θ 1) {g : ℂ → ℂ} {ζ : ℂ} (hg : ContinuousOn g (𝕊 ε))
@@ -735,10 +740,12 @@ private theorem IsCornerEnd.exists_limit_atTop {v : ℂ → Sym ℂ 2} {ε R : �
     gcongr
     exact (hκ' z hz).2
 
-/-- **The frame near `∞`.** There is a real number `κ'` such that the frame has the expected size
-for every constant `κ` in `k = κ + κ' exp (π z)`. In the proof `κ'` is the limit of
-`g (p 0 - p 1) exp (-π z)` from `TauCeti.StripSobolev.IsCornerEnd.exists_limit_atTop`; the statement
-only gives the bounds. -/
+/-- **The frame near `∞`.** Let `θ 0 ≤ θ 1`, and let `g` be continuous on the strip with
+`(g (x - y))²` equal to the model function, where `x` and `y` are the points of the pair. Then there
+are `R'` and a real number `κ'` such that, for every real constant `κ` in `k = κ + κ' exp (π z)`,
+the frame has the expected size on the part of the strip with `R' < Re z`. In the proof `κ'` is the
+limit of `g (p 0 - p 1) exp (-π z)` from `TauCeti.StripSobolev.IsCornerEnd.exists_limit_atTop`; the
+statement only gives the bounds. -/
 private theorem IsCornerEnd.exists_frame_bounds_atTop {v : ℂ → Sym ℂ 2} {ε R : ℝ}
     {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ} (h : IsCornerEnd v {z ∈ 𝕊 ε | R < z.re} p θ)
     (hθ : θ 0 ≤ θ 1) {g : ℂ → ℂ} {ζ : ℂ} (hg : ContinuousOn g (𝕊 ε))
