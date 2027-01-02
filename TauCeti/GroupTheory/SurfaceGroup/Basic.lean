@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.Pi
@@ -70,6 +71,8 @@ surface glued from two pieces along a boundary curve.
   and its values at the peripheral generators.
 * `TauCeti.SurfaceGroup.OrientableGenerator.castSucc`: the generators of `S⁺(g, m)` among those
   of `S⁺(g + 1, m)`, missing the two generators of the last handle.
+* `TauCeti.SurfaceGroup.orientableHandlePrefix g n`: the product of the first `n` handle
+  commutators of the relator of `S⁺(g, 0)`.
 
 ## Main results
 
@@ -443,6 +446,61 @@ theorem orientableRelator_eq_prod_mul_prod (g m : ℕ) :
 theorem orientableRelator_zero_eq_prod (g : ℕ) :
     orientableRelator g 0 = (List.ofFn (orientableHandle g 0)).prod := by
   rw [orientableRelator_eq_prod_mul_prod, List.ofFn_zero, List.prod_nil, mul_one]
+
+/-- The product `[a₁, b₁] ⋯ [aₙ, bₙ]` of the first `n` handle commutators of the relator of the
+closed surface group `S⁺(g, 0)`, in the free group. -/
+def orientableHandlePrefix (g n : ℕ) : FreeGroup (OrientableGenerator g 0) :=
+  ((List.ofFn (orientableHandle g 0)).take n).prod
+
+theorem orientableHandlePrefix_def (g n : ℕ) :
+    orientableHandlePrefix g n = ((List.ofFn (orientableHandle g 0)).take n).prod :=
+  (rfl)
+
+/-- The empty product of handles is trivial. -/
+@[simp]
+theorem orientableHandlePrefix_zero {g : ℕ} : orientableHandlePrefix g 0 = 1 := by
+  simp [orientableHandlePrefix]
+
+/-- The product of the handles grows by the `i`-th handle. -/
+theorem orientableHandlePrefix_succ {g : ℕ} (i : Fin g) :
+    orientableHandlePrefix g (i + 1) = orientableHandlePrefix g i * orientableHandle g 0 i := by
+  rw [orientableHandlePrefix, orientableHandlePrefix, List.prod_take_succ _ _ (by simp),
+    List.getElem_ofFn]
+
+/-- The product of the first `n ≤ g` handles of `S⁺(g + 1, 0)` is the image of the product of the
+first `n` handles of `S⁺(g, 0)`. -/
+theorem map_castSucc_orientableHandlePrefix {g n : ℕ} (hn : n ≤ g) :
+    FreeGroup.map OrientableGenerator.castSucc (orientableHandlePrefix g n) =
+      orientableHandlePrefix (g + 1) n := by
+  induction n with
+  | zero => simp [orientableHandlePrefix_zero]
+  | succ n ih =>
+    -- Both prefixes grow by the `n`-th handle, and the generator inclusion maps one to the other.
+    have h := orientableHandlePrefix_succ (g := g) ⟨n, hn⟩
+    have h' := orientableHandlePrefix_succ (g := g + 1) ⟨n, by omega⟩
+    simp only at h h'
+    simp [h, h', ih (by omega)]
+
+/-- The product of all the handles is the relator. -/
+@[simp]
+theorem orientableHandlePrefix_self {g : ℕ} :
+    orientableHandlePrefix g g = orientableRelator g 0 := by
+  rw [orientableHandlePrefix, List.take_of_length_le (by simp), orientableRelator_zero_eq_prod]
+
+/-- A sum of increments across the handles telescopes to the increment across the relator. -/
+theorem sum_orientableHandlePrefix_sub {g : ℕ} {M : Type*} [AddCommGroup M]
+    (F : FreeGroup (OrientableGenerator g 0) → M) :
+    ∑ i : Fin g, (F (orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) *
+        of (.b i)) - F (orientableHandlePrefix g i)) =
+      F (orientableRelator g 0) - F 1 := by
+  have h (i : Fin g) : orientableHandlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) *
+      of (.b i) = orientableHandlePrefix g (i + 1) := by
+    simp [orientableHandlePrefix_succ, orientableHandle_def, mul_assoc]
+  simp_rw [h]
+  rw [Fin.sum_univ_eq_sum_range
+      (fun n ↦ F (orientableHandlePrefix g (n + 1)) - F (orientableHandlePrefix g n)) g,
+    Finset.sum_range_sub (fun n ↦ F (orientableHandlePrefix g n)) g, orientableHandlePrefix_self,
+    orientableHandlePrefix_zero]
 
 /-- The relator `[a₁, b₁] ⋯ [a_g, b_g]` of the closed orientable surface group `S⁺(g, 0)` is a
 product of commutators. -/
