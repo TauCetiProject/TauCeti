@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.Ring.Contraction.Interchange
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Retract
 import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
@@ -66,21 +67,19 @@ variable [Abelian A]
 /-- A functor `F` on rings is **Laurent acyclic** if the sequence
 `F(R) → F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])` is exact for every ring `R`. -/
 def IsLaurentAcyclic (F : RingCat.{u} ⥤ A) : Prop :=
-  (TauCeti.laurentSequence F).Exact
+  F.laurentSequence.Exact
 
 section IsLaurentAcyclic
 
 variable {F G : RingCat.{u} ⥤ A}
 
 /-- The definition of acyclicity. -/
-theorem isLaurentAcyclic_iff : F.IsLaurentAcyclic ↔ (TauCeti.laurentSequence F).Exact :=
+theorem isLaurentAcyclic_iff : F.IsLaurentAcyclic ↔ F.laurentSequence.Exact :=
   Iff.rfl
 
 /-- The first map of the Laurent sequence is always a monomorphism. -/
-instance : Mono (TauCeti.laurentSequence F).f :=
-  have : Mono F.toPolynomial := inferInstance
-  have h : (TauCeti.laurentSequence F).f ≫ biprod.fst = F.toPolynomial := by simp
-  mono_of_mono_fac h
+instance : Mono F.laurentSequence.f :=
+  biprod.mono_lift_of_mono_left F.toPolynomial F.toPolynomial
 
 /-- `F` is acyclic exactly when `F(R)` is the pullback of the two charts. -/
 theorem isLaurentAcyclic_iff_isPullback : F.IsLaurentAcyclic ↔
@@ -130,15 +129,11 @@ theorem isLaurentAcyclic_iff_forall_exists {F : RingCat.{u} ⥤ AddCommGrpCat.{v
 /-- A retract of an acyclic functor is acyclic. -/
 theorem IsLaurentAcyclic.of_retract (hF : F.IsLaurentAcyclic) (h : Retract G F) :
     G.IsLaurentAcyclic := by
-  rw [isLaurentAcyclic_iff_forall_hom] at hF ⊢
-  intro H a b hab
-  obtain ⟨c, hca, hcb⟩ := hF (a ≫ whiskerLeft _ h.i) (b ≫ whiskerLeft _ h.i) (by
-    simpa [whiskerLeft_comp_whiskerRight] using hab =≫ whiskerLeft _ h.i)
-  have hi : whiskerLeft polynomialFunctor h.i ≫ whiskerLeft _ h.r = 𝟙 _ := by
+  rw [isLaurentAcyclic_iff_isPullback] at hF ⊢
+  have hr (H : RingCat.{u} ⥤ RingCat.{u}) : whiskerLeft H h.i ≫ whiskerLeft H h.r = 𝟙 _ := by
     rw [← whiskerLeft_comp, h.retract, whiskerLeft_id']
-  refine ⟨c ≫ h.r, ?_, ?_⟩
-  · rw [Category.assoc, ← toPolynomial_naturality, reassoc_of% hca, hi, Category.comp_id]
-  · rw [Category.assoc, ← toPolynomial_naturality, reassoc_of% hcb, hi, Category.comp_id]
+  refine hF.of_retract (hr _) (hr _) h.retract (iP := whiskerLeft _ h.i) (rP := whiskerLeft _ h.r)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> simp [whiskerLeft_comp_whiskerRight]
 
 /-- A direct sum of two acyclic functors is acyclic. -/
 theorem IsLaurentAcyclic.biprod (hF : F.IsLaurentAcyclic) (hG : G.IsLaurentAcyclic) :
@@ -186,13 +181,15 @@ theorem IsLaurentAcyclic.addMonoidAlgebraFunctor_comp (hF : F.IsLaurentAcyclic) 
 theorem IsLaurentAcyclic.nilPart (hF : F.IsLaurentAcyclic) :
     ((TauCeti.nilPart A).obj F).IsLaurentAcyclic :=
   (hF.addMonoidAlgebraFunctor_comp ℕ).of_retract
-    ⟨TauCeti.nilPartι F, TauCeti.nilPartπ F, TauCeti.nilPartι_nilPartπ F⟩
+    ⟨F.nilPartι, F.nilPartπ, F.nilPartι_nilPartπ⟩
 
 end IsLaurentAcyclic
 
 end CategoryTheory.Functor
 
 namespace TauCeti
+
+open CategoryTheory.Functor
 
 variable [Abelian A]
 

@@ -35,24 +35,28 @@ hence at each ring.
 ## Main definitions
 
 * `CategoryTheory.Functor.toPolynomial`, `CategoryTheory.Functor.evalPolynomial`,
-  `CategoryTheory.Functor.polynomialToLaurent`, `CategoryTheory.Functor.polynomialToLaurentInv`:
-  the maps `F(R) → F(R[X])`, `F(R[X]) → F(R)` and `F(R[X]) ⇉ F(R[T;T⁻¹])`.
-* `TauCeti.nilPart`: the functor `F ↦ NF`, with its projection `TauCeti.nilPartπ` and inclusion
-  `TauCeti.nilPartι`, and the universal property `TauCeti.nilPartDesc`.
-* `TauCeti.laurentSequence`: the sequence `F(R) → F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])`.
-* `TauCeti.contraction`: the functor `F ↦ LF`, with its projection `TauCeti.contractionπ` and the
-  universal property `TauCeti.contractionDesc`.
+  `CategoryTheory.Functor.polynomialToLaurent`, `CategoryTheory.Functor.polynomialToLaurentInv`: the
+  maps `F(R) → F(R[X])`, `F(R[X]) → F(R)` and `F(R[X]) ⇉ F(R[T;T⁻¹])`.
+* `TauCeti.nilPart`: the functor `F ↦ NF`, with its projection `CategoryTheory.Functor.nilPartπ` and
+  inclusion `CategoryTheory.Functor.nilPartι`, and the universal property
+  `CategoryTheory.Functor.nilPartDesc`.
+* `CategoryTheory.Functor.laurentSequence`: the sequence `F(R) → F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])`.
+* `TauCeti.contraction`: the functor `F ↦ LF`, with its projection
+  `CategoryTheory.Functor.contractionπ` and the universal property
+  `CategoryTheory.Functor.contractionDesc`.
 
 ## Main results
 
-* `TauCeti.nilPartSplitting`, `TauCeti.nilPartKernelSplitting`: `F(R[X])` is the direct sum of
-  `F(R)` and `NF(R)`, and `NF(R)` is the kernel of evaluation at zero.
-* `TauCeti.exact_contractionπ_app`: exactness of `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹]) → LF(R)` at each
-  ring `R`.
-* `TauCeti.nilPartπ_app_eq_zero_iff`, `TauCeti.contractionπ_app_eq_zero_iff`: for functors to
-  abelian groups, the elements that vanish in `NF(R)` and in `LF(R)`.
-* `TauCeti.evalPolynomial_app_eq_zero_iff`: for functors to abelian groups, `NF(R)` is the subgroup
-  of the elements of `F(R[X])` that vanish under evaluation at zero.
+* `CategoryTheory.Functor.nilPartSplitting`, `CategoryTheory.Functor.nilPartKernelSplitting`:
+  `F(R[X])` is the direct sum of `F(R)` and `NF(R)`, and `NF(R)` is the kernel of evaluation at
+  zero.
+* `CategoryTheory.Functor.exact_contractionπ_app`: exactness of
+  `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹]) → LF(R)` at each ring `R`.
+* `CategoryTheory.Functor.nilPartπ_app_eq_zero_iff`,
+  `CategoryTheory.Functor.contractionπ_app_eq_zero_iff`: for functors to abelian groups, the
+  elements that vanish in `NF(R)` and in `LF(R)`.
+* `CategoryTheory.Functor.evalPolynomial_app_eq_zero_iff`: for functors to abelian groups, `NF(R)`
+  is the subgroup of the elements of `F(R[X])` that vanish under evaluation at zero.
 
 ## References
 
@@ -144,15 +148,13 @@ end Maps
 
 end CategoryTheory.Functor
 
-namespace TauCeti
-
-open CategoryTheory.Functor
-
 variable [Abelian A]
 
 /-! ### The functor `NF` -/
 
-section NilPart
+namespace TauCeti
+
+open CategoryTheory.Functor
 
 variable (A) in
 /-- **The functor `F ↦ NF`**, where `NF(R)` is the cokernel of the map `F(R) → F(R[X])` induced by
@@ -162,6 +164,14 @@ def nilPart : (RingCat.{u} ⥤ A) ⥤ RingCat.{u} ⥤ A where
   map α := cokernel.map _ _ α (whiskerLeft _ α) (toPolynomial_naturality α).symm
   map_id F := by simp
   map_comp {F _ _} α β := by simp [← cancel_epi (cokernel.π F.toPolynomial)]
+
+end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+section NilPart
 
 variable (F : RingCat.{u} ⥤ A) {G : RingCat.{u} ⥤ A} (α : F ⟶ G)
 
@@ -270,7 +280,7 @@ end NilPart
 
 /-! ### The contraction `LF` -/
 
-section Contraction
+section LaurentSequence
 
 /-- The **Laurent sequence** `F(R) → F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])` of a functor `F` on rings:
 the first map is the diagonal, and the second is the difference of the two chart maps `X ↦ T` and
@@ -309,6 +319,14 @@ theorem laurentSequenceMap_τ₃ :
     (laurentSequenceMap α).τ₃ = whiskerLeft laurentPolynomialFunctor α :=
   (rfl)
 
+end LaurentSequence
+
+end CategoryTheory.Functor
+
+namespace TauCeti
+
+open CategoryTheory.Functor
+
 variable (A) in
 /-- **Bass's contraction** `F ↦ LF`, where `LF(R)` is the cokernel of the difference
 `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])` of the two chart maps. -/
@@ -318,6 +336,16 @@ def contraction : (RingCat.{u} ⥤ A) ⥤ RingCat.{u} ⥤ A where
     (laurentSequenceMap α).τ₂ (laurentSequenceMap α).τ₃ (laurentSequenceMap α).comm₂₃
   map_id F := by simp
   map_comp {F _ _} α β := by simp [← cancel_epi (cokernel.π (laurentSequence F).g)]
+
+end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+section Contraction
+
+variable {F G : RingCat.{u} ⥤ A} (α : F ⟶ G)
 
 variable (F) in
 /-- The projection `F(R[T;T⁻¹]) → LF(R)`. -/
@@ -396,6 +424,14 @@ theorem isZero_contraction_iff : IsZero ((contraction A).obj F) ↔ Epi (laurent
     fun _ ↦ IsZero.of_epi_eq_zero (contractionπ F)
       (zero_of_epi_comp _ laurentSequence_g_contractionπ)⟩
 
+end Contraction
+
+end CategoryTheory.Functor
+
+namespace TauCeti
+
+open CategoryTheory.Functor
+
 instance : (nilPart (A := A)).Additive where
   map_add {F G α β} := by
     rw [← cancel_epi (nilPartπ F), nilPartπ_naturality, Preadditive.comp_add,
@@ -406,7 +442,11 @@ instance : (contraction (A := A)).Additive where
     rw [← cancel_epi (contractionπ F), contractionπ_naturality, Preadditive.comp_add,
       contractionπ_naturality, contractionπ_naturality, ← Preadditive.add_comp, whiskerLeft_add]
 
-end Contraction
+end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti
 
 /-! ### Functors to abelian groups -/
 
@@ -422,6 +462,14 @@ theorem nilPartπ_app_surjective : Function.Surjective ((nilPartπ F).app R) :=
 theorem nilPartπ_app_eq_zero_iff (x : F.obj (polynomialFunctor.obj R)) :
     (nilPartπ F).app R x = 0 ↔ ∃ a : F.obj R, F.toPolynomial.app R a = x :=
   (ShortComplex.exact_iff_forall_function_exact _).1 (nilPartSplitting F).exact R x
+
+/-- `NF(R)` is zero exactly when `F(R) → F(R[X])` is surjective. -/
+theorem subsingleton_nilPart_obj_iff : Subsingleton (((nilPart _).obj F).obj R) ↔
+    Function.Surjective (F.toPolynomial.app R) := by
+  simp only [Function.Surjective, ← nilPartπ_app_eq_zero_iff]
+  refine ⟨fun _ _ ↦ Subsingleton.elim _ _, fun h ↦ subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := F.nilPartπ_app_surjective R x
+  exact h y
 
 /-- The inclusion of `NF(R)` in `F(R[X])` is injective. -/
 theorem nilPartι_app_injective : Function.Injective ((nilPartι F).app R) :=
@@ -459,6 +507,16 @@ theorem contractionπ_app_eq_zero_iff (x : F.obj (laurentPolynomialFunctor.obj R
     rw [NatTrans.comp_app, NatTrans.app_zero] at ha hb
     simpa using congrArg₂ (· - ·) ha hb
 
+/-- If the chart `X ↦ T` already induces a surjection `F(R[X]) → F(R[T;T⁻¹])`, then `LF(R)` is
+zero. -/
+theorem subsingleton_contraction_obj_of_surjective
+    (h : Function.Surjective (F.polynomialToLaurent.app R)) :
+    Subsingleton (((contraction _).obj F).obj R) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := F.contractionπ_app_surjective R x
+  obtain ⟨z, rfl⟩ := h y
+  exact (F.contractionπ_app_eq_zero_iff R _).2 ⟨z, 0, by rw [map_zero, sub_zero]⟩
+
 end AddCommGrpCat
 
-end TauCeti
+end CategoryTheory.Functor

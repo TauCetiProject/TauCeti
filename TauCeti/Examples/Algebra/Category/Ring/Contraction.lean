@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Functor
 public import TauCeti.Algebra.Category.Ring.Contraction.Contracted
+public import TauCeti.Algebra.Category.Ring.Contraction.KZero
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Polynomial.Laurent.PrincipalIdealRing
@@ -27,6 +27,8 @@ open CategoryTheory Limits RingCat
 universe u v w
 
 namespace TauCeti
+
+open CategoryTheory.Functor
 
 /-! ### Constant functors -/
 
@@ -64,44 +66,19 @@ end Const
 
 /-! ### `K₀` of a field -/
 
-/-- If every finitely generated projective right `R[T;T⁻¹]`-module is stably free, then `LK₀(R)`
-vanishes: `K₀(R[X])` already surjects onto `K₀(R[T;T⁻¹])`. -/
-theorem subsingleton_contraction_kZero_obj (R : RingCat.{u})
-    (h : ∀ P : FiniteProjectiveRight (LaurentPolynomial R),
-      Module.IsStablyFree (LaurentPolynomial R)ᵐᵒᵖ P.obj) :
-    Subsingleton (((contraction _).obj KZero.functor.{u}).obj R) := by
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := contractionπ_app_surjective _ _ x
-  obtain ⟨z, hz⟩ := KZero.map_surjective_of_isStablyFree
-    (AddMonoidAlgebra.mapDomainRingHom R (Int.ofNatHom : ℕ →+ ℤ)) h y
-  refine (contractionπ_app_eq_zero_iff _ _ _).2 ⟨z, 0, ?_⟩
-  rw [map_zero, sub_zero, Functor.whiskerRight_app, KZero.functor_map, addMonoidAlgebraMap_app]
-  -- By definition, `KZero.functor.obj S` is `KZero S`, and `polynomialFunctor.obj R` and
-  -- `laurentPolynomialFunctor.obj R` are `R[X]` and `R[T;T⁻¹]`; the maps agree by
-  -- `AddCommGrpCat.hom_ofHom` and `RingCat.hom_ofHom`. These do not rewrite here, because the
-  -- domains and codomains are stated as values of the functors.
-  exact hz
-
 /-- **`K₋₁` of a field vanishes**, where `K₋₁ = LK₀` is the contraction of the functor `K₀`: the
 ring `k[T;T⁻¹]` is a principal ideal domain. -/
 theorem subsingleton_contraction_kZero_of_field (k : Type u) [Field k] :
     Subsingleton (((contraction _).obj KZero.functor.{u}).obj (.of k)) :=
   have : IsPrincipalIdealRing (LaurentPolynomial k)ᵐᵒᵖ :=
     .of_surjective (RingEquiv.toOpposite _) (RingEquiv.toOpposite _).surjective
-  subsingleton_contraction_kZero_obj (.of k) fun _ ↦ inferInstance
+  subsingleton_contraction_kZero_of_isStablyFree (.of k) fun _ ↦ inferInstance
 
 /-- `NK₀` of a field vanishes: the ring `k[X]` is a principal ideal domain. -/
 theorem subsingleton_nilPart_kZero_of_field (k : Type u) [Field k] :
-    Subsingleton (((nilPart _).obj KZero.functor.{u}).obj (.of k)) := by
+    Subsingleton (((nilPart _).obj KZero.functor.{u}).obj (.of k)) :=
   have : IsPrincipalIdealRing (Polynomial k)ᵐᵒᵖ :=
     .of_surjective (RingEquiv.toOpposite _) (RingEquiv.toOpposite _).surjective
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := nilPartπ_app_surjective _ _ x
-  obtain ⟨z, hz⟩ := KZero.map_surjective_of_isStablyFree (S := Polynomial k)
-    AddMonoidAlgebra.singleZeroRingHom (fun _ ↦ inferInstance) y
-  refine (nilPartπ_app_eq_zero_iff _ _ _).2 ⟨z, ?_⟩
-  rw [Functor.toPolynomial_app, KZero.functor_map, addMonoidAlgebraC_app]
-  -- The same definitional identification as in `subsingleton_contraction_kZero_obj`.
-  exact hz
+  subsingleton_nilPart_kZero_of_isStablyFree (.of k) fun _ ↦ inferInstance
 
 end TauCeti

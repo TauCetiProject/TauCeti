@@ -21,9 +21,10 @@ constructions. It identifies, for instance, `NK₋₁` with the contraction of `
 ## Main definitions
 
 * `CategoryTheory.Functor.addMonoidAlgebraComm`: the natural isomorphism `F(R[M][N]) ≅ F(R[N][M])`.
-* `TauCeti.contractionAddMonoidAlgebraIso`: the contraction of `R ↦ F(R[M])` is `R ↦ LF(R[M])`.
-* `TauCeti.contractionNilPartIso`, `TauCeti.nilPartCompContractionIso`: the isomorphism
-  `L(NF) ≅ N(LF)`, for one functor and naturally in the functor.
+* `CategoryTheory.Functor.contractionAddMonoidAlgebraIso`: the contraction of `R ↦ F(R[M])` is
+  `R ↦ LF(R[M])`.
+* `CategoryTheory.Functor.contractionNilPartIso`, `TauCeti.nilPartCompContractionIso`: the
+  isomorphism `L(NF) ≅ N(LF)`, for one functor and naturally in the functor.
 
 ## References
 
@@ -125,9 +126,7 @@ theorem whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom {N' : Type} [A
 
 end Comm
 
-end CategoryTheory.Functor
-
-namespace TauCeti
+open TauCeti
 
 variable [Abelian A]
 
@@ -321,6 +320,16 @@ theorem contractionNilPartIso_inv_map_nilPartι :
       nilPartι ((contraction A).obj F) ≫ (contractionAddMonoidAlgebraIso F ℕ).inv := by
   rw [Iso.inv_comp_eq, contractionNilPartIso_hom_nilPartι_assoc, Iso.hom_inv_id, Category.comp_id]
 
+end Interchange
+
+end CategoryTheory.Functor
+
+namespace TauCeti
+
+open CategoryTheory.Functor
+
+variable [Abelian A] (F : RingCat.{u} ⥤ A)
+
 variable (A) in
 /-- **The interchange of `N` and `L`**, as a natural isomorphism. -/
 def nilPartCompContractionIso :
@@ -340,7 +349,5 @@ theorem nilPartCompContractionIso_hom_app :
 theorem nilPartCompContractionIso_inv_app :
     (nilPartCompContractionIso A).inv.app F = (contractionNilPartIso F).inv :=
   (rfl)
-
-end Interchange
 
 end TauCeti
