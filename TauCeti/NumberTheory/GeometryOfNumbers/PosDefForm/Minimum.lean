@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.FormSpace
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.NumberTheory.GeometryOfNumbers.Ellipsoid
 
 /-!
 # The minimum and the minimal vectors of a positive definite form
@@ -86,17 +87,13 @@ variable {n : ℕ} (A : PosDefForm n)
 
 /-! ### Integer vectors of bounded value -/
 
-/-- **The integer vectors of bounded value form a finite set.** They are the points of the lattice
-`ℤⁿ` in a closed ball of `FormSpace A`. -/
-theorem finite_setOf_eval_le (C : ℝ) : {x : Fin n → ℤ | A.eval (intCast x) ≤ C}.Finite := by
-  have hfin : (Metric.closedBall (0 : FormSpace A) √C ∩ stdLattice A).Finite := by
-    rw [stdLattice_eq_span]
-    exact ZSpan.setFinite_inter (stdBasis A) Metric.isBounded_closedBall
-  refine (hfin.preimage (f := fun v ↦ (stdLatticeEquiv A v : FormSpace A))
-    (Subtype.val_injective.comp (stdLatticeEquiv A).injective).injOn).subset fun x hx ↦ ?_
-  refine ⟨mem_closedBall_zero_iff.2 (Real.le_sqrt_of_sq_le ?_), (stdLatticeEquiv A x).property⟩
-  rw [norm_sq_stdLatticeEquiv]
-  exact hx
+/-- **The integer vectors of bounded value form a finite set.** They are the integer points of
+the ellipsoid of `A` with centre `0`, see `Matrix.PosDef.finite_ellipsoidPoints`. -/
+theorem finite_setOf_eval_le (C : ℝ) : {x : Fin n → ℤ | A.eval (intCast x) ≤ C}.Finite :=
+  (A.prop.finite_ellipsoidPoints 0 C).subset fun x hx ↦ by
+    have hcast : intCast x = Int.cast ∘ x := funext (intCast_apply x)
+    rw [mem_ellipsoidPoints, sub_zero, ← hcast, ← eval_apply]
+    exact hx
 
 /-! ### The minimum -/
 

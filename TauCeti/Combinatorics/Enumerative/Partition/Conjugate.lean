@@ -24,8 +24,10 @@ particular as many partitions of `n` have `j` parts as have largest part `j`
 (`Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`), as many have at most `m` parts
 as have all parts at most `m` (`Nat.Partition.card_filter_card_parts_le_eq_card_restricted`), and
 `Nat.Partition.sum_map_conjugate_parts` turns a sum over the parts of the conjugate into a sum
-over columns, where column `k` counts the parts larger than `k`. Dually, row `i` of the Young
-diagram of `μ` has one cell for each part of the conjugate larger than `i`
+over columns, where column `k` counts the parts larger than `k`. In particular the multiplicity of
+`j ≠ 0` among the parts of the conjugate is the number of columns of length `j`
+(`Nat.Partition.count_conjugate_parts_eq_card_filter`). Dually, row `i` of the Young diagram of `μ`
+has one cell for each part of the conjugate larger than `i`
 (`Nat.Partition.card_filter_lt_rowLen_conjugate`).
 Consequently dominance can be read off column by column: `μ` dominates `ν` exactly when, for every
 `k`, the first `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`
@@ -38,9 +40,7 @@ Since the `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`
 the `k` largest parts of `ν` sum to at most `∑ᵢ min k μᵢ` for every `k`
 (`Nat.Partition.conjugate_dominates_iff`), the condition of the Gale–Ryser theorem.
 Counting columns also identifies the conjugates of the two extreme shapes
-(`TauCeti.Nat.Partition.conjugate_ones`, `TauCeti.Nat.Partition.conjugate_indiscrete`) and of the
-shape `(n + 1, 1)` as `(2, 1ⁿ)` (`TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`,
-`Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff`).
+(`TauCeti.Nat.Partition.conjugate_ones`, `TauCeti.Nat.Partition.conjugate_indiscrete`).
 By the first of these, `(1ⁿ)` is the least partition of `n` in dominance order: every partition of
 `n` dominates it (`Nat.Partition.dominates_ones`), and it dominates only itself
 (`TauCeti.Nat.Partition.ones_dominates_iff`).
@@ -68,44 +68,10 @@ namespace TauCeti
 
 open scoped BigOperators
 
-private theorem sum_map_min_rowLens_eq_card_filter_snd (μ : YoungDiagram) (k : ℕ) :
-    (μ.rowLens.map (min k)).sum = (μ.cells.filter fun c => c.2 < k).card := by
-  rw [YoungDiagram.rowLens, List.map_map,
-    ← List.sum_toFinset _ List.nodup_range, List.toFinset_range]
-  symm
-  calc
-    (μ.cells.filter fun c => c.2 < k).card =
-        ∑ i ∈ Finset.range (μ.colLen 0),
-          ((μ.cells.filter fun c => c.2 < k).filter fun c => c.1 = i).card := by
-      apply Finset.card_eq_sum_card_fiberwise
-      intro c hc
-      simp only [Finset.mem_coe, Finset.mem_filter] at hc ⊢
-      rw [Finset.mem_range, ← YoungDiagram.mem_iff_lt_colLen]
-      exact μ.up_left_mem (by rfl) c.2.zero_le hc.1
-    _ = ∑ i ∈ Finset.range (μ.colLen 0), min k (μ.rowLen i) := by
-      apply Finset.sum_congr rfl
-      intro i _
-      have hfiber :
-          (μ.cells.filter fun c => c.2 < k).filter (fun c => c.1 = i) =
-            {i} ×ˢ Finset.range (min k (μ.rowLen i)) := by
-        ext c
-        simp only [Finset.mem_filter, YoungDiagram.mem_cells, Finset.mem_product,
-          Finset.mem_singleton, Finset.mem_range, lt_min_iff]
-        rw [YoungDiagram.mem_iff_lt_rowLen]
-        aesop
-      rw [hfiber, Finset.card_product]
-      simp
-
-private theorem card_filter_fst_transpose (μ : YoungDiagram) (k : ℕ) :
-    (μ.transpose.cells.filter fun c => c.1 < k).card = (μ.cells.filter fun c => c.2 < k).card := by
-  apply Finset.card_equiv (Equiv.prodComm ℕ ℕ)
-  intro c
-  simp
-
 private theorem sum_take_transpose_rowLens (μ : YoungDiagram) (k : ℕ) :
     (μ.transpose.rowLens.take k).sum = (μ.rowLens.map (min k)).sum := by
-  rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst, card_filter_fst_transpose,
-    sum_map_min_rowLens_eq_card_filter_snd]
+  simp only [YoungDiagram.sum_take_rowLens, YoungDiagram.rowLen_transpose,
+    YoungDiagram.sum_map_min_rowLens]
 
 private theorem sum_sub_add_mul_length_takeWhile {l : List ℕ} (hl : l.SortedGE) (k : ℕ) :
     (l.map fun x => x - k).sum +
@@ -294,6 +260,18 @@ theorem sum_map_conjugate_parts {M : Type*} [AddCommMonoid M] {n : ℕ} (μ : n.
   rw [Finset.mem_range, ← hcol, not_lt, Nat.le_zero] at hk
   rw [hk, hg]
 
+open Finset in
+/-- **The multiplicity of `j ≠ 0` among the parts of the conjugate partition** is the number of
+columns of length `j`, where column `k` has one cell for each part of `μ` larger than `k`. The
+range of columns may be any bound on the parts of `μ`. -/
+theorem count_conjugate_parts_eq_card_filter {n : ℕ} (μ : n.Partition) {j : ℕ} (hj : j ≠ 0)
+    {m : ℕ} (hm : ∀ i ∈ μ.parts, i ≤ m) :
+    μ.conjugate.parts.count j = #{k ∈ range m | (μ.parts.filter (k < ·)).card = j} := by
+  have h := μ.sum_map_conjugate_parts (fun i => if i = j then 1 else 0) (by simp [hj.symm]) hm
+  rw [Multiset.sum_map_eq_nsmul_single j fun _ hi _ => by simp [hi], ite_eq_left rfl,
+    smul_eq_mul, mul_one] at h
+  rw [h, card_filter]
+
 /-- **Conjugation of partitions reverses dominance.** If `μ` dominates `ν`, then the conjugate
 of `ν` dominates the conjugate of `μ`. -/
 protected theorem Dominates.conjugate {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν) :
@@ -395,47 +373,5 @@ theorem _root_.Nat.Partition.dominates_ones {n : ℕ} (μ : n.Partition) : μ.Do
 @[simp]
 theorem ones_dominates_iff {n : ℕ} {μ : n.Partition} : (ones n).Dominates μ ↔ μ = ones n :=
   ⟨fun h => μ.dominates_ones.antisymm h, by rintro rfl; exact _root_.Nat.Partition.dominates_refl _⟩
-
-/-- **The conjugate of the shape `(n + 1, 1)` is `(2, 1ⁿ)`**: the first column of `(n + 1, 1)` has
-two cells and each of the next `n` columns has one. -/
-theorem conjugate_parts_singletonSecondRow (n : ℕ) :
-    (singletonSecondRow n).conjugate.parts = 2 ::ₘ Multiset.replicate n 1 := by
-  ext j
-  rcases eq_or_ne j 0 with rfl | hj
-  · rw [(singletonSecondRow n).conjugate.count_parts_zero]
-    simp [Multiset.count_replicate]
-  -- Count the multiplicity of `j` as the sum of its indicator, the form of a column count.
-  have hcount (s : Multiset ℕ) : s.count j = (s.map fun x ↦ if x = j then 1 else 0).sum := by
-    rw [Multiset.sum_map_eq_nsmul_single j fun _ h _ ↦ by simp [h]]
-    simp
-  rw [hcount, hcount, (singletonSecondRow n).sum_map_conjugate_parts _ (by simp [hj.symm])
-    (m := n + 1) (by simp), Finset.sum_range_succ']
-  have hk (k : ℕ) (hk : k ∈ Finset.range n) :
-      ((singletonSecondRow n).parts.filter (k + 1 < ·)).card = 1 := by
-    simp [Finset.mem_range.mp hk]
-  rw [Finset.sum_congr rfl fun k hk' ↦ by rw [hk k hk']]
-  simp [Multiset.filter_singleton, add_comm]
-
-/-- The shape `(2, 1)` of `3` is its own conjugate. -/
-@[simp]
-theorem conjugate_singletonSecondRow_one :
-    (singletonSecondRow 1).conjugate = singletonSecondRow 1 := by
-  ext1
-  rw [conjugate_parts_singletonSecondRow, singletonSecondRow_parts]
-  rfl
-
-/-- A partition of `n` has conjugate `(2, 1ⁿ⁻²)` if and only if its parts are `{n - 1, 1}`. Both
-sides are false for `n < 2`. -/
-theorem _root_.Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff {n : ℕ}
-    (μ : n.Partition) :
-    μ.conjugate.parts = 2 ::ₘ Multiset.replicate (n - 2) 1 ↔ μ.parts = {n - 1, 1} := by
-  match n with
-  | 0 => simp [_root_.Nat.Partition.partition_zero_parts]
-  | 1 => simp [_root_.Nat.Partition.partition_one_parts]
-  | m + 2 =>
-    have h : μ.conjugate = (singletonSecondRow m).conjugate ↔ μ = singletonSecondRow m :=
-      (Function.Involutive.injective _root_.Nat.Partition.conjugate_conjugate).eq_iff
-    simpa only [Nat.add_sub_cancel, Nat.succ_sub_one, _root_.Nat.Partition.ext_iff,
-      conjugate_parts_singletonSecondRow, singletonSecondRow_parts] using h
 
 end TauCeti.Nat.Partition

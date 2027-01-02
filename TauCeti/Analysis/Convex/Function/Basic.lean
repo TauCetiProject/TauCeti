@@ -29,6 +29,9 @@ this is used to restrict a strictly convex function to a line before applying th
 inequality. The restriction `t ↦ f (x + t • v)` of a convex function to a line is convex
 (`ConvexOn.comp_add_smul`).
 
+`TauCeti.le_affine_of_le_outside` extends an affine upper bound across two successive
+intervals on which the function is bounded by its earlier endpoint values.
+
 The contact set of an affine minorant of a convex function is convex
 (`ConvexOn.convex_contact`). A function with a strictly supporting plane at every point of a convex
 set is strictly convex there (`Convex.strictConvexOn_of_forall_exists_add_lt`), and conversely an
@@ -56,8 +59,12 @@ convex function is at most the multilinear interpolation of its values at the ve
 If a convex function `f` maps its domain into a set on which `g` is convex and monotone, then
 `g ∘ f` is convex (`ConvexOn.comp_of_mapsTo`).
 
-A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), a pointwise
-supremum of convex functions is convex where the family is bounded above at each point
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
+It is strictly convex if each interior chord inequality is strict for some summand
+(`Convex.strictConvexOn_sum`). In particular, summing a strictly convex function over the
+coordinates gives a strictly convex function on the product domain (`StrictConvexOn.sum_pi`).
+A pointwise supremum of convex functions is convex where the
+family is bounded above at each point
 (`TauCeti.convexOn_ciSup`), and the positive part `x ↦ max (x - t) 0` of `x - t` is convex on a
 linearly ordered ring (`TauCeti.convexOn_max_sub_zero`).
 
@@ -342,6 +349,36 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
     (convexOn_const 0 hs) hF
   rwa [Finset.sum_fn] at h
 
+/-- A finite sum of convex functions on a convex set is strictly convex if, for every
+positive mixture of distinct points, at least one summand satisfies Jensen’s inequality strictly. -/
+theorem _root_.Convex.strictConvexOn_sum {𝕜 E β ι : Type*}
+    [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [SMul 𝕜 E] [AddCommMonoid β] [PartialOrder β] [IsOrderedCancelAddMonoid β] [DistribSMul 𝕜 β]
+    {F : ι → E → β} {s : Set E} {t : Finset ι} (hs : Convex 𝕜 s)
+    (hF : ∀ i ∈ t, ConvexOn 𝕜 s (F i))
+    (hlt : ∀ ⦃x⦄, x ∈ s → ∀ ⦃y⦄, y ∈ s → x ≠ y → ∀ ⦃a b : 𝕜⦄, 0 < a → 0 < b → a + b = 1 →
+      ∃ i ∈ t, F i (a • x + b • y) < a • F i x + b • F i y) :
+    StrictConvexOn 𝕜 s fun x ↦ ∑ i ∈ t, F i x := by
+  refine ⟨hs, fun x hx y hy hne a b ha hb hab ↦ ?_⟩
+  rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_lt_sum (fun i hi ↦ (hF i hi).2 hx hy ha.le hb.le hab)
+    (hlt hx hy hne ha hb hab)
+
+/-- Summing a strictly convex function over the coordinates of a finite product gives a
+strictly convex function on the product domain. -/
+theorem _root_.StrictConvexOn.sum_pi {𝕜 E β ι : Type*} [Fintype ι]
+    [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+    [AddCommMonoid β] [PartialOrder β] [IsOrderedCancelAddMonoid β] [Module 𝕜 β]
+    {s : Set E} {φ : E → β} (hφ : StrictConvexOn 𝕜 s φ) :
+    StrictConvexOn 𝕜 (univ.pi fun _ : ι ↦ s) fun z ↦ ∑ i, φ (z i) := by
+  have hs : Convex 𝕜 (univ.pi fun _ : ι ↦ s) := convex_pi fun _ _ ↦ hφ.1
+  refine hs.strictConvexOn_sum (fun j _ ↦ ⟨hs, ?_⟩) ?_
+  · exact fun _ hu _ hv _ _ ha hb hab ↦
+      hφ.convexOn.2 (mem_univ_pi.mp hu j) (mem_univ_pi.mp hv j) ha hb hab
+  · intro u hu v hv hne a b ha hb hab
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+    exact ⟨i, Finset.mem_univ _, hφ.2 (mem_univ_pi.mp hu i) (mem_univ_pi.mp hv i) hi ha hb hab⟩
+
 /-- **A pointwise supremum of convex functions is convex.** If the functions `f i` of a nonempty
 family are convex on `s` and the family is bounded above at each point of `s`, then
 `x ↦ ⨆ i, f i x` is convex on `s`. -/
@@ -361,5 +398,34 @@ theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsS
     (t : 𝕜) : ConvexOn 𝕜 univ fun x : 𝕜 ↦ max (x - t) 0 :=
   ((convexOn_id convex_univ).sub (concaveOn_const t convex_univ)).sup
     (convexOn_const 0 convex_univ)
+
+/-- For `l ≤ u`, suppose `F u ≤ F w`, `F t ≤ F w`, and `F` is bounded by `F u` on `[u, t)` and
+by `max (F u) (F t)` on `[t, w)`. An affine bound on `[l, u]` and `[w, ∞)` then holds on
+`[l, ∞)` if it also holds at `t` or `F t ≤ F u`. -/
+theorem le_affine_of_le_outside {K : Type*} [Semiring K] [LinearOrder K]
+    [IsStrictOrderedRing K] [ExistsAddOfLE K]
+    {F : K → K} {a b l u t w : K}
+    (h1 : ∀ s ∈ Ico u t, F s ≤ F u)
+    (h2 : ∀ s ∈ Ico t w, F s ≤ max (F u) (F t)) (hu : l ≤ u) (hFuw : F u ≤ F w) (hFtw : F t ≤ F w)
+    (hlow : ∀ s, l ≤ s → s ≤ u → F s ≤ a + b * s) (hhigh : ∀ s, w ≤ s → F s ≤ a + b * s)
+    (h : F t ≤ F u ∨ F t ≤ a + b * t) (s : K) (hs : l ≤ s) : F s ≤ a + b * s := by
+  -- An affine function that is at least `c` at both ends of an interval is at least `c` on it.
+  have key {c p q r : K} (hp : c ≤ a + b * p) (hq : c ≤ a + b * q) (hpr : p ≤ r) (hrq : r ≤ q) :
+      c ≤ a + b * r := by
+    rcases le_total 0 b with hb | hb
+    · exact hp.trans (add_le_add_right (mul_le_mul_of_nonneg_left hpr hb) _)
+    · exact hq.trans (add_le_add_right (mul_le_mul_of_nonpos_left hrq hb) _)
+  rcases le_or_gt s u with hsu | hus
+  · exact hlow s hs hsu
+  rcases le_or_gt w s with hws | hsw
+  · exact hhigh s hws
+  have hu' := hlow u hu le_rfl
+  have hw' := hhigh w le_rfl
+  rcases lt_or_ge s t with hst | hts
+  · exact (h1 s ⟨hus.le, hst⟩).trans (key hu' (hFuw.trans hw') hus.le hsw.le)
+  · refine (h2 s ⟨hts, hsw⟩).trans (max_le (key hu' (hFuw.trans hw') hus.le hsw.le) ?_)
+    rcases h with h | h
+    · exact h.trans (key hu' (hFuw.trans hw') hus.le hsw.le)
+    · exact key h (hFtw.trans hw') hts hsw.le
 
 end TauCeti

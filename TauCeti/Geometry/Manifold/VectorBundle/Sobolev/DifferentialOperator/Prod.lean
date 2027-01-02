@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.AlmostComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Prod
 import TauCeti.Geometry.Manifold.DifferentialOperator.DirectSum
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.ComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Equiv
 
@@ -46,6 +48,9 @@ sections given by finite bundle atlases.
 * `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_ofContMDiffSection` and
   `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_symm_ofContMDiffSection`: the values of the
   isomorphism and of its inverse on smooth sections.
+* `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure` and
+  `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure_ofComplexModule`:
+  the isomorphism is complex linear.
 * `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_sobolevDifferentialOperatorCLM`: the actions
   on the sections of the direct sums and on pairs correspond.
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorProdCLM_blockLinearMap_zero_zero`: a
@@ -56,6 +61,12 @@ sections given by finite bundle atlases.
   intertwining relations extend from smooth sections to pairs of Sobolev sections.
 * `TauCeti.IsSectionElliptic.isFredholm_sobolevDifferentialOperatorProdCLM`: an elliptic operator
   between direct sums is Fredholm on pairs of Sobolev sections.
+* `TauCeti.IsSectionElliptic.injective_sobolevDifferentialOperatorProdCLM_iff`,
+  `TauCeti.IsSectionElliptic.surjective_sobolevDifferentialOperatorProdCLM_iff`: it is injective or
+  surjective on pairs of Sobolev sections exactly when it is on smooth sections.
+* `TauCeti.IsSectionElliptic.exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM`: an
+  elliptic operator between direct sums which is injective on smooth sections is bounded below on
+  pairs of Sobolev sections.
 
 ## References
 
@@ -237,6 +248,58 @@ theorem sobolevDifferentialOperatorProdCLM_add_smul_sub
   subst hc
   exact continuousLinearMap_prod_ext fun u v ↦ by simp
 
+/-! ### Almost complex structures -/
+
+/-- **The isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)` is complex linear**, for the extensions to
+Sobolev spaces of almost complex structures `J₁` and `J₂` of order zero on the smooth sections of
+`V` and `W` and of their direct sum on the smooth sections of `V ⊕ W`. -/
+theorem sobolevSpaceProdEquiv_sobolevSpaceComplexStructure
+    {J₁ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F, V⟯}
+    {J₂ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
+    {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F × G, V ×ᵇ W⟯}
+    (hJ : J = prodAlmostComplexStructure J₁ J₂)
+    (h₁ : J₁.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (h₂ : J₂.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (h : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (u : C.sobolevSpace s) :
+    A.sobolevSpaceProdEquiv B C s (C.sobolevSpaceComplexStructure h s u) =
+      ((A.sobolevSpaceComplexStructure h₁ s).prod (B.sobolevSpaceComplexStructure h₂ s))
+        (A.sobolevSpaceProdEquiv B C s u) := by
+  subst hJ
+  have h₀ : s + ((0 : ℕ) : ℝ) ≤ s := by simp
+  -- The direct sum `J` is diagonal, so on pairs it acts as `J₁ × J₂`.
+  have key : A.sobolevDifferentialOperatorProdCLM B A B h h₀ =
+      (A.sobolevDifferentialOperatorCLM A h₁ h₀).prodMap
+        (B.sobolevDifferentialOperatorCLM B h₂ h₀) :=
+    continuousLinearMap_prod_ext fun v w ↦ by simp [prodAlmostComplexStructure_toLinearMap]
+  rw [C.sobolevSpaceComplexStructure_apply h h₀,
+    A.sobolevSpaceProdEquiv_sobolevDifferentialOperatorCLM B C A B C h h₀ u, key,
+    AlmostComplexStructure.prod_apply, A.sobolevSpaceComplexStructure_apply h₁ h₀,
+    B.sobolevSpaceComplexStructure_apply h₂ h₀]
+  rfl
+
+/-- **The isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)` is complex linear when `W` is a complex vector
+bundle**: the direct sum of an almost complex structure `J₁` of order zero on the smooth sections of
+`V` and of multiplication by `i` on those of `W` corresponds to the direct sum of `J₁` on `H^s(V)`
+and of multiplication by `i` on `H^s(W)`
+(`TauCeti.SquareChartPartition.sobolevAlmostComplexStructure`). -/
+theorem sobolevSpaceProdEquiv_sobolevSpaceComplexStructure_ofComplexModule
+    [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [∀ x, ContinuousConstSMul ℂ (W x)] [VectorBundle ℂ G W]
+    {J₁ : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F, V⟯}
+    {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, E); F × G, V ×ᵇ W⟯}
+    (hJ : J = prodAlmostComplexStructure J₁ (.ofComplexModule Cₛ^∞⟮𝓘(ℝ, E); G, W⟯))
+    (h₁ : J₁.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (h : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0)
+    (u : C.sobolevSpace s) :
+    A.sobolevSpaceProdEquiv B C s (C.sobolevSpaceComplexStructure h s u) =
+      ((A.sobolevSpaceComplexStructure h₁ s).prod (B.sobolevAlmostComplexStructure s))
+        (A.sobolevSpaceProdEquiv B C s u) := by
+  rw [← B.sobolevSpaceComplexStructure_ofComplexModule
+    ofComplexModule_mem_differentialOperators_zero s]
+  exact A.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure B C hJ h₁ _ h u
+
 /-! ### Isomorphisms of the summands -/
 
 variable {ι₁ κ₁ ι₁' κ₁' : Type*} [Fintype ι₁] [Fintype κ₁] [Fintype ι₁'] [Fintype κ₁']
@@ -337,25 +400,75 @@ variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintyp
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F' × G', V' ×ᵇ W'⟯}
   {hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ _ _ m}
 
-/-- **Elliptic operators between direct sums are Fredholm on pairs of Sobolev sections**, as
-operators `H^(t + m)(V) × H^(t + m)(W) → H^t(V') × H^t(W')`. -/
-theorem isFredholm_sobolevDifferentialOperatorProdCLM (hPe : IsSectionElliptic ⟨P, hP⟩)
-    (h : t + m = s) : (A.sobolevDifferentialOperatorProdCLM B A' B' hP h.le).IsFredholm := by
+/-- Through the isomorphisms `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)` of some chart partitions, the action on
+pairs is the action on sections of the direct sum. -/
+private theorem exists_sobolevDifferentialOperatorProdCLM_eq_comp (h : t + m ≤ s) :
+    ∃ (ν ν' : ℕ) (C : SquareChartPartition (Fin ν) 𝓘(ℝ, CoordinateSpace n) (F × G →L[ℝ] ℝ)
+        (fun x : M ↦ (V ×ᵇ W) x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+      (C' : SquareChartPartition (Fin ν') 𝓘(ℝ, CoordinateSpace n) (F' × G' →L[ℝ] ℝ)
+        (fun x : M ↦ (V' ×ᵇ W') x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)),
+      A.sobolevDifferentialOperatorProdCLM B A' B' hP h =
+        (A'.sobolevSpaceProdEquiv B' C' t).toContinuousLinearMap ∘L
+          C.sobolevDifferentialOperatorCLM C' hP h ∘L
+            (A.sobolevSpaceProdEquiv B C s).symm.toContinuousLinearMap := by
   obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
     (F := F × G →L[ℝ] ℝ)
     (V := fun x : M ↦ (V ×ᵇ W) x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
   obtain ⟨_, ⟨C'⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
     (F := F' × G' →L[ℝ] ℝ)
     (V := fun x : M ↦ (V' ×ᵇ W') x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  have hC : A.sobolevDifferentialOperatorProdCLM B A' B' hP h.le =
-      (A'.sobolevSpaceProdEquiv B' C' t).toContinuousLinearMap ∘L
-        C.sobolevDifferentialOperatorCLM C' hP h.le ∘L
-          (A.sobolevSpaceProdEquiv B C s).symm.toContinuousLinearMap :=
-    ContinuousLinearMap.ext fun u ↦ by
-      simp [A.sobolevSpaceProdEquiv_sobolevDifferentialOperatorCLM B C A' B' C']
+  exact ⟨_, _, C, C', ContinuousLinearMap.ext fun u ↦ by
+    simp [A.sobolevSpaceProdEquiv_sobolevDifferentialOperatorCLM B C A' B' C']⟩
+
+/-- **Elliptic operators between direct sums are Fredholm on pairs of Sobolev sections**, as
+operators `H^(t + m)(V) × H^(t + m)(W) → H^t(V') × H^t(W')`. -/
+theorem isFredholm_sobolevDifferentialOperatorProdCLM (hPe : IsSectionElliptic ⟨P, hP⟩)
+    (h : t + m = s) : (A.sobolevDifferentialOperatorProdCLM B A' B' hP h.le).IsFredholm := by
+  obtain ⟨_, _, C, C', hC⟩ :=
+    exists_sobolevDifferentialOperatorProdCLM_eq_comp A B A' B' (hP := hP) h.le
   rw [hC]
   exact (ContinuousLinearEquiv.isFredholm _).comp
     ((hPe.isFredholm_sobolevDifferentialOperatorCLM C C' h).comp
       (ContinuousLinearEquiv.isFredholm _))
+
+/-- **Injectivity on pairs of Sobolev sections.** An elliptic operator of order at most `m` between
+direct sums is injective from `H^s(V) × H^s(W)` to `H^t(V') × H^t(W')`, `t + m ≤ s`, exactly when it
+is injective on smooth sections. -/
+theorem injective_sobolevDifferentialOperatorProdCLM_iff (hPe : IsSectionElliptic ⟨P, hP⟩)
+    (h : t + m ≤ s) :
+    Function.Injective (A.sobolevDifferentialOperatorProdCLM B A' B' hP h) ↔
+      Function.Injective P := by
+  obtain ⟨_, _, C, C', hC⟩ :=
+    exists_sobolevDifferentialOperatorProdCLM_eq_comp A B A' B' (hP := hP) h
+  rw [hC, ← hPe.injective_sobolevDifferentialOperatorCLM_iff C C' h]
+  exact ((A'.sobolevSpaceProdEquiv B' C' t).injective.of_comp_iff _).trans
+    (Function.Injective.of_comp_iff' _ (A.sobolevSpaceProdEquiv B C s).symm.bijective)
+
+/-- **Surjectivity on pairs of Sobolev sections.** An elliptic operator of order at most `m` between
+direct sums is surjective from `H^(t + m)(V) × H^(t + m)(W)` to `H^t(V') × H^t(W')` exactly when it
+is surjective on smooth sections. -/
+theorem surjective_sobolevDifferentialOperatorProdCLM_iff (hPe : IsSectionElliptic ⟨P, hP⟩)
+    (h : t + m = s) :
+    Function.Surjective (A.sobolevDifferentialOperatorProdCLM B A' B' hP h.le) ↔
+      Function.Surjective P := by
+  obtain ⟨_, _, C, C', hC⟩ :=
+    exists_sobolevDifferentialOperatorProdCLM_eq_comp A B A' B' (hP := hP) h.le
+  rw [hC, ← hPe.surjective_sobolevDifferentialOperatorCLM_iff C C' h]
+  exact (Function.Surjective.of_comp_iff' (A'.sobolevSpaceProdEquiv B' C' t).bijective _).trans
+    ((A.sobolevSpaceProdEquiv B C s).symm.surjective.of_comp_iff _)
+
+/-- **Injective elliptic operators between direct sums are bounded below** on pairs of Sobolev
+sections, as operators `H^(t + m)(V) × H^(t + m)(W) → H^t(V') × H^t(W')`, if they are injective on
+smooth sections: they are bounded below on the Sobolev sections of the direct sums, and the
+isomorphisms `sobolevSpaceProdEquiv` are bounded below. -/
+theorem exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM
+    (hPe : IsSectionElliptic ⟨P, hP⟩) (h : t + m = s) (hinj : Function.Injective P) :
+    ∃ K, AntilipschitzWith K (A.sobolevDifferentialOperatorProdCLM B A' B' hP h.le) := by
+  obtain ⟨_, _, C, C', hC⟩ :=
+    exists_sobolevDifferentialOperatorProdCLM_eq_comp A B A' B' (hP := hP) h.le
+  obtain ⟨K, hK⟩ := hPe.exists_antilipschitzWith_sobolevDifferentialOperatorCLM C C' h hinj
+  rw [hC]
+  exact ⟨_, (A'.sobolevSpaceProdEquiv B' C' t).antilipschitzWith.comp
+    (hK.comp (A.sobolevSpaceProdEquiv B C s).symm.antilipschitzWith)⟩
 
 end TauCeti.IsSectionElliptic

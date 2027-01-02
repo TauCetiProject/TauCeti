@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.ChainSystem
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Homotopy
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IntegralRepresenting
 
 /-!
 # DG Morse data on a region of a closed manifold
@@ -32,9 +34,15 @@ quasi-isomorphisms. The homotopy from `φ` to `θ` is part of the datum because 
 complexes of two data depends on it: a homotopy from `φ` to itself moves the base point along loops,
 which act on the homology. The complex itself uses only `θ`.
 
-For coefficients in a ring whose only unit is `1`, such as `ZMod 2`, a DG Morse datum with a given
-Morse function exists as soon as `W` is open and saturated and its critical points are mapped into
-the path component of `y₀` (`TauCeti.DGMorseRegionDatum.exists_morseFunction_eq`). The homology
+For coefficients in any commutative ring, a DG Morse datum with a given Morse function exists as
+soon as `W` is open and saturated and its critical points are mapped into the path component of `y₀`
+(`TauCeti.DGMorseRegionDatum.exists_morseFunction_eq`), and its chain system can be chosen to extend
+to the Latour cells (`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`). This is not part of
+the definition, because over rings such as `ℤ`, on a manifold which is not orientable, it is not
+kept by the passage to the opposite Morse function `-f`.
+
+When `1` is the only unit of the ring, as in `ZMod 2`, the chain system of every datum extends to
+the Latour cells (`TauCeti.DGMorseRegionDatum.extendsToLatourCells`), and the homology
 does not depend on `θ` and on the chain system
 (`TauCeti.DGMorseRegionDatum.nonempty_homology_complexFunctor_iso`).
 
@@ -45,10 +53,14 @@ does not depend on `θ` and on the chain system
   system.
 * `TauCeti.DGMorseRegionDatum.cocycle`: its Barraud–Cornea cocycle, whose twisted complexes are the
   DG Morse complexes.
+* `TauCeti.DGMorseRegionDatum.IsSublevelRegion`: the region is a union of path components of a
+  strict sublevel of the Morse function of the datum.
 
 ## Main results
 
 * `TauCeti.DGMorseRegionDatum.exists_morseFunction_eq`: existence for a given Morse function.
+* `TauCeti.DGMorseRegionDatum.extendsToLatourCells`: when `1` is the only unit, the chain system of
+  every datum extends to the Latour cells.
 * `TauCeti.DGMorseRegionDatum.quasiIso_complexFunctor_map`: invariance under quasi-isomorphisms of
   DG local systems.
 * `TauCeti.DGMorseRegionDatum.nonempty_homology_complexFunctor_iso`: independence of the evaluation
@@ -122,21 +134,45 @@ variable {Y : Type*} [TopologicalSpace Y] {φ : C(W, Y)} {y₀ : Y}
 
 /-- **DG Morse data exist for every Morse function.** Let `f` be a Morse function on a closed
 manifold, `W` an open region saturated for the sublevels of `f`, and `φ : W → Y` a map sending each
-critical point of `f` in `W` to a point which can be joined to `y₀`. With coefficients in a ring
-whose only unit is `1`, there is a DG Morse datum of `W` with Morse function `f`. -/
-theorem exists_morseFunction_eq [Subsingleton kˣ] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+critical point of `f` in `W` to a point which can be joined to `y₀`. With coefficients in any
+commutative ring, there is a DG Morse datum of `W` with Morse function `f` whose chain system
+extends to the Latour cells. -/
+theorem exists_morseFunction_eq {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
     (hWo : IsOpen W) (hW : IsSublevelSaturated f W)
     (h : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, Joined (φ ⟨x, x.property⟩) y₀) :
-    ∃ D : DGMorseRegionDatum E φ y₀ k, D.morseFunction = f := by
+    ∃ D : DGMorseRegionDatum E φ y₀ k, D.morseFunction = f ∧
+      D.isAdapted.ExtendsToLatourCells D.level_ne D.chainSystem := by
   obtain ⟨X, hX, hMS⟩ := hf.exists_isMorseSmale
   obtain ⟨c, hc, hdense⟩ := hf.exists_levels
   obtain ⟨θ, hθ, hθy⟩ := hf.exists_homotopic_forall_criticalPointsIn_eq hWo φ h
   have := hf.finite_criticalPoints.fintype
-  obtain ⟨μ, hμ, S, hS⟩ := hMS.exists_isRepresenting_of_subsingleton_units hf hc hdense k
-  exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ.some, hθy, S,
-    (hX.representsFundamentalClasses_iff hc).2 ⟨μ, hμ, hS⟩⟩, rfl⟩
+  obtain ⟨S, hS, hS'⟩ :=
+    hMS.exists_representsFundamentalClasses_and_extendsToLatourCells hf hc hdense k
+  exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ.some, hθy, S, hS⟩, rfl, hS'⟩
 
-variable (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)]
+variable (D : DGMorseRegionDatum E φ y₀ k)
+
+/-- The region of a DG Morse datum is a **sublevel region** if it is a union of path components of a
+strict sublevel of the Morse function of the datum. -/
+def IsSublevelRegion : Prop :=
+  ∃ b : ℝ, W ⊆ {m | D.morseFunction m < b} ∧
+    ∀ x ∈ W, pathComponentIn {m | D.morseFunction m < b} x ⊆ W
+
+variable {D} in
+/-- A sublevel region is a union of path components of some strict sublevel. -/
+theorem isSublevelRegion_iff : D.IsSublevelRegion ↔
+    ∃ b : ℝ, W ⊆ {m | D.morseFunction m < b} ∧
+      ∀ x ∈ W, pathComponentIn {m | D.morseFunction m < b} x ⊆ W :=
+  Iff.rfl
+
+/-- When `1` is the only unit of the coefficient ring, the chain system of every DG Morse datum
+extends to the Latour cells. -/
+theorem extendsToLatourCells [Subsingleton kˣ] :
+    D.isAdapted.ExtendsToLatourCells D.level_ne D.chainSystem :=
+  D.representsFundamentalClasses.extendsToLatourCells D.isMorseSmale D.isMorse D.level_ne
+    D.subset_closure_range_level
+
+variable [DecidablePred (· ∈ W)]
 
 /-- **The DG Morse complex of a DG Morse datum**, as a functor of the DG local system on
 `(Y, y₀)`. -/

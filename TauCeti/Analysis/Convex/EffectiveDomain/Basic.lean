@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
+import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
+import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
@@ -31,6 +33,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `Convex.apply_add_smul_le_of_convex_epigraph` and
   `Convex.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
   chords, and a value `⊥` propagates towards a point where the function is below a real;
+* `TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph` — a uniform chord bound for
+  functions with convex real epigraphs along sufficiently long rays;
 * `Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph` — a value `⊥` propagates along
   segments towards points of the effective domain;
 * `TauCeti.bot_lt_of_convex_epigraph` — a function with convex real epigraph that is not `⊥` at
@@ -137,6 +141,21 @@ theorem _root_.Convex.apply_add_smul_eq_bot_of_convex_epigraph {V : Type*} [AddC
     (c := (y - 1 - (1 - s / t) * r) / (s / t))).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
   rw [mul_div_cancel₀ _ ht.ne']
   linarith
+
+/-- **A uniform chord bound.** If `r < c`, then for all large `T`, every function with convex real
+epigraph that is at most `r` at `x` and at most `M` at `x + T • d` is below `c` at `x + d`. -/
+theorem eventually_forall_apply_add_lt_of_convex_epigraph {V : Type*} [AddCommMonoid V]
+    [Module ℝ V] {r M : ℝ} {c : EReal} (hrc : (r : EReal) < c) :
+    ∀ᶠ T : ℝ in atTop, ∀ f : V → EReal, Convex ℝ {p : V × ℝ | f p.1 ≤ p.2} →
+      ∀ x d : V, f x ≤ r → f (x + T • d) ≤ M → f (x + d) < c := by
+  -- The chord bound `(1 - 1 / T) * r + 1 / T * M` tends to `r` as `T → ∞`.
+  have h : Tendsto (fun T : ℝ ↦ (((1 - 1 / T) * r + 1 / T * M : ℝ) : EReal)) atTop (𝓝 r) := by
+    refine EReal.tendsto_coe.2 ?_
+    simpa only [Function.comp_def, AffineMap.lineMap_apply_ring, one_div] using
+      (AffineMap.tendsto_lineMap_zero (R := ℝ) r M).comp tendsto_inv_atTop_zero
+  filter_upwards [h.eventually_lt_const hrc, eventually_ge_atTop 1] with T hT hT1 f hf x d hx hd
+  simpa only [one_smul] using
+    (hf.apply_add_smul_le_of_convex_epigraph hx hd zero_le_one hT1).trans_lt hT
 
 /-- A function with convex real epigraph that is `⊥` at `x₁` and not `⊤` at `x₂` is `⊥` at every
 convex combination `a • x₁ + b • x₂` with `0 < a`. -/

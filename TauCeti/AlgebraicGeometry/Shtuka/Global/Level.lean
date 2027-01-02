@@ -8,8 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.CategoryTheory.Aut.Torsor
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
 /-!
 # Level structures on global shtukas
@@ -71,7 +71,9 @@ universe w w' u
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
-open FiniteLocallyFreeSheaf (FixedRank pullbackFreeIso)
+open FiniteLocallyFreeSheaf (FixedRank frobeniusTwist frobeniusTwistIso
+  frobeniusTwistIso_hom_app_free_comp_pullbackFreeIso_hom pullbackFreeIso
+  pullback_map_frobeniusTwistIso_hom_app_comp_pullbackCompIsoOfCommSq_hom_app)
 
 noncomputable section
 
@@ -83,21 +85,48 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 namespace GlobalShtuka
 
-/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. -/
+/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. It abbreviates
+`Over.pullbackLeftMap S.hom i`, with target written as `pullback S.hom f`, so its projections are
+computed by `Over.pullbackLeftMap_fst` and `Over.pullbackLeftMap_snd`. -/
 abbrev levelMap (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
     pullback S.hom N.hom ⟶ pullback S.hom f :=
-  pullback.mapSnd S.hom f N.hom i.left (Over.w i)
+  Over.pullbackLeftMap S.hom i
 
-/-- The morphisms `id_S × i` are compatible with composition. -/
+/-- The morphisms `id_S × i` are compatible with composition. This is `Over.pullbackLeftMap_comp`
+for a morphism `i'` which is equal to the composite. -/
 lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N} (hu : u ≫ i = i') :
     levelMap S u ≫ levelMap S i = levelMap S i' := by
-  subst hu
-  exact pullback.mapSnd_comp S.hom f N.hom N'.hom i.left (Over.w i) u.left (Over.w u)
+  rw [← hu, levelMap, levelMap, levelMap, Over.pullbackLeftMap_comp]
+
+/-- The morphism `id_S × i` lies over `i`. -/
+lemma levelMap_commSq (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
+    CommSq (levelMap S i) (pullback.snd S.hom N.hom) (pullback.snd S.hom f) i.left :=
+  ⟨Over.pullbackLeftMap_snd S.hom i⟩
 
 /-- The morphisms `id × i` commute with base change along `ψ : S' ⟶ S`. -/
 lemma levelMap_comp_baseChangeMap (i : N ⟶ Over.mk f) (ψ : S' ⟶ S) :
     levelMap S' i ≫ baseChangeMap f ψ = baseChangeMap N.hom ψ ≫ levelMap S i := by
-  apply pullback.hom_ext <;> simp
+  apply pullback.hom_ext <;> simp [levelMap, Over.pullbackLeftMap_def]
+
+/-- The partial Frobenius endomorphisms `Frob_S × id` commute with `id_S × i`. -/
+lemma partialFrobenius_comp_levelMap (ha : Nat.card k = p ^ a) (i : N ⟶ Over.mk f) :
+    partialFrobenius (IsPullback.of_hasPullback S.hom N.hom).flip ha ≫ levelMap S i =
+      levelMap S i ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha := by
+  have h : levelMap S i = pullback.mapSnd S.hom f N.hom i.left (Over.w i) := by
+    rw [levelMap, Over.pullbackLeftMap_def, pullback.mapSnd_def]
+    -- The structure morphism of `Over.mk f` is `f` by definition.
+    rfl
+  rw [h, partialFrobenius_comp_mapSnd]
+
+/-- `S × N` is mapped into an open `U` of `S × X` if and only if it is mapped into the preimage of
+`U` under the partial Frobenius `Frob_S × id_X`. -/
+theorem levelMap_preimage_partialFrobenius_preimage_eq_top_iff (ha : Nat.card k = p ^ a)
+    (i : N ⟶ Over.mk f) {U : (Limits.pullback S.hom f).Opens} :
+    levelMap S i ⁻¹ᵁ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ U = ⊤ ↔
+      levelMap S i ⁻¹ᵁ U = ⊤ := by
+  rw [← Scheme.Hom.comp_preimage, ← partialFrobenius_comp_levelMap,
+    Scheme.Hom.preimage_eq_top_iff_range_subset, Scheme.Hom.preimage_eq_top_iff_range_subset,
+    Scheme.Hom.comp_base, TopCat.coe_comp, (Scheme.Hom.surjective _).range_comp]
 
 end GlobalShtuka
 
@@ -129,14 +158,15 @@ theorem legsAvoid_iff_disjoint [IsSeparated f] {i : N ⟶ Over.mk f} :
       pullback.lift (pullback.fst _ _) (pullback.snd _ _) (by
         rw [← Over.w (x b), ← Over.w i, ← pullback.condition_assoc])
     have hl : l ≫ levelMap S i = pullback.fst _ _ ≫ graphSection (x b) :=
-      pullback.hom_ext (by simp [l]) (by simp [l, pullback.condition])
+      pullback.hom_ext (by simp [l, levelMap, Over.pullbackLeftMap_def])
+        (by simp [l, levelMap, Over.pullbackLeftMap_def, pullback.condition])
     refine mem_legsCompl_iff.mp (h (c b) (x := l w) trivial) b rfl
       ⟨pullback.fst (x b).left i.left w, ?_⟩
     exact congr($hl.symm w)
   · rintro h j z -
     refine mem_legsCompl_iff.mpr fun b _ ⟨s, hs⟩ ↦ h b ⟨s, rfl⟩ ⟨pullback.snd S.hom N.hom z, ?_⟩
     have h₁ : pullback.snd S.hom f (levelMap S i z) = i.left (pullback.snd S.hom N.hom z) :=
-      congr($(pullback.mapSnd_snd S.hom f N.hom i.left (Over.w i)) z)
+      congr($(Over.pullbackLeftMap_snd S.hom i) z)
     rw [← h₁, ← hs]
     exact congr($(graphSection_snd (x b)) s)
 
@@ -176,7 +206,7 @@ def restrictLevel (h : LegsAvoid c x i) :
     GlobalShtuka ha c n x ⥤
       GlobalShtuka ha (PEmpty.elim : PEmpty.{1} → Fin m) n
         (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom)) :=
-  GlobalShtuka.pullback (levelMap S i) (partialFrobenius_comp_mapSnd ha S.hom i.left (Over.w i))
+  GlobalShtuka.pullback (levelMap S i) (partialFrobenius_comp_levelMap ha i)
     fun j ↦ le_top.trans (legsAvoid_iff.mp h j).ge
 
 section
@@ -191,7 +221,7 @@ variable (h : LegsAvoid c x i)
 @[simp] theorem restrictLevel_obj_frobeniusIso (E : GlobalShtuka ha c n x) :
     ((restrictLevel i h).obj E).frobeniusIso =
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
-          ⟨partialFrobenius_comp_mapSnd ha S.hom i.left (Over.w i)⟩).app (E.chain.bundle 0).obj ≪≫
+          ⟨partialFrobenius_comp_levelMap ha i⟩).app (E.chain.bundle 0).obj ≪≫
         (FiniteLocallyFreeSheaf.pullback (levelMap S i)).mapIso E.frobeniusIso :=
   pullback_obj_frobeniusIso _ _ _ E
 
@@ -317,6 +347,15 @@ theorem frobeniusIso_hom_comp_trivialization (φ : LevelStructure h E) :
   rw [trivialization_hom, trivialization_hom]
   -- As in `modification_hom_comp_trivialization`, the bundles agree by definition.
   exact hφ
+
+/-- The trivializations of a level structure are carried to each other by the modifications, seen
+as isomorphisms of bundles on `S × N`. -/
+@[reassoc]
+theorem globalModification_hom_comp_trivialization (φ : LevelStructure h E) (j : Fin m) :
+    (((restrictLevel i h).obj E).chain.globalModification j (legsCompl_eq_top _ isEmptyElim)).hom ≫
+        (trivialization φ j.succ).hom = (trivialization φ j.castSucc).hom :=
+  (ModificationChain.globalModification_hom_comp_eq_iff _ _ _).2
+    (modification_hom_comp_trivialization φ j)
 
 /-- **A level structure is a compatible family of trivializations.** Trivializations of the
 restrictions to `S × N` of all the bundles of a shtuka that are carried to each other by the
@@ -447,6 +486,41 @@ trivializations. -/
         pullbackFreeIso _ _)
     (trivialization_baseChange_hom φ ψ hx h' j))).trans (by simp)
 
+/-- Under the isomorphism `E_m ≅ E₀^τ ≅ Frob_S^* E₀`, the trivialization of the last bundle `E_m` of
+a shtuka is the trivialization of `Frob_S^* E₀` for the base change of the level structure along the
+`q`-power Frobenius of `S`. -/
+theorem pullback_map_frobeniusIso_inv_comp_trivialization_baseChange
+    {x' : I' → (S ⟶ Over.mk f)} (φ : LevelStructure h E)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f (qPowerFrobeniusOver k a ha S) ⁻¹ᵁ
+      legsCompl c x j) (h' : LegsAvoid c' x' i) :
+    (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map (E.frobeniusIso.inv ≫
+        (frobeniusTwistIso f S ha).hom.app (E.chain.bundle 0).obj) ≫
+      (trivialization (φ.baseChange (qPowerFrobeniusOver k a ha S) hx h') 0).hom =
+        (trivialization φ (Fin.last m)).hom := by
+  have h₀ := frobeniusIso_hom_comp_trivialization φ
+  rw [restrictLevel_obj_frobeniusIso, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom] at h₀
+  have h₁ := pullback_map_frobeniusTwistIso_hom_app_comp_pullbackCompIsoOfCommSq_hom_app
+    (partialFrobenius_comp_levelMap (S := S) ha i) (E.chain.bundle 0).obj
+  have h₂ := (frobeniusTwistIso N.hom S ha).hom.naturality (trivialization φ 0).hom
+  have h₃ := frobeniusTwistIso_hom_app_free_comp_pullbackFreeIso_hom
+    (f := N.hom) (S := S) (ha := ha) (ULift.{u} (Fin n))
+  rw [trivialization_baseChange_hom, Functor.map_comp, Category.assoc, reassoc_of% h₁]
+  -- This is `h₀` up to associativity. The composites in `h₀` are typed by the bundles of
+  -- `(restrictLevel i h).obj E`, which are the pulled-back bundles only by unfolding
+  -- `restrictLevel`, so `rw [Category.assoc]` does not apply.
+  have h₄ : (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
+        ⟨partialFrobenius_comp_levelMap ha i⟩).hom.app (E.chain.bundle 0).obj ≫
+          (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map E.frobeniusIso.hom ≫
+            (trivialization φ (Fin.last m)).hom =
+      (frobeniusTwist N.hom S ha).map (trivialization φ 0).hom ≫ (pullbackFreeIso _ _).hom :=
+    (Category.assoc _ _ _).symm.trans h₀
+  -- Naturality of `frobeniusTwistIso` moves the trivialization to the Frobenius twist, where `h₄`
+  -- applies.
+  have h₅ := ((reassoc_of% h₂.symm) (pullbackFreeIso _ _).hom).trans (congrArg (_ ≫ ·) h₃)
+  refine (congrArg (_ ≫ _ ≫ ·) (h₅.trans h₄.symm)).trans ?_
+  rw [Iso.inv_hom_id_app_assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id]
+  simp
+
 /-- Restriction to `N'` commutes with transporting a level structure along an isomorphism of
 shtukas. -/
 @[simp] theorem restrict_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F)
@@ -495,8 +569,7 @@ shtukas. -/
   -- Restriction along `𝟙 N` is idempotent, and it is injective, since `id_S × 𝟙 N` is an
   -- isomorphism.
   have : IsIso (levelMap (f := N.hom) S (𝟙 N)) := by
-    -- The morphism of schemes underlying `𝟙 N` is `𝟙 N.left`, by definition.
-    rw [show levelMap (f := N.hom) S (𝟙 N) = 𝟙 _ from pullback.mapSnd_id S.hom N.hom]
+    rw [levelMap, Over.pullbackLeftMap_id]
     infer_instance
   have hφ : (φ.restrict (𝟙 N) hi h).restrict (𝟙 N) hi h = φ.restrict (𝟙 N) hi h := by
     simp only [restrict_restrict, Category.comp_id]
@@ -636,7 +709,8 @@ with the pullback of `A` to `Spec Ω × N`. -/
   have hsnd : (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop ≫
         (levelMap (Over.mk (Spec.algebraMap k Ω)) u).appTop =
       u.left.appTop ≫ (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N'.hom).appTop := by
-    rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, pullback.mapSnd_snd]
+    rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop]
+    exact congrArg Scheme.Hom.appTop (Over.pullbackLeftMap_snd _ u)
   -- Pulling `A` back to `Spec Ω × N` and then to `Spec Ω × N'` is pulling it back to `N'` first.
   have hA : ((A.val.map (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop).submatrix
         ULift.down.{u} ULift.down.{u}).map (levelMap (Over.mk (Spec.algebraMap k Ω)) u).appTop =
@@ -715,17 +789,8 @@ variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsFinite N.ho
 /-- **Existence.** Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`.
 Every global shtuka over `Spec Ω` whose legs avoid `N` has a level structure along `N`. -/
 instance nonempty (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
-    Nonempty (LevelStructure h E) := by
-  have := essSurj_ofBundle (ha := ha) (n := n) (f := N.hom)
-    (c := (PEmpty.elim : PEmpty.{1} → Fin m))
-    (y := (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk N.hom)))
-    fun _ ↦ legsCompl_eq_top _ isEmptyElim
-  let : N.left.Over (Spec (.of k)) := ⟨N.hom⟩
-  have : IsFinite (N.left ↘ Spec (.of k)) := ‹IsFinite N.hom›
-  let E' := (restrictLevel i h).obj E
-  obtain ⟨e⟩ := FixedRank.nonempty_iso_free_of_isFinite k ((ofBundle ha _ n _).objPreimage E')
-  exact ⟨((ofBundle ha _ n _).objObjPreimageIso E').symm ≪≫ (ofBundle ha _ n _).mapIso e ≪≫
-    ofBundleFreeIso _ _ _ _⟩
+    Nonempty (LevelStructure h E) :=
+  nonempty_iso_trivial (fun _ ↦ legsCompl_eq_top _ isEmptyElim) _
 
 /-- Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`. A global shtuka
 over `Spec Ω` whose legs avoid `N` has as many level structures along `N` as there are elements of

@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
@@ -443,8 +444,8 @@ theorem alongCurveWithin_eq_alongCurve {s : Set 𝕜} {t : 𝕜}
     (hV : DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := E) γ V (γ t)) t) :
     alongCurveWithin cov γ V s t = alongCurve cov γ V t := by
   rw [alongCurveWithin_subset cov γ V (Set.subset_univ s) hs hV.differentiableWithinAt
-    ((mdifferentiableAt_extChartAt (I := I) (mem_chart_source H (γ t))).comp t
-      hγ).differentiableAt.differentiableWithinAt, alongCurveWithin_univ]
+    (hγ.differentiableAt_extChartAt_comp (mem_extChartAt_source _)).differentiableWithinAt,
+    alongCurveWithin_univ]
 
 variable {γ} in
 /-- Covariant derivatives of sections along locally equal curves agree after identifying

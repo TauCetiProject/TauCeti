@@ -8,13 +8,13 @@ module
 public import TauCeti.Computability.Enumeration.Relative.Code
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Inseparable
+public import TauCeti.SecondOrderArithmetic.OmegaModels.DNC
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Computability.Primrec.List
 import Mathlib.Data.Set.Finite.List
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Partrec.FiniteSet
-import TauCeti.SecondOrderArithmetic.OmegaModels.DNC
 
 /-!
 # Separating binary trees and the relativized Kleene tree
@@ -59,6 +59,8 @@ is infinite, and none of its branches defines a set Turing reducible to `X`.
 * `TauCeti.SecondOrderArithmetic.exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne`:
   for every oracle `X`, there is an infinite `X`-computable binary tree whose infinite branches
   are precisely the 2-valued diagonally non-computable functions relative to `X`.
+* `TauCeti.SecondOrderArithmetic.exists_isInfiniteBinaryTree_isPath_iff_isDNC2`:
+  `IsInfiniteBinaryTree`/`IsPath`/`IsDNC2` reformulation of the relativized DNC₂ binary tree.
 * `exists_turingReducible_infinite_tree_bool_not_turingReducible_branch`:
   for every oracle `X`, there is an infinite `X`-computable binary tree with no infinite branch
   whose characteristic set is Turing reducible to `X`.
@@ -262,6 +264,18 @@ theorem exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne (X : Set 
     exists_infinite_tree_bool_isBranch_iff_separates_of_isSigma_one hA hB hAB
   refine ⟨T, hinf, hred, fun f => (hbr f).trans ?_⟩
   simpa [pathSet_def] using (hsep f).symm.trans isDNC2_iff
+
+/-- For every oracle `X`, there exists an infinite `X`-computable binary tree whose infinite
+paths are precisely the `DNC₂(X)` functions. -/
+theorem exists_isInfiniteBinaryTree_isPath_iff_isDNC2 (X : Set ℕ) :
+    ∃ T : Set (List Bool), IsInfiniteBinaryTree T ∧
+      TuringReducible (encodeTree T).oracle X.oracle ∧
+      ∀ f : ℕ → Bool, IsPath f T ↔ IsDNC2 X f := by
+  obtain ⟨T, hinf, hred, hbr⟩ :=
+    exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne X
+  have hTree : IsTree (T : Set (List Bool)) := isTree_def.2 T.prop
+  exact ⟨(T : Set (List Bool)), isInfiniteTree_iff.2 ⟨hTree, hinf⟩, by rwa [encodeTree_def],
+    fun f => (isPath_iff_isBranch hTree).trans ((hbr f).trans isDNC2_iff.symm)⟩
 
 /-- **Relativized Kleene tree**: for every oracle `X`, there exists an infinite `X`-computable
 binary tree with no infinite branch whose characteristic set is Turing reducible to `X`. -/

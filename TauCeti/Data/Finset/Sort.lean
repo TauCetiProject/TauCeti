@@ -31,6 +31,9 @@ increasing order are the concatenation, over the values `y` of `f` on `s` in inc
 the sorted fibres `{x ∈ s | f x = y}`. Consequently the ordered product of a word along `s` is the
 ordered product, over the values of `f` on `s`, of the ordered products along the fibres.
 
+The sorted list of `s` starts with the least element of `s` and ends with the greatest one
+(`Finset.head?_sort`, `Finset.getLast?_sort`).
+
 Consecutive entries of the sorted list of `s` are the pairs of positions of `s` with no position of
 `s` strictly between them, so a chain condition on the sorted list is a condition on such adjacent
 pairs.
@@ -808,6 +811,25 @@ theorem coe_zipWith_sub_sort_tail_append_singleton_eq_map (s : Finset β) (c : �
   rw [key, ← Multiset.map_coe, hl, sort_eq]
 
 end SortedDifferences
+
+section Endpoints
+
+variable {α : Type*} [LinearOrder α] {s : Finset α} {a : α}
+
+/-- The sorted list of a finset starts with its least element. -/
+theorem head?_sort (h : IsLeast (s : Set α) a) : (s.sort (· ≤ ·)).head? = some a := by
+  have hs : 0 < (s.sort (· ≤ ·)).length := List.length_pos_of_mem ((mem_sort _).2 (mem_coe.1 h.1))
+  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hs, sorted_zero_eq_min',
+    (isLeast_min' s ⟨a, h.1⟩).unique h]
+
+/-- The sorted list of a finset ends with its greatest element. -/
+theorem getLast?_sort (h : IsGreatest (s : Set α) a) :
+    (s.sort (· ≤ ·)).getLast? = some a := by
+  have hs : 0 < (s.sort (· ≤ ·)).length := List.length_pos_of_mem ((mem_sort _).2 (mem_coe.1 h.1))
+  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (Nat.sub_lt hs one_pos),
+    sorted_last_eq_max', (isGreatest_max' s ⟨a, h.1⟩).unique h]
+
+end Endpoints
 
 section Lex
 

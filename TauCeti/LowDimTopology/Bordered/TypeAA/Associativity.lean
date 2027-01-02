@@ -118,7 +118,7 @@ private theorem exists_bound_of_uniform_left
       ∀ k, K ≤ k → ∀ j (c : Fin j → Aᵐᵒᵖ),
         (Mm.op.matrixAct Y j k c fun _ => Q.coeff) = 0 := by
   obtain ⟨K₂, hK₂⟩ := exists_matrixAct_eq_zero_of_uniform Q Mm.op
-    (hQ.imp_right fun ⟨K, hK⟩ => ⟨K, fun j k hk => Mm.op_act_eq_zero (hK k j hk)⟩)
+    (hQ.imp_right fun ⟨K, hK⟩ => ⟨K, fun j k hk => Mm.op_act_eq_zero_iff.2 (hK k j hk)⟩)
   rcases hQ with hQ | ⟨K, hK⟩
   · obtain ⟨K, hK⟩ := hQ.exists_matrixAct_eq_zero
     exact ⟨max K K₂, fun k hk => hK _ k (by omega), fun k hk => hK₂ k (by omega)⟩
@@ -146,7 +146,7 @@ private theorem exists_bound_left_of_bound_right
     rw [typeAABoxModule_act, N.typeAABoxAct_eq_zero Mm (fun n hn b => hKb n hn k b)
       fun n hn => hK k hk n (mem_range.mpr hn), zero_apply, zero_apply]
   · rw [Mm.op.matrixAct_eq_zero_of_act_eq_zero Y
-      (Mm.op_act_eq_zero (hK k hk j (mem_range.mpr hj))), zero_apply, zero_apply]
+      (Mm.op_act_eq_zero_iff.2 (hK k hk j (mem_range.mpr hj))), zero_apply, zero_apply]
 
 /-- If the paths of `Q` of length at least `Ka` contribute to no operation of the opposite
 bimodule, and for each number of left inputs the operations of `M` vanish from some number of right
@@ -166,7 +166,7 @@ private theorem exists_bound_right_of_bound_left
   · rw [(Q.boxTypeAAModule Mm hQ).matrixAct_eq_zero_of_act_eq_zero X
       (MultilinearMap.ext fun a => ?_), zero_apply]
     rw [boxTypeAAModule_act, Q.typeAABoxAct_eq_zero Mm.op (fun k hk c => hKa k hk n c)
-      fun k hk => Mm.op_act_eq_zero (hK n hn k (mem_range.mpr hk)), zero_apply, zero_apply]
+      fun k hk => Mm.op_act_eq_zero_iff.2 (hK n hn k (mem_range.mpr hk)), zero_apply, zero_apply]
   · rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn i (mem_range.mpr hi)), zero_apply,
       zero_apply]
 

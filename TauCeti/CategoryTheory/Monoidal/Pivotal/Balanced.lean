@@ -31,6 +31,11 @@ Drinfeld isomorphisms, the twist is trivial.
 * `TauCeti.balancedOfBraidedPivotal_twist_hom_app`: its twist is `φ_X ≫ u_X⁻¹`;
 * `TauCeti.leftPartialTrace_braiding_inv`: contracting the inverse self-braiding gives the inverse
   twist;
+* `TauCeti.leftPartialTrace_braiding_hom`: contracting the left strand of the self-braiding of `X`
+  gives the twist of `Xᘁ`, transported to `X`;
+* `TauCeti.coevaluation_comp_braiding_comp_evaluation_eq_twist`: contracting the right strand of the
+  self-braiding of `X` gives the twist of `X`. The version inside a right trace is
+  `TauCeti.rightTrace_whiskerRight_comp_braiding_hom`;
 * `TauCeti.balancedOfBraidedPivotal_twist_eq_refl`: in a symmetric rigid category with its
   canonical pivotal structure, the twist is the identity.
 
@@ -127,6 +132,115 @@ theorem leftPartialTrace_braiding_inv (X : C) :
       rw [whisker_exchange]
       monoidal
     _ = _ := by rw [hc, Category.id_comp, Iso.inv_hom_id, Category.id_comp]
+
+/-- The Drinfeld isomorphism of the reversed braiding, in terms of the twist of `Xᘁ`. -/
+private theorem pivotalIsoApp_hom_comp_rightAdjointMate_twist (X : C) :
+    (pivotalIsoApp X).hom ≫ ((balancedOfBraidedPivotal C).twist.hom.app (Xᘁ : C))ᘁ =
+      (@drinfeldIso C _ _ (reverseBraiding C) X _ _).hom := by
+  let := balancedOfBraidedPivotal C
+  -- Take the twists as endomorphisms of `X` and `Xᘁ`, without the identity functor.
+  let s : X ⟶ X := BalancedCategory.twist.hom.app X
+  let t : (Xᘁ : C) ⟶ (Xᘁ : C) := BalancedCategory.twist.hom.app (Xᘁ : C)
+  have hφ : (pivotalIsoApp X).hom = s ≫ (drinfeldIso X).hom := by simp [s, this]
+  have ht : (β_ Xᘁ X).inv ≫ ε_ X Xᘁ = (s ⊗ₘ t) ≫ (β_ X Xᘁ).hom ≫ ε_ X Xᘁ :=
+    BalancedCategory.inv_braiding_comp _
+  -- With `reverseBraiding C`, the braiding on `X, Xᘁ` is `(β_ Xᘁ X).symm`, whose hom is the inverse
+  -- crossing.
+  have hrev : (@drinfeldIso C _ _ (reverseBraiding C) X _ _).hom ▷ Xᘁ ≫ ε_ Xᘁ Xᘁᘁ =
+      (β_ Xᘁ X).inv ≫ ε_ X Xᘁ :=
+    @drinfeldIso_hom_comp_evaluation C _ _ (reverseBraiding C) X _ _
+  change (pivotalIsoApp X).hom ≫ tᘁ = _
+  refine ExactPairing.rightHom_ext (X := (Xᘁ : C)) ?_
+  calc
+    _ = X ◁ t ≫ (pivotalIsoApp X).hom ▷ Xᘁ ≫ ε_ Xᘁ Xᘁᘁ := by
+      rw [whisker_exchange_assoc, ← rightAdjointMate_comp_evaluation]
+      simp
+    _ = (s ⊗ₘ t) ≫ (β_ X Xᘁ).hom ≫ ε_ X Xᘁ := by
+      rw [hφ]
+      simp [tensorHom_def']
+    _ = _ := by rw [hrev, ht]
+
+/-- **The left partial trace of the self-braiding.** Closing the left strand of a self-braiding
+gives the twist of the dual, transported to `X` along the pivotal isomorphism. -/
+theorem leftPartialTrace_braiding_hom (X : C) :
+    leftPartialTrace (β_ X X).hom = (pivotalIsoApp X).hom ≫
+      ((balancedOfBraidedPivotal C).twist.hom.app (Xᘁ : C))ᘁ ≫ (pivotalIsoApp X).inv := by
+  -- With `reverseBraiding C`, the braiding on `X, X` is `(β_ X X).symm`, whose inverse is `β_ X X`.
+  have h : leftPartialTrace (β_ X X).hom =
+      (@balancedOfBraidedPivotal C _ _ (reverseBraiding C) _ _).twist.inv.app X :=
+    @leftPartialTrace_braiding_inv C _ _ (reverseBraiding C) _ _ X
+  rw [h, @balancedOfBraidedPivotal_twist_inv_app C _ _ (reverseBraiding C),
+    ← pivotalIsoApp_hom_comp_rightAdjointMate_twist, Category.assoc]
+
+/-- The mate of the left partial trace of the self-braiding of `X` is the twist of `Xᘁ`. -/
+theorem rightAdjointMate_leftPartialTrace_braiding_hom (X : C) :
+    (leftPartialTrace (β_ X X).hom)ᘁ = (balancedOfBraidedPivotal C).twist.hom.app (Xᘁ : C) := by
+  rw [leftPartialTrace_braiding_hom]
+  simp [-balancedOfBraidedPivotal_twist_hom_app, comp_rightAdjointMate,
+    rightAdjointMate_rightAdjointMate, ← pivotalIsoApp_rightDual, ← pivotalIsoApp_rightDual_inv]
+
+/-- **The right partial trace of the self-braiding.** Closing the right strand of the
+self-braiding of `X` gives the twist of `X`. The left side is the diagram of
+`TauCeti.rightTrace_tensorObj`. -/
+theorem coevaluation_comp_braiding_comp_evaluation_eq_twist (X : C) :
+    (ρ_ X).inv ≫ X ◁ η_ X Xᘁ ≫ (α_ X X Xᘁ).inv ≫ (β_ X X).hom ▷ Xᘁ ≫ (α_ X X Xᘁ).hom ≫
+      X ◁ @ExactPairing.evaluation C _ _ Xᘁ X (pivotalExactPairing X) ≫ (ρ_ X).hom =
+        (balancedOfBraidedPivotal C).twist.hom.app X := by
+  let φ := (pivotalIsoApp X).hom
+  calc
+    _ = 𝟙 _ ⊗≫ X ◁ η_ X Xᘁ ⊗≫ ((β_ X X).hom ≫ X ◁ φ) ▷ Xᘁ ⊗≫ X ◁ ε_ Xᘁ Xᘁᘁ ⊗≫ 𝟙 _ := by
+      rw [pivotalExactPairing_evaluation]
+      monoidal
+    -- Move the pivotal isomorphism across the braiding, and then below the coevaluation.
+    _ = 𝟙 _ ⊗≫ (X ◁ η_ X Xᘁ ≫ φ ▷ (X ⊗ Xᘁ)) ⊗≫ (β_ Xᘁᘁ X).hom ▷ Xᘁ ⊗≫
+        X ◁ ε_ Xᘁ Xᘁᘁ ⊗≫ 𝟙 _ := by
+      rw [← braiding_naturality_left]
+      monoidal
+    _ = φ ≫ (drinfeldIso X).inv := by
+      rw [whisker_exchange, drinfeldIso_inv_eq]
+      monoidal
+    _ = _ := (balancedOfBraidedPivotal_twist_hom_app X).symm
+
+/-- **The right partial trace of the inverse self-braiding.** Closing the right strand of
+the inverse self-braiding of `X` gives the inverse twist of `Xᘁ`, transported to `X` along the
+pivotal isomorphism. -/
+theorem coevaluation_comp_braiding_inv_comp_evaluation_eq (X : C) :
+    (ρ_ X).inv ≫ X ◁ η_ X Xᘁ ≫ (α_ X X Xᘁ).inv ≫ (β_ X X).inv ▷ Xᘁ ≫ (α_ X X Xᘁ).hom ≫
+      X ◁ @ExactPairing.evaluation C _ _ Xᘁ X (pivotalExactPairing X) ≫ (ρ_ X).hom =
+        (pivotalIsoApp X).hom ≫ ((balancedOfBraidedPivotal C).twist.inv.app (Xᘁ : C))ᘁ ≫
+          (pivotalIsoApp X).inv := by
+  let e := pivotalIsoApp X ≪≫ ((balancedOfBraidedPivotal C).twist.app (Xᘁ : C)).rightAdjointMate
+  have he : e.inv = (@drinfeldIso C _ _ (reverseBraiding C) X _ _).inv := by
+    rw [Iso.inv_eq_inv]
+    simpa only [e, Iso.trans_hom, Iso.rightAdjointMate_hom, Iso.app_hom] using
+      pivotalIsoApp_hom_comp_rightAdjointMate_twist X
+  -- With `reverseBraiding C`, the braiding on `X, X` is `(β_ X X).symm`, whose hom is the
+  -- inverse crossing.
+  refine (@coevaluation_comp_braiding_comp_evaluation_eq_twist C _ _ (reverseBraiding C) _ _
+    X).trans ?_
+  rw [@balancedOfBraidedPivotal_twist_hom_app C _ _ (reverseBraiding C), ← he]
+  simp [e, -balancedOfBraidedPivotal_twist_inv_app]
+
+/-- The right partial trace of the self-braiding, inside a right trace: closing the right strand of
+`f ▷ X ≫ β_{X,X}` leaves `f` followed by the twist. -/
+theorem rightTrace_whiskerRight_comp_braiding_hom {X : C} (f : X ⟶ X) :
+    rightTrace (f ▷ X ≫ (β_ X X).hom) =
+      rightTrace (f ≫ (balancedOfBraidedPivotal C).twist.hom.app X) := by
+  rw [rightTrace_whiskerRight_comp, coevaluation_comp_braiding_comp_evaluation_eq_twist]
+
+/-- The right partial trace of the inverse self-braiding, inside a right trace: closing the right
+strand of `f ▷ X ≫ β_{X,X}⁻¹` leaves `f` followed by the inverse twist of `Xᘁ`, transported to `X`
+along the pivotal isomorphism. -/
+theorem rightTrace_whiskerRight_comp_braiding_inv {X : C} (f : X ⟶ X) :
+    rightTrace (f ▷ X ≫ (β_ X X).inv) = rightTrace (f ≫ (pivotalIsoApp X).hom ≫
+      ((balancedOfBraidedPivotal C).twist.inv.app (Xᘁ : C))ᘁ ≫ (pivotalIsoApp X).inv) := by
+  rw [rightTrace_whiskerRight_comp, coevaluation_comp_braiding_inv_comp_evaluation_eq]
+
+/-- The right trace of the self-braiding is the right trace of the twist. -/
+theorem rightTrace_braiding_hom (X : C) :
+    rightTrace (β_ X X).hom = rightTrace ((balancedOfBraidedPivotal C).twist.hom.app X) := by
+  simpa only [id_whiskerRight, Category.id_comp] using
+    rightTrace_whiskerRight_comp_braiding_hom (𝟙 X)
 
 end Braided
 

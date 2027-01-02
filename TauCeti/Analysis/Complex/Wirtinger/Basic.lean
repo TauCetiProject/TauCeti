@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Basic
@@ -61,6 +62,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   `u_s + i u_t = a` says that `\bar∂u = a / 2`.
 * `TauCeti.norm_wirtingerDeriv_apply_le`, `TauCeti.norm_conjWirtingerDeriv_apply_le`: both
   Wirtinger derivatives are bounded by the real derivative, `‖∂g(x) v‖ ≤ ‖Dg(x)‖ ‖v‖`.
+  `LipschitzWith.norm_conjWirtingerDeriv_apply_le`: for a `K`-Lipschitz map,
+  `‖\bar∂g(x) v‖ ≤ K ‖v‖` at every point.
 * `TauCeti.coe_wirtingerDeriv_eq_complexLinearPart`,
   `TauCeti.coe_conjWirtingerDeriv_eq_complexAntilinearPart`: the Wirtinger derivatives are the
   complex-linear and complex-antilinear parts of the real derivative.
@@ -85,7 +88,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   derivatives of a `C^(m+1)` map are `C^m`; in particular the conjugate one is continuous for a
   `C¹` map (`ContDiff.continuous_conjWirtingerDeriv_apply`).
 * `TauCeti.conjWirtingerDeriv_of_notMem_tsupport`: `\bar∂g` vanishes off the topological support.
-  `TauCeti.tsupport_conjWirtingerDeriv_subset` is the corresponding support inclusion.
+  `TauCeti.tsupport_conjWirtingerDeriv_subset` is the corresponding support inclusion, and
+  `TauCeti.support_conjWirtingerDeriv_apply_subset` its evaluated form.
 * `DifferentiableAt.conjWirtingerDeriv_eq_zero`, `DifferentiableAt.wirtingerDeriv_eq_fderiv`:
   for complex differentiable `g`, `\bar∂g = 0` and `∂g` is the complex derivative.
 * `TauCeti.wirtingerDeriv_const_smul`, `TauCeti.conjWirtingerDeriv_const_smul`: `∂` and `\bar∂`
@@ -96,6 +100,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   derivative.
 * `TauCeti.conjWirtingerDeriv_fun_sub`, `TauCeti.conjWirtingerDeriv_fun_sum`: `\bar∂` of a
   pointwise difference and of a finite sum of real-differentiable functions.
+* `TauCeti.conjWirtingerDeriv_const_add_comp_sub`: `\bar∂` of the affine map `z ↦ w + A (z - c)`
+  is `A`, for a complex-antilinear `A`.
 * `TauCeti.conjWirtingerDeriv_comp`: the chain rule `\bar∂(φ ∘ g) = Dφ(g x) ∘ \bar∂g` after a
   holomorphic map `φ`, and `TauCeti.conjWirtingerDeriv_comp_eq_comp_fderiv`, the chain rule
   `\bar∂(φ ∘ g) = \bar∂φ(g x) ∘ Dg(x)` before a holomorphic map `g`; in one variable
@@ -280,6 +286,15 @@ theorem norm_conjWirtingerDeriv_apply_le (v : V) :
   rw [conjWirtingerDeriv_apply]
   exact norm_two_inv_smul_add_le ((fderiv ℝ g x).le_opNorm v) (by simpa [norm_smul] using h)
 
+open scoped NNReal in
+/-- The conjugate Wirtinger derivative of a `K`-Lipschitz map is bounded by `K`:
+`‖\bar∂g(x) v‖ ≤ K ‖v‖` at every point `x`. A Lipschitz map need not be differentiable
+everywhere; where it is not, its derivative and `\bar∂g` are zero by convention. -/
+theorem _root_.LipschitzWith.norm_conjWirtingerDeriv_apply_le {g : V → W} {K : ℝ≥0}
+    (hg : LipschitzWith K g) (x v : V) : ‖conjWirtingerDeriv g x v‖ ≤ K * ‖v‖ :=
+  (TauCeti.norm_conjWirtingerDeriv_apply_le g x v).trans <|
+    mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ (x₀ := x) hg) (norm_nonneg v)
+
 /-- The Wirtinger derivative is the complex-linear part `TauCeti.complexLinearPart` of the real
 derivative, for the complex structures given by multiplication by `I`. -/
 theorem coe_wirtingerDeriv_eq_complexLinearPart :
@@ -370,6 +385,18 @@ theorem conjWirtingerDeriv_comp_add_right (g : V → W) (a x : V) :
     conjWirtingerDeriv (fun y ↦ g (y + a)) x = conjWirtingerDeriv g (x + a) := by
   rw [conjWirtingerDeriv_eq_complexAntilinearPart, fderiv_comp_add_right,
     conjWirtingerDeriv_eq_complexAntilinearPart]
+
+/-- **The conjugate Wirtinger derivative of an affine antilinear map.** The affine map
+`z ↦ w + A (z - c)`, for a continuous complex-antilinear map `A`, has the conjugate Wirtinger
+derivative `A` everywhere. -/
+theorem conjWirtingerDeriv_const_add_comp_sub (A : V →L⋆[ℂ] W) (w : W) (c x : V) :
+    conjWirtingerDeriv (fun z ↦ w + A (z - c)) x = A := by
+  have h : HasFDerivAt (fun z ↦ w + A (z - c)) ((A : V →+ W).toRealLinearMap A.continuous) x :=
+    ((A : V →+ W).toRealLinearMap A.continuous).hasFDerivAt_const_add_comp_sub w c x
+  ext u
+  rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL, h.fderiv,
+    ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2 fun v ↦ by simp [map_smulₛₗ],
+    AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass]
 
 /-- The conjugate Wirtinger derivative commutes with multiplication by a complex constant. -/
 theorem conjWirtingerDeriv_const_smul {g : V → W} {x : V} (c : ℂ) :
@@ -464,6 +491,12 @@ theorem tsupport_conjWirtingerDeriv_subset (g : V → W) :
     tsupport (conjWirtingerDeriv g) ⊆ tsupport g :=
   closure_minimal (fun _ hx ↦ by_contra fun h ↦ hx (conjWirtingerDeriv_of_notMem_tsupport h))
     isClosed_closure
+
+/-- The function `x ↦ \bar∂g(x) v` vanishes off the topological support of `g`. -/
+theorem support_conjWirtingerDeriv_apply_subset (g : V → W) (v : V) :
+    Function.support (fun x ↦ conjWirtingerDeriv g x v) ⊆ tsupport g := fun x hx ↦ by
+  by_contra h
+  exact hx (by simp [conjWirtingerDeriv_of_notMem_tsupport h])
 
 /-- For complex differentiable `g`, the conjugate Wirtinger derivative vanishes: this is the
 Cauchy–Riemann equation `\bar∂g = 0`. -/

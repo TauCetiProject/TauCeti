@@ -69,8 +69,8 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
   The homotopy invariance of `(P ⊗ [I_C]) ⊠_I N` in `N`
   (`TauCeti.LowDimTopology.Bordered.TypeDA.Invariance`) then shows that `∂(P ⊠ F) = P ⊠ ∂F`, that
   `P ⊠ id = id`, and that if `∂H = F * G + id` for homomorphisms `F` and `G`, then
-  `(P ⊠ F) * (P ⊠ G) + id = ∂L` for a morphism `L` of `P ⊠ N`, when the operations of `P` vanish
-  from some arity on or `N` and `N'` have heights. So a homotopy equivalence of type `DD`
+  `(P ⊠ F) * (P ⊠ G) + id = ∂L` for a morphism `L` of `P ⊠ N`, when each of `N` and `N'` is bounded
+  or the operations of `P` vanish from some arity on. So a homotopy equivalence of type `DD`
   structures induces a homotopy equivalence of their box tensor products with `P`.
 * **Homotopy invariance in the type `DA` bimodule.** A homomorphism `f : P → P'` of type `DA`
   bimodules extends to a homomorphism `f ⊗ [I_C]` from `P ⊗ [I_C]` to `P' ⊗ [I_C]`
@@ -119,13 +119,11 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
   `TauCeti.TypeDAStructure.boxTensorTypeDD_identity_idem`: `[I] ⊠ N` is `N`.
 * `TauCeti.TypeDAStructure.IsStrictlyUnital.rTensor`: `P ⊗ [I_C]` is strictly unital when `P` is.
 * `TauCeti.TypeDAStructure.boxTensorTypeDDMorphism_mem_morphisms`,
-  `TauCeti.TypeDAStructure.morphismDifferential_boxTensorTypeDDMorphism_of_coeff_eq_zero`,
-  `TauCeti.TypeDAStructure.morphismDifferential_boxTensorTypeDDMorphism_of_lt`,
+  `TauCeti.TypeDAStructure.morphismDifferential_boxTensorTypeDDMorphism`,
   `TauCeti.TypeDAStructure.IsStrictlyUnital.boxTensorTypeDDMorphism_idMorphism`: `P ⊠ F` is a
   morphism, `∂(P ⊠ F) = P ⊠ ∂F` and `P ⊠ id = id`.
-* `exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism_of_coeff_eq_zero`
-  and `exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism_of_lt`, in the
-  namespace `TauCeti.TypeDAStructure`: homotopy invariance of `P ⊠ N` in the type `DD` structure
+* `exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism`, in the namespace
+  `TauCeti.TypeDAStructure`: homotopy invariance of `P ⊠ N` in the type `DD` structure
   `N`.
 * `TauCeti.TypeDAHom.rTensor_comp` and `TauCeti.TypeDAHom.rTensor_id`:
   `(g ∘ f) ⊗ [I_C] = (g ⊗ [I_C]) ∘ (f ⊗ [I_C])` and `id ⊗ [I_C] = id`.
@@ -755,34 +753,13 @@ theorem IsStrictlyUnital.boxTensorTypeDDMorphism_idMorphism [DecidableEq Y]
   rw [boxTensorTypeDD_eq_reindex, TypeDStructure.idMorphism_reindex, boxTensorTypeDDMorphism,
     (hPu.rTensor hιo).boxTensorMorphism_idMorphism]
 
-/-- **`P ⊠ –` commutes with the differential of morphisms, for a bounded bimodule.** If the
-operations `δ¹_{k+1}` of `P` vanish for `k ≥ K`, then for every morphism `F` from `N` to `N'` the
-differential of `P ⊠ F` is `P ⊠ ∂F`. In particular `P ⊠ F` is a homomorphism when `F` is. -/
-theorem morphismDifferential_boxTensorTypeDDMorphism_of_coeff_eq_zero {K : ℕ}
-    (hPK : ∀ k, K ≤ k → P.coeff k = 0) {F : Matrix X X' (A ⊗[R] C)}
-    (hF : F ∈ TypeDStructure.morphisms N N') :
-    TypeDStructure.morphismDifferential
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo (Or.inr ⟨K, hPK⟩))
-        (P.boxTensorTypeDD N' hP hιA hdB hC hι hιι hsum hιo (Or.inr ⟨K, hPK⟩))
-        (P.boxTensorTypeDDMorphism idemA hC hι hιι hsum N N' F) =
-      P.boxTensorTypeDDMorphism idemA hC hι hιι hsum N N'
-        (TypeDStructure.morphismDifferential N N' F) := by
-  rw [boxTensorTypeDD_eq_reindex, boxTensorTypeDD_eq_reindex, boxTensorTypeDDMorphism,
-    TypeDStructure.morphismDifferential_reindex,
-    (P.rTensor ιC hC hι hιι hsum).morphismDifferential_boxTensorMorphism_of_coeff_eq_zero _ _ _ _ _
-      (fun k hk => P.rTensor_coeff_eq_zero (hPK k hk)) hF,
-    boxTensorTypeDDMorphism]
-
-/-- **`P ⊠ –` commutes with the differential of morphisms, for bounded type `DD` structures.** If
-heights on the generators of `N` and of `N'` strictly increase along their nonzero coefficients,
-then for every morphism `F` from `N` to `N'` the differential of `P ⊠ F` is `P ⊠ ∂F`, whatever the
-operations of `P`. -/
-theorem morphismDifferential_boxTensorTypeDDMorphism_of_lt
+/-- **`P ⊠ –` commutes with the differential of morphisms.** Let `N` be bounded or the operations of
+`P` vanish from some arity on, and likewise for `N'`. Then for every morphism `F` from `N` to `N'`
+the differential of `P ⊠ F` is `P ⊠ ∂F`. In particular `P ⊠ F` is a homomorphism when `F` is. -/
+theorem morphismDifferential_boxTensorTypeDDMorphism
     (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    (h' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (g : X → ℕ)
-    (hg : ∀ x y, N.coeff x y ≠ 0 → g x < g y) (g' : X' → ℕ)
-    (hg' : ∀ x y, N'.coeff x y ≠ 0 → g' x < g' y) {F : Matrix X X' (A ⊗[R] C)}
-    (hF : F ∈ TypeDStructure.morphisms N N') :
+    (h' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    {F : Matrix X X' (A ⊗[R] C)} (hF : F ∈ TypeDStructure.morphisms N N') :
     TypeDStructure.morphismDifferential (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h)
         (P.boxTensorTypeDD N' hP hιA hdB hC hι hιι hsum hιo h')
         (P.boxTensorTypeDDMorphism idemA hC hι hιι hsum N N' F) =
@@ -790,97 +767,28 @@ theorem morphismDifferential_boxTensorTypeDDMorphism_of_lt
         (TypeDStructure.morphismDifferential N N' F) := by
   rw [boxTensorTypeDD_eq_reindex, boxTensorTypeDD_eq_reindex, boxTensorTypeDDMorphism,
     TypeDStructure.morphismDifferential_reindex,
-    (P.rTensor ιC hC hι hιι hsum).morphismDifferential_boxTensorMorphism_of_lt _ _ _ _ _ g hg g' hg'
-      hF,
+    (P.rTensor ιC hC hι hιι hsum).morphismDifferential_boxTensorMorphism _ _ _ _ _ hF,
     boxTensorTypeDDMorphism]
 
-/-- The core of the homotopy invariance theorems: relabelling the homotopy invariance of the box
-tensor product `Q` of `P ⊗ [I_C]` with `N` over the idempotents of `A ⊗ C`. -/
-private theorem exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism_of_eq
-    [DecidableEq Y] (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    {Q : TypeDStructure (ungradedTensorDifferential dB dC) (fun su : S × U => ιB su.1 ⊗ₜ[R] ιC su.2)
-      {p : (Y × U) × X // (idemA p.1.1, p.1.2) = N.idem p.2}}
-    (hQ : P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h = Q.reindex (boxTensorTypeDDEquiv N))
-    {F : Matrix X X' (A ⊗[R] C)} {G : Matrix X' X (A ⊗[R] C)}
-    {L : Matrix {p : (Y × U) × X // (idemA p.1.1, p.1.2) = N.idem p.2}
-      {p : (Y × U) × X // (idemA p.1.1, p.1.2) = N.idem p.2} (B ⊗[R] C)}
-    (hL : L ∈ TypeDStructure.morphisms Q Q)
-    (hkey : (P.rTensor ιC hC hι hιι hsum).boxTensorMorphism (fun p => (idemA p.1, p.2)) N N' F *
-          (P.rTensor ιC hC hι hιι hsum).boxTensorMorphism (fun p => (idemA p.1, p.2)) N' N G +
-        Q.idMorphism = TypeDStructure.morphismDifferential Q Q L) :
-    ∃ L ∈ TypeDStructure.morphisms (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h)
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h),
-      P.boxTensorTypeDDMorphism idemA hC hι hιι hsum N N' F *
-          P.boxTensorTypeDDMorphism idemA hC hι hιι hsum N' N G +
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h).idMorphism =
-      TypeDStructure.morphismDifferential (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h)
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h) L := by
-  refine ⟨Matrix.reindex (boxTensorTypeDDEquiv N) (boxTensorTypeDDEquiv N) L, ?_, ?_⟩
-  · rw [hQ, TypeDStructure.reindex_mem_morphisms_reindex_iff]
-    exact hL
-  · rw [hQ, TypeDStructure.morphismDifferential_reindex, ← hkey,
-      TypeDStructure.idMorphism_reindex, boxTensorTypeDDMorphism, boxTensorTypeDDMorphism]
-    simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv, Matrix.submatrix_add,
-      Pi.add_apply]
-
-/-- **Homotopy invariance of the box tensor product of a bounded type `DA` bimodule with a type
-`DD` structure, in the type `DD` structure.** Over a ring of characteristic two, let `P` be
-strictly unital and compatible with right idempotents `idemA`, the idempotents of `A` and of `C`
-orthogonal, those of `C` cycles summing to `1`, and the operations `δ¹_{k+1}` of `P` vanish for
-`k ≥ K`. Let `F` from `N` to `N'` and `G` from `N'` to `N` be homomorphisms of type `DD` structures,
-and `H` a morphism with `∂H = F * G + id`. Then `(P ⊠ F) * (P ⊠ G)` is homotopic to the identity
-of `P ⊠ N`:
+/-- **Homotopy invariance of the box tensor product of a type `DA` bimodule with a type `DD`
+structure, in the type `DD` structure.** Over a ring of characteristic two, let `P` be strictly
+unital and compatible with right idempotents `idemA`, and the idempotents of `A` and of `C`
+orthogonal, those of `C` cycles summing to `1`. Let `N` be bounded or the operations of `P` vanish
+from some arity on, and likewise for `N'`. Let `F` from `N` to `N'` and `G` from `N'` to `N` be
+homomorphisms of type `DD` structures, and `H` a morphism with `∂H = F * G + id`. Then
+`(P ⊠ F) * (P ⊠ G)` is homotopic to the identity of `P ⊠ N`:
 
 `(P ⊠ F) * (P ⊠ G) + id = ∂L`
 
 for a morphism `L` from `P ⊠ N` to itself. Together with the same statement for `G * F`, and with
 `P ⊠ F` and `P ⊠ G` homomorphisms
-(`TauCeti.TypeDAStructure.morphismDifferential_boxTensorTypeDDMorphism_of_coeff_eq_zero`), a
-homotopy equivalence from `N` to `N'` induces one from `P ⊠ N` to `P ⊠ N'`. -/
-theorem exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism_of_coeff_eq_zero
-    [DecidableEq Y] (hPu : P.IsStrictlyUnital ιA idemA) {K : ℕ}
-    (hPK : ∀ k, K ≤ k → P.coeff k = 0) {F : Matrix X X' (A ⊗[R] C)}
-    {G : Matrix X' X (A ⊗[R] C)} {H : Matrix X X (A ⊗[R] C)}
-    (hF : F ∈ TypeDStructure.morphisms N N')
-    (hF' : TypeDStructure.morphismDifferential N N' F = 0)
-    (hG : G ∈ TypeDStructure.morphisms N' N)
-    (hG' : TypeDStructure.morphismDifferential N' N G = 0)
-    (hH : H ∈ TypeDStructure.morphisms N N)
-    (hH' : TypeDStructure.morphismDifferential N N H = F * G + N.idMorphism) :
-    ∃ L ∈ TypeDStructure.morphisms
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo (Or.inr ⟨K, hPK⟩))
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo (Or.inr ⟨K, hPK⟩)),
-      P.boxTensorTypeDDMorphism idemA hC hι hιι hsum N N' F *
-          P.boxTensorTypeDDMorphism idemA hC hι hιι hsum N' N G +
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo (Or.inr ⟨K, hPK⟩)).idMorphism =
-      TypeDStructure.morphismDifferential
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo (Or.inr ⟨K, hPK⟩))
-        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo (Or.inr ⟨K, hPK⟩)) L := by
-  set P' := P.rTensor ιC hC hι hιι hsum
-  have hPK' : ∀ k, K ≤ k → P'.coeff k = 0 := fun k hk => P.rTensor_coeff_eq_zero (hPK k hk)
-  exact exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism_of_eq
-    (Or.inr ⟨K, hPK⟩) (boxTensorTypeDD_eq_reindex _)
-    (Submodule.add_mem _ (P'.submatrix_boxCompHomotopy_mem_morphisms _ _ _ _ _ F G)
-      (P'.boxTensorMorphism_mem_morphisms _ _ _ _ _ H))
-    (P'.boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism_of_coeff_eq_zero (hPu.rTensor hιo)
-      _ _ _ _ hPK' hF hF' hG hG' hH hH')
-
-/-- **Homotopy invariance of the box tensor product of a type `DA` bimodule with bounded type
-`DD` structures, in the type `DD` structure.** Over a ring of characteristic two, let `P` be
-strictly unital and compatible with right idempotents `idemA`, the idempotents of `A` and of `C`
-orthogonal, those of `C` cycles summing to `1`, and heights on the generators of `N` and of `N'`
-strictly increase along their nonzero coefficients. Let `F` from `N` to `N'` and `G` from `N'` to
-`N` be homomorphisms of type `DD` structures, and `H` a morphism with `∂H = F * G + id`. Then
-
-`(P ⊠ F) * (P ⊠ G) + id = ∂L`
-
-for a morphism `L` from `P ⊠ N` to itself, whatever the operations of `P`. -/
-theorem exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism_of_lt
+(`TauCeti.TypeDAStructure.morphismDifferential_boxTensorTypeDDMorphism`), a homotopy equivalence
+from `N` to `N'` induces one from `P ⊠ N` to `P ⊠ N'`. -/
+theorem exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism
     [DecidableEq Y] (hPu : P.IsStrictlyUnital ιA idemA)
-    (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (g : X → ℕ)
-    (hg : ∀ x y, N.coeff x y ≠ 0 → g x < g y) (g' : X' → ℕ)
-    (hg' : ∀ x y, N'.coeff x y ≠ 0 → g' x < g' y) {F : Matrix X X' (A ⊗[R] C)}
-    {G : Matrix X' X (A ⊗[R] C)} {H : Matrix X X (A ⊗[R] C)}
+    (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (h' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    {F : Matrix X X' (A ⊗[R] C)} {G : Matrix X' X (A ⊗[R] C)} {H : Matrix X X (A ⊗[R] C)}
     (hF : F ∈ TypeDStructure.morphisms N N')
     (hF' : TypeDStructure.morphismDifferential N N' F = 0)
     (hG : G ∈ TypeDStructure.morphisms N' N)
@@ -894,15 +802,21 @@ theorem exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphis
         (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h).idMorphism =
       TypeDStructure.morphismDifferential (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h)
         (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h) L := by
-  set P' := P.rTensor ιC hC hι hιι hsum
-  have hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0 :=
-    h.imp_right P.exists_forall_ge_rTensor_coeff_eq_zero
-  exact exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism_of_eq h
-    (boxTensorTypeDD_eq_reindex h)
-    (Submodule.add_mem _ (P'.submatrix_boxCompHomotopy_mem_morphisms _ _ _ hN hN F G)
-      (P'.boxTensorMorphism_mem_morphisms _ _ _ hN hN H))
-    (P'.boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism_of_lt (hPu.rTensor hιo) _ _ _ _
-      g hg g' hg' hF hF' hG hG' hH hH')
+  have hN' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (P.rTensor ιC hC hι hιι hsum).coeff k = 0 :=
+    h'.imp_right P.exists_forall_ge_rTensor_coeff_eq_zero
+  -- Relabel the homotopy for `P ⊗ [I_C]` over the idempotents of `A ⊗ C`.
+  refine ⟨Matrix.reindex (boxTensorTypeDDEquiv N) (boxTensorTypeDDEquiv N)
+    (((P.rTensor ιC hC hι hιι hsum).boxCompHomotopy N N' N F G).submatrix Subtype.val Subtype.val +
+      (P.rTensor ιC hC hι hιι hsum).boxTensorMorphism (fun p => (idemA p.1, p.2)) N N H), ?_, ?_⟩
+  · rw [boxTensorTypeDD_eq_reindex, TypeDStructure.reindex_mem_morphisms_reindex_iff]
+    exact Submodule.add_mem _ (submatrix_boxCompHomotopy_mem_morphisms _ _ _ _ _ F G)
+      (boxTensorMorphism_mem_morphisms _ _ _ _ _ H)
+  · rw [boxTensorTypeDD_eq_reindex, TypeDStructure.morphismDifferential_reindex,
+      ← boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism (hPu.rTensor hιo) _ _ _ _ hN'
+        hF hF' hG hG' hH hH',
+      TypeDStructure.idMorphism_reindex, boxTensorTypeDDMorphism, boxTensorTypeDDMorphism]
+    simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv, Matrix.submatrix_add,
+      Pi.add_apply]
 
 end Invariance
 

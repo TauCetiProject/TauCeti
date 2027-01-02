@@ -66,8 +66,9 @@ variable {X M : Type} [NormedAddCommGroup X] [TopologicalSpace M] [ChartedSpace 
   {σ : SmoothTwoForm 𝓘(ℝ, X) M} (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
   (hσc : σ.IsClosed)
 
+omit [ConnectedSpace M] in
 /-- **The period of the fiber form on the fibre class is the area.** For a closed
-`φ`-invariant two-form `σ` on a closed connected oriented surface `M`, the period of the fiber form
+`φ`-invariant two-form `σ` on a closed oriented surface `M`, the period of the fiber form
 `σ_v` on the fibre class `ι_*[M]_ℤ` of the mapping torus is `∫_M σ`. -/
 theorem
     fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass_eq_integralTopForm :

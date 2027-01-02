@@ -40,6 +40,9 @@ to `F_T ≫ x`, where `F_T` is the `q`-power Frobenius of `T`. In particular `F`
   `Spec k`, the unit object of `Over (Spec k)`, is the identity.
 * `AlgebraicGeometry.Scheme.comp_qPowerFrobeniusOver`: the `q`-power Frobenius of `G` acts
   on points through the `q`-power Frobenius of the test scheme.
+* `AlgebraicGeometry.Scheme.comp_qPowerFrobeniusOver_pow_left_eq_SpecMap_comp`: on points
+  valued in a characteristic-`p` ring, the `n`-th power acts through the ring Frobenius iterated
+  `a * n` times.
 
 ## References
 
@@ -108,6 +111,15 @@ theorem comp_qPowerFrobeniusOver_pow {T X : Over (Spec (CommRingCat.of k))} (x :
   | succ n ih =>
     simp only [pow_succ', End.mul_asHom]
     rw [reassoc_of% ih, comp_qPowerFrobeniusOver, Category.assoc]
+
+/-- On points valued in a characteristic-`p` ring `A` over `k`, a power of the `q`-power
+Frobenius acts by precomposition with the corresponding iterated Frobenius of `A`. -/
+theorem comp_qPowerFrobeniusOver_pow_left_eq_SpecMap_comp {A : Type u} [CommRing A] [CharP A p]
+    {s : Spec (.of A) ⟶ Spec (.of k)} {X : Over (Spec (.of k))} (x : Over.mk s ⟶ X) (n : ℕ) :
+    (x ≫ (End.of (qPowerFrobeniusOver k a ha X) ^ n).asHom).left =
+      Spec.map (CommRingCat.ofHom (_root_.iterateFrobenius A p (a * n))) ≫ x.left := by
+  simp only [comp_qPowerFrobeniusOver_pow, Over.comp_left, qPowerFrobeniusOver_pow_asHom_left,
+    Over.mk_left, ← Spec_map_iterateFrobenius]
 
 /-- The `q`-power Frobenius over a finite field `k` with `q = p ^ a` elements, as an endomorphism
 of the identity functor of `Over (Spec k)`. -/

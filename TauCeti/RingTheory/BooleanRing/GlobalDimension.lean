@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Ring.BooleanRing.ChainCondition
 public import TauCeti.Algebra.Ring.BooleanRing.Free
 public import TauCeti.RingTheory.BooleanRing.PierceResolution
 
-import Mathlib.Data.Set.PowersetCard
 import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.LinearAlgebra.Finsupp.Span
 import TauCeti.Algebra.BigOperators.Group.Finset.Basic
@@ -98,8 +97,8 @@ theorem mul_prod_ne_zero_of_mem_iSup {n : ℕ}
       rw [this, smul_zero, smul_zero]
     · -- Some `j ∈ t` lies outside `s`, as `t` and `s` have the same number of elements.
       obtain ⟨j, hjt, hjs⟩ : ∃ j ∈ t.val, j ∉ s :=
-        (Set.powersetCard.exists_mem_notMem_iff_ne t ⟨s, hs_card⟩).mp
-          fun h ↦ hts (congrArg Subtype.val h)
+        Finset.not_subset.mp fun h ↦ hts
+          (Finset.eq_of_subset_of_card_le h (hs_card.trans t.property.symm).le)
       have hjU : j ∈ U := mem_sdiff.mpr ⟨mem_biUnion.mpr ⟨t, ht, hjt⟩, hjs⟩
       rw [← prod_erase_mul U _ hjU, mul_smul, smul_comm (1 - e j) a, smul_comm (1 - e j) (f t),
         one_sub_smul_differential_single_prod hjt]
@@ -111,17 +110,22 @@ theorem mul_prod_ne_zero_of_mem_iSup {n : ℕ}
     mul_comm] at this
   exact he s U disjoint_sdiff this
 
-/-- For an injective `τ : (n + 1) × 2 → ι` and a scalar `c` absorbing every `e (τ (i, j))`, the
-chain `∑_μ c [s(μ)]`, with `s(μ) = {τ(0, μ 0), …, τ(n, μ n)}`, is a cycle: the face of `s(μ)`
-without `τ(i, μ i)` is also the face of `s(μ')` without `τ(i, μ' i)`, for the `μ'` that differs
-from `μ` exactly at `i`, so the faces cancel in pairs. -/
+section Pairing
+
+variable {A : Type u} [CommSemiring A] {a : ι → A}
+
+/-- For an injective `τ : (n + 1) × 2 → ι` and a scalar `c` absorbing every `a (τ (i, j))`, the
+chain `∑_μ c [s(μ)]`, with `s(μ) = {τ(0, μ 0), …, τ(n, μ n)}`, is a cycle when `c + c = 0`:
+the two faces obtained by deleting the vertex at `i` agree whenever the choices differ
+only at `i`, so the faces cancel in pairs. -/
 private theorem differential_sum_single_image_eq_zero {n : ℕ} {τ : Fin (n + 1) × Fin 2 → ι}
-    (hτ : Injective τ) {c : R} (hc : ∀ (μ : Fin (n + 1) → Fin 2) i, c * e (τ (i, μ i)) = c) :
-    differential e (∑ μ : Fin (n + 1) → Fin 2, single (univ.image fun i ↦ τ (i, μ i)) c) = 0 := by
+    (hτ : Injective τ) {c : A} (hc₂ : c + c = 0)
+    (hc : ∀ (μ : Fin (n + 1) → Fin 2) i, c * a (τ (i, μ i)) = c) :
+    differential a (∑ μ : Fin (n + 1) → Fin 2, single (univ.image fun i ↦ τ (i, μ i)) c) = 0 := by
   have hinj (μ : Fin (n + 1) → Fin 2) : Injective fun i ↦ τ (i, μ i) :=
     hτ.comp fun _ _ h ↦ congrArg Prod.fst h
   have hface (μ : Fin (n + 1) → Fin 2) :
-      differential e (single (univ.image fun i ↦ τ (i, μ i)) c) =
+      differential a (single (univ.image fun i ↦ τ (i, μ i)) c) =
         ∑ i, single ((univ.erase i).image fun k ↦ τ (k, μ k)) c := by
     rw [differential_single, sum_image fun i _ j _ h ↦ hinj μ h]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [hc μ i, image_erase (hinj μ)]
@@ -134,9 +138,11 @@ private theorem differential_sum_single_image_eq_zero {n : ℕ} {τ : Fin (n + 1
   · have : ((univ.erase p.2).image fun k ↦ τ (k, update p.1 p.2 (p.1 p.2 + 1) k)) =
         (univ.erase p.2).image fun k ↦ τ (k, p.1 k) :=
       image_congr fun k hk ↦ by rw [update_of_ne (ne_of_mem_erase hk)]
-    rw [this, ← single_add, BooleanRing.add_self, single_zero]
+    rw [this, ← single_add, hc₂, single_zero]
   · simpa using congrFun (congrArg Prod.fst h) p.2
   · simp [h₂]
+
+end Pairing
 
 /-- **Pierce's property (2).** If the submodules `R f(t) y_t`, for `t` ranging over the
 `(n + 1)`-element subsets of `ι`, are independent, then for every injective
@@ -181,7 +187,7 @@ theorem prod_mul_prod_eq_zero_of_iSupIndep {n : ℕ} {f : Finset ι → R}
   -- So `∑_μ c f(s(μ)) y_{s(μ)}` is the boundary of the cycle `∑_μ c [s(μ)]`, hence zero.
   have hsum : ∑ μ : Fin (n + 1) → Fin 2,
       c • (f (δ μ) • differential e (single (δ μ) (∏ k ∈ δ μ, e k))) = 0 := by
-    rw [← differential_sum_single_image_eq_zero hτ hce, map_sum]
+    rw [← differential_sum_single_image_eq_zero hτ (BooleanRing.add_self _) hce, map_sum]
     refine Finset.sum_congr rfl fun μ _ ↦ ?_
     rw [smul_smul, hcf, ← map_smul, smul_single, smul_eq_mul, hcN, hδ]
   -- By independence each term vanishes; read off the coefficient of a face of `s(μ)`.

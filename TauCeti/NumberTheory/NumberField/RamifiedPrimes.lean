@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import Mathlib.NumberTheory.NumberField.ExistsRamified
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # The ramified rational primes of a number field
@@ -35,6 +36,8 @@ natural primes, which is the form in which `t` is counted.
 * `NumberField.ramifiedPrimes_eq_primeFactors_discr`, `NumberField.ncard_ramifiedPrimes`: the
   ramified primes are the prime factors of the discriminant, so `t` is their number.
 * `NumberField.finite_ramifiedPrimes`: only finitely many primes ramify.
+* `NumberField.finite_setOf_not_isUnramifiedIn_under_int`: only finitely many finite places lie over
+  a ramified rational prime.
 * `NumberField.ramifiedPrimes_nonempty_iff`: some prime ramifies iff `K` is not `ℚ`
   (Minkowski, via `NumberField.exists_not_isUnramifiedIn`).
 -/
@@ -113,6 +116,24 @@ theorem coprime_natAbs_discr_iff_isUnramifiedIn {p : ℕ} (hp : p.Prime) :
     (discr K).natAbs.Coprime p ↔ Algebra.IsUnramifiedIn (𝓞 K) (Ideal.span {(p : ℤ)}) := by
   rw [Nat.coprime_comm, hp.coprime_iff_not_dvd, ← Int.natCast_dvd,
     not_dvd_discr_iff_isUnramifiedIn K (𝓞 K) (Nat.prime_iff_prime_int.mp hp)]
+
+variable (K) in
+/-- **All but finitely many places lie over an unramified rational prime.** Only finitely many
+finite places `w` of `K` lie over a rational prime that ramifies in `K`. -/
+theorem finite_setOf_not_isUnramifiedIn_under_int :
+    {w : IsDedekindDomain.HeightOneSpectrum (𝓞 K) |
+      ¬ Algebra.IsUnramifiedIn (𝓞 K) (w.asIdeal.under ℤ)}.Finite := by
+  -- Such a place divides the discriminant.
+  refine (TauCeti.finite_setOf_mem_asIdeal (x := (discr K : 𝓞 K))
+    (by exact_mod_cast discr_ne_zero K)).subset fun w hw ↦ ?_
+  have hp := Submodule.IsPrincipal.prime_generator_of_isPrime (w.asIdeal.under ℤ)
+    (Ideal.under_ne_bot ℤ w.ne_bot)
+  have hdvd : Submodule.IsPrincipal.generator (w.asIdeal.under ℤ) ∣ discr K := by
+    by_contra h
+    rw [not_dvd_discr_iff_isUnramifiedIn K (𝓞 K) hp, Ideal.span_singleton_generator] at h
+    exact hw h
+  rw [← Submodule.IsPrincipal.mem_iff_generator_dvd, Ideal.under_def, Ideal.mem_comap] at hdvd
+  simpa using hdvd
 
 /-- **The ramified primes are the prime factors of the discriminant**, by
 `NumberField.mem_ramifiedPrimes_iff_dvd_discr` and since `NumberField.discr K ≠ 0`. -/

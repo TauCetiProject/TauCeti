@@ -17,7 +17,8 @@ Let `V = (J, x)` be a hermitian space with an adelic frame over a CM field `E`, 
 `u`, `a`, `π` if, read in the grading, its finite frame is the glued basis
 `TauCeti.gradedGluedBasis` times a matrix of `GL_n(Ô)`: the closure `x_f Ô^n` of the lattice of `V`
 is then the `Ô`-span of the glued basis, and the lattice of `V` consists of the vectors whose
-coordinates in the glued basis are integral.
+coordinates in the glued basis are integral. For an even string, the closure is the product of
+the integral definite coordinates and the individually scaled integral string coordinates.
 
 ## Main definitions
 
@@ -31,6 +32,8 @@ coordinates in the glued basis are integral.
   the glued basis.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.mem_lattice_iff`: the lattice of `V` in the
   coordinates of the glued basis.
+* `SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_even`:
+  the line-by-line membership test for the even glued lattice.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_odd`:
   for an odd string, membership of a finite adelic vector in the closure of the glued lattice in
   terms of its definite and string coordinates.
@@ -47,6 +50,8 @@ Anthropic, PBC). The odd-string membership test and the integrality of the defin
 adapted from `New.Seesaw.inv_xFin_mulVec_mem_of_spansLattice` and
 `New.Grading.isIntMatrix_gradeZeroRows` in
 `grh/src/New/UpperBound/Seesaw/AdmissibleEvaluation.lean` of the same repository.
+The even membership formula follows the string-line descriptions in
+`grh/src/New/UpperBound/Seesaw/StandardLines.lean` of the same repository.
 -/
 
 public section
@@ -108,6 +113,52 @@ theorem SpansGluedLattice.mem_lattice_iff (hV : V.SpansGluedLattice Y u a π) {y
     y ∈ V.lattice ↔ ∀ i, ((gradedGluedBasis X m u a π)⁻¹ *ᵥ
       (algebraMap E 𝔸ᶠ[E] ∘ y ∘ Y.indexEquiv.symm)) i ∈ integralAdeles (𝓞 E) E :=
   V.mem_lattice_iff.trans hV.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff
+
+/-- **Membership in an even glued lattice.** If `V` spans the glued lattice for `u`, `a`, `π`
+along a grading `Y` of even string length `m`, an adelic vector lies in the lattice closure if and
+only if its definite coordinates are integral and its string coordinates are integral multiples
+of `u * a⁻¹` in the first half and `u * star a` in the second half. -/
+theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_even
+    (hV : V.SpansGluedLattice Y u a π) (hm : Even m) {vec : ι → 𝔸ᶠ[E]} :
+    (∀ i, ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ vec) i ∈
+        integralAdeles (𝓞 E) E) ↔
+      (∀ i : X ⊕ Unit, vec (Y.indexEquiv.symm (.inl i)) ∈ integralAdeles (𝓞 E) E) ∧
+        ∀ b : Fin m, ∃ t ∈ integralAdeles (𝓞 E) E,
+          vec (Y.indexEquiv.symm (.inr b)) =
+            ((u : 𝔸ᶠ[E]) * (if b.val < m / 2 then ↑a⁻¹ else star (a : 𝔸ᶠ[E]))) * t := by
+  let B := gradedGluedBasis X m u a π
+  let v := vec ∘ Y.indexEquiv.symm
+  let d (b : Fin m) : 𝔸ᶠ[E] :=
+    (u : 𝔸ᶠ[E]) * (if b.val < m / 2 then ↑a⁻¹ else star (a : 𝔸ᶠ[E]))
+  have hdet : IsUnit B.det := (isUnit_iff_isUnit_det B).1 (isUnit_gradedGluedBasis u a π)
+  have hcoords (y : (X ⊕ Unit) ⊕ Fin m → 𝔸ᶠ[E]) : B *ᵥ y = v ↔
+      (∀ i : X ⊕ Unit, y (.inl i) = v (.inl i)) ∧
+        ∀ b : Fin m, d b * y (.inr b) = v (.inr b) := by
+    dsimp only [B]
+    rw [gradedGluedBasis_eq_diagonal_of_even hm, funext_iff, Sum.forall]
+    simp only [mulVec_diagonal, one_mul, d]
+  rw [hV.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff]
+  -- Use the local names for the glued basis and the reordered vector.
+  change (∀ i, (B⁻¹ *ᵥ v) i ∈ integralAdeles (𝓞 E) E) ↔ _
+  constructor
+  · intro hy
+    obtain ⟨hl, hr⟩ := (hcoords (B⁻¹ *ᵥ v)).1 (mulVec_nonsing_inv_mulVec hdet v)
+    refine ⟨fun i ↦ ?_, fun b ↦ ⟨_, hy (.inr b), (hr b).symm⟩⟩
+    have hi : v (.inl i) ∈ integralAdeles (𝓞 E) E := by
+      rw [← hl i]
+      exact hy (.inl i)
+    simpa only [v, Function.comp_apply] using hi
+  · rintro ⟨hl, hr⟩
+    choose w hw hEq using hr
+    let y : (X ⊕ Unit) ⊕ Fin m → 𝔸ᶠ[E] := Sum.elim (v ∘ Sum.inl) w
+    have hBy : B *ᵥ y = v := by
+      refine (hcoords y).2 ⟨?_, ?_⟩
+      · intro i
+        simp only [y, Sum.elim_inl, Function.comp_apply]
+      · intro b
+        simpa only [y, v, d, Sum.elim_inr, Function.comp_apply] using (hEq b).symm
+    rw [← hBy, nonsing_inv_mulVec_mulVec hdet y, Sum.forall]
+    simpa only [y, v, Sum.elim_inl, Sum.elim_inr, Function.comp_apply] using And.intro hl hw
 
 /-- **Membership in an odd glued lattice.** Let `V` span the glued lattice for `u`, `a`, `π` along
 a grading `Y` with odd string length `m`. Let `vec` have component `x` on `X ⊕ Unit` and string

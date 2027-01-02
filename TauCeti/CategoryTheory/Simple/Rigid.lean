@@ -16,7 +16,7 @@ In a rigid monoidal abelian category with additive tensor product the right dual
 object is simple (`TauCeti.simple_rightDual`), so duality acts on the simple isomorphism classes:
 `TauCeti.SimpleClasses.dual` sends the class of `X` to the class of `Xᘁ`. A pivotal structure makes
 this action an involution (`TauCeti.SimpleClasses.dual_dual_of_pivotal`). In a finite semisimple
-rigid category with simple tensor unit this action is an involution
+rigid category this action is an involution
 (`TauCeti.SimpleClasses.dual_dual`, in `TauCeti/CategoryTheory/Semisimple/Rigid.lean`).
 
 ## Main declarations

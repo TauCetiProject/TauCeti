@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
@@ -56,6 +57,8 @@ sample of an infinite product measure.
   surely.
 * `ProbabilityTheory.IdentDistrib.integral_indicator_setOf_norm_le_eq` — identically distributed
   variables have equal integrals after cutting off the values of norm greater than `R`.
+* `ProbabilityTheory.IdentDistrib.average_eq` — identically distributed functions have the same
+  average, for measures of any total mass.
 * `ProbabilityTheory.IdentDistrib.integrableOn_preimage_iff` and
   `ProbabilityTheory.IdentDistrib.setIntegral_preimage_eq` — if `(f, Y)` and `(g, Y')` have the
   same joint law, then `f` and `g` have the same integrability and integrals over the events
@@ -426,6 +429,14 @@ theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [Bo
   rw [← integral_indicator₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
     ← integral_indicator₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
   exact (h.indicator_preimage hB).integral_eq
+
+/-- Identically distributed functions have the same average, for measures of any total mass. -/
+theorem average_eq {X Y F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X}
+    {ν : Measure Y} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {f : X → F} {g : Y → F} (h : IdentDistrib f g μ ν) : ⨍ x, f x ∂μ = ⨍ y, g y ∂ν := by
+  have huniv : μ Set.univ = ν Set.univ := by simpa using h.measure_mem_eq MeasurableSet.univ
+  rw [MeasureTheory.average_eq, MeasureTheory.average_eq, h.integral_eq, measureReal_def,
+    measureReal_def, huniv]
 
 end ProbabilityTheory.IdentDistrib
 

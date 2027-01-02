@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Energy.Surface
 /-!
 # Energy and the area of a homology class
 
-For a closed two-form `σ` and a smooth pseudoholomorphic map on a closed connected Riemann
+For a closed two-form `σ` and a smooth pseudoholomorphic map on a closed Riemann
 surface, the integral of the energy form is the area of the image of the fundamental class.
 Here we use the complex orientation on the source, `SmoothTwoForm.energy` (with the factor
 one half), and the signed area homomorphism `TauCeti.areaHom`. Tameness makes this
@@ -39,10 +39,10 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {X : Type} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X] [T2Space X]
   [SigmaCompactSpace X] {J : SmoothAlmostComplexStructure I X}
 
-/-- The energy of a smooth pseudoholomorphic map from a closed connected Riemann surface
+/-- The energy of a smooth pseudoholomorphic map from a closed Riemann surface
 is the area of its integral homology class, in the complex orientation. -/
 theorem energy_eq_areaHom_mapFundamentalClass {S : Type} [TopologicalSpace S] [T2Space S]
-    [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [ConnectedSpace S]
+    [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S]
     (σ : closedForms I X 2) {u : S → X} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     (hhol : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) :
     SmoothTwoForm.energy σ.val J (ofComplexManifold ℂ S)
