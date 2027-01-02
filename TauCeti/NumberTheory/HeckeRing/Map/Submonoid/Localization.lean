@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Group.Units.Hom
 public import TauCeti.GroupTheory.OreLocalization.OreSet
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Congr
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 public import TauCeti.RingTheory.OreLocalization.Ring
 

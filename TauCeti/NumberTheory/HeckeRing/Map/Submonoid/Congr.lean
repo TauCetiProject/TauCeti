@@ -10,7 +10,11 @@ public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 
 /-!
-# Hecke rings of equal submonoids
+# Algebra structures on Hecke rings and the ambient submonoid
+
+For submonoids `Δ₁ ≤ Δ₂` of a group `G` that form Hecke pairs with `H`, the homomorphism
+`HeckeCosetModule.mapSubmonoidRingHom` between the Hecke rings of `H` respects the algebra
+structures over commutative coefficients.
 
 For equal submonoids `Δ₁ = Δ₂` of a group `G` and a Hecke pair `(Δ₁, H)`, the Hecke rings of `H` in
 `Δ₁` and in `Δ₂` are the same algebra: the inclusions `Δ₁ ≤ Δ₂` and `Δ₂ ≤ Δ₁` induce mutually
@@ -21,6 +25,11 @@ without being the same expression, such as `(⊤ : Submonoid G).prod ⊤` and `�
 
 * `HeckeCosetModule.submonoidCongr`: for `Δ₁ = Δ₂`, the algebra isomorphism of the two Hecke rings
   keeping every double coset.
+
+## Main results
+
+* `HeckeCosetModule.mapSubmonoidRingHom_algebraMap`: enlarging the submonoid respects the algebra
+  structures.
 
 ## References
 
@@ -37,6 +46,13 @@ namespace HeckeCosetModule
 variable {G : Type*} [Group G] {Δ₁ Δ₂ : Submonoid G} {H : Subgroup G}
 
 variable (S : Type*) [CommSemiring S] [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ H H]
+
+/-- The homomorphism `mapSubmonoidRingHom` between the Hecke rings of `H` in submonoids `Δ₁ ≤ Δ₂`
+respects the algebra structures. -/
+@[simp]
+theorem mapSubmonoidRingHom_algebraMap (hΔ : Δ₁ ≤ Δ₂) (a : S) :
+    mapSubmonoidRingHom S hΔ (algebraMap S (𝕋 Δ₁ H S) a) = algebraMap S (𝕋 Δ₂ H S) a := by
+  simp only [algebraMap_eq_single, mapSubmonoidRingHom_single, HeckeCoset.map_one]
 
 /-- **Hecke rings of equal submonoids are the same algebra**: for `Δ₁ = Δ₂`, the `S`-algebra
 isomorphism `𝕋 Δ₁ H S ≃ₐ[S] 𝕋 Δ₂ H S` keeping every double coset. It serves submonoids that agree

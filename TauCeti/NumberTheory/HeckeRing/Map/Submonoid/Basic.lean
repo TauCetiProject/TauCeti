@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.Defs
-public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 public import TauCeti.NumberTheory.HeckeRing.Degree
 public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
@@ -33,8 +32,6 @@ therefore gives an injective `R`-linear map `HeckeCosetModule.mapSubmonoid` comp
   pushforward intertwining `HeckeCosetModule.mul`.
 * `HeckeCosetModule.mapSubmonoidRingHom`: the injective ring homomorphism `𝕋 Δ₁ H R →+* 𝕋 Δ₂ H R`.
 * `HeckeCosetModule.deg_mapSubmonoidRingHom`: it preserves the degree homomorphism.
-* `HeckeCosetModule.mapSubmonoidRingHom_algebraMap`: it respects the algebra structures, for
-  commutative coefficients.
 
 ## References
 
@@ -228,14 +225,6 @@ theorem deg_mapSubmonoidRingHom [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ H
       rw [mapSubmonoidRingHom_single, HeckeCoset.map_mk, LeftCosetModule.deg_single,
         LeftCosetModule.deg_single, HeckeCoset.degree_mk, HeckeCoset.degree_mk,
         Submonoid.coe_inclusion]
-
-/-- The homomorphism `mapSubmonoidRingHom` between the Hecke rings of `H` in submonoids `Δ₁ ≤ Δ₂`
-respects the algebra structures. -/
-@[simp]
-theorem mapSubmonoidRingHom_algebraMap (R : Type*) [CommSemiring R] [IsHeckeTriple Δ₁ H H]
-    [IsHeckeTriple Δ₂ H H] (hΔ : Δ₁ ≤ Δ₂) (a : R) :
-    mapSubmonoidRingHom R hΔ (algebraMap R (𝕋 Δ₁ H R) a) = algebraMap R (𝕋 Δ₂ H R) a := by
-  simp only [algebraMap_eq_single, mapSubmonoidRingHom_single, HeckeCoset.map_one]
 
 end HeckeCosetModule
 
