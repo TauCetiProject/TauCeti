@@ -38,7 +38,7 @@ least `n` vertices.
   and the theorem applies to it, for the tree with `n` vertices or at least `n` vertices.
 * Poisson offspring of any mean `r > 0`: the conditioned trees converge to Kesten's tree of the
   Poisson law of mean `1`. For `r ≠ 1` this is not Kesten's tree of the Poisson law of mean `r`, so
-  the mean of the offspring law has to be `1` in the theorem.
+  the limit in the theorem can fail when the mean of the offspring law is not `1`.
 * The point mass at `1`: the law conditioned to have exactly `n` vertices is zero for every `n`,
   while Kesten's tree is the ray, so this law has to be excluded. Conditioned to have at least `n`
   vertices, the tree is the ray, and the convergence holds.
