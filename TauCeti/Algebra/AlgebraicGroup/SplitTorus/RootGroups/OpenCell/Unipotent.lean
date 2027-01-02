@@ -112,11 +112,16 @@ private theorem weightedHomogeneousComponent_rootProdCoordinateMap {w : Fin n �
 theorem rootProd_mem_unipotent
     (he : ∀ k, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ) (a : Fin n → A) :
     D.rootProd e a ∈ unipotent A (T.coordinateMap.hom.cocharacter ψ) := by
-  rw [rootProd_def]
-  refine Subgroup.list_prod_mem _ fun x hx ↦ ?_
-  obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hx
-  rw [rootPoints_ofAdd]
-  exact (D.hasConjugationWeight (e k)).mapDomain_mem_unipotent_cocharacter (he k) (a k)
+  have hw k := (Int.toNat_of_nonneg (he k).le).symm
+  have h := D.ofPolyPoint_rootProd hw a
+  refine mem_unipotent_iff.mpr ⟨mem_parabolic_of_eq h, ?_⟩
+  rw [limit_apply, extend_unique h, evalZeroPoint_apply, ← AlgHom.mapValue_apply, mapValue_rootProd]
+  convert D.rootProd_zero e
+  funext k
+  have : (DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ).toNat ≠ 0 := by
+    have := he k
+    lia
+  simp [this]
 
 /-- **Products of root groups are closed immersions.** If the roots `α_{e k}` are distinct and pair
 positively with a cocharacter of `T`, then the product map `(a_k) ↦ x_{e 0}(a_0) x_{e 1}(a_1) ⋯` is

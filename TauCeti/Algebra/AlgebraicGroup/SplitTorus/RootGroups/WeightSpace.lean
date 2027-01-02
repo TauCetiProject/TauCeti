@@ -226,11 +226,9 @@ theorem exists_map_root_eq_of_adjointWeightSpace_ne_bot {X' : Type*} [CommGroup 
     (h : Derivation.adjointWeightSpace
       ((MonoidAlgebra.mapDomainBialgHom R u).comp T.coordinateMap.hom) χ ≠ ⊥) :
     ∃ i, u (.ofAdd (P.root i)) = χ := by
-  rw [Derivation.adjointWeightSpace_mapDomainBialgHom_comp, ne_eq, iSup₂_eq_bot] at h
-  push Not at h
-  obtain ⟨m, rfl, hne⟩ := h
-  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root
-    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨fun h1 ↦ hχ (by rw [h1, map_one]), hne⟩)
+  obtain ⟨-, _, hm, rfl⟩ := Derivation.mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff.mp
+    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hχ, h⟩)
+  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root hm
   exact ⟨i, rfl⟩
 
 include D in
