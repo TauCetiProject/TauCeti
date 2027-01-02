@@ -68,7 +68,7 @@ smoothness of the resolvent kernel in its second variable.
   homogeneous equation `e(t) = ∫ₐᵗ K(t, v) e(v) dv` vanishes.
 * `TauCeti.convex_volterraTriangle`, `TauCeti.volterraTriangle_mono`: convexity of `D` for every
   `T`, and its monotonicity in `T`.
-* `TauCeti.continuousOn_integral_mul_volterra`: the Volterra product
+* `ContinuousOn.integral_mul_volterra`: the Volterra product
   `(t, s) ↦ ∫ₛᵗ F(t, v) G(v, s) dv` of kernels continuous on `D` is continuous on `D`.
 * `ContinuousOn.intervalIntegrable_volterra_mul`: for continuous `K` on `D` and continuous
   `y` on `[0, T]`, the product `K(t, s) y(s)` is integrable over `[0, t]` for each `t ∈ [0, T]`.
@@ -712,7 +712,7 @@ theorem integral_volterra_eq_primitive
 
 /-- The Volterra product `(t, s) ↦ ∫ₛᵗ F(t, v) G(v, s) dv` of two kernels continuous on the
 triangle is continuous on the triangle. -/
-theorem continuousOn_integral_mul_volterra {F G : ℝ → ℝ → ℝ}
+theorem _root_.ContinuousOn.integral_mul_volterra {F G : ℝ → ℝ → ℝ}
     (hF : ContinuousOn (Function.uncurry F) (volterraTriangle T))
     (hG : ContinuousOn (Function.uncurry G) (volterraTriangle T)) :
     ContinuousOn (Function.uncurry fun t s ↦ ∫ v in s..t, F t v * G v s) (volterraTriangle T) := by
@@ -730,7 +730,7 @@ private theorem continuousOn_integral_left {t : ℝ} {a : ℝ → ℝ} {B : ℝ 
     ContinuousOn (fun r ↦ ∫ v in r..t, a v * B v r) (Icc 0 t) := by
   have ha' : ContinuousOn (Function.uncurry fun (_ : ℝ) v ↦ a v) (volterraTriangle t) :=
     ha.comp continuous_snd.continuousOn fun p hp ↦ ⟨hp.1, hp.2.1.trans hp.2.2⟩
-  exact (continuousOn_integral_mul_volterra ha' hB).comp
+  exact (ha'.integral_mul_volterra hB).comp
     (continuousOn_const.prodMk continuousOn_id) fun r hr ↦ ⟨hr.1, hr.2, le_rfl⟩
 
 /-- Let `a` be continuous on `[0, t]`, let `B` and `B'` be continuous on the triangle of side `t`,

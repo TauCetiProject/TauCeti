@@ -39,11 +39,11 @@ continuous on the triangle.
 
 ## Main results
 
-* `TauCeti.exists_continuousOn_iteratedDerivWithin_volterra_resolvent`: the derivatives of order
+* `TauCeti.exists_continuousOn_iteratedDerivWithin_volterra_resolvent_snd`: the derivatives of order
   at most `n` of `s ↦ R(t, s)` on `[0, t]` are the restrictions of functions continuous on the
   triangle.
-* `TauCeti.contDiffOn_volterra_resolvent`: `s ↦ R(t, s)` is of class `Cⁿ` on `[0, t]`.
-* `TauCeti.exists_abs_iteratedDerivWithin_volterra_resolvent_le`: these derivatives are bounded
+* `ContDiffOn.volterra_resolvent_snd`: `s ↦ R(t, s)` is of class `Cⁿ` on `[0, t]`.
+* `TauCeti.exists_abs_iteratedDerivWithin_volterra_resolvent_snd_le`: these derivatives are bounded
   uniformly in `t ∈ (0, T]`.
 
 ## References
@@ -185,7 +185,7 @@ private theorem HasContSndDeriv.integral_mul_of_forall (hT : 0 < T) {j : ℕ} {R
       (contDiff_snd.prodMk contDiff_snd).contDiffOn fun p hp ↦
         mem_volterraTriangle.2 ⟨(mem_volterraTriangle.1 hp).1, le_rfl,
           (mem_volterraTriangle.1 hp).2.1.trans (mem_volterraTriangle.1 hp).2.2⟩
-  refine hasContSndDeriv_succ_iff.2 ⟨continuousOn_integral_mul_volterra hR.continuousOn
+  refine hasContSndDeriv_succ_iff.2 ⟨hR.continuousOn.integral_mul_volterra
     hB.continuousOn, fun t s ↦ (∫ v in s..t, R t v * D (v, s) (0, 1)) - R t s * B s s,
     (ih _ hB').sub (hR.mul (.of_contDiffOn hT hdiag)), fun p hp ↦ ?_⟩
   obtain ⟨-, -, hp₂⟩ := mem_volterraTriangle.1 hp
@@ -205,8 +205,7 @@ private theorem HasContSndDeriv.integral_mul (hT : 0 < T) {R : ℝ → ℝ → �
       ContDiffOn ℝ (j + 1 : ℕ) (Function.uncurry B) (volterraTriangle T) →
       HasContSndDeriv T j R → HasContSndDeriv T (j + 1) fun t s ↦ ∫ v in s..t, R t v * B v s
   | 0, _, hB, hR => .integral_mul_of_forall hT hB hR fun _ hB' ↦
-      hasContSndDeriv_zero_iff.2 (continuousOn_integral_mul_volterra hR.continuousOn
-        hB'.continuousOn)
+      hasContSndDeriv_zero_iff.2 (hR.continuousOn.integral_mul_volterra hB'.continuousOn)
   | _ + 1, _, hB, hR => .integral_mul_of_forall hT hB hR fun _ hB' ↦ integral_mul hT hB' hR.of_succ
 
 /-- The resolvent kernel of a kernel of class `Cⁿ` has `n` continuous derivatives in its second
@@ -265,7 +264,7 @@ on the triangle `0 ≤ s ≤ t ≤ T` and let `R` be continuous there and satisf
 equation `R(t, s) = K(t, s) + ∫ₛᵗ K(t, v) R(v, s) dv`. There are functions `R' j`, continuous on
 the triangle for `j ≤ n`, such that for every `t ∈ (0, T]` the function `s ↦ R(t, s)` is of
 class `Cⁿ` on `[0, t]` and its `j`-th derivative there is `R' j t`. -/
-theorem exists_continuousOn_iteratedDerivWithin_volterra_resolvent {n : ℕ} {K R : ℝ → ℝ → ℝ}
+theorem exists_continuousOn_iteratedDerivWithin_volterra_resolvent_snd {n : ℕ} {K R : ℝ → ℝ → ℝ}
     (hK : ContDiffOn ℝ n (Function.uncurry K) (volterraTriangle T))
     (hR : ContinuousOn (Function.uncurry R) (volterraTriangle T))
     (hRK : ∀ p ∈ volterraTriangle T, R p.1 p.2 = K p.1 p.2 + ∫ v in p.2..p.1, K p.1 v * R v p.2) :
@@ -283,7 +282,7 @@ theorem exists_continuousOn_iteratedDerivWithin_volterra_resolvent {n : ℕ} {K 
 /-- **Smoothness of the resolvent kernel in its second variable.** If `K` is of class `Cⁿ` on
 the triangle `0 ≤ s ≤ t ≤ T` and `R` is continuous there and satisfies the first resolvent
 equation, then `s ↦ R(t, s)` is of class `Cⁿ` on `[0, t]` for every `t ≤ T`. -/
-theorem contDiffOn_volterra_resolvent {n : ℕ} {K R : ℝ → ℝ → ℝ}
+theorem _root_.ContDiffOn.volterra_resolvent_snd {n : ℕ} {K R : ℝ → ℝ → ℝ}
     (hK : ContDiffOn ℝ n (Function.uncurry K) (volterraTriangle T))
     (hR : ContinuousOn (Function.uncurry R) (volterraTriangle T))
     (hRK : ∀ p ∈ volterraTriangle T, R p.1 p.2 = K p.1 p.2 + ∫ v in p.2..p.1, K p.1 v * R v p.2)
@@ -291,20 +290,20 @@ theorem contDiffOn_volterra_resolvent {n : ℕ} {K R : ℝ → ℝ → ℝ}
   rcases le_or_gt t 0 with h0 | h0
   · intro s hs
     exact contDiffWithinAt_singleton.mono fun r hr ↦ mem_singleton_iff.mpr (by grind)
-  obtain ⟨R', -, hR'⟩ := exists_continuousOn_iteratedDerivWithin_volterra_resolvent hK hR hRK
+  obtain ⟨R', -, hR'⟩ := exists_continuousOn_iteratedDerivWithin_volterra_resolvent_snd hK hR hRK
   exact (hR' t ⟨h0, ht⟩).1
 
 /-- **Uniform bounds for the derivatives of the resolvent kernel.** If `K` is of class `Cⁿ` on
 the triangle `0 ≤ s ≤ t ≤ T` and `R` is continuous there and satisfies the first resolvent
 equation, then the derivatives of order at most `n` of `s ↦ R(t, s)` on `[0, t]` are bounded
 uniformly in `t ∈ (0, T]` and `s ∈ [0, t]`. -/
-theorem exists_abs_iteratedDerivWithin_volterra_resolvent_le {n : ℕ} {K R : ℝ → ℝ → ℝ}
+theorem exists_abs_iteratedDerivWithin_volterra_resolvent_snd_le {n : ℕ} {K R : ℝ → ℝ → ℝ}
     (hK : ContDiffOn ℝ n (Function.uncurry K) (volterraTriangle T))
     (hR : ContinuousOn (Function.uncurry R) (volterraTriangle T))
     (hRK : ∀ p ∈ volterraTriangle T, R p.1 p.2 = K p.1 p.2 + ∫ v in p.2..p.1, K p.1 v * R v p.2) :
     ∃ M : ℝ, ∀ t ∈ Ioc 0 T, ∀ s ∈ Icc 0 t, ∀ j ≤ n,
       |iteratedDerivWithin j (R t) (Icc 0 t) s| ≤ M := by
-  obtain ⟨R', hR'c, hR'⟩ := exists_continuousOn_iteratedDerivWithin_volterra_resolvent hK hR hRK
+  obtain ⟨R', hR'c, hR'⟩ := exists_continuousOn_iteratedDerivWithin_volterra_resolvent_snd hK hR hRK
   have hΦ : ContinuousOn (fun p : ℝ × ℝ ↦ ∑ j ∈ Finset.range (n + 1), |R' j p.1 p.2|)
       (volterraTriangle T) :=
     continuousOn_finsetSum _ fun j hj ↦ (hR'c j (by simpa [Nat.lt_succ_iff] using hj)).abs
