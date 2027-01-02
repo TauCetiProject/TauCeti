@@ -46,6 +46,8 @@ field, whose algebraic closure is Galois.
   consists of the elements `h` with `1 ⊗ h` in the Galois-stable Hopf ideal.
 * `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff`: along such an extension, the
   base-changed Hopf ideals are exactly the Galois-stable ones, each descending uniquely.
+* `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff_of_forall_apply_eq_imp_mem_range`:
+  stability under a single automorphism with fixed field `k`, for instance a Frobenius, is enough.
 
 ## References
 
@@ -162,5 +164,36 @@ theorem existsUnique_baseChangeHopfIdeal_eq_iff (I : HopfIdeal L (baseChange (K 
       baseChangeHopfIdeal_injective (hJ.trans hb.symm)⟩
 
 end Galois
+
+section Automorphism
+
+variable {k : Type u} {L : Type w} [Field k] [Field L] [Algebra k L]
+variable {H : _root_.CommHopfAlgCat.{v} k}
+
+/-- Let `σ` be an automorphism of `L` over `k` with fixed field `k`, for instance the Frobenius of
+an algebraic closure of a finite field `k`. A Hopf ideal of `L ⊗[k] H` is the base change of a Hopf
+ideal of `H`, which is then unique, exactly when it is fixed by the scalar-factor transport along
+the single automorphism `σ`. -/
+theorem existsUnique_baseChangeHopfIdeal_eq_iff_of_forall_apply_eq_imp_mem_range {σ : L ≃ₐ[k] L}
+    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap k L))
+    (I : HopfIdeal L (baseChange (K := L) H)) :
+    (∃! J : HopfIdeal k H, baseChangeHopfIdeal (K := L) J = I) ↔
+      mapBaseChangeHopfIdeal σ I = I := by
+  have : Algebra.IsInvariant k L (L ≃ₐ[k] L) := ⟨fun x hx ↦ hσ x (hx σ)⟩
+  refine ⟨fun h ↦ (existsUnique_baseChangeHopfIdeal_eq_iff I).mp h σ, fun h ↦ ?_⟩
+  -- As a subspace, `I` is defined over `k`, so it is stable under all automorphisms of `L / k`.
+  let W : Submodule L (L ⊗[k] H) := I.toIdeal.restrictScalars L
+  have hW := W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ fun x hx ↦ by
+    rw [← ScalarAut.tensorProductMap_eq_smul]
+    exact HopfIdeal.mem_toIdeal.mpr
+      (h ▸ (mem_mapBaseChangeHopfIdeal_map_iff σ I x).mpr (HopfIdeal.mem_toIdeal.mp hx))
+  classical
+  let b := Module.Free.chooseBasis k L
+  have hb := b.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem I
+    (W.existsUnique_baseChange_eq_iff_forall_map_mem.mp
+      ⟨_, hW, fun p hp ↦ Submodule.baseChange_injective (hp.trans hW.symm)⟩)
+  exact ⟨_, hb, fun J hJ ↦ baseChangeHopfIdeal_injective (hJ.trans hb.symm)⟩
+
+end Automorphism
 
 end TauCeti.CommHopfAlgCat

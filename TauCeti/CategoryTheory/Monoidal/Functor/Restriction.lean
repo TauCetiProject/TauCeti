@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Functor
--- The proofs on `Functor.precomposeLaxMonoidal` use that it acts on underlying functors and natural
--- transformations by whiskering. Its file states this only as heterogeneous equalities.
-import all TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Retract.Whiskering
 
@@ -29,6 +26,9 @@ objects, and the embedding into the idempotent completion. No additivity is need
 
 ## Main declarations
 
+* `CategoryTheory.Functor.LaxMonoidal.ext_of_retractClosure_eq_top`: a lax monoidal structure on a
+  functor is determined by its tensor comparisons at the objects `P.obj X`. Here `P` need not be
+  monoidal.
 * `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top`: monoidality can be
   checked after restriction along `P`.
 * `CategoryTheory.NatTrans.isMonoidal_of_retractClosure_eq_top_of_app_comp_eq`: a transformation
@@ -53,6 +53,26 @@ open CategoryTheory MonoidalCategory CategoryTheory.Functor CategoryTheory.Funct
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E] [MonoidalCategory C]
   [MonoidalCategory D] [MonoidalCategory E]
+
+/-- Two lax monoidal structures on `F` coincide when they have the same tensor comparisons at all
+pairs of objects in the image of a functor `P` such that every object of `C` is a retract of an
+object `P.obj X`, for instance an essentially surjective functor
+(`CategoryTheory.Functor.retractClosure_essImage_eq_top`). The unit comparisons then agree as well,
+just as the unit of a monoid is determined by its multiplication. -/
+theorem CategoryTheory.Functor.LaxMonoidal.ext_of_retractClosure_eq_top {B : Type*} [Category* B]
+    {P : B ⥤ C} (hP : P.essImage.retractClosure = ⊤) {F : C ⥤ D} {L₁ L₂ : F.LaxMonoidal}
+    (hμ : ∀ X Y : B, @μ _ _ _ _ _ _ F L₁ (P.obj X) (P.obj Y) =
+      @μ _ _ _ _ _ _ F L₂ (P.obj X) (P.obj Y)) :
+    L₁ = L₂ := by
+  have hμ' (M N : C) : @μ _ _ _ _ _ _ F L₁ M N = @μ _ _ _ _ _ _ F L₂ M N := by
+    obtain ⟨X, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge M trivial)
+    obtain ⟨Y, ⟨s⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge N trivial)
+    have : IsSplitEpi (F.map r.r ⊗ₘ F.map s.r) :=
+      .mk' ⟨F.map r.i ⊗ₘ F.map s.i, by simp [← F.map_comp]⟩
+    rw [← cancel_epi (F.map r.r ⊗ₘ F.map s.r)]
+    exact (@μ_natural _ _ _ _ _ _ F L₁ _ _ _ _ r.r s.r).trans
+      ((congrArg (· ≫ _) (hμ X Y)).trans (@μ_natural _ _ _ _ _ _ F L₂ _ _ _ _ r.r s.r).symm)
+  exact LaxMonoidal.ext (ε_eq_of_μ_eq (hμ' (𝟙_ C) (𝟙_ C))) (funext₂ hμ')
 
 /-- Let `P` be a lax monoidal functor such that every object of `D` is a retract of an object
 `P.obj X`, and let `F` and `G` be lax monoidal functors on `D`. If `G` sends the tensorators of `P`

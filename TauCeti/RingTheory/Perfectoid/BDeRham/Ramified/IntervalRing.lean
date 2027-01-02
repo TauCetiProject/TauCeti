@@ -116,7 +116,7 @@ local notation "B⁺" => BDeRhamPlus π R p d Q
 variable {A : Type*} [CommRing A] [Algebra O A] {F : Type*} [FunLike F A ℝ]
   [RingSeminormClass F A ℝ] {v : F} {c r s ρ : ℝ}
   (hpow : IsPowMul v) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
-  {A' : Subalgebra O A} (hA' : ∀ a ∈ A', v a ≤ 1) (hA'' : ∀ a, v a < 1 → a ∈ A')
+  {A' : Subalgebra O A} (hA' : ∀ a : A', v (algebraMap A' A a) ≤ 1) (hA'' : ∀ a, v a < 1 → a ∈ A')
   (e : TwistedPreTilt (Ideal.span {algebraMap O R π}) p d (Q.map (algebraMap O R)) ≃ₐ[O] A')
   {ξ : RamifiedWittVector π (TwistedPreTilt (Ideal.span {algebraMap O R π}) p d
     (Q.map (algebraMap O R)))}

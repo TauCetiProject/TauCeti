@@ -25,7 +25,9 @@ bundle `I` is the ideal sheaf of `g⁻¹ D`: the comparison morphism `g^* I ⟶ 
 isomorphism (`Scheme.IdealSheafData.isIso_pullbackSheafHom`). Consequently, pulling back the
 line-bundle class of `I` gives the line-bundle class of `I.comap g`
 (`Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf`); dually, `𝒪(D)` pulls
-back to `𝒪(g⁻¹ D)`. As line bundles, `g^* I ≅ I.comap g` through the comparison morphism
+back to `𝒪(g⁻¹ D)`
+(`Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf_dual`). As line
+bundles, `g^* I ≅ I.comap g` through the comparison morphism
 (`Scheme.IdealSheafData.IsEffectiveCartier.pullbackToInvertibleSheafIso`).
 
 Near a point of `X`, the ideal `I` is generated on an affine open `U` of `Y` by a nonzerodivisor
@@ -115,6 +117,18 @@ theorem IsEffectiveCartier.pullback_mk_toInvertibleSheaf (hI : I.IsEffectiveCart
     toInvertibleSheaf_obj]
   have := isIso_pullbackSheafHom I g hI hI'
   exact ⟨asIso (I.pullbackSheafHom g)⟩
+
+open TauCeti.AlgebraicGeometry in
+variable {I g} in
+/-- **The class of `𝒪(D)` commutes with pullback.** If an effective Cartier divisor `D` and its
+inverse image along `g` are effective Cartier divisors, then pulling back the class of the divisor
+line bundle `𝒪(D)` along `g` gives the class of `𝒪(g⁻¹ D)`. -/
+theorem IsEffectiveCartier.pullback_mk_toInvertibleSheaf_dual (hI : I.IsEffectiveCartier)
+    (hI' : (I.comap g).IsEffectiveCartier) :
+    LineBundleClass.pullback g (LineBundleClass.mk hI.toInvertibleSheaf.dual) =
+      LineBundleClass.mk hI'.toInvertibleSheaf.dual := by
+  rw [← LineBundleClass.inv_mk, LineBundleClass.pullback_inv,
+    hI.pullback_mk_toInvertibleSheaf hI', LineBundleClass.inv_mk]
 
 open TauCeti.AlgebraicGeometry in
 variable {I g} in
