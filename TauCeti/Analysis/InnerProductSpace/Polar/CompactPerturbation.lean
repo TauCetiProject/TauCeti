@@ -50,7 +50,8 @@ theorem exists_adjoint_comp_self_eq_and_comp_adjoint_eq_and_isCompactOperator_su
   have hup : S.polarFactor ∘L p = S.polarFactor := by
     rw [← huu]
     exact S.isPartialIsometry_polarFactor.comp_adjoint_comp
-  have hmod := hS.modulus_sub_of_adjoint_comp_self_sub hp.isIdempotentElem
+  have hmod := hS.modulus_sub_of_adjoint_comp_self_sub
+    (by rw [← mul_def, hp.isIdempotentElem.eq, sub_self]; exact isCompactOperator_zero)
   have h : S.polarFactor - S = -(S.polarFactor ∘L (S.modulus - p)) := by
     rw [comp_sub, hup, polarFactor_comp_modulus, neg_sub]
   rw [h]

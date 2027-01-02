@@ -101,9 +101,10 @@ theorem cfc_indicator_mul_cfc_indicator (a : A) {Ω Ω' : Set R}
 
 end Semiring
 
-/-- **Inverse off a spectral set.** If `Ω` contains the zeros of `f` on the spectrum and its
-indicator and `f` are continuous there, the reciprocal of `f` cut off to the complement of `Ω`
-gives a left inverse of `cfc f a` up to the spectral projection of `Ω`. -/
+/-- **Inverse off a spectral set.** Let `a` satisfy the predicate `p` of the functional
+calculus. If `Ω` contains the zeros of `f` on the spectrum and its indicator and `f` are continuous
+there, the reciprocal of `f` cut off to the complement of `Ω` gives a left inverse of `cfc f a` up
+to the spectral projection of `Ω`. -/
 theorem cfc_indicator_compl_inv_mul_cfc {R A : Type*} {p : A → Prop}
     [Field R] [StarRing R] [MetricSpace R] [IsTopologicalRing R] [ContinuousInv₀ R]
     [ContinuousStar R]

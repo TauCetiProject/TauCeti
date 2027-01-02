@@ -98,11 +98,13 @@ theorem isClosed_range_compress_of_finiteDimensional_range_cfc_indicator (hp : I
     abel
   have hc : IsCompactOperator P :=
     LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp hP)
+  have hBp : ((B ∘L adjoint T) ∘L T) ∘L p = (1 - P) ∘L p := by
+    rw [← hr]
+    simp only [comp_assoc, hcomp]
   have hs : IsCompactOperator
       (compress p p ((B ∘L adjoint T) ∘L T) - 1 : p.range →L[𝕜] p.range) := by
-    rw [comp_assoc, ← hp.isIdempotentElem.compress_comp_self, comp_assoc, ← hcomp, ← comp_assoc,
-      hr, hp.isIdempotentElem.compress_comp_self, compress_sub,
-      hp.isIdempotentElem.compress_one_eq_one, sub_right_comm, sub_self, zero_sub]
+    rw [← hp.isIdempotentElem.compress_comp_self, hBp, hp.isIdempotentElem.compress_comp_self,
+      compress_sub, hp.isIdempotentElem.compress_one_eq_one, sub_sub_cancel_left]
     exact (hc.compress p p).neg
   apply (compress p q T).isClosed_range_of_isCompactOperator_comp_sub_one
     (S := compress q p (B ∘L adjoint T))
@@ -111,13 +113,13 @@ theorem isClosed_range_compress_of_finiteDimensional_range_cfc_indicator (hp : I
     (B ∘L adjoint T) ((hT.clm_comp (B ∘L adjoint T)).clm_comp p))
 
 /-- The spectral subspace for a set containing `-1` and excluding `0` lies in the range of `p`
-and contains the kernel there. Thus restricting to it preserves the kernel dimension. -/
-private theorem finrank_ker_restrict_defect (hp : IsStarProjection p)
+and contains the kernel there. Thus compressing `T` to it preserves the kernel dimension. -/
+private theorem finrank_ker_compress_defect (hp : IsStarProjection p)
     (hTp : T ∘L p = T) (hqT : q ∘L T = T) {A : H →L[𝕜] H} (hA : A = adjoint T ∘L T - p)
     {Ω : Set ℝ} (h₁ : -1 ∈ Ω) (h₀ : 0 ∉ Ω)
     (hf : ContinuousOn (Ω.indicator (1 : ℝ → ℝ)) (spectrum ℝ A))
-    {W : Submodule 𝕜 K} (hmaps : ∀ x ∈ (cfc (Ω.indicator (1 : ℝ → ℝ)) A).range, T x ∈ W) :
-    Module.finrank 𝕜 (T.toLinearMap.restrict hmaps).ker =
+    {Q : K →L[𝕜] K} (hPQ : T ∘L cfc (Ω.indicator (1 : ℝ → ℝ)) A = Q ∘L T) :
+    Module.finrank 𝕜 (compress (cfc (Ω.indicator (1 : ℝ → ℝ)) A) Q T).ker =
       Module.finrank 𝕜 (compress p q T).ker := by
   set f := Ω.indicator (1 : ℝ → ℝ)
   set P := cfc f A
@@ -144,9 +146,17 @@ private theorem finrank_ker_restrict_defect (hp : IsStarProjection p)
       have hx' : A x = ((-1 : ℝ) : 𝕜) • x := by simp [hA, hTx, hpx]
       rw [coe_coe, hsa.cfc_apply_of_apply_eq_smul (μ := -1) f hx' hf]
       simp [f, h₁]
+  have hPi : IsIdempotentElem P := (TauCeti.isStarProjection_cfc_indicator A Ω).isIdempotentElem
+  have hPT : P.range ⊓ (Q ∘L T).ker = P.range ⊓ T.ker := by
+    rw [← hPQ]
+    ext x
+    simp only [Submodule.mem_inf]
+    refine and_congr_right fun hx ↦ ?_
+    have hPx : P x = x := IsIdempotentElem.apply_coe_range hPi ⟨x, hx⟩
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, coe_coe, coe_coe, comp_apply, hPx]
   rw [← Submodule.finrank_map_subtype_eq P.range, ← Submodule.finrank_map_subtype_eq p.range,
-    ker_compress, hqT, LinearMap.ker_restrict, Submodule.map_comap_subtype,
-    Submodule.map_comap_subtype, h]
+    ker_compress, ker_compress, hqT, Submodule.map_comap_subtype, Submodule.map_comap_subtype,
+    hPT, h]
 
 variable [Algebra ℝ (K →L[𝕜] K)] [IsScalarTower ℝ 𝕜 (K →L[𝕜] K)]
 
@@ -193,24 +203,17 @@ theorem index_compress_eq_finrank_range_cfc_indicator_sub (hp : IsStarProjection
     exact Set.preimage_mono hs
   have hPQ : T ∘L P = Q ∘L T := T.comp_cfc_eq_cfc_comp_of_isSelfAdjoint hAB _ hf hg ha hb
   have hQP := (adjoint T).comp_cfc_eq_cfc_comp_of_isSelfAdjoint hBA _ hg hf hb ha
-  have hmaps : ∀ x ∈ P.range, T x ∈ Q.range :=
-    fun _ ⟨x, hx⟩ ↦ ⟨T x, (DFunLike.congr_fun hPQ x).symm.trans (congrArg T hx)⟩
-  have hmaps' : ∀ y ∈ Q.range, adjoint T y ∈ P.range :=
-    fun _ ⟨y, hy⟩ ↦ ⟨adjoint T y, (DFunLike.congr_fun hQP y).symm.trans (congrArg (adjoint T) hy)⟩
-  let f := T.toLinearMap.restrict hmaps
-  let g := (adjoint T).toLinearMap.restrict hmaps'
-  have hadj : g = f.adjoint := by
-    rw [LinearMap.eq_adjoint_iff]
-    intro y x
-    simp only [g, f, Submodule.coe_inner, LinearMap.coe_restrict_apply, coe_coe, adjoint_inner_left]
+  have hP' : IsStarProjection P := TauCeti.isStarProjection_cfc_indicator A Ω
+  have hQ' : IsStarProjection Q := TauCeti.isStarProjection_cfc_indicator B Ω
   have hc := hp.isClosed_range_compress_of_finiteDimensional_range_cfc_indicator (q := q)
     (T := T) (by rw [hqT, sub_self, zero_comp]; exact isCompactOperator_zero) h₁ hf hP
+  have hcPQ : IsClosed ((compress P Q T).range : Set Q.range) :=
+    Submodule.isClosed_of_finiteDimensional _
   rw [hp.index_compress_eq_finrank_sub_finrank hq hc,
-    ← finrank_ker_restrict_defect hp hTp hqT rfl h₁ h₀ hf hmaps,
-    ← finrank_ker_restrict_defect hq hTq hpT (A := B) (by rw [adjoint_adjoint]) h₁ h₀ hg hmaps']
-  have hrank := f.index_eq_finrank_sub_of_isCompl f.range.isCompl_orthogonal
-  rw [LinearMap.index_eq_of_finiteDimensional, f.orthogonal_range, ← hadj] at hrank
-  exact hrank.symm
+    ← finrank_ker_compress_defect hp hTp hqT rfl h₁ h₀ hf hPQ,
+    ← finrank_ker_compress_defect hq hTq hpT (A := B) (by rw [adjoint_adjoint]) h₁ h₀ hg hQP,
+    ← hP'.index_compress_eq_finrank_sub_finrank hQ' hcPQ,
+    ContinuousLinearMap.index_eq_of_finiteDimensional]
 
 end Defects
 
@@ -238,8 +241,9 @@ theorem isLocallyConstant_index_compress_of_essentiallyUnitary
   have : IsScalarTower ℝ 𝕜 (H →L[𝕜] H) := IsScalarTower.restrictScalars ℝ 𝕜 _
   have : IsScalarTower ℝ 𝕜 (K →L[𝕜] K) := IsScalarTower.restrictScalars ℝ 𝕜 _
   refine (IsLocallyConstant.iff_eventually_eq _).mpr fun t₀ ↦ ?_
-  have hs := ((hK t₀).finite_spectrum_real_norm_ge (by norm_num : (0 : ℝ) < 1 / 2)).union
-    ((hL t₀).finite_spectrum_real_norm_ge (by norm_num : (0 : ℝ) < 1 / 2))
+  have hs := ((hK t₀).finite_spectrum_norm_ge_of_isScalarTower (R := ℝ)
+    (by norm_num : (0 : ℝ) < 1 / 2)).union
+    ((hL t₀).finite_spectrum_norm_ge_of_isScalarTower (R := ℝ) (by norm_num : (0 : ℝ) < 1 / 2))
   obtain ⟨c, hc, hcs⟩ := (Ioo_infinite (by norm_num : (-1 : ℝ) < -(1 / 2))).exists_notMem_finset
     hs.toFinset
   rw [hs.mem_toFinset] at hcs
@@ -299,10 +303,13 @@ theorem
     (hK : IsCompactOperator (adjoint T ∘L T - p))
     (hL : IsCompactOperator (T ∘L adjoint T - q)) (h0 : (compress p q T).index = 0) :
     ∃ u : H →L[𝕜] K, adjoint u ∘L u = p ∧ u ∘L adjoint u = q ∧ IsCompactOperator (u - T) := by
-  have hTp := hK.comp_one_sub_of_adjoint_comp_self_sub hp.isIdempotentElem
+  have hTp := hK.comp_one_sub_of_adjoint_comp_self_sub
+    (by rw [IsIdempotentElem.comp_self hp.isIdempotentElem, sub_self]; exact isCompactOperator_zero)
   have hqT : IsCompactOperator ((1 - q) ∘L T) := by
     rw [← isCompactOperator_adjoint_iff, adjoint_comp, hq.one_sub.isSelfAdjoint.adjoint_eq]
-    apply IsCompactOperator.comp_one_sub_of_adjoint_comp_self_sub _ hq.isIdempotentElem
+    apply IsCompactOperator.comp_one_sub_of_adjoint_comp_self_sub _ (by
+      rw [IsIdempotentElem.comp_self hq.isIdempotentElem, sub_self]
+      exact isCompactOperator_zero)
     rwa [adjoint_adjoint]
   have hc : IsCompactOperator (T - q ∘L T ∘L p) := by
     rw [← sub_add_sub_cancel T (q ∘L T) (q ∘L T ∘L p), ← comp_sub]

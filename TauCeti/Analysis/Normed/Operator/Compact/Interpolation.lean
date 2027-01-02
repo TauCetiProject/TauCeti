@@ -38,8 +38,8 @@ Rellich–Kondrachov compactness from `Lᵖ` to every subcritical target exponen
   compact.
 * `IsCompactOperator.of_adjoint_comp_self`: a bounded operator between Hilbert spaces is compact
   when `T† T` is, by the interpolation inequality `‖T x‖ ≤ ‖T† T x‖ ^ (1 / 2) ‖x‖ ^ (1 / 2)`.
-* `IsCompactOperator.comp_one_sub_of_adjoint_comp_self_sub`: if `T† T - p` is compact and `p`
-  is idempotent, then `T (1 - p)` is compact.
+* `IsCompactOperator.comp_one_sub_of_adjoint_comp_self_sub`: if `T† T - p` and `p p - p` are
+  compact, then `T (1 - p)` is compact.
 * `IsCompactOperator.of_forall_ae_eq_of_interpolation`: compactness into `L^{p₀}` and boundedness
   into `L^{p₁}` give compactness into the intermediate `Lᵖ`.
 * `IsCompactOperator.of_forall_ae_eq_of_le`: on a finite measure space, compactness into `L^{p₀}`
@@ -135,17 +135,22 @@ theorem of_adjoint_comp_self {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGrou
   norm_num [hle]
 
 open ContinuousLinearMap in
-/-- If `T⋆ T - p` is compact for an idempotent `p`, then `T` is compact on the complementary
-summand. -/
+/-- If `T⋆ T - p` is compact for an operator `p` that is idempotent up to a compact operator,
+then `T (1 - p)` is compact. -/
 theorem comp_one_sub_of_adjoint_comp_self_sub {𝕜 E F : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
     [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
     {p : E →L[𝕜] E} {T : E →L[𝕜] F} (hK : IsCompactOperator (T.adjoint ∘L T - p))
-    (hp : IsIdempotentElem p) : IsCompactOperator (T ∘L (1 - p)) := by
+    (hp : IsCompactOperator (p ∘L p - p)) : IsCompactOperator (T ∘L (1 - p)) := by
   apply IsCompactOperator.of_adjoint_comp_self
-  have hp' : p ∘L (1 - p) = 0 := by rw [← mul_def, mul_sub, mul_one, hp.eq, sub_self]
+  have hp' : p ∘L (1 - p) = -(p ∘L p - p) := by
+    rw [← mul_def, ← mul_def, mul_sub, mul_one, neg_sub]
+  have hp'' : IsCompactOperator (p ∘L (1 - p)) := by
+    rw [hp', FunLike.coe_neg]
+    exact hp.neg
   have h : IsCompactOperator ((T.adjoint ∘L T - p) ∘L (1 - p)) := hK.comp_clm _
-  rw [sub_comp, hp', sub_zero, comp_assoc] at h
+  replace h := h.add hp''
+  rw [← FunLike.coe_add, sub_comp, sub_add_cancel, comp_assoc] at h
   rw [adjoint_comp, comp_assoc]
   exact h.clm_comp _
 

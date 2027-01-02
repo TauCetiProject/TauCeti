@@ -69,12 +69,18 @@ theorem spectrum_subset_union_spectrum_sub_comp {𝕜 E F : Type*} [CommRing �
     ext x
     simp
   set C := 1 + (T ∘L (↑u⁻¹ : E →L[𝕜] E)) ∘L S
+  have hu (x : E) : (u : E →L[𝕜] E) ((↑u⁻¹ : E →L[𝕜] E) x) = x := by
+    rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
+  have hu' (x : E) : (↑u⁻¹ : E →L[𝕜] E) ((u : E →L[𝕜] E) x) = x := by
+    rw [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
+  have ht' (x : E) : D (T x) = T ((u : E →L[𝕜] E) x) := DFunLike.congr_fun ht x
+  have hs' (y : F) : S (D y) = (u : E →L[𝕜] E) (S y) := DFunLike.congr_fun hs y
   have h₁ : D * C = D + T ∘L S := by
-    rw [mul_add, mul_one, mul_def, ← comp_assoc, ← comp_assoc, ht, comp_assoc T,
-      ← mul_def, Units.mul_inv, one_def, comp_id]
+    ext y
+    simp [C, ht', hu]
   have h₂ : C * D = D + T ∘L S := by
-    rw [add_mul, one_mul, mul_def, comp_assoc, hs, comp_assoc, ← comp_assoc (↑u⁻¹ : E →L[𝕜] E),
-      ← mul_def, Units.inv_mul, one_def, id_comp]
+    ext y
+    simp [C, hs', hu']
   have hc : Commute D C := h₁.trans h₂.symm
   rw [spectrum.mem_iff, ← sub_add, ← h₁, hc.isUnit_mul_iff]
   exact fun h ↦ spectrum.mem_iff.mp hz h.1

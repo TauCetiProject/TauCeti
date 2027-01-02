@@ -28,8 +28,8 @@ Weierstrass approximation theorem extends this to continuous functions.
 
 * `IsCompactOperator.cfc_sub_cfc`: if `S - T` is compact for self-adjoint operators `S` and `T` on a
   real or complex Hilbert space, then so is `f(S) - f(T)`.
-* `IsCompactOperator.modulus_sub_of_adjoint_comp_self_sub`: if `T† T - p` is compact for an
-  idempotent `p`, then so is `|T| - p`.
+* `IsCompactOperator.modulus_sub_of_adjoint_comp_self_sub`: if `T† T - p` and `p p - p` are
+  compact, then so is `|T| - p`.
 * `IsCompactOperator.cfc`: a function vanishing at zero preserves compactness.
 -/
 
@@ -95,13 +95,13 @@ end CompactPerturbation
 
 open ContinuousLinearMap
 
-/-- If the Gram operator of `T` differs from an idempotent `p` by a compact operator, so
-does the modulus of `T`. The idempotent need not be self-adjoint. -/
+/-- If the Gram operator of `T` differs from `p` by a compact operator, where `p` is idempotent
+up to a compact operator, so does the modulus of `T`. The operator `p` need not be self-adjoint. -/
 theorem modulus_sub_of_adjoint_comp_self_sub {𝕜 E F : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
     [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
     {T : E →L[𝕜] F} {p : E →L[𝕜] E} (hT : IsCompactOperator (T.adjoint ∘L T - p))
-    (hp : IsIdempotentElem p) : IsCompactOperator (T.modulus - p) := by
+    (hp : IsCompactOperator (p ∘L p - p)) : IsCompactOperator (T.modulus - p) := by
   have h : IsCompactOperator (T.modulus.adjoint ∘L T.modulus - p) := by
     rwa [adjoint_modulus, modulus_comp_modulus]
   -- Multiplication by `1 + |T|` reduces the claim to compactness on the complement of `p`.

@@ -146,7 +146,7 @@ theorem finite_spectrum_inter_of_finiteDimensional_range_cfc_indicator {T : H �
     exact Module.Finite.iff_fg.1 this
   -- By spectral mapping, the shifted spectral values in `Ω` are spectral values of `K` of norm
   -- at least `1`, of which there are finitely many.
-  refine ((hKc.finite_spectrum_real_norm_ge one_pos).preimage
+  refine ((hKc.finite_spectrum_norm_ge_of_isScalarTower (R := ℝ) one_pos).preimage
     (f := fun x : ℝ ↦ x - m + 1) ?_).subset ?_
   · intro x _ y _ hxy
     simpa using hxy
