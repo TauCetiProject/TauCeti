@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Kister.Stretch
+public import Mathlib.Topology.Homotopy.Basic
 import TauCeti.Data.Set.Function
+import TauCeti.Topology.Kister.Isotopy
 
 /-!
 # Kister's theorem on self-embeddings of Euclidean space
@@ -28,14 +30,15 @@ main ingredient of Kister's theorem that a topological microbundle contains a fi
 
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199, Theorem 1.
 * Ported from `Novikov/Microbundle/Kister.lean` of
-  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu.
+  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
+  and generalised from `ℝⁿ` with the supremum norm to finite dimensional real normed spaces.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
-open Set Topology Filter Metric Function
+open Set Topology Filter Metric Function unitInterval
 
 namespace TauCeti.Kister
 
@@ -43,38 +46,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 section
 
-variable [Nontrivial E]
-
-attribute [local irreducible] stretch radiusAt
-
 /-- The invariant of the construction: after `m` steps the family still maps the ball of radius
 `k > m` into the image of that ball under `g`. -/
 private def Good (m : ℕ) (A : EmbeddingFamily E (ZeroEmbedding E)) : Prop :=
   ∀ g : ZeroEmbedding E, ∀ k : ℕ, m + 1 ≤ k → A g '' closedBall 0 k ⊆ g.val '' closedBall 0 k
 
-omit [Nontrivial E] in
-private theorem Good.range_subset {m : ℕ} {A : EmbeddingFamily E (ZeroEmbedding E)} (hA : Good m A)
-    (g : ZeroEmbedding E) : range (A g) ⊆ range (ZeroEmbedding.toFamily E g) := by
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+private theorem Good.range_subset {m : ℕ} {A : EmbeddingFamily E (ZeroEmbedding E)}
+    (hA : Good m A) (g : ZeroEmbedding E) : range (A g) ⊆ range g.val := by
   rintro _ ⟨x, rfl⟩
   obtain ⟨k, hk⟩ := exists_nat_ge (max ‖x‖ (m + 1))
   have h₁ : m + 1 ≤ k := by exact_mod_cast (le_max_right _ _).trans hk
   obtain ⟨z, -, hz⟩ := hA g k h₁ ⟨x, mem_closedBall_zero_iff.mpr ((le_max_left _ _).trans hk), rfl⟩
   exact ⟨z, hz⟩
-
-omit [Nontrivial E] in
-private theorem exists_next (m : ℕ) (A : EmbeddingFamily E (ZeroEmbedding E)) (hA : Good m A)
-    (hm : ∀ g : ZeroEmbedding E,
-      A g '' closedBall 0 (m + 1 : ℕ) ⊆ g.val '' closedBall 0 (m + 1 : ℕ)) :
-    ∃ φ : ZeroEmbedding E → ℝ → E ≃ₜ E,
-      Continuous (fun w : ZeroEmbedding E × ℝ × E => φ w.1 w.2.1 w.2.2) ∧
-      (∀ g, φ g 0 = Homeomorph.refl E) ∧
-      (∀ g : ZeroEmbedding E, g.val '' closedBall 0 (m + 1 : ℕ) ⊆
-        φ g 1 '' (A g '' closedBall 0 (m + 1 : ℕ))) ∧
-      (∀ (g : ZeroEmbedding E) t, ∀ y ∉ g.val '' closedBall 0 (m + 2 : ℕ), φ g t y = y) ∧
-      ∀ (g : ZeroEmbedding E) t, ∀ y ∈ A g '' closedBall 0 (m : ℕ), φ g t y = y :=
-  exists_isotopy (ZeroEmbedding.toFamily E) A hA.range_subset (a := (m : ℕ)) (b := (m + 1 : ℕ))
-    (c := (m + 1 : ℕ)) (d := (m + 2 : ℕ)) (Nat.cast_nonneg m)
-    (by exact_mod_cast m.lt_succ_self) (by exact_mod_cast (m + 1).lt_succ_self) hm
 
 variable (E) in
 /-- The data after `m` steps of the construction. -/
@@ -84,39 +68,45 @@ private structure Stage (m : ℕ) where
   /-- it satisfies the invariant -/
   good : Good m family
 
-omit [Nontrivial E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem Stage.image_subset {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) :
-    S.family g '' closedBall 0 (m + 1 : ℕ) ⊆ g.val '' closedBall 0 (m + 1 : ℕ) :=
-  S.good g _ le_rfl
+/-- The isotopy used in step `m`, chosen together with its properties by `exists_isotopy`. -/
+private def Stage.isotopySpec {m : ℕ} (S : Stage E m) :=
+  Classical.indefiniteDescription _
+    (exists_isotopy (ZeroEmbedding.toFamily E) S.family (a := (m : ℕ)) (b := (m + 1 : ℕ))
+      (c := (m + 1 : ℕ)) (d := (m + 2 : ℕ)) (Nat.cast_nonneg m)
+      (by exact_mod_cast m.lt_succ_self) (by exact_mod_cast (m + 1).lt_succ_self) fun g => by
+        rw [funext (ZeroEmbedding.toFamily_apply g)]
+        exact S.good g _ le_rfl)
 
-/-- The isotopy used in step `m`, chosen by `exists_next`. -/
+/-- The isotopy used in step `m`. -/
 private def Stage.isotopy {m : ℕ} (S : Stage E m) : ZeroEmbedding E → ℝ → E ≃ₜ E :=
-  (exists_next m S.family S.good S.image_subset).choose
+  S.isotopySpec.val
 
-omit [Nontrivial E] in
-private theorem Stage.isotopy_spec {m : ℕ} (S : Stage E m) :
-    Continuous (fun w : ZeroEmbedding E × ℝ × E => S.isotopy w.1 w.2.1 w.2.2) ∧
-      (∀ g, S.isotopy g 0 = Homeomorph.refl E) ∧
-      (∀ g : ZeroEmbedding E, g.val '' closedBall 0 (m + 1 : ℕ) ⊆
-        S.isotopy g 1 '' (S.family g '' closedBall 0 (m + 1 : ℕ))) ∧
-      (∀ (g : ZeroEmbedding E) t, ∀ y ∉ g.val '' closedBall 0 (m + 2 : ℕ), S.isotopy g t y = y) ∧
-      ∀ (g : ZeroEmbedding E) t, ∀ y ∈ S.family g '' closedBall 0 (m : ℕ), S.isotopy g t y = y :=
-  (exists_next m S.family S.good S.image_subset).choose_spec
-
-omit [Nontrivial E] in
 private theorem Stage.continuous_isotopy {m : ℕ} (S : Stage E m) :
     Continuous fun w : ZeroEmbedding E × ℝ × E => S.isotopy w.1 w.2.1 w.2.2 :=
-  S.isotopy_spec.1
+  S.isotopySpec.property.1
 
-omit [Nontrivial E] in
 private theorem Stage.isotopy_zero_apply {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) (x : E) :
     S.isotopy g 0 x = x := by
-  rw [S.isotopy_spec.2.1 g, Homeomorph.refl_apply, id_eq]
+  rw [Stage.isotopy, S.isotopySpec.property.2.1 g, Homeomorph.refl_apply, id_eq]
 
-omit [Nontrivial E] in
+private theorem Stage.image_subset_isotopy {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) :
+    g.val '' closedBall 0 (m + 1 : ℕ) ⊆
+      S.isotopy g 1 '' (S.family g '' closedBall 0 (m + 1 : ℕ)) := by
+  have h := S.isotopySpec.property.2.2.1 g
+  rwa [funext (ZeroEmbedding.toFamily_apply g)] at h
+
+private theorem Stage.isotopy_of_notMem {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) (t : ℝ)
+    {y : E} (hy : y ∉ g.val '' closedBall 0 (m + 2 : ℕ)) : S.isotopy g t y = y := by
+  refine S.isotopySpec.property.2.2.2.1 g t y ?_
+  rwa [funext (ZeroEmbedding.toFamily_apply g)]
+
+private theorem Stage.isotopy_of_mem {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) (t : ℝ)
+    {y : E} (hy : y ∈ S.family g '' closedBall 0 (m : ℕ)) : S.isotopy g t y = y :=
+  S.isotopySpec.property.2.2.2.2 g t y hy
+
 private theorem Stage.fix_zero {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) (t : ℝ) :
     S.isotopy g t 0 = 0 :=
-  S.isotopy_spec.2.2.2.2 g t 0 ⟨0, mem_closedBall_self (Nat.cast_nonneg m), S.family.map_zero g⟩
+  S.isotopy_of_mem g t ⟨0, mem_closedBall_self (Nat.cast_nonneg m), S.family.map_zero g⟩
 
 /-- One step of the construction: compose with the time-one map of the isotopy. -/
 private def Stage.next {m : ℕ} (S : Stage E m) : Stage E (m + 1) where
@@ -128,9 +118,13 @@ private def Stage.next {m : ℕ} (S : Stage E m) : Stage E (m + 1) where
       map_zero := fun g => by rw [S.family.map_zero, S.fix_zero] }
   good g k hk := by
     rintro _ ⟨x, hx, rfl⟩
-    refine ((S.isotopy g 1).injective.apply_mem_iff_of_eq_self (S.isotopy_spec.2.2.2.1 g 1)
+    refine ((S.isotopy g 1).injective.apply_mem_iff_of_eq_self
+      (fun _ hy => S.isotopy_of_notMem g 1 hy)
       (image_mono (closedBall_subset_closedBall (by exact_mod_cast hk))) _).2 ?_
     exact S.good g k (by omega) ⟨x, hx, rfl⟩
+
+private theorem Stage.next_family_apply {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) (x : E) :
+    S.next.family g x = S.isotopy g 1 (S.family g x) := (rfl)
 
 variable (E) in
 /-- The sequence of families of the construction, starting from `initial E`. -/
@@ -138,25 +132,31 @@ private def stages : (m : ℕ) → Stage E m
   | 0 => ⟨initial E, fun g k _ => initial_image_subset g k⟩
   | m + 1 => (stages m).next
 
+private theorem stages_zero_family : (stages E 0).family = initial E := (rfl)
+
+private theorem stages_succ (m : ℕ) : stages E (m + 1) = (stages E m).next := (rfl)
+
 /-- The family at time `t` after `M` steps, each isotopy run along its ramp. -/
 private def moving (g : ZeroEmbedding E) (t : ℝ) : ℕ → E → E
   | 0, x => initial E g x
-  | M + 1, x => (stages E M).isotopy g (step M t) (moving g t M x)
+  | M + 1, x => (stages E M).isotopy g (dyadicRamp M t) (moving g t M x)
 
-private theorem moving_of_le (g : ZeroEmbedding E) {t : ℝ} {M : ℕ} (h : 1 - (2 : ℝ)⁻¹ ^ M ≤ t)
-    (x : E) : moving g t M x = (stages E M).family g x := by
+private theorem moving_zero (g : ZeroEmbedding E) (t : ℝ) (x : E) :
+    moving g t 0 x = initial E g x := (rfl)
+
+private theorem moving_succ (g : ZeroEmbedding E) (t : ℝ) (M : ℕ) (x : E) :
+    moving g t (M + 1) x = (stages E M).isotopy g (dyadicRamp M t) (moving g t M x) := (rfl)
+
+private theorem moving_of_le (g : ZeroEmbedding E) {t : ℝ} {M : ℕ}
+    (h : 1 - (2 : ℝ)⁻¹ ^ M ≤ t) (x : E) : moving g t M x = (stages E M).family g x := by
   induction M with
-  | zero => rfl
+  | zero => rw [moving_zero, stages_zero_family]
   | succ M ih =>
     have h' : 1 - (2 : ℝ)⁻¹ ^ M ≤ t := le_trans (by
-      have := inv_two_pow_succ_le M
+      have : (2 : ℝ)⁻¹ ^ (M + 1) ≤ (2 : ℝ)⁻¹ ^ M :=
+        pow_le_pow_of_le_one (by norm_num) (by norm_num) M.le_succ
       linarith) h
-    rw [moving, ih h', step_eq_one h]
-    rfl
-
-private theorem stages_stable (g : ZeroEmbedding E) {x : E} {M : ℕ} (h : ‖x‖ ≤ M) (t : ℝ) :
-    (stages E M).isotopy g t ((stages E M).family g x) = (stages E M).family g x :=
-  (stages E M).isotopy_spec.2.2.2.2 g t _ ⟨x, mem_closedBall_zero_iff.mpr h, rfl⟩
+    rw [moving_succ, ih h', dyadicRamp_eq_one h, stages_succ, Stage.next_family_apply]
 
 private theorem moving_stable (g : ZeroEmbedding E) (t : ℝ) {x : E} {M M' : ℕ} (h : ‖x‖ ≤ M)
     (hM : M ≤ M') : moving g t M' x = moving g t M x := by
@@ -165,8 +165,9 @@ private theorem moving_stable (g : ZeroEmbedding E) (t : ℝ) {x : E} {M M' : �
   | succ k hk ih =>
     have hk' : ‖x‖ ≤ (k : ℝ) := h.trans (by exact_mod_cast hk)
     rcases le_total t (1 - (2 : ℝ)⁻¹ ^ k) with ht | ht
-    · rw [moving, step_eq_zero ht, (stages E k).isotopy_zero_apply, ih]
-    · rw [moving, ← ih, moving_of_le g ht, stages_stable g hk']
+    · rw [moving_succ, dyadicRamp_eq_zero ht, (stages E k).isotopy_zero_apply, ih]
+    · rw [moving_succ, ← ih, moving_of_le g ht,
+        (stages E k).isotopy_of_mem g _ ⟨x, mem_closedBall_zero_iff.mpr hk', rfl⟩]
 
 /-- The limit of the construction: an isotopy from `initial E g` to an embedding with the same
 image as `g`. -/
@@ -180,26 +181,28 @@ private theorem continuous_moving (M : ℕ) :
     Continuous fun w : ZeroEmbedding E × ℝ × E => moving w.1 w.2.1 M w.2.2 := by
   induction M with
   | zero =>
+    simp only [moving_zero]
     exact (initial E).continuous_uncurry.comp
       (continuous_fst.prodMk (continuous_snd.comp continuous_snd))
   | succ M ih =>
+    simp only [moving_succ]
     exact (stages E M).continuous_isotopy.comp (continuous_fst.prodMk
-      (((continuous_step M).comp (continuous_fst.comp continuous_snd)).prodMk ih))
+      (((continuous_dyadicRamp M).comp (continuous_fst.comp continuous_snd)).prodMk ih))
 
 private theorem continuous_alpha :
-    Continuous fun w : ZeroEmbedding E × ℝ × E => alpha w.1 w.2.1 w.2.2 := by
-  refine continuous_iff_continuousAt.mpr fun w => ?_
-  obtain ⟨M, hM⟩ := exists_nat_gt ‖w.2.2‖
-  refine (continuous_moving M).continuousAt.congr ?_
-  filter_upwards [(isOpen_lt (continuous_snd.comp continuous_snd).norm
-    continuous_const).mem_nhds hM] with v hv
-  exact (alpha_eq v.1 v.2.1 (le_of_lt hv)).symm
+    Continuous fun w : ZeroEmbedding E × ℝ × E => alpha w.1 w.2.1 w.2.2 :=
+  continuous_of_forall_le_eq continuous_moving (continuous_snd.comp continuous_snd).norm
+    fun _ w hw => alpha_eq w.1 w.2.1 hw
 
 private theorem moving_injective (g : ZeroEmbedding E) (t : ℝ) (M : ℕ) :
     Injective (moving g t M) := by
   induction M with
-  | zero => exact (initial E).injective g
-  | succ M ih => exact ((stages E M).isotopy g _).injective.comp ih
+  | zero =>
+    rw [funext (moving_zero g t)]
+    exact (initial E).injective g
+  | succ M ih =>
+    rw [funext (moving_succ g t M)]
+    exact ((stages E M).isotopy g _).injective.comp ih
 
 private theorem injective_alpha (g : ZeroEmbedding E) (t : ℝ) : Injective (alpha g t) := by
   intro x y h
@@ -208,14 +211,15 @@ private theorem injective_alpha (g : ZeroEmbedding E) (t : ℝ) : Injective (alp
   exact moving_injective g t M h
 
 private theorem alpha_zero_right (g : ZeroEmbedding E) (t : ℝ) : alpha g t 0 = 0 := by
-  rw [alpha_eq g t (M := 0) (by simp)]
+  rw [alpha_eq g t (M := 0) (by simp), moving_zero]
   exact (initial E).map_zero g
 
-private theorem moving_at_zero (g : ZeroEmbedding E) (M : ℕ) (x : E) :
-    moving g 0 M x = initial E g x := by
-  induction M with
-  | zero => rfl
-  | succ M ih => rw [moving, ih, step_zero, (stages E M).isotopy_zero_apply]
+private theorem alpha_zero_left (g : ZeroEmbedding E) (x : E) : alpha g 0 x = initial E g x := by
+  have h (M : ℕ) : moving g 0 M x = initial E g x := by
+    induction M with
+    | zero => exact moving_zero g 0 x
+    | succ M ih => rw [moving_succ, ih, dyadicRamp_zero, (stages E M).isotopy_zero_apply]
+  exact h _
 
 private theorem alpha_one_eq (g : ZeroEmbedding E) {x : E} {M : ℕ} (h : ‖x‖ ≤ M) :
     alpha g 1 x = (stages E M).family g x := by
@@ -233,98 +237,76 @@ private theorem range_alpha_one (g : ZeroEmbedding E) : range (alpha g 1) = rang
     obtain ⟨m, hm⟩ := exists_nat_ge ‖z‖
     have hz : g.val z ∈ g.val '' closedBall 0 (m + 1 : ℕ) :=
       ⟨z, mem_closedBall_zero_iff.mpr (hm.trans (by exact_mod_cast m.le_succ)), rfl⟩
-    obtain ⟨_, ⟨x, hx, rfl⟩, h⟩ := (stages E m).isotopy_spec.2.2.1 g hz
+    obtain ⟨_, ⟨x, hx, rfl⟩, h⟩ := (stages E m).image_subset_isotopy g hz
     refine ⟨x, ?_⟩
-    rw [alpha_one_eq g (mem_closedBall_zero_iff.mp hx)]
+    rw [alpha_one_eq g (mem_closedBall_zero_iff.mp hx), stages_succ, Stage.next_family_apply]
     exact h
 
-/-- The radii of a surjective embedding are unbounded. -/
-private theorem exists_le_stretch (g : ZeroEmbedding E) (hg : Surjective g.val) (R : ℝ) :
-    ∃ s, 0 ≤ s ∧ R ≤ stretch g s := by
-  have hK : IsCompact (closedBall (0 : E) (max R 0)) := isCompact_closedBall _ _
-  have ho : IsOpenMap g.val := (ZeroEmbedding.toFamily E).isOpenMap g
-  obtain ⟨m, hm⟩ := hK.elim_directed_cover (fun m : ℕ => g.val '' ball 0 m)
-    (fun m => ho _ isOpen_ball)
-    (fun y _ => by
-      obtain ⟨x, rfl⟩ := hg y
-      obtain ⟨m, hm⟩ := exists_nat_gt ‖x‖
-      exact mem_iUnion.mpr ⟨m, x, mem_ball_zero_iff.mpr hm, rfl⟩)
-    (Monotone.directed_le fun a b hab =>
-      image_mono (ball_subset_ball (by exact_mod_cast hab)))
-  refine ⟨m, Nat.cast_nonneg m, (le_max_left R 0).trans ?_⟩
-  rw [stretch_natCast]
-  delta radiusAt
-  exact (closedBall_subset_image_iff (Nat.cast_nonneg m)
-    g.val.continuous.continuousOn g.property.1.injOn g.property.2).mp
-    (hm.trans (image_mono ball_subset_closedBall))
-
-/-- The radial family of a surjective embedding is surjective. -/
 private theorem surjective_initial (g : ZeroEmbedding E) (hg : Surjective g.val) :
-    Surjective (initial E g) :=
-  surjective_radial (stretch_zero g) (continuous_stretch.comp (Continuous.prodMk_right g))
-    (exists_le_stretch g hg)
+    Surjective (initial E g) := by
+  cases subsingleton_or_nontrivial E
+  · exact fun y => ⟨y, Subsingleton.elim _ _⟩
+  rw [funext (initial_apply g)]
+  exact radialMap_surjective (stretch_zero g)
+    (continuous_stretch.comp (Continuous.prodMk_right g)).continuousOn (exists_le_stretch g hg)
 
 private theorem surjective_alpha (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
-    (ht : t ≤ 1) :
-    Surjective (alpha g t) := by
+    (ht : t ≤ 1) : Surjective (alpha g t) := by
   rcases ht.lt_or_eq with h | rfl
   swap
   · rw [← range_eq_univ, range_alpha_one, range_eq_univ]
     exact hg
-  have hinit := surjective_initial g hg
-  have hmoving : ∀ M, Surjective (moving g t M) := by
-    intro M
+  have hmoving (M : ℕ) : Surjective (moving g t M) := by
     induction M with
-    | zero => exact hinit
-    | succ M ih => exact ((stages E M).isotopy g _).surjective.comp ih
-  obtain ⟨M, hM⟩ := exists_le_one_sub h
+    | zero =>
+      rw [funext (moving_zero g t)]
+      exact surjective_initial g hg
+    | succ M ih =>
+      rw [funext (moving_succ g t M)]
+      exact ((stages E M).isotopy g _).surjective.comp ih
+  obtain ⟨M, hM⟩ := exists_le_one_sub_inv_two_pow h
   intro y
   obtain ⟨x, hx⟩ := hmoving M y
   obtain ⟨M', hM'⟩ := exists_nat_ge ‖x‖
   refine ⟨x, ?_⟩
   rw [alpha_eq g t (M := max M M') (hM'.trans (by exact_mod_cast le_max_right _ _)), ← hx]
-  exact eq_of_step_eq_zero (u := fun k => moving g t k x)
-    (fun k h0 => by rw [moving, h0, (stages E k).isotopy_zero_apply]) hM (le_max_left _ _)
+  exact eq_of_dyadicRamp_eq_zero (u := fun k => moving g t k x)
+    (fun k h0 => by rw [moving_succ, h0, (stages E k).isotopy_zero_apply]) hM (le_max_left _ _)
 
 /-- The radial isotopy from `initial E g` to the identity. -/
-private def beta (g : ZeroEmbedding E) (t : ℝ) (x : E) : E := radial (shrink g t) x
+private def beta (g : ZeroEmbedding E) (t : ℝ) (x : E) : E := radialMap (shrink g t) x
 
-omit [Nontrivial E] in
 private theorem continuous_beta :
     Continuous fun w : ZeroEmbedding E × ℝ × E => beta w.1 w.2.1 w.2.2 :=
-  continuous_radial (Q := ZeroEmbedding E × ℝ × E) (ρ := fun w => shrink w.1 w.2.1)
-    (continuous_shrink.comp ((continuous_fst.comp continuous_fst).prodMk
-      (((continuous_fst.comp continuous_snd).comp continuous_fst).prodMk continuous_snd)))
-    (fun _ => shrink_zero_right _ _) (continuous_snd.comp continuous_snd)
+  (continuous_snd.comp continuous_snd).radialMap
+    (continuous_shrink.comp (continuous_fst.prodMk
+      ((continuous_fst.comp continuous_snd).prodMk (continuous_snd.comp continuous_snd).norm)))
+    fun _ _ => shrink_zero_right _ _
 
-private theorem injective_beta (g : ZeroEmbedding E) (t : ℝ) : Injective (beta g t) :=
-  injective_radial (shrink_zero_right g t) fun _ _ => shrink_strictMono g t
+private theorem injective_beta (g : ZeroEmbedding E) (t : ℝ) : Injective (beta g t) := by
+  cases subsingleton_or_nontrivial E
+  · exact injective_of_subsingleton _
+  exact radialMap_injective (shrink_zero_right g t) fun _ hs _ _ h => shrink_lt_of_lt g t hs h
 
-private theorem beta_at_zero (g : ZeroEmbedding E) (x : E) : beta g 0 x = initial E g x := by
-  have h : shrink g 0 = stretch g := funext fun s => interpolate_at_zero g _
-  rw [beta, h]; rfl
+private theorem beta_zero_left (g : ZeroEmbedding E) (x : E) : beta g 0 x = initial E g x := by
+  rw [beta, shrink_zero_left, initial_apply]
 
-omit [FiniteDimensional ℝ E] [Nontrivial E] in
-private theorem beta_at_one (g : ZeroEmbedding E) (x : E) : beta g 1 x = x :=
-  radial_of_eq (shrink_at_one g (norm_nonneg x))
+omit [FiniteDimensional ℝ E] in
+private theorem beta_one_left (g : ZeroEmbedding E) (x : E) : beta g 1 x = x :=
+  radialMap_of_eq (shrink_one_left g (norm_nonneg x))
 
-private theorem surjective_beta (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ} (ht : t ≤ 1) :
-    Surjective (beta g t) := by
+private theorem surjective_beta (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
+    (ht : t ≤ 1) : Surjective (beta g t) := by
   rcases ht.lt_or_eq with h | rfl
   swap
-  · exact fun y => ⟨y, beta_at_one g y⟩
-  refine surjective_radial (shrink_zero_right g t) (continuous_shrink.comp
-    (continuous_const.prodMk (continuous_const.prodMk continuous_id))) fun R => ?_
-  obtain ⟨M, hM⟩ := exists_le_one_sub h
+  · exact fun y => ⟨y, beta_one_left g y⟩
+  cases subsingleton_or_nontrivial E
+  · exact fun y => ⟨y, Subsingleton.elim _ _⟩
+  refine radialMap_surjective (shrink_zero_right g t) (continuous_shrink.comp
+    (continuous_const.prodMk (continuous_const.prodMk continuous_id))).continuousOn fun R => ?_
+  obtain ⟨M, hM⟩ := exists_le_one_sub_inv_two_pow h
   obtain ⟨s, hs, hR⟩ := exists_le_stretch g hg (R + radiusAt g M)
-  have hstab : interpolate g t (max M ⌈s⌉₊) s = interpolate g t M s :=
-    eq_of_step_eq_zero (u := fun k => interpolate g t k s)
-      (fun k h0 => by rw [interpolate, h0, zero_mul, add_zero]) hM (le_max_left _ _)
-  refine ⟨s, hs, ?_⟩
-  rw [shrink_eq g t (M := max M ⌈s⌉₊) ((Nat.le_ceil _).trans (by exact_mod_cast le_max_right _ _)),
-    hstab]
-  have := stretch_sub_le_interpolate g t (M := M) hs
-  linarith
+  exact ⟨s, hs, by linarith [stretch_sub_radiusAt_le_shrink g hM s]⟩
 
 /-- The limit family `alpha g 1`. -/
 private def final : EmbeddingFamily E (ZeroEmbedding E) :=
@@ -332,83 +314,82 @@ private def final : EmbeddingFamily E (ZeroEmbedding E) :=
     (continuous_fst.prodMk (continuous_const.prodMk continuous_snd)),
     fun g => injective_alpha g 1, fun g => alpha_zero_right g 1⟩
 
+private theorem final_apply (g : ZeroEmbedding E) (x : E) : final g x = alpha g 1 x := (rfl)
+
 /-- `g` read in the coordinates of `alpha g 1`, which has the same image. -/
-private abbrev reparam (g : ZeroEmbedding E) (x : E) : E :=
-  final.pull (ZeroEmbedding.toFamily E) g x
+private def reparam (g : ZeroEmbedding E) (x : E) : E := final.inv g (g.val x)
 
-private theorem range_subset_final (g : ZeroEmbedding E) :
-    range (ZeroEmbedding.toFamily E g) ⊆ range (final g) :=
-  (range_alpha_one g).symm.subset
+private theorem mem_range_final (g : ZeroEmbedding E) (x : E) : g.val x ∈ range (final g) := by
+  rw [funext (final_apply g), range_alpha_one]
+  exact mem_range_self x
 
-private theorem alpha_reparam (g : ZeroEmbedding E) (x : E) : alpha g 1 (reparam g x) = g.val x :=
-  final.apply_pull range_subset_final g x
+private theorem alpha_reparam (g : ZeroEmbedding E) (x : E) :
+    alpha g 1 (reparam g x) = g.val x := by
+  rw [← final_apply, reparam, final.apply_inv (mem_range_final g x)]
 
 private theorem continuous_reparam :
-    Continuous fun w : ZeroEmbedding E × E => reparam w.1 w.2 :=
-  final.continuous_pull range_subset_final
+    Continuous fun w : ZeroEmbedding E × E => reparam w.1 w.2 := by
+  have hg : Continuous fun w : ZeroEmbedding E × E => w.1.val w.2 :=
+    continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+  exact final.continuousOn_inv.comp_continuous (continuous_fst.prodMk hg) fun w =>
+    final.mem_graph_iff.2 (mem_range_final w.1 w.2)
 
-private theorem reparam_zero (g : ZeroEmbedding E) : reparam g 0 = 0 :=
-  final.pull_zero g
+private theorem reparam_zero (g : ZeroEmbedding E) : reparam g 0 = 0 := by
+  rw [reparam, g.property.2, final.inv_zero]
 
 private theorem bijective_reparam (g : ZeroEmbedding E) : Bijective (reparam g) := by
-  refine ⟨final.injective_pull range_subset_final g, fun y => ?_⟩
+  refine ⟨fun x y h => g.property.1 ?_, fun y => ?_⟩
+  · rw [← alpha_reparam, ← alpha_reparam, h]
   have : alpha g 1 y ∈ range g.val := range_alpha_one g ▸ mem_range_self y
   obtain ⟨x, hx⟩ := this
   exact ⟨x, injective_alpha g 1 (by rw [alpha_reparam, hx])⟩
 
-/-- The deformation of `g`: first run `alpha` backwards from time `1` to time `0`, then `beta`
-from `0` to `1`, both precomposed with `reparam g`. -/
-private def deform (g : ZeroEmbedding E) (t : ℝ) (x : E) : E :=
-  if t ≤ 1 / 2 then alpha g (1 - 2 * t) (reparam g x) else beta g (2 * t - 1) (reparam g x)
+/-- The property kept throughout the deformation: every map is injective, fixes `0`, and is
+surjective if the embedding being deformed is. -/
+private def Slice (h : C(ZeroEmbedding E × E, E)) : Prop :=
+  ∀ g : ZeroEmbedding E, Injective (fun x => h (g, x)) ∧ h (g, 0) = 0 ∧
+    (Surjective g.val → Surjective fun x => h (g, x))
 
-private theorem continuous_deform :
-    Continuous fun w : (ZeroEmbedding E × unitInterval) × E => deform w.1.1 w.1.2 w.2 := by
-  have ht : Continuous fun w : (ZeroEmbedding E × unitInterval) × E => (w.1.2 : ℝ) :=
-    continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)
-  have hg : Continuous fun w : (ZeroEmbedding E × unitInterval) × E => w.1.1 :=
-    continuous_fst.comp continuous_fst
-  have hk : Continuous fun w : (ZeroEmbedding E × unitInterval) × E => reparam w.1.1 w.2 :=
-    continuous_reparam.comp (hg.prodMk continuous_snd)
-  refine Continuous.if_le
-    (continuous_alpha.comp (hg.prodMk ((continuous_const.sub (ht.const_mul 2)).prodMk hk)))
-    (continuous_beta.comp (hg.prodMk (((ht.const_mul 2).sub continuous_const).prodMk hk)))
-    ht continuous_const fun w hw => ?_
-  have h₁ : (1 : ℝ) - 2 * (w.1.2 : ℝ) = 0 := by rw [hw]; norm_num
-  have h₂ : (2 : ℝ) * (w.1.2 : ℝ) - 1 = 0 := by rw [hw]; norm_num
-  rw [h₁, h₂, beta_at_zero]
-  exact moving_at_zero _ _ _
+/-- `alpha` precomposed with `reparam`, as a map of pairs. -/
+private def alphaMap (s : ℝ) : C(ZeroEmbedding E × E, E) :=
+  ⟨fun w => alpha w.1 s (reparam w.1 w.2), continuous_alpha.comp
+    (continuous_fst.prodMk (continuous_const.prodMk continuous_reparam))⟩
 
-private theorem injective_deform (g : ZeroEmbedding E) (t : ℝ) : Injective (deform g t) := by
-  intro x y h
-  simp only [deform] at h
-  split_ifs at h
-  exacts [(bijective_reparam g).1 (injective_alpha g _ h),
-    (bijective_reparam g).1 (injective_beta g _ h)]
+/-- The homotopy running `alpha`. -/
+private def alphaHomotopy :
+    ContinuousMap.HomotopyWith (alphaMap (E := E) 0) (alphaMap 1) Slice where
+  toFun z := alpha z.2.1 z.1 (reparam z.2.1 z.2.2)
+  continuous_toFun := continuous_alpha.comp ((continuous_fst.comp continuous_snd).prodMk
+    ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_reparam.comp continuous_snd)))
+  map_zero_left _ := (rfl)
+  map_one_left _ := (rfl)
+  prop' t g := ⟨fun _ _ h => (bijective_reparam g).1 (injective_alpha g t h),
+    (congrArg (alpha g t) (reparam_zero g)).trans (alpha_zero_right g t),
+    fun hg y => by
+      obtain ⟨z, hz⟩ := surjective_alpha g hg t.property.2 y
+      obtain ⟨x, hx⟩ := (bijective_reparam g).2 z
+      exact ⟨x, (congrArg (alpha g t) hx).trans hz⟩⟩
 
-private theorem deform_apply_zero (g : ZeroEmbedding E) (t : ℝ) : deform g t 0 = 0 := by
-  simp only [deform, reparam_zero]
-  split_ifs
-  exacts [alpha_zero_right _ _, by simp [beta, radial]]
+/-- `reparam` as a map of pairs, the end of the deformation. -/
+private def reparamMap : C(ZeroEmbedding E × E, E) :=
+  ⟨fun w => reparam w.1 w.2, continuous_reparam⟩
 
-private theorem deform_zero (g : ZeroEmbedding E) (x : E) : deform g 0 x = g.val x := by
-  rw [deform, ite_eq_left (by norm_num), mul_zero, sub_zero, alpha_reparam]
-
-private theorem surjective_deform_one (g : ZeroEmbedding E) : Surjective (deform g 1) := by
-  intro y
-  obtain ⟨x, hx⟩ := (bijective_reparam g).2 y
-  refine ⟨x, ?_⟩
-  rw [deform, ite_eq_right (by norm_num), show (2 : ℝ) * 1 - 1 = 1 by norm_num, beta_at_one, hx]
-
-private theorem surjective_deform (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
-    (h₀ : 0 ≤ t) (h₁ : t ≤ 1) : Surjective (deform g t) := by
-  intro y
-  by_cases h : t ≤ 1 / 2
-  · obtain ⟨z, hz⟩ := surjective_alpha g hg (t := 1 - 2 * t) (by linarith) y
-    obtain ⟨x, hx⟩ := (bijective_reparam g).2 z
-    exact ⟨x, by rw [deform, ite_eq_left h, hx, hz]⟩
-  · obtain ⟨z, hz⟩ := surjective_beta g hg (t := 2 * t - 1) (by linarith) y
-    obtain ⟨x, hx⟩ := (bijective_reparam g).2 z
-    exact ⟨x, by rw [deform, ite_eq_right h, hx, hz]⟩
+/-- The homotopy running `beta`, from the same map as `alphaHomotopy`. -/
+private def betaHomotopy :
+    ContinuousMap.HomotopyWith (alphaMap (E := E) 0) reparamMap Slice where
+  toFun z := beta z.2.1 z.1 (reparam z.2.1 z.2.2)
+  continuous_toFun := continuous_beta.comp ((continuous_fst.comp continuous_snd).prodMk
+    ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_reparam.comp continuous_snd)))
+  map_zero_left w := (beta_zero_left _ _).trans (alpha_zero_left _ _).symm
+  map_one_left _ := beta_one_left _ _
+  prop' t g := ⟨fun _ _ h => (bijective_reparam g).1 (injective_beta g t h),
+    (congrArg (beta g t) (reparam_zero g)).trans (radialMap_zero _),
+    fun hg y => by
+      obtain ⟨z, hz⟩ := surjective_beta g hg t.property.2 y
+      obtain ⟨x, hx⟩ := (bijective_reparam g).2 z
+      exact ⟨x, (congrArg (beta g t) hx).trans hz⟩⟩
 
 end
 
@@ -421,30 +402,20 @@ theorem exists_deformation :
     ∃ F : C(ZeroEmbedding E × unitInterval, ZeroEmbedding E),
       (∀ g, F (g, 0) = g) ∧ (∀ g, Surjective (F (g, 1)).val) ∧
         ∀ g t, Surjective g.val → Surjective (F (g, t)).val := by
-  cases subsingleton_or_nontrivial E
-  · exact ⟨ContinuousMap.fst, fun _ => rfl, fun g y => ⟨y, Subsingleton.elim _ _⟩,
-      fun _ _ h => h⟩
+  -- run `alpha` backwards from `g` to the radial family, then `beta` to the identity
+  let H := alphaHomotopy.symm.trans (betaHomotopy (E := E))
+  have hH : Continuous fun z : (ZeroEmbedding E × unitInterval) × E => H (z.1.2, (z.1.1, z.2)) :=
+    H.continuous.comp ((continuous_snd.comp continuous_fst).prodMk
+      ((continuous_fst.comp continuous_fst).prodMk continuous_snd))
   let F : C(ZeroEmbedding E × unitInterval, ZeroEmbedding E) :=
-    ⟨fun w => ⟨⟨deform w.1 w.2, continuous_deform.comp (Continuous.prodMk_right w)⟩,
-        injective_deform _ _, deform_apply_zero _ _⟩,
-      (ContinuousMap.curry ⟨fun w : (ZeroEmbedding E × unitInterval) × E =>
-        deform w.1.1 w.1.2 w.2, continuous_deform⟩).continuous.subtype_mk _⟩
-  exact ⟨F, fun g => Subtype.ext (ContinuousMap.ext fun x => deform_zero g x),
-    fun g => surjective_deform_one g,
-    fun g t hg => surjective_deform g hg t.property.1 t.property.2⟩
-
-omit [FiniteDimensional ℝ E] in
-private theorem radialFamily_eq_smul (g : ZeroEmbedding E) {x : E} (hx : ‖x‖ < 1) :
-    radialFamily g x = radiusAt g 1 • x := by
-  by_cases h0 : x = 0
-  · rw [h0, smul_zero]
-    simp [radialFamily, radial]
-  have hxp : 0 < ‖x‖ := norm_pos_iff.mpr h0
-  have h : stretch g ‖x‖ = radiusAt g 1 * ‖x‖ := by
-    rw [stretch, max_eq_left (norm_nonneg x),
-      linearInterpolate_of_mem_Icc (n := 0) _ ⟨by simp, by simpa using hx.le⟩, radiusAt_zero]
-    simp [mul_comm]
-  rw [radialFamily, radial, h, mul_div_cancel_right₀ _ hxp.ne']
+    ⟨fun w => ⟨⟨fun x => H (w.2, (w.1, x)), hH.comp (Continuous.prodMk_right w)⟩,
+        (H.prop w.2 w.1).1, (H.prop w.2 w.1).2.1⟩,
+      (ContinuousMap.curry ⟨_, hH⟩).continuous.subtype_mk _⟩
+  refine ⟨F, fun g => Subtype.ext (ContinuousMap.ext fun x => ?_), fun g => ?_,
+    fun g t hg => (H.prop t g).2.2 hg⟩
+  · exact (H.apply_zero (g, x)).trans (alpha_reparam g x)
+  · have h : (F (g, 1)).val.toFun = reparam g := funext fun x => H.apply_one (g, x)
+    exact fun y => ((bijective_reparam g).2 y).imp fun x hx => (congrFun h x).trans hx
 
 variable (E) in
 /-- **Kister's extension theorem.** Every self-embedding `g` of a finite dimensional real normed
@@ -459,7 +430,7 @@ theorem exists_extension :
       ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd),
       fun g => ⟨g.property.1, fun y => ⟨y, Subsingleton.elim _ _⟩⟩, fun g => g.property.2,
       fun g => Eventually.of_forall fun _ => rfl⟩
-  have hr : ∀ g : ZeroEmbedding E, radiusAt g 1 ≠ 0 := fun g => by
+  have hr (g : ZeroEmbedding E) : radiusAt g 1 ≠ 0 := by
     have h := radiusAt_lt g 0
     rw [radiusAt_zero] at h
     exact h.ne'
@@ -467,23 +438,20 @@ theorem exists_extension :
   refine ⟨fun w => S.isotopy w.1 1 (radiusAt w.1 1 • reparam w.1 w.2),
     S.continuous_isotopy.comp (continuous_fst.prodMk (continuous_const.prodMk
       (((continuous_radiusAt 1).comp continuous_fst).smul continuous_reparam))),
-    fun g => ?_, fun g => ?_, fun g => ?_⟩
-  · exact (S.isotopy g 1).bijective.comp
-      ((MulAction.bijective₀ (hr g)).comp (bijective_reparam g))
-  · change S.isotopy g 1 (radiusAt g 1 • reparam g 0) = 0
-    rw [reparam_zero, smul_zero]
-    exact S.fix_zero g 1
-  · have h : ∀ᶠ w in 𝓝 (g, (0 : E)), ‖reparam w.1 w.2‖ < 1 := by
-      refine continuous_reparam.norm.continuousAt.eventually_lt_const ?_
-      change ‖reparam g 0‖ < 1
-      rw [reparam_zero, norm_zero]
-      exact zero_lt_one
-    filter_upwards [h] with w hw
-    have h3 : alpha w.1 1 (reparam w.1 w.2) =
-        S.isotopy w.1 1 (radialFamily w.1 (reparam w.1 w.2)) := by
-      rw [alpha_one_eq w.1 (M := 1) (by rw [Nat.cast_one]; exact hw.le)]
-      rfl
-    change S.isotopy w.1 1 (radiusAt w.1 1 • reparam w.1 w.2) = w.1.val w.2
-    rw [← radialFamily_eq_smul w.1 hw, ← h3, alpha_reparam]
+    fun g => (S.isotopy g 1).bijective.comp
+      ((MulAction.bijective₀ (hr g)).comp (bijective_reparam g)),
+    fun g => by
+      dsimp only
+      rw [reparam_zero, smul_zero, S.fix_zero],
+    fun g => ?_⟩
+  have h : ∀ᶠ w in 𝓝 (g, (0 : E)), ‖reparam w.1 w.2‖ < 1 :=
+    continuous_reparam.norm.continuousAt.eventually_lt_const
+      (by dsimp only; rw [reparam_zero, norm_zero]; exact zero_lt_one)
+  filter_upwards [h] with w hw
+  have h1 : alpha w.1 1 (reparam w.1 w.2) =
+      S.isotopy w.1 1 (initial E w.1 (reparam w.1 w.2)) := by
+    rw [alpha_one_eq w.1 (M := 1) (by rw [Nat.cast_one]; exact hw.le), stages_succ,
+      Stage.next_family_apply, stages_zero_family]
+  rw [← radialMap_stretch_eq_smul w.1 hw.le, ← initial_apply, ← h1, alpha_reparam]
 
 end TauCeti.Kister

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.Analysis.Normed.Module.Ball.ImageContainment
 
 /-!
 # Invariance of domain with parameters
@@ -38,39 +39,6 @@ open Set Topology Filter Metric Module
 variable {B E F : Type*} [TopologicalSpace B]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-
-omit [FiniteDimensional ℝ F] in
-/-- If `k` is within `δ / 2` of `g` on a closed ball, `g` is injective there and covers the ball
-of radius `δ` about `g y₀`, and `k` maps the open ball to an open set, then `k` covers the ball
-of radius `δ / 2` about `g y₀`. -/
-private theorem ball_subset_image_of_dist_lt {g k : E → F} {y₀ : E} {ε δ : ℝ} (hε : 0 < ε)
-    (hk : ContinuousOn k (closedBall y₀ ε)) (hg : InjOn g (closedBall y₀ ε))
-    (hopen : IsOpen (k '' ball y₀ ε)) (hcover : closedBall (g y₀) δ ⊆ g '' ball y₀ ε)
-    (hclose : ∀ y ∈ closedBall y₀ ε, dist (k y) (g y) < δ / 2) :
-    ball (g y₀) (δ / 2) ⊆ k '' ball y₀ ε := by
-  have hsplit : ball (g y₀) (δ / 2) ⊆ k '' ball y₀ ε ∪ (k '' closedBall y₀ ε)ᶜ := by
-    intro v hv
-    by_cases h : v ∈ k '' closedBall y₀ ε
-    · obtain ⟨y, hy, rfl⟩ := h
-      refine Or.inl ⟨y, ?_, rfl⟩
-      rcases (mem_closedBall.mp hy).lt_or_eq with hlt | heq
-      · exact hlt
-      have hm : g y ∈ closedBall (g y₀) δ := by
-        rw [mem_closedBall]
-        have h₁ := dist_triangle (g y) (k y) (g y₀)
-        have h₂ := hclose y hy
-        rw [dist_comm] at h₂
-        have h₃ := mem_ball.mp hv
-        linarith
-      obtain ⟨z, hz, hzy⟩ := hcover hm
-      rw [hg (ball_subset_closedBall hz) hy hzy, mem_ball, heq] at hz
-      exact absurd hz (lt_irrefl _)
-    · exact Or.inr h
-  have hcl : IsClosed (k '' closedBall y₀ ε) :=
-    ((isCompact_closedBall y₀ ε).image_of_continuousOn hk).isClosed
-  refine (convex_ball _ _).isPreconnected.subset_left_of_subset_union hopen hcl.isOpen_compl
-    (disjoint_compl_right.mono_left (image_mono ball_subset_closedBall)) hsplit ?_
-  exact ⟨k y₀, mem_ball.mpr (hclose y₀ (mem_closedBall_self hε.le)), y₀, mem_ball_self hε, rfl⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **Invariance of domain with parameters.** Let `E` and `F` be finite dimensional real normed
@@ -120,6 +88,6 @@ theorem IsOpen.image_fst_prodMk_of_continuousOn_of_injOn {O : Set (B × E)} (hO 
     (ball_mem_nhds (f (b₀, y₀)) (half_pos hδ))) ?_
   rintro ⟨b, u⟩ ⟨hb, hu⟩
   have hbU' := (hV hb).1
-  obtain ⟨y, hy, hyu⟩ := ball_subset_image_of_dist_lt hε (hcont b hbU') (hinjb b₀ hbU)
+  obtain ⟨y, hy, hyu⟩ := TauCeti.ball_subset_image_of_dist_lt hε (hcont b hbU') (hinjb b₀ hbU)
     (hopen b hbU') hδy (hV hb).2 hu
   exact ⟨(b, y), hsub b hbU' y (ball_subset_closedBall hy), Prod.ext rfl hyu⟩
