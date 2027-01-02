@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 public import TauCeti.RingTheory.Smooth.Jacobian
+public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 public import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.FieldTheory.Separable.AlgHom
@@ -38,7 +39,8 @@ Its `R`-algebra maps to an `R`-algebra `A` are its `A`-points: tuples `x : σ �
 equation vanishes and the Jacobian determinant is a unit (`TauCeti.JacobianOpenAlgebra.homEquiv`).
 The map attached to `x` is `TauCeti.JacobianOpenAlgebra.lift`, which sends the class of a
 polynomial `f` to `f(x)`; it is surjective as soon as polynomial evaluation at `x` is. For a field
-`A` the unit condition says that the Jacobian determinant does not vanish at `x`.
+`A` the unit condition says that the Jacobian determinant does not vanish at `x`
+(`TauCeti.JacobianOpenAlgebra.homEquivOfField`).
 
 A number field `K` generated over `ℚ` by a point `x` of a square system with nonzero Jacobian at
 `x` is thereby a quotient of the Jacobian-open algebra of the system. Since `K` is étale over `ℚ`,
@@ -57,6 +59,8 @@ Couveignes' count of number fields.
   vanish and the Jacobian is a unit, with `lift_ofMvPolynomial` and `lift_surjective`.
 * `TauCeti.JacobianOpenAlgebra.homEquiv`: algebra maps out of the Jacobian-open algebra are
   exactly such points.
+* `TauCeti.JacobianOpenAlgebra.homEquivOfField`: for maps to a field, these are the points where the
+  equations vanish and the Jacobian does not, and `natCard_algHom_eq_ncard` counts them.
 * `TauCeti.JacobianOpenAlgebra.finite`: over a field the Jacobian-open algebra is finite.
 * `TauCeti.JacobianOpenAlgebra.isSeparable`: over a field the Jacobian-open algebra is separable.
 * `TauCeti.isSeparable_of_aeval_jacobian_mem_nonZeroDivisors`: hence the coordinates of a zero of a
@@ -252,6 +256,39 @@ theorem homEquiv_apply_coe (φ : JacobianOpenAlgebra p →ₐ[R] A) (i : σ) :
 theorem homEquiv_symm_apply
     (x : {x : σ → A // (∀ i, aeval x (p i) = 0) ∧ IsUnit (aeval x (jacobian p))}) :
     (homEquiv p A).symm x = lift x.val x.property.1 x.property.2 := (rfl)
+
+section Field
+
+variable (L : Type*) [Field L] [Algebra R L]
+
+/-- The algebra maps from the Jacobian-open algebra to a field `L` are exactly the nonsingular zeros
+of the system in `L`: the points at which every equation vanishes and the Jacobian determinant does
+not. -/
+noncomputable def homEquivOfField :
+    (JacobianOpenAlgebra p →ₐ[R] L) ≃
+      {x : σ → L // (∀ i, aeval x (p i) = 0) ∧ aeval x (jacobian p) ≠ 0} :=
+  (homEquiv p L).trans (Equiv.subtypeEquivRight fun _ ↦ and_congr_right' isUnit_iff_ne_zero)
+
+@[simp]
+theorem homEquivOfField_apply_coe (φ : JacobianOpenAlgebra p →ₐ[R] L) (i : σ) :
+    (homEquivOfField p L φ : σ → L) i = φ (ofMvPolynomial p (X i)) := (rfl)
+
+@[simp]
+theorem homEquivOfField_symm_apply
+    (x : {x : σ → L // (∀ i, aeval x (p i) = 0) ∧ aeval x (jacobian p) ≠ 0}) :
+    (homEquivOfField p L).symm x =
+      lift x.val x.property.1 (isUnit_iff_ne_zero.mpr x.property.2) := (rfl)
+
+/-- The points of the Jacobian-open algebra of a square system `p` over `R` with values in a field
+`L` are as many as the nonsingular zeros of `p` in `L`: the common zeros at which the Jacobian
+determinant does not vanish. -/
+theorem natCard_algHom_eq_ncard :
+    Nat.card (JacobianOpenAlgebra p →ₐ[R] L) =
+      {x : σ → L | (∀ i, aeval x (p i) = 0) ∧ aeval x (jacobian p) ≠ 0}.ncard := by
+  rw [← Nat.card_coe_set_eq]
+  exact Nat.card_congr (homEquivOfField p L)
+
+end Field
 
 /-- Over a field, the Jacobian-open algebra of a square system is finite-dimensional. -/
 instance finite {K : Type*} [Field K] (p : σ → MvPolynomial σ K) :

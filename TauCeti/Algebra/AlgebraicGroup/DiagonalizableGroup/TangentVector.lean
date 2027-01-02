@@ -8,10 +8,11 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Lie.Sl2.Basic
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Tangent vectors of diagonalizable subgroups
@@ -52,6 +53,9 @@ character `χ` gives `c χ = β χ`.
   `BialgHom.tangentVector_mapDomainBialgHom_comp`: naturality in `G` and in `X`.
 * `BialgHom.lie_tangentVector`: the bracket with a vector of an adjoint weight
   space.
+* `BialgHom.mem_adjointWeightSpace_ofAdd_iff`: over a domain of characteristic zero, if `X` is
+  free and the cotangent space of `G` is finite projective, these brackets characterize the
+  adjoint weight spaces.
 * `BialgHom.basePointsRepresentation_inv_tangentVector`: the adjoint action of
   the normalizer, over a base ring with connected spectrum.
 * `BialgHom.eq_of_isSl2Triple_tangentVector`: a reflection in the normalizer
@@ -135,6 +139,24 @@ theorem tangentVector_mapDomainBialgHom_comp {Y : Type*} [AddCommGroup Y] (f : X
   rw [LinearEquiv.eq_symm_apply, tangentLinearEquiv_derivationComp_mapDomainBialgHom,
     LinearEquiv.apply_symm_apply]
 
+/-- **Reindexing the characters** of `D(X)` along an isomorphism `e : X ≃+ Y` turns the tangent
+vector given by `c` into the one given by `c ∘ e`. This is the case of an isomorphism in
+`BialgHom.tangentVector_mapDomainBialgHom_comp`. -/
+@[simp]
+theorem tangentVector_domCongrBialgEquiv_comp {Y : Type*} [AddCommGroup Y] (e : X ≃+ Y)
+    (c : Y →ₗ[ℤ] R) :
+    tangentVector ((MonoidAlgebra.domCongrBialgEquiv R R
+      (AddEquiv.toMultiplicative e)).toBialgHom.comp π) c =
+        tangentVector π (c ∘ₗ e.toIntLinearEquiv.toLinearMap) := by
+  have he : (AddEquiv.toMultiplicative e).toMonoidHom =
+      AddMonoidHom.toMultiplicative e.toAddMonoidHom := by
+    ext
+    simp
+  have hc : c ∘ₗ e.toAddMonoidHom.toIntLinearMap = c ∘ₗ e.toIntLinearEquiv.toLinearMap := by
+    ext
+    simp
+  rw [MonoidAlgebra.domCongrBialgEquiv_toBialgHom, he, tangentVector_mapDomainBialgHom_comp, hc]
+
 /-- The vectors `tangentVector π c` commute, since `D(X)` is commutative. -/
 @[simp]
 theorem lie_tangentVector_tangentVector (c d : X →ₗ[ℤ] R) :
@@ -199,6 +221,30 @@ theorem lie_tangentVector (c : X →ₗ[ℤ] R) {x : X} {y : Dual R (Bialgebra.C
     ((tangentLinearEquiv R X R).symm c) hy
   rwa [algEquivSelf_tangentLinearEquiv_symm_single, Derivation.cotangentDualLieEquiv_symm_apply,
     ← cotangentLinearEquiv_tangentVector, LinearEquiv.symm_apply_apply] at h
+
+/-- **Adjoint weight spaces are determined infinitesimally.** Over a domain of characteristic zero,
+let `D(X)` be a split torus, that is, let `X` be free, and let the cotangent space of `G` be finite
+and projective. A vector `y` of `Lie G` has weight `x` under `D(X)` if and only if every
+`tangentVector π c` acts on it by the scalar `c x`. -/
+theorem mem_adjointWeightSpace_ofAdd_iff {k H : Type u} {X : Type*} [CommRing k] [IsDomain k]
+    [CharZero k] [CommRing H] [HopfAlgebra k H] [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [Module.Projective k (Bialgebra.CotangentSpace k H)] [AddCommGroup X] [Module.Free ℤ X]
+    (π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)) {x : X}
+    {y : Dual k (Bialgebra.CotangentSpace k H)} :
+    y ∈ Derivation.adjointWeightSpace π (.ofAdd x) ↔
+      ∀ c : X →ₗ[ℤ] k, ⁅tangentVector π c, y⁆ = c x • y := by
+  classical
+  have hinj : Function.Injective fun (x : X) (c : X →ₗ[ℤ] k) ↦ c x := fun x x' h ↦ by
+    refine (Module.Free.chooseBasis ℤ X).ext_elem fun i ↦ ?_
+    simpa using congrFun h
+      (Algebra.linearMap ℤ k ∘ₗ (Module.Free.chooseBasis ℤ X).coord i)
+  have h := iInf_eigenspace_eq_of_iSup_eq_top
+    (fun c : X →ₗ[ℤ] k ↦ LieAlgebra.ad k _ (tangentVector π c))
+    (W := fun x ↦ Derivation.adjointWeightSpace π (.ofAdd x)) (g := fun x c ↦ c x)
+    (fun x y hy ↦ by simpa [Submodule.mem_iInf] using fun c ↦ lie_tangentVector π c hy)
+    (Derivation.isInternal_adjointWeightSpace π).submodule_iSup_eq_top hinj x
+  rw [← h]
+  simp [Submodule.mem_iInf]
 
 attribute [local instance] Derivation.adjointComodule in
 /-- Over a domain in which `2 ≠ 0`, let `D(X)` be a closed subgroup of `G` and let `g` be a rational

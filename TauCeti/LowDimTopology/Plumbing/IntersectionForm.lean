@@ -61,6 +61,8 @@ plumbing trees of Seifert-fibred examples); edge multiplicities are not modelled
   intersection form on a sum.
 * `TauCeti.PlumbingGraph.intersectionForm_self_smul`: the self-pairing scales by the square of the
   multiplier.
+* `TauCeti.PlumbingGraph.sum_mul_intersectionMatrix`: the pairing against a basis sphere as a
+  framing term plus a sum over the neighbours of the vertex.
 * `TauCeti.PlumbingGraph.intersectionForm_single_right_eq_mulVec_apply`: pairing against a basis
   sphere reads off one coordinate of the matrix-vector product.
 * `TauCeti.PlumbingGraph.intersectionForm_adjugate_mulVec_right`: pairing against the covector
@@ -208,6 +210,17 @@ theorem intersectionForm_single_right (x : V → ℤ) (v : V) :
   rw [Finset.sum_eq_single v
     (fun j _ hj => by rw [Pi.single_eq_of_ne hj, mul_zero])
     (fun hv => absurd (Finset.mem_univ v) hv), Pi.single_eq_same, mul_one]
+
+/-- The column sum of the intersection matrix at `v`, which pairs a lattice point with the basis
+sphere `v`, is the framing term of `v` plus the sum of the coordinates at the neighbours of `v`. -/
+theorem sum_mul_intersectionMatrix (x : V → ℤ) (v : V) :
+    ∑ i, x i * P.intersectionMatrix i v =
+      x v * P.weight v + ∑ u ∈ P.toSimpleGraph.neighborFinset v, x u := by
+  simp only [intersectionMatrix_apply, mul_add, Finset.sum_add_distrib, mul_ite, mul_zero, mul_one,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true, ← Finset.sum_filter]
+  congr 2
+  ext u
+  simp [P.toSimpleGraph.adj_comm]
 
 /-- The linear pairing of the covector `A m` against a lattice point `x` is the intersection
 pairing `A(x, m)`: summing `intersectionMatrix.mulVec m` against `x` is the dot product

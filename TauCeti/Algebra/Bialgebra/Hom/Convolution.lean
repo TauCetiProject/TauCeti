@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Tensor.Product
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # Composition and the convolution product of bialgebra morphisms
@@ -33,6 +34,8 @@ homomorphisms, so that they can be moved through finite products.
   through the counit.
 * `BialgHom.mapDomain_id_pow`, `BialgHom.comp_id_pow`: the `n`-th convolution power of the identity
   of `C` is the coordinate map of the `n`-th power map of the commutative monoid scheme `Spec C`.
+* `BialgHom.exists_toConv_toAlgHom_eq_mul`: for any bialgebra `C`, the product of two morphisms
+  `Spec A → Spec C` whose images commute is a morphism of monoid schemes.
 * `BialgHom.comp_tensorProduct_map_id_pow`: for a bialgebra morphism `f` on `S ⊗[R] C`, composition
   with the scalar extension of the `n`-th power map of `Spec C` is the `n`-th power of `f`.
 -/
@@ -130,6 +133,28 @@ theorem convBaseChange_apply (S : Type*) [CommSemiring S] [Algebra R S]
     (f : WithConv (C →ₐc[R] A)) :
     convBaseChange A C S f =
       toConv (Bialgebra.TensorProduct.map (BialgHom.id S S) f.ofConv) := (rfl)
+
+omit [Coalgebra.IsCocomm R C] in
+/-- **The product of two homomorphisms with commuting images is a homomorphism.** Here `f` and `g`
+present homomorphisms of monoid schemes `Spec A → Spec C`, where `C` need not be cocommutative, and
+it is enough that `f y₂` and `g y₁` commute for the universal pair of points `(y₁, y₂)` of `Spec A`.
+-/
+theorem exists_toConv_toAlgHom_eq_mul {f g : C →ₐc[R] A}
+    (h : Commute
+      (AlgHom.mapValue (Algebra.TensorProduct.includeRight : A →ₐ[R] A ⊗[R] A) (toConv f.toAlgHom))
+      (AlgHom.mapValue (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] A)
+        (toConv g.toAlgHom))) :
+    ∃ φ : C →ₐc[R] A, toConv φ.toAlgHom = toConv f.toAlgHom * toConv g.toAlgHom := by
+  -- `BialgHom.ofAlgHom` does not change the underlying function.
+  refine ⟨BialgHom.ofAlgHom (toConv f.toAlgHom * toConv g.toAlgHom).ofConv
+    (toConv_injective ?_) (toConv_injective ?_), by ext x; rfl⟩
+  · rw [← AlgHom.mapValue_apply, map_mul, mapValue_counitAlgHom, mapValue_counitAlgHom, one_mul,
+      TauCeti.Bialgebra.toConv_counitAlgHom]
+  · rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
+      Algebra.TensorProduct.map_comp_includeRight, ← AlgHom.mapValue_apply,
+      ← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply]
+    simp only [map_mul, mapValue_comulAlgHom]
+    exact h.symm.mul_mul_mul_comm _ _
 
 section PowerMap
 

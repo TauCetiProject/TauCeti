@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.ArithmeticFunction.Defs
 import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
