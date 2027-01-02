@@ -24,11 +24,11 @@ No modulus character enters, so the functor exists over every coefficient ring. 
 `φ` is needed.
 
 Over a commutative coefficient ring, the functor is exact when `G` is locally profinite and `G ⧸ P`
-is compact. Over every coefficient ring, it preserves direct sums when `G ⧸ P` is compact. For a
-parabolic subgroup `P` with unipotent radical `N`, the unnormalised Jacquet
-functor goes in the other direction. It is restriction from `G` to `P`, followed by the coinvariants
-of `N` as a representation of `P ⧸ N` (`TauCeti.SmoothRep.quotientToCoinvariantsFunctor`) and by
-restriction to the Levi factor.
+is compact. Over every coefficient ring, it preserves direct sums when `G ⧸ P` is compact and
+multiplication on `G` and on `M` is separately continuous. For a parabolic subgroup `P` with
+unipotent radical `N`, the unnormalised Jacquet functor goes in the other direction. It is
+restriction from `G` to `P`, followed by the coinvariants of `N` as a representation of `P ⧸ N`
+(`TauCeti.SmoothRep.quotientToCoinvariantsFunctor`) and by restriction to the Levi factor.
 
 Over a commutative coefficient ring, parabolic induction is also transitive. Let `Q ≤ P` be the
 preimage of a subgroup `R` of `M`, and `ψ : R →ₜ* L` a continuous homomorphism. If `φ` is a quotient
@@ -51,7 +51,8 @@ with smooth induction (`TauCeti.SmoothRep.indCompResIso`).
 * `TauCeti.SmoothRep.additive_parabolicInd`, `TauCeti.SmoothRep.linear_parabolicInd`: unnormalised
   parabolic induction is additive, and linear over a commutative coefficient ring.
 * `TauCeti.SmoothRep.preservesColimitsOfShape_discrete_parabolicInd`: unnormalised parabolic
-  induction preserves direct sums when `G ⧸ P` is compact.
+  induction preserves direct sums when `G ⧸ P` is compact and multiplication on `G` and on `M` is
+  separately continuous.
 * `TauCeti.SmoothRep.preservesHomology_parabolicInd`: over a commutative coefficient ring,
   unnormalised parabolic induction is exact when `G` is locally profinite and `G ⧸ P` is compact.
 * `TauCeti.SmoothRep.parabolicIndCompIso_hom_app_hom_hom_apply_val_val`,
@@ -98,7 +99,8 @@ instance linear_parabolicInd {A : Type u} [CommRing A] (φ : P →ₜ* M) :
   have := linear_indFunctor.{u, v, w} A P
   inferInstanceAs ((resFunctor A φ ⋙ indFunctor.{u, v, w} A P).Linear A)
 
-/-- **Unnormalised parabolic induction preserves direct sums** if `G ⧸ P` is compact. -/
+/-- **Unnormalised parabolic induction preserves direct sums** if `G ⧸ P` is compact and
+multiplication on `G` and on `M` is separately continuous. -/
 instance preservesColimitsOfShape_discrete_parabolicInd [SeparatelyContinuousMul M]
     [CompactSpace (G ⧸ P)] (φ : P →ₜ* M) (α : Type (max v w)) :
     PreservesColimitsOfShape (Discrete α) (parabolicInd.{u, v, v', w} A P φ) :=
