@@ -26,6 +26,8 @@ reverses composition by `TauCeti.TLCat.verticalReflectHom_comp`.
   vertical reflection preserves tensor products, in the same order, so it is a contravariant
   monoidal involution.
 
+* `TauCeti.TLCat.dagger_whiskerLeft_cap`: turning the last cap upside down gives the last cup.
+
 * `TauCeti.TLCat.dagger_diagBasis_glue`, `TauCeti.TLCat.star_of_diagBasis_glue`: turning the
   diagram glued from two half-diagrams upside down exchanges the two halves.
 
@@ -121,6 +123,15 @@ instance instDaggerMonoidalCategory : DaggerMonoidalCategory (TLCat R δ) where
   isUnitary_associator _ _ _ := by rw [associator_hom]; exact isUnitary_eqToHom _
   isUnitary_leftUnitor _ := by rw [leftUnitor_hom]; exact isUnitary_eqToHom _
   isUnitary_rightUnitor _ := by rw [rightUnitor_hom]; exact isUnitary_eqToHom _
+
+/-- Turning a cap on the last two points upside down gives the cup on the last two points. -/
+theorem dagger_whiskerLeft_cap (n : ℕ) :
+    dagger (of n ◁ cap : (of (n + 2) : TLCat R δ) ⟶ of n) = of n ◁ cup := by
+  have hcap : dagger (cap : (of 2 : TLCat R δ) ⟶ of 0) = cup :=
+    (dagger_eq_verticalReflectHom _).trans verticalReflectHom_cap
+  -- `of n ⊗ of 2` is `of (n + 2)` by definition (`TLCat.tensorObj_of`). They type the morphisms, so
+  -- rewriting does not identify them.
+  exact (DaggerMonoidalCategory.dagger_whiskerLeft _ cap).trans (congrArg (of n ◁ ·) hcap)
 
 /-! ### Diagrams glued from half-diagrams -/
 

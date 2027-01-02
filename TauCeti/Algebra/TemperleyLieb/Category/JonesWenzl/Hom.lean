@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TemperleyLieb.Category.Dagger
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
+import TauCeti.Algebra.TemperleyLieb.Category.Adjoint
 import TauCeti.Algebra.TemperleyLieb.EndomorphismAction
 
 /-!
@@ -34,6 +36,8 @@ killed by the last cap. Here `a ≥ 2`, so `δ = [2]` is a unit.
 
 ## Main results
 
+* `TauCeti.TLCat.verticalReflectHom_jonesWenzlHom`: `f_n` is fixed by vertical reflection, at every
+  loop value.
 * `TauCeti.TLCat.jonesWenzlHom_comp_tensorHom_jonesWenzlHom`,
   `TauCeti.TLCat.tensorHom_jonesWenzlHom_comp_jonesWenzlHom`: `f_(a+b)` absorbs `f_a ⊗ f_b` when
   `[1], …, [a + b]` are units.
@@ -134,6 +138,24 @@ theorem smul_jonesWenzlHom_injective (n : ℕ) :
 No quantum integer needs to be a unit. -/
 theorem jonesWenzlHom_ne_zero [Nontrivial R] (n : ℕ) : jonesWenzlHom δ n ≠ 0 := fun h ↦
   one_ne_zero (smul_jonesWenzlHom_injective (δ := δ) n (by simp only [h, smul_zero]))
+
+/-- The Jones–Wenzl projection in the diagram algebra is fixed by vertical reflection. Vertical
+reflection is linear, and no involution of `R` is needed, in contrast to
+`TauCeti.TemperleyLieb.star_jonesWenzl`. -/
+private theorem star_toTLAlg_jonesWenzl : ∀ n,
+    star (toTLAlg R δ n (jonesWenzl δ n)) = toTLAlg R δ n (jonesWenzl δ n)
+  | 0 => by simp
+  | 1 => by simp
+  | n + 2 => by
+    simp only [jonesWenzl_add_two, map_sub, map_smul, map_mul, toTLAlg_strandIncl, toTLAlg_e,
+      star_sub, star_smul_end, star_mul, TLAlg.star_e, ← TLAlg.incl_star,
+      star_toTLAlg_jonesWenzl (n + 1), mul_assoc]
+
+/-- `f_n` is fixed by vertical reflection. No quantum integer needs to be a unit. -/
+@[simp]
+theorem verticalReflectHom_jonesWenzlHom (n : ℕ) :
+    verticalReflectHom n n (jonesWenzlHom δ n) = jonesWenzlHom δ n := by
+  simpa using congrArg End.asHom (star_toTLAlg_jonesWenzl (R := R) (δ := δ) n)
 
 /-! ### Absorption of the tensor product of two projections
 

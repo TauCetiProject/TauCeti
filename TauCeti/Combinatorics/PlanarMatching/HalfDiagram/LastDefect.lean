@@ -25,6 +25,8 @@ strand on the right of the diagram obtained by gluing the original half-diagrams
   through strand.
 * `TauCeti.TLDiagram.mk_glue_lastDefectEquiv_symm`: gluing commutes with adjoining a last defect
   and adding a straight strand.
+* `TauCeti.HalfDiagram.lastDefectEquiv_symm_glue_id`: the same for a half-diagram glued to the
+  identity.
 
 ## References
 
@@ -146,6 +148,20 @@ theorem mk_glue_lastDefectEquiv_symm (B : HalfDiagram n k) (T : HalfDiagram m k)
         topHalf_tensor_id_one_apply_last]
     · rw [HalfDiagram.topHalf_glue_val, HalfDiagram.lastDefectEquiv_symm_apply_castSucc,
         topHalf_tensor_id_one_apply_castSucc, HalfDiagram.topHalf_glue_val]
+
+/-- Adjoining a last defect to the identity half-diagram gives the identity half-diagram on one more
+point. -/
+@[simp]
+theorem _root_.TauCeti.HalfDiagram.lastDefectEquiv_symm_id (k : ℕ) :
+    ((HalfDiagram.lastDefectEquiv k k).symm (HalfDiagram.id k)).val = HalfDiagram.id (k + 1) :=
+  Subsingleton.elim _ _
+
+/-- A half-diagram with a new last defect, glued to the identity, is the old one glued to the
+identity with a straight strand added on the right. -/
+theorem _root_.TauCeti.HalfDiagram.lastDefectEquiv_symm_glue_id (t : HalfDiagram n k) :
+    ((HalfDiagram.lastDefectEquiv n k).symm t).val.glue (HalfDiagram.id (k + 1)) =
+      (TLDiagram.tensor ⟨t.glue (HalfDiagram.id k), 0⟩ (id 1)).matching := by
+  rw [← mk_glue_lastDefectEquiv_symm, HalfDiagram.lastDefectEquiv_symm_id]
 
 /-- Adding a straight strand on the right adds one through strand. -/
 @[simp]
