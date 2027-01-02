@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
 import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.MeasureTheory.Function.JacobianOneDim
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Asymptotics.SuperexponentialDecay
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -62,7 +62,8 @@ theorem doetschExample_def (t : ℝ) : doetschExample t = if t < Real.log (Real.
     else (-1) ^ ⌊Real.exp (Real.exp t)⌋₊ * Real.exp (Real.exp t / 2) := (rfl)
 
 /-- Doetsch's example vanishes on `(-∞, log log 3)`. -/
-theorem doetschExample_of_lt {t : ℝ} (ht : t < Real.log (Real.log 3)) : doetschExample t = 0 := by
+@[simp] theorem doetschExample_of_lt {t : ℝ} (ht : t < Real.log (Real.log 3)) :
+    doetschExample t = 0 := by
   rw [doetschExample_def, ite_eq_left ht]
 
 /-- The value of Doetsch's example on `[log log 3, ∞)`. -/
@@ -117,19 +118,15 @@ private theorem locallyIntegrable_signedDeriv : LocallyIntegrable signedDeriv :=
 
 private theorem abs_intervalIntegral_signedDeriv_le (a b : ℝ) :
     |∫ t in a..b, signedDeriv t| ≤ 1 := by
-  wlog hab : a ≤ b generalizing a b
-  · rw [intervalIntegral.integral_symm, abs_neg]
-    exact this b a (le_of_not_ge hab)
   have hanti : Function.Antiperiodic (fun v : ℝ ↦ (-1 : ℝ) ^ ⌊v⌋) 1 := fun v ↦ by
     simp [Int.floor_add_one, zpow_add_one₀]
   have hsub : ∫ t in a..b, signedDeriv t =
       ∫ v in Real.exp (Real.exp a)..Real.exp (Real.exp b), (-1 : ℝ) ^ ⌊v⌋ := by
-    rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le (by gcongr),
-      ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc,
-      ← integral_Icc_deriv_smul_of_deriv_nonneg (f := fun t ↦ Real.exp (Real.exp t))
-        (by fun_prop) (fun t _ ↦ (Real.hasDerivAt_exp t).exp) (fun t _ ↦ (by positivity)) hab]
-    refine integral_congr_ae (.of_forall fun t ↦ ?_)
-    simp only [signedDeriv, smul_eq_mul]
+    rw [← intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg
+      (f := fun t ↦ Real.exp (Real.exp t)) (g := fun v ↦ (-1 : ℝ) ^ ⌊v⌋)
+      (by fun_prop) (fun t _ ↦ (Real.hasDerivAt_exp t).exp) (fun t _ ↦ by positivity)]
+    refine intervalIntegral.integral_congr fun t _ ↦ ?_
+    simp only [signedDeriv, smul_eq_mul, Function.comp_apply]
     rw [← Int.natCast_floor_eq_floor (Real.exp_pos _).le, zpow_natCast]
   rw [hsub]
   simpa using hanti.norm_intervalIntegral_le (C := 1) (.of_forall fun v ↦ by simp) _ _

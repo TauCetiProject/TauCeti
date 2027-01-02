@@ -22,7 +22,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.Order.ProjIcc
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -628,29 +628,10 @@ theorem integral_smul_primitive_eq_sub_of_hasDerivAt_of_le {𝕜 : Type*} [RCLik
   by_cases hE : CompleteSpace E
   swap
   · simp [intervalIntegral, integral_of_not_completeSpace hE]
-  -- Both sides are iterated integrals of `G t s = φ' t • 1_{s < t} f s` over `[a, b]²`, in the
-  -- two possible orders.
-  set G : ℝ → ℝ → E := fun t s ↦ φ' t • (Iio t).indicator f s with hG_def
-  have hGi : IntegrableOn (Function.uncurry G) (Ι a b ×ˢ Ι a b) := by
-    have heq : Function.uncurry G =
-        {p : ℝ × ℝ | p.2 < p.1}.indicator fun p ↦ φ' p.1 • f p.2 := by
-      ext ⟨t, s⟩
-      simp [G, indicator]
-    rw [heq, IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
-    exact (hφ'.def'.smul_prod hf.def').indicator (measurableSet_lt measurable_snd measurable_fst)
-  -- Integrating in `s` first gives `φ' t • ∫ s in a..t, f s`.
-  have hleft : EqOn (fun t ↦ ∫ s in a..b, G t s) (fun t ↦ φ' t • ∫ s in a..t, f s)
-      (uIcc a b) := by
-    intro t ht
-    rw [uIcc_of_le hab] at ht
-    have hset : Ioc a b ∩ Iio t = Ioo a t := by
-      ext s
-      simp only [mem_inter_iff, mem_Ioc, mem_Iio, mem_Ioo]
-      exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, by linarith [ht.2]⟩, h.2⟩⟩
-    simp only [hG_def, _root_.intervalIntegral.integral_smul]
-    rw [_root_.intervalIntegral.integral_of_le hab, _root_.intervalIntegral.integral_of_le ht.1,
-      setIntegral_indicator measurableSet_Iio, hset, integral_Ioc_eq_integral_Ioo]
-  -- Integrating in `t` first gives `(φ b - φ s) • f s`: the indicator cuts `[a, b]` to `[s, b]`.
+  have hφ'i : IntegrableOn φ' (uIcc a b) := (intervalIntegrable_iff' eNorm_ne_top).1 hφ'
+  have hGi : IntegrableOn (Function.uncurry fun t s ↦ φ' t • f s) (uIcc a b ×ˢ uIcc a b) := by
+    rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
+    exact hφ'i.smul_prod ((intervalIntegrable_iff' eNorm_ne_top).1 hf)
   have hφs : EqOn (fun s ↦ φ b - ∫ t in s..b, φ' t) φ (Ι a b) := fun s hs ↦ by
     rw [uIoc_of_le hab] at hs
     dsimp only
@@ -658,21 +639,16 @@ theorem integral_smul_primitive_eq_sub_of_hasDerivAt_of_le {𝕜 : Type*} [RCLik
       (hφ.mono fun t ht ↦ ⟨hs.1.trans_le ht.1, ht.2⟩) (fun t ht ↦ hderiv t ⟨hs.1.trans ht.1, ht.2⟩)
       (hφ'.mono_set (uIcc_subset_uIcc_right (Icc_subset_uIcc (Ioc_subset_Icc_self hs)))),
       sub_sub_cancel]
-  have hright : EqOn (fun s ↦ ∫ t in a..b, G t s) (fun s ↦ φ b • f s - φ s • f s) (Ι a b) := by
+  have hright : EqOn (fun s ↦ ∫ t in s..b, φ' t • f s) (fun s ↦ φ b • f s - φ s • f s)
+      (Ι a b) := by
     intro s hs
-    have hGs (t : ℝ) : G t s = (Ioi s).indicator φ' t • f s := by
-      by_cases hst : s < t <;> simp [G, indicator, hst]
-    simp only [hGs, _root_.intervalIntegral.integral_smul_const, ← hφs hs, ← sub_smul]
-    rw [uIoc_of_le hab] at hs
-    rw [_root_.intervalIntegral.integral_of_le hab, setIntegral_indicator measurableSet_Ioi,
-      Ioc_inter_Ioi, sup_eq_right.2 hs.1.le, ← _root_.intervalIntegral.integral_of_le hs.2,
-      sub_sub_cancel]
-  rw [← _root_.intervalIntegral.integral_congr hleft, intervalIntegral_intervalIntegral_swap hGi,
+    simp only [_root_.intervalIntegral.integral_smul_const, ← hφs hs, ← sub_smul, sub_sub_cancel]
+  simp_rw [← _root_.intervalIntegral.integral_smul]
+  rw [_root_.intervalIntegral.integral_integral_swap_triangle hGi,
     _root_.intervalIntegral.integral_congr_ae (.of_forall hright),
     _root_.intervalIntegral.integral_sub ?_ ?_, _root_.intervalIntegral.integral_smul]
   · exact hf.smul (φ b)
-  · have hφ'i : IntegrableOn φ' (uIcc a b) := (intervalIntegrable_iff' eNorm_ne_top).1 hφ'
-    exact (hf.continuousOn_smul (continuousOn_const.sub
+  · exact (hf.continuousOn_smul (continuousOn_const.sub
       (_root_.intervalIntegral.continuousOn_primitive_interval_left hφ'i))).congr
         fun s hs ↦ congrArg (· • f s) (hφs hs)
 
