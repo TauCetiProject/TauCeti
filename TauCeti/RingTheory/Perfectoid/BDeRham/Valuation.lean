@@ -287,6 +287,14 @@ theorem toBDeRhamPlus_apply (x : WittVector p (PreTilt R p)) :
           (Localization.Away (p : WittVector p (PreTilt R p))) x) :=
   (rfl)
 
+/-- The structure map from `W(R♭)[1/p]` to `B_dR⁺` is the canonical completion map. -/
+theorem algebraMap_bDeRhamPlus_eq_of (x : Localization.Away (p : WittVector p (PreTilt R p))) :
+    algebraMap _ (BDeRhamPlus R p) x =
+      AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ x := by
+  -- `bDeRhamPlusAlgebra` is the algebra instance of the completion defining `BDeRhamPlus`.
+  exact (AdicCompletion.algebraMap_apply (RingHom.ker (fontaineThetaInvertP R p)) x).trans
+    (by rw [Algebra.algebraMap_self_apply])
+
 /-- `toBDeRhamPlus` agrees with `AdicCompletion.of` on the image of `W(R♭)` in `W(R♭)[1/p]`. -/
 theorem toBDeRhamPlus_eq_of (x : WittVector p (PreTilt R p)) :
     toBDeRhamPlus R p x =
@@ -294,9 +302,7 @@ theorem toBDeRhamPlus_eq_of (x : WittVector p (PreTilt R p)) :
         (Localization.Away (p : WittVector p (PreTilt R p)))
         (algebraMap (WittVector p (PreTilt R p))
           (Localization.Away (p : WittVector p (PreTilt R p))) x) := by
-  rw [toBDeRhamPlus_apply]
-  exact (AdicCompletion.algebraMap_apply (RingHom.ker (fontaineThetaInvertP R p)) _).trans
-    (by rw [Algebra.algebraMap_self, RingHom.id_apply])
+  rw [toBDeRhamPlus_apply, algebraMap_bDeRhamPlus_eq_of]
 
 /-- `fontaineThetaBDeRhamPlus` intertwines `toBDeRhamPlus` with `fontaineTheta`. -/
 @[simp]

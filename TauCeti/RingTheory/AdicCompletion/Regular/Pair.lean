@@ -19,8 +19,9 @@ Let `(a, b)` be a weakly regular pair on a module `M` over a commutative ring `R
 `M` and `b` is regular on `M ⧸ a M`. No Noetherian or finiteness hypothesis is made. Then `(a, b)`
 is weakly regular on the `a`-adic completion of `M`, on which `b` is moreover regular. Hence on the
 `(a, b)`-adic completion, which is the `b`-adic completion of the `a`-adic completion
-(`AdicCompletion.iteratedEquivSup`), the pair is weakly regular in both orders. On `M` itself the
-pair `(b, a)` need not be weakly regular: `b` may fail to be regular on `M`.
+(`AdicCompletion.iteratedEquivSup`), the pair is weakly regular in both orders. If `M` is
+`a`-adically separated, then `(b, a)` is weakly regular on `M` itself. Without separation, `b` may
+fail to be regular on `M`.
 
 For a `δ`-ring and a pair `(p, d)` this shows that `d` is a nonzerodivisor of the `(p, d)`-adic
 completion and that `p` is a nonzerodivisor modulo `d`.
@@ -29,6 +30,8 @@ completion and that `p` is a nonzerodivisor modulo `d`.
 
 * `RingTheory.Sequence.IsWeaklyRegular.adicCompletion_span_left`: the pair on the `a`-adic
   completion.
+* `RingTheory.Sequence.IsWeaklyRegular.swap_of_isHausdorff` reverses the pair on an
+  `a`-adically separated module.
 * `RingTheory.Sequence.IsWeaklyRegular.adicCompletion_span_pair_swap`: the pair in the opposite
   order on the `(a, b)`-adic completion.
 * `RingTheory.Sequence.IsWeaklyRegular.adicCompletion_span_pair`: the pair on the `(a, b)`-adic
@@ -87,6 +90,15 @@ theorem adicCompletion_span_left_swap :
     (h.adicCompletion_span_left.isSMulRegular_quotSMulTop_pow_swap 1 1)
   simp only [pow_one] at h1
   exact TauCeti.isSMulRegular_quotSMulTop_iff.mpr h1
+
+/-- A weakly regular pair can be reversed if the module is separated for the first
+element. No Noetherian hypothesis is needed. -/
+theorem swap_of_isHausdorff [IsHausdorff (Ideal.span {a}) M] :
+    IsWeaklyRegular M [b, a] := by
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
+  refine ⟨h.isSMulRegular_right, ?_⟩
+  have ha := h.isSMulRegular_quotSMulTop_pow_swap 1 1
+  rwa [pow_one, pow_one] at ha
 
 /-- **A weakly regular pair `(a, b)` on `M` is weakly regular in the opposite order on the
 `(a, b)`-adic completion of `M`**: `b` is regular there and `a` is regular modulo `b`. -/
