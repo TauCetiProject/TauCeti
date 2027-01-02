@@ -99,6 +99,12 @@ theorem eulerPoincareFunction_eq_zero {g : G} (hv : ρ g v ≠ v) (hw : ρ g v �
     eulerPoincareFunction ρ v w g = 0 := by
   simp [eulerPoincareFunction_def, hv, hw]
 
+/-- The value of the Euler–Poincaré function at an element which fixes the two distinct vertices `v`
+and `w`, for instance at `1`. -/
+theorem eulerPoincareFunction_of_apply_eq {g : G} (hv : ρ g v = v) (hw : ρ g w = w) (hvw : v ≠ w) :
+    eulerPoincareFunction ρ v w g = (Nat.card (X.neighborSet v) : ℝ)⁻¹ - 2⁻¹ := by
+  simp [eulerPoincareFunction_def, hv, hw, hvw]
+
 /-- The Euler–Poincaré function is unchanged by left multiplication by an element which acts
 trivially. -/
 theorem eulerPoincareFunction_mul_left {z : G} (hz : ρ z = 1) (v w : V) (g : G) :

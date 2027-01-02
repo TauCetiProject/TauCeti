@@ -10,14 +10,20 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Count.Basic
 
 /-!
-# Quotients by conjugate subgroups
+# Quotients by conjugate and isomorphic subgroups
+
+Let `φ : G → G'` be a homomorphism and `Γ` a countable subgroup of `G`. A measure
+preserving map `T : G → G'` that is equivariant along `φ` identifies `Γ \ G` with `φ(Γ) \ G'`, so an
+invariant function `F` on `G'` has the same distribution as `F ∘ T`
+(`Subgroup.identDistrib_cutoffMeasure_map`). In particular, an isomorphism of groups preserves the
+volumes of such quotients (`Subgroup.cutoffMeasure_map_univ`).
 
 Let `Γ` be a countable subgroup of a group `G` and `k ∈ G`. Left translation by `k` carries the
 conjugate subgroup `k⁻¹ Γ k` to `Γ`, so it identifies `k⁻¹ Γ k \ G` with `Γ \ G`. For a left
 invariant measure `μ` on `G` and a measurable left `Γ`-invariant `F`, the function `g ↦ F (k g)`
 over `k⁻¹ Γ k \ G` has the same distribution as `F` over `Γ \ G`
-(`Subgroup.identDistrib_cutoffMeasure_map_conj`). The orbit cutoff of the conjugate subgroup is
-transported from that of `Γ` (`MeasureTheory.IsOrbitCutoff.comp_inv_mul_left`).
+(`Subgroup.identDistrib_cutoffMeasure_map_conj`). An orbit cutoff for `Γ` gives one for a conjugate
+subgroup (`MeasureTheory.IsOrbitCutoff.comp_inv_mul_left`).
 -/
 
 public section
@@ -44,6 +50,56 @@ end MeasureTheory
 
 namespace Subgroup
 
+section Map
+
+variable {G G' : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
+  [MeasurableSingletonClass G] [Group G'] [MeasurableSpace G'] (Γ : Subgroup G) [Countable Γ]
+  [HasOrbitCutoff (count : Measure Γ) G] {μ : Measure G} [SFinite μ] [SMulInvariantMeasure Γ G μ]
+
+/-- **Integration over `Γ \ G` and `φ(Γ) \ G'`.** Let `φ : G → G'` be a homomorphism and `Γ` a
+countable subgroup of `G` whose action has an orbit cutoff. Let `T : G → G'` be a measure
+preserving equivalence with `T (γ g) = φ(γ) T(g)` for `γ ∈ Γ`. For a measurable `F` on `G'`
+invariant under left multiplication by `φ(Γ)`, the function `F ∘ T` for the cutoff measure of `Γ`
+has the same distribution as `F` for the cutoff measure of `φ(Γ)`. -/
+theorem identDistrib_cutoffMeasure_map {φ : G →* G'} (T : G ≃ᵐ G')
+    (hT : ∀ γ ∈ Γ, ∀ g, T (γ * g) = φ γ * T g) {μ' : Measure G'} (hμ : MeasurePreserving T μ μ')
+    {Z : Type*} [MeasurableSpace Z] {F : G' → Z} (hF : Measurable F)
+    (hF_inv : ∀ γ ∈ Γ, ∀ g, F (φ γ * g) = F g) :
+    IdentDistrib (F ∘ T) F (Γ.cutoffMeasure μ) ((Γ.map φ).cutoffMeasure μ') := by
+  -- As `T` is injective, so is `φ` on `Γ`.
+  let σ : Γ ≃ Γ.map φ := .ofBijective (φ.subgroupMap Γ) ⟨fun γ γ' h ↦ Subtype.ext <|
+    mul_right_cancel (b := 1) <| T.injective <| by
+      rw [hT _ γ.property, hT _ γ'.property, show φ γ = φ γ' from congrArg Subtype.val h],
+    φ.subgroupMap_surjective Γ⟩
+  have : Countable (Γ.map φ) := σ.symm.injective.countable
+  have : MeasurableSingletonClass G' :=
+    ⟨fun x ↦ (by ext; simp : T.symm ⁻¹' {T.symm x} = {x}) ▸
+      T.symm.measurable (measurableSet_singleton (T.symm x))⟩
+  have : MeasurableSMul₂ (Γ.map φ) G' := ⟨measurable_from_prod_countable_right fun δ ↦ by
+    obtain ⟨γ, rfl⟩ := σ.surjective δ
+    convert T.measurable.comp ((measurable_const_mul (γ : G)).comp T.symm.measurable) using 2 with x
+    exact (congrArg (φ γ * ·) (T.apply_symm_apply x).symm).trans (hT γ γ.property (T.symm x)).symm⟩
+  let σm : Γ ≃ᵐ Γ.map φ := ⟨σ, measurable_of_countable _, measurable_of_countable _⟩
+  have hσ : MeasurePreserving σm (count : Measure Γ) count := σ.measurePreserving_count
+  have hT' (γ : Γ) (g : G) : T (γ • g) = σm γ • T g := hT γ γ.property g
+  have : HasOrbitCutoff (count : Measure (Γ.map φ)) G' :=
+    hσ.map_eq ▸ ((isOrbitCutoff_orbitCutoff (count : Measure Γ)).map σm.measurable T
+      hT').hasOrbitCutoff
+  refine identDistrib_cutoffMeasure_comp hσ hμ hT' hF ?_
+  rintro ⟨_, γ, hγ, rfl⟩ g
+  exact hF_inv γ hγ g
+
+/-- **An isomorphism of groups preserves the volume of a quotient**: for an isomorphism
+`e : G ≃ G'`, measurable in both directions, the volume of `e(Γ) \ G'` for the image of the measure
+`μ` is that of `Γ \ G` for `μ`. -/
+theorem cutoffMeasure_map_univ (e : G ≃* G') (he : Measurable e) (he' : Measurable e.symm) :
+    (Γ.map e.toMonoidHom).cutoffMeasure (μ.map e) Set.univ = Γ.cutoffMeasure μ Set.univ := by
+  simpa using ((Γ.identDistrib_cutoffMeasure_map (φ := e.toMonoidHom)
+    ⟨e.toEquiv, he, he'⟩ (fun γ _ g ↦ map_mul e γ g) (he.measurePreserving μ) (F := fun _ ↦ ())
+    measurable_const fun _ _ _ ↦ rfl).measure_mem_eq (s := Set.univ) .univ).symm
+
+end Map
+
 variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableSingletonClass G]
 
 /-- **Integration over `k⁻¹ Γ k \ G` and `Γ \ G`.** For a countable subgroup `Γ` of `G` whose
@@ -57,25 +113,11 @@ theorem identDistrib_cutoffMeasure_map_conj (Γ : Subgroup G) [Countable Γ]
     (hF_inv : ∀ γ ∈ Γ, ∀ g, F (γ * g) = F g) :
     IdentDistrib (fun g ↦ F (k * g)) F
       ((Γ.map (MulAut.conj k⁻¹).toMonoidHom).cutoffMeasure μ) (Γ.cutoffMeasure μ) := by
-  -- Conjugation by `k` is a bijection `k⁻¹ Γ k ≃ Γ`, so it carries counting measure to counting
-  -- measure.
-  let σ : Γ.map (MulAut.conj k⁻¹).toMonoidHom ≃ Γ :=
-    (MulAut.conj k).toEquiv.subtypeEquiv fun g ↦ by
-      simp only [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, inv_inv,
-        MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply]
-  have : Countable (Γ.map (MulAut.conj k⁻¹).toMonoidHom) := σ.injective.countable
-  let σm : Γ.map (MulAut.conj k⁻¹).toMonoidHom ≃ᵐ Γ :=
-    ⟨σ, measurable_of_countable _, measurable_of_countable _⟩
-  have hσ : MeasurePreserving σm (count : Measure (Γ.map (MulAut.conj k⁻¹).toMonoidHom)) count :=
-    σ.measurePreserving_count
-  let L : G ≃ᵐ G := MeasurableEquiv.mulLeft k
-  have hL (γ : Γ.map (MulAut.conj k⁻¹).toMonoidHom) (g : G) : L (γ • g) = σm γ • L g := by
-    simp only [L, σm, σ, MeasurableEquiv.coe_mulLeft, MeasurableEquiv.coe_mk,
-      Equiv.subtypeEquiv_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply,
-      Subgroup.smul_def, smul_eq_mul, mul_assoc, inv_mul_cancel_left]
-  have : HasOrbitCutoff (count : Measure (Γ.map (MulAut.conj k⁻¹).toMonoidHom)) G :=
-    ((isOrbitCutoff_orbitCutoff _).comp_inv_mul_left k⁻¹).hasOrbitCutoff
-  exact identDistrib_cutoffMeasure_comp hσ (measurePreserving_mul_left μ k) hL hF
-    fun γ g ↦ hF_inv γ γ.property g
+  -- Left translation by `k⁻¹` is equivariant along conjugation by `k⁻¹`.
+  have h := Γ.identDistrib_cutoffMeasure_map (φ := (MulAut.conj k⁻¹).toMonoidHom)
+    (MeasurableEquiv.mulLeft k⁻¹) (fun γ _ g ↦ by simp [mul_assoc])
+    (measurePreserving_mul_left μ k⁻¹) (F := fun g ↦ F (k * g)) (hF.comp (measurable_const_mul k))
+    fun γ hγ g ↦ by simpa [mul_assoc] using hF_inv γ hγ (k * g)
+  simpa [Function.comp_def] using h.symm
 
 end Subgroup

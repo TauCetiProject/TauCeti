@@ -40,7 +40,8 @@ measure is invariant under conjugation. Scaling the centralizer Haar measure by 
 positive finite scalar scales the orbital measure by its inverse. For a discrete subgroup `Γ` of
 `H`, the orbital measure of `Γ ∖ G` is `vol(Γ ∖ H)` times that of `H ∖ G`. Integrating against this
 measure gives the unweighted orbital integral. Its support in `G` is the closure of
-the conjugacy class.
+the conjugacy class. If `γ` is central, the orbital measure is the point mass at `γ` times the
+volume of `H ∖ G` (`MeasureTheory.Measure.orbitalMeasure_of_mem_center`).
 
 If `H` is central, it centralizes every `γ`, and one can vary `γ` with `H` and the two measures
 fixed. The orbital integral of a function is then a class function of `γ`
@@ -95,6 +96,23 @@ theorem orbitalMeasure_zero (ν : Measure H) (hH : H ≤ Subgroup.centralizer {�
     (0 : Measure G).orbitalMeasure ν hH = 0 := by
   simp [orbitalMeasure_def]
 
+/-- The orbital measure of a central element `γ` is the point mass at `γ` times the volume of
+`H \ G`. -/
+theorem orbitalMeasure_of_mem_center (μ : Measure G) (ν : Measure H)
+    (hH : H ≤ Subgroup.centralizer {γ}) (hγ : γ ∈ Subgroup.center G) :
+    μ.orbitalMeasure ν hH = ν.cutoffMeasure μ Set.univ • dirac γ := by
+  have hconst : H.conjugacyOrbitMap hH = fun _ ↦ γ := by
+    funext q
+    induction q using Quotient.inductionOn with
+    | _ x =>
+      rw [Subgroup.conjugacyOrbitMap_mk, mul_assoc, ← Subgroup.mem_center_iff.1 hγ x,
+        inv_mul_cancel_left]
+  have hmap : Measure.map (α := MulAction.orbitRel.Quotient H G) (H.conjugacyOrbitMap hH)
+      (ν.quotientMeasure μ) = (ν.quotientMeasure μ).map fun _ ↦ γ :=
+    congrArg (Measure.map · _) hconst
+  rw [orbitalMeasure_def, hmap, map_const, quotientMeasure_apply _ _ MeasurableSet.univ,
+    Set.preimage_univ]
+
 /-- For a central element with the whole group as centralizer, matching the ambient measure
 to the subgroup measure gives the unit point mass. In particular its orbital integral is
 evaluation at the element. -/
@@ -107,18 +125,8 @@ theorem orbitalMeasure_top_eq_dirac (ν : Measure (⊤ : Subgroup G)) [HasOrbitC
     rw [cutoffMeasure_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       lintegral_map hβ.measurable measurable_subtypeVal]
     simpa only [Subgroup.smul_def, smul_eq_mul, mul_one] using hβ.lintegral_smul (1 : G)
-  have hconst : (⊤ : Subgroup G).conjugacyOrbitMap hγ = fun _ ↦ γ := by
-    funext q
-    induction q using Quotient.inductionOn with
-    | _ x =>
-      rw [Subgroup.conjugacyOrbitMap_mk]
-      exact (Subgroup.mem_centralizer_singleton_iff.mp (hγ (Subgroup.mem_top x))).inv_mul_cancel
-  have hmap : Measure.map (α := MulAction.orbitRel.Quotient (⊤ : Subgroup G) G)
-      ((⊤ : Subgroup G).conjugacyOrbitMap hγ) (ν.quotientMeasure (ν.map Subtype.val)) =
-        (ν.quotientMeasure (ν.map Subtype.val)).map fun _ ↦ γ :=
-    congrArg (Measure.map · _) hconst
-  rw [orbitalMeasure_def, hmap, map_const, quotientMeasure_apply _ _ MeasurableSet.univ,
-    Set.preimage_univ, hmass, one_smul]
+  rw [orbitalMeasure_of_mem_center _ _ _ (Subgroup.mem_center_iff.2 fun x ↦
+    Subgroup.mem_centralizer_singleton_iff.1 (hγ (Subgroup.mem_top x))), hmass, one_smul]
 
 section MeasurableGroup
 
@@ -169,6 +177,14 @@ theorem integral_smul_const_orbitalMeasure_of_forall_conj_eq {𝕜 E : Type*} [R
     ∫ z, ζ z • Φ z ∂μ.orbitalMeasure ν hH = (∫ z, ζ z ∂μ.orbitalMeasure ν hH) • Φ γ := by
   rw [← integral_smul_const]
   exact integral_congr_ae <| (ae_orbitalMeasure μ ν hH hm hΦ).mono fun z hz ↦ congrArg (ζ z • ·) hz
+
+/-- For the trivial subgroup, the orbital measure of `γ` is the image of the measure on the whole
+group under `x ↦ x⁻¹ γ x`. -/
+@[simp]
+theorem orbitalMeasure_count_bot (γ : G) :
+    μ.orbitalMeasure (count : Measure (⊥ : Subgroup G))
+      (bot_le : ⊥ ≤ Subgroup.centralizer {γ}) = μ.map fun x ↦ x⁻¹ * γ * x := by
+  rw [orbitalMeasure_eq_map, cutoffMeasure_count_of_subsingleton]
 
 /-- The orbital measure of `z * γ`, for a central element `z`, is the translate by `z` of the
 orbital measure of `γ`. -/

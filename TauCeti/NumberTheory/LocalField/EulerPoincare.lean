@@ -48,6 +48,10 @@ The conjugacy class of `γ` is closed, so its orbital measure is finite on compa
 * `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos`,
   `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`: the volume of the
   stabilizer of an oriented edge modulo the powers of a scalar uniformizer is positive and finite.
+* `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq`: the stabilizer of a vertex has `q + 1` times
+  this volume, where `q` is the cardinality of the residue field.
+* `TauCeti.eulerPoincareFunction_glToGraphIso_scalar`: the value of the Euler–Poincaré function of
+  `GL₂(F)` at the scalar matrices is `1 / (q + 1) - 1 / 2`.
 * `TauCeti.integral_orbitalMeasure_count_eulerPoincareFunction_of_irreducible`: the orbital integral
   of the Euler–Poincaré function at an elliptic element, over the quotient by the powers of a scalar
   uniformizer.
@@ -96,6 +100,15 @@ theorem eulerPoincareFunction_glToGraphIso_mul_scalar (v w : LatticeClass 𝒪[F
     eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w (g * scalar ι a) =
       eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w g :=
   eulerPoincareFunction_mul_right (glToGraphIso_scalar a) v w g
+
+/-- The value of the Euler–Poincaré function of `GL₂(F)` at a scalar matrix is `1/(q + 1) - 1/2`,
+where `q` is the cardinality of the residue field. -/
+theorem eulerPoincareFunction_glToGraphIso_scalar {v w : LatticeClass 𝒪[F] F (Fin 2 → F)}
+    (hvw : v ≠ w) (a : Fˣ) :
+    eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w (scalar (Fin 2) a) =
+      (Nat.card 𝓀[F] + 1 : ℝ)⁻¹ - 2⁻¹ := by
+  rw [eulerPoincareFunction_of_apply_eq (by simp) (by simp) hvw, natCard_neighborSet (by simp)]
+  simp
 
 /-- The support of the Euler–Poincaré function of `GL_n(F)` is compact modulo the powers of a scalar
 uniformizer, and so modulo the centre. -/
@@ -177,6 +190,34 @@ theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top [μ.IsHaarMeas
   refine cutoffMeasure_lt_top_of_forall_exists_smul_mem hC fun x hx ↦ ?_
   obtain ⟨a, ha, c, hc, rfl⟩ := hvC hx.1
   exact ⟨⟨a, ha⟩⁻¹, by simpa [Subgroup.smul_def] using hc⟩
+
+/-- **The volumes of the stabilizers of a vertex and of an oriented edge.** In the quotient of
+`GL₂(F)` by the powers of a scalar matrix `ϖ`, if they form a discrete subgroup, the stabilizer of a
+lattice class `v` has `q + 1` times the volume of the stabilizer of an oriented edge `(v, w)`, where
+`q` is the cardinality of the residue field. -/
+theorem cutoffMeasure_setOf_glToGraphIso_apply_eq [MeasurableSpace (GL (Fin 2) F)]
+    [BorelSpace (GL (Fin 2) F)] (μ : Measure (GL (Fin 2) F)) [μ.IsHaarMeasure]
+    {v w : LatticeClass 𝒪[F] F (Fin 2 → F)} (ϖ : Fˣ)
+    [DiscreteTopology (Subgroup.zpowers (scalar (Fin 2) ϖ))]
+    (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) :
+    (Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ
+        {x | glToGraphIso 𝒪[F] F (Fin 2) x v = v} =
+      (Nat.card 𝓀[F] + 1) * (Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ
+        {x | glToGraphIso 𝒪[F] F (Fin 2) x v = v ∧ glToGraphIso 𝒪[F] F (Fin 2) x w = w} := by
+  have : μ.IsMulRightInvariant := isMulRightInvariant_of_modularCharacter_eq_one μ
+    (DFunLike.congr_fun Matrix.GeneralLinearGroup.modularCharacter_eq_one)
+  have : HasOrbitCutoff (count : Measure (Subgroup.zpowers (scalar (Fin 2) ϖ))) (GL (Fin 2) F) :=
+    hasOrbitCutoff_of_properSMul
+  have := (Subgroup.zpowers (scalar (Fin 2) ϖ)).countable_of_discreteTopology
+  have h1 (h : GL (Fin 2) F) (hh : h ∈ Subgroup.zpowers (scalar (Fin 2) ϖ)) :
+      glToGraphIso 𝒪[F] F (Fin 2) h = 1 := by
+    obtain ⟨k, rfl⟩ := hh
+    simp
+  rw [cutoffMeasure_setOf_apply_eq isLocallyConstant_glToGraphIso_apply
+    (fun b hb ↦ exists_glToGraphIso_apply_eq_of_adj hvw hb) hvw
+    (fun h hh ↦ by simp [h1 h hh]) (fun h hh ↦ by simp [h1 h hh]), ENat.card_eq_coe_natCard,
+    natCard_neighborSet (by simp)]
+  simp
 
 end Orbital
 
