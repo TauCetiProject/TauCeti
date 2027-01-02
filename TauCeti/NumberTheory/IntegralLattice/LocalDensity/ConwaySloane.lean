@@ -66,6 +66,8 @@ of one form give the same `p`-mass.
 
 ## Main results
 
+The comparisons with the local density and the independence of the basis assume that `p` is odd.
+
 * `TauCeti.conwaySloanePMass_def`, `TauCeti.conwaySloanePMass_zero`: the defining formula of the
   `p`-mass, and its value on a unimodular diagonal form.
 * `TauCeti.conwaySloaneStdMass_mul_localDensity`: the standard `p`-mass of a unimodular Gram
@@ -80,7 +82,7 @@ of one form give the same `p`-mass.
 ## References
 
 * J. H. Conway, N. J. A. Sloane, *Low-dimensional lattices. IV. The mass formula*, Proc. Roy.
-  Soc. London Ser. A 419 (1988), 259–285: the `p`-mass, its diagonal factors and cross terms, and
+  Soc. London Ser. A 419 (1988), 259–286: the `p`-mass, its diagonal factors and cross terms, and
   the standard mass, with §12 for the comparison with Siegel's local densities.
 -/
 

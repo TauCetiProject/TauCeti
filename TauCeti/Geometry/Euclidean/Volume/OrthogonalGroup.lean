@@ -76,7 +76,7 @@ Finally, the volume is put in the form in which it enters the Minkowski–Siegel
 ## References
 
 * J. H. Conway and N. J. A. Sloane, *Low-dimensional lattices. IV. The mass formula*,
-  Proc. R. Soc. Lond. A 419 (1988), 259–285.
+  Proc. R. Soc. Lond. A 419 (1988), 259–286.
 -/
 
 public section
