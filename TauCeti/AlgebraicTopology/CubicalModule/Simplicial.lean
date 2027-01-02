@@ -49,11 +49,15 @@ normalization in the simplicial direction. -/
   (SimplicialObject.whiskering _ _).obj normalizedComplexFunctor ⋙
     AlgebraicTopology.alternatingFaceMapComplex _ ⋙ flipFunctor _ _ _
 
+-- This is not written as a composite with `HomologicalComplex₂.totalFunctor`, which is not
+-- implicit-reducible: `simp` has to identify the objects of this functor with total complexes in
+-- order to use `ιTotal_simplicialTotalFunctor_map_f`.
 /-- The **total complex of a simplicial cubical module**, as a functor: the total complex of its
 bicomplex. -/
-@[expose] noncomputable def simplicialTotalFunctor :
-    SimplicialObject (CubicalModule.{v} R) ⥤ ChainComplex (ModuleCat.{v} R) ℕ :=
-  simplicialBicomplexFunctor ⋙ totalFunctor _ _ _ (ComplexShape.down ℕ)
+@[expose, implicit_reducible] noncomputable def simplicialTotalFunctor :
+    SimplicialObject (CubicalModule.{v} R) ⥤ ChainComplex (ModuleCat.{v} R) ℕ where
+  obj A := (simplicialBicomplexFunctor.obj A).total (ComplexShape.down ℕ)
+  map φ := total.map (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ)
 
 variable {A B : SimplicialObject (CubicalModule.{v} R)}
 
@@ -72,13 +76,14 @@ lemma simplicialBicomplexFunctor_map_f_f (φ : A ⟶ B) (n m : ℕ) :
       (normalizedComplexFunctor.map (φ.app (.op ⦋m⦌))).f n :=
   (rfl)
 
-/-- On the summand of bidegree `(n, m)`, the map of total complexes is given by the component on the
-`n`-cubes in simplicial degree `m`. -/
-@[reassoc]
+/-- On the summand of bidegree `(n, m)`, the map of total complexes is given by the component of the
+map of bicomplexes, that is, by the component on the `n`-cubes in simplicial degree `m`
+(`simplicialBicomplexFunctor_map_f_f`). -/
+@[reassoc (attr := simp)]
 lemma ιTotal_simplicialTotalFunctor_map_f (φ : A ⟶ B) (n m N : ℕ) (h : n + m = N) :
     (simplicialBicomplexFunctor.obj A).ιTotal (ComplexShape.down ℕ) n m N h ≫
         (simplicialTotalFunctor.map φ).f N =
-      (normalizedComplexFunctor.map (φ.app (.op ⦋m⦌))).f n ≫
+      ((simplicialBicomplexFunctor.map φ).f n).f m ≫
         (simplicialBicomplexFunctor.obj B).ιTotal (ComplexShape.down ℕ) n m N h :=
   ιTotal_map _ _ _ _ _ _ _ _
 
