@@ -84,6 +84,8 @@ with no condition on the lower parameters.
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
 * `Complex.Gamma_mul_regularizedHGFunCoeff_cons_right` — adding a lower parameter `y` off the
   poles of `Γ` and multiplying by `Γ(y)` divides the `n`-th coefficient by `(y)ₙ`.
+* `Complex.Gamma_add_one_mul_regularizedHGFunCoeff_cons_cons` — the coefficient factor
+  `a₀/(a₀ + n)` for the parameter pair `a₀`, `a₀ + 1` after multiplying by `Γ(a₀ + 1)`.
 * `Complex.regularizedHGFun_cons_cons_self` — an upper and a lower parameter equal to `d` cancel
   in the series up to the factor `Γ(d)⁻¹`.
 * `Complex.regularizedHGFunCoeff_map_univ`,
@@ -306,6 +308,22 @@ theorem Gamma_mul_regularizedHGFunCoeff_cons_right {y : ℂ} (hy : ∀ m : ℕ, 
   linear_combination (a.map (ascPochhammer ℂ n).eval).prod * (n.factorial : ℂ)⁻¹ *
     ((ascPochhammer ℂ n).eval y)⁻¹ * (b.map fun x => Gamma (x + n)).prod⁻¹ *
       mul_inv_cancel₀ hΓ
+
+/-- **A pair of parameters differing by one.** If `a₀` is not a nonpositive integer, then adding
+the upper parameter `a₀` and the lower parameter `a₀ + 1` and multiplying by `Γ(a₀ + 1)` multiplies
+the `n`-th coefficient of the regularized hypergeometric series by
+`(a₀)ₙ/(a₀ + 1)ₙ = a₀/(a₀ + n)`. -/
+theorem Gamma_add_one_mul_regularizedHGFunCoeff_cons_cons {a₀ : ℂ} (ha₀ : ∀ m : ℕ, a₀ ≠ -m)
+    (a b : Multiset ℂ) (n : ℕ) :
+    Gamma (a₀ + 1) * regularizedHGFunCoeff (a₀ ::ₘ a) ((a₀ + 1) ::ₘ b) n =
+      a₀ / (a₀ + n) * regularizedHGFunCoeff a b n := by
+  have hs : ∀ m : ℕ, a₀ + 1 ≠ -m := fun m hm => ha₀ (m + 1) (by push_cast; linear_combination hm)
+  have hn : a₀ + n ≠ 0 := fun h => ha₀ n (eq_neg_of_add_eq_zero_left h)
+  have hp := TauCeti.ascPochhammer_eval_ne_zero hs n
+  have key := (ascPochhammer_eval_succ n a₀).symm
+  rw [Gamma_mul_regularizedHGFunCoeff_cons_right hs, regularizedHGFunCoeff_cons_left]
+  field_simp
+  linear_combination regularizedHGFunCoeff a b n * key
 
 /-- **Cancelling a common parameter in the series.** An upper and a lower parameter equal to `d`
 cancel in the regularized hypergeometric series up to the factor `Γ(d)⁻¹`:

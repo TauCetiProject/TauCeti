@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
@@ -21,6 +22,10 @@ multiplied by `m`, because `∑_{i < m} (ζ ^ k) ^ i` is `m` when `m ∣ k` and 
 
 * `IsPrimitiveRoot.hasSum_natCast_mul_apply_mul`: if `∑ₖ (ζ ^ i) ^ k f k = aᵢ` for every `i < m`,
   then `∑ⱼ m f (m j) = ∑_{i < m} aᵢ`.
+* `HasSum.two_smul_apply_two_mul`, `HasSum.two_smul_apply_two_mul_add_one`: the even and the odd
+  terms of a series in a module with continuous addition (for the odd terms also continuous
+  negation), from the twist by the sign `(-1)ᵏ`: if `∑ₖ f k = s` and `∑ₖ (-1)ᵏ f k = t`, then
+  `∑ⱼ 2 f (2j) = s + t` and `∑ⱼ 2 f (2j + 1) = s - t`.
 -/
 
 public section
@@ -46,3 +51,32 @@ theorem hasSum_natCast_mul_apply_mul {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot �
   exact (TauCeti.hasSum_ite_dvd_iff hm (fun k ↦ (m : R) * f k) _).mpr hsum
 
 end IsPrimitiveRoot
+
+namespace HasSum
+
+variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E] [TopologicalSpace E]
+  {f : ℕ → E} {s t : E}
+
+/-- **The even terms of a series**: if `∑ₖ f k = s` and `∑ₖ (-1)ᵏ f k = t`, then
+`∑ⱼ 2 f (2j) = s + t`. -/
+theorem two_smul_apply_two_mul [ContinuousAdd E] (h : HasSum f s)
+    (h' : HasSum (fun k ↦ (-1 : R) ^ k • f k) t) :
+    HasSum (fun j ↦ (2 : R) • f (2 * j)) (s + t) := by
+  have hinj : Function.Injective fun j : ℕ ↦ 2 * j := mul_right_injective₀ two_ne_zero
+  refine ((hinj.hasSum_iff fun k hk ↦ ?_).2 (h.add h')).congr_fun fun j ↦ ?_
+  · rw [(Nat.not_even_iff_odd.1 fun hj ↦ hk <|
+      (even_iff_exists_two_mul.1 hj).imp fun _ ↦ Eq.symm).neg_one_pow, neg_one_smul, add_neg_cancel]
+  · rw [Function.comp_apply, (even_two_mul j).neg_one_pow, one_smul, two_smul R]
+
+/-- **The odd terms of a series**: if `∑ₖ f k = s` and `∑ₖ (-1)ᵏ f k = t`, then
+`∑ⱼ 2 f (2j + 1) = s - t`. -/
+theorem two_smul_apply_two_mul_add_one [IsTopologicalAddGroup E] (h : HasSum f s)
+    (h' : HasSum (fun k ↦ (-1 : R) ^ k • f k) t) :
+    HasSum (fun j ↦ (2 : R) • f (2 * j + 1)) (s - t) := by
+  have hinj : Function.Injective fun j : ℕ ↦ 2 * j + 1 := fun i j hij ↦ by simpa using hij
+  refine ((hinj.hasSum_iff fun k hk ↦ ?_).2 (h.sub h')).congr_fun fun j ↦ ?_
+  · rw [(Nat.not_odd_iff_even.1 fun ⟨j, hj⟩ ↦ hk ⟨j, hj.symm⟩).neg_one_pow, one_smul, sub_self]
+  · rw [Function.comp_apply, (odd_two_mul_add_one j).neg_one_pow, neg_one_smul, sub_neg_eq_add,
+      two_smul R]
+
+end HasSum

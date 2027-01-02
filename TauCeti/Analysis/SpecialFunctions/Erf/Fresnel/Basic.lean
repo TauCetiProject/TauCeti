@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.HasPrimitives.Basic
 public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Complex.Sqrt
 
 /-!
@@ -27,6 +28,8 @@ taken along the straight segment (DLMF §7.2):
   `TauCeti.deriv_fresnelS`: `C′ = cos(πz²/2)` and `S′ = sin(πz²/2)`, with value `0` at `0`; all
   the functions above are entire.
 * `TauCeti.hasDerivAt_fresnelTail`, `TauCeti.deriv_fresnelTail`: `ℱ′ = −e^{πiz²/2}`.
+* `TauCeti.hasDerivAt_fresnelAuxF`, `TauCeti.hasDerivAt_fresnelAuxG`, `TauCeti.deriv_fresnelAuxF`,
+  `TauCeti.deriv_fresnelAuxG`: `f′(z) = −πz g(z)` and `g′(z) = πz f(z) − 1` (DLMF 7.10.4).
 * `TauCeti.fresnelC_conj`, `TauCeti.fresnelS_conj`: the conjugation symmetries.
 * Special values and symmetry identities: `C` and `S` are odd, `ℱ(0) = (1 + i)/2`,
   `ℱ(z) + ℱ(−z) = 1 + i`, and `f(0) = g(0) = ½`.
@@ -162,17 +165,50 @@ theorem differentiable_fresnelTail : Differentiable ℂ fresnelTail :=
 theorem deriv_fresnelTail : deriv fresnelTail = fun z => -cexp (π * I * z ^ 2 / 2) :=
   funext fun z => (hasDerivAt_fresnelTail z).deriv
 
+/-- The derivative `πz` of the Fresnel phase `πz²/2`. -/
+private theorem hasDerivAt_pi_mul_sq_div_two (z : ℂ) :
+    HasDerivAt (fun w : ℂ => π * w ^ 2 / 2) (π * z) z := by
+  refine (((hasDerivAt_pow 2 z).const_mul (π : ℂ)).div_const 2).congr_deriv ?_
+  push_cast
+  ring
+
+/-- `f′(z) = −πz g(z)` (DLMF 7.10.4). -/
+theorem hasDerivAt_fresnelAuxF (z : ℂ) :
+    HasDerivAt fresnelAuxF (-(π * z * fresnelAuxG z)) z := by
+  rw [funext fresnelAuxF_def, fresnelAuxG_def]
+  have ht := hasDerivAt_pi_mul_sq_div_two z
+  refine ((((hasDerivAt_fresnelS z).const_sub (1 / 2)).fun_mul ht.ccos).fun_sub
+    (((hasDerivAt_fresnelC z).const_sub (1 / 2)).fun_mul ht.csin)).congr_deriv ?_
+  ring
+
+/-- `g′(z) = πz f(z) − 1` (DLMF 7.10.4). -/
+theorem hasDerivAt_fresnelAuxG (z : ℂ) :
+    HasDerivAt fresnelAuxG (π * z * fresnelAuxF z - 1) z := by
+  rw [funext fresnelAuxG_def, fresnelAuxF_def]
+  have ht := hasDerivAt_pi_mul_sq_div_two z
+  refine ((((hasDerivAt_fresnelC z).const_sub (1 / 2)).fun_mul ht.ccos).fun_add
+    (((hasDerivAt_fresnelS z).const_sub (1 / 2)).fun_mul ht.csin)).congr_deriv ?_
+  linear_combination -Complex.sin_sq_add_cos_sq (π * z ^ 2 / 2)
+
 /-- The auxiliary function `f` is entire. -/
 @[fun_prop]
-theorem differentiable_fresnelAuxF : Differentiable ℂ fresnelAuxF := by
-  rw [funext fresnelAuxF_def]
-  fun_prop
+theorem differentiable_fresnelAuxF : Differentiable ℂ fresnelAuxF :=
+  fun z => (hasDerivAt_fresnelAuxF z).differentiableAt
 
 /-- The auxiliary function `g` is entire. -/
 @[fun_prop]
-theorem differentiable_fresnelAuxG : Differentiable ℂ fresnelAuxG := by
-  rw [funext fresnelAuxG_def]
-  fun_prop
+theorem differentiable_fresnelAuxG : Differentiable ℂ fresnelAuxG :=
+  fun z => (hasDerivAt_fresnelAuxG z).differentiableAt
+
+/-- `f′(z) = −πz g(z)`, as an identity of functions. -/
+@[simp]
+theorem deriv_fresnelAuxF : deriv fresnelAuxF = fun z => -(π * z * fresnelAuxG z) :=
+  funext fun z => (hasDerivAt_fresnelAuxF z).deriv
+
+/-- `g′(z) = πz f(z) − 1`, as an identity of functions. -/
+@[simp]
+theorem deriv_fresnelAuxG : deriv fresnelAuxG = fun z => π * z * fresnelAuxF z - 1 :=
+  funext fun z => (hasDerivAt_fresnelAuxG z).deriv
 
 @[simp]
 theorem fresnelC_zero : fresnelC 0 = 0 := by simp [fresnelC_def]

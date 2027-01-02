@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
 # The Kummer function at half-integer lower parameters
@@ -27,6 +27,9 @@ for all complex `a` and `z`. At `m = 0` and `m = 1` the coefficients are `4ᵏ (
 These are the series behind the power series of the parabolic cylinder functions
 (DLMF 12.4.3–12.4.6), whose Kummer forms (DLMF 12.7.12–12.7.13) have the lower parameters `½` and
 `3/2`.
+
+The coefficient identities hold for any multiset of upper parameters `a`, with `(a)ₖ` denoting
+the product of their rising factorials (the empty product is `1`).
 
 ## Main results
 
@@ -53,26 +56,28 @@ open scoped Nat Real
 
 namespace Complex
 
-/-- The coefficients of the unregularized Kummer series at the half-integer lower parameter
+/-- The coefficients of the hypergeometric series scaled by the lower Gamma factor
+at the half-integer lower parameter
 `m + ½`: `Γ(m + ½) (a)ₖ / (k! Γ(m + ½ + k)) = 4ᵏ (a)ₖ (2m)! (m + k)! / (m! k! (2(m + k))!)`, from
 the half-integer values `Complex.Gamma_natCast_add_half_eq_factorial`. -/
-theorem Gamma_natCast_add_half_mul_regularizedHGFunCoeff (a : ℂ) (m k : ℕ) :
-    Gamma (m + 1 / 2) * regularizedHGFunCoeff {a} {(m : ℂ) + 1 / 2} k =
-      (ascPochhammer ℂ k).eval a * 4 ^ k * ((2 * m)! * (m + k)!) /
+theorem Gamma_natCast_add_half_mul_regularizedHGFunCoeff (a : Multiset ℂ) (m k : ℕ) :
+    Gamma (m + 1 / 2) * regularizedHGFunCoeff a {(m : ℂ) + 1 / 2} k =
+      (a.map (ascPochhammer ℂ k).eval).prod * 4 ^ k * ((2 * m)! * (m + k)!) /
         (m ! * k ! * (2 * (m + k))!) := by
   -- the lower parameter shifted by `k` is again a half-integer
   have hk : (m : ℂ) + 1 / 2 + k = ((m + k : ℕ) : ℂ) + 1 / 2 := by push_cast; ring
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
-  rw [regularizedHGFunCoeff_singleton, hk, Gamma_natCast_add_half_eq_factorial,
-    Gamma_natCast_add_half_eq_factorial]
+  rw [regularizedHGFunCoeff, Multiset.map_singleton, Multiset.prod_singleton, hk,
+    Gamma_natCast_add_half_eq_factorial, Gamma_natCast_add_half_eq_factorial]
   field_simp
   ring
 
-/-- The coefficients of the unregularized Kummer series at the lower parameter `½`:
+/-- The coefficients of the hypergeometric series scaled by the lower Gamma factor
+at the lower parameter `½`:
 `Γ(½) (a)ₖ / (k! Γ(½ + k)) = 4ᵏ (a)ₖ / (2k)!`. -/
-theorem Gamma_one_half_mul_regularizedHGFunCoeff (a : ℂ) (k : ℕ) :
-    Gamma (1 / 2) * regularizedHGFunCoeff {a} {1 / 2} k =
-      (ascPochhammer ℂ k).eval a * 4 ^ k / (2 * k)! := by
+theorem Gamma_one_half_mul_regularizedHGFunCoeff (a : Multiset ℂ) (k : ℕ) :
+    Gamma (1 / 2) * regularizedHGFunCoeff a {1 / 2} k =
+      (a.map (ascPochhammer ℂ k).eval).prod * 4 ^ k / (2 * k)! := by
   have h := Gamma_natCast_add_half_mul_regularizedHGFunCoeff a 0 k
   rw [Nat.cast_zero, zero_add] at h
   have hkf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
@@ -80,11 +85,12 @@ theorem Gamma_one_half_mul_regularizedHGFunCoeff (a : ℂ) (k : ℕ) :
   simp only [mul_zero, zero_add, Nat.factorial_zero, Nat.cast_one, one_mul]
   field_simp
 
-/-- The coefficients of the unregularized Kummer series at the lower parameter `3/2`:
+/-- The coefficients of the hypergeometric series scaled by the lower Gamma factor
+at the lower parameter `3/2`:
 `Γ(3/2) (a)ₖ / (k! Γ(3/2 + k)) = 4ᵏ (a)ₖ / (2k + 1)!`. -/
-theorem Gamma_three_halves_mul_regularizedHGFunCoeff (a : ℂ) (k : ℕ) :
-    Gamma (3 / 2) * regularizedHGFunCoeff {a} {3 / 2} k =
-      (ascPochhammer ℂ k).eval a * 4 ^ k / (2 * k + 1)! := by
+theorem Gamma_three_halves_mul_regularizedHGFunCoeff (a : Multiset ℂ) (k : ℕ) :
+    Gamma (3 / 2) * regularizedHGFunCoeff a {3 / 2} k =
+      (a.map (ascPochhammer ℂ k).eval).prod * 4 ^ k / (2 * k + 1)! := by
   have h := Gamma_natCast_add_half_mul_regularizedHGFunCoeff a 1 k
   -- the lower parameter `1 + ½` and the factorial `(2(1 + k))! = (2k + 2)!`
   have h32 : ((1 : ℕ) : ℂ) + 1 / 2 = 3 / 2 := by norm_num
@@ -109,7 +115,8 @@ theorem hasSum_Gamma_natCast_add_half_mul_regularizedHGFun (a z : ℂ) (m : ℕ)
   convert (hasSum_regularizedHGFun (a := {a}) (b := {(m : ℂ) + 1 / 2}) (by simp) z).mul_left
     (Gamma (m + 1 / 2)) using 1
   funext k
-  rw [← mul_assoc (Gamma _), Gamma_natCast_add_half_mul_regularizedHGFunCoeff, mul_pow]
+  rw [← mul_assoc (Gamma _), Gamma_natCast_add_half_mul_regularizedHGFunCoeff,
+    Multiset.map_singleton, Multiset.prod_singleton, mul_pow]
   ring
 
 /-- **The Kummer series at the lower parameter `½`**: the unregularized Kummer function
@@ -121,8 +128,9 @@ theorem hasSum_Gamma_one_half_mul_regularizedHGFun (a z : ℂ) :
   rw [Nat.cast_zero, zero_add] at h
   refine h.congr_fun fun k => ?_
   -- the two coefficient formulas at `m = 0`
-  have e := Gamma_natCast_add_half_mul_regularizedHGFunCoeff a 0 k
-  rw [Nat.cast_zero, zero_add, Gamma_one_half_mul_regularizedHGFunCoeff] at e
+  have e := Gamma_natCast_add_half_mul_regularizedHGFunCoeff {a} 0 k
+  rw [Nat.cast_zero, zero_add, Gamma_one_half_mul_regularizedHGFunCoeff,
+    Multiset.map_singleton, Multiset.prod_singleton] at e
   rw [mul_pow]
   linear_combination z ^ k * e
 
@@ -138,8 +146,9 @@ theorem hasSum_Gamma_three_halves_mul_regularizedHGFun (a z : ℂ) :
   rw [h32] at h
   refine h.congr_fun fun k => ?_
   -- the two coefficient formulas at `m = 1`
-  have e := Gamma_natCast_add_half_mul_regularizedHGFunCoeff a 1 k
-  rw [h32, Gamma_three_halves_mul_regularizedHGFunCoeff] at e
+  have e := Gamma_natCast_add_half_mul_regularizedHGFunCoeff {a} 1 k
+  rw [h32, Gamma_three_halves_mul_regularizedHGFunCoeff,
+    Multiset.map_singleton, Multiset.prod_singleton] at e
   rw [mul_pow]
   linear_combination z ^ k * e
 
