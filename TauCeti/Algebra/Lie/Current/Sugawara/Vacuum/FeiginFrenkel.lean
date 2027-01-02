@@ -46,12 +46,13 @@ coordinates generate the invariants of the formal currents on arcs
 (`TauCeti.currentInvariants_sl_eq_adjoin_trace_pow`) and are algebraically independent
 (`TauCeti.algebraicIndependent_jetCoord_trace_pow`). Hence `𝔷` is the free commutative differential
 algebra on `S₂, …, Sₙ`
-(`TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjection_bijective`). As `Sₖ` has conformal
+(`TauCeti.CurrentAlgebra.lift_slCriticalState_bijective`). As `Sₖ` has conformal
 weight `k`, the character of `𝔷` is `∏_(k = 2, …, n) ∏_(j ≥ 0) (1 - q ^ (k + j))⁻¹`
 (`TauCeti.CurrentAlgebra.hasProd_finrank_center_inf_vacuumDegreePiece_sl`).
 
 The counterpart of the results on the quadratic state for the center of the completed enveloping
-algebra is in `TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel`.
+algebra is in `TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel`, and that of the results on
+`sl n` is in `TauCeti.Algebra.Lie.Current.Sugawara.SpecialLinear`.
 
 ## Main results
 
@@ -59,7 +60,7 @@ algebra is in `TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel`.
   a free commutative differential algebra.
 * `TauCeti.CurrentAlgebra.lift_sugawaraVacuum_bijective_of_lieEquiv_slTwo`: for `sl₂` this is the
   whole center.
-* `TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjection_bijective`: for `sl n`, the center
+* `TauCeti.CurrentAlgebra.lift_slCriticalState_bijective`: for `sl n`, the center
   at the critical level is the free commutative differential algebra on `S₂, …, Sₙ`.
 * `TauCeti.CurrentAlgebra.finrank_center_inf_vacuumDegreePiece_sl`,
   `TauCeti.CurrentAlgebra.hasProd_finrank_center_inf_vacuumDegreePiece_sl`: its weight spaces and
@@ -157,16 +158,16 @@ The center of the affine vertex algebra of `sl n` at the critical level is the f
 differential algebra on the higher Segal--Sugawara states `S₂, …, Sₙ`: the homomorphism from the
 polynomial ring in the variables `yᵢ⁽ᵏ⁾`, for `i < m` and `k ≥ 0`, with `yᵢ⁽ᵏ⁾ ↦ Tᵏ Sᵢ₊₂`, is
 bijective. -/
-theorem lift_traceSugawaraVacuum_slProjection_bijective :
+theorem lift_slCriticalState_bijective :
     Function.Bijective (DifferentialPolynomial.lift
       (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerDerivation fun i : Fin m ↦
-        ⟨traceSugawaraVacuum Φ hΦ hΦs a (slProjection K _) (i + 2),
-          traceSugawaraVacuum_slProjection_mem_center h (i + 2)⟩) := by
+        slCriticalState hΦ hΦs h (i + 2)) := by
   have hK : IsUnit ((m + 1).factorial : K) := .natCast_factorial_of_algebra ℚ _
   have hz (i : Fin m) : HasVacuumSymbol Φ hΦ hΦs a (i + 2 : ℕ)
-      (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K _) (i + 2 : ℕ))
-      (jetCoord K ⊤ (genericSlMatrix K _ ^ (i + 2 : ℕ)).trace 0) :=
-    hasVacuumSymbol_traceSugawaraVacuum_slProjection (i + 2)
+      (slCriticalState hΦ hΦs h (i + 2))
+      (jetCoord K ⊤ (genericSlMatrix K _ ^ (i + 2 : ℕ)).trace 0) := by
+    rw [coe_slCriticalState]
+    exact hasVacuumSymbol_traceSugawaraVacuum_slProjection (i + 2)
   -- Elaborated on their own, since unification against the expected type is slow.
   have hi := algebraicIndependent_jetCoord_trace_pow K m hK
   have hs := (currentInvariants_sl_eq_adjoin_trace_pow K m hK).le
@@ -192,12 +193,11 @@ private theorem exists_lift_bijective_vacuumGradedFormalVertexAxioms :
           traceSugawaraVacuum Φ hΦ hΦs a (slProjection K _) (i + 2)) ∧
           Function.Bijective (DifferentialPolynomial.lift B.centerDerivation z) := by
     subst hB
-    exact ⟨_, fun _ ↦ rfl, lift_traceSugawaraVacuum_slProjection_bijective h⟩
+    exact ⟨_, fun _ ↦ coe_slCriticalState .., lift_slCriticalState_bijective h⟩
   obtain ⟨z, hz, hbij⟩ := key _ (vacuumGradedFormalVertexAxioms_toFormalVertexAxioms ..).symm
   refine ⟨z, fun i ↦ ?_, hbij⟩
-  rw [GradedFormalVertexAxioms.mem_centerGrading_iff, hz, vacuumGradedFormalVertexAxioms_grading,
-    vacuumDegreePiece_eq_eigenspace]
-  exact traceSugawaraVacuum_mem_eigenspace_vacuumDegreeOperator _ _
+  rw [GradedFormalVertexAxioms.mem_centerGrading_iff, hz, vacuumGradedFormalVertexAxioms_grading]
+  exact traceSugawaraVacuum_mem_vacuumDegreePiece _ _
 
 omit [Invertible (Fintype.card (Fin (m + 1)) : K)] in
 /-- **The dimensions of the critical center of `sl n`**, for `n = m + 1`. The central states of

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Action
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -30,6 +31,8 @@ class of `H¹(Γ, Z(L))`.
 * `CommHopfAlgCat.quotientGaloisPointsHom`: the inclusion on points of a closed subgroup.
 * `CommHopfAlgCat.galoisPointsMap_eq_one_iff`: the kernel on points of any morphism.
 * `CommHopfAlgCat.galoisPointsMap_coinvariantsι_eq_one_iff`: the kernel of the quotient on points.
+* `TauCeti.CommHopfAlgCat.IsShortExact.range_galoisPointsMap_le_center`: the points of a central
+  kernel are central.
 * `TauCeti.GaloisPoints.isGroupExtension_quotientGaloisPointsHom`: normal quotients.
 * `TauCeti.GaloisPoints.map_coinvariantsι_eq_map_iff`: the fibre theorem for a central subgroup.
 
@@ -97,16 +100,9 @@ theorem mem_range_quotientGaloisPointsHom_iff (g : GaloisPoints k H L) :
     rw [CommHopfAlgCat.coe_quotientPointsHom]
 
 /-- The inclusion of the points of the closed subgroup is injective. -/
-theorem quotientGaloisPointsHom_injective : Function.Injective (quotientGaloisPointsHom H I L) := by
-  intro x y h
-  rw [quotientGaloisPointsHom_apply, quotientGaloisPointsHom_apply] at h
-  rw [← (equiv k _ L).apply_symm_apply x.toAdd.toMul,
-    ← (equiv k _ L).apply_symm_apply y.toAdd.toMul, map_equiv, map_equiv,
-    ← CommHopfAlgCat.coe_quotientPointsHom H I
-      (CommAlgCat.of k L)] at h
-  have he := CommHopfAlgCat.quotientPointsHom_injective H I (CommAlgCat.of k L)
-    ((equiv k H L).injective h)
-  exact Multiplicative.toAdd.injective (Additive.toMul.injective ((equiv k _ L).symm.injective he))
+theorem quotientGaloisPointsHom_injective : Function.Injective (quotientGaloisPointsHom H I L) :=
+  (GaloisPoints.map_injective_of_surjective (CommHopfAlgCat.mkQuotient_surjective H I)).comp
+    (ContinuousMulEquiv.multiplicativeAdditive _).injective
 
 /-- A central closed subgroup has central image on points over any value algebra. -/
 theorem range_quotientGaloisPointsHom_le_center (hI : I.IsCentral) :
@@ -173,9 +169,8 @@ theorem isGroupExtension_quotientGaloisPointsHom_of_comap_surjective
     map_smul_left := quotientGaloisPointsHom_smul H I L
     map_smul_right σ g := GaloisPoints.map_smul _ σ g
     isEmbedding :=
-      (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-        (quotientGaloisPointsHom H I L).continuous
-        (quotientGaloisPointsHom_injective H I L) fun _ _ ↦ isOpen_discrete _).isEmbedding
+      (GaloisPoints.isEmbedding_map_of_surjective (CommHopfAlgCat.mkQuotient_surjective H I)).comp
+        (ContinuousMulEquiv.multiplicativeAdditive _).toHomeomorph.isEmbedding
     surjective := map_surjective_of_comap_surjective L f hfinite hs
     mulExact := hker
   }
@@ -183,6 +178,25 @@ theorem isGroupExtension_quotientGaloisPointsHom_of_comap_surjective
 end Projection
 
 end CommHopfAlgCat
+
+namespace TauCeti.CommHopfAlgCat.IsShortExact
+
+/-- If the kernel of `G → Q` is a central subgroup scheme, the points of `N` are central in those of
+`G`, over every value algebra. -/
+theorem range_galoisPointsMap_le_center {k : Type u} [CommRing k]
+    {Q G N : _root_.CommHopfAlgCat.{v} k} {p : Q ⟶ G} {i : G ⟶ N} (h : IsShortExact p i)
+    (hc : (kernelHopfIdeal p).IsCentral) (L : Type w) [CommRing L] [Algebra k L] :
+    (GaloisPoints.map L i.hom).toMonoidHom.range ≤ Subgroup.center (GaloisPoints k G L) := by
+  rintro _ ⟨n, rfl⟩
+  have hn : GaloisPoints.map L p.hom (GaloisPoints.map L i.hom n) = 1 := by
+    obtain ⟨n, rfl⟩ := (GaloisPoints.equiv k N L).surjective n
+    rw [GaloisPoints.map_equiv, GaloisPoints.map_equiv, h.mapDomain_hom_mapDomain_hom_eq_one,
+      map_one]
+  exact G.range_quotientGaloisPointsHom_le_center _ L hc
+    ((G.mem_range_quotientGaloisPointsHom_iff _ L _).2
+      ((_root_.CommHopfAlgCat.galoisPointsMap_eq_one_iff L p _).1 hn))
+
+end TauCeti.CommHopfAlgCat.IsShortExact
 
 namespace TauCeti.GaloisPoints
 
