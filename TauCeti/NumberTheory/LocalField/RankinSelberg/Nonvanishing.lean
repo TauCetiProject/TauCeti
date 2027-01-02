@@ -215,11 +215,9 @@ theorem exists_whittakerMap_blockEmbedding_eq_indicator_mul [IsSmooth ρ]
     have hlast : Continuous fun x : Matrix (Fin (j + 1)) (Fin (m + 1)) F ↦ x.row (Fin.last j) :=
       continuous_apply (Fin.last j)
     have hsnoc : Continuous fun p : (Fin (m + 1) → F) × Matrix (Fin j) (Fin (m + 1)) F ↦
-        (of fun i b ↦ Fin.snoc (α := fun _ ↦ F) (p.2 · b) (p.1 b) i :
-          Matrix (Fin (j + 1)) (Fin (m + 1)) F) := by
-      refine continuous_matrix fun i b ↦ ?_
-      cases i using Fin.lastCases <;> simp only [of_apply, Fin.snoc_last, Fin.snoc_castSucc] <;>
-        fun_prop
+        (of (Fin.snoc (α := fun _ ↦ Fin (m + 1) → F) p.2.row p.1) :
+          Matrix (Fin (j + 1)) (Fin (m + 1)) F) :=
+      Continuous.finSnoc (A := fun _ ↦ Fin (m + 1) → F) continuous_snd continuous_fst
     refine ⟨v', (fun x ↦ x.row (Fin.last j)) ⁻¹' d ∩ (fun x ↦ x.submatrix Fin.castSucc id) ⁻¹' D,
       ((hdc.prod hDc).image hsnoc).of_isClosed_subset
         ((hd.isClosed.preimage hlast).inter (hDc.isClosed.preimage hinit))

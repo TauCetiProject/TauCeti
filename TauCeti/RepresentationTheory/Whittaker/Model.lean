@@ -294,12 +294,10 @@ theorem whittakerMap_apply_stabilizeGL_mul_left (h : m + 1 ≤ n + 1)
     (g : GL (Fin (m + 1)) R) :
     (whittakerMap ℓ v).val (stabilizeGL R h (u * g)) =
       adjacentChar ψ 1 u * (whittakerMap ℓ v).val (stabilizeGL R h g) := by
-  have hu := adjacentChar_stabilizeGL h ψ 1 u
-  rw [map_mul, whittakerMap_apply_mul_left ℓ v
-    (stabilizeGL_mem_upperUnitriangularGroup h u.property)]
-  rw [adjacentChar_apply] at hu
-  congr 2
-  simpa using hu
+  have hW := mem_coindV.1 (whittakerMap ℓ v).property
+    ⟨_, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ (stabilizeGL R h g)
+  rw [ofLinearCharacter_apply, adjacentChar_stabilizeGL, Pi.one_comp, Subgroup.subtype_apply] at hW
+  rwa [map_mul]
 
 section Unitary
 

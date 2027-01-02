@@ -13,8 +13,9 @@ public import TauCeti.RepresentationTheory.Whittaker.Model
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.NumberTheory.LocalField.AddChar.Conductor
+import TauCeti.NumberTheory.LocalField.CoordinateBox
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.RepresentationTheory.Coinduced.Precomp
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -125,42 +126,23 @@ theorem exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero [CommRing k
     ∃ S : Set (Fin (m + 1) → F), IsCompact S ∧ ∀ (ℓ : ρ.whittakerFunctionals ψ)
       (g : GL (Fin (m + 1)) F), (whittakerMap ℓ v).val (stabilizeGL F h.le g) ≠ 0 →
         g.val.row (Fin.last m) ∈ S := by
-  obtain ⟨a, ha⟩ := AddChar.ne_one_iff.1 hψ
   have hcont : Continuous fun y : Fin (m + 1) → F ↦ stabilizeGL F h (leftCornerGL 1 y) :=
     (continuous_stabilizeGL h).comp (continuous_const.leftCornerGL continuous_id)
   have hU : {y | ρ (stabilizeGL F h (leftCornerGL 1 y)) v = v} ∈ 𝓝 (0 : Fin (m + 1) → F) :=
     ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).preimage hcont).mem_nhds (by simp)
-  -- a scalar `c ≠ 0` such that `U` contains the vectors with entries of valuation at most `v c`
-  obtain ⟨c, hc, hcU⟩ : ∃ c : F, c ≠ 0 ∧ ∀ i b, valuation F b ≤ valuation F c →
-      ρ (stabilizeGL F h (leftCornerGL 1 (Pi.single i b))) v = v := by
-    have hi (i : Fin (m + 1)) : ∀ᶠ b in 𝓝 (0 : F),
-        ρ (stabilizeGL F h (leftCornerGL 1 (Pi.single i b))) v = v :=
-      ((continuous_single i).tendsto' (0 : F) 0 (Pi.single_zero i)).eventually hU
-    obtain ⟨j, -, hj⟩ := (hasBasis_nhds_zero_valuation_le_uniformizer_zpow F).mem_iff.1
-      (Filter.eventually_all.2 hi)
-    obtain ⟨c, hc⟩ := valuation_surjective (uniformizer F ^ j)
-    exact ⟨c, (valuation F).ne_zero_iff.1 (hc ▸ (zpow_pos uniformizer_pos j).ne'),
-      fun i b hb ↦ hj (hc ▸ hb) i⟩
-  refine ⟨Set.univ.pi fun _ ↦ {x | valuation F x ≤ valuation F (a / c)},
-    isCompact_univ_pi fun _ ↦ IsNonarchimedeanLocalField.isCompact_closedBall F _,
-    fun ℓ g hg i _ ↦ ?_⟩
-  by_contra hi
-  replace hi : valuation F (a / c) < valuation F (g.val (Fin.last m) i) := not_le.1 hi
-  have hgi : g.val (Fin.last m) i ≠ 0 := by
-    intro h0
-    simp [h0] at hi
-  have hb : valuation F (a / g.val (Fin.last m) i) ≤ valuation F c := by
-    have hc' : 0 < valuation F c := (valuation F).pos_iff.2 hc
-    have hgi' : 0 < valuation F (g.val (Fin.last m) i) := (valuation F).pos_iff.2 hgi
-    rw [map_div₀, div_lt_iff₀ hc'] at hi
-    rw [map_div₀, div_le_iff₀ hgi', mul_comm]
-    exact hi.le
-  have key := whittakerMap_stabilizeGL_leftCornerGL_one_apply_stabilizeGL h ℓ v
-    (Pi.single i (a / g.val (Fin.last m) i)) g
-  rw [hcU i _ hb] at key
-  refine ha (Units.ext ?_)
-  have := (mul_eq_right₀ hg).1 key.symm
-  simpa [mulVec_single, div_eq_mul_inv, mul_left_comm, hgi] using this
+  obtain ⟨j, -, hj⟩ := (hasBasis_nhds_zero_valuationBox F _).mem_iff.1 hU
+  refine ⟨valuationBox F (Fin (m + 1)) (-ψ.conductorExponent - j), isCompact_valuationBox _,
+    fun ℓ g hg ↦ ?_⟩
+  have : NeZero n := ⟨by omega⟩
+  have hgen : ρ.IsWhittakerGeneric ψ :=
+    isWhittakerGeneric_iff_exists.2 ⟨ℓ, ℓ.property, fun h0 ↦ hg (by simp [h0])⟩
+  -- the last row annihilates the box of level `j` under `ψ (y ⬝ᵥ x)`
+  refine mem_valuationBox.2 <| (AddChar.forall_dotProduct_eq_one_iff_forall_valuation_le
+    hgen.eventually_apply_eq_one hψ j _).1 fun y hy ↦ ?_
+  have key := whittakerMap_stabilizeGL_leftCornerGL_one_apply_stabilizeGL h ℓ v y g
+  rw [hj (mem_valuationBox.2 hy)] at key
+  rw [dotProduct_comm]
+  exact Units.ext ((mul_eq_right₀ hg).1 key.symm)
 
 variable [Field k] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) F) V} {ψ : AddChar F kˣ}
 
