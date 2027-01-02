@@ -37,13 +37,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- The mean absolute determinant of a standard Gaussian matrix, in closed form. -/
-private theorem integral_abs_det_stdGaussian {p : ℕ} {X : Fin p → Ω → EuclideanSpace ℝ (Fin p)}
-    (hX : ∀ r, HasLaw (X r) (stdGaussian (EuclideanSpace ℝ (Fin p))) P) (hind : iIndepFun X P) :
-    ∫ ω, |(Matrix.of fun r i ↦ X r ω i).det| ∂P = √(2 ^ p) * Gamma ((p + 1) / 2) / √π := by
-  simpa using integral_abs_det_gaussian (S := 1) Matrix.PosSemidef.one
-    (by simpa using hX) hind
-
 /-- In dimension `1` the mean absolute determinant of a standard Gaussian matrix is `√(2 / π)`, the
 mean absolute value of a standard normal variable. -/
 theorem integral_abs_det_stdGaussian_fin_one {X : Fin 1 → Ω → EuclideanSpace ℝ (Fin 1)}
