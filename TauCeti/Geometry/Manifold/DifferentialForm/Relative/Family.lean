@@ -61,8 +61,8 @@ submanifold, where the parameter is the time and the forms `η_p` are the veloci
 ## References
 
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
-  Springer, 2001, §6.2 (the relative Poincaré lemma) and §7.3 (its use in Moser's relative
-  theorem).
+  Springer, 2001, §6.3, Proposition 6.8 (the relative Poincaré lemma) and §7.3 (its use in Moser's
+  relative theorem).
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, GTM 82, §4.
 -/
 

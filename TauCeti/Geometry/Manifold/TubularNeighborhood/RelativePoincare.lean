@@ -40,7 +40,7 @@ the family version on a tube (`Diffeomorph.exists_isSmoothForm_family_relative_p
 ## References
 
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
-  Springer, 2001, §6.2 (the relative Poincaré lemma).
+  Springer, 2001, §6.3, Proposition 6.8 (the relative Poincaré lemma).
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 6.24.
 -/
 
