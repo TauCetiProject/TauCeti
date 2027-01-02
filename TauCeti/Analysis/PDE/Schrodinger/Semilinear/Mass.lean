@@ -61,7 +61,9 @@ theorem IsNLSSolution.norm_eq_of_ae_eq_powerNonlinearity {p q r r' : ℝ≥0∞}
     (hΦ : ∀ᵐ s ∂volume.restrict (Ioc 0 S), ∀ᵐ x ∂volume,
       Φ s x = Semilinear.powerNonlinearity μ (α + 1) (u s x)) {t : ℝ} (ht : t ∈ Icc 0 S) :
     ‖u t‖ = ‖u 0‖ := by
-  have heq := hu.eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL hE hq hn hqr hS hΦ
+  have heq := hu.eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL
+    hE hq hn hqr hS measurableSet_Ioc (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
+    Subset.rfl hΦ
   rw [heq ht]
   refine norm_schrodingerPropagator_sub_smul_schrodingerRetardedL_eq_of_im_inner_eq_zero hE hq hn
     hqr measurableSet_Ioc (u 0) ?_ t
