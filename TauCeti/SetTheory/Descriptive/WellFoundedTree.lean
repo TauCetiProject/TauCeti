@@ -116,6 +116,13 @@ theorem initialSegment_prefix_initialSegment (x : ℕ → A) {m n : ℕ} (h : m 
   | base => exact List.prefix_refl _
   | succ n _ ih => exact ih.trans (initialSegment_succ x n ▸ List.prefix_append _ _)
 
+/-- Taking the first `m` entries of a length-`n` initial segment yields the length-`min m n`
+initial segment. -/
+@[simp]
+theorem take_initialSegment (x : ℕ → A) (m n : ℕ) :
+    (initialSegment x n).take m = initialSegment x (min m n) := by
+  simp only [initialSegment_eq_range_map, ← List.map_take, List.take_range]
+
 /-- Two sequences have the same initial segment of length `n` iff they agree below `n`. -/
 theorem initialSegment_eq_initialSegment_iff {x y : ℕ → A} {n : ℕ} :
     initialSegment x n = initialSegment y n ↔ ∀ i < n, x i = y i := by
