@@ -51,8 +51,9 @@ cardinality `q`.
 * `TauCeti.mul_hallLittlewoodAlternant_add_single_eq_of_apply_eq`: its half if `a_i = a_j`.
 * `TauCeti.sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant`: the relation for
   a string of exponents, at nonzero `x_i` and for `t` with nonzero image.
-* `TauCeti.hallLittlewoodAlternant_natCast`: the factorization for a decreasing vector of natural
-  numbers.
+* `TauCeti.hallLittlewoodAlternant_natCast`: for a decreasing vector of natural numbers, the
+  factorization into the alternant, a product of `t`-factorials and the Hall–Littlewood polynomial
+  `TauCeti.hallLittlewood`.
 
 ## References
 
