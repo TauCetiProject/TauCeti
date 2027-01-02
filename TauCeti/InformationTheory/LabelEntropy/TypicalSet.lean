@@ -107,14 +107,14 @@ theorem _root_.MeasureTheory.Measure.typicalSet_monotone (μ : Measure Ω) (X₀
   obtain ⟨hl, hu⟩ := mem_typicalSet_iff.mp hx
   refine mem_typicalSet_iff.mpr ⟨le_trans ?_ hl, le_trans hu ?_⟩ <;> gcongr
 
-/-- The total product mass of typical words, times the reciprocal of the largest
+/-- The total product mass of a collection of typical words, times the reciprocal of the largest
 allowed word mass, is a lower bound for their number. -/
-theorem _root_.MeasureTheory.Measure.sum_blockProbability_mul_exp_le_card_typicalSet
-    (μ : Measure Ω) (X₀ : Ω → ι) (ε : ℝ) (n : ℕ) :
-    (∑ x ∈ typicalSet μ X₀ ε n, μ.blockProbability X₀ x) *
-      exp (n * (labelEntropy μ X₀ - ε)) ≤ #(typicalSet μ X₀ ε n) := by
-  have h := sum_le_card_nsmul (typicalSet μ X₀ ε n) (μ.blockProbability X₀) _
-    fun _ hx ↦ (mem_typicalSet_iff.mp hx).2
+theorem _root_.MeasureTheory.Measure.sum_blockProbability_mul_exp_le_card_of_subset_typicalSet
+    (μ : Measure Ω) (X₀ : Ω → ι) (ε : ℝ) (n : ℕ) {S : Finset (Fin n → ι)}
+    (hS : S ⊆ typicalSet μ X₀ ε n) :
+    (∑ x ∈ S, μ.blockProbability X₀ x) * exp (n * (labelEntropy μ X₀ - ε)) ≤ #S := by
+  have h := sum_le_card_nsmul S (μ.blockProbability X₀) _
+    fun _ hx ↦ (mem_typicalSet_iff.mp (hS hx)).2
   rwa [nsmul_eq_mul, exp_neg, ← div_eq_mul_inv, le_div_iff₀ (exp_pos _)] at h
 
 /-- At positive lengths, typicality means that the word has positive weight and its
@@ -251,7 +251,7 @@ theorem eventually_card_typicalSet_ge [IsProbabilityMeasure μ]
         exp (n * (labelEntropy μ X₀ - ε / 2)) :=
       mul_le_mul_of_nonneg_right hn.le (exp_pos _).le
     _ ≤ #(typicalSet μ X₀ (ε / 2) n) :=
-      μ.sum_blockProbability_mul_exp_le_card_typicalSet X₀ _ n
+      μ.sum_blockProbability_mul_exp_le_card_of_subset_typicalSet X₀ _ n Finset.Subset.rfl
     _ ≤ _ := Nat.cast_le.mpr (card_le_card (μ.typicalSet_monotone X₀ n (half_le_self hε.le)))
 
 end TauCeti
