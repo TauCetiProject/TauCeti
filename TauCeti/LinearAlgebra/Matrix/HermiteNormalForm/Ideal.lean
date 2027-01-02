@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Existence
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.Basis.IdealSpan
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Unique
+import TauCeti.NumberTheory.Zsqrtd.Basic
 import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 
 /-!
@@ -271,22 +272,14 @@ end Norm
 
 /-! ### Examples -/
 
-/-- The coordinates of a Gaussian integer in a basis `(1, i)` are its real and imaginary parts. -/
-private theorem equivFun_gaussianInt (ω : Basis (Fin 2) ℤ GaussianInt) (hω₀ : ω 0 = 1)
-    (hω₁ : ω 1 = ⟨0, 1⟩) (x : GaussianInt) : ω.equivFun x = ![x.re, x.im] := by
-  rw [← LinearEquiv.eq_symm_apply, equivFun_symm_apply, Fin.sum_univ_two, hω₀, hω₁]
-  ext <;> simp
-
-/-- In `ℤ[i]` with a basis `(1, i)`, the Hermite matrix of the ideal `(1 + i)` has the columns
+/-- In `ℤ[i]` with the basis `(1, i)`, the Hermite matrix of the ideal `(1 + i)` has the columns
 `(2, 0)` and `(1, 1)`: the ideal consists of the `a + b i` with `a ≡ b mod 2`. -/
-private theorem idealHermiteMatrix_span_one_add_I (ω : Basis (Fin 2) ℤ GaussianInt)
-    (hω₀ : ω 0 = 1) (hω₁ : ω 1 = ⟨0, 1⟩) :
-    ω.idealHermiteMatrix (Ideal.span {⟨1, 1⟩}) = !![2, 1; 0, 1] := by
+private theorem idealHermiteMatrix_span_one_add_I :
+    (Zsqrtd.basis (-1)).idealHermiteMatrix (Ideal.span {⟨1, 1⟩}) = !![2, 1; 0, 1] := by
   refine (IsHermitePivotedBy.isHermiteNormalForm (p := id)
-    ⟨strictMono_id, by decide, by decide, by decide, by decide⟩).idealHermiteMatrix_eq ω ?_
+    ⟨strictMono_id, by decide, by decide, by decide, by decide⟩).idealHermiteMatrix_eq _ ?_
   ext x
-  rw [mem_latticeOfMatrix, Submodule.restrictScalars_mem, Ideal.mem_span_singleton',
-    equivFun_gaussianInt ω hω₀ hω₁]
+  rw [mem_latticeOfMatrix, Submodule.restrictScalars_mem, Ideal.mem_span_singleton']
   constructor
   · rintro ⟨c, hc⟩
     have h0 : 2 * c 0 + c 1 = x.re := by simpa [vecHead, vecTail] using congrFun hc 0
@@ -296,36 +289,34 @@ private theorem idealHermiteMatrix_span_one_add_I (ω : Basis (Fin 2) ℤ Gaussi
     exact ⟨![-a.im, a.re + a.im], by ext i; fin_cases i <;> simp [vecHead, vecTail]; ring⟩
 
 /-- In `ℤ[i]`, the norm of `(1 + i)` is `2 · 1 = 2`, the product of the pivots of its Hermite
-matrix in a basis `(1, i)`. -/
-example (ω : Basis (Fin 2) ℤ GaussianInt) (hω₀ : ω 0 = 1) (hω₁ : ω 1 = ⟨0, 1⟩) :
-    Ideal.absNorm (Ideal.span {(⟨1, 1⟩ : GaussianInt)}) = 2 := by
-  have h := ω.natCast_absNorm_eq_prod_diag_idealHermiteMatrix (Ideal.span {⟨1, 1⟩})
-  rw [idealHermiteMatrix_span_one_add_I ω hω₀ hω₁, Fin.prod_univ_two] at h
+matrix in the basis `(1, i)`. -/
+example : Ideal.absNorm (Ideal.span {(⟨1, 1⟩ : GaussianInt)}) = 2 := by
+  have h := (Zsqrtd.basis (-1)).natCast_absNorm_eq_prod_diag_idealHermiteMatrix
+    (Ideal.span {⟨1, 1⟩})
+  rw [idealHermiteMatrix_span_one_add_I, Fin.prod_univ_two] at h
   have h2 : (Ideal.absNorm (Ideal.span {(⟨1, 1⟩ : GaussianInt)}) : ℤ) = 2 := by
     rw [h]
     norm_num
   exact_mod_cast h2
 
-/-- In `ℤ[i]` with a basis `(1, i)`, the matrix `diag(2, 1)` is in Hermite normal form but is not
+/-- In `ℤ[i]` with the basis `(1, i)`, the matrix `diag(2, 1)` is in Hermite normal form but is not
 the Hermite matrix of an ideal: its lattice `2ℤ + ℤi` contains `i` but not `i · i = -1`. -/
-example (ω : Basis (Fin 2) ℤ GaussianInt) (hω₀ : ω 0 = 1) (hω₁ : ω 1 = ⟨0, 1⟩) :
-    ¬∃ I : Ideal GaussianInt, I ≠ ⊥ ∧ ω.idealHermiteMatrix I = !![2, 0; 0, 1] := by
-  have hω := equivFun_gaussianInt ω hω₀ hω₁
+example : ¬∃ I : Ideal GaussianInt,
+    I ≠ ⊥ ∧ (Zsqrtd.basis (-1)).idealHermiteMatrix I = !![2, 0; 0, 1] := by
   rw [(IsHermitePivotedBy.isHermiteNormalForm (p := id)
-    ⟨strictMono_id, by decide, by decide, by decide, by decide⟩).exists_idealHermiteMatrix_eq_iff ω]
+    ⟨strictMono_id, by decide, by decide, by decide, by decide⟩).exists_idealHermiteMatrix_eq_iff]
   intro h
-  obtain ⟨c, hc⟩ := mem_latticeOfMatrix.mp <| h 1 (ω 1) <| mem_latticeOfMatrix.mpr
-    ⟨![0, 1], by rw [hω, hω₁]; ext i; fin_cases i <;> simp⟩
+  obtain ⟨c, hc⟩ := mem_latticeOfMatrix.mp <| h 1 (Zsqrtd.basis (-1) 1) <|
+    mem_latticeOfMatrix.mpr ⟨![0, 1], by ext i; fin_cases i <;> simp⟩
   have h0 := congrFun hc 0
-  rw [hω, hω₁] at h0
   simp at h0
   omega
 
-/-- In `ℤ[i]` with a basis `(1, i)`, the matrix with columns `(2, 0)` and `(1, 1)` passes the
+/-- In `ℤ[i]` with the basis `(1, i)`, the matrix with columns `(2, 0)` and `(1, 1)` passes the
 criterion: it is the Hermite matrix of the nonzero ideal `(1 + i)`. -/
-example (ω : Basis (Fin 2) ℤ GaussianInt) (hω₀ : ω 0 = 1) (hω₁ : ω 1 = ⟨0, 1⟩) :
-    ∃ I : Ideal GaussianInt, I ≠ ⊥ ∧ ω.idealHermiteMatrix I = !![2, 1; 0, 1] := by
-  refine ⟨_, ?_, idealHermiteMatrix_span_one_add_I ω hω₀ hω₁⟩
+example : ∃ I : Ideal GaussianInt,
+    I ≠ ⊥ ∧ (Zsqrtd.basis (-1)).idealHermiteMatrix I = !![2, 1; 0, 1] := by
+  refine ⟨_, ?_, idealHermiteMatrix_span_one_add_I⟩
   rw [ne_eq, Ideal.span_singleton_eq_bot]
   exact fun h ↦ one_ne_zero (congrArg Zsqrtd.re h)
 
