@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Order.Truss.OneTruss
+public import TauCeti.Order.Truss.SingReg
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Order.Atoms.Finite
 
@@ -42,6 +42,9 @@ also shows that bordisms compose and have identities; the resulting category is 
 * `OneTruss.IsBordism.comp`: the relational composite of bordisms through a finite 1-truss is a
   bordism, with `sing_(R' ∘ R) = sing_R' ∘ sing_R` (`OneTruss.IsBordism.singFun_comp`) and
   `reg^(R' ∘ R) = reg^R ∘ reg^R'` (`OneTruss.IsBordism.regFun_comp`).
+
+* `OneTruss.IsSingFun.of_monotone_of_isOpen`: if the source is open, every frame-monotone map
+  of singular elements is a singular function.
 
 ## References
 
@@ -408,6 +411,34 @@ lemma coe_bordismEquivSingFun_symm_apply (f : {f : t.sing → s.sing // t.IsSing
   (rfl)
 
 end Equiv
+
+section Open
+
+variable {T S : Type*} [PartialOrder T] [PartialOrder S] {t : OneTruss T} {s : OneTruss S}
+
+/-! ### Singular functions from an open 1-truss -/
+
+/-- If the source is open, a frame-monotone map of singular elements is a singular function:
+there is no singular endpoint to constrain. -/
+lemma IsSingFun.of_monotone_of_isOpen [Fintype T] [Nonempty T] (ht : t.IsOpen)
+    {f : t.sing → s.sing}
+    (hf : ∀ ⦃a b : t.sing⦄, t.toFrame (a : T) ≤ t.toFrame (b : T) →
+      s.toFrame (f a : S) ≤ s.toFrame (f b : S)) :
+    t.IsSingFun s f where
+  mono := hf
+  isMin _ ha := (not_isMin_toFrame_of_mem_sing_of_isOpen ht ha).elim
+  isMax _ ha := (not_isMax_toFrame_of_mem_sing_of_isOpen ht ha).elim
+
+/-- If the source is open, a singular function is exactly a frame-monotone map of singular
+elements. -/
+lemma isSingFun_iff_monotone_of_isOpen [Fintype T] [Nonempty T] (ht : t.IsOpen)
+    {f : t.sing → s.sing} :
+    t.IsSingFun s f ↔
+      ∀ ⦃a b : t.sing⦄, t.toFrame (a : T) ≤ t.toFrame (b : T) →
+        s.toFrame (f a : S) ≤ s.toFrame (f b : S) :=
+  ⟨fun hf => hf.mono, IsSingFun.of_monotone_of_isOpen ht⟩
+
+end Open
 
 /-! ### Regular functions -/
 

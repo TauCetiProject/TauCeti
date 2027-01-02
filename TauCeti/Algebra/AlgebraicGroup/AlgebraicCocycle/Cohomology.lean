@@ -190,10 +190,10 @@ theorem newtonPoint_one :
 point of a class to that of its image. -/
 @[simp]
 theorem newtonPoint_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
-    newtonPoint (map φ x) = mapCocharacterQuotient φ (newtonPoint x) := by
+    newtonPoint (map φ x) = mapBialgHomQuotient φ (newtonPoint x) := by
   obtain ⟨b, rfl⟩ := mk_surjective x
   rw [map_mk, newtonPoint_mk, newtonPoint_mk, AlgebraicCocycle.newtonPoint_map,
-    mapCocharacterQuotient_mk]
+    mapBialgHomQuotient_mk]
 
 /-- **The Newton point is Galois-invariant**: this is the relation `Ad(x(w)) ∘ σ(ν) = ν` on
 conjugacy classes. -/
@@ -248,7 +248,7 @@ elements is central, that is, if it factors through the center of `G`. -/
 def IsBasic (x : AlgebraicH1 S H) : Prop :=
   lift (fun b : AlgebraicCocycle S H ↦
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newtonPoint.toAlgHom))
-    (fun g _ ↦ propext (isCentralPoint_smul_cocharacter_iff g)) x
+    (fun g _ ↦ propext (isCentralPoint_smul_bialgHom_iff g)) x
 
 /-- The class of `(ν, x)` is basic exactly when `ν` is central. -/
 @[simp]

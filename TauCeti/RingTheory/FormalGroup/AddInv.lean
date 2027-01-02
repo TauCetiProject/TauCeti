@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FormalGroup.Basic
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Order
 import Mathlib.Tactic.LinearCombination
 
@@ -314,14 +315,8 @@ theorem map_addInvX (φ : R →+* S) : PowerSeries.map φ F.addInvX = (F.map φ)
     simp
   refine ((F.map φ).eq_addInvX_iff_subst_left_eq_zero (.of_constantCoeff_zero' hφ)).mpr ?_
   have h := congrArg (MvPowerSeries.map φ) F.subst_addInvX_X_eq_zero
-  rw [MvPowerSeries.map_subst F.hasSubst_addInvX_X, map_zero] at h
-  rw [map_toPowerSeries, ← h]
-  congr 1
-  funext i
-  fin_cases i
-  · -- `PowerSeries.map` is by definition `MvPowerSeries.map` in the unique variable
-    rfl
-  · exact (PowerSeries.map_X φ).symm
+  rwa [MvPowerSeries.map_subst_finTwo φ F.hasSubst_addInvX_X, map_zero,
+    ← PowerSeries.map_eq_mvPowerSeries_map, PowerSeries.map_X, ← map_toPowerSeries] at h
 
 /-- The formal inverse of the additive formal group law `X + Y` is `-X`. -/
 @[simp]

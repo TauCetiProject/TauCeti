@@ -85,21 +85,12 @@ of `X` which are images of rational points is infinite. -/
 theorem infinite_range_rationalSections {k : Type u} [Field k] [IsSepClosed k]
     {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [Smooth f] (hdim : 0 < topologicalKrullDim X) :
     (Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default).Infinite := by
-  intro hfin
-  set A := Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default
-  have hcl : A ⊆ closedPoints X := by
-    rintro _ ⟨s, rfl⟩
-    have h : s.val default = s.val (IsLocalRing.closedPoint k) :=
-      congrArg s.val (Subsingleton.elim _ _)
-    simpa only [mem_closedPoints_iff, h] using
-      TauCeti.AlgebraicGeometry.isClosed_singleton_of_section s.property
-  -- A finite set of closed points is closed and discrete, and `A` is dense, so `X` is discrete.
-  have huniv : A = Set.univ := (hfin.isClosed_of_subset_closedPoints hcl).closure_eq.symm.trans
-    (denseRange_rationalSections f).closure_range
-  have hdisc := hfin.isDiscrete_of_subset_closedPoints hcl
-  rw [huniv, isDiscrete_univ_iff] at hdisc
-  have h0 := topologicalKrullDim_zero_of_discreteTopology X
-  exact hdim.not_ge h0
+  refine (denseRange_rationalSections f).infinite_of_subset_closedPoints ?_ hdim
+  rintro _ ⟨s, rfl⟩
+  have h : s.val default = s.val (IsLocalRing.closedPoint k) :=
+    congrArg s.val (Subsingleton.elim _ _)
+  simpa only [mem_closedPoints_iff, h] using
+    TauCeti.AlgebraicGeometry.isClosed_singleton_of_section s.property
 
 /-- A smooth scheme of positive Krull dimension over a separably closed field has, for every `n`,
 `n` rational points with distinct images. -/

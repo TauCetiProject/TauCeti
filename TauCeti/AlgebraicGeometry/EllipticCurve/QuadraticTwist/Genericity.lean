@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Abelian
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.LargeImage
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.DecomposedGeneric
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Genericity
@@ -67,9 +68,8 @@ theorem isAbsolutelyIrreducible_and_isDecomposedGeneric_dual_quadraticTwistAt
       ∀ b : Basis (Fin 2) (ZMod p)
           (Dual (ZMod p)
             (AddSubgroup.torsionBy ((E.quadraticTwistAt t)⁄Ω).toAffine.Point (p : ℤ))),
-        ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
-          (((E.quadraticTwistAt t).torsionGaloisRepresentation Ω p).dual.asGroupHom.comp
-            (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K)))).IsDecomposedGeneric := by
+        ((((E.quadraticTwistAt t).torsionGaloisRepresentation Ω p).dual.matrixHom b).comp
+          (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).IsDecomposedGeneric := by
   have := E.isElliptic_quadraticTwistAt ht
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
   obtain ⟨s, hs⟩ := IsSepClosed.exists_pow_nat_eq (algebraMap K Ω (E.Ψ₂Sq.eval t)) 2
@@ -79,7 +79,7 @@ theorem isAbsolutelyIrreducible_and_isDecomposedGeneric_dual_quadraticTwistAt
   refine ⟨isAbsolutelyIrreducible_dual_torsionGaloisRepresentation_comp_restrictScalarsHom _ hp
     (Nat.cast_ne_zero.2 (NeZero.ne p)) hB, fun b ↦ ?_⟩
   exact
-  isDecomposedGeneric_unitsMap_toMatrixAlgEquiv_dual_torsionGaloisRepresentation_restrictScalarsHom
+  isDecomposedGeneric_matrixHom_dual_torsionGaloisRepresentation_comp_restrictScalarsHom
     _ hp hpK hB b
 
 end WeierstrassCurve

@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Domain
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
+import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
@@ -51,9 +53,15 @@ an explicit exterior conformal map. The closed region `P_n` bounded by `H_n`, th
   interior of `P_n` is a Jordan domain, and `P_n` has frontier `H_n`.
 * `TauCeti.ball_subset_interior_hypocycloidRegion`: `P_n` contains a disc of radius
   `(n - 2) / (n - 1)` about `0`.
+* `TauCeti.norm_hypocycloidMap_eq_iff`: for `n ≠ 1` and `|z| = 1`, the radius `|Φ_n(z)|` equals
+  `n / (n - 1)` exactly when `z^n = 1`.
+* `TauCeti.image_hypocycloid_inter_sphere`: for `n ≥ 2`, the scaled hypocycloid `((n - 1)/n) H_n`
+  meets the unit circle exactly at the `n`-th roots of unity.
 * `TauCeti.rollingCircle_eq_mul_hypocycloidMap`: the description of `H_n` by a rolling circle.
 * `TauCeti.image_hypocycloid_four_eq`: the scaled astroid `(3/4) H_4` is the curve
   `|x|^(2/3) + |y|^(2/3) = 1`.
+* `TauCeti.image_hypocycloid_four_inter_sphere`: the scaled astroid meets the unit circle
+  exactly at `±1` and `±i`.
 
 ## References
 
@@ -377,6 +385,63 @@ theorem image_hypocycloidRegion_eq_filledHull (hn : 3 ≤ n) (c : ℂ) {l : ℂ}
   have he : (fun z ↦ c + l * z) = e := by ext; simp [e]
   rw [hypocycloidRegion_eq_filledHull hn, he, e.image_filledHull fun _ ↦ e.isBounded_image_iff]
 
+/-! ## Cusps on the outer circle -/
+
+/-- For `n ≠ 1` and `z` on the unit circle, `Φ_n(z)` has the cusp radius `n / (n - 1)` exactly when
+`z ^ n = 1`. -/
+theorem norm_hypocycloidMap_eq_iff (hn : n ≠ 1) (hz : ‖z‖ = 1) :
+    ‖hypocycloidMap n z‖ = n / (n - 1) ↔ z ^ n = 1 := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp [hypocycloidMap_apply, div_neg]
+  have hn2 : 2 ≤ n := by omega
+  refine ⟨fun h ↦ ?_, norm_hypocycloidMap_of_pow_eq_one hn2⟩
+  have h1 : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
+  have hz0 : z ≠ 0 := norm_ne_zero_iff.mp (by rw [hz]; exact one_ne_zero)
+  have hnorm : ‖z ^ ((1 : ℤ) - n) / ((n : ℂ) - 1)‖ = 1 / ((n : ℝ) - 1) := by
+    rw [norm_div, norm_zpow, hz, one_zpow, ← ofReal_natCast, norm_ofReal_sub_one h1.le]
+  rw [hypocycloidMap_apply] at h
+  have hr := sameRay_iff_norm_add.mpr (h.trans (by
+    rw [hz, hnorm]
+    field_simp
+    ring))
+  have he := hr.norm_smul_eq
+  rw [hz, one_smul, hnorm, real_smul] at he
+  push_cast at he
+  have hn' := natCast_sub_one_ne_zero hn
+  have hpow : z ^ ((1 : ℤ) - n) = z := by
+    rw [one_div, inv_mul_eq_div] at he
+    exact (div_left_inj₀ hn').mp he
+  rw [zpow_sub₀ hz0, zpow_one, zpow_natCast] at hpow
+  apply mul_left_cancel₀ hz0
+  exact ((div_eq_iff (pow_ne_zero n hz0)).mp hpow).symm.trans (mul_one z).symm
+
+/-- For `n ≥ 2`, after scaling the cusp radius to one, the hypocycloid meets the unit circle
+precisely at the `n`-th roots of unity. This includes `n = 2`, where the scaled
+hypocycloid is the segment from `-1` to `1`. -/
+theorem image_hypocycloid_inter_sphere (hn : 2 ≤ n) :
+    ((fun z ↦ ((n : ℂ) - 1) / n * z) '' hypocycloid n) ∩ sphere 0 1 =
+      {z | z ^ n = 1} := by
+  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have h1 : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
+  have hc (w : ℂ) (hw : w ^ n = 1) :
+      ((n : ℂ) - 1) / n * hypocycloidMap n w = w := by
+    have hn' : (n : ℂ) - 1 ≠ 0 := natCast_sub_one_ne_zero (by omega)
+    rw [hypocycloidMap_of_pow_eq_one (by omega) hw]
+    field_simp
+  ext z
+  simp only [mem_inter_iff, mem_image, mem_hypocycloid_iff, mem_sphere_zero_iff_norm,
+    mem_ofPred_eq]
+  constructor
+  · rintro ⟨⟨_, ⟨w, hw, rfl⟩, rfl⟩, h⟩
+    rw [norm_mul, norm_div, norm_natCast, ← ofReal_natCast, norm_ofReal_sub_one h1.le] at h
+    have he : w ^ n = 1 := (norm_hypocycloidMap_eq_iff (by omega) hw).mp (by
+      field_simp at h ⊢
+      linarith)
+    rwa [hc w he]
+  · intro h
+    have hz := norm_eq_one_of_pow_eq_one h (by omega)
+    exact ⟨⟨_, ⟨z, hz, rfl⟩, hc z h⟩, hz⟩
+
 /-! ## The deltoid and the astroid -/
 
 /-- The deltoid, `n = 3`, is the curve `exp(it) + exp(-2it) / 2`. -/
@@ -433,5 +498,15 @@ theorem image_hypocycloid_four_eq :
     have hu : ‖(⟨cubeRoot z.re, cubeRoot z.im⟩ : ℂ)‖ = 1 := (hnorm _).mpr hz
     refine ⟨_, ⟨_, hu, rfl⟩, ?_⟩
     rw [hypocycloidMap_four_of_norm_eq_one hu, pow_three_cubeRoot, pow_three_cubeRoot, re_add_im]
+
+/-- The scaled astroid `(3/4) H_4` meets the unit circle exactly at `1`, `-1`, `i` and `-i`. -/
+theorem image_hypocycloid_four_inter_sphere :
+    ((fun z ↦ 3 / 4 * z) '' hypocycloid 4) ∩ sphere 0 1 = {1, -1, I, -I} := by
+  rw [show (3 / 4 : ℂ) = (((4 : ℕ) : ℂ) - 1) / (4 : ℕ) by norm_num,
+    image_hypocycloid_inter_sphere (by decide)]
+  ext z
+  simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
+  rw [show z ^ 4 = (z ^ 2) ^ 2 by ring, sq_eq_one_iff, sq_eq_one_iff,
+    ← I_sq, sq_eq_sq_iff_eq_or_eq_neg, or_assoc]
 
 end TauCeti

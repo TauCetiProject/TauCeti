@@ -11,7 +11,8 @@ public import Mathlib.Algebra.Group.Idempotent
 /-!
 # Basic identities for finite products and sums in monoids and groups
 
-This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with four identities:
+This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with identities for finite
+products and sums.
 
 * `Finset.mul_prod_congr` (`Finset.add_sum_congr`): if `a * f i = a * g i` for every `i ∈ s`, then
   `a * ∏ i ∈ s, f i = a * ∏ i ∈ s, g i`.
@@ -23,6 +24,8 @@ This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with fou
   `(∏ i ∈ t, b i) / (∏ i ∈ t, a i) = ∏ i ∈ s, (b i / a i)`.
 * `Finset.prod_pair_of_isIdempotentElem`: if `f a` is idempotent, then
   `∏ i ∈ {a, b}, f i = f a * f b`, also when `a = b`.
+* `Finset.prod_const_mul_pow_mul` (`Finset.sum_const_add_nsmul_add`): a constant factor contributes
+  once per index, and the exponents of a fixed base add across the product.
 -/
 
 public section
@@ -74,5 +77,15 @@ theorem prod_pair_of_isIdempotentElem {ι M : Type*} [CommMonoid M] [DecidableEq
   obtain rfl | hab := eq_or_ne a b
   · rw [pair_eq_singleton, prod_singleton, ha.eq]
   · exact prod_pair hab
+
+/-- In a product of factors `c * q ^ (e i) * v i`, the constants multiply to `c ^ #s`
+and the powers of `q` combine by adding their exponents. -/
+@[to_additive
+  /-- In a sum of terms `c + e i • q + v i`, the constants add up to `#s • c` and the multiples of
+  `q` combine by adding their coefficients. -/]
+theorem prod_const_mul_pow_mul {ι M : Type*} [CommMonoid M] (s : Finset ι) (c q : M)
+    (e : ι → ℕ) (v : ι → M) :
+    ∏ i ∈ s, c * q ^ (e i) * v i = c ^ #s * q ^ (∑ i ∈ s, e i) * ∏ i ∈ s, v i := by
+  rw [prod_mul_distrib, prod_mul_distrib, prod_const, prod_pow_eq_pow_sum]
 
 end Finset

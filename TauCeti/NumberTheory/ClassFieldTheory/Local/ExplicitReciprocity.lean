@@ -98,31 +98,24 @@ theorem lubinTateCharacter_mk_eq_mul_of_isArithFrobeniusLift (hπ : Irreducible 
     lubinTateCharacter hϖ (σ : Field.absoluteGaloisGroupAbelianization K) =
       v * lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) := by
   -- a common extension `τ` of `σ` and of the Frobenius of `Breve K`, on a field `Ω`
-  obtain ⟨Ω, _, ι, j, τ, hj, hτι, hτj⟩ := exists_ringEquiv_extends_galAction σ
+  obtain ⟨Ω, _, _, _, ι, j, -, hτ⟩ :=
+    exists_isAlgClosed_forall_exists_algEquiv_extends_galAction K
+  obtain ⟨τ, hτι, hτj⟩ := hτ σ
   rw [isArithFrobeniusLift_def.1 hσ, ← frobenius_eq_galAction] at hτj
-  let _ : Algebra 𝒪[K] Ω := (ι.comp (algebraMap 𝒪[K] (AlgebraicClosure K))).toAlgebra
-  let _ : Algebra 𝒪[Breve K] Ω := (j.comp (algebraMap 𝒪[Breve K] (Breve K))).toAlgebra
-  have hι (x : 𝒪[K]) : algebraMap 𝒪[K] Ω x = ι (algebraMap 𝒪[K] (AlgebraicClosure K) x) := by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
-  have hj' (x : 𝒪[Breve K]) : algebraMap 𝒪[Breve K] Ω x = j x := by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply]
-  -- `j` and `ι` agree on `K`, because they agree on the maximal unramified extension
-  have hK (a : K) : j (algebraMap K (Breve K) a) = ι (algebraMap K (AlgebraicClosure K) a) := by
-    rw [IsScalarTower.algebraMap_apply K (Unramified K) (AlgebraicClosure K),
-      IntermediateField.algebraMap_apply, ← hj, ← coe_toAlgHom, AlgHom.commutes]
+  let _ : Algebra 𝒪[Breve K] Ω := ((j : Breve K →+* Ω).comp (algebraMap 𝒪[Breve K] _)).toAlgebra
+  have hj (x : 𝒪[Breve K]) : algebraMap 𝒪[Breve K] Ω x = j x := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply,
+      RingHom.coe_coe]
   have : IsScalarTower 𝒪[K] 𝒪[Breve K] Ω := .of_algebraMap_eq fun x ↦ by
-    rw [hι, hj', ← Algebra.algebraMap_ofSubsemiring_apply, algebraMap_algebraMap_integer_breve, hK,
-      IsScalarTower.algebraMap_apply 𝒪[K] K, Algebra.algebraMap_ofSubsemiring_apply]
-  have hτ (x : 𝒪[K]) : τ (algebraMap 𝒪[K] Ω x) = algebraMap 𝒪[K] Ω x := by
-    rw [hι, hτι, IsScalarTower.algebraMap_apply 𝒪[K] K (AlgebraicClosure K)]
-    -- `rw` cannot use this lemma: the type of `σ` is `Gal(AlgebraicClosure K/K)` only by unfolding
-    exact congrArg ι (AlgEquiv.commutes (A₁ := AlgebraicClosure K) σ _)
-  -- `ι` as a homomorphism of `𝒪[K]`-algebras; it has the same underlying function
-  let ι' : AlgebraicClosure K →ₐ[𝒪[K]] Ω := { ι with commutes' := fun x ↦ (hι x).symm }
-  have hι' (x : AlgebraicClosure K) : ι' x = ι x := rfl
-  exact lubinTateCharacter_mk_eq_mul_of_commutes hπ hϖ hv ι' (τ := .ofCommutes τ hτ)
-    (fun x ↦ by rw [AlgEquiv.ofCommutes_apply, hι', hτι, hι'])
-    fun x ↦ by rw [AlgEquiv.ofCommutes_apply, hj', hτj, hj', coe_integerFrobenius_apply]
+    rw [hj, ← Algebra.algebraMap_ofSubsemiring_apply, algebraMap_algebraMap_integer_breve,
+      AlgHom.commutes, IsScalarTower.algebraMap_apply 𝒪[K] K,
+      Algebra.algebraMap_ofSubsemiring_apply]
+  refine lubinTateCharacter_mk_eq_mul_of_commutes hπ hϖ hv (ι.restrictScalars 𝒪[K])
+    (τ := τ.restrictScalars 𝒪[K]) (fun x ↦ ?_) fun x ↦ ?_
+  · -- `toAlgEquiv σ` is `σ`, seen as an element of `Gal(AlgebraicClosure K/K)`, by definition
+    exact DFunLike.congr_fun hτι x
+  · rw [hj, hj, coe_integerFrobenius_apply]
+    simpa using DFunLike.congr_fun hτj (x : Breve K)
 
 /-- **The explicit Lubin–Tate reciprocity law for units**: `χ_π(Art(u)) = u⁻¹`. -/
 @[simp]
@@ -149,11 +142,11 @@ theorem lubinTateCharacter_artinMap_unitsProdHom (hπ : Irreducible π)
     lubinTateCharacter hπ (artinMap K (unitsProdHom hπ p)) = p.2⁻¹ := by
   simp [lubinTateCharacter_artinMap_uniformizer hπ (Units.val_mk0 _)]
 
-/-- **The explicit Lubin–Tate reciprocity law on torsion points** (LT65, §2, Theorem 3). Let `φ` be
-the series `[u⁻¹]_f`, that is, the series with zero constant term, linear coefficient `u⁻¹` and
-`f ∘ φ = φ ∘ f`, and let `P` be a polynomial congruent to `φ` modulo the `m`-th iterate of `f`. Then
-every lift `σ` of the Artin symbol of `π ^ r u` sends each root `t` of the `m`-th iterate of `f` to
-`P(t)`, the value of `[u⁻¹]_f` at `t`. -/
+/-- **The explicit Lubin–Tate reciprocity law on torsion points** (LT65, §2, formula (15) and the
+corollary of Theorem 3). Let `φ` be the series `[u⁻¹]_f`, that is, the series with zero constant
+term, linear coefficient `u⁻¹` and `f ∘ φ = φ ∘ f`, and let `P` be a polynomial congruent to `φ`
+modulo the `m`-th iterate of `f`. Then every lift `σ` of the Artin symbol of `π ^ r u` sends each
+root `t` of the `m`-th iterate of `f` to `P(t)`, the value of `[u⁻¹]_f` at `t`. -/
 theorem artinMap_apply_lubinTate_root (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f) (x : Kˣ) (hx : (x : K) = π)
     (r : ℤ) (u : 𝒪[K]ˣ) {φ : PowerSeries 𝒪[K]}

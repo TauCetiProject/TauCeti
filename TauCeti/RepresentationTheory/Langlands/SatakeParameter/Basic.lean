@@ -56,8 +56,9 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
 ## Main results
 
 * `Representation.hasSatakeParameter_iff`: it suffices to test one uniformizer.
-* `Representation.hasSatakeParameter_diagonal_iff`: diagonal parameters in terms of the Hecke
-  eigenvalues.
+* `Representation.hasSatakeParameter_diagonal_iff_glnHeckePolynomial_eq_prod` and
+  `Representation.hasSatakeParameter_diagonal_iff`: diagonal parameters in terms of the Hecke
+  polynomial and of the Hecke eigenvalues.
 * `Representation.exists_hasSatakeParameter_iff`: existence.
 * `Representation.HasSatakeParameter.isConj`, `Representation.HasSatakeParameter.congr_isConj`:
   the parameters of `ρ` form one conjugacy class.
@@ -221,6 +222,23 @@ theorem hasSatakeParameter_comp_mapEquiv_iff
     MonoidHom.ext fun g ↦ Units.ext <| by simp [hu]
   rw [he, ← (ρ.compConjEquiv (MonoidHom.id _) u).hasSatakeParameter_iff, MonoidHom.comp_id]
 
+/-- **Diagonal Satake parameters and the Hecke polynomial.** The diagonal matrix with entries `zⱼ`
+is a Satake parameter of `ρ` exactly if the Hecke algebra acts on the fixed vectors through a
+character with Hecke polynomial `∏ⱼ (X - √q ^ (n - 1) zⱼ)`. -/
+theorem hasSatakeParameter_diagonal_iff_glnHeckePolynomial_eq_prod (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (z : Fin n → ℂˣ) :
+    ρ.HasSatakeParameter R (GeneralLinearGroup.diagonal z) ↔
+      ∃ θ, ρ.HasSphericalCharacter (integralGL R K (Fin n)) θ ∧
+        glnHeckePolynomial n (Nat.card (ResidueField R) : ℂ)
+            (fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j))) =
+          ∏ j, (X - C ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) * z j)) := by
+  have hs : Module.End.IsSemisimple (GeneralLinearGroup.diagonal z).val.mulVecLin :=
+    toLin'_apply' (GeneralLinearGroup.diagonal z).val ▸
+      isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal (E := 1) (d := fun j ↦ (z j : ℂ)) (by simp)
+  rw [hasSatakeParameter_iff hϖ hπ, and_iff_right hs, GeneralLinearGroup.coe_diagonal_apply,
+    ← diagonal_smul, charpoly_diagonal]
+  simp only [Pi.smul_apply, smul_eq_mul]
+
 /-- **The Satake parameter and the Hecke eigenvalues.** The diagonal matrix with entries `zⱼ` is a
 Satake parameter of `ρ` exactly if the Hecke algebra acts on the fixed vectors through a character
 with value `√q ^ (i (n - i)) eᵢ(z)` at the `i`-th standard Hecke operator, for `0 ≤ i ≤ n`. -/
@@ -231,16 +249,11 @@ theorem hasSatakeParameter_diagonal_iff (hϖ : Irreducible ϖ) (hπ : algebraMap
         θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n i)) =
           (√(Nat.card (ResidueField R)) : ℂ) ^ ((i : ℕ) * (n - i)) *
             (Finset.univ.val.map fun j ↦ (z j : ℂ)).esymm i := by
-  have hs : Module.End.IsSemisimple (GeneralLinearGroup.diagonal z).val.mulVecLin :=
-    toLin'_apply' (GeneralLinearGroup.diagonal z).val ▸
-      isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal (E := 1) (d := fun j ↦ (z j : ℂ)) (by simp)
-  rw [hasSatakeParameter_iff hϖ hπ, and_iff_right hs]
+  rw [hasSatakeParameter_diagonal_iff_glnHeckePolynomial_eq_prod hϖ hπ]
   refine exists_congr fun θ ↦ and_congr_right fun _ ↦ ?_
   rw [← glnHeckePolynomial_eq_prod_X_sub_C_iff_eq_pow_mul_esymm
     (Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)).isUnit,
-    Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast,
-    GeneralLinearGroup.coe_diagonal_apply, ← diagonal_smul, charpoly_diagonal]
-  simp
+    Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
 
 /-- **Existence of the Satake parameter.** A representation has a Satake parameter exactly if the
 spherical Hecke algebra acts on its nonzero space of fixed vectors through a character. -/

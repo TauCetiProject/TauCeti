@@ -27,6 +27,9 @@ row, a nonzero vector `ξ`, and a coset in `Uₙ(K) \ GLₙ(K)`.
   representative of a coset is its only element.
 * `TauCeti.UpperUnitriangularQuotient.mk_eq_mk_iff`: `x` and `y` have the same coset exactly when
   `x = u y` for an upper-unitriangular `u`.
+* `TauCeti.UpperUnitriangularQuotient.apply_leftCornerGL_map_zero_mul_eq_of_mk_eq`: for a function
+  `F` on `GLₙ₊₁(S)` invariant under the upper-unitriangular matrices over `R`, the value
+  `F ([[γ, 0], [0, 1]] g)` depends only on the coset of `γ` in `Uₙ(R) \ GLₙ(R)`.
 -/
 
 public section
@@ -68,6 +71,22 @@ theorem mk_eq_mk_iff {m R : Type*} [Fintype m] [LinearOrder m] [Ring R] {x y : G
       ∃ u ∈ upperUnitriangularGroup m R, u * y = x := by
   rw [eq_comm, MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, Subtype.exists]
   simp only [exists_prop, Subgroup.smul_def, smul_eq_mul]
+
+/-- Let `f : R → S` be a ring homomorphism, and let `F` be a function on `GLₙ₊₁(S)` left invariant
+under the images of the upper-unitriangular matrices over `R`. Then `F ([[γ, 0], [0, 1]] g)`, for
+`γ ∈ GLₙ(R)`, depends only on the coset of `γ` in `Uₙ(R) \ GLₙ(R)`. -/
+theorem apply_leftCornerGL_map_zero_mul_eq_of_mk_eq {R S X : Type*} [CommRing R] [CommRing S]
+    {n : ℕ} {f : R →+* S} {F : GL (Fin (n + 1)) S → X}
+    (hF : ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) g,
+      F (UpperUnitriangularGroup.map f u * g) = F g) {γ δ : GL (Fin n) R}
+    (h : (Quotient.mk _ γ : UpperUnitriangularQuotient (Fin n) R) = Quotient.mk _ δ)
+    (g : GL (Fin (n + 1)) S) :
+    F (leftCornerGL (GeneralLinearGroup.map f γ) 0 * g) =
+      F (leftCornerGL (GeneralLinearGroup.map f δ) 0 * g) := by
+  obtain ⟨u, hu, rfl⟩ := mk_eq_mk_iff.1 h
+  rw [← hF (UpperUnitriangularGroup.lastColumnEquiv (⟨u, hu⟩, 0))
+    (leftCornerGL (GeneralLinearGroup.map f δ) 0 * g), ← mul_assoc]
+  simp
 
 variable {n : ℕ} {K : Type*} [DivisionRing K]
 

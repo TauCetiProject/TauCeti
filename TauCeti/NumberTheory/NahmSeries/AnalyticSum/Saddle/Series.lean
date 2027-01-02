@@ -38,7 +38,7 @@ the function `TauCeti.nahmSaddleRemainder` in `TauCeti.nahmSummand_mul_pow_eq`
 unity, this series is the asymptotic expansion of that function
 (`TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder`). The resulting expansion of the sum
 of the terms in a residue class is `TauCeti.isBigO_exp_neg_mul_tsum_nahmSummand_sub`
-(`TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion`).
+(`TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion.Basic`).
 
 The series is defined as a formal power series in `t` whose coefficients are polynomials in `v`. The
 polynomial `P_{k,p}` has total degree at most `3 p` and the parity of `p`, and `P_{k,0} = 1`. By

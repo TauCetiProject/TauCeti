@@ -22,6 +22,7 @@ generate the target as a closed star subalgebra.
   agree for selfadjoint `x`.
 * `StarAlgHom.topologicalClosure_adjoin_eq_top`: a set containing the images of star algebra
   generators under a dense-range homomorphism generates the target as a closed star subalgebra.
+* `StarSubalgebra.isClosed_coe_top`: the whole algebra is a closed star subalgebra, as an instance.
 -/
 
 public section
@@ -47,3 +48,10 @@ theorem StarAlgHom.topologicalClosure_adjoin_eq_top {B : Type*}
     rw [StarAlgHom.range_eq_map_top, ← hs, StarAlgHom.map_adjoin]
     exact StarAlgebra.adjoin_mono ht
   exact StarSubalgebra.dense_iff_topologicalClosure_eq_top.mp (hf.mono fun _ hx ↦ hle hx)
+
+/-- The whole algebra is a closed star subalgebra. Mathlib's `StarSubalgebra.cstarAlgebra` takes
+closedness as an instance argument. -/
+instance StarSubalgebra.isClosed_coe_top {R A : Type*} [CommSemiring R] [StarRing R]
+    [TopologicalSpace A] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A] :
+    IsClosed ((⊤ : StarSubalgebra R A) : Set A) :=
+  isClosed_univ

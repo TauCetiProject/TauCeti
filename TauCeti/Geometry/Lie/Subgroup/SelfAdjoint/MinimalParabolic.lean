@@ -157,6 +157,15 @@ theorem expUnit_mem_minimalParabolic {H : Matrix m m ℝ} (hH : H ∈ 𝔞) :
   (le_sup_right.trans le_sup_left : _ ≤ G.minimalParabolic 𝔞 H₀)
     (subset_closure (Set.mem_image_of_mem _ hH))
 
+/-- The group `P` is monotone in `G`. -/
+theorem minimalParabolic_mono {G' : Subgroup (GL m ℝ)} (h : G' ≤ G)
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) (H₀ : Matrix m m ℝ) :
+    G'.minimalParabolic 𝔞 H₀ ≤ G.minimalParabolic 𝔞 H₀ := by
+  rw [minimalParabolic_def, minimalParabolic_def]
+  refine sup_le_sup (sup_le_sup_right (fun k hk ↦ ?_) _) (dynamicUnipotent_mono h H₀)
+  rw [mem_orthogonalCentralizer] at hk ⊢
+  exact ⟨h hk.1, hk.2⟩
+
 variable (G) in
 /-- For `𝔞 = 0` and `H₀ = 0`, the group `P` is the orthogonal part of `G`. For `G = GL m ℝ` this
 misses the central `2 • 1`, so maximality of `𝔞` is needed for `P` to contain the centre. -/

@@ -9,10 +9,12 @@ public import TauCeti.Probability.GaltonWatson.Recursion
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Growth
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.MarkovChain.EventuallyConst
 
 /-!
 # Seneta's theorem for Galton–Watson processes with immigration
@@ -21,6 +23,13 @@ For supercritical reproduction with finite mean `m`, the generation sizes divide
 converge almost surely if the immigration law has a finite logarithmic moment. Otherwise the
 population exceeds every exponential bound infinitely often, even without any assumption on
 the offspring mean.
+
+Both hypotheses of the convergence statement are needed, for every process with a positive, finite
+offspring mean and some immigration. If `m ≤ 1`, convergence of `Z n / m ^ n` would force the
+integers `Z n` to be eventually constant, equal to some `k` with `k m = k`, but immigration keeps
+the chain from resting at such a state. So `Z n / m ^ n` converges almost surely exactly when
+`m > 1` and the immigration law has a finite logarithmic moment, and otherwise it almost surely has
+no finite limit.
 
 The key is to fix the entire immigration sequence `y` before averaging over the offspring
 array. Its rows are independent, each a measurable sequence of independent counts with the
@@ -34,6 +43,10 @@ immigration law need not have finite mean.
 * `TauCeti.Probability.submartingale_gwRecursion_div_pow` and
   `TauCeti.Probability.ae_exists_tendsto_gwRecursion_div_pow_of_summable` treat fixed immigration.
 * `MeasureTheory.Measure.IsGaltonWatsonImmigration.seneta` gives the dichotomy.
+* `MeasureTheory.Measure.IsGaltonWatsonImmigration.ae_exists_tendsto_div_pow_iff` characterizes the
+  processes for which `Z n / m ^ n` converges almost surely, and
+  `MeasureTheory.Measure.IsGaltonWatsonImmigration.ae_not_exists_tendsto_div_pow` shows that the
+  others almost surely have no finite limit.
 
 ## References
 
@@ -210,5 +223,72 @@ theorem seneta (h : ν.IsGaltonWatsonImmigration ρ Z μ) (hm1 : 1 < ν.offsprin
     (fun n => (measurePreserving_eval_infinitePi
       (fun _ : ℕ => infinitePi fun _ : ℕ => ν) n).hasLaw) (one_pos.trans hm') ?_
   simpa only [pow_succ, div_div] using (hy' _ hm').div_const ν.offspringMean.toReal
+
+/-- A state `k` with `k m = k`, where `m` is the offspring mean, is not absorbing for the
+Galton–Watson chain with immigration, unless there is no immigration: immigration makes the mean
+of the next generation larger than `k`. -/
+private theorem immigrationKernel_apply_singleton_ne_one (hρ : ρ ≠ dirac 0) {k : ℕ}
+    (hk : (k : ℝ≥0∞) * ν.offspringMean = k) : ν.immigrationKernel ρ k {k} ≠ 1 := by
+  intro h
+  have hmean := lintegral_immigrationKernel_apply (ν := ν) (ρ := ρ) k
+  rw [eq_dirac_of_measure_singleton_eq_one h, lintegral_dirac, hk, ← offspringMean_def] at hmean
+  have h0 : ρ.offspringMean = 0 :=
+    (ENNReal.add_right_inj (ENNReal.natCast_ne_top k)).1 (by rw [← hmean, add_zero])
+  exact hρ (eq_dirac_zero_of_offspringMean_eq_zero h0)
+
+/-- **The hypotheses of Seneta's theorem are needed.** Let `Z` be a Galton–Watson process with
+immigration, with offspring mean `m` in `(0, ∞)` and not without immigration. If `m ≤ 1`, or if the
+immigration law has infinite logarithmic moment, then almost surely `Z n / m ^ n` does not converge
+to a finite limit. -/
+theorem ae_not_exists_tendsto_div_pow (h : ν.IsGaltonWatsonImmigration ρ Z μ)
+    (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≠ ∞) (hρ : ρ ≠ dirac 0)
+    (hlt : ¬ (1 < ν.offspringMean ∧ Integrable (fun k : ℕ => Real.log k) ρ)) :
+    ∀ᵐ ω ∂μ, ¬ ∃ w : ℝ, Tendsto (fun n => (Z n ω : ℝ) / ν.offspringMean.toReal ^ n)
+      atTop (𝓝 w) := by
+  have hpos : 0 < ν.offspringMean.toReal := ENNReal.toReal_pos hm0 hm
+  by_cases hy : Integrable (fun k : ℕ => Real.log k) ρ
+  swap
+  · filter_upwards [h.ae_frequently_lt_div_pow_of_not_integrable_log hy] with ω hω ⟨w, hw⟩
+    obtain ⟨n, hn, hn'⟩ := ((hω _ hpos (w + 1)).and_eventually
+      (hw.eventually (gt_mem_nhds (lt_add_one w)))).exists
+    exact hn.not_gt hn'
+  have hm1 : ν.offspringMean ≤ 1 := not_lt.1 fun h1 => hlt ⟨h1, hy⟩
+  have hm1' : ν.offspringMean.toReal ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
+  have hrest := (ν.immigrationKernel ρ).ae_forall_apply_singleton_eq_one_of_eventually_eq (dirac 0)
+  rw [← (isGaltonWatsonImmigration_iff.1 h).map_eq] at hrest
+  filter_upwards [ae_of_ae_map (isGaltonWatsonImmigration_iff.1 h).aemeasurable hrest]
+    with ω hω ⟨w, hw⟩
+  -- A limit of `Z n / m ^ n` makes the integers `Z n` converge, so they come to rest at some `k`.
+  have hZ {l : ℝ} (hl : Tendsto (fun n => ν.offspringMean.toReal ^ n) atTop (𝓝 l)) :
+      Tendsto (fun n => (Z n ω : ℝ)) atTop (𝓝 (w * l)) :=
+    (hw.mul hl).congr fun n => div_mul_cancel₀ _ (pow_pos hpos n).ne'
+  have hconst {k : ℕ} (hk : Tendsto (fun n => (Z n ω : ℝ)) atTop (𝓝 k)) :
+      ν.immigrationKernel ρ k {k} = 1 := by
+    refine hω k (tendsto_pure.1 ?_)
+    rw [← nhds_discrete]
+    exact Nat.isClosedEmbedding_coe_real.isEmbedding.tendsto_nhds_iff.2 hk
+  rcases hm1'.lt_or_eq with hlt1 | heq1
+  · have h0 := hZ (tendsto_pow_atTop_nhds_zero_of_lt_one hpos.le hlt1)
+    exact immigrationKernel_apply_singleton_ne_one (ν := ν) (k := 0) hρ (by simp)
+      (hconst (by simpa using h0))
+  · have h1 := hZ (l := 1) (by simp [heq1])
+    obtain ⟨k, hk⟩ := Nat.isClosedEmbedding_coe_real.isClosed_range.mem_of_tendsto h1
+      (.of_forall fun n => ⟨Z n ω, rfl⟩)
+    refine immigrationKernel_apply_singleton_ne_one (ν := ν) (k := k) hρ ?_ (hconst (hk ▸ h1))
+    rw [(ENNReal.toReal_eq_one_iff _).1 heq1, mul_one]
+
+/-- **Almost sure convergence in Seneta's theorem.** For a Galton–Watson process with immigration,
+with offspring mean `m` in `(0, ∞)` and not without immigration, `Z n / m ^ n` converges almost
+surely to a finite limit if and only if `m > 1` and the immigration law has a finite logarithmic
+moment. -/
+theorem ae_exists_tendsto_div_pow_iff (h : ν.IsGaltonWatsonImmigration ρ Z μ)
+    (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≠ ∞) (hρ : ρ ≠ dirac 0) :
+    (∀ᵐ ω ∂μ, ∃ w : ℝ, Tendsto (fun n => (Z n ω : ℝ) / ν.offspringMean.toReal ^ n)
+      atTop (𝓝 w)) ↔ 1 < ν.offspringMean ∧ Integrable (fun k : ℕ => Real.log k) ρ := by
+  have := h.isProbabilityMeasure
+  refine ⟨fun hconv => ?_, fun ⟨hm1, hy⟩ => (h.seneta hm1 hm).1 hy⟩
+  by_contra hlt
+  obtain ⟨ω, hω, hω'⟩ := (hconv.and (h.ae_not_exists_tendsto_div_pow hm0 hm hρ hlt)).exists
+  exact hω' hω
 
 end MeasureTheory.Measure.IsGaltonWatsonImmigration

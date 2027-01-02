@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Borel.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
@@ -23,8 +22,7 @@ group is neither reduced nor connected. Consequently, to prove conjugacy of Bore
 of all finite-type affine groups, it suffices to prove it for smooth connected groups.
 The smooth connected conjugacy theorem is a hypothesis here, not a conclusion.
 
-The construction uses `HopfIdeal.identityComponent_le_of_le` and
-`HopfIdeal.reduction_le_of_isReduced_quotient`; transfer uses
+The construction uses `HopfIdeal.IsBorelCandidate.identityComponent_reduction_le`; transfer uses
 `HopfIdeal.exists_conjugate_eq_comapOfSurjective`.
 
 ## References
@@ -79,16 +77,9 @@ theorem exists_conjugate_eq_of_isBorelOverAlgClosed_of_smooth_connected
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H N) :=
     (smoothCommHopfAlgProperty_iff _).mp
       (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
-  have hP : ∀ B : HopfIdeal k H, IsBorelCandidate k H B → P ≤ B := by
-    intro B hB
-    let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H B) :=
-      (smoothCommHopfAlgProperty_iff _).mp hB.smooth
-    let _ : IsReduced (H ⧸ B.toIdeal) := isReduced_of_smooth k _
-    exact identityComponent_le_of_le (reduction_le_of_isReduced_quotient k H B)
-      hB.geometricallyConnected
   exact exists_conjugate_eq_of_isBorelOverAlgClosed_of_quotient P
     (hconj _ N.smooth_identityComponent N.geometricallyConnected_identityComponent)
-    hI hJ (hP I ((isBorelOverAlgClosed_iff _ _ _).mp hI).2.prop)
-    (hP J ((isBorelOverAlgClosed_iff _ _ _).mp hJ).2.prop)
+    hI hJ ((isBorelOverAlgClosed_iff _ _ _).mp hI).2.prop.identityComponent_reduction_le
+    ((isBorelOverAlgClosed_iff _ _ _).mp hJ).2.prop.identityComponent_reduction_le
 
 end TauCeti.HopfIdeal

@@ -48,6 +48,9 @@ integrable then so is `exp (c Y²)` for every `c < b`
 (`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
 A variable of mean zero is uncorrelated with every function of an independent variable
 (`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
+For a measurable function that sends addition to multiplication, its expectation at `U`
+factors when `U - V` and `V` are independent and its value at `V` is a.e. strongly measurable
+(`ProbabilityTheory.IndepFun.integral_comp_eq_integral_comp_sub_mul`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
 and integrable, vanishing mixed second moments
 (or pairwise independent mean-zero square-integrable coordinates), and `A : Matrix ι ι 𝕜`,
@@ -364,6 +367,30 @@ theorem integral_mul_comp_eq_zero {Ω β 𝕜 : Type*} [MeasurableSpace Ω] [Mea
     ∫ ω, X ω * g (Y ω) ∂P = 0 := by
   refine (h.integral_fun_comp_mul_comp (f := id) hX hY aestronglyMeasurable_id hg).trans ?_
   simp only [id, h0, zero_mul]
+
+/-- If `U - V` is independent of `V`, `f` is measurable and sends addition to multiplication,
+and `f ∘ V` is a.e. strongly measurable, then `E[f U] = E[f (U - V)] E[f V]`.
+This includes `f = 0` and uses the Bochner integral convention for nonintegrable functions.
+Subtraction on `E` may be nonmeasurable. -/
+theorem integral_comp_eq_integral_comp_sub_mul {Ω E 𝕜 : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [RCLike 𝕜] [AddGroup E] [MeasurableSpace E] {U V : Ω → E}
+    (hUV : IndepFun (U - V) V μ) {f : E → 𝕜} (hf : Measurable f)
+    (hadd : ∀ x y, f (x + y) = f x * f y)
+    (hV : AEStronglyMeasurable (fun ω ↦ f (V ω)) μ) :
+    ∫ ω, f (U ω) ∂μ = (∫ ω, f (U ω - V ω) ∂μ) * ∫ ω, f (V ω) ∂μ := by
+  have hmul (ω : Ω) : f (U ω) = f (U ω - V ω) * f (V ω) := by rw [← hadd, sub_add_cancel]
+  by_cases h0 : ∃ y, f y = 0
+  · obtain ⟨y, hy⟩ := h0
+    have hz (x : E) : f x = 0 := by rw [← sub_add_cancel x y, hadd, hy, mul_zero]
+    simp [hz]
+  by_cases hinc : AEStronglyMeasurable (fun ω ↦ f (U ω - V ω)) μ
+  · exact (integral_congr_ae (.of_forall hmul)).trans <|
+      (hUV.comp hf hf).integral_fun_mul_eq_mul_integral hinc hV
+  have hdiv : (fun ω ↦ f (U ω) / f (V ω)) = fun ω ↦ f (U ω - V ω) :=
+    funext fun ω ↦ (div_eq_iff fun h ↦ h0 ⟨_, h⟩).2 (hmul ω)
+  have hU : ¬Integrable (fun ω ↦ f (U ω)) μ :=
+    fun h ↦ hinc (hdiv ▸ (h.aemeasurable.div hV.aemeasurable).aestronglyMeasurable)
+  rw [integral_undef hU, integral_undef (fun h ↦ hinc h.aestronglyMeasurable), zero_mul]
 
 /-- Suppose the sections are integrable for almost every first coordinate under its law.
 An integrable bound on their mean norms then bounds the mean norm of the integrable joint

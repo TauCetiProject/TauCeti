@@ -159,7 +159,7 @@ theorem tendsto_toContinuousMap_oscillatingRotationFamily :
       ContinuousMap.const Circle (Diffeomorph.refl (𝓡 1) Circle ∞) :=
     ContinuousMap.ext fun θ ↦ Diffeomorph.ext fun z ↦ by
       rw [ContinuousMap.comp_apply, ContinuousMap.comp_apply, circleRotation_apply,
-        ContinuousMap.zero_apply, Circle.exp_zero, one_mul, ContinuousMap.const_apply,
+        zero_apply, Circle.exp_zero, one_mul, ContinuousMap.const_apply,
         Diffeomorph.coe_refl, id_eq]
   rw [h₀] at h
   refine h.congr fun k ↦ ContinuousMap.ext fun θ ↦ Diffeomorph.ext fun z ↦ ?_

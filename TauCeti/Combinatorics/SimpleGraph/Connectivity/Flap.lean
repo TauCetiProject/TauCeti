@@ -26,8 +26,12 @@ can assign a flap to each set `X`.
 ## Main results
 
 * `SimpleGraph.isFlap_iff_maximal`: the `X`-flaps are the maximal connected sets avoiding `X`.
+* `SimpleGraph.IsFlap.exists_adj`: in a connected graph, every flap of a nonempty set `X` has a
+  vertex adjacent to one in `X`.
 * `SimpleGraph.exists_isFlap_superset`: a connected set avoiding `X` lies in an `X`-flap.
 * `SimpleGraph.IsFlap.exists_superset`: if `X ⊆ Y`, then every `Y`-flap lies in an `X`-flap.
+* `SimpleGraph.IsBridge.isFlap_singleton_compl`: for a bridge `xy` of a connected graph, the
+  `{x}`-flap of `y` and the `{y}`-flap of `x` are complements of each other.
 
 ## References
 
@@ -119,6 +123,13 @@ theorem mem_of_adj (hC : G.IsFlap X C) {u v : V} (hu : u ∈ C) (huv : G.Adj u v
   obtain ⟨c, rfl⟩ := hC
   exact ComponentCompl.mem_of_adj u v hu hv huv
 
+/-- In a connected graph, every flap of a nonempty set `X` has a vertex adjacent to one in `X`. -/
+theorem exists_adj (hC : G.IsFlap X C) (hG : G.Preconnected) (hX : X.Nonempty) :
+    ∃ u ∈ C, ∃ x ∈ X, G.Adj u x := by
+  obtain ⟨c, rfl⟩ := hC
+  obtain ⟨⟨u, x⟩, hu, hx, hux⟩ := c.exists_adj_boundary_pair hG hX
+  exact ⟨u, hu, x, hx, hux⟩
+
 /-- Two `X`-flaps with a common vertex are equal. -/
 theorem eq_of_inter_nonempty (hC : G.IsFlap X C) (hD : G.IsFlap X D) (h : (C ∩ D).Nonempty) :
     C = D := by
@@ -127,6 +138,10 @@ theorem eq_of_inter_nonempty (hC : G.IsFlap X C) (hD : G.IsFlap X D) (h : (C ∩
   rw [ComponentCompl.pairwise_disjoint.eq (not_disjoint_iff_nonempty_inter.mpr h)]
 
 end IsFlap
+
+/-- Every vertex outside `X` lies in an `X`-flap. -/
+theorem exists_isFlap_mem {v : V} (hv : v ∉ X) : ∃ C, G.IsFlap X C ∧ v ∈ C :=
+  ⟨_, ⟨G.componentComplMk hv, rfl⟩, G.componentComplMk_mem hv⟩
 
 /-- Every connected set avoiding `X` lies in an `X`-flap. -/
 theorem exists_isFlap_superset (hS : (G.induce S).Connected) (hXS : Disjoint X S) :
@@ -146,5 +161,33 @@ theorem IsFlap.exists_superset (hC : G.IsFlap Y C) (hXY : X ⊆ Y) : ∃ D, G.Is
 @[simp]
 theorem not_isFlap_univ : ¬G.IsFlap univ C := fun h ↦
   h.nonempty.ne_empty (univ_disjoint.mp h.disjoint)
+
+/-- Let `xy` be a bridge of a connected graph. The component of `y` in the graph without `x` is the
+complement of a component of the graph without `y`, namely that of `x`. -/
+theorem IsBridge.isFlap_singleton_compl {x y : V} (hxy : G.IsBridge s(x, y)) (hG : G.Preconnected)
+    (hC : G.IsFlap {x} C) (hy : y ∈ C) : G.IsFlap {y} Cᶜ := by
+  have hxC : x ∉ C := disjoint_singleton_left.mp hC.disjoint
+  obtain ⟨D, hD, hxD⟩ := exists_isFlap_mem (G := G) (X := {y}) (ne_of_mem_of_not_mem hy hxC).symm
+  have hyD : y ∉ D := disjoint_singleton_left.mp hD.disjoint
+  suffices D = Cᶜ from this ▸ hD
+  refine Subset.antisymm (fun z hzD hzC ↦ ?_) fun z hz ↦ ?_
+  · -- A common vertex `z` would join `x` to `y` without the edge between them.
+    refine isBridge_iff.mp hxy ?_
+    have key {S : Set V} (hS : (G.induce S).Connected) (h : x ∉ S ∨ y ∉ S) {a b : V} (ha : a ∈ S)
+        (hb : b ∈ S) : (G.deleteEdges {s(x, y)}).Reachable a b := by
+      refine (hS ⟨a, ha⟩ ⟨b, hb⟩).map (G' := G.deleteEdges {s(x, y)}) ⟨Subtype.val, ?_⟩
+      rintro ⟨u, hu⟩ ⟨v, hv⟩ huv
+      refine deleteEdges_adj.mpr ⟨huv, fun he ↦ ?_⟩
+      grind
+    exact (key hD.connected (.inr hyD) hxD hzD).trans (key hC.connected (.inl hxC) hzC hy)
+  · -- A vertex `z ≠ x` outside `C` lies in another component of the graph without `x`, which has a
+    -- neighbour of `x`.
+    obtain rfl | hzx := eq_or_ne z x
+    · exact hxD
+    obtain ⟨E, hE, hzE⟩ := exists_isFlap_mem (G := G) (X := {x}) hzx
+    have hyE : y ∉ E := fun h ↦ hz (hE.eq_of_inter_nonempty hC ⟨y, h, hy⟩ ▸ hzE)
+    obtain ⟨u, hu, _, rfl, hux⟩ := hE.exists_adj hG (singleton_nonempty x)
+    refine hD.subset_of_connected hE.connected (by simpa using hyE) ⟨u, ?_, hu⟩ hzE
+    exact hD.mem_of_adj hxD hux.symm fun h ↦ hyE (h ▸ hu)
 
 end SimpleGraph

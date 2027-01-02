@@ -25,6 +25,8 @@ Let `A` be an associative algebra, bracketed by its commutator. The powers of th
 
 * `TauCeti.LieAlgebra.ad_pow_apply_eq_smul_sum`: the formula for `(ad x)ⁿ y`.
 * `TauCeti.LieAlgebra.ad_pow_apply_eq_zero_of_sum_eq_zero`: `(ad x)ⁿ y = 0` if the sum vanishes.
+* `TauCeti.LieAlgebra.ad_pow_lie_eq_zero_of_sum_eq_zero`: `(ad x)ⁿ [x, y] = 0` if the sum for
+  `n + 1` vanishes, in the form of the higher Serre relations.
 * `TauCeti.Associative.dividedPower_ad_apply`: the formula for `(ad x)⁽ⁿ⁾ y` over `ℚ`.
 -/
 
@@ -65,6 +67,20 @@ theorem ad_pow_apply_eq_zero_of_sum_eq_zero {y : B} (ha : ∀ r ≤ n, r.factori
     rw [smul_smul, ← pow_add, Nat.add_comm n r,
       neg_one_pow_add_eq_sub (Nat.lt_succ_iff.mp (mem_range.mp hr))]
   rw [ad_pow_apply_eq_smul_sum ha, hsum, h, smul_zero, smul_zero]
+
+/-- **The higher Serre relation from its divided-power form.** If `r! aᵣ = xʳ` for every `r ≤ n + 1`
+and `∑_{r ≤ n + 1} (-1)ʳ a_{n+1-r} y aᵣ = 0`, then `(ad x)ⁿ [x, y] = 0`. -/
+theorem ad_pow_lie_eq_zero_of_sum_eq_zero {y : B}
+    (ha : ∀ r ≤ n + 1, r.factorial • a r = x ^ r)
+    (h : ∑ r ∈ range (n + 1 + 1), (-1 : S) ^ r • (a (n + 1 - r) * y * a r) = 0) :
+    (LieAlgebra.ad S B x ^ n) ⁅x, y⁆ = 0 := by
+  have hsum : ∑ p ∈ antidiagonal (n + 1), (-1 : ℤ) ^ p.2 • (a p.1 * y * a p.2) = 0 := by
+    rw [← Nat.sum_antidiagonal_swap, Nat.sum_antidiagonal_eq_sum_range_succ_mk, ← h]
+    refine sum_congr rfl fun r _ => ?_
+    rw [← Int.cast_smul_eq_zsmul S, Int.cast_pow, Int.cast_neg, Int.cast_one]
+    simp only [Prod.swap_prod_mk]
+  rw [← LieAlgebra.ad_apply S, ← mul_apply_eq_comp, ← pow_succ, ad_pow_apply_eq_smul_sum ha,
+    hsum, smul_zero]
 
 end TauCeti.LieAlgebra
 

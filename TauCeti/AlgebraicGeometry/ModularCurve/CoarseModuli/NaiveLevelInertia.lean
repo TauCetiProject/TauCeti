@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.GroupAction.Inertia
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Representable
 public import TauCeti.AlgebraicGeometry.ModularCurve.NaiveLevel
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GeometricJ
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Aut.Basic
 
@@ -26,7 +25,7 @@ all of `M`.
 Indeed, over an algebraically closed field, `σ` then changes the level structure `φ : A →* E` by an
 automorphism of `E`. The only
 automorphisms of `E` are the identity and the negation
-(`TauCeti.AlgebraicGeometry.EllipticCurveGeom.hom_eq_id_or_eq_neg`), so `φ ∘ σ = φ` or
+(`TauCeti.AlgebraicGeometry.EllObj.hom_eq_id_or_eq_negIso_hom`), so `φ ∘ σ = φ` or
 `φ ∘ σ = φ⁻¹`. As `φ` is injective, `σ` is the identity or `a ↦ a⁻¹`.
 
 ## Main results
@@ -71,17 +70,10 @@ private theorem forall_eq_or_forall_eq_inv {σ : (MulAut A)ᵐᵒᵖ}
     DFunLike.congr_fun ((congrArg (fun α ↦ (naiveLevelEquiv _ α).val) hα).trans
       (naiveLevelEquiv_naiveLevelAction_hom_app σ _ α)) a
   have hinj := (naiveLevelEquiv _ α).property.injective
-  let e' : E.carrier ≅ E.carrier := ⟨e.hom.total, e.inv.total,
-    by rw [← EllObj.comp_total, e.hom_inv_id, EllObj.id_total],
-    by rw [← EllObj.comp_total, e.inv_hom_id, EllObj.id_total]⟩
-  let X : EllObj B := ⟨_, s, E⟩
-  obtain h | h := EllipticCurveGeom.hom_eq_id_or_eq_neg h0 h1 e'
-    (e.hom.total_structureMap.trans (by rw [he, Category.comp_id]))
-    (e.hom.zero_total.trans (by rw [he, Category.id_comp]))
+  obtain h | h := EllObj.hom_eq_id_or_eq_negIso_hom h0 h1 e.hom he
   · refine .inl fun a ↦ hinj ((hσ a).symm.trans ?_)
-    rw [EllObj.hom_ext (h.trans X.id_total.symm), op_id, Functor.map_id_apply]
-  · have h' : e.hom = X.negIso.hom := EllObj.hom_ext (h.trans X.negIso_hom_total.symm)
-    exact .inr fun a ↦ hinj ((hσ a).symm.trans (h' ▸ naiveLevelEquiv_map_negIso_hom X α a))
+    rw [h, op_id, Functor.map_id_apply]
+  · exact .inr fun a ↦ hinj ((hσ a).symm.trans (h ▸ naiveLevelEquiv_map_negIso_hom _ α a))
 
 /-- The case of `map_naiveLevelAction_eq_id_of_classify_eq` for an algebraically closed field. -/
 private theorem map_naiveLevelAction_eq_id_of_isAlgClosed (C : CoarseModuliData (naiveLevel B A))

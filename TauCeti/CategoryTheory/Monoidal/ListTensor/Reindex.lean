@@ -63,12 +63,12 @@ lemma listTensorMapIsoReindex_cons {X : ι → C} {Y : κ → C} (p : ι → κ)
   simp only [Iso.trans_hom, tensorIso_hom, Iso.refl_hom, tensorHom_comp_tensorHom,
     Category.comp_id]
 
-/-- Pointwise naturality squares commute after tensoring along a list and reindexing. -/
+/-- Naturality of the reindexed tensor only needs the pointwise squares on the source list `l`. -/
 @[reassoc]
 lemma listTensorMapIsoReindex_hom_naturality {X X' : ι → C} {Y Y' : κ → C} (p : ι → κ)
     (e : ∀ i, X i ≅ Y (p i)) (e' : ∀ i, X' i ≅ Y' (p i))
-    (f : ∀ i, X i ⟶ X' i) (g : ∀ j, Y j ⟶ Y' j)
-    (h : ∀ i, (e i).hom ≫ g (p i) = f i ≫ (e' i).hom) (l : List ι) :
+    (f : ∀ i, X i ⟶ X' i) (g : ∀ j, Y j ⟶ Y' j) (l : List ι)
+    (h : ∀ i ∈ l, (e i).hom ≫ g (p i) = f i ≫ (e' i).hom) :
     (listTensorMapIsoReindex p e l).hom ≫ listTensorMap g (l.map p) =
       listTensorMap f l ≫ (listTensorMapIsoReindex p e' l).hom := by
   induction l with
@@ -81,7 +81,8 @@ lemma listTensorMapIsoReindex_hom_naturality {X X' : ι → C} {Y Y' : κ → C}
     change _ ≫ listTensorMap g (p a :: l.map p) = _
     simpa only [listTensorMap_cons, listTensorMapIsoReindex_cons,
       tensorIso_hom, ← tensorHom_comp_tensorHom] using
-      congrArg₂ (fun s t ↦ s ⊗ₘ t) (h a) ih
+      congrArg₂ (fun s t ↦ s ⊗ₘ t) (h a List.mem_cons_self)
+        (ih fun i hi ↦ h i (List.mem_cons_of_mem a hi))
 
 /-- Splitting a concatenation commutes with mapping the indices of the tensor factors. -/
 lemma listTensorAppendIso_map (Y : κ → C) (p : ι → κ) (l m : List ι) :

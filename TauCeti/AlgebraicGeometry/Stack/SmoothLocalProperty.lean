@@ -9,8 +9,11 @@ public import TauCeti.AlgebraicGeometry.Scheme.SmoothLocal
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 public import TauCeti.AlgebraicGeometry.Stack.Substack
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Reduced
+import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 import TauCeti.AlgebraicGeometry.Stack.Algebraic.Refinement
 import TauCeti.AlgebraicGeometry.Stack.Immersion.Smooth
+import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Descent
 
 /-!
 # Smooth-local properties of algebraic stacks
@@ -52,6 +55,9 @@ morphisms of stacks considered here are those representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.IsReducedStack`, `TauCeti.AlgebraicGeometry.IsRegularStack`,
   `TauCeti.AlgebraicGeometry.IsLocallyNoetherianStack`: reduced, regular and locally Noetherian
   stacks.
+* `TauCeti.AlgebraicGeometry.IsReducedStack.of_flat_of_surjective`,
+  `TauCeti.AlgebraicGeometry.IsRegularStack.of_flat_of_surjective_of_locallyOfFinitePresentation`:
+  descent along flat surjective morphisms.
 
 ## References
 
@@ -252,7 +258,7 @@ end Open
 
 section Examples
 
-variable {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
+variable {X Y : SchPseudofunctor.{u}} {U : Scheme.{u}}
 
 /-- An algebraic stack is *reduced* if it has a smooth atlas by a reduced scheme (Stacks,
 Remark 100.7.3 (04YH)). -/
@@ -297,6 +303,61 @@ theorem IsRegularStack.isLocallyNoetherianStack (hX : IsRegularStack X) :
 /-- A regular stack is reduced. -/
 theorem IsRegularStack.isReducedStack (hX : IsRegularStack X) : IsReducedStack X :=
   hX.mono fun U (_ : IsRegular U) ↦ (inferInstance : _root_.AlgebraicGeometry.IsReduced U)
+
+/-- Let `p : Y ⟶ X` be a flat surjective morphism of stacks, and let `Y` have the smooth-local
+property `P`. Then every smooth atlas `a : U ⟶ X` has a flat surjective morphism `W ⟶ U` from a
+scheme `W` with `P`. It is locally of finite presentation if `p` is. -/
+private theorem SmoothAtlas.exists_flat_surjective_prop {P : ObjectProperty Scheme.{u}}
+    [IsSmoothLocal P] {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X}
+    (ha : SmoothAtlas a) (hY : HasSmoothLocalProperty P Y) {p : Y ⟶ X}
+    (hp : RepresentableProperty (Spaces.FlatSpace ⊓ Spaces.SurjectiveOnPoints) p) :
+    ∃ (W : Scheme.{u}) (h : W ⟶ U), P W ∧ Flat h ∧ Surjective h ∧
+      (RepresentableProperty Spaces.LocallyOfFinitePresentationSpace p →
+        LocallyOfFinitePresentation h) := by
+  obtain ⟨V, b, hb, hV⟩ := hY
+  -- `W` is an atlas of `U ×_X V`, for an atlas `b : V ⟶ Y`. It is smooth over `V`.
+  obtain ⟨W, k, h, hk, hh, -⟩ := ha.smoothSpace.exists_ofSheafMap_comp_iso
+    (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints.1) (b ≫ p)
+  have := Spaces.SmoothSpace.yoneda_map_iff.1 hk
+  exact ⟨W, h, IsSmoothLocal.of_smooth k hV,
+    Spaces.FlatSpace.yoneda_map_iff.1 (hh
+      (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints.1.flatSpace)
+      ((hb.smoothSpace.of_le fun _ _ _ hw ↦ hw.flatSpace).comp (hp.of_le inf_le_left))),
+    Spaces.SurjectiveOnPoints.yoneda_map_iff.1 (hh
+      (fun _ _ _ hw ↦ hw.surjectiveOnPoints)
+      (((smoothAtlas_iff_representableProperty.1 hb).of_le inf_le_right).comp
+        (hp.of_le inf_le_right))),
+    fun hp' ↦ Spaces.LocallyOfFinitePresentationSpace.yoneda_map_iff.1 (hh (fun _ _ _ hw ↦
+      hw.smoothSpace_inf_surjectiveOnPoints.1.locallyOfFinitePresentationSpace)
+      ((hb.smoothSpace.of_le fun _ _ _ hw ↦ hw.locallyOfFinitePresentationSpace).comp hp'))⟩
+
+/-- **Descent of reducedness.** Let `Y` be a reduced stack, let `p : Y ⟶ X` be representable by
+algebraic spaces, flat and surjective, and suppose that `X` has a smooth atlas. Then `X` is
+reduced. -/
+theorem IsReducedStack.of_flat_of_surjective (hY : IsReducedStack Y)
+    (hX : ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X),
+      SmoothAtlas a)
+    {p : Y ⟶ X} (hp : RepresentableProperty (Spaces.FlatSpace ⊓ Spaces.SurjectiveOnPoints) p) :
+    IsReducedStack X := by
+  obtain ⟨U, a, ha⟩ := hX
+  obtain ⟨W, h, _, _, _, -⟩ := ha.exists_flat_surjective_prop hY hp
+  exact ⟨U, a, ha, h.isReduced_of_flat_of_surjective⟩
+
+/-- **Descent of regularity.** Let `Y` be a regular stack, let `p : Y ⟶ X` be representable by
+algebraic spaces, flat, surjective and locally of finite presentation, and suppose that `X` has a
+smooth atlas. Then `X` is regular. -/
+theorem IsRegularStack.of_flat_of_surjective_of_locallyOfFinitePresentation (hY : IsRegularStack Y)
+    (hX : ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X),
+      SmoothAtlas a)
+    {p : Y ⟶ X} (hp : RepresentableProperty (Spaces.FlatSpace ⊓ Spaces.SurjectiveOnPoints) p)
+    (hp' : RepresentableProperty Spaces.LocallyOfFinitePresentationSpace p) :
+    IsRegularStack X := by
+  obtain ⟨U, a, ha⟩ := hX
+  obtain ⟨W, h, hW, _, _, hh⟩ := ha.exists_flat_surjective_prop hY hp
+  -- `W ⟶ U` is flat, surjective and open.
+  have := hh hp'
+  exact ⟨U, a, ha, isRegular_of_forall_exists_flat fun y ↦
+    ⟨W, h, inferInstance, h.isOpenMap, h.surjective y, hW⟩⟩
 
 end Examples
 

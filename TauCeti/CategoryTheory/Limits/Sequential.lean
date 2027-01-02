@@ -9,38 +9,34 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.IsLimit
 
 /-!
-# Isomorphisms out of the colimit of a sequence
+# Comparing the colimits of two isomorphic sequences
 
-Let `X` receive compatible maps from a sequence `A 0 ⟶ A 1 ⟶ ⋯`. This file gives a criterion for a
-map `f : X ⟶ Y` to be an isomorphism, when the sequence is isomorphic to a functor `F : ℕ ⥤ C` with
-a known colimit (`CategoryTheory.Limits.IsColimit.isIso_of_nat`). The object `X` need not be given
-as a colimit: it is enough that the maps `A n ⟶ X` determine the endomorphisms of `X`. The
-isomorphism of sequences is given by its components, which only have to commute with the maps from
-each stage to the next.
+Let `F, G : ℕ ⥤ C` be sequences which are isomorphic, by isomorphisms of their terms that commute
+with the maps from each term to the next. Let `c` be a colimit cocone of `F` and `d` a cocone of
+`G`. This file shows that a map from the apex of `c` to that of `d`, compatible with the maps from
+the terms, is an isomorphism if and only if `d` is a colimit cocone
+(`CategoryTheory.Limits.IsColimit.isIso_iff_nonempty_isColimit_of_nat`). The isomorphism of
+sequences is given by its components, so that no naturality for longer transitions has to be
+checked.
 -/
 
 public section
 
 namespace CategoryTheory.Limits.IsColimit
 
-/-- Let `X` receive compatible maps `t n` from a sequence `A 0 ⟶ A 1 ⟶ ⋯` which determine the
-endomorphisms of `X`, and let the sequence be isomorphic to one with colimit `c`. A map `f : X ⟶ Y`
-is an isomorphism if it restricts on each `A n` to the leg of `c` followed by an isomorphism `q`. -/
-theorem isIso_of_nat {C : Type*} [Category* C] {F : ℕ ⥤ C} {c : Cocone F}
-    (hc : IsColimit c) {A : ℕ → C} (a : ∀ n, A n ⟶ A (n + 1)) {X Y : C} (t : ∀ n, A n ⟶ X)
-    (ht : ∀ n, a n ≫ t (n + 1) = t n)
-    (hext : ∀ {g h : X ⟶ X}, (∀ n, t n ≫ g = t n ≫ h) → g = h) (e : ∀ n, A n ≅ F.obj n)
-    (he : ∀ n, a n ≫ (e (n + 1)).hom = (e n).hom ≫ F.map (homOfLE n.le_succ)) (f : X ⟶ Y)
-    (q : c.pt ≅ Y) (hf : ∀ n, t n ≫ f = (e n).hom ≫ c.ι.app n ≫ q.hom) : IsIso f := by
-  let d : Cocone F :=
-    { pt := X
-      ι := NatTrans.ofSequence (fun n ↦ (e n).inv ≫ t n) fun n ↦ by
-        simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.comp_id]
-        rw [Iso.eq_inv_comp, ← reassoc_of% he, Iso.hom_inv_id_assoc, ht] }
-  have hd (n : ℕ) : c.ι.app n ≫ hc.desc d = (e n).inv ≫ t n := hc.fac d n
-  refine ⟨q.inv ≫ hc.desc d, hext fun n ↦ ?_, ?_⟩
-  · rw [reassoc_of% hf, Iso.hom_inv_id_assoc, hd, Iso.hom_inv_id_assoc, Category.comp_id]
-  · rw [Category.assoc, Iso.inv_comp_eq, Category.comp_id]
-    exact hc.hom_ext fun n ↦ by rw [reassoc_of% hd, hf, Iso.inv_hom_id_assoc]
+/-- Let `c` be a colimit cocone of a sequence `F`, and let `e n : F.obj n ≅ G.obj n` be isomorphisms
+to the terms of a sequence `G` which commute with the maps from each term to the next. A map `f`
+from the apex of `c` to the apex of a cocone `d` of `G`, which restricts on each term to `e n`
+followed by the leg of `d`, is an isomorphism if and only if `d` is a colimit cocone. -/
+theorem isIso_iff_nonempty_isColimit_of_nat {C : Type*} [Category* C] {F G : ℕ ⥤ C} {c : Cocone F}
+    (hc : IsColimit c) (d : Cocone G) (e : ∀ n, F.obj n ≅ G.obj n)
+    (he : ∀ n, F.map (homOfLE n.le_succ) ≫ (e (n + 1)).hom =
+      (e n).hom ≫ G.map (homOfLE n.le_succ)) (f : c.pt ⟶ d.pt)
+    (hf : ∀ n, c.ι.app n ≫ f = (e n).hom ≫ d.ι.app n) : IsIso f ↔ Nonempty (IsColimit d) := by
+  let α : F ⟶ G := NatTrans.ofSequence (fun n ↦ (e n).hom) he
+  let i : F ≅ G := NatIso.ofComponents e fun g ↦ α.naturality g
+  have h : hc.desc ((Cocone.precompose i.hom).obj d) = f :=
+    hc.hom_ext fun n ↦ (hc.fac _ n).trans (hf n).symm
+  rw [← (precomposeHomEquiv i d).nonempty_congr, hc.nonempty_isColimit_iff_isIso_desc, h]
 
 end CategoryTheory.Limits.IsColimit

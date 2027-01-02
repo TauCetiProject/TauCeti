@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.LevelSet.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # The zero set of the Floer section near a regular Floer cylinder
@@ -26,9 +27,9 @@ applies. This file describes that zero set.
 
 almost everywhere, with the weak derivatives `ξ_s`, `ξ_t` of `ξ` in place of its classical ones
 (`TauCeti.SymplecticForm.floerSection_eq_zero_iff`). This holds on any space of `Lᵖ` jets with
-continuous representatives. On the cylinder, elliptic regularity then makes every zero as regular
-as the data: for `w`, `J` of class `C^ℓ` and `K_s`, `K_t` of class `C^(ℓ+1)`, `ℓ ≥ 1`, the map
-`u = w + ξ` is of class `C^ℓ`
+continuous representatives. On the cylinder, elliptic regularity then makes every zero with
+`J(z, u z)² = -1` along `u = w + ξ` as regular as the data: for `w`, `J` of class `C^ℓ` and `K_s`,
+`K_t` of class `C^(ℓ+1)`, `ℓ ≥ 1`, all of period one in `t`, the map `u` is of class `C^ℓ`
 (`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_floerSection_eq_zero`).
 
 **The local model at a regular cylinder.** The derivative of the Floer section at `0` is the
@@ -61,18 +62,32 @@ which the zero set is compact, only finitely many zeros lie in `K`
 regular cylinders is finite, which is what a count of rigid cylinders needs once compactness has
 placed them in such a set.
 
+**Any space of jets.** The chart near a regular solution and the isolation of a solution whose
+linearization is injective with closed range hold on every complete space of `Lᵖ` jets with
+continuous representatives, for the set of weak solutions
+(`TauCeti.SymplecticForm.`
+`exists_openPartialHomeomorph_setOf_ae_floer_of_quasilinearLinearization_eq`,
+`TauCeti.SymplecticForm.not_accPt_setOf_ae_floer_of_quasilinearLinearization_eq`). They apply to the
+cylinder, and to strips with boundary values in two subspaces
+(`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.ZeroSet`).
+
 ## Main results
 
-* `TauCeti.SymplecticForm.floerSection_eq_zero_iff`: the zeros of the Floer section around a Floer
-  cylinder are the weak solutions of the Floer equation.
+* `TauCeti.SymplecticForm.floerSection_eq_zero_iff` and
+  `TauCeti.SymplecticForm.setOf_floerSection_eq_zero_eq_setOf_ae_floer`: the zeros of the Floer
+  section around a Floer cylinder are the weak solutions of the Floer equation.
 * `TauCeti.SymplecticForm.contDiff_add_continuousValue_of_floerSection_eq_zero`: on the cylinder
-  they are as regular as the data.
+  they are as regular as the data, if `J² = -1` along them.
 * `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerSection_eq_zero` and
   `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floer`: near a regular cylinder
   they are parametrized by `ℝⁿ`, `n` the index.
 * `TauCeti.SymplecticForm.not_accPt_setOf_floerSection_eq_zero_of_injective` and
   `TauCeti.SymplecticForm.not_accPt_setOf_floerSection_eq_zero_of_index_eq_zero`: a cylinder
   whose linearization is injective with closed range is isolated.
+* `TauCeti.SymplecticForm.`
+  `exists_openPartialHomeomorph_setOf_ae_floer_of_quasilinearLinearization_eq` and
+  `TauCeti.SymplecticForm.not_accPt_setOf_ae_floer_of_quasilinearLinearization_eq`: the same local
+  descriptions of the weak solutions on any complete space of jets.
 * `TauCeti.SymplecticForm.isManifold_setOf_floerSection_eq_zero`: a regular zero set of constant
   index `n` is a `C¹` manifold of dimension `n`.
 * `TauCeti.SymplecticForm.finite_setOf_floerSection_eq_zero_inter`: a compact piece of the zero set
@@ -190,6 +205,105 @@ theorem contDiff_add_continuousValue_of_floerSection_eq_zero (hp : 2 < p) (hpt :
   exact (floerSection_eq_zero_iff (fst_ae_eq_continuousValue hp hpt) hJ.continuous hGc
     hw.continuous.aestronglyMeasurable hwB hJC hJL hGL hFw x).1 hx
 
+/-! ### The local model on any space of jets -/
+
+section JetSpace
+
+variable {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)}
+  {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+  {D : X →L[ℝ] Lp V p μ}
+
+/-- **The zeros of the Floer section are the weak Floer solutions, for differentiable data.** This
+is `TauCeti.SymplecticForm.floerSection_eq_zero_iff` with the Lipschitz conditions on `J` and on the
+zeroth-order term `G = -X_{K_s} - J X_{K_t}` replaced by bounds on their derivatives `J'` and `G'`
+in the target point, as an equality of subsets of `X`. -/
+theorem setOf_floerSection_eq_zero_eq_setOf_ae_floer
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hFw : ∀ᵐ z ∂μ, ω.floerOperator J Ks Kt w z = 0) :
+    {x : X | ω.floerSection e J Ks Kt w x = 0} = {x : X | ∀ᵐ z ∂μ,
+      fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + e x z) +
+        J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2 -
+          ω.hamiltonianVectorField (Kt z) (w z + e x z)) = 0} :=
+  Set.ext <| floerSection_eq_zero_iff he hJc hGc hw hwB hJC
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z))
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)) hFw
+
+/-- **Near a regular Floer solution, the Floer solutions are parametrized by `ℝⁿ`.** Let `e` give
+continuous representatives of the values of the elements of a complete space `X` of `Lᵖ` jets, let
+the data satisfy the hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, and let
+`w` solve the Floer equation almost everywhere. If the linearization `D` of the Floer coefficients
+at `0` is Fredholm and onto, of index `n`, then a neighbourhood of `0` in the set of increments
+`x = (ξ, ξ_s, ξ_t) ∈ X` for which `u = w + ξ` solves the Floer equation weakly is homeomorphic to
+an open subset of `ℝⁿ`, by a chart sending `0`, the solution `w` itself, to `0`. -/
+theorem exists_openPartialHomeomorph_setOf_ae_floer_of_quasilinearLinearization_eq
+    [CompleteSpace X] (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'u : UniformEquicontinuous J')
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
+    (hFw : ∀ᵐ z ∂μ, ω.floerOperator J Ks Kt w z = 0)
+    (hD : quasilinearLinearization e J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) 0 = D)
+    (hFred : D.IsFredholm) (hsurj : Function.Surjective D) {n : ℕ} (hn : D.index = n) :
+    ∃ φ : OpenPartialHomeomorph {x : X | ∀ᵐ z ∂μ,
+        fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 -
+            ω.hamiltonianVectorField (Ks z) (w z + e x z) +
+          J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2 -
+            ω.hamiltonianVectorField (Kt z) (w z + e x z)) = 0}
+        (Fin n → ℝ),
+      ∃ h0, ⟨0, h0⟩ ∈ φ.source ∧ φ ⟨0, h0⟩ = 0 := by
+  have hS := hasStrictFDerivAt_floerSection he hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K
+    hG'u 0
+  rw [hD] at hS
+  rw [← setOf_floerSection_eq_zero_eq_setOf_ae_floer he hJc hGc hw hwB hJC hJ hJ'K hG hG'K hFw]
+  exact ⟨levelSetChartModel hS (LinearMap.range_eq_top.2 hsurj) hFred.closedComplemented_ker
+      hFred.finite_ker ((D.finrank_ker_eq_iff_index_eq hsurj).2 hn) (floerSection_zero ..),
+    floerSection_zero .., mem_levelSetChartModel_source .., levelSetChartModel_apply_self ..⟩
+
+/-- **A Floer solution whose linearization is injective with closed range is isolated.** Let `e`
+give continuous representatives of the values of the elements of a complete space `X` of `Lᵖ` jets,
+let the data satisfy the hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, and
+let `w` solve the Floer equation almost everywhere. If the linearization `D` of the Floer
+coefficients at `0` is injective with closed range, then `0` is not an accumulation point of the
+set of increments `x = (ξ, ξ_s, ξ_t) ∈ X` for which `w + ξ` solves the Floer equation weakly. -/
+theorem not_accPt_setOf_ae_floer_of_quasilinearLinearization_eq [CompleteSpace X]
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'u : UniformEquicontinuous J')
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
+    (hFw : ∀ᵐ z ∂μ, ω.floerOperator J Ks Kt w z = 0)
+    (hD : quasilinearLinearization e J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) 0 = D)
+    (hinj : Function.Injective D) (hclosed : IsClosed (Set.range D)) :
+    ¬ AccPt (0 : X) (𝓟 {x : X | ∀ᵐ z ∂μ,
+      fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + e x z) +
+        J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2 -
+          ω.hamiltonianVectorField (Kt z) (w z + e x z)) = 0}) := by
+  have hS := hasStrictFDerivAt_floerSection he hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K
+    hG'u 0
+  rw [hD] at hS
+  rw [← setOf_floerSection_eq_zero_eq_setOf_ae_floer he hJc hGc hw hwB hJC hJ hJ'K hG hG'K hFw]
+  exact not_accPt_levelSet_of_injective_of_isClosed_range hS.hasFDerivAt hinj hclosed
+
+end JetSpace
+
 /-! ### The local model at a regular cylinder -/
 
 section LocalModel
@@ -260,28 +374,11 @@ theorem exists_openPartialHomeomorph_setOf_ae_floer (hp : 2 < p) (hpt : p ≠ �
             (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p stripMeasure) z).2.2 -
               ω.hamiltonianVectorField (Kt z) (w z + continuousValue p x z)) = 0}
         (Fin n → ℝ),
-      ∃ h0, ⟨0, h0⟩ ∈ φ.source ∧ φ ⟨0, h0⟩ = 0 := by
-  -- Bounded derivatives in `y` make `J` and `G` Lipschitz in `y`, as the pointwise formula of the
-  -- Floer section requires.
-  have hJL : ∀ z, LipschitzWith K (J z) := fun z ↦ lipschitzOnWith_univ.1 <|
-    convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-      (fun y _ ↦ (hJ z y).hasFDerivWithinAt) fun y _ ↦ by exact_mod_cast hJ'K z y
-  have hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z) := fun z ↦
-    lipschitzOnWith_univ.1 <| convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-      (fun y _ ↦ (hG z y).hasFDerivWithinAt) fun y _ ↦ by exact_mod_cast hG'K z y
-  have hiff := floerSection_eq_zero_iff (fst_ae_eq_continuousValue hp hpt) hJc hGc hw hwB hJC
-    hJL hGL hFw
-  obtain ⟨φ, hφs, hφ0⟩ := exists_openPartialHomeomorph_setOf_floerSection_eq_zero hp hpt hJc hGc
-    hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hFred hsurj hn
-  refine ⟨(Homeomorph.setCongr (Set.ext hiff)).symm.toOpenPartialHomeomorph.trans φ,
-    (hiff 0).1 (floerSection_zero ..), ?_, ?_⟩
-  · rw [OpenPartialHomeomorph.trans_source, Homeomorph.toOpenPartialHomeomorph_source,
-      Set.univ_inter, Set.mem_preimage, Homeomorph.toOpenPartialHomeomorph_apply]
-    convert hφs using 2
-    exact Subtype.ext rfl
-  · rw [OpenPartialHomeomorph.trans_apply, Homeomorph.toOpenPartialHomeomorph_apply]
-    convert hφ0 using 2
-    exact Subtype.ext rfl
+      ∃ h0, ⟨0, h0⟩ ∈ φ.source ∧ φ ⟨0, h0⟩ = 0 :=
+  exists_openPartialHomeomorph_setOf_ae_floer_of_quasilinearLinearization_eq
+    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hFw
+    (quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
+      hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt) hFred hsurj hn
 
 /-- **A cylinder whose linearization is injective with closed range is isolated.** Under the
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero`, if the linearized

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.NilHecke.Coinvariant.Basic
 import TauCeti.Data.Matrix.Basis
+import TauCeti.RingTheory.TwoSidedIdeal.KernelQuotient
 
 /-!
 # The coinvariant quotient of the nilHecke algebra
@@ -128,28 +129,19 @@ theorem coinvariantRepresentation_eq_zero_iff (a : NilHeckeAlgebra R n) :
 
 variable (R n)
 
-private theorem coinvariantIdeal_ringCon_eq_ker :
-    (coinvariantIdeal R n).ringCon = RingCon.ker (coinvariantRepresentation R n).toRingHom := by
-  rw [← ker_coinvariantRepresentation]
-  ext a b
-  exact (TwoSidedIdeal.ker_ringCon _).trans (RingCon.ker_apply _).symm
-
 /-- The nilHecke algebra modulo its symmetric augmentation ideal is the full
 endomorphism algebra of the rank-`n!` polynomial coinvariant module.
 No field or nonzero-ring hypothesis is required. -/
 def coinvariantQuotientEquivEnd : (coinvariantIdeal R n).ringCon.Quotient ≃ₐ[R]
     Module.End R (PolynomialCoinvariant R (Fin n)) :=
-  AlgEquiv.ofBijective
-    ((coinvariantIdeal R n).ringCon.liftₐ (coinvariantRepresentation R n)
-      (coinvariantIdeal_ringCon_eq_ker R n).le)
-    (RingCon.lift_bijective_iff.mpr
-      ⟨coinvariantIdeal_ringCon_eq_ker R n, coinvariantRepresentation_surjective⟩)
+  TwoSidedIdeal.quotientAlgEquivOfKerEq ker_coinvariantRepresentation
+    coinvariantRepresentation_surjective
 
 /-- The quotient isomorphism is induced by the original coinvariant representation. -/
 @[simp]
 theorem coinvariantQuotientEquivEnd_mk (a : NilHeckeAlgebra R n) :
     coinvariantQuotientEquivEnd R n (a : (coinvariantIdeal R n).ringCon.Quotient) =
       coinvariantRepresentation R n a := by
-  exact (AlgEquiv.ofBijective_apply _ _ _).trans (RingCon.liftₐ_mk _ _ _ _)
+  rw [coinvariantQuotientEquivEnd, TwoSidedIdeal.quotientAlgEquivOfKerEq_mk]
 
 end TauCeti.NilHeckeAlgebra

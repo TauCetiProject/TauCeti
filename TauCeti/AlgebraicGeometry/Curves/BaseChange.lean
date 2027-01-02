@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.HomOfAlgHom
 public import TauCeti.AlgebraicGeometry.Pullback.FunctionField
+public import TauCeti.AlgebraicGeometry.Quotient.Affine
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Descent.Galois
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
@@ -179,6 +180,11 @@ over `K`. -/
 noncomputable def baseChangeConj (g : K ≃ₐ[k] K) :
     (X.baseChange K).toScheme ⟶ (X.baseChange K).toScheme :=
   (X.isPullback_baseChange K).baseChangeSpecComap g
+
+/-- The conjugation of `X_K` is the automorphism given by the cartesian square defining `X_K`. -/
+theorem baseChangeConj_eq_baseChangeSpecComap (g : K ≃ₐ[k] K) :
+    X.baseChangeConj g = (X.isPullback_baseChange K).baseChangeSpecComap g :=
+  (rfl)
 
 /-- The conjugation is a morphism over `X`. -/
 @[reassoc (attr := simp)]

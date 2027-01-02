@@ -20,6 +20,7 @@ Kauffman crossing `a • 1 + a⁻¹ • e` is invertible, with inverse `a⁻¹ �
 ## Main results
 
 * `TauCeti.TemperleyLieb.jonesDelta_inv`: the loop value is unchanged by inverting the unit.
+* `Units.val_neg_sq_add_val_inv_neg_sq`: the loop value `q + q⁻¹` at `q = -a²` is `-a² - a⁻²`.
 * `TauCeti.TemperleyLieb.jonesDelta_mul_of_sq_eq_neg_one`: multiplying the unit by a square root of
   `-1` changes the sign of the loop value.
 * `TauCeti.TemperleyLieb.mul_jonesDelta_add_inv` and `TauCeti.TemperleyLieb.inv_mul_jonesDelta_add`:
@@ -73,6 +74,12 @@ theorem jonesDelta_eq_add_inv (a : Rˣ) :
   simp only [jonesDelta_def, Units.val_neg, inv_neg, Units.val_pow_eq_pow_val, inv_pow, inv_inv]
   rw [← inv_pow, Units.val_pow_eq_pow_val]
   ring
+
+/-- The loop values `q + q⁻¹` at `q = -a²` and `-a² - a⁻²` agree. -/
+theorem _root_.Units.val_neg_sq_add_val_inv_neg_sq (a : Rˣ) :
+    ((-a ^ 2 : Rˣ) : R) + (((-a ^ 2)⁻¹ : Rˣ) : R) = -(a : R) ^ 2 - ((a⁻¹ : Rˣ) : R) ^ 2 := by
+  rw [_root_.inv_neg, ← _root_.inv_pow, Units.val_neg, Units.val_neg, Units.val_pow_eq_pow_val,
+    Units.val_pow_eq_pow_val, ← sub_eq_add_neg]
 
 /-- The Jones loop value is `-(q + q⁻¹)` for the unit `q = a ^ 2`, the form in which the Markov
 trace `TauCeti.TemperleyLieb.markovTrace` is built. -/

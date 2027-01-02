@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
+public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Range and codomain restrictions of `⋆`-algebra homomorphisms, and suprema of `⋆`-subalgebras
@@ -37,6 +38,8 @@ image of a group homomorphism into the unitary group is the linear span of that 
 * `NonUnitalStarAlgHom.ker_codRestrict`, `NonUnitalStarAlgHom.ker_rangeRestrict`,
   `StarAlgHom.ker_codRestrict`, and `StarAlgHom.ker_rangeRestrict`: restricting the codomain or
   range preserves `TwoSidedIdeal.ker`.
+* `NonUnitalStarAlgHom.comap_ker`: the preimage of the kernel of `g` under `f` is the kernel of
+  `g.comp f`.
 * `NonUnitalStarAlgHom.exists_comp_eq_of_range_le`: if `φ.range ≤ ψ.range` with `ψ` injective,
   then `φ` factors as `ψ.comp g`.
 * `StarSubalgebra.iSup_toSubalgebra`: `(⨆ i, S i).toSubalgebra = ⨆ i, (S i).toSubalgebra`.
@@ -109,6 +112,20 @@ theorem ker_rangeRestrict (f : A →⋆ₙₐ[R] B) :
   f.ker_codRestrict f.range f.mem_range_self
 
 end Ker
+
+section Comap
+
+variable {R A B C : Type*} [Monoid R] [NonUnitalNonAssocRing A] [DistribMulAction R A] [Star A]
+  [NonUnitalNonAssocRing B] [DistribMulAction R B] [Star B]
+  [NonUnitalNonAssocRing C] [DistribMulAction R C] [Star C]
+
+/-- The preimage under `f` of the kernel of `g` is the kernel of `g.comp f`. -/
+theorem comap_ker (g : B →⋆ₙₐ[R] C) (f : A →⋆ₙₐ[R] B) :
+    TwoSidedIdeal.comap f (TwoSidedIdeal.ker g) = TwoSidedIdeal.ker (g.comp f) := by
+  ext x
+  rw [TwoSidedIdeal.mem_comap, TwoSidedIdeal.mem_ker, TwoSidedIdeal.mem_ker, comp_apply]
+
+end Comap
 
 end NonUnitalStarAlgHom
 
