@@ -173,6 +173,17 @@ theorem IsHorizontal.pCurvature_eq_zero_iff_of_surjective {N : Type*} [AddCommGr
   rw [LinearMap.ext_iff, hs.forall]
   simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.pCurvature p D]
 
+/-- Along an injective horizontal linear map `f : M →ₗ[A] N`, `c.pCurvature p D` vanishes if and
+only if `c'.pCurvature p D` vanishes on the image of `f`. -/
+theorem IsHorizontal.pCurvature_eq_zero_iff_of_injective {N : Type*} [AddCommGroup N]
+    [Module A N] [Module R N] [IsScalarTower R A N]
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hinj : Function.Injective f)
+    (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
+    c.pCurvature p D = 0 ↔ ∀ m : M, c'.pCurvature p D (f m) = 0 := by
+  simp only [LinearMap.ext_iff, LinearMap.zero_apply, hf.pCurvature p D, map_eq_zero_iff f hinj]
+
 /-- For a horizontal map `i` and a horizontal surjection `q` out of the same module,
 with `ker i ≤ ker q`, the `p`-curvature on the quotient vanishes exactly when the ambient
 `p`-curvature carries the image of `i` into the image of the kernel of `q`. For consecutive

@@ -61,12 +61,9 @@ theorem pCurvature_restrict_eq_zero_iff (c : ModuleConnection (KaehlerDifferenti
     (P : Submodule A M) (hP : Function.Injective (P.subtype.rTensor Ω[A⁄R]))
     (h : ∀ x ∈ P, c x ∈ LinearMap.range (P.subtype.rTensor Ω[A⁄R]))
     (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
-    (c.restrict P hP h).pCurvature p D = 0 ↔ ∀ m ∈ P, c.pCurvature p D m = 0 := by
-  refine ⟨fun h0 m hm ↦ ?_, fun h0 ↦ LinearMap.ext fun m ↦ Subtype.ext ?_⟩
-  · have := congrArg Subtype.val (LinearMap.congr_fun h0 ⟨m, hm⟩)
-    simpa only [coe_pCurvature_restrict, LinearMap.zero_apply, ZeroMemClass.coe_zero] using this
-  · simpa only [coe_pCurvature_restrict, LinearMap.zero_apply, ZeroMemClass.coe_zero] using
-      h0 m m.property
+    (c.restrict P hP h).pCurvature p D = 0 ↔ ∀ m ∈ P, c.pCurvature p D m = 0 :=
+  ((isHorizontal_subtype_restrict hP h).pCurvature_eq_zero_iff_of_injective
+    Subtype.val_injective p D).trans Subtype.forall
 
 /-- The `p`-curvature of `hf.kerConnection hr hk` is the restriction of `c.pCurvature p D` to
 `ker f`. -/
@@ -91,13 +88,8 @@ theorem IsHorizontal.pCurvature_kerConnection_eq_zero_iff {N : Type*} [AddCommGr
     (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω[A⁄R]))
     (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
     (hf.kerConnection hr hk).pCurvature p D = 0 ↔
-      ∀ m ∈ LinearMap.ker f, c.pCurvature p D m = 0 := by
-  have heq : hf.kerConnection hr hk =
-      c.restrict (LinearMap.ker f) hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) :=
-    ((hf.eq_kerConnection_iff hr hk _).2
-      (isHorizontal_subtype_restrict hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr))).symm
-  rw [heq]
-  exact c.pCurvature_restrict_eq_zero_iff (LinearMap.ker f) hk
-    (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) p D
+      ∀ m ∈ LinearMap.ker f, c.pCurvature p D m = 0 :=
+  ((hf.isHorizontal_subtype_kerConnection hr hk).pCurvature_eq_zero_iff_of_injective
+    Subtype.val_injective p D).trans Subtype.forall
 
 end TauCeti.ModuleConnection
