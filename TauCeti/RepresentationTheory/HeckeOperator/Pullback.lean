@@ -30,6 +30,8 @@ assumption on cosets.
 
 * `Representation.heckeOperator_comp_apply`: `heckeOperator (ρ.comp φ) (K.comap φ) (f ∘ φ) v =
   ρ.heckeOperator K f v` on `K`-invariant vectors `v`, unconditionally.
+* `Representation.heckeOperator_comp_apply_of_forall_mem_range`: the same if `φ` meets every left
+  coset of `K` on which `f` does not vanish.
 * `Representation.heckeOperator_comp_apply_of_apply_eq`: identifies `heckeOperator ρ (K'.comap φ)
   (f ∘ φ) v` with `heckeOperator ρ' K' f v` for `v` fixed by `K'` and `f` right `K'`-invariant when
   `ρ h v = ρ' (φ h) v` for all `h` and `φ` meets every left coset of `K'`.
@@ -58,24 +60,36 @@ namespace Representation
 variable {A G G' W : Type*} [CommSemiring A] [Group G] [Group G'] [AddCommMonoid W] [Module A W]
   {ρ : Representation A G W} {K : Subgroup G}
 
+/-- Pulling back a right `K`-invariant function `f` along `φ : G' →* G` leaves `heckeOperator`
+unchanged on `K`-invariant vectors, if `φ` meets every left coset of `K` on which `f` does not
+vanish. This includes the inclusion of a direct factor, for functions supported on the product of
+the factor with `K`. There is no finiteness assumption on the support of `f`. -/
+theorem heckeOperator_comp_apply_of_forall_mem_range {f : G → A} {v : W} (φ : G' →* G)
+    (hφ : ∀ g, f g ≠ 0 → (g : G ⧸ K) ∈ range fun g' : G' ↦ (φ g' : G ⧸ K))
+    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    heckeOperator (ρ.comp φ) (K.comap φ) (f ∘ φ) v = ρ.heckeOperator K f v := by
+  let j := TauCeti.QuotientGroup.mapComap φ K
+  have hmem (q : G' ⧸ K.comap φ) : (j q).out⁻¹ * φ q.out ∈ K :=
+    QuotientGroup.eq.mp <| by
+      rw [QuotientGroup.out_eq', ← TauCeti.QuotientGroup.mapComap_mk, QuotientGroup.out_eq']
+  refine heckeOperator_apply_eq_map_of_injective (TauCeti.QuotientGroup.injective_mapComap φ K)
+    (fun q hq ↦ ?_) LinearMap.id
+    (fun q ↦ QuotientGroup.apply_eq_apply_of_inv_mul_mem hf (hmem q)) (fun q ↦ ?_)
+  · obtain ⟨g', hg'⟩ := hφ q.out (left_ne_zero_of_smul hq)
+    exact ⟨g', (TauCeti.QuotientGroup.mapComap_mk φ K g').trans (hg'.trans q.out_eq')⟩
+  · have hvK : ρ ((j q).out⁻¹ * φ q.out) v = v := by
+      simpa using mem_weightSpace.mp hv ⟨_, hmem q⟩
+    rw [LinearMap.id_apply, MonoidHom.comp_apply, ← mul_inv_cancel_left (j q).out (φ q.out),
+      map_mul, mul_apply_eq_comp, hvK]
+
 /-- Pulling back a right `K`-invariant function `f` along `φ : G' →* G` meeting every left coset
 of `K` leaves `heckeOperator` unchanged on `K`-invariant vectors, with no finiteness assumption on
 the support of `f`. -/
 theorem heckeOperator_comp_apply {f : G → A} {v : W} (φ : G' →* G)
     (hφ : Surjective fun g : G' ↦ (φ g : G ⧸ K)) (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
-    heckeOperator (ρ.comp φ) (K.comap φ) (f ∘ φ) v = ρ.heckeOperator K f v := by
-  let e := TauCeti.QuotientGroup.congrComapOfSurjectiveMk φ K hφ
-  have hmem (q : G' ⧸ K.comap φ) : (e q).out⁻¹ * φ q.out ∈ K :=
-    QuotientGroup.eq.mp <| by
-      rw [QuotientGroup.out_eq']
-      conv_lhs => rw [← QuotientGroup.out_eq' q, TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk]
-  refine heckeOperator_apply_eq_map_of_equiv e LinearMap.id
-    (fun q ↦ QuotientGroup.apply_eq_apply_of_inv_mul_mem hf (hmem q)) (fun q ↦ ?_)
-  have hvK : ρ ((e q).out⁻¹ * φ q.out) v = v := by
-    simpa using mem_weightSpace.mp hv ⟨_, hmem q⟩
-  conv_rhs => rw [LinearMap.id_apply, ← hvK, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
-  rfl
+    heckeOperator (ρ.comp φ) (K.comap φ) (f ∘ φ) v = ρ.heckeOperator K f v :=
+  heckeOperator_comp_apply_of_forall_mem_range φ (fun g _ ↦ hφ g) hf hv
 
 /-- For `v` fixed by `K'` under `ρ'` and `f` right `K'`-invariant, if `ρ h v = ρ' (φ h) v` for
 every `h : H` and `φ : H →* H'` meets every left coset of `K'`, then the Hecke operator of

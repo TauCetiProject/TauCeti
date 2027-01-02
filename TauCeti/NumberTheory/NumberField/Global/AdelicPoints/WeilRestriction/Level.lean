@@ -39,6 +39,8 @@ many `v`. The two models are arbitrary: `𝓗` is not assumed to be a Weil restr
   points of a model of `G`.
 * `TauCeti.Algebra.WeilRestriction.comap_productLevel`: the comparison of finite adelic points
   carries `∏_v ∏_{w ∣ v} U_w` to `∏_w U_w`.
+* `finiteAdelicPointsContinuousMulEquiv_restrictedProductContinuousMulEquiv_symm_mulSingle`:
+  the comparison of finite adelic points respects the inclusions of the local factors.
 * `TauCeti.Algebra.WeilRestriction.maximal_isCompact_localLevel`: if each `U_w` with `w ∣ v` is a
   maximal compact subgroup, then so is `∏_{w ∣ v} U_w`.
 * `TauCeti.Algebra.WeilRestriction.localLevel_comap_mapDomain` and
@@ -73,6 +75,14 @@ subgroups `U_w ≤ G(E_w)` indexed by the finite places of `E`. -/
 def localLevel : Subgroup (LocalPoints (𝓞 F) F (WeilRestriction F E H) v) :=
   (Subgroup.pi Set.univ fun w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal} ↦
     U w.val).comap (localPointsContinuousMulEquiv F E H v).toMulEquiv.toMonoidHom
+
+/-- `localLevel F U v` is the preimage of `∏_{w ∣ v} U w` under
+`(Res_{E/F} G)(F_v) ≃ ∏_{w ∣ v} G(E_w)`. -/
+theorem comap_pi_eq_localLevel :
+    (Subgroup.pi Set.univ fun w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal} ↦
+      U w.val).comap (localPointsContinuousMulEquiv F E H v).toMulEquiv.toMonoidHom =
+      localLevel F U v :=
+  (rfl)
 
 /-- A point of `(Res_{E/F} G)(F_v)` is in `localLevel F U v` when its component at every `w ∣ v` is
 in `U w`. -/
@@ -233,6 +243,46 @@ theorem eventually_level_eq_localLevel {S : Set (HeightOneSpectrum (𝓞 F))}
   filter_upwards [h₀, eventually_localLevel_eq (N.eventually_level_eq N₀ hT Set.finite_empty)]
     with v h₁ h₂
   rw [← h₁, map_finiteLocalProjection_productLevel, h₂]
+
+/-- **The inclusions of the local factors under restriction of scalars.** Let `w ∣ v` and
+`g ∈ G(E_w)`. The isomorphism `(Res_{E/F} G)(𝔸_F^f) ≃ G(𝔸_E^f)` sends the point with component `g`
+at `w` in `(Res_{E/F} G)(F_v) = ∏_{w ∣ v} G(E_w)`, and trivial components at the other places
+`w' ∣ v` and away from `v`, to the point with component `g` at `w` and trivial components
+elsewhere. -/
+theorem finiteAdelicPointsContinuousMulEquiv_restrictedProductContinuousMulEquiv_symm_mulSingle
+    [DecidableEq (HeightOneSpectrum (𝓞 F))] [DecidableEq (HeightOneSpectrum (𝓞 E))]
+    {S : Set (HeightOneSpectrum (𝓞 F))} {T : Set (HeightOneSpectrum (𝓞 E))}
+    (M : SIntegerModel (𝓞 F) F (WeilRestriction F E H) S) (N : SIntegerModel (𝓞 E) E H T)
+    (hS : S.Finite) (hT : T.Finite)
+    {v : HeightOneSpectrum (𝓞 F)}
+    (w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal})
+    (g : LocalPoints (𝓞 E) E H w.val) :
+    finiteAdelicPointsContinuousMulEquiv F E H
+        ((M.restrictedProductContinuousMulEquiv hS).symm (RestrictedProduct.mulSingle M.level v
+          ((localPointsContinuousMulEquiv F E H v).symm (Pi.mulSingle w g)))) =
+      (N.restrictedProductContinuousMulEquiv hT).symm
+        (RestrictedProduct.mulSingle N.level w.val g) := by
+  symm
+  rw [N.restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff hT]
+  have aux {v' : HeightOneSpectrum (𝓞 F)} (h : v' = v)
+      (w' : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v'.asIdeal}) y :
+      localPointsContinuousMulEquiv F E H v' (RestrictedProduct.mulSingle M.level v y v') w' =
+        localPointsContinuousMulEquiv F E H v y ⟨w'.val, h ▸ w'.property⟩ := by
+    subst h
+    rw [RestrictedProduct.mulSingle_eq_same]
+  have key (w' : HeightOneSpectrum (𝓞 E)) := localPointsContinuousMulEquiv_finiteLocalProjection
+    (w'.under (𝓞 F)) ((M.restrictedProductContinuousMulEquiv hS).symm
+      (RestrictedProduct.mulSingle M.level v
+        ((localPointsContinuousMulEquiv F E H v).symm (Pi.mulSingle w g)))) ⟨w', inferInstance⟩
+  simp only [SIntegerModel.finiteLocalProjection_restrictedProductContinuousMulEquiv_symm] at key
+  refine ⟨?_, fun w' hw' ↦ ?_⟩
+  · rw [← key w, aux (HeightOneSpectrum.under_eq_iff_liesOver.2 w.property),
+      ContinuousMulEquiv.apply_symm_apply, Pi.mulSingle_eq_same]
+  · rw [← key w']
+    obtain h | h := eq_or_ne (w'.under (𝓞 F)) v
+    · rw [aux h, ContinuousMulEquiv.apply_symm_apply,
+        Pi.mulSingle_eq_of_ne fun h ↦ hw' (congrArg Subtype.val h)]
+    · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ h, map_one, Pi.one_apply]
 
 end Global
 

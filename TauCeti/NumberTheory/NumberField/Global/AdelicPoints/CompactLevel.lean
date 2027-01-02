@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
@@ -17,7 +18,9 @@ The integral model determines a compact open subgroup of the local points at eve
 outside `S` with compact local integers. This is the subgroup used in the restricted product,
 so a choice of spherical reference vector for this level also gives a vector fixed by the
 corresponding compact open subgroup. At a place in `S` the restricting subgroup is the whole
-group and need not be compact.
+group and need not be compact. At every place with compact local integers, whether or not it is in
+`S`, the restricting subgroup is commensurated by the group of local points
+(`TauCeti.IntegralModel.SIntegerModel.isHeckeTriple_level`), so that it has a Hecke algebra.
 
 An affine group of finite type has an integral model at every place. Hence its group of points
 over the completion at a place with compact local integers has a compact open subgroup
@@ -57,6 +60,15 @@ restricted product is compact. -/
 theorem isCompact_level (hv : v ∉ S) : IsCompact (M.level v : Set (LocalPoints R K H v)) := by
   rw [M.level_of_notMem hv]
   exact M.isCompact_localPoints v hv
+
+/-- The restricting subgroup at a place with compact local integers and the group of local points
+form a Hecke pair: the subgroup is compact and open, or the whole group. -/
+instance isHeckeTriple_level :
+    IsHeckeTriple (⊤ : Submonoid (LocalPoints R K H v)) (M.level v) (M.level v) := by
+  by_cases hv : v ∈ S
+  · rw [M.level_of_mem hv]
+    infer_instance
+  · exact .top_of_isCompact_of_isOpen (M.isCompact_level v hv) (M.isOpen_level v)
 
 /-- The restricting subgroup at `v ∉ S` with compact local integers, as a compact open
 subgroup of the local points. The underlying subgroup is `M.level v`, as recorded by

@@ -9,8 +9,8 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.RepresentationTheory.HeckeAlgebra.Comap
 import TauCeti.RepresentationTheory.HeckeOperator.Adjoint
-import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
@@ -77,28 +77,15 @@ theorem hasSphericalCharacter_comp_mulEquiv_dualCharacter_iff (τ : G ≃* G)
   have hK : K.comap (τ : G →* G) = K := by
     ext g
     simpa using K.map_mem_iff_of_inv_mem_doubleCoset hτ g
-  -- The two representations have the same fixed vectors.
-  have hfix : weightSpace ((π.comp (τ : G →* G)).comp K.subtype) 1 =
-      weightSpace (π.comp K.subtype) 1 := by
-    ext v
-    simp only [mem_weightSpace_comp_subgroup_subtype_one_iff]
-    refine ⟨fun hv g hg ↦ ?_, fun hv g hg ↦ hv _ (hK.ge hg)⟩
-    simpa using hv (τ.symm g) (hK.le (by simpa using hg))
-  -- On them `f` acts for `π ∘ τ` as `f^ι` does for `π`, because `f = f^ι ∘ τ`.
-  have key (f : K.HeckeFunctionAlgebra A) {v : V} (hv : v ∈ weightSpace (π.comp K.subtype) 1) :
-      heckeOp (π.comp (τ : G →* G)) K f v = π.heckeOp K (compInv K A f) v := by
-    have hf : ⇑f = compInv K A f ∘ (τ : G →* G) := by
-      ext g
-      simpa using (f.isHeckeFunction.apply_map_inv_of_inv_mem_doubleCoset τ hτ g).symm
-    have h := heckeOperator_comp_apply (ρ := π) (K := K) (f := compInv K A f) (τ : G →* G)
-      (QuotientGroup.mk_surjective.comp τ.surjective)
-      (fun g k hk ↦ (compInv K A f).isHeckeFunction.mul_right g hk) hv
-    rwa [hK, ← hf, heckeOperator_apply_eq_heckeOp _ f.isHeckeFunction.finite_support,
-      heckeOperator_apply_eq_heckeOp _ (compInv K A f).isHeckeFunction.finite_support] at h
-  rw [hasSphericalCharacter_iff, hasSphericalCharacter_iff, hfix,
-    (compInv K A).surjective.forall]
-  refine and_congr_right fun _ ↦ forall_congr' fun f ↦ forall₂_congr fun v hv ↦ ?_
-  rw [key _ hv, dualCharacter_apply, compInv_compInv]
+  -- The dual character corresponds to `χ` under `f ↦ f ∘ τ`, because `f^ι ∘ τ = f`.
+  have hχ : dualCharacter χ = χ.comp (comapAlgEquiv A τ.surjective hK).symm.toAlgHom := by
+    refine AlgHom.ext fun f ↦ ?_
+    have hf : compInv K A f = (comapAlgEquiv A τ.surjective hK).symm f :=
+      (AlgEquiv.eq_symm_apply _).2 <| ext fun g ↦ by
+        simpa using f.isHeckeFunction.apply_map_inv_of_inv_mem_doubleCoset τ hτ g
+    simp [dualCharacter_apply, hf]
+  rw [hχ]
+  exact hasSphericalCharacter_comp_iff π τ.surjective hK
 
 end Twist
 

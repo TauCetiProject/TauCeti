@@ -13,7 +13,9 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Algebra.Module.Submodule.EqLocus
+import Mathlib.RepresentationTheory.Stabilizer
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Trace.Exact
@@ -96,6 +98,10 @@ provided each element of its image lifts through `red`. The resulting representa
   the same weight space as restricting to `K`.
 * `Representation.mem_weightSpace_comp_subgroup_subtype_one_iff`: a vector is fixed by a subgroup
   `K` if and only if every element of `K` fixes it.
+* `Representation.weightSpace_comp_subtype_one_of_map_eq`: if `φ(L) = K`, the vectors fixed by `L`
+  in `ρ ∘ φ` are those fixed by `K` in `ρ`.
+* `Representation.mem_weightSpace_pi_subtype_one_iff`: a vector is fixed by a finite product of
+  subgroups if and only if every factor fixes it.
 * `Representation.weightSpace_eq_inf_of_retraction`: for a retraction `r ∘ a = id` with
   `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, `V^L = V^{L₀} ⊓ V^{r.ker ⊓ L}`.
 * `Representation.trace_eq_finrank_weightSpace_mul_add`: the splitting of the trace.
@@ -365,6 +371,25 @@ theorem mem_weightSpace_comp_subgroup_subtype_one_iff {ρ : Representation k G V
     v ∈ weightSpace (ρ.comp K.subtype) 1 ↔ ∀ g ∈ K, ρ g v = v := by
   rw [← weightSpace_comp_toSubmonoid_subtype_one, mem_weightSpace_comp_subtype_one_iff]
   simp only [Subgroup.mem_toSubmonoid]
+
+/-- For a homomorphism `φ : M →* G` and subgroups with `φ(L) = K`, the vectors fixed by `L` in
+`ρ ∘ φ` are those fixed by `K` in `ρ`. -/
+theorem weightSpace_comp_subtype_one_of_map_eq {M : Type*} [Group M] (ρ : Representation k G V)
+    {φ : M →* G} {K : Subgroup G} {L : Subgroup M} (hL : L.map φ = K) :
+    weightSpace ((ρ.comp φ).comp L.subtype) 1 = weightSpace (ρ.comp K.subtype) 1 := by
+  subst hL
+  rw [← weightSpace_comp_toSubmonoid_subtype_one, ← weightSpace_comp_toSubmonoid_subtype_one,
+    Subgroup.map_toSubmonoid, weightSpace_comp_map_subtype_one]
+
+/-- A vector of a representation of a finite product `∏ G i` is fixed by `∏ K i` exactly when it is
+fixed by every `K i`. -/
+theorem mem_weightSpace_pi_subtype_one_iff {ι : Type*} [Finite ι] [DecidableEq ι] {G : ι → Type*}
+    [∀ i, Group (G i)] {K : ∀ i, Subgroup (G i)} (ρ : Representation k (∀ i, G i) V) {v : V} :
+    v ∈ weightSpace (ρ.comp (Subgroup.pi Set.univ K).subtype) 1 ↔
+      ∀ i, v ∈ weightSpace ((ρ.comp (MonoidHom.mulSingle G i)).comp (K i).subtype) 1 := by
+  simp only [mem_weightSpace_comp_subgroup_subtype_one_iff]
+  have := Subgroup.pi_le_iff (H := K) (J := ρ.stabilizer v)
+  simpa [IsMemLE.le_iff_mem_imp_mem, Subgroup.mem_pi] using this
 
 /-- For a group retraction `r ∘ a = id` and subgroups `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, the
 `L`-fixed vectors split as the intersection of the `L₀`-fixed vectors (via `a`) and the
