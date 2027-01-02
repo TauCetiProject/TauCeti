@@ -305,19 +305,45 @@ private theorem chevalleyInvolution_chevalleyInvolution_of_field {K : Type v} [F
   rw [← extendedElementarySubgroup_eq_rootTorusSubgroup, extendedElementarySubgroup_eq_top] at h
   exact h (Subgroup.mem_top g)
 
+/-- **Reduction to a field.** Let `a` and `b` be self-maps of the points over `A`. Suppose that they
+are compatible, along all maps of value rings, with self-maps `a₀`, `b₀` of the points over the
+coordinate algebra, and that these extend to self-maps `a₁`, `b₁` of the points over its fraction
+field. If `a₁ = b₁`, then `a = b`: it suffices to compare `a₀` and `b₀` at the universal point,
+whose value ring embeds into its fraction field. -/
+private theorem eq_of_eq_fractionRing {A : Type v} [CommRing A]
+    (a₀ b₀ : D.points D.coordinateHopfAlgebra → D.points D.coordinateHopfAlgebra)
+    (a b : D.points A → D.points A)
+    {a₁ b₁ : D.points (FractionRing D.coordinateHopfAlgebra) →
+      D.points (FractionRing D.coordinateHopfAlgebra)}
+    (h : ∀ x, a₁ x = b₁ x)
+    (ha₁ : ∀ x, a₁ ((D.pointsPresentation _).map (D.pointsPresentation _) (algebraMap _ _) x) =
+      (D.pointsPresentation _).map (D.pointsPresentation _) (algebraMap _ _) (a₀ x))
+    (hb₁ : ∀ x, b₁ ((D.pointsPresentation _).map (D.pointsPresentation _) (algebraMap _ _) x) =
+      (D.pointsPresentation _).map (D.pointsPresentation _) (algebraMap _ _) (b₀ x))
+    (ha : ∀ (f : D.coordinateHopfAlgebra →+* A) x,
+      a ((D.pointsPresentation _).map (D.pointsPresentation A) f x) =
+        (D.pointsPresentation _).map (D.pointsPresentation A) f (a₀ x))
+    (hb : ∀ (f : D.coordinateHopfAlgebra →+* A) x,
+      b ((D.pointsPresentation _).map (D.pointsPresentation A) f x) =
+        (D.pointsPresentation _).map (D.pointsPresentation A) f (b₀ x))
+    (g : D.points A) : a g = b g := by
+  have h₀ : a₀ (D.pointsPresentation _).universalPoint =
+      b₀ (D.pointsPresentation _).universalPoint := by
+    refine (D.pointsPresentation _).map_injective (D.pointsPresentation _)
+      (IsFractionRing.injective D.coordinateHopfAlgebra (FractionRing D.coordinateHopfAlgebra)) ?_
+    rw [← ha₁, ← hb₁, h]
+  rw [← (D.pointsPresentation _).map_evalRingHom_universalPoint (D.pointsPresentation A) g, ha, hb,
+    h₀]
+
 /-- **The Chevalley involution is an involution**, over every commutative ring. -/
 @[simp]
 theorem chevalleyInvolution_chevalleyInvolution (A : Type v) [CommRing A] (g : D.points A) :
-    D.chevalleyInvolution A (D.chevalleyInvolution A g) = g := by
-  -- It suffices to consider the universal point, whose value ring embeds into its fraction field.
-  have h : D.chevalleyInvolution _ (D.chevalleyInvolution _
-      (D.pointsPresentation _).universalPoint) = (D.pointsPresentation _).universalPoint := by
-    refine (D.pointsPresentation _).map_injective (D.pointsPresentation _)
-      (IsFractionRing.injective D.coordinateHopfAlgebra (FractionRing D.coordinateHopfAlgebra)) ?_
-    rw [← chevalleyInvolution_map, ← chevalleyInvolution_map,
-      chevalleyInvolution_chevalleyInvolution_of_field]
-  rw [← (D.pointsPresentation _).map_evalRingHom_universalPoint (D.pointsPresentation A) g,
-    chevalleyInvolution_map, chevalleyInvolution_map, h]
+    D.chevalleyInvolution A (D.chevalleyInvolution A g) = g :=
+  D.eq_of_eq_fractionRing (fun x ↦ D.chevalleyInvolution _ (D.chevalleyInvolution _ x))
+    (fun x ↦ x) (fun x ↦ D.chevalleyInvolution A (D.chevalleyInvolution A x)) (fun x ↦ x)
+    D.chevalleyInvolution_chevalleyInvolution_of_field
+    (fun _ ↦ by rw [chevalleyInvolution_map, chevalleyInvolution_map]) (fun _ ↦ rfl)
+    (fun _ _ ↦ by rw [chevalleyInvolution_map, chevalleyInvolution_map]) (fun _ _ ↦ rfl) g
 
 /-- The Chevalley involution is its own inverse. -/
 @[simp]
@@ -363,19 +389,17 @@ Chevalley group, over every commutative ring. -/
 theorem chevalleyInvolution_chevalleyGraphAut (A : Type v) [CommRing A]
     (g : (t.scChevalleyDatum ht).points A) :
     (t.scChevalleyDatum ht).chevalleyInvolution A (t.chevalleyGraphAut ht hσ A g) =
-      t.chevalleyGraphAut ht hσ A ((t.scChevalleyDatum ht).chevalleyInvolution A g) := by
-  let D := t.scChevalleyDatum ht
-  -- It suffices to consider the universal point, whose value ring embeds into its fraction field.
-  have h : D.chevalleyInvolution _ (t.chevalleyGraphAut ht hσ _
-      (D.pointsPresentation _).universalPoint) = t.chevalleyGraphAut ht hσ _
-        (D.chevalleyInvolution _ (D.pointsPresentation _).universalPoint) := by
-    refine (D.pointsPresentation _).map_injective (D.pointsPresentation _)
-      (IsFractionRing.injective D.coordinateHopfAlgebra (FractionRing D.coordinateHopfAlgebra)) ?_
-    rw [← ChevalleyDatum.chevalleyInvolution_map, map_chevalleyGraphAut, map_chevalleyGraphAut,
-      ← ChevalleyDatum.chevalleyInvolution_map, chevalleyInvolution_chevalleyGraphAut_of_field]
-  rw [← (D.pointsPresentation _).map_evalRingHom_universalPoint (D.pointsPresentation A) g,
-    ← map_chevalleyGraphAut, ChevalleyDatum.chevalleyInvolution_map, h, map_chevalleyGraphAut,
-    ChevalleyDatum.chevalleyInvolution_map]
+      t.chevalleyGraphAut ht hσ A ((t.scChevalleyDatum ht).chevalleyInvolution A g) :=
+  (t.scChevalleyDatum ht).eq_of_eq_fractionRing
+    (fun x ↦ (t.scChevalleyDatum ht).chevalleyInvolution _ (t.chevalleyGraphAut ht hσ _ x))
+    (fun x ↦ t.chevalleyGraphAut ht hσ _ ((t.scChevalleyDatum ht).chevalleyInvolution _ x))
+    (fun x ↦ (t.scChevalleyDatum ht).chevalleyInvolution A (t.chevalleyGraphAut ht hσ A x))
+    (fun x ↦ t.chevalleyGraphAut ht hσ A ((t.scChevalleyDatum ht).chevalleyInvolution A x))
+    (t.chevalleyInvolution_chevalleyGraphAut_of_field ht hσ)
+    (fun _ ↦ by rw [← map_chevalleyGraphAut, ChevalleyDatum.chevalleyInvolution_map])
+    (fun _ ↦ by rw [ChevalleyDatum.chevalleyInvolution_map, map_chevalleyGraphAut])
+    (fun _ _ ↦ by rw [← map_chevalleyGraphAut, ChevalleyDatum.chevalleyInvolution_map])
+    (fun _ _ ↦ by rw [ChevalleyDatum.chevalleyInvolution_map, map_chevalleyGraphAut]) g
 
 /-- The Chevalley involution commutes with the graph–field map `γ_σ ∘ 𝒢(φ)`, for every endomorphism
 `φ` of the value ring. So it acts on the fixed points of this map. -/
