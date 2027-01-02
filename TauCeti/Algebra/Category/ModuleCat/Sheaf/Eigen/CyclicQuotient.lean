@@ -146,7 +146,7 @@ theorem exists_isUnit_isEigensection_of_isWanderingOpen {e : X ≃ₜ X} (he : �
       IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop c u ∧
         pushforwardSheafRestrict q hVU u = 1 := by
   obtain ⟨u, hu, hφ, hu1⟩ := PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen
-    X.IsSheaf he hV hU hVU (PresheafedSpace.map_base_obj_le_of_comp_eq w U) hc
+    X.IsSheaf he hV hU hVU hc
     (by rw [← pushforwardSheafEnd_hom_app w (op U)]; exact pushforwardSheafEnd_hom_app_sheafMap w _)
   exact ⟨u, hu, isEigensection_iff.mpr <| by rwa [pushforwardSheafEnd_hom_app],
     (pushforwardSheafRestrict_apply ..).trans hu1⟩
@@ -210,7 +210,7 @@ theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ.hom.base]
     exact congrArg (· - s) (ConcreteCategory.congr_hom congr(($hG).hom.app U) s)
   rw [h]
   -- on sections, `Φ` is `φ.hom.c`, by definition
-  exact TopCat.Sheaf.epi_pushforwardEnd_sub_id hq Φ hc hφ
+  exact TopCat.Sheaf.epi_pushforwardEnd_sub_id (F := F) hq (𝟭 _) F.property Φ hc hφ
 
 /-- **The short exact sequence of an eigensheaf on a quotient.** Let `φ` be a homeomorphism on
 points without non-wandering points, such that the pullback of functions along `φ` is surjective
@@ -324,7 +324,7 @@ theorem preimage_basicOpen_eq_of_isEigensection [Epi φ.hom.base]
   -- `φ⁻¹ W ⊆ q⁻¹ U`, as `W ⊆ q⁻¹ U` and `φ` is a map over `Z`
   have hWU := ((Opens.map φ.hom.base).map (homOfLE (RingedSpace.basicOpen_le X
     (pushforwardSheafRestrict q le_rfl s)))).le.trans
-      (PresheafedSpace.map_base_obj_le_map_base_obj_of_comp_eq w.symm U)
+      (Opens.map_obj_map_obj_eq_of_comp_eq (congrArg PresheafedSpace.Hom.base w.symm) U).le
   replace h := (inf_eq_right.mpr hWU).symm.trans h
   refine h.trans (inf_eq_right.mpr fun x hx ↦ ?_)
   -- so `W ⊆ D`, as `φ` is surjective

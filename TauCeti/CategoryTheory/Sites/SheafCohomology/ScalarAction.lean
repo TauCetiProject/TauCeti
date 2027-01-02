@@ -20,7 +20,8 @@ sheafification and `HasExt` for abelian sheaves. Under these hypotheses,
 induced by the corresponding scalar endomorphism of the coefficient sheaf.
 The forgetful functor must preserve sheaves.
 Under these hypotheses, `CategoryTheory.Sheaf.cohomologyMapLinear` gives the induced
-linear map. The Ext universe can differ from the universe of sections.
+linear map, and `CategoryTheory.Sheaf.cohomologyRestrictLinear` the linear restriction map along a
+morphism of the site. The Ext universe can differ from the universe of sections.
 `CategoryTheory.Sheaf.cohomologyZeroSectionsLinearEquiv` identifies degree zero with
 sections.
 
@@ -134,6 +135,59 @@ lemma cohomologyMapLinear_add (f g : F ⟶ G) (n : ℕ) (X : C) :
   exact (congrArg ModuleCat.Hom.hom (L.map_add (f := f) (g := g))).trans
     (ModuleCat.hom_add (L.map f) (L.map g))
 
+/-- The restriction map `Hⁿ(Y, F) → Hⁿ(X, F)` along a morphism `i : X ⟶ Y` of the site, as a linear
+map. -/
+noncomputable def cohomologyRestrictLinear (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) {X Y : C}
+    (i : X ⟶ Y) :
+    ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} n Y →ₗ[R]
+      ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} n X :=
+  IsLinearMap.mk' ((((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj
+      F).cohomologyPresheaf n).map i.op).hom
+    { map_add := map_add _
+      map_smul r x := by
+        rw [cohomology_smul, cohomology_smul]
+        -- this is naturality of the scalar endomorphism, evaluated on `x` one map at a time
+        exact congr($(((cohomologyPresheafFunctor J n).map
+          ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map
+            (r • 𝟙 F))).naturality i.op) x).symm }
+
+/-- The linear restriction map is the restriction map of the cohomology presheaf. -/
+@[simp]
+lemma cohomologyRestrictLinear_apply (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) {X Y : C} (i : X ⟶ Y)
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} n Y) :
+    cohomologyRestrictLinear F n i x = (((sheafCompose J
+      (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).cohomologyPresheaf n).map i.op x :=
+  (rfl)
+
+/-- Restriction along the identity is the identity. -/
+@[simp]
+lemma cohomologyRestrictLinear_id (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) (X : C) :
+    cohomologyRestrictLinear.{u, v, w, w'} F n (𝟙 X) = LinearMap.id := by
+  ext x
+  rw [cohomologyRestrictLinear_apply, op_id, CategoryTheory.Functor.map_id]
+  exact ConcreteCategory.id_apply x
+
+/-- Restriction along a composite is the composite of the restrictions. -/
+lemma cohomologyRestrictLinear_comp (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) {X Y Z : C} (i : X ⟶ Y)
+    (j : Y ⟶ Z) :
+    cohomologyRestrictLinear.{u, v, w, w'} F n (i ≫ j) =
+      (cohomologyRestrictLinear F n i).comp (cohomologyRestrictLinear F n j) := by
+  ext x
+  rw [LinearMap.comp_apply, cohomologyRestrictLinear_apply, op_comp, CategoryTheory.Functor.map_comp,
+    cohomologyRestrictLinear_apply, cohomologyRestrictLinear_apply]
+  exact ConcreteCategory.comp_apply _ _ x
+
+/-- The maps induced by a morphism of coefficient sheaves commute with restriction. -/
+lemma cohomologyMapLinear_comp_cohomologyRestrictLinear (f : F ⟶ G) (n : ℕ) {X Y : C} (i : X ⟶ Y) :
+    (cohomologyMapLinear.{u, v, w, w'} f n X).comp (cohomologyRestrictLinear F n i) =
+      (cohomologyRestrictLinear G n i).comp (cohomologyMapLinear f n Y) := by
+  ext x
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, cohomologyMapLinear_apply,
+    cohomologyRestrictLinear_apply, cohomologyRestrictLinear_apply, cohomologyMapLinear_apply]
+  -- this is naturality of the map of cohomology presheaves, evaluated on `x` one map at a time
+  exact congr($(((cohomologyPresheafFunctor J n).map
+    ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map f)).naturality i.op) x)
+
 /-- Degree-zero cohomology is linearly equivalent to sections. -/
 noncomputable def cohomologyZeroSectionsLinearEquiv
     (F : Sheaf J (ModuleCat.{v} R)) (X : C) :
@@ -189,6 +243,26 @@ lemma cohomologyMapLinear_cohomologyZeroSectionsLinearEquiv_symm (f : F ⟶ G) (
     cohomologyMapLinear f 0 X ((cohomologyZeroSectionsLinearEquiv.{u, v, w, w'} F X).symm s) =
       (cohomologyZeroSectionsLinearEquiv G X).symm (f.hom.app (op X) s) := by
   rw [LinearEquiv.eq_symm_apply, cohomologyZeroSectionsLinearEquiv_cohomologyMapLinear,
+    LinearEquiv.apply_symm_apply]
+
+/-- The linear comparison of degree-zero cohomology with sections is compatible with restriction. -/
+lemma cohomologyZeroSectionsLinearEquiv_cohomologyRestrictLinear (F : Sheaf J (ModuleCat.{v} R))
+    {X Y : C} (i : X ⟶ Y)
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} 0 Y) :
+    cohomologyZeroSectionsLinearEquiv F X (cohomologyRestrictLinear F 0 i x) =
+      F.obj.map i.op (cohomologyZeroSectionsLinearEquiv F Y x) := by
+  rw [cohomologyRestrictLinear_apply, cohomologyZeroSectionsLinearEquiv_apply,
+    cohomologyZeroSectionsLinearEquiv_apply]
+  -- forgetting the module structures does not change the restriction maps, by definition
+  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_naturality_left _ i x
+
+/-- The inverse of the linear comparison of degree-zero cohomology with sections is compatible with
+restriction. -/
+lemma cohomologyRestrictLinear_cohomologyZeroSectionsLinearEquiv_symm
+    (F : Sheaf J (ModuleCat.{v} R)) {X Y : C} (i : X ⟶ Y) (s : F.obj.obj (op Y)) :
+    cohomologyRestrictLinear F 0 i ((cohomologyZeroSectionsLinearEquiv.{u, v, w, w'} F Y).symm s) =
+      (cohomologyZeroSectionsLinearEquiv F X).symm (F.obj.map i.op s) := by
+  rw [LinearEquiv.eq_symm_apply, cohomologyZeroSectionsLinearEquiv_cohomologyRestrictLinear,
     LinearEquiv.apply_symm_apply]
 
 end

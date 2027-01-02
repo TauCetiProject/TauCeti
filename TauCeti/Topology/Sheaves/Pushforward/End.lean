@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Topology.Category.TopCat.Opens
 
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Functors
 
 /-!
@@ -25,6 +26,9 @@ direct image `q_* F`.
 
 ## Main results
 
+* `TopCat.Presheaf.pushforwardEnd_id`, `TopCat.Presheaf.pushforwardEnd_comp`,
+  `TopCat.Sheaf.pushforwardEnd_id`, `TopCat.Sheaf.pushforwardEnd_comp`: it sends the canonical
+  morphism `F ⟶ (𝟙 X)_* F` to the identity and is compatible with composition.
 * `TopCat.Presheaf.pushforward_map_comp_pushforwardEnd`,
   `TopCat.Sheaf.pushforward_map_comp_pushforwardEnd`: it is natural in `(F, Φ)`.
 * `TopCat.Presheaf.whiskerRight_pushforwardEnd`, `TopCat.Sheaf.sheafCompose_map_pushforwardEnd`: it
@@ -66,6 +70,31 @@ theorem Presheaf.pushforwardEnd_app {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pus
         F.map (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op :=
   (Presheaf.pushforward_map_comp_pushforwardEq_hom_app _ Φ U).trans
     (congrArg (_ ≫ F.map ·) (Subsingleton.elim _ _))
+
+/-- The canonical morphism `F ⟶ (𝟙 X)_* F` gives the identity of `q_* F`. -/
+@[simp]
+theorem Presheaf.pushforwardEnd_id (w : 𝟙 X ≫ q = 𝟙 X ≫ q) (F : X.Presheaf C) :
+    pushforwardEnd w (Presheaf.Pushforward.id F).inv = 𝟙 _ := by
+  ext U
+  -- the components of `Pushforward.id` are identities, and so are restrictions from an open to itself
+  exact (pushforwardEnd_app w _ U).trans ((Category.id_comp _).trans (F.map_eq_id _))
+
+/-- The endomorphism of `q_* F` given by the composite `F ⟶ ψ_* F ⟶ ψ_* φ_* F = (φ ≫ ψ)_* F` of
+`Ψ : F ⟶ ψ_* F` and the direct image of `Φ : F ⟶ φ_* F` is the one given by `Ψ` followed by the one
+given by `Φ`. -/
+theorem Presheaf.pushforwardEnd_comp {ψ : X ⟶ X} (w' : 𝟙 X ≫ q = ψ ≫ q)
+    (w'' : 𝟙 X ≫ q = (φ ≫ ψ) ≫ q) {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pushforward C φ).obj F)
+    (Ψ : F ⟶ (Presheaf.pushforward C ψ).obj F) :
+    pushforwardEnd w'' (Ψ ≫ (Presheaf.pushforward C ψ).map Φ ≫
+        (Presheaf.Pushforward.comp φ ψ F).inv) =
+      pushforwardEnd w' Ψ ≫ pushforwardEnd w Φ := by
+  ext U
+  simp only [NatTrans.comp_app, pushforwardEnd_app, Presheaf.pushforward_map_app',
+    Presheaf.Pushforward.comp_inv_app, Category.assoc]
+  rw [Φ.naturality_assoc]
+  -- morphisms of opens are unique, so the remaining restrictions agree
+  exact congrArg (_ ≫ ·) ((congrArg (· ≫ _) (Category.comp_id _)).trans
+    (congrArg (_ ≫ ·) (F.map_comp_map_eq _ _ _).symm))
 
 /-- `pushforwardEnd` is natural: a morphism `f : F ⟶ G` that intertwines `Φ` with `Ψ` induces a
 morphism of direct images that intertwines the induced endomorphisms. -/
@@ -114,6 +143,23 @@ theorem Sheaf.pushforwardEnd_hom_app (Φ : F ⟶ (Sheaf.pushforward C φ).obj F)
     (pushforwardEnd w Φ).hom.app U = Φ.hom.app (op ((Opens.map q).obj U.unop)) ≫
         F.obj.map (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op :=
   Presheaf.pushforwardEnd_app w Φ.hom U
+
+/-- The canonical morphism `F ⟶ (𝟙 X)_* F` gives the identity of `q_* F`. -/
+@[simp]
+theorem Sheaf.pushforwardEnd_id (w : 𝟙 X ≫ q = 𝟙 X ≫ q) (F : X.Sheaf C) :
+    pushforwardEnd (F := F) w ⟨(Presheaf.Pushforward.id F.obj).inv⟩ = 𝟙 _ :=
+  ObjectProperty.hom_ext _ (Presheaf.pushforwardEnd_id w F.obj)
+
+/-- The endomorphism of `q_* F` given by the composite `F ⟶ ψ_* F ⟶ ψ_* φ_* F = (φ ≫ ψ)_* F` of
+`Ψ : F ⟶ ψ_* F` and the direct image of `Φ : F ⟶ φ_* F` is the one given by `Ψ` followed by the one
+given by `Φ`. -/
+theorem Sheaf.pushforwardEnd_comp {ψ : X ⟶ X} (w' : 𝟙 X ≫ q = ψ ≫ q)
+    (w'' : 𝟙 X ≫ q = (φ ≫ ψ) ≫ q) (Φ : F ⟶ (Sheaf.pushforward C φ).obj F)
+    (Ψ : F ⟶ (Sheaf.pushforward C ψ).obj F) :
+    pushforwardEnd w'' (Ψ ≫ (Sheaf.pushforward C ψ).map Φ ≫
+        ⟨(Presheaf.Pushforward.comp φ ψ F.obj).inv⟩) =
+      pushforwardEnd w' Ψ ≫ pushforwardEnd w Φ :=
+  ObjectProperty.hom_ext _ (Presheaf.pushforwardEnd_comp w w' w'' Φ.hom Ψ.hom)
 
 /-- `pushforwardEnd` is natural: a morphism `f : F ⟶ G` that intertwines `Φ` with `Ψ` induces a
 morphism of direct images that intertwines the induced endomorphisms. -/

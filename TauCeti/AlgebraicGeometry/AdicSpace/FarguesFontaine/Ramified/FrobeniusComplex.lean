@@ -30,6 +30,8 @@ a hypothesis.
 
 ## Main results
 
+* `TauCeti.FarguesFontaine.ramifiedTwistShortComplex_g_val_app`: the second map sends a function `s`
+  to `π⁻ⁿ φ(s) - s`.
 * `TauCeti.FarguesFontaine.shortExact_ramifiedTwistShortComplex`: the sequence is short exact.
 
 ## References
@@ -68,6 +70,46 @@ abbrev ramifiedTwistShortComplex : ShortComplex (_root_.SheafOfModules.{v} (ring
     (ramifiedPushforwardFrobenius P hI hπ hR h)
     (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).comp_eq isTerminalTop
     (ramifiedSpaXUniformizer P hI hπ hR h ^ n)
+
+-- The fields of the complex are those of `eigensheafShortComplex`, by definition, and `𝒪(n)` is the
+-- eigensheaf for `πⁿ`.
+@[simp]
+theorem ramifiedTwistShortComplex_X₁ :
+    (ramifiedTwistShortComplex P hI hπ hR h n).X₁ = ramifiedTwist P hI hπ hR h n :=
+  rfl
+
+@[simp]
+theorem ramifiedTwistShortComplex_X₂ :
+    (ramifiedTwistShortComplex P hI hπ hR h n).X₂ =
+      restrictedUnit.{v} (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)) :=
+  rfl
+
+@[simp]
+theorem ramifiedTwistShortComplex_X₃ :
+    (ramifiedTwistShortComplex P hI hπ hR h n).X₃ =
+      restrictedUnit.{v} (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)) :=
+  rfl
+
+variable {P hI hπ hR h n} in
+/-- The first map of the complex is the inclusion of the functions `s` with `φ s = πⁿ s`. -/
+theorem ramifiedTwistShortComplex_f_val_app
+    {U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ}
+    (s : (ramifiedTwist P hI hπ hR h n).val.obj U) :
+    (ramifiedTwistShortComplex P hI hπ hR h n).f.val.app U s = eigensheaf.coe s :=
+  eigenSubmodule_ι_val_app s
+
+variable {P hI hπ hR h n} in
+/-- **The differential of the complex on sections**: a function `s` on `q⁻¹ U` is sent to
+`π⁻ⁿ φ(s) - s`. -/
+theorem ramifiedTwistShortComplex_g_val_app
+    {U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ}
+    (s : (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.obj U) :
+    (ramifiedTwistShortComplex P hI hπ hR h n).g.val.app U s =
+      ((isUnit_ramifiedPushforwardStructureHom_algebraMap_self P hI hπ hR h U).unit ^ (-n)).val *
+        (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app U s - s := by
+  refine (scaledEnd_sub_id_val_app _ _ _ _ _ s).trans ?_
+  rw [← zpow_neg, hom_app_map_from_zpow _ _
+    ((IsUnit.unit_spec _).trans (sheafMap_hom_app_ramifiedSpaXUniformizer ..).symm)]
 
 /-- **The Frobenius sequence of `𝒪(n)`**: the sequence `0 ⟶ 𝒪(n) ⟶ q_* 𝒪_𝒴 ⟶ q_* 𝒪_𝒴 ⟶ 0` with
 second map `π⁻ⁿ φ - 1` is exact. -/

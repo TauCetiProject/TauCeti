@@ -7,9 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace
+public import TauCeti.Topology.Category.TopCat.Opens
 import Mathlib.Topology.Category.TopCat.EpiMono
 import TauCeti.CategoryTheory.Thin
-import TauCeti.Topology.Category.TopCat.Opens
 
 /-!
 # Morphisms of presheafed spaces determined by sections
@@ -236,18 +236,12 @@ section
 
 variable {f g : X ⟶ Y} {q : Y ⟶ Z}
 
-/-- If `f ≫ q = g ≫ q`, the preimage of an open under `f ≫ q` is contained in its preimage under
-`g ≫ q`. -/
-theorem map_base_obj_le_map_base_obj_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
-    (Opens.map f.base).obj ((Opens.map q.base).obj U) ≤
-      (Opens.map g.base).obj ((Opens.map q.base).obj U) :=
-  -- the map of spaces of a composite is the composite of the maps of spaces, by definition
-  (TopologicalSpace.Opens.map_obj_map_obj_eq_of_comp_eq (congrArg Hom.base h) U).le
-
 /-- If `f ≫ q = g ≫ q`, then `f` and `g` agree on the sections pulled back along `q`. -/
 theorem c_app_comp_appLE_eq_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
     q.c.app (op U) ≫ f.appLE _ _ le_rfl =
-      q.c.app (op U) ≫ g.appLE _ _ (map_base_obj_le_map_base_obj_of_comp_eq h U) := by
+      q.c.app (op U) ≫
+        -- the map of spaces of a composite is the composite of the maps of spaces, by definition
+        g.appLE _ _ (Opens.map_obj_map_obj_eq_of_comp_eq (congrArg Hom.base h) U).le := by
   rw [Hom.app_eq_appLE]
   exact appLE_comp_appLE_eq_of_comp_eq h ..
 
@@ -255,17 +249,12 @@ end
 
 variable {φ : X ⟶ X} {q : X ⟶ Z}
 
-/-- The preimage in `X` of an open under a `φ`-invariant morphism `X ⟶ Z` is stable under `φ`. -/
-theorem map_base_obj_le_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
-    (Opens.map q.base).obj U ≤ (Opens.map φ.base).obj ((Opens.map q.base).obj U) :=
-  -- the preimage under the identity is the open itself by definition
-  map_base_obj_le_map_base_obj_of_comp_eq h U
-
 /-- The sections of a presheafed space `Z` pulled back along a `φ`-invariant morphism `X ⟶ Z` are
 `φ`-invariant. -/
 @[reassoc]
 theorem c_app_comp_appLE_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
-    q.c.app (op U) ≫ φ.appLE _ _ (map_base_obj_le_of_comp_eq h U) = q.c.app (op U) := by
+    q.c.app (op U) ≫ φ.appLE _ _ (Opens.map_obj_le_of_comp_eq (congrArg Hom.base h) U) =
+      q.c.app (op U) := by
   refine (c_app_comp_appLE_eq_of_comp_eq h U).symm.trans ?_
   rw [Hom.id_appLE]
   exact (congrArg (_ ≫ ·) (X.presheaf.map_id _)).trans (Category.comp_id _)

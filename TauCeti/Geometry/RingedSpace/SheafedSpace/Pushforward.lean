@@ -104,7 +104,8 @@ theorem pushforwardSheafEnd_def :
 /-- On sections, `pushforwardSheafEnd` is the pullback of functions along `φ`. -/
 theorem pushforwardSheafEnd_hom_app (U : (Opens Z)ᵒᵖ) :
     (pushforwardSheafEnd w).hom.app U =
-      φ.hom.appLE _ _ (PresheafedSpace.map_base_obj_le_of_comp_eq w U.unop) :=
+      φ.hom.appLE _ _
+        (Opens.map_obj_le_of_comp_eq (congrArg PresheafedSpace.Hom.base w) U.unop) :=
   (TopCat.Sheaf.pushforwardEnd_hom_app _ _ U).trans (PresheafedSpace.Hom.appLE_def ..).symm
 
 /-- The functions pulled back from `Z` are `φ`-invariant. -/
@@ -238,7 +239,7 @@ theorem inf_preimage_basicOpen_eq_basicOpen_pushforwardSheafEnd {φ : X ⟶ X}
   rw [pushforwardSheafRestrict_le_rfl, pushforwardSheafRestrict_le_rfl,
     pushforwardSheafEnd_hom_app]
   exact RingedSpace.inf_preimage_basicOpen_eq_basicOpen_appLE φ
-    (PresheafedSpace.map_base_obj_le_of_comp_eq w U) s
+    (Opens.map_obj_le_of_comp_eq (congrArg PresheafedSpace.Hom.base w) U) s
 
 end BasicOpen
 

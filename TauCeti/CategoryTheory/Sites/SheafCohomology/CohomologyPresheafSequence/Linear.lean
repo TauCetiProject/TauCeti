@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Exact
 Let `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` be a short exact sequence of sheaves of modules over a commutative ring
 `R` on a site. The cohomology `Hⁿ(X, Fᵢ)` of the underlying abelian sheaves over an object `X` is an
 `R`-module (`CategoryTheory.Sheaf.cohomologyModule`). This file shows that the connecting maps of
-the long exact sequence are `R`-linear and natural, and describes the two lowest cohomology modules
+the long exact sequence are `R`-linear, natural and compatible with restriction, and describes the two lowest cohomology modules
 of `F₁` by sections of `F₂` and `F₃`: `H⁰(X, F₁)` is the kernel of `F₂(X) → F₃(X)`, and the cokernel
 of this map embeds in `H¹(X, F₁)`, with equality if the map `H¹(X, F₁) → H¹(X, F₂)` is zero, for
 instance if `H¹(X, F₂) = 0`. The statement in degree zero only needs that `F₁` is the kernel of
@@ -111,6 +111,17 @@ theorem coe_cohomologyZeroLinearEquivKer_apply_cohomologyMapLinear (φ : S ⟶ T
   -- composites of morphisms of sheaves are evaluated on sections one at a time, by definition
   exact congr(($(φ.comm₁₂).hom.app (Opposite.op X)) _)
 
+/-- The identification of `H⁰(X, F₁)` with a kernel is compatible with restriction along a morphism
+of the site. -/
+theorem coe_cohomologyZeroLinearEquivKer_apply_cohomologyRestrictLinear {X Y : C} (i : X ⟶ Y)
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} 0 Y) :
+    (cohomologyZeroLinearEquivKer hS X (Sheaf.cohomologyRestrictLinear S.X₁ 0 i x) :
+        S.X₂.obj.obj (Opposite.op X)) =
+      S.X₂.obj.map i.op (cohomologyZeroLinearEquivKer hS Y x) := by
+  rw [coe_cohomologyZeroLinearEquivKer_apply, coe_cohomologyZeroLinearEquivKer_apply,
+    Sheaf.cohomologyZeroSectionsLinearEquiv_cohomologyRestrictLinear]
+  exact NatTrans.naturality_apply S.f.hom i.op _
+
 end CategoryTheory.Sheaf
 
 namespace CategoryTheory.ShortComplex.ShortExact
@@ -166,6 +177,17 @@ theorem cohomologyδLinear_comp_cohomologyMapLinear (φ : S ⟶ T) (n₀ n₁ : 
   exact congr(($(cohomologyPresheafδ_naturality hS hT
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapShortComplex.map φ)
     n₀ n₁ h)).app (Opposite.op X) x)
+
+/-- The linear connecting map commutes with restriction along a morphism of the site. -/
+theorem cohomologyδLinear_comp_cohomologyRestrictLinear (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) {X Y : C}
+    (i : X ⟶ Y) :
+    (cohomologyδLinear hS n₀ n₁ h X).comp
+        (Sheaf.cohomologyRestrictLinear.{u, v, w, w'} S.X₃ n₀ i) =
+      (Sheaf.cohomologyRestrictLinear S.X₁ n₁ i).comp (cohomologyδLinear hS n₀ n₁ h Y) := by
+  ext x
+  simp only [LinearMap.comp_apply, Sheaf.cohomologyRestrictLinear_apply, cohomologyδLinear_apply]
+  -- the connecting map is a morphism of presheaves, evaluated on `x` one map at a time
+  exact congr($((hS.cohomologyPresheafδ n₀ n₁ h).naturality i.op) x)
 
 include hS in
 /-- The linear long exact cohomology sequence is exact at `Hⁿ(X, F₂)`. -/
@@ -236,6 +258,14 @@ theorem sectionClass_naturality (φ : S ⟶ T) (X : C) :
   exact (congrArg _ (Sheaf.cohomologyMapLinear_cohomologyZeroSectionsLinearEquiv_symm
     φ.τ₃ X s).symm).trans
       (LinearMap.congr_fun (cohomologyδLinear_comp_cohomologyMapLinear hS hT φ 0 1 rfl X) _)
+
+/-- The class of a section commutes with restriction along a morphism of the site. -/
+theorem sectionClass_map {X Y : C} (i : X ⟶ Y) (s : S.X₃.obj.obj (Opposite.op Y)) :
+    sectionClass.{u, v, w, w'} hS X (S.X₃.obj.map i.op s) =
+      Sheaf.cohomologyRestrictLinear S.X₁ 1 i (sectionClass hS Y s) := by
+  rw [sectionClass_apply, sectionClass_apply,
+    ← Sheaf.cohomologyRestrictLinear_cohomologyZeroSectionsLinearEquiv_symm]
+  exact LinearMap.congr_fun (cohomologyδLinear_comp_cohomologyRestrictLinear hS 0 1 rfl i) _
 
 /-- If the map `H¹(X, F₁) → H¹(X, F₂)` is zero, for instance if `H¹(X, F₂) = 0`, then every class in
 `H¹(X, F₁)` is the class of a section of `F₃`. -/

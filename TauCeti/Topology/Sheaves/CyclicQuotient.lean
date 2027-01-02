@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Topology.Category.TopCat.CyclicQuotient
@@ -47,9 +47,11 @@ sections over the translates, which are wandering.
 
 * `TopCat.Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen`: `Φ - 1` is surjective on the
   sections over the union of the translates of a wandering open.
-* `TopCat.Sheaf.epi_pushforwardEnd_sub_id`: `Φ - 1` is an epimorphism of sheaves of abelian groups
-  on the quotient, and `TopCat.Sheaf.epi_pushforwardEnd_sub_id_moduleCat` is the version for sheaves
-  of modules.
+* `TopCat.Presheaf.IsSheaf.isBasis_setOf_surjective_pushforwardEnd_sub_id_app`: the opens of the
+  quotient over which `Φ - 1` is surjective on sections are a basis of the topology.
+* `TopCat.Sheaf.epi_pushforwardEnd_sub_id`: `Φ - 1` is an epimorphism of sheaves on the quotient,
+  for sheaves of abelian groups, sheaves of modules, and more generally sheaves valued in a
+  preadditive category with a faithful additive functor to abelian groups.
 * `TopCat.Sheaf.shortExact_pushforwardEnd_sub_id`: the short exact sequence above.
 
 ## References
@@ -63,7 +65,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TauCeti
 
-universe w v u
+universe v u
 
 namespace TopCat
 
@@ -81,9 +83,10 @@ sections over the translates with `k < 0`, for instance if it is an isomorphism,
 theorem Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen
     {F : X.Presheaf AddCommGrpCat.{v}} (hF : F.IsSheaf) (Φ : F ⟶ (Presheaf.pushforward _ φ).obj F)
     (he : ⇑φ = e) (hΦ : ∀ k < 0, Function.Surjective (Φ.app (op (e.opensTranslate V k))))
-    (hV : IsWanderingOpen e V) (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V)
-    (hφW : W ≤ (Opens.map φ).obj W) (t : F.obj (op W)) :
-    ∃ s : F.obj (op W), F.map (homOfLE hφW).op (Φ.app (op W) s) - s = t := by
+    (hV : IsWanderingOpen e V) (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (t : F.obj (op W)) :
+    ∃ s : F.obj (op W),
+      F.map (homOfLE (opensMap_obj_eq_of_eq_iUnion he hW).ge).op (Φ.app (op W) s) - s = t := by
+  have hφW := (opensMap_obj_eq_of_eq_iUnion he hW).ge
   have hT := Homeomorph.opensTranslate_le hW
   have hφT (k : ℤ) := TopCat.opensMap_obj_opensTranslate (V := V) he k
   let T (k : ℤ) : F.obj (op (e.opensTranslate V k)) ⟶ F.obj (op (e.opensTranslate V (k + 1))) :=
@@ -105,7 +108,8 @@ theorem Presheaf.IsSheaf.exists_map_app_sub_eq_of_isWanderingOpen
     -- the restriction maps of `F ⋙ forget` are those of `F` by definition
     exact hF'.exists_isGluing_of_pairwise_disjoint
       (fun _ _ hij ↦ hV.disjoint_opensTranslate hij) s
-  -- the translates cover `W`
+  -- the translates cover `W`, so sections over `W` that agree on them are equal. Mathlib's
+  -- `TopCat.Sheaf.eq_of_locally_eq'` says this only for sections in the universe of the space.
   have hcover : Sieve.ofArrows _ (fun k ↦ homOfLE (hT k)) ∈ Opens.grothendieckTopology _ W :=
     (TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr fun _ hx ↦
       Opens.mem_iSup.mp ((Homeomorph.iSup_opensTranslate_eq hW).ge hx)
@@ -133,73 +137,67 @@ variable {w : 𝟙 X ≫ q = φ ≫ q} (hq : IsColimit (Cofork.ofπ q w))
 include hq
 
 /-- If `q : X ⟶ Z` is the quotient by a homeomorphism `φ` without non-wandering points and `Φ` is
-surjective on the sections over the wandering opens, then the opens `U` of `Z` such that every
-section of `F` over `q⁻¹ U` is of the form `Φ s - s` are a basis of the topology: they contain the
-images of the wandering opens. -/
-theorem Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq
+surjective on the sections over the wandering opens, then the opens of `Z` over which the
+endomorphism `Φ - 1` of `q_* F` is surjective on sections are a basis of the topology: they contain
+the images of the wandering opens. -/
+theorem Presheaf.IsSheaf.isBasis_setOf_surjective_pushforwardEnd_sub_id_app
     {F : X.Presheaf AddCommGrpCat.{v}} (hF : F.IsSheaf) (Φ : F ⟶ (Presheaf.pushforward _ φ).obj F)
     (hΦ : ∀ U : Opens X, IsWanderingOpen φ U → Function.Surjective (Φ.app (op U))) [IsIso φ]
     (hφ : nonwanderingSet φ = ∅) :
-    Opens.IsBasis {U : Opens Z | ∀ t : F.obj (op ((Opens.map q).obj U)), ∃ s,
-      F.map (homOfLE (Opens.map_obj_le_of_comp_eq w U)).op (Φ.app _ s) - s = t} := by
+    Opens.IsBasis {U : Opens Z | Function.Surjective ((pushforwardEnd w Φ - 𝟙 _).app (op U))} := by
   -- the homeomorphism underlying `φ`, whose underlying function is `φ` by definition
   let e : X ≃ₜ X := TopCat.homeoOfIso (asIso φ)
   have he : ⇑φ = e := rfl
   refine Opens.isBasis_iff_nbhd.mpr fun hz ↦ ?_
   obtain ⟨V, W, hV, hzW, hWU, -, hW⟩ :=
     exists_isWanderingOpen_of_isColimit_cyclicQuotient hq he hφ hz
-  exact ⟨W, hF.exists_map_app_sub_eq_of_isWanderingOpen Φ he
-    (fun k _ ↦ hΦ _ (hV.opensTranslate k)) hV hW _, hzW, hWU⟩
+  refine ⟨W, fun t ↦ ?_, hzW, hWU⟩
+  obtain ⟨s, hs⟩ := hF.exists_map_app_sub_eq_of_isWanderingOpen Φ he
+    (fun k _ ↦ hΦ _ (hV.opensTranslate k)) hV hW t
+  -- the sections of `q_* F` over `W` are those of `F` over `q⁻¹ W`, by definition
+  have h := ConcreteCategory.congr_hom (pushforwardEnd_app w Φ (op W)) s
+  exact ⟨s, (congrArg (fun r : F.obj (op ((Opens.map q).obj W)) ↦ r - s) h).trans hs⟩
+
+variable {A : Type*} [Category* A] [Preadditive A] (G : A ⥤ AddCommGrpCat.{v}) [G.Additive]
+  [G.Faithful] {F : X.Sheaf A} (hF : Presheaf.IsSheaf (F.obj ⋙ G))
+  (Φ : F ⟶ (Sheaf.pushforward _ φ).obj F)
+  (hΦ : ∀ U : Opens X, IsWanderingOpen φ U → Function.Surjective (G.map (Φ.hom.app (op U))))
+include hF hΦ
 
 /-- **`Φ - 1` is an epimorphism on the quotient.** Let `q : X ⟶ Z` be the quotient by a
-homeomorphism `φ` without non-wandering points, and let `F` be a sheaf of abelian groups with a
-morphism `Φ : F ⟶ φ_* F` that is surjective on the sections over the wandering opens, for instance
-an isomorphism. Then the endomorphism `Φ - 1` of `q_* F` is an epimorphism of sheaves. -/
-theorem Sheaf.epi_pushforwardEnd_sub_id {F : X.Sheaf AddCommGrpCat.{v}}
-    (Φ : F ⟶ (Sheaf.pushforward _ φ).obj F)
-    (hΦ : ∀ U : Opens X, IsWanderingOpen φ U → Function.Surjective (Φ.hom.app (op U))) [IsIso φ]
-    (hφ : nonwanderingSet φ = ∅) : Epi (pushforwardEnd w Φ - 𝟙 _) := by
-  refine epi_of_isBasis (Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq hq F.property
-    Φ.hom hΦ hφ) _ fun V hV t ↦ ?_
-  obtain ⟨s, hs⟩ := hV t
-  -- the sections of `q_* F` over `V` are those of `F` over `q⁻¹ V`, by definition
-  have h := ConcreteCategory.congr_hom (pushforwardEnd_hom_app w Φ (op V)) s
-  exact ⟨s, (congrArg (fun r : F.obj.obj (op ((Opens.map q).obj V)) ↦ r - s) h).trans hs⟩
-
-variable {R : Type w} [Ring R]
-  [(Opens.grothendieckTopology X).HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
-  {F : X.Sheaf (ModuleCat.{v} R)} (Φ : F ⟶ (Sheaf.pushforward _ φ).obj F)
-  (hΦ : ∀ U : Opens X, IsWanderingOpen φ U → Function.Surjective (Φ.hom.app (op U)))
-include hΦ
-
-/-- `TopCat.Sheaf.epi_pushforwardEnd_sub_id` for sheaves of modules over a ring. -/
-theorem Sheaf.epi_pushforwardEnd_sub_id_moduleCat [IsIso φ] (hφ : nonwanderingSet φ = ∅) :
+homeomorphism `φ` without non-wandering points, and let `F` be a sheaf valued in a preadditive
+category with a faithful additive functor `G` to abelian groups, such that `G F` is a sheaf. This
+can be a sheaf of abelian groups, with `G` the identity functor, or a sheaf of modules over a ring,
+with `G` the forgetful functor. Let `Φ : F ⟶ φ_* F` be a morphism that is surjective on the sections
+over the wandering opens, for instance an isomorphism. Then the endomorphism `Φ - 1` of `q_* F` is
+an epimorphism of sheaves. -/
+theorem Sheaf.epi_pushforwardEnd_sub_id [IsIso φ] (hφ : nonwanderingSet φ = ∅) :
     Epi (pushforwardEnd w Φ - 𝟙 _) := by
-  let G := forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}
-  -- forgetting the module structures changes neither the sections nor the maps on them, and it
-  -- commutes with direct images, by definition
-  let Ψ : F.obj ⋙ G ⟶ (Presheaf.pushforward _ φ).obj (F.obj ⋙ G) := Functor.whiskerRight Φ.hom G
-  have hB := Presheaf.IsSheaf.isBasis_setOf_forall_exists_map_app_sub_eq hq
-    ((sheafCompose _ G).obj F).property Ψ hΦ hφ
-  refine epi_of_isBasis hB _ fun V hV t ↦ ?_
-  obtain ⟨(s : F.obj.obj (op ((Opens.map q).obj V))), hs⟩ := hV t
-  have h := ConcreteCategory.congr_hom (pushforwardEnd_hom_app w Φ (op V)) s
-  exact ⟨s, (congrArg (fun r : F.obj.obj (op ((Opens.map q).obj V)) ↦ r - s) h).trans hs⟩
+  refine epi_of_isBasis_of_epi_app
+    (hF.isBasis_setOf_surjective_pushforwardEnd_sub_id_app hq (Functor.whiskerRight Φ.hom G) hΦ hφ)
+    _ fun V hV ↦ G.epi_of_epi_map ?_
+  -- `G` turns `Φ - 1` on `q_* F` into `G Φ - 1` on `q_* (G F)`. Differences of morphisms of sheaves
+  -- and of presheaves are evaluated on sections by definition.
+  have h : G.map ((pushforwardEnd w Φ - 𝟙 _).hom.app (op V)) =
+      (Presheaf.pushforwardEnd w (Functor.whiskerRight Φ.hom G) - 𝟙 _).app (op V) :=
+    (congrArg (fun f ↦ G.map (f.app (op V) - 𝟙 _)) (pushforwardEnd_hom w Φ)).trans
+      (G.map_sub.trans (congrArg₂ (· - ·)
+        congr(($(Presheaf.whiskerRight_pushforwardEnd w G Φ.hom)).app (op V)) (G.map_id _)))
+  rw [h]
+  exact ConcreteCategory.epi_of_surjective _ hV
 
-/-- **The sequence of the invariant direct image.** Let `q : X ⟶ Z` be the quotient by a
-homeomorphism `φ` without non-wandering points, let `F` be a sheaf of modules over a ring with a
-morphism `Φ : F ⟶ φ_* F` that is surjective on the sections over the wandering opens, for instance
-an isomorphism, and let `i : V ⟶ q_* F` be the kernel of `Φ - 1`. Then the sequence
-`0 ⟶ V ⟶ q_* F ⟶ q_* F ⟶ 0` with second map `Φ - 1` is exact. Its homology is assumed to exist, as
-it does if sheaves of modules on `Z` have a sheafification. -/
+/-- **The sequence of the invariant direct image.** Let `q : X ⟶ Z`, `F`, `G` and `Φ` be as in
+`TopCat.Sheaf.epi_pushforwardEnd_sub_id`, and let `i : V ⟶ q_* F` be the kernel of `Φ - 1`. Then the
+sequence `0 ⟶ V ⟶ q_* F ⟶ q_* F ⟶ 0` with second map `Φ - 1` is exact. Its homology is assumed to
+exist, as it does if sheaves on `Z` with values in the given category form an abelian category. -/
 theorem Sheaf.shortExact_pushforwardEnd_sub_id [IsIso φ] (hφ : nonwanderingSet φ = ∅)
-    {V : Z.Sheaf (ModuleCat.{v} R)} {i : V ⟶ (Sheaf.pushforward _ q).obj F}
+    {V : Z.Sheaf A} {i : V ⟶ (Sheaf.pushforward _ q).obj F}
     {hi : i ≫ (pushforwardEnd w Φ - 𝟙 _) = 0} (hV : IsLimit (KernelFork.ofι i hi))
     [(ShortComplex.mk i (pushforwardEnd w Φ - 𝟙 _) hi).HasHomology] :
     (ShortComplex.mk i (pushforwardEnd w Φ - 𝟙 _) hi).ShortExact where
   exact := ShortComplex.exact_of_f_is_kernel _ hV
   mono_f := mono_of_isLimit_fork hV
-  epi_g := epi_pushforwardEnd_sub_id_moduleCat hq Φ hΦ hφ
+  epi_g := epi_pushforwardEnd_sub_id hq G hF Φ hΦ hφ
 
 end Epi
 

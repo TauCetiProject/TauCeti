@@ -192,17 +192,25 @@ theorem exists_mul_eq (hu : IsEigensection ι φ hT a t) (hunit : IsUnit t)
 
 end IsEigensection
 
+/-- If a unit `a` of the global sections of `A` induces the unit `v` of the sections of `B` over `U`,
+then `aⁿ` induces `vⁿ`, for every integer `n`. -/
+theorem hom_app_map_from_zpow (ι : A ⟶ B) (hT : IsTerminal T) {a : (A.obj.obj (op T))ˣ}
+    {v : (B.obj.obj U)ˣ}
+    (hv : (v : B.obj.obj U) = ι.hom.app U (A.obj.map (hT.from U.unop).op a)) (n : ℤ) :
+    ι.hom.app U (A.obj.map (hT.from U.unop).op ↑(a ^ n)) = ↑(v ^ n) := by
+  let ψ : A.obj.obj (op T) →+* B.obj.obj U :=
+    (ι.hom.app U).hom.comp (A.obj.map (hT.from U.unop).op).hom
+  have hψ : Units.map ψ.toMonoidHom a = v := Units.ext hv.symm
+  rw [← hψ, ← map_zpow]
+  -- the two sides are `ψ (aⁿ)`, as a composite and through `Units.map ψ`
+  rfl
+
 /-- Eigensections for an integer power of a unit `a`, in terms of the unit `v` that `a` induces on
 the sections of `B` over `U`: they are the sections `s` with `φ s = vⁿ * s`. -/
 theorem isEigensection_zpow_iff {a : (A.obj.obj (op T))ˣ} {v : (B.obj.obj U)ˣ}
     (hv : (v : B.obj.obj U) = ι.hom.app U (A.obj.map (hT.from U.unop).op a)) {n : ℤ} :
     IsEigensection ι φ hT ↑(a ^ n) s ↔ φ.hom.app U s = ↑(v ^ n) * s := by
-  let ψ : A.obj.obj (op T) →+* B.obj.obj U :=
-    (ι.hom.app U).hom.comp (A.obj.map (hT.from U.unop).op).hom
-  have hψ : Units.map ψ.toMonoidHom a = v := Units.ext hv.symm
-  rw [isEigensection_iff, ← hψ, ← map_zpow]
-  -- the two sides involve `ψ (aⁿ)`, as a composite and through `Units.map ψ`
-  rfl
+  rw [isEigensection_iff, hom_app_map_from_zpow ι hT hv]
 
 /-- Eigensections for a natural power of a unit. -/
 theorem isEigensection_zpow_natCast_iff {a : (A.obj.obj (op T))ˣ} {n : ℕ} :

@@ -32,8 +32,10 @@ this is `SheafOfModules.restrictToConstantsFunctor`.
 * `TauCeti.SheafOfModules.restrictToGlobalScalars_smul`: the action of `k` on sections.
 * `TauCeti.SheafOfModules.restrictToGlobalScalars_comp_sheafCompose_forget₂`: the underlying sheaf
   of abelian groups does not change.
-* `TauCeti.SheafOfModules.shortExact_map_restrictToGlobalScalars_map_forget₂`: the sequence of
-  abelian sheaves underlying the image of a short exact sequence is short exact.
+* `TauCeti.SheafOfModules.shortExact_map_restrictToGlobalScalars_map_forget₂_iff`: short exactness of
+  the underlying sequence of abelian sheaves does not change.
+* `TauCeti.SheafOfModules.preservesFiniteLimits_restrictToGlobalScalars`: the functor preserves finite
+  limits.
 -/
 
 public section
@@ -115,17 +117,30 @@ theorem sheafCompose_forget₂_map_restrictToGlobalScalars_map
         ((restrictToGlobalScalars hT f).map g) = (_root_.SheafOfModules.toSheaf _).map g :=
   (rfl)
 
-/-- A short exact sequence of sheaves of `A`-modules, regarded as a sequence of sheaves of
-`k`-modules, has a short exact underlying sequence of abelian sheaves. -/
-theorem shortExact_map_restrictToGlobalScalars_map_forget₂
+/-- For a complex of sheaves of `A`-modules, the underlying sequence of abelian sheaves is short
+exact if and only if that of the corresponding complex of sheaves of `k`-modules is. For a short
+exact sequence of sheaves of `A`-modules both hold, by `SheafOfModules.shortExact_map_toSheaf`. -/
+theorem shortExact_map_restrictToGlobalScalars_map_forget₂_iff
     [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})]
-    [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
-    {S : ShortComplex (_root_.SheafOfModules.{v} A)} (hS : S.ShortExact) :
+    {S : ShortComplex (_root_.SheafOfModules.{v} A)} :
     ((S.map (restrictToGlobalScalars hT f)).map
-      (sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v}))).ShortExact :=
-  (ShortComplex.shortExact_iff_of_iso (S.mapNatIso
-    (eqToIso (restrictToGlobalScalars_comp_sheafCompose_forget₂ hT f)))).mpr
-      (shortExact_map_toSheaf hS)
+      (sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v}))).ShortExact ↔
+        (S.map (_root_.SheafOfModules.toSheaf.{v} A)).ShortExact :=
+  ShortComplex.shortExact_iff_of_iso (S.mapNatIso
+    (eqToIso (restrictToGlobalScalars_comp_sheafCompose_forget₂ hT f)))
+
+/-- `restrictToGlobalScalars` preserves finite limits, for instance kernels. -/
+instance preservesFiniteLimits_restrictToGlobalScalars
+    [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})] :
+    PreservesFiniteLimits (restrictToGlobalScalars.{w, v} hT f) where
+  preservesFiniteLimits K _ _ :=
+    let G : Sheaf J (ModuleCat.{v} k) ⥤ Sheaf J AddCommGrpCat.{v} :=
+      sheafCompose J (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})
+    have : PreservesLimitsOfShape K (restrictToGlobalScalars hT f ⋙ G) := by
+      rw [restrictToGlobalScalars_comp_sheafCompose_forget₂]
+      infer_instance
+    have : ReflectsLimitsOfShape K G := reflectsLimitsOfShape_of_reflectsIsomorphisms
+    preservesLimitsOfShape_of_reflects_of_preserves _ G
 
 end
 
