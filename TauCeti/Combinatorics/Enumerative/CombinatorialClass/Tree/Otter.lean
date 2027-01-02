@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Tree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.Acyclic.Sum
 import TauCeti.Combinatorics.SimpleGraph.Sum
+import TauCeti.Data.Setoid.Basic
 
 /-!
 # Otter's formula for unlabelled free trees
@@ -251,39 +252,29 @@ private theorem forgetArc_eq_forgetArc_iff {n : ℕ} {p q : AR n} :
   rw [hrev, cutPair_eq_cutPair_iff, cutPair_eq_cutPair_iff, ← exists_or]
   simp [Prod.ext_iff]
 
--- Cutting the distinguished edge, on the isomorphism classes of size `n`.
+-- Forgetting the orientation and cutting the distinguished edge identify the same arc-rooted trees.
+private theorem ker_cutSym2 (n : ℕ) : Setoid.ker (cutSym2 (n := n)) = Setoid.ker forgetArc :=
+  Setoid.ext fun _ _ ↦ by
+    rw [Setoid.ker_def, Setoid.ker_def, forgetArc_eq_forgetArc_iff, Subtype.ext_iff, coe_cutSym2,
+      coe_cutSym2]
+    -- The sides differ only in writing `Sym2 rootedTrees.Carrier` as `rootedTrees.sym2.Carrier`.
+    exact Iff.rfl
+
+-- Cutting the distinguished edge, on the isomorphism classes of size `n`: `forgetArc` and `cutSym2`
+-- are surjections with the same kernel, so both factor bijectively through its quotient.
 private noncomputable def edgeEquivFiber (n : ℕ) :
     Quot (EdgeRootedTreeRel n) ≃
       {z : rootedTrees.sym2.Carrier // rootedTrees.sym2.size z = n} :=
-  (Setoid.quotientKerEquivOfSurjective _ (forgetArc_surjective n)).symm.trans <|
-    (Quotient.congrRight fun _ _ ↦ by
-      rw [Setoid.ker_def, Setoid.ker_def, forgetArc_eq_forgetArc_iff, Subtype.ext_iff,
-        coe_cutSym2, coe_cutSym2]
-      -- The sides differ only in writing `Sym2 rootedTrees.Carrier` as `rootedTrees.sym2.Carrier`.
-      exact Iff.rfl).trans <|
-      Setoid.quotientKerEquivOfSurjective _ (cutSym2_surjective n)
-
--- Mathlib has no evaluation lemma for `Setoid.quotientKerEquivOfSurjective`: it is defined through
--- `Setoid.quotientKerEquivOfRightInverse`, whose function is `Setoid.kerLift`.
-private theorem quotientKerEquivOfSurjective_mk {α β : Type*} (f : α → β)
-    (hf : Function.Surjective f) (a : α) :
-    Setoid.quotientKerEquivOfSurjective f hf (Quotient.mk (Setoid.ker f) a) = f a :=
-  Setoid.kerLift_mk f a
-
--- Mathlib has no evaluation lemma for `Quotient.congrRight`: it is defined as `Quot.congrRight`,
--- which is `Quot.congr` along the identity, evaluated by `Quot.congr_mk`.
-private theorem quotient_congrRight_mk {α : Type*} {r r' : Setoid α}
-    (eq : ∀ a₁ a₂, r a₁ a₂ ↔ r' a₁ a₂) (a : α) :
-    Quotient.congrRight eq (Quotient.mk r a) = Quotient.mk r' a :=
-  Quot.congr_mk (Equiv.refl α) eq a
+  (Setoid.surjectiveKerEqEquiv _ ⟨forgetArc, forgetArc_surjective n, rfl⟩).symm.trans
+    (Setoid.surjectiveKerEqEquiv _ ⟨cutSym2, cutSym2_surjective n, ker_cutSym2 n⟩)
 
 private theorem edgeEquivFiber_forgetArc {n : ℕ} (p : AR n) :
     edgeEquivFiber n (forgetArc p) = cutSym2 p := by
-  have h : (Setoid.quotientKerEquivOfSurjective _ (forgetArc_surjective n)).symm (forgetArc p) =
-      Quotient.mk _ p :=
-    (Equiv.symm_apply_eq _).2 (quotientKerEquivOfSurjective_mk _ _ p).symm
-  rw [edgeEquivFiber, Equiv.trans_apply, Equiv.trans_apply, h, quotient_congrRight_mk,
-    quotientKerEquivOfSurjective_mk]
+  have h : (Setoid.surjectiveKerEqEquiv _ ⟨forgetArc, forgetArc_surjective n, rfl⟩).symm
+      (forgetArc p) = Quotient.mk _ p :=
+    (Equiv.symm_apply_eq _).2
+      (Setoid.surjectiveKerEqEquiv_apply_mk _ ⟨forgetArc, forgetArc_surjective n, rfl⟩ p).symm
+  rw [edgeEquivFiber, Equiv.trans_apply, h, Setoid.surjectiveKerEqEquiv_apply_mk]
 
 /-- Cutting the distinguished edge identifies **edge-rooted trees with unordered pairs of rooted
 trees**: a tree with a distinguished edge between `u` and `v` corresponds to the side of `u`,
