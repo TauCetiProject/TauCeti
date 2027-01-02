@@ -57,6 +57,8 @@ combination of polynomials and of the series `∑ (m + n).choose m cⁿ Xⁿ = (
 * `PowerSeries.IsRational.of_mem_of_fg`: every member of a finitely generated submodule of `R⟦X⟧`
   that is stable under the shift is rational.
 * `PowerSeries.isRational_mk_coeff_add_iff`: a series is rational iff its `m`-th shift is.
+* `PowerSeries.isRational_of_coeff_add_eq`: a series with eventually periodic coefficients is
+  rational.
 * `PowerSeries.IsRational.isAlgebraic`: over a nontrivial ring, rational series are algebraic over
   the polynomials; if it is a `ℚ`-algebra, `exp` is not rational (`PowerSeries.not_isRational_exp`).
 * `PowerSeries.not_isRational_map_catalanSeries`: the Catalan series is not rational over any
@@ -323,6 +325,15 @@ theorem isRational_mk_coeff_add_iff (m : ℕ) :
 protected theorem IsRational.mk_coeff_add (hf : IsRational f) (m : ℕ) :
     IsRational (mk fun n ↦ coeff (n + m) f) :=
   (isRational_mk_coeff_add_iff m).2 hf
+
+/-- A power series whose coefficients are eventually periodic, with a period `m > 0`, is rational,
+with denominator `1 - X ^ m`. -/
+theorem isRational_of_coeff_add_eq {m N : ℕ} (hm : 0 < m)
+    (h : ∀ n ≥ N, coeff (n + m) f = coeff n f) : IsRational f := by
+  obtain ⟨P, -, hP⟩ := exists_degree_lt_coe_eq (f * (1 - X ^ m)) (d₀ := N + m) fun r hr ↦ by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hr)
+    rw [mul_sub, mul_one, map_sub, coeff_mul_X_pow, h n (le_of_add_le_add_right hr), sub_self]
+  exact ⟨P, 1 - Polynomial.X ^ m, by simp [Polynomial.coeff_X_pow, hm.ne], by simp [hP]⟩
 
 /-- A power series that lies in a finitely generated submodule `N` of `R⟦X⟧` is rational if `N` is
 stable under the shift `∑ aₙ Xⁿ ↦ ∑ aₙ₊₁ Xⁿ`. -/

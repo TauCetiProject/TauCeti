@@ -19,7 +19,8 @@ submonoid, and left multiplication by such an element preserves membership in bo
 (`Submonoid.mul_mem_cancel_left_of_inv_mem`). The units of the image of a submonoid under a
 multiplicative equivalence are the image of its units (`Submonoid.units_map_mulEquiv`). In any
 monoid, a unit lies in the units of a centralizer exactly when it lies in the centralizer. The
-additive versions are stated for additive units.
+additive versions are stated for additive units. If the ambient additive monoid has no additive unit
+except zero, then neither has any submonoid (`AddSubmonoid.instSubsingletonAddUnits`).
 -/
 
 public section
@@ -102,3 +103,13 @@ theorem mem_units_centralizer_singleton_iff {z : M} {g : Mˣ} :
 end Centralizer
 
 end Submonoid
+
+namespace AddSubmonoid
+
+/-- A submonoid of an additive monoid without nonzero additive units has none either. This is the
+additive version of `Submonoid.instSubsingletonUnits`. -/
+instance instSubsingletonAddUnits {M : Type*} [AddMonoid M] [Subsingleton (AddUnits M)]
+    {S : AddSubmonoid M} : Subsingleton (AddUnits S) :=
+  (AddUnits.map_injective (f := S.subtype) Subtype.val_injective).subsingleton
+
+end AddSubmonoid
