@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
