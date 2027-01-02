@@ -10,8 +10,6 @@ public import TauCeti.InformationTheory.Coding.Binary.WeightEnumerator
 public import TauCeti.InformationTheory.Coding.Duality
 public import TauCeti.InformationTheory.Coding.TwoPowTypeII
 
-import Mathlib.RingTheory.RootsOfUnity.Complex
-
 /-!
 # Type II binary codes
 
@@ -24,6 +22,9 @@ applies both to evaluation at complex numbers and to polynomials with complex co
 A direct sum of binary codes is Type II exactly when both summands are, and the Type II
 property is invariant under coordinate permutations, monomial equivalences, and semilinear
 equivalences. Over the binary field the latter two are coordinate permutations.
+
+In length twenty-four the MacWilliams identity determines the weight distribution of a Type II code
+from its number of words of weight four.
 
 The argument follows the classical weight-enumerator proof of the length restriction;
 see Huffman and Pless, *Fundamentals of Error-Correcting Codes*, Chapter 9.
@@ -148,5 +149,49 @@ theorem IsTypeII.eight_dvd_card (hC : IsTypeII C) : 8 ∣ Fintype.card ι := by
       (by simpa using hpow)
   have hfour := isPrimitiveRoot_I.dvd_of_pow_eq_one _ hroot
   omega
+
+/-- The weight distribution `A` of a Type II binary code of length twenty-four is determined by
+its number `A 4` of words of weight four: `A 0 = A 24 = 1`, `A 4 = A 20`,
+`A 8 = A 16 = 759 - 4 * A 4`, `A 12 = 2576 + 6 * A 4`, and every other `A w` is zero. The values
+are in `ℤ`, where the subtraction is not truncated. -/
+theorem IsTypeII.weightDistribution_of_card_eq_twentyFour (hC : IsTypeII C)
+    (hcard : Fintype.card ι = 24) (w : ℕ) :
+    ((C : Set (ι → ZMod 2)).weightDistribution w : ℤ) =
+      if w = 0 ∨ w = 24 then 1 else
+      if w = 4 ∨ w = 20 then ((C : Set (ι → ZMod 2)).weightDistribution 4 : ℤ) else
+      if w = 8 ∨ w = 16 then 759 - 4 * (C : Set (ι → ZMod 2)).weightDistribution 4 else
+      if w = 12 then 2576 + 6 * (C : Set (ι → ZMod 2)).weightDistribution 4 else 0 := by
+  by_cases hw : ¬ 4 ∣ w
+  · rw [hC.isDoublyEven.weightDistribution_eq_zero_of_not_four_dvd hw]
+    split_ifs <;> omega
+  obtain hw24 | hw24 := lt_or_ge 24 w
+  · rw [Set.weightDistribution_eq_zero_of_card_lt (hcard ▸ hw24)]
+    split_ifs <;> omega
+  have hzero (w : ℕ) (hw : ¬ 4 ∣ w) := hC.isDoublyEven.weightDistribution_eq_zero_of_not_four_dvd hw
+  have h0 := Set.weightDistribution_zero C.zero_mem
+  have hsymm (w : ℕ) (hw : w ≤ 24) :=
+    weightDistribution_card_sub (one_mem_of_isSelfDual hC.isSelfDual) (hcard ▸ hw)
+  set A := (C : Set (ι → ZMod 2)).weightDistribution with hA
+  have h24 : A 24 = 1 := by simpa [hcard, h0] using hsymm 0
+  have h20 : A 20 = A 4 := by simpa [hcard] using hsymm 4
+  have h16 : A 16 = A 8 := by simpa [hcard] using hsymm 8
+  -- The MacWilliams identity, evaluated at integers.
+  have hmac (x y : ℤ) :
+      4096 * (x ^ 24 + A 4 * x ^ 20 * y ^ 4 + A 8 * x ^ 16 * y ^ 8 + A 12 * x ^ 12 * y ^ 12 +
+          A 8 * x ^ 8 * y ^ 16 + A 4 * x ^ 4 * y ^ 20 + y ^ 24) =
+        (x + y) ^ 24 + A 4 * (x + y) ^ 20 * (x - y) ^ 4 + A 8 * (x + y) ^ 16 * (x - y) ^ 8 +
+          A 12 * (x + y) ^ 12 * (x - y) ^ 12 + A 8 * (x + y) ^ 8 * (x - y) ^ 16 +
+          A 4 * (x + y) ^ 4 * (x - y) ^ 20 + (x - y) ^ 24 := by
+    simpa [hC.isSelfDual.natCard_eq, Set.weightEnumerator_def, hcard, Finset.sum_range_succ,
+      ← hA, hzero, h0, h16, h20, h24] using aeval_macWilliams_identity
+        (Submodule.natCard_mul_weightEnumerator_of_isSelfDual C hC.isSelfDual) x y
+  -- Two points give two linear equations for `A 8` and `A 12`.
+  have h₁ := hmac 1 0
+  have h₂ := hmac 1 2
+  have h8 : (A 8 : ℤ) = 759 - 4 * A 4 := by linarith only [h₁, h₂]
+  have h12 : (A 12 : ℤ) = 2576 + 6 * A 4 := by linarith only [h₁, h8]
+  obtain ⟨k, rfl⟩ := not_not.mp hw
+  have hk : k ≤ 6 := by omega
+  interval_cases k <;> simp [h0, h8, h12, h16, h20, h24]
 
 end TauCeti.BinaryCode
