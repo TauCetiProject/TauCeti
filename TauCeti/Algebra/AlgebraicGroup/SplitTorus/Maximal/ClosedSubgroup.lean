@@ -62,7 +62,8 @@ noncomputable def codRestrict : SplitMaximalTorus R (CommHopfAlgCat.quotient H I
   surjective :=
     CommHopfAlgCat.comp_iso_hom_surjective (CommHopfAlgCat.quotientMapOfLe_surjective H hI) _
   maximal k _ _ _ := by
-    rw [CommHopfAlgCat.kerOfSurjective_comp_iso_hom (CommHopfAlgCat.quotientMapOfLe_surjective H hI)]
+    rw [CommHopfAlgCat.kerOfSurjective_comp_iso_hom
+      (CommHopfAlgCat.quotientMapOfLe_surjective H hI)]
     exact (CommHopfAlgCat.kerOfSurjective_quotientMapOfLe H hI).symm ▸
       HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_map_of_le
         (H := FiniteTypeCommHopfAlgCat.of R H) (T.isMaximalTorus_geometricFiber k) hI

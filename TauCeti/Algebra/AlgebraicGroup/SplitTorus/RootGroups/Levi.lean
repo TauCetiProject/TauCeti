@@ -118,7 +118,7 @@ theorem leviDefiningHopfIdeal_toIdeal_le_ker_rootHom
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) {i : ι}
     (hi : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0) :
     (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).toIdeal ≤
-      RingHom.ker (D.rootHom i).hom.toAlgHom.toRingHom := by
+      RingHom.ker ((D.rootHom i).hom.toAlgHom : H →+* coordinateHopfAlgebra R) := by
   rw [DiagonalizableGroup.pairing_def, toAdd_eq_zero] at hi
   rw [BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
     BialgHom.toMultiplicativeBialgEquiv_comp_cocharacter]
@@ -201,7 +201,9 @@ noncomputable def levi :
       (P.restrictIdx p fun i hi j ↦ by
         rw [hp, hp, P.pairing_ofAdd_root_reflectionPerm_of_pairing_eq_zero ψ ((hp i).mp hi)]) :=
   D.codRestrict _ p _
-    (fun i hi ↦ D.leviDefiningHopfIdeal_toIdeal_le_ker_rootHom ψ ((hp i).mp hi))
+    (fun i hi ↦ by
+      rw [AlgHom.toRingHom_eq_coe]
+      exact D.leviDefiningHopfIdeal_toIdeal_le_ker_rootHom ψ ((hp i).mp hi))
     (by
       rw [D.range_dualCotangentMap_mkQuotient_leviDefiningHopfIdeal, iSup_subtype]
       simp_rw [hp]
