@@ -14,17 +14,20 @@ import TauCeti.Topology.LocallyConstant.Preconnected
 # Sign-invariant functions
 
 A function `f` is *sign-invariant* on a set `s` when it has the same sign at any two points of
-`s`, where the sign `SignType.sign` takes the values `-1`, `0` and `1`. In particular a function
-that vanishes somewhere on `s` is sign-invariant on `s` only if it vanishes on all of `s`. This is
-the invariance asked of the cells of a cylindrical algebraic decomposition adapted to a family of
-polynomials: each polynomial of the family is sign-invariant on each cell.
+`s`, where the sign `SignType.sign` takes the values `-1`, `0` and `1`. When the values are linearly
+ordered, a function that vanishes somewhere on `s` is therefore sign-invariant on `s` only if it
+vanishes on all of `s`. The definition is for a preorder, in which a value that is incomparable with
+`0` also has sign `0`. Sign-invariance is the invariance asked of the cells of a cylindrical
+algebraic decomposition adapted to a family of polynomials: each polynomial of the family is
+sign-invariant on each cell.
 
 The basic source of sign-invariance is connectedness: a function that is continuous and nowhere
-zero on a preconnected set is sign-invariant there, since its sign is a continuous map to the
-discrete space `SignType`.
+zero on a preconnected set, with values in a linear order with its order topology, is sign-invariant
+there, since its sign is a continuous map to the discrete space `SignType`.
 
 Sign-invariance is preserved by restriction, by precomposition, and by the operations whose result
-has a sign determined by the signs of the inputs: negation, products and powers.
+has a sign determined by the signs of the inputs: negation, and products and powers in a linearly
+ordered ring.
 
 A set on which each function of a family is sign-invariant lies inside or outside each set
 described by a condition on their signs. If the sets of a cover each have this property, one sample
@@ -166,8 +169,8 @@ end Preorder
 
 /-! ### Algebraic operations
 
-The sign of a negation, a product or a power is determined by the signs of its inputs, so these
-operations preserve sign-invariance. -/
+The sign of a negation is determined by the sign of its input. In a linearly ordered ring the same
+holds for a product or a power. So these operations preserve sign-invariance. -/
 
 section AddGroup
 
