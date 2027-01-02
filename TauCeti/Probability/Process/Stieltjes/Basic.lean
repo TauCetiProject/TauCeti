@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.Probability.Kernel.Finite
 public import Mathlib.Probability.Process.Adapted
@@ -20,10 +19,11 @@ bounds, completeness or right continuity of the filtration. Infinite integral va
 allowed. The open initial endpoint excludes any initial atom, while terminal jumps are retained.
 
 The results are proved for a process `A` with increasing right-continuous paths and the measures
-`TauCeti.stieltjesMeasureOfMono (A · ω)`, on any time order whose closed intervals are compact,
-such as `ℕ`, `ℝ≥0` or `ℝ`. Paths supplied as native Stieltjes functions give the measures
-`StieltjesFunction.toMeasure`, which are Mathlib's `StieltjesFunction.measure` when the time
-order is dense (`StieltjesFunction.toMeasure_eq_measure`). Monotonicity and right continuity are
+`TauCeti.stieltjesMeasureOfMono (A · ω)`, on any time order with a second-countable order topology
+and compact closed intervals, such as `ℕ`, `ℝ≥0` or `ℝ`. Paths supplied as native Stieltjes
+functions give the measures `StieltjesFunction.toMeasure`, which are Mathlib's
+`StieltjesFunction.measure` when the time order is dense
+(`StieltjesFunction.toMeasure_eq_measure`). Monotonicity and right continuity are
 assumed on every path; no unproved repair on a future-measurable null event is used.
 These positive random measures are the integrators for the increasing parts of finite-variation
 processes.

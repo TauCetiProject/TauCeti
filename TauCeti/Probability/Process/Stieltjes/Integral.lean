@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.Stieltjes.Basic
 public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Process.TimeIntegral
+import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
 /-!
 # Progressive signed Stieltjes integrals

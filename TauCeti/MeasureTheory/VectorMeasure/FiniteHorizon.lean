@@ -26,9 +26,11 @@ restriction to `(a,b]`, while a jump at the terminal time is retained.
 Right continuity within the horizon yields the usual increment formulas, and identifies the
 variation measure on a subinterval `(c,d]` with the variation of the path on `[c,d]`. At a time
 `x ∈ (a,b]` where the path is right-continuous within the horizon, the atom is `f x - f y` if `x`
-has a predecessor `y`, and `f x - f.leftLim x` otherwise. For a path right-continuous at the initial
-time the restriction loses no mass, so the measure is then the whole-line Stieltjes measure of the
-constant extension. These are the endpoint conventions for pathwise finite-variation integration.
+has a predecessor `y`, and `f x - f.leftLim x` otherwise. If the path does not jump from the left at
+`c ∈ (a,b]` and is right-continuous at `d ∈ [c,b]`, then the closed interval `[c,d]` has mass
+`f d - f c`. For a path right-continuous at the initial time the restriction loses no mass, so the
+measure is then the whole-line Stieltjes measure of the constant extension. These are the endpoint
+conventions for pathwise finite-variation integration.
 
 The measure of a difference of paths is the difference of their measures, and its total variation is
 at most the variation of the path on the horizon.
@@ -160,6 +162,38 @@ theorem vectorMeasureIcc_singleton_of_forall_not_covBy (hf : BoundedVariationOn 
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfr)).rightLim_eq, hlim,
     IccExtend_of_mem hab _ ⟨hx.1.le, hx.2⟩]
   rfl
+
+/-- The mass of a closed interval `[c,d]` contained in `(a,b]` is `f d - f c`, provided the path is
+right-continuous within the horizon at `d` and does not jump from the left at `c`: it is continuous
+from the left at `c`, and `f x = f c` if `x ⋖ c`. -/
+theorem vectorMeasureIcc_Icc (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b)
+    (hfd : ContinuousWithinAt f (Icc d b) d) (hfl : ContinuousWithinAt f (Iic c) c)
+    (hfcov : ∀ x, x ⋖ c → f x = f c) (hac : a < c) (hcd : c ≤ d) (hdb : d ≤ b) :
+    hf.vectorMeasureIcc hab (Icc c d) = f d - f c := by
+  have hc : c ∈ Icc a b := ⟨hac.le, hcd.trans hdb⟩
+  have hF := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
+  have hFf : EqOn (IccExtend hab (f ∘ Subtype.val)) f (Icc a b) :=
+    fun x hx ↦ IccExtend_of_mem hab _ hx
+  have hFd : (IccExtend hab (f ∘ Subtype.val)).rightLim d = f d := by
+    rw [(TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfd)).rightLim_eq,
+      hFf ⟨hac.le.trans hcd, hdb⟩]
+  rw [vectorMeasureIcc_def, VectorMeasure.restrict_eq_self _ measurableSet_Ioc measurableSet_Icc
+      fun x hx ↦ ⟨hac.trans_le hx.1, hx.2.trans hdb⟩,
+    ← Ioc_union_left hcd,
+    VectorMeasure.of_union (by simp) measurableSet_Ioc (measurableSet_singleton c),
+    hF.stieltjesMeasure_Ioc hcd, hFd]
+  by_cases h : ∃ x, x ⋖ c
+  · obtain ⟨x, hx⟩ := h
+    rw [hF.stieltjesMeasure_singleton_of_covBy hx, rightLim_eq_of_eq_bot _ hx.nhdsGT,
+      hFf ⟨hx.le_of_lt hac, hx.le.trans hc.2⟩, hfcov x hx]
+    abel
+  · push Not at h
+    have heq : IccExtend hab (f ∘ Subtype.val) =ᶠ[𝓝[≤] c] f := by
+      filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioi_mem_nhds hac)] with x hxc hax
+      exact hFf ⟨hax.le, hxc.trans hc.2⟩
+    rw [hF.stieltjesMeasure_singleton_of_forall_not_covBy h,
+      (hfl.congr_of_eventuallyEq heq (hFf hc)).leftLim_eq, hFf hc]
+    abel
 
 /-- The finite-horizon measure is carried by the half-open horizon. -/
 @[simp]
