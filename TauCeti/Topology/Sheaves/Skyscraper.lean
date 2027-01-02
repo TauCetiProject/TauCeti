@@ -190,30 +190,55 @@ theorem skyscraperPresheafFunctorCompWhiskeringLeftIso_hom_app_app (M : C) (V : 
 
 end IsOpenMap
 
+namespace Topology.IsOpenEmbedding
+
+variable (C : Type*) [Category.{u} C] [HasTerminal C] {X Y : TopCat.{u}} {f : Y ⟶ X}
+  (hf : IsOpenEmbedding f)
+
+/-- The restriction along an open embedding `f` of the skyscraper sheaf at `f y` is the skyscraper
+sheaf at `y`, naturally in the coefficient object. -/
+noncomputable def skyscraperSheafFunctorCompSheafPullbackIso (y : Y)
+    [∀ V : Opens X, Decidable (f y ∈ V)] [∀ V : Opens Y, Decidable (y ∈ V)] :
+    skyscraperSheafFunctor (C := C) (f y) ⋙ hf.sheafPullback C ≅ skyscraperSheafFunctor y :=
+  ((fullyFaithfulSheafToPresheaf _ C).whiskeringRight C).preimageIso
+    (hf.isOpenMap.skyscraperPresheafFunctorCompWhiskeringLeftIso hf.injective y C)
+
+/-- The components of `Topology.IsOpenEmbedding.skyscraperSheafFunctorCompSheafPullbackIso` are the
+canonical identifications of the section objects. -/
+@[simp]
+theorem skyscraperSheafFunctorCompSheafPullbackIso_hom_app_hom_app (y : Y)
+    [∀ V : Opens X, Decidable (f y ∈ V)] [∀ V : Opens Y, Decidable (y ∈ V)]
+    (M : C) (V : (Opens Y)ᵒᵖ) :
+    ((hf.skyscraperSheafFunctorCompSheafPullbackIso C y).hom.app M).hom.app V =
+      eqToHom (if_congr (hf.isOpenMap.apply_mem_functor_obj_iff hf.injective) rfl rfl) :=
+  hf.isOpenMap.skyscraperPresheafFunctorCompWhiskeringLeftIso_hom_app_app hf.injective y M V
+
+/-- The restriction along `f` of a skyscraper sheaf at a point outside the range of `f` is
+terminal. -/
+noncomputable def isTerminalSheafPullbackSkyscraperSheafOfNotMemRange {x : X}
+    [∀ U : Opens X, Decidable (x ∈ U)] (hx : x ∉ Set.range f) (M : C) :
+    IsTerminal ((hf.sheafPullback C).obj ((skyscraperSheafFunctor x).obj M)) :=
+  have ht (V : (Opens Y)ᵒᵖ) :
+      IsTerminal (((hf.sheafPullback C).obj ((skyscraperSheafFunctor x).obj M)).obj.obj V) :=
+    isTerminalSkyscraperSheafObjObjOfNotMem (U := op (hf.functor.obj V.unop))
+      fun ⟨y, _, hy⟩ ↦ hx ⟨y, hy⟩
+  IsTerminal.isTerminalOfObj (sheafToPresheaf _ _) _ (Functor.isTerminal ht)
+
+end Topology.IsOpenEmbedding
+
 namespace TopologicalSpace.Opens
 
 variable {X : TopCat.{u}} (U : Opens X) (C : Type*) [Category.{u} C] [HasTerminal C] (x : U)
   [∀ V : Opens X, Decidable ((x : X) ∈ V)] [∀ V : Opens U, Decidable (x ∈ V)]
-
-/- The inclusion of `U` is written with source the space `U` itself, so that skyscraper presheaves
-on `U` and the image functor along the inclusion are indexed by the same type. -/
-private lemma isOpenMap_ofHom_val :
-    IsOpenMap (TopCat.ofHom (X := U) (Y := X) ⟨Subtype.val, continuous_subtypeVal⟩) :=
-  U.isOpenEmbedding'.isOpenMap
 
 /-- The restriction to an open subset `U` of the skyscraper sheaf at a point `x` of `U` is the
 skyscraper sheaf at `x` on `U`, naturally in the coefficient object. -/
 noncomputable def skyscraperSheafFunctorCompSheafRestrictIso :
     skyscraperSheafFunctor (C := C) (x : X) ⋙ U.sheafRestrict ≅
       skyscraperSheafFunctor (X := TopCat.of U) x :=
-  NatIso.ofComponents
-    (fun M ↦ ObjectProperty.isoMk _
-      ((U.isOpenMap_ofHom_val.skyscraperPresheafFunctorCompWhiskeringLeftIso
-        Subtype.val_injective x C).app M))
-    (fun g ↦ by
-      ext1
-      exact (U.isOpenMap_ofHom_val.skyscraperPresheafFunctorCompWhiskeringLeftIso
-        Subtype.val_injective x C).hom.naturality g)
+  Topology.IsOpenEmbedding.skyscraperSheafFunctorCompSheafPullbackIso
+    (f := TopCat.ofHom (X := TopCat.of U) (Y := X) ⟨Subtype.val, continuous_subtypeVal⟩)
+    C U.isOpenEmbedding x
 
 /-- The components of `TopologicalSpace.Opens.skyscraperSheafFunctorCompSheafRestrictIso` are the
 canonical identifications of the section objects. -/
@@ -221,7 +246,9 @@ canonical identifications of the section objects. -/
 theorem skyscraperSheafFunctorCompSheafRestrictIso_hom_app_hom_app (M : C) (V : (Opens U)ᵒᵖ) :
     ((U.skyscraperSheafFunctorCompSheafRestrictIso C x).hom.app M).hom.app V =
       eqToHom (if_congr (U.isOpenEmbedding'.isOpenMap.apply_mem_functor_obj_iff
-        Subtype.val_injective) rfl rfl) := by
-  rfl
+        Subtype.val_injective) rfl rfl) :=
+  Topology.IsOpenEmbedding.skyscraperSheafFunctorCompSheafPullbackIso_hom_app_hom_app
+    (f := TopCat.ofHom (X := TopCat.of U) (Y := X) ⟨Subtype.val, continuous_subtypeVal⟩)
+    C U.isOpenEmbedding x M V
 
 end TopologicalSpace.Opens

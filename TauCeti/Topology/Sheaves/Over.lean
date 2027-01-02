@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 public import Mathlib.Topology.Sheaves.Over
-public import TauCeti.Topology.Sheaves.Stalks
+public import TauCeti.Topology.Sheaves.Stalks.Pullback
 public import TauCeti.Topology.Category.TopCat.Opens
 
 /-!
@@ -159,8 +159,7 @@ noncomputable def sheafRestrictCompStalkFunctorIso (y : U) :
     U.sheafRestrict ⋙ TopCat.Sheaf.forget A (TopCat.of U) ⋙
       stalkFunctor (X := TopCat.of U) A y ≅
     TopCat.Sheaf.forget A X ⋙ stalkFunctor A (y : X) :=
-  (TopCat.Sheaf.forget A X).isoWhiskerLeft
-    (U.isOpenEmbedding.isOpenMap.whiskeringLeftCompStalkFunctorIso (y : TopCat.of U))
+  U.isOpenEmbedding.sheafPullbackCompStalkFunctorIso A (y : TopCat.of U)
 
 /-- The stalk comparison takes a germ on the open subset to its germ on the image open. -/
 @[simp, reassoc]
@@ -169,8 +168,7 @@ lemma germ_sheafRestrictCompStalkFunctorIso_hom_app (F : X.Sheaf A) (V : Opens U
     germ (X := TopCat.of U) (U.sheafRestrict.obj F).obj V y hy ≫
       (U.sheafRestrictCompStalkFunctorIso y).hom.app F =
     F.presheaf.germ (U.isOpenEmbedding.functor.obj V) (y : X) ⟨y, hy, rfl⟩ :=
-  germ_whiskeringLeftCompStalkFunctorIso_hom_app U.isOpenEmbedding.isOpenMap
-    (y : TopCat.of U) F.presheaf V hy
+  U.isOpenEmbedding.germ_comp_sheafPullbackCompStalkFunctorIso_hom_app A (y : TopCat.of U) F V hy
 
 /-- The inverse comparison sends a germ on the image open back to the restricted germ. -/
 @[simp, reassoc]
@@ -179,8 +177,7 @@ lemma germ_sheafRestrictCompStalkFunctorIso_inv_app (F : X.Sheaf A) (V : Opens U
     F.presheaf.germ (U.isOpenEmbedding.functor.obj V) (y : X) ⟨y, hy, rfl⟩ ≫
       (U.sheafRestrictCompStalkFunctorIso y).inv.app F =
     germ (X := TopCat.of U) (U.sheafRestrict.obj F).obj V y hy :=
-  germ_whiskeringLeftCompStalkFunctorIso_inv_app U.isOpenEmbedding.isOpenMap
-    (y : TopCat.of U) F.presheaf V hy
+  U.isOpenEmbedding.germ_comp_sheafPullbackCompStalkFunctorIso_inv_app A (y : TopCat.of U) F V hy
 
 end Stalks
 

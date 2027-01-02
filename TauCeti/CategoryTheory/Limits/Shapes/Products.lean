@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 public import Mathlib.Data.Int.Interval
+import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Order.SuccPred.Int
 
@@ -115,7 +116,8 @@ outside of which every summand is initial gives a colimit cofan
 (`Sigma.compIsoOfInjectiveOfIsInitial`). So a category with an initial object and coproducts indexed
 by `J` has coproducts indexed by any type which embeds in `J`
 (`hasCoproductsOfShape_of_injective`), for instance binary coproducts if it has coproducts indexed
-by `ℕ`.
+by `ℕ`. Dually, the product of `X ∘ f` is that of `X` when the factors outside the range of `f` are
+terminal (`Pi.compIsoOfInjectiveOfIsTerminal`).
 
 A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
 the coproduct of the family reindexed along an equivalence of index types is
@@ -674,6 +676,49 @@ theorem isIso_desc_comp_equiv_iff {C : Type*} [Category* C] {β γ : Type*} (e :
   rw [← reindex_hom_comp_desc, isIso_comp_left_iff]
 
 end CategoryTheory.Limits.Sigma
+
+namespace CategoryTheory.Limits.Pi
+
+section Injective
+
+variable {C : Type*} [Category* C] {α β : Type*} (X : α → C) {f : β → α}
+  (hf : Function.Injective f) [HasProduct X] [HasProduct (X ∘ f)]
+  (ht : ∀ a, a ∉ Set.range f → IsTerminal (X a))
+
+/-- Extending a family along an injective map by terminal objects does not change its product. This
+is the dual of `CategoryTheory.Limits.Sigma.compIsoOfInjectiveOfIsInitial`. -/
+noncomputable def compIsoOfInjectiveOfIsTerminal : ∏ᶜ X ≅ ∏ᶜ (X ∘ f) :=
+  haveI : HasCoproduct ((fun a ↦ Opposite.op (X a)) ∘ f) :=
+    inferInstanceAs (HasCoproduct fun b ↦ Opposite.op ((X ∘ f) b))
+  (opProductIsoCoproduct (X ∘ f) ≪≫
+    Sigma.compIsoOfInjectiveOfIsInitial (fun a ↦ Opposite.op (X a)) hf
+      (fun a ha ↦ (ht a ha).op) ≪≫
+    (opProductIsoCoproduct X).symm).unop
+
+@[reassoc (attr := simp)]
+lemma compIsoOfInjectiveOfIsTerminal_hom_π (b : β) :
+    (compIsoOfInjectiveOfIsTerminal X hf ht).hom ≫ Pi.π (X ∘ f) b = Pi.π X (f b) := by
+  apply Quiver.Hom.op_inj
+  simp only [op_comp, compIsoOfInjectiveOfIsTerminal, Iso.unop_hom, Quiver.Hom.op_unop,
+    Iso.trans_hom, Iso.symm_hom, ← Category.assoc, π_comp_opProductIsoCoproduct_hom]
+  have : HasCoproduct ((fun a ↦ Opposite.op (X a)) ∘ f) :=
+    inferInstanceAs (HasCoproduct fun b ↦ Opposite.op ((X ∘ f) b))
+  have hι : Sigma.ι (fun x ↦ Opposite.op ((X ∘ f) x)) b ≫
+      (Sigma.compIsoOfInjectiveOfIsInitial (fun a ↦ Opposite.op (X a)) hf
+        (fun a ha ↦ (ht a ha).op)).hom =
+      Sigma.ι (fun a ↦ Opposite.op (X a)) (f b) :=
+    Sigma.ι_compIsoOfInjectiveOfIsInitial_hom (fun a ↦ Opposite.op (X a)) hf
+      (fun a ha ↦ (ht a ha).op) b
+  rw [hι, ι_comp_opProductIsoCoproduct'_inv]
+
+@[reassoc (attr := simp)]
+lemma compIsoOfInjectiveOfIsTerminal_inv_π (b : β) :
+    (compIsoOfInjectiveOfIsTerminal X hf ht).inv ≫ Pi.π X (f b) = Pi.π (X ∘ f) b := by
+  rw [Iso.inv_comp_eq, compIsoOfInjectiveOfIsTerminal_hom_π]
+
+end Injective
+
+end CategoryTheory.Limits.Pi
 
 namespace CategoryTheory.Limits.IsColimit
 

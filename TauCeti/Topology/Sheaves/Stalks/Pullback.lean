@@ -246,3 +246,40 @@ theorem mono_pullbackPushforwardAdjunction_unit_app (f : X ⟶ Y) (hf : Function
   exact mono_of_stalk_mono _
 
 end TopCat.Sheaf
+
+namespace Topology.IsOpenEmbedding
+
+open CategoryTheory CategoryTheory.Limits TopologicalSpace
+
+variable (C : Type*) [Category.{u} C] [HasColimits C] {X Y : TopCat.{u}} {f : Y ⟶ X}
+  (hf : IsOpenEmbedding f)
+
+/-- The stalk at `y` of the restriction of a sheaf along an open embedding `f` is its stalk at
+`f y`, naturally in the sheaf. -/
+noncomputable def sheafPullbackCompStalkFunctorIso (y : Y) :
+    hf.sheafPullback C ⋙ TopCat.Sheaf.forget C Y ⋙ TopCat.Presheaf.stalkFunctor C y ≅
+      TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C (f y) :=
+  (TopCat.Sheaf.forget C X).isoWhiskerLeft
+    (hf.isOpenMap.whiskeringLeftCompStalkFunctorIso y)
+
+/-- `sheafPullbackCompStalkFunctorIso` sends the germ at `y` of a section over `V` to its germ at
+`f y` as a section over `f '' V`. -/
+@[simp, reassoc]
+theorem germ_comp_sheafPullbackCompStalkFunctorIso_hom_app (y : Y) (F : X.Sheaf C) (V : Opens Y)
+    (hy : y ∈ V) :
+    ((hf.sheafPullback C).obj F).presheaf.germ V y hy ≫
+        (hf.sheafPullbackCompStalkFunctorIso C y).hom.app F =
+      F.presheaf.germ (hf.functor.obj V) (f y) ⟨y, hy, rfl⟩ :=
+  TopCat.Presheaf.germ_whiskeringLeftCompStalkFunctorIso_hom_app hf.isOpenMap y F.presheaf V hy
+
+/-- The inverse of `sheafPullbackCompStalkFunctorIso` sends the germ at `f y` of a section over
+`f '' V` to its germ at `y` as a section of the restriction over `V`. -/
+@[simp, reassoc]
+theorem germ_comp_sheafPullbackCompStalkFunctorIso_inv_app (y : Y) (F : X.Sheaf C) (V : Opens Y)
+    (hy : y ∈ V) :
+    F.presheaf.germ (hf.functor.obj V) (f y) ⟨y, hy, rfl⟩ ≫
+        (hf.sheafPullbackCompStalkFunctorIso C y).inv.app F =
+      ((hf.sheafPullback C).obj F).presheaf.germ V y hy :=
+  TopCat.Presheaf.germ_whiskeringLeftCompStalkFunctorIso_inv_app hf.isOpenMap y F.presheaf V hy
+
+end Topology.IsOpenEmbedding
