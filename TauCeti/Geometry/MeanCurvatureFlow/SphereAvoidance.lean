@@ -10,6 +10,7 @@ import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.UniformSpace.Compact
+import TauCeti.Topology.DiscreteSubset
 
 /-!
 # Shrinking sphere tests for spacetime sets
@@ -77,18 +78,15 @@ theorem mem_closure_pos_ne_of_mem_closure [TopologicalSpace E] [R0Space E] {x d 
   obtain ⟨v, hv, w, hw, hvw⟩ := mem_nhds_prod_iff.mp hu
   have hpos : ∀ᶠ p : E × ℝ in 𝓝 (x, t), 0 < p.2 :=
     continuous_snd.continuousAt.eventually_const_lt ht
-  have hsep : ∀ᶠ p : E × ℝ in 𝓝 (x, t), p.1 = c → c ⤳ x := by
-    by_cases h : c ⤳ x
-    · simp [h]
-    obtain ⟨a, ha, hca⟩ := Filter.not_le.mp (mt specializes_iff_pure.mpr h)
-    filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds ha] with p hp hpc
-    exact (hca (Filter.mem_pure.mpr (hpc ▸ hp))).elim
+  have hsep : ∀ᶠ p : E × ℝ in 𝓝 (x, t), p.1 ∈ ({c} : Set E) → p.1 ⤳ x :=
+    ((finite_singleton c).eventually_mem_imp_specializes x).prod_inl_nhds t
   obtain ⟨⟨z, s⟩, ⟨hz, hs, hzs⟩, hW⟩ :=
     mem_closure_iff_nhds.mp hx _ (Filter.inter_mem hv (hpos.and hsep))
   by_cases hzc : z = c
   · -- A track point at the centre `c` forces `x` to be inseparable from `c`; use centre `x`.
-    have hxw : x ∈ w := mem_of_mem_nhds ((hzs hzc).symm.nhds_le_nhds hw)
-    exact ⟨((z, s), x), hvw ⟨hz, hxw⟩, hW, hs, hzc.trans_ne hc⟩
+    subst hzc
+    have hxw : x ∈ w := mem_of_mem_nhds ((hzs rfl).symm.nhds_le_nhds hw)
+    exact ⟨((z, s), x), hvw ⟨hz, hxw⟩, hW, hs, hc⟩
   exact ⟨((z, s), c), hvw ⟨hz, mem_of_mem_nhds hw⟩, hW, hs, hzc⟩
 
 variable [PseudoMetricSpace E]
