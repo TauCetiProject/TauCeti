@@ -62,6 +62,10 @@ theorem isTorus_unitaryTorus : Lie.IsTorus (unitaryTorus n) := by
   exact ⟨hset ▸ isCompact_range continuous_unitaryTorusHom,
     hset ▸ isConnected_range continuous_unitaryTorusHom, inferInstance⟩
 
+/-- The diagonal torus is compact. -/
+instance instCompactSpaceUnitaryTorus : CompactSpace (unitaryTorus n) :=
+  isCompact_iff_compactSpace.1 isTorus_unitaryTorus.isCompact
+
 /-- The diagonal torus is a maximal torus of `U(n)`. -/
 theorem isMaximalTorus_unitaryTorus : Lie.IsMaximalTorus (unitaryTorus n) := by
   rw [Lie.isMaximalTorus_iff]
