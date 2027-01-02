@@ -247,6 +247,13 @@ theorem prod_sqrt_mult_pow_mult :
   classical
   simp [prod_eq_prod_mul_prod, mult_isReal, mult_isComplex]
 
+variable (K) in
+/-- The multiplicities of the infinite places, divided by `[K : ℚ]`, add up to `1`. -/
+theorem sum_mult_div_finrank :
+    ∑ w : InfinitePlace K, (w.mult / finrank ℚ K : ℝ) = 1 := by
+  rw [← Finset.sum_div, ← Nat.cast_sum, sum_mult_eq, div_self]
+  exact_mod_cast finrank_pos.ne'
+
 /-- The product of `g w ^ m_w` over the infinite places of a number field is nonzero exactly when
 every `g w` is nonzero, since the multiplicities are positive. -/
 theorem prod_pow_mult_ne_zero_iff {M : Type*} [CommMonoidWithZero M] [NoZeroDivisors M]

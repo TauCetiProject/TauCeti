@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteLog
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.Subgroup
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
@@ -48,33 +49,26 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The archimedean logarithms of an idele, omitting Mathlib's distinguished infinite place.
 Each coordinate is the logarithm of the normalized local absolute value. -/
-def ideleLog : Additive (IdeleGroup (𝓞 K) K) →+ logSpace K where
-  toFun x w := Real.log (completionNormalizedAbsValue w.val (w.val.ideleInfiniteCoord x.toMul))
-  map_zero' := by ext w; simp
-  map_add' x y := by
-    ext w
-    simp only [toMul_add, map_mul, Units.val_mul, Pi.add_apply]
-    exact Real.log_mul
-      ((map_ne_zero _).mpr (w.val.ideleInfiniteCoord x.toMul).ne_zero)
-      ((map_ne_zero _).mpr (w.val.ideleInfiniteCoord y.toMul).ne_zero)
+def ideleLog : Additive (IdeleGroup (𝓞 K) K) →+ logSpace K :=
+  (LinearMap.funLeft ℝ ℝ Subtype.val).toAddMonoidHom.comp ideleInfiniteLog
+
+/-- `ideleLog` is the restriction of the vector of logarithms over all infinite places to the
+places other than the distinguished one. -/
+theorem ideleLog_eq_ideleInfiniteLog (x : Additive (IdeleGroup (𝓞 K) K)) :
+    ideleLog x = fun w ↦ ideleInfiniteLog x w.val :=
+  (rfl)
 
 /-- The coordinate formula for the logarithmic idele map. -/
 @[simp]
 theorem ideleLog_apply (x : IdeleGroup (𝓞 K) K) (w : {w : InfinitePlace K // w ≠ w₀}) :
     ideleLog (Additive.ofMul x) w =
-      Real.log (completionNormalizedAbsValue w.val (w.val.ideleInfiniteCoord x)) := (rfl)
+      Real.log (completionNormalizedAbsValue w.val (w.val.ideleInfiniteCoord x)) :=
+  ideleInfiniteLog_apply x w.val
 
 /-- The logarithmic idele map is continuous. -/
 @[fun_prop]
-theorem continuous_ideleLog : Continuous (ideleLog (K := K)) := by
-  apply continuous_pi
-  intro w
-  apply Continuous.log
-  · simp only [InfinitePlace.coe_ideleInfiniteCoord]
-    exact (continuous_completionNormalizedAbsValue w.val).comp
-      (((continuous_apply w.val).comp continuous_fst).comp Units.continuous_val)
-  · intro x
-    exact (map_ne_zero _).mpr (w.val.ideleInfiniteCoord x.toMul).ne_zero
+theorem continuous_ideleLog : Continuous (ideleLog (K := K)) :=
+  continuous_pi fun w ↦ (continuous_apply w.val).comp continuous_ideleInfiniteLog
 
 /-- On principal ideles of global units, the logarithmic map is Mathlib's unit embedding. -/
 @[simp]
@@ -82,9 +76,9 @@ theorem ideleLog_unitEmbedding (u : (𝓞 K)ˣ) :
     ideleLog (Additive.ofMul (IdeleGroup.unitEmbedding (𝓞 K) K
       (Units.map (algebraMap (𝓞 K) K) u))) = logEmbedding K (Additive.ofMul u) := by
   ext w
-  rw [ideleLog_apply, InfinitePlace.ideleInfiniteCoord_unitEmbedding]
-  simp only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
-    completionNormalizedAbsValue_algebraMap, Real.log_pow, logEmbedding_component]
+  rw [ideleLog_apply, ← ideleInfiniteLog_apply, ideleInfiniteLog_unitEmbedding,
+    logEmbedding_component]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass]
 
 private abbrev integralIdeles := ideleCongruenceSubgroup (Modulus.one K)
 private abbrev integralClasses := raySubgroup (Modulus.one K)
