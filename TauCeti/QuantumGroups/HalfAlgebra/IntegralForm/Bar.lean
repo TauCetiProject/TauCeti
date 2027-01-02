@@ -27,7 +27,9 @@ involution; here it need not be one.
 * `TauCeti.halfDividedBar`: the bar map of the integral half, a ring endomorphism.
 * `TauCeti.halfDividedBar_halfDividedGenerator`: it fixes the divided powers.
 * `TauCeti.halfDividedBar_smul`: it is semilinear for `v ↦ v⁻¹`.
+* `TauCeti.halfDividedBarₛₗ`: the bar map of the integral half, as a semilinear map.
 * `TauCeti.halfDividedBar_halfDividedBar`: it is an involution.
+* `TauCeti.halfDividedBar_mem_halfDividedPiece_iff`: it preserves the multidegree.
 
 ## References
 
@@ -103,6 +105,18 @@ theorem halfDividedBar_smul (a : ℤ[T;T⁻¹]) (x : halfDividedForm D K) :
   congr 1
   exact Subtype.ext (halfBar_algebraMap_laurentPolynomial hτ a)
 
+variable (D) in
+/-- The bar map of the integral half, as a semilinear map for `v ↦ v⁻¹`. -/
+noncomputable def halfDividedBarₛₗ :
+    halfDividedForm D K →ₛₗ[((invert : ℤ[T;T⁻¹] ≃ₐ[ℤ] ℤ[T;T⁻¹]) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹])]
+      halfDividedForm D K where
+  __ := (halfDividedBar D hτ).toAddMonoidHom
+  map_smul' := halfDividedBar_smul hτ
+
+@[simp]
+theorem halfDividedBarₛₗ_apply (x : halfDividedForm D K) :
+    halfDividedBarₛₗ D hτ x = halfDividedBar D hτ x := (rfl)
+
 /-- The bar map of the integral half is an involution, also if `τ` is not. -/
 @[simp]
 theorem halfDividedBar_halfDividedBar (x : halfDividedForm D K) :
@@ -118,5 +132,17 @@ theorem halfDividedBar_halfDividedBar (x : halfDividedForm D K) :
       involutive_invert a]
   | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
   | mul x y _ _ hx hy => rw [map_mul, map_mul, hx, hy]
+
+private theorem halfDividedBar_mem_halfDividedPiece {ν : ι →₀ ℕ} {x : halfDividedForm D K}
+    (hx : x ∈ halfDividedPiece D K ν) : halfDividedBar D hτ x ∈ halfDividedPiece D K ν := by
+  rw [mem_halfDividedPiece_iff] at hx ⊢
+  rw [coe_halfDividedBar]
+  exact halfBar_mem_halfGradedPiece _ _ _ _ hx
+
+/-- The bar map of the integral half preserves and reflects the multidegree. -/
+theorem halfDividedBar_mem_halfDividedPiece_iff {ν : ι →₀ ℕ} {x : halfDividedForm D K} :
+    halfDividedBar D hτ x ∈ halfDividedPiece D K ν ↔ x ∈ halfDividedPiece D K ν :=
+  ⟨fun h ↦ by simpa only [halfDividedBar_halfDividedBar] using
+    halfDividedBar_mem_halfDividedPiece hτ h, halfDividedBar_mem_halfDividedPiece hτ⟩
 
 end TauCeti
