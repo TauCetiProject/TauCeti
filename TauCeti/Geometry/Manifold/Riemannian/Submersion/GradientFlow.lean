@@ -29,11 +29,15 @@ nondegenerate critical point `x` of `g` to another one `y` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞`, and to a point of the fibre over
 `x` as `t → -∞`, when it stays in a compact set.
 
-* **Projection.** `f` maps integral curves of `V` to integral curves of `W`
-  (`TauCeti.IsRiemannianSubmersion.isMIntegralCurveOn_comp`), so the maximal flow of `V` covers
-  that of `W` (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). Since `df` is an
-  isometry on horizontal vectors, a trajectory of `V` and its projection have the same speed, so
-  the same Riemannian length on every time interval
+* **Projection.** If `γ` is an integral curve of `V` on a set `s` of times and `g` is
+  differentiable at `f (γ t)` for every `t ∈ s`, then `f ∘ γ` is an integral curve of `W` on `s`
+  (`TauCeti.IsRiemannianSubmersion.isMIntegralCurveOn_comp`). For a `C²` function `g` and a
+  `C¹` metric on a Hausdorff base, integral curves of `W` are unique, and the projection of the
+  maximal trajectory of `V` through `z` agrees with the maximal trajectory of `W` through `f z` at
+  all times at which the former exists
+  (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). Since `df` is an isometry on
+  horizontal vectors, a trajectory of `V` and its projection have the same speed, so the same
+  Riemannian length on every time interval on which the trajectory of `V` exists
   (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`).
 * **Lifting.** When `V` is complete, as on a compact boundaryless `M`, the global trajectories of
   `V` correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
@@ -97,22 +101,25 @@ section Projection
 variable [IsManifold I 1 M] [IsManifold J 1 N] (h : IsRiemannianSubmersion I J f)
 include h
 
-/-- **Trajectories project to trajectories.** A Riemannian submersion `f` maps every integral
-curve of `-grad (g ∘ f)` to an integral curve of `-grad g`. -/
-theorem isMIntegralCurveOn_comp (hg : MDifferentiable J 𝓘(ℝ) g) {γ : ℝ → M} {s : Set ℝ}
+/-- **Trajectories project to trajectories.** Let `f` be a Riemannian submersion and `γ` an integral
+curve of `-grad (g ∘ f)` on a set `s` of times. If `g` is differentiable at `f (γ t)` for every
+`t ∈ s`, then `f ∘ γ` is an integral curve of `-grad g` on `s`. -/
+theorem isMIntegralCurveOn_comp {γ : ℝ → M} {s : Set ℝ}
+    (hg : ∀ t ∈ s, MDifferentiableAt J 𝓘(ℝ) g (f (γ t)))
     (hγ : IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) s) :
     IsMIntegralCurveOn (f ∘ γ) (-mgradient J g) s :=
   hγ.map_of_mfderiv_eq (W := -mgradient J g)
     (fun _ _ ↦ h.isSubmersion.contMDiff.mdifferentiableAt (by simp))
-    fun _ _ ↦ h.mfderiv_neg_mgradient_comp (hg _)
+    fun t ht ↦ h.mfderiv_neg_mgradient_comp (hg t ht)
 
-/-- A Riemannian submersion `f` maps every global integral curve of `-grad (g ∘ f)` to a global
-integral curve of `-grad g`. -/
-theorem isMIntegralCurve_comp (hg : MDifferentiable J 𝓘(ℝ) g) {γ : ℝ → M}
+/-- A Riemannian submersion `f` maps a global integral curve of `-grad (g ∘ f)` to a global
+integral curve of `-grad g` if `g` is differentiable at `f (γ t)` for every `t`. -/
+theorem isMIntegralCurve_comp {γ : ℝ → M}
+    (hg : ∀ t, MDifferentiableAt J 𝓘(ℝ) g (f (γ t)))
     (hγ : IsMIntegralCurve γ (-mgradient I (g ∘ f))) :
     IsMIntegralCurve (f ∘ γ) (-mgradient J g) :=
   isMIntegralCurve_iff_isMIntegralCurveOn.2
-    (h.isMIntegralCurveOn_comp hg (isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ))
+    (h.isMIntegralCurveOn_comp (fun t _ ↦ hg t) (isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ))
 
 /-- The maximal trajectory of `-grad (g ∘ f)` through `z` exists at most as long as the maximal
 trajectory of `-grad g` through `f z`. -/
@@ -237,7 +244,7 @@ def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
   toFun γ := ⟨⟨f ∘ γ.val, by
     have : IsManifold J 1 N := IsManifold.of_le one_le_two
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
-    exact h.isMIntegralCurve_comp (hg.mdifferentiable (by norm_num)) γ.property⟩,
+    exact h.isMIntegralCurve_comp (fun _ ↦ hg.mdifferentiable (by norm_num) _) γ.property⟩,
     ⟨γ.val 0, rfl⟩⟩
   invFun p := ⟨maximalIntegralCurve (-mgradient I (g ∘ f)) p.2,
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
