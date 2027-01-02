@@ -15,7 +15,9 @@ public import Mathlib.Order.CompactlyGenerated.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Module.Submodule.AddSubMem
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Restricted root spaces and maximal abelian subspaces of `𝔭`
@@ -228,14 +230,11 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_restrictedR
     (hx : x ∈ 𝔞.restrictedRootSpace μ) (hy : y ∈ 𝔞.restrictedRootSpace ν) (h : μ + ν ≠ 0) :
     B x y = 0 := by
   obtain ⟨H, hH⟩ := not_forall.mp fun h' ↦ h (LinearMap.ext h')
-  rw [mem_restrictedRootSpace] at hx hy
-  have key : (μ + ν) H * B x y = 0 := by
-    have := hB (H : L) x y
-    rw [hx, hy] at this
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul] at this
-    rw [LinearMap.add_apply]
-    linear_combination this
-  exact (mul_eq_zero.mp key).resolve_left hH
+  have hskew := hB.isSkewAdjoint_toEnd (H : L)
+  rw [← ad_eq_toEnd] at hskew
+  rw [LinearMap.add_apply] at hH
+  exact hskew.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero hH)
+    (restrictedRootSpace_le_eigenspace_ad H μ hx) (restrictedRootSpace_le_eigenspace_ad H ν hy)
 
 /-- The Killing form pairs `𝔤_λ` and `𝔤_μ` trivially unless `λ + μ = 0`. -/
 theorem killingForm_eq_zero_of_mem_restrictedRootSpace [NoZeroDivisors R]
