@@ -7,17 +7,16 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.StrongLaw
 import Mathlib.Topology.MetricSpace.Sequences
-import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Independence.CharacteristicFunction
 import TauCeti.Probability.Independence.IdenticallyDistributed
@@ -36,12 +35,14 @@ particular the `X i` have finite moments of every order `q < α`. For `α > 1` t
 normalized sums then converge to the mean of `ν`, so the centering constants `b n` can be replaced
 by `n E X 0`: with the same norming constants, `(S n - n E X 0) / a n` converges in distribution to
 `ν` translated to have mean `0`. For centered variables, `S n / a n` converges without any
-centering.
+centering. For `α < 2` the moments of every order `q > α` are infinite, so the index is the
+supremum of the orders of the finite moments. In particular, the index of a stable limit of
+integrable summands is at least `1`.
 
 Conversely, suppose only that the `X i` have a finite mean and that the limit is not a point mass.
 Then `a n = o(n)` and `b n = n E X 0 + o(n)`, by the law of large numbers; for these two facts
-pairwise independence is enough. So the index of a stable limit is at least `1`, and summands whose
-sums `S n / a n` converge without centering have mean `0`.
+pairwise independence is enough. So summands whose sums `S n / a n` converge without centering have
+mean `0`.
 
 The condition `α > 1` cannot be dropped: a Cauchy law has index `1` and no mean. The norming
 constants `a n` are arbitrary real numbers in the statements about random variables; convergence to
@@ -61,10 +62,19 @@ independent of `n`. By
 origin and the tightness of the normalized sums bound their moments of order `q < p`. The argument
 does not use truncated moments.
 
+For the infinite moments, suppose that `M = E |X 0| ^ p` is finite for `p = min q 2 > α`. Then
+`1 - ‖φ(u)‖ ^ n ≤ 2 n M |u| ^ p` for all `u` and `n`
+(`MeasureTheory.one_sub_le_norm_charFun_pow`). With the bound `|a n| ≥ n ^ (1 / α - ε)`
+(`ProbabilityTheory.iIndepFun.eventually_rpow_le_and_le_rpow_abs_norming`), this gives
+`1 - ‖φ(t / a n)‖ ^ n ≤ 2 M |t| ^ p n |a n| ^ (-p) → 0`. So the characteristic function of the limit
+has modulus one everywhere, and the limit is a point mass, which a stable law is not.
+
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.memLp_of_tendstoInDistribution`: `X i` has a finite moment of every
   order `q < α`.
+* `ProbabilityTheory.iIndepFun.not_memLp_of_tendstoInDistribution`: for `α < 2`, `X i` has an
+  infinite moment of every order `q > α`.
 * `ProbabilityTheory.iIndepFun.exists_eLpNorm_le_of_tendstoInDistribution`: the moments of order
   `q < α` of `(S n - b n) / a n` are bounded in `n`.
 * `ProbabilityTheory.iIndepFun.tendsto_mul_integral_sub_div_of_tendstoInDistribution`: for `α > 1`,
@@ -79,6 +89,8 @@ does not use truncated moments.
   for integrable summands.
 * `TauCeti.IsInDomainOfAttraction.memLp_id`: a law in the domain of attraction of a stable law with
   index `α` has a finite moment of every order `q < α`.
+* `TauCeti.IsInDomainOfAttraction.not_memLp_id`: for `α < 2`, it has an infinite moment of every
+  order `q > α`.
 * `TauCeti.IsInDomainOfAttraction.exists_tendstoInDistribution_sub_mul_integral`: a law in the
   domain of attraction of a stable law with index `α > 1` has norming constants for which its sums,
   centered at their means, converge in distribution.
@@ -91,6 +103,9 @@ does not use truncated moments.
 * N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of Mathematics
   and its Applications 27, Cambridge University Press, 1987, Section 8.3, for the centering at the
   mean when `α > 1`.
+* A. Klenke, *Probability Theory: A Comprehensive Course*, 3rd ed., Universitext, Springer, 2020,
+  Corollary 16.30, p. 388, for the finite moments below the index and the infinite moments above it.
+  The proof given here is different.
 -/
 
 public section
@@ -429,30 +444,79 @@ theorem _root_.Pairwise.tendsto_centering_div_natCast_of_integrable
   field_simp
   ring
 
+/-- **Infinite moments above the index.** Let `X 0, X 1, …` be independent identically distributed
+real random variables with sums `S n`. If `(S n - b n) / a n` converges in distribution to a stable
+law with index `α < 2`, then `X i` has an infinite absolute moment of every order `q > α`. There is
+no condition on the norming constants `a n`. The condition `α < 2` cannot be dropped: normal
+summands have a normal limit, of index `2`, and finite moments of every order. -/
+theorem not_memLp_of_tendstoInDistribution (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : IsStableLawWithIndex α ν) (hα : α < 2)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) (hq : α < q) (i : ℕ) : ¬ MemLp (X i) (.ofReal q) P := by
+  intro hXi
+  have hα0 := hν.index_pos
+  set p := min q 2
+  have hαp : α < p := lt_min hq hα
+  have hp0 : 0 < p := hα0.trans hαp
+  -- The moment `M = E |X 0| ^ p` of order `p = min q 2` is finite.
+  have hint : Integrable (fun x ↦ |x| ^ p) (P.map (X 0)) := by
+    have hX0 : MemLp id (.ofReal p) (P.map (X 0)) := by
+      rw [memLp_map_measure_iff aestronglyMeasurable_id (hident 0).aemeasurable_fst]
+      exact ((hident i).memLp_snd hXi).mono_exponent (ENNReal.ofReal_le_ofReal (min_le_left _ _))
+    simpa [ENNReal.toReal_ofReal hp0.le] using
+      hX0.integrable_norm_rpow (by simpa using hp0) ENNReal.ofReal_ne_top
+  set M := ∫ x, |x| ^ p ∂(P.map (X 0))
+  -- `|a n| ≥ n ^ (1 / α - ε)` with `(1 / α - ε) p = 1 + δ`.
+  set ε := (α⁻¹ - p⁻¹) / 2
+  have hε : 0 < ε := half_pos (sub_pos.2 (inv_strictAnti₀ hα0 hαp))
+  set δ := (α⁻¹ - ε) * p - 1
+  have hδ : 0 < δ := by
+    have : p⁻¹ * p = 1 := inv_mul_cancel₀ hp0.ne'
+    have : p⁻¹ < α⁻¹ - ε := by simp only [ε]; linarith [inv_strictAnti₀ hα0 hαp]
+    simp only [δ]
+    nlinarith
+  -- So `1 - ‖φ(t / a n)‖ ^ n ≤ 2 M |t| ^ p n ^ (-δ) → 0`: the limit law would be degenerate.
+  refine hν.not_isDegenerate (isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦
+    le_antisymm (norm_charFun_le_one t) ?_)
+  have hlow : ∀ᶠ n : ℕ in atTop,
+      1 - 2 * M * |t| ^ p * (n : ℝ) ^ (-δ) ≤ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n := by
+    filter_upwards [hindep.eventually_rpow_le_and_le_rpow_abs_norming hident hν hconv hε,
+      eventually_gt_atTop 0] with n hn hn0
+    have hn0' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
+    have hpow : (n : ℝ) * (n : ℝ) ^ δ ≤ |a n| ^ p := by
+      rw [← rpow_one_add' hn0'.le (by linarith : (0 : ℝ) < 1 + δ).ne',
+        show 1 + δ = (α⁻¹ - ε) * p by simp only [δ]; ring, rpow_mul hn0'.le]
+      exact rpow_le_rpow (by positivity) hn.1 hp0.le
+    have hfreq : (n : ℝ) * |t / a n| ^ p ≤ |t| ^ p * (n : ℝ) ^ (-δ) := calc
+      _ = |t| ^ p * (n / |a n| ^ p) := by
+        rw [abs_div, div_rpow (abs_nonneg _) (abs_nonneg _)]
+        ring
+      _ ≤ |t| ^ p * (n / (n * (n : ℝ) ^ δ)) := by gcongr
+      _ = _ := by
+        rw [rpow_neg hn0'.le]
+        field_simp
+    have hpow_le : 1 - 2 * n * |t / a n| ^ p * M ≤ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n :=
+      one_sub_le_norm_charFun_pow hp0.le (min_le_right _ _) hint n (t / a n)
+    nlinarith [mul_le_mul_of_nonneg_left hfreq (by positivity : (0 : ℝ) ≤ 2 * M)]
+  have hlim : Tendsto (fun n : ℕ ↦ 1 - 2 * M * |t| ^ p * (n : ℝ) ^ (-δ)) atTop (𝓝 1) := by
+    simpa using (((tendsto_rpow_neg_atTop hδ).comp tendsto_natCast_atTop_atTop).const_mul
+      (2 * M * |t| ^ p)).const_sub 1
+  exact le_of_tendsto_of_tendsto hlim
+    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv t) hlow
+
 /-- **The index of the limit of integrable summands is at least one.** Let `X 0, X 1, …` be
 independent identically distributed integrable random variables with sums `S n`. If
 `(S n - b n) / a n` converges in distribution to a stable law with index `α`, then `α ≥ 1`. This is
-a partial converse of `memLp_of_tendstoInDistribution` for the first moment: summands with `α > 1`
-are integrable, and for `α = 1` both cases occur. -/
+the case `q = 1` of `not_memLp_of_tendstoInDistribution`. Conversely, summands with `α > 1` are
+integrable, by `memLp_of_tendstoInDistribution`, and for `α = 1` both cases occur. -/
 theorem one_le_index_of_integrable (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
     (hν : IsStableLawWithIndex α ν)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) : 1 ≤ α := by
   by_contra! hα
-  -- `|a n| / n` is regularly varying with index `1 / α - 1 > 0`, so it cannot tend to `0`.
-  have hreg := (isRegularlyVarying_abs_of_tendsto_norm_charFun_pow hν
-    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)).mul
-      (isRegularlyVarying_rpow (-1))
-  have hmeas : Measurable fun x : ℝ ↦ |a ⌈x⌉₊| * x ^ (-1 : ℝ) :=
-    ((measurable_from_nat (f := fun n ↦ |a n|)).comp Nat.measurable_ceil).mul
-      (measurable_id.pow_const _)
-  have htop := (hreg.tendsto_atTop hmeas (by linarith [(one_lt_inv₀ hν.index_pos).2 hα])).comp
-    tendsto_natCast_atTop_atTop
-  refine not_tendsto_nhds_of_tendsto_atTop htop _
-    ((Pairwise.tendsto_norming_div_natCast_of_integrable (fun _ _ hij ↦ hindep.indepFun hij) hident
-      hint hν.not_isDegenerate hconv).abs.congr fun n ↦ ?_)
-  simp [Real.rpow_neg_one, div_eq_mul_inv]
+  exact hindep.not_memLp_of_tendstoInDistribution hident hν (hα.trans one_lt_two) hconv hα 0
+    (by simpa using memLp_one_iff_integrable.2 hint)
 
 end ProbabilityTheory.iIndepFun
 
@@ -471,6 +535,20 @@ theorem IsInDomainOfAttraction.memLp_id (h : IsInDomainOfAttraction μ ν)
     (hiid.measurable 0).aemeasurable]
   exact hiid.iIndepFun.memLp_of_tendstoInDistribution (fun i ↦ hiid.identDistrib i 0) hν
     ((hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv) hq 0
+
+/-- **Infinite moments in a stable domain of attraction, for laws.** A law in the domain of
+attraction of a stable law with index `α < 2` has an infinite absolute moment of every order
+`q > α`. Together with `TauCeti.IsInDomainOfAttraction.memLp_id`, the index is the supremum of the
+orders of the finite moments. For `α = 2` the statement fails, as a normal law lies in its own
+domain of attraction. -/
+theorem IsInDomainOfAttraction.not_memLp_id (h : IsInDomainOfAttraction μ ν)
+    (hν : IsStableLawWithIndex α ν) (hα : α < 2) (hq : α < q) : ¬ MemLp id (.ofReal q) μ := by
+  obtain ⟨a, b, -, hconv⟩ := isInDomainOfAttraction_iff.1 h
+  have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  rw [← hiid.map_eq 0, memLp_map_measure_iff aestronglyMeasurable_id
+    (hiid.measurable 0).aemeasurable]
+  exact hiid.iIndepFun.not_memLp_of_tendstoInDistribution (fun i ↦ hiid.identDistrib i 0) hν
+    hα ((hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv) hq 0
 
 /-- **Centering at the mean, for laws.** If `μ` lies in the domain of attraction of a stable law `ν`
 with index `α > 1`, then there are norming constants `a n > 0` such that `(S n - n m) / a n`
