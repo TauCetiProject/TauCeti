@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Logarithmic asymptotics at zero and infinity
@@ -340,3 +341,30 @@ theorem of_div_log (hu : Tendsto u l atTop) (h : (fun x ↦ u x / Real.log (u x)
   exact div_mul_cancel₀ _ (Real.log_pos hx).ne'
 
 end Asymptotics.IsEquivalent
+
+open Real
+
+namespace TauCeti
+
+/-- If a long cutoff is at most `x * b`, a power lower bound for its
+logarithm forces the upper exponent for `log b` to be positive. -/
+theorem pos_of_log_mul_lower_and_log_upper {ε δ : ℝ} (hδ : 0 < δ)
+    (h : ∀ᶠ x : ℕ in atTop, ∃ b : ℕ,
+      (x : ℝ) ^ δ - 1 ≤ log ((x : ℝ) * b) ∧ log b ≤ (x : ℝ) ^ ε + 1) :
+    0 < ε := by
+  have hcast : Tendsto (Nat.cast : ℕ → ℝ) atTop atTop := tendsto_natCast_atTop_atTop
+  have hsmall := hcast.eventually (eventually_mul_log_pow_le_rpow 2 1 hδ)
+  obtain ⟨x, ⟨b, h₁, h₂⟩, hx, hp, hs⟩ := (h.and ((hcast.eventually (eventually_ge_atTop 1)).and
+    (((tendsto_rpow_atTop hδ).comp hcast).eventually (eventually_gt_atTop 6) |>.and hsmall))).exists
+  have hx₀ := zero_lt_one.trans_le hx
+  simp only [Function.comp_apply] at hp
+  rw [pow_one] at hs
+  have hb : (b : ℝ) ≠ 0 := by
+    intro he
+    rw [he, mul_zero, log_zero] at h₁
+    linarith
+  rw [log_mul hx₀.ne' hb] at h₁
+  by_contra! he
+  linarith [rpow_le_one_of_one_le_of_nonpos hx he]
+
+end TauCeti

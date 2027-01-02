@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AtIntegerCutoffs
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Rate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RealCutoff
 
 /-!
@@ -117,34 +116,34 @@ theorem AdmissibleData.primeRemainder_le_of_mainInequality {P : Parameters}
   have hsize : (D.aPlaces.card : ℝ) ≤ D.bPlaces.card * log D.b := by
     rw [D.card_aPlaces]
     exact D.towerDeg_le
-  exact P.primeRemainder_le_of_totalRemainder_bound
+  refine (P.primeRemainder_le_of_totalRemainder_bound
     (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
-    (by positivity) (by simpa only [D.aPlaces_def] using hsize)
-    (by simpa only [D.aPlaces_def] using D.totalRemainder_eq_primeRemainder) hmain
+    (by positivity) (pow_nonneg (log_natCast_nonneg D.b) 5)
+    (by simpa only [D.aPlaces_def] using hsize)
+    (by simpa only [D.aPlaces_def] using D.totalRemainder_eq_primeRemainder) hmain).trans_eq ?_
+  rw [← pow_succ']
 
 /-- One suitable datum at each large integer cutoff suffices for the signed prime remainder
 bound. The second cutoff must grow fast enough to use the logarithmic decay there, and the
-large weight must have `log b ≤ x^ε + 1`. The vacuum bound can vary with the datum. -/
+large weight must have `log b ≤ x^ε + 1`. At this fixed exponent the leading
+coefficient may exceed the totient by arbitrarily little. -/
 theorem Parameters.eventually_primeRemainder_natCast_le_of_eventually_exists_mainInequality
-    (P : Parameters) {ε : ℝ}
+    (P : Parameters) {ε η : ℝ} (hη : 0 < η)
     (hmain : ∀ᶠ x : ℕ in atTop, ∃ (vacuumBound : ℝ≥0) (D : AdmissibleData P vacuumBound x),
       (x : ℝ) ^ (ε / 6) - 1 ≤ log D.x₁ ∧ log D.b ≤ (x : ℝ) ^ ε + 1 ∧ D.MainInequality) :
     ∀ᶠ x : ℕ in atTop, primeRemainder P.d P.q₀ x ≤
-      (64 * (P.q₀.totient : ℝ) + 3) * (x : ℝ) ^ (-(1 / 2) + 6 * ε) := by
+      ((P.q₀.totient : ℝ) + η) * (x : ℝ) ^ (-(1 / 2) + 6 * ε) := by
   have hε : 0 < ε := by
     obtain ⟨x, _, D, _, hb, _⟩ := hmain.exists
     by_contra! h
     have hpow := rpow_le_rpow_of_exponent_le (Nat.one_le_cast.mpr D.x_pos) h
     rw [rpow_zero] at hpow
     linarith [D.sixty_four_le_log_b]
-  obtain ⟨B, hB⟩ := exists_nat_ge (24 / ε)
-  have hB' : 24 ≤ ε * (B : ℝ) := by
-    simpa only [mul_comm (B : ℝ)] using (div_le_iff₀ hε).mp hB
-  have hd : P.d ≠ 2 := ((by norm_num : 2 < 64).trans P.sixty_four_lt_d).ne'
-  have hq : P.q₀.Coprime P.d := (P.coprime_q₁_d 0).coprime_dvd_left (P.q₀_dvd_q₁ 0)
-  apply P.eventually_primeRemainder_natCast_le_of_totalRemainder_bound hB'
-    (eventually_abs_primeRemainder_le_log_rpow P.d P.q₀ hd hq B)
-    (eventually_abs_primeRemainder_le_log_rpow P.d 1 hd (Nat.coprime_one_left _) B)
+  suffices h : ∀ᶠ x : ℕ in atTop, primeRemainder P.d P.q₀ x ≤
+      (P.q₀.totient * (1 : ℝ) + η) * (x : ℝ) ^ (-(1 / 2) + ((5 + 1 : ℕ) : ℝ) * ε) by
+    simpa using h
+  apply P.eventually_primeRemainder_natCast_le_of_totalRemainder_bound zero_le_one
+    (by positivity : 0 < ε / 6) hη
   filter_upwards [hmain] with x hx
   obtain ⟨_, D, hx₁, hb, hD⟩ := hx
   refine ⟨22 * D.e, D.x₁, D.b, 2 ^ D.e, D.bPlaces,
@@ -153,7 +152,7 @@ theorem Parameters.eventually_primeRemainder_natCast_le_of_eventually_exists_mai
   · simpa only [Nat.cast_pow, Nat.cast_ofNat] using D.length_mem.1
   · rw [← D.aPlaces_def, D.card_aPlaces]
     exact D.towerDeg_le
-  · simpa only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_mul] using hD
+  · simpa only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_mul, one_mul] using hD
 
 /-- If suitably scaled witnesses of the main inequality are available for each sufficiently
 small positive exponent loss, the bound on the signed remainder holds at real cutoffs and
@@ -168,7 +167,7 @@ theorem Parameters.eventually_primeRemainder_le_rpow_of_eventually_exists_mainIn
     ∀ᶠ y : ℝ in atTop, primeRemainder P.d P.q₀ y ≤ y ^ (-(1 / 2) + ε) :=
   eventually_primeRemainder_le_rpow P.d P.q₀
     (fun η hη hη' ↦ P.eventually_primeRemainder_natCast_le_of_eventually_exists_mainInequality
-      (hmain η ⟨hη, hη'⟩)) hε
+      zero_lt_one (hmain η ⟨hη, hη'⟩)) hε
 
 /-- The scale construction supplies witnesses when the inequality holds on all data. -/
 private theorem Parameters.eventually_exists_mainInequality_of_forall (P : Parameters)
@@ -181,17 +180,18 @@ private theorem Parameters.eventually_exists_mainInequality_of_forall (P : Param
   exact ⟨vacuumBound, D, hx₁, hb, hD D⟩
 
 /-- If the main inequality holds on all admissible data at sufficiently large integer cutoffs,
-then the signed prime remainder satisfies the integer power bound for any `ε > 0`. -/
+then the signed prime remainder satisfies the integer power bound for any `ε > 0`
+with leading coefficient `φ(q₀) + η` for any `η > 0`. -/
 theorem Parameters.eventually_primeRemainder_natCast_le_of_mainInequality (P : Parameters)
-    {vacuumBound : ℝ≥0} {ε : ℝ} (hε : 0 < ε)
+    {vacuumBound : ℝ≥0} {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η)
     (hmain : ∀ᶠ x : ℕ in atTop, ∀ D : AdmissibleData P vacuumBound x, D.MainInequality) :
     ∀ᶠ x : ℕ in atTop, primeRemainder P.d P.q₀ x ≤
-      (64 * (P.q₀.totient : ℝ) + 3) * (x : ℝ) ^ (-(1 / 2) + 6 * ε) := by
-  let η := min (1 / 200) ε
-  have hη : η ∈ Set.Ioo (0 : ℝ) (1 / 100) :=
+      ((P.q₀.totient : ℝ) + η) * (x : ℝ) ^ (-(1 / 2) + 6 * ε) := by
+  let ε₀ := min (1 / 200) ε
+  have hε₀ : ε₀ ∈ Set.Ioo (0 : ℝ) (1 / 100) :=
     ⟨lt_min (by norm_num) hε, (min_le_left _ _).trans_lt (by norm_num)⟩
   have hsmall := P.eventually_primeRemainder_natCast_le_of_eventually_exists_mainInequality
-    (P.eventually_exists_mainInequality_of_forall hη hmain)
+    hη (P.eventually_exists_mainInequality_of_forall hε₀ hmain)
   filter_upwards [hsmall, eventually_ge_atTop (1 : ℕ)] with x hx hx₁
   exact hx.trans (mul_le_mul_of_nonneg_left
     (rpow_le_rpow_of_exponent_le (Nat.one_le_cast.mpr hx₁)

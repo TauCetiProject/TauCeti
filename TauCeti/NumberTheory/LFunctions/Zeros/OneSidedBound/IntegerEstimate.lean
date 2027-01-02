@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Analysis.Asymptotics.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Log.PowerDecay
 
 /-!
@@ -22,46 +24,59 @@ lsernau/grh-lean at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead1/
 
 public section
 
-open Filter Real
+open Filter Real Asymptotics
+open scoped Topology
 
 namespace TauCeti
 
-/-- Transfer the two-cutoff inequality to a one-sided power bound at integer cutoffs. Here `C`
-is the coefficient of the main term, `y` the second cutoff, `L` the logarithmic scale, and `m`
-the lift count. The two remainders need rapid logarithmic decay at `y`, not at the initial
-cutoff. -/
-theorem eventually_le_rpow_natCast_of_two_cutoffs {R S : ℝ → ℝ} {C ε : ℝ} {B : ℕ} (hC : 0 ≤ C)
-    (hB : 24 ≤ ε * (B : ℝ)) (hR : ∀ᶠ y : ℝ in atTop, |R y| ≤ log y ^ (-(B : ℝ)))
-    (hS : ∀ᶠ y : ℝ in atTop, |S y| ≤ log y ^ (-(B : ℝ)))
+/-- At a fixed short-cutoff exponent `ε`, a power `k` in the input costs
+`k * ε` in the conclusion. The unit rounding error in the scale does not
+change the leading coefficient. For `δ > 0`, both long-cutoff terms are lower order when
+`ε - δ B < -1/2 + k ε`. For `δ ≤ 0`, this gap gives a positive target exponent
+and decay at the initial cutoff suffices. -/
+theorem eventually_le_mul_rpow_natCast_of_two_cutoffs {R S : ℝ → ℝ}
+    {C ε δ η B : ℝ} {k : ℕ} (hB₀ : 0 ≤ B) (hC : 0 ≤ C) (hε : 0 < ε) (hη : 0 < η)
+    (hB : ε - δ * B < -(1 / 2) + k * ε)
+    (hR : R =O[atTop] (fun y ↦ log y ^ (-B)))
+    (hS : S =O[atTop] (fun y ↦ log y ^ (-B)))
     (hMain : ∀ᶠ n : ℕ in atTop, ∃ y > 0, ∃ L ≥ 0, ∃ m : ℝ,
-      (n : ℝ) ^ (ε / 6) - 1 ≤ log y ∧ L ≤ (n : ℝ) ^ ε + 1 ∧ √(n : ℝ) ≤ m ∧
-      R n ≤ C * L ^ 6 / m + |R y| + L * |S y|) :
-    ∀ᶠ n : ℕ in atTop, R n ≤ (64 * C + 3) * (n : ℝ) ^ (-(1 / 2) + 6 * ε) := by
-  have hε : 0 < ε := pos_of_mul_pos_left (by linarith only [hB]) (Nat.cast_nonneg B)
-  have hδ : 0 < ε / 6 := by positivity
-  have hpowerr : -(ε / 6 / 2) * (B : ℝ) + max ε 0 < -(1 / 2) + 6 * ε := by
-    rw [max_eq_left hε.le]
-    linarith only [hB, hε]
+      (n : ℝ) ^ δ - 1 ≤ log y ∧ L ≤ (n : ℝ) ^ ε + 1 ∧ √(n : ℝ) ≤ m ∧
+      R n ≤ C * L ^ k / m + |R y| + L * |S y|) :
+    ∀ᶠ n : ℕ in atTop, R n ≤ (C + η) * (n : ℝ) ^ (-(1 / 2) + k * ε) := by
+  let r := -(1 / 2) + k * ε
   have hcast : Tendsto (Nat.cast : ℕ → ℝ) atTop atTop := tendsto_natCast_atTop_atTop
-  filter_upwards [hMain, eventually_ge_atTop (1 : ℕ), hcast.eventually
-    (eventually_abs_add_mul_abs_le_rpow_of_log_rpow_decay hδ hpowerr hR hS)] with n hn hn₁ herr
+  by_cases hδ : 0 < δ
+  case neg =>
+    have hr : 0 < r := lt_of_le_of_lt
+      (sub_nonneg.mpr ((mul_nonpos_of_nonpos_of_nonneg (not_lt.mp hδ) hB₀).trans hε.le)) hB
+    exact hcast.eventually <|
+      (hR.trans_isLittleO (isLittleO_log_rpow_rpow_atTop (-B) hr)).eventually_le_mul
+        (by positivity) ((eventually_ge_atTop (0 : ℝ)).mono fun x hx ↦ rpow_nonneg hx r)
+  have hpow : -δ * (B : ℝ) + max ε 0 < r := by
+    rw [max_eq_left hε.le, neg_mul, add_comm, ← sub_eq_add_neg]
+    exact hB
+  have hlim : Tendsto (fun x : ℝ ↦ C * (1 + x ^ (-ε)) ^ k) atTop (𝓝 C) := by
+    simpa using (tendsto_const_nhds (x := C)).mul
+      (((tendsto_const_nhds (x := (1 : ℝ))).add (tendsto_rpow_neg_atTop hε)).pow k)
+  filter_upwards [hMain, hcast.eventually (eventually_gt_atTop 0),
+    (hlim.comp hcast).eventually (gt_mem_nhds (lt_add_of_pos_right C (half_pos hη))),
+    hcast.eventually (eventually_abs_add_mul_abs_le_mul_rpow_of_log_rpow_decay
+      hB₀ hδ hpow (half_pos hη) hR hS)] with n hn hx hcoeff herr
   obtain ⟨y, hy, L, hL, m, hylog, hLmax, hm, hsum⟩ := hn
-  let x : ℝ := n
-  have hx₁ : 1 ≤ (n : ℝ) := by exact_mod_cast hn₁
-  have hx : 0 < x := zero_lt_one.trans_le hx₁
-  have hL₂ : L ≤ 2 * x ^ ε := by
-    have hpow := one_le_rpow hx₁ hε.le
-    linarith only [hLmax, hpow]
+  simp only [Function.comp_apply] at hcoeff
   rw [sqrt_eq_rpow] at hm
-  have hmain : C * L ^ 6 / m ≤ 64 * C * x ^ (-(1 / 2) + 6 * ε) := by
+  have hmain : C * L ^ k / m ≤ (C + η / 2) * (n : ℝ) ^ r := by
     calc
-      _ ≤ C * (2 * x ^ ε) ^ 6 / x ^ (1 / 2 : ℝ) := by gcongr
-      _ = _ := by
-        rw [mul_pow, ← rpow_mul_natCast hx.le, rpow_add hx, rpow_neg hx.le, div_eq_mul_inv]
-        norm_num
-        ring_nf
+      _ ≤ C * ((n : ℝ) ^ ε + 1) ^ k / (n : ℝ) ^ (1 / 2 : ℝ) := by gcongr
+      _ = C * (1 + (n : ℝ) ^ (-ε)) ^ k * (n : ℝ) ^ r := by
+        have he : (n : ℝ) ^ ε + 1 = (1 + (n : ℝ) ^ (-ε)) * (n : ℝ) ^ ε := by
+          rw [rpow_neg hx.le, add_mul, one_mul, inv_mul_cancel₀ (by positivity)]
+        rw [he, mul_pow, ← rpow_mul_natCast hx.le, mul_comm ε, rpow_add hx,
+          rpow_neg hx.le (1 / 2)]
+        ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right hcoeff.le (by positivity)
   have herror := herr y hy hylog L hLmax
-  have htail : 0 ≤ x ^ (-(1 / 2 : ℝ) + 6 * ε) := by positivity
-  linarith only [hsum, hmain, herror, htail]
+  have h : R n ≤ (C + η) * (n : ℝ) ^ r := by linarith only [hsum, hmain, herror]
+  simpa only [r] using h
 
 end TauCeti

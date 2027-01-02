@@ -82,19 +82,19 @@ theorem totalRemainder_eq_primeRemainder (P : Parameters) {s N : ℕ}
     ← hre, ← hre₁] using h
 
 /-- Given the two-cutoff decomposition of the total remainder, an upper bound on the
-scaled total remainder gives a bound at the short cutoff.
+scaled total remainder with any nonnegative budget `E` gives a bound at the short cutoff.
 The cardinality inequality is the only sparsity input: it pays for the ratio of the
 base-class-one labels to the exceptional labels. -/
 theorem primeRemainder_le_of_totalRemainder_bound (P : Parameters) {s N : ℕ}
-    {B : Finset (ZMod (P.q₁ s))ˣ} {a x x₁ m L : ℝ}
-    (ha : 0 < a) (hm : 0 < m)
+    {B : Finset (ZMod (P.q₁ s))ˣ} {a x x₁ m L E : ℝ}
+    (ha : 0 < a) (hm : 0 < m) (hE : 0 ≤ E)
     (hsize : ((univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = 1).card : ℝ) ≤ B.card * L)
     (hdecomp : P.totalRemainder s B N a x x₁ =
       a * ((B.card : ℝ) * (primeRemainder P.d P.q₀ x - primeRemainder P.d P.q₀ x₁) +
         ((univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = 1).card : ℝ) *
           primeRemainder P.d 1 x₁))
-    (hmain : m * P.totalRemainder s B N a x x₁ ≤ (Fintype.card (ZMod (P.q₁ s))ˣ : ℝ) * a * L ^ 5) :
-    primeRemainder P.d P.q₀ x ≤ (P.q₀.totient : ℝ) * L ^ 6 / m +
+    (hmain : m * P.totalRemainder s B N a x x₁ ≤ (Fintype.card (ZMod (P.q₁ s))ˣ : ℝ) * a * E) :
+    primeRemainder P.d P.q₀ x ≤ (P.q₀.totient : ℝ) * (L * E) / m +
       |primeRemainder P.d P.q₀ x₁| + L * |primeRemainder P.d 1 x₁| := by
   let π := ZMod.unitsMap (P.q₀_dvd_q₁ s)
   let A := univ.filter fun τ ↦ π τ = 1
@@ -105,16 +105,14 @@ theorem primeRemainder_le_of_totalRemainder_bound (P : Parameters) {s N : ℕ}
     have hp : 0 < (A.card : ℝ) := Nat.cast_pos.mpr hA
     rw [hz, zero_mul] at hsize
     exact hp.not_ge hsize
-  have hker : Nat.card π.ker = A.card := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    exact congrArg Finset.card (Finset.filter_congr fun u _ ↦ π.mem_ker)
-  have hcard := ZMod.card_ker_unitsMap_mul_totient (P.q₀_dvd_q₁ s)
-  rw [hker, ← ZMod.card_units_eq_totient (P.q₁ s), Nat.mul_comm] at hcard
+  have hcard := ZMod.card_filter_unitsMap_mul_totient (P.q₀_dvd_q₁ s) 1
+  rw [← ZMod.card_units_eq_totient (P.q₁ s), Nat.mul_comm] at hcard
   have hcard' : (Fintype.card (ZMod (P.q₁ s))ˣ : ℝ) = (P.q₀.totient : ℝ) * A.card := by
     exact_mod_cast hcard.symm
   rw [hcard'] at hmain
-  exact primeRemainder_le_of_two_cutoff_identity ha hm (Nat.cast_nonneg A.card) hBpos
-    (Nat.cast_nonneg P.q₀.totient) hsize
-    hdecomp hmain
+  have h : m * P.totalRemainder s B N a x x₁ ≤ A.card * a * (P.q₀.totient * E) :=
+    hmain.trans_eq (by ring)
+  exact (primeRemainder_le_of_two_cutoff_identity ha hm (Nat.cast_nonneg A.card) hBpos
+    (mul_nonneg (Nat.cast_nonneg _) hE) hsize hdecomp h).trans_eq (by ring)
 
 end TauCeti.OneSidedBound.Parameters

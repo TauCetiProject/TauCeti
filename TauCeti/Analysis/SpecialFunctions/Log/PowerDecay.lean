@@ -7,84 +7,83 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.Asymptotics.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Logarithmic decay at exponentially large arguments
 
-Decay faster than every inverse power of the logarithm becomes power decay at all arguments
+Decay at an inverse power of the logarithm becomes power decay at all arguments
 whose logarithms are bounded below by a positive power of the reference scale, even with a
-fixed additive loss in that lower bound.
+unit rounding error. The comparison generalizes the decay argument in
+`New.eventually_abs_primeRemainder_exp_le` in `grh/src/New/Reduction/OneSidedBound.lean`
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
-open Filter Real
+open Filter Real Asymptotics
 
 namespace TauCeti
 
-/-- An inverse-logarithmic power bound with exponent `B` gives an upper bound `x^r` at all
-positive arguments `y` with `log y ≥ x^δ - 1`, provided `r ≥ -δ B / 2` and `δ > 0`. -/
-theorem eventually_abs_le_rpow_of_log_rpow_decay {f : ℝ → ℝ} {B : ℕ} {δ r : ℝ} (hδ : 0 < δ)
-    (hBr : -(δ / 2) * (B : ℝ) ≤ r) (hf : ∀ᶠ y : ℝ in atTop, |f y| ≤ log y ^ (-(B : ℝ))) :
-    ∀ᶠ x : ℝ in atTop, ∀ y > 0, x ^ δ - 1 ≤ log y → |f y| ≤ x ^ r := by
-  obtain ⟨A, hA⟩ := eventually_atTop.mp hf
-  let A' := max A 1
-  have hA' : 0 < A' := zero_lt_one.trans_le (le_max_right ..)
-  have hp : ∀ᶠ x : ℝ in atTop, log A' + 1 ≤ x ^ δ :=
-    (tendsto_rpow_atTop hδ).eventually_ge_atTop _
-  have hq : ∀ᶠ x : ℝ in atTop, 2 ≤ x ^ (δ / 2) :=
-    (tendsto_rpow_atTop (by positivity : 0 < δ / 2)).eventually_ge_atTop _
-  filter_upwards [eventually_ge_atTop (1 : ℝ), hp, hq] with x hx hp hq
+/-- A unit loss in the lower bound on `log y` costs a factor `2 ^ B`. -/
+theorem eventually_abs_le_mul_rpow_of_log_rpow_decay {f : ℝ → ℝ} {B δ C : ℝ}
+    (hB : 0 ≤ B) (hδ : 0 < δ) (hC : 0 ≤ C)
+    (hf : IsBigOWith C atTop f (fun y ↦ log y ^ (-B))) :
+    ∀ᶠ x : ℝ in atTop, ∀ y > 0, x ^ δ - 1 ≤ log y →
+      |f y| ≤ C * 2 ^ B * x ^ (-δ * B) := by
+  obtain ⟨A, hA⟩ := eventually_atTop.mp hf.bound
+  have hpos : 0 < max A 1 := zero_lt_one.trans_le (le_max_right ..)
+  filter_upwards [eventually_gt_atTop (0 : ℝ),
+    (tendsto_rpow_atTop hδ).eventually_ge_atTop (log (max A 1) + 1),
+    (tendsto_rpow_atTop hδ).eventually_ge_atTop 2] with x hx hxA hx₂
   intro y hy hxy
-  have hx₀ : 0 ≤ x := zero_le_one.trans hx
-  have hAy : A' ≤ y := (log_le_log_iff hA' hy).mp (by linarith)
-  have hxlog : x ^ (δ / 2) ≤ log y := by
-    have he : x ^ δ = (x ^ (δ / 2)) ^ 2 := by
-      rw [← rpow_mul_natCast hx₀, (by push_cast; ring : δ / 2 * (2 : ℕ) = δ)]
-    rw [he] at hxy
-    nlinarith only [hxy, hq, mul_nonneg (sub_nonneg.mpr hq)
-      (by linarith only [hq] : 0 ≤ x ^ (δ / 2) + 1)]
-  calc
-    |f y| ≤ log y ^ (-(B : ℝ)) := hA y ((le_max_left ..).trans hAy)
-    _ ≤ (x ^ (δ / 2)) ^ (-(B : ℝ)) :=
-      rpow_le_rpow_of_nonpos (by positivity) hxlog (neg_nonpos.mpr (Nat.cast_nonneg B))
-    _ ≤ x ^ r := by
-      rw [← rpow_mul hx₀, mul_neg, ← neg_mul]
-      exact rpow_le_rpow_of_exponent_le hx hBr
+  have hAy : max A 1 ≤ y := (log_le_log_iff hpos hy).mp (by linarith only [hxA, hxy])
+  have hlog : x ^ δ / 2 ≤ log y := by linarith only [hx₂, hxy]
+  have he : (x ^ δ / 2) ^ (-B) = 2 ^ B * x ^ (-δ * B) := by
+    rw [div_rpow (by positivity) (by norm_num), ← rpow_mul hx.le]
+    rw [show δ * -B = -δ * B by ring, rpow_neg (by norm_num : (0 : ℝ) ≤ 2)]
+    exact (div_inv_eq_mul ..).trans (mul_comm ..)
+  have hb := hA y ((le_max_left ..).trans hAy)
+  simp only [norm_eq_abs, abs_of_nonneg (rpow_nonneg
+    ((by positivity : 0 ≤ x ^ δ / 2).trans hlog) (-B))] at hb
+  rw [mul_assoc, ← he]
+  exact hb.trans (mul_le_mul_of_nonneg_left
+    (rpow_le_rpow_of_nonpos (by positivity) hlog (neg_nonpos.mpr hB)) hC)
 
-/-- Suppose `f` and `g` both decay as `log y ^ (-B)` at infinity. If `δ > 0` and
-`r > -δ B / 2 + max α 0`, then for all sufficiently large `x` the weighted error
-`|f y| + L * |g y|` is at most `x ^ r`, uniformly over positive `y` with
-`log y ≥ x ^ δ - 1` and weights `L ≤ x ^ α + 1`. -/
-theorem eventually_abs_add_mul_abs_le_rpow_of_log_rpow_decay {f g : ℝ → ℝ} {B : ℕ}
-    {δ α r : ℝ} (hδ : 0 < δ) (hBr : -(δ / 2) * (B : ℝ) + max α 0 < r)
-    (hf : ∀ᶠ y : ℝ in atTop, |f y| ≤ log y ^ (-(B : ℝ)))
-    (hg : ∀ᶠ y : ℝ in atTop, |g y| ≤ log y ^ (-(B : ℝ))) :
+/-- Both implied constants in the logarithmic decay estimates can be
+absorbed at any exponent strictly above `-δ B + max α 0`. The same
+threshold works for every allowed argument and weight. -/
+theorem eventually_abs_add_mul_abs_le_mul_rpow_of_log_rpow_decay {f g : ℝ → ℝ}
+    {B δ α r c : ℝ} (hB : 0 ≤ B) (hδ : 0 < δ) (hBr : -δ * B + max α 0 < r)
+    (hc : 0 < c) (hf : f =O[atTop] (fun y ↦ log y ^ (-B)))
+    (hg : g =O[atTop] (fun y ↦ log y ^ (-B))) :
     ∀ᶠ x : ℝ in atTop, ∀ y > 0, x ^ δ - 1 ≤ log y → ∀ L ≤ x ^ α + 1,
-      |f y| + L * |g y| ≤ x ^ r := by
-  let s := -(δ / 2) * (B : ℝ)
+      |f y| + L * |g y| ≤ c * x ^ r := by
+  obtain ⟨F, hF, hf⟩ := hf.exists_nonneg
+  obtain ⟨G, hG, hg⟩ := hg.exists_nonneg
+  let s := -δ * B
   let a := max α 0
-  have hgap : 0 < r - (a + s) := sub_pos.mpr ((add_comm a s).trans_lt hBr)
-  filter_upwards [eventually_ge_atTop (1 : ℝ),
-    (tendsto_rpow_atTop hgap).eventually_ge_atTop 3,
-    eventually_abs_le_rpow_of_log_rpow_decay hδ (le_refl s) hf,
-    eventually_abs_le_rpow_of_log_rpow_decay hδ (le_refl s) hg] with x hx hthree hfx hgx
+  let K := (F + 2 * G) * 2 ^ B
+  filter_upwards [eventually_ge_atTop (1 : ℝ), eventually_const_mul_rpow_le_rpow hBr (K / c),
+    eventually_abs_le_mul_rpow_of_log_rpow_decay hB hδ hF hf,
+    eventually_abs_le_mul_rpow_of_log_rpow_decay hB hδ hG hg] with x hx hK hfx hgx
   intro y hy hxy L hL
-  have hxpos : 0 < x := zero_lt_one.trans_le hx
-  have ha : 1 ≤ x ^ a := one_le_rpow hx (le_max_right α 0)
-  have hL' : L ≤ x ^ a + 1 :=
-    hL.trans (add_le_add_left (rpow_le_rpow_of_exponent_le hx (le_max_left α 0)) 1)
+  have hx₀ := zero_lt_one.trans_le hx
+  have ha : 1 ≤ x ^ a := one_le_rpow hx (le_max_right ..)
+  have hL' : L ≤ 2 * x ^ a := by
+    have h := rpow_le_rpow_of_exponent_le hx (le_max_left α 0)
+    exact hL.trans (by unfold a at *; linarith only [h, ha])
   calc
-    _ ≤ x ^ s + (x ^ a + 1) * x ^ s :=
-      add_le_add (hfx y hy hxy) ((mul_le_mul_of_nonneg_right hL' (abs_nonneg _)).trans
-        (mul_le_mul_of_nonneg_left (hgx y hy hxy) (by positivity)))
-    _ = (x ^ a + 2) * x ^ s := by ring
-    _ ≤ (x ^ (r - (a + s)) * x ^ a) * x ^ s :=
-      mul_le_mul_of_nonneg_right
-        ((by linarith only [ha] : x ^ a + 2 ≤ 3 * x ^ a).trans
-          (mul_le_mul_of_nonneg_right hthree (by positivity))) (by positivity)
-    _ = x ^ r := by
-      rw [mul_assoc, ← rpow_add hxpos, ← rpow_add hxpos, sub_add_cancel]
+    _ ≤ F * 2 ^ B * x ^ s + 2 * x ^ a * (G * 2 ^ B * x ^ s) :=
+      add_le_add (hfx y hy hxy) (mul_le_mul hL' (hgx y hy hxy) (abs_nonneg _) (by positivity))
+    _ ≤ K * x ^ (s + a) := by
+      rw [rpow_add hx₀]
+      unfold K
+      linarith only [le_mul_of_one_le_right (by positivity : 0 ≤ F * 2 ^ B * x ^ s) ha]
+    _ ≤ c * x ^ r := by
+      rw [div_mul_eq_mul_div] at hK
+      exact (div_le_iff₀' hc).mp hK
 
 end TauCeti
