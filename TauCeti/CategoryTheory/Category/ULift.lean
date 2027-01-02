@@ -13,9 +13,11 @@ public import Mathlib.CategoryTheory.Products.Basic
 
 Composing `AsSmall.up : C ⥤ AsSmall.{w} C` with `AsSmall.down` is strictly the identity functor
 `𝟭 C` (`CategoryTheory.AsSmall.up_comp_down`), so conjugating a functor `F : C ⥤ D` by
-`AsSmall.down` and `AsSmall.up` is strictly undone by `AsSmall.up` and `AsSmall.down`
-(`CategoryTheory.AsSmall.up_comp_down_comp_up_comp_down`). On a product `C × D`, lifting both
-factors and lowering them again, in either order, is strictly the identity
+`AsSmall.down` and `AsSmall.up` gives a functor `AsSmall C ⥤ AsSmall D` which commutes strictly
+with `F` (`CategoryTheory.AsSmall.up_comp_down_comp_comp_up`,
+`CategoryTheory.AsSmall.down_comp_comp_up_comp_down`), and it is strictly undone by `AsSmall.up` and
+`AsSmall.down` (`CategoryTheory.AsSmall.up_comp_down_comp_up_comp_down`). On a product `C × D`,
+lifting both factors and lowering them again, in either order, is strictly the identity
 (`CategoryTheory.AsSmall.prod_up_comp_prod_down`, `CategoryTheory.AsSmall.prod_down_comp_prod_up`),
 with independent lift universes for the two factors.
 
@@ -46,6 +48,22 @@ lemma up_comp_down (C : Type u) [Category.{v} C] :
     (AsSmall.up : C ⥤ AsSmall.{w} C) ⋙ AsSmall.down = 𝟭 C :=
   rfl
 
+/-- The conjugate of a functor `F : C ⥤ D` by `AsSmall.down` and `AsSmall.up` forms a strictly
+commuting square with `F` and the functors `AsSmall.up`. -/
+lemma up_comp_down_comp_comp_up {C : Type u₁} [Category.{v₁} C]
+    {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) :
+    AsSmall.up ⋙ (AsSmall.down ⋙ F ⋙ AsSmall.up : AsSmall.{w₁} C ⥤ AsSmall.{w₂} D) =
+      F ⋙ AsSmall.up := by
+  rw [← Functor.assoc, up_comp_down, Functor.id_comp]
+
+/-- The conjugate of a functor `F : C ⥤ D` by `AsSmall.down` and `AsSmall.up` forms a strictly
+commuting square with `F` and the functors `AsSmall.down`. -/
+lemma down_comp_comp_up_comp_down {C : Type u₁} [Category.{v₁} C]
+    {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) :
+    (AsSmall.down ⋙ F ⋙ AsSmall.up : AsSmall.{w₁} C ⥤ AsSmall.{w₂} D) ⋙ AsSmall.down =
+      AsSmall.down ⋙ F := by
+  rw [Functor.assoc, Functor.assoc, up_comp_down, Functor.comp_id]
+
 /-- Conjugating a functor `F : C ⥤ D` by `AsSmall.down` and `AsSmall.up` and undoing the
 conjugation with `AsSmall.up` and `AsSmall.down` recovers `F`. -/
 lemma up_comp_down_comp_up_comp_down {C : Type u₁} [Category.{v₁} C]
@@ -53,7 +71,7 @@ lemma up_comp_down_comp_up_comp_down {C : Type u₁} [Category.{v₁} C]
     (AsSmall.up ⋙
       (AsSmall.down (C := C) ⋙ F ⋙ AsSmall.up : AsSmall.{w₁} C ⥤ AsSmall.{w₂} D)) ⋙
       AsSmall.down = F := by
-  rw [← Functor.assoc, up_comp_down, Functor.id_comp, Functor.assoc, up_comp_down, Functor.comp_id]
+  rw [up_comp_down_comp_comp_up, Functor.assoc, up_comp_down, Functor.comp_id]
 
 /-- Lifting both factors of `C × D` with `AsSmall.up` and lowering them again with `AsSmall.down`
 is strictly the identity functor of `C × D`. -/

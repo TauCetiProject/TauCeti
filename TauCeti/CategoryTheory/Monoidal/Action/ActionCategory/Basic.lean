@@ -31,12 +31,14 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
 * A lax left-linear functor `F : X ⥤ Y` (Mathlib's `CategoryTheory.Functor.LaxLeftLinear`)
   induces a functor `F.mapMonoidalActionCategory : ⟨S, X⟩ ⥤ ⟨S, Y⟩`, sending `(s, φ)` to
   `(s, μₗ F s x ≫ F.map φ)`.
+* If `S` acts on `X` and on `Y`, then it acts diagonally on `Y × X`. The projection `(y, x) ↦ y`
+  from `⟨S, Y × X⟩` to `⟨S, Y⟩` is induced by the left-linear first projection, and each object
+  `y` of `Y` gives a functor `x ↦ (y, x)` from `X` to `⟨S, Y × X⟩`.
 * Quillen's category `S⁻¹X` is the action category `⟨S, S × X⟩` of the diagonal action of `S` on
   `S × X`, where `S` acts on itself by tensoring. A morphism `(s, x) ⟶ (s', x')` of `S⁻¹X` is
   represented by an object `t` of `S` with morphisms `t ⊗ s ⟶ s'` and `t ⊙ₗ x ⟶ x'`, up to
-  isomorphism of `t`. The projection `(s, x) ↦ s` to `⟨S, S⟩` is induced by the left-linear first
-  projection. Each object `s` of `S` gives a functor `x ↦ (s, x)` from `X` to `S⁻¹X`; for the unit
-  this is the inclusion of `X` in `S⁻¹X`.
+  isomorphism of `t`. It has the projection `(s, x) ↦ s` to `⟨S, S⟩` and the functors
+  `x ↦ (s, x)` from `X`; for the unit this is the inclusion of `X` in `S⁻¹X`.
 * If `S` is a groupoid, then the unit `𝟙_ S` is an initial object of `⟨S, S⟩`, so that `⟨S, S⟩`
   has a contractible classifying space (by
   `CategoryTheory.Limits.IsInitial.contractibleSpace_classifyingSpace`). Without the groupoid
@@ -53,6 +55,9 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
 * `TauCeti.MonoidalActionCategory.translationHom s x : x ⟶ s ⊙ₗ x`: the translation morphism.
 * `CategoryTheory.Functor.mapMonoidalActionCategory F : ⟨S, X⟩ ⥤ ⟨S, Y⟩` for a lax left-linear
   `F : X ⥤ Y`.
+* `TauCeti.MonoidalActionCategory.prodProj S Y X : ⟨S, Y × X⟩ ⥤ ⟨S, Y⟩`: the projection
+  `(y, x) ↦ y`.
+* `TauCeti.MonoidalActionCategory.toProd S X y : X ⥤ ⟨S, Y × X⟩`: the functor `x ↦ (y, x)`.
 * `TauCeti.MonoidalActionCategory.Loc S X`: Quillen's category `S⁻¹X = ⟨S, S × X⟩`.
 * `TauCeti.MonoidalActionCategory.locProj S X : S⁻¹X ⥤ ⟨S, S⟩`: the projection `(s, x) ↦ s`.
 * `TauCeti.MonoidalActionCategory.toLoc X s : X ⥤ S⁻¹X`: the functor `x ↦ (s, x)`.
@@ -62,8 +67,9 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
 * `TauCeti.MonoidalActionCategory.homMk_eq_homMk_iff`: when two translation arrows represent the
   same morphism.
 * `TauCeti.MonoidalActionCategory.homMk_comp_homMk`: composition of represented morphisms.
-* `TauCeti.MonoidalActionCategory.loc_homMk_eq_homMk_iff`: when two translation arrows represent
-  the same morphism of `S⁻¹X`, factor by factor.
+* `TauCeti.MonoidalActionCategory.prod_homMk_eq_homMk_iff`,
+  `TauCeti.MonoidalActionCategory.loc_homMk_eq_homMk_iff`: when two translation arrows represent
+  the same morphism of `⟨S, Y × X⟩`, or of `S⁻¹X`, factor by factor.
 * `TauCeti.MonoidalActionCategory.translationHom_comp_inclusion_map`: every morphism is a
   translation morphism followed by the image of a morphism of `X`.
 * `TauCeti.MonoidalActionCategory.isEquivalence_inclusion`: the inclusion `X ⥤ ⟨S, X⟩` is an
@@ -80,10 +86,10 @@ The morphisms of `⟨S, X⟩` are a quotient of translation arrows. `homMk` and 
 expose their definitions in terms of it: they are used through `homMk_surjective`,
 `hom_induction`, `homMk_eq_homMk_iff`, `id_eq_homMk`, `homMk_comp_homMk` and `homLift_homMk`.
 
-The functors `inclusion`, `CategoryTheory.Functor.mapMonoidalActionCategory`, `locProj` and
-`toLoc` expose their definitions: the statements of their map lemmas, such as `inclusion_map`
+The functors `inclusion`, `CategoryTheory.Functor.mapMonoidalActionCategory`, `prodProj` and
+`toProd` expose their definitions: the statements of their map lemmas, such as `inclusion_map`
 and `translationHom_comp_inclusion_map`, use that their object maps are definitionally
-`x ↦ ⟨x⟩`, `x ↦ ⟨F.obj x.of⟩`, `x ↦ ⟨x.of.1⟩` and `x ↦ ⟨(s, x)⟩`. With hidden definitions
+`x ↦ ⟨x⟩`, `x ↦ ⟨F.obj x.of⟩`, `x ↦ ⟨x.of.1⟩` and `x ↦ ⟨(y, x)⟩`. With hidden definitions
 these statements would only hold up to `eqToHom`.
 
 ## References
@@ -483,6 +489,76 @@ end CategoryTheory.Functor
 
 namespace TauCeti.MonoidalActionCategory
 
+section Prod
+
+variable {S : Type u₁} [Category.{v₁} S] [MonoidalCategory S]
+  {Y : Type u₂} [Category.{v₂} Y] [MonoidalLeftAction S Y]
+  {X : Type u₃} [Category.{v₃} X] [MonoidalLeftAction S X]
+
+/-- Two translation arrows of `⟨S, Y × X⟩` represent the same morphism exactly when an isomorphism
+`e : s ≅ t` carries one to the other in both factors. -/
+lemma prod_homMk_eq_homMk_iff {x y : MonoidalActionCategory S (Y × X)} {s t : S}
+    (φ : s ⊙ₗ x.of ⟶ y.of) (ψ : t ⊙ₗ x.of ⟶ y.of) :
+    homMk s φ = homMk t ψ ↔
+      ∃ e : s ≅ t, e.hom ⊵ₗ x.of.1 ≫ ψ.1 = φ.1 ∧ e.hom ⊵ₗ x.of.2 ≫ ψ.2 = φ.2 := by
+  rw [homMk_eq_homMk_iff]
+  exact exists_congr fun e ↦ ⟨fun h ↦ ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩,
+    fun h ↦ Prod.hom_ext h.1 h.2⟩
+
+variable (S Y X) in
+/-- The projection `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩`, `(y, x) ↦ y`, for the diagonal action of `S` on `Y × X`,
+induced by the left-linear first projection `Y × X ⥤ Y`. -/
+@[expose, implicit_reducible]
+def prodProj : MonoidalActionCategory S (Y × X) ⥤ MonoidalActionCategory S Y :=
+  (CategoryTheory.Prod.fst Y X).mapMonoidalActionCategory
+
+/-- The projection `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` sends `(y, x)` to `y`. -/
+@[simp]
+lemma prodProj_obj (x : MonoidalActionCategory S (Y × X)) :
+    (prodProj S Y X).obj x = ⟨x.of.1⟩ :=
+  rfl
+
+/-- The projection `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` sends the morphism represented by `(t, φ)` to the
+morphism represented by `(t, φ.1)`. -/
+@[simp]
+lemma prodProj_map_homMk {x y : MonoidalActionCategory S (Y × X)} (t : S)
+    (φ : t ⊙ₗ x.of ⟶ y.of) :
+    (prodProj S Y X).map (homMk t φ) = homMk (x := ⟨x.of.1⟩) (y := ⟨y.of.1⟩) t φ.1 :=
+  congrArg (homMk t) (Category.id_comp φ.1)
+
+/-- The projection `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` sends the translation of a morphism `f` of `Y × X` by the
+unit to the translation of `f.1`. -/
+@[simp]
+lemma prodProj_map_inclusion_map {p q : Y × X} (f : p ⟶ q) :
+    (prodProj S Y X).map ((inclusion S (Y × X)).map f) = (inclusion S Y).map f.1 :=
+  (CategoryTheory.Prod.fst Y X).mapMonoidalActionCategory_map_inclusion_map f
+
+variable (S X) in
+/-- For an object `y` of `Y`, the functor `X ⥤ ⟨S, Y × X⟩` sending `x` to `(y, x)` and a morphism
+to its translation by the unit. -/
+@[expose, implicit_reducible]
+def toProd (y : Y) : X ⥤ MonoidalActionCategory S (Y × X) :=
+  ((Functor.const X).obj y).prod' (𝟭 X) ⋙ inclusion S (Y × X)
+
+/-- The functor `X ⥤ ⟨S, Y × X⟩` for `y` sends `x` to `(y, x)`. -/
+@[simp]
+lemma toProd_obj (y : Y) (x : X) : (toProd S X y).obj x = ⟨(y, x)⟩ :=
+  rfl
+
+/-- The functor `X ⥤ ⟨S, Y × X⟩` for `y` sends a morphism `f` to the translation by the unit of the
+morphism `(𝟙 y, f)` of `Y × X`. -/
+lemma toProd_map (y : Y) {x x' : X} (f : x ⟶ x') :
+    (toProd S X y).map f = (inclusion S (Y × X)).map (Prod.mkHom (𝟙 y) f) :=
+  rfl
+
+/-- The functor `X ⥤ ⟨S, Y × X⟩` for `y`, followed by the projection to `⟨S, Y⟩`, is constant
+at `y`. -/
+lemma toProd_comp_prodProj (y : Y) :
+    toProd S X y ⋙ prodProj S Y X = (Functor.const X).obj ⟨y⟩ :=
+  Functor.ext (fun _ ↦ rfl) fun _ _ f ↦ by simp [toProd_map]
+
+end Prod
+
 variable {S : Type u₁} [Category.{v₁} S] [MonoidalCategory S]
   {X : Type u₂} [Category.{v₂} X] [MonoidalLeftAction S X]
 
@@ -496,51 +572,25 @@ by an object `t` of `S` with morphisms `t ⊗ s ⟶ s'` and `t ⊙ₗ x ⟶ x'`,
 abbrev Loc : Type (max u₁ u₂) := MonoidalActionCategory S (S × X)
 
 variable (S X) in
-/-- The projection `S⁻¹X ⥤ ⟨S, S⟩`, `(s, x) ↦ s`, induced by the left-linear first projection
-`S × X ⥤ S`. -/
-@[expose, implicit_reducible]
-def locProj : Loc S X ⥤ MonoidalActionCategory S S :=
-  (CategoryTheory.Prod.fst S X).mapMonoidalActionCategory
-
-/-- The projection `S⁻¹X ⥤ ⟨S, S⟩` sends `(s, x)` to `s`. -/
-@[simp]
-lemma locProj_obj (x : Loc S X) : (locProj S X).obj x = ⟨x.of.1⟩ :=
-  rfl
-
-/-- The projection `S⁻¹X ⥤ ⟨S, S⟩` sends the morphism represented by `(t, φ)` to the morphism
-represented by `(t, φ.1)`. -/
-@[simp]
-lemma locProj_map_homMk {x y : Loc S X} (t : S) (φ : t ⊙ₗ x.of ⟶ y.of) :
-    (locProj S X).map (homMk t φ) = homMk (x := ⟨x.of.1⟩) (y := ⟨y.of.1⟩) t φ.1 :=
-  congrArg (homMk t) (Category.id_comp φ.1)
+/-- The projection `S⁻¹X ⥤ ⟨S, S⟩`, `(s, x) ↦ s`: the case `Y = S` of
+`TauCeti.MonoidalActionCategory.prodProj`. -/
+abbrev locProj : Loc S X ⥤ MonoidalActionCategory S S :=
+  prodProj S S X
 
 /-- Two translation arrows of `S⁻¹X` represent the same morphism exactly when an isomorphism
 `e : s ≅ t` carries one to the other in both factors. -/
 lemma loc_homMk_eq_homMk_iff {x y : Loc S X} {s t : S} (φ : s ⊙ₗ x.of ⟶ y.of)
     (ψ : t ⊙ₗ x.of ⟶ y.of) :
     homMk s φ = homMk t ψ ↔
-      ∃ e : s ≅ t, e.hom ▷ x.of.1 ≫ ψ.1 = φ.1 ∧ e.hom ⊵ₗ x.of.2 ≫ ψ.2 = φ.2 := by
-  rw [homMk_eq_homMk_iff]
-  exact exists_congr fun e ↦ ⟨fun h ↦ ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩,
-    fun h ↦ Prod.hom_ext h.1 h.2⟩
+      ∃ e : s ≅ t, e.hom ▷ x.of.1 ≫ ψ.1 = φ.1 ∧ e.hom ⊵ₗ x.of.2 ≫ ψ.2 = φ.2 :=
+  prod_homMk_eq_homMk_iff φ ψ
 
 variable (X) in
 /-- For an object `s` of `S`, the functor `X ⥤ S⁻¹X` sending `x` to `(s, x)` and a morphism to
-its translation by the unit. For `s = 𝟙_ S` this is the inclusion of `X` in `S⁻¹X`. -/
-@[expose, implicit_reducible]
-def toLoc (s : S) : X ⥤ Loc S X :=
-  ((Functor.const X).obj s).prod' (𝟭 X) ⋙ inclusion S (S × X)
-
-/-- The functor `X ⥤ S⁻¹X` for `s` sends `x` to `(s, x)`. -/
-@[simp]
-lemma toLoc_obj (s : S) (x : X) : (toLoc X s).obj x = ⟨(s, x)⟩ :=
-  rfl
-
-/-- The functor `X ⥤ S⁻¹X` for `s` sends a morphism `f` to the translation by the unit of the
-morphism `(𝟙 s, f)` of `S × X`. -/
-lemma toLoc_map (s : S) {x y : X} (f : x ⟶ y) :
-    (toLoc X s).map f = (inclusion S (S × X)).map (Prod.mkHom (𝟙 s) f) :=
-  rfl
+its translation by the unit: the case `Y = S` of `TauCeti.MonoidalActionCategory.toProd`. For
+`s = 𝟙_ S` this is the inclusion of `X` in `S⁻¹X`. -/
+abbrev toLoc (s : S) : X ⥤ Loc S X :=
+  toProd S X s
 
 end Loc
 

@@ -47,6 +47,10 @@ it is deduced from the prefibred case for `p.op` through `Fiber.unopFunctor`, th
   `Fiber p S ⥤ CostructuredArrow p S`, `a ↦ (a, 𝟙 S)`.
 * `CategoryTheory.Functor.Cleavage.pullbackToStructuredArrow L f`: under the fibre inclusions,
   pullback of fibres along `f` is compared with composition with `f`.
+* `CategoryTheory.Functor.Fiber.mapSquareCompToStructuredArrowIso`,
+  `CategoryTheory.Functor.Fiber.mapSquareCompToCostructuredArrowIso`: for a strictly commuting
+  square of functors, the induced functors on fibres and on comma categories are compatible with the
+  fibre inclusions.
 
 ## Main results
 
@@ -106,6 +110,36 @@ inclusion of the fibre into `𝒳`. -/
 lemma toStructuredArrow_comp_proj :
     toStructuredArrow p S ⋙ StructuredArrow.proj S p = fiberInclusion :=
   Functor.ext (fun _ ↦ by simp) fun _ _ _ ↦ by simp
+
+/-- A strictly commuting square `w : F ⋙ q = p ⋙ f` induces functors between the fibres and between
+the comma categories, which are compatible with the inclusions `a ↦ (a, 𝟙 S)` of the fibres. The
+components of the isomorphism have identities as underlying morphisms, up to `eqToHom`. -/
+def mapSquareCompToStructuredArrowIso {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴] {q : 𝒴 ⥤ 𝒯}
+    {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) :
+    mapSquare w S ⋙ toStructuredArrow q (f.obj S) ≅
+      toStructuredArrow p S ⋙ StructuredArrow.map₂ (𝟙 _) (eqToHom w.symm) :=
+  NatIso.ofComponents
+    (fun a ↦ StructuredArrow.isoMk ((eqToIso (mapSquare_comp_fiberInclusion w S)).app a)
+      (by simp [eqToHom_app, eqToHom_map]))
+    fun φ ↦ by ext; simpa using (eqToHom (mapSquare_comp_fiberInclusion w S)).naturality φ
+
+/-- The underlying morphisms of `mapSquareCompToStructuredArrowIso w S` are identities,
+up to the equality of their source and target. -/
+@[simp]
+lemma mapSquareCompToStructuredArrowIso_hom_app_right {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴]
+    {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) (a : Fiber p S) :
+    ((mapSquareCompToStructuredArrowIso w S).hom.app a).right =
+      eqToHom (congr_obj (mapSquare_comp_fiberInclusion w S) a) := by
+  simp [mapSquareCompToStructuredArrowIso, eqToHom_app]
+
+/-- The underlying morphisms of the inverse of `mapSquareCompToStructuredArrowIso w S` are
+identities, up to the equality of their source and target. -/
+@[simp]
+lemma mapSquareCompToStructuredArrowIso_inv_app_right {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴]
+    {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) (a : Fiber p S) :
+    ((mapSquareCompToStructuredArrowIso w S).inv.app a).right =
+      eqToHom (congr_obj (mapSquare_comp_fiberInclusion w S).symm a) := by
+  simp [mapSquareCompToStructuredArrowIso, eqToHom_app]
 
 /-- The underlying morphism of a morphism `(a, 𝟙 S) ⟶ X` of `S ↓ p` lies over the structure
 arrow of `X`. -/
@@ -359,6 +393,36 @@ inclusion of the fibre into `𝒳`. -/
 lemma toCostructuredArrow_comp_proj :
     toCostructuredArrow p S ⋙ CostructuredArrow.proj p S = fiberInclusion :=
   Functor.ext (fun _ ↦ by simp) fun _ _ _ ↦ by simp
+
+/-- A strictly commuting square `w : F ⋙ q = p ⋙ f` induces functors between the fibres and between
+the comma categories, which are compatible with the inclusions `a ↦ (a, 𝟙 S)` of the fibres. The
+components of the isomorphism have identities as underlying morphisms, up to `eqToHom`. -/
+def mapSquareCompToCostructuredArrowIso {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴] {q : 𝒴 ⥤ 𝒯}
+    {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) :
+    mapSquare w S ⋙ toCostructuredArrow q (f.obj S) ≅
+      toCostructuredArrow p S ⋙ CostructuredArrow.map₂ (eqToHom w) (𝟙 _) :=
+  NatIso.ofComponents
+    (fun a ↦ CostructuredArrow.isoMk ((eqToIso (mapSquare_comp_fiberInclusion w S)).app a)
+      (by simp [eqToHom_app, eqToHom_map]))
+    fun φ ↦ by ext; simpa using (eqToHom (mapSquare_comp_fiberInclusion w S)).naturality φ
+
+/-- The underlying morphisms of `mapSquareCompToCostructuredArrowIso w S` are identities,
+up to the equality of their source and target. -/
+@[simp]
+lemma mapSquareCompToCostructuredArrowIso_hom_app_left {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴]
+    {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) (a : Fiber p S) :
+    ((mapSquareCompToCostructuredArrowIso w S).hom.app a).left =
+      eqToHom (congr_obj (mapSquare_comp_fiberInclusion w S) a) := by
+  simp [mapSquareCompToCostructuredArrowIso, eqToHom_app]
+
+/-- The underlying morphisms of the inverse of `mapSquareCompToCostructuredArrowIso w S` are
+identities, up to the equality of their source and target. -/
+@[simp]
+lemma mapSquareCompToCostructuredArrowIso_inv_app_left {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴]
+    {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮) (a : Fiber p S) :
+    ((mapSquareCompToCostructuredArrowIso w S).inv.app a).left =
+      eqToHom (congr_obj (mapSquare_comp_fiberInclusion w S).symm a) := by
+  simp [mapSquareCompToCostructuredArrowIso, eqToHom_app]
 
 variable (p S) in
 /-- Under `Fiber.unopFunctor` and `costructuredArrowOpEquivalence`, the opposite of

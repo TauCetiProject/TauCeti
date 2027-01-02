@@ -20,7 +20,7 @@ relating `S⁻¹S` to `S`.
   by the inclusion `S × S ⥤ S⁻¹S`. It is therefore monoidal when `S` is braided and braided when
   `S` is symmetric.
 * The coordinate swap `S⁻¹S ⥤ S⁻¹S`, `(a, b) ↦ (b, a)`, is induced by the swap of `S × S`, and
-  is an involution. For braided `S`, every object `x = (a, b)` has a morphism
+  is an involution, hence an equivalence. For braided `S`, every object `x = (a, b)` has a morphism
   `𝟙_ ⟶ x ⊗ swap x = (a ⊗ b, b ⊗ a)`, represented by `t = a ⊗ b`. So `x ⊗ swap x` lies in the
   connected component of the unit: this is the sense in which the swap inverts connected
   components for the tensor product. The morphisms are chosen object by object, and no natural
@@ -187,6 +187,11 @@ lemma locSwapCompLocSwapIso_hom_app (x : Loc S S) :
 lemma locSwapCompLocSwapIso_inv_app (x : Loc S S) :
     (locSwapCompLocSwapIso (S := S)).inv.app x = 𝟙 _ :=
   (rfl)
+
+/-- The coordinate swap of `S⁻¹S` is an equivalence, since it is an involution. -/
+instance isEquivalence_locSwap : (locSwap S).IsEquivalence :=
+  (CategoryTheory.Equivalence.mk (locSwap S) (locSwap S) locSwapCompLocSwapIso.symm
+    locSwapCompLocSwapIso).isEquivalence_functor
 
 variable [BraidedCategory S]
 
