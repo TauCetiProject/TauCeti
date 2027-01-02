@@ -375,21 +375,24 @@ theorem miura_eq_miura_iff_prod_eq :
   obtain ⟨φ, hφ, hφf⟩ := t.exists_lieEquiv_isUnitUpperHessenberg
   have t' := t.mapLieEquiv φ
   rw [hφ] at t'
-  have hinj : Function.Injective
-      ((φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ sl (Fin (m + 1)) K).toLinearMap.baseChange B) := by
-    rw [← LieHom.coe_baseChange, ← LieEquiv.toLieHom_baseChange]
-    exact (φ.baseChange B).injective
+  -- The extension of `φ` to `B ⊗ sl (Fin (m + 1)) K` is injective and fixes `B ⊗ H`.
+  have hinj : Function.Injective (ExtendScalars.map (AlgHom.id K B)
+      (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ sl (Fin (m + 1)) K)) := fun x y h ↦ by
+    simp only [LieHom.extendScalars_map_algHomId_eq_baseChange, ← LieHom.coe_baseChange,
+      ← LieEquiv.toLieHom_baseChange] at h
+    exact (φ.baseChange B).injective h
   have hfix (v : B ⊗[K] specialLinearDiagonalCartan m K) :
-      (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ _).toLinearMap.baseChange B
+      ExtendScalars.map (AlgHom.id K B) (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ sl (Fin (m + 1)) K)
         ((specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B v) =
           (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B v := by
     have h : (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ _).toLinearMap ∘ₗ
         (specialLinearDiagonalCartan m K).incl.toLinearMap =
           (specialLinearDiagonalCartan m K).incl.toLinearMap := LinearMap.ext hφ
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h]
+    rw [LieHom.extendScalars_map_algHomId_eq_baseChange, ← LinearMap.comp_apply,
+      ← LinearMap.baseChange_comp, h]
   have hmiura (v : B ⊗[K] specialLinearDiagonalCartan m K) :=
-    t.baseChange_miura δ t' φ rfl rfl
-      (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ v)
+    t.extendScalars_map_miura t' (AlgHom.id K B) (fun _ ↦ rfl) φ rfl rfl
+      (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ v) (δ := δ)
   simp only [hfix] at hmiura
   rw [← t'.slScalarOperator_miura_eq_prod hφf, ← t'.miura_eq_iff_slScalarOperator_eq_prod hφf δ u'
     (t'.miura_mem_ker_ad_e δ
