@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.Data.Fin.Sum
 
 /-!
 # The signature of a square matrix over a linearly ordered field
@@ -160,6 +161,18 @@ theorem signature_fromBlocks_zero_diag (B : Matrix ι κ 𝕜) (C : Matrix κ ι
     simp [P, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_neg], signature_neg] at h
   omega
 
+/-- The Gram matrix of a hyperbolic plane has signature zero: relabelled along
+`Unit ⊕ Unit ≃ Fin 2`, it is the block matrix `(0 1; 1 0)` of `signature_fromBlocks_zero_diag`. -/
+@[simp]
+theorem signature_hyperbolicGram :
+    signature (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) = 0 := by
+  have h : (fromBlocks 0 1 1 0 : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) 𝕜).submatrix
+      TauCeti.unitSumUnitEquivFinTwo.symm TauCeti.unitSumUnitEquivFinTwo.symm =
+        !![0, 1; 1, 0] := by
+    rw [eta_fin_two (Matrix.submatrix _ _ _)]
+    simp
+  rw [← h, signature_submatrix_equiv_self, signature_fromBlocks_zero_diag]
+
 section StrictOrdered
 
 variable [IsStrictOrderedRing 𝕜]
@@ -224,23 +237,6 @@ theorem signature_eq_of_congr_diagonal [DecidableEq ι] {P A : Matrix ι ι 𝕜
     {d : ι → 𝕜} (h : P * A * Pᵀ = diagonal d) :
     signature A = ∑ i, if 0 < d i then (1 : ℤ) else if d i < 0 then -1 else 0 := by
   rw [← signature_congr hP A, h, signature_diagonal]
-
-/-- The Gram matrix of a hyperbolic plane has signature zero: it is congruent to
-`diagonal ![2, -2]`. -/
-@[simp]
-theorem signature_hyperbolicGram :
-    signature (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) = 0 := by
-  have hP : IsUnit (!![(1 : 𝕜), 1; 1, -1]).det := by
-    rw [det_fin_two_of, isUnit_iff_ne_zero]
-    norm_num
-  have hd : !![(1 : 𝕜), 1; 1, -1] * !![0, 1; 1, 0] * (!![(1 : 𝕜), 1; 1, -1])ᵀ
-      = diagonal ![2, -2] := by
-    rw [diagonal_fin_two]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-  rw [signature_eq_of_congr_diagonal hP hd, Fin.sum_univ_two]
-  norm_num
 
 end StrictOrdered
 
