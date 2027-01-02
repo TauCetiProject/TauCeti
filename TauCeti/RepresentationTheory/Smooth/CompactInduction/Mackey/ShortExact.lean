@@ -126,6 +126,7 @@ private theorem cIndMackeyStepπ_hom_hom_apply (i : Fin k)
   rfl
 
 /-- The restriction to the orbit of `sᵢ` sends `f` to the function `q ↦ f (sᵢ⁻¹ q)`. -/
+@[simp]
 theorem cIndMackeyStepπ_hom_hom_apply_val_val (i : Fin k)
     (f : (cIndMackeyStep.{u, v, w} σ Q s (i + 1)).obj) (q : Q) :
     ((cIndMackeyStepπ.{u, v, w} σ hH hs hopen i).hom.hom f).val.val q =
@@ -181,7 +182,6 @@ def cIndMackeyStepIso (hs : Surjective fun i ↦ DoubleCoset.mk Q H (s i)) {n : 
 omit [LocallyCompactSpace G] [SigmaCompactSpace Q] in
 /-- The isomorphism from the last step of the Mackey filtration does not change the vector of
 `c-Ind_H^G σ`. -/
-@[simp]
 theorem cIndMackeyStepIso_hom_hom_hom_apply (hs : Surjective fun i ↦ DoubleCoset.mk Q H (s i))
     {n : ℕ} (hn : k ≤ n) (f : (cIndMackeyStep.{u, v, w} σ Q s n).obj) :
     (cIndMackeyStepIso.{u, v, w} σ hs hn).hom.hom.hom f = f.val :=
@@ -190,7 +190,6 @@ theorem cIndMackeyStepIso_hom_hom_hom_apply (hs : Surjective fun i ↦ DoubleCos
 omit [LocallyCompactSpace G] [SigmaCompactSpace Q] in
 /-- The inverse of the isomorphism from the last step of the Mackey filtration does not change the
 vector of `c-Ind_H^G σ`. -/
-@[simp]
 theorem coe_cIndMackeyStepIso_inv_hom_hom_apply (hs : Surjective fun i ↦ DoubleCoset.mk Q H (s i))
     {n : ℕ} (hn : k ≤ n) (f : ((resFunctor A (⟨Q.subtype, continuous_subtypeVal⟩ : Q →ₜ* G)).obj
       ((cIndFunctor.{u, v, w} A H).obj (.of σ))).obj) :

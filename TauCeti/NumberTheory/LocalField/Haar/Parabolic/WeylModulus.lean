@@ -27,6 +27,12 @@ is the group of upper unitriangular matrices and `N'` is `w N w⁻¹`, for the p
 `w`. In this case `TauCeti.borelModulusChar_mul_borelModulusChar_comp_perm` compares the product
 with the modulus characters of `t` and of `w⁻¹ t w` for the group of upper triangular matrices.
 
+The coordinate `u ↦ u - 1` identifies `N ∩ N'` with the matrices that are strictly block upper
+triangular for both rankings. In it, left translation by `u` is the affine map `X ↦ u X + (u - 1)`,
+whose linear part has determinant `1` because `u` is unipotent. So additive Haar measure is a Haar
+measure on `N ∩ N'`. Conjugation by `t` is the linear map `X ↦ t X t⁻¹` that multiplies the entry at
+`(i, j)` by `dᵢ / dⱼ`, and it scales the measure by the absolute value of its determinant.
+
 The unipotent group is given as a subgroup `U` of a subgroup `P` of `GL m F`, so that the result
 applies to the subgroups of a parabolic subgroup.
 
@@ -81,13 +87,11 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
           ((mem_unitriangularSubgroup c).1 h).blockTriangular.mul_strictBlockTriangular
             (mem_strictBlockTriangularSubmodule.1 hX.2)
   let f : J →ₗ[F] J := (LinearMap.mulLeftRight F ((GeneralLinearGroup.diagonal d).val,
-    (GeneralLinearGroup.diagonal d)⁻¹.val)).restrict fun X hX ↦
-      ⟨mem_strictBlockTriangularSubmodule.2 fun i j h ↦ by
+    (GeneralLinearGroup.diagonal d)⁻¹.val)).restrict fun X hX ↦ by
+      refine hX.imp (fun hX ↦ ?_) fun hX ↦ ?_ <;>
+        exact mem_strictBlockTriangularSubmodule.2 fun i j h ↦ by
           rw [LinearMap.mulLeftRight_apply, coe_diagGL_mul_mul_inv_apply,
-            mem_strictBlockTriangularSubmodule.1 hX.1 h, mul_zero, zero_mul],
-        mem_strictBlockTriangularSubmodule.2 fun i j h ↦ by
-          rw [LinearMap.mulLeftRight_apply, coe_diagGL_mul_mul_inv_apply,
-            mem_strictBlockTriangularSubmodule.1 hX.2 h, mul_zero, zero_mul]⟩
+            mem_strictBlockTriangularSubmodule.1 hX h, mul_zero, zero_mul]
   have hTX (u) (X : J) : (T u X).val = (u : GL m F).val * X.val :=
     (LinearMap.coe_restrict_apply _ _).trans (LinearMap.mulLeft_apply _ _ _)
   have hfX (X : J) : (f X).val =
@@ -103,8 +107,9 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
     refine mulEquivHaarChar_eq_distribHaarChar_of_forall_mul e T
       (fun u ↦ LinearMap.det_eq_one_of_isNilpotent_sub_one
         (Module.End.isNilpotent_restrict_sub_one _ (hT u))) (fun u v ↦ Subtype.ext ?_)
-      ((det_strictBlockTriangularSubmodule_inf_eq_prod (fun i j ↦ ↑(d i * (d j)⁻¹)) fun X i j ↦ by
-        rw [hfX, coe_diagGL_mul_mul_inv_apply, Units.val_mul, mul_right_comm]).trans
+      ((det_strictBlockTriangularInf_eq_prod_of_forall_apply_eq_mul
+        (fun i j ↦ ↑(d i * (d j)⁻¹)) fun X i j ↦ by
+          rw [hfX, coe_diagGL_mul_mul_inv_apply, Units.val_mul, mul_right_comm]).trans
           (Units.coe_prod _ _).symm)
       fun u ↦ Subtype.ext ?_
     · rw [Submodule.coe_add, hTX]

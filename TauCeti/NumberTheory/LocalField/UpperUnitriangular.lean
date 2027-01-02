@@ -7,12 +7,14 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Order.Monotone.MonovaryOrder
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Baire
+import TauCeti.Topology.Algebra.Group.Compact
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactExhaustion
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
@@ -37,6 +39,8 @@ theorem. This applies to the unipotent radical of a standard parabolic subgroup.
 * `TauCeti.exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upperUnitriangular`
   is the exhaustion of a topological group with a closed embedding in the upper unitriangular
   matrices.
+* `TauCeti.exists_compactOpenSubgroup_hasUnitProOrder_subset_of_upperUnitriangular`: every compact
+  subset of such a group is contained in one of these compact open subgroups.
 * `TauCeti.exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup`:
   the exhaustion of the unipotent radical `TauCeti.unitriangularSubgroup b F` of a standard
   parabolic subgroup of `GL m F` by compact open subgroups.
@@ -90,6 +94,20 @@ theorem exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upper
       rw [← Subgroup.coe_iSup_of_directed hK.directed_le, htop, Subgroup.coe_top])
   exact ⟨fun i ↦ K (i + i₀), fun i j hij ↦ hK (by omega), (hK.iSup_nat_add i₀).trans htop,
     fun i ↦ ⟨Subgroup.isOpen_mono (hK (Nat.le_add_left _ _)) hi₀, hKc _⟩⟩
+
+/-- Let `Γ` be a topological group with a closed embedding in the upper unitriangular matrices over a
+nonarchimedean local field whose residue characteristic is a unit in `A`. Then every compact subset
+of `Γ` is contained in a compact open subgroup of pro-order invertible in `A`. -/
+theorem exists_compactOpenSubgroup_hasUnitProOrder_subset_of_upperUnitriangular
+    {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {ι : Type*} [Fintype ι] [LinearOrder ι]
+    {f : Γ →* GL ι F} (hf : IsClosedEmbedding f) (hfu : ∀ x, f x ∈ upperUnitriangularGroup ι F)
+    (hp : IsUnit (p : A)) {C : Set Γ} (hC : IsCompact C) :
+    ∃ U : CompactOpenSubgroup Γ, HasUnitProOrder A U.toSubgroup ∧ C ⊆ U := by
+  obtain ⟨K, hK, htop, h⟩ :=
+    exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upperUnitriangular hf hfu hp
+  obtain ⟨i, hi⟩ := Subgroup.exists_subset_of_isCompact hK.directed_le htop.symm
+    (fun i ↦ (h i).1.preimage continuous_subtypeVal) hC fun _ _ ↦ Subgroup.mem_top _
+  exact ⟨⟨⟨K i, (h i).1⟩, isCompact_iff_compactSpace.2 (h i).2.1⟩, (h i).2.2, hi⟩
 
 /-- **The unipotent radical of a standard parabolic subgroup of `GL m F` is an increasing union of
 compact open subgroups** of pro-order invertible in `A`, if the residue characteristic of the

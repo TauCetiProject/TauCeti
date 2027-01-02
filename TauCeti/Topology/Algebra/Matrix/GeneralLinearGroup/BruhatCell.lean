@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.CornerRan
 public import TauCeti.LinearAlgebra.Matrix.Rank.Continuous
 public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # The topology of the Bruhat cells of `GLₙ`
@@ -18,9 +19,9 @@ matrices in `GLₙ(F)`. For a permutation `w`, the Bruhat cell `B w B` is the se
 `Matrix.GeneralLinearGroup.bruhatPerm g = w`. This file proves that it is locally closed.
 
 The cell of `g` is determined by the ranks of the corners of `g`, and each of these ranks is a lower
-semicontinuous function of `g`. So the cell is the intersection of the open set on which each rank
-is at least its value on `w` and of the closed set on which the sum of all ranks is at most its
-value on `w`.
+semicontinuous function of `g` with values in the natural numbers. So the set on which a given rank
+has the same value as on `w` is the intersection of a closed set and an open set, and the cell is a
+finite intersection of such sets.
 
 ## Main results
 
@@ -45,22 +46,16 @@ theorem isLocallyClosed_setOf_bruhatPerm_eq (w : Equiv.Perm (Fin n)) :
   have hr (i) : LowerSemicontinuous fun g ↦ r g i :=
     (lowerSemicontinuous_cornerRank (i.1 : ℕ) i.2).comp Units.continuous_val
   have key : {g : GL (Fin n) F | bruhatPerm g = w} =
-      {g | ∀ i, r (permutationGL w) i ≤ r g i} ∩ {g | ∑ i, r g i ≤ ∑ i, r (permutationGL w) i} := by
+      ⋂ i, {g | r g i ≤ r (permutationGL w) i} ∩ {g | r (permutationGL w) i ≤ r g i} := by
     ext g
-    have hg : bruhatPerm g = w ↔ ∀ i, r (permutationGL w) i = r g i := by
-      rw [← bruhatPerm_permutationGL (k := F) w, eq_comm, bruhatPerm_eq_iff_cornerRank_eq,
-        bruhatPerm_permutationGL, Prod.forall]
-    refine hg.trans ⟨fun h ↦ ⟨fun i ↦ (h i).le, (Finset.sum_congr rfl fun i _ ↦ h i).ge⟩,
-      fun ⟨h₁, h₂⟩ i ↦ ?_⟩
-    exact (Finset.sum_eq_sum_iff_of_le fun i _ ↦ h₁ i).1
-      (le_antisymm (Finset.sum_le_sum fun i _ ↦ h₁ i) h₂) i (Finset.mem_univ i)
+    rw [mem_ofPred_eq, ← bruhatPerm_permutationGL (k := F) w, bruhatPerm_eq_iff_cornerRank_eq,
+      bruhatPerm_permutationGL]
+    simp only [mem_iInter, mem_inter_iff, mem_ofPred_eq, ← le_antisymm_iff, Prod.forall, r]
   rw [key]
-  refine IsLocallyClosed.inter (IsOpen.isLocallyClosed ?_) (IsClosed.isLocallyClosed ?_)
-  · simp only [ofPred_forall]
-    refine isOpen_iInter_of_finite fun i ↦ ?_
-    rcases r (permutationGL w) i with _ | m
-    · simp
-    · simpa only [Nat.succ_le_iff] using! (hr i).isOpen_preimage m
-  · exact (lowerSemicontinuous_sum fun i _ ↦ hr i).isClosed_preimage _
+  refine isLocallyClosed_iInter_of_finite fun i ↦
+    ((hr i).isClosed_preimage _).isLocallyClosed.inter (IsOpen.isLocallyClosed ?_)
+  rcases r (permutationGL w) i with _ | m
+  · simp
+  · simpa only [Nat.succ_le_iff] using! (hr i).isOpen_preimage m
 
 end Matrix.GeneralLinearGroup

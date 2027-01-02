@@ -20,7 +20,6 @@ import TauCeti.RepresentationTheory.Smooth.CompactInduction.Jacquet
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Comparison
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.ShortExact
 import TauCeti.RepresentationTheory.Smooth.Twist.Res
-import TauCeti.Topology.Algebra.Group.Compact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
@@ -185,8 +184,7 @@ private theorem quotientConjModulus_mul (w : Equiv.Perm (Fin n))
     Units.blockModulusChar_id_of_eq_diagonal r (p := incl t) hdt,
     Units.blockModulusChar_id_of_eq_diagonal r (p := incl (weylConj F w t))
       ((coe_incl _).trans (coe_weylConj_of_eq_diagonal w hd.symm))]
-  rw [← zpow_natCast r 2, ← _root_.zpow_mul, ← _root_.zpow_mul,
-    ← _root_.zpow_neg, ← _root_.zpow_add, ← _root_.zpow_add]
+  simp only [← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_neg, ← _root_.zpow_add]
   congr 1
   simp only [nsmul_eq_mul, Nat.cast_ofNat] at hS ⊢
   linarith
@@ -211,19 +209,15 @@ private noncomputable abbrev jacquetB (r : Aˣ) :
 pro-order invertible in `A`, if `q` is a unit in `A`. -/
 private theorem exists_compactOpenSubgroup (hq : IsUnit (Nat.card 𝓀[F] : A))
     (C : Set ((𝓤).subgroupOf 𝓑)) (hC : IsCompact C) :
-    ∃ U : CompactOpenSubgroup ((𝓤).subgroupOf 𝓑), HasUnitProOrder A U.toSubgroup ∧ C ⊆ U := by
-  obtain ⟨K, hK, htop, h⟩ :=
-    exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upperUnitriangular (A := A)
-      (f := (𝓑).subtype.comp ((𝓤).subgroupOf 𝓑).subtype)
-      (isClosed_blockTriangularGroup.isClosedEmbedding_subtypeVal.comp
-        ((isClosed_unitriangularSubgroup F id).preimage
-          continuous_subtypeVal).isClosedEmbedding_subtypeVal)
-      (fun x ↦ (unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id).le
-        (Subgroup.mem_subgroupOf.1 x.property))
-      (FiniteField.isUnit_natCast_natCard_iff.1 hq)
-  obtain ⟨i, hi⟩ := Subgroup.exists_subset_of_isCompact hK.directed_le htop.symm
-    (fun i ↦ (h i).1.preimage continuous_subtypeVal) hC fun _ _ ↦ Subgroup.mem_top _
-  exact ⟨⟨⟨K i, (h i).1⟩, isCompact_iff_compactSpace.2 (h i).2.1⟩, (h i).2.2, hi⟩
+    ∃ U : CompactOpenSubgroup ((𝓤).subgroupOf 𝓑), HasUnitProOrder A U.toSubgroup ∧ C ⊆ U :=
+  exists_compactOpenSubgroup_hasUnitProOrder_subset_of_upperUnitriangular
+    (f := (𝓑).subtype.comp ((𝓤).subgroupOf 𝓑).subtype)
+    (isClosed_blockTriangularGroup.isClosedEmbedding_subtypeVal.comp
+      ((isClosed_unitriangularSubgroup F id).preimage
+        continuous_subtypeVal).isClosedEmbedding_subtypeVal)
+    (fun x ↦ (unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id).le
+      (Subgroup.mem_subgroupOf.1 x.property))
+    (FiniteField.isUnit_natCast_natCard_iff.1 hq) hC
 
 /-- The representation `x ↦ (δ^{1/2} ⊗ W)(w⁻¹ x w)` of `B ∩ w B w⁻¹`. The graded piece of `i_B W`
 for the cell of `w` is its compact induction to `B`. -/
