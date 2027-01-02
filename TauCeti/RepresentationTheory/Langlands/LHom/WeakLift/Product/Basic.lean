@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Langlands.LHom.Product.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Basic
 import TauCeti.Algebra.Group.Conj.Prod
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 
 /-!
 # Weak lifts from products of general linear groups
@@ -57,6 +58,8 @@ the `φ i` and forming an isobaric sum.
 * `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_iff`,
   `TauCeti.Langlands.LHom.isPiWeakLift_kroneckerPi_iff`: weak lifts along direct sums and tensor
   products in terms of Satake parameters.
+* `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_iff_charpoly`: weak lifts along direct sums in
+  terms of characteristic polynomials.
 
 ## References
 
@@ -271,6 +274,18 @@ theorem isPiWeakLift_blockDiagonal_iff {e : (Σ i, Fin (n i)) ≃ Fin m} :
         P.HasSatakeParameterAt v (e.reindexGL ℂ (blockDiagonal'GL ℂ (fun i ↦ Fin (n i)) t))) := by
   simp only [isPiWeakLift_iff, piGeneralLinearHom_blockDiagonal_apply, Set.Nonempty,
     forall_exists_index]
+
+/-- **Weak lifts along the direct sum and characteristic polynomials.** The representation `P` is a
+weak lift of the family `π` along the direct sum exactly if at almost all places the `π i` have
+Satake parameters `t i` and, where there are Frobenius elements, `P` has a Satake parameter whose
+characteristic polynomial is the product of those of the `t i`. -/
+theorem isPiWeakLift_blockDiagonal_iff_charpoly {e : (Σ i, Fin (n i)) ≃ Fin m} :
+    (blockDiagonal ℂ W e).IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
+      (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧ ((Φ v).Nonempty →
+        ∃ s, P.HasSatakeParameterAt v s ∧ s.val.charpoly = ∏ i, (t i).val.charpoly) := by
+  simp only [isPiWeakLift_iff_charpoly_eq (isAdmissible_blockDiagonal e),
+    piGeneralLinearHom_blockDiagonal_apply, Equiv.coe_reindexGL, ← reindex_apply, charpoly_reindex,
+    coe_blockDiagonal'GL, charpoly_blockDiagonal', Set.Nonempty, forall_exists_index]
 
 /-- **Weak lifts along the tensor product.** The representation `P` is a weak lift of the family `π`
 along the tensor product exactly if at almost all places the `π i` have Satake parameters `t i` and,

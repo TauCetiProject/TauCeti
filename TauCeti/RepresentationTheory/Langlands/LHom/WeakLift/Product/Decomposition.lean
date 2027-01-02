@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Product.Basic
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Twist
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
@@ -28,8 +27,6 @@ exterior square of the symmetric cube.
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.isPiWeakLift_blockDiagonal_iff_charpoly`: weak lifts of a family along the
-  direct sum in terms of characteristic polynomials.
 * `TauCeti.Langlands.LHom.isWeakLift_iff_isPiWeakLift_blockDiagonal`: the criterion above.
 
 ## References
@@ -55,21 +52,7 @@ variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotient
   {Φ : HeightOneSpectrum O → Set W}
   {π : ∀ i, Representation ℂ (GL (Fin (n i)) (FiniteAdeleRing O F)) (V i)}
   {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'}
-  {e : (Σ i, Fin (n i)) ≃ Fin m}
-
-/-- **Weak lifts along the direct sum and characteristic polynomials.** The representation `P` is a
-weak lift of the family `π` along the direct sum exactly if at almost all places the `π i` have
-Satake parameters `t i` and, where there are Frobenius elements, `P` has a Satake parameter whose
-characteristic polynomial is the product of those of the `t i`. -/
-theorem isPiWeakLift_blockDiagonal_iff_charpoly :
-    (blockDiagonal ℂ W e).IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
-      (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧ ((Φ v).Nonempty →
-        ∃ s, P.HasSatakeParameterAt v s ∧ s.val.charpoly = ∏ i, (t i).val.charpoly) := by
-  simp only [isPiWeakLift_iff_charpoly_eq (isAdmissible_blockDiagonal e),
-    piGeneralLinearHom_blockDiagonal_apply, Equiv.coe_reindexGL, ← reindex_apply, charpoly_reindex,
-    coe_blockDiagonal'GL, charpoly_blockDiagonal', Set.Nonempty, forall_exists_index]
-
-variable {ρ : Representation ℂ (GL (Fin k) (FiniteAdeleRing O F)) U}
+  {e : (Σ i, Fin (n i)) ≃ Fin m} {ρ : Representation ℂ (GL (Fin k) (FiniteAdeleRing O F)) U}
   {φ : ∀ i, LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ k))
     (1 : W →* Aut (coordinateHopfAlgebra ℂ (n i)))}
   {ψ : LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ k)) (1 : W →* Aut (coordinateHopfAlgebra ℂ m))}
