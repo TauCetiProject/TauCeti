@@ -181,8 +181,8 @@ variable [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace
   (hψ : ∀ j ∈ posRoots P b, 0 < pairing (.ofAdd (P.root j)) ψ)
 
 /-- **A dynamic parabolic subgroup and the simple Weyl elements generate the group**, over an
-algebraically closed field `E` over `R`, in any universe, with `G_E` connected, for every cocharacter
-of the torus and every base of the root datum. -/
+algebraically closed field `E` over `R`, in any universe, with `G_E` connected, for every
+cocharacter of the torus and every base of the root datum. -/
 theorem closure_parabolic_union_range_weylElement_eq_top (E : Type*) [Field E]
     [IsAlgClosed E] [Algebra R E] [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))] (b : P.Base)
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) :

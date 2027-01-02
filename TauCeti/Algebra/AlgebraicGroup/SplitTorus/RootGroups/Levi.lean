@@ -217,26 +217,22 @@ theorem levi_cocharacter_eq_range_sup_iSup_range_of_algebra (F : Type*) [Field F
       (T.coordinateMap.hom.mapDomain (A := F)).range ⊔
         ⨆ (i) (_ : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0),
           (D.rootPoints (A := F) i).range := by
-  refine le_antisymm (fun g hg ↦ ?_) (sup_le ?_ (iSup₂_le fun i hi ↦ ?_))
-  · -- The point `g` comes from a point over an algebraically closed field `E` in the universe of `R`.
-    obtain ⟨E, _, _, _, x, θ, hx⟩ := g.ofConv.exists_isAlgClosed_comp_eq
-    have := θ.connectedSpace_primeSpectrum_tensorProduct (A := H)
-    have hx' : AlgHom.mapValue θ (.toConv x) = g := by
-      rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, hx, WithConv.toConv_ofConv]
-    rw [← hx', ← Subgroup.mem_comap, comap_levi_of_injective θ.toRingHom.injective,
-      D.levi_cocharacter_eq_range_sup_iSup_range_of_algebra_small E ψ] at hg
-    rw [← hx']
-    refine Subgroup.mem_comap.mp
-      (IsMemLE.le_iff_mem_imp_mem.mp (sup_le ?_ (iSup₂_le fun i hi ↦ ?_)) hg)
-    · rintro _ ⟨t, rfl⟩
-      exact Subgroup.mem_sup_left ⟨_, BialgHom.mapDomain_mapValue_apply _ θ t⟩
-    · rintro _ ⟨a, rfl⟩
-      refine Subgroup.mem_sup_right (Subgroup.mem_iSup_of_mem i (Subgroup.mem_iSup_of_mem hi ?_))
-      exact ⟨_, (D.mapValue_rootPoints θ i a.toAdd).symm⟩
+  refine le_antisymm (fun g hg ↦ ?_) (D.range_sup_iSup_range_le_levi_cocharacter F ψ)
+  -- The point `g` comes from a point over an algebraically closed field in the universe of `R`.
+  obtain ⟨E, _, _, _, x, θ, hx⟩ := g.ofConv.exists_isAlgClosed_comp_eq
+  have := θ.connectedSpace_primeSpectrum_tensorProduct (A := H)
+  have hx' : AlgHom.mapValue θ (.toConv x) = g := by
+    rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, hx, WithConv.toConv_ofConv]
+  rw [← hx', ← Subgroup.mem_comap, comap_levi_of_injective θ.toRingHom.injective,
+    D.levi_cocharacter_eq_range_sup_iSup_range_of_algebra_small E ψ] at hg
+  rw [← hx']
+  refine Subgroup.mem_comap.mp
+    (IsMemLE.le_iff_mem_imp_mem.mp (sup_le ?_ (iSup₂_le fun i hi ↦ ?_)) hg)
   · rintro _ ⟨t, rfl⟩
-    exact T.coordinateMap.hom.mapDomain_mem_levi_cocharacter ψ t
+    exact Subgroup.mem_sup_left ⟨_, BialgHom.mapDomain_mapValue_apply _ θ t⟩
   · rintro _ ⟨a, rfl⟩
-    exact (D.rootPoints_mem_levi_cocharacter_iff ψ i a.toAdd).mpr (.inl hi)
+    refine Subgroup.mem_sup_right (Subgroup.mem_iSup_of_mem i (Subgroup.mem_iSup_of_mem hi ?_))
+    exact ⟨_, (D.mapValue_rootPoints θ i a.toAdd).symm⟩
 
 end BaseChange
 
