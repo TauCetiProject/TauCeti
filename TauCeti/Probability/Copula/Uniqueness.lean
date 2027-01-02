@@ -9,6 +9,8 @@ public import TauCeti.Probability.Copula.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import TauCeti.MeasureTheory.Measure.Map.Update
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Probability.Cdf.Jump
 import TauCeti.Probability.Copula.Sklar
 import TauCeti.Probability.Distributions.Dirac
 
@@ -31,8 +33,8 @@ At the extreme, a Dirac measure has every copula as its copula.
 
 ## Main statements
 
-* `TauCeti.isCopula_iff_eq_pi_uniform`: in at most one coordinate, the product of the uniform laws
-  on `[0, 1]` is the only copula;
+* `TauCeti.isCopula_iff_eq_pi_uniform_of_subsingleton`: in at most one coordinate, the product of
+  the uniform laws on `[0, 1]` is the only copula;
 * `TauCeti.isCopulaOf_dirac_iff`: every copula is a copula of a Dirac measure;
 * `TauCeti.exists_isCopulaOf_ne_of_not_continuous_cdf`: a law on at least two coordinates with a
   discontinuous marginal distribution function has two different copulas;
@@ -57,7 +59,8 @@ variable {ι : Type*}
 
 /-- In at most one coordinate, the product of the uniform laws on `[0, 1]` is the only copula: the
 uniform law on `[0, 1]` for one coordinate, and the Dirac measure for none. -/
-theorem isCopula_iff_eq_pi_uniform [Fintype ι] [Subsingleton ι] {C : Measure (ι → ℝ)} :
+theorem isCopula_iff_eq_pi_uniform_of_subsingleton [Fintype ι] [Subsingleton ι]
+    {C : Measure (ι → ℝ)} :
     IsCopula C ↔ C = Measure.pi fun _ ↦ volume.restrict (Icc (0 : ℝ) 1) := by
   refine ⟨fun hC ↦ ?_, fun h ↦ h ▸ isCopula_pi_uniform⟩
   have := hC.isProbabilityMeasure
@@ -76,19 +79,6 @@ theorem isCopulaOf_dirac_iff {x : ι → ℝ} : IsCopulaOf C (Measure.dirac x) �
   have hx : (fun u i ↦ (Measure.dirac (x i)).quantile (u i)) =ᵐ[C] fun _ ↦ x :=
     hC.ae_mem_Ioo.mono fun u hu ↦ funext fun i ↦ Measure.quantile_dirac _ (hu i).1 (hu i).2.le
   simpa [Measure.map_congr hx] using hC.isCopulaOf_map_quantile fun i ↦ Measure.dirac (x i)
-
-/-- A discontinuous distribution function jumps, and so omits a nonempty open interval in
-`[0, 1]`. -/
-private theorem exists_forall_cdf_notMem_Ioo {μ : Measure ℝ} (h : ¬Continuous (cdf μ)) :
-    ∃ a b : ℝ, 0 ≤ a ∧ b ≤ 1 ∧ a < b ∧ ∀ x, cdf μ x ∉ Ioo a b := by
-  have hmono := monotone_cdf μ
-  obtain ⟨x, hx⟩ : ∃ x, ¬ContinuousAt (cdf μ) x := by simpa [continuous_iff_continuousAt] using h
-  rw [hmono.continuousAt_iff_leftLim_eq_rightLim, StieltjesFunction.rightLim_eq] at hx
-  refine ⟨leftLim (cdf μ) x, cdf μ x, (cdf_nonneg μ _).trans (hmono.le_leftLim (sub_one_lt x)),
-    cdf_le_one μ x, (hmono.leftLim_le le_rfl).lt_of_ne hx, fun y hy ↦ ?_⟩
-  rcases lt_or_ge y x with hyx | hxy
-  · exact hy.1.not_ge (hmono.le_leftLim hyx)
-  · exact hy.2.not_ge (hmono hxy)
 
 /-- **Resampling a coordinate where its margin does not see it.** Let `C` be a copula of `ν`, and
 suppose that the `i`-th marginal distribution function of `ν` has no value in `(a, b)`. If on the
@@ -150,7 +140,7 @@ theorem exists_isCopulaOf_ne_of_not_continuous_cdf [Nontrivial ι] [IsProbabilit
   obtain ⟨C, hC⟩ := exists_isCopulaOf ν
   have := hC.isCopula.isProbabilityMeasure
   -- The distribution function jumps from `a` to `b` and so avoids `(a, b)`.
-  obtain ⟨a, b, ha, hb, hab, hF⟩ := exists_forall_cdf_notMem_Ioo hi
+  obtain ⟨a, b, ha, hb, hab, hF⟩ := exists_forall_cdf_notMem_Ioo_of_not_continuous hi
   set m : Measure (ι → ℝ) := C.restrict {u | u i ∈ Ioo a b}
   have hmi : m.map (fun u ↦ u i) = volume.restrict (Ioo a b) := by
     have h := Measure.restrict_map (μ := C) (measurable_pi_apply i)
@@ -160,9 +150,9 @@ theorem exists_isCopulaOf_ne_of_not_continuous_cdf [Nontrivial ι] [IsProbabilit
     exact h.symm
   -- On the slab the `j`-th coordinate has an atomless law, so some function `θ` of it is uniformly
   -- distributed on `(a, b)`.
-  have : NullSingletonClass (m.map fun u ↦ u j) := ⟨fun t ↦ nonpos_iff_eq_zero.1 <|
-    ((Measure.map_mono Measure.restrict_le_self (measurable_pi_apply j)).trans_eq
-      (hC.isCopula.map_eval j) _).trans_eq (measure_singleton t)⟩
+  have : NullSingletonClass (m.map fun u ↦ u j) :=
+    .of_absolutelyContinuous (μ := volume.restrict (Icc (0 : ℝ) 1)) <| hC.isCopula.map_eval j ▸
+      Measure.restrict_le_self.absolutelyContinuous.map (measurable_pi_apply j)
   obtain ⟨θ, hθ⟩ := (m.map fun u ↦ u j)
     |>.exists_measurePreserving_of_nullSingleton_of_measure_univ_eq (volume.restrict (Ioo a b)) (by
       rw [← hmi, Measure.map_apply (measurable_pi_apply j) .univ,
@@ -203,8 +193,8 @@ theorem existsUnique_isCopulaOf_iff [IsProbabilityMeasure ν] :
     refine fun h ↦ ⟨C, hC, fun D hD ↦ ?_⟩
     rcases h with hι | hF
     · have := Fintype.ofFinite ι
-      rw [isCopula_iff_eq_pi_uniform.1 hC.isCopula,
-        isCopula_iff_eq_pi_uniform.1 hD.isCopula]
+      rw [isCopula_iff_eq_pi_uniform_of_subsingleton.1 hC.isCopula,
+        isCopula_iff_eq_pi_uniform_of_subsingleton.1 hD.isCopula]
     · rw [(isCopulaOf_iff_eq_map_cdf hF).1 hC, (isCopulaOf_iff_eq_map_cdf hF).1 hD]
 
 /-! ### Examples -/
