@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.BaseChange
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.CoefficientWindow
 public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
 public import TauCeti.RingTheory.Grassmannian.Basic
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Correspondence
 import TauCeti.RingTheory.Grassmannian.BaseChange
 
@@ -44,7 +45,9 @@ of its class in the smaller one
 The quotient by the submodule of `Λ` is `X ^ (-N) A⟦X⟧^ι ⧸ Λ`
 (`TauCeti.ProjectiveLattice.quotientBoundedTensorEquiv`), and powers of the shift detect the
 inclusions `X ^ k Λ ⊆ Λ'` between bounded lattices
-(`TauCeti.ProjectiveLattice.map_shift_pow_boundedTensorEquiv_le_iff`).
+(`TauCeti.ProjectiveLattice.map_shift_pow_boundedTensorEquiv_le_iff`). In particular the submodules
+are ordered as the lattices, and the subquotient of the window cut out by the submodules of `Λ` and
+`Λ' ≤ Λ` is `Λ ⧸ Λ'` (`TauCeti.ProjectiveLattice.subquotientBoundedTensorEquiv`).
 
 If `X ^ (-N) A⟦X⟧^ι ⧸ Λ` has constant rank, the kernel of `Λ` is a point of a Grassmannian of the
 window over `R` (`TauCeti.ProjectiveLattice.boundedGrassmannianPoint`). This point commutes with
@@ -487,6 +490,91 @@ theorem map_shift_pow_boundedTensorEquiv_le_iff (k : ℕ)
     obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     rw [Submodule.mem_comap, hshift, symm_mk_mem_boundedTensorEquiv_apply_iff]
     exact h _ ((symm_mk_mem_boundedTensorEquiv_apply_iff A Λ v).mp hy)
+
+/-- The kernels of bounded lattices are ordered as the lattices. -/
+@[simp]
+theorem boundedTensorEquiv_le_boundedTensorEquiv_iff
+    {Λ Λ' : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}} :
+    boundedTensorEquiv R A ι N Λ ≤ boundedTensorEquiv R A ι N Λ' ↔ Λ ≤ Λ' := by
+  simpa only [← Subtype.coe_le_coe, pow_zero, Module.End.one_eq_id, LinearMap.baseChange_id,
+    Submodule.map_id, one_smul, ← IsMemLE.le_iff_mem_imp_mem] using
+      map_shift_pow_boundedTensorEquiv_le_iff (R := R) A (Λ := Λ) (Λ' := Λ') 0
+
+/-- The isomorphism of windows carries the kernel of `Λ` onto the image of `Λ`. -/
+private theorem map_boundedTensorEquiv
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    (boundedTensorEquiv R A ι N Λ).val.map
+        (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).toLinearMap =
+      (jetSubmodule N Λ.val.toSubmodule).restrictScalars A := by
+  rw [coe_boundedTensorEquiv_apply, coe_boundedEquiv_apply]
+  exact Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _) _
+
+omit [Finite ι] in
+/-- A bounded lattice is the inverse image of its image in the window. -/
+private theorem map_subtype_comap_mkQ_jetSubmodule
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    ((jetSubmodule N Λ.val.toSubmodule).comap (Submodule.mkQ _)).map
+      (piLattice A ι (-(N : ℤ))).subtype = Λ.val.toSubmodule := by
+  rw [← jetPreimage_eq]
+  exact jetPreimage_jetSubmodule (isBounded_iff.mp Λ.property).1 (isBounded_iff.mp Λ.property).2
+
+variable (R) in
+/-- **Subquotients of the window.** For lattices `Λ` and `Λ'` bounded by `N`, the subquotient of the
+scalar-extended window cut out by their kernels is `Λ ⧸ (Λ ∩ Λ')`, which is `Λ ⧸ Λ'` when
+`Λ' ≤ Λ`. -/
+def subquotientBoundedTensorEquiv
+    (Λ Λ' : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    (boundedTensorEquiv R A ι N Λ).val.Subquotient (boundedTensorEquiv R A ι N Λ').val ≃ₗ[A]
+      RelQuotient Λ.val Λ'.val :=
+  (Submodule.Subquotient.congr _ (map_boundedTensorEquiv A Λ)
+    (map_boundedTensorEquiv A Λ')).trans <|
+    (Submodule.Quotient.restrictScalarsEquiv A
+      ((jetSubmodule N Λ'.val.toSubmodule).comap (jetSubmodule N Λ.val.toSubmodule).subtype)).trans
+    (((Submodule.quotientSubquotientEquiv _ _).symm.trans
+      (Submodule.subquotientEquivOfEq _ _ _ _ (map_subtype_comap_mkQ_jetSubmodule A Λ')
+        (map_subtype_comap_mkQ_jetSubmodule A Λ))).restrictScalars A)
+
+/-- The comparison sends the class of a tensor representing `v ∈ Λ` to the class of `v`. -/
+@[simp]
+theorem subquotientBoundedTensorEquiv_mk_symm_mk
+    (Λ Λ' : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N})
+    (v : Λ.val.toSubmodule) :
+    subquotientBoundedTensorEquiv R A Λ Λ' (Submodule.Quotient.mk
+        ⟨(piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).symm
+          (Submodule.Quotient.mk ⟨v, (isBounded_iff.mp Λ.property).2 v.property⟩),
+          (symm_mk_mem_boundedTensorEquiv_apply_iff A Λ _).2 v.property⟩) =
+      Submodule.Quotient.mk v := by
+  let w : piLattice A ι (-(N : ℤ)) := ⟨v, (isBounded_iff.mp Λ.property).2 v.property⟩
+  have hw : Submodule.Quotient.mk w ∈ jetSubmodule N Λ.val.toSubmodule :=
+    (mk_mem_jetSubmodule_iff (isBounded_iff.mp Λ.property).1 w).2 v.property
+  let x : (boundedTensorEquiv R A ι N Λ).val :=
+    ⟨(piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).symm (Submodule.Quotient.mk w),
+      (symm_mk_mem_boundedTensorEquiv_apply_iff A Λ w).2 v.property⟩
+  -- the four factors of `subquotientBoundedTensorEquiv`
+  let e₁ := Submodule.Subquotient.congr _ (map_boundedTensorEquiv (R := R) A Λ)
+    (map_boundedTensorEquiv (R := R) A Λ')
+  let e₂ := Submodule.Quotient.restrictScalarsEquiv A
+    ((jetSubmodule N Λ'.val.toSubmodule).comap (jetSubmodule N Λ.val.toSubmodule).subtype)
+  let e₃ := (Submodule.quotientSubquotientEquiv (jetSubmodule N Λ'.val.toSubmodule)
+    (jetSubmodule N Λ.val.toSubmodule)).symm
+  let e₄ := Submodule.subquotientEquivOfEq _ _ _ _ (map_subtype_comap_mkQ_jetSubmodule A Λ')
+    (map_subtype_comap_mkQ_jetSubmodule A Λ)
+  have h₁ : e₁ (Submodule.Quotient.mk x) = Submodule.Quotient.mk ⟨Submodule.Quotient.mk w, hw⟩ :=
+    (Submodule.Subquotient.congr_mk _ _ _ _).trans
+      (congrArg _ (Subtype.ext (LinearEquiv.apply_symm_apply _ _)))
+  calc
+    -- By definition the equivalence is the composite of `e₁`, `e₂` and the restriction of scalars
+    -- to `A` of the composite of `e₃` and `e₄`. The target of `e₁` is the quotient by the inverse
+    -- image of a submodule with scalars restricted to `A`, which is by definition the submodule
+    -- with restricted scalars in the source of `e₂`.
+    _ = e₄ (e₃ (e₂ (e₁ (Submodule.Quotient.mk x)))) := rfl
+    _ = e₄ (e₃ (e₂ (Submodule.Quotient.mk ⟨Submodule.Quotient.mk w, hw⟩))) :=
+      congrArg (fun y ↦ e₄ (e₃ (e₂ y))) h₁
+    _ = e₄ (e₃ (Submodule.Quotient.mk ⟨Submodule.Quotient.mk w, hw⟩)) :=
+      congrArg (fun y ↦ e₄ (e₃ y)) (Submodule.Quotient.restrictScalarsEquiv_mk ..)
+    _ = e₄ (Submodule.Quotient.mk ⟨w, w, hw, rfl⟩) :=
+      congrArg e₄ (Submodule.quotientSubquotientEquiv_symm_mk _ _ ⟨w, hw⟩)
+    _ = Submodule.Quotient.mk v := Submodule.subquotientEquivOfEq_mk ..
 
 /-- **Raising the pole bound.** For a lattice bounded by `N`, its kernel at the bound `N + 1` is
 obtained from its kernel at `N` by taking the inverse image under the upper projection

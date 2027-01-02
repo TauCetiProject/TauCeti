@@ -130,6 +130,31 @@ theorem latticeChartEquiv_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B) {N :
   have : IsScalarTower R A B := IsScalarTower.of_algHom f.hom
   exact latticeChartEquiv_baseChange Λ
 
+/-- **Restriction of the lattices of a morphism to a chart.** Let `f` be a morphism from `Y` to the
+chart and let `V ≤ U` be affine opens of `Y`. Coefficientwise restriction carries the lattice of the
+restriction of `f` to `U` into the lattice of the restriction of `f` to `V`. -/
+theorem mapRingHom_mem_of_latticeChartEquiv_eq {Y : Scheme.{u}} {π : Y ⟶ Spec (.of R)} {N : ℕ}
+    {f : Y ⟶ latticeChart R n N} {U V : Y.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
+    (hVU : V ≤ U)
+    {Λ : {Λ : ProjectiveLattice Γ(Y, U)⟦X⟧ Γ(Y, U)⸨X⸩ (Fin n → Γ(Y, U)⸨X⸩) // Λ.IsBounded N}}
+    {Λ' : {Λ : ProjectiveLattice Γ(Y, V)⟦X⟧ Γ(Y, V)⸨X⸩ (Fin n → Γ(Y, V)⸨X⸩) // Λ.IsBounded N}}
+    (hΛ : letI := π.sectionsAlgebra U
+      (latticeChartEquiv R n N Γ(Y, U) Λ).val = hU.fromSpec ≫ f)
+    (hΛ' : letI := π.sectionsAlgebra V
+      (latticeChartEquiv R n N Γ(Y, V) Λ').val = hV.fromSpec ≫ f)
+    {v : Fin n → Γ(Y, U)⸨X⸩} (hv : v ∈ Λ.val) :
+    (fun i ↦ HahnSeries.mapRingHom (Y.presheaf.map (homOfLE hVU).op).hom (v i)) ∈ Λ'.val := by
+  let := π.sectionsAlgebra U
+  let := π.sectionsAlgebra V
+  let φ := CommAlgCat.ofHom (π.resₐ hVU)
+  have hφ : φ.hom.toRingHom = (Y.presheaf.map (homOfLE hVU).op).hom := π.resₐ_toRingHom hVU
+  have h : ⟨latticeMap n φ Λ.val, isBounded_latticeMap n φ Λ.property⟩ = Λ' := by
+    refine (latticeChartEquiv R n N Γ(Y, V)).injective (Subtype.ext ?_)
+    rw [latticeChartEquiv_latticeMap n φ Λ, hΛ, hΛ', hφ, CommRingCat.ofHom_hom]
+    exact hU.map_fromSpec_assoc hV (homOfLE hVU).op f
+  rw [← h, ← hφ]
+  exact mapRingHom_mem_latticeMap n φ hv
+
 variable (R) in
 /-- The functor of `GL_n`-lattices on commutative `R`-algebras, with maps given by base change.
 An abbreviation so that the native lattice structure and its instances are available on its

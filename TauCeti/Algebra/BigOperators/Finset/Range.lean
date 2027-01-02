@@ -118,6 +118,9 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
 * `Finset.prod_range_eq_prod_mul_prod_sub`, `Finset.sum_range_eq_sum_add_sum_sub`: split a
   product or sum over `range n` at `k ≤ n` into a prefix over `range k` and a shifted tail over
   `range (n - k)`.
+* `Finset.prod_range_pow_by_parts`, `Finset.sum_range_nsmul_by_parts`: if the natural numbers `f i`
+  are decreasing for `i ≤ n`, then `∏ i ∈ range n, g i ^ f i` is the product of the partial products
+  of `g` to the powers `f i - f (i + 1)` and of `(∏ i ∈ range n, g i) ^ f n`.
 * `Finset.four_dvd_sum_range_two_mul_add_one`: a sum over `range (2 * k + 1)` of even terms,
   symmetric under `i ↦ 2 * k - i` and vanishing at the middle index `k`, is divisible by `4`.
 * `Finset.prod_card_filter_lt_card_filter_gt`, `Finset.sum_card_filter_lt_card_filter_gt`: reindex
@@ -343,6 +346,22 @@ theorem prod_range_eq_prod_mul_prod_sub {M : Type*} [CommMonoid M] (f : ℕ → 
     ∏ p ∈ range n, f p = (∏ p ∈ range k, f p) * ∏ t ∈ range (n - k), f (k + t) := by
   have h := prod_range_add f k (n - k)
   rwa [Nat.add_sub_of_le hk] at h
+
+/-- **Products of powers by parts**, for decreasing exponents: the product of the `g i ^ f i` in
+terms of the partial products of `g`, with the differences `f i - f (i + 1)` as exponents. -/
+@[to_additive /-- **Summation by parts**, for decreasing natural coefficients: the sum of the
+`f i • g i` in terms of the partial sums of `g`, with coefficients `f i - f (i + 1)`. -/]
+theorem prod_range_pow_by_parts {M : Type*} [CommMonoid M] {f : ℕ → ℕ} {n : ℕ}
+    (hf : ∀ i < n, f (i + 1) ≤ f i) (g : ℕ → M) :
+    ∏ i ∈ range n, g i ^ f i =
+      (∏ i ∈ range n, (∏ j ∈ range (i + 1), g j) ^ (f i - f (i + 1))) *
+        (∏ j ∈ range n, g j) ^ f n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [prod_range_succ, ih fun i hi ↦ hf i (hi.trans n.lt_succ_self), prod_range_succ _ n,
+      mul_assoc, mul_assoc, ← mul_pow, ← prod_range_succ, ← pow_add,
+      Nat.sub_add_cancel (hf n n.lt_succ_self)]
 
 /-- A sum over `range (2 * k + 1)` of a family that is symmetric under `i ↦ 2 * k - i`, vanishes
 at the middle index `k` and takes even values on `0, …, 2 * k`, is divisible by `4`: it is twice
