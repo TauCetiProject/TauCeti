@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.EquivariantCohomology.Basic
-import TauCeti.AlgebraicTopology.Cohomology.Cup.ConstantMap
+import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Associated
 
 /-!

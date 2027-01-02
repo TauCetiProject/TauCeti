@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.EquivariantCohomology.Torus.Free
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality.Rational
 import TauCeti.Geometry.Manifold.Morse.CWModel
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality.Perfect
 
 /-!
 # Ordinary cohomology of a Hamiltonian torus manifold from equivariant cohomology
@@ -187,9 +188,8 @@ with a moment map, and let the torus `T = (S¹)^ι` act on `M` through a continu
 `H_T^*(M; K) → H^*(M; K)` is surjective. -/
 theorem surjective_forget_of_charZero :
     Function.Surjective (forget (ι → sphere (0 : ℂ) 1) M K) :=
-  have := FiniteCWType.of_isManifold M I'
-  surjective_forget_torus_iff.2 fun _ m _ x₀ ↦
-    h.surjective_singularCohomologyMap_torusBorelFiberInclusion_of_charZero hσ hσG K φ hφ hφM x₀ m
+  (surjective_forget_iff (Classical.arbitrary _)).2
+    (h.surjective_singularCohomologyMap_fiberInclusion_of_charZero hσ hσG K φ hφ hφM _)
 
 end Surjective
 
