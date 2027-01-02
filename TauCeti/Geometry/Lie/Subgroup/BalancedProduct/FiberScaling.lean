@@ -38,7 +38,7 @@ lemma, and since the homotopy is equivariant these primitives are invariant unde
 ## References
 
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
-  Springer, 2001, §6.2 (the relative Poincaré lemma by fibre scaling).
+  Springer, 2001, §6.3, Proposition 6.8 (the relative Poincaré lemma by fibre scaling).
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J.
   Math. 181 (1997), 201–229, §2.
 -/
