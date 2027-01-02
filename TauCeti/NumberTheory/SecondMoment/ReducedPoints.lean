@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Split
 public import TauCeti.NumberTheory.SecondMoment.Scales
-import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Reduced points of filling data
