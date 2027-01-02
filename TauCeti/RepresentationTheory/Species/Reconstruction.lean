@@ -224,6 +224,7 @@ theorem bijOn_dimensionVector (h : IsReflectionSequence F l) (hl : IsDimensionSe
       Set.univ ↑(branchSystem l) := by
   let e := h.branchEquiv hl
   refine Equiv.bijOn_of_coe_eq ((Equiv.Set.univ _).trans e) fun X ↦ ?_
+  rw [Equiv.trans_apply, Equiv.Set.coe_univ]
   exact (congrArg (fun Y ↦ (e Y).val) (toSkeleton_fromSkeleton_obj X.val).symm).trans
     (h.branchEquiv_apply hl _)
 

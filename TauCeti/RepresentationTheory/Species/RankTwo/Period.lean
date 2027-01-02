@@ -306,7 +306,9 @@ theorem isRankTwoCertificate_op_of_isDimensionSequence {l : List ℕ}
       l[i] = Module.finrank (rightDual^[i] M).left (rightDual^[i] M).carrier) :
     M.op.IsRankTwoCertificate l := by
   have hc := (isReflectionSequence_tensorFunctor hl.length_pos hd).card_indecomposable hl
-  have he := nonempty_iso_rightDualIterate_card (M := M) (hd 0 hl.length_pos).1
+  have hM : M.FiniteLeft := by
+    simpa only [Function.iterate_zero_apply] using (hd 0 hl.length_pos).1
+  have he := nonempty_iso_rightDualIterate_card hM
   rw [hc] at he
   exact (isRankTwoCertificate_op_iff M l).mpr ⟨hl, he, hd⟩
 

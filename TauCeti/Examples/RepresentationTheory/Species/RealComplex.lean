@@ -51,7 +51,8 @@ theorem titsForm_realComplex (x : Bool → ℝ) :
 Its first entry is the complex dimension at the target of the original arrow. -/
 theorem isRankTwoCertificate_realComplex :
     ((ofDivisionAlgebra ℝ ℂ).arrowAt false true).op.IsRankTwoCertificate [1, 2, 1, 2] := by
-  rw [isRankTwoCertificate_op_iff, valuation_ofDivisionAlgebra, Complex.finrank_real_complex]
+  rw [isRankTwoCertificate_op_iff, valuation_ofDivisionAlgebra, ite_eq_left rfl,
+    Complex.finrank_real_complex]
   refine ⟨DimensionSequence.typeB₂.1, fun n hn ↦ ?_⟩
   exact (by decide : ∀ i : Fin 4,
     [1, 2, 1, 2][i.val] = if Even i.val then (1 : ℕ) else 2) ⟨n, hn⟩

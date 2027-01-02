@@ -52,22 +52,26 @@ theorem isFiniteLength_and_finrank_rightDual (M : Arrow.{u}) (k : Type*) [CommRi
   let := M.rightDual.rightModule
   have := Module.Finite.of_restrictScalars_finite k M.rightᵐᵒᵖ M.carrier
   have := OppositeDual.rightDualModule_isScalarTower M.left M.right M.carrier k
-  have hleft : finrank M.rightDual.left M.rightDual.carrier =
-      finrank M.rightᵐᵒᵖ M.carrier :=
-    finrank_linearMap_self M.rightᵐᵒᵖ M.right M.carrier
+  have hrank : Module.rank M.rightDual.left M.rightDual.carrier =
+      Module.rank M.rightᵐᵒᵖ M.carrier := by
+    simpa only [Cardinal.lift_id] using rank_linearMap_self M.rightᵐᵒᵖ M.right M.carrier
   -- Compare lengths over the ground ring via the source division ring.
-  have hdim : (Module.length k M.rightDual.carrier).toNat =
-      (Module.length k M.carrier).toNat := by
-    rw [toNat_length_eq_finrank_mul_of_free k M.rightDual.left M.rightDual.carrier, hleft,
-      toNat_length_eq_finrank_mul_of_free k M.rightᵐᵒᵖ M.carrier,
+  have hlength : Module.length k M.rightDual.carrier = Module.length k M.carrier := by
+    rw [length_eq_rank_mul_length_of_free k M.rightDual.left M.rightDual.carrier, hrank,
+      length_eq_rank_mul_length_of_free k M.rightᵐᵒᵖ M.carrier,
       ← (MulOpposite.opLinearEquiv k (M := M.right)).length_eq]
+  have hfinite := Module.length_ne_top_iff.mpr hf
+  have hfDual : IsFiniteLength k M.rightDual.carrier := by
+    rwa [← Module.length_ne_top_iff, hlength]
+  have hleft : finrank M.rightDual.left M.rightDual.carrier =
+      finrank M.rightᵐᵒᵖ M.carrier := by
+    simpa only [finrank] using congrArg Cardinal.toNat hrank
+  refine ⟨hfDual, hleft, ?_⟩
   rcases subsingleton_or_nontrivial M.carrier with h | h
-  · exact ⟨.of_subsingleton, hleft, by simp [finrank_eq_zero_of_subsingleton]⟩
-  have hp := ENat.toNat_pos Module.length_pos.ne' (Module.length_ne_top_iff.mpr hf)
-  refine ⟨Module.length_ne_top_iff.mp ?_, hleft, ?_⟩
-  · intro he
-    exact hp.ne' (by rw [← hdim, he, ENat.toNat_top])
+  · simp [finrank_eq_zero_of_subsingleton]
   -- A nonzero arrow forces the endpoint weight to be positive, so we can cancel it.
+  have hp := ENat.toNat_pos Module.length_pos.ne' hfinite
+  have hdim := congrArg ENat.toNat hlength
   rw [toNat_length_eq_finrank_mul_of_free k M.left M.carrier] at hp hdim
   apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_mul_pos_left hp)
   rw [toNat_length_eq_finrank_mul_of_free k M.leftᵐᵒᵖ M.rightDual.carrier,
