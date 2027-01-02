@@ -34,7 +34,8 @@ theorem isSimpleTriangulation_triangle : triangle.IsSimpleTriangulation 0 :=
 /-- The triangle has no inner edge. -/
 theorem edgeSet_innerGraph_triangle : E(triangle.innerGraph 0) = ∅ := by
   have hE := edgeCount_fin (n := 3) triangle
-  have hp := isSimpleBoundaryTriangulation_triangle.edgeCount_add_three isPlanar_triangle
+  have hp := isSimpleBoundaryTriangulation_triangle.edgeCount_add_three
+    isPlanar_triangle.eulerChar_eq_two
   have h := isSimpleTriangulation_triangle.ncard_edgeSet_innerGraph
   exact (Set.ncard_eq_zero).1 (by omega)
 
@@ -75,7 +76,7 @@ theorem compl_boundaryVertices_tetrahedron :
     (tetrahedron.boundaryVertices (tetrahedron.faceOf 0))ᶜ = {tetrahedron.vertexOf 7} := by
   have hE := edgeCount_fin (n := 6) tetrahedron
   have hp := isSimpleTriangulation_tetrahedron.isSimpleBoundaryTriangulation.edgeCount_add_three
-    isPlanar_tetrahedron
+    isPlanar_tetrahedron.eulerChar_eq_two
   obtain ⟨v, hv⟩ := Set.ncard_eq_one.1 (by omega :
     (tetrahedron.boundaryVertices (tetrahedron.faceOf 0))ᶜ.ncard = 1)
   have h7 : tetrahedron.vertexOf 7 ∈ (tetrahedron.boundaryVertices (tetrahedron.faceOf 0))ᶜ := by

@@ -45,6 +45,8 @@ short exact sequences to short exact sequences, and it is faithful when `A → W
 * `TauCeti.Prismatic.FCrystal.OverPrism.etaleRealizationι`,
   `TauCeti.Prismatic.FCrystal.OverPrism.etaleRealizationLift`: the inclusion `T(M) → W(k) ⊗_A M`
   and its universal property.
+* `TauCeti.Prismatic.FCrystal.OverPrism.etaleRealizationIsoFixedVectors`: `T` is the functor of
+  fixed vectors of the étale Frobenius module `W(k) ⊗_A M`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.etaleRealizationComparison`: the isomorphism
   `W(k) ⊗_{ℤ_[p]} T(M) ≅ W(k) ⊗_A M`.
 
@@ -108,6 +110,31 @@ def etaleRealizationι (M : OverPrism φ L) :
   -- proved by results on the Frobenius module `(etaleModule g hg).obj M`, through the same
   -- unfolding.
   ((etaleModule g hg).obj M).fixedVectorsι (padicConstants p k) frobenius_padicConstants
+
+/-- The étale realisation is the functor of Frobenius-fixed vectors of the étale Frobenius module
+`W(k) ⊗_A M`. -/
+def etaleRealizationIsoFixedVectors :
+    etaleRealization g hg ≅ etaleModule g hg ⋙
+      FrobeniusModuleCat.fixedVectors (padicConstants p k) frobenius_padicConstants :=
+  Iso.refl _
+
+/-- Under `etaleRealizationIsoFixedVectors`, the inclusion of the fixed vectors of the étale
+Frobenius module is the inclusion `T(M) → W(k) ⊗_A M`. -/
+theorem fixedVectorsι_etaleRealizationIsoFixedVectors_hom_app (M : OverPrism φ L)
+    (x : (etaleRealization g hg).obj M) :
+    ((etaleModule g hg).obj M).fixedVectorsι (padicConstants p k) frobenius_padicConstants
+        ((etaleRealizationIsoFixedVectors g hg).hom.app M x) =
+      etaleRealizationι g hg M x :=
+  (rfl)
+
+/-- Under `etaleRealizationIsoFixedVectors`, the inclusion `T(M) → W(k) ⊗_A M` is the inclusion of
+the fixed vectors of the étale Frobenius module. -/
+theorem etaleRealizationι_etaleRealizationIsoFixedVectors_inv_app (M : OverPrism φ L)
+    (x : (FrobeniusModuleCat.fixedVectors (padicConstants p k) frobenius_padicConstants).obj
+      ((etaleModule g hg).obj M)) :
+    etaleRealizationι g hg M ((etaleRealizationIsoFixedVectors g hg).inv.app M x) =
+      ((etaleModule g hg).obj M).fixedVectorsι (padicConstants p k) frobenius_padicConstants x :=
+  (rfl)
 
 theorem etaleRealizationι_injective (M : OverPrism φ L) :
     Injective (etaleRealizationι g hg M) :=

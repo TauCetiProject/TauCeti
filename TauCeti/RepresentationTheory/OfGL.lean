@@ -36,10 +36,6 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `Representation.ofGL_toHomUnits`: for a group, the representation of a homomorphism into
   matrices, made invertible by `MonoidHom.toHomUnits`, is the homomorphism read through
   `Matrix.toLinAlgEquiv'`.
-* `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
-  invertible matrices and back recovers the action.
-* `Representation.exists_equiv_ofGL`: a representation of a group on a module with a finite basis is
-  equivalent to `Representation.ofGL ρ'` for some `ρ'`.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
   `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
 * `Representation.asAlgebraHom_ofGL`: the monoid algebra acts through `Representation.ofGL ρ` by
@@ -121,31 +117,6 @@ are invertible, is `f` read through `Matrix.toLinAlgEquiv'`. -/
 theorem ofGL_toHomUnits {G : Type*} [Group G] (f : G →* Matrix n n A) :
     ofGL f.toHomUnits = Matrix.toLinAlgEquiv'.toMonoidHom.comp f :=
   MonoidHom.ext fun _ ↦ (rfl)
-
-/-- Passing a representation on a finite function space to invertible matrices and back recovers
-its original action. The inverse of the matrix-to-linear units equivalence is written in simp
-normal form. -/
-@[simp]
-theorem ofGL_mapEquiv_toMatrix_asGroupHom {G : Type*} [Group G]
-    (ρ : Representation A G (n → A)) :
-    ofGL ((Units.mapEquiv (LinearMap.toMatrixAlgEquiv' (R := A) (n := n)).toMulEquiv : _ →* _).comp
-      ρ.asGroupHom) = ρ := by
-  apply MonoidHom.ext
-  intro g
-  exact congrArg Units.val
-    ((Units.mapEquiv (Matrix.toLinAlgEquiv' (R := A) (n := n)).toMulEquiv).apply_symm_apply
-      (ρ.asGroupHom g))
-
-/-- **The matrices of a representation.** A representation of a group on a free module with a finite
-basis indexed by `n` is equivalent to the representation of a homomorphism into `GL_n(R)`. -/
-theorem exists_equiv_ofGL {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V] [Module R V]
-    (ρ : Representation R G V) (b : Module.Basis n R V) :
-    ∃ ρ' : G →* GL n R, Nonempty (ρ.Equiv (ofGL ρ')) := by
-  refine ⟨(Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom,
-    ⟨.mk b.equivFun fun g ↦ LinearMap.ext fun v ↦ ?_⟩⟩
-  -- The matrix of `ρ g` acts on the coordinates of `v`.
-  simpa [LinearMap.toMatrixAlgEquiv, Representation.asGroupHom_apply] using
-    (LinearMap.toMatrix_mulVec_repr b b (ρ g) v).symm
 
 /-- Viewing a homomorphism `r : Γ →* GL_n(R)` as a linear representation via
 `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`. -/

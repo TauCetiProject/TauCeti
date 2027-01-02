@@ -38,6 +38,10 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
   `[p]_{b ^ (m / p)} = 0` for every prime `p` dividing `m`.
 * `TauCeti.isDistinguishedAt_qInteger_one_add_X`: `[p]_{1 + X}` is distinguished at every ideal
   containing `p`.
+* `TauCeti.isEisensteinAt_qInteger_one_add_X`: `[p]_{1 + X}` is Eisenstein at `(p)` over a domain
+  in which `p` is prime.
+* `IsPrimitiveRoot.aeval_sub_one_qInteger_one_add_X_eq_zero`: `[n]_{1 + X}` vanishes at `ζ - 1`,
+  for a primitive `n`-th root of unity `ζ` in a domain and `n > 1`.
 * `TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow`: in every ring,
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
 * `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every ring,
@@ -175,6 +179,16 @@ theorem eval₂_cyclotomic_eq_zero_of_qInteger_pow_eq_zero {R B : Type*} [Ring R
 
 end XPow
 
+/-! ### Roots of `q`-integers -/
+
+/-- For `n > 1`, the polynomial `[n]_{1 + X}` vanishes at `ζ - 1`, for a primitive `n`-th root of
+unity `ζ` in a domain. -/
+theorem _root_.IsPrimitiveRoot.aeval_sub_one_qInteger_one_add_X_eq_zero {R O : Type*} [CommRing R]
+    [CommRing O] [IsDomain O] [Algebra R O] {n : ℕ} {ζ : O} (hζ : IsPrimitiveRoot ζ n)
+    (hn : 1 < n) :
+    aeval (ζ - 1) (QCrys.qInteger (1 + X : R[X]) n) = 0 := by
+  simpa [QCrys.map_qInteger, QCrys.qInteger_eq_sum] using hζ.geom_sum_eq_zero hn
+
 /-! ### `q`-integers of primes -/
 
 variable {R : Type*} (p : ℕ) [Fact p.Prime]
@@ -209,6 +223,13 @@ theorem isDistinguishedAt_qInteger_one_add_X [CommRing R] {I : Ideal R} (hI : (p
     (QCrys.qInteger (1 + X : R[X]) p).IsDistinguishedAt I := by
   simpa [qInteger_one_add_X_eq_cyclotomic_comp_X_add_one] using
     cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hI 1
+
+/-- Over a domain in which `p` is a prime element, the polynomial `[p]_{1 + X} = Φ_p(X + 1)` is
+Eisenstein at `(p)`. -/
+theorem isEisensteinAt_qInteger_one_add_X [CommRing R] [IsDomain R] (hpR : Prime (p : R)) :
+    (QCrys.qInteger (1 + X : R[X]) p).IsEisensteinAt (Ideal.span {(p : R)}) := by
+  simpa [qInteger_one_add_X_eq_cyclotomic_comp_X_add_one] using
+    cyclotomic_prime_pow_comp_X_add_one_isEisensteinAt_of_prime p hpR 0
 
 /-- For a prime `p` and an element `q` of a ring,
 `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`. For commutative rings this is the case

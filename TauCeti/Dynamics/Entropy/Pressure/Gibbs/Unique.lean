@@ -40,7 +40,10 @@ lower Gibbs bound bounds the weights `exp (S_n φ (x) - n P)` of the atoms by th
 of full `ν`-mass and zero `μ`-mass is approximated by a union `C` of atoms, and the weighted
 counting estimate (`TauCeti.labelEntropy_add_integral_le_log_add_mul_log`) gives
 `n (h_ν(T) + ∫ φ dν - P) ≤ L + ν(C) log μ(C)` for a constant `L`. Since `ν(C)` stays away from `0`
-while `μ(C)` can be made arbitrarily small, the free energy is below `P`.
+while `μ(C)` can be made arbitrarily small, the free energy is below `P`. This step holds on a
+compact pseudometric space as soon as such unions of atoms exist
+(`TauCeti.measureEntropy_add_integral_lt_topologicalPressure_of_forall_exists_label`), which also
+covers time-one maps of expansive flows.
 
 Consequently every equilibrium state is absolutely continuous with respect to `μ`
 (`TauCeti.IsGibbsMeasure.absolutelyContinuous_of_isEquilibriumState`): its singular part would be
@@ -72,7 +75,9 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+section PseudoMetric
+
+variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
 /-- **Bowen's estimate along an adapted partition.** Let `ν` be an invariant probability, and `μ` a
 probability satisfying the lower Gibbs bound at scale `r` with constant `K_G`, for a potential with
@@ -131,6 +136,55 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : X → X} (φ : C
   have hcount := labelEntropy_add_integral_le_log_add_mul_log (ν := ν) hℓ ha J
   linarith [hHr, hS, hcount]
 
+/-- **Bowen's inequality from adapted labels.** Let `ν` be an invariant probability of a map `T`
+of finite topological entropy, and `μ` a probability satisfying the lower Gibbs bound at scale `r`
+with constant `K_G`, for a potential `φ` with the Bowen property at scale `2 r` with constant `K_B`.
+Suppose that for every `c > 0` there is a time `n ≥ 1` and a label `ℓ` with `n h_ν(T) ≤ H_ν(ℓ)`,
+whose fibers lie between the Bowen balls `B_n(x i, r)` and `B_n(x i, 2 r)`, with a union of fibers
+of `ν`-mass at least `1 / 2` and `μ`-mass at most `c`. Then the free energy `h_ν(T) + ∫ φ dν` is
+strictly below the topological pressure of `φ`.
+
+The labels exist when `ν` is singular to `μ` and `T` is expansive, and also for the time-one map of
+an expansive flow when `μ` and `ν` are invariant under the flow. -/
+theorem measureEntropy_add_integral_lt_topologicalPressure_of_forall_exists_label {T : X → X}
+    (φ : C(X, ℝ)) {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hνT : MeasurePreserving T ν ν) (hfin : coverEntropy T univ < ⊤) {r K_B K_G : ℝ}
+    (hK_G : 0 < K_G)
+    (hB : ∀ (n : ℕ) ⦃x y : X⦄, (∀ j < n, dist (T^[j] x) (T^[j] y) ≤ 2 * r) →
+      |birkhoffSum T φ n x - birkhoffSum T φ n y| ≤ K_B)
+    (hG : ∀ x, ∀ n : ℕ, 1 ≤ n →
+      K_G⁻¹ * exp (-(n * (topologicalPressure T φ).toReal) + birkhoffSum T φ n x) ≤
+        μ.real ((dynEntourage T {p | dist p.1 p.2 < r} n).ball x))
+    (hsep : ∀ c > 0, ∃ n : ℕ, 1 ≤ n ∧ ∃ (N : ℕ) (x : Fin N → X) (ℓ : X → Fin N), Measurable ℓ ∧
+      n * measureEntropy ν T ≤ countablePartitionEntropy ν ℓ ∧
+      (∀ i, (dynEntourage T {p | dist p.1 p.2 < r} n).ball (x i) ⊆ ℓ ⁻¹' {i}) ∧
+      (∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} n).ball (x (ℓ y))) ∧
+      ∃ J : Finset (Fin N), 2⁻¹ ≤ ν.real (ℓ ⁻¹' J) ∧ μ.real (ℓ ⁻¹' J) ≤ c) :
+    (measureEntropy ν T : EReal) + ∫ x, φ x ∂ν < topologicalPressure T φ := by
+  have hX : Nonempty X := nonempty_of_isProbabilityMeasure ν
+  rw [← EReal.coe_ennreal_toReal (measureEntropy_ne_top_of_coverEntropy_lt_top hνT hfin),
+    ← coe_toReal_topologicalPressure hfin φ, ← EReal.coe_add, EReal.coe_lt_coe_iff]
+  refine lt_of_not_ge fun hle ↦ ?_
+  set L := K_B + log (2 * K_G)
+  obtain ⟨n, hn, N, x, ℓ, hℓ, hH, hsub, hmem, J, hνC, hμC⟩ :=
+    hsep (exp (-(2 * (|L| + 1)))) (exp_pos _)
+  -- The union `C` of fibers is nonempty, and contains a Bowen ball, so it has positive `μ`-mass.
+  have hμC₀ : 0 < μ.real (ℓ ⁻¹' J) := by
+    obtain ⟨y, hy⟩ : (ℓ ⁻¹' J).Nonempty := nonempty_of_measure_ne_zero fun h0 ↦ by
+      rw [measureReal_def, h0, ENNReal.toReal_zero] at hνC
+      norm_num at hνC
+    exact ((mul_pos (inv_pos.2 hK_G) (exp_pos _)).trans_le (hG _ _ hn)).trans_le
+      (measureReal_mono ((hsub _).trans (preimage_mono (singleton_subset_iff.2 hy))))
+  have key := natCast_mul_measureEntropy_add_integral_le φ hνT hK_G hB hG hn hℓ hH hsub hmem J
+  have hlog : log (μ.real (ℓ ⁻¹' J)) ≤ -(2 * (|L| + 1)) := by
+    simpa using log_le_log hμC₀ hμC
+  have hn' : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  nlinarith [mul_le_mul_of_nonneg_left hle hn', le_abs_self L, abs_nonneg L]
+
+end PseudoMetric
+
+variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+
 /-- **Bowen's inequality for singular measures**, from the consequences of expansiveness that the
 proof uses: finite topological entropy (`hfin`), closeness away from the ends of orbit segments
 (`hw`) and the entropy bound for labels that are small for `n` steps (`hent`). -/
@@ -144,53 +198,35 @@ private theorem measureEntropy_add_integral_lt_of_mutuallySingular_aux {T : X �
       n * measureEntropy ν T ≤ countablePartitionEntropy ν ℓ)
     (hμT : MeasurePreserving T μ μ) (hνT : MeasurePreserving T ν ν) (hνμ : ν ⟂ₘ μ) :
     (measureEntropy ν T : EReal) + ∫ x, φ x ∂ν < topologicalPressure T φ := by
-  have hX : Nonempty X := nonempty_of_isProbabilityMeasure ν
-  rw [← EReal.coe_ennreal_toReal (measureEntropy_ne_top_of_coverEntropy_lt_top hνT hfin),
-    ← coe_toReal_topologicalPressure hfin φ, ← EReal.coe_add, EReal.coe_lt_coe_iff]
-  refine lt_of_not_ge fun hle ↦ ?_
   -- The constants: the Bowen property at scale `2 r`, and the lower Gibbs bound at scale `r`.
-  obtain ⟨εB, hεB, KB, hKB, hB⟩ := hasBowenProperty_iff.1 hμ.hasBowenProperty
+  obtain ⟨εB, hεB, KB, -, hB⟩ := hasBowenProperty_iff.1 hμ.hasBowenProperty
   set r := min (δ / 4) (εB / 2)
   have hr : 0 < r := lt_min (by linarith) (by linarith)
   have hrδ : 4 * r ≤ δ := by linarith [min_le_left (δ / 4) (εB / 2)]
   have hrB : 2 * r ≤ εB := by linarith [min_le_right (δ / 4) (εB / 2)]
   obtain ⟨KG, hKG, hG⟩ := hμ.exists_inv_mul_exp_le_measureReal_dynEntourage_ball hr
-  set L := KB + log (2 * KG)
-  have hL : 0 < L := by have := log_pos (by linarith : (1 : ℝ) < 2 * KG); linarith
-  -- A compact `K` with `ν(K) > 1/2` inside an open `U` with `μ(U) < exp (-2 (L + 1))`.
+  refine measureEntropy_add_integral_lt_topologicalPressure_of_forall_exists_label φ hνT hfin
+    (by linarith) (fun n x y hxy ↦ hB n fun j hj ↦ (hxy j hj).trans hrB) hG fun c hc ↦ ?_
+  -- A compact `K` with `ν(K) > 1/2` inside an open `U` with `μ(U) < c`.
   obtain ⟨K, U, hKc, hUo, hKU, hνK, hμU⟩ := hνμ.exists_isCompact_subset_isOpen
-    (ε₁ := 2⁻¹) (by norm_num) (ENNReal.ofReal_pos.2 (exp_pos (-(2 * (L + 1))))).ne'
+    (ε₁ := 2⁻¹) (by norm_num) (ENNReal.ofReal_pos.2 hc).ne'
   obtain ⟨m, hm⟩ := exists_forall_exists_finset_preimage_subset hw hKc hUo hKU
-  have hνKm : 2⁻¹ ≤ ν.real (T^[m] ⁻¹' K) := by
+  -- A union of fibers of an adapted label of length `2 m + 1`, between `T^[m] ⁻¹' K` and
+  -- `T^[m] ⁻¹' U`.
+  obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ := exists_measurable_label_ball_dynEntourage hT hr (2 * m + 1)
+  have hsmall (y z : X) (hyz : ℓ y = ℓ z) (k : ℕ) (hk : k < 2 * m + 1) :
+      dist (T^[k] y) (T^[k] z) ≤ δ :=
+    (dist_iterate_lt_of_label_eq hmem hyz hk).le.trans hrδ
+  obtain ⟨J, hKC, hCU⟩ := hm m le_rfl (2 * m + 1) (by omega) ℓ hsmall
+  refine ⟨2 * m + 1, by omega, N, x, ℓ, hℓ, hent _ _ ℓ hℓ hsmall, hsub, hmem, J, ?_, ?_⟩
+  · refine le_trans ?_ (measureReal_mono hKC)
     rw [measure_univ, ← ENNReal.inv_two_add_inv_two, ENNReal.add_lt_add_iff_right (by simp)]
       at hνK
     rw [(hνT.iterate m).measureReal_preimage hKc.measurableSet.nullMeasurableSet]
     simpa [measureReal_def] using ENNReal.toReal_mono (measure_ne_top ν K) hνK.le
-  -- A union `C` of fibers of an adapted label of length `2 m + 1`, between `T^[m] ⁻¹' K` and
-  -- `T^[m] ⁻¹' U`.
-  obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ := exists_measurable_label_ball_dynEntourage hT hr (2 * m + 1)
-  obtain ⟨J, hKC, hCU⟩ := hm m le_rfl (2 * m + 1) (by omega) ℓ fun y z hyz i hi ↦
-    (dist_iterate_lt_of_label_eq hmem hyz hi).le.trans hrδ
-  have hνC : 2⁻¹ ≤ ν.real (ℓ ⁻¹' J) := hνKm.trans (measureReal_mono hKC)
-  have hμC : μ.real (ℓ ⁻¹' J) ≤ exp (-(2 * (L + 1))) := by
-    refine (measureReal_mono hCU).trans ?_
+  · refine (measureReal_mono hCU).trans ?_
     rw [(hμT.iterate m).measureReal_preimage hUo.measurableSet.nullMeasurableSet]
-    exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le hμU.le
-  have hμC₀ : 0 < μ.real (ℓ ⁻¹' J) := by
-    obtain ⟨y, hy⟩ : (T^[m] ⁻¹' K).Nonempty := nonempty_of_measure_ne_zero fun h0 ↦ by
-      rw [measureReal_def, h0, ENNReal.toReal_zero] at hνKm
-      norm_num at hνKm
-    have hsubC : (dynEntourage T {p | dist p.1 p.2 < r} (2 * m + 1)).ball (x (ℓ y)) ⊆
-        ℓ ⁻¹' J := (hsub _).trans (preimage_mono (singleton_subset_iff.2 (hKC hy)))
-    exact ((mul_pos (inv_pos.2 (by linarith)) (exp_pos _)).trans_le
-      (hG _ _ (by omega))).trans_le (measureReal_mono hsubC)
-  have key := natCast_mul_measureEntropy_add_integral_le φ hνT (by linarith)
-    (fun n x y hxy ↦ hB n fun j hj ↦ (hxy j hj).trans hrB) hG (by omega) hℓ
-    (hent _ _ ℓ hℓ fun y z hyz k hk ↦ (dist_iterate_lt_of_label_eq hmem hyz hk).le.trans hrδ)
-    hsub hmem J
-  have hlog : log (μ.real (ℓ ⁻¹' J)) ≤ -(2 * (L + 1)) := by simpa using log_le_log hμC₀ hμC
-  have hn : (0 : ℝ) ≤ ((2 * m + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
-  nlinarith [mul_le_mul_of_nonneg_left hle hn]
+    exact ENNReal.toReal_le_of_le_ofReal hc.le hμU.le
 
 /-- **Bowen's inequality for singular measures.** Let `T` be an expansive homeomorphism of a
 compact metric space, given as a continuous permutation, and `μ` an invariant Gibbs probability

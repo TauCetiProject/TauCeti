@@ -162,7 +162,7 @@ private theorem eq_one_or_eq_rootReflection
       have h1 := (pos_iff_pos_of_mul_pos ((h.nonneg μ hμ).lt_of_ne (mul_ne_zero hμY h0.ne').symm)).2
         h0
       exact h.pos h𝔞 hH₀ hμv (by simpa [hvY] using h1)
-  have hs := reflection_mem_restrictedWeylGroup h.ne_zero h.mem
+  have hs := reflection_mem_restrictedWeylGroup h.mem
   have hβw := h𝔞.apply_ne_zero (h𝔞.isRegularElement_restrictedWeylGroup_apply hstar hw hH₀) h.mem
   rcases lt_or_gt_of_ne (mul_ne_zero hβw (h𝔞.apply_ne_zero hH₀ h.mem)) with hlt | hgt
   · right
@@ -173,30 +173,6 @@ private theorem eq_one_or_eq_rootReflection
   · exact .inl (key hw hwY hgt)
 
 /-! ### The group `P` and the Levi subgroup of a wall point -/
-
-/-- If the restricted roots positive at `H₀` are non-negative at `Y`, then the dynamic parabolic
-subgroup of `Y` contains `N`, hence `P`. -/
-private theorem minimalParabolic_le_dynamicParabolic_of_nonneg (hG : IsClosed (G : Set (GL m ℝ)))
-    {H₀ Y : 𝔞} (h : ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ → 0 ≤ μ Y) :
-    G.minimalParabolic 𝔞 H₀ ≤ G.dynamicParabolic (Y : Matrix m m ℝ) := by
-  intro g hg
-  obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞.mem_minimalParabolic H₀.property).1 hg
-  refine mul_mem (dynamicLevi_le_dynamicParabolic G _
-    (h𝔞.mul_expUnit_mem_dynamicLevi Y.property hk hH)) ?_
-  refine dynamicUnipotent_le_of_forall_restrictedRootSpace_le h𝔞.isSymm h𝔞.commute
-    h𝔞.mem_linearLieAlgebra hG (fun μ hμ A hA ↦ ?_) hu
-  rcases eq_or_ne A 0 with rfl | hA0
-  · exact zero_mem _
-  obtain ⟨hAG, hAμ⟩ := mem_restrictedRootSpace.1 hA
-  rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff]
-  refine mem_linearLieAlgebra_iff.2 fun t ↦ ?_
-  have hμr := mem_restrictedRoots_iff_exists.2 ⟨fun h0 ↦ by simp [h0] at hμ, A, hA, hA0⟩
-  rcases (h μ hμr hμ).eq_or_lt with h0 | h0
-  · exact dynamicLevi_le_dynamicParabolic G _ (mem_linearLieAlgebra_iff.1
-      (mem_linearLieAlgebra_dynamicLevi_iff.2 ⟨hAG,
-        ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hA hA0 Y).1 h0.symm).symm⟩) t)
-  · exact dynamicUnipotent_le_dynamicParabolic G _
-      (expUnit_smul_mem_dynamicUnipotent hAG h0 (hAμ Y) t)
 
 section
 
@@ -212,8 +188,9 @@ private theorem exists_dynamicUnipotent_mul_dynamicLevi_eq {Y : 𝔞} {β : Dual
     (h : IsWallPoint G H₀ Y β) {p : GL m ℝ} (hp : p ∈ G.minimalParabolic 𝔞 H₀) :
     ∃ v ∈ G.dynamicUnipotent (Y : Matrix m m ℝ), ∃ l ∈ G.dynamicLevi (Y : Matrix m m ℝ),
       v * l = p := by
-  have hpY := h𝔞.minimalParabolic_le_dynamicParabolic_of_nonneg hG (Y := Y) (fun μ hμ h0 ↦
-    nonneg_of_mul_nonneg_left (h.nonneg μ hμ) h0) hp
+  have hpY := (minimalParabolic_le_dynamicParabolic_iff h𝔞.isSymm h𝔞.commute
+    h𝔞.mem_linearLieAlgebra hG H₀ Y).2 (fun μ hμ h0 ↦
+      nonneg_of_mul_nonneg_left (h.nonneg μ hμ) h0) hp
   obtain ⟨⟨l, v⟩, ⟨hl, hv, rfl⟩, -⟩ := existsUnique_dynamicLevi_mul_dynamicUnipotent hG
     (h𝔞.isSymm Y Y.property) (fun t g hg ↦ ⟨TauCeti.expUnit ((-t) • (Y : Matrix m m ℝ)) * g *
       TauCeti.expUnit (t • (Y : Matrix m m ℝ)),
@@ -228,7 +205,8 @@ include hG hH₀ in
 private theorem dynamicUnipotent_le_of_isWallPoint {Y : 𝔞} {β : Dual ℝ 𝔞}
     (h : IsWallPoint G H₀ Y β) :
     G.dynamicUnipotent (Y : Matrix m m ℝ) ≤ G.minimalParabolic 𝔞 H₀ :=
-  ((dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute h𝔞.mem_linearLieAlgebra hG Y H₀).2
+  ((dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute
+    (fun H hH ↦ linearLieAlgebra_mono le_normalizer (h𝔞.mem_linearLieAlgebra H hH)) hG Y H₀).2
     fun _ hμ ↦ h.pos h𝔞 hH₀ hμ).trans (dynamicUnipotent_le_minimalParabolic G 𝔞 H₀)
 
 include hstar hexp in
