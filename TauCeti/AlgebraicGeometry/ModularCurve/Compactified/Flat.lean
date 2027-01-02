@@ -84,9 +84,6 @@ variable [IsRegularRing R] [Ring.KrullDimLE 1 R] [Ring.IsNagata R[X]]
 /-- **The compactified modular curve `X_H` is flat over the projective `j`-line**, over a regular
 ring `R` of dimension at most one for which `R[X]` is a Nagata ring. -/
 instance flat_xOneQuotientToProjectiveJLine : Flat (xOneQuotientToProjectiveJLine hN h4 H) :=
-  have : IsFinite (yOneQuotientCoarseModuliData hN h4 H).toJLine := by
-    rw [yOneQuotientCoarseModuliData_toJLine]
-    exact isFinite_yOneQuotientToJLine hN h4 H
   have : IsNormalScheme (yOneQuotientCoarseModuliData hN h4 H).M := by
     rw [yOneQuotientCoarseModuliData_M]
     infer_instance

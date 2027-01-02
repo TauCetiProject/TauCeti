@@ -104,6 +104,7 @@ attribute [local instance] symmetricAlgebra
 
 /-- The comodule underlying the symmetric-algebra comodule algebra is
 `TauCeti.Comodule.symmetricAlgebra`. -/
+@[simp]
 theorem symmetricAlgebra_toComodule :
     (symmetricAlgebra R H M).toComodule = Comodule.symmetricAlgebra R H M :=
   (rfl)

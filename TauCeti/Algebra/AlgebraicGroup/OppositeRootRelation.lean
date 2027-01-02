@@ -38,6 +38,8 @@ scheme. Hence `z` is constant, and `z(0) = 1`.
 * `BialgHom.hasOppositeRootRelation_one_iff`: the relation with constant `1`, as in `SL₂`.
 * `BialgHom.HasOppositeRootRelation.symm`: over a commutative ring of values, the relation
   with `x` and `y` exchanged and `l` replaced by its opposite.
+* `BialgHom.HasOppositeRootRelation.of_map`: the relation descends along injective maps of
+  value algebras.
 * `BialgHom.HasOppositeRootRelation.of_localizationAway`: the relation over
   `B[U, V][(1 + a U V)⁻¹]` gives the relation over all `B`-algebras, in every universe.
 * `BialgHom.HasOppositeRootRelation.baseChange`: the relation is preserved by base change.
@@ -150,6 +152,18 @@ theorem _root_.BialgHom.OppositeRootRelationAt.of_map
   apply AlgHom.mapValue_injective hχ
   rwa [map_mul, mapValue_rel_right, BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm,
     BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm]
+
+/-- The relation of `SL₂` can be checked after an injective extension of the ring of values. -/
+theorem _root_.BialgHom.HasOppositeRootRelation.of_map {a : A}
+    {χ : A →ₐ[R] B} (hχ : Function.Injective χ)
+    (h : x.HasOppositeRootRelation y l (χ a)) : x.HasOppositeRootRelation y l a := by
+  refine BialgHom.hasOppositeRootRelation_iff.mpr fun u v p hp ↦ ?_
+  have hr : x.OppositeRootRelationAt y l 1 u v p := by
+    refine .of_map hχ ?_
+    simpa [BialgHom.oppositeRootRelationAt_iff] using
+      BialgHom.hasOppositeRootRelation_iff.mp h (χ u) (χ v) (Units.map χ.toMonoidHom p)
+        (by simp [hp])
+  simpa [BialgHom.oppositeRootRelationAt_iff] using hr
 
 /-- The equation for the variables `U`, `V` over `B[U, V][(1 + a U V)⁻¹]` gives it for all
 parameters in every `B`-algebra. -/

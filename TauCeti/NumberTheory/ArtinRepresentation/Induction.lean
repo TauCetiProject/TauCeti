@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArtinRepresentation.Restriction
+public import TauCeti.NumberTheory.ArtinRepresentation.Semisimple
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.FrobeniusReciprocity
+public import TauCeti.RepresentationTheory.Induction.ClassFunction
+
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Character
 
 /-!
 # Induction of Artin representations from a finite extension
@@ -28,7 +33,17 @@ kernel is all of `G_F`. Induction satisfies **Frobenius reciprocity** with restr
 `TauCeti.ArtinRep.restrict`: the intertwiners from `τ.ind σ` to an Artin representation `ρ` of `F`
 correspond linearly to the intertwiners from `τ` to `ρ.restrict σ`
 (`TauCeti.ArtinRep.indIntertwiningMapEquiv`), so the two spaces have the same dimension
-(`TauCeti.ArtinRep.finrank_intertwiningMap_ind`).
+(`TauCeti.ArtinRep.finrank_intertwiningMap_ind`). Read through the descents to finite Galois
+groups, this is the identity of character pairings `⟨χ_{ind τ}, χ_ρ⟩ = ⟨χ_τ, χ_{ρ|_L}⟩`
+(`TauCeti.ArtinRep.characterPairing_ind`).
+
+The character of `τ.ind σ` is the **induced class function** of the character of `τ`
+(`TauCeti.ArtinRep.character_ind`): its value at `y ∈ G_F` is the sum of `χ_τ (t⁻¹ y t)` over the
+left coset representatives `t` of the image of `G_L` with `t⁻¹ y t` in that image, read in `G_L`.
+In particular it vanishes at every `y` no conjugate of which lies in the image of `G_L`
+(`TauCeti.ArtinRep.character_ind_apply_eq_zero`). The images of `G_L` along two embeddings are
+conjugate in `G_F`, so the character, and with it the equivalence class of `τ.ind σ`, does not
+depend on `σ` (`TauCeti.ArtinRep.nonempty_equiv_ind`).
 
 ## Main definitions
 
@@ -44,13 +59,18 @@ correspond linearly to the intertwiners from `τ` to `ρ.restrict σ`
 * `TauCeti.ArtinRep.ind_apply_apply`: `G_F` acts on the induced space by right translation.
 * `TauCeti.ArtinRep.finrank_indV`: the dimension of an induced representation.
 * `TauCeti.ArtinRep.ker_ind`: the kernel of an induced representation.
+* `TauCeti.ArtinRep.character_ind`: the character of an induced representation is the induced
+  class function of the character.
+* `TauCeti.ArtinRep.character_ind_eq_character_ind`, `TauCeti.ArtinRep.nonempty_equiv_ind`: the
+  character and the equivalence class of an induced representation do not depend on the embedding.
 * `TauCeti.ArtinRep.finrank_intertwiningMap_ind`: Frobenius reciprocity for dimensions of
   intertwiners.
+* `TauCeti.ArtinRep.characterPairing_ind`: Frobenius reciprocity for character pairings.
 
 ## References
 
-* J.-P. Serre, *Linear Representations of Finite Groups*, §§7.1–7.2 (induced representations and
-  Frobenius reciprocity).
+* J.-P. Serre, *Linear Representations of Finite Groups*, §§7.1–7.2 (induced representations, their
+  characters, and Frobenius reciprocity).
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, §10.
 -/
 
@@ -76,6 +96,13 @@ def toRangeRep (τ : ArtinRep L W) :
     ContinuousRep (absoluteGaloisGroupExtend F L σ).range ℂ W :=
   τ.toContinuousRep.res (absoluteGaloisGroupExtendEquiv F L σ rfl).symm.toContinuousMonoidHom
 
+/-- An element `h` of the image of `G_L` in `G_F` acts by `τ` at its preimage in `G_L`. -/
+theorem toRangeRep_apply (τ : ArtinRep L W) (h : (absoluteGaloisGroupExtend F L σ).range) :
+    τ.toRangeRep σ h = τ ((absoluteGaloisGroupExtendEquiv F L σ rfl).symm h) := by
+  refine LinearMap.ext fun w ↦ ?_
+  rw [toRangeRep, ContinuousRep.res_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom]
+  exact toContinuousRep_apply τ _ w
+
 /-- The image of `g ∈ G_L` in `G_F` acts by `τ g`. -/
 @[simp]
 theorem toRangeRep_apply_mk (τ : ArtinRep L W) (g : Field.absoluteGaloisGroup L) :
@@ -83,10 +110,7 @@ theorem toRangeRep_apply_mk (τ : ArtinRep L W) (g : Field.absoluteGaloisGroup L
   have h : (⟨absoluteGaloisGroupExtend F L σ g, ⟨g, rfl⟩⟩ :
       (absoluteGaloisGroupExtend F L σ).range) = absoluteGaloisGroupExtendEquiv F L σ rfl g :=
     Subtype.ext (coe_absoluteGaloisGroupExtendEquiv_apply F L σ rfl g).symm
-  refine LinearMap.ext fun w ↦ ?_
-  rw [h, toRangeRep, ContinuousRep.res_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
-    ContinuousMulEquiv.symm_apply_apply]
-  exact toContinuousRep_apply τ g w
+  rw [toRangeRep_apply, h, ContinuousMulEquiv.symm_apply_apply]
 
 /-- The **induced space** of an Artin representation `τ` of `L`: the continuous functions
 `f : G_F → W` with `f (h * x) = τ' h (f x)` for `h` in the image of `G_L`, where `τ'` is `τ` read
@@ -169,6 +193,75 @@ theorem ker_ind [Nontrivial W] :
     refine ⟨⟨_, g, rfl⟩, MonoidHom.mem_ker.2 (LinearMap.ext fun w ↦ ?_), rfl⟩
     simpa using congr($(mem_ker.1 hg) w)
 
+/-! ### The character -/
+
+/-- **The character of an induced representation** is the induced class function of the character
+of `τ`, read on the image of `G_L` in `G_F` through `absoluteGaloisGroupExtendEquiv`: its value at
+`y` is the sum of `χ_τ (t⁻¹ y t)` over the left coset representatives `t` of that image with
+`t⁻¹ y t` in it. -/
+theorem character_ind :
+    ⇑(τ.ind σ).character = (absoluteGaloisGroupExtend F L σ).range.indClassFun
+      (τ.character ∘ (absoluteGaloisGroupExtendEquiv F L σ rfl).symm) := by
+  rw [ContRepresentation.coe_character]
+  refine (congrArg Representation.character (toRepresentation_ind σ τ)).trans (funext fun y ↦ ?_)
+  rw [ContinuousRep.character_toRepresentation_ind _ (isOpen_range_absoluteGaloisGroupExtend F L σ)]
+  congr 1
+  funext h
+  rw [Function.comp_apply, character_apply, Representation.character]
+  congr 1
+  ext w
+  rw [ContinuousRep.coe_toRepresentation, toRangeRep_apply]
+
+/-- **The character of an induced representation does not depend on the embedding**: the
+inductions of `τ` along two `F`-embeddings `σ σ' : L →ₐ[F] Fˢ` have the same character. -/
+theorem character_ind_eq_character_ind (σ' : L →ₐ[F] SeparableClosure F) :
+    (τ.ind σ').character = (τ.ind σ).character := by
+  -- The two embeddings of `G_L` into `G_F` differ by conjugation by some `γ`, and induced class
+  -- functions are natural under conjugation (`Subgroup.indClassFun_mulEquiv`).
+  obtain ⟨γ, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj_absoluteGaloisGroupExtend F L σ σ'
+  -- Conjugation by `γ` carries the image of `G_L` along `σ` onto its image along `σ'`.
+  have hφ (x : Field.absoluteGaloisGroup F) : MulAut.conj γ x ∈
+      (absoluteGaloisGroupExtend F L σ').range ↔ x ∈ (absoluteGaloisGroupExtend F L σ).range := by
+    refine ⟨fun ⟨g, hg⟩ ↦ ⟨g, ?_⟩, fun ⟨g, hg⟩ ↦ ⟨g, by rw [hγ, hg, MulAut.conj_apply]⟩⟩
+    rw [hγ, MulAut.conj_apply] at hg
+    simpa using hg
+  -- The two inducing functions correspond under this conjugation.
+  have hsymm {σ'' : L →ₐ[F] SeparableClosure F} {z : Field.absoluteGaloisGroup F} (h)
+      (g : Field.absoluteGaloisGroup L) (hz : absoluteGaloisGroupExtend F L σ'' g = z) :
+      (absoluteGaloisGroupExtendEquiv F L σ'' rfl).symm ⟨z, h⟩ = g :=
+    (ContinuousMulEquiv.symm_apply_eq _).2
+      (Subtype.ext ((coe_absoluteGaloisGroupExtendEquiv_apply F L σ'' rfl g).trans hz).symm)
+  have hf' (y s : (absoluteGaloisGroupExtend F L σ').range) :
+      (τ.character ∘ (absoluteGaloisGroupExtendEquiv F L σ' rfl).symm) (s * y * s⁻¹) =
+        (τ.character ∘ (absoluteGaloisGroupExtendEquiv F L σ' rfl).symm) y := by
+    simp only [Function.comp_apply, map_mul, map_inv, ContRepresentation.character_conj]
+  ext y
+  obtain ⟨x, rfl⟩ := (MulAut.conj γ).surjective y
+  rw [character_ind, Subgroup.indClassFun_mulEquiv _ (MulAut.conj γ) hφ hf', MulAut.conj_apply,
+    ContRepresentation.character_conj, character_ind]
+  congr 1
+  funext s
+  obtain ⟨g, hg⟩ := s.property
+  rw [Function.comp_apply, Function.comp_apply, hsymm _ g (by rw [hγ, hg, MulAut.conj_apply]),
+    hsymm _ g hg]
+
+/-- **Induction does not depend on the embedding**: the inductions of `τ` along two `F`-embeddings
+`σ σ' : L →ₐ[F] Fˢ` are equivalent representations, since their characters agree. -/
+theorem nonempty_equiv_ind (σ' : L →ₐ[F] SeparableClosure F) :
+    Nonempty ((τ.ind σ).toRepresentation.Equiv (τ.ind σ').toRepresentation) :=
+  (nonempty_equiv_iff_character_eq _ _).2 (character_ind_eq_character_ind σ τ σ').symm
+
+/-- **The character of an induced representation vanishes off the conjugates of the image of
+`G_L`**: if no conjugate `x⁻¹ y x` of `y ∈ G_F` lies in the image of `G_L`, then the character of
+`τ.ind σ` vanishes at `y`. -/
+theorem character_ind_apply_eq_zero {y : Field.absoluteGaloisGroup F}
+    (hy : ∀ x : Field.absoluteGaloisGroup F,
+      x⁻¹ * y * x ∉ (absoluteGaloisGroupExtend F L σ).range) :
+    (τ.ind σ).character y = 0 := by
+  rw [character_ind]
+  exact Subgroup.indClassFun_apply_eq_zero_of_forall_conj_notMem _
+    (A := (absoluteGaloisGroupExtend F L σ).range) (fun s hs ↦ absurd s.property hs) hy
+
 /-! ### Frobenius reciprocity -/
 
 variable (ρ : ArtinRep F V)
@@ -226,6 +319,21 @@ theorem finrank_intertwiningMap_ind :
     Module.finrank ℂ ((τ.ind σ).toRepresentation.IntertwiningMap ρ.toRepresentation) =
       Module.finrank ℂ (τ.toRepresentation.IntertwiningMap (ρ.restrict σ).toRepresentation) :=
   (indIntertwiningMapEquiv σ τ ρ).finrank_eq
+
+open ClassFunction in
+/-- **Frobenius reciprocity for characters**: `⟨χ_{ind τ}, χ_ρ⟩ = ⟨χ_τ, χ_{ρ|_L}⟩`. The left pairing
+is computed on `Gal(K/F)` for a finite normal subextension `K` of `AlgebraicClosure F` containing
+the Artin fields of `τ.ind σ` and `ρ`, and the right one on `Gal(K'/L)` for a finite normal
+subextension `K'` of `AlgebraicClosure L` containing those of `τ` and `ρ.restrict σ`. -/
+theorem characterPairing_ind {K : IntermediateField F (AlgebraicClosure F)} [Normal F K]
+    [FiniteDimensional F K] {K' : IntermediateField L (AlgebraicClosure L)} [Normal L K']
+    [FiniteDimensional L K'] (hind : (τ.ind σ).artinField ≤ K) (hρ : ρ.artinField ≤ K)
+    (hτ : τ.artinField ≤ K') (hres : (ρ.restrict σ).artinField ≤ K') :
+    characterPairing (ofCharacter ((τ.ind σ).toFinite K hind)) (ofCharacter (ρ.toFinite K hρ)) =
+      characterPairing (ofCharacter (τ.toFinite K' hτ))
+        (ofCharacter ((ρ.restrict σ).toFinite K' hres)) := by
+  rw [← finrank_intertwiningMap_eq_characterPairing, ← finrank_intertwiningMap_eq_characterPairing,
+    finrank_intertwiningMap_ind]
 
 end ArtinRep
 

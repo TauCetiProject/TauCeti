@@ -226,6 +226,12 @@ theorem zeroIdealSheaf_eq_bot_iff (s : Γ(L.obj, ⊤)) : L.zeroIdealSheaf s = �
 theorem zeroIdealSheaf_zero : L.zeroIdealSheaf 0 = ⊥ :=
   (L.zeroIdealSheaf_eq_bot_iff 0).2 rfl
 
+/-- The base ideal of a family of sections is zero exactly when all the sections are zero. -/
+@[simp]
+theorem baseIdeal_eq_bot_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :
+    L.baseIdeal s = ⊥ ↔ ∀ i, s i = 0 := by
+  simp only [baseIdeal, iSup_eq_bot, zeroIdealSheaf_eq_bot_iff]
+
 /-- The pullback of a section functional is mono on an integral scheme if the pulled-back
 section is nonzero. -/
 theorem mono_pullback_sectionFunctional (f : Y ⟶ X) [IsIntegral Y] {s : Γ(L.obj, ⊤)}
@@ -327,6 +333,13 @@ theorem compl_support_baseIdeal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :
   ext x
   simp only [SetLike.mem_coe, Closeds.mem_compl, Closeds.mem_iInf, not_forall, Opens.mem_iSup,
     L.notMem_support_zeroIdealSheaf_iff]
+
+/-- A point lies off the base scheme of a family of sections exactly when some section of the
+family does not vanish there. -/
+@[simp]
+theorem notMem_support_baseIdeal_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) (x : X) :
+    x ∉ (L.baseIdeal s).support ↔ ∃ i, x ∈ L.obj.nonvanishingLocus (s i) := by
+  rw [← Closeds.mem_compl, L.compl_support_baseIdeal, Opens.mem_iSup]
 
 /-- A family has unit base ideal exactly when its nonvanishing loci cover the scheme. -/
 theorem baseIdeal_eq_top_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :

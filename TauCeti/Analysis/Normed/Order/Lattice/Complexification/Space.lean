@@ -143,6 +143,12 @@ theorem modulus_eq_zero_iff {z : Z} : L.modulus z = 0 ↔ z = 0 := by
 @[simp]
 theorem modulus_zero : L.modulus 0 = 0 := L.modulus_eq_zero_iff.mpr rfl
 
+/-- The moduli of a family vanish only for the zero family. -/
+@[simp]
+theorem modulus_comp_eq_zero_iff {ι : Type*} {x : ι → Z} :
+    (fun i ↦ L.modulus (x i)) = 0 ↔ x = 0 := by
+  simp [funext_iff]
+
 /-- The modulus is the least upper bound of the real parts of the multiples by scalars in the
 closed unit disc. -/
 theorem modulus_le_iff {z : Z} {a : E} :

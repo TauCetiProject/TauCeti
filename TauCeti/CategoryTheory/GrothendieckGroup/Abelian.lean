@@ -56,6 +56,9 @@ coimage and its image and uses that the two agree.
   consequences for a monomorphism and for an epimorphism.
 * `TauCeti.AbelianK0.of_sub_of_eq_of_kernel_sub_of_cokernel`: for *every* morphism `f : X ⟶ Y`,
   `[X] - [Y] = [ker f] - [coker f]`.
+* `TauCeti.AbelianK0.map_of_le_add_of_mono`: in a short exact sequence, upper bounds for a
+  homomorphism on the subobjects of the outer terms add up to one on the subobjects of the middle
+  term.
 * `TauCeti.AbelianK0.lift`: the universal property. Invariants additive on short exact
   sequences correspond bijectively to homomorphisms `AbelianK0 C →+ G`.
 * `TauCeti.AbelianK0.exists_isAdditiveOn_of`: the class in abelian `K₀` of the full subcategory of
@@ -232,6 +235,22 @@ theorem of_sub_of_eq_of_kernel_sub_of_cokernel (f : X ⟶ Y) :
   abel
 
 end KernelCokernel
+
+/-- Let `l` be a homomorphism from abelian `K₀` to an ordered additive monoid. In a short exact
+sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, if `l` is at most `a` on the classes of the subobjects of `X₁` and
+at most `b` on those of `X₃`, it is at most `a + b` on those of `X₂`. -/
+theorem map_of_le_add_of_mono {G : Type*} [AddCommMonoid G] [Preorder G] [IsOrderedAddMonoid G]
+    (l : AbelianK0 C →+ G) {S : ShortComplex C} (hS : S.ShortExact) {a b : G}
+    (ha : ∀ ⦃Y : C⦄ (f : Y ⟶ S.X₁) [Mono f], l (of Y) ≤ a)
+    (hb : ∀ ⦃Y : C⦄ (f : Y ⟶ S.X₃) [Mono f], l (of Y) ≤ b) {Y : C} (f : Y ⟶ S.X₂) [Mono f] :
+    l (of Y) ≤ a + b := by
+  -- `Y` is an extension of its image in `X₃` by `Y ∩ X₁`.
+  have := hS.mono_f
+  let i : kernel (f ≫ S.g) ⟶ S.X₁ := hS.exact.lift (kernel.ι (f ≫ S.g) ≫ f) (by simp)
+  have : Mono i := mono_of_mono_fac (hS.exact.lift_f _ _)
+  rw [of_eq_of_kernel_add_of_coimage (f ≫ S.g), of_congr (Abelian.coimageIsoImage (f ≫ S.g)),
+    map_add]
+  exact add_le_add (ha i) (hb (Abelian.image.ι (f ≫ S.g)))
 
 variable (C) in
 /-- An additive invariant for abelian `K₀`: a function on objects of `C`, additive on short exact
