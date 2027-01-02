@@ -166,22 +166,20 @@ variable (D R i)
 /-- `P_i` is flat over `R` if `B_R` is, because it is a direct sum of copies of `B_R`. -/
 instance flat_specializedMinimalParabolic [Module.Flat R (specializedNegativeBorel D R)] :
     Module.Flat R (specializedMinimalParabolic D R i) := by
-  let f : (ℕ →₀ B_R) →ₗ[R] IntegralFormBaseChange D R :=
-    (Finsupp.linearCombination B_R (specializedDividedE D R i)).restrictScalars R
-  have hf : Function.Injective f := by
-    unfold f
-    rw [LinearMap.coe_restrictScalars]
-    exact (linearIndependent_specializedNegativeBorel_specializedDividedE D R
-      i).finsuppLinearCombination_injective
-  have hr : LinearMap.range f = Subalgebra.toSubmodule (specializedMinimalParabolic D R i) := by
-    unfold f
+  have : IsScalarTower R B_R (IntegralFormBaseChange D R) := Subalgebra.isScalarTower_mid _
+  have h : (Submodule.span B_R (Set.range (specializedDividedE D R i))).restrictScalars R =
+      Subalgebra.toSubmodule (specializedMinimalParabolic D R i) := by
     ext x
-    rw [LinearMap.range_restrictScalars, Submodule.restrictScalars_mem,
-      Finsupp.range_linearCombination, Subalgebra.mem_toSubmodule,
+    rw [Submodule.restrictScalars_mem, Subalgebra.mem_toSubmodule,
       mem_specializedMinimalParabolic_iff_mem_span]
+  -- the `Eᵢ^(n)` are linearly independent over `B_R` and span `P_i`
+  let e : (ℕ →₀ B_R) ≃ₗ[R] specializedMinimalParabolic D R i :=
+    (((linearIndependent_specializedNegativeBorel_specializedDividedE D R
+      i).linearCombinationEquiv.restrictScalars R).trans
+        ((Submodule.restrictScalarsEquiv R _ _ _).symm.restrictScalars R)).trans
+      ((LinearEquiv.ofEq _ _ h).trans (Subalgebra.toSubmoduleEquiv _))
   have : Module.Flat R (ℕ →₀ B_R) := .of_linearEquiv (finsuppLEquivDirectSum R B_R ℕ)
-  exact .of_linearEquiv (((LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)).trans
-    (Subalgebra.toSubmoduleEquiv _)).symm
+  exact .of_linearEquiv e.symm
 
 /-- If `i` is the only simple root, then `P_i` is the whole algebra `U_R`. -/
 theorem specializedMinimalParabolic_eq_top [Subsingleton ι] :
