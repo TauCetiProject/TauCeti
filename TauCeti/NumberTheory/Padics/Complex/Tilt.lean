@@ -10,10 +10,10 @@ public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.GaloisAction
 public import TauCeti.RingTheory.Perfectoid.Padic
 
-import Mathlib.Analysis.Normed.Ring.Finite
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.NumberTheory.Cyclotomic.UniformAction
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.Valuation.Integral.Basic
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -39,9 +39,10 @@ two closed unit balls; the proof transports it along this equivariant isomorphis
 
 ## Main results
 
-* `PadicComplex.cyclotomicCharacter_integer`: the cyclotomic character of the action of `g ∈ G_p`
-  on `𝓞_ℂ_[p]` is the cyclotomic character `χ(g)`.
 * `PadicComplex.mu_sq_dvd_smul_mu_sub`: `μ²` divides `g(μ) - χ(g) μ` in `A_inf`.
+* `fontaineTheta_cyclotomicCharacter_mul_integralCoefficientMap_cyclotomicCharacter_inv_eq_one`
+  (in the namespace `TauCeti.PadicComplexInt`): `χ(g)` and `χ(g⁻¹)` are inverse to each other in
+  `𝓞_ℂ_[p]`.
 
 ## Provenance
 
@@ -63,29 +64,6 @@ open TauCeti.Perfectoid
 namespace PadicComplex
 
 variable (p : ℕ) [Fact p.Prime]
-
-/-- The cyclotomic character of the action of `g ∈ Gal(PadicAlgCl p / ℚ_p)` on `𝓞_ℂ_[p]` is the
-cyclotomic character `χ(g)` of `PadicAlgCl p`. -/
-theorem cyclotomicCharacter_integer (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    cyclotomicCharacter 𝓞_ℂ_[p] p
-        (MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) 𝓞_ℂ_[p] g) =
-      cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv := by
-  -- both characters agree with that of the action on `ℂ_p`, by naturality along the injective
-  -- equivariant maps `𝓞_ℂ_[p] → ℂ_p` and `PadicAlgCl p → ℂ_p`
-  refine (TauCeti.cyclotomicCharacter_eq_of_injective p (f := (𝓞_ℂ_[p]).subtype)
-    Subtype.val_injective (h := MulSemiringAction.toRingEquiv _ ℂ_[p] g) (fun _ t _ ↦ by
-      rw [MulSemiringAction.toRingEquiv_apply_apply, MulSemiringAction.toRingEquiv_apply_apply,
-        ValuationSubring.subtype_apply, ValuationSubring.subtype_apply,
-        TauCeti.PadicComplexInt.smul_eq_galoisEquiv, TauCeti.PadicComplexInt.galoisEquiv_apply_coe])
-    fun h i ↦ ?_).symm.trans (TauCeti.cyclotomicCharacter_eq_of_injective p
-      (f := UniformSpace.Completion.coeRingHom) (UniformSpace.Completion.coe_injective _)
-      (fun _ t _ ↦ UniformSpace.Completion.algEquiv_smul_coe g t)
-      fun _ i ↦ HasEnoughRootsOfUnity.exists_isPrimitiveRoot _ _)
-  -- a primitive root of unity of `ℂ_p` has norm one, so it lies in `𝓞_ℂ_[p]`
-  obtain ⟨ζ, hζ⟩ := h i
-  exact ⟨⟨ζ, PadicComplexInt.mem_iff_norm_le_one.mpr
-      (hζ.isOfFinOrder (pow_ne_zero i (Fact.out : p.Prime).ne_zero)).norm_eq_one.le⟩,
-    hζ.of_map_of_injective (f := (𝓞_ℂ_[p]).subtype) Subtype.val_injective⟩
 
 section NormValuation
 
@@ -117,11 +95,11 @@ theorem mu_sq_dvd_smul_mu_sub (ε : PreTilt 𝓞_ℂ_[p] p)
     exact hε.map_of_injective e.injective
   have hχ : cyclotomicCharacter 𝒪[ℂ_[p]] p
       (MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) 𝒪[ℂ_[p]] g) =
-      cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv :=
-    (TauCeti.cyclotomicCharacter_eq_of_injective p (f := e.toRingHom) e.injective
-      (fun _ t _ ↦ (PadicComplexInt.integerEquiv_smul g t).symm)
-      fun H i ↦ let ⟨ζ, hζ⟩ := H i; ⟨e.symm ζ, hζ.map_of_injective e.symm.injective⟩).trans
-      (cyclotomicCharacter_integer p g)
+      cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv := by
+    have : IsIntegrallyClosedIn 𝒪[ℂ_[p]] ℂ_[p] :=
+      Valuation.integer.isIntegrallyClosedIn (Valued.v (R := ℂ_[p]))
+    rw [Subring.cyclotomicCharacter_eq]
+    exact UniformSpace.Completion.cyclotomicCharacter_eq (A := PadicAlgCl p) g
   have hmap (h : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (x : PreTilt 𝒪[ℂ_[p]] p) :
       (E.symm : PreTilt 𝒪[ℂ_[p]] p →+* PreTilt 𝓞_ℂ_[p] p) (h • x) = h • E.symm x := by
     rw [RingHom.coe_coe, PreTilt.mapEquiv_symm, PreTilt.mapEquiv_apply,
@@ -137,3 +115,19 @@ theorem mu_sq_dvd_smul_mu_sub (ε : PreTilt 𝓞_ℂ_[p] p)
 end NormValuation
 
 end PadicComplex
+
+namespace TauCeti.PadicComplexInt
+
+/-- The images of `χ(g)` and `χ(g⁻¹)` in `𝓞_ℂ_[p]`, the first through `θ`, are inverse to each
+other, for `χ` the cyclotomic character. -/
+theorem fontaineTheta_cyclotomicCharacter_mul_integralCoefficientMap_cyclotomicCharacter_inv_eq_one
+    {p : ℕ} [Fact p.Prime] (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
+    WittVector.fontaineTheta 𝓞_ℂ_[p] p (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p)
+        (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv)) *
+      PadicComplex.integralCoefficientMap p
+        (cyclotomicCharacter (PadicAlgCl p) p (g⁻¹).toRingEquiv) = 1 := by
+  have h : g.toRingEquiv * (g⁻¹).toRingEquiv = 1 := RingEquiv.ext g.apply_symm_apply
+  rw [_root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap, ← map_mul,
+    ← Units.val_mul, ← map_mul, h, map_one, Units.val_one, map_one]
+
+end TauCeti.PadicComplexInt

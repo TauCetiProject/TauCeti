@@ -37,11 +37,31 @@ The smoothness of the forward map is that of the tangent map `TM → TM'` of `Φ
 
 * `Diffeomorph.pullbackTangentDiffeomorph`: the `C^n` diffeomorphism `g* TM ≃ ℓ* TM'` given on the
   fibre over `x` by the differential of `Φ` at `g x`.
+
+## Main results
+
+* `Bundle.Pullback.mem_trivializationAt_tangentSpace_baseSet_iff`: the base sets of the preferred
+  trivializations of `g* TM`.
+* `ContMDiffAt.contMDiffAt_pullback_mfderiv`: for any `C^k` map `Φ`, not necessarily a
+  diffeomorphism, the differentials of `Φ` carry a `C^n` section of `g* TM` to a `C^n` section of
+  `ℓ* TM'`.
 -/
 
 public section
 
 open Bundle Manifold
+
+/-- The preferred trivialization at `b` of the pullback of the tangent bundle along `f` is defined
+over the points which `f` maps to the source of the preferred chart at `f b`. -/
+theorem Bundle.Pullback.mem_trivializationAt_tangentSpace_baseSet_iff {𝕜 E H M B K : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [TopologicalSpace B] [FunLike K B M] [ContinuousMapClass K B M] {f : K} {b x : B} :
+    x ∈ (trivializationAt E ((f : B → M) *ᵖ (TangentSpace I)) b).baseSet ↔
+      f x ∈ (chartAt H (f b)).source := by
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_baseSet, Set.mem_preimage]
+  exact Iff.of_eq (congrArg (f x ∈ ·) (TangentBundle.trivializationAt_baseSet (I := I) (f b)))
 
 namespace Diffeomorph
 
@@ -104,5 +124,31 @@ theorem proj_pullbackTangentDiffeomorph (Φ : M ≃ₘ^k⟮I, J⟯ M') (hk : n +
     (p : TotalSpace E ((g : B → M) *ᵖ (TangentSpace I))) :
     (pullbackTangentDiffeomorph Φ hk g hg ℓ h p).proj = p.proj := by
   simp
+
+omit [FiniteDimensional 𝕜 E] [CompleteSpace 𝕜] in
+/-- **Differentials carry smooth sections of pulled-back tangent bundles.** Let `g : B → M` be
+`C^n` at `y`, let `Φ : M → M'` be `C^k` at `g y`, with `n + 1 ≤ k`, and let `ℓ = Φ ∘ g`. For a
+section `ξ` of `g* TM` which is `C^n` at `y`, the section `x ↦ dΦ_(g x) (ξ x)` of `ℓ* TM'` is `C^n`
+at `y`. -/
+theorem _root_.ContMDiffAt.contMDiffAt_pullback_mfderiv {g : K} {ℓ : L} {Φ : M → M'} {y : B}
+    {ξ : Π x, ((g : B → M) *ᵖ (TangentSpace I)) x}
+    (hξ : ContMDiffAt IB (IB.prod 𝓘(𝕜, E)) n
+      (fun x ↦ TotalSpace.mk' E (E := (g : B → M) *ᵖ (TangentSpace I)) x (ξ x)) y)
+    (hg : ContMDiffAt IB I n g y) (hΦ : ContMDiffAt I J k Φ (g y)) (hk : n + 1 ≤ k)
+    (h : ∀ x, ℓ x = Φ (g x)) :
+    ContMDiffAt IB (IB.prod 𝓘(𝕜, E')) n
+      (fun x ↦ TotalSpace.mk' E' (E := (ℓ : B → M') *ᵖ (TangentSpace J)) x
+        (mfderiv I J Φ (g x) (ξ x))) y := by
+  have hℓ : ContMDiffAt IB J n ℓ y :=
+    ((hΦ.of_le (le_self_add.trans hk)).comp y hg).congr_of_eventuallyEq
+      (.of_forall h)
+  have ht := (hΦ.contMDiffAt_tangentMap hk).comp y
+    ((Pullback.contMDiffAt_lift (F := E) (E := TangentSpace I) g
+      (p := TotalSpace.mk' E (E := (g : B → M) *ᵖ (TangentSpace I)) y (ξ y)) hg).comp y hξ)
+  refine (Pullback.contMDiffAt_iff ℓ hℓ).2 ⟨contMDiffAt_id, ht.congr_of_eventuallyEq
+    (.of_forall fun x ↦ ?_)⟩
+  -- The base points `ℓ x` and `Φ (g x)` agree only by `h x`, but the tangent spaces of `M'` at both
+  -- are the model space `E'` by definition, so the two vectors are heterogeneously equal by `rfl`.
+  exact TotalSpace.ext (h x) HEq.rfl
 
 end Diffeomorph

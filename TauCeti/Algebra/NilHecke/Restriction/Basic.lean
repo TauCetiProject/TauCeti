@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.NilHecke.Coinvariant.Basic
 public import TauCeti.Algebra.NilHecke.Concatenation.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.NilHecke.Polynomial.Concatenation
 import TauCeti.Algebra.Module.Projective.FullyInvariant
 import TauCeti.RingTheory.Ideal.AdjoinNilpotent
@@ -146,9 +147,7 @@ theorem exists_eq_span_X_last_pow_of_forall_blockMap_smul_mem {K : Type*} [Field
   obtain ⟨T, hT, hMT⟩ := exists_subset_adjoin_eq_span_of_forall_blockMap_smul_mem hM
   obtain ⟨t, ht⟩ := IsNilpotent.exists_span_eq_span_pow_of_subset_adjoin ⟨_, hx⟩ hT
   refine ⟨min t (n + 1), min_le_right _ _, hMT.trans ?_⟩
-  rcases le_total t (n + 1) with h | h
-  · rw [ht, min_eq_left h]
-  · rw [ht, min_eq_right h, pow_eq_zero_of_le h hx, hx]
+  rw [ht, pow_min_eq_pow_of_pow_eq_zero hx]
 
 /-! ### The restriction to `NHₙ ⊗ NHₘ` -/
 

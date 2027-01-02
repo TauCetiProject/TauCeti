@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.Analysis.Convex.Orbit
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 
 /-!
@@ -43,6 +44,10 @@ This is unlike `RootPairing.zero_mem_convexHull_orbit_weylGroup`, which needs th
   weight lies below it in cone dominance.
 * `RootPairing.convexHull_orbit_weylGroup_subset_setOf_rootConeLE`: so for a dominant `χ`, the
   convex hull of `W χ` lies below `χ`.
+* `RootPairing.toLinearMap_le_of_mem_orbit_weylGroup`: a dominant coweight takes its largest value
+  on the Weyl orbit of a dominant weight at that weight, and a larger coweight a larger value there.
+* `RootPairing.sub_smul_root_mem_convexHull_orbit_weylGroup`: the segment from `x` to `sᵢ x` lies
+  in the convex hull of `W x`.
 * `RootPairing.mem_convexHull_orbit_weylGroup_of_rootConeLE`: **a dominant weight below `χ` lies
   in the convex hull of `W χ`.**
 * `RootPairing.mem_convexHull_orbit_weylGroup_iff_forall_rootConeLE` and
@@ -109,6 +114,22 @@ theorem convexHull_orbit_weylGroup_subset_setOf_rootConeLE {x : M}
   convexHull_min (fun _ ⟨w, hw⟩ ↦ hw ▸ P.rootConeLE_weylGroup_smul_of_mem_dominantChamber b hx w)
     (P.convex_setOf_rootConeLE b x)
 
+omit [P.IsReduced] in
+/-- **Pairings on the Weyl orbit of a dominant weight are bounded by those of the weight**: let `x`
+be a dominant weight and `c` a dominant coweight, and let `c ≤ d` in cone dominance. Then
+`⟨y, c⟩ ≤ ⟨x, d⟩` for every `y` in the Weyl orbit of `x`. -/
+theorem toLinearMap_le_of_mem_orbit_weylGroup {x y : M} {c d : N} (hx : x ∈ dominantChamber P b)
+    (hc : c ∈ dominantChamber P.flip b.flip) (hcd : P.flip.rootConeLE b.flip c d)
+    (hy : y ∈ MulAction.orbit P.weylGroup x) : P.toLinearMap y c ≤ P.toLinearMap x d := by
+  have := b.isReduced
+  obtain ⟨w, rfl⟩ := hy
+  have h := P.flip.toLinearMap_apply_le_of_rootConeLE b.flip hcd (c := x)
+    (by simpa only [Base.flip_support, flip_root'] using (mem_dominantChamber P b x).mp hx)
+  rw [flip_toLinearMap, LinearMap.flip_apply, LinearMap.flip_apply] at h
+  exact (P.toLinearMap_apply_le_of_rootConeLE b
+    (P.rootConeLE_weylGroup_smul_of_mem_dominantChamber b hx w)
+    ((mem_dominantChamber_flip_iff P b c).mp hc)).trans h
+
 end OrderedRing
 
 section LinearOrderedField
@@ -117,6 +138,23 @@ variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
   (P : RootPairing ι 𝕜 M N)
 
 variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+
+/-! ### The segment from a weight to its reflection -/
+
+omit [Finite ι] [P.IsCrystallographic] [P.IsReduced] in
+/-- **The segment from `x` to its reflection `sᵢ x = x - ⟨x, αᵢ^∨⟩ αᵢ` lies in the convex hull of
+the Weyl orbit of `x`**: it contains `x - c αᵢ` for every `c` between `0` and `⟨x, αᵢ^∨⟩`. -/
+theorem sub_smul_root_mem_convexHull_orbit_weylGroup {x : M} {i : ι} {c : 𝕜}
+    (hc : c ∈ uIcc 0 (P.coroot' i x)) :
+    x - c • P.root i ∈ convexHull 𝕜 (MulAction.orbit P.weylGroup x) := by
+  have hsx : x - P.coroot' i x • P.root i ∈ MulAction.orbit P.weylGroup x :=
+    ⟨weylGroup.ofIdx P i, by simp [reflection_apply]⟩
+  rw [← segment_eq_uIcc] at hc
+  obtain ⟨s, t, hs, ht, hst, rfl⟩ := hc
+  convert convex_convexHull 𝕜 _ (subset_convexHull 𝕜 _ (MulAction.mem_orbit_self x))
+    (subset_convexHull 𝕜 _ hsx) hs ht hst using 1
+  rw [smul_sub, ← add_sub_assoc, ← add_smul, hst, one_smul]
+  simp [mul_smul]
 
 /-! ### Dominant weights below `χ` lie in the convex hull of `W χ` -/
 
@@ -138,10 +176,8 @@ theorem mem_convexHull_orbit_weylGroup_of_rootConeLE {χ μ : M} (hμ : μ ∈ d
   obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P.flip b.flip c
   obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u
   have hc : ∀ i ∈ b.support, 0 ≤ P.root' i (weylGroupFlipEquiv P w • c) :=
-    fun i hi ↦ (mem_dominantChamber P.flip b.flip _).mp hu i hi
-  have key (x : M) : P.toLinearMap (w • x) (weylGroupFlipEquiv P w • c) = P.toLinearMap x c := by
-    rw [weylGroupFlipEquiv_smul]
-    exact (Equiv.toLinearMap_weightEquiv _ x _).trans (by simp)
+    (mem_dominantChamber_flip_iff P b _).mp hu
+  have key (x : M) := P.toLinearMap_smul_weylGroupFlipEquiv_smul w x c
   refine ⟨w⁻¹ • χ, MulAction.mem_orbit _ _, ?_⟩
   rw [LinearMap.flip_apply, LinearMap.flip_apply]
   calc P.toLinearMap μ c = P.toLinearMap (w • μ) (weylGroupFlipEquiv P w • c) := (key μ).symm

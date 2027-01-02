@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.JordanChevalley
 public import TauCeti.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Jordan–Chevalley decomposition of Lie derivations
@@ -77,16 +78,7 @@ theorem pow_sub_smul_one_apply_lie (D : LieDerivation R L L) (a b : R) (n : ℕ)
       LieDerivation.coeFn_coe, apply_lie_eq_add, sub_lie, lie_sub, smul_lie, lie_smul, add_smul,
       LinearMap.add_apply]
     abel
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_antidiagonal_choose_succ_nsmul (M := L) (fun i j => ⁅(A ^ i) x, (B ^ j) y⁆) n,
-      pow_succ', mul_apply_eq_comp, ih]
-    simp only [map_sum, map_nsmul, key, smul_add, sum_add_distrib, pow_succ', mul_apply_eq_comp]
-    rw [add_comm]
-    congr 1
-    refine sum_congr rfl fun ⟨i, j⟩ hij ↦ ?_
-    rw [n.choose_symm_of_eq_add (mem_antidiagonal.1 hij).symm]
+  exact Module.End.pow_apply_of_leibniz (B := fun x y : L ↦ ⁅x, y⁆) key n x y
 
 /-- The bracket of a generalized `a`-eigenvector and a generalized `b`-eigenvector of a
 derivation is a generalized `(a + b)`-eigenvector. -/

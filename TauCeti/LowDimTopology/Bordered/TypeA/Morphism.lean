@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.Homology.AInfinity.Module.Right.MatrixPath
-import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
@@ -28,17 +27,19 @@ characteristic two.
 
   It is the off-diagonal component of the box tensor differential of the block upper-triangular
   matrix `C = fromBlocks δ F 0 δ'` on `X ⊕ X'`, whose curvature is `fromBlocks 0 (∂F) 0 0`. Under
-  either boundedness hypothesis (bounded module `M`, or type `D` structures with strictly
-  increasing heights), `∂' ∘ T_F + T_F ∘ ∂ = T_{∂F}`, so homomorphisms (`∂F = 0`) induce chain maps
-  and homotopic homomorphisms induce chain homotopic maps. For a differential module `T_F` is the
-  action `φ ↦ φ ⬝ F` of `TauCeti.LowDimTopology.Bordered.TypeD`.
-* **Composites.** Assume the module is bounded or all three type `D` structures have strictly
-  increasing heights along nonzero coefficients. For cycles `F : N → N'` and `G : N' → N''`,
-  `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂`, where `K = TauCeti.TypeDStructure.typeABoxCompHomotopy`
-  sums `m_{i+j+k+3}(φ, δ…, F, δ'…, G, δ''…)` along paths stepping through `F` then `G`.
-  Assigning unit idempotents leaves the coefficient matrices unchanged, hence also the row
-  differentials, induced maps and homotopies. This lets us apply the chain map identity for
-  `fromCols F 0` into `TauCeti.TypeDStructure.cone` of `G` without any support assumption.
+  either boundedness hypothesis (bounded module `M`, or bounded type `D` structures `N` and `N'`),
+  `∂' ∘ T_F + T_F ∘ ∂ = T_{∂F}`, so homomorphisms (`∂F = 0`) induce chain maps and homotopic
+  homomorphisms induce chain homotopic maps. For bounded type `D` structures `C` is nilpotent over
+  the tensor algebra (`TauCeti.TypeDStructure.IsBounded.exists_fromBlocks_map_ι_pow_eq_zero`), so
+  long path sums along `C`, with at most one matrix replaced, vanish. For a differential module
+  `T_F` is the action `φ ↦ φ ⬝ F` of `TauCeti.LowDimTopology.Bordered.TypeD`.
+* **Composites.** Assume the module is bounded or all three type `D` structures are bounded. For
+  cycles `F : N → N'` and `G : N' → N''`, `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂`, where
+  `K = TauCeti.TypeDStructure.typeABoxCompHomotopy` sums `m_{i+j+k+3}(φ, δ…, F, δ'…, G, δ''…)` along
+  paths stepping through `F` then `G`. Assigning unit idempotents leaves the coefficient matrices
+  unchanged, hence also the row differentials, induced maps and homotopies. This lets us apply the
+  chain map identity for `fromCols F 0` into `TauCeti.TypeDStructure.cone` of `G` without any
+  support assumption.
 * **Strictly unital modules and homotopy invariance.** In characteristic two, let `M` be strictly
   unital and the idempotents be cycles. Then `T_F` lands in `M ⊗ N'` if the idempotents of `N'`
   fix the columns of `F`, and `K` lands in `M ⊗ N''` if those of `N''` fix the columns of `G`.
@@ -55,22 +56,21 @@ characteristic two.
 ## Main results
 
 * `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxMap_of_act_eq_zero` and
-  `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxMap_of_lt`: `∂' ∘ T_F + T_F ∘ ∂ = T_{∂F}`
-  when the module, respectively the type `D` structures, are bounded.
+  `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxMap_of_isBounded`:
+  `∂' ∘ T_F + T_F ∘ ∂ = T_{∂F}` when the module, respectively the type `D` structures, are bounded.
 * `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero` and
-  `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`: composites of
+  `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_isBounded`: composites of
   cycles induce composites of chain maps up to homotopy.
 * `TauCeti.TypeDStructure.typeABoxMap_mem_typeABoxTensor` and
   `TauCeti.TypeDStructure.typeABoxCompHomotopy_mem_typeABoxTensor`: for a strictly unital module
   with cycle idempotents, induced maps and composite homotopies land in the box product if
   the final matrix has columns fixed by the target idempotents.
-* `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_act_eq_zero`,
-  `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_isBounded` and
-  `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_lt`: the identity morphism induces the identity
-  of `M ⊗ N`.
+* `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_act_eq_zero` and
+  `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_isBounded`: the identity morphism induces the
+  identity of `M ⊗ N`.
 * `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_of_act_eq_zero` and
-  `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_of_lt`: homotopy invariance of `M ⊗ N` in the
-  type `D` structure.
+  `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_of_isBounded`: homotopy invariance of `M ⊗ N`
+  in the type `D` structure.
 
 ## References
 
@@ -185,6 +185,20 @@ theorem typeABoxMap_apply_eq_sum_of_act_eq_zero (N : TypeDStructure d ι X)
   typeABoxMap_apply_eq_sum N N' Mm F (fun n hn => by
     rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), zero_apply]) φ z
 
+/-- **The operations vanish along `fromBlocks δ F 0 δ'` from some arity on for bounded type `D`
+structures**: for each module, `m_{n+1}(·, C, …, C)` vanishes for large `n`, where
+`C = fromBlocks δ F 0 δ'`, uniformly in the matrix `F`. When `F` is a homomorphism, `C` is the
+coefficient matrix of its mapping cone. -/
+theorem IsBounded.exists_matrixAct_fromBlocks_eq_zero {N : TypeDStructure d ι X}
+    {N' : TypeDStructure d ι X'} (hN : N.IsBounded) (hN' : N'.IsBounded)
+    (Mm : UngradedAInfinityRightModule d M) :
+    ∃ K, ∀ (F : Matrix X X' A) (n : ℕ), K ≤ n →
+      (Mm.matrixAct (X ⊕ X') n fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) = 0 := by
+  obtain ⟨K, hK⟩ := hN.exists_fromBlocks_map_ι_pow_eq_zero hN'
+  refine ⟨K, fun F n hn => ?_⟩
+  rw [Mm.matrixAct_def]
+  exact ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero (pow_eq_zero_of_le hn (hK F)) _
+
 section FromBlocks
 
 variable {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'}
@@ -255,33 +269,25 @@ end FromBlocks
 
 section Core
 
-variable {U : Set (Matrix (X ⊕ X') (X ⊕ X') A)} {K : ℕ}
+variable {K : ℕ}
 
-/-- The hypotheses shared by the two boundedness conditions: the operations of the matrix module
-of `X ⊕ X'` vanish from arity `K` on along matrices of a set `U` closed under the entrywise
-differential and containing the block upper-triangular matrices `fromBlocks δ G 0 δ'` and the
-off-diagonal blocks `fromBlocks 0 G 0 0`. -/
+/-- The consequences shared by the two boundedness conditions: from arity `K` on, the operations of
+the matrix module of `X ⊕ X'` vanish along every block upper-triangular matrix
+`fromBlocks δ G 0 δ'`, also after replacing one of its copies by an arbitrary matrix. -/
 private structure Bound (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X')
-    (Mm : UngradedAInfinityRightModule d M) (U : Set (Matrix (X ⊕ X') (X ⊕ X') A)) (K : ℕ) :
-    Prop where
-  act_eq_zero : ∀ n, K ≤ n → ∀ u : Fin n → Matrix (X ⊕ X') (X ⊕ X') A, (∀ l, u l ∈ U) →
-    Mm.matrixAct (X ⊕ X') n u = 0
-  fromBlocks_mem : ∀ G : Matrix X X' A, Matrix.fromBlocks N.coeff G 0 N'.coeff ∈ U
-  fromBlocks_zero_mem : ∀ G : Matrix X X' A, Matrix.fromBlocks 0 G 0 0 ∈ U
-  map_mem : ∀ P ∈ U, P.map d ∈ U
+    (Mm : UngradedAInfinityRightModule d M) (K : ℕ) : Prop where
+  act_fromBlocks : ∀ (G : Matrix X X' A) (n : ℕ), K ≤ n →
+    ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0
+  act_update : ∀ (G : Matrix X X' A) (E : Matrix (X ⊕ X') (X ⊕ X') A) (n : ℕ), K ≤ n →
+    ∀ l : Fin n, (Mm.matrix (X ⊕ X')).act n
+      (Function.update (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) l E) = 0
 
 variable {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'}
   {Mm : UngradedAInfinityRightModule d M}
 
-private theorem Bound.act_fromBlocks (hB : Bound N N' Mm U K) (G : Matrix X X' A) :
-    ∀ n, K ≤ n → ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0 :=
-  fun n hn => by
-    rw [UngradedAInfinityRightModule.matrix_act]
-    exact hB.act_eq_zero n hn _ fun _ => hB.fromBlocks_mem G
-
 /-- The induced map of `G` as a sum of insertions of the off-diagonal block `fromBlocks 0 G 0 0`
 into the block upper-triangular matrix `fromBlocks δ F 0 δ'`, for any `F`. -/
-private theorem Bound.typeABoxMap_apply_eq_sum (hB : Bound N N' Mm U K) (F G : Matrix X X' A)
+private theorem Bound.typeABoxMap_apply_eq_sum (hB : Bound N N' Mm K) (F G : Matrix X X' A)
     (φ : X → M) (z : X') :
     typeABoxMap N N' Mm G φ z = ∑ n ∈ range K, ∑ l : Fin n, Mm.matrixAct (X ⊕ X') n
       (Function.update (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) l
@@ -291,7 +297,7 @@ private theorem Bound.typeABoxMap_apply_eq_sum (hB : Bound N N' Mm U K) (F G : M
   simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act,
     Mm.sum_matrixAct_update_fromBlocks_apply_inr]
 
-private theorem Bound.typeABoxMap_add (hB : Bound N N' Mm U K) (F G : Matrix X X' A) :
+private theorem Bound.typeABoxMap_add (hB : Bound N N' Mm K) (F G : Matrix X X' A) :
     typeABoxMap N N' Mm (F + G) = typeABoxMap N N' Mm F + typeABoxMap N N' Mm G := by
   refine LinearMap.ext fun φ => funext fun z => ?_
   have hE : Matrix.fromBlocks (0 : Matrix X X A) (F + G) (0 : Matrix X' X A) (0 : Matrix X' X' A) =
@@ -301,8 +307,8 @@ private theorem Bound.typeABoxMap_add (hB : Bound N N' Mm U K) (F G : Matrix X X
     MultilinearMap.map_update_add, LinearMap.add_apply, Pi.add_apply, sum_add_distrib]
 
 /-- The core of `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxMap_of_act_eq_zero` and
-`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxMap_of_lt`. -/
-private theorem Bound.typeABoxDifferential_typeABoxMap [CharP R 2] (hB : Bound N N' Mm U K)
+`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxMap_of_isBounded`. -/
+private theorem Bound.typeABoxDifferential_typeABoxMap [CharP R 2] (hB : Bound N N' Mm K)
     (F : Matrix X X' A) (φ : X → M) :
     N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) +
         typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) =
@@ -312,11 +318,7 @@ private theorem Bound.typeABoxDifferential_typeABoxMap [CharP R 2] (hB : Bound N
   have hcurv := map_fromBlocks_add_fromBlocks_mul_fromBlocks N N' F
   -- The square of the box tensor differential of `C` inserts its curvature `fromBlocks 0 ∂F 0 0`.
   have hsq := (Mm.matrix (X ⊕ X')).twistedDifferential_twistedDifferential_eq_sum
-    (β := C) (U := U) (K := K) (hB.fromBlocks_mem F)
-    (by rw [LinearMap.mapMatrix_apply]; exact hB.map_mem _ (hB.fromBlocks_mem F))
-    (by rw [LinearMap.mapMatrix_apply, hcurv]; exact hB.fromBlocks_zero_mem _)
-    (fun n hn u hu => by
-      rw [UngradedAInfinityRightModule.matrix_act]; exact hB.act_eq_zero n hn u hu)
+    (β := C) (hB.act_fromBlocks F) (hB.act_update F _) (hB.act_update F _)
     (Sum.elim φ 0)
   rw [LinearMap.mapMatrix_apply, hcurv] at hsq
   -- On row vectors supported on `X`, the box tensor differential of `C` is `(∂ φ, T_F φ)`.
@@ -334,12 +336,22 @@ private theorem Bound.typeABoxDifferential_typeABoxMap [CharP R 2] (hB : Bound N
   rw [Pi.add_apply, add_comm, h, hB.typeABoxMap_apply_eq_sum F]
 
 /-- The operations of a bounded module vanish from arity `K` on along all matrices. -/
-private theorem bound_of_act_eq_zero (hK : ∀ n, K ≤ n → Mm.act n = 0) :
-    Bound N N' Mm Set.univ K where
-  act_eq_zero n hn _ _ := by rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), zero_apply]
-  fromBlocks_mem _ := trivial
-  fromBlocks_zero_mem _ := trivial
-  map_mem _ _ := trivial
+private theorem bound_of_act_eq_zero (hK : ∀ n, K ≤ n → Mm.act n = 0) : Bound N N' Mm K where
+  act_fromBlocks _ n hn := by
+    rw [Mm.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), zero_apply]
+  act_update _ _ n hn _ := by
+    rw [Mm.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), zero_apply]
+
+/-- For bounded type `D` structures `N` and `N'`, the matrices `fromBlocks δ G 0 δ'` are nilpotent
+over the tensor algebra, uniformly in `G`, and long path sums along them vanish. -/
+private theorem exists_bound_of_isBounded (Mm : UngradedAInfinityRightModule d M)
+    (hN : N.IsBounded) (hN' : N'.IsBounded) : ∃ K, Bound N N' Mm K := by
+  obtain ⟨K, hK⟩ := hN.exists_fromBlocks_map_ι_pow_eq_zero hN'
+  obtain ⟨K', hK'⟩ := hN.exists_matrixAct_fromBlocks_eq_zero hN' Mm
+  refine ⟨2 * K + K', fun G n hn => ?_, fun G E n hn l => ?_⟩
+  · rw [Mm.matrix_act, hK' G n (by omega)]
+  · rw [Mm.matrix_act, Mm.matrixAct_def]
+    exact ungradedMatrixAct_update_eq_zero_of_map_ι_pow_eq_zero (hK G) (by omega) _ l E
 
 end Core
 
@@ -389,83 +401,47 @@ theorem typeABoxMap_add_typeABoxMap_of_act_eq_zero [CharP R 2] (N : TypeDStructu
   rw [typeABoxDifferential_typeABoxMap_of_act_eq_zero N N' Mm hK, hH,
     typeABoxMap_add_of_act_eq_zero N N' Mm hK, LinearMap.add_apply]
 
-/-- The block upper-triangular matrices increase `sumHeight h h'` when `δ` and `δ'` increase `h`
-and `h'`. -/
-private theorem bound_of_lt {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'}
-    (Mm : UngradedAInfinityRightModule d M) (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
-    (h' : X' → ℕ) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) :
-    Bound N N' Mm {P | ∀ a b, P a b ≠ 0 → sumHeight h h' a < sumHeight h h' b}
-      (univ.sup h + univ.sup h' + 2) where
-  act_eq_zero n hn u hu := by
-    have := univ_sup_sumHeight_le h h'
-    exact Mm.matrixAct_eq_zero_of_lt _ _ (by omega) fun l => hu l
-  fromBlocks_mem G _ _ := sumHeight_lt_of_fromBlocks h hh h' hh' G
-  fromBlocks_zero_mem G _ _ := sumHeight_lt_of_fromBlocks h (by simp) h' (by simp) G
-  map_mem P hP a b hab := hP a b fun h0 => hab (by simp [h0])
-
-/-- **The induced maps with bounded type `D` structures.** Over a ring of characteristic two, if
-heights on the generators of `N` and of `N'` strictly increase along their nonzero coefficients,
-the map `T_F` induced by any matrix `F` from `N` to `N'` satisfies
+/-- **The induced maps of bounded type `D` structures.** Over a ring of characteristic two, if `N`
+and `N'` are bounded, the map `T_F` induced by any matrix `F` from `N` to `N'` satisfies
 `∂' ∘ T_F + T_F ∘ ∂ = T_{∂F}`, whatever the operations of `M`. -/
-theorem typeABoxDifferential_typeABoxMap_of_lt [CharP R 2] (N : TypeDStructure d ι X)
-    (N' : TypeDStructure d ι X') (Mm : UngradedAInfinityRightModule d M) (h : X → ℕ)
-    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (h' : X' → ℕ)
-    (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) (F : Matrix X X' A) (φ : X → M) :
+theorem typeABoxDifferential_typeABoxMap_of_isBounded [CharP R 2] {N : TypeDStructure d ι X}
+    {N' : TypeDStructure d ι X'} (Mm : UngradedAInfinityRightModule d M) (hN : N.IsBounded)
+    (hN' : N'.IsBounded) (F : Matrix X X' A) (φ : X → M) :
     N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) +
         typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) =
       typeABoxMap N N' Mm (morphismDifferential N N' F) φ :=
-  (bound_of_lt Mm h hh h' hh').typeABoxDifferential_typeABoxMap F φ
+  (exists_bound_of_isBounded Mm hN hN').choose_spec.typeABoxDifferential_typeABoxMap F φ
 
-/-- **The induced map with bounded type `D` structures as a sum over paths.** If heights on the
-generators of `N` and of `N'` strictly increase along their nonzero coefficients, `T_F φ` is the
-sum of `TauCeti.TypeDStructure.typeABoxMap_apply_eq_sum` over the paths of length `n` at most
-the sum of the largest heights plus one, whatever the operations of `M`. -/
-theorem typeABoxMap_apply_eq_sum_of_lt (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X')
-    (Mm : UngradedAInfinityRightModule d M) (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
-    (h' : X' → ℕ) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) (F : Matrix X X' A) (φ : X → M)
-    (z : X') :
-    typeABoxMap N N' Mm F φ z =
-      ∑ n ∈ range (univ.sup h + univ.sup h' + 2), ∑ l : Fin n, ∑ x : Fin (n + 1) → X ⊕ X',
-        if x (Fin.last n) = Sum.inr z then
-          Mm.act n (fun t => Function.update (fun _ => Matrix.fromBlocks N.coeff 0 0 N'.coeff) l
-            (Matrix.fromBlocks 0 F 0 0) t (x t.castSucc) (x t.succ)) (Sum.elim φ 0 (x 0))
-        else 0 :=
-  have hB := bound_of_lt Mm h hh h' hh'
-  typeABoxMap_apply_eq_sum N N' Mm F (fun n hn => hB.act_eq_zero n hn _ fun _ =>
-    hB.fromBlocks_mem F) φ z
-
-/-- **Additivity of the induced maps with bounded type `D` structures.** -/
-theorem typeABoxMap_add_of_lt (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X')
-    (Mm : UngradedAInfinityRightModule d M) (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
-    (h' : X' → ℕ) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) (F G : Matrix X X' A) :
+/-- **Additivity of the induced maps of bounded type `D` structures.** -/
+theorem typeABoxMap_add_of_isBounded {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'}
+    (Mm : UngradedAInfinityRightModule d M) (hN : N.IsBounded) (hN' : N'.IsBounded)
+    (F G : Matrix X X' A) :
     typeABoxMap N N' Mm (F + G) = typeABoxMap N N' Mm F + typeABoxMap N N' Mm G :=
-  (bound_of_lt Mm h hh h' hh').typeABoxMap_add F G
+  (exists_bound_of_isBounded Mm hN hN').choose_spec.typeABoxMap_add F G
 
 /-- **A homomorphism of bounded type `D` structures induces a chain map of box tensor products.**
-If `∂F = 0`, then `∂' ∘ T_F = T_F ∘ ∂`. -/
-theorem typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_lt [CharP R 2]
-    (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X') (Mm : UngradedAInfinityRightModule d M)
-    (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (h' : X' → ℕ)
-    (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) {F : Matrix X X' A}
+If `∂F = 0`, then `∂' ∘ T_F = T_F ∘ ∂`, whatever the operations of `M`. -/
+theorem typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_isBounded [CharP R 2]
+    {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'} (Mm : UngradedAInfinityRightModule d M)
+    (hN : N.IsBounded) (hN' : N'.IsBounded) {F : Matrix X X' A}
     (hF : morphismDifferential N N' F = 0) (φ : X → M) :
     N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) =
       typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) :=
   (add_eq_zero_iff_eq_of_charTwo R).mp <| by
-    rw [typeABoxDifferential_typeABoxMap_of_lt N N' Mm h hh h' hh', hF, typeABoxMap_zero,
+    rw [typeABoxDifferential_typeABoxMap_of_isBounded Mm hN hN', hF, typeABoxMap_zero,
       LinearMap.zero_apply]
 
 /-- **Homotopic homomorphisms of bounded type `D` structures induce homotopic chain maps of box
 tensor products.** If `∂H = F + G`, then `T_F + T_G = ∂' ∘ T_H + T_H ∘ ∂`. -/
-theorem typeABoxMap_add_typeABoxMap_of_lt [CharP R 2] (N : TypeDStructure d ι X)
-    (N' : TypeDStructure d ι X') (Mm : UngradedAInfinityRightModule d M) (h : X → ℕ)
-    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (h' : X' → ℕ)
-    (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) {F G H : Matrix X X' A}
-    (hH : morphismDifferential N N' H = F + G) (φ : X → M) :
+theorem typeABoxMap_add_typeABoxMap_of_isBounded [CharP R 2] {N : TypeDStructure d ι X}
+    {N' : TypeDStructure d ι X'} (Mm : UngradedAInfinityRightModule d M) (hN : N.IsBounded)
+    (hN' : N'.IsBounded) {F G H : Matrix X X' A} (hH : morphismDifferential N N' H = F + G)
+    (φ : X → M) :
     typeABoxMap N N' Mm F φ + typeABoxMap N N' Mm G φ =
       N'.typeABoxDifferential Mm (typeABoxMap N N' Mm H φ) +
         typeABoxMap N N' Mm H (N.typeABoxDifferential Mm φ) := by
-  rw [typeABoxDifferential_typeABoxMap_of_lt N N' Mm h hh h' hh', hH,
-    typeABoxMap_add_of_lt N N' Mm h hh h' hh', LinearMap.add_apply]
+  rw [typeABoxDifferential_typeABoxMap_of_isBounded Mm hN hN', hH,
+    typeABoxMap_add_of_isBounded Mm hN hN', LinearMap.add_apply]
 
 /-- **The induced map of a differential module.** For a differential right module, viewed as an
 `A∞` module, the map induced by `F` is `φ ↦ φ ⬝ F`, the action `TauCeti.continuationMap` of `F` on
@@ -476,7 +452,7 @@ theorem typeABoxMap_toUngradedAInfinityRightModule [CharP R 2] [Module Aᵐᵒ�
     (F : Matrix X X' A) :
     typeABoxMap N N' hM.toUngradedAInfinityRightModule F = continuationMap R M F := by
   refine LinearMap.ext fun φ => funext fun z => ?_
-  have hB : Bound N N' hM.toUngradedAInfinityRightModule Set.univ 2 :=
+  have hB : Bound N N' hM.toUngradedAInfinityRightModule 2 :=
     bound_of_act_eq_zero fun _ => hM.toUngradedAInfinityRightModule_act_eq_zero_of_two_le
   rw [hB.typeABoxMap_apply_eq_sum 0]
   simp only [sum_range_succ, range_zero, sum_empty, zero_add, Finset.univ_eq_empty,
@@ -549,16 +525,15 @@ variable {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'} {N'' : TypeDS
   {Mm : UngradedAInfinityRightModule d M} {G : Matrix X' X'' A} {hG : G ∈ morphisms N' N''}
   {hG' : morphismDifferential N' N'' G = 0} {K : ℕ}
 
-private theorem Bound.mono {U : Set (Matrix (X ⊕ X') (X ⊕ X') A)} {K' : ℕ}
-    (hB : Bound N N' Mm U K) (hK : K ≤ K') : Bound N N' Mm U K' :=
-  { hB with act_eq_zero := fun n hn => hB.act_eq_zero n (hK.trans hn) }
+private theorem Bound.mono {K' : ℕ} (hB : Bound N N' Mm K) (hK : K ≤ K') : Bound N N' Mm K' where
+  act_fromBlocks G n hn := hB.act_fromBlocks G n (hK.trans hn)
+  act_update G E n hn := hB.act_update G E n (hK.trans hn)
 
 /-- The `N'`-components of the map induced by `fromCols F H` into the mapping cone of `G` are the
 map induced by `F`: a path ending in `X'` never visits `X''`. -/
 private theorem typeABoxMap_cone_fromCols_apply_inl
-    {U : Set (Matrix (X ⊕ (X' ⊕ X'')) (X ⊕ (X' ⊕ X'')) A)}
-    {U₁ : Set (Matrix (X ⊕ X') (X ⊕ X') A)} (hB : Bound N (cone N' N'' G hG hG') Mm U K)
-    (hB₁ : Bound N N' Mm U₁ K) (F : Matrix X X' A) (H : Matrix X X'' A) (φ : X → M) (y : X') :
+    (hB : Bound N (cone N' N'' G hG hG') Mm K) (hB₁ : Bound N N' Mm K) (F : Matrix X X' A)
+    (H : Matrix X X'' A) (φ : X → M) (y : X') :
     typeABoxMap N (cone N' N'' G hG hG') Mm (Matrix.fromCols F H) φ (Sum.inl y) =
       typeABoxMap N N' Mm F φ y := by
   rw [typeABoxMap_apply, typeABoxMap_apply,
@@ -572,9 +547,8 @@ private theorem typeABoxMap_cone_fromCols_apply_inl
 /-- The `N''`-components of the map induced by `fromCols 0 H` into the mapping cone of `G` are the
 map induced by `H`: a path starting in `X` never visits `X'`. -/
 private theorem typeABoxMap_cone_fromCols_zero_apply_inr
-    {U : Set (Matrix (X ⊕ (X' ⊕ X'')) (X ⊕ (X' ⊕ X'')) A)}
-    {U₂ : Set (Matrix (X ⊕ X'') (X ⊕ X'') A)} (hB : Bound N (cone N' N'' G hG hG') Mm U K)
-    (hB₂ : Bound N N'' Mm U₂ K) (H : Matrix X X'' A) (φ : X → M) (z : X'') :
+    (hB : Bound N (cone N' N'' G hG hG') Mm K) (hB₂ : Bound N N'' Mm K) (H : Matrix X X'' A)
+    (φ : X → M) (z : X'') :
     typeABoxMap N (cone N' N'' G hG hG') Mm (Matrix.fromCols 0 H) φ (Sum.inr z) =
       typeABoxMap N N'' Mm H φ z := by
   rw [typeABoxMap_apply, typeABoxMap_apply,
@@ -586,14 +560,12 @@ private theorem typeABoxMap_cone_fromCols_zero_apply_inr
   exact sum_congr rfl fun n _ => ungradedMatrixAct_fromCols_zero_apply_inr_inr _ _ _ _ H G φ z
 
 /-- The core of `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero`
-and `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`: the
+and `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_isBounded`: the
 `X''`-components of the chain map identity for the map induced by `fromCols F 0` into the mapping
 cone of `G`. -/
 private theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul [CharP R 2]
-    {U : Set (Matrix (X ⊕ (X' ⊕ X'')) (X ⊕ (X' ⊕ X'')) A)}
-    {U₁ : Set (Matrix (X ⊕ X') (X ⊕ X') A)} {U₂ : Set (Matrix (X ⊕ X'') (X ⊕ X'') A)}
-    {U₃ : Set (Matrix (X' ⊕ X'') (X' ⊕ X'') A)} (hB : Bound N (cone N' N'' G hG hG') Mm U K)
-    (hB₁ : Bound N N' Mm U₁ K) (hB₂ : Bound N N'' Mm U₂ K) (hB₃ : Bound N' N'' Mm U₃ K)
+    (hB : Bound N (cone N' N'' G hG hG') Mm K) (hB₁ : Bound N N' Mm K) (hB₂ : Bound N N'' Mm K)
+    (hB₃ : Bound N' N'' Mm K)
     {F : Matrix X X' A} (hF : morphismDifferential N N' F = 0) (φ : X → M) :
     typeABoxMap N' N'' Mm G (typeABoxMap N N' Mm F φ) + typeABoxMap N N'' Mm (F * G) φ =
       N''.typeABoxDifferential Mm (typeABoxCompHomotopy N N' N'' Mm F G φ) +
@@ -647,32 +619,27 @@ theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero [CharP R 2]
       (bound_of_act_eq_zero hK) hF φ
 
 /-- **Composites of homomorphisms of bounded type `D` structures induce composites of chain maps
-up to homotopy.** Over a ring of characteristic two, let heights on the generators of `N`, `N'` and
-`N''` strictly increase along their nonzero coefficients, and let `F` from `N` to `N'` and `G` from
-`N'` to `N''` be cycles of the morphism differential. Then, whatever the operations of `M`,
-`T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂` with the homotopy
+up to homotopy.** Over a ring of characteristic two, let `N`, `N'` and `N''` be bounded, and let `F`
+from `N` to `N'` and `G` from `N'` to `N''` be cycles of the morphism differential. Then, whatever
+the operations of `M`, `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂` with the homotopy
 `K = TauCeti.TypeDStructure.typeABoxCompHomotopy`. -/
-theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt [CharP R 2] (N : TypeDStructure d ι X)
-    (N' : TypeDStructure d ι X') (N'' : TypeDStructure d ι X'')
-    (Mm : UngradedAInfinityRightModule d M) (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
-    (h' : X' → ℕ) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) (h'' : X'' → ℕ)
-    (hh'' : ∀ x y, N''.coeff x y ≠ 0 → h'' x < h'' y) {F : Matrix X X' A} {G : Matrix X' X'' A}
+theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_isBounded [CharP R 2]
+    {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'} {N'' : TypeDStructure d ι X''}
+    (Mm : UngradedAInfinityRightModule d M) (hN : N.IsBounded) (hN' : N'.IsBounded)
+    (hN'' : N''.IsBounded) {F : Matrix X X' A} {G : Matrix X' X'' A}
     (hF : morphismDifferential N N' F = 0) (hG : morphismDifferential N' N'' G = 0) (φ : X → M) :
     typeABoxMap N' N'' Mm G (typeABoxMap N N' Mm F φ) + typeABoxMap N N'' Mm (F * G) φ =
       N''.typeABoxDifferential Mm (typeABoxCompHomotopy N N' N'' Mm F G φ) +
         typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) := by
   rw [← morphismDifferential_withUnitIdem] at hF hG
-  rw [← withUnitIdem_coeff] at hh hh' hh''
-  -- The mapping cone of `G` is bounded by the height of `X''` shifted above that of `X'`.
-  have hB₃ := bound_of_lt Mm h' hh' h'' hh''
-  have hB := bound_of_lt (N' := cone _ _ G (mem_morphisms_withUnitIdem N' N'' G) hG)
-    Mm h hh (sumHeight h' h'')
-    (fun a b hab => hB₃.fromBlocks_mem G a b (by rwa [cone_coeff] at hab))
-  have hB₁ := bound_of_lt Mm h hh h' hh'
-  have hB₂ := bound_of_lt Mm h hh h'' hh''
+  have hC := isBounded_cone_withUnitIdem hN' hN'' hG
+  rw [← isBounded_withUnitIdem_iff] at hN hN' hN''
+  obtain ⟨K₀, hB⟩ := exists_bound_of_isBounded Mm hN hC
+  obtain ⟨K₁, hB₁⟩ := exists_bound_of_isBounded Mm hN hN'
+  obtain ⟨K₂, hB₂⟩ := exists_bound_of_isBounded Mm hN hN''
+  obtain ⟨K₃, hB₃⟩ := exists_bound_of_isBounded Mm hN' hN''
   -- Bring the four bounds to a common arity.
-  set K := (univ.sup h + univ.sup (sumHeight h' h'') + 2) + (univ.sup h + univ.sup h' + 2) +
-    (univ.sup h + univ.sup h'' + 2) + (univ.sup h' + univ.sup h'' + 2)
+  set K := K₀ + K₁ + K₂ + K₃
   simpa only [typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem,
     typeABoxCompHomotopy_withUnitIdem] using
     typeABoxMap_typeABoxMap_add_typeABoxMap_mul (hB.mono (K' := K) (by omega))
@@ -818,14 +785,6 @@ theorem typeABoxMap_idMorphism_apply_of_isBounded (hMm : Mm.IsStrictlyUnital ι)
   obtain ⟨K, hK⟩ := hN.exists_matrixAct_eq_zero
   exact typeABoxMap_idMorphism_apply hMm (K := K) (hK Mm) φ z
 
-/-- **The identity morphism of a type `D` structure with heights induces the action of the
-idempotents**, for a strictly unital module: `T_{id} φ` has `z`-component
-`m₂(φ z, ι (idem z))`. -/
-theorem typeABoxMap_idMorphism_apply_of_lt (hMm : Mm.IsStrictlyUnital ι) (h : X → ℕ)
-    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (φ : X → M) (z : X) :
-    typeABoxMap N N Mm N.idMorphism φ z = Mm.act 1 (fun _ => ι (N.idem z)) (φ z) :=
-  typeABoxMap_idMorphism_apply_of_isBounded hMm (N.isBounded_of_lt h hh) φ z
-
 /-- **The identity morphism induces the identity of `M ⊗ N`**, for a strictly unital module whose
 matrix module operations along `δ` vanish from some arity on. -/
 theorem typeABoxMap_idMorphism (hMm : Mm.IsStrictlyUnital ι) {K : ℕ}
@@ -848,13 +807,6 @@ theorem typeABoxMap_idMorphism_of_isBounded (hMm : Mm.IsStrictlyUnital ι) (hN :
     {φ : X → M} (hφ : φ ∈ N.typeABoxTensor Mm) : typeABoxMap N N Mm N.idMorphism φ = φ :=
   funext fun z => (typeABoxMap_idMorphism_apply_of_isBounded hMm hN φ z).trans
     (mem_typeABoxTensor_iff.mp hφ z)
-
-/-- **The identity morphism of a type `D` structure with heights induces the identity of
-`M ⊗ N`**, for a strictly unital module. -/
-theorem typeABoxMap_idMorphism_of_lt (hMm : Mm.IsStrictlyUnital ι) (h : X → ℕ)
-    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) {φ : X → M} (hφ : φ ∈ N.typeABoxTensor Mm) :
-    typeABoxMap N N Mm N.idMorphism φ = φ :=
-  typeABoxMap_idMorphism_of_isBounded hMm (N.isBounded_of_lt h hh) hφ
 
 /-- **Homotopy invariance of the box tensor product with a bounded module.** Over a ring of
 characteristic two, let `M` be strictly unital with operations `m_{k+1}` vanishing for `k ≥ K`.
@@ -884,15 +836,13 @@ theorem typeABoxMap_typeABoxMap_add_of_act_eq_zero [CharP R 2] (hMm : Mm.IsStric
     (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero N N' N Mm hK hF hG φ) h₂
 
 /-- **Homotopy invariance of the box tensor product of bounded type `D` structures.** Over a ring
-of characteristic two, let `M` be strictly unital, and let heights on the generators of `N` and
-`N'` strictly increase along their nonzero coefficients. Let `F` from `N` to `N'` and `G` from `N'`
-to `N` be cycles of the morphism differential with `∂H = F * G + id`. Then on `M ⊗ N`,
-`T_G ∘ T_F + id = ∂ L + L ∂` with `L = K + T_H`, where `K` is
+of characteristic two, let `M` be strictly unital and `N` and `N'` bounded. Let `F` from `N` to `N'`
+and `G` from `N'` to `N` be cycles of the morphism differential with `∂H = F * G + id`. Then on
+`M ⊗ N`, `T_G ∘ T_F + id = ∂ L + L ∂` with `L = K + T_H`, where `K` is
 `TauCeti.TypeDStructure.typeABoxCompHomotopy`; see
 `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_of_act_eq_zero`. -/
-theorem typeABoxMap_typeABoxMap_add_of_lt [CharP R 2] (hMm : Mm.IsStrictlyUnital ι) (h : X → ℕ)
-    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (h' : X' → ℕ)
-    (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) {F : Matrix X X' A} {G : Matrix X' X A}
+theorem typeABoxMap_typeABoxMap_add_of_isBounded [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
+    (hN : N.IsBounded) (hN' : N'.IsBounded) {F : Matrix X X' A} {G : Matrix X' X A}
     {H : Matrix X X A} (hF : morphismDifferential N N' F = 0)
     (hG : morphismDifferential N' N G = 0)
     (hH : morphismDifferential N N H = F * G + N.idMorphism) {φ : X → M}
@@ -901,11 +851,11 @@ theorem typeABoxMap_typeABoxMap_add_of_lt [CharP R 2] (hMm : Mm.IsStrictlyUnital
       N.typeABoxDifferential Mm (typeABoxCompHomotopy N N' N Mm F G φ + typeABoxMap N N Mm H φ) +
         (typeABoxCompHomotopy N N' N Mm F G (N.typeABoxDifferential Mm φ) +
           typeABoxMap N N Mm H (N.typeABoxDifferential Mm φ)) := by
-  have h₂ := typeABoxMap_add_typeABoxMap_of_lt N N Mm h hh h hh hH φ
-  rw [typeABoxMap_idMorphism_of_lt hMm h hh hφ] at h₂
+  have h₂ := typeABoxMap_add_typeABoxMap_of_isBounded Mm hN hN hH φ
+  rw [typeABoxMap_idMorphism_of_isBounded hMm hN hφ] at h₂
   -- Add `T_G ∘ T_F + T_{F G} = ∂ K + K ∂` and `T_{F G} + id = ∂ T_H + T_H ∂`.
   exact add_eq_map_add_add_of_charTwo R _
-    (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt N N' N Mm h hh h' hh' h hh hF hG φ) h₂
+    (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_isBounded Mm hN hN' hN hF hG φ) h₂
 
 end StrictUnit
 

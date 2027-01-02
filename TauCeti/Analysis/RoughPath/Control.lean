@@ -9,6 +9,7 @@ public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.Topology.EMetricSpace.RVariation.Basic
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Group.IntervalSplitting
 
 /-!
 # Controls
@@ -39,6 +40,14 @@ The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mat
 * the sum `ω₁ + ω₂` of two controls.
 
 ## Main results
+
+On a densely ordered, conditionally complete linear order with the order topology,
+
+* `TauCeti.ControlOn.exists_toFun_le_half`: an interval can be split to halve the control.
+* `TauCeti.ControlOn.eq_zero_of_norm_le_mul_rpow`: an additive map bounded by `C ω(s, t) ^ θ`
+  with `θ > 1` vanishes on the simplex.
+
+Other control estimates include the following.
 
 * `TauCeti.ControlOn.toFun_le_toFun_right`, `TauCeti.ControlOn.toFun_le_toFun_left`,
   `TauCeti.ControlOn.toFun_le_toFun_of_le`: a control is monotone under enlarging the interval.
@@ -200,6 +209,73 @@ theorem length_toFun (s : Set ℝ) (a b : ℝ) : (length s).toFun a b = Real.toN
   (rfl)
 
 end ControlOn
+
+section Uniqueness
+
+open Filter
+
+variable {ι : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [DenselyOrdered ι] {a b : ι}
+
+/-- On a densely ordered, conditionally complete linear order with the order topology, a control
+on `[a, b]` can be split in halves. For `a ≤ s ≤ t ≤ b` there is `u ∈ [s, t]` with
+`ω(s, u) ≤ ω(s, t) / 2` and `ω(u, t) ≤ ω(s, t) / 2`. -/
+theorem ControlOn.exists_toFun_le_half (ω : ControlOn ι (Icc a b)) {s t : ι} (hs : a ≤ s)
+    (hst : s ≤ t) (ht : t ≤ b) :
+    ∃ u, s ≤ u ∧ u ≤ t ∧ (ω.toFun s u : ℝ) ≤ ω.toFun s t / 2 ∧
+      (ω.toFun u t : ℝ) ≤ ω.toFun s t / 2 := by
+  have hmem := Set.Icc_subset_Icc hs ht
+  have hf : ContinuousOn (ω.toFun s) (Icc s t) :=
+    ω.continuous.comp (continuousOn_const.prodMk continuousOn_id)
+      fun r hr ↦ ⟨⟨⟨hs, hst.trans ht⟩, hmem hr⟩, hr.1⟩
+  have hg : ContinuousOn (fun r ↦ ω.toFun r t) (Icc s t) :=
+    ω.continuous.comp (continuousOn_id.prodMk continuousOn_const)
+      fun r hr ↦ ⟨⟨hmem hr, ⟨hs.trans hst, ht⟩⟩, hr.2⟩
+  obtain ⟨u, hu, heq⟩ := isPreconnected_Icc.intermediate_value₂
+    (left_mem_Icc.2 hst) (right_mem_Icc.2 hst) hf hg (by simp [ω.zero_diag])
+    (by simp [ω.zero_diag])
+  have hsup := ω.superadd ⟨hs, hst.trans ht⟩ (hmem hu) ⟨hs.trans hst, ht⟩ hu.1 hu.2
+  rw [← NNReal.coe_le_coe, NNReal.coe_add] at hsup
+  refine ⟨u, hu.1, hu.2, ?_⟩
+  rw [heq] at hsup ⊢
+  constructor <;> linarith
+
+/-- **Uniqueness in the sewing lemma with a control.** Let `ω` be a control on `[a, b]` in a
+densely ordered, conditionally complete linear order with the order topology, and let `θ > 1`.
+A map `D` that is additive on the simplex of `[a, b]` and satisfies
+`‖D s t‖ ≤ C ω(s, t) ^ θ` there vanishes on that simplex. -/
+theorem ControlOn.eq_zero_of_norm_le_mul_rpow {F : Type*} [NormedAddGroup F]
+    (ω : ControlOn ι (Icc a b)) {θ : ℝ} (hθ : 1 < θ)
+    {C : ℝ} {D : ι → ι → F}
+    (hD : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → D s t = D s u + D u t)
+    (hDω : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖D s t‖ ≤ C * (ω.toFun s t : ℝ) ^ θ)
+    {s t : ι} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) : D s t = 0 := by
+  -- Halving the control `k` times gives `‖D s t‖ ≤ C⁺ ω(s, t) ^ θ (2 ^ (1 - θ)) ^ k`.
+  set r : ℝ := 2 ^ (1 - θ) with hr
+  have hr0 : 0 ≤ r := by positivity
+  let w := fun s t ↦ max C 0 * (ω.toFun s t : ℝ) ^ θ
+  have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
+  have hlim : Tendsto (fun k : ℕ ↦ w s t * r ^ k) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul (w s t)
+  refine norm_le_zero_iff.mp (ge_of_tendsto' hlim fun k ↦
+    norm_le_of_halves (G := fun _ ↦ D) (w := w) hr0 ?_ ?_ k hs hst ht)
+  · intro s t hs hst ht
+    exact (hDω s t hs hst ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+      (Real.rpow_nonneg (NNReal.coe_nonneg _) _))
+  · intro _ s t hs hst ht
+    obtain ⟨u, hsu, hut, h₁, h₂⟩ := ω.exists_toFun_le_half hs hst ht
+    refine ⟨u, hsu, hut, hD s u t hs hsu hut ht, ?_⟩
+    dsimp only [w]
+    rw [← mul_add, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (le_max_right _ _)
+    have hθ0 : 0 ≤ θ := by linarith
+    refine (add_le_add (Real.rpow_le_rpow (NNReal.coe_nonneg _) h₁ hθ0)
+      (Real.rpow_le_rpow (NNReal.coe_nonneg _) h₂ hθ0)).trans_eq ?_
+    rw [Real.div_rpow (NNReal.coe_nonneg _) zero_le_two, hr,
+      Real.rpow_sub zero_lt_two, Real.rpow_one]
+    ring
+
+end Uniqueness
 
 /-- **A path controlled by a control has finite variation.** Let `ω` be a control on `[a, b]`,
 `α > 0` and `C ∈ [0, ∞]`. If `edist (f y) (f x) ≤ C ω(x, y) ^ α` for `a ≤ x ≤ y ≤ b`, then the

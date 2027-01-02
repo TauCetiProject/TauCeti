@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Current.Boundary
 public import TauCeti.Geometry.Manifold.Current.Mass.FormCurrent
+import TauCeti.Geometry.Manifold.Current.SmulLeft
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Topology.Compactness.Normed
@@ -52,6 +54,8 @@ bounded in `L¹`, the setting of Taubes's large-parameter limits: there `i F_A` 
 * `TauCeti.Current.continuous_of_abs_apply_le`: a linear functional on test forms bounded on the
   unit-comass tests is continuous.
 * `TauCeti.Current.mkOfBound`: such a functional as a current, of mass at most the bound.
+* `TauCeti.Current.continuous_of_forall_isCompact`: a linear functional on test forms which, for
+  each compact set, is bounded on the unit-comass tests supported there is continuous.
 * `TauCeti.Current.isCompact_image_coe_mass_le`: currents of mass at most `C` are weakly compact.
 * `TauCeti.Current.isCompact_image_coe_mass_le_boundaryCLM_eq_zero`: so are closed currents of
   mass at most `C`.
@@ -154,6 +158,46 @@ theorem continuous_of_abs_apply_le {t : TestForm I M k →ₗ[ℝ] ℝ} {C : ℝ
     ofSupportedIn K) (BundleTest.continuous_ofSupportedIn K) K.isCompact
     (fun σ x hx ↦ Bundle.apply_eq_zero_of_notMem_closure fun h ↦
       hx (BundleTest.tsupport_ofSupportedIn_subset K σ h)) t ht
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- Continuity along a family of test forms may be checked after multiplying the forms by a
+function that does not change them. -/
+-- The topology of `X` is an implicit argument rather than an instance: it is applied to the
+-- fixed-support stages of test forms, whose frame topology is not an instance.
+private theorem continuous_comp_of_smulLeftCLM_eq {X : Type*} {_ : TopologicalSpace X}
+    {ι : X → TestForm I M k} (hι : Continuous ι) {χ : C^∞⟮I, M; ℝ⟯} {t : TestForm I M k → ℝ}
+    (ht : Continuous fun s ↦ t (BundleTest.smulLeftCLM χ s))
+    (hχ : ∀ σ, BundleTest.smulLeftCLM χ (ι σ) = ι σ) : Continuous (t ∘ ι) :=
+  (ht.comp hι).congr fun σ ↦ congrArg t (hχ σ)
+
+/-- **Functionals of order zero are continuous.** A linear functional on the test `k`-forms which,
+for every compact set `K`, is bounded on the tests of comass at most one supported in `K` is
+continuous for the test topology. -/
+theorem continuous_of_forall_isCompact [T2Space M] {t : TestForm I M k →ₗ[ℝ] ℝ}
+    (ht : ∀ K : Set M, IsCompact K → ∃ C : ℝ, ∀ s : TestForm I M k, closure {x | s x ≠ 0} ⊆ K →
+      (∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) → |t s| ≤ C) :
+    Continuous t := by
+  refine (BundleTest.continuous_iff_continuous_comp t).2 fun K ↦ ?_
+  -- Cut off by a smooth function which is one on `K`.
+  obtain ⟨ρ, hρ, hone, hρc, -, hρ₁⟩ :=
+    K.isCompact.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _)
+  obtain ⟨χ, rfl⟩ : ∃ χ : C^∞⟮I, M; ℝ⟯, ⇑χ = ρ := ⟨⟨ρ, hρ⟩, ContMDiffMap.coeFn_mk ρ hρ⟩
+  obtain ⟨C, hC⟩ := ht (tsupport χ) hρc
+  have hcont : Continuous (t ∘ₗ (BundleTest.smulLeftCLM χ).toLinearMap) := by
+    refine continuous_of_abs_apply_le (C := C) fun s hs ↦
+      hC _ ((BundleTest.tsupport_smulLeftCLM_subset χ s).trans inter_subset_left) fun x ↦ ?_
+    rw [ContinuousLinearMap.coe_coe, TestForm.norm_formEquiv_smulLeftCLM,
+      abs_of_nonneg (hρ₁ x).1]
+    exact (mul_le_of_le_one_left (norm_nonneg (TestForm.formEquiv s x)) (hρ₁ x).2).trans (hs x)
+  refine continuous_comp_of_smulLeftCLM_eq (BundleTest.continuous_ofSupportedIn K) hcont
+    fun s ↦ BundleTest.ext fun x ↦ (BundleTest.smulLeftCLM_apply χ _ x).trans ?_
+  by_cases hx : x ∈ (K : Set M)
+  · have h₁ : χ x = 1 := (eventually_nhdsSet_iff_forall.1 hone x hx).self_of_nhds
+    rw [h₁, one_smul]
+  · have h₀ := Bundle.apply_eq_zero_of_notMem_closure fun h ↦
+      hx (BundleTest.tsupport_ofSupportedIn_subset K s h)
+    exact ((congrArg (χ x • ·) h₀).trans (smul_zero _)).trans h₀.symm
 
 /-- **A linear functional bounded on the unit-comass tests is a current.** A linear functional
 `t` on the test `k`-forms with `|t s| ≤ C` for every test `s` of pointwise comass at most one, as a

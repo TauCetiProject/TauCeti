@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.NumberTheory.NumberField.Index.PowerBasis
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Roots
 import TauCeti.NumberTheory.NumberField.Minpoly
 
 /-!
@@ -46,6 +47,8 @@ field `ℚ[X] / (P)`.
   defining polynomials if and only if they are isomorphic.
 * `TauCeti.NumberField.definingPolys_rat`: the defining polynomials of `ℚ` are the `X - n` for
   `n : ℤ`.
+* `TauCeti.NumberField.nrRealPlaces_eq_card_roots_of_mem_definingPolys`: a defining polynomial of
+  `K` has `nrRealPlaces K` real roots.
 
 ## References
 
@@ -151,11 +154,10 @@ theorem nonempty_algEquiv_of_mem_definingPolys (hK : P ∈ definingPolys K)
     _root_.NumberField.RingOfIntegers.minpoly_rat_coe, hη]
 
 /-- **The stem field of a defining polynomial.** A number field is isomorphic over `ℚ` to
-`ℚ[X] / (P)` for each of its defining polynomials `P`. The irreducibility instance making the
-quotient a field always holds, by `irreducible_map_of_mem_definingPolys`. -/
-theorem nonempty_algEquiv_adjoinRoot_of_mem_definingPolys
-    [Fact (Irreducible (P.map (Int.castRingHom ℚ)))] (hP : P ∈ definingPolys K) :
+`ℚ[X] / (P)` for each of its defining polynomials `P`. -/
+theorem nonempty_algEquiv_adjoinRoot_of_mem_definingPolys (hP : P ∈ definingPolys K) :
     Nonempty (AdjoinRoot (P.map (Int.castRingHom ℚ)) ≃ₐ[ℚ] K) :=
+  have : Fact (Irreducible (P.map (Int.castRingHom ℚ))) := ⟨irreducible_map_of_mem_definingPolys hP⟩
   nonempty_algEquiv_of_mem_definingPolys
     (mem_definingPolys_adjoinRoot (monic_of_mem_definingPolys hP)) hP
 
@@ -198,5 +200,15 @@ theorem definingPolys_rat : definingPolys ℚ = Set.range fun n : ℤ ↦ X - C 
   · rintro ⟨n, rfl⟩
     refine ⟨monic_X_sub_C _, natDegree_X_sub_C _, n, by simp, ?_⟩
     exact eq_top_iff.mpr fun y _ ↦ Subalgebra.algebraMap_mem _ y
+
+/-- For any defining polynomial `P` of a number field `K`, the number of real infinite places of
+`K` equals the number of real roots of `P` (counted with multiplicity, which is `1` for every root
+by separability in characteristic zero). -/
+theorem nrRealPlaces_eq_card_roots_of_mem_definingPolys (hP : P ∈ definingPolys K) :
+    _root_.NumberField.InfinitePlace.nrRealPlaces K = (P.map (Int.castRingHom ℝ)).roots.card := by
+  obtain ⟨θ, rfl⟩ := mem_definingPolys.mp hP
+  rw [θ.powerBasis.nrRealPlaces_eq_card_roots_minpoly, IntegralPrimitiveElement.powerBasis_gen,
+    _root_.NumberField.RingOfIntegers.minpoly_rat_coe, ← aroots_def, Polynomial.aroots_map ℝ ℚ,
+    aroots_def, algebraMap_int_eq]
 
 end TauCeti.NumberField

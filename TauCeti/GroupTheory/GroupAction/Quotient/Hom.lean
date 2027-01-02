@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import TauCeti.GroupTheory.QuotientGroup.Congr
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # Equivariant maps out of a coset space
@@ -20,6 +23,10 @@ computes the effect of a change of base point between two coset spaces.
 
 * `Subgroup.quotientLift`: the equivariant map `G ⧸ H →[G] S` sending the coset of `x` to `x • s`,
   for a point `s` fixed by `H`.
+* `Subgroup.quotientMapₑ`: the map `G' ⧸ H' → G ⧸ H` induced by a homomorphism `f : G' →* G` with
+  `f H' ≤ H`, as a map equivariant along `f`.
+* `MonoidHom.mapCoset`: the induced map between coset spaces, equivariant
+  for compatible changes of the acting monoids.
 * `Subgroup.quotientHomEquivFixedPoints`: evaluation at the base coset is a bijection between
   `G ⧸ H →[G] S` and the fixed points of `H` in `S`.
 
@@ -27,6 +34,10 @@ computes the effect of a change of base point between two coset spaces.
 
 * `Subgroup.quotientHom_ext`: equivariant maps out of `G ⧸ H` that agree at the base coset are
   equal.
+* `Subgroup.range_quotientLift`, `Subgroup.quotientLift_injective_iff`: `quotientLift` has
+  image the orbit of `s`, and it is injective exactly when `H` is the stabilizer of `s`.
+* `Subgroup.quotientMapₑ_injective`, `Subgroup.quotientMapₑ_surjective`: criteria for the map of
+  coset spaces induced by a homomorphism to be injective and surjective.
 * `Subgroup.quotientHomEquivFixedPoints_symm_apply_mk`: the inverse of the evaluation sends a
   fixed point `s` to the map `x H ↦ x • s`.
 * `Subgroup.quotientHomEquivFixedPoints_comp`: the evaluation is natural in `S`.
@@ -35,6 +46,8 @@ computes the effect of a change of base point between two coset spaces.
 * `Subgroup.quotientHomEquivFixedPoints_comp_quotientLift`: if `K` fixes the coset of `g` in
   `G ⧸ H`, then precomposing with the map `x K ↦ x g H` and evaluating at `K` is the same as
   evaluating at `H` and applying `g`.
+* `Subgroup.quotientMapOfLE_smul`: for `H ≤ K`, the projection `G ⧸ H → G ⧸ K` is equivariant for
+  every action on `G` that descends to both quotients.
 
 ## References
 
@@ -64,6 +77,53 @@ variable {H} {s : S} {hs : s ∈ MulAction.fixedPoints H S}
 @[simp]
 theorem quotientLift_mk (x : G) : H.quotientLift s hs (QuotientGroup.mk x) = x • s :=
   (rfl)
+
+/-- The image of the map `x H ↦ x • s` is the orbit of `s`. -/
+@[simp]
+theorem range_quotientLift : Set.range (H.quotientLift s hs) = MulAction.orbit G s := by
+  rw [TauCeti.range_eq_orbit (map_smul (H.quotientLift s hs)), quotientLift_mk, one_smul]
+
+/-- The map `x H ↦ x • s` is injective if and only if `H` is the whole stabilizer of `s`. -/
+theorem quotientLift_injective_iff :
+    Function.Injective (H.quotientLift s hs) ↔ MulAction.stabilizer G s = H := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · simpa only [quotientLift_mk, one_smul, MulAction.stabilizer_quotient] using
+      TauCeti.MulAction.stabilizer_eq_of_injective (x := QuotientGroup.mk 1) _ h
+        fun g : G ↦ map_smul (H.quotientLift s hs) g _
+  · rintro rfl
+    -- By definition, `quotientLift` is here the map `MulAction.ofQuotientStabilizer G s`.
+    exact MulAction.injective_ofQuotientStabilizer G s
+
+/-- The map `G' ⧸ H' → G ⧸ H` of coset spaces induced by a homomorphism `f : G' →* G` that sends
+`H'` into `H`. It is equivariant along `f`. The underlying map is the projection to
+`G' ⧸ f⁻¹(H)` followed by `TauCeti.QuotientGroup.mapComap`. -/
+def quotientMapₑ {G' : Type*} [Group G'] {H' : Subgroup G'} (f : G' →* G) (h : H' ≤ H.comap f) :
+    G' ⧸ H' →ₑ[f] G ⧸ H where
+  toFun := TauCeti.QuotientGroup.mapComap f H ∘ quotientMapOfLE h
+  map_smul' g q := QuotientGroup.induction_on q fun x ↦ by
+    simp only [Function.comp_apply, MulAction.Quotient.smul_mk, quotientMapOfLE_apply_mk,
+      TauCeti.QuotientGroup.mapComap_mk, smul_eq_mul, map_mul]
+
+@[simp]
+theorem quotientMapₑ_mk {G' : Type*} [Group G'] {H' : Subgroup G'} (f : G' →* G)
+    (h : H' ≤ H.comap f) (x : G') : H.quotientMapₑ f h (x : G' ⧸ H') = (f x : G ⧸ H) :=
+  (congrArg (TauCeti.QuotientGroup.mapComap f H) (quotientMapOfLE_apply_mk h x)).trans
+    (TauCeti.QuotientGroup.mapComap_mk f H x)
+
+/-- The induced map of coset spaces is injective when `H'` is the whole preimage of `H`. -/
+theorem quotientMapₑ_injective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
+    (h : H' ≤ H.comap f) (h' : H.comap f ≤ H') : Function.Injective (H.quotientMapₑ f h) := by
+  obtain rfl := h.antisymm h'
+  refine (TauCeti.QuotientGroup.injective_mapComap f H).comp fun x y hxy ↦ ?_
+  induction x using QuotientGroup.induction_on
+  induction y using QuotientGroup.induction_on
+  simpa only [quotientMapOfLE_apply_mk] using hxy
+
+/-- The induced map of coset spaces is surjective when the image of `f` meets every coset of `H`. -/
+theorem quotientMapₑ_surjective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
+    (h : H' ≤ H.comap f) (hf : Function.Surjective fun x : G' ↦ (f x : G ⧸ H)) :
+    Function.Surjective (H.quotientMapₑ f h) := fun q ↦
+  (hf q).imp' _ fun _ hx ↦ (quotientMapₑ_mk f h _).trans hx
 
 /-- Two equivariant maps out of `G ⧸ H` are equal if they agree at the base coset. -/
 @[ext high]
@@ -133,4 +193,41 @@ theorem quotientHomEquivFixedPoints_comp_quotientLift (g : G)
   rw [← f.map_smul]
   exact congrArg f (congrFun QuotientGroup.smul_mk_one_eq_mk g).symm
 
+/-- For `L ≤ L'`, the projection `G ⧸ L → G ⧸ L'` is equivariant for every action on `G` that
+descends to both quotients. -/
+@[simp]
+theorem quotientMapOfLE_smul {M : Type*} [Monoid M] [MulAction M G] {L L' : Subgroup G}
+    [MulAction.QuotientAction M L] [MulAction.QuotientAction M L'] (h : L ≤ L') (m : M)
+    (q : G ⧸ L) : quotientMapOfLE h (m • q) = m • quotientMapOfLE h q := by
+  induction q using QuotientGroup.induction_on
+  simp only [MulAction.Quotient.smul_mk, quotientMapOfLE_apply_mk]
+
 end Subgroup
+
+namespace MonoidHom
+
+variable {H G : Type*} [Monoid H] [Group G]
+variable {H' G' : Type*} [Monoid H'] [Group G']
+  (a : H →* H') (γ : G →* G') {φ : H →* G} {φ' : H' →* G'}
+  {S : Subgroup G} {S' : Subgroup G'}
+  (hφ : ∀ h, γ (φ h) = φ' (a h)) (hr : S ≤ S'.comap γ)
+
+/-- The induced map on cosets, equivariant for the change of left labels. -/
+def mapCoset :
+    letI := MulAction.compHom (G ⧸ S) φ
+    letI := MulAction.compHom (G' ⧸ S') φ'
+    G ⧸ S →ₑ[a] G' ⧸ S' := by
+  letI := MulAction.compHom (G ⧸ S) φ
+  letI := MulAction.compHom (G' ⧸ S') φ'
+  exact {
+    toFun := S'.quotientMapₑ γ hr
+    map_smul' h q := by
+      rw [MulAction.compHom_smul_def, MulAction.compHom_smul_def, map_smulₛₗ, hφ] }
+
+@[simp↓]
+theorem mapCoset_mk (g : G) :
+    mapCoset a γ hφ hr (QuotientGroup.mk g) = QuotientGroup.mk (γ g) := by
+  unfold mapCoset
+  exact Subgroup.quotientMapₑ_mk _ _ _
+
+end MonoidHom

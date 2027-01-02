@@ -163,7 +163,7 @@ theorem cosphereGraphFunction_mk_smul {c : ℝ} (hc : 0 ≤ c) (z : CotangentBun
 
 section Graph
 
-variable [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
+variable [IsManifold I ∞ M] [T2Space M]
 
 /-- **The Liouville graph over the unit cosphere bundle moves each unit covector along its ray.**
 For the radial field `p ∂_p`, whose flow is `ψ_t(z) = eᵗ z`, the Liouville graph of `f` sends a

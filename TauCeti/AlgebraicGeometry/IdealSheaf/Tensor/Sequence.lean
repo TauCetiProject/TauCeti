@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Modules.Pullback.ProjectionMorphism
 
 /-!
 # Tensoring the exact sequence of a closed subscheme
@@ -36,6 +38,9 @@ the quotient map to the pullback unit. Thus every section of `i^* E` lifts if
 `H¹(X, E ⊗ I) = 0`. Conversely, if every global function on `V(I)` extends to `X`, then
 `H¹(X, I) → H¹(X, 𝒪)` is injective
 (`Scheme.IdealSheafData.eq_zero_of_cohomologyMap_sheafι_eq_zero`).
+If `E ⊗ I ⟶ E` is a monomorphism and every global section of `i^* E` lifts to `E`, then
+`H¹(X, E ⊗ I) → H¹(X, E)` is injective
+(`Scheme.IdealSheafData.cohomologyMap_tensorSheafι_one_injective`).
 
 ## References
 
@@ -96,15 +101,10 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules in
 theorem eq_zero_of_cohomologyMap_sheafι_eq_zero (hI : Function.Surjective I.subschemeι.appTop)
     {c : Cohomology I.sheaf 1} (hc : cohomologyMap I.sheafι 1 c = 0) : c = 0 := by
   have hS := I.shortExact_toPushforwardSubscheme
-  obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS 0 1 rfl c).1 hc
   have hsurj : Function.Surjective (Scheme.Modules.Hom.app I.toPushforwardSubscheme ⊤) := fun z ↦ by
     obtain ⟨a, ha⟩ := hI z
     exact ⟨a, (I.toPushforwardSubscheme_app a).trans ha⟩
-  obtain ⟨a, ha⟩ := hsurj (cohomologyZeroEquiv _ z)
-  refine (exact_cohomologyMap_cohomologyδ hS 0 1 rfl z).2 ⟨(cohomologyZeroEquiv _).symm a, ?_⟩
-  apply (cohomologyZeroEquiv _).injective
-  rw [cohomologyZeroEquiv_cohomologyMap, AddEquiv.apply_symm_apply]
-  exact ha
+  exact (injective_iff_map_eq_zero _).mp (hS.exact.cohomologyMap_f_one_injective hsurj) c hc
 
 /-- The canonical map from `M ⊗ ι_* 𝒪_{V(I)}` to `ι_* (ι^* M)`, given by the projection
 morphism and the right unitor. -/
@@ -140,19 +140,10 @@ theorem tensorPushforwardSubschemeHom_naturality {M N : X.Modules} (a : M ⟶ N)
 theorem tensorPushforwardSubschemeHom_unit (M : X.Modules) :
     (ρ_ M).inv ≫ M ◁ I.toPushforwardSubscheme ≫ I.tensorPushforwardSubschemeHom M =
       (pullbackPushforwardAdjunction I.subschemeι).unit.app M := by
-  have hε : I.toPushforwardSubscheme = ε (pushforward I.subschemeι) :=
-    I.toPushforwardSubscheme_def.trans (pushforward_ε I.subschemeι).symm
-  simp only [hε, tensorPushforwardSubschemeHom, Scheme.Hom.tensorPushforwardHom_def, Category.assoc]
-  let u : M ⟶ (pushforward I.subschemeι).obj ((pullback I.subschemeι).obj M) :=
-    (pullbackPushforwardAdjunction I.subschemeι).unit.app M
-  have h := whisker_exchange_assoc u (ε (pushforward I.subschemeι))
-    (μ (pushforward I.subschemeι) ((pullback I.subschemeι).obj M)
-        (𝟙_ I.subscheme.Modules) ≫
-      (pushforward I.subschemeι).map (ρ_ ((pullback I.subschemeι).obj M)).hom)
-  refine (congrArg ((ρ_ M).inv ≫ ·) h).trans ?_
-  rw [← Functor.LaxMonoidal.right_unitality (pushforward I.subschemeι)
-      ((pullback I.subschemeι).obj M),
-    rightUnitor_naturality u, Iso.inv_hom_id_assoc]
+  rw [toPushforwardSubscheme_def, tensorPushforwardSubschemeHom_def,
+    Scheme.Hom.rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom_assoc,
+    ← CategoryTheory.Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
+    Category.comp_id]
 
 /-- The projection formula for the closed immersion `ι : V(I) ⟶ X`:
 `E ⊗ ι_* 𝒪_{V(I)} ≅ ι_* (ι^* E)` for a vector bundle `E` on `X`. -/
@@ -218,6 +209,77 @@ theorem surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
     (I.surjective_tensorRestriction_of_subsingleton_cohomology_one E.obj h)
 
 end
+
+open TauCeti.AlgebraicGeometry.Scheme.Modules
+
+/-- Let `f : Y ⟶ X` be a closed immersion with ideal `J` such that `E ⊗ J ⟶ E` is a monomorphism. If
+every global section of `f^* E` lifts to `E`, then `H¹(X, E ⊗ J) → H¹(X, E)` is injective. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.cohomologyMap_tensorSheafι_one_injective
+    {Y : Scheme.{u}} (f : Y ⟶ X) [IsClosedImmersion f] (E : X.Modules)
+    [Mono (f.ker.tensorSheafι E)] (h : Function.Surjective (f.pullbackSections E ⊤)) :
+    Function.Injective (cohomologyMap (f.ker.tensorSheafι E) 1) :=
+  -- Sections over `⊤` of a pushforward are sections over the preimage of `⊤` by definition.
+  (f.exact_tensorSheafι_unit_app E).cohomologyMap_f_one_injective
+    fun z ↦ (h z).imp fun s hs ↦ (f.pullbackSections_apply E ⊤ s).symm.trans hs
+
+/-- If `E ⊗ I ⟶ E` is a monomorphism and every global section of the restriction of `E` to `V(I)`
+lifts to a global section of `E`, then `H¹(X, E ⊗ I) → H¹(X, E)` is injective. -/
+theorem cohomologyMap_tensorSheafι_one_injective (E : X.Modules) [Mono (I.tensorSheafι E)]
+    (h : Function.Surjective (I.subschemeι.pullbackSections E ⊤)) :
+    Function.Injective (cohomologyMap (I.tensorSheafι E) 1) := by
+  have hinj := @Scheme.Hom.cohomologyMap_tensorSheafι_one_injective X _ I.subschemeι _ E
+  rw [I.ker_subschemeι] at hinj
+  exact hinj h
+
+variable (k : Type u) [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  (I : X.IdealSheafData)
+
+/-- When all sections restrict to zero, tensoring with the ideal preserves the dimension
+of global sections, even without finite-dimensionality. -/
+theorem finrank_cohomology_zero_tensor_eq_of_pullbackSectionsLE_eq_zero
+    (E : FiniteLocallyFreeSheaf X)
+    (hz : ∀ s : Γ(E.obj, ⊤), I.subschemeι.pullbackSectionsLE E.obj ⊤ ⊤
+      I.subschemeι.preimage_top.ge s = 0) :
+    Module.finrank k (Cohomology (E.obj ⊗ I.sheaf) 0) =
+      Module.finrank k (Cohomology E.obj 0) := by
+  let j := I.tensorSheafι E.obj
+  have hi : Function.Injective (cohomologyMapBaseLinear k X j 0) := by
+    simpa only [coe_cohomologyMapBaseLinear] using cohomologyMap_injective j
+  refine (LinearEquiv.ofBijective (cohomologyMapBaseLinear k X j 0) ⟨hi, ?_⟩).finrank_eq
+  intro x
+  let s := cohomologyZeroBaseLinearEquiv k X E.obj x
+  have he := hz s
+  rw [Scheme.Hom.pullbackSectionsLE_top, Scheme.Hom.pullbackSections_apply,
+    ← I.tensorPushforwardSubschemeHom_unit, Scheme.Modules.Hom.comp_app,
+    Scheme.Modules.Hom.comp_app] at he
+  have hi := (ConcreteCategory.bijective_of_isIso
+    ((I.tensorPushforwardSubschemeHom E.obj).app ⊤)).injective
+  -- Pushforward sections over ⊤ are definitionally sections over its inverse image.
+  -- Thus hi accepts the equality he directly, without rewriting the dependent section type.
+  have hS := I.shortExact_tensor_toPushforwardSubscheme E.obj
+  have := hS.mono_f
+  obtain ⟨a, ha⟩ := (Scheme.Modules.exact_app_of_mono hS.exact ⊤
+    ((ρ_ E.obj).inv.app ⊤ s)).mp (hi (he.trans (map_zero _).symm))
+  refine ⟨(cohomologyZeroBaseLinearEquiv k X _).symm a, ?_⟩
+  apply (cohomologyZeroBaseLinearEquiv k X E.obj).injective
+  rw [cohomologyZeroBaseLinearEquiv_naturality, LinearEquiv.apply_symm_apply]
+  dsimp only [j]
+  rw [I.tensorSheafι_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  -- The target of the first arrow is E ⊗ 𝟙. Rewriting the functor map alone
+  -- would also transport the section a in its dependent source.
+  change (E.obj ◁ I.sheafι).app ⊤ a = _ at ha
+  rw [ha]
+  exact (ρ_ E.obj).modules_inv_hom_id_app_apply ⊤ s
+
+/-- If imposing vanishing along a closed subscheme strictly lowers the dimension
+of global sections, some section of the vector bundle restricts nontrivially. -/
+theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (E : FiniteLocallyFreeSheaf X)
+    (h : Module.finrank k (Cohomology (E.obj ⊗ I.sheaf) 0) <
+      Module.finrank k (Cohomology E.obj 0)) :
+    ∃ s : Γ(E.obj, ⊤), I.subschemeι.pullbackSectionsLE E.obj ⊤ ⊤ I.subschemeι.preimage_top.ge s ≠
+      0 := by
+  by_contra! hz
+  exact h.ne (I.finrank_cohomology_zero_tensor_eq_of_pullbackSectionsLE_eq_zero k E hz)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

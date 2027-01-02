@@ -337,6 +337,14 @@ theorem heights_map (f : Γ →+o Γ') (n : ℕ) :
   simp only [heights, map_start, map_initialHeight, map_slope]
   split_ifs <;> simp [map_sum]
 
+/-- Truncation commutes with changing the value monoid. -/
+@[simp]
+theorem truncate_map (f : Γ →+o Γ') (n : ℕ) :
+    (d.map f).truncate n = (d.truncate n).map f := by
+  apply FiniteSlopeData.ext_of_slope (by simp) (by simp) (by simp)
+  intro i
+  simp
+
 end AddCommMonoid
 
 /-- Infinite slope data is determined by the heights it represents: the starting index, the
@@ -366,6 +374,63 @@ theorem heights_injective [AddCancelCommMonoid Γ] :
     exact add_left_cancel h1
   subst hf
   rfl
+
+end InfiniteSlopeData
+
+/-! ### Horizontal translation of unit slopes -/
+
+namespace FiniteSlopeData
+
+variable (d : FiniteSlopeData Γ) (k : ℕ)
+
+/-- Move the anchor of a finite polygon to the right by `k`. -/
+def translate : FiniteSlopeData Γ := { d with start := d.start + k }
+
+@[simp] theorem translate_start : (d.translate k).start = d.start + k := (rfl)
+
+@[simp] theorem translate_initialHeight :
+    (d.translate k).initialHeight = d.initialHeight := (rfl)
+
+@[simp] theorem translate_length : (d.translate k).length = d.length := (rfl)
+
+@[simp] theorem translate_slope (i : Fin (d.translate k).length) :
+    (d.translate k).slope i = d.slope (i.cast (d.translate_length k)) := (rfl)
+
+/-- The translated heights are infinite on the vacated indices. -/
+@[simp] theorem heights_translate [AddCommMonoid Γ] (n : ℕ) :
+    (d.translate k).heights n = if k ≤ n then d.heights (n - k) else ⊤ := by
+  rw [heights_def, heights_def, translate]
+  dsimp only
+  rw [← Nat.sub_sub, Nat.sub_right_comm]
+  split_ifs <;> first | rfl | omega
+
+end FiniteSlopeData
+
+namespace InfiniteSlopeData
+
+variable (d : InfiniteSlopeData Γ) (k : ℕ)
+
+/-- Move the anchor of a half-line polygon to the right by `k`. -/
+def translate : InfiniteSlopeData Γ := { d with start := d.start + k }
+
+@[simp] theorem translate_start : (d.translate k).start = d.start + k := (rfl)
+
+@[simp] theorem translate_initialHeight :
+    (d.translate k).initialHeight = d.initialHeight := (rfl)
+
+@[simp] theorem translate_slope (i : ℕ) : (d.translate k).slope i = d.slope i := (rfl)
+
+/-- The translated heights are infinite on the vacated indices. -/
+@[simp] theorem heights_translate [AddCommMonoid Γ] (n : ℕ) :
+    (d.translate k).heights n = if k ≤ n then d.heights (n - k) else ⊤ := by
+  rw [heights_def, heights_def, translate]
+  dsimp only
+  rw [← Nat.sub_sub, Nat.sub_right_comm]
+  split_ifs <;> first | rfl | omega
+
+/-- Translation preserves the number of unit slopes retained by truncation. -/
+@[simp] theorem truncate_translate (n : ℕ) :
+    (d.translate k).truncate n = (d.truncate n).translate k := (rfl)
 
 end InfiniteSlopeData
 

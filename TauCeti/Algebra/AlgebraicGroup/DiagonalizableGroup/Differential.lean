@@ -93,6 +93,23 @@ theorem _root_.Derivation.algEquivSelf_apply_single_one {R B X : Type*} [CommSem
       (d (MonoidAlgebra.single 1 1)) = 0 := by
   rw [← MonoidAlgebra.one_def, d.map_one_eq_zero, map_zero]
 
+/-- The differential of a product of characters is the sum of their differentials. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_mul {R B X : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (x y : X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (x * y) 1)) =
+      Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+          (d (MonoidAlgebra.single x 1)) +
+        Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+          (d (MonoidAlgebra.single y 1)) := by
+  have h : MonoidAlgebra.single (x * y) (1 : R) =
+      MonoidAlgebra.single x 1 * MonoidAlgebra.single y 1 := by
+    rw [MonoidAlgebra.single_mul_single, mul_one]
+  rw [h, Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, add_comm]
+  simp only [MonoidAlgebra.counit_single, CommSemiring.counit_apply, map_one, one_mul]
+
 /-- When a tangent vector of `D(X)` separates the characters of a set `s` in a domain `R`, `V` is
 torsion-free, and every character outside `s` has zero character space in `V`, the character space
 of each character in `s` equals the corresponding eigenspace of the differentiated action. -/

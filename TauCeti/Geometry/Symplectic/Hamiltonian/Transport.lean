@@ -72,16 +72,16 @@ theorem eq_hamiltonianVectorField_neg_iff (ω : SymplecticForm V) (H : V → ℝ
   rw [eq_hamiltonianVectorField_iff]
   simp [fderiv_neg]
 
-/-! ### Linear symplectomorphisms -/
+/-! ### Surjective maps preserving the pairings up to scale -/
 
 variable {ω₁ : SymplecticForm V} {ω₂ : SymplecticForm W} {e : V ≃ₗ[ℝ] W}
 
 section
 
-variable {D : V →L[ℝ] W} {r : ℝ} {x : V} {y : W}
+variable {D : V → W} {r : ℝ} {x : V} {y : W}
   {H H' : V → ℝ} {K K' : W → ℝ}
 
-/-- A surjective linear map transports a Hamiltonian vector when the symplectic
+/-- A surjective map transports a Hamiltonian vector when the symplectic
 pairing and the differential of the Hamiltonian transform by the same factor. -/
 theorem map_hamiltonianVectorField_of_surjective (hD : Function.Surjective D)
     (hω : ∀ u v, ω₂ (D u) (D v) = r * ω₁ u v)
@@ -103,6 +103,8 @@ theorem poissonBracket_eq_mul_of_surjective (hD : Function.Surjective D)
     ← map_hamiltonianVectorField_of_surjective hD hω hHK', hHK]
 
 end
+
+/-! ### Linear symplectomorphisms -/
 
 /-- **Linear symplectomorphisms carry Hamiltonian vector fields.** If `e : (V, ω₁) → (W, ω₂)` is a
 linear symplectomorphism, then `e` carries the Hamiltonian vector field of `H` at `x` to the

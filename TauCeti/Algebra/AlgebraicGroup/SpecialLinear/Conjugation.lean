@@ -5,8 +5,13 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
+import TauCeti.Algebra.Polynomial.Laurent.Symmetric
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 
 /-!
 # Conjugation from the special linear group to the projective general linear group
@@ -17,8 +22,13 @@ the conjugation matrix of the generic matrix of `SLₙ` and its inverse. Over ev
 value algebra it sends a determinant-one matrix to its inner automorphism of the matrix
 algebra. Over a field, its scheme-theoretic kernel is the represented centre of `SLₙ`, which
 for positive `n` is `μₙ`. This identifies the whole kernel scheme, including its infinitesimal
-structure when the characteristic divides `n`.
+structure when the characteristic divides `n`. The morphism commutes with base change
+(`TauCeti.SpecialLinear.baseChangeMap_conjugationMap_comp`).
 
+A class of invertible matrices over a commutative ring lifts to `SLₙ` exactly when its determinant
+is an `n`-th power (`TauCeti.SpecialLinear.pointOfMatrix_mem_range_mapDomain_conjugationMap_iff`).
+A cocharacter of `SL₂` becomes trivial in `PGL₂` at every unit of square one
+(`TauCeti.SpecialLinear.pointsHom_conjugationMap_two_comp_eq_one`).
 The morphism is surjective on algebraically closed field-valued points. That it is a central
 isogeny over a field is proved in `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny`.
 
@@ -35,7 +45,7 @@ open CategoryTheory WithConv
 
 namespace TauCeti.SpecialLinear
 
-universe u w
+universe u v w
 
 noncomputable section
 
@@ -50,6 +60,20 @@ def conjugationMap (R : Type u) [CommRing R] :
 theorem conjugationMap_def (R : Type u) [CommRing R] :
     conjugationMap n R =
       ProjectiveGeneralLinear.conjugationMap n R ≫ coordinateMap R n := (rfl)
+
+/-- **The homomorphism `SLₙ → PGLₙ` commutes with base change.** -/
+@[reassoc]
+theorem baseChangeMap_conjugationMap_comp (R : Type u) [CommRing R] (K : Type (max u v))
+    [CommRing K] [Algebra R K] :
+    CommHopfAlgCat.baseChangeMap (K := K) (conjugationMap n R) ≫
+        (coordinateHopfAlgebraBaseChangeIso R K n).hom =
+      (ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso n R K).hom ≫
+        conjugationMap n K := by
+  rw [conjugationMap_def, conjugationMap_def,
+    ← ProjectiveGeneralLinear.baseChangeMap_conjugationMap_comp_assoc,
+    ← baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom,
+    ← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
+    ← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp, Category.assoc]
 
 /-- **`SLₙ → PGLₙ` in coordinates**: the conjugation homomorphism sends the generic matrix of
 `GL_{n²}`, read in `O(PGLₙ)`, to the conjugation matrix of the generic matrix `X` of `SLₙ`, whose
@@ -106,6 +130,57 @@ theorem pointsMulEquiv_conjugationMap {R : Type u} [CommRing R]
   rw [hq] at h
   simpa only [conjugationMap_def, CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom,
     AlgHom.comp_assoc] using h
+
+/-- On `B`-points, `SLₙ → PGLₙ` sends a matrix to its class. -/
+theorem mapDomain_conjugationMap {R : Type u} [CommRing R] {B : Type w} [CommRing B] [Algebra R B]
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) :
+    BialgHom.mapDomain (conjugationMap n R).hom g =
+      ProjectiveGeneralLinear.pointOfMatrix n
+        (Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := B) n g)) := by
+  apply (ProjectiveGeneralLinear.pointsMulEquiv n R (CommAlgCat.of R B)).injective
+  rw [ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix, BialgHom.mapDomain_apply]
+  exact pointsMulEquiv_conjugationMap n (CommAlgCat.of R B) g
+
+/-- **A cocharacter of `SL₂`, composed with `SL₂ → PGL₂`, is trivial at every unit `u` with
+`u ^ 2 = 1`**, in particular at `-1`, on points with values in any commutative algebra. -/
+theorem pointsHom_conjugationMap_two_comp_eq_one {R : Type u} [CommRing R] {B : Type w}
+    [CommRing B] [Algebra R B]
+    (ν : coordinateHopfAlgebra R 2 ⟶ _root_.CommHopfAlgCat.of R (LaurentPolynomial R))
+    {u : Bˣ} (hu : u ^ 2 = 1) :
+    Cocharacter.pointsHom B (conjugationMap 2 R ≫ ν).hom u = 1 := by
+  have hinv : u⁻¹ = u := inv_eq_of_mul_eq_one_left (by rw [← sq, hu])
+  let M (w : Bˣ) := pointsMulEquiv (R := R) (A := B) 2 (Cocharacter.pointsHom B ν.hom w)
+  -- The matrix at `u` is its own inverse, that is, its adjugate, so its diagonal entries agree.
+  have hdiag : M u 0 0 = M u 1 1 := by
+    have h : M u = (M u)⁻¹ := by simp only [M, ← map_inv, hinv]
+    rw [h, Matrix.SpecialLinearGroup.inv_apply_zero_zero, ← h]
+  -- Inverting `T` negates an off-diagonal Laurent polynomial `p`. Its terms then cancel in pairs at
+  -- `u` and at `1`, except for the constant one, so `p` takes the same value at `u` and at `1`.
+  have hoff (i j : Fin 2) (hij : i ≠ j) : M u i j = 0 := by
+    let p := ν.hom ((GeneralLinear.genericMatrix R 2).map (coordinateMap R 2).hom i j)
+    have hM (w : Bˣ) : M w i j = laurentEval (R := R) w p := by
+      rw [coe_pointsMulEquiv_apply, Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply,
+        ofConv_toConv, AlgHom.comp_apply, ofConv_toConv, BialgHom.coe_toAlgHom]
+    have hneg (N : Matrix.SpecialLinearGroup (Fin 2) (LaurentPolynomial R)) :
+        N⁻¹ i j = -N i j := by
+      fin_cases i <;> fin_cases j
+      exacts [absurd rfl hij, N.inv_apply_zero_one, N.inv_apply_one_zero, absurd rfl hij]
+    have hp : LaurentPolynomial.invert p = -p := by
+      have h := congrArg (fun g ↦ (pointsMulEquiv (R := R) (A := LaurentPolynomial R) 2 g) i j)
+        (Cocharacter.genericPoint_oppositeCocharacter (A := R) ν.hom)
+      simp only [BialgHom.genericPoint_self, map_inv, hneg] at h
+      rwa [coe_pointsMulEquiv_apply, coe_pointsMulEquiv_apply, ofConv_toConv, ofConv_toConv,
+        BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, BialgHom.oppositeCocharacter_apply] at h
+    have hval (w : Bˣ) (hw : w⁻¹ = w) : M w i j = -algebraMap R B (p.coeff 0) := by
+      have h := congrArg (laurentEval (R := R) w) (LaurentPolynomial.toLaurent_trunc_add_invert p)
+      simpa [hp, hw, ← hM] using h.symm
+    rw [hval u hinv, ← hval 1 inv_one]
+    simp [M, hij]
+  rw [Cocharacter.pointsHom_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply, mapDomain_conjugationMap,
+    ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
+    Matrix.GeneralLinearGroup.mem_center_iff_entries, Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+  exact ⟨hoff 0 1 zero_ne_one, hoff 1 0 one_ne_zero, hdiag⟩
 
 /-- The scheme-theoretic kernel on any commutative value algebra consists precisely of the
 central special-linear matrices. -/
@@ -191,6 +266,28 @@ theorem mapPointsFunctor_conjugationMap_app_surjective {R : Type u} [CommRing R]
   have hs' : Matrix.ProjectiveSpecialLinearGroup.toPGL (QuotientGroup.mk g) = p := by
     simpa using hs
   exact (congrArg Matrix.ProjGenLinGroup.innerAut hs').trans hp
+
+/-- **A class of invertible matrices lifts to `SLₙ` exactly when its determinant is an `n`-th
+power**, over every commutative ring. -/
+theorem pointOfMatrix_mem_range_mapDomain_conjugationMap_iff {R : Type u} [CommRing R]
+    {B : Type w} [CommRing B] [Algebra R B] {g : Matrix.GeneralLinearGroup (Fin n) B} :
+    ProjectiveGeneralLinear.pointOfMatrix n g ∈
+        (BialgHom.mapDomain (A := B) (conjugationMap n R).hom).range ↔
+      ∃ c : Bˣ, c ^ n = Matrix.GeneralLinearGroup.det g := by
+  have h (s : Matrix.SpecialLinearGroup (Fin n) B) :
+      ProjectiveGeneralLinear.pointOfMatrix (R := R) n s.toGL =
+          ProjectiveGeneralLinear.pointOfMatrix n g ↔
+        s.toPGL = Matrix.ProjGenLinGroup.mk g := by
+    rw [← (ProjectiveGeneralLinear.pointsMulEquiv n R (CommAlgCat.of R B)).injective.eq_iff,
+      ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix,
+      ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix, ← Matrix.ProjGenLinGroup.innerAut_mk,
+      ← Matrix.ProjGenLinGroup.innerAut_mk, Matrix.ProjGenLinGroup.innerAut_injective.eq_iff,
+      MonoidHom.comp_apply]
+  have hdet := Matrix.ProjGenLinGroup.mk_mem_range_toPGL_iff (g := g)
+  rw [Fintype.card_fin] at hdet
+  rw [← hdet, MonoidHom.mem_range, MonoidHom.mem_range,
+    (pointsMulEquiv (R := R) (A := B) n).surjective.exists]
+  exact exists_congr fun s ↦ by rw [mapDomain_conjugationMap, h]
 
 end
 

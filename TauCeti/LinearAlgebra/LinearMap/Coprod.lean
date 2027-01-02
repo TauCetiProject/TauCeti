@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
-# Bijectivity and surjectivity of a coproduct of linear maps
+# Injectivity, surjectivity and bijectivity of a coproduct of linear maps
 
 The linear map `f.coprod g : M₁ × M₂ → M`, `(a, b) ↦ f a + g b`, is bijective exactly when `f`
 and `g` are injective and their ranges are complementary submodules of `M`. This is the linear
@@ -19,7 +19,11 @@ algebra behind recognising an internal direct sum decomposition `M = range f ⊕
 behind inverse-function-theorem arguments whose differential has the form `(a, b) ↦ f a + g b`.
 For two vectors `a` and `b`, the map `(s, t) ↦ s • a - t • b` out of `R × R` is injective exactly
 when `a` and `b` are linearly independent
-(`LinearMap.injective_fst_smulRight_sub_snd_smulRight_iff`).
+(`LinearMap.injective_fst_smulRight_sub_snd_smulRight_iff`). Changing the sign of `g` affects
+neither injectivity nor bijectivity of the coproduct (`LinearMap.injective_coprod_neg_iff`,
+`LinearMap.bijective_coprod_neg_iff`). Over a division ring, when `dim M₁ + dim M₂ ≤ dim M`, the
+coproduct is injective as soon as the two ranges span `M`
+(`LinearMap.injective_coprod_of_range_sup_eq_top`).
 
 The coproduct is onto when it can be solved slow first through a splitting `y = P y + (y - P y)`
 of `M`: if `g` reaches every part `P y`, and `f` read modulo `P` reaches every part `y - P y`,
@@ -85,6 +89,29 @@ theorem surjective_coprod_of_forall_exists_eq {f : M₁ →ₗ[R] M} {g : M₂ �
 
 end Coprod
 
+section Neg
+
+variable {R M₁ M₂ M : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommGroup M₂]
+  [Module R M₂] [AddCommGroup M] [Module R M]
+
+/-- The difference coproduct `(x, y) ↦ f x - g y` of two linear maps is injective if and only if
+their sum coproduct is. -/
+theorem injective_coprod_neg_iff (f : M₁ →ₗ[R] M) (g : M₂ →ₗ[R] M) :
+    Function.Injective (f.coprod (-g)) ↔ Function.Injective (f.coprod g) := by
+  have h : ⇑(f.coprod (-g)) = ⇑(f.coprod g) ∘ (Equiv.refl M₁).prodCongr (Equiv.neg M₂) := by
+    ext; simp
+  rw [h, Equiv.injective_comp]
+
+/-- The difference coproduct `(x, y) ↦ f x - g y` of two linear maps is bijective if and only if
+their sum coproduct is. -/
+theorem bijective_coprod_neg_iff (f : M₁ →ₗ[R] M) (g : M₂ →ₗ[R] M) :
+    Function.Bijective (f.coprod (-g)) ↔ Function.Bijective (f.coprod g) := by
+  have h : ⇑(f.coprod (-g)) = ⇑(f.coprod g) ∘ (Equiv.refl M₁).prodCongr (Equiv.neg M₂) := by
+    ext; simp
+  rw [h, Equiv.bijective_comp]
+
+end Neg
+
 /-- The map `(s, t) ↦ s • a - t • b` out of `R × R` is injective exactly when `a` and `b` are
 linearly independent. -/
 theorem injective_fst_smulRight_sub_snd_smulRight_iff {R M : Type*} [Ring R] [AddCommGroup M]
@@ -97,6 +124,25 @@ theorem injective_fst_smulRight_sub_snd_smulRight_iff {R M : Type*} [Ring R] [Ad
   · refine (injective_iff_map_eq_zero _).2 fun p hp ↦ ?_
     have h := LinearIndependent.pair_iff.1 hab p.1 (-p.2) (by simpa [sub_eq_add_neg] using hp)
     exact Prod.ext h.1 (neg_eq_zero.1 h.2)
+
+section Finrank
+
+variable {K V₁ V₂ V : Type*} [DivisionRing K] [AddCommGroup V₁] [Module K V₁]
+  [FiniteDimensional K V₁] [AddCommGroup V₂] [Module K V₂] [FiniteDimensional K V₂]
+  [AddCommGroup V] [Module K V]
+
+/-- If the ranges of `f` and `g` span `V` and `dim V₁ + dim V₂ ≤ dim V`, the map
+`(a, b) ↦ f a + g b` is injective. -/
+theorem injective_coprod_of_range_sup_eq_top {f : V₁ →ₗ[K] V} {g : V₂ →ₗ[K] V}
+    (hdim : Module.finrank K V₁ + Module.finrank K V₂ ≤ Module.finrank K V)
+    (h : range f ⊔ range g = ⊤) : Function.Injective (f.coprod g) := by
+  have hs : Function.Surjective (f.coprod g) := by rwa [← range_eq_top, range_coprod]
+  have : FiniteDimensional K V := .of_surjective _ hs
+  rw [← Module.finrank_prod] at hdim
+  exact (injective_iff_surjective_of_finrank_eq_finrank
+    (hdim.antisymm (finrank_le_finrank_of_surjective hs))).2 hs
+
+end Finrank
 
 section DivisionRing
 

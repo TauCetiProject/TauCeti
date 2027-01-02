@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
+import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Character
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Determinant
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
+
+/-!
+# The adjoint determinant of a parabolic subgroup
+
+Let `k` be a field of any characteristic and let `A` be a commutative `k`-algebra. If `M` is a
+reductive group over `k`, then `det (Ad g | Lie M) = 1` for all `g ∈ M(A)`: the determinant is a
+character of `M` which is trivial on the center, and such a character is trivial.
+
+Let `P` be an affine group of finite type with a smooth normal subgroup `N` such that `M = P ⧸ N` is
+reductive. Then for `p ∈ P(A)`
+
+`det (Ad p | Lie P) = det (Ad p | Lie N)`.
+
+The main example is a parabolic subgroup `P = M ⋉ N` of a reductive group, with unipotent radical
+`N`. For a local field `k` the normalized absolute value of this determinant is the modulus
+character of `P(k)`. This file proves the identity in two forms. Over a perfect field `P` may be any
+smooth connected group and `N` its unipotent radical. Over an arbitrary field `P = P(λ)` is the
+parabolic subgroup defined by a cocharacter `λ` of a smooth group, `N = U(λ)`, and the centralizer
+`Z(λ)` is assumed to be reductive.
+
+## Main declarations
+
+* `TauCeti.reductiveCommHopfAlgProperty.det_adjointRepresentation_eq_one`: the adjoint
+  representation of a reductive group has determinant one.
+* `TauCeti.reductiveCommHopfAlgProperty.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq`: the
+  adjoint determinant of an extension of a reductive group by a smooth group `N` is the determinant
+  on `Lie N`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical`: the case of the
+  unipotent radical, over a perfect field.
+* `TauCeti.reductiveCommHopfAlgProperty.det_adjointRepresentation_parabolic_eq`: the case of
+  the parabolic subgroup of a cocharacter, over any field.
+
+## References
+
+* A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), §§14.2 and 21.11.
+* J. S. Milne, *Algebraic Groups* (2017), Chapters 13, 19 and 21.
+-/
+
+public section
+
+open CategoryTheory TauCeti.Cocharacter
+
+namespace TauCeti
+
+universe u w
+
+variable {k : Type u} [Field k] {A : Type w} [CommRing A] [Algebra k A]
+
+namespace reductiveCommHopfAlgProperty
+
+/-- **The adjoint representation of a reductive group has determinant one**, over a field of any
+characteristic and for points with values in any commutative algebra. -/
+theorem det_adjointRepresentation_eq_one {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hG : reductiveCommHopfAlgProperty k G) (g : WithConv (G →ₐ[k] A)) :
+    LinearMap.det (Derivation.adjointRepresentation k G A g) = 1 := by
+  let _ := Derivation.adjointComodule (R := k) (H := G)
+  let b := Module.finBasis k (Module.Dual k (Bialgebra.CotangentSpace k G))
+  let χ : GroupLike k G := ⟨_, Comodule.isGroupLikeElem_det_coefficientMatrix (C := G) b⟩
+  -- The determinant is a character `χ` of `G`, and it is trivial on the center.
+  have hχ : χ = 1 := hG.groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal <|
+    (CommHopfAlgCat.mem_centerDefiningIdeal_iff G.obj).mpr fun B z hz ↦ by
+      rw [map_sub, map_one, sub_eq_zero]
+      exact (Derivation.det_adjointRepresentation b z).symm.trans <| by
+        rw [Derivation.adjointRepresentation_eq_one_of_isCentralPoint hz, map_one]
+  rw [Derivation.det_adjointRepresentation b g]
+  exact (congrArg g.ofConv (congrArg GroupLike.val hχ)).trans (map_one _)
+
+/-- **The adjoint determinant of an extension of a reductive group.** Let `f` be the coordinate map
+of a quotient homomorphism `P → M` onto a reductive group, with smooth kernel `N` cut out by `I`.
+Then `det (Ad p | Lie P) = det (Ad p | Lie N)` for every point `p` of `P`. -/
+theorem det_adjointRepresentation_eq_of_kernelHopfIdeal_eq
+    {M P : FiniteTypeCommHopfAlgCat.{u, u} k} (hM : reductiveCommHopfAlgProperty k M)
+    (f : M.obj ⟶ P.obj) (hf : Function.Injective f.hom) {I : HopfIdeal k P}
+    (hker : CommHopfAlgCat.kernelHopfIdeal f = I) (hI : I.IsNormal)
+    [Algebra.Smooth k (CommHopfAlgCat.quotient P.obj I)] (p : WithConv (P →ₐ[k] A)) :
+    LinearMap.det (Derivation.adjointRepresentation k P A p) =
+      LinearMap.det (hI.adjointRepresentation A p) := by
+  subst hker
+  have hsmooth := (_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal f
+    ((CommHopfAlgCat.Hom.faithfullyFlat_iff_injective f).mpr hf)).mpr inferInstance
+  rw [CommHopfAlgCat.det_adjointRepresentation_eq_mul f
+    (derivationCompLieHom_surjective_of_formallySmooth _ hsmooth.formallySmooth) p]
+  exact (congrArg _ (hM.det_adjointRepresentation_eq_one _)).trans (mul_one _)
+
+/-- **The adjoint determinant of the parabolic subgroup of a cocharacter**, over any field. Let `λ`
+be a cocharacter of a smooth affine group of finite type, given by `l` on coordinates, whose
+centralizer `Z(λ)` is reductive. Then `det (Ad p | Lie P(λ)) = det (Ad p | Lie U(λ))` for every
+point `p` of `P(λ)`. Here `U(λ)` is considered as a normal subgroup of `P(λ)`. -/
+theorem det_adjointRepresentation_parabolic_eq {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+    [Algebra.Smooth k G] (l : G →ₐc[k] LaurentPolynomial k)
+    (hZ : reductiveCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient G (leviDefiningHopfIdeal l)))
+    (p : WithConv (FiniteTypeCommHopfAlgCat.quotient G (parabolicDefiningHopfIdeal l) →ₐ[k] A)) :
+    LinearMap.det (Derivation.adjointRepresentation k _ A p) =
+      LinearMap.det ((BialgHom.isNormal_unipotentDefiningHopfIdeal_map_parabolic l
+        ).adjointRepresentation A p) := by
+  have := (BialgHom.isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal_map_parabolic l).smooth
+  exact hZ.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq
+    (P := FiniteTypeCommHopfAlgCat.quotient G (parabolicDefiningHopfIdeal l))
+    l.parabolicLimitToLeviCoordinateMap l.parabolicLimitToLeviCoordinateMap_injective
+    l.kernelHopfIdeal_parabolicLimitToLeviCoordinateMap _ p
+
+end reductiveCommHopfAlgProperty
+
+/-- **The adjoint determinant is computed on the unipotent radical.** Let `P` be a smooth connected
+affine group of finite type over a perfect field, for instance a parabolic subgroup of a reductive
+group. Then `det (Ad p | Lie P) = det (Ad p | Lie R_u(P))` for every point `p` of `P`. -/
+theorem FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical [PerfectField k]
+    (P : FiniteTypeCommHopfAlgCat.{u, u} k) [Algebra.Smooth k P]
+    (hconnected : geometricallyConnectedCommHopfAlgProperty k P.obj) (p : WithConv (P →ₐ[k] A)) :
+    LinearMap.det (Derivation.adjointRepresentation k P A p) =
+      LinearMap.det ((isNormal_unipotentRadicalDefiningIdeal P).adjointRepresentation A p) := by
+  have := (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal P).smooth
+  have hR := isNormal_unipotentRadicalDefiningIdeal P
+  exact (reductive_coinvariants_unipotentRadical P hconnected
+    ).det_adjointRepresentation_eq_of_kernelHopfIdeal_eq (CommHopfAlgCat.coinvariantsι hR)
+      (CommHopfAlgCat.faithfullyFlat_coinvariantsι hR).injective
+      (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hR) hR p
+
+end TauCeti

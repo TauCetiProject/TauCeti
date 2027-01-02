@@ -16,7 +16,8 @@ import Mathlib.Algebra.BigOperators.Fin
 For a ring homomorphism `f : R →+* S` of commutative semirings, changing the coefficients of the
 polynomials in the variables `σ` along `f` with `MvPolynomial.map f` is additive and sends
 `r • p` to `f r • map f p`, so it is an `f`-semilinear map
-(`MvPolynomial.mapSemilinear`).
+(`MvPolynomial.mapSemilinear`). Changing coefficients along `f` and then along `g` is changing them
+along `g.comp f` (`MvPolynomial.map_comp_map`).
 
 The polynomials with coefficients in the image of `ℕ` are the finite sums of monomials with
 coefficient `1`, repetitions allowed (`MvPolynomial.exists_eq_sum_monomial_one_of_mem_range_map`);
@@ -45,6 +46,12 @@ that `simp` can match the expression produced by `eval_map`. -/
 theorem eval₂_hom_apply (q : R →+* S) (g : σ → R) (p : MvPolynomial σ R) :
     eval₂ q (fun i => q (g i)) p = q (eval g p) :=
   (eval₂_comp q g p).symm
+
+/-- Changing the coefficients along `f` and then along `g` is changing them along `g.comp f`. -/
+@[simp]
+theorem map_comp_map {T : Type*} [CommSemiring T] (f : R →+* S) (g : S →+* T) :
+    (map (σ := σ) g).comp (map f) = map (g.comp f) :=
+  RingHom.ext (map_map f g)
 
 variable (σ) in
 /-- `MvPolynomial.map f` on the polynomials in the variables `σ`, as an `f`-semilinear map. -/

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.MonoidAlgebra.SubalgebraCoefficients
-import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
+import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -236,7 +236,7 @@ theorem exists_surjective_kerOfSurjective_le_of_baseChange [IsAlgClosed k] [Nont
   have hAle := (CommHopfAlgCat.baseChangeHopfIdeal_le_iff (K := K) Subtype.val_injective).mp hKle
   -- Specialize along a `k`-point of `A`, which exists by the weak Nullstellensatz.
   have : Algebra.FiniteType k A := A.fg_iff_finiteType.mp hAfg
-  obtain ⟨χ⟩ := nonempty_algHom_of_isAlgClosed (k := k) (A := A)
+  obtain ⟨χ⟩ := nonempty_algHom (k := k) (K := k) (A := A)
   let : Algebra A k := χ.toRingHom.toAlgebra
   have : IsScalarTower k A k := IsScalarTower.of_algebraMap_eq fun x ↦ (χ.commutes x).symm
   let e : CommHopfAlgCat.baseChange (K := k) (CommHopfAlgCat.baseChange (K := A) H) ≅ H :=

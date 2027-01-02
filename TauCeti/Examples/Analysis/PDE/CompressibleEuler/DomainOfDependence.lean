@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Galilean
 import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
+import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Monotone
 
 /-!
 # The domain of dependence of a ball for a constant cone field
@@ -15,6 +17,8 @@ Let `E` be nontrivial and finite-dimensional, and `c₀ > 0`. For the constant c
 on the slab `[0, T) × E`, the domain of dependence of the ball `{0} × B(y, R)` is the cone
 `‖x - t v₀ - y‖ < R - c₀ t`, whose slices move with the velocity `v₀` and shrink at the speed `c₀`.
 The case `v₀ = 0` is computed directly, and the general case is its image under a Galilean boost.
+On the half-space `[t₀, ∞) × E` the domain of dependence of `{t₀} × B(y, R)` is the cone
+`‖x - (t - t₀) v₀ - y‖ < R - c₀ (t - t₀)`.
 Nontriviality is needed, since on a point every curve is constant and the whole slab depends on the
 initial slice.
 -/
@@ -89,5 +93,46 @@ theorem futureDomainOfDependence_const_ball [FiniteDimensional ℝ E] [Nontrivia
   rw [h]
   ext q
   exact (himage _ q).trans (by simp)
+
+/-- **The domain of dependence of a ball in a half-space for a constant field** `(c₀, v₀)`: the cone
+over the ball `{t₀} × B(y, R)`, with slices moving at the velocity `v₀` and shrinking at the speed
+`c₀`. -/
+theorem futureDomainOfDependence_Ici_const_ball [FiniteDimensional ℝ E] [Nontrivial E] {c₀ : ℝ}
+    (hc : 0 < c₀) (v₀ y : E) (t₀ R : ℝ) :
+    futureDomainOfDependence (fun _ ↦ (c₀, v₀)) (Ici t₀ ×ˢ univ) ({t₀} ×ˢ ball y R) =
+      {p ∈ Ici t₀ ×ˢ univ | ‖p.2 - (p.1 - t₀) • v₀ - y‖ < R - c₀ * (p.1 - t₀)} := by
+  -- Translate the initial time to `0`.
+  have h := futureDomainOfDependence_comp_smul_add (κ := fun _ : ℝ × E ↦ (c₀, v₀))
+    (D := Ici t₀ ×ˢ univ) (S := {t₀} ×ˢ ball y R) one_pos (t₀, 0)
+  have hD : (fun q : ℝ × E ↦ (1 : ℝ) • q + (t₀, 0)) ⁻¹' (Ici t₀ ×ˢ univ) = Ici 0 ×ˢ univ := by
+    ext; simp
+  have hS : (fun q : ℝ × E ↦ (1 : ℝ) • q + (t₀, 0)) ⁻¹' ({t₀} ×ˢ ball y R) =
+      {0} ×ˢ ball y R := by
+    ext; simp
+  rw [hD, hS] at h
+  ext p
+  have hp : p ∈ futureDomainOfDependence (fun _ ↦ (c₀, v₀)) (Ici t₀ ×ˢ univ) ({t₀} ×ˢ ball y R) ↔
+      p - (t₀, 0) ∈ futureDomainOfDependence (fun _ ↦ (c₀, v₀)) (Ici 0 ×ˢ univ)
+        ({0} ×ˢ ball y R) := by
+    simp [h]
+  rw [hp]
+  -- Compare with a slab which ends after the point.
+  have hslab := futureDomainOfDependence_const_ball hc v₀ y R (p.1 - t₀ + 1)
+  have hsub : Ico 0 (p.1 - t₀ + 1) ×ˢ (univ : Set E) ⊆ Ici 0 ×ˢ univ :=
+    prod_mono_left Ico_subset_Ici_self
+  constructor
+  · intro hq
+    have hp₀ : 0 ≤ p.1 - t₀ := (futureDomainOfDependence_subset hq).1
+    have hq' := futureDomainOfDependence_inter_subset hsub
+      (fun q hq r hr ↦ ⟨⟨(causalPast_subset hr).1, (fst_le_of_mem_causalPast hr).trans_lt hq.1.2⟩,
+        mem_univ _⟩) ⟨hq, ⟨hp₀, lt_add_one _⟩, mem_univ _⟩
+    have hball : ({0} : Set ℝ) ×ˢ ball y R ⊆ Ico 0 (p.1 - t₀ + 1) ×ˢ univ :=
+      prod_mono (singleton_subset_iff.2 ⟨le_rfl, by linarith⟩) (subset_univ _)
+    rw [inter_eq_left.2 hball, hslab] at hq'
+    exact ⟨⟨sub_nonneg.1 hp₀, mem_univ _⟩, by simpa using hq'.2⟩
+  · rintro ⟨⟨hp₀, -⟩, hlt⟩
+    refine futureDomainOfDependence_mono (isHalfSpaceDomain_Ico_prod_univ 0 _) hsub Subset.rfl
+      (hslab.symm.subset ⟨⟨⟨sub_nonneg.2 hp₀, lt_add_one _⟩, mem_univ _⟩, ?_⟩)
+    simpa using hlt
 
 end TauCeti.CompressibleEuler.Examples

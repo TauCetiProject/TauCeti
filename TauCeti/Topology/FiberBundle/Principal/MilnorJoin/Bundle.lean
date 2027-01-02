@@ -39,6 +39,7 @@ of the base space.
 * `TauCeti.MilnorClassifyingSpace.localSection`, `TauCeti.MilnorBundleFiber`,
   `TauCeti.milnorTrivialization`, `coordChange_milnorTrivialization`,
   `instPrincipalBundleMilnorBundleFiber`, `MilnorBundleFiber.division_eq`,
+  `MilnorBundleFiber.totalSpaceEquiv`, `MilnorBundleFiber.totalSpaceEquiv_smul`,
   `instT2SpaceMilnorClassifyingSpace`, `ContinuousMonoidHom.milnorClassifyingSpaceMap`:
   atlas of principal `G`-bundle trivializations, Hausdorff base space, and group-homomorphism
   functoriality.
@@ -434,6 +435,18 @@ def totalSpaceEquiv (G : Type u) [Group G] :
 theorem proj_totalSpaceEquiv_apply (x : TotalSpace G (MilnorBundleFiber G)) :
     milnorClassifyingSpaceProj G (totalSpaceEquiv G x) = x.proj :=
   (milnorClassifyingSpaceProj_def _).trans (MulAction.orbitRel.Quotient.mem_orbit.mp x.snd.property)
+
+/-- The equivalence `totalSpaceEquiv G` is equivariant for the right actions of `G` on the total
+space of the fibres and on `MilnorTotalSpace G`. -/
+theorem totalSpaceEquiv_smul (g : Gᵐᵒᵖ) (x : TotalSpace G (MilnorBundleFiber G)) :
+    totalSpaceEquiv G (g • x) = g • totalSpaceEquiv G x := by
+  rw [totalSpaceEquiv_apply, totalSpaceEquiv_apply, TotalSpace.snd_smul,
+    MulAction.orbitRel.Quotient.orbit.coe_smul]
+
+/-- The inverse of `totalSpaceEquiv G` is equivariant for the right actions of `G`. -/
+theorem totalSpaceEquiv_symm_smul (g : Gᵐᵒᵖ) (p : MilnorTotalSpace G) :
+    (totalSpaceEquiv G).symm (g • p) = g • (totalSpaceEquiv G).symm p := by
+  rw [Equiv.symm_apply_eq, totalSpaceEquiv_smul, Equiv.apply_symm_apply]
 
 end Group
 

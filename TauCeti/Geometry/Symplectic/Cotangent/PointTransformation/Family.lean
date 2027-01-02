@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.PointTransformation.Transition
-public import Mathlib.Topology.Algebra.Support
 
 /-!
 # Field families in cotangent coordinates
@@ -27,21 +26,6 @@ namespace TauCeti
 variable {E F X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Dense range of the inverse derivative is enough to recover a momentum.
-This does not require differentiability of the forward chart. -/
-theorem _root_.OpenPartialHomeomorph.cotangentPointTransform_inj (e : OpenPartialHomeomorph E F)
-    {r : ℝ} (hr : r ≠ 0) {u v : E × StrongDual ℝ E} (hu : u.1 ∈ e.source)
-    (hv : v.1 ∈ e.source) (hd : DenseRange (fderiv ℝ e.symm (e u.1))) :
-    cotangentPointTransform e e.symm r u = cotangentPointTransform e e.symm r v ↔ u = v := by
-  refine ⟨fun h ↦ ?_, congrArg _⟩
-  have he := congrArg Prod.fst h
-  rw [cotangentPointTransform_fst, cotangentPointTransform_fst] at he
-  refine Prod.ext (e.injOn hu hv he) (DFunLike.coe_injective (hd.equalizer
-    u.2.continuous v.2.continuous (funext fun w ↦ ?_)))
-  have hp := congrArg (fun y : F × StrongDual ℝ F ↦ y.2 w) h
-  simp only [cotangentPointTransform_snd_apply, ← he] at hp
-  exact mul_left_cancel₀ hr hp
-
 variable [TopologicalSpace X] (e : X → OpenPartialHomeomorph E F) (r : X → ℝ)
   {z : X → E × StrongDual ℝ E}
 
@@ -55,8 +39,7 @@ theorem tsupport_sub_cotangentPointTransform
       cotangentPointTransform (e x) (e x).symm (r x) (w x)) = tsupport (z - w) := by
   apply congrArg closure
   ext x
-  rw [Function.mem_support, Function.mem_support, Pi.sub_apply, Ne, Ne,
-    sub_eq_zero, sub_eq_zero]
+  simp only [Function.mem_support, Pi.sub_apply, Ne, sub_eq_zero]
   exact not_congr ((e x).cotangentPointTransform_inj (hr x) (hz x) (hw x) (hd x))
 
 /-- The derivative of a cotangent transition preserves the closed support of a variation. -/
@@ -72,6 +55,6 @@ theorem tsupport_fderiv_cotangentPointTransform
   ext x
   have hi := (e x).isInvertible_fderiv_cotangentPointTransform (r x) (hr x)
     (z := z x) (hz x) (he x) (hg x) (hA x)
-  rw [Function.mem_support, Function.mem_support, Ne, Ne, map_eq_zero_iff _ hi.bijective.1]
+  simp only [Function.mem_support, Ne, map_eq_zero_iff _ hi.bijective.1]
 
 end TauCeti

@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Exact.Functor
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Square
+import Mathlib.CategoryTheory.Abelian.ShortExact
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Transporting exact structures along equivalences
@@ -42,6 +44,8 @@ data that `TauCeti.ExactK0.mapEquiv` uses to identify exact Grothendieck groups.
 * `TauCeti.ExactEquiv.ofReflectsConflations` and `TauCeti.ExactEquiv.exists_equiv_eq_iff`: an
   additive equivalence is exact as soon as its functor is conflation-exact and reflects
   conflations.
+* `TauCeti.ExactEquiv.eq_abelian`: an exact equivalence between abelian categories out of the
+  canonical exact structure is one onto the canonical exact structure.
 * `TauCeti.ExactStructure.transportExactEquiv`: an additive equivalence is an exact equivalence
   onto the transported exact structure.
 
@@ -193,14 +197,6 @@ private theorem inverseImageHasPullbacks (P : MorphismProperty C) [P.HasPullback
     hasLimit_of_iso (cospanCompIso e.inverse f g).symm
   exact CategoryTheory.Adjunction.hasLimit_of_comp_equivalence (cospan f g) e.inverse
 
-private theorem inverseImageIsStableUnderBaseChange (P : MorphismProperty C)
-    [P.IsStableUnderBaseChange] (e : C ≌ D) :
-    (P.inverseImage e.inverse).IsStableUnderBaseChange := by
-  constructor
-  intro X Y Y' S f g f' g' sq hf
-  exact MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := P)
-    (sq.map e.inverse) hf
-
 end MorphismProperty
 
 variable [Category.{v₁} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
@@ -235,7 +231,7 @@ noncomputable def transport (E : ExactStructure C) (e : C ≌ D) [e.functor.Addi
     exact inverseImageHasPullbacks E.deflations e
   isStableUnderBaseChange_deflations := by
     rw [transportConflationClass_deflations]
-    exact inverseImageIsStableUnderBaseChange E.deflations e
+    infer_instance
 
 /-- A short complex is a conflation in the transported exact structure exactly when its image
 under the inverse equivalence is a conflation in the source. -/
@@ -467,6 +463,14 @@ equivalence is. -/
 theorem conflation_map_inverse_iff (h : ExactEquiv E E') (S : ShortComplex D) :
     E.Conflation (S.map h.equiv.inverse) ↔ E'.Conflation S :=
   h.symm.conflation_map_iff S
+
+/-- If an exact equivalence from an abelian category with its canonical exact structure has an
+abelian target, then the exact structure of the target is the canonical one. -/
+theorem eq_abelian {A B : Type*} [Category* A] [Abelian A] [Category* B] [Abelian B]
+    {E : ExactStructure B} (h : ExactEquiv (.abelian A) E) : E = .abelian B :=
+  ExactStructure.ext _ _ fun S ↦ by
+    rw [← h.conflation_map_inverse_iff, ExactStructure.abelian_conflation,
+      ExactStructure.abelian_conflation, ShortExact.shortExact_map_iff]
 
 /-- A composite of exact equivalences is an exact equivalence. -/
 @[expose] protected def trans (h : ExactEquiv E E') (h' : ExactEquiv E' E'') : ExactEquiv E E'' :=

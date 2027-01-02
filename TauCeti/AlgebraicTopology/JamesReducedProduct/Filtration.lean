@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
 public import TauCeti.Topology.Category.TopPair.FatWedge
 public import TauCeti.Topology.Category.TopPair.Quotient
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The quotients of the word-length filtration of the James reduced product
@@ -41,7 +42,10 @@ Both quotients are formed with `TopPair.ordinaryPairQuotient`, for the pairs
 
 * `TauCeti.JamesReducedProduct.filtrationMk`: the reduction of words `Xʳ → J_r X`.
 * `TauCeti.JamesReducedProduct.filtrationPair`: the pair `(J_(r+1) X, J_r X)`, functorial in pointed
-  maps by `TauCeti.JamesReducedProduct.filtrationPairMap`.
+  maps by `TauCeti.JamesReducedProduct.filtrationPairMap`. Its subspace is the stage `J_r X` by
+  `TauCeti.JamesReducedProduct.filtrationPairSndIso`.
+* `TauCeti.JamesReducedProduct.filtrationQuotientLetterMul`: left multiplication by a letter,
+  `J_(r+1) X / J_r X → J_(r+2) X / J_(r+1) X`.
 * `TauCeti.JamesReducedProduct.filtrationQuotientHomeomorph`: the homeomorphism
   `Xʳ⁺¹ / fat wedge ≃ₜ J_(r+1) X / J_r X` induced by the reduction of words.
 
@@ -68,6 +72,7 @@ noncomputable section
 universe v u
 
 open Set Topology
+open scoped CategoryTheory
 
 namespace TauCeti
 
@@ -237,6 +242,35 @@ abbrev filtrationPair (r : ℕ) : TopPair.{u} :=
 instance (r : ℕ) : Nonempty (filtrationPair X x₀ r).snd :=
   ⟨⟨⟨1, one_mem_filtration _⟩, one_mem_filtration _⟩⟩
 
+variable (X x₀) in
+/-- The subspace of the pair `(J_(r+1) X, J_r X)` is the stage `J_r X`. -/
+def filtrationPairSndIso (r : ℕ) :
+    TopCat.of (filtration X x₀ r) ≅ (filtrationPair X x₀ r).snd :=
+  TopCat.isoOfHomeo (Homeomorph.Set.preimageVal (filtration_monotone r.le_succ)).symm
+
+-- Not a simp lemma: `simp` first unfolds the subspace of the pair in the implicit arguments of the
+-- left-hand side.
+/-- `filtrationPairSndIso` views a word of `J_r X` as a word of `J_(r+1) X`. -/
+theorem coe_filtrationPairSndIso_hom (r : ℕ) (w : filtration X x₀ r) :
+    ((filtrationPairSndIso X x₀ r).hom w).val = ⟨w, filtration_monotone r.le_succ w.property⟩ :=
+  congrArg Subtype.val (Homeomorph.Set.preimageVal_symm_apply (filtration_monotone r.le_succ) w)
+
+-- Not a simp lemma: `simp` first unfolds the subspace of the pair in the implicit arguments of the
+-- left-hand side.
+/-- The inverse of `filtrationPairSndIso` does not change the underlying word. -/
+theorem coe_filtrationPairSndIso_inv (r : ℕ) (w : (filtrationPair X x₀ r).snd) :
+    ((filtrationPairSndIso X x₀ r).inv w : JamesReducedProduct X x₀) = w.val.val :=
+  congrArg Subtype.val (Homeomorph.Set.preimageVal_apply (filtration_monotone r.le_succ) w)
+
+/-- Through `filtrationPairSndIso`, the structure map of the pair `(J_(r+1) X, J_r X)` is the
+inclusion of stages. -/
+@[reassoc]
+theorem filtrationPairSndIso_hom_comp_map (r : ℕ) :
+    (filtrationPairSndIso X x₀ r).hom ≫ (filtrationPair X x₀ r).map =
+      TopCat.ofHom (ContinuousMap.inclusion (filtration_monotone r.le_succ)) :=
+  -- The structure map of a pair `TopPair.ofSubset` is the inclusion by definition.
+  TopCat.ext (coe_filtrationPairSndIso_hom r)
+
 section Map
 
 open CategoryTheory
@@ -284,6 +318,96 @@ theorem filtrationPairMap_comp {Z : Type u} [TopologicalSpace Z] {z₀ : Z} (g :
       filtrationMap_comp g hg f hf, TopCat.ofHom_comp]
 
 end Map
+
+/-! ### Multiplication by a letter on the filtration quotients -/
+
+section LetterMul
+
+/-- Left multiplication by the letter `x`, as a map `J_r X → J_(r+1) X`. -/
+def filtrationLetterMul (x : X) (r : ℕ) : C(filtration X x₀ r, filtration X x₀ (r + 1)) where
+  toFun w := ⟨letter x * (w : JamesReducedProduct X x₀), letter_mul_mem_filtration x w.property⟩
+  continuous_toFun := ((continuous_const_mul _).comp continuous_subtypeVal).subtype_mk _
+
+@[simp]
+theorem coe_filtrationLetterMul (x : X) {r : ℕ} (w : filtration X x₀ r) :
+    (filtrationLetterMul x r w : JamesReducedProduct X x₀) =
+      letter x * (w : JamesReducedProduct X x₀) :=
+  (rfl)
+
+/-- Left multiplication by the letter `x` on the filtration quotients,
+`J_(r+1) X / J_r X → J_(r+2) X / J_(r+1) X`: the class of a word `w` goes to the class of `x w`. -/
+def filtrationQuotientLetterMul (x : X) (r : ℕ) :
+    C((filtrationPair X x₀ r).ordinaryPairQuotient,
+      (filtrationPair X x₀ (r + 1)).ordinaryPairQuotient) :=
+  (TopPair.ordinaryPairQuotientMap <|
+    TopPair.ofSubsetMap (TopCat.ofHom (filtrationLetterMul (x₀ := x₀) x (r + 1)))
+      fun _ hw => letter_mul_mem_filtration x hw).hom
+
+@[simp]
+theorem filtrationQuotientLetterMul_π (x : X) {r : ℕ} (w : filtration X x₀ (r + 1)) :
+    filtrationQuotientLetterMul x r ((filtrationPair X x₀ r).ordinaryPairQuotientπ w) =
+      (filtrationPair X x₀ (r + 1)).ordinaryPairQuotientπ (filtrationLetterMul x (r + 1) w) :=
+  (TopPair.ordinaryPairQuotientπ_naturality_apply _ _).trans
+    (congrArg _ (TopPair.ofSubsetMap_fst_apply _ _ _))
+
+@[simp]
+theorem filtrationQuotientLetterMul_basepoint (x : X) (r : ℕ) :
+    filtrationQuotientLetterMul x r (filtrationPair X x₀ r).ordinaryPairQuotientBasepoint =
+      (filtrationPair X x₀ (r + 1)).ordinaryPairQuotientBasepoint :=
+  TopPair.ordinaryPairQuotientMap_basepoint _
+
+/-- A reduced word of length at most `r + 1` is collapsed to the basepoint of
+`J_(r+1) X / J_r X` exactly when its length is at most `r`. -/
+theorem filtrationPair_ordinaryPairQuotientπ_eq_basepoint_iff {r : ℕ}
+    {w : filtration X x₀ (r + 1)} :
+    (filtrationPair X x₀ r).ordinaryPairQuotientπ w =
+        (filtrationPair X x₀ r).ordinaryPairQuotientBasepoint ↔
+      (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r := by
+  refine ((filtrationPair X x₀ r).ordinaryPairQuotientπ_eq_basepoint_iff w).trans ?_
+  rw [TopPair.range_ofSubset_map]
+  -- The subspace of the pair is by definition the stage `J_r X`.
+  exact Iff.rfl
+
+/-- Multiplication by the letter of the basepoint, the unit, is constant on the filtration
+quotients: it carries `J_(r+1) X` into itself. -/
+@[simp]
+theorem filtrationQuotientLetterMul_basepoint_left (r : ℕ)
+    (z : (filtrationPair X x₀ r).ordinaryPairQuotient) :
+    filtrationQuotientLetterMul x₀ r z =
+      (filtrationPair X x₀ (r + 1)).ordinaryPairQuotientBasepoint := by
+  obtain ⟨w, rfl⟩ := (filtrationPair X x₀ r).isQuotientMap_ordinaryPairQuotientπ.surjective z
+  rw [filtrationQuotientLetterMul_π, filtrationPair_ordinaryPairQuotientπ_eq_basepoint_iff,
+    coe_filtrationLetterMul, letter_basepoint, one_mul]
+  exact w.property
+
+/-- Multiplication by a letter other than the basepoint collapses only the basepoint of a
+filtration quotient. -/
+theorem filtrationQuotientLetterMul_eq_basepoint_iff {x : X} (hx : x ≠ x₀) {r : ℕ}
+    {z : (filtrationPair X x₀ r).ordinaryPairQuotient} :
+    filtrationQuotientLetterMul x r z =
+        (filtrationPair X x₀ (r + 1)).ordinaryPairQuotientBasepoint ↔
+      z = (filtrationPair X x₀ r).ordinaryPairQuotientBasepoint := by
+  obtain ⟨w, rfl⟩ := (filtrationPair X x₀ r).isQuotientMap_ordinaryPairQuotientπ.surjective z
+  rw [filtrationQuotientLetterMul_π, filtrationPair_ordinaryPairQuotientπ_eq_basepoint_iff,
+    filtrationPair_ordinaryPairQuotientπ_eq_basepoint_iff, coe_filtrationLetterMul,
+    mem_filtration_iff, mem_filtration_iff, length_mul, length_letter_of_ne hx]
+  omega
+
+/-- Multiplication by a letter on the filtration quotients is jointly continuous when the letter
+runs through a continuous family parametrized by a locally compact and compactly generated space. -/
+theorem continuous_filtrationQuotientLetterMul {K : Type v} [TopologicalSpace K]
+    [LocallyCompactSpace K] [UCompactlyGeneratedSpace.{u} K]
+    {g : K → X} (hg : Continuous g) (r : ℕ) :
+    Continuous fun p : K × (filtrationPair X x₀ r).ordinaryPairQuotient =>
+      filtrationQuotientLetterMul (g p.1) r p.2 := by
+  refine (filtrationPair X x₀ r).isQuotientMap_ordinaryPairQuotientπ.continuous_lift_prod_right ?_
+  simp only [filtrationQuotientLetterMul_π]
+  refine (filtrationPair X x₀ (r + 1)).ordinaryPairQuotientπ.hom.continuous.comp
+    (Continuous.subtype_mk ?_ _)
+  exact (continuous_mul_left_prod (continuous_letter hg)).comp
+    ((continuous_subtypeVal.comp continuous_snd).prodMk continuous_fst)
+
+end LetterMul
 
 variable (h : IsClosed ({x₀} : Set X)) (r : ℕ) [UCompactlyGeneratedSpace.{u} (Fin (r + 1) → X)]
 

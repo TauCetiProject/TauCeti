@@ -86,11 +86,9 @@ theorem differentialEntropy_conv_multivariateGaussian (hμ : MemLp id 2 μ) (ht 
   have hs := (sqrt_pos.mpr ht).ne'
   have he := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ) hs
   rw [sq_sqrt ht.le] at he
-  simp_rw [← ENNReal.ofNNReal_toNNReal] at he
-  rw [differentialEntropy_eq_neg_boltzmannEntropy, he, boltzmannEntropy_withDensity
-    (measurable_smoothedDensity μ 1 √t).real_toNNReal.aemeasurable]
-  simp_rw [Real.coe_toNNReal _ (smoothedDensity_nonneg μ 1 √t _)]
-  rw [potentialEnergy_of_integrable (integrable_smoothedDensity_mul_log hμ √t), EReal.coe_neg]
+  rw [he]
+  exact differentialEntropy_withDensity_ofReal (measurable_smoothedDensity μ 1 √t).aemeasurable
+    (.of_forall (smoothedDensity_nonneg μ 1 √t)) (integrable_smoothedDensity_mul_log hμ √t)
 
 /-- A single integrable bound for the time derivatives of the entropy integrand on a
 neighborhood of `t`. The broader Gaussian in the Laplacian estimate has variance `4t`. -/

@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax
 import Mathlib.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Ideal.ApproxKernel
@@ -88,10 +88,8 @@ namespace AMax
 theorem exists_eq_aeval_add_natCast_mul (ε : S) (z : AMax p ε) :
     ∃ (P : (WittVector p S)[X]) (w : AMax p ε),
       z = aeval (xiDivP p ε) P + (p : AMax p ε) * w := by
-  obtain ⟨y, hy⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
-    (Submodule.fg_span_singleton (p : AMaxPre p ε)) 1 z
-  rw [pow_one, Ideal.map_span, Set.image_singleton, map_natCast,
-    Ideal.mem_span_singleton] at hy
+  obtain ⟨y, hy⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub z 1
+  rw [pow_one, map_natCast] at hy
   obtain ⟨w, hw⟩ := hy
   have hy : y ∈ Algebra.adjoin (WittVector p S) {AMaxPre.xiDivP p ε} := by
     rw [AMaxPre.adjoin_xiDivP_eq_top]
@@ -114,8 +112,7 @@ theorem exists_eq_algebraMap_add_xiDivP_sub_mul (ε : S) (b : WittVector p S) (z
   have : IsAdicComplete I (AMax p ε) :=
     (IsAdicComplete.span_natCast_iff (S := AMax p ε) p).mpr inferInstance
   have hM : IsDerivedComplete I (WittVector p S × AMax p ε) :=
-    .of_exact LinearMap.inl_injective Function.Exact.inl_snd LinearMap.snd_surjective
-      .of_isAdicComplete .of_isAdicComplete
+    .prod .of_isAdicComplete .of_isAdicComplete
   -- modulo `p`, `x` is a polynomial `P` in `ξ / p`; divide `P` by `X - b`
   have happrox (x : AMax p ε) :
       ∃ (m : WittVector p S × AMax p ε) (y : AMax p ε), x = u m + (p : WittVector p S) • y := by
@@ -176,10 +173,8 @@ theorem exists_algebraMap_eq_natCast_pow_mul_sub (ε : S) (n : ℕ) (y : AMax p 
       algebraMap (WittVector p S) (AMax p ε) a =
         (p : AMax p ε) ^ d * (y - (p : AMax p ε) ^ n * w) := by
   -- `y` is congruent modulo `p ^ n` to the image of some `y₀ ∈ W(S)[ξ/p]`
-  obtain ⟨y₀, hy₀⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
-    (Submodule.fg_span_singleton _) n y
-  rw [Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow, map_natCast,
-    Ideal.mem_span_singleton'] at hy₀
+  obtain ⟨y₀, hy₀⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub y n
+  rw [map_natCast] at hy₀
   obtain ⟨w, hw⟩ := hy₀
   -- `y₀` lies in `W(S)[1/p]`, so a `p`-power multiple of it lies in `W(S)`
   obtain ⟨⟨a, ⟨_, d, rfl⟩⟩, ha⟩ := IsLocalization.surj (Submonoid.powers (p : WittVector p S))
@@ -189,7 +184,7 @@ theorem exists_algebraMap_eq_natCast_pow_mul_sub (ε : S) (n : ℕ) (y : AMax p 
     apply Subtype.ext
     simpa [mul_comm] using ha.symm
   rw [IsScalarTower.algebraMap_apply (WittVector p S) (AMaxPre p ε) (AMax p ε), h, map_mul,
-    map_pow, map_natCast, mul_comm ((p : AMax p ε) ^ n) w, hw, sub_sub_cancel]
+    map_pow, map_natCast, ← hw, sub_sub_cancel]
 
 end AMax
 
@@ -294,8 +289,8 @@ theorem theta_surjective (hsurj : Function.Surjective (fontaineTheta A p)) :
 theorem ker_theta (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}) :
     RingHom.ker (theta p ε hξ hθ) =
       Ideal.span {algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε)} := by
-  have hker' (a : WittVector p (PreTilt A p)) : fontaineTheta A p a = 0 ↔ xi p ε ∣ a := by
-    rw [← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker]
+  have hker' (a : WittVector p (PreTilt A p)) :=
+    (RingHom.dvd_iff_of_ker_eq_span _ hker a).symm
   refine RingHom.ker_eq_span_singleton_of_approx _ _
     ((algebraMap A (Localization.Away (p : A))).comp (fontaineTheta A p))
     (theta_algebraMap_wittVector p ε hξ hθ) (p := (p : WittVector p (PreTilt A p))) ?_ ?_

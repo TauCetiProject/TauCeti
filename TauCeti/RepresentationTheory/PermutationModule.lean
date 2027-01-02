@@ -33,6 +33,8 @@ own lemmas about the action.
 
 * `TauCeti.comapSMulCommClass`: pushing the support forward commutes with the coefficientwise
   scalars.
+* `TauCeti.ofDistribMulAction_comap_apply`: on a permutation module, `g` acts by
+  `Finsupp.lmapDomain` along `x ↦ g • x`.
 * `TauCeti.ofDistribMulActionComapEquiv`: the permutation module `X →₀ R` is the permutation
   representation `R[X]`.
 -/
@@ -55,6 +57,17 @@ theorem comapSMulCommClass {S M : Type*} [AddCommMonoid M] [DistribSMul S M] :
   smul_comm g s f := by simp only [Finsupp.comapSMul_def, Finsupp.mapDomain_smul]
 
 attribute [local instance] comapSMulCommClass
+
+/-- **The operators of a permutation module.** In the representation of `G` on `X →₀ M` that pushes
+the support forward (`Finsupp.comapDistribMulAction`), for any `R`-module `M` of coefficients, `g`
+acts by `Finsupp.lmapDomain` along `x ↦ g • x`. This is not a `simp` lemma: `simp` evaluates
+`Representation.ofDistribMulAction` on a vector `f` to `g • f`. -/
+theorem ofDistribMulAction_comap_apply [Semiring R] {M : Type*} [AddCommMonoid M] [Module R M]
+    (g : G) :
+    _root_.Representation.ofDistribMulAction R G (X →₀ M) g = Finsupp.lmapDomain M R (g • ·) :=
+  LinearMap.ext fun f => by
+    rw [_root_.Representation.ofDistribMulAction_apply_apply, Finsupp.comapSMul_def,
+      Finsupp.lmapDomain_apply]
 
 variable (R G X) [CommSemiring R]
 

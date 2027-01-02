@@ -130,8 +130,8 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_partialSum_of_hasLaw_gaussianR
     simpa [eLpNorm_sub_comm] using h0.const_mul (2 * exp 1 * δ)
   filter_upwards [ht.eventually (gt_mem_nhds one_pos)] with n hn
   have hT := hS2.sub (memLp_partialSum (n := n) fun i _ ↦ hZ i)
-  refine hT.aestronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one
-    hT.eLpNorm_ne_top 1 (fun (k : ℕ) hk ↦ ?_) (by rwa [NNReal.coe_one, one_pow, mul_one])
+  refine hT.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one 1
+    (fun (k : ℕ) hk ↦ ?_) (by rwa [NNReal.coe_one, one_pow, mul_one])
   have hk' : (2 : ℝ) ≤ 2 * k := by
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith

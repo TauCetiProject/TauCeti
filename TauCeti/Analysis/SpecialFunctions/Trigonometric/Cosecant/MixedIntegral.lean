@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
@@ -23,6 +26,10 @@ row sum in the weighted Hilbert inequality. The bound is that of Montgomery and 
 *Hilbert's inequality*, J. London Math. Soc. (2) **8** (1974), 73–82, Lemma 5. We use a
 real antiderivative: the cotangent and logarithmic corrections at the cut endpoints both
 have nonpositive sign.
+
+Between consecutive poles the kernel is log-convex, hence convex
+(`TauCeti.convexOn_inv_sin_sq_mul_inv_sin_sub_sq_Ioo_left` and `_right`), which is what the
+midpoint comparison of a row sum with this integral needs.
 -/
 
 public section
@@ -72,6 +79,44 @@ theorem continuousOn_inv_sin_sq_mul_inv_sin_sub_sq (a : ℝ) :
   have h₂ : ContinuousOn (fun x ↦ (sin (x - a) ^ 2)⁻¹) s :=
     (hs.pow 2).continuousOn.fun_inv₀ (fun _ hx ↦ pow_ne_zero _ hx.2)
   exact h₁.fun_mul h₂
+
+/-- On a convex set between poles of both factors, the mixed squared-cosecant kernel is
+log-convex, hence convex. The second factor is written with a shift `c` that differs from `a`
+by a multiple of `π`, so that the set lies between consecutive poles of `sin (x - c)`. -/
+private theorem convexOn_inv_sin_sq_mul_inv_sin_sub_sq {s : Set ℝ} {a c : ℝ}
+    (hs : Convex ℝ s) (h₀ : s ⊆ Ioo 0 π) (hc : s ⊆ Ioo c (c + π))
+    (hac : ∀ x, sin (x - a) ^ 2 = sin (x - c) ^ 2) :
+    ConvexOn ℝ s (fun x ↦ (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) := by
+  have h₁ : ConvexOn ℝ s (fun x ↦ log (sin x ^ 2)⁻¹) := convexOn_log_inv_sin_sq_Ioo.subset h₀ hs
+  have h₂ : ConvexOn ℝ s (fun x ↦ log (sin (x - c) ^ 2)⁻¹) := by
+    refine ((convexOn_log_inv_sin_sq_Ioo.translate_right (-c)).subset (fun x hx ↦ ?_) hs).congr
+      fun x _ ↦ by simp only [Function.comp_apply, neg_add_eq_sub]
+    obtain ⟨hl, hu⟩ := hc hx
+    exact ⟨by linarith, by linarith⟩
+  -- The exponential of a convex function is convex.
+  have hexp : ConvexOn ℝ s (fun x ↦ exp (log (sin x ^ 2)⁻¹ + log (sin (x - c) ^ 2)⁻¹)) := by
+    refine ⟨hs, fun x hx y hy u v hu hv huv ↦ ?_⟩
+    exact (exp_le_exp.mpr ((h₁.add h₂).2 hx hy hu hv huv)).trans
+      (convexOn_exp.2 (mem_univ _) (mem_univ _) hu hv huv)
+  refine hexp.congr fun x hx ↦ ?_
+  obtain ⟨hl, hu⟩ := hc hx
+  have hx₁ : 0 < sin x := sin_pos_of_pos_of_lt_pi (h₀ hx).1 (h₀ hx).2
+  have hx₂ : 0 < sin (x - c) := sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  dsimp only
+  rw [exp_add, exp_log (by positivity), exp_log (by positivity), hac]
+
+/-- The mixed squared-cosecant kernel is convex between its poles at `0` and `a`. -/
+theorem convexOn_inv_sin_sq_mul_inv_sin_sub_sq_Ioo_left {a : ℝ} (ha : a ≤ π) :
+    ConvexOn ℝ (Ioo 0 a) (fun x ↦ (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) :=
+  convexOn_inv_sin_sq_mul_inv_sin_sub_sq (c := a - π) (convex_Ioo 0 a)
+    (Ioo_subset_Ioo_right ha) (fun x hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+    fun x ↦ by rw [show x - (a - π) = x - a + π by ring, sin_add_pi, neg_sq]
+
+/-- The mixed squared-cosecant kernel is convex between its poles at `a` and `π`. -/
+theorem convexOn_inv_sin_sq_mul_inv_sin_sub_sq_Ioo_right {a : ℝ} (ha : 0 ≤ a) :
+    ConvexOn ℝ (Ioo a π) (fun x ↦ (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) :=
+  convexOn_inv_sin_sq_mul_inv_sin_sub_sq (c := a) (convex_Ioo a π)
+    (Ioo_subset_Ioo_left ha) (fun x hx ↦ ⟨hx.1, by linarith [hx.2]⟩) fun _ ↦ rfl
 
 /-- The oriented integral of the mixed squared-cosecant kernel on a pole-free interval,
 for a shift that is not a multiple of `π`, is the endpoint difference of
@@ -181,12 +226,7 @@ theorem integral_inv_sin_pi_mul_sq_mul_inv_sin_pi_mul_sub_sq_add_integral_le {a 
       by simpa only [mul_sub, mul_one] using mul_lt_mul_of_pos_left hr.2 pi_pos⟩
   have hcot {r : ℝ} (hr : 0 < r) (hr' : r < min a (1 - a)) : cot (π * r) ≤ (π * r)⁻¹ := by
     obtain ⟨h₁, h₂⟩ := lt_min_iff.mp hr'
-    have hpos : 0 < π * r := mul_pos pi_pos hr
-    have hhalf : π * r < π / 2 := calc
-      π * r < π * (1 / 2) := mul_lt_mul_of_pos_left (by linarith) pi_pos
-      _ = π / 2 := by ring
-    rw [← tan_inv_eq_cot]
-    exact inv_anti₀ hpos (le_tan hpos.le hhalf)
+    exact cot_le_inv (mul_pos pi_pos hr).le (by nlinarith [pi_pos])
   let f (x : ℝ) := (sin x ^ 2)⁻¹ * (sin (x - π * a) ^ 2)⁻¹
   have hsubst (l u : ℝ) :
       (∫ x in l..u, (sin (π * x) ^ 2)⁻¹ * (sin (π * (x - a)) ^ 2)⁻¹) =

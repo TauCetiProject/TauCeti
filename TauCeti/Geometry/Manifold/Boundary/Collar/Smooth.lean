@@ -57,8 +57,12 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar.contMDiff_of_comp`: a map out of a collared manifold is `C^m` if it is
   `C^m` on the interior and composed with the collar.
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
+* `TauCeti.SmoothCollar.image_depth_lt_mem_nhdsSet`: the part of depth less than any `a > 0` of a
+  collar is a neighbourhood of the boundary.
 * `TauCeti.SmoothCollar.apply_mem_interior_iff`: a point is sent to the interior exactly when its
   depth is nonzero.
+* `TauCeti.SmoothCollar.prodMk_notMem_boundary_prod_iff`: a pair of points of two collars lies off
+  the corner exactly when one of their depths is nonzero.
 * `TauCeti.SmoothCollar.apply_mem_of_isClopen`: a smooth collar keeps the depth segment over a
   boundary point inside every clopen set containing that point.
 * `TauCeti.SmoothCollar.isCollar`: a smooth collar is a topological collar of the boundary
@@ -200,6 +204,13 @@ theorem apply_mem_opensRange (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIio
 theorem opensRange_mem_nhdsSet : (c.opensRange : Set M) ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M) :=
   c.isOpen_range.mem_nhdsSet.2 c.boundary_subset_range
 
+/-- The part of depth less than `a > 0` of a smooth collar is a neighbourhood of the boundary. -/
+theorem image_depth_lt_mem_nhdsSet {a : ℝ} (ha : 0 < a) :
+    c '' {s | (s.2 : EuclideanHalfSpace 1).val 0 < a} ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M) := by
+  refine mem_nhdsSet_iff_forall.2 fun x hx ↦ ?_
+  simpa only [c.apply_zero] using
+    c.isOpenEmbedding.isOpenMap.image_mem_nhds (setOf_normalCoord_lt_mem_nhds one_pos ha ⟨x, hx⟩)
+
 /-- **A smooth collar is a diffeomorphism onto its image**, the open subset `c.opensRange` with
 the charts Mathlib restricts to it. -/
 def diffeomorphOpensRange :
@@ -284,6 +295,23 @@ theorem apply_mem_interior_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalI
   refine ⟨fun h ↦ by simp [h], fun h ↦ Subtype.ext ?_⟩
   rw [coe_normalIioOpensZero, ← EuclideanHalfSpace.normalRay_normalCoord (p.2 : _), h,
     EuclideanHalfSpace.normalRay_zero]
+
+section Pair
+
+variable {m : ℕ} {N : Type*} [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (m + 1)) N]
+  (d : SmoothCollar m k N)
+
+/-- A pair of points of two collars lies off the corner `∂M × ∂N` exactly when one of their
+collar depths is nonzero. -/
+theorem prodMk_notMem_boundary_prod_iff
+    (x : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
+    (y : ↥((𝓡∂ (m + 1)).boundary N) × normalIioOpens 1) :
+    (c x, d y) ∉ ((𝓡∂ (n + 1)).boundary M) ×ˢ ((𝓡∂ (m + 1)).boundary N) ↔
+      (x.2 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨ (y.2 : EuclideanHalfSpace 1).val 0 ≠ 0 := by
+  rw [mem_prod, not_and_or, ← mem_compl_iff, ← mem_compl_iff, ModelWithCorners.compl_boundary,
+    ModelWithCorners.compl_boundary, c.apply_mem_interior_iff, d.apply_mem_interior_iff]
+
+end Pair
 
 /-- A smooth collar sends the depth segment over a boundary point into every clopen set
 containing that point: the segment is connected and starts at the point. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Metrizable.Urysohn
+public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Data.Setoid.Basic
 public import TauCeti.Data.Setoid.Finite
@@ -26,6 +27,9 @@ Failure of reflexivity, symmetry or transitivity is witnessed on at most three l
 matrices of equivalence relations form a closed set (`Setoid.isClosed_range_relMatrix`).
 Hence `Setoid α` is compact Hausdorff, metrizable and second countable for countable `α`, and
 discrete for finite `α`. Pulling back along any map is continuous (`Setoid.continuous_comap`).
+An antitone family of relations indexed by a linear order, such as the partitions along a
+fragmentation path, converges from the left to the infimum of its earlier values
+(`Setoid.tendsto_nhdsLT_iInf_of_antitone`).
 
 For partitions of `ℕ`, the *cylinders* `Setoid.finCylinders` are the events that the
 restriction `Setoid.comap Fin.val` to the first `n` labels is a given partition of `Fin n`.
@@ -45,6 +49,7 @@ structure is in `TauCeti.MeasureTheory.Constructions.Setoid`.
 * `Setoid.isClosedEmbedding_relMatrix`: the matrix map is a closed embedding.
 * `Setoid.nhds_eq`, `Setoid.tendsto_nhds_iff`: neighbourhoods are given by agreement on
   finitely many pairs.
+* `Setoid.tendsto_nhdsLT_iInf_of_antitone`: an antitone family of relations has left limits.
 * `Setoid.finCylinders`, `Setoid.isTopologicalBasis_finCylinders`,
   `Setoid.countable_finCylinders`: the cylinders of partitions of `ℕ` form a countable clopen
   basis.
@@ -149,6 +154,22 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → Setoid α} {p 
 theorem continuous_comap (f : β → α) : Continuous (comap f : Setoid α → Setoid β) :=
   continuous_iff_continuousAt.2 fun p => tendsto_nhds_iff.2 fun a b =>
     tendsto_nhds_iff.1 (tendsto_id (x := 𝓝 p)) (f a) (f b)
+
+/-- **Left limits of refining families.** An antitone family of equivalence relations indexed by
+a linear order converges from the left to the infimum of its earlier values: a pair related at
+every earlier index stays related, and a pair separated at some earlier index stays separated
+from then on. -/
+theorem tendsto_nhdsLT_iInf_of_antitone {X : Type*} [TopologicalSpace X] [LinearOrder X]
+    [ClosedIicTopology X] {f : X → Setoid α} (hf : Antitone f) (x : X) :
+    Tendsto f (𝓝[<] x) (𝓝 (⨅ y : Set.Iio x, f y)) := by
+  refine tendsto_nhds_iff.2 fun a b => ?_
+  by_cases h : ∀ y < x, f y a b
+  · filter_upwards [self_mem_nhdsWithin] with y hy
+    exact iff_of_true (h y hy) (iInf_iff.2 fun y => h y y.property)
+  · push Not at h
+    obtain ⟨y₀, hy₀, hn⟩ := h
+    filter_upwards [Ioo_mem_nhdsLT hy₀] with y hy
+    exact iff_of_false (fun hy' => hn (hf hy.1.le hy')) fun h' => hn (iInf_iff.1 h' ⟨y₀, hy₀⟩)
 
 /-! ### Cylinders of partitions of `ℕ` -/
 

@@ -36,6 +36,8 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 ## Main declarations
 
 * `TauCeti.AdelicPoints.productLevel`: the subgroup `∏_v U_v` of `G(𝔸_{K,f})`.
+* `TauCeti.AdelicPoints.isOpen_productLevel_of_mem_nhds`: a product level is open if its factors
+  are open and at almost all places contain the components of a neighbourhood of `1`.
 * `TauCeti.IntegralModel.SIntegerModel.isOpen_productLevel`,
   `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel`: openness and compactness of a
   product level.
@@ -52,7 +54,7 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 public section
 
 open IsDedekindDomain Filter
-open scoped RestrictedProduct
+open scoped RestrictedProduct Topology
 
 namespace TauCeti
 
@@ -83,6 +85,23 @@ theorem productLevel_mono {U V : ∀ v, Subgroup (LocalPoints R K H v)} (h : ∀
     productLevel U ≤ productLevel V :=
   fun _ hx ↦ mem_productLevel.2 fun v ↦ h v (mem_productLevel.1 hx v)
 
+/-- A product level `∏_v U_v` is open if every `U_v` is open and there is a neighbourhood `W` of `1`
+whose points have their component at `v` in `U_v`, for almost all places `v`. -/
+theorem isOpen_productLevel_of_mem_nhds {U : ∀ v, Subgroup (LocalPoints R K H v)}
+    (hU : ∀ v, IsOpen (U v : Set (LocalPoints R K H v))) {W : Set (FiniteAdelicPoints R K H)}
+    (hW : W ∈ 𝓝 1) (hWU : ∀ᶠ v in cofinite, ∀ x ∈ W, finiteLocalProjection R K H v x ∈ U v) :
+    IsOpen (productLevel U : Set (FiniteAdelicPoints R K H)) := by
+  -- `∏_v U_v` contains the points of `W` whose component lies in `U_v` at the finitely many
+  -- exceptional places `v`.
+  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) <| mem_of_superset
+    (inter_mem hW ((biInter_mem (eventually_cofinite.1 hWU)).2 fun v _ ↦
+      ((hU v).preimage (continuous_finiteLocalProjection v)).mem_nhds ?_))
+    fun x ⟨hx, hxU⟩ ↦ mem_productLevel.2 fun v ↦ ?_
+  · simp
+  · by_cases hv : ∀ x ∈ W, finiteLocalProjection R K H v x ∈ U v
+    · exact hv x hx
+    · exact Set.mem_iInter₂.1 hxU v hv
+
 end AdelicPoints
 
 namespace IntegralModel.SIntegerModel
@@ -107,18 +126,10 @@ theorem isOpen_productLevel {U : ∀ v, Subgroup (LocalPoints R K H v)}
     (hU : ∀ v, IsOpen (U v : Set (LocalPoints R K H v)))
     (hMU : ∀ᶠ v in cofinite, M.level v ≤ U v) :
     IsOpen (productLevel U : Set (FiniteAdelicPoints R K H)) := by
-  -- `∏_v U_v` contains the open neighbourhood of `1` of the points with every component in the
-  -- restricting subgroup and, at the finitely many `v` where `M.level v ≤ U v` fails, in `U v`.
-  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) <| mem_of_superset
-    (inter_mem (M.isOpen_setOf_forall_finiteLocalProjection_mem_level.mem_nhds fun v ↦ ?_)
-      ((biInter_mem (eventually_cofinite.1 hMU)).2 fun v _ ↦
-        ((hU v).preimage (continuous_finiteLocalProjection v)).mem_nhds ?_))
-    fun x ⟨hx, hxU⟩ ↦ mem_productLevel.2 fun v ↦ ?_
-  · simp
-  · simp
-  · by_cases hv : M.level v ≤ U v
-    · exact hv (hx v)
-    · exact Set.mem_iInter₂.1 hxU v hv
+  refine isOpen_productLevel_of_mem_nhds hU
+    (M.isOpen_setOf_forall_finiteLocalProjection_mem_level.mem_nhds fun v ↦ ?_)
+    (hMU.mono fun v hv x hx ↦ hv (hx v))
+  simp
 
 /-- A product level `∏_v U_v` is compact if every `U_v` is compact and, at almost all places, is
 contained in the integral points of an integral model away from a finite set of places. -/

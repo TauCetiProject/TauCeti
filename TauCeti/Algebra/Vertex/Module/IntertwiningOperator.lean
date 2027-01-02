@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Fedor K. Popov, jcguu95
 -/
 module
 
 public import TauCeti.Algebra.Vertex.Module.Ordinary.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Vertex.Module.Identities
 import TauCeti.RingTheory.Binomial
 import Mathlib.Tactic.FastInstance
 import Mathlib.Tactic.Module
@@ -32,6 +33,12 @@ The definition, the commutator formula and the `L(0)` degree identity are adapte
 `FusionImpliesPivotal/ComplexIntertwiner.lean` in the Lean project `fusion-implies-pivotal`,
 developed with Codex GPT-6.
 
+The vacuum-coefficient section—mode vanishing, the morphism `vacuumModeHom`, and its
+injectivity—follows Fedor K. Popov's Lean_VOA
+[`VOA/Maintained/Intertwining/Huang/FusionUnit.lean`](https://github.com/jcguu95/Lean_VOA/blob/72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1/VOA/Maintained/Intertwining/Huang/FusionUnit.lean#L246-L310)
+at revision 72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1 (Apache 2.0), with the vacuum Jacobi
+specialization replacing the source's annihilator-closure step.
+
 The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: the mode indexed by
 `r` is the coefficient of `z^(-r-1)`.
 
@@ -39,6 +46,12 @@ The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: t
 
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator`: intertwining operators, with
   their `K`-vector space structure.
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.map` and `mapLinearMap`: transport
+  by weak-module morphisms in both inputs and in the output, as a linear operation on
+  intertwining operators.
+
+* `TauCeti.FormalVertexAxioms.WeakModule.toIntertwiningOperator`: a weak module field
+  as an intertwining operator of type `(M; V M)`.
 
 ## Main results
 
@@ -52,11 +65,16 @@ The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: t
   `L(-1)` and `L(0)`.
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.mode_mem_weightSpace`: if `x` and
   `y` have weights `α` and `β`, then `x₍ᵣ₎ y` has weight `α + β - r - 1`.
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.vacuumModeHom`:
+  extraction of the vacuum coefficient as a module morphism, which determines an
+  adjoint-input intertwining operator.
 
 ## References
 
 * I. Frenkel, Y.-Z. Huang, J. Lepowsky, *On axiomatic approaches to vertex operator algebras
   and modules*, Section 5.4.
+* F. K. Popov, `FusionUnit.lean` in Lean_VOA, revision
+  72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1.
 -/
 
 public section
@@ -267,6 +285,116 @@ theorem mode_sub (I J : IntertwiningOperator B C D) : (I - J).mode = I.mode - J.
 theorem mode_smul (c : K) (I : IntertwiningOperator B C D) : (c • I).mode = c • I.mode :=
   map_smul (modeLinearMap B C D) c I
 
+/-! ### Transport along module morphisms -/
+
+section Map
+
+variable {M' N' P' : Type*} [AddCommGroup M'] [Module K M']
+  [AddCommGroup N'] [Module K N'] [AddCommGroup P'] [Module K P']
+  {B' : A.WeakModule M'} {C' : A.WeakModule N'} {D' : A.WeakModule P'}
+
+/-- Precompose in both inputs and postcompose in the output along weak-module morphisms.
+The construction follows the first-input and output composition proofs in Fedor K. Popov's
+Lean_VOA, `VOA/Maintained/Intertwining/Huang/FusionUnit.lean` at
+72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1. -/
+def map (I : IntertwiningOperator B C D) (f : Hom B' B) (g : Hom C' C) (h : Hom D D') :
+    IntertwiningOperator B' C' D' where
+  mode r := ((I.mode r).compl₁₂ f.toLinearMap g.toLinearMap).compr₂ h.toLinearMap
+  exists_forall_mode_add_eq_zero x y r := by
+    obtain ⟨d, hd⟩ := I.exists_forall_mode_add_eq_zero (f x) (g y) r
+    exact ⟨d, fun i hi ↦ by
+      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, Hom.coe_toLinearMap,
+        hd i hi, map_zero]⟩
+  mode_L_neg_one r x y := by
+    simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, Hom.coe_toLinearMap,
+      Hom.map_L_apply, I.mode_L_neg_one, map_smul]
+  jacobi a x y m n r := by
+    have lhs := (B.field a).hasFiniteSupport_intertwining_jacobi_lhs I.mode (f x) (g y) m n r
+    have rhs := (C.field a).hasFiniteSupport_intertwining_jacobi_rhs (D.field a) I.mode
+      (f x) (g y) m n r (I.exists_forall_mode_add_eq_zero (f x) (g y) r)
+    have eq := congrArg (fun z ↦ h z) (I.jacobi a (f x) (g y) m n r)
+    rw [map_finsum h lhs, map_finsum h rhs] at eq
+    simpa only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, Hom.coe_toLinearMap,
+      Hom.map_ncoeff_field_apply, Function.comp_apply, map_zsmul, map_sub] using eq
+
+/-- Transport acts on each mode by applying the two input maps and then the output map. -/
+@[simp]
+theorem mode_map_apply (I : IntertwiningOperator B C D)
+    (f : Hom B' B) (g : Hom C' C) (h : Hom D D') (r : K) (x : M') (y : N') :
+    (I.map f g h).mode r x y = h (I.mode r (f x) (g y)) := (rfl)
+
+/-- Transport along fixed module morphisms is linear in the intertwining operator. -/
+def mapLinearMap (f : Hom B' B) (g : Hom C' C) (h : Hom D D') :
+    IntertwiningOperator B C D →ₗ[K] IntertwiningOperator B' C' D' where
+  toFun I := I.map f g h
+  map_add' I J := by
+    apply mode_injective
+    exact funext fun r ↦ LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ by simp
+  map_smul' c I := by
+    apply mode_injective
+    exact funext fun r ↦ LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ by simp
+
+/-- The linear transport map acts by `IntertwiningOperator.map`. -/
+@[simp]
+theorem mapLinearMap_apply (f : Hom B' B) (g : Hom C' C) (h : Hom D D')
+    (I : IntertwiningOperator B C D) : mapLinearMap f g h I = I.map f g h := (rfl)
+
+/-- Transport preserves zero. -/
+@[simp]
+protected theorem map_zero (f : Hom B' B) (g : Hom C' C) (h : Hom D D') :
+    (0 : IntertwiningOperator B C D).map f g h = 0 :=
+  (mapLinearMap f g h).map_zero
+
+/-- Transport preserves addition. -/
+@[simp]
+protected theorem map_add (I J : IntertwiningOperator B C D)
+    (f : Hom B' B) (g : Hom C' C) (h : Hom D D') :
+    (I + J).map f g h = I.map f g h + J.map f g h :=
+  (mapLinearMap f g h).map_add I J
+
+/-- Transport preserves negation. -/
+@[simp]
+protected theorem map_neg (I : IntertwiningOperator B C D)
+    (f : Hom B' B) (g : Hom C' C) (h : Hom D D') :
+    (-I).map f g h = -(I.map f g h) :=
+  (mapLinearMap f g h).map_neg I
+
+/-- Transport preserves subtraction. -/
+@[simp]
+protected theorem map_sub (I J : IntertwiningOperator B C D)
+    (f : Hom B' B) (g : Hom C' C) (h : Hom D D') :
+    (I - J).map f g h = I.map f g h - J.map f g h :=
+  (mapLinearMap f g h).map_sub I J
+
+/-- Transport preserves scalar multiplication. -/
+@[simp]
+protected theorem map_smul (c : K) (I : IntertwiningOperator B C D)
+    (f : Hom B' B) (g : Hom C' C) (h : Hom D D') :
+    (c • I).map f g h = c • I.map f g h :=
+  (mapLinearMap f g h).map_smul c I
+
+/-- Transport along three identity morphisms fixes the intertwining operator. -/
+@[simp]
+theorem map_id (I : IntertwiningOperator B C D) :
+    I.map (Hom.id B) (Hom.id C) (Hom.id D) = I := by
+  apply mode_injective
+  exact funext fun r ↦ LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ by simp
+
+variable {M'' N'' P'' : Type*} [AddCommGroup M''] [Module K M'']
+  [AddCommGroup N''] [Module K N''] [AddCommGroup P''] [Module K P'']
+  {B'' : A.WeakModule M''} {C'' : A.WeakModule N''} {D'' : A.WeakModule P''}
+
+/-- Successive transports compose contravariantly in the inputs and covariantly in the output. -/
+@[simp]
+theorem map_map (I : IntertwiningOperator B C D) (f : Hom B' B) (g : Hom C' C)
+    (h : Hom D D') (f' : Hom B'' B') (g' : Hom C'' C') (h' : Hom D' D'') :
+    (I.map f g h).map f' g' h' = I.map (f.comp f') (g.comp g') (h'.comp h) := by
+  apply mode_injective
+  exact funext fun r ↦ LinearMap.ext fun x ↦ LinearMap.ext fun y ↦
+    by simp only [mode_map_apply, Hom.comp_apply]
+
+end Map
+
 /-! ### The commutator formula and the conformal brackets -/
 
 variable (I : IntertwiningOperator B C D)
@@ -280,14 +408,21 @@ theorem ncoeff_field_mode_sub_eq_finsum (a : V) (x : M) (y : N) (m : ℤ) (r : K
     rw [TauCeti.Ring.finsum_choose_zero_mul_smul]
   simpa using h.symm
 
+/-- The iterate formula obtained by specializing the first Jacobi index to zero. -/
+theorem mode_ncoeff_field_eq_finsum (a : V) (x : M) (y : N) (n : ℤ) (r : K) :
+    I.mode r (((B.field a)[[n]]) x) y =
+      ∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
+        (((D.field a)[[n - i]]) (I.mode (r + i) x y) -
+          (n.negOnePow : ℤ) • I.mode (n + r - i) x (((C.field a)[[(i : ℤ)]]) y)) := by
+  have h := I.jacobi a x y 0 n r
+  rw [TauCeti.Ring.finsum_choose_zero_smul] at h
+  simpa using h
+
 /-- The bracket of `L(-1)` with a mode: `L(-1) (x₍ᵣ₎ y) = x₍ᵣ₎ (L(-1) y) - r x₍ᵣ₋₁₎ y`. -/
 theorem L_neg_one_mode (r : K) (x : M) (y : N) :
     D.L (-1) (I.mode r x y) = I.mode r x (C.L (-1) y) - r • I.mode (r - 1) x y := by
   have h := I.ncoeff_field_mode_sub_eq_finsum A.conformalVector x y 0 r
-  have hz := TauCeti.Ring.finsum_choose_zero_mul_smul (fun _ ↦ (1 : ℤ)) (fun i : ℕ ↦
-    I.mode ((0 : ℤ) + r - i) (((B.field A.conformalVector)[[(i : ℤ)]]) x) y)
-  simp only [one_mul, one_smul] at hz
-  rw [hz] at h
+  rw [TauCeti.Ring.finsum_choose_zero_smul] at h
   have hx := I.mode_L_neg_one r x y
   simp only [L_def, neg_add_cancel] at hx ⊢
   simp only [Int.cast_zero, zero_add, Nat.cast_zero, sub_zero, hx] at h
@@ -319,6 +454,170 @@ theorem mode_mem_weightSpace {α β : K} {x : M} {y : N} (hx : x ∈ B.weightSpa
   simp only [map_smul, LinearMap.smul_apply]
   module
 
+/-! ### The vacuum coefficient of an adjoint-input intertwining operator -/
+
+section Vacuum
+
+variable [HasUniqueDiv V]
+variable (Y : IntertwiningOperator A.adjointWeakModule C D)
+
+/-- For an adjoint-input intertwining operator, every mode of the vacuum with index other than −1
+vanishes. -/
+@[simp]
+theorem mode_vacuum_eq_zero_of_ne {r : K} (hr : r ≠ -1) : Y.mode r A.vacuum = 0 := by
+  ext y
+  have h := Y.mode_L_neg_one (r + 1) A.vacuum y
+  simp only [A.L_adjointWeakModule, A.L_neg_one_eq_translation, A.translation_vacuum,
+    map_zero, LinearMap.zero_apply, add_sub_cancel_right] at h
+  exact (smul_eq_zero.mp h.symm).resolve_left
+    (neg_ne_zero.mpr (fun e ↦ hr (eq_neg_of_add_eq_zero_left e)))
+
+/-- The vacuum coefficient at index −1 of an adjoint-input intertwining operator is a
+weak-module morphism. -/
+def vacuumModeHom : Hom C D where
+  toLinearMap := Y.mode (-1) A.vacuum
+  map_ncoeff_field_apply' a m y := by
+    have h := Y.ncoeff_field_mode_sub_eq_finsum a A.vacuum y m (-1)
+    have hz (i : ℕ) :
+        ((A.adjointWeakModule.field a)[[(i : ℤ)]]) A.vacuum = 0 := by
+      rw [FormalVertexAxioms.adjointWeakModule_field]
+      exact A.ncoeff_field_apply_vacuum_of_nonneg a i (Int.natCast_nonneg i)
+    simp only [hz, map_zero, LinearMap.zero_apply, smul_zero, finsum_zero] at h
+    exact (sub_eq_zero.mp h).symm
+
+/-- The vacuum-mode morphism evaluates the −1 coefficient on the vacuum. -/
+@[simp]
+theorem vacuumModeHom_apply (y : N) : Y.vacuumModeHom y = Y.mode (-1) A.vacuum y := (rfl)
+
+/-- The underlying linear map of the vacuum-mode morphism is the −1 mode at the vacuum. -/
+@[simp]
+theorem toLinearMap_vacuumModeHom : Y.vacuumModeHom.toLinearMap = Y.mode (-1) A.vacuum := (rfl)
+
+/-- An adjoint-input intertwining operator is determined by its vacuum-mode morphism. -/
+theorem vacuumModeHom_injective :
+    Function.Injective
+      (vacuumModeHom : IntertwiningOperator A.adjointWeakModule C D → Hom C D) := by
+  intro Y Z h
+  apply sub_eq_zero.mp
+  have hv (r : K) (y : N) : (Y - Z).mode r A.vacuum y = 0 := by
+    by_cases hr : r = -1
+    · subst r
+      simpa only [mode_sub, Pi.sub_apply, LinearMap.sub_apply, vacuumModeHom_apply] using
+        sub_eq_zero.mpr (congrArg (fun f : Hom C D ↦ f y) h)
+    · rw [(Y - Z).mode_vacuum_eq_zero_of_ne hr, LinearMap.zero_apply]
+  apply mode_injective
+  funext r
+  refine LinearMap.ext fun a ↦ LinearMap.ext fun y ↦ ?_
+  have hj := (Y - Z).mode_ncoeff_field_eq_finsum a A.vacuum y (-1) r
+  simpa only [hv, map_zero, smul_zero, sub_zero, finsum_zero,
+    FormalVertexAxioms.adjointWeakModule_field, A.ncoeff_neg_one_field_apply_vacuum,
+    mode_zero, Pi.zero_apply, LinearMap.zero_apply] using hj
+
+end Vacuum
+
 end IntertwiningOperator
+
+/-! ### The module state-field correspondence as an intertwining operator
+
+The construction follows the module-intertwiner construction in Lean_VOA by Fedor K. Popov
+and contributors (Apache 2.0), in the ModuleY section of Intertwining/Huang/Intertwining.lean
+at commit 72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1.
+-/
+
+variable (B : A.WeakModule M)
+
+private def stateFieldMode : K → V →ₗ[K] M →ₗ[K] M :=
+  Function.extend (Int.cast : ℤ → K)
+    (fun n ↦ (LinearMap.proj n).comp (VertexOperator.ncoeff.comp B.field)) 0
+
+private theorem stateFieldMode_intCast (n : ℤ) (a : V) :
+    B.stateFieldMode (n : K) a = (B.field a)[[n]] := by
+  rw [stateFieldMode, Int.cast_injective.extend_apply]
+  rfl
+
+private theorem stateFieldMode_eq_zero {r : K} (h : ¬ ∃ n : ℤ, (n : K) = r) :
+    B.stateFieldMode r = 0 :=
+  Function.extend_apply' _ _ _ h
+
+private theorem stateFieldMode_add_intCast_eq_zero {r : K}
+    (h : ¬ ∃ n : ℤ, (n : K) = r) (n : ℤ) : B.stateFieldMode (r + n) = 0 := by
+  apply B.stateFieldMode_eq_zero
+  rintro ⟨k, hk⟩
+  exact h ⟨k - n, by rw [Int.cast_sub, hk, add_sub_cancel_right]⟩
+
+private theorem stateFieldMode_truncation (a : V) (x : M) (r : K) :
+    ∃ d : ℕ, ∀ i : ℕ, d ≤ i → B.stateFieldMode (r + i) a x = 0 := by
+  by_cases h : ∃ n : ℤ, (n : K) = r
+  · obtain ⟨n, rfl⟩ := h
+    obtain ⟨d, hd⟩ := (B.field a).exists_forall_ncoeff_add_apply_eq_zero x n
+    refine ⟨d, fun i hi ↦ ?_⟩
+    rw [← Int.cast_natCast, ← Int.cast_add, B.stateFieldMode_intCast]
+    exact hd i hi
+  · refine ⟨0, fun i _ ↦ ?_⟩
+    rw [← Int.cast_natCast, B.stateFieldMode_add_intCast_eq_zero h]
+    simp
+
+variable [HasUniqueDiv V]
+
+private theorem stateFieldMode_translation (r : K) (a : V) (x : M) :
+    B.stateFieldMode r (A.adjointWeakModule.L (-1) a) x =
+      (-r) • B.stateFieldMode (r - 1) a x := by
+  by_cases h : ∃ n : ℤ, (n : K) = r
+  · obtain ⟨n, rfl⟩ := h
+    rw [A.L_adjointWeakModule, A.L_neg_one_eq_translation, ← Int.cast_one, ← Int.cast_sub,
+      B.stateFieldMode_intCast, B.stateFieldMode_intCast, B.ncoeff_field_translation,
+      LinearMap.smul_apply, ← Int.cast_neg, Int.cast_smul_eq_zsmul K]
+  · have hprev : B.stateFieldMode (r - 1) = 0 := by
+      simpa only [Int.cast_neg, Int.cast_one, sub_eq_add_neg] using
+        B.stateFieldMode_add_intCast_eq_zero h (-1)
+    simp only [B.stateFieldMode_eq_zero h, hprev, LinearMap.zero_apply, smul_zero]
+
+private theorem stateFieldMode_jacobi (a b : V) (x : M) (m n : ℤ) (r : K) :
+    (∑ᶠ i : ℕ, Ring.choose m i • B.stateFieldMode (m + r - i)
+      (((A.adjointWeakModule.field a)[[n + i]]) b) x) =
+    ∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
+      (((B.field a)[[m + n - i]]) (B.stateFieldMode (r + i) b x) -
+        (n.negOnePow : ℤ) • B.stateFieldMode (n + r - i) b (((B.field a)[[m + i]]) x)) := by
+  by_cases h : ∃ k : ℤ, (k : K) = r
+  · obtain ⟨k, rfl⟩ := h
+    have hshift (s : ℤ) (i : ℕ) :
+        (s : K) + (k : K) - i = ((s + k - i : ℤ) : K) := by
+      rw [Int.cast_sub, Int.cast_add, Int.cast_natCast]
+    have hadd (i : ℕ) : (k : K) + i = ((k + i : ℤ) : K) := by
+      rw [Int.cast_add, Int.cast_natCast]
+    simpa only [hshift, hadd, B.stateFieldMode_intCast,
+      FormalVertexAxioms.adjointWeakModule_field] using B.jacobi a b x m n k
+  · have hshift (s : ℤ) (i : ℕ) : B.stateFieldMode ((s : K) + r - i) = 0 := by
+      rw [add_comm (s : K) r, add_sub_assoc, ← Int.cast_natCast, ← Int.cast_sub]
+      exact B.stateFieldMode_add_intCast_eq_zero h _
+    have hadd (i : ℕ) : B.stateFieldMode (r + i) = 0 := by
+      rw [← Int.cast_natCast]
+      exact B.stateFieldMode_add_intCast_eq_zero h _
+    simp only [hshift, hadd, LinearMap.zero_apply, map_zero, smul_zero, sub_zero, finsum_zero]
+
+/-- A weak module's state-field correspondence is an intertwining operator of type
+(M; V M). Its integer modes are the module field's normalized coefficients, and its
+nonintegral modes vanish. -/
+def toIntertwiningOperator : IntertwiningOperator A.adjointWeakModule B B where
+  mode := B.stateFieldMode
+  exists_forall_mode_add_eq_zero := B.stateFieldMode_truncation
+  mode_L_neg_one := B.stateFieldMode_translation
+  jacobi := B.stateFieldMode_jacobi
+
+/-- At an integral index the module intertwiner acts by the corresponding state mode. -/
+@[simp] theorem toIntertwiningOperator_mode_intCast (n : ℤ) (a : V) :
+    B.toIntertwiningOperator.mode (n : K) a = (B.field a)[[n]] :=
+  B.stateFieldMode_intCast n a
+
+/-- At a nonintegral index every coefficient of the module intertwiner vanishes. -/
+theorem toIntertwiningOperator_mode_eq_zero {r : K} (h : ¬ ∃ n : ℤ, (n : K) = r) :
+    B.toIntertwiningOperator.mode r = 0 :=
+  B.stateFieldMode_eq_zero h
+
+/-- Evaluating the module intertwiner on the vacuum at mode −1 gives the identity. -/
+@[simp] theorem toIntertwiningOperator_mode_neg_one_vacuum :
+    B.toIntertwiningOperator.mode (-1 : K) A.vacuum = 1 := by
+  rw [← Int.cast_one, ← Int.cast_neg, B.toIntertwiningOperator_mode_intCast]
+  simp
 
 end TauCeti.FormalVertexAxioms.WeakModule

@@ -284,10 +284,12 @@ section BaseChange
 
 variable {k K A R : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
   [Semiring A] [Algebra k A] [Semiring R] [Algebra k R] [Algebra K R]
-  [IsScalarTower k K R] [TopologicalSpace R] [IsTopologicalSemiring R]
+  [IsScalarTower k K R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousConstSMul K R]
 
 variable (k K A R) in
-/-- The base-change adjunction is a homeomorphism for the evaluation point topologies. -/
+/-- The base-change adjunction is a homeomorphism for the evaluation point topologies.
+Extending a point uses only finite sums of scalar multiples, so continuity of addition and of
+multiplication by each scalar from `K` suffices. -/
 noncomputable def baseChangeHomeomorph :
     (K ⊗[k] A →ₐ[K] R) ≃ₜ (A →ₐ[k] R) where
   toEquiv := (AlgHom.liftEquiv k K A R).symm
@@ -296,10 +298,8 @@ noncomputable def baseChangeHomeomorph :
       (continuous_eval (k := K) (A := K ⊗[k] A) (R := R) (1 ⊗ₜ[k] a))
   continuous_invFun := by
     refine continuous_of_continuous_tmul _ fun c a ↦ ?_
-    simpa only [Equiv.invFun_as_coe, Equiv.symm_symm, AlgHom.liftEquiv_tmul,
-      Algebra.smul_def] using
-      (continuous_const (y := algebraMap K R c)).fun_mul
-        (continuous_eval (k := k) (A := A) a)
+    simp only [Equiv.invFun_as_coe, Equiv.symm_symm, AlgHom.liftEquiv_tmul]
+    exact (continuous_eval a).const_smul c
 
 /-- Restriction along base change evaluates at `1 ⊗ a`. -/
 @[simp]

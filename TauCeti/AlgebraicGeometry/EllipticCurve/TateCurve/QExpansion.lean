@@ -8,12 +8,14 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Basic
+public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.Integral.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
 import Mathlib.NumberTheory.ModularForms.QExpansionInjective
 import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.AlgebraicGeometry.EllipticCurve.Invariants.Presentation
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Tate `q`-expansions of integral modular forms
@@ -73,9 +75,16 @@ complex uniformization of elliptic curves.
 * `TauCeti.map_tateCurve_c₄_eq_qExpansion_E₄`, `TauCeti.map_tateCurve_c₆_eq_neg_qExpansion_E₆`,
   `TauCeti.map_tateCurve_Δ_eq_qExpansion_discriminant`: the invariants `c₄`, `c₆` and `Δ` of the
   Tate curve are the `q`-expansions of `E₄`, `-E₆` and `Δ`.
+* `TauCeti.tateCurveLaurent_j_eq_laurentQExpansion_j`: the `j`-invariant of the Tate curve over
+  `ℂ⸨q⸩` is the Laurent `q`-expansion of the modular invariant `j`.
 * `WeierstrassCurve.IsIntegralModularForm.exists_qExpansion_eq_map_specialize_tateCurve`: an
   integral modular form of weight `k` has the Tate expansion of a level-one modular form of
   weight `k`.
+* `TauCeti.exists_isIntegralModularForm_constantCoeff_specialize_tateCurve_eq_one`: in every even
+  weight `k ≠ 2` there is an integral modular form whose Tate expansion has constant coefficient
+  `1`.
+* `TauCeti.exists_map_eq_qExpansion_discriminantEquiv`: dividing a level-one cusp form by `Δ`
+  divides its `q`-expansion by the Tate discriminant, over any ring `R` embedded in `ℂ`.
 * `ModularForm.exists_isIntegralModularForm_specialize_tateCurve_eq`: a level-one modular form of
   weight `k` with integer `q`-expansion is the Tate expansion of an integral modular form of
   weight `k` in `ℤ[c₄, c₆, Δ]`.
@@ -124,6 +133,21 @@ theorem map_tateCurve_Δ_eq_qExpansion_discriminant :
   rw [TauCeti.ModularForm.qExpansion_discriminant_eq_E₄_cube_sub_E₆_sq, ← h]
   ext n
   simp [coeff_ofNat_mul]
+
+/-- The `j`-invariant of the Tate curve over `ℂ⸨q⸩` is the Laurent `q`-expansion of the modular
+invariant `j = E₄³ / Δ`. -/
+theorem tateCurveLaurent_j_eq_laurentQExpansion_j :
+    (tateCurveLaurent ℂ).j = UpperHalfPlane.laurentQExpansion 1 ModularForm.j := by
+  -- The power-series identity `(q j) · Δ = q · c₄³`, transported to Laurent series.
+  have h := congrArg (HahnSeries.ofPowerSeries ℤ ℂ)
+    ModularForm.qExpansion_qParam_mul_j_mul_qExpansion_discriminant
+  simp only [← map_tateCurve_Δ_eq_qExpansion_discriminant, ← map_tateCurve_c₄_eq_qExpansion_E₄,
+    map_mul, map_pow, ← tateCurveLaurent_Δ, ← tateCurveLaurent_c₄, HahnSeries.ofPowerSeries_X] at h
+  have hq : (HahnSeries.single (-1) 1 * HahnSeries.single 1 1 : LaurentSeries ℂ) = 1 := by simp
+  -- Cancel the discriminant.
+  rw [WeierstrassCurve.j_eq, ModularForm.laurentQExpansion_j,
+    inv_mul_eq_iff_eq_mul₀ (tateCurveLaurent ℂ).isUnit_Δ.ne_zero]
+  linear_combination (-(tateCurveLaurent ℂ).c₄ ^ 3) * hq - HahnSeries.single (-1) 1 * h
 
 /-- The polynomials in the Weierstrass coefficients whose Tate expansion is the `q`-expansion of a
 level-one modular form of weight `k`. They form a graded family under multiplication. -/
@@ -192,12 +216,16 @@ theorem _root_.WeierstrassCurve.IsIntegralModularForm.exists_qExpansion_eq_map_s
   · exact c₆_mem_tateGraded
   · exact Δ_mem_tateGraded
 
-/-- In every even weight `k ≠ 2` there is an integral modular form in `ℤ[c₄, c₆, Δ]`, a monomial
-`c₄ᵃ (-c₆)ᵇ`, whose Tate expansion has constant coefficient `1`. -/
-private theorem exists_isIntegralModularForm_constantCoeff_specialize_eq_one {k : ℕ}
-    (hk : ¬Odd k) (h₂ : k ≠ 2) :
+/-- **An integral modular form with constant coefficient `1`.** In every even weight `k ≠ 2`
+there is an integral modular form in `ℤ[c₄, c₆, Δ]` whose Tate expansion has constant coefficient
+`1`. -/
+theorem exists_isIntegralModularForm_constantCoeff_specialize_tateCurve_eq_one {k : ℕ}
+    (hk : Even k) (h₂ : k ≠ 2) :
     ∃ g ∈ Algebra.adjoin ℤ {Universal.curve.c₄, Universal.curve.c₆, Universal.curve.Δ},
       IsIntegralModularForm k g ∧ constantCoeff (tateCurve.specialize g) = 1 := by
+  -- Take `g = c₄ᵃ (-c₆)ᵇ` with `4 a + 6 b = k`. The exponents are those of the private lemma
+  -- `exists_mem_range_coeff_zero_eq_one`, the analogue over `ℂ`, in Mathlib's
+  -- `Mathlib/NumberTheory/ModularForms/LevelOne/GradedRing.lean`.
   obtain ⟨a, b, rfl⟩ : ∃ a b : ℕ, 4 * a + 6 * b = k :=
     ⟨k / 4 - k % 4 / 2, k % 4 / 2, by grind⟩
   refine ⟨Universal.curve.c₄ ^ a * (-Universal.curve.c₆) ^ b,
@@ -206,23 +234,19 @@ private theorem exists_isIntegralModularForm_constantCoeff_specialize_eq_one {k 
     (isIntegralModularForm_c₄.pow a).mul (isIntegralModularForm_c₆.neg.pow b), ?_⟩
   simp [specialize_c₄, specialize_c₆, constantCoeff_divisorSumSeries]
 
-/-- Division by `Δ` preserves integral `q`-expansions: if a cusp form has the integral expansion
-`P`, its quotient by `Δ` has an integral expansion `Q` with `P = Δ(q) Q`, where `Δ(q)` is the Tate
+/-- **Division of a cusp form by `Δ`, over a ring `R` embedded in `ℂ`.** If the `q`-expansion of a
+level-one cusp form `g` is the image of a power series `G` over `R`, then the `q`-expansion of
+`g / Δ` is the image of a power series `H` over `R` with `G = Δ(q) H`, where `Δ(q)` is the Tate
 discriminant. -/
-private theorem exists_qExpansion_discriminantEquiv_eq {k : ℤ} {F : ModularForm 𝒮ℒ k}
-    (hF : (qExpansion 1 F).coeff 0 = 0) {P : ℤ⟦X⟧}
-    (hP : qExpansion 1 F = P.map (Int.castRingHom ℂ)) :
-    ∃ Q : ℤ⟦X⟧, qExpansion 1 (CuspForm.discriminantEquiv (toCuspForm F hF)) =
-      Q.map (Int.castRingHom ℂ) ∧ tateCurve.Δ * Q = P := by
-  -- The Tate discriminant is `q u` for a unit `u`, and `P = q P₁` since `F` is a cusp form.
-  obtain ⟨u, -, hu, hΔu⟩ := exists_tateCurve_Δ_eq_X_mul
-  obtain ⟨v, hv⟩ := hu.exists_left_inv
-  obtain ⟨P₁, rfl⟩ : X ∣ P := X_dvd_iff.mpr (by simpa [hP] using hF)
-  refine ⟨v * P₁, ?_, by rw [hΔu]; linear_combination X * P₁ * hv⟩
-  have h := qExpansion_eq_qExpansion_discriminant_mul F hF
-  rw [hP, ← map_tateCurve_Δ_eq_qExpansion_discriminant, hΔu, map_mul, map_mul, map_X,
-    mul_assoc] at h
-  rw [map_mul, mul_left_cancel₀ X_ne_zero h, ← mul_assoc, ← map_mul, hv, map_one, one_mul]
+theorem exists_map_eq_qExpansion_discriminantEquiv {R : Type*} [Ring R] {φ : R →+* ℂ}
+    (hφ : Function.Injective φ) {k : ℤ} {g : CuspForm 𝒮ℒ k} {G : R⟦X⟧}
+    (hG : G.map φ = qExpansion 1 g) :
+    ∃ H : R⟦X⟧, H.map φ = qExpansion 1 (CuspForm.discriminantEquiv g) ∧
+      tateCurve.Δ.map (Int.castRingHom R) * H = G := by
+  obtain ⟨H, hH⟩ := TauCeti.ModularForm.qExpansion_discriminantEquiv_mem_range φ ⟨G, hG⟩
+  refine ⟨H, hH, map_injective φ hφ ?_⟩
+  rw [map_mul, map_map_intCastRingHom, map_tateCurve_Δ_eq_qExpansion_discriminant, hH, hG,
+    g.qExpansion_discriminant_mul_qExpansion_discriminantEquiv]
 
 /-- **The integral lattice of level-one modular forms.** A level-one modular form of weight `k`
 whose `q`-expansion `P` has integer coefficients is the Tate expansion of an integral modular form
@@ -247,8 +271,7 @@ theorem _root_.ModularForm.exists_isIntegralModularForm_specialize_tateCurve_eq 
   push Not at hzero
   -- Otherwise subtracting `a₀ g`, with `g = 1 + ⋯`, from `F` leaves a cusp form `F'`.
   obtain ⟨g, hgA, hg, hg₀⟩ :=
-    exists_isIntegralModularForm_constantCoeff_specialize_eq_one
-      (Nat.not_odd_iff_even.2 hzero.1) hzero.2
+    exists_isIntegralModularForm_constantCoeff_specialize_tateCurve_eq_one hzero.1 hzero.2
   obtain ⟨G, hG⟩ := hg.exists_qExpansion_eq_map_specialize_tateCurve
   set a₀ := constantCoeff P
   set F' := F - a₀ • G
@@ -261,7 +284,9 @@ theorem _root_.ModularForm.exists_isIntegralModularForm_specialize_tateCurve_eq 
     simp [hg₀, a₀]
   -- Then `F' = Δ H` with `H` integral, and by induction `H` comes from some `h` (or vanishes, if
   -- `k < 12`); so `F` comes from `a₀ g + Δ h`.
-  obtain ⟨Q, hHQ, hQ⟩ := exists_qExpansion_discriminantEquiv_eq hcusp hF'
+  obtain ⟨Q, hHQ, hQ⟩ := exists_map_eq_qExpansion_discriminantEquiv (g := toCuspForm F' hcusp)
+    Int.cast_injective (by rw [← hF', funext (toCuspForm_apply F' hcusp)])
+  rw [Int.castRingHom_int, PowerSeries.map_id, id_eq] at hQ
   set H := CuspForm.discriminantEquiv (toCuspForm F' hcusp)
   obtain ⟨h, hhA, hh, hhQ⟩ : ∃ h ∈ A, IsIntegralModularForm k (Universal.curve.Δ * h) ∧
       tateCurve.specialize h = Q := by
@@ -269,9 +294,9 @@ theorem _root_.ModularForm.exists_isIntegralModularForm_specialize_tateCurve_eq 
     · have hH₀ : H = 0 :=
         rank_zero_iff_forall_zero.mp (levelOne_neg_weight_rank_zero (by omega)) H
       refine ⟨0, zero_mem _, by simp [isIntegralModularForm_zero], hinj ?_⟩
-      rw [map_zero, map_zero, ← hHQ, hH₀, FunLike.coe_zero, qExpansion_zero]
+      rw [map_zero, map_zero, hHQ, hH₀, FunLike.coe_zero, qExpansion_zero]
     · obtain ⟨h, hhA, hh, hhQ⟩ := ih (k - 12) (by omega)
-        (ModularForm.mcast (by omega) H) (by rwa [ModularForm.qExpansion_mcast])
+        (ModularForm.mcast (by omega) H) (by rw [ModularForm.qExpansion_mcast, hHQ])
       have hk12 : 12 + (k - 12) = k := by omega
       refine ⟨h, hhA, ?_, hhQ⟩
       simpa [hk12] using isIntegralModularForm_Δ.mul hh
@@ -370,14 +395,16 @@ theorem _root_.WeierstrassCurve.IsIntegralModularForm.exists_eq_Δ_mul {k : ℕ}
   obtain ⟨F, hF⟩ := hp.exists_qExpansion_eq_map_specialize_tateCurve
   have hcusp : (qExpansion 1 F).coeff 0 = 0 := by
     rw [hF, coeff_map, coeff_zero_eq_constantCoeff_apply, h, map_zero]
-  obtain ⟨Q, hHQ, hQ⟩ := exists_qExpansion_discriminantEquiv_eq hcusp hF
+  obtain ⟨Q, hHQ, hQ⟩ := exists_map_eq_qExpansion_discriminantEquiv (g := toCuspForm F hcusp)
+    Int.cast_injective (by rw [← hF, funext (toCuspForm_apply F hcusp)])
+  rw [Int.castRingHom_int, PowerSeries.map_id, id_eq] at hQ
   set H := CuspForm.discriminantEquiv (toCuspForm F hcusp)
   rcases lt_or_ge k 12 with hk | hk
   · -- In negative weight `H = 0`, so `p` has Tate expansion `0` and vanishes.
     have hH₀ : H = 0 :=
       rank_zero_iff_forall_zero.mp (levelOne_neg_weight_rank_zero (by omega)) H
     have hQ₀ : Q = 0 := map_injective (Int.castRingHom ℂ) Int.cast_injective <| by
-      rw [map_zero, ← hHQ, hH₀, FunLike.coe_zero, qExpansion_zero]
+      rw [map_zero, hHQ, hH₀, FunLike.coe_zero, qExpansion_zero]
     refine ⟨0, isIntegralModularForm_zero _, ?_⟩
     rw [mul_zero]
     exact hp.eq_of_specialize_tateCurve_eq (isIntegralModularForm_zero k)
@@ -385,7 +412,7 @@ theorem _root_.WeierstrassCurve.IsIntegralModularForm.exists_eq_Δ_mul {k : ℕ}
   · -- Otherwise `H` is the analytic form of an integral modular form `p'` of weight `k - 12`.
     obtain ⟨p', -, hp', hp'Q⟩ := ModularForm.exists_isIntegralModularForm_specialize_tateCurve_eq
       (ModularForm.mcast (by omega) H : ModularForm 𝒮ℒ ((k - 12 : ℕ) : ℤ)) (P := Q)
-      (by rwa [ModularForm.qExpansion_mcast])
+      (by rw [ModularForm.qExpansion_mcast, hHQ])
     have hk12 : 12 + (k - 12) = k := by omega
     refine ⟨p', hp', hp.eq_of_specialize_tateCurve_eq (l := k) ?_ ?_⟩
     · simpa [hk12] using isIntegralModularForm_Δ.mul hp'

@@ -14,7 +14,9 @@ import TauCeti.Topology.Algebra.Group.Units
 # Continuity of block diagonal invertible matrices
 
 The homomorphism `TauCeti.fromBlocksGL : GL m R × GL n R →* GL (m ⊕ n) R`, `(a, b) ↦ diag(a, b)`,
-is continuous (`TauCeti.continuous_fromBlocksGL`).
+is continuous (`TauCeti.continuous_fromBlocksGL`). The same holds for the block-diagonal embedding
+`TauCeti.blockDiagonal'GL R κ : (∀ i, GL (κ i) R) →* GL (Σ i, κ i) R` of a finite family
+(`TauCeti.continuous_blockDiagonal'GL`).
 -/
 
 public section
@@ -32,5 +34,15 @@ theorem continuous_fromBlocksGL {m n R : Type*} [Fintype m] [DecidableEq m] [Fin
   simp only [coe_fromBlocksGL]
   exact (Units.continuous_val.comp continuous_fst).matrix_fromBlocks continuous_const
     continuous_const (Units.continuous_val.comp continuous_snd)
+
+/-- The block-diagonal embedding `(gᵢ) ↦ diag(gᵢ)` is continuous on `∏ᵢ GL (κ i) R`. -/
+@[fun_prop]
+theorem continuous_blockDiagonal'GL {ι R : Type*} {κ : ι → Type*} [Fintype ι] [DecidableEq ι]
+    [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)] [Semiring R] [TopologicalSpace R] :
+    Continuous (blockDiagonal'GL R κ) := by
+  refine (blockDiagonal'GL R κ).continuous_iff_continuous_val.2 ?_
+  simp only [coe_blockDiagonal'GL]
+  exact Continuous.matrix_blockDiagonal' <| continuous_pi fun i ↦
+    Units.continuous_val.comp (continuous_apply i)
 
 end TauCeti

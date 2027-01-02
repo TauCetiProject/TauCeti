@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 
 /-!
 # Conjugation by a point over an extension
@@ -23,12 +24,22 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.conjIso`: the coordinate automorphism of `G_L` of `Ad(g)`.
 * `TauCeti.GaloisPoints.mapOver`: the homomorphism `G(L) → G'(L)` of a homomorphism `G_L → G'_L`,
   which need not be defined over `k`.
+* `TauCeti.GaloisPoints.mapOverEquiv`: the isomorphism `G(L) ≃* G'(L)` of an isomorphism
+  `G_L ≅ G'_L`.
 
 ## Main results
 
 * `TauCeti.GaloisPoints.scalarConj_conjIso`: Galois conjugates of inner automorphisms.
 * `TauCeti.GaloisPoints.smul_mapOver`: Galois conjugates of the map on points.
 * `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
+* `TauCeti.GaloisPoints.mapOver_inv_smul`: if `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then
+  `ψ⁻¹` carries the action of `σ` on `G'(L)` to `x ↦ g σ(x) g⁻¹` on `G(L)`.
+* `TauCeti.GaloisPoints.scalarConj_hom_eq_iff`: this relation for `ψ` in terms of `ψ⁻¹`.
+* `TauCeti.GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl`,
+  `TauCeti.GaloisPoints.scalarConj_refl_hom_of_isCentralPoint`: the identity satisfies this relation
+  if `Ad(g)` is trivial, in particular for a central point `g`.
+* `TauCeti.GaloisPoints.scalarConj_eq_self_of_comp_eq`: a homomorphism `F` over `L` with
+  `F ∘ ψ₁ = ψ₂ ∘ Ad(g)` is fixed by `σ` if `σ(ψᵢ) = ψᵢ ∘ Ad(zᵢ)` and `z₂ = g z₁ σ(g)⁻¹`.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
 -/
 
@@ -44,34 +55,6 @@ universe u
 open TauCeti.CommHopfAlgCat
 
 variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H H' : _root_.CommHopfAlgCat.{u} k}
-
-variable (k L H) in
-/-- The identification of `G(L)` with the group of `L`-valued points of the extended group `G_L`,
-whose coordinate algebra is `L ⊗[k] O(G)`. -/
-noncomputable def baseChangeEquiv : GaloisPoints k H L ≃* WithConv (L ⊗[k] H →ₐ[L] L) :=
-  (equiv k H L).symm.trans AlgHom.baseChangePointsMulEquiv
-
-/-- The value on a pure tensor of the extension to `G_L` of a point of `G`. -/
-@[simp]
-theorem baseChangeEquiv_apply_tmul (g : GaloisPoints k H L) (s : L) (a : H) :
-    (baseChangeEquiv k L H g).ofConv (s ⊗ₜ a) = s * ((equiv k H L).symm g).ofConv a := by
-  rw [baseChangeEquiv, MulEquiv.trans_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
-    AlgHom.liftEquiv_tmul, smul_eq_mul]
-
-/-- The point of `G` corresponding to a point of `G_L` is its restriction to `O(G)`. -/
-@[simp]
-theorem equiv_symm_baseChangeEquiv_symm_apply (x : WithConv (L ⊗[k] H →ₐ[L] L)) (a : H) :
-    ((equiv k H L).symm ((baseChangeEquiv k L H).symm x)).ofConv a = x.ofConv (1 ⊗ₜ a) := by
-  obtain ⟨g, rfl⟩ := (baseChangeEquiv k L H).surjective x
-  rw [MulEquiv.symm_apply_apply, baseChangeEquiv_apply_tmul, one_mul]
-
-/-- The extension to `G_L` of a rational point is its base change. -/
-@[simp]
-theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
-    baseChangeEquiv k L H (ofRational k H L g) = AlgHom.pointsBaseChange L g := by
-  rw [baseChangeEquiv, MulEquiv.trans_apply, ofRational_apply, MulEquiv.symm_apply_apply,
-    AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass]
 
 /-- The automorphism of the coordinate Hopf algebra of `G_L` given by the inner automorphism
 `x ↦ g x g⁻¹` of `G_L`, for a point `g ∈ G(L)`. -/
@@ -105,19 +88,18 @@ theorem conjIso_inv (g : GaloisPoints k H L) : conjIso g⁻¹ = (conjIso g).symm
 extension of `g` at `x`. -/
 theorem baseChangeEquiv_smul_apply_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) (x : L ⊗[k] H) :
     (baseChangeEquiv k L H (σ • g)).ofConv (σ • x) = σ ((baseChangeEquiv k L H g).ofConv x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s a => simp [ScalarAut.smul_tmul]
-  | add x y hx hy => rw [ScalarAut.smul_add_tensor, map_add, hx, hy, map_add, map_add]
+  rw [baseChangeEquiv_apply, baseChangeEquiv_apply, equiv_symm_smul]
+  exact σ.baseChangePointsMulEquiv_mapValue_smul _ x
 
 /-- Scalar conjugation of the extension of `g` to `G_L` is the extension of `σ g`. -/
 @[simp]
-theorem scalarConjGroundPoint_baseChangeEquiv (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
-    scalarConjGroundPoint (H := H) σ (baseChangeEquiv k L H g) =
+theorem toPointsAut_standard_baseChangeEquiv (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
+    (SemilinearAut.standard H σ).toPointsAut (baseChangeEquiv k L H g) =
       baseChangeEquiv k L H (σ • g) := by
   apply WithConv.ext
   apply (AlgHom.liftEquiv k L H _).symm.injective
   ext a
-  simp only [AlgHom.liftEquiv_symm_apply, scalarConjGroundPoint_apply_one_tmul,
+  simp only [AlgHom.liftEquiv_symm_apply, SemilinearAut.toPointsAut_standard_one_tmul,
     baseChangeEquiv_apply_tmul, equiv_symm_smul_apply, one_mul]
 
 /-- The Galois conjugate of `Ad(g)` by `σ` is `Ad(σ g)`. -/
@@ -128,7 +110,7 @@ theorem scalarConj_conjIso (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
       _root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H)) := by
     rw [hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
   have h := scalarConj_innerConjugation σ (baseChangeEquiv k L H g) (𝟙 (baseChange (K := L) H))
-  rw [Category.comp_id, scalarConjGroundPoint_baseChangeEquiv, hid,
+  rw [Category.comp_id, toPointsAut_standard_baseChangeEquiv, hid,
     _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id] at h
   rw [conjIso, conjIso, h]
 
@@ -194,6 +176,23 @@ theorem mapOver_inv_mapOver_hom (e : baseChange (K := L) H' ≅ baseChange (K :=
     (g : GaloisPoints k H L) : mapOver e.inv (mapOver e.hom g) = g :=
   mapOver_hom_mapOver_inv e.symm g
 
+/-- The isomorphism `G(L) ≃* G'(L)` of an isomorphism `G_L ≅ G'_L` of affine groups over `L`, given
+by its coordinate map. -/
+noncomputable def mapOverEquiv (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :
+    GaloisPoints k H L ≃* GaloisPoints k H' L :=
+  (mapOver e.hom).toMulEquiv (mapOver e.inv)
+    (MonoidHom.ext (mapOver_inv_mapOver_hom e)) (MonoidHom.ext (mapOver_hom_mapOver_inv e))
+
+@[simp]
+theorem mapOverEquiv_apply (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (g : GaloisPoints k H L) : mapOverEquiv e g = mapOver e.hom g :=
+  (rfl)
+
+@[simp]
+theorem mapOverEquiv_symm (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :
+    (mapOverEquiv e).symm = mapOverEquiv e.symm :=
+  MulEquiv.ext fun _ ↦ (rfl)
+
 /-- For a homomorphism defined over `k`, the map on points is `TauCeti.GaloisPoints.map`. -/
 @[simp]
 theorem mapOver_baseChangeMap (f : H' ⟶ H) (g : GaloisPoints k H L) :
@@ -234,6 +233,82 @@ theorem conjIso_mapOver_hom_comp (f : baseChange (K := L) H' ⟶ baseChange (K :
   rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
   rwa [conjIso, conjIso, baseChangeEquiv_mapOver, BialgHom.mapDomain_apply]
 
+/-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then its inverse satisfies
+`Ad(g) ∘ σ(ψ⁻¹) = ψ⁻¹`. The statement is in coordinates. -/
+theorem conjIso_hom_comp_scalarConj_inv {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L}
+    (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) :
+    (conjIso g).hom ≫ _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) = e.inv := by
+  have hinv : (e.inv.hom.scalarConj σ).comp (e.hom.hom.scalarConj σ) = BialgHom.id L _ := by
+    rw [← BialgHom.scalarConj_comp, ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id,
+      hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+  rw [← cancel_epi e.hom, e.hom_inv_id]
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [h] at hinv
+  simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+    hom_id_eq_bialgHom_id, BialgHom.comp_assoc] using hinv
+
+/-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ⁻¹` carries the action
+of `σ` on `G'(L)` to the twisted action `x ↦ g σ(x) g⁻¹` on `G(L)`. -/
+theorem mapOver_inv_smul {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L}
+    (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) (x : GaloisPoints k H' L) :
+    mapOver e.inv (σ • x) = g * σ • mapOver e.inv x * g⁻¹ := by
+  rw [smul_mapOver, ← mapOver_conjIso_hom, ← mapOver_comp, conjIso_hom_comp_scalarConj_inv h]
+
+/-- **The relation `σ(ψ) = ψ ∘ Ad(g)` in terms of `ψ⁻¹`**: it holds if and only if
+`Ad(g) ∘ σ(ψ⁻¹) = ψ⁻¹`. The statement is in coordinates, which reverses the order of composition. -/
+theorem scalarConj_hom_eq_iff {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L} :
+    e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom ↔
+      (conjIso g).hom ≫ _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) = e.inv := by
+  refine ⟨conjIso_hom_comp_scalarConj_inv, fun h ↦ ?_⟩
+  have hinv : _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) ≫
+      _root_.CommHopfAlgCat.ofHom (e.hom.hom.scalarConj σ) = 𝟙 _ :=
+    _root_.CommHopfAlgCat.hom_ext <| by
+      rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+        _root_.CommHopfAlgCat.hom_ofHom, ← BialgHom.scalarConj_comp,
+        ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id, hom_id_eq_bialgHom_id,
+        AlgEquiv.scalarConj_bialgHom_id]
+  have key : _root_.CommHopfAlgCat.ofHom (e.hom.hom.scalarConj σ) = e.hom ≫ (conjIso g).hom := by
+    rw [← cancel_epi e.inv, e.inv_hom_id_assoc, ← h, Category.assoc, hinv, Category.comp_id]
+  exact congrArg _root_.CommHopfAlgCat.Hom.hom key
+
+/-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(x)`, then `ψ' = ψ ∘ Ad(g)` satisfies
+`σ(ψ') = ψ' ∘ Ad(g⁻¹ x σ(g))`. The statement is in coordinates. -/
+theorem scalarConj_trans_conjIso {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {x : GaloisPoints k H L}
+    (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso x).hom).hom) (g : GaloisPoints k H L) :
+    (e ≪≫ conjIso g).hom.hom.scalarConj σ =
+      ((e ≪≫ conjIso g).hom ≫ (conjIso (g⁻¹ * x * σ • g)).hom).hom := by
+  have hx : (conjIso x).hom ≫ (conjIso (σ • g)).hom =
+      (conjIso g).hom ≫ (conjIso (g⁻¹ * x * σ • g)).hom := by
+    rw [← Iso.trans_hom, ← Iso.trans_hom, ← conjIso_mul, ← conjIso_mul, mul_assoc,
+      mul_inv_cancel_left]
+  have hσ : (e ≪≫ conjIso g).hom.hom.scalarConj σ =
+      (e.hom ≫ (conjIso x).hom ≫ (conjIso (σ • g)).hom).hom := by
+    simp only [Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h,
+      scalarConj_conjIso, BialgHom.comp_assoc]
+  rw [hσ, hx, Iso.trans_hom, Category.assoc]
+
+/-- If `Ad(g)` is trivial, then the identity `ψ` of `G_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`. -/
+theorem scalarConj_refl_hom_of_conjIso_eq_refl {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
+    (hg : conjIso g = Iso.refl _) :
+    (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
+      ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso g).hom).hom := by
+  rw [hg, Iso.refl_hom, Category.comp_id, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+
+/-- **The identity as an inner twist.** For a central point `b` the identity `ψ` of `G_L` satisfies
+`σ(ψ) = ψ ∘ Ad(b)`. -/
+theorem scalarConj_refl_hom_of_isCentralPoint {σ : L ≃ₐ[k] L} {b : WithConv (H →ₐ[k] L)}
+    (hb : HopfAlgebra.IsCentralPoint b) :
+    (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
+      ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso (equiv k H L b)).hom).hom := by
+  refine scalarConj_refl_hom_of_conjIso_eq_refl ?_
+  rw [conjIso_def, CommHopfAlgCat.innerConjugationIso_eq_refl_iff, baseChangeEquiv_apply,
+    ← HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff]
+  simpa only [MulEquiv.symm_apply_apply] using hb
+
 /-- Conjugation by a rational point is the extension of scalars of conjugation over `k`. -/
 theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
     (conjIso (ofRational k H L g)).hom = baseChangeMap (K := L) (H.innerConjugationIso g).hom := by
@@ -241,5 +316,27 @@ theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
   rw [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, ← baseChangeFunctor_map (𝟙 H),
     CategoryTheory.Functor.map_id, Category.comp_id] at h
   rw [h, conjIso, baseChangeEquiv_ofRational]
+
+/-- Let `ψ₁ : G_L ≅ G'₁_L` and `ψ₂ : G_L ≅ G'₂_L` satisfy `σ(ψ₁) = ψ₁ ∘ Ad(z₁)` and
+`σ(ψ₂) = ψ₂ ∘ Ad(z₂)`. If `z₂ = g z₁ σ(g)⁻¹`, then a homomorphism `F` over `L` with
+`F ∘ ψ₁ = ψ₂ ∘ Ad(g)` is fixed by `σ`. -/
+theorem scalarConj_eq_self_of_comp_eq {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} {σ : L ≃ₐ[k] L}
+    {ψ₁ : baseChange (K := L) H₁ ≅ baseChange (K := L) H}
+    {ψ₂ : baseChange (K := L) H₂ ≅ baseChange (K := L) H} {z₁ z₂ g : GaloisPoints k H L}
+    (h₁ : ψ₁.hom.hom.scalarConj σ = (ψ₁.hom ≫ (conjIso z₁).hom).hom)
+    (h₂ : ψ₂.hom.hom.scalarConj σ = (ψ₂.hom ≫ (conjIso z₂).hom).hom)
+    (hg : z₂ = g * z₁ * (σ • g)⁻¹) {F : baseChange (K := L) H₂ ⟶ baseChange (K := L) H₁}
+    (hF : F ≫ ψ₁.hom = ψ₂.hom ≫ (conjIso g).hom) : F.hom.scalarConj σ = F.hom := by
+  have hσ := scalarConj_trans_conjIso h₂ g
+  have hz : g⁻¹ * z₂ * σ • g = z₁ := by
+    rw [hg, mul_assoc g⁻¹ _ (σ • g), inv_mul_cancel_right, inv_mul_cancel_left]
+  rw [Iso.trans_hom, ← hF, hz] at hσ
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h₁] at hσ
+  have h : _root_.CommHopfAlgCat.ofHom (F.hom.scalarConj σ) ≫ ψ₁.hom ≫ (conjIso z₁).hom =
+      F ≫ ψ₁.hom ≫ (conjIso z₁).hom := by
+    apply _root_.CommHopfAlgCat.hom_ext
+    simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+      BialgHom.comp_assoc] using hσ
+  rw [← _root_.CommHopfAlgCat.hom_ofHom (F.hom.scalarConj σ), (cancel_mono _).mp h]
 
 end TauCeti.GaloisPoints

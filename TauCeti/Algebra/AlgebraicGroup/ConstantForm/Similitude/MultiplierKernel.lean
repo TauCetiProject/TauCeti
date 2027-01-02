@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.QuotientKernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.Group.Subgroup.Prod
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 
 /-!
 # The constant-form group scheme is the kernel of the similitude multiplier
@@ -48,7 +48,11 @@ flat (`TauCeti.ConstantFormSimilitude.isShortExact_multiplierCoordinateMap_iff`)
 * `TauCeti.ConstantFormSimilitude.multiplierKernelCoordinateIso`:
   `O(G_C) ≅ O(GSim(C)) ⧸ I_{ker ν}`.
 * `TauCeti.ConstantFormSimilitude.kernelInclusionCoordinateMap`: the coordinate morphism of the
-  inclusion `G_C → GSim(C)`, with `isShortExact_multiplierCoordinateMap_iff`.
+  inclusion `G_C → GSim(C)`, with `isShortExact_multiplierCoordinateMap_iff`; followed by the
+  matrix projection `GSim(C) → GLₙ` it is the inclusion of `G_C` into `GLₙ`
+  (`inl_comp_coordinateMap_comp_kernelInclusionCoordinateMap`).
+* `TauCeti.ConstantFormSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap`: on
+  points it is `h ↦ (h, 1)`, for value algebras in any universe.
 
 ## References
 
@@ -120,20 +124,26 @@ theorem multiplierKernelHopfIdeal_def :
       CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C) :=
   (rfl)
 
+/-- `multiplierKernelHopfIdeal` is the instance of `quotientMultiplierKernelHopfIdeal` for the
+defining Hopf ideal of `GSim(C)`. -/
+theorem multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal :
+    multiplierKernelHopfIdeal R n C =
+      quotientMultiplierKernelHopfIdeal R n (definingHopfIdeal R n C) := by
+  rw [multiplierKernelHopfIdeal_def, quotientMultiplierKernelHopfIdeal_def,
+    multiplierCoordinateMap_def, coordinateMap_def]
+
 /-- A point of `GSim(C)` lies in the kernel of the multiplier, as cut out by
 `multiplierKernelHopfIdeal`, exactly when its similitude has multiplier `1`. -/
 @[simp]
-theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type u} [CommRing A]
+theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type*} [CommRing A]
     [Algebra R A]
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A)) :
     f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n C)
         (multiplierKernelHopfIdeal R n C) (CommAlgCat.of R A) ↔
       pointsMulEquiv R n C (A := A) f ∈ (multiplierPoints R n C A).ker := by
-  rw [multiplierKernelHopfIdeal_def, ← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
-    ← MulEquiv.map_eq_one_iff MultiplicativeGroup.pointsMulEquiv, mem_ker_multiplierPoints_iff]
-  simp only [Units.ext_iff, Units.val_one]
-  rw [pointsMulEquiv_snd]
-  simp [MultiplicativeGroup.pointsMulEquiv_apply]
+  rw [multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal,
+    mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff, pointsMulEquiv_coe,
+    mem_ker_multiplierPoints_iff]
 
 /-! ### The functor of points of the kernel -/
 
@@ -317,6 +327,56 @@ theorem coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap (A : Co
   rw [kernelInclusionCoordinateMap_def, CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
     mapPointsFunctor_multiplierKernelCoordinateIso_inv]
   exact coe_pointsMulEquiv_quotientPointsHom_multiplierKernelPointsIso_inv_app_apply R n C A g
+
+variable {R n C} in
+/-- **On points the kernel inclusion is `h ↦ (h, 1)`**, for value algebras in any universe. -/
+-- Not `@[simp]`: for the symplectic form the right-hand side should be stated with
+-- `TauCeti.Symplectic.pointsMulEquiv`, as in the lemma of the same name there.
+theorem coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap {A : Type*} [CommRing A]
+    [Algebra R A] (q : WithConv (ConstantForm.coordinateHopfAlgebra R n C →ₐ[R] A)) :
+    (pointsMulEquiv R n C (A := A)
+        (BialgHom.mapDomain (kernelInclusionCoordinateMap R n C).hom q) : GL (Fin n) A × Aˣ) =
+      ((GeneralLinear.hopfIdealPointsSubgroupMulEquiv n (ConstantForm.definingHopfIdeal R n C)
+        (CommAlgCat.of R A) q : GL (Fin n) A), 1) := by
+  -- Every point is the image of the generic point, whose value algebra is in the universe of `R`.
+  let B := ConstantForm.coordinateHopfAlgebra R n C
+  let q₀ : WithConv (B →ₐ[R] B) := toConv (AlgHom.id R B)
+  have hq₀ : (pointsMulEquiv R n C (A := B)
+        (BialgHom.mapDomain (kernelInclusionCoordinateMap R n C).hom q₀) : GL (Fin n) B × Bˣ) =
+      ((GeneralLinear.hopfIdealPointsSubgroupMulEquiv n (ConstantForm.definingHopfIdeal R n C)
+        (CommAlgCat.of R B) q₀ : GL (Fin n) B), 1) := by
+    rw [BialgHom.mapDomain_apply]
+    -- The value of `HopfAlgebra.pointsFunctor` is the group of points only by definition, so the
+    -- equality of points is given with `exact`.
+    exact (congrArg (fun p ↦ (pointsMulEquiv R n C (A := B) p).val)
+      (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ _ q₀).symm).trans
+        (coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap R n C
+          (CommAlgCat.of R B) q₀)
+  have hq : AlgHom.mapValue q.ofConv q₀ = q := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  rw [← hq, BialgHom.mapDomain_mapValue_apply, pointsMulEquiv_mapValue, coe_pointsSubgroupMap, hq₀,
+    GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
+    GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
+    ← CommHopfAlgCat.mapValue_quotientPointsHom, GeneralLinear.pointsMulEquiv_mapValue]
+  exact Prod.ext rfl (map_one _)
+
+/-- **The matrix projection restricts to the inclusion of `G_C` into `GLₙ`**: the composite
+`G_C → GSim(C) → GLₙ`, `h ↦ (h, 1) ↦ h`, is the closed immersion of `G_C`. -/
+@[reassoc (attr := simp)]
+theorem inl_comp_coordinateMap_comp_kernelInclusionCoordinateMap :
+    inl R n ≫ coordinateMap R n C ≫ kernelInclusionCoordinateMap R n C =
+      ConstantForm.coordinateMap R n C := by
+  refine CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ GeneralLinear.pointsMulEquiv (A := A) n)
+    (fun A ↦ (GeneralLinear.pointsMulEquiv n).injective) fun A x ↦ ?_
+  have h := pointsMulEquiv_matrixProjection R n C A
+    ((CommHopfAlgCat.Hom.mapPointsFunctor (kernelInclusionCoordinateMap R n C)).app A x)
+  rw [coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap,
+    GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply, CommHopfAlgCat.quotientPointsHom_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv] at h
+  rw [ConstantForm.coordinateMap_def]
+  refine Eq.trans ?_ h
+  simp only [CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, AlgHom.comp_assoc]
 
 /-- The kernel inclusion is surjective on coordinate rings: `G_C → GSim(C)` is a closed
 immersion. -/

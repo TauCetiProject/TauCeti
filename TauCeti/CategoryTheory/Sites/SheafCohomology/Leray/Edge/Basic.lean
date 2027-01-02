@@ -35,7 +35,10 @@ embeddings of `F`, if the higher direct images `Rᵠ f_* F` vanish for `0 < q < 
 injective in degree `n`, and bijective if moreover `Rⁿ f_* F = 0`: in the Leray spectral sequence
 no differential reaches `E₂^{n,0}`. When all higher direct images of `F` vanish, for instance when
 `f_*` is exact, it is bijective in every degree: this is Leray's acyclicity theorem, also stated
-for a morphism of sites (`Sheaf.H.lerayEdge_sheafAdjunctionContinuous_bijective`). It also
+for a morphism of sites (`Sheaf.H.lerayEdge_sheafAdjunctionContinuous_bijective`). For a morphism
+of sites and a terminal object `T` whose image is terminal, the edge map in degree zero is the
+identity on sections over `T`
+(`Sheaf.H.equiv₀_lerayEdge_sheafAdjunctionContinuous`). It also
 records the input on which the Leray spectral sequence rests: `f_*` sends injective sheaves to
 injective sheaves, whose higher cohomology vanishes.
 
@@ -46,6 +49,8 @@ with the edge of a filtered injective-resolution complex is a separate compariso
 
 * `CategoryTheory.Sheaf.H.lerayEdge`: the edge map `Hⁿ(C, f_* F) →+ Hⁿ(D, F)`.
 * `CategoryTheory.Sheaf.H.lerayEdge_naturality`: naturality in `F`.
+* `CategoryTheory.Sheaf.H.map_homEquiv_symm_pullback`: pullback followed by the transpose
+  `f⁻¹ G ⟶ F` of `φ : G ⟶ f_* F` is the edge map after `φ`.
 * `CategoryTheory.Sheaf.H.lerayEdge_δ`: compatibility with connecting homomorphisms.
 * `CategoryTheory.Sheaf.H.lerayEdge_id`, `CategoryTheory.Sheaf.H.lerayEdge_comp_apply`: the edge
   map of the identity is the identity, and edge maps compose along composite morphisms.
@@ -63,6 +68,8 @@ with the edge of a filtered injective-resolution complex is a separate compariso
   `f_*` is exact.
 * `CategoryTheory.Sheaf.H.lerayEdge_sheafAdjunctionContinuous_bijective`: Leray's acyclicity
   theorem for a morphism of sites.
+* `CategoryTheory.Sheaf.H.equiv₀_lerayEdge_sheafAdjunctionContinuous`: in degree zero, the edge map
+  of a morphism of sites is the identity on sections over the terminal object.
 * `CategoryTheory.Sheaf.H.subsingleton_H_succ_obj_of_injective`: `Hⁿ⁺¹(C, f_* I) = 0` for an
   injective sheaf `I`.
 
@@ -124,6 +131,14 @@ lemma lerayEdge_naturality {F₁ F₂ : Sheaf K AddCommGrpCat.{w}} (φ : F₁ �
     lerayEdge adj c F₂ n (H.map (pf.map φ) n x) = H.map φ n (lerayEdge adj c F₁ n x) := by
   simp only [lerayEdge_apply, pullback_naturality, ← H.map_comp_apply]
   rw [adj.counit_naturality φ]
+
+/-- Pullback of cohomology to `Hⁿ(D, f⁻¹ G)` followed by the map induced by the transpose
+`f⁻¹ G ⟶ F` of a morphism `φ : G ⟶ f_* F` is the map induced by `φ` followed by the edge map. -/
+lemma map_homEquiv_symm_pullback {G : Sheaf J AddCommGrpCat.{w}} {F : Sheaf K AddCommGrpCat.{w}}
+    (φ : G ⟶ pf.obj F) {n : ℕ} (x : H G n) :
+    H.map ((adj.homEquiv G F).symm φ) n (pullback pb c G n x) =
+      lerayEdge adj c F n (H.map φ n x) := by
+  rw [lerayEdge_apply, pullback_naturality, ← H.map_comp_apply, Adjunction.homEquiv_counit]
 
 /-- The edge map commutes with the connecting homomorphisms of a short exact sequence `S` of
 abelian sheaves on `(D, K)` whose pushforward `pf S` is short exact. -/
@@ -360,5 +375,28 @@ theorem lerayEdge_sheafAdjunctionContinuous_bijective
     Function.Bijective (lerayEdge (u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K)
       (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))).inv F n) :=
   lerayEdge_bijective_of_isZero_rightDerived _ _ fun q _ ↦ hF q
+
+/-- **The edge map in degree zero is the identity on sections.** For a morphism of sites `u` and
+a terminal object `T` of `C` whose image `u(T)` is terminal, the edge map
+`H⁰(C, f_* F) ⟶ H⁰(D, F)` is the identity of `(f_* F)(T) = F(u(T))` under `Sheaf.H.equiv₀`. -/
+theorem equiv₀_lerayEdge_sheafAdjunctionContinuous (u : C ⥤ D) [u.IsContinuous J K]
+    [(u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).IsRightAdjoint] [u.Final]
+    [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{w} J K)]
+    {T : C} (hT : IsTerminal T) (huT : IsTerminal (u.obj T)) (F : Sheaf K AddCommGrpCat.{w})
+    (x : H ((u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).obj F) 0) :
+    H.equiv₀ F huT (lerayEdge (u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K)
+      (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))).inv F 0 x) =
+      H.equiv₀ _ hT x := by
+  rw [lerayEdge_apply, ← H.equiv₀_naturality]
+  -- the pulled-back section is the unit at `T` (`equiv₀_pullback_sheafPullback`); its type is
+  -- `(f_* f⁻¹ f_* F)(T)`, which is `(f⁻¹ f_* F)(u(T))` only by definition of the pushforward, so
+  -- it is applied through `congrArg` rather than rewritten
+  refine (congrArg _ (equiv₀_pullback_sheafPullback u hT huT _ x)).trans ?_
+  -- the triangle identity `f_* ε ∘ η = 𝟙` at `T`, where `(f_* ε)(T)` is `ε(u(T))`
+  have h := congrArg (fun φ ↦ φ.hom.app (Opposite.op T))
+    ((u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K).right_triangle_components F)
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
+    NatTrans.comp_app, NatTrans.id_app, Functor.sheafPushforwardContinuous_map_hom_app] at h
+  exact ConcreteCategory.congr_hom h (H.equiv₀ _ hT x)
 
 end CategoryTheory.Sheaf.H

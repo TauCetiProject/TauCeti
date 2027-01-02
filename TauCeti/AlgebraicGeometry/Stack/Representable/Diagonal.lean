@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Stack.Pi
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Diagonal.Pi
 
+import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
+
 /-!
 # The diagonal of a stack in groupoids is representable iff its points are
 
@@ -37,6 +39,8 @@ Both directions compare 2-fibre products with base changes of the diagonal
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal` and
   `TauCeti.AlgebraicGeometry.StackInGroupoids.isRepresentableBySpaces_diagonal_of_forall`: its two
   directions.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal_of_isRepresentableBySpace`: if the
+  diagonal is representable by algebraic spaces, so is every morphism from an algebraic space.
 
 ## References
 
@@ -74,6 +78,16 @@ theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal
   exact (isRepresentableBySpace_iff_of_isEquivalence
     (twoFiberProduct.ofPiDiagonal.{u + 1, u} y x p q)).1
     ((isRepresentableBySpaces_iff _).1 h _)
+
+/-- If the diagonal of a stack in groupoids `X` is representable by algebraic spaces, so is every
+morphism to `X` from a pseudofunctor representable by an algebraic space. -/
+theorem
+    _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal_of_isRepresentableBySpace
+    {X : StackInGroupoids.{u}} (h : IsRepresentableBySpaces (diagonal X)) {P : SchPseudofunctor.{u}}
+    (hP : IsRepresentableBySpace P) (x : P ⟶ X.toSchPseudofunctor) :
+    IsRepresentableBySpaces x := (isRepresentableBySpaces_iff _).2 fun _ y ↦
+  (isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} y x)).2
+    ((h.of_diagonal y).isRepresentableBySpace_twoFiberProduct hP x)
 
 /-- If every morphism from the stack of a scheme to a stack in groupoids `X` is representable by
 algebraic spaces, so is the diagonal of `X`. -/

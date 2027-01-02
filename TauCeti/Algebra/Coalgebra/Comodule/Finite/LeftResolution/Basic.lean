@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftResolution
-import Mathlib.Algebra.Module.FinitePresentation
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
-import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Kernel
 
 /-!
 # Left resolutions of finite projective comodules
@@ -22,10 +19,10 @@ sequence `⋯ → K₂ → K₁ → K₀ → V → 0` of underlying modules is e
 The ring `R` is not assumed to be Noetherian, so the finitely generated comodules need not form an
 abelian category, and exactness is stated on the underlying modules.
 
-If `C` is flat over `R`, then a surjection between comodules with finite projective underlying
-modules has a kernel of the same kind, because it splits over `R`. So a class of finite projective
-comodules which contains enough covers contains the terms of a left resolution of each comodule that
-it covers.
+A surjection between comodules with finite projective underlying modules has a kernel of the same
+kind (`TauCeti.FGComoduleCat.exists_isProjective_exact_of_surjective`). So a class of finite
+projective comodules which contains enough covers contains the terms of a left resolution of each
+comodule that it covers.
 
 ## Main definitions
 
@@ -34,11 +31,6 @@ it covers.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.exists_isProjective_exact_of_surjective`: the kernel of a surjection of
-  finite projective comodules.
-* `TauCeti.ComoduleCat.finite_projective_kernel`: the same for the categorical kernel of an
-  epimorphism of comodules, and `TauCeti.ComoduleCat.finite_projective_kernel_comp` for an
-  epimorphism followed by a monomorphism.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
 -/
 
@@ -91,33 +83,6 @@ theorem IsLeftResolution.corestrict {D : Type x} [AddCommMonoid D] [Module R D] 
   -- subcategory, so its composite with `incl` is this functor by definition.
   ComoduleCat.IsLeftResolution.corestrict f h
 
-section Kernel
-
-variable [Module.Flat R C]
-
-/-- A surjection between finite projective comodules has a finite projective kernel. -/
-theorem exists_isProjective_exact_of_surjective {W V : FGComoduleCat.{u, v, w} R C}
-    [Module.Projective R W] [Module.Projective R V] (p : W ⟶ V) (hp : Function.Surjective p) :
-    ∃ (K : FGComoduleCat.{u, v, w} R C) (i : K ⟶ W), isProjective R C K ∧
-      Function.Injective i ∧ Function.Exact i p := by
-  let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
-  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
-  let K : Subcomodule R C W := Comodule.Hom.ker p.hom
-  have hK : K.toSubmodule = LinearMap.ker p.hom.toLinearMap := Comodule.Hom.ker_toSubmodule _
-  have : Module.Projective R K.toSubmodule :=
-    hK ▸ LinearMap.projective_ker_of_surjective p.hom.toLinearMap hp
-  have : Module.FinitePresentation R V := Module.finitePresentation_of_projective R V
-  have : Module.Finite R K.toSubmodule :=
-    hK ▸ .of_fg (Module.FinitePresentation.fg_ker p.hom.toLinearMap hp)
-  -- `K` and its underlying submodule have the same elements and the same module structure.
-  have : Module.Finite R K := ‹Module.Finite R K.toSubmodule›
-  let i : of K ⟶ W := ofHom (Subcomodule.subtype K)
-  have hi (x : K) : i x = (x : W) := Subcomodule.subtype_apply K x
-  refine ⟨of K, i, (isProjective_iff _).mpr ‹Module.Projective R K.toSubmodule›,
-    Subcomodule.subtype_injective K, fun w ↦ ?_⟩
-  exact Comodule.Hom.mem_ker.symm.trans
-    ⟨fun hw ↦ ⟨⟨w, hw⟩, hi _⟩, fun ⟨x, hx⟩ ↦ hx ▸ (hi x).symm ▸ x.property⟩
-
 /-- **Left resolutions from covers.** Let `T` be a property of finitely generated comodules which
 passes to subobjects, and let `𝒲` be a class of finite projective comodules with property `T`, such
 that every finite projective comodule with property `T` is a quotient of one in `𝒲`. Then every
@@ -160,47 +125,4 @@ theorem exists_isLeftResolution (T 𝒲 : ObjectProperty (FGComoduleCat.{u, v, w
     IsLeftResolution.of (X := fun n ↦ W (Z n)) (d := d) (V := V) (ε := p (Z 0)) hzero (hp (Z 0))
       (hdp 0) hdd, fun n ↦ hW (Z n)⟩
 
-end Kernel
-
 end TauCeti.FGComoduleCat
-
-namespace TauCeti.ComoduleCat
-
-open Limits
-
-universe u v w
-
-variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [Module.Flat R C]
-
-/-- Over a flat coalgebra, the kernel of an epimorphism from a finite projective comodule to a
-projective comodule is finite and projective. -/
-theorem finite_projective_kernel {X Y : ComoduleCat.{u, v, w} R C} [Module.Finite R X]
-    [Module.Projective R X] [Module.Projective R Y] (p : X ⟶ Y) [Epi p] :
-    Module.Finite R (kernel p : ComoduleCat.{u, v, w} R C) ∧
-      Module.Projective R (kernel p : ComoduleCat.{u, v, w} R C) := by
-  have hp : Function.Surjective p.toLinearMap := surjective_of_epi p
-  have : Module.Finite R Y := .of_surjective _ hp
-  -- The morphism `FGComoduleCat.ofHom p` of finite comodules has the underlying function of `p`.
-  obtain ⟨L, i, hL, hi, hip⟩ := FGComoduleCat.exists_isProjective_exact_of_surjective
-    (FGComoduleCat.ofHom (R := R) (C := C) p) hp
-  have : Module.Projective R L := (FGComoduleCat.isProjective_iff L).mp hL
-  let e : (kernel p : ComoduleCat.{u, v, w} R C) ≃ₗ[R] L :=
-    isoToLinearEquiv (R := R) (C := C) (kernelIsoKer p) ≪≫ₗ
-      LinearEquiv.ofEq _ _ ((Comodule.Hom.ker_toSubmodule p).trans hip.linearMap_ker_eq) ≪≫ₗ
-        (LinearEquiv.ofInjective i.hom.toLinearMap hi).symm
-  exact ⟨.equiv e.symm, .of_equiv e.symm⟩
-
-/-- Over a flat coalgebra, a morphism of comodules which factors as an epimorphism from a finite
-projective comodule to a projective one, followed by a monomorphism, has finite projective kernel.
--/
-theorem finite_projective_kernel_comp {X K Y : ComoduleCat.{u, v, w} R C}
-    [Module.Finite R X] [Module.Projective R X] [Module.Projective R K]
-    (p : X ⟶ K) [Epi p] (m : K ⟶ Y) [Mono m] :
-    Module.Finite R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) ∧
-      Module.Projective R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) := by
-  obtain ⟨_, _⟩ := finite_projective_kernel p
-  let e := isoToLinearEquiv R C (kernelCompMono p m)
-  exact ⟨.equiv e.symm, .of_equiv e.symm⟩
-
-end TauCeti.ComoduleCat

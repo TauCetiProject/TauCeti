@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Quotient
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport
 
-import Mathlib.Topology.Sheaves.Functors
 import Mathlib.Topology.Sheaves.Limits
+import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Units
 
 /-!
 # The structure presheaf of the Frobenius orbit space
@@ -58,6 +60,10 @@ valuation on a field.
   `q_* 𝒪_𝒴`.
 * `TauCeti.FarguesFontaine.spaXPresheaf` : the structure presheaf `𝒪_𝒳` of the orbit space, with
   its inclusion `TauCeti.FarguesFontaine.spaXPresheafι` into `q_* 𝒪_𝒴`.
+* `TauCeti.FarguesFontaine.frobeniusSections` : Frobenius acting on the ring `𝒪_𝒴(q⁻¹U)`, denoted
+  `TauCeti.FarguesFontaine.PreimageSections`.
+* `TauCeti.FarguesFontaine.fixedSectionsEquiv` : `𝒪_𝒳(U)` is the subring of `𝒪_𝒴(q⁻¹U)` fixed by
+  Frobenius.
 
 ## Main results
 
@@ -70,6 +76,11 @@ valuation on a field.
   `TauCeti.FarguesFontaine.range_spaXPresheafι_app` : on each open `U ⊆ 𝒳`, the inclusion
   `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` is a closed embedding onto the Frobenius-invariant sections, and
   `TauCeti.FarguesFontaine.mono_spaXPresheafι_app` records that it is a monomorphism.
+* `TauCeti.FarguesFontaine.isUnit_spaXPresheafι_app_iff` : a section of `𝒪_𝒳` is a unit exactly
+  when it is one as a section of `𝒪_𝒴`.
+* `TauCeti.FarguesFontaine.isUnit_natCast_p_spaY` and
+  `TauCeti.FarguesFontaine.isUnit_natCast_p_spaX` : `p` is a unit in the sections of `𝒪_𝒴` and
+  `𝒪_𝒳` over every open.
 * `TauCeti.FarguesFontaine.isSheaf_spaXPresheaf` : `𝒪_𝒳` is a sheaf when `𝒪_𝒴` is.
 
 ## References
@@ -139,6 +150,17 @@ theorem spaYPresheaf_obj (P : PairOfDefinition (WittVector p R)) (ϖ : R)
       (op ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V.unop)) :=
   (rfl)
 
+/-- **`p` is invertible on `𝒴`**: it is a unit in the ring `𝒪_𝒴(V)` for every open `V ⊆ 𝒴`, since no
+point of `𝒴 = D(p) ∩ D([ϖ])` vanishes on `p`. -/
+theorem isUnit_natCast_p_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
+    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (V : Opens (spaY p ϖ)) :
+    IsUnit (p : ((spaYPresheaf P ϖ).obj (op V)).obj) := by
+  rw [spaYPresheaf_obj, presentationLimitPresheaf_obj]
+  refine (isUnit_natCast_presentationLimit_iff le_top (fun a _ ↦ hI.isPowerBounded a) p).mpr ?_
+  rintro _ ⟨y, -, rfl⟩
+  rw [spaYInclusion_apply_val]
+  exact ((mem_spaY_iff p ϖ _).mp y.property).right.left
+
 end SpaY
 
 /-! ### Frobenius on `𝒪_𝒴` -/
@@ -167,7 +189,8 @@ theorem frobeniusTopHom_comp_quotientTopHom :
 theorem functor_obj_map_frobeniusTopHom_le (V : Opens (spaY p ϖ)) :
     (isOpenEmbedding_spaYInclusion p ϖ).functor.obj
         ((Opens.map (frobeniusTopHom hI)).obj V) ≤
-      (Opens.map (spaComapTopHom frobenius (TauCeti.WittVector.continuous_frobenius hI)
+      (Opens.map (spaComapTopHom frobenius
+        (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
         (fun _ _ ↦ Subring.mem_top _))).obj
         ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V) := by
   rintro _ ⟨v, hv, rfl⟩
@@ -180,7 +203,8 @@ theorem functor_obj_map_frobeniusTopHom_le (V : Opens (spaY p ϖ)) :
 theorem functor_obj_map_frobeniusTopHom (V : Opens (spaY p ϖ)) :
     (isOpenEmbedding_spaYInclusion p ϖ).functor.obj
         ((Opens.map (frobeniusTopHom hI)).obj V) =
-      (Opens.map (spaComapTopHom frobenius (TauCeti.WittVector.continuous_frobenius hI)
+      (Opens.map (spaComapTopHom frobenius
+        (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
         (fun _ _ ↦ Subring.mem_top _))).obj
         ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V) := by
   refine le_antisymm (functor_obj_map_frobeniusTopHom_le hI V) ?_
@@ -207,7 +231,8 @@ the pair `(𝕎 R, 𝕎 R)`, where `φ` acts on points by `v ↦ v ∘ φ`. -/
 abbrev presentationLimitPresheafFrobeniusIso :=
   presentationLimitPresheafIsoPushforward (P := P) (P' := P)
     (Aplus := (⊤ : Subring (WittVector p R))) (Bplus := ⊤) frobenius
-    (TauCeti.WittVector.continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _)
+    (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
+    (fun _ _ ↦ Subring.mem_top _)
     ((frobeniusEquiv p R).symm : WittVector p R →+* WittVector p R)
     (TauCeti.WittVector.continuous_frobeniusEquiv_symm hI)
     (fun a ↦ (frobeniusEquiv p R).symm_apply_apply a)
@@ -222,16 +247,14 @@ No sheaf condition on `Spa(𝕎 R, 𝕎 R)` is needed. -/
 abbrev presentationLimitPreAdicSpaceFrobeniusIso :=
   presentationLimitPreAdicSpaceComapIso (P := P) (P' := P)
     (Aplus := (⊤ : Subring (WittVector p R))) (Bplus := ⊤) frobenius
-    (TauCeti.WittVector.continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _)
+    (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
+    (fun _ _ ↦ Subring.mem_top _)
     ((frobeniusEquiv p R).symm : WittVector p R →+* WittVector p R)
     (TauCeti.WittVector.continuous_frobeniusEquiv_symm hI)
     (fun a ↦ (frobeniusEquiv p R).symm_apply_apply a)
     (fun b ↦ (frobeniusEquiv p R).apply_symm_apply b) (fun _ _ ↦ Subring.mem_top _)
     -- every element of the `(p, [ϖ])`-adic ring `𝕎 R` is power-bounded
-    (fun _ _ ↦ haveI := hI.isLinearTopology
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _))
-    (fun _ _ ↦ haveI := hI.isLinearTopology
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)) le_top le_top
+    (fun a _ ↦ hI.isPowerBounded a) (fun a _ ↦ hI.isPowerBounded a) le_top le_top
 
 /-- **Frobenius acting on `𝒪_𝒴`**: the morphism `𝒪_𝒴 → φ_* 𝒪_𝒴` whose component on an open
 `V ⊆ 𝒴` is the map `𝒪(V) → 𝒪(φ⁻¹V)` induced by the Witt-vector Frobenius `φ`, an automorphism of
@@ -377,6 +400,93 @@ theorem range_spaXPresheafι_app (U : (Opens (spaX hI))ᵒᵖ) :
   rw [he, Set.range_comp, e.range_coe, Set.image_univ, Subtype.range_coe_subtype]
   ext s
   exact eq_comm
+
+/-- The ring `𝒪_𝒴(q⁻¹U)` of analytic functions on the preimage of an open `U ⊆ 𝒳`. -/
+abbrev PreimageSections (U : (Opens (spaX hI))ᵒᵖ) : Type v :=
+  ((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).obj U
+
+/-- Frobenius acting on the ring `𝒪_𝒴(q⁻¹U)`, for an open `U ⊆ 𝒳`. -/
+abbrev frobeniusSections (U : (Opens (spaX hI))ᵒᵖ) :
+    PreimageSections P hI U →ₐ[ℤ] PreimageSections P hI U :=
+  ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val.toIntAlgHom
+
+/-- The restriction map `𝒪_𝒴(q⁻¹U) → 𝒪_𝒴(q⁻¹V)`, for opens `V ⊆ U` of `𝒳`. -/
+abbrev restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) :
+    PreimageSections P hI U →+* PreimageSections P hI V :=
+  (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).map i).hom.val
+
+-- The next three lemmas apply functoriality and naturality to an element. Their terms match the
+-- statements because a composite of morphisms of topological rings is by definition the composite
+-- of the underlying functions.
+/-- Restricting functions twice is restricting them once. -/
+theorem restrictSections_restrictSections {U V W : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) (j : V ⟶ W)
+    (s : PreimageSections P hI U) :
+    restrictSections P hI j (restrictSections P hI i s) = restrictSections P hI (i ≫ j) s :=
+  (ConcreteCategory.congr_hom (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj
+    (spaYPresheaf P ϖ)).map_comp i j) s).symm
+
+/-- The inclusion `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` commutes with restriction. -/
+theorem spaXPresheafι_map {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V)
+    (t : (spaXPresheaf P hI).obj U) :
+    ((spaXPresheafι P hI).app V).hom.val (((spaXPresheaf P hI).map i).hom.val t) =
+      restrictSections P hI i (((spaXPresheafι P hI).app U).hom.val t) :=
+  ConcreteCategory.congr_hom ((spaXPresheafι P hI).naturality i) t
+
+/-- Restriction of functions commutes with Frobenius. -/
+theorem frobeniusSections_restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V)
+    (s : PreimageSections P hI U) :
+    frobeniusSections P hI V (restrictSections P hI i s) =
+      restrictSections P hI i (frobeniusSections P hI U s) :=
+  ConcreteCategory.congr_hom ((pushforwardSpaYPresheafFrobenius P hI).naturality i) s
+
+/-- **Sections of `𝒪_𝒳` are Frobenius-invariant functions**: the ring `𝒪_𝒳(U)` is the subring of
+`𝒪_𝒴(q⁻¹U)` fixed by Frobenius. -/
+def fixedSectionsEquiv (U : (Opens (spaX hI))ᵒᵖ) :
+    (spaXPresheaf P hI).obj U ≃+*
+      AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _) :=
+  RingEquiv.ofBijective
+    ((((spaXPresheafι P hI).app U).hom.val : _ →+* PreimageSections P hI U).codRestrict
+      (AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _))
+      fun s ↦ (AlgHom.mem_equalizer _ _ _).mpr ((range_spaXPresheafι_app P hI U).subset ⟨s, rfl⟩))
+    ⟨fun _ _ h ↦ (isClosedEmbedding_spaXPresheafι_app P hI U).injective (congrArg Subtype.val h),
+      fun s ↦ by
+        obtain ⟨t, ht⟩ := (range_spaXPresheafι_app P hI U).superset
+          ((AlgHom.mem_equalizer _ _ _).mp s.property)
+        exact ⟨t, Subtype.ext ht⟩⟩
+
+@[simp]
+theorem coe_fixedSectionsEquiv_apply (U : (Opens (spaX hI))ᵒᵖ) (s : (spaXPresheaf P hI).obj U) :
+    (fixedSectionsEquiv P hI U s : PreimageSections P hI U) =
+      ((spaXPresheafι P hI).app U).hom.val s :=
+  (rfl)
+
+/-- The inclusion `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` recovers a fixed function from the section it defines. -/
+-- `dsimp%` puts the target `(q_* 𝒪_𝒴)(U)` of the inclusion in the simp-normal form `𝒪_𝒴(q⁻¹U)`;
+-- otherwise `simp` rewrites that type first and the lemma never applies.
+@[simp]
+theorem spaXPresheafι_fixedSectionsEquiv_symm (U : (Opens (spaX hI))ᵒᵖ)
+    (s : AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _)) :
+    dsimp% ((spaXPresheafι P hI).app U).hom.val ((fixedSectionsEquiv P hI U).symm s) = s :=
+  (coe_fixedSectionsEquiv_apply P hI U _).symm.trans
+    (congrArg Subtype.val ((fixedSectionsEquiv P hI U).apply_symm_apply s))
+
+/-- **Units of `𝒪_𝒳` are detected in `𝒪_𝒴`**: a section of `𝒪_𝒳` over `U` is a unit exactly when its
+image in `𝒪_𝒴(q⁻¹U)` is, as the inverse of a Frobenius-invariant unit is Frobenius-invariant. -/
+-- Not `@[simp]`: `simp` rewrites the sections of the direct image `q_* 𝒪_𝒴` over `U` to those of
+-- `𝒪_𝒴` over `q⁻¹U`, so the `simpNF` linter rejects the left-hand side.
+theorem isUnit_spaXPresheafι_app_iff (U : (Opens (spaX hI))ᵒᵖ)
+    (x : ((spaXPresheaf P hI).obj U).obj) :
+    IsUnit (((spaXPresheafι P hI).app U).hom.val x) ↔ IsUnit x := by
+  rw [← isUnit_map_iff (fixedSectionsEquiv P hI U) x, ← coe_fixedSectionsEquiv_apply]
+  exact (AlgHom.isUnit_equalizer_mk_iff _ _ (fixedSectionsEquiv P hI U x).property).symm
+
+variable {P} in
+/-- **`p` is invertible on `𝒳`**: it is a unit in the ring `𝒪_𝒳(U)` for every open `U ⊆ 𝒳`. -/
+theorem isUnit_natCast_p_spaX (U : Opens (spaX hI)) :
+    IsUnit (p : ((spaXPresheaf P hI).obj (op U)).obj) := by
+  rw [← isUnit_spaXPresheafι_app_iff, map_natCast]
+  -- by definition the sections of `q_* 𝒪_𝒴` over `U` are the ring `𝒪_𝒴(q⁻¹U)`
+  exact isUnit_natCast_p_spaY hI _
 
 /-- **`𝒪_𝒳` is a sheaf when `𝒪_𝒴` is**: pushforwards and equalizers of sheaves are sheaves. -/
 theorem isSheaf_spaXPresheaf (h : (spaYPresheaf P ϖ).IsSheaf) : (spaXPresheaf P hI).IsSheaf :=

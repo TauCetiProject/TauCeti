@@ -10,6 +10,7 @@ import Mathlib.Algebra.Category.ModuleCat.Images
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Algebra.Category.ModuleCat.EssentialQuotient
 import TauCeti.CategoryTheory.Abelian.Projective.Cover
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
 # Common upper composition factors for adapted orders
@@ -18,6 +19,9 @@ For an adapted order, any maximal label occurring in a module with essential sim
 socle dominates its socle label. Thus an arbitrary simple subquotient and the socle
 have a common upper bound occurring in the module. For incomparable labels both
 inequalities are strict.
+
+The same maximal-label argument detects nonzero modules supported on a set of
+labels: some standard indexed by that set maps nontrivially to the module.
 
 ## References
 
@@ -71,6 +75,27 @@ theorem IsAdapted.supportedOn_of_maximal (h : IsAdapted D) (f : D.P i ⟶ M)
     ⟨g', fun e ↦ hb' (hg'.symm.trans (by rw [e, zero_comp]))⟩
   exact hk.elim (himax k hk') (hl.not_gt hk')
 
+/-- A nonzero module supported on a set receives a nonzero map from a standard
+at a label in that set. -/
+theorem IsAdapted.exists_standardQuotient_hom_ne_zero (h : IsAdapted D)
+    {s : Set I} {X : ModuleCat.{v} R}
+    (hX : D.supportedOn s X) (hne : ¬ IsZero X) :
+    ∃ i ∈ s, ∃ f : standardQuotient D.P i ⟶ X, f ≠ 0 := by
+  have : Finite I := D.finite
+  let t := {i | ∃ f : D.P i ⟶ X, f ≠ 0}
+  have ht : t.Nonempty := by
+    by_contra ht
+    apply hne
+    rw [← D.supportedOn_empty]
+    exact (D.supportedOn_iff _ _).mpr fun i _ f ↦ by
+      by_contra hf
+      exact ht ⟨i, f, hf⟩
+  obtain ⟨i, hi⟩ := t.toFinite.exists_maximal ht
+  obtain ⟨g, hg⟩ := hi.prop
+  obtain ⟨f, hf, -⟩ := (existsUnique_standardQuotientπ_comp_eq_iff_supportedOn_range D i g).mpr
+    (h.supportedOn_of_maximal g fun _ ↦ hi.not_gt)
+  exact ⟨i, D.mem_of_supportedOn_of_ne_zero hX g hg, f, fun e ↦ hg (by rw [← hf, e, comp_zero])⟩
+
 /-- Adaptedness is equivalent to the lower support test on images of covering projectives
 at maximal labels. -/
 theorem isAdapted_iff_supportedOn_of_maximal :
@@ -93,6 +118,26 @@ theorem IsAdapted.le_of_maximal (h : IsAdapted D) (s : D.L j ⟶ M)
     (hmax : ∀ k, (∃ g : D.P k ⟶ M, g ≠ 0) → ¬ i < k) : j ≤ i := by
   obtain ⟨f, hf⟩ := hi
   exact D.mem_of_supportedOn_range hs hf (h.supportedOn_of_maximal f hmax)
+
+/-- For an adapted preorder, suppose no label in the projective support of `M` is strictly
+above `i`. A map from `M` to an essential extension of the simple at `i` then vanishes after
+composition with any map to an essential extension of the simple at `j` whenever `¬ j ≤ i`. -/
+theorem IsAdapted.comp_eq_zero_of_maximal (h : IsAdapted D)
+    {X Y : ModuleCat.{v} R} {u : D.L i ⟶ X} (hu : IsEssentialMono u)
+    (hmax : ∀ k, (∃ g : D.P k ⟶ M, g ≠ 0) → ¬ i < k)
+    (g : M ⟶ X) (hj : ¬ j ≤ i) {t : D.L j ⟶ Y} (ht : IsEssentialMono t)
+    (f : X ⟶ Y) : g ≫ f = 0 := by
+  by_contra hf
+  have hn : g ≠ 0 := fun e ↦ hf (by rw [e, zero_comp])
+  obtain ⟨s, -, hs⟩ := hu.exists_comp_eq_of_mono _ (image_ne_zero_of_ne_zero hn)
+  have ne : image.ι g ≫ f ≠ 0 := fun e ↦ hf (by
+    rw [← image.fac g, Category.assoc, e, comp_zero])
+  obtain ⟨a, ha'⟩ := ht.exists_ne_zero_of_epi (D.projection j) ne
+  obtain ⟨l, hjl, hl, c, hc⟩ :=
+    D.exists_maximal_ne_zero_to_image (j := j) g ⟨a, ha'⟩
+  have hil := h.le_of_maximal s hs hl.prop fun _ ↦ hl.not_gt
+  exact hmax l ⟨c, fun e ↦ hc (by rw [e, zero_comp])⟩
+    (lt_of_le_not_ge hil fun hli ↦ hj (hjl.trans hli))
 
 /-- An incomparable simple subquotient and essential simple socle have a common strictly
 higher simple subquotient for every adapted order. -/

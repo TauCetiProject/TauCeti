@@ -54,6 +54,8 @@ The construction combines `fixingSubgroupQuotientEquivAlgHom` with Mathlib's
   images are conjugate in a normal ambient extension.
 * `TauCeti.FieldTheory.fixingSubgroupQuotientEquivAlgHom`: over a normal `M / F`, the cosets of
   that subgroup are the embeddings of `L` into `M`.
+* `TauCeti.FieldTheory.exists_finset_eq_mul_restrictScalars`: for a tower `F ⊆ L ⊆ M` with `L / F`
+  finite and `M / F` normal, at most `[L : F]` representatives of the cosets of `Gal(M / L)`.
 * `TauCeti.FieldTheory.eq_one_of_forall_smul_eq`: if the embedded images generate `M`, an
   automorphism fixing every embedding is the identity.
 * `TauCeti.FieldTheory.faithfulSMul_of_normalClosure_eq_top`: equivalently, the action is
@@ -67,6 +69,8 @@ The construction combines `fixingSubgroupQuotientEquivAlgHom` with Mathlib's
   `K` of a normal extension `M / F`, `Module.finrank F K` equals `Subgroup.index K.fixingSubgroup`
   (both return `0` when `K / F` is infinite), weakening the Galois ambient hypothesis of Mathlib's
   `IntermediateField.finrank_eq_fixingSubgroup_index`.
+* `IntermediateField.index_fixingSubgroup_le_finrank`: for a finite intermediate field `K` of any
+  extension `M / F`, the index of `K.fixingSubgroup` is at most `[K : F]`.
 * `TauCeti.FieldTheory.finrank_eq_card_orbit_mul_relIndex`: for separable `K / F` in a normal
   ambient extension the field degree is the orbit cardinality times that relative index.
 * `AlgHom.card_of_normal`: for `L / F` finite separable and `M / F` normal admitting an embedding
@@ -212,6 +216,17 @@ theorem finrank_eq_fixingSubgroup_index_of_normal [Normal F M] (K : Intermediate
   congr 2
   exact lift_restrict hle
 
+/-- The fixing subgroup of a finite intermediate field `K` of `M / F` has index at most `[K : F]`:
+its cosets are determined by the restrictions to `K`, which are distinct `F`-embeddings of `K`
+into `M`. For normal `M / F` the index is the separable degree of `K / F`, so the inequality is
+strict for a nontrivial purely inseparable `K`. -/
+theorem index_fixingSubgroup_le_finrank (K : IntermediateField F M) [FiniteDimensional F K] :
+    K.fixingSubgroup.index ≤ Module.finrank F K := by
+  have hstab := TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup K.val
+  rw [K.fieldRange_val] at hstab
+  rw [← hstab, MulAction.index_stabilizer]
+  exact (Set.ncard_le_card _).trans (card_algHom_le_finrank F K M)
+
 end IntermediateField
 
 namespace TauCeti.FieldTheory
@@ -231,6 +246,31 @@ theorem fixingSubgroupQuotientEquivAlgHom_mk [Normal F M] (φ : L →ₐ[F] M) (
     fixingSubgroupQuotientEquivAlgHom φ (QuotientGroup.mk g) = g.toAlgHom.comp φ := by
   rw [fixingSubgroupQuotientEquivAlgHom, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
     TauCeti.quotientStabilizerEquiv_mk, AlgEquiv.smul_algHom_def]
+
+/-- **Coset representatives of `Gal(M / L)` in `Gal(M / F)`.** For a tower `F ⊆ L ⊆ M` with `L / F`
+finite and `M / F` normal, there are at most `[L : F]` elements `r ∈ Gal(M / F)` such that every
+`g ∈ Gal(M / F)` is `r * h` for one of them and some `h ∈ Gal(M / L)`: one representative of each
+coset of the subgroup fixing `L`, and these cosets are the embeddings `L →ₐ[F] M`
+(`TauCeti.FieldTheory.fixingSubgroupQuotientEquivAlgHom`). -/
+theorem exists_finset_eq_mul_restrictScalars [Algebra L M] [IsScalarTower F L M] [Normal F M]
+    [FiniteDimensional F L] :
+    ∃ R : Finset (M ≃ₐ[F] M), R.card ≤ Module.finrank F L ∧
+      ∀ g : M ≃ₐ[F] M, ∃ r ∈ R, ∃ h : M ≃ₐ[L] M, g = r * h.restrictScalars F := by
+  classical
+  let φ := IsScalarTower.toAlgHom F L M
+  let e := fixingSubgroupQuotientEquivAlgHom φ
+  refine ⟨Finset.univ.image fun ψ ↦ (e.symm ψ).out, Finset.card_image_le.trans ?_, fun g ↦ ?_⟩
+  · rw [Finset.card_univ, ← Nat.card_eq_fintype_card]
+    exact card_algHom_le_finrank F L M
+  -- `r⁻¹ * g` fixes `L`, for the representative `r` of the coset of `g`
+  set r := (e.symm (g.toAlgHom.comp φ)).out
+  have hr : r⁻¹ * g ∈ φ.fieldRange.fixingSubgroup := by
+    rw [← QuotientGroup.eq, QuotientGroup.out_eq', ← fixingSubgroupQuotientEquivAlgHom_mk,
+      Equiv.symm_apply_apply]
+  have hfix (y : L) : (r⁻¹ * g) (algebraMap L M y) = algebraMap L M y :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mp hr _ ⟨y, IsScalarTower.toAlgHom_apply F L M y⟩
+  exact ⟨r, Finset.mem_image_of_mem _ (Finset.mem_univ _),
+    AlgEquiv.ofCommutes (r⁻¹ * g).toRingEquiv hfix, by ext x; simp⟩
 
 section Orbit
 

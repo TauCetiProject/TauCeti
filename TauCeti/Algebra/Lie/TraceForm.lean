@@ -44,12 +44,17 @@ A representation with a nonzero trace form has a finite basis, because on a modu
 basis every trace vanishes. This is what makes a Lie algebra with nondegenerate Killing form finite
 and free over the base ring.
 
+If two elements of `L` act diagonally in a common basis, their trace form is the sum of the products
+of the eigenvalues. For the Killing form this is the sum over a basis of weight vectors.
+
 Finally, the trace of the action of a commutator vanishes on every representation, so every element
 of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-submodule of `V`.
 
 ## Main results
 
 * `TauCeti.traceForm_lie_lie_cyclic_eq_zero`: the four-element cyclic identity above.
+* `TauCeti.traceForm_eq_sum_of_basis`: the trace form of two elements whose actions are diagonal in
+  a common basis is the sum of the products of the eigenvalues.
 * `TauCeti.exists_basis_of_traceForm_ne_zero`: a representation with a nonzero trace form has a
   finite basis.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_eq_zero`: elements bracketing to zero, one of
@@ -106,6 +111,17 @@ theorem exists_basis_of_traceForm_ne_zero {R L M : Type*} [CommRing R] [LieRing 
   exact h <| LinearMap.ext₂ fun x y ↦ by
     simp [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_exists_basis hb]
 
+/-- If the actions of `x` and `y` on a representation are both diagonal in a basis `b`, with
+eigenvalues `β k` and `γ k`, then the trace form of `x` and `y` is `∑ k, β k * γ k`. -/
+theorem traceForm_eq_sum_of_basis {R L M κ : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] [Fintype κ]
+    (b : Module.Basis κ R M) {x y : L} {β γ : κ → R} (hx : ∀ k, ⁅x, b k⁆ = β k • b k)
+    (hy : ∀ k, ⁅y, b k⁆ = γ k • b k) : traceForm R L M x y = ∑ k, β k * γ k := by
+  classical
+  rw [traceForm_apply_apply, LinearMap.trace_eq_matrix_trace R b, Matrix.trace]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp [LinearMap.toMatrix_apply, hx, hy, mul_comm]
+
 section Nilpotent
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -121,8 +137,7 @@ factor vanishes over a reduced ring. -/
 theorem traceForm_eq_zero_of_isNilpotent_of_lie_eq_zero {x y : L}
     (hx : IsNilpotent (toEnd R L M x)) (hxy : ⁅x, y⁆ = 0) :
     traceForm R L M x y = 0 := by
-  have hcomm : Commute (toEnd R L M y) (toEnd R L M x) := by
-    rw [commute_iff_lie_eq, ← LieHom.map_lie, ← lie_skew y x, hxy, neg_zero, map_zero]
+  have hcomm := (LieModule.commute_toEnd_of_lie_eq_zero (R := R) M hxy).symm
   rw [traceForm_comm, traceForm_apply_apply,
     LinearMap.trace_comp_eq_mul_of_commute_of_isNilpotent 0 hcomm (by simpa using hx), zero_mul]
 

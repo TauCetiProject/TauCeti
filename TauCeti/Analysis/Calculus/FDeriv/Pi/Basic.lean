@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
@@ -32,6 +31,7 @@ the `i`-th variable the separated product with the `i`-th factor replaced by its
 * `DifferentiableWithinAt.comp_update`: the slice of a function differentiable within a set, within
   any set of coordinates which `update y i` maps into it.
 * `DifferentiableAt.comp_update`: the slice of a function differentiable at a point.
+* `HasDerivAt.hasFDerivAt_comp_eval`: the derivative of a function `z ↦ χ (z i)` of one coordinate.
 * `TauCeti.hasFDerivAt_sum_comp_eval`, `TauCeti.fderiv_sum_comp_eval`: the derivative of a
   separated sum.
 * `TauCeti.fderiv_sum_comp_eval_eventuallyEq`: the same formula for the derivative near a point at
@@ -107,10 +107,17 @@ theorem sum_apply_single_smul_proj [DecidableEq ι] (L : (ι → 𝕜) →L[𝕜
   rw [sum_smul_proj_apply, dotProduct, congrFun L.coe_eq_sum_mul_apply_single v]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
 
+omit [Fintype ι] in
+/-- **A function of one coordinate.** The derivative of `z ↦ χ (z i)` at `y` is `χ' (y i) • dzᵢ`. -/
+theorem _root_.HasDerivAt.hasFDerivAt_comp_eval {χ : 𝕜 → 𝕜} {χ' : 𝕜} {i : ι}
+    (hχ : HasDerivAt χ χ' (y i)) :
+    HasFDerivAt (fun z : ι → 𝕜 ↦ χ (z i)) (χ' • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
+  (hχ.hasFDerivAt.comp y (hasFDerivAt_apply i y)).congr_fderiv (by ext v; simp [mul_comm])
+
 /-- The derivative of the separated sum `z ↦ ∑ i, φ i (z i)` at `y` is `∑ i, φ i' (y i) • dzᵢ`. -/
 theorem hasFDerivAt_sum_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt (φ i) (φ' i) (y i)) :
     HasFDerivAt (fun z : ι → 𝕜 ↦ ∑ i, φ i (z i)) (∑ i, φ' i • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
-  HasFDerivAt.fun_sum fun i _ ↦ (hφ i).comp_hasFDerivAt y (hasFDerivAt_apply i y)
+  HasFDerivAt.fun_sum fun i _ ↦ (hφ i).hasFDerivAt_comp_eval
 
 /-- The derivative of a separated sum of differentiable functions. -/
 theorem fderiv_sum_comp_eval (hφ : ∀ i, DifferentiableAt 𝕜 (φ i) (y i)) :
@@ -157,7 +164,7 @@ variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [Decidabl
 theorem hasFDerivAt_prod_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt (φ i) (φ' i) (y i)) :
     HasFDerivAt (fun z : ι → 𝕜 ↦ ∏ i, φ i (z i))
       (∑ i, (∏ j ∈ Finset.univ.erase i, φ j (y j)) • φ' i • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
-  HasFDerivAt.finsetProd fun i _ ↦ (hφ i).comp_hasFDerivAt y (hasFDerivAt_apply i y)
+  HasFDerivAt.finsetProd fun i _ ↦ (hφ i).hasFDerivAt_comp_eval
 
 /-- **The partial derivative of a separated product.** Differentiating `z ↦ ∏ j, φ j (z j)` in the
 `i`-th variable replaces the factor `φ i` by its derivative. -/

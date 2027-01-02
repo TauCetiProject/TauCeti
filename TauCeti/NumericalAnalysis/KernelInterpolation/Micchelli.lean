@@ -8,21 +8,25 @@ module
 public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.NumericalAnalysis.KernelInterpolation.ConditionallyPositiveDefinite
 import TauCeti.Analysis.Bochner.Gaussian.Measure
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Calculus.IntervalIntegral.ForwardMean
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
+import TauCeti.Analysis.CompletelyMonotone.FiniteDifference.Basic
+import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Micchelli's theorem: conditionally positive definite radial kernels
 
-Let `φ` be continuous on `[0, ∞)` and `m` times continuously differentiable on `(0, ∞)`, and let
-`(-1) ^ m φ⁽ᵐ⁾` be completely monotone on `(0, ∞)`. Then the kernel `φ (‖x - y‖²)` is conditionally
-positive semidefinite of order `m` on every `ℝᵈ`
-(`TauCeti.isCondPosSemidef_of_completelyMonotone`), and it is conditionally positive definite of
-order `m` unless `φ` agrees on `[0, ∞)` with a polynomial of degree at most `m`
-(`TauCeti.isCondPosDef_of_completelyMonotone`). This is the sufficiency half of Micchelli's theorem.
-The converse, that a function with this property for every `d` has `(-1) ^ m φ⁽ᵐ⁾` completely
-monotone, is not proved here.
+Let `φ` be continuous on `[0, ∞)`. Micchelli's theorem says that the kernel `φ (‖x - y‖²)` is
+conditionally positive semidefinite of order `m` on `ℝᵈ` for every `d` exactly when `φ` is `m` times
+continuously differentiable on `(0, ∞)` and `(-1) ^ m φ⁽ᵐ⁾` is completely monotone there
+(`TauCeti.isCondPosSemidef_sq_norm_iff`). In that case the kernel is conditionally positive definite
+of order `m` unless `φ` agrees on `[0, ∞)` with a polynomial of degree at most `m`
+(`TauCeti.isCondPosDef_of_completelyMonotone`). For `m = 0` this is Schoenberg's theorem
+`TauCeti.posSemidef_sq_norm_iff`.
 
-## Proof
+## Proof of sufficiency
 
 By the theorem of Hausdorff, Bernstein and Widder, `(-1) ^ m φ⁽ᵐ⁾` is the Laplace transform of a
 measure `μ` on `[0, ∞)`, which may be infinite. For `ε > 0` the shift `t ↦ φ (t + ε)` is smooth up
@@ -36,10 +40,27 @@ which is positive for `c ≠ 0`; and `G 0 ≥ 0` by continuity. Hence the form o
 `φ (‖x - y‖²)`. If this is `0`, then `μ` has no mass on `(0, ∞)`, and then `φ` is a polynomial of
 degree at most `m`.
 
+## Proof of necessity
+
+The proof is by induction on `m`, starting from Schoenberg's theorem. Let `φ (‖x - y‖²)` be
+conditionally positive semidefinite of order `m + 1` on every `ℝᵈ`, and let `h ≥ 0`. If `c`
+annihilates the polynomials of degree `< m` on `ℝᵈ`, then `c` and `-c` on two parallel copies of
+`ℝᵈ` in `ℝᵈ⁺¹` at distance `√h` annihilate together those of degree `< m + 1`. Hence
+`φ t - φ (t + h)` gives a conditionally positive semidefinite kernel of order `m`
+(`TauCeti.IsCondPosSemidef.neg_fwdDiff_sq_norm`). So does its mean over `h ∈ [0, 1]`, which is
+`φ t - ∫ u in t..t + 1, φ u` and is therefore smooth on `(0, ∞)`. The integral has one more
+derivative than `φ`, so `φ` is smooth. The derivatives of `(-1) ^ m (φ - φ (· + h))⁽ᵐ⁾` alternate
+in sign for every `h > 0`, and with them those of `(-1) ^ (m + 1) φ⁽ᵐ⁺¹⁾`.
+
 ## Main results
 
-* `TauCeti.isCondPosSemidef_of_completelyMonotone`: the semidefinite form.
-* `TauCeti.isCondPosDef_of_completelyMonotone`: the definite form.
+* `TauCeti.isCondPosSemidef_sq_norm_iff`: Micchelli's theorem.
+* `TauCeti.isCondPosSemidef_of_completelyMonotone`: its sufficiency half.
+* `TauCeti.contDiffOn_and_isCompletelyMonotoneOnIoi_of_isCondPosSemidef`: its necessity half, with
+  smoothness of `φ` on `(0, ∞)` as part of the conclusion.
+* `TauCeti.isCondPosDef_of_completelyMonotone`: the definite form of the sufficiency half.
+* `TauCeti.isCondPosDef_of_iteratedDeriv_eq`: the definite form when `(-1) ^ m φ⁽ᵐ⁾` is a known
+  nonconstant completely monotone function on `(0, ∞)`.
 
 ## References
 
@@ -53,7 +74,7 @@ degree at most `m`.
 public section
 
 open Filter MeasureTheory Set
-open scoped NNReal Polynomial Topology
+open scoped ContDiff NNReal Polynomial Topology
 
 namespace TauCeti
 
@@ -445,6 +466,103 @@ theorem isCondPosDef_of_completelyMonotone (φ : ℝ → ℝ) (m : ℕ) (hφ : C
   exact (mul_pos (Real.exp_pos _)
     (radialForm_expRemainder_pos hc hc0 (pos_of_ne_zero hp0))).ne' hp
 
+/-- Micchelli's theorem for a function whose `m`-th derivative is known on `(0, ∞)`: it suffices
+that `(-1) ^ m` times it is completely monotone and nonconstant on `(0, ∞)`. -/
+theorem isCondPosDef_of_iteratedDeriv_eq {ψ : ℝ → ℝ}
+    (hφ : ContinuousOn φ (Ici 0)) (hs : ContDiffOn ℝ m φ (Ioi 0))
+    (hψ : IsCompletelyMonotoneOnIoi ψ)
+    (h : ∀ t, 0 < t → (-1) ^ m * iteratedDeriv m φ t = ψ t)
+    (hne : ∃ a b, 0 < a ∧ 0 < b ∧ ψ a ≠ ψ b) :
+    IsCondPosDef m fun x y : EuclideanSpace ℝ (Fin d) ↦ φ (‖x - y‖ ^ 2) := by
+  refine isCondPosDef_of_completelyMonotone φ m hφ hs (hψ.congr fun t ht ↦ h t ht) ?_ d
+  rintro ⟨p, hp, hφp⟩
+  -- The `m`-th derivative of a polynomial of degree at most `m` is constant.
+  have hconst (t : ℝ) (ht : 0 < t) : ψ t = (-1) ^ m * (Polynomial.derivative^[m] p).coeff 0 := by
+    have hev : φ =ᶠ[𝓝 t] p.eval :=
+      Filter.eventually_of_mem (Ioi_mem_nhds ht) fun s hs ↦ hφp (Ioi_subset_Ici_self hs)
+    have hdeg : (Polynomial.derivative^[m] p).natDegree ≤ 0 :=
+      (p.natDegree_iterate_derivative m).trans (by omega)
+    rw [← h t ht, hev.iteratedDeriv_eq m, p.iteratedDeriv,
+      Polynomial.eq_C_of_natDegree_le_zero hdeg]
+    simp
+  obtain ⟨a, b, ha, hb, hab⟩ := hne
+  exact hab ((hconst a ha).trans (hconst b hb).symm)
+
 end Micchelli
+
+/-! ### The converse -/
+
+section Converse
+
+variable {φ : ℝ → ℝ} {m d : ℕ}
+
+/-- For `φ` continuous on `[0, ∞)` and `φ (‖x - y‖²)` conditionally positive semidefinite of order
+`m + 1` on `ℝᵈ⁺¹`, the difference of `φ` and its forward mean over intervals of length `1` gives a
+conditionally positive semidefinite kernel of order `m` on `ℝᵈ`. -/
+private theorem isCondPosSemidef_sub_integral (hφ : ContinuousOn φ (Ici 0))
+    (h : IsCondPosSemidef (m + 1) fun x y : EuclideanSpace ℝ (Fin (d + 1)) ↦ φ (‖x - y‖ ^ 2)) :
+    IsCondPosSemidef m fun x y : EuclideanSpace ℝ (Fin d) ↦
+      φ (‖x - y‖ ^ 2) - ∫ u in ‖x - y‖ ^ 2..‖x - y‖ ^ 2 + 1, φ u := by
+  refine isCondPosSemidef_iff.2 fun c hc ↦ ?_
+  have hint (t : ℝ) (ht : 0 ≤ t) : IntervalIntegrable (fun a ↦ φ (t + a)) volume 0 1 := by
+    refine (hφ.comp (by fun_prop) fun a ha ↦ ?_).intervalIntegrable
+    rw [uIcc_of_le zero_le_one] at ha
+    exact add_nonneg ht ha.1
+  have hmean (t : ℝ) (ht : 0 ≤ t) :
+      φ t - ∫ u in t..t + 1, φ u = ∫ a in Ioc (0 : ℝ) 1, -fwdDiff a φ t := by
+    rw [← intervalIntegral.integral_of_le zero_le_one]
+    simp only [fwdDiff, neg_sub]
+    rw [intervalIntegral.integral_sub intervalIntegrable_const (hint t ht),
+      intervalIntegral.integral_comp_add_left]
+    simp
+  rw [← radialForm_def c fun t ↦ φ t - ∫ u in t..t + 1, φ u, radialForm_congr hmean,
+    (integrable_radialForm fun t ht ↦ ?_).2]
+  · exact setIntegral_nonneg measurableSet_Ioc fun a ha ↦
+      isCondPosSemidef_iff.1 (h.neg_fwdDiff_sq_norm ha.1.le) c hc
+  · simp only [fwdDiff, neg_sub]
+    exact (integrable_const _).sub
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1 (hint t ht))
+
+/-- **Micchelli's theorem, necessity.** Let `φ` be continuous on `[0, ∞)` and let the kernel
+`φ (‖x - y‖²)` be conditionally positive semidefinite of order `m` on every `ℝᵈ`. Then `φ` is
+smooth on `(0, ∞)`, and `(-1) ^ m φ⁽ᵐ⁾` is completely monotone there. -/
+theorem contDiffOn_and_isCompletelyMonotoneOnIoi_of_isCondPosSemidef (φ : ℝ → ℝ) (m : ℕ)
+    (hφ : ContinuousOn φ (Ici 0))
+    (h : ∀ d, IsCondPosSemidef m fun x y : EuclideanSpace ℝ (Fin d) ↦ φ (‖x - y‖ ^ 2)) :
+    ContDiffOn ℝ ∞ φ (Ioi 0) ∧
+      IsCompletelyMonotoneOnIoi fun t ↦ (-1) ^ m * iteratedDeriv m φ t := by
+  induction m generalizing φ with
+  | zero =>
+    have hcm := (posSemidef_sq_norm_iff φ (hφ 0 self_mem_Ici)).1 fun d ↦
+      (isCondPosSemidef_zero_iff fun x y ↦ by rw [norm_sub_rev]).1 (h d)
+    exact ⟨hcm.contDiffOn, by simpa using hcm⟩
+  | succ m ih =>
+    have hmean : ContinuousOn (fun t ↦ φ t - ∫ u in t..t + 1, φ u) (Ici 0) := by
+      have hint : ContinuousOn (fun t ↦ ∫ a in (0 : ℝ)..1, φ (t + a)) (Ici 0) :=
+        continuousOn_parametric_intervalIntegral_of_continuousOn
+          (hφ.comp (by fun_prop) fun z hz ↦ add_nonneg hz.1
+            (uIcc_of_le (zero_le_one' ℝ) ▸ hz.2 : z.2 ∈ Icc 0 1).1)
+      exact hφ.fun_sub (hint.congr fun t _ ↦ by simp)
+    have hs : ContDiffOn ℝ ∞ φ (Ioi 0) := contDiffOn_of_contDiffOn_sub_intervalIntegral
+      zero_le_one (hφ.mono Ioi_subset_Ici_self)
+      (ih _ hmean fun d ↦ isCondPosSemidef_sub_integral hφ (h (d + 1))).1
+    refine ⟨hs, isCompletelyMonotoneOnIoi_iteratedDeriv_succ_of_neg_fwdDiff hs fun a ha ↦ ?_⟩
+    refine (ih _ ?_ fun d ↦ (h (d + 1)).neg_fwdDiff_sq_norm ha.le).2
+    simp only [fwdDiff, neg_sub]
+    exact hφ.fun_sub (hφ.comp (by fun_prop) fun t ht ↦ add_nonneg ht ha.le)
+
+/-- **Micchelli's theorem.** For `φ` continuous on `[0, ∞)`, the kernel `φ (‖x - y‖²)` is
+conditionally positive semidefinite of order `m` on `ℝᵈ` for every `d` exactly when `φ` is `C ^ m`
+on `(0, ∞)` and `(-1) ^ m φ⁽ᵐ⁾` is completely monotone there. Wendland, *Scattered Data
+Approximation*, Theorem 8.19. -/
+theorem isCondPosSemidef_sq_norm_iff (φ : ℝ → ℝ) (m : ℕ) (hφ : ContinuousOn φ (Ici 0)) :
+    (∀ d, IsCondPosSemidef m fun x y : EuclideanSpace ℝ (Fin d) ↦ φ (‖x - y‖ ^ 2)) ↔
+      ContDiffOn ℝ m φ (Ioi 0) ∧
+        IsCompletelyMonotoneOnIoi fun t ↦ (-1) ^ m * iteratedDeriv m φ t := by
+  refine ⟨fun h ↦ ?_, fun h d ↦ isCondPosSemidef_of_completelyMonotone φ m hφ h.1 h.2 d⟩
+  obtain ⟨hs, hcm⟩ := contDiffOn_and_isCompletelyMonotoneOnIoi_of_isCondPosSemidef φ m hφ h
+  exact ⟨hs.of_le (by exact_mod_cast le_top), hcm⟩
+
+end Converse
 
 end TauCeti

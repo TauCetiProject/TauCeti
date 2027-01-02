@@ -40,6 +40,13 @@ A finitely generated submodule of `ℕ →₀ M` consists of functions supported
   a finite decidable codomain recovers the original supported function.
 * `Finsupp.sub_single_mem_supported`: removing the value at one exceptional coordinate leaves a
   function supported on a prescribed set.
+* `Finsupp.mapDomain_mem_supported`: a map of index types sending `s` to `t` carries functions
+  supported on `s` to functions supported on `t`.
+* `Finsupp.mapDomain_comapDomain_sub_mem_supported`: pulling back along an injective map of index
+  types and pushing forward again changes a function only outside the range of the map.
+* `Finsupp.exists_sub_mem_supported_and_add_sub_mem_of_mapDomain`: across one step of a filtration
+  by supports, relative cycles are relative boundaries as soon as those pushed forward from the
+  new indices are.
 * `Finsupp.map_mem_supported_of_forall_single_mem`: a linear map that sends the basis vectors
   over `s` into `supported N R t` maps `supported M R s` into it.
 * `Finsupp.map_mem_supported_of_map_single_eq_smul_single`: an operator
@@ -173,6 +180,28 @@ theorem sub_single_mem_supported [AddCommGroup M] [Module R M] {s : Set α} (v :
   rw [← erase_eq_sub_single, mem_supported, support_erase]
   exact fun j hj ↦ (hv j (Finset.mem_of_mem_erase hj)).resolve_right (Finset.ne_of_mem_erase hj)
 
+/-- Pushing forward along a map of index types which sends `s` to `t` carries the functions
+supported on `s` to functions supported on `t`. -/
+theorem mapDomain_mem_supported [AddCommMonoid M] [Module R M] {s : Set α} {t : Set β}
+    {f : α → β} {v : α →₀ M} (hv : v ∈ supported M R s) (hf : Set.MapsTo f s t) :
+    mapDomain f v ∈ supported M R t :=
+  supported_comap_lmapDomain M R f t (supported_mono hf hv)
+
+/-- Let `f` be an injective map of index types whose range contains every point of `s` outside `t`.
+Pulling back a function supported on `s` along `f` and pushing it forward again changes it by a
+function supported on `t`. -/
+theorem mapDomain_comapDomain_sub_mem_supported [AddCommGroup M] [Module R M] {s t : Set β}
+    {f : α → β} (hf : Function.Injective f) (hst : s ⊆ Set.range f ∪ t) {v : β →₀ M}
+    (hv : v ∈ supported M R s) :
+    mapDomain f (v.comapDomain f hf.injOn) - v ∈ supported M R t := by
+  refine (mem_supported' R _).2 fun y hy ↦ ?_
+  rw [sub_apply, sub_eq_zero]
+  by_cases hyf : y ∈ Set.range f
+  · obtain ⟨x, rfl⟩ := hyf
+    rw [mapDomain_apply_of_injective hf, comapDomain_apply]
+  · rw [mapDomain_of_notMem_range _ _ hyf,
+      (mem_supported' R v).1 hv y fun hys ↦ (hst hys).elim hyf hy]
+
 /-- A linear map sending every basis vector `single j x` with `j ∈ s` into `supported N R t` maps
 `supported M R s` into `supported N R t`. -/
 theorem map_mem_supported_of_forall_single_mem [AddCommMonoid M] [Module R M] [AddCommMonoid N]
@@ -236,6 +265,54 @@ functions. -/
 theorem iSup_supported_setOf_eq [AddCommMonoid M] [Module R M] {ι : Type*} (f : α → ι) :
     ⨆ c, supported M R {x | f x = c} = ⊤ := by
   rw [← supported_iUnion, Set.iUnion_eq_univ_iff.mpr fun x => ⟨f x, rfl⟩, supported_univ]
+
+end Finsupp
+
+namespace Finsupp
+
+variable {α β M N : Type*} (R : Type*) [Ring R]
+
+/-- **Relative cycles across one step of a filtration by supports.** Let `D` be a linear map on
+`β →₀ M` which, on functions supported on `s`, is the map `d` applied to every value up to a
+function supported on `t`, and let the additive map `Φ : (β →₀ M) → N` send the functions
+supported on `t` into `N₀`. Let `f : α → β` be injective, with range in `s` and outside `t`, and
+covering `s` modulo `t`. Suppose that for every `y` with `d` vanishing on its values, every
+`w ∈ N₁` with `Φ (mapDomain f y) - dN w ∈ N₀` comes from some `y'` with `d` applied to its values
+giving `y`, and some `w' ∈ N₁` with `Φ (mapDomain f y') + dN w' - w ∈ N₀`. Then every pair
+`(u, w)` with `u` supported on `s`, `w ∈ N₁`, `D u` supported on `t` and `Φ u - dN w ∈ N₀` is of
+the form `(D u', Φ u' + dN w')` modulo the functions supported on `t` and `N₀`, with `u'`
+supported on `s` and `w' ∈ N₁`. -/
+theorem exists_sub_mem_supported_and_add_sub_mem_of_mapDomain [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {s t : Set β} {f : α → β} (hf : Function.Injective f)
+    (hfs : ∀ a, f a ∈ s) (hft : ∀ a, f a ∉ t) (hst : s ⊆ Set.range f ∪ t) {d : M →ₗ[R] M}
+    {D : (β →₀ M) →ₗ[R] (β →₀ M)} {F : Type*} [FunLike F (β →₀ M) N]
+    [AddMonoidHomClass F (β →₀ M) N] {Φ : F} {dN : N →ₗ[R] N} {N₀ N₁ : Submodule R N}
+    (hD : ∀ u ∈ supported M R s, D u - mapRange.linearMap d u ∈ supported M R t)
+    (hΦ : ∀ u ∈ supported M R t, Φ u ∈ N₀)
+    (hrel : ∀ y : α →₀ M, mapRange.linearMap d y = 0 → ∀ w ∈ N₁,
+      Φ (mapDomain f y) - dN w ∈ N₀ → ∃ y' : α →₀ M, ∃ w' ∈ N₁,
+        mapRange.linearMap d y' = y ∧ Φ (mapDomain f y') + dN w' - w ∈ N₀)
+    {u : β →₀ M} (hu : u ∈ supported M R s) {w : N} (hw : w ∈ N₁) (hdu : D u ∈ supported M R t)
+    (huw : Φ u - dN w ∈ N₀) :
+    ∃ u' ∈ supported M R s, ∃ w' ∈ N₁, D u' - u ∈ supported M R t ∧ Φ u' + dN w' - w ∈ N₀ := by
+  -- Modulo `t`, `u` is the push-forward of a function `y` on `α`.
+  let y := u.comapDomain f hf.injOn
+  have hy : mapDomain f y - u ∈ supported M R t :=
+    mapDomain_comapDomain_sub_mem_supported R hf hst hu
+  -- The values of `y` are cycles, since `D u` vanishes on the range of `f`.
+  have hd := sub_mem hdu (hD u hu)
+  rw [sub_sub_cancel] at hd
+  have hdy : mapRange.linearMap d y = 0 :=
+    Finsupp.ext fun a ↦ by simpa [y] using (mem_supported' R _).1 hd (f a) (hft a)
+  have hyw := add_mem (hΦ _ hy) huw
+  rw [map_sub, sub_add_sub_cancel] at hyw
+  obtain ⟨y', w', hw', hy', hyw'⟩ := hrel y hdy w hw hyw
+  have hu' : mapDomain f y' ∈ supported M R s :=
+    mapDomain_mem_supported R (s := Set.univ) (Set.subset_univ _) fun a _ ↦ hfs a
+  refine ⟨mapDomain f y', hu', w', hw', ?_, hyw'⟩
+  have := add_mem (hD _ hu') hy
+  rwa [mapRange.linearMap_apply, ← mapDomain_mapRange _ _ _ _ (map_add _),
+    ← mapRange.linearMap_apply, hy', sub_add_sub_cancel] at this
 
 end Finsupp
 

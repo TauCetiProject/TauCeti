@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
+public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Restrict
 public import TauCeti.Analysis.Normed.Interpolation.KFunctional
 public import TauCeti.Analysis.Normed.Interpolation.Regular
 public import TauCeti.MeasureTheory.Function.Lp.L1AddLinfty
+import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
@@ -20,6 +22,8 @@ couple, `TauCeti.CompatibleCouple.lebesgue`, inside the common ambient space `L�
 (`TauCeti.L1AddLinfty`). This is the couple whose complex and real interpolation spaces are the
 `Lᵖ` and Lorentz spaces (Bergh–Löfström, Chapter 5). Its intersection is `L^{p₀} ∩ L^{p₁}`, the
 pairs of functions agreeing almost everywhere (`TauCeti.CompatibleCouple.mem_lebesgue_inter_iff`),
+and likewise for its restriction `TauCeti.CompatibleCouple.restrict` to a subspace of `L^{p₀}`
+and a subspace of `L^{p₁}` (`TauCeti.CompatibleCouple.mem_lebesgue_restrict_inter_iff`),
 and its sum is `L^{p₀} + L^{p₁}`, in which two decompositions agree exactly when their sums agree
 almost everywhere (`TauCeti.CompatibleCouple.lebesgue_fstToSum_add_sndToSum_eq_iff`), and a
 decomposition is a function `g ∈ Lᵖ` exactly when its sum agrees with `g` almost everywhere
@@ -28,11 +32,17 @@ decomposition is a function `g ∈ Lᵖ` exactly when its sum agrees with `g` al
 the intersection, so form a map of Lebesgue couples
 (`TauCeti.CompatibleCouple.lebesgue_fstToSum_eq_sndToSum`), and then `T₀ f₀ + T₁ f₁` depends
 only on `f₀ + f₁` almost everywhere
-(`TauCeti.CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add`). At the
+(`TauCeti.CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add`). Composition with a
+measure-preserving map is such a map of couples. Its extension to the sums is
+`MeasureTheory.MeasurePreserving.lebesgueSumCompMeasurePreserving`, which composes the function
+represented by a sum with the map
+(`MeasureTheory.MeasurePreserving.toAEEqFun_lebesgueSumCompMeasurePreserving`). At the
 exponents `1` and `∞` the couple has the same decompositions as `TauCeti.CompatibleCouple.l1Linfty`,
 so the embedding of its sum space into `L¹ + L^∞` is a surjective isometry
 (`TauCeti.CompatibleCouple.lebesgue_one_top_sumSpaceEmbed_surjective`,
 `TauCeti.CompatibleCouple.norm_lebesgue_one_top_sumSpaceEmbed`).
+For equal exponents the norm of the sum space is the `Lᵖ` norm
+(`TauCeti.CompatibleCouple.eLpNorm_toAEEqFun_lebesgue_self`).
 Any almost everywhere splitting `f₀ + f₁` of a function representing an element `v` of the sum
 bounds the `K`-functional: `K(t, v) ≤ ‖f₀‖_{p₀} + t ‖f₁‖_{p₁}` for `t > 0`
 (`TauCeti.CompatibleCouple.ofReal_kFunctional_lebesgue_le_eLpNorm_add_mul`). For finite exponents
@@ -93,6 +103,14 @@ theorem mem_lebesgue_inter_iff {x : Lp E p₀ μ × Lp E p₁ μ} :
     x ∈ (lebesgue 𝕜 E μ p₀ p₁).inter ↔ ⇑x.1 =ᵐ[μ] ⇑x.2 := by
   rw [mem_inter_iff, lebesgue_embed₀, lebesgue_embed₁, L1AddLinfty.ofLp_eq_ofLp_iff]
 
+/-- The intersection of the couple of a subspace `S` of `L^{p₀}` and a subspace `T` of `L^{p₁}`
+consists of the pairs of an element of `S` and an element of `T` that agree almost everywhere. -/
+theorem mem_lebesgue_restrict_inter_iff {S : Submodule 𝕜 (Lp E p₀ μ)}
+    {T : Submodule 𝕜 (Lp E p₁ μ)} {x : S × T} :
+    x ∈ ((lebesgue 𝕜 E μ p₀ p₁).restrict S T).inter ↔
+      ⇑(x.1 : Lp E p₀ μ) =ᵐ[μ] ⇑(x.2 : Lp E p₁ μ) :=
+  mem_restrict_inter_iff.trans mem_lebesgue_inter_iff
+
 /-- Two decompositions `f₀ + f₁` and `g₀ + g₁` give the same element of `L^{p₀} + L^{p₁}` exactly
 when the sums agree almost everywhere. -/
 theorem lebesgue_fstToSum_add_sndToSum_eq_iff {f₀ g₀ : Lp E p₀ μ} {f₁ g₁ : Lp E p₁ μ} :
@@ -151,6 +169,58 @@ theorem lebesgue_coeFn_add_ae_eq_of_ae_eq_add {F β : Type*} [NormedAddCommGroup
   rw [← hS₀, ← hS₁, ← hS₀, ← hS₁, ← map_add, ← map_add,
     lebesgue_fstToSum_add_sndToSum_eq_iff.2 hfg]
 
+section CompMeasurePreserving
+
+variable {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β} {T : α → β}
+
+/-- Composition with a measure-preserving map, as a continuous linear map
+`L^{p₀}(ν) + L^{p₁}(ν) → L^{p₀}(μ) + L^{p₁}(μ)` between the sums of the Lebesgue couples. -/
+def _root_.MeasureTheory.MeasurePreserving.lebesgueSumCompMeasurePreserving
+    (hT : MeasurePreserving T μ ν) :
+    (lebesgue 𝕜 E ν p₀ p₁).SumSpace →L[𝕜] (lebesgue 𝕜 E μ p₀ p₁).SumSpace :=
+  (lebesgue 𝕜 E ν p₀ p₁).sumLift
+    ((lebesgue 𝕜 E μ p₀ p₁).fstToSum.comp
+      (Lp.compMeasurePreservingₗᵢ 𝕜 T hT).toContinuousLinearMap)
+    ((lebesgue 𝕜 E μ p₀ p₁).sndToSum.comp
+      (Lp.compMeasurePreservingₗᵢ 𝕜 T hT).toContinuousLinearMap)
+    (lebesgue_fstToSum_eq_sndToSum _ _ fun f g hfg ↦
+      (Lp.coeFn_compMeasurePreserving f hT).trans
+        ((hT.quasiMeasurePreserving.ae_eq_comp hfg).trans
+          (Lp.coeFn_compMeasurePreserving g hT).symm))
+
+@[simp]
+theorem _root_.MeasureTheory.MeasurePreserving.lebesgueSumCompMeasurePreserving_fstToSum
+    (hT : MeasurePreserving T μ ν) (f : Lp E p₀ ν) :
+    hT.lebesgueSumCompMeasurePreserving ((lebesgue 𝕜 E ν p₀ p₁).fstToSum f) =
+      (lebesgue 𝕜 E μ p₀ p₁).fstToSum (Lp.compMeasurePreservingₗᵢ 𝕜 T hT f) :=
+  sumLift_fstToSum _ _ _ _ f
+
+@[simp]
+theorem _root_.MeasureTheory.MeasurePreserving.lebesgueSumCompMeasurePreserving_sndToSum
+    (hT : MeasurePreserving T μ ν) (f : Lp E p₁ ν) :
+    hT.lebesgueSumCompMeasurePreserving ((lebesgue 𝕜 E ν p₀ p₁).sndToSum f) =
+      (lebesgue 𝕜 E μ p₀ p₁).sndToSum (Lp.compMeasurePreservingₗᵢ 𝕜 T hT f) :=
+  sumLift_sndToSum _ _ _ _ f
+
+/-- On the represented functions, the map of sums induced by `T` is composition with `T`. -/
+@[simp]
+theorem _root_.MeasureTheory.MeasurePreserving.toAEEqFun_lebesgueSumCompMeasurePreserving
+    (hT : MeasurePreserving T μ ν) (v : (lebesgue 𝕜 E ν p₀ p₁).SumSpace) :
+    L1AddLinfty.toAEEqFun 𝕜
+        ((lebesgue 𝕜 E μ p₀ p₁).sumSpaceEmbed (hT.lebesgueSumCompMeasurePreserving v)) =
+      (L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E ν p₀ p₁).sumSpaceEmbed v)).compMeasurePreserving
+        T hT := by
+  obtain ⟨f, g, rfl⟩ := (lebesgue 𝕜 E ν p₀ p₁).exists_fstToSum_add_sndToSum_eq v
+  simp only [map_add, hT.lebesgueSumCompMeasurePreserving_fstToSum,
+    hT.lebesgueSumCompMeasurePreserving_sndToSum, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
+    lebesgue_embed₀, lebesgue_embed₁, L1AddLinfty.toAEEqFun_ofLp]
+  refine AEEqFun.ext ((AEEqFun.coeFn_add _ _).trans ?_)
+  exact ((Lp.coeFn_compMeasurePreserving f hT).add (Lp.coeFn_compMeasurePreserving g hT)).trans
+    ((hT.quasiMeasurePreserving.ae_eq_comp (AEEqFun.coeFn_add _ _)).symm.trans
+      (AEEqFun.coeFn_compMeasurePreserving _ hT).symm)
+
+end CompMeasurePreserving
+
 /-- The Lebesgue couple `(L¹, L^∞)` and `l1Linfty` have the same decompositions: the embedding of
 the sum space of the former into `L¹ + L^∞` sends `g + h` to `g + h`. -/
 theorem lebesgue_one_top_sumSpaceEmbed_fstToSum_add_sndToSum (g : Lp E 1 μ) (h : Lp E ∞ μ) :
@@ -178,6 +248,21 @@ theorem norm_lebesgue_one_top_sumSpaceEmbed (v : (lebesgue 𝕜 E μ 1 ∞).SumS
   · rw [← (lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed_injective
       ((lebesgue_one_top_sumSpaceEmbed_fstToSum_add_sndToSum g h).trans hgh)]
     exact norm_fstToSum_add_sndToSum_le _ g h
+
+/-- For equal exponents, the `Lᵖ` norm of a function of the sum space `Lᵖ + Lᵖ` is its norm in the
+sum space. -/
+theorem eLpNorm_toAEEqFun_lebesgue_self {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (v : (lebesgue 𝕜 E μ p p).SumSpace) :
+    eLpNorm (L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ p p).sumSpaceEmbed v)) p μ =
+      ENNReal.ofReal ‖v‖ := by
+  -- The identity of `Lᵖ` is compatible with the two embeddings, so `v = f₀ + f₁` is the image of
+  -- one function of `Lᵖ`, whose norm in the sum space is its `Lᵖ` norm.
+  have hι (f : Lp E p μ) :
+      (lebesgue 𝕜 E μ p p).embed₀ (id f) = (lebesgue 𝕜 E μ p p).embed₁ f := by simp
+  obtain ⟨f₀, f₁, rfl⟩ := (lebesgue 𝕜 E μ p p).exists_fstToSum_add_sndToSum_eq v
+  rw [← fstToSum_eq_sndToSum hι f₁, ← map_add, norm_fstToSum_of_norm_le hι fun _ ↦ le_rfl,
+    sumSpaceEmbed_fstToSum, lebesgue_embed₀, L1AddLinfty.toAEEqFun_ofLp, ← Lp.eNorm_def,
+    ofReal_norm]
 
 /-- Any almost everywhere splitting `f₀ + f₁ = f` of a function `f` representing an element `v` of
 `L^{p₀} + L^{p₁}` bounds the `K`-functional at `t > 0` by `‖f₀‖_{p₀} + t ‖f₁‖_{p₁}`. -/

@@ -136,9 +136,10 @@ theorem integral_floerEnergyDensity_image_endChart_inf_negativePlanePerturbation
         (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x Complex.I) u y =
       ∫ z in Ω, ω.floerEnergyDensity (PSSPlane.negative.endComponent H 1)
         (PSSPlane.negative.endComponent H Complex.I) (u ∘ endChart inf) z :=
-  integral_image_eq_integral_of_eq_abs_det_smul hΩm
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hΩm
     ((injOn_endChart_univ_prod_Ico inf t₀).mono hΩb)
-    (fun z _ ↦ (contDiff_endChart inf 1).differentiable one_ne_zero z)
+    (fun z _ ↦ ((contDiff_endChart inf 1).differentiable one_ne_zero z).hasFDerivAt
+      |>.hasFDerivWithinAt)
     fun z hz ↦ by
       rw [abs_of_nonneg (det_fderiv_endChart_nonneg inf z), smul_eq_mul,
         ω.floerEnergyDensity_comp_endChart_inf_negativePlanePerturbation hH hHs (hu z hz)]

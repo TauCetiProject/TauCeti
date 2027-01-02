@@ -64,6 +64,9 @@ these definitions recover the vector-space ones of `TauCeti.Geometry.Symplectic.
 * `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_iff`,
   `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_zero_left_iff`: the perturbed derivative is
   complex linear exactly when the coordinate Floer equation holds.
+* `SmoothTwoForm.floerEnergyDensity_nonneg` and
+  `SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_nonneg`: for tamed structures the
+  energy density of a solution, and its energy over every measurable set, are nonnegative.
 * `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_eq`: the pointwise energy identity.
 * `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_eq_symplecticFormAt`: the energy density of a
   solution is `ω(a, J a)` for `a = ∂ₛu - X_{K_s}(u)`.
@@ -410,6 +413,17 @@ theorem floerEnergyDensity_nonneg {J : AlmostComplexStructure (TangentSpace I (u
   simpa only [floerEnergyDensity_def, IsNondegenerate.symplecticFormAt_apply,
     ContinuousLinearMap.coe_coe] using
       h.symplecticForm_apply_stdComplexLineReal_stdComplexLineImag_nonneg hJ
+
+/-- The energy over a measurable set `U` of a solution of the Floer equation on `U` is nonnegative,
+for almost complex structures tamed by `ω`. -/
+theorem IsNondegenerate.setIntegral_floerEnergyDensity_nonneg (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hU : MeasurableSet U) (hJt : ∀ z ∈ U, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
+    0 ≤ ∫ z in U, ω.floerEnergyDensity Ks Kt u z :=
+  MeasureTheory.setIntegral_nonneg hU fun z hz ↦
+    floerEnergyDensity_nonneg hω (hJt z hz _) (hfl z hz)
 
 /-- **The energy density of a Floer solution is `ω(a, J a)`.** If `u` solves the Floer equation
 `(du - X_K)^{0,1} = 0` at `z` for a structure `J` on `T_(u z) M`, then the Floer energy density

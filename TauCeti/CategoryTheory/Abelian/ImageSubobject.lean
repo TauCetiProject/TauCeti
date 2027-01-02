@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Refinements
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Subobject.Limits
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Exact.Abelian
+import TauCeti.CategoryTheory.Subobject.Image
 
 /-!
 # Image subobjects in abelian categories
@@ -16,11 +20,10 @@ In an abelian category, a morphism `a : A ⟶ Y` factors through the image subob
 (`imageSubobject_factors_iff_up_to_refinements`). This is the subobject form of the
 characterization of epimorphisms in `Mathlib.CategoryTheory.Abelian.Refinements`. As a
 consequence, the restriction of `f` to the preimage of a subobject of its image is an
-epimorphism onto that subobject (`Subobject.epi_pullbackπ_of_le_imageSubobject`), and a morphism
-factors through a subobject as soon as its precomposition with an epimorphism does
-(`Subobject.factors_epi_comp_iff`). Factorizations through image subobjects lift along a
-commutative square whose map on the sources is an epimorphism, provided the kernel of the target
-map lies in the image of the source map (`imageSubobject_factors_of_comm`).
+epimorphism onto that subobject (`Subobject.epi_pullbackπ_of_le_imageSubobject`). Factorizations
+through image subobjects lift along a commutative square whose map on the sources is an epimorphism,
+provided the kernel of the target map lies in the image of the source map
+(`imageSubobject_factors_of_comm`).
 
 ## Main results
 
@@ -28,10 +31,10 @@ map lies in the image of the source map (`imageSubobject_factors_of_comm`).
   image subobject of `f` exactly when it lifts along `f` up to refinements.
 * `CategoryTheory.Subobject.epi_pullbackπ_of_le_imageSubobject`: the restriction of `f` to the
   preimage of a subobject of its image is an epimorphism onto that subobject.
-* `CategoryTheory.Subobject.factors_epi_comp_iff`: a morphism factors through a subobject exactly
-  when its precomposition with an epimorphism does.
 * `CategoryTheory.imageSubobject_factors_of_comm`: lifting factorizations through image
   subobjects along a commutative square.
+* `CategoryTheory.exists_isPushout_kernel_ι_of_mono`: pushing out the source of a morphism along a
+  monomorphism from its kernel replaces the kernel and keeps the image.
 -/
 
 public section
@@ -78,18 +81,6 @@ lemma Subobject.epi_pullbackπ_of_le_imageSubobject (f : X ⟶ Y) {y : Subobject
   exact ⟨A', π, hπ, (Subobject.isPullback f y).lift (π ≫ b) x (by simpa using hx),
     by simp⟩
 
-/-- A morphism factors through a subobject exactly when its precomposition with an epimorphism
-does. -/
-lemma Subobject.factors_epi_comp_iff (P : Subobject X) {A A' : C} (π : A' ⟶ A) [Epi π]
-    (a : A ⟶ X) :
-    P.Factors (π ≫ a) ↔ P.Factors a := by
-  refine ⟨fun h ↦ ?_, Subobject.factors_of_factors_right π⟩
-  have hP : P = imageSubobject P.arrow := by rw [imageSubobject_mono, Subobject.mk_arrow]
-  rw [hP] at h ⊢
-  obtain ⟨A'', π', _, x, hx⟩ := (imageSubobject_factors_iff_up_to_refinements _ _).1 h
-  exact (imageSubobject_factors_iff_up_to_refinements _ _).2
-    ⟨A'', π' ≫ π, inferInstance, x, by rw [Category.assoc, hx]⟩
-
 /-- **Lifting factorizations along a commutative square.** Let `α ≫ p = p' ≫ α'` with `p'` an
 epimorphism, and suppose that the kernel of `p` lies in the image of `α`. If `y ≫ p` factors
 through the image of `α'`, then `y` factors through the image of `α`. -/
@@ -99,7 +90,7 @@ lemma imageSubobject_factors_of_comm {E F E' F' W : C} (p : E ⟶ F)
     (hy : (imageSubobject α').Factors (y ≫ p)) : (imageSubobject α).Factors y := by
   obtain ⟨A₁, π₁, _, x, hx⟩ := (imageSubobject_factors_iff_up_to_refinements α' _).1 hy
   obtain ⟨A₂, π₂, _, z, hz⟩ := surjective_up_to_refinements_of_epi p' x
-  rw [← Subobject.factors_epi_comp_iff _ (π₂ ≫ π₁)]
+  rw [← Subobject.factors_comp_iff_of_epi _ (π₂ ≫ π₁)]
   have hk : (kernelSubobject p).Factors ((π₂ ≫ π₁) ≫ y - z ≫ α) :=
     kernelSubobject_factors _ _ (by
       rw [Preadditive.sub_comp, Category.assoc, Category.assoc, hx, Category.assoc, w,
@@ -107,5 +98,32 @@ lemma imageSubobject_factors_of_comm {E F E' F' W : C} (p : E ⟶ F)
   have := Subobject.factors_add _ _ (Subobject.factors_of_le _ h hk)
     (imageSubobject_factors_comp_self α z)
   rwa [sub_add_cancel] at this
+
+/-- Let `h : X ⟶ Y` be a morphism with a monomorphism `i : kernel h ⟶ S`. Pushing out `X` along `i`
+gives a morphism with kernel `S` and the same image. -/
+lemma exists_isPushout_kernel_ι_of_mono {S : C} (h : X ⟶ Y) (i : kernel h ⟶ S) [Mono i] :
+    ∃ (M : C) (h' : M ⟶ Y) (ι : X ⟶ M) (_ : Mono ι) (e : S ≅ kernel h'), ι ≫ h' = h ∧
+      imageSubobject h' = imageSubobject h ∧
+        IsPushout (kernel.ι h) (i ≫ e.hom) ι (kernel.ι h') := by
+  let E : ShortComplex C := .mk (kernel.ι h) (factorThruImage h)
+    (comp_factorThruImage_eq_zero (kernel.condition h))
+  have hE : E.ShortExact := (ShortComplex.exact_kernel h).shortExact_factorThruImage
+  have sq : IsPushout E.f i _ _ := IsPushout.of_hasPushout (kernel.ι h) i
+  have hS' := TauCeti.shortExact_cobaseChange hE sq
+  obtain ⟨π, hπ, hπ₁, hπ₂, hk⟩ : ∃ (π : pushout (kernel.ι h) i ⟶ image h) (_ : Epi π),
+      pushout.inl _ _ ≫ π = factorThruImage h ∧ ∃ w : pushout.inr (kernel.ι h) i ≫ π = 0,
+        Nonempty (IsLimit (KernelFork.ofι _ w)) :=
+    ⟨_, hS'.epi_g, TauCeti.inl_cobaseChangeπ E sq, TauCeti.inr_cobaseChangeπ E sq, ⟨hS'.fIsKernel⟩⟩
+  obtain ⟨hk⟩ := hk
+  let e := (isKernelCompMono hk (image.ι h) rfl).conePointUniqueUpToIso
+    (kernelIsKernel (π ≫ image.ι h))
+  have he : e.hom ≫ kernel.ι (π ≫ image.ι h) = pushout.inr _ _ :=
+    IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingParallelPair.zero
+  refine ⟨_, π ≫ image.ι h, pushout.inl _ _, inferInstance, e, ?_, ?_, ?_⟩
+  · rw [reassoc_of% hπ₁, image.fac]
+  · rw [imageSubobject_comp_eq_of_epi, ← imageSubobject_comp_eq_of_epi (factorThruImage h)]
+    simp only [image.fac]
+  · exact sq.of_iso (Iso.refl _) (Iso.refl _) e (Iso.refl _) (by simp [E]) (by simp) (by simp)
+      (by simp [he])
 
 end CategoryTheory

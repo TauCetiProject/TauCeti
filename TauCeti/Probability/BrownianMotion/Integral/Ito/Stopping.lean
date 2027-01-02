@@ -11,8 +11,9 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Probability.BrownianMotion.Integral.Stopping
+import TauCeti.Probability.Finance.SimpleStrategy.Associativity
 import TauCeti.Probability.Finance.SimpleStrategy.Stopping
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Instances.ENNReal
 
@@ -37,6 +38,8 @@ integral, without requiring monotonicity or the stopping-time property
 * `TauCeti.Probability.IsItoIntegral.stoppedProcess`,
   `TauCeti.Probability.IsItoIntegral.stoppedProcess_indist`: stopping a continuous Itô integral at a
   stopping time `σ` integrates `H · 1_{[0, σ]}`.
+* `TauCeti.Probability.IsItoIntegral.ite_le_const`: the case of a fixed time, with the stopped
+  integral written as `I (min t T)`, for an arbitrary integrator.
 * `TauCeti.Probability.IsItoIntegral.ite_Ioc`: restricting an integrand to `(σ, τ]` for stopping
   times `σ ≤ τ` integrates to `stoppedProcess I τ - stoppedProcess I σ`.
 * `TauCeti.Probability.IsItoIntegral.ite_Ioc_add`: adjacent stochastic-interval concatenation for
@@ -209,6 +212,34 @@ theorem stoppedProcess (hW : IsFilteredPreBrownianReal ℱ W P)
       tendstoInMeasure_stoppedProcess_diag hW hσ hI hstep hτ₀ ha
         (fun k ω ↦ hgains k W le_rfl ω) hm_gain⟩
 
+/-- Cutting off the integrand after a fixed time `T` stops the Itô integral at `T`: the process
+`I (min t T)` is an Itô integral of `H · 1_{[0, T]}`. The integrator `W` is arbitrary. -/
+theorem ite_le_const (hI : IsItoIntegral ℱ P W H I) (T : ℝ≥0) :
+    IsItoIntegral ℱ P W (fun t ω ↦ if t ≤ T then H t ω else 0) (fun t ω ↦ I (min t T) ω) where
+  isStronglyPredictable := by
+    simpa only [WithTop.coe_le_coe] using
+      (hI.locallyBrownianIntegrable.ite_le (isStoppingTime_const ℱ T)).isStronglyPredictable
+  ae_continuous := hI.ae_continuous.mono fun _ hω ↦ hω.comp (by fun_prop)
+  exists_approx t := by
+    obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx (min t T)
+    -- multiply the approximants by the holding of one unit on `(0, T]`
+    have hρ : MonotoneOn (fun j : ℕ ↦ (j : ℝ≥0) * T) (Iic 1) :=
+      (Nat.mono_cast.mul_const (zero_le (a := T))).monotoneOn _
+    choose N σ c _ hσ hc hhold hgain using fun k ↦
+      Finance.exists_simpleHolding_simpleGains_eq_mul ℱ (hτ k) hρ (ha k)
+        (b := fun _ _ ↦ 1) fun _ _ ↦ stronglyMeasurable_const
+    refine ⟨N, σ, c, fun k ↦ (hσ k).monotoneOn, hc, fun ε hε ↦ (henergy ε hε).congr fun k ↦ ?_,
+      hgains.congr_left fun k ↦ .of_forall fun ω ↦ ?_⟩
+    · congr 1 with ω
+      rw [mem_ofPred_eq, mem_ofPred_eq, min_comm, ← timeMeasure_restrict_Iic,
+        ← lintegral_indicator measurableSet_Iic]
+      refine iff_of_eq (congrArg (ε ≤ ·) (lintegral_congr_ae ?_))
+      filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
+      by_cases hsT : s ≤ T <;> simp [hhold, Finance.simpleHolding_def, hsT, hs.1]
+    · have h0 : Finance.simpleGains (τ k) (n k) (a k) W 0 ω = 0 :=
+        Finance.simpleGains_of_le (hτ k) bot_le W ω
+      simp [hgain, Finance.simpleGains_def (fun j : ℕ ↦ (j : ℝ≥0) * T), min_comm T, h0]
+
 /-- Stopping an Itô integral `I` at `σ` is indistinguishable from any Itô integral `J` of
 `H · 1_{[0, σ]}`, without assuming path continuity of `W`. -/
 theorem stoppedProcess_indist (hW : IsFilteredPreBrownianReal ℱ W P)
@@ -278,7 +309,8 @@ private theorem tendsto_measure_compl_goodEvent [IsFiniteMeasure P]
       (fun s ↦ Hseq n s ω) =ᵐ[timeMeasure T] fun s ↦ H s ω)
     (t : ℝ≥0) :
     Tendsto (fun m ↦ P (goodEvent τ Hseq H t m)ᶜ) atTop (𝓝 0) := by
-  refine MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem (fun m ↦ ?_) ?_
+  refine MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem
+    (.of_forall fun m ↦ MeasurableSet.nullMeasurableSet ?_) ?_
   · have hE2 : Measurable (fun p : ℝ≥0 × Ω ↦ ‖Hseq m p.1 p.2 - H p.1 p.2‖ₑ ^ 2) :=
       (hHseq_meas m).eNorm.pow_const 2
     exact (measurableSet_lt measurable_const (hτ_meas m)).inter

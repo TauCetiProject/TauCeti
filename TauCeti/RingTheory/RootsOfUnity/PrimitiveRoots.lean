@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.FieldTheory.Normal.Defs
@@ -15,6 +16,7 @@ import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Polynomial.IterateComp
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
@@ -48,6 +50,9 @@ A primitive root of unity in an extension of a field pulls back: if `ζ` is a pr
 If `q²` is a primitive `l`-th root of unity, then `q^(l(l+1)) = (-1)^(l+1)`, the sign that appears
 when quantum binomial coefficients are evaluated at such a `q`.
 
+A primitive `r`-th root of unity with `3 ≤ r` gives an `r`-th root of unity avoiding `1` and any
+one prescribed value.
+
 The product of all `n`-th roots of unity is `(-1) ^ (n + 1)`, read off from the constant term of
 `X ^ n - 1`.
 
@@ -72,8 +77,9 @@ the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the produc
 `n`-th roots of unity of `∏_{α ∈ s} (X - α)` evaluated at `μ X` into
 `∏_{α ∈ s} (X ^ n - α ^ n)`, up to sign.
 
-Over a field `K` in which `(n : K) ≠ 0`, `K` contains a primitive `n`-th root of unity if and only
-if `X ^ n - 1` splits over `K`.
+Over a domain `R` in which `(n : R) ≠ 0`, `R` contains a primitive `n`-th root of unity if and only
+if `X ^ n - 1` splits over `R`. In the same way the splitting of the iterates of `(X + 1) ^ q - 1`
+corresponds to the existence of primitive roots of unity of order `q ^ m`.
 
 ## Main results
 
@@ -116,6 +122,8 @@ if `X ^ n - 1` splits over `K`.
   `n ≠ 0`, exactly `n` elements have `n`-th power `1`.
 * `IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow`: if `q²` is a primitive `l`-th root of unity
   with `l > 0`, then `q^(l(l+1)) = (-1)^(l+1)`.
+* `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one`: under the same hypotheses,
+  `(-1)^l q^(l(l-1)) = -1`.
 * `IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow`: for a primitive `n`-th root of unity `ζ` in a
   domain with `0 < n`, the product of the `n`-th roots of unity is
   `∏ i ∈ range n, ζ ^ i = (-1) ^ (n + 1)`.
@@ -139,8 +147,12 @@ if `X ^ n - 1` splits over `K`.
   `∏_{μ ^ n = 1} (C μ * X - C a) = (-1) ^ (n - 1) * (X ^ n - C (a ^ n))` in `R[X]`.
 * `IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp`: for `0 < n` and a multiset `s`,
   `∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`.
-* `IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one`: over a field `K` with `(n : K) ≠ 0`, `K`
-  contains a primitive `n`-th root of unity iff `X ^ n - 1` splits over `K`.
+* `IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one`: over a domain `R` with `(n : R) ≠ 0`, `R`
+  contains a primitive `n`-th root of unity iff `X ^ n - 1` splits over `R`.
+* `IsPrimitiveRoot.splits_map_iterate_X_add_one_pow_sub_one`: the `m`-th iterate of
+  `(X + 1) ^ q - 1` splits over a domain containing a primitive `q ^ m`-th root of unity.
+* `TauCeti.hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one`: the converse, over a
+  domain `R` with `(q ^ m : R) ≠ 0`.
 
 ## References
 
@@ -161,6 +173,17 @@ theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M]
     ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
   rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
 
+/-- A primitive `r`-th root of unity `ζ` with `3 ≤ r` yields an `r`-th root of unity different
+from `1` and from any prescribed `v`: one of `ζ` and `ζ ^ 2` will do. -/
+theorem _root_.IsPrimitiveRoot.exists_pow_eq_one_ne {M : Type*} [CommMonoid M] {r : ℕ} {ζ : M}
+    (hζ : IsPrimitiveRoot ζ r) (hr : 3 ≤ r) (v : M) : ∃ β : M, β ^ r = 1 ∧ β ≠ 1 ∧ β ≠ v := by
+  by_cases hv : ζ = v
+  · refine ⟨ζ ^ 2, by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow],
+      hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by omega), fun h ↦ ?_⟩
+    exact absurd (hζ.pow_inj (i := 2) (j := 1) (by omega) (by omega) (by rw [pow_one, h, hv]))
+      (by norm_num)
+  · exact ⟨ζ, hζ.pow_eq_one, hζ.ne_one (by omega), hv⟩
+
 /-- **A primitive `n`-th root of unity is its own inverse exactly when `n ≤ 2`.** For `n ≠ 0` the
 root is a unit, so `ζ⁻¹ = ζ` means `ζ ^ 2 = 1`, that is `n ∣ 2`. -/
 theorem _root_.IsPrimitiveRoot.inv_eq_self_iff {G : Type*} [DivisionCommMonoid G] {ζ : G} {n : ℕ}
@@ -175,9 +198,9 @@ unity `ζ` with `2 < n`, the discriminant `(ζ + ζ⁻¹) ^ 2 - 4 = (ζ - ζ⁻�
 theorem _root_.IsPrimitiveRoot.add_inv_sq_sub_four_ne_zero {K : Type*} [Field K] {ζ : K} {n : ℕ}
     (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) : (ζ + ζ⁻¹) ^ 2 - 4 ≠ 0 := by
   have : NeZero n := ⟨by omega⟩
-  rw [sq_sub_four_eq_sub_inv_sq
+  rw [sub_ne_zero, Ne, sq_eq_four_iff_eq_inv
     (sq_sub_mul_add_one_eq_zero_iff.2 ⟨hζ.ne_zero (NeZero.ne n), rfl⟩)]
-  exact pow_ne_zero 2 (sub_ne_zero.2 fun h ↦ hn.not_ge (hζ.inv_eq_self_iff.1 h.symm))
+  exact fun h ↦ hn.not_ge (hζ.inv_eq_self_iff.1 h.symm)
 
 /-- The two signs give different powers of a primitive root of order greater than two. -/
 theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
@@ -295,6 +318,14 @@ theorem _root_.IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow {q : R} {l : ℕ}
   · -- For odd `l = 2k + 1`, `q^(l(l+1)) = ((q²)^l)^(k+1) = 1`, and `l + 1` is even.
     rw [show (2 * k + 1) * (2 * k + 1 + 1) = 2 * (2 * k + 1) * (k + 1) by ring, pow_mul, pow_mul,
       hq.pow_eq_one, one_pow, (show Even (2 * k + 1 + 1) from ⟨k + 1, by ring⟩).neg_one_pow]
+
+/-- If `q²` is a primitive `l`-th root of unity with `l > 0`, then `(-1)^l q^(l(l-1)) = -1`. -/
+theorem _root_.IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one {q : R} {l : ℕ}
+    (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) : (-1) ^ l * q ^ (l * (l - 1)) = -1 := by
+  have h : q ^ (l * (l - 1)) = (-1) ^ (l + 1) := by
+    rw [← hq.pow_mul_add_one_eq_neg_one_pow hl, show l + 1 = l - 1 + 2 by omega, mul_add, pow_add,
+      mul_comm l 2, pow_mul q 2, hq.pow_eq_one, mul_one]
+  rw [h, ← pow_add, Odd.neg_one_pow ⟨l, by ring⟩]
 
 /-- **The cyclotomic character from the action on `ζ`.** An automorphism has cyclotomic character
 `k` modulo `m` exactly when it raises the primitive `m`-th root of unity `ζ` to the `k`-th
@@ -531,15 +562,41 @@ theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp {n : ℕ} 
     ring
 
 open Polynomial in
-/-- Over a field `K` in which `(n : K) ≠ 0`, `K` contains a primitive `n`-th root of unity if and
-only if `X ^ n - 1` splits over `K`. -/
-theorem _root_.IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one {K : Type*} [Field K] {n : ℕ}
-    [NeZero (n : K)] : (∃ ζ : K, IsPrimitiveRoot ζ n) ↔ (X ^ n - 1 : K[X]).Splits := by
-  refine ⟨fun ⟨ζ, hζ⟩ ↦ by simpa only [map_one] using X_pow_sub_one_splits hζ, fun hsplits ↦ ?_⟩
-  have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.of_neZero_natCast K).out
-  have hcyc_deg : (cyclotomic n K).degree ≠ 0 := (degree_cyclotomic_pos n K hn).ne'
-  obtain ⟨ζ, hζ⟩ := (hsplits.of_dvd (by simpa only [map_one] using X_pow_sub_C_ne_zero hn (1 : K))
-    (cyclotomic.dvd_X_pow_sub_one n K)).exists_eval_eq_zero hcyc_deg
-  exact ⟨ζ, (isRoot_cyclotomic_iff (n := n)).mp hζ⟩
+/-- Over a domain `R` in which `(n : R) ≠ 0`, `R` contains a primitive `n`-th root of unity if and
+only if `X ^ n - 1` splits over `R`. -/
+theorem _root_.IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one {n : ℕ} [NeZero (n : R)] :
+    (∃ ζ : R, IsPrimitiveRoot ζ n) ↔ (X ^ n - 1 : R[X]).Splits := by
+  have hn : 0 < n := NeZero.pos_of_neZero_natCast R
+  refine ⟨fun ⟨ζ, hζ⟩ ↦ ?_, fun hsplits ↦ ?_⟩
+  · rw [X_pow_sub_one_eq_prod hn hζ]
+    exact .prod fun _ _ ↦ .X_sub_C _
+  have hcyc_deg : (cyclotomic n R).degree ≠ 0 := (degree_cyclotomic_pos n R hn).ne'
+  obtain ⟨ζ, hζ⟩ := (hsplits.of_dvd (by simpa only [map_one] using X_pow_sub_C_ne_zero hn (1 : R))
+    (cyclotomic.dvd_X_pow_sub_one n R)).exists_eval_eq_zero hcyc_deg
+  exact ⟨ζ, isRoot_cyclotomic_iff.mp hζ⟩
+
+open Polynomial in
+/-- The `m`-th iterate of `(X + 1) ^ q - 1`, which is `(X + 1) ^ q ^ m - 1`, splits over every
+domain containing a primitive `q ^ m`-th root of unity. -/
+theorem _root_.IsPrimitiveRoot.splits_map_iterate_X_add_one_pow_sub_one (S : Type*) [CommRing S]
+    [Algebra S R] {q m : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ (q ^ m)) :
+    ((((X + 1) ^ q - 1 : S[X]).comp^[m] X).map (algebraMap S R)).Splits := by
+  have h : (X ^ q ^ m - 1 : R[X]).Splits := by
+    obtain h₀ | h₀ := eq_zero_or_neZero (q ^ m)
+    · simp [h₀]
+    · have := hζ.neZero'
+      exact IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one.mp ⟨ζ, hζ⟩
+  simpa using h.comp_X_add_C 1
+
+open Polynomial in
+/-- If the `m`-th iterate of `(X + 1) ^ q - 1`, which is `(X + 1) ^ q ^ m - 1`, splits over a domain
+`R` in which `(q ^ m : R) ≠ 0`, then `R` has enough roots of unity of order `q ^ m`. -/
+theorem hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one {S : Type*} [CommRing S]
+    [Algebra S R] {q m : ℕ} [NeZero ((q ^ m : ℕ) : R)]
+    (h : ((((X + 1) ^ q - 1 : S[X]).comp^[m] X).map (algebraMap S R)).Splits) :
+    HasEnoughRootsOfUnity R (q ^ m) :=
+  have : NeZero (q ^ m) := .of_neZero_natCast R
+  ⟨IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one.mpr (by simpa using h.comp_X_sub_C 1),
+    rootsOfUnity.isCyclic _ _⟩
 
 end TauCeti

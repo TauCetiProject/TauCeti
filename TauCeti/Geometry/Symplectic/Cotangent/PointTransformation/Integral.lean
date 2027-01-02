@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.PointTransformation.Form
+public import TauCeti.Geometry.Symplectic.Cotangent.PointTransformation.Transition
 public import TauCeti.MeasureTheory.Function.Jacobian.Density
 
 /-!
@@ -22,25 +23,12 @@ public section
 
 noncomputable section
 
-open MeasureTheory Filter Topology Set
+open TauCeti MeasureTheory Filter Topology Set
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {S E F : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The field chart change over the spatial substitution `σ`, acting on phase coordinates
-at a fixed spatial point. -/
-def cotangentChartChange (σ : S → S) (f : S → E → F) (g : S → F → E) (x : S) :
-    E × StrongDual ℝ E → F × StrongDual ℝ F :=
-  cotangentPointTransform (f x) (g x) |(fderiv ℝ σ x).det|
-
-/-- At a fixed spatial point the multiplier is the absolute Jacobian of `σ`. -/
-@[simp]
-theorem cotangentChartChange_apply (σ : S → S) (f : S → E → F) (g : S → F → E) (x : S) :
-    cotangentChartChange σ f g x =
-      cotangentPointTransform (f x) (g x) |(fderiv ℝ σ x).det| :=
-  (rfl)
 
 variable [FiniteDimensional ℝ S] [MeasurableSpace S] [BorelSpace S]
   (μ : Measure S) [μ.IsAddHaarMeasure] (σ : OpenPartialHomeomorph S S)
@@ -65,8 +53,9 @@ theorem integral_cotangentLiouvilleForm_cotangentChartChange
     (IntegrableOn l σ.source μ ↔ IntegrableOn k σ.target μ) ∧
     (∫ x in σ.source, l x ∂μ) = ∫ y in σ.target, k y ∂μ := by
   refine σ.integrableOn_iff_and_integral_eq_of_eq_abs_det_smul μ hσ fun x hx ↦ ?_
-  exact cotangentLiouvilleForm_cotangentPointTransform _ (hf x hx)
-    (hg x hx) (hA x hx) (hi x hx) (fun _ ↦ v (σ x))
+  simpa only [cotangentChartChange_apply, smul_eq_mul] using
+    cotangentLiouvilleForm_cotangentPointTransform (z := z (σ x)) |(fderiv ℝ σ x).det|
+      (hf x hx) (hg x hx) (hA x hx) (hi x hx) (fun _ ↦ v (σ x))
 
 /-- The two-form evaluated on two phase variations is integrable in either chart
 if it is integrable in the other, and the integrals agree. We require fibrewise
@@ -80,7 +69,9 @@ theorem integral_strongDualCotangentSymplecticForm_cotangentChartChange
     (IntegrableOn l σ.source μ ↔ IntegrableOn k σ.target μ) ∧
     (∫ x in σ.source, l x ∂μ) = ∫ y in σ.target, k y ∂μ := by
   refine σ.integrableOn_iff_and_integral_eq_of_eq_abs_det_smul μ hσ fun x hx ↦ ?_
-  exact strongDualCotangentSymplecticForm_fderiv_cotangentPointTransform _
-    (hf x hx) (hg x hx) (hA x hx) (hi x hx) (v (σ x)) (w (σ x))
+  simpa only [cotangentChartChange_apply, smul_eq_mul] using
+    strongDualCotangentSymplecticForm_fderiv_cotangentPointTransform (z := z (σ x))
+      |(fderiv ℝ σ x).det|
+      (hf x hx) (hg x hx) (hA x hx) (hi x hx) (v (σ x)) (w (σ x))
 
-end TauCeti
+end MeasureTheory.Measure

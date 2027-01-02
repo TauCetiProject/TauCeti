@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
 # Isometry classes of regular quadratic forms
@@ -44,6 +45,9 @@ rank is additive.
 ## Main results
 
 * `TauCeti.RegularFormPresentation.ext`: presentations with the same rank and weights agree.
+* `TauCeti.polar_presentedForm` and `TauCeti.presentedForm_apply_sub_apply`: the polar form of a
+  presented form and the difference of two of its values, as weighted sums over the coordinates.
+* `TauCeti.presentedForm_eq_pi`: a presented form is the orthogonal sum of its rank-one summands.
 * `TauCeti.nondegenerate_presentedForm`: a presented form is nondegenerate.
 * `QuadraticForm.orthogonalPairIsometryEquiv`: two orthogonal anisotropic vectors identify their
   span with the corresponding diagonal plane.
@@ -127,6 +131,25 @@ def presentedForm (p : RegularFormPresentation K) : QuadraticForm K (Fin p.1 →
 theorem presentedForm_apply (p : RegularFormPresentation K) (x : Fin p.1 → K) :
     presentedForm p x = ∑ i, (p.2 i : K) * (x i * x i) := by
   simp [presentedForm, weightedSumSquares_apply]
+
+/-- The polar form of the form presented by `(n, w)` is `∑ i, 2 * w i * u i * v i`. -/
+@[simp]
+theorem polar_presentedForm (p : RegularFormPresentation K) (u v : Fin p.1 → K) :
+    polar (presentedForm p) u v = ∑ i, 2 * (p.2 i : K) * u i * v i := by
+  simp only [presentedForm, polar_weightedSumSquares, smul_eq_mul]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+/-- The value at `u` minus the value at `v` of the form presented by `(n, w)` is
+`∑ i, w i * (u i ^ 2 - v i ^ 2)`. -/
+theorem presentedForm_apply_sub_apply (p : RegularFormPresentation K) (u v : Fin p.1 → K) :
+    presentedForm p u - presentedForm p v = ∑ i, (p.2 i : K) * (u i ^ 2 - v i ^ 2) := by
+  simp only [presentedForm, weightedSumSquares_apply_sub_apply, smul_eq_mul]
+
+/-- The form presented by `(n, w)` is the orthogonal sum of the forms `w i • sq` on `K`, where
+`sq x = x * x`. -/
+theorem presentedForm_eq_pi (p : RegularFormPresentation K) :
+    presentedForm p = QuadraticMap.pi fun i ↦ (p.2 i : K) • QuadraticMap.sq := by
+  rw [presentedForm, weightedSumSquares_eq_pi]
 
 /-- The presented form is Mathlib's weighted sum of squares taken with the `Kˣ`-action, which is
 the shape produced by `QuadraticForm.equivalent_weightedSumSquares_units_of_nondegenerate'`. -/

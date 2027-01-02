@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.PointTransformation.Transition
 public import TauCeti.Geometry.Symplectic.Cotangent.PointTransformation.Form
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Transport
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.Analysis.Calculus.FDeriv.Const
 
 /-!
 # Hamiltonian densities in a phase chart
@@ -39,20 +37,6 @@ variable (e : OpenPartialHomeomorph E F) {r : ℝ} (hr : r ≠ 0)
 
 include hz hA
 
-/-- Change of the differential, including at a point where both totalized derivatives
-are zero by failure of differentiability. -/
-theorem fderiv_comp_cotangentLift
-    (h : K ∘ e.cotangentLift r hr he hg =ᶠ[𝓝 z] r • H)
-    (v : E × StrongDual ℝ E) :
-    let T := e.cotangentLift r hr he hg
-    fderiv ℝ K (T z) (fderiv ℝ T z v) = r * fderiv ℝ H z v := by
-  let t := e.cotangentLift r hr he hg
-  have hzt : z ∈ t.source := by rwa [cotangentLift_source]
-  have hi := e.isInvertible_fderiv_cotangentLift r hr he hg hz hA
-  have hd := t.fderiv_comp_of_isInvertible hzt hi K
-  rw [h.fderiv_eq, fderiv_const_smul_field] at hd
-  exact DFunLike.congr_fun hd.symm v
-
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- Hamiltonian vectors map to Hamiltonian vectors, with the scale factors in the
@@ -66,7 +50,7 @@ theorem fderiv_cotangentLift_hamiltonianVectorField
     he hg one_ne_zero hz
   have hi := e.isInvertible_fderiv_cotangentLift r hr he hg hz hA
   refine SymplecticForm.map_hamiltonianVectorField_of_surjective hi.surjective ?_
-    (e.fderiv_comp_cotangentLift hr he hg hz hA h)
+    (e.fderiv_apply_fderiv_cotangentLift_apply hr he hg hz hA h)
   rw [coe_cotangentLift]
   exact strongDualCotangentSymplecticForm_fderiv_cotangentPointTransform r hf hg' hA
     (e.eventually_left_inverse hz)
@@ -83,8 +67,8 @@ theorem poissonBracket_cotangentLift
     he hg one_ne_zero hz
   have hi := e.isInvertible_fderiv_cotangentLift r hr he hg hz hA
   refine SymplecticForm.poissonBracket_eq_mul_of_surjective hi.surjective ?_
-    (e.fderiv_comp_cotangentLift hr he hg hz hA h)
-    (e.fderiv_comp_cotangentLift hr he hg hz hA h')
+    (e.fderiv_apply_fderiv_cotangentLift_apply hr he hg hz hA h)
+    (e.fderiv_apply_fderiv_cotangentLift_apply hr he hg hz hA h')
   rw [coe_cotangentLift]
   exact strongDualCotangentSymplecticForm_fderiv_cotangentPointTransform r hf hg' hA
     (e.eventually_left_inverse hz)

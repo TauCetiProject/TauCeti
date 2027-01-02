@@ -16,6 +16,14 @@ subsingleton condition on its cohomology classes, so that exactness in degree `0
 morphism null-homotopic (`TauCeti.nonempty_homotopy_zero_of_exactAt_homComplex`). No abelian
 hypothesis on the category is needed.
 
+Mathlib's identification of the homology of the Hom complex with cohomology classes sends the class
+of a cycle to the class of the corresponding cocycle
+(`CochainComplex.HomComplex.homologyAddEquiv_homologyπ`).
+
+Under an additive functor, the chain map `K ⟶ L⟦n⟧` of a cocycle is carried to the chain map of the
+image cocycle, up to the commutation of the functor with the shift
+(`CochainComplex.HomComplex.Cocycle.equivHomShift_symm_mk_map`).
+
 In an `R`-linear category, Mathlib's identification of cohomology classes of degree `n` with
 morphisms `K ⟶ L⟦n⟧` in the homotopy category is `R`-linear
 (`CochainComplex.HomComplex.CohomologyClass.homLinearEquiv`).
@@ -52,6 +60,35 @@ theorem nonempty_homotopy_zero_of_exactAt_homComplex (h : (HomComplex K L).Exact
   exact ⟨(Cochain.equivHomotopy f 0).symm ⟨α, by simpa using hα.symm⟩⟩
 
 end TauCeti
+
+namespace CochainComplex.HomComplex
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {K L : CochainComplex C ℤ} {n : ℤ}
+
+/-- Under Mathlib's identification `CochainComplex.HomComplex.homologyAddEquiv`, the homology class
+of a cycle of the Hom complex is the cohomology class of the corresponding cocycle. -/
+lemma homologyAddEquiv_homologyπ (z : (HomComplex K L).cycles n) (x : Cocycle K L n)
+    (hx : ((HomComplex K L).iCycles n).hom z = (x : Cochain K L n)) :
+    homologyAddEquiv K L n (((HomComplex K L).homologyπ n).hom z) = CohomologyClass.mk x := by
+  let h := leftHomologyData K L n
+  have hz : h.cyclesIso.hom.hom z = x :=
+    Cocycle.ext (congr(($(h.cyclesIso_hom_comp_i)).hom z).trans hx)
+  -- `homologyAddEquiv` is the isomorphism of the left homology data `h`, whose projection is
+  -- `CohomologyClass.mk`.
+  exact congr(($(h.homologyπ_comp_homologyIso_hom)).hom z).trans (congrArg _ hz)
+
+/-- The image under an additive functor `Φ` of a cocycle `x : K ⟶ L` of degree `n` corresponds to
+the image of the chain map `K ⟶ L⟦n⟧` of `x`, followed by the commutation of `Φ` with the shift. -/
+lemma Cocycle.equivHomShift_symm_mk_map {D : Type*} [Category D] [Preadditive D] (Φ : C ⥤ D)
+    [Φ.Additive] (x : Cocycle K L n) :
+    Cocycle.equivHomShift.symm (Cocycle.mk ((x : Cochain K L n).map Φ) (n + 1) rfl (by simp)) =
+      (Φ.mapHomologicalComplex _).map (Cocycle.equivHomShift.symm x) ≫
+        (Φ.mapCochainComplexShiftIso n).hom.app L := by
+  ext p
+  simp [Cocycle.equivHomShift_symm_apply,
+    Cochain.rightShift_v _ _ _ (zero_add n) p p (add_zero p) (p + n) rfl]
+
+end CochainComplex.HomComplex
 
 namespace CochainComplex.HomComplex.CohomologyClass
 

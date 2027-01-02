@@ -92,6 +92,14 @@ theorem weightLatticeEmbedding_coordinateRoot (γ : Fin t.numRoots) :
 theorem weightLatticeEmbedding_injective : Function.Injective D.weightLatticeEmbedding :=
   Subtype.val_injective.comp D.weightLatticeBasis.equivFun.symm.injective
 
+/-- Two weights have the same coordinates in the chosen basis of `Λ(D)` exactly when they are equal.
+-/
+@[simp]
+theorem coordinateWeight_eq_iff {i j : Fin D.dim} :
+    D.coordinateWeight i = D.coordinateWeight j ↔ D.weight i = D.weight j := by
+  rw [← D.weightLatticeEmbedding_injective.eq_iff, weightLatticeEmbedding_coordinateWeight,
+    weightLatticeEmbedding_coordinateWeight]
+
 /-- The coordinate roots of the simple roots are linearly independent in the chosen coordinates of
 `Λ(D)`, because the lattice inclusion carries them to the simple roots. -/
 theorem linearIndependent_coordinateRoot_simpleIndex :

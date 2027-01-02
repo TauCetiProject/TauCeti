@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 
 import Mathlib.GroupTheory.GroupAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Coordinate
+import TauCeti.Algebra.AlgebraicGroup.Product
+import TauCeti.Algebra.GroupAction.Prod
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Deligne torus conjugacy classes
@@ -18,6 +23,12 @@ homomorphisms from the Deligne torus. The orbit quotient indexes these classes, 
 orbit itself consists of the homomorphisms in the class. An algebraic group homomorphism
 induces a map of classes and a map on their members. For a rational group homomorphism
 these constructions apply to its scalar extension to the reals.
+
+Two homomorphisms are conjugate exactly when one real point conjugates their values at all real
+points of the Deligne torus (`TauCeti.ShimuraData.ConjugacyClass.mem_orbit_iff_mapDomain`).
+
+A conjugacy class of homomorphisms to a product group is the same as a pair of conjugacy classes
+of homomorphisms to the factors (`TauCeti.ShimuraData.ConjugacyClass.prodEquiv`).
 
 See J. S. Milne, *Introduction to Shimura Varieties*, Definitions 5.5 and 5.15.
 -/
@@ -54,6 +65,48 @@ theorem orbit_ofHom (h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) :
 theorem mem_orbit_iff {h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} {X : ConjugacyClass H} :
     h ∈ X.orbit ↔ ofHom h = X :=
   MulAction.orbitRel.Quotient.mem_orbit
+
+/-- Two homomorphisms define the same class exactly when a real point conjugates one to the
+other. -/
+theorem ofHom_eq_ofHom_iff {h h' : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
+    ofHom h = ofHom h' ↔
+      ∃ g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ), g • h' = h := by
+  rw [← mem_orbit_iff, orbit_ofHom, MulAction.mem_orbit_iff]
+
+/-- Conjugating a member of a conjugacy class by `g` conjugates its values at real points
+by `g`. -/
+theorem mapDomain_coe_smul {X : ConjugacyClass H}
+    (g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ)) (h : X.orbit)
+    (s : WithConv (DeligneTorus.S →ₐ[ℝ] ℝ)) :
+    BialgHom.mapDomain (g • h).val.hom s = g * BialgHom.mapDomain h.val.hom s * g⁻¹ := by
+  rw [MulAction.orbitRel.Quotient.orbit.coe_smul]
+  have hs := CommHopfAlgCat.Hom.mapDomain_smul_apply h.val g (CommAlgCat.of ℝ ℝ) s
+  rwa [HopfAlgebra.extendPoint_self] at hs
+
+/-- **Conjugacy can be tested on real points**: given a member `h` of a class, a homomorphism `h'`
+belongs to the class exactly when one real point conjugates the values of `h` at all real points of
+the Deligne torus to those of `h'`. -/
+theorem mem_orbit_iff_mapDomain {X : ConjugacyClass H} (h : X.orbit)
+    {h' : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
+    h' ∈ X.orbit ↔ ∃ g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ),
+      ∀ s : WithConv (DeligneTorus.S →ₐ[ℝ] ℝ),
+        BialgHom.mapDomain h'.hom s = g * BialgHom.mapDomain h.val.hom s * g⁻¹ := by
+  refine ⟨fun hh ↦ ?_, fun ⟨g, hg⟩ ↦ ?_⟩
+  · obtain ⟨g, hg⟩ := MulAction.exists_smul_eq
+      (HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ)) h ⟨h', hh⟩
+    exact ⟨g, fun s ↦ by rw [← mapDomain_coe_smul, hg]⟩
+  · rw [CommHopfAlgCat.hom_ext (Algebra.WeilRestriction.bialgHom_ext_of_forall_mapDomain_eq
+      fun s ↦ (hg s).trans (mapDomain_coe_smul g h s).symm)]
+    exact (g • h).property
+
+/-- The stabilizer of a member of a conjugacy class is its stabilizer among all homomorphisms, that
+is, the centralizer of the homomorphism in the real points. -/
+@[simp]
+theorem stabilizer_orbit_coe {X : ConjugacyClass H} (h : X.orbit) :
+    MulAction.stabilizer (WithConv (H →ₐ[ℝ] ℝ)) h =
+      MulAction.stabilizer (WithConv (H →ₐ[ℝ] ℝ)) h.val :=
+  (MulAction.stabilizer_eq_of_injective Subtype.val Subtype.val_injective
+    fun _ ↦ MulAction.orbitRel.Quotient.orbit.coe_smul).symm
 
 /-- The full conjugacy class containing the composites with an algebraic group homomorphism. -/
 noncomputable def map (f : K ⟶ H) (X : ConjugacyClass H) : ConjugacyClass K :=
@@ -102,6 +155,18 @@ theorem mapsTo_iff (f : K ⟶ H) (X : ConjugacyClass H) (Y : ConjugacyClass K) :
     obtain ⟨h, hh⟩ := X.nonempty_orbit
     exact (map_eq_iff_mem_orbit f ⟨h, hh⟩).mpr (hf hh)
   · exact fun hf h hh ↦ (map_eq_iff_mem_orbit f ⟨h, hh⟩).mp hf
+
+/-- Membership in the image class under an isomorphism of target groups. -/
+@[simp]
+theorem mem_orbit_map_iso_hom_iff (e : K ≅ H) {X : ConjugacyClass H}
+    {h : K ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
+    h ∈ (map e.hom X).orbit ↔ e.inv ≫ h ∈ X.orbit := by
+  rw [mem_orbit_iff, mem_orbit_iff, ← map_ofHom]
+  constructor
+  · intro hX
+    rw [hX, ← map_comp, e.inv_hom_id, map_id]
+  · rintro rfl
+    rw [← map_comp, e.hom_inv_id, map_id]
 
 /-- The map on actual homomorphisms in the conjugacy classes. -/
 noncomputable def mapPoint (f : K ⟶ H) (X : ConjugacyClass H) : X.orbit → (map f X).orbit :=
@@ -202,6 +267,101 @@ theorem subsingleton_orbit [Coalgebra.IsCocomm ℝ H] (X : ConjugacyClass H) :
   rw [← mem_orbit_iff.mp hh, orbit_ofHom, Set.subsingleton_coe,
     MulAction.subsingleton_orbit_iff_mem_fixedPoints, MulAction.mem_fixedPoints]
   exact fun g ↦ CommHopfAlgCat.smul_hom_of_isCocomm g h
+
+section Prod
+
+open TensorProduct
+open scoped TauCeti.IndependentProd
+open _root_.CommHopfAlgCat (includeLeft includeRight tensorProductDesc)
+
+/-- The conjugation action on homomorphisms into a product group. This local instance lets instance
+search find the existing action although the coordinate algebra is a tensor product. -/
+noncomputable local instance :
+    MulAction (HopfAlgebra.points (R := ℝ) (H := H ⊗[ℝ] K) (CommAlgCat.of ℝ ℝ))
+      (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K) ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) :=
+  CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.of ℝ (H ⊗[ℝ] K))
+    (L := CommHopfAlgCat.of ℝ DeligneTorus.S)
+
+/-- Conjugacy classes of homomorphisms to a product group are pairs of conjugacy classes. -/
+noncomputable def prodEquiv :
+    ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K)) ≃ ConjugacyClass H × ConjugacyClass K :=
+  (MulAction.orbitRelQuotientCongr AffineGroup.Product.pointsMulEquiv
+    { toFun z := (includeLeft H K ≫ z, includeRight H K ≫ z)
+      invFun p := tensorProductDesc p.1 p.2
+      left_inv z := by apply CommHopfAlgCat.tensorProduct_hom_ext <;> simp
+      right_inv p := by simp } fun g z ↦ by
+        rw [AffineGroup.Product.pointsMulEquiv_apply]
+        exact Prod.ext ((includeLeft H K).comp_smul g z) ((includeRight H K).comp_smul g z)).trans
+    MulAction.orbitRelQuotientProdEquiv
+
+/-- The components of a class under `prodEquiv`. -/
+@[simp]
+theorem prodEquiv_apply (Z : ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K))) :
+    prodEquiv Z = (map (includeLeft H K) Z, map (includeRight H K) Z) := by
+  obtain ⟨z, hz⟩ := Z.nonempty_orbit
+  rw [← mem_orbit_iff.mp hz, map_ofHom, map_ofHom, prodEquiv, Equiv.trans_apply]
+  exact (congrArg _ (MulAction.orbitRelQuotientCongr_mk _ _ _ z)).trans
+    (MulAction.orbitRelQuotientProdEquiv_mk _)
+
+/-- The conjugacy class of homomorphisms to a product group whose components lie in two given
+classes. -/
+noncomputable def prod (X : ConjugacyClass H) (Y : ConjugacyClass K) :
+    ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K)) :=
+  prodEquiv.symm (X, Y)
+
+/-- The inverse of `prodEquiv` is the product of classes. -/
+@[simp]
+theorem prodEquiv_symm_apply (P : ConjugacyClass H × ConjugacyClass K) :
+    prodEquiv.symm P = prod P.1 P.2 :=
+  (rfl)
+
+/-- The product class is represented by the pair of any two representatives. -/
+@[simp]
+theorem prod_ofHom (h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
+    (k : K ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) :
+    prod (ofHom h) (ofHom k) = ofHom (tensorProductDesc h k) := by
+  rw [prod, Equiv.symm_apply_eq, prodEquiv_apply, map_ofHom, map_ofHom,
+    CommHopfAlgCat.includeLeft_tensorProductDesc, CommHopfAlgCat.includeRight_tensorProductDesc]
+
+/-- The left component of a product class. -/
+@[simp]
+theorem map_includeLeft_prod (X : ConjugacyClass H) (Y : ConjugacyClass K) :
+    map (includeLeft H K) (prod X Y) = X :=
+  congrArg Prod.fst ((prodEquiv_apply _).symm.trans (prodEquiv.apply_symm_apply (X, Y)))
+
+/-- The right component of a product class. -/
+@[simp]
+theorem map_includeRight_prod (X : ConjugacyClass H) (Y : ConjugacyClass K) :
+    map (includeRight H K) (prod X Y) = Y :=
+  congrArg Prod.snd ((prodEquiv_apply _).symm.trans (prodEquiv.apply_symm_apply (X, Y)))
+
+/-- Every conjugacy class of homomorphisms to a product is the product of its components. -/
+@[simp]
+theorem prod_map_includeLeft_map_includeRight
+    (Z : ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K))) :
+    prod (map (includeLeft H K) Z) (map (includeRight H K) Z) = Z := by
+  rw [prod, ← prodEquiv_apply, Equiv.symm_apply_apply]
+
+/-- The image of a class under the homomorphism to a product group with given components is the
+product of its images under the components. -/
+@[simp]
+theorem map_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) (X : ConjugacyClass L) :
+    map (tensorProductDesc f g) X = prod (map f X) (map g X) := by
+  rw [← prod_map_includeLeft_map_includeRight (map (tensorProductDesc f g) X), ← map_comp,
+    ← map_comp, CommHopfAlgCat.includeLeft_tensorProductDesc,
+    CommHopfAlgCat.includeRight_tensorProductDesc]
+
+/-- A homomorphism to a product group lies in a product class exactly when its two components lie
+in the respective classes. -/
+@[simp]
+theorem mem_orbit_prod_iff {X : ConjugacyClass H} {Y : ConjugacyClass K}
+    {h : CommHopfAlgCat.of ℝ (H ⊗[ℝ] K) ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
+    h ∈ (prod X Y).orbit ↔ includeLeft H K ≫ h ∈ X.orbit ∧ includeRight H K ≫ h ∈ Y.orbit := by
+  rw [mem_orbit_iff, mem_orbit_iff, mem_orbit_iff, ← map_ofHom, ← map_ofHom,
+    ← prodEquiv.injective.eq_iff, prodEquiv_apply, prodEquiv_apply, map_includeLeft_prod,
+    map_includeRight_prod, Prod.mk_inj]
+
+end Prod
 
 end ConjugacyClass
 

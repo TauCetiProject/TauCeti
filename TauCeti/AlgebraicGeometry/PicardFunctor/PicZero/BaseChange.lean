@@ -31,7 +31,9 @@ zero on every geometric fibre of `f'` exactly when its image has degree zero on 
 fibre of `f` (`relativePicardPresheafBaseChangeIso_hom_app_mem_iff`).
 
 At any field-valued point of a test scheme, `relativePicardFiberDegree_mk_eq_eulerDegree_pullback`
-computes the degree using the iterated pullback of the family and of the line-bundle class.
+computes the degree using the iterated pullback of the family and of the line-bundle class. At the
+residue field of a point `t`, this is the Euler degree on the fibre over `t`
+(`relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber`).
 
 Base change along a geometric point `Spec Ω ⟶ Spec L` of a point `g : Spec L ⟶ S` with values in a
 field only extends the ground field of the fibre `X_L = Spec L ×_S X`. When `X_L` is
@@ -205,6 +207,22 @@ theorem relativePicardFiberDegree_mk_eq_eulerDegree_pullback
   rw [LineBundleClass.pullback_comp, H.isoPullback_inv_fst] at h
   exact h.symm
 
+/-- At the residue field of a point `t` of a test scheme `T`, the degree of the class of a line
+bundle `L` on `T ×[S] X` is the Euler degree of `L` on the fibre of `T ×[S] X ⟶ T` over `t`. -/
+theorem relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber {T : Over S}
+    (L : InvertibleSheaf (pullback T.hom f)) (t : T.left) :
+    relativePicardFiberDegree f (T := op T) (T.left.fromSpecResidueField t)
+        (QuotientGroup.mk (LineBundleClass.mk L)) =
+      letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
+      ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
+        (T.left.residueField t) := by
+  refine (relativePicardFiberDegree_mk_eq_eulerDegree_pullback f _ _).trans ?_
+  rw [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk]
+  -- The fibre over `t` is by definition the pullback along `T.left.fromSpecResidueField t`, with
+  -- inclusion `pullback.fst` and structure morphism `pullback.snd`; the two sides differ only by
+  -- the eta rule `CommRingCat.of κ(t) = κ(t)`.
+  rfl
+
 /-- **At a field-valued point, the fibre degree is the degree on the fibre.** For a point
 `g : Spec L ⟶ S` whose fibre `X_L = Spec L ×_S X` is quasi-compact and quasi-separated, the degree
 of a line-bundle class on `X_L` on the fibre over any point `Spec Ω ⟶ Spec L` is its
@@ -274,7 +292,7 @@ theorem relativePicardFiberDegree_comp {T : (Over S)ᵒᵖ} {K Ω : Type u} [Fie
   have H : IsPullback q (pullback.snd π (ψ ≫ ξ)) (pullback.snd π ξ)
       (Spec.algebraMap K Ω) := by
     rw [hψ]
-    exact isPullback_mapSnd_snd ψ ξ π
+    exact isPullback_mapSnd_snd ψ ξ rfl π
   have h := LineBundleClass.eulerDegree_pullback (k := K) (K := Ω) (X := pullback π ξ)
     (Y := pullback π (ψ ≫ ξ)) H (LineBundleClass.pullback (pullback.fst π ξ) a)
   rw [LineBundleClass.pullback_comp, hq] at h
@@ -491,9 +509,8 @@ def relativePicardDegreeZeroFunctorBaseChangeRepresentableBy {P : Over S}
     (e : (relativePicardDegreeZeroFunctor f ⋙ forget CommGrpCat).RepresentableBy P) :
     (relativePicardDegreeZeroFunctor (pullback.fst g f) ⋙ forget CommGrpCat).RepresentableBy
       ((Over.pullback g).obj P) :=
-  ((Over.mapPullbackAdj g).representableByComp e).ofIso
-    ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (relativePicardDegreeZeroFunctorBaseChangeIso f g).symm _)
+  (Over.mapPullbackAdj g).representableByCompOfIso
+    (relativePicardDegreeZeroFunctorBaseChangeIso f g) e
 
 /-- If `Pic⁰_{X/S}` of a smooth proper geometrically connected family of curves is representable,
 so is `Pic⁰` of its base change along any `g : S' ⟶ S`. -/

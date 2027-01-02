@@ -18,11 +18,16 @@ subalgebra `Algebra.adjoin F s`. Consequently, any `F`-subalgebra of an `F`-alge
 contains the images of the generators `x ∈ s` under an `F`-algebra homomorphism
 `IntermediateField.adjoin F s →ₐ[F] M` contains its entire image.
 
+In a tower of fields `K → F → Ω`, an element of `Ω` that is algebraic over the subfield generated
+over `K` by images of elements of `F` is algebraic over `F`.
+
 ## Main results
 
 * `TauCeti.IntermediateField.map_mem_of_subset_subalgebra`: if every element of `s` is algebraic
   over `F` and an `F`-subalgebra contains the image of `s` under `f : adjoin F s →ₐ[F] M`, then it
   contains `f z` for all `z : adjoin F s`.
+* `IsAlgebraic.of_adjoin_image_algebraMap`: an element algebraic over
+  `adjoin K (algebraMap F Ω '' s)` is algebraic over `F`.
 -/
 
 public section
@@ -47,5 +52,17 @@ theorem map_mem_of_subset_subalgebra {F Ω M : Type*} [Field F] [Field Ω] [Alge
       ⟨⟨x, subset_adjoin F s hx⟩, (Subalgebra.mem_comap _ _ _).mpr (hmem x hx), rfl⟩
   obtain ⟨w, hw, hwz⟩ := Subalgebra.mem_map.mp (hle hz)
   exact Subtype.ext hwz ▸ hw
+
+/-- In a tower of fields `K → F → Ω`, an element of `Ω` that is algebraic over the subfield
+generated over `K` by the images of a set of elements of `F` is algebraic over `F`. -/
+theorem _root_.IsAlgebraic.of_adjoin_image_algebraMap {K F Ω : Type*} [Field K] [Field F] [Field Ω]
+    [Algebra K F] [Algebra K Ω] [Algebra F Ω] [IsScalarTower K F Ω] {s : Set F} {x : Ω}
+    (hx : IsAlgebraic (adjoin K (algebraMap F Ω '' s)) x) : IsAlgebraic F x := by
+  have hle : adjoin K (algebraMap F Ω '' s) ≤ (IsScalarTower.toAlgHom K F Ω).fieldRange :=
+    adjoin_le_iff.2 (by rintro _ ⟨y, -, rfl⟩; exact ⟨y, rfl⟩)
+  exact (hx.tower_top_of_subalgebra_le
+    (B := (IsScalarTower.toAlgHom K F Ω).fieldRange.toSubalgebra) hle).of_ringHom_of_comp_eq
+    (IsScalarTower.toAlgHom K F Ω).rangeRestrict (RingHom.id Ω)
+    (IsScalarTower.toAlgHom K F Ω).rangeRestrict_surjective Function.injective_id rfl
 
 end TauCeti.IntermediateField

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Free
-import TauCeti.Algebra.Module.GradedModule.Finite
+public import TauCeti.Algebra.Category.GradedModuleCat.Shift
+import TauCeti.Algebra.Module.GradedModule.Finite.Basic
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
@@ -35,6 +36,8 @@ Without the lower bound this fails: the Laurent polynomial ring `k[t, t⁻¹]` w
 * `TauCeti.GradedModuleCat.instFiniteHom`: over a Noetherian coefficient ring `k`, graded maps from
   a finitely generated graded module to a graded module with finitely generated pieces form a
   finitely generated `k`-module.
+* `TauCeti.GradedModuleCat.finite_piece_of_surjective`: finite generation of the pieces passes to
+  quotients. It is also inherited by the shifts of a graded module.
 * `TauCeti.GradedModuleCat.instFiniteHomOfFinite`: over a Noetherian coefficient ring `k`, graded
   maps between modules finite over `k` form a finitely generated `k`-module.
 * `TauCeti.GradedModuleCat.instFiniteHomOfProjective`: the same for a projective source, without the
@@ -68,6 +71,35 @@ instance instFinitePiece [DirectSum.Decomposition 𝒜] [∀ p, Module.Finite k 
     (fun d ↦ Set.finite_singleton d) (fun i j a ha m hm ↦ by
       rw [id_eq, add_comm]
       exact SetLike.GradedSMul.smul_mem ha hm) p
+
+/-- If the degree-`p` piece of a graded module is finitely generated over the coefficient ring, then
+so is the degree-`p` piece of every quotient. -/
+theorem finite_piece_of_surjective {M N : GradedModuleCat.{v} 𝒜} (f : M ⟶ N)
+    (hf : Function.Surjective f.hom) (p : ℤ) [Module.Finite k (M.grading.piece p)] :
+    Module.Finite k (N.grading.piece p) :=
+  Module.Finite.of_surjective
+    ((f.hom.restrictScalars k).restrict fun _ hx ↦ map_mem f hx :
+      M.grading.piece p →ₗ[k] N.grading.piece p) fun y ↦
+    let ⟨x, hx, h⟩ := exists_mem_piece_of_surjective f hf p y.property
+    ⟨⟨x, hx⟩, Subtype.ext h⟩
+
+/-- The pieces of the shift `M{n}` are finitely generated if those of `M` are. -/
+instance instFinitePieceShiftObj (M : GradedModuleCat.{v} 𝒜)
+    [∀ p, Module.Finite k (M.grading.piece p)] (n p : ℤ) :
+    Module.Finite k ((M.shiftObj n).grading.piece p) := by
+  rw [InternalGrading.shift_piece]
+  infer_instance
+
+/-- The pieces of the image of `M` under a power of the grading shift are finitely generated if
+those of `M` are. -/
+instance instFinitePieceShiftPow (M : GradedModuleCat.{v} 𝒜)
+    [∀ p, Module.Finite k (M.grading.piece p)] (n p : ℤ) :
+    Module.Finite k ((((shift 𝒜) ^ n).functor.obj M).grading.piece p) :=
+  have e := (shiftPowIso 𝒜 n).app M
+  have : Module.Finite k (((shiftFunctor n).obj M).grading.piece p) := by
+    rw [shiftFunctor_obj]
+    infer_instance
+  finite_piece_of_surjective e.inv ((epi_iff_surjective e.inv).1 inferInstance) p
 
 /-- Graded maps from a finitely generated module to a module with finitely generated homogeneous
 pieces form a finitely generated module over the Noetherian coefficient ring. -/

@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 public import TauCeti.RepresentationTheory.Tensor.External
 
 import TauCeti.RepresentationTheory.ClassicalGroups.InverseTranspose
-import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Howe.Cauchy
+import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Howe.Cauchy.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Irreducible
 
 /-!

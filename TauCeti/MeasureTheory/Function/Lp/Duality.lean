@@ -11,9 +11,12 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Analysis.Normed.Module.DualitySet
+import Mathlib.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
+import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
 
@@ -51,6 +54,8 @@ is `∞` outside the almost everywhere strongly measurable functions.
   `‖f‖₂² ≤ A ‖g‖₂` absorbed into `ν ‖g‖₂²`, as in parabolic energy estimates.
 * `TauCeti.tendsto_integral_inner_of_tendsto_eLpNorm_sub`: if `Gᵢ → F` in `Lᵖ` then
   `∫ ⟪Gᵢ, g⟫ → ∫ ⟪F, g⟫` for every `g ∈ L^q`.
+* `TauCeti.tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub`: the same when
+  both factors converge, in `Lᵖ` and in `L^q`.
 * `TauCeti.aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub`: the pairing
   `b ↦ ∫ ⟪χ, U(b)⟫` of an almost everywhere limit `U(b)` in `Lˢ` of a family `uᵢ(b)` is almost
   everywhere strongly measurable when those of the `uᵢ` are.
@@ -144,21 +149,42 @@ theorem two_mul_abs_integral_inner_le_of_sq_le_mul {G : Type*} [NormedAddCommGro
     div_nonneg (sq_nonneg (ν ^ 2 * d - 2 * A)) (by positivity : (0 : ℝ) ≤ 2 * ν ^ 3)]
 
 open Filter Topology in
+/-- **Joint continuity of the pairing `∫ ⟪u, v⟫`.** If `Gᵢ → F` in `Lᵖ` and `Gᵢ' → F'` in `L^q`,
+with `p` and `q` Hölder conjugate, then `∫ ⟪Gᵢ, Gᵢ'⟫ → ∫ ⟪F, F'⟫`. The `Gᵢ` and `Gᵢ'` need only
+lie in `Lᵖ` and `L^q` eventually. -/
+theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {𝕜 H β : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p q : ℝ≥0∞} [p.HolderConjugate q]
+    {l : Filter β} {F F' : α → H} {G G' : β → α → H} (hG : ∀ᶠ i in l, MemLp (G i) p μ)
+    (hG' : ∀ᶠ i in l, MemLp (G' i) q μ)
+    (h : Tendsto (fun i => eLpNorm (G i - F) p μ) l (𝓝 0))
+    (h' : Tendsto (fun i => eLpNorm (G' i - F') q μ) l (𝓝 0)) :
+    Tendsto (fun i => ∫ x, ⟪G i x, G' i x⟫_𝕜 ∂μ) l (𝓝 (∫ x, ⟪F x, F' x⟫_𝕜 ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
+  have hq : 1 ≤ q := ENNReal.HolderConjugate.one_le q p
+  have hF : MemLp F p μ := memLp_of_tendsto_eLpNorm_sub (by positivity) hG h
+  have hF' : MemLp F' q μ := memLp_of_tendsto_eLpNorm_sub (by positivity) hG' h'
+  -- The integrands `⟪Gᵢ, Gᵢ'⟫` converge in `L¹`, as the inner product is bounded and bilinear.
+  let _ : NormedSpace ℝ H := .restrictScalars ℝ 𝕜 H
+  have : IsScalarTower ℝ 𝕜 H := .restrictScalars ℝ 𝕜 H
+  refine tendsto_integral_of_L1' _ ?_
+    ((isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := H)).toContinuousLinearMap.tendsto_eLpNorm_bilin_sub
+      (r := 1) hF hF' h h')
+  filter_upwards [hG, hG'] with i hi hi' using hi.integrable_inner_of_holderConjugate hi'
+
+open Filter Topology in
 /-- **Continuity of the pairing `∫ ⟪u, v⟫` in `Lᵖ`.** If `Gᵢ → F` in `Lᵖ`, then
-`∫ ⟪Gᵢ, g⟫ → ∫ ⟪F, g⟫` for every `g ∈ L^q`, `q` the Hölder conjugate exponent. -/
+`∫ ⟪Gᵢ, g⟫ → ∫ ⟪F, g⟫` for every `g ∈ L^q`, `q` the Hölder conjugate exponent. The `Gᵢ` need only
+lie in `Lᵖ` eventually. -/
 theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub {𝕜 H β : Type*} [RCLike 𝕜]
     [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p q : ℝ≥0∞} [p.HolderConjugate q]
-    {l : Filter β} {F g : α → H} {G : β → α → H} (hF : MemLp F p μ) (hG : ∀ i, MemLp (G i) p μ)
+    {l : Filter β} {F g : α → H} {G : β → α → H} (hG : ∀ᶠ i in l, MemLp (G i) p μ)
     (hg : MemLp g q μ) (hGF : Tendsto (fun i => eLpNorm (F - G i) p μ) l (𝓝 0)) :
-    Tendsto (fun i => ∫ x, ⟪G i x, g x⟫_𝕜 ∂μ) l (𝓝 (∫ x, ⟪F x, g x⟫_𝕜 ∂μ)) := by
-  rw [tendsto_iff_edist_tendsto_0]
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using ENNReal.Tendsto.mul_const hGF (Or.inr hg.eLpNorm_ne_top))
-    (fun _ => zero_le) fun i => ?_
-  rw [eDist_eq_eNorm_sub, ← integral_sub ((hG i).integrable_inner_of_holderConjugate hg)
-    (hF.integrable_inner_of_holderConjugate hg), eLpNorm_sub_comm]
-  simp_rw [← inner_sub_left]
-  exact enorm_integral_inner_le (u := G i - F)
+    Tendsto (fun i => ∫ x, ⟪G i x, g x⟫_𝕜 ∂μ) l (𝓝 (∫ x, ⟪F x, g x⟫_𝕜 ∂μ)) :=
+  tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub hG
+    (.of_forall fun _ => hg) (by simpa only [eLpNorm_sub_comm] using hGF)
+    (by simp [tendsto_const_nhds])
 
 /-- Hölder's inequality for the difference of the pairings with `χ` of `U(b)` and of `uᵢ(b)`, at
 almost every `b`. -/

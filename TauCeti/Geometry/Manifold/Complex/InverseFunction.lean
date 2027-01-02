@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Parametrization
 
 /-!
 # The holomorphic inverse function theorem on complex manifolds
@@ -33,6 +34,8 @@ differentials is a biholomorphism through `IsLocalDiffeomorph.diffeomorphOfBijec
 * `MDifferentiableOn.isLocalDiffeomorphAt_iff_bijective_mfderiv`: at an interior point of a
   holomorphy domain, being a local biholomorphism is bijectivity of the differential.
 * `MDifferentiable.isLocalDiffeomorph_of_bijective_mfderiv`: the global form.
+* `MDifferentiableOn.exists_mem_maximalAtlas_symm_eventuallyEq`: a holomorphic chart composed with a
+  local biholomorphism of the model space is a holomorphic chart near the point.
 
 ## References
 
@@ -93,6 +96,22 @@ theorem isLocalDiffeomorphAt_iff_bijective_mfderiv (hf : MDifferentiableOn I J f
     IsLocalDiffeomorphAt I J n f x ↔ Bijective (mfderiv I J f x) :=
   ⟨fun h ↦ (h.mfderivToContinuousLinearEquiv hn).bijective,
     hf.isLocalDiffeomorphAt_of_bijective_mfderiv hs⟩
+
+omit [IsManifold I 1 M] in
+/-- **Holomorphic change of coordinates.** Let `e₀` be a chart of the maximal `C^n` atlas and `φ` a
+map of the model space, holomorphic near `w`, whose differential at `w` is bijective. If `φ w` lies
+in the target of `e₀`, there is a chart of the maximal atlas whose inverse is `e₀.symm ∘ φ` near
+`w`. -/
+theorem exists_mem_maximalAtlas_symm_eventuallyEq [IsManifold I n M]
+    {e₀ : OpenPartialHomeomorph M H} (he₀ : e₀ ∈ IsManifold.maximalAtlas I n M)
+    {φ : H → H} {t : Set H} {w : H} (hφ : MDifferentiableOn I I φ t) (ht : t ∈ 𝓝 w)
+    (hw : φ w ∈ e₀.target) (hb : Bijective (mfderiv I I φ w)) :
+    ∃ e ∈ IsManifold.maximalAtlas I n M, w ∈ e.target ∧ e.symm =ᶠ[𝓝 w] e₀.symm ∘ φ := by
+  have hcomp := IsLocalDiffeomorphAt.comp
+    (hf := hφ.isLocalDiffeomorphAt_of_bijective_mfderiv (n := n) ht hb)
+    (hg := e₀.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas he₀ hw)
+  obtain ⟨e, he, hwe, h⟩ := hcomp.exists_mem_maximalAtlas_eqOn_symm
+  exact ⟨e, he, hwe, h.eventuallyEq_of_mem (e.open_target.mem_nhds hwe)⟩
 
 end MDifferentiableOn
 

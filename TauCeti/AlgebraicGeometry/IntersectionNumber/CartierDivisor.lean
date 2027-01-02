@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.CartierDivisor.BaseChange
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericallyTrivial
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Trivial
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!

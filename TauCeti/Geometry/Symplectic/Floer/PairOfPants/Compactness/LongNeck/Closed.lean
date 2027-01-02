@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
@@ -30,8 +30,9 @@ condition on where the solutions take their values.
 The two pieces are treated as in the vector-space case, but with the compactness theorem in a
 closed manifold,
 `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset`
-in the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`),
-in place of the compactness theorem in a vector space.
+in the namespace `TauCeti.SmoothTwoForm`
+(`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`), in place of the compactness theorem in
+a vector space.
 
 * **The pair of pants.** On the truncation `S_T`, once `T ≤ R + 1`, the datum `K_R` is the
   pair-of-pants perturbation `TauCeti.Floer.pairOfPantsPerturbation H` and `J_R` is the capped
@@ -58,7 +59,7 @@ bounded uniformly in `R`. The structures read in the charts of `M` are `C²` bec
 structures are (`TauCeti.SmoothTwoForm.Compatible.contMDiff_cappedAlmostComplex`,
 `TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`; see
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Chart`). As in
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through an
 injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding, with
 the limit structures uniformly tame with respect to `e` and the pushforwards through `e` of the
 Hamiltonian vector fields of the limit data bounded.
@@ -240,9 +241,10 @@ theorem integral_floerEnergyDensity_image_endShift (ω : SmoothTwoForm I M)
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.endShift (R - 1))) w :=
-  integral_image_eq_integral_of_eq_abs_det_smul hΩm
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hΩm
     (realChart_injective (q.endShift_injective _)).injOn
-    (fun w _ ↦ (q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w)
+    (fun w _ ↦ ((q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w)
+      |>.hasFDerivAt.hasFDerivWithinAt)
     fun w hw ↦ by
       rw [abs_of_nonneg (det_fderiv_realChart_nonneg (q.hasDerivAt_endShift _ _)), smul_eq_mul]
       exact ω.floerEnergyDensity_comp_realChart_endShift hH hHs hR (hΩ w hw) (hu w hw)
@@ -271,9 +273,10 @@ theorem integrableOn_floerEnergyDensity_image_endShift_iff (ω : SmoothTwoForm I
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.endShift (R - 1)))) Ω :=
-  integrableOn_image_iff_of_eq_abs_det_smul hΩm
+  (volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul hΩm
     (realChart_injective (q.endShift_injective _)).injOn
-    (fun w _ ↦ (q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w)
+    (fun w _ ↦ ((q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w)
+      |>.hasFDerivAt.hasFDerivWithinAt)
     fun w hw ↦ by
       rw [abs_of_nonneg (det_fderiv_realChart_nonneg (q.hasDerivAt_endShift _ _)), smul_eq_mul]
       exact ω.floerEnergyDensity_comp_realChart_endShift hH hHs hR (hΩ w hw) (hu w hw)

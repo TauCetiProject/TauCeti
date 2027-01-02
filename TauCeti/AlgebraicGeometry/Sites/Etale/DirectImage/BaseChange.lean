@@ -60,6 +60,12 @@ def smallEtalePushforwardBaseChangeMap (h : f' ≫ g = g' ≫ f) :
   mateEquiv (f.smallEtaleAdjunction A) (f'.smallEtaleAdjunction A)
     (f.smallEtalePullbackSquareIso g f' g' A h).hom
 
+/-- The ordinary base-change map is the mate of the inverse-image square comparison. -/
+theorem smallEtalePushforwardBaseChangeMap_def (h : f' ≫ g = g' ≫ f) :
+    f.smallEtalePushforwardBaseChangeMap g f' g' A h =
+      mateEquiv (f.smallEtaleAdjunction A) (f'.smallEtaleAdjunction A)
+        (f.smallEtalePullbackSquareIso g f' g' A h).hom := (rfl)
+
 /-- Under the lower adjunction, the base-change map is the pullback square
 comparison followed by the inverse image of the upper counit. -/
 @[reassoc]

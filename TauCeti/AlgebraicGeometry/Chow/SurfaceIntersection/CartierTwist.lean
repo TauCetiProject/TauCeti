@@ -30,7 +30,7 @@ open LineBundleClass
 universe u
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] {I : X.IdealSheafData} [IsIntegral I.subscheme]
+  [IsProper (X ↘ Spec (.of k))] {I : X.IdealSheafData} [IsIntegral I.subscheme]
   (hI : I.IsEffectiveCartier) (hdim : topologicalKrullDim I.subscheme ≤ 1)
 
 local notation "c[" h "]" => LineBundleClass.mk
@@ -41,8 +41,6 @@ include hdim
 private theorem classIntersectionNumber_mul_inv_mk_toInvertibleSheaf (a b : LineBundleClass X) :
     classIntersectionNumber k X a (b * c[hI]⁻¹) =
       classIntersectionNumber k X a b + LineBundleClass.intersectionNumber k I.subschemeι a := by
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hdim
   have hd : topologicalKrullDim I.subscheme < (2 : ℕ) := hdim.trans_lt (by decide)

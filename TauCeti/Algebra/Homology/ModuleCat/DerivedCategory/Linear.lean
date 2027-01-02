@@ -18,7 +18,9 @@ Let `A` be a commutative ring, `r` an element of `A` and `M` an object of the de
 `D(A)`. Taking cohomology is an `A`-linear functor, so multiplication by `r` on `M` induces
 multiplication by `r` on every cohomology module `Hⁿ(M)`. Hence `r` acts injectively on `Hⁿ(M)`
 exactly when multiplication by `r` on `M` induces a monomorphism in degree `n`
-(`DerivedCategory.mono_homologyFunctor_map_smul_id_iff`).
+(`DerivedCategory.mono_homologyFunctor_map_smul_id_iff`), and multiplication by `r` on `M` is an
+isomorphism exactly when `r` acts bijectively on every `Hⁿ(M)`
+(`DerivedCategory.isIso_smul_id_iff_bijective_homology`).
 -/
 
 public section
@@ -38,5 +40,16 @@ theorem mono_homologyFunctor_map_smul_id_iff {A : Type u} [CommRing A]
   rw [Functor.map_smul, CategoryTheory.Functor.map_id, ModuleCat.mono_iff_injective]
   -- the underlying function of `r • 𝟙` is `x ↦ r • x`, whose injectivity is `IsSMulRegular`
   rfl
+
+/-- A scalar acts invertibly on an object of `D(A)` exactly when it acts bijectively on every
+cohomology module. -/
+theorem isIso_smul_id_iff_bijective_homology {A : Type u} [CommRing A]
+    [HasDerivedCategory (ModuleCat.{v} A)] (a : A) (M : DerivedCategory (ModuleCat.{v} A)) :
+    IsIso (a • 𝟙 M) ↔ ∀ n : ℤ, Function.Bijective
+      fun x : (homologyFunctor (ModuleCat.{v} A) n).obj M ↦ a • x := by
+  refine (isIso_iff _ _).trans (forall_congr' fun n ↦ ?_)
+  rw [Functor.map_smul, CategoryTheory.Functor.map_id, ConcreteCategory.isIso_iff_bijective]
+  simp only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.coe_smul, LinearMap.id_coe,
+    Pi.smul_def, id_eq]
 
 end DerivedCategory

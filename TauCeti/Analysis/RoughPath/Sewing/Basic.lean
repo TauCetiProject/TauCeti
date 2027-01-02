@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.List.ChainOfFn
 import Mathlib.Data.List.Sort
+import TauCeti.Analysis.Normed.Group.IntervalSplitting
 
 /-!
 # The sewing lemma
@@ -535,36 +536,11 @@ private theorem rsum_rpow_le {δ : ℝ} (hγ : 1 ≤ γ) {l : List ℝ} :
 
 /-! ### Dyadic sums and the sewing map -/
 
-/-- A quantity that splits at the midpoint decays geometrically along the dyadic levels. -/
-private theorem norm_le_of_halves {K : ℝ} {G : ℕ → ℝ → ℝ → E}
-    (h0 : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖G 0 s t‖ ≤ K * (t - s) ^ γ)
-    (hsucc : ∀ n s t, a ≤ s → s ≤ t → t ≤ b →
-      G (n + 1) s t = G n s ((s + t) / 2) + G n ((s + t) / 2) t)
-    (n : ℕ) : ∀ {s t : ℝ}, a ≤ s → s ≤ t → t ≤ b →
-      ‖G n s t‖ ≤ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n := by
-  induction n with
-  | zero => intro s t hs hst ht; simpa using h0 s t hs hst ht
-  | succ n ih =>
-    intro s t hs hst ht
-    rw [hsucc n s t hs hst ht]
-    have h₁ := ih hs (by linarith) (by linarith : (s + t) / 2 ≤ b)
-    have h₂ := ih (by linarith : a ≤ (s + t) / 2) (by linarith) ht
-    rw [show (s + t) / 2 - s = (t - s) / 2 by ring] at h₁
-    rw [show t - (s + t) / 2 = (t - s) / 2 by ring] at h₂
-    have hsplit : 2 * ((t - s) / 2) ^ γ = (t - s) ^ γ * 2 ^ (1 - γ) := by
-      rw [Real.div_rpow (by linarith) (by norm_num), Real.rpow_sub (by norm_num), Real.rpow_one]
-      field_simp
-    calc ‖G n s ((s + t) / 2) + G n ((s + t) / 2) t‖
-        ≤ K * ((t - s) / 2) ^ γ * (2 ^ (1 - γ)) ^ n + K * ((t - s) / 2) ^ γ * (2 ^ (1 - γ)) ^ n :=
-          (norm_add_le _ _).trans (add_le_add h₁ h₂)
-      _ = K * (2 * ((t - s) / 2) ^ γ) * (2 ^ (1 - γ)) ^ n := by ring
-      _ = K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ (n + 1) := by rw [hsplit, pow_succ]; ring
-
 private theorem norm_dyadicSum_succ_sub_le
     (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ C * (t - s) ^ γ)
     (n : ℕ) {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
     ‖dyadicSum Ξ s t (n + 1) - dyadicSum Ξ s t n‖ ≤ C * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n := by
-  refine norm_le_of_halves (G := fun n s t ↦ dyadicSum Ξ s t (n + 1) - dyadicSum Ξ s t n)
+  refine norm_le_of_midpoint (G := fun n s t ↦ dyadicSum Ξ s t (n + 1) - dyadicSum Ξ s t n)
     (fun s t hs hst ht ↦ ?_) (fun n s t _ _ _ ↦ ?_) n hs hst ht
   · have h := hδ s ((s + t) / 2) t hs (by linarith) (by linarith) ht
     simp only [zero_add, dyadicSum_succ, dyadicSum_zero]
@@ -747,7 +723,7 @@ theorem eq_sewing {I : ℝ → ℝ → E} {K : ℝ} (hγ : 1 < γ)
     (hI : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → I s t = I s u + I u t)
     (hIΞ : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖I s t - Ξ s t‖ ≤ K * (t - s) ^ γ)
     {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) : I s t = sewing Ξ s t := by
-  have hbound := fun n ↦ norm_le_of_halves (G := fun n s t ↦ I s t - dyadicSum Ξ s t n)
+  have hbound := fun n ↦ norm_le_of_midpoint (G := fun n s t ↦ I s t - dyadicSum Ξ s t n)
     (by simpa using hIΞ) (fun n s t hs hst ht ↦ by
       rw [hI s ((s + t) / 2) t hs (by linarith) (by linarith) ht, dyadicSum_succ]
       abel) n hs hst ht

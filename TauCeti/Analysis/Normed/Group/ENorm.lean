@@ -6,20 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Continuity
+public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Basic.ENNReal.Real
 
 /-!
-# Extended norms: limits and suprema over tails
+# Extended norms: comparison with the norm, limits and suprema over tails
+
+An extended distance equals an extended norm exactly when the distance equals the norm
+(`TauCeti.edist_eq_eNorm_iff_dist_eq_norm`). An estimate of an `L²` norm by integration gives an
+inequality `‖x‖ₑ ^ 2 ≤ C * ‖y‖ₑ ^ 2` in `ℝ≥0∞`, which implies the inequality `‖x‖ ≤ √C * ‖y‖`
+between real norms (`TauCeti.norm_le_sqrt_mul_of_eNorm_sq_le`). The real supremum of a bounded
+family of norms has as its extended norm the supremum of the extended norms
+(`TauCeti.eNorm_iSup_norm`).
 
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
 `norm_le_norm_add_norm_sub'`. For families `u v : ι → E` the suprema of the extended norms satisfy
 the same triangle inequalities (`TauCeti.iSup_eNorm_sub_le`,
-`TauCeti.iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub` and its primed form). The extended norm of a
-limit is at most the supremum of the extended norms of the terms
-(`TauCeti.eNorm_le_iSup_eNorm_of_tendsto`).
+`TauCeti.iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub` and its primed form). Hence the suprema of the
+extended norms of `u i` tend to that of `v` when the suprema of the extended norms of `u i - v` tend
+to zero (`TauCeti.tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub`). The extended norm of a limit is at
+most the supremum of the extended norms of the terms (`TauCeti.eNorm_le_iSup_eNorm_of_tendsto`).
 
 For a family `g` indexed by an order, the suprema of extended norms over tails control
 convergence at the two ends. If `g j → y` as `j → -∞`, then `⨆ j ≤ a, ‖g j - y‖ₑ → 0` as
@@ -31,9 +42,32 @@ oscillation `⨆ j ≥ b, ‖g j - g b‖ₑ` after time `b` tends to zero as `b
 public section
 
 open Filter Topology
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
+
+/-- The extended distance between two points is the extended norm of `z` exactly when their distance
+is the norm of `z`. -/
+theorem edist_eq_eNorm_iff_dist_eq_norm {X G : Type*} [PseudoMetricSpace X] [SeminormedAddGroup G]
+    {x y : X} {z : G} : edist x y = ‖z‖ₑ ↔ dist x y = ‖z‖ := by
+  rw [edist_dist, ← ofReal_norm, ENNReal.ofReal_eq_ofReal_iff dist_nonneg (norm_nonneg z)]
+
+/-- An inequality between squared extended norms, with a finite constant `C`, gives the inequality
+between the norms with the constant `√C`. -/
+theorem norm_le_sqrt_mul_of_eNorm_sq_le {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
+    {x : E} {y : F} {C : ℝ≥0} (h : ‖x‖ₑ ^ 2 ≤ C * ‖y‖ₑ ^ 2) : ‖x‖ ≤ √C * ‖y‖ := by
+  have hreal : ‖x‖ ^ 2 ≤ C * ‖y‖ ^ 2 := by
+    simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm, ENNReal.coe_toReal] using
+      ENNReal.toReal_mono (by finiteness) h
+  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rwa [mul_pow, Real.sq_sqrt C.coe_nonneg]
+
+/-- The extended norm of the real supremum of a bounded family of norms is the supremum of the
+extended norms. The index type may be empty, both sides then being `0`. -/
+theorem eNorm_iSup_norm {E : Type*} [SeminormedAddGroup E] {κ : Sort*} {u : κ → E}
+    (h : BddAbove (Set.range fun k ↦ ‖u k‖)) : ‖⨆ k, ‖u k‖‖ₑ = ⨆ k, ‖u k‖ₑ := by
+  rw [Real.eNorm_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _), ENNReal.ofReal_iSup h]
+  simp only [ofReal_norm]
 
 variable {E ι : Type*} [SeminormedAddCommGroup E]
 
@@ -61,6 +95,18 @@ theorem iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub (u v : ι → E) :
     ⨆ n, ‖v n‖ₑ ≤ (⨆ n, ‖u n‖ₑ) + ⨆ n, ‖u n - v n‖ₑ := by
   simpa only [← eNorm_neg (u _ - v _), neg_sub] using
     iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub' v u
+
+/-- If the supremum of the extended norms of `u i - v` tends to zero, then the supremum of the
+extended norms of `u i` tends to that of `v`. -/
+theorem tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub {κ : Type*} {l : Filter κ} {u : κ → ι → E}
+    {v : ι → E} (h : Tendsto (fun i ↦ ⨆ n, ‖u i n - v n‖ₑ) l (𝓝 0)) :
+    Tendsto (fun i ↦ ⨆ n, ‖u i n‖ₑ) l (𝓝 (⨆ n, ‖v n‖ₑ)) :=
+  -- The two suprema differ by at most the supremum of the extended norms of the difference.
+  tendsto_of_tendsto_of_tendsto_of_le_of_le
+    (by simpa using ENNReal.Tendsto.sub tendsto_const_nhds h (.inr ENNReal.zero_ne_top))
+    (by simpa using tendsto_const_nhds.add h)
+    (fun i ↦ tsub_le_iff_right.2 (iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub (u i) v))
+    fun i ↦ iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub' (u i) v
 
 /-- The extended norm of a limit is at most the supremum of the extended norms of the terms. -/
 theorem eNorm_le_iSup_eNorm_of_tendsto {l : Filter ι} [l.NeBot] {g : ι → E} {y : E}

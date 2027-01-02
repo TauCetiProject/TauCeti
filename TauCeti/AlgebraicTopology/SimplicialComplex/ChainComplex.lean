@@ -29,9 +29,10 @@ signs are central, so the coefficient ring need not be commutative.
 
 The comparison with the cellular chain complex of the realization is separate.  Both complexes
 are indexed by `RealizationCell`, so that comparison reduces to computing the cellular incidence
-coefficients in these ordered coordinates.  The support of each simplicial cell boundary is
-identified explicitly with its codimension-one faces; in particular the boundary of a multiple of
-a positive-dimensional cell vanishes only when the coefficient does
+coefficients in these ordered coordinates.  Over a nontrivial coefficient ring, the support of each
+simplicial cell boundary is the set of its codimension-one faces
+(`TauCeti.OrderedSimplicialChain.support_boundaryCell`).  Over any coefficient ring, the boundary of
+a multiple of a positive-dimensional cell vanishes only when the coefficient does
 (`TauCeti.OrderedSimplicialChain.boundary_single_eq_zero_iff`).
 
 On a finite vertex type the chain modules are finitely generated. Over a ring with the strong
@@ -127,7 +128,8 @@ theorem boundaryCell_apply_eq_zero_of_not_subset {n : ℕ}
       Finset.erase_subset (c.vertexEmbedding j) c.val.val
   simp [hface]
 
-/-- A cell has nonzero boundary coefficient exactly when it is a codimension-one subface. -/
+/-- Over a nontrivial ring, a cell has nonzero boundary coefficient exactly when it is a
+codimension-one subface. -/
 @[simp]
 theorem boundaryCell_apply_ne_zero_iff [Nontrivial R] {n : ℕ}
     (c : _root_.AbstractSimplicialComplex.RealizationCell K (n + 1))
@@ -142,7 +144,8 @@ theorem boundaryCell_apply_ne_zero_iff [Nontrivial R] {n : ℕ}
     rw [boundaryCell_apply_face]
     exact (isUnit_neg_one.pow (j : ℕ)).ne_zero
 
-/-- The support of a cell boundary is precisely the set of its codimension-one faces. -/
+/-- Over a nontrivial ring, the support of a cell boundary is precisely the set of its
+codimension-one faces. -/
 theorem support_boundaryCell [Nontrivial R] {n : ℕ}
     (c : _root_.AbstractSimplicialComplex.RealizationCell K (n + 1)) :
     (boundaryCell R c).support = Finset.univ.image c.face := by

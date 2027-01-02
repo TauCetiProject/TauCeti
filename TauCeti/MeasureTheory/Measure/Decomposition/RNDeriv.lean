@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Function.L2Space
@@ -24,6 +25,9 @@ For a σ-finite measure `μ`, embedding the real-valued Radon–Nikodym derivati
 (`MeasureTheory.Measure.ofReal_toReal_rnDeriv`), and when `μ ≪ ν` the real derivative is positive
 `μ`-almost everywhere (`MeasureTheory.Measure.toReal_rnDeriv_pos`).
 
+The real density of a combination `a • μ + b • ν` with weights in `ℝ≥0` is the combination of the
+real densities; with respect to `a • μ + b • ν` itself, it is `1` almost everywhere.
+
 The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable with
 respect to any reference measure `ν`
 (`MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`), since its square integrates to at most
@@ -37,7 +41,9 @@ the two densities is integrable, being dominated by their arithmetic mean, and s
 difference `(√(dμ/dκ) - √(dν/dκ))²` of their square roots.
 
 A measure dominated by a multiple of a σ-finite measure, `μ ≤ c • ν`, has density at most `c`:
-`dμ/dν ≤ c` holds `ν`-almost everywhere. For `c = ENNReal.ofReal M` this gives a measurable
+`dμ/dν ≤ c` holds `ν`-almost everywhere; if moreover `μ ≪ ν` and `μ` has a Lebesgue
+decomposition with respect to `ν`, the converse holds, so the `L^∞(ν)` norm of `dμ/dν` is the
+least such `c`. For `c = ENNReal.ofReal M` this gives a measurable
 real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
 
 A measure `μ` is absolutely continuous with respect to `ν` exactly when the reverse density
@@ -53,6 +59,10 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.toReal_rnDeriv_pos`: `0 < (μ.rnDeriv ν ·).toReal` holds `μ`-almost
   everywhere when `μ ≪ ν`; `MeasureTheory.Measure.toReal_rnDeriv_pos'` is the same for
   `(ν.rnDeriv μ ·).toReal`.
+* `MeasureTheory.Measure.toReal_rnDeriv_smul_add_smul`: the real density of `a • μ + b • ν` with
+  respect to `ρ` is `a dμ/dρ + b dν/dρ` almost everywhere, and
+  `MeasureTheory.Measure.mul_toReal_rnDeriv_add_mul_toReal_rnDeriv_eq_one`: it is `1` for
+  `ρ = a • μ + b • ν`.
 * `MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`: `√(dμ/dν) ∈ L²(ν)` for finite `μ`.
 * `MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_smul`:
   `‖√(dν/dκ) • f‖_{L²(κ)} = ‖f‖_{L²(ν)}` for `ν ≪ κ`;
@@ -66,6 +76,8 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
+* `MeasureTheory.Measure.eLpNorm_rnDeriv_top_le_iff`: for σ-finite `ν` and `μ ≪ ν` admitting a
+  Lebesgue decomposition with respect to `ν`, `‖dμ/dν‖_∞ ≤ c` if and only if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.rnDeriv_le_rnDeriv_of_le`: `dμ₁/dν ≤ dμ₂/dν` almost everywhere if
   `μ₁ ≤ μ₂`.
 * `MeasureTheory.Measure.rnDeriv_le_inv_of_smul_le`: `dμ/dν ≤ c⁻¹` almost everywhere if
@@ -77,6 +89,8 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.measure_le_mul_add_measure_lt_rnDeriv`,
   `MeasureTheory.Measure.measureReal_le_mul_add_measureReal_lt_rnDeriv`: for `μ ≪ ν`,
   `μ(A) ≤ C ν(A) + μ{dμ/dν > C}`.
+* `MeasureTheory.Measure.measureReal_eq_setIntegral_rnDeriv_add_singularPart`: the mass of a set
+  under a finite `μ` is the integral of `dμ/dν` plus the mass of the singular part.
 -/
 
 public section
@@ -107,6 +121,29 @@ theorem toReal_rnDeriv_pos' {μ ν : Measure α} [HaveLebesgueDecomposition ν �
     [SigmaFinite ν] (hμν : μ ≪ ν) : ∀ᵐ x ∂μ, 0 < (ν.rnDeriv μ x).toReal := by
   filter_upwards [rnDeriv_pos' hμν, rnDeriv_lt_top ν μ] with x h0 htop
   exact ENNReal.toReal_pos h0.ne' htop.ne
+
+/-- The real Radon–Nikodym derivative of a combination of two σ-finite measures with weights in
+`ℝ≥0` is almost everywhere the combination of their real Radon–Nikodym derivatives. -/
+theorem toReal_rnDeriv_smul_add_smul (μ ν ρ : Measure α) [SigmaFinite μ] [SigmaFinite ν]
+    [SigmaFinite ρ] (a b : ℝ≥0) :
+    (fun x ↦ ((a • μ + b • ν).rnDeriv ρ x).toReal) =ᵐ[ρ]
+      fun x ↦ a * (μ.rnDeriv ρ x).toReal + b * (ν.rnDeriv ρ x).toReal := by
+  filter_upwards [rnDeriv_add' (a • μ) (b • ν) ρ, rnDeriv_smul_left' μ ρ a,
+    rnDeriv_smul_left' ν ρ b, μ.rnDeriv_lt_top ρ, ν.rnDeriv_lt_top ρ] with x hadd hμ hν hμt hνt
+  rw [hadd, Pi.add_apply, hμ, hν]
+  simp only [Pi.smul_apply, ENNReal.smul_def, smul_eq_mul]
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal]
+
+/-- The real Radon–Nikodym derivatives `u` and `v` of two σ-finite measures `μ` and `ν` with respect
+to their combination `a • μ + b • ν` satisfy `a u + b v = 1` almost everywhere. -/
+theorem mul_toReal_rnDeriv_add_mul_toReal_rnDeriv_eq_one (μ ν : Measure α) [SigmaFinite μ]
+    [SigmaFinite ν] (a b : ℝ≥0) :
+    ∀ᵐ x ∂(a • μ + b • ν), a * (μ.rnDeriv (a • μ + b • ν) x).toReal +
+      b * (ν.rnDeriv (a • μ + b • ν) x).toReal = 1 := by
+  filter_upwards [toReal_rnDeriv_smul_add_smul μ ν (a • μ + b • ν) a b,
+    (a • μ + b • ν).rnDeriv_self] with x hx h1
+  rw [← hx, h1, ENNReal.toReal_one]
 
 /-- The square root of the real Radon–Nikodym derivative is measurable. -/
 theorem measurable_sqrt_toReal_rnDeriv (μ ν : Measure α) :
@@ -157,6 +194,18 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite (μ.measurable_rnDeriv ν) fun s _ _ ↦ ?_
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
+
+/-- **The essential supremum of a density is the least domination constant.** For `ν` σ-finite
+and `μ ≪ ν` admitting a Lebesgue decomposition with respect to `ν`, the `L^∞(ν)` norm of the
+Radon–Nikodym derivative `dμ/dν` is at most `c` exactly when `μ ≤ c • ν`. -/
+theorem eLpNorm_rnDeriv_top_le_iff {μ ν : Measure α} [SigmaFinite ν] [μ.HaveLebesgueDecomposition ν]
+    (h : μ ≪ ν) {c : ℝ≥0∞} : eLpNorm (μ.rnDeriv ν) ∞ ν ≤ c ↔ μ ≤ c • ν := by
+  rw [eLpNorm_exponent_top (μ.measurable_rnDeriv ν).aestronglyMeasurable]
+  simp only [eLpNormEssSup_eq_essSup_eNorm, eNorm_eq_self]
+  refine ⟨fun hc ↦ ?_, fun hle ↦ ?_⟩
+  · rw [← withDensity_rnDeriv_eq μ ν h, ← withDensity_const]
+    exact withDensity_mono ((ENNReal.ae_le_essSup _).mono fun x hx ↦ hx.trans hc)
+  · exact essSup_le_of_ae_le c (rnDeriv_le_of_le_smul hle)
 
 /-- The Radon-Nikodym derivative is monotone in the measure: if `μ₁ ≤ μ₂` for σ-finite `μ₂`
 and `ν`, then `dμ₁/dν ≤ dμ₂/dν` holds `ν`-almost everywhere. -/
@@ -323,5 +372,13 @@ theorem measureReal_le_mul_add_measureReal_lt_rnDeriv {μ ν : Measure α} [IsFi
   have h := ENNReal.toReal_mono (by finiteness) (measure_le_mul_add_measure_lt_rnDeriv hμν hA C)
   rwa [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
     ENNReal.coe_toReal] at h
+
+/-- For a finite measure `μ` and a σ-finite measure `ν`, the `μ`-mass of a set splits into the
+integral of `dμ/dν` and the mass of the singular part. -/
+theorem measureReal_eq_setIntegral_rnDeriv_add_singularPart (μ ν : Measure α) [IsFiniteMeasure μ]
+    [SigmaFinite ν] (s : Set α) :
+    μ.real s = ∫ x in s, (μ.rnDeriv ν x).toReal ∂ν + (μ.singularPart ν).real s := by
+  rw [setIntegral_toReal_rnDeriv_eq_withDensity, add_comm, ← measureReal_add_apply,
+    ← haveLebesgueDecomposition_add]
 
 end MeasureTheory.Measure

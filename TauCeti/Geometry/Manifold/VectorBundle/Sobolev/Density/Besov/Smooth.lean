@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov.DyadicPartition
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.LittleBesov
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
@@ -33,7 +34,10 @@ of these reconstructions then transfers to the smooth sections:
 * for every `1 ≤ p ≤ ∞` their closure in `B^s_{p,∞}` is the little Besov space `b^s_{p,∞}`
   (`TauCeti.SquareChartPartition.closure_range_besovOfContMDiffSection`), so they are not dense in
   `B^s_{p,∞}` whenever `b^s_{p,∞}` is a proper subspace. At `p = q = ∞` this says that the closure
-  of the smooth sections in the Hölder–Zygmund space `𝒞^s` is the little Hölder–Zygmund space.
+  of the smooth sections in the Hölder–Zygmund space `𝒞^s` is the little Hölder–Zygmund space;
+* through any smooth dyadic partition `ψ`, an element of `B^s_{p,∞}` lies in this closure exactly
+  when the blocks `2^{ks} ψₖ(D) (χᵢ Tᵢⱼ)` of each localization tend to `0` in `Lᵖ`
+  (`TauCeti.SquareChartPartition.mem_closure_range_besovOfContMDiffSection_iff_tendsto`).
 
 Since the Besov spaces and the little Besov spaces of two partitions are isomorphic through maps
 that do not change the represented distribution (`TauCeti.SquareChartPartition.besovSpaceCongr`,
@@ -50,6 +54,8 @@ partition.
 * `TauCeti.SquareChartPartition.denseRange_besovOfContMDiffSection`: density for `p, q < ∞`.
 * `TauCeti.SquareChartPartition.closure_range_besovOfContMDiffSection`: the closure of the smooth
   sections in `B^s_{p,∞}` is `b^s_{p,∞}`.
+* `TauCeti.SquareChartPartition.mem_closure_range_besovOfContMDiffSection_iff_tendsto`: the closure
+  through any dyadic partition.
 
 ## References
 
@@ -64,7 +70,7 @@ public section
 
 noncomputable section
 
-open Bundle Set
+open Bundle Set Filter Topology
 open scoped Manifold ContDiff Distributions SchwartzMap CompactConvergenceCLM ENNReal
 
 namespace TauCeti.SquareChartPartition
@@ -145,6 +151,16 @@ theorem besovInclusion_besovOfContMDiffSection {s' : ℝ} {q' : ℝ≥0∞} [Fac
       A.besovOfContMDiffSection φ s' p q' u :=
   A.besovToDistribution_injective φ (by simp)
 
+variable {s p} in
+/-- The Bernstein embedding `B^s_{p,q} ⊆ B^{s - n (1/p - 1/r)}_{r,q}` commutes with the
+smooth-section inclusions. -/
+@[simp]
+theorem besovInclusionOfExponentLE_besovOfContMDiffSection {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r)
+    (u : Cₛ^∞⟮I; G, W⟯) :
+    A.besovInclusionOfExponentLE φ q hpr (A.besovOfContMDiffSection φ s p q u) =
+      A.besovOfContMDiffSection φ _ r q u :=
+  A.besovToDistribution_injective φ (by simp)
+
 /-- The identification of the Besov spaces of two partitions sends a smooth section of one to the
 same smooth section of the other. -/
 @[simp]
@@ -215,6 +231,19 @@ theorem closure_range_besovOfContMDiffSection :
     exact A.besovOfContMDiffSection_mem_littleBesovSpace φ s p u
   · rw [← A.closure_range_besovReconstruction_toBesovSpaceCLM φ s p]
     exact closure_mono (A.range_besovReconstruction_toBesovSpaceCLM_subset φ s p ∞)
+
+variable {A φ s p} in
+/-- **The closure of the smooth sections in `B^s_{p,∞}` through any dyadic partition.** Let
+`1 ≤ p ≤ ∞`, and let `ψ` be a smooth dyadic partition. A distributional section `T` of `W` in
+`B^s_{p,∞}` is a limit of smooth sections in the norm of `B^s_{p,∞}` exactly when the blocks
+`2^{ks} ψₖ(D) (χᵢ Tᵢⱼ)` of each of its localizations tend to `0` in `Lᵖ` as `k → ∞`. For `p = ∞`
+this describes the closure of the smooth sections in the Hölder–Zygmund space `𝒞^s`. -/
+theorem mem_closure_range_besovOfContMDiffSection_iff_tendsto {ψ : ℕ → E → ℝ}
+    (hψ : IsDyadicPartition ψ) {u : A.besovSpace φ s p ∞} :
+    u ∈ closure (range (A.besovOfContMDiffSection φ s p ∞)) ↔
+      ∀ k, Tendsto (fun n ↦ ‖A.besovWeightedDyadicBlocks hψ u k n‖) atTop (𝓝 0) := by
+  rw [closure_range_besovOfContMDiffSection, SetLike.mem_coe,
+    mem_littleBesovSpace_iff_tendsto_norm_besovWeightedDyadicBlocks hψ]
 
 end LittleBesov
 

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.Cancel
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.Derivation.Basic
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 -- Private: the dual numbers appear only in the construction below, never in a statement.
@@ -65,12 +67,18 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.vectorFieldDerivation_one`,
+  `TauCeti.CurrentAlgebra.vectorFieldDerivation_one_apply` and
+  `TauCeti.CurrentAlgebra.cancelBaseChange_vectorFieldDerivation_one`: `d/dt` acts in the scalar
+  factor, also on the currents `S((t)) ⊗[S] (S ⊗[R] L)` over an `R`-algebra `S`.
 * `TauCeti.CurrentAlgebra.residuePairing_vectorFieldDerivation_add`: vector fields are skew for
   the residue pairing.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_residueProductPairing`: the residue pairing is the
   residue product pairing against the derivative `d/dt`.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_envelopingι`: the lift acts by `h d/dt`
   on the current generators.
+* `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_mk`: the lift is induced by a derivation
+  of `U(ĝ)`.
 * `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation` and
   `TauCeti.CurrentAlgebra.lie_vectorFieldEnvelopingDerivation`: the commutator of the vector fields
   of `h₁` and `h₂` is the vector field of `h₁ h₂' - h₂ h₁'`.
@@ -132,6 +140,53 @@ theorem vectorFieldDerivation_tmul (h f : R⸨X⸩) (x : L) :
     vectorFieldDerivation R L h (f ⊗ₜ x) = (h * LaurentSeries.derivative R f) ⊗ₜ x := by
   simp [vectorFieldDerivation, mul_smul, LaurentSeries.weightDerivation_intCastAddHom, ← mul_assoc,
     single_mul_single]
+
+/-- Multiplying a vector field by a Laurent series multiplies its values on currents:
+`(f h d/dt) u = f (h d/dt) u`. -/
+theorem vectorFieldDerivation_mul (f h : R⸨X⸩) (u : C) :
+    vectorFieldDerivation R L (f * h) u = f • vectorFieldDerivation R L h u := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv, smul_add]
+  | tmul g x => simp [TensorProduct.smul_tmul', mul_assoc]
+
+/-- The translation `d/dt` of formal currents is `d/dt ⊗ L`, the derivation
+`TauCeti.relativeLaurentSeriesDerivation` in the scalar factor. -/
+theorem vectorFieldDerivation_one_apply (u : C) :
+    vectorFieldDerivation R L 1 u =
+      (relativeLaurentSeriesDerivation R R : R⸨X⸩ →ₗ[R] R⸨X⸩).rTensor L u := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul f x => simp
+
+/-- The translation `d/dt` of formal currents is the derivation of the scalar extension
+`R⸨t⸩ ⊗[R] L` induced by `d/dt` on Laurent series. -/
+theorem vectorFieldDerivation_one :
+    vectorFieldDerivation R L 1 =
+      Lie.Derivation.ofDerivation L (relativeLaurentSeriesDerivation R R) :=
+  LieDerivation.ext vectorFieldDerivation_one_apply
+
+/-- Vector fields commute with the extension of scalars of a linear map of coefficient Lie
+algebras. -/
+theorem vectorFieldDerivation_linearMap_baseChange {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (h : R⸨X⸩) (f : L →ₗ[R] L') (u : C) :
+    vectorFieldDerivation R L' h (f.baseChange R⸨X⸩ u) =
+      f.baseChange R⸨X⸩ (vectorFieldDerivation R L h u) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul g x => simp
+
+/-- The derivative `d/dt` of currents over `S` is `d/dt ⊗ L` on `S⸨t⸩ ⊗[R] L`. -/
+theorem cancelBaseChange_vectorFieldDerivation_one {S : Type*} [CommRing S] [Algebra R S]
+    (u : currentAlgebra S (S ⊗[R] L)) :
+    LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L (vectorFieldDerivation S (S ⊗[R] L) 1 u) =
+      (relativeLaurentSeriesDerivation R S : S⸨X⸩ →ₗ[R] S⸨X⸩).rTensor L
+        (LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L u) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul f x =>
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul s x => simp
 
 /-- **Vector fields lower orders by one less than their own order.** If `h` has order at least
 `P` and `u` has order at least `N`, then `h u'` has order at least `P + N - 1`. -/
@@ -408,6 +463,20 @@ theorem vectorFieldEnvelopingDerivation_ι (h : R⸨X⸩) (x : ofTwoCocycle c) :
   rw [ι_ofProd, map_add, vectorFieldEnvelopingDerivation_envelopingι,
     vectorFieldExtensionDerivation_ofProd, ι_ofProd, Algebra.algebraMap_eq_smul_one, map_smul,
     derivationLieAlgebra.apply_one_eq_zero, smul_zero, map_zero, mul_zero, map_zero]
+
+/-- The lift to `U(ĝ) / (ι K - a)` is induced by the derivation of `U(ĝ)` extending the lift to the
+residue central extension. -/
+theorem vectorFieldEnvelopingDerivation_mk (h : R⸨X⸩)
+    (u : UniversalEnvelopingAlgebra R (ofTwoCocycle c)) :
+    (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK)
+        (CentralQuotient.mk (centralElement c) a u) =
+      CentralQuotient.mk (centralElement c) a
+        ((envelopingDerivation R (ofTwoCocycle c) (vectorFieldExtensionDerivation Φ hΦ hΦs h) :
+          Module.End R (UniversalEnvelopingAlgebra R (ofTwoCocycle c))) u) :=
+  (algHom_envelopingDerivation R _ (CentralQuotient.mk (centralElement c) a) _ _
+    (fun x ↦ by
+      rw [← CentralQuotient.ι_apply, ← CentralQuotient.ι_apply,
+        vectorFieldEnvelopingDerivation_ι]) u).symm
 
 /-- A vector field of order at least `P` carries `I_N` into `I_(min N (P + N - 1))`.
 The minimum accounts for differentiating the left factor in a left-ideal generator. -/

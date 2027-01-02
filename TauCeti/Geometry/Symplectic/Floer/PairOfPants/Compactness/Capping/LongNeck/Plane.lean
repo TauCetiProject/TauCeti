@@ -260,8 +260,9 @@ private theorem integrableOn_and_setIntegral_comp_endChart_inf_capping_le
   -- Its energy is the energy of the reading over the half-strip.
   rw [ω.integral_floerEnergyDensity_image_endChart_inf_negativePlanePerturbation (hHb q) (hHbs q)
     hΩm hΩb hud] at hle
-  refine ⟨(integrableOn_image_iff_of_eq_abs_det_smul hΩm hinj
-    (fun z _ ↦ (contDiff_endChart inf 1).differentiable one_ne_zero z) fun z hz ↦ ?_).1 hint, hle⟩
+  refine ⟨((volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul hΩm hinj
+    (fun z _ ↦ ((contDiff_endChart inf 1).differentiable one_ne_zero z).hasFDerivAt
+      |>.hasFDerivWithinAt) fun z hz ↦ ?_).1 hint, hle⟩
   rw [abs_of_nonneg (det_fderiv_endChart_nonneg inf z), smul_eq_mul]
   exact ω.floerEnergyDensity_comp_endChart_inf_negativePlanePerturbation (hHb q) (hHbs q) (hud z hz)
 

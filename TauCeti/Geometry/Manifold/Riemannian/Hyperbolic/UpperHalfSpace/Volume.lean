@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -38,6 +38,9 @@ to a finite-dimensional inner product space `E`.
   of Lebesgue measure with density `t⁻ⁿ`.
 * `TauCeti.UpperHalfSpace.riemannianVolume_setOf_fst_mem_and_height_mem`: the product form
   `vol {(x, t) | x ∈ A, t ∈ T} = vol A · ∫_{T ∩ (0, ∞)} t⁻ⁿ dt`.
+* `TauCeti.UpperHalfSpace.riemannianVolume_setOf_fst_mem_and_apply_le_height`: the region
+  `{(x, t) | x ∈ A, f x ≤ t}` above the graph of a function `f` positive on `A` has volume
+  `∫_A f(x)^{-(n - 1)} / (n - 1) dx` when `n ≥ 2`.
 * `TauCeti.UpperHalfSpace.riemannianVolume_setOf_fst_mem_and_le_height`: a cusp region
   `{(x, t) | x ∈ A, c ≤ t}` has volume `vol A · c^{-(n - 1)} / (n - 1)` when `n ≥ 2`; for
   hyperbolic three-space and a horizontal region of area `a` above height `1`, this is `a / 2`.
@@ -60,6 +63,9 @@ to a finite-dimensional inner product space `E`.
 * `TauCeti.UpperHalfSpace.volume_setOf_fst_mem_reProdIm_and_le_height`: the cusp box
   `[x₀, x₁] × [y₀, y₁] × [t₀, ∞)` in `ℍ³`, `x₀ ≤ x₁`, `y₀ ≤ y₁`, `0 < t₀`, has volume
   `(x₁ - x₀)(y₁ - y₀) t₀⁻² / 2`; for the unit square above height `1` this is `1 / 2`.
+* `TauCeti.UpperHalfSpace.volume_setOf_fst_mem_and_one_le_sq_norm_add_height_sq`: the points
+  `(w, t)` of `ℍ³` with `w` in a measurable subset `A` of the open unit disc and `|w|² + t² ≥ 1`
+  have volume `∫_A 1 / (2 (1 - |w|²)) dw`.
 
 ## References
 
@@ -196,32 +202,58 @@ theorem riemannianVolume_setOf_fst_mem_and_height_mem {A : Set E} (hA : Measurab
     (f := fun _ ↦ 1) (g := fun t ↦ ENNReal.ofReal (t ^ (Module.finrank ℝ E + 1))⁻¹)
     aemeasurable_const (by fun_prop)
 
+/-- **The volume of the region above a graph**: for `dim E ≠ 0` and a measurable function `f`
+positive on `A`, the points `(x, t)` with `x ∈ A` and `f x ≤ t` have volume
+`∫_A f(x)^{-(n - 1)} / (n - 1) dx`, `n = dim E + 1`. -/
+theorem riemannianVolume_setOf_fst_mem_and_apply_le_height (hE : Module.finrank ℝ E ≠ 0)
+    {A : Set E} (hA : MeasurableSet A) {f : E → ℝ} (hf : Measurable f)
+    (hfA : ∀ x ∈ A, 0 < f x) :
+    riemannianVolume J (UpperHalfSpace E) {x | (x : P).fst ∈ A ∧ f (x : P).fst ≤ height x} =
+      ∫⁻ x in A, ENNReal.ofReal ((f x ^ Module.finrank ℝ E)⁻¹ / Module.finrank ℝ E) := by
+  set m := Module.finrank ℝ E
+  have hemb : MeasurableEmbedding (coe : UpperHalfSpace E → P) := measurableEmbedding_coe
+  set S : Set (E × ℝ) := {q | q.1 ∈ A ∧ f q.1 ≤ q.2 ∧ 0 < q.2}
+  have hS : MeasurableSet S := (measurable_fst hA).inter
+    ((measurableSet_le (hf.comp measurable_fst) measurable_snd).inter
+      (measurableSet_lt measurable_const measurable_snd))
+  have hS' : MeasurableSet (WithLp.ofLp ⁻¹' {q : E × ℝ | q.1 ∈ A ∧ f q.1 ≤ q.2} : Set P) :=
+    ((measurable_fst hA).inter (measurableSet_le (hf.comp measurable_fst) measurable_snd)).preimage
+      (by fun_prop)
+  have hset : {x : UpperHalfSpace E | (x : P).fst ∈ A ∧ f (x : P).fst ≤ height x} =
+      coe ⁻¹' (WithLp.ofLp ⁻¹' {q : E × ℝ | q.1 ∈ A ∧ f q.1 ≤ q.2}) := by
+    ext x
+    simp
+  have hset' : (WithLp.ofLp ⁻¹' {q : E × ℝ | q.1 ∈ A ∧ f q.1 ≤ q.2} : Set P) ∩
+      {p | 0 < p.snd} = WithLp.ofLp ⁻¹' S := by
+    ext p
+    simp [S, and_assoc]
+  rw [hset, ← hemb.map_apply, map_coe_riemannianVolume, withDensity_apply _ hS',
+    Measure.restrict_restrict hS', hset']
+  simp only [← WithLp.ofLp_snd]
+  rw [(WithLp.volume_preserving_ofLp E ℝ).setLIntegral_comp_preimage hS
+      (f := fun q : E × ℝ ↦ ENNReal.ofReal (q.2 ^ (m + 1))⁻¹) (by fun_prop),
+    ← lintegral_indicator hS, Measure.volume_eq_prod,
+    lintegral_prod _ ((Measurable.indicator (by fun_prop) hS).aemeasurable),
+    ← lintegral_indicator hA]
+  -- Over each `x ∈ A` the fibre is the ray `[f x, ∞)`, which lies in `(0, ∞)`.
+  refine lintegral_congr fun x ↦ ?_
+  by_cases hx : x ∈ A
+  · rw [indicator_of_mem hx, div_eq_inv_mul, ← mul_inv,
+      ← lintegral_Ici_ofReal_inv_pow_succ hE (hfA x hx), ← lintegral_indicator measurableSet_Ici]
+    refine lintegral_congr fun t ↦ ?_
+    by_cases ht : f x ≤ t
+    · simp [S, hx, ht, (hfA x hx).trans_le ht]
+    · simp [S, ht]
+  · simp [S, hx]
+
 /-- **The volume of a cusp region**: for `0 < c` and `dim E ≠ 0`, the points `(x, t)` with
 `x ∈ A` and `c ≤ t` have volume `vol A · c^{-(n - 1)} / (n - 1)`, `n = dim E + 1`. -/
 theorem riemannianVolume_setOf_fst_mem_and_le_height (hE : Module.finrank ℝ E ≠ 0)
     {A : Set E} (hA : MeasurableSet A) {c : ℝ} (hc : 0 < c) :
     riemannianVolume J (UpperHalfSpace E) {x | (x : P).fst ∈ A ∧ c ≤ height x} =
       volume A * ENNReal.ofReal ((c ^ Module.finrank ℝ E)⁻¹ / Module.finrank ℝ E) := by
-  set m := Module.finrank ℝ E
-  have hm : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hE
-  have ha : -((m : ℝ) + 1) < -1 := by linarith
-  -- On `(c, ∞)` the density `t⁻ⁿ` is the real power `t ^ (-(m + 1))`.
-  have hrpow : EqOn (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) (fun t ↦ t ^ (-((m : ℝ) + 1))) (Ioi c) :=
-    fun t ht ↦ by
-      dsimp only
-      rw [Real.rpow_neg (hc.trans ht).le, ← Nat.cast_add_one, Real.rpow_natCast]
-  have hint : IntegrableOn (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) (Ioi c) :=
-    (integrableOn_Ioi_rpow_of_lt ha hc).congr_fun hrpow.symm measurableSet_Ioi
-  have h := riemannianVolume_setOf_fst_mem_and_height_mem hA (measurableSet_Ici (a := c))
-  simp only [mem_Ici] at h
-  rw [h, inter_eq_left.2 (Ici_subset_Ioi.2 hc), Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,
-    ← ofReal_integral_eq_lintegral_ofReal hint
-      ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦
-        (inv_pos.2 (pow_pos (hc.trans ht) _)).le)),
-    setIntegral_congr_fun measurableSet_Ioi hrpow, integral_Ioi_rpow_of_lt ha hc]
-  have hexp : -((m : ℝ) + 1) + 1 = -m := by ring
-  congr 2
-  rw [hexp, Real.rpow_neg hc.le, Real.rpow_natCast, neg_div_neg_eq]
+  rw [riemannianVolume_setOf_fst_mem_and_apply_le_height hE hA (f := fun _ ↦ c)
+    measurable_const fun _ _ ↦ hc, setLIntegral_const, mul_comm]
 
 /-- **The volume of a slab region**: for `0 < t₀`, `0 < t₁` and `dim E ≠ 0`, the points `(x, t)`
 with `x ∈ A` and `t₀ ≤ t ≤ t₁` have volume `vol A · (t₀^{-(n - 1)} - t₁^{-(n - 1)}) / (n - 1)`,
@@ -239,24 +271,17 @@ theorem riemannianVolume_setOf_fst_mem_and_height_mem_Icc (hE : Module.finrank �
     rw [Icc_eq_empty ht.not_ge, empty_inter, Measure.restrict_empty, lintegral_zero_measure,
       ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 <|
         inv_anti₀ (pow_pos ht₁ m) (pow_le_pow_left₀ ht₁.le ht.le m)) m.cast_nonneg)]
-  -- The density `t⁻ⁿ` is continuous on `[t₀, t₁]`, away from `0`, where it is `t ^ (-(m + 1))`.
+  -- The density `t⁻ⁿ` is continuous on `[t₀, t₁]`, away from `0`.
   have hcont : ContinuousOn (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) (Icc t₀ t₁) :=
     (continuousOn_pow (m + 1)).inv₀ (f := fun t : ℝ ↦ t ^ (m + 1)) fun t ht' ↦
       pow_ne_zero _ (ht₀.trans_le ht'.1).ne'
-  have hzpow : (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) = fun t ↦ t ^ (-((m : ℤ) + 1)) := by
-    ext t
-    rw [zpow_neg, ← Nat.cast_add_one, zpow_natCast]
   rw [inter_eq_left.2 ((Icc_subset_Ioi_iff ht).2 ht₀),
     ← ofReal_integral_eq_lintegral_ofReal hcont.integrableOn_Icc
       ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun t ht' ↦
         (inv_pos.2 (pow_pos (ht₀.trans_le ht'.1) _)).le)),
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le ht, hzpow,
-    integral_zpow (Or.inr ⟨by omega, notMem_uIcc_of_lt ht₀ ht₁⟩)]
-  congr 1
-  push_cast
-  have hexpZ : -((m : ℤ) + 1) + 1 = -(m : ℤ) := by ring
-  have hexpR : -((m : ℝ) + 1) + 1 = -m := by ring
-  rw [hexpZ, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, hexpR, div_neg, ← neg_div, neg_sub]
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le ht,
+    ← mul_integral_inv_pow_succ m (notMem_uIcc_of_lt ht₀ ht₁),
+    mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hE)]
 
 end MeasurableSpace
 
@@ -337,5 +362,27 @@ theorem volume_setOf_fst_mem_reProdIm_and_le_height {x₀ x₁ y₀ y₁ t₀ : 
   rw [volume_eq_riemannianVolume, riemannianVolume_setOf_fst_mem_and_le_height (by simp)
     (measurableSet_Icc.reProdIm measurableSet_Icc) ht₀, Complex.volume_reProdIm,
     Real.volume_Icc, Real.volume_Icc, Complex.finrank_real_complex, Nat.cast_ofNat]
+
+/-- **The volume above the unit hemisphere in `ℍ³`**: over a measurable subset `A` of the open
+unit disc, the points `(w, t)` on or outside the unit hemisphere, `|w|² + t² ≥ 1`, have volume
+`∫_A 1 / (2 (1 - |w|²)) dw`. -/
+theorem volume_setOf_fst_mem_and_one_le_sq_norm_add_height_sq {A : Set ℂ} (hA : MeasurableSet A)
+    (hA₁ : ∀ w ∈ A, ‖w‖ < 1) :
+    volume {p : UpperHalfSpace ℂ | (p : WithLp 2 (ℂ × ℝ)).fst ∈ A ∧
+        1 ≤ ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2 + height p ^ 2} =
+      ∫⁻ w in A, ENNReal.ofReal ((1 - ‖w‖ ^ 2)⁻¹ / 2) := by
+  have hpos : ∀ w ∈ A, 0 < 1 - ‖w‖ ^ 2 := fun w hw ↦
+    sub_pos.2 ((sq_lt_one_iff₀ (norm_nonneg w)).2 (hA₁ w hw))
+  have hset : {p : UpperHalfSpace ℂ | (p : WithLp 2 (ℂ × ℝ)).fst ∈ A ∧
+      1 ≤ ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2 + height p ^ 2} =
+      {p : UpperHalfSpace ℂ | (p : WithLp 2 (ℂ × ℝ)).fst ∈ A ∧
+        √(1 - ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2) ≤ height p} := by
+    ext p
+    simp only [mem_ofPred_eq, Real.sqrt_le_left (height_pos p).le, sub_le_iff_le_add']
+  rw [hset, volume_eq_riemannianVolume, riemannianVolume_setOf_fst_mem_and_apply_le_height
+    (f := fun w : ℂ ↦ √(1 - ‖w‖ ^ 2)) (by simp) hA (by fun_prop)
+    fun w hw ↦ Real.sqrt_pos.2 (hpos w hw), Complex.finrank_real_complex]
+  refine setLIntegral_congr_fun hA fun w hw ↦ ?_
+  rw [Real.sq_sqrt (hpos w hw).le, Nat.cast_ofNat]
 
 end TauCeti.UpperHalfSpace

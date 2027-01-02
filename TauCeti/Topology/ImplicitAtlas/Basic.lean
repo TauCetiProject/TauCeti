@@ -10,6 +10,7 @@ public import Mathlib.Data.Finset.Update
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Maps.OpenQuotient
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+public import TauCeti.RepresentationTheory.Pi.External
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Topology.Homeomorph.Action
 
@@ -47,7 +48,9 @@ action need not be free.
 This file states the definition (`TauCeti.ImplicitAtlas`) and proves its first consequences. All
 data and axioms other than the local product model form `TauCeti.ImplicitAtlas.Core`, which
 implicit atlases with boundary also extend, and the consequences not involving the product model
-are proved for it. The zero sets are invariant
+are proved for it. The extra obstructions `s_(J \ I)` are equivariant
+(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_act`) and compatible with the footprint maps
+(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_footprintMap`). The zero sets are invariant
 (`TauCeti.ImplicitAtlas.Core.act_mem_kuranishiZeroSet`), so `Γ_J` acts on `Z_IJ` by
 homeomorphisms (`TauCeti.ImplicitAtlas.Core.zeroSetAct`, a case of the restriction
 `TauCeti.ImplicitAtlas.restrictAct` of the actions to invariant subsets) and `ψ_IJ` is
@@ -300,6 +303,28 @@ theorem act_mem_kuranishiZeroSet {I J : Finset A} (g : (α : J) → Γ α) {x : 
     act J g x ∈ kuranishiZeroSet 𝒜.kuranishi I J := mem_kuranishiZeroSet.2 fun α hα ↦ by
   rw [𝒜.kuranishi_act, mem_kuranishiZeroSet.1 hx α hα, map_zero]
 
+/-- **The extra obstruction is equivariant.** An element `g ∈ Γ_J` transforms the extra obstruction
+`s_(J ∖ I) : X_J → E_(J ∖ I)` by its action on `E_(J ∖ I)`, through the restriction of `g` to
+`Γ_(J ∖ I)`: each component `s_α`, `α ∈ J ∖ I`, is transformed by `ρ_α (g α)`. -/
+theorem kuranishiSdiff_act (I : Finset A) {J : Finset A} (g : (α : J) → Γ α) (y : T J) :
+    kuranishiSdiff 𝒜.kuranishi I J (act J g y) =
+      Representation.externalPi (fun α : ↥(J \ I) ↦ ρ α)
+        (Finset.restrict₂ (π := Γ) Finset.sdiff_subset g) (kuranishiSdiff 𝒜.kuranishi I J y) := by
+  funext α
+  rw [kuranishiSdiff_apply, 𝒜.kuranishi_act, Representation.externalPi_apply, kuranishiSdiff_apply,
+    Finset.restrict₂]
+
+/-- **The extra obstruction through a footprint map.** For `J ⊆ K` and `x ∈ Z_JK`, the extra
+obstruction `s_(J ∖ I)` at `ψ_JK x` consists of the components of `s_(K ∖ I)` at `x` indexed by
+`J ∖ I`. -/
+theorem kuranishiSdiff_footprintMap (I : Finset A) {J K : Finset A} (hJK : J ⊆ K)
+    (x : kuranishiZeroSet 𝒜.kuranishi J K) :
+    kuranishiSdiff 𝒜.kuranishi I J (𝒜.footprintMap hJK x) =
+      Finset.restrict₂ (π := E) (Finset.sdiff_subset_sdiff hJK subset_rfl)
+        (kuranishiSdiff 𝒜.kuranishi I K x) := by
+  funext α
+  rw [kuranishiSdiff_apply, 𝒜.kuranishi_footprintMap, Finset.restrict₂, kuranishiSdiff_apply]
+
 /-- The domains of the cocycle condition match: for `J ⊆ K`, a point `x` of `Z_JK` lies in
 `Z_IK` exactly when `ψ_JK x` lies in `Z_IJ`. -/
 theorem mem_kuranishiZeroSet_iff_footprintMap_mem {I J K : Finset A} (hJK : J ⊆ K)
@@ -322,6 +347,42 @@ theorem footprintMap_footprintMap_mk {I J K : Finset A} (hIJ : I ⊆ J) (hJK : J
         ⟨𝒜.footprintMap hJK x, (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hJK x).1 hx⟩ =
       𝒜.footprintMap (hIJ.trans hJK) ⟨x, hx⟩ :=
   𝒜.footprintMap_footprintMap hIJ hJK x _ hx
+
+/-- A lift `x ∈ Z_∅J` of a point of `X` to `X_J`, as a point of `Z_IJ`. -/
+abbrev liftToZeroSet (I : Finset A) {J : Finset A} (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) :
+    kuranishiZeroSet 𝒜.kuranishi I J :=
+  ⟨x.val, kuranishiZeroSet_mono _ (Finset.empty_subset I) J x.property⟩
+
+/-- The lift `ψ_IJ x ∈ Z_∅I` to `X_I` of the point of `X` with the lift `x ∈ Z_∅J` to `X_J`. -/
+abbrev footprintLift {I J : Finset A} (hIJ : I ⊆ J) (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) :
+    kuranishiZeroSet 𝒜.kuranishi ∅ I :=
+  ⟨𝒜.footprintMap hIJ (𝒜.liftToZeroSet I x),
+    (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ (𝒜.liftToZeroSet I x)).1 x.property⟩
+
+/-- The lift `ψ_IJ x` lifts the same point of `X` as `x`. -/
+@[simp]
+theorem footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) :
+    𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =
+      𝒜.footprintMap (Finset.empty_subset J) x :=
+  𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ (𝒜.liftToZeroSet I x) x.property
+
+/-- If `x ∈ Z_∅I` and `y ∈ Z_∅J` lift the same point of `X`, so do `x` and `ψ_IJ y`. -/
+theorem footprintMap_eq_footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
+    {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} {y : kuranishiZeroSet 𝒜.kuranishi ∅ J}
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y) :
+    𝒜.footprintMap (Finset.empty_subset I) x =
+      𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ y) :=
+  h.trans (𝒜.footprintMap_footprintLift hIJ y).symm
+
+/-- If `x` and `x'` lift the same point of `X` to `X_J`, then `ψ_IJ x` and `ψ_IJ x'` lift it to
+`X_I`. -/
+theorem footprintMap_footprintLift_eq {I J : Finset A} (hIJ : I ⊆ J)
+    {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ J}
+    (h : 𝒜.footprintMap (Finset.empty_subset J) x = 𝒜.footprintMap (Finset.empty_subset J) x') :
+    𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =
+      𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x') :=
+  𝒜.footprintMap_eq_footprintMap_footprintLift hIJ ((𝒜.footprintMap_footprintLift hIJ x).trans h)
 
 /-- The footprint map `ψ_II` is the identity, so `U_II = X_I`. -/
 @[simp]
@@ -381,13 +442,13 @@ theorem zeroSetAct_mem_preimage_regLocus_iff {I J : Finset A} (h : I ⊆ J) (g :
     𝒜.footprintMap_zeroSetAct_mem_regLocus h g rfl⟩
   exact Homeomorph.map_inv_apply_eq rfl
 
-/-- If `g ∈ Γ_J` fixes a point `x` of `Z_IJ`, then its restriction `g|_I ∈ Γ_I` fixes
-`ψ_IJ x`. -/
-theorem act_footprintMap_eq_of_act_eq {I J : Finset A} (h : I ⊆ J) {g : (α : J) → Γ α}
-    {x : kuranishiZeroSet 𝒜.kuranishi I J} (hg : act J g x = x) :
-    act I (Finset.restrict₂ (π := Γ) h g) (𝒜.footprintMap h x) = 𝒜.footprintMap h x :=
-  (𝒜.footprintMap_act h g x (hg.symm ▸ x.property)).symm.trans
-    (congrArg (𝒜.footprintMap h) (Subtype.ext hg))
+/-- If `g ∈ Γ_J` sends a point `x` of `Z_IJ` to `y`, its restriction `g|_I ∈ Γ_I` sends `ψ_IJ x`
+to `ψ_IJ y`. -/
+theorem act_footprintMap_eq {I J : Finset A} (h : I ⊆ J) {g : (α : J) → Γ α}
+    {x y : kuranishiZeroSet 𝒜.kuranishi I J} (hg : act J g x = y) :
+    act I (Finset.restrict₂ (π := Γ) h g) (𝒜.footprintMap h x) = 𝒜.footprintMap h y := by
+  rw [← 𝒜.footprintMap_zeroSetAct]
+  exact congrArg _ (Subtype.ext ((𝒜.coe_zeroSetAct_apply I g x).trans hg))
 
 /-- If `g x = y` in `Z_IJ`, then `ψ_IJ x` is the only point of `X_I` that the restriction `g|_I`
 sends to `ψ_IJ y`. -/
@@ -416,6 +477,15 @@ theorem mem_regLocus_of_footprintMap_eq {I J : Finset A} (h : I ⊆ J)
     (hx : x.val ∈ 𝒜.regLocus J) : y.val ∈ 𝒜.regLocus J := by
   obtain ⟨g, -, hg⟩ := (𝒜.footprintMap_eq_footprintMap_iff h x y).1 hxy
   exact hg ▸ 𝒜.act_mem_regLocus J g x hx
+
+/-- If `x ∈ Z_∅I` and `y ∈ Z_∅J` lift the same point of `X` and `x` is regular, then so is
+`ψ_IJ y`. -/
+theorem footprintLift_mem_regLocus {I J : Finset A} (hIJ : I ⊆ J)
+    {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} {y : kuranishiZeroSet 𝒜.kuranishi ∅ J}
+    (hx : x.val ∈ 𝒜.regLocus I)
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y) :
+    (𝒜.footprintLift hIJ y).val ∈ 𝒜.regLocus I :=
+  𝒜.mem_regLocus_of_footprintMap_eq _ (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) hx
 
 /-- The images `U_IJ` of footprint maps with equal targets `J = J'` agree. -/
 theorem range_footprintMap_eq_of_eq {I J J' : Finset A} (h : I ⊆ J) (h' : I ⊆ J')
@@ -455,6 +525,16 @@ image `U_IJ`, which is open in `X_I`. -/
 theorem isOpenMap_footprintMap {I J : Finset A} (h : I ⊆ J) : IsOpenMap (𝒜.footprintMap h) :=
   (𝒜.isOpen_range_footprintMap h).isOpenMap_subtypeVal.comp
     (𝒜.isOpenQuotientMap_footprintMap h).isOpenMap
+
+/-- The lift `x ∈ Z_∅J`, as a point of `Z_IJ`, depends continuously on `x`. -/
+theorem continuous_liftToZeroSet (I : Finset A) {J : Finset A} :
+    Continuous fun x : kuranishiZeroSet 𝒜.kuranishi ∅ J ↦ 𝒜.liftToZeroSet I x :=
+  continuous_subtypeVal.subtype_mk _
+
+/-- The map `ψ_IJ : Z_∅J → Z_∅I` on the lifts of the points of `X` is continuous. -/
+theorem continuous_footprintLift {I J : Finset A} (hIJ : I ⊆ J) :
+    Continuous (𝒜.footprintLift hIJ) :=
+  ((𝒜.continuous_footprintMap hIJ).comp (𝒜.continuous_liftToZeroSet I)).subtype_mk _
 
 /-- **Regularity is open near a regular point.** Let `x ∈ Z_SJ` lie over the regular locus
 `X_S^reg`. Then there is a neighbourhood `W` of `x` in `X_J` such that every point `y ∈ W` of the
@@ -636,6 +716,26 @@ theorem exists_openPartialHomeomorph_of_mem_regLocus {I : Finset A} {x : T I}
   obtain ⟨n, hn, e, hxe, -⟩ := 𝒜.exists_openPartialHomeomorph (subset_refl I) _ hψ
   have : IsEmpty ↥(I \ I) := ⟨fun α ↦ by simpa using α.property⟩
   exact ⟨n, hn, e.transHomeomorph (Homeomorph.prodUnique _ _), hxe⟩
+
+/-- The product model of an implicit atlas with the normal coordinate first: at a point `x ∈ Z_IJ`
+over the regular locus of `X_I` there is a chart of `X_J` whose first coordinate is the extra
+obstruction `s_(J ∖ I)`. -/
+theorem exists_openPartialHomeomorph_fst {I J : Finset A} (hIJ : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) (hx : 𝒜.footprintMap hIJ x ∈ 𝒜.regLocus I) :
+    ∃ n : ℕ, (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) ∧
+      ∃ e : OpenPartialHomeomorph (T J) (((α : ↥(J \ I)) → E α) × EuclideanSpace ℝ (Fin n)),
+        x.val ∈ e.source ∧ ∀ y ∈ e.source, (e y).1 = kuranishiSdiff 𝒜.kuranishi I J y := by
+  obtain ⟨n, hn, e, hxe, he⟩ := 𝒜.exists_openPartialHomeomorph hIJ x hx
+  exact ⟨n, hn, e.transHomeomorph (Homeomorph.prodComm _ _), by simpa using hxe,
+    fun y hy ↦ by simpa using he y (by simpa using hy)⟩
+
+/-- On the source of a chart whose first coordinate is the extra obstruction `s_(J ∖ I)`, the zero
+set of that coordinate is `Z_IJ`. -/
+theorem mem_kuranishiZeroSet_iff_fst_eq_zero {F : Type*} [TopologicalSpace F]
+    {I J : Finset A} {e : OpenPartialHomeomorph (T J) (((α : ↥(J \ I)) → E α) × F)}
+    (he : ∀ y ∈ e.source, (e y).1 = kuranishiSdiff 𝒜.kuranishi I J y) :
+    ∀ y ∈ e.source, y ∈ kuranishiZeroSet 𝒜.kuranishi I J ↔ (e y).1 = 0 :=
+  fun y hy ↦ by rw [he y hy, kuranishiSdiff_eq_zero_iff]
 
 /-- The expected dimension `d + m_I` is nonnegative wherever the regular locus `X_I^reg` is
 nonempty: there it is the dimension of a topological manifold. -/

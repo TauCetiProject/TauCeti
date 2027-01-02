@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Sets.Opens
 
@@ -45,7 +45,12 @@ Jacobian enters coefficient formulas after a change of variables.
 * `TauCeti.of_derivMatrix_eq_toEuclideanLin_symm`: for finite source dimension,
   `Matrix.of (derivMatrix F t)` is `Matrix.toEuclideanLin.symm (fderiv ℝ F t).toLinearMap`.
 * `TauCeti.of_derivMatrix_comp`: chain rule for the Jacobian matrix of a composition `F₂ ∘ F₁`.
+* `DifferentiableAt.toLp_derivMatrix_apply_eq_gradient`: where `F` is differentiable, row `i` of
+  `derivMatrix F t` is the gradient of the `i`-th component of `F`; elsewhere `derivMatrix F t = 0`
+  (`TauCeti.derivMatrix_zero_of_not_differentiableAt`).
 * `TauCeti.det_derivMatrix`: the determinant of `derivMatrix F t` equals `(fderiv ℝ F t).det`.
+* `TauCeti.det_fderiv_toLp_sum_mul`: the Jacobian determinant of a map whose components are linear
+  combinations of differentiable functions.
 * `TauCeti.fderiv_derivMatrix_symm`: symmetry of the mixed partials of `F`: the derivative of
   `fun y => derivMatrix F y r j₁` in direction `j₂` equals that of
   `fun y => derivMatrix F y r j₂` in direction `j₁`.
@@ -56,7 +61,7 @@ Jacobian enters coefficient formulas after a change of variables.
 public section
 
 open Set TopologicalSpace
-open scoped Topology
+open scoped Gradient Topology
 
 namespace TauCeti
 
@@ -128,6 +133,22 @@ theorem of_derivMatrix_comp {ι κ μ : Type*} [DecidableEq ι] [Fintype κ] [De
 
 variable {n : ℕ}
 
+/-- Where `F` is not differentiable, its Jacobian matrix is zero. -/
+theorem derivMatrix_zero_of_not_differentiableAt
+    {F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {t : EuclideanSpace ℝ (Fin n)}
+    (h : ¬ DifferentiableAt ℝ F t) : derivMatrix F t = 0 := by
+  ext i j
+  simp [fderiv_zero_of_not_differentiableAt h]
+
+/-- Where `F` is differentiable, row `i` of its Jacobian matrix is the gradient of the `i`-th
+component of `F`. -/
+theorem _root_.DifferentiableAt.toLp_derivMatrix_apply_eq_gradient
+    {F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {t : EuclideanSpace ℝ (Fin n)}
+    (h : DifferentiableAt ℝ F t) (i : Fin n) :
+    WithLp.toLp 2 (derivMatrix F t i) = ∇ (fun y => F y i) t := by
+  ext j
+  simp [gradient_apply_eq_fderiv_apply_single, h.fderiv_piLp_apply]
+
 /-- Mixed partial derivatives of `u` commute at any point `x` where `u` is differentiable in a
 neighborhood and `fderiv ℝ u` is differentiable at `x`. -/
 theorem fderiv_derivMatrix_symm
@@ -151,6 +172,29 @@ theorem det_derivMatrix (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (
     (t : EuclideanSpace ℝ (Fin n)) :
     (Matrix.of (derivMatrix F t)).det = (fderiv ℝ F t).det := by
   rw [of_derivMatrix_eq_toMatrix, LinearMap.det_toMatrix]
+
+/-- The Jacobian determinant of a map whose `i`-th component is the linear combination
+`∑ k, a i k * φ i k` of functions differentiable at `t` is the determinant of the matrix with
+entries `∑ k, a i k * ∂ⱼ φ i k (t)`. -/
+theorem det_fderiv_toLp_sum_mul {ι : Fin n → Type*} [∀ i, Fintype (ι i)]
+    {φ : ∀ i, ι i → EuclideanSpace ℝ (Fin n) → ℝ} {t : EuclideanSpace ℝ (Fin n)}
+    (hφ : ∀ i k, DifferentiableAt ℝ (φ i k) t) (a : ∀ i, ι i → ℝ) :
+    (fderiv ℝ (fun s ↦ (WithLp.toLp 2 fun i ↦ ∑ k, a i k * φ i k s : EuclideanSpace ℝ (Fin n)))
+        t).det =
+      (Matrix.of fun i j ↦
+        ∑ k, a i k * fderiv ℝ (φ i k) t (EuclideanSpace.single j 1)).det := by
+  have hd (i : Fin n) : HasFDerivAt (fun s ↦ ∑ k, a i k * φ i k s)
+      (∑ k, a i k • fderiv ℝ (φ i k) t) t :=
+    HasFDerivAt.fun_sum fun k _ ↦ (hφ i k).hasFDerivAt.const_mul (a i k)
+  have hdiff : DifferentiableAt ℝ
+      (fun s ↦ (WithLp.toLp 2 fun i ↦ ∑ k, a i k * φ i k s : EuclideanSpace ℝ (Fin n))) t :=
+    differentiableAt_euclidean.2 fun i ↦ (hd i).differentiableAt
+  rw [← det_derivMatrix]
+  congr 1
+  ext i j
+  rw [Matrix.of_apply, Matrix.of_apply, derivMatrix_apply, ← hdiff.fderiv_piLp_apply,
+    (hd i).fderiv]
+  simp
 
 end DerivMatrix
 

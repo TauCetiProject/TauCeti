@@ -632,7 +632,8 @@ theorem integral_associatedBilinForm_floerLinearization_image (ω : SymplecticFo
         (ω.floerLinearization (fun w' y ↦ (J (φ w') y).toLinearMap.toContinuousLinearMap)
           (perturbationPullback φ Ks Kt stdComplexLineReal)
           (perturbationPullback φ Ks Kt stdComplexLineImag) (u ∘ φ) (ξ ∘ φ) w) :=
-  integral_image_eq_integral_of_eq_abs_det_smul hs hinj hφ fun w hw ↦ by
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hs hinj
+    (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) fun w hw ↦ by
     have hdet : 0 ≤ (fderiv ℝ φ w).det := by
       rw [ContinuousLinearMap.det, (hφJ w hw).det_eq_sq_add_sq]
       positivity

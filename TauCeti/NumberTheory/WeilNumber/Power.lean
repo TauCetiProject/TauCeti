@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
+public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 
@@ -39,6 +40,8 @@ relative to `q`.
   `ι`-pure of weight `β` relative to `q ^ r` exactly when those of `F` are relative to `q`.
 * `TauCeti.weightPart_pow`: the weight-`n` part of `F ^ r` relative to `q ^ r` is the weight-`n`
   part of `F` relative to `q`.
+* `TauCeti.iotaWeightPart_pow`: the same for the `ι`-weight-`β` parts, if the characteristic
+  polynomial of `F` splits.
 
 ## References
 
@@ -83,7 +86,7 @@ theorem weightPart_pow (hr : r ≠ 0) (hq : 0 ≤ q) :
     -- relative to `q` because its `r`-th power is pure of weight `n` relative to `q ^ r`.
     have hc : (F ^ r) ∘ₗ F = F ∘ₗ (F ^ r) := by
       rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, pow_mul_comm']
-    have hU := Submodule.map_le_iff_le_comap.1 (map_weightPart_le (q := q ^ r) (n := n) F hc)
+    have hU := Submodule.map_le_iff_le_comap.1 (F.map_weightPart_le (q := q ^ r) (n := n) hc)
     refine le_weightPart_of_isPure hU ((isPure_pow_iff hr hq).1 ?_)
     rw [Module.End.pow_restrict]
     exact isPure_restrict_weightPart
@@ -120,6 +123,15 @@ theorem forall_isIotaPure_aroots_charpoly_pow_iff (hF : (F.charpoly.map (algebra
       ∀ μ ∈ F.charpoly.aroots Ω, IsIotaPure ι q β μ := by
   simp only [LinearMap.aroots_charpoly_pow F hF, Multiset.forall_mem_map_iff,
     isIotaPure_pow_pow_iff hr]
+
+/-- If the characteristic polynomial of `F` splits and `r ≠ 0`, the `ι`-weight-`β` part of `F ^ r`
+relative to `q ^ r` is the `ι`-weight-`β` part of `F` relative to `q`. -/
+theorem iotaWeightPart_pow {ι : K →+* ℂ} (hF : F.charpoly.Splits) (hr : r ≠ 0) (q β : ℝ) :
+    iotaWeightPart ι (q ^ r) β (F ^ r) = iotaWeightPart ι q β F := by
+  classical
+  ext x
+  rw [mem_iotaWeightPart, mem_iotaWeightPart, ← LinearMap.mem_ker, ← LinearMap.mem_ker,
+    Module.End.ker_aeval_rootsFactor_pow hF fun _ ↦ isIotaPure_pow_pow_iff hr]
 
 end IotaWeight
 

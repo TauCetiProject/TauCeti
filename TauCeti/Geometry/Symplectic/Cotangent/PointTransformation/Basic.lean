@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.StrongDual
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
-public import Mathlib.Analysis.Calculus.FDeriv.Congr
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.Analysis.Calculus.FDeriv.Linear
+import TauCeti.Analysis.Calculus.FDeriv.Equiv.LocalInverse
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 
 /-!
@@ -67,7 +65,7 @@ theorem cotangentPointTransform_snd_fderiv (hf : DifferentiableAt ℝ f z.1)
     (hg : DifferentiableAt ℝ g (f z.1)) (hi : g ∘ f =ᶠ[𝓝 z.1] id) (v : E) :
     (cotangentPointTransform f g r z).2 (fderiv ℝ f z.1 v) = r * z.2 v := by
   rw [cotangentPointTransform_snd_apply,
-    fderiv_apply_fderiv_of_eventually_leftInverse hf hg hi]
+    hf.fderiv_apply_fderiv_of_eventually_leftInverse hg hi]
 
 /-- The identity chart with unit density multiplier fixes each phase point. -/
 @[simp]
@@ -84,9 +82,8 @@ theorem cotangentPointTransform_comp {h : F → G} {k : G → F} (s : ℝ)
       cotangentPointTransform (h ∘ f) (g ∘ k) (s * r) z := by
   have hg' : DifferentiableAt ℝ g (k (h (f z.1))) := hi.symm ▸ hg
   refine Prod.ext rfl (ContinuousLinearMap.ext fun v ↦ ?_)
-  rw [cotangentPointTransform_snd_apply, cotangentPointTransform_fst,
-    cotangentPointTransform_snd_apply, cotangentPointTransform_snd_apply,
-    Function.comp_apply, fderiv_comp _ hg' hk, hi, ContinuousLinearMap.comp_apply, mul_assoc]
+  simp only [cotangentPointTransform_snd_apply, cotangentPointTransform_fst, Function.comp_apply]
+  rw [fderiv_comp _ hg' hk, hi, ContinuousLinearMap.comp_apply, mul_assoc]
 
 /-- The inverse chart with reciprocal multiplier undoes the cotangent transform. -/
 theorem cotangentPointTransform_inv_cotangentPointTransform (hr : r ≠ 0)
@@ -106,6 +103,6 @@ theorem _root_.ContinuousLinearEquiv.cotangentPointTransform_eq_cotangent (e : E
     (ContinuousLinearMap.ext fun v ↦ ?_)
   rw [cotangentPointTransform_snd_apply, e.symm.hasFDerivAt.fderiv, one_mul,
     ContinuousLinearEquiv.cotangent_apply_snd_apply]
-  rfl
+  rw [ContinuousLinearEquiv.coe_coe]
 
 end TauCeti

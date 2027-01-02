@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.Thickening
-import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Convex.Hit
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -210,10 +210,9 @@ theorem inter_add_closedBall_zero {K M : Set E} (hKM : Convex ℝ (K ∪ M)) (hK
     (add_subset_add inter_subset_right Subset.rfl)).antisymm ?_
   rintro _ ⟨⟨k, hk, b, hb, rfl⟩, m, hm, c, hc, hx⟩
   -- The segment `[k, m]` lies in `K ∪ M` and meets both closed sets, so it meets `K ∩ M`.
-  obtain ⟨z, hz, hzK, hzM⟩ := isPreconnected_closed_iff.1
-    (convex_segment (𝕜 := ℝ) k m).isPreconnected K M hK hM
-    (hKM.segment_subset (Or.inl hk) (Or.inr hm)) ⟨k, left_mem_segment ℝ k m, hk⟩
-    ⟨m, right_mem_segment ℝ k m, hm⟩
+  obtain ⟨z, hz, hzK, hzM⟩ :=
+    (convex_segment (𝕜 := ℝ) k m).inter_inter_nonempty_of_convex_union hK hM hKM
+      ⟨k, left_mem_segment ℝ k m, hk⟩ ⟨m, right_mem_segment ℝ k m, hm⟩
   -- The distance to `k + b` is convex, so on `[k, m]` it is at most its values at the ends.
   have hdist : dist z (k + b) ≤ r := by
     refine ((convexOn_dist (k + b) (convex_segment k m)).le_on_segment

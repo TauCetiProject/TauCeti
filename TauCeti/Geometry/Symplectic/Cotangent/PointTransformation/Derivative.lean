@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.PointTransformation.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.FDeriv.Equiv.LocalInverse
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.CompCLM
-import Mathlib.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The momentum variation under a point transformation
@@ -92,6 +90,12 @@ theorem fderiv_cotangentPointTransform_apply (hf : DifferentiableAt ℝ f z.1)
     add_apply, smul_apply, ContinuousLinearMap.compL_apply, ContinuousLinearMap.flip_apply,
     ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd']
 
+/-- The configuration component of the derivative is independent of the momentum. -/
+theorem fderiv_cotangentPointTransform_fst (hf : DifferentiableAt ℝ f z.1)
+    (hA : DifferentiableAt ℝ (fderiv ℝ g) (f z.1)) (v : E × StrongDual ℝ E) :
+    (fderiv ℝ (cotangentPointTransform f g r) z v).1 = fderiv ℝ f z.1 v.1 := by
+  rw [fderiv_cotangentPointTransform_apply r hf hA]
+
 /-- Evaluate the momentum variation on another transformed configuration variation. -/
 theorem fderiv_cotangentPointTransform_snd_fderiv (hf : DifferentiableAt ℝ f z.1)
     (hg : DifferentiableAt ℝ g (f z.1)) (hA : DifferentiableAt ℝ (fderiv ℝ g) (f z.1))
@@ -99,7 +103,7 @@ theorem fderiv_cotangentPointTransform_snd_fderiv (hf : DifferentiableAt ℝ f z
     (fderiv ℝ (cotangentPointTransform f g r) z v).2 (fderiv ℝ f z.1 w) =
       r * (z.2 (fderiv ℝ (fderiv ℝ g) (f z.1) (fderiv ℝ f z.1 v.1)
         (fderiv ℝ f z.1 w)) + v.2 w) := by
-  have h := fderiv_apply_fderiv_of_eventually_leftInverse hf hg hi w
+  have h := hf.fderiv_apply_fderiv_of_eventually_leftInverse hg hi w
   rw [fderiv_cotangentPointTransform_apply r hf hA]
   simp only [smul_apply, add_apply, ContinuousLinearMap.comp_apply, smul_eq_mul, h]
 

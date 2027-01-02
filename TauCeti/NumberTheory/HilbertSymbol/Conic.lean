@@ -41,8 +41,11 @@ property of the Hilbert symbol of a local field, not of the conic sign over an a
 
 * `TauCeti.conicSymbol_eq_one_iff`, `TauCeti.conicSymbol_eq_neg_one_iff`: the defining property.
 * `TauCeti.conicSymbol_comm`: symmetry in the two coefficients.
+* `TauCeti.conicSymbol_map_eq_one`: ring homomorphisms preserve the sign `1`.
 * `TauCeti.conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq`: the norm criterion.
 * `TauCeti.conicSymbol_eq_hilbertSymbol`: agreement with the norm-equation Hilbert symbol on units.
+* `TauCeti.pos_or_pos_of_conicSymbol_eq_one`: over an ordered ring, a conic with a point has a
+  positive coefficient.
 * `TauCeti.conicSymbol_real_eq_neg_one_iff`: the real criterion on all real coefficients.
 * `TauCeti.conicSymbol_rat_mul_ne_mul`: failure of multiplicativity over `ℚ`.
 
@@ -100,6 +103,13 @@ theorem conicSymbol_comm (r s : R) : conicSymbol R r s = conicSymbol R s r :=
   conicSymbol_eq_conicSymbol_iff.mpr
     ⟨fun ⟨x, y, h⟩ => ⟨y, x, by rw [← h, add_comm]⟩,
       fun ⟨x, y, h⟩ => ⟨y, x, by rw [← h, add_comm]⟩⟩
+
+/-- A point of a conic maps to a point of the image conic under a ring homomorphism, so a conic
+sign `1` is preserved. -/
+theorem conicSymbol_map_eq_one {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) {r s : R}
+    (h : conicSymbol R r s = 1) : conicSymbol S (f r) (f s) = 1 := by
+  obtain ⟨x, y, hxy⟩ := (conicSymbol_eq_one_iff r s).mp h
+  exact (conicSymbol_eq_one_iff _ _).mpr ⟨f x, f y, by simpa using congrArg f hxy⟩
 
 /-- The conic `x² + s y² = 1` has the point `(1, 0)`. -/
 @[simp] theorem conicSymbol_one_left (s : R) : conicSymbol R 1 s = 1 :=
@@ -163,6 +173,15 @@ theorem conicSymbol_eq_hilbertSymbol (h2 : (2 : F) ≠ 0) (r s : Fˣ) :
 
 end Field
 
+/-- **The sign obstruction.** Over a linearly ordered ring, if the conic `r x² + s y² = 1` has a
+point then one of `r` and `s` is positive. -/
+theorem pos_or_pos_of_conicSymbol_eq_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {r s : R} (h : conicSymbol R r s = 1) : 0 < r ∨ 0 < s := by
+  obtain ⟨x, y, hxy⟩ := (conicSymbol_eq_one_iff r s).mp h
+  by_contra! hrs
+  nlinarith [mul_nonpos_of_nonpos_of_nonneg hrs.1 (sq_nonneg x),
+    mul_nonpos_of_nonpos_of_nonneg hrs.2 (sq_nonneg y)]
+
 /-- **The real criterion.** Over `ℝ`, the conic `r x² + s y² = 1` has no point exactly when both
 coefficients are nonpositive. -/
 theorem conicSymbol_real_eq_neg_one_iff (r s : ℝ) :
@@ -180,9 +199,9 @@ theorem conicSymbol_real_eq_neg_one_iff (r s : ℝ) :
       exact h ⟨0, √s⁻¹, by
         rw [Real.sq_sqrt (inv_nonneg.mpr (not_le.mp hs).le), mul_inv_cancel₀ (by linarith)]
         ring⟩
-  · rintro ⟨hr, hs⟩ ⟨x, y, h⟩
-    nlinarith [mul_nonpos_of_nonpos_of_nonneg hr (sq_nonneg x),
-      mul_nonpos_of_nonpos_of_nonneg hs (sq_nonneg y)]
+  · rintro ⟨hr, hs⟩ hpt
+    exact (pos_or_pos_of_conicSymbol_eq_one ((conicSymbol_eq_one_iff r s).mpr hpt)).elim
+      hr.not_gt hs.not_gt
 
 /-- Over `ℚ`, the conic `r x² - y² = 1` has no point when some prime `p ≡ 3 [MOD 4]` has odd
 valuation in `r`. -/

@@ -8,8 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.HasLaw
-public import TauCeti.Probability.Distributions.Gaussian.Coordinate
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 public import TauCeti.Probability.Independence.DisjointBlocks
 public import TauCeti.Probability.RandomField.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
@@ -21,8 +22,9 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
@@ -46,18 +48,24 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.measurable_isonormalSigma`, `TauCeti.isClosed_gaussianL2`: each `W t` is measurable for
   `isonormalSigma W`, and `gaussianL2 W P` is closed when `isonormalSigma W` lies below the
   ambient σ-algebra.
+* `TauCeti.blockSigma_le_isonormalSigma`: the σ-algebra of a block of indices lies below
+  `isonormalSigma W`.
 * `TauCeti.IsIsonormal.hasLaw`: `W h` has law `N(0, ‖h‖²)`.
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
 * `TauCeti.IsIsonormal.isLinearRandomField`: `W` is a linear random field indexed by `H`
   (`TauCeti.IsLinearRandomField`), that is, `W (a • h + b • g) = a * W h + b * W g` almost surely.
   So `W 0 = 0` and `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ * W kᵢ` almost surely.
+* `TauCeti.IsIsonormal.tendstoInMeasure`: `h ↦ W h` is continuous in probability.
+* `TauCeti.IsIsonormal.isClosed_setOf_indep`: the vectors `h` with `W h` independent of a given
+  σ-algebra form a closed set.
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
 * `TauCeti.IsIsonormal.iIndepFun_iff`: the coordinates `W (e i)` along a family `e` are mutually
   independent exactly when `e` is pairwise orthogonal.
-* `TauCeti.IsIsonormal.indep_blockSigma`: `W` generates independent σ-algebras on orthogonal sets
-  of vectors.
+* `TauCeti.IsIsonormal.iIndep_blockSigma`, `TauCeti.IsIsonormal.indep_blockSigma`: `W` generates
+  independent σ-algebras on pairwise orthogonal sets of vectors.
 * `TauCeti.IsIsonormal.comp_linearIsometry`: the pullback of an isonormal process along a linear
   isometry is isonormal.
+* `TauCeti.IsIsonormal.neg`: the negative of an isonormal process is isonormal.
 * `TauCeti.IsIsonormal.hasLaw_pi`: along a finite orthonormal family `e`, the vector
   `(W (e i))ᵢ` has independent standard Gaussian coordinates.
 * `TauCeti.IsIsonormal.hasLaw_gaussianLaw_gram`: along any finite family `ψ`, the vector
@@ -88,8 +96,8 @@ form an isonormal process.
 
 public section
 
-open MeasureTheory ProbabilityTheory
-open scoped RealInnerProductSpace NNReal ENNReal
+open MeasureTheory ProbabilityTheory Filter
+open scoped RealInnerProductSpace NNReal ENNReal Topology
 
 namespace TauCeti
 
@@ -146,6 +154,17 @@ theorem isonormalSigma_eq_comap (W : T → Ω → ℝ) :
 theorem isonormalSigma_restrict (W : T → Ω → ℝ) (S : Set T) :
     isonormalSigma (fun s : S ↦ W s) = Probability.blockSigma W S := by
   rw [isonormalSigma_eq_comap, Probability.blockSigma_eq_comap_restrict]
+
+/-- The members of `W` with indices in `S` generate a smaller σ-algebra than all of `W`. -/
+theorem blockSigma_le_isonormalSigma (W : T → Ω → ℝ) (S : Set T) :
+    Probability.blockSigma W S ≤ isonormalSigma W := by
+  rw [isonormalSigma_def]
+  exact Probability.blockSigma_mono (Set.subset_univ S)
+
+/-- Restricting `W` to a set of indices makes the generated σ-algebra smaller. -/
+theorem isonormalSigma_restrict_le (W : T → Ω → ℝ) (S : Set T) :
+    isonormalSigma (fun s : S ↦ W s) ≤ isonormalSigma W :=
+  (isonormalSigma_restrict W S).trans_le (blockSigma_le_isonormalSigma W S)
 
 end Sigma
 
@@ -238,6 +257,27 @@ theorem isLinearRandomField (hW : IsIsonormal W P) : IsLinearRandomField W P whe
     rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆]
     simp [h₂, h₃]
 
+/-- **Continuity in probability.** If `u i` tends to `h` in `H`, then `W (u i)` tends to `W h` in
+probability, because `W (u i) - W h` has `L²` seminorm `‖u i - h‖`. -/
+theorem tendstoInMeasure (hW : IsIsonormal W P) {ι : Type*} {l : Filter ι} {u : ι → H} {h : H}
+    (hu : Tendsto u l (𝓝 h)) : TendstoInMeasure P (fun i ↦ W (u i)) l (W h) := by
+  refine tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero ?_
+  have hsub (i : ι) : eLpNorm (W (u i) - W h) 2 P = ENNReal.ofReal ‖u i - h‖ := by
+    rw [← eLpNorm_congr_ae (hW.isLinearRandomField.apply_sub _ _), hW.eLpNorm_two]
+  simp_rw [hsub]
+  simpa using ENNReal.tendsto_ofReal (tendsto_iff_norm_sub_tendsto_zero.1 hu)
+
+/-- The vectors `h` for which `W h` is independent of a given σ-algebra form a closed set. -/
+theorem isClosed_setOf_indep {Ω : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {W : H → Ω → ℝ} (hW : IsIsonormal W P) (hm : m ≤ mΩ) :
+    IsClosed {h : H | Indep m (.comap (W h) inferInstance) P} := by
+  have := hW.isProbabilityMeasure
+  refine isClosed_of_closure_subset fun h hh ↦ ?_
+  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1 hh
+  obtain ⟨ns, -, hns⟩ := (hW.tendstoInMeasure hlim).exists_seq_tendsto_ae
+  exact indep_comap_of_ae_tendsto hm (fun n ↦ (hW.measurable _).aemeasurable)
+    (hW.measurable _).aemeasurable (fun n ↦ hu (ns n)) hns
+
 /-- **Independence.** `W h` and `W g` are independent exactly when `h` and `g` are orthogonal. -/
 theorem indepFun_iff (hW : IsIsonormal W P) (h g : H) :
     IndepFun (W h) (W g) P ↔ ⟪h, g⟫ = 0 := by
@@ -246,35 +286,41 @@ theorem indepFun_iff (hW : IsIsonormal W P) (h g : H) :
   exact ⟨fun hi ↦ hi.covariance_eq_zero (hW.memLp_two h) (hW.memLp_two g),
     hW.isGaussianProcess.hasGaussianLaw_prodMk.indepFun_of_covariance_eq_zero⟩
 
+/-- **Mutual independence of orthogonal blocks.** If the sets `S i` of vectors are pairwise
+orthogonal, the σ-algebras generated by `W` on the sets `S i` are mutually independent. -/
+theorem iIndep_blockSigma (hW : IsIsonormal W P) {ι : Type*} {S : ι → Set H}
+    (hS : Pairwise fun i j ↦ ∀ s ∈ S i, ∀ t ∈ S j, ⟪s, t⟫ = 0) :
+    iIndep (fun i ↦ Probability.blockSigma W (S i)) P := by
+  -- View `W` on the sets `S i` as a family of processes, jointly Gaussian because their values are
+  -- coordinates of `W`.
+  have hX : IsGaussianProcess (fun (p : (i : ι) × S i) ω ↦ W p.2 ω) P :=
+    hW.isGaussianProcess.comp_right fun p : (i : ι) × S i ↦ (p.2 : H)
+  simp only [Probability.blockSigma_eq_comap_restrict]
+  rw [← iIndepFun_iff_iIndep]
+  exact hX.iIndepFun_of_covariance_eq_zero (X := fun i (s : S i) ↦ W s)
+    (fun _ _ ↦ (hW.measurable _).aemeasurable)
+    fun i j hij s t ↦ (hW.covariance_eq _ _).trans (hS hij s s.property t t.property)
+
 /-- **Mutual independence.** The coordinates `W (e i)` along a family `e` are mutually independent
 exactly when the vectors `e i` are pairwise orthogonal. -/
 theorem iIndepFun_iff (hW : IsIsonormal W P) {ι : Type*} {e : ι → H} :
     iIndepFun (fun i ↦ W (e i)) P ↔ Pairwise fun i j ↦ ⟪e i, e j⟫ = 0 := by
   refine ⟨fun h i j hij ↦ (hW.indepFun_iff (e i) (e j)).1 (h.indepFun hij), fun he ↦ ?_⟩
-  -- View `i ↦ W (e i)` as a family of one-point processes `Unit → Ω → ℝ`, jointly Gaussian
-  -- because they are coordinates of `W`.
-  have hX : IsGaussianProcess (fun (p : (_ : ι) × Unit) ω ↦ W (e p.1) ω) P :=
-    hW.isGaussianProcess.comp_right fun p : (_ : ι) × Unit ↦ e p.1
-  have hind := hX.iIndepFun_of_covariance_eq_zero (X := fun i (_ : Unit) ↦ W (e i))
-    (fun _ _ ↦ (hW.measurable _).aemeasurable)
-    (fun i j hij _ _ ↦ by rw [hW.covariance_eq]; exact he hij)
-  exact hind.comp (fun _ f ↦ f ()) fun _ ↦ measurable_pi_apply _
+  rw [iIndepFun_iff_iIndep]
+  refine iIndep_of_iIndep_of_le (hW.iIndep_blockSigma (S := fun i ↦ {e i}) ?_) fun i ↦
+    (Probability.measurable_blockSigma_of_mem (Z := W) (Set.mem_singleton (e i))).comap_le
+  rintro i j hij _ rfl _ rfl
+  exact he hij
 
 /-- **Independence of orthogonal blocks.** If every vector of `S` is orthogonal to every vector of
 `T`, the σ-algebras generated by `W` on `S` and on `T` are independent. -/
 theorem indep_blockSigma (hW : IsIsonormal W P) {S T : Set H}
     (hST : ∀ s ∈ S, ∀ t ∈ T, ⟪s, t⟫ = 0) :
     Indep (Probability.blockSigma W S) (Probability.blockSigma W T) P := by
-  have hXY : IsGaussianProcess (Sum.elim (fun s : S ↦ W s) fun t : T ↦ W t) P := by
-    have hcomp : (Sum.elim (fun s : S ↦ W s) fun t : T ↦ W t) =
-        W ∘ Sum.elim (Subtype.val : S → H) (Subtype.val : T → H) := by
-      ext (s | t) <;> rfl
-    exact hcomp ▸ hW.isGaussianProcess.comp_right _
-  rw [Probability.blockSigma_eq_comap_restrict, Probability.blockSigma_eq_comap_restrict,
-    ← IndepFun_iff_Indep]
-  exact hXY.indepFun_of_covariance_eq_zero (fun s ↦ (hW.measurable s).aemeasurable)
-    (fun t ↦ (hW.measurable t).aemeasurable)
-    fun s t ↦ (hW.covariance_eq _ _).trans (hST s s.property t t.property)
+  refine (hW.iIndep_blockSigma (S := fun b ↦ cond b S T) ?_).indep (by decide : true ≠ false)
+  rintro (_ | _) (_ | _) h
+  exacts [(h rfl).elim, fun t ht s hs ↦ (real_inner_comm s t).trans (hST s hs t ht), hST,
+    (h rfl).elim]
 
 /-- **Orthonormal coordinates are independent standard Gaussians.** Along a finite orthonormal
 family `e`, the vector `(W (e i))ᵢ` has law `N(0, 1)^ι`. -/
@@ -311,6 +357,13 @@ theorem comp_linearIsometry (hW : IsIsonormal W P) {K : Type*} [NormedAddCommGro
   isGaussianProcess := hW.isGaussianProcess.comp_right T
   integral_eq_zero k := hW.integral_eq_zero (T k)
   integral_mul k l := by rw [hW.integral_mul, T.inner_map_map]
+
+/-- The negative of an isonormal process is isonormal. -/
+protected theorem neg (hW : IsIsonormal W P) : IsIsonormal (-W) P where
+  measurable h := (hW.measurable h).neg
+  isGaussianProcess := by simpa [Pi.neg_def] using hW.isGaussianProcess.smul (-1)
+  integral_eq_zero h := by simp [integral_neg, hW.integral_eq_zero]
+  integral_mul h g := by simpa using hW.integral_mul h g
 
 end IsIsonormal
 

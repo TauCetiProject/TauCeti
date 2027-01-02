@@ -19,6 +19,11 @@ middle coefficient, this candidate satisfies the equation in every degree, inclu
 those above the truncation bound. Over an additively torsion-free ring the middle
 coefficient and all coefficients above `d` vanish automatically.
 
+Since a monic left factor such as `X ^ j` cancels from a remainder
+(`Polynomial.Monic.mul_modByMonic_mul_left`, in `TauCeti.Algebra.Polynomial.Div`), a scalar
+multiple of a power of `X` can be pulled out of a truncation below half the reflection bound
+(`Polynomial.smul_X_pow_mul_modByMonic_X_pow_half`).
+
 This is the polynomial step in the truncation construction of Kazhdan–Lusztig
 polynomials: after establishing anti-reciprocity of the triangular interval sum,
 the full reciprocal identity follows, rather than only its lower coefficients.
@@ -42,6 +47,23 @@ theorem coeff_modByMonic_X_pow_half (f : R[X]) (d k : ℕ) :
   split_ifs with hk
   · exact coeff_modByMonic_X_pow f (by omega)
   · exact coeff_modByMonic_X_pow_of_le f (by omega)
+
+/-- If the coefficient `c` vanishes unless `n ≤ d` and `n` has the parity of `d`, then the factor
+`c • X ^ ((d - n) / 2)` can be pulled out of the truncation below half of `d`, leaving the
+truncation below half of `n`. -/
+theorem smul_X_pow_mul_modByMonic_X_pow_half {c : R} {d n : ℕ}
+    (h : c ≠ 0 → n ≤ d ∧ n % 2 = d % 2) (f : R[X]) :
+    (c • (X ^ ((d - n) / 2) * f)) %ₘ X ^ ((d + 1) / 2) =
+      c • (X ^ ((d - n) / 2) * (f %ₘ X ^ ((n + 1) / 2))) := by
+  by_cases hc : c = 0
+  · simp [hc]
+  have hd := h hc
+  rw [show (d + 1) / 2 = (d - n) / 2 + (n + 1) / 2 by omega, pow_add,
+    ← (monic_X_pow _).mul_modByMonic_mul_left, ← pow_add]
+  ext k
+  by_cases hk : k < (d - n) / 2 + (n + 1) / 2
+  · simp [coeff_modByMonic_X_pow _ hk]
+  · simp [coeff_modByMonic_X_pow_of_le _ (not_lt.1 hk)]
 
 /-- At a positive reflection bound, truncation has degree strictly below half that bound,
 including when the remainder is zero. -/

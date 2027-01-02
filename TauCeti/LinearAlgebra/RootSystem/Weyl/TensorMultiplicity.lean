@@ -81,6 +81,20 @@ theorem _root_.TauCeti.IsWeylInvariant.eq_sum_coeff_dotAlternatization_smul_weyl
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
   rw [mul_smul_comm, weylDenominator_mul_weylCharacter]
 
+/-- A weight at which the dot alternatization of `χ(x)` is not zero is a translate of `x` under the
+dot action. Here `x` is any weight, dominant or not. -/
+theorem exists_latticeDotAction_eq_of_coeff_dotAlternatization_weylCharacter_ne_zero {x ν : M}
+    (h : (dotAlternatization P b (weylCharacter P b x)).coeff ν ≠ 0) :
+    ∃ w : P.weylGroup, latticeDotAction P b w x = ν := by
+  classical
+  rw [(isWeylInvariant_weylCharacter P b x).dotAlternatization_eq_weylDenominator_mul,
+    weylDenominator_mul_weylCharacter, coeff_dotAlternatization] at h
+  obtain ⟨w, -, hw⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  have hw' := right_ne_zero_of_mul hw
+  rw [coeff_single] at hw'
+  have hx : x = latticeDotAction P b w ν := (Finsupp.single_apply_ne_zero.mp hw').1.symm
+  exact ⟨w⁻¹, by rw [hx, latticeDotAction_inv_latticeDotAction]⟩
+
 /-- If `g` is Weyl invariant, then `J(χ(λ) g) = J(e^λ g)`: in the alternatization, the
 Weyl character `χ(λ)` may be replaced by `e^λ`. Here `λ` is any weight, dominant or not. -/
 theorem _root_.TauCeti.IsWeylInvariant.dotAlternatization_weylCharacter_mul

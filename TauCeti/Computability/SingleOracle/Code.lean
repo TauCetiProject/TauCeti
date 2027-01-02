@@ -1091,3 +1091,18 @@ theorem primrec_toPartrecCode : Primrec toPartrecCode := by
   exact (hrec.comp (Primrec.const ()) (Primrec.encode_iff.2 Primrec.id)).of_eq fun c => by simp
 
 end TauCeti.Oracle.Single.Code
+
+namespace ComputableIn
+
+/-- A function between primitive-codable types computable in a single oracle `O` is computed on
+encoded inputs by some oracle program relative to `O`. -/
+theorem exists_code {α β : Type*} [Primcodable α] [Primcodable β] {O : ℕ →. ℕ} {f : α → β}
+    (hf : ComputableIn {O} f) :
+    ∃ c : TauCeti.Oracle.Single.Code,
+      ∀ a, TauCeti.Oracle.Single.Code.eval O c (Encodable.encode a) =
+        Part.some (Encodable.encode (f a)) := by
+  unfold ComputableIn RecursiveIn at hf
+  obtain ⟨c, hc⟩ := TauCeti.Oracle.Single.Code.exists_code.1 hf
+  exact ⟨c, fun a => by simpa [Encodable.encodek] using congrFun hc (Encodable.encode a)⟩
+
+end ComputableIn

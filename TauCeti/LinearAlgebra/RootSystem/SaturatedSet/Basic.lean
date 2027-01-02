@@ -35,6 +35,8 @@ form: the dominant weight in the Weyl orbit of `x` lies below `μ`.
   exactly when its dominant representative lies below `μ`.
 * `RootPairing.sub_nsmul_root_mem_saturatedSet_of_le`: the set is convex along root strings.
 * `RootPairing.exists_intCast_eq_coroot'_of_mem_saturatedSet`: its members are integral weights.
+* `RootPairing.exists_weylGroup_smul_mem_dominantChamber_of_mem_saturatedSet`: its members have
+  dominant Weyl conjugates, also for infinite root systems.
 
 ## References
 
@@ -120,6 +122,44 @@ theorem exists_intCast_eq_coroot'_of_mem_saturatedSet
     abel
   have h := linearIndepOn_finset_iffₛ.mp b.linearIndepOn_root _ _ hsum i hi
   exact ⟨g i - f i, by simpa using h.symm⟩
+
+/-- **Every member of a saturated set has a dominant Weyl conjugate.** The root system need not be
+finite: all conjugates of the member lie below `μ`, and one of minimal distance to `μ` is
+dominant. -/
+theorem exists_weylGroup_smul_mem_dominantChamber_of_mem_saturatedSet [PartialOrder R]
+    [IsOrderedRing R] (hx : x ∈ P.saturatedSet b μ) :
+    ∃ w : P.weylGroup, w • x ∈ dominantChamber P b := by
+  classical
+  obtain _ | _ := subsingleton_or_nontrivial R
+  · exact ⟨1, (mem_dominantChamber P b _).mpr fun _ _ ↦ (Subsingleton.elim _ _).le⟩
+  have : CharZero R := AddMonoidWithOne.toCharZero
+  -- Choose a conjugate `w x` for which `μ - w x` is a sum of the least number of simple roots.
+  have hex : ∃ n : ℕ, ∃ (w : P.weylGroup) (f : ι → ℕ),
+      μ - w • x = ∑ j ∈ b.support, f j • P.root j ∧ ∑ j ∈ b.support, f j = n :=
+    let ⟨f, hf⟩ := (P.rootLE_iff_exists_nat b).mp (hx 1)
+    ⟨_, 1, f, hf, rfl⟩
+  obtain ⟨w, f, hf, hn⟩ := Nat.find_spec hex
+  refine ⟨w, (mem_dominantChamber P b _).mpr fun i hi ↦ ?_⟩
+  obtain ⟨z, hz⟩ := exists_intCast_eq_coroot'_of_mem_saturatedSet
+    ((weylGroup_smul_mem_saturatedSet_iff w).mpr hx) i
+  rw [hz]
+  refine Int.cast_nonneg (not_lt.mp fun hz0 ↦ ?_)
+  -- If `⟨w x, α_i^∨⟩ = z < 0`, then `μ - s_i w x = μ - w x + z α_i` needs fewer simple roots.
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr hz0.le)
+  obtain ⟨g, hg⟩ := (P.rootLE_iff_exists_nat b).mp (hx (weylGroup.ofIdx P i * w))
+  have hsum : ∑ j ∈ b.support, ((g j : R) + if j = i then (m : R) else 0) • P.root j =
+      ∑ j ∈ b.support, (f j : R) • P.root j := by
+    have hzm : (z : R) = -m := by rw [← neg_eq_iff_eq_neg]; exact_mod_cast hm
+    simp only [add_smul, Nat.cast_smul_eq_nsmul, Finset.sum_add_distrib, ite_smul, zero_smul,
+      Finset.sum_ite_eq', hi, ite_true, ← hf, ← hg, mul_smul, weylGroup.ofIdx_smul,
+      Equiv.reflection_smul, P.reflection_apply, hz, hzm]
+    generalize w • x = v
+    module
+  have h := linearIndepOn_finset_iffₛ.mp b.linearIndepOn_root _ _ hsum
+  have hfg : ∑ j ∈ b.support, f j = ∑ j ∈ b.support, g j + m := by
+    rw [← Finset.sum_congr rfl fun j hj ↦ show g j + (if j = i then m else 0) = f j from
+      mod_cast h j hj, Finset.sum_add_distrib, Finset.sum_ite_eq', ite_eq_left hi]
+  exact Nat.find_min hex (m := ∑ j ∈ b.support, g j) (by omega) ⟨_, g, hg, rfl⟩
 
 section Dominant
 

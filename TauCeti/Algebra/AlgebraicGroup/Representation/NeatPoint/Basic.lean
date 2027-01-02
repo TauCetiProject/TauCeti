@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Eigenvalue
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.GroupTheory.Finiteness
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -22,15 +23,13 @@ visible in `K` and this is Borel's notion of a neat element; for a rational poin
 `K = ℂ` it says that the complex roots of the characteristic polynomials of `γ` generate a
 torsion-free subgroup of `ℂˣ` (`TauCeti.HopfAlgebra.isNeatPoint_mapValue_ofId_iff`). Kisin,
 Madapusi Pera and Shin call a semisimple point neat when the Zariski closure of its powers is a
-torus. The agreement of the two notions is proved only partially, for rational points over an
-algebraically closed field: for such a semisimple point the closure is geometrically connected
-exactly when the point is neat
-(`TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint`), and
-its coordinate ring is, as an algebra, the group algebra of the eigenvalue group
-(`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgEquiv`), both in
-`TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure`. The identification of
-the closure with a torus (compatibility with the Hopf structures, and finite type) and the case of
-fields that are not algebraically closed are not formalized.
+torus. The two notions agree for semisimple rational points of an affine group of finite type over
+an algebraically closed field
+(`TauCeti.HopfAlgebra.torusCommHopfAlgProperty_quotient_vanishingIdeal_zpowers_iff_isNeatPoint` in
+`TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure`): the closure is then the
+diagonalizable group whose character group is the eigenvalue group
+(`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgEquiv`). The case of fields that are not algebraically
+closed is not formalized.
 
 Over an algebraically closed field, the condition can be tested in one faithful representation
 (`TauCeti.HopfAlgebra.isNeatPoint_iff_isNeat_pointsAction_of_isFaithful`): the eigenvalues of `g`
@@ -74,6 +73,8 @@ a subfield with `m` roots of unity, then `g ^ m` is neat
   of finite order is the identity.
 * `TauCeti.HopfAlgebra.isNeatPoint_pow_of_isFaithful`: a power killing the torsion of a group
   containing the eigenvalues is neat.
+* `TauCeti.HopfAlgebra.exists_isNeatPoint_pow`: every point of an affine group of finite type has a
+  neat nonzero power.
 
 ## References
 
@@ -429,5 +430,35 @@ theorem IsNeatPoint.isOfFinOrder_iff {g : WithConv (H →ₐ[k] K)} (hg : IsNeat
   ⟨hg.eq_one_of_isOfFinOrder, fun h ↦ h ▸ IsOfFinOrder.one⟩
 
 end Faithful
+
+section FiniteType
+
+variable {k H : Type u} {K : Type x}
+variable [Field k] [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H]
+variable [Field K] [Algebra k K]
+
+/-- **Every point of an affine group of finite type has a neat nonzero power.** -/
+theorem exists_isNeatPoint_pow (g : WithConv (H →ₐ[k] K)) :
+    ∃ n : ℕ, n ≠ 0 ∧ IsNeatPoint (g ^ n) := by
+  -- Take for `n` an exponent killing the torsion of the finitely generated group of eigenvalues, in
+  -- an algebraic closure, of `g` on a faithful representation.
+  let i : K →ₐ[k] AlgebraicClosure K := IsScalarTower.toAlgHom k K _
+  obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
+  let A := GeneralLinearGroup.eigenvalueSubgroup
+    (GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M (AlgHom.mapValue i g)))
+  have : Finite {z : (AlgebraicClosure K)ˣ | Module.End.HasEigenvalue
+      (Comodule.endOfPoint M (AlgHom.mapValue i g).ofConv) (z : AlgebraicClosure K)} :=
+    (Module.End.finite_hasEigenvalue _).preimage Units.val_injective.injOn
+  have hA : IsMulFG A := by
+    rw [show A = _ from eigenvalueSubgroup_ofLinearEquiv_pointsAction M _]
+    infer_instance
+  obtain ⟨n, hn, h⟩ := Subgroup.FG.exists_pow_mem_of_mem_of_pow_mem hA ⊥
+  refine ⟨n, hn, .of_mapValue i ?_⟩
+  rw [map_pow]
+  refine isNeatPoint_pow_of_isFaithful M hM (A := A) (fun a ha hfin ↦ ?_) le_rfl
+  obtain ⟨m, hm, ham⟩ := hfin.exists_pow_eq_one
+  exact Subgroup.mem_bot.mp (h a ha m hm.ne' (Subgroup.mem_bot.mpr ham))
+
+end FiniteType
 
 end TauCeti.HopfAlgebra

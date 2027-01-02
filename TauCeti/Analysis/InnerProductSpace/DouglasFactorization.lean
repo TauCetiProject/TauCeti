@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.Normed.Operator.Banach
 
@@ -28,6 +29,11 @@ to `(ker B)ᗮ` is injective with the range of `B`, so the closed graph theorem
 condition, `A = B ∘ S` gives `A† = S† ∘ B†` and the bound with `K = ‖S†‖`; conversely a bound
 gives `V` with `V ∘ B† = A†` (`ContinuousLinearMap.factorThru`), and `S = V†`.
 
+For a factorization `A = B ∘ S`, the operator `S S† - P`, with `P` the orthogonal projection onto
+`(ker B)ᗮ`, measures how far `A A†` is from `B B†`:
+`⟪A† x, A† y⟫ = ⟪B† x, B† y⟫ + ⟪(S S† - P) B† x, B† y⟫`. If moreover the range of `A` contains
+that of `B`, then `1 + (S S† - P)` is positive on nonzero vectors.
+
 ## Main results
 
 * `ContinuousLinearMap.eq_of_comp_eq_comp_of_forall_mem_orthogonal_ker`: two operators with
@@ -39,6 +45,12 @@ gives `V` with `V ∘ B† = A†` (`ContinuousLinearMap.factorThru`), and `S = 
   `ContinuousLinearMap.range_le_range_iff_exists_norm_adjoint_le`: factorization and range
   inclusion are a bound of `A†` by `B†`.
 * `ContinuousLinearMap.douglas_factorization`: the three statements together.
+* `ContinuousLinearMap.inner_adjoint_apply_adjoint_apply_of_eq_comp`,
+  `ContinuousLinearMap.sq_norm_adjoint_apply_of_eq_comp`: for `A = B ∘ S`, the form of `A A†` in
+  terms of that of `B B†` and the operator `S S† - P`.
+* `ContinuousLinearMap.re_inner_comp_adjoint_sub_starProjection_add_sq_norm_pos`: if moreover the
+  range of `A` contains the range of `B`, the form of `1 + (S S† - P)` is positive on nonzero
+  vectors.
 
 ## References
 
@@ -50,7 +62,7 @@ gives `V` with `V ∘ B† = A†` (`ContinuousLinearMap.factorThru`), and `S = 
 
 public section
 
-open scoped InnerProduct
+open scoped InnerProduct InnerProductSpace
 
 namespace ContinuousLinearMap
 
@@ -160,6 +172,60 @@ theorem douglas_factorization (A : E →L[𝕜] F) (B : G →L[𝕜] F) :
   ⟨range_le_range_iff_exists_norm_adjoint_le, range_le_range_iff_exists_eq_comp,
     existsUnique_eq_comp_of_range_le_range⟩
 
+/-- If `A = B ∘ S`, then `⟪A† x, A† y⟫ = ⟪B† x, B† y⟫ + ⟪(S S† - P) B† x, B† y⟫`, where `P` is the
+orthogonal projection onto `(ker B)ᗮ`. -/
+theorem inner_adjoint_apply_adjoint_apply_of_eq_comp {A : E →L[𝕜] F} {B : G →L[𝕜] F}
+    {S : E →L[𝕜] G} (h : A = B ∘L S) (x y : F) :
+    ⟪adjoint A x, adjoint A y⟫_𝕜 = ⟪adjoint B x, adjoint B y⟫_𝕜 +
+      ⟪(S ∘L adjoint S - B.kerᗮ.starProjection) (adjoint B x), adjoint B y⟫_𝕜 := by
+  have hP : B.kerᗮ.starProjection (adjoint B x) = adjoint B x :=
+    Submodule.starProjection_eq_self_iff.2 (B.adjoint_apply_mem_orthogonal_ker x)
+  simp [h, adjoint_comp, hP, inner_sub_left, adjoint_inner_right]
+
+/-- If `A = B ∘ S`, then `‖A† x‖² = ‖B† x‖² + ⟪(S S† - P) B† x, B† x⟫`, where `P` is the orthogonal
+projection onto `(ker B)ᗮ`. -/
+theorem sq_norm_adjoint_apply_of_eq_comp {A : E →L[𝕜] F} {B : G →L[𝕜] F} {S : E →L[𝕜] G}
+    (h : A = B ∘L S) (x : F) :
+    ‖adjoint A x‖ ^ 2 = ‖adjoint B x‖ ^ 2 +
+      RCLike.re ⟪(S ∘L adjoint S - B.kerᗮ.starProjection) (adjoint B x), adjoint B x⟫_𝕜 := by
+  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), inner_adjoint_apply_adjoint_apply_of_eq_comp h, map_add,
+    inner_self_eq_norm_sq]
+
 end Adjoint
+
+section Positive
+
+variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+  [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [CompleteSpace G]
+
+/-- If `A = B ∘ S` and the range of `A` contains the range of `B`, then
+`0 < ⟪(S S† - P) x, x⟫ + ‖x‖²` for every `x ≠ 0`, where `P` is the orthogonal projection onto
+`(ker B)ᗮ`. The factor `S` need not take its values in `(ker B)ᗮ`. -/
+theorem re_inner_comp_adjoint_sub_starProjection_add_sq_norm_pos {A : E →L[𝕜] F} {B : G →L[𝕜] F}
+    {S : E →L[𝕜] G} (h : A = B ∘L S) (hrange : B.range ≤ A.range) {x : G} (hx : x ≠ 0) :
+    0 < RCLike.re ⟪(S ∘L adjoint S - B.kerᗮ.starProjection) x, x⟫_𝕜 + ‖x‖ ^ 2 := by
+  have hP : RCLike.re ⟪B.kerᗮ.starProjection x, x⟫_𝕜 = ‖B.kerᗮ.starProjection x‖ ^ 2 := by
+    rw [B.kerᗮ.re_inner_starProjection_eq_normSq, Submodule.starProjection_apply,
+      Submodule.norm_coe]
+  have hform : RCLike.re ⟪(S ∘L adjoint S - B.kerᗮ.starProjection) x, x⟫_𝕜 + ‖x‖ ^ 2 =
+      ‖adjoint S x‖ ^ 2 + ‖B.kerᗮᗮ.starProjection x‖ ^ 2 := by
+    rw [sub_apply, inner_sub_left, map_sub, comp_apply, ← adjoint_inner_right,
+      inner_self_eq_norm_sq, hP]
+    linarith [Submodule.norm_sq_eq_add_norm_sq_starProjection x B.kerᗮ]
+  rw [hform]
+  refine (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne' fun h0 ↦ hx ?_
+  obtain ⟨hSx, hPx⟩ := sq_add_sq_eq_zero.1 h0
+  have hxker : x ∈ B.kerᗮ := by
+    rwa [norm_eq_zero, Submodule.starProjection_apply_eq_zero_iff,
+      Submodule.triorthogonal_eq_orthogonal] at hPx
+  -- `B x = A z = B (S z)` for some `z`, so `x - S z` lies in `ker B` and is orthogonal to `x`.
+  obtain ⟨z, hz⟩ := hrange ⟨x, rfl⟩
+  have hker : x - S z ∈ B.ker := LinearMap.sub_mem_ker_iff.2 (by simpa [h] using hz.symm)
+  have hinner := Submodule.inner_right_of_mem_orthogonal hker hxker
+  rwa [inner_sub_left, ← adjoint_inner_right, norm_eq_zero.1 hSx, inner_zero_right, sub_zero,
+    inner_self_eq_zero] at hinner
+
+end Positive
 
 end ContinuousLinearMap

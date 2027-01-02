@@ -25,8 +25,9 @@ mapping smooth sections to smooth sections, so that `G` acts on `L²(E, dV)` by 
 representation `Φ.lpSectionRepresentation`; the Riemannian volume is invariant
 (`TauCeti.measurePreserving_smul_riemannianVolume`). If `∇` is invariant,
 `∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`, then `L` commutes with the action
-(`CovariantDerivative.id_add_complexSmoothRoughLaplacian_smul_section`), and so the spectral powers
-of `A` are invariant. In the namespace `CovariantDerivative`:
+(`CovariantDerivative.id_add_complexSmoothRoughLaplacian_smul_section`,
+`CovariantDerivative.id_add_complexSmoothRoughLaplacian_smul_section_of_inner`), and so the spectral
+powers of `A` are invariant. In the namespace `CovariantDerivative`:
 
 * every negative power `A^{-s}` commutes with the representation
   (`commute_negPow_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`);
@@ -35,10 +36,11 @@ of `A` are invariant. In the namespace `CovariantDerivative`:
   (`isEquivariant_posPow_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`).
 
 These are the invariant powers `L^{1/2}` and `L^{-σ}` used to change the order of an equivariant
-elliptic operator while keeping it equivariant. Haar averaging over a compact Lie group produces
-smooth invariant connections
-(`TauCeti.LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section`), not necessarily
-metric or complex linear.
+elliptic operator while keeping it equivariant. For a compact Lie group acting smoothly and
+complex linearly on `E` and preserving its Hermitian metric, Haar averaging produces a smooth
+invariant connection which is metric and complex linear
+(`exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul_and_smul_section`, in the
+namespace `TauCeti.LinearBundleAction`).
 
 ## References
 
@@ -115,7 +117,7 @@ omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpac
 include hG hinv in
 /-- The positive connection Laplacian `1 + ∇*∇` of an invariant connection commutes with an action
 by isometries of `M`, in the form taken by the equivariant spectral theory. -/
-private theorem id_add_complexSmoothRoughLaplacian_smul_section_of_inner (g : G)
+theorem id_add_complexSmoothRoughLaplacian_smul_section_of_inner (g : G)
     (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
     (LinearMap.id + cov.complexSmoothRoughLaplacian
       (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ :

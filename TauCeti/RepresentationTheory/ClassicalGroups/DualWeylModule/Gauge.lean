@@ -9,8 +9,9 @@ public import Mathlib.Analysis.Normed.Group.Seminorm
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Topology.MetricSpace.Ultra.Pi
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Ultrametric
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.UnitBallDilation
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 
 /-!
@@ -31,6 +32,11 @@ so that the bounds for delta forms in nonarchimedean point-dependent seminorms a
 
 ## Main results
 
+* `TauCeti.DualWeylModule.weylGauge_le_norm_iff_mem_smul`: the gauge at `g` is at most
+  `‖c‖` exactly when the coefficient vector belongs to the `c`-dilation of the unit ball
+  transported by `ρ(π(g))`.
+* `TauCeti.DualWeylModule.isLeast_weylGauge`: the gauge is the least norm of a
+  scalar whose dilation of the transported unit ball contains the coefficient vector.
 * `TauCeti.DualWeylModule.weylGauge_mul_apply_of_comp_eq`: `γ_{h g}(ξ') = γ_g(ξ)` when
   `ι(ξ') = ρ(π(h)) ι(ξ)`; for a rational point `h` acting on `ξ` this is invariance under
   rational points.
@@ -94,6 +100,26 @@ variable {ι μ e π}
 theorem weylGauge_apply (g : G) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) :
     weylGauge ι μ e π g ξ = ‖(prodSchurRep μ e (π g⁻¹)).val *ᵥ (ι ∘ ξ)‖ :=
   (rfl)
+
+open scoped Pointwise in
+/-- The gauge of `ξ` at `g` is at most `‖c‖` exactly when the coefficient vector `ι ∘ ξ` belongs
+to the `c`-dilation of the coordinate unit ball transported by the Schur matrix at `π g`. -/
+theorem weylGauge_le_norm_iff_mem_smul (g : G) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S)
+    (c : R) : weylGauge ι μ e π g ξ ≤ ‖c‖ ↔
+      ι ∘ ξ ∈ c • ((fun v ↦ (prodSchurRep μ e (π g)).val *ᵥ v) '' Metric.closedBall 0 1) := by
+  rw [weylGauge_apply, map_inv, map_inv]
+  exact (prodSchurRep μ e (π g)).norm_inv_mulVec_le_norm_iff_mem_smul (ι ∘ ξ) c
+
+open scoped Pointwise in
+/-- The gauge of `ξ` at `g` is the least norm of a scalar `c` for which the coefficient vector
+`ι ∘ ξ` belongs to the `c`-dilation of the coordinate unit ball transported by the Schur matrix
+at `π g`. The minimum is attained, including when there are no coordinates. -/
+theorem isLeast_weylGauge (g : G) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) :
+    IsLeast {r : ℝ | ∃ c : R,
+      ι ∘ ξ ∈ c • ((fun v ↦ (prodSchurRep μ e (π g)).val *ᵥ v) '' Metric.closedBall 0 1) ∧
+      ‖c‖ = r} (weylGauge ι μ e π g ξ) := by
+  rw [weylGauge_apply, map_inv, map_inv]
+  exact (prodSchurRep μ e (π g)).isLeast_norm_inv_mulVec (ι ∘ ξ)
 
 /-- At `1`, the gauge is the sup norm of `ι(ξ)`. -/
 @[simp]

@@ -214,8 +214,7 @@ theorem Gamma0Map_cuspGeneratorGamma0_one (N : ℕ) :
 theorem cuspGeneratorGamma0_smul_smul (N : ℕ) (γ : SL(2, ℤ)) (z : UpperHalfPlane) :
     (cuspGeneratorGamma0 N γ : SL(2, ℤ)) • γ • z =
       γ • ((cuspWidthGamma0 N γ : ℝ) +ᵥ z) := by
-  rw [coe_cuspGeneratorGamma0, mul_smul, mul_smul, inv_smul_smul,
-    UpperHalfPlane.modular_T_zpow_smul, Int.cast_natCast]
+  rw [coe_cuspGeneratorGamma0, Matrix.SpecialLinearGroup.conj_T_zpow_smul_smul, Int.cast_natCast]
 
 /-- The generator of `h γ M`, for `h ∈ Γ₀(N)` and `M` fixing `∞`, is the conjugate of the
 generator of `γ` by `h`. -/

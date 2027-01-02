@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.PointTransformation.Derivative
-public import Mathlib.Topology.OpenPartialHomeomorph.Composition
-public import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+public import TauCeti.Analysis.Calculus.FDeriv.Equiv.LocalInverse
+import TauCeti.Analysis.LocallyConvex.Transpose
 
 /-!
 # Cotangent transitions on open chart overlaps
@@ -23,7 +22,7 @@ public section
 
 noncomputable section
 
-open TauCeti Topology
+open TauCeti Filter Topology
 open scoped ContDiff
 
 namespace OpenPartialHomeomorph
@@ -31,6 +30,22 @@ namespace OpenPartialHomeomorph
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   (e : OpenPartialHomeomorph E F) (r : ℝ)
+
+/-- Dense range of the inverse derivative is enough to recover a momentum.
+This does not require differentiability of the forward chart. -/
+theorem cotangentPointTransform_inj {r : ℝ} (hr : r ≠ 0)
+    {u v : E × StrongDual ℝ E} (hu : u.1 ∈ e.source)
+    (hv : v.1 ∈ e.source) (hd : DenseRange (fderiv ℝ e.symm (e u.1))) :
+    cotangentPointTransform e e.symm r u = cotangentPointTransform e e.symm r v ↔ u = v := by
+  refine ⟨fun h ↦ ?_, congrArg _⟩
+  have he := congrArg Prod.fst h
+  simp only [cotangentPointTransform_fst] at he
+  refine Prod.ext (e.injOn hu hv he) (ContinuousLinearMap.injective_precomp_of_denseRange hd ?_)
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  have hp := congrArg (fun y : F × StrongDual ℝ F ↦ y.2 w) h
+  simp only [cotangentPointTransform_snd_apply, ← he] at hp
+  simpa only [ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply] using
+    mul_left_cancel₀ hr hp
 
 /-- On the full inverse image of the chart source, the lift has the regularity
 of the forward chart if the inverse has one extra derivative. -/
@@ -99,6 +114,51 @@ theorem cotangentLift_source :
 theorem cotangentLift_target :
     (e.cotangentLift r hr he hes).target = Prod.fst ⁻¹' e.target :=
   (rfl)
+
+/-- The unit-multiplier lift of the identity on an open set fixes all momenta over it. -/
+@[simp]
+theorem cotangentLift_ofSet (s : Set E) (hs : IsOpen s) :
+    (ofSet s hs).cotangentLift 1 one_ne_zero contDiffOn_id contDiffOn_id =
+      ofSet (Prod.fst ⁻¹' s) (hs.preimage continuous_fst) := by
+  apply OpenPartialHomeomorph.ext
+  · intro z
+    change cotangentPointTransform (id : E → E) id 1 z = z
+    exact cotangentPointTransform_id z
+  · intro z
+    change cotangentPointTransform (id : E → E) id (1 : ℝ)⁻¹ z = z
+    rw [inv_one, cotangentPointTransform_id]
+  · rfl
+
+/-- With unit multiplier the identity chart lifts to the identity of phase space. -/
+@[simp]
+theorem cotangentLift_refl (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
+    (OpenPartialHomeomorph.refl E).cotangentLift 1 one_ne_zero contDiffOn_id contDiffOn_id =
+      OpenPartialHomeomorph.refl (E × StrongDual ℝ E) := by
+  simpa only [ofSet_univ_eq_refl, Set.preimage_univ] using
+    cotangentLift_ofSet (Set.univ : Set E) isOpen_univ
+
+/-- Equivalent field charts with the same density multiplier have equivalent lifts.
+On the open target their inverse maps agree in a neighbourhood of each point. -/
+theorem EqOnSource.cotangentLift {e e' : OpenPartialHomeomorph E F} {r : ℝ}
+    (h : e ≈ e') (hr : r ≠ 0) (he : ContDiffOn ℝ 1 e e.source)
+    (hes : ContDiffOn ℝ 1 e.symm e.target) :
+    e.cotangentLift r hr he hes ≈ e'.cotangentLift r hr
+      (by
+        rw [← h.source_eq]
+        exact he.congr fun _ hx ↦ (h.eqOn hx).symm)
+      (by
+        rw [← h.target_eq]
+        exact hes.congr fun _ hy ↦ (h.symm_eqOn_target hy).symm) := by
+  refine ⟨by simp only [cotangentLift_source, h.source_eq], ?_⟩
+  intro z hz
+  rw [cotangentLift_source] at hz
+  have hx : z.1 ∈ e.source := hz
+  have hd := h.symm_eqOn_target.eventuallyEq_of_mem (e.open_target.mem_nhds (e.map_source hx))
+  simp only [coe_cotangentLift]
+  refine Prod.ext ?_ (ContinuousLinearMap.ext fun v ↦ ?_)
+  · simpa only [cotangentPointTransform_fst] using h.eqOn hx
+  · simp only [cotangentPointTransform_snd_apply]
+    rw [hd.fderiv_eq, h.eqOn hx]
 
 /-- Inverting the lift exchanges the charts and inverts the density multiplier. -/
 @[simp]
@@ -184,4 +244,42 @@ theorem isInvertible_fderiv_cotangentLift {z : E × StrongDual ℝ E} (hz : z.1 
   rw [coe_cotangentLift]
   exact e.isInvertible_fderiv_cotangentPointTransform r hr hz hf hg hA
 
+/-- Change of the differential, including at a point where both totalized derivatives
+are zero by failure of differentiability. -/
+theorem fderiv_apply_fderiv_cotangentLift_apply {r : ℝ} (hr : r ≠ 0)
+    (he : ContDiffOn ℝ 1 e e.source) (hg : ContDiffOn ℝ 1 e.symm e.target)
+    {z : E × StrongDual ℝ E} (hz : z.1 ∈ e.source)
+    (hA : DifferentiableAt ℝ (fderiv ℝ e.symm) (e z.1))
+    {H : E × StrongDual ℝ E → ℝ} {K : F × StrongDual ℝ F → ℝ}
+    (h : K ∘ e.cotangentLift r hr he hg =ᶠ[𝓝 z] r • H)
+    (v : E × StrongDual ℝ E) :
+    let T := e.cotangentLift r hr he hg
+    fderiv ℝ K (T z) (fderiv ℝ T z v) = r * fderiv ℝ H z v := by
+  let t := e.cotangentLift r hr he hg
+  have hzt : z ∈ t.source := by rwa [cotangentLift_source]
+  have hi := e.isInvertible_fderiv_cotangentLift r hr he hg hz hA
+  have hd := t.fderiv_comp_of_isInvertible hzt hi K
+  rw [h.fderiv_eq, fderiv_const_smul_field] at hd
+  exact DFunLike.congr_fun hd.symm v
+
 end OpenPartialHomeomorph
+
+namespace TauCeti
+
+variable {S E F : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The field chart change over the spatial substitution `σ`, acting on phase coordinates
+at a fixed spatial point. -/
+def cotangentChartChange (σ : S → S) (f : S → E → F) (g : S → F → E) (x : S) :
+    E × StrongDual ℝ E → F × StrongDual ℝ F :=
+  cotangentPointTransform (f x) (g x) |(fderiv ℝ σ x).det|
+
+/-- At a fixed spatial point the multiplier is the absolute Jacobian of `σ`. -/
+@[simp]
+theorem cotangentChartChange_apply (σ : S → S) (f : S → E → F) (g : S → F → E) (x : S) :
+    cotangentChartChange σ f g x =
+      cotangentPointTransform (f x) (g x) |(fderiv ℝ σ x).det| :=
+  (rfl)
+
+end TauCeti

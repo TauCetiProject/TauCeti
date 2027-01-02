@@ -70,8 +70,14 @@ variable {E : Type*}
 
 /-- `u` with datum `u₀` is **admissible** for the entropy pair `(η, q)`: the entropy inequality
 `∂ₜη(u) + ∂ₓq(u) ≤ 0` holds in the sense of distributions on `[0, ∞) × ℝ`, with the initial term,
-that is `∫₀^∞ ∫ (∂ₜφ η(u) + ∂ₓφ q(u)) dx dt + ∫ φ(0, x) η(u₀(x)) dx ≥ 0` for every nonnegative
-`C¹` function `φ` of compact support on `ℝ × ℝ` (time first, then space). -/
+that is `∫₀^∞ ∫ (∂ₜφ η(u) + ∂ₓφ q(u)) dx dt + ∫ φ(0, x) η(u₀(x)) dx ≥ 0` for every nonnegative `C¹`
+function `φ` of compact support on `ℝ × ℝ` (time first, then space).
+
+The integrals are Bochner integrals, which are `0` for a function that is not integrable. So the
+definition is meant for `η(u)`, `q(u)` locally integrable on `[0, ∞) × ℝ` and `η(u₀)` locally
+integrable; otherwise the inequality can hold without content. These conditions hold for measurable
+`u` and `u₀` with values in a compact set on which `η` and `q` are continuous, the usual setting for
+entropy solutions. -/
 def IsEntropyAdmissible (η q : E → ℝ) (u₀ : ℝ → E) (u : ℝ → ℝ → E) : Prop :=
   ∀ φ : ℝ × ℝ → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ → (∀ z, 0 ≤ φ z) →
     0 ≤ (∫ t in Ioi 0, ∫ x, (fderiv ℝ φ (t, x) (1, 0) * η (u t x)

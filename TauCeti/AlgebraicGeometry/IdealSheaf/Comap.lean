@@ -37,8 +37,13 @@ divisor sums with pullback.
   `I.comap f` is the inverse image of the complement of the support of `I`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.coe_support_comap_inv`: the support of `I.comap e.inv`
   along a scheme isomorphism `e : X ≅ Y` is the image of the support of `I` under `e.hom`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.map_hom_eq_comap_inv`,
+  `AlgebraicGeometry.Scheme.IdealSheafData.map_inv_eq_comap_hom`: the direct image along an
+  isomorphism is the inverse image along its inverse.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_eq_top_iff`: `I.comap f` is the unit ideal sheaf
   exactly when `f` maps into the complement of the support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.support_comap_mono`: inverse image preserves inclusions
+  between supports.
 * `AlgebraicGeometry.Scheme.IdealSheafData.compl_support_mul_comap_le_preimage_right` bounds the
   complement of the support of a product by the inverse image of the complement of one factor's
   support.
@@ -178,6 +183,22 @@ theorem coe_support_comap_inv (I : X.IdealSheafData) (e : X ≅ Y) :
     (I.comap σ.inv).comap σ.hom = I := by
   rw [← comap_comp, σ.hom_inv_id, comap_id]
 
+/-- The direct image of an ideal sheaf along an isomorphism is its inverse image along the
+inverse. -/
+theorem map_hom_eq_comap_inv (I : X.IdealSheafData) (e : X ≅ Y) :
+    I.map e.hom = I.comap e.inv := by
+  apply le_antisymm
+  · have h : ((I.map e.hom).comap e.hom).comap e.inv ≤ I.comap e.inv :=
+      comap_mono e.inv (I.comap_map_le e.hom)
+    rwa [← comap_comp, e.inv_hom_id, comap_id] at h
+  · rw [le_map_iff_comap_le, ← comap_comp, e.hom_inv_id, comap_id]
+
+/-- The direct image of an ideal sheaf along the inverse of an isomorphism is its inverse image
+along the isomorphism. -/
+theorem map_inv_eq_comap_hom (I : Y.IdealSheafData) (e : X ≅ Y) :
+    I.map e.inv = I.comap e.hom :=
+  I.map_hom_eq_comap_inv e.symm
+
 section
 
 variable (σ : X ≅ Y) (I : X.IdealSheafData)
@@ -208,6 +229,12 @@ theorem comap_eq_top_iff (I : Y.IdealSheafData) (f : X ⟶ Y) :
   rw [← support_eq_bot_iff, ← compl_support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
     ← TopologicalSpace.Opens.coe_eq_univ]
   simp [TopologicalSpace.Closeds.compl]
+
+/-- Inverse image preserves inclusions between supports. -/
+theorem support_comap_mono {I J : Y.IdealSheafData} (hle : I.support ≤ J.support) (f : X ⟶ Y) :
+    (I.comap f).support ≤ (J.comap f).support := by
+  rw [support_comap, support_comap]
+  exact fun _ hx ↦ hle hx
 
 /-- Inverse image preserves inclusions between the open complements of supports. -/
 theorem compl_support_comap_mono {I J : Y.IdealSheafData}

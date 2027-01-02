@@ -40,7 +40,8 @@ injective map intertwining two functions transport preimage witnesses
 and that an equivalence intertwining two endomaps transports involutivity
 (`Equiv.involutive_iff_of_intertwine`). Inverting both equivalences in a commuting square
 retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`), and two equivalences
-that agree away from one point are equal (`Equiv.ext_of_forall_ne`). The permutation
+that agree away from one point are equal (`Equiv.ext_of_forall_ne`), while two that agree away
+from two points exchange their values there (`Equiv.apply_eq_apply_of_forall_ne`). The permutation
 `Equiv.subtypeCongr e f`, glued from an equivalence `e` of two subtypes and an equivalence `f` of
 their complements, acts by `e` on the first subtype and by `f` off it
 (`Equiv.subtypeCongr_apply_of_pos`, `Equiv.subtypeCongr_apply_of_neg`, and their forms
@@ -301,5 +302,17 @@ theorem ext_of_forall_ne {α β : Sort*} {e f : α ≃ β} {a : α} (h : ∀ x �
     refine f.symm_apply_eq.1 (by_contra fun hy => hy ?_)
     exact e.injective ((h _ hy).trans (f.apply_symm_apply _))
   · exact h x hx
+
+/-- Two equivalences which agree away from two points `a` and `b` exchange their values there: if
+`f b = e a`, then `e b = f a`. -/
+theorem apply_eq_apply_of_forall_ne {α β : Sort*} {e f : α ≃ β} {a b : α}
+    (h : ∀ x, x ≠ a → x ≠ b → e x = f x) (hab : f b = e a) : e b = f a := by
+  obtain ⟨x, hx⟩ := e.surjective (f a)
+  by_cases hxa : x = a
+  · subst hxa
+    rwa [f.injective (hab.trans hx)]
+  by_cases hxb : x = b
+  · exact hxb ▸ hx
+  · exact absurd (f.injective ((h x hxa hxb).symm.trans hx)) hxa
 
 end Equiv

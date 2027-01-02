@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbi
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -290,12 +291,11 @@ theorem integral_floerEnergyDensity_image_positiveEndChart_add_cappedComparison
         (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
         (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
         (fun z ↦ u (positiveEndChart q (z + (R + 3, 0)))) z :=
-  integral_image_eq_integral_of_eq_abs_det_smul hΩm
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hΩm
     ((injOn_positiveEndChart_add q (R + 3) t₀).mono hΩb)
-    (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q _ z).differentiableAt)
+    (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q (R + 3, 0) z).hasFDerivWithinAt)
     fun z hz ↦ by
-      rw [(hasFDerivAt_positiveEndChart_add q _ z).fderiv,
-        abs_of_pos (det_fderiv_positiveEndChart_pos q _), smul_eq_mul]
+      rw [abs_of_pos (det_fderiv_positiveEndChart_pos q _), smul_eq_mul]
       exact ω.floerEnergyDensity_comp_positiveEndChart_add_cappedComparison hH hHs hR (hΩR z hz)
         (hu z hz)
 
@@ -505,8 +505,7 @@ theorem
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_negative_endComponent hω h₀
       (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
-      (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
-        contMDiff_snd)) hHq hHqs hD he he_inj hc hJc hLt
+      (contMDiff_toEndomorphism_endSign_mul q hJs) hHq hHqs hD he he_inj hc hJc hLt
   refine ⟨δ, hδ, fun Ω t₀ R u A hΩ hΩD hΩb hR2 hΩR hu hfl hA harea ↦ ?_⟩
   have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
     (hHs r).of_le (by norm_num)
@@ -834,11 +833,12 @@ theorem
   refine ⟨fun z hz ↦
     ω.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison h₀ hJp
       hH hHs hR2 (hσ z hz) (hud _) (hfl _),
-    (integrableOn_image_iff_of_eq_abs_det_smul hΩm
+    ((volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul hΩm
       ((injOn_positiveEndChart_add q (R + 3) 0).mono hΩb)
-      (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q _ z).differentiableAt) fun z hz ↦ by
-        rw [hden z hz, (hasFDerivAt_positiveEndChart_add q _ z).fderiv,
-          abs_of_pos (det_fderiv_positiveEndChart_pos q _), smul_eq_mul]).1 hint.integrableOn,
+      (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q (R + 3, 0) z).hasFDerivWithinAt)
+      fun z hz ↦ by
+        rw [hden z hz, abs_of_pos (det_fderiv_positiveEndChart_pos q _),
+          smul_eq_mul]).1 hint.integrableOn,
     ?_⟩
   -- The energy over the half-strip is the energy of the solution over its image.
   rw [← ω.integral_floerEnergyDensity_image_positiveEndChart_add_cappedComparison hH hHs
@@ -921,8 +921,7 @@ theorem
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_translates_negative_endComponent
       hω h₀ (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
-      (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
-        contMDiff_snd)) (periodic_positiveEndHamiltonian (hH q))
+      (contMDiff_toEndomorphism_endSign_mul q hJs) (periodic_positiveEndHamiltonian (hH q))
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) he he_inj
   refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
   -- The translated solutions solve the plane equation on half-cylinders exhausting the cylinder.
@@ -1037,8 +1036,7 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparis
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendsto_setIntegral_ball_off_translates_negative_endComponent hω h₀
       (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
-      (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
-        contMDiff_snd)) (periodic_positiveEndHamiltonian (hH q))
+      (contMDiff_toEndomorphism_endSign_mul q hJs) (periodic_positiveEndHamiltonian (hH q))
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) he he_inj
   refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
   -- The translated solutions solve the plane equation on half-cylinders exhausting the cylinder.
@@ -1234,8 +1232,7 @@ theorem exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparis
   have hHq' := contMDiff_uncurry_positiveEndHamiltonian (hHs q)
   obtain ⟨hJz, hJt, hKsper, hKtper, -⟩ := negativePlane_data_of_ends h₀ (fun _ ↦ hJ q _)
     (periodic_comp_endSign_mul (q := q) hJp)
-    ((hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
-      contMDiff_snd)).of_le (by norm_num)) hHq
+    ((contMDiff_toEndomorphism_endSign_mul q hJs).of_le (by norm_num)) hHq
   -- The translated solutions solve the plane equation on half-cylinders exhausting the cylinder,
   -- so a further subsequence `χ` carries a bubble tree at every bubbling point.
   have hw (k : ℕ) :=
@@ -1270,8 +1267,7 @@ theorem exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparis
   -- The limit solves the plane equation of `H'_q` and `t ↦ J_q(±t)` off the translates of `Z`.
   exact exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_negative_endComponent hω h₀
     (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
-    (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
-      contMDiff_snd)) hHq (contMDiff_uncurry_positiveEndHamiltonian hHqs) he he_inj hde hnd hv hvper
-    hvfl hint
+    (contMDiff_toEndomorphism_endSign_mul q hJs) hHq (contMDiff_uncurry_positiveEndHamiltonian hHqs)
+    he he_inj hde hnd hv hvper hvfl hint
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

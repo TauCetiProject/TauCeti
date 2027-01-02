@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Trace
+-- Proof-only: kernels of coprime polynomials in an endomorphism.
+import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
 # Endomorphisms annihilated by a split quadratic
@@ -19,11 +24,15 @@ An endomorphism `f` of an `R`-module with `(f - ρ₁ • 1) * (f - ρ₂ • 1)
 eigenvalue unless `f = ρ₂ • 1`: otherwise `f - ρ₁ • 1` would be injective and force
 `f - ρ₂ • 1 = 0`. Over a domain, acting on a torsion-free module, every eigenvalue of such an `f`
 is `ρ₁` or `ρ₂`. So when `f` is neither `ρ₁ • 1` nor `ρ₂ • 1`, its eigenvalues are exactly `ρ₁`
-and `ρ₂`.
+and `ρ₂`. Over any commutative ring, if `ρ₁ - ρ₂` is a unit, the module is the direct sum of the
+`ρ₁`- and `ρ₂`-eigenspaces of `f`. Over a field in finite dimension, when `ρ₁ ≠ ρ₂`, their
+dimensions sum to `dim V` and the trace of `f` is `dim (eigenspace f ρ₁) * ρ₁ +
+dim (eigenspace f ρ₂) * ρ₂`.
 
 ## Main results
 
 * `TauCeti.sub_smul_one_mul_sub_smul_one`: the expansion of `(a - ρ₁ • 1) * (a - ρ₂ • 1)`.
+* `TauCeti.sub_smul_one_mul_sub_smul_one_comm`: the two factors commute.
 * `TauCeti.sub_smul_one_mul_sub_smul_one_eq_smul_add`: changing the first root,
   `(a - t • 1) * (a - d • 1) = (c - t) • (a - d • 1) + (a - c • 1) * (a - d • 1)`.
 * `TauCeti.sub_smul_one_mul_sub_smul_one_eq_zero_iff`: `(a - ρ₁ • 1) * (a - ρ₂ • 1) = 0` exactly
@@ -37,11 +46,25 @@ and `ρ₂`.
 * `Module.End.exists_eigenvector_of_apply_apply_eq_sq_smul`: if `f (f v) = c ^ 2 • v` for a
   nonzero `v`, then any submodule containing `v` and `f v` contains a nonzero eigenvector of `f`
   for `c` or `-c`.
+* `Module.End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero`: over any commutative ring, if
+  `(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` and `ρ₁ - ρ₂` is a unit, the `ρ₁`- and `ρ₂`-eigenspaces of `f`
+  are complementary.
+* `Module.End.finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero`: over a field
+  in finite dimension, when `ρ₁ ≠ ρ₂`, their dimensions add up to the dimension of the space.
+* `Module.End.trace_eq_of_sub_smul_one_mul_eq_zero`: over a field in finite dimension, when
+  `ρ₁ ≠ ρ₂`, the trace of `f` is `dim (eigenspace f ρ₁) * ρ₁ + dim (eigenspace f ρ₂) * ρ₂`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- The factors `(a - ρ₁ • 1)` and `(a - ρ₂ • 1)` commute in an `R`-algebra. -/
+theorem sub_smul_one_mul_sub_smul_one_comm {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (a : A) (ρ₁ ρ₂ : R) :
+    (a - ρ₁ • 1) * (a - ρ₂ • 1) = (a - ρ₂ • 1) * (a - ρ₁ • 1) := by
+  exact ((Commute.refl a).sub_right ((Commute.one_right a).smul_right ρ₂)).sub_left
+    ((Commute.one_left _).smul_left ρ₁)
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 
@@ -67,6 +90,8 @@ theorem sub_smul_one_mul_sub_smul_one_eq_zero_iff {a : A} {ρ₁ ρ₂ : R} :
 end TauCeti
 
 namespace Module.End
+
+section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {f : End R M} {ρ₁ ρ₂ : R}
 
@@ -100,8 +125,7 @@ theorem hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero [IsDomain R] [IsTorsionFre
   rintro (rfl | rfl)
   · exact hasEigenvalue_of_sub_smul_one_mul_eq_zero h h₂
   · refine hasEigenvalue_of_sub_smul_one_mul_eq_zero ?_ h₁
-    rw [TauCeti.sub_smul_one_mul_sub_smul_one, add_comm _ ρ₁, mul_comm _ ρ₁,
-      ← TauCeti.sub_smul_one_mul_sub_smul_one, h]
+    rwa [TauCeti.sub_smul_one_mul_sub_smul_one_comm]
 
 /-- If `f (f v) = c ^ 2 • v` for a nonzero `v`, then `f` has an eigenvector for `c` or `-c` in any
 submodule containing `v` and `f v`: either `f v = -(c • v)`, or `f v + c • v` is a nonzero
@@ -115,5 +139,50 @@ theorem exists_eigenvector_of_apply_apply_eq_sq_smul {W : Submodule R M} {c : R}
       fun h0 ↦ h (eq_neg_of_add_eq_zero_left h0), .inl ?_⟩
     rw [map_add, hf, map_smul]
     module
+
+/-- **The two eigenspaces of a split quadratic are complementary**: if
+`(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` and `ρ₁ - ρ₂` is a unit, the module is the direct sum of the
+`ρ₁`- and `ρ₂`-eigenspaces of `f`. -/
+theorem isCompl_eigenspace_of_sub_smul_one_mul_eq_zero (h : (f - ρ₁ • 1) * (f - ρ₂ • 1) = 0)
+    (hρ : IsUnit (ρ₁ - ρ₂)) : IsCompl (f.eigenspace ρ₁) (f.eigenspace ρ₂) := by
+  have hc := Polynomial.isCoprime_X_sub_C_of_isUnit_sub hρ
+  have haeval (ρ : R) : Polynomial.aeval f (Polynomial.X - Polynomial.C ρ) = f - ρ • 1 := by
+    simp [Algebra.algebraMap_eq_smul_one]
+  rw [eigenspace_def, eigenspace_def, ← haeval, ← haeval]
+  exact isCompl_ker_aeval_of_isCoprime hc (by rw [map_mul, haeval, haeval, h])
+
+end CommRing
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  {f : End K V} {ρ₁ ρ₂ : K}
+
+/-- Over a field, if an endomorphism `f` of a finite-dimensional space satisfies
+`(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` with `ρ₁ ≠ ρ₂`, then the dimensions of its `ρ₁`- and
+`ρ₂`-eigenspaces add up to the dimension of the space. -/
+theorem finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
+    (h : (f - ρ₁ • 1) * (f - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
+    Module.finrank K (f.eigenspace ρ₁) + Module.finrank K (f.eigenspace ρ₂) =
+      Module.finrank K V :=
+  Submodule.finrank_add_eq_of_isCompl
+    (isCompl_eigenspace_of_sub_smul_one_mul_eq_zero h (sub_ne_zero.mpr hρ).isUnit)
+
+/-- Over a field, if an endomorphism `f` of a finite-dimensional space satisfies
+`(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` with `ρ₁ ≠ ρ₂`, then its trace is
+`dim (eigenspace f ρ₁) * ρ₁ + dim (eigenspace f ρ₂) * ρ₂`. -/
+theorem trace_eq_of_sub_smul_one_mul_eq_zero
+    (h : (f - ρ₁ • 1) * (f - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
+    LinearMap.trace K V f =
+      (Module.finrank K (f.eigenspace ρ₁) : K) * ρ₁ +
+        (Module.finrank K (f.eigenspace ρ₂) : K) * ρ₂ := by
+  rw [LinearMap.trace_eq_trace_restrict_add_trace_restrict
+      (isCompl_eigenspace_of_sub_smul_one_mul_eq_zero h (sub_ne_zero.mpr hρ).isUnit) f
+      (f.mem_invtSubmodule_iff_forall_mem_of_mem.mp (eigenspace_mem_invtSubmodule f ρ₁))
+      (f.mem_invtSubmodule_iff_forall_mem_of_mem.mp (eigenspace_mem_invtSubmodule f ρ₂)),
+    restrict_eigenspace, restrict_eigenspace]
+  simp [mul_comm]
+
+end Field
 
 end Module.End

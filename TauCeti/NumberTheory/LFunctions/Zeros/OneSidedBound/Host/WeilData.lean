@@ -12,8 +12,11 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 
+public import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Ideal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LatticeTrace
+import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.Integrality
 import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.InverseDifferent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Existence
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
@@ -48,6 +51,9 @@ every uniformiser of a finite place fixed by conjugation.
 * `TauCeti.OneSidedBound.Parameters.hostWeilData_j`: `j = -1/√-d`.
 * `TauCeti.OneSidedBound.Parameters.hostWeilData_α`: `α` is the finite Weil idele of `β` and
   `Φ_{q₁}′(ζ)`.
+* `TauCeti.OneSidedBound.Parameters.inv_hostWeilData_α_mul_algebraMap_mem_sIntegralAdeles_iff`
+  compares the integrality of a host vector and its finite Weil image above each rational prime
+  coprime to `q₁`.
 * `TauCeti.OneSidedBound.Parameters.apply_hostWeilData_j`: `τ(j) = i/√d` for `τ` in the CM type.
 * `TauCeti.OneSidedBound.Parameters.traceOne_hostWeilData`: `(1 - j⁻¹)/2 = (1 + √-d)/2`.
 
@@ -60,6 +66,11 @@ For the frame of the powers of `ζ` these data satisfy:
   `(j, k)` with `w j` and `γ k` in `𝔞₀`, that row of the frame matrix sends the real image of
   `star δ • γ` into every subgroup of `ℂ` stable under the integers of `ℚ(√-d)` that contains
   `b * conj δ` (the host case of `TauCeti.WeilData.frameMatrix_mulVec_realImage_star_smul_mem`).
+* `TauCeti.OneSidedBound.Parameters.mem_toFractionalIdeal_of_isIntegral`: every algebraic integer
+  of the host lies in `𝔞₀`.
+* `TauCeti.OneSidedBound.Parameters.baseField_ringOfIntegers_mul_mem`: every additive subgroup of
+  `ℂ` stable under multiplication by `cmOmega P.d` is stable under multiplication by integers of
+  `ℚ(√-d)`.
 The tight frame of the powers of `ζ` is the case `z = ζ` of
 `TauCeti.OneSidedBound.Parameters.sum_embedding_pow_mul_conj_of_isPrimitiveRoot` in
 `Place/Host.lean`.
@@ -73,7 +84,9 @@ This follows `New.Parameters.instWeilDataE`,
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). The
 inverse-different condition is checked here on ideals through
 `TauCeti.GlobalNumberFields.spanSingleton_mul_toFractionalIdeal_finiteWeilIdele_mul_star`, in place
-of the source's place-by-place valuations.
+of the source's place-by-place valuations. The integrality result follows
+`New.Parameters.isIntegralAbove_of_finiteImage_mem`
+in `grh/src/New/Derivatives/Vacuum/Divisibility.lean` of the same formalization.
 
 The frame lemmas are adapted from `New.Parameters.mul_sum_mul_conj_mem_lattice` in
 `src/New/Derivatives/Vacuum/TightFrames.lean` and from `New.Parameters.traceOne_eq_betaKInE` in
@@ -194,6 +207,22 @@ def hostWeilData : WeilData (P.hostCMType s) where
     finiteWeilIdele (P.hostField s) (P.hostTraceOne s) (P.hostCyclotomicDerivative_ne_zero s) :=
   (rfl)
 
+open IsDedekindDomain.FiniteAdeleRing in
+open scoped FiniteAdeleRing in
+/-- For `p` coprime to the cyclotomic order, a host vector is integral at every place whose
+prime ideal contains `p` exactly when its finite Weil image is integral there. -/
+theorem inv_hostWeilData_α_mul_algebraMap_mem_sIntegralAdeles_iff {p : ℕ}
+    (hp : p.Coprime (P.q₁ s)) {ι : Type*} (y : ι → P.hostField s) :
+    let S : Set (HeightOneSpectrum (𝓞 (P.hostField s))) := {w | (p : 𝓞 (P.hostField s)) ∉ w.asIdeal}
+    (∀ i, (↑((P.hostWeilData s).α⁻¹) : 𝔸ᶠ[𝓞 (P.hostField s), P.hostField s]) *
+      algebraMap _ _ (y i) ∈ sIntegralAdeles _ _ S) ↔ ∀ i, y i ∈ S.integer (P.hostField s) := by
+  dsimp only
+  rw [P.hostWeilData_α s]
+  have hpc : IsCoprime (p : 𝓞 (P.hostField s)) (P.hostCyclotomicDerivative s) :=
+    hp.cast.of_isCoprime_of_dvd_right (P.hostCyclotomicDerivative_dvd s)
+  exact forall_congr' fun i ↦ inv_finiteWeilIdele_mul_algebraMap_mem_sIntegralAdeles_iff
+    (β := P.hostTraceOne s) (P.hostCyclotomicDerivative_ne_zero s) hpc (y i)
+
 /-- The element `j` of the host Weil data is `-1/√-d`. -/
 theorem hostWeilData_j : (P.hostWeilData s).j = -(P.hostSqrt s : P.hostField s)⁻¹ := (rfl)
 
@@ -211,7 +240,7 @@ theorem traceOne_hostWeilData : (P.hostWeilData s).traceOne = P.hostTraceOne s :
 section Frame
 
 open IsDedekindDomain.FiniteAdeleRing _root_.Matrix
-open scoped ComplexConjugate
+open scoped ComplexConjugate nonZeroDivisors
 
 /-- Every embedding of the host CM type sends the trace-one element of the host Weil data to
 `ω = (1 + √-d) / 2`. -/
@@ -257,6 +286,52 @@ theorem frameMatrix_mulVec_realImage_star_smul_mem {n I : Type*} [Fintype n] [De
   · rw [IntermediateField.algebraMap_apply]
     exact hΛ a l hl
   · rwa [IntermediateField.algebraMap_apply]
+
+open scoped nonZeroDivisors in
+/-- **Torsion periods of the frame forms of the host.** Let `Λ ⊂ ℂ` be stable under the integers
+of the quadratic base, let `b * conj δ ∈ Λ` for some nonzero `δ ∈ ℚ(√-d)`, and let `i = (j, k)` be
+a row index. Then, with no integrality condition on `w j` or `γ k`, row `i` of the frame matrix of
+the host Weil data at scale `b` sends the real image of every rational vector `γ` to a torsion
+point of `Λ` (the host case of
+`TauCeti.WeilData.frameMatrix_mulVec_realImage_mem_torsionPoints`). -/
+theorem frameMatrix_mulVec_realImage_mem_torsionPoints {n I : Type*} [Fintype n] [DecidableEq n]
+    {Λ : Submodule ℤ ℂ}
+    (hΛ : ∀ a : 𝓞 P.baseField, ∀ l ∈ Λ, ((a : P.baseField) : ℂ) * l ∈ Λ)
+    {b : ℂ} {δ : P.baseField} (hδ : δ ≠ 0) (hb : b * conj (δ : ℂ) ∈ Λ)
+    {w : I → P.hostField s} {γ : n → P.hostField s} (i : I × n) :
+    ((P.hostWeilData s).frameMatrix n b w *ᵥ (P.hostWeilData s).realImage γ) i ∈
+      Λ.torsionPoints := by
+  have hδc : algebraMap P.baseField ℂ (star δ) = conj (δ : ℂ) := by
+    rw [NumberField.IsCMField.complexEmbedding_star, IntermediateField.algebraMap_apply,
+      Complex.star_def]
+  refine (P.hostWeilData s).frameMatrix_mulVec_realImage_mem_torsionPoints
+    (algebraMap P.baseField ℂ)
+    (Set.ext fun _ ↦ P.mem_hostCMType_iff_comp_algebraMap s)
+    (fun a l hl ↦ ?_) (star_ne_zero.2 hδ) (by rw [hδc]; exact hb) i
+  rw [IntermediateField.algebraMap_apply]
+  exact hΛ a l hl
+
+open scoped nonZeroDivisors in
+/-- Every algebraic integer of the host lies in the Weil fractional ideal `𝔞₀` of
+`P.hostWeilData s`. -/
+theorem mem_toFractionalIdeal_of_isIntegral {x : P.hostField s} (hx : IsIntegral ℤ x) :
+    x ∈ (toFractionalIdeal (P.hostWeilData s).α :
+      FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)) :=
+  algebraMap_mem_toFractionalIdeal_of_inv_mem_integralAdeles (P.hostWeilData s).α
+    (by rw [P.hostWeilData_α s]
+        exact inv_finiteWeilIdele_mem_integralAdeles (P.hostField s) (P.hostTraceOne s)
+          (P.hostCyclotomicDerivative_ne_zero s))
+    (⟨x, hx⟩ : 𝓞 (P.hostField s))
+
+/-- Every additive subgroup of `ℂ` stable under multiplication by `cmOmega P.d` is stable under
+multiplication by integers of `P.baseField`. -/
+theorem baseField_ringOfIntegers_mul_mem {S : Type*} [SetLike S ℂ] [AddSubgroupClass S ℂ] {Λ : S}
+    (hω : ∀ l ∈ Λ, cmOmega P.d * l ∈ Λ) (a : 𝓞 P.baseField) {l : ℂ} (hl : l ∈ Λ) :
+    ((a : P.baseField) : ℂ) * l ∈ Λ :=
+  mul_mem_of_exists_int_add_mul_cmOmega hω
+    ((exists_map_ringOfIntegers_eq_iff_cmOmega P.finrank_baseField P.discr_baseField
+      (by have := P.d_mod_eight; omega) (algebraMap P.baseField ℂ)
+      ((a : P.baseField) : ℂ)).mp ⟨a, rfl⟩) hl
 
 end Frame
 

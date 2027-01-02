@@ -10,11 +10,18 @@ public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.Polynomial.Factors
 
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.Card
+import TauCeti.RingTheory.Ideal.Quotient.Totient
 import TauCeti.RingTheory.NormTrace.Pi
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
 /-!
 # The field factors of `K[X] ⧸ (f)` and its square classes
@@ -23,7 +30,8 @@ For `f` a nonzero squarefree polynomial over a field `K`, the Chinese Remainder 
 `K[X] ⧸ (f)` with the product of the fields `K[X] ⧸ (p)` over the distinct monic irreducible
 factors `p` of `f` (`Polynomial.Factors f`). This file records that decomposition, the
 projections onto the factors, and the induced decomposition of the group of `n`-th power classes
-of units — the group underlying the `2`-Selmer group of an étale algebra.
+of units — the group underlying the `2`-Selmer group of an étale algebra. For any nonzero `f`,
+`K[X] ⧸ (f)` is the product of the local rings `K[X] ⧸ (p ^ e)`, `e` the multiplicity of `p` in `f`.
 
 Throughout, the group of `n`-th power classes of units of a commutative monoid `α` is spelled
 as the quotient `αˣ ⧸ (powMonoidHom n).range`, matching
@@ -35,6 +43,8 @@ transport of that quotient along an equivalence is in
 ## Main definitions
 
 * `AdjoinRoot.equivPiFactors`: `K[X] ⧸ (f) ≃ₐ[K] Π p, K[X] ⧸ (p)`.
+* `AdjoinRoot.equivPiPrimePowers`: for `f` nonzero, not necessarily squarefree,
+  `K[X] ⧸ (f) ≃ₐ[K] Π p, K[X] ⧸ (p ^ e)`, with `e` the multiplicity of `p` in `f`.
 * `AdjoinRoot.projFactor`: the projection onto the factor `K[X] ⧸ (p)`, as a `K`-algebra map.
 * `AdjoinRoot.modPowEquivPiFactors`: the `n`-th power classes of units of `K[X] ⧸ (f)` are the
   product of those of its field factors.
@@ -43,28 +53,39 @@ transport of that quotient along an equivalence is in
 
 * `AdjoinRoot.isSeparable_of_separable`: each field factor is a separable extension of `K` when
   `f` is separable — the hypothesis `IsIntegralClosure.isDedekindDomain` needs.
+* `AdjoinRoot.isLocalRing_pow`: for `g` irreducible and `e ≠ 0`, `K[X] ⧸ (g ^ e)` is a local ring.
+  `AdjoinRoot.isLocalRing_pow_multiplicity` is the case of the factors of `equivPiPrimePowers`.
 * `AdjoinRoot.norm_eq_prod_norm_projFactor`: the norm of `K[X] ⧸ (f)` over `K` is the product of
   the norms of the field factors.
 * `AdjoinRoot.modPow_mk_eq_one_iff_forall_factors`: a class of units is trivial exactly when all
   its components at the field factors are.
 * `AdjoinRoot.exists_forall_mk_eq_primeFactors`: residues at the prime factors of a polynomial
   come from one polynomial.
+* `AdjoinRoot.ncard_degree_lt_forall_mk_mem`: the polynomials of degree less than `deg f` with
+  prescribed sets of classes at the field factors are counted by the product of the set sizes.
+* `Polynomial.ncard_degree_lt_isCoprime` counts residues coprime to a squarefree `f` by the product
+  `∏ (q ^ deg g - 1)` over its monic irreducible factors `g`, where `q = Nat.card K`.
 
 ## Motivation
 
 The `2`-descent map of the weak Mordell–Weil theorem lands in the square classes of `K[X] ⧸ (f)`
 for `f` the Weierstrass cubic, and is controlled one field factor at a time;
 `modPowEquivPiFactors` and `modPow_mk_eq_one_iff_forall_factors` are what let a statement about the
-classes be checked componentwise. Nothing here mentions a curve.
+classes be checked componentwise. Nothing here mentions a curve. The rings `K[X] ⧸ (p ^ e)` handle
+repeated factors, for example in the Frobenius-fixed subalgebra of Berlekamp's algorithm.
 
 ## Provenance
 
-Adapted, with the author's proofs, from Michael Stoll's `EllipticCurves` project
+The declarations on `f.Factors` are adapted, with the author's proofs, from Michael Stoll's project
 (`github.com/MichaelStollBayreuth/EllipticCurves`, Apache-2.0, at commit `66889eada51a`),
 `EllipticCurves/Mathlib/Basic.lean`, section `EtaleDecomposition`. The source abbreviates the
 group of `n`-th power classes as `Units.modPow`; here it is the quotient directly. The source is
 written against Lean `v4.32.0`; this is a forward port. `norm_eq_prod_norm_projFactor` is the
 source's lemma of that name at its later revision `3bfe124`.
+`exists_forall_mk_eq_primeFactors` follows from `Polynomial.exists_forall_map_dvd_sub_primeFactors`.
+
+The coprime residue count `Polynomial.ncard_degree_lt_isCoprime` is adapted from B. Braams,
+`lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`.
 -/
 
 public section
@@ -81,6 +102,14 @@ instance instFactIrreducible (p : f.Factors) : Fact (Irreducible (p : K[X])) := 
 
 instance instFiniteDimensional (p : f.Factors) : FiniteDimensional K (AdjoinRoot (p : K[X])) :=
   (powerBasis p.irreducible.ne_zero).finite
+
+/-- For an irreducible polynomial `g` over a field and `e ≠ 0`, the quotient `K[X] ⧸ (g ^ e)` is a
+local ring. -/
+theorem isLocalRing_pow {g : K[X]} (hg : Irreducible g) {e : ℕ} (he : e ≠ 0) :
+    IsLocalRing (AdjoinRoot (g ^ e)) := by
+  have : (Ideal.span {g}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hg
+  have := Ideal.isLocalRing_quotient_pow (Ideal.span {g}) he
+  exact (powQuotEquiv g e).symm.toRingEquiv.isLocalRing
 
 lemma minpoly_root_factor (p : f.Factors) : minpoly K (root (p : K[X])) = (p : K[X]) := by
   simpa using AdjoinRoot.minpoly_powerBasis_gen_of_monic p.monic
@@ -113,6 +142,58 @@ lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Fa
   let : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
   exact equivPiOfPairwiseCoprime_mk (fun _ _ h ↦ Factors.isCoprime h)
     (Factors.associated_prod hsq).symm q p
+
+open UniqueFactorizationMonoid in
+/-- **Chinese Remainder Theorem** for `AdjoinRoot`: for `f` nonzero, `K[X] ⧸ (f)` is the product
+of the rings `K[X] ⧸ (p ^ e)` over the monic irreducible factors `p` of `f`, where `e` is the
+multiplicity of `p` in `f`. -/
+noncomputable def equivPiPrimePowers [DecidableEq K] (hf : f ≠ 0) :
+    AdjoinRoot f ≃ₐ[K]
+      ((p : primeFactors f) → AdjoinRoot ((p : K[X]) ^ multiplicity (p : K[X]) f)) :=
+  equivPiOfPairwiseCoprime (TauCeti.pairwise_isCoprime_pow_primeFactors f (multiplicity · f))
+    ((TauCeti.associated_prod_primeFactors_pow_multiplicity hf).symm.trans
+      (.of_eq ((primeFactors f).prod_coe_sort fun p ↦ p ^ multiplicity p f).symm))
+
+/-- `equivPiPrimePowers` reduces a polynomial modulo each prime power. -/
+@[simp]
+theorem equivPiPrimePowers_mk [DecidableEq K] (hf : f ≠ 0) (q : K[X])
+    (p : UniqueFactorizationMonoid.primeFactors f) :
+    equivPiPrimePowers hf (mk f q) p = mk ((p : K[X]) ^ multiplicity (p : K[X]) f) q :=
+  equivPiOfPairwiseCoprime_mk _ _ q p
+
+open UniqueFactorizationMonoid in
+/-- For a monic irreducible factor `p` of `f`, with multiplicity `e` in `f`, the factor
+`K[X] ⧸ (p ^ e)` of `equivPiPrimePowers` is a local ring. -/
+theorem isLocalRing_pow_multiplicity [DecidableEq K] {p : K[X]} (hp : p ∈ primeFactors f) :
+    IsLocalRing (AdjoinRoot (p ^ multiplicity p f)) :=
+  isLocalRing_pow (irreducible_of_mem_primeFactors hp)
+    ((multiplicity_ne_zero (finiteMultiplicity_of_mem_primeFactors hp)).mpr
+      (dvd_of_mem_primeFactors hp))
+
+/-- **Counting residues by their components.** For `f` squarefree and a set `s p` of classes in
+each field factor `K[X] ⧸ (p)`, the polynomials `a` of degree less than `deg f` whose class modulo
+every monic irreducible factor `p` lies in `s p` are as many as the product of the sizes of the
+`s p`. Here an infinite set has `ncard` zero. -/
+theorem ncard_degree_lt_forall_mk_mem [Fintype f.Factors] (hsq : Squarefree f)
+    (s : ∀ p : f.Factors, Set (AdjoinRoot (p : K[X]))) :
+    {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors, mk (p : K[X]) a ∈ s p}.ncard =
+      ∏ p, (s p).ncard := by
+  have hf := hsq.ne_zero
+  -- Reduction modulo `f`, followed by the Chinese remainder map, is a bijection from the
+  -- polynomials of degree `< deg f` onto the product of the field factors.
+  have hbij : Set.BijOn (fun (a : K[X]) (p : f.Factors) ↦ mk (p : K[X]) a)
+      {a | a.degree < f.natDegree} Set.univ := by
+    rw [← degree_eq_natDegree hf]
+    exact ((equivPiFactors hf hsq).bijective.bijOn_univ.comp
+      (bijOn_mk_degree_lt (leadingCoeff_ne_zero.mpr hf).isUnit)).congr
+      fun a _ ↦ funext (equivPiFactors_mk hf hsq a)
+  have hset : {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors, mk (p : K[X]) a ∈ s p} =
+      {a : K[X] | a.degree < f.natDegree} ∩
+        (fun (a : K[X]) (p : f.Factors) ↦ mk (p : K[X]) a) ⁻¹' Set.univ.pi s := by
+    ext a
+    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_univ_pi]
+  rw [hset, (hbij.subset_right (Set.subset_univ _)).ncard_eq]
+  simp only [Set.ncard_def, Set.encard_pi_eq_prod_encard, ENat.toNat_prod]
 
 /-- The projection of `K[X] ⧸ (f)` onto the field factor `K[X] ⧸ (p)`, as a `K`-algebra map. -/
 noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :
@@ -188,5 +269,38 @@ theorem exists_forall_mk_eq_primeFactors [DecidableEq K] {P : K[X]}
   simpa only [Polynomial.map_id] using hw q
 
 end AdjoinRoot
+
+namespace Polynomial
+
+open UniqueFactorizationMonoid
+
+variable {K : Type*} [Field K] {f : K[X]}
+
+/- Adapted from B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`. -/
+/-- **The number of coprime residues.** For `f` squarefree, the number of polynomials of degree less
+than `deg f` that are coprime to `f` is `∏ (q ^ deg g - 1)` over the irreducible factors `g` of `f`,
+where `q` is the number of elements of `K`. For infinite `K` both sides are `0` unless `f` is a
+constant, when both are `1`. -/
+theorem ncard_degree_lt_isCoprime [DecidableEq K] (hsq : Squarefree f) :
+    {a : K[X] | a.degree < f.natDegree ∧ IsCoprime a f}.ncard =
+      ((normalizedFactors f).map fun g ↦ Nat.card K ^ g.natDegree - 1).prod := by
+  have hf := hsq.ne_zero
+  have := Factors.finite hf
+  let := Fintype.ofFinite f.Factors
+  have hset : {a : K[X] | a.degree < f.natDegree ∧ IsCoprime a f} =
+      {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors,
+        AdjoinRoot.mk (p : K[X]) a ∈ {y | y ≠ 0}} := by
+    ext a
+    simp only [Set.mem_ofPred_eq, Factors.isCoprime_iff_forall_not_dvd,
+      Ne, AdjoinRoot.mk_eq_zero]
+  rw [hset, AdjoinRoot.ncard_degree_lt_forall_mk_mem hsq,
+    Factors.normalizedFactors_eq_map_univ_val hsq, Multiset.map_map,
+    ← Finset.prod_eq_multiset_prod]
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  rw [Function.comp_apply, ← AdjoinRoot.natCard_eq_pow_natDegree_of_monic p.monic,
+    ← Nat.card_units, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr unitsEquivNeZero.symm
+
+end Polynomial
 
 end

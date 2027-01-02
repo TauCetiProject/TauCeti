@@ -28,8 +28,10 @@ coordinate Hopf algebras.
 
 Reductivity over a field is invariant under every field extension
 (`TauCeti.reductiveCommHopfAlgProperty.baseChange_iff`). Hence every fiber of a reductive group
-scheme is reductive, not only the geometric ones, and reductivity over a ring descends along
-faithfully flat ring maps, in every characteristic.
+scheme is reductive, not only the geometric ones, reductivity over a ring descends along
+faithfully flat ring maps, and over a field the relative notion agrees with the fieldwise one
+(`TauCeti.reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty`), in every
+characteristic.
 
 ## References
 
@@ -113,5 +115,13 @@ theorem tensorProduct {K : FiniteTypeCommHopfAlgCat.{u, u} R}
     (fun _ _ _ ↦ reductiveCommHopfAlgProperty.tensorProduct) hH hK
 
 end reductiveCommHopfAlgPropertyOver
+
+/-- **Over a field, reductivity over the base is reductivity**: every geometric fiber of a
+reductive group over a field is reductive, in every characteristic. -/
+theorem reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty {k : Type u} [Field k]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} :
+    reductiveCommHopfAlgPropertyOver k G ↔ reductiveCommHopfAlgProperty k G :=
+  ⟨fun hG ↦ hG.reductiveCommHopfAlgProperty, fun hG ↦
+    (reductiveCommHopfAlgPropertyOver_iff k G).mpr ⟨hG.smooth, fun _ _ _ _ ↦ hG.baseChange⟩⟩
 
 end TauCeti

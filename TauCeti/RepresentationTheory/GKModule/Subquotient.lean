@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Noetherian.Basic
 import TauCeti.RepresentationTheory.Admissible.Quotient
+import TauCeti.RepresentationTheory.GKModule.Hom
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -67,10 +68,8 @@ instance isSemisimpleRepresentation_submodule [M.ρ.IsSemisimpleRepresentation]
 theorem hasFiniteMultiplicities_quotient [M.ρ.IsSemisimpleRepresentation]
     (hM : M.ρ.HasFiniteMultiplicities) (N : GKSubmodule M) :
     (M.quotient N).ρ.HasFiniteMultiplicities :=
-  hM.of_surjective
-    (⟨(LieSubmodule.Quotient.mk' N.toLieSubmodule).toLinearMap, fun g ↦ LinearMap.ext fun v ↦
-      (M.quotient_ρ_apply_mk N g v).symm⟩ : IntertwiningMap M.ρ (M.quotient N).ρ)
-    (LieSubmodule.Quotient.surjective_mk' N.toLieSubmodule)
+  hM.of_surjective N.mkQ.toIntertwiningMap
+    (by simpa only [Hom.coe_toIntertwiningMap] using N.mkQ_surjective)
 
 namespace IsHarishChandraModule
 

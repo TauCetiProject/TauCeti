@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Shift.ShiftSequence
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # Bounds on the vertices of a distinguished triangle
@@ -16,7 +17,13 @@ vertex satisfies that bound and the third vertex satisfies the bound shifted by 
 
 Truncations keep bounds: if `X ≥ a` then `τ_{< b} X ≥ a`, and if `X ≤ b` then `τ_{≥ a} X ≤ b`,
 for all `a` and `b` (`isGE_truncLT_obj`, `isLE_truncGE_obj`). Mathlib's instances for this take
-`[IsTriangulated D]`; these take only `[Pretriangulated D]`.
+`[IsTriangulated D]`; these take only `[Pretriangulated D]`. The first one is also stated for the
+truncation `τ_{≤ b}` (`isGE_truncLE_obj`).
+
+Retracts of bounded objects are bounded, since truncation functors preserve retracts.
+
+The objects of the full subcategories of the aisle `t.le n` and of the coaisle `t.ge n` satisfy
+their bound by instances.
 
 A distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `X ≤ n₀` and `Z ≥ n₁`, where `n₀ + 1 = n₁`, is
 isomorphic to the truncation triangle `τ_{≤ n₀} Y ⟶ Y ⟶ τ_{≥ n₁} Y ⟶ …` of `Y`, by an isomorphism
@@ -35,6 +42,21 @@ namespace CategoryTheory.Triangulated.TStructure
 
 variable {D : Type*} [Category* D] [Preadditive D] [HasZeroObject D] [HasShift D ℤ]
   [∀ (n : ℤ), (shiftFunctor D n).Additive] [Pretriangulated D] (t : TStructure D)
+
+instance (n : ℤ) (X : (t.le n).FullSubcategory) : t.IsLE X.obj n := ⟨X.property⟩
+
+instance (n : ℤ) (X : (t.ge n).FullSubcategory) : t.IsGE X.obj n := ⟨X.property⟩
+
+/-- A retract of a bounded object is bounded for the same t-structure. -/
+instance : t.bounded.IsStableUnderRetracts where
+  of_retract {Y Z} r h := by
+    obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := h
+    exact ⟨⟨a, (t.isGE_iff_isZero_truncLT_obj a Y).2
+      (ObjectProperty.prop_of_retract IsZero (r.map (t.truncLT a))
+        ((t.isGE_iff_isZero_truncLT_obj a Z).1 ha))⟩,
+      ⟨b, (t.isLE_iff_isZero_truncGT_obj b Y).2
+        (ObjectProperty.prop_of_retract IsZero (r.map (t.truncGT b))
+          ((t.isLE_iff_isZero_truncGT_obj b Z).1 hb))⟩⟩
 
 /-- The first vertex has lower bound `n` if the second has bound `n`
 and the third has bound `n - 1`. -/
@@ -59,6 +81,10 @@ instance isGE_truncLT_obj (X : D) (a b : ℤ) [t.IsGE X a] : t.IsGE ((t.truncLT 
       (by dsimp; infer_instance)
   · have := t.isGE_of_ge X b a
     exact t.isGE_of_isZero (t.isZero_truncLT_obj_of_isGE b X) a
+
+/-- If `X ≥ a`, then its truncation `τ_{≤ b} X` is `≥ a`. -/
+instance isGE_truncLE_obj (X : D) (a b : ℤ) [t.IsGE X a] : t.IsGE ((t.truncLE b).obj X) a :=
+  t.isGE_truncLT_obj X a (b + 1)
 
 /-- If `X ≤ b`, then its truncation `τ_{≥ a} X` is `≤ b`. -/
 instance isLE_truncGE_obj (X : D) (a b : ℤ) [t.IsLE X b] : t.IsLE ((t.truncGE a).obj X) b := by

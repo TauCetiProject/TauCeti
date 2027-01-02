@@ -42,6 +42,8 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
   `AbsoluteValue.mem_maximalIdeal_valuationSubring_iff`,
   `AbsoluteValue.isUnit_valuationSubring_iff`: the nonunits of the valuation subring are the
   elements with `w x < 1` and its units are the elements with `w x = 1`.
+* `AbsoluteValue.valuation_valuationSubring_le_iff`, `AbsoluteValue.dvd_valuationSubring_iff`: the
+  valuation of the valuation subring and divisibility in it compare absolute values.
 * `AbsoluteValue.residue_eq_zero_iff`, `AbsoluteValue.charP_residueField`: the residue map kills
   exactly the elements with `w x < 1`, so the residue field has characteristic `p` when
   `w p < 1` for a prime `p`. Two elements have the same residue exactly when `w (a - b) < 1`
@@ -133,6 +135,23 @@ theorem isUnit_valuationSubring_iff (hw : IsNonarchimedean w) {a : w.valuationSu
   rw [← not_iff_not, ← mem_nonunits_iff, ← mem_maximalIdeal,
     mem_maximalIdeal_valuationSubring_iff]
   exact ⟨fun h ↦ h.ne, fun h ↦ lt_of_le_of_ne a.property h⟩
+
+/-- The valuation of the valuation subring of `w` orders the elements of the field as `w` does. -/
+@[simp]
+theorem valuation_valuationSubring_le_iff (hw : IsNonarchimedean w) {x y : K} :
+    (w.valuationSubring hw).valuation x ≤ (w.valuationSubring hw).valuation y ↔ w x ≤ w y := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [(w.nonneg x).ge_iff_eq']
+  · rw [← div_le_one₀ (w.pos hy), ← map_div₀, ← mem_valuationSubring_iff hw,
+      ← ValuationSubring.valuation_le_one_iff, map_div₀,
+      div_le_one₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hy))]
+
+/-- In the valuation subring of `w`, `a` divides `b` if and only if `w b ≤ w a`. -/
+theorem dvd_valuationSubring_iff (hw : IsNonarchimedean w) {a b : w.valuationSubring hw} :
+    a ∣ b ↔ w b ≤ w a := by
+  rw [← valuation_valuationSubring_le_iff hw, ValuationSubring.valuation_le_iff,
+    dvd_iff_exists_eq_mul_left]
+  simp only [Subtype.ext_iff, MulMemClass.coe_mul, eq_comm]
 
 /-- The residue map of the valuation subring of `w` kills exactly the elements with
 `w x < 1`. -/

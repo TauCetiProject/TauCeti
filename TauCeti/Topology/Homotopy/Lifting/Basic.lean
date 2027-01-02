@@ -24,11 +24,14 @@ spaces in arbitrary universes.  Covering maps have it for every space
 (`TauCeti.HasHomotopyLiftingProperty.pullback`), restriction over a subset of the base
 (`TauCeti.HasHomotopyLiftingProperty.restrictPreimage`) and restriction to a subset of the total
 space closed under joining by paths (`TauCeti.HasHomotopyLiftingProperty.comp_subtypeVal`), and
-homotopy lifting of
+passes to postcomposition on mapping spaces out of a locally compact space `K` from the test space
+`A × K` (`TauCeti.HasHomotopyLiftingProperty.postcomp`); homotopy lifting of
 `U.restrictPreimage p` lifts homotopies valued in `U`
 (`TauCeti.HasHomotopyLiftingProperty.exists_lift_of_mem`); it depends on the space only up to
 homeomorphism (`Homeomorph.hasHomotopyLiftingProperty_iff`), passes from open subsets along open
-embeddings (`TauCeti.HasHomotopyLiftingProperty.of_isOpenEmbedding`), and a map with it lifts paths
+embeddings (`TauCeti.HasHomotopyLiftingProperty.of_isOpenEmbedding`), a map homotopic to one that
+lifts then lifts as well (`TauCeti.HasHomotopyLiftingProperty.exists_homotopic_comp_eq`), and a map
+with it lifts paths
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift`), from fibre to fibre
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift_fiber`), so that a point of the total space
 over the path component of `b` is joined to the fibre over `b`
@@ -67,6 +70,17 @@ homotopy `G : I × A → E` starting at `f`. -/
 @[expose] def HasHomotopyLiftingProperty (p : E → B) (A : Type w) [TopologicalSpace A] : Prop :=
   ∀ (f : C(A, E)) (H : C(I × A, B)), (∀ a, H (0, a) = p (f a)) →
     ∃ G : C(I × A, E), p ∘ G = H ∧ ∀ a, G (0, a) = f a
+
+/-- **A map homotopic to a map that lifts lifts, up to homotopy of the lift.** If `p` has the
+homotopy lifting property with respect to `A` and `p ∘ f ≃ g` for maps `f : A → E` and `g : A → B`,
+then `g = p ∘ f'` for some `f' ≃ f`. -/
+theorem HasHomotopyLiftingProperty.exists_homotopic_comp_eq {p : C(E, B)}
+    (h : HasHomotopyLiftingProperty p A) (f : C(A, E)) {g : C(A, B)}
+    (hfg : (p.comp f).Homotopic g) : ∃ f' : C(A, E), f.Homotopic f' ∧ p.comp f' = g := by
+  obtain ⟨H⟩ := hfg
+  obtain ⟨G, hG, hG₀⟩ := h f H.toContinuousMap H.apply_zero
+  exact ⟨G.comp ((ContinuousMap.const A 1).prodMk (.id A)), ⟨⟨G, hG₀, by simp⟩⟩,
+    ContinuousMap.ext fun a ↦ (congrFun hG (1, a)).trans (H.apply_one a)⟩
 
 /-- A map with the homotopy lifting property with respect to a nonempty space lifts paths: a path
 in `B` starting at `p e` lifts to a path in `E` starting at `e`. -/
@@ -263,6 +277,20 @@ theorem HasHomotopyLiftingProperty.of_isOpenEmbedding
     {e : A → A'} (he : Topology.IsOpenEmbedding e) :
     HasHomotopyLiftingProperty p A :=
   (h (Set.range e) he.isOpen_range).of_homeomorph he.toHomeomorph
+
+/-- **The homotopy lifting property for mapping spaces.** If `q` has the homotopy lifting property
+with respect to `A × K` and `K` is locally compact, then postcomposition with `q`, from `C(K, E)` to
+`C(K, B)`, has the homotopy lifting property with respect to `A`. -/
+theorem HasHomotopyLiftingProperty.postcomp {K : Type*} [TopologicalSpace K] [LocallyCompactSpace K]
+    {q : C(E, B)} (h : HasHomotopyLiftingProperty q (A × K)) :
+    HasHomotopyLiftingProperty (q.comp : C(K, E) → C(K, B)) A := by
+  intro f H hH
+  obtain ⟨G, hG, hG₀⟩ := h f.uncurry
+    (H.uncurry.comp ⟨fun x : I × A × K ↦ ((x.1, x.2.1), x.2.2), by fun_prop⟩)
+    fun a ↦ DFunLike.congr_fun (hH a.1) a.2
+  refine ⟨(G.comp ⟨fun x : (I × A) × K ↦ (x.1.1, x.1.2, x.2), by fun_prop⟩).curry,
+    funext fun x ↦ ContinuousMap.ext fun k ↦ congrFun hG (x.1, x.2, k),
+    fun a ↦ ContinuousMap.ext fun k ↦ hG₀ (a, k)⟩
 
 end TauCeti
 

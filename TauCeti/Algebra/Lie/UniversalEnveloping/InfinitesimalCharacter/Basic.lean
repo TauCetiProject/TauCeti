@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Antipode
 public import TauCeti.Algebra.Lie.UniversalEnveloping.CenterEigenspace
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Dual
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Infinitesimal characters and generalized infinitesimal characters
@@ -79,6 +80,8 @@ of these characters on the trace-form Casimir of `gl n` are computed in
 
 * `TauCeti.UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_iff`,
   `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.apply`: the defining property.
+* `TauCeti.UniversalEnvelopingAlgebra.exists_hasInfinitesimalCharacter_iff`: a torsion-free module
+  has an infinitesimal character exactly when the centre acts by scalars.
 * `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.ker_le_annihilator`: for a
   compatible `U(L)`-module structure, the ideal `ker χ` of the centre acts by zero.
 * `TauCeti.UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_iff_centerEigenspace_eq_top`.
@@ -451,6 +454,20 @@ theorem hasInfinitesimalCharacter_of_subsingleton [Subsingleton M]
     (χ : Subalgebra.center R U →ₐ[R] R) : HasInfinitesimalCharacter R L M χ :=
   hasInfinitesimalCharacter_iff.mpr fun _ _ ↦ Subsingleton.elim _ _
 
+/-- A torsion-free Lie module has an infinitesimal character exactly when every element of the
+centre of the universal enveloping algebra acts by a scalar. -/
+theorem exists_hasInfinitesimalCharacter_iff [IsCancelMulZero R] [Module.IsTorsionFree R M] :
+    (∃ χ : Subalgebra.center R U →ₐ[R] R, HasInfinitesimalCharacter R L M χ) ↔
+      ∀ z, ∃ c : R, ∀ m : M, centralAction R L M z m = c • m := by
+  refine ⟨fun ⟨χ, hχ⟩ z ↦ ⟨χ z, hχ.apply z⟩, fun h ↦ ?_⟩
+  obtain _ | _ := subsingleton_or_nontrivial M
+  · exact ⟨liftCharacter R L 0, hasInfinitesimalCharacter_of_subsingleton _⟩
+  choose c hc using h
+  obtain ⟨m, hm⟩ := exists_ne (0 : M)
+  exact ⟨(centralAction R L M).eigenvalueHomOfJointEigenvector c m hm
+    fun z ↦ Module.End.mem_eigenspace_iff.2 (hc z m),
+    hasInfinitesimalCharacter_iff.2 fun z m ↦ by simpa using hc z m⟩
+
 namespace HasInfinitesimalCharacter
 
 /-- **Uniqueness of the infinitesimal character** of a nonzero torsion-free module. -/
@@ -484,6 +501,13 @@ theorem of_surjective {χ : Subalgebra.center R U →ₐ[R] R}
   hasInfinitesimalCharacter_iff.mpr fun z n ↦ by
     obtain ⟨m, rfl⟩ := hf n
     rw [← map_centralAction, h.apply, map_smul]
+
+/-- Isomorphic Lie modules have the same infinitesimal characters. -/
+theorem _root_.LieModuleEquiv.hasInfinitesimalCharacter_iff (e : M ≃ₗ⁅R,L⁆ N)
+    {χ : Subalgebra.center R U →ₐ[R] R} :
+    HasInfinitesimalCharacter R L M χ ↔ HasInfinitesimalCharacter R L N χ :=
+  ⟨fun h ↦ h.of_surjective e.toLieModuleHom e.surjective,
+    fun h ↦ h.of_injective e.toLieModuleHom e.injective⟩
 
 /-- A Lie submodule has the infinitesimal character of the module. -/
 theorem lieSubmodule {χ : Subalgebra.center R U →ₐ[R] R}
