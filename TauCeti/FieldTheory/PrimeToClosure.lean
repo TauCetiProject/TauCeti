@@ -14,6 +14,7 @@ import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Algebra.Polynomial.XPow.Splits
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.PurelyInseparable.Exponent
 
@@ -411,21 +412,16 @@ theorem isAlgClosed_of_forall_finrank_eq_pow {F : Type u} [Field F]
 
 open Polynomial in
 /-- If every finite extension of `F` has degree a power of `p`, and `p` is invertible in `F`, then
-`F` contains a primitive `p`-th root of unity: the cyclotomic polynomial of a prime `p` has degree
-`p - 1`, so it splits over `F`. -/
+`F` contains a primitive `p`-th root of unity: if `p` is prime, all polynomials over `F` of degree
+less than `p` split. -/
 theorem exists_isPrimitiveRoot_of_forall_finrank_eq_pow {F : Type u} [Field F]
     (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
     (hpF : IsUnit (p : F)) : ∃ ζ : F, IsPrimitiveRoot ζ p := by
   have : NeZero (p : F) := ⟨hpF.ne_zero⟩
   by_cases hp : p.Prime
-  · have hdeg : (cyclotomic p F).natDegree = p - 1 := by
-      rw [natDegree_cyclotomic, Nat.totient_prime hp]
-    have hs : (cyclotomic p F).Splits :=
+  · exact exists_isPrimitiveRoot_of_forall_natDegree_lt fun f hf ↦
       .of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow
-        (fun _ ↦ exists_natDegree_eq_pow_of_forall_finrank_eq_pow hF) (by have := hp.pos; omega)
-    obtain ⟨ζ, hζ⟩ := hs.exists_eval_eq_zero
-      (natDegree_pos_iff_degree_pos.1 (by have := hp.two_le; omega)).ne'
-    exact ⟨ζ, isRoot_cyclotomic_iff.1 hζ⟩
+        (fun _ ↦ exists_natDegree_eq_pow_of_forall_finrank_eq_pow hF) hf
   · have := isAlgClosed_of_forall_finrank_eq_pow hF hp
     exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot F p
 

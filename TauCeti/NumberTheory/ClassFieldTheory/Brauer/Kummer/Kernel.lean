@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.BaseChange
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.GaloisSymbol
 import TauCeti.Algebra.CrossedProduct.Cyclic.Norm
 import TauCeti.Algebra.SymbolAlgebra.CrossedProduct
-import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Functoriality
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.BaseChange
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.SymbolAlgebra
