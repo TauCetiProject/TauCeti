@@ -12,7 +12,6 @@ import TauCeti.Analysis.Approximation.BestUniformApproximation
 import TauCeti.Analysis.Approximation.Rational.Existence
 import TauCeti.Analysis.Approximation.Rational.ValleePoussin
 import TauCeti.Topology.ContinuousMap.Compact
-import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The alternation theorem for best rational approximation
@@ -74,29 +73,6 @@ open Metric Polynomial RatFunc Set
 namespace TauCeti
 
 variable {a b : ℝ} {m n : ℕ}
-
-/-- A rational function of type `(m, n)` without poles on `[a, b]` is a quotient `p / q` of
-polynomials of degrees at most `m` and `n` with `q` positive on `[a, b]`. -/
-theorem exists_eq_div_forall_eval_pos_of_mem_rationalSet {g : C(Icc a b, ℝ)}
-    (hg : g ∈ rationalSet a b m n) :
-    ∃ p q : ℝ[X], p.natDegree ≤ m ∧ q.natDegree ≤ n ∧ (∀ x ∈ Icc a b, 0 < q.eval x) ∧
-      ∀ x : Icc a b, g x = p.eval (x : ℝ) / q.eval (x : ℝ) := by
-  rcases lt_or_ge b a with hba | hab
-  · -- `[a, b]` is empty.
-    have hx (x : ℝ) (hx : x ∈ Icc a b) : False := (hx.1.trans hx.2).not_gt hba
-    exact ⟨0, 1, by simp, by simp, fun x h ↦ (hx x h).elim, fun x ↦ (hx x x.property).elim⟩
-  obtain ⟨p, q, hp, hq, hq₀, hpq⟩ := mem_rationalSet_iff_exists_polynomial.1 hg
-  have ha : a ∈ Icc a b := left_mem_Icc.2 hab
-  -- Having no zero on `[a, b]`, `q` has the sign of `q a` there.
-  have hpos (x : ℝ) (hx : x ∈ Icc a b) : 0 < q.eval a * q.eval x := by
-    by_contra! h
-    obtain ⟨z, -, hz⟩ := (q.continuous.comp continuous_subtypeVal :
-      Continuous fun y : Icc a b ↦ q.eval (y : ℝ)).exists_mem_Icc_eq_zero_of_mul_nonpos
-      (show (⟨a, ha⟩ : Icc a b) ≤ ⟨x, hx⟩ from hx.1) h
-    exact hq₀ z z.property hz
-  refine ⟨C (q.eval a) * p, C (q.eval a) * q, (natDegree_C_mul_le _ _).trans hp,
-    (natDegree_C_mul_le _ _).trans hq, fun x hx ↦ by simpa using hpos x hx, fun x ↦ ?_⟩
-  rw [hpq x, eval_mul, eval_mul, eval_C, mul_div_mul_left _ _ (hq₀ a ha)]
 
 /-- If `μ ≤ |q| ≤ Q` and `|t| ≤ |q| / 2`, then `q + t ≠ 0` and `1 / (q (q + t))` lies between
 `1 / (2 Q ^ 2)` and `2 / μ ^ 2`. -/
@@ -174,7 +150,7 @@ theorem exists_mem_rationalSet_norm_sub_lt (hab : a ≤ b) (f : C(Icc a b, ℝ))
   -- The reweighted perturbation estimate, with the weights `1 / (q (q + ε v))`.
   obtain ⟨ε₀, hε₀, hlt⟩ := (f - g).exists_pos_forall_norm_sub_smul_lt_norm_of_inner_pos
     (w.toContinuousMapOn (Icc a b)) he (fun x hx ↦ by
-      simpa [Real.inner_apply, mul_comm] using hpos x (by simpa using hx)) (β := β) hα
+      simpa [Real.inner_apply, mul_comm] using hpos x (by simpa using hx)) hα β
   set ε := min ε₀ ε₁
   have hε : ε ∈ Ioc 0 ε₁ := ⟨lt_min hε₀ hε₁, min_le_right _ _⟩
   have hden' (x : Icc a b) : (r.denom + C ε * v).eval (x : ℝ) ≠ 0 :=
@@ -316,18 +292,11 @@ private theorem exists_mem_rationalSet_forall_eq_of_abs_eq (f : C(Icc a b, ℝ))
       (natDegree_add_le _ _).trans (max_le hp₁ hp₂), (natDegree_add_le _ _).trans (max_le hq₁ hq₂),
       fun x hx ↦ (hq ⟨x, hx⟩).ne', fun _ ↦ rfl⟩,
     (ContinuousMap.norm_le _ hE).2 fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · have hpos := hq x
-    rw [eval_add] at hpos
-    rw [Real.norm_eq_abs, ← mul_le_mul_iff_of_pos_left hpos, ← abs_of_pos hpos, ← abs_mul,
-      abs_of_pos hpos, hmed x]
-    calc |q₁.eval (x : ℝ) * (f - g₁) x + q₂.eval (x : ℝ) * (f - g₂) x|
-        ≤ q₁.eval (x : ℝ) * |(f - g₁) x| + q₂.eval (x : ℝ) * |(f - g₂) x| := by
-          refine (abs_add_le _ _).trans_eq ?_
-          rw [abs_mul, abs_mul, abs_of_pos (hq₁₀ _ x.property), abs_of_pos (hq₂₀ _ x.property)]
-      _ ≤ _ := by
-          have := hq₁₀ _ x.property
-          have := hq₂₀ _ x.property
-          nlinarith [hE₁ x, hE₂ x]
+  · -- A positive weighted average of two values in `[-E, E]` lies in `[-E, E]`.
+    rw [Real.norm_eq_abs, abs_le]
+    obtain ⟨_, _⟩ := abs_le.1 (hE₁ x)
+    obtain ⟨_, _⟩ := abs_le.1 (hE₂ x)
+    constructor <;> nlinarith [hmed x, hq₁₀ _ x.property, hq₂₀ _ x.property]
   · have h₁x := eq_of_add_mul_eq_mul_add_mul (hq₁₀ _ x.property) (hq₂₀ _ x.property) (hE₁ x)
       (hE₂ x) hx (hmed x)
     have h₂x := eq_of_add_mul_eq_mul_add_mul (hq₂₀ _ x.property) (hq₁₀ _ x.property) (hE₂ x)

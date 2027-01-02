@@ -105,7 +105,7 @@ The weights arise from nonlinear perturbations: a curve `ε ↦ e - ε • (g_ε
 `g_ε` stays in a fixed interval `[α, β]` still decreases the norm. -/
 theorem _root_.ContinuousMap.exists_pos_forall_norm_sub_smul_lt_norm_of_inner_pos [CompactSpace K]
     {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] (e w : C(K, F)) (he : e ≠ 0)
-    (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) {α β : ℝ} (hα : 0 < α) :
+    (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) {α : ℝ} (hα : 0 < α) (β : ℝ) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε ∈ Set.Ioc 0 ε₀, ∀ g : C(K, ℝ), (∀ x, g x ∈ Set.Icc α β) →
       ‖e - ε • (g • w)‖ < ‖e‖ := by
   have he' : 0 < ‖e‖ := norm_pos_iff.2 he
@@ -165,8 +165,7 @@ theorem _root_.ContinuousMap.exists_pos_norm_sub_smul_lt_norm_of_inner_pos [Comp
     {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] (e w : C(K, F)) (he : e ≠ 0)
     (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) :
     ∃ ε : ℝ, 0 < ε ∧ ‖e - ε • w‖ < ‖e‖ := by
-  obtain ⟨ε, hε, h⟩ := e.exists_pos_forall_norm_sub_smul_lt_norm_of_inner_pos w he hw one_pos
-    (β := 1)
+  obtain ⟨ε, hε, h⟩ := e.exists_pos_forall_norm_sub_smul_lt_norm_of_inner_pos w he hw one_pos 1
   exact ⟨ε, hε, by simpa using h ε ⟨hε, le_rfl⟩ 1 fun _ ↦ by simp⟩
 
 /-- If `w` has the sign of `e` at every point where `|e|` attains `‖e‖`, then a small step from `e`

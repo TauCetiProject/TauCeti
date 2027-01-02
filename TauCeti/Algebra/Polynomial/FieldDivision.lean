@@ -22,8 +22,8 @@ whose larger degree is `d`, Bézout's identity holds with degree bounds: every p
 at most `2 d` is `a q - p b` with `deg a ≤ d` and `deg b ≤ d`
 (`Polynomial.exists_mul_sub_mul_eq_of_isCoprime`). In other words the linear map
 `(a, b) ↦ a q - p b` from pairs of polynomials of degree at most `d` onto the polynomials of degree
-at most `2 d` is surjective. More generally, for `p ≠ 0` and `deg q ≤ m`, every polynomial of
-degree at most `m + deg p` is `a q - p b` with `deg a ≤ deg p` and `deg b ≤ m`
+at most `2 d` is surjective. More generally, for coprime `p ≠ 0` and `q` with `deg q ≤ m`, every
+polynomial of degree at most `m + deg p` is `a q - p b` with `deg a ≤ deg p` and `deg b ≤ m`
 (`Polynomial.exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le`).
 
 For `q ≠ 0`, the Euclidean quotient `p / q` is the only polynomial `s` for which `p - s * q` has
