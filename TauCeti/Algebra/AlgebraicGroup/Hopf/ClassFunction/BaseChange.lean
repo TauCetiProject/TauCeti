@@ -111,6 +111,15 @@ theorem coe_classFunctionsBaseChangeEquiv (z : S ⊗[R] classFunctions R H) :
   | tmul s f => exact coe_classFunctionsBaseChangeEquiv_tmul s f
   | add x y hx hy => simp only [map_add, Subalgebra.coe_add, hx, hy]
 
+/-- Over a flat commutative `R`-algebra `S`, the class-function comparison for the commutative
+Hopf algebra `H` commutes with an `R`-algebra automorphism of `S` acting on the scalar factor. -/
+theorem _root_.AlgEquiv.coe_classFunctionsBaseChangeEquiv_smul (σ : S ≃ₐ[R] S)
+    (z : S ⊗[R] classFunctions R H) :
+    (classFunctionsBaseChangeEquiv R S H (σ • z) : S ⊗[R] H) =
+      σ • (classFunctionsBaseChangeEquiv R S H z : S ⊗[R] H) := by
+  rw [coe_classFunctionsBaseChangeEquiv, coe_classFunctionsBaseChangeEquiv]
+  exact ScalarAut.baseChangeMap_smul (classFunctions R H).val σ z
+
 /-- Pullback of class functions commutes with the flat base-change isomorphisms. -/
 theorem _root_.BialgHom.classFunctionsMap_comp_classFunctionsBaseChangeEquiv
     {L : Type*} [CommRing L] [_root_.HopfAlgebra R L]
