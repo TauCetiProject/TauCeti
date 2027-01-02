@@ -17,12 +17,12 @@ This file proves the closure and coding theorems for canonical Gödel `β`-seque
 * `L2.IsIncSeq.le_of_seqAt`: entries of a strictly increasing sequence dominate their index.
 * `L2.existsUnique_isSeqCode_of_isSigma01`: every `Σ⁰₁`-definable relation that is total and
   functional on `{i | i < l}` has a unique canonical sequence code of length `l`.
-* `L2.existsUnique_constSeqCode`, `L2.existsUnique_incSeq_id`, `L2.existsUnique_concatSeq`,
-  `L2.existsUnique_extendsSeq`, `L2.existsUnique_seqCode`, `L2.existsUnique_prefix_of_isSeqCode`,
-  and `L2.existsUnique_extendsSeq_of_isSeqCode_add_one`: constant sequences, identity sequences,
-  concatenation, extension, general coding of coded functions on `{i | i < l}`, truncation, and
-  deconstruction in models of `basicAxioms` and `Σ⁰₁` induction (without needing `Σ⁰₀`
-  comprehension).
+* `L2.existsUnique_constSeqCode`, `L2.existsUnique_singletonSeq`, `L2.existsUnique_incSeq_id`,
+  `L2.existsUnique_concatSeq`, `L2.existsUnique_extendsSeq`, `L2.existsUnique_seqCode`,
+  `L2.existsUnique_prefix_of_isSeqCode`, and `L2.existsUnique_extendsSeq_of_isSeqCode_add_one`:
+  constant and singleton sequences, identity sequences, concatenation, extension, general coding of
+  coded functions on `{i | i < l}`, truncation, and deconstruction in models of `basicAxioms` and
+  `Σ⁰₁` induction (without needing `Σ⁰₀` comprehension).
 
 ## References
 
@@ -112,6 +112,17 @@ theorem existsUnique_constSeqCode (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kIn
   existsUnique_isSeqCode_of_isSigma01 hB hI (&2 =' &0) (.of_isSigma00 (by simp))
     ![c] Fin.elim0 (fun _ _ _ => by simp [BareFormula.Realize]) (fun _ _ => existsUnique_eq)
 
+/-- Every element `x : N` has a unique canonical singleton sequence code `⟨x⟩` of length `1`
+in any model of `basicAxioms` and `Σ⁰₁` induction. -/
+theorem existsUnique_singletonSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) (x : N) :
+    ∃! s : N, IsSeqCode s one ∧ SeqAt s zero x := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  obtain ⟨s, ⟨hs, hiff⟩, huniq⟩ := existsUnique_constSeqCode hB hI x one
+  refine ⟨s, ⟨hs, (hiff zero x (zero_lt_one hB hI0)).mpr rfl⟩, fun s' ⟨hs', hat⟩ => ?_⟩
+  refine huniq s' ⟨hs', fun i j hi => ?_⟩
+  rw [(lt_one_iff_eq_zero hB hI0).mp hi]
+  exact ⟨fun h => hs'.eq_of_seqAt hB hI0 h hat, fun h => h ▸ hat⟩
+
 /-- For every length `l`, there exists a unique canonical strictly increasing identity sequence
 `⟨0, 1, …, l - 1⟩` in any model of `basicAxioms` and `Σ⁰₁` induction. -/
 theorem existsUnique_incSeq_id (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) (l : N) :
@@ -175,8 +186,7 @@ theorem existsUnique_extendsSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 
     {s l : N} (hs : IsSeqCode s l) (j : N) :
     ∃! s' : N, ExtendsSeq s l j s' := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  obtain ⟨t, ⟨ht, hmem⟩, -⟩ := existsUnique_constSeqCode hB hI j one
-  have hj : SeqAt t zero j := (hmem zero j (zero_lt_one hB hI0)).mpr rfl
+  obtain ⟨t, ⟨ht, hj⟩, -⟩ := existsUnique_singletonSeq hB hI j
   exact (existsUnique_congr fun u => concatSeq_one_iff_extendsSeq hB hI0 ht hj).mp
     (existsUnique_concatSeq hB hI hs ht)
 

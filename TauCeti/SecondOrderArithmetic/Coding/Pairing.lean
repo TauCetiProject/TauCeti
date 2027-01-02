@@ -46,8 +46,10 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
   `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_pair_rel`: coded-set existence for
   `Σ⁰₀`-definable binary and ternary relations encoded via `L2.pair` in models of `basicAxioms`,
   `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
-* `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_projection_of_isSigma0_one`: every
-  `Σ⁰₁` predicate is the first projection of a coded relation under the same assumptions.
+* `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_projection_of_isSigma0_one` and
+  `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_ternary_of_isPi0_one`: every
+  `Σ⁰₁` predicate is the first projection of a coded binary relation, and every binary `Π⁰₁`
+  predicate is the universal projection of a coded ternary relation under the same assumptions.
 * `TauCeti.SecondOrderArithmetic.L2.exists_fst_proj_of_models_sigma0kCA_one` and
   `TauCeti.SecondOrderArithmetic.L2.exists_snd_proj_of_models_sigma0kCA_one`: coded first- and
   second-coordinate projections of arbitrary coded sets under `Σ⁰₁` comprehension.
@@ -426,6 +428,18 @@ theorem exists_codedSet_projection_of_isSigma0_one {n s : ℕ}
   refine ⟨A, fun i => ?_⟩
   rw [BareFormula.Realize, SecondOrder.BoundedFormula.realize_iff_exists_boundExN hB hI]
   exact exists_congr fun u => by simp [hA, pair_inj hB hI, BareFormula.Realize]
+
+/-- Every binary `Π⁰₁` predicate with parameters is the universal projection
+`∀ z, pair (pair i y) z ∈ A` of a coded ternary relation `A`. -/
+theorem exists_codedSet_ternary_of_isPi0_one {n s : ℕ}
+    {φ : BareFormula L2 (n + 2) s} (hφ : φ.IsPi0 1)
+    (ρ : Fin n → N) (σ : Fin s → CodedSet M) :
+    ∃ A : CodedSet M, ∀ i y : N,
+      φ.Realize M (Fin.snoc (Fin.snoc ρ i) y) σ ↔ ∀ z : N, pair (pair i y) z ∈ A := by
+  obtain ⟨θ, hθ, -, heq⟩ := exists_antitone_isSigma00_of_isPi0_one hB hI hφ
+  obtain ⟨A, hA⟩ := exists_codedSet_pair_pair_rel hB hI hCA θ hθ ρ σ (fun _ _ _ => Iff.rfl)
+  refine ⟨A, fun i y => (heq (Fin.snoc (Fin.snoc ρ i) y) σ).trans (forall_congr' fun z => ?_)⟩
+  simp [hA, pair_inj hB hI, BareFormula.Realize]
 
 end PairCodedSets
 
