@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Indization.Category
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import Mathlib.CategoryTheory.ObjectProperty.Ind
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Presentable.Dense
 public import Mathlib.CategoryTheory.RestrictedYoneda
@@ -23,7 +24,9 @@ Every finitely accessible category `𝒜` is equivalent via the restricted Yoned
 ind-completion of a small model of its full subcategory `TauCeti.FinitelyPresented 𝒜` of finitely
 presentable objects (`TauCeti.equivIndFinitelyPresented`).
 
-We also record general presentability helpers used along the way:
+We also record general presentability helpers:
+* every object of a finitely accessible category is a filtered colimit of finitely presentable
+  objects (`CategoryTheory.ObjectProperty.ind_isFinitelyPresentable`);
 * finitely presentable objects are closed under finite coproducts
   (`CategoryTheory.isClosedUnderFiniteCoproducts_isFinitelyPresentable`);
 * `Presheaf.restrictedShrinkYoneda F` satisfies `F ⋙ Presheaf.restrictedShrinkYoneda F ≅ yoneda`
@@ -68,6 +71,12 @@ instance isClosedUnderFiniteCoproducts_isFinitelyPresentable :
         have hfin : HasCardinalLT (Arrow (Discrete J)) (ℵ₀ : Cardinal.{w}) :=
           (hasCardinalLT_aleph0_iff _).mpr inferInstance
         exact isCardinalPresentable_of_isColimit' _ hX.isColimit (ℵ₀ : Cardinal.{w}) hfin }
+
+/-- Every object of a finitely accessible category is a filtered colimit of finitely presentable
+objects. -/
+theorem ObjectProperty.ind_isFinitelyPresentable [IsFinitelyAccessibleCategory.{w} C] (X : C) :
+    ObjectProperty.ind.{w} (ObjectProperty.isFinitelyPresentable.{w} C) X :=
+  (ObjectProperty.ind_iff_exists le_rfl).2 fun {Z} g hZ ↦ ⟨Z, 𝟙 Z, g, Category.id_comp g, hZ⟩
 
 end PresentabilityHelpers
 

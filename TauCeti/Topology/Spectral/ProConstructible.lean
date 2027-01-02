@@ -9,6 +9,7 @@ public import TauCeti.Topology.Spectral.ConstructibleTopology
 public import TauCeti.Topology.Spectral.Prespectral
 public import TauCeti.Topology.Spectral.SpectralMap
 import Mathlib.Topology.WithTopology
+import TauCeti.Topology.Constructible.Basic
 
 /-!
 # Pro-constructible subsets and subspaces
@@ -350,23 +351,13 @@ theorem IsProConstructible.isSpectralMap_subtypeVal (hs : IsProConstructible s) 
 /-- A pro-constructible subspace of a quasi-sober, quasi-separated prespectral space
 has a basis of quasi-compact opens. -/
 theorem IsProConstructible.prespectralSpace (hs : IsProConstructible s) : PrespectralSpace s :=
-  .of_isInducing _ IsEmbedding.subtypeVal.isInducing hs.isSpectralMap_subtypeVal
+  (IsRetrocompact_iff_isSpectralMap_subtypeVal.2 hs.isSpectralMap_subtypeVal).prespectralSpace
 
 /-- A pro-constructible subspace of a quasi-sober, quasi-separated prespectral space
 is quasi-separated. -/
 theorem IsProConstructible.quasiSeparatedSpace (hs : IsProConstructible s) :
-    QuasiSeparatedSpace s := by
-  refine QuasiSeparatedSpace.of_isTopologicalBasis
-    (b := fun U : {U : Set X // IsOpen U ∧ IsCompact U} ↦ ((↑) : s → X) ⁻¹' U.val) ?_ ?_
-  · have h := Topology.IsInducing.isTopologicalBasis (f := ((↑) : s → X))
-      IsEmbedding.subtypeVal.isInducing (PrespectralSpace.isTopologicalBasis (X := X))
-    convert h using 1
-    ext V
-    simp [Set.range, Subtype.exists, eq_comm]
-  · rintro ⟨U, hUo, hUc⟩ ⟨V, hVo, hVc⟩
-    rw [← Set.preimage_inter]
-    exact hs.isSpectralMap_subtypeVal.isCompact_preimage_of_isOpen (hUo.inter hVo)
-      (QuasiSeparatedSpace.inter_isCompact U V hUo hUc hVo hVc)
+    QuasiSeparatedSpace s :=
+  (IsRetrocompact_iff_isSpectralMap_subtypeVal.2 hs.isSpectralMap_subtypeVal).quasiSeparatedSpace
 
 end
 
