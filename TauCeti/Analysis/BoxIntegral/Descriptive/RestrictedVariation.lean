@@ -52,8 +52,6 @@ Series 5, AMS 1994, Chapter V, Definitions 4.2 and 4.4, pp. 82–83, and of B. S
 * `TauCeti.sum_ediam_image_Icc_le_eVariationStarOn`, `TauCeti.AbsContStarOn.exists_sum_ediam_lt`:
   the bound by the restricted variation, and the AC* condition, for families indexed by an
   arbitrary finite set of indices;
-* `TauCeti.eVariationStarOn_add_le_union`: the restricted variation is superadditive over sets one
-  of which lies to the left of the other;
 * `TauCeti.eVariationOn_le_eVariationStarOn`: the variation on `E` is at most the restricted
   variation;
 * `TauCeti.AbsContStarOn.of_ediam_le_lintegral`: `F` is AC* on `E` if its oscillation on every
@@ -214,76 +212,6 @@ theorem sum_ediam_image_Icc_le_eVariationStarOn {ι : Type*} {s : Finset ι} {I 
   obtain ⟨p, hp, hsum⟩ := exists_isIntervalFamilyIn_sum_eq hI hdisj
   rw [← hsum fun q ↦ Metric.ediam (F '' Icc q.1 q.2)]
   exact sum_ediam_le_eVariationStarOn hp
-
-/-- The oscillation of `F` on an interval `[c, d]` with endpoints in `E` is at most the restricted
-variation. -/
-theorem ediam_image_Icc_le_eVariationStarOn {c d : ℝ} (hc : c ∈ E) (hd : d ∈ E) :
-    Metric.ediam (F '' Icc c d) ≤ eVariationStarOn F E := by
-  rcases lt_or_ge d c with hdc | hcd
-  · simp [Icc_eq_empty_of_lt hdc]
-  simpa using sum_ediam_image_Icc_le_eVariationStarOn (F := F) (s := {()}) (I := fun _ ↦ (c, d))
-    (fun _ _ ↦ ⟨hc, hd, hcd⟩) (by simp)
-
-/-- **The restricted variation is superadditive.** If no point of `s` is greater than a point of
-`t`, the restricted variations on `s` and on `t` add up to at most the restricted variation on
-`s ∪ t`. For the identity function on `s = {0}` and `t = {1}`, each singleton has zero
-restricted variation while the union admits the interval `[0, 1]` of oscillation one. -/
-theorem eVariationStarOn_add_le_union {s t : Set ℝ} (h : ∀ x ∈ s, ∀ y ∈ t, x ≤ y) :
-    eVariationStarOn F s + eVariationStarOn F t ≤ eVariationStarOn F (s ∪ t) := by
-  have hne (E : Set ℝ) : Nonempty {p // IsIntervalFamilyIn E p} :=
-    ⟨(0, fun _ ↦ 0), by simp [IsIntervalFamilyIn]⟩
-  refine ENNReal.iSup_add_iSup_le fun ⟨p, hp⟩ ⟨q, hq⟩ ↦ ?_
-  have hpq (i : ℕ) (hi : i < p.1) (j : ℕ) (hj : j < q.1) :
-      Disjoint (Ioo (p.2 i).1 (p.2 i).2) (Ioo (q.2 j).1 (q.2 j).2) :=
-    disjoint_left.2 fun _ hx hx' ↦
-      (hx'.1.trans hx.2).not_ge (h _ (hp.1 i hi).2.1 _ (hq.1 j hj).1)
-  have := sum_ediam_image_Icc_le_eVariationStarOn (F := F) (E := s ∪ t)
-    (s := (Finset.range p.1).disjSum (Finset.range q.1)) (I := Sum.elim p.2 q.2) ?_ ?_
-  · simpa only [Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr] using this
-  · rintro (i | j) hi
-    · have := hp.1 i (by simpa using hi)
-      exact ⟨.inl this.1, .inl this.2.1, this.2.2⟩
-    · have := hq.1 j (by simpa using hi)
-      exact ⟨.inr this.1, .inr this.2.1, this.2.2⟩
-  · rintro (i | i) hi (j | j) hj hij
-    · exact hp.2 (by simpa using hi) (by simpa using hj) (by simpa using hij)
-    · exact hpq i (by simpa using hi) j (by simpa using hj)
-    · exact (hpq j (by simpa using hj) i (by simpa using hi)).symm
-    · exact hq.2 (by simpa using hi) (by simpa using hj) (by simpa using hij)
-
-/-- If `F` has finite restricted variation on `E`, there is a monotone function `w` on the line
-such that `|F y - F x| ≤ w x - w y` for `x ∈ E` and `y ≤ x`, unless `y` lies to the left of all
-of `E`. -/
-theorem exists_monotone_abs_sub_le_of_eVariationStarOn_ne_top (h : eVariationStarOn F E ≠ ∞) :
-    ∃ w : ℝ → ℝ, Monotone w ∧
-      ∀ u ∈ E, ∀ x ∈ E, ∀ y ∈ Icc u x, |F y - F x| ≤ w x - w y := by
-  let W (y : ℝ) : ℝ≥0∞ := ⨆ u ∈ E ∩ Iic y, eVariationStarOn F (E ∩ Iic u)
-  have hfin (y : ℝ) : W y ≠ ∞ :=
-    ne_top_of_le_ne_top h (iSup₂_le fun _ _ ↦ eVariationStarOn_mono inter_subset_left)
-  have hmono : Monotone W := fun y z hyz ↦ biSup_mono fun _ hu ↦ ⟨hu.1, hu.2.trans hyz⟩
-  refine ⟨fun y ↦ (W y).toReal, fun y z hyz ↦ ENNReal.toReal_mono (hfin z) (hmono hyz),
-    fun u₀ hu₀ x hx y hy ↦ ?_⟩
-  have hW : W y + edist (F y) (F x) ≤ W x := by
-    rw [ENNReal.biSup_add (show (E ∩ Iic y).Nonempty from ⟨u₀, hu₀, hy.1⟩)]
-    refine iSup₂_le fun u hu ↦ ?_
-    have hux : u ≤ x := hu.2.trans hy.2
-    calc eVariationStarOn F (E ∩ Iic u) + edist (F y) (F x)
-        ≤ eVariationStarOn F (E ∩ Iic u) + eVariationStarOn F {u, x} := by
-          gcongr
-          exact (Metric.edist_le_ediam_of_mem (mem_image_of_mem F (mem_Icc.2 ⟨hu.2, hy.2⟩))
-            (mem_image_of_mem F (right_mem_Icc.2 hux))).trans
-              (ediam_image_Icc_le_eVariationStarOn (by simp) (by simp))
-      _ ≤ eVariationStarOn F (E ∩ Iic u ∪ {u, x}) :=
-          eVariationStarOn_add_le_union <| by
-            rintro a ha b (rfl | rfl)
-            exacts [ha.2, ha.2.trans hux]
-      _ ≤ eVariationStarOn F (E ∩ Iic x) := eVariationStarOn_mono <| by
-          rintro a (ha | rfl | rfl)
-          exacts [⟨ha.1, ha.2.trans hux⟩, ⟨hu.1, hux⟩, ⟨hx, le_rfl⟩]
-      _ ≤ W x := le_iSup₂_of_le x ⟨hx, le_rfl⟩ le_rfl
-  have := ENNReal.toReal_mono (hfin x) hW
-  rw [ENNReal.toReal_add (hfin y) (edist_ne_top _ _), ← dist_edist, Real.dist_eq] at this
-  exact le_sub_iff_add_le'.2 this
 
 /-- The variation of `F` on `E`, which only sees the values on `E`, is at most the restricted
 variation. -/
