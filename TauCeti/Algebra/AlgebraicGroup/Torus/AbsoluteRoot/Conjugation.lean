@@ -37,12 +37,15 @@ Here `ψ` is given by its coordinate map `e`, from the coordinate algebra of `G'
 
 * `TauCeti.HopfIdeal.IsCharacterConjugation`: an isomorphism between the characters of two tori is
   induced by `ψ` and a point of `G'` over the algebraic closure.
+* `TauCeti.HopfIdeal.characterEquivOfComapEq`: the isomorphism between the characters of closed
+  subgroups which correspond under `ψ`.
 
 ## Main results
 
 * `TauCeti.HopfIdeal.exists_isCharacterConjugation`: such isomorphisms exist for maximal tori.
-* `TauCeti.HopfIdeal.exists_isCharacterConjugation_forall_val_eq`: if `ψ` carries `T` to `T'`, then
-  the restriction of functions describes one of them.
+* `TauCeti.HopfIdeal.isCharacterConjugation_characterEquivOfComapEq`: if `ψ` carries `T` to `T'`,
+  then the isomorphism along `ψ` is one of them. It is computed by restriction of functions
+  (`TauCeti.HopfIdeal.baseChangeMap_mkQuotient_eq_val_characterEquivOfComapEq`).
 * `TauCeti.HopfIdeal.isCharacterConjugation_self_iff`: for one torus and the identity `ψ` they are
   the absolute Weyl group.
 * `TauCeti.HopfIdeal.isCharacterConjugation_trans_conjIso_iff`: they only depend on `ψ` up to inner
@@ -225,36 +228,64 @@ theorem exists_isCharacterConjugation
     exact ((mem_kerOfSurjective ..).trans
       (BialgHom.characterRestriction_mkQuotient_eq_zero_iff _)).symm
 
-/-- **The isomorphism of characters for tori which correspond under `ψ`.** If `ψ` carries `T` to
-`T'` over the algebraic closure, then the isomorphism `u` between their characters along `ψ` is
-induced by conjugation, by the point `1`. If a function `f` on `G'` corresponds to a function on `G`
-which restricts to the character `χ` of `T`, then `f` restricts to the character `u χ` of `T'`. -/
-theorem exists_isCharacterConjugation_forall_val_eq
+section ComapEq
+
+variable (e) (h : CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T' =
+  (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T).comapOfSurjective
+    e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2)
+
+/-- The isomorphism between the coordinate algebras of corresponding closed subgroups. -/
+private noncomputable def quotientIsoOfComapEq :
+    CommHopfAlgCat.baseChange (K := AlgebraicClosure k) (CommHopfAlgCat.quotient H.obj T) ≅
+      CommHopfAlgCat.baseChange (K := AlgebraicClosure k) (CommHopfAlgCat.quotient H'.obj T') :=
+  (CommHopfAlgCat.quotientBaseChangeIso T).symm ≪≫
+    (CommHopfAlgCat.quotientIsoOfComapEq e _ h.symm).symm ≪≫ CommHopfAlgCat.quotientBaseChangeIso T'
+
+private theorem ofIso_quotientIsoOfComapEq_apply
+    (f : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj) :
+    CommHopfAlgCat.ofIso (quotientIsoOfComapEq e h)
+      ((CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T)).hom (e.hom.hom f)) =
+        (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T')).hom f := by
+  have hi : e.hom ≫ CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T) ≫
+      (quotientIsoOfComapEq e h).hom =
+        CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T') := by
+    simp [quotientIsoOfComapEq, ← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom]
+  rw [← hi, CommHopfAlgCat.ofIso_apply, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply, BialgHom.comp_apply]
+
+/-- **The isomorphism of characters for closed subgroups which correspond under `ψ`.** If `ψ`
+carries `T` to `T'` over the algebraic closure, this is the isomorphism between their characters
+along `ψ`. -/
+noncomputable def characterEquivOfComapEq :
+    CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T) ≃*
+      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj T') :=
+  (CommHopfAlgCat.ofIso (quotientIsoOfComapEq e h)).mapGroupLike
+
+/-- If a function `f` on `G'` corresponds to a function on `G` which restricts to the character `χ`
+of `T`, then `f` restricts to the character of `T'` which corresponds to `χ`. -/
+theorem baseChangeMap_mkQuotient_eq_val_characterEquivOfComapEq
+    {χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)}
+    {f : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj}
+    (hf : (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T)).hom (e.hom.hom f) =
+      χ.val) :
+    (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T')).hom f =
+      (characterEquivOfComapEq e h χ).val := by
+  rw [characterEquivOfComapEq, BialgEquiv.val_mapGroupLike, ← hf,
+    ofIso_quotientIsoOfComapEq_apply]
+
+/-- The isomorphism between the characters of corresponding tori is induced by conjugation, by the
+point `1`. -/
+theorem isCharacterConjugation_characterEquivOfComapEq
     (hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
-    (hT' : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H' T'))
-    (h : CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T' =
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T).comapOfSurjective
-        e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) :
-    ∃ u, IsCharacterConjugation e hT hT' u ∧ ∀ χ f,
-      (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T)).hom (e.hom.hom f) = χ.val →
-        (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T')).hom f = (u χ).val := by
-  -- The isomorphism between the coordinate algebras of the two tori.
-  let i := (CommHopfAlgCat.quotientBaseChangeIso (K := AlgebraicClosure k) T').symm ≪≫
-    CommHopfAlgCat.quotientIsoOfComapEq e _ h.symm ≪≫ CommHopfAlgCat.quotientBaseChangeIso T
-  have hi : CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T') ≫ i.hom =
-      e.hom ≫ CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T) := by
-    simp [i, ← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom]
-  let E := (CommHopfAlgCat.ofIso i).symm
-  have hE (f) : E ((CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T)).hom
-      (e.hom.hom f)) = (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T')).hom f :=
-    (congrArg E congr($(hi).hom f)).symm.trans (BialgEquiv.symm_apply_apply _ _)
-  refine ⟨E.mapGroupLike, isCharacterConjugation_iff.mpr <|
+    (hT' : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H' T')) :
+    IsCharacterConjugation e hT hT' (characterEquivOfComapEq e h) := by
+  refine isCharacterConjugation_iff.mpr <|
     (BialgHom.isConjugationEquiv_characterRestriction_iff _ _).mpr
-      ⟨1, E.toBialgHom, fun χ ↦ ?_, fun f ↦ ?_⟩, fun χ f hf ↦ ?_⟩
-  · simp
+      ⟨1, (CommHopfAlgCat.ofIso (quotientIsoOfComapEq e h)).toBialgHom, fun χ ↦ ?_, fun f ↦ ?_⟩
+  · simp [characterEquivOfComapEq]
   · rw [HopfAlgebra.pointConjugationAlgHom_one, AlgHom.id_apply]
-    exact (hE f).symm
-  · rw [BialgEquiv.val_mapGroupLike, ← hf]
-    exact (hE f).symm
+    exact (ofIso_quotientIsoOfComapEq_apply e h f).symm
+
+end ComapEq
 
 end TauCeti.HopfIdeal

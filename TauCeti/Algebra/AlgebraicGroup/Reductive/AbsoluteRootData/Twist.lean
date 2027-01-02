@@ -13,23 +13,22 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 /-!
 # The absolute root datum of a twist of a split group
 
-Let `G` be a split reductive group over a perfect field `k`, with split maximal torus `T`, and let
-the absolute Galois group `Γ` of `k` act on `G` by automorphisms `ρ σ` over `k`, with open kernel.
-Then `ρ` is the cocycle of a form `G₁` of `G`
-(`TauCeti.FiniteTypeCommHopfAlgCat.exists_formCocycle_eq_baseChangeAction`). Suppose that the
-automorphisms `ρ σ` preserve `T`, and that `σ` acts on the characters of `T` through an automorphism
-`φ σ` of the root datum `Ψ` of `G` for `T`. Then `T` descends to a maximal torus `T₁` of `G₁`, and
-the Galois action on the characters of `T₁` is `φ`
-(`TauCeti.SplitMaximalTorus.smul_twistCharacterEquiv`).
+Let `G` be a split reductive group over a field `k`, with split maximal torus `T`, and let `G₁` be a
+form of `G`, given by an isomorphism over the algebraic closure. Let `T₁` be a closed subgroup of
+`G₁` over `k` which corresponds to `T`. This file constructs the absolute root datum of `G₁` with
+torus `T₁`. Its root datum is the root datum `Ψ` of `G` for `T`, and its base is a given base `b` of
+`Ψ`.
 
-This file constructs the absolute root datum of `G₁` with torus `T₁`. Its root datum is `Ψ`, its
-base is a given base `b` of `Ψ`, and its Galois action on the root datum of the torus is `φ`. If `φ`
-preserves `b`, then `φ` is also the Galois action on the based root datum, which determines the
+Let the absolute Galois group act on `G` by automorphisms `ρ σ` over `k` which preserve `T`, such
+that `σ` acts on the characters of `T` through an automorphism `φ σ` of `Ψ`, and suppose that `ρ` is
+the cocycle of `G₁`. If `k` is perfect and `ρ` has an open kernel, then such a form exists
+(`TauCeti.FiniteTypeCommHopfAlgCat.exists_formCocycle_eq_baseChangeAction`), and so does the torus
+`T₁` (`TauCeti.HopfIdeal.twist`). The Galois action on the root datum of the torus `T₁` is `φ`. If
+`φ` preserves `b`, then `φ` is also the Galois action on the based root datum, which determines the
 L-group of `G₁`.
 
 Affine groups are represented by their coordinate Hopf algebras. The form `G₁` is given by an
-isomorphism `e`, from the coordinate algebra of `G₁` over the algebraic closure to that of `G`,
-with cocycle `ρ`.
+isomorphism `e`, from the coordinate algebra of `G₁` over the algebraic closure to that of `G`.
 
 ## Main definitions
 
@@ -73,64 +72,48 @@ variable (hH : reductiveCommHopfAlgProperty k H) (T : SplitMaximalTorus k H.obj 
       ∀ x, w (Multiplicative.ofAdd x) = Multiplicative.ofAdd (Ψ.reflection i x))
   (e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H₁.obj ≅
     CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)
-  (ρ : Field.absoluteGaloisGroup k →* Aut H.obj) (φ : Field.absoluteGaloisGroup k →* Ψ.Aut)
-  [PerfectField k]
-  (he : ∀ σ, e.formCocycle (Field.absoluteGaloisGroup.toAlgEquiv σ) =
-    CommHopfAlgCat.baseChangeAction (AlgebraicClosure k) ρ σ)
-  (hρ : ∀ σ, T.coordinateMap.hom.comp (ρ σ).asIso.hom.hom =
-    (MonoidAlgebra.mapDomainBialgHom k
-      (AddMonoidHom.toMultiplicative (φ σ).weightEquiv.toAddMonoidHom)).comp T.coordinateMap.hom)
+  {T₁ : HopfIdeal k H₁.obj}
+  (hT₁ : CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T₁ =
+    (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
+      T.definingIdeal).comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2)
 
-/-- **The absolute root datum of a twist of a split group**, for the torus
-`TauCeti.HopfIdeal.twist` which comes from the split torus `T`, with the root datum and the
-base of the split group. -/
+/-- **The absolute root datum of a form of a split group**, for a torus over `k` which corresponds
+to the split torus `T` over the algebraic closure, with the root datum and the base of the split
+group. For a twist by an action which preserves `T`, this torus is `TauCeti.HopfIdeal.twist`. -/
 -- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
 -- computing them can only be stated if the body is exposed.
 @[expose]
 noncomputable def ofTwist : AbsoluteRootData H₁ ι (ULift.{u} (Fin r) →₀ ℤ) Y :=
-  have hT := T.isMaximalTorus_geometricFiber (AlgebraicClosure k)
-  have hc := T.formCocycle_hom_mem_baseChangeHopfIdeal e ρ
-    (fun σ ↦ (φ σ).weightEquiv.toAddMonoidHom) he hρ
-  have hT₁ := HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_twist e hc hT
-  (ofSplit hH T Ψ b hroot hrefl).transport hT₁
-    (HopfIdeal.isCharacterConjugation_twistCharacterEquiv e hc hT) _
-    hT₁.of_baseChange_of_isAlgebraic.torus.exists_finiteGalois_split.choose_spec
+  have h : HopfIdeal.IsMaximalTorus (AlgebraicClosure k)
+      (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H₁).obj
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T₁) := by
+    let ε : FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H₁ ≅
+        FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H := ObjectProperty.isoMk _ e
+    exact hT₁ ▸ (T.isMaximalTorus_geometricFiber (AlgebraicClosure k)).comapOfIso ε
+  (ofSplit hH T Ψ b hroot hrefl).transport h
+    (HopfIdeal.isCharacterConjugation_characterEquivOfComapEq e hT₁ _ _) _
+    h.of_baseChange_of_isAlgebraic.torus.exists_finiteGalois_split.choose_spec
 
-/-- The torus of the absolute root datum is the twist of the split torus `T`. -/
+/-- The torus of the absolute root datum is the given one. -/
 @[simp]
-theorem torus_ofTwist :
-    (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).torus =
-      T.definingIdeal.twist e (T.formCocycle_hom_mem_baseChangeHopfIdeal e ρ
-        (fun σ ↦ (φ σ).weightEquiv.toAddMonoidHom) he hρ) :=
+theorem torus_ofTwist : (ofTwist hH T Ψ b hroot hrefl e hT₁).torus = T₁ :=
   (rfl)
-
-/-- Over the algebraic closure, the torus of the absolute root datum corresponds to `T` under the
-isomorphism of the form with the split group. -/
-theorem baseChangeHopfIdeal_torus_ofTwist :
-    CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
-        (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).torus =
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
-        T.definingIdeal).comapOfSurjective e.hom.hom
-          (ConcreteCategory.bijective_of_isIso e.hom).2 := by
-  rw [torus_ofTwist, HopfIdeal.baseChangeHopfIdeal_twist]
 
 /-- The root datum of the absolute root datum is that of the split group. -/
 @[simp]
 theorem rootDatum_ofTwist :
-    (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).rootDatum = Ψ := (rfl)
+    (ofTwist hH T Ψ b hroot hrefl e hT₁).rootDatum = Ψ := (rfl)
 
 /-- The base of the absolute root datum is that of the split group. -/
 @[simp]
-theorem base_ofTwist : (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).base = b := (rfl)
+theorem base_ofTwist : (ofTwist hH T Ψ b hroot hrefl e hT₁).base = b := (rfl)
 
 /-- The character of a weight of the absolute root datum is the image under
-`TauCeti.HopfIdeal.twistCharacterEquiv` of the corresponding character of `T`. -/
+`TauCeti.HopfIdeal.characterEquivOfComapEq` of the corresponding character of `T`. -/
 @[simp]
 theorem characterEquiv_ofTwist_apply (x : ULift.{u} (Fin r) →₀ ℤ) :
-    (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).characterEquiv x =
-      .ofMul (HopfIdeal.twistCharacterEquiv e (T.formCocycle_hom_mem_baseChangeHopfIdeal e ρ
-          (fun σ ↦ (φ σ).weightEquiv.toAddMonoidHom) he hρ)
-        (T.isMaximalTorus_geometricFiber (AlgebraicClosure k)) (T.characterEquiv x).toMul) :=
+    (ofTwist hH T Ψ b hroot hrefl e hT₁).characterEquiv x =
+      .ofMul (HopfIdeal.characterEquivOfComapEq e hT₁ (T.characterEquiv x).toMul) :=
   (rfl)
 
 variable {x : ULift.{u} (Fin r) →₀ ℤ}
@@ -143,26 +126,34 @@ theorem baseChangeMap_mkQuotient_eq_val_characterEquiv_ofTwist
     (hf : (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T.definingIdeal)).hom
       (e.hom.hom f) = (T.characterEquiv x).toMul.val) :
     (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H₁.obj
-      (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).torus)).hom f =
-        ((ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).characterEquiv x).toMul.val := by
+      (ofTwist hH T Ψ b hroot hrefl e hT₁).torus)).hom f =
+        ((ofTwist hH T Ψ b hroot hrefl e hT₁).characterEquiv x).toMul.val := by
   rw [characterEquiv_ofTwist_apply]
-  exact HopfIdeal.baseChangeMap_mkQuotient_eq_val_twistCharacterEquiv e _ _ hf
+  exact HopfIdeal.baseChangeMap_mkQuotient_eq_val_characterEquivOfComapEq e hT₁ hf
 
 /-- **The canonical comparison with the absolute root datum of the split group is the identity** of
 the common root datum. -/
 @[simp]
 theorem comparison_ofTwist :
-    (ofSplit hH T Ψ b hroot hrefl).comparison (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ) e =
+    (ofSplit hH T Ψ b hroot hrefl).comparison (ofTwist hH T Ψ b hroot hrefl e hT₁) e =
       RootPairing.Equiv.id Ψ := by
   unfold ofTwist
   exact comparison_transport _ _ _ _ _
 
+variable {ρ : Field.absoluteGaloisGroup k →* Aut H.obj} {φ : Field.absoluteGaloisGroup k →* Ψ.Aut}
+  (he : ∀ σ, e.formCocycle (Field.absoluteGaloisGroup.toAlgEquiv σ) =
+    CommHopfAlgCat.baseChangeAction (AlgebraicClosure k) ρ σ)
+  (hρ : ∀ σ, T.coordinateMap.hom.comp (ρ σ).asIso.hom.hom =
+    (MonoidAlgebra.mapDomainBialgHom k (AddMonoidHom.toMultiplicative
+      (φ σ).weightEquiv.toAddEquiv.toAddMonoidHom)).comp T.coordinateMap.hom)
+
+include he hρ
+
 /-- **The absolute Galois group acts on the root datum of the torus of a twist through `φ`**, the
 action on characters of the automorphisms by which the split group is twisted. -/
-@[simp]
 theorem torusGaloisAction_ofTwist :
-    (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).torusGaloisAction = φ := by
-  let D := ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ
+    (ofTwist hH T Ψ b hroot hrefl e hT₁).torusGaloisAction = φ := by
+  let D := ofTwist hH T Ψ b hroot hrefl e hT₁
   -- The root datum of `D` is `Ψ` by definition (`rootDatum_ofTwist`), so an automorphism of it is
   -- one of `Ψ`, which is determined by its action on the characters.
   refine MonoidHom.ext fun σ ↦ RootPairing.Equiv.weightHom_injective Ψ (LinearEquiv.ext fun x ↦
@@ -171,25 +162,26 @@ theorem torusGaloisAction_ofTwist :
   rw [characterEquiv_ofTwist_apply]
   refine Eq.trans ?_ (characterEquiv_ofTwist_apply ..).symm
   refine Additive.toMul.injective ?_
-  -- The type of the characters contains the torus of `D`, which is the twist of `T` by definition
+  -- The type of the characters contains the torus of `D`, which is `T₁` by definition
   -- (`torus_ofTwist`), so `toMul_smul` cannot be used for rewriting.
-  exact (CommHopfAlgCat.toMul_smul σ _).trans (T.smul_twistCharacterEquiv e ρ _ he hρ σ x)
+  exact (CommHopfAlgCat.toMul_smul σ _).trans
+    (T.smul_characterEquivOfComapEq e ρ _ he hρ hT₁ σ x)
 
 /-- The absolute Galois group acts on the based root datum of a twist through `φ`, if the values of
 `φ` preserve the base. In general it acts through the based parts of these values. -/
 theorem galoisAction_ofTwist (hφ : ∀ σ, φ σ ∈ b.basedAut) :
-    (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).galoisAction = φ :=
+    (ofTwist hH T Ψ b hroot hrefl e hT₁).galoisAction = φ :=
   (galoisAction_eq_torusGaloisAction _ fun σ ↦ by
-    rw [torusGaloisAction_ofTwist]
-    exact hφ σ).trans (torusGaloisAction_ofTwist ..)
+    rw [torusGaloisAction_ofTwist (he := he) (hρ := hρ)]
+    exact hφ σ).trans (torusGaloisAction_ofTwist (he := he) (hρ := hρ) ..)
 
 /-- The Galois action on the based root datum of a twist, with values in the based automorphisms, is
 `φ`, if the values of `φ` preserve the base. -/
 theorem basedGaloisAction_ofTwist (hφ : ∀ σ, φ σ ∈ b.basedAut) :
-    (ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ).basedGaloisAction =
+    (ofTwist hH T Ψ b hroot hrefl e hT₁).basedGaloisAction =
       φ.codRestrict b.basedAut hφ :=
   MonoidHom.ext fun σ ↦ Subtype.ext <|
     (coe_basedGaloisAction_apply _ σ).trans <|
-      DFunLike.congr_fun (galoisAction_ofTwist hH T Ψ b hroot hrefl e ρ φ he hρ hφ) σ
+      DFunLike.congr_fun (galoisAction_ofTwist hH T Ψ b hroot hrefl e hT₁ he hρ hφ) σ
 
 end TauCeti.AbsoluteRootData

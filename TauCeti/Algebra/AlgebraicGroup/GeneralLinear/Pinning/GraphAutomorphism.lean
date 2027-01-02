@@ -137,7 +137,7 @@ theorem splitMaximalTorus_coordinateMap_comp_typeAGraphAction (u : ℤˣ) :
     (splitMaximalTorus R (n + 1)).coordinateMap.hom.comp (typeAGraphAction R n u).asIso.hom.hom =
       (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative
         ((diagonalRootBase.{u} n).oppositionAction u :
-          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom)).comp
+          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddEquiv.toAddMonoidHom)).comp
         (splitMaximalTorus R (n + 1)).coordinateMap.hom := by
   -- The weights of the root datum are the characters of the torus.
   have h : ((diagonalRootBase.{u} n).oppositionAction u :
@@ -146,9 +146,8 @@ theorem splitMaximalTorus_coordinateMap_comp_typeAGraphAction (u : ℤˣ) :
           ((diagonalRootBase.{u} n).oppositionAction u : (diagonalRootDatum (n + 1)).Aut) :=
     ((rootModel R n).eq_characterCongr_iff _).mpr fun x ↦ by simp
   have hu := (unitaryPinnedAction R n (.id ℤˣ)).coordinateMap_comp_coordinate u
-  rw [unitaryPinnedAction_coordinate, MonoidHom.comp_id, MonoidHom.comp_id, ← h,
+  rwa [unitaryPinnedAction_coordinate, MonoidHom.comp_id, MonoidHom.comp_id, ← h,
     standardPinning_torus] at hu
-  exact hu
 
 /-- **The dual of the quasi-split unitary action.** The action of `Q` through a sign `ε` and the
 graph automorphism lifts the dual of the action through `ε` and the opposition automorphism, for

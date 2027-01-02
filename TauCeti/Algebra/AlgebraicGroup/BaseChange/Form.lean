@@ -54,7 +54,8 @@ coordinate map `e` from `L ⊗[k] H₁` to `L ⊗[k] H`, the pullback along `ψ`
   form which come from functions on `G` over `k`.
 
 * `TauCeti.HopfIdeal.twist`: the closed subgroup of a form over `k` which comes from a closed
-  subgroup of `G` that the cocycle preserves, characterized by `TauCeti.HopfIdeal.eq_twist_iff`.
+  subgroup of `G` that the cocycle preserves, characterized by `TauCeti.HopfIdeal.mem_twist_iff`
+  and `TauCeti.HopfIdeal.eq_twist_iff`.
 
 ## References
 
@@ -321,7 +322,7 @@ theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.exists_formCocycle_eq_baseChange
       MonoidHom.continuous_of_isOpen_ker _ <|
         isOpen_ker_baseChangeAction _ (hρ.preimage hτ)
   have : Algebra.FiniteType k H₁ := e.finiteType_of_baseChange
-  exact ⟨.of k H₁, e, fun σ ↦ he (τ σ)⟩
+  exact ⟨.of k H₁, e, fun σ ↦ (he (τ σ)).trans <| baseChangeAction_congr _ <| by simp⟩
 
 /-- Let `G₁` be a form of `G` whose cocycle at `σ` is the base change of the automorphism `ρ θ` of
 `G` over `k`. Then `σ` acts on the functions on `G₁` which come from functions `1 ⊗ h` on `G`
@@ -371,6 +372,14 @@ theorem baseChangeHopfIdeal_twist :
       (baseChangeHopfIdeal (K := L) I).comapOfSurjective e.hom.hom
         (ConcreteCategory.bijective_of_isIso e.hom).2 :=
   (e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective I hI).choose_spec.1
+
+/-- A function vanishes on the twist of a closed subgroup exactly when the corresponding function on
+`G` over `L` vanishes on the closed subgroup. -/
+@[simp]
+theorem mem_twist_iff {x : H₁} :
+    x ∈ I.twist e hI ↔ e.hom.hom (1 ⊗ₜ x) ∈ baseChangeHopfIdeal (K := L) I := by
+  rw [← one_tmul_mem_baseChangeHopfIdeal_iff (K := L), baseChangeHopfIdeal_twist,
+    mem_comapOfSurjective]
 
 /-- The twist of a closed subgroup is the only closed subgroup of the form over `k` which
 corresponds to it over `L`. -/

@@ -139,6 +139,19 @@ theorem exists_mapIso_eq_quasiSplitUnitaryIso_one :
   refine ⟨i.symm, ?_⟩
   rw [Functor.mapIso_symm, hi, Iso.refl_trans, Iso.symm_symm_eq]
 
+/-- The cocycle of the quasi-split unitary group maps the diagonal torus into itself. -/
+theorem formCocycle_hom_mem_baseChangeHopfIdeal_splitMaximalTorus
+    (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
+    ∀ x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
+        (splitMaximalTorus k (n + 1)).definingIdeal,
+      ((quasiSplitUnitaryIso k n ε).formCocycle σ).asIso.hom.hom x ∈
+        CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
+          (splitMaximalTorus k (n + 1)).definingIdeal :=
+  (splitMaximalTorus k (n + 1)).formCocycle_hom_mem_baseChangeHopfIdeal
+    (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1)))
+    (quasiSplitUnitaryIso k n ε) _ _ (formCocycle_quasiSplitUnitaryIso k n ε)
+    (fun σ ↦ splitMaximalTorus_coordinateMap_comp_typeAGraphAction k n (ε σ)) σ
+
 /-- **The absolute root datum of the quasi-split unitary group**, for the torus which comes from the
 diagonal torus of `GL_{n+1}`, with the standard base. -/
 -- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
@@ -155,11 +168,8 @@ def quasiSplitUnitaryAbsoluteRootData :
       exact range_ofAdd_diagonalRootDatum_root_eq_nontrivialAdjointWeights)
     (by exact fun p _ ↦ (rootGroups k (n + 1)).exists_mem_weylGroup_reflection p)
     (quasiSplitUnitaryIso k n ε)
-    ((typeAGraphAction k n).comp (ε : Field.absoluteGaloisGroup k →* ℤˣ))
-    ((diagonalRootBase.{u} n).basedAut.subtype.comp
-      ((diagonalRootBase.{u} n).oppositionAction.comp (ε : Field.absoluteGaloisGroup k →* ℤˣ)))
-    (formCocycle_quasiSplitUnitaryIso k n ε) fun σ ↦
-      splitMaximalTorus_coordinateMap_comp_typeAGraphAction k n (ε σ)
+    (HopfIdeal.baseChangeHopfIdeal_twist _ _
+      (formCocycle_hom_mem_baseChangeHopfIdeal_splitMaximalTorus k n ε))
 
 /-- Over the algebraic closure, the torus of the absolute root datum corresponds to the diagonal
 torus of `GL_{n+1}`. -/
@@ -170,7 +180,8 @@ theorem baseChangeHopfIdeal_torus_quasiSplitUnitaryAbsoluteRootData :
         (splitMaximalTorus k (n + 1)).definingIdeal).comapOfSurjective
           (quasiSplitUnitaryIso k n ε).hom.hom
             (ConcreteCategory.bijective_of_isIso (quasiSplitUnitaryIso k n ε).hom).2 :=
-  AbsoluteRootData.baseChangeHopfIdeal_torus_ofTwist ..
+  HopfIdeal.baseChangeHopfIdeal_twist _ _
+    (formCocycle_hom_mem_baseChangeHopfIdeal_splitMaximalTorus k n ε)
 
 /-- The root datum of the quasi-split unitary group is the diagonal root datum of `GL_{n+1}`. -/
 @[simp]
@@ -216,7 +227,8 @@ theorem torusGaloisAction_quasiSplitUnitaryAbsoluteRootData :
     (quasiSplitUnitaryAbsoluteRootData k n ε).torusGaloisAction =
       (diagonalRootBase.{u} n).basedAut.subtype.comp
         ((diagonalRootBase.{u} n).oppositionAction.comp (ε : Field.absoluteGaloisGroup k →* ℤˣ)) :=
-  AbsoluteRootData.torusGaloisAction_ofTwist ..
+  AbsoluteRootData.torusGaloisAction_ofTwist (he := formCocycle_quasiSplitUnitaryIso k n ε)
+    (hρ := fun σ ↦ splitMaximalTorus_coordinateMap_comp_typeAGraphAction k n (ε σ)) ..
 
 /-- **The absolute Galois group acts on the based root datum of the quasi-split unitary group**
 through `ε` and the opposition automorphism. -/
@@ -225,7 +237,9 @@ theorem galoisAction_quasiSplitUnitaryAbsoluteRootData :
     (quasiSplitUnitaryAbsoluteRootData k n ε).galoisAction =
       (diagonalRootBase.{u} n).basedAut.subtype.comp
         ((diagonalRootBase.{u} n).oppositionAction.comp (ε : Field.absoluteGaloisGroup k →* ℤˣ)) :=
-  AbsoluteRootData.galoisAction_ofTwist (hφ := fun _ ↦ Subtype.property _) ..
+  AbsoluteRootData.galoisAction_ofTwist (he := formCocycle_quasiSplitUnitaryIso k n ε)
+    (hρ := fun σ ↦ splitMaximalTorus_coordinateMap_comp_typeAGraphAction k n (ε σ))
+    (hφ := fun _ ↦ Subtype.property _) ..
 
 variable {k n ε} in
 /-- **The Galois action on the weights of the quasi-split unitary group**: if `ε σ = -1`, then `σ`

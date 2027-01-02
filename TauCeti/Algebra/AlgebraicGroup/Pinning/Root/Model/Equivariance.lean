@@ -100,6 +100,8 @@ theorem PinnedAction.coordinateMap_comp_coordinate (L : M.PinnedAction a) (q : Q
   have h := congrArg (·.hom) (L.isPinnedIso_coordinate q).hom_comp_coordinateMap
   simp only [CommHopfAlgCat.hom_comp, SplitTorus.hom_characterCoordinateRingIso_hom,
     MonoidAlgebra.domCongrBialgEquiv_toBialgHom] at h
+  -- The homomorphism underlying the multiplicative form of an additive equivalence is the
+  -- multiplicative form of the underlying additive homomorphism by definition.
   exact h
 
 /-- A lift of a based action acts by automorphisms which are pinned in the sense of

@@ -89,23 +89,21 @@ theorem exists_equiv_galoisAction_eq
     E.autCongr.toMonoidHom.comp (b.basedAut.subtype.comp φ)
   have hφ' (σ) : (φ' σ).weightEquiv.toAddEquiv = M.characterCongr M (φ σ : P.Aut) :=
     (M.eq_characterCongr_iff M).mpr fun x ↦ by
-      have h := E.autCongr_smul (φ σ : P.Aut) x
-      rw [equivMapDual_weightEquiv, ← Equiv.weightHom_apply_eq_smul,
-        ← Equiv.weightHom_apply_eq_smul] at h
-      exact h
+      simp [φ', E, Equiv.weightEquiv_autCongr]
   have hρ (σ) : p.torus.coordinateMap.hom.comp (L.coordinate σ).asIso.hom.hom =
       (MonoidAlgebra.mapDomainBialgHom k (AddMonoidHom.toMultiplicative
-        (φ' σ).weightEquiv.toAddMonoidHom)).comp p.torus.coordinateMap.hom := by
-    have h := L.coordinateMap_comp_coordinate σ
-    rw [← hφ'] at h
-    exact h
+        (φ' σ).weightEquiv.toAddEquiv.toAddMonoidHom)).comp p.torus.coordinateMap.hom := by
+    rw [hφ', L.coordinateMap_comp_coordinate]
   let D₁ : AbsoluteRootData H₁ ι (ULift.{u} (Fin r) →₀ ℤ) _ :=
     .ofTwist (H := FiniteTypeCommHopfAlgCat.of k H)
       p.reductive.reductiveCommHopfAlgProperty p.torus (P.mapDual (.refl ι) M.characterEquiv)
       (b.map E)
       (by simpa only [RootPairing.mapDual_root_apply, Equiv.refl_symm, Equiv.refl_apply] using
         M.range_root_eq)
-      (by exact fun i _ ↦ M.exists_mem_weylGroup_reflection i) e L.coordinate φ' he hρ
+      (by exact fun i _ ↦ M.exists_mem_weylGroup_reflection i) e
+      (HopfIdeal.baseChangeHopfIdeal_twist _ e
+        (p.torus.formCocycle_hom_mem_baseChangeHopfIdeal
+          (H := FiniteTypeCommHopfAlgCat.of k H) e L.coordinate _ he hρ))
   -- By `rootDatum_ofTwist` and `base_ofTwist`, which hold by definition, the root datum of `D₁` is
   -- `P.mapDual (.refl ι) M.characterEquiv`, the target of `E`, and its base is `b.map E`. The types
   -- of `D₁.galoisAction σ` and of the comparison `F` depend on them, so these equations cannot be
@@ -113,7 +111,7 @@ theorem exists_equiv_galoisAction_eq
   -- below with `exact` use the facts about `D₁` up to this definitional equality.
   have hgal (σ) : D₁.galoisAction σ = E.autCongr (φ σ) :=
     DFunLike.congr_fun (AbsoluteRootData.galoisAction_ofTwist (φ := φ') (b := b.map E)
-      _ _ _ _ _ _ _ _ _ fun σ ↦ (Base.autCongr_mem_basedAut_map_iff E).mpr (φ σ).property) σ
+      _ _ _ _ _ _ _ he hρ fun σ ↦ (Base.autCongr_mem_basedAut_map_iff E).mpr (φ σ).property) σ
   let F : (P.mapDual (.refl ι) M.characterEquiv).Equiv D.rootDatum := D₁.comparison D (.refl _)
   refine ⟨Equiv.comp F E, ?_, fun σ ↦ ?_⟩
   · exact (Base.map_comp b F E).trans (D₁.map_base_comparison D (.refl _))
