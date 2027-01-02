@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Geometry.Convex.NormalizedVolume
 import TauCeti.Geometry.Convex.Triangulation.NormalizedVolume
 import TauCeti.LinearAlgebra.Basis.IntSpan
@@ -180,8 +179,7 @@ theorem vertices_mem_faces {q : ℕ} (hq : q ≠ 0) {K : SimplicialComplex ℝ (
   -- Its vertices are integer points of the tetrahedron, so they are the four given points.
   have hsub : s ⊆ vertices q := fun x hx ↦ by
     rw [← Finset.mem_coe, ← convexHull_vertices_inter]
-    exact ⟨hK.space_eq.le (K.subset_space hs hx),
-      hK.vertices_subset (SimplicialComplex.mem_vertices_of_mem_faces hs hx)⟩
+    exact ⟨hK.space_eq.le (K.subset_space hs hx), hK.coe_subset hs hx⟩
   rwa [← Finset.eq_of_subset_of_card_le hsub (by rw [card_vertices, hs4])]
 
 /-- **Reeve's tetrahedra have no unimodular triangulation**: for `q ≥ 2`, each lattice triangulation

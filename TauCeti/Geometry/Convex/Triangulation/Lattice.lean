@@ -29,6 +29,10 @@ vertices (`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertic
 
 ## Main statements
 
+* `Submodule.IsLatticeTriangulation.coe_subset`, `Submodule.IsLatticeTriangulation.vectorSpan_le`:
+  the vertices of a simplex, and their differences, lie in the lattice.
+* `Submodule.IsLatticeTriangulation.card_le_finrank_vectorSpan_add_one`: a simplex has at most
+  `dim P + 1` vertices.
 * `Submodule.IsLatticeTriangulation.map`: the image of a lattice triangulation under an injective,
   simplexwise affine map that sends `L` into a lattice `M` is a lattice triangulation for `M`.
 * `Submodule.IsLatticeTriangulation.of_isSubdivision`: a finite subdivision of a lattice
@@ -66,6 +70,31 @@ structure IsLatticeTriangulation [Ring 𝕜] [PartialOrder 𝕜] [Module 𝕜 E]
   vertices_subset : K.vertices ⊆ L
   /-- The underlying space is `P`. -/
   space_eq : K.space = P
+
+/-- The vertices of a simplex of a lattice triangulation are lattice points. -/
+theorem IsLatticeTriangulation.coe_subset [Ring 𝕜] [PartialOrder 𝕜] [Module 𝕜 E]
+    {K : SimplicialComplex 𝕜 E} (hK : L.IsLatticeTriangulation K P) {s : Finset E}
+    (hs : s ∈ K.faces) : (s : Set E) ⊆ L := fun _ hx ↦
+  hK.vertices_subset (SimplicialComplex.mem_vertices_of_mem_faces hs hx)
+
+/-- The differences of the vertices of a simplex of a lattice triangulation generate a subgroup of
+the lattice. -/
+theorem IsLatticeTriangulation.vectorSpan_le [Ring 𝕜] [PartialOrder 𝕜] [Module 𝕜 E]
+    {K : SimplicialComplex 𝕜 E} (hK : L.IsLatticeTriangulation K P) {s : Finset E}
+    (hs : s ∈ K.faces) : vectorSpan ℤ (s : Set E) ≤ L := by
+  rw [vectorSpan_def, span_le]
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact L.sub_mem (hK.coe_subset hs hx) (hK.coe_subset hs hy)
+
+/-- A simplex of a lattice triangulation of `P` has at most one vertex more than the dimension
+of `P`. -/
+theorem IsLatticeTriangulation.card_le_finrank_vectorSpan_add_one [DivisionRing 𝕜] [PartialOrder 𝕜]
+    [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} (hK : L.IsLatticeTriangulation K P) {s : Finset E}
+    (hs : s ∈ K.faces) : s.card ≤ Module.finrank 𝕜 (vectorSpan 𝕜 P) + 1 := by
+  have := SimplicialComplex.finiteDimensional_vectorSpan_space
+    (SimplicialComplex.finite_vertices hK.finite_faces)
+  rw [← hK.space_eq]
+  exact SimplicialComplex.card_le_finrank_vectorSpan_space_add_one hs
 
 /-- Let `f` send `L` into `M`, and be injective on the underlying space of `K` and affine on each
 face, such as an injective affine map. If `K` is a lattice triangulation of `P` for `L`, then its
