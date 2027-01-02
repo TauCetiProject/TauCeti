@@ -18,11 +18,11 @@ Let `A` be a hyperplane arrangement in `d → K`, over a field `K`, and let `M` 
 of its normals: the matroid on the index type of `A` whose independent sets index the linearly
 independent families of normals. If `A` is central, then the hyperplanes that contain the
 intersection of the hyperplanes indexed by a finite set `B` are those indexed by the closure of `B`
-in `M`. Hence the intersection poset of `A` is isomorphic to the lattice of flats of `M`, and the
-characteristic polynomials of `A` and `M` agree up to a power of the variable:
-`χ_A(q) = q^(n - r) χ_M(q)`, where `n` is the dimension of the space and `r` the dimension of the
-span of the normals. This transfers results on the characteristic polynomial of a matroid to central
-arrangements.
+in `M`. Hence the intersection poset of `A` is isomorphic to the lattice of flats of `M`, for any
+index type. If moreover the index type is finite, then the characteristic polynomials of `A` and `M`
+agree up to a power of the variable: `χ_A(q) = q^(n - r) χ_M(q)`, where `n` is the dimension of the
+space and `r` the dimension of the span of the normals. This transfers results on the characteristic
+polynomial of a matroid to finite central arrangements.
 
 ## Main definitions
 
@@ -36,7 +36,8 @@ arrangements.
   intersection of those indexed by `B`, then `H_i` contains that intersection exactly when `i` is in
   the closure of `B` in `M`.
 * `TauCeti.Arrangement.eRk_matroidFlatOrderIso_apply`: the isomorphism takes codimension to rank.
-* `TauCeti.Arrangement.charPoly_eq_X_pow_mul_characteristicPolynomial`: `χ_A = q^(n - r) χ_M`.
+* `TauCeti.Arrangement.charPoly_eq_X_pow_mul_characteristicPolynomial`: `χ_A = q^(n - r) χ_M` for a
+  finite central arrangement.
 
 ## References
 
@@ -71,41 +72,58 @@ private theorem setOf_flat_subset_hyperplane_eq_closure (hA : A.IsCentral)
   rw [Set.inter_comm, ← flat_insert]
   exact hA.nonempty_flat _
 
+/-- The order embedding of the intersection poset of a central arrangement into the lattice of flats
+of the matroid of its normals that underlies `matroidFlatOrderIso`. -/
+private noncomputable def matroidFlatOrderEmbedding (hA : A.IsCentral)
+    (hM : M.IsLinearMatroid K A.normal) : A.IntersectionPoset ↪o M.Flat :=
+  OrderEmbedding.ofMapLEIff
+    (fun X ↦ ⟨{i | ofDual X.val ⊆ A.hyperplane i}, by
+      obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
+      rw [← hB, setOf_flat_subset_hyperplane_eq_closure hA hM]
+      exact M.isFlat_closure B⟩)
+    fun _ _ ↦ IntersectionPoset.le_iff_forall_subset_hyperplane.symm
+
+/-- The underlying set of the image of `X` under `matroidFlatOrderEmbedding` consists of the indices
+of the hyperplanes that contain `X`. -/
+private theorem coe_matroidFlatOrderEmbedding_apply (hA : A.IsCentral)
+    (hM : M.IsLinearMatroid K A.normal) (X : A.IntersectionPoset) :
+    (matroidFlatOrderEmbedding hA hM X : Set ι) = {i | ofDual X.val ⊆ A.hyperplane i} := by
+  simp only [matroidFlatOrderEmbedding, OrderEmbedding.coe_ofMapLEIff, Matroid.Flat.coe_mk]
+
+/-- Every flat of the matroid of the normals is the image of the flat of a basis of it. -/
+private theorem matroidFlatOrderEmbedding_surjective (hA : A.IsCentral)
+    (hM : M.IsLinearMatroid K A.normal) :
+    Function.Surjective (matroidFlatOrderEmbedding hA hM) := by
+  intro F
+  obtain ⟨I, hI⟩ := M.exists_isBasis' F
+  have hfin : I.Finite := (hM.indep_iff.1 hI.indep).finite
+  refine ⟨IntersectionPoset.ofFlat A hfin.toFinset (hA.nonempty_flat _), SetLike.coe_injective ?_⟩
+  rw [coe_matroidFlatOrderEmbedding_apply, IntersectionPoset.val_ofFlat, ofDual_toDual,
+    setOf_flat_subset_hyperplane_eq_closure hA hM, hfin.coe_toFinset]
+  rw [hI.closure_eq_closure, F.isFlat.closure]
+
 /-- The intersection poset of a central arrangement is isomorphic to the lattice of flats of the
 matroid of its normals: an element `X` corresponds to the set of indices of the hyperplanes that
 contain `X`. -/
 noncomputable def matroidFlatOrderIso (hA : A.IsCentral) (hM : M.IsLinearMatroid K A.normal) :
     A.IntersectionPoset ≃o M.Flat :=
-  RelIso.ofSurjective
-    (OrderEmbedding.ofMapLEIff
-      (fun X ↦ ⟨{i | ofDual X.val ⊆ A.hyperplane i}, by
-        obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
-        rw [← hB, setOf_flat_subset_hyperplane_eq_closure hA hM]
-        exact M.isFlat_closure B⟩)
-      fun _ _ ↦ IntersectionPoset.le_iff_forall_subset_hyperplane.symm)
-    fun F ↦ by
-      obtain ⟨I, hI⟩ := M.exists_isBasis' F
-      have hfin : I.Finite := (hM.indep_iff.1 hI.indep).finite
-      refine ⟨IntersectionPoset.ofFlat A hfin.toFinset (hA.nonempty_flat _),
-        SetLike.coe_injective ?_⟩
-      simp only [OrderEmbedding.coe_ofMapLEIff, Matroid.Flat.coe_mk, IntersectionPoset.val_ofFlat,
-        ofDual_toDual, setOf_flat_subset_hyperplane_eq_closure hA hM, hfin.coe_toFinset]
-      rw [hI.closure_eq_closure, F.isFlat.closure]
+  OrderIso.ofSurjective _ (matroidFlatOrderEmbedding_surjective hA hM)
 
 /-- The underlying set of the flat of the matroid corresponding to `X` consists of the indices of
 the hyperplanes that contain `X`. -/
+@[simp]
 theorem coe_matroidFlatOrderIso_apply (hA : A.IsCentral) (hM : M.IsLinearMatroid K A.normal)
     (X : A.IntersectionPoset) :
-    (matroidFlatOrderIso hA hM X : Set ι) = {i | ofDual X.val ⊆ A.hyperplane i} :=
-  (rfl)
+    (matroidFlatOrderIso hA hM X : Set ι) = {i | ofDual X.val ⊆ A.hyperplane i} := by
+  rw [matroidFlatOrderIso, OrderIso.ofSurjective_apply, coe_matroidFlatOrderEmbedding_apply]
 
 /-- An index is in the flat of the matroid corresponding to `X` exactly when its hyperplane
 contains `X`. -/
 @[simp]
 theorem mem_matroidFlatOrderIso_apply (hA : A.IsCentral) (hM : M.IsLinearMatroid K A.normal)
     {X : A.IntersectionPoset} {i : ι} :
-    i ∈ matroidFlatOrderIso hA hM X ↔ ofDual X.val ⊆ A.hyperplane i :=
-  (Iff.rfl)
+    i ∈ matroidFlatOrderIso hA hM X ↔ ofDual X.val ⊆ A.hyperplane i := by
+  rw [← SetLike.mem_coe, coe_matroidFlatOrderIso_apply, Set.mem_ofPred_eq]
 
 /-- The flat of `B` corresponds to the closure of `B` in the matroid of the normals. -/
 @[simp]
@@ -141,7 +159,7 @@ theorem val_matroidFlatOrderIso_symm_apply (hA : A.IsCentral) (hM : M.IsLinearMa
     IntersectionPoset.iInter_hyperplane_eq, toDual_ofDual]
 
 /-- The rank of the flat of the matroid corresponding to `X` is the codimension of `X`. -/
-@[simp]
+@[simp↓] -- `↓`: otherwise `coe_matroidFlatOrderIso_apply` would rewrite the argument first.
 theorem eRk_matroidFlatOrderIso_apply (hA : A.IsCentral) (hM : M.IsLinearMatroid K A.normal)
     (X : A.IntersectionPoset) :
     M.eRk (matroidFlatOrderIso hA hM X : Set ι) = IntersectionPoset.codim X := by
@@ -149,10 +167,10 @@ theorem eRk_matroidFlatOrderIso_apply (hA : A.IsCentral) (hM : M.IsLinearMatroid
 
 /-! ### The characteristic polynomial -/
 
-/-- The characteristic polynomial of a central arrangement in a space of dimension `n` is
+/-- The characteristic polynomial of a finite central arrangement in a space of dimension `n` is
 `q^(n - r)` times the characteristic polynomial of the matroid of its normals, where `r` is the
 dimension of the span of the normals. -/
-theorem charPoly_eq_X_pow_mul_characteristicPolynomial [Finite ι] [M.Finite] (hA : A.IsCentral)
+theorem charPoly_eq_X_pow_mul_characteristicPolynomial [Finite ι] (hA : A.IsCentral)
     (hM : M.IsLinearMatroid K A.normal) :
     A.charPoly = X ^ (Fintype.card d - finrank K (span K (Set.range A.normal))) *
       M.characteristicPolynomial := by
