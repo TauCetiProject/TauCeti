@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.InitialTime
 
 /-!
 # Families of centered rarefaction waves

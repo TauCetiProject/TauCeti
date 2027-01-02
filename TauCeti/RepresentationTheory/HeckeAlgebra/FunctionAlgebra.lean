@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.SubgroupOf
 
 /-!
 # The algebra of Hecke functions
@@ -20,15 +21,25 @@ function of `K`. No finiteness of the double cosets `K g K` is assumed: for `GL_
 ring that is not the ring of integers of a local field, a double coset need not be a finite union
 of left cosets.
 
+* `Subgroup.finsum_heckeConv_apply_mul_out`: the sum of a Hecke convolution `f * f'` over a
+  translate of a subgroup, in terms of the sums of `f'` over translates.
 * `Subgroup.IsHeckeFunction.heckeConv_assoc`: Hecke convolution is associative on Hecke functions.
 * `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions, with support bounds
   `Subgroup.HeckeFunctionAlgebra.support_mul_subset` and
   `Subgroup.HeckeFunctionAlgebra.support_pow_subset`.
+* `Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`: on a translate `g H` of a subgroup
+  `H`, a Hecke function is supported on finitely many cosets of `H ∩ K`, and
+  `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`: its values there can be computed at any
+  representatives of these cosets. Its sum over `g H` does not change when `g` is multiplied on the
+  right by an element of `K` that normalizes `H`
+  (`Subgroup.HeckeFunctionAlgebra.finsum_apply_mul_mul_out_of_mem_normalizer`).
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
   `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
   `v ↦ ∑ᶠ q : G ⧸ K, f q.out • π q.out v`. So `T_{f * f'} = T_f ∘ T_{f'}`
   (`Subgroup.HeckeFunctionAlgebra.heckeOp_mul`) and `T_1 = id`.
+* `Representation.IntertwiningMap.apply_heckeOp`: intertwining maps commute with the operators of
+  Hecke functions.
 * `Representation.coeff_heckeOp_ofMulAction_single_mk_one`: on the representation of `G` by left
   translations on `A[G ⧸ K]`, the Hecke operator of `f` sends the basis vector of the coset `K` to
   the element with coefficients `q ↦ f q.out`; so a Hecke function is recovered from its operator.
@@ -153,7 +164,23 @@ theorem Representation.forall_heckeOperator_mapsTo_weightSpace_iff {f : G → A}
 
 end Translation
 
-/-! ### Associativity of Hecke convolution -/
+/-! ### Sums over translates and associativity of Hecke convolution -/
+
+/-- The sum of a Hecke convolution `f * f'` over a translate `g H`, modulo `H ∩ K`, in terms of the
+sums of `f'` over translates of `H`, for functions `f` and `f'` supported on finitely many left
+cosets of `K` such that `f'` is right `K`-invariant. -/
+theorem Subgroup.finsum_heckeConv_apply_mul_out {K : Subgroup G} {f f' : G → A}
+    (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite)
+    (hf' : ∀ g, ∀ k ∈ K, f' (g * k) = f' g)
+    (hf'_fin : (Function.support fun q : G ⧸ K ↦ f' q.out).Finite) (H : Subgroup G) (g : G) :
+    ∑ᶠ u : H ⧸ K.subgroupOf H, K.heckeConv f f' (g * u.out) =
+      ∑ᶠ q : G ⧸ K, f q.out * ∑ᶠ u : H ⧸ K.subgroupOf H, f' (q.out⁻¹ * g * u.out) := by
+  have hfin' := Subgroup.finite_support_apply_mul_out hf' hf'_fin H
+  have hsupp (F : G ⧸ K → A) : (Function.support fun q : G ⧸ K ↦ f q.out * F q) ⊆
+      hf_fin.toFinset := fun q hq ↦ by simpa using left_ne_zero_of_mul hq
+  simp only [heckeConv_def, finsum_eq_sum_of_support_subset _ (hsupp _), ← mul_assoc]
+  rw [finsum_sum_comm _ _ fun q _ ↦ (hfin' _).subset fun u hu ↦ right_ne_zero_of_mul hu]
+  exact Finset.sum_congr rfl fun q _ ↦ (mul_finsum' _ _ (hfin' _)).symm
 
 /-- Hecke convolution is associative on Hecke functions. -/
 theorem Subgroup.IsHeckeFunction.heckeConv_assoc {K : Subgroup G} {f₁ f₂ f₃ : G → A}
@@ -209,6 +236,30 @@ theorem isHeckeFunction (f : K.HeckeFunctionAlgebra A) : K.IsHeckeFunction f :=
 @[simp] theorem apply_out (f : K.HeckeFunctionAlgebra A) (x : G) : f (x : G ⧸ K).out = f x := by
   simpa only [one_mul] using f.isHeckeFunction.apply_mul_out 1 x
 
+/-- For a Hecke function `f` of level `K` and a subgroup `H`, the value of `f` at `g * h` for
+`h : H` depends only on the coset of `h` in `H ⧸ (H ∩ K)`: it can be computed at the chosen
+representative of that coset. -/
+@[simp] theorem apply_mul_out_subgroupOf (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G)
+    (h : H) : f (g * ((h : H ⧸ K.subgroupOf H).out : G)) = f (g * h) :=
+  QuotientGroup.apply_out_mk (f := fun x : H ↦ f (g * x)) (fun x k hk ↦ by
+    rw [Subgroup.coe_mul, ← mul_assoc,
+      f.isHeckeFunction.mul_right _ (Subgroup.mem_subgroupOf.1 hk)]) h
+
+/-- For a Hecke function `f` of level `K`, a subgroup `H` and `g : G`, only finitely many cosets of
+`H ∩ K` in `H` contribute to the sum of `f (g * h)` over `h ∈ H ⧸ (H ∩ K)`. -/
+theorem finite_support_apply_mul_out (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G) :
+    (Function.support fun h : H ⧸ K.subgroupOf H ↦ f (g * (h.out : G))).Finite :=
+  Subgroup.finite_support_apply_mul_out (fun x _ hk ↦ f.isHeckeFunction.mul_right x hk)
+    f.isHeckeFunction.finite_support H g
+
+/-- The sum of a Hecke function of level `K` over `g H`, modulo `H ∩ K`, does not change when `g` is
+multiplied on the right by an element of `K` that normalizes `H`. -/
+theorem finsum_apply_mul_mul_out_of_mem_normalizer (f : K.HeckeFunctionAlgebra A)
+    {H : Subgroup G} (g : G) {k : G} (hk : k ∈ K) (hkH : k ∈ Subgroup.normalizer (H : Set G)) :
+    ∑ᶠ u : H ⧸ K.subgroupOf H, f (g * k * u.out) = ∑ᶠ u : H ⧸ K.subgroupOf H, f (g * u.out) :=
+  Subgroup.finsum_apply_mul_mul_out_of_mem_normalizer
+    (fun x _ hk ↦ f.isHeckeFunction.mul_right x hk) g hk hkH
+
 instance : Zero (K.HeckeFunctionAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
 
 instance : Add (K.HeckeFunctionAlgebra A) :=
@@ -247,6 +298,14 @@ instance instIsSMulApplyNat : IsSMulApply ℕ (K.HeckeFunctionAlgebra A) where
 theorem mul_apply (f f' : K.HeckeFunctionAlgebra A) (x : G) :
     (f * f') x = ∑ᶠ q : G ⧸ K, f q.out * f' (q.out⁻¹ * x) := by
   rw [coe_mul, heckeConv_def]
+
+/-- The sum of a product `f * f'` of Hecke functions over a translate `g H`, modulo `H ∩ K`, in
+terms of the sums of `f'` over translates of `H`. -/
+theorem finsum_mul_apply_mul_out (f f' : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G) :
+    ∑ᶠ u : H ⧸ K.subgroupOf H, (f * f') (g * u.out) =
+      ∑ᶠ q : G ⧸ K, f q.out * ∑ᶠ u : H ⧸ K.subgroupOf H, f' (q.out⁻¹ * g * u.out) :=
+  Subgroup.finsum_heckeConv_apply_mul_out f.isHeckeFunction.finite_support
+    (fun x _ hk ↦ f'.isHeckeFunction.mul_right x hk) f'.isHeckeFunction.finite_support H g
 
 instance : AddCommMonoid (K.HeckeFunctionAlgebra A) :=
   DFunLike.coe_injective.addCommMonoid _ FunLike.coe_zero FunLike.coe_add fun _ _ ↦
@@ -327,6 +386,16 @@ theorem heckeOp_mul (f f' : K.HeckeFunctionAlgebra A) (π : Representation A G W
   rw [coe_mul, f'.isHeckeFunction.heckeOp_comp f.isHeckeFunction hv]
 
 end Subgroup.HeckeFunctionAlgebra
+
+/-- **Hecke operators commute with intertwining maps.** An intertwining map carries the operator of
+a Hecke function on its source to the operator of the same function on its target. -/
+theorem Representation.IntertwiningMap.apply_heckeOp {K : Subgroup G} {W' : Type*}
+    [AddCommMonoid W'] [Module A W'] {π : Representation A G W} {σ : Representation A G W'}
+    (T : IntertwiningMap π σ) (f : K.HeckeFunctionAlgebra A) (v : W) :
+    T (π.heckeOp K f v) = σ.heckeOp K f (T v) := by
+  have hf := f.isHeckeFunction.finite_support
+  rw [← π.heckeOperator_apply_eq_heckeOp hf, ← σ.heckeOperator_apply_eq_heckeOp hf]
+  exact heckeOperator_apply_map hf T.toLinearMap (fun g _ ↦ T.isIntertwining π σ g) v
 
 /-! ### The action on `K`-fixed vectors -/
 

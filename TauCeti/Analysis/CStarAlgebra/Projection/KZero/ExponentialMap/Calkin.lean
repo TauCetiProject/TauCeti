@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.CompactOperatorKTheory
 import TauCeti.Analysis.CStarAlgebra.Homotopy.KTheory
-import TauCeti.Analysis.CStarAlgebra.Ideal
+import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.BoundedOperator
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.ExponentialMap.Exact
 

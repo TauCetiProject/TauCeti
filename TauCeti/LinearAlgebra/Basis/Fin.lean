@@ -56,11 +56,14 @@ A basis indexed by `Fin n × Fin 2`, reindexed by `Fin k` for `n * 2 = k`, lists
 the interleaved order (`Module.Basis.coe_reindex_finProdFinEquiv`), as for Darboux bases
 `(q₁, p₁, …, qₙ, pₙ)`. Interleaving the product of two such bases lists the interleaved basis of
 the first factor before that of the second (`Module.Basis.coe_reindex_prod_finProdFinEquiv`).
+The interleaved basis of `M × M` attached to a basis `b` of `M` is
+`(b 0, 0), (0, b 0), …, (b (n - 1), 0), (0, b (n - 1))` (`Module.Basis.interleave`).
 
 ## Main definitions
 
 * `Module.Basis.mkFinConsOfNotMem`: the basis `v, b 0, …, b (k - 1)` of `V`.
 * `Module.Basis.reindexFinrank`: a basis indexed by `Fin n`, reindexed by `Fin (finrank R M)`.
+* `Module.Basis.interleave`: the basis `(b 0, 0), (0, b 0), …` of `M × M` for a basis `b` of `M`.
 * `Module.Basis.singletonProd`: the basis `(1, 0), (0, b 0), …, (0, b (n - 1))` of `R × M`.
 
 ## Main results
@@ -98,6 +101,7 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
   interleaved order.
 * `Module.Basis.coe_reindex_prod_finProdFinEquiv`: the interleaved product of two bases indexed by
   `Fin m × Fin 2` and `Fin n × Fin 2`.
+* `Module.Basis.interleave_map`: the interleaved basis of an image under a linear equivalence.
 -/
 
 public section
@@ -336,6 +340,56 @@ theorem coe_reindex_prod_finProdFinEquiv {k k₁ k₂ : ℕ} (d₁ : Basis (Fin 
       omega
     rw [this]
     simp [reindex_apply]
+
+/-- The interleaved basis `(b 0, 0), (0, b 0), …, (b (n - 1), 0), (0, b (n - 1))` of `M × M`
+attached to a basis `b` of `M` indexed by `Fin n`, itself indexed by `Fin k` for `n * 2 = k`. -/
+def interleave {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k) : Basis (Fin k) R (M × M) :=
+  ((b.prod b).reindex (TauCeti.sumEquivProdFinTwo (Fin n))).reindex
+    (finProdFinEquiv.trans (finCongr h))
+
+@[simp]
+theorem interleave_cast_finProdFinEquiv_zero {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k)
+    (i : Fin n) : b.interleave h (Fin.cast h (finProdFinEquiv (i, 0))) = (b i, 0) := by
+  rw [interleave, coe_reindex_finProdFinEquiv]
+  simp [prod_apply]
+
+@[simp]
+theorem interleave_cast_finProdFinEquiv_one {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k)
+    (i : Fin n) : b.interleave h (Fin.cast h (finProdFinEquiv (i, 1))) = (0, b i) := by
+  rw [interleave, coe_reindex_finProdFinEquiv]
+  simp [prod_apply]
+
+/-- The coordinate of `x` in the interleaved basis at the vector `(b i, 0)` is the coordinate of the
+first component of `x` at `b i`. -/
+@[simp]
+theorem interleave_repr_cast_finProdFinEquiv_zero {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k)
+    (x : M × M) (i : Fin n) :
+    (b.interleave h).repr x (Fin.cast h (finProdFinEquiv (i, 0))) = b.repr x.1 i := by
+  simp [interleave]
+
+/-- The coordinate of `x` in the interleaved basis at the vector `(0, b i)` is the coordinate of the
+second component of `x` at `b i`. -/
+@[simp]
+theorem interleave_repr_cast_finProdFinEquiv_one {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k)
+    (x : M × M) (i : Fin n) :
+    (b.interleave h).repr x (Fin.cast h (finProdFinEquiv (i, 1))) = b.repr x.2 i := by
+  simp [interleave]
+
+/-- The interleaved basis of the image of `b` under a linear equivalence `e` is the image of the
+interleaved basis of `b` under `e × e`. -/
+theorem interleave_map {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k) (e : M ≃ₗ[R] N) :
+    (b.map e).interleave h = (b.interleave h).map (e.prodCongr e) := by
+  ext i : 1
+  obtain ⟨⟨j, ε⟩, rfl⟩ := (finProdFinEquiv.trans (finCongr h)).surjective i
+  fin_cases ε <;> simp
+
+/-- The interleaved basis indexed by `Fin k`, precomposed with a `Fin.cast`, is the interleaved
+basis indexed by `Fin k'`. -/
+@[simp]
+theorem interleave_comp_cast {k k' : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k) (hk : k' = k) :
+    ⇑(b.interleave h) ∘ Fin.cast hk = b.interleave (h.trans hk.symm) := by
+  subst hk
+  simp
 
 end Prod
 

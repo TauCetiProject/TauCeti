@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.Basic
-public import TauCeti.Probability.Martingale.OnCover
+public import TauCeti.Probability.Martingale.OnCover.Submartingale
 import TauCeti.Analysis.Normed.Lp.Supremum
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued.Integral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SequenceValued
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.BelowDiagonal
 import TauCeti.Probability.Martingale.OnCover.OperatorField
 
@@ -67,9 +66,9 @@ bound follows from Doob's inequality in mixed norms for countable families,
   coordinate of the running maximum is the least upper bound of the norms up to time `n`.
 * `TauCeti.memLp_ofCoeffs_iSup_norm_Iic`: if `f n ∈ Lᵖ`, then the coordinatewise running maximum
   lies in `Lᵖ(Ω; ℓ^q(T))`.
-* The same three results with the suffix `_of_submartingale` when the coordinates are nonnegative
-  submartingales, and with the suffix `_of_martingaleOnCover` when `f` is an `ℓ^q(T; E)`-valued
-  martingale on a cover.
+* The same three results with the suffix `_of_submartingaleOnCover` when the coordinates are
+  submartingales on a cover, nonnegative before time `n`, and with the suffix
+  `_of_martingaleOnCover` when `f` is an `ℓ^q(T; E)`-valued martingale on a cover.
 
 ## References
 
@@ -213,13 +212,13 @@ variable {f : ι → Ω → lp (fun _ : T ↦ ℝ) q}
 /-- **Doob's inequality in `Lᵖ(Ω; ℓ^q)` for submartingale coordinates.** On a σ-finite filtration
 indexed by a countable linear order, let `f` be a process with values in `ℓ^q(T)`, `1 < q < ∞`,
 whose levels up to time `n` are almost everywhere strongly measurable and whose coordinates are
-nonnegative submartingales. For `1 < p < ∞`, the coordinatewise running maximum
-`ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `Lᵖ(Ω; ℓ^q(T))` norm at most
+submartingales on a cover that are nonnegative at every time `j < n`. For `1 < p < ∞`, the
+coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `Lᵖ(Ω; ℓ^q(T))` norm at most
 `max (p / (p - 1)) (q / (q - 1) · (p / q) ^ (1 / q))` times that of `f n`. -/
-theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingale (hq : 1 < q) (hq_top : q ≠ ∞)
+theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingaleOnCover (hq : 1 < q) (hq_top : q ≠ ∞)
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
-    (hu : ∀ t, Submartingale (fun j ω ↦ f j ω t) ℱ μ)
-    (hnn : ∀ t, ∀ j ≤ n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t) {p : ℝ} (hp : 1 < p) :
+    (hu : ∀ t, SubmartingaleOnCover (fun j ω ↦ f j ω t) ℱ μ)
+    (hnn : ∀ t, ∀ j < n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖)
         (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (max (p / (p - 1))
@@ -227,36 +226,39 @@ theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingale (hq : 1 < q) (hq_top 
         eLpNorm (f n) (ENNReal.ofReal p) μ :=
   eLpNorm_ofCoeffs_iSup_norm_Iic_le hq hq_top hf
     (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) hp
+    (fun t j hj _ hs ↦
+      (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs) hp
 
-/-- In the setting of `TauCeti.eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingale`, let
+/-- In the setting of `TauCeti.eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingaleOnCover`, let
 `f n ∈ Lᵖ(Ω; ℓ^q(T))` for some `1 < p < ∞`. Then on almost every path every coordinate `t` of the
 coordinatewise running maximum, an element of `ℓ^q(T)`, is the least upper bound of the values
 `|f j ω t|`, `j ≤ n`. -/
-theorem ae_isLUB_ofCoeffs_iSup_norm_Iic_of_submartingale (hq : 1 < q) (hq_top : q ≠ ∞)
+theorem ae_isLUB_ofCoeffs_iSup_norm_Iic_of_submartingaleOnCover (hq : 1 < q) (hq_top : q ≠ ∞)
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
-    (hu : ∀ t, Submartingale (fun j ω ↦ f j ω t) ℱ μ)
-    (hnn : ∀ t, ∀ j ≤ n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hu : ∀ t, SubmartingaleOnCover (fun j ω ↦ f j ω t) ℱ μ)
+    (hnn : ∀ t, ∀ j < n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
     (hfn : MemLp (f n) p μ) :
     ∀ᵐ ω ∂μ, ∀ t, IsLUB (range fun j : Iic n ↦ ‖f j ω t‖)
       (lp.ofCoeffs (E := fun _ ↦ ℝ) q (fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) t) :=
   ae_isLUB_ofCoeffs_iSup_norm_Iic hq hq_top hf
     (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) hp hp_top hfn
+    (fun t j hj _ hs ↦
+      (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs) hp hp_top hfn
 
 /-- **The coordinatewise running maximum lies in `Lᵖ(Ω; ℓ^q)` for submartingale coordinates.** In
-the setting of `TauCeti.eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingale`, if `f n` lies in the
-Bochner space `Lᵖ(Ω; ℓ^q(T))` for some `1 < p < ∞`, then so does the coordinatewise running
+the setting of `TauCeti.eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingaleOnCover`, if `f n` lies in
+the Bochner space `Lᵖ(Ω; ℓ^q(T))` for some `1 < p < ∞`, then so does the coordinatewise running
 maximum. -/
-theorem memLp_ofCoeffs_iSup_norm_Iic_of_submartingale (hq : 1 < q) (hq_top : q ≠ ∞)
+theorem memLp_ofCoeffs_iSup_norm_Iic_of_submartingaleOnCover (hq : 1 < q) (hq_top : q ≠ ∞)
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
-    (hu : ∀ t, Submartingale (fun j ω ↦ f j ω t) ℱ μ)
-    (hnn : ∀ t, ∀ j ≤ n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hu : ∀ t, SubmartingaleOnCover (fun j ω ↦ f j ω t) ℱ μ)
+    (hnn : ∀ t, ∀ j < n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
     (hfn : MemLp (f n) p μ) :
     MemLp (fun ω ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) p μ :=
   memLp_ofCoeffs_iSup_norm_Iic hq hq_top hf
     (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) hp hp_top hfn
+    (fun t j hj _ hs ↦
+      (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs) hp hp_top hfn
 
 end Submartingale
 

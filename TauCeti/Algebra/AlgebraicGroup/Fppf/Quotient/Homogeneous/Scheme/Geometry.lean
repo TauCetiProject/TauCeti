@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.ProjectionTorsor
-import TauCeti.AlgebraicGeometry.Descent.Fppf
+import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent

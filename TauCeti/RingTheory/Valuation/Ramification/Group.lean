@@ -7,9 +7,9 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+public import TauCeti.RingTheory.Valuation.ValuationSubring
 import Mathlib.Data.FunLike.Fintype
 import TauCeti.FieldTheory.Galois.GaloisClosure
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The action of a decomposition group on its valuation subring
@@ -29,6 +29,8 @@ translate `c • A` exactly when `g` lies in that of `A`.
 
 * `ValuationSubring.coe_decompositionSubgroup_smul`: the action on `A` is the restriction of the
   action on `L`.
+* `ValuationSubring.smulCommClass_decompositionSubgroup_comap`: the decomposition group acts on
+  `A` by automorphisms over `A ∩ K`.
 * `ValuationSubring.decompositionSubgroup_apply_mem_iff`: the decomposition group preserves `A`
   and its complement in `L`.
 * `ValuationSubring.apply_mem_nonunits_iff_of_mem_decompositionSubgroup`: the decomposition group
@@ -91,6 +93,14 @@ theorem coe_decompositionSubgroup_smul (A : ValuationSubring L)
     (g : A.decompositionSubgroup K) (x : A) :
     ((g • x : A) : L) = (g : L ≃ₐ[K] L) (x : L) :=
   rfl
+
+/-- The decomposition group of `A` acts on `A` by automorphisms over `A ∩ K`, for the algebra
+structure `ValuationSubring.algebraComap`: its elements fix `K` pointwise. Scoped, like that algebra
+structure. -/
+scoped instance smulCommClass_decompositionSubgroup_comap (A : ValuationSubring L) :
+    SMulCommClass (A.decompositionSubgroup K) (A.comap (algebraMap K L)) A :=
+  smulCommClass_comap_of_coe_smul A fun g x ↦ by
+    rw [coe_decompositionSubgroup_smul, Subgroup.smul_def, AlgEquiv.smul_def]
 
 /-- An element of the decomposition group of a valuation subring `A` maps an element of the
 ambient field into `A` exactly when that element lies in `A`. -/

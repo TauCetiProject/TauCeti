@@ -26,11 +26,17 @@ same basepoint multiplicities `n_z`, at points `z ∉ s`, as its moving part in 
 how the local models of empty bigons and rectangles with constant coordinates are compared with
 the models without them.
 
+A curve with basepoint intersection number `1` with `V_z` meets it at a single parameter, to order
+one, so `t ↦ P_t(z)` has nonzero derivative there
+(`TauCeti.deriv_eval_toMonic_ne_zero_of_basepointIntersectionNumber_eq_one`).
+
 ## Main results
 
 * `TauCeti.basepointIntersectionOrder_append_right` and
   `TauCeti.basepointIntersectionNumber_append_right`: adjoining a fixed tuple not containing `z`
   changes neither the intersection orders nor the intersection numbers with `V_z`.
+* `TauCeti.deriv_eval_toMonic_ne_zero_of_basepointIntersectionNumber_eq_one`: a holomorphic curve
+  with basepoint intersection number `1` with `V_z` is transverse to `V_z`.
 
 ## References
 
@@ -110,5 +116,32 @@ theorem basepointIntersectionNumber_append_right {f : ℂ → Sym ℂ k} {U : Se
     basepointIntersectionOrder_append_right
       (eventually_of_mem (hU.mem_nhds ht) fun t' ht' => (hf' t' ht').mdifferentiableAt
         (hU.mem_nhds ht')) hzs
+
+
+/-- **Multiplicity one gives transversality.** Let `f : ℂ → Sym ℂ n` be holomorphic on an open set
+`U`, with basepoint intersection number `1` with `V_z` on `U`. At a parameter `w ∈ U` with
+`z ∈ f w`, the function `t ↦ ∏_{a ∈ f t} (z - a)` has nonzero derivative: `f` is transverse to
+`V_z` there. -/
+theorem deriv_eval_toMonic_ne_zero_of_basepointIntersectionNumber_eq_one {f : ℂ → Sym ℂ n}
+    {U : Set ℂ} (hU : IsOpen U)
+    (hf : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f U)
+    (h : basepointIntersectionNumber z f U = 1) {w : ℂ} (hw : w ∈ U) (hzw : z ∈ f w) :
+    deriv (fun t => (Sym.toMonic (f t) : ℂ[X]).eval z) w ≠ 0 := by
+  have ha (t : ℂ) (ht : t ∈ U) := analyticAt_symChartAt_of_mdifferentiableOn hU hf ht
+  -- the only parameter at which `f` meets `V_z` is `w`, with intersection order one
+  obtain ⟨t, ht, hord⟩ :=
+    exists_inter_preimage_eq_singleton_of_basepointIntersectionNumber_eq_one
+      (fun t ht _ => ha t ht) h
+  obtain rfl := mem_singleton_iff.1 (ht ▸ ⟨hw, Sym.mem_basepointDivisor.2 hzw⟩ :
+    w ∈ ({t} : Set ℂ))
+  have hcont : ContinuousAt f w := by
+    let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+    exact (hf w hw).continuousWithinAt.continuousAt (hU.mem_nhds hw)
+  rw [basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic hcont (ha w hw)] at hord
+  have hg : AnalyticAt ℂ (fun t => (Sym.toMonic (f t) : ℂ[X]).eval z) w :=
+    (Sym.differentiableOn_eval_toMonic hf z).analyticAt (hU.mem_nhds hw)
+  exact hg.deriv.analyticOrderAt_eq_zero.1
+    (analyticOrderAt_deriv_of_pos (n := 0) hg (by simpa using hord))
 
 end TauCeti

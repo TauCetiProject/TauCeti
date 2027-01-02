@@ -13,14 +13,10 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Fixed
-public import TauCeti.Algebra.AlgebraicGroup.Representation.LieStable
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
+public import TauCeti.Algebra.AlgebraicGroup.Representation.OfPoints.Differential
 public import TauCeti.Algebra.Lie.DirectSum
-import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
-import TauCeti.RingTheory.FiniteType.Tensor.PointSeparation
+import TauCeti.Algebra.Lie.Faithful
+import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 
 /-!
 # The differential of a rational representation of `GL n ℂ`
@@ -55,6 +51,8 @@ to rational representations of the group, and conversely.
 
 ## Main results
 
+* `TauCeti.isRationalRep_iff_hasCoefficientsIn_pointFunctions`: the rational representations are
+  those with coefficients in the coordinate functions of `GLₙ`.
 * `TauCeti.IsRationalRep.basePointsRepresentation_comodule`: each invertible matrix `g` acts on
   the comodule by `ρ g`; `TauCeti.IsRationalRep.eq_comodule`: no other comodule structure does.
 * `TauCeti.IsRationalRep.apply_differential_apply`: the differential is covariant for conjugation,
@@ -65,6 +63,8 @@ to rational representations of the group, and conversely.
   invariant subspaces of `ρ` are the subspaces stable under `dρ`.
 * `TauCeti.IsRationalRep.isIrreducible_differential`: an irreducible rational representation is
   irreducible for `𝔤𝔩ₙ`.
+* `TauCeti.IsRationalRep.lift_differential_apply_of_mem_center`: a central element of `U(𝔤𝔩ₙ)` with
+  a nonzero eigenvector in an irreducible rational representation acts everywhere by the eigenvalue.
 * `TauCeti.IsRationalRep.mem_invariants_iff_forall_differential_apply_eq_zero`: the invariants of
   `ρ` are the vectors killed by `dρ`.
 * `TauCeti.IsRationalRep.isIntertwiningMap_iff_forall_map_differential`: the intertwiners of two
@@ -105,44 +105,22 @@ open GeneralLinear
 variable {n : ℕ} {W : Type*} [AddCommGroup W] [Module ℂ W]
   {ρ : Representation ℂ (GL (Fin n) ℂ) W}
 
-section Coefficients
+/-- **Rational representations have coefficients in the coordinate functions of `GLₙ`.** -/
+theorem _root_.TauCeti.isRationalRep_iff_hasCoefficientsIn_pointFunctions :
+    IsRationalRep ρ ↔ ρ.HasCoefficientsIn
+      (HopfAlgebra.pointFunctions (pointsMulEquiv (R := ℂ) (A := ℂ) n).symm) := by
+  have hfun : HopfAlgebra.pointFunctions (pointsMulEquiv (R := ℂ) (A := ℂ) n).symm =
+      Matrix.GeneralLinearGroup.rationalFunctions ℂ n := by
+    ext a
+    rw [HopfAlgebra.mem_pointFunctions,
+      mem_rationalFunctions_iff_exists_generalLinearToPoint_apply_eq]
+    simp only [pointsMulEquiv_symm_apply]
+  rw [hfun, isRationalRep_iff_hasCoefficientsIn]
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {b : Module.Basis ι ℂ W}
-  {Y : Matrix ι ι (coordinateHopfAlgebra ℂ n)}
-
-/-- In every finite basis, the matrix entries of a rational representation are coordinate
-functions on `GLₙ`. -/
-private theorem exists_coefficients (hρ : IsRationalRep ρ) (b : Module.Basis ι ℂ W) :
-    ∃ Y : Matrix ι ι (coordinateHopfAlgebra ℂ n), ∀ g i j,
-      (generalLinearToPoint n g).ofConv (Y i j) = LinearMap.toMatrix b b (ρ g) i j := by
-  choose Y hY using fun i j ↦ mem_rationalFunctions_iff_exists_generalLinearToPoint_apply_eq.mp
-    ((isRationalRep_iff_forall_mem_rationalFunctions b).mp hρ i j)
-  exact ⟨Y, fun g i j ↦ hY i j g⟩
-
-/-- The coordinate functions of a representation are multiplicative under comultiplication. -/
-private theorem comul_coefficients
-    (hY : ∀ g i j, (generalLinearToPoint n g).ofConv (Y i j) =
-      LinearMap.toMatrix b b (ρ g) i j) (i j : ι) :
-    Coalgebra.comul (R := ℂ) (Y i j) = ∑ l, Y i l ⊗ₜ[ℂ] Y l j := by
-  refine tensor_eq_of_forall_lift_generalLinearToPoint_eq fun g g' ↦ ?_
-  have hmul : generalLinearToPoint (R := ℂ) (A := ℂ) n g * generalLinearToPoint n g' =
-      generalLinearToPoint n (g * g') := by
-    simp
-  rw [← AlgHom.convMul_apply, hmul, hY, map_sum, map_mul, LinearMap.toMatrix_mul,
-    Matrix.mul_apply]
-  simp [hY]
-
-/-- The coordinate functions of a representation take the identity-matrix values under the
-counit. -/
-private theorem counit_coefficients
-    (hY : ∀ g i j, (generalLinearToPoint n g).ofConv (Y i j) =
-      LinearMap.toMatrix b b (ρ g) i j) (i j : ι) :
-    Coalgebra.counit (R := ℂ) (Y i j) = (Pi.basisFun ℂ ι).repr ((Pi.basisFun ℂ ι) j) i := by
-  have h := hY 1 i j
-  rw [generalLinearToPoint_one, map_one, LinearMap.toMatrix_one] at h
-  simpa [Matrix.one_apply, Pi.single_apply, eq_comm] using h
-
-end Coefficients
+/-- A rational representation has coefficients in the coordinate functions of `GLₙ`. -/
+theorem hasCoefficientsIn_pointFunctions (hρ : IsRationalRep ρ) : ρ.HasCoefficientsIn
+    (HopfAlgebra.pointFunctions (pointsMulEquiv (R := ℂ) (A := ℂ) n).symm) :=
+  isRationalRep_iff_hasCoefficientsIn_pointFunctions.mp hρ
 
 /-- **The comodule of a rational representation.** A rational representation `ρ` of `GL n ℂ` is
 a right comodule over the coordinate Hopf algebra `O(GLₙ)`: for a basis `b` of `W`, a vector `w`
@@ -152,31 +130,7 @@ matrix `g` acts by `ρ g` (`TauCeti.IsRationalRep.basePointsRepresentation_comod
 not depend on the basis (`TauCeti.IsRationalRep.eq_comodule`). -/
 @[instance_reducible]
 noncomputable def comodule (hρ : IsRationalRep ρ) : Comodule ℂ (coordinateHopfAlgebra ℂ n) W :=
-  have := hρ.finite
-  let hY := (hρ.exists_coefficients (Module.finBasis ℂ W)).choose_spec
-  letI := Comodule.matrixComodule ℂ _
-    ((Comodule.map_comul_iff ℂ _).mpr (comul_coefficients hY)) (counit_coefficients hY)
-  Comodule.Transport (Module.finBasis ℂ W).equivFun.symm
-
-/-- In the basis used to build it, the coefficient matrix of `TauCeti.IsRationalRep.comodule`
-evaluates at each point to the matrix of the representation. -/
-private theorem apply_coefficientMatrix_comodule [Module.Finite ℂ W] (hρ : IsRationalRep ρ)
-    (g : GL (Fin n) ℂ) (i j : Fin (Module.finrank ℂ W)) :
-    letI := hρ.comodule
-    (generalLinearToPoint n g).ofConv
-        (Comodule.coefficientMatrix (C := coordinateHopfAlgebra ℂ n) (Module.finBasis ℂ W) i j) =
-      LinearMap.toMatrix (Module.finBasis ℂ W) (Module.finBasis ℂ W) (ρ g) i j := by
-  have hY := (hρ.exists_coefficients (Module.finBasis ℂ W)).choose_spec
-  let _ := Comodule.matrixComodule ℂ _
-    ((Comodule.map_comul_iff ℂ _).mpr (comul_coefficients hY)) (counit_coefficients hY)
-  let _ := hρ.comodule
-  have hb : (Module.finBasis ℂ W).equivFun (Module.finBasis ℂ W j) = Pi.basisFun ℂ _ j := by
-    ext l
-    simp [Pi.basisFun_apply, Pi.single_apply, eq_comm]
-  rw [← hY g i j, Comodule.coefficientMatrix_apply, Comodule.matrixCoefficient_def, comodule,
-    Comodule.transport_coact_apply, LinearEquiv.symm_symm, hb, Comodule.matrixComodule_coact,
-    Comodule.matrixCoact_apply_basisFun]
-  simp [Module.Basis.coord_apply, Finsupp.single_apply]
+  hρ.hasCoefficientsIn_pointFunctions.comodule
 
 /-- **The comodule of a rational representation integrates it**: the complex point of `GLₙ`
 attached to `g` acts on `TauCeti.IsRationalRep.comodule` by `ρ g`. -/
@@ -184,13 +138,8 @@ theorem basePointsRepresentation_comodule (hρ : IsRationalRep ρ) (g : GL (Fin 
     letI := hρ.comodule
     Comodule.basePointsRepresentation (H := coordinateHopfAlgebra ℂ n) W
       (generalLinearToPoint n g) = ρ g := by
-  have := hρ.finite
-  let _ := hρ.comodule
-  let b := Module.finBasis ℂ W
-  refine (LinearMap.toMatrix b b).injective (Matrix.ext fun i j ↦ ?_)
-  rw [LinearMap.toMatrix_apply, ← apply_coefficientMatrix_comodule hρ g i j,
-    Comodule.coefficientMatrix_apply, Comodule.apply_matrixCoefficient,
-    Module.Basis.coord_apply]
+  simpa only [pointsMulEquiv_symm_apply] using
+    hρ.hasCoefficientsIn_pointFunctions.basePointsRepresentation_comodule g
 
 /-- An invertible matrix `g` acts on `TauCeti.IsRationalRep.comodule` by `ρ g`. This is the simp
 form of `TauCeti.IsRationalRep.basePointsRepresentation_comodule`. -/
@@ -211,21 +160,6 @@ theorem basePointsRepresentation_comodule_eq_pointsMulEquiv (hρ : IsRationalRep
   have h := basePointsRepresentation_comodule hρ (pointsMulEquiv n p)
   rwa [← pointsMulEquiv_symm_apply, MulEquiv.symm_apply_apply] at h
 
-/-- The coefficient matrix of a comodule integrating a representation is evaluated, point by
-point, by the matrices of the representation. -/
-private theorem apply_coefficientMatrix_of_basePointsRepresentation_eq {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (b : Module.Basis ι ℂ W) (c : Comodule ℂ (coordinateHopfAlgebra ℂ n) W)
-    (hc : ∀ g : GL (Fin n) ℂ, letI := c
-      Comodule.basePointsRepresentation (H := coordinateHopfAlgebra ℂ n) W
-        (generalLinearToPoint n g) = ρ g) (g : GL (Fin n) ℂ) (i j : ι) :
-    letI := c
-    (generalLinearToPoint n g).ofConv
-        (Comodule.coefficientMatrix (C := coordinateHopfAlgebra ℂ n) b i j) =
-      LinearMap.toMatrix b b (ρ g) i j := by
-  let _ := c
-  rw [Comodule.coefficientMatrix_apply, Comodule.apply_matrixCoefficient, hc,
-    Module.Basis.coord_apply, LinearMap.toMatrix_apply]
-
 /-- **`TauCeti.IsRationalRep.comodule` is the only comodule integrating `ρ`**: every comodule
 structure on `W` on which each complex point `g` of `GLₙ` acts by `ρ g` is
 `TauCeti.IsRationalRep.comodule`. -/
@@ -233,24 +167,9 @@ theorem eq_comodule (hρ : IsRationalRep ρ) (c : Comodule ℂ (coordinateHopfAl
     (hc : ∀ g : GL (Fin n) ℂ, letI := c
       Comodule.basePointsRepresentation (H := coordinateHopfAlgebra ℂ n) W
         (generalLinearToPoint n g) = ρ g) :
-    c = hρ.comodule := by
-  have := hρ.finite
-  let b := Module.finBasis ℂ W
-  have hcoeff (i j : Fin (Module.finrank ℂ W)) :
-      (letI := c; Comodule.coefficientMatrix (C := coordinateHopfAlgebra ℂ n) b i j) =
-        (letI := hρ.comodule;
-          Comodule.coefficientMatrix (C := coordinateHopfAlgebra ℂ n) b i j) :=
-    eq_of_forall_generalLinearToPoint_apply_eq fun g ↦
-      (apply_coefficientMatrix_of_basePointsRepresentation_eq b c hc g i j).trans
-        (apply_coefficientMatrix_of_basePointsRepresentation_eq b hρ.comodule
-          (basePointsRepresentation_comodule hρ) g i j).symm
-  refine Comodule.ext (b.ext fun j ↦ ?_)
-  have hc' := (letI := c; Comodule.coact_basis_eq_sum_coefficientMatrix
-    (C := coordinateHopfAlgebra ℂ n) b j)
-  have hρ' := (letI := hρ.comodule; Comodule.coact_basis_eq_sum_coefficientMatrix
-    (C := coordinateHopfAlgebra ℂ n) b j)
-  simp only [hcoeff] at hc'
-  exact hc'.trans hρ'.symm
+    c = hρ.comodule :=
+  hρ.hasCoefficientsIn_pointFunctions.eq_comodule c fun g ↦ by
+    simpa only [pointsMulEquiv_symm_apply] using hc g
 
 /-- **The differential of a rational representation**: the representation `dρ` of the matrix Lie
 algebra `𝔤𝔩ₙ(ℂ)` on `W` obtained by differentiating `TauCeti.IsRationalRep.comodule` at the
@@ -259,15 +178,18 @@ Lie algebra of `GLₙ` with `n × n` matrices. In a basis, the matrix entries of
 derivatives along `X` at the identity of the matrix coefficients of `ρ`. -/
 noncomputable def differential (hρ : IsRationalRep ρ) :
     Matrix (Fin n) (Fin n) ℂ →ₗ⁅ℂ⁆ Module.End ℂ W :=
-  letI := hρ.comodule
-  matrixDifferential W
+  hρ.hasCoefficientsIn_pointFunctions.differential
+    (tangentLieEquivMatrix (R := ℂ) (B := ℂ) n).symm
 
 /-- The differential of a rational representation is the differential
 `TauCeti.GeneralLinear.matrixDifferential` of its comodule. -/
 theorem differential_eq_matrixDifferential (hρ : IsRationalRep ρ) :
     letI := hρ.comodule
-    hρ.differential = matrixDifferential W :=
-  (rfl)
+    hρ.differential = matrixDifferential W := by
+  let _ := hρ.comodule
+  ext1 X
+  rw [matrixDifferential_apply]
+  exact hρ.hasCoefficientsIn_pointFunctions.differential_apply _ X
 
 /-- A matrix acts through the differential as the tangent vector it names acts on the comodule
 of the representation. -/
@@ -306,90 +228,46 @@ a subspace is preserved by every `ρ g` exactly when it is preserved by every `d
 theorem mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential (hρ : IsRationalRep ρ)
     (U : Submodule ℂ W) :
     U ∈ Representation.invtSubmodule ρ ↔
-      ∀ X, U ∈ Module.End.invtSubmodule (hρ.differential X) := by
-  let H := FiniteTypeCommHopfAlgCat.of ℂ (coordinateHopfAlgebra ℂ n)
-  let _ : Comodule ℂ H W := hρ.comodule
-  have hU : U ∈ Representation.invtSubmodule ρ ↔
-      ∃ N : Subcomodule ℂ H W, N.toSubmodule = U := by
-    rw [Representation.mem_invtSubmodule]
-    constructor
-    · intro h
-      refine ⟨Subcomodule.ofBasePointsStable U fun f m hm ↦ ?_,
-        Subcomodule.ofBasePointsStable_toSubmodule _ _⟩
-      rw [hρ.basePointsRepresentation_comodule_eq_pointsMulEquiv]
-      exact h _ hm
-    · rintro ⟨N, rfl⟩ g w hw
-      have hN := Comodule.basePointsRepresentation_mem N (generalLinearToPoint n g) hw
-      rwa [basePointsRepresentation_comodule] at hN
-  rw [hU, Submodule.exists_subcomodule_iff_forall_differential_mem (H := H) U]
-  refine ⟨fun h X ↦ by rw [differential_apply]; exact h _, fun h d w hw ↦ ?_⟩
-  have hd := h (tangentLieEquivMatrix n d) hw
-  rwa [differential_apply, LieEquiv.symm_apply_apply] at hd
+      ∀ X, U ∈ Module.End.invtSubmodule (hρ.differential X) :=
+  hρ.hasCoefficientsIn_pointFunctions.mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential _
+    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n) U
 
 /-- **An irreducible rational representation is irreducible for `𝔤𝔩ₙ`**: through its
 differential, an irreducible rational representation is an irreducible module over the matrix Lie
 algebra `𝔤𝔩ₙ(ℂ)`. -/
 theorem isIrreducible_differential (hρ : IsRationalRep ρ) [ρ.IsIrreducible] :
     letI := LieRingModule.compLieHom W hρ.differential
-    LieModule.IsIrreducible ℂ (Matrix (Fin n) (Fin n) ℂ) W := by
+    LieModule.IsIrreducible ℂ (Matrix (Fin n) (Fin n) ℂ) W :=
+  (hρ.hasCoefficientsIn_pointFunctions.isIrreducible_iff_isIrreducible_differential _
+    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n)).mp inferInstance
+
+/-- **An eigenvalue of a central element on an irreducible rational representation extends from one
+vector to all.** If a central element `z` of `U(𝔤𝔩ₙ)` acts by the scalar `c` on one nonzero vector
+of an irreducible rational representation, through its differential, then it acts by `c` on every
+vector. -/
+theorem lift_differential_apply_of_mem_center (hρ : IsRationalRep ρ) [ρ.IsIrreducible]
+    {z : UniversalEnvelopingAlgebra ℂ (Matrix (Fin n) (Fin n) ℂ)} (hz : z ∈ Subalgebra.center ℂ _)
+    {c : ℂ} {w : W} (hw0 : w ≠ 0)
+    (hw : UniversalEnvelopingAlgebra.lift ℂ hρ.differential z w = c • w) (v : W) :
+    UniversalEnvelopingAlgebra.lift ℂ hρ.differential z v = c • v := by
   let _ := LieRingModule.compLieHom W hρ.differential
-  have := Representation.IsIrreducible.nontrivial (ρ := ρ) inferInstance
-  refine LieModule.IsIrreducible.mk fun N hN ↦ ?_
-  have hN' : N.toSubmodule ∈ ρ.invtSubmodule :=
-    (hρ.mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential _).mpr
-      fun X _ hw ↦ N.lie_mem (x := X) hw
-  let S : Subrepresentation ρ :=
-    ⟨N.toSubmodule, fun g _ hw ↦ (Representation.mem_invtSubmodule ρ).mp hN' g hw⟩
-  rcases IsSimpleOrder.eq_bot_or_eq_top S with h | h
-  · exact absurd ((LieSubmodule.toSubmodule_eq_bot N).mp
-      (congrArg Subrepresentation.toSubmodule h)) hN
-  · exact (LieSubmodule.toSubmodule_eq_top N).mp (congrArg Subrepresentation.toSubmodule h)
+  let _ := LieModule.compLieHom W hρ.differential
+  have _ := hρ.isIrreducible_differential
+  have h := UniversalEnvelopingAlgebra.representation_eq_smul_of_mem_center_of_lieSpan_eq_top
+    ℂ (Matrix (Fin n) (Fin n) ℂ) W hz (S := {w}) (c := c)
+  rw [UniversalEnvelopingAlgebra.representation_def, LieModule.toEnd_compLieHom_moduleEnd] at h
+  exact h (by simpa using hw) (lieSpan_singleton_eq_top_of_ne_zero hw0) v
 
 /-- **The invariants of a rational representation are the vectors killed by `𝔤𝔩ₙ`**: a vector
 is fixed by every `ρ g` exactly when every `dρ X` sends it to zero. -/
 theorem mem_invariants_iff_forall_differential_apply_eq_zero (hρ : IsRationalRep ρ) (w : W) :
-    w ∈ ρ.invariants ↔ ∀ X, hρ.differential X w = 0 := by
-  let H := FiniteTypeCommHopfAlgCat.of ℂ (coordinateHopfAlgebra ℂ n)
-  let _ : Comodule ℂ H W := hρ.comodule
-  rw [Representation.mem_invariants]
-  trans Comodule.coact (R := ℂ) (C := H) w = w ⊗ₜ 1
-  · rw [Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq]
-    refine ⟨fun h g ↦ ?_, fun h g ↦ ?_⟩
-    · rw [hρ.basePointsRepresentation_comodule_eq_pointsMulEquiv]
-      exact h _
-    · rw [← basePointsRepresentation_comodule hρ g]
-      exact h _
-  · rw [Comodule.coact_eq_tmul_one_iff_forall_differential_eq_zero]
-    refine ⟨fun h X ↦ by rw [differential_apply]; exact h _, fun h d ↦ ?_⟩
-    have hd := h (tangentLieEquivMatrix n d)
-    rwa [differential_apply, LieEquiv.symm_apply_apply] at hd
+    w ∈ ρ.invariants ↔ ∀ X, hρ.differential X w = 0 :=
+  hρ.hasCoefficientsIn_pointFunctions.mem_invariants_iff_forall_differential_apply_eq_zero _
+    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n) w
 
 section Intertwining
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] {σ : Representation ℂ (GL (Fin n) ℂ) V}
-
-/-- Evaluating the image of a coaction under a linear map at a point of `GLₙ` gives the image of
-that point's action. -/
-private theorem comm_lTensor_map_coact (hρ : IsRationalRep ρ)
-    (p : coordinateHopfAlgebra ℂ n →ₐ[ℂ] ℂ) (f : W →ₗ[ℂ] V) (w : W) :
-    letI := hρ.comodule
-    TensorProduct.comm ℂ V ℂ (LinearMap.lTensor V p.toLinearMap
-        (TensorProduct.map f LinearMap.id
-          (Comodule.coact (R := ℂ) (C := coordinateHopfAlgebra ℂ n) w))) =
-      1 ⊗ₜ f (ρ (pointToGeneralLinear n (toConv p)) w) := by
-  let _ := hρ.comodule
-  have hp := basePointsRepresentation_comodule hρ (pointToGeneralLinear n (toConv p))
-  rw [generalLinearToPoint_pointToGeneralLinear] at hp
-  have h1 := Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation (toConv p) w
-  rw [ofConv_toConv] at h1
-  have hcomm (t : W ⊗[ℂ] coordinateHopfAlgebra ℂ n) :
-      TensorProduct.comm ℂ V ℂ
-          (LinearMap.lTensor V p.toLinearMap (TensorProduct.map f LinearMap.id t)) =
-        TensorProduct.map LinearMap.id f
-          (TensorProduct.comm ℂ W ℂ (LinearMap.lTensor W p.toLinearMap t)) := by
-    simp only [LinearMap.lTensor_def, TensorProduct.map_comm, TensorProduct.map_map,
-      LinearMap.id_comp, LinearMap.comp_id]
-  rw [hcomm, h1, ← hp, map_tmul, LinearMap.id_apply]
 
 /-- **Intertwiners of rational representations are the `𝔤𝔩ₙ`-intertwiners.** A linear map
 between rational representations of `GL n ℂ` commutes with the group actions exactly when it
@@ -397,34 +275,10 @@ commutes with their differentials. -/
 theorem isIntertwiningMap_iff_forall_map_differential (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
     (f : W →ₗ[ℂ] V) :
     Representation.IsIntertwiningMap ρ σ f ↔
-      ∀ X w, f (hρ.differential X w) = hσ.differential X (f w) := by
-  let H := FiniteTypeCommHopfAlgCat.of ℂ (coordinateHopfAlgebra ℂ n)
-  let _ : Comodule ℂ H W := hρ.comodule
-  let _ : Comodule ℂ H V := hσ.comodule
-  have hV (p : H →ₐ[ℂ] ℂ) (v : V) := comm_lTensor_map_coact hσ p LinearMap.id v
-  simp only [map_id, LinearMap.id_apply] at hV
-  have hW := comm_lTensor_map_coact hρ (f := f)
-  have hcolin : Representation.IsIntertwiningMap ρ σ f ↔
-      TensorProduct.map f LinearMap.id ∘ₗ Comodule.coact (R := ℂ) (C := H) =
-        Comodule.coact (R := ℂ) (C := H) ∘ₗ f := by
-    rw [Representation.isIntertwiningMap_iff]
-    constructor
-    · intro h
-      refine LinearMap.ext fun w ↦ (TensorProduct.comm ℂ V H).injective ?_
-      refine tensor_eq_of_forall_map_algHom_eq (K := ℂ) fun p ↦ ?_
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, map_comm, map_comm,
-        ← LinearMap.lTensor_def, hW, h, ← hV]
-    · intro h g w
-      have hg := congr(TensorProduct.lid ℂ V (TensorProduct.comm ℂ V ℂ (LinearMap.lTensor V
-        (generalLinearToPoint (R := ℂ) n g).ofConv.toLinearMap $(LinearMap.congr_fun h w))))
-      rwa [LinearMap.comp_apply, LinearMap.comp_apply, hW, hV, toConv_ofConv,
-        pointToGeneralLinear_generalLinearToPoint, TensorProduct.lid_tmul,
-        TensorProduct.lid_tmul, one_smul, one_smul] at hg
-  rw [hcolin, LinearMap.map_coact_iff_map_differential]
-  refine ⟨fun h X w ↦ by rw [differential_apply, differential_apply]; exact h _ w,
-    fun h d w ↦ ?_⟩
-  have hd := h (tangentLieEquivMatrix n d) w
-  rwa [differential_apply, differential_apply, LieEquiv.symm_apply_apply] at hd
+      ∀ X w, f (hρ.differential X w) = hσ.differential X (f w) :=
+  hρ.hasCoefficientsIn_pointFunctions.isIntertwiningMap_iff_forall_map_differential
+    hσ.hasCoefficientsIn_pointFunctions _
+    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n) f
 
 /-- **Intertwiners of rational representations intertwine the enveloping-algebra actions** of
 their differentials: a linear map commuting with the actions of `GL n ℂ` commutes with the action
@@ -449,19 +303,16 @@ noncomputable def lieModuleEquivOfEquiv (hρ : IsRationalRep ρ) (hσ : IsRation
     letI := LieRingModule.compLieHom W hρ.differential
     letI := LieRingModule.compLieHom V hσ.differential
     W ≃ₗ⁅ℂ,Matrix (Fin n) (Fin n) ℂ⁆ V :=
-  letI := LieRingModule.compLieHom W hρ.differential
-  letI := LieRingModule.compLieHom V hσ.differential
-  { φ.toLinearEquiv with
-    map_lie' := fun {X w} ↦
-      (hρ.isIntertwiningMap_iff_forall_map_differential hσ φ.toLinearEquiv.toLinearMap).mp
-        ⟨φ.toIntertwiningMap.isIntertwining⟩ X w }
+  hρ.hasCoefficientsIn_pointFunctions.equivLieModuleEquiv hσ.hasCoefficientsIn_pointFunctions _
+    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n) φ
 
 /-- `TauCeti.IsRationalRep.lieModuleEquivOfEquiv` is the given equivalence. -/
 @[simp]
 theorem lieModuleEquivOfEquiv_apply (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
     (φ : ρ.Equiv σ) (w : W) :
     lieModuleEquivOfEquiv hρ hσ φ w = φ w :=
-  (rfl)
+  hρ.hasCoefficientsIn_pointFunctions.equivLieModuleEquiv_apply hσ.hasCoefficientsIn_pointFunctions
+    _ (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra ℂ n) φ w
 
 end Intertwining
 
@@ -474,13 +325,8 @@ product (`TauCeti.Comodule.tensor`) of their comodules. -/
 theorem comodule_tprod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ) :
     (hρ.tprod hσ).comodule =
       (letI := hρ.comodule; letI := hσ.comodule
-        Comodule.tensor ℂ (coordinateHopfAlgebra ℂ n) W V) := by
-  let _ := hρ.comodule
-  let _ := hσ.comodule
-  refine ((hρ.tprod hσ).eq_comodule (Comodule.tensor ℂ _ W V) fun g ↦
-    TensorProduct.ext' fun w v ↦ ?_).symm
-  rw [Comodule.basePointsRepresentation_tensor_tmul, basePointsRepresentation_comodule,
-    basePointsRepresentation_comodule, Representation.tprod_apply, TensorProduct.map_tmul]
+        Comodule.tensor ℂ (coordinateHopfAlgebra ℂ n) W V) :=
+  hρ.hasCoefficientsIn_pointFunctions.comodule_tprod hσ.hasCoefficientsIn_pointFunctions
 
 /-- **The differential of a tensor product of rational representations** is the tensor product
 of their differentials, `d(ρ ⊗ σ) X = dρ X ⊗ 1 + 1 ⊗ dσ X`: differentiating carries the tensor
@@ -488,19 +334,17 @@ product of representations of `GL n ℂ` to the tensor product of representation
 theorem differential_tprod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
     (X : Matrix (Fin n) (Fin n) ℂ) :
     (hρ.tprod hσ).differential X =
-      (hρ.differential X).rTensor V + (hσ.differential X).lTensor W := by
-  let _ := hρ.comodule
-  let _ := hσ.comodule
-  rw [differential_eq_matrixDifferential, comodule_tprod, matrixDifferential_tensor,
-    differential_eq_matrixDifferential, differential_eq_matrixDifferential]
+      (hρ.differential X).rTensor V + (hσ.differential X).lTensor W :=
+  hρ.hasCoefficientsIn_pointFunctions.differential_tprod hσ.hasCoefficientsIn_pointFunctions _ X
 
 /-- **The differential of a tensor product of rational representations** acts by the Leibniz
 rule: `d(ρ ⊗ σ) X (w ⊗ v) = dρ X w ⊗ v + w ⊗ dσ X v`. -/
 theorem differential_tprod_tmul (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
     (X : Matrix (Fin n) (Fin n) ℂ) (w : W) (v : V) :
     (hρ.tprod hσ).differential X (w ⊗ₜ v) =
-      hρ.differential X w ⊗ₜ v + w ⊗ₜ hσ.differential X v := by
-  rw [differential_tprod, LinearMap.add_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
+      hρ.differential X w ⊗ₜ v + w ⊗ₜ hσ.differential X v :=
+  hρ.hasCoefficientsIn_pointFunctions.differential_tprod_tmul hσ.hasCoefficientsIn_pointFunctions
+    _ X w v
 
 variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [LieRingModule (Matrix (Fin n) (Fin n) ℂ) M]
   [LieModule ℂ (Matrix (Fin n) (Fin n) ℂ) M] [AddCommGroup N] [Module ℂ N]

@@ -27,12 +27,15 @@ use these comparisons in the definition of the Hecke action.
 * `TauCeti.FGComoduleCat.corestrictBialgHomId`: corestriction along the identity is the identity
   functor.
 * `BialgHom.corestrictCompIso`: corestriction along a composite is successive corestriction.
+* `BialgHom.corestrictCompIsoOfEq`: if `g.comp f = k`, then successive corestriction along `f` and
+  `g` is corestriction along `k`.
 
 ## Main results
 
 * `TauCeti.FGComoduleCat.isMonoidal_corestrictCongr_hom`,
   `TauCeti.FGComoduleCat.isMonoidal_corestrictBialgHomId_hom`,
-  `BialgHom.isMonoidal_corestrictCompIso_hom`: the comparison isomorphisms are monoidal.
+  `BialgHom.isMonoidal_corestrictCompIso_hom`,
+  `BialgHom.isMonoidal_corestrictCompIsoOfEq_hom`: the comparison isomorphisms are monoidal.
 
 ## References
 
@@ -130,5 +133,48 @@ instance isMonoidal_corestrictCompIso_hom (f : C →ₐc[R] D) (g : D →ₐc[R]
       tensorHom_toLinearMap, comp_μ, corestrict_map_toLinearMap]
     -- The carriers of the bundled objects agree only by unfolding, so `map_id` is given as a term.
     exact TensorProduct.map_id.symm
+
+/-- If `g.comp f = k`, then successive corestriction along `f` and `g` is corestriction along
+`k`. -/
+def corestrictCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →ₐc[R] E} (h : g.comp f = k) :
+    corestrict.{u, v, w, u} f.toCoalgHom ⋙ corestrict g.toCoalgHom ≅ corestrict k.toCoalgHom :=
+  f.toCoalgHom.corestrictCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h)
+
+/-- The comparison `corestrictCompIsoOfEq` for homomorphisms of bialgebras is the comparison for
+the underlying homomorphisms of coalgebras. -/
+theorem corestrictCompIsoOfEq_def (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →ₐc[R] E}
+    (h : g.comp f = k) :
+    f.corestrictCompIsoOfEq g h =
+      f.toCoalgHom.corestrictCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h) :=
+  (rfl)
+
+/-- For the composite itself, `corestrictCompIsoOfEq` is the inverse of `corestrictCompIso`. -/
+@[simp]
+theorem corestrictCompIsoOfEq_rfl (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
+    f.corestrictCompIsoOfEq g rfl = (f.corestrictCompIso g).symm := by
+  rw [corestrictCompIsoOfEq_def, corestrictCompIso_def]
+  exact f.toCoalgHom.corestrictCompIsoOfEq_rfl g.toCoalgHom
+
+/-- The comparison `corestrictCompIsoOfEq` acts by the identity on the underlying modules. -/
+@[simp]
+theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
+    {k : C →ₐc[R] E} (h : g.comp f = k) (V : FGComoduleCat.{u, v, u} R C) :
+    ((f.corestrictCompIsoOfEq g h).hom.app V).hom.toLinearMap = LinearMap.id :=
+  f.toCoalgHom.corestrictCompIsoOfEq_hom_app_toLinearMap g.toCoalgHom _ V
+
+/-- The inverse of `corestrictCompIsoOfEq` acts by the identity on the underlying modules. -/
+@[simp]
+theorem corestrictCompIsoOfEq_inv_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
+    {k : C →ₐc[R] E} (h : g.comp f = k) (V : FGComoduleCat.{u, v, u} R C) :
+    ((f.corestrictCompIsoOfEq g h).inv.app V).hom.toLinearMap = LinearMap.id :=
+  f.toCoalgHom.corestrictCompIsoOfEq_inv_app_toLinearMap g.toCoalgHom _ V
+
+/-- The comparison `corestrictCompIsoOfEq` is monoidal. -/
+instance isMonoidal_corestrictCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
+    {k : C →ₐc[R] E} (h : g.comp f = k) :
+    NatTrans.IsMonoidal (f.corestrictCompIsoOfEq g h).hom := by
+  subst h
+  rw [corestrictCompIsoOfEq_rfl]
+  infer_instance
 
 end BialgHom

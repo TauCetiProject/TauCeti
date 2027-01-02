@@ -20,6 +20,8 @@ Facts about symmetric operators complementing Mathlib's
 * a symmetric linear map satisfies `‖T x‖² ≤ ‖x‖ ‖T (T x)‖`
   (`LinearMap.IsSymmetric.norm_apply_sq_le`), so the squared norms `‖Tⁿ x‖²` are convex in `n`
   (`LinearMap.IsSymmetric.two_mul_norm_pow_succ_apply_sq_le`);
+* a symmetric linear map satisfies `‖T (T x) - x‖² = ‖T (T x)‖² + ‖x‖² - 2 ‖T x‖²`
+  (`LinearMap.IsSymmetric.norm_apply_apply_sub_sq`);
 * the symmetric bounded operators form a closed subset of `E →L[𝕜] E`
   (`ContinuousLinearMap.isClosed_setOf_isSymmetric`), so a limit of symmetric bounded operators
   is symmetric. No completeness of `E` is needed: the condition `⟪T x, y⟫ = ⟪x, T y⟫` is closed
@@ -74,6 +76,13 @@ theorem IsSymmetric.norm_apply_sq_le {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric)
     ‖T x‖ ^ 2 ≤ ‖x‖ * ‖T (T x)‖ := by
   rw [@norm_sq_eq_re_inner 𝕜, hT x (T x)]
   exact re_inner_le_norm _ _
+
+/-- For a symmetric linear map `T`, the squared distance between `x` and `T (T x)` is
+`‖T (T x)‖ ^ 2 + ‖x‖ ^ 2 - 2 * ‖T x‖ ^ 2`. -/
+theorem IsSymmetric.norm_apply_apply_sub_sq {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric) (x : E) :
+    ‖T (T x) - x‖ ^ 2 = ‖T (T x)‖ ^ 2 + ‖x‖ ^ 2 - 2 * ‖T x‖ ^ 2 := by
+  rw [@norm_sub_sq 𝕜, hT (T x) x, inner_self_eq_norm_sq]
+  ring
 
 /-- For a symmetric linear map `T` the squared norms `‖(T ^ n) x‖ ^ 2` are convex in `n`: twice
 the value at `n + 1` is at most the sum of the values at `n` and `n + 2`. -/

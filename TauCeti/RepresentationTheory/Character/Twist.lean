@@ -91,6 +91,7 @@ representation need neither.
   `Representation.ker_inf_ker_le_ker_charTwist` does the same for kernels.
 * `Representation.charTwist_comp`: restricting a twist along a homomorphism `f` twists the
   restriction by `χ.comp f`.
+* `Representation.dual_charTwist`: the dual of the twist by `χ` is the twist of the dual by `χ⁻¹`.
 * `Representation.charTwist_comp_subtype_of_le_ker`: on a subgroup inside the kernel of `χ`, the
   twist restricts to `ρ`.
 * `Representation.asAlgebraHom_charTwist`: on the group algebra, the twist acts through the
@@ -176,6 +177,12 @@ theorem charTwist_inv_charTwist (χ : G →* kˣ) (ρ : Representation k G V) :
 theorem charTwist_comp {H : Type*} [Monoid H] (χ : G →* kˣ) (ρ : Representation k G V)
     (f : H →* G) : (charTwist χ ρ).comp f = charTwist (χ.comp f) (ρ.comp f) :=
   MonoidHom.ext fun _ => by simp
+
+/-- **The dual of a twist** by `χ` is the twist of the dual by `χ⁻¹`. -/
+@[simp]
+theorem dual_charTwist {H : Type*} [Group H] (χ : H →* kˣ) (ρ : Representation k H V) :
+    (charTwist χ ρ).dual = charTwist χ⁻¹ ρ.dual :=
+  MonoidHom.ext fun _ ↦ LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
 
 /-- Twisting the trivial representation of the coefficient line by `χ` gives the one-dimensional
 representation of `χ`.  So the one-dimensional representations are the twists of the trivial one,
@@ -463,6 +470,15 @@ section Group
 
 variable [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V] (χ : G →* kˣ)
   (ρ : Representation k G V)
+
+variable {χ ρ} in
+/-- If a subgroup `Z` acts on `ρ` through a character `ω`, then it acts on the twist of `ρ` by `χ`
+through `ω χ|_Z`. The latter character is a variable `ω'`, with the equation `ω' = ω χ|_Z` as a
+hypothesis. -/
+theorem charTwist_apply_eq_smul {Z : Subgroup G} {ω ω' : Z →* kˣ}
+    (hρ : ∀ (z : Z) v, ρ z v = ω z • v) (h : ∀ z : Z, ω' z = ω z * χ z) (z : Z) (v : V) :
+    charTwist χ ρ z v = ω' z • v := by
+  simp [hρ, h, mul_comm, mul_smul, Units.smul_def]
 
 /-- A vector fixed by `ρ g` is fixed by the twist `χ g • ρ g` when `g` is in the kernel of `χ`. -/
 theorem ker_inf_stabilizer_le_stabilizer_charTwist (v : V) :

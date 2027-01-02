@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.Real.GoldenRatio
 public import TauCeti.Analysis.SpecialFunctions.Pow.PositiveRootLift.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -156,6 +157,16 @@ theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
   rw [← Real.log_injOn_pos.eq_iff (sub_pos.2 (hx i).2) (Finset.prod_pos fun j _ ↦ hpow j),
     Real.log_prod fun j _ ↦ (hpow j).ne']
   simp only [Real.log_rpow (hx _).1, mulVec, dotProduct]
+
+/-- **Monomials in the unsigned equations.** If `x` solves the unsigned Nahm equations of `A`, then
+`∏ i, (1 - x i) ^ s i = ∏ j, x j ^ (s A) j` for every real vector `s`. -/
+theorem NahmEq.prod_one_sub_rpow {A : Matrix ι ι ℝ} {x : ι → ℝ} (h : NahmEq A x) (s : ι → ℝ) :
+    ∏ i, (1 - x i) ^ s i = ∏ j, x j ^ (s ᵥ* A) j := by
+  have hpow (i j : ι) : 0 ≤ x j ^ A i j := Real.rpow_nonneg (h.pos j).le _
+  simp only [h.one_sub_eq, ← Real.finsetProd_rpow _ _ fun j _ ↦ hpow _ j,
+    ← Real.rpow_mul (h.pos _).le, vecMul, dotProduct, Real.rpow_sum_of_pos (h.pos _)]
+  rw [Finset.prod_comm]
+  simp only [mul_comm]
 
 /-- **The unsigned Nahm equations in the exponential coordinate.** The point `x = exp (-s)` solves
 the unsigned Nahm equations of `A` exactly when `s` lies in the open positive orthant and
