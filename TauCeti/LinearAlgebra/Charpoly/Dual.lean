@@ -18,7 +18,7 @@ Over a commutative ring, the transpose `f.dualMap` of an endomorphism `f` of a f
 has the characteristic polynomial of `f` (`LinearMap.charpoly_dualMap`): in the dual basis its
 matrix is the transposed matrix of `f`. Over a domain they therefore have the same eigenvalues
 (`Module.End.hasEigenvalue_dualMap_iff`). In particular, a left `μ`-eigenvector `φ` and a
-`μ`-eigenspace contained in a line `R ∙ v` with `φ v ≠ 0` make `v` a right `μ`-eigenvector
+`μ`-eigenspace contained in a line `R ∙ v` make `v` a right `μ`-eigenvector
 (`Module.End.apply_eq_smul_of_dualMap_eq_smul`). Over a field, their kernels also have the same
 dimension (`LinearMap.finrank_ker_dualMap`), and hence so do their eigenspaces
 (`Module.End.finrank_eigenspace_dualMap`).
@@ -78,15 +78,15 @@ theorem finrank_eigenspace_dualMap {K V : Type*} [Field K] [AddCommGroup V] [Mod
 
 /-- **A right eigenvector from a left one.** Let `f` be an endomorphism of a finite free module
 over a domain, with a left `μ`-eigenvector `φ`, `f.dualMap φ = μ • φ`, and with `μ`-eigenspace
-contained in the line `R ∙ v`. If `φ v ≠ 0`, then `v` is a right `μ`-eigenvector: `μ` is an
-eigenvalue of `f.dualMap`, hence of `f`, and its eigenvectors are the nonzero multiples of `v`. -/
+contained in the line `R ∙ v`. Then `v` is a right `μ`-eigenvector: `μ` is an eigenvalue of
+`f.dualMap`, hence of `f`, and its eigenvectors are the nonzero multiples of `v`. -/
 theorem apply_eq_smul_of_dualMap_eq_smul {R M : Type*} [CommRing R] [IsDomain R]
     [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] {f : Module.End R M}
     {φ : Module.Dual R M} {μ : R} {v : M}
-    (hφ : f.dualMap φ = μ • φ) (hφv : φ v ≠ 0) (hker : f.eigenspace μ ≤ R ∙ v) :
+    (hφ : f.dualMap φ = μ • φ) (hφ₀ : φ ≠ 0) (hker : f.eigenspace μ ≤ R ∙ v) :
     f v = μ • v := by
   have hdual : HasEigenvalue f.dualMap μ :=
-    hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 hφ, fun h ↦ hφv (by simp [h])⟩
+    hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 hφ, hφ₀⟩
   obtain ⟨w, hw⟩ := ((hasEigenvalue_dualMap_iff f μ).1 hdual).exists_hasEigenvector
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hker hw.1)
   have hc : c ≠ 0 := by

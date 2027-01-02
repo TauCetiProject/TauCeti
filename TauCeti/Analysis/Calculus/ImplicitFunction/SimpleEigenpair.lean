@@ -190,7 +190,8 @@ theorem exists_analyticEigenpair [FiniteDimensional 𝕜 E] (A : E →L[𝕜] E)
   have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
   have hv : A v = μ • v := Module.End.apply_eq_smul_of_dualMap_eq_smul (f := A.toLinearMap)
     (φ := ℓ.toLinearMap) (LinearMap.ext fun w ↦ by simp [apply_apply_of_comp_eq_smul hℓ])
-    (by simp [hℓv]) fun w hw ↦ hker w (Module.End.mem_eigenspace_iff.1 hw)
+    (fun h ↦ by simpa [hℓv] using LinearMap.congr_fun h v)
+    fun w hw ↦ hker w (Module.End.mem_eigenspace_iff.1 hw)
   have hbase : eigenEquation ℓ (A, (v, μ)) = (0, 1) := by
     simp [eigenEquation, hv, hℓv]
   have hcd := (contDiff_eigenEquation ℓ).contDiffAt (x := (A, (v, μ)))
