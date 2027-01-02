@@ -26,6 +26,9 @@ principal units therefore contains `1 + z` and `1 - z` whenever `v z < 1`.
 If the residue field has exponential characteristic `p`, a `p`-th root of a principal unit is a
 principal unit (`ValuationSubring.valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one`).
 
+A unit `x` of a valuation subring has residue one exactly when `v (x - 1) < 1`
+(`ValuationSubring.unitGroupToResidueFieldUnits_eq_one_iff`).
+
 The file also records that `-1` lies in the unit group of every valuation subring, with residue
 `-1` (`ValuationSubring.unitGroupToResidueFieldUnits_neg_one`); signs `(-1) ^ n` such as the one in
 the tame symbol `Valuation.tameSymbol` are reduced to the residue field this way.
@@ -115,6 +118,13 @@ theorem one_sub_mem_ofUnits (A : ValuationSubring K) {S : Subgroup Kˣ}
 theorem valuation_ne_one_of_notMem (A : ValuationSubring K) {H : Subgroup Kˣ}
     (hH : A.unitGroup ≤ H) {x : K} (hx : x ∉ H.ofUnits) : A.valuation x ≠ 1 :=
   fun h ↦ hx (Subgroup.ofUnits_mono hH (A.mem_ofUnits_unitGroup_iff.2 h))
+
+/-- A unit `x` of a valuation subring has residue one if and only if `x - 1` has valuation less than
+`1`. -/
+theorem unitGroupToResidueFieldUnits_eq_one_iff (A : ValuationSubring K) {x : A.unitGroup} :
+    A.unitGroupToResidueFieldUnits x = 1 ↔ A.valuation (((x : Kˣ) : K) - 1) < 1 := by
+  rw [← MonoidHom.mem_ker, ker_unitGroupToResidueFieldUnits, Subgroup.mem_comap,
+    Subgroup.coe_subtype, mem_principalUnitGroup_iff]
 
 /-- The residue of the unit `-1` of a valuation subring is `-1`. -/
 @[simp]

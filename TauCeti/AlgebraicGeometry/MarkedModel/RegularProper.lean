@@ -646,16 +646,35 @@ theorem finite_setOf_exists_ord_ne_zero [IsNoetherianRing O] (f : C.functionFiel
   rintro p ⟨y, hp, hy⟩
   exact ⟨y, hy, hp⟩
 
+/-- The rational function on a model given by a constant of the base is the germ of that constant at
+the generic point of the total space. -/
+private theorem functionFieldEquiv_algebraMap_algebraMap [C.Over (Spec (.of F))]
+    {M : RegularProperModel O F C (C ↘ Spec (.of F))} (c : O) :
+    M.functionFieldEquiv (algebraMap F C.functionField (algebraMap O F c)) =
+      letI : M.X.Over (Spec (.of O)) := ⟨M.toBase⟩
+      Scheme.baseRingToFunctionField O M.X c := by
+  let _ : M.X.Over (Spec (.of O)) := ⟨M.toBase⟩
+  rw [← M.genericFibreInclusion.functionFieldMap_algebraMap_of_comp_eq
+    (φ := algebraMap O F) M.genericFibreInclusion_toBase c, functionFieldEquiv_functionFieldMap,
+    Scheme.algebraMap_functionField_eq_baseRingToFunctionField]
+
+/-- **Constants of the base are regular on a model**: they lie in the local ring of every point of
+the total space. -/
+theorem functionFieldEquiv_algebraMap_algebraMap_mem_range [C.Over (Spec (.of F))]
+    {M : RegularProperModel O F C (C ↘ Spec (.of F))} (y : M.X) (c : O) :
+    M.functionFieldEquiv (algebraMap F C.functionField (algebraMap O F c)) ∈
+      (algebraMap (M.X.presheaf.stalk y) M.X.functionField).range := by
+  let _ : M.X.Over (Spec (.of O)) := ⟨M.toBase⟩
+  rw [functionFieldEquiv_algebraMap_algebraMap,
+    ← Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+    IsScalarTower.algebraMap_apply O (M.X.presheaf.stalk y) M.X.functionField]
+  exact ⟨_, rfl⟩
+
 /-- **Units of the base have order zero on a model**, at every point of the total space. -/
 theorem ord_functionFieldEquiv_algebraMap_units [IsNoetherianRing O] [C.Over (Spec (.of F))]
     {M : RegularProperModel O F C (C ↘ Spec (.of F))} (y : M.X) (c : Oˣ) :
     M.X.ord (M.functionFieldEquiv (algebraMap F C.functionField (algebraMap O F c))) y = 0 := by
-  let _ : M.X.Over (Spec (.of O)) := ⟨M.toBase⟩
-  have h := M.genericFibreInclusion.functionFieldMap_algebraMap_of_comp_eq
-    (φ := algebraMap O F) M.genericFibreInclusion_toBase c
-  rw [← h, functionFieldEquiv_functionFieldMap,
-    Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
-    Scheme.baseRingToFunctionField_apply]
+  rw [functionFieldEquiv_algebraMap_algebraMap, Scheme.baseRingToFunctionField_apply]
   exact Scheme.ord_of_isUnit (c.isUnit.map _) trivial
 
 end Integral
