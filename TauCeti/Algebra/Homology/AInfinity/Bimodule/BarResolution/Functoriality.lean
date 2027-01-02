@@ -269,16 +269,8 @@ private theorem normalizedBarMk_barMapLeft_eq_zero (i : ℕ) (b : Fin i → B)
   -- In the relation of `Bar f` on `y`, every term but this one is degenerate.
   have hy := Submodule.subset_span (R := R) hy
   have h := congrArg (Mm'.toRightModule.normalizedBarMk ιA) (f.barMapLeft_stasheff i b y)
-  -- The differential and product terms are those of the zero family, which vanish.
-  have h0 (k : ℕ) (_ : k ≠ 0) (b' : Fin k → B) :
-      (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B)
-        (UngradedBarCarrier R A M →ₗ[R] Mm'.toRightModule.NormalizedBarCarrier ιA)) k b' y =
-      Mm'.toRightModule.normalizedBarMk ιA (f.barMapLeft k b' y) := by
-    rw [hdeg b' hy]
-    rfl
-  rw [map_add, map_add, ← ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ h0,
-    ← ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ _ _ h0,
-    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero _ fun _ _ _ _ => rfl,
+  rw [map_add_ungradedStasheffDiff_add_ungradedStasheffMul_of_map_apply_eq_zero _ _
+      fun _ _ _ b' => hdeg b' hy,
     map_zero, map_add, map_sum, map_sum, Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add,
     sum_eq_zero fun p _ => ?_, add_zero] at h
   · rw [← h, LinearMap.comp_apply,

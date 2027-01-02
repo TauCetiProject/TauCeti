@@ -279,21 +279,30 @@ theorem ungradedStasheffMul_apply_eq_map_of_apply_eq_map {M' N' : Type*} [AddCom
     rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply, map_sum]
     exact Finset.sum_congr rfl fun l _ => h n (by have := l.isLt; omega) _
 
+/-- A linear map `q` annihilates the differential and product terms of a family with `n` algebra
+inputs at a module input `m` at which it annihilates the components with some algebra input, and at
+least `n - 1` of them. -/
+theorem map_add_ungradedStasheffDiff_add_ungradedStasheffMul_of_map_apply_eq_zero {N' : Type*}
+    [AddCommGroup N'] [Module R N'] (q : N →ₗ[R] N') {m : M} {n : ℕ}
+    (h : ∀ k ≠ 0, n ≤ k + 1 → ∀ a : Fin k → A, q (act k a m) = 0) (d : A →ₗ[R] A) (a : Fin n → A)
+    (x : N) : q (x + ungradedStasheffDiff act d n a m + ungradedStasheffMul act n a m) = q x := by
+  have hD : q (ungradedStasheffDiff act d n a m) = 0 := by
+    rw [ungradedStasheffDiff_apply, map_sum]
+    exact Finset.sum_eq_zero fun l _ => h n (by have := l.isLt; omega) (by omega) _
+  have hM : q (ungradedStasheffMul act n a m) = 0 := by
+    cases n with
+    | zero => rw [ungradedStasheffMul_zero_apply, map_zero]
+    | succ n =>
+      rw [ungradedStasheffMul_succ_apply, map_sum]
+      exact Finset.sum_eq_zero fun l _ => h n (by have := l.isLt; omega) le_rfl _
+  rw [map_add, map_add, hD, hM, add_zero, add_zero]
+
 /-- The differential and product terms of a family with `n` algebra inputs vanish at a module input
 `m` at which its components with some algebra input, and at least `n - 1` of them, vanish. -/
 theorem add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero {m : M} {n : ℕ}
     (h : ∀ k ≠ 0, n ≤ k + 1 → ∀ a : Fin k → A, act k a m = 0) (d : A →ₗ[R] A) (a : Fin n → A)
-    (x : N) : x + ungradedStasheffDiff act d n a m + ungradedStasheffMul act n a m = x := by
-  have hD : ungradedStasheffDiff act d n a m = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact Finset.sum_eq_zero fun l _ => h n (by have := l.isLt; omega) (by omega) _
-  have hM : ungradedStasheffMul act n a m = 0 := by
-    cases n with
-    | zero => exact ungradedStasheffMul_zero_apply _ _ _
-    | succ n =>
-      rw [ungradedStasheffMul_succ_apply]
-      exact Finset.sum_eq_zero fun l _ => h n (by have := l.isLt; omega) le_rfl _
-  rw [hD, hM, add_zero, add_zero]
+    (x : N) : x + ungradedStasheffDiff act d n a m + ungradedStasheffMul act n a m = x :=
+  map_add_ungradedStasheffDiff_add_ungradedStasheffMul_of_map_apply_eq_zero act LinearMap.id h d a x
 
 end StasheffTermsApply
 
