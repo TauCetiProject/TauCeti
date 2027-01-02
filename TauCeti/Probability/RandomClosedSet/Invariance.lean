@@ -46,6 +46,8 @@ Every finite-dimensional space is both.
 * `TauCeti.RandomClosedSet.isStationary_iff_measurePreserving`,
   `TauCeti.RandomClosedSet.isIsotropic_iff_measurePreserving`: stationarity and isotropy as
   properties of the law.
+* `TauCeti.RandomClosedSet.IsStationary.measure_setOf_mem_eq`: for a stationary random closed set
+  the probability `P(x ∈ Z)` does not depend on `x`.
 * `TauCeti.RandomClosedSet.isStationary_iff_capacity`,
   `TauCeti.RandomClosedSet.isIsotropic_iff_capacity`: stationarity and isotropy in terms of the
   capacity functional.
@@ -134,6 +136,21 @@ theorem isStationary_iff_measurePreserving (hZ : AEMeasurable Z P) : IsStationar
     ∀ x : E, MeasurePreserving (fun F : Closeds E ↦ F.preimage (continuous_sub_right x))
       (P.map Z) (P.map Z) :=
   forall_congr' fun x ↦ map_preimage_eq_map_iff_measurePreserving hZ (continuous_sub_right x)
+
+/-- The probability that a stationary random closed set contains a point does not depend on the
+point. -/
+theorem IsStationary.measure_setOf_mem_eq (hs : IsStationary P Z) (hZ : AEMeasurable Z P)
+    (x y : E) : P {ω | x ∈ Z ω} = P {ω | y ∈ Z ω} := by
+  have hmeas (z : E) : MeasurableSet {F : Closeds E | z ∈ F} := by
+    simpa only [compl_ofPred, disjoint_singleton_right, SetLike.mem_coe, not_not] using
+      (measurableSet_fell_setOf_disjoint (isCompact_singleton (x := z))).compl
+  have hpre : AEMeasurable (fun ω ↦ (Z ω).preimage (continuous_sub_right (-x + y))) P :=
+    (measurable_fell_preimage (continuous_sub_right (-x + y))).comp_aemeasurable hZ
+  have h := congrArg (fun ν : Measure (Closeds E) ↦ ν {F : Closeds E | y ∈ F})
+    (isStationary_iff.1 hs (-x + y))
+  simp only [Measure.map_apply_of_aemeasurable hpre (hmeas y),
+    Measure.map_apply_of_aemeasurable hZ (hmeas y)] at h
+  simpa [← SetLike.mem_coe, sub_eq_add_neg] using h
 
 /-- If every translate `Z + x` is almost surely obtained from `Z` by a measure-preserving map of
 the probability space, then `Z` is stationary. -/
