@@ -36,6 +36,9 @@ commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant deriv
   `N.mkQ`.
 * `TauCeti.ModuleConnection.isHorizontal_quotient_iff`: a map out of `M ⧸ N` is horizontal iff its
   precomposition with `N.mkQ` is horizontal.
+* `TauCeti.ModuleConnection.IsSemilinearHorizontal.mapQ` and
+  `TauCeti.ModuleConnection.IsHorizontal.mapQ`: a horizontal map carrying `N` into `N'` induces
+  a horizontal map on quotients.
 * `TauCeti.ModuleConnection.contract_quotient_mk`,
   `TauCeti.ModuleConnection.evalDerivation_quotient_mk`: contraction and (for
   `d = KaehlerDifferential.D R A`) covariant derivative commute with `Submodule.Quotient.mk`.
@@ -148,6 +151,35 @@ theorem IsHorizontal.rTensor_mkQ_range_apply_eq_zero {L : Type*} [AddCommMonoid 
   obtain ⟨l, rfl⟩ := hm
   rw [(isHorizontal_iff _ _ _).1 hf l, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp,
     LinearMap.range_mkQ_comp, LinearMap.rTensor_zero, LinearMap.zero_apply]
+
+/-- A semilinear horizontal map carrying `N` into `N'` induces a horizontal map on quotients. -/
+theorem IsSemilinearHorizontal.mapQ {S B Ω' P : Type*} [CommSemiring S] [CommRing B] [Algebra S B]
+    [AddCommMonoid Ω'] [Module B Ω'] [Module S Ω'] [AddCommGroup P] [Module B P]
+    {d : Derivation R A Ω} {d' : Derivation S B Ω'} {g : A →+* B}
+    {c : ModuleConnection d M} {c' : ModuleConnection d' P} {φ : Ω →ₛₗ[g] Ω'}
+    {f : M →ₛₗ[g] P} (hf : c.IsSemilinearHorizontal c' φ f) (N : Submodule A M)
+    (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) (N' : Submodule B P)
+    (hN' : ∀ n ∈ N', N'.mkQ.rTensor Ω' (c' n) = 0) (hNN' : N ≤ N'.comap f) :
+    (c.quotient N hN).IsSemilinearHorizontal (c'.quotient N' hN') φ
+      (Submodule.mapQ N N' f hNN') := by
+  rw [isSemilinearHorizontal_iff]
+  intro q
+  obtain ⟨m, rfl⟩ := N.mkQ_surjective q
+  rw [Submodule.mkQ_apply, Submodule.mapQ_apply, quotient_mk, quotient_mk,
+    (isSemilinearHorizontal_iff _ _ _ _).mp hf]
+  simp only [LinearMap.rTensor_def, TensorProduct.map_map, LinearMap.id_comp,
+    LinearMap.comp_id, Submodule.mapQ_mkQ]
+
+/-- A horizontal map `f : M →ₗ[A] P` carrying `N` into `N'` induces a horizontal map on quotients
+`M ⧸ N →ₗ[A] P ⧸ N'`. -/
+theorem IsHorizontal.mapQ {P : Type*} [AddCommGroup P] [Module A P]
+    {d : Derivation R A Ω} {c : ModuleConnection d M} {c' : ModuleConnection d P}
+    {f : M →ₗ[A] P} (hf : c.IsHorizontal c' f) (N : Submodule A M)
+    (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) (N' : Submodule A P)
+    (hN' : ∀ n ∈ N', N'.mkQ.rTensor Ω (c' n) = 0) (hNN' : N ≤ N'.comap f) :
+    (c.quotient N hN).IsHorizontal (c'.quotient N' hN') (Submodule.mapQ N N' f hNN') := by
+  exact (isSemilinearHorizontal_id_iff _ _ _).mp <|
+    ((isSemilinearHorizontal_id_iff _ _ _).mpr hf).mapQ N hN N' hN' hNN'
 
 end QuotientDef
 
