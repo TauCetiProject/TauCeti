@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.EvenFunction
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Spheroidal.EigenvalueFunction
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.ODE.Wronskian
 
 /-!
 # Entire solutions of the spheroidal factor equation and the spheroidal spectrum
@@ -58,18 +62,27 @@ operator.
   the power series solutions and of the eigenvalue functions.
 * `TauCeti.exists_eq_const_mul_factorSeries_of_spheroidal_factor_equation`: if the power series
   solution of parity `j` is entire, every entire solution is a multiple of it.
+* `Differentiable.integral_mul_eq_zero_of_spheroidal_factor_equation`: entire solutions at
+  distinct eigenvalues are orthogonal with weight `(1 - x²)^m`.
+* `Differentiable.im_eq_zero_of_spheroidal_factor_equation`: for real `γ²`, a nonzero entire
+  solution forces `λ` to be real.
+* `TauCeti.spheroidalSpectrum_zero`: at `γ² = 0` the spectrum consists of `n (n + 1)` for `n ≥ m`.
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, <https://dlmf.nist.gov/>, §30.2 and §30.3(i).
 * G. Kristensson, *Second Order Differential Equations*, Springer, 2010, §8.6.
+* B. Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF) (private),
+  `DLMF/Spheroidal/Existence.lean`, `DLMF/Spheroidal/Spectrum/` and
+  `DLMF/Spheroidal/Angular/FirstKind.lean` guided the work on the spectrum and the case
+  `γ² = 0`. No proofs were ported.
 -/
 
 public section
 
 open Filter Metric Set
 
-open scoped Topology
+open scoped ComplexConjugate Topology
 
 namespace TauCeti
 
@@ -102,6 +115,23 @@ theorem _root_.Differentiable.even_or_odd_of_spheroidal_factor_equation {g : ℂ
   rcases sq_eq_one_iff.mp ha2 with rfl | rfl
   · exact .inl fun z ↦ by simpa using ha (mem_univ z)
   · exact .inr fun z ↦ by simpa using ha (mem_univ z)
+
+/-- **Simplicity.** Two entire solutions `f`, `g` of the spheroidal factor equation satisfy
+`f(1) g = g(1) f`. -/
+theorem _root_.Differentiable.apply_one_mul_eq_of_spheroidal_factor_equation {f g : ℂ → ℂ}
+    (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+    (hfode : ∀ z, (1 - z ^ 2) * deriv (deriv f) z - 2 * (m + 1) * z * deriv f z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * f z = 0)
+    (hgode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (z : ℂ) :
+    f 1 * g z = g 1 * f z := by
+  by_cases hf0 : f = 0
+  · simp [hf0]
+  obtain ⟨a, ha⟩ := AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation
+    (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z) isPreconnected_univ (mem_univ 1)
+    (.of_forall hfode) (.of_forall hgode) (by simpa using Function.ne_iff.1 hf0)
+  rw [ha (mem_univ z), ha (mem_univ 1)]
+  ring
 
 /-! ### Entire solutions and the power series solutions -/
 
@@ -185,6 +215,17 @@ private theorem eq_const_mul_factorSeries_of_even_or_odd {g : ℂ → ℂ} (hg :
     exact .inl ⟨hd, eq_const_mul_factorSeries hg hode (by simpa [hd] using h)⟩
   · have h0 : g 0 = 0 := ho.map_zero
     exact .inr ⟨h0, eq_const_mul_factorSeries hg hode (by simpa [h0] using h)⟩
+
+/-- **Parity of the entire solutions.** Every entire solution of the spheroidal factor equation is
+a multiple of the even (`j = 0`) or of the odd (`j = 1`) power series solution
+`TauCeti.factorSeries`. -/
+theorem _root_.Differentiable.exists_eq_mul_factorSeries {g : ℂ → ℂ} (hg : Differentiable ℂ g)
+    (hode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
+    ∃ j < 2, ∃ a, g = fun z ↦ a * factorSeries m lam c2 j z := by
+  rcases eq_const_mul_factorSeries_of_even_or_odd hg hode with ⟨_, h, _⟩ | ⟨_, h, _⟩
+  · exact ⟨0, by decide, g 0, h⟩
+  · exact ⟨1, by decide, deriv g 0, h⟩
 
 /-- **Entire solutions.** An entire solution `g` of the factor equation is
 `g(0) g_0 + g'(0) g_1`, where `g_0` and `g_1` are the even and odd power series solutions. -/
@@ -284,5 +325,115 @@ theorem mem_spheroidalSpectrum_iff_factorEigenvalueFunction_eq_zero {m : ℕ} {l
       factorEigenvalueFunction m lam c2 1 = 0 := by
   simp only [mem_spheroidalSpectrum_iff_differentiable_factorSeries,
     factorEigenvalueFunction_eq_zero_iff]
+
+/-- For `λ` in the spheroidal spectrum, one of the two power series solutions
+`TauCeti.factorSeries`, the even (`j = 0`) or the odd one (`j = 1`), is entire, and the entire
+solutions of the spheroidal factor equation are its multiples. -/
+theorem exists_forall_eq_mul_factorSeries {c2 lam : ℝ} (hlam : lam ∈ spheroidalSpectrum m c2) :
+    ∃ j < 2, Differentiable ℂ (factorSeries m lam c2 j) ∧ ∀ g : ℂ → ℂ, Differentiable ℂ g →
+      (∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+        (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) →
+      ∃ a, g = fun z ↦ a * factorSeries m lam c2 j z := by
+  have hex : ∃ j < 2, Differentiable ℂ (factorSeries m lam c2 j) := by
+    rcases mem_spheroidalSpectrum_iff_differentiable_factorSeries.1 hlam with h | h
+    · exact ⟨0, by decide, h⟩
+    · exact ⟨1, by decide, h⟩
+  obtain ⟨j, hj, h⟩ := hex
+  exact ⟨j, hj, h, fun _ hg hode ↦
+    exists_eq_const_mul_factorSeries_of_spheroidal_factor_equation hj h hg hode⟩
+
+/-! ### Orthogonality and reality -/
+
+/-- **Orthogonality.** Entire solutions `f`, `g` of the spheroidal factor equation with the same `m`
+and `γ²` and different `λ` satisfy `∫₋₁¹ (1 - x²) ^ m f(x) g(x) dx = 0`. -/
+theorem _root_.Differentiable.integral_mul_eq_zero_of_spheroidal_factor_equation
+    {lam₁ lam₂ : ℂ} {f g : ℂ → ℂ} (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+    (hfode : ∀ z, (1 - z ^ 2) * deriv (deriv f) z - 2 * (m + 1) * z * deriv f z +
+      (lam₁ - m * (m + 1) + c2 * (1 - z ^ 2)) * f z = 0)
+    (hgode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+      (lam₂ - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hne : lam₁ ≠ lam₂) :
+    ∫ x in (-1 : ℝ)..1, (1 - (x : ℂ) ^ 2) ^ m * (f x * g x) = 0 := by
+  have hfc := hf.continuous
+  have hgc := hg.continuous
+  -- Lagrange's identity for the equation multiplied by `(1 - z²) ^ m`.
+  have hW (x : ℝ) : HasDerivAt (fun t : ℝ ↦ (1 - (t : ℂ) ^ 2) ^ (m + 1) *
+      (f t * deriv g t - deriv f t * g t))
+      ((lam₁ - lam₂) * ((1 - (x : ℂ) ^ 2) ^ m * (f x * g x))) x := by
+    have hp : HasDerivAt (fun z : ℂ ↦ (1 - z ^ 2) ^ (m + 1))
+        (-(2 * (m + 1) * x * (1 - (x : ℂ) ^ 2) ^ m)) (x : ℂ) :=
+      (((hasDerivAt_pow 2 (x : ℂ)).const_sub 1).fun_pow (m + 1)).congr_deriv (by
+        push_cast
+        ring)
+    have h := hasDerivAt_mul_wronskian_of_sturmLiouville (𝕜 := ℂ)
+      (q₁ := (lam₁ - m * (m + 1) + c2 * (1 - (x : ℂ) ^ 2)) * (1 - (x : ℂ) ^ 2) ^ m)
+      (q₂ := (lam₂ - m * (m + 1) + c2 * (1 - (x : ℂ) ^ 2)) * (1 - (x : ℂ) ^ 2) ^ m) hp
+      (hf x) (hf.deriv x) (hg x) (hg.deriv x)
+      (by linear_combination (1 - (x : ℂ) ^ 2) ^ m * hfode x)
+      (by linear_combination (1 - (x : ℂ) ^ 2) ^ m * hgode x)
+    exact h.comp_ofReal.congr_deriv (by ring)
+  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := -1) (b := 1)
+    (fun x _ ↦ hW x) (Continuous.intervalIntegrable (by fun_prop) _ _)
+  rw [intervalIntegral.integral_const_mul] at hint
+  refine (mul_eq_zero.1 (hint.trans ?_)).resolve_left (sub_ne_zero.2 hne)
+  simp
+
+/-- **Reality of the eigenvalues.** If the spheroidal factor equation with real `γ²` has a nonzero
+entire solution, then `λ` is real. -/
+theorem _root_.Differentiable.im_eq_zero_of_spheroidal_factor_equation {c2 : ℝ} {g : ℂ → ℂ}
+    (hg : Differentiable ℂ g)
+    (hode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hg0 : g ≠ 0) : lam.im = 0 := by
+  by_contra him
+  have hconj : Differentiable ℂ (conj ∘ g ∘ conj) := fun z ↦
+    differentiableAt_conj_conj_iff.2 (hg _)
+  -- `conj (g (conj z))` is an entire solution for `conj λ`, so orthogonality applies.
+  have horth := hg.integral_mul_eq_zero_of_spheroidal_factor_equation (lam₂ := conj lam) hconj hode
+    (fun z ↦ ?_) (fun h ↦ him (Complex.conj_eq_iff_im.1 h.symm))
+  · have hcont := hg.continuous
+    have hreal : ∫ x in (-1 : ℝ)..1, (1 - x ^ 2) ^ m * ‖g x‖ ^ 2 = 0 := by
+      refine Complex.ofReal_injective ?_
+      rw [← intervalIntegral.integral_ofReal, Complex.ofReal_zero, ← horth]
+      refine intervalIntegral.integral_congr fun x _ ↦ ?_
+      simp [Complex.mul_conj']
+    -- The integrand is positive at a point near `1`, since `g 1 ≠ 0`.
+    have hnear : ∀ᶠ x : ℝ in 𝓝[<] 1, g x ≠ 0 ∧ x ∈ Ioo (-1 : ℝ) 1 := by
+      refine .and (nhdsWithin_le_nhds (ContinuousAt.eventually_ne
+        (g := fun x : ℝ ↦ g x) (by fun_prop) ?_)) (Ioo_mem_nhdsLT (by norm_num))
+      intro h1
+      apply hg0
+      exact funext fun z ↦
+        (AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one_eq_zero
+          (fun z _ ↦ hg.analyticAt z) isPreconnected_univ (mem_univ 1) (.of_forall hode)
+          (by simpa using h1)) (mem_univ z)
+    obtain ⟨x, hgx, hx⟩ := hnear.exists
+    refine (intervalIntegral.integral_pos (by norm_num) (by fun_prop) (fun y hy ↦ ?_)
+      ⟨x, Ioo_subset_Icc_self hx, ?_⟩).ne' hreal
+    · have : 0 ≤ 1 - y ^ 2 := by nlinarith [hy.1, hy.2]
+      positivity
+    · have : 0 < 1 - x ^ 2 := by nlinarith [hx.1, hx.2]
+      positivity
+  · have h := congrArg conj (hode (conj z))
+    simpa [deriv_conj_conj, Complex.conj_ofNat] using h
+
+/-! ### The spectrum for `γ² = 0` -/
+
+/-- **The spectrum for `γ² = 0`** consists of the numbers `n (n + 1)` with `n ≥ m`, here written
+with `n = m + k`. -/
+theorem spheroidalSpectrum_zero (m : ℕ) :
+    spheroidalSpectrum m 0 = range fun k : ℕ ↦ ((m + k) * (m + k + 1) : ℝ) := by
+  ext lam
+  constructor
+  · intro hlam
+    obtain ⟨j, hj, h, _⟩ := exists_forall_eq_mul_factorSeries hlam
+    rw [Complex.ofReal_zero] at h
+    obtain ⟨k, _, hk⟩ := (differentiable_factorSeries_zero_param_iff hj).mp h
+    exact ⟨k, by exact_mod_cast hk.symm⟩
+  · rintro ⟨n, rfl⟩
+    rw [mem_spheroidalSpectrum_iff_differentiable_factorSeries, Complex.ofReal_zero,
+      differentiable_factorSeries_zero_param_iff (by decide : 0 < 2),
+      differentiable_factorSeries_zero_param_iff (by decide : 1 < 2)]
+    rcases Nat.mod_two_eq_zero_or_one n with h | h
+    · exact Or.inl ⟨n, h, by push_cast; rfl⟩
+    · exact Or.inr ⟨n, h, by push_cast; rfl⟩
 
 end TauCeti
