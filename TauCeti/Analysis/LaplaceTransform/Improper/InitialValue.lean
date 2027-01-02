@@ -42,7 +42,7 @@ has no limit as `t → 0+` (Doetsch, p. 226).
 
 ## Main results
 
-* `TauCeti.isLittleO_improperLaplace_sector`: the little-o form, for every real `a`.
+* `Asymptotics.IsLittleO.improperLaplace_sector`: the little-o form, for every real `a`.
 * `TauCeti.ImproperLaplaceConvergent.tendsto_cpow_smul_improperLaplace`: the Abelian theorem at
   infinity, in sectors.
 * `TauCeti.ImproperLaplaceConvergent.tendsto_smul_improperLaplace`: the initial value theorem.
@@ -69,34 +69,7 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℝ → E}
   {s₀ : ℂ} {δ : ℝ}
 
-/-- In a sector `δ |s| ≤ Re s`, the improper transform differs from the transform truncated at
-`T > 0` by less than every power of `|s|`. -/
-private theorem ImproperLaplaceConvergent.isLittleO_sub_truncation_sector
-    (hf : ImproperLaplaceConvergent f s₀) (hδ : 0 < δ) {T : ℝ} (hT : 0 < T) (p : ℝ) :
-    (fun s : ℂ ↦ improperLaplace f s - ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t)
-      =o[cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}] fun s ↦ ‖s‖ ^ p := by
-  have h := hf.hasImproperLaplace
-  obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
-  have hnorm : Tendsto (fun s : ℂ ↦ ‖s‖) (cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}) atTop :=
-    (tendsto_norm_cocompact_atTop (E := ℂ)).mono_left inf_le_left
-  refine IsBigO.trans_isLittleO (IsBigO.of_bound (C * (1 + 4 / δ)) ?_)
-    ((isLittleO_exp_neg_mul_rpow_atTop (mul_pos (half_pos hδ) hT) p).comp_tendsto hnorm)
-  filter_upwards [hnorm.eventually_gt_atTop 0, hnorm.eventually_ge_atTop ‖s₀‖,
-    hnorm.eventually_ge_atTop (2 * ‖s₀‖ / δ), mem_inf_of_right (mem_principal_self _)]
-    with s hs hs1 hs2 hsδ
-  -- far out in the sector, `Re (s - s₀) ≥ δ |s| / 2` and `|s - s₀| ≤ 2 |s|`
-  rw [div_le_iff₀ hδ] at hs2
-  have hre : s₀.re + δ / 2 * ‖s‖ ≤ s.re := by
-    linarith [hsδ, re_le_norm s₀]
-  refine (h.norm_improperLaplace_sub_intervalIntegral_le hC (mul_pos (half_pos hδ) hs) hre
-    (R := 2 * ‖s‖) ((norm_sub_le s s₀).trans (by linarith)) hT.le).trans_eq ?_
-  rw [Function.comp_apply, Real.norm_of_nonneg (Real.exp_pos _).le]
-  congr 2
-  · field_simp
-    norm_num
-  · ring
-
-/-- `isLittleO_improperLaplace_sector` for `a > -1`, when the transform converges somewhere. -/
+/-- `Asymptotics.IsLittleO.improperLaplace_sector` for `a > -1` and convergence at some point. -/
 private theorem ImproperLaplaceConvergent.isLittleO_improperLaplace_sector_of_neg_one_lt
     (hf : ImproperLaplaceConvergent f s₀) {a : ℝ} (ha : -1 < a)
     (h0 : f =o[𝓝[>] 0] fun t ↦ t ^ a) (hδ : 0 < δ) :
@@ -146,7 +119,8 @@ private theorem ImproperLaplaceConvergent.isLittleO_improperLaplace_sector_of_ne
 improper Laplace integral of `f` converges at no point, then `improperLaplace f` is `0` by
 definition; for `a ≤ -1` the statement is weaker than
 `TauCeti.ImproperLaplaceConvergent.tendsto_improperLaplace_sector`. -/
-theorem isLittleO_improperLaplace_sector {a : ℝ} (h0 : f =o[𝓝[>] 0] fun t ↦ t ^ a) (hδ : 0 < δ) :
+theorem _root_.Asymptotics.IsLittleO.improperLaplace_sector {a : ℝ}
+    (h0 : f =o[𝓝[>] 0] fun t ↦ t ^ a) (hδ : 0 < δ) :
     improperLaplace f =o[cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}]
       fun s ↦ ‖s‖ ^ (-(a + 1)) := by
   by_cases hf : ∃ s₀, ImproperLaplaceConvergent f s₀
@@ -157,15 +131,15 @@ theorem isLittleO_improperLaplace_sector {a : ℝ} (h0 : f =o[𝓝[>] 0] fun t �
   rcases lt_or_ge (-1) a with ha | ha
   · exact hf.isLittleO_improperLaplace_sector_of_neg_one_lt ha h0 hδ
   refine ((isLittleO_one_iff ℝ).mpr (by simpa using hf.tendsto_improperLaplace_sector 0 hδ))
-    |>.trans_isBigO (IsBigO.of_bound 1 ?_)
-  filter_upwards [((tendsto_norm_cocompact_atTop (E := ℂ)).mono_left inf_le_left)
-    |>.eventually_ge_atTop 1] with s hs
-  have h1 := Real.one_le_rpow hs (by linarith : 0 ≤ -(a + 1))
-  rwa [norm_one, one_mul, Real.norm_of_nonneg (zero_le_one.trans h1)]
+    |>.trans_isBigO ?_
+  simpa only [Function.comp_def, Real.rpow_zero] using
+    (isBigO_rpow_rpow_atTop_of_le (by linarith : 0 ≤ -(a + 1))).comp_tendsto
+      ((tendsto_norm_cocompact_atTop (E := ℂ)).mono_left inf_le_left)
 
 /-- The improper transform of `t^ν A` on `Re s > 0`, where `A` is the limit of `t^{-ν} f(t)` as
 `t → 0+` for a locally integrable `f`. For `Re ν ≤ -1` this forces `A = 0`. -/
-private theorem hasImproperLaplace_cpow_smul {ν s : ℂ} {A : E} (hf : LocallyIntegrableOn f (Ici 0))
+private theorem _root_.MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_cpow_smul
+    {ν s : ℂ} {A : E} (hf : LocallyIntegrableOn f (Ici 0))
     (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • f t) (𝓝[>] 0) (𝓝 A)) (hs : 0 < s.re) :
     HasImproperLaplace (fun t : ℝ ↦ (t : ℂ) ^ ν • A) s
       ((Gamma (ν + 1) * s ^ (-(ν + 1))) • A) := by
@@ -200,12 +174,10 @@ theorem ImproperLaplaceConvergent.tendsto_cpow_smul_improperLaplace {ν : ℂ} {
     filter_upwards [ht0] with t ht
     rw [smul_sub, smul_smul, ← cpow_add _ _ (ofReal_ne_zero.mpr ht.ne'), add_neg_cancel, cpow_zero,
       one_smul, Pi.sub_apply]
-  have hRO := isLittleO_improperLaplace_sector hrO hδ
+  have hRO := hrO.improperLaplace_sector hδ
   -- `s^{ν + 1}` times the transform of `r` tends to `0`
-  have hpow : (fun s : ℂ ↦ s ^ (ν + 1)) =O[l] fun s ↦ ‖s‖ ^ (ν.re + 1) := by
-    refine IsBigO.of_bound (Real.exp (Real.pi * |(ν + 1).im|)) (Eventually.of_forall fun s ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity), mul_comm, ← hνre]
-    exact Complex.norm_cpow_le_mul_exp s (ν + 1)
+  have hpow : (fun s : ℂ ↦ s ^ (ν + 1)) =O[l] fun s ↦ ‖s‖ ^ (ν.re + 1) :=
+    (isBigO_refl _ _).trans_cpow_rpow hνre
   have h0 : Tendsto (fun s : ℂ ↦ s ^ (ν + 1) •
       improperLaplace (f - fun t : ℝ ↦ (t : ℂ) ^ ν • A) s) l (𝓝 0) := by
     refine (isLittleO_one_iff ℝ).mp ((hpow.smul_isLittleO hRO).congr' EventuallyEq.rfl ?_)
@@ -216,7 +188,7 @@ theorem ImproperLaplaceConvergent.tendsto_cpow_smul_improperLaplace {ν : ℂ} {
   filter_upwards [hre.eventually_gt_atTop s₀.re, hre.eventually_gt_atTop 0] with s hs₀ hs
   have hs0 : s ^ (ν + 1) ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl fun h ↦ by simp [h] at hs)
   have hr := (hf.of_re_lt hs₀).hasImproperLaplace.sub
-    (hasImproperLaplace_cpow_smul hf.hasImproperLaplace.locallyIntegrableOn hA hs)
+    (hf.hasImproperLaplace.locallyIntegrableOn.hasImproperLaplace_cpow_smul hA hs)
   rw [hr.improperLaplace_eq, smul_sub, smul_smul, mul_left_comm, cpow_neg,
     mul_inv_cancel₀ hs0, mul_one, sub_add_cancel]
 

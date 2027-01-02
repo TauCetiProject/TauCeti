@@ -180,21 +180,17 @@ theorem integrableOn_exp_neg_mul_smul_iff {E : Type*} [NormedAddCommGroup E] [No
 /-- If `g` is integrable near `0` from the right and `t^{-ν} g(t)` converges as `t → 0+` for a
 complex `ν` with `Re ν ≤ -1`, then the limit is `0`. -/
 theorem _root_.MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto_cpow_neg_smul {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E] {g : ℝ → E} {ν : ℂ} {A : E}
+    [NormedAddCommGroup E] [SMul ℂ E] [NormSMulClass ℂ E] {g : ℝ → E} {ν : ℂ} {A : E}
     (hg : IntegrableAtFilter g (𝓝[>] 0)) (hν : ν.re ≤ -1)
     (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • g t) (𝓝[>] 0) (𝓝 A)) : A = 0 := by
   by_contra hA0
-  have hA0 := norm_pos_iff.mpr hA0
-  -- otherwise `t^{Re ν} = O(g(t))`, and `t^{Re ν}` would be integrable near `0`
+  -- Compare norms so cancellation needs no associativity of the scalar action.
   have hO : (fun t : ℝ ↦ t ^ ν.re) =O[𝓝[>] 0] g := by
-    refine IsBigO.of_bound (2 / ‖A‖) ?_
-    filter_upwards [hA.norm.eventually (lt_mem_nhds (half_lt_self hA0)), self_mem_nhdsWithin]
-      with t ht (ht0 : 0 < t)
-    have hpos := Real.rpow_pos_of_pos ht0 ν.re
-    rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht0, Complex.neg_re, Real.rpow_neg ht0.le,
-      inv_mul_eq_div, lt_div_iff₀ hpos] at ht
-    rw [Real.norm_of_nonneg hpos.le, div_mul_eq_mul_div, le_div_iff₀ hA0]
-    linarith
+    refine isBigO_norm_right.mp ((hA.norm.isTheta_smul (f := fun t : ℝ ↦ t ^ ν.re)
+      (norm_ne_zero_iff.mpr hA0)).2.congr' EventuallyEq.rfl ?_)
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    rw [smul_eq_mul, norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.neg_re,
+      Real.rpow_neg ht.le, mul_inv_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
   obtain ⟨s, hs, hint⟩ := hO.integrableAtFilter
     (measurable_id.pow_const _).stronglyMeasurable.stronglyMeasurableAtFilter hg
   obtain ⟨ε, hε, hεs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hs

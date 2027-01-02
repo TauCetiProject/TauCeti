@@ -45,6 +45,8 @@ small as desired once `T` is large.
 
 ## Main results
 
+* `TauCeti.ImproperLaplaceConvergent.isLittleO_sub_truncation_sector`: the truncation error decays
+  faster than every power in sectors.
 * `TauCeti.ImproperLaplaceConvergent.tendsto_improperLaplace_sector`: decay in sectors.
 * `TauCeti.ImproperLaplaceConvergent.tendsto_improperLaplace_ofReal_atTop`: decay along the positive
   real axis.
@@ -81,6 +83,33 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
   {s₀ : ℂ} {F₀ : E}
 
 /-! ### Decay in sectors -/
+
+/-- In a sector `δ |s| ≤ Re s`, the improper transform differs from the transform truncated at
+`T > 0` by less than every power of `|s|`. -/
+theorem ImproperLaplaceConvergent.isLittleO_sub_truncation_sector
+    (hf : ImproperLaplaceConvergent f s₀) {δ : ℝ} (hδ : 0 < δ) {T : ℝ} (hT : 0 < T) (p : ℝ) :
+    (fun s : ℂ ↦ improperLaplace f s - ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t)
+      =o[cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}] fun s ↦ ‖s‖ ^ p := by
+  have h := hf.hasImproperLaplace
+  obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
+  have hnorm : Tendsto (fun s : ℂ ↦ ‖s‖) (cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}) atTop :=
+    (tendsto_norm_cocompact_atTop (E := ℂ)).mono_left inf_le_left
+  refine IsBigO.trans_isLittleO (IsBigO.of_bound (C * (1 + 4 / δ)) ?_)
+    ((isLittleO_exp_neg_mul_rpow_atTop (mul_pos (half_pos hδ) hT) p).comp_tendsto hnorm)
+  filter_upwards [hnorm.eventually_gt_atTop 0, hnorm.eventually_ge_atTop ‖s₀‖,
+    hnorm.eventually_ge_atTop (2 * ‖s₀‖ / δ), mem_inf_of_right (mem_principal_self _)]
+    with s hs hs1 hs2 hsδ
+  -- far out in the sector, `Re (s - s₀) ≥ δ |s| / 2` and `|s - s₀| ≤ 2 |s|`
+  rw [div_le_iff₀ hδ] at hs2
+  have hre : s₀.re + δ / 2 * ‖s‖ ≤ s.re := by
+    linarith [hsδ, re_le_norm s₀]
+  refine (h.norm_improperLaplace_sub_intervalIntegral_le hC (mul_pos (half_pos hδ) hs) hre
+    (R := 2 * ‖s‖) ((norm_sub_le s s₀).trans (by linarith)) hT.le).trans_eq ?_
+  rw [Function.comp_apply, Real.norm_of_nonneg (Real.exp_pos _).le]
+  congr 2
+  · field_simp
+    norm_num
+  · ring
 
 /-- **Decay in sectors** (Doetsch, Theorem 23.2 and its Supplement). If the improper Laplace
 integral of `f` converges at some point, then `improperLaplace f s → 0` as `|s| → ∞` in every
