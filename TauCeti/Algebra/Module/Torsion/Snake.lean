@@ -58,6 +58,8 @@ class of `l` in `Λ ⧸ rΛ`, so this class does not depend on the representativ
 ## Main results
 
 * `TauCeti.torsionByδ_eq`: the connecting map sends `g y` to the class of `z` when `f z = r • y`.
+  Conversely, `x` goes to the class of `z` only if there is such a `y` above `x`
+  (`TauCeti.torsionByδ_eq_mk_iff`).
 * `TauCeti.torsionByδ_apply_eq_factor_of_eq_smul`: multiplication by `m` from `M₃[mk]` to `M₃[k]`
   corresponds to reduction from `M₁ ⧸ mkM₁` to `M₁ ⧸ kM₁`.
 * `TauCeti.exact_torsionByMap_torsionByδ`, `TauCeti.exact_torsionByδ_quotSMulTop_map`: exactness
@@ -121,6 +123,25 @@ theorem torsionByδ_eq (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
     (x : torsionBy R M₃ r) {y : M₂} (hy : g y = x) {z : M₁} (hz : f z = r • y) :
     torsionByδ r hfg hf hg x = Submodule.Quotient.mk z :=
   SnakeLemma.δ'_eq _ _ _ _ _ hfg _ _ hfg _ _ _ _ _ _ hg hf x y hy z hz
+
+/-- **The value of the connecting map.** The connecting map sends `x ∈ M₃[r]` to the class of
+`z ∈ M₁` exactly when `x` has a preimage `y` in `M₂` with `r y = f z`. -/
+theorem torsionByδ_eq_mk_iff (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
+    {x : torsionBy R M₃ r} {z : M₁} :
+    torsionByδ r hfg hf hg x = Submodule.Quotient.mk z ↔ ∃ y, g y = x ∧ f z = r • y := by
+  refine ⟨fun h ↦ ?_, fun ⟨y, hy, hz⟩ ↦ torsionByδ_eq hfg hf hg x hy hz⟩
+  obtain ⟨y, hy⟩ := hg x
+  obtain ⟨z', hz'⟩ := (hfg (r • y)).1 <| by
+    rw [map_smul, hy]
+    exact (mem_torsionBy_iff _ _).1 x.property
+  -- `z` and `z'` differ by some `r w`, so replace `y` by `y + f w`
+  rw [torsionByδ_eq hfg hf hg x hy hz', eq_comm, Submodule.Quotient.eq,
+    mem_smul_pointwise_iff_exists] at h
+  obtain ⟨w, -, hw⟩ := h
+  have hfw := congrArg f hw
+  rw [map_sub, map_smul, hz'] at hfw
+  exact ⟨y + f w, by rw [map_add, hy, hfg.apply_apply_eq_zero, add_zero],
+    by rw [smul_add, hfw, add_sub_cancel]⟩
 
 /-- **Multiplication by `m` is reduction of classes**: if `x` is killed by `m * k` and `y = m • x`,
 the connecting map at level `k` sends `y` to the reduction modulo `k` of the image of `x` at level

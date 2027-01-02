@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Tower.PowerKernel
 public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.Algebra.Module.Submodule.Pointwise.IdealSpanSingletonPow
 public import TauCeti.Algebra.Module.Torsion.Basic
+public import TauCeti.Algebra.Module.Torsion.BoundedPow
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.Algebra.Module.Torsion.TateModule
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
@@ -84,10 +85,15 @@ construction, transported along `TauCeti.adicTateModule.addEquivTateModule`.
 * `TauCeti.adicTateModule.isSMulRegular`: `ϖ` is regular on `T_ϖ M`.
 * `TauCeti.adicTateModule_eq_bot_of_pow_smul_eq_zero`: bounded `ϖ`-power torsion has no Tate
   module.
+* `TauCeti.adicTateModuleLevelδ_eq_mk_iff`: the level map sends `x` to the class of `z` exactly when
+  `x = g y` with `f z = ϖⁿ y`.
 * `TauCeti.exact_torsionByMap_adicTateModuleLevelδ`: the kernel of the level map
   `M₃[ϖ^n] → M₁ ⧸ (ϖ)^n M₁` is the image of `M₂[ϖ^n]`.
 * `TauCeti.surjective_adicTateModuleδ`: `T_ϖ M₃ → M̂₁` is surjective when multiplication by `ϖ` is
   surjective on `M₂`.
+* `TauCeti.adicTateModuleδ_eq_zero_iff_of_hasBoundedPowTorsion`: if the `ϖ`-power torsion of `M₁` is
+  bounded, the kernel of `T_ϖ M₃ → M̂₁` consists of the points which lift to `T_ϖ M₂`. This is
+  exactness at `T_ϖ M₃` (`TauCeti.exact_map_adicTateModuleδ_of_hasBoundedPowTorsion`).
 
 ## References
 
@@ -482,6 +488,15 @@ theorem adicTateModuleLevelδ_eq {n : ℕ} (x : Submodule.torsionBy R M₃ (ϖ ^
   rw [adicTateModuleLevelδ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     torsionByδ_eq hfg hf hg _ hy hz, Submodule.quotEquivOfEq_mk]
 
+/-- **The value of the level map.** The level map sends `x ∈ M₃[ϖⁿ]` to the class of `z ∈ M₁`
+exactly when `x` has a preimage `y` in `M₂` with `ϖⁿ y = f z`. -/
+theorem adicTateModuleLevelδ_eq_mk_iff {n : ℕ} {x : Submodule.torsionBy R M₃ (ϖ ^ n)} {z : M₁} :
+    adicTateModuleLevelδ ϖ hfg hf hg n x = Submodule.Quotient.mk z ↔
+      ∃ y, g y = x ∧ f z = ϖ ^ n • y := by
+  rw [← torsionByδ_eq_mk_iff hfg hf hg, adicTateModuleLevelδ, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, ← Submodule.quotEquivOfEq_mk _ _
+      (Submodule.ideal_span_singleton_pow_smul ϖ n ⊤).symm, EmbeddingLike.apply_eq_iff_eq]
+
 /-- **Compatibility with the transition maps.** Multiplication by `ϖ` on
 `M₃[ϖ ^ (n + 1)] → M₃[ϖ ^ n]` corresponds to reduction
 `M₁ ⧸ (ϖ) ^ (n + 1) M₁ → M₁ ⧸ (ϖ) ^ n M₁`. -/
@@ -586,6 +601,53 @@ theorem surjective_adicTateModuleδ (hϖ : Surjective fun x : M₂ ↦ ϖ • x)
   rw [adicTateModuleδ_apply_val, AdicCompletion.mk_apply_coe, Submodule.mkQ_apply]
   exact adicTateModuleLevelδ_eq ϖ hfg hf hg _
     (by rw [adicTateModule.coe_proj, adicTateModule.coe_limπ_mk]) (hyz n)
+
+/-- **The kernel of the map to the completion, for bounded torsion.** If the `ϖ`-power torsion of
+`M₁` is bounded, a point of `T_ϖ M₃` goes to zero in the completion of `M₁` exactly when it lifts to
+`T_ϖ M₂`. The modules may lie in different universes. -/
+theorem adicTateModuleδ_eq_zero_iff_of_hasBoundedPowTorsion
+    (hb : Module.HasBoundedPowTorsion M₁ ϖ) {t : adicTateModule ϖ M₃} :
+    adicTateModuleδ ϖ hfg hf hg t = 0 ↔ ∃ s : adicTateModule ϖ M₂,
+      ∀ n, g (adicTateModule.proj n s) = adicTateModule.proj n t := by
+  refine ⟨fun h ↦ ?_, fun ⟨s, hs⟩ ↦ AdicCompletion.ext fun n ↦ ?_⟩
+  · -- choose `y n ∈ M₂[ϖⁿ]` above the `n`-th component of `t`; if `ϖ ^ N` kills the `ϖ`-power
+    -- torsion of `M₁`, then the lifts `ϖ ^ N • y (N + n)` of the components of `t` are compatible
+    have h' (n : ℕ) : ∃ y, g y = adicTateModule.proj n t ∧ f 0 = ϖ ^ n • y := by
+      rw [← adicTateModuleLevelδ_eq_mk_iff ϖ hfg hf hg, ← adicTateModuleδ_apply_val, h,
+        AdicCompletion.val_zero_apply, Submodule.Quotient.mk_zero]
+    choose y hy hy0 using h'
+    obtain ⟨N, hN⟩ := Module.hasBoundedPowTorsion_iff.mp hb
+    simp only [map_zero, eq_comm (a := (0 : M₂))] at hy0
+    have hcomp (m : ℕ) : ϖ • ϖ ^ N • y (m + 1) = ϖ ^ N • y m := by
+      obtain ⟨z, hz⟩ := (hfg (ϖ • y (m + 1) - y m)).1 <| by
+        rw [map_sub, map_smul, hy, hy, adicTateModule.smul_coe_proj_succ, sub_self]
+      have hzϖ : ϖ ^ (m + 1) • z = 0 := hf <| by
+        simp only [map_smul, hz, map_zero]
+        linear_combination (norm := module) ϖ • hy0 (m + 1) - ϖ • hy0 m
+      have hNz : ϖ ^ N • (ϖ • y (m + 1) - y m) = 0 := by
+        rw [← hz, ← map_smul, hN z _ hzϖ, map_zero]
+      linear_combination (norm := module) hNz
+    refine ⟨adicTateModule.mk (fun n ↦ ϖ ^ N • y (N + n))
+      (fun n ↦ by rw [smul_smul, ← pow_add, Nat.add_comm, hy0]) fun n ↦ hcomp (N + n), fun n ↦ ?_⟩
+    rw [adicTateModule.coe_proj, adicTateModule.coe_limπ_mk, map_smul, hy, adicTateModule.coe_proj,
+      adicTateModule.coe_proj, Nat.add_comm, ← adicTateModule.coe_limπ_eq_pow_smul]
+  · rw [adicTateModuleδ_apply_val, AdicCompletion.val_zero_apply, ← Submodule.Quotient.mk_zero,
+      adicTateModuleLevelδ_eq_mk_iff]
+    exact ⟨_, hs n, by
+      rw [map_zero, adicTateModule.coe_proj, adicTateModule.pow_smul_coe_limπ_eq_zero]⟩
+
+/-- **Exactness at `T_ϖ M₃` for bounded torsion.** If the `ϖ`-power torsion of `M₁` is bounded, the
+kernel of `T_ϖ M₃ → M̂₁` is the image of `T_ϖ M₂`. -/
+theorem exact_map_adicTateModuleδ_of_hasBoundedPowTorsion {M₂ M₃ : Type v} [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup M₃] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
+    (hb : Module.HasBoundedPowTorsion M₁ ϖ) :
+    Exact (adicTateModule.map ϖ g) (adicTateModuleδ ϖ hfg hf hg) := fun t ↦ by
+  rw [adicTateModuleδ_eq_zero_iff_of_hasBoundedPowTorsion ϖ hfg hf hg hb]
+  refine exists_congr fun s ↦ ⟨fun h ↦ adicTateModule.ext fun n ↦ ?_, ?_⟩
+  · rw [adicTateModule.coe_limπ_map, ← adicTateModule.coe_proj, h, adicTateModule.coe_proj]
+  · rintro rfl n
+    rw [adicTateModule.coe_proj, adicTateModule.coe_proj, adicTateModule.coe_limπ_map]
 
 /-- When multiplication by `ϖ` is bijective on `M₂`, the map from the Tate module of `M₃` to the
 `ϖ`-adic completion of `M₁` is bijective. -/

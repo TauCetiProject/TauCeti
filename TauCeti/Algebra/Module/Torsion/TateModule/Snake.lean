@@ -48,11 +48,14 @@ natural in the short exact sequence (`TauCeti.tateModuleLevelδ_levelMap`,
 ## Main statements
 
 * `TauCeti.tateModuleLevelδ_eq`: if `g y = x` and `f z = pⁿ y`, the class of `x` goes to the class
-  of `z`.
+  of `z`. Conversely, `x` goes to the class of `z` only if there is such a `y`
+  (`TauCeti.tateModuleLevelδ_eq_mk_iff`).
 * `TauCeti.tateModuleLevelδ_transition`: multiplication by `p` on torsion corresponds to reduction.
 * `TauCeti.exact_levelMap_tateModuleLevelδ`: the kernel of the level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁`
   is the image of `M₂[pⁿ]`.
 * `TauCeti.tateModuleδ_map_eq_zero`: the map to the completion vanishes on the image of `T_p M₂`.
+* `TauCeti.exact_map_tateModuleδ_of_hasBoundedPowTorsion`: if the `p`-power torsion of `M₁` is
+  bounded, the kernel of the map to the completion is the image of `T_p M₂`.
 * `TauCeti.surjective_tateModuleLevelδ`, `TauCeti.surjective_tateModuleδ`: when multiplication
   by `p` is surjective on `M₂`, each level map and the map to the completion are surjective.
 * `TauCeti.bijective_tateModuleLevelδ`: each level map is bijective when multiplication by `p` is
@@ -108,6 +111,14 @@ theorem tateModuleLevelδ_eq {n : ℕ} (x : TateModuleLevel p M₃ n) {y : M₂}
   rw [tateModuleLevelδ_apply, adicTateModuleLevelδ_eq (p : ℤ) hfg hf hg _
     (by rw [hy, coe_levelEquivTorsionBy]) (by rw [hz, Nat.cast_pow])]
 
+/-- **The value of the level map.** The level map sends `x ∈ M₃[pⁿ]` to the class of `z ∈ M₁`
+exactly when `x` has a preimage `y` in `M₂` with `pⁿ y = f z`. -/
+theorem tateModuleLevelδ_eq_mk_iff {n : ℕ} {x : TateModuleLevel p M₃ n} {z : M₁} :
+    tateModuleLevelδ p hfg hf hg n x = Submodule.Quotient.mk z ↔
+      ∃ y, g y = x ∧ f z = ((p ^ n : ℕ) : ℤ) • y := by
+  simp only [tateModuleLevelδ_apply, adicTateModuleLevelδ_eq_mk_iff, coe_levelEquivTorsionBy,
+    Nat.cast_pow]
+
 /-- **Compatibility with the transition maps.** Multiplication by `p` on `M₃[pⁿ⁺¹] → M₃[pⁿ]`
 corresponds to reduction `M₁ ⧸ (p)ⁿ⁺¹M₁ → M₁ ⧸ (p)ⁿM₁`. -/
 theorem tateModuleLevelδ_transition (n : ℕ) (x : TateModuleLevel p M₃ (n + 1)) :
@@ -162,6 +173,10 @@ def tateModuleδ : TateModule p M₃ →+ AdicCompletion (Ideal.span {(p : ℤ)}
   (adicTateModuleδ (p : ℤ) hfg hf hg).toAddMonoidHom.comp
     (equivAdicTateModule p M₃).toAddMonoidHom
 
+private theorem tateModuleδ_apply (x : TateModule p M₃) :
+    tateModuleδ p hfg hf hg x = adicTateModuleδ (p : ℤ) hfg hf hg (equivAdicTateModule p M₃ x) :=
+  (rfl)
+
 /-- The `n`-th component of the image of a Tate-module point is the image of its `n`-th level. -/
 @[simp]
 theorem tateModuleδ_apply_val (x : TateModule p M₃) (n : ℕ) :
@@ -177,6 +192,20 @@ theorem tateModuleδ_map_eq_zero (x : TateModule p M₂) :
   AdicCompletion.ext fun n ↦ by
     rw [tateModuleδ_apply_val, TateModule.proj_map, AdicCompletion.val_zero_apply]
     exact (exact_levelMap_tateModuleLevelδ p hfg hf hg n _).2 ⟨_, rfl⟩
+
+/-- **Exactness at `T_p M₃` for bounded torsion.** If the `p`-power torsion of `M₁` is bounded, for
+instance if `M₁` has finite exponent, the kernel of `T_p M₃ → M̂₁` is the image of `T_p M₂`. Here
+the levels `M₁[pⁿ]` may be infinite; for finite levels see `TauCeti.exact_map_tateModuleδ`. This is
+`TauCeti.adicTateModuleδ_eq_zero_iff_of_hasBoundedPowTorsion` for `p ∈ ℤ`. -/
+theorem exact_map_tateModuleδ_of_hasBoundedPowTorsion (hb : Module.HasBoundedPowTorsion M₁ p) :
+    Exact (TateModule.map (p := p) g.toAddMonoidHom) (tateModuleδ p hfg hf hg) := by
+  intro x
+  rw [tateModuleδ_apply, adicTateModuleδ_eq_zero_iff_of_hasBoundedPowTorsion (p : ℤ) hfg hf hg
+      (Module.hasBoundedPowTorsion_natCast_iff.mpr hb), Set.mem_range,
+    (equivAdicTateModule p M₂).surjective.exists]
+  refine exists_congr fun y ↦ ?_
+  simp only [proj_equivAdicTateModule, coe_levelEquivTorsionBy, TateModule.ext_iff,
+    Subtype.ext_iff, TateModule.proj_map, TateModule.levelMap_apply, LinearMap.toAddMonoidHom_coe]
 
 /-- **Surjectivity onto the completion.** If multiplication by `p` is surjective on `M₂`, every
 element of the `p`-adic completion of `M₁` comes from the Tate module of `M₃`. -/
