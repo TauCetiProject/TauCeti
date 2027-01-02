@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Sets.KuratowskiLimit
+public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.Sets.Closeds
 
 import TauCeti.Topology.Compactness.LocallyCompact
@@ -30,6 +31,8 @@ already carries the topology of the Hausdorff distance, which is a different one
 * `TauCeti.tendsto_nhds_fell_iff`: convergence in the Fell topology, in any space, is convergence
   of the miss and the hit conditions.
 * `TauCeti.tendsto_nhds_fell_bot_iff`: convergence to `∅` is the miss condition alone.
+* `TauCeti.isClosed_fell_setOf_subset`: the closed subsets of a closed set form a closed set.
+* `TauCeti.continuousSup_fell`: the union of two closed sets is a continuous function of the pair.
 * `TauCeti.IsKuratowskiLimit.tendsto_fell`: in any space, Kuratowski convergence implies
   convergence in the Fell topology.
 * `TauCeti.tendsto_fell_iff`: in a locally compact space, convergence in the Fell topology is
@@ -115,6 +118,39 @@ theorem tendsto_nhds_fell_bot_iff {ι : Type*} {l : Filter ι} {F : ι → Close
     Tendsto F l (@nhds _ (fellTopology X) ⊥) ↔
       ∀ C, IsCompact C → ∀ᶠ i in l, Disjoint (F i : Set X) C := by
   simp [tendsto_nhds_fell_iff]
+
+/-- The closed subsets of a closed set `K` form a closed set of the Fell topology: its complement
+is the set of closed sets that hit the open set `Kᶜ`. -/
+theorem isClosed_fell_setOf_subset {K : Set X} (hK : IsClosed K) :
+    IsClosed[fellTopology X] {F : Closeds X | (F : Set X) ⊆ K} := by
+  let := fellTopology X
+  refine isOpen_compl_iff.1 ?_
+  simpa only [compl_ofPred, ← inter_compl_nonempty_iff] using
+    isOpen_fell_setOf_inter_nonempty hK.isOpen_compl
+
+/-- **Unions are continuous.** The union of two closed sets is a continuous function of the pair
+for the Fell topology: the union misses a compact set when both sets miss it, and it hits an open
+set when one of them does. -/
+theorem continuousSup_fell : @ContinuousSup (Closeds X) (fellTopology X) _ := by
+  let := fellTopology X
+  refine ⟨continuous_generateFrom_iff.2 ?_⟩
+  rintro _ (⟨C, hC, rfl⟩ | ⟨U, hU, rfl⟩)
+  · have : (fun p : Closeds X × Closeds X ↦ p.1 ⊔ p.2) ⁻¹'
+        {F : Closeds X | Disjoint (F : Set X) C} =
+        {F : Closeds X | Disjoint (F : Set X) C} ×ˢ {F : Closeds X | Disjoint (F : Set X) C} := by
+      ext
+      simp
+    rw [this]
+    exact (isOpen_fell_setOf_disjoint hC).prod (isOpen_fell_setOf_disjoint hC)
+  · have : (fun p : Closeds X × Closeds X ↦ p.1 ⊔ p.2) ⁻¹'
+        {F : Closeds X | ((F : Set X) ∩ U).Nonempty} =
+        Prod.fst ⁻¹' {F : Closeds X | ((F : Set X) ∩ U).Nonempty} ∪
+          Prod.snd ⁻¹' {F : Closeds X | ((F : Set X) ∩ U).Nonempty} := by
+      ext
+      simp [union_inter_distrib_right]
+    rw [this]
+    exact (continuous_fst.isOpen_preimage _ (isOpen_fell_setOf_inter_nonempty hU)).union
+      (continuous_snd.isOpen_preimage _ (isOpen_fell_setOf_inter_nonempty hU))
 
 /-- **Kuratowski convergence implies Fell convergence.** In any topological space, closed sets
 `F i` converging to `F₀` in the sense of Kuratowski converge to `F₀` in the Fell topology. -/
