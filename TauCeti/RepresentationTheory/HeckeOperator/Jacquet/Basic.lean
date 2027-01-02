@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.RepresentationTheory.Intertwining.Restriction
 import TauCeti.RepresentationTheory.Jacquet
 
 /-!
@@ -58,14 +59,13 @@ theorem map_invariantsDoubleCosetOperator
     (v : invariants (ρ.comp K.subtype)) :
     pr (ρ.invariantsDoubleCosetOperator K (φ b) v) =
       ((ConjAct.toConjAct (φ b) • K).relIndex K : A) • J b (pr v) := by
-  have hpr : pr (ρ (φ b) v) = J b (pr v) := IntertwiningMap.isIntertwining _ _ pr b v
   -- `pr` is constant on the `K`-orbit of `ρ(b) v`.
   have hconst (k : G) (hk : k ∈ K) : pr (ρ k (ρ (φ b) v)) = pr (ρ (φ b) v) := by
     obtain ⟨n, hn, x, hx, rfl⟩ := hK hk
     have hfac : n * x * φ b = n * φ b * ((φ b)⁻¹ * x * φ b) := by simp [mul_assoc]
-    rw [← mul_apply_eq_comp, ← map_mul, hfac, pr.apply_mul_map_mul_apply hN hn, hpr]
+    rw [← mul_apply_eq_comp, ← map_mul, hfac, pr.apply_mul_map_mul_apply hN hn, pr.apply_map_apply]
     exact congrArg (J b <| pr ·) (v.property ⟨_, Subgroup.mem_conjAct_smul_iff.1 hx⟩)
-  rw [coe_invariantsDoubleCosetOperator_apply, Nat.cast_smul_eq_nsmul, ← hpr]
+  rw [coe_invariantsDoubleCosetOperator_apply, Nat.cast_smul_eq_nsmul, ← pr.apply_map_apply]
   exact map_doubleCosetOperator_apply pr.toLinearMap.toAddMonoidHom hconst
     (by simpa only [weightSpace_one] using v.property)
 

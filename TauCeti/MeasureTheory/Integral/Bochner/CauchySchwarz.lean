@@ -44,7 +44,8 @@ with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_s
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
 For any measure, `MeasureTheory.Integrable.sq_integral_norm_pow_succ_le` gives log-convexity of
-consecutive absolute moments.
+consecutive absolute moments, and a square-integrable function with nonzero integral has a positive
+second moment (`MeasureTheory.MemLp.integral_sq_pos_of_integral_ne_zero`).
 -/
 
 public section
@@ -53,6 +54,14 @@ namespace TauCeti
 
 open Filter MeasureTheory
 open scoped Topology
+
+/-- A square-integrable real function with nonzero integral has a positive second moment. -/
+theorem _root_.MeasureTheory.MemLp.integral_sq_pos_of_integral_ne_zero {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f : α → ℝ} (hf : MemLp f 2 μ) (h : ∫ x, f x ∂μ ≠ 0) :
+    0 < ∫ x, f x ^ 2 ∂μ :=
+  (integral_nonneg fun _ ↦ sq_nonneg _).lt_of_ne' fun h0 ↦ h <| integral_eq_zero_of_ae <|
+    ((integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) hf.integrable_sq).1 h0).mono
+      fun x hx ↦ by simpa using hx
 
 /-- **The Cauchy–Schwarz inequality** `(∫ f g)² ≤ (∫ f²) (∫ g²)` for square-integrable real
 functions. -/

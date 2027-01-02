@@ -250,13 +250,8 @@ theorem norm_prodTmul (F : Lp V 2 μ) (G : Lp W 2 ν) :
 /-- `tensorProdTmul` preserves inner products. -/
 @[simp]
 theorem inner_tensorProdTmul (x y : Lp V 2 μ ⊗[𝕜] Lp W 2 ν) :
-    inner 𝕜 (tensorProdTmul x) (tensorProdTmul y) = inner 𝕜 x y := by
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ h₁ h₂ => simp only [map_add, inner_add_left, h₁, h₂]
-  | tmul F₁ G₁ =>
-    induction y using TensorProduct.inductionOn with
-    | add y₁ y₂ h₁ h₂ => simp only [map_add, inner_add_right, h₁, h₂]
-    | tmul F₂ G₂ => simp
+    inner 𝕜 (tensorProdTmul x) (tensorProdTmul y) = inner 𝕜 x y :=
+  TensorProduct.inner_lift_lift (by simp) x y
 
 /-- `tensorProdTmul` as a linear isometry from the algebraic tensor product into
 `L²(μ ⊗ ν; V ⊗[𝕜] W)`. -/

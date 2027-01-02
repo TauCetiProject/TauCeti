@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.CategoryTheory.Groupoid.FreeGroupoid
 public import TauCeti.CategoryTheory.Monoidal.Grading.Universal
 public import TauCeti.CategoryTheory.Semisimple.Monoidal.Unit
+import TauCeti.CategoryTheory.SingleObj
 
 /-!
 # The universal grading groupoid
@@ -42,6 +43,9 @@ its vertex group is the universal grading group. This does not use additivity of
   `TauCeti.UniversalGradingGroupoid.of_map_comp`, and `TauCeti.UniversalGradingGroupoid.objEquiv`:
   its objects are the unit constituents;
 * `TauCeti.UniversalGradingGroupoid.liftEquiv`: the universal property by generators and relations;
+* `TauCeti.UniversalGradingGroupoid.toGroup`: the element of the universal grading group defined by
+  a morphism; it is the inverse of the value of the functor
+  `TauCeti.UniversalGradingGroupoid.toSingleObj`;
 * `TauCeti.GroupoidGrading`: gradings of the simple classes by a groupoid;
 * `TauCeti.GroupoidGrading.universal`: the universal grading, and
   `TauCeti.GroupoidGrading.equivFunctor`: gradings by a groupoid `G` are functors from the universal
@@ -288,27 +292,53 @@ private theorem degreePrefunctor_map_comp {E F K : UnitConstituent C} (S : E ⟶
 
 variable (C) in
 /-- The functor from the universal grading groupoid to the universal grading group, as a category
-with one object, which sends the degree of a simple class to the inverse of its degree. -/
-private def toSingleObj : UniversalGradingGroupoid C ⥤ SingleObj (universalGradingGroup C) :=
+with one object, which sends the generator of a simple class to the inverse of its degree. The
+inverse appears because composition in `SingleObj` is multiplication in the opposite order. -/
+def toSingleObj : UniversalGradingGroupoid C ⥤ SingleObj (universalGradingGroup C) :=
   lift (degreePrefunctor C) degreePrefunctor_map_comp
 
-/-- The element of the universal grading group defined by a morphism of the groupoid. -/
-private def toGroup {x y : UniversalGradingGroupoid C} (f : x ⟶ y) : universalGradingGroup C :=
+/-- The functor to the universal grading group sends the generator of a simple class to the inverse
+of its degree. -/
+@[simp]
+theorem toSingleObj_map_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
+    (toSingleObj C).map ((of C).map S) =
+      Inv.inv (α := universalGradingGroup C) (universalGradingGroup.degree S.val) :=
+  (lift_map_of_map _ degreePrefunctor_map_comp S).trans
+    ((SingleObj.eqToHom_comp_comp_eqToHom _ _ _).trans (degreePrefunctor_map C S))
+
+/-- The element of the universal grading group defined by a morphism of the universal grading
+groupoid. It sends the generator of a simple class to the degree of that class, and composites to
+products. -/
+def toGroup {x y : UniversalGradingGroupoid C} (f : x ⟶ y) : universalGradingGroup C :=
   Inv.inv (α := universalGradingGroup C) ((toSingleObj C).map f)
 
-private theorem toGroup_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
-    toGroup ((of C).map S) = universalGradingGroup.degree S.val := by
-  have h : (toSingleObj C).map ((of C).map S) = (universalGradingGroup.degree S.val)⁻¹ :=
-    eq_of_heq ((conj_eqToHom_iff_heq' _ _ _ _).1 (lift_map_of_map _ degreePrefunctor_map_comp S))
-  rw [toGroup, h, inv_inv]
+/-- The element `toGroup f` is the inverse of the value of the functor `toSingleObj C` at `f`. -/
+theorem toGroup_eq_inv {x y : UniversalGradingGroupoid C} (f : x ⟶ y) :
+    toGroup f = Inv.inv (α := universalGradingGroup C) ((toSingleObj C).map f) := (rfl)
 
-private theorem toGroup_id (x : UniversalGradingGroupoid C) : toGroup (𝟙 x) = 1 := by
+/-- The element of the group defined by the generator of a simple class is its degree. -/
+@[simp]
+theorem toGroup_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
+    toGroup ((of C).map S) = universalGradingGroup.degree S.val := by
+  rw [toGroup, toSingleObj_map_of_map, inv_inv]
+
+/-- The element of the group defined by an identity is `1`. -/
+@[simp]
+theorem toGroup_id (x : UniversalGradingGroupoid C) : toGroup (𝟙 x) = 1 := by
   rw [toGroup, CategoryTheory.Functor.map_id, SingleObj.id_as_one, inv_one]
 
-private theorem toGroup_comp {x y z : UniversalGradingGroupoid C} (f : x ⟶ y) (g : y ⟶ z) :
+/-- The element of the group defined by a composite is the product, in the order of composition. -/
+@[simp]
+theorem toGroup_comp {x y z : UniversalGradingGroupoid C} (f : x ⟶ y) (g : y ⟶ z) :
     toGroup (f ≫ g) = toGroup f * toGroup g := by
   rw [toGroup, Functor.map_comp, SingleObj.comp_as_mul]
   exact mul_inv_rev _ _
+
+/-- The element of the group defined by the inverse of a morphism is the inverse element. -/
+@[simp]
+theorem toGroup_inv {x y : UniversalGradingGroupoid C} (f : x ⟶ y) :
+    toGroup (inv f) = (toGroup f)⁻¹ :=
+  eq_inv_of_mul_eq_one_right (by rw [← toGroup_comp, IsIso.hom_inv_id, toGroup_id])
 
 end UniversalGradingGroupoid
 
@@ -648,24 +678,17 @@ private theorem ofGroup_degree (E : UnitConstituent C) (S : SimpleClasses C) :
 private theorem ofGroup_toGroup (E : UnitConstituent C) {x y : UniversalGradingGroupoid C}
     (f : x ⟶ y) : ofGroup E (toGroup f) =
       eqToHom (Subsingleton.elim _ _) ≫ f ≫ eqToHom (Subsingleton.elim _ _) := by
-  have hone (x : UniversalGradingGroupoid C) : ofGroup E (toGroup (𝟙 x)) = 𝟙 _ := by
-    rw [toGroup_id, map_one, Groupoid.vertexGroup_one]
-  have hmul {x y z : UniversalGradingGroupoid C} (f : x ⟶ y) (g : y ⟶ z) :
-      ofGroup E (toGroup (f ≫ g)) = ofGroup E (toGroup f) ≫ ofGroup E (toGroup g) := by
-    rw [toGroup_comp, map_mul, Groupoid.vertexGroup_mul]
   induction f using hom_induction with
   | @of_map F K S =>
     obtain rfl := Subsingleton.elim F E
     obtain rfl := Subsingleton.elim K F
     rw [toGroup_of_map, ofGroup_degree]
     simp [loop]
-  | id F => simp [hone]
+  | id F => simp
   | inv f hf =>
-    have h := hmul f (inv f)
-    rw [IsIso.hom_inv_id, hone, hf] at h
-    rw [← cancel_epi (eqToHom (Subsingleton.elim _ _) ≫ f ≫ eqToHom (Subsingleton.elim _ _)), ← h]
+    rw [toGroup_inv, map_inv, hf, Groupoid.vertexGroup.inv_eq_inv]
     simp
-  | comp f g hf hg => simp [hmul, hf, hg]
+  | comp f g hf hg => simp [hf, hg]
 
 /-- **Comparison with the universal grading group**: if the tensor unit is simple, the vertex group
 of the universal grading groupoid is the universal grading group. -/
@@ -679,6 +702,10 @@ def vertexGroupEquiv (E : UnitConstituent C) :
     (MonoidHom.ext fun f ↦ (ofGroup_toGroup E f).trans (by simp))
     (universalGradingGroup.hom_ext fun S ↦
       (congrArg toGroup (ofGroup_degree E S)).trans (toGroup_of_map (loop E S)))
+
+/-- The comparison with the universal grading group is `toGroup` on the vertex group. -/
+theorem vertexGroupEquiv_apply (E : UnitConstituent C) (g : (of C).obj E ⟶ (of C).obj E) :
+    vertexGroupEquiv E g = toGroup g := (rfl)
 
 /-- The comparison with the universal grading group matches the degrees of simple classes. -/
 @[simp]
