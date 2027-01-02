@@ -15,8 +15,7 @@ import TauCeti.Combinatorics.Quiver.CyclicLabeling
 Write the arrows as `a : 1 → 2` and `b : 2 → 3`. With later factors on the left,
 the relation is `ba = 0`. By `TauCeti.PathAlgebra.arrowIdeal_pow_eq_span_ofPath`
 its two-sided ideal is the square of the arrow ideal.
-This identifies the bound-line quotient with the square-zero truncation of the
-path algebra.
+Thus the image of the arrow ideal in the bound-line quotient has square zero.
 
 For the path-basis description of bound quivers see I. Assem, D. Simson and
 A. Skowroński, *Elements of the Representation Theory of Associative Algebras I*,

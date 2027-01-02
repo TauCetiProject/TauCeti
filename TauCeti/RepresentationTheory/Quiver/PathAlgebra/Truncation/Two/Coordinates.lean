@@ -76,7 +76,7 @@ theorem vertexClass_mul_of_subsingleton {i j : Q} (a : i ⟶ j)
       rw [ite_eq_right h]
       simp [Finsupp.single_eq_of_ne hne]
 
-/-- All products of two arrow classes vanish in the square-zero quotient. -/
+/-- Products of two arrow classes vanish modulo the square of the arrow ideal. -/
 @[simp] theorem arrowClass_mul_arrowClass {i j s t : Q} (b : s ⟶ t) (a : i ⟶ j) :
     arrowClass k 2 b * arrowClass k 2 a = 0 := by
   unfold arrowClass

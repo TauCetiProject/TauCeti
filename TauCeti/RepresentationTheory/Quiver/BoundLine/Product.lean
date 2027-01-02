@@ -17,7 +17,7 @@ target by the shifted vertex augmentation module at its source. Composing
 the last arrow class with the shifted first arrow class gives a nonzero
 class of bidegree `(2, 2)`.
 
-This is the specialization of the square-zero product in
+This specializes the product modulo the square of the arrow ideal from
 `TauCeti.RepresentationTheory.Quiver.PathAlgebra.Truncation.Two.Product`.
 -/
 

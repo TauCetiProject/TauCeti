@@ -8,12 +8,11 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Grading
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
-import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
 # Homogeneity of monomial ideals for arrow weights
 
-A monomial ideal is the linear span of the basis paths it contains.
+A monomial ideal is generated as an ideal by the basis paths it contains.
 Each of these paths is homogeneous for an arbitrary additive weight on arrows
 and for the integer path-length grading.
 -/
@@ -23,28 +22,26 @@ public section
 namespace TauCeti.PathAlgebra
 
 universe u v w
-variable {k : Type w} {Q : Type u} [CommSemiring k] [Quiver.{v} Q] [Finite Q]
-  {I : Ideal (pathAlgebra k Q)} {M : Type*}
+variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q] {M : Type*}
+
+section
+variable [Semiring k] {I : Ideal (pathAlgebra k Q)}
 
 /-- A monomial ideal is homogeneous if each basis path it contains is homogeneous. -/
 theorem IsMonomialIdeal.isHomogeneous_of_isHomogeneousElem_ofPath [AddMonoid M] [DecidableEq M]
-    (h : IsMonomialIdeal I)
-    (𝒜 : M → Submodule k (pathAlgebra k Q)) [GradedAlgebra 𝒜]
+    {σ : Type*} [SetLike σ (pathAlgebra k Q)] [AddSubmonoidClass σ (pathAlgebra k Q)]
+    (h : IsMonomialIdeal I) (𝒜 : M → σ) [GradedRing 𝒜]
     (hp : ∀ p : Quiver.TotalPath Q, ofPath p ∈ I → SetLike.IsHomogeneousElem 𝒜 (ofPath p)) :
     I.IsHomogeneous 𝒜 := by
-  have he : I.restrictScalars k =
-      Submodule.span k (pathAlgebraBasis k Q '' {p | ofPath p ∈ I}) := by
-    ext x
-    rw [Submodule.restrictScalars_mem, h.mem_iff, Module.Basis.mem_span_image]
-    simp [Set.subset_def, Finsupp.mem_support_iff]
-  suffices hi : DirectSum.SetLike.IsHomogeneous 𝒜 (I.restrictScalars k) from
-    fun i _ hx => hi i hx
-  rw [he, coe_pathAlgebraBasis]
-  apply (InternalGrading.isHomogeneous_ofDecomposition_piece_iff _ _).mp
-  apply InternalGrading.isHomogeneous_span
-  rintro _ ⟨p, hm, rfl⟩
-  obtain ⟨d, hd⟩ := hp p hm
-  exact ⟨d, by rw [InternalGrading.ofDecomposition_piece]; exact hd⟩
+  rw [h.eq_span_zeroPaths]
+  apply Ideal.homogeneous_span
+  intro x hx
+  obtain ⟨hm, p, rfl⟩ := mem_zeroPaths_iff.mp hx
+  exact hp p hm
+
+end
+
+variable [CommSemiring k] {I : Ideal (pathAlgebra k Q)}
 
 /-- A monomial ideal is homogeneous for the grading by any additive arrow weight. -/
 theorem IsMonomialIdeal.isHomogeneous_gradeBy [AddCommMonoid M] [DecidableEq M]

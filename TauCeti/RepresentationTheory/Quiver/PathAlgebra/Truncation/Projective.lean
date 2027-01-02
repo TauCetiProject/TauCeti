@@ -115,6 +115,26 @@ theorem val_unop_arrowMap_hom_vertexGenerator {i j : Q} (arr : i ⟶ j) :
     ((arrowMap k n arr).hom (vertexGenerator k n i)).val.unop = arrowClass k n arr := by
   rw [val_unop_arrowMap_hom_apply, val_unop_vertexGenerator, arrowClass_mul_vertexClass]
 
+/-- An arrow map kills precisely the elements whose coordinates on paths short
+enough to survive appending the arrow all vanish. -/
+theorem arrowMap_hom_apply_eq_zero_iff {i j : Q} (a : i ⟶ j) (x : P i) :
+    (arrowMap k n a).hom x = 0 ↔
+      ∀ p : ShortPath Q n, p.val.2.2.length + 1 < n →
+        (arrowIdealQuotientBasis k Q n).repr x.val.unop p = 0 := by
+  constructor
+  · intro hx p hp
+    have hm : arrowClass k n a * x.val.unop = 0 := by
+      rw [← val_unop_arrowMap_hom_apply, hx, Submodule.coe_zero, unop_zero]
+    classical
+    by_cases ht : p.val.2.1 = i
+    · exact (arrowClass_mul_eq_zero_iff k n a x.val.unop).mp hm p ht hp
+    · rw [← vertexClass_mul_val_unop k n i x, repr_vertexClass_mul, ite_eq_right ht]
+  · intro hx
+    apply Subtype.ext
+    apply unop_injective
+    rw [val_unop_arrowMap_hom_apply, Submodule.coe_zero, unop_zero]
+    exact (arrowClass_mul_eq_zero_iff k n a x.val.unop).2 fun p _ hp => hx p hp
+
 /-- An arrow starting at a vertex without incoming arrows gives a monomorphism
 when the truncation keeps arrows. -/
 theorem mono_arrowMap_of_isEmpty (hn : 1 < n) {i j : Q} (a : i ⟶ j)
@@ -123,16 +143,11 @@ theorem mono_arrowMap_of_isEmpty (hn : 1 < n) {i j : Q} (a : i ⟶ j)
   apply (injective_iff_map_eq_zero _).2
   intro x hx
   have hn' := Nat.zero_lt_of_lt hn
-  let c := (arrowIdealQuotientBasis k Q n).repr x.val.unop (vertexIndex hn' i)
-  have he : x.val.unop = c • vertexClass k n i :=
-    (vertexClass_mul_val_unop k n i x).symm.trans
-      (vertexClass_mul_of_isEmpty k n hn' i x.val.unop)
-  have hz := (val_unop_arrowMap_hom_apply k n a x).symm.trans
-    (congrArg (fun y : P j => y.val.unop) hx)
-  rw [Submodule.coe_zero, unop_zero, he, mul_smul_comm, arrowClass_mul_vertexClass,
-    smul_arrowClass_eq_zero_iff k n hn a] at hz
+  have hc := (arrowMap_hom_apply_eq_zero_iff k n a x).mp hx (vertexIndex hn' i)
+    (by simpa only [Quiver.Path.length_nil, Nat.zero_add] using hn)
   apply Subtype.ext
   apply unop_injective
-  exact he.trans (hz ▸ zero_smul k _)
+  rw [Submodule.coe_zero, unop_zero, ← vertexClass_mul_val_unop k n i x,
+    vertexClass_mul_of_isEmpty k n hn' i, hc, zero_smul]
 
 end TauCeti.PathAlgebra.Truncation

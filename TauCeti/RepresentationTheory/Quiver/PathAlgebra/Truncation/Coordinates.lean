@@ -118,6 +118,56 @@ theorem smul_mk_ofPath_eq_zero_iff (p : ShortPath Q n) (c : k) :
   simp only [arrowIdealQuotientBasis_repr_mk, pathCoords_apply, Finsupp.subtypeDomain_apply,
     pathAlgebraBasis_repr_vertexIdempotent_mul]
 
+/-- At a path extended by an arrow, multiplication by that arrow reads the
+original path coordinate whenever the extended path survives. -/
+theorem repr_arrowClass_mul_cons {s i j : Q} (a : i ⟶ j) (p : Quiver.Path s i)
+    (hp : p.length + 1 < n) (z : algebra k Q n) :
+    C (arrowClass k n a * z) ⟨⟨s, j, p.cons a⟩, hp⟩ =
+      C z ⟨⟨s, i, p⟩, Nat.lt_of_succ_lt hp⟩ := by
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
+  rw [arrowClass, ← map_mul]
+  simp only [arrowIdealQuotientBasis_repr_mk, pathCoords_apply, Finsupp.subtypeDomain_apply,
+    pathAlgebraBasis_repr_ofArrow_mul_cons]
+
+/-- Multiplication by an arrow vanishes exactly when the coefficients on paths
+that can be extended by the arrow below the cutoff all vanish. -/
+theorem arrowClass_mul_eq_zero_iff {i j : Q} (a : i ⟶ j) (z : algebra k Q n) :
+    arrowClass k n a * z = 0 ↔
+      ∀ p : ShortPath Q n, p.val.2.1 = i → p.val.2.2.length + 1 < n → C z p = 0 := by
+  classical
+  constructor
+  · intro h p ht hp
+    obtain ⟨⟨s, t, p⟩, _⟩ := p
+    dsimp only at ht hp
+    subst t
+    have hc := repr_arrowClass_mul_cons k n a p hp z
+    rw [h, map_zero, zero_apply] at hc
+    exact hc.symm
+  · intro h
+    have hz : z ∈ Submodule.span k (arrowIdealQuotientBasis k Q n ''
+        {p | p.val.2.1 ≠ i ∨ n ≤ p.val.2.2.length + 1}) := by
+      rw [Module.Basis.mem_span_image]
+      intro p hp
+      by_cases ht : p.val.2.1 = i
+      · exact Or.inr (Nat.le_of_not_gt fun hl => Finsupp.mem_support_iff.mp hp (h p ht hl))
+      · exact Or.inl ht
+    have hker : z ∈ LinearMap.ker (LinearMap.mulLeft k (arrowClass k n a)) := by
+      refine Submodule.span_le.2 ?_ hz
+      rintro _ ⟨⟨⟨s, t, p⟩, _⟩, hp, rfl⟩
+      simp only [Set.mem_ofPred_eq] at hp
+      rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.mulLeft_apply,
+        arrowIdealQuotientBasis_apply, arrowClass, ← map_mul]
+      by_cases ht : t = i
+      · subst t
+        have hlen : n ≤ p.length + 1 := hp.resolve_left (not_not_intro rfl)
+        rw [ofArrow_mul_ofPath, Ideal.Quotient.eq_zero_iff_mem]
+        exact mem_arrowIdeal_pow.mpr (ofPath_mem_pathSpan
+          (by simpa only [Quiver.Path.length_cons] using hlen))
+      · rw [ofArrow_eq_ofPath,
+          ofPath_mul_ofPath_of_not_composable (x := ⟨i, j, a.toPath⟩) (y := ⟨s, t, p⟩) ht,
+          map_zero]
+    simpa only [LinearMap.mulLeft_apply] using LinearMap.mem_ker.mp hker
+
 /-- At a vertex without incoming arrows, left multiplication keeps just its vertex term. -/
 theorem vertexClass_mul_of_isEmpty (hn : 0 < n) (i : Q) [IsEmpty ((s : Q) × (s ⟶ i))]
     (z : algebra k Q n) :
