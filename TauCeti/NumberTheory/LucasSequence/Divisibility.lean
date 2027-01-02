@@ -55,6 +55,8 @@ a `GCDMonoid` gives
   consecutive terms of `lucasU P Q` are coprime for all `n` if and only if `IsCoprime P Q`.
 * `TauCeti.span_pair_lucasU`: for coprime `P` and `Q` in any commutative ring,
   `Ideal.span {lucasU P Q m, lucasU P Q n} = Ideal.span {lucasU P Q (m.gcd n)}`.
+* `TauCeti.isCoprime_lucasU_iff`: if `IsCoprime P Q`, then `lucasU P Q m` and `lucasU P Q n` are
+  coprime if and only if `lucasU P Q (m.gcd n)` is a unit.
 * `TauCeti.isCoprime_lucasU_of_coprime`: if `IsCoprime P Q` and `m.Coprime n`, then
   `IsCoprime (lucasU P Q m) (lucasU P Q n)`.
 * `TauCeti.isRelPrime_lucasU_succ_left`, `TauCeti.forall_isRelPrime_lucasU_succ_left_iff`,
@@ -190,12 +192,19 @@ theorem span_pair_lucasU {P Q : R} (h : IsCoprime P Q) (m n : ℕ) :
       _ = Ideal.span {lucasU P Q (m.gcd n)} := by
           rw [ih, ← Nat.gcd_rec]
 
+/-- If `IsCoprime P Q`, then `lucasU P Q m` and `lucasU P Q n` are coprime in `R` if and only if
+`lucasU P Q (m.gcd n)` is a unit. -/
+theorem isCoprime_lucasU_iff {P Q : R} (h : IsCoprime P Q) {m n : ℕ} :
+    IsCoprime (lucasU P Q m) (lucasU P Q n) ↔ IsUnit (lucasU P Q (m.gcd n)) := by
+  rw [← Ideal.sup_eq_top_iff_isCoprime, ← Ideal.span_insert, span_pair_lucasU h,
+    Ideal.span_singleton_eq_top]
+
 /-- If `IsCoprime P Q` and `m.Coprime n`, then `lucasU P Q m` and `lucasU P Q n` are coprime in
 `R`. -/
 theorem isCoprime_lucasU_of_coprime {P Q : R} (h : IsCoprime P Q) {m n : ℕ} (hmn : m.Coprime n) :
     IsCoprime (lucasU P Q m) (lucasU P Q n) := by
-  rw [← Ideal.isCoprime_span_singleton_iff, Ideal.isCoprime_iff_sup_eq, ← Ideal.span_insert,
-    span_pair_lucasU h, hmn.gcd_eq_one, lucasU_one, Ideal.span_singleton_one]
+  rw [isCoprime_lucasU_iff h, hmn.gcd_eq_one, lucasU_one]
+  exact isUnit_one
 
 /-! ### Relative primality and strong divisibility in decomposition and GCD monoids -/
 
