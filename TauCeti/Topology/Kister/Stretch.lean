@@ -97,7 +97,6 @@ theorem stretch_def (g : ZeroEmbedding E) (s : ℝ) :
 theorem stretch_natCast (g : ZeroEmbedding E) (m : ℕ) : stretch g m = radiusAt g m := by
   rw [stretch_def, max_eq_left (Nat.cast_nonneg m), linearInterpolate_natCast]
 
-@[simp]
 theorem stretch_zero (g : ZeroEmbedding E) : stretch g 0 = 0 := by
   simpa using stretch_natCast g 0
 
@@ -281,7 +280,6 @@ theorem shrink_lt_of_lt [Nontrivial E] (g : ZeroEmbedding E) (t : ℝ) {s s' : �
   exact (interpolate_spec g t hs h M).1
 
 omit [FiniteDimensional ℝ E] in
-@[simp]
 theorem shrink_zero_right (g : ZeroEmbedding E) (t : ℝ) : shrink g t 0 = 0 := by
   rw [shrink_eq g t (M := 0) (by simp), interpolate_zero, stretch_zero]
 
