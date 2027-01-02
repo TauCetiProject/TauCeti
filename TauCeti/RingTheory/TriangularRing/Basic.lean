@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Module.Opposite
 public import Mathlib.Algebra.Ring.Prod
 public import Mathlib.RingTheory.Idempotents
+public import Mathlib.Algebra.Ring.TransferInstance
+public import Mathlib.Algebra.TrivSqZeroExt.Basic
 
 /-!
 # The triangular ring of a bimodule
@@ -43,9 +45,9 @@ The bimodule is read as an arrow from `D` to `E`: a left module over this ring i
 ## Implementation notes
 
 The ring is the trivial square-zero extension of `D × E` by `M`, where `D × E` acts on the left
-through `E` and on the right through `D`. Mathlib's `TrivSqZeroExt (D × E) M` would need these two
-actions of `D × E` on `M` as instances, and for a concrete bimodule such as `D × E` itself they
-differ from the instances already present. A structure with three named fields avoids this.
+through `E` and on the right through `D`. We transport the ring structure from
+`TrivSqZeroExt` using these actions locally, so no global instance for the product acts on
+an arbitrary bimodule. The three named entries give the coordinate formulas.
 
 ## References
 
@@ -79,24 +81,24 @@ theorem toTriple_injective :
     Function.Injective fun t : TriangularRing D E M ↦ (t.source, t.target, t.arrow) :=
   fun _ _ h ↦ TriangularRing.ext congr($h.1) congr($h.2.1) congr($h.2.2)
 
-section AddMonoid
+section
 
-variable [AddCommMonoid D] [AddCommMonoid E] [AddCommMonoid M]
+variable [Zero D] [Zero E] [Zero M]
 
 instance : Zero (TriangularRing D E M) := ⟨⟨0, 0, 0⟩⟩
-
-instance : Add (TriangularRing D E M) :=
-  ⟨fun s t ↦ ⟨s.source + t.source, s.target + t.target, s.arrow + t.arrow⟩⟩
-
-instance : SMul ℕ (TriangularRing D E M) :=
-  ⟨fun n t ↦ ⟨n • t.source, n • t.target, n • t.arrow⟩⟩
-
-instance : AddCommMonoid (TriangularRing D E M) :=
-  toTriple_injective.addCommMonoid _ rfl (fun _ _ ↦ rfl) fun _ _ ↦ rfl
 
 @[simp] theorem source_zero : (0 : TriangularRing D E M).source = 0 := (rfl)
 @[simp] theorem target_zero : (0 : TriangularRing D E M).target = 0 := (rfl)
 @[simp] theorem arrow_zero : (0 : TriangularRing D E M).arrow = 0 := (rfl)
+
+end
+
+section
+
+variable [Add D] [Add E] [Add M]
+
+instance : Add (TriangularRing D E M) :=
+  ⟨fun s t ↦ ⟨s.source + t.source, s.target + t.target, s.arrow + t.arrow⟩⟩
 
 variable (s t : TriangularRing D E M)
 
@@ -104,38 +106,40 @@ variable (s t : TriangularRing D E M)
 @[simp] theorem target_add : (s + t).target = s.target + t.target := (rfl)
 @[simp] theorem arrow_add : (s + t).arrow = s.arrow + t.arrow := (rfl)
 
-end AddMonoid
+end
 
-section AddGroup
+section
 
-variable [AddCommGroup D] [AddCommGroup E] [AddCommGroup M]
+variable [Neg D] [Neg E] [Neg M]
 
 instance : Neg (TriangularRing D E M) := ⟨fun t ↦ ⟨-t.source, -t.target, -t.arrow⟩⟩
 
-instance : Sub (TriangularRing D E M) :=
-  ⟨fun s t ↦ ⟨s.source - t.source, s.target - t.target, s.arrow - t.arrow⟩⟩
-
-instance : SMul ℤ (TriangularRing D E M) :=
-  ⟨fun n t ↦ ⟨n • t.source, n • t.target, n • t.arrow⟩⟩
-
-instance : AddCommGroup (TriangularRing D E M) :=
-  toTriple_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun _ _ ↦ rfl) fun _ _ ↦ rfl
-
-variable (s t : TriangularRing D E M)
+variable (t : TriangularRing D E M)
 
 @[simp] theorem source_neg : (-t).source = -t.source := (rfl)
 @[simp] theorem target_neg : (-t).target = -t.target := (rfl)
 @[simp] theorem arrow_neg : (-t).arrow = -t.arrow := (rfl)
+
+end
+
+section
+
+variable [Sub D] [Sub E] [Sub M]
+
+instance : Sub (TriangularRing D E M) :=
+  ⟨fun s t ↦ ⟨s.source - t.source, s.target - t.target, s.arrow - t.arrow⟩⟩
+
+variable (s t : TriangularRing D E M)
+
 @[simp] theorem source_sub : (s - t).source = s.source - t.source := (rfl)
 @[simp] theorem target_sub : (s - t).target = s.target - t.target := (rfl)
 @[simp] theorem arrow_sub : (s - t).arrow = s.arrow - t.arrow := (rfl)
 
-end AddGroup
+end
 
-section Semiring
+section
 
-variable [Semiring D] [Semiring E] [AddCommMonoid M]
+variable [One D] [One E] [Zero M]
 
 instance : One (TriangularRing D E M) := ⟨⟨1, 1, 0⟩⟩
 
@@ -143,37 +147,79 @@ instance : One (TriangularRing D E M) := ⟨⟨1, 1, 0⟩⟩
 @[simp] theorem target_one : (1 : TriangularRing D E M).target = 1 := (rfl)
 @[simp] theorem arrow_one : (1 : TriangularRing D E M).arrow = 0 := (rfl)
 
-variable [Module E M] [Module Dᵐᵒᵖ M]
+end
+
+section
+
+variable [Mul D] [Mul E] [Add M] [SMul E M] [SMul Dᵐᵒᵖ M]
 
 instance : Mul (TriangularRing D E M) :=
   ⟨fun s t ↦ ⟨s.source * t.source, s.target * t.target,
-    op t.source • s.arrow + s.target • t.arrow⟩⟩
+    s.target • t.arrow + op t.source • s.arrow⟩⟩
 
 variable (s t : TriangularRing D E M)
 
 @[simp] theorem source_mul : (s * t).source = s.source * t.source := (rfl)
 @[simp] theorem target_mul : (s * t).target = s.target * t.target := (rfl)
+@[simp] theorem arrow_mul :
+    (s * t).arrow = s.target • t.arrow + op t.source • s.arrow := (rfl)
 
-/-- The entry below the diagonal of a product is `m d' + e m'`. -/
-@[simp]
-theorem arrow_mul : (s * t).arrow = op t.source • s.arrow + s.target • t.arrow := (rfl)
+end
 
-variable [SMulCommClass E Dᵐᵒᵖ M]
+instance [SMul ℕ D] [SMul ℕ E] [SMul ℕ M] : SMul ℕ (TriangularRing D E M) :=
+  ⟨fun n t ↦ ⟨n • t.source, n • t.target, n • t.arrow⟩⟩
 
-instance : Semiring (TriangularRing D E M) where
-  __ := (inferInstance : AddCommMonoid (TriangularRing D E M))
-  __ := (inferInstance : Mul (TriangularRing D E M))
-  __ := (inferInstance : One (TriangularRing D E M))
-  left_distrib r s t := by
-    ext <;> simp [mul_add, add_smul, add_add_add_comm]
-  right_distrib r s t := by
-    ext <;> simp [add_mul, add_smul, add_add_add_comm]
-  zero_mul t := by ext <;> simp
-  mul_zero t := by ext <;> simp
-  mul_assoc r s t := by
-    ext <;> simp [mul_assoc, mul_smul, smul_comm r.target, add_assoc]
-  one_mul t := by ext <;> simp
-  mul_one t := by ext <;> simp
+instance [SMul ℤ D] [SMul ℤ E] [SMul ℤ M] : SMul ℤ (TriangularRing D E M) :=
+  ⟨fun n t ↦ ⟨n • t.source, n • t.target, n • t.arrow⟩⟩
+
+instance [AddMonoid D] [AddMonoid E] [AddMonoid M] : AddMonoid (TriangularRing D E M) :=
+  toTriple_injective.addMonoid _ rfl (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+
+instance [AddCommMonoid D] [AddCommMonoid E] [AddCommMonoid M] :
+    AddCommMonoid (TriangularRing D E M) :=
+  toTriple_injective.addCommMonoid _ rfl (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+
+instance [AddCommGroup D] [AddCommGroup E] [AddCommGroup M] :
+    AddCommGroup (TriangularRing D E M) :=
+  toTriple_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+    (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+
+section
+
+variable [AddMonoid D] [AddMonoid E] [AddMonoid M]
+
+variable (D E) in
+/-- The inclusion of the bimodule as the matrices with zero diagonal. -/
+def arrowHom : M →+ TriangularRing D E M where
+  toFun m := ⟨0, 0, m⟩
+  map_zero' := by ext <;> simp
+  map_add' _ _ := by ext <;> simp
+
+@[simp] theorem source_arrowHom (m : M) : (arrowHom D E m).source = 0 := (rfl)
+@[simp] theorem target_arrowHom (m : M) : (arrowHom D E m).target = 0 := (rfl)
+@[simp] theorem arrow_arrowHom (m : M) : (arrowHom D E m).arrow = m := (rfl)
+
+end
+
+/-- Diagonal and off-diagonal coordinates in the trivial square-zero extension. -/
+@[expose]
+def coords : TriangularRing D E M ≃ TrivSqZeroExt (D × E) M where
+  toFun t := ((t.source, t.target), t.arrow)
+  invFun x := ⟨x.fst.1, x.fst.2, x.snd⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+section Semiring
+
+variable [Semiring D] [Semiring E] [AddCommMonoid M] [Module E M] [Module Dᵐᵒᵖ M]
+  [SMulCommClass E Dᵐᵒᵖ M] (s t : TriangularRing D E M)
+
+local instance leftAction : Module (D × E) M := Module.compHom M (RingHom.snd D E)
+local instance rightAction : Module (D × E)ᵐᵒᵖ M := Module.compHom M (RingHom.fst D E).op
+local instance commuting : SMulCommClass (D × E) (D × E)ᵐᵒᵖ M :=
+  ⟨fun p q m ↦ smul_comm p.2 (op q.unop.1) m⟩
+
+instance : Semiring (TriangularRing D E M) := fast_instance% Equiv.semiring coords
 
 /-- The projection to the source entry. -/
 def sourceHom : TriangularRing D E M →+* D where
@@ -210,37 +256,31 @@ def diagonalHom : D × E →+* TriangularRing D E M where
 @[simp] theorem arrow_diagonalHom (p : D × E) :
     (diagonalHom p : TriangularRing D E M).arrow = 0 := (rfl)
 
-variable (D E) in
-/-- The inclusion of the bimodule as the matrices with zero diagonal. -/
-def arrowHom : M →+ TriangularRing D E M where
-  toFun m := ⟨0, 0, m⟩
-  map_zero' := by ext <;> simp
-  map_add' _ _ := by ext <;> simp
-
-@[simp] theorem source_arrowHom (m : M) : (arrowHom D E m).source = 0 := (rfl)
-@[simp] theorem target_arrowHom (m : M) : (arrowHom D E m).target = 0 := (rfl)
-@[simp] theorem arrow_arrowHom (m : M) : (arrowHom D E m).arrow = m := (rfl)
-
 /-- A triangular matrix is the sum of its diagonal and its entry below the diagonal. -/
 theorem diagonalHom_add_arrowHom : diagonalHom (t.source, t.target) + arrowHom D E t.arrow = t := by
   ext <;> simp
 
+omit [SMulCommClass E Dᵐᵒᵖ M] in
 /-- The product of two matrices with zero diagonal is zero. -/
 @[simp]
 theorem arrowHom_mul_arrowHom (m m' : M) : arrowHom D E m * arrowHom D E m' = 0 := by
-  ext <;> simp
+  -- Under the coordinate equivalence the arrow inclusion is inr.
+  apply (coords (D := D) (E := E) (M := M)).injective
+  exact TrivSqZeroExt.inr_mul_inr (D × E) m m'
 
 /-- Multiplying on the left by a diagonal matrix acts through the target ring. -/
 @[simp]
 theorem diagonalHom_mul_arrowHom (p : D × E) (m : M) :
     diagonalHom p * arrowHom D E m = arrowHom D E (p.2 • m) := by
-  ext <;> simp
+  apply (coords (D := D) (E := E) (M := M)).injective
+  exact TrivSqZeroExt.inl_mul_inr p m
 
 /-- Multiplying on the right by a diagonal matrix acts through the source ring. -/
 @[simp]
 theorem arrowHom_mul_diagonalHom (p : D × E) (m : M) :
     arrowHom D E m * diagonalHom p = arrowHom D E (op p.1 • m) := by
-  ext <;> simp
+  apply (coords (D := D) (E := E) (M := M)).injective
+  exact TrivSqZeroExt.inr_mul_inl p m
 
 variable (D E M) in
 /-- The diagonal idempotent `[[1, 0], [0, 0]]` at the source. -/
@@ -290,10 +330,15 @@ theorem equivProd_symm_apply [Subsingleton M] (p : D × E) :
 
 end Semiring
 
-instance [Ring D] [Ring E] [AddCommGroup M] [Module E M] [Module Dᵐᵒᵖ M] [SMulCommClass E Dᵐᵒᵖ M] :
-    Ring (TriangularRing D E M) where
-  __ := (inferInstance : Semiring (TriangularRing D E M))
-  __ := (inferInstance : AddCommGroup (TriangularRing D E M))
+section Ring
+
+variable [Ring D] [Ring E] [AddCommGroup M] [Module E M] [Module Dᵐᵒᵖ M] [SMulCommClass E Dᵐᵒᵖ M]
+
+attribute [local instance] leftAction rightAction commuting
+
+instance : Ring (TriangularRing D E M) := fast_instance% Equiv.ring coords
+
+end Ring
 
 end TriangularRing
 

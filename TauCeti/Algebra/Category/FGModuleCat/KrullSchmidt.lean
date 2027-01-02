@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Artinian.Defs
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
+public import TauCeti.CategoryTheory.Preadditive.Indecomposable.Skeleton
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.Algebra.Category.ModuleCat.KrullSchmidt
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.FullSubcategory
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
@@ -88,6 +90,36 @@ is an indecomposable object of `mod A`, over any ring. -/
 theorem indecomposable_obj_iff (P : FGModuleCat.{w} A) :
     Indecomposable P.obj ↔ Indecomposable P := by
   rw [← ObjectProperty.ι_obj, Functor.indecomposable_obj_iff]
+
+section Skeleton
+
+variable (A)
+
+/-- The isomorphism classes of indecomposable objects of `FGModuleCat A` are the isomorphism
+classes of finitely generated indecomposable modules, whose finiteness is
+`TauCeti.IsRepresentationFinite`. -/
+noncomputable def indecomposableSkeletonEquiv :
+    Skeleton (ObjectProperty.FullSubcategory (Indecomposable (C := FGModuleCat.{w} A))) ≃
+      Skeleton (ObjectProperty.FullSubcategory
+        fun M : ModuleCat.{w} A ↦ Module.Finite A M ∧ Indecomposable M) :=
+  letI : ObjectProperty.IsClosedUnderIsomorphisms (Indecomposable (C := ModuleCat.{w} A)) :=
+    ⟨fun i hi ↦ hi.of_iso i⟩
+  (((CategoryTheory.Equivalence.refl (C := FGModuleCat.{w} A)).congrFullSubcategory
+      (Q := ObjectProperty.inverseImage Indecomposable (ModuleCat.isFG A).ι)
+      (funext fun X ↦ propext (FGModuleCat.indecomposable_obj_iff X))).trans
+    ((ModuleCat.isFG A).iteratedFullSubcategoryEquivalence Indecomposable)).skeletonIsoCat.objEquiv
+
+/-- The bijection of isomorphism classes sends an object to its underlying module. -/
+@[simp]
+theorem indecomposableSkeletonEquiv_toSkeleton {X : FGModuleCat.{w} A}
+    (hX : Indecomposable X) :
+    FGModuleCat.indecomposableSkeletonEquiv A (toSkeleton ⟨X, hX⟩) =
+      toSkeleton ⟨X.obj, (ModuleCat.isFG_iff _).mp X.property,
+        (FGModuleCat.indecomposable_obj_iff X).mpr hX⟩ := by
+  unfold FGModuleCat.indecomposableSkeletonEquiv
+  exact (IsoCat.objEquiv_apply _ _).trans (Functor.mapSkeleton_obj_toSkeleton _ _)
+
+end Skeleton
 
 variable (A) in
 /-- The regular module of a local ring is indecomposable in `mod A`. -/

@@ -34,9 +34,6 @@ finitely generated `A`-modules:
   sum of composites of irreducible morphisms between finitely generated indecomposable modules
   (`TauCeti.IsRepresentationFinite.mem_closure_isIrreducibleComposite`).
 
-Over any ring, `FGModuleCat.indecomposableSkeletonEquiv` identifies the isomorphism classes of
-indecomposable objects of `FGModuleCat A` with those counted by `TauCeti.IsRepresentationFinite`.
-
 The two results on radicals are the case `C = FGModuleCat A` of the results for linear categories
 with finitely many indecomposable objects,
 `TauCeti.exists_jacobsonRadicalIdeal_pow_eq_bot_of_finite_indecomposables`
@@ -66,36 +63,6 @@ universe w v u
 
 variable (R : Type u) {A : Type v} [CommRing R] [IsArtinianRing R] [Ring A] [Algebra R A]
   [Module.Finite R A]
-
-section Skeleton
-
-variable (A : Type v) [Ring A]
-
-/-- The isomorphism classes of indecomposable objects of `FGModuleCat A` are the isomorphism
-classes of finitely generated indecomposable modules, whose finiteness is
-`TauCeti.IsRepresentationFinite`. -/
-noncomputable def _root_.FGModuleCat.indecomposableSkeletonEquiv :
-    Skeleton (ObjectProperty.FullSubcategory (Indecomposable (C := FGModuleCat.{w} A))) ≃
-      Skeleton (ObjectProperty.FullSubcategory
-        fun M : ModuleCat.{w} A ↦ Module.Finite A M ∧ Indecomposable M) :=
-  letI : ObjectProperty.IsClosedUnderIsomorphisms (Indecomposable (C := ModuleCat.{w} A)) :=
-    ⟨fun i hi ↦ hi.of_iso i⟩
-  (((CategoryTheory.Equivalence.refl (C := FGModuleCat.{w} A)).congrFullSubcategory
-      (Q := ObjectProperty.inverseImage Indecomposable (ModuleCat.isFG A).ι)
-      (funext fun X ↦ propext (FGModuleCat.indecomposable_obj_iff X))).trans
-    ((ModuleCat.isFG A).iteratedFullSubcategoryEquivalence Indecomposable)).skeletonIsoCat.objEquiv
-
-/-- The bijection of isomorphism classes sends an object to its underlying module. -/
-@[simp]
-theorem _root_.FGModuleCat.indecomposableSkeletonEquiv_toSkeleton {X : FGModuleCat.{w} A}
-    (hX : Indecomposable X) :
-    FGModuleCat.indecomposableSkeletonEquiv A (toSkeleton ⟨X, hX⟩) =
-      toSkeleton ⟨X.obj, (ModuleCat.isFG_iff _).mp X.property,
-        (FGModuleCat.indecomposable_obj_iff X).mpr hX⟩ := by
-  unfold FGModuleCat.indecomposableSkeletonEquiv
-  exact (IsoCat.objEquiv_apply _ _).trans (Functor.mapSkeleton_obj_toSkeleton _ _)
-
-end Skeleton
 
 /-- Over a representation-finite ring `A`, every indecomposable object of
 `FGModuleCat A` is isomorphic to one of finitely many objects `P i`. This is the form in which

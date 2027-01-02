@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.RepresentationFinite
 public import TauCeti.RepresentationTheory.Species.RankTwo.Period
+public import TauCeti.RepresentationTheory.Species.TensorComparison
 public import TauCeti.RingTheory.TriangularRing.Equivalence
-import Mathlib.RingTheory.SimpleModule.Basic
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.RingTheory.TriangularRing.Projective
 import TauCeti.CategoryTheory.Preadditive.Indecomposable.Skeleton
@@ -71,73 +72,56 @@ abbrev TriangularRing : Type u := TauCeti.TriangularRing A.right A.left A.carrie
 
 variable {A} (h : A.FiniteLeft)
 
-/-- On finite-dimensional spaces, the two tensor functors along the arrow agree. -/
-private noncomputable def tensorFunctorCompιIso :
-    (ModuleCat.isFG.{u} A.right).ι ⋙ bimodLeftFunctor A.left A.right A.carrier ≅
-      A.tensorFunctor h ⋙ (ModuleCat.isFG.{u} A.left).ι :=
-  NatIso.ofComponents (fun X ↦ CategoryTheory.Iso.refl
-    (ModuleCat.of A.left (BalancedTensorProduct ℤ A.right A.carrier X.obj))) fun {X Y} f ↦ by
-    refine ModuleCat.hom_ext (LinearMap.toAddMonoidHom_injective (addHom_ext fun m x ↦ ?_))
-    exact (bimodLeftFunctor_map_hom_tmul A.left A.right A.carrier f.hom m x).trans
-      (tensorFunctor_map_tmul A h f m x).symm
-
-/-- Regard a representation by finite-dimensional spaces as one by arbitrary spaces. -/
-private noncomputable def commaInclusion :
-    Comma (A.tensorFunctor h) (𝟭 _) ⥤
-      Comma (bimodLeftFunctor A.left A.right A.carrier) (𝟭 (ModuleCat.{u} A.left)) :=
-  Comma.map (F₁ := (ModuleCat.isFG.{u} A.right).ι) (F₂ := (ModuleCat.isFG.{u} A.left).ι)
-    (F := (ModuleCat.isFG.{u} A.left).ι) (tensorFunctorCompιIso h).hom (𝟙 _)
-
-private instance : (commaInclusion h).Full := by
-  unfold commaInclusion; infer_instance
-
-private instance : (commaInclusion h).Faithful := by
-  unfold commaInclusion; infer_instance
-
 /-- The functor from representations of the arrow by finite-dimensional spaces to finitely generated
 modules over its triangular ring. It sends `f : M ⊗[D] X → Y` to the module of column vectors
 `TauCeti.TriangularRing.Triple f`. -/
+@[expose]
 noncomputable def triangularRingFunctor :
     Comma (A.tensorFunctor h) (𝟭 _) ⥤ FGModuleCat.{u} A.TriangularRing :=
-  (ModuleCat.isFG.{u} A.TriangularRing).lift
-    (commaInclusion h ⋙ TriangularRing.moduleFunctor A.right A.left A.carrier) fun C ↦ by
-      have : Module.Finite A.right ((commaInclusion h).obj C).left := C.left.property
-      have : Module.Finite A.left ((commaInclusion h).obj C).right := C.right.property
-      exact (ModuleCat.isFG_iff _).mpr (inferInstanceAs (Module.Finite A.TriangularRing
-        (TriangularRing.Triple (TriangularRing.structureMap ((commaInclusion h).obj C)))))
+  letI := A.finiteLeft_def.mp h
+  (Comma.mapLeftIso (𝟭 _) (fgTensorIso h)).functor ⋙
+    TriangularRing.fgModuleFunctor A.right A.left A.carrier
 
-variable {h} in
-/-- The structure map `M ⊗[D] X → Y` of a representation of the arrow, as a linear map. -/
-abbrev structureMap (C : Comma (A.tensorFunctor h) (𝟭 _)) :
-    BalancedTensorProduct ℤ A.right A.carrier C.left →ₗ[A.left] C.right := C.hom.hom.hom
-
-/-- The functor sends a representation to the module of column vectors of its structure map. -/
-theorem triangularRingFunctor_obj_obj (C : Comma (A.tensorFunctor h) (𝟭 _)) :
-    ((triangularRingFunctor h).obj C).obj =
-      ModuleCat.of A.TriangularRing (TriangularRing.Triple (structureMap C)) := (rfl)
-
-/-- **Representations of an arrow are modules over its triangular ring**: for a left-finite arrow,
-the category of representations by finite-dimensional spaces is equivalent to the category of
-finitely generated left modules over the triangular ring. -/
 instance isEquivalence_triangularRingFunctor : (triangularRingFunctor h).IsEquivalence := by
   unfold triangularRingFunctor
-  have : Module.Finite A.left A.carrier := A.finiteLeft_def.mp h
-  refine { faithful := inferInstance, full := inferInstance, essSurj := ?_ }
-  rw [ObjectProperty.essSurj_lift_iff]
-  intro N hN
-  have : Module.Finite A.TriangularRing N := (ModuleCat.isFG_iff _).mp hN
-  have hN' := Module.Finite.equiv (TriangularRing.partEquiv A.right A.left A.carrier N).symm
-  obtain ⟨_, _⟩ := (TriangularRing.Triple.finite_iff _).mp hN'
-  let N' := TriangularRing.commaOfModule A.right A.left A.carrier N
-  let C : Comma (A.tensorFunctor h) (𝟭 _) :=
-    { left := FGModuleCat.of A.right (TriangularRing.sourcePart A.right A.left A.carrier N)
-      right := FGModuleCat.of A.left (TriangularRing.targetPart A.right A.left A.carrier N)
-      hom := ObjectProperty.homMk N'.hom }
-  have i : (commaInclusion h).obj C ≅ N' := Comma.isoMk (.refl _) (.refl _) (by
-    refine ModuleCat.hom_ext (LinearMap.toAddMonoidHom_injective (addHom_ext fun m x ↦ ?_))
-    exact congrArg N'.hom.hom (bimodLeftFunctor_map_hom_tmul A.left A.right A.carrier _ m x))
-  exact ⟨C, ⟨(TriangularRing.moduleFunctor A.right A.left A.carrier).mapIso i ≪≫
-    TriangularRing.moduleFunctorObjCommaOfModuleIso N⟩⟩
+  infer_instance
+
+/-- The underlying module consists of column vectors for the given structure map. -/
+theorem triangularRingFunctor_obj_obj (C : Comma (A.tensorFunctor h) (𝟭 _)) :
+    ((triangularRingFunctor h).obj C).obj =
+      ModuleCat.of A.TriangularRing (TriangularRing.Triple C.speciesStructureMap) := (rfl)
+
+/-- The canonical identification with the concrete module of column vectors. -/
+noncomputable def triangularRingFunctorObjIso (C : Comma (A.tensorFunctor h) (𝟭 _)) :
+    ((triangularRingFunctor h).obj C).obj ≅
+      ModuleCat.of A.TriangularRing (TriangularRing.Triple C.speciesStructureMap) :=
+  CategoryTheory.Iso.refl _
+
+section
+
+variable {h} {C C' : Comma (A.tensorFunctor h) (𝟭 _)} (f : C ⟶ C')
+  (z : TriangularRing.Triple C.speciesStructureMap)
+
+-- Reduce the components before simplification unfolds the categorical projections.
+/-- The transported map acts by the left component on the source. -/
+@[simp↓]
+theorem source_triangularRingFunctor_map :
+    (((triangularRingFunctorObjIso h C').hom.hom
+      (((triangularRingFunctor h).map f).hom.hom
+        ((triangularRingFunctorObjIso h C).inv.hom z))) :
+          TriangularRing.Triple C'.speciesStructureMap).source = f.left.hom.hom z.source :=
+  TriangularRing.Triple.source_map ..
+
+/-- The transported map acts by the right component on the target. -/
+@[simp↓]
+theorem target_triangularRingFunctor_map :
+    (((triangularRingFunctorObjIso h C').hom.hom
+      (((triangularRingFunctor h).map f).hom.hom
+        ((triangularRingFunctorObjIso h C).inv.hom z))) :
+          TriangularRing.Triple C'.speciesStructureMap).target = f.right.hom.hom z.target :=
+  TriangularRing.Triple.target_map ..
+
+end
 
 /-- The isomorphism classes of indecomposable representations of a left-finite arrow correspond to
 those of finitely generated indecomposable modules over its triangular ring. -/
@@ -167,26 +151,13 @@ theorem isRepresentationFinite_triangularRing_iff :
     IsRepresentationFinite.{u} A.TriangularRing ↔ Finite (A.IndecomposableClasses h) :=
   (isRepresentationFinite_iff _).trans (triangularRingIndecomposableEquiv h).finite_iff.symm
 
-/-- A representation with `D` at the source and an `n`-dimensional quotient of the bimodule at the
-target. -/
+/-- A representation with `D` at the source and `Eⁿ` at the target. When `g` is surjective,
+the target is a quotient of the left `E`-module `M`. -/
 private noncomputable def quotientComma {n : ℕ} (g : A.carrier →ₗ[A.left] Fin n → A.left) :
     Comma (bimodLeftFunctor A.left A.right A.carrier) (𝟭 (ModuleCat.{u} A.left)) where
   left := ModuleCat.of A.right A.right
   right := ModuleCat.of A.left (Fin n → A.left)
   hom := ModuleCat.ofHom (g ∘ₗ TriangularRing.sourceProjectiveMap A.right A.left A.carrier)
-
-/-- An infinite-dimensional space has quotients of every finite dimension. -/
-private theorem exists_surjective_of_not_finite {K V : Type*} [DivisionRing K] [AddCommGroup V]
-    [Module K V] (hV : ¬ Module.Finite K V) (n : ℕ) :
-    ∃ g : V →ₗ[K] Fin n → K, Function.Surjective g := by
-  let b := Module.Free.chooseBasis K V
-  have : Infinite (Module.Free.ChooseBasisIndex K V) :=
-    not_finite_iff_infinite.mp fun _ ↦ hV (Module.Finite.of_basis b)
-  let φ : Fin n ↪ Module.Free.ChooseBasisIndex K V :=
-    Fin.valEmbedding.trans (Infinite.natEmbedding _)
-  refine ⟨LinearMap.pi fun i ↦ b.coord (φ i), fun y ↦ ⟨∑ i, y i • b (φ i), ?_⟩⟩
-  ext j
-  simp [Finsupp.single_apply, φ.injective.eq_iff]
 
 /-- If the triangular ring of an arrow is representation-finite, the bimodule is finite-dimensional
 over the target ring. Otherwise `M` has an `n`-dimensional quotient `V` for every `n`, and the
@@ -196,7 +167,7 @@ theorem finiteLeft_of_isRepresentationFinite_triangularRing
   rw [isRepresentationFinite_iff] at hT
   rw [finiteLeft_def]
   by_contra hM
-  choose g hg using exists_surjective_of_not_finite hM
+  choose g hg using LinearMap.exists_surjective_of_not_finite hM
   let F := TriangularRing.moduleFunctor A.right A.left A.carrier
   have hD : IsIndecomposableModule A.right A.right := IsSimpleModule.isIndecomposableModule
   have hF (n : ℕ) : Module.Finite A.TriangularRing (F.obj (quotientComma (g n))) ∧
@@ -212,6 +183,8 @@ theorem finiteLeft_of_isRepresentationFinite_triangularRing
   rw [ObjectProperty.toSkeleton_eq_toSkeleton_iff_nonempty_iso] at hmn
   obtain ⟨e⟩ := hmn
   have e' := ((Comma.snd _ _).mapIso (F.preimageIso e)).toLinearEquiv
+  -- The second projection forgets the structure map. Its values on quotientComma
+  -- are definitionally the function spaces, which exposes their finranks to simp.
   simpa using (show (Fin m → A.left) ≃ₗ[A.left] (Fin n → A.left) from e').finrank_eq
 
 /-- **Representation-finite triangular rings of division rings**: the triangular ring of an arrow is
@@ -242,14 +215,6 @@ theorem card_indecomposable_triangularRing_of_subsingleton [hA : Subsingleton A.
       fun N : ModuleCat.{u} A.TriangularRing ↦ Module.Finite A.TriangularRing N ∧
         Indecomposable N)) = 2 :=
   ((isRankTwoCertificate_zero_iff A.op).mpr hA).card_indecomposable_triangularRing
-
-/-- The opposite of the regular arrow is the regular arrow of the opposite division ring. -/
-private def regularOpIso (D : Type u) [DivisionRing D] : (regular Dᵐᵒᵖ).Iso (regular D).op where
-  left := .refl _
-  right := .refl _
-  map := MulOpposite.opAddEquiv.symm
-  map_left _ _ := rfl
-  map_right _ _ := rfl
 
 /-- **Type `A₂`**: the ring of lower triangular `2 × 2` matrices over a division ring has exactly
 three isomorphism classes of finitely generated indecomposable modules. -/

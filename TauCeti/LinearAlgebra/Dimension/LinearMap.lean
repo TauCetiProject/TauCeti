@@ -13,6 +13,9 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.Span.Basic
@@ -140,5 +143,14 @@ theorem rank_lt_finrank_iff_not_isUnit {K V : Type*} [DivisionRing K] [AddCommGr
   refine ⟨fun h htop ↦ ?_, Submodule.finrank_lt⟩
   rw [htop, finrank_top] at h
   exact h.false
+
+/-- An infinite-dimensional space has quotients of every finite dimension. -/
+theorem exists_surjective_of_not_finite {K V : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] (hV : ¬ Module.Finite K V) (n : ℕ) :
+    ∃ g : V →ₗ[K] Fin n → K, Function.Surjective g := by
+  obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite hV
+  let b := Pi.basisFun K (Fin n)
+  obtain ⟨g, hg⟩ := (hv.comp Fin.val Fin.val_injective).exists_linearMap_forall_apply_eq b
+  exact ⟨g, g.surjective_of_span_range_eq_top b.span_eq fun i ↦ ⟨v i, hg i⟩⟩
 
 end LinearMap
