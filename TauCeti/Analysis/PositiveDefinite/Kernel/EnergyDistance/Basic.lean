@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 public import TauCeti.MeasureTheory.Integral.MeanDistance
 
-import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Basic
 
 /-!
@@ -177,13 +176,9 @@ private theorem integral_integral_distanceKernel [IsFiniteMeasure ν]
       integral_add hμ (integrable_const _), integral_const, smul_eq_mul]
   have hadd : Integrable (fun y ↦ ∫ x, ‖x‖ ∂μ + μ.real Set.univ * ‖y‖) ν :=
     (integrable_const _).add (hν.const_mul _)
-  have hmean : Integrable (fun y ↦ ∫ x, ‖y - x‖ ∂μ) ν :=
-    hadd.mono' ((continuous_integral_norm_sub hμ hμm).comp_aestronglyMeasurable hνm)
-      (ae_of_all _ fun y ↦ by
-        rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-        exact integral_norm_sub_le hμ y)
   simp only [hinner]
-  rw [integral_div, integral_sub hadd hmean,
+  rw [integral_div, integral_sub hadd
+      ((lipschitzWith_integral_norm_sub hμ hμm).integrable_of_integrable_norm hν hνm),
     integral_add (integrable_const _) (hν.const_mul _), integral_const,
     integral_const_mul, smul_eq_mul]
 

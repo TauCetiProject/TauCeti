@@ -42,6 +42,9 @@ the statistic is `1/4`.
 * `Matrix.PosSemidef.hsic_eq_zero_iff`: HSIC vanishes exactly when the mean embeddings of the
   measure and of the product of its marginals agree.
 * `Matrix.PosSemidef.hsic_prod`: HSIC vanishes for a product of probability measures.
+* `Matrix.PosSemidef.hsic_eq_integral`: HSIC in terms of integrals of the two kernels, when the
+  feature map of the product kernel is integrable for the measure and for the product of its
+  marginals.
 * `Matrix.PosSemidef.hsic_empirical_eq_trace`: the HSIC of the empirical law of a finite
   family of pairs is `n⁻² tr(K H L H)`.
 
@@ -105,6 +108,30 @@ theorem hsic_prod (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l) (μ : Me
     (ν : Measure Y) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     hk.hsic hl (μ.prod ν) = 0 :=
   hk.hsic_eq_zero_of_eq_prod hl (by rw [Measure.fst_prod, Measure.snd_prod])
+
+/-- **HSIC in terms of kernel expectations.** If the feature map of the product kernel is
+integrable for `ρ` and for the product of its marginals, then for a probability measure `ρ` and
+independent pairs `(X, Y)`, `(X', Y')` of law `ρ`, HSIC is
+`E k(X, X') l(Y, Y') + E k(X, X') E l(Y, Y') - 2 E [E[k(X, X') | X] E[l(Y, Y') | Y]]`. The formula
+holds for every s-finite measure `ρ`. -/
+theorem hsic_eq_integral (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l)
+    {ρ : Measure (X × Y)} [SFinite ρ] (hρ : Integrable (hk.kronecker hl).kolmogorovFeature ρ)
+    (hπ : Integrable (hk.kronecker hl).kolmogorovFeature (ρ.fst.prod ρ.snd)) :
+    hk.hsic hl ρ =
+      ∫ z, ∫ z', k z.1 z'.1 * l z.2 z'.2 ∂ρ ∂ρ +
+        (∫ x, ∫ x', k x x' ∂ρ.fst ∂ρ.fst) * (∫ y, ∫ y', l y y' ∂ρ.snd ∂ρ.snd) -
+      2 * ∫ z, (∫ x', k z.1 x' ∂ρ.fst) * (∫ y', l z.2 y' ∂ρ.snd) ∂ρ := by
+  have hentry (z' z : X × Y) : kroneckerMap (· * ·) k l z' z = k z.1 z'.1 * l z.2 z'.2 :=
+    (kroneckerMap_apply _ _ _ _ _).trans <|
+      congrArg₂ (· * ·) (hk.isHermitian.apply z.1 z'.1) (hl.isHermitian.apply z.2 z'.2)
+  have hinner (z : X × Y) : ∫ z', k z.1 z'.1 * l z.2 z'.2 ∂ρ.fst.prod ρ.snd =
+      (∫ x', k z.1 x' ∂ρ.fst) * ∫ y', l z.2 y' ∂ρ.snd :=
+    integral_prod_mul (k z.1) (l z.2)
+  rw [hsic_def, (hk.kronecker hl).mmd_def, norm_sub_rev,
+    (hk.kronecker hl).norm_kernelMeanEmbedding_sub_sq hπ hρ]
+  simp only [hentry, hinner]
+  rw [integral_prod_mul (fun x ↦ ∫ x', k x x' ∂ρ.fst) fun y ↦ ∫ y', l y y' ∂ρ.snd]
+  ring
 
 variable [MeasurableSingletonClass X] [MeasurableSingletonClass Y]
 
