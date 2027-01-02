@@ -29,7 +29,8 @@ cones, which lets chart transitions of a manifold with corners compare the corne
 
 * `TauCeti.isClosed_tangentConeAt`: the tangent cone of any set at any point is closed.
 * `Submodule.tangentConeAt_eq`: the tangent cone of a closed subspace at one of its points is the
-  subspace itself.
+  subspace itself, and `Submodule.subset_tangentConeAt`: a subspace which need not be closed lies in
+  its tangent cone at each of its points.
 * `TauCeti.uniqueDiffOn_pi_halfSpace`: a coordinate half-space is a set of unique differentiability.
 * `ContinuousLinearMap.uniqueDiffOn_halfSpace`: a closed half-space `{a ≤ ℓ}` of a real normed
   space is a set of unique differentiability.
@@ -77,17 +78,22 @@ variable [DivisionRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [TopologicalSpace 𝕜] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
   [(𝓝[≠] (0 : 𝕜)).NeBot]
 
+/-- Over a division ring where `0` is not isolated, a submodule lies in its tangent cone at each of
+its points. Equality holds when it is closed (`Submodule.tangentConeAt_eq`). -/
+theorem subset_tangentConeAt (L : Submodule 𝕜 E) {x : E} (hx : x ∈ L) :
+    (L : Set E) ⊆ tangentConeAt 𝕜 (L : Set E) x := fun _ hv ↦
+  mem_tangentConeAt_of_add_smul_mem (l := 𝓝[≠] (0 : 𝕜)) (c := id) tendsto_id
+    (Eventually.of_forall fun c ↦ L.add_mem hx (L.smul_mem c hv))
+
 /-- Over a division ring where `0` is not isolated, the tangent cone of a closed submodule
 at one of its points is the submodule itself. -/
 @[simp]
 theorem tangentConeAt_eq (L : Submodule 𝕜 E) (hL : IsClosed (L : Set E)) {x : E} (hx : x ∈ L) :
     tangentConeAt 𝕜 (L : Set E) x = L := by
-  refine Subset.antisymm (fun v hv ↦ ?_) fun v hv ↦ ?_
-  · obtain ⟨ι, l, hl, c, d, -, hdL, hcd⟩ := exists_fun_of_mem_tangentConeAt hv
-    exact hL.mem_of_tendsto hcd (hdL.mono fun n hn ↦
-      L.smul_mem _ ((L.add_mem_iff_right hx).1 hn))
-  · exact mem_tangentConeAt_of_add_smul_mem (l := 𝓝[≠] (0 : 𝕜)) (c := id) tendsto_id
-      (Eventually.of_forall fun c ↦ L.add_mem hx (L.smul_mem c hv))
+  refine Subset.antisymm (fun v hv ↦ ?_) (L.subset_tangentConeAt hx)
+  obtain ⟨ι, l, hl, c, d, -, hdL, hcd⟩ := exists_fun_of_mem_tangentConeAt hv
+  exact hL.mem_of_tendsto hcd (hdL.mono fun n hn ↦
+    L.smul_mem _ ((L.add_mem_iff_right hx).1 hn))
 
 end Submodule
 

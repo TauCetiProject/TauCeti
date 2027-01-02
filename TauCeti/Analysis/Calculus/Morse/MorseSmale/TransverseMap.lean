@@ -224,10 +224,12 @@ private theorem ae_range_fderiv_comp_inl_sup_span_tangentConeAt_eq_top_of_isInva
     rw [← hD]
     simp only [ContinuousLinearMap.toLinearMap_comp]
     exact LinearMap.range_comp_le_range _ _
-  have hn : ((finrank ℝ N - (finrank ℝ E - finrank ℝ L) + 1 : ℕ) : WithTop ℕ∞) ≤
+  have hL := L.finrank_quotient_add_finrank
+  have hn : ((finrank ℝ N - finrank ℝ (E ⧸ L) + 1 : ℕ) : WithTop ℕ∞) ≤
       ((m + 1 : ℕ) : WithTop ℕ∞) := by
-    exact_mod_cast (by omega : finrank ℝ N - (finrank ℝ E - finrank ℝ L) + 1 ≤ m + 1)
-  exact ae_range_fderiv_comp_inl_sup_span_tangentConeAt_eq_top ν hGcont
+    exact_mod_cast (by omega : finrank ℝ N - finrank ℝ (E ⧸ L) + 1 ≤ m + 1)
+  exact ae_range_fderiv_comp_inl_sup_span_tangentConeAt_eq_top ν
+    L.isClosed_of_finiteDimensional hGcont
     (fun z _ hz ↦ hchart _ hz) htotal hn
 
 /-- The statement of `TauCeti.ae_range_fderiv_comp_sup_span_tangentConeAt_stableSet_perturb_eq_top`

@@ -62,9 +62,10 @@ open set.
   (`TauCeti.exists_hasStrictFDerivAt_symm_trans`), so the determinant of its derivative is nonzero
   (`TauCeti.det_fderiv_symm_trans_ne_zero`), and the inverse of its derivative is `C^m` for
   `m + 1 ≤ n` (`TauCeti.contDiffAt_ringInverse_fderiv_symm_trans`).
-* `TauCeti.exists_hasFDerivAt_symm_trans_of_mem_atlas`: the same when the first chart is in the
-  atlas, which avoids needing `IsManifold` to know that it lies in the maximal atlas; it rests on
-  `TauCeti.contDiffAt_of_mem_contDiffGroupoid`.
+* `TauCeti.exists_hasFDerivAt_symm_trans_of_mem_atlas` and, over `ℝ` or `ℂ`,
+  `TauCeti.exists_hasStrictFDerivAt_symm_trans_of_mem_atlas`: the same when the first chart is in
+  the atlas, which avoids needing `IsManifold` to know that it lies in the maximal atlas; they rest
+  on `TauCeti.contDiffAt_of_mem_contDiffGroupoid`.
 * `TauCeti.fderiv_symm_trans_comp_eq`: the chain rule for transitions between open partial
   homeomorphisms into the model space, read through the preferred chart.
 * `TauCeti.trans_mem_maximalAtlas_of_contDiffAt`: a chart of the `C^n` maximal atlas followed by a
@@ -340,23 +341,22 @@ theorem contDiffAt_symm_trans_symm_of_mem_maximalAtlas {q' : OpenPartialHomeomor
   contDiffAt_of_mem_contDiffGroupoid
     ((contDiffGroupoid n 𝓘(𝕜, E)).symm (IsManifold.compatible_of_mem_maximalAtlas hq hq')) hz
 
-variable [IsManifold 𝓘(𝕜, E) n M]
-
 /-- A chart `q` of the maximal atlas followed by a chart `e` of the model space which is `C^n` on
-its source, with `C^n` inverse on its target, is again a chart of the maximal atlas. -/
+its source, with `C^n` inverse on its target, is again a chart of the maximal atlas. The manifold
+need not be `C^n`: compatibility with the atlas is checked in the groupoid of `C^n` changes of
+coordinates. -/
 theorem trans_mem_maximalAtlas_of_contDiffAt {e : OpenPartialHomeomorph E E}
     (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (he : ∀ z ∈ e.source, ContDiffAt 𝕜 n e z)
     (hes : ∀ z ∈ e.target, ContDiffAt 𝕜 n e.symm z) :
     q.trans e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M := by
-  refine (IsManifold.mem_maximalAtlas_iff_contMDiffOn _).2 ⟨fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · rw [OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage] at hz
-    rw [OpenPartialHomeomorph.coe_trans]
-    exact ((contMDiffAt_iff_contDiffAt.2 (he _ hz.2)).comp z
-      (contMDiffAt_of_mem_maximalAtlas hq hz.1)).contMDiffWithinAt
-  · rw [OpenPartialHomeomorph.trans_target, mem_inter_iff, mem_preimage] at hz
-    rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.coe_trans]
-    exact ((contMDiffAt_symm_of_mem_maximalAtlas hq hz.2).comp z
-      (contMDiffAt_iff_contDiffAt.2 (hes _ hz.1))).contMDiffWithinAt
+  let G := contDiffGroupoid n 𝓘(𝕜, E)
+  have heG : e ∈ G := mem_contDiffGroupoid_iff_contDiffOn.2
+    ⟨fun z hz ↦ (he z hz).contDiffWithinAt, fun z hz ↦ (hes z hz).contDiffWithinAt⟩
+  refine fun p hp ↦ ⟨?_, ?_⟩
+  · rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_assoc]
+    exact G.trans (G.symm heG) (hq p hp).1
+  · rw [← OpenPartialHomeomorph.trans_assoc]
+    exact G.trans (hq p hp).2 heG
 
 /-- A chart `q` of the maximal atlas, followed by the inverse of a linear isomorphism `L`, a
 partial homeomorphism `ψ` that is `C^n` with `C^n` inverse, the translation by `-b` and a linear
@@ -462,6 +462,15 @@ theorem exists_hasStrictFDerivAt_symm_trans (hn : n ≠ 0)
     ∃ A : E ≃L[𝕜] E, HasStrictFDerivAt (q.symm.trans q') (A : E →L[𝕜] E) z := by
   obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans hn hq hq' hz
   exact ⟨A, (contDiffAt_symm_trans_of_mem_maximalAtlas hq hq' hz).hasStrictFDerivAt hA hn⟩
+
+/-- Over `ℝ` or `ℂ`, the invertible derivative of `exists_hasFDerivAt_symm_trans_of_mem_atlas` is
+strict. -/
+theorem exists_hasStrictFDerivAt_symm_trans_of_mem_atlas (hn : n ≠ 0) (hq : q ∈ atlas E M)
+    (hq' : q' ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    {z : E} (hz : z ∈ (q.symm.trans q').source) :
+    ∃ A : E ≃L[𝕜] E, HasStrictFDerivAt (q.symm.trans q') (A : E →L[𝕜] E) z := by
+  obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans_of_mem_atlas hn hq hq' hz
+  exact ⟨A, (contDiffAt_of_mem_contDiffGroupoid (hq' q hq).2 hz).hasStrictFDerivAt hA hn⟩
 
 /-- In charts `q` and `q'` of the maximal atlas around `y`, the parametrization
 `z ↦ q.symm (q y + z)` of a subspace `F` is strictly differentiable at `0` in the chart `q'`, with

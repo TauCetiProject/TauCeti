@@ -147,29 +147,22 @@ private theorem level_slice (hp : IsNondegenerateCriticalPoint f p)
   have hg := ((hfs2.contDiffAt (x := y)).hasStrictFDerivAt_fderiv (by norm_num)).sub_const c
   have hg' := LinearMap.range_eq_top.2 (Flow.fderiv_surjective_of_mem_unstableSet_inter_stableSet
     (fun z ↦ (forall_negativeGradientFlow_eq_self_iff f hf z).2) hpq ⟨hyu, hys⟩)
-  have hgC (z : E) (_ : z ∈ univ) : ContDiffAt ℝ n (fun z ↦ f z - c) z :=
+  have hgC (z : E) : ContDiffAt ℝ n (fun z ↦ f z - c) z :=
     ((hfs.of_le (by exact_mod_cast Nat.le_succ n)).sub contDiff_const).contDiffAt
   have hgy : f y - c = 0 := by simp [hyc]
   have hs₁ := (hes₁ _ (e₁.map_source hy₁)).differentiableAt hn0
+  obtain ⟨A₁, hA₁⟩ := e₁.exists_hasStrictFDerivAt_of_chart hn0 hy₁ (he₁ _ hy₁) hs₁
   have htr' := span_tangentConeAt_unstableSet_inter_stableSet_sup_ker_fderiv_eq_top
     hf hpq hyu hys
   rw [hlevel]
   exact ⟨exists_isSliceChart_inter_preimage_zero hn0 (isSliceChart_iff.2 hS₁) hy₁
-      he₁ hs₁ hg hg' hgy isOpen_univ (mem_univ y) hgC htr'
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-        (Submodule.isClosed_of_finiteDimensional _))
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-        (Submodule.isClosed_of_finiteDimensional _))
+      (eventually_of_mem (e₁.open_source.mem_nhds hy₁) he₁) hs₁ hg.hasFDerivAt hg' (.of_forall hgC)
+      htr'
+      (Submodule.isClosed_of_finiteDimensional _)
       (Submodule.ClosedComplemented.of_finiteDimensional_quotient
         (Submodule.isClosed_of_finiteDimensional _)),
-    span_tangentConeAt_inter_preimage_zero hn0 (isSliceChart_iff.2 hS₁) hy₁ he₁
-      hs₁ hg hg' hgy isOpen_univ (mem_univ y) hgC htr'
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-        (Submodule.isClosed_of_finiteDimensional _))
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-        (Submodule.isClosed_of_finiteDimensional _))
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-        (Submodule.isClosed_of_finiteDimensional _))⟩
+    span_tangentConeAt_inter_preimage_zero (isSliceChart_iff.2 hS₁)
+      (Submodule.isClosed_of_finiteDimensional _) hy₁ hA₁ hg hg' hgy htr'⟩
 
 /-- **The level slice of a transverse intersection is an embedded submanifold.** If the unstable
 set of a Morse critical point `p` and the stable set of a Morse critical point `q` meet
