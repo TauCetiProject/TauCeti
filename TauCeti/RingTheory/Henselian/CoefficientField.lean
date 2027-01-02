@@ -82,12 +82,14 @@ private theorem range_lt_range {L L' : Type*} [Field L] [Field L'] {φ : L →+*
 variable [HenselianLocalRing R] [CharZero (ResidueField R)]
 
 /-- The extension step: if a field `L` maps to `R` and the image of `L` in the residue field is
-not everything, then some field maps to `R` with strictly larger range. The new field is a rational
-function field over `L` or a simple algebraic extension of `L`, according to whether a residue
-class outside the image of `L` is transcendental or algebraic over `L`. -/
+not everything, then the range of `L` is strictly contained in a subring of `R` that meets the
+maximal ideal only in `0`. -/
 private theorem exists_range_lt {L : Type*} [Field L] (φ : L →+* R)
     (hφ : ¬Function.Surjective ((residue R).comp φ)) :
     ∃ T : Subring R, (∀ y ∈ T, residue R y = 0 → y = 0) ∧ φ.range < T := by
+  -- The larger subring is the range of a rational function field over `L` or of a simple algebraic
+  -- extension of `L`, according to whether a residue class outside the image of `L` is
+  -- transcendental or algebraic over `L`.
   obtain ⟨x, hx⟩ := not_forall.mp hφ
   let : Algebra L (ResidueField R) := ((residue R).comp φ).toAlgebra
   -- Evaluating a polynomial over `L` at a lift of `x` and then reducing is evaluating at `x`.
