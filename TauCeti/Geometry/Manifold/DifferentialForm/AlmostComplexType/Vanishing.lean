@@ -23,6 +23,8 @@ On a manifold of real dimension `2n` with a smooth almost complex structure, a s
   vanishes if `finrank ℝ E < 2 * q`.
 * `TauCeti.SmoothAlmostComplexStructure.typePiece_eq_bot_of_finrank_lt_two_mul`: in these cases the
   piece of type `(p,q)` of the bigrading of the smooth forms is zero.
+* `TauCeti.SmoothAlmostComplexStructure.typePiece_eq_bot_of_subsingleton`: the forms on a
+  manifold of dimension zero have type `(0, 0)`.
 
 ## References
 
@@ -77,5 +79,16 @@ theorem typePiece_eq_bot_of_finrank_lt_two_mul (J : SmoothAlmostComplexStructure
     norm_cast at hi
     rw [hi.elim hφ.eq_zero_of_finrank_lt_two_mul_left hφ.eq_zero_of_finrank_lt_two_mul_right,
       map_zero]
+
+omit [FiniteDimensional ℝ E] in
+/-- On a manifold of dimension zero there are no nonzero forms of type other than `(0, 0)`. -/
+theorem typePiece_eq_bot_of_subsingleton [Subsingleton E] (J : SmoothAlmostComplexStructure I M)
+    {i : ℤ × ℤ} (hi : i ≠ 0) : J.typePiece i = ⊥ := by
+  by_cases hneg : i.1 < 0 ∨ i.2 < 0
+  · exact J.typePiece_eq_bot_of_neg hneg
+  · refine J.typePiece_eq_bot_of_finrank_lt_two_mul ?_
+    rw [finrank_zero_of_subsingleton]
+    simp only [ne_eq, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero] at hi
+    omega
 
 end TauCeti.SmoothAlmostComplexStructure

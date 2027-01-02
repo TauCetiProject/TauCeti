@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import TauCeti.Analysis.Complex.TateLine
 public import TauCeti.Geometry.Hodge.Conjugation
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 
@@ -19,8 +18,8 @@ The star operation of a complex star module is a conjugation in the sense of
 `TauCeti.Hodge.Conjugation`. For the complex numbers it is complex conjugation, and the vectors on
 which it acts as the sign `(-1) ^ p` are the real line `ℝ(p) = (2πi)ᵖ ℝ`, for every integer `p`.
 The projection of `ℂ` onto `ℝ(p)` along `ℝ(p + 1)` is the real part if `p` is even and `i` times the
-imaginary part if `p` is odd. For a natural number `p` the line `ℝ(p)` is the real Tate line
-`Complex.realTateLine p` of `TauCeti.Analysis.Complex.TateLine`.
+imaginary part if `p` is odd. For a natural number `p` the line `ℝ(p)` is the real Tate line of
+`TauCeti.Analysis.Complex.TateLine`, which specializes the results on real twists to these lines.
 
 ## Main definitions
 
@@ -33,8 +32,6 @@ imaginary part if `p` is odd. For a natural number `p` the line `ℝ(p)` is the 
 
 * `TauCeti.Hodge.Conjugation.twist_ofStar_complex`: the real twist of `ℂ` in weight `p` is
   `(2πi)ᵖ ℝ`.
-* `TauCeti.Hodge.Conjugation.twist_ofStar_complex_natCast`: for a natural number `p` it is the real
-  Tate line `Complex.realTateLine p`.
 * `TauCeti.Hodge.Conjugation.twistProj_ofStar_complex_of_even` and
   `TauCeti.Hodge.Conjugation.twistProj_ofStar_complex_of_odd`: the projections onto the real twists
   of `ℂ`.
@@ -90,15 +87,6 @@ theorem twist_ofStar_complex (p : ℤ) :
     exact ⟨r, by simp [mul_comm]⟩
   · rintro ⟨r, rfl⟩
     exact ⟨r, by simp, by simp [mul_comm]⟩
-
-/-- In a weight `k` which is a natural number, the real twist of `ℂ` is the real Tate line
-`Complex.realTateLine k`. -/
-theorem twist_ofStar_complex_natCast (k : ℕ) :
-    (ofStar ℂ).twist (k : ℤ) = Complex.realTateLine k := by
-  ext z
-  rw [twist_ofStar_complex, zpow_natCast, Submodule.mem_span_singleton,
-    Complex.mem_realTateLine_iff]
-  simp [eq_comm]
 
 /-- The real twists of `ℂ` are real lines. -/
 @[simp]

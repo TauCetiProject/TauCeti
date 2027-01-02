@@ -339,13 +339,13 @@ theorem dolbeaultAlgebra_conj_one : (J.dolbeaultAlgebra hd).conj.toEquiv 1 = 1 :
 
 /-- The constant function `1` is killed by `∂`. -/
 @[simp]
-theorem dolbeaultAlgebra_del_one : (J.dolbeaultAlgebra hd).del 1 = 0 := by
-  simpa using (J.dolbeaultAlgebra hd).del_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
+theorem dolbeaultAlgebra_del_one : (J.dolbeaultAlgebra hd).del 1 = 0 :=
+  (J.dolbeaultAlgebra hd).del_eq_zero_of_mul_eq SetLike.GradedOne.one_mem one_mul
 
 /-- The constant function `1` is killed by `∂bar`. -/
 @[simp]
-theorem dolbeaultAlgebra_delBar_one : (J.dolbeaultAlgebra hd).delBar 1 = 0 := by
-  simpa using (J.dolbeaultAlgebra hd).delBar_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
+theorem dolbeaultAlgebra_delBar_one : (J.dolbeaultAlgebra hd).delBar 1 = 0 :=
+  (J.dolbeaultAlgebra hd).delBar_eq_zero_of_mul_eq SetLike.GradedOne.one_mem one_mul
 
 /-- The constant function `1` is closed. -/
 @[simp]

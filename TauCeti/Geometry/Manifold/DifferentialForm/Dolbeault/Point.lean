@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Point
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Algebra
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Vanishing
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 
 /-!
@@ -21,9 +20,11 @@ complexes `ℂ → A(M) → ℂ` whose composite is the identity, where `ℂ` is
 direct summand of that of `M`.
 
 On a manifold of dimension zero every differential form of positive degree vanishes. Its Dolbeault
-algebra is therefore concentrated in type `(0, 0)`, and its Deligne cohomology is computed by the
-results of `TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.TypeZero`. If the manifold is a single
-point, the two morphisms are inverse to each other, and its Deligne complexes are those of
+algebra is therefore concentrated in type `(0, 0)`
+(`TauCeti.SmoothAlmostComplexStructure.typePiece_eq_bot_of_subsingleton`), and its Deligne
+cohomology is computed by the results of
+`TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.TypeZero`. If the manifold is a single point, the
+two morphisms are inverse to each other, and its Deligne complexes are those of
 `TauCeti.Hodge.pointDolbeaultAlgebra`. This justifies the name of that algebra.
 
 ## Main definitions
@@ -39,8 +40,6 @@ point, the two morphisms are inverse to each other, and its Deligne complexes ar
 
 * `TauCeti.SmoothAlmostComplexStructure.evalDolbeaultHom_comp_constDolbeaultHom`: the value at a
   point of a constant function is the constant.
-* `TauCeti.SmoothAlmostComplexStructure.typePiece_eq_bot_of_subsingleton`: the forms on a
-  manifold of dimension zero have type `(0, 0)`.
 -/
 
 public section
@@ -123,21 +122,8 @@ theorem evalDolbeaultHom_comp_constDolbeaultHom (m : M) :
   DolbeaultComplex.Hom.ext fun z ↦ by
     simp [DirectSum.algebraMap_apply, gAlgebra_toFun, ContMDiffMap.const_apply]
 
-/-! ### Dimension zero -/
+/-! ### One-point manifolds -/
 
-variable [Subsingleton E]
-
-variable (J) in
-/-- On a manifold of dimension zero there are no nonzero forms of type other than `(0, 0)`. -/
-theorem typePiece_eq_bot_of_subsingleton {i : ℤ × ℤ} (hi : i ≠ 0) : J.typePiece i = ⊥ := by
-  by_cases hneg : i.1 < 0 ∨ i.2 < 0
-  · exact J.typePiece_eq_bot_of_neg hneg
-  · refine J.typePiece_eq_bot_of_finrank_lt_two_mul ?_
-    rw [Module.finrank_zero_of_subsingleton]
-    simp only [ne_eq, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero] at hi
-    omega
-
-omit [Subsingleton E] in
 /-- On a manifold which is a single point, every form is the constant function with its value. -/
 @[simp]
 theorem constDolbeaultHom_comp_evalDolbeaultHom [Subsingleton M] (m : M) :

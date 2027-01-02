@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Complex.TwoPiI
 public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Projection
+public import TauCeti.Analysis.SpecialFunctions.Complex.TwoPiI
+public import TauCeti.Geometry.Hodge.Conjugation.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 
 /-!
 # Real Tate lines in the complex numbers
 
 The real Tate line of weight `k` is `(2πi)^k ℝ`, regarded as a real submodule of `ℂ`.
-Membership is equivalent to the corresponding signed conjugation equation.
+Membership is equivalent to the corresponding signed conjugation equation: this line is the real
+twist of weight `k` of `ℂ` with complex conjugation (`TauCeti.Hodge.Conjugation.twist`), and the
+results below on consecutive Tate lines are those on consecutive real twists.
 
 Two consecutive real Tate lines are complementary: `ℂ = ℝ(k) ⊕ ℝ(k + 1)`. The projection onto
 `ℝ(k)` along `ℝ(k + 1)` is `P_k(z) = (z + (-1)^k conj z) / 2`, which is also
@@ -26,6 +29,8 @@ with the identification.
 
 ## Main results
 
+* `TauCeti.Hodge.Conjugation.twist_ofStar_complex_natCast`: `ℝ(k)` is the real twist of `ℂ` in
+  weight `k`.
 * `Complex.isCompl_realTateLine_succ`: `ℝ(k)` and `ℝ(k + 1)` are complementary.
 * `Complex.projection_realTateLine_succ_apply`: the projection onto `ℝ(k)` along `ℝ(k + 1)` is
   `z ↦ (z + (-1)^k conj z) / 2`, and `Complex.projection_realTateLine_succ_apply_eq_re_mul` writes
@@ -48,6 +53,7 @@ public section
 noncomputable section
 
 open ComplexConjugate
+open TauCeti.Hodge.Conjugation
 
 namespace Complex
 
@@ -61,22 +67,17 @@ theorem mem_realTateLine_iff (k : ℕ) (z : ℂ) :
     z ∈ realTateLine k ↔ ∃ r : ℝ, z = (r : ℂ) * (2 * Real.pi * I : ℂ) ^ k := by
   simp only [realTateLine, Submodule.mem_span_singleton, real_smul, eq_comm]
 
+/-- The real Tate line of weight `k` is the real twist of `ℂ` in weight `k`, for complex
+conjugation. -/
+theorem _root_.TauCeti.Hodge.Conjugation.twist_ofStar_complex_natCast (k : ℕ) :
+    (ofStar ℂ).twist (k : ℤ) = realTateLine k := by
+  rw [twist_ofStar_complex, zpow_natCast, realTateLine]
+
 /-- Signed conjugation characterizes the real Tate line. -/
 theorem mem_realTateLine_iff_conj_eq (k : ℕ) (z : ℂ) :
     z ∈ realTateLine k ↔ conj z = (-1 : ℂ) ^ k * z := by
-  rw [mem_realTateLine_iff]
-  constructor
-  · rintro ⟨r, rfl⟩
-    rw [map_mul, conj_ofReal, conj_two_pi_I_pow]
-    exact mul_left_comm _ _ _
-  · intro hz
-    have ht : (2 * Real.pi * I : ℂ) ^ k ≠ 0 := pow_ne_zero k two_pi_I_ne_zero
-    have hreal : conj (z / (2 * Real.pi * I : ℂ) ^ k) =
-        z / (2 * Real.pi * I : ℂ) ^ k := by
-      rw [map_div₀, hz, conj_two_pi_I_pow]
-      exact mul_div_mul_left z _ (pow_ne_zero k (neg_ne_zero.mpr one_ne_zero))
-    refine ⟨(z / (2 * Real.pi * I : ℂ) ^ k).re, ?_⟩
-    rw [conj_eq_iff_re.mp hreal, div_mul_cancel₀ _ ht]
+  rw [← twist_ofStar_complex_natCast, mem_twist, ofStar_toEquiv_apply, Units.smul_def,
+    zsmul_eq_mul, Int.cast_negOnePow_natCast, starRingEnd_apply]
 
 /-- Complex conjugation preserves each real Tate line. -/
 theorem conj_mem_realTateLine {k : ℕ} {z : ℂ} (hz : z ∈ realTateLine k) :
@@ -90,40 +91,23 @@ theorem intCast_mul_two_pi_I_pow_mem_realTateLine (m : ℤ) (k : ℕ) :
     (m : ℂ) * (2 * Real.pi * I) ^ k ∈ realTateLine k :=
   (mem_realTateLine_iff k _).mpr ⟨m, by push_cast; rfl⟩
 
-private theorem neg_one_pow_mul_self (k : ℕ) : ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := by
-  rw [← mul_pow]
-  simp
-
-private theorem add_conj_div_two_mem (k : ℕ) (z : ℂ) :
-    (z + (-1) ^ k * conj z) / 2 ∈ realTateLine k := by
-  rw [mem_realTateLine_iff_conj_eq]
-  simp only [map_div₀, map_add, map_mul, map_pow, map_neg, map_one, conj_conj, map_ofNat]
-  linear_combination (-(conj z / 2)) * neg_one_pow_mul_self k
-
-private theorem sub_conj_div_two_mem (k : ℕ) (z : ℂ) :
-    (z - (-1) ^ k * conj z) / 2 ∈ realTateLine (k + 1) := by
-  rw [mem_realTateLine_iff_conj_eq]
-  simp only [map_div₀, map_sub, map_mul, map_pow, map_neg, map_one, conj_conj, map_ofNat]
-  linear_combination (-(conj z / 2)) * neg_one_pow_mul_self k
-
 /-- Two consecutive real Tate lines are complementary: `ℂ = ℝ(k) ⊕ ℝ(k + 1)`. -/
 theorem isCompl_realTateLine_succ (k : ℕ) : IsCompl (realTateLine k) (realTateLine (k + 1)) := by
-  refine ⟨Submodule.disjoint_def.mpr fun z hk hk₁ ↦ ?_,
-    Submodule.codisjoint_iff_exists_add_eq.mpr fun z ↦
-      ⟨_, _, add_conj_div_two_mem k z, sub_conj_div_two_mem k z, by ring⟩⟩
-  rw [mem_realTateLine_iff_conj_eq] at hk hk₁
-  rw [hk, pow_succ] at hk₁
-  have h2 : (2 : ℂ) * ((-1) ^ k * z) = 0 := by linear_combination hk₁
-  simpa using h2
+  simpa [← twist_ofStar_complex_natCast] using ((ofStar ℂ).isCompl_twist_sub_one (k + 1)).symm
 
 /-- The projection of `ℂ` onto `ℝ(k)` along `ℝ(k + 1)` is `z ↦ (z + (-1)^k conj z) / 2`. -/
 @[simp]
 theorem projection_realTateLine_succ_apply (k : ℕ) (z : ℂ) :
     (realTateLine k).projection (realTateLine (k + 1)) (isCompl_realTateLine_succ k) z =
       (z + (-1) ^ k * conj z) / 2 := by
-  have hz : z = (z + (-1) ^ k * conj z) / 2 + (z - (-1) ^ k * conj z) / 2 := by ring
-  rw [hz, map_add, Submodule.projection_apply_of_mem_left _ (add_conj_div_two_mem k _),
-    (Submodule.projection_apply_eq_zero_iff _).mpr (sub_conj_div_two_mem k _), add_zero, ← hz]
+  have h : (ofStar ℂ).twistProj k =
+      (realTateLine k).projection (realTateLine (k + 1)) (isCompl_realTateLine_succ k) := by
+    simpa only [range_twistProj, ker_twistProj, ← Nat.cast_succ, twist_ofStar_complex_natCast]
+      using LinearMap.IsIdempotentElem.eq_projection
+        ((ofStar ℂ).isProj_twistProj k).isIdempotentElem
+  rw [← h, twistProj_apply, ofStar_toEquiv_apply, Units.smul_def, zsmul_eq_mul,
+    Int.cast_negOnePow_natCast, starRingEnd_apply, real_smul, ofReal_inv, ofReal_ofNat,
+    inv_mul_eq_div]
 
 /-- The projection of `ℂ` onto `ℝ(k)` along `ℝ(k + 1)` keeps the real part of the coordinate
 `z / (2πi)^k`: it is `z ↦ Re (z / (2πi)^k) (2πi)^k`. -/
@@ -133,7 +117,7 @@ theorem projection_realTateLine_succ_apply_eq_re_mul (k : ℕ) (z : ℂ) :
   have ht : (2 * Real.pi * I : ℂ) ^ k ≠ 0 := pow_ne_zero k two_pi_I_ne_zero
   rw [projection_realTateLine_succ_apply, re_eq_add_conj, map_div₀, conj_two_pi_I_pow]
   field_simp
-  linear_combination conj z * neg_one_pow_mul_self k
+  linear_combination conj z * pow_mul_pow_eq_one k (by norm_num : (-1 : ℂ) * -1 = 1)
 
 /-- The identification of `ℂ / ℝ(k + 1)` with `ℝ(k)` sends the class of `z` to
 `(z + (-1)^k conj z) / 2`, independently of the representative `z`. -/
