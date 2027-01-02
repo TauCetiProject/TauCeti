@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Asymptotics.LaplaceMethod.CriticalPointCoeff
+public import TauCeti.Analysis.Distribution.SchwartzSpace.QuadDiffOp
 public import TauCeti.LinearAlgebra.Matrix.Signature
-import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Fourier.StationaryPhase.Fresnel
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
+import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
 # The stationary phase expansion for a quadratic phase in coordinates
@@ -41,6 +42,10 @@ nondegenerate critical point.
 
 * `TauCeti.stationaryPhaseFactor`: the factor `P(λ)`, with its norm
   `TauCeti.norm_stationaryPhaseFactor`.
+* `SchwartzMap.quadDiffOpCLM_toEuclideanCLM_apply`,
+  `SchwartzMap.quadDiffOpCLM_toEuclideanCLM_pow_apply`: on Euclidean space, the coordinate-free
+  operator `SchwartzMap.quadDiffOpCLM` of a matrix and its powers are `TauCeti.quadDiffOp` and its
+  iterates.
 * `Matrix.IsSymm.exists_norm_integral_cexp_mul_sub_sum_le`: the expansion.
 
 ## References
@@ -52,8 +57,8 @@ nondegenerate critical point.
 
 public section
 
-open Complex Finset Matrix MeasureTheory
-open scoped ContDiff FourierTransform LineDeriv Nat Real RealInnerProductSpace SchwartzMap
+open Complex Finset LineDeriv Matrix MeasureTheory
+open scoped FourierTransform LineDeriv Nat Real RealInnerProductSpace SchwartzMap
 
 namespace TauCeti
 
@@ -87,51 +92,49 @@ theorem norm_stationaryPhaseFactor (H : Matrix (Fin m) (Fin m) ℝ) {lam : ℝ} 
 
 /-! ### The operator `∑ᵢⱼ Bᵢⱼ ∂ᵢ∂ⱼ` on Euclidean space -/
 
-/-- The directional derivatives of a Schwartz function on Euclidean space that is `F`, recentred
-at `x₀`. -/
-private theorem lineDerivOp_apply_of_eq {a : 𝓢(EuclideanSpace ℝ (Fin m), ℂ)}
-    {F : (Fin m → ℝ) → ℂ} (hF : Differentiable ℝ F) {x₀ : Fin m → ℝ}
-    (ha : ∀ y, a y = F (x₀ + WithLp.ofLp y)) (v y : EuclideanSpace ℝ (Fin m)) :
-    (∂_{v} a) y = fderiv ℝ F (x₀ + WithLp.ofLp y) (WithLp.ofLp v) := by
-  have hcomp := (hF (x₀ + WithLp.ofLp y)).hasFDerivAt.comp y
-    ((PiLp.hasFDerivAt_ofLp (𝕜 := ℝ) (p := 2) y).const_add x₀)
-  have hfun : (a : EuclideanSpace ℝ (Fin m) → ℂ) = F ∘ fun z ↦ x₀ + WithLp.ofLp z := funext ha
-  rw [SchwartzMap.lineDerivOp_apply_eq_fderiv, hfun, hcomp.fderiv]
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, PiLp.coe_continuousLinearEquiv]
+section QuadDiffOp
 
-/-- The operator `SchwartzMap.quadDiffOpCLM` of a matrix `B` is `quadDiffOp B` in coordinates. -/
-private theorem quadDiffOpCLM_toEuclideanCLM_apply_of_eq (B : Matrix (Fin m) (Fin m) ℝ)
-    {a : 𝓢(EuclideanSpace ℝ (Fin m), ℂ)} {F : (Fin m → ℝ) → ℂ} (hF : ContDiff ℝ 2 F)
-    {x₀ : Fin m → ℝ} (ha : ∀ y, a y = F (x₀ + WithLp.ofLp y)) (y : EuclideanSpace ℝ (Fin m)) :
-    SchwartzMap.quadDiffOpCLM ℂ ℂ (toEuclideanCLM (n := Fin m) (𝕜 := ℝ) B) a y =
-      quadDiffOp (B.map ((↑) : ℝ → ℂ)) F (x₀ + WithLp.ofLp y) := by
-  have hdF : Differentiable ℝ (fderiv ℝ F) :=
-    (hF.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero
-  rw [SchwartzMap.quadDiffOpCLM_apply_eq_sum ℂ (EuclideanSpace.basisFun (Fin m) ℝ),
+variable (𝕜 : Type*) [RCLike 𝕜] [NormedSpace 𝕜 ℂ]
+
+/-- On Euclidean space, the operator `SchwartzMap.quadDiffOpCLM` of a matrix `B` is
+`TauCeti.quadDiffOp B` in coordinates. -/
+theorem _root_.SchwartzMap.quadDiffOpCLM_toEuclideanCLM_apply (B : Matrix (Fin m) (Fin m) ℝ)
+    (a : 𝓢(EuclideanSpace ℝ (Fin m), ℂ)) (y : EuclideanSpace ℝ (Fin m)) :
+    SchwartzMap.quadDiffOpCLM 𝕜 ℂ (toEuclideanCLM (n := Fin m) (𝕜 := ℝ) B) a y =
+      quadDiffOp (B.map ((↑) : ℝ → ℂ)) (fun x ↦ a (WithLp.toLp 2 x)) (WithLp.ofLp y) := by
+  have hsecond (v w : EuclideanSpace ℝ (Fin m)) : (∂_{v} (∂_{w} a)) y =
+      fderiv ℝ (fderiv ℝ fun x ↦ a (WithLp.toLp 2 x)) (WithLp.ofLp y) (WithLp.ofLp v)
+        (WithLp.ofLp w) := by
+    rw [← iteratedFDeriv_two_comp_ofLp_apply]
+    simp only [WithLp.toLp_ofLp]
+    rw [← SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv, iteratedLineDerivOp_succ_left,
+      iteratedLineDerivOp_one]
+    simp [Fin.tail_def]
+  rw [SchwartzMap.quadDiffOpCLM_apply_eq_sum 𝕜 (EuclideanSpace.basisFun (Fin m) ℝ),
     _root_.sum_apply, quadDiffOp_apply, Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hcol : B *ᵥ Pi.single j 1 = ∑ i, B i j • (Pi.single i 1 : Fin m → ℝ) := by
     rw [mulVec_single_one]
     exact pi_eq_sum_univ' _
-  rw [lineDerivOp_apply_of_eq (F := fun x ↦ fderiv ℝ F x (Pi.single j 1))
-    (x₀ := x₀) (hdF.clm_apply (differentiable_const _)) (fun z ↦ by
-      rw [lineDerivOp_apply_of_eq (hF.differentiable two_ne_zero) ha, EuclideanSpace.basisFun_apply,
-        PiLp.ofLp_single]),
-    fderiv_clm_apply_const_apply (hdF _), ofLp_toEuclideanCLM, EuclideanSpace.basisFun_apply,
-    PiLp.ofLp_single, hcol]
+  rw [hsecond, ofLp_toEuclideanCLM, EuclideanSpace.basisFun_apply, PiLp.ofLp_single, hcol]
   simp
 
-private theorem quadDiffOpCLM_toEuclideanCLM_pow_apply_of_eq (B : Matrix (Fin m) (Fin m) ℝ)
-    (n : ℕ) {a : 𝓢(EuclideanSpace ℝ (Fin m), ℂ)} {F : (Fin m → ℝ) → ℂ} (hF : ContDiff ℝ ∞ F)
-    {x₀ : Fin m → ℝ} (ha : ∀ y, a y = F (x₀ + WithLp.ofLp y)) (y : EuclideanSpace ℝ (Fin m)) :
-    (SchwartzMap.quadDiffOpCLM ℂ ℂ (toEuclideanCLM (n := Fin m) (𝕜 := ℝ) B) ^ n) a y =
-      (quadDiffOp (B.map ((↑) : ℝ → ℂ)))^[n] F (x₀ + WithLp.ofLp y) := by
-  induction n generalizing a F with
-  | zero => exact ha y
+/-- On Euclidean space, the powers of the operator `SchwartzMap.quadDiffOpCLM` of a matrix `B` are
+the iterates of `TauCeti.quadDiffOp B` in coordinates. -/
+theorem _root_.SchwartzMap.quadDiffOpCLM_toEuclideanCLM_pow_apply (B : Matrix (Fin m) (Fin m) ℝ)
+    (n : ℕ) (a : 𝓢(EuclideanSpace ℝ (Fin m), ℂ)) (y : EuclideanSpace ℝ (Fin m)) :
+    (SchwartzMap.quadDiffOpCLM 𝕜 ℂ (toEuclideanCLM (n := Fin m) (𝕜 := ℝ) B) ^ n) a y =
+      (quadDiffOp (B.map ((↑) : ℝ → ℂ)))^[n] (fun x ↦ a (WithLp.toLp 2 x)) (WithLp.ofLp y) := by
+  induction n generalizing a with
+  | zero => rw [pow_zero, one_apply_eq_self, Function.iterate_zero_apply, WithLp.toLp_ofLp]
   | succ n ih =>
-    rw [pow_succ, mul_apply_eq_comp, Function.iterate_succ_apply]
-    exact ih (contDiff_quadDiffOp _ hF le_rfl)
-      (quadDiffOpCLM_toEuclideanCLM_apply_of_eq B (contDiff_infty.1 hF 2) ha)
+    have h : (fun x ↦ SchwartzMap.quadDiffOpCLM 𝕜 ℂ (toEuclideanCLM (n := Fin m) (𝕜 := ℝ) B) a
+        (WithLp.toLp 2 x)) =
+          quadDiffOp (B.map ((↑) : ℝ → ℂ)) fun x ↦ a (WithLp.toLp 2 x) :=
+      funext fun x ↦ by rw [SchwartzMap.quadDiffOpCLM_toEuclideanCLM_apply, WithLp.ofLp_toLp]
+    rw [pow_succ, mul_apply_eq_comp, ih, h, ← Function.iterate_succ_apply]
+
+end QuadDiffOp
 
 /-! ### The expansion -/
 
@@ -151,7 +154,8 @@ private theorem norm_integral_euclideanSpace_sub_sum_le {H : Matrix (Fin m) (Fin
     rw [real_inner_comm, ← ContinuousLinearEquiv.coe_coe, coe_toEuclideanCLE, inner_toEuclideanCLM]
   have hQsymm : (Q.symm : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)) =
       toEuclideanCLM (n := Fin m) (𝕜 := ℝ) H⁻¹ :=
-    ContinuousLinearMap.ext fun x ↦ toEuclideanCLE_symm_apply H hdet x
+    ContinuousLinearMap.ext fun x ↦ by
+      rw [ContinuousLinearEquiv.coe_coe, toEuclideanCLE_symm_apply, toEuclideanCLM_apply]
   have hQself : IsSelfAdjoint (Q : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)) := by
     have hHself : IsSelfAdjoint H := by
       rw [isSelfAdjoint_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hH.eq]
@@ -164,9 +168,11 @@ private theorem norm_integral_euclideanSpace_sub_sum_le {H : Matrix (Fin m) (Fin
   -- The quadratic form of `Q` is that of `H`, read on Euclidean space.
   let e : EuclideanSpace ℝ (Fin m) ≃ₗ[ℝ] (Fin m → ℝ) := WithLp.linearEquiv 2 ℝ (Fin m → ℝ)
   let q : QuadraticForm ℝ (EuclideanSpace ℝ (Fin m)) := H.toQuadraticForm'.comp e.toLinearMap
-  have hq (x) : q x = ⟪Q x, x⟫ := (toQuadraticForm'_apply H _).trans (hQ x).symm
+  have hq (x) : q x = ⟪Q x, x⟫ := by
+    rw [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv,
+      toQuadraticForm'_apply, hQ]
   have hneg : sigNeg q = sigNeg H.toQuadraticForm' :=
-    QuadraticMap.Equivalent.sigNeg_eq ⟨{ e with map_app' := fun _ ↦ rfl }⟩
+    QuadraticForm.sigNeg_comp_of_surjective _ e.surjective
   have hfactor : (((2 * π / lam) ^ ((m : ℝ) / 2) * |H.det| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
       cexp (((π / 4 * ((m : ℝ) - 2 * sigNeg q)) : ℝ) * I) = stationaryPhaseFactor H lam := by
     rw [stationaryPhaseFactor_def, hH.signature_eq_rank_sub_two_mul_sigNeg, hneg,
@@ -211,8 +217,10 @@ theorem _root_.Matrix.IsSymm.exists_norm_integral_cexp_mul_sub_sum_le
       (MeasurableEquiv.toLp 2 (Fin m → ℝ)).symm.measurableEmbedding]
     simp only [add_sub_cancel_left, ha]
   have hvalue (ν : ℕ) : (quadDiffOp (H⁻¹.map ((↑) : ℝ → ℂ)))^[ν] F x₀ = (D ^ ν) a 0 := by
-    rw [quadDiffOpCLM_toEuclideanCLM_pow_apply_of_eq H⁻¹ ν (F.smooth ⊤) ha 0, WithLp.ofLp_zero,
-      add_zero]
+    have haF : (fun x ↦ a (WithLp.toLp 2 x)) = fun x ↦ F (x₀ + x) :=
+      funext fun x ↦ by rw [ha, WithLp.ofLp_toLp]
+    rw [SchwartzMap.quadDiffOpCLM_toEuclideanCLM_pow_apply, haF, iterate_quadDiffOp_comp_add_left,
+      WithLp.ofLp_zero, add_zero]
   simp only [hvalue]
   rw [hint]
   refine (norm_integral_euclideanSpace_sub_sum_le hH hdet a n hlam).trans_eq ?_

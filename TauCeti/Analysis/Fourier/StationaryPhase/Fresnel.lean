@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Analysis.Distribution.SchwartzSpace.QuadDiffOp
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature

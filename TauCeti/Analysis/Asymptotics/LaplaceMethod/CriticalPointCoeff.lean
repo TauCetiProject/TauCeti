@@ -26,6 +26,8 @@ coefficients of Laplace's method and `ζ = i` those of stationary phase.
 * `TauCeti.quadDiffOp`, `TauCeti.criticalPointCoeff`: the definitions, with their defining
   formulas `TauCeti.quadDiffOp_apply` and `TauCeti.criticalPointCoeff_def`.
 * `TauCeti.contDiff_quadDiffOp`: the operator `quadDiffOp B` loses two orders of differentiability.
+* `TauCeti.quadDiffOp_comp_add_left`, `TauCeti.iterate_quadDiffOp_comp_add_left`: the operator
+  `quadDiffOp B` and its iterates commute with translations.
 * `TauCeti.criticalPointCoeff_zero`: the coefficient of order zero is `A(x₀)`.
 
 ## References
@@ -80,6 +82,24 @@ theorem contDiff_quadDiffOp (B : Matrix (Fin m) (Fin m) ℂ) {F : (Fin m → ℝ
   rw [heq]
   exact ContDiff.sum fun i _ ↦ ContDiff.sum fun j _ ↦
     contDiff_const.mul ((hF2.clm_apply contDiff_const).clm_apply contDiff_const)
+
+/-- The operator `quadDiffOp B` commutes with translations. -/
+theorem quadDiffOp_comp_add_left (B : Matrix (Fin m) (Fin m) ℂ) (F : (Fin m → ℝ) → ℂ)
+    (a x : Fin m → ℝ) : quadDiffOp B (fun y ↦ F (a + y)) x = quadDiffOp B F (a + x) := by
+  have h : fderiv ℝ (fun y ↦ F (a + y)) = fun y ↦ fderiv ℝ F (a + y) :=
+    funext fun _ ↦ fderiv_comp_add_left a
+  rw [quadDiffOp_apply, quadDiffOp_apply, h, fderiv_comp_add_left]
+
+/-- The iterates of the operator `quadDiffOp B` commute with translations. -/
+theorem iterate_quadDiffOp_comp_add_left (B : Matrix (Fin m) (Fin m) ℂ) (F : (Fin m → ℝ) → ℂ)
+    (a x : Fin m → ℝ) (n : ℕ) :
+    (quadDiffOp B)^[n] (fun y ↦ F (a + y)) x = (quadDiffOp B)^[n] F (a + x) := by
+  induction n generalizing F with
+  | zero => simp only [Function.iterate_zero_apply]
+  | succ n ih =>
+    have h : quadDiffOp B (fun y ↦ F (a + y)) = fun y ↦ quadDiffOp B F (a + y) :=
+      funext (quadDiffOp_comp_add_left B F a)
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, h, ih]
 
 /-- The defining formula of `criticalPointCoeff`. -/
 theorem criticalPointCoeff_def (ζ : ℂ) (phi : (Fin m → ℝ) → ℝ) (A : (Fin m → ℝ) → ℂ)

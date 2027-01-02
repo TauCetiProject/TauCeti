@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Distribution.LineDeriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
@@ -30,7 +31,11 @@ higher-order terms in the method of stationary phase.
 ## Main declarations
 
 * `SchwartzMap.quadDiffOpCLM`: the operator `D_T`, as a continuous linear map.
+* `SchwartzMap.quadDiffOpCLM_apply_eq_tensorLineDerivTwo`: its formula without a basis, as the
+  contraction of the second derivative with a tensor.
 * `SchwartzMap.quadDiffOpCLM_apply_eq_sum`: its formula in any orthonormal basis.
+* `SchwartzMap.quadDiffOpCLM_zero`, `SchwartzMap.quadDiffOpCLM_add`,
+  `SchwartzMap.quadDiffOpCLM_smul_apply`: it is linear in `T`.
 * `SchwartzMap.quadDiffOpCLM_id`: the operator of the identity is the Laplacian.
 * `SchwartzMap.fourier_quadDiffOpCLM_apply`, `SchwartzMap.fourier_quadDiffOpCLM_pow_apply`: the
   Fourier transform of `D_T u` and of `D_T^n u`.
@@ -66,22 +71,38 @@ noncomputable def quadDiffOpCLM (T : E →L[ℝ] E) : 𝓢(E, F) →L[𝕜] 𝓢
   ∑ i, lineDerivOpCLM 𝕜 𝓢(E, F) (T (stdOrthonormalBasis ℝ E i)) ∘L
     lineDerivOpCLM 𝕜 𝓢(E, F) (stdOrthonormalBasis ℝ E i)
 
-/-- The sum `∑ᵢ ∂_{T bᵢ} ∂_{bᵢ} u` as a contraction of the second derivative of `u` with a tensor
-that does not depend on the orthonormal basis `b`. -/
-private theorem sum_lineDerivOp_lineDerivOp_eq_tensorLineDerivTwo {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) (T : E →L[ℝ] E) (u : 𝓢(E, F)) :
-    ∑ i, ∂_{T (b i)} (∂_{b i} u) = tensorLineDerivTwo ℝ u
+/-- The operator `quadDiffOpCLM 𝕜 F T` without a basis: it contracts the second derivative with the
+image of the canonical tensor of `E` under `T ⊗ id`. -/
+theorem quadDiffOpCLM_apply_eq_tensorLineDerivTwo (T : E →L[ℝ] E) (u : 𝓢(E, F)) :
+    quadDiffOpCLM 𝕜 F T u = tensorLineDerivTwo ℝ u
       (TensorProduct.map (T : E →ₗ[ℝ] E) LinearMap.id
         (InnerProductSpace.canonicalCovariantTensor E)) := by
-  simp [InnerProductSpace.canonicalCovariantTensor_eq_sum E b,
-    tensorLineDerivTwo_eq_lineDerivOp_lineDerivOp]
+  rw [tensorLineDerivTwo_map_canonicalCovariantTensor_eq_sum (stdOrthonormalBasis ℝ E)]
+  simp [quadDiffOpCLM]
 
 /-- The operator `quadDiffOpCLM 𝕜 F T` in any orthonormal basis. -/
 theorem quadDiffOpCLM_apply_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (T : E →L[ℝ] E) (u : 𝓢(E, F)) : quadDiffOpCLM 𝕜 F T u = ∑ i, ∂_{T (b i)} (∂_{b i} u) := by
-  rw [sum_lineDerivOp_lineDerivOp_eq_tensorLineDerivTwo b,
-    ← sum_lineDerivOp_lineDerivOp_eq_tensorLineDerivTwo (stdOrthonormalBasis ℝ E)]
-  simp [quadDiffOpCLM]
+  rw [quadDiffOpCLM_apply_eq_tensorLineDerivTwo,
+    tensorLineDerivTwo_map_canonicalCovariantTensor_eq_sum b]
+  simp only [ContinuousLinearMap.coe_coe]
+
+/-- The operator of the zero endomorphism is zero. -/
+@[simp]
+theorem quadDiffOpCLM_zero : quadDiffOpCLM 𝕜 F (0 : E →L[ℝ] E) = 0 :=
+  ContinuousLinearMap.ext fun u ↦ by
+    simp [quadDiffOpCLM_apply_eq_tensorLineDerivTwo]
+
+/-- The operator `quadDiffOpCLM 𝕜 F T` is additive in `T`. -/
+theorem quadDiffOpCLM_add (S T : E →L[ℝ] E) :
+    quadDiffOpCLM 𝕜 F (S + T) = quadDiffOpCLM 𝕜 F S + quadDiffOpCLM 𝕜 F T :=
+  ContinuousLinearMap.ext fun u ↦ by
+    simp [quadDiffOpCLM_apply_eq_tensorLineDerivTwo, TensorProduct.map_add_left]
+
+/-- The operator `quadDiffOpCLM 𝕜 F T` is homogeneous in `T`. -/
+theorem quadDiffOpCLM_smul_apply (c : ℝ) (T : E →L[ℝ] E) (u : 𝓢(E, F)) :
+    quadDiffOpCLM 𝕜 F (c • T) u = c • quadDiffOpCLM 𝕜 F T u := by
+  simp [quadDiffOpCLM_apply_eq_tensorLineDerivTwo, TensorProduct.map_smul_left]
 
 /-- The operator of the identity is the Laplacian. -/
 @[simp]
