@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Point
 import TauCeti.AlgebraicGeometry.Scheme.LocallyClosed
+import TauCeti.AlgebraicGeometry.Stack.DeligneMumford
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 import TauCeti.RingTheory.Spectrum.Prime.GenericPoint
@@ -224,7 +225,8 @@ theorem IsFiniteTypePoint.exists_pointSetOfHom_eq {q : Y.pointSet} (hq : IsFinit
   -- `U ×_Y Spec K` is a nonempty algebraic space locally of finite type over `U`. Let `W` be an
   -- atlas of it.
   obtain ⟨W, w, hw⟩ :=
-    ((isRepresentableBySpaces_iff y).1 hy.isRepresentableBySpaces b).exists_smoothAtlas
+    ((isRepresentableBySpaces_iff y).1 hy.isRepresentableBySpaces b).exists_etaleAtlas
+  have hw := hw.smoothAtlas
   obtain ⟨r, -, -⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq b y
     ((pointSetMap_schemeEquivPointSet b x₀).trans
       (hx₀.trans (pointSetMap_schemeEquivPointSet y s).symm))

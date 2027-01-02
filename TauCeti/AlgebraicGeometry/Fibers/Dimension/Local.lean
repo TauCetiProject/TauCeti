@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 
 /-!
@@ -25,7 +27,9 @@ and postcomposing with it preserves local fibre dimension. For `f ≫ g` at `x` 
 For morphisms locally of finite type, `CategoryTheory.IsPullback.fiberDimAt_eq` identifies
 local fibre dimensions before and after arbitrary base change.
 
-When `f` is locally of finite type, its fibres are locally Noetherian. Thus `f.fiberDimAt x = 0`
+When `f` is locally of finite type, `f.fiberDimAt x` is a natural number
+(`AlgebraicGeometry.Scheme.Hom.exists_fiberDimAt_eq_natCast`), equal to `d` if `f` has pure relative
+dimension `d` near `x`. The fibres of `f` are then locally Noetherian. Thus `f.fiberDimAt x = 0`
 exactly when `f.asFiber x` is isolated in its fibre. By Mathlib's
 `Scheme.Hom.quasiFiniteAt_iff_isOpen_singleton_asFiber`, this zero locus is the open
 quasi-finite locus of `f`. This gives the zero case of upper semicontinuity of fibre dimension
@@ -76,6 +80,15 @@ theorem fiberDimAt_eq_topologicalKrullDimAt_preimage (f : X ⟶ Y) (x : X) :
     f.fiberDimAt x = topologicalKrullDimAt (f ⁻¹' {f x}) ⟨x, rfl⟩ := by
   rw [topologicalKrullDimAt_of_isHomeomorph _ (f.fiberHomeo (f x)).symm.isHomeomorph,
     topologicalKrullDimAt_fiber, fiberι_fiberHomeo_symm]
+
+/-- If the target of `f` has only one point, for instance if it is the spectrum of a field, the
+local fibre dimension of `f` at `x` is the local dimension of the source at `x`. -/
+theorem fiberDimAt_eq_topologicalKrullDimAt_of_subsingleton [Subsingleton Y] (f : X ⟶ Y) (x : X) :
+    f.fiberDimAt x = topologicalKrullDimAt X x := by
+  have huniv : f ⁻¹' {f x} = Set.univ := Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _
+  have h : IsOpen (f ⁻¹' {f x}) := huniv ▸ isOpen_univ
+  rw [fiberDimAt_eq_topologicalKrullDimAt_preimage]
+  exact h.isOpenEmbedding_subtypeVal.topologicalKrullDimAt_eq ⟨x, rfl⟩
 
 /-- Precomposition by a morphism inducing an open embedding on points preserves local fibre
 dimension. -/
@@ -164,6 +177,50 @@ is open. -/
 theorem isOpen_setOf_fiberDimAt_le_zero (f : X ⟶ Y) [LocallyOfFiniteType f] :
     IsOpen {x | f.fiberDimAt x ≤ 0} := by
   simpa [← f.fiberDimAt_eq_zero_iff_quasiFiniteAt, le_antisymm_iff] using f.isOpen_quasiFiniteAt
+
+/-- The local fibre dimension of a morphism locally of finite type and of pure relative dimension
+`d` is `d` at every point. -/
+theorem fiberDimAt_eq_of_pureRelativeDimension (d : ℕ) (f : X ⟶ Y) [LocallyOfFiniteType f]
+    [TauCeti.AlgebraicGeometry.PureRelativeDimension d f] (x : X) : f.fiberDimAt x = d := by
+  let _ : (f.fiber (f x)).Over (Spec (.of (Y.residueField (f x)))) :=
+    ⟨f.fiberToSpecResidueField (f x)⟩
+  have : LocallyOfFiniteType (f.fiber (f x) ↘ Spec (.of (Y.residueField (f x)))) :=
+    f.locallyOfFiniteType_fiberToSpecResidueField (f x)
+  rw [fiberDimAt_def]
+  exact TauCeti.AlgebraicGeometry.topologicalKrullDimAt_eq_of_isPureDimensional
+    (Y.residueField (f x))
+    (TauCeti.AlgebraicGeometry.PureRelativeDimension.isPureDimensional_fiber f (f x)) _
+
+/-- If `f` is locally of finite type and of pure relative dimension `d` on an open neighbourhood of
+`x`, then its local fibre dimension at `x` is `d`. -/
+theorem fiberDimAt_eq_of_pureRelativeDimension_ι_comp {d : ℕ} (f : X ⟶ Y) {V : X.Opens}
+    [LocallyOfFiniteType (V.ι ≫ f)] [TauCeti.AlgebraicGeometry.PureRelativeDimension d (V.ι ≫ f)]
+    {x : X} (hx : x ∈ V) : f.fiberDimAt x = d :=
+  (fiberDimAt_comp_of_isOpenImmersion V.ι f ⟨x, hx⟩).symm.trans
+    ((V.ι ≫ f).fiberDimAt_eq_of_pureRelativeDimension d _)
+
+/-- The local fibre dimension of a morphism locally of finite type is a natural number. -/
+theorem exists_fiberDimAt_eq_natCast (f : X ⟶ Y) [LocallyOfFiniteType f] (x : X) :
+    ∃ n : ℕ, f.fiberDimAt x = n := by
+  -- An affine open neighbourhood of the point in its fibre has finite dimension.
+  obtain ⟨(U : (f.fiber (f x)).Opens), hU, hxU, -⟩ :=
+    TopologicalSpace.Opens.isBasis_iff_nbhd.mp (f.fiber (f x)).isBasis_affineOpens
+      (U := ⊤) (x := f.asFiber x) (by simp)
+  have hU : IsAffineOpen U := hU
+  have : IsAffine U := hU
+  have hfin : topologicalKrullDim U ≠ ⊤ :=
+    TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType
+      (K := Y.residueField (f x)) (U.ι ≫ f.fiberToSpecResidueField (f x))
+  have hle : f.fiberDimAt x ≤ topologicalKrullDim U := by
+    rw [fiberDimAt_def]
+    exact topologicalKrullDimAt_le_of_isOpen U.isOpen hxU
+  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.1
+    (WithBot.bot_lt_coe (0 : ℕ∞) |>.trans_le (f.fiberDimAt_nonneg x)).ne'
+  have hd' : d ≠ ⊤ := by
+    rintro rfl
+    exact ne_top_of_le_ne_top hfin hle hd.symm
+  lift d to ℕ using hd'
+  exact ⟨d, hd.symm⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

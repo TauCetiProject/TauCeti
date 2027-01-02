@@ -54,6 +54,8 @@ over the open lift along the same inclusion.
   `coprod.desc f g` when it holds for `f` and for `g`.
 * `AlgebraicGeometry.IsZariskiLocalAtSource.pullback_snd_sigmaDesc_comp`: the property passes
   from each `pullback.snd (g i) s ≫ t` to `pullback.snd (Sigma.desc g) s ≫ t`.
+* `AlgebraicGeometry.Scheme.Hom.surjective_resLE_of_subset_image`: the restriction of `f` from an
+  open `U` of the source to an open of the target contained in the image of `U` is surjective.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_le_opensRange`: an open immersion
   restricts to an isomorphism over every open contained in its range.
 * `AlgebraicGeometry.Scheme.Hom.opensRange_preimage_ι_comp_of_le`: the inverse image under an
@@ -277,6 +279,14 @@ theorem Scheme.Hom.surjective_morphismRestrict_of_subset_range {V : Y.Opens}
   obtain ⟨z, hz⟩ := hV y.property
   exact ⟨⟨z, (Scheme.Hom.mem_preimage _).mpr (hz ▸ y.property)⟩,
     Subtype.ext ((morphismRestrict_base_coe _ _ _).trans hz)⟩
+
+/-- The restriction of `f` from an open `U` of the source to an open `V` of the target contained in
+the image of `U` is surjective. If `f` is open, `V` can be the image of `U`. -/
+theorem Scheme.Hom.surjective_resLE_of_subset_image {U : X.Opens} {V : Y.Opens}
+    (h : U ≤ f ⁻¹ᵁ V) (hV : (V : Set Y) ⊆ f '' U) : Surjective (f.resLE V U h) := by
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨u, hu, huy⟩ := hV y.property
+  exact ⟨⟨u, hu⟩, Subtype.ext ((f.coe_resLE_apply h ⟨u, hu⟩).trans huy)⟩
 
 /-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
 range. -/

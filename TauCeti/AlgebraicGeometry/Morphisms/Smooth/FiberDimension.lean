@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.AlgebraicGeometry.Fibers.Dimension.Local
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+
+/-!
+# Additivity of local dimension along smooth morphisms
+
+Let `f : X ⟶ Y` be a smooth morphism of schemes. Its local fibre dimension `f.fiberDimAt x` is the
+dimension at `x` of the fibre through `x`. It is the relative dimension of `f` near `x`, so it is
+locally constant on `X`.
+
+If `Y` is locally Noetherian, then `dim_x X = dim_{f x} Y + dim_x X_{f x}`. This is a case of a
+result on flat morphisms having a pure relative dimension near `x`, proved in
+`TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension`. That file also has the additivity of local
+fibre dimension for composites, `Scheme.Hom.fiberDimAt_comp_eq_add`, whose first factor need only be
+flat and locally of finite type.
+
+Étale morphisms preserve local dimension, and precomposing with one preserves local fibre dimension.
+These are the cases of an étale morphism in
+`Scheme.Hom.topologicalKrullDimAt_eq_of_flat_of_locallyQuasiFinite` and
+`Scheme.Hom.fiberDimAt_comp_of_flat_of_locallyQuasiFinite`.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.fiberDimAt_eq_of_smoothOfRelativeDimension`: the local fibre
+  dimension of a morphism smooth of relative dimension `n` is `n`.
+* `AlgebraicGeometry.Scheme.Hom.isLocallyConstant_fiberDimAt`: the local fibre dimension of a
+  smooth morphism is locally constant.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_add_of_smoothOfRelativeDimension`: the
+  dimension of the source of a surjective morphism smooth of relative dimension `n`.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDimAt_eq_add_fiberDimAt`: local dimension along a
+  smooth morphism.
+-/
+
+public section
+
+open CategoryTheory TauCeti TauCeti.AlgebraicGeometry
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Y : Scheme.{u}}
+
+/-- The local fibre dimension of a morphism smooth of relative dimension `n` is `n` at every
+point. -/
+theorem fiberDimAt_eq_of_smoothOfRelativeDimension (n : ℕ) (f : X ⟶ Y)
+    [SmoothOfRelativeDimension n f] (x : X) : f.fiberDimAt x = n :=
+  have : Smooth f := SmoothOfRelativeDimension.smooth n f
+  f.fiberDimAt_eq_of_pureRelativeDimension n x
+
+/-- The local fibre dimension of a smooth morphism is locally constant on the source. -/
+theorem isLocallyConstant_fiberDimAt (f : X ⟶ Y) [Smooth f] : IsLocallyConstant f.fiberDimAt := by
+  refine IsLocallyConstant.iff_exists_open _ |>.mpr fun x ↦ ?_
+  obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  exact ⟨V, V.isOpen, hx, fun y hy ↦
+    (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hy).trans
+      (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hx).symm⟩
+
+/-- If `f` is smooth of relative dimension `n` and surjective onto a locally Noetherian scheme `Y`,
+then `dim X = dim Y + n`. -/
+theorem topologicalKrullDim_eq_add_of_smoothOfRelativeDimension (n : ℕ) [IsLocallyNoetherian Y]
+    (f : X ⟶ Y) [SmoothOfRelativeDimension n f] [Surjective f] :
+    topologicalKrullDim X = topologicalKrullDim Y + n :=
+  have : Smooth f := SmoothOfRelativeDimension.smooth n f
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  f.topologicalKrullDim_eq_add_of_flat_of_pureRelativeDimension n
+
+/-- **Local dimension along a smooth morphism.** For `f : X ⟶ Y` smooth and `Y` locally Noetherian,
+`dim_x X = dim_{f x} Y + dim_x X_{f x}`. -/
+theorem topologicalKrullDimAt_eq_add_fiberDimAt [IsLocallyNoetherian Y] (f : X ⟶ Y) [Smooth f]
+    (x : X) : topologicalKrullDimAt X x = topologicalKrullDimAt Y (f x) + f.fiberDimAt x := by
+  obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hx]
+  exact f.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension hx
+
+end AlgebraicGeometry.Scheme.Hom

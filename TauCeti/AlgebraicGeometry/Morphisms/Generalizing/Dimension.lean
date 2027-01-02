@@ -41,8 +41,15 @@ with an open part of the fibre of `f`, along which coheights agree by
 * `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_add_coheight_preimage`: for a generalizing
   morphism, such as a flat one, the codimension of a point is that of its image plus that in its
   fibre.
+* `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_add_coheight_asFiber`: the same formula for
+  the codimension in the scheme-theoretic fibre.
 * `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_apply_iff_isFiberGenericPoint`: hence `x` has
   the codimension of its image exactly when it is a generic point of its fibre.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_iSup_coheight_add_fiber`: the dimension of
+  the source is the supremum over the points of the target of their codimension plus the dimension
+  of the fibre.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_add_of_generalizingMap`: if all fibres have
+  dimension `d`, the dimension of the source is that of the target plus `d`.
 
 ## References
 
@@ -125,5 +132,33 @@ theorem Scheme.Hom.coheight_eq_coheight_apply_iff_isFiberGenericPoint [IsLocally
       (TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top x)).ne
   rw [hadd, ← f.coheight_preimage_eq_zero_iff_isFiberGenericPoint]
   simp [hx]
+
+/-- **Dimension formula for generalizing morphisms, for the scheme-theoretic fibre.** For a morphism
+`f : X ⟶ Y` from a locally Noetherian scheme whose underlying map is generalizing, for instance a
+flat morphism, the codimension of a point `x` is the codimension of `f x` plus the codimension of
+`x` in the scheme-theoretic fibre of `f` over `f x`. -/
+theorem Scheme.Hom.coheight_eq_coheight_add_coheight_asFiber [IsLocallyNoetherian X]
+    (f : X ⟶ Y) (hf : GeneralizingMap f) (x : X) :
+    coheight x = coheight (f x) + coheight (f.asFiber x) := by
+  rw [f.coheight_eq_coheight_add_coheight_preimage hf x, f.coheight_fiber_asFiber x]
+
+/-- **The dimension of the source of a generalizing morphism.** If `X` is locally Noetherian and
+generizations lift along `f : X ⟶ Y`, for instance if `f` is flat, then the dimension of `X` is the
+supremum over the points `y` of `Y` of the codimension of `y` plus the dimension of the fibre over
+`y`. Empty fibres contribute bottom. -/
+theorem Scheme.Hom.topologicalKrullDim_eq_iSup_coheight_add_fiber [IsLocallyNoetherian X]
+    (f : X ⟶ Y) (hf : GeneralizingMap f) :
+    topologicalKrullDim X =
+      ⨆ y : Y, (coheight y : WithBot ℕ∞) + topologicalKrullDim (f.fiber y) := by
+  simp_rw [TauCeti.topologicalKrullDim_eq_iSup_coheight]
+  exact f.iSup_eq_iSup_add_iSup_fiber (f.coheight_eq_coheight_add_coheight_asFiber hf)
+
+/-- Let `X` be locally Noetherian and let generizations lift along `f : X ⟶ Y`, for instance let `f`
+be flat. If all fibres of `f` have dimension `d`, then `dim X = dim Y + d`. -/
+theorem Scheme.Hom.topologicalKrullDim_eq_add_of_generalizingMap [IsLocallyNoetherian X] (f : X ⟶ Y)
+    (hf : GeneralizingMap f) (d : WithBot ℕ∞) (hd : ∀ y, topologicalKrullDim (f.fiber y) = d) :
+    topologicalKrullDim X = topologicalKrullDim Y + d := by
+  simp_rw [TauCeti.topologicalKrullDim_eq_iSup_coheight] at hd ⊢
+  exact f.iSup_eq_iSup_add_of_iSup_fiber_eq (f.coheight_eq_coheight_add_coheight_asFiber hf) hd
 
 end AlgebraicGeometry
