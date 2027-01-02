@@ -13,15 +13,19 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 /-!
 # Top-degree continuous alternating forms
 
-Top-degree continuous alternating maps over a commutative ring, with values in any module, are
-determined by their value on a basis (`ContinuousAlternatingMap.apply_eq_det_smul`), which vanishes
-only for the zero map (`ContinuousAlternatingMap.map_basis_eq_zero_iff`). Any scalar-valued
-top-degree form `ω` and module-valued top-degree map `ω'` satisfy `ω u • ω' v = ω v • ω' u`
-(`ContinuousAlternatingMap.apply_smul_apply_comm`). On a free module of rank the degree, `ω u = 1`
-turns this into `ω' v = ω v • ω' u` (`ContinuousAlternatingMap.apply_eq_smul_of_apply_eq_one`).
-Moreover, proportionality on a basis extends to every tuple even across an equivalence of finite
-index types (`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`, with a `Fin.cast`
-specialization `ContinuousAlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis`). Pullback by
+Top-degree continuous alternating maps over any semiring, with values in any module, are determined
+by their value on a basis (`ContinuousAlternatingMap.map_basis_inj`), which vanishes only for the
+zero map (`ContinuousAlternatingMap.map_basis_eq_zero_iff`). Hence proportionality on a basis
+extends to every tuple, even across an equivalence of finite index types
+(`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`, with a `Fin.cast`
+specialization `ContinuousAlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis`). Over a
+commutative semiring, any scalar-valued top-degree form `ω` and module-valued top-degree map `ω'`
+satisfy `ω u • ω' v = ω v • ω' u` (`ContinuousAlternatingMap.apply_smul_apply_comm`). On a free
+module of rank the degree, `ω u = 1` turns this into `ω' v = ω v • ω' u`
+(`ContinuousAlternatingMap.apply_eq_smul_of_apply_eq_one`).
+
+Over a commutative ring the value on a tuple is the value on the basis times a determinant
+(`ContinuousAlternatingMap.apply_eq_det_smul`). Pullback by
 a continuous linear endomorphism scales the map by its determinant
 (`ContinuousAlternatingMap.compContinuousLinearMap_eq_det_smul`), and pullback along a continuous
 linear map `A : E → F` scales the value on a basis `b` of `E` by `det (C⁻¹ ∘ A)` for any linear
@@ -42,13 +46,14 @@ A top-degree form on `ι → R`, with values in any module, that is the determin
 vector vanishes exactly when that vector does
 (`ContinuousAlternatingMap.eq_zero_iff_of_apply_eq_det_smul`).
 
-Over a field, if a scalar-valued top-degree form `ω` does not vanish on a tuple `u`, then every
-module-valued top-degree map `ω'` satisfies `ω' v = (ω v / ω u) • ω' u`
+Over a division ring, if a scalar-valued top-degree form `ω` does not vanish on a tuple `u`, then
+every module-valued top-degree map `ω'` satisfies `ω' v = (ω v / ω u) • ω' u`
 (`ContinuousAlternatingMap.apply_eq_div_smul`).
 
-A top-degree form on a product `V × W` that agrees with a product of top-degree forms on `V` and
-`W` on one block basis `((B₁, 0), (0, B₂))` agrees with it on every block family
-`((u, 0), (0, w))` (`ContinuousAlternatingMap.apply_sumElim_eq_smul_of_apply_basis` and
+Over a commutative semiring, a top-degree form on a product `V × W` that agrees with a product of
+top-degree forms on `V` and `W` on one block basis `((B₁, 0), (0, B₂))` agrees with it on every
+block family `((u, 0), (0, w))`
+(`ContinuousAlternatingMap.apply_sumElim_eq_smul_of_apply_basis` and
 `ContinuousAlternatingMap.apply_append_eq_smul_of_apply_basis`). Here the form on `W`, and with it
 the form on `V × W`, may take values in any module.
 
@@ -60,6 +65,77 @@ multiplication on the codomain.
 public section
 
 namespace ContinuousAlternatingMap
+
+section Semiring
+
+variable {R E F ι : Type*} [Semiring R]
+  [AddCommMonoid E] [Module R E] [TopologicalSpace E]
+  [AddCommMonoid F] [Module R F] [TopologicalSpace F]
+
+/-- **A top-degree continuous alternating map is determined by its value on a basis.** Neither the
+scalars nor the modules need subtraction, and the scalars need not commute. -/
+theorem map_basis_inj [Finite ι] (b : Module.Basis ι R E) {ω ω' : E [⋀^ι]→L[R] F} :
+    ω b = ω' b ↔ ω = ω' :=
+  (AlternatingMap.map_basis_inj b (f := ω.toAlternatingMap) (g := ω'.toAlternatingMap)).trans
+    toAlternatingMap_injective.eq_iff
+
+/-- A top-degree continuous alternating map vanishes on a basis exactly when it is zero. -/
+@[simp]
+theorem map_basis_eq_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] F) (b : Module.Basis ι R E) :
+    ω b = 0 ↔ ω = 0 :=
+  map_basis_inj b (ω' := 0)
+
+/-- A nonzero top-degree continuous alternating map is nonzero on every basis. -/
+theorem map_basis_ne_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] F) (b : Module.Basis ι R E) :
+    ω b ≠ 0 ↔ ω ≠ 0 :=
+  not_congr (ω.map_basis_eq_zero_iff b)
+
+/-- Proportionality of top-degree continuous alternating maps on a basis extends to every tuple,
+even when their finite index types are identified by an equivalence. The factor may be any
+scalar whose action on the codomain commutes with that of `R`. -/
+theorem apply_comp_equiv_eq_smul_of_apply_basis {ι' S : Type*} [Finite ι]
+    [DistribSMul S F] [SMulCommClass R S F] (e : ι' ≃ ι) (α : E [⋀^ι']→L[R] F)
+    (ω : E [⋀^ι]→L[R] F) (B : Module.Basis ι R E) (c : S) (hB : α (B ∘ e) = c • ω B)
+    (v : ι → E) :
+    α (v ∘ e) = c • ω v :=
+  AlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis e α.toAlternatingMap ω.toAlternatingMap
+    B c hB v
+
+/-- `Fin.cast` specialization of
+`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`. -/
+theorem apply_comp_fin_cast_eq_smul_of_apply_basis {S : Type*} [DistribSMul S F]
+    [SMulCommClass R S F] {m n : ℕ} (h : m = n) (α : E [⋀^Fin m]→L[R] F)
+    (ω : E [⋀^Fin n]→L[R] F) (B : Module.Basis (Fin n) R E) (c : S)
+    (hB : α (B ∘ Fin.cast h) = c • ω B) (v : Fin n → E) :
+    α (v ∘ Fin.cast h) = c • ω v :=
+  AlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis h α.toAlternatingMap
+    ω.toAlternatingMap B c hB v
+
+end Semiring
+
+section CommSemiring
+
+variable {R E F ι : Type*} [CommSemiring R] [TopologicalSpace R]
+  [AddCommMonoid E] [Module R E] [TopologicalSpace E]
+  [AddCommMonoid F] [Module R F] [TopologicalSpace F]
+
+/-- **Proportionality of top-degree continuous alternating maps over a commutative semiring.**
+Given a finite basis `b` of `E`, any scalar-valued top-degree form `ω` and module-valued top-degree
+map `ω'` satisfy `ω u • ω' v = ω v • ω' u` for all tuples `u` and `v`. -/
+theorem apply_smul_apply_comm [Finite ι] (b : Module.Basis ι R E)
+    (ω : E [⋀^ι]→L[R] R) (ω' : E [⋀^ι]→L[R] F) (u v : ι → E) :
+    ω u • ω' v = ω v • ω' u :=
+  AlternatingMap.apply_smul_apply_comm b ω.toAlternatingMap ω'.toAlternatingMap u v
+
+/-- **A top-degree map is determined by its value where a scalar form takes the value `1`**: on a
+free module whose rank is the number of variables, `φ v = ω v • φ b` whenever `ω b = 1`, for `φ`
+with values in any module. -/
+theorem apply_eq_smul_of_apply_eq_one [Fintype ι] [Module.Free R E]
+    (h : Module.finrank R E = Fintype.card ι) (φ : E [⋀^ι]→L[R] F) (ω : E [⋀^ι]→L[R] R)
+    {b : ι → E} (hb : ω b = 1) (v : ι → E) : φ v = ω v • φ b :=
+  AlternatingMap.apply_eq_smul_of_apply_eq_one h φ.toAlternatingMap ω.toAlternatingMap hb v
+
+end CommSemiring
 
 section CommRing
 
@@ -79,40 +155,6 @@ theorem apply_eq_det_mul [TopologicalSpace R] [Fintype ι] [DecidableEq ι] (ω 
     (b : Module.Basis ι R E) (v : ι → E) :
     ω v = b.det v * ω b := by
   rw [apply_eq_det_smul ω b v, smul_eq_mul]
-
-/-- **Proportionality of top-degree continuous alternating maps over a commutative ring.** Given a
-finite basis `b` of `E`, any scalar-valued top-degree form `ω` and module-valued top-degree map
-`ω'` satisfy `ω u • ω' v = ω v • ω' u` for all tuples `u` and `v`. -/
-theorem apply_smul_apply_comm [TopologicalSpace R] [Finite ι] (b : Module.Basis ι R E)
-    (ω : E [⋀^ι]→L[R] R) (ω' : E [⋀^ι]→L[R] F) (u v : ι → E) :
-    ω u • ω' v = ω v • ω' u :=
-  AlternatingMap.apply_smul_apply_comm b ω.toAlternatingMap ω'.toAlternatingMap u v
-
-/-- **A top-degree map is determined by its value where a scalar form takes the value `1`**: on a
-free module whose rank is the number of variables, `φ v = ω v • φ b` whenever `ω b = 1`, for `φ`
-with values in any module. -/
-theorem apply_eq_smul_of_apply_eq_one [TopologicalSpace R] [Fintype ι] [Module.Free R E]
-    (h : Module.finrank R E = Fintype.card ι) (φ : E [⋀^ι]→L[R] F) (ω : E [⋀^ι]→L[R] R)
-    {b : ι → E} (hb : ω b = 1) (v : ι → E) : φ v = ω v • φ b :=
-  AlternatingMap.apply_eq_smul_of_apply_eq_one h φ.toAlternatingMap ω.toAlternatingMap hb v
-
-/-- Proportionality of top-degree continuous alternating maps on a basis extends to every tuple,
-even when their finite index types are identified by an equivalence. -/
-theorem apply_comp_equiv_eq_smul_of_apply_basis {ι' : Type*} [Finite ι] (e : ι' ≃ ι)
-    (α : E [⋀^ι']→L[R] F) (ω : E [⋀^ι]→L[R] F) (B : Module.Basis ι R E) (c : R)
-    (hB : α (B ∘ e) = c • ω B) (v : ι → E) :
-    α (v ∘ e) = c • ω v :=
-  AlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis e α.toAlternatingMap ω.toAlternatingMap
-    B c hB v
-
-/-- `Fin.cast` specialization of
-`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`. -/
-theorem apply_comp_fin_cast_eq_smul_of_apply_basis {m n : ℕ} (h : m = n)
-    (α : E [⋀^Fin m]→L[R] F) (ω : E [⋀^Fin n]→L[R] F) (B : Module.Basis (Fin n) R E) (c : R)
-    (hB : α (B ∘ Fin.cast h) = c • ω B) (v : Fin n → E) :
-    α (v ∘ Fin.cast h) = c • ω v :=
-  AlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis h α.toAlternatingMap
-    ω.toAlternatingMap B c hB v
 
 /-- **An endomorphism scales a top-degree continuous alternating map by its determinant.** Here
 `ω` is of top degree in the sense that its index type indexes a basis `b` of `E`; the basis does
@@ -145,18 +187,6 @@ theorem compContinuousLinearMap_apply_basis [Finite ι] (ω : E [⋀^ι]→L[R] 
     (ω.compContinuousLinearMap A) b = A.toLinearMap.det • ω b := by
   simpa [Module.Basis.coe_map, Function.comp_def] using
     compContinuousLinearMap_apply_basis_map ω b A (LinearEquiv.refl R E)
-
-/-- A top-degree continuous alternating map vanishes on a basis exactly when it is zero. -/
-@[simp]
-theorem map_basis_eq_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] F) (b : Module.Basis ι R E) :
-    ω b = 0 ↔ ω = 0 := by
-  rw [← coe_toAlternatingMap, AlternatingMap.map_basis_eq_zero_iff',
-    ← toAlternatingMap_zero, toAlternatingMap_injective.eq_iff]
-
-/-- A nonzero top-degree continuous alternating map is nonzero on every basis. -/
-theorem map_basis_ne_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] F) (b : Module.Basis ι R E) :
-    ω b ≠ 0 ↔ ω ≠ 0 :=
-  not_congr (ω.map_basis_eq_zero_iff b)
 
 /-- A top-degree form on `ι → R` with values in any module, which is the determinant form times
 a fixed vector `c`, vanishes exactly when `c` does. -/
@@ -221,29 +251,29 @@ theorem compContinuousLinearMap_eq_zero_of_finrank_range_lt {G : Type uG} [AddCo
 
 end AboveTopDegree
 
-section Field
+section DivisionRing
 
-variable {K E F ι : Type*} [Field K] [TopologicalSpace K]
+variable {K E F ι : Type*} [DivisionRing K] [TopologicalSpace K]
   [AddCommGroup E] [Module K E] [TopologicalSpace E]
   [AddCommGroup F] [Module K F] [TopologicalSpace F]
 
 /-- **A top-degree continuous alternating map is determined by any tuple on which a scalar
-top-degree form does not vanish.** Over a field `K`, if `ω` is a scalar-valued top-degree form on
-`E` with `ω u ≠ 0`, then every module-valued top-degree map `ω'` on `E` satisfies
+top-degree form does not vanish.** Over a division ring `K`, if `ω` is a scalar-valued top-degree
+form on `E` with `ω u ≠ 0`, then every module-valued top-degree map `ω'` on `E` satisfies
 `ω' v = (ω v / ω u) • ω' u`. -/
 theorem apply_eq_div_smul [Fintype ι] (hE : Module.finrank K E = Fintype.card ι)
     (ω : E [⋀^ι]→L[K] K) (ω' : E [⋀^ι]→L[K] F) {u : ι → E} (hω : ω u ≠ 0) (v : ι → E) :
     ω' v = (ω v / ω u) • ω' u :=
   AlternatingMap.apply_eq_div_smul hE ω.toAlternatingMap ω'.toAlternatingMap hω v
 
-end Field
+end DivisionRing
 
 section Prod
 
-variable {R V W : Type*} [CommRing R] [TopologicalSpace R]
-  [AddCommGroup V] [Module R V] [TopologicalSpace V]
-  [AddCommGroup W] [Module R W] [TopologicalSpace W]
-  {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSpace N]
+variable {R V W : Type*} [CommSemiring R] [TopologicalSpace R]
+  [AddCommMonoid V] [Module R V] [TopologicalSpace V]
+  [AddCommMonoid W] [Module R W] [TopologicalSpace W]
+  {N : Type*} [AddCommMonoid N] [Module R N] [TopologicalSpace N]
 
 /-- **Top-degree forms on a product are multiplicative on block families once they are on one
 block basis.** Let `Φ`, `Φ₁`, and `Φ₂` be top-degree forms on `V × W`, `V`, and `W`, where `Φ₁` is

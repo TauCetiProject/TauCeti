@@ -107,7 +107,8 @@ theorem pairedWedge_eq_zero_iff_compContinuousLinearMap_subtypeL_eq_zero
   -- A top-degree form vanishes exactly when this restricted interior product does.
   rw [← toAlternatingMap_injective.eq_iff, toAlternatingMap_zero,
     ← AlternatingMap.domDomCongr_eq_zero_iff (finCongr (Nat.add_comm 1 l)),
-    ← AlternatingMap.curryLeft_compLinearMap_subtype_eq_zero_iff hn _ ((hf r).trans hr), hι,
+    ← AlternatingMap.curryLeft_compLinearMap_subtype_eq_zero_iff hn _
+      (((hf r).trans hr).symm ▸ IsSMulRegular.one ℝ), hι,
     ← toAlternatingMap_zero, toAlternatingMap_injective.eq_iff]
 
 /-- **A wedge with a covector kills the forms vanishing on its kernel.** Let `N` be the kernel of a
