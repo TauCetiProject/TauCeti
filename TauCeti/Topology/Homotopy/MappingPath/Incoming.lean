@@ -49,7 +49,12 @@ variable (f : C(B, K)) (k : K)
 def incomingHomeomorph : MappingPathFiber f k ≃ₜ IncomingMappingPathFiber f k :=
   ((Homeomorph.refl B).prodCongr (symmHomeomorph.arrowCongr (Homeomorph.refl K))).subtype
     fun p ↦ by
-      simpa [Homeomorph.arrowCongr, symmHomeomorph] using
+      have hrev (γ : C(I, K)) (t : I) :
+          (symmHomeomorph.arrowCongr (Homeomorph.refl K)) γ t = γ (σ t) := rfl
+      -- The product homeomorphism acts separately on the source point and the path.
+      change _ ↔ (symmHomeomorph.arrowCongr (Homeomorph.refl K)) p.2 0 = k ∧
+        (symmHomeomorph.arrowCongr (Homeomorph.refl K)) p.2 1 = f p.1
+      simpa only [hrev, symm_zero, symm_one] using
         (and_comm : (p.2 0 = f p.1 ∧ p.2 1 = k) ↔ (p.2 1 = k ∧ p.2 0 = f p.1))
 
 @[simp]
@@ -91,15 +96,15 @@ def toPath (q : IncomingMappingPathFiber f k) : Path k (f q.val.1) :=
 theorem toPath_apply (q : IncomingMappingPathFiber f k) (t : I) :
     toPath f k q t = q.val.2 t := (rfl)
 
--- The source coordinate is definitionally preserved by the inverse homeomorphism,
--- so both paths have the same target endpoint.
-private theorem toPath_incomingHomeomorph_symm (q : IncomingMappingPathFiber f k) :
-    (MappingPathFiber.toPath f k ((incomingHomeomorph f k).symm q)).symm = toPath f k q := by
+/-- The path of the corresponding outgoing point reverses to the original incoming path. -/
+theorem toPath_incomingHomeomorph_symm (q : IncomingMappingPathFiber f k) :
+    (MappingPathFiber.toPath f k ((incomingHomeomorph f k).symm q)).symm.cast rfl
+      (congrArg f (MappingPathFiber.incomingHomeomorph_symm_apply_fst f k q).symm) =
+        toPath f k q := by
   apply Path.ext
   funext t
-  simp only [Path.symm_apply, Function.comp_apply, MappingPathFiber.coe_toPath,
-    MappingPathFiber.incomingHomeomorph_symm_apply_snd, symm_symm]
-  exact (toPath_apply f k q t).symm
+  simp only [Path.cast_coe, Path.symm_apply, Function.comp_apply, MappingPathFiber.coe_toPath,
+    MappingPathFiber.incomingHomeomorph_symm_apply_snd, symm_symm, toPath_apply]
 
 /-- Incoming fibre points are determined by their source point and the values of their path. -/
 theorem ext {q q' : IncomingMappingPathFiber f k} (h₁ : proj f k q = proj f k q')
@@ -191,9 +196,10 @@ theorem map_ofFiber (a : C(B, B')) (b : C(K, K')) (h : b.comp f = g.comp a)
 
 /-- The identity square induces the identity on the incoming fibre. -/
 @[simp]
-theorem map_id : map (f := f) (g := f) (k := k) (l := k) (.id B) (.id K) (by simp) rfl =
-    ContinuousMap.id (IncomingMappingPathFiber f k) := by
-  simp [map, Homeomorph.arrowCongr]
+theorem map_id : map (f := f) (g := f) (k := k) (l := k) (.id B) (.id K) (by simp) (id_apply k) =
+      ContinuousMap.id (IncomingMappingPathFiber f k) := by
+  ext q : 1
+  simp [map_apply]
 
 /-- Incoming fibre maps compose with their commuting squares. -/
 @[simp]
@@ -203,7 +209,9 @@ theorem map_comp {B'' K'' : Type*} [TopologicalSpace B''] [TopologicalSpace K'']
     (h' : b'.comp g = j.comp a') (hk' : b' l = m) :
     (map a' b' h' hk').comp (map a b h hk) =
       map (a'.comp a) (b'.comp b) (by
-        rw [comp_assoc, h, ← comp_assoc, h', comp_assoc]) ((congrArg b' hk).trans hk') := by
+        ext x : 1
+        exact (congrArg b' (ContinuousMap.congr_fun h x)).trans
+          (ContinuousMap.congr_fun h' (a x))) ((congrArg b' hk).trans hk') := by
   ext q : 1
   apply Subtype.ext
   simp [comp_assoc]
@@ -267,7 +275,7 @@ theorem _root_.ContinuousMap.Homotopy.incomingMappingPathFiberSqMap_apply_snd
       -- The reversal keeps the source point, hence the track has the same endpoints.
       exact congrArg (fun δ : Path k (f q.val.1) ↦
         ((δ.map b.continuous).trans (H.evalAt q.val.1).symm) t)
-        (toPath_incomingHomeomorph_symm f k q)
+        ((Path.cast_rfl_rfl γ.symm).symm.trans (toPath_incomingHomeomorph_symm f k q))
 
 end Functoriality
 
@@ -317,7 +325,8 @@ theorem transport_apply_snd {l : K} (ω : Path k l)
     -- The inverse homeomorphism preserves the source coordinate definitionally.
     _ = _ := congrArg (fun γ : Path l (f q.val.1) ↦ γ t)
       ((Path.trans_symm _ _).trans
-        (congrArg (ω.symm.trans ·) (toPath_incomingHomeomorph_symm f k q)))
+        (congrArg (ω.symm.trans ·)
+          ((Path.cast_rfl_rfl _).symm.trans (toPath_incomingHomeomorph_symm f k q))))
 
 /-- The paths of the incoming fibre give the homotopy from the constant map to
 the composite with the source projection. -/
@@ -362,11 +371,13 @@ theorem lift_apply_fst (H : (ContinuousMap.const X k).Homotopy (f.comp c)) (x : 
 @[simp]
 theorem lift_apply_snd (H : (ContinuousMap.const X k).Homotopy (f.comp c)) (x : X) (t : I) :
     (lift f k c H x).val.2 t = H (t, x) := by
-  rw [← incomingHomeomorph_comp_lift, comp_apply, Homeomorph.coe_toContinuousMap,
-    MappingPathFiber.incomingHomeomorph_apply_snd, ← MappingPathFiber.Lift.path_apply]
-  exact (DFunLike.congr_fun (MappingPathFiber.path_liftEquivHomotopy_symm H.symm x) (σ t)).trans
-    ((Homotopy.evalAt_apply H.symm x (σ t)).trans (by
-      simp only [Homotopy.symm_apply, symm_symm]))
+  calc
+    _ = H.symm.evalAt x (σ t) := by
+      simp only [← incomingHomeomorph_comp_lift, comp_apply, Homeomorph.coe_toContinuousMap,
+        MappingPathFiber.incomingHomeomorph_apply_snd, ← MappingPathFiber.Lift.path_apply]
+      exact DFunLike.congr_fun (MappingPathFiber.path_liftEquivHomotopy_symm H.symm x) (σ t)
+    _ = _ := (Homotopy.evalAt_apply H.symm x (σ t)).trans (by
+      simp only [Homotopy.symm_apply, symm_symm])
 
 /-- A lift over `c` amounts to a homotopy from the constant map at `k` to `f ∘ c`. -/
 def liftEquivHomotopy :
@@ -380,11 +391,9 @@ def liftEquivHomotopy :
     apply Subtype.ext
     ext x : 1
     apply ext f k
-    · change proj f k (lift f k c _ x) = proj f k (l.val x)
-      simpa only [proj_apply, lift_apply_fst, comp_apply] using
+    · simpa only [← comp_apply, proj_comp_lift] using
         (DFunLike.congr_fun l.property x).symm
     · intro t
-      change toPath f k (lift f k c _ x) t = toPath f k (l.val x) t
       simp only [toPath_apply, lift_apply_snd, Homotopy.cast_apply,
         Homotopy.compContinuousMap_apply, projHomotopy_apply]
   right_inv H := by

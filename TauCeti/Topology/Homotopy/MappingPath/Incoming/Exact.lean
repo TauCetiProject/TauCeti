@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
+public import TauCeti.Topology.Homotopy.HomotopyGroup.TransAt
 public import TauCeti.Topology.Homotopy.MappingPath.Exact
 public import TauCeti.Topology.Homotopy.MappingPath.Incoming
-import TauCeti.Topology.Homotopy.HomotopyGroup.TransAt
 
 /-!
 # The boundary in incoming mapping-path coordinates
@@ -136,13 +136,12 @@ noncomputable def incomingHomotopyFiberBoundaryHom [DecidableEq N] [Nonempty N] 
   (HomotopyGroup.homeomorphMulEquivOfEq (incomingHomeomorph p.hom b)
     (incomingHomeomorph_ofFiber p.hom b e)).toMonoidHom.comp (homotopyFiberBoundaryHom p e N)
 
+/-- The bundled boundary has the same underlying function as the pointed-set boundary. -/
 @[simp]
-theorem incomingHomotopyFiberBoundaryHom_apply [DecidableEq N] [Nonempty N]
-    (a : HomotopyGroup (Option N) B b) :
-    incomingHomotopyFiberBoundaryHom p e N a = incomingHomotopyFiberBoundary p e N a := by
-  rw [incomingHomotopyFiberBoundaryHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    HomotopyGroup.homeomorphMulEquivOfEq_apply, coe_homotopyFiberBoundaryHom]
-  exact (incomingHomotopyFiberBoundary_eq_map p e N a).symm
+theorem coe_incomingHomotopyFiberBoundaryHom [DecidableEq N] [Nonempty N] :
+    ⇑(incomingHomotopyFiberBoundaryHom p e N) = incomingHomotopyFiberBoundary p e N := by
+  funext a
+  simp [incomingHomotopyFiberBoundaryHom, incomingHomotopyFiberBoundary_eq_map]
 
 variable {N} in
 private theorem incomingHomotopyFiberBoundary_mk_outgoing (γ : Ω^ (Option N) B b) :
@@ -172,16 +171,18 @@ theorem incomingHomotopyFiberBoundary_mk [DecidableEq (Option N)] (γ : Ω^ (Opt
 variable {N} in
 /-- Reading increasing-time paths into the incoming fibre gives the boundary of the inverse
 class. This is negation on the additive homotopy groups. -/
+@[simp]
 theorem incomingHomotopyFiberBoundary_inv_mk [DecidableEq N]
     (γ : Ω^ (Option N) B b) :
     incomingHomotopyFiberBoundary p e N (⟦γ⟧ : HomotopyGroup (Option N) B b)⁻¹ =
       ⟦incomingHomotopyFiberLoop p e γ⟧ := by
-  refine (congrArg (incomingHomotopyFiberBoundary p e N)
-    (HomotopyGroup.inv_spec (i := none))).trans ?_
-  rw [incomingHomotopyFiberBoundary_mk_outgoing]
-  unfold incomingHomotopyFiberLoop
-  -- The cube reflection is independent of the choice of decidable equality.
-  congr 4
+  rw [HomotopyGroup.inv_spec (i := none), incomingHomotopyFiberBoundary_mk]
+  have h : GenLoop.symmAt none (GenLoop.symmAt none γ) = γ := by
+    apply GenLoop.ext
+    intro u
+    obtain ⟨⟨s, t⟩, rfl⟩ := (piOptionEquivProdHomeomorph fun _ ↦ I).symm.surjective u
+    simp only [GenLoop.symmAt_none_apply, symm_symm]
+  rw [h]
 
 end Boundary
 

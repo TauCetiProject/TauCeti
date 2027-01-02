@@ -95,6 +95,7 @@ theorem symmAt_apply (i : N) (f : Ω^ N X x) (t : I^N) :
 omit [DecidableEq N] in
 /-- Splitting off the `none` coordinate, reversal reflects the interval and fixes the other
 coordinates. -/
+@[simp high]
 theorem symmAt_none_apply [DecidableEq (Option N)] (f : Ω^ (Option N) X x) (s : I) (t : I^N) :
     symmAt none f ((piOptionEquivProdHomeomorph fun _ ↦ I).symm (s, t)) =
       f ((piOptionEquivProdHomeomorph fun _ ↦ I).symm (σ s, t)) := by
