@@ -17,7 +17,9 @@ The monoid structure on `S' ×_S G` over `S'` is transported from the monoidal p
 through pullback symmetry. Its unit is the base change of the unit section of `G`. The morphisms
 `S'' ×_S G ⟶ S' ×_S G` induced by `S'' ⟶ S'` and the iterated base change
 `S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` are compatible with the units and the multiplications, and
-so is the pullback symmetry `S' ×_S G ≅ G ×_S S'` to the base change `(Over.pullback g).obj G`.
+so is the pullback symmetry `S' ×_S G ≅ G ×_S S'` to the base change `(Over.pullback g).obj G`,
+which is therefore an isomorphism of monoid schemes
+(`TauCeti.GroupScheme.isMonHom_isoMk_pullbackSymmetry_hom`).
 The identifications `S ×_S G ≅ G` and `S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` of base changes along an
 identity and along a composite are isomorphisms of monoid schemes
 (`TauCeti.GroupScheme.isMonHom_pullbackLeftIdIso_hom`,
@@ -318,6 +320,20 @@ theorem baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom :
   have h := Over.mul_hom_left e.inv
   simp only [e, Over.isoMk_inv_left, hsymm] at h
   exact h
+
+/-- The pullback symmetry `S' ×_S G ≅ G ×_S S'` is a homomorphism of monoid schemes to the base
+change `(Over.pullback g).obj G`. -/
+instance isMonHom_isoMk_pullbackSymmetry_hom :
+    IsMonHom (Over.isoMk (pullbackSymmetry g G.hom) (pullbackSymmetry_hom_comp_snd g G.hom) :
+      Over.mk (pullback.fst g G.hom) ≅ (Over.pullback g).obj G).hom where
+  one_hom := by
+    ext1
+    simpa only [Over.comp_left, Over.isoMk_hom_left] using
+      baseChangeMonObj_one_left_comp_pullbackSymmetry_hom g
+  mul_hom := by
+    ext1
+    simpa only [Over.comp_left, Over.isoMk_hom_left, Over.tensorHom_left] using
+      baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom g
 
 end PullbackFunctor
 

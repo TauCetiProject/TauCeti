@@ -163,7 +163,7 @@ theorem rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom {L : InvertibleShea
     (rigidifiedPicardZeroFunctor G).map g.op (mumfordPicardZeroHom hc T a) =
       mumfordPicardZeroHom hc T' (g ≫ a) := by
   simp only [mumfordPicardZeroHom_apply]
-  exact rigidifiedPicardZeroFunctor_map_app G (mumfordPicardZeroMap hc) g a
+  simpa using (NatTrans.naturality_apply (mumfordPicardZeroMap hc) g.op ⟨a⟩).symm
 
 /-- **The kernel of `φ_L : G ⟶ Pic⁰` is `K(L)`.** On a group scheme, for a line bundle `L` with
 trivial cube class, the kernel of the Mumford homomorphism to `Pic⁰(T)` is the kernel of the

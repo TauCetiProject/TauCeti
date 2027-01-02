@@ -268,16 +268,6 @@ lemma toLineBundleClass_rigidifiedPicardZeroFunctorι_app_injective (T : (Over S
     (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T.unop)).comp
     (rigidifiedPicardZeroFunctorι_app_injective G T)
 
-/-- A natural map `φ` from the points of `H` to `Pic⁰` is compatible with pullback: the pullback of
-`φ(a)` along `b : T' ⟶ T` is the value of `φ` at the point `b ≫ a`. -/
-lemma rigidifiedPicardZeroFunctor_map_app {H : Over S}
-    (φ : uliftYoneda.{u + 1}.obj H ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat)
-    {T T' : Over S} (b : T' ⟶ T) (a : T ⟶ H) :
-    (rigidifiedPicardZeroFunctor G).map b.op (φ.app (op T) ⟨a⟩) = φ.app (op T') ⟨b ≫ a⟩ :=
-  -- Here `(uliftYoneda.obj H).map b.op ⟨a⟩` unfolds to `⟨b ≫ a⟩`, and the map of the composite with
-  -- the forgetful functor to the map of `Pic⁰`.
-  (NatTrans.naturality_apply φ b.op ⟨a⟩).symm
-
 /-- The inclusion of `Pic⁰` into the rigidified Picard functor is a monomorphism. -/
 instance rigidifiedPicardZeroFunctorι_mono : Mono (rigidifiedPicardZeroFunctorι G) :=
   suffices ∀ T, Mono ((rigidifiedPicardZeroFunctorι G).app T) from NatTrans.mono_of_mono_app _

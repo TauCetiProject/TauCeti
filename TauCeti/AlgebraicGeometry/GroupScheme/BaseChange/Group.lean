@@ -48,12 +48,6 @@ abbrev baseChangeGrpObj : GrpObj (Over.mk (pullback.fst g G.hom)) :=
 
 attribute [local instance] baseChangeGrpObj
 
-/-- The inverse on `S' ×_S G` lies over `S'`. -/
-@[reassoc (attr := simp)]
-theorem baseChangeGrpObj_inv_left_fst :
-    ι[Over.mk (pullback.fst g G.hom)].left ≫ pullback.fst g G.hom = pullback.fst g G.hom :=
-  Over.w ι[Over.mk (pullback.fst g G.hom)]
-
 /-- The inverse on `S' ×_S G` projects to the inverse on `G` applied to the projection. -/
 @[reassoc (attr := simp)]
 theorem baseChangeGrpObj_inv_left_snd :

@@ -90,7 +90,8 @@ theorem toLineBundleClass_app_eq_pullback_pointMapClass
   have h : (rigidifiedPicardZeroFunctorι G).app (op T) (φ.app (op T) ⟨a⟩) =
       (rigidifiedPicardFunctor G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)).map a.op
         ((rigidifiedPicardZeroFunctorι G).app (op H) (φ.app (op H) ⟨𝟙 H⟩)) := by
-    rw [← NatTrans.naturality_apply, rigidifiedPicardZeroFunctor_map_app, Category.comp_id]
+    simpa using NatTrans.naturality_apply
+      (φ ≫ Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat)) a.op ⟨𝟙 H⟩
   -- The functor object unfolds to rigidified classes only at default transparency, so the class
   -- equations are composed as terms.
   refine (congrArg RigidifiedLineBundleClass.toLineBundleClass

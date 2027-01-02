@@ -268,16 +268,15 @@ theorem homOfNatTrans_baseChangePointMap {S' : Scheme.{u}} (g : S' ⟶ S) :
   refine Eq.trans ?_
     (rigidifiedPicardZeroFunctorBaseChangeRepresentableBy_homEquiv'_apply G g hP _).symm
   rw [homEquiv', homEquiv_homOfNatTrans, uliftYoneda_homEquiv_apply, baseChangePointMap_app]
-  have h : ((Over.mapPullbackAdj g).homEquiv _ P).symm
-      ((Over.isoMk (pullbackSymmetry g H.hom) (by simp) :
-        Over.mk (pullback.fst g H.hom) ≅ (Over.pullback g).obj H).hom ≫
-        (Over.pullback g).map
-          ((Functor.RepresentableBy.uliftYoneda.{u + 1} H).homOfNatTrans hP φ)) =
-      baseChangePointToBase H.hom g (𝟙 (Over.mk (pullback.fst g H.hom))) ≫
-        (Functor.RepresentableBy.uliftYoneda.{u + 1} H).homOfNatTrans hP φ := by
+  -- The transpose of the pullback symmetry is the universal point of `S' ×_S H` read in `H`.
+  have h : ((Over.mapPullbackAdj g).homEquiv _ H).symm
+      (Over.isoMk (pullbackSymmetry g H.hom) (by simp) :
+        Over.mk (pullback.fst g H.hom) ≅ (Over.pullback g).obj H).hom =
+      baseChangePointToBase H.hom g (𝟙 (Over.mk (pullback.fst g H.hom))) := by
     ext1
-    simp [Adjunction.homEquiv_counit, Over.mapPullbackAdj_counit_app]
-  rw [h, homEquiv', homEquiv_comp_homOfNatTrans, uliftYoneda_homEquiv_apply]
+    simp
+  rw [Adjunction.homEquiv_naturality_right_symm, h, homEquiv', homEquiv_comp_homOfNatTrans,
+    uliftYoneda_homEquiv_apply]
 
 end
 

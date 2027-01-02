@@ -381,7 +381,11 @@ theorem IsPolarization.app_mk_surjective (hφ : IsPolarization φ) {Ω : Type u}
   have h' := congrArg (F.hom.app _) h
   simp only [F, Iso.inv_hom_id_app_apply] at h'
   refine ⟨⟨e.inv ≫ baseChangePointToBase G.hom s a⟩, ?_⟩
-  rw [← rigidifiedPicardZeroFunctor_map_app, h', ← ConcreteCategory.comp_apply,
+  have he : φ.app (op (Over.mk s)) ⟨e.inv ≫ baseChangePointToBase G.hom s a⟩ =
+      (rigidifiedPicardZeroFunctor G).map e.inv.op
+        (φ.app _ ⟨baseChangePointToBase G.hom s a⟩) := by
+    simpa using NatTrans.naturality_apply φ e.inv.op ⟨baseChangePointToBase G.hom s a⟩
+  rw [he, h', ← ConcreteCategory.comp_apply,
     ← Functor.map_comp, ← op_comp, e.inv_hom_id, op_id, CategoryTheory.Functor.map_id,
     ConcreteCategory.id_apply]
 

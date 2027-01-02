@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.Cube.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.PointMap
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford
 
@@ -15,7 +16,7 @@ Let `L` be a line bundle with trivial cube class on a monoid scheme `G` over `S`
 `G ×_S G` of the Mumford map `φ_L` to `Pic⁰`, in the sense of
 `TauCeti.GroupScheme.pointMapClass`, is the Mumford class `m^*L ⊗ p₁^*L⁻¹ ⊗ p₂^*L⁻¹` of `L`,
 normalized along the unit section. Since maps to `Pic⁰` are determined by their classes, this
-characterizes `φ_L` and shows that its formation commutes with base change.
+characterizes `φ_L`. The formation of `φ_L` commutes with base change.
 
 ## Main results
 
@@ -85,10 +86,24 @@ theorem baseChangePointMap_mumfordPicardZeroMap {L : InvertibleSheaf G.left}
         (L := (InvertibleSheaf.pullback (pullback.snd g G.hom)).obj L)
         (LineBundleClass.pullback_mk (pullback.snd g G.hom) L ▸
           LineBundleClass.cubeClass_pullback_snd_eq_one g hc) := by
-  apply pointMapClass_injective
-  rw [pointMapClass_baseChangePointMap, pointMapClass_mumfordPicardZeroMap,
-    pointMapClass_mumfordPicardZeroMap, ← LineBundleClass.pullback_mk,
-    pullback_map_mumfordClass_snd]
+  -- Both sides agree at every point `a` after the base-change comparison and the inclusion of
+  -- `Pic⁰`, by the base-change formula for the Mumford family.
+  refine NatTrans.ext (funext fun ⟨T⟩ ↦ ConcreteCategory.hom_ext _ _ fun ⟨a⟩ ↦ ?_)
+  apply (ConcreteCategory.bijective_of_isIso
+    ((rigidifiedPicardZeroFunctorBaseChangeIso G g).hom.app (op T))).injective
+  apply rigidifiedPicardZeroFunctorι_app_injective G (op ((Over.map g).obj T))
+  rw [baseChangePointMap_app, Iso.inv_hom_id_app_apply,
+    rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app]
+  have h (c : (rigidifiedPicardZeroFunctor (Over.mk (pullback.fst g G.hom))).obj (op T)) :=
+    ConcreteCategory.congr_hom (NatTrans.congr_app
+      (rigidifiedPicardZeroFunctorBaseChangeIso_hom_comp_ι G g) (op T)) c
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.op_obj,
+    CommGrpCat.comp_apply] at h
+  rw [h, rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app]
+  refine (congrArg (fun x : (Over.map g).obj T ⟶ G ↦ (mumfordPicardMap L).app (op _) ⟨x⟩) ?_).trans
+    (mumfordPicardMap_app_baseChange g L a).symm
+  ext1
+  simp
 
 end
 
