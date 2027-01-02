@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Complex
 public import TauCeti.AlgebraicGeometry.Chow.Mixed.Face
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
-public import TauCeti.AlgebraicTopology.SimplicialObject.FaceDegeneracyData
+public import TauCeti.AlgebraicTopology.CubicalModule.Simplicial
 public import TauCeti.AlgebraicTopology.SimplicialObject.TotalComplex
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
@@ -20,6 +20,7 @@ Let `X` be a scheme locally of finite type over a field. The mixed cycles on the
 every `m`, and these form a simplicial object in the direction of the simplex. Normalizing in the
 direction of the cube only, that is, taking the cycles whose faces at `1` vanish, gives a bicomplex
 `Chow.mixedCycleBicomplex k X j`, with the cubical boundary `∂□` and the simplicial boundary `∂Δ`.
+It is the value of the functor `CubicalModule.simplicialBicomplexFunctor` at this simplicial object.
 
 The **mixed cycle complex** `Chow.mixedCycleComplex k X j` is its total complex. In degree `N` it is
 the direct sum of the groups of bidegree `(n, m)` with `n + m = N`, and its differential is
@@ -123,9 +124,7 @@ no normalization in the direction of the simplex. -/
 @[expose] def mixedCycleBicomplex (X : Scheme.{u}) [X.Over (Spec (.of k))]
     [LocallyOfFiniteType (X ↘ Spec (.of k))] (j : ℤ) :
     HomologicalComplex₂ (ModuleCat.{u} ℤ) (ComplexShape.down ℕ) (ComplexShape.down ℕ) :=
-  HomologicalComplex₂.flip ((AlgebraicTopology.alternatingFaceMapComplex _).obj
-    (((SimplicialObject.whiskering _ _).obj CubicalModule.normalizedComplexFunctor).obj
-      (mixedCycleModule k X j)))
+  CubicalModule.simplicialBicomplexFunctor.obj (mixedCycleModule k X j)
 
 /-- The **mixed cycle complex** of a scheme `X` locally of finite type over a field, in dimension
 grading `j`: the total complex of the bicomplex of mixed cycles. -/

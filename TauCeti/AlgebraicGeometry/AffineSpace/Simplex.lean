@@ -443,6 +443,16 @@ lemma cubeForget_appTop_mixedSimplexCoord (l : Fin (m + 1)) (i : Fin (n + 1)) :
       mixedSimplexCoord (ULift.{u} (Fin (m + 1))) S n i :=
   cubeForget_appTop_over_appTop l _
 
+/-- The barycentric coordinates on affine spaces over simplices are compatible with change of
+base. -/
+@[simp]
+lemma map_map_appTop_mixedSimplexCoord (σ : Type u) (f : S ⟶ T) (i : Fin (n + 1)) :
+    (map σ (map (ULift.{u} (Fin n)) f)).appTop (mixedSimplexCoord σ T n i) =
+      mixedSimplexCoord σ S n i := by
+  rw [mixedSimplexCoord_def, mixedSimplexCoord_def, ← map_appTop_simplexCoord f i,
+    ← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+    ← Scheme.Hom.comp_appTop, map_over]
+
 /-- For affine spaces over simplices, the coordinate `t_i` pulls back to `t_j` if the vertex `i` has
 the single preimage `j` under the map of vertices. -/
 lemma map_simplexMap_appTop_mixedSimplexCoord_of_iff (σ : Type u) {φ : Fin (m + 1) → Fin (n + 1)}
