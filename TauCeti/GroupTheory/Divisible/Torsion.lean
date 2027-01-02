@@ -11,25 +11,30 @@ public import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.GroupTheory.Divisible.Prime
 
 /-!
-# Torsion subgroups of divisible abelian groups
+# Torsion subgroups of rootable and divisible abelian groups
 
-The torsion subgroup of a divisible abelian group is divisible. For the `p`-primary component,
-it suffices that multiplication by each prime divisor of `p` is surjective on the ambient
-group. This allows all natural indices, including zero and composite indices. A homomorphism onto a
-torsion group whose kernel is divisible and torsion-free splits off the torsion subgroup of its
-source.
+The torsion subgroup of a rootable (respectively, divisible) abelian group is rootable
+(respectively, divisible). For the `p`-primary component, it suffices that raising to the power
+(multiplication by) each prime divisor of `p` is surjective on the ambient group. This allows all
+natural indices, including zero and composite indices. A homomorphism onto a torsion group whose
+kernel is rootable (divisible) and torsion-free splits off the torsion subgroup of its source.
 
 ## Main results
 
-* `TauCeti.AddCommGroup.isDivisible_torsion`: the torsion subgroup is divisible.
+* `TauCeti.CommGroup.isRootable_torsion`, `TauCeti.AddCommGroup.isDivisible_torsion`: the
+  torsion subgroup is rootable (divisible).
 * `TauCeti.CommGroup.isRootable_primaryComponent_of_surjective_prime_pow`,
   `TauCeti.AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul`: surjectivity
   at the prime divisors of `p` suffices for rootability (divisibility) of the `p`-primary
   component.
-* `TauCeti.AddCommGroup.isDivisible_primaryComponent`: every primary component is divisible.
-* `AddMonoidHom.isCompl_ker_torsion`, `AddMonoidHom.bijective_comp_subtype_torsion`: if
-  `h : A →+ B` has divisible torsion-free kernel and `B` is a torsion group, then `A` is the direct
-  sum of `ker h` and its torsion subgroup, which `h` maps isomorphically onto `B` when `h` is onto.
+* `TauCeti.CommGroup.isRootable_primaryComponent`,
+  `TauCeti.AddCommGroup.isDivisible_primaryComponent`: every primary component is rootable
+  (divisible).
+* `MonoidHom.isCompl_ker_torsion`, `MonoidHom.bijective_comp_subtype_torsion` and their additive
+  counterparts `AddMonoidHom.isCompl_ker_torsion`, `AddMonoidHom.bijective_comp_subtype_torsion`:
+  if `h : G →* H` has rootable torsion-free kernel and `H` is a torsion group, then `G` is the
+  internal direct product of `ker h` and its torsion subgroup, which `h` maps isomorphically onto
+  `H` when `h` is surjective.
 * `IsPGroup.isRootableBy_iff_surjective_pow`,
   `IsAddPGroup.isDivisibleBy_iff_surjective_nsmul`: if each element is killed by some power
   of a nonzero natural number `p`, surjectivity of raising to the power `p` (multiplication by
@@ -60,6 +65,8 @@ end IsPGroup
 
 namespace TauCeti.CommGroup
 
+open Subgroup _root_.CommGroup
+
 /-- The `p`-primary component is rootable if raising to the power of every prime divisor of `p`
 is surjective on the ambient group. -/
 @[to_additive TauCeti.AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul
@@ -82,64 +89,67 @@ theorem isRootable_primaryComponent_of_surjective_prime_pow {G : Type*} [CommGro
   exact ⟨⟨y, _root_.CommGroup.mem_primaryComponent.mpr ⟨k + 1, by
     rw [pow_succ', pow_mul, hk]⟩⟩, rfl⟩
 
-end TauCeti.CommGroup
-
-namespace TauCeti.AddCommGroup
-
-open AddSubgroup _root_.AddCommGroup
-
-/-- The torsion subgroup of a divisible abelian group is divisible. -/
-theorem isDivisible_torsion {A : Type*} [AddCommGroup A] [IsDivisibleBy A ℕ] :
-    (torsion A).IsDivisible := by
-  rw [isDivisible_def]
+/-- The torsion subgroup of a rootable abelian group is rootable. -/
+@[to_additive TauCeti.AddCommGroup.isDivisible_torsion
+/-- The torsion subgroup of a divisible abelian group is divisible. -/]
+theorem isRootable_torsion {G : Type*} [CommGroup G] [IsRootableBy G ℕ] :
+    (torsion G).IsRootable := by
+  rw [isRootable_def]
   intro n hn x hx
-  obtain ⟨y, hy⟩ : ∃ y : A, n • y = x := IsDivisibleBy.surjective_smul A ℕ hn x
+  obtain ⟨y, hy⟩ : ∃ y : G, y ^ n = x := IsRootableBy.surjective_pow G ℕ hn x
   refine ⟨y, (mem_torsion y).mpr ?_, hy⟩
-  have hyfin : IsOfFinAddOrder (n • y) := by
+  have hyfin : IsOfFinOrder (y ^ n) := by
     rw [hy]
     exact (mem_torsion x).mp hx
-  exact hyfin.of_nsmul hn
+  exact hyfin.of_pow hn
 
-/-- Every primary component of a divisible abelian group is divisible. -/
-theorem isDivisible_primaryComponent {A : Type*} [AddCommGroup A] [IsDivisibleBy A ℕ]
-    (p : ℕ) : (primaryComponent A p).IsDivisible :=
-  isDivisible_primaryComponent_of_surjective_prime_nsmul p fun _ hq _ ↦
-    IsDivisibleBy.surjective_smul A ℕ hq.ne_zero
+/-- Every primary component of a rootable abelian group is rootable. -/
+@[to_additive TauCeti.AddCommGroup.isDivisible_primaryComponent
+/-- Every primary component of a divisible abelian group is divisible. -/]
+theorem isRootable_primaryComponent {G : Type*} [CommGroup G] [IsRootableBy G ℕ]
+    (p : ℕ) : (primaryComponent G p).IsRootable :=
+  isRootable_primaryComponent_of_surjective_prime_pow p fun _ hq _ ↦
+    IsRootableBy.surjective_pow G ℕ hq.ne_zero
 
-end TauCeti.AddCommGroup
+end TauCeti.CommGroup
 
-namespace AddMonoidHom
+namespace MonoidHom
 
-open AddSubgroup
+open Subgroup
 
-variable {A B : Type*} [AddCommGroup A] [AddCommGroup B]
+variable {G H : Type*} [CommGroup G] [CommGroup H]
 
-/-- **The torsion complement of a uniquely divisible kernel.** If `B` is a torsion group and the
-kernel of `h : A → B` is divisible and torsion-free, then `A` is the internal direct sum of `ker h`
-and its torsion subgroup. -/
-theorem isCompl_ker_torsion (h : A →+ B) (hB : IsAddTorsion B) (hker : h.ker.IsDivisible)
-    [HasUniqueDiv h.ker] : IsCompl h.ker (AddCommGroup.torsion A) := by
+/-- **The torsion complement of a uniquely rootable kernel.** If `H` is a torsion group and the
+kernel of `h : G → H` is rootable and torsion-free, then `G` is the internal direct product of
+`ker h` and its torsion subgroup. -/
+@[to_additive /-- **The torsion complement of a uniquely divisible kernel.** If `B` is a torsion
+group and the kernel of `h : A → B` is divisible and torsion-free, then `A` is the internal direct
+sum of `ker h` and its torsion subgroup. -/]
+theorem isCompl_ker_torsion (h : G →* H) (hH : IsMulTorsion H) (hker : h.ker.IsRootable)
+    [HasUniqueRoots h.ker] : IsCompl h.ker (CommGroup.torsion G) := by
   refine ⟨disjoint_def.2 fun {x} hx hxt ↦ ?_, codisjoint_iff_le_sup.2 fun x _ ↦ ?_⟩
-  · obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 hxt
-    exact congrArg Subtype.val (nsmul_right_injective hn.ne'
-      (a₁ := (⟨x, hx⟩ : h.ker)) (a₂ := 0) (Subtype.ext (by simpa using hnx)))
-  · obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 (hB (h x))
-    obtain ⟨y, hy, hyx⟩ := isDivisible_def.1 hker n hn.ne' (n • x) (by
-      rw [mem_ker, map_nsmul, hnx])
-    refine mem_sup.2 ⟨y, hy, x - y, isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨n, hn, ?_⟩,
-      add_sub_cancel y x⟩
-    rw [smul_sub, hyx, sub_self]
+  · obtain ⟨n, hn, hnx⟩ := isOfFinOrder_iff_pow_eq_one.1 hxt
+    exact congrArg Subtype.val (pow_left_injective hn.ne'
+      (a₁ := (⟨x, hx⟩ : h.ker)) (a₂ := 1) (Subtype.ext (by simpa using hnx)))
+  · obtain ⟨n, hn, hnx⟩ := isOfFinOrder_iff_pow_eq_one.1 (hH (h x))
+    obtain ⟨y, hy, hyx⟩ := isRootable_def.1 hker n hn.ne' (x ^ n) (by
+      rw [mem_ker, map_pow, hnx])
+    refine mem_sup.2 ⟨y, hy, x / y, isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, ?_⟩,
+      mul_div_cancel y x⟩
+    rw [div_pow, hyx, div_self']
 
-/-- If `B` is a torsion group and `h : A → B` is onto with divisible torsion-free kernel, then `h`
-maps the torsion subgroup of `A` isomorphically onto `B`. -/
-theorem bijective_comp_subtype_torsion (h : A →+ B) (hh : Function.Surjective h)
-    (hB : IsAddTorsion B) (hker : h.ker.IsDivisible) [HasUniqueDiv h.ker] :
-    Function.Bijective (h.comp (AddCommGroup.torsion A).subtype) := by
-  have hc := h.isCompl_ker_torsion hB hker
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦
+/-- If `H` is a torsion group and `h : G → H` is onto with rootable torsion-free kernel, then `h`
+maps the torsion subgroup of `G` isomorphically onto `H`. -/
+@[to_additive /-- If `B` is a torsion group and `h : A → B` is onto with divisible torsion-free
+kernel, then `h` maps the torsion subgroup of `A` isomorphically onto `B`. -/]
+theorem bijective_comp_subtype_torsion (h : G →* H) (hh : Function.Surjective h)
+    (hH : IsMulTorsion H) (hker : h.ker.IsRootable) [HasUniqueRoots h.ker] :
+    Function.Bijective (h.comp (CommGroup.torsion G).subtype) := by
+  have hc := h.isCompl_ker_torsion hH hker
+  refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦
     Subtype.ext (disjoint_def.1 hc.disjoint hx x.property), fun b ↦ ?_⟩
   obtain ⟨x, rfl⟩ := hh b
   obtain ⟨y, hy, t, ht, rfl⟩ := mem_sup.1 (hc.sup_eq_top ▸ mem_top x)
   exact ⟨⟨t, ht⟩, by simp [mem_ker.1 hy]⟩
 
-end AddMonoidHom
+end MonoidHom
