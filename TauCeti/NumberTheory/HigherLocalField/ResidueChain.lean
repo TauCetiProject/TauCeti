@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Henselian
 public import TauCeti.NumberTheory.HigherLocalField.Basic
 public import TauCeti.RingTheory.Valuation.ValuativeRel.RingEquiv
-public import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.RingTheory.Valuation.ValuativeRel.Finite
-import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 
 /-!
 # The canonical residue chain of a higher local field
@@ -29,9 +25,7 @@ F = K_n,  𝓀[F] = K_{n - 1},  …,  K_0,
 
 ending in a finite field `K_0` of prime characteristic `p` and cardinality `q = |K_0|`.
 
-This file extracts the valuation-ring structure of a higher local field (discreteness, rank at
-most one, completeness, `𝓂[F]`-adic completeness, and Henselianity in every dimension; discrete
-valuation ring and unique residue valuative relation in positive dimension) and defines the `k`-th
+This file defines the canonical residue valuative relation `residueValuativeRel` and the `k`-th
 iterated residue field `TauCeti.IsHigherLocalField.iteratedResidueField h k hk` for `0 ≤ k ≤ n`.
 Here `k` counts the number of residue steps taken from `F`: `k = 0` is `F` (`K_n`), `k = 1` is
 `𝓀[F]` (`K_{n - 1}`), `k` in general is `K_{n - k}` (an `(n - k)`-dimensional local field,
@@ -42,7 +36,8 @@ The iterated residue fields come equipped with their canonical `Field` and `Valu
 instances, the `IsHigherLocalField` theorem at each step, and valuation-preserving ring
 isomorphisms between consecutive steps (`iteratedResidueFieldStepEquiv`). A ring isomorphism
 between higher local fields functorially induces valuation-preserving ring isomorphisms at every
-step of the residue chain (`iteratedResidueFieldEquivOfRingEquiv`).
+step of the residue chain (`iteratedResidueFieldEquivOfRingEquiv`), natural with respect to the
+step equivalences.
 
 ## Main definitions
 
@@ -60,18 +55,14 @@ step of the residue chain (`iteratedResidueFieldEquivOfRingEquiv`).
 
 ## Main results
 
-* `TauCeti.IsHigherLocalField.isDiscrete`, `TauCeti.IsHigherLocalField.isRankLeOne`,
-  `TauCeti.IsHigherLocalField.completeSpace`,
-  `TauCeti.IsHigherLocalField.isAdicComplete_maximalIdeal`, and
-  `TauCeti.IsHigherLocalField.henselianRing_integer`: basic valuation and adic-completeness
-  properties in every dimension.
-* `TauCeti.IsHigherLocalField.isNontrivial`,
-  `TauCeti.IsHigherLocalField.isDiscreteValuationRing_integer`,
-  `TauCeti.IsHigherLocalField.isHigherLocalField_residue`, and
-  `TauCeti.IsHigherLocalField.residueValuativeRel_eq`: positive-dimensional structure and
-  characterization of `residueValuativeRel`.
+* `TauCeti.IsHigherLocalField.isHigherLocalField_residue`: `𝓀[F]` with `residueValuativeRel` is an
+  `n`-dimensional local field.
 * `TauCeti.IsHigherLocalField.isHigherLocalField_iteratedResidueField`: step `k` is an
   `(n - k)`-dimensional local field.
+* `TauCeti.IsHigherLocalField.iteratedResidueFieldStepEquiv_zero`,
+  `TauCeti.IsHigherLocalField.iteratedResidueFieldStepEquiv_succ`, and
+  `TauCeti.IsHigherLocalField.iteratedResidueFieldEquivOfRingEquiv_iteratedResidueFieldStepEquiv`:
+  characterization and naturality of `iteratedResidueFieldStepEquiv`.
 * `TauCeti.IsHigherLocalField.finite_lastResidueField`,
   `TauCeti.IsHigherLocalField.one_lt_lastResidueCard`, and
   `TauCeti.IsHigherLocalField.prime_lastResidueChar`: finiteness and characteristic of `K_0`.
@@ -94,75 +85,6 @@ section OneStep
 
 variable {F : Type u} [Field F] [ValuativeRel F] {n : ℕ}
 
-/-- Every higher local field has a discrete valuative relation (trivial in dimension `0`). -/
-theorem isDiscrete (h : IsHigherLocalField n F) : IsDiscrete F := by
-  cases n with
-  | zero =>
-    have : Finite F := isHigherLocalField_zero_iff.1 h
-    refine ⟨0, zero_lt_one, fun δ hδ ↦ ?_⟩
-    obtain ⟨x, rfl⟩ := valuation_surjective δ
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · exfalso
-      apply not_isNontrivial_of_finite F
-      exact ⟨⟨valuation F x, (valuation F).ne_zero_iff.2 hx, hδ.ne⟩⟩
-  | succ n => exact (isHigherLocalField_succ_iff.1 h).1
-
-/-- A positive-dimensional higher local field has a nontrivial valuative relation. -/
-theorem isNontrivial (h : IsHigherLocalField (n + 1) F) : IsNontrivial F :=
-  (isHigherLocalField_succ_iff.1 h).2.1
-
-/-- Every higher local field has a valuative relation of rank at most one. -/
-theorem isRankLeOne (h : IsHigherLocalField n F) : IsRankLeOne F := by
-  cases n with
-  | zero =>
-    have : Finite F := isHigherLocalField_zero_iff.1 h
-    rw [isRankLeOne_iff_mulArchimedean]
-    refine ⟨fun _ y hy ↦ ?_⟩
-    obtain ⟨x, rfl⟩ := valuation_surjective y
-    have hx : x ≠ 0 := by rintro rfl; simp at hy
-    exact absurd ⟨⟨valuation F x, (valuation F).ne_zero_iff.2 hx, hy.ne'⟩⟩
-      (not_isNontrivial_of_finite F)
-  | succ n => exact (isHigherLocalField_succ_iff.1 h).2.2.1
-
-/-- A positive-dimensional higher local field has a discrete valuation ring as its valuation
-ring. -/
-theorem isDiscreteValuationRing_integer (h : IsHigherLocalField (n + 1) F) :
-    IsDiscreteValuationRing 𝒪[F] := by
-  have := h.isDiscrete
-  have := h.isNontrivial
-  have := h.isRankLeOne
-  exact ValuativeRel.isDiscreteValuationRing_integer
-
-/-- The valuation ring of every higher local field is `𝓂[F]`-adically complete. -/
-theorem isAdicComplete_maximalIdeal (h : IsHigherLocalField n F) :
-    IsAdicComplete 𝓂[F] 𝒪[F] := by
-  cases n with
-  | zero =>
-    have : Finite F := isHigherLocalField_zero_iff.1 h
-    rw [IsLocalRing.isField_iff_maximalIdeal_eq.mp (Finite.isField_of_domain 𝒪[F])]
-    infer_instance
-  | succ n =>
-    have := h.isDiscreteValuationRing_integer
-    let _ := ValuativeRel.uniformSpace F
-    have := ValuativeRel.isUniformAddGroup F
-    have : CompleteSpace F := (isHigherLocalField_succ_iff.1 h).2.2.2.1
-    exact TauCeti.isAdicComplete_maximalIdeal F
-
-/-- Every higher local field is complete for its valuation uniformity. -/
-theorem completeSpace (h : IsHigherLocalField n F) :
-    @CompleteSpace F (ValuativeRel.uniformSpace F) := by
-  let _ := ValuativeRel.uniformSpace F
-  have := ValuativeRel.isUniformAddGroup F
-  have := h.isAdicComplete_maximalIdeal
-  exact TauCeti.completeSpace_of_isAdicComplete_maximalIdeal F
-
-/-- The valuation ring of every higher local field is Henselian along its maximal ideal. -/
-theorem henselianRing_integer (h : IsHigherLocalField n F) :
-    HenselianRing 𝒪[F] 𝓂[F] := by
-  have := h.isAdicComplete_maximalIdeal
-  infer_instance
-
 /-- The unique valuative relation on the residue field `𝓀[F]` of an `(n + 1)`-dimensional local
 field `F` making `𝓀[F]` an `n`-dimensional local field. -/
 @[implicit_reducible]
@@ -174,12 +96,6 @@ local field is an `n`-dimensional local field. -/
 theorem isHigherLocalField_residue (h : IsHigherLocalField (n + 1) F) :
     @IsHigherLocalField n 𝓀[F] _ h.residueValuativeRel :=
   h.existsUnique_residue_valuativeRel.choose_spec.1
-
-/-- Any valuative relation making `𝓀[F]` an `n`-dimensional local field equals
-`h.residueValuativeRel`. -/
-theorem residueValuativeRel_eq (h : IsHigherLocalField (n + 1) F) {v : ValuativeRel 𝓀[F]}
-    (hv : @IsHigherLocalField n 𝓀[F] _ v) : v = h.residueValuativeRel :=
-  h.existsUnique_residue_valuativeRel.choose_spec.2 v hv
 
 end OneStep
 
@@ -252,8 +168,8 @@ theorem isHigherLocalField_iteratedResidueField {n : ℕ} {F : Type u} [Field F]
       exact ih h.isHigherLocalField_residue (Nat.le_of_succ_le_succ hk)
 
 /-- For `k + 1 ≤ n`, step `k` of the residue chain has positive dimension `n - (k + 1) + 1`. -/
-theorem isHigherLocalField_iteratedResidueField_succ {n : ℕ} {F : Type u} [Field F] [ValuativeRel F]
-    (h : IsHigherLocalField n F) (k : ℕ) (hk : k + 1 ≤ n) :
+theorem isHigherLocalField_iteratedResidueField_of_succ_le {n : ℕ} {F : Type u} [Field F]
+    [ValuativeRel F] (h : IsHigherLocalField n F) (k : ℕ) (hk : k + 1 ≤ n) :
     IsHigherLocalField (n - (k + 1) + 1) (h.iteratedResidueField k (Nat.le_of_succ_le hk)) := by
   have heq : n - k = n - (k + 1) + 1 := by omega
   exact heq ▸ h.isHigherLocalField_iteratedResidueField k (Nat.le_of_succ_le hk)
@@ -278,16 +194,31 @@ noncomputable def iteratedResidueFieldStepEquiv {n : ℕ} {F : Type u} [Field F]
         ih h.isHigherLocalField_residue (Nat.le_of_succ_le_succ hk))
     k h hk
 
+/-- At `k = 0`, `iteratedResidueFieldStepEquiv` is the identity on `𝓀[F]`. -/
+@[simp]
+theorem iteratedResidueFieldStepEquiv_zero {n : ℕ} {F : Type u} [Field F] [ValuativeRel F]
+    (h : IsHigherLocalField (n + 1) F) :
+    h.iteratedResidueFieldStepEquiv 0 (Nat.succ_le_succ (Nat.zero_le n)) =
+      RingEquiv.refl 𝓀[F] := (rfl)
+
+/-- At `k + 1`, `iteratedResidueFieldStepEquiv` equals the step equivalence of `𝓀[F]` at `k`. -/
+theorem iteratedResidueFieldStepEquiv_succ {n : ℕ} {F : Type u} [Field F] [ValuativeRel F]
+    (h : IsHigherLocalField (n + 1) F) (k : ℕ) (hk : k + 1 + 1 ≤ n + 1) :
+    letI := h.residueValuativeRel
+    h.iteratedResidueFieldStepEquiv (k + 1) hk =
+      h.isHigherLocalField_residue.iteratedResidueFieldStepEquiv k
+        (Nat.le_of_succ_le_succ hk) := (rfl)
+
 /-- `iteratedResidueFieldStepEquiv` preserves and reflects the valuative relations. -/
 @[simp]
 theorem iteratedResidueFieldStepEquiv_vle_iff {n : ℕ} {F : Type u} [Field F] [ValuativeRel F]
     (h : IsHigherLocalField n F) (k : ℕ) (hk : k + 1 ≤ n)
     (x y : 𝓀[h.iteratedResidueField k (Nat.le_of_succ_le hk)]) :
-    letI := (h.isHigherLocalField_iteratedResidueField_succ k hk).residueValuativeRel
+    letI := (h.isHigherLocalField_iteratedResidueField_of_succ_le k hk).residueValuativeRel
     h.iteratedResidueFieldStepEquiv k hk x ≤ᵥ h.iteratedResidueFieldStepEquiv k hk y ↔ x ≤ᵥ y :=
-  letI := (h.isHigherLocalField_iteratedResidueField_succ k hk).residueValuativeRel
-  (h.isHigherLocalField_iteratedResidueField_succ k hk).isHigherLocalField_residue.map_vle_map_iff
-    (h.isHigherLocalField_iteratedResidueField (k + 1) hk)
+  letI := (h.isHigherLocalField_iteratedResidueField_of_succ_le k hk).residueValuativeRel
+  (h.isHigherLocalField_iteratedResidueField_of_succ_le k hk).isHigherLocalField_residue
+    |>.map_vle_map_iff (h.isHigherLocalField_iteratedResidueField (k + 1) hk)
     (h.iteratedResidueFieldStepEquiv k hk) x y
 
 end Chain
@@ -318,6 +249,7 @@ theorem lastResidueCard_def (h : IsHigherLocalField n F) :
     h.lastResidueCard = Nat.card h.lastResidueField := (rfl)
 
 /-- The cardinality of the last residue field of a `0`-dimensional local field is `Nat.card F`. -/
+@[simp]
 theorem lastResidueCard_zero (h : IsHigherLocalField 0 F) :
     h.lastResidueCard = Nat.card F := (rfl)
 
@@ -347,6 +279,7 @@ theorem prime_lastResidueChar (h : IsHigherLocalField n F) : Nat.Prime h.lastRes
 
 /-- The characteristic of the last residue field of a `0`-dimensional local field is
 `ringChar F`. -/
+@[simp]
 theorem lastResidueChar_zero (h : IsHigherLocalField 0 F) :
     h.lastResidueChar = ringChar F := (rfl)
 
@@ -386,6 +319,7 @@ noncomputable def iteratedResidueFieldEquivOfRingEquiv
     k hF hF' e hk
 
 /-- The induced isomorphism at step `k` preserves and reflects the valuative relations. -/
+@[simp]
 theorem iteratedResidueFieldEquivOfRingEquiv_vle_iff
     {n : ℕ} {F : Type u} [Field F] [ValuativeRel F] {F' : Type v} [Field F'] [ValuativeRel F']
     (hF : IsHigherLocalField n F) (hF' : IsHigherLocalField n F') (e : F ≃+* F')
@@ -417,6 +351,34 @@ theorem iteratedResidueFieldEquivOfRingEquiv_succ
         hF'.isHigherLocalField_residue
         (e.residueFieldEquivOfVleIff (hF.map_vle_map_iff hF' e)) k (Nat.le_of_succ_le_succ hk) :=
   (rfl)
+
+/-- `iteratedResidueFieldStepEquiv` is natural with respect to
+`iteratedResidueFieldEquivOfRingEquiv`. -/
+theorem iteratedResidueFieldEquivOfRingEquiv_iteratedResidueFieldStepEquiv
+    {n : ℕ} {F : Type u} [Field F] [ValuativeRel F] {F' : Type v} [Field F'] [ValuativeRel F']
+    (hF : IsHigherLocalField n F) (hF' : IsHigherLocalField n F') (e : F ≃+* F')
+    (k : ℕ) (hk : k + 1 ≤ n)
+    (x : 𝓀[hF.iteratedResidueField k (Nat.le_of_succ_le hk)]) :
+    hF.iteratedResidueFieldEquivOfRingEquiv hF' e (k + 1) hk
+        (hF.iteratedResidueFieldStepEquiv k hk x) =
+      hF'.iteratedResidueFieldStepEquiv k hk
+        ((hF.iteratedResidueFieldEquivOfRingEquiv hF' e k
+            (Nat.le_of_succ_le hk)).residueFieldEquivOfVleIff
+          (hF.iteratedResidueFieldEquivOfRingEquiv_vle_iff hF' e k
+            (Nat.le_of_succ_le hk)) x) := by
+  induction k generalizing n F F' with
+  | zero =>
+    cases n with
+    | zero => exact absurd hk (Nat.not_succ_le_zero _)
+    | succ n => rfl
+  | succ k ih =>
+    cases n with
+    | zero => exact absurd hk (Nat.not_succ_le_zero _)
+    | succ n =>
+      let _ := hF.residueValuativeRel
+      let _ := hF'.residueValuativeRel
+      exact ih hF.isHigherLocalField_residue hF'.isHigherLocalField_residue
+        (e.residueFieldEquivOfVleIff (hF.map_vle_map_iff hF' e)) (Nat.le_of_succ_le_succ hk) x
 
 /-- `iteratedResidueFieldEquivOfRingEquiv` sends the identity ring isomorphism to the identity. -/
 @[simp]

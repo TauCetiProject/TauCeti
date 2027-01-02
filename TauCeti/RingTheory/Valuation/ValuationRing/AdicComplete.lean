@@ -14,7 +14,7 @@ import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
-# Localizations of adically complete valuation rings
+# Adically separated and complete valuation rings
 
 Let `V` be a valuation ring and `a ∈ V` such that `V` is `a`-adically complete. For a prime
 `𝔮 ∋ a`, every element outside `𝔮` divides every element of `𝔮`, in particular `a`. So
@@ -24,10 +24,13 @@ complete. The prime `𝔮 = 0` must be excluded when `a ≠ 0`: the fraction fie
 
 Conversely, if `V` is `π`-adically separated then every nonzero prime of `V` contains `π`: an
 element outside a prime `𝔮` has all its powers outside `𝔮`, so they all divide every element of
-`𝔮`.
+`𝔮`. These localization results are the completeness statements needed to localize integral
+perfectoid valuation rings at their nonzero primes, for instance at the height-one prime `√(pV)`.
 
-These are the completeness statements needed to localize integral perfectoid valuation rings at
-their nonzero primes, for instance at the height-one prime `√(pV)`.
+In addition, a valuation ring whose maximal ideal is adically separated is Noetherian — either a
+field or a discrete valuation ring (`isDiscreteValuationRing_of_isHausdorff_maximalIdeal`,
+`isNoetherianRing_of_isHausdorff_maximalIdeal`). In particular, results on valued fields with an
+`𝓂[K]`-adically complete valuation ring need not assume a discrete valuation ring separately.
 
 ## Main results
 
@@ -35,6 +38,8 @@ their nonzero primes, for instance at the height-one prime `√(pV)`.
   `a`-adically complete valuation ring at a prime containing `a` is `a`-adically complete.
 * `TauCeti.ValuationRing.isDiscreteValuationRing_of_isHausdorff_maximalIdeal`: a valuation ring
   whose nonzero maximal ideal is adically separated is a discrete valuation ring.
+* `TauCeti.ValuationRing.isNoetherianRing_of_isHausdorff_maximalIdeal`: a valuation ring whose
+  maximal ideal is adically separated is Noetherian.
 * `TauCeti.PreValuationRing.mem_of_isHausdorff_of_ne_bot`: in a `π`-adically separated
   valuation ring, every nonzero prime contains `π`.
 
@@ -93,12 +98,13 @@ private theorem fg_maximalIdeal_of_isHausdorff [IsHausdorff (IsLocalRing.maximal
   | succ n => rw [smul_eq_mul, mul_top, hidem.pow_succ_eq n]; exact hx
 
 /-- **A valuation ring whose nonzero maximal ideal is adically separated is a discrete valuation
-ring.** If `maximalIdeal V` were not finitely generated then it would be idempotent, contradicting
-`IsHausdorff (maximalIdeal V) V`; hence `maximalIdeal V = (π)` is principal, and `π`-adic
-separatedness forces every nonzero prime to equal `(π)`, so `V` is a principal ideal ring. -/
+ring.** -/
 theorem isDiscreteValuationRing_of_isHausdorff_maximalIdeal
     [IsHausdorff (IsLocalRing.maximalIdeal V) V] (hm : IsLocalRing.maximalIdeal V ≠ ⊥) :
     IsDiscreteValuationRing V := by
+  -- A non-finitely-generated maximal ideal is idempotent, contradicting adic separatedness; thus
+  -- `maximalIdeal V = (π)` is principal, and `π`-adic separatedness forces every nonzero prime to
+  -- equal `(π)`.
   obtain ⟨π, hπ : IsLocalRing.maximalIdeal V = span {π}⟩ :=
     IsBezout.isPrincipal_of_FG _ (fg_maximalIdeal_of_isHausdorff hm)
   have : IsHausdorff (span {π}) V := hπ ▸ ‹_›
@@ -108,6 +114,16 @@ theorem isDiscreteValuationRing_of_isHausdorff_maximalIdeal
     have heq : P = span {π} := le_antisymm (hπ ▸ IsLocalRing.le_maximalIdeal_of_isPrime P) hle
     exact heq ▸ ⟨π, rfl⟩
   exact ⟨hm⟩
+
+/-- **A valuation ring whose maximal ideal is adically separated is Noetherian** (either a field or
+a discrete valuation ring). -/
+theorem isNoetherianRing_of_isHausdorff_maximalIdeal
+    [IsHausdorff (IsLocalRing.maximalIdeal V) V] : IsNoetherianRing V := by
+  by_cases hm : IsLocalRing.maximalIdeal V = ⊥
+  · let _ : Field V := (IsLocalRing.isField_iff_maximalIdeal_eq.mpr hm).toField
+    infer_instance
+  · have : IsDiscreteValuationRing V := isDiscreteValuationRing_of_isHausdorff_maximalIdeal hm
+    infer_instance
 
 end ValuationRing
 

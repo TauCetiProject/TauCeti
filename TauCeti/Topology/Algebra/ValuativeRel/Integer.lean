@@ -97,25 +97,23 @@ end Field
 
 /-- In a complete uniform ring `E` with a valuative topology, the valuation ring `𝒪[E]` is a
 complete uniform subspace. -/
-theorem completeSpace_integer (E : Type*) [CommRing E] [ValuativeRel E] [UniformSpace E]
+theorem completeSpace_integer (E : Type*) [Ring E] [ValuativeRel E] [UniformSpace E]
     [IsValuativeTopology E] [CompleteSpace E] :
     CompleteSpace 𝒪[E] :=
   Valuation.isClosed_integer.completeSpace_coe
-
-/-- **A uniform valued ring is complete once its valuation ring is.** Since `𝒪[E]` is an open
-additive subgroup of `E`, completeness passes from `𝒪[E]` to `E`. -/
-theorem completeSpace_of_completeSpace_integer (E : Type*) [Ring E] [ValuativeRel E]
-    [UniformSpace E] [IsUniformAddGroup E] [IsValuativeTopology E] [CompleteSpace 𝒪[E]] :
-    CompleteSpace E :=
-  IsLeftUniformAddGroup.completeSpace_of_isComplete_mem_nhds_zero
-    (completeSpace_coe_iff_isComplete.mp ‹_›)
-    ((Valuation.isOpen_integer (v := valuation E)).mem_nhds (zero_mem _))
 
 /-- A uniform valued ring is complete if and only if its valuation ring is complete. -/
 theorem completeSpace_iff_completeSpace_integer (E : Type*) [Ring E] [ValuativeRel E]
     [UniformSpace E] [IsUniformAddGroup E] [IsValuativeTopology E] :
     CompleteSpace E ↔ CompleteSpace 𝒪[E] :=
-  ⟨fun _ ↦ Valuation.isClosed_integer.completeSpace_coe,
-    fun _ ↦ completeSpace_of_completeSpace_integer E⟩
+  -- `𝒪[E]` and `(𝒪[E]).toAddSubgroup` have the same carrier set, hence the same subtype uniformity.
+  ((𝒪[E]).toAddSubgroup.completeSpace_iff_of_mem_nhds_zero
+    ((Valuation.isOpen_integer (v := valuation E)).mem_nhds (zero_mem _))).symm
+
+/-- **A uniform valued ring is complete once its valuation ring is.** -/
+theorem completeSpace_of_completeSpace_integer (E : Type*) [Ring E] [ValuativeRel E]
+    [UniformSpace E] [IsUniformAddGroup E] [IsValuativeTopology E] [CompleteSpace 𝒪[E]] :
+    CompleteSpace E :=
+  (completeSpace_iff_completeSpace_integer E).mpr ‹_›
 
 end TauCeti

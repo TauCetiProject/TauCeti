@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
+public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Henselian
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Comap
 import TauCeti.RingTheory.Valuation.ValuativeRel.Finite
 import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
@@ -38,6 +42,14 @@ valuation and the dimension of a higher local field are determined by the underl
 
 * `TauCeti.isHigherLocalField_one_iff`: one-dimensional local fields are the nonarchimedean local
   fields.
+* `TauCeti.IsHigherLocalField.isDiscrete`, `TauCeti.IsHigherLocalField.isRankLeOne`,
+  `TauCeti.IsHigherLocalField.completeSpace`,
+  `TauCeti.IsHigherLocalField.isAdicComplete_maximalIdeal`, and
+  `TauCeti.IsHigherLocalField.henselianRing_integer`: basic valuation and adic-completeness
+  properties in every dimension.
+* `TauCeti.IsHigherLocalField.isNontrivial` and
+  `TauCeti.IsHigherLocalField.isDiscreteValuationRing_integer`: nontriviality and discrete
+  valuation ring structure in positive dimension.
 * `TauCeti.IsHigherLocalField.map_vle_map_iff`: a ring isomorphism between higher local fields
   preserves and reflects the valuative relations.
 * `TauCeti.IsHigherLocalField.valuativeRel_eq`: a field is a higher local field for at most one
@@ -109,6 +121,75 @@ theorem isNontrivial_iff (h : IsHigherLocalField n F) : IsNontrivial F ↔ n ≠
     obtain ⟨_, hnt, _⟩ := isHigherLocalField_succ_iff.1 h
     simp [hnt]
 
+/-- Every higher local field has a discrete valuative relation (trivial in dimension `0`). -/
+theorem isDiscrete (h : IsHigherLocalField n F) : IsDiscrete F := by
+  cases n with
+  | zero =>
+    have : Finite F := isHigherLocalField_zero_iff.1 h
+    refine ⟨0, zero_lt_one, fun δ hδ ↦ ?_⟩
+    obtain ⟨x, rfl⟩ := valuation_surjective δ
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · exfalso
+      apply not_isNontrivial_of_finite F
+      exact ⟨⟨valuation F x, (valuation F).ne_zero_iff.2 hx, hδ.ne⟩⟩
+  | succ n => exact (isHigherLocalField_succ_iff.1 h).1
+
+/-- A positive-dimensional higher local field has a nontrivial valuative relation. -/
+theorem isNontrivial (h : IsHigherLocalField (n + 1) F) : IsNontrivial F :=
+  (isHigherLocalField_succ_iff.1 h).2.1
+
+/-- Every higher local field has a valuative relation of rank at most one. -/
+theorem isRankLeOne (h : IsHigherLocalField n F) : IsRankLeOne F := by
+  cases n with
+  | zero =>
+    have : Finite F := isHigherLocalField_zero_iff.1 h
+    rw [isRankLeOne_iff_mulArchimedean]
+    refine ⟨fun _ y hy ↦ ?_⟩
+    obtain ⟨x, rfl⟩ := valuation_surjective y
+    have hx : x ≠ 0 := by rintro rfl; simp at hy
+    exact absurd ⟨⟨valuation F x, (valuation F).ne_zero_iff.2 hx, hy.ne'⟩⟩
+      (not_isNontrivial_of_finite F)
+  | succ n => exact (isHigherLocalField_succ_iff.1 h).2.2.1
+
+/-- A positive-dimensional higher local field has a discrete valuation ring as its valuation
+ring. -/
+theorem isDiscreteValuationRing_integer (h : IsHigherLocalField (n + 1) F) :
+    IsDiscreteValuationRing 𝒪[F] := by
+  have := h.isDiscrete
+  have := h.isNontrivial
+  have := h.isRankLeOne
+  exact ValuativeRel.isDiscreteValuationRing_integer
+
+/-- The valuation ring of every higher local field is `𝓂[F]`-adically complete. -/
+theorem isAdicComplete_maximalIdeal (h : IsHigherLocalField n F) :
+    IsAdicComplete 𝓂[F] 𝒪[F] := by
+  cases n with
+  | zero =>
+    have : Finite F := isHigherLocalField_zero_iff.1 h
+    rw [IsLocalRing.isField_iff_maximalIdeal_eq.mp (Finite.isField_of_domain 𝒪[F])]
+    infer_instance
+  | succ n =>
+    have := h.isDiscreteValuationRing_integer
+    let _ := ValuativeRel.uniformSpace F
+    have := ValuativeRel.isUniformAddGroup F
+    have : CompleteSpace F := (isHigherLocalField_succ_iff.1 h).2.2.2.1
+    exact TauCeti.isAdicComplete_maximalIdeal F
+
+/-- Every higher local field is complete for its valuation uniformity. -/
+theorem completeSpace (h : IsHigherLocalField n F) :
+    @CompleteSpace F (ValuativeRel.uniformSpace F) := by
+  let _ := ValuativeRel.uniformSpace F
+  have := ValuativeRel.isUniformAddGroup F
+  have := h.isAdicComplete_maximalIdeal
+  exact TauCeti.completeSpace_of_isAdicComplete_maximalIdeal F
+
+/-- The valuation ring of every higher local field is Henselian along its maximal ideal. -/
+theorem henselianRing_integer (h : IsHigherLocalField n F) :
+    HenselianRing 𝒪[F] 𝓂[F] := by
+  have := h.isAdicComplete_maximalIdeal
+  infer_instance
+
 /-- **Ring isomorphisms between higher local fields respect the valuations.** The dimensions are not
 assumed equal; they are by `TauCeti.IsHigherLocalField.eq_of_ringEquiv`. -/
 theorem map_vle_map_iff (hF : IsHigherLocalField m F) (hF' : IsHigherLocalField n F')
@@ -122,12 +203,12 @@ theorem map_vle_map_iff (hF : IsHigherLocalField m F) (hF' : IsHigherLocalField 
     have : Finite F := .of_equiv F' e.symm
     exact (e : F →+* F').map_vle_map_iff_of_finite x y
   | _ + 1, _ + 1, hF, hF' =>
-    obtain ⟨_, _, _, _, -⟩ := isHigherLocalField_succ_iff.1 hF
-    obtain ⟨_, _, _, -, -⟩ := isHigherLocalField_succ_iff.1 hF'
-    -- Completeness makes `𝒪[F]` Henselian, so Schmidt's theorem applies.
-    let _ := ValuativeRel.uniformSpace F
-    have := ValuativeRel.isUniformAddGroup F
-    have := isAdicComplete_maximalIdeal F
+    have := hF.isNontrivial
+    have := hF.isRankLeOne
+    have := hF.henselianRing_integer
+    have := hF'.isDiscrete
+    have := hF'.isNontrivial
+    have := hF'.isRankLeOne
     exact e.map_vle_map_iff_of_henselianRing x y
 
 /-- **A field is a higher local field for at most one valuative relation**, whatever the

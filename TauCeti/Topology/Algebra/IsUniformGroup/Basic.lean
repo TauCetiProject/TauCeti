@@ -86,17 +86,15 @@ theorem Subgroup.completeSpace_of_mem_nhds_one {G : Type*} [Group G] [UniformSpa
     CompleteSpace H :=
   (H.isClosed_of_isOpen (H.isOpen_of_mem_nhds hH)).completeSpace_coe
 
-/-- **A left-uniform group with a complete neighbourhood of the identity is complete.** Every
-Cauchy filter eventually lies in a left translate `x • s` of the complete neighbourhood `s`, and
-left translation is a uniform inducing map. -/
+/-- **A left-uniform group with a complete neighbourhood of the identity is complete.** -/
 @[to_additive
-/-- **A left-uniform additive group with a complete neighbourhood of zero is complete.** Every
-Cauchy filter eventually lies in a left translate `x +ᵥ s` of the complete neighbourhood `s`, and
-left translation is a uniform inducing map. -/]
+/-- **A left-uniform additive group with a complete neighbourhood of zero is complete.** -/]
 theorem IsLeftUniformGroup.completeSpace_of_isComplete_mem_nhds_one {G : Type*} [Group G]
     [UniformSpace G] [IsLeftUniformGroup G] {s : Set G} (hs : IsComplete s)
     (hsn : s ∈ 𝓝 (1 : G)) : CompleteSpace G where
   complete {f} hf := by
+    -- Every Cauchy filter eventually lies in a left translate `x * s`, and left translation is
+    -- a uniform inducing map.
     have : f.NeBot := hf.1
     obtain ⟨x, hx⟩ : ∃ x, ∀ᶠ y in f, x⁻¹ * y ∈ s := by
       rw [cauchy_iff_le, uniformity_eq_comap_inv_mul_nhds_one, ← tendsto_iff_comap] at hf

@@ -49,9 +49,12 @@ unit filtration `U(K,n)` is a neighbourhood basis of `1` in `Kˣ`
   uniformizer is topologically nilpotent.
 * `TauCeti.isAdic_maximalIdeal`: if `𝒪[K]` is a discrete valuation ring, the topology of `𝒪[K]`
   is the `𝓂[K]`-adic topology.
-* `TauCeti.isAdicComplete_maximalIdeal`, `TauCeti.completeSpace_of_isAdicComplete_maximalIdeal`,
-  and `TauCeti.completeSpace_iff_isAdicComplete_maximalIdeal`: `K` is complete if and only if
-  `𝒪[K]` is `𝓂[K]`-adically complete.
+* `TauCeti.isAdicComplete_maximalIdeal` and `TauCeti.completeSpace_iff_isAdicComplete_maximalIdeal`:
+  if `𝒪[K]` is a discrete valuation ring, `K` is complete if and only if `𝒪[K]` is `𝓂[K]`-adically
+  complete.
+* `TauCeti.completeSpace_of_isAdicComplete_maximalIdeal`: `K` is complete once `𝒪[K]` is
+  `𝓂[K]`-adically complete, with no discrete-valuation-ring hypothesis (including the trivial
+  valuation).
 * `TauCeti.hasBasis_nhds_zero_maximalIdeal_pow`: the images in `K` of the powers `𝓂[K] ^ n` form
   a neighbourhood basis of `0` in `K`.
 * `TauCeti.isOpen_image_maximalIdeal_pow` and `TauCeti.isCompact_image_maximalIdeal_pow`: each of
@@ -219,16 +222,16 @@ theorem isAdicComplete_maximalIdeal (K : Type*) [Field K] [ValuativeRel K] [Unif
   (isAdicComplete_iff 𝓂[K] 𝒪[K]).2 ⟨inferInstance, (isAdic_maximalIdeal K).isPrecomplete_iff.2
     (completeSpace_integer K)⟩
 
-/-- **A valued field is complete once its valuation ring is `𝓂[K]`-adically complete.** When
-`𝓂[K] = ⊥` the valuation is trivial so `K` is discrete; when `𝓂[K] ≠ ⊥` separatedness makes
-`𝒪[K]` a discrete valuation ring whose subspace topology is the `𝓂[K]`-adic topology, so
-completeness passes from `𝒪[K]` to `K`. -/
+/-- **A valued field is complete once its valuation ring is `𝓂[K]`-adically complete.** No
+discrete-valuation-ring hypothesis is required, and the trivial valuation (`𝓂[K] = ⊥`) is
+included. -/
 theorem completeSpace_of_isAdicComplete_maximalIdeal (K : Type*) [Field K] [ValuativeRel K]
     [UniformSpace K] [IsUniformAddGroup K] [IsValuativeTopology K]
     [IsAdicComplete 𝓂[K] 𝒪[K]] :
     CompleteSpace K := by
   by_cases hm : 𝓂[K] = ⊥
-  · have hnhds : ({0} : Set K) ∈ 𝓝 (0 : K) := by
+  · -- When `𝓂[K] = ⊥`, the valuation is trivial, so `K` is discrete.
+    have hnhds : ({0} : Set K) ∈ 𝓝 (0 : K) := by
       rw [IsValuativeTopology.mem_nhds_iff]
       refine ⟨1, ?_⟩
       rintro _ ⟨z, hz, rfl⟩
@@ -241,7 +244,9 @@ theorem completeSpace_of_isAdicComplete_maximalIdeal (K : Type*) [Field K] [Valu
       exact congrArg Subtype.val hz'
     exact IsLeftUniformAddGroup.completeSpace_of_isComplete_mem_nhds_zero
       isCompact_singleton.isComplete hnhds
-  · have : IsDiscreteValuationRing 𝒪[K] :=
+  · -- When `𝓂[K] ≠ ⊥`, adic separatedness makes `𝒪[K]` a discrete valuation ring whose subspace
+    -- topology is the `𝓂[K]`-adic topology, so completeness passes from `𝒪[K]` to `K`.
+    have : IsDiscreteValuationRing 𝒪[K] :=
       TauCeti.ValuationRing.isDiscreteValuationRing_of_isHausdorff_maximalIdeal hm
     have : CompleteSpace 𝒪[K] := ((isAdic_maximalIdeal K).isAdicComplete_iff.1 ‹_›).1
     exact completeSpace_of_completeSpace_integer K
