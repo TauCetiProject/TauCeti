@@ -68,14 +68,14 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 local notation "W" => RamifiedWittVector π
 local notation "TW" => TruncatedRamifiedWittVector π
 
+omit [Algebra O A] in
 /-- Let `A` be an algebra over an `O`-algebra `S`. If the image in `A` of the zeroth coordinate of a
 ramified Witt vector over `S` is a unit, then the same holds for every associated vector. There is
 no condition on `π`. -/
 theorem isUnit_coeff_zero_of_associated {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
-    [IsScalarTower O S A] {x y : W S} (h : Associated x y)
-    (hx : IsUnit (algebraMap S A (x.coeff 0))) : IsUnit (algebraMap S A (y.coeff 0)) := by
-  simpa using (h.map ((IsScalarTower.toAlgHom O S A).comp (ghostComponent 0))).isUnit
-    (by simpa using hx)
+    {x y : W S} (h : Associated x y) (hx : IsUnit (algebraMap S A (x.coeff 0))) :
+    IsUnit (algebraMap S A (y.coeff 0)) := by
+  simpa using ((h.map (ghostComponent 0)).map (algebraMap S A)).isUnit (by simpa using hx)
 
 include hπ
 

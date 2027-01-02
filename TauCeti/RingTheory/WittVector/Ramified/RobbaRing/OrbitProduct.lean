@@ -103,6 +103,17 @@ theorem robbaOrbitProduct_algebraMap_pow (m : ℕ) :
     robbaOrbitProduct hpow hπ hc hA' m (algebraMap O (W A') π ^ m) = 1 := by
   rw [robbaOrbitProduct_def, orbitProduct_algebraMap_pow, map_one]
 
+/-- The product for `y = 1` and the exponent `0` is `1`. -/
+@[simp]
+theorem robbaOrbitProduct_zero_one : robbaOrbitProduct hpow hπ hc hA' 0 (1 : W A') = 1 := by
+  rw [robbaOrbitProduct_def, orbitProduct_zero_one, map_one]
+
+/-- The product for `y = π` and the exponent `1` is `1`. -/
+@[simp]
+theorem robbaOrbitProduct_one_algebraMap :
+    robbaOrbitProduct hpow hπ hc hA' 1 (algebraMap O (W A') π) = 1 := by
+  rw [robbaOrbitProduct_def, orbitProduct_one_algebraMap, map_one]
+
 /-- **The Frobenius equation** `π⁻ᵐ y φ(u) = u` for the product `u` over the Frobenius orbit. -/
 theorem mul_frobeniusEquiv_robbaOrbitProduct (ht : f (algebraMap A' A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) :
@@ -125,20 +136,15 @@ theorem robbaOrbitProduct_mul (ht : f (algebraMap A' A t) < 1)
   simp only [robbaOrbitProduct_def, orbitProduct_mul ht hy ht' hy', map_mul]
 
 /-- The product over the Frobenius orbit is a unit of `ℛ` if `y` is associated to `π ^ m`. -/
-theorem isUnit_robbaOrbitProduct (ht : f (algebraMap A' A t) < 1)
-    (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m)
-    (h : Associated (algebraMap O (W A') π ^ m) y) :
+theorem isUnit_robbaOrbitProduct (h : Associated (algebraMap O (W A') π ^ m) y) :
     IsUnit (robbaOrbitProduct hpow hπ hc hA' m y) := by
   rw [robbaOrbitProduct_def]
-  exact (isUnit_orbitProduct ht hy h).map _
+  exact (isUnit_orbitProduct h).map _
 
-/-- The product `∏ₙ φⁿ(y)` for the exponent `0` is a unit of `ℛ` if `y` is a unit with
-`π ^ k y ≡ π ^ k` modulo `[t]` for some `k`. -/
-theorem isUnit_robbaOrbitProduct_zero {k : ℕ} (h : IsUnit y) (ht : f (algebraMap A' A t) < 1)
-    (hy : teichmuller (π := π) t ∣ algebraMap O (W A') π ^ k * y - algebraMap O (W A') π ^ k) :
-    IsUnit (robbaOrbitProduct hpow hπ hc hA' 0 y) := by
-  rw [← robbaOrbitProduct_algebraMap_pow_mul_self k]
-  exact isUnit_robbaOrbitProduct ht hy (associated_mul_unit_right _ _ h)
+/-- The product `∏ₙ φⁿ(y)` for the exponent `0` is a unit of `ℛ` if `y` is a unit. -/
+theorem isUnit_robbaOrbitProduct_zero (h : IsUnit y) :
+    IsUnit (robbaOrbitProduct hpow hπ hc hA' 0 y) :=
+  isUnit_robbaOrbitProduct <| by rwa [pow_zero, Associated.comm, associated_one_iff_isUnit]
 
 /-- **The product over the Frobenius orbit is a nonzerodivisor** of `ℛ`. -/
 theorem robbaOrbitProduct_mem_nonZeroDivisors (ht : f (algebraMap A' A t) < 1)

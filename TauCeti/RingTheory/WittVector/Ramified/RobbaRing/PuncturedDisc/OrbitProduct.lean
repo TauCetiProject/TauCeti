@@ -54,6 +54,7 @@ associated to `ξ` on annuli with exponents larger than `ρ / q`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.isUnit_puncturedDiscToInterval_orbitProduct`,
   `TauCeti.RamifiedWittVector.IsDistinguishedAt.associated_frobenius_pow_orbitProduct`:
   the divisor of `u` if `y` is associated to a distinguished element of exponent `ρ`.
+* `TauCeti.RamifiedWittVector.isUnit_orbitProduct`: `u` is a unit if `y` is associated to `π ^ m`.
 * `TauCeti.RamifiedWittVector.orbitProduct_mem_nonZeroDivisors`: `u` is a nonzerodivisor.
 
 ## References
@@ -151,6 +152,19 @@ theorem orbitProduct_algebraMap_pow (m : ℕ) :
   rw [← mul_one (algebraMap O (W A') π ^ m), orbitProduct_algebraMap_pow_mul_self]
   simp [orbitProduct_def]
 
+/-- The product for `y = 1` and the exponent `0` is `1`. -/
+@[simp]
+theorem orbitProduct_zero_one : orbitProduct hpow hπ hc r hA' 0 (1 : W A') = 1 := by
+  simpa using orbitProduct_algebraMap_pow (hpow := hpow) (hπ := hπ) (hc := hc) (r := r)
+    (hA' := hA') 0
+
+/-- The product for `y = π` and the exponent `1` is `1`. -/
+@[simp]
+theorem orbitProduct_one_algebraMap :
+    orbitProduct hpow hπ hc r hA' 1 (algebraMap O (W A') π) = 1 := by
+  simpa using orbitProduct_algebraMap_pow (hpow := hpow) (hπ := hπ) (hc := hc) (r := r)
+    (hA' := hA') 1
+
 /-- The products on punctured discs of different sizes are compatible with restriction. -/
 theorem puncturedDiscRestrict_orbitProduct (ht : f (algebraMap A' A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) {r' : ℝ} (h : r' ≤ r) :
@@ -221,17 +235,33 @@ theorem isUnit_puncturedDiscToInterval_orbitProduct (ht : f (algebraMap A' A t) 
   rw [← associated_one_iff_isUnit, Associated.comm, ← Finset.prod_empty]
   exact associated_prod_puncturedDiscToInterval_orbitProduct ht hy hs hss' hs' ∅ fun n _ ↦ h n
 
-/-- The product over the Frobenius orbit is a unit if `y` is associated to `π ^ m`. -/
-theorem isUnit_orbitProduct (ht : f (algebraMap A' A t) < 1)
-    (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m)
-    (h : Associated (algebraMap O (W A') π ^ m) y) :
-    IsUnit (orbitProduct hpow hπ hc r hA' m y) :=
-  isUnit_puncturedPeriodDiscRing_iff.2 fun _ hs hsr ↦
-    isUnit_puncturedDiscToInterval_orbitProduct ht hy hs hsr le_rfl fun n ↦
-      ((h.map (frobenius ^ n)).map _).isUnit <| by
-        rw [map_pow, map_pow, AlgHom.commutes, AlgHom.commutes,
-          ← coe_intervalRingUniformizer hpow hπ hc hs (hs.trans_le hsr)]
-        exact (Units.isUnit _).pow m
+/-- The product over the Frobenius orbit is a unit if `y` is associated to `π ^ m`. This does not
+need a congruence for `y`: if the product does not converge, its value is `1` by convention. -/
+theorem isUnit_orbitProduct (h : Associated (algebraMap O (W A') π ^ m) y) :
+    IsUnit (orbitProduct hpow hπ hc r hA' m y) := by
+  obtain ⟨g, rfl⟩ := h
+  rw [orbitProduct_algebraMap_pow_mul_self, orbitProduct_def]
+  simp only [pow_zero, one_mul]
+  by_cases hm : Multipliable fun n : ℕ ↦
+    toPuncturedDisc hpow hπ hc r hA' ((frobenius ^ n) (g : W A'))
+  swap
+  · rw [tprod_eq_one_of_not_multipliable hm]
+    exact isUnit_one
+  refine isUnit_puncturedPeriodDiscRing_iff.2 fun s hs hsr ↦ ?_
+  rcases subsingleton_or_nontrivial (IntervalRing hpow hπ hc hs (hs.trans_le hsr)) with _ | _
+  · exact isUnit_of_subsingleton _
+  -- On an annulus, some finite partial product has distance less than `1` from the product.
+  have hP := hm.hasProd.map (puncturedDiscToInterval hs hsr le_rfl)
+    (continuous_puncturedDiscToInterval ..)
+  obtain ⟨S, hS⟩ := ((tendsto_iff_norm_sub_tendsto_zero.1 hP).eventually_lt_const one_pos).exists
+  -- It is the image of a unit of `W(A⁺)`, so the norm of its inverse is at most `1`.
+  let v := Units.map (toIntervalRing hpow hπ hc hs (hs.trans_le hsr) hA' :
+      W A' →* IntervalRing hpow hπ hc hs (hs.trans_le hsr))
+    (∏ n ∈ S, Units.map ((frobenius ^ n : W A' →ₐ[O] W A') : W A' →* W A') g)
+  refine (v.ofNearby _ (lt_of_lt_of_le ?_ ((one_le_inv₀ (Units.norm_pos v⁻¹)).2
+    (norm_toIntervalRing_le_one hpow hπ hc hs (hs.trans_le hsr) hA' _)))).isUnit
+  rw [norm_sub_rev]
+  simpa [v, Function.comp_def] using hS
 
 /-- **The product over the Frobenius orbit is a nonzerodivisor.** -/
 theorem orbitProduct_mem_nonZeroDivisors (ht : f (algebraMap A' A t) < 1)
@@ -265,8 +295,9 @@ section IsDistinguishedAt
 variable {A₀ : Subalgebra O A} {hA₀ : ∀ a : A₀, f (algebraMap A₀ A a) ≤ 1} {t : A₀}
   {ξ y : RamifiedWittVector π A₀}
 
-/-- **The product over the orbit of a distinguished element of exponent `ρ` is a unit away from the
-exponents `ρ / qⁿ`.** -/
+/-- **The product over a Frobenius orbit is a unit away from the exponents `ρ / qⁿ`** if `y` is
+associated to a distinguished element `ξ` of exponent `ρ`, and `y ≡ π ^ m` modulo `[t]` with
+`f(t) < 1`. -/
 theorem IsDistinguishedAt.isUnit_puncturedDiscToInterval_orbitProduct {ρ s s' : ℝ}
     (hξ : IsDistinguishedAt f c ρ ξ) (h : Associated ξ y) (ht : f (algebraMap A₀ A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A₀) π ^ m) (hs : 0 < s) (hss' : s ≤ s')
@@ -276,8 +307,9 @@ theorem IsDistinguishedAt.isUnit_puncturedDiscToInterval_orbitProduct {ρ s s' :
     hξ.isUnit_toIntervalRing_frobenius_pow hpow hπ hc hs (hs.trans_le hss') hA₀ h
       (by rw [uIcc_of_le hss']; exact hρ n)
 
-/-- **The product over the orbit of a distinguished element `ξ` of exponent `ρ` is associated to
-`φⁿ(ξ)`** on annuli that contain none of the exponents `ρ / q ^ k` for `k ≠ n`. -/
+/-- Let `y` be associated to a distinguished element `ξ` of exponent `ρ`, with `y ≡ π ^ m` modulo
+`[t]` and `f(t) < 1`. Then **the product over the Frobenius orbit of `y` is associated to `φⁿ(ξ)`**
+on annuli that contain none of the exponents `ρ / q ^ k` for `k ≠ n`. -/
 theorem IsDistinguishedAt.associated_frobenius_pow_orbitProduct {ρ s s' : ℝ}
     (hξ : IsDistinguishedAt f c ρ ξ) (h : Associated ξ y) (ht : f (algebraMap A₀ A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A₀) π ^ m) (hs : 0 < s) (hss' : s ≤ s')
@@ -292,8 +324,9 @@ theorem IsDistinguishedAt.associated_frobenius_pow_orbitProduct {ρ s s' : ℝ}
   rw [Finset.prod_singleton] at hS
   exact ((h.map (RamifiedWittVector.frobenius ^ n)).map _).trans hS
 
-/-- **The product over the orbit of a distinguished element `ξ` of exponent `ρ` cuts out the divisor
-of `ξ`** on annuli with exponents larger than `ρ / q`: there it is associated to `ξ`. -/
+/-- Let `y` be associated to a distinguished element `ξ` of exponent `ρ`, with `y ≡ π ^ m` modulo
+`[t]` and `f(t) < 1`. Then **the product over the Frobenius orbit of `y` cuts out the divisor of
+`ξ`** on annuli with exponents larger than `ρ / q`: there it is associated to `ξ`. -/
 theorem IsDistinguishedAt.associated_orbitProduct {ρ s s' : ℝ}
     (hξ : IsDistinguishedAt f c ρ ξ) (h : Associated ξ y) (ht : f (algebraMap A₀ A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A₀) π ^ m) (hs : 0 < s) (hss' : s ≤ s')
