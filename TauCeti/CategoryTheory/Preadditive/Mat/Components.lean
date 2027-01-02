@@ -143,3 +143,38 @@ theorem liftToBiproducts_map_isoOfEquiv_hom_comp_π {X Y : Mat_ C} (e : X.ι ≃
   · simp
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Mat_
+
+open Limits
+
+universe v u
+
+variable {C E : Type u} [Category.{v} C] [Preadditive C]
+  [Category.{v} E] [Preadditive E] [HasFiniteBiproducts E] (F : C ⥤ E) [F.Additive]
+
+/-- Projection from the original matrix lift to a summand, through the canonical comparison with
+the universe-polymorphic biproduct lift. -/
+@[expose] def liftπ (X : Mat_ C) (i : X.ι) :
+    (Mat_.lift F).obj X ⟶ F.obj (X.X i) :=
+  (liftComparison F).hom.app X ≫ F.liftToBiproductsπ X i
+
+/-- The transported projection is the projection from the defining biproduct of the original
+matrix lift. -/
+@[reassoc (attr := simp)]
+theorem liftComparison_hom_app_comp_liftToBiproductsπ (X : Mat_ C) (i : X.ι) :
+    (liftComparison F).hom.app X ≫ F.liftToBiproductsπ X i = biproduct.π _ i := by
+  simp only [liftComparison, Functor.liftToBiproductsπ,
+    Functor.liftToBiproductsObjIso]
+  -- Both comparisons are identities between the equal object formulas
+  -- `⨁ fun i ↦ F.obj (X.X i)` of `Mat_.lift F` and `F.liftToBiproducts`; their objects agree only
+  -- definitionally, hence `erw` for the unit laws.
+  repeat' erw [Category.id_comp]
+
+/-- The transported projection is the actual projection from the defining biproduct. -/
+@[simp]
+theorem liftπ_eq_biproduct_π (X : Mat_ C) (i : X.ι) :
+    liftπ F X i = biproduct.π _ i :=
+  liftComparison_hom_app_comp_liftToBiproductsπ F X i
+
+end CategoryTheory.Mat_
