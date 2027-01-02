@@ -295,7 +295,7 @@ theorem minimum_le_rpow_mul_det_rpow :
   rcases n.eq_zero_or_pos with rfl | hn
   · rw [minimum_fin_zero]
     positivity
-  exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num) hdet
+  exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num)
     hn.ne' A.three_pow_mul_minimum_pow_le_four_pow_mul_det
 
 /-- **Hermite's inequality** for the invariant of a positive definite real form of rank `n`:

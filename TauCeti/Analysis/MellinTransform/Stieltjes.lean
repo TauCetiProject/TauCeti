@@ -558,7 +558,7 @@ private theorem norm_pow_mul_inv_add_smul_le_of_norm_le {n : ℕ} {C δ : ℝ} (
   refine div_le_div_of_nonneg_right ?_ (by positivity)
   calc t ^ n * ‖x‖ ≤ t ^ n * (C * t ^ (-((n : ℝ) + α))) := by gcongr
     _ = C * t ^ (-α) := by
-      rw [Real.rpow_neg_natCast_add ht, inv_pow]
+      rw [Real.rpow_neg_natCast_add ht.ne', inv_pow]
       field_simp
 
 /-- The pointwise bound behind `TauCeti.isBigO_stieltjes_remainder`. Let `g = f_n` with
@@ -634,7 +634,7 @@ theorem isBigO_stieltjes_remainder (hα₀ : 0 < α) (hα₁ : α < 1)
     rw [div_mul_eq_mul_div, div_eq_mul_inv]
     exact mul_le_mul_of_nonneg_left hrα (mul_nonneg (by linarith [(hT T le_rfl).2]) hΨ)
   rw [norm_neg_one_pow_mul_inv_pow_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
-    Real.rpow_neg_natCast_add hr0]
+    Real.rpow_neg_natCast_add hr0.ne']
   calc ‖z‖⁻¹ ^ n * ‖∫ t in Ioi (0 : ℝ), ((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • R t‖
       ≤ ‖z‖⁻¹ ^ n * ((Real.sin (δ / 2))⁻¹ * ((T + 1) / ‖z‖ * (∫ t in Ioi (0 : ℝ), ψ t) +
           C * (Real.pi / Real.sin (Real.pi * α) * ‖z‖ ^ (-α)))) := by gcongr
@@ -744,7 +744,7 @@ theorem isBigO_stieltjes_log_remainder (hf : LocallyIntegrableOn f (Ici 0)) {n :
     (hF one_mem_slitPlane).norm
   rw [norm_neg_one_pow_mul_inv_pow_smul,
     Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg (norm_nonneg z) _) (zero_le_one.trans hlog)),
-    Real.rpow_neg_natCast_add hr0, Real.rpow_neg_one]
+    Real.rpow_neg_natCast_add hr0.ne', Real.rpow_neg_one]
   refine (mul_le_mul_of_nonneg_left hI (by positivity)).trans_eq ?_
   ring
 

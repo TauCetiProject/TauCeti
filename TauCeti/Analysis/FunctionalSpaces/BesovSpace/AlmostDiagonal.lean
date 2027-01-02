@@ -140,7 +140,7 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_block_le (φ : ContDiffBum
   · -- High output frequency.
     obtain ⟨v, hv, hvn⟩ := h₁ hkj u f hf
     refine ⟨v, hv, (hvn.trans_eq ?_).trans (hK K₁ (by linarith))⟩
-    rw [Real.pow_div_pow_pow_eq_rpow_of_le two_pos hkj.le]
+    rw [Real.pow_div_pow_pow_eq_rpow_of_le two_ne_zero hkj.le]
   · -- Equal frequencies.
     obtain ⟨v, hv, hvn⟩ := h₀ k u f hf
     refine ⟨v, hv, ?_⟩
@@ -150,7 +150,7 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_block_le (φ : ContDiffBum
     obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
     obtain ⟨v, hv, hvn⟩ := h₂ j k u f hf
     refine ⟨v, hv, (hvn.trans_eq ?_).trans (hK (K₂ * (2 / φ.rIn) ^ M) (by linarith))⟩
-    rw [abs_sub_comm, ← Real.pow_div_pow_pow_eq_rpow_of_le two_pos hjk.le, div_pow, div_pow,
+    rw [abs_sub_comm, ← Real.pow_div_pow_pow_eq_rpow_of_le two_ne_zero hjk.le, div_pow, div_pow,
       div_pow, mul_pow, pow_succ]
     field_simp
     ring

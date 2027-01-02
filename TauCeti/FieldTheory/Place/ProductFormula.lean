@@ -162,7 +162,7 @@ theorem smul {c : ℝ} (hc : 0 < c) : IsProductFormulaFamily v (c • e) where
     calc ∏ᶠ i, v i x ^ (c • e) i = ∏ᶠ i, (v i x ^ e i) ^ c := finprod_congr fun i ↦ by
           rw [Pi.smul_apply, smul_eq_mul, mul_comm, Real.rpow_mul ((v i).nonneg x)]
       _ = (∏ᶠ i, v i x ^ e i) ^ c :=
-          (Real.finprod_rpow (h.hasFiniteMulSupport_rpow hx) (fun i ↦ by positivity) c).symm
+          (Real.finprod_rpow (fun i ↦ by positivity) c).symm
       _ = 1 := by rw [h.finprod_rpow_eq_one hx, Real.one_rpow]
 
 /-- Reindexing a product formula family along a bijection gives a product formula family. -/

@@ -254,7 +254,7 @@ private theorem lintegral_pairWeight_left (hγ : 0 < γ) :
     mul_nonneg (selbergWeight_nonneg hx) hV.le
   simp only [pairWeight, ENNReal.ofReal_mul hw]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_inner hx.1 hγ,
-    ← ENNReal.ofReal_mul hw, Real.rpow_eq_rpow_sub_one_mul hV.le (mul_pos two_pos hγ).ne']
+    ← ENNReal.ofReal_mul hw, Real.rpow_eq_rpow_sub_one_mul (mul_pos two_pos hγ).ne']
   congr 1
   ring
 
@@ -274,7 +274,7 @@ private theorem lintegral_pairWeight_right (hα : 0 < α) (hβ : 0 < β) (hγ : 
     ring
   simp only [hcomm, ENNReal.ofReal_mul hV.le]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_outer hy hα hβ hγ,
-    ← ENNReal.ofReal_mul hV.le, Real.rpow_eq_rpow_sub_one_mul hV.le (mul_pos two_pos hγ).ne']
+    ← ENNReal.ofReal_mul hV.le, Real.rpow_eq_rpow_sub_one_mul (mul_pos two_pos hγ).ne']
   congr 1
   ring
 

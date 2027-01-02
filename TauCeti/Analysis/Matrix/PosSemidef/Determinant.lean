@@ -479,7 +479,7 @@ theorem PosSemidef.re_det_le_exp_re_trace_sub_card {N : Matrix n n 𝕜} (hN : N
   · simp
   have hcard : (Fintype.card n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   refine (Real.le_div_pow_of_mul_rpow_inv_le Fintype.card_ne_zero
-    (RCLike.nonneg_iff.mp hN.det_nonneg).1 hN.card_mul_re_det_rpow_le_re_trace).trans ?_
+    hN.card_mul_re_det_rpow_le_re_trace).trans ?_
   convert Real.one_add_div_pow_le_exp (m := Fintype.card n)
     (x := RCLike.re N.trace - Fintype.card n) ?_ using 2
   · field_simp
@@ -597,7 +597,7 @@ theorem PosSemidef.det_le_trace_div_card_pow {A : Matrix n n ℝ} (hA : A.PosSem
     A.det ≤ (A.trace / Fintype.card n) ^ Fintype.card n := by
   rcases isEmpty_or_nonempty n with hn | hn
   · simp
-  exact Real.le_div_pow_of_mul_rpow_inv_le Fintype.card_ne_zero hA.det_nonneg
+  exact Real.le_div_pow_of_mul_rpow_inv_le Fintype.card_ne_zero
     (by simpa only [RCLike.re_to_real] using hA.card_mul_re_det_rpow_le_re_trace)
 
 /-- **The mixed determinant–trace inequality in power form.** For real positive-semidefinite
@@ -608,7 +608,6 @@ theorem PosSemidef.det_mul_det_le_trace_mul_div_card_pow {A B : Matrix n n ℝ}
   rcases isEmpty_or_nonempty n with hn | hn
   · simp
   exact Real.le_div_pow_of_mul_rpow_inv_le Fintype.card_ne_zero
-    (mul_nonneg hA.det_nonneg hB.det_nonneg)
     (by simpa only [RCLike.re_to_real] using hA.card_mul_re_det_mul_det_rpow_le_re_trace_mul hB)
 
 end ArithmeticMean

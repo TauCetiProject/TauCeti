@@ -902,7 +902,7 @@ theorem exists_isMeanRepresentation_meanENorm_le_rpow (hθ : θ ∈ Ioo 0 1) (hp
     rwa [hAa, hBb, ENNReal.ofReal_rpow_of_pos ha, ENNReal.ofReal_rpow_of_pos hb,
       ← ENNReal.ofReal_mul (by positivity)] at hus
   -- Dilate `u` so that its weighted norms become `m ^ r₀` and `m ^ r₁`, where `m < s`.
-  obtain ⟨c, hc, h₀, h₁⟩ := Real.exists_rpow_mul_eq_geomMean_rpow ha hb hθ0 hr
+  obtain ⟨c, hc, h₀, h₁⟩ := Real.exists_rpow_mul_eq_geomMean_rpow ha hb hr
   refine ⟨fun t ↦ u (c * t), hu.comp_mul_left hc, ?_, ?_⟩
   · rw [meanENormFst_comp_mul_left _ hc, hAa, ← ENNReal.ofReal_mul (by positivity), h₀,
       ← ENNReal.ofReal_rpow_of_pos (by positivity)]

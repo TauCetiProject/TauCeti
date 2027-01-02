@@ -223,7 +223,7 @@ private theorem le_ofReal_mul_div_rpow {X K : ℝ≥0∞} {a B : ℝ} (ha : 0 �
     (h : ∀ c, 0 < c → B * c ≤ e → X ≤ ENNReal.ofReal (a * c ^ (s - p)) * K) :
     X ≤ ENNReal.ofReal (a * (B / e) ^ (p - s)) * K := by
   rcases eq_or_ne B 0 with rfl | hB₀
-  · have hM := isGLB_mul_rpow_of_mul_le ha (sub_neg.2 hsp) hB he
+  · have hM := isGLB_mul_rpow_of_mul_le ha (sub_nonpos.2 hsp.le) hB he
     rw [neg_sub] at hM
     exact ENNReal.le_ofReal_mul_of_isGLB (hKB.resolve_right (not_not_intro rfl)) hM
       (forall_mem_image.2 fun c hc => h c hc.1 hc.2)

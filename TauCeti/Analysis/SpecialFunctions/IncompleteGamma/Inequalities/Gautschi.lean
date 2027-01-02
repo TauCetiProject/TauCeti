@@ -145,8 +145,8 @@ private theorem hasDerivAt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc : 1 ≤ c) (h
   rw [show Real.exp (-y) / (a * c) * (y ^ (a - 1) * (y + a * (c - 1))) *
       (Real.exp (gautschiLog a c y) - 1) = Real.exp (-y) / (a * c) *
         ((y + c) ^ (a - 1) * (y + (c - a)) - y ^ (a - 1) * (y + a * (c - 1))) by
-    rw [← hexp]; ring, Real.rpow_eq_rpow_sub_one_mul h3.le ha.ne',
-    Real.rpow_eq_rpow_sub_one_mul hy.le ha.ne']
+    rw [← hexp]; ring, Real.rpow_eq_rpow_sub_one_mul ha.ne',
+    Real.rpow_eq_rpow_sub_one_mul ha.ne']
   field_simp
   ring
 
@@ -214,7 +214,7 @@ private theorem upperIncompleteGamma_lt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc 
         ofReal_re]
     have hc0 : c ≠ 0 := by linarith
     have hcpow : c ^ a = a * Real.Gamma a * c := by
-      rw [Real.rpow_eq_rpow_sub_one_mul (by linarith) ha.ne', hca]
+      rw [Real.rpow_eq_rpow_sub_one_mul ha.ne', hca]
     simp only [h0, neg_zero, Real.exp_zero, one_mul, zero_add, Real.zero_rpow ha.ne', sub_zero,
       hcpow]
     field_simp

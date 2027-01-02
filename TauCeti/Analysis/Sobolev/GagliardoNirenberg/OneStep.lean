@@ -275,9 +275,9 @@ private theorem ofReal_rpow_mul_le_stepWeight {q θ κ m n : ℝ} (hq : 1 ≤ q)
   -- Replace the powers of `m` by powers of the comparable number `n`.
   have h₁ : m ^ (q - 1) ≤ 2 ^ (q - 1) * n ^ (q - 1) := by
     simpa only [abs_of_nonneg (sub_nonneg.2 hq)] using
-      Real.rpow_le_rpow_abs_mul_rpow hm hn hmn hnm (q - 1)
+      Real.rpow_le_rpow_abs_mul_rpow hm.le hn.le hmn hnm (q - 1)
   have h₃ : m ^ (-(2 * θ)) ≤ 4 * n ^ (-(2 * θ)) := by
-    refine (Real.rpow_le_rpow_abs_mul_rpow hm hn hmn hnm _).trans ?_
+    refine (Real.rpow_le_rpow_abs_mul_rpow hm.le hn.le hmn hnm _).trans ?_
     gcongr
     calc (2 : ℝ) ^ |-(2 * θ)| ≤ 2 ^ (2 : ℝ) :=
           Real.rpow_le_rpow_of_exponent_le one_le_two (by rw [abs_neg, abs_mul, abs_two]; linarith)
@@ -356,7 +356,7 @@ private theorem ofReal_rpow_le_lintegral_stepKernel {U : E → F} (hU : ContDiff
   have hn : ‖fderiv ℝ U (x + t • v) v‖ = ‖deriv φ t‖ := by rw [hφ']
   have hn0 : 0 < ‖deriv φ t‖ := by linarith
   have h₂ : m ^ θ ≤ 2 * ‖deriv φ t‖ ^ θ := by
-    refine (Real.rpow_le_rpow_abs_mul_rpow h0 hn0 hmn hnm θ).trans ?_
+    refine (Real.rpow_le_rpow_abs_mul_rpow h0.le hn0.le hmn hnm θ).trans ?_
     gcongr
     simpa using Real.rpow_le_rpow_of_exponent_le one_le_two hθ
   rw [stepKernel, indicator_of_mem (by

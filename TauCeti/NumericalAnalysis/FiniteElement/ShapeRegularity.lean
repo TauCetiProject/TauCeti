@@ -169,7 +169,7 @@ theorem exists_patch_bound (σ : ℝ) :
     (C := A) fun i ↦ h i _ fun j hj ↦ Finset.single_le_sum
       (f := y) (fun _ _ ↦ hy _) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
   have hr₀ : 0 < r := zero_lt_one.trans_le hr
-  rw [← hX, ← hY, ← Real.rpow_eq_rpow_sub_one_mul (Nat.cast_nonneg _) hr₀.ne',
+  rw [← hX, ← hY, ← Real.rpow_eq_rpow_sub_one_mul hr₀.ne',
     mul_comm (A ^ r), ← Real.mul_rpow (Nat.cast_nonneg _) hA,
     ← Real.mul_rpow (by positivity) hY₀] at hb
   exact le_of_not_gt fun hlt ↦ hb.not_gt (Real.rpow_lt_rpow (by positivity) hlt hr₀)

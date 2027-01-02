@@ -136,7 +136,7 @@ theorem exists_holderOnWith_preciseRepresentative_drift (σ : ℝ) :
     (fun x hx r hr hrR => ?_) (fun x hx => ?_)).mono_const ?_
   · -- Oscillation: `u` lies in an interval of length `L ≤ 2 C r^α` on `B(x, r)`.
     obtain ⟨m', hm'⟩ := hosc h ha hb hb_bound hu hr (hρ ▸ hrR) (hball x hx) hβR
-    have hL := Real.mul_rpow_div_mul_le_two_mul hC₀.le hr.le hR (hN x hx) hC
+    have hL := Real.mul_rpow_div_mul_le_two_mul hC₀.le hr.le hR.le (hN x hx) hC
     refine ⟨m' + C * r ^ (α : ℝ), hm'.mono fun y hy => ?_⟩
     rw [mem_closedBall, Real.dist_eq, abs_le]
     constructor <;> linarith [hy.1, hy.2]

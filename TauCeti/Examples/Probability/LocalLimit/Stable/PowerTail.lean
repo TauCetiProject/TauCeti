@@ -9,6 +9,7 @@ public import TauCeti.Probability.LocalLimit.Stable.PowerTail
 public import TauCeti.Probability.Distributions.Pareto.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Pareto.Support
 import TauCeti.Probability.Distributions.Stable.Levy
 import TauCeti.Probability.Moments.Tail.Basic
@@ -182,15 +183,12 @@ theorem coe_latticeParetoScale (hα : 0 < α) (d : ℕ) :
   rw [latticeParetoScale, coe_toNNReal _ (mul_nonneg d.cast_nonneg ?_)]
   rcases le_or_gt 0 (2 * stableTailConstant α) with hC | hC
   · exact rpow_nonneg hC _
-  -- A negative base occurs only for `α > 2`, and then the cosine in its real power is nonnegative.
+  -- A negative base occurs only for `α > 2`, and then the exponent is at most `1 / 2` in size.
   have hα2 : 2 ≤ α := by
     by_contra! h
     linarith [stableTailConstant_pos ⟨hα, h⟩]
   have hinv : α⁻¹ ≤ 2⁻¹ := inv_anti₀ two_pos hα2
-  rw [rpow_def_of_neg hC, neg_mul, cos_neg]
-  refine mul_nonneg (exp_pos _).le (cos_nonneg_of_mem_Icc ⟨?_, ?_⟩)
-  · linarith [pi_pos, mul_pos (inv_pos.2 hα) pi_pos]
-  · linarith [mul_le_mul_of_nonneg_right hinv pi_pos.le]
+  exact rpow_nonneg_of_abs_le_half (by rwa [abs_neg, abs_of_pos (inv_pos.2 hα), one_div]) _
 
 /-- The scale of the stable limit is positive for `α ∈ (0, 2)` and `d > 0`. -/
 theorem latticeParetoScale_pos (hα : α ∈ Ioo 0 2) (hd : 0 < d) : 0 < latticeParetoScale α d := by

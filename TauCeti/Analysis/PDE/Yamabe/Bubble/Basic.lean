@@ -425,7 +425,7 @@ theorem laplacian_div_add_norm_sub_sq_rpow (t k : ℝ) (b x : E) :
   have hUF : (fun y : E ↦ ((2 * t / (t ^ 2 + ‖y - b‖ ^ 2)) ^ k : ℝ)) =
       (fun s ↦ (2 * t) ^ k * s ^ (-k)) ∘ fun y ↦ t ^ 2 + ‖y - b‖ ^ 2 := by
     funext y
-    rw [Function.comp_apply, Real.div_rpow_of_pos_right (hqpos y), Real.rpow_neg (hqpos y).le,
+    rw [Function.comp_apply, Real.div_rpow_of_nonneg_right (hqpos y).le, Real.rpow_neg (hqpos y).le,
       div_eq_mul_inv]
   have hFd : deriv (fun s : ℝ ↦ (2 * t) ^ k * s ^ (-k)) =
       fun s ↦ (2 * t) ^ k * (-k * s ^ (-k - 1)) := by

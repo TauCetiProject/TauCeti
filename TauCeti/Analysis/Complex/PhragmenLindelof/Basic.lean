@@ -178,7 +178,6 @@ up to the factor `√2 ^ |p|`. -/
 private theorem rpow_norm_one_sub_I_mul_bounds (hz : 0 ≤ z.im) (p : ℝ) :
     ‖1 - I * z‖ ^ p ≤ √2 ^ |p| * (1 + ‖z‖) ^ p ∧
       (1 + ‖z‖) ^ p ≤ √2 ^ |p| * ‖1 - I * z‖ ^ p := by
-  have hpos : 0 < ‖1 - I * z‖ := (re_one_sub_I_mul_pos hz).trans_le (re_le_norm _)
   have hle : ‖1 - I * z‖ ≤ √2 * (1 + ‖z‖) := by
     have h : ‖1 - I * z‖ ≤ 1 + ‖z‖ := (norm_sub_le _ _).trans (by simp)
     exact h.trans (le_mul_of_one_le_left (by positivity) (Real.one_le_sqrt.2 one_le_two))
@@ -188,8 +187,8 @@ private theorem rpow_norm_one_sub_I_mul_bounds (hz : 0 ≤ z.im) (p : ℝ) :
     have hzz : ‖z‖ ^ 2 = z.re * z.re + z.im * z.im := by rw [Complex.sq_norm, normSq_apply]
     simp only [sub_re, one_re, I_mul_re, sub_im, one_im, I_mul_im]
     nlinarith [sq_nonneg (1 - ‖z‖)]
-  exact ⟨Real.rpow_le_rpow_abs_mul_rpow hpos (by positivity) hle hge p,
-    Real.rpow_le_rpow_abs_mul_rpow (by positivity) hpos hge hle p⟩
+  exact ⟨Real.rpow_le_rpow_abs_mul_rpow (norm_nonneg _) (by positivity) hle hge p,
+    Real.rpow_le_rpow_abs_mul_rpow (by positivity) (norm_nonneg _) hge hle p⟩
 
 /-- On the closed upper half-plane a real power of `‖1 - I z‖` grows more slowly than every
 exponential. -/

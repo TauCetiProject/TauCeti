@@ -81,7 +81,7 @@ private theorem hasDerivAt_regularizedGamma_sub (ha : 0 < a) (hc : 0 < c) (hy : 
       Real.exp (alzerLog a c y) = y ^ (a - 1) * Real.exp (-y) / Real.Gamma a := by
     have e1 : Real.exp ((c - 1) * y) * Real.exp (-(c * y)) = Real.exp (-y) := by
       rw [← Real.exp_add]; ring_nf
-    have e2 : c ^ a = c ^ (a - 1) * c := Real.rpow_eq_rpow_sub_one_mul hc.le ha.ne'
+    have e2 : c ^ a = c ^ (a - 1) * c := Real.rpow_eq_rpow_sub_one_mul ha.ne'
     have epow : Real.exp ((a - 1) * Real.log (c * y / (1 - Real.exp (-(c * y))))) =
         c ^ (a - 1) * y ^ (a - 1) / (1 - Real.exp (-(c * y))) ^ (a - 1) := by
       rw [← Real.mul_rpow hc.le hy.le, ← Real.div_rpow hcy.le h1.le,

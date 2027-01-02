@@ -315,14 +315,9 @@ theorem adelicHeight_smul_one_of_unique {σ : Type*} [Unique σ] [DecidableEq σ
   simp only [Fintype.sum_unique, ha, Pi.one_apply, map_one, mul_one, ciSup_unique,
     InfinitePlace.completionNormalizedAbsValue_apply, InfinitePlace.coe_ideleInfiniteCoord,
     HeightOneSpectrum.coe_ideleFiniteCoord, GlobalNumberFields.coe_ideleExtension, x]
-  -- Distribute the root over the product, with finitely many factors at the finite places.
-  have hs : Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 L) ↦
-      ‖(adeleExtension (𝓞 K) K (𝓞 L) L a).2 v‖ := by
-    simpa only [HeightOneSpectrum.coe_ideleFiniteCoord, GlobalNumberFields.coe_ideleExtension, x]
-      using GlobalNumberFields.hasFiniteMulSupport_norm_ideleFiniteCoord x
   rw [Real.mul_rpow (by positivity) (finprod_nonneg fun _ ↦ norm_nonneg _),
     ← Real.finsetProd_rpow _ _ fun _ _ ↦ by positivity,
-    Real.finprod_rpow hs fun _ ↦ norm_nonneg _]
+    Real.finprod_rpow fun _ ↦ norm_nonneg _]
   simp only [one_div]
   congr 1
   refine Finset.prod_congr rfl fun w _ ↦ ?_
