@@ -38,10 +38,13 @@ When an operator `D` from sections of `V` to `V`-valued one-forms reads in every
 (`TauCeti.FiniteBundleAtlas.borderedFirstOrderSobolevL_ofContMDiffSection`).
 
 This is the analogue over bases with boundary of `TauCeti.FiniteBundleAtlas.firstOrderSobolevL`;
-both are instances of the chartwise realization `TauCeti.SectionChartData.firstOrderDataL`. A real
-Cauchy–Riemann operator on a bundle over a compact Riemann surface with boundary is the case where
-`L` is the complex antilinear part `∂bar`; its realization on the sections with totally real
-boundary values is the operator `D_F` of the Fredholm theory with totally real boundary conditions.
+both are instances of the chartwise realization `TauCeti.SectionChartData.firstOrderDataL`. The
+intended application is to real Cauchy–Riemann operators on bundles over compact Riemann surfaces
+with boundary, where `L` is the complex antilinear part `∂bar`. This file does not construct them:
+it takes the chart formula and its compatibility as hypotheses, its target consists of all
+`V`-valued one-forms rather than those of type `(0, 1)`, and it does not restrict to sections with
+totally real boundary values.
+
 No boundary condition is imposed, and the compatibility hypotheses concern interior points only:
 the chart data live on the interiors of the chart images, whose union has full measure, and the
 Sobolev components control the functions up to the real axis. The boundary enters only through the

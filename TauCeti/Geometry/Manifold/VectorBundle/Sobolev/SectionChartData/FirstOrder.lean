@@ -24,17 +24,22 @@ zeroth-order terms `Zᵢ` as a bounded map from order-one Sobolev tuples of `C` 
 `L (Duᵢ) + Zᵢ uᵢ` for `i = σ j`, where `uᵢ` are the chart data and `Duᵢ` their weak derivative
 (`TauCeti.SectionChartData.chartValueL_firstOrderDataL_ae`).
 
-The map sends Sobolev sections to Sobolev sections of one-forms
-(`TauCeti.SectionChartData.firstOrderDataL_mem`) when, on the overlaps, the chart transitions `τ`
-and coordinate changes `g` of `C` are differentiable, the chart data of sections of `C` obey the
-chain and Leibniz rules, one-forms change chart by `η ↦ g ∘ η ∘ dτ`, and
+Write `τ` for the chart transitions and `g` for the coordinate changes of `C`. The map sends Sobolev
+sections to Sobolev sections of one-forms (`TauCeti.SectionChartData.firstOrderDataL_mem`) when the
+transitions of `C` and `C'` preserve almost-everywhere statements
+(`TauCeti.SectionChartData.AETransition`), every overlap of `C'` lies in the corresponding overlap
+of `C` and has the same transition `τ`, one-forms change chart there by `η ↦ g ∘ η ∘ dτ`, and, on
+the overlaps of `C`, the coordinate changes `g` are differentiable, the chart data of order-one
+Sobolev sections obey the chain and Leibniz rules, and
 
 * `L (g ∘ X ∘ dτ) = g ∘ L X ∘ dτ` for every `X`, and
 * `L (d (g v)) + Zᵢ' (g v) = g ∘ Zᵢ v ∘ dτ` for every `v`.
 
-The chain and Leibniz rules hold as soon as `τ` and `g` are `C¹` on the overlaps with invertible
-derivative of `τ` (`TauCeti.SectionChartData.chartDerivL_ae_overlap`). These are the arguments
-shared by the realizations over bases without boundary,
+The chain and Leibniz rules hold on the overlap of charts `i` and `i'` of `C` when the transitions
+of `C` preserve almost-everywhere statements, `τ` and `g` are `C¹` on the overlap, the derivative of
+`τ` is invertible there, and `τ` maps the overlap into the image of chart `i`
+(`TauCeti.SectionChartData.chartDerivL_ae_overlap`). These are the arguments shared by the
+realizations over bases without boundary,
 `TauCeti.FiniteBundleAtlas.firstOrderSobolevL`, and with boundary,
 `TauCeti.FiniteBundleAtlas.borderedFirstOrderSobolevL`.
 
@@ -174,8 +179,7 @@ theorem chartValueL_firstOrderDataL_ae (w : C.SobolevData μ p 1) (j : Fin C'.n)
   rw [h₁, ← h₄, ← (finBasis ℝ (E →L[ℝ] F)).sum_repr (firstOrderChartL C μ p L hZ (σ j) w y)]
   refine Finset.sum_congr rfl fun c _ ↦ congrArg (· • _) ?_
   refine (h₂ c).trans ?_
-  rw [Wkp.value_zero, h₃ c]
-  rfl
+  rw [Wkp.value_zero, h₃ c, LinearMap.coe_toContinuousLinearMap', Basis.coord_apply]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F] in
 /-- The pointwise identity behind the compatibility of the realization on overlaps: if

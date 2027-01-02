@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
-import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.FirstOrder
 public import TauCeti.Analysis.Sobolev.Wkp.SmoothCoefficients
 public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
