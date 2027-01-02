@@ -707,15 +707,16 @@ theorem range_norm_eq_invariants_of_projective (ρ : Representation k G V)
   · rintro _ ⟨x, rfl⟩
     exact fun g => self_norm_apply _ g x
   · rintro x hx
-    obtain ⟨F, S, hFS⟩ := exists_retract_free_of_projective ρ
+    obtain ⟨S, hS⟩ := ρ.exists_rightInverse_freeLift_of_projective id (by
+      rw [Function.comp_id, ρ.asModuleEquiv.symm.surjective.range_eq, Submodule.span_univ])
     have hSx : S x ∈ (free k G V).invariants := fun g => by
       rw [← IntertwiningMap.isIntertwining ρ _ S g x, hx g]
     obtain ⟨y, hy⟩ : S x ∈ LinearMap.range (free k G V).norm := by
       rw [range_norm_free_eq_invariants]
       exact hSx
-    have hN : F ((free k G V).norm y) = ρ.norm (F y) := by
-      simp only [norm, LinearMap.sum_apply, map_sum, IntertwiningMap.isIntertwining]
-    exact ⟨F y, by rw [← hN, hy, hFS]⟩
+    refine ⟨ρ.freeLift id y, ?_⟩
+    simpa only [norm, LinearMap.sum_apply, map_sum, IntertwiningMap.isIntertwining] using
+      (congrArg (ρ.freeLift id) hy).trans (hS x)
 
 end Finite
 

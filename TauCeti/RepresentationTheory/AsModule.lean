@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.CategoryTheory.Skeletal
-public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Isomorphism of representations and of the modules they carry
@@ -23,9 +23,9 @@ equivalence of `Nonempty`s for isomorphism classification.
 The point of the dictionary is that classification statements are naturally proved on one side and
 used on the other. The isomorphism classes of simple `k[G]`-modules are what the semisimple-algebra
 theory counts, while the objects being classified are representations. In the same way, a section
-of a free cover of a projective `k[G]`-module transports to the representation side, so that a
-representation with projective group-algebra module is a retract of Mathlib's free representation
-`Representation.free k G V`.
+of a free cover of a projective `k[G]`-module transports to the representation side. Choosing a
+generating family `f : ι → V` gives a retract of `Representation.free k G ι`, so a finite family
+suffices to exhibit a summand of a finite free `k[G]`-module even when `V` is infinite.
 
 ## Main results
 
@@ -44,6 +44,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   generated if a finite set lies in no proper submodule stable under the generators.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
+* `Representation.IntertwiningMap.surjective_of_span_eq_top`: an intertwiner is surjective
+  if its range contains a generating family of the target.
 * `Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff`: the kernel of the attached
   `k[G]`-linear map consists of the vectors that the intertwining map kills.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_comp`: the `k[G]`-linear map attached to a
@@ -65,8 +67,10 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
 * `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
-* `Representation.exists_retract_free_of_projective`: a representation whose
-  `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
+* `Representation.IntertwiningMap.exists_rightInverse_of_projective`: a surjective intertwiner
+  onto a representation with projective `k[G]`-module has an intertwining section.
+* `Representation.exists_rightInverse_freeLift_of_projective`: if `f` generates the projective
+  `k[G]`-module `ρ.asModule`, then `Representation.freeLift ρ f` has an intertwining section.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
   product of their modules.
 * `Representation.linearEquivAsModuleComp`: an isomorphism onto `ρ.asModule` restricts
@@ -307,6 +311,19 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_surjective_
       _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
   rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
 
+open _root_.Representation _root_.Representation.IntertwiningMap in
+/-- An intertwiner is surjective if its range contains a set of monoid algebra generators. -/
+theorem _root_.Representation.IntertwiningMap.surjective_of_span_eq_top {ι : Type*}
+    (f : IntertwiningMap σ ρ) {s : ι → ρ.asModule} (hs : Submodule.span k[G] (Set.range s) = ⊤)
+    (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range f) : Function.Surjective f := by
+  refine (equivLinearMapAsModule_surjective_iff f).1 <|
+    LinearMap.surjective_of_span_range_eq_top (equivLinearMapAsModule σ ρ f) hs ?_
+  intro i
+  obtain ⟨v, hv⟩ := hf i
+  refine ⟨σ.asModuleEquiv.symm v, ρ.asModuleEquiv.injective ?_⟩
+  rw [asModuleEquiv_apply, equivLinearMapAsModule_apply, asModuleEquiv_symm_apply]
+  exact hv
+
 /-- **Kernels transfer across the module dictionary.** A vector lies in the kernel of the
 `k[G]`-linear map that `Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an
 intertwining map exactly when the intertwining map kills it. -/
@@ -407,27 +424,37 @@ theorem isEmpty_equiv_iff :
     IsEmpty (ρ.Equiv σ) ↔ IsEmpty (ρ.asModule ≃ₗ[k[G]] σ.asModule) := by
   simp only [← not_nonempty_iff, nonempty_equiv_iff]
 
+open _root_.Representation _root_.Representation.IntertwiningMap in
+/-- A surjective intertwiner onto `ρ` has an intertwining section if `ρ.asModule` is projective
+over `k[G]`. This is the representation form of `LinearMap.exists_rightInverse_of_surjective`. -/
+theorem _root_.Representation.IntertwiningMap.exists_rightInverse_of_projective
+    [Module.Projective k[G] ρ.asModule] (f : σ.IntertwiningMap ρ) (hf : Function.Surjective f) :
+    ∃ s : ρ.IntertwiningMap σ, Function.RightInverse s f := by
+  let p := equivLinearMapAsModule σ ρ f
+  have hp_apply (x : σ.asModule) : p x = ρ.asModuleEquiv.symm (f (σ.asModuleEquiv x)) := by
+    dsimp only [p]
+    rw [equivLinearMapAsModule_apply, asModuleEquiv_symm_apply, asModuleEquiv_apply]
+  obtain ⟨s, hs⟩ := p.exists_rightInverse_of_surjective
+    (LinearMap.range_eq_top.2 (f.equivLinearMapAsModule_surjective_iff.2 hf))
+  refine ⟨(equivLinearMapAsModule ρ σ).symm s, fun v ↦ ?_⟩
+  simpa only [LinearMap.comp_apply, hp_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply,
+    equivLinearMapAsModule_symm_apply] using
+    congrArg ρ.asModuleEquiv (LinearMap.congr_fun hs (ρ.asModuleEquiv.symm v))
+
 variable (ρ) in
-/-- **A projective representation is a retract of a free representation.** If the `k[G]`-module
-underlying `ρ` is projective, then there is an intertwining map onto `ρ` out of the free
-representation `Representation.free k G V` on its carrier, together with an intertwining section. -/
-theorem _root_.Representation.exists_retract_free_of_projective
-    [Module.Projective k[G] ρ.asModule] :
-    ∃ (F : (_root_.Representation.free k G V).IntertwiningMap ρ)
-      (S : ρ.IntertwiningMap (_root_.Representation.free k G V)), ∀ v, F (S v) = v := by
-  -- Lift the identity of `ρ.asModule` along the surjection `Finsupp.linearCombination`, indexed by
-  -- the carrier `V`, to get a section; it is transported to the free representation below.
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property
-    (Finsupp.linearCombination k[G] ρ.asModuleEquiv.symm) LinearMap.id
-    (Finsupp.linearCombination_surjective k[G] ρ.asModuleEquiv.symm.surjective)
-  refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ ρ).symm
-      (Finsupp.linearCombination k[G] ρ.asModuleEquiv.symm ∘ₗ
-        (_root_.Representation.finsuppLEquivFreeAsModule k G V).symm.toLinearMap),
-    (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ _).symm
-      ((_root_.Representation.finsuppLEquivFreeAsModule k G V).toLinearMap ∘ₗ s), fun v => ?_⟩
-  simp only [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  rw [← LinearMap.comp_apply, hs, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
+/-- **A projective representation is a retract of the free representation on any generating
+family.** If `f : ι → V` generates `ρ.asModule` over `k[G]`, the map `Representation.freeLift ρ f`
+sending the `i`-th free generator to `f i` has an intertwining section. -/
+theorem _root_.Representation.exists_rightInverse_freeLift_of_projective
+    [Module.Projective k[G] ρ.asModule] {ι : Type*} (f : ι → V)
+    (hf : Submodule.span k[G] (Set.range (ρ.asModuleEquiv.symm ∘ f)) = ⊤) :
+    ∃ s : ρ.IntertwiningMap (_root_.Representation.free k G ι),
+      Function.RightInverse s (ρ.freeLift f) := by
+  refine (ρ.freeLift f).exists_rightInverse_of_projective <|
+    (ρ.freeLift f).surjective_of_span_eq_top hf fun i ↦
+      ⟨Finsupp.single i (MonoidAlgebra.single 1 1), ?_⟩
+  rw [Function.comp_apply, LinearEquiv.apply_symm_apply,
+    _root_.Representation.freeLift_single_single, one_smul, map_one, one_apply_eq_self]
 
 variable (ρ σ) in
 /-- **The module of a product representation is equivalent to the product of the modules.** -/

@@ -15,7 +15,6 @@ public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.DirectSum.Exact
-import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
@@ -72,8 +71,6 @@ for any subgroups `U_i` fixing `v_i`.
   span the representation over `A`.
 * `Representation.exists_span_range_apply_eq_top`: a finitely generated representation is spanned
   over `A` by the translates of finitely many vectors.
-* `Representation.IntertwiningMap.surjective_of_span_eq_top`: an intertwiner is surjective
-  if its range contains a generating family of the target.
 * `Representation.IntertwiningMap.directSumToModule_surjective_of_span_eq_top`: intertwining
   maps whose ranges contain a generating family of `V` give a surjection from their direct sum.
 * `Representation.exists_surjective_of_finite_asModule`: a finitely generated representation
@@ -258,18 +255,6 @@ instance finite_asModule_ofMulAction_quotient {G : Type*} [Group G] (U : Subgrou
     Module.Finite A[G] (ofMulAction A G (G ⧸ U)).asModule :=
   have := (MulAction.pretransitive_iff_subsingleton_quotient G (G ⧸ U)).1 inferInstance
   inferInstance
-
-/-- An intertwiner is surjective if its range contains a set of group algebra generators. -/
-theorem IntertwiningMap.surjective_of_span_eq_top {ι : Type*} (f : IntertwiningMap σ ρ)
-    {s : ι → ρ.asModule} (hs : Submodule.span A[G] (Set.range s) = ⊤)
-    (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range f) : Function.Surjective f := by
-  refine (equivLinearMapAsModule_surjective_iff f).1 <|
-    LinearMap.surjective_of_span_range_eq_top (equivLinearMapAsModule σ ρ f) hs ?_
-  intro i
-  obtain ⟨v, hv⟩ := hf i
-  refine ⟨σ.asModuleEquiv.symm v, ρ.asModuleEquiv.injective ?_⟩
-  rw [asModuleEquiv_apply, equivLinearMapAsModule_apply, asModuleEquiv_symm_apply]
-  exact hv
 
 /-- **Maps hitting generators give a surjection from a direct sum.** If the vectors `s i` generate
 `V` over `A[G]` and each `s i` lies in the range of an intertwining map `f i : V_i → V`, then the
