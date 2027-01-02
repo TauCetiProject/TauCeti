@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
-public import TauCeti.Combinatorics.CombinatorialMap.Graph
+public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 public import TauCeti.Combinatorics.PermutationTriple.Mirror
-import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The mirror image of a combinatorial map
@@ -34,6 +32,8 @@ root `ρ` has to be mirrored with the root `α ρ`.
 ## Main statements
 
 * `TauCeti.CombinatorialMap.mirror_mirror`: the mirror image of the mirror image is the map itself.
+* `TauCeti.CombinatorialMap.mirror_transport`: taking the mirror image commutes with relabelling the
+  darts.
 * `TauCeti.CombinatorialMap.facePerm_mirror`, `TauCeti.CombinatorialMap.faceDegree_mirror`: the
   face permutation of the mirror image is `α φ⁻¹ α`, and the face of `d` in the mirror image has
   the degree of the face of `α d`.
@@ -90,6 +90,12 @@ theorem mirror_involutive :
 @[simp]
 theorem mirror_inj {M M' : CombinatorialMap D} : M.mirror = M'.mirror ↔ M = M' :=
   mirror_involutive.injective.eq_iff
+
+/-- The mirror image of a relabelled map is the relabelling of the mirror image. -/
+@[simp]
+theorem mirror_transport {D' : Type*} (e : D ≃ D') :
+    (M.transport e).mirror = M.mirror.transport e := by
+  ext <;> simp
 
 /-! ### The face permutation -/
 

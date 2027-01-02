@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Basic.ENNReal.Basic
-public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
-public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import Mathlib.Topology.Order.Real
+public import TauCeti.Combinatorics.CombinatorialMap.Rooted.MirrorReverse
+import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
@@ -24,6 +24,12 @@ The Boltzmann weight is invariant under relabelling the darts of a map, so it de
 function on pointed rooted classes. It is also invariant under taking the mirror image. If every
 face of a map has degree `2 k`, the weight is `q k` raised to the number of faces, with both sides
 `1` when there are infinitely many faces.
+
+The weight of a pointed rooted class does not change under the mirror image followed by root
+reversal. For connected bipartite maps this operation exchanges the two root signs and preserves the
+degree of the root face. So, for a property of connected bipartite maps that this operation
+preserves, the classes of either root sign have the same total weight, also when the degree of the
+root face is prescribed.
 
 ## Main definitions
 
@@ -42,6 +48,11 @@ face of a map has degree `2 k`, the weight is `q k` raised to the number of face
   `q 2 ^ M.faceCount`.
 * `TauCeti.CombinatorialMap.classWeight_mk`: the weight of the class of a pointed map is the
   Boltzmann weight of the map.
+* `TauCeti.CombinatorialMap.classWeight_mirrorReverse`: the mirror image followed by root reversal
+  preserves the weight of a pointed rooted class.
+* `TauCeti.CombinatorialMap.tsum_classWeight_rootSign_true_eq_rootSign_false`: for a property of
+  connected bipartite maps preserved by the mirror image followed by root reversal, the classes of
+  either root sign with root face degree in a given set have the same total weight.
 
 ## References
 
@@ -49,6 +60,9 @@ face of a map has degree `2 k`, the weight is `q k` raised to the number of face
   Probab. 35 (2007), 1642–1705, Section 1.
 * S. Janson and S. Ö. Stefánsson, *Scaling limits of random planar maps with a unique large face*,
   Ann. Probab. 43 (2015), 1045–1081, (1.1).
+* C. Marzouk, *On scaling limits of planar maps with stable face-degrees*, ALEA Lat. Am. J. Probab.
+  Math. Stat. 15 (2018), 1089–1122, p. 8 of arXiv:1803.07899v1 (the degree of the root face has the
+  same law for both root signs).
 -/
 
 open scoped ENNReal
@@ -112,6 +126,12 @@ theorem boltzmannWeight_mirror (M : CombinatorialMap D) :
   rw [mirrorFaceEquiv_faceOf, faceDegree_out_faceOf, faceDegree_out_faceOf,
     faceDegree_mirror, M.α_α]
 
+/-- The mirror image followed by root reversal has the same Boltzmann weight. -/
+@[simp]
+theorem boltzmannWeight_mirrorReverse (M : CombinatorialMap D) :
+    boltzmannWeight q M.mirrorReverse = boltzmannWeight q M := by
+  rw [mirrorReverse_def, boltzmannWeight_transport, boltzmannWeight_mirror]
+
 /-- If every face of a map has degree `2 * k`, then its Boltzmann weight is
 `q k ^ M.faceCount`. If there are infinitely many faces, then both sides are `1`. -/
 theorem boltzmannWeight_eq_pow_faceCount {M : CombinatorialMap D} {k : ℕ}
@@ -145,6 +165,32 @@ map. -/
 theorem classWeight_mk {q : ℕ → ℝ≥0∞} (M : {M // P M}) (p : D) :
     classWeight q (PointedRootedClass.mk r M p) = boltzmannWeight q M.val := by
   rw [classWeight, PointedRootedClass.lift_mk]
+
+/-- **The mirror image followed by root reversal preserves the weight** of a pointed rooted
+class. -/
+@[simp]
+theorem classWeight_mirrorReverse (hP : ∀ M, P M → P M.mirrorReverse)
+    (c : PointedRootedClass P r) : classWeight q (c.mirrorReverse hP) = classWeight q c := by
+  obtain ⟨M, p, rfl⟩ := c.exists_mk_eq
+  simp
+
+/-- **The two root signs have the same weight.** Consider the pointed rooted classes of connected
+bipartite maps with a property `P` preserved by the mirror image followed by root reversal. For
+every set `S` of degrees, the classes with root sign `true` and root face degree in `S` have the
+same total weight as those with root sign `false` and root face degree in `S`. -/
+theorem tsum_classWeight_rootSign_true_eq_rootSign_false (hP : ∀ M, P M → P M.mirrorReverse)
+    (hconn : ∀ M, P M → M.IsConnected) (hbip : ∀ M, P M → M.IsBipartite) (q : ℕ → ℝ≥0∞)
+    (S : Set ℕ) :
+    ∑' c : {c : PointedRootedClass P r //
+        c.rootSign = true ∧ c.forget.rootFaceDegree ∈ S}, classWeight q c.val =
+      ∑' c : {c : PointedRootedClass P r //
+        c.rootSign = false ∧ c.forget.rootFaceDegree ∈ S}, classWeight q c.val := by
+  let e : {c : PointedRootedClass P r // c.rootSign = true ∧ c.forget.rootFaceDegree ∈ S} ≃
+      {c : PointedRootedClass P r // c.rootSign = false ∧ c.forget.rootFaceDegree ∈ S} :=
+    (PointedRootedClass.mirrorReverse_involutive hP).toPerm.subtypeEquiv fun c ↦ by
+      simp [PointedRootedClass.rootSign_mirrorReverse hP hconn hbip]
+  rw [← e.tsum_eq]
+  exact tsum_congr fun c ↦ (classWeight_mirrorReverse hP c.val).symm
 
 end CombinatorialMap
 
