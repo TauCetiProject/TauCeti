@@ -93,7 +93,7 @@ private theorem galerkin_integrand_eq_sum (hκ : ∀ x y, κ x y = ∑ k, p k x 
   exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 /-- The Galerkin integrand of a separable kernel `κ x y = ∑ₖ pₖ x * cₖ y` is integrable for the
-product measure when every `φ i * pₖ` and every `cₖ * ψ j` is integrable. -/
+product measure when every `f * pₖ` and every `cₖ * g` is integrable. -/
 theorem integrable_galerkin_integrand_of_eq_sum (hκ : ∀ x y, κ x y = ∑ k, p k x * c k y)
     {f : α → 𝕜} {g : β → 𝕜} (hp : ∀ k, Integrable (fun x ↦ f x * p k x) μ)
     (hc : ∀ k, Integrable (fun y ↦ c k y * g y) ν) :
