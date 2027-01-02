@@ -49,8 +49,8 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
   products with the nearby pieces of a partition.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
-* `TauCeti.exists_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: a cutoff equal to `1` on a
-  given annulus whose dilates form a family.
+* `TauCeti.exists_forall_eq_one_and_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: a
+  cutoff equal to `1` on a given annulus whose dilates form a family.
 * `TauCeti.isHomogeneousDyadicPartition_telescope`: the partition of a cutoff function.
 * `ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley`: the partition of a bump function.
 
@@ -263,8 +263,8 @@ form a smooth homogeneous dyadic family. In particular `θ = θ (2⁰ ·)` is sm
 and zero near the origin. If the pieces `ψⱼ` of a homogeneous dyadic family are supported in
 `2^j a ≤ ‖ξ‖ ≤ 2^j b`, then `ψⱼ = ψⱼ θ (2^{-j} ·)`, which reduces estimates for a family to those
 for the dilates of one function. -/
-theorem exists_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul [FiniteDimensional ℝ E] {a : ℝ}
-    (ha : 0 < a) (b : ℝ) :
+theorem exists_forall_eq_one_and_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul
+    [FiniteDimensional ℝ E] {a : ℝ} (ha : 0 < a) (b : ℝ) :
     ∃ θ : E → ℝ, (∀ ξ, a ≤ ‖ξ‖ → ‖ξ‖ ≤ b → θ ξ = 1) ∧
       IsHomogeneousDyadicFamily fun (j : ℤ) ξ ↦ θ (((2 : ℝ) ^ j)⁻¹ • ξ) := by
   -- The difference of a bump function equal to `1` for `‖ξ‖ ≤ b` and one supported in `‖ξ‖ < a`.

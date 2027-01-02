@@ -518,7 +518,8 @@ theorem exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le
   obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
   obtain ⟨K, hK0, hK⟩ := hψ.exists_integral_norm_fourierInv_le
   -- A cutoff `θ`, equal to `1` on the annulus `a ≤ ‖ξ‖ ≤ b`, whose dilates are `1` where `ψⱼ ≠ 0`.
-  obtain ⟨θ, hθ1, hθ⟩ := exists_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul (E := E) ha b
+  obtain ⟨θ, hθ1, hθ⟩ :=
+    exists_forall_eq_one_and_isHomogeneousDyadicFamily_comp_two_zpow_inv_smul (E := E) ha b
   have hΘ := hθ.ofReal
   have h0 : (fun ξ ↦ (θ (((2 : ℝ) ^ (0 : ℤ))⁻¹ • ξ) : ℂ)) = fun ξ ↦ (θ ξ : ℂ) := by simp
   obtain ⟨C, hC0, hC⟩ :=
