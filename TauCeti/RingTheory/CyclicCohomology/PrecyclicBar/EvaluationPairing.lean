@@ -44,7 +44,8 @@ factor from Connes' periodicity operator on the cohomology of cyclic cochains.
   `TauCeti.precyclicBar.homologyπ_hochschildEvaluation_mk`: the values on classes.
 * `TauCeti.precyclicBar.cyclicEvaluation_bijective`,
   `TauCeti.precyclicBar.hochschildEvaluation_bijective`: both are bijective for injective `M`.
-* `TauCeti.precyclicBar.cyclicEvaluation_naturality`: naturality in the algebra.
+* `TauCeti.precyclicBar.cyclicEvaluation_naturality`,
+  `TauCeti.precyclicBar.hochschildEvaluation_naturality`: naturality in the algebra.
 * `TauCeti.precyclicBar.cyclicHomologyS_cyclicEvaluation`,
   `TauCeti.precyclicBar.hochschildHomologyToMixedCone_cyclicEvaluation`,
   `TauCeti.precyclicBar.cyclicHomologyB_hochschildEvaluation`: compatibility with `S`, `I` and `B`.
@@ -86,6 +87,16 @@ def cyclicEvaluation {m : ℕ} {n : ℤ} (h : (m : ℤ) = n) :
     (((cyclicTotalComplex R A M).extendHomologyIso embeddingUpNat h).symm ≪≫
       homologyMapIso (cyclicTotalComplexExtendIso R A M) n).toLinearEquiv.toLinearMap
 
+/-- The evaluation pairing is the Kronecker map after the identification of cochains with the dual
+of the cyclic complex. -/
+private lemma cyclicEvaluation_apply {m : ℕ} {n : ℤ} (h : (m : ℤ) = n)
+    (c : (cyclicTotalComplex R A M).homology m) :
+    cyclicEvaluation R A M h c =
+      ChainComplex.kronecker R (precyclicBar R A).mixedCone.cyclic M n
+        (homologyMap (cyclicTotalComplexExtendIso R A M).hom n
+          (((cyclicTotalComplex R A M).extendHomologyIso embeddingUpNat h).inv c)) := by
+  simp [cyclicEvaluation]
+
 /-- The evaluation of the class of a total cocycle `x` on the class of a cycle is the value of `x`
 on that cycle. -/
 @[reassoc (attr := simp)]
@@ -104,9 +115,8 @@ theorem homologyπ_cyclicEvaluation_cyclicTotalHomologyMk {m : ℕ} {n : ℤ} (h
   have hi := ConcreteCategory.congr_hom
     ((cyclicTotalComplex R A M).extendCyclesIso_inv_iCycles embeddingUpNat h) z
   rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at hπ hi
-  refine (congrArg (fun c ↦ _ ≫ ChainComplex.kronecker R _ M n
-    (homologyMap (cyclicTotalComplexExtendIso R A M).hom n c)) hπ).trans ?_
-  rw [ChainComplex.homologyπ_kronecker_homologyMap, hi, cyclicTotalComplexExtendIso_hom_f R A M h,
+  rw [cyclicEvaluation_apply, hπ, ChainComplex.homologyπ_kronecker_homologyMap, hi,
+    cyclicTotalComplexExtendIso_hom_f R A M h,
     ModuleCat.comp_apply, ModuleCat.comp_apply, Iso.inv_hom_id_apply, hz,
     LinearEquiv.toModuleIso_hom]
   -- `rw` cannot see the term of the dual complex as the module of morphisms to `M`.
@@ -175,6 +185,14 @@ def hochschildEvaluation (m : ℕ) :
   ChainComplex.kronecker R (precyclicBar R A).hochschildComplex M m ∘ₗ
     (homologyMapIso (hochschildCochainComplexIso R A M) m).toLinearEquiv.toLinearMap
 
+/-- The evaluation pairing is the Kronecker map after the identification of cochains with the dual
+of the Hochschild complex. -/
+private lemma hochschildEvaluation_apply {m : ℕ} (c : hochschildCohomology R A M m) :
+    hochschildEvaluation R A M m c =
+      ChainComplex.kronecker R (precyclicBar R A).hochschildComplex M m
+        (homologyMap (hochschildCochainComplexIso R A M).hom m c) := by
+  simp [hochschildEvaluation]
+
 /-- The evaluation of the class of a Hochschild cocycle `φ` on the class of a cycle is the value of
 `φ` on that cycle. -/
 @[reassoc (attr := simp)]
@@ -186,15 +204,12 @@ theorem homologyπ_hochschildEvaluation_mk {m : ℕ} (φ : hochschildCocycles R 
   obtain ⟨z, hz⟩ : ∃ z : K.cycles m,
       (hochschildCochainComplexXIso R A M m).hom (K.iCycles m z) = φ.val :=
     ⟨K.moduleCatCyclesMk ((hochschildCochainComplexXIso R A M m).inv φ.val) (m + 1)
-      (CochainComplex.next ℕ m) (by
-        apply (ModuleCat.mono_iff_injective (hochschildCochainComplexXIso R A M (m + 1)).hom).1
-          inferInstance
-        rw [hochschildCochainComplex_d_apply, Iso.inv_hom_id_apply, map_zero,
-          mem_hochschildCocycles_iff.1 φ.property]), by simp [K]⟩
-  rw [hochschildCohomology.mk_eq_homologyπ R A M φ z hz]
-  refine (ChainComplex.homologyπ_kronecker_homologyMap
-    (hochschildCochainComplexIso R A M).hom m z).trans ?_
-  rw [hochschildCochainComplexIso_hom_f, ModuleCat.comp_apply, hz, LinearEquiv.toModuleIso_hom]
+      (CochainComplex.next ℕ m) ((K.moduleCat_d_inv_eq_zero_iff (hochschildCoboundary R A M)
+        (hochschildCochainComplex_d R A M) φ.val).2 (mem_hochschildCocycles_iff.1 φ.property)),
+      by simp [K]⟩
+  rw [hochschildCohomology.mk_eq_homologyπ R A M φ z hz, hochschildEvaluation_apply,
+    ChainComplex.homologyπ_kronecker_homologyMap, hochschildCochainComplexIso_hom_f,
+    ModuleCat.comp_apply, hz, LinearEquiv.toModuleIso_hom]
   -- `rw` cannot see the term of the dual complex as the module of morphisms to `M`.
   exact congrArg (_ ≫ ·) (ModuleCat.ofHom_apply _ _)
 
@@ -203,6 +218,19 @@ evaluation pairing identifies `HH^m(A, Hom_R(A, M))` with `Hom_R(HH_m(A), M)`. -
 theorem hochschildEvaluation_bijective [Injective M] (m : ℕ) :
     Function.Bijective (hochschildEvaluation R A M m) :=
   (ChainComplex.kronecker_bijective m).comp (LinearEquiv.bijective _)
+
+/-- **Naturality of the evaluation pairing of Hochschild cohomology.** Let `f` be a morphism of
+precyclic bar constructions. If its transpose sends the cocycle `φ` to the cocycle `ψ`, then the
+evaluation of the class of `ψ` is that of the class of `φ` after the map induced by `f`. -/
+theorem hochschildEvaluation_naturality {B : Type v} [NonUnitalRing B] [Module R B]
+    [IsScalarTower R B B] [SMulCommClass R B B] (f : precyclicBar R A ⟶ precyclicBar R B) {m : ℕ}
+    {φ : hochschildCocycles R B M m} {ψ : hochschildCocycles R A M m}
+    (h : f.app m ≫ desc φ.val = desc ψ.val) :
+    homologyMap (PrecyclicObject.hochschildComplexMap f) m ≫
+        hochschildEvaluation R B M m (hochschildCohomology.mk R B M m φ) =
+      hochschildEvaluation R A M m (hochschildCohomology.mk R A M m ψ) := by
+  rw [← cancel_epi ((precyclicBar R A).hochschildComplex.homologyπ m)]
+  simp [h]
 
 /-- **Evaluation is compatible with `I`**: the map `I : H^m(Tot) → HH^m(A, Hom_R(A, M))` is the
 transpose of `I : HH_m(A) → HC_m(A)`, the map induced by the inclusion of the Hochschild complex as
@@ -216,8 +244,8 @@ theorem hochschildHomologyToMixedCone_cyclicEvaluation {m : ℕ} {n : ℤ} (h : 
   obtain ⟨x, rfl⟩ := cyclicTotalHomologyMk_surjective m c
   rw [← cancel_epi ((precyclicBar R A).hochschildComplex.homologyπ m),
     homologyMap_cyclicTotalComplexToHochschild_cyclicTotalHomologyMk]
-  simp [-MixedComplex.toCyclic_f, PrecyclicObject.homologyπ_hochschildHomologyToMixedCone_assoc,
-    PrecyclicObject.hochschildToMixedCone_f, PrecyclicObject.inHochschild_toCyclic_f_assoc]
+  simp [-MixedComplex.toCyclic_f, PrecyclicObject.hochschildToMixedCone_f_assoc,
+    PrecyclicObject.inHochschild_toCyclic_f_assoc]
 
 end NonUnital
 

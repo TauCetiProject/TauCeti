@@ -35,6 +35,10 @@ This is the form in which `CC` is compared with the cyclic bicomplex of cochains
 
 ## Main results
 
+* `TauCeti.PrecyclicObject.cyclicBicomplexHorizontal_comp_cyclicBicomplexHorizontal`,
+  `TauCeti.PrecyclicObject.cyclicBicomplexVertical_comp_cyclicBicomplexVertical`,
+  `TauCeti.PrecyclicObject.cyclicBicomplexHorizontal_comp_cyclicBicomplexVertical`: the rows and
+  the columns are complexes, and the squares anticommute.
 * `TauCeti.PrecyclicObject.cyclic_mixedCone_hom_ext`: morphisms out of a term of the cyclic complex
   agree if they agree on the entries of the bicomplex.
 * `TauCeti.PrecyclicObject.cyclicBicomplexι_succ_succ_d`,
@@ -83,23 +87,68 @@ def cyclicBicomplexVertical : X.obj (q + 1) ⟶ X.obj q :=
 
 variable {p}
 
+@[simp]
 lemma cyclicBicomplexHorizontal_of_even (hp : Even p) :
     X.cyclicBicomplexHorizontal p q = (1 - X.cyclicOperator q).asHom :=
   ite_eq_left hp
 
+@[simp]
 lemma cyclicBicomplexHorizontal_of_odd (hp : Odd p) :
     X.cyclicBicomplexHorizontal p q = (X.cyclicNorm q).asHom :=
   ite_eq_right (Nat.not_even_iff_odd.2 hp)
 
+@[simp]
 lemma cyclicBicomplexVertical_of_even (hp : Even p) :
     X.cyclicBicomplexVertical p q = X.hochschildBoundary q :=
   ite_eq_left hp
 
+@[simp]
 lemma cyclicBicomplexVertical_of_odd (hp : Odd p) :
     X.cyclicBicomplexVertical p q = -X.barBoundary q :=
   ite_eq_right (Nat.not_even_iff_odd.2 hp)
 
-variable {X} {Y : PrecyclicObject C} (f : X ⟶ Y)
+variable (p)
+
+/-- The horizontal differential of the cyclic bicomplex has period two in the column. -/
+@[simp]
+lemma cyclicBicomplexHorizontal_add_two :
+    X.cyclicBicomplexHorizontal (p + 2) q = X.cyclicBicomplexHorizontal p q := by
+  simp [cyclicBicomplexHorizontal, Nat.even_add]
+
+/-- The vertical differential of the cyclic bicomplex has period two in the column. -/
+@[simp]
+lemma cyclicBicomplexVertical_add_two :
+    X.cyclicBicomplexVertical (p + 2) q = X.cyclicBicomplexVertical p q := by
+  simp [cyclicBicomplexVertical, Nat.even_add]
+
+/-- Consecutive horizontal differentials of the cyclic bicomplex compose to zero. -/
+@[reassoc (attr := simp)]
+lemma cyclicBicomplexHorizontal_comp_cyclicBicomplexHorizontal :
+    X.cyclicBicomplexHorizontal (p + 1) q ≫ X.cyclicBicomplexHorizontal p q = 0 := by
+  rcases p.even_or_odd with hp | hp
+  · rw [cyclicBicomplexHorizontal_of_odd _ _ hp.add_one, cyclicBicomplexHorizontal_of_even _ _ hp,
+      ← End.mul_asHom, one_sub_cyclicOperator_mul_cyclicNorm, End.zero_asHom]
+  · rw [cyclicBicomplexHorizontal_of_even _ _ hp.add_one, cyclicBicomplexHorizontal_of_odd _ _ hp,
+      ← End.mul_asHom, cyclicNorm_mul_one_sub_cyclicOperator, End.zero_asHom]
+
+/-- Consecutive vertical differentials of the cyclic bicomplex compose to zero. -/
+@[reassoc (attr := simp)]
+lemma cyclicBicomplexVertical_comp_cyclicBicomplexVertical :
+    X.cyclicBicomplexVertical p (q + 1) ≫ X.cyclicBicomplexVertical p q = 0 := by
+  rcases p.even_or_odd with hp | hp <;> simp [hp]
+
+/-- The squares of the cyclic bicomplex anticommute. -/
+@[reassoc]
+lemma cyclicBicomplexHorizontal_comp_cyclicBicomplexVertical :
+    X.cyclicBicomplexHorizontal p (q + 1) ≫ X.cyclicBicomplexVertical p q =
+      -(X.cyclicBicomplexVertical (p + 1) q ≫ X.cyclicBicomplexHorizontal p q) := by
+  rcases p.even_or_odd with hp | hp
+  · rw [cyclicBicomplexHorizontal_of_even _ _ hp, cyclicBicomplexHorizontal_of_even _ _ hp,
+      cyclicBicomplexVertical_of_even _ _ hp, cyclicBicomplexVertical_of_odd _ _ hp.add_one,
+      one_sub_cyclicOperator_comp_hochschildBoundary, Preadditive.neg_comp, neg_neg]
+  · simp [hp, hp.add_one, cyclicNorm_comp_barBoundary]
+
+variable {p} {X} {Y : PrecyclicObject C} (f : X ⟶ Y)
 
 /-- Morphisms of precyclic objects commute with the horizontal differentials of the cyclic
 bicomplexes. -/

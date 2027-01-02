@@ -70,7 +70,7 @@ variable {R : Type u} [CommRing R] {A : Type v} [NonUnitalRing A] [Module R A]
 
 /-- The horizontal differential of the cyclic bicomplex of cochains is the transpose of that of
 chains. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma cyclicBicomplexHorizontal_comp_desc (p q : ℕ)
     (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (q + 1) ↦ A) M) :
     (precyclicBar R A).cyclicBicomplexHorizontal p q ≫ desc φ =
@@ -84,7 +84,7 @@ lemma cyclicBicomplexHorizontal_comp_desc (p q : ℕ)
 
 /-- The vertical differential of the cyclic bicomplex of cochains is the transpose of that of
 chains. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma cyclicBicomplexVertical_comp_desc (p q : ℕ)
     (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (q + 1) ↦ A) M) :
     (precyclicBar R A).cyclicBicomplexVertical p q ≫ desc φ =
@@ -165,17 +165,16 @@ lemma cyclic_d_totalDesc {m : ℕ} {n n' : ℤ} (h : (m : ℤ) = n) (h' : ((m + 
   · omega
   · obtain rfl : q = m := by omega
     rw [PrecyclicObject.cyclicBicomplexι_zero_succ_d_assoc _ _ _ n _ (by omega)]
-    simp [cyclicBicomplexVertical_comp_desc]
+    simp
   · rw [PrecyclicObject.cyclicBicomplexι_succ_zero_d_assoc _ _ _ n _ (by omega)]
     obtain rfl : p = m := by omega
-    simp [cyclicBicomplexHorizontal_comp_desc]
+    simp
   · rw [PrecyclicObject.cyclicBicomplexι_succ_succ_d_assoc _ _ _ _ n _ (by omega) (by omega)]
     obtain rfl : m = p + q + 1 := by omega
-    simp [cyclicBicomplexVertical_comp_desc, cyclicBicomplexHorizontal_comp_desc,
-      Preadditive.add_comp, add_comm, show p + q + 1 - q = p + 1 by omega]
+    simp [Preadditive.add_comp, add_comm, show p + q + 1 - q = p + 1 by omega]
 
 /-- The periodicity map on total cochains is the transpose of the map `S` of the cyclic complex. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma cyclicS_f_totalDesc {m : ℕ} {n : ℤ} (h : (m : ℤ) = n - 2) (x : cyclicTotalCochains R A M m) :
     (precyclicBar R A).mixedCone.cyclicS.f n ≫ totalDesc R A M h x =
       totalDesc R A M (m := m + 2) (by omega) (cyclicTotalPeriodicity R A M m x) := by
@@ -202,14 +201,8 @@ private lemma isZero_linearYonedaObj_X {n : ℤ} (hn : n < 0) :
     IsZero (((precyclicBar R A).mixedCone.cyclic.linearYonedaObj R M).X n) :=
   have hz : IsZero ((precyclicBar R A).mixedCone.cyclic.X n) :=
     MixedComplex.isZero_cyclic_X_of_neg _ (fun _ ↦ (precyclicBar R A).isZero_mixedCone_X) hn
+  -- The term of degree `n` of the dual complex is by definition the module of morphisms to `M`.
   @ModuleCat.isZero_of_subsingleton _ _ _ ⟨hz.eq_of_src⟩
-
-/-- The extension by zero of the total complex of cochains vanishes in negative degrees. -/
-private lemma isZero_extend_cyclicTotalComplex_X {n : ℤ} (hn : n < 0) :
-    IsZero (((cyclicTotalComplex R A M).extend embeddingUpNat).X n) :=
-  (cyclicTotalComplex R A M).isZero_extend_X _ _ fun i hi ↦ by
-    simp only [ComplexShape.embeddingUpNat_f] at hi
-    omega
 
 variable (R A M) in
 /-- The components of `cyclicTotalComplexExtendIso`. -/
@@ -218,7 +211,7 @@ private def extendXIsoLinearYonedaObj : ∀ n : ℤ,
       ((precyclicBar R A).mixedCone.cyclic.linearYonedaObj R M).X n
   | .ofNat m => (cyclicTotalComplex R A M).extendXIso embeddingUpNat (i := m) rfl ≪≫
       cyclicTotalComplexXIso R A M m ≪≫ (totalDesc R A M (n := .ofNat m) rfl).toModuleIso
-  | .negSucc m => (isZero_extend_cyclicTotalComplex_X (Int.negSucc_lt_zero m)).iso
+  | .negSucc m => (CochainComplex.isZero_of_isStrictlyGE _ 0 _ (Int.negSucc_lt_zero m)).iso
       (isZero_linearYonedaObj_X (Int.negSucc_lt_zero m))
 
 variable (M) in
@@ -251,7 +244,7 @@ def cyclicTotalComplexExtendIso :
         cyclicTotalComplex_d_apply]
       -- The differential of the dual complex is by definition precomposition with that of `CC`.
       exact cyclic_d_totalDesc rfl h _
-    · exact (isZero_extend_cyclicTotalComplex_X hn).eq_of_src _ _)
+    · exact (CochainComplex.isZero_of_isStrictlyGE _ 0 n hn).eq_of_src _ _)
 
 variable (R A M) in
 /-- In natural degrees, `cyclicTotalComplexExtendIso` is `totalDesc`. -/
@@ -309,7 +302,7 @@ lemma cyclicπZero_B_mixedConeToHochschild_f_desc {m : ℕ} {n k : ℤ} (h : (m 
   rw [cyclicBicomplexι_totalDesc, coe_cyclicCochainsToTotal_apply]
   rcases p with _ | _ | p
   · obtain rfl : q = m := by omega
-    rw [PrecyclicObject.cyclicBicomplexι_zero_cyclicπZero_assoc, Pi.single_eq_same, ← connesB_desc]
+    rw [PrecyclicObject.cyclicBicomplexι_zero_cyclicπZero_assoc, Pi.single_eq_same, desc_connesB]
     have hB := (precyclicBar R A).inHochschild_B_assoc q
       ((PrecyclicObject.mixedConeToHochschild (barContraction R A)).f (q + 1) ≫
         ((precyclicBar R A).hochschildComplex.extendXIso embeddingDownNatDownInt

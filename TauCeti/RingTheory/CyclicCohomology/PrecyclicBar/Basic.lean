@@ -42,7 +42,7 @@ and a homomorphism of algebras need not preserve units to induce a morphism.
 
 * `TauCeti.precyclicBar.quasiIso_barComplexMap`: every morphism between the precyclic bar
   constructions of unital algebras induces a quasi-isomorphism of bar complexes.
-* `TauCeti.precyclicBar.connesB_desc`: Connes' operator on cochains is the transpose of the operator
+* `TauCeti.precyclicBar.desc_connesB`: Connes' operator on cochains is the transpose of the operator
   `(1 - T) s N` on the precyclic bar construction of a unital algebra.
 
 ## References
@@ -319,11 +319,11 @@ lemma barContraction_hom_tprod (n : ℕ) (a : Fin (n + 1) → A) :
 
 /-- Connes' operator on cochains is the transpose of `(1 - T) s N`. -/
 @[reassoc]
-lemma connesB_desc {m : ℕ} {M : ModuleCat.{max u v} R}
+lemma desc_connesB {m : ℕ} {M : ModuleCat.{max u v} R}
     (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (m + 2) ↦ A) M) :
-    ((precyclicBar R A).cyclicNorm m).asHom ≫ (barContraction R A).hom m (m + 1) ≫
-        (1 - (precyclicBar R A).cyclicOperator (m + 1)).asHom ≫ desc φ =
-      desc (connesB R A M m φ) := by
+    desc (connesB R A M m φ) =
+      ((precyclicBar R A).cyclicNorm m).asHom ≫ (barContraction R A).hom m (m + 1) ≫
+        (1 - (precyclicBar R A).cyclicOperator (m + 1)).asHom ≫ desc φ := by
   have h : (1 - (precyclicBar R A).cyclicOperator (m + 1)).asHom ≫ desc φ =
       desc (φ - cyclicOperator R A M (m + 1) φ) := by
     simp [End.sub_asHom, End.one_asHom, Preadditive.sub_comp]
