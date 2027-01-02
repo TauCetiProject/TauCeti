@@ -13,8 +13,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PointAct
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
-import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 
 /-!
 # Realizing the absolute root datum on a geometric Borel pair
@@ -99,13 +99,11 @@ private theorem scalarConjIso_inner (σ : K ≃ₐ[k] K)
     (g : WithConv (baseChange (K := K) H →ₐ[K] K)) :
     scalarConjIso σ ((baseChange (K := K) H).innerConjugationIso g) =
       (baseChange (K := K) H).innerConjugationIso ((SemilinearAut.standard H σ).toPointsAut g) := by
-  have hid : (_root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := K) H))).scalarConj σ =
-      _root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := K) H)) := by
-    rw [hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
-  have h := scalarConj_innerConjugation σ g (𝟙 (baseChange (K := K) H))
-  rw [Category.comp_id, hid, _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id] at h
+  obtain ⟨p, rfl⟩ := (GaloisPoints.baseChangeEquiv k K H).surjective g
   apply Iso.ext
-  rw [_root_.CommHopfAlgCat.hom_ext_iff, scalarConjIso_hom, _root_.CommHopfAlgCat.hom_ofHom, h]
+  rw [_root_.CommHopfAlgCat.hom_ext_iff, scalarConjIso_hom, _root_.CommHopfAlgCat.hom_ofHom,
+    GaloisPoints.toPointsAut_standard_baseChangeEquiv, ← GaloisPoints.conjIso_def,
+    ← GaloisPoints.conjIso_def, GaloisPoints.scalarConj_conjIso]
 
 private theorem scalarConj_isConjugationEquiv
     (T : SplitMaximalTorus K (baseChange (K := K) H) r)
@@ -161,30 +159,6 @@ section BorelPair
 
 variable {K : Type u} [Field K] [IsAlgClosed K] {H : _root_.CommHopfAlgCat.{u} K}
     [Algebra.FiniteType K H] {r : ℕ}
-
--- Conjugate the Borels first, then move the two tori inside the second Borel.
-private theorem exists_conj_pair
-    (T S : SplitMaximalTorus K H r) {B D : HopfIdeal K H}
-    (hB : B.IsBorelOver K H) (hBT : B ≤ T.definingIdeal)
-    (hD : D.IsBorelOver K H) (hDS : D ≤ S.definingIdeal) :
-    ∃ (g : WithConv (H →ₐ[K] K)) (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)),
-      T.comapOfIso (H.innerConjugationIso g) = S.reindex φ ∧
-      D = B.comapOfSurjective (H.innerConjugationIso g).hom.hom
-        (ConcreteCategory.bijective_of_isIso (H.innerConjugationIso g).hom).2 := by
-  have h := (HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp hB
-  have h' := (HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp hD
-  obtain ⟨a, ha⟩ := h.exists_conjugate_eq h'
-  obtain ⟨b, hb, hbT⟩ := (HopfIdeal.IsMaximalTorus.conjugate (H := FiniteTypeCommHopfAlgCat.of K H)
-    T.isMaximalTorus_definingIdeal a).exists_mem_quotientPointsSubgroup_conjugate_eq
-      S.isMaximalTorus_definingIdeal (ha.ge.trans (HopfIdeal.conjugate_mono a hBT)) hDS
-  obtain ⟨φ, hφ⟩ := SplitMaximalTorus.definingIdeal_eq_iff_exists_reindex_eq.mp
-    (show S.definingIdeal = (T.comapOfIso (H.innerConjugationIso (b * a))).definingIdeal by
-      rw [SplitMaximalTorus.definingIdeal_comapOfIso_innerConjugationIso,
-        HopfIdeal.conjugate_mul, hbT])
-  refine ⟨b * a, φ, hφ.symm, ?_⟩
-  simp only [_root_.CommHopfAlgCat.innerConjugationIso_hom_hom,
-    ← HopfIdeal.conjugate_eq_comapOfSurjective, HopfIdeal.conjugate_mul, ha,
-    HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb]
 
 omit [IsAlgClosed K] in
 private theorem isConjugationEquiv_of_comapOfIso
@@ -389,69 +363,46 @@ private theorem exists_inner (σ : Field.absoluteGaloisGroup k) :
   have hBT : A.standardBorel ≤ A.standardTorus.definingIdeal := by
     rw [standardTorus, SplitMaximalTorus.definingIdeal_comapOfIso]
     exact HopfIdeal.comapOfSurjective_mono _ _ A.borel_le_torus
-  obtain ⟨g, φ, hg, hb⟩ := exists_conj_pair A.standardTorus
+  obtain ⟨g, φ, hg, hconj⟩ := A.standardTorus.exists_conjugate_borel_pair
     (A.standardTorus.scalarConj (toAlgEquiv σ)) hB hBT (isBorelOver_scalarConj hB (toAlgEquiv σ))
     (by
       rw [SplitMaximalTorus.definingIdeal_scalarConj]
       exact CommHopfAlgCat.mapBaseChangeHopfIdeal_mono _ hBT)
+  have hb : CommHopfAlgCat.mapBaseChangeHopfIdeal (toAlgEquiv σ) A.standardBorel =
+      A.standardBorel.comapOfSurjective ((F).innerConjugationIso g).hom.hom
+        (ConcreteCategory.bijective_of_isIso ((F).innerConjugationIso g).hom).2 := by
+    simp only [_root_.CommHopfAlgCat.innerConjugationIso_hom_hom,
+      ← HopfIdeal.conjugate_eq_comapOfSurjective, hconj]
   exact ⟨g, (A.permutation_eq σ g φ hg hb).symm ▸ hg, hb⟩
 
 -- Move the point identities back to the standard geometric fiber, on which scalar
 -- conjugation acts on the first factor of the tensor product.
 private noncomputable abbrev onStandard :
-    WithConv (A.fiber.obj →ₐ[C] C) →* WithConv (F →ₐ[C] C) :=
-  BialgHom.mapDomain A.fiber.identify.inv.hom
-
-private theorem onStandard_apply (x : WithConv (A.fiber.obj →ₐ[C] C)) (a : F) :
-    (A.onStandard x).ofConv a = x.ofConv (A.fiber.identify.inv a) := by
-  rw [onStandard, BialgHom.mapDomain_apply_apply]
-
-private theorem onStandard_injective : Function.Injective A.onStandard := by
-  intro x y h
-  apply WithConv.ext
-  apply AlgHom.ext
-  intro a
-  obtain ⟨b, rfl⟩ := (ConcreteCategory.bijective_of_isIso A.fiber.identify.inv).2 a
-  rw [← A.onStandard_apply, ← A.onStandard_apply, h]
-
-private theorem onStandard_right_inv (g : WithConv (F →ₐ[C] C)) :
-    A.onStandard (BialgHom.mapDomain A.fiber.identify.hom.hom g) = g := by
-  apply WithConv.ext
-  apply AlgHom.ext
-  intro a
-  rw [A.onStandard_apply, BialgHom.mapDomain_apply_apply]
-  change g.ofConv (A.fiber.identify.hom (A.fiber.identify.inv a)) = _
-  rw [← ConcreteCategory.comp_apply, A.fiber.identify.inv_hom_id, ConcreteCategory.id_apply]
+    WithConv (A.fiber.obj →ₐ[C] C) ≃* WithConv (F →ₐ[C] C) :=
+  (_root_.CommHopfAlgCat.ofIso A.fiber.identify.symm).mapDomainMulEquiv
 
 private theorem onStandard_smul (σ : Field.absoluteGaloisGroup k)
     (x : WithConv (A.fiber.obj →ₐ[C] C)) (a : C ⊗[k] G.obj.obj) :
     (A.onStandard (A.fiber.identify.geometricAction σ x)).ofConv (toAlgEquiv σ • a) =
       toAlgEquiv σ ((A.onStandard x).ofConv a) := by
-  rw [← ScalarAut.tensorProductMap_eq_smul]
-  induction a using TensorProduct.inductionOn with
-  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
-  | tmul r a =>
-    rw [TensorProduct.map_tmul, LinearMap.id_apply, A.onStandard_apply, A.onStandard_apply,
-      Iso.geometricAction_apply_tmul]
-    have h : r ⊗ₜ[k] a = r • ((1 : C) ⊗ₜ[k] a) := by
-      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [h]
-    change toAlgEquiv σ r * _ =
-      toAlgEquiv σ (x.ofConv (A.fiber.identify.inv.hom (r • ((1 : C) ⊗ₜ[k] a))))
-    rw [map_smul, map_smul, smul_eq_mul, map_mul]
+  have h : A.onStandard (A.fiber.identify.geometricAction σ x) =
+      (SemilinearAut.standard G.obj.obj (toAlgEquiv σ)).toPointsAut (A.onStandard x) := by
+    rw [SemilinearAut.toPointsAut_standard_eq_scalarActionOnPoints, Iso.geometricAction_def,
+      MonoidHom.comp_apply]
+    exact BialgEquiv.mapDomainMulEquiv_scalarActionOnPoints
+      (BialgEquiv.refl C (C ⊗[k] G.obj.obj)) (_root_.CommHopfAlgCat.ofIso A.fiber.identify.symm)
+      (toAlgEquiv σ) x
+  rw [h, ← SemilinearAut.standard_apply, SemilinearAut.toPointsAut_apply_apply]
+  rfl
 
 private theorem onStandard_mem_iff (x : WithConv (A.fiber.obj →ₐ[C] C)) :
     x ∈ CommHopfAlgCat.quotientPointsSubgroup A.fiber.obj A.borel (CommAlgCat.of C C) ↔
-      ∀ a ∈ A.standardBorel, (A.onStandard x).ofConv a = 0 := by
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  constructor
-  · intro h a ha
-    rw [A.onStandard_apply]
-    exact h _ (HopfIdeal.mem_comapOfSurjective.mp ha)
-  · intro h a ha
-    obtain ⟨b, rfl⟩ := (ConcreteCategory.bijective_of_isIso A.fiber.identify.inv).2 a
-    rw [← A.onStandard_apply]
-    exact h b (HopfIdeal.mem_comapOfSurjective.mpr ha)
+      A.onStandard x ∈
+        CommHopfAlgCat.quotientPointsSubgroup F A.standardBorel (CommAlgCat.of C C) := by
+  rw [onStandard, BialgEquiv.mapDomainMulEquiv_apply, CommHopfAlgCat.coe_ofIso]
+  exact (BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff
+    A.fiber.identify.inv.hom (ConcreteCategory.bijective_of_isIso A.fiber.identify.inv).2
+    A.borel (CommAlgCat.of C C) x).symm
 
 private theorem inner_apply (g y : WithConv (F →ₐ[C] C)) (a : F) :
     y.ofConv (((F).innerConjugationIso g).hom a) = (g * y * g⁻¹).ofConv a := by
@@ -466,28 +417,30 @@ private theorem onStandard_borel (σ : Field.absoluteGaloisGroup k)
       A.standardBorel.comapOfSurjective ((F).innerConjugationIso g).hom.hom
         (ConcreteCategory.bijective_of_isIso ((F).innerConjugationIso g).hom).2)
     (x : WithConv (A.fiber.obj →ₐ[C] C)) :
-    (∀ a ∈ A.standardBorel, (A.onStandard x).ofConv a = 0) ↔
-      ∀ a ∈ A.standardBorel,
-        (g⁻¹ * A.onStandard (A.fiber.identify.geometricAction σ x) * g).ofConv a = 0 := by
-  let e := (F).innerConjugationIso g
-  have hm (a : C ⊗[k] G.obj.obj) : e.hom (toAlgEquiv σ • a) ∈ A.standardBorel ↔
+    A.onStandard x ∈ CommHopfAlgCat.quotientPointsSubgroup F A.standardBorel (CommAlgCat.of C C) ↔
+      g⁻¹ * A.onStandard (A.fiber.identify.geometricAction σ x) * g ∈
+        CommHopfAlgCat.quotientPointsSubgroup F A.standardBorel (CommAlgCat.of C C) := by
+  let y := A.onStandard (A.fiber.identify.geometricAction σ x)
+  have hm := CommHopfAlgCat.mul_mul_inv_mem_conjugate_iff A.standardBorel g (g⁻¹ * y * g)
+  rw [← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, mul_inv_cancel_right] at hm
+  simp only [_root_.CommHopfAlgCat.innerConjugationIso_hom_hom,
+    ← HopfIdeal.conjugate_eq_comapOfSurjective] at hB
+  rw [← hB] at hm
+  refine Iff.trans ?_ hm
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  have hs (a : C ⊗[k] G.obj.obj) : toAlgEquiv σ • a ∈
+      CommHopfAlgCat.mapBaseChangeHopfIdeal (toAlgEquiv σ) A.standardBorel ↔
       a ∈ A.standardBorel := by
-    change e.hom.hom (toAlgEquiv σ • a) ∈ A.standardBorel ↔ _
-    rw [← HopfIdeal.mem_comapOfSurjective
-      (hf := (ConcreteCategory.bijective_of_isIso e.hom).2), ← hB,
-      CommHopfAlgCat.mem_mapBaseChangeHopfIdeal_iff, ScalarAut.tensorProductMap_eq_smul]
-    exact iff_of_eq (congrArg (· ∈ A.standardBorel) (inv_smul_smul (toAlgEquiv σ) a))
-  have he (a : C ⊗[k] G.obj.obj) :
-      (g⁻¹ * A.onStandard (A.fiber.identify.geometricAction σ x) * g).ofConv
-        (e.hom (toAlgEquiv σ • a)) = 0 ↔ (A.onStandard x).ofConv a = 0 := by
-    rw [inner_apply, ← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, mul_inv_cancel_right,
-      A.onStandard_smul, map_eq_zero_iff _ (toAlgEquiv σ).injective]
+    rw [← ScalarAut.tensorProductMap_eq_smul, CommHopfAlgCat.mem_mapBaseChangeHopfIdeal_map_iff]
+  have he (a : C ⊗[k] G.obj.obj) : y.ofConv (toAlgEquiv σ • a) = 0 ↔
+      (A.onStandard x).ofConv a = 0 := by
+    unfold y
+    rw [A.onStandard_smul, map_eq_zero_iff _ (toAlgEquiv σ).injective]
   constructor
   · intro h a ha
-    obtain ⟨b, rfl⟩ := (ConcreteCategory.bijective_of_isIso e.hom).2 a
-    obtain ⟨c, rfl⟩ := MulAction.surjective (toAlgEquiv σ) b
-    exact (he c).mpr (h c ((hm c).mp ha))
-  · exact fun h a ha ↦ (he a).mp (h _ ((hm a).mpr ha))
+    obtain ⟨b, rfl⟩ := MulAction.surjective (toAlgEquiv σ) a
+    exact (he b).mpr (h b ((hs b).mp ha))
+  · exact fun h a ha ↦ (he a).mp (h _ ((hs a).mpr ha))
 
 private theorem torus_eval (σ : Field.absoluteGaloisGroup k)
     (t : Multiplicative A.character →* (C)ˣ)
@@ -528,8 +481,10 @@ private theorem onStandard_torus (σ : Field.absoluteGaloisGroup k)
   apply AlgHom.ext
   intro a
   obtain ⟨b, rfl⟩ := MulAction.surjective (toAlgEquiv σ) a
-  rw [A.onStandard_smul, ← inner_apply, A.onStandard_apply, A.onStandard_apply,
-    A.model.torusPoints_apply, A.model.torusPoints_apply]
+  rw [A.onStandard_smul, ← inner_apply]
+  simp only [onStandard, BialgEquiv.mapDomainMulEquiv_apply]
+  rw [CommHopfAlgCat.coe_ofIso, Iso.symm_hom, BialgHom.mapDomain_apply_apply,
+    BialgHom.mapDomain_apply_apply, A.model.torusPoints_apply, A.model.torusPoints_apply]
   have eq := congrArg (fun T ↦ T.coordinateMap.hom (toAlgEquiv σ • b)) hg
   simp only [SplitMaximalTorus.comapOfIso_coordinateMap,
     SplitMaximalTorus.reindex_coordinateMap, _root_.CommHopfAlgCat.hom_comp,
@@ -552,14 +507,14 @@ theorem compatible (σ : Field.absoluteGaloisGroup k) :
       ∀ t, g * A.fiber.identify.geometricAction σ (A.model.torusPoints t) * g⁻¹ =
         A.model.torusPoints (A.datum.galoisAction.torusPointAction σ t) := by
   obtain ⟨g, hg, hb⟩ := A.exists_inner σ
-  refine ⟨(BialgHom.mapDomain A.fiber.identify.hom.hom g)⁻¹, ?_, ?_⟩
+  refine ⟨(A.onStandard.symm g)⁻¹, ?_, ?_⟩
   · intro x
     rw [A.onStandard_mem_iff, A.onStandard_mem_iff]
-    simp only [map_mul, map_inv, A.onStandard_right_inv, inv_inv]
+    simp only [map_mul, map_inv, MulEquiv.apply_symm_apply, inv_inv]
     exact A.onStandard_borel σ g hb x
   · intro t
-    apply A.onStandard_injective
-    simp only [map_mul, map_inv, A.onStandard_right_inv, inv_inv]
+    apply A.onStandard.injective
+    simp only [map_mul, map_inv, MulEquiv.apply_symm_apply, inv_inv]
     exact A.onStandard_torus σ g hg t
 
 /-- The canonical comparison is the unique based equivalence whose map on characters

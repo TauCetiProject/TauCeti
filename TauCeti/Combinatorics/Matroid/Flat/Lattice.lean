@@ -13,7 +13,8 @@ public import Mathlib.Order.Copy
 public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.ModularLattice
-
+import TauCeti.Order.Chain
+import TauCeti.Order.Flag.Grade
 
 /-!
 # The lattice of flats of a matroid
@@ -502,6 +503,47 @@ lemma natCast_grade [M.RankFinite] (F : M.Flat) : (grade ℕ F : ℕ∞) = M.eRk
 /-- For a matroid of finite rank, the rank of the matroid is the grade of the top flat. -/
 lemma eRank_eq_grade_top [M.RankFinite] : M.eRank = grade ℕ (⊤ : M.Flat) := by
   rw [natCast_grade, coe_top, eRk_ground]
+
+/-- In a finite-rank matroid, distinct flats in a chain have distinct ranks. -/
+lemma _root_.IsChain.injOn_toNat_eRk [M.RankFinite] {C : Set (Set α)}
+    (hC : IsChain (· ⊆ ·) C) (hflat : ∀ F ∈ C, M.IsFlat F) :
+    InjOn (fun F ↦ (M.eRk F).toNat) C := by
+  refine hC.injOn_of_strictMonoOn ?_
+  intro F hF G hG hFG
+  have hlt : (⟨F, hflat F hF⟩ : M.Flat) < ⟨G, hflat G hG⟩ :=
+    SetLike.coe_ssubset_coe.mp hFG
+  simpa only [grade_eq_toNat_eRk, coe_mk] using grade_strictMono (𝕆 := ℕ) hlt
+
+/-- In a finite-rank matroid, let `B` be a flat below every member of a chain of flats.
+Each rank from the rank of `B` up to but excluding the full rank occurs on a proper flat
+containing `B` and comparable with every member of the chain.
+In infinite rank, no `k` satisfies the interval condition since `M.eRank.toNat = 0`. -/
+lemma _root_.IsChain.exists_isFlat_toNat_eRk_eq {C : Set (Set α)}
+    (hC : IsChain (· ⊆ ·) C) (hflat : ∀ F ∈ C, M.IsFlat F) (B : M.Flat)
+    (hB : ∀ F ∈ C, (B : Set α) ⊆ F) {k : ℕ} (hk : k ∈ Ico (M.eRk B).toNat M.eRank.toNat) :
+    ∃ F : Set α, M.IsFlat F ∧ F ⊂ M.E ∧ (B : Set α) ⊆ F ∧ (M.eRk F).toNat = k ∧
+      ∀ G ∈ C, F ⊆ G ∨ G ⊆ F := by
+  have : M.RankFinite := M.eRank_ne_top_iff.mp fun he ↦ by
+    simpa [he] using hk.2
+  let D := (SetLike.coe : M.Flat → Set α) ⁻¹' C
+  have hD : IsChain (· ≤ ·) D :=
+    hC.preimage _ _ _ SetLike.coe_injective fun _ _ ↦ SetLike.coe_subset_coe.mp
+  have hchain : IsChain (· ≤ ·) (insert B D) :=
+    hD.insert fun F hF _ ↦ .inl (SetLike.coe_subset_coe.mp (hB F hF))
+  obtain ⟨L, hL⟩ := hchain.exists_subset_flag
+  have hBL : B ∈ L := hL (mem_insert ..)
+  have hlo : grade ℕ B ≤ k := by simpa only [grade_eq_toNat_eRk] using hk.1
+  have hhi : k < grade ℕ (⊤ : M.Flat) := by
+    simpa only [grade_eq_toNat_eRk, coe_top, eRk_ground] using hk.2
+  obtain ⟨F, hF, hr⟩ := L.exists_mem_grade_eq hBL L.top_mem hlo hhi.le
+  have hBF := L.chain_le.le_of_not_gt hF hBL fun hlt ↦
+    (hlo.trans_eq hr.symm).not_gt (grade_strictMono hlt)
+  have hFE : F < ⊤ := lt_top_iff_ne_top.mpr fun he ↦ hhi.ne (hr.symm.trans (congrArg _ he))
+  refine ⟨F, F.isFlat, ?_, SetLike.coe_subset_coe.mpr hBF, (grade_eq_toNat_eRk F).symm.trans hr, ?_⟩
+  · simpa only [coe_top] using SetLike.coe_ssubset_coe.mpr hFE
+  intro G hG
+  have hGL : (⟨G, hflat G hG⟩ : M.Flat) ∈ L := hL (mem_insert_of_mem _ hG)
+  exact (L.le_or_le hF hGL).imp SetLike.coe_subset_coe.mpr SetLike.coe_subset_coe.mpr
 
 /-! ### Finiteness -/
 

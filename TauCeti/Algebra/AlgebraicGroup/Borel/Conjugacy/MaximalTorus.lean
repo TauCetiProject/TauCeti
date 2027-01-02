@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
+public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 
 /-!
 # Conjugacy of maximal tori
@@ -23,6 +27,9 @@ are conjugate by a rational point (Milne, Theorem 17.10). The group may be disco
 nonreduced. Applied to a closed subgroup
 `B` of `G`, which is again such a group, this says that two maximal tori of `G` contained in `B`
 are conjugate by a rational point of `B`.
+
+The theorem `TauCeti.SplitMaximalTorus.exists_conjugate_borel_pair` applies this after
+conjugating the Borel subgroups. It moves the tori inside the second Borel.
 
 The argument is Milne's. A maximal torus `T` lies in a Borel subgroup `B`
 (`TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelOverAlgClosed_le`), any two Borel subgroups are
@@ -241,3 +248,35 @@ theorem IsMaximalTorus.exists_mul_pow_mul_inv_mem (hI : IsMaximalTorus k H.obj I
     ((le_vanishingIdeal_iff _ J).mp hJ (Subgroup.mem_zpowers _))⟩
 
 end TauCeti.HopfIdeal
+
+namespace TauCeti.SplitMaximalTorus
+
+universe u
+
+variable {K : Type u} [Field K] [IsAlgClosed K] {H : _root_.CommHopfAlgCat.{u} K}
+  [Algebra.FiniteType K H] {r : ℕ}
+
+/-- A pair consisting of a split maximal torus and a Borel containing it is conjugate to
+any other such pair of the same rank over an algebraically closed field. The conjugation
+identifies the tori up to a change of basis of the character lattice. -/
+theorem exists_conjugate_borel_pair
+    (T S : SplitMaximalTorus K H r) {B D : HopfIdeal K H}
+    (hB : B.IsBorelOver K H) (hBT : B ≤ T.definingIdeal)
+    (hD : D.IsBorelOver K H) (hDS : D ≤ S.definingIdeal) :
+    ∃ (g : WithConv (H →ₐ[K] K)) (φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)),
+      T.comapOfIso (H.innerConjugationIso g) = S.reindex φ ∧
+      B.conjugate g = D := by
+  have h := (HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp hB
+  have h' := (HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp hD
+  obtain ⟨a, ha⟩ := h.exists_conjugate_eq h'
+  obtain ⟨b, hb, hbT⟩ := (HopfIdeal.IsMaximalTorus.conjugate (H := FiniteTypeCommHopfAlgCat.of K H)
+    T.isMaximalTorus_definingIdeal a).exists_mem_quotientPointsSubgroup_conjugate_eq
+      S.isMaximalTorus_definingIdeal (ha.ge.trans (HopfIdeal.conjugate_mono a hBT)) hDS
+  obtain ⟨φ, hφ⟩ := SplitMaximalTorus.definingIdeal_eq_iff_exists_reindex_eq.mp
+    (show S.definingIdeal = (T.comapOfIso (H.innerConjugationIso (b * a))).definingIdeal by
+      rw [SplitMaximalTorus.definingIdeal_comapOfIso_innerConjugationIso,
+        HopfIdeal.conjugate_mul, hbT])
+  refine ⟨b * a, φ, hφ.symm, ?_⟩
+  rw [HopfIdeal.conjugate_mul, ha, HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb]
+
+end TauCeti.SplitMaximalTorus
