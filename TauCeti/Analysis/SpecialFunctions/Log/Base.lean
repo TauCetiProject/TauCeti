@@ -31,6 +31,8 @@ at least one. These intervals support dyadic decompositions and convergence esti
 * `Real.mem_Ico_zpow_floor_logb`: `x ∈ [b ^ ⌊logb b x⌋, b ^ (⌊logb b x⌋ + 1))` for
   `1 < b` and `0 < x`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
+* `Real.abs_logb_multiset_prod_le`: if `|logb b x| ≤ c` for the `k` elements `x` of a multiset, then
+  the product of the multiset satisfies the bound `k * c`.
 * `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
 * `Real.rpow_logb_sub_natCast`: `b ^ (logb b x - n) = x / b ^ n` for a base `b > 0`, `b ≠ 1`,
   `0 < x` and `n : ℕ`.
@@ -72,6 +74,25 @@ variable {b x : ℝ} {m n : ℕ}
 @[simp]
 theorem logb_zpow_self (b_pos : 0 < b) (b_ne_one : b ≠ 1) (n : ℤ) : logb b (b ^ n) = n := by
   rw [← rpow_intCast, logb_rpow b_pos b_ne_one]
+
+/-- If `|logb b x| ≤ c` for all elements `x` of a multiset, then the product of the multiset
+satisfies this bound with `c` multiplied by the number of elements. No element has to be nonzero,
+because `logb b 0 = 0`. -/
+theorem abs_logb_multiset_prod_le {c : ℝ} {s : Multiset ℝ} (h : ∀ x ∈ s, |logb b x| ≤ c) :
+    |logb b s.prod| ≤ s.card * c := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    have ha := h a (Multiset.mem_cons_self a s)
+    have hs := ih fun x hx ↦ h x (Multiset.mem_cons_of_mem hx)
+    have h0 := add_nonneg ((abs_nonneg _).trans hs) ((abs_nonneg _).trans ha)
+    rw [Multiset.prod_cons, Multiset.card_cons, Nat.cast_succ, add_one_mul]
+    by_cases ha0 : a = 0
+    · simpa [ha0] using h0
+    by_cases hs0 : s.prod = 0
+    · simpa [hs0] using h0
+    rw [logb_mul ha0 hs0, add_comm]
+    exact (abs_add_le _ _).trans (add_le_add hs ha)
 
 /-- For a base `b ∈ (0, 1)` and `0 < x`, the power comparison `x ^ n ≤ b ^ m` is the lower bound
 `m / n ≤ logb b x`. -/
