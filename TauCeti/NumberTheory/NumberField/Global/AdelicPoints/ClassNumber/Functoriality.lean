@@ -21,6 +21,9 @@ This file defines that map, `TauCeti.AdelicPoints.ClassSet.map`, and proves that
 and continuous. It is surjective when `G'(𝔸_{K,f}) → G(𝔸_{K,f})` is, and injective when `G' → G` has
 a retraction `G → G'` that carries `U` into `U'`.
 
+The class sets also do not change when `R` is replaced by an integral extension with the same
+fraction field, for example `ℤ` by `𝓞 ℚ` (`TauCeti.AdelicPoints.ClassSet.extensionEquiv`).
+
 ## Main declarations
 
 * `TauCeti.AdelicPoints.ClassSet.map`: the map of class sets induced by a homomorphism.
@@ -28,6 +31,7 @@ a retraction `G → G'` that carries `U` into `U'`.
 * `TauCeti.AdelicPoints.ClassSet.map_surjective`,
   `TauCeti.AdelicPoints.ClassSet.map_injective_of_leftInverse`: criteria for surjectivity and
   injectivity.
+* `TauCeti.AdelicPoints.ClassSet.extensionEquiv`: change of the ring of integers.
 -/
 
 public section
@@ -113,5 +117,58 @@ theorem map_injective_of_leftInverse {φ : H →ₐc[K] H'} {ρ : H' →ₐc[K] 
     MonoidHom.id_apply]
 
 end ClassSet
+
+/-! ### Change of the ring of integers -/
+
+section ChangeOfIntegers
+
+variable (B : Type*) [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra.IsIntegral R B]
+  [Algebra B K] [IsFractionRing B K] [IsScalarTower R B K]
+
+variable (R K H) in
+/-- The change of the ring of integers carries the rational points onto the rational points. -/
+theorem map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv :
+    (finiteDiagonal R K H).range.map
+        (finiteAdelicPointsExtensionContinuousMulEquiv R K H B :
+          FiniteAdelicPoints R K H →* FiniteAdelicPoints B K H) =
+      (finiteDiagonal B K H).range := by
+  rw [MonoidHom.map_range]
+  exact congrArg MonoidHom.range
+    (MonoidHom.ext finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal)
+
+namespace ClassSet
+
+variable (R) {B} (U : Subgroup (FiniteAdelicPoints B K H))
+
+/-- **Class sets do not depend on the ring of integers.** Let `B / R` be an integral extension of
+Dedekind domains with the same fraction field `K`, for example `𝓞 ℚ / ℤ`. For a subgroup `U` of the
+finite adelic points formed with `B`, the class set at the preimage of `U` in those formed with `R`
+is the class set at `U`. -/
+noncomputable def extensionEquiv :
+    ClassSet (U.comap (finiteAdelicPointsExtensionContinuousMulEquiv R K H B :
+      FiniteAdelicPoints R K H →* FiniteAdelicPoints B K H)) ≃ ClassSet U :=
+  DoubleCoset.quotientCongr _ _ (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).toMulEquiv
+    (map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv R K H B)
+    (Subgroup.map_comap_eq_self_of_surjective
+      (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).surjective U)
+
+/-- The change of the ring of integers on class sets is the one on finite adelic points. -/
+@[simp]
+theorem extensionEquiv_mk (x : FiniteAdelicPoints R K H) :
+    extensionEquiv R U (DoubleCoset.mk _ _ x) =
+      DoubleCoset.mk _ _ (finiteAdelicPointsExtensionContinuousMulEquiv R K H B x) :=
+  DoubleCoset.quotientCongr_apply_mk ..
+
+/-- The inverse of the change of the ring of integers on class sets is the one on finite adelic
+points. -/
+@[simp]
+theorem extensionEquiv_symm_mk (x : FiniteAdelicPoints B K H) :
+    (extensionEquiv R U).symm (DoubleCoset.mk _ _ x) =
+      DoubleCoset.mk _ _ ((finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm x) :=
+  DoubleCoset.quotientCongr_symm_apply_mk ..
+
+end ClassSet
+
+end ChangeOfIntegers
 
 end TauCeti.AdelicPoints

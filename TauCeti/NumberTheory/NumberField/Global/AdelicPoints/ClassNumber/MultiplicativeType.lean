@@ -18,7 +18,9 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Topology
 import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.Index.MonoidHom
 import TauCeti.GroupTheory.Index.Sup.Basic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Functoriality
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -282,23 +284,13 @@ theorem finiteIndex_range_finiteDiagonal_sup (hT : multiplicativeTypeCommHopfAlg
     (hU : IsOpen (U : Set (FiniteAdelicPoints R F T.obj))) :
     ((finiteDiagonal R F T.obj).range ⊔ U).FiniteIndex := by
   -- `R` is the ring of integers of `F`, so the finite adeles may be formed with `𝓞 F`.
-  have : IsIntegralClosure R ℤ F := .of_isIntegrallyClosed R ℤ F
-  let i : R ≃ₐ[ℤ] 𝓞 F := IsIntegralClosure.equiv ℤ R F (𝓞 F)
-  let : Algebra R (𝓞 F) := i.toRingHom.toAlgebra
-  have : IsScalarTower R (𝓞 F) F :=
-    .of_algebraMap_eq fun r ↦ (IsIntegralClosure.algebraMap_equiv ℤ R F (𝓞 F) r).symm
-  have : Algebra.IsIntegral R (𝓞 F) := .tower_top (R := ℤ)
+  obtain ⟨_, _, _⟩ := RingOfIntegers.exists_algebra_isScalarTower_isIntegral R F
   let j := finiteAdelicPointsExtensionContinuousMulEquiv R F T.obj (𝓞 F)
-  have hU' : IsOpen (U.map j.toMulEquiv.toMonoidHom : Set (FiniteAdelicPoints (𝓞 F) F T.obj)) :=
-    j.toHomeomorph.isOpenMap _ hU
+  have hU' : IsOpen (U.map (j : FiniteAdelicPoints R F T.obj →* FiniteAdelicPoints (𝓞 F) F T.obj) :
+      Set (FiniteAdelicPoints (𝓞 F) F T.obj)) := j.toHomeomorph.isOpenMap _ hU
   have h := finiteIndex_range_finiteDiagonal_sup_ringOfIntegers hT hU'
-  have hj : (finiteDiagonal (𝓞 F) F T.obj).range =
-      (finiteDiagonal R F T.obj).range.map j.toMulEquiv.toMonoidHom := by
-    rw [MonoidHom.map_range]
-    congr 1
-    ext1 g
-    exact (finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal g).symm
-  rw [hj, ← Subgroup.map_sup] at h
+  rw [← map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv R F T.obj (𝓞 F),
+    ← Subgroup.map_sup] at h
   exact ⟨(Subgroup.index_map_equiv _ j.toMulEquiv).symm.trans_ne h.index_ne_zero⟩
 
 /-- **Finiteness of the class number of a group of multiplicative type.** For a group `T` of

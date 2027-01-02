@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.ClassNumber
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.GeneralLinear
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.DiagonalTorus
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.MultiplicativeType
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Parabolic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Finite
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Semidirect
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.Unipotent
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -31,9 +28,9 @@ to the ring of integers of a number field `F`.
 
 A unipotent group over a field of characteristic zero has class number one.
 
-The group `B` of upper-triangular matrices in `GL_n` over a number field `F` is the dynamic
-parabolic subgroup of a diagonal cocharacter with distinct weights, and its Levi subgroup is the
-diagonal torus. So the class set `B(F)\B(𝔸_{F,f})/U` is finite for every open subgroup `U`.
+The class sets of every affine group of finite type over a number field are finite at open levels.
+Examples are the group of upper-triangular matrices in `GL_n` and the group of roots of unity of a
+given order.
 -/
 
 public section
@@ -63,8 +60,6 @@ theorem card_classSet_rat (n : ℕ) [NeZero n] :
 
 end TauCeti.ClassNumberExample
 
-open CategoryTheory TauCeti.GeneralLinear
-
 universe u
 
 /-- **A unipotent group has class number one**: `N(𝔸_{K,f}) = N(K) U` for every open subgroup
@@ -91,29 +86,19 @@ example (R : Type*) [CommRing R] [IsDedekindDomain R] (K : Type u) [Field K] [Ch
     (hN.hasStrongApproximation R ∅) hU le_rfl q
   exact p.inductionOn fun y ↦ ⟨y, (ClassSet.map_mk _ _ y).symm⟩
 
-/-- The class sets of the upper-triangular subgroup of `GL_n` over a number field are finite. -/
-example (F : Type u) [Field F] [NumberField F] (n : ℕ)
-    {U : Subgroup (FiniteAdelicPoints (𝓞 F) F (UpperTriangular.coordinateHopfAlgebra F n))}
+/-- The class sets of the upper-triangular subgroup of `GL_n` over a number field are finite. This
+group is neither reductive nor unipotent for `n ≥ 2`. -/
+example (F : Type*) [Field F] [NumberField F] (n : ℕ)
+    {U : Subgroup (FiniteAdelicPoints (𝓞 F) F
+      (GeneralLinear.UpperTriangular.coordinateHopfAlgebra F n))}
     (hU : IsOpen (U : Set (FiniteAdelicPoints (𝓞 F) F
-      (UpperTriangular.coordinateHopfAlgebra F n)))) : Finite (ClassSet U) := by
-  let G := FiniteTypeCommHopfAlgCat.of F (coordinateHopfAlgebra F n)
-  let l : G →ₐc[F] LaurentPolynomial F := weightCocharacter (R := F) (UpperTriangular.weights n)
-  -- The Levi subgroup is a split torus, so its class sets are finite.
-  have hL : torusCommHopfAlgProperty F
-      (FiniteTypeCommHopfAlgCat.quotient G (Cocharacter.leviDefiningHopfIdeal l)) := by
-    rw [Dynamic.leviDefiningHopfIdeal_weightCocharacter]
-    exact splitTorusCommHopfAlgProperty.torus F _ <| (splitTorusCommHopfAlgProperty_iff _ _).2
-      ⟨n, ⟨ObjectProperty.isoMk _
-        (weightLeviDiagonalCoordinateIso F _ (UpperTriangular.weights_injective n)).symm⟩⟩
-  -- The upper-triangular subgroup is the dynamic parabolic.
-  suffices h : ∀ I, Cocharacter.parabolicDefiningHopfIdeal l = I →
-      ∀ U : Subgroup (FiniteAdelicPoints (𝓞 F) F (CommHopfAlgCat.quotient G.obj I)),
-        IsOpen (U : Set (FiniteAdelicPoints (𝓞 F) F (CommHopfAlgCat.quotient G.obj I))) →
-          Finite (ClassSet U) from
-    h _ (Dynamic.parabolicDefiningHopfIdeal_weightCocharacter _ _) U hU
-  rintro _ rfl U hU
-  have : Finite (ClassSet (U.comap (BialgHom.mapDomain (CommHopfAlgCat.quotientMapOfLe G.obj
-      (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom))) :=
-    finite_doubleCosetQuotient_finiteDiagonal (𝓞 F) (hL.multiplicativeType _ _)
-      (hU.preimage (BialgHom.continuous_mapDomain _))
-  exact finite_classSet_parabolic l hU
+      (GeneralLinear.UpperTriangular.coordinateHopfAlgebra F n)))) : Finite (ClassSet U) :=
+  finite_classSet hU
+
+/-- The class sets of the group of `n`-th roots of unity over a number field are finite. This group
+is finite, and not connected for `n ≥ 2`. -/
+example (F : Type*) [Field F] [NumberField F] (n : ℕ) [NeZero n]
+    {U : Subgroup (FiniteAdelicPoints (𝓞 F) F (MonoidAlgebra F (Multiplicative (ZMod n))))}
+    (hU : IsOpen (U : Set (FiniteAdelicPoints (𝓞 F) F
+      (MonoidAlgebra F (Multiplicative (ZMod n)))))) : Finite (ClassSet U) :=
+  finite_classSet hU

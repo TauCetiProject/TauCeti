@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
+public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Connected.Extension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
@@ -45,6 +46,10 @@ split over `k`. In positive characteristic a Levi decomposition need not exist.
 
 * `TauCeti.FiniteTypeCommHopfAlgCat.exists_isComplement_unipotentRadicalDefiningIdeal`: in
   characteristic zero the unipotent radical has a complement.
+* `linearlyReductive_coinvariants_unipotentRadical` and
+  `linearlyReductive_quotient_of_isComplement_unipotentRadicalDefiningIdeal`, in the namespace
+  `TauCeti.FiniteTypeCommHopfAlgCat`: in characteristic zero the quotient by the unipotent radical
+  and every complement of the unipotent radical are linearly reductive.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.reductive_coinvariants`: `P ⧸ N` is reductive.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.geometricallyConnected_iff`: `P` is geometrically connected
   if and only if `N` is, and in characteristic zero both are
@@ -78,27 +83,43 @@ variable {k : Type u} [Field k]
 
 namespace FiniteTypeCommHopfAlgCat
 
+/-- In characteristic zero the quotient of a finite-type affine group by its unipotent radical is
+linearly reductive. The group need not be connected. -/
+theorem linearlyReductive_coinvariants_unipotentRadical [CharZero k]
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    linearlyReductiveCommHopfAlgProperty k
+      (coinvariants (isNormal_unipotentRadicalDefiningIdeal G)).obj := by
+  have := HopfAlgebra.smooth_of_charZero k G
+  let Q := coinvariants (isNormal_unipotentRadicalDefiningIdeal G)
+  have hred (H : FiniteTypeCommHopfAlgCat.{u, u} (AlgebraicClosure k)) : IsReduced H :=
+    HopfAlgebra.isReduced_of_charZero (AlgebraicClosure k) H
+  have := hred (baseChange Q)
+  -- `Q` has trivial unipotent radical, so its geometric identity component is reductive.
+  exact (linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent Q).mpr
+    (reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation _
+      ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff Q).mpr
+        (unipotentRadicalDefiningIdeal_coinvariants_eq_augmentation G)))
+
 /-- **Levi complements in characteristic zero.** The unipotent radical of a finite-type affine group
 over a field of characteristic zero has a complement defined over that field. The group need not be
 connected. -/
 theorem exists_isComplement_unipotentRadicalDefiningIdeal [CharZero k]
     (G : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    ∃ J : HopfIdeal k G, (unipotentRadicalDefiningIdeal G).IsComplement J := by
+    ∃ J : HopfIdeal k G, (unipotentRadicalDefiningIdeal G).IsComplement J :=
   have := HopfAlgebra.smooth_of_charZero k G
-  let Q := coinvariants (isNormal_unipotentRadicalDefiningIdeal G)
-  -- The quotient `Q` has trivial unipotent radical, so its geometric identity component is
-  -- reductive, and in characteristic zero this makes `Q` linearly reductive.
-  have hQ : linearlyReductiveCommHopfAlgProperty k Q.obj := by
-    have hred (H : FiniteTypeCommHopfAlgCat.{u, u} (AlgebraicClosure k)) : IsReduced H :=
-      HopfAlgebra.isReduced_of_charZero (AlgebraicClosure k) H
-    have := hred (baseChange Q)
-    exact (linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent Q).mpr
-      (reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation _
-        ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff Q).mpr
-          (unipotentRadicalDefiningIdeal_coinvariants_eq_augmentation G)))
-  exact (isNormal_unipotentRadicalDefiningIdeal G).exists_isComplement_of_linearlyReductive
+  (isNormal_unipotentRadicalDefiningIdeal G).exists_isComplement_of_linearlyReductive
     (G := G.obj) ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
-      (smoothUnipotent_unipotentRadical G)).2 hQ
+      (smoothUnipotent_unipotentRadical G)).2 (linearlyReductive_coinvariants_unipotentRadical G)
+
+/-- In characteristic zero a complement of the unipotent radical of a finite-type affine group is
+linearly reductive. The group need not be connected. -/
+theorem linearlyReductive_quotient_of_isComplement_unipotentRadicalDefiningIdeal [CharZero k]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} {J : HopfIdeal k G}
+    (hJ : (unipotentRadicalDefiningIdeal G).IsComplement J) :
+    linearlyReductiveCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj J) :=
+  (linearlyReductiveCommHopfAlgProperty k).prop_of_iso
+    (hJ.coinvariantsIso (isNormal_unipotentRadicalDefiningIdeal G))
+    (linearlyReductive_coinvariants_unipotentRadical G)
 
 end FiniteTypeCommHopfAlgCat
 

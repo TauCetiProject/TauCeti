@@ -20,10 +20,13 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 
 Basic facts about tuples `y : ι → 𝓞 K` of algebraic integers and their images in `K`, about
 the integers inside the ring of integers of a number field: an algebraic integer that is rational
-is an integer, and about descent of integral elements along field extensions.
+is an integer, about descent of integral elements along field extensions, and about maps from
+integral rings to the ring of integers.
 
 ## Main results
 
+* `NumberField.RingOfIntegers.exists_algebra_isScalarTower_isIntegral`: a homomorphism to `K` from a
+  ring that is integral over `ℤ` factors through `𝓞 K`.
 * `NumberField.RingOfIntegers.coe_tuple_eq_zero_iff`: a tuple of algebraic integers is zero
   exactly when its image in `K` is zero.
 * `NumberField.RingOfIntegers.exists_intCast_eq_of_coe_mem_range`: an algebraic integer that is
@@ -45,6 +48,16 @@ is an integer, and about descent of integral elements along field extensions.
 public section
 
 namespace NumberField.RingOfIntegers
+
+/-- If a ring `R` is integral over `ℤ`, every homomorphism from `R` to a field `K` factors through
+`𝓞 K`, and `𝓞 K` is integral over `R`. For example, `R` can be another model of the ring of integers
+of `K`, such as `ℤ` for `K = ℚ`. -/
+theorem exists_algebra_isScalarTower_isIntegral (R K : Type*) [CommRing R]
+    [Algebra.IsIntegral ℤ R] [Field K] [Algebra R K] :
+    ∃ _ : Algebra R (𝓞 K), IsScalarTower R (𝓞 K) K ∧ Algebra.IsIntegral R (𝓞 K) := by
+  let : Algebra R (𝓞 K) := (IsIntegralClosure.lift ℤ (𝓞 K) K : R →ₐ[ℤ] 𝓞 K).toRingHom.toAlgebra
+  exact ⟨inferInstance, .of_algebraMap_eq fun r ↦
+    (IsIntegralClosure.algebraMap_lift ℤ (𝓞 K) K r).symm, .tower_top (R := ℤ)⟩
 
 variable {K : Type*} [Field K] {ι : Type*}
 
