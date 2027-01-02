@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Basic induction and presentation descent for Kähler differentials
@@ -71,18 +72,11 @@ private theorem exists_liftSemilinear (d : S →+ Q)
   -- Under `Module.compHom Q g`, `s • y = g s • y` definitionally, so `S`-linear is `g`-semilinear.
   let : Module S Q := Module.compHom Q g
   let : Module R Q := Module.compHom Q (algebraMap R S)
-  have : IsScalarTower R S Q := ⟨fun r s y ↦ by
-    rw [Algebra.smul_def, mul_smul]
-    rfl⟩
-  let L : Derivation R S Q := Derivation.mk'
-    { toFun := d
-      map_add' := map_add d
-      map_smul' := fun r s ↦ by
-        rw [Algebra.smul_def, d_mul, d_algebraMap, smul_zero, add_zero]
-        rfl }
-    d_mul
+  have : IsScalarTower R S Q := .of_compHom R S Q
+  let L : Derivation R S Q := (Derivation.mk' d.toIntLinearMap d_mul).ofMapAlgebraMap d_algebraMap
   exact ⟨⟨L.liftKaehlerDifferential.toAddHom, L.liftKaehlerDifferential.map_smul'⟩,
-    L.liftKaehlerDifferential_comp_D⟩
+    fun s ↦ (L.liftKaehlerDifferential_comp_D s).trans
+      (congrFun (Derivation.coe_ofMapAlgebraMap _ d_algebraMap) s)⟩
 
 /-- **The universal property of Kähler differentials for semilinear maps.** Let `Q` be a module over
 a semiring `E`, not necessarily commutative, and `g : S →+* E` a ring homomorphism. An additive map

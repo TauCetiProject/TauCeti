@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
 public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.Algebra.Homology.DG.Module.Right.Defs
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -74,15 +75,12 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
 
 ## Implementation notes
 
-To avoid division by `2` or basis hypotheses, `extDeriv R S` is constructed in two steps:
-
-1. Using `TauCeti.KaehlerDifferential.liftOfKerTotal`, the `R`-linear map on `S →₀ S` sending
-   `single x c` to `ι (D c) * ι (D x)` descends to `extDerivOne : Ω[S⁄R] →ₗ[R] ExteriorAlgebra S
-   Ω[S⁄R]`, taking values in `⋀[S]^2 Ω[S⁄R]`, vanishing on `D x`, and satisfying
-   `extDerivOne (s • ω) = ι (D s) * ι ω + s • extDerivOne ω`.
-2. `Derivation.extendOneForms` extends `D R S` and `extDerivOne` to the odd graded `R`-linear
-   derivation `extDeriv R S`, and `Derivation.isExtDeriv_extendOneForms` shows that it is an
-   exterior derivative, because `extDerivOne` kills the exact one-forms, which span `Ω[S⁄R]`.
+The exterior derivative on one-forms is additive but not `S`-linear, so it cannot be obtained
+directly from the universal property of `Ω[S⁄R]`. Instead `ω ↦ (ω, dω)` is semilinear for the action
+`Derivation.leibnizAction` of `S` on `Ω[S⁄R] × ExteriorAlgebra S Ω[S⁄R]`, and it is the map
+`KaehlerDifferential.liftSemilinear` attached to the derivation `s ↦ (D s, 0)`. The extension to all
+forms is `Derivation.exists_isExtDeriv_of_semilinearMap`. This needs no division by `2` and no basis
+of `Ω[S⁄R]`.
 
 ## References
 
@@ -136,80 +134,29 @@ section Construction
 
 variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
 
-/-- Auxiliary `R`-linear map `(S →₀ S) →ₗ[R] ExteriorAlgebra S Ω[S⁄R]` sending `single x c` to
-`ι (D c) * ι (D x)`. -/
-private noncomputable def preExtDerivOne : (S →₀ S) →ₗ[R] ExteriorAlgebra S Ω[S⁄R] :=
-  Finsupp.lsum R fun x : S ↦
-    (LinearMap.mulRight R (ExteriorAlgebra.ι S (KaehlerDifferential.D R S x))).comp
-      (((ExteriorAlgebra.ι S).restrictScalars R).comp (KaehlerDifferential.D R S).toLinearMap)
-
-private theorem preExtDerivOne_single (x c : S) :
-    preExtDerivOne R S (Finsupp.single x c) =
-      ExteriorAlgebra.ι S (KaehlerDifferential.D R S c) *
-        ExteriorAlgebra.ι S (KaehlerDifferential.D R S x) := by
-  simp [preExtDerivOne]
-
-private theorem preExtDerivOne_smul (s : S) (v : S →₀ S) :
-    preExtDerivOne R S (s • v) =
-      s • preExtDerivOne R S v +
-        ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) *
-          ExteriorAlgebra.ι S (Finsupp.linearCombination S (KaehlerDifferential.D R S) v) := by
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add v₁ v₂ ih₁ ih₂ =>
-    simp only [smul_add, map_add, mul_add, ih₁, ih₂]
-    abel
-  | single x c =>
-    simp [Finsupp.smul_single, preExtDerivOne_single, Derivation.leibniz, add_mul]
-
-private theorem preExtDerivOne_eq_zero_of_mem_kerTotal {v : S →₀ S}
-    (hv : v ∈ KaehlerDifferential.kerTotal R S) : preExtDerivOne R S v = 0 :=
-  TauCeti.KaehlerDifferential.map_eq_zero_of_mem_kerTotal (preExtDerivOne R S)
-    (fun _ _ ↦ by simp [preExtDerivOne_single])
-    (fun _ _ ↦ by
-      simp only [map_sub, map_add, preExtDerivOne_single, Derivation.map_one_eq_zero, map_zero,
-        zero_mul, sub_zero]
-      exact ExteriorAlgebra.ι_add_mul_swap _ _)
-    (fun _ ↦ by simp [preExtDerivOne_single])
-    (fun s v hker ih ↦ by simp [preExtDerivOne_smul, ih, hker])
-    hv
-
-/-- Auxiliary degree-one exterior derivative `Ω[S⁄R] →ₗ[R] ExteriorAlgebra S Ω[S⁄R]`. -/
-private noncomputable def extDerivOne : Ω[S⁄R] →ₗ[R] ExteriorAlgebra S Ω[S⁄R] :=
-  TauCeti.KaehlerDifferential.liftOfKerTotal R (preExtDerivOne R S)
-    fun _ hv ↦ preExtDerivOne_eq_zero_of_mem_kerTotal R S hv
-
-private theorem extDerivOne_D (x : S) :
-    extDerivOne R S (KaehlerDifferential.D R S x) = 0 := by
-  simp [extDerivOne, preExtDerivOne_single]
-
-private theorem extDerivOne_smul (s : S) (ω : Ω[S⁄R]) :
-    extDerivOne R S (s • ω) =
-      ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) * ExteriorAlgebra.ι S ω +
-        s • extDerivOne R S ω := by
-  obtain ⟨v, rfl⟩ := KaehlerDifferential.linearCombination_surjective R S ω
-  rw [← LinearMap.map_smul, extDerivOne,
-    TauCeti.KaehlerDifferential.liftOfKerTotal_linearCombination,
-    TauCeti.KaehlerDifferential.liftOfKerTotal_linearCombination, preExtDerivOne_smul, add_comm]
-
-private theorem extDerivOne_mem_exteriorPower_two (ω : Ω[S⁄R]) :
-    extDerivOne R S ω ∈ ⋀[S]^2 Ω[S⁄R] :=
-  _root_.ExteriorAlgebra.map_mem_exteriorPower_two_of_span_eq_top (extDerivOne_smul R S)
-    (KaehlerDifferential.span_range_derivation R S) (fun s ↦ by simp [extDerivOne_D]) ω
+private theorem exists_isExtDeriv :
+    ∃ D : ExteriorAlgebra S Ω[S⁄R] →ₗ[R] ExteriorAlgebra S Ω[S⁄R],
+      (KaehlerDifferential.D R S).IsExtDeriv D := by
+  let G : Ω[S⁄R] →ₛₗ[(KaehlerDifferential.D R S).leibnizAction] Ω[S⁄R] × ExteriorAlgebra S Ω[S⁄R] :=
+    _root_.KaehlerDifferential.liftSemilinear
+      ((AddMonoidHom.inl _ _).comp (KaehlerDifferential.D R S : S →+ _))
+      (KaehlerDifferential.D R S).leibnizAction_leibniz (by simp)
+  have hG (s : S) : G (KaehlerDifferential.D R S s) = (KaehlerDifferential.D R S s, 0) :=
+    _root_.KaehlerDifferential.liftSemilinear_D ..
+  exact ((KaehlerDifferential.D R S).exists_isExtDeriv_of_semilinearMap
+    (KaehlerDifferential.span_range_derivation R S) G hG hG).imp fun _ ↦ And.left
 
 /-- **The algebraic exterior derivative** on the algebraic de Rham algebra
 `ExteriorAlgebra S Ω[S⁄R]`, the unique `R`-linear endomorphism extending
 `KaehlerDifferential.D R S` in degree zero, annihilating exact `1`-forms `ι (D R S s)`, and
 satisfying `extDeriv R S (x * y) = extDeriv R S x * y + involute x * extDeriv R S y`. -/
 noncomputable def extDeriv : ExteriorAlgebra S Ω[S⁄R] →ₗ[R] ExteriorAlgebra S Ω[S⁄R] :=
-  (KaehlerDifferential.D R S).extendOneForms (extDerivOne R S) (extDerivOne_smul R S)
-    (extDerivOne_mem_exteriorPower_two R S)
+  (exists_isExtDeriv R S).choose
 
 /-- The algebraic exterior derivative is an exterior derivative extending the universal derivation
 `KaehlerDifferential.D R S`. -/
 theorem isExtDeriv_extDeriv : (KaehlerDifferential.D R S).IsExtDeriv (extDeriv R S) :=
-  (KaehlerDifferential.D R S).isExtDeriv_extendOneForms _ _ _ (extDerivOne_D R S)
-    (KaehlerDifferential.span_range_derivation R S) (extDerivOne_D R S)
+  (exists_isExtDeriv R S).choose_spec
 
 /-- **The algebraic de Rham complex is a differential graded `R`-algebra.** -/
 theorem isDGAlgebra :

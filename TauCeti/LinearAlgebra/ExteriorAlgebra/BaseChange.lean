@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.IsTensorProduct
 -- Private: `Module.Basis.exteriorAlgebra_eq_prod_map_sort` is used only inside a proof.
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 
 /-!
 # Scalar extension of exterior algebras
@@ -199,9 +200,7 @@ theorem _root_.IsBaseChange.exteriorAlgebra {N : Type*} [AddCommGroup N] [Module
     [IsScalarTower R A N] {f : M →ₗ[R] N} (h : IsBaseChange A f)
     {g : ExteriorAlgebra R M →ₐ[R] ExteriorAlgebra A N} (hg : ∀ m, g (ι R m) = ι A (f m)) :
     IsBaseChange A g.toLinearMap := by
-  have he : Function.Bijective (map h.equiv.toLinearMap) :=
-    ⟨map_injective ⟨h.equiv.symm.toLinearMap, LinearMap.ext h.equiv.symm_apply_apply⟩,
-      map_surjective_iff.mpr h.equiv.surjective⟩
+  have he : Function.Bijective (map h.equiv.toLinearMap) := map_bijective_iff.mpr h.equiv.bijective
   refine .of_equiv ((baseChangeEquiv R M A).trans (AlgEquiv.ofBijective _ he)).toLinearEquiv
     fun x ↦ ?_
   simp only [AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply, AlgEquiv.coe_ofBijective,

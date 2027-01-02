@@ -36,6 +36,9 @@ connection.
 * `Derivation.extendOneForms`: the extension to `⋀Ω` of a derivation `d : A → Ω` and an `R`-linear
   map `d₁ : Ω → ⋀²Ω` with `d₁ (a • ω) = da ∧ ω + a • d₁ ω`.
 
+* `Derivation.leibnizAction d`: the action `a • (ω, η) = (a • ω, da ∧ ω + a • η)` of `A` on
+  `Ω × ⋀Ω`, for which `ω ↦ (ω, D ω)` is semilinear.
+
 ## Main results
 
 * `TauCeti.ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading`: an endomorphism of `⋀Ω`
@@ -44,12 +47,13 @@ connection.
 * `ExteriorAlgebra.map_map_eq_zero_of_span_eq_top`: an endomorphism of `⋀Ω` raising the
   exterior degree by one and satisfying the graded Leibniz rule squares to zero as soon as its
   square kills functions and a spanning family of one-forms.
-* `ExteriorAlgebra.linearMap_ext_of_span_eq_top`: two endomorphisms of `⋀Ω` satisfying the same
-  twisted Leibniz rule agree as soon as they do on functions and on a spanning family of one-forms.
 * `ExteriorAlgebra.map_mem_exteriorPower_two_of_span_eq_top`: a derivative of one-forms takes values
   in the two-forms as soon as it does on a spanning family.
 * `Derivation.isExtDeriv_extendOneForms`: the extension is an exterior derivative as soon as `d₁`
   kills the exact one-forms and a spanning family of one-forms.
+* `Derivation.exists_isExtDeriv_of_semilinearMap`: an exterior derivative killing a spanning family
+  of one-forms `v i` exists as soon as some semilinear map `Ω → Ω × ⋀Ω` for `d.leibnizAction` sends
+  `v i` to `(v i, 0)` and `d a` to `(d a, 0)`.
 * `Derivation.IsExtDeriv.leibniz_involute`: the graded Leibniz rule
   `D (x * y) = D x * y + involute x * D y` for all `x`, not only homogeneous ones.
 * `Derivation.IsExtDeriv.map_mem_exteriorPower`: `D` maps `⋀ⁿΩ` into `⋀ⁿ⁺¹Ω`.
@@ -116,23 +120,6 @@ theorem map_map_eq_zero_of_span_eq_top {ι : Type*} {v : ι → Ω}
     abel
   | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
 
-/-- Two `R`-linear endomorphisms of `⋀Ω` satisfying the Leibniz rule
-`D (x * y) = D x * y + σ x * D y` for the same `σ`, for instance the grade involution, are equal as
-soon as they agree on functions and on a family of one-forms spanning `Ω`. -/
-theorem linearMap_ext_of_span_eq_top {ι : Type*} {v : ι → Ω}
-    (hv : Submodule.span A (Set.range v) = ⊤) {σ : ExteriorAlgebra A Ω → ExteriorAlgebra A Ω}
-    {D D' : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω}
-    (leibniz : ∀ x y, D (x * y) = D x * y + σ x * D y)
-    (leibniz' : ∀ x y, D' (x * y) = D' x * y + σ x * D' y)
-    (h_algebraMap : ∀ a : A, D (algebraMap A _ a) = D' (algebraMap A _ a))
-    (h_ι : ∀ i, D (ExteriorAlgebra.ι A (v i)) = D' (ExteriorAlgebra.ι A (v i))) : D = D' := by
-  ext x
-  induction x using ExteriorAlgebra.induction_of_span_eq_top hv with
-  | algebraMap a => exact h_algebraMap a
-  | ι i => exact h_ι i
-  | mul x y hx hy => rw [leibniz, leibniz', hx, hy]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-
 /-- Let `d₁ : Ω → ⋀Ω` be an additive map with `d₁ (a • ω) = da ∧ ω + a • d₁ ω` for a function
 `d : A → Ω`. Its values are two-forms as soon as those on a family spanning `Ω` are. -/
 theorem map_mem_exteriorPower_two_of_span_eq_top {F ι : Type*} [FunLike F Ω (ExteriorAlgebra A Ω)]
@@ -192,6 +179,11 @@ theorem extendOneForms_algebraMap (a : A) :
     d.extendOneForms d₁ hsmul hmem (algebraMap A _ a) = ExteriorAlgebra.ι A (d a) := by
   simp [extendOneForms]
 
+/-- The extension kills `1`. -/
+@[simp]
+theorem extendOneForms_one : d.extendOneForms d₁ hsmul hmem 1 = 0 := by
+  simp [extendOneForms]
+
 /-- On one-forms the extension is `d₁`. -/
 @[simp]
 theorem extendOneForms_ι (ω : Ω) :
@@ -242,6 +234,80 @@ theorem isExtDeriv_extendOneForms (hd : ∀ a, d₁ (d a) = 0) {ι : Type*} {v :
   map_algebraMap_eq_ι := d.extendOneForms_algebraMap d₁ hsmul hmem
 
 end Construction
+
+section Semilinear
+
+/-! ### Exterior derivatives from semilinear maps
+
+A derivative of one-forms is not linear over functions, so the universal property of a module of
+differentials does not provide it directly. It provides the map `ω ↦ (ω, D ω)`, which is semilinear
+for the action `Derivation.leibnizAction`. -/
+
+variable (d : Derivation R A Ω)
+
+/-- The action `a • (ω, η) = (a • ω, da ∧ ω + a • η)` of `A` on `Ω × ⋀Ω`. A map `D` on one-forms
+satisfies the Leibniz rule `D (a • ω) = da ∧ ω + a • D ω` exactly when `ω ↦ (ω, D ω)` is semilinear
+for this action. -/
+noncomputable def leibnizAction : A →+* Module.End R (Ω × ExteriorAlgebra A Ω) where
+  toFun a :=
+    { toFun p := (a • p.1, ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A p.1 + a • p.2)
+      map_add' p q := Prod.ext (smul_add ..) <| by simp [mul_add, add_add_add_comm]
+      map_smul' r p := Prod.ext (smul_comm ..) <| by
+        simp [smul_comm a r, LinearMap.map_smul_of_tower] }
+  map_one' := LinearMap.ext fun p ↦ by simp
+  map_zero' := LinearMap.ext fun p ↦ by simp
+  map_add' a b := LinearMap.ext fun p ↦ Prod.ext (add_smul ..) <| by
+    simp [add_smul, add_mul, add_add_add_comm]
+  map_mul' a b := LinearMap.ext fun p ↦ Prod.ext (mul_smul ..) <| by
+    simp [mul_smul, add_mul, add_assoc, add_left_comm]
+
+@[simp]
+theorem leibnizAction_apply (a : A) (p : Ω × ExteriorAlgebra A Ω) :
+    d.leibnizAction a p =
+      (a • p.1, ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A p.1 + a • p.2) :=
+  (rfl)
+
+/-- The map `a ↦ (d a, 0)` is a derivation for the action `d.leibnizAction`, since
+`da ∧ db + db ∧ da = 0`. -/
+theorem leibnizAction_leibniz (a b : A) :
+    (d (a * b), (0 : ExteriorAlgebra A Ω)) =
+      d.leibnizAction a (d b, 0) + d.leibnizAction b (d a, 0) := by
+  simp
+
+/-- **Existence of exterior derivatives.** Let `v` be a family of one-forms spanning `Ω`. If a
+semilinear map `G : Ω → Ω × ⋀Ω` for the action `d.leibnizAction` sends each `v i` to `(v i, 0)` and
+each `d a` to `(d a, 0)`, then there is an exterior derivative extending `d` which kills the
+`v i`. -/
+theorem exists_isExtDeriv_of_semilinearMap {ι : Type*} {v : ι → Ω}
+    (hv : Submodule.span A (Set.range v) = ⊤)
+    (G : Ω →ₛₗ[d.leibnizAction] Ω × ExteriorAlgebra A Ω) (hG : ∀ i, G (v i) = (v i, 0))
+    (hd : ∀ a, G (d a) = (d a, 0)) :
+    ∃ D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω,
+      d.IsExtDeriv D ∧ ∀ i, D (ExteriorAlgebra.ι A (v i)) = 0 := by
+  have hfst (ω : Ω) : (G ω).1 = ω := by
+    induction (hv ▸ Submodule.mem_top : ω ∈ Submodule.span A (Set.range v)) using
+      Submodule.span_induction with
+    | mem ω hω =>
+      obtain ⟨i, rfl⟩ := hω
+      rw [hG]
+    | zero => simp
+    | add x y _ _ hx hy => simp [hx, hy]
+    | smul a ω _ hω => simp [hω]
+  have hsmul (a : A) (ω : Ω) :
+      (G (a • ω)).2 = ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A ω + a • (G ω).2 := by
+    simp [hfst]
+  let d₁ : Ω →ₗ[R] ExteriorAlgebra A Ω :=
+    { toFun ω := (G ω).2
+      map_add' x y := by simp
+      map_smul' r ω := by rw [← algebraMap_smul A r ω, hsmul]; simp }
+  have hv₁ (i : ι) : d₁ (v i) = 0 := congrArg Prod.snd (hG i)
+  have hmem := ExteriorAlgebra.map_mem_exteriorPower_two_of_span_eq_top (d₁ := d₁) hsmul hv
+    fun i ↦ by simp [hv₁]
+  exact ⟨d.extendOneForms d₁ hsmul hmem,
+    d.isExtDeriv_extendOneForms d₁ hsmul hmem (fun a ↦ congrArg Prod.snd (hd a)) hv hv₁,
+    fun i ↦ by rw [extendOneForms_ι, hv₁]⟩
+
+end Semilinear
 
 namespace IsExtDeriv
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -48,7 +48,7 @@ The divided-power forms on a simplex are of this kind: there `S` is a divided po
 
 ## Implementation notes
 
-The extension is built with `Derivation.extendOneForms`, exactly as the algebraic exterior
+The extension is built with `Derivation.extendOneForms`, which also underlies the algebraic exterior
 derivative `TauCeti.KaehlerDeRham.extDeriv`.
 -/
 
@@ -125,7 +125,7 @@ theorem liftExterior_ι_one_tmul (q : Q) :
 
 @[simp]
 theorem liftExterior_one : D.liftExterior 1 = 0 := by
-  rw [← map_one (algebraMap S _), liftExterior_algebraMap, map_one_eq_zero, map_zero]
+  simp [liftExterior]
 
 /-- **The graded Leibniz rule** for the extension, with the sign `(-1) ^ |x|` given by the grade
 involution. -/

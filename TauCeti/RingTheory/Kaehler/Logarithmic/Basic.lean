@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.Kaehler.Basic
 
@@ -464,22 +465,16 @@ private theorem exists_liftSemilinear (d : S →+ Q) (δ : Additive N →+ Q)
   -- Under `Module.compHom Q g`, `s • y = g s • y` definitionally, so `S`-linear is `g`-semilinear.
   let : Module S Q := Module.compHom Q g
   let : Module R Q := Module.compHom Q (algebraMap R S)
-  have : IsScalarTower R S Q := ⟨fun r s y ↦ by
-    rw [Algebra.smul_def, mul_smul]
-    rfl⟩
+  have : IsScalarTower R S Q := .of_compHom R S Q
+  let D₀ : Derivation R S Q := (Derivation.mk' d.toIntLinearMap d_mul).ofMapAlgebraMap d_algebraMap
+  have hD₀ (s : S) : D₀ s = d s := congrFun (Derivation.coe_ofMapAlgebraMap _ d_algebraMap) s
   let L : LogDerivation R β T Q :=
-    { toDerivation := Derivation.mk'
-        { toFun := d
-          map_add' := map_add d
-          map_smul' := fun r s ↦ by
-            rw [Algebra.smul_def, d_mul, d_algebraMap, smul_zero, add_zero]
-            rfl }
-        d_mul
+    { toDerivation := D₀
       dlog := δ
-      apply_eq_smul_dlog := d_apply
+      apply_eq_smul_dlog := fun n ↦ (hD₀ _).trans (d_apply n)
       dlog_of_mem := δ_of_mem _ }
   exact ⟨⟨L.liftLogKaehlerDifferential.toAddHom, L.liftLogKaehlerDifferential.map_smul'⟩,
-    L.liftLogKaehlerDifferential_D, L.liftLogKaehlerDifferential_dlog⟩
+    fun s ↦ (L.liftLogKaehlerDifferential_D s).trans (hD₀ s), L.liftLogKaehlerDifferential_dlog⟩
 
 /-- **The universal property for semilinear maps.** Let `Q` be a module over a semiring `E`,
 not necessarily commutative, and `g : S →+* E` a ring homomorphism. A pair `(d, δ)` of additive maps
@@ -618,7 +613,6 @@ theorem mapSemilinear_dlog (n : N) :
   liftSemilinear_dlog ..
 
 /-- The semilinearity of `mapSemilinear`, stated with `f` itself as the coefficient. -/
-@[simp]
 theorem mapSemilinear_smul (s : S) (ω : LogKaehlerDifferential R β T) :
     mapSemilinear f φ hφ hT (s • ω) = f s • mapSemilinear f φ hφ hT ω :=
   (mapSemilinear f φ hφ hT).map_smulₛₗ s ω
@@ -642,7 +636,7 @@ end Apply
 /-- For the structure map of an `S`-algebra `S'`, `mapSemilinear` is
 `TauCeti.LogKaehlerDifferential.map`. -/
 @[simp]
-theorem mapSemilinear_toAlgHom [Algebra S S'] [IsScalarTower R S S'] (φ : N →* N')
+theorem mapSemilinear_toAlgHom_apply [Algebra S S'] [IsScalarTower R S S'] (φ : N →* N')
     (hφ : ∀ n, β' (φ n) = IsScalarTower.toAlgHom R S S' (β n)) (hT : T ≤ T'.comap φ)
     (ω : LogKaehlerDifferential R β T) :
     mapSemilinear (IsScalarTower.toAlgHom R S S') φ hφ hT ω =
@@ -656,7 +650,7 @@ theorem mapSemilinear_toAlgHom [Algebra S S'] [IsScalarTower R S S'] (φ : N →
 
 /-- The identity of `(S, N)` induces the identity. -/
 @[simp]
-theorem mapSemilinear_id (ω : LogKaehlerDifferential R β T) :
+theorem mapSemilinear_id_apply (ω : LogKaehlerDifferential R β T) :
     mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ rfl) T.comap_id.ge ω = ω := by
   induction ω using inductionOn with
   | D s => exact mapSemilinear_D ..

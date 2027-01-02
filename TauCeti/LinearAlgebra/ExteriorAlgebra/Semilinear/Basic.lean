@@ -41,6 +41,7 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
   `ExteriorAlgebra.algebraMapInv_semilinearMap`: semilinear functoriality of
   `ExteriorAlgebra` and its compatibility with `ExteriorAlgebra.map`, identity, composition,
   grade involution, and `algebraMapInv`.
+* `ExteriorAlgebra.map_bijective_iff`: `ExteriorAlgebra.map f` is bijective if and only if `f` is.
 * `ExteriorAlgebra.semilinearMap_mem_exteriorPower`: `semilinearMap f` preserves the exterior
   degree.
 * `ExteriorAlgebra.liftSemilinear`: for an algebra homomorphism `f : S →ₐ[k] B` into an algebra
@@ -312,6 +313,16 @@ variable {R : Type u₁} {M : Type v₁} {M' : Type v₂}
 theorem semilinearMap_linearMap (f : M →ₗ[R] M') :
     semilinearMap f = (ExteriorAlgebra.map f).toRingHom :=
   ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp)
+
+/-- A linear map induces a bijective map of exterior algebras if and only if it is bijective. -/
+@[simp]
+theorem map_bijective_iff {f : M →ₗ[R] M'} :
+    Function.Bijective (ExteriorAlgebra.map f) ↔ Function.Bijective f := by
+  refine ⟨fun h ↦ ⟨fun x y hxy ↦ ?_, map_surjective_iff.mp h.2⟩, fun h ↦ ⟨map_injective ?_,
+    map_surjective_iff.mpr h.2⟩⟩
+  · exact (ExteriorAlgebra.ι_inj R x y).mp (h.1 (by simp [hxy]))
+  · let e := LinearEquiv.ofBijective f h
+    exact ⟨e.symm.toLinearMap, LinearMap.ext e.symm_apply_apply⟩
 
 end Linear
 
