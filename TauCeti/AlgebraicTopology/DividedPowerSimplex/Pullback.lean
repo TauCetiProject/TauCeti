@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DividedPowerSimplex.Forms
 public import TauCeti.Algebra.Homology.DG.Algebra.Category
+public import TauCeti.Data.Fin.SuccAbove
 public import Mathlib.AlgebraicTopology.SimplexCategory.Defs
 
 /-!
@@ -55,9 +56,14 @@ simplicial differential graded algebra `n ↦ Ω({0, …, n}, R)`
   `TauCeti.DividedPowerSimplex.pullback_dcoord_of_notMem_range` and their companions: an injective
   map, such as a face map, pulls the coordinates at its image back to coordinates, and any map kills
   the coordinates and differentials of the vertices outside its image.
+* `TauCeti.DividedPowerSimplex.pullback_dpCoord_of_fiber_eq_singleton`,
+  `TauCeti.DividedPowerSimplex.pullback_dpCoord_of_fiber_eq_pair`: the values at a vertex whose
+  fibre has one or two elements.
 * `TauCeti.DividedPowerSimplex.pullback_predAbove_dpCoord_self`,
-  `TauCeti.DividedPowerSimplex.pullback_predAbove_dcoord_self`: the `i`-th degeneracy sends
-  `γᵣ(xᵢ)` to `∑_{a + b = r} γₐ(xᵢ) γ_b(xᵢ₊₁)` and `dxᵢ` to `dxᵢ + dxᵢ₊₁`.
+  `TauCeti.DividedPowerSimplex.pullback_predAbove_dpCoord_of_lt`,
+  `TauCeti.DividedPowerSimplex.pullback_predAbove_dpCoord_of_gt` and their companions for `coord`
+  and `dcoord`: the `i`-th degeneracy sends `γᵣ(xᵢ)` to `∑_{a + b = r} γₐ(xᵢ) γ_b(xᵢ₊₁)` and `dxᵢ`
+  to `dxᵢ + dxᵢ₊₁`, and it sends the coordinate at any other vertex to a single coordinate.
 * `TauCeti.DividedPowerSimplex.pullback_id`, `TauCeti.DividedPowerSimplex.pullback_comp`: identity
   and contravariant composition laws.
 
@@ -103,6 +109,7 @@ theorem pullback_algebraMap (φ : τ → σ) (a : DividedPowerAlgebra R (σ → 
   DividedPowerForms.map_algebraMap R _ _ a
 
 /-- The pullback sends the one-form `ι (1 ⊗ₜ [v])` to `ι (1 ⊗ₜ [v ∘ φ])`. -/
+@[simp]
 theorem pullback_ι_one_tmul_mk (φ : τ → σ) (v : σ → R) :
     pullback R φ (ExteriorAlgebra.ι _
       (1 ⊗ₜ[R] Submodule.Quotient.mk (p := R ∙ (1 : σ → R)) v)) =
@@ -173,13 +180,21 @@ theorem pullback_dpCoord [Fintype τ] [DecidableEq τ] (φ : τ → σ) (r : ℕ
         (dp R r (∑ j ∈ Finset.univ.filter (fun j ↦ φ j = i), (Pi.single j 1 : τ → R))) := by
   rw [dpCoord_def, pullback_algebraMap, map_apply_dp, LinearMap.funLeft_single]
 
+/-- If the fibre of `i` consists of the single vertex `j`, then `φ^* γᵣ(xᵢ) = γᵣ(xⱼ)`. -/
+theorem pullback_dpCoord_of_fiber_eq_singleton [DecidableEq τ] {φ : τ → σ} {i : σ} {j : τ}
+    (h : ∀ l, φ l = i ↔ l = j) (r : ℕ) :
+    pullback R φ (dpCoord R σ r i) = dpCoord R τ r j := by
+  have hv : LinearMap.funLeft R R φ (Pi.single i 1) = Pi.single j 1 := by
+    ext l
+    simp [Pi.single_apply, h]
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp, hv, dpCoord_def]
+
 /-- If `φ` is injective, it pulls the divided powers of the coordinate at `φ j` back to those at
 `j`: `φ^* γᵣ(x_{φ j}) = γᵣ(xⱼ)`. -/
 theorem pullback_dpCoord_apply_of_injective [DecidableEq τ] {φ : τ → σ}
     (hφ : Function.Injective φ) (r : ℕ) (j : τ) :
-    pullback R φ (dpCoord R σ r (φ j)) = dpCoord R τ r j := by
-  rw [dpCoord_def, pullback_algebraMap, map_apply_dp,
-    LinearMap.funLeft_single_of_injective R hφ, dpCoord_def]
+    pullback R φ (dpCoord R σ r (φ j)) = dpCoord R τ r j :=
+  pullback_dpCoord_of_fiber_eq_singleton R (fun _ ↦ hφ.eq_iff) r
 
 /-- If `φ` is injective, it pulls the coordinate at `φ j` back to that at `j`:
 `φ^* x_{φ j} = xⱼ`. -/
@@ -251,12 +266,52 @@ theorem pullback_predAbove_dpCoord_self {n : ℕ} (i : Fin (n + 1)) (r : ℕ) :
   · rw [Fin.predAbove_succAbove, ← Fin.succAbove_castSucc_self, Fin.succAbove_right_inj]
     simp [Fin.succAbove_ne]
 
+/-- The `i`-th degeneracy sends `xᵢ` to `xᵢ + xᵢ₊₁`. -/
+theorem pullback_predAbove_coord_self {n : ℕ} (i : Fin (n + 1)) :
+    pullback R i.predAbove (coord R (Fin (n + 1)) i) =
+      coord R (Fin (n + 2)) i.castSucc + coord R (Fin (n + 2)) i.succ := by
+  rw [← dpCoord_one, pullback_predAbove_dpCoord_self]
+  simp [Finset.Nat.antidiagonal_succ, add_comm]
+
 /-- The `i`-th degeneracy sends `dxᵢ` to `dxᵢ + dxᵢ₊₁`. -/
 theorem pullback_predAbove_dcoord_self {n : ℕ} (i : Fin (n + 1)) :
     pullback R i.predAbove (dcoord R (Fin (n + 1)) i) =
       dcoord R (Fin (n + 2)) i.castSucc + dcoord R (Fin (n + 2)) i.succ := by
-  rw [← differential_coord, ← DGAlgHom.map_d, ← dpCoord_one, pullback_predAbove_dpCoord_self]
-  simp [Finset.Nat.antidiagonal_succ, add_comm]
+  rw [← differential_coord, ← DGAlgHom.map_d, pullback_predAbove_coord_self, map_add,
+    differential_coord, differential_coord]
+
+/-- The `i`-th degeneracy sends `γᵣ(xⱼ)` to `γᵣ(xⱼ)` for `j < i`. -/
+theorem pullback_predAbove_dpCoord_of_lt {n : ℕ} {i j : Fin (n + 1)} (h : j < i) (r : ℕ) :
+    pullback R i.predAbove (dpCoord R (Fin (n + 1)) r j) =
+      dpCoord R (Fin (n + 2)) r j.castSucc :=
+  pullback_dpCoord_of_fiber_eq_singleton R (fun _ ↦ Fin.predAbove_eq_iff_of_lt h) r
+
+/-- The `i`-th degeneracy sends `xⱼ` to `xⱼ` for `j < i`. -/
+theorem pullback_predAbove_coord_of_lt {n : ℕ} {i j : Fin (n + 1)} (h : j < i) :
+    pullback R i.predAbove (coord R (Fin (n + 1)) j) = coord R (Fin (n + 2)) j.castSucc := by
+  rw [← dpCoord_one, pullback_predAbove_dpCoord_of_lt R h, dpCoord_one]
+
+/-- The `i`-th degeneracy sends `dxⱼ` to `dxⱼ` for `j < i`. -/
+theorem pullback_predAbove_dcoord_of_lt {n : ℕ} {i j : Fin (n + 1)} (h : j < i) :
+    pullback R i.predAbove (dcoord R (Fin (n + 1)) j) = dcoord R (Fin (n + 2)) j.castSucc := by
+  rw [← differential_coord, ← DGAlgHom.map_d, pullback_predAbove_coord_of_lt R h,
+    differential_coord]
+
+/-- The `i`-th degeneracy sends `γᵣ(xⱼ)` to `γᵣ(xⱼ₊₁)` for `i < j`. -/
+theorem pullback_predAbove_dpCoord_of_gt {n : ℕ} {i j : Fin (n + 1)} (h : i < j) (r : ℕ) :
+    pullback R i.predAbove (dpCoord R (Fin (n + 1)) r j) = dpCoord R (Fin (n + 2)) r j.succ :=
+  pullback_dpCoord_of_fiber_eq_singleton R (fun _ ↦ Fin.predAbove_eq_iff_of_gt h) r
+
+/-- The `i`-th degeneracy sends `xⱼ` to `xⱼ₊₁` for `i < j`. -/
+theorem pullback_predAbove_coord_of_gt {n : ℕ} {i j : Fin (n + 1)} (h : i < j) :
+    pullback R i.predAbove (coord R (Fin (n + 1)) j) = coord R (Fin (n + 2)) j.succ := by
+  rw [← dpCoord_one, pullback_predAbove_dpCoord_of_gt R h, dpCoord_one]
+
+/-- The `i`-th degeneracy sends `dxⱼ` to `dxⱼ₊₁` for `i < j`. -/
+theorem pullback_predAbove_dcoord_of_gt {n : ℕ} {i j : Fin (n + 1)} (h : i < j) :
+    pullback R i.predAbove (dcoord R (Fin (n + 1)) j) = dcoord R (Fin (n + 2)) j.succ := by
+  rw [← differential_coord, ← DGAlgHom.map_d, pullback_predAbove_coord_of_gt R h,
+    differential_coord]
 
 /-! ### The simplicial DG algebra -/
 

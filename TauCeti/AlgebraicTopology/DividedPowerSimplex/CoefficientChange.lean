@@ -76,6 +76,7 @@ theorem coeffMap_algebraMap (a : DividedPowerAlgebra R (σ → R)) :
 
 /-- The change of coefficients sends the one-form `ι (1 ⊗ₜ [v])` to
 `ι (1 ⊗ₜ [algebraMap R S ∘ v])`. -/
+@[simp]
 theorem coeffMap_ι_one_tmul_mk (v : σ → R) :
     coeffMap R S σ (ExteriorAlgebra.ι _
       (1 ⊗ₜ[R] Submodule.Quotient.mk (p := R ∙ (1 : σ → R)) v)) =
