@@ -126,6 +126,8 @@ Morse-theoretic definitions that use them.
   symmetric in its last two directions.
 * `TauCeti.fderiv_sum_fderiv_fderiv_apply`: the derivative of a trace `∑ᵢ D²g(uᵢ, uᵢ)` of the
   second derivative is the same trace of the second derivative of the directional derivative.
+* `TauCeti.fderiv_sum_fderiv_apply_apply`: the derivative of a divergence `∑ᵢ (Dg(uᵢ)) wᵢ` of a
+  field `g` of continuous linear maps is the divergence of the directional derivative.
 * `TauCeti.contDiffAt_const_smul_of_imp`: a constant multiple `c • u` is `Cⁿ` at `x` when
   `u` is, or when `c = 0`.
 * `TauCeti.fderiv_fderiv_const_smul`: the second derivative of a constant multiple.
@@ -668,6 +670,21 @@ theorem fderiv_sum_fderiv_fderiv_apply {ι : Type*} [Fintype ι] {n : WithTop �
     fderiv_clm_apply (hD2.clm_apply (differentiableAt_const _)) (differentiableAt_const _),
     fderiv_clm_apply hD2 (differentiableAt_const _)]
   simp
+
+/-- **Divergences commute with differentiation.** For a field `g` of continuous linear maps that is
+`C^{minSmoothness 𝕜 2}` at `x` (so `C²` over `ℝ` or `ℂ`) and finite families `u` and `w`, the
+derivative in the direction `v` of `y ↦ ∑ᵢ Dg(y)(uᵢ) wᵢ` is `∑ᵢ D(Dg(·)(v) wᵢ)(x)(uᵢ)`. -/
+theorem fderiv_sum_fderiv_apply_apply {ι : Type*} [Fintype ι] {n : WithTop ℕ∞}
+    {g : E → F →L[𝕜] G} {x : E} (hg : ContDiffAt 𝕜 n g x) (hn : minSmoothness 𝕜 2 ≤ n)
+    (u : ι → E) (w : ι → F) (v : E) :
+    fderiv 𝕜 (fun y ↦ ∑ i, fderiv 𝕜 g y (u i) (w i)) x v =
+      ∑ i, fderiv 𝕜 (fun y ↦ fderiv 𝕜 g y v (w i)) x (u i) := by
+  have hd (a : E) : DifferentiableAt 𝕜 (fun y ↦ fderiv 𝕜 g y a) x :=
+    (hg.hasFDerivAt_fderiv_apply (le_minSmoothness.trans hn) a).differentiableAt
+  rw [fderiv_fun_sum fun i _ ↦ (hd (u i)).clm_apply (differentiableAt_const _), sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [fderiv_clm_apply_const_apply (hd (u i)), fderiv_clm_apply_const_apply (hd v),
+    fderiv_fderiv_apply_comm hg hn]
 
 /-- A constant multiple `c • u` is `Cⁿ` at `x` when `u` is `Cⁿ` at `x` or `c = 0`. -/
 theorem contDiffAt_const_smul_of_imp {R : Type*} [Semiring R] [Module R F]
