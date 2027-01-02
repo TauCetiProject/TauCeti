@@ -95,6 +95,8 @@ theorem map_pullbackFunctorCompIsoOfCommSq_hom_app {S T : Type*} [TopologicalSpa
       pullback g (pullback j s) := by
   refine ext fun x ↦ (map_apply _ _ x).trans ?_
   rw [pullback_apply, pullback_apply, pullback_apply, pullback_apply]
+  -- The fibre of `(B.pullback j).pullback g` over `x` is literally that of `B` over `j (g x)`, so
+  -- the two vectors can be compared in the total space of `B`.
   refine (TotalSpace.mk_inj (E := B.Fiber)).1 <|
     (mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app h B x (s (i (m x)))).trans ?_
   exact congrArg (fun y ↦ (⟨y, s y⟩ : TotalSpace Unit B.Fiber)) (DFunLike.congr_fun h x)

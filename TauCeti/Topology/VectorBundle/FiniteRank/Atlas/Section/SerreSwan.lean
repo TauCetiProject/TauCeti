@@ -242,6 +242,7 @@ theorem pullbackCompFiniteProjectiveSectionFunctorIso_hom_app_hom_hom (A : Finit
 theorem pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom (A : FiniteRankAtlas 𝕜 Y) :
     ((pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 f).inv.app A).hom.hom =
       Section.baseChange A f :=
+  -- The inverse component is `baseChangeEquiv A f` by definition.
   Section.coe_baseChangeEquiv A f
 
 end Pullback

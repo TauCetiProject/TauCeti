@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Patching.PatchedModule
 public import TauCeti.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Existence
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Pullback
+import TauCeti.CategoryTheory.Limits.Types.Pushouts
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.SerreSwan
 
 /-!
@@ -37,24 +38,31 @@ the *gluing map on sections* `TauCeti.FiniteRankAtlas.Section.gluing φ`, becaus
 `M(Γ(A, E), Γ(B, F), φ) = {(s, t) | φ (1 ⊗ s) = 1 ⊗ t}`
 
 of Milnor (`TauCeti.PatchedModule`) consists of the pairs of sections which `φ` matches over `S`.
+When `A` is compact and normal too, the gluing map of an isomorphism `φ` is an isomorphism
+(`TauCeti.FiniteRankAtlas.Section.gluingEquiv`).
 
-If `D` is a bundle over `X` whose pullbacks to `A` and `B` are `E` and `F`, compatibly with `φ`,
-then a section of `D` is the same as a matching pair of sections of `E` and `F`. This gives the
-isomorphism of `C(X, 𝕜)`-modules `TauCeti.FiniteRankAtlas.Section.equivPatchedModule`. In particular
-the module of sections of the bundle clutched from `(E, F, φ)` is the patched module of
-`(Γ(A, E), Γ(B, F), φ)`, naturally in the clutching datum
-(`TauCeti.FiniteRankAtlas.clutchedSectionEquiv`,
+A section of a bundle `D` over `X` is the same as a pair of sections of its pullbacks to `A` and `B`
+which agree over `S` (`TauCeti.FiniteRankAtlas.Section.existsUnique_pullback_eq_of_isPushout`, for
+bundles over any nontrivially normed field and without conditions on the spaces). So if the
+pullbacks of `D` are `E` and `F`, compatibly with `φ`, and `B` is compact and normal, then the
+sections of `D` are the patched module, by the isomorphism of `C(X, 𝕜)`-modules
+`TauCeti.FiniteRankAtlas.Section.equivPatchedModule`. In particular, when `m` is a closed embedding,
+`A` is normal and paracompact and `B` is compact and regular, the module of sections of the bundle
+clutched from `(E, F, φ)` is the patched module of `(Γ(A, E), Γ(B, F), φ)`, naturally in the
+clutching datum (`TauCeti.FiniteRankAtlas.clutchedSectionEquiv`,
 `TauCeti.FiniteRankAtlas.clutchedSectionEquiv_map`).
 
-Conversely, when `A` and `B` are compact, every pair of finitely generated projective modules over
-`C(A, 𝕜)` and `C(B, 𝕜)` with an isomorphism `α` of their extensions to `C(S, 𝕜)` comes from a
-clutching datum (`TauCeti.FiniteRankAtlas.exists_linearEquiv_section_gluing_eq`). So its patched
-module is the module of sections of a clutched bundle
+Conversely, when `A` and `B` are compact and normal, every pair of finitely generated projective
+modules over `C(A, 𝕜)` and `C(B, 𝕜)` with an isomorphism `α` of their extensions to `C(S, 𝕜)` comes
+from a clutching datum (`TauCeti.FiniteRankAtlas.exists_linearEquiv_section_gluing_eq`). If moreover
+`m` is a closed embedding, its patched module is the module of sections of a clutched bundle
 (`TauCeti.FiniteRankAtlas.exists_clutchedSection_linearEquiv_patchedModule`).
 
 ## Main definitions
 
 * `TauCeti.FiniteRankAtlas.Section.gluing`: the gluing map on sections of a bundle map.
+* `TauCeti.FiniteRankAtlas.Section.gluingEquiv`: the gluing map of an isomorphism of bundles, as a
+  linear equivalence.
 * `TauCeti.FiniteRankAtlas.Section.equivPatchedModule`: the sections of a bundle over a pushout are
   the patched module of the sections of its pullbacks.
 * `TauCeti.FiniteRankAtlas.clutchedSectionEquiv`: the sections of a clutched bundle are the patched
@@ -65,6 +73,8 @@ module is the module of sections of a clutched bundle
 * `TauCeti.FiniteRankAtlas.Section.gluing_one_tmul_eq_iff`: the patching condition on a pair of
   sections.
 * `TauCeti.FiniteRankAtlas.Section.gluing_map`: the gluing map is natural.
+* `TauCeti.FiniteRankAtlas.Section.existsUnique_pullback_eq_of_isPushout`: sections of a bundle over
+  a pushout are glued uniquely from sections of its pullbacks to the two sides.
 * `TauCeti.FiniteRankAtlas.Section.gluing_map_baseChange`: for the pullbacks of a bundle over `X`
   with their canonical identification over `S`, the gluing map is the canonical gluing isomorphism
   `TauCeti.BalancedExtension.commSqEquiv` of the module of sections.
@@ -81,7 +91,7 @@ module is the module of sections of a clutched bundle
 
 public section
 
-open CategoryTheory CategoryTheory.Limits Topology
+open Bundle CategoryTheory CategoryTheory.Limits Topology
 open scoped CategoryTheory.Limits.CategoricalPullback
 
 namespace TauCeti.FiniteRankAtlas
@@ -148,6 +158,55 @@ theorem gluing_map {φ : E.pullback m ⟶ F.pullback g} {φ' : E'.pullback m ⟶
     baseChange_map, baseChange_gluing, ← LinearMap.comp_apply, ← map_comp, h, map_comp,
     LinearMap.comp_apply]
 
+/-- The gluing map of a composite of bundle maps over `S` is the composite of the gluing maps. -/
+theorem gluing_comp {C : Type*} [TopologicalSpace C] [CompactSpace C] [NormalSpace C] {k : C(S, C)}
+    {G : FiniteRankAtlas 𝕜 C} (φ : E.pullback m ⟶ F.pullback g) (ψ : F.pullback g ⟶ G.pullback k) :
+    gluing (φ ≫ ψ) = gluing ψ ∘ₗ gluing φ :=
+  LinearMap.ext fun z ↦ by
+    rw [LinearMap.comp_apply, gluing_apply, gluing_apply ψ, baseChange_gluing, map_comp,
+      LinearMap.comp_apply]
+
+/-- The gluing map of an identity is the identity. -/
+@[simp]
+theorem gluing_id (F : FiniteRankAtlas 𝕜 B) (g : C(S, B)) :
+    gluing (𝟙 (F.pullback g)) = LinearMap.id :=
+  LinearMap.ext fun z ↦ by
+    rw [gluing_apply, map_id, LinearMap.id_apply, LinearMap.id_apply, LinearEquiv.symm_apply_eq,
+      baseChangeEquiv_apply]
+
+section GluingEquiv
+
+variable [CompactSpace A] [NormalSpace A]
+
+/-- The gluing map on sections of an isomorphism `m* E ≅ g* F`, as an isomorphism
+`C(S, 𝕜) ⊗ Γ(A, E) ≃ C(S, 𝕜) ⊗ Γ(B, F)`. Its inverse is the gluing map of the inverse. -/
+noncomputable def gluingEquiv (e : E.pullback m ≅ F.pullback g) :
+    BalancedExtension (ContinuousMap.compRightAlgHom 𝕜 𝕜 m : C(A, 𝕜) →+* C(S, 𝕜)) E.Section
+      ≃ₗ[C(S, 𝕜)]
+    BalancedExtension (ContinuousMap.compRightAlgHom 𝕜 𝕜 g : C(B, 𝕜) →+* C(S, 𝕜)) F.Section :=
+  .ofLinearMap (gluing e.hom) (gluing e.inv) (by rw [← gluing_comp, e.inv_hom_id, gluing_id])
+    (by rw [← gluing_comp, e.hom_inv_id, gluing_id])
+
+variable (e : E.pullback m ≅ F.pullback g)
+
+@[simp]
+theorem gluingEquiv_apply (z : BalancedExtension _ E.Section) :
+    gluingEquiv e z = gluing e.hom z := (rfl)
+
+@[simp]
+theorem gluingEquiv_symm_apply (z : BalancedExtension _ F.Section) :
+    (gluingEquiv e).symm z = gluing e.inv z := (rfl)
+
+@[simp]
+theorem coe_gluingEquiv : (gluingEquiv e).toLinearMap = gluing e.hom :=
+  LinearMap.ext (gluingEquiv_apply e)
+
+@[simp]
+theorem coe_gluingEquiv_symm : (gluingEquiv e).symm.toLinearMap = gluing e.inv :=
+  LinearMap.ext (gluingEquiv_symm_apply e)
+
+end GluingEquiv
+
 section CommSq
 
 variable {i : C(A, X)} {j : C(B, X)}
@@ -162,6 +221,7 @@ theorem gluing_one_tmul_map_pullback (h : i.comp m = j.comp g) {D : FiniteRankAt
     gluing φ (BalancedExtension.tmul _ 1 (map a (pullback i s))) =
       BalancedExtension.tmul _ 1 (map b (pullback j s)) := by
   rw [gluing_one_tmul_eq_iff, map_pullback_map_eq m H, ← map_pullback]
+  -- `H` is about values of composite functors, which are the iterated pullbacks by definition.
   exact congrArg _ (map_pullbackFunctorCompIsoOfCommSq_hom_app h s)
 
 /-- For the two pullbacks of a bundle `D` over `X`, identified over `S` in the canonical way, the
@@ -208,59 +268,50 @@ end Gluing
 
 section Pushout
 
-/-- Sections of a bundle `E` over `Y` are the bundle maps to `E` from the pullback along `f : Y → X`
-of the trivial line bundle over `X`, through the image of the pullback of its constant section. -/
-private theorem existsUnique_map_pullback_trivialConstSectionBasis {𝕜 X Y : Type*}
-    [NontriviallyNormedField 𝕜] [TopologicalSpace X] [TopologicalSpace Y] (f : C(Y, X))
-    {E : FiniteRankAtlas 𝕜 Y} (s : E.Section) :
-    ∃! α : (trivial 𝕜 X (.const X 1)).pullback f ⟶ E,
-      map α (pullback f (trivialConstSectionBasis 𝕜 X 1 0)) = s := by
-  -- The pullback of the trivial bundle is literally the trivial bundle (`pullback_trivial`).
-  let e : ((trivial 𝕜 X (.const X 1)).pullback f ⟶ E) ≃+ (Fin 1 → E.Section) :=
-    trivialConstHomEquivSection 1 E
-  have hb : trivialConstSectionBasis 𝕜 Y 1 0 = pullback f (trivialConstSectionBasis 𝕜 X 1 0) :=
-    ext fun y ↦ (trivialConstSectionBasis_apply 0 y).trans <|
-      (trivialConstSectionBasis_apply 0 (f y)).symm.trans (pullback_apply f _ y).symm
-  have he (α : (trivial 𝕜 X (.const X 1)).pullback f ⟶ E) :
-      e α 0 = map α (pullback f (trivialConstSectionBasis 𝕜 X 1 0)) :=
-    (trivialConstHomEquivSection_apply α 0).trans (congrArg (map α) hb)
-  refine ⟨e.symm fun _ ↦ s, (he _).symm.trans (congr_fun (e.apply_symm_apply _) 0),
-    fun α hα ↦ e.injective <| funext fun k ↦ ?_⟩
-  rw [Subsingleton.elim k 0, he, hα, e.apply_symm_apply]
-
-/-- Two maps `α` and `β` out of the pullbacks of the trivial line bundle to the two sides of a
-commutative square agree over `S` as soon as the images of its constant section do. -/
-private theorem pullbackMap_comp_hom_app_eq_of_map_eq {𝕜 S A B X : Type*}
-    [NontriviallyNormedField 𝕜] [TopologicalSpace S] [TopologicalSpace A] [TopologicalSpace B]
-    [TopologicalSpace X] {m : C(S, A)} {g : C(S, B)} {i : C(A, X)} {j : C(B, X)}
-    (h : i.comp m = j.comp g) {D : FiniteRankAtlas 𝕜 X}
-    {α : (trivial 𝕜 X (.const X 1)).pullback i ⟶ D.pullback i}
-    {β : (trivial 𝕜 X (.const X 1)).pullback j ⟶ D.pullback j}
-    (hαβ : map (A := (D.pullback i).pullback m) (D := (D.pullback j).pullback g)
-        ((pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app D)
-        (pullback m (map α (pullback i (trivialConstSectionBasis 𝕜 X 1 0)))) =
-      pullback g (map β (pullback j (trivialConstSectionBasis 𝕜 X 1 0)))) :
-    pullbackMap m α ≫ (pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app D =
-      (pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app (trivial 𝕜 X (.const X 1)) ≫
-        pullbackMap g β := by
-  have hc (b : (trivial 𝕜 X (.const X 1)).Section) :
-      pullback (i.comp m) b = pullback m (pullback i b) :=
-    ext fun y ↦ (pullback_apply _ _ y).trans
-      ((pullback_apply m _ y).trans (pullback_apply i b (m y))).symm
-  refine (existsUnique_map_pullback_trivialConstSectionBasis (i.comp m) _).unique
-    (Eq.trans ?_ hαβ) ?_
-  · refine (LinearMap.congr_fun (map_comp _ _) _).trans (congrArg (map _) ?_)
-    exact (congrArg (map _) (hc _)).trans (map_pullback m α _)
-  · refine (LinearMap.congr_fun (map_comp _ _) _).trans ((congrArg (map (pullbackMap g β)) ?_).trans
-      (map_pullback g β _))
-    exact (congrArg (map _) (hc _)).trans (map_pullbackFunctorCompIsoOfCommSq_hom_app h _)
+/-- **Gluing sections over a pushout.** Let `D` be a bundle over the pushout `X` of `m : S ⟶ A` and
+`g : S ⟶ B`. Sections of its pullbacks to `A` and `B` which agree over `S`, where the two pullbacks
+of `D` to `S` are identified by `pullbackFunctorCompIsoOfCommSq`, are the pullbacks of a unique
+section of `D`. -/
+theorem existsUnique_pullback_eq_of_isPushout {𝕜 : Type v} [NontriviallyNormedField 𝕜]
+    {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B} {i : A ⟶ X} {j : B ⟶ X}
+    (sq : IsPushout m g i j) {D : FiniteRankAtlas 𝕜 X} (s : (D.pullback i.hom).Section)
+    (t : (D.pullback j.hom).Section)
+    (h : map (A := (D.pullback i.hom).pullback m.hom) (D := (D.pullback j.hom).pullback g.hom)
+        ((pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app D) (pullback m.hom s) =
+      pullback g.hom t) :
+    ∃! u : D.Section, pullback i.hom u = s ∧ pullback j.hom u = t := by
+  -- Throughout, the fibre of a pullback `f* D` over `a` is literally the fibre of `D` over `f a`.
+  have hst (x : S) : (⟨i (m x), s (m x)⟩ : TotalSpace Unit D.Fiber) = ⟨j (g x), t (g x)⟩ := by
+    have hx := ((map_apply _ (pullback m.hom s) x).symm.trans (DFunLike.congr_fun h x)).trans
+      (pullback_apply g.hom t x)
+    have hv := mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app sq.toCommSq.hom_comp_eq D x
+      (pullback m.hom s x)
+    exact (congrArg (TotalSpace.mk (F := Unit) (E := D.Fiber) (i (m x)))
+      (pullback_apply m.hom s x)).symm.trans <| hv.symm.trans <|
+        congrArg (TotalSpace.mk (F := Unit) (E := D.Fiber) (j (g x))) hx
+  obtain ⟨r, hs, ht⟩ : ∃ r : ∀ x, D.Fiber x, (∀ a, r (i a) = s a) ∧ ∀ b, r (j b) = t b :=
+    TauCeti.Types.exists_forall_eq_of_isPushout ((forget TopCat).map_isPushout sq) (T := D.Fiber)
+      (fun a ↦ s a) (fun b ↦ t b) fun x ↦ (TotalSpace.mk.inj (hst x)).2
+  have hr : Continuous fun x ↦ (⟨x, r x⟩ : TotalSpace Unit D.Fiber) := by
+    refine (TopCat.isQuotientMap_sumElim_of_isPushout sq).continuous_iff.2
+      (continuous_sum_dom.2 ⟨?_, ?_⟩)
+    · refine ((D.continuous_mk_pullback_iff i.hom continuous_id _).1 s.continuous).congr fun a ↦ ?_
+      exact congrArg (TotalSpace.mk (F := Unit) (E := D.Fiber) (i a)) (hs a).symm
+    · refine ((D.continuous_mk_pullback_iff j.hom continuous_id _).1 t.continuous).congr fun b ↦ ?_
+      exact congrArg (TotalSpace.mk (F := Unit) (E := D.Fiber) (j b)) (ht b).symm
+  refine ⟨⟨r, hr⟩, ⟨ext fun a ↦ (pullback_apply ..).trans (hs a),
+    ext fun b ↦ (pullback_apply ..).trans (ht b)⟩, fun u hu ↦ ext fun x ↦ ?_⟩
+  obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ : x ∈ Set.range i ∪ Set.range j :=
+    TopCat.range_union_range_of_isPushout sq ▸ Set.mem_univ x
+  · exact (pullback_apply i.hom u a).symm.trans <| (DFunLike.congr_fun hu.1 a).trans (hs a).symm
+  · exact (pullback_apply j.hom u b).symm.trans <| (DFunLike.congr_fun hu.2 b).trans (ht b).symm
 
 variable {𝕜 : Type v} [RCLike 𝕜] {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B} {i : A ⟶ X}
   {j : B ⟶ X} [CompactSpace B] [NormalSpace B] {D : FiniteRankAtlas 𝕜 X} {E : FiniteRankAtlas 𝕜 A}
   {F : FiniteRankAtlas 𝕜 B} {φ : E.pullback m.hom ⟶ F.pullback g.hom}
 
-/-- A section of a bundle over a pushout is the same as a pair of sections of its pullbacks which
-agree over the attaching space. -/
+/-- `TauCeti.FiniteRankAtlas.Section.existsUnique_pullback_eq_of_isPushout`, with the matching pairs
+of sections read as the elements of a patched module. -/
 private theorem bijective_lift_map_pullback (sq : IsPushout m g i j)
     (e₁ : D.pullback i.hom ≅ E) (e₂ : D.pullback j.hom ≅ F)
     (H : pullbackMap m.hom e₁.hom ≫ φ =
@@ -270,36 +321,22 @@ private theorem bijective_lift_map_pullback (sq : IsPushout m g i j)
       (h := ContinuousMap.toRingHom_compRightAlgHom_comp_eq 𝕜 𝕜 sq.toCommSq.hom_comp_eq)
       ((map e₁.hom).comp (pullback i.hom)) ((map e₂.hom).comp (pullback j.hom))
       (gluing_one_tmul_map_pullback sq.toCommSq.hom_comp_eq H)) := by
-  constructor
-  · intro s t hst
-    have h₁ : pullback i.hom s = pullback i.hom t := by
-      simpa using congrArg (fun x ↦ map e₁.inv x.fst) hst
-    have h₂ : pullback j.hom s = pullback j.hom t := by
-      simpa using congrArg (fun x ↦ map e₂.inv x.snd) hst
-    refine ext fun x ↦ ?_
-    obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ : x ∈ Set.range i ∪ Set.range j :=
-      TopCat.range_union_range_of_isPushout sq ▸ Set.mem_univ x
-    · exact (pullback_apply i.hom s a).symm.trans (congr($h₁ a).trans (pullback_apply i.hom t a))
-    · exact (pullback_apply j.hom s b).symm.trans (congr($h₂ b).trans (pullback_apply j.hom t b))
-  · intro x
-    -- View the two sections as maps out of the trivial line bundle, and glue those maps.
-    obtain ⟨α, hα, -⟩ :=
-      existsUnique_map_pullback_trivialConstSectionBasis i.hom (map e₁.inv x.fst)
-    obtain ⟨β, hβ, -⟩ :=
-      existsUnique_map_pullback_trivialConstSectionBasis j.hom (map e₂.inv x.snd)
-    -- The two sections, transported to the pullbacks of `D`, agree over `S`.
-    have hq : map φ (pullback m.hom (map e₁.hom (map e₁.inv x.fst))) = pullback g.hom x.snd := by
-      rw [map_hom_map_inv]
-      exact gluing_one_tmul_eq_iff.1 x.apply_one_tmul_fst
-    have hx := (map_inv_map_hom ((pullbackFunctor 𝕜 g.hom).mapIso e₂) _).symm.trans <|
+  -- `H` is a square of isomorphisms and remains one for the inverses of `e₁` and `e₂`. The pullback
+  -- functors send `e₁` and `e₂` to isomorphisms with components `pullbackMap`, by definition.
+  have sq₀ : CommSq ((pullbackFunctor 𝕜 m.hom).mapIso e₁).hom
+      ((pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app D) φ
+      ((pullbackFunctor 𝕜 g.hom).mapIso e₂).hom := ⟨H⟩
+  have H' : pullbackMap m.hom e₁.inv ≫
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app D =
+        φ ≫ pullbackMap g.hom e₂.inv :=
+    sq₀.horiz_inv.w
+  refine (Function.bijective_iff_existsUnique _).2 fun x ↦ ?_
+  obtain ⟨u, ⟨hu₁, hu₂⟩, hu⟩ := existsUnique_pullback_eq_of_isPushout sq (D := D)
+    (map e₁.inv x.fst) (map e₂.inv x.snd) <| (map_pullback_map_eq m.hom H' x.fst).trans <|
       (congrArg (map (pullbackMap g.hom e₂.inv))
-        ((map_pullback_map_eq m.hom H _).symm.trans hq)).trans (map_pullback g.hom e₂.inv x.snd)
-    have hαβ := pullbackMap_comp_hom_app_eq_of_map_eq sq.toCommSq.hom_comp_eq (α := α) (β := β)
-      (by rw [hα, hβ]; exact hx)
-    obtain ⟨u, hu₁, hu₂⟩ := exists_hom_pullbackMap_eq_of_isPushout sq α β hαβ
-    refine ⟨map u (trivialConstSectionBasis 𝕜 X 1 0), PatchedModule.ext ?_ ?_⟩
-    · rw [PatchedModule.fst_lift, LinearMap.comp_apply, ← map_pullback, hu₁, hα, map_hom_map_inv]
-    · rw [PatchedModule.snd_lift, LinearMap.comp_apply, ← map_pullback, hu₂, hβ, map_hom_map_inv]
+        (gluing_one_tmul_eq_iff.1 x.apply_one_tmul_fst)).trans (map_pullback g.hom e₂.inv x.snd)
+  refine ⟨u, PatchedModule.ext (by simp [hu₁]) (by simp [hu₂]), fun v hv ↦ hu v ?_⟩
+  simp [← hv]
 
 /-- **Sections of a bundle over a pushout.** Let `X` be the pushout of `m : S ⟶ A` and `g : S ⟶ B`,
 with `B` compact and normal, and let `D` be a bundle over `X` whose pullbacks to `A` and `B` are
@@ -413,6 +450,8 @@ theorem clutchedSectionEquiv_map {P Q : (pullbackFunctor 𝕜 m.hom) ⊡ (pullba
     clutchedSectionEquiv sq hm Q (Section.map ((clutchingEquivalence 𝕜 sq hm).inverse.map f) s) =
       PatchedModule.map (Section.map f.fst) (Section.map f.snd) (Section.gluing_map f.w)
         (clutchedSectionEquiv sq hm P s) := by
+  -- The composite functors in the naturality squares are pullbacks of bundles and projections of
+  -- clutching data by definition, so the squares are those of `map_pullback_map_eq`.
   ext1
   · rw [fst_clutchedSectionEquiv, PatchedModule.fst_map, fst_clutchedSectionEquiv]
     exact Section.map_pullback_map_eq _
@@ -448,6 +487,7 @@ theorem exists_linearEquiv_section_gluing_eq {𝕜 : Type v} [RCLike 𝕜] {S A 
   obtain ⟨F, ⟨ε₂⟩⟩ := essImage_sectionFunctor.ge (ModuleCat.of C(B, 𝕜) P₂)
     (finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite _ P₂),
       inferInstanceAs (Module.Projective _ P₂)⟩)
+  -- The values of the section functor at `E` and `F` are their modules of sections by definition.
   let e₁ : E.Section ≃ₗ[C(A, 𝕜)] P₁ := ε₁.toLinearEquiv
   let e₂ : F.Section ≃ₗ[C(B, 𝕜)] P₂ := ε₂.toLinearEquiv
   obtain ⟨φ, hφ⟩ := exists_iso_section_map_eq <| (Section.baseChangeEquiv E m).symm.trans <|

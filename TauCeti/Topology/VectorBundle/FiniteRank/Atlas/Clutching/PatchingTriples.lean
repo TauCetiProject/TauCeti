@@ -48,6 +48,10 @@ of a fibre product of possibly noncommutative rings are formed with right module
 
 * `TauCeti.FiniteRankAtlas.clutchingSectionFunctor_obj_iso_hom_hom_hom`: the gluing isomorphism of
   the patching triple of `(E, F, φ)` is the gluing map on sections of `φ`.
+* `TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_inv_app_fst`,
+  `TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_inv_app_snd`: the inverse
+  of the comparison for a bundle over `X` is given over `A` and over `B` by the comparison maps
+  `c ⊗ s ↦ c • (s ∘ i)` and `c ⊗ s ↦ c • (s ∘ j)`.
 
 ## References
 
@@ -203,6 +207,42 @@ noncomputable def patchingFunctorCompClutchingSectionFunctorIso (h : i.comp m = 
         (congrArg _ (LinearMap.congr_fun hl z)).trans <|
         (Section.commSqEquiv_map_baseChangeEquiv_symm h D z).trans <|
         (congrArg _ hm.symm).trans (LinearMap.congr_fun hr _).symm
+
+section PatchingFunctorCompClutchingSectionFunctorIso
+
+variable (h : i.comp m = j.comp g) (D : FiniteRankAtlas 𝕜 X)
+
+/-- Over `A`, the comparison is that of the sections of the pullback `i* D`. -/
+@[simp]
+theorem patchingFunctorCompClutchingSectionFunctorIso_hom_app_fst :
+    ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).hom.app D).fst =
+      (pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 i).hom.app D :=
+  CategoricalPullback.patchingFunctorCompMapIso_hom_app_fst _ D
+
+/-- Over `B`, the comparison is that of the sections of the pullback `j* D`. -/
+@[simp]
+theorem patchingFunctorCompClutchingSectionFunctorIso_hom_app_snd :
+    ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).hom.app D).snd =
+      (pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 j).hom.app D :=
+  CategoricalPullback.patchingFunctorCompMapIso_hom_app_snd _ D
+
+/-- Over `A`, the inverse comparison is `c ⊗ s ↦ c • (s ∘ i)`, by
+`TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom`. -/
+@[simp]
+theorem patchingFunctorCompClutchingSectionFunctorIso_inv_app_fst :
+    ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).inv.app D).fst =
+      (pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 i).inv.app D :=
+  CategoricalPullback.patchingFunctorCompMapIso_inv_app_fst _ D
+
+/-- Over `B`, the inverse comparison is `c ⊗ s ↦ c • (s ∘ j)`, by
+`TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom`. -/
+@[simp]
+theorem patchingFunctorCompClutchingSectionFunctorIso_inv_app_snd :
+    ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).inv.app D).snd =
+      (pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 j).inv.app D :=
+  CategoricalPullback.patchingFunctorCompMapIso_inv_app_snd _ D
+
+end PatchingFunctorCompClutchingSectionFunctorIso
 
 end CommSq
 
