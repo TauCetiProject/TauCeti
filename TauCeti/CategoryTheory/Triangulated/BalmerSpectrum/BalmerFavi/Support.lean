@@ -125,6 +125,10 @@ private lemma balmerFaviSupp_subset_eq_iInf (W : Set (Spc K)) :
   · by_contra hP
     exact hX ((h G ⟨P, hP, hG⟩).of_iso (β_ X G))
 
+lemma balmerFaviSupp_eq_empty_of_isZero [∀ X : T, (tensorLeft X).PreservesZeroMorphisms] {X : T}
+    (hX : IsZero X) : balmerFaviSupp i X = ∅ :=
+  eq_empty_of_forall_notMem fun _ ⟨G, _, h⟩ ↦ h (((tensorLeft G).map_isZero hX).of_iso (β_ X G))
+
 variable [∀ X : T, (tensorLeft X).CommShift ℤ] [∀ X : T, (tensorLeft X).IsTriangulated]
 
 variable (i) in
@@ -144,9 +148,6 @@ instance isLocalizingTensorIdeal_balmerFaviSupp_subset
     (W : Set (Spc K)) : IsLocalizingTensorIdeal (fun X : T ↦ balmerFaviSupp i X ⊆ W) := by
   rw [balmerFaviSupp_subset_eq_iInf]
   infer_instance
-
-lemma balmerFaviSupp_eq_empty_of_isZero {X : T} (hX : IsZero X) : balmerFaviSupp i X = ∅ :=
-  subset_empty_iff.1 (prop_of_isZero (fun X : T ↦ balmerFaviSupp i X ⊆ ∅) hX)
 
 open ZeroObject in
 @[simp]
@@ -235,14 +236,14 @@ theorem balmerFaviSupp_unit
     balmerFaviSupp i (𝟙_ T) = univ :=
   eq_univ_of_forall fun P ↦ (mem_balmerFaviSupp_unit_iff hi h₁).2 (hK P)
 
+omit [∀ (X : T) (J : Type v), PreservesColimitsOfShape (Discrete J) (tensorLeft X)]
+  [HasCoproducts.{v} T] [EssentiallySmall.{v} K] hi h₁ in
 /-- If the spectrum has only one point, then this point belongs to the support of all nonzero
 objects. -/
 theorem mem_balmerFaviSupp_iff_of_subsingleton [Subsingleton (Spc K)] (P : Spc K) (X : T) :
-    P ∈ balmerFaviSupp i X ↔ ¬ IsZero X := by
-  have h : IsBalmerFaviIdempotent i {P} (𝟙_ T) := by
-    rw [Subsingleton.eq_univ_of_nonempty (singleton_nonempty P)]
-    exact isBalmerFaviIdempotent_univ
-  rw [h.mem_balmerFaviSupp_iff hi h₁, (ρ_ X).isZero_iff]
+    P ∈ balmerFaviSupp i X ↔ ¬ IsZero X :=
+  ⟨fun hP hX ↦ by simp [balmerFaviSupp_eq_empty_of_isZero hX] at hP, fun hX ↦
+    ⟨𝟙_ T, isBalmerFaviIdempotent_unit_of_subsingleton P, by rwa [(ρ_ X).isZero_iff]⟩⟩
 
 /-! ### Tensoring with idempotents -/
 
