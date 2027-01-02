@@ -6,38 +6,38 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
-public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume
-import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
-# Double cosets of principal congruence subgroups and the modulus character
+# Double cosets of compact open subgroups and the modulus character
 
 Let `F` be a nonarchimedean local field, let `P = M N` be the parabolic subgroup of `GL m F` of the
-block upper triangular matrices for a ranking `b : m → α` of the indices, and let `K` be the
-principal congruence subgroup of level `𝓂[F] ^ r`. For a family `a` in the negative cone of the
-block-scalar torus (`TauCeti.blockNegativeCone`), conjugation by the block-scalar matrix `t` of `a`
-maps `K ∩ N` into itself, and conjugation by `t⁻¹` maps the intersection of `K` with the opposite
-unipotent radical into itself. If `r ≠ 0`, then `K` has an Iwahori factorization, and the number
-`[K : K ∩ t K t⁻¹]` of left cosets of `K` in `K t K` is therefore the inverse of the modulus
-`δ_P(a)`. The same number counts the cosets modulo the centre of `GL m F`
-(`Matrix.GeneralLinearGroup.relIndex_conjAct_diagGL_smul_sup_center`), so that
-`δ_P(a) vol(K t K) = vol(K)` for a left-invariant measure on the quotient by the centre.
+block upper triangular matrices for a ranking `b : m → α` of the indices, and let `K` be a compact
+open subgroup with an Iwahori factorization along `b`. Let `t` be the block-scalar matrix of a
+family `a`, and suppose that `t` is positive for `K`: conjugation by `t` maps `K ∩ N` into itself,
+and conjugation by `t⁻¹` maps the intersection of `K` with the opposite unipotent radical into
+itself. Then the number `[K : K ∩ t K t⁻¹]` of left cosets of `K` in `K t K` is the inverse of the
+modulus `δ_P(a)`. The same number counts the cosets modulo the centre of `GL m F`, because the
+factorization is unique and the centre lies in `M`. So `δ_P(a) vol(K t K) = vol(K)` for a
+left-invariant measure on the quotient by the centre.
+
+These hypotheses hold for the principal congruence subgroups of positive level
+(`TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk_pow`) and the families `a` in the negative
+cone of the block-scalar torus (`TauCeti.blockNegativeCone`).
 
 ## Main results
 
 * `TauCeti.leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone`: the negative cone
-  consists of positive elements.
-* `TauCeti.blockScalarModulus_mul_relIndex_eq_one`: `δ_P(a) [K : K ∩ t K t⁻¹] = 1`, for an open
-  subgroup `K` with an Iwahori factorization and compact `K ∩ N`, for which `t` is positive.
+  consists of positive elements for the principal congruence subgroups.
+* `TauCeti.blockScalarModulus_mul_relIndex_eq_one`: `δ_P(a) [K : K ∩ t K t⁻¹] = 1`; here it suffices
+  that `K ∩ N` is compact.
 * `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset`:
   `δ_P(a) vol(K t K) = vol(K)`.
-* `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le`:
-  `δ_P(a) vol(K₀ t K₀) ≤ [K₀ : K] vol(K₀)` for `K₀ = GL m 𝒪[F]`.
+* `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_le`:
+  `δ_P(a) vol(K₀ t K₀) ≤ [K₀ : K] vol(K₀)` for a compact subgroup `K₀` containing `K`.
 
 ## References
 
@@ -102,70 +102,82 @@ theorem blockScalarModulus_mul_relIndex_eq_one {K : Subgroup (GL m F)}
   rw [← conjModulus_blockScalar, ← ht, ← coe_leviBlockScalar]
   simpa only [Subgroup.subtype_apply] using h
 
-/-- `TauCeti.blockScalarModulus_mul_relIndex_eq_one` for a principal congruence subgroup and a
-family in the negative cone, as an equation in `ℝ≥0∞`. -/
-private theorem coe_blockScalarModulus_mul_relIndex_eq_one {a : α → Fˣ}
-    (ha : a ∈ blockNegativeCone F b) {r : ℕ} (hr : r ≠ 0) :
+/-- `TauCeti.blockScalarModulus_mul_relIndex_eq_one` for a compact open subgroup, as an equation in
+`ℝ≥0∞`. -/
+private theorem coe_blockScalarModulus_mul_relIndex_eq_one {K : Subgroup (GL m F)}
+    (hKo : IsOpen (K : Set (GL m F))) (hKc : IsCompact (K : Set (GL m F)))
+    (hf : K.HasIwahoriFactorization (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype) {a : α → Fˣ}
+    (ha : leviBlockScalar b a ∈ K.positiveSubmonoid (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype) :
     ((blockScalarModulus F b a : ℝ≥0) : ℝ≥0∞) *
-      (ConjAct.toConjAct (blockScalar b a : GL m F) •
-        (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-          (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex
-        ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-          (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) = 1 := by
-  have h := blockScalarModulus_mul_relIndex_eq_one (isOpen_map_ker_map_quotientMk r)
-    (by
-      rw [Subgroup.coe_inf]
-      exact (isCompact_map_ker_map_quotientMk r).inter_right (isClosed_unitriangularSubgroup F b))
-    (hasIwahoriFactorization_map_ker_map_quotientMk_pow b hr)
-    (leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone ha r)
+      (ConjAct.toConjAct (blockScalar b a : GL m F) • K).relIndex K = 1 := by
+  have h := blockScalarModulus_mul_relIndex_eq_one hKo
+    (by rw [Subgroup.coe_inf]; exact hKc.inter_right (isClosed_unitriangularSubgroup F b)) hf ha
   simpa only [NNRat.cast_mul, NNRat.cast_natCast, NNRat.cast_one, ENNReal.coe_mul,
     ENNReal.coe_natCast, ENNReal.coe_one] using congrArg (fun q : ℚ≥0 ↦ ((q : ℝ≥0) : ℝ≥0∞)) h
 
-/-- **The volume of a double coset modulo the centre.** For a family `a` in the negative cone with
-block-scalar matrix `t`, a principal congruence subgroup `K` of positive level and a left-invariant
-measure on the quotient of `GL m F` by its centre, `δ_P(a) vol(K t K) = vol(K)`. -/
+/-- **The volume of a double coset modulo the centre.** Let `K` be a compact open subgroup of
+`GL m F` with an Iwahori factorization along `b`, and let the block-scalar matrix `t` of `a` be
+positive for `K`. For a left-invariant measure on the quotient of `GL m F` by its centre,
+`δ_P(a) vol(K t K) = vol(K)`. -/
 theorem _root_.MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset
     [MeasurableSpace (GL m F)] [BorelSpace (GL m F ⧸ Subgroup.center (GL m F))]
-    (μ : Measure (GL m F ⧸ Subgroup.center (GL m F))) [μ.IsMulLeftInvariant] {a : α → Fˣ}
-    (ha : a ∈ blockNegativeCone F b) {r : ℕ} (hr : r ≠ 0) :
-    ((blockScalarModulus F b a : ℝ≥0) : ℝ≥0∞) * μ (QuotientGroup.mk '' DoubleCoset.doubleCoset
-        (blockScalar b a : GL m F)
-        ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-          (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))
-        ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-          (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))) =
-      μ (QuotientGroup.mk '' (((GeneralLinearGroup.map (n := m)
-        (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) :
-          Subgroup (GL m F)) : Set (GL m F))) := by
-  rw [QuotientGroup.measure_image_mk_doubleCoset (isCompact_map_ker_map_quotientMk r)
-    (isOpen_map_ker_map_quotientMk r), ← mul_assoc, coe_blockScalar,
-    GeneralLinearGroup.relIndex_conjAct_diagGL_smul_sup_center
-      (IsLocalRing.maximalIdeal_pow_le_jacobson hr), ← coe_blockScalar,
-    coe_blockScalarModulus_mul_relIndex_eq_one ha hr, one_mul]
+    (μ : Measure (GL m F ⧸ Subgroup.center (GL m F))) [μ.IsMulLeftInvariant]
+    {K : Subgroup (GL m F)} (hKo : IsOpen (K : Set (GL m F))) (hKc : IsCompact (K : Set (GL m F)))
+    (hf : K.HasIwahoriFactorization (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype) {a : α → Fˣ}
+    (ha : leviBlockScalar b a ∈ K.positiveSubmonoid (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype) :
+    ((blockScalarModulus F b a : ℝ≥0) : ℝ≥0∞) *
+        μ (QuotientGroup.mk '' DoubleCoset.doubleCoset (blockScalar b a : GL m F) K K) =
+      μ (QuotientGroup.mk '' (K : Set (GL m F))) := by
+  have hi : (ConjAct.toConjAct (blockScalar b a : GL m F) • K ⊔ Subgroup.center _).relIndex K =
+      (ConjAct.toConjAct (blockScalar b a : GL m F) • K).relIndex K := by
+    refine Subgroup.relIndex_conjAct_smul_sup_center fun k hk z hz hx ↦ ?_
+    obtain ⟨n, hn, l, hl, n', hn', rfl⟩ := hf.exists_eq_mul k hk
+    obtain ⟨n₁, hn₁, l₁, hl₁, n₁', hn₁', h⟩ := hf.exists_eq_mul _ hx
+    have hz' : z ∈ leviSubgroup b F := by
+      obtain ⟨u, rfl⟩ := GeneralLinearGroup.center_eq_range_scalar.le hz
+      rw [← coe_blockScalar_const (b := b), ← coe_leviBlockScalar]
+      exact (leviBlockScalar b fun _ ↦ u).property
+    rw [Subgroup.subtype_apply, Subgroup.subtype_apply] at h
+    have hl' (x : GL m F) : (blockScalar b a : GL m F)⁻¹ * (l * (blockScalar b a * x)) = l * x := by
+      rw [← mul_assoc (l : GL m F), ← (commute_blockScalar a l.property).eq, mul_assoc,
+        inv_mul_cancel_left]
+    rw [coe_blockScalar] at h hl'
+    -- As `t` commutes with `l`, this is `(t n t⁻¹) (l z) (t n' t⁻¹) = n₁ l₁ n₁'`.
+    obtain ⟨-, h₂, -⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq
+      (diagGL_mul_mul_inv_mem_unitriangularSubgroup (fun i ↦ a (b i)) hn.2) (mul_mem l.property hz')
+      (diagGL_mul_mul_inv_mem_unitriangularSubgroup (fun i ↦ a (b i)) hn'.2) hn₁.2 l₁.property
+      hn₁'.2 <| by
+        rw [← h, mul_assoc, mul_assoc _ z, ← Subgroup.mem_center_iff.1 hz]
+        simp only [mul_assoc, hl']
+    exact eq_inv_mul_of_mul_eq h₂ ▸ mul_mem (inv_mem hl) hl₁
+  rw [QuotientGroup.measure_image_mk_doubleCoset hKc hKo, hi, ← mul_assoc,
+    coe_blockScalarModulus_mul_relIndex_eq_one hKo hKc hf ha, one_mul]
 
-/-- **The volume of a double coset of `GL m 𝒪[F]` modulo the centre.** For a family `a` in the
-negative cone with block-scalar matrix `t`, `K₀ = GL m 𝒪[F]`, a principal congruence subgroup `K` of
-positive level and a left-invariant measure on the quotient of `GL m F` by its centre,
-`δ_P(a) vol(K₀ t K₀) ≤ [K₀ : K] vol(K₀)`. -/
-theorem
-    _root_.MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le
+/-- **The volume of a double coset of a larger subgroup modulo the centre.** Let `K ≤ K₀` be
+subgroups of `GL m F` with `K` open and `K₀` compact, let `K` have an Iwahori factorization along
+`b`, and let the block-scalar matrix `t` of `a` be positive for `K`. For a left-invariant measure on
+the quotient of `GL m F` by its centre, `δ_P(a) vol(K₀ t K₀) ≤ [K₀ : K] vol(K₀)`. -/
+theorem _root_.MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_le
     [MeasurableSpace (GL m F)] [BorelSpace (GL m F ⧸ Subgroup.center (GL m F))]
-    (μ : Measure (GL m F ⧸ Subgroup.center (GL m F))) [μ.IsMulLeftInvariant] {a : α → Fˣ}
-    (ha : a ∈ blockNegativeCone F b) {r : ℕ} (hr : r ≠ 0) :
-    ((blockScalarModulus F b a : ℝ≥0) : ℝ≥0∞) * μ (QuotientGroup.mk '' DoubleCoset.doubleCoset
-        (blockScalar b a : GL m F) (HeckeRing.GLn.integralGL 𝒪[F] F m)
-        (HeckeRing.GLn.integralGL 𝒪[F] F m)) ≤
-      ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-        (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex (HeckeRing.GLn.integralGL 𝒪[F] F m) *
-        μ (QuotientGroup.mk '' (HeckeRing.GLn.integralGL 𝒪[F] F m : Set (GL m F))) := by
-  have hK₀ := HeckeRing.GLn.isCompact_integralGL_integer F m
-  have hle := Subgroup.relIndex_conjAct_smul_sup_le (Z := Subgroup.center (GL m F))
-    (isOpen_map_ker_map_quotientMk (I := m) (F := F) r) (Subgroup.map_le_range _ _) hK₀
+    (μ : Measure (GL m F ⧸ Subgroup.center (GL m F))) [μ.IsMulLeftInvariant]
+    {K K₀ : Subgroup (GL m F)} (hKo : IsOpen (K : Set (GL m F))) (hle : K ≤ K₀)
+    (hK₀ : IsCompact (K₀ : Set (GL m F)))
+    (hf : K.HasIwahoriFactorization (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype) {a : α → Fˣ}
+    (ha : leviBlockScalar b a ∈ K.positiveSubmonoid (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype) :
+    ((blockScalarModulus F b a : ℝ≥0) : ℝ≥0∞) *
+        μ (QuotientGroup.mk '' DoubleCoset.doubleCoset (blockScalar b a : GL m F) K₀ K₀) ≤
+      K.relIndex K₀ * μ (QuotientGroup.mk '' (K₀ : Set (GL m F))) := by
+  have hKc := hK₀.of_isClosed_subset (K.isClosed_of_isOpen hKo) hle
+  have hi := Subgroup.relIndex_conjAct_smul_sup_le (Z := Subgroup.center (GL m F)) hKo hle hK₀
     (blockScalar b a : GL m F)
-  rw [QuotientGroup.measure_image_mk_doubleCoset hK₀
-    (HeckeRing.GLn.isOpen_integralGL_integer F m), ← mul_assoc]
-  refine mul_le_mul_left ?_ _
-  refine (mul_le_mul_right (Nat.cast_le.2 hle) _).trans_eq ?_
-  rw [Nat.cast_mul, ← mul_assoc, coe_blockScalarModulus_mul_relIndex_eq_one ha hr, one_mul]
+  rw [QuotientGroup.measure_image_mk_doubleCoset hK₀ (Subgroup.isOpen_mono hle hKo), ← mul_assoc]
+  refine mul_le_mul_left ((mul_le_mul_right (Nat.cast_le.2 hi) _).trans_eq ?_) _
+  rw [Nat.cast_mul, ← mul_assoc, coe_blockScalarModulus_mul_relIndex_eq_one hKo hKc hf ha, one_mul]
 
 end TauCeti

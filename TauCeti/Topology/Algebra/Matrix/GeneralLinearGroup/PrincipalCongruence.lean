@@ -64,7 +64,7 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk_pow (b : I → β) {r : �
       (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).HasIwahoriFactorization
         (unitriangularSubgroup b F) (unitriangularSubgroup (toDual ∘ b) F)
           (leviSubgroup b F).subtype :=
-  hasIwahoriFactorization_map_ker_map_quotientMk (IsLocalRing.maximalIdeal_pow_le_jacobson hr)
+  hasIwahoriFactorization_map_ker_map_quotientMk (IsLocalRing.maximalIdeal_pow_le_ringJacobson hr)
 
 section DiscretelyValued
 

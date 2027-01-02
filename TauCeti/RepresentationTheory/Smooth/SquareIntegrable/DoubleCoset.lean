@@ -67,9 +67,9 @@ theorem norm_sq_mul_lt_one_of_memLp (h : HasIotaUnitaryCentralCharacter ι ρ Z.
     isOpenMap_coe _ (hKo.doubleCoset _ _)
   have hd : Pairwise (Function.onFun Disjoint fun n : ℕ ↦
       (mk '' doubleCoset (g ^ n) (K : Set G) K : Set (G ⧸ Z))) := fun n n' hn ↦ by
-    refine disjoint_image_mk_doubleCoset fun he ↦ hn ?_
+    refine disjoint_image_doubleCoset (mk' Z) fun he ↦ hn ?_
     have h1 := congrArg μ.real he
-    rw [hμ, hμ] at h1
+    rw [coe_mk', hμ, hμ] at h1
     exact pow_right_injective₀ (zero_lt_one.trans hq) hq.ne' (mul_right_cancel₀ h0.ne' h1)
   have hs := (hasSum_integral_iUnion (fun n ↦ (hopen n).measurableSet) hd
     (hL l hl).integrable_sq.integrableOn).summable

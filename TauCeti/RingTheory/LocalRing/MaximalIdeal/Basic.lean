@@ -27,7 +27,7 @@ commutative local ring to a nontrivial semiring sends no element of the maximal 
 (`RingHom.map_ne_one_of_mem_maximalIdeal`).
 
 The positive powers of the maximal ideal of a commutative local ring lie in the Jacobson radical
-(`TauCeti.IsLocalRing.maximalIdeal_pow_le_jacobson`).
+(`TauCeti.IsLocalRing.maximalIdeal_pow_le_ringJacobson`).
 
 In a commutative local ring, a minimal nonzero ideal is annihilated by the maximal ideal
 (`IsAtom.maximalIdeal_mul_eq_bot`).
@@ -125,7 +125,7 @@ theorem _root_.RingHom.map_ne_one_of_mem_maximalIdeal {R S : Type*} [CommRing R]
     (by rw [sub_eq_add_neg, map_add, map_one, ← h, ← map_add, add_neg_cancel, map_zero])
 
 /-- The positive powers of the maximal ideal lie in the Jacobson radical. -/
-theorem maximalIdeal_pow_le_jacobson {R : Type*} [CommRing R] [IsLocalRing R] {r : ℕ}
+theorem maximalIdeal_pow_le_ringJacobson {R : Type*} [CommRing R] [IsLocalRing R] {r : ℕ}
     (hr : r ≠ 0) : maximalIdeal R ^ r ≤ Ring.jacobson R :=
   (Ideal.pow_le_self hr).trans (ringJacobson_eq_maximalIdeal R).ge
 

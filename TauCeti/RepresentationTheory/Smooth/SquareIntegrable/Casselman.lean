@@ -225,7 +225,9 @@ private theorem IsIotaSquareIntegrableMod.satisfiesStrictCasselmanCriterion
       rw [map_pow, Subgroup.subtype_apply, coe_leviBlockScalar] at hk
       exact (LinearMap.congr_fun hk u).symm.trans (hu.pow_apply k)
     · have hk := congrArg ENNReal.toReal
-        (μ.blockScalarModulus_mul_measure_image_mk_doubleCoset (pow_mem ha k) hr)
+        (μ.blockScalarModulus_mul_measure_image_mk_doubleCoset hK
+          (isCompact_map_ker_map_quotientMk r) hf
+          (leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone (pow_mem ha k) r))
       rw [ENNReal.toReal_mul, map_pow, map_pow, Subgroup.coe_pow] at hk
       simp only [NNRat.cast_pow, ENNReal.coe_pow, ENNReal.toReal_pow, ENNReal.coe_toReal] at hk
       rw [inv_pow, eq_inv_mul_iff_mul_eq₀ (pow_ne_zero k hδ.ne')]
@@ -233,9 +235,8 @@ private theorem IsIotaSquareIntegrableMod.satisfiesStrictCasselmanCriterion
 
 /-! ### The criterion implies square-integrability -/
 
-/-- The bound
-`MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le`, solved
-for the volume. -/
+/-- The bound `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_le` for
+`GL m 𝒪[F]`, solved for the volume. -/
 private theorem measure_image_mk_doubleCoset_integralGL_le (e : m ≃ Fin (n + 1)) {r : ℕ}
     (hr : r ≠ 0) {a : Fin (n + 1) → Fˣ} (ha : a ∈ blockNegativeCone F e) :
     μ (QuotientGroup.mk '' doubleCoset (blockScalar e a : GL m F)
@@ -243,7 +244,11 @@ private theorem measure_image_mk_doubleCoset_integralGL_le (e : m ≃ Fin (n + 1
     ENNReal.ofReal ((level F m r).relIndex (HeckeRing.GLn.integralGL 𝒪[F] F m) *
       μ.real (QuotientGroup.mk '' (HeckeRing.GLn.integralGL 𝒪[F] F m : Set (GL m F))) *
         (blockScalarModulus F e a : ℝ)⁻¹) := by
-  have h := μ.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le ha hr
+  have h := μ.blockScalarModulus_mul_measure_image_mk_doubleCoset_le
+    (isOpen_map_ker_map_quotientMk r) (Subgroup.map_le_range _ _)
+    (HeckeRing.GLn.isCompact_integralGL_integer F m)
+    (hasIwahoriFactorization_map_ker_map_quotientMk_pow e hr)
+    (leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone ha r)
   have hfin : μ (QuotientGroup.mk '' (HeckeRing.GLn.integralGL 𝒪[F] F m : Set (GL m F))) ≠ ⊤ :=
     ((HeckeRing.GLn.isCompact_integralGL_integer F m).image
       QuotientGroup.continuous_mk).measure_ne_top

@@ -5,18 +5,13 @@ Authors: Chris Birkbeck
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.ConjAct
-public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
-public import Mathlib.RingTheory.Jacobson.Ideal
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 -- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.GroupTheory.Coset.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Intertwining
 
@@ -78,16 +73,11 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
 * `Matrix.GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk`: the off-diagonal entries of a
-  matrix of this kernel lie in `I`;
-  `Matrix.GeneralLinearGroup.isUnit_apply_self_of_mem_ker_map_quotientMk`: its diagonal entries are
-  units if `I` lies in the Jacobson radical.
+  matrix of this kernel lie in `I`.
 * `Matrix.GeneralLinearGroup.diagGL_mem_ker_map_quotientMk_iff`: a diagonal matrix lies in this
   kernel exactly when its diagonal entries are congruent to `1`.
 * `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
   exactly when its scalar is congruent to `1`, for nonempty `n`.
-* `Matrix.GeneralLinearGroup.relIndex_conjAct_diagGL_smul_sup_center`: if `I` lies in the Jacobson
-  radical, the index of `K ∩ c K c⁻¹` in an image `K` of this kernel, for a diagonal matrix `c`, is
-  the same modulo the centre.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
 * `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
   units congruent to `1` modulo `I`.
@@ -387,15 +377,6 @@ theorem apply_mem_of_mem_ker_map_quotientMk {I : Ideal R} {g : GL n R}
     (hij : i ≠ j) : (g : Matrix n n R) i j ∈ I := by
   simpa [Matrix.one_apply_ne hij] using (mem_ker_map_quotientMk_iff I).1 hg i j
 
-/-- If `I` lies in the Jacobson radical, the diagonal entries of a matrix congruent to the identity
-modulo `I` are units. They are congruent to `1` by
-`Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`. -/
-theorem isUnit_apply_self_of_mem_ker_map_quotientMk {I : Ideal R} (hI : I ≤ Ring.jacobson R)
-    {g : GL n R} (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker)
-    (i : n) : IsUnit ((g : Matrix n n R) i i) :=
-  Ideal.isUnit_of_sub_one_mem_jacobson _ <| hI <| by
-    simpa using (mem_ker_map_quotientMk_iff I).1 hg i i
-
 /-- A diagonal matrix reduces to the identity modulo an ideal exactly when each of its diagonal
 entries reduces to `1`. -/
 theorem diagGL_mem_ker_map_quotientMk_iff (I : Ideal R) {t : n → Rˣ} :
@@ -416,45 +397,6 @@ theorem scalar_mem_ker_map_quotientMk_iff [Nonempty n] (I : Ideal R) (a : Rˣ) :
   -- The underlying monoid hom of the quotient ring hom has the same function.
   change Ideal.Quotient.mk I (a : R) = 1 ↔ _
   rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
-
-open scoped Pointwise in
-/-- **Conjugates of a principal congruence subgroup modulo the centre.** Let `I` lie in the Jacobson
-radical of `R` and let `f : R →+* S`. For a diagonal matrix `c` over `S` and the image `K` in
-`GL n S` of the principal congruence subgroup of level `I`, the index of `K ∩ c K c⁻¹` in `K` does
-not change when `c K c⁻¹` is enlarged by the centre of `GL n S`. -/
-theorem relIndex_conjAct_diagGL_smul_sup_center {I : Ideal R} (hI : I ≤ Ring.jacobson R)
-    (f : R →+* S) (c : n → Sˣ) :
-    (ConjAct.toConjAct (Matrix.GeneralLinearGroup.diagonal c) •
-        (map (n := n) (Ideal.Quotient.mk I)).ker.map (map f) ⊔ Subgroup.center (GL n S)).relIndex
-          ((map (n := n) (Ideal.Quotient.mk I)).ker.map (map f)) =
-      (ConjAct.toConjAct (Matrix.GeneralLinearGroup.diagonal c) •
-        (map (n := n) (Ideal.Quotient.mk I)).ker.map (map f)).relIndex
-          ((map (n := n) (Ideal.Quotient.mk I)).ker.map (map f)) := by
-  refine Subgroup.relIndex_conjAct_smul_sup_center ?_
-  rintro _ ⟨k, hk, rfl⟩ z hz ⟨x, hx, hxz⟩
-  cases isEmpty_or_nonempty n with
-  | inl _ => exact Subsingleton.elim 1 z ▸ one_mem _
-  | inr _ =>
-    have i := Classical.arbitrary n
-    rw [center_eq_range_scalar] at hz
-    obtain ⟨t, rfl⟩ := hz
-    have hku := isUnit_apply_self_of_mem_ker_map_quotientMk hI hk i
-    have hxu := isUnit_apply_self_of_mem_ker_map_quotientMk hI hx i
-    -- The entries at `(i, i)` show that `t` is the image of the unit `(k i i)⁻¹ * x i i`.
-    have h := congrArg (fun g : GL n S ↦ (g : Matrix n n S) i i) hxz
-    simp only [Units.val_mul _ (scalar n t : GL n S), coe_scalar, scalar_apply, Matrix.mul_diagonal,
-      TauCeti.diagGL_mul_mul_inv_apply_self] at h
-    refine ⟨scalar n (hku.unit⁻¹ * hxu.unit), (scalar_mem_ker_map_quotientMk_iff n I _).2 ?_, ?_⟩
-    · have h1 : ((hku.unit⁻¹ * hxu.unit : Rˣ) : R) - 1 =
-          (hku.unit⁻¹ : Rˣ) * ((x i i - 1) - (k i i - 1)) := by
-        rw [sub_sub_sub_cancel_right, mul_sub, IsUnit.val_inv_mul, Units.val_mul, hxu.unit_spec]
-      rw [h1]
-      exact I.mul_mem_left _ (I.sub_mem
-        (by simpa using (mem_ker_map_quotientMk_iff I).1 hx i i)
-        (by simpa using (mem_ker_map_quotientMk_iff I).1 hk i i))
-    · rw [map_scalar, map_mul, map_inv]
-      refine congrArg _ (inv_mul_eq_of_eq_mul (Units.ext ?_))
-      simpa using h
 
 /-- **Principal congruence levels decrease with the ideal**: `I ≤ J` gives
 `ker(GL n R → GL n (R ⧸ I)) ≤ ker(GL n R → GL n (R ⧸ J))`. -/
