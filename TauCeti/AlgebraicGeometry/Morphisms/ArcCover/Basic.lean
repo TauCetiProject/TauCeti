@@ -49,6 +49,9 @@ source of an arc-cover may be refined by an open cover.
 * `TauCeti.AlgebraicGeometry.IsArcCover.isZariskiLocalAtTarget`: being an arc-cover is local on
   the target.
 * `TauCeti.AlgebraicGeometry.IsArcCover.surjective`: arc-covers are surjective.
+* `TauCeti.AlgebraicGeometry.isArcCover_iff_exists_specializes_of_valuationRing`: over a valuation
+  spectrum of rank at most one, lifting the generic-to-closed specialization characterizes
+  arc-covers.
 * `TauCeti.AlgebraicGeometry.IsArcCover.comp_iff`: precomposing with an arc-cover does not change
   whether a morphism is an arc-cover.
 * `TauCeti.AlgebraicGeometry.IsArcCover.of_isLocalIso`: surjective local isomorphisms are
@@ -62,7 +65,7 @@ source of an arc-cover may be refined by an open cover.
 ## References
 
 * B. Bhatt and A. Mathew, *The arc-topology*, Duke Math. J. 170 (2021), 1899–1988,
-  arXiv:1807.04725v4, Definition 1.2, Example 1.3, Lemma 2.3, Lemma 2.7 and Corollary 2.9.
+  arXiv:1807.04725v4, Definition 1.2, Example 1.3, Lemmas 2.3, 2.4 and 2.7 and Corollary 2.9.
 -/
 
 public section
@@ -181,6 +184,22 @@ instance (priority := 100) surjective (f : Y ⟶ X) [IsArcCover f] : Surjective 
   refine ⟨b w, ?_⟩
   rw [← Scheme.Hom.comp_apply, hb, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
 
+/-- An arc-cover lifts the images of the two endpoints of every valuation test of rank
+at most one to a specialization in the source. -/
+theorem exists_specializes (f : Y ⟶ X) [IsArcCover f]
+    {V : Type u} [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
+    (g : Spec (.of V) ⟶ X) :
+    ∃ a b : Y, a ⤳ b ∧ f a = g (⊥ : PrimeSpectrum V) ∧ f b = g (closedPoint V) := by
+  obtain ⟨W, _, _, _, _, e, b, he, _, hb⟩ := exists_lift (f := f) V g
+  have h₀ : PrimeSpectrum.comap e ⊥ = ⊥ :=
+    PrimeSpectrum.ext (Ideal.comap_bot_of_injective e he)
+  have hmap (w : Spec (.of W)) : f (b w) = g (PrimeSpectrum.comap e w) := by
+    rw [← Scheme.Hom.comp_apply b f, hb, Scheme.Hom.comp_apply, Spec.map_apply,
+      CommRingCat.hom_ofHom]
+  exact ⟨b (⊥ : PrimeSpectrum W), b (closedPoint W),
+    (specializes_closedPoint _).map b.continuous, (hmap _).trans (congrArg g h₀),
+    (hmap _).trans (congrArg g (comap_closedPoint e))⟩
+
 /-- Surjective local isomorphisms are arc-covers, and no enlargement of the valuation ring is
 needed. In particular the map from the disjoint union of an open cover is an arc-cover. -/
 instance (priority := 100) of_isLocalIso (f : Y ⟶ X) [IsLocalIso f] [Surjective f] :
@@ -238,6 +257,32 @@ theorem coprodDesc_SpecMap_iff {A B C : Type u} [CommRing A] [CommRing B] [CommR
   rw [this, cancel_left_of_respectsIso (P := @IsArcCover), SpecMap_iff, CommRingCat.hom_ofHom]
 
 end IsArcCover
+
+/-- A morphism to a rank-at-most-one valuation spectrum is an arc-cover exactly when it lifts
+the specialization from the generic to the closed point. This includes field spectra. -/
+theorem isArcCover_iff_exists_specializes_of_valuationRing {V : Type u} [CommRing V] [IsDomain V]
+    [ValuationRing V] [Ring.KrullDimLE 1 V] (f : Y ⟶ Spec (.of V)) :
+    IsArcCover f ↔ ∃ a b : Y, a ⤳ b ∧ f a = (⊥ : PrimeSpectrum V) ∧ f b = closedPoint V := by
+  refine ⟨fun _ ↦ IsArcCover.exists_specializes f (𝟙 _), ?_⟩
+  rintro ⟨a, b, hab, ha, hb⟩
+  obtain ⟨p, hp⟩ := Scheme.range_fromSpecStalk.superset hab
+  suffices IsArcCover (Y.fromSpecStalk b ≫ f) from IsArcCover.of_comp (Y.fromSpecStalk b) f
+  obtain ⟨φ, hφ⟩ := Spec.map_surjective (Y.fromSpecStalk b ≫ f)
+  rw [← hφ, IsArcCover.SpecMap_iff, RingHom.isArcCover_iff_exists_isPrime_le_of_valuationRing]
+  have hmap (w : Spec (Y.presheaf.stalk b)) :
+      PrimeSpectrum.comap φ.hom w = f (Y.fromSpecStalk b w) := by
+    refine (Spec.map_apply φ w).symm.trans ?_
+    rw [hφ, Scheme.Hom.comp_apply]
+  refine ⟨p.asIdeal, maximalIdeal _, p.isPrime, inferInstance, le_maximalIdeal p.isPrime.ne_top,
+    ?_, ?_⟩
+  · have he := (hmap p).trans ((congrArg f hp).trans ha)
+    exact (PrimeSpectrum.comap_asIdeal φ.hom p).symm.trans
+      ((PrimeSpectrum.ext_iff.mp he).trans PrimeSpectrum.asIdeal_bot)
+  · have he := (hmap (closedPoint (Y.presheaf.stalk b))).trans
+      ((congrArg f Scheme.fromSpecStalk_closedPoint).trans hb)
+    -- The ideal of the closed point is the maximal ideal on both spectra.
+    rw [PrimeSpectrum.ext_iff, PrimeSpectrum.comap_asIdeal] at he
+    exact he
 
 /-- A Milnor square gives an arc-cover of schemes: if `f : A →+* B` carries the ideal `I`
 bijectively onto an ideal of `B`, then `Spec (A ⧸ I) ⨿ Spec B ⟶ Spec A` is an arc-cover. -/

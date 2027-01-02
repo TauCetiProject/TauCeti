@@ -43,6 +43,9 @@ limits and for descent of topological data along such presentations.
   injective spectral submersion is a homeomorphism. For instance, the identity map from the
   constructible topology of a spectral space to the space itself is a bijective spectral map
   that is not a spectral submersion unless the two topologies agree.
+* `TauCeti.IsSpectralSubmersion.exists_specializes_of_forall_eq_or_eq` — a spectral submersion
+  lifts a specialization exhausting the target under compactness and closedness conditions
+  on the two fibers.
 
 ## References
 
@@ -177,6 +180,29 @@ theorem isSpectralSubmersion_iff_isClopen_constructibleTopology [QuasiSober X]
       fun _ _ hUo hUc ↦ hf.isOpen_of_isOpen_preimage_of_isCompact_preimage hUo hUc⟩,
     fun ⟨hsurj, hf, h⟩ ↦ ⟨hsurj, hf, fun U hUo hUc ↦
       h U (hf.isClopen_constructibleTopology_of_isOpen_preimage hsurj hUo hUc) hUo hUc⟩⟩
+
+/-- A spectral submersion onto a single specialization pair lifts that pair if the fiber
+over the special point is compact and the fiber over the general point is closed whenever
+it is stable under specialization. The endpoints may coincide. -/
+theorem IsSpectralSubmersion.exists_specializes_of_forall_eq_or_eq
+    {f : X → Y} (hf : IsSpectralSubmersion f)
+    {a b : Y} (hab : a ⤳ b) (hY : ∀ y, y = a ∨ y = b)
+    (ha : StableUnderSpecialization (f ⁻¹' {a}) → IsClosed (f ⁻¹' {a}))
+    (hb : IsCompact (f ⁻¹' {b})) :
+    ∃ x y : X, x ⤳ y ∧ f x = a ∧ f y = b := by
+  by_contra! h
+  have hclosed := ha fun x y hxy hx ↦ (hY (f y)).resolve_right (h x y hxy hx)
+  have hne : a ≠ b := by
+    obtain ⟨x, hx⟩ := hf.surjective a
+    exact fun e ↦ h x x specializes_rfl hx (hx.trans e)
+  have he : ({b} : Set Y) = {a}ᶜ := by
+    ext y
+    simp only [mem_singleton_iff, mem_compl_iff]
+    exact ⟨fun e ↦ e ▸ Ne.symm hne, (hY y).resolve_left⟩
+  have ho : IsOpen (f ⁻¹' {b}) := by
+    rw [he, preimage_compl]
+    exact hclosed.isOpen_compl
+  exact hne (hab.mem_open (hf.isOpen_of_isOpen_preimage_of_isCompact_preimage ho hb) rfl)
 
 /-! ### Injective spectral submersions -/
 
