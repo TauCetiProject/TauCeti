@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Action
 public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Extension
+import TauCeti.NumberTheory.NumberField.Global.Places.Weight.LocalSlope
 
 /-!
 # Galois-fixed integral families and global weights
@@ -42,7 +43,7 @@ theorem mem_fixedPoints_of_integralWeight_eq
   have key (w : Place L) : (x.val w : ℚ) = localDegree K w * l.val (under K w) := by
     rw [← integralWeight_apply, h, globalWeightPullback_apply]
   have hσ := key (σ • w)
-  rw [localDegree_smul, under_smul, ← key w] at hσ
+  rw [localDegree_smul, σ.placeUnder_smul, ← key w] at hσ
   exact_mod_cast hσ
 
 variable [IsGalois K L]
@@ -61,14 +62,23 @@ private theorem fixedSlope_under
     (Function.surjInv_eq (under_surjective K L) (under K w)).symm
   rw [fixedSlope, ← hσ, localDegree_smul, (mem_fixedPoints_degreeZero x.val).mp x.property σ w]
 
+/-- The slopes are the local slope totals of the family with the one member `integralWeight L x`. -/
+private theorem fixedSlope_eq
+    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker)
+    (v : Place K) : fixedSlope x v =
+      ∑ _i : Unit, 1 • ((integralWeight L x.val).val (Function.surjInv (under_surjective K L) v) /
+        localDegree K (Function.surjInv (under_surjective K L) v)) := by
+  simp [fixedSlope]
+
 private noncomputable def fixedFamily
     (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker) :
     Place K →₀ ℚ :=
   Finsupp.ofSupportFinite (fixedSlope x) <| by
-    refine (x.val.val.support.finite_toSet.image (under K)).subset fun v hv ↦ ?_
-    obtain ⟨w, rfl⟩ := under_surjective K L v
-    refine ⟨w, Finset.mem_coe.mpr (Finsupp.mem_support_iff.mpr fun h ↦ hv ?_), rfl⟩
-    rw [fixedSlope_under, h, Int.cast_zero, zero_div]
+    have : Filter.TendstoCofinite (Function.surjInv (under_surjective K L)) :=
+      Filter.tendstoCofinite_of_injective (Function.injective_surjInv _)
+    rw [funext (fixedSlope_eq x)]
+    exact hasFiniteSupport_sum_div_localDegree (fun _ : Unit ↦ (integralWeight L x.val).val)
+      fun _ ↦ 1
 
 private theorem fixedFamily_under
     (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker)
@@ -78,40 +88,25 @@ private theorem fixedFamily_under
 private theorem fixedFamily_mem
     (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker) :
     fixedFamily x ∈ globalWeight K := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := NumberField.of_tower ℚ L K
-  have hpos (w : Place L) : (localDegree K w : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (localDegree_pos K w).ne'
   refine (mem_globalWeight K _).mpr ⟨?_, fun v ↦ ?_⟩
-  · have h : Filter.TendstoCofinite.weightedPullback ℚ (under K : Place L → Place K)
-        (localDegree K) (fixedFamily x) = (integralWeight L x.val).val := by
-      ext w
-      rw [Filter.TendstoCofinite.weightedPullback_apply, fixedFamily_under, integralWeight_apply]
-      exact mul_div_cancel₀ _ (hpos w)
-    have h0 := degree_weightedPullback K L (fixedFamily x)
-    rw [h, ((mem_globalWeight L _).mp (integralWeight L x.val).property).left] at h0
-    exact (mul_eq_zero.mp h0.symm).resolve_left
-      (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := K) (M := L)).ne')
-  · obtain ⟨w, hw⟩ := under_surjective K L (.inr v)
-    cases w with
-    | inl p => simp at hw
-    | inr w =>
-      have hm := mult_mul_localDegree_inr K w
-      obtain rfl : w.comap (algebraMap K L) = v := by simpa using hw
-      rw [← hw, fixedFamily_under]
-      by_cases hv : (w.comap (algebraMap K L)).IsComplex
-      · have hd : localDegree K (.inr w) = 1 := by
-          have h1 : w.mult ≤ 2 := by unfold InfinitePlace.mult; split_ifs <;> omega
-          have h2 := localDegree_pos K (.inr w : Place L)
-          rw [InfinitePlace.mult_isComplex ⟨_, hv⟩] at hm
-          omega
-        exact ⟨2 * x.val.val (.inr w), by rw [hd]; push_cast; ring, fun _ ↦ even_two_mul _⟩
-      · rw [InfinitePlace.mult_isReal ⟨_, InfinitePlace.not_isComplex_iff_isReal.mp hv⟩,
-          one_mul] at hm
-        have h1 : w.mult = 1 ∨ w.mult = 2 := by unfold InfinitePlace.mult; split_ifs <;> simp
-        rcases h1 with h1 | h1
-        · exact ⟨2 * x.val.val (.inr w), by rw [hm, h1]; push_cast; ring, fun h ↦ (hv h).elim⟩
-        · exact ⟨x.val.val (.inr w), by rw [hm, h1]; norm_num, fun h ↦ (hv h).elim⟩
+  · rw [Finsupp.degree_apply, ← finsum_eq_sum_of_support_subset (fixedFamily x)
+        (fixedFamily x).fun_support_eq.subset,
+      ← finsum_sum_div_localDegree_eq_zero (K := K) (fun _ : Unit ↦ integralWeight L x.val)
+        (fun _ ↦ 1) (fun σ ↦ ⟨Equiv.refl _, fun _ ↦ rfl, fun _ v ↦ by
+          rw [integralWeight_apply, integralWeight_apply,
+            (mem_fixedPoints_degreeZero x.val).mp x.property σ v]⟩)
+        (Function.rightInverse_surjInv (under_surjective K L))]
+    exact finsum_congr fun v ↦ by
+      rw [fixedFamily, Finsupp.ofSupportFinite_coe, fixedSlope_eq]
+  · obtain ⟨w, hw⟩ := InfinitePlace.comap_surjective (K := L) v
+    obtain rfl : w.comap (algebraMap K L) = v := hw
+    rw [← under_inr, fixedFamily_under, localDegree_inr]
+    rcases w.isUnramified_or_isRamified K with h | h
+    · rw [InfinitePlace.inertiaDeg_eq_one (Set.mem_ofPred.mpr ⟨⟨rfl⟩, h⟩)]
+      exact ⟨2 * x.val.val (.inr w), by push_cast; ring, fun _ ↦ even_two_mul _⟩
+    · rw [InfinitePlace.inertiaDeg_eq_two (Set.mem_ofPred.mpr ⟨⟨rfl⟩, h⟩)]
+      exact ⟨x.val.val (.inr w), by push_cast; rfl,
+        fun hc ↦ (InfinitePlace.not_isReal_iff_isComplex.mpr hc h.isReal).elim⟩
 
 variable (K L) in
 /-- The global weight `v ↦ x_w / [L_w : K_v]` of `K` attached to an integral family `x` of degree

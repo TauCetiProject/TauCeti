@@ -48,6 +48,12 @@ theorem preimage_under_inr (v : InfinitePlace K) :
   ext w
   cases w <;> simp [InfinitePlace.liesOver_iff_comap_eq]
 
+variable (K L) in
+/-- In an algebraic extension, every place of the base field has a place above it. -/
+theorem under_surjective [Algebra.IsAlgebraic K L] :
+    Function.Surjective (under K : Place L → Place K) :=
+  (HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L)).sumMap InfinitePlace.comap_surjective
+
 /-- Two places above the same place are conjugate, at finite and infinite places alike. -/
 theorem exists_smul_eq_of_under_eq [IsGalois K L] {v w : Place L}
     (h : under K v = under K w) :
@@ -164,16 +170,6 @@ theorem mapDomain_localDegree (v : Place K) :
     have hw' := InfinitePlace.mem_placesOver.mp (Set.mem_toFinset.mp hw)
     rw [localDegree_inr, InfinitePlace.liesOver_iff_comap_eq.mp hw']
 
-/-- Every place of the base field has a place of `L` above it. -/
-theorem under_surjective : Function.Surjective (under K : Place L → Place K) := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := NumberField.of_tower ℚ L K
-  intro v
-  have h := mapDomain_localDegree K L v
-  by_contra! hv
-  rw [mapDomain_apply, Finset.sum_eq_zero fun w hw ↦ (hv w (by simpa using hw)).elim] at h
-  exact (Module.finrank_pos (R := K) (M := L)).ne h
-
 end Fibres
 
 section Tower
@@ -222,7 +218,8 @@ omit [NumberField L] in
 
 omit [NumberField L] in
 /-- An automorphism of `L` over `K` does not change the place of `K` below. -/
-@[simp] theorem under_smul (σ : L ≃ₐ[K] L) (v : Place L) : under K (σ • v) = under K v := by
+@[simp] theorem _root_.AlgEquiv.placeUnder_smul (σ : L ≃ₐ[K] L) (v : Place L) :
+    under K (σ • v) = under K v := by
   rw [← σ.restrictNormal_smul_placeUnder (K := K), Subsingleton.elim (σ.restrictNormal K) 1]
   exact one_smul (K ≃ₐ[K] K) (under K v)
 
