@@ -70,6 +70,10 @@ gives the functor `F` with `a • s x = s y · F a`
   smooth bundle over a Lie groupoid, with smooth multiplication on `G`, is a smooth groupoid action.
 * `TauCeti.PrincipalOrbibundle.contMDiff_transitionFunctor_map`: when `G` is a Lie group and the
   source and target maps are smooth, transition functors along smooth sections are smooth.
+* `TauCeti.PrincipalOrbibundle.transitionFunctor_op_smul_map`: the change of the transition functor
+  with the section.
+* `TauCeti.PrincipalOrbibundle.isotropyHom_section`: the isotropy homomorphism at a point of a
+  section is the restriction of the transition functor.
 * `TauCeti.PrincipalOrbibundle.isotropyHom_op_smul` and
   `TauCeti.PrincipalOrbibundle.isotropyHom_act`: the isotropy homomorphism under the right action
   and along an arrow.
@@ -97,7 +101,7 @@ public section
 noncomputable section
 
 open Bundle CategoryTheory MulOpposite TauCeti.PrincipalBundle
-open TauCeti.ManifoldTotalSpace (homeomorph proj)
+open TauCeti.ManifoldTotalSpace (equivSigma equivSigma_apply equivSigma_symm_apply homeomorph proj)
 open scoped Manifold ContDiff Topology
 
 namespace TauCeti
@@ -166,26 +170,22 @@ private def fibers : C ⥤ Type _ where
   map_id x := by ext p; simp
   map_comp a b := by ext p; simp
 
-/-- The charted total space as the sigma type of the fibres. -/
-private def totalSpaceEquivSigma : ManifoldTotalSpace G P ≃ Σ x, ρ.fibers.obj x :=
-  (homeomorph G P).symm.toEquiv.trans
-    { toFun v := ⟨v.proj, v.snd⟩
-      invFun v := ⟨v.1, v.2⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-
 /-- A principal orbibundle is a groupoid action on the projection of the total space of `P`: an
 arrow `a` sends a point over its source to its image under the action of `a`, over the target. -/
 @[instance_reducible]
 def toGroupoidAction : GroupoidAction C (proj G P) :=
-  GroupoidAction.ofEquiv (p := Sigma.fst) ρ.totalSpaceEquivSigma fun _ ↦ rfl
+  GroupoidAction.ofEquiv (p := Sigma.fst) (X := Σ x, ρ.fibers.obj x) (equivSigma G P) fun v ↦
+    congrArg Sigma.fst (equivSigma_apply v)
 
 theorem toGroupoidAction_act (a : Quiver.Total C) (v : ManifoldTotalSpace G P)
     (h : a.left = proj G P v) :
     ρ.toGroupoidAction.act a v h = homeomorph G P
       ⟨a.right, ρ.act (Quiver.homOfEq a.hom h rfl) ((homeomorph G P).symm v).snd⟩ :=
-  -- The action of the functor of fibres on its total space, carried along `totalSpaceEquivSigma`.
-  GroupoidAction.act_ofEquiv (p := Sigma.fst) ρ.totalSpaceEquivSigma (fun _ ↦ rfl) a v h
+  -- The action of the functor of fibres on its total space, carried along `equivSigma`.
+  (GroupoidAction.act_ofEquiv (X := Σ x, ρ.fibers.obj x) (equivSigma G P)
+    (fun v ↦ congrArg Sigma.fst (equivSigma_apply v)) a v h).trans <|
+  (congrArg (equivSigma G P).symm (GroupoidAction.act_congr (X := Σ x, ρ.fibers.obj x) rfl
+    (equivSigma_apply v) _ h)).trans (equivSigma_symm_apply _)
 
 /-- An arrow `a : x ⟶ y` sends the point `p` over `x` to the point `a • p` over `y`. -/
 @[simp]
@@ -308,6 +308,15 @@ theorem act_op_smul_section {x y : C} (a : x ⟶ y) (g : G) :
     ρ.act a (op g • s x) = op ((ρ.transitionFunctor s).map a * g : G) • s y := by
   rw [map_smul, op_mul, mul_smul, ← (ρ.transitionFunctor_map_eq_iff s a _).1 rfl]
 
+/-- **Change of section**: moving the section by `g` multiplies the value of the transition functor
+at `a : x ⟶ y` by `(g y)⁻¹` on the left and by `g x` on the right. -/
+@[simp]
+theorem transitionFunctor_op_smul_map (g : C → G) {x y : C} (a : x ⟶ y) :
+    ((ρ.transitionFunctor fun x ↦ op (g x) • s x).map a : G) =
+      (g y)⁻¹ * ((ρ.transitionFunctor s).map a : G) * g x := by
+  rw [transitionFunctor_map, map_smul, division_smul_right, division_smul_left,
+    transitionFunctor_map]
+
 /-- If `G` is a `C^n` Lie group and the source and target maps of the total arrows are `C^n`, the
 transition functor along a `C^n` section is `C^n` in the total arrow. -/
 theorem contMDiff_transitionFunctor_map [LieGroup IG n G]
@@ -348,7 +357,14 @@ theorem isotropyHom_eq_iff {p : P x} {f : End x} {g : G} :
     ρ.isotropyHom p f = g ↔ ρ.act f.asHom p = op g • p := by
   rw [isotropyHom_apply, division_eq_iff, eq_comm]
 
+/-- On the arrows `x ⟶ x`, the transition functor along a section `s` is the isotropy homomorphism
+at the point `s x`. -/
+theorem isotropyHom_section (s : ∀ x, P x) (f : End x) :
+    ρ.isotropyHom (s x) f = (ρ.transitionFunctor s).map f.asHom := by
+  rw [isotropyHom_apply, transitionFunctor_map]
+
 /-- Moving the point by `g` conjugates the isotropy homomorphism by `g⁻¹`. -/
+@[simp]
 theorem isotropyHom_op_smul (p : P x) (g : G) (f : End x) :
     ρ.isotropyHom (op g • p) f = g⁻¹ * ρ.isotropyHom p f * g := by
   rw [isotropyHom_apply, map_smul, division_smul_right, division_smul_left, isotropyHom_apply]
