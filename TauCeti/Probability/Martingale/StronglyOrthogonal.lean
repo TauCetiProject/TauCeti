@@ -551,14 +551,6 @@ variable [Nonempty ι] [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [CompleteSpace E] [IsFiniteMeasure P] {ℱ : Filtration ι m}
   {p q : ℝ≥0∞} [p.HolderConjugate q] {M N : ι → Ω → E} {τ σ : Ω → WithTop ι}
 
-/-- Stopping a martingale with almost surely right-continuous paths keeps its value at time `t` in
-`Lᵖ`, for `1 ≤ p`. -/
-private theorem memLp_stoppedProcess_of_isRightContinuous (hM : Martingale M ℱ P)
-    (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (hp : 1 ≤ p) {t : ι}
-    (hMp : MemLp (M t) p P) : MemLp (stoppedProcess M τ t) p P :=
-  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
-    ((hM.eLpNorm_stoppedProcess_le hMc hτ hp t).trans_lt hMp.eLpNorm_lt_top)
-
 /-- A process `M` stopped at `τ` is strongly orthogonal to the part `N - N^τ` after `τ` of a
 martingale `N` with almost surely right-continuous paths, provided that the stopped processes `M^τ`
 and `N^τ` are strongly adapted and that the inner products `⟪M^τ, N - N^τ⟫` are integrable. The
@@ -589,13 +581,10 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub
     (hMτ : StronglyAdapted ℱ (stoppedProcess M τ)) (hNτ : StronglyAdapted ℱ (stoppedProcess N τ))
     (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
     (hMp : ∀ t, MemLp (M t) p P) (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) :
-    IsStronglyOrthogonal (stoppedProcess M τ) (N - stoppedProcess N τ) ℱ P := by
-  have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
-  have hq : 1 ≤ q := ENNReal.HolderConjugate.one_le q p
-  exact hN.isStronglyOrthogonal_stoppedProcess_sub_of_integrable_inner hNc hMτ hNτ hτ
-    fun t ↦ MemLp.integrable_inner_of_holderConjugate
-      (memLp_stoppedProcess_of_isRightContinuous hM hMc hτ hp (hMp t))
-      ((hNq t).sub (memLp_stoppedProcess_of_isRightContinuous hN hNc hτ hq (hNq t)))
+    IsStronglyOrthogonal (stoppedProcess M τ) (N - stoppedProcess N τ) ℱ P :=
+  hN.isStronglyOrthogonal_stoppedProcess_sub_of_integrable_inner hNc hMτ hNτ hτ
+    fun t ↦ MemLp.integrable_inner_of_holderConjugate (hM.memLp_stoppedProcess hMc hτ (hMp t))
+      ((hNq t).sub (hN.memLp_stoppedProcess hNc hτ (hNq t)))
 
 namespace IsStronglyOrthogonal
 
@@ -675,11 +664,10 @@ theorem stoppedProcess_left (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingal
     (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
     (hMp : ∀ t, MemLp (M t) p P) (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) :
     IsStronglyOrthogonal (stoppedProcess M τ) N ℱ P :=
-  have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
   h.stoppedProcess_left_of_integrable_inner hN hMτ hNc
     (by filter_upwards [hMc, hNc] with ω h₁ h₂ u using (h₁ u).inner (h₂ u)) hτ
-    fun t ↦ MemLp.integrable_inner_of_holderConjugate
-      (memLp_stoppedProcess_of_isRightContinuous hM hMc hτ hp (hMp t)) (hNq t)
+    fun t ↦ MemLp.integrable_inner_of_holderConjugate (hM.memLp_stoppedProcess hMc hτ (hMp t))
+      (hNq t)
 
 /-- Let the martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents and almost
 surely right-continuous paths, be strongly orthogonal. If the stopped process `N^τ` is strongly
@@ -702,11 +690,10 @@ theorem stoppedProcess_stoppedProcess (h : IsStronglyOrthogonal M N ℱ P) (hM :
     (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω)) (hMp : ∀ t, MemLp (M t) p P)
     (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ) :
     IsStronglyOrthogonal (stoppedProcess M τ) (stoppedProcess N σ) ℱ P :=
-  have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
   (h.stoppedProcess_left hM hN hMτ hMc hNc hMp hNq hτ).stoppedProcess_right
     (hM.stoppedProcess_of_stronglyAdapted_stoppedProcess hMτ hMc hτ) hN hNσ
     (hMc.mono fun _ h ↦ h.stoppedProcess) hNc
-    (fun t ↦ memLp_stoppedProcess_of_isRightContinuous hM hMc hτ hp (hMp t)) hNq hσ
+    (fun t ↦ hM.memLp_stoppedProcess hMc hτ (hMp t)) hNq hσ
 
 end IsStronglyOrthogonal
 

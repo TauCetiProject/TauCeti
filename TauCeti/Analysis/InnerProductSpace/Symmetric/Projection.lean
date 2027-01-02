@@ -54,6 +54,8 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
   `x - P x ∈ Uᗮ` for every `x` is symmetric.
 * `LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le`: an idempotent endomorphism
   is a symmetric projection if and only if it does not increase norms.
+* `IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le`: an idempotent endomorphism with
+  `‖x - p x‖ ≤ ‖x‖` is a symmetric projection.
 -/
 
 public section
@@ -155,6 +157,14 @@ theorem IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le {p : E →ₗ[�
       rw [map_sub, LinearMap.mem_ker.1 v.property, sub_zero, ← mul_apply_eq_comp, hp.eq]
     simpa only [sub_zero, hv] using h (p x - v)
   simpa using (Submodule.norm_eq_iInf_iff_inner_eq_zero _ (zero_mem _)).1 hmin w hw
+
+/-- An idempotent linear endomorphism `P` of an inner product space with `‖x - P x‖ ≤ ‖x‖` for
+every `x` is a symmetric projection. Continuity of `P` is not assumed. -/
+theorem _root_.IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le {P : E →ₗ[𝕜] E}
+    (hP : IsIdempotentElem P) (h : ∀ x, ‖x - P x‖ ≤ ‖x‖) : P.IsSymmetricProjection := by
+  -- `1 - P` is idempotent and does not increase norms, so it is a symmetric projection
+  have h' := (IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le hP.one_sub).2 h
+  exact ⟨hP, by simpa using IsSymmetric.one.sub h'.isSymmetric⟩
 
 end LinearMap
 

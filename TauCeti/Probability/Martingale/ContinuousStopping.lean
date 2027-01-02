@@ -38,6 +38,8 @@ gives the following, with no progressivity assumption:
   `‖M^τ_s‖_p ≤ ‖M_s‖_p`, for `1 ≤ p ≤ ∞`;
 * `MeasureTheory.Martingale.memLp_stoppedValue`: `M_τ ∈ Lᵖ` when `M_t ∈ Lᵖ`, for `1 ≤ p ≤ ∞`;
 * `MeasureTheory.Martingale.integrable_stoppedProcess`: `M^τ_s` is integrable at every time `s`;
+* `MeasureTheory.Martingale.memLp_stoppedProcess`: `M^τ_s ∈ Lᵖ` when `M_s ∈ Lᵖ`, for every
+  exponent `p`;
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq`: `∫_A M_τ = ∫_A M_t` for every event `A` of
   the past of `τ`, and `MeasureTheory.Martingale.setIntegral_indicator_stoppedValue_eq` is the same
   statement on the event `{τ ≤ t}` for an unbounded `τ`;
@@ -198,6 +200,17 @@ theorem integrable_stoppedProcess (hM : Martingale M ℱ μ)
   rw [stoppedProcess_eq_stoppedValue]
   exact hM.integrable_stoppedValue hcont ((isStoppingTime_const ℱ t).min hτ)
     fun _ ↦ min_le_left _ _
+
+/-- A martingale with almost surely right-continuous paths, stopped at any stopping time, belongs to
+`Lᵖ` at time `t` whenever the martingale does, for every exponent `p`. No progressivity is
+needed. -/
+theorem memLp_stoppedProcess (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
+    (hτ : IsStoppingTime ℱ τ) (ht : MemLp (M t) p μ) :
+    MemLp (MeasureTheory.stoppedProcess M τ t) p μ := by
+  rcases le_total p 1 with hp | hp
+  · exact (memLp_one_iff_integrable.2 (hM.integrable_stoppedProcess hcont hτ t)).mono_exponent hp
+  · exact (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
+      ((hM.eLpNorm_stoppedProcess_le hcont hτ hp t).trans_lt ht.eLpNorm_lt_top)
 
 /-- For a martingale with almost surely right-continuous paths and a stopping time `τ ≤ t`, the
 values at `τ` and at `t` have the same integral over every event of the past of `τ`. No

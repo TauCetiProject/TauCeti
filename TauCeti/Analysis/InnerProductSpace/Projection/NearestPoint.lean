@@ -14,10 +14,9 @@ import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 # The derivative of a nearest-point projection
 
 An idempotent bounded operator `P` on an inner product space for which `‖x - P x‖ ≤ ‖x‖` for every
-`x` is the orthogonal projection onto its range: `1 - P` is an idempotent which does not increase
-norms, hence an orthogonal projection
-(`LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le`). In particular the range of
-`P` admits an orthogonal projection, also when the space is not complete.
+`x` is the orthogonal projection onto its range, by
+`IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le`. In particular the range of `P` admits
+an orthogonal projection, also when the space is not complete.
 
 If a map `r` satisfies `‖z - r z‖ ≤ ‖z - y‖` for `z` near a point `y`, as a nearest-point projection
 onto a set containing `y` does, then its derivative `D` at `y` satisfies `‖v - D v‖ ≤ ‖v‖`. Hence
@@ -25,10 +24,8 @@ an idempotent derivative of such a map is an orthogonal projection.
 
 ## Main results
 
-* `IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le`: an idempotent linear map with
-  `‖x - P x‖ ≤ ‖x‖` is a symmetric projection.
-* `IsIdempotentElem.eq_starProjection_of_norm_sub_apply_le`: such an operator is the orthogonal
-  projection onto its range.
+* `IsIdempotentElem.eq_starProjection_of_norm_sub_apply_le`: an idempotent bounded operator with
+  `‖x - P x‖ ≤ ‖x‖` is the orthogonal projection onto its range.
 * `HasFDerivAt.norm_sub_apply_le_of_eventually_norm_sub_le`: the bound on the derivative.
 * `HasFDerivAt.eq_starProjection_of_eventually_norm_sub_le`: an idempotent derivative at `y` of a
   map moving the points `z` near `y` by at most `‖z - y‖` is an orthogonal projection.
@@ -58,14 +55,6 @@ end NormedSpace
 section InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- An idempotent linear endomorphism `P` of an inner product space with `‖x - P x‖ ≤ ‖x‖` for
-every `x` is a symmetric projection. Continuity of `P` is not assumed. -/
-theorem IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le {P : E →ₗ[𝕜] E}
-    (hP : IsIdempotentElem P) (h : ∀ x, ‖x - P x‖ ≤ ‖x‖) : P.IsSymmetricProjection := by
-  -- `1 - P` is idempotent and does not increase norms, so it is a symmetric projection
-  have h' := (LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le hP.one_sub).2 h
-  exact ⟨hP, by simpa using LinearMap.IsSymmetric.one.sub h'.isSymmetric⟩
 
 /-- An idempotent bounded operator `P` on an inner product space with `‖x - P x‖ ≤ ‖x‖` for every
 `x` is the orthogonal projection onto its range. -/
