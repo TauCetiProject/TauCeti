@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Approximation.Rational.Basic
 import Mathlib.Topology.Instances.Sign
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Algebra.Polynomial.EvenComp
 import TauCeti.Analysis.Approximation.Rational.AbsLowerBound
 import TauCeti.Analysis.Approximation.Rational.Newman
@@ -81,26 +83,6 @@ theorem exists_mem_rationalSet_apply_eq_apply_sq {s : C(Icc 0 b, ℝ)}
   · intro x y hy
     exact congrArg s (Subtype.ext hy.symm)
 
-private theorem add_ne_zero_of_mul_pos {u v : ℝ} (h : 0 < u * v) : u + v ≠ 0 := fun h0 ↦ by
-  rw [eq_neg_of_add_eq_zero_left h0] at h
-  linarith [mul_self_nonneg v]
-
-/-- With denominators of the same strict sign, the mediant is a convex combination
-of the two quotients. -/
-private theorem mediant_mem_uIcc {a b u v : ℝ} (hx : 0 < u * v) :
-    (a + b) / (u + v) ∈ uIcc (a / u) (b / v) := by
-  have hD := add_ne_zero_of_mul_pos hx
-  have hu := left_ne_zero_of_mul hx.ne'
-  have hv := right_ne_zero_of_mul hx.ne'
-  have hweight {w z : ℝ} (h : 0 < w * z) : 0 ≤ w / (w + z) := by
-    rw [← mul_div_mul_right _ _ (add_ne_zero_of_mul_pos h)]
-    exact div_nonneg (by nlinarith [mul_self_nonneg w]) (mul_self_nonneg _)
-  have hconv : Convex ℝ (uIcc (a / u) (b / v)) := convex_uIcc _ _
-  have h := hconv left_mem_uIcc right_mem_uIcc (hweight hx)
-    (add_comm v u ▸ hweight (mul_comm u v ▸ hx)) (by rw [← add_div, div_self hD])
-  rwa [smul_eq_mul, smul_eq_mul, div_mul_div_cancel₀' hu, div_mul_div_cancel₀' hv,
-    ← add_div] at h
-
 /-- If `r` is a rational function of type `(m, n)` on `[-a, a]` and `b ≤ a²`, then there is a
 rational function `s` of type `(⌊m / 2⌋, ⌊n / 2⌋)` on `[0, b]` such that `s(x²)` lies between `r(x)`
 and `r(-x)` for every `x` in `[-a, a]` with `x² ≤ b`. -/
@@ -129,7 +111,9 @@ theorem exists_mem_rationalSet_apply_sq_mem_uIcc {r : C(Icc (-a) a, ℝ)}
     rintro y ⟨hy0, hyb⟩
     have hy : √y ≤ a := (sqrt_le_left ha).2 (hyb.trans hb)
     rw [← sq_sqrt hy0, heven]
-    exact add_ne_zero_of_mul_pos (hpos _ ⟨(neg_nonpos.2 ha).trans (sqrt_nonneg y), hy⟩)
+    have h := hpos _ ⟨(neg_nonpos.2 ha).trans (sqrt_nonneg y), hy⟩
+    simpa only [one_mul] using
+      mul_add_mul_ne_zero_of_mul_pos h zero_le_one zero_le_one (by positivity)
   refine ⟨⟨fun y ↦ p₀.eval (y : ℝ) / q₀.eval (y : ℝ),
     Continuous.div (by fun_prop) (by fun_prop) fun y ↦ hne y y.property⟩,
     mem_rationalSet_iff_exists_polynomial.2 ⟨p₀, q₀,
