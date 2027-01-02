@@ -9,6 +9,10 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Tight
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # The Donsker–Varadhan variational formula for relative entropy
@@ -37,6 +41,11 @@ both the coupling and the reference measure move.
 * `TauCeti.ofReal_integral_sub_integral_exp_sub_one_le_klDiv` and
   `TauCeti.ofReal_integral_sub_log_integral_exp_le_klDiv`: the variational lower bounds, for
   every integrable `f` with integrable `exp ∘ f`.
+* `TauCeti.ofReal_exp_integral_sub_klDiv_le_lintegral`: the first bound solved for the exponential
+  moment, `exp (∫ g dμ - klDiv μ ν + ν.real univ - 1) ≤ ∫⁻ exp f dν`, for a probability measure `μ`
+  of finite relative entropy with respect to an arbitrary measure `ν`, an arbitrary function `f` and
+  a `μ`-integrable `g` with `g ≤ f` almost everywhere for `μ`. For infinite `ν` the term
+  `ν.real univ` is `0`.
 * `TauCeti.integrable_of_integrable_exp_of_klDiv_ne_top`: a nonnegative function with an
   exponential moment under `μ` is integrable under every probability measure of finite relative
   entropy with respect to `μ`.
@@ -216,6 +225,60 @@ theorem ofReal_integral_sub_log_integral_exp_le_klDiv [IsProbabilityMeasure μ]
   rw [integral_sub hf (integrable_const _), integral_sub hef' (integrable_const _), hexp,
     integral_div, div_self hZ.ne']
   simp
+
+/-- **Variational lower bound, solved for the exponential moment.** Let `μ` be a probability measure
+of finite relative entropy with respect to `ν`, and let `g` be `μ`-integrable with `g ≤ f` almost
+everywhere for `μ`. Then `exp (∫ g dμ - klDiv μ ν + ν univ - 1) ≤ ∫⁻ exp f dν`. No measurability of
+`f` is assumed, and `f` need not be `μ`-integrable. The measure `ν` is arbitrary; if it is infinite,
+then `ν univ` is read as the real number `0`. -/
+theorem ofReal_exp_integral_sub_klDiv_le_lintegral [IsProbabilityMeasure μ] {g : α → ℝ}
+    (h : klDiv μ ν ≠ ∞) (hg : Integrable g μ) (hgf : ∀ᵐ x ∂μ, g x ≤ f x) :
+    ENNReal.ofReal (exp (∫ x, g x ∂μ - (klDiv μ ν).toReal + ν.real univ - 1)) ≤
+      ∫⁻ x, ENNReal.ofReal (exp (f x)) ∂ν := by
+  rcases eq_or_ne (∫⁻ x, ENNReal.ofReal (exp (f x)) ∂ν) ∞ with hf | hf
+  · exact hf ▸ le_top
+  obtain ⟨hμν, hllr⟩ := klDiv_ne_top_iff.1 h
+  -- `μ` has a density: it is carried by a set on which `ν` is σ-finite
+  have : μ.HaveLebesgueDecomposition ν := by
+    obtain ⟨s, hsμ, hs, hsf⟩ := (hgf.and hg.1.ae_eq_mk).exists_measurable_mem
+    have hexp : Integrable (fun x ↦ exp (hg.1.mk g x)) (ν.restrict s) :=
+      (lintegral_ofReal_ne_top_iff_integrable hg.1.measurable_mk.exp.aestronglyMeasurable
+        (ae_of_all _ fun _ ↦ (exp_pos _).le)).1 <| ne_top_of_le_ne_top hf <|
+          (setLIntegral_mono' hs fun x hx ↦ by
+            rw [← (hsf x hx).2]
+            gcongr
+            exact (hsf x hx).1).trans (setLIntegral_le_lintegral s _)
+    have := Measure.sigmaFinite_of_integrable_exp hexp
+    have hac : μ ≪ ν.restrict s := by
+      rw [← Measure.restrict_eq_self_of_ae_mem hsμ]
+      exact hμν.restrict s
+    rw [← Measure.withDensity_rnDeriv_eq _ _ hac, ← withDensity_indicator hs]
+    exact Measure.haveLebesgueDecomposition_withDensity ν
+      ((Measure.measurable_rnDeriv _ _).indicator hs)
+  have hint := hg.sub hllr
+  calc _ ≤ ENNReal.ofReal (exp (∫ x, (g x - llr μ ν x) ∂μ)) := by
+        rw [integral_sub hg hllr, klDiv_of_ac_of_integrable hμν hllr,
+          ENNReal.toReal_ofReal', probReal_univ (μ := μ)]
+        refine ENNReal.ofReal_le_ofReal (exp_le_exp.2 ?_)
+        linarith [le_max_left (∫ x, llr μ ν x ∂μ + ν.real univ - 1) 0]
+    _ ≤ ∫⁻ x, ENNReal.ofReal (exp (g x - llr μ ν x)) ∂μ :=
+        ofReal_exp_integral_le_lintegral_ofReal_exp hint
+    _ = ∫⁻ x, μ.rnDeriv ν x * ENNReal.ofReal (exp (g x - llr μ ν x)) ∂ν :=
+        (lintegral_rnDeriv_mul_of_withDensity_absolutelyContinuous
+          hint.aemeasurable.exp.ennreal_ofReal
+          ((withDensity_absolutelyContinuous _ _).trans hμν)).symm
+    _ ≤ _ := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hμν.ae_rnDeriv_ne_zero_imp_of_ae hgf, exp_llr μ ν,
+          Measure.rnDeriv_lt_top μ ν] with x hx hllrx hfin
+        rcases eq_or_ne (μ.rnDeriv ν x) 0 with h0 | h0
+        · simp [h0]
+        rw [ite_eq_right h0] at hllrx
+        have hpos := ENNReal.toReal_pos h0 hfin.ne
+        rw [exp_sub, hllrx, ENNReal.ofReal_div_of_pos hpos, ENNReal.ofReal_toReal hfin.ne,
+          ENNReal.mul_div_cancel h0 hfin.ne]
+        gcongr
+        exact hx h0
 
 /-- **Finite relative entropy preserves integrability under an exponential moment.** If
 `exp f` is integrable with respect to a probability measure `μ`, then a function `f` that is

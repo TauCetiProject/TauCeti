@@ -11,17 +11,18 @@ public import TauCeti.Statistics.PACBayes.Risk
 /-!
 # Hoeffding's exponential moment bound for the empirical risk
 
-For a loss with values in `[0, 1]` at a hypothesis `θ` and an i.i.d. sample of size `n ≥ 1`, the
-deviation of the empirical risk from the risk has a sub-Gaussian moment generating function with
-parameter `1 / (4n)`, so for every real `β`
+For a loss that is almost everywhere measurable with values in `[0, 1]` at a hypothesis `θ` and an
+i.i.d. sample of size `n ≥ 1`, the deviation of the empirical risk from the risk has a sub-Gaussian
+moment generating function with parameter `1 / (4n)`, so for every real `β`
 `E exp (β (risk − empirical risk)) ≤ exp (β² / (8n))`, and likewise with the two risks exchanged.
 These are the exponential moment bounds for a single hypothesis that, combined with the
-PAC-Bayesian change of measure inequality `TauCeti.measure_exists_integral_gt_klDiv_add_log_le`,
-give Catoni's bound at a fixed inverse temperature.
-By Fubini's theorem the first bound also holds for the average of the exponential moment over a
-probability measure on hypotheses fixed before the sample; this averaged bound feeds the oracle
-inequality in expectation for the Gibbs posterior,
-`TauCeti.PACBayes.integral_risk_gibbsPosterior_le`.
+PAC-Bayesian change of measure inequality
+`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le`, give Catoni's bound at a fixed
+inverse temperature.
+By Fubini's theorem, for a jointly measurable loss with values in `[0, 1]` the first bound also
+holds for the average of the exponential moment over a probability measure on hypotheses fixed
+before the sample; this averaged bound feeds the oracle inequality in expectation for the Gibbs
+posterior, `TauCeti.PACBayes.integral_risk_gibbsPosterior_le`.
 
 The proof combines Hoeffding's lemma `ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc` for each
 coordinate of the sample, the independence of the coordinates under the product law

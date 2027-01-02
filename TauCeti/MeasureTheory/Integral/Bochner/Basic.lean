@@ -37,6 +37,9 @@ for set and probability integrals.
   nonpositive almost everywhere has zero integral iff it vanishes almost everywhere.
 * `MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos`: an integrable real
   function of constant sign almost everywhere with zero integral vanishes almost everywhere.
+* `MeasureTheory.Integrable.ae_eq_integral_of_integral_eq_zero_or_one`: under a probability
+  measure, an integrable function with values almost surely in `[0, 1]` and mean `0` or `1` is
+  almost surely equal to its mean.
 
 ## Completeness
 
@@ -1439,3 +1442,18 @@ theorem MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos {α 
   rcases hs with hs | hs
   · exact (integral_eq_zero_iff_of_nonneg_ae hs hf).1 h0
   · exact (integral_eq_zero_iff_of_nonpos_ae hs hf).1 h0
+
+/-- Under a probability measure (or the zero measure), an integrable function with values almost
+surely in `[0, 1]` whose mean is `0` or `1` is almost surely equal to its mean. -/
+theorem MeasureTheory.Integrable.ae_eq_integral_of_integral_eq_zero_or_one {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} [IsZeroOrProbabilityMeasure μ] {f : α → ℝ}
+    (hf : Integrable f μ) (h01 : ∀ᵐ a ∂μ, f a ∈ Set.Icc 0 1)
+    (h : ∫ a, f a ∂μ = 0 ∨ ∫ a, f a ∂μ = 1) : f =ᵐ[μ] fun _ ↦ ∫ a, f a ∂μ := by
+  rcases h with h | h
+  · rw [h]
+    exact (integral_eq_zero_iff_of_nonneg_ae (h01.mono fun _ ha ↦ ha.1) hf).1 h
+  · rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+    · simp at h
+    rw [h]
+    exact (integral_eq_iff_of_ae_le hf (integrable_const 1) (h01.mono fun _ ha ↦ ha.2)).1
+      (by simpa using h)

@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Statistics.PACBayes.Maurer.Basic
 import TauCeti.Statistics.PACBayes.Risk
@@ -18,8 +19,8 @@ import TauCeti.Statistics.PACBayes.Risk
 Let `M` be the mean of `n ≥ 1` independent variables with values in `[0, 1]` and common mean `p`.
 Maurer's inequality is the exponential moment bound `E exp (n klBin M p) ≤ 2 √n`, where `klBin` is
 the binary relative entropy `TauCeti.klBin`. Combined with the change of measure inequality
-`TauCeti.measure_exists_integral_gt_klDiv_add_log_le`, it is the source of the PAC-Bayesian bounds
-in relative entropy form.
+`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_ae_le`, it is the source of
+the PAC-Bayesian bounds in relative entropy form.
 
 The proof compares the variables with Bernoulli variables. The mean of a nonnegative function of the
 variables that is convex on the cube `[0, 1]ⁿ` is at most its mean for independent Bernoulli
@@ -37,6 +38,8 @@ variables with the same means
   variables with values in `{0, 1}` and common mean in `(0, 1)`.
 * `TauCeti.PACBayes.lintegral_exp_mul_klBin_le`: Maurer's inequality for a function with values in
   `[0, 1]` on an i.i.d. sample.
+* `TauCeti.PACBayes.lintegral_exp_mul_klBin_sub_log_le`: the same inequality normalized to an
+  exponential moment at most `1`, for samples of any size.
 
 ## References
 
@@ -52,7 +55,7 @@ almost everywhere measurable, then the common mean is the junk value `0`, and `k
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open Real (exp)
+open Real (exp log)
 
 namespace TauCeti.PACBayes
 
@@ -175,6 +178,27 @@ theorem lintegral_exp_mul_klBin_le {Z : Type*} [MeasurableSpace Z] {P : Measure 
       fun i ↦ integral_comp_eval (μ := fun _ : Fin n ↦ P) hg.aestronglyMeasurable
   · simpa using lintegral_exp_mul_klBin_le_of_eq_zero_or_one h01
       (.inl (integral_undef fun h ↦ hg h.aemeasurable))
+
+/-- **Maurer's inequality for a sample, normalized to an exponential moment at most `1`**, the form
+the change of measure inequality takes. Let `g` have values in `[0, 1]` almost surely under a
+probability measure `P` (or the zero measure), and let `S` be a sample of size `n` drawn from the
+product of `P`. The sample mean `M(S) = (∑ i, g (S i)) / n` and the mean `∫ g dP` satisfy
+`E exp (n klBin (M(S)) (∫ g dP) - log (2 √n)) ≤ 1`. For the empty sample the exponent is `0`. -/
+theorem lintegral_exp_mul_klBin_sub_log_le {Z : Type*} [MeasurableSpace Z] {P : Measure Z}
+    [IsZeroOrProbabilityMeasure P] {g : Z → ℝ} (hg01 : ∀ᵐ z ∂P, g z ∈ Icc 0 1) {n : ℕ} :
+    ∫⁻ S, ENNReal.ofReal (exp (n * klBin ((∑ i, g (S i)) / n) (∫ z, g z ∂P) - log (2 * √n)))
+        ∂(Measure.pi fun _ : Fin n ↦ P) ≤ 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rcases eq_zero_or_isProbabilityMeasure P with rfl | _
+  · rw [Measure.pi_eq_zero_of_eq_zero (k := ⟨0, Nat.pos_of_ne_zero hn⟩) rfl]
+    simp
+  have hpos : 0 < 2 * √(n : ℝ) := by positivity
+  simp_rw [Real.exp_sub, Real.exp_log hpos, ENNReal.ofReal_div_of_pos hpos, div_eq_mul_inv]
+  rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hpos).ne'),
+    ← div_eq_mul_inv]
+  refine ENNReal.div_le_of_le_mul ?_
+  simpa only [one_mul, div_eq_mul_inv] using lintegral_exp_mul_klBin_le hg01 hn
 
 /-! ### Checks -/
 
