@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.Minpoly.Field
-import Mathlib.FieldTheory.Perfect
+import Mathlib.FieldTheory.Separable
 import Mathlib.Order.Zorn
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
