@@ -20,9 +20,9 @@ every subset `T` of `X` that agrees with `φ⁻¹(S)` on the source of `φ`
 
 * `OpenPartialHomeomorph.isEmbedding_symm_comp_val_comp_val`: the restriction of `φ⁻¹` to a subset
   of `S` in the target of `φ` is a topological embedding.
-* `OpenPartialHomeomorph.exists_isOpen_range_symm_comp_val_comp_val_eq`: on a relatively open subset
-  of `S`, its range is `T` intersected with an open set, for every `T` that agrees with `φ⁻¹(S)` on
-  the source of `φ`.
+* `OpenPartialHomeomorph.IsImage.exists_isOpen_range_symm_comp_val_comp_val_eq`: on a relatively
+  open subset of `S`, its range is `T` intersected with an open set, for every `T` that agrees with
+  `φ⁻¹(S)` on the source of `φ`.
 -/
 
 public section
@@ -44,8 +44,8 @@ theorem isEmbedding_symm_comp_val_comp_val {U : Set S} (hU : ∀ y ∈ U, (y : Y
 /-- Let `T` be a set that `φ` straightens onto `S` on its source, for instance `φ⁻¹(S)`. On a
 relatively open subset `U` of `S` in the target of `φ`, the range of the restriction of `φ⁻¹` is the
 intersection of `T` with an open set. -/
-theorem exists_isOpen_range_symm_comp_val_comp_val_eq {φ : OpenPartialHomeomorph X Y} {T : Set X}
-    (hT : φ.IsImage T S) {U : Set S} (hUo : IsOpen U)
+theorem IsImage.exists_isOpen_range_symm_comp_val_comp_val_eq {φ : OpenPartialHomeomorph X Y}
+    {T : Set X} (hT : φ.IsImage T S) {U : Set S} (hUo : IsOpen U)
     (hU : ∀ y ∈ U, (y : Y) ∈ φ.target) : ∃ N : Set X, IsOpen N ∧
       range (φ.symm ∘ Subtype.val ∘ (Subtype.val : U → S)) = N ∩ T := by
   obtain ⟨O, hO, rfl⟩ := isOpen_induced_iff.1 hUo

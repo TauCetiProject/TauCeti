@@ -170,9 +170,9 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
     contMDiff_toFun := hj
     isEmbedding_toFun := φ.isEmbedding_symm_comp_val_comp_val (S := ℋ) hUt
     exists_range_eq := by
+      have hT : φ.IsImage S ℋ := fun a ha ↦ (hS a ha).symm
       obtain ⟨N, hN, hrange⟩ :=
-        OpenPartialHomeomorph.exists_isOpen_range_symm_comp_val_comp_val_eq (φ := φ) (S := ℋ)
-          (fun a ha ↦ (hS a ha).symm) U.isOpen hUt
+        hT.exists_isOpen_range_symm_comp_val_comp_val_eq U.isOpen hUt
       have h : (φ.symm ∘ ℋ.subtypeL) ((⟨0, hU0⟩ : U) : ℋ) ∈ N ∩ S := hrange ▸ ⟨⟨0, hU0⟩, rfl⟩
       exact ⟨N, hN.mem_nhds (by simpa [hψ0] using h.1), hrange⟩
     map_zero' := by simp [hψ0]
