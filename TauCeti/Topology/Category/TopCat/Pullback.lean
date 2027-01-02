@@ -13,6 +13,7 @@ public import Mathlib.Topology.Homotopy.TopCat.Basic
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.Category.TopCat.Fiber
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 import TauCeti.Topology.Constructions.Basic
 
 /-!
@@ -662,3 +663,39 @@ lemma pullbackPathComponent_ι_app (n : ℕ) :
 end PathComponent
 
 end CategoryTheory.Limits.Cocone
+
+namespace TopCat.Hom
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable {B B' : TopCat.{u}} (g : B' ⟶ B) (F : TopCat.{u})
+
+/-- The base change `B' ×_B (B × F)` of the first projection `B × F ⟶ B` along `g : B' ⟶ B` is
+`B' × F`, by `(b', (b, y)) ↦ (b', y)`. -/
+noncomputable def pullbackFstProductIso :
+    _root_.TopCat.of { x : B' × ↑(B ⊗ F) // g x.1 = fst B F x.2 } ≅ B' ⊗ F :=
+  (_root_.TopCat.isPullback_pullbackSnd_pullbackFst g (fst B F)).flip.isoIsPullback _ _
+    (TauCeti.isPullback_fst_whiskerRight g F)
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_hom_fst :
+    (pullbackFstProductIso g F).hom ≫ fst B' F = pullbackFst g (fst B F) := by
+  simp [pullbackFstProductIso]
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_hom_snd :
+    (pullbackFstProductIso g F).hom ≫ snd B' F = pullbackSnd g (fst B F) ≫ snd B F := by
+  unfold pullbackFstProductIso
+  rw [← whiskerRight_snd g F, IsPullback.isoIsPullback_hom_snd_assoc]
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_inv_pullbackFst :
+    (pullbackFstProductIso g F).inv ≫ pullbackFst g (fst B F) = fst B' F := by
+  simp [pullbackFstProductIso]
+
+@[reassoc (attr := simp)]
+lemma pullbackFstProductIso_inv_pullbackSnd :
+    (pullbackFstProductIso g F).inv ≫ pullbackSnd g (fst B F) = g ▷ F := by
+  simp [pullbackFstProductIso]
+
+end TopCat.Hom

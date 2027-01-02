@@ -415,6 +415,10 @@ lemma preimageSkeleton_def (f : E → X) (q : ℤ) :
 lemma mem_preimageSkeleton_iff (f : E → X) (q : ℤ) (x : E) :
     x ∈ preimageSkeleton C f q ↔ f x ∈ skeletonLT C ((q + 1).toNat : ℕ∞) := Iff.rfl
 
+/-- Membership in a pulled-back skeletal filtration is tested on the image. -/
+lemma mem_preimageSkeleton_iff_mem_preimageSkeleton_id (f : E → X) (q : ℤ) (x : E) :
+    x ∈ preimageSkeleton C f q ↔ f x ∈ preimageSkeleton C id q := Iff.rfl
+
 /-- For `q = k - 1`, the stage `q` of the skeletal filtration is the preimage of
 `skeletonLT C k`. -/
 lemma preimageSkeleton_eq_preimage_skeletonLT (f : E → X) (k : ℕ) (q : ℤ) (hq : q = k - 1) :

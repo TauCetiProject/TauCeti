@@ -22,8 +22,8 @@ retracts `Sⁿ × F` onto the fibre over the pole. So for `n ≥ 1` its two colu
 `F` on every page: `E^r_{0,q} ≅ Hq(F; R)`
 (`TauCeti.TopCat.sphereProdSerreSpectralSequencePageXIsoPole`) and `E^r_{n,q} ≅ Hq(F; R)`
 (`TauCeti.TopCat.sphereProdSerreSpectralSequencePageXIsoTopCell`) for all `r ≥ 1`.
-Over a field the Serre spectral sequence of a product over any CW complex degenerates at the second
-page (`TauCeti.TopCat.serreSpectralSequence_fst_degeneratesAt`).
+Over any ring the Serre spectral sequence of a product over any CW complex degenerates at the second
+page (`TopCat.serreSpectralSequence_fst_degeneratesAt`).
 
 ## The product `S² × S¹ → S²`
 
