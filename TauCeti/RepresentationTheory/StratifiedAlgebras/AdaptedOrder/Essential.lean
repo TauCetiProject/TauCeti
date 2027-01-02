@@ -57,18 +57,8 @@ theorem essentialLE_le_iff (s : Preorder I) :
     essentialLE D E ≤ s.le ↔
       (∀ i, D.supportedOn {j | s.le j i} (standardQuotient D.P i)) ∧
       ∀ i, D.supportedOn {j | s.le j i} (costandard E i) := by
-  constructor
-  · intro h
-    constructor
-    · exact fun i ↦ (D.supportedOn_iff _ _).mpr fun j hj f ↦
-        Classical.byContradiction fun hf ↦ hj (h j i (.single (.inl ⟨f, hf⟩)))
-    · exact fun i ↦ (D.supportedOn_iff _ _).mpr fun j hj f ↦
-        Classical.byContradiction fun hf ↦ hj (h j i (.single (.inr ⟨f, hf⟩)))
-  · rintro ⟨h, h'⟩
-    refine Relation.reflTransGen_le_of_le (r := s.le) ?_
-    rintro j i (⟨f, hf⟩ | ⟨f, hf⟩)
-    · exact D.mem_of_supportedOn_of_ne_zero (h i) f hf
-    · exact D.mem_of_supportedOn_of_ne_zero (h' i) f hf
+  simpa only [essentialLE, Relation.map_id_id, id_eq] using
+    D.reflTransGen_map_le_iff_supportedOn (standardQuotient D.P) (costandard E) id s.le
 
 end Relation
 

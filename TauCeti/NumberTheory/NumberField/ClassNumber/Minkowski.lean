@@ -6,17 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.ClassNumber
+public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.RingTheory.ClassGroup.HeightOneSpectrum
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.StretchedBall
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.RingTheory.DedekindDomain.SInteger.ClassGroup
+import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Insert
 
 /-!
 # The Minkowski bound for the class group
 
 The Minkowski constant `minkowskiConstant` is positive and at most one. The real ideal-class
 cutoff `minkowskiClassBound` lies between one and the square root of the absolute discriminant
-(`one_le_minkowskiClassBound` and `minkowskiClassBound_le_sqrt_abs_discr`).
+(`one_le_minkowskiClassBound` and `minkowskiClassBound_le_sqrt_abs_discr`). It is at most the
+threshold of Minkowski's theorem for the stretched Euclidean balls of the mixed space
+(`minkowskiClassBound_le_convexBodySumSqConst`).
 
 Every ideal class of a number field contains a nonzero integral ideal of norm at most the
 Minkowski bound, so the class number is at most the number of such ideals
@@ -26,7 +33,11 @@ every real `b` such that each ideal class contains a nonzero integral ideal of n
 
 The classes of prime ideals of norm at most the Minkowski bound generate the class group of
 any number field (`closure_classGroupMk_image_absNorm_le_eq_top`). Both the ideal count and
-the generating set can use the square root of the absolute discriminant as a norm cutoff.
+the generating set can use the square root of the absolute discriminant as a norm cutoff. If `S`
+contains these primes, the `S`-integers are a principal ideal domain
+(`isPrincipalIdealRing_integer_of_forall_absNorm_le`), and for every prime `v` of larger norm there
+is a unit away from `S ∪ {v}` of order one at `v`
+(`exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm`).
 
 The proof uses Mathlib's `NumberField.exists_ideal_in_class_of_norm_le` and the prime-support
 criterion `ClassGroup.mk0_mem_closure_of_count_eq`: every prime factor of a small integral
@@ -38,6 +49,8 @@ ideal has norm at most that of the ideal.
 * K. Conrad, *Class group calculations by Minkowski bound*, §1.
 * O. Bordellès, *An inequality for the class number*, J. Inequal. Pure Appl. Math. 7 (2006),
   Art. 87, Lemma 1.1.
+* R. P. Groenewegen, *Bounds for computing the tame kernel*, Math. Comp. **73** (2004),
+  1443–1458, Lemma 4 (the unit of order one).
 -/
 
 public section
@@ -119,6 +132,50 @@ theorem minkowskiClassBound_le_sqrt_abs_discr :
   rw [minkowskiClassBound_def]
   exact mul_le_of_le_one_left (Real.sqrt_nonneg _) (minkowskiConstant_le_one K)
 
+open MeasureTheory _root_.NumberField _root_.NumberField.mixedEmbedding
+  _root_.TauCeti.NumberField.mixedEmbedding in
+open scoped Classical in
+/-- **Comparison of the two Minkowski bounds.** The bound for the norm of an ideal in a given ideal
+class that Minkowski's theorem gives for the convex bodies
+`NumberField.mixedEmbedding.convexBodySum` is at most the threshold
+`TauCeti.NumberField.mixedEmbedding.convexBodySumSqConst K` of the stretched balls: the ball
+`convexBodySumSq 1 1` is contained in the body of the points with `∑ w, mult w * |x_w| ≤ n`, where
+`n = [K : ℚ]`. -/
+theorem minkowskiClassBound_le_convexBodySumSqConst :
+    minkowskiClassBound K ≤ convexBodySumSqConst K := by
+  have hd := convexBodySumSqConst_pos K
+  have hn : (0 : ℝ) < finrank ℚ K := by exact_mod_cast finrank_pos
+  have hF : (0 : ℝ) < convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K :=
+    mul_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 (convexBodySumFactor_ne_zero K))) (pow_pos hn _)
+  have hsub : convexBodySumSq 1 1 ⊆ convexBodySum K (finrank ℚ K) := by
+    simpa using convexBodySumSq_one_subset_convexBodySum (K := K) (t := 1)
+  have hV : volume.real (convexBodySum K (finrank ℚ K)) =
+      convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K := by
+    simp [measureReal_def, convexBodySum_volume]
+  -- the comparison of the volumes of `convexBodySumSq 1 1` and of the larger body
+  have hvol : 2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| / convexBodySumSqConst K ≤
+      convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K := by
+    have hr : (2 : ℝ) ^ finrank ℚ K * (2 ^ nrComplexPlaces K)⁻¹ =
+        2 ^ (nrRealPlaces K + nrComplexPlaces K) := by
+      rw [← card_add_two_mul_card_eq_rank K, two_mul, ← add_assoc, pow_add _ (_ + _),
+        mul_inv_cancel_right₀ (by positivity)]
+    have h := measureReal_mono (μ := volume) hsub (by
+      rw [convexBodySum_volume]; exact ENNReal.mul_ne_top ENNReal.coe_ne_top (by simp))
+    rw [hV, volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul _ zero_le_one,
+      covolume_integerLattice, inv_pow, ← mul_assoc, hr] at h
+    simpa [div_eq_mul_inv] using h
+  -- the classical bound is the threshold of the larger body
+  have hclass : minkowskiClassBound K * (convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K) =
+      2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| := by
+    have h2 : (2 : ℝ) ^ nrComplexPlaces K =
+        (4 / Real.pi) ^ nrComplexPlaces K * (Real.pi / 2) ^ nrComplexPlaces K := by
+      rw [← mul_pow, div_mul_div_cancel₀ Real.pi_ne_zero]
+      norm_num
+    rw [minkowskiClassBound_def, minkowskiConstant_def, pow_add, h2]
+    push_cast [NNReal.coe_real_pi]
+    field_simp
+  exact le_of_mul_le_mul_right (hclass.trans_le ((div_le_iff₀' hd).1 hvol)) hF
+
 /-- Every ideal class contains a nonzero integral ideal of norm at most
 `minkowskiClassBound K`. This is Mathlib's `NumberField.exists_ideal_in_class_of_norm_le`
 with the cutoff expressed in terms of the Minkowski constant. -/
@@ -189,5 +246,32 @@ theorem closure_classGroupMk_image_absNorm_le_eq_top {B : ℝ}
     Nat.le_of_dvd (Ideal.absNorm_pos_of_nonZeroDivisors I)
       (Ideal.absNorm_dvd_absNorm_of_le (Ideal.le_of_dvd hd))
   exact hv ((Nat.cast_le.mpr hn).trans (hI.trans hB))
+
+/-- **The `S`-integers of a number field are a principal ideal domain** if `S` contains every prime
+of norm at most the Minkowski bound. -/
+theorem isPrincipalIdealRing_integer_of_forall_absNorm_le {S : Set (HeightOneSpectrum (𝓞 K))}
+    (hS : ∀ v : HeightOneSpectrum (𝓞 K),
+      (Ideal.absNorm v.asIdeal : ℝ) ≤ minkowskiClassBound K → v ∈ S) :
+    IsPrincipalIdealRing (S.integer K) :=
+  (IsDedekindDomain.isPrincipalIdealRing_integer_iff K S).2 <| top_unique <|
+    (closure_classGroupMk_image_absNorm_le_eq_top K le_rfl).ge.trans
+      (Subgroup.closure_mono (Set.image_mono hS))
+
+/-- **Units of order one at a large prime.** If `S` contains every prime of norm at most the
+Minkowski bound and the norm of the prime `v` is larger than this bound, then there is a unit `ϖ`
+away from `S ∪ {v}` of order one at `v`: for `v ∉ S` the `S`-integers are a principal ideal domain,
+and `ϖ` generates the prime over `v`. -/
+theorem exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm {K : Type*} [Field K] [NumberField K]
+    {S : Set (HeightOneSpectrum (𝓞 K))} {v : HeightOneSpectrum (𝓞 K)}
+    (hS : ∀ w : HeightOneSpectrum (𝓞 K),
+      (Ideal.absNorm w.asIdeal : ℝ) ≤ minkowskiClassBound K → w ∈ S)
+    (hv : minkowskiClassBound K < Ideal.absNorm v.asIdeal) :
+    ∃ ϖ ∈ (insert v S).unit K, (v.valuation K).ord (ϖ : K) = 1 := by
+  have : IsPrincipalIdealRing ((S \ {v}).integer K) :=
+    isPrincipalIdealRing_integer_of_forall_absNorm_le K fun w hw ↦
+      ⟨hS w hw, fun h ↦ (hw.trans_lt hv).ne (by rw [Set.mem_singleton_iff.1 h])⟩
+  rw [← Set.insert_sdiff_singleton]
+  exact (Set.isPrincipal_integerPrimeOverOfNotMem_iff fun h : v ∈ S \ {v} ↦ h.2 rfl).1
+    (IsPrincipalIdealRing.principal _)
 
 end TauCeti.NumberField

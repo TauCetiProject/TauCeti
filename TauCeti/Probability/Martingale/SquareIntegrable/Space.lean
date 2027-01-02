@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.AEEqProcess
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
@@ -54,6 +55,8 @@ values: the integral extends from simple to predictable integrands by continuity
 * `TauCeti.SquareIntegrable.tendsto_eLpNorm`: `‖X_t‖_{L²}` tends to `‖X‖` as `t → ∞`.
 * `TauCeti.SquareIntegrable.eLpNorm_iSup_eNorm_le`: Doob's inequality
   `‖sup_t ‖X_t‖‖_{L²} ≤ 2 ‖X‖`, for a finite measure.
+* `TauCeti.SquareIntegrable.lintegral_iSup_lt_le`: Doob's inequality for a process which coincides
+  with a square-integrable martingale strictly before a random time.
 * `TauCeti.SquareIntegrable.continuous_setLIntegral_eNorm_sub_sq`: the second moment over an event
   of an increment of `X` is a continuous function of `X`.
 
@@ -70,6 +73,9 @@ The definitions of `IsAESquareIntegrable`, `squareIntegrableSubmodule` and `Squa
 commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
 `BrownianMotion/StochasticIntegral/SquareIntegrable.lean` by Rémy Degenne, with code by Etienne
 Marion and Yongxi Lin. There the norm is defined as the `L²` norm of the terminal value.
+The proof of `lintegral_iSup_lt_le` is adapted from that of
+`IsSquareIntegrable.lintegral_iSup_lt_le` in the same repository and commit, Copyright (c) 2026
+Rémy Degenne: file `BrownianMotion/MartingaleStructure/MaximalInequality.lean` by Rémy Degenne.
 -/
 
 public section
@@ -467,6 +473,28 @@ theorem eLpNorm_iSup_eNorm_le [IsFiniteMeasure P] (X : SquareIntegrable E P 𝓕
   simpa only [h2, eNorm_def] using X.isSquareIntegrable.martingale.eLpNorm_iSup_eNorm_le_iSup
     (ae_of_all _ fun ω ↦ (X.isSquareIntegrable.isCadlag ω).isRightContinuous)
     ENNReal.one_lt_two ENNReal.ofNat_ne_top
+
+/-- **Doob's `L²` inequality strictly before a random time.** If a process `M` almost surely
+coincides with a square-integrable martingale `X` strictly before a random time `τ`, then
+`E sup_{t < τ} ‖M_t‖² ≤ 4 ‖X‖²`. -/
+theorem lintegral_iSup_lt_le [IsFiniteMeasure P] {M : ι → Ω → E} {τ : Ω → WithTop ι}
+    (X : SquareIntegrable E P 𝓕) (hM : ∀ᵐ ω ∂P, ∀ t : ι, t < τ ω → M t ω = X t ω) :
+    ∫⁻ ω, ⨆ (t : ι) (_ : t < τ ω), ‖M t ω‖ₑ ^ 2 ∂P ≤ 4 * ‖X‖ₑ ^ 2 := by
+  calc ∫⁻ ω, ⨆ (t : ι) (_ : t < τ ω), ‖M t ω‖ₑ ^ 2 ∂P
+      ≤ ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ 2 ∂P := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hM] with ω hω
+        refine iSup₂_le fun t ht ↦ ?_
+        rw [hω t ht]
+        gcongr
+        exact le_iSup (‖X · ω‖ₑ) t
+    _ ≤ 4 * ⨆ t, ∫⁻ ω, ‖X t ω‖ₑ ^ 2 ∂P := X.isSquareIntegrable.lintegral_iSup_eNorm_sq_le
+    _ ≤ 4 * ‖X‖ₑ ^ 2 := by
+        gcongr
+        refine iSup_le fun t ↦ ?_
+        rw [← eLpNorm_two_sq_eq_lintegral (X.isSquareIntegrable.memLp_two t).aestronglyMeasurable]
+        gcongr
+        exact X.eLpNorm_apply_le t
 
 /-! ### The value at a fixed time -/
 

@@ -44,6 +44,8 @@ algebra over `E` of dimension `r ^ 2` and invariant `-s / r`.
   `TauCeti.MaxUnramifiedCompletion.invMap_brauerGroupEquivBr_mk_end_standardBlock`: for `r > 0`,
   the algebra `End D(s, r)` is central simple over `E`, of dimension `r ^ 2` and invariant
   `-s / r`.
+* `TauCeti.MaxUnramifiedCompletion.le_one_of_comp_comm_standardBlock`: the algebra `End D(s, r)` is
+  commutative only if `r ≤ 1`.
 * `TauCeti.MaxUnramifiedCompletion.finiteDimensional_end`: the algebra `End D` of every isocrystal
   `D` is finite-dimensional over `E`.
 * `TauCeti.MaxUnramifiedCompletion.isCentral_end`: the division algebra `End D` of a simple
@@ -192,6 +194,20 @@ instance isCentral_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) �
   obtain ⟨_, hc⟩ := exists_minimalPeriod_frobenius_eq E hr
   exact FiniteIsocrystal.isCentral_end_standardBlock (fixedField_zpowers_frobenius E)
     ((frobenius E).commutes _) hc
+
+/-- If the endomorphisms of the standard block `D(s, r)` over `Breve E` commute with each other,
+then `r ≤ 1`. The integers `s` and `r` need not be coprime. -/
+theorem le_one_of_comp_comm_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ}
+    {r : ℕ} (h : ∀ x y : standardBlock (frobenius E) hπ₀ s r ⟶ standardBlock (frobenius E) hπ₀ s r,
+      x ≫ y = y ≫ x) : r ≤ 1 := by
+  -- The endomorphism algebra is its own center, which is `E`, and it has dimension `r ^ 2`.
+  have hr : Module.finrank E (End (standardBlock (frobenius E) hπ₀ s r)) ≤ 1 := by
+    refine finrank_le_one 1 fun x ↦ ?_
+    have hx : x ∈ Subalgebra.center E (End (standardBlock (frobenius E) hπ₀ s r)) :=
+      Subalgebra.mem_center_iff.2 fun y ↦ End.ext <| by rw [End.mul_asHom, End.mul_asHom, h]
+    obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff E).1 hx
+    exact ⟨c, (Algebra.algebraMap_eq_smul_one c).symm.trans hc.symm⟩
+  rwa [finrank_end_standardBlock, Nat.pow_le_one_iff two_ne_zero] at hr
 
 variable {D : FiniteIsocrystal.{u} (frobenius E)}
 

@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Cauchy
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Data.EReal.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Ekeland's variational principle
@@ -114,14 +115,9 @@ a point `y` such that `φ y + ε * dist y x ≤ φ x` and `y` is a global minimu
 theorem exists_add_mul_dist_le_and_le_add_mul_dist {φ : X → ℝ} (hφ : LowerSemicontinuous φ)
     (hbdd : BddBelow (range φ)) {ε : ℝ} (hε : 0 < ε) (x : X) :
     ∃ y, φ y + ε * dist y x ≤ φ x ∧ ∀ z, φ y ≤ φ z + ε * dist z y := by
-  -- The strict form needs a metric space, so pass to the separation quotient. The function
-  -- descends to it, because its closed sublevel sets are saturated.
-  have hsep (x y : X) (h : Inseparable x y) : φ x = φ y :=
-    le_antisymm ((h.mem_closed_iff (hφ.isClosed_preimage (φ y))).2 le_rfl)
-      ((h.mem_closed_iff (hφ.isClosed_preimage (φ x))).1 le_rfl)
-  set ψ := SeparationQuotient.lift φ hsep
-  have hψ : LowerSemicontinuous ψ := lowerSemicontinuous_iff_isClosed_preimage.2 fun a ↦
-    SeparationQuotient.isQuotientMap_mk.isClosed_preimage.1 (hφ.isClosed_preimage a)
+  -- The strict form needs a metric space, so pass to the separation quotient.
+  set ψ := SeparationQuotient.lift φ fun _ _ ↦ hφ.eq_of_inseparable
+  have hψ : LowerSemicontinuous ψ := hφ.separationQuotient_lift
   obtain ⟨b, hb⟩ := hbdd
   obtain ⟨y', hy, hymin⟩ := hψ.exists_add_mul_dist_le_and_lt_add_mul_dist
     ⟨b, forall_mem_range.2 <| SeparationQuotient.surjective_mk.forall.2 fun z ↦
@@ -130,7 +126,7 @@ theorem exists_add_mul_dist_le_and_le_add_mul_dist {φ : X → ℝ} (hφ : Lower
   refine ⟨y, by simpa [ψ, SeparationQuotient.dist_mk] using hy, fun z ↦ ?_⟩
   rcases eq_or_ne (SeparationQuotient.mk z) (.mk y) with h | h
   · have h := SeparationQuotient.mk_eq_mk.1 h
-    simp [hsep z y h, Metric.inseparable_iff.1 h]
+    simp [hφ.eq_of_inseparable h, Metric.inseparable_iff.1 h]
   · simpa [ψ, SeparationQuotient.dist_mk] using (hymin _ h).le
 
 /-- **Ekeland's variational principle for extended-real functions.** Let `φ` be a lower

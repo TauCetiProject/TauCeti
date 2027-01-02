@@ -42,6 +42,8 @@ identities listed below.
 
 * `WeierstrassCurve.preΨ₄_add_Ψ₂Sq_sq`: `preΨ₄ + Ψ₂Sq ^ 2 = invar * Ψ₃`, the identity that pins
   `invar` down. Its certificate is the `b`-relation `4 b₈ = b₂ b₆ - b₄ ²`.
+* `WeierstrassCurve.four_mul_Ψ₃`, `WeierstrassCurve.C_Δ`, `WeierstrassCurve.C_c₄`: `Ψ₃`, `Δ` and
+  `c₄` through `b₂ + 12X`, `invar` and `Ψ₂Sq`, the invariants of the curve translated by `X`.
 * `WeierstrassCurve.preΨ₄_add_ψ₂_pow_four`: the same identity in the bivariate ring, where it
   acquires a multiple of the Weierstrass polynomial.
 * `WeierstrassCurve.C_Ψ₃`: `Ψ₃` through the partial derivatives of the Weierstrass polynomial.
@@ -126,6 +128,30 @@ theorem preΨ₄_add_Ψ₂Sq_sq : W.preΨ₄ + W.Ψ₂Sq ^ 2 = W.invar * W.Ψ₃
   rw [preΨ₄, Ψ₂Sq, invar, Ψ₃]
   linear_combination (norm := (simp only [map_ofNat, C_sub, C_mul, C_pow]; ring_nf))
     congr(C $W.b_relation) * (@X R _) ^ 2
+
+/-- **`Ψ₃` through `invar` and `Ψ₂Sq`**: `4 Ψ₃ = (b₂ + 12X) Ψ₂Sq - invar²`. Translating a point `x`
+to `0` turns `b₂, b₄, b₆, b₈` into `b₂ + 12x`, `invar(x)`, `Ψ₂Sq(x)` and `Ψ₃(x)`, and this is the
+`b`-relation `4 b₈ = b₂ b₆ - b₄²` of the translated curve. -/
+theorem four_mul_Ψ₃ : 4 * W.Ψ₃ = (C W.b₂ + 12 * X) * W.Ψ₂Sq - W.invar ^ 2 := by
+  rw [Ψ₂Sq, invar, Ψ₃]
+  linear_combination (norm := (simp only [map_ofNat, C_sub, C_mul, C_pow]; ring_nf))
+    congr(C $W.b_relation)
+
+/-- **The discriminant through `invar`, `Ψ₂Sq` and `Ψ₃`**: the discriminant formula
+`Δ = -b₂² b₈ - 8 b₄³ - 27 b₆² + 9 b₂ b₄ b₆` in the translated invariants `b₂ + 12X`, `invar`,
+`Ψ₂Sq` and `Ψ₃` (see `four_mul_Ψ₃`), since translation does not change `Δ`. -/
+theorem C_Δ : C W.Δ = -(C W.b₂ + 12 * X) ^ 2 * W.Ψ₃ - 8 * W.invar ^ 3 - 27 * W.Ψ₂Sq ^ 2 +
+    9 * (C W.b₂ + 12 * X) * W.invar * W.Ψ₂Sq := by
+  rw [Δ, Ψ₂Sq, invar, Ψ₃]
+  linear_combination (norm := (simp only [map_ofNat, map_neg, C_add, C_sub, C_mul, C_pow]; ring_nf))
+    (36 * X ^ 2 + 6 * C W.b₂ * X) * congr(C $W.b_relation)
+
+/-- **`c₄` through `invar`**: `c₄ = (b₂ + 12X)² - 24 invar`, the formula `c₄ = b₂² - 24 b₄` in the
+translated invariants `b₂ + 12X` and `invar` (see `four_mul_Ψ₃`). -/
+theorem C_c₄ : C W.c₄ = (C W.b₂ + 12 * X) ^ 2 - 24 * W.invar := by
+  rw [c₄, invar]
+  simp only [map_ofNat, C_sub, C_mul, C_pow]
+  ring
 
 /-- The bivariate form of `preΨ₄_add_Ψ₂Sq_sq`. Passing to `R[X][Y]` costs a multiple of the
 Weierstrass polynomial: `ψ₂ ^ 2` and `C Ψ₂Sq` differ by `4 * Affine.polynomial W`, and the

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.NumberTheory.Primorial
 public import Mathlib.NumberTheory.SelbergSieve
+public import TauCeti.NumberTheory.SelbergSieve.Level
 import TauCeti.Data.Nat.Interval
 import TauCeti.NumberTheory.PrimeCounting
 import TauCeti.NumberTheory.SelbergSieve.UnitWeight
@@ -23,6 +24,10 @@ has absolute value less than one, uniformly in the interval's position and in ev
 index. Primes lost by sifting are counted by `π(⌊z⌋₊)`.
 
 These are the interval-counting inputs to the classical Selberg prime-interval upper bound.
+The uniform remainder bound also shows that the sieves of intervals `(a(t), a(t) + t]` of varying
+length `t`, with `a(t) ≥ 0`, form a family of level of distribution one
+(`TauCeti.hasSieveLevel_primeInterval`).
+
 The construction and prime comparison are adapted from
 [Arend Mellendijk, PNT+, BrunTitchmarsh.lean]
 (https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/7c7892801a0937aa6925e531a5e2c105bd20690b/PrimeNumberTheoremAnd/BrunTitchmarsh.lean).
@@ -126,3 +131,20 @@ theorem primeCounting_sub_le_primeInterval (x y z : ℝ) :
     ← Nat.primeCounting_eq_primeCounting'_succ] at hcard
 
 end BoundingSieve
+
+namespace TauCeti
+
+open BoundingSieve
+
+/-- **The interval sieve has level one.** Sifting the integers of the interval `(a(x), a(x) + x]`
+with unit weights, density `1 / d`, mass `x` and any prime cutoff `z(x)` gives a sieve family of
+level one, provided the left endpoints satisfy `a(x) ≥ 0` for `x ≥ 2`: every remainder is less
+than one, so the remainder mass below `x / (log x) ^ A` is at most `x / (log x) ^ A`. -/
+theorem hasSieveLevel_primeInterval (a z : ℝ → ℝ) (ha : ∀ x : ℝ, 2 ≤ x → 0 ≤ a x) :
+    HasSieveLevel (fun x ↦ primeInterval (a x) x (z x)) 1 :=
+  HasSieveLevel.of_abs_rem_le (c := 1) (M := 1) one_pos
+    (fun x hx ↦ by rw [primeInterval_totalMass]; linarith)
+    (fun x hx d _ ↦ (abs_rem_primeInterval_lt_one _ _ _ (ha x hx) (by linarith) d).le)
+    fun x _ ↦ by rw [primeInterval_totalMass, Real.rpow_one]
+
+end TauCeti

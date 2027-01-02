@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.LinearAlgebra.Matrix.Determinant.PluckerRelation
+import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -31,6 +32,10 @@ over any nontrivial commutative ring (`Matrix.mvPolynomialMinor_ne_zero`) and a 
 over every commutative ring (`Matrix.mvPolynomialMinor_mem_nonZeroDivisors`), it is a polynomial in
 the variables of its rows and columns (`Matrix.mvPolynomialMinor_mem_supported`), and transposing
 the variables transposes it (`Matrix.rename_swap_mvPolynomialMinor`).
+
+Since the generic determinant is monic for a monomial order, the coordinate ring of the matrices of
+determinant zero is a free module over the base ring
+(`Matrix.free_quotient_span_det_mvPolynomialX`).
 -/
 
 public section
@@ -211,6 +216,22 @@ theorem leadingTerm_rename_toLex_mvPolynomialMinor {r : t → m} {c : t → n} (
     leadingTerm_rename_toLex_det_submatrix_mvPolynomialX hr hc
 
 end RenameToLex
+
+/-- The quotient of the ring of polynomials in the entries of a square matrix by the determinant is
+a free module over the coefficient ring. A basis is given by the monomials which are not divisible
+by the product of the diagonal entries. -/
+instance free_quotient_span_det_mvPolynomialX (R : Type*) [CommRing R] (n : Type*) [Fintype n]
+    [hn : DecidableEq n] :
+    Module.Free R (MvPolynomial (n × n) R ⧸ Ideal.span {(mvPolynomialX n n R).det}) := by
+  -- Order `n`. The determinant is then monic for the lexicographic order of the variables.
+  let : LinearOrder n := .lift' _ (Fintype.equivFin n).injective
+  obtain rfl : hn = this.toDecidableEq := Subsingleton.elim _ _
+  have := (monic_rename_toLex_det_submatrix_mvPolynomialX (R := R) (strictMono_id (α := n))
+    (strictMono_id (α := n))).free_quotient_span_singleton
+  refine .of_equiv (Ideal.quotientEquivAlg (Ideal.span {(mvPolynomialX n n R).det})
+    (Ideal.span {rename toLex ((mvPolynomialX n n R).submatrix id id).det})
+    (renameEquiv R (toLex : n × n ≃ n ×ₗ n)) ?_).symm.toLinearEquiv
+  simp [Ideal.map_span]
 
 section PluckerRelations
 
