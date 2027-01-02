@@ -110,7 +110,8 @@ private theorem lastDefectEquiv_symm_glue_id (t : HalfDiagram n k) :
   exact congrArg _ (Subsingleton.elim _ _)
 
 /-- A half-diagram whose last defect is joined to a new last point is the old one with its last top
-point dragged to the bottom. -/
+point dragged to the bottom. In the proof, the partners in `t` and in the new half-diagram `D` are
+those in `G`, cut after `n` and after `n + 1` points. -/
 private theorem lastArcEquiv_symm_glue_id (t : HalfDiagram n (k + 1)) :
     ((lastArcEquiv n k).symm t).val.glue (HalfDiagram.id k) =
       ((TLDiagram.dragRight n k).symm ⟨t.glue (HalfDiagram.id (k + 1)), 0⟩).matching := by
@@ -118,15 +119,13 @@ private theorem lastArcEquiv_symm_glue_id (t : HalfDiagram n (k + 1)) :
   let D : HalfDiagram (n + 1) k := throughIdEquiv (n + 1) k ⟨_, through_dragRight_symm t⟩
   have hG : D.glue (HalfDiagram.id k) = PlanarMatching.cast (Nat.add_right_comm n 1 k).symm G :=
     (throughIdEquiv_glue_id _).trans (TLDiagram.matching_dragRight_symm _)
-  -- The partners in `t` and in `D` are those in `G`, cut after `n` and after `n + 1` points.
   have ht (i : Fin n) : (t.val i : ℕ) = if (G.val.val (i.castAdd (k + 1)) : ℕ) < n then
       (G.val.val (i.castAdd (k + 1)) : ℕ) else i := by
     rw [← t.bottomHalf_glue_val (HalfDiagram.id (k + 1)) (c := 0), TLDiagram.bottomHalf_apply,
       apply_dite Fin.val, dite_eq_ite]
   have hD (i : Fin (n + 1)) : (D.val i : ℕ) = if (G.val.val ⟨i, by omega⟩ : ℕ) < n + 1 then
       (G.val.val ⟨i, by omega⟩ : ℕ) else i := by
-    have h := congrArg Fin.val
-      (TLDiagram.bottomHalf_apply ⟨D.glue (HalfDiagram.id k), 0⟩ i)
+    have h := congrArg Fin.val (TLDiagram.bottomHalf_apply ⟨D.glue (HalfDiagram.id k), 0⟩ i)
     rw [bottomHalf_glue_val, apply_dite Fin.val, dite_eq_ite, hG] at h
     dsimp only at h
     have e : ((PlanarMatching.cast (Nat.add_right_comm n 1 k).symm G).val.val (i.castAdd k) : ℕ) =
