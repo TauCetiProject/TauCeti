@@ -59,7 +59,7 @@ theorem lintegral_toENNReal_limsup_birkhoffAverage_eq [IsFiniteMeasure μ]
 let `‖f‖` be integrable. There are invariant null-measurable sets `E 0 ⊆ E 1 ⊆ ⋯` of finite measure
 such that the Birkhoff averages of `‖f‖` tend to `0` at every point outside their union. -/
 theorem exists_monotone_invariant_tendsto_birkhoffAverage_norm {F : Type*}
-    [SeminormedAddCommGroup F] {f : Ω → F} (hT : MeasurePreserving T μ μ)
+    [SeminormedAddGroup F] {f : Ω → F} (hT : MeasurePreserving T μ μ)
     (hf : Integrable (fun y ↦ ‖f y‖) μ) :
     ∃ E : ℕ → Set Ω, Monotone E ∧
       (∀ k, NullMeasurableSet (E k) μ ∧ μ (E k) < ∞ ∧ T ⁻¹' E k = E k) ∧
@@ -112,7 +112,7 @@ theorem lintegral_toENNReal_limsup_birkhoffAverage_le (hT : MeasurePreserving T 
       (EReal.tendsto_coe.2 (h₀ x hxE)).limsup_eq
     simp only [birkhoffAverage, birkhoffSum]
     gcongr
-    exact le_abs_self _
+    exact Real.le_norm_self _
   rw [← setLIntegral_eq_of_support_subset hsupp,
     setLIntegral_iUnion_of_directed _ hmono.directed_le]
   exact iSup_le hle

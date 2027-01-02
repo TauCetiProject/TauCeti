@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.BirkhoffSum.Maximal
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Dynamics.BirkhoffSum.Basic
 
 /-!
 # Companion lemmas for the maximal ergodic operator
@@ -31,7 +32,7 @@ open scoped ENNReal Topology
 
 namespace MeasureTheory.MeasurePreserving
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E] {μ : Measure Ω} {T : Ω → Ω}
+variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddGroup E] {μ : Measure Ω} {T : Ω → Ω}
 
 /-- **Weak-type inequality for the maximal ergodic operator**, on an arbitrary measure space: for a
 measure-preserving `T` and an observable `f` whose pointwise norm is integrable, the set where some
@@ -50,6 +51,8 @@ theorem ofReal_mul_measure_lt_birkhoffAverageSup_norm_le (hT : MeasurePreserving
     simp [B, birkhoffAverageSup, lt_iSup_iff]
   rw [hset, measure_iUnion_eq_iSup_accumulate, ENNReal.mul_iSup]
   refine iSup_le fun n ↦ ?_
+  -- This generalizes the localization in the original SharedVisits indicator proofs
+  -- measure_maximalMissSet_inter_le and measure_maximalMissSet_le_of_measurable.
   -- The set `S` where one of the first averages exceeds `a` has finite measure, so that the
   -- maximal ergodic theorem applies to the integrable function `g - a 1_S`.
   let S : Set Ω := Set.accumulate B n
@@ -68,7 +71,8 @@ theorem ofReal_mul_measure_lt_birkhoffAverageSup_norm_le (hT : MeasurePreserving
       (lt_birkhoffAverage_iff_lt_birkhoffSum ha.le).1 hk
     refine (EReal.coe_pos.2 (hsum.trans_le ?_)).trans_le (le_iSup (fun k ↦
       ((birkhoffSum T (g - S.indicator fun _ ↦ a) k x : ℝ) : EReal)) k)
-    exact Finset.sum_le_sum fun i _ ↦ sub_le_sub_left (indicator_le_self' (fun _ _ ↦ ha.le) _) _
+    refine TauCeti.birkhoffSum_mono (fun y ↦ ?_) k x
+    exact sub_le_sub_left (indicator_le_self' (fun _ _ ↦ ha.le) y) _
   have hmax : 0 ≤ ∫ x in P, (g - S.indicator fun _ ↦ a) x ∂μ :=
     setIntegral_birkhoffSumSup_nonneg μ hT (hf.sub hind)
   have hSP' : NullMeasurableSet S (μ.restrict P) := hS.mono Measure.restrict_le_self

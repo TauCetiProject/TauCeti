@@ -12,9 +12,11 @@ public import TauCeti.Analysis.Normed.Operator.VectorExponent
 public import TauCeti.Dynamics.Cocycle.LyapunovExponent
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.PosLog
 import TauCeti.Dynamics.Cocycle.NormedRing
 import TauCeti.Dynamics.Cocycle.VectorExponent
+import TauCeti.MeasureTheory.Function.ExpGrowth
 import TauCeti.Probability.Ergodic.InfiniteMeasure
 import TauCeti.Probability.Ergodic.PointwiseErgodic
 
@@ -27,23 +29,22 @@ normed space. The maximal exponent `χ(x) = limsup (1/n) log ‖A_n(x)‖ ∈ [-
 invertible (`TauCeti.maxExponent`). If `A` is almost everywhere strongly measurable, then `χ` is
 almost everywhere measurable. If `log⁺ ‖A‖` is integrable, then the positive part of `χ` has
 integral at most `∫ log⁺ ‖A‖`, so that `χ` has an integral in `[-∞, ∞)`. This is the integrated
-maximal exponent `TauCeti.integratedMaxExponent`. It can be `-∞`: over a nonzero finite measure
-this is its value for a nilpotent constant generator.
+maximal exponent `MeasureTheory.Measure.integratedMaxExponent`. It can be `-∞`: over a nonzero
+finite measure this is its value for a nilpotent constant generator.
 
 ## Main definitions
 
-* `TauCeti.integratedMaxExponent μ A T`: the integral `χ(μ) = ∫ χ(x) dμ(x)` of the maximal
-  exponent, in `[-∞, ∞]`.
+* `MeasureTheory.Measure.integratedMaxExponent μ A T`: the integral `χ(μ) = ∫ χ(x) dμ(x)` of the
+  maximal exponent, in `[-∞, ∞]`.
 
 ## Main results
 
-* `MeasureTheory.AEStronglyMeasurable.aemeasurable_vectorExponent_cocycle`,
-  `MeasureTheory.AEStronglyMeasurable.aemeasurable_maxExponent_cocycle`: the exponent of a vector
-  and the maximal exponent are almost everywhere measurable in `x`.
+* `MeasureTheory.AEStronglyMeasurable.aemeasurable_maxExponent_cocycle`: an almost everywhere
+  strongly measurable generator gives an almost everywhere measurable maximal exponent.
 * `TauCeti.maxExponent_cocycle_le_limsup_birkhoffAverage`: at every point, `χ(x)` is at most the
   upper limit of the Birkhoff averages of `log⁺ ‖A‖`.
-* `TauCeti.maxExponent_cocycle_le_log`: if `‖A‖` is eventually at most `C` along the orbit of `x`,
-  then `χ(x) ≤ log C`.
+* `Filter.Eventually.maxExponent_cocycle_le_log`: if `‖A‖` is eventually at most `C` along the orbit
+  of `x`, then `χ(x) ≤ log C`.
 * `MeasureTheory.MeasurePreserving.ae_maxExponent_cocycle_le_condExp`: for a finite measure and
   integrable `log⁺ ‖A‖`, almost everywhere `χ` is at most the conditional expectation of
   `log⁺ ‖A‖` on the invariant σ-algebra.
@@ -52,8 +53,8 @@ this is its value for a nilpotent constant generator.
 * `MeasureTheory.MeasurePreserving.integratedMaxExponent_le`: under the same hypothesis,
   `χ(μ) ≤ ∫ log⁺ ‖A‖`.
 * `MeasureTheory.MeasurePreserving.integratedMaxExponent_eq_integral_lyapunovExponent`: under the
-  integrability hypotheses of the Furstenberg–Kesten theorem, on a nonzero space, `χ(μ)` is the
-  integral of the top Lyapunov exponent.
+  Furstenberg–Kesten hypotheses on the generator, for any invariant measure and nonzero space,
+  `χ(μ)` is the integral of the top Lyapunov exponent.
 
 ## References
 
@@ -67,13 +68,14 @@ public section
 open Filter MeasureTheory Topology ExpGrowth
 open scoped ENNReal
 
-namespace TauCeti
+open TauCeti MeasureTheory.Measure
 
 variable {Ω 𝕜 V : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
 
 /-- At every point, the maximal exponent of a cocycle is at most the upper limit of the Birkhoff
 averages of `log⁺ ‖A‖`. -/
-theorem maxExponent_cocycle_le_limsup_birkhoffAverage (A : Ω → V →L[𝕜] V) (T : Ω → Ω) (x : Ω) :
+theorem TauCeti.maxExponent_cocycle_le_limsup_birkhoffAverage
+    (A : Ω → V →L[𝕜] V) (T : Ω → Ω) (x : Ω) :
     maxExponent (fun n ↦ cocycle A T n x) ≤
       limsup (fun n ↦ ((birkhoffAverage ℝ T (fun y ↦ Real.posLog ‖A y‖) n x : ℝ) : EReal))
         atTop := by
@@ -92,7 +94,8 @@ theorem maxExponent_cocycle_le_limsup_birkhoffAverage (A : Ω → V →L[𝕜] V
 
 /-- If the norm of the generator is eventually at most `C` along the orbit of `x`, then the maximal
 exponent at `x` is at most `log C`. -/
-theorem maxExponent_cocycle_le_log {A : Ω → V →L[𝕜] V} {T : Ω → Ω} {x : Ω} {C : ℝ≥0∞}
+theorem Filter.Eventually.maxExponent_cocycle_le_log
+    {A : Ω → V →L[𝕜] V} {T : Ω → Ω} {x : Ω} {C : ℝ≥0∞}
     (h : ∀ᶠ j in atTop, ‖A (T^[j] x)‖ₑ ≤ C) :
     maxExponent (fun n ↦ cocycle A T n x) ≤ ENNReal.log C := by
   obtain ⟨N, hN⟩ := eventually_atTop.1 h
@@ -103,8 +106,7 @@ theorem maxExponent_cocycle_le_log {A : Ω → V →L[𝕜] V} {T : Ω → Ω} {
       calc ‖cocycle A T (n + 1 + N) x‖ₑ
           ≤ ‖A (T^[n + N] x)‖ₑ * ‖cocycle A T (n + N) x‖ₑ := by
             rw [Nat.add_right_comm, cocycle_succ]
-            simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe] using
-              nnNorm_mul_le _ _
+            exact TauCeti.eNorm_mul_le _ _
         _ ≤ C * (‖cocycle A T N x‖ₑ * C ^ n) := by gcongr; exact hN _ (Nat.le_add_left N n)
         _ = ‖cocycle A T N x‖ₑ * C ^ (n + 1) := by ring
   rw [maxExponent_eq_expGrowthSup, ← expGrowthSup_comp_add (fun n ↦ ‖cocycle A T n x‖ₑ) N,
@@ -118,62 +120,46 @@ the integral of `x ↦ limsup (1/n) log ‖A_n(x)‖` as an extended-real functi
 of the lower integrals of its positive and negative parts. If `log⁺ ‖A‖` is integrable and `T`
 preserves `μ`, the first of these is finite and `χ(μ) ∈ [-∞, ∞)`
 (`MeasureTheory.MeasurePreserving.integratedMaxExponent_lt_top`). -/
-noncomputable def integratedMaxExponent (μ : Measure Ω) (A : Ω → V →L[𝕜] V) (T : Ω → Ω) : EReal :=
+noncomputable def MeasureTheory.Measure.integratedMaxExponent
+    (μ : Measure Ω) (A : Ω → V →L[𝕜] V) (T : Ω → Ω) : EReal :=
   erealIntegral μ fun x ↦ maxExponent fun n ↦ cocycle A T n x
 
-/-- The defining formula of `TauCeti.integratedMaxExponent`. -/
-theorem integratedMaxExponent_def (μ : Measure Ω) (A : Ω → V →L[𝕜] V) (T : Ω → Ω) :
+/-- The defining formula of `MeasureTheory.Measure.integratedMaxExponent`. -/
+theorem MeasureTheory.Measure.integratedMaxExponent_def
+    (μ : Measure Ω) (A : Ω → V →L[𝕜] V) (T : Ω → Ω) :
     integratedMaxExponent μ A T =
       erealIntegral μ fun x ↦ maxExponent fun n ↦ cocycle A T n x := (rfl)
 
 @[simp]
-theorem integratedMaxExponent_zero_measure (A : Ω → V →L[𝕜] V) (T : Ω → Ω) :
+theorem TauCeti.integratedMaxExponent_zero_measure (A : Ω → V →L[𝕜] V) (T : Ω → Ω) :
     integratedMaxExponent 0 A T = 0 := by
   simp [integratedMaxExponent_def]
 
 /-- For a constant generator `B` over a finite measure, the integrated maximal exponent is the
 exponential growth rate of `‖B ^ n‖` times the total mass. -/
 @[simp]
-theorem integratedMaxExponent_const [IsFiniteMeasure μ] (B : V →L[𝕜] V) (T : Ω → Ω) :
+theorem ContinuousLinearMap.integratedMaxExponent_const [IsFiniteMeasure μ]
+    (B : V →L[𝕜] V) (T : Ω → Ω) :
     integratedMaxExponent μ (fun _ ↦ B) T = (μ.real .univ : EReal) * maxExponent fun n ↦ B ^ n := by
   simp only [integratedMaxExponent_def, cocycle_const, erealIntegral_const]
 
-end TauCeti
-
-open TauCeti
-
 namespace MeasureTheory
 
-variable {Ω 𝕜 V : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
-  [MeasurableSpace Ω] {μ : Measure Ω} {A : Ω → V →L[𝕜] V} {T : Ω → Ω}
-
-/-- The exponent `χ(x, v x)` of an almost everywhere strongly measurable vector field `v` under a
-cocycle is almost everywhere measurable. -/
-theorem AEStronglyMeasurable.aemeasurable_vectorExponent_cocycle (hA : AEStronglyMeasurable A μ)
-    (hT : QuasiMeasurePreserving T μ μ) {v : Ω → V} (hv : AEStronglyMeasurable v μ) :
-    AEMeasurable (fun x ↦ vectorExponent (fun n ↦ cocycle A T n x) (v x)) μ := by
-  simp only [vectorExponent_def]
-  refine .limsup fun n ↦ ?_
-  have hAv : AEStronglyMeasurable (fun x ↦ TauCeti.cocycle A T n x (v x)) μ :=
-    (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂ (hA.cocycle hT n) hv
-  exact (EReal.monotone_div_right_of_nonneg (by positivity)).measurable.comp_aemeasurable
-    (ENNReal.log_monotone.measurable.comp_aemeasurable hAv.eNorm)
+variable {A : Ω → V →L[𝕜] V} {T : Ω → Ω}
 
 /-- The maximal exponent of a cocycle with almost everywhere strongly measurable generator is
-almost everywhere measurable. -/
+almost everywhere measurable over a quasi-measure-preserving map. -/
 theorem AEStronglyMeasurable.aemeasurable_maxExponent_cocycle (hA : AEStronglyMeasurable A μ)
     (hT : QuasiMeasurePreserving T μ μ) :
-    AEMeasurable (fun x ↦ maxExponent fun n ↦ cocycle A T n x) μ := by
-  simp only [maxExponent_def]
-  refine .limsup fun n ↦ ?_
-  exact (EReal.monotone_div_right_of_nonneg (by positivity)).measurable.comp_aemeasurable
-    (ENNReal.log_monotone.measurable.comp_aemeasurable (hA.cocycle hT n).eNorm)
+    AEMeasurable (fun x ↦ maxExponent fun n ↦ TauCeti.cocycle A T n x) μ := by
+  simp only [maxExponent_eq_expGrowthSup]
+  exact AEMeasurable.expGrowthSup fun n ↦ (hA.cocycle hT n).eNorm
 
 namespace MeasurePreserving
 
-/-- **Finiteness of the maximal exponent.** Let `T` preserve a finite measure `μ` and let
-`log⁺ ‖A‖` be integrable. Then almost everywhere the maximal exponent is at most the conditional
-expectation of `log⁺ ‖A‖` on the invariant σ-algebra. -/
+/-- **Almost-everywhere upper bound for the maximal exponent.** Let `T` preserve a finite measure
+`μ` and let `log⁺ ‖A‖` be integrable. Then almost everywhere the maximal exponent is at most the
+conditional expectation of `log⁺ ‖A‖` on the invariant σ-algebra. -/
 theorem ae_maxExponent_cocycle_le_condExp [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     (hA : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) :
     ∀ᵐ x ∂μ, maxExponent (fun n ↦ cocycle A T n x) ≤
@@ -208,9 +194,9 @@ theorem integratedMaxExponent_lt_top (hT : MeasurePreserving T μ μ)
     (hA : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) : integratedMaxExponent μ A T < ⊤ :=
   (hT.integratedMaxExponent_le hA).trans_lt (EReal.coe_lt_top _)
 
-/-- **Agreement with the top Lyapunov exponent.** Under the integrability hypotheses of the
-Furstenberg–Kesten theorem, on a nonzero space, the integrated maximal exponent is the integral of
-the top Lyapunov exponent. In particular it is finite. -/
+/-- **Agreement with the top Lyapunov exponent.** Under the Furstenberg–Kesten hypotheses on
+the generator, for any invariant measure and nonzero space, the integrated maximal exponent is the
+integral of the top Lyapunov exponent. In particular it is finite. -/
 theorem integratedMaxExponent_eq_integral_lyapunovExponent {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E]
     {A : Ω → E →L[ℝ] E} (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)

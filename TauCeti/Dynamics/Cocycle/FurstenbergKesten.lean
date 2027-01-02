@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Dynamics.Cocycle.LyapunovExponent
 public import TauCeti.Dynamics.Cocycle.VolumeGrowth
 import Mathlib.Dynamics.Ergodic.Function
+import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.Probability.Ergodic.InfiniteMeasure
@@ -151,7 +152,7 @@ theorem tendsto_lyapunovSum [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ
   · rwa [integral_congr_ae hg_eq]
 
 /-- **Almost everywhere convergence in the Furstenberg–Kesten theorem**, for an arbitrary invariant
-measure: under the integrability hypotheses of
+measure: under the generator hypotheses of
 `MeasureTheory.MeasurePreserving.tendsto_lyapunovSum`, `(1 / n) log ‖⋀ᵏ A_n‖` converges almost
 everywhere to `lyapunovSum A T k`. -/
 theorem ae_tendsto_lyapunovSum (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
@@ -183,10 +184,11 @@ theorem ae_tendsto_lyapunovSum (hT : MeasurePreserving T μ μ) (hA : AEStrongly
     rw [norm_mul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ)⁻¹), birkhoffAverage,
       smul_eq_mul]
     gcongr
-    exact (hle n).trans (Finset.sum_le_sum fun j _ ↦ le_abs_self _)
+    rw [Real.norm_eq_abs]
+    exact (hle n).trans (TauCeti.birkhoffSum_mono (fun _ ↦ Real.le_norm_self _) n x)
   rwa [lyapunovSum_eq_of_tendsto hlim]
 
-/-- Under the integrability hypotheses of the Furstenberg–Kesten theorem, each sum of the first
+/-- Under the Furstenberg–Kesten hypotheses on the generator, each sum of the first
 Lyapunov exponents is integrable, for an arbitrary invariant measure. -/
 theorem integrable_lyapunovSum (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
     (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
@@ -212,7 +214,7 @@ theorem integrable_lyapunovSum (hT : MeasurePreserving T μ μ) (hA : AEStrongly
   gcongr
   exact hle n
 
-/-- Under the integrability hypotheses of the Furstenberg–Kesten theorem, each Lyapunov exponent is
+/-- Under the Furstenberg–Kesten hypotheses on the generator, each Lyapunov exponent is
 integrable, in particular almost everywhere measurable, for an arbitrary invariant measure. -/
 theorem integrable_lyapunovExponent (hT : MeasurePreserving T μ μ)
     (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
@@ -223,8 +225,9 @@ theorem integrable_lyapunovExponent (hT : MeasurePreserving T μ μ)
   rw [funext (lyapunovExponent_def A T i)]
   exact (h (i + 1)).sub (h i)
 
-/-- **The extremal Lyapunov exponents.** Under the integrability hypotheses of the
-Furstenberg–Kesten theorem, almost everywhere the operator norm `‖A_n‖` grows at the exponential
+/-- **The extremal Lyapunov exponents.** Under the Furstenberg–Kesten hypotheses
+on the generator, for any invariant measure, almost everywhere
+the operator norm `‖A_n‖` grows at the exponential
 rate of the exponent of index `0`, and the conorm `‖A_n⁻¹‖⁻¹` at that of the exponent of
 index `dim E - 1`. For `E = 0` both rates are `0`. -/
 theorem tendsto_log_norm_cocycle (hT : MeasurePreserving T μ μ)
@@ -264,8 +267,9 @@ theorem tendsto_integral_log_norm_cocycle [IsFiniteMeasure μ] (hT : MeasurePres
 
 /-! ### Order of the exponents -/
 
-/-- **The Lyapunov exponents are in decreasing order.** Under the integrability hypotheses of the
-Furstenberg–Kesten theorem, almost everywhere `λ_j ≤ λ_i` for `i ≤ j < dim E`, where
+/-- **The Lyapunov exponents are in decreasing order.** Under the Furstenberg–Kesten hypotheses
+on the generator, for any invariant measure, almost everywhere
+`λ_j ≤ λ_i` for `i ≤ j < dim E`, where
 `λ_i = lyapunovExponent A T i`. -/
 theorem ae_antitoneOn_lyapunovExponent (hT : MeasurePreserving T μ μ)
     (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
