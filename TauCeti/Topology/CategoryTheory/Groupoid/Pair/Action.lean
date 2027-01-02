@@ -150,15 +150,13 @@ instance instIsCancelSMulThinClassifyingSpace [IsCancelSMul M X] :
     -- of that of `p`; hence `φ` fixes the nondegenerate simplex carrying `p`.
     have hp' : map φ p = p := by
       rwa [smul_def, ContinuousMap.pairThinClassifyingSpaceMap_eq, thinClassifyingSpaceMap_eq] at hp
-    have h : NormalForm.map hinj (normalForm _ p) = normalForm _ p :=
-      (normalForm_map hinj p).symm.trans (congrArg (normalForm _) hp')
-    rcases hc : normalForm _ p with ⟨n, ⟨F, _⟩, _⟩
-    rw [hc] at h
-    injection h with _ h _
-    have hF : ((Codiscrete.functorOfFun (m • · : X → X)).mapComposableArrows n).obj F = F :=
-      (hφ n F).symm.trans (congrArg Subtype.val h)
-    exact IsCancelSMul.eq_one_of_smul (x := (F.obj 0).as)
-      (congrArg (fun H : ComposableArrows (Codiscrete X) n ↦ (H.obj 0).as) hF)
+    let c := normalForm _ p
+    have hF : ((Codiscrete.functorOfFun (m • · : X → X)).mapComposableArrows c.dim).obj
+        c.simplex.val = c.simplex.val :=
+      (hφ c.dim c.simplex.val).symm.trans <| (NormalForm.map_eq_self_iff hinj).mp <|
+        (normalForm_map hinj p).symm.trans (congrArg (normalForm _) hp')
+    exact IsCancelSMul.eq_one_of_smul (x := (c.simplex.val.obj 0).as)
+      (congrArg (fun H : ComposableArrows (Codiscrete X) c.dim ↦ (H.obj 0).as) hF)
 
 end Group
 

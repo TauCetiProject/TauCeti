@@ -9,6 +9,7 @@ public import Mathlib.Topology.PartitionOfUnity
 public import TauCeti.Topology.Algebra.GroupAction.CharacterAverage
 public import TauCeti.Topology.CategoryTheory.Groupoid.Bar.Orbit
 public import TauCeti.Topology.FiberBundle.MapFiber
+public import TauCeti.Topology.FiberBundle.Trivialization.HomeomorphComp
 import Mathlib.Topology.Compactness.Paracompact
 
 /-!
@@ -222,18 +223,6 @@ section Torus
 variable {T : Type u} [Group T] [TopologicalSpace T] [IsTopologicalGroup T]
   {ι κ : Type*} [Finite ι] [Finite κ]
 
--- Mathlib states no lemmas for the base set and fibre coordinate of `homeomorphComp`.
-private theorem homeomorphComp_baseSet {B B' F Z : Type*} [TopologicalSpace B]
-    [TopologicalSpace B'] [TopologicalSpace F] [TopologicalSpace Z] {proj : Z → B}
-    (φ : Trivialization F proj) (h : B ≃ₜ B') :
-    (φ.homeomorphComp h).baseSet = h.symm ⁻¹' φ.baseSet :=
-  (rfl)
-
-private theorem snd_homeomorphComp_apply {B B' F Z : Type*} [TopologicalSpace B]
-    [TopologicalSpace B'] [TopologicalSpace F] [TopologicalSpace Z] {proj : Z → B}
-    (φ : Trivialization F proj) (h : B ≃ₜ B') (x : Z) : (φ.homeomorphComp h x).2 = (φ x).2 :=
-  (rfl)
-
 /-- For a torus every point of the thin classifying space lies in the base set of a
 right-equivariant trivialization of the bar projection. -/
 theorem exists_mem_equivariantCharts (e : T ≃ₜ* (ι → Circle))
@@ -249,12 +238,14 @@ theorem exists_mem_equivariantCharts (e : T ≃ₜ* (ι → Circle))
       (orbitHomeomorph_mk T)).transFiberHomeomorph (.inv T)
   have hbase : t.baseSet = (orbitHomeomorph T).symm ⁻¹' φ.baseSet :=
     (Trivialization.transFiberHomeomorph_baseSet _ _).trans <|
-      (Trivialization.compHomeomorphOfEq_baseSet _ _ _).trans (homeomorphComp_baseSet φ _)
+      (Trivialization.compHomeomorphOfEq_baseSet _ _ _).trans
+        (Trivialization.homeomorphComp_baseSet φ _)
   have ht (q : thinClassifyingSpace (Codiscrete T)) : (t q).2 = (φ q).2⁻¹ :=
     (congrArg Prod.snd (Trivialization.transFiberHomeomorph_apply _ (.inv T) q)).trans <|
       (congrArg (Homeomorph.inv T) ((congrArg Prod.snd
         (Trivialization.compHomeomorphOfEq_apply _ (.refl _) (orbitHomeomorph_mk T) q)).trans
-          (snd_homeomorphComp_apply φ (orbitHomeomorph T) q))).trans
+          (congrArg Prod.snd
+            (Trivialization.homeomorphComp_apply φ (orbitHomeomorph T) q)))).trans
         (congrFun Homeomorph.coe_inv _)
   refine ⟨t, fun p hp g ↦ ?_, hbase ▸ hb⟩
   have hp' : p ∈ φ.source := by

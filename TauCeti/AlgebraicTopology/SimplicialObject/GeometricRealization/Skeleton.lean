@@ -167,7 +167,7 @@ variable {X} {Y : SimplicialObject TopCat.{u}} {φ : Y ⟶ X}
 /-- The normal form of the image of a point under a levelwise injective morphism `φ`: the image
 under `φ` of its nondegenerate simplex, of the same dimension and with the same interior point
 (`geometricRealization.normalForm_map`). -/
-abbrev NormalForm.map (hinj : ∀ n : ℕ, Function.Injective (φ.app (op ⦋n⦌)))
+@[expose] def NormalForm.map (hinj : ∀ n : ℕ, Function.Injective (φ.app (op ⦋n⦌)))
     (c : NormalForm Y) : NormalForm X :=
   have : ∀ Δ : SimplexCategoryᵒᵖ, Mono ((Functor.whiskerRight φ (forget TopCat)).app Δ) :=
     fun ⟨⟨n⟩⟩ ↦ (CategoryTheory.mono_iff_injective _).mpr (hinj n)
@@ -176,6 +176,29 @@ abbrev NormalForm.map (hinj : ∀ n : ℕ, Function.Injective (φ.app (op ⦋n�
     (SSet.nonDegenerate_iff_of_mono (Functor.whiskerRight φ (forget TopCat)) _).mpr
       c.simplex.property⟩,
     c.point⟩
+
+@[simp] theorem NormalForm.map_dim (hinj : ∀ n : ℕ, Function.Injective (φ.app (op ⦋n⦌)))
+    (c : NormalForm Y) : (NormalForm.map hinj c).dim = c.dim :=
+  (rfl)
+
+@[simp] theorem NormalForm.map_simplex_coe (hinj : ∀ n : ℕ, Function.Injective (φ.app (op ⦋n⦌)))
+    (c : NormalForm Y) : (NormalForm.map hinj c).simplex.val = φ.app (op ⦋c.dim⦌) c.simplex.val :=
+  (rfl)
+
+@[simp] theorem NormalForm.map_point (hinj : ∀ n : ℕ, Function.Injective (φ.app (op ⦋n⦌)))
+    (c : NormalForm Y) : (NormalForm.map hinj c).point = c.point :=
+  (rfl)
+
+/-- A levelwise injective endomorphism `ψ` fixes a normal form exactly when it fixes its
+nondegenerate simplex. -/
+theorem NormalForm.map_eq_self_iff {ψ : X ⟶ X} (hinj : ∀ n : ℕ, Function.Injective (ψ.app (op ⦋n⦌)))
+    {c : NormalForm X} :
+    NormalForm.map hinj c = c ↔ ψ.app (op ⦋c.dim⦌) c.simplex.val = c.simplex.val := by
+  obtain ⟨n, ⟨x, hx⟩, t⟩ := c
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · injection h with _ h
+    exact congrArg Subtype.val h
+  · simp only [NormalForm.map, h]
 
 /-- A levelwise injective morphism `φ` carries the normal form of a point to the normal form of its
 image, applying `φ` to the nondegenerate simplex. -/
