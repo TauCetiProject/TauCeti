@@ -152,6 +152,48 @@ private theorem mem_toRingOfIntegers_intAddMulOrder_iff_mk {x : 𝓞 K} :
   · rintro ⟨y, hy⟩
     exact ⟨y, by rw [mul_comm, hy]; ring⟩
 
+section
+
+variable {c m : ℕ} [NeZero c] [NeZero m]
+
+/-- Inside `O_c`, the order `O_{cm}` is the preimage of the scalar residues modulo `m O_c`. -/
+theorem mem_toRingOfIntegers_intAddMulOrder_mul_iff
+    {x : (intAddMulOrder K c).toRingOfIntegers} :
+    (x : 𝓞 K) ∈ (intAddMulOrder K (c * m)).toRingOfIntegers ↔
+      ∃ a : ℤ, Ideal.Quotient.mk (Ideal.span {(m : (intAddMulOrder K c).toRingOfIntegers)}) x =
+        a := by
+  rw [mem_toRingOfIntegers_intAddMulOrder]
+  simp only [← map_intCast (Ideal.Quotient.mk
+    (Ideal.span {(m : (intAddMulOrder K c).toRingOfIntegers)})), Ideal.Quotient.eq,
+    Ideal.mem_span_singleton]
+  constructor
+  · rintro ⟨a, y, hy⟩
+    let z : (intAddMulOrder K c).toRingOfIntegers :=
+      ⟨c * y, mem_toRingOfIntegers_intAddMulOrder.mpr ⟨0, y, by simp⟩⟩
+    refine ⟨a, z, Subtype.ext ?_⟩
+    simp only [Subalgebra.coe_sub, SubringClass.coe_intCast, Subalgebra.coe_mul,
+      SubringClass.coe_natCast, z, hy, Nat.cast_mul]
+    ring
+  · rintro ⟨a, y, hy⟩
+    obtain ⟨b, z, hz⟩ := mem_toRingOfIntegers_intAddMulOrder.mp y.property
+    refine ⟨a + m * b, z, ?_⟩
+    rw [eq_add_of_sub_eq hy, Subalgebra.coe_add, Subalgebra.coe_mul, SubringClass.coe_natCast,
+      SubringClass.coe_intCast, hz]
+    push_cast
+    ring
+
+variable (K c m)
+
+/-- The ideal `m O_c` of `O_c` is contained in `O_{cm}`. -/
+theorem span_natCast_le_intAddMulOrder_mul :
+    ∀ x ∈ Ideal.span {(m : (intAddMulOrder K c).toRingOfIntegers)},
+      (x : 𝓞 K) ∈ (intAddMulOrder K (c * m)).toRingOfIntegers := by
+  intro x hx
+  exact mem_toRingOfIntegers_intAddMulOrder_mul_iff.mpr
+    ⟨0, by rw [Int.cast_zero, Ideal.Quotient.eq_zero_iff_mem]; exact hx⟩
+
+end
+
 variable (K f)
 
 /-- **The index of `ℤ + f 𝓞 K`.** For a number field of degree `n`,
