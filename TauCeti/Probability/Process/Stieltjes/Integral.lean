@@ -33,9 +33,10 @@ interval `(a,t]` excludes an initial atom and retains terminal jumps. Continuity
 on `ℝ≥0` requires continuity of the integrator only on `(a,∞)`; the progressivity result permits
 jumps everywhere.
 
-For a real process `W` of integrable variation (`TauCeti.HasIntegrableVariation`) and integrand
-paths which after `a` are a.e. strongly measurable and bounded by a constant for `dW`, the integral
-over `(a, t]` again has integrable variation
+For a real process `W` and integrand paths which after `a` are a.e. strongly measurable and bounded
+by a constant for `dW`, the integral over `(a, t]` has integrable variation if the expected mass of
+`(a, ∞)` for `dW` is finite (`TauCeti.hasIntegrableVariation_setIntegral_stieltjesMeasureOfMono`),
+in particular if `W` has integrable variation
 (`TauCeti.HasIntegrableVariation.setIntegral_stieltjesMeasureOfMono`). This needs neither
 adaptedness nor compact closed intervals, only a second-countable order topology. Here `dW(ω)` is
 `TauCeti.stieltjesMeasureOfMono (W · ω)`, which is `0` unless the path is nondecreasing and
@@ -51,7 +52,7 @@ integrals against a general process of integrable variation.
 public section
 
 open MeasureTheory ProbabilityTheory Set Filter TauCeti TopologicalSpace
-open scoped Topology NNReal
+open scoped Topology NNReal ENNReal
 
 namespace MeasureTheory
 
@@ -88,23 +89,25 @@ theorem IsStronglyProgressive.setIntegral_stieltjesFunction [DenselyOrdered R]
 
 end MeasureTheory
 
-namespace TauCeti.HasIntegrableVariation
+namespace TauCeti
 
 variable {Ω R E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [LinearOrder R] [TopologicalSpace R] [OrderTopology R]
   [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {W : R → Ω → ℝ} {g : R → Ω → E}
 
-/-- Let `W` be a process of integrable variation, and suppose that for every `ω` the path `g · ω` is
-a.e. strongly measurable and bounded by a constant `C` almost everywhere on `(a, ∞)` for the measure
-`stieltjesMeasureOfMono (W · ω)`. Then the process `∫ s in Ioc a t, g s ω ∂dW(ω)` has integrable
-variation. The integrand need not be measurable in `ω`.
+/-- Suppose that the expected mass of `(a, ∞)` for the measures `stieltjesMeasureOfMono (W · ω)` is
+finite, and that for every `ω` the path `g · ω` is a.e. strongly measurable and bounded by a
+constant `C` almost everywhere on `(a, ∞)` for this measure. Then the process
+`∫ s in Ioc a t, g s ω ∂dW(ω)` has integrable variation. Nothing is assumed about `W` before `a`,
+and neither `W` nor `g` needs to be measurable in `ω`.
 
 The measure `dW(ω)` is `0` unless the path `W · ω` is nondecreasing and right-continuous, so the
 statement has content only for such paths: it is not about the signed Stieltjes integral against a
 general path of bounded variation. For unbounded integrands, see
 `TauCeti.hasIntegrableVariation_setIntegral_Ioc`. -/
-theorem setIntegral_stieltjesMeasureOfMono (hW : HasIntegrableVariation W P) {a : R} {C : ℝ≥0}
+theorem hasIntegrableVariation_setIntegral_stieltjesMeasureOfMono {a : R} {C : ℝ≥0}
+    (hW : ∫⁻ ω, stieltjesMeasureOfMono (W · ω) (Ioi a) ∂P < ∞)
     (hg : ∀ ω, AEStronglyMeasurable (g · ω) ((stieltjesMeasureOfMono (W · ω)).restrict (Ioi a)))
     (hg_le : ∀ ω, ∀ᵐ s ∂(stieltjesMeasureOfMono (W · ω)).restrict (Ioi a), ‖g s ω‖ ≤ C) :
     HasIntegrableVariation
@@ -113,12 +116,32 @@ theorem setIntegral_stieltjesMeasureOfMono (hW : HasIntegrableVariation W P) {a 
     .of_bound (stieltjesMeasureOfMono_Ioc_ne_top _ _ _).lt_top
       ((hg ω).mono_set Ioc_subset_Ioi_self) C
       (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self (hg_le ω))) ?_
-  refine (lintegral_mono fun ω ↦
-    setLIntegral_enorm_stieltjesMeasureOfMono_le (W · ω) (hg_le ω)).trans_lt ?_
+  refine (lintegral_mono fun ω ↦ (lintegral_mono_ae (g := fun _ ↦ (C : ℝ≥0∞))
+    ((hg_le ω).mono fun s hs ↦ eNorm_le_coe.2 (mod_cast hs))).trans_eq
+      (setLIntegral_const _ _)).trans_lt ?_
   rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  exact ENNReal.mul_lt_top ENNReal.coe_lt_top hW.lintegral_eVariationOn_lt_top
+  exact ENNReal.mul_lt_top ENNReal.coe_lt_top hW
 
-end TauCeti.HasIntegrableVariation
+/-- Let `W` be a process of integrable variation, and suppose that for every `ω` the path `g · ω` is
+a.e. strongly measurable and bounded by a constant `C` almost everywhere on `(a, ∞)` for the measure
+`stieltjesMeasureOfMono (W · ω)`. Then the process `∫ s in Ioc a t, g s ω ∂dW(ω)` has integrable
+variation. The integrand need not be measurable in `ω`.
+
+The measure `dW(ω)` is `0` unless the path `W · ω` is nondecreasing and right-continuous, so the
+statement has content only for such paths: it is not about the signed Stieltjes integral against a
+general path of bounded variation. -/
+theorem HasIntegrableVariation.setIntegral_stieltjesMeasureOfMono
+    (hW : HasIntegrableVariation W P) {a : R} {C : ℝ≥0}
+    (hg : ∀ ω, AEStronglyMeasurable (g · ω) ((stieltjesMeasureOfMono (W · ω)).restrict (Ioi a)))
+    (hg_le : ∀ ω, ∀ᵐ s ∂(stieltjesMeasureOfMono (W · ω)).restrict (Ioi a), ‖g s ω‖ ≤ C) :
+    HasIntegrableVariation
+      (fun t ω ↦ ∫ s in Ioc a t, g s ω ∂stieltjesMeasureOfMono (W · ω)) P :=
+  hasIntegrableVariation_setIntegral_stieltjesMeasureOfMono
+    ((lintegral_mono fun ω ↦ (measure_mono (subset_univ _)).trans
+      (stieltjesMeasureOfMono_univ_le_eVariationOn (W · ω))).trans_lt
+        hW.lintegral_eVariationOn_lt_top) hg hg_le
+
+end TauCeti
 
 namespace MeasureTheory.IsStronglyProgressive
 

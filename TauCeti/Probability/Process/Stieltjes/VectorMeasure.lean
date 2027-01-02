@@ -38,8 +38,9 @@ a finite horizon with the difference of the parts' restricted Stieltjes measures
 `BoundedVariationOn.vectorMeasureIcc_eq_toSignedMeasure_sub`.
 
 For a process with strongly measurable values and right-continuous paths, on a time index which may
-have gaps, the Stieltjes vector measures of the paths of finite total variation form a random vector
-measure, dominated by the Stieltjes measures of the variation process from any base point
+have gaps, there is a random vector measure which is the Stieltjes vector measure of the path
+whenever the path has finite total variation, and which is dominated for every path by the Stieltjes
+measure of the variation process from any base point
 (`MeasureTheory.exists_randomVectorMeasure_eq_stieltjesMeasure`).
 
 On a time index which may have gaps, as `ℕ`, let the paths be right-continuous. The integrals over
@@ -120,17 +121,16 @@ variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [Topologi
 
 /-- **The Stieltjes vector measures of the paths of a process.** Let `A` be a process with strongly
 measurable values and right-continuous paths, on a time index which may have gaps. There is a random
-vector measure `μ` such that, for every `ω` for which the path of `A` has finite total variation,
-`μ ω` is the Stieltjes vector measure of that path. For these `ω`, the mass of `(a, b]` is
-`A b ω - A a ω`, and `μ ω` is dominated by the Stieltjes measure of the path of the variation
-process of `A` from any base point `c`. -/
+vector measure `μ` such that, for every `ω`, `μ ω` is dominated by the Stieltjes measure of the path
+of the variation process of `A` from any base point `c`, and such that `μ ω` is the Stieltjes vector
+measure of the path of `A` for every `ω` for which this path has finite total variation. For these
+`ω` and `a ≤ b`, the mass of `(a, b]` is thus `A b ω - A a ω`
+(`BoundedVariationOn.stieltjesMeasure_Ioc_of_isRightContinuous`). -/
 theorem exists_randomVectorMeasure_eq_stieltjesMeasure
     (hA : ∀ t, StronglyMeasurable (A t)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) :
     ∃ μ : Ω → VectorMeasure ι F, (∀ s, StronglyMeasurable fun ω ↦ μ ω s) ∧
-      ∀ ω (h : BoundedVariationOn (A · ω) univ),
-        μ ω = h.stieltjesMeasure ∧
-        (∀ a b, a ≤ b → μ ω (Ioc a b) = A b ω - A a ω) ∧
-        ∀ c s, ‖μ ω s‖ₑ ≤ stieltjesMeasureOfMono (variationProcess A c · ω) s := by
+      (∀ ω c s, ‖μ ω s‖ₑ ≤ stieltjesMeasureOfMono (variationProcess A c · ω) s) ∧
+      ∀ ω (h : BoundedVariationOn (A · ω) univ), μ ω = h.stieltjesMeasure := by
   -- the total variation is measurable, so the paths of infinite variation can be replaced by `0`
   let N : Set Ω := {ω | BoundedVariationOn (A · ω) univ}
   have hN : MeasurableSet N :=
@@ -143,15 +143,22 @@ theorem exists_randomVectorMeasure_eq_stieltjesMeasure
     · rwa [hA' h]
     · simp only [indicator_of_notMem h]
       exact (eVariationOn.constant_on (by simp [Set.Subsingleton])).trans_ne ENNReal.zero_ne_top
+  have hμ (ω : Ω) (h : BoundedVariationOn (A · ω) univ) :
+      (hv ω).stieltjesMeasure = h.stieltjesMeasure := by
+    have hω : ω ∈ N := h
+    simp only [hA' hω]
   refine ⟨fun ω ↦ (hv ω).stieltjesMeasure,
     BoundedVariationOn.stronglyMeasurable_stieltjesMeasure_apply (fun t ↦ (hA t).indicator hN) hv,
-    fun ω h ↦ ?_⟩
-  have hμ : (hv ω).stieltjesMeasure = h.stieltjesMeasure := by
-    simp only [hA' h]
-  simp only [hμ, true_and]
-  refine ⟨fun a b hab ↦ h.stieltjesMeasure_Ioc_of_isRightContinuous (hA_rc ω) hab, fun c s ↦ ?_⟩
-  refine (VectorMeasure.eNorm_measure_le_variation _ _).trans_eq ?_
-  simp only [h.variation_stieltjesMeasure_of_isRightContinuous (hA_rc ω) c, variationProcess_apply]
+    fun ω c s ↦ ?_, hμ⟩
+  by_cases h : ω ∈ N
+  · simp only [hμ ω h]
+    refine (VectorMeasure.eNorm_measure_le_variation _ _).trans_eq ?_
+    simp only [h.variation_stieltjesMeasure_of_isRightContinuous (hA_rc ω) c,
+      variationProcess_apply]
+  -- on a path of infinite variation, the measure is that of the zero path
+  · have h0 : (hv ω).stieltjesMeasure = 0 := by
+      simp only [indicator_of_notMem h, BoundedVariationOn.stieltjesMeasure_const]
+    simp [h0]
 
 end MeasureTheory
 

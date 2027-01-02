@@ -60,7 +60,8 @@ finite constants, up to random variables with finite integrals
 * `TauCeti.hasIntegrableVariation_setIntegral_Ioc`: the accumulated integral of a process over
   `(a, t]`, against measures which may depend on the sample, has integrable variation if every path
   is integrable on every `(a, b]` and the expectation of the integral of its norm over `(a, ∞)` is
-  finite.
+  finite, for an order-closed topology on the time index whose open sets are measurable and whose
+  right neighbourhoods `𝓝[>] t` are countably generated.
 * `TauCeti.HasIntegrableVariation.stopIndicator`: stopping at any random time preserves integrable
   variation.
 * `TauCeti.HasFiniteVariation.hasIntegrableVariation_stopIndicator_iff`: a process of finite
@@ -203,8 +204,9 @@ theorem HasIntegrableVariation.ae_boundedVariationOn [OrderTopology ι] [SecondC
 
 /-- The accumulated integral `∫ s in Ioc a t, g s ω ∂μ ω`, against a measure `μ ω` which may depend
 on the sample, has integrable variation if every path `g · ω` is integrable on every `(a, b]` for
-`μ ω` and the expectation of the integral of `‖g · ω‖` over `(a, ∞)` is finite. No measurability in
-`ω` is assumed, and the measures may have atoms. -/
+`μ ω` and the expectation of the integral of `‖g · ω‖` over `(a, ∞)` is finite. The topology of the
+time index is assumed to be order-closed, with measurable open sets and countably generated right
+neighbourhoods `𝓝[>] t`. No measurability in `ω` is assumed, and the measures may have atoms. -/
 theorem hasIntegrableVariation_setIntegral_Ioc [OrderClosedTopology ι] [MeasurableSpace ι]
     [OpensMeasurableSpace ι] [∀ t : ι, (𝓝[>] t).IsCountablyGenerated] [NormedAddCommGroup E]
     [NormedSpace ℝ E] {μ : Ω → Measure ι} {g : ι → Ω → E} {a : ι}

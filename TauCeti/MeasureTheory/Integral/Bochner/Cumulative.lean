@@ -19,7 +19,8 @@ An integrable function has a bounded-variation cumulative integral. If the measu
 atoms at singletons and the order topology is first countable, this cumulative integral is
 continuous.
 
-The one-sided limits at a point `t` allow atoms. If the right neighbourhoods `𝓝[>] t` are countably
+The one-sided limits at a point `t` allow atoms. For them, the topology of the time index is assumed
+to be order-closed and its open sets measurable. If the right neighbourhoods `𝓝[>] t` are countably
 generated and the function is integrable up to some point after `t`, then the cumulative integral is
 right-continuous at `t`. If the left neighbourhoods `𝓝[<] t` are countably generated and the
 function is integrable over the points strictly before `t`, then the limit from the left at `t` is
@@ -213,8 +214,9 @@ theorem eVariationOn_integral_Ioc_le_lintegral [ClosedIicTopology ι] {a : ι}
 
 omit [OrderTopology ι] in
 /-- Local integrability on every finite horizon gives a right-continuous accumulated integral, if
-the right neighbourhoods are countably generated. The measure may have atoms, and no integrability
-on the whole space is required. -/
+the topology is order-closed, its open sets are measurable and its right neighbourhoods `𝓝[>] t` are
+countably generated. The measure may have atoms, and no integrability on the whole space is
+required. -/
 theorem isRightContinuous_integral_Ioc [OrderClosedTopology ι]
     [∀ t : ι, (𝓝[>] t).IsCountablyGenerated] {a : ι}
     (hf : ∀ b, IntegrableOn f (Ioc a b) μ) :

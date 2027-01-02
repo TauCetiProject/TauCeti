@@ -37,7 +37,7 @@ composition of its second marginal and its conditional kernel.
 * `MeasureTheory.Integrable.integral_swapCompProd` and
   `MeasureTheory.Measure.integral_swapCompProd`: Fubini's theorem for the Bochner integral of a
   function integrable against `μ.swapCompProd κ`, with
-  `MeasureTheory.Measure.setIntegral_swapCompProd` for the integral over a rectangle.
+  `MeasureTheory.Measure.setIntegral_swapCompProd` for the integral over a measurable set.
 * `MeasureTheory.Measure.swapCompProd_snd_condKernel`: every finite measure whose first
   coordinate is nonempty standard Borel is the `swapCompProd` of its second marginal and its
   conditional kernel, by disintegration.
@@ -130,20 +130,17 @@ theorem integral_swapCompProd {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [integral_map measurable_swap.aemeasurable hf.aestronglyMeasurable]
   exact integral_compProd (hf.comp_measurable measurable_swap)
 
-/-- For an s-finite base measure and an s-finite kernel, the integral over a measurable rectangle of
-a function which is integrable on it for the assembled measure is obtained by integrating over the
-first-coordinate side against the kernel, and then over the second-coordinate side against the base
-measure. -/
+/-- For an s-finite base measure and an s-finite kernel, the integral over a measurable set of a
+function which is integrable on it for the assembled measure is obtained by integrating over the
+section of the set against the kernel, and then against the base measure. -/
 theorem setIntegral_swapCompProd {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {μ : Measure V} [SFinite μ] {κ : Kernel V Ω} [IsSFiniteKernel κ] {f : Ω × V → E}
-    {A : Set Ω} (hA : MeasurableSet A) {B : Set V} (hB : MeasurableSet B)
-    (hf : IntegrableOn f (A ×ˢ B) (μ.swapCompProd κ)) :
-    ∫ y in A ×ˢ B, f y ∂(μ.swapCompProd κ) = ∫ q in B, ∫ p in A, f (p, q) ∂κ q ∂μ := by
-  have h_emb : MeasurableEmbedding (Prod.swap : V × Ω → Ω × V) :=
-    MeasurableEquiv.prodComm.measurableEmbedding
-  rw [swapCompProd, h_emb.integrableOn_map_iff, Set.preimage_swap_prod] at hf
-  rw [swapCompProd, h_emb.setIntegral_map, Set.preimage_swap_prod]
-  exact setIntegral_compProd (f := fun p ↦ f p.swap) hB hA hf
+    {S : Set (Ω × V)} (hS : MeasurableSet S) (hf : IntegrableOn f S (μ.swapCompProd κ)) :
+    ∫ y in S, f y ∂(μ.swapCompProd κ)
+      = ∫ q, ∫ p in (fun p ↦ (p, q)) ⁻¹' S, f (p, q) ∂κ q ∂μ := by
+  rw [← integral_indicator hS, integral_swapCompProd (hf.integrable_indicator hS)]
+  exact integral_congr_ae (ae_of_all _ fun q ↦
+    integral_indicator (f := fun p ↦ f (p, q)) (measurable_prodMk_right hS))
 
 /-- The second marginal of an assembled measure is the measure it was assembled from. -/
 @[simp]
