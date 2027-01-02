@@ -34,6 +34,8 @@ It is the value `(f ⋆ₘ[μ] φ) 1` of a convolution
   right invariant probability measure on `K`, a continuous `φ` is spherical exactly when it is
   not identically zero and satisfies the functional equation: bi-invariance and `φ 1 = 1`
   follow. No compactness of `K` is needed.
+* `Subgroup.IsSphericalFunction.of_isMulLeftInvariant`: for compact `K`, a function that is
+  spherical for some measure on `K` is spherical for every left invariant probability measure.
 * `Subgroup.IsSphericalFunction.mconvolution_eq_smul`: a spherical function is an eigenfunction
   of convolution on the left by continuous compactly supported left `K`-invariant functions `f`:
   `f ⋆ₘ[μ] φ = μ.sphericalTransform φ f • φ`, for compact `K` and a left invariant `μ`.
@@ -210,6 +212,31 @@ namespace Subgroup.IsSphericalFunction
 variable [IsTopologicalGroup G] [OpensMeasurableSpace G] {K : Subgroup G} {ν : Measure K}
   {φ : G → 𝕜} {μ : Measure G} [MeasurableMul G] [μ.IsMulLeftInvariant]
   [IsFiniteMeasureOnCompacts μ]
+
+/-- **The averaging measure of a spherical function can be taken invariant.** For compact `K`, a
+function that is spherical for some measure on `K` is spherical for every left invariant probability
+measure `ν'` on `K`. -/
+theorem of_isMulLeftInvariant (hK : IsCompact (K : Set G)) (hφ : K.IsSphericalFunction ν φ)
+    (ν' : Measure K) [IsProbabilityMeasure ν'] [ν'.IsMulLeftInvariant] :
+    K.IsSphericalFunction ν' φ where
+  continuous := hφ.continuous
+  biInvariant := hφ.biInvariant
+  map_one := hφ.map_one
+  integral_eq_mul x y := by
+    have : CompactSpace K := isCompact_iff_compactSpace.mp hK
+    have := hφ.isProbabilityMeasure
+    have hc : Continuous (Function.uncurry fun k k' : K ↦ φ (x * k * (k' * y))) := by
+      have := hφ.continuous
+      fun_prop
+    calc ∫ k', φ (x * k' * y) ∂ν' = ∫ k, ∫ k', φ (x * k * (k' * y)) ∂ν' ∂ν := by
+          have hk (k : K) : ∫ k', φ (x * k * (k' * y)) ∂ν' = ∫ k', φ (x * k' * y) ∂ν' := by
+            rw [← integral_mul_left_eq_self (fun k' : K ↦ φ (x * k' * y)) k]
+            simp [mul_assoc]
+          simp [hk]
+      _ = ∫ k', ∫ k, φ (x * k * (k' * y)) ∂ν ∂ν' :=
+          integral_integral_swap_of_hasCompactSupport hc (.of_compactSpace _)
+      _ = φ x * φ y := by
+          simp [hφ.integral_eq_mul, hφ.biInvariant.mul_left y (Subtype.property _)]
 
 /-- **Spherical functions are eigenfunctions of convolution.** For compact `K`, a spherical
 function `φ` and a continuous compactly supported function `f` that is invariant under left
