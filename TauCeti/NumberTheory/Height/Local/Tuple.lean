@@ -39,6 +39,8 @@ coefficients (`TauCeti.euclideanLocalHeight_aeval_le`).
 
 * `TauCeti.supLocalHeight_le_iff`, `TauCeti.euclideanLocalHeight_le_iff`: upper bounds for the
   local heights in terms of the coordinates.
+* `TauCeti.supLocalHeight_eq_pow_of_norm_eq`: raising the norms of the coordinates to the `n`-th
+  power raises the sup height to the `n`-th power.
 * `TauCeti.supLocalHeight_add_of_norm_le_one`: over an ultrametric group, adding a tuple in the
   unit ball does not change the sup height.
 * `TauCeti.supLocalHeight_aeval_le`, `TauCeti.euclideanLocalHeight_aeval_le`: the polynomial bounds.
@@ -139,6 +141,23 @@ theorem norm_apply_le_euclideanLocalHeight (x : ι → F) (i : ι) :
   (sq_le_sq₀ (norm_nonneg _) (euclideanLocalHeight_pos x).le).1 <|
     (Finset.single_le_sum (f := fun i ↦ ‖x i‖ ^ 2) (fun _ _ ↦ sq_nonneg _)
       (Finset.mem_univ i)).trans (sum_norm_sq_le_euclideanLocalHeight_sq x)
+
+/-- If the norms of the coordinates of `y` are the `n`-th powers of those of `x`, then the sup local
+height of `y` is the `n`-th power of that of `x`. -/
+theorem supLocalHeight_eq_pow_of_norm_eq {E : Type*} [SeminormedAddCommGroup E]
+    {x : ι → F} {y : ι → E} {n : ℕ} (h : ∀ i, ‖y i‖ = ‖x i‖ ^ n) :
+    supLocalHeight y = supLocalHeight x ^ n := by
+  refine le_antisymm ((supLocalHeight_le_iff (one_le_pow₀ (one_le_supLocalHeight x))).2 fun i ↦
+    h i ▸ pow_le_pow_left₀ (norm_nonneg _) (norm_apply_le_supLocalHeight x i) n) ?_
+  obtain hx | hx := le_total ‖x‖ 1
+  · rw [supLocalHeight_def x, max_eq_left hx, one_pow]
+    exact one_le_supLocalHeight y
+  · have : Nonempty ι := not_isEmpty_iff.1 fun _ ↦ by simp [Subsingleton.elim x 0] at hx; linarith
+    obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ ‖x i‖
+    rw [supLocalHeight_eq_norm hx]
+    refine (pow_le_pow_left₀ (norm_nonneg _)
+      ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 hi) n).trans ?_
+    exact h i ▸ norm_apply_le_supLocalHeight y i
 
 @[simp]
 theorem supLocalHeight_of_isEmpty [IsEmpty ι] (x : ι → F) : supLocalHeight x = 1 :=

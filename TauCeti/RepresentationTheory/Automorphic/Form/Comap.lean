@@ -36,7 +36,8 @@ written.
 * `TauCeti.adelicSmoothFunctions.IsAutomorphicForm.comap`: the pullback of an automorphic form is an
   automorphic form.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_comapEquiv_iff`: the equivalence for isomorphisms
-  of topological groups.
+  of topological groups, and `isAutomorphicForm_comapEquiv_iff_of_hasModerateGrowth`, in the same
+  namespace, for heights that correspond only up to constants and powers.
 -/
 
 public section
@@ -167,6 +168,20 @@ theorem isAutomorphicForm_comapEquiv_iff
     (height' := height) (fun γ hγ ↦ (hΓ _).2 (by simpa using hγ))
     (fun k hk ↦ (hK _).2 (by simpa using hk)) fun x ↦ by simp [← hh]
   rwa [← comapEquiv_symm, AlgEquiv.symm_apply_apply] at h
+
+/-- **Automorphic forms do not depend on the coordinates of the group**, for heights that correspond
+only up to constants and powers. Let `e : P ≃ G` and `ψ : D' ≃ D` be isomorphisms of topological
+groups under which `Γ'` and `K'` correspond to `Γ` and `K`. If the heights are nonnegative and each
+of `height'` and the pullback of `height` has moderate growth in the other, then a smooth function
+of finite level on `G × D` is an automorphic form exactly when its pullback to `P × D'` is one. -/
+theorem isAutomorphicForm_comapEquiv_iff_of_hasModerateGrowth
+    (hΓ : ∀ γ, γ ∈ Γ' ↔ (e γ.1, ψ γ.2) ∈ Γ) (hK : ∀ k, k ∈ K' ↔ e k ∈ K)
+    (h₀ : ∀ x, 0 ≤ height x) (h₀' : ∀ x, 0 ≤ height' x)
+    (hh : HasModerateGrowth height' fun x ↦ height (e x.1, ψ x.2))
+    (hh' : HasModerateGrowth (fun x ↦ height (e x.1, ψ x.2)) height') :
+    IsAutomorphicForm Γ' K' height' (comapEquiv I I' e ψ f) ↔ IsAutomorphicForm Γ K height f :=
+  (IsAutomorphicForm.height_change h₀' (fun x ↦ h₀ (e x.1, ψ x.2)) hh' hh).trans
+    (isAutomorphicForm_comapEquiv_iff hΓ hK fun _ ↦ rfl)
 
 end Equivalence
 
