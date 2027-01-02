@@ -28,7 +28,7 @@ namespace TauCeti
 /-- A width-three network with `n` hidden layers returns both the input and the polygonal
 interpolant through the values `a k` at `k / n` on the unit interval. For `n = 0` the second
 output is constant. -/
-theorem exists_reluNetRealizes_input_interpolate (n : ℕ) (a : ℕ → ℝ) :
+theorem exists_reluNetRealizes_three_input_linearInterpolate (n : ℕ) (a : ℕ → ℝ) :
     ∃ g : (Fin 1 → ℝ) → Fin 2 → ℝ,
       ReLUNetRealizes (fun i : Fin (n + 2) ↦
         if i = 0 then 1 else if i = Fin.last (n + 1) then 2 else 3) g ∧
@@ -52,10 +52,10 @@ theorem exists_reluNetRealizes_input_interpolate (n : ℕ) (a : ℕ → ℝ) :
 
 /-- The piecewise linear interpolant of `n + 1` samples on the unit interval belongs, after
 extension to the line, to the class with `n` hidden layers of width three. -/
-theorem exists_reluClass_interpolate (n : ℕ) (a : ℕ → ℝ) :
+theorem exists_mem_reluClass_three_eq_linearInterpolate (n : ℕ) (a : ℕ → ℝ) :
     ∃ F ∈ reluClass 3 n 1, ∀ x ∈ Icc (0 : ℝ) 1,
       F (fun _ ↦ x) = linearInterpolate a (n * x) := by
-  obtain ⟨g, hg, he⟩ := exists_reluNetRealizes_input_interpolate n a
+  obtain ⟨g, hg, he⟩ := exists_reluNetRealizes_three_input_linearInterpolate n a
   refine ⟨_, hg.apply_mem_reluClass ?_ 1, fun x hx ↦ by simp [he (fun _ ↦ x) hx]⟩
   intro i hi
   obtain ⟨hi₀, hi₁⟩ := mem_hiddenLayers.mp hi

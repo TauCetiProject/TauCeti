@@ -64,10 +64,11 @@ private theorem scaled_residual_cell {f : ℝ → ℝ} (hf : LipschitzWith 1 f)
   have hmul := mul_le_mul_of_nonneg_left h (pow_pos hn' 2).le
   exact (div_le_div_of_nonneg_right hmul two_pos.le).trans_eq (by field_simp; ring)
 
-/-- For even `n > 0`, the residual of the interpolant on the grid of `n` intervals admits
-integer data for bit extraction on the grid of `n²` intervals. Any function `S` within one
-of each left endpoint datum throughout the corresponding closed interval gives uniform
-error at most `6 / n²` after rescaling and adding the coarse interpolant. -/
+/-- Let `f` be `1`-Lipschitz on `[0, 1]` and let `n` be positive and even. Write `g` for the
+piecewise linear interpolant of `f` at the points `j / n`. There is an integer sequence `y`
+with `y (j * n) = 0` for `j ≤ n` and first `n²` steps of size `±1`. If `|S x - y i| ≤ 1`
+throughout each interval `[i / n², (i + 1) / n²]` for `i < n²`, then
+`|f x - (g x + 2 / n² * S x)| ≤ 6 / n²` on `[0, 1]`. -/
 theorem _root_.LipschitzOnWith.exists_int_walk_sub_linearInterpolate {f : ℝ → ℝ}
     (hf : LipschitzOnWith 1 f (Icc 0 1)) {n : ℕ} (hn : Even n) (hn₀ : 0 < n) :
     ∃ y : ℕ → ℤ, (∀ j ≤ n, y (j * n) = 0) ∧ (∀ i < n ^ 2, |y (i + 1) - y i| = 1) ∧

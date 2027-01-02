@@ -42,8 +42,9 @@ a finite set of at most `L` points is computed on a bounded set in `Υ^(3,L)`.
 * `TauCeti.reluClass_mul_add_mul_add_const`: `a f + b g + c ∈ Υ^(W₁ + W₂,L)` for `f ∈ Υ^(W₁,L)` and
   `g ∈ Υ^(W₂,L)`.
 * `TauCeti.reluClass_comp`: `g ∘ f ∈ Υ^(W,L₁ + L₂)` for `f ∈ Υ^(W,L₁)` and `g ∈ Υ^(W,L₂)`.
-* `TauCeti.exists_reluNetRealizes_three_eqOn_add_sum_mul_max_zero`: a width-three network
-  returns both the position in the common direction and the sum with its affine part.
+* `TauCeti.exists_reluNetRealizes_three_eqOn_add_sum_mul_max_zero`: on a bounded set, a network
+  with `L` hidden layers of width three returns both the position `v ⬝ y` and an affine function
+  plus `L` rectified units in direction `v`.
 * `TauCeti.exists_mem_reluClass_three_eqOn_add_sum_mul_max_zero`: on a bounded set, an affine
   function plus `L` rectified units in one direction agrees with a member of `Υ^(3,L)`.
 * `TauCeti.AffineOffFinset.exists_mem_reluClass_three_eqOn`: on a bounded subset of `ℝ`, a
