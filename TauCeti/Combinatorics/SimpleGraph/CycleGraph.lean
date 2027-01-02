@@ -46,6 +46,12 @@ two arcs joining them, so that the diameter is `⌊n / 2⌋`.
 * `SimpleGraph.edgeFinset_cycleGraph`: for `n ≥ 2`, the edges of `C_n` are the pairs `s(i, i + 1)`.
 * `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
   `C_n` is `2`-regular and has maximum degree `2`.
+* `SimpleGraph.exists_ne_adj_adj_cycleGraph`, `SimpleGraph.exists_ne_not_adj_cycleGraph`: a vertex
+  of `C_n` has two distinct neighbours for `n ≥ 3`, and a nonneighbour for `n ≥ 4`.
+* `SimpleGraph.eq_of_adj_of_adj_cycleGraph`: for `n ≠ 4`, two distinct vertices of `C_n` have at
+  most one common neighbour.
+* `SimpleGraph.exists_adj_adj_not_adj_cycleGraph`: for `n ≥ 5`, every edge of `C_n` is the middle
+  edge of an induced path on four vertices.
 * `SimpleGraph.card_edgeFinset_cycleGraph`, `SimpleGraph.not_isBridge_cycleGraph`: for `n ≥ 3`,
   `C_n` has `n` edges, and none of them is a bridge.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
@@ -283,6 +289,52 @@ theorem edgeFinset_cycleGraph [NeZero n] (hn : n ≠ 1) :
 theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   exact fun _ ↦ cycleGraph_degree_three_le
+
+/-- A vertex of a cycle graph on at least three vertices has two distinct neighbours. -/
+theorem exists_ne_adj_adj_cycleGraph (hn : 3 ≤ n) (i : Fin n) :
+    ∃ j k, j ≠ k ∧ (cycleGraph n).Adj i j ∧ (cycleGraph n).Adj i k := by
+  have h := isRegularOfDegree_cycleGraph hn i
+  rw [← card_neighborFinset_eq_degree, Finset.card_eq_two] at h
+  obtain ⟨j, k, hjk, he⟩ := h
+  refine ⟨j, k, hjk, ?_, ?_⟩ <;> rw [← mem_neighborFinset, he] <;> simp
+
+/-- Two distinct vertices of a cycle graph have at most one common neighbour, unless the cycle has
+length four. -/
+theorem eq_of_adj_of_adj_cycleGraph (hn : n ≠ 4) {i j k l : Fin n} (hij : i ≠ j)
+    (hki : (cycleGraph n).Adj k i) (hkj : (cycleGraph n).Adj k j)
+    (hli : (cycleGraph n).Adj l i) (hlj : (cycleGraph n).Adj l j) : k = l := by
+  rw [Ne, Fin.ext_iff] at hij
+  have := i.isLt
+  have := j.isLt
+  rw [TauCeti.cycleGraph_adj_iff_val (by omega)] at hki hkj hli hlj
+  rw [Fin.ext_iff]
+  omega
+
+/-- A vertex of a cycle graph on at least four vertices has a nonneighbour other than itself. -/
+theorem exists_ne_not_adj_cycleGraph (hn : 4 ≤ n) (i : Fin n) :
+    ∃ j, i ≠ j ∧ ¬(cycleGraph n).Adj i j := by
+  refine ⟨if h : i.val + 2 < n then ⟨i + 2, h⟩ else ⟨i + 2 - n, by omega⟩, ?_, ?_⟩
+  · rw [Ne, Fin.ext_iff]
+    split_ifs <;> simp
+    omega
+  · rw [TauCeti.cycleGraph_adj_iff_val (by omega)]
+    split_ifs <;> simp <;> omega
+
+/-- An edge `ij` of a cycle graph on at least five vertices extends at both ends to an induced path
+`k i j l` on four vertices. -/
+theorem exists_adj_adj_not_adj_cycleGraph (hn : 5 ≤ n) {i j : Fin n}
+    (hij : (cycleGraph n).Adj i j) :
+    ∃ k l, (cycleGraph n).Adj i k ∧ (cycleGraph n).Adj j l ∧ k ≠ j ∧ l ≠ i ∧ k ≠ l ∧
+      ¬(cycleGraph n).Adj k j ∧ ¬(cycleGraph n).Adj l i ∧ ¬(cycleGraph n).Adj k l := by
+  have other (a b : Fin n) : ∃ c, c ≠ b ∧ (cycleGraph n).Adj a c := by
+    obtain ⟨c, d, hcd, hc, hd⟩ := exists_ne_adj_adj_cycleGraph (by omega) a
+    by_cases hcb : c = b
+    exacts [⟨d, hcb ▸ hcd.symm, hd⟩, ⟨c, hcb, hc⟩]
+  obtain ⟨k, hkj, hik⟩ := other i j
+  obtain ⟨l, hli, hjl⟩ := other j i
+  refine ⟨k, l, hik, hjl, hkj, hli, ?_⟩
+  simp only [TauCeti.cycleGraph_adj_iff_val (show n ≠ 1 by omega), Ne, Fin.ext_iff] at *
+  omega
 
 /-- The cycle on at least three vertices has maximum degree `2`. -/
 theorem maxDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).maxDegree = 2 := by

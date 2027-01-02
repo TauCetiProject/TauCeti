@@ -37,7 +37,8 @@ the images of those of `x`.
 
 A copy of `F` in `G.deleteEdges s` is a copy of `F` in `G` none of whose edges lies in `s`, so the
 labelled and unlabelled copy counts of `F` in `G.deleteEdges s` count the copies of `F` in `G`
-avoiding `s`.
+avoiding `s`. In the other direction, an induced copy of `F` that is created by changing the
+adjacency of a single pair of vertices contains both vertices of the pair.
 
 ## Main definitions
 
@@ -70,6 +71,9 @@ avoiding `s`.
   vertices and at most as many edges as `H` is an isomorphism.
 * `SimpleGraph.labelledCopyCount_deleteEdges` and `SimpleGraph.copyCount_deleteEdges`: the copies
   of `F` in `G.deleteEdges s` are the copies of `F` in `G` with no edge in `s`.
+* `SimpleGraph.Embedding.mem_range_and_mem_range_of_not_isIndContained`: if two graphs agree
+  except at one pair of vertices, and only one of them contains an induced copy of `F`, then that
+  copy contains both vertices of the pair.
 -/
 
 public section
@@ -330,6 +334,22 @@ end Card
 end SimpleGraph.Copy
 
 namespace SimpleGraph
+
+/-! ### Induced copies created by changing one pair -/
+
+/-- **An induced copy created by changing one pair of vertices contains both of them.** Suppose that
+`G` has no induced copy of `F`, and that `f` is an induced copy of `F` in a graph `G'` in which the
+vertices of `f` have the same adjacencies as in `G`, except possibly for the pair `s(u, v)`. Then
+`u` and `v` are both vertices of `f`. -/
+theorem Embedding.mem_range_and_mem_range_of_not_isIndContained {V W : Type*}
+    {G G' : SimpleGraph V} {F : SimpleGraph W} {u v : V} (f : F ↪g G') (hF : ¬F ⊴ G)
+    (h : ∀ i j, s(f i, f j) ≠ s(u, v) → (G'.Adj (f i) (f j) ↔ G.Adj (f i) (f j))) :
+    u ∈ Set.range f ∧ v ∈ Set.range f := by
+  by_contra huv
+  refine hF ⟨⟨f.toEmbedding, fun {i j} ↦ ?_⟩⟩
+  refine (h i j fun he ↦ huv ?_).symm.trans f.map_adj_iff
+  rcases Sym2.eq_iff.mp he with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  exacts [⟨⟨i, h₁⟩, j, h₂⟩, ⟨⟨j, h₂⟩, i, h₁⟩]
 
 /-! ### Copies in edge-deleted graphs -/
 

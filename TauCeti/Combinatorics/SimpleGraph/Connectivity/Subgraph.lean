@@ -22,6 +22,8 @@ connectedness of the image of a vertex set under a map that may collapse edges.
 * `SimpleGraph.Walk.IsPath.exists_ne_toSubgraph_adj`: a vertex of a path other than its ends has
   two distinct neighbours along the path, and
   `SimpleGraph.Walk.IsPath.exists_toSubgraph_adj_ne`: it has one other than any given vertex.
+* `SimpleGraph.Walk.IsTrail.notMem_support_of_forall_adj_eq`: a vertex other than the ends of a
+  trail that is adjacent to at most one vertex of the trail does not lie on the trail.
 * `SimpleGraph.Walk.IsPath.penultimate_of_toSubgraph_adj`: the only neighbour of the final vertex
   along a path is its penultimate vertex.
 * `SimpleGraph.Subgraph.exists_isPath_forall_adj_mem_support`: in a finite graph, every vertex is
@@ -89,6 +91,19 @@ theorem IsPath.exists_toSubgraph_adj_ne (hp : p.IsPath) (hx : x ∈ p.support) (
   by_cases haw : a = w
   · exact ⟨b, hb, fun h ↦ hab (haw.trans h.symm)⟩
   · exact ⟨a, ha, haw⟩
+
+/-- A vertex `x` other than the two ends of a trail does not lie on the trail if every vertex of
+the trail adjacent to `x` is equal to `c`. Unlike in Mathlib's
+`SimpleGraph.Walk.IsTrail.notMem_support_of_subsingleton_neighborSet`, the vertex `x` may have
+further neighbours outside the trail. -/
+theorem IsTrail.notMem_support_of_forall_adj_eq {c : V} (hp : p.IsTrail) (hxu : x ≠ u)
+    (hxv : x ≠ v) (h : ∀ w ∈ p.support, G.Adj w x → w = c) : x ∉ p.support := by
+  -- in the graph formed by the edges of the trail, `x` has at most one neighbour
+  have he (e : Sym2 V) (he : e ∈ p.edges) : e ∈ p.toSubgraph.spanningCoe.edgeSet := by simpa
+  have hc {w : V} (hw : p.toSubgraph.Adj x w) : w = c :=
+    h w (mem_support_of_adj_toSubgraph hw.symm) hw.symm.adj_sub
+  simpa using (hp.transfer he).notMem_support_of_subsingleton_neighborSet hxu hxv
+    fun _ ha _ hb ↦ (hc ha).trans (hc hb).symm
 
 /-- The only neighbour of the final vertex of a path along the path is its penultimate vertex; this
 is the counterpart of Mathlib's `SimpleGraph.Walk.IsPath.snd_of_toSubgraph_adj` at the other end. -/

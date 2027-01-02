@@ -20,8 +20,9 @@ A graph is Berge if neither it nor its complement contains an induced odd cycle 
 least five. The forbidden cycles can equivalently be tested on walks: every hole in the graph
 and in its complement must have even length. This allows parity arguments about specific walks
 to use the forbidden-induced-subgraph definition directly. In particular, two induced paths that
-close up into a hole have lengths of the same parity, and a vertex adjacent to both ends of an odd
-induced path of length at least three has a neighbour in its interior.
+close up into a hole have lengths of the same parity, a vertex adjacent to both ends of an odd
+induced path of length at least three has a neighbour in its interior, and an induced path has odd
+length if its ends are the only neighbours on it of two adjacent vertices, one for each end.
 
 The vertex type may be infinite. Every obstruction is witnessed on the finite image of an
 embedded cycle graph.
@@ -158,6 +159,32 @@ theorem IsBerge.exists_mem_interior_adj (hG : G.IsBerge) {u v x : V} {p : G.Walk
   rw [Walk.length_concat, Walk.length_concat] at this
   exact Nat.not_even_iff_odd.2 hodd (by simpa [Nat.even_add_one] using this)
 
+/-- In a Berge graph, let two adjacent vertices `x` and `y` each have exactly one neighbour on an
+induced path with distinct ends, namely its last vertex for `x` and its first vertex for `y`. Then
+the path has odd length. -/
+theorem IsBerge.odd_length_of_adj (hG : G.IsBerge) {u v x y : V} {p : G.Walk u v}
+    (hp : p.IsInducedPath) (huv : u ≠ v) (hxy : G.Adj x y)
+    (hx : ∀ w ∈ p.support, G.Adj w x ↔ w = v) (hy : ∀ w ∈ p.support, G.Adj w y ↔ w = u) :
+    Odd p.length := by
+  have hvx := (hx v p.end_mem_support).mpr rfl
+  have huy := (hy u p.start_mem_support).mpr rfl
+  -- a vertex of the path with only one neighbour on it is an end, so the path is a single edge
+  have single {s t z : V} {q : G.Walk s t} (hq : q.IsInducedPath) (hz : z ∈ q.support)
+      (htz : G.Adj t z) (h : ∀ w ∈ q.support, G.Adj w z → w = t) : q.length = 1 := by
+    by_cases hzs : z = s
+    · exact hq.adj_iff_length_eq_one.mp (hzs ▸ htz.symm)
+    · exact (hq.isPath.isTrail.notMem_support_of_forall_adj_eq hzs htz.ne.symm h hz).elim
+  by_cases hxp : x ∈ p.support
+  · simp [single hp hxp hvx fun w hw ↦ (hx w hw).mp]
+  by_cases hyp : y ∈ p.support
+  · have := single hp.reverse (by simpa using hyp) huy fun w hw ↦ (hy w (by simpa using hw)).mp
+    rw [Walk.length_reverse] at this
+    simp [this]
+  have := hG.even_length_of_isHole (hp.isHole_concat_concat_concat
+    (Walk.not_nil_iff_lt_length.mp (Walk.not_nil_of_ne huv)) hvx hxy huy.symm hxp hyp
+    (fun w hw ↦ (hx w hw).mp) fun w hw ↦ (hy w hw).mp)
+  simpa [Nat.even_add_one] using this
+
 /-- In a Berge graph, if two nonadjacent vertices see only opposite ends of an odd induced
 path, every common neighbour lies outside the path and sees a vertex of it. -/
 theorem IsBerge.exists_mem_support_adj_of_odd_interval (hG : G.IsBerge)
@@ -170,16 +197,10 @@ theorem IsBerge.exists_mem_support_adj_of_odd_interval (hG : G.IsBerge)
     z ∉ q.support ∧ ∃ w ∈ q.support, G.Adj w z := by
   have hst := hq.isPath.nil_iff_eq.not.mp (Walk.not_nil_iff_lt_length.mpr ho.pos)
   have hz : z ∉ q.support := fun h ↦ hst ((hna z h hza).symm.trans (hnb z h hzb))
-  have exclude {u v x : V} {p : G.Walk u v} (hp : p.IsPath) (hxu : x ≠ u) (hx : x ≠ v)
-      (h : ∀ w ∈ p.support, G.Adj w x → w = u) : x ∉ p.support := by
-    intro hm
-    obtain ⟨w, hw, hne⟩ := hp.exists_toSubgraph_adj_ne hm hxu hx u
-    exact hne (h w (Walk.mem_support_of_adj_toSubgraph hw.symm) hw.symm.adj_sub)
-  have ha := exclude hq.isPath hsa.ne.symm
+  have ha := hq.isPath.isTrail.notMem_support_of_forall_adj_eq (x := a) hsa.ne.symm
     (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ htb)) hna
-  have hb := exclude hq.reverse.isPath htb.ne.symm
-    (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ hsa.symm)) (by simpa using hnb)
-  rw [Walk.support_reverse, List.mem_reverse] at hb
+  have hb := hq.isPath.isTrail.notMem_support_of_forall_adj_eq (x := b)
+    (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ hsa.symm)) htb.ne.symm hnb
   have hpath := hq.cons_concat hsa.symm htb hab ha hb hna hnb
   obtain ⟨w, hw, hadj⟩ := hG.exists_mem_interior_adj hpath
     (by simpa [Nat.odd_add_one] using ho)

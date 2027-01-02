@@ -55,13 +55,13 @@ private theorem Exception.reverse (h : Exception p X) : Exception p.reverse X :=
     exact ⟨hl, q.reverse, hq.reverse, by simpa, by simpa⟩
 
 /-- In either exceptional case of the Roussel–Rubio parity lemma, every vertex
-complete to the set has a neighbour in the interior. -/
-theorem exists_mem_interior_adj_of_leap_or_antipath (hG : G.IsBerge) (hp : p.IsInducedPath)
+complete to the set lies outside the interior and has a neighbour in the interior. -/
+theorem notMem_interior_and_exists_adj_of_leap_or_antipath (hG : G.IsBerge) (hp : p.IsInducedPath)
     (h : (Odd p.length ∧ 3 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b) ∨
       (p.length = 3 ∧ ∃ q : Gᶜ.Walk p.snd p.penultimate,
         q.IsInducedPath ∧ Odd q.length ∧ q.interior ⊆ X))
     (hxX : ∀ w ∈ X, G.Adj x w) :
-    ∃ w ∈ p.interior, G.Adj w x := by
+    x ∉ p.interior ∧ ∃ w ∈ p.interior, G.Adj w x := by
   have hl : 3 ≤ p.length := h.elim (·.2.1) fun h ↦ h.1.ge
   obtain ⟨r, hsub, hlen, hr⟩ := hp.isPath.exists_isSubwalk_interior (by omega)
   have hi (w) (hw : w ∈ r.support) : w ∈ p.interior := by rwa [hr]
@@ -82,12 +82,25 @@ theorem exists_mem_interior_adj_of_leap_or_antipath (hG : G.IsBerge) (hp : p.IsI
         have := mem_interior.mp (hi w hw)
         tauto)
       (hxX a ha) (hxX b hb)
-    exact ⟨w, hi w hw, h⟩
+    refine ⟨fun hxp ↦ ?_, w, hi w hw, h⟩
+    obtain ⟨hxs, hxu, hxv⟩ := mem_interior.mp hxp
+    have h₁ : x = p.snd := by simpa [hxu, hxv] using (hab.adj_left x hxs).mp (hxX a ha)
+    have h₂ : x = p.penultimate := by simpa [hxu, hxv] using (hab.adj_right x hxs).mp (hxX b hb)
+    have := hp.isPath.getVert_injOn (by simp; omega) (by simp) (h₁.symm.trans h₂)
+    omega
   · have hst : G.Adj p.snd p.penultimate := adj_of_length_eq_one (p := r) (by omega)
     have hn : q.length ≠ 1 := fun h ↦ ((G.compl_adj _ _).mp (adj_of_length_eq_one h)).2 hst
-    exact (hG.adj_or_adj_of_odd_antipath hq ho hn fun w hw ↦
-      hxX w (hqX hw)).elim
-      (fun h ↦ ⟨_, hs, h⟩) fun h ↦ ⟨_, ht, h⟩
+    refine ⟨fun hxp ↦ ?_, (hG.adj_or_adj_of_odd_antipath hq ho hn fun w hw ↦
+      hxX w (hqX hw)).elim (fun h ↦ ⟨_, hs, h⟩) fun h ↦ ⟨_, ht, h⟩⟩
+    obtain ⟨i, rfl, -⟩ := mem_support_iff_exists_getVert.mp (mem_interior.mp hxp).1
+    have hi := hp.isPath.getVert_mem_interior_iff.mp hxp
+    have hq₂ : 2 ≤ q.length := by have := ho.pos; omega
+    have hnil : ¬q.Nil := not_nil_iff_lt_length.mpr (by omega)
+    obtain rfl | rfl : i = 1 ∨ i = p.length - 1 := by omega
+    · exact ((G.compl_adj _ _).mp (q.adj_snd hnil)).2
+        (hxX _ (hqX (hq.isPath.getVert_mem_interior_iff.mpr (by omega))))
+    · exact ((G.compl_adj _ _).mp (q.adj_penultimate hnil)).2
+        (hxX _ (hqX (hq.isPath.getVert_mem_interior_iff.mpr (by omega)))).symm
 
 private theorem not_exception_append_left {s : V} {l : G.Walk u s} {r : G.Walk s v}
     (hG : G.IsBerge) (hp : (l.append r).IsInducedPath) (hne : v ≠ s)
@@ -95,14 +108,10 @@ private theorem not_exception_append_left {s : V} {l : G.Walk u s} {r : G.Walk s
   intro he
   have hn : v ∉ l.support := fun h ↦ hp.isPath.ne_of_mem_support_of_append hne
     h r.end_mem_support rfl
-  obtain ⟨w, hw, h⟩ := hG.exists_mem_interior_adj_of_leap_or_antipath
+  obtain ⟨-, w, hw, h⟩ := hG.notMem_interior_and_exists_adj_of_leap_or_antipath
     (hp.of_isSubwalk (isSubwalk_of_append_left rfl)) he hv
-  obtain ⟨hm, _, hws⟩ := mem_interior.mp hw
-  have hm' := hp.isChordless.mem_edges (support_subset_support_append_left _ _ hm)
-    (l.append r).end_mem_support h
-  rw [edges_append, List.mem_append] at hm'
-  exact hm'.elim (fun e ↦ hn (l.snd_mem_support_of_mem_edges e)) fun e ↦
-    hp.isPath.ne_of_mem_support_of_append hws hm (r.fst_mem_support_of_mem_edges e) rfl
+  exact hn (hp.mem_support_of_adj_of_mem_interior (isSubwalk_of_append_left rfl) hw
+    (l.append r).end_mem_support h)
 
 /-! ### Antipaths between vertices missing different ends -/
 
