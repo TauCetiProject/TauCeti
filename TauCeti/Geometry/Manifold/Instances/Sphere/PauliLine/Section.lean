@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.Sphere.PauliLine.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Basic
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Normalize
-import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.UnitFrame
 
@@ -91,12 +89,6 @@ private theorem pauliProjection_single_apply (ε : ℤˣ) (x : S²) (k i : Fin 2
 private theorem pauliProjection_zero_zero (ε : ℤˣ) (x : S²) :
     pauliProjection ε x (EuclideanSpace.single 0 1) 0 =
       2⁻¹ * (1 + ((ε : ℤ) : ℂ) * ((x : ℝ³) 2 : ℂ)) := by
-  rw [pauliProjection_single_apply, pauli_apply]
-  simp
-
-private theorem pauliProjection_zero_one (ε : ℤˣ) (x : S²) :
-    pauliProjection ε x (EuclideanSpace.single 0 1) 1 =
-      2⁻¹ * (((ε : ℤ) : ℂ) * ((x : ℝ³) 0 + (x : ℝ³) 1 * I)) := by
   rw [pauliProjection_single_apply, pauli_apply]
   simp
 
@@ -218,25 +210,18 @@ private theorem smul_pauliProjection_single_one (ε : ℤˣ) (x : S²) :
       (((ε : ℤ) : ℂ) * ((x : ℝ³) 0 - (x : ℝ³) 1 * I)) •
         pauliProjection ε x (EuclideanSpace.single 0 1) := by
   obtain ⟨z, hz⟩ := hopfMap_surjective (ε • x)
-  have hn := normSq_add_normSq_sphere z
-  have hx (i : Fin 3) : (hopfMap z : ℝ³) i = ((ε : ℤ) : ℝ) * (x : ℝ³) i := by
-    rw [hz, Sphere.coe_intUnits_smul, PiLp.smul_apply, smul_eq_mul]
-  have h₀ := hx 0
-  have h₁ := hx 1
-  have h₂ := hx 2
-  simp only [coe_hopfMap, cons_val_zero, cons_val_one, cons_val, mul_re, mul_im, conj_re, conj_im,
-    normSq_apply] at h₀ h₁ h₂ hn
-  rw [pauliProjection_eq_inner_smul hz, pauliProjection_eq_inner_smul hz, ← Complex.coe_smul,
-    smul_smul, smul_smul, EuclideanSpace.inner_single_right, EuclideanSpace.inner_single_right,
-    one_mul, one_mul]
-  congr 1
-  apply Complex.ext
-  · simp
-    linear_combination (-((z : ℂ²) 1).re) * h₂ - ((z : ℂ²) 1).re * hn +
-      ((z : ℂ²) 0).re * h₀ - ((z : ℂ²) 0).im * h₁
-  · simp
-    linear_combination ((z : ℂ²) 1).im * h₂ + ((z : ℂ²) 1).im * hn -
-      ((z : ℂ²) 0).im * h₀ - ((z : ℂ²) 0).re * h₁
+  refine PiLp.ext fun i ↦ ?_
+  -- The columns of the rank-one projection are proportional.
+  have h : pauliProjection ε x (EuclideanSpace.single 0 1) 0 *
+      pauliProjection ε x (EuclideanSpace.single 1 1) i =
+        pauliProjection ε x (EuclideanSpace.single 1 1) 0 *
+          pauliProjection ε x (EuclideanSpace.single 0 1) i := by
+    simp only [pauliProjection_eq_inner_smul hz, PiLp.smul_apply, smul_eq_mul]
+    ring
+  rw [pauliProjection_zero_zero, pauliProjection_one_zero] at h
+  rw [PiLp.smul_apply, PiLp.smul_apply, Complex.real_smul, smul_eq_mul]
+  push_cast
+  linear_combination 2 * h
 
 /-- **The transition between the two unit sections**: `s₁ = g s₀` for the phase `g` of
 `ε (x₀ - i x₁)`, wherever `s₀` is a unit vector. -/
@@ -268,7 +253,7 @@ unit sections `s_k` it is the connection form: `∇ s_k = θ_k ⊗ i s_k`
 (`TauCeti.pauliConnection_pauliSection`). -/
 abbrev pauliPhaseForm (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S²) : TangentSpace (𝓡 2) x →L[ℝ] ℝ :=
   CovariantDerivative.phaseForm (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
-    (pauliConnection ε) (pauliComplexStructure ε) s x
+    (pauliConnection ε) (fun x ↦ (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap) s x
 
 /-- The one-form of a section `s` of `L_ε`, read in `ℂ²`, is `Im ⟪s, ds⟫`. -/
 theorem pauliPhaseForm_apply (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S²)
@@ -276,15 +261,17 @@ theorem pauliPhaseForm_apply (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S²)
     pauliPhaseForm ε s x v =
       (⟪(s x : ℂ²), mvfderiv (𝓡 2) (fun y ↦ (s y : ℂ²)) x v⟫_ℂ).im := by
   rw [pauliPhaseForm,
-    CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ (pauliComplexStructure_apply ε),
-    Submodule.coe_inner, coe_pauliConnection_apply, ← inner_pauliProjection, pauliProjection_coe]
+    CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ fun x a ↦ by
+      rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply],
+    Submodule.coe_inner, coe_pauliConnection_apply, ← inner_pauliProjection,
+    ContinuousLinearMap.IsIdempotentElem.apply_coe_range (isIdempotentElem_pauliProjection ε x)]
 
 /-- **The connection in a unit section**: `∇ s_k = θ_k ⊗ i s_k`. -/
 theorem pauliConnection_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     (h : pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0) (v : TangentSpace (𝓡 2) x) :
     pauliConnection ε (pauliSection ε k) x v =
       pauliPhaseForm ε (pauliSection ε k) x v •
-        pauliComplexStructure ε x (pauliSection ε k x) := by
+        (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap (pauliSection ε k x) := by
   exact (isHermitianLine_pauliConnection ε).apply_eq_phaseForm_smul
     ((contMDiffAt_pauliSection h).mdifferentiableAt (by simp))
     ((eventually_pauliProjection_ne_zero h).mono fun y hy ↦ norm_pauliSection hy) v
@@ -314,28 +301,22 @@ private theorem pauliPhaseForm_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     (contMDiffAt_pauliLine_section_iff.2 (by
       simpa only [u, coe_rangeRetraction_apply] using hP x)).mdifferentiableAt (by simp)
   have hphase : pauliPhaseForm ε (g • u) x = g x ^ 2 • pauliPhaseForm ε u x :=
-    CovariantDerivative.phaseForm_smul (pauliConnection ε) (pauliComplexStructure ε) u
+    CovariantDerivative.phaseForm_smul (pauliConnection ε)
+      (fun x ↦ (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap) u
       ((isHermitianLine_pauliConnection ε).inner_apply_left x) hg hu
   rw [hs, hphase, _root_.smul_apply, smul_eq_mul, pauliPhaseForm_apply]
   simp only [g, u, coe_rangeRetraction_apply, mvfderiv_pauliProjection_apply, inv_pow]
 
-private theorem im_inner_pauliProjection_single_zero (ε : ℤˣ) (x : S²) (y : ℝ³) :
-    (⟪pauliProjection ε x (EuclideanSpace.single 0 1),
-      (((ε : ℤ) : ℝ) / 2) • pauliCLM y (EuclideanSpace.single 0 1)⟫_ℂ).im =
-        ((x : ℝ³) 0 * y 1 - (x : ℝ³) 1 * y 0) / 4 := by
-  rw [PiLp.inner_apply, Fin.sum_univ_two, PiLp.smul_apply, PiLp.smul_apply,
-    pauliProjection_zero_zero, pauliProjection_zero_one, pauliCLM_single_apply,
-    pauliCLM_single_apply, pauli_apply]
-  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp <;> ring
-
-private theorem im_inner_pauliProjection_single_one (ε : ℤˣ) (x : S²) (y : ℝ³) :
-    (⟪pauliProjection ε x (EuclideanSpace.single 1 1),
-      (((ε : ℤ) : ℝ) / 2) • pauliCLM y (EuclideanSpace.single 1 1)⟫_ℂ).im =
-        -((x : ℝ³) 0 * y 1 - (x : ℝ³) 1 * y 0) / 4 := by
-  rw [PiLp.inner_apply, Fin.sum_univ_two, PiLp.smul_apply, PiLp.smul_apply,
-    pauliProjection_one_zero, pauliProjection_one_one, pauliCLM_single_apply,
-    pauliCLM_single_apply, pauli_apply]
-  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp <;> ring
+/-- The pairing of `P_ε(x) e_k` with its derivative in the direction `y`, from the product formula for
+the Pauli operators. -/
+private theorem im_inner_pauliProjection_single (ε : ℤˣ) (x : S²) (k : Fin 2) (y : ℝ³) :
+    (⟪pauliProjection ε x (EuclideanSpace.single k 1),
+      (((ε : ℤ) : ℝ) / 2) • pauliCLM y (EuclideanSpace.single k 1)⟫_ℂ).im =
+        (pauli (ofLp (x : ℝ³) ⨯₃ ofLp y) k k).re / 4 := by
+  rw [inner_pauliProjection, ContinuousLinearMap.map_smul_of_tower, pauliProjection_apply,
+    pauliCLM_apply_apply, EuclideanSpace.inner_single_left]
+  simp only [PiLp.smul_apply, PiLp.add_apply, pauliCLM_single_apply]
+  rcases Int.units_eq_one_or ε with rfl | rfl <;> fin_cases k <;> simp [pauli_apply] <;> ring
 
 /-- **The connection form of `s₀`** is `(x₀ dx₁ - x₁ dx₀) / (2 (1 + ε x₂))`. -/
 theorem pauliPhaseForm_pauliSection_zero {ε : ℤˣ} {x : S²}
@@ -343,8 +324,11 @@ theorem pauliPhaseForm_pauliSection_zero {ε : ℤˣ} {x : S²}
     pauliPhaseForm ε (pauliSection ε 0) x v =
       ((x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0) /
         (2 * (1 + ((ε : ℤ) : ℝ) * (x : ℝ³) 2)) := by
+  have h' : (pauli (ofLp (x : ℝ³) ⨯₃ ofLp (dι x v)) 0 0).re =
+      (x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0 := by
+    simp [pauli_apply, cross_apply]
   rw [pauliPhaseForm_pauliSection (pauliProjection_single_zero_ne_zero_iff.2 h),
-    norm_sq_pauliProjection_single_zero, im_inner_pauliProjection_single_zero, inv_div,
+    norm_sq_pauliProjection_single_zero, im_inner_pauliProjection_single, h', inv_div,
     div_mul_div_comm, div_eq_div_iff (mul_ne_zero h four_ne_zero) (mul_ne_zero two_ne_zero h)]
   ring
 
@@ -354,8 +338,11 @@ theorem pauliPhaseForm_pauliSection_one {ε : ℤˣ} {x : S²}
     pauliPhaseForm ε (pauliSection ε 1) x v =
       -((x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0) /
         (2 * (1 - ((ε : ℤ) : ℝ) * (x : ℝ³) 2)) := by
+  have h' : (pauli (ofLp (x : ℝ³) ⨯₃ ofLp (dι x v)) 1 1).re =
+      -((x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0) := by
+    simp [pauli_apply, cross_apply]
   rw [pauliPhaseForm_pauliSection (pauliProjection_single_one_ne_zero_iff.2 h),
-    norm_sq_pauliProjection_single_one, im_inner_pauliProjection_single_one, inv_div,
+    norm_sq_pauliProjection_single_one, im_inner_pauliProjection_single, h', inv_div,
     div_mul_div_comm, div_eq_div_iff (mul_ne_zero h four_ne_zero) (mul_ne_zero two_ne_zero h)]
   ring
 
@@ -364,22 +351,17 @@ theorem contMDiffAt_pauliTransition {ε : ℤˣ} {x : S²}
     (h₀ : pauliProjection ε x (EuclideanSpace.single 0 1) ≠ 0)
     (h₁ : pauliProjection ε x (EuclideanSpace.single 1 1) ≠ 0) :
     ContMDiffAt (𝓡 2) 𝓘(ℝ, ℂ) ∞ (pauliTransition ε) x := by
-  have hs₀ := contMDiffAt_coe_pauliSection h₀
-  have hs₁ := contMDiffAt_coe_pauliSection h₁
-  have hin : ContMDiffAt (𝓡 2) 𝓘(ℝ, ℂ) ∞
-      (fun y ↦ ⟪(pauliSection ε 0 y : ℂ²), (pauliSection ε 1 y : ℂ²)⟫_ℂ) x :=
-    ContMDiffAt.comp (g := fun p : ℂ² × ℂ² ↦ ⟪p.1, p.2⟫_ℂ)
-      (f := fun y ↦ ((pauliSection ε 0 y : ℂ²), (pauliSection ε 1 y : ℂ²))) x
-      (ContDiffAt.contMDiffAt (contDiffAt_inner (𝕜 := ℂ) (n := ∞)
-        (p := ((pauliSection ε 0 x : ℂ²), (pauliSection ε 1 x : ℂ²)))))
-      (hs₀.prodMk_space hs₁)
-  -- Near `x`, `g = ⟪s₀, s₁⟫`.
-  refine hin.congr_of_eventuallyEq ((eventually_pauliProjection_ne_zero h₀).mono fun y hy ↦ ?_)
-  -- Evaluate the eventual equality at the point `y`.
-  change pauliTransition ε y = ⟪(pauliSection ε 0 y : ℂ²), (pauliSection ε 1 y : ℂ²)⟫_ℂ
-  have hss : ⟪(pauliSection ε 0 y : ℂ²), (pauliSection ε 0 y : ℂ²)⟫_ℂ = 1 :=
-    inner_self_eq_one_of_norm_eq_one ((Submodule.norm_coe _).trans (norm_pauliSection hy))
-  rw [coe_pauliSection_one_eq_smul hy, inner_smul_right, hss, mul_one]
+  have hne : ((ε : ℤ) : ℂ) * ((x : ℝ³) 0 - (x : ℝ³) 1 * I) ≠ 0 := by
+    rw [← NormedSpace.norm_normalize_eq_one_iff, ← pauliTransition_apply]
+    exact norm_pauliTransition h₀ h₁
+  have hc (i : Fin 3) : ContDiff ℝ ∞ fun y : ℝ³ ↦ ((y i : ℝ) : ℂ) :=
+    Complex.ofRealCLM.contDiff.comp (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff
+  have hf : ContMDiff (𝓡 2) 𝓘(ℝ, ℂ) ∞
+      fun y : S² ↦ ((ε : ℤ) : ℂ) * ((y : ℝ³) 0 - (y : ℝ³) 1 * I) :=
+    (contDiff_const.mul ((hc 0).sub ((hc 1).mul contDiff_const))).contMDiff.comp
+      contMDiff_coe_sphere
+  exact ContMDiffAt.comp (g := (NormedSpace.normalize : ℂ → ℂ)) x
+    (NormedSpace.contDiffAt_normalize hne).contMDiffAt (hf x)
 
 /-- **The gauge law.** The connection forms of the two unit sections differ by the logarithmic
 derivative of their transition phase: `θ₁ - θ₀ = Im (g⁻¹ dg)` where `s₁ = g s₀`. Since `|g| = 1`
@@ -390,7 +372,8 @@ theorem pauliPhaseForm_pauliSection_one_sub_zero {ε : ℤˣ} {x : S²}
     pauliPhaseForm ε (pauliSection ε 1) x v - pauliPhaseForm ε (pauliSection ε 0) x v =
       ((pauliTransition ε x)⁻¹ * mvfderiv (𝓡 2) (pauliTransition ε) x v).im := by
   exact (isHermitianLine_pauliConnection ε).phaseForm_sub_eq_logDeriv
-    (pauliComplexStructure_apply ε) ((contMDiffAt_pauliSection h₀).mdifferentiableAt (by simp))
+    (fun x a ↦ by rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply])
+    ((contMDiffAt_pauliSection h₀).mdifferentiableAt (by simp))
     ((contMDiffAt_pauliTransition h₀ h₁).mdifferentiableAt (by simp))
     ((eventually_pauliProjection_ne_zero h₀).mono fun y hy ↦
       Subtype.ext (coe_pauliSection_one_eq_smul hy))

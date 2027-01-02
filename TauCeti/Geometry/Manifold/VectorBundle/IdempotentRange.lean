@@ -119,6 +119,31 @@ theorem rangeContMDiffVectorBundle
   exact hr.congr fun x _ ↦
     (Trivialization.restrictScalars_coordChangeL 𝕜 𝕜' _ _).symm
 
+/-- The inclusion of the range bundle read in the trivialization at `x₀`: on the base set it sends
+the coordinate `v` at `x` to `p x (U x (φ v))`, where `U x = intertwiner (p x₀) (p x)`. -/
+private def inclusionChart (p : B → F →L[𝕜'] F) (x₀ : B) (φ : F' ≃L[𝕜'] (p x₀).range) (x : B) :
+    F' →L[𝕜] F :=
+  ((p x).restrictScalars 𝕜).comp (((intertwiner (p x₀) (p x)).restrictScalars 𝕜).comp
+    (((p x₀).range.subtypeL ∘L (φ : F' →L[𝕜'] (p x₀).range)).restrictScalars 𝕜))
+
+omit [CompleteSpace F] in
+private theorem contMDiff_inclusionChart (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (x₀ : B)
+    (φ : F' ≃L[𝕜'] (p x₀).range) :
+    ContMDiff I 𝓘(𝕜, F' →L[𝕜] F) n (inclusionChart (𝕜 := 𝕜) p x₀ φ) := by
+  have hr {q : B → F →L[𝕜'] F} (hq : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n q) :
+      ContMDiff I 𝓘(𝕜, F →L[𝕜] F) n fun x ↦ (q x).restrictScalars 𝕜 :=
+    (ContinuousLinearMap.restrictScalarsIsometry 𝕜' F F 𝕜 𝕜
+      ).toContinuousLinearMap.contDiff.comp_contMDiff hq
+  exact (hr hp).clm_comp ((hr (contMDiff_intertwiner hp x₀)).clm_comp contMDiff_const)
+
+omit [ChartedSpace HB B] in
+private theorem inclusionChart_apply (hp : Continuous p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (x₀ : B) (φ : F' ≃L[𝕜'] (p x₀).range) (x : B) (v : F') :
+    inclusionChart (𝕜 := 𝕜) p x₀ φ x v =
+      (((rangeTrivialization hp hidem x₀ φ).toOpenPartialHomeomorph.symm (x, v)).snd : F) := by
+  rw [rangeTrivialization_symm_apply]
+  rfl
+
 /-- The canonical inclusion of the native range bundle into the trivial ambient bundle is smooth. -/
 theorem contMDiff_range_inclusion
     (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
@@ -147,29 +172,14 @@ theorem contMDiff_range_inclusion
   have hc : ContMDiffAt (I.prod 𝓘(𝕜, F')) 𝓘(𝕜, F') n
       (fun w : TotalSpace F' (fun x ↦ (p x).range) ↦ (e w).2) v :=
     (e.contMDiffAt_iff hv).mp contMDiffAt_id |>.2
-  let Q : F' →L[𝕜'] F := ((p v.proj).range).subtypeL ∘L (φ : F' →L[𝕜'] (p v.proj).range)
-  have hu := (contMDiff_intertwiner hp v.proj v.proj).comp v hb
-  have hur : ContMDiffAt (I.prod 𝓘(𝕜, F')) 𝓘(𝕜, F →L[𝕜] F) n
-      (fun w : TotalSpace F' (fun x ↦ (p x).range) ↦
-        (intertwiner (p v.proj) (p w.proj)).restrictScalars 𝕜) v :=
-    (ContinuousLinearMap.restrictScalarsIsometry 𝕜' F F 𝕜 𝕜
-      ).toContinuousLinearMap.contDiff.comp_contMDiffAt hu
-  have hq := (Q.restrictScalars 𝕜).contDiff.comp_contMDiffAt hc
-  have hpr : ContMDiffAt (I.prod 𝓘(𝕜, F')) 𝓘(𝕜, F →L[𝕜] F) n
-      (fun w : TotalSpace F' (fun x ↦ (p x).range) ↦ (p w.proj).restrictScalars 𝕜) v :=
-    (ContinuousLinearMap.restrictScalarsIsometry 𝕜' F F 𝕜 𝕜
-      ).toContinuousLinearMap.contDiff.comp_contMDiffAt ((hp v.proj).comp v hb)
-  refine hb.prodMk ((hpr.clm_apply (hur.clm_apply hq)).congr_of_eventuallyEq ?_)
+  have hi := ((contMDiff_inclusionChart hp v.proj φ).contMDiffAt.comp v hb).clm_apply hc
+  refine hb.prodMk (hi.congr_of_eventuallyEq ?_)
   filter_upwards [e.open_source.mem_nhds hv] with w hw
-  have he := congrArg (fun z : TotalSpace F' (fun x ↦ (p x).range) ↦ (z.proj, (z.snd : F)))
-    (e.toOpenPartialHomeomorph.left_inv hw)
-  rw [rangeTrivialization_symm_apply] at he
-  have he' := congrArg Prod.snd he
-  -- Remove the range subtype before rewriting the base coordinate.
-  change p (e w).1
-    (intertwiner (p v.proj) (p (e w).1) (φ (e w).2)) = (w.snd : F) at he'
-  rw [e.coe_fst' (e.mem_source.mp hw)] at he'
-  exact he'.symm
+  have he := e.toOpenPartialHomeomorph.left_inv hw
+  have hw' : e w = (w.proj, (e w).2) := Prod.ext (e.coe_fst' (e.mem_source.mp hw)) rfl
+  refine Eq.trans ?_ (inclusionChart_apply hp.continuous hidem v.proj φ w.proj (e w).2).symm
+  rw [← hw']
+  exact congrArg (fun z : TotalSpace F' (fun x ↦ (p x).range) ↦ (z.snd : F)) he.symm
 
 section RangeMaps
 
@@ -367,12 +377,12 @@ theorem contMDiffAt_range_section_iff
 
 variable (𝕜 p) in
 /-- The inclusion of the range bundle of `p` in the trivial bundle, over the ground field. -/
-def rangeInclusion (x : B) : (p x).range →L[𝕜] Bundle.Trivial B F x :=
+@[expose] def rangeInclusion (x : B) : (p x).range →L[𝕜] Bundle.Trivial B F x :=
   (p x).range.subtypeL.restrictScalars 𝕜
 
 variable (𝕜 p) in
 /-- The projection of the trivial bundle onto the range bundle of `p`, over the ground field. -/
-def rangeRetraction (x : B) : Bundle.Trivial B F x →L[𝕜] (p x).range :=
+@[expose] def rangeRetraction (x : B) : Bundle.Trivial B F x →L[𝕜] (p x).range :=
   (p x).rangeRestrict.restrictScalars 𝕜
 
 variable (𝕜) in
@@ -396,14 +406,6 @@ theorem rangeInclusion_comp_rangeRetraction (x : B) :
   ContinuousLinearMap.ext fun w ↦
     (rangeInclusion_apply 𝕜 (p := p) x (rangeRetraction 𝕜 p x w)).trans
       (coe_rangeRetraction_apply 𝕜 (p := p) x w)
-
-variable (𝕜) in
-omit [TopologicalSpace B] [CompleteSpace F] in
-/-- The projection onto the range bundle is a left inverse of the inclusion. -/
-theorem rangeRetraction_rangeInclusion {x : B} (hidem : IsIdempotentElem (p x))
-    (a : (p x).range) : rangeRetraction 𝕜 p x (rangeInclusion 𝕜 p x a) = a :=
-  LinearMap.IsIdempotentElem.rangeRestrict_coe
-    (ContinuousLinearMap.IsIdempotentElem.toLinearMap hidem) a
 
 /-- The inclusion of the range bundle in the trivial bundle is `C^n`. -/
 theorem contMDiff_rangeInclusion
@@ -431,30 +433,19 @@ theorem contMDiff_rangeInclusion
   have hx : x ∈ (rangeTrivialization hp.continuous hidem z φ).baseSet := by
     rw [he]
     exact mem_baseSet_trivializationAt F' (fun y ↦ (p y).range) x
-  let Q : F' →L[𝕜'] F := ((p z).range).subtypeL ∘L (φ : F' →L[𝕜'] (p z).range)
-  have hpr : ContMDiffAt I 𝓘(𝕜, F →L[𝕜] F) n
-      (fun y ↦ (p y).restrictScalars 𝕜) x :=
-    (ContinuousLinearMap.restrictScalarsIsometry 𝕜' F F 𝕜 𝕜
-      ).toContinuousLinearMap.contDiff.comp_contMDiffAt (hp x)
-  have hur : ContMDiffAt I 𝓘(𝕜, F →L[𝕜] F) n
-      (fun y ↦ (intertwiner (p z) (p y)).restrictScalars 𝕜) x :=
-    (ContinuousLinearMap.restrictScalarsIsometry 𝕜' F F 𝕜 𝕜
-      ).toContinuousLinearMap.contDiff.comp_contMDiffAt (contMDiff_intertwiner hp z x)
-  refine (hpr.clm_comp (hur.clm_comp
-    (contMDiffAt_const (c := Q.restrictScalars 𝕜)))).congr_of_eventuallyEq ?_
+  refine (contMDiff_inclusionChart hp z φ x).congr_of_eventuallyEq ?_
   filter_upwards [(rangeTrivialization hp.continuous hidem z φ).open_baseSet.mem_nhds hx] with y hy
   ext v
-  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
-    ContinuousLinearMap.comp_apply, rangeInclusion_apply]
   have hy' : y ∈ (trivializationAt F' (fun y ↦ (p y).range) x).baseSet := by
     rw [← he]
     exact hy
+  rw [inclusionChart_apply hp.continuous hidem]
+  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+    Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
+    ContinuousLinearMap.comp_apply, rangeInclusion_apply]
   rw [Trivialization.symmL_apply _ hy', ← he]
-  have h := congrArg (fun w : TotalSpace F' (fun y ↦ (p y).range) ↦ (w.snd : F))
+  exact congrArg (fun w : TotalSpace F' (fun y ↦ (p y).range) ↦ (w.snd : F))
     ((rangeTrivialization hp.continuous hidem z φ).mk_symm hy v)
-  rw [rangeTrivialization_symm_apply] at h
-  exact h
 
 /-- A section of a `C^n` range bundle is differentiable exactly when its ambient representative
 is differentiable, provided `n ≠ 0`. -/
@@ -508,7 +499,8 @@ theorem contMDiff_rangeRetraction
   have : CompleteSpace F' := (completeSpace_congr (e := φ.toEquiv) φ.isUniformEmbedding).2 this
   -- The inclusion composed with the retraction is `p`.
   refine ContMDiffAt.of_clm_bundle_comp (contMDiff_rangeInclusion hp hidem hF' x) ?_
-    ⟨rangeRetraction 𝕜 p x, rangeRetraction_rangeInclusion 𝕜 (hidem x)⟩
+    ⟨rangeRetraction 𝕜 p x, LinearMap.IsIdempotentElem.rangeRestrict_coe
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x))⟩
   simp only [rangeInclusion_comp_rangeRetraction]
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_id, ?_⟩

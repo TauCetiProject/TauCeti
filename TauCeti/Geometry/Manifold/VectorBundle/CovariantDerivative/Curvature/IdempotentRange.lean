@@ -105,7 +105,8 @@ theorem coe_curvatureTensor_rangeConnection
     (CovariantDerivative.trivial (I := I) (M := B) F).summand
       (rangeInclusion ℝ p) (rangeRetraction ℝ p)
       ((contMDiff_rangeInclusion hp hidem hF').mdifferentiable hn)
-      (fun x a ↦ rangeRetraction_rangeInclusion ℝ (hidem x) a)
+      (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x)))
   have hD : rangeConnection hp hidem hF' hn = D := rangeConnection_eq_summand hp hidem hF' hn
   have : CovariantDerivative.ContMDiffCovariantDerivative D ∞ := by
     rw [← hD]
@@ -115,7 +116,8 @@ theorem coe_curvatureTensor_rangeConnection
   refine (congrArg Subtype.val (CovariantDerivative.curvatureTensor_summand
     (CovariantDerivative.trivial (I := I) (M := B) F) (contMDiff_rangeInclusion hp hidem hF')
     (contMDiff_rangeRetraction hp hidem hF')
-    (fun x a ↦ rangeRetraction_rangeInclusion ℝ (hidem x) a) x u v a)).trans ?_
+    (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x))) x u v a)).trans ?_
   -- The trivial connection is flat, so only the commutator of the derivatives of `p` remains.
   rw [CovariantDerivative.curvatureTensor_trivial, LinearMap.zero_apply, LinearMap.zero_apply,
     LinearMap.zero_apply, zero_add, coe_rangeRetraction_apply, rangeInclusion_apply]

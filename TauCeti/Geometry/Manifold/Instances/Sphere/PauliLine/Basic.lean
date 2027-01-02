@@ -10,10 +10,11 @@ public import TauCeti.Analysis.Normed.Module.Ball.IntUnitsAction
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Hopf
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.IdempotentRange
+public import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.Complex.SmulI
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.RingTheory.Idempotents.SquareRootOne
 
@@ -65,54 +66,47 @@ theorem pauliCLM_coe_sphere_self_apply (x : S²) (w : ℂ²) : pauliCLM x (pauli
   rw [pauliCLM_self_apply, EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property,
     one_smul]
 
+/-- The Pauli matrix at the Hopf image of `z` is `2 z z* - 1`. -/
+theorem pauli_hopfMap (z : S³) :
+    pauli (ofLp (hopfMap z : ℝ³)) =
+      (2 : ℂ) • vecMulVec (ofLp (z : ℂ²)) (star (ofLp (z : ℂ²))) - 1 := by
+  have hz := normSq_add_normSq_sphere z
+  rw [Complex.normSq_apply, Complex.normSq_apply] at hz
+  rw [coe_hopfMap, pauli_apply]
+  ext i k
+  fin_cases i <;> fin_cases k <;> apply Complex.ext <;>
+    simp [vecMulVec_apply, Complex.normSq_apply] <;> linarith
+
 /-- The Pauli operator at the Hopf image of `z` is `2 ⟪z, ·⟫ z - 1`. -/
 theorem pauliCLM_hopfMap (z : S³) (w : ℂ²) :
     pauliCLM (hopfMap z) w = (2 * ⟪(z : ℂ²), w⟫_ℂ) • (z : ℂ²) - w := by
-  have hz : ((z : ℂ²) 0).re ^ 2 + ((z : ℂ²) 0).im ^ 2 +
-      (((z : ℂ²) 1).re ^ 2 + ((z : ℂ²) 1).im ^ 2) = 1 := by
-    have h := normSq_add_normSq_sphere z
-    rw [Complex.normSq_apply, Complex.normSq_apply] at h
-    linarith
-  rw [pauliCLM_apply, coe_hopfMap]
-  ext i
-  fin_cases i
-  · apply Complex.ext
-    · simp [pauli_apply, Matrix.mulVec, dotProduct,
-        Fin.sum_univ_two, PiLp.inner_apply, Complex.normSq_apply]
-      linear_combination (-(w 0).re) * hz
-    · simp [pauli_apply, Matrix.mulVec, dotProduct,
-        Fin.sum_univ_two, PiLp.inner_apply, Complex.normSq_apply]
-      linear_combination (-(w 0).im) * hz
-  · apply Complex.ext
-    · simp [pauli_apply, Matrix.mulVec, dotProduct,
-        Fin.sum_univ_two, PiLp.inner_apply, Complex.normSq_apply]
-      linear_combination (-(w 1).re) * hz
-    · simp [pauli_apply, Matrix.mulVec, dotProduct,
-        Fin.sum_univ_two, PiLp.inner_apply, Complex.normSq_apply]
-      linear_combination (-(w 1).im) * hz
+  have h : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)
+      (vecMulVec (ofLp (z : ℂ²)) (star (ofLp (z : ℂ²)))) w = ⟪(z : ℂ²), w⟫_ℂ • (z : ℂ²) := by
+    refine PiLp.ext fun i ↦ ?_
+    rw [Matrix.ofLp_toEuclideanCLM, vecMulVec_mulVec, PiLp.smul_apply, smul_eq_mul,
+      EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+    exact mul_comm _ _
+  rw [pauliCLM_apply, pauli_hopfMap, map_sub, map_smul, map_one, _root_.sub_apply,
+    _root_.smul_apply, h, mul_smul]
+  rfl
 
 /-! ### The spectral projections -/
 
 /-- The projection `P_ε(x) = (1 + ε x ⬝ σ) / 2` onto the `ε`-eigenspace of `x ⬝ σ`. -/
 def pauliProjection (ε : ℤˣ) (x : S²) : ℂ² →L[ℂ] ℂ² :=
-  (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℂ ℂ² + ((ε : ℤ) : ℝ) • pauliCLM x)
+  letI := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
+  halfOneAdd ℝ (((ε : ℤ) : ℝ) • pauliCLM x)
 
 /-- The formula `P_ε(x) w = (w + ε (x ⬝ σ) w) / 2`. -/
 theorem pauliProjection_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
     pauliProjection ε x w = (2⁻¹ : ℝ) • (w + ((ε : ℤ) : ℝ) • pauliCLM x w) := by
-  simp [pauliProjection]
-
-private theorem pauliProjection_eq_halfOneAdd (ε : ℤˣ) (x : S²) :
-    letI := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
-    pauliProjection ε x = halfOneAdd ℝ (((ε : ℤ) : ℝ) • pauliCLM x) := by
-  let := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
-  rw [pauliProjection, halfOneAdd_def, invOf_eq_inv, ContinuousLinearMap.one_def]
+  simp [pauliProjection, halfOneAdd_def, invOf_eq_inv]
 
 /-- `P_ε(x)` is idempotent. -/
 theorem isIdempotentElem_pauliProjection (ε : ℤˣ) (x : S²) :
     IsIdempotentElem (pauliProjection ε x) := by
   let := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
-  rw [pauliProjection_eq_halfOneAdd]
+  rw [pauliProjection]
   apply isIdempotentElem_halfOneAdd ℝ
   apply ContinuousLinearMap.ext
   intro w
@@ -135,7 +129,7 @@ theorem pauliProjection_neg (ε : ℤˣ) (x : S²) :
       -(((ε : ℤ) : ℝ) • pauliCLM x) := by
     simpa only [Units.val_neg, Int.cast_neg] using
       (_root_.neg_smul ((ε : ℤ) : ℝ) (pauliCLM x))
-  rw [pauliProjection_eq_halfOneAdd, pauliProjection_eq_halfOneAdd, hneg,
+  rw [pauliProjection, pauliProjection, hneg,
     halfOneAdd_neg_eq_one_sub]
 
 /-- Opposite-sign projections have vanishing product. -/
@@ -155,14 +149,17 @@ theorem pauliProjection_neg_apply_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
 /-- The projections `P_ε(x)` are self-adjoint. -/
 theorem inner_pauliProjection (ε : ℤˣ) (x : S²) (v w : ℂ²) :
     ⟪pauliProjection ε x v, w⟫_ℂ = ⟪v, pauliProjection ε x w⟫_ℂ := by
-  simp only [pauliProjection_apply, ← Complex.coe_smul, inner_smul_left, inner_smul_right,
-    inner_add_left, inner_add_right, inner_pauliCLM, Complex.conj_ofReal]
+  let := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
+  have h : IsSelfAdjoint (pauliCLM (x : ℝ³)) :=
+    ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 (inner_pauliCLM x)
+  exact ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.1
+    (isSelfAdjoint_halfOneAdd ℝ ((IsSelfAdjoint.all ((ε : ℤ) : ℝ)).smul h)) v w
 
 /-- `P_ε(x) w = w` exactly when `(x ⬝ σ) w = ε w`. -/
 theorem pauliProjection_eq_iff {ε : ℤˣ} {x : S²} {w : ℂ²} :
     pauliProjection ε x w = w ↔ pauliCLM x w = ((ε : ℤ) : ℝ) • w := by
   let := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
-  rw [pauliProjection_eq_halfOneAdd, ← ContinuousLinearMap.smul_def, halfOneAdd_smul_eq_self_iff,
+  rw [pauliProjection, ← ContinuousLinearMap.smul_def, halfOneAdd_smul_eq_self_iff,
     ContinuousLinearMap.smul_def, _root_.smul_apply]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · calc pauliCLM x w = (((ε : ℤ) : ℝ) * ((ε : ℤ) : ℝ)) • pauliCLM x w := by
@@ -182,7 +179,9 @@ theorem contMDiff_pauliProjection (ε : ℤˣ) :
   have h : ContDiff ℝ ∞ fun y : ℝ³ ↦
       (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℂ ℂ² + ((ε : ℤ) : ℝ) • pauliCLM y) :=
     by fun_prop
-  exact h.contMDiff.comp contMDiff_coe_sphere
+  refine (h.contMDiff.comp contMDiff_coe_sphere).congr fun x ↦ ?_
+  rw [pauliProjection, halfOneAdd_def, invOf_eq_inv, ContinuousLinearMap.one_def,
+    Function.comp_apply]
 
 /-- **The derivative of `P_ε`** along `v` is `(ε / 2) v ⬝ σ`. -/
 theorem mvfderiv_pauliProjection (ε : ℤˣ) (x : S²) (v : TangentSpace (𝓡 2) x) :
@@ -192,7 +191,8 @@ theorem mvfderiv_pauliProjection (ε : ℤˣ) (x : S²) (v : TangentSpace (𝓡 
   have hfun : pauliProjection ε =
       fun y : S² ↦ (2⁻¹ : ℝ) • ContinuousLinearMap.id ℂ ℂ² + (L ∘ ((↑) : S² → ℝ³)) y := by
     funext y
-    simp only [L, pauliProjection, Function.comp_apply, _root_.smul_apply]
+    simp only [L, pauliProjection, halfOneAdd_def, invOf_eq_inv, ContinuousLinearMap.one_def,
+      Function.comp_apply, _root_.smul_apply]
     module
   rw [hfun, mvfderiv_const_add,
     L.mvfderiv_comp_apply (contMDiff_coe_sphere.mdifferentiable (n := ∞) (by simp) x)]
@@ -224,12 +224,6 @@ theorem pauliProjection_eq_inner_smul {ε : ℤˣ} {x : S²} {z : S³} (hz : hop
 /-- The **Pauli eigenline** `L_ε`: its fibre over `x ∈ S²` is the `ε`-eigenspace of `x ⬝ σ`. -/
 abbrev PauliLine (ε : ℤˣ) (x : S²) : Type := (pauliProjection ε x).range
 
-/-- `P_ε(x)` fixes the fibre of `L_ε` at `x`. -/
-@[simp]
-theorem pauliProjection_coe {ε : ℤˣ} {x : S²} (a : PauliLine ε x) :
-    pauliProjection ε x (a : ℂ²) = a :=
-  ContinuousLinearMap.IsIdempotentElem.apply_coe_range (isIdempotentElem_pauliProjection ε x) a
-
 /-- A unit vector `z` with `h(z) = ε x` is a frame of `L_ε` at `x`. -/
 def pauliLineEquiv {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x) :
     ℂ ≃L[ℂ] PauliLine ε x := by
@@ -246,7 +240,9 @@ def pauliLineEquiv {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x) 
       innerSL_apply_apply, ContinuousLinearMap.id_apply]
     apply Subtype.ext
     rw [Submodule.coe_smul, Submodule.coe_inner]
-    exact (pauliProjection_eq_inner_smul hz (w : ℂ²)).symm.trans (pauliProjection_coe w)
+    exact (pauliProjection_eq_inner_smul hz (w : ℂ²)).symm.trans
+      (ContinuousLinearMap.IsIdempotentElem.apply_coe_range
+        (isIdempotentElem_pauliProjection ε x) w)
   · apply ContinuousLinearMap.ext
     intro c
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
@@ -341,28 +337,6 @@ instance (ε : ℤˣ) : CovariantDerivative.ContMDiffCovariantDerivative (I := �
   contMDiffCovariantDerivative_rangeConnection (n := ∞) (contMDiff_pauliProjection ε)
     (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)
 
-/-- Multiplication by `i` on the eigenline, as a real linear map. -/
-def pauliComplexStructure (ε : ℤˣ) (x : S²) : PauliLine ε x →L[ℝ] PauliLine ε x :=
-  (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap
-
-/-- Multiplication by `i` acts intrinsically on the eigenline fibre. -/
-@[simp]
-theorem pauliComplexStructure_apply (ε : ℤˣ) (x : S²) (a : PauliLine ε x) :
-    pauliComplexStructure ε x a = I • a := by
-  rw [pauliComplexStructure, ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
-
-/-- Multiplication by `i` on `L_ε` is that of `ℂ²`. -/
-theorem coe_pauliComplexStructure_apply (ε : ℤˣ) (x : S²) (a : PauliLine ε x) :
-    (pauliComplexStructure ε x a : ℂ²) = I • (a : ℂ²) := by
-  rw [pauliComplexStructure_apply, Submodule.coe_smul]
-
-/-- Multiplication by `i` on `L_ε` is smooth. -/
-theorem contMDiff_pauliComplexStructure (ε : ℤˣ) :
-    ContMDiff (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ →L[ℝ] ℂ)) ∞ fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ)
-      (E := fun x ↦ PauliLine ε x →L[ℝ] PauliLine ε x) x (pauliComplexStructure ε x) := by
-  simpa only [pauliComplexStructure] using
-    (contMDiff_smulIEquiv_bundle (IB := 𝓡 2) (n := ∞) (G := ℂ) (W := PauliLine ε))
-
 /-- The Pauli connection is metric. -/
 theorem isMetricCompatible_pauliConnection (ε : ℤˣ) :
     CovariantDerivative.IsMetricCompatible (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
@@ -374,23 +348,17 @@ theorem isMetricCompatible_pauliConnection (ε : ℤˣ) :
 /-- The Pauli connection is a unitary connection on the Hermitian line `L_ε`. -/
 theorem isHermitianLine_pauliConnection (ε : ℤˣ) :
     CovariantDerivative.IsHermitianLine (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
-      (pauliConnection ε) (pauliComplexStructure ε) :=
+      (pauliConnection ε) (fun x ↦ (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap) :=
   (isMetricCompatible_pauliConnection ε).isHermitianLine Complex.finrank_real_complex
-    (contMDiff_pauliComplexStructure ε)
-    (fun x a b ↦ by
-      have hinner (v w : PauliLine ε x) : ⟪v, w⟫_ℝ = ⟪(v : ℂ²), (w : ℂ²)⟫_ℝ :=
-        rangeInnerProductSpace_inner (pauliProjection ε) x v w
-      rw [hinner, hinner, coe_pauliComplexStructure_apply, coe_pauliComplexStructure_apply]
-      have hI (v w : ℂ²) : ⟪I • v, I • w⟫_ℝ = ⟪v, w⟫_ℝ :=
-        real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) (E := ℂ²) Complex.norm_I v w
-      exact real_inner_I_smul_left (E := ℂ²) hI (a : ℂ²) (b : ℂ²))
+    (contMDiff_smulIEquiv_bundle (W := PauliLine ε))
+    (fun x a b ↦ Complex.real_inner_smulIEquiv_left a b)
     fun x a ↦ by
-      rw [pauliComplexStructure_apply, pauliComplexStructure_apply]
+      rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply, Complex.smulIEquiv_apply]
       exact Complex.I_smul_I_smul (X := PauliLine ε x) a
 
 /-- The curvature form `f_ε` of the Pauli connection, with `R = f_ε i`. -/
 abbrev pauliCurvatureForm (ε : ℤˣ) : RoughForm (𝓡 2) S² ℝ 2 :=
   CovariantDerivative.lineCurvatureForm (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
-    (pauliConnection ε) (pauliComplexStructure ε)
+    (pauliConnection ε) (fun x ↦ (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap)
 
 end TauCeti

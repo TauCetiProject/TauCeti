@@ -43,9 +43,6 @@ local notation "S²" => sphere (0 : ℝ³) 1
 
 namespace TauCeti
 
-/-- A tangent vector of `S²`, read in `ℝ³`. -/
-local notation "dι" => mvfderiv (𝓡 2) ((↑) : S² → ℝ³)
-
 variable {Ω : SymplecticForm ℂ²}
 
 /-- **Connection forms are pullbacks of the Hopf connection.** If a section `s` of `L_ε` is read
@@ -77,21 +74,19 @@ theorem mpullback_hopfMap_pauliCurvatureForm (hΩ : ∀ v w, Ω v w = (⟪v, w�
     (β := (((ε : ℤ) : ℝ) / 2) • sphereAreaForm)).2 rfl
   rw [pauliCurvatureForm_eq, ← h, SmoothForm.coe_mpullback]
 
-/-- **The trace formula on `S³`.** At `x = h(z)`, for `P = (1 + ε x ⬝ σ) / 2` and its derivatives
-`dP(u) = ε u ⬝ σ / 2` along the images of tangent vectors of `S³`, the trace
-`i tr (P [dP, dP])` is minus the curvature of the signed Hopf connection `2 ε λ|S³`. -/
+/-- **The trace formula on `S³`.** At `x = h(z)`, for the matrices of `P = P_ε(x)` and of its
+derivatives along the images of tangent vectors of `S³`, the trace `i tr (P [dP, dP])` is minus the
+curvature of the signed Hopf connection `2 ε λ|S³`. -/
 theorem I_mul_trace_pauli_commutator_hopfMap (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im)
     (ε : ℤˣ) (z : S³) (v w : TangentSpace (𝓡 3) z) :
-    I * trace (((2 : ℂ)⁻¹ • (1 + ((ε : ℤ) : ℂ) • pauli (ofLp (hopfMap z : ℝ³)))) *
-      ((((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z v))) *
-          (((ε : ℤ) : ℂ) / 2) •
-            pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z w))) -
-        (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z w))) *
-          (((ε : ℤ) : ℂ) / 2) •
-            pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z v))))) =
+    let M := (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).symm
+    let dP := fun u ↦ mvfderiv (𝓡 2) (pauliProjection ε) (hopfMap z)
+      (mfderiv (𝓡 3) (𝓡 2) hopfMap z u)
+    I * trace (M (pauliProjection ε (hopfMap z)) *
+        (M (dP v) * M (dP w) - M (dP w) * M (dP v))) =
       -(((mextDerivₗ (𝓡 3) 1
         ((2 * ((ε : ℤ) : ℝ)) • Ω.sphereContactForm 3)).val z ![v, w] : ℝ) : ℂ) := by
-  rw [I_mul_trace_pauli_commutator ε, ← mpullback_hopfMap_pauliCurvatureForm hΩ ε,
-    mpullback_apply_pair]
+  rw [← mpullback_hopfMap_pauliCurvatureForm hΩ ε, mpullback_apply_pair]
+  exact I_mul_trace_pauli_commutator ε (hopfMap z) _ _
 
 end TauCeti

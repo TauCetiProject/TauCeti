@@ -59,7 +59,8 @@ private theorem pauliProjection_commutator_apply (ε : ℤˣ) (x : S²)
   have hcross : pauliCLM (toLp 2 (ofLp (dι x u) ⨯₃ ofLp (dι x v))) (a : ℂ²) =
       (SmoothBundleForm.eval₂ sphereAreaForm x u v * ((ε : ℤ) : ℝ)) • (a : ℂ²) := by
     rw [cross_mvfderiv_coe_sphere, toLp_smul, toLp_ofLp, map_smul, _root_.smul_apply,
-      pauliProjection_eq_iff.1 (pauliProjection_coe a), smul_smul]
+      pauliProjection_eq_iff.1 (ContinuousLinearMap.IsIdempotentElem.apply_coe_range
+        (isIdempotentElem_pauliProjection ε x) a), smul_smul]
   have htwo (w : ℂ²) : (2 * I) • w = (2 : ℝ) • I • w := by
     calc (2 * I) • w = (2 : ℂ) • I • w := mul_smul _ _ _
       _ = (2 : ℝ) • I • w := Complex.coe_smul 2 (I • w)
@@ -76,7 +77,7 @@ theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpa
     CovariantDerivative.curvatureTensor (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
         (pauliConnection ε) x u v a =
       (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) •
-        pauliComplexStructure ε x a := by
+        (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap a := by
   -- The curvature of `P ∘ d` is `P [dP, dP]`.
   let D : CovariantDerivative (𝓡 2) ℂ (PauliLine ε) :=
     rangeConnection (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
@@ -89,11 +90,12 @@ theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpa
     (fun σ _ y ↦ by rw [hD])]
   refine Subtype.ext ((coe_curvatureTensor_rangeConnection (contMDiff_pauliProjection ε)
     (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) x u v a).trans ?_)
-  rw [Submodule.coe_smul_of_tower, coe_pauliComplexStructure_apply]
+  rw [Submodule.coe_smul_of_tower, ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply,
+    Submodule.coe_smul]
   simp only [mvfderiv_pauliProjection_apply]
   -- Project the scaled commutator back to the eigenline.
   rw [pauliProjection_commutator_apply, ContinuousLinearMap.map_smul_of_tower, map_smul,
-    pauliProjection_coe]
+    ContinuousLinearMap.IsIdempotentElem.apply_coe_range (isIdempotentElem_pauliProjection ε x)]
 
 /-- **The curvature form of the Pauli eigenline `L_ε` is `(ε / 2) σ`**, for the area form `σ` of
 `S²`. -/
@@ -149,15 +151,34 @@ theorem inv_two_pi_mul_integralTopForm_pauliCurvatureForm_add_neg (ε : ℤˣ) :
   push_cast
   ring
 
-/-- **The trace formula for the Pauli curvature**: with `P = (1 + ε x ⬝ σ) / 2` and its derivatives
-`dP(u) = (ε / 2) u ⬝ σ` (`TauCeti.mvfderiv_pauliProjection`), one has
-`i tr (P [dP(u), dP(v)]) = -f(u, v)`. -/
+/-- **The trace formula for the Pauli curvature**: for the matrices of `P = P_ε(x)` and of its
+derivatives `dP(u)`, one has `i tr (P [dP(u), dP(v)]) = -f(u, v)`. -/
 theorem I_mul_trace_pauli_commutator (ε : ℤˣ) (x : S²) (u v : TangentSpace (𝓡 2) x) :
-    I * trace (((2 : ℂ)⁻¹ • (1 + ((ε : ℤ) : ℂ) • pauli (ofLp (x : ℝ³)))) *
-      ((((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x u)) * (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x v)) -
-        (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x v)) *
-          (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x u)))) =
+    let M := (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).symm
+    let dP := mvfderiv (𝓡 2) (pauliProjection ε) x
+    I * trace (M (pauliProjection ε x) * (M (dP u) * M (dP v) - M (dP v) * M (dP u))) =
       -((pauliCurvatureForm ε x ![u, v] : ℝ) : ℂ) := by
+  have hσ (r : ℝ) (y : ℝ³) : (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).symm (r • pauliCLM y) =
+      (r : ℂ) • pauli (ofLp y) := by
+    rw [StarAlgEquiv.symm_apply_eq]
+    ext w i
+    rw [map_smul, _root_.smul_apply, _root_.smul_apply, pauliCLM_apply, Complex.coe_smul]
+  have hP : (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).symm (pauliProjection ε x) =
+      (2 : ℂ)⁻¹ • (1 + ((ε : ℤ) : ℂ) • pauli (ofLp (x : ℝ³))) := by
+    rw [StarAlgEquiv.symm_apply_eq]
+    ext w i
+    rw [pauliProjection_apply, map_smul, map_add, map_one, map_smul, _root_.smul_apply,
+      _root_.add_apply, _root_.smul_apply, ← pauliCLM_apply, ← Complex.coe_smul, ← Complex.coe_smul]
+    push_cast
+    rfl
+  have hdP (w : TangentSpace (𝓡 2) x) : (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).symm
+      (mvfderiv (𝓡 2) (pauliProjection ε) x w) =
+        (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x w)) := by
+    rw [mvfderiv_pauliProjection, hσ]
+    push_cast
+    rfl
+  intro M dP
+  simp only [M, dP, hP, hdP]
   have hsq := Int.cast_units_mul_self (R := ℂ) ε
   have hc : (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x u)) *
         (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x v)) -

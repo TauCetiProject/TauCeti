@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Summand
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.IdempotentRange
+public import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
 # The connection on the range of a family of projections
@@ -54,7 +55,8 @@ def rangeConnection
   (CovariantDerivative.trivial (I := I) (M := B) F).summand
     (rangeInclusion 𝕜 p) (rangeRetraction 𝕜 p)
     ((contMDiff_rangeInclusion hp hidem hF').mdifferentiable hn)
-    (fun x a ↦ rangeRetraction_rangeInclusion 𝕜 (hidem x) a)
+    (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x)))
 
 /-- The connection of the range bundle is the one induced on a direct summand of the trivial
 bundle. -/
@@ -68,7 +70,8 @@ theorem rangeConnection_eq_summand
       (CovariantDerivative.trivial (I := I) (M := B) F).summand
         (rangeInclusion 𝕜 p) (rangeRetraction 𝕜 p)
         ((contMDiff_rangeInclusion hp hidem hF').mdifferentiable hn)
-        (fun x a ↦ rangeRetraction_rangeInclusion 𝕜 (hidem x) a) := (rfl)
+        (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x))) := (rfl)
 
 /-- The connection of the range bundle differentiates a section as a function to the ambient space
 and projects. -/
@@ -87,7 +90,8 @@ theorem coe_rangeConnection_apply
   refine (congrArg Subtype.val (CovariantDerivative.summand_apply
     (CovariantDerivative.trivial (I := I) (M := B) F)
     ((contMDiff_rangeInclusion hp hidem hF').mdifferentiable hn)
-    (fun x a ↦ rangeRetraction_rangeInclusion 𝕜 (hidem x) a) s x v)).trans ?_
+    (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x))) s x v)).trans ?_
   simp only [coe_rangeRetraction_apply, rangeInclusion_apply]
   exact congrArg (fun L : TangentSpace I x →L[𝕜] F ↦ p x (L v))
     (CovariantDerivative.trivial_apply (I := I) F (fun y ↦ (s y : F)) x)
@@ -108,7 +112,8 @@ theorem contMDiffCovariantDerivative_rangeConnection [IsManifold I 1 B]
   exact CovariantDerivative.ContMDiffCovariantDerivative.summand _
     (contMDiff_rangeInclusion hp hidem hF')
     ((contMDiff_rangeRetraction hp hidem hF').of_le le_self_add)
-    (fun x a ↦ rangeRetraction_rangeInclusion 𝕜 (hidem x) a)
+    (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x)))
 
 end Connection
 
