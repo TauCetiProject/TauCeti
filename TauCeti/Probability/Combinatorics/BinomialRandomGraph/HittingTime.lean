@@ -15,11 +15,11 @@ import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Threshold
 
 Give every pair of vertices an independent uniform arrival time in `[0, 1]`, and let `G_t` be the
 graph of the pairs that have arrived by time `t` (`TauCeti.RandomGraph.atTime`). On at least two
-vertices a connected graph has no isolated vertex. The converse fails exactly when two components
-contain edges. This file shows that, as the number `n` of vertices tends to infinity, with
-probability tending to `1` the converse holds at *every* time: the graph becomes connected at the
-very moment its last isolated vertex receives an edge. This is the hitting-time theorem of
-Bollobás and Thomason for connectivity.
+vertices a connected graph has no isolated vertex. The converse fails for a graph exactly when it
+has no isolated vertex and two of its components contain edges. This file shows that, as the
+number `n` of vertices tends to infinity, with probability tending to `1` the converse holds at
+*every* time: the graph becomes connected at the very moment its last isolated vertex receives an
+edge. This is the hitting-time theorem of Bollobás and Thomason for connectivity.
 
 There are two steps.
 
