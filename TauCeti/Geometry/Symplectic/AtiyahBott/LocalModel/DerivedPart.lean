@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.AtiyahBott.Sobolev
 public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CenterProjection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel.CentralPart
-import TauCeti.Geometry.Symplectic.AtiyahBott.CentralLevel
 import TauCeti.Geometry.Symplectic.AtiyahBott.Harmonic
 import TauCeti.Geometry.Symplectic.AtiyahBott.RegularLevel
 

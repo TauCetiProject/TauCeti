@@ -22,13 +22,13 @@ dimension. The pullback of `Ω`, as a constant two-form, along a smooth map `ψ`
 of a finite-dimensional space is closed. If it is nondegenerate at a point, then it is symplectic
 near that point.
 
-This applies to submanifolds `S` of `X` that are straightened by a local diffeomorphism `φ` of `X`,
-`S = φ⁻¹(ℋ)` for a finite-dimensional subspace `ℋ`, such as the finite-dimensional models of the
-solutions of an elliptic equation. If `φ` is tangent to the identity at `0` and `Ω` is nondegenerate
-on `ℋ`, then `S` is symplectic near `0`, with a chart by an open subset of `ℋ`. If the derivative of
-a function `m` on `X` is `Ω(T a, ·)` for a vector field `T` that is tangent to `S`, then `T`
-restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not be nondegenerate on
-`X` in any sense.
+This applies to submanifolds `S` of `X` that a local diffeomorphism `φ` of `X` straightens onto a
+finite-dimensional subspace `ℋ` on its source, `S ∩ source φ = φ⁻¹(ℋ) ∩ source φ`, such as the
+finite-dimensional models of the solutions of an elliptic equation. If `φ` is tangent to the
+identity at `0` and `Ω` is nondegenerate on `ℋ`, then `S` is symplectic near `0`, with a chart by an
+open subset of `ℋ`. If the derivative of a function `m` on `X` is `Ω(T a, ·)` for a vector field `T`
+that is tangent to `S`, then `T` restricts to the Hamiltonian vector field of `m` on `S`, although
+`Ω` need not be nondegenerate on `X` in any sense.
 
 ## Main definitions
 
