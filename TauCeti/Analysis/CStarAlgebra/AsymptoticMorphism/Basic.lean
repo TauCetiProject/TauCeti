@@ -451,7 +451,7 @@ theorem precomp_precomp {A'' : Type*} [NonUnitalCStarAlgebra A''] (φ : Asymptot
   ext
   simp
 
-theorem precomp_postcomp (φ : AsymptoticMorphism A B) (g : A' →⋆ₙₐ[ℂ] A) (g' : B →⋆ₙₐ[ℂ] C) :
+theorem postcomp_precomp (φ : AsymptoticMorphism A B) (g : A' →⋆ₙₐ[ℂ] A) (g' : B →⋆ₙₐ[ℂ] C) :
     (φ.precomp g).postcomp g' = (φ.postcomp g').precomp g := by
   ext
   simp
