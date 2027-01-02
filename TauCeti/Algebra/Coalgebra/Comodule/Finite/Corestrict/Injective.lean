@@ -15,7 +15,8 @@ import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Transport
 # Detecting coalgebra inclusions by corestriction
 
 A coalgebra map is injective exactly when corestriction on finite comodules is full
-and every subobject of a corestricted object lifts over that object. This is the
+and every subobject of a corestricted object lifts over that object; equivalently, when
+corestriction is full and its essential image is closed under subobjects. This is the
 coalgebra version of Deligne–Milne, *Tannakian categories*, Proposition 2.21(a).
 
 In fact the lifting condition alone implies injectivity. If a matrix coefficient maps
@@ -82,6 +83,16 @@ theorem injective_of_subobject_closed (f : C →ₗc[k] D)
   rw [← hy]
   exact (Comodule.matrixCoefficient_map j.hom φ (e.inv y)).trans (by rw [hz]; simp)
 
+/-- **Injectivity criterion, essential-image form.** A coalgebra map is injective exactly when
+corestriction on finite comodules is full and its essential image is closed under subobjects. -/
+theorem injective_iff_full_and_isClosedUnderSubobjects_essImage (f : C →ₗc[k] D) :
+    Function.Injective f ↔ (corestrict.{u, v, w, max u x} f).Full ∧
+      (corestrict.{u, v, w, max u x} f).essImage.IsClosedUnderSubobjects := by
+  refine ⟨fun hf ↦ ⟨f.full_corestrict_of_injective hf,
+    f.isClosedUnderSubobjects_essImage_corestrict hf⟩, fun ⟨_, _⟩ ↦ ?_⟩
+  exact f.injective_of_subobject_closed fun X _ i _ ↦ (corestrict f).exists_mono_of_mem_essImage i
+    ((corestrict f).essImage.prop_of_mono i ((corestrict f).obj_mem_essImage X))
+
 /-- **Injectivity criterion for coalgebra maps.** Corestriction is full and lifts
 every subobject over its ambient object exactly for injective coalgebra maps. -/
 theorem injective_iff_full_and_subobject_closed (f : C →ₗc[k] D) :
@@ -91,11 +102,9 @@ theorem injective_iff_full_and_subobject_closed (f : C →ₗc[k] D) :
           ∃ (Z : FGComoduleCat.{u, v, max u x} k C) (j : Z ⟶ X) (_ : Mono j)
             (e : (corestrict f).obj Z ≅ Y), e.hom ≫ i = (corestrict f).map j := by
   refine ⟨fun hf ↦ ?_, fun h ↦ f.injective_of_subobject_closed h.2⟩
-  let F := corestrict.{u, v, w, max u x} f
-  have : F.Full := f.full_corestrict_of_injective hf
-  have : F.essImage.IsClosedUnderSubobjects := f.isClosedUnderSubobjects_essImage_corestrict hf
-  refine ⟨inferInstance, fun X Y i hi ↦ ?_⟩
-  exact F.exists_mono_of_mem_essImage i (F.essImage.prop_of_mono i (F.obj_mem_essImage X))
+  obtain ⟨_, _⟩ := (injective_iff_full_and_isClosedUnderSubobjects_essImage.{u, v, w, x} f).1 hf
+  exact ⟨inferInstance, fun X _ i _ ↦ (corestrict f).exists_mono_of_mem_essImage i
+    ((corestrict f).essImage.prop_of_mono i ((corestrict f).obj_mem_essImage X))⟩
 
 /-- A coalgebra map is bijective exactly when corestriction on finite comodules is
 an equivalence of categories. -/

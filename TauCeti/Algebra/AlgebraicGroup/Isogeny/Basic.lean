@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finite
 public import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.Coordinate
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.RingTheory.KrullDimension.Integral
 
 /-!
@@ -97,28 +98,6 @@ theorem isCentralIsogeny_iff (f : H ⟶ K) :
         (kernelHopfIdeal f).IsCentral := by
   rw [IsCentralIsogeny, IsIsogeny, and_assoc]
 
--- This isolates the definitional computation of Mathlib's bundled `hopfSpec` functor at the
--- morphism-property boundary where the source and target schemes are propositionally aligned.
-private lemma isogeny_conditions_hopfSpec_map_iff
-    {H₀ K₀ : _root_.CommHopfAlgCat.{u} R} (f : H₀ ⟶ K₀) :
-    f.hom.toAlgHom.Finite ∧ f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔
-      AlgebraicGeometry.IsFinite
-          ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map f.op).hom.hom.left ∧
-        AlgebraicGeometry.Flat
-            ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map f.op).hom.hom.left ∧
-          AlgebraicGeometry.Surjective
-            ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map f.op).hom.hom.left := by
-  change f.hom.toAlgHom.Finite ∧ f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔
-    AlgebraicGeometry.IsFinite
-      (AlgebraicGeometry.Spec.map (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)) ∧
-    AlgebraicGeometry.Flat
-      (AlgebraicGeometry.Spec.map (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)) ∧
-    AlgebraicGeometry.Surjective
-      (AlgebraicGeometry.Spec.map (CommRingCat.ofHom f.hom.toAlgHom.toRingHom))
-  rw [AlgebraicGeometry.IsFinite.SpecMap_iff,
-    AlgebraicGeometry.flat_and_surjective_SpecMap_iff]
-  rfl
-
 section Ring
 
 variable {k : Type u} [CommRing k] {H₀ K₀ : _root_.CommHopfAlgCat.{u} k}
@@ -129,8 +108,8 @@ theorem isIsogeny_iff_isIsogeny_hopfSpec_map (f : H₀ ⟶ K₀) :
     IsIsogeny f ↔
       GroupScheme.IsIsogeny
         ((AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map f.op) := by
-  rw [IsIsogeny, GroupScheme.isIsogeny_iff]
-  exact isogeny_conditions_hopfSpec_map_iff f
+  rw [IsIsogeny, GroupScheme.isIsogeny_iff, _root_.CommHopfAlgCat.isFinite_hopfSpec_map_iff,
+    _root_.CommHopfAlgCat.flat_and_surjective_hopfSpec_map_iff]
 
 /-- The coordinate-algebra definition of a central isogeny agrees with the group-scheme
 definition after applying the contravariant Hopf spectrum functor. -/

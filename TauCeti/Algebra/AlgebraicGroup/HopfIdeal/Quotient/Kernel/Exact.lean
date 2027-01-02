@@ -266,9 +266,8 @@ variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{u} R} {p : Q 
 /-- The quotient map `G ⟶ Q` of a short exact sequence is a surjective morphism of schemes. -/
 theorem surjective_hopfSpec_map (h : IsShortExact p i) :
     AlgebraicGeometry.Surjective
-      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map p.op).hom.hom.left := by
-  rw [hopfSpec_map_hom_hom_left]
-  exact ((AlgebraicGeometry.flat_and_surjective_SpecMap_iff _).mpr h.faithfullyFlat).2
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map p.op).hom.hom.left :=
+  (_root_.CommHopfAlgCat.flat_and_surjective_hopfSpec_map_iff.mpr h.faithfullyFlat).2
 
 end Scheme
 
