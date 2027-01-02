@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
+import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Squares
 
 /-!

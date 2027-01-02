@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Finite matrix-coefficient submodules
@@ -23,6 +25,8 @@ This is a finite-dimensionality step toward the fundamental theorem of comodules
 
 * `TauCeti.Comodule.matrixCoefficientSubmodule_finite`: a finite projective comodule has a
   finite matrix-coefficient submodule.
+* `TauCeti.Comodule.exists_fg_matrixCoefficientSubmodule_le`: the matrix coefficients of a finite
+  comodule, projective or not, lie in a finitely generated submodule.
 * `TauCeti.Comodule.exists_finite_subcomodule_subset_matrixCoefficientSubmodule`: a finite set of
   elements spanned by matrix coefficients is spanned by those of a finite subcomodule.
 
@@ -50,6 +54,18 @@ instance matrixCoefficientSubmodule_finite [Module.Finite R M] [Module.Projectiv
       (matrixCoefficientSubmodule (R := R) (C := C) (M := M)) := by
   rw [← range_matrixCoefficientTensor]
   infer_instance
+
+/-- The matrix coefficients of a finite comodule lie in a finitely generated submodule, namely one
+which contains the coefficients of the coaction. If the comodule is not projective, the submodule
+spanned by the matrix coefficients itself need not be finite. -/
+theorem exists_fg_matrixCoefficientSubmodule_le [Module.Finite R M] :
+    ∃ P : Submodule R C, P.FG ∧ matrixCoefficientSubmodule (R := R) (C := C) (M := M) ≤ P := by
+  obtain ⟨P, hP, h⟩ := (coact (R := R) (C := C) (M := M)).exists_fg_forall_mem_range_lTensor
+  refine ⟨P, hP, matrixCoefficientSubmodule_le fun φ m ↦ ?_⟩
+  obtain ⟨t, ht⟩ := h m
+  rw [matrixCoefficient_def, ← ht, ← LinearMap.rTensor_def, ← LinearMap.lTensor_rTensor_comm,
+    LinearMap.lid_lTensor_apply]
+  exact Submodule.coe_mem _
 
 /-- Over a projective coalgebra, finitely many elements spanned by matrix coefficients of a
 comodule `M` are spanned by matrix coefficients of a single finite subcomodule of `M`. -/

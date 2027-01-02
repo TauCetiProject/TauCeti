@@ -151,7 +151,7 @@ theorem harmonic_sub_log_sub_eulerMascheroniConstant_le (n : ℕ) :
     exact (tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos : (0 : ℝ) < 2)).inv_tendsto_atTop
   · have hk' : (0 : ℝ) < k := by exact_mod_cast hn.bot_lt.trans_le hk
     rw [harmonic_sub_log_sub_succ]
-    have h := log_one_add_inv_le hk'
+    have h := log_one_add_inv_le hk'.le
     have he : 1 / (2 * (k : ℝ)) - 1 / (2 * ↑(k + 1)) =
         (2 * k + 1) / (2 * k * (k + 1)) - ((k : ℝ) + 1)⁻¹ := by
       push_cast

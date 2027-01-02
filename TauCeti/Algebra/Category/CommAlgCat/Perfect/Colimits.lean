@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 public import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect
+import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 import TauCeti.Algebra.Category.Ring.Perfect
 
@@ -24,6 +25,8 @@ stated: its wide pushouts are the Čech objects of a map of perfect algebras.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.ofPerfectRing`,
   `TauCeti.CommAlgCat.PerfectFpAlgCat.isInitialOfPerfectRing`: a perfect base ring with `p = 0` is
   the initial perfect algebra over itself.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.isInitialPerfectionSelf`: over any base ring, the perfection
+  of the base ring is the initial perfect algebra.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.isPerfectFpAlgebra_tensorProduct`: tensor products of perfect
   algebras over a perfect base are perfect.
 
@@ -58,6 +61,14 @@ end CommAlgCat
 namespace TauCeti.CommAlgCat.PerfectFpAlgCat
 
 variable {p : ℕ} {S : Type u} [CommRing S]
+
+variable (p S) in
+/-- The perfection of the base ring is initial among the perfect algebras of characteristic `p` over
+it, since perfection is a left adjoint and the base ring is initial among all algebras. -/
+noncomputable def isInitialPerfectionSelf [Fact p.Prime] :
+    IsInitial ((perfection p S).obj (_root_.CommAlgCat.of S S)) :=
+  have := (perfectionAdjunction p S).leftAdjoint_preservesColimits
+  IsInitial.isInitialObj (perfection p S) _ _root_.CommAlgCat.isInitialSelf
 
 variable [PerfectRing S p] (hp : (p : S) = 0)
 

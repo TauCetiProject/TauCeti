@@ -50,6 +50,8 @@ extension of the prime field.
   with `q` elements, the fixed field in a separable closure of the `r`-th power of the arithmetic
   Frobenius `FiniteField.frobeniusAlgEquivOfAlgebraic` has `q ^ r` elements and degree `r` over
   `k`, for `r ≠ 0`.
+* `TauCeti.exists_finite_forall_frobeniusAlgEquivOfAlgebraic_zpow_dvd`: a power of the arithmetic
+  Frobenius that fixes a suitable finite set has an exponent divisible by a given `n ≠ 0`.
 
 ## References
 
@@ -234,6 +236,25 @@ theorem finrank_fixedField_zpowers_frobeniusAlgEquivOfAlgebraic_pow {r : ℕ} (h
     (fixedField (Subgroup.zpowers (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ r)))
   rw [Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := k)] at hcard
   exact Nat.pow_right_injective Fintype.one_lt_card hcard
+
+/-- **Powers of the Frobenius near the identity.** Let `L` be a separably closed algebraic extension
+of a finite field `k`. For every `n ≠ 0` there is a finite subset of `L` such that only powers
+`φ ^ m` of the arithmetic Frobenius `φ` with `n ∣ m` fix all its elements. -/
+theorem exists_finite_forall_frobeniusAlgEquivOfAlgebraic_zpow_dvd {n : ℕ} (hn : n ≠ 0) :
+    ∃ S : Set L, S.Finite ∧ ∀ m : ℤ,
+      (∀ c ∈ S, (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ m) c = c) → (n : ℤ) ∣ m := by
+  -- The subfield of degree `n` over `k` has this property.
+  let M := fixedField (Subgroup.zpowers (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ n))
+  have hM : Module.finrank k M = n :=
+    finrank_fixedField_zpowers_frobeniusAlgEquivOfAlgebraic_pow k L hn
+  have : FiniteDimensional k M := .of_finrank_pos (hM ▸ Nat.pos_of_ne_zero hn)
+  have : Finite M := Module.finite_of_finite k
+  refine ⟨M, Set.toFinite _, fun m hm ↦ ?_⟩
+  rw [← hM, ← FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic k M, orderOf_dvd_iff_zpow_eq_one,
+    ← restrictNormalHom_frobeniusAlgEquivOfAlgebraic k L M, ← map_zpow]
+  ext x
+  rw [AlgEquiv.restrictNormalHom_apply]
+  exact hm x x.property
 
 end FrobeniusPow
 

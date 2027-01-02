@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The standard representation of the general linear group
@@ -20,6 +21,11 @@ are the traces of the matrix and its inverse, respectively.
 * `TauCeti.stdRep`: the standard representation of `GL n k`.
 * `TauCeti.stdFDRep`: the standard representation as a finite-dimensional representation.
 * `TauCeti.stdDualRep`: the contragredient of the standard representation.
+
+## Main results
+
+* `MonoidHom.stdRep_comp_eq_ofGL`: the composite of the standard representation with a homomorphism
+  `f` to `GL n k` is `Representation.ofGL f`.
 -/
 
 public section
@@ -51,6 +57,13 @@ theorem stdRep_apply (g : GL (Fin n) k) :
 theorem stdRep_apply_apply (g : GL (Fin n) k) (v : Fin n → k) :
     stdRep k n g v = (g : Matrix (Fin n) (Fin n) k) *ᵥ v := by
   rw [stdRep_apply, Matrix.mulVecLin_apply]
+
+variable {k n} in
+/-- Composing the standard representation of `GL n k` with a homomorphism `f` to `GL n k` gives the
+representation of `f` on column vectors. -/
+theorem _root_.MonoidHom.stdRep_comp_eq_ofGL {G : Type*} [Monoid G] (f : G →* GL (Fin n) k) :
+    (stdRep k n).comp f = Representation.ofGL f :=
+  MonoidHom.ext fun g ↦ LinearMap.ext fun v ↦ by simp [Matrix.toLin'_apply']
 
 /-- The standard representation is faithful. -/
 theorem stdRep_injective : Function.Injective (stdRep k n) :=

@@ -26,7 +26,8 @@ powers, and binomial coefficients of a primitive element. The two tensor factors
 when the bialgebra itself is noncommutative. It also computes the counit of the latter two
 families when the underlying element has counit zero.
 
-An isomorphism of bialgebras preserves and reflects primitive elements.
+An isomorphism of bialgebras preserves and reflects primitive elements, and every bialgebra map
+restricts to a linear map between the modules of primitive elements.
 
 In exponential characteristic `p` the powers `a ^ p ^ n` of a primitive element `a` are primitive,
 since `p`-th powers of commuting elements are additive.
@@ -53,6 +54,8 @@ base ring, because the counit sends it to zero.
   has the same coefficient-one formula.
 * `Bialgebra.isPrimitiveElem_map_equiv`: a bialgebra isomorphism preserves and reflects primitive
   elements.
+* `BialgHom.primitiveMap`: a bialgebra map restricts to a linear map between the modules of
+  primitive elements, functorially.
 * `Bialgebra.IsPrimitiveElem.pow_expChar_pow`: in exponential characteristic `p`, the powers
   `a ^ p ^ n` of a primitive element are primitive.
 * `Bialgebra.IsPrimitiveElem.natCast_nilpotencyClass_eq_zero`: over a field, the order of nilpotency
@@ -113,6 +116,37 @@ theorem Bialgebra.IsPrimitiveElem.pow_expChar_pow {R A : Type*} [CommSemiring R]
     zero_pow (pow_ne_zero n (expChar_ne_zero R p))], ?_⟩
   rw [Bialgebra.comul_pow, ha.comul_eq_tmul_add_tmul, add_pow_expChar_pow_of_commute _ _ hcomm,
     Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_pow, one_pow]
+
+namespace BialgHom
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
+  [Bialgebra R B] [Semiring C] [Bialgebra R C]
+
+/-- A bialgebra map `φ : A → B` restricts to a linear map between the modules of primitive
+elements. For commutative bialgebras, with `G` and `G'` the affine monoid schemes with coordinate
+algebras `A` and `B`, this is the map `Hom(G, 𝔾ₐ) → Hom(G', 𝔾ₐ)` of precomposition with the
+homomorphism `G' → G` whose coordinate map is `φ`. -/
+def primitiveMap (φ : A →ₐc[R] B) :
+    Coalgebra.skewPrimitive R (1 : A) 1 →ₗ[R] Coalgebra.skewPrimitive R (1 : B) 1 :=
+  (φ : A →ₗ[R] B).restrict fun a ha ↦ by
+    have h := (Coalgebra.mem_skewPrimitive.1 ha).map φ
+    rw [map_one] at h
+    exact h
+
+@[simp]
+theorem coe_primitiveMap_apply (φ : A →ₐc[R] B) (a : Coalgebra.skewPrimitive R (1 : A) 1) :
+    (φ.primitiveMap a : B) = φ a :=
+  (rfl)
+
+@[simp]
+theorem primitiveMap_id : (BialgHom.id R A).primitiveMap = LinearMap.id :=
+  LinearMap.ext fun _ ↦ Subtype.ext (rfl)
+
+theorem primitiveMap_comp (ψ : B →ₐc[R] C) (φ : A →ₐc[R] B) :
+    (ψ.comp φ).primitiveMap = ψ.primitiveMap ∘ₗ φ.primitiveMap :=
+  LinearMap.ext fun _ ↦ Subtype.ext (rfl)
+
+end BialgHom
 
 namespace Bialgebra.IsPrimitiveElem
 
