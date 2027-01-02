@@ -34,6 +34,8 @@ and composites. When the matrix of `ν` is a unit, the continuation isomorphisms
   induced by an isomorphism of coefficient modules.
 * `TauCeti.ContinuationCocycle.continuationNatTrans`: the natural transformation of twisted
   complexes induced by a continuation cocycle.
+* `TauCeti.TwistingCocycle.twistedCochainComplexNatIsoOfEquiv`: the natural isomorphism of twisted
+  complexes induced by a relabelling of the generators.
 * `TauCeti.ContinuationCocycle.continuationNatIsoOfIsUnit`: the natural isomorphism of twisted
   complexes induced by a continuation cocycle whose matrix is a unit.
 
@@ -224,5 +226,38 @@ theorem continuationNatIsoOfIsUnit_comp (ν₁ : ContinuationCocycle m₁ m₂)
 end IsUnit
 
 end ContinuationCocycle
+
+/-! ### Relabelling the generators -/
+
+namespace TwistingCocycle
+
+variable {Q : Type uP} {indQ : Q → ℤ} [Fintype P] [Fintype Q] [DecidableEq P] [DecidableEq Q]
+  {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
+
+variable (h) in
+/-- **Relabelling the generators is natural in the coefficients**: for a bijection `e` of the
+generators which preserves the grading and matches the two twisting cocycles, the isomorphisms
+`M ⊗ ⟨P⟩ ≅ M ⊗ ⟨Q⟩` (`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv`) are natural
+in `M`. -/
+noncomputable def twistedCochainComplexNatIsoOfEquiv (e : P ≃ Q)
+    (hind : ∀ x, indQ (e x) = ind x) (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) :
+    mP.twistedCochainComplexFunctor.{uR, uA, uM} h ≅ mQ.twistedCochainComplexFunctor h :=
+  NatIso.ofComponents (fun M ↦ twistedCochainComplexIsoOfEquiv e hind hm M.isDGRightModule)
+    fun f ↦ by
+      rw [twistedCochainComplexIsoOfEquiv_hom, twistedCochainComplexIsoOfEquiv_hom]
+      exact ((ContinuationCocycle.ofEquiv h.map_one_eq_zero e hind hm).continuationNatTrans
+        h).naturality f
+
+/-- The component of `twistedCochainComplexNatIsoOfEquiv` at `M` is
+`twistedCochainComplexIsoOfEquiv`. -/
+@[simp]
+theorem twistedCochainComplexNatIsoOfEquiv_app (e : P ≃ Q)
+    (hind : ∀ x, indQ (e x) = ind x) (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y)
+    (M : DGRightModuleCat.{uR, uA, uM} h) :
+    (twistedCochainComplexNatIsoOfEquiv h e hind hm).app M =
+      twistedCochainComplexIsoOfEquiv e hind hm M.isDGRightModule :=
+  (rfl)
+
+end TwistingCocycle
 
 end TauCeti
