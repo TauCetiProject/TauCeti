@@ -106,6 +106,17 @@ theorem isIso_rightHeadπ_of_isEmpty (i : Q) [IsEmpty ((s : Q) × (s ⟶ i))] :
   rw [rightHeadπ_hom_apply_eq_zero_iff, Set.range_eq_empty, Ideal.span_empty] at hx
   exact Subtype.ext hx
 
+/-- At a vertex without incoming arrows, the projective is its own graded head. -/
+def rightHeadIsoOfIsEmpty (i : Q) [IsEmpty ((s : Q) × (s ⟶ i))] :
+    P i ≅ rightHead k n i :=
+  have := isIso_rightHeadπ_of_isEmpty k n i
+  asIso (rightHeadπ k n i)
+
+/-- The isomorphism at a source is the head projection. -/
+@[simp] theorem rightHeadIsoOfIsEmpty_hom (i : Q) [IsEmpty ((s : Q) × (s ⟶ i))] :
+    (rightHeadIsoOfIsEmpty k n i).hom = rightHeadπ k n i := by
+  rw [rightHeadIsoOfIsEmpty, asIso_hom]
+
 /-- The unique incoming arrow presents the head at its target. -/
 theorem exact_arrowMap_rightHeadπ {i j : Q} (a : i ⟶ j)
     [Subsingleton ((s : Q) × (s ⟶ j))] :
@@ -121,10 +132,11 @@ theorem exact_arrowMap_rightHeadπ {i j : Q} (a : i ⟶ j)
     refine ⟨z • vertexGenerator k n i, ?_⟩
     apply Subtype.ext
     apply unop_injective
-    rw [map_smul, Submodule.coe_smul, smul_eq_mul, unop_mul, arrowMap_vertexGenerator]
+    rw [map_smul, Submodule.coe_smul, smul_eq_mul, unop_mul,
+      val_unop_arrowMap_hom_vertexGenerator]
     simpa only [unop_mul, unop_op] using congrArg unop hz
   · rintro ⟨y, rfl⟩
     refine ⟨y.val, unop_injective ?_⟩
-    rw [unop_mul, unop_op, arrowMap_val]
+    rw [unop_mul, unop_op, val_unop_arrowMap_hom_apply]
 
 end TauCeti.PathAlgebra.Truncation

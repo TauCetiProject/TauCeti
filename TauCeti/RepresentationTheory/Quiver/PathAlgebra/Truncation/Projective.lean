@@ -73,7 +73,7 @@ local notation "P" => rightProjective k n
 abbrev vertexGenerator (i : Q) : P i := spanSingletonGenerator (op (vertexClass k n i))
 
 /-- The underlying element of the projective generator is the vertex idempotent. -/
-theorem vertexGenerator_val (i : Q) :
+theorem val_unop_vertexGenerator (i : Q) :
     (vertexGenerator k n i).val.unop = vertexClass k n i := by
   rw [vertexGenerator, coe_spanSingletonGenerator, unop_op]
 
@@ -105,14 +105,14 @@ def arrowMap {i j : Q} (arr : i ⟶ j) : (P i).shiftObj 1 ⟶ P j := by
 
 -- Keep the shifted domain of the linear map out of the simplifier's lookup key.
 /-- Evaluation on an underlying right ideal element is quotient multiplication. -/
-@[simp] theorem arrowMap_val {i j : Q} (arr : i ⟶ j) (x : P i) :
+@[simp] theorem val_unop_arrowMap_hom_apply {i j : Q} (arr : i ⟶ j) (x : P i) :
     MulOpposite.unop ((no_index ((arrowMap k n arr).hom x)).val) =
       arrowClass k n arr * x.val.unop := by
   rw [arrowMap, hom_ofHom, coe_cornerToSpanSingletonHom_apply, unop_mul, unop_op]
 
 /-- Each arrow sends its source generator to its own class. -/
-theorem arrowMap_vertexGenerator {i j : Q} (arr : i ⟶ j) :
+theorem val_unop_arrowMap_hom_vertexGenerator {i j : Q} (arr : i ⟶ j) :
     ((arrowMap k n arr).hom (vertexGenerator k n i)).val.unop = arrowClass k n arr := by
-  rw [arrowMap_val, vertexGenerator_val, arrowClass_mul_vertexClass]
+  rw [val_unop_arrowMap_hom_apply, val_unop_vertexGenerator, arrowClass_mul_vertexClass]
 
 end TauCeti.PathAlgebra.Truncation

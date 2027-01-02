@@ -43,7 +43,7 @@ instance mono_arrowMap_of_isEmpty {i j : Q} (a : i ⟶ j)
   have he : x.val.unop = c • vertexClass k 2 i :=
     (vertexClass_mul_val_unop k 2 i x).symm.trans
       (vertexClass_mul_of_isEmpty k i x.val.unop)
-  have hz := (arrowMap_val k 2 a x).symm.trans
+  have hz := (val_unop_arrowMap_hom_apply k 2 a x).symm.trans
     (congrArg (fun y : P j => y.val.unop) hx)
   rw [Submodule.coe_zero, unop_zero, arrowClass_mul, smul_arrowClass_eq_zero_iff] at hz
   have hc : c = 0 := hz
@@ -71,20 +71,20 @@ theorem exact_arrowMap_arrowMap {i j l : Q} (a : i ⟶ j) (b : j ⟶ l)
   intro x
   constructor
   · intro hx
-    have hz := (arrowMap_val k 2 b x).symm.trans
+    have hz := (val_unop_arrowMap_hom_apply k 2 b x).symm.trans
       (congrArg (fun y : P l => y.val.unop) hx)
     let c := C x.val.unop (arrowIndex a)
     refine ⟨c • vertexGenerator k 2 i, ?_⟩
     apply Subtype.ext
     apply unop_injective
-    rw [hom_shiftFunctor_map, arrowMap_val]
-    rw [Submodule.coe_smul_of_tower, unop_smul, mul_smul_comm, vertexGenerator_val,
+    rw [hom_shiftFunctor_map, val_unop_arrowMap_hom_apply]
+    rw [Submodule.coe_smul_of_tower, unop_smul, mul_smul_comm, val_unop_vertexGenerator,
       arrowClass_mul_vertexClass]
     exact (val_unop_eq_smul_arrowClass_of_arrowClass_mul_eq_zero k a b x hz).symm
   · rintro ⟨y, rfl⟩
     apply Subtype.ext
     apply unop_injective
-    rw [arrowMap_val, hom_shiftFunctor_map, arrowMap_val]
+    rw [val_unop_arrowMap_hom_apply, hom_shiftFunctor_map, val_unop_arrowMap_hom_apply]
     rw [← mul_assoc, arrowClass_mul_arrowClass, zero_mul]
     simp
 
