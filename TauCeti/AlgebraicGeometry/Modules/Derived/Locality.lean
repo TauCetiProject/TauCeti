@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -21,6 +22,10 @@ reduce, via cohomology sheaves and the cone of a morphism, to the fact that
 a module sheaf is zero when its restrictions to an open cover are zero
 (`AlgebraicGeometry.Scheme.Modules.isZero_iff_of_iSup_eq_top`). On an empty scheme every object of
 the derived category is zero (`AlgebraicGeometry.Scheme.Modules.isZero_derivedCategory_of_isEmpty`).
+
+The restriction of a complex along an open immersion is zero exactly when the stalks of its
+cohomology sheaves vanish at the points of the image
+(`AlgebraicGeometry.Scheme.Modules.isZero_derivedRestrict_iff_forall_subsingleton_stalk`).
 
 On a quasi-compact scheme it follows that a complex which is cohomologically bounded above near
 every point is bounded above
@@ -41,6 +46,16 @@ open DerivedCategory
 variable {X : Scheme.{u}} [HasDerivedCategory.{w} X.Modules] {ι : Type*}
   (U : ι → X.Opens) (hU : iSup U = ⊤)
   [∀ i, HasDerivedCategory.{w'} (U i).toScheme.Modules]
+
+/-- The derived restriction of a complex of module sheaves along an open immersion `j` is zero if
+and only if the stalks of its cohomology sheaves vanish at the points of the image of `j`. -/
+theorem isZero_derivedRestrict_iff_forall_subsingleton_stalk {V : Scheme.{u}}
+    [HasDerivedCategory.{w'} V.Modules] (j : V ⟶ X) [IsOpenImmersion j]
+    (K : DerivedCategory X.Modules) :
+    IsZero (j.derivedRestrict.obj K) ↔ ∀ (n : ℤ) (x : V),
+      Subsingleton (((homologyFunctor X.Modules n).obj K).presheaf.stalk (j x)) :=
+  (Functor.isZero_mapDerivedCategory_obj_iff _ K).trans <|
+    forall_congr' fun _ ↦ isZero_restrict_iff_forall_subsingleton_stalk j _
 
 include hU in
 /-- A complex of module sheaves is zero in the derived category if and only if its restrictions

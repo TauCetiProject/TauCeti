@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 
 /-!
 # Stalks of the restriction of a module along an open immersion
@@ -29,13 +30,15 @@ an affine open cover, where the affine cohomology and base change theorems apply
   identification, with scalars on the target restricted along the inverse stalk map.
 * `AlgebraicGeometry.Scheme.Modules.nontrivial_stalk_iff_of_restrict_iso`: modules with
   isomorphic restrictions along `f` have nontrivial stalks at the same points of its image.
+* `AlgebraicGeometry.Scheme.Modules.isZero_restrict_iff_forall_subsingleton_stalk`: the restriction
+  `M|_X` is zero if and only if the stalks of `M` vanish at the points of the image of `f`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory Opposite
+open CategoryTheory Limits Opposite
 
 universe u
 
@@ -129,5 +132,12 @@ theorem nontrivial_stalk_iff_of_restrict_iso {N : Y.Modules} (e : M.restrict f �
   ((restrictStalkAddEquiv f M x).symm.trans <|
     ((stalkFunctor x).mapIso e).addCommGroupIsoToAddEquiv.trans
       (restrictStalkAddEquiv f N x)).toEquiv.nontrivial_congr
+
+/-- The restriction of a module along an open immersion `f` is zero if and only if the stalks of the
+module vanish at the points of the image of `f`. -/
+theorem isZero_restrict_iff_forall_subsingleton_stalk :
+    IsZero (M.restrict f) ↔ ∀ x : X, Subsingleton (M.presheaf.stalk (f x)) :=
+  (isZero_iff_forall_subsingleton_stalk _).trans <|
+    forall_congr' fun x ↦ (restrictStalkAddEquiv f M x).toEquiv.subsingleton_congr
 
 end AlgebraicGeometry.Scheme.Modules
