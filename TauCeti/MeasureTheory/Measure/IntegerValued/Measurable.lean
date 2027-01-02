@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 
 /-!
-# The integer-valued measures form a measurable set
+# Measurability of integer-valued measures finite on a fixed countable cover
 
 On a countably generated measurable space, the integer-valued measures which are finite on each set
 of a countable measurable cover form a measurable set of measures: integrality can be checked on

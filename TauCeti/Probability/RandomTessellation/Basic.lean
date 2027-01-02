@@ -158,10 +158,7 @@ theorem faceMeasure_apply [T2Space E] (k : ℕ) (T : Set (NonemptyCompacts E))
     {A : Set (NonemptyCompacts E)} (hA : MeasurableSet A) :
     faceMeasure k T A = (A ∩ tessFaces k T).encard := by
   have := borelSpace_nonemptyCompacts E
-  rw [faceMeasure_def, Measure.restrict_apply hA]
-  rcases (A ∩ tessFaces k T).finite_or_infinite with hfin | hinf
-  · exact Measure.count_apply hfin.measurableSet
-  · rw [Measure.count_apply_infinite hinf, hinf.encard_eq, ENat.toENNReal_top]
+  rw [faceMeasure_def, Measure.restrict_count_apply_of_measurableSet _ hA, inter_comm]
 
 /-- A set of cells in a space of dimension `d` has no `k`-faces for `k > d`, so its `k`-face
 counting measure vanishes. -/

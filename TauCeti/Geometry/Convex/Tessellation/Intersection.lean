@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.Tessellation.Basic
-import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # The faces of a face-to-face tessellation as intersections of cells
@@ -43,7 +44,8 @@ open Filter Module Set TopologicalSpace Topology
 namespace TauCeti
 
 /-- A nonempty compact set which is the intersection of a nonempty finite set of cells of a
-face-to-face set of cells is a face, of the dimension of its affine hull. -/
+face-to-face set of cells is a face indexed by `finrank ℝ (vectorSpan ℝ F)`, the affine
+dimension when the span is finite-dimensional. -/
 theorem IsFaceToFace.mem_tessFaces_of_eq_biInter {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] {T : Set (NonemptyCompacts E)} (hT : IsFaceToFace T)
     {s : Finset (NonemptyCompacts E)} (hs : s.Nonempty) (hsT : ∀ K ∈ s, K ∈ T)
@@ -63,7 +65,9 @@ theorem IsFaceToFace.mem_tessFaces_of_eq_biInter {E : Type*} [AddCommGroup E] [M
 
 namespace IsTessellation
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T : Set (NonemptyCompacts E)}
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
+  {T : Set (NonemptyCompacts E)}
   {F : NonemptyCompacts E} {k : ℕ}
 
 /-- **A face is the intersection of the cells containing it**, in a face-to-face tessellation. -/
@@ -72,31 +76,28 @@ theorem biInter_cells_eq (hT : IsTessellation T) (hT' : IsFaceToFace T) (hF : F 
   have := hT.finiteDimensional
   obtain ⟨K, hK, hFK⟩ := mem_tessFaces.1 hF
   have hex := (mem_faces.1 hFK).1
-  obtain ⟨x, hx⟩ := F.nonempty.intrinsicInterior (hex.convex (hT.convex K hK))
+  obtain ⟨x, hx⟩ :=
+    ((hex.convex (hT.convex K hK)).intrinsicInterior_nonempty).2 F.nonempty
   have hxF := intrinsicInterior_subset hx
   -- A cell that contains `x` contains `F`.
-  have hcell (L) (hL : L ∈ T) (hxL : x ∈ (L : Set E)) : (F : Set E) ⊆ L := fun y hy ↦ by
-    obtain ⟨z, hz, hxz⟩ := exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hx
-      (subset_affineSpan ℝ _ hy)
-    exact ((hT'.isExposed_inter hK hL).isExtreme.left_mem_of_mem_openSegment (hex.subset hy)
-      (hex.subset hz) ⟨hex.subset hxF, hxL⟩ hxz).2
+  have hcell (L) (hL : L ∈ T) (hxL : x ∈ (L : Set E)) : (F : Set E) ⊆ L := by
+    have he := (hT'.isExposed_inter hK hL).inter_of_subset hex.subset
+    have heq := he.eq_of_mem_intrinsicInterior ⟨⟨hex.subset hxF, hxL⟩, hxF⟩ hx
+    exact fun y hy ↦ (show y ∈ ((K : Set E) ∩ L) ∩ F by rwa [heq]).1.2
   refine Subset.antisymm (fun y hy ↦ ?_) (subset_iInter₂ fun L hL ↦ hL.2)
   have hy' (L) (hL : L ∈ T) (hFL : (F : Set E) ⊆ L) : y ∈ (L : Set E) :=
     mem_iInter₂.1 hy L ⟨hL, hFL⟩
   -- A point just beyond `x` on the line from `y` lies in a cell `L` that contains `x`.
-  have hp : Tendsto (fun t : ℝ ↦ x + t • (x - y)) (𝓝[>] 0) (𝓝 x) := by
-    have h : Continuous fun t : ℝ ↦ x + t • (x - y) := by fun_prop
-    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-  obtain ⟨t, hsub, ht⟩ := ((hp.eventually (hT.locallyFinite.eventually_subset
-    (fun L ↦ L.val.isCompact.isClosed) x)).and self_mem_nhdsWithin).exists
-  obtain ⟨L, hL, hzL⟩ := hT.exists_mem (x + t • (x - y))
-  have hxL : x ∈ (L : Set E) := hsub (a := ⟨L, hL⟩) hzL
-  have hseg : x ∈ openSegment ℝ y (x + t • (x - y)) := by
-    have _ : (0 : ℝ) < t := ht
-    refine ⟨t / (1 + t), 1 / (1 + t), by positivity, by positivity,
-      by rw [← add_div, add_comm, div_self (by positivity)], ?_⟩
-    match_scalars <;> field_simp
-    ring
+  obtain ⟨U, hU, hsub⟩ := (hT.locallyFinite.eventually_subset
+    (fun L ↦ L.val.isCompact.isClosed) x).exists_mem
+  have hxU := mem_interior_iff_mem_nhds.2 hU
+  have hyU : y ∈ affineSpan ℝ U := by
+    rw [affineSpan_eq_top_of_interior_nonempty ℝ ⟨x, hxU⟩]
+    trivial
+  obtain ⟨z, hz, hseg⟩ := exists_mem_and_mem_openSegment_of_mem_intrinsicInterior
+    (interior_subset_intrinsicInterior hxU) hyU
+  obtain ⟨L, hL, hzL⟩ := hT.exists_mem z
+  have hxL : x ∈ (L : Set E) := hsub z hz (a := ⟨L, hL⟩) hzL
   have hzK := ((hT'.isExposed_inter hL hK).isExtreme.right_mem_of_mem_openSegment
     (hy' L hL (hcell L hL hxL)) hzL ⟨hxL, hex.subset hxF⟩ hseg).2
   exact hex.isExtreme.left_mem_of_mem_openSegment (hy' K hK hex.subset) hzK hxF hseg

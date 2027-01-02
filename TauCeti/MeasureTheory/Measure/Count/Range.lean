@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
 
 /-!
 # Counting the distinct values of countably many measurable functions
@@ -55,16 +55,13 @@ theorem measurable_encard_inter_range {Ω Y ι : Type*} [MeasurableSpace Ω] [Me
   have hinj (ω : Ω) : InjOn (fun n ↦ J (f n) ω) (I ω) := fun m hm n hn h ↦ by
     rcases lt_trichotomy m n with hmn | hmn | hmn
     exacts [(hn.2 m hmn h).elim, hmn, (hm.2 n hmn h.symm).elim]
-  have hsum (ω : Ω) : ((B ∩ range fun i ↦ J i ω).encard : ℝ≥0∞) =
-      ∑' n, {ω | n ∈ I ω}.indicator 1 ω := by
-    rw [← himage, (hinj ω).encard_image, ← ENNReal.tsum_set_one,
-      tsum_subtype (I ω) fun _ ↦ (1 : ℝ≥0∞)]
-    exact tsum_congr fun n ↦ by simp [indicator_apply]
-  simp only [hsum]
-  refine Measurable.tsum fun n ↦ measurable_one.indicator ?_
+  simp only [← himage, (hinj _).encard_image]
+  refine Measurable.of_discrete.comp (measurable_encard.comp (show Measurable I from ?_))
+  refine Measurable.of_mem fun n ↦ ?_
   have h : {ω | n ∈ I ω} = J (f n) ⁻¹' B ∩ ⋂ m, ⋂ _ : m < n, {ω | J (f m) ω = J (f n) ω}ᶜ := by
     ext ω
     simp [I]
+  apply measurableSet_setOfPred.mp
   rw [h]
   exact (hJ _ hB).inter (.iInter fun m ↦ .iInter fun _ ↦
     (measurableSet_eq_fun (hJ _) (hJ _)).compl)

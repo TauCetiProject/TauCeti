@@ -14,26 +14,29 @@ import TauCeti.MeasureTheory.Measure.Count.Range
 import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.LocallyFinite
 import TauCeti.MeasureTheory.Measure.IntegerValued.Measurable
 import TauCeti.MeasureTheory.Measure.Map.Basic
+import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.RandomClosedSet.Operations
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
 # The faces of a tessellation are measurable functions of its cells
 
-For a face-to-face tessellation of a real normed space, the face counting measure of every
-dimension is a measurable function of the counting measure of the cells: there is one measurable
-map `Φ` on measures, for each dimension `k`, with `faceMeasure k T = Φ (count.restrict T)` for all
-face-to-face tessellations `T` (`TauCeti.exists_measurable_faceMeasure_eq`). Hence a map `X` into
-the face-to-face tessellations is a random tessellation as soon as the counting measure of its
-cells is measurable, and a random tessellation is stationary exactly when the law of the counting
-measure of its cells is invariant under translations.
+For a face-to-face tessellation of a Hausdorff real topological vector space, the face counting
+measure of every dimension is a measurable function of the counting measure of the cells: there is
+one measurable map `Φ` on measures, for each dimension `k`, with
+`faceMeasure k T = Φ (count.restrict T)` for all face-to-face tessellations `T`
+(`TauCeti.exists_measurable_faceMeasure_eq`). Hence a map `X` into the face-to-face tessellations
+is a random tessellation as soon as the counting measure of its cells is measurable, and a random
+tessellation is stationary exactly when the law of the counting measure of its cells is invariant
+under translations.
 
 The `k`-faces are the nonempty intersections of finitely many cells whose affine hull has
-dimension `k`. Only finitely many cells meet a given ball, so the cells can be enumerated
-measurably, as `K₀, K₁, …`, from their counting measure. The intersections of the cells with
-indices in the nonempty finite sets of natural numbers are then countably many random closed sets,
-the dimension of the affine hull of a compact set is a measurable function of the set, and the
-number of distinct values of countably many measurable functions in a measurable set is measurable.
+dimension `k`. In finite-dimensional coordinates only finitely many cells meet a given ball, so
+the cells can be enumerated measurably, as `K₀, K₁, …`, from their counting measure. The
+intersections of the cells with indices in the nonempty finite sets of natural numbers are then
+countably many random closed sets, the dimension of the affine hull of a compact set is a
+measurable function of the set, and the number of distinct values of countably many measurable
+functions in a measurable set is measurable.
 
 ## Main results
 
@@ -47,8 +50,9 @@ number of distinct values of countably many measurable functions in a measurable
 * `TauCeti.isRandomTessellation_iff_measurable_count_restrict`: a map into the face-to-face
   tessellations is a random tessellation exactly when the counting measure of its cells is
   measurable.
-* `TauCeti.isStationaryTessellation_iff_map_shift_count_restrict` and
-  `TauCeti.IsRandomTessellation.isStationaryTessellation_iff_map_shift_count_restrict`:
+* `TauCeti.map_faceMeasure_eq_iff`: equality of joint face laws is equivalent to equality of
+  cell laws when the two cell measures have the same a.e. measurability status.
+* `TauCeti.isStationaryTessellation_iff_map_shift_count_restrict`:
   stationarity is translation invariance of the law of the counting measure of the cells.
 
 ## References
@@ -64,6 +68,8 @@ open scoped ENNReal
 namespace TauCeti
 
 attribute [local instance] compactsMeasurableSpace fellMeasurableSpace
+
+section Normed
 
 variable {E : Type*} [NormedAddCommGroup E]
 
@@ -84,15 +90,21 @@ private theorem iUnion_window : ⋃ n, window E n = univ := by
 
 variable [NormedSpace ℝ E]
 
-/-- The nonempty intersections of finitely many atoms of the measure `μ` whose affine hull has
-dimension `k`. -/
+/-- Nonempty finite intersections `F` of atoms of `μ` with `finrank ℝ (vectorSpan ℝ F) = k`.
+This index is the affine dimension when the span is finite-dimensional. -/
 private def atomFaces (k : ℕ) (μ : Measure (NonemptyCompacts E)) : Set (NonemptyCompacts E) :=
   {F | finrank ℝ (vectorSpan ℝ (F : Set E)) = k ∧
     ∃ s : Finset (NonemptyCompacts E), s.Nonempty ∧ (∀ K ∈ s, μ {K} ≠ 0) ∧
       (F : Set E) = ⋂ K ∈ s, (K : Set E)}
 
-/-- If `C n` runs through the atoms of `μ` and the empty set, then the closed sets underlying
-`atomFaces k μ` are the sets of dimension `k` among the intersections of finitely many `C n`. -/
+private theorem biInter_attach_image {α β γ : Type*} [DecidableEq β] (s : Finset α)
+    (f : s → β) (g : β → Set γ) :
+    ⋂ b ∈ s.attach.image f, g b = ⋂ a, ⋂ ha : a ∈ s, g (f ⟨a, ha⟩) := by
+  rw [Finset.set_biInter_finset_image]
+  simp only [Finset.mem_attach, Set.iInter_true, Set.iInter_subtype]
+
+/-- If `e` lists the atoms of `μ`, intersecting the enumerated closed sets and filtering by
+`finrank ℝ (vectorSpan ℝ F) = k` and membership in `A` gives exactly `atomFaces k μ ∩ A`. -/
 private theorem toCloseds_image_inter_atomFaces {k : ℕ} {μ : Measure (NonemptyCompacts E)}
     {e : ℕ → Option (NonemptyCompacts E)} (he : ∀ K, μ {K} ≠ 0 ↔ ∃ n, e n = some K)
     (A : Set (NonemptyCompacts E)) :
@@ -118,25 +130,15 @@ private theorem toCloseds_image_inter_atomFaces {k : ℕ} {μ : Measure (Nonempt
     · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
       rintro _ ⟨n, hn, rfl⟩
       exact (he _).2 ⟨n, hK n hn⟩
-    · rw [hF']
-      ext x
-      simp only [mem_iInter, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists,
-        forall_exists_index]
-      refine ⟨?_, fun h n hn ↦ ?_⟩
-      · rintro h _ n hn rfl
-        simpa [hK n hn] using h n hn
-      · simpa [hK n hn] using h _ n hn rfl
+    · rw [hF', biInter_attach_image]
+      exact Set.iInter₂_congr fun n hn ↦ by simp [hK n hn]
   · rintro ⟨F, ⟨⟨hFk, s, hs, hsμ, hF⟩, hFA⟩, rfl⟩
     choose n hn using fun K (hK : K ∈ s) ↦ (he K).1 (hsμ K hK)
     refine ⟨⟨F, ⟨hFA, hFk⟩, rfl⟩, ⟨s.attach.image fun K ↦ n K.val K.property, hs.attach.image _⟩,
       Closeds.ext ?_⟩
     rw [NonemptyCompacts.coe_toCloseds, hF, Closeds.coe_finset_inf, Finset.inf_set_eq_iInter]
-    ext x
-    simp only [mem_iInter, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists,
-      forall_exists_index, Function.comp_apply]
-    refine ⟨fun h K hK ↦ by simpa [hn K hK] using h _ K hK rfl, ?_⟩
-    rintro h _ K hK rfl
-    simpa [hn K hK] using h K hK
+    rw [biInter_attach_image]
+    exact Set.iInter₂_congr fun K hK ↦ by simp [hn K hK]
 
 /-- The integer-valued measures on the nonempty compact sets which are finite on the windows; the
 empty set of measures when `E` is infinite-dimensional. The cell counting measure of a tessellation
@@ -178,32 +180,27 @@ private theorem measurable_count_restrict_atomFaces (E : Type*) [NormedAddCommGr
     rw [he a, Measure.sum_apply _ (measurableSet_singleton K), Ne, tsum_eq_zero_iff, not_forall]
     refine exists_congr fun n ↦ ?_
     cases e a n <;> simp
-  have hC (s : Finset ℕ) : Measurable fun a ↦
+  let : MeasurableInf₂ (Closeds E) := ⟨measurable_fell_inf⟩
+  have hC (s : Finset ℕ) (hs : s.Nonempty) : Measurable fun a ↦
       s.inf fun n ↦ (e a n).elim (⊥ : Closeds E) NonemptyCompacts.toCloseds := by
-    classical
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert n s _ ih =>
-      simp only [Finset.inf_insert]
-      exact measurable_fell_inf.comp (((Option.measurable_elim _
-        measurable_fell_toCloseds).comp (measurable_pi_iff.1 hem n)).prodMk ih)
+    simp_rw [← Finset.inf'_eq_inf hs]
+    exact Finset.measurable_inf'' hs fun n _ ↦
+      (Option.measurable_elim _ measurable_fell_toCloseds).comp (measurable_pi_iff.1 hem n)
   refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
   have hdim : MeasurableSet {F : NonemptyCompacts E | finrank ℝ (vectorSpan ℝ (F : Set E)) = k} :=
-    NonemptyCompacts.lowerSemicontinuous_finrank_vectorSpan.measurable (measurableSet_singleton k)
+    (NonemptyCompacts.lowerSemicontinuous_finrank_vectorSpan ℝ).measurable
+      (measurableSet_singleton k)
   have h (a) : Measure.count.restrict
       (atomFaces k (if a ∈ cellMeasures E then a else 0)) A = _ :=
     (Measure.restrict_count_apply_of_measurableSet _ hA).trans <| congrArg _ <|
       (NonemptyCompacts.toCloseds_injective.encard_image _).symm.trans <| congrArg _
         (toCloseds_image_inter_atomFaces (he' a) A).symm
   simp only [h]
-  exact measurable_encard_inter_range (fun s : {s : Finset ℕ // s.Nonempty} ↦ hC s.val)
+  exact measurable_encard_inter_range (fun s : {s : Finset ℕ // s.Nonempty} ↦ hC s.val s.property)
     (measurableEmbedding_fell_toCloseds.measurableSet_image.2 (hA.inter hdim))
 
-/-- **The faces of a tessellation are measurable functions of its cells.** For every `k` there is a
-measurable map `Φ` on the measures on the nonempty compact sets such that the `k`-face counting
-measure of every face-to-face tessellation `T` is `Φ (count.restrict T)`. -/
-theorem exists_measurable_faceMeasure_eq (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (k : ℕ) :
+private theorem exists_measurable_faceMeasure_eq_normed (E : Type*) [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (k : ℕ) :
     ∃ Φ : Measure (NonemptyCompacts E) → Measure (NonemptyCompacts E), Measurable Φ ∧
       ∀ T : Set (NonemptyCompacts E), IsTessellation T → IsFaceToFace T →
         faceMeasure k T = Φ (Measure.count.restrict T) := by
@@ -222,6 +219,43 @@ theorem exists_measurable_faceMeasure_eq (E : Type*) [NormedAddCommGroup E] [Nor
     rw [Measure.restrict_count_apply_of_measurableSet _ (measurableSet_singleton K)]
     simp [Set.inter_singleton_eq_empty]
   simp only [hT.mem_tessFaces_iff_exists_finset hT', atomFaces, hatom, mem_ofPred_eq]
+
+end Normed
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
+
+/-- **The faces of a tessellation are measurable functions of its cells.** For every `k` there is a
+measurable map `Φ` on the measures on the nonempty compact sets such that the `k`-face counting
+measure of every face-to-face tessellation `T` is `Φ (count.restrict T)`. -/
+theorem exists_measurable_faceMeasure_eq (E : Type*) [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] (k : ℕ) :
+    ∃ Φ : Measure (NonemptyCompacts E) → Measure (NonemptyCompacts E), Measurable Φ ∧
+      ∀ T : Set (NonemptyCompacts E), IsTessellation T → IsFaceToFace T →
+        faceMeasure k T = Φ (Measure.count.restrict T) := by
+  by_cases h : FiniteDimensional ℝ E
+  swap
+  · exact ⟨id, measurable_id, fun _ hT _ ↦ (h hT.finiteDimensional).elim⟩
+  let e := (finBasis ℝ E).equivFunL.toContinuousAffineEquiv
+  obtain ⟨Φ, hΦ, hface⟩ := exists_measurable_faceMeasure_eq_normed (Fin (finrank ℝ E) → ℝ) k
+  have hf : Measurable fun K : NonemptyCompacts E ↦ K.map e e.continuous :=
+    e.toHomeomorph.isClosedEmbedding.measurableEmbedding_nonemptyCompacts_map.measurable
+  have hg : Measurable fun K : NonemptyCompacts (Fin (finrank ℝ E) → ℝ) ↦
+      K.map e.symm e.symm.continuous :=
+    e.symm.toHomeomorph.isClosedEmbedding.measurableEmbedding_nonemptyCompacts_map.measurable
+  refine ⟨_, (Measure.measurable_map _ hg).comp (hΦ.comp (Measure.measurable_map _ hf)),
+    fun T hT hT' ↦ ?_⟩
+  have hcell := (hT.image_map e).faceMeasure_finrank
+  rw [faceMeasure_image_map, ← e.linear.finrank_eq, hT.faceMeasure_finrank] at hcell
+  simp only [Function.comp_apply]
+  rw [hcell, ← hface _ (hT.image_map e) (hT'.image_map e), faceMeasure_image_map,
+    Measure.map_map hg hf]
+  have hid : (NonemptyCompacts.map e.symm e.symm.continuous ∘
+      NonemptyCompacts.map e e.continuous) = id := by
+    funext K
+    apply NonemptyCompacts.ext
+    simp only [Function.comp_apply, NonemptyCompacts.coe_map, e.symm_image_image, id_eq]
+  rw [hid, Measure.map_id]
 
 section Random
 
@@ -268,26 +302,10 @@ theorem isRandomTessellation_iff_measurable_count_restrict (hT : ∀ ω, IsTesse
     measurable_faceMeasure_of_measurable_count_restrict hT hT' h⟩⟩
   simpa only [(hT _).faceMeasure_finrank] using h.measurable_faceMeasure (finrank ℝ E)
 
-omit [NormedSpace ℝ E] in
-/-- Translating a family of measures by a fixed vector does not change whether it is almost
-everywhere measurable. -/
-private theorem aemeasurable_map_shift_iff {μ : Ω → Measure (NonemptyCompacts E)} (x : E) :
-    AEMeasurable (fun ω ↦ (μ ω).map fun K ↦ NonemptyCompacts.shift (x, K)) P ↔
-      AEMeasurable μ P := by
-  have hm (y : E) := NonemptyCompacts.measurable_shift_left (E := E) y
-  refine ⟨fun h ↦ ?_, fun h ↦ (Measure.measurable_map _ (hm x)).comp_aemeasurable h⟩
-  refine ((Measure.measurable_map _ (hm (-x))).comp_aemeasurable h).congr (.of_forall fun ω ↦ ?_)
-  have hid : ((fun K ↦ NonemptyCompacts.shift (-x, K)) ∘ fun K : NonemptyCompacts E ↦
-      NonemptyCompacts.shift (x, K)) = id := by
-    ext K y
-    simp
-  simp only [Function.comp_apply]
-  rw [Measure.map_map (hm _) (hm _), hid, Measure.map_id]
-
 /-- Let `X` and `Y` be almost surely face-to-face tessellations whose cell counting measures are
 both almost everywhere measurable or both not. Then the joint laws of their face counting measures
 agree exactly when the laws of their cell counting measures agree. -/
-private theorem map_faceMeasure_eq_iff {Y : Ω → Set (NonemptyCompacts E)}
+theorem map_faceMeasure_eq_iff {Y : Ω → Set (NonemptyCompacts E)}
     (hT : ∀ᵐ ω ∂P, IsTessellation (X ω)) (hT' : ∀ᵐ ω ∂P, IsFaceToFace (X ω))
     (hY : ∀ᵐ ω ∂P, IsTessellation (Y ω)) (hY' : ∀ᵐ ω ∂P, IsFaceToFace (Y ω))
     (hXY : AEMeasurable (fun ω ↦ Measure.count.restrict (X ω)) P ↔
@@ -349,17 +367,7 @@ theorem isStationaryTessellation_iff_map_shift_count_restrict
   have hTx' : ∀ᵐ ω ∂P, IsFaceToFace ((fun K ↦ NonemptyCompacts.shift (x, K)) '' X ω) :=
     hT'.mono fun _ hω ↦ hω.image_shift x
   exact map_faceMeasure_eq_iff hTx hTx' hT hT' <|
-    (aemeasurable_congr hcellx).symm.trans (aemeasurable_map_shift_iff x)
-
-/-- A random tessellation is stationary exactly when the law of the counting measure of its cells
-is invariant under translations. -/
-theorem IsRandomTessellation.isStationaryTessellation_iff_map_shift_count_restrict
-    (hX : IsRandomTessellation P X) :
-    IsStationaryTessellation P X ↔ ∀ x : E,
-      P.map (fun ω ↦ (Measure.count.restrict (X ω)).map fun K ↦ NonemptyCompacts.shift (x, K)) =
-        P.map fun ω ↦ Measure.count.restrict (X ω) :=
-  TauCeti.isStationaryTessellation_iff_map_shift_count_restrict hX.ae_isTessellation
-    hX.ae_isFaceToFace
+    (aemeasurable_congr hcellx).symm.trans (NonemptyCompacts.aemeasurable_map_shift_iff x)
 
 end Random
 
