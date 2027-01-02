@@ -50,11 +50,7 @@ theorem pairingNormProducts_subset_obj (X : C) :
   rintro d hd
   obtain ⟨Y, P, rfl⟩ := mem_pairingNormProducts_iff.mp hd
   refine mem_pairingNormProducts_iff.mpr ⟨_, F.mapExactPairing X Y, ?_⟩
-  have hδ : IsUnitary (δ F X Y) := by simpa using (isUnitary_μ F X Y).dagger
-  have hη : IsUnitary (η F) := by simpa using (isUnitary_ε F).dagger
-  rw [mapExactPairing_coevaluation, mapExactPairing_evaluation]
-  simp only [(isUnitary_ε F).norm_comp_left, hδ.norm_comp_right,
-    (isUnitary_μ F Y X).norm_comp_left, hη.norm_comp_right, norm_map]
+  simp
 
 variable [F.Full] [DaggerMonoidalCategory D]
 
@@ -70,13 +66,10 @@ private theorem pairingNormProducts_obj_eq_of_exists_iso (X : C)
   rw [← P.norm_coevaluation_mul_norm_evaluation_exactPairingCongrRight hu.toIso (by simpa)]
   let Q : ExactPairing (F.obj X) (F.obj Y) := exactPairingCongrRight hu.toIso
   refine mem_pairingNormProducts_iff.mpr ⟨Y, ExactPairing.ofFullyFaithful F X Y, ?_⟩
-  have hδ : IsUnitary (δ F Y X) := by simpa using (isUnitary_μ F Y X).dagger
-  have hη : IsUnitary (η F) := by simpa using (isUnitary_ε F).dagger
   -- Mathlib defines both maps of the lifted pairing by preimage.
   change _ = ‖F.preimage (η F ≫ η_ (F.obj X) (F.obj Y) ≫ μ F X Y)‖ *
     ‖F.preimage (δ F Y X ≫ ε_ (F.obj X) (F.obj Y) ≫ ε F)‖
-  simp only [norm_preimage, hη.norm_comp_left, (isUnitary_μ F X Y).norm_comp_right,
-    hδ.norm_comp_left, (isUnitary_ε F).norm_comp_right]
+  simp
 
 /-- A fully faithful unitary tensor functor preserves the set of norm products of
 conjugate solutions for any object with a right dual. -/
