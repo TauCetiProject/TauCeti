@@ -203,8 +203,7 @@ theorem frontier_range_kerrStarRegionMap (hIJ : I ≤ J) :
     frontier (range (kerrStarRegionMap a T P hIJ)) =
       {y : knadsRegion a J | (y : EuclideanSpace ℝ (Fin 4)) 1 ∈ frontier (I : Set ℝ)} := by
   have hopen : IsOpenMap fun y : knadsRegion a J ↦ (y : EuclideanSpace ℝ (Fin 4)) 1 :=
-    ((isOpenMap_eval 1).comp (EuclideanSpace.equiv (Fin 4) ℝ).toHomeomorph.isOpenMap).comp
-      (knadsRegion a J).isOpen.isOpenMap_subtypeVal
+    (PiLp.isOpenMap_apply 2 _ 1).comp (knadsRegion a J).isOpen.isOpenMap_subtypeVal
   rw [range_kerrStarRegionMap]
   exact (hopen.preimage_frontier_eq_frontier_preimage (by fun_prop) I).symm
 

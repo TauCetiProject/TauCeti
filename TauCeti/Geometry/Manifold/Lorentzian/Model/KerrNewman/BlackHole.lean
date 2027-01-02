@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Extension
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Horizon
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Radii
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Geometry.Manifold.Lorentzian.Model.Tortoise
 
 /-!
 # The exterior, the interior and the horizons of a Kerr–Newman black hole
@@ -66,11 +67,9 @@ and in the extremal case `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and `
 * R. H. Boyer, R. W. Lindquist, *Maximal analytic extension of the Kerr metric*,
   J. Math. Phys. **8** (1967), 265–281.
 * B. O'Neill, *The Geometry of Kerr Black Holes*, A K Peters (1995), Ch. 2.
-* The formulas for `T` and their proofs follow the nonrotating cases in
-  `TauCeti.Geometry.Manifold.Lorentzian.Model.Tortoise`:
-  `TauCeti.Manifold.hasDerivAt_reissnerNordstromTortoise` for the subextremal and
-  `TauCeti.Manifold.hasDerivAt_extremalReissnerNordstromTortoise` for the extremal
-  Reissner–Nordström metric.
+* The derivatives of `T` are `TauCeti.Manifold.hasDerivAt_distinctRootsTortoise` and
+  `TauCeti.Manifold.hasDerivAt_doubleRootTortoise`, which also give the tortoise coordinates of the
+  Reissner–Nordström metrics, the nonrotating case.
 -/
 
 public section
@@ -107,13 +106,9 @@ theorem isKerrStarPrimitive_zero_cosmological_of_lt (h : a ^ 2 + e ^ 2 < M ^ 2) 
   refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_⟩
   · rw [hΔ]
     exact mul_ne_zero (sub_ne_zero.mpr (hq r hr)) (sub_ne_zero.mpr (hp r hr))
-  · have hp' := sub_ne_zero.mpr (hp r hr)
-    have hq' := sub_ne_zero.mpr (hq r hr)
-    refine (((hasDerivAt_id' r).add ((hasDerivAt_log_shift (hp r hr)).const_mul _)).sub
-      ((hasDerivAt_log_shift (hq r hr)).const_mul _)).congr_deriv ?_
-    rw [hΔ, knadsXi_zero_right]
-    field_simp
-    ring
+  · refine (hasDerivAt_distinctRootsTortoise (a ^ 2) (sub_ne_zero.mp hpq) (hp r hr)
+      (hq r hr)).congr_deriv ?_
+    rw [hΔ, knadsXi_zero_right, one_mul, mul_comm (r - p)]
   · have hp' := sub_ne_zero.mpr (hp r hr)
     have hq' := sub_ne_zero.mpr (hq r hr)
     refine (((hasDerivAt_log_shift (hp r hr)).sub
@@ -137,13 +132,8 @@ theorem isKerrStarPrimitive_zero_cosmological_of_eq (h : a ^ 2 + e ^ 2 = M ^ 2) 
   refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_⟩
   · rw [hΔ]
     exact pow_ne_zero 2 (sub_ne_zero.mpr (hM r hr))
-  · have hr' := sub_ne_zero.mpr (hM r hr)
-    refine (((hasDerivAt_id' r).add ((hasDerivAt_log_shift (hM r hr)).const_mul (2 * M))).sub
-      ((hasDerivAt_const r (M ^ 2 + a ^ 2)).div ((hasDerivAt_id' r).sub_const M)
-        hr')).congr_deriv ?_
-    rw [hΔ, knadsXi_zero_right]
-    field_simp
-    ring
+  · refine (hasDerivAt_doubleRootTortoise (a ^ 2) (hM r hr)).congr_deriv ?_
+    rw [hΔ, knadsXi_zero_right, one_mul]
   · have hr' := sub_ne_zero.mpr (hM r hr)
     refine ((hasDerivAt_const r (-a)).div ((hasDerivAt_id' r).sub_const M) hr').congr_deriv ?_
     rw [hΔ, knadsXi_zero_right]

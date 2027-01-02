@@ -16,7 +16,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -565,13 +565,7 @@ theorem _root_.ContDiffOn.contDiffOn_primitive {n : ℕ∞} (hf : ContDiffOn ℝ
     ContDiffOn ℝ (n + 1) (fun t ↦ ∫ r in a..t, f r) s := by
   rcases hf.continuousOn.eqOn_zero_or_hasDerivWithinAt_primitive hs a with hz | hd
   · exact (contDiffOn_const (c := (0 : E))).congr hz
-  apply contDiffOn_succ_of_hasFDerivWithinAt_comp
-    (V := fun p : ℝ × E ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (f p.1)) (S := s ×ˢ univ)
-  · exact contDiffOn_const.smulRight (hf.comp contDiffOn_fst fun _ hp ↦ hp.1)
-  · exact fun _ ht ↦ ⟨ht, mem_univ _⟩
-  intro t ht
-  rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
-  exact (hd t ht).hasFDerivWithinAt
+  · exact contDiffOn_succ_of_hasDerivWithinAt hd hf
 
 variable {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
 
