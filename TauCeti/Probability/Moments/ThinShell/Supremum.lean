@@ -63,7 +63,8 @@ open scoped ENNReal RealInnerProductSpace
 section Bound
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsProbabilityMeasure μ]
+  [MeasurableSpace E] [BorelSpace E] {μ ρ : Measure E} [IsProbabilityMeasure μ]
+  [ρ.IsAddHaarMeasure]
 
 open TauCeti
 
@@ -71,7 +72,7 @@ namespace MeasureTheory.Measure.HasLogConcaveDensity
 
 /-- The thin-shell variance of a log-concave probability measure in dimension `n`, with mean squared
 radius `n`, is at most `(8 e^{7/2})⁴ n²`. This holds in particular in isotropic position. -/
-theorem thinShellVar_le (hμ : μ.HasLogConcaveDensity volume)
+theorem thinShellVar_le (hμ : μ.HasLogConcaveDensity ρ)
     (hmean : ∫ x, ‖x‖ ^ 2 ∂μ = (finrank ℝ E : ℝ)) :
     μ.thinShellVar ≤ (8 * Real.exp (7 / 2)) ^ 4 * (finrank ℝ E : ℝ) ^ 2 := by
   have h4 : MemLp id 4 μ := hμ.memLp_id 4 (by norm_num)
@@ -100,7 +101,7 @@ theorem thinShellVar_le (hμ : μ.HasLogConcaveDensity volume)
 
 /-- The directional thin-shell width of an isotropic log-concave probability measure in
 dimension `n` is at most `(8 e^{7/2})² √n`. -/
-theorem directionalThinShellWidth_le (hμ : μ.HasLogConcaveDensity volume)
+theorem directionalThinShellWidth_le (hμ : μ.HasLogConcaveDensity ρ)
     (h : IsCenteredWithCovariance id LinearMap.id μ) :
     μ.directionalThinShellWidth ≤ (8 * Real.exp (7 / 2)) ^ 2 * √(finrank ℝ E) := by
   refine (h.directionalThinShellWidth_le hμ.memLp_norm_sq).trans ?_
@@ -143,11 +144,12 @@ section Measure
 open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsProbabilityMeasure μ]
+  [MeasurableSpace E] [BorelSpace E] {μ ρ : Measure E} [IsProbabilityMeasure μ]
+  [ρ.IsAddHaarMeasure]
 
 /-- The image of an isotropic log-concave probability measure under coordinates in an orthonormal
 basis. -/
-private def TauCeti.toIsotropicLogConcave (hμ : μ.HasLogConcaveDensity volume)
+private def TauCeti.toIsotropicLogConcave (hμ : μ.HasLogConcaveDensity ρ)
     (h : IsCenteredWithCovariance id LinearMap.id μ) : IsotropicLogConcave (finrank ℝ E) :=
   ⟨μ.map (stdOrthonormalBasis ℝ E).repr, inferInstance,
     hμ.map_linearEquiv (stdOrthonormalBasis ℝ E).repr.toLinearEquiv _, by
@@ -160,7 +162,7 @@ namespace MeasureTheory.Measure.HasLogConcaveDensity
 /-- The thin-shell width of an isotropic log-concave probability measure on a Euclidean space of
 dimension `n` is at most `σ_n`. -/
 theorem thinShellWidth_le_supThinShellWidth
-    (hμ : μ.HasLogConcaveDensity volume) (h : IsCenteredWithCovariance id LinearMap.id μ) :
+    (hμ : μ.HasLogConcaveDensity ρ) (h : IsCenteredWithCovariance id LinearMap.id μ) :
     μ.thinShellWidth ≤ supThinShellWidth (finrank ℝ E) := by
   have hbdd : BddAbove (Set.range fun ν : IsotropicLogConcave (finrank ℝ E) ↦
       ν.val.thinShellWidth) := by
@@ -173,7 +175,7 @@ theorem thinShellWidth_le_supThinShellWidth
 /-- The directional thin-shell width of an isotropic log-concave probability measure on a Euclidean
 space of dimension `n` is at most `τ_n`. -/
 theorem directionalThinShellWidth_le_supDirectionalThinShellWidth
-    (hμ : μ.HasLogConcaveDensity volume) (h : IsCenteredWithCovariance id LinearMap.id μ) :
+    (hμ : μ.HasLogConcaveDensity ρ) (h : IsCenteredWithCovariance id LinearMap.id μ) :
     μ.directionalThinShellWidth ≤ supDirectionalThinShellWidth (finrank ℝ E) := by
   have hbdd : BddAbove (Set.range fun ν : IsotropicLogConcave (finrank ℝ E) ↦
       ν.val.directionalThinShellWidth) := by

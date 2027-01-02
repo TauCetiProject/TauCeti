@@ -9,6 +9,7 @@ public import TauCeti.Probability.Moments.SecondOrder
 public import TauCeti.Probability.Concentration.Poincare.Constant
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
+import TauCeti.Geometry.Sphere.LinearIsometry
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.Probability.Moments.Variance
@@ -187,10 +188,8 @@ theorem MeasureTheory.Measure.directionalThinShellWidth_le_div (μ : Measure E) 
   simp only [Measure.directionalThinShellWidth_def, hU.integral_map, U.norm_map,
     U.toLinearEquiv.finrank_eq]
   congr 1
-  let e : Metric.sphere (0 : E) 1 ≃ Metric.sphere (0 : F) 1 :=
-    U.toEquiv.subtypeEquiv fun x ↦ by simp
-  refine (e.iSup_congr fun u ↦ ?_).symm
-  simp [e]
+  refine (U.unitSphereEquiv.iSup_congr fun u ↦ ?_).symm
+  simp
 
 /-- The directional parameter is the normalized norm of the third moment vector.
 This lets one estimate a single mixed moment by the dual norm inequality. -/

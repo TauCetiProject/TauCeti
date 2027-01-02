@@ -309,14 +309,7 @@ theorem integral_sub_inv_pow_expMeasure (hr : 0 < r) (n : ℕ) :
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
   have hfac : ((n - k).factorial : ℝ) * n.choose (n - k) = (k + 1).ascFactorial (n - k) := by
-    have h1 := Nat.choose_mul_factorial_mul_factorial hkn
-    have h2 := Nat.factorial_mul_ascFactorial k (n - k)
-    rw [Nat.add_sub_cancel' hkn, ← h1] at h2
-    have h3 : (k + 1).ascFactorial (n - k) = n.choose k * (n - k).factorial :=
-      Nat.eq_of_mul_eq_mul_left k.factorial_pos (h2.trans (by ring))
-    rw [Nat.choose_symm hkn, h3]
-    push_cast
-    ring
+    rw [Nat.ascFactorial_eq_factorial_mul_choose, Nat.add_sub_cancel' hkn, Nat.cast_mul]
   have hpow : r ^ n = r ^ (n - k) * r ^ k := by rw [← pow_add, Nat.sub_add_cancel hkn]
   simp only [moment_def, Pi.pow_apply, integral_pow_expMeasure hr, Nat.sub_sub_self hkn]
   rw [← hfac, hpow, neg_pow, inv_pow]

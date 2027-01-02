@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Moments.ThinShell.Basic
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -36,7 +37,6 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -66,10 +66,9 @@ theorem thinShellVar_map_toLp_pi (h2 : ∀ i, ∫ x, x ^ 2 ∂ν i = 1)
 
 private theorem integrable_norm_sq_smul_toLp_pi (h3 : ∀ i, Integrable (fun x ↦ x ^ 3) (ν i)) :
     Integrable (fun x : ι → ℝ ↦ ‖WithLp.toLp 2 x‖ ^ 2 • WithLp.toLp 2 x) (Measure.pi ν) := by
-  have h3r : (3 : ℝ≥0∞).toReal = (3 : ℕ) := by norm_num
   have hL (i : ι) : MemLp (fun x : ℝ ↦ x) 3 (ν i) :=
-    (integrable_norm_rpow_iff (by fun_prop) (by norm_num) (by norm_num)).1 <| by
-      simpa only [h3r, Real.rpow_natCast, norm_pow] using (h3 i).norm
+    (AEStronglyMeasurable.memLp_natCast_iff_integrable_norm_pow (n := 3) (by fun_prop)
+      (by simp)).2 (by simpa only [norm_pow] using (h3 i).norm)
   have hX : MemLp (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) 3 (Measure.pi ν) :=
     .of_eval_piLp fun i ↦ (hL i).comp_measurePreserving (measurePreserving_eval ν i)
   refine (hX.integrable_norm_pow three_ne_zero).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
