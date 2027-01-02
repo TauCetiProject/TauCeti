@@ -18,8 +18,10 @@ nonvanishing of the principal subresultant coefficient at the degree of the gcd.
 
 Two polynomials over a field that are not coprime have a monic irreducible common factor
 (`Polynomial.exists_monic_irreducible_dvd_of_not_isCoprime`). Conversely, for coprime `p` and `q`
-whose larger degree is `d`, Bézout's identity holds with degree bounds: every polynomial of degree
-at most `2 d` is `a q - p b` with `deg a ≤ d` and `deg b ≤ d`
+Bézout's identity holds with degree bounds: if `p ≠ 0` and `deg q ≤ e`, every polynomial of degree
+at most `deg p + e` is `a q - p b` with `deg a < deg p` and `deg b ≤ e`
+(`Polynomial.exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le`). If `d` is the larger of the two
+degrees, every polynomial of degree at most `2 d` is `a q - p b` with `deg a ≤ d` and `deg b ≤ d`
 (`Polynomial.exists_mul_sub_mul_eq_of_isCoprime`). In other words the linear map
 `(a, b) ↦ a q - p b` from pairs of polynomials of degree at most `d` onto the polynomials of degree
 at most `2 d` is surjective.
@@ -144,27 +146,27 @@ theorem mod_eq_of_associated (p : K[X]) {q q' : K[X]} (h : Associated q q') :
   rw [← hu, mul_comm, mod_C_mul ha.ne_zero]
 
 omit [DecidableEq K] in
-/-- The core of `Polynomial.exists_mul_sub_mul_eq_of_isCoprime`, when `p ≠ 0` has the larger
-degree `d`. -/
-private theorem exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq {p q N : K[X]}
-    (hpq : IsCoprime p q) (hp : p ≠ 0) {d : ℕ} (hpd : p.natDegree = d) (hqd : q.natDegree ≤ d)
-    (hN : N.natDegree ≤ 2 * d) :
-    ∃ a b : K[X], a.natDegree ≤ d ∧ b.natDegree ≤ d ∧ a * q - p * b = N := by
+/-- **Bézout's identity with a remainder.** Let `p ≠ 0` and `q` be coprime and `deg q ≤ e`. Every
+polynomial of degree at most `deg p + e` is `a q - p b` for polynomials `a` and `b` with
+`deg a < deg p` and `deg b ≤ e`. -/
+theorem exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le {p q N : K[X]} (hpq : IsCoprime p q)
+    (hp : p ≠ 0) {e : ℕ} (hq : q.natDegree ≤ e) (hN : N.natDegree ≤ p.natDegree + e) :
+    ∃ a b : K[X], a.degree < p.degree ∧ b.natDegree ≤ e ∧ a * q - p * b = N := by
   obtain ⟨u, v, huv⟩ := hpq
   -- Divide `N v` by `p`; with `u p + v q = 1`, the remainder `a` and `b = -(N u + (N v / p) q)`
   -- satisfy `a q - p b = N`.
   have hdiv := EuclideanDomain.div_add_mod (N * v) p
+  have ha : (N * v % p).degree < p.degree := degree_mod_lt _ hp
   set a := N * v % p
   set b := -(N * u + N * v / p * q)
   have hab : a * q - p * b = N := by linear_combination q * hdiv + N * huv
-  have ha : a.natDegree ≤ d :=
-    natDegree_le_of_degree_le ((degree_mod_lt _ hp).le.trans (hpd ▸ degree_le_natDegree))
   refine ⟨a, b, ha, ?_, hab⟩
   rcases eq_or_ne b 0 with hb | hb
   · simp [hb]
-  have hpb : (p * b).natDegree ≤ 2 * d := by
+  have hpb : (p * b).natDegree ≤ p.natDegree + e := by
     rw [show p * b = a * q - N by linear_combination -hab]
-    exact (natDegree_sub_le _ _).trans (max_le (natDegree_mul_le.trans (by omega)) hN)
+    exact (natDegree_sub_le _ _).trans
+      (max_le (natDegree_mul_le.trans (add_le_add (natDegree_le_natDegree ha.le) hq)) hN)
   rw [natDegree_mul hp hb] at hpb
   omega
 
@@ -188,10 +190,12 @@ theorem exists_mul_sub_mul_eq_of_isCoprime {p q N : K[X]} (hpq : IsCoprime p q)
         · exact .inl ⟨hp, by simp⟩
         · exact .inr ⟨hq, (max_eq_right h).symm⟩
   rcases key with ⟨hp, hpd⟩ | ⟨hq, hqd⟩
-  · exact exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq hpq hp hpd (le_max_right _ _) hN
+  · obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le hpq hp
+      (N := N) (le_max_right p.natDegree _) (by omega)
+    exact ⟨a, b, (natDegree_le_natDegree ha.le).trans hpd.le, hb, hab⟩
   · -- Exchange the roles of `p` and `q`, and replace `N` by `-N`.
-    obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq hpq.symm hq
-      hqd (le_max_left _ _) (by rwa [natDegree_neg])
-    exact ⟨b, a, hb, ha, by linear_combination -hab⟩
+    obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le hpq.symm hq
+      (N := -N) (le_max_left _ q.natDegree) (by rw [natDegree_neg]; omega)
+    exact ⟨b, a, hb, (natDegree_le_natDegree ha.le).trans hqd.le, by linear_combination -hab⟩
 
 end Polynomial

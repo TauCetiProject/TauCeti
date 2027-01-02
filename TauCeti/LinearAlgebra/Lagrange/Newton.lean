@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
 # Newton's form of the interpolating polynomial
@@ -13,7 +14,8 @@ public import Mathlib.LinearAlgebra.Lagrange
 Over a field `F`, let `interpolate s v r` be Mathlib's Lagrange interpolant of the values `r` at
 the nodes `v`, injective on the finite set of indices `s`. Its coefficient of `X ^ (#s - 1)` is
 the *Newton coefficient* (the divided difference of the values) on the nodes of `s`. This file
-proves the two facts on which Newton's interpolation formula rests, and the formula itself.
+proves the two facts on which Newton's interpolation formula rests, the formula itself, and the
+vanishing of the divided differences of a polynomial of low degree over a commutative ring.
 
 * The divided-difference recurrence: for two distinct indices `i, j ∈ s`, the Newton coefficient
   on `s` is the difference of the Newton coefficients on `s.erase j` and on `s.erase i`, divided
@@ -41,6 +43,9 @@ definition of divided differences; by Mathlib's `Lagrange.coeff_eq_sum` the Newt
   two previous results for the consecutive nodes `a i, …, a (i + k + 1)`, removing the first or
   the last node.
 * `Lagrange.interpolate_Ico_eq_sum_C_coeff_mul_nodal`: Newton's interpolation formula.
+* `Lagrange.sum_eval_mul_prod_erase_eval_derivative_nodal_eq_zero`: over a commutative ring, the
+  divided difference of a polynomial of degree less than `#s - 1` on the nodes of `s` vanishes,
+  stated without denominators and for arbitrary nodes.
 
 ## References
 
@@ -169,5 +174,61 @@ theorem interpolate_Ico_eq_sum_C_coeff_mul_nodal (a b : ℕ → F) (i n : ℕ)
       ← interpolate_Ico_sub_C_coeff_mul_nodal a b i n ha, sub_add_cancel]
 
 end Ico
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- The vanishing divided difference of `X ^ k` on the variables of `ℤ[xᵢ]`. -/
+private theorem sum_X_pow_mul_prod_erase_eval_derivative_nodal_X_eq_zero {k : ℕ}
+    (hk : k + 1 < #s) :
+    ∑ i ∈ s, (MvPolynomial.X i : MvPolynomial ι ℤ) ^ k *
+      ∏ j ∈ s.erase i, (derivative (nodal s MvPolynomial.X)).eval (MvPolynomial.X j) = 0 := by
+  let φ := algebraMap (MvPolynomial ι ℤ) (FractionRing (MvPolynomial ι ℤ))
+  have hφ : Function.Injective φ := IsFractionRing.injective _ _
+  set x : ι → MvPolynomial ι ℤ := MvPolynomial.X
+  set w : ι → MvPolynomial ι ℤ := fun j ↦ (derivative (nodal s x)).eval (x j)
+  have hw {i : ι} (hi : i ∈ s) : φ (w i) = ∏ j ∈ s.erase i, (φ (x i) - φ (x j)) := by
+    simp [w, eval_nodal_derivative_eval_node_eq hi, eval_nodal]
+  have hx : Function.Injective fun i ↦ φ (x i) := hφ.comp MvPolynomial.X_injective
+  have hw₀ {i : ι} (hi : i ∈ s) : φ (w i) ≠ 0 := by
+    rw [hw hi, prod_ne_zero_iff]
+    exact fun j hj ↦ sub_ne_zero.2 (hx.ne (ne_of_mem_erase hj).symm)
+  -- The divided difference of `X ^ k` on all the nodes is its coefficient of `X ^ (#s - 1)`.
+  have hcoeff := coeff_eq_sum (s := s) hx.injOn
+    (P := (X : (FractionRing (MvPolynomial ι ℤ))[X]) ^ k)
+    (by rw [degree_X_pow]; exact_mod_cast (by omega))
+  rw [coeff_X_pow, ite_eq_right_iff.2 fun h ↦ by omega] at hcoeff
+  refine hφ ?_
+  rw [map_zero, map_sum, ← mul_zero (∏ j ∈ s, φ (w j)), hcoeff, mul_sum]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [map_mul, map_prod, map_pow, eval_pow, eval_X, ← hw hi, ← mul_prod_erase s _ hi,
+    mul_comm (φ (w i)), mul_assoc, mul_div_cancel₀ _ (hw₀ hi), mul_comm]
+
+/-- The divided difference of a polynomial `p` on more than `deg p + 1` nodes vanishes. The
+statement is free of denominators, with the values at the nodes of the derivative of the nodal
+polynomial as weights, and holds for arbitrary nodes in a commutative ring. For distinct nodes in a
+field, division by the product of all the weights gives `∑ i ∈ s, p(x i) / ∏ j ∈ s.erase i,
+(x i - x j) = 0`. -/
+theorem sum_eval_mul_prod_erase_eval_derivative_nodal_eq_zero {p : R[X]}
+    (hp : p.natDegree + 1 < #s) (x : ι → R) :
+    ∑ i ∈ s, p.eval (x i) * ∏ j ∈ s.erase i, (derivative (nodal s x)).eval (x j) = 0 := by
+  -- For a power of `X` this is the image of the identity for the variables of `ℤ[xᵢ]`.
+  have hpow {k : ℕ} (hk : k + 1 < #s) :
+      ∑ i ∈ s, x i ^ k * ∏ j ∈ s.erase i, (derivative (nodal s x)).eval (x j) = 0 := by
+    let φ := (MvPolynomial.aeval (R := ℤ) x).toRingHom
+    have hφ (i : ι) : φ (MvPolynomial.X i) = x i := MvPolynomial.aeval_X x i
+    have hnodal : (nodal s (MvPolynomial.X (R := ℤ))).map φ = nodal s x := by
+      simp [nodal, Polynomial.map_prod, hφ]
+    have h := congrArg φ (sum_X_pow_mul_prod_erase_eval_derivative_nodal_X_eq_zero hk)
+    simpa only [map_sum, map_mul, map_prod, map_zero, map_pow, hφ,
+      ← eval_map_apply, ← derivative_map, hnodal] using h
+  simp only [eval_eq_sum_range (p := p), sum_mul]
+  rw [sum_comm]
+  refine sum_eq_zero fun k hk ↦ ?_
+  simp only [mul_assoc, ← mul_sum]
+  rw [hpow (by have := mem_range.1 hk; omega), mul_zero]
+
+end CommRing
 
 end Lagrange
