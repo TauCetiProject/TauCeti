@@ -245,7 +245,7 @@ private theorem kummerExtendRingEquiv_algebraMap (x : K) :
   simp only [kummerExtendRingEquiv, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
     AlgEquiv.commutes, AdjoinRoot.coe_mapRingEquiv]
   rw [AdjoinRoot.algebraMap_eq, AdjoinRoot.map_of, ← AdjoinRoot.algebraMap_eq, AlgEquiv.commutes]
-  rfl
+  simp only [RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
 
 omit [Algebra F L] [IsScalarTower F K L] in
 private theorem kummerExtendRingEquiv_gen : kummerExtendRingEquiv hy hgen hm σ w hw y = w := by

@@ -58,7 +58,8 @@ multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `
 `Polynomial.Monic.degree_sub_C_coeff_mul_lt` is its analogue over any ring for a monic `f` of any
 degree, zero included, with the strict bound stated on `degree`.
 `Polynomial.natDegree_X_pow_sub_one` records that `X ^ n - 1` has degree `n`, in the form `simp`
-sees after rewriting `C 1` to `1`.
+sees after rewriting `C 1` to `1`; `Polynomial.natDegree_X_pow_sub_one_pos` gives positivity
+when `n` is nonzero in the coefficient ring.
 `Polynomial.degree_smul_add_smul` shows that a combination `a • f + b • g` of two polynomials of
 the same degree `n` has degree `n` when the leading coefficients do not cancel.
 Over a domain, `Polynomial.max_natDegree_C_mul_add_C_mul` shows that a linear change
@@ -244,6 +245,13 @@ is stated for `X ^ n - C a`, which `simp` no longer sees once it has rewritten `
 theorem _root_.Polynomial.natDegree_X_pow_sub_one {S : Type*} [Ring S] [Nontrivial S] (n : ℕ) :
     (X ^ n - 1 : S[X]).natDegree = n := by
   rw [← C_1, natDegree_X_pow_sub_C]
+
+/-- `X ^ n - 1` has positive degree when `n` is nonzero in the coefficient ring. -/
+theorem _root_.Polynomial.natDegree_X_pow_sub_one_pos {S : Type*} [Ring S] [Nontrivial S]
+    {n : ℕ} (hn : (n : S) ≠ 0) : 0 < (X ^ n - 1 : S[X]).natDegree := by
+  have : NeZero (n : S) := ⟨hn⟩
+  rw [natDegree_X_pow_sub_one]
+  exact NeZero.pos_of_neZero_natCast S
 
 /-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` over a nontrivial semiring has degree `n`. -/
 theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_pow_add_C [Nontrivial R] {n k : ℕ}

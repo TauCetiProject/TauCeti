@@ -27,6 +27,8 @@ nonzero polynomial over `K` as a unit of `K(X)`, and shows that `K(X)` is the fr
 * `TauCeti.RatFunc.eq_zero_and_eq_zero_of_C_eq_mul_C`: a nonconstant rational function and
   `1` are linearly independent over the constant field.
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
+* `TauCeti.RatFunc.algebraMap_X_ne_zero`: the image of `X` in a nontrivial `K(X)`-algebra is
+  nonzero.
 * `TauCeti.RatFunc.X_pow_sub_X_ne_zero`: `X ^ n - X` is nonzero in `K(X)` for `1 < n`.
 * `TauCeti.RatFunc.X_add_natCast_ne_zero`, `TauCeti.RatFunc.X_add_one_ne_zero` and
   `TauCeti.RatFunc.X_sub_one_ne_zero`: `X + n`, `X + 1` and `X - 1` are nonzero in `K(X)`.
@@ -64,6 +66,12 @@ theorem eq_zero_and_eq_zero_of_C_eq_mul_C {F : Type*} [Field F] {g : RatFunc F}
   simpa [hb] using h
 
 variable {K : Type*} [CommRing K] [IsDomain K]
+
+/-- The image of `X` in a nontrivial `K(X)`-algebra is nonzero. -/
+theorem algebraMap_X_ne_zero {A : Type*} [CommSemiring A] [Nontrivial A]
+    [Algebra (RatFunc K) A] : algebraMap (RatFunc K) A X ≠ 0 := by
+  apply (_root_.map_ne_zero _).mpr
+  simpa only [algebraMap_X] using algebraMap_ne_zero (Polynomial.X_ne_zero (R := K))
 
 section
 

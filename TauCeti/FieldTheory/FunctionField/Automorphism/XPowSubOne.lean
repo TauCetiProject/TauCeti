@@ -91,12 +91,6 @@ section Model
 variable (hm : (m : k) ≠ 0) (hgen : (RatFunc k)⟮y⟯ = ⊤)
   (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (X ^ m - 1)))
 
-include hm in
-private theorem natDegree_X_pow_sub_one_pos : 0 < (X ^ m - 1 : k[X]).natDegree := by
-  have : NeZero (m : k) := ⟨hm⟩
-  rw [natDegree_X_pow_sub_one]
-  exact NeZero.pos_of_neZero_natCast k
-
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 include hm hgen hy in
 private theorem finrank_eq_two : Module.finrank (RatFunc k) F = 2 :=
@@ -117,10 +111,6 @@ private theorem gen_ne_zero : y ≠ 0 := by
   rw [hy]
   exact (_root_.map_ne_zero _).mpr
     (RatFunc.algebraMap_ne_zero (X_pow_sub_one_separable_iff.mpr hm).squarefree.ne_zero)
-
-omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
-private theorem X_ne_zero : algebraMap (RatFunc k) F RatFunc.X ≠ 0 :=
-  (_root_.map_ne_zero _).mpr RatFunc.X_ne_zero
 
 /-- The rotation `x ↦ ζ x` of `k(x)` fixes `xᵐ - 1`. -/
 private theorem rescale_X_pow_sub_one (ζ : rootsOfUnity m k) :
@@ -175,6 +165,7 @@ theorem eq_rotationAlgEquivOfSqEqXPowSubOne_iff (σ : F ≃ₐ[k] F) (ζ : roots
   · rw [Set.mem_singleton_iff.mp hz, hgy, rotationAlgEquivOfSqEqXPowSubOne_apply_gen]
 
 /-- The rotations act on `x` by `x ↦ ζ x`, so they lie in `TauCeti.algEquivSubgroupDihedralOn`. -/
+@[simp high]
 theorem rotationAlgEquivOfSqEqXPowSubOne_mem_algEquivSubgroupDihedralOn
     (ζ : rootsOfUnity m k) {ε : k} (hε : ε ^ 2 = 1) :
     rotationAlgEquivOfSqEqXPowSubOne hm hgen hy ζ hε ∈
@@ -196,7 +187,7 @@ include hy in
 private theorem sq_algebraMap_div_X_pow_mul_gen {η : k} (hη : η ^ 2 = -1) :
     (algebraMap k F η / algebraMap (RatFunc k) F RatFunc.X ^ n * y) ^ 2 =
       (algebraMap (RatFunc k) F RatFunc.X ^ (2 * n))⁻¹ - 1 := by
-  have hX := X_ne_zero (k := k) (F := F)
+  have hX := RatFunc.algebraMap_X_ne_zero (K := k) (A := F)
   have hη' : algebraMap k F η ^ 2 = -1 := by simpa using congr(algebraMap k F $hη)
   rw [mul_pow, div_pow, hη', sq_eq_X_pow_sub_one hy]
   field_simp
@@ -243,12 +234,14 @@ theorem eq_reflectionAlgEquivOfSqEqXPowSubOne_iff (σ : F ≃ₐ[k] F) (ζ : roo
 
 /-- The reflections act on `x` by `x ↦ ζ / x`, so they lie in
 `TauCeti.algEquivSubgroupDihedralOn`. -/
+@[simp high]
 theorem reflectionAlgEquivOfSqEqXPowSubOne_mem_algEquivSubgroupDihedralOn
     (ζ : rootsOfUnity (2 * n) k) {η : k} (hη : η ^ 2 = -1) :
     reflectionAlgEquivOfSqEqXPowSubOne hn hgen hy ζ hη ∈
       algEquivSubgroupDihedralOn k (algebraMap (RatFunc k) F RatFunc.X) (2 * n) :=
   mem_algEquivSubgroupDihedralOn_iff.mpr ⟨ζ, ζ.property, Or.inr (by
-    rw [reflectionAlgEquivOfSqEqXPowSubOne_apply_X, div_mul_cancel₀ _ X_ne_zero])⟩
+    rw [reflectionAlgEquivOfSqEqXPowSubOne_apply_X,
+      div_mul_cancel₀ _ RatFunc.algebraMap_X_ne_zero])⟩
 
 /-! ### Counting the automorphisms -/
 
@@ -270,7 +263,7 @@ private theorem param_mem (p : rootsOfUnity (2 * n) k × rootsOfUnity 4 k) :
     reflectionAlgEquivOfSqEqXPowSubOne_mem_algEquivSubgroupDihedralOn ..]
 
 private theorem param_injective : Function.Injective (param hn hgen hy) := by
-  have hX := X_ne_zero (k := k) (F := F)
+  have hX := RatFunc.algebraMap_X_ne_zero (K := k) (A := F)
   have hy0 := gen_ne_zero hn hy
   rintro ⟨ζ, ε⟩ ⟨ζ', ε'⟩ h
   have hx := congr($h (algebraMap (RatFunc k) F RatFunc.X))
@@ -329,7 +322,7 @@ private theorem exists_param_eq_of_apply_X_mul_eq (σ : F ≃ₐ[k] F) {ζ : kˣ
       algebraMap k F (ζ : k)) :
     ∃ p, param hn hgen hy p = σ := by
   set x := algebraMap (RatFunc k) F RatFunc.X with hxdef
-  have hX : x ≠ 0 := X_ne_zero
+  have hX : x ≠ 0 := RatFunc.algebraMap_X_ne_zero
   have hy0 := gen_ne_zero hn hy
   have hy' : y ^ 2 = x ^ (2 * n) - 1 := sq_eq_X_pow_sub_one hy
   have h2 : (2 : k) ≠ 0 := left_ne_zero_of_mul (b := (n : k)) (by exact_mod_cast hn)
