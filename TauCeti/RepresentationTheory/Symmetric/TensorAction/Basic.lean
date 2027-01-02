@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Intertwining
-public import TauCeti.Algebra.Group.Action.End
+public import TauCeti.GroupTheory.Perm.Word
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.FactorPermutation
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -366,27 +365,20 @@ theorem repr_permTensorActionAlgHom_tensorPowerBasis (a : MonoidAlgebra R (Equiv
   convert PiTensorProduct.repr_reindexRepresentation_asAlgebraHom_piTensorProduct
     (Pi.basisFun R (Fin n)) a I J
 
-namespace TensorWord
-
-/-- Place permutations act on words by inverse precomposition. -/
-scoped instance mulAction (ι κ : Type*) : MulAction (Equiv.Perm ι) (ι → κ) :=
-  arrowAction
-
-/-- The letter at a given place of a permuted word. -/
-@[simp]
-theorem smul_apply {ι κ : Type*} (σ : Equiv.Perm ι) (I : ι → κ) (t : ι) :
-    (σ • I) t = I (σ.symm t) := by
-  simpa only [Equiv.Perm.smul_def, Equiv.Perm.inv_def] using
-    arrowAction_smul_apply σ I t
-
-end TensorWord
-
 open scoped TensorWord
 
 section WordBasis
 
 variable {M κ : Type*} (ι : Type*) [Finite ι] [AddCommMonoid M] [Module R M]
   (b : Module.Basis κ R M)
+
+variable {R ι} in
+/-- Place permutations act on the product basis by inverse precomposition on words. -/
+theorem _root_.PiTensorProduct.reindexRepresentation_piTensorProduct_apply
+    (σ : Equiv.Perm ι) (I : ι → κ) :
+    PiTensorProduct.reindexRepresentation R M ι σ ((Basis.piTensorProduct fun _ : ι => b) I) =
+      (Basis.piTensorProduct fun _ : ι => b) (σ • I) := by
+  simp [Basis.piTensorProduct_apply]
 
 private noncomputable def wordLinearEquiv :
     MonoidAlgebra R (ι → κ) ≃ₗ[R] (⨂[R] _ : ι, M) :=
