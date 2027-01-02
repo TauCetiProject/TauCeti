@@ -155,6 +155,11 @@ vectors and negating the vectors of average zero. -/
 def haarReflection : E →L[k] E :=
   2 * locallyConvexHaarAverageMap π hπ - 1
 
+/-- The Haar reflection is `2 P - 1`, for the Haar average `P`. -/
+theorem haarReflection_def :
+    haarReflection π hπ = 2 * locallyConvexHaarAverageMap π hπ - 1 :=
+  (rfl)
+
 /-- The Haar reflection maps `v` to `2 P v - v`. -/
 theorem haarReflection_apply (v : E) :
     haarReflection π hπ v = (2 : k) • locallyConvexHaarAverageMap π hπ v - v := by
@@ -187,13 +192,6 @@ theorem apply_mem_eigenspace_haarReflection_neg_one (g : G) {v : E}
     π g v ∈ eigenspace (haarReflection π hπ : Module.End k E) (-1) := by
   rw [mem_eigenspace_haarReflection_neg_one_iff] at hv ⊢
   rw [locallyConvexHaarAverageMap_apply_apply, hv]
-
-/-- The Haar reflection commutes with every continuous linear endomorphism commuting with the
-action. -/
-theorem haarReflection_apply_comm {C : E →L[k] E} (hC : ∀ g x, π g (C x) = C (π g x)) (v : E) :
-    haarReflection π hπ (C v) = C (haarReflection π hπ v) := by
-  simp only [haarReflection_apply, map_sub, map_smul,
-    apply_locallyConvexHaarAverageMap_apply π hπ π hπ C fun g x ↦ (hC g x).symm]
 
 section Intertwining
 
@@ -242,6 +240,13 @@ theorem bijective_restrictEigenspace_haarReflection_neg_one_iff
     exact ⟨⟨x - P x, hsub x⟩, Subtype.ext (by simp [hP, hx, hy])⟩
 
 end Intertwining
+
+/-- The Haar reflection commutes with every continuous linear endomorphism commuting with the
+action. -/
+theorem haarReflection_apply_comm {C : E →L[k] E} (hC : ∀ g x, π g (C x) = C (π g x)) (v : E) :
+    haarReflection π hπ (C v) = C (haarReflection π hπ v) :=
+  (DFunLike.congr_fun (comp_haarReflection hπ hπ fun g ↦
+    ContinuousLinearMap.ext fun x ↦ (hC g x).symm) v).symm
 
 end LocallyConvex
 

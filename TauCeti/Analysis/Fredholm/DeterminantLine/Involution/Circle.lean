@@ -150,7 +150,8 @@ theorem eventually_bijective_restrictEigenspace_cyclicReflectionPoly
     (comp_aeval_eq_aeval_comp hσ' (cyclicReflectionPoly (n + 1))) 1
   convert hbij using 2
   refine ContinuousLinearMap.ext fun x ↦ Subtype.ext ?_
-  have hx := aeval_cyclicAveragePoly_apply_of_mem (hCπ (cyclicRotation T (n + 1))) x.property
+  have hx := aeval_cyclicAveragePoly_apply_apply_of_comp_eq_of_mem_eigenspace
+    (hCπ (cyclicRotation T (n + 1))) x.property
   simp only [coe_restrictEigenspace_apply, add_apply, smul_apply, comp_apply]
   rw [hx]
 

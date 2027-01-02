@@ -55,8 +55,6 @@ theory's normalization, not new API, and naming them would duplicate
   `Multiplicative (AddCircle T) →* ℂˣ` of the circle group.
 * `TauCeti.fourierRep`: the `n`-th Fourier monomial as a one-dimensional continuous representation
   of the circle group.
-* `TauCeti.cyclicRotation`: the rotation by `T / n`, a generator of the cyclic subgroup of order
-  `n` of the circle group.
 
 ## Main statements
 
@@ -258,32 +256,6 @@ theorem nonempty_equiv_fourierRep_iff (hT : T ≠ 0) {m n : ℤ} :
     simpa using congrArg (fun L : ℂ →L[ℂ] ℂ => L (1 : ℂ)) h0
   have h2 : (0 : ℂ) = 1 := by simpa [h1] using φ.symm_apply_apply (1 : ℂ)
   exact one_ne_zero h2.symm
-
-/-! ### The cyclic subgroups -/
-
-/-- The rotation by `T / n` of the circle `ℝ ⧸ T ℤ`, in multiplicative notation: a generator of the
-cyclic subgroup of order `n`. -/
-noncomputable def cyclicRotation (n : ℕ) : Multiplicative (AddCircle T) :=
-  .ofAdd ((T / n : ℝ) : AddCircle T)
-
-/-- Unfolding formula for `TauCeti.cyclicRotation`. -/
-theorem cyclicRotation_def (n : ℕ) :
-    cyclicRotation T n = .ofAdd ((T / n : ℝ) : AddCircle T) :=
-  (rfl)
-
-/-- The `k`-th power of the rotation by `T / n` is the rotation by `T * (k / n)`. -/
-theorem cyclicRotation_pow (n k : ℕ) :
-    cyclicRotation T n ^ k = .ofAdd ((T * (k / n) : ℝ) : AddCircle T) := by
-  rw [cyclicRotation, ← ofAdd_nsmul, ← AddCircle.coe_nsmul, nsmul_eq_mul,
-    mul_div_left_comm]
-
-/-- The rotation by `T / n` has order dividing `n`. -/
-@[simp]
-theorem cyclicRotation_pow_self (n : ℕ) : cyclicRotation T n ^ n = 1 := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · rw [cyclicRotation_pow, div_self (Nat.cast_ne_zero.2 hn), mul_one, AddCircle.coe_period,
-      ofAdd_zero]
 
 variable [hT : Fact (0 < T)]
 

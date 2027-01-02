@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.AddCircle.Defs
+public import TauCeti.Algebra.AddCircle.CyclicRotation
 public import TauCeti.MeasureTheory.Group.TypeTags
-public import TauCeti.RepresentationTheory.Compact.Circle
 public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.HaarAverage
 public import TauCeti.RingTheory.RootsOfUnity.OddOrder
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.RepresentationTheory.Compact.Circle
 
 /-!
 # Averages over the finite subgroups of a circle
