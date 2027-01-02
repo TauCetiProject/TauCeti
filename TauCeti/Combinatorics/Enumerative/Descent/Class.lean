@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Perm
-public import TauCeti.Combinatorics.Enumerative.Composition
+public import TauCeti.Combinatorics.Enumerative.Composition.Descent
 public import TauCeti.Data.Nat.Choose.Multinomial
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset

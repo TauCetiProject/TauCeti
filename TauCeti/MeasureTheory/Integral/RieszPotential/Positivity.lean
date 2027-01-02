@@ -74,7 +74,7 @@ theorem lintegral_rieszPotential_mul_rieszPotential (hα : 0 < α) (hβ : 0 < β
         (rieszPotentialConst (finrank ℝ E) α * rieszPotentialConst (finrank ℝ E) β)) *
         rieszMutualEnergy (α + β) μ ν := by
   have hU : Measurable (rieszPotential ν β fun _ : E ↦ (1 : ℝ)) :=
-    measurable_rieszPotential measurable_const
+    measurable_rieszPotential aemeasurable_const
   rw [rieszMutualEnergy_eq_lintegral_rieszPotential,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   simp_rw [← rieszPotential_rieszPotential (μ := ν) (f := fun _ : E ↦ (1 : ℝ))
@@ -95,7 +95,8 @@ theorem integral_toReal_rieszPotential_mul_rieszPotential (hα : 0 < α) (hβ : 
         (rieszMutualEnergy (α + β) μ ν).toReal := by
   have hm : Measurable fun z ↦ rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) z *
       rieszPotential ν β (fun _ : E ↦ (1 : ℝ)) z :=
-    (measurable_rieszPotential measurable_const).mul (measurable_rieszPotential measurable_const)
+    (measurable_rieszPotential aemeasurable_const).mul
+      (measurable_rieszPotential aemeasurable_const)
   have key := lintegral_rieszPotential_mul_rieszPotential (μ := μ) (ν := ν) hα hβ hαβ
   simp_rw [← ENNReal.toReal_mul]
   rw [integral_toReal hm.aemeasurable (ae_lt_top hm (by rw [key]; finiteness)), key,
@@ -117,9 +118,9 @@ private theorem lintegral_rieszPotential_half_mul (hα : 0 < α) (hαn : α < fi
 theorem rieszMutualEnergy_sq_le (hα : 0 < α) (hαn : α < finrank ℝ E) :
     rieszMutualEnergy α μ ν ^ 2 ≤
       energy ((finrank ℝ E : ℝ) - α) μ * energy ((finrank ℝ E : ℝ) - α) ν := by
-  have hm (ρ : Measure E) [SFinite ρ] :
+  have hm (ρ : Measure E) :
       AEMeasurable (fun z ↦ rieszPotential ρ (α / 2) (fun _ : E ↦ (1 : ℝ)) z ^ 2) :=
-    ((measurable_rieszPotential measurable_const).pow_const 2).aemeasurable
+    ((measurable_rieszPotential aemeasurable_const).pow_const 2).aemeasurable
   have h := sq_lintegral_le (hm μ) (hm ν) (ae_of_all _ fun z ↦ (mul_pow _ _ 2).le)
   simp only [sq, lintegral_rieszPotential_half_mul hα hαn, rieszMutualEnergy_self] at h
   set C := ENNReal.ofReal (rieszPotentialConst (finrank ℝ E) α /
@@ -156,7 +157,7 @@ theorem ae_rieszPotential_half_lt_top (hα : 0 < α) (hαn : α < finrank ℝ E)
     (h : energy ((finrank ℝ E : ℝ) - α) μ ≠ ∞) :
     ∀ᵐ z, rieszPotential μ (α / 2) (fun _ : E ↦ (1 : ℝ)) z < ∞ := by
   have hm : Measurable (rieszPotential μ (α / 2) fun _ : E ↦ (1 : ℝ)) :=
-    measurable_rieszPotential measurable_const
+    measurable_rieszPotential aemeasurable_const
   have hfin := lintegral_rieszPotential_half_mul (μ := μ) (ν := μ) hα hαn
   rw [rieszMutualEnergy_self] at hfin
   filter_upwards [ae_lt_top (hm.mul hm) (by simp only [Pi.mul_apply]; rw [hfin]; finiteness)]
@@ -170,7 +171,7 @@ theorem memLp_two_toReal_rieszPotential_half (hα : 0 < α) (hαn : α < finrank
     (h : energy ((finrank ℝ E : ℝ) - α) μ ≠ ∞) :
     MemLp (fun z ↦ (rieszPotential μ (α / 2) (fun _ : E ↦ (1 : ℝ)) z).toReal) 2 volume := by
   have hm : Measurable (rieszPotential μ (α / 2) fun _ : E ↦ (1 : ℝ)) :=
-    measurable_rieszPotential measurable_const
+    measurable_rieszPotential aemeasurable_const
   rw [memLp_two_iff_integrable_sq hm.ennreal_toReal.aestronglyMeasurable]
   simp only [sq, ← ENNReal.toReal_mul]
   refine integrable_toReal_of_lintegral_ne_top (hm.mul hm).aemeasurable ?_

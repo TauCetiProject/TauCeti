@@ -8,9 +8,8 @@ module
 public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.Algebra.Module.Injective.Envelope.Existence
-public import TauCeti.Algebra.Module.Injective.SelfInjective
+public import TauCeti.Algebra.Module.Injective.Semisimple
 public import TauCeti.RingTheory.Jacobson.Semilocal
-import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -42,11 +41,11 @@ at most one-dimensional over `R ⧸ 𝔪` because `J(R)` is a radical ideal.
 * `TauCeti.IsInjectiveEnvelope.length_linearMap_quotient_jacobson` and
   `TauCeti.IsInjectiveEnvelope.bijective_applyₗ_quotient_jacobson`: Matlis duality for modules of
   finite length over `R`.
-* `TauCeti.isInjectiveEnvelope_quotEquivOfEqBot_jacobson`: over a semisimple commutative ring,
-  for instance a field, `R` itself is the injective hull of `R ⧸ J(R)`, so that `E = R` satisfies
-  this hypothesis (`TauCeti.length_quotient_linearMap_self_eq_one`); such a ring is injective over
-  itself (`TauCeti.moduleInjective_self_of_isSemisimpleRing`, in
-  `TauCeti/Algebra/Module/Injective/SelfInjective.lean`).
+* `TauCeti.isInjectiveEnvelope_quotEquivOfEqBot_jacobson`: over a semisimple ring, for instance a
+  division ring, `R` itself is the injective hull of `R ⧸ J(R)`, so that over a commutative
+  semisimple ring `E = R` satisfies this hypothesis
+  (`TauCeti.length_quotient_linearMap_self_eq_one`); such a ring is injective over itself
+  (`Module.Injective.of_isSemisimpleRing`, in `TauCeti/Algebra/Module/Injective/Semisimple.lean`).
 * `TauCeti.isFiniteLength_of_forall_isMaximal` and `TauCeti.finite_of_forall_isMaximal`: over a
   commutative Artinian ring, an injective `E` with each `Hom_R(R ⧸ 𝔪, E)` of length one has finite
   length.
@@ -170,15 +169,14 @@ end Semilocal
 
 section Semisimple
 
-variable (R : Type u) [CommRing R] [IsSemisimpleRing R]
-
-/-- **Duality into the ring is Matlis duality over a semisimple ring.** For a semisimple
-commutative ring `R`, for instance a field, `J(R) = 0` and `R` is injective, so `R` itself is an
-injective hull of `R ⧸ J(R)`: the duality `Hom_R(-, R)` is the case `E = R` of Matlis duality. -/
-theorem isInjectiveEnvelope_quotEquivOfEqBot_jacobson :
+/-- **A semisimple ring is the injective hull of its Jacobson quotient.** For a semisimple ring `R`,
+for instance a division ring, `J(R) = 0` and `R` is injective, so `R` itself is an injective hull
+of `R ⧸ J(R)`. Over a commutative semisimple ring, the duality `Hom_R(-, R)` is therefore the case
+`E = R` of Matlis duality. -/
+theorem isInjectiveEnvelope_quotEquivOfEqBot_jacobson (R : Type u) [Ring R] [IsSemisimpleRing R] :
     IsInjectiveEnvelope (Submodule.quotEquivOfEqBot (Ring.jacobson R)
       (IsSemisimpleModule.jacobson_eq_bot R R)).toLinearMap where
-  moduleInjective := Module.injective_of_isSemisimpleRing R R
+  moduleInjective := inferInstance
   injective := LinearEquiv.injective _
   isEssential_range := by
     rw [LinearEquiv.range]
@@ -186,7 +184,8 @@ theorem isInjectiveEnvelope_quotEquivOfEqBot_jacobson :
 
 /-- Over a semisimple commutative ring, for instance a field, `R` itself satisfies the hypothesis of
 Matlis duality: each `Hom_R(R ⧸ 𝔪, R)` has length one. -/
-theorem length_quotient_linearMap_self_eq_one (𝔪 : Ideal R) (h𝔪 : 𝔪.IsMaximal) :
+theorem length_quotient_linearMap_self_eq_one (R : Type u) [CommRing R] [IsSemisimpleRing R]
+    (𝔪 : Ideal R) (h𝔪 : 𝔪.IsMaximal) :
     Module.length R (R ⧸ 𝔪 →ₗ[R] R) = 1 :=
   (isInjectiveEnvelope_quotEquivOfEqBot_jacobson R).length_quotient_linearMap_eq_one 𝔪 h𝔪
 

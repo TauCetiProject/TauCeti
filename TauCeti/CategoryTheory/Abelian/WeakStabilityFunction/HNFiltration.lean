@@ -28,6 +28,11 @@ them independent of any choice of filtration. For a nonzero object admitting a f
 are attained by the first and last factors. Thus a bound on all the factor slopes, as used to
 cut out a torsion pair at a slope, can be tested at one extreme.
 
+The first step of a filtration has the slope of the first factor
+(`CategoryTheory.WeakStabilityFunction.slope_chain_one`), and it contains the image of every
+morphism from an object of slope `⊤`
+(`CategoryTheory.WeakStabilityFunction.factors_chain_one_of_slope_eq_top`).
+
 ## References
 
 * Arend Bayer, Martí Lahoz, Emanuele Macrì, Howard Nuer, Alexander Perry and Paolo Stellari,
@@ -66,6 +71,23 @@ instance : ObjectProperty.NotIsZero W.IsSemistable :=
 /-- Hom-vanishing gives uniqueness via `Abelian.HNFiltration.instSubsingleton`. -/
 instance : ObjectProperty.HomVanishing W.IsSemistable W.slope :=
   ⟨fun _ _ f hX hY h ↦ hX.hom_eq_zero_of_slope_lt hY h f⟩
+
+/-- The first step of a Harder–Narasimhan filtration has the slope of the first factor. -/
+@[simp]
+theorem slope_chain_one (F : W.HNFiltration X) :
+    W.slope (F.chain 1 : C) = W.slope (F.factor 0) := by
+  rw [W.slope_def, W.slope_def, F.abelianK0_of_chain_eq_sum_factor 1, Finset.sum_range_one]
+
+/-- A morphism to `X` from an object of slope `⊤` factors through the first step of any
+Harder–Narasimhan filtration of `X`. -/
+theorem factors_chain_one_of_slope_eq_top (F : W.HNFiltration X) {A : C} (hA : W.slope A = ⊤)
+    (f : A ⟶ X) : (F.chain 1).Factors f := by
+  by_cases hA₀ : IsZero A
+  · rw [hA₀.eq_of_src f 0]
+    exact Subobject.factors_zero
+  -- The slope `⊤` of `A` is larger than that of every later factor of `F`.
+  exact F.factors_chain_of_phase_lt (isSemistable_of_im_eq_zero hA₀ (W.slope_eq_top_iff.1 hA)) f
+    fun j hj hjn ↦ (lt_top_of_lt (F.phase_factor_lt (i := 0) (by omega) hjn)).trans_eq hA.symm
 
 /-- The upper extreme slope `μ⁺(X)` is the supremum of the slopes of semistable objects
 admitting a nonzero morphism to `X`. -/

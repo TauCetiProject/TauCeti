@@ -57,6 +57,14 @@ lemma mem_joinFiber_iff {n : ℕ} (p : X ⟶ Δ[n]) (e : Fin (n + 1)) {d : ℕ} 
     x ∈ (joinFiber p e).obj _ ↔ ∀ j, p.app _ x j = e := by
   simp [joinFiber]
 
+/-- If `p` sends the vertex `j` of a simplex `x` to `e`, then the vertex `j` of `x` lies in the
+part of `X` over `e`. -/
+lemma vertex_mem_joinFiber {n d : ℕ} (p : X ⟶ Δ[n]) (e : Fin (n + 1)) (x : X _⦋d⦌)
+    (j : Fin (d + 1)) (h : p.app _ x j = e) :
+    X.map (SimplexCategory.const ⦋0⦌ ⦋d⦌ j).op x ∈ (joinFiber p e).obj _ := by
+  rw [mem_joinFiber_iff, NatTrans.naturality_apply]
+  exact fun _ ↦ h
+
 /-- The whole of `X` lies over the vertex `e` along the constant map at `e`. -/
 @[simp]
 lemma joinFiber_const_self {m : ℕ} (e : Fin (m + 1)) :

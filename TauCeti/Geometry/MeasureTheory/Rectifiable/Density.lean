@@ -153,7 +153,7 @@ private theorem CountablyRectifiable.ae_tendsto_of_ne_top (hE : CountablyRectifi
     (hEm : NullMeasurableSet E μHE[k]) (hfin : μHE[k] E ≠ ∞) :
     ∀ᵐ x ∂μHE[k], x ∈ E → Tendsto (fun r => μHE[k] (E ∩ closedBall x r) /
       volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) (𝓝 1) := by
-  -- Relative errors `ε n → 0` and the resulting distortion constants `c n → 1`.
+  -- Countably many relative errors `ε n → 0` suffice.
   obtain ⟨ε, hε0, hε1, hεlim⟩ : ∃ ε : ℕ → ℝ≥0, (∀ n, 0 < ε n) ∧ (∀ n, ε n < 1) ∧
       Tendsto ε atTop (𝓝 0) := by
     refine ⟨fun n => ((n : ℝ≥0) + 1)⁻¹ / 2, fun n => by positivity, fun n => ?_, by
@@ -162,19 +162,9 @@ private theorem CountablyRectifiable.ae_tendsto_of_ne_top (hE : CountablyRectifi
           gcongr
           exact inv_le_one_of_one_le₀ le_add_self
       _ < 1 := by norm_num
-  set c : ℕ → ℝ≥0∞ := fun n => (((1 - ε n)⁻¹ * (1 + ε n) : ℝ≥0) : ℝ≥0∞) ^ k
-  have hclim : Tendsto c atTop (𝓝 1) := by
-    have h : Tendsto (fun n => (1 - ε n)⁻¹ * (1 + ε n)) atTop (𝓝 ((1 - 0)⁻¹ * (1 + 0))) :=
-      ((tendsto_const_nhds.sub hεlim).inv₀ (by simp)).mul (tendsto_const_nhds.add hεlim)
-    have := ((ENNReal.continuous_pow k).tendsto _).comp ((ENNReal.continuous_coe.tendsto _).comp h)
-    simpa [c, Function.comp_def] using this
   filter_upwards [ae_all_iff.2 fun n => hE.ae_density_bounds hEm hfin (hε0 n) (hε1 n)]
     with y hy hyE
-  refine tendsto_of_le_liminf_of_limsup_le ?_ ?_
-  · have hinv := tendsto_inv_iff.2 hclim
-    rw [inv_one] at hinv
-    exact le_of_tendsto' hinv fun n => (hy n hyE).2
-  · exact ge_of_tendsto' hclim fun n => (hy n hyE).1
+  exact tendsto_one_of_limsup_le_of_le_liminf k hεlim (.of_forall fun n => hy n hyE)
 
 /-- **The density theorem for rectifiable sets.** A countably `k`-rectifiable subset `E` of a
 finite-dimensional real inner product space, measurable for `μHE[k]` and with locally finite

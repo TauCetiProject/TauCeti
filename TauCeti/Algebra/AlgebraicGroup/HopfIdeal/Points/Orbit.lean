@@ -86,10 +86,8 @@ theorem toConv_comp_orbitCoordinateMap {A B : CommAlgCat.{w} R}
         (CommAlgCat.ofHom (f.comp Algebra.TensorProduct.includeLeft)) x *
       WithConv.toConv ((f.comp Algebra.TensorProduct.includeRight).comp
         (mkQuotient H I).hom.toAlgHom) := by
-  rw [orbitCoordinateMap_def, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom,
+  rw [orbitCoordinateMap_def, AlgHom.toConv_comp_map_comp_comulAlgHom,
     HopfAlgebra.mapPoints_apply, CommAlgCat.hom_ofHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
 
 /-- A point `y` of the group factors through the orbit coordinate map of `x` exactly when it lies in
 the coset `x b * N` for some point `b` of `B`. -/

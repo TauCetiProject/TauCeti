@@ -35,9 +35,10 @@ For `G` finite, `Z(R[G])` is a submodule of the finite `R`-module `R[G]`, so it 
 * `MonoidAlgebra.centerMapRingHom_algebraMap`, `MonoidAlgebra.centerMapRingHom_smul`: the map on
   centres is compatible with the scalars.
 * `MonoidAlgebra.centerMapRingHom_injective`: the map on centres is injective when `f` is.
-* `TauCeti.moduleFinite_center_monoidAlgebra`, `TauCeti.isArtinianRing_center_monoidAlgebra`: for
-  `G` finite, `Z(R[G])` is a finite `R`-module when `R` is Noetherian, and an Artinian ring when
-  `R` is Artinian (instances).
+* `TauCeti.moduleFinite_center_monoidAlgebra`, `TauCeti.isNoetherianRing_center_monoidAlgebra`,
+  `TauCeti.isArtinianRing_center_monoidAlgebra`: for `G` finite, `Z(R[G])` is a finite `R`-module
+  and a Noetherian ring when `R` is Noetherian, and an Artinian ring when `R` is Artinian
+  (instances).
 -/
 
 public section
@@ -117,6 +118,12 @@ instance moduleFinite_center_monoidAlgebra [CommRing R] [IsNoetherianRing R] [Mo
   have : IsNoetherian R (Subalgebra.center R (MonoidAlgebra R G)) :=
     isNoetherian_submodule' (Subalgebra.toSubmodule (Subalgebra.center R (MonoidAlgebra R G)))
   inferInstance
+
+/-- The centre of `R[G]` is a Noetherian ring, over a Noetherian commutative ring `R` and for a
+finite group (or monoid) `G`. -/
+instance isNoetherianRing_center_monoidAlgebra [CommRing R] [IsNoetherianRing R] [Monoid G]
+    [Finite G] : IsNoetherianRing (Subalgebra.center R (MonoidAlgebra R G)) :=
+  .of_finite R _
 
 /-- The centre of `R[G]` is an Artinian ring, over an Artinian commutative ring `R` and for a
 finite group (or monoid) `G`. -/

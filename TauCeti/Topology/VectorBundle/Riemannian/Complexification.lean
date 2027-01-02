@@ -21,7 +21,8 @@ identifies
 
 * the real bundle underlying `ℂ ⊗ E` with the orthogonal sum `E ⊕ E`, by the real and imaginary
   parts;
-* the complexification of `E₁ ⊕ E₂` with the orthogonal sum of the complexifications.
+* the complexification of `E₁ ⊕ E₂` with the orthogonal sum of the complexifications, by a complex
+  linear isometry.
 
 The corresponding smooth metric is `Bundle.ContMDiffRiemannianMetric.complexification`.
 
@@ -29,7 +30,7 @@ The corresponding smooth metric is `Bundle.ContMDiffRiemannianMetric.complexific
 
 * `TauCeti.complexificationIsometryHermitianSum`: the real-linear isometries
   `ℂ ⊗ Eₓ ≃ Eₓ ⊕ Eₓ`, `s + i t ↦ (s, t)`.
-* `TauCeti.complexificationHermitianSumEquiv`: the complex linear equivalences
+* `TauCeti.complexificationHermitianSumEquiv`: the complex linear isometries
   `ℂ ⊗ (E₁ ⊕ E₂)ₓ ≃ (ℂ ⊗ E₁)ₓ ⊕ (ℂ ⊗ E₂)ₓ`.
 
 ## Main results
@@ -125,7 +126,7 @@ variable {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
   [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle ℝ F₂ E₂]
 
 variable (E E₂) in
-/-- The equivalence `complexificationHermitianSumEquiv`, without its continuity: the distributivity
+/-- The linear equivalence underlying `complexificationHermitianSumEquiv`: the distributivity
 `TensorProduct.prodRight` of the tensor product. -/
 private def complexificationHermitianSumLinearEquiv (x : B) :
     ℂ ⊗[ℝ] HermitianSum ℝ E E₂ x ≃ₗ[ℂ]
@@ -159,22 +160,22 @@ private theorem complexificationHermitianSumLinearEquiv_symm_apply (x : B)
 
 variable (E E₂) in
 /-- **The complexification of `E₁ ⊕ E₂` is `(ℂ ⊗ E₁) ⊕ (ℂ ⊗ E₂)`**, on the fibre over `x`: the
-complex linear equivalence whose components are the complexifications of the projections. -/
+complex linear isometric equivalence whose components are the complexifications of the
+projections. -/
 def complexificationHermitianSumEquiv (x : B) :
-    ℂ ⊗[ℝ] HermitianSum ℝ E E₂ x ≃L[ℂ]
+    ℂ ⊗[ℝ] HermitianSum ℝ E E₂ x ≃ₗᵢ[ℂ]
       HermitianSum ℂ (fun x ↦ ℂ ⊗[ℝ] E x) (fun x ↦ ℂ ⊗[ℝ] E₂ x) x where
   toLinearEquiv := complexificationHermitianSumLinearEquiv E E₂ x
-  continuous_toFun := ((HermitianSum.toProdL x).symm.continuous.comp
-    ((HermitianSum.fstL ℝ E E₂ x).baseChangeComplex.prod
-      (HermitianSum.sndL ℝ E E₂ x).baseChangeComplex).continuous).congr fun u ↦
-        (HermitianSum.toProd x).injective <| by
-          simp [toProd_complexificationHermitianSumLinearEquiv]
-  continuous_invFun := by
-    refine (((HermitianSum.inl (E₁ := E) ℝ E₂ x).toContinuousLinearMap.baseChangeComplex.coprod
-      (HermitianSum.inr (E₂ := E₂) ℝ E x).toContinuousLinearMap.baseChangeComplex).continuous.comp
-        (HermitianSum.toProdL x).continuous).congr fun v ↦
-          Eq.trans ?_ (complexificationHermitianSumLinearEquiv_symm_apply x v).symm
-    simp
+  norm_map' u := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 <| by
+    rw [HermitianSum.norm_sq_apply x, toProd_complexificationHermitianSumLinearEquiv,
+      TensorProduct.norm_sq_eq_norm_realPart_sq_add_norm_imaginaryPart_sq,
+      TensorProduct.norm_sq_eq_norm_realPart_sq_add_norm_imaginaryPart_sq,
+      TensorProduct.norm_sq_eq_norm_realPart_sq_add_norm_imaginaryPart_sq u,
+      HermitianSum.norm_sq_apply x (realPart _ u), HermitianSum.norm_sq_apply x (imaginaryPart _ u)]
+    simp only [ContinuousLinearMap.realPart_baseChangeComplex,
+      ContinuousLinearMap.imaginaryPart_baseChangeComplex, HermitianSum.fstL_apply,
+      HermitianSum.sndL_apply]
+    ring
 
 omit [TopologicalSpace B] in
 /-- The components of `complexificationHermitianSumEquiv` are the complexifications of the
@@ -206,17 +207,16 @@ theorem continuous_totalSpaceMk_complexificationHermitianSumEquiv :
       TotalSpace.mk' (Complexification F × Complexification F₂)
         (E := HermitianSum ℂ (fun x ↦ ℂ ⊗[ℝ] E x) (fun x ↦ ℂ ⊗[ℝ] E₂ x)) u.proj
         (complexificationHermitianSumEquiv E E₂ u.proj u.snd) := by
+  -- The total space of a `HermitianSum` is by definition that of the product `×ᵇ`, and `toProd` is
+  -- the identity of a fibre.
   refine (FiberBundle.Prod.isInducing_diag _ _ _ _).continuous_iff.2 ?_
-  have h := (FiberBundle.Prod.isInducing_diag F E F₂ E₂).continuous
-  have h₁ : Continuous fun v : TotalSpace (F × F₂) (HermitianSum ℝ E E₂) ↦
-      TotalSpace.mk' F (id v.proj) (HermitianSum.fstL ℝ E E₂ v.proj v.snd) :=
-    (continuous_fst.comp h).congr fun _ ↦ by rw [HermitianSum.fstL_apply]; rfl
-  have h₂ : Continuous fun v : TotalSpace (F × F₂) (HermitianSum ℝ E E₂) ↦
-      TotalSpace.mk' F₂ (id v.proj) (HermitianSum.sndL ℝ E E₂ v.proj v.snd) :=
-    (continuous_snd.comp h).congr fun _ ↦ by rw [HermitianSum.sndL_apply]; rfl
-  refine (h₁.totalSpaceMk_baseChangeComplex.prodMk
-    h₂.totalSpaceMk_baseChangeComplex).congr fun u ↦ ?_
+  have h₁ := Continuous.totalSpaceMk_baseChangeComplex (g := id) (Φ := HermitianSum.fstL ℝ E E₂)
+    (HermitianSum.continuous_totalSpaceMk_fstL (V₁ := F) (V₂ := F₂))
+  have h₂ := Continuous.totalSpaceMk_baseChangeComplex (g := id) (Φ := HermitianSum.sndL ℝ E E₂)
+    (HermitianSum.continuous_totalSpaceMk_sndL (V₁ := F) (V₂ := F₂))
+  refine (h₁.prodMk h₂).congr fun u ↦ ?_
   have hu := toProd_complexificationHermitianSumEquiv u.proj u.snd
+  rw [HermitianSum.toProd_apply] at hu
   exact Prod.ext (congrArg (TotalSpace.mk u.proj) (congrArg Prod.fst hu).symm)
     (congrArg (TotalSpace.mk u.proj) (congrArg Prod.snd hu).symm)
 

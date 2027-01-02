@@ -50,7 +50,9 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
   (`TauCeti.HermitianSum.continuous_totalSpaceMk_inl`,
   `TauCeti.HermitianSum.continuous_totalSpaceMk_inr`).
 * `TauCeti.HermitianSum.fstL`, `TauCeti.HermitianSum.sndL`: the projections of a fibre onto the
-  fibres of the summands, of norm at most `1`.
+  fibres of the summands, of norm at most `1`, continuous on total spaces
+  (`TauCeti.HermitianSum.continuous_totalSpaceMk_fstL`,
+  `TauCeti.HermitianSum.continuous_totalSpaceMk_sndL`).
 
 ## Main results
 
@@ -398,23 +400,39 @@ theorem continuous_totalSpaceMk_toProdL :
   -- The total space of `HermitianSum 𝕜 E₁ E₂` is that of `E₁ ×ᵇ E₂`, and `toProdL` is the identity.
   continuous_id
 
--- The total space of `HermitianSum 𝕜 E₁ E₂` is that of `E₁ ×ᵇ E₂`, embedded in the product of the
--- total spaces of the summands.
+-- The total space of `HermitianSum 𝕜 E₁ E₂` is by definition that of `E₁ ×ᵇ E₂`, embedded in the
+-- product of the total spaces of the summands, and `toProd` is the identity of a fibre.
+omit [TopologicalSpace B] [NormedAddCommGroup V₁] [NormedSpace 𝕜 V₁] [NormedAddCommGroup V₂]
+  [NormedSpace 𝕜 V₂] [FiberBundle V₁ E₁] [FiberBundle V₂ E₂] [VectorBundle 𝕜 V₁ E₁]
+  [VectorBundle 𝕜 V₂ E₂] in
+/-- The projections onto the fibres of `E₁` are continuous on total spaces. -/
+theorem continuous_totalSpaceMk_fstL :
+    Continuous fun v : TotalSpace (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) ↦
+      TotalSpace.mk' V₁ v.proj (fstL 𝕜 E₁ E₂ v.proj v.snd) :=
+  (continuous_fst.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous).congr
+    fun _ ↦ by rw [fstL_apply]; rfl
+
+omit [TopologicalSpace B] [NormedAddCommGroup V₁] [NormedSpace 𝕜 V₁] [NormedAddCommGroup V₂]
+  [NormedSpace 𝕜 V₂] [FiberBundle V₁ E₁] [FiberBundle V₂ E₂] [VectorBundle 𝕜 V₁ E₁]
+  [VectorBundle 𝕜 V₂ E₂] in
+/-- The projections onto the fibres of `E₂` are continuous on total spaces. -/
+theorem continuous_totalSpaceMk_sndL :
+    Continuous fun v : TotalSpace (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) ↦
+      TotalSpace.mk' V₂ v.proj (sndL 𝕜 E₁ E₂ v.proj v.snd) :=
+  (continuous_snd.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous).congr
+    fun _ ↦ by rw [sndL_apply]; rfl
+
 /-- The projection onto the fibres of `E₁` is a bundle map continuous in charts over the identity
 of the base. -/
 theorem isContinuousBundleMap_fstL :
     IsContinuousBundleMap 𝕜 (V₁ × V₂) V₁ id (fstL 𝕜 E₁ E₂) :=
-  isContinuousBundleMap_id_of_continuous
-    ((continuous_fst.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous).congr
-      fun _ ↦ by rw [fstL_apply]; rfl)
+  isContinuousBundleMap_id_of_continuous continuous_totalSpaceMk_fstL
 
 /-- The projection onto the fibres of `E₂` is a bundle map continuous in charts over the identity
 of the base. -/
 theorem isContinuousBundleMap_sndL :
     IsContinuousBundleMap 𝕜 (V₁ × V₂) V₂ id (sndL 𝕜 E₁ E₂) :=
-  isContinuousBundleMap_id_of_continuous
-    ((continuous_snd.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous).congr
-      fun _ ↦ by rw [sndL_apply]; rfl)
+  isContinuousBundleMap_id_of_continuous continuous_totalSpaceMk_sndL
 
 variable (E₂ V₂) in
 /-- The inclusion `v ↦ (v, 0)` of `E₁` into `HermitianSum 𝕜 E₁ E₂` is a bundle map continuous in

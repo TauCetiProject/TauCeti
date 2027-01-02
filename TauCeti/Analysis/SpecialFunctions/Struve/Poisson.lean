@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
@@ -28,6 +30,11 @@ moments are Beta integrals, compared with the power series of `𝐇_ν` and `�
 * `Complex.struveH_eq_integral`, `Complex.struveL_eq_integral`: Poisson's integrals over `[0, 1]`.
 * `Complex.struveH_eq_integral_sin`, `Complex.struveL_eq_integral_sin`: their trigonometric forms
   over `[0, π/2]`.
+* `Complex.struveH_zero_eq_integral_sin`, `Complex.struveH_one_eq_integral_cos`: the forms
+  `𝐇₀(z) = (2/π) ∫₀^{π/2} sin(z cos θ) dθ` and
+  `𝐇₁(z) = (2/π) (1 − ∫₀^{π/2} cos θ cos(z cos θ) dθ)`.
+* `Complex.struveL_zero_eq_integral_sinh`, `Complex.struveL_one_eq_integral_cosh`: the corresponding
+  forms for `𝐋₀` and `𝐋₁` with hyperbolic sine and cosine.
 
 The proofs are adapted from `DLMF/Struve/Poisson.lean` (`struveH_eq_poisson`,
 `struveL_eq_poisson`) and `DLMF/Struve/Representations/Poisson.lean` (`struveH_trig_integral`,
@@ -140,5 +147,56 @@ theorem struveL_eq_integral_sin {ν : ℂ} (hν : -1 / 2 < ν.re) (z : ℂ) :
   rw [struveL_eq_integral hν,
     integral_one_sub_sq_cpow_mul_eq_integral_sin _ fun t => Complex.sinh (z * t),
     show 2 * (ν - 1 / 2) + 1 = 2 * ν by ring]
+
+/-- Poisson's integral at order zero, in trigonometric form: for every `z`,
+`𝐇₀(z) = (2/π) ∫₀^{π/2} sin (z cos θ) dθ`. -/
+theorem struveH_zero_eq_integral_sin (z : ℂ) :
+    struveH 0 z = 2 / π * ∫ θ in (0 : ℝ)..π / 2, sin (z * Real.cos θ) := by
+  rw [struveH_eq_integral_sin (by norm_num), cpow_zero, zero_add, Gamma_one_half_eq_sqrt,
+    mul_self_ofReal_sqrt Real.pi_pos.le]
+  simp only [mul_zero, cpow_zero, mul_one, div_eq_mul_inv]
+
+/-- Poisson's integral at order one, in trigonometric form and integrated by parts: for every `z`,
+`𝐇₁(z) = (2/π) (1 - ∫₀^{π/2} cos θ cos (z cos θ) dθ)`. -/
+theorem struveH_one_eq_integral_cos (z : ℂ) :
+    struveH 1 z = 2 / π * (1 - ∫ θ in (0 : ℝ)..π / 2, Real.cos θ * cos (z * Real.cos θ)) := by
+  have hcos (θ : ℝ) : HasDerivAt (fun θ : ℝ ↦ cos (z * Real.cos θ))
+      (-sin (z * Real.cos θ) * (z * (-Real.sin θ : ℝ))) θ :=
+    (hasDerivAt_cos _).comp θ ((Real.hasDerivAt_cos θ).ofReal_comp.const_mul z)
+  have h := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := 0) (b := π / 2)
+    (fun θ _ ↦ (Real.hasDerivAt_sin θ).ofReal_comp) (fun θ _ ↦ hcos θ)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+  simp only [Real.sin_pi_div_two, Real.cos_pi_div_two, Real.sin_zero, ofReal_one, ofReal_zero,
+    zero_mul, mul_zero, cos_zero, mul_one, sub_zero] at h
+  have hG : (√π : ℂ) * Gamma (1 + 1 / 2) = π / 2 := by
+    rw [show (1 + 1 / 2 : ℂ) = 3 / 2 by norm_num, Gamma_three_halves, ← mul_div_assoc,
+      mul_self_ofReal_sqrt Real.pi_pos.le]
+  rw [struveH_eq_integral_sin (by norm_num), hG, cpow_one, mul_one, inv_div, ← h]
+  rw [show 2 * (z / 2) * (2 / π) = 2 / π * z by ring, mul_assoc,
+    ← intervalIntegral.integral_const_mul]
+  congr 1
+  refine intervalIntegral.integral_congr fun θ _ ↦ ?_
+  simp only [cpow_ofNat, ofReal_neg]
+  ring
+
+/-- Poisson's integral for the modified Struve function of order zero. -/
+theorem struveL_zero_eq_integral_sinh (z : ℂ) :
+    struveL 0 z = 2 / π * ∫ θ in (0 : ℝ)..π / 2, sinh (z * Real.cos θ) := by
+  rw [struveL_eq_integral_sin (by norm_num), cpow_zero, zero_add, Gamma_one_half_eq_sqrt,
+    mul_self_ofReal_sqrt Real.pi_pos.le]
+  simp only [mul_zero, cpow_zero, mul_one, div_eq_mul_inv]
+
+/-- Poisson's integral for the modified Struve function of order one, integrated by parts. -/
+theorem struveL_one_eq_integral_cosh (z : ℂ) :
+    struveL 1 z = 2 / π * ((∫ θ in (0 : ℝ)..π / 2, Real.cos θ * cosh (z * Real.cos θ)) - 1) := by
+  -- At integer order the rotation involves only ordinary powers, with no branch restriction.
+  have h : struveH 1 (z * I) = -struveL 1 z := by
+    have hsq : (z * I / 2) ^ 2 = -(z / 2) ^ 2 := by rw [div_pow, mul_pow, I_sq, div_pow]; ring
+    rw [struveH_def, struveL_def, one_add_one_eq_two, cpow_ofNat, cpow_ofNat, hsq,
+      neg_neg, neg_mul]
+  rw [← neg_eq_iff_eq_neg.mpr h, struveH_one_eq_integral_cos]
+  simp_rw [mul_right_comm z I, cos_mul_I]
+  ring
 
 end Complex

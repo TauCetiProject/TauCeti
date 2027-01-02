@@ -490,21 +490,21 @@ section MaxEdgeDegreeSum
 
 open Finset
 
-variable {V : Type*} (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
+variable {V : Type*} (G : SimpleGraph V) [G.LocallyFinite] [Fintype G.edgeSet]
 
 /-- The largest value of `d(x) + d(y)` over the edges `xy` of `G`, and `0` for a graph without
-edges. -/
+edges. The vertex set may be infinite. -/
 def maxEdgeDegreeSum : ℕ :=
-  G.edgeFinset.sup (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩)
+  G.edgeFinset.sup (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v))
 
 theorem maxEdgeDegreeSum_def : G.maxEdgeDegreeSum =
-    G.edgeFinset.sup (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩) :=
-  (rfl)
+    G.edgeFinset.sup (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v)) := (rfl)
 
 /-- `maxEdgeDegreeSum` is at most `k` exactly when `d(x) + d(y) ≤ k` for every edge `xy`. -/
 theorem maxEdgeDegreeSum_le_iff {k : ℕ} :
     G.maxEdgeDegreeSum ≤ k ↔ ∀ x y, G.Adj x y → G.degree x + G.degree y ≤ k := by
-  simp [maxEdgeDegreeSum_def, Sym2.forall]
+  simp only [maxEdgeDegreeSum_def, Finset.sup_le_iff, Sym2.forall, mem_edgeFinset, mem_edgeSet,
+    Function.comp_apply, Sym2.map_mk, Sym2.add_mk]
 
 /-- Every edge `xy` has `d(x) + d(y)` at most `maxEdgeDegreeSum`. -/
 theorem degree_add_degree_le_maxEdgeDegreeSum {x y : V} (h : G.Adj x y) :
@@ -514,35 +514,31 @@ theorem degree_add_degree_le_maxEdgeDegreeSum {x y : V} (h : G.Adj x y) :
 /-- A graph with an edge has an edge `xy` attaining `d(x) + d(y) = maxEdgeDegreeSum`. -/
 theorem exists_adj_degree_add_degree_eq_maxEdgeDegreeSum (hG : G ≠ ⊥) :
     ∃ x y, G.Adj x y ∧ G.degree x + G.degree y = G.maxEdgeDegreeSum := by
-  obtain ⟨e, he, heq⟩ := exists_mem_eq_sup _ (edgeFinset_nonempty.2 hG)
-    (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩)
-  induction e using Sym2.ind with
-  | _ x y => exact ⟨x, y, G.mem_edgeFinset.1 he, heq.symm⟩
+  obtain ⟨x, y, he, hmax⟩ := Sym2.exists.mp (G.edgeFinset.exists_mem_eq_sup
+    (edgeFinset_nonempty.mpr hG)
+    (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v)))
+  exact ⟨x, y, by simpa using he, by simpa [maxEdgeDegreeSum_def] using hmax.symm⟩
+
+/-- `maxEdgeDegreeSum` is positive exactly when the graph has an edge. -/
+theorem maxEdgeDegreeSum_pos_iff : 0 < G.maxEdgeDegreeSum ↔ G ≠ ⊥ := by
+  rw [ne_bot_iff_exists_adj]
+  constructor
+  · contrapose!
+    intro hn
+    exact G.maxEdgeDegreeSum_le_iff.mpr fun x y h ↦ (hn x y h).elim
+  · rintro ⟨x, y, h⟩
+    exact (Nat.add_pos_left h.degree_pos_left _).trans_le
+      (G.degree_add_degree_le_maxEdgeDegreeSum h)
 
 /-- `maxEdgeDegreeSum` vanishes exactly on the graph without edges. -/
 @[simp]
 theorem maxEdgeDegreeSum_eq_zero_iff : G.maxEdgeDegreeSum = 0 ↔ G = ⊥ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [maxEdgeDegreeSum_def, h]⟩
-  by_contra hG
-  obtain ⟨x, y, hxy, hsum⟩ := G.exists_adj_degree_add_degree_eq_maxEdgeDegreeSum hG
-  have : 0 < G.degree x := (G.degree_pos_iff_exists_adj x).2 ⟨y, hxy⟩
-  omega
-
-/-- `maxEdgeDegreeSum` is positive exactly when the graph has an edge. -/
-theorem maxEdgeDegreeSum_pos_iff : 0 < G.maxEdgeDegreeSum ↔ G ≠ ⊥ := by
-  rw [Nat.pos_iff_ne_zero, Ne, maxEdgeDegreeSum_eq_zero_iff]
-
-/-- `maxEdgeDegreeSum` is at most twice the maximum degree. -/
-theorem maxEdgeDegreeSum_le_two_mul_maxDegree : G.maxEdgeDegreeSum ≤ 2 * G.maxDegree :=
-  G.maxEdgeDegreeSum_le_iff.2 fun x y _ ↦ by
-    have := G.degree_le_maxDegree x
-    have := G.degree_le_maxDegree y
-    omega
+  exact not_iff_not.mp (Nat.pos_iff_ne_zero.symm.trans G.maxEdgeDegreeSum_pos_iff)
 
 variable {G} in
 /-- Isomorphic graphs have the same `maxEdgeDegreeSum`. -/
-theorem Iso.maxEdgeDegreeSum_eq {W : Type*} {H : SimpleGraph W} [Fintype W] [DecidableRel H.Adj]
-    (f : G ≃g H) : G.maxEdgeDegreeSum = H.maxEdgeDegreeSum := by
+theorem Iso.maxEdgeDegreeSum_eq {W : Type*} {H : SimpleGraph W} [H.LocallyFinite]
+    [Fintype H.edgeSet] (f : G ≃g H) : G.maxEdgeDegreeSum = H.maxEdgeDegreeSum := by
   refine le_antisymm (G.maxEdgeDegreeSum_le_iff.2 fun x y h ↦ ?_)
     (H.maxEdgeDegreeSum_le_iff.2 fun x y h ↦ ?_)
   · rw [← f.degree_eq x, ← f.degree_eq y]
@@ -550,8 +546,25 @@ theorem Iso.maxEdgeDegreeSum_eq {W : Type*} {H : SimpleGraph W} [Fintype W] [Dec
   · rw [← f.symm.degree_eq x, ← f.symm.degree_eq y]
     exact G.degree_add_degree_le_maxEdgeDegreeSum (f.symm.map_adj_iff.2 h)
 
+variable {G} in
+/-- On a nonempty regular graph the maximum edge degree sum is twice the regular degree. -/
+theorem IsRegularOfDegree.maxEdgeDegreeSum_eq [Nonempty V] {d : ℕ}
+    (h : G.IsRegularOfDegree d) : G.maxEdgeDegreeSum = 2 * d := by
+  by_cases hG : G = ⊥
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    have hv := (G.degree_eq_zero_iff_notMem_support v).mpr (by simp [hG])
+    rw [G.maxEdgeDegreeSum_eq_zero_iff.mpr hG, ← h v, hv, mul_zero]
+  obtain ⟨x, y, _, heq⟩ := G.exists_adj_degree_add_degree_eq_maxEdgeDegreeSum hG
+  rw [← heq, h x, h y, two_mul]
+
 end MaxEdgeDegreeSum
 
+/-- `maxEdgeDegreeSum` is at most twice the maximum degree. -/
+theorem maxEdgeDegreeSum_le_two_mul_maxDegree {V : Type*} (G : SimpleGraph V) [Fintype V]
+    [DecidableRel G.Adj] : G.maxEdgeDegreeSum ≤ 2 * G.maxDegree := by
+  rw [two_mul]
+  exact G.maxEdgeDegreeSum_le_iff.mpr fun x y _ ↦
+    Nat.add_le_add (G.degree_le_maxDegree x) (G.degree_le_maxDegree y)
 
 open Finset in
 /-- The degrees of the neighbours of `v` add up to `2m - n + 1` minus the sum of `d(u) - 1`

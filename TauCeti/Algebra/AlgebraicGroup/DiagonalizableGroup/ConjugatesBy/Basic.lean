@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Points that act on a diagonalizable group through its characters
@@ -184,15 +185,11 @@ theorem conjugatesBy_mapValue_iff {φ : B →ₐ[R] A} (hφ : Function.Injective
   refine ⟨fun h ↦ conjugatesBy_iff_groupLikePoint.mpr ?_, fun h ↦ h.mapValue φ⟩
   have hφX : Function.Injective (MonoidAlgebra.mapAlgHom X φ) :=
     MonoidAlgebra.map_injective φ.toRingHom.toAddMonoidHom hφ
-  have hcomp : (MonoidAlgebra.mapAlgHom X φ).comp
-      (IsScalarTower.toAlgHom R B (MonoidAlgebra B X)) =
-      (IsScalarTower.toAlgHom R A (MonoidAlgebra A X)).comp φ := by
-    ext b
-    simp
   apply AlgHom.mapValue_injective hφX
-  rw [map_mul, map_mul, AlgHom.mapValue_mapValue, hcomp, ← AlgHom.mapValue_mapValue,
-    ← mapDomain_mapValue_apply, ← mapDomain_mapValue_apply, mapValue_mapAlgHom_groupLikePoint,
-    mapValue_mapAlgHom_groupLikePoint, conjugatesBy_iff_groupLikePoint.mp h]
+  rw [map_mul, map_mul, AlgHom.mapValue_mapValue, MonoidAlgebra.mapAlgHom_comp_toAlgHom,
+    ← AlgHom.mapValue_mapValue, ← mapDomain_mapValue_apply, ← mapDomain_mapValue_apply,
+    mapValue_mapAlgHom_groupLikePoint, mapValue_mapAlgHom_groupLikePoint,
+    conjugatesBy_iff_groupLikePoint.mp h]
 
 /-- The unit point acts trivially. -/
 @[simp]

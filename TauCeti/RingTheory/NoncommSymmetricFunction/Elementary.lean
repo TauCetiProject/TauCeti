@@ -27,7 +27,9 @@ Over a commutative ring `R`, the noncommutative elementary symmetric functions `
 The elementary functions are the values of the antipode on the complete homogeneous functions,
 `S(H_n) = (-1)ⁿ E_n` (`TauCeti.RingTheory.NoncommSymmetricFunction.HopfAlgebra`), and they map
 to the elementary symmetric functions `e_n` under the projection onto the commutative symmetric
-functions (`TauCeti.RingTheory.NoncommSymmetricFunction.SymmetricFunction`).
+functions (`TauCeti.RingTheory.NoncommSymmetricFunction.SymmetricFunction`). They are also the
+ribbon functions of the compositions `(1, …, 1)`
+(`TauCeti.RingTheory.NoncommSymmetricFunction.Ribbon`).
 
 ## Main definitions
 

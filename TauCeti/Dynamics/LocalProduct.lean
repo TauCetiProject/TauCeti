@@ -59,6 +59,9 @@ alone. The first of these consequences, expansivity, is proved here.
   `(u, v) ↦ (a u, b v)` of `ℝ × ℝ` with `|b| < 1 < |a|` has hyperbolic local product structure,
   while `Isometry.not_hasHyperbolicLocalProductStructure`: no isometry of a space with a
   non-isolated point has it.
+* `Homeomorph.hasHyperbolicLocalProductStructure_of_discreteUniformity`: every homeomorphism of a
+  uniformly discrete pseudometric space, in particular of a finite metric space, has hyperbolic
+  local product structure.
 
 ## References
 
@@ -478,6 +481,27 @@ end Isometry
 namespace Homeomorph
 
 open TauCeti
+
+section DiscreteUniformity
+
+variable {X : Type*} [PseudoMetricSpace X] [DiscreteUniformity X]
+
+/-- Every homeomorphism of a uniformly discrete pseudometric space has hyperbolic local product
+structure: below a distance under which any two points are equal, the local stable and unstable
+sets are singletons. Finite metric spaces are covered by instance. -/
+theorem hasHyperbolicLocalProductStructure_of_discreteUniformity (f : X ≃ₜ X) :
+    f.HasHyperbolicLocalProductStructure := by
+  obtain ⟨r, hr, heq⟩ := Metric.mem_uniformity_dist.1 (DiscreteUniformity.relId_mem_uniformity X)
+  refine ⟨fun δ hδ ↦ ⟨r, hr, fun x z hxz ↦ ?_⟩, ⟨r / 2, half_pos hr, 1 / 2,
+    ⟨by norm_num, by norm_num⟩, 1, le_rfl, fun x y hy n ↦ ?_, fun x y hy n ↦ ?_⟩⟩
+  · obtain rfl : x = z := heq hxz
+    exact ⟨x, mem_localStableSet_self hδ.le, mem_localUnstableSet_self hδ.le⟩
+  · obtain rfl : x = y := heq ((dist_le_of_mem_localStableSet hy).trans_lt (half_lt_self hr))
+    simp
+  · obtain rfl : x = y := heq ((dist_le_of_mem_localUnstableSet hy).trans_lt (half_lt_self hr))
+    simp
+
+end DiscreteUniformity
 
 /-- On the local stable sets of `(u, v) ↦ (α u, β v)` with `1 < |α|`, the first coordinate is
 constant. -/

@@ -9,9 +9,7 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.Semicharacteristic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Algebra.BigOperators.ModEq
-import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.Algebra.Category.ModuleCat.Finrank
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.Ring
@@ -24,9 +22,10 @@ with opposite signs. The outgoing differential `d` at the cutoff contributes onl
 Thus the truncated Euler characteristic `C.homologyEulerCharLE m` has the same parity as the
 unsigned sum of term ranks through degree `m` exactly when `d` has even rank.
 
-Over a field, parity agrees if an alternating form on `C.X m` has radical `ker d`. In
-characteristic different from two, it also suffices to have a pairing `P` of `C.X (m + 1)`
-with `C.X m` that separates boundaries and makes `(x, y) ↦ P (d x) y` skew-symmetric.
+Over a field, `d` has even rank, and hence parity agrees, if an alternating form on `C.X m` has
+radical `ker d`. In characteristic different from two, it also suffices to have a pairing `P` of
+`C.X (m + 1)` with `C.X m` that separates boundaries and makes `(x, y) ↦ P (d x) y`
+skew-symmetric.
 
 For a Poincaré complex of dimension `2m + 1`, this truncated Euler characteristic is the
 semicharacteristic. The intended application at `m = 0` is to strict symmetric complexes
@@ -105,17 +104,9 @@ agreement even in characteristic two. No pairing on the other degrees is needed.
 theorem homologyEulerCharLE_modEq_sum_finrank_of_isAlt
     (B : LinearMap.BilinForm K (C.X m)) (hB : B.IsAlt)
     (hker : LinearMap.ker B = LinearMap.ker (C.d m (m + 1)).hom) :
-    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] := by
-  rw [C.homologyEulerCharLE_modEq_sum_finrank_iff a m hfin]
-  have : Module.Finite K (C.X m) := by
-    by_cases h : a ≤ m
-    · exact hfin m (Finset.mem_Icc.mpr ⟨h, le_rfl⟩)
-    · exact ModuleCat.finite_of_isZero (C.isZero_of_isStrictlyGE a m (by omega))
-  have hparity := hB.finrank_ker_mod_two
-  rw [hker] at hparity
-  have := (C.d m (m + 1)).hom.finrank_range_add_finrank_ker
-  rw [Nat.even_iff]
-  omega
+    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] :=
+  (C.homologyEulerCharLE_modEq_sum_finrank_iff a m hfin).2
+    (hB.even_finrank_range_of_ker_eq hker)
 
 /-- In characteristic different from two, the truncated Euler characteristic through degree
 `m` has the same parity as the unsigned sum of term ranks through that degree if `P` separates
@@ -124,14 +115,8 @@ theorem homologyEulerCharLE_modEq_sum_finrank_of_skew [NeZero (2 : K)]
     (P : C.X (m + 1) →ₗ[K] C.X m →ₗ[K] K)
     (hP : Set.InjOn P (LinearMap.range (C.d m (m + 1)).hom))
     (hskew : ∀ x y, P (C.d m (m + 1) x) y = -P (C.d m (m + 1) y) x) :
-    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] := by
-  refine C.homologyEulerCharLE_modEq_sum_finrank_of_isAlt a m hfin
-    (P.comp (C.d m (m + 1)).hom) ?_ ?_
-  · exact fun x ↦ ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K).eq_zero_of_eq_neg
-      (hskew x x)
-  · refine le_antisymm ?_ (LinearMap.ker_le_ker_comp _ _)
-    intro x hx
-    exact hP (LinearMap.mem_range_self _ x) (Submodule.zero_mem _)
-      ((LinearMap.mem_ker.mp hx).trans (map_zero P).symm)
+    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] :=
+  (C.homologyEulerCharLE_modEq_sum_finrank_iff a m hfin).2
+    ((C.d m (m + 1)).hom.even_finrank_range_of_skew P hP hskew)
 
 end CochainComplex

@@ -51,6 +51,8 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
   `Fin (m + n)` are distinct.
+* `Fin.castAdd_ne_last`, `Fin.natAdd_castSucc_ne_last`: in `Fin (m + (n + 1))`, the first `m`
+  indices and the indices `natAdd m i.castSucc` are distinct from the last one.
 * `Fin.addNat_induction`: induction principle splitting `Fin (n + k)` into the indices below `k`
   and the shifts `i.addNat k`.
 * `Fin.natAdd_comp_finProdFinEquiv_injective`: listing `Fin n × Fin k` as `Fin (n * k)` after
@@ -209,6 +211,30 @@ theorem castAdd_ne_natAdd {m n : ℕ} (i : Fin m) (j : Fin n) : castAdd n i ≠ 
 @[simp]
 theorem natAdd_ne_castAdd {m n : ℕ} (i : Fin m) (j : Fin n) : natAdd m j ≠ castAdd n i :=
   (castAdd_ne_natAdd i j).symm
+
+/-- The first `m` indices of `Fin (m + (n + 1))` are distinct from the last index. -/
+@[simp]
+theorem castAdd_ne_last {m n : ℕ} (i : Fin m) : castAdd (n + 1) i ≠ last (m + n) := by
+  simp only [ne_eq, Fin.ext_iff, val_castAdd, val_last]
+  omega
+
+/-- The last index of `Fin (m + (n + 1))` is distinct from the first `m`. -/
+@[simp]
+theorem last_ne_castAdd {m n : ℕ} (i : Fin m) : last (m + n) ≠ castAdd (n + 1) i :=
+  (castAdd_ne_last i).symm
+
+/-- In `Fin (m + (n + 1))`, the indices `natAdd m i.castSucc`, `i : Fin n`, are distinct from the
+last index. -/
+@[simp]
+theorem natAdd_castSucc_ne_last {m n : ℕ} (i : Fin n) : natAdd m i.castSucc ≠ last (m + n) := by
+  simp only [ne_eq, Fin.ext_iff, val_natAdd, val_castSucc, val_last]
+  omega
+
+/-- In `Fin (m + (n + 1))`, the last index is distinct from the indices `natAdd m i.castSucc`,
+`i : Fin n`. -/
+@[simp]
+theorem last_ne_natAdd_castSucc {m n : ℕ} (i : Fin n) : last (m + n) ≠ natAdd m i.castSucc :=
+  (natAdd_castSucc_ne_last i).symm
 
 /-- Induction principle for `Fin (n + k)`: a property of its elements holds for all of them once
 it holds for those below `k` and for the shifts `i.addNat k` of the elements `i` of `Fin n`. -/

@@ -56,4 +56,10 @@ theorem logPotential_eq_neg_measure_logarithmicPotential_of_notMem
     (TauCeti.integrable_log_norm_sub_of_notMem hK hμ hz)
     (measure_mono_null (Set.singleton_subset_iff.mpr hz) hμ)
 
+/-- Off a compact carrier the potential is finite. -/
+theorem logPotential_eq_coe_toReal_of_notMem {μ : ProbabilityMeasure ℂ} {K : Set ℂ}
+    (hK : IsCompact K) (hμ : (μ : Measure ℂ) Kᶜ = 0) {z : ℂ}
+    (hz : z ∉ K) : μ.logPotential z = (μ.logPotential z).toReal := by
+  simp [logPotential_eq_neg_measure_logarithmicPotential_of_notMem hK hμ hz]
+
 end MeasureTheory.ProbabilityMeasure

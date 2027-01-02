@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
+public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import TauCeti.Analysis.Normed.Module.RelativeApproximation
+import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.LocallyClosed
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Parametrization
@@ -29,14 +33,25 @@ Let `S` be a subset of a real normed space `E` that is, near each of its points,
 * If `E` is second countable, `S` is a countable union of images of local parametrizations
   (`TauCeti.exists_countable_cover_isLocalParametrization`), hence countably `k`-rectifiable
   (`TauCeti.countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt`).
+* If `E` is an inner product space, `μHE[k]⌞S` has `k`-dimensional density one at every point of `S`
+  (`TauCeti.IsEmbeddedSubmanifoldAt.hasDensity_euclideanHausdorffMeasure_restrict`). For a
+  measurable countably `k`-rectifiable set with locally finite `μHE[k]` measure, the density theorem
+  `TauCeti.CountablyRectifiable.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div` gives
+  this only at almost every point.
 
 The first two hold because a local parametrization and its retraction are Lipschitz near a point.
+The last one holds because a local parametrization `ψ` is, near a point `t`, within arbitrarily
+small relative error of its derivative, an injective linear map.
+
+## References
+
+* L. Simon, *Lectures on Geometric Measure Theory*, §11.
 -/
 
 public section
 
-open Filter MeasureTheory Measure Metric Set Topology
-open scoped ContDiff ENNReal Manifold
+open Filter Function MeasureTheory Measure Metric Set Topology
+open scoped ContDiff ENNReal Manifold NNReal
 
 namespace TauCeti
 
@@ -98,5 +113,73 @@ theorem countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt [SecondCountableT
   rw [← IsLocalParametrization.iUnion_image_eq (fun x : I ↦ hψ x x.property) (by simpa using hS)]
   exact .iUnion fun x ↦ .of_hasFDerivWithinAt fun t ht ↦
     (((hψ x x.property).contDiffAt ht).differentiableAt hr).hasFDerivAt.hasFDerivWithinAt
+
+/-! ### The density of a submanifold -/
+
+section Density
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] {S : Set E} {x : E}
+
+/-- For a relative error `0 < ε < 1`, a submanifold has upper density at most
+`((1 - ε)⁻¹ (1 + ε)) ^ k` and lower density at least the inverse at each of its points. -/
+private theorem IsEmbeddedSubmanifoldAt.density_bounds
+    (h : IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) (hr : r ≠ 0) (hx : x ∈ S) {ε : ℝ≥0} (hε0 : 0 < ε)
+    (hε : ε < 1) :
+    limsup (fun r ↦ μHE[k] (S ∩ closedBall x r) /
+      volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) ≤
+        (((1 - ε)⁻¹ * (1 + ε) : ℝ≥0) : ℝ≥0∞) ^ k ∧
+    ((((1 - ε)⁻¹ * (1 + ε) : ℝ≥0) : ℝ≥0∞) ^ k)⁻¹ ≤
+      liminf (fun r ↦ μHE[k] (S ∩ closedBall x r) /
+        volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) := by
+  obtain ⟨ψ, ρ, O, δ, hxO, -, hψ⟩ := h.exists_isLocalParametrization hx univ_mem
+  have ht : ρ x ∈ ball (ρ x) δ := hψ.mapsTo_retraction hxO
+  have hψx : ψ (ρ x) = x := hψ.apply_retraction ⟨hx, hxO⟩
+  set A := fderiv ℝ ψ (ρ x)
+  have hA : Injective (A : EuclideanSpace ℝ (Fin k) →ₗ[ℝ] E) := hψ.injective_fderiv hr ht
+  -- Near `ρ x`, the map `ψ` is within relative error `ε` of its derivative `A`.
+  obtain ⟨c, hc, hcA⟩ :=
+    (A : EuclideanSpace ℝ (Fin k) →ₗ[ℝ] E).injective_iff_antilipschitz.1 hA
+  have hstrict := (hψ.contDiffAt ht).hasStrictFDerivAt_fderiv hr
+  obtain ⟨s, hs, happ⟩ :=
+    hstrict.approximates_deriv_on_nhds (c := ε / c) (.inr (div_pos hε0 hc))
+  set P := s ∩ ball (ρ x) δ
+  have hP : P ∈ 𝓝 (ρ x) := inter_mem hs (isOpen_ball.mem_nhds ht)
+  have happ' : ∀ u ∈ P, ∀ v ∈ P, ‖ψ u - ψ v - A (u - v)‖ ≤ ε * ‖A (u - v)‖ :=
+    (happ.mono_set inter_subset_left).norm_sub_sub_le_mul_norm_map_sub hcA
+  -- Near `x`, the sets `S` and `ψ '' P` agree.
+  have hN : O ∩ ρ ⁻¹' P ∈ 𝓝 x := inter_mem (hψ.isOpen_target.mem_nhds hxO)
+    ((hψ.contDiffAt_retraction hxO).continuousAt.preimage_mem_nhds hP)
+  have heq : (fun r ↦ μHE[k] (S ∩ closedBall x r) /
+      volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) =ᶠ[𝓝[>] 0]
+      fun r ↦ μHE[k] (ψ '' P ∩ closedBall x r) /
+        volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r) := by
+    filter_upwards [nhdsWithin_le_nhds (eventually_closedBall_subset hN)] with q hq
+    have hset : S ∩ closedBall x q = ψ '' P ∩ closedBall x q := by
+      refine Subset.antisymm (fun y hy ↦ ?_)
+        (inter_subset_inter_left _ (image_subset_iff.2 fun u hu ↦ (hψ.apply_mem hu.2).1))
+      exact ⟨⟨ρ y, (hq hy.2).2, hψ.apply_retraction ⟨hy.1, (hq hy.2).1⟩⟩, hy.2⟩
+    rw [hset]
+  rw [limsup_congr heq, liminf_congr heq]
+  simpa only [hψx] using
+    hA.limsup_le_and_le_liminf_euclideanHausdorffMeasure_image_inter_closedBall_div hP hε happ'
+
+/-- **A submanifold has density one at each of its points.** If `S` is, near `x ∈ S`, a `C^r`
+embedded `k`-submanifold of an inner product space with `r ≥ 1`, then
+`μHE[k] (S ∩ B_ρ(x)) / (ω_k ρ ^ k) → 1` as `ρ → 0⁺`. -/
+theorem IsEmbeddedSubmanifoldAt.hasDensity_euclideanHausdorffMeasure_restrict
+    (h : IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) (hr : r ≠ 0) (hx : x ∈ S) :
+    (μHE[k].restrict S).HasDensity k x 1 := by
+  have hone : Tendsto (fun r ↦ μHE[k] (S ∩ closedBall x r) /
+      volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) (𝓝 1) :=
+    tendsto_one_of_limsup_le_of_le_liminf (m := 𝓝[>] (0 : ℝ≥0)) k
+      (tendsto_id.mono_left nhdsWithin_le_nhds)
+      (mem_of_superset (Ioo_mem_nhdsGT one_pos) fun ε hε ↦ h.density_bounds hr hx hε.1 hε.2)
+  refine hasDensity_iff_tendsto_closedEBall.2 (hone.congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with q (hq : 0 < q)
+  rw [closedEBall_ofReal hq.le, Measure.restrict_apply measurableSet_closedBall, inter_comm,
+    volume_closedBall_eq_unitBallVolume_mul _ hq.le, finrank_euclideanSpace_fin]
+
+end Density
 
 end TauCeti

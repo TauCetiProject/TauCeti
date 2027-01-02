@@ -68,10 +68,8 @@ theorem hasNonzeroWeightVector_of_isSolvable_lie
     {M : Type w} [AddCommGroup M] [Module k M] [Comodule k H M]
     [FiniteDimensional k M] [Nontrivial M] : HasNonzeroWeightVector k H M := by
   let _ : LieRing (Module.End k M) := LieRing.ofAssociativeRing
-  let _ : LieRingModule (Derivation k H (Bialgebra.CounitAlgebra k H k)) M :=
-    LieRingModule.compLieHom M (differential (R := k) (H := H) (M := M))
-  let _ : LieModule k (Derivation k H (Bialgebra.CounitAlgebra k H k)) M :=
-    LieModule.compLieHom M (differential (R := k) (H := H) (M := M))
+  let _ := differentialLieRingModule k H M
+  have _ := differentialLieModule k H M
   obtain ⟨χ, hχ⟩ := LieModule.exists_nontrivial_weightSpace_of_isSolvable k
     (Derivation k H (Bialgebra.CounitAlgebra k H k)) M
   let _ := hχ
@@ -82,9 +80,7 @@ theorem hasNonzeroWeightVector_of_isSolvable_lie
     intro d m hm
     obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hm
     have heigen := (LieModule.mem_weightSpace χ (v : M)).mp v.property d
-    have hlie : ⁅d, (v : M)⁆ = differential (R := k) (H := H) (M := M) d v := by
-      rw [LieRingModule.compLieHom_apply, Module.End.lie_apply]
-    rw [map_smul, ← hlie, heigen]
+    rw [map_smul, ← lie_eq_differential, heigen]
     exact Submodule.smul_mem _ _
       (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self (v : M)))
   obtain ⟨N, hN⟩ := (Submodule.exists_subcomodule_iff_forall_differential_mem
@@ -142,14 +138,10 @@ theorem geometricallySolvablePointsCommHopfAlgProperty.of_geometricallyConnected
   let K := AlgebraicClosure k
   let HK := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
   let _ : ConnectedSpace (PrimeSpectrum HK) := hH.connectedSpace_algebraicClosureBaseChange
-  let _ : LieAlgebra.IsSolvable (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
-    (LieAlgebra.solvable_iff_equiv_solvable Derivation.cotangentDualLieEquiv).mpr
-      inferInstance
-  let e := Derivation.tangentScalarExtensionLieEquiv.trans
-    (tangentBaseChangeLieEquiv (R := k) (K := K) (H := H))
   let _ : LieAlgebra.IsSolvable
       (Derivation K HK (Bialgebra.CounitAlgebra K HK K)) :=
-    (LieAlgebra.solvable_iff_equiv_solvable e).mp inferInstance
+    (LieAlgebra.solvable_iff_equiv_solvable
+      (Derivation.tangentBaseChangeScalarLieEquiv k K H)).mp inferInstance
   exact geometricallySolvablePointsCommHopfAlgProperty.of_baseChange H.obj
     (geometricallySolvablePointsCommHopfAlgProperty.of_isSolvable_lie (H := HK))
 

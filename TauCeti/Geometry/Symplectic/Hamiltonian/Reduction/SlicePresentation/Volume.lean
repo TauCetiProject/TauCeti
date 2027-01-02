@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Measure.Submersion
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Topology.Algebra.ProperAction.Basic
-import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.CategoryTheory.ActionGroupoid.Slice
 
 /-!
 # The orbifold volume of a slice presentation
@@ -176,23 +176,20 @@ theorem IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_
     exact ⟨⟨y, hU.2 (hP'.1 (hy ▸ p.property))⟩, (hfib _ p).2 ⟨g, hy⟩⟩
   -- Compactness of `Z` provides a compact set of slice points meeting every orbit.
   have : LocallyCompactSpace Y := Manifold.locallyCompact_of_finiteDimensional J
-  obtain ⟨L, hL, hLs⟩ := hs.isLocalHomeomorph.isOpenMap.exists_isCompact_subset_image isCompact_univ
-    fun z _ ↦ let ⟨g, y, h⟩ := hsurj z; ⟨(g, y), h⟩
+  obtain ⟨L, hL, hLC⟩ := InducedCategory.exists_isCompact_forall_nonempty_hom_of_isOpenMap_smul
+    hs.isLocalHomeomorph.isOpenMap hsurj
   borelize C F
   have hUnull : IsNullSet J (s ⁻¹' (P : Set Z)ᶜ) := IsNullSet.preimage_of_isLocalDiffeomorph_smul
     (s := (P : Set Z)ᶜ) hnull (fun _ _ ↦ hP'.not) (by simp) hs
   have key := Quiver.measure_range_lt_top_and_weightedIntegral_eq (C := C) (I := J) (J := J')
-    (K := Prod.snd '' L) (o := hα.volumeOrientation Fact.out) (φ := (α.volumeForm r).val)
+    (K := L) (o := hα.volumeOrientation Fact.out) (φ := (α.volumeForm r).val)
     (U := U) (q := q) (θ := (τ.volumeForm r).val) ((α.volumeForm r).isSmoothForm.of_le bot_le)
     (fun x v ↦ by
       rw [hα.volumeOrientation_eq_ofTopForm, RoughForm.toDensity_ofTopForm_apply]
       exact abs_nonneg _) ⟨c, hc, hcs.continuous⟩
     (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul hs.isLocalHomeomorph)
     (InducedCategory.continuous_target _)
-    (hL.image continuous_snd)
-    (fun y ↦ by
-      obtain ⟨⟨g, a⟩, ha, hg⟩ := hLs (mem_univ (s y))
-      exact ⟨a, ⟨_, ha, rfl⟩, ActionCategory.nonempty_hom_inducedCategory_iff.2 ⟨g, hg⟩⟩)
+    hL hLC
     (RoughForm.measure_eq_zero_of_isNullSet _ hUnull) hm0
     (fun y hy ↦ by
       rw [ActionCategory.natCard_aut_inducedCategory, hm _ (hU.1 hy)])

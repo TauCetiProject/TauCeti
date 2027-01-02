@@ -75,6 +75,9 @@ set whose closure contains the point, for any measure positive on nonempty open 
 * `Continuous.ae_le_iff_le`: continuous functions satisfy `f ≤ᵐ[μ] g` if and only if `f ≤ g`.
 * `ContinuousOn.le_of_ae_restrict_Ioo`: an almost everywhere upper bound on `(a, b)` for a function
   continuous on `[a, b]` holds on `[a, b]`.
+* `ContinuousOn.mapsTo_of_ae_mem`: a function continuous on an open set `U` with values almost
+  everywhere on `U` in a closed set has all its values on `U` there. So the continuous
+  representative of a function keeps constraints such as having values in a compact group.
 * `ContinuousOn.le_of_ae_le`: an almost everywhere inequality on an open set `U` between functions
   continuous on `U` holds at every point of `U`.
 * `MeasureTheory.ae_eq_top_of_discreteTopology`: on a discrete space, for a measure positive on
@@ -313,21 +316,29 @@ theorem _root_.MeasureTheory.Measure.le_one_of_mul_measure_ball_le {X : Type*}
   simpa [ENNReal.div_self h0 ht] using (ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ht)).2
     (h.trans (measure_mono Set.inter_subset_left))
 
+/-- **Closed constraints hold everywhere for continuous functions.** Let `g` be continuous on the
+open set `U`. Under a measure positive on nonempty open sets, if `g x` lies in the closed set `K`
+for almost every `x ∈ U`, then it does for every `x ∈ U`. -/
+theorem _root_.ContinuousOn.mapsTo_of_ae_mem {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    {μ : Measure X} [μ.IsOpenPosMeasure] [TopologicalSpace Y] {g : X → Y} {U : Set X} {K : Set Y}
+    (hU : IsOpen U) (hg : ContinuousOn g U) (hK : IsClosed K)
+    (h : ∀ᵐ x ∂μ.restrict U, g x ∈ K) : MapsTo g U K := by
+  -- The points of `U` with values outside `K` form an open null set, hence an empty one.
+  have hnull : μ (U ∩ g ⁻¹' Kᶜ) = 0 := by
+    refine measure_mono_null ?_ (ae_iff.1 (ae_imp_of_ae_restrict h))
+    exact fun y hy hyK ↦ hy.2 (hyK hy.1)
+  intro x hx
+  by_contra hxK
+  exact ((hg.isOpen_inter_preimage hU hK.isOpen_compl).eq_empty_of_measure_zero hnull).subset
+    ⟨hx, hxK⟩
+
 /-- Under a measure positive on nonempty open sets, an almost everywhere inequality on an open set
 `U` between functions continuous on `U` into an order-closed space holds at every point of `U`. -/
 theorem _root_.ContinuousOn.le_of_ae_le {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
     {μ : Measure X} [μ.IsOpenPosMeasure] [TopologicalSpace Y] [Preorder Y]
     [OrderClosedTopology Y] {f g : X → Y} {U : Set X} (hU : IsOpen U) (hf : ContinuousOn f U)
-    (hg : ContinuousOn g U) (h : f ≤ᵐ[μ.restrict U] g) : ∀ x ∈ U, f x ≤ g x := by
-  -- The points of `U` where `f ≤ g` fails form an open null set, hence an empty one.
-  have hW : IsOpen (U ∩ (fun y ↦ (f y, g y)) ⁻¹' {p : Y × Y | p.1 ≤ p.2}ᶜ) :=
-    (hf.prodMk hg).isOpen_inter_preimage hU OrderClosedTopology.isClosed_le'.isOpen_compl
-  have hnull : μ (U ∩ (fun y ↦ (f y, g y)) ⁻¹' {p : Y × Y | p.1 ≤ p.2}ᶜ) = 0 := by
-    refine measure_mono_null ?_ (ae_iff.1 (ae_imp_of_ae_restrict h))
-    exact fun y hy hle ↦ hy.2 (hle hy.1)
-  intro x hx
-  by_contra hfg
-  exact (hW.eq_empty_of_measure_zero hnull).subset ⟨hx, hfg⟩
+    (hg : ContinuousOn g U) (h : f ≤ᵐ[μ.restrict U] g) : ∀ x ∈ U, f x ≤ g x :=
+  ContinuousOn.mapsTo_of_ae_mem hU (hf.prodMk hg) OrderClosedTopology.isClosed_le' h
 
 /-- An almost-everywhere pairwise comparison for a representative of a continuous real-valued
 function on an open set holds at every pair of points of that set, for a measure positive on

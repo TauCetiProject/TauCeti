@@ -38,10 +38,10 @@ hold for all Schwartz functions `u` (`not_exists_norm_le`), and so it fails on a
 
 The test functions are modulated translates `u(x) = φ(x - (t + 2) e) e^{-2πi ⟪x - (t + 2) e, t e⟫}`
 of a bump `φ` supported in the ball of radius `2`, for a unit vector `e` and `t ≥ 0`. Their `L²`
-norm does not depend on `t`. Multiplication by `w` shrinks them by the factor `(1 + t²)⁻¹`, since
-they are supported where `‖x‖ ≥ t`, and their `H^r` norm is at most a constant times
-`(1 + t²)^(r / 2)`, since their Fourier transforms are translates by `t e` of that of `φ`. Both
-tend to `0` as `t → ∞`.
+norm does not depend on `t`. Multiplication by `w` shrinks this norm at least by the factor
+`(1 + t²)⁻¹`, since they are supported where `‖x‖ ≥ t`, and their `H^r` norm is at most a constant
+times `(1 + t²)^(r / 2)`, since the absolute value of their Fourier transform at `ξ` is that of the
+Fourier transform of `φ` at `ξ + t e`. For `r < 0` both bounds tend to `0` as `t → ∞`.
 
 ## References
 
@@ -180,8 +180,9 @@ private theorem norm_toBesselPotentialSpaceCLM_bumpTest_pos :
     (bump n).one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one), Complex.ofReal_one,
     one_ne_zero] at h0
 
-/-- The `H^r` norm of the modulated translates is at most a constant times `(1 + t²)^(r / 2)`:
-their Fourier transforms are translates by `t e` of that of the bump. -/
+/-- For a unit vector `e`, the `H^r` norm of the modulated translates is at most a constant times
+`(1 + t²)^(r / 2)`: the absolute value of their Fourier transform at `ξ` is that of the Fourier
+transform of the bump at `ξ + t e`. -/
 private theorem exists_norm_toBesselPotentialSpaceCLM_testFamily_le (r : ℝ)
     {e : CoordinateSpace n} (he : ‖e‖ = 1) :
     ∃ C, ∀ t, ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 (testFamily e t)‖ ≤
@@ -193,8 +194,9 @@ private theorem exists_norm_toBesselPotentialSpaceCLM_testFamily_le (r : ℝ)
   simpa [testFamily, SchwartzMap.norm_toBesselPotentialSpaceCLM_compSubConstCLM, norm_smul,
     he] using hC (t • e)
 
-/-- The modulated translate by `(t + 2) e` vanishes where `‖x‖ ≤ t`, so multiplication by the
-weight `(1 + ‖x‖²)⁻¹` shrinks its `L²` norm by the factor `(1 + t²)⁻¹`. -/
+/-- For a unit vector `e` and `t ≥ 0`, the modulated translate by `(t + 2) e` vanishes where
+`‖x‖ ≤ t`, so multiplication by the weight `(1 + ‖x‖²)⁻¹` shrinks its `L²` norm at least by the
+factor `(1 + t²)⁻¹`. -/
 private theorem norm_toBesselPotentialSpaceCLM_zero_quantizeUniformCLM_testFamily_le
     {e : CoordinateSpace n} (he : ‖e‖ = 1) {t : ℝ} (ht : 0 ≤ t) :
     ‖SchwartzMap.toBesselPotentialSpaceCLM 0 2

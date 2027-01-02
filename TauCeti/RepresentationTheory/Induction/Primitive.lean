@@ -269,14 +269,6 @@ theorem IsStronglyPrimitive.isWeaklyPrimitive [FiniteDimensional k V]
   obtain ⟨f⟩ := (ind H.subtype σ).nonempty_equiv_semisimplification_iff.mpr this
   exact (h.2 hH hne W σ).false (e.trans f.symm)
 
-omit [TopologicalSpace G] in
-/-- An index-one subgroup is the whole group: the dimension count behind the primitivity of
-one-dimensional representations. -/
-private theorem eq_top_of_finrank_indV_eq_one {H : Subgroup G} [H.FiniteIndex] {W : Type*}
-    [AddCommGroup W] [Module k W] (σ : Representation k H W)
-    (h : Module.finrank k (IndV H.subtype σ) = 1) : H = ⊤ :=
-  Subgroup.index_eq_one.mp (Nat.eq_one_of_mul_eq_one_right ((finrank_indV σ).symm.trans h))
-
 /-- **A one-dimensional representation is weakly primitive.** -/
 theorem isWeaklyPrimitive_of_finrank_eq_one (hρ : Module.finrank k V = 1) :
     ρ.IsWeaklyPrimitive :=

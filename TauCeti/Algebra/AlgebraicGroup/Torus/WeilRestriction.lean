@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
@@ -24,6 +25,8 @@ cocharacter lattices.
 ## Main declarations
 
 * `TauCeti.torusCommHopfAlgProperty.weilRestriction`: the Weil restriction of a torus is a torus.
+* `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_weilRestriction`: if `T` is a torus of `G`,
+  then `Res_{L/K} T` is a torus of `Res_{L/K} G`.
 * `TauCeti.TorusCommHopfAlgCat.weilRestriction`: the Weil restriction as an object of the category
   of tori.
 * `TauCeti.TorusCommHopfAlgCat.toMultiplicativeTypeCommHopfAlgCat_weilRestriction`: it agrees with
@@ -35,6 +38,8 @@ cocharacter lattices.
 -/
 
 public section
+
+open CategoryTheory
 
 namespace TauCeti
 
@@ -52,6 +57,16 @@ theorem torusCommHopfAlgProperty.weilRestriction {H : FiniteTypeCommHopfAlgCat.{
   exact (hm.weilRestriction K).torus_iff_isMulTorsionFree_geometricCharacterGroup.2 <|
     (CommHopfAlgCat.weilRestrictionCharacterEquiv (K := K) IsSepClosed.lift rfl H.obj
       default).toAddEquiv.toMultiplicativeLeft.isMulTorsionFree_iff.1 inferInstance
+
+/-- **The Weil restriction of a torus of `G` is a torus of the Weil restriction of `G`.** -/
+theorem HopfIdeal.torusCommHopfAlgProperty_quotient_weilRestriction
+    {H : FiniteTypeCommHopfAlgCat.{u, u} L} {T : HopfIdeal L H.obj}
+    (hT : torusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.quotient H T)) :
+    torusCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.quotient
+      (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K)) :=
+  (torusCommHopfAlgProperty K).prop_of_iso
+    (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientWeilRestrictionIso K H.obj T).symm)
+    (hT.weilRestriction K)
 
 namespace TorusCommHopfAlgCat
 
