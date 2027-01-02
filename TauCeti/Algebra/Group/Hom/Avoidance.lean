@@ -20,10 +20,16 @@ A finite family of additive maps into commutative monoids has a common point of
 nonvanishing if every map has infinite additive order. If no positive multiple kills a
 nonzero element of a target, it suffices for every map to be nonzero.
 
-The induction step uses a positive multiple of each old value. The pigeonhole
-principle then gives a common point without cancellation in the target. The insertion
-step itself allows noncommutative targets. Taking differences of pairs of maps gives
-a separation result for finite subsets of an additive family of maps.
+The insertion lemma allows noncommutative targets. To add a map to a family
+of size `k`, it suffices to find a point where multiplying each old value by `k!`
+gives a nonzero result. The pigeonhole principle then gives a common point
+without cancellation in the target.
+
+The induction for a whole family applies its hypothesis to the maps `k! • f j`.
+Commutativity ensures that these are additive maps. For example, in the free
+monoid on two letters the doubling map sends `ab` to `abab`, whereas the product
+of the doubled letters is `aabb`. The final separation result applies the induction
+to differences of pairs of maps.
 -/
 
 public section
