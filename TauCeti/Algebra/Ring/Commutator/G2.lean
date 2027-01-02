@@ -128,14 +128,14 @@ end RootString
 
 /-- For a G₂ short pair with `x ^ k = y ^ i = 0`, the cubic corrections `w` and `s`
 are killed by the same respective powers. The quadratic correction `z` is killed by
-the power `i * (k + 1)` when two, three and both factorials act injectively. -/
+the power `i * (k + 1) - 1` when two, three and both factorials act injectively. -/
 theorem pow_eq_zero_of_g2_short_pair {A : Type*} [Ring A] {x y z w s : A}
     (hxy : x * y = y * x + 2 • z) (hxz : x * z = z * x + 3 • w)
     (hzy : z * y = y * z + 3 • s) (hxw : Commute x w) (hxs : Commute x s)
     (hys : Commute y s) {k i : ℕ} (hk : x ^ k = 0) (hi : y ^ i = 0)
     (h2 : IsSMulRegular A (2 : ℕ)) (h3 : IsSMulRegular A (3 : ℕ))
     (hk' : IsSMulRegular A k.factorial) (hi' : IsSMulRegular A i.factorial) :
-    z ^ (i * (k + 1)) = 0 ∧ w ^ k = 0 ∧ s ^ i = 0 := by
+    z ^ (i * (k + 1) - 1) = 0 ∧ w ^ k = 0 ∧ s ^ i = 0 := by
   obtain ⟨_, hzw, hzs, _⟩ := commute_of_g2_short_pair hxy hxz hzy hxw hxs hys h2 h3
   have hw := pow_eq_zero_of_commutator_eq_smul hxz hzw hk h3 hk'
   have hs : s ^ i = 0 := by
@@ -145,21 +145,21 @@ theorem pow_eq_zero_of_g2_short_pair {A : Type*} [Ring A] {x y z w s : A}
   refine ⟨?_, hw, hs⟩
   have h : 2 • z * y = y * (2 • z) + 2 • (3 • s) := by
     rw [smul_mul_assoc, hzy, smul_add, mul_smul_comm]
-  apply h2.pow (i * (k + 1))
+  apply h2.pow (i * (k + 1) - 1)
   simp only [smul_zero, ← smul_pow]
   exact pow_eq_zero_of_commutator_eq_of_commutator_eq hxy h
     ((hxs.smul_right 3).smul_right 2) ((hys.smul_right 3).smul_right 2) hk
     (by rw [smul_pow, smul_pow, hs, smul_zero, smul_zero]) hk'
 
 /-- In the full G₂ string, if `x ^ k = 0`, then the same power kills `z`, `v` and `s`,
-and the power `k * (k + 1)` kills `w`, provided two, three and `k!` act injectively. -/
+and the power `k * (k + 1) - 1` kills `w`, provided two, three and `k!` act injectively. -/
 theorem pow_eq_zero_of_g2_root_string {A : Type*} [Ring A] {x y z w v s : A}
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
     (hxv : Commute x v) (hyz : Commute y z) {k : ℕ} (hk : x ^ k = 0)
     (h2 : IsSMulRegular A (2 : ℕ)) (h3 : IsSMulRegular A (3 : ℕ))
     (hreg : IsSMulRegular A k.factorial) :
-    z ^ k = 0 ∧ w ^ (k * (k + 1)) = 0 ∧ v ^ k = 0 ∧ s ^ k = 0 := by
+    z ^ k = 0 ∧ w ^ (k * (k + 1) - 1) = 0 ∧ v ^ k = 0 ∧ s ^ k = 0 := by
   have hz := pow_eq_zero_of_commutator_eq hxy hyz hk hreg
   obtain ⟨hxs, _, _, hzs⟩ := commute_highest_root hxy hxz hxw hwz hxv hyz h2 h3
   exact ⟨hz, pow_eq_zero_of_g2_short_pair hxz hxw hwz hxv hxs hzs hk hz h2 h3 hreg hreg⟩

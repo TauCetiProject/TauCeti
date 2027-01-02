@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.LogDeriv
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.Derivation.Basic
 
