@@ -50,6 +50,8 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
   linearity of the measure in the function.
 * `BoundedVariationOn.stieltjesMeasure_sub`: the Stieltjes vector measure of a difference is the
   difference of the measures.
+* `BoundedVariationOn.stieltjesMeasure_addMonoidHom_comp`: composing `f` with a continuous additive
+  map pushes forward the values of the measure.
 * `BoundedVariationOn.variation_stieltjesMeasure_Ioc`: the variation of the measure on `(a, b]`.
 * `BoundedVariationOn.variation_stieltjesMeasure_restrict_compl_botSet`: away from a bottom
   element, the variation of the measure is the Stieltjes measure of the cumulative variation of
@@ -290,6 +292,18 @@ theorem stieltjesMeasure_sub {g : α → E} (hf : BoundedVariationOn f univ)
   · rw [sub_apply, hf.stieltjesMeasure_singleton_of_isBot ha,
       hg.stieltjesMeasure_singleton_of_isBot ha, hlim, Pi.sub_apply]
     abel
+
+/-- The Stieltjes vector measure of `L ∘ f`, for a continuous additive map `L`, is the image by `L`
+of that of `f`. No right continuity is needed. -/
+theorem stieltjesMeasure_addMonoidHom_comp {E' : Type*} [NormedAddCommGroup E'] [CompleteSpace E']
+    (hf : BoundedVariationOn f univ) (L : E →+ E') (hL : Continuous L)
+    (hLf : BoundedVariationOn (fun a ↦ L (f a)) univ) :
+    hLf.stieltjesMeasure = VectorMeasure.mapRange hf.stieltjesMeasure L hL := by
+  have h (a : α) : (fun x ↦ L (f x)).rightLim a = L (f.rightLim a) :=
+    hL.continuousAt.rightLim_comp ⟨_, hf.tendsto_rightLim a⟩
+  refine (hLf.eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
+  · rw [VectorMeasure.mapRange_apply, hf.stieltjesMeasure_Ioc hab, map_sub, h, h]
+  · rw [VectorMeasure.mapRange_apply, hf.stieltjesMeasure_singleton_of_isBot ha, map_sub, h]
 
 /-- The variation of the Stieltjes vector measure of `f` is finite. -/
 instance isFiniteMeasure_variation_stieltjesMeasure (hf : BoundedVariationOn f univ) :
