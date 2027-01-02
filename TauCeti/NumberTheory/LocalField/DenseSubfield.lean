@@ -25,6 +25,9 @@ valuative relation and the topology of a local field.
   separably closed normal extension of a dense subfield is injective.
 * `TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra_of_denseRange`: Mathlib's homomorphism
   `Field.absoluteGaloisGroup.mapOfAlgebra K F` is injective for `K` dense in `F`.
+* `AlgHom.absoluteGaloisGroupMap_injective_of_denseRange`: for an embedding of separable closures,
+  the homomorphism `TauCeti.absoluteGaloisGroupMap` of absolute Galois groups is injective for `K`
+  dense in `F`.
 -/
 
 public section
@@ -60,3 +63,24 @@ theorem TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra_of_denseRange
   (IsScalarTower.toAlgHom K (AlgebraicClosure K)
     (AlgebraicClosure F)).injective_restrictAbsoluteGaloisGroup_of_denseRange hK <| by
       rwa [AlgHom.restrictAbsoluteGaloisGroup_toAlgHom, AlgHom.restrictAbsoluteGaloisGroup_toAlgHom]
+
+open TauCeti in
+/-- For a dense subfield `K` of a nonarchimedean local field `F` and an embedding `j` over `K` of
+separable closures, the homomorphism `G_F → G_K` given by restriction along `j` is injective. -/
+theorem AlgHom.absoluteGaloisGroupMap_injective_of_denseRange
+    (j : SeparableClosure K →ₐ[K] SeparableClosure F) (hK : DenseRange (algebraMap K F)) :
+    Function.Injective (absoluteGaloisGroupMap j) := by
+  -- The embedding of `Kˢ` in the algebraic closure of `F` given by `j`.
+  let i : SeparableClosure K →ₐ[K] AlgebraicClosure F :=
+    ((separableClosure F (AlgebraicClosure F)).val.restrictScalars K).comp j
+  have h : absoluteGaloisGroupMap j ∘ absoluteGaloisGroupRestrictEquiv F =
+      i.restrictAbsoluteGaloisGroup := by
+    refine funext fun τ ↦ (i.restrictAbsoluteGaloisGroup_eq_iff.2 fun x ↦ ?_).symm
+    simp only [i, Function.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+      IntermediateField.coe_val, absoluteGaloisGroupMap_commutes,
+      Field.absoluteGaloisGroup.toRingEquiv_apply]
+    -- `toAlgEquiv` is the identity, between two definitionally equal types.
+    exact coe_absoluteGaloisGroupRestrictEquiv_apply _ _ _
+  refine Function.Injective.of_comp_right ?_ (absoluteGaloisGroupRestrictEquiv F).surjective
+  rw [h]
+  exact i.injective_restrictAbsoluteGaloisGroup_of_denseRange hK

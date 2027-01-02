@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.NumberTheory.LocalField.DenseSubfield
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
@@ -48,6 +49,8 @@ decomposition map and moves `Q`.
 
 ## Main results
 
+* `IsDedekindDomain.HeightOneSpectrum.decompositionMap_injective`: the decomposition maps are
+  injective.
 * `IsDedekindDomain.HeightOneSpectrum.exists_decompositionMap_eq_conj`: the decomposition maps along
   two embeddings are conjugate in `G_K`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_range_decompositionMap_eq`: for every prime `Q` over
@@ -96,6 +99,11 @@ theorem absoluteGaloisGroupRestrictEquiv_decompositionMap
     (σ : AbsoluteGaloisGroup (v.adicCompletion K)) :
     absoluteGaloisGroupRestrictEquiv K (v.decompositionMap τ σ) = absoluteGaloisGroupMap τ σ :=
   (absoluteGaloisGroupRestrictEquiv K).apply_symm_apply _
+
+/-- The decomposition map at a finite place is injective. -/
+theorem decompositionMap_injective : Function.Injective (v.decompositionMap τ) :=
+  (absoluteGaloisGroupRestrictEquiv K).symm.injective.comp <|
+    τ.absoluteGaloisGroupMap_injective_of_denseRange (v.denseRange_algebraMap K)
 
 /-- **Changing the embedding conjugates the decomposition map**: precomposing `τ` with the
 restriction of `g ∈ G_K` to `Kˢ` replaces `v.decompositionMap τ σ` by `g⁻¹ * _ * g`. -/

@@ -192,22 +192,11 @@ theorem _root_.AlgHom.globalWeilToAbsolute_localWeilMap (g : WeilGroup (v.adicCo
 /-- **The local Weil map `W_{K_v} → W_K` is injective**, for a finite place `v` of `K` and every
 embedding of separable closures. -/
 theorem _root_.AlgHom.localWeilMap_injective : Function.Injective j.localWeilMap := by
-  -- The embedding of `Kˢ` in an algebraic closure of `K_v` given by `j`.
-  let i : SeparableClosure K →ₐ[K] AlgebraicClosure (v.adicCompletion K) :=
-    ((separableClosure (v.adicCompletion K)
-      (AlgebraicClosure (v.adicCompletion K))).val.restrictScalars K).comp j
-  have h (τ : Field.absoluteGaloisGroup (v.adicCompletion K)) :
-      absoluteGaloisGroupMap j (absoluteGaloisGroupRestrictEquiv _ τ) =
-        i.restrictAbsoluteGaloisGroup τ := by
-    refine ((AlgHom.restrictAbsoluteGaloisGroup_eq_iff i).2 fun x ↦ ?_).symm
-    simp only [i, AlgHom.comp_apply, AlgHom.restrictScalars_apply, IntermediateField.coe_val,
-      absoluteGaloisGroupMap_commutes, Field.absoluteGaloisGroup.toRingEquiv_apply]
-    -- `toAlgEquiv` is the identity, between two definitionally equal types.
-    exact coe_absoluteGaloisGroupRestrictEquiv_apply _ _ _
-  intro g g' hg
-  refine injective_weilToAbsolute _ <|
-    i.injective_restrictAbsoluteGaloisGroup_of_denseRange (v.denseRange_algebraMap K) ?_
-  rw [← h, ← h, ← j.globalWeilToAbsolute_localWeilMap, ← j.globalWeilToAbsolute_localWeilMap, hg]
+  refine Function.Injective.of_comp (f := globalWeilToAbsolute K) ?_
+  rw [show globalWeilToAbsolute K ∘ j.localWeilMap = _ from
+    funext j.globalWeilToAbsolute_localWeilMap]
+  exact (j.absoluteGaloisGroupMap_injective_of_denseRange (v.denseRange_algebraMap K)).comp <|
+    (absoluteGaloisGroupRestrictEquiv _).injective.comp (injective_weilToAbsolute _)
 
 /-- **The local Weil map is compatible with the reciprocity maps.** If `g ∈ W_{K_v}` represents the
 Artin symbol of `x ∈ K_vˣ`, then the image of `j.localWeilMap g` under `W_K → W_{L/K} → C_K` is the

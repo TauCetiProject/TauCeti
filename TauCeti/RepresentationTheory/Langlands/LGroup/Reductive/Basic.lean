@@ -115,7 +115,7 @@ theorem lGroupMap_pointsAction_eq_conj {f : W →* Field.absoluteGaloisGroup k}
     D.lGroupMap N A g₂ hg₂
         ⟨CommHopfAlgCat.pointsAction (D.dualGroupAction N f).coordinate A z x, w⟩ =
       inr z * D.lGroupMap N A g₁ hg₁ ⟨x, w⟩ * (inr z)⁻¹ :=
-  SemidirectProduct.ext (by simp) (by simp [h])
+  Langlands.LGroup.map_pointsAction_eq_conj A _ _ z h x w
 
 section Topology
 

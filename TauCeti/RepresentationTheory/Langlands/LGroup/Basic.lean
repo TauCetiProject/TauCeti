@@ -65,6 +65,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 * `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.isEmbedding_map`: the
   homomorphism of L-groups is injective, or a topological embedding, if `G(K) → G'(K)` and `W → W'`
   are.
+* `TauCeti.Langlands.LGroup.map_pointsAction_eq_conj`: the homomorphisms of L-groups given by two
+  homomorphisms `W' → W` that are conjugate by an element of `W`.
 * `TauCeti.Langlands.LGroup.exists_map_comp_eq_iff`: the homomorphisms to the L-group of `G'` which
   factor through the L-group of `G`, if `G(K) → G'(K)` and `W → W'` are injective.
 * `TauCeti.Langlands.LGroup.map_surjective`: the homomorphism of L-groups is surjective if the maps
@@ -263,6 +265,17 @@ L-groups is surjective. -/
 theorem map_id_left_surjective {f : W →* W'} {σ' : W' →* Aut H} (hf : Function.Surjective f) :
     Function.Surjective (map (𝟙 H) f (σ := σ'.comp f) (σ' := σ') (fun _ ↦ by simp) K) :=
   map_surjective _ _ _ K (fun g ↦ ⟨g, by simp⟩) hf
+
+/-- **Conjugate homomorphisms of the acting groups.** Let `f₁, f₂ : W → W'` be homomorphisms such
+that `f₂` is the conjugate of `f₁` by `z ∈ W'`. Then the homomorphism of L-groups for `f₂` maps
+`(z(x), w)` to the conjugate by `z` of the image of `(x, w)` under the homomorphism for `f₁`. -/
+theorem map_pointsAction_eq_conj {σ₁ σ₂ : W →* Aut H} {σ' : W' →* Aut H} {f₁ f₂ : W →* W'}
+    (h₁ : ∀ w, (σ' (f₁ w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ (σ₁ w).asIso.hom)
+    (h₂ : ∀ w, (σ' (f₂ w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ (σ₂ w).asIso.hom) (z : W')
+    (hz : ∀ w, f₂ w = z * f₁ w * z⁻¹) (x : WithConv (H →ₐ[k] K)) (w : W) :
+    map (𝟙 H) f₂ h₂ K ⟨pointsAction σ' K z x, w⟩ =
+      inr z * map (𝟙 H) f₁ h₁ K ⟨x, w⟩ * (inr z)⁻¹ :=
+  SemidirectProduct.ext (by simp) (by simp [hz])
 
 /-- The homomorphism of L-groups induced by a composite is the composite of the induced
 homomorphisms. -/
