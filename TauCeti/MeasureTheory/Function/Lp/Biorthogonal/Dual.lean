@@ -10,11 +10,13 @@ public import TauCeti.Probability.Independence.Biorthogonal
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Atom
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # The dual norm of a finite coefficient space
@@ -29,7 +31,11 @@ norm is bounded on every tuple of finite joint sum norm by the product of the tw
 (`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`). A bound of the coefficient sums for
 one family of coordinates by those for another bounds the dual norms in the opposite direction, if
 the sums and the dual norm for the first family are finite
-(`TauCeti.jointDualNorm_le_mul_jointDualNorm`).
+(`TauCeti.jointDualNorm_le_mul_jointDualNorm`). Applying a continuous linear map to the vectors, or
+precomposing the functionals with it, multiplies the joint sum norm or the joint dual norm by at
+most the norm of the map (`ContinuousLinearMap.jointSumNorm_comp_le`,
+`ContinuousLinearMap.jointDualNorm_comp_le`), and isometries preserve the joint sum norm
+(`LinearIsometry.jointSumNorm_comp`).
 
 For one coordinate, `TauCeti.jointSumNorm_unique` and `TauCeti.jointDualNorm_unique` give the
 ordinary norm times the coordinate norm and the operator norm divided by it, respectively.
@@ -137,6 +143,29 @@ theorem jointSumNorm_smul (c : 𝕜) (x : ι → X) :
   ext ω
   simp [Finset.smul_sum, smul_comm c]
 
+/-- Applying a continuous linear map to the vector coefficients increases the joint sum norm by at
+most the operator norm as a factor. -/
+theorem _root_.ContinuousLinearMap.jointSumNorm_comp_le {Z : Type*} [NormedAddCommGroup Z]
+    [NormedSpace 𝕜 Z] (T : X →L[𝕜] Z) (x : ι → X) :
+    jointSumNorm a p μ (T ∘ x) ≤ ‖T‖ₑ * jointSumNorm a p μ x := by
+  simp only [jointSumNorm_def, Function.comp_apply, ← map_smul, ← map_sum]
+  exact T.eLpNorm_comp_le
+
+/-- Applying an isometric continuous linear map to the vector coefficients preserves the joint sum
+norm. -/
+theorem _root_.ContinuousLinearMap.jointSumNorm_comp_of_isometry {Z : Type*}
+    [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] (T : X →L[𝕜] Z) (hT : Isometry T) (x : ι → X) :
+    jointSumNorm a p μ (T ∘ x) = jointSumNorm a p μ x := by
+  simp only [jointSumNorm_def, Function.comp_apply, ← map_smul, ← map_sum]
+  exact hT.eLpNorm_comp_of_map_zero (map_zero _) _ _ _
+
+/-- Applying a linear isometry to the vector coefficients preserves the joint sum norm. -/
+@[simp]
+theorem _root_.LinearIsometry.jointSumNorm_comp {Z : Type*} [NormedAddCommGroup Z]
+    [NormedSpace 𝕜 Z] (T : X →ₗᵢ[𝕜] Z) (x : ι → X) :
+    jointSumNorm a p μ (T ∘ x) = jointSumNorm a p μ x :=
+  T.toContinuousLinearMap.jointSumNorm_comp_of_isometry T.isometry x
+
 /-- **Hölder's inequality for the joint dual norm.** A coefficient functional of finite dual
 norm is bounded on every tuple of finite joint sum norm by the product of the two norms. -/
 theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a p μ f ≠ ∞)
@@ -160,6 +189,24 @@ theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a 
     exact (hn.trans_le h).false
   · -- Normalize `x` to have joint sum norm one.
     exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
+
+/-- Precomposing a tuple of functionals with a continuous linear map increases its joint
+dual norm by at most the operator norm as a factor. -/
+theorem _root_.ContinuousLinearMap.jointDualNorm_comp_le {Z : Type*}
+    [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] (T : X →L[𝕜] Z) (g : ι → StrongDual 𝕜 Z) :
+    jointDualNorm a p μ (fun i ↦ (g i).comp T) ≤ ‖T‖ₑ * jointDualNorm a p μ g := by
+  refine jointDualNorm_le_iff.2 fun x hx ↦ ?_
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp
+  have hle : jointSumNorm a p μ (T ∘ x) ≤ ‖T‖ₑ :=
+    (T.jointSumNorm_comp_le x).trans (mul_le_of_le_one_right' hx)
+  rw [mul_comm]
+  have hT₀ : ‖T‖ₑ ≠ 0 := mt T.opENorm_eq_zero_iff.mp hT
+  refine ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 hT₀ eNorm_ne_top fun c hc ↦ ?_
+  have hcx : jointSumNorm a p μ (c • (T ∘ x)) ≤ 1 := by
+    rw [jointSumNorm_smul]
+    exact (mul_le_mul' le_rfl hle).trans_eq hc
+  simpa [← Finset.mul_sum] using enorm_sum_apply_le_jointDualNorm (f := g) hcx
 
 /-- **Comparison of joint dual norms.** Suppose that the coefficient sums with the coordinates `a'`
 have finite norms, and that each is at most `B` times the norm of the sum with the coordinates `a`
@@ -273,6 +320,14 @@ theorem BiorthogonalAt.memLp_sum_conj_smul {b : ι → Ω → 𝕜} (hab : Biort
     (g : ι → StrongDual 𝕜 X) : MemLp (fun ω ↦ ∑ j, conj (b j ω) • g j) p.conjExponent μ :=
   memLp_finsetSum (ε' := StrongDual 𝕜 X) Finset.univ fun j _ ↦
     (hab.memLp_right j).star.smul (memLp_top_const (g j))
+
+/-- For the coordinates of a biorthogonal system, the joint dual norm of every tuple of functionals
+is finite. -/
+theorem BiorthogonalAt.jointDualNorm_ne_top {b : ι → Ω → 𝕜} (hab : BiorthogonalAt a b p μ)
+    (f : ι → StrongDual 𝕜 X) : jointDualNorm a p μ f ≠ ∞ :=
+  ne_top_of_le_ne_top (hab.memLp_sum_conj_smul f).eLpNorm_ne_top
+    (jointDualNorm_le_eLpNorm hab.memLp_left (hab.memLp_sum_conj_smul f)
+      (hab.integral_smul_sum_conj_smul f))
 
 /-- **Hölder's inequality for the tests of a biorthogonal system.** The joint dual norm of a tuple
 `f` of functionals for the conjugated tests `conj (b i)`, that is, the supremum of

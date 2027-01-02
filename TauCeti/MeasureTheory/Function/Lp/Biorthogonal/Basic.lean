@@ -135,6 +135,12 @@ theorem BiorthogonalAt.comp_injective {κ : Type*} {a b : ι → Ω → 𝕜} {p
   integral_mul_conj_self k := h.integral_mul_conj_self (e k)
   integral_mul_conj_of_ne _ _ hkl := h.integral_mul_conj_of_ne (he.ne hkl)
 
+/-- The coordinates and tests with indices in `t`, reindexed by `e`, are biorthogonal. -/
+theorem BiorthogonalAt.comp_coe_equiv {κ : Type*} {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    {t : Finset ι} (h : BiorthogonalAt a b p μ) (e : κ ≃ t) :
+    BiorthogonalAt (fun k ↦ a (e k)) (fun k ↦ b (e k)) p μ :=
+  h.comp_injective (Subtype.val_injective.comp e.injective)
+
 /-- The `Lᵖ` classes of a family of coordinates with biorthogonal tests. -/
 def BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : Lp 𝕜 p μ :=
