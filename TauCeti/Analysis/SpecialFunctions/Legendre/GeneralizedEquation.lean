@@ -48,6 +48,8 @@ Legendre equation (DLMF 14.2.2).
   `(1 − z²) v′′ − 2 (1 − μ) z v′ + (ν + μ) (ν − μ + 1) v = 0`, which becomes the hypergeometric
   equation at `z²` with `c = 1/2` for `v(z) = u(z²)` and with `c = 3/2` for `v(z) = z u(z²)`
   (DLMF 14.3.13, 14.3.14); these give the Ferrers function of the second kind.
+* `TauCeti.legendreEquation_of_hypergeometricEquation_inv_sq`: the substitution `t = z⁻²` for the
+  associated Legendre equation on `ℂ \ (-∞, 1]` (DLMF 14.3.7).
 * `TauCeti.legendreEquation_of_eq_zero_of_one_sub_sq_notMem_slitPlane`: a function vanishing on
   the rays `(−∞, −1]` and `[1, ∞)` satisfies the associated Legendre equation there.
 * `Complex.legendreEquation_even`, `Complex.legendreEquation_odd`: the even and the odd solution.
@@ -375,6 +377,78 @@ theorem legendreEquation_of_hypergeometricEquation_sq_odd {ν μ z : ℂ} {u : �
   linear_combination 4 * z * (1 - z ^ 2) ^ (-μ / 2) * h
 
 end Sq
+
+/-! ### The substitution `t = z⁻²` -/
+
+/-- The logarithmic derivative of `(z - 1)^{μ/2} (z + 1)^{μ/2} z^{-(ν+μ+1)}`. -/
+private theorem hasDerivAt_sub_one_cpow_mul_add_one_cpow_mul_cpow (ν μ : ℂ) {z : ℂ}
+    (hz : z - 1 ∈ slitPlane) :
+    HasDerivAt (fun y => (y - 1) ^ (μ / 2) * (y + 1) ^ (μ / 2) * y ^ (-(ν + μ + 1)))
+      ((z - 1) ^ (μ / 2) * (z + 1) ^ (μ / 2) * z ^ (-(ν + μ + 1)) *
+        (μ * z / (z ^ 2 - 1) - (ν + μ + 1) / z)) z := by
+  have hz₀ := mem_slitPlane_of_sub_one_mem_slitPlane hz
+  refine ((hasDerivAt_sub_one_cpow_mul_add_one_cpow (μ / 2) hz).fun_mul
+    ((hasDerivAt_id' z).cpow_const hz₀)).congr_deriv ?_
+  rw [cpow_sub _ _ (slitPlane_ne_zero hz₀), cpow_one]
+  ring
+
+/-- **The associated Legendre equation in the variable `z⁻²`** (DLMF 14.21.1, 14.3.7, 15.10.1). Let
+`z` lie in the cut plane `ℂ \ (-∞, 1]`, and let `u` be analytic at `t = z⁻²` and solve the
+hypergeometric equation `t (1 - t) u′′ + (c - (a + b + 1) t) u′ - a b u = 0` there, with
+`a = ν/2 + μ/2 + 1`, `b = ν/2 + μ/2 + 1/2`, `c = ν + 3/2`. Then
+`w(z) = (z - 1)^{μ/2} (z + 1)^{μ/2} z^{-(ν+μ+1)} u(z⁻²)` solves the associated Legendre equation
+`(1 - z²) w′′ - 2 z w′ + (ν (ν + 1) - μ² / (1 - z²)) w = 0` at `z`. -/
+theorem legendreEquation_of_hypergeometricEquation_inv_sq {ν μ z : ℂ} {u : ℂ → ℂ}
+    (hz : z - 1 ∈ slitPlane) (hu : AnalyticAt ℂ u ((z ^ 2)⁻¹))
+    (h : (z ^ 2)⁻¹ * (1 - (z ^ 2)⁻¹) * deriv^[2] u ((z ^ 2)⁻¹) +
+        (ν + 3 / 2 - (ν / 2 + μ / 2 + 1 + (ν / 2 + μ / 2 + 1 / 2) + 1) * (z ^ 2)⁻¹) *
+          deriv u ((z ^ 2)⁻¹) -
+        (ν / 2 + μ / 2 + 1) * (ν / 2 + μ / 2 + 1 / 2) * u ((z ^ 2)⁻¹) = 0) :
+    let w : ℂ → ℂ := fun y =>
+      (y - 1) ^ (μ / 2) * (y + 1) ^ (μ / 2) * y ^ (-(ν + μ + 1)) * u ((y ^ 2)⁻¹)
+    (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
+      (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * w z = 0 := by
+  intro w
+  have hz₀ := slitPlane_ne_zero (mem_slitPlane_of_sub_one_mem_slitPlane hz)
+  have hz₁ := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
+  have hz' : z ^ 2 - 1 ≠ 0 := by
+    rw [show z ^ 2 - 1 = (z - 1) * (z + 1) by ring]
+    exact mul_ne_zero (slitPlane_ne_zero hz) hz₁
+  have : 1 - z ^ 2 ≠ 0 := by rwa [← neg_ne_zero, neg_sub]
+  have hp := (isOpen_setOf_sub_one_mem_slitPlane.eventually_mem hz).mono fun _ hy =>
+    hasDerivAt_sub_one_cpow_mul_add_one_cpow_mul_cpow ν μ hy
+  have hpa := analyticAt_iff_eventually_differentiableAt.2 (hp.mono fun _ hy => hy.differentiableAt)
+  have hφa : AnalyticAt ℂ (fun y : ℂ => (y ^ 2)⁻¹) z :=
+    AnalyticAt.inv (by fun_prop) (pow_ne_zero 2 hz₀)
+  have hℓ : HasDerivAt (fun y : ℂ => μ * y / (y ^ 2 - 1) - (ν + μ + 1) / y)
+      (-μ * (z ^ 2 + 1) / (z ^ 2 - 1) ^ 2 + (ν + μ + 1) / z ^ 2) z := by
+    refine ((((hasDerivAt_id' z).const_mul μ).fun_div
+      ((hasDerivAt_pow 2 z).sub_const 1) hz').fun_sub
+      ((hasDerivAt_const z (ν + μ + 1)).fun_div (hasDerivAt_id' z) hz₀)).congr_deriv ?_
+    field_simp
+    ring
+  have hφ {y : ℂ} (hy : y ≠ 0) : HasDerivAt (fun y : ℂ => (y ^ 2)⁻¹) (-2 / y ^ 3) y := by
+    refine ((hasDerivAt_pow 2 y).fun_inv (pow_ne_zero 2 hy)).congr_deriv ?_
+    field_simp
+    ring
+  have hφ' : HasDerivAt (deriv fun y : ℂ => (y ^ 2)⁻¹) (6 / z ^ 4) z := by
+    have hd : HasDerivAt (fun y : ℂ => -2 / y ^ 3) (6 / z ^ 4) z := by
+      refine ((hasDerivAt_const z (-2 : ℂ)).fun_div (hasDerivAt_pow 3 z)
+        (pow_ne_zero 3 hz₀)).congr_deriv ?_
+      field_simp
+      ring
+    exact hd.congr_of_eventuallyEq ((eventually_ne_nhds hz₀).mono fun y hy => (hφ hy).deriv)
+  rw [Function.iterate_succ_apply, Function.iterate_one] at h ⊢
+  simp only [w]
+  rw [(hpa.hasDerivAt_deriv_mul_comp hφa hu).deriv,
+    (hpa.deriv_mul_comp_eventuallyEq hφa hu).self_of_nhds]
+  beta_reduce
+  rw [(hasDerivAt_deriv_of_eventually_hasDerivAt_mul hp hℓ).deriv, hp.self_of_nhds.deriv,
+    (hφ hz₀).deriv, hφ'.deriv]
+  linear_combination (norm := skip)
+    -4 / z ^ 2 * ((z - 1) ^ (μ / 2) * (z + 1) ^ (μ / 2) * z ^ (-(ν + μ + 1))) * h
+  field_simp
+  ring
 
 end TauCeti
 
