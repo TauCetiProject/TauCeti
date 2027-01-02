@@ -158,18 +158,13 @@ def reesModuleProj (n : ℕ) : P ⟶ P :=
 @[reassoc (attr := simp)]
 theorem reesModuleProj_comp_reesModuleCoeff (n k : ℕ) :
     I.reesModuleProj M n ≫ I.reesModuleCoeff M k = if k = n then I.reesModuleCoeff M k else 0 := by
-  refine TauCeti.SheafOfModules.hom_ext_of_isBasis X.isBasis_range_affineOpens fun U s ↦ ?_
-  -- The basis criterion uses .val.app (op U.val). Both changes express this component
-  -- using Modules.Hom.app and its domain of sections on U.val.
-  change Γ(P, U.val) at s
-  have hp : (I.reesModuleProj M n).app U.val s = I.projLinearMap M U.property n s :=
+  refine Modules.hom_ext_of_isAffineOpen fun U hU ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_
+  have hp : (I.reesModuleProj M n).app U s = I.projLinearMap M hU n s :=
     TauCeti.SheafOfModules.homOfIsBasis_app (M := P) (N := P) X.isBasis_range_affineOpens
       (fun W ↦ I.projLinearMap M W.property n)
-      (fun {W Z} j ↦ I.projLinearMap_naturality M Z.property W.property n j) U s
-  change (I.reesModuleProj M n ≫ I.reesModuleCoeff M k).app U.val s =
-    (if k = n then I.reesModuleCoeff M k else 0).app U.val s
+      (fun {W Z} j ↦ I.projLinearMap_naturality M Z.property W.property n j) ⟨U, hU⟩ s
   rw [Modules.Hom.comp_app_apply, hp]
-  refine (I.coeff_projLinearMap M U.property n k s).trans ?_
+  refine (I.coeff_projLinearMap M hU n k s).trans ?_
   split <;> simp only [Modules.Hom.zero_app, AddCommGrpCat.zero_apply]
 
 /-- On any open, projecting onto degree `n` preserves that coefficient and kills the others. -/
@@ -182,7 +177,7 @@ theorem reesModuleCoeff_app_reesModuleProj_app (n k : ℕ) (s : Γ(P, U)) :
 
 /-- A morphism into the direct image of the Rees module sheaf is determined by its
 homogeneous coefficients. -/
-theorem reesModuleCoeff_ext {N : X.Modules} {f g : N ⟶ P}
+theorem reesModuleCoeff_hom_ext {N : X.Modules} {f g : N ⟶ P}
     (h : ∀ n, f ≫ I.reesModuleCoeff M n = g ≫ I.reesModuleCoeff M n) : f = g :=
   Modules.hom_ext _ _ fun U ↦ ConcreteCategory.hom_ext _ _ fun s ↦
     I.reesModuleCoeff_app_ext M fun n ↦ Modules.Hom.app_app_eq_of_comp_eq (U := U) (h n) s
@@ -191,7 +186,7 @@ theorem reesModuleCoeff_ext {N : X.Modules} {f g : N ⟶ P}
 @[reassoc (attr := simp)]
 theorem reesModuleProj_comp (n k : ℕ) :
     I.reesModuleProj M n ≫ I.reesModuleProj M k = if k = n then I.reesModuleProj M n else 0 := by
-  apply I.reesModuleCoeff_ext M
+  apply I.reesModuleCoeff_hom_ext M
   intro i
   rw [Category.assoc, reesModuleProj_comp_reesModuleCoeff]
   by_cases h : i = k
