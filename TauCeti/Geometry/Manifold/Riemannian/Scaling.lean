@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal.Factor
 
 /-!
 # Curvature and the Laplacian under constant rescaling of a metric
@@ -55,10 +56,6 @@ differentiable fields; this determines the curvature tensor.
   `Bundle.ContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_rescale_const`: the curvature
   and Ricci tensors of `c g` and `g` coincide.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_rescale_const`: `Scal(c g) = c⁻¹ Scal(g)`.
-* `Bundle.ContMDiffRiemannianMetric.subsingleton_of_inner_eq_smul_of_nonpos` and
-  `Bundle.ContMDiffRiemannianMetric.finrank_eq_zero_of_inner_eq_smul_of_nonpos`: bundle metrics
-  with `g' = a g` on the fibre over a point `x` for some `a ≤ 0` exist only when that fibre, and
-  the model fibre, are zero.
 * `Bundle.ContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_eq_of_inner_eq_smul` and
   `Bundle.ContMDiffRiemannianMetric.scalarCurvature_eq_inv_mul_of_inner_eq_smul`:
   `Ric(g') = Ric(g)` and `Scal(g') = a⁻¹ Scal(g)` for a metric `g'` known only to satisfy
@@ -99,39 +96,6 @@ namespace Bundle.ContMDiffRiemannianMetric
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-section Nonpos
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] {n n' : ℕ∞ω}
-
-omit [FiniteDimensional ℝ E] in
-/-- If two bundle metrics satisfy `g' = a g` on the fibre over a point `x` for some `a ≤ 0`, then
-that fibre is zero. -/
-theorem subsingleton_of_inner_eq_smul_of_nonpos
-    {g' : ContMDiffRiemannianMetric I n' F V} {g : ContMDiffRiemannianMetric I n F V} {a : ℝ}
-    {x : M} (h : g'.inner x = a • g.inner x) (ha : a ≤ 0) : Subsingleton (V x) := by
-  have hzero (u : V x) : u = 0 := by
-    by_contra hu
-    have h' := g'.pos x u hu
-    rw [h, smul_apply, smul_apply, smul_eq_mul] at h'
-    nlinarith [g.pos x u hu]
-  exact subsingleton_iff.2 fun v w ↦ (hzero v).trans (hzero w).symm
-
-omit [FiniteDimensional ℝ E] in
-/-- If two bundle metrics satisfy `g' = a g` on the fibre over a point `x` for some `a ≤ 0`, then
-the model fibre `F` is zero-dimensional. -/
-theorem finrank_eq_zero_of_inner_eq_smul_of_nonpos
-    {g' : ContMDiffRiemannianMetric I n' F V} {g : ContMDiffRiemannianMetric I n F V} {a : ℝ}
-    {x : M} (h : g'.inner x = a • g.inner x) (ha : a ≤ 0) : Module.finrank ℝ F = 0 := by
-  have := subsingleton_of_inner_eq_smul_of_nonpos h ha
-  rw [← ((trivializationAt F V x).linearEquivAt ℝ x
-    (FiberBundle.mem_baseSet_trivializationAt' x)).finrank_eq]
-  exact Module.finrank_zero_of_subsingleton
-
-end Nonpos
 
 section MetricCompatible
 

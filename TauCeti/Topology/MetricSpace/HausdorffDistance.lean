@@ -23,6 +23,8 @@ second is less than `r` (`Metric.infEDist_lt_ofReal_iff`). For any two sets `S` 
 pseudometric space, the real infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with
 `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
 (`Metric.sInf_image_infDist_eq_toReal_biInf`), including when `S` or `T` is empty.
+If `x` is at positive distance from every `f i`, the supremum of the `(dist x (f i))⁻¹` is
+`(infDist x (range f))⁻¹` (`Metric.iSup_inv_dist_eq_inv_infDist_range`).
 In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - y‖` over `y ∈ s`
 (`Metric.infDist_eq_iInf_norm_sub`); for a set containing `0`, such as a pointed cone, it is at
 most the norm, `infDist x s ≤ ‖x‖` (`Metric.infDist_le_norm_of_zero_mem`). A bound
@@ -74,6 +76,15 @@ bound on the Hausdorff extended distance holds for every `K`, also `K = 0`
 (`LipschitzWith.hausdorffEDist_image_le_of_nonempty`). Between pseudometric
 spaces, a `K`-Lipschitz map sending a nonempty set `s` into `t` satisfies
 `infDist (f x) t ≤ K * infDist x s` (`LipschitzWith.infDist_le_mul_infDist_of_mapsTo`).
+
+For a map `f` of two variables that is Lipschitz in each of them, with constants `K₁` and `K₂`, the
+extended distance from `f x y` to `Set.image2 f s t` is at most
+`K₁ * infEDist x s + K₂ * infEDist y t` (`Metric.infEDist_image2_le`), and the Hausdorff extended
+distance between two such images is at most the sum of those of the factors with the same weights
+(`Metric.hausdorffEDist_image2_le`). The sets may be empty unless the constant of their variable
+is `0`. The real distance satisfies the bound without exception (`Metric.infDist_image2_le`), so the
+distance to a set `C` closed under a binary operation `f` satisfies
+`infDist (f x y) C ≤ K₁ * infDist x C + K₂ * infDist y C` (`Metric.infDist_le_of_image2_subset`).
 
 Let `K v` be compact sets and `C v` nonempty closed sets, for finitely many indices `v`. If the
 distance from each point `x ∈ K v` to `C v` is at most `r * infDist y (C w)` for some `w`, some
@@ -160,6 +171,18 @@ theorem sInf_image_infDist_eq_toReal_biInf {X : Type*} [PseudoMetricSpace X] (S 
 theorem infDist_eq_iInf_norm_sub {E : Type*} [SeminormedAddCommGroup E] {s : Set E} {x : E} :
     infDist x s = ⨅ y : s, ‖x - y‖ := by
   simp [infDist_eq_iInf, dist_eq_norm]
+
+/-- If `x` is at positive distance from every point `f i`, the supremum of the inverse distances
+`(dist x (f i))⁻¹` is the inverse of the distance from `x` to the range of `f`. When `ι` is empty
+both sides are `0`; when the distances accumulate at `0`, the family is unbounded and both sides
+are again `0`, by the conventions for the real supremum and for `0⁻¹`. -/
+theorem iSup_inv_dist_eq_inv_infDist_range {X ι : Type*} [PseudoMetricSpace X] {x : X}
+    {f : ι → X} (h : ∀ i, dist x (f i) ≠ 0) :
+    ⨆ i, (dist x (f i))⁻¹ = (infDist x (range f))⁻¹ := by
+  rw [infDist, infEDist, iInf_range, ← ENNReal.toReal_inv, ENNReal.inv_iInf,
+    ENNReal.toReal_iSup fun i ↦ ENNReal.inv_ne_top.2 (by
+      rw [edist_dist]; exact (ENNReal.ofReal_pos.2 (dist_nonneg.lt_of_ne' (h i))).ne')]
+  simp only [ENNReal.toReal_inv, ← dist_edist]
 
 /-- **The distance to a set containing `0` is at most the norm**: `dist(x, s) ≤ ‖x‖`. This applies
 to pointed cones. -/
@@ -463,6 +486,102 @@ theorem infDist_le_mul_infDist_of_mapsTo {X Y : Type*} [PseudoMetricSpace X]
   le_mul_infDist hs fun _ hy ↦ (infDist_le_dist_of_mem (hst hy)).trans (hf.dist_le_mul _ _)
 
 end LipschitzWith
+
+namespace Metric
+
+section Image2
+
+variable {X Y Z : Type*} {K₁ K₂ : ℝ≥0}
+
+section PseudoEMetricSpace
+
+variable [PseudoEMetricSpace X] [PseudoEMetricSpace Y] [PseudoEMetricSpace Z] {f : X → Y → Z}
+
+/-- If `f · y` is `K₁`-Lipschitz on `insert x s` and `f a` is `K₂`-Lipschitz on `insert y t` for
+every `a ∈ s`, the extended distance from `f x y` to the image of `s × t` under `f` is at most
+`K₁ * infEDist x s + K₂ * infEDist y t`. If `K₁ = 0` the set `s` must be nonempty, and if `K₂ = 0`
+the set `t`, since the distance to the empty set is `∞` and `0 * ∞ = 0`. -/
+theorem infEDist_image2_le {x : X} {y : Y} {s : Set X} {t : Set Y}
+    (hf₁ : LipschitzOnWith K₁ (f · y) (insert x s))
+    (hf₂ : ∀ a ∈ s, LipschitzOnWith K₂ (f a) (insert y t))
+    (hK₁ : K₁ = 0 → s.Nonempty) (hK₂ : K₂ = 0 → t.Nonempty) :
+    infEDist (f x y) (image2 f s t) ≤ K₁ * infEDist x s + K₂ * infEDist y t := by
+  have h₁ : K₁ * infEDist x s = ⨅ a : s, K₁ * edist x a := by
+    rw [infEDist, iInf_subtype', ENNReal.mul_iInf' (fun h ↦ absurd h ENNReal.coe_ne_top)
+      fun h ↦ (hK₁ (ENNReal.coe_eq_zero.1 h)).to_subtype]
+  have h₂ : K₂ * infEDist y t = ⨅ b : t, K₂ * edist y b := by
+    rw [infEDist, iInf_subtype', ENNReal.mul_iInf' (fun h ↦ absurd h ENNReal.coe_ne_top)
+      fun h ↦ (hK₂ (ENNReal.coe_eq_zero.1 h)).to_subtype]
+  rw [h₁, h₂]
+  refine ENNReal.le_iInf_add_iInf fun a b ↦ ?_
+  exact (infEDist_le_edist_of_mem (mem_image2_of_mem a.property b.property)).trans
+    ((edist_triangle _ (f a y) _).trans (add_le_add
+      (hf₁ (mem_insert _ _) (mem_insert_of_mem _ a.property))
+      (hf₂ a a.property (mem_insert _ _) (mem_insert_of_mem _ b.property))))
+
+/-- If `f` is Lipschitz in each variable on the unions `s₁ ∪ t₁` and `s₂ ∪ t₂`, with constants `K₁`
+and `K₂`, the Hausdorff extended distance between the images of `s₁ × s₂` and `t₁ × t₂` under `f` is
+at most `K₁ * hausdorffEDist s₁ t₁ + K₂ * hausdorffEDist s₂ t₂`. If a constant is `0`, both sets of
+its variable must be nonempty, as for `Metric.infEDist_image2_le`. -/
+theorem hausdorffEDist_image2_le {s₁ t₁ : Set X} {s₂ t₂ : Set Y}
+    (hf₁ : ∀ b ∈ s₂ ∪ t₂, LipschitzOnWith K₁ (f · b) (s₁ ∪ t₁))
+    (hf₂ : ∀ a ∈ s₁ ∪ t₁, LipschitzOnWith K₂ (f a) (s₂ ∪ t₂))
+    (hK₁ : K₁ = 0 → s₁.Nonempty ∧ t₁.Nonempty) (hK₂ : K₂ = 0 → s₂.Nonempty ∧ t₂.Nonempty) :
+    hausdorffEDist (image2 f s₁ s₂) (image2 f t₁ t₂) ≤
+      K₁ * hausdorffEDist s₁ t₁ + K₂ * hausdorffEDist s₂ t₂ := by
+  refine hausdorffEDist_le_of_infEDist ?_ ?_ <;> refine forall_mem_image2.2 fun x hx y hy ↦ ?_
+  · refine (infEDist_image2_le ((hf₁ y (.inl hy)).mono ?_)
+      (fun a ha ↦ (hf₂ a (.inr ha)).mono ?_) (hK₁ · |>.2) (hK₂ · |>.2)).trans ?_
+    · exact insert_subset (.inl hx) subset_union_right
+    · exact insert_subset (.inl hy) subset_union_right
+    · gcongr <;> exact infEDist_le_hausdorffEDist_of_mem ‹_›
+  · rw [hausdorffEDist_comm (s := s₁), hausdorffEDist_comm (s := s₂)]
+    refine (infEDist_image2_le ((hf₁ y (.inr hy)).mono ?_)
+      (fun a ha ↦ (hf₂ a (.inl ha)).mono ?_) (hK₁ · |>.1) (hK₂ · |>.1)).trans ?_
+    · exact insert_subset (.inr hx) subset_union_left
+    · exact insert_subset (.inr hy) subset_union_left
+    · gcongr <;> exact infEDist_le_hausdorffEDist_of_mem ‹_›
+
+end PseudoEMetricSpace
+
+section PseudoMetricSpace
+
+variable [PseudoMetricSpace X] [PseudoMetricSpace Y] [PseudoMetricSpace Z]
+
+/-- The real form of `Metric.infEDist_image2_le`. It holds for all constants and all sets, also
+empty ones, since `infDist x ∅ = 0`. -/
+theorem infDist_image2_le {f : X → Y → Z} {x : X} {y : Y} {s : Set X} {t : Set Y}
+    (hf₁ : LipschitzOnWith K₁ (f · y) (insert x s))
+    (hf₂ : ∀ a ∈ s, LipschitzOnWith K₂ (f a) (insert y t)) :
+    infDist (f x y) (image2 f s t) ≤ K₁ * infDist x s + K₂ * infDist y t := by
+  have h₀ : 0 ≤ K₁ * infDist x s + K₂ * infDist y t :=
+    add_nonneg (mul_nonneg K₁.coe_nonneg infDist_nonneg) (mul_nonneg K₂.coe_nonneg infDist_nonneg)
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · rwa [image2_empty_left, infDist_empty]
+  rcases t.eq_empty_or_nonempty with rfl | ht
+  · rwa [image2_empty_right, infDist_empty]
+  have h₁ : K₁ * infEDist x s ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top (infEDist_ne_top hs)
+  have h₂ : K₂ * infEDist y t ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top (infEDist_ne_top ht)
+  simpa only [infDist, ENNReal.toReal_add h₁ h₂, ENNReal.toReal_mul, ENNReal.coe_toReal] using
+    ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨h₁, h₂⟩)
+      (infEDist_image2_le hf₁ hf₂ (fun _ ↦ hs) fun _ ↦ ht)
+
+/-- **The distance to a set closed under a binary operation.** If `f a b ∈ C` for `a, b ∈ C`, and
+`f` is Lipschitz in each variable as in `Metric.infDist_image2_le`, then
+`infDist (f x y) C ≤ K₁ * infDist x C + K₂ * infDist y C`. The set `C` may be empty. -/
+theorem infDist_le_of_image2_subset {f : X → X → X} {C : Set X} (hC : image2 f C C ⊆ C) {x y : X}
+    (hf₁ : LipschitzOnWith K₁ (f · y) (insert x C))
+    (hf₂ : ∀ a ∈ C, LipschitzOnWith K₂ (f a) (insert y C)) :
+    infDist (f x y) C ≤ K₁ * infDist x C + K₂ * infDist y C := by
+  rcases C.eq_empty_or_nonempty with rfl | hne
+  · simp only [infDist_empty, mul_zero, add_zero, le_refl]
+  · exact (infDist_le_infDist_of_subset hC (hne.image2 hne)).trans (infDist_image2_le hf₁ hf₂)
+
+end PseudoMetricSpace
+
+end Image2
+
+end Metric
 
 /-- A continuous map `g` from a nonempty compact space into a pseudometric space has a nearest point
 to every `y`: some value `g x` minimises the distance from `y` to the values of `g`. -/

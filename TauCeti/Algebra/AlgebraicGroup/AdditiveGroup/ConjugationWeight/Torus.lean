@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
-public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
@@ -34,6 +34,9 @@ results hold over `ℤ` and for points with values in rings with nilpotents.
   through a character can be checked on the coordinates of points with values in commutative rings.
 * `BialgHom.HasConjugationWeight.comp_uliftCoordinateRingIso`: for a split torus with coordinates
   indexed by `Fin n`, lifting the indices to another universe lifts the character.
+* `BialgHom.HasConjugationWeight.coeff_weightProj`: if `X` is a group, then the restriction along
+  `x` of the component of weight `χ` of a function on `G`, for the conjugation action of `D(X)`,
+  consists of the terms of degree `n` with `αⁿ = χ`.
 
 ## References
 
@@ -140,5 +143,66 @@ theorem HasConjugationWeight.comp_uliftCoordinateRingIso {R : Type u} [CommRing 
   have h' := h.mapDomainBialgHom_comp e.toMonoidHom
   rw [← hπ, MulEquiv.coe_toMonoidHom, SplitTorus.toMultiplicative_domCongr_weightCharacter] at h'
   simpa only [Equiv.symm_symm, Equiv.ulift_apply] using h'
+
+section Conjugation
+
+open scoped TensorProduct
+
+variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
+  {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+
+/-- **A homomorphism of weight `α` is equivariant.** If `D(X)` normalizes `x : 𝔾ₐ → G` through `α`,
+then restriction of functions along `x` takes the conjugation action of `D(X)` on `G` to the action
+of `D(X)` on `𝔾ₐ` that multiplies the coordinate by `α`. -/
+theorem HasConjugationWeight.map_comp_conjugationCoactAlgHom (h : x.HasConjugationWeight π α) :
+    (Algebra.TensorProduct.map x.toAlgHom (.id R (MonoidAlgebra R X))).comp
+        π.conjugationCoactAlgHom =
+      (gaPointsMulEquiv.symm (.ofAdd
+        (SymmetricAlgebra.ι R R 1 ⊗ₜ[R] MonoidAlgebra.single α (1 : R)))).ofConv.comp
+          x.toAlgHom := by
+  -- The inclusion of the first tensor factor is the universal point of `𝔾ₐ`.
+  have hι : (toConv Algebra.TensorProduct.includeLeft :
+      WithConv (SymmetricAlgebra R R →ₐ[R] SymmetricAlgebra R R ⊗[R] MonoidAlgebra R X)) =
+        gaPointsMulEquiv.symm (.ofAdd (SymmetricAlgebra.ι R R 1 ⊗ₜ[R] 1)) := by
+    rw [MulEquiv.eq_symm_apply, ← ofAdd_toAdd (gaPointsMulEquiv _), toAdd_gaPointsMulEquiv,
+      ofConv_toConv, Algebra.TensorProduct.includeLeft_apply]
+  have hx : (toConv (Algebra.TensorProduct.includeLeft.comp x.toAlgHom) :
+      WithConv (H →ₐ[R] SymmetricAlgebra R R ⊗[R] MonoidAlgebra R X)) =
+        x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (SymmetricAlgebra.ι R R 1 ⊗ₜ[R] 1))) := by
+    rw [← hι, mapDomain_apply, ofConv_toConv]
+  rw [comp_conjugationCoactAlgHom, Algebra.TensorProduct.map_comp_includeRight,
+    Algebra.TensorProduct.map_comp_includeLeft, hx,
+    mul_inv_eq_of_eq_mul (h.mapDomain_mul_mapDomain _ _), mapDomain_apply]
+  simp
+
+/-- **Weight components along a homomorphism of weight `α`.** Let `D(X)` normalize `x : 𝔾ₐ → G`
+through `α`, and let `a_χ` be the component of weight `χ` of a function `a` on `G`, for the
+conjugation action of `D(X)`. The coefficient of `a_χ ∘ x` in degree `n` is that of `a ∘ x` if
+`αⁿ = χ`, and it vanishes otherwise. -/
+theorem HasConjugationWeight.coeff_weightProj [DecidableEq X] (h : x.HasConjugationWeight π α)
+    (n : ℕ) (χ : X) (a : H) :
+    letI := π.conjugationComoduleAlgebra
+    coeff R n (x (Comodule.weightProj R X H χ a)) = if α ^ n = χ then coeff R n (x a) else 0 := by
+  let := π.conjugationComoduleAlgebra
+  let L := LinearMap.mul' R R ∘ₗ TensorProduct.map (coeff R n) (Comodule.monoidCoeff R X χ)
+  have hL (t : H ⊗[R] MonoidAlgebra R X) :
+      coeff R n (x (LinearMap.tensorComponent (Comodule.monoidCoeff R X χ) t)) =
+        L (Algebra.TensorProduct.map x.toAlgHom (.id R _) t) := by
+    induction t using TensorProduct.inductionOn with
+    | add t u ht hu => simp only [map_add, ht, hu]
+    | tmul b m => simp [L, mul_comm]
+  -- Compare the two sides on the monomials in the coordinate of `𝔾ₐ`.
+  have hτ : L ∘ₗ (gaPointsMulEquiv.symm (.ofAdd (SymmetricAlgebra.ι R R 1 ⊗ₜ[R]
+      MonoidAlgebra.single α (1 : R)))).ofConv.toLinearMap =
+        if α ^ n = χ then coeff R n else 0 := by
+    refine (monomialBasis R).ext fun k ↦ ?_
+    by_cases hχ : α ^ n = χ <;> obtain rfl | hk := eq_or_ne k n <;>
+      simp [L, monomialBasis_apply, MonoidAlgebra.single_pow, Finsupp.single_apply, *]
+  rw [Comodule.weightProj_apply, conjugationComoduleAlgebra_coact_apply, hL, ← AlgHom.comp_apply,
+    h.map_comp_conjugationCoactAlgHom, AlgHom.comp_apply, coe_toAlgHom,
+    ← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, hτ]
+  split_ifs <;> simp
+
+end Conjugation
 
 end BialgHom

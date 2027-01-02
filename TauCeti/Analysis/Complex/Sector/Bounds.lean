@@ -84,6 +84,9 @@ The positive real ray tends to infinity in every such nonempty sector
 (`Complex.tendsto_ofReal_atTop_cobounded_sector`), and the ray `x e^{iθ}` does so in every closed
 sector `|arg z| ≤ θ'` with `|θ| ≤ θ'` (`Complex.tendsto_ofReal_mul_exp_mul_I_cobounded_sector`).
 
+For nonzero `z` with `|arg z| ≤ θ`, rotation by `φ` with `θ + |φ| < π` adds `φ` to the principal
+argument and bounds the absolute argument by `θ + |φ|`
+(`Complex.arg_mul_exp_mul_I_of_abs_arg_le`).
 Multiplication by `u ≠ 0` carries infinity along a set to infinity in a closed sector as soon as
 it carries the nonzero points of the set into the sector
 (`Complex.tendsto_const_mul_cobounded_sector`). For `c > 0`, `z ↦ (c z)⁻¹` carries infinity in a
@@ -579,6 +582,16 @@ end TauCeti
 namespace Complex
 
 open Filter Bornology Topology
+
+/-- Rotating a nonzero point of `|arg z| ≤ θ` by `φ` adds `φ` to the principal argument and
+keeps its absolute value at most `θ + |φ|` whenever this bound is strictly below `π`. -/
+theorem arg_mul_exp_mul_I_of_abs_arg_le {z : ℂ} {θ φ : ℝ} (hz0 : z ≠ 0) (hz : |arg z| ≤ θ)
+    (h : θ + |φ| < π) :
+    arg (z * exp (φ * I)) = arg z + φ ∧ |arg (z * exp (φ * I))| ≤ θ + |φ| := by
+  have hb := (abs_add_le (arg z) φ).trans (add_le_add_left hz |φ|)
+  obtain ⟨hl, hu⟩ := abs_lt.mp (hb.trans_lt h)
+  have he := (arg_mul_exp_mul_I_eq_add_iff (φ := φ) hz0).2 ⟨hl, hu.le⟩
+  exact ⟨he, he ▸ hb⟩
 
 /-- The ray `x e^{iθ}` tends to infinity in every closed sector `|arg z| ≤ θ'` with `|θ| ≤ θ'`. -/
 theorem tendsto_ofReal_mul_exp_mul_I_cobounded_sector {θ θ' : ℝ} (hθ : |θ| ≤ θ') :

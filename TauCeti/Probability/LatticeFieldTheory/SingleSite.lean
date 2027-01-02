@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.GeneralizedNormal.Moments
+import TauCeti.Probability.Distributions.Tilted
 
 /-!
 # The φ⁴, Gaussian and Ising single-site measures
@@ -179,22 +180,13 @@ private theorem toNNReal_one_div_two_mul_abs_ne_zero (hb : b < 0) :
 to `exp (b φ²)`, is the centred Gaussian of variance `1 / (2 |b|)`. -/
 theorem phi4Measure_zero_left (hb : b < 0) :
     phi4Measure 0 b = gaussianReal 0 (1 / (2 * |b|)).toNNReal := by
-  set v : ℝ≥0 := (1 / (2 * |b|)).toNNReal
-  have hv : (v : ℝ) = 1 / (2 * |b|) := Real.coe_toNNReal _ (by positivity)
-  have hv0 : v ≠ 0 := toNNReal_one_div_two_mul_abs_ne_zero hb
-  have hpdf : (fun φ ↦ ENNReal.ofReal ((√(2 * Real.pi * v))⁻¹ *
-      Real.exp (-0 * φ ^ 4 + b * φ ^ 2))) = gaussianPDF 0 v := by
+  have h : (fun φ : ℝ ↦ -0 * φ ^ 4 + b * φ ^ 2) = fun φ ↦ b * φ ^ 2 := by
     funext φ
-    rw [gaussianPDF, gaussianPDFReal, hv, abs_of_neg hb]
-    congr 3
-    field_simp
     ring
-  have : IsProbabilityMeasure (volume.withDensity fun φ ↦ ENNReal.ofReal
-      ((√(2 * Real.pi * v))⁻¹ * Real.exp (-0 * φ ^ 4 + b * φ ^ 2))) := by
-    rw [hpdf, ← gaussianReal_of_var_ne_zero 0 hv0]
-    infer_instance
-  rw [phi4Measure, Measure.tilted_eq_withDensity_of_isProbabilityMeasure (by fun_prop)
-    (c := (√(2 * Real.pi * v))⁻¹), hpdf, gaussianReal_of_var_ne_zero 0 hv0]
+  rw [phi4Measure, h, Probability.volume_tilted_mul_sq hb, abs_of_neg hb]
+  congr 2
+  rw [one_div, ← neg_mul]
+  ring
 
 /-- The Gaussian single-site measures `γ_b = ρ_{0,b}`, `b < 0`, are not admissible. -/
 theorem not_isAdmissible_phi4Measure_zero_left (hb : b < 0) : ¬ IsAdmissible (phi4Measure 0 b) := by

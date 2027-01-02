@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
@@ -83,6 +85,10 @@ trivial at complementary sets of places
   placed at `v` is upper triangular exactly if the given matrix is.
 * `IsDedekindDomain.FiniteAdeleRing.diag_ofAdicCompletionUpperTriangular`: the diagonal of an upper
   triangular matrix placed at `v`.
+* `IsDedekindDomain.FiniteAdeleRing.inverseTranspose_ofAdicCompletionGL`: the inverse transpose of
+  a matrix placed at `v` is its inverse transpose placed at `v`.
+* `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_mem_upperUnitriangularGroup_iff`: the matrix
+  `ofAdicCompletionGL K v g` is upper unitriangular exactly when `g` is.
 * `IsDedekindDomain.FiniteAdeleRing.range_ofAdicCompletionGL`: its range is the set of elements
   of `GL_n(𝔸ᶠ)` whose components away from `v` are `1`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_injective`,
@@ -256,6 +262,13 @@ theorem ofAdicCompletionMatrix_apply (v : HeightOneSpectrum R)
     ofAdicCompletionMatrix K v A = (A - 1).map (single K v) + 1 :=
   (rfl)
 
+/-- Off the diagonal, the entries of the matrix placed at `v` are the entries of `A` placed at
+`v`. -/
+theorem ofAdicCompletionMatrix_apply_of_ne (v : HeightOneSpectrum R)
+    (A : Matrix ι ι (v.adicCompletion K)) {i j : ι} (h : i ≠ j) :
+    ofAdicCompletionMatrix K v A i j = single K v (A i j) := by
+  simp [ofAdicCompletionMatrix_apply, h]
+
 /-- The component of `ofAdicCompletionMatrix K v A` at `v` is `A`. -/
 @[simp]
 theorem map_proj_ofAdicCompletionMatrix_self (v : HeightOneSpectrum R)
@@ -331,6 +344,20 @@ theorem map_proj_ofAdicCompletionGL_of_ne {u v : HeightOneSpectrum R} (h : u ≠
     GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) (ofAdicCompletionGL K v g) = 1 :=
   GeneralLinearGroup.ext fun i j ↦ by
     simpa using congr_fun₂ (map_proj_ofAdicCompletionMatrix_of_ne (K := K) h g.val) i j
+
+/-- The matrix with component `g` at `v` and `1` at every other place is upper unitriangular exactly
+when `g` is. -/
+@[simp high]
+theorem ofAdicCompletionGL_mem_upperUnitriangularGroup_iff {m : Type*} [Fintype m] [LinearOrder m]
+    (v : HeightOneSpectrum R) {g : GL m (v.adicCompletion K)} :
+    ofAdicCompletionGL K v g ∈ TauCeti.upperUnitriangularGroup m (FiniteAdeleRing R K) ↔
+      g ∈ TauCeti.upperUnitriangularGroup m (v.adicCompletion K) := by
+  simp only [TauCeti.UpperUnitriangularGroup.mem_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ (isUpperUnitriangular_iff _).2 ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩⟩
+  · simpa using h.map (proj K v)
+  · rw [coe_ofAdicCompletionGL, ofAdicCompletionMatrix_apply_of_ne v _ hij.ne',
+      h.isUpperTriangular hij, map_zero]
+  · simp [ofAdicCompletionMatrix_apply, h.apply_diag i]
 
 /-- **The local factors of a product are its factors**: for subgroups `U_v ≤ GL_n(K_v)`, a matrix
 at a single place `v`, extended by the identity, lies in `∏_w U_w` exactly when it lies
@@ -455,6 +482,18 @@ theorem diag_ofAdicCompletionUpperTriangular (b : upperTriangularGroup ι (v.adi
     simp [ofAdicCompletion_apply_of_ne K hu]
 
 end UpperTriangular
+
+/-- The inverse transpose of a matrix placed at `v` is its inverse transpose placed at `v`. -/
+@[simp]
+theorem inverseTranspose_ofAdicCompletionGL (v : HeightOneSpectrum R)
+    (g : GL ι (v.adicCompletion K)) :
+    GeneralLinearGroup.inverseTranspose (ofAdicCompletionGL K v g) =
+      ofAdicCompletionGL K v (GeneralLinearGroup.inverseTranspose g) := by
+  refine generalLinearGroup_ext fun w ↦ ?_
+  rw [GeneralLinearGroup.map_inverseTranspose]
+  obtain rfl | hw := eq_or_ne w v
+  · simp
+  · simp [map_proj_ofAdicCompletionGL_of_ne hw]
 
 /-- The projection to the component at `v` is a left inverse of `ofAdicCompletionGL K v`. -/
 theorem leftInverse_map_proj_ofAdicCompletionGL (v : HeightOneSpectrum R) :
