@@ -23,6 +23,8 @@ functions of an indeterminate moment problem.
   through `n`, as needed to propagate square summability between spectral parameters.
 * `nevAPoly_mul_nevDPoly_sub_nevBPoly_mul_nevCPoly` gives the determinant identity
   `Aₙ Dₙ - Bₙ Cₙ = 1`. Like variation of constants it holds even for vanishing entries.
+* `nevBPoly_mul_nevDPoly_sub_nevBPoly_mul_nevDPoly` changes the base point `w` of the kernel `Dₙ`:
+  `Bₙ(z,w) Dₙ(z',w) - Bₙ(z',w) Dₙ(z,w) = Dₙ(z,z')`, again for arbitrary entries.
 
 ## References
 
@@ -230,5 +232,19 @@ parameters (Schmüdgen 2017, Corollary 5.27). -/
     linear_combination ih +
       (z - w) * firstKindSeq a b z (n + 1) * secondKindSeq_succ_eq_nevCPoly_mul_sub a b n z w -
       (z - w) * secondKindSeq a b z (n + 1) * firstKindSeq_succ_eq_nevDPoly_mul_sub a b n z w
+
+/-- Change of base point for the first-kind kernel:
+`Bₙ(z,w) Dₙ(z',w) - Bₙ(z',w) Dₙ(z,w) = Dₙ(z,z')` for all spectral parameters `z, z', w`. -/
+theorem nevBPoly_mul_nevDPoly_sub_nevBPoly_mul_nevDPoly (z' : ℂ) :
+    nevBPoly a b n z w * nevDPoly a b n z' w - nevBPoly a b n z' w * nevDPoly a b n z w =
+      nevDPoly a b n z z' := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- The products of two increments cancel, and variation of constants evaluates the rest.
+    simp only [nevBPoly_succ, nevDPoly_succ]
+    linear_combination ih +
+      (z' - w) * firstKindSeq a b z' (n + 1) * firstKindSeq_succ_eq_nevDPoly_mul_sub a b n z w -
+      (z - w) * firstKindSeq a b z (n + 1) * firstKindSeq_succ_eq_nevDPoly_mul_sub a b n z' w
 
 end TauCeti.JacobiMatrix

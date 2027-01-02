@@ -386,6 +386,16 @@ theorem secondKindSeq_conj (a b : ℕ → ℝ) (z : ℂ) (n : ℕ) :
     secondKindSeq a b (starRingEnd ℂ z) n = starRingEnd ℂ (secondKindSeq a b z n) := by
   rw [secondKindSeq_apply, secondKindSeq_apply, aeval_conj]
 
+/-- The polynomials of the first kind are real at the origin. -/
+@[simp] theorem conj_firstKindSeq_zero (a b : ℕ → ℝ) (n : ℕ) :
+    starRingEnd ℂ (firstKindSeq a b 0 n) = firstKindSeq a b 0 n := by
+  rw [← firstKindSeq_conj, map_zero]
+
+/-- The polynomials of the second kind are real at the origin. -/
+@[simp] theorem conj_secondKindSeq_zero (a b : ℕ → ℝ) (n : ℕ) :
+    starRingEnd ℂ (secondKindSeq a b 0 n) = secondKindSeq a b 0 n := by
+  rw [← secondKindSeq_conj, map_zero]
+
 /-! ### The Green sum and the Wronskian -/
 
 /-- The Green sum `∑_{k ≤ n} ((τγ)ₖ βₖ - γₖ (τβ)ₖ) = W(γ, β)ₙ` (Schmüdgen 2017, Lemma 5.23). -/

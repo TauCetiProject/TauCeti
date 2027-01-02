@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Normed.Lp.Summable
 
 /-!
 # Termwise differentiation of locally uniformly convergent series
@@ -41,3 +43,17 @@ theorem HasSumLocallyUniformlyOn.deriv {ι E : Type*} [NormedAddCommGroup E] [No
     hU).congr fun I z hz ↦ ?_
   rw [Function.comp_apply]
   exact deriv_fun_sum fun k _ ↦ (hd k).differentiableAt (hU.mem_nhds hz)
+
+/-- Pairing a family of entire functions with square-summable weights gives an entire function
+if the family admits a square-summable majorant on a neighborhood of each point. -/
+theorem Memℓp.differentiable_tsum_mul {ι : Type*} {v : ι → ℂ} (hv : Memℓp v 2)
+    {F : ι → ℂ → ℂ} (hd : ∀ i, Differentiable ℂ (F i))
+    (hF : ∀ z : ℂ, ∃ U ∈ nhds z, ∃ g : ι → ℝ, Memℓp g 2 ∧ ∀ x ∈ U, ∀ i, ‖F i x‖ ≤ g i) :
+    Differentiable ℂ (fun z ↦ ∑' i, F i z * v i) := by
+  intro z
+  obtain ⟨U, hU, g, hg, hle⟩ := hF z
+  refine (Complex.differentiableOn_tsum_of_summable_norm (hg.summable_mul_of_two hv.norm)
+    (fun i ↦ ((hd i).mul_const (v i)).differentiableOn) isOpen_interior
+    fun i x hx ↦ ?_).differentiableAt (interior_mem_nhds.mpr hU)
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_right (hle x (interior_subset hx) i) (norm_nonneg _)

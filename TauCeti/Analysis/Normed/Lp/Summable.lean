@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.Normed.Lp.lpSpace
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 /-!
 # Absolute summability from ℓᵖ summability
@@ -26,3 +26,9 @@ theorem Summable.of_norm_rpow_of_le_one {ι : Type*} {E : ι → Type*}
     memℓp_gen (by simpa [hp] using hg)
   have he : ENNReal.ofReal p ≤ 1 := by simpa using ENNReal.ofReal_le_ofReal hp1
   exact (hm.of_exponent_ge he).summable_of_one
+
+/-- The pointwise product of two square-summable families is summable. -/
+theorem Memℓp.summable_mul_of_two {ι R : Type*} [NonUnitalNormedRing R] [CompleteSpace R]
+    {u v : ι → R} (hu : Memℓp u 2) (hv : Memℓp v 2) : Summable fun k ↦ u k * v k :=
+  .of_norm_bounded (lp.summable_mul (p := 2) (q := 2)
+    (by simpa using Real.HolderConjugate.two_two) ⟨u, hu⟩ ⟨v, hv⟩) fun _ ↦ norm_mul_le _ _
