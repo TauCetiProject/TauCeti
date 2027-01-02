@@ -9,13 +9,15 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.FiniteReflectionGroup
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # The root datum of a split reductive group
@@ -76,31 +78,17 @@ noncomputable section
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
 
-/-- Linear automorphisms of the character lattice, as automorphisms of the character group. -/
-private abbrev toCharacterAut (r : ℕ) :
-    ((ULift.{u} (Fin r) →₀ ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ)) →*
-      MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
-  MulDistribMulAction.toMulAut _ _
-
-private theorem toAdd_toCharacterAut_apply
-    (g : (ULift.{u} (Fin r) →₀ ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ))
-    (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :
-    (toCharacterAut r g χ).toAdd = g χ.toAdd :=
-  rfl
-
-private theorem toCharacterAut_injective : Function.Injective (toCharacterAut.{u} r) :=
-  fun _ _ h ↦ LinearEquiv.ext fun m ↦
-    Multiplicative.ofAdd.injective (DFunLike.congr_fun h (Multiplicative.ofAdd m))
-
 /-- The Weyl group over the algebraic closure, acting linearly on the character lattice. -/
 private def geometricWeylGroup (T : SplitMaximalTorus k H r) :
     Subgroup ((ULift.{u} (Fin r) →₀ ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ)) :=
   (BialgHom.weylGroup (T.baseChange (AlgebraicClosure k)).coordinateMap.hom
-    (T.baseChange (AlgebraicClosure k)).surjective).comap (toCharacterAut r)
+    (T.baseChange (AlgebraicClosure k)).surjective).comap
+      (mulAutMultiplicativeEquivIntLinearEquiv (ULift.{u} (Fin r) →₀ ℤ)).symm.toMonoidHom
 
 private theorem mem_geometricWeylGroup (T : SplitMaximalTorus k H r)
     {g : (ULift.{u} (Fin r) →₀ ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ)} :
-    g ∈ T.geometricWeylGroup ↔ toCharacterAut r g ∈
+    g ∈ T.geometricWeylGroup ↔
+      (mulAutMultiplicativeEquivIntLinearEquiv (ULift.{u} (Fin r) →₀ ℤ)).symm g ∈
       BialgHom.weylGroup (T.baseChange (AlgebraicClosure k)).coordinateMap.hom
         (T.baseChange (AlgebraicClosure k)).surjective :=
   Iff.rfl
@@ -110,18 +98,19 @@ private instance finite_geometricWeylGroup (T : SplitMaximalTorus k H r) :
   Finite.of_injective (fun g ↦ (⟨_, g.property⟩ :
       BialgHom.weylGroup (T.baseChange (AlgebraicClosure k)).coordinateMap.hom
         (T.baseChange (AlgebraicClosure k)).surjective)) fun _ _ h ↦
-    Subtype.ext (toCharacterAut_injective (congrArg Subtype.val h))
+    Subtype.ext ((mulAutMultiplicativeEquivIntLinearEquiv _).symm.injective
+      (congrArg Subtype.val h))
 
-/-- A Weyl group element acting by the reflection formula is the reflection. -/
-private theorem toCharacterAut_reflection_eq {α : ULift.{u} (Fin r) →₀ ℤ}
+/-- An automorphism of the character group given by the reflection formula is the reflection. -/
+private theorem symm_reflection_eq {α : ULift.{u} (Fin r) →₀ ℤ}
     {y : ULift.{u} (Fin r) → ℤ}
     (h : SplitTorus.dotPairing.flip y α = 2)
     {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
     (hw : ∀ χ, (w (Multiplicative.ofAdd χ)).toAdd = χ - SplitTorus.dotPairing χ y • α) :
-    toCharacterAut r (Module.reflection h) = w :=
+    (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection h) = w :=
   MulEquiv.ext fun χ ↦ Multiplicative.toAdd.injective <| by
-    rw [toAdd_toCharacterAut_apply, Module.reflection_apply, ← ofAdd_toAdd χ, hw, toAdd_ofAdd,
-      LinearMap.flip_apply]
+    rw [mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply, toAdd_ofAdd,
+      Module.reflection_apply, ← ofAdd_toAdd χ, hw, toAdd_ofAdd, LinearMap.flip_apply]
 
 /-- The roots, as elements of the character lattice written additively. -/
 private def rootEmbedding (T : SplitMaximalTorus k H r) :
@@ -138,13 +127,10 @@ private theorem apply_rootEmbedding_mem_range (T : SplitMaximalTorus k H r) :
     ∀ g ∈ T.geometricWeylGroup, ∀ α, g (T.rootEmbedding α) ∈ Set.range T.rootEmbedding := by
   intro g hg α
   have hK := T.nontrivialAdjointWeights_baseChange (AlgebraicClosure k)
-  exact ⟨⟨toCharacterAut r g α.val, hK.le <|
+  exact ⟨⟨(mulAutMultiplicativeEquivIntLinearEquiv _).symm g α.val, hK.le <|
     (BialgHom.mem_nontrivialAdjointWeights_apply_iff_of_mem_weylGroup _ _ hg _).mpr
-      (hK.ge α.property)⟩, rfl⟩
-
-private instance finite_nontrivialAdjointWeights (T : SplitMaximalTorus k H r) :
-    Finite (Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :=
-  (Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom).to_subtype
+      (hK.ge α.property)⟩, congrArg Multiplicative.toAdd
+        (mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply g α.val)⟩
 
 variable [CharZero k]
 
@@ -155,14 +141,14 @@ private theorem exists_reflection_mem_weylGroup [IsAlgClosed k]
     (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ}
     (hα : Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
     ∃ y, ∃ h : SplitTorus.dotPairing.flip y α = 2,
-      toCharacterAut r (Module.reflection h) ∈
+      (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection h) ∈
         BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
   obtain ⟨c, hcα, w, hw, hc⟩ := T.exists_reflection_mem_centralizerKerWeylGroup hH hα
   obtain ⟨y, hy⟩ := (LinearMap.IsPerfPair.bijective_right
     (SplitTorus.dotPairing (σ := ULift.{u} (Fin r)))).surjective c.toIntLinearMap
   have hyc (χ) : SplitTorus.dotPairing.flip y χ = c χ := LinearMap.congr_fun hy χ
   refine ⟨y, (hyc α).trans hcα, ?_⟩
-  rw [toCharacterAut_reflection_eq _ fun χ ↦ by rw [hc, ← hyc, LinearMap.flip_apply]]
+  rw [symm_reflection_eq _ fun χ ↦ by rw [hc, ← hyc, LinearMap.flip_apply]]
   exact T.centralizerKerWeylGroup_le_weylGroup α hw
 
 private theorem exists_reflection_mem_geometricWeylGroup
@@ -204,8 +190,8 @@ def rootDatum (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of 
       (ULift.{u} (Fin r) →₀ ℤ) (ULift.{u} (Fin r) → ℤ) :=
   .ofFiniteReflectionGroup SplitTorus.dotPairing T.rootEmbedding (T.corootVector hH)
     (T.dotPairing_corootVector hH)
-    (fun α ↦ T.apply_rootEmbedding_mem_range _ (T.reflection_corootVector_mem hH α))
     T.geometricWeylGroup (T.reflection_corootVector_mem hH)
+    (fun α ↦ T.apply_rootEmbedding_mem_range _ (T.reflection_corootVector_mem hH α))
 
 variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
   (T : SplitMaximalTorus k H r)
@@ -236,6 +222,7 @@ private theorem reflection_rootDatum_mem_geometricWeylGroup
 
 /-- Twice a root is not a root, so the root datum is reduced. -/
 instance isReduced_rootDatum : (T.rootDatum hH).IsReduced := by
+  have := (Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom).to_subtype
   refine (T.rootDatum hH).isReduced_of_forall_isIndivisible fun α ↦
     RootPairing.isIndivisible_iff.mpr fun β h ↦
       T.sq_notMem_nontrivialAdjointWeights hH β.property ?_
@@ -243,15 +230,6 @@ instance isReduced_rootDatum : (T.rootDatum hH).IsReduced := by
   refine Multiplicative.toAdd.injective ?_
   rw [rootDatum_root, rootDatum_root] at h
   exact ((toAdd_pow _ _).trans (ofNat_smul_eq_nsmul ℤ 2 _).symm).trans h.symm
-
-private theorem toMulAut_reflection_rootDatum
-    (α : Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
-    MulDistribMulAction.toMulAut (T.rootDatum hH).Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
-        (RootPairing.Equiv.reflection (T.rootDatum hH) α) =
-      toCharacterAut r ((T.rootDatum hH).reflection α) := by
-  rw [← RootPairing.Equiv.reflection_weightEquiv, ← RootPairing.Equiv.weightHom_apply]
-  exact MulEquiv.ext fun χ ↦ congrArg Multiplicative.ofAdd
-    (RootPairing.Equiv.weightHom_apply_eq_smul (T.rootDatum hH) _ χ.toAdd).symm
 
 /-- **The reflections of the root datum are induced by points normalizing the torus**, over the
 algebraic closure. -/
@@ -261,7 +239,7 @@ theorem toMulAut_reflection_rootDatum_mem_weylGroup_baseChange
         (RootPairing.Equiv.reflection (T.rootDatum hH) α) ∈
       BialgHom.weylGroup (T.baseChange (AlgebraicClosure k)).coordinateMap.hom
         (T.baseChange (AlgebraicClosure k)).surjective := by
-  rw [toMulAut_reflection_rootDatum]
+  rw [← RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection]
   exact T.reflection_rootDatum_mem_geometricWeylGroup hH α
 
 /-- A finite group contains at most one reflection in a given root. -/
@@ -289,7 +267,8 @@ theorem coroot_rootDatum_eq_of_mem_weylGroup_baseChange
   refine (LinearMap.IsPerfPair.bijective_right
     (SplitTorus.dotPairing (σ := ULift.{u} (Fin r)))).injective ?_
   rw [← T.coroot'_rootDatum_eq_of_mem_geometricWeylGroup hH α hy' (by
-    rwa [mem_geometricWeylGroup, toCharacterAut_reflection_eq hy' h]), ← rootDatum_toLinearMap hH T]
+    rwa [mem_geometricWeylGroup, symm_reflection_eq hy' h]),
+    ← rootDatum_toLinearMap hH T]
 
 /-- **The Weyl group over the algebraic closure is the Weyl group of the root datum.** -/
 theorem weylGroup_baseChange_eq_map_weylGroup_rootDatum :
@@ -309,8 +288,8 @@ private theorem weylGroup_le_weylGroup_baseChange :
     BialgHom.weylGroup T.coordinateMap.hom T.surjective ≤
       BialgHom.weylGroup (T.baseChange (AlgebraicClosure k)).coordinateMap.hom
         (T.baseChange (AlgebraicClosure k)).surjective :=
-  BialgHom.weylGroup_le_weylGroup_of_baseChange _ _ _
-    (baseChange_coordinateMap_hom_one_tmul (AlgebraicClosure k) T)
+  fun _ hw ↦ BialgHom.mem_weylGroup_of_baseChange T.surjective _
+    (baseChange_coordinateMap_hom_one_tmul _ T) hw
 
 /-- **The points normalizing the torus act through the Weyl group of the root datum**, over any
 field of characteristic zero. -/
@@ -334,13 +313,13 @@ theorem weylGroup_eq_map_weylGroup_rootDatum [IsAlgClosed k] :
   -- The reflection found over `k` stays a reflection over the algebraic closure, so by uniqueness
   -- it is the reflection of the root datum.
   obtain ⟨y, hy, hw⟩ : ∃ y, ∃ hy : SplitTorus.dotPairing.flip y ((T.rootDatum hH).root α) = 2,
-      toCharacterAut r (Module.reflection hy) ∈
+      (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection hy) ∈
         BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
     rw [rootDatum_root]
     exact T.exists_reflection_mem_weylGroup hH α.property
   have h := T.coroot'_rootDatum_eq_of_mem_geometricWeylGroup hH α hy
     (T.weylGroup_le_weylGroup_baseChange hw)
-  rw [toMulAut_reflection_rootDatum]
+  rw [← RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection]
   convert hw using 2
   ext1 χ
   rw [RootPairing.reflection_apply, Module.reflection_apply, h]

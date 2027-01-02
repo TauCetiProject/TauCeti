@@ -97,22 +97,6 @@ theorem _root_.Derivation.algEquivSelf_apply_single_one {R B X : Type*} [CommSem
       (d (MonoidAlgebra.single 1 1)) = 0 := by
   rw [← MonoidAlgebra.one_def, d.map_one_eq_zero, map_zero]
 
-/-- **The differential of a power of a character** is the corresponding multiple of the differential
-of the character. -/
-theorem _root_.Derivation.algEquivSelf_apply_single_pow {R B X : Type*} [CommSemiring R]
-    [CommSemiring B] [Algebra R B] [CommMonoid X]
-    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
-    (x : X) (n : ℕ) :
-    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
-        (d (MonoidAlgebra.single (x ^ n) 1)) =
-      n * Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
-        (d (MonoidAlgebra.single x 1)) := by
-  have h : MonoidAlgebra.single (x ^ n) (1 : R) = MonoidAlgebra.single x 1 ^ n := by
-    rw [MonoidAlgebra.single_pow, one_pow]
-  rw [h, d.leibniz_pow, map_nsmul,
-    Bialgebra.CounitAlgebra.algEquivSelf_smul, MonoidAlgebra.single_pow, one_pow,
-    MonoidAlgebra.counit_single, CommSemiring.counit_apply, map_one, one_mul, nsmul_eq_mul]
-
 /-- The differential of a product of characters is the sum of their differentials. -/
 theorem _root_.Derivation.algEquivSelf_apply_single_mul {R B X : Type*} [CommSemiring R]
     [Semiring B] [Algebra R B] [CommMonoid X]

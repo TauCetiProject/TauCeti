@@ -105,9 +105,7 @@ theorem exists_mem_centralizerKerWeylGroup_ne_one
     (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ}
     (hα : Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
     ∃ w ∈ T.centralizerKerWeylGroup α, w ≠ 1 := by
-  obtain ⟨ψ, hψ⟩ := SplitTorus.exists_forall_pairing_ne_zero
-    (Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom)
-    (fun h ↦ ((Derivation.mem_nontrivialAdjointWeights ..).mp h).1 rfl)
+  obtain ⟨ψ, hψ⟩ := T.coordinateMap.hom.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
   obtain ⟨C₁, hC₁, hZ₁, hT₁, hpos₁⟩ :=
     T.exists_isBorelCandidate_centralizerKerHopfIdeal_le hH α hψ
   obtain ⟨C₂, hC₂, hZ₂, hT₂, hpos₂⟩ :=
