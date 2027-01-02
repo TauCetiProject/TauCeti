@@ -20,8 +20,9 @@ characteristic `p` this allows every base ring whose image lies in `A ^ p`.
 
 ## Main results
 
-* `KaehlerDifferential.map_bijective_of_forall_D_algebraMap_eq_zero`: `Ω[A⁄R] → Ω[A⁄S]` is
-  bijective when `d` over `R` vanishes on the image of `S`.
+* `KaehlerDifferential.map_bijective_of_forall_D_algebraMap_eq_zero` and
+  `KaehlerDifferential.equivOfForallDAlgebraMapEqZero`: `Ω[A⁄R] ≃ₗ[A] Ω[A⁄S]` when `d` over `R`
+  vanishes on the image of `S`.
 * `KaehlerDifferential.map_bijective_of_formallyUnramified_base`: this holds when `S/R` is formally
   unramified, and `KaehlerDifferential.equivOfFormallyUnramifiedBase` is the resulting equivalence.
 
@@ -49,32 +50,53 @@ theorem map_bijective_of_forall_D_algebraMap_eq_zero (h : ∀ s : S, D R A (alge
   obtain ⟨y, rfl⟩ := (exact_mapBaseChange_map R S A x).1 hx
   rw [h0, LinearMap.zero_apply]
 
+/-- The canonical identification `Ω[A⁄R] ≃ₗ[A] Ω[A⁄S]` when `D R A` vanishes on the image of
+`S`. -/
+def equivOfForallDAlgebraMapEqZero (h : ∀ s : S, D R A (algebraMap S A s) = 0) :
+    Ω[A⁄R] ≃ₗ[A] Ω[A⁄S] :=
+  LinearEquiv.ofBijective (map R S A A)
+    (map_bijective_of_forall_D_algebraMap_eq_zero R S A h)
+
+/-- `equivOfForallDAlgebraMapEqZero` is the canonical map `KaehlerDifferential.map R S A A`. -/
+@[simp]
+theorem equivOfForallDAlgebraMapEqZero_apply (h : ∀ s : S, D R A (algebraMap S A s) = 0)
+    (x : Ω[A⁄R]) :
+    equivOfForallDAlgebraMapEqZero R S A h x = map R S A A x := by
+  simp only [equivOfForallDAlgebraMapEqZero, LinearEquiv.ofBijective_apply]
+
+/-- The inverse of `equivOfForallDAlgebraMapEqZero` preserves the differential of a function. -/
+@[simp]
+theorem equivOfForallDAlgebraMapEqZero_symm_D (h : ∀ s : S, D R A (algebraMap S A s) = 0)
+    (a : A) :
+    (equivOfForallDAlgebraMapEqZero R S A h).symm (D S A a) = D R A a := by
+  rw [LinearEquiv.symm_apply_eq]
+  simp
+
 variable [Algebra.FormallyUnramified R S]
 
 /-- Enlarging the base through a formally unramified algebra makes the canonical map
 on Kähler differentials bijective. -/
 theorem map_bijective_of_formallyUnramified_base :
-    Function.Bijective (map R S A A) := by
-  refine map_bijective_of_forall_D_algebraMap_eq_zero R S A fun s ↦ ?_
-  rw [← map_D R R S A, Subsingleton.elim (D R S s) 0, map_zero]
+    Function.Bijective (map R S A A) :=
+  map_bijective_of_forall_D_algebraMap_eq_zero R S A
+    (D_algebraMap_eq_zero_of_formallyUnramified R S A)
 
 /-- The canonical identification `Ω[A⁄R] ≃ₗ[A] Ω[A⁄S]` when `S/R` is formally
 unramified. -/
 def equivOfFormallyUnramifiedBase : Ω[A⁄R] ≃ₗ[A] Ω[A⁄S] :=
-  LinearEquiv.ofBijective (map R S A A)
-    (map_bijective_of_formallyUnramified_base R S A)
+  equivOfForallDAlgebraMapEqZero R S A
+    (D_algebraMap_eq_zero_of_formallyUnramified R S A)
 
 /-- The base comparison is the canonical map on Kähler differentials. -/
 @[simp]
 theorem equivOfFormallyUnramifiedBase_apply (x : Ω[A⁄R]) :
     equivOfFormallyUnramifiedBase R S A x = map R S A A x :=
-  (rfl)
+  equivOfForallDAlgebraMapEqZero_apply R S A _ x
 
 /-- The inverse base comparison preserves the differential of a function. -/
 @[simp]
 theorem equivOfFormallyUnramifiedBase_symm_D (a : A) :
-    (equivOfFormallyUnramifiedBase R S A).symm (D S A a) = D R A a := by
-  rw [LinearEquiv.symm_apply_eq]
-  simp
+    (equivOfFormallyUnramifiedBase R S A).symm (D S A a) = D R A a :=
+  equivOfForallDAlgebraMapEqZero_symm_D R S A _ a
 
 end KaehlerDifferential

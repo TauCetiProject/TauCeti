@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 import TauCeti.Algebra.Field.Subfield.Basic
+import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
 # Kähler differentials in prime characteristic and the Frobenius subfield
@@ -40,18 +41,8 @@ def kaehlerEquivFieldRangeFrobenius
     Ω[k⁄R] ≃ₗ[k] Ω[k⁄(frobenius k p).fieldRange] :=
   letI := (frobenius k p).fieldRange.restrictAlgebra hR
   haveI := (frobenius k p).fieldRange.isScalarTower_restrictAlgebra hR
-  let fwd : Ω[k⁄R] →ₗ[k] Ω[k⁄(frobenius k p).fieldRange] :=
-    KaehlerDifferential.map R (frobenius k p).fieldRange k k
-  let bwd : Ω[k⁄(frobenius k p).fieldRange] →ₗ[k] Ω[k⁄R] :=
-    ((D R k).ofMapAlgebraMap fun c ↦
-      (D R k).map_eq_zero_of_mem_fieldRange_frobenius c.property).liftKaehlerDifferential
-  LinearEquiv.ofLinearMap fwd bwd
-    (Derivation.liftKaehlerDifferential_unique _ _ (by
-      ext x
-      simp [fwd, bwd]))
-    (Derivation.liftKaehlerDifferential_unique _ _ (by
-      ext x
-      simp [fwd, bwd]))
+  equivOfForallDAlgebraMapEqZero R (frobenius k p).fieldRange k fun c ↦
+    (D R k).map_eq_zero_of_mem_fieldRange_frobenius c.property
 
 /-- `kaehlerEquivFieldRangeFrobenius` sends `D R k x` to `D (frobenius k p).fieldRange k x`. -/
 @[simp]
@@ -60,8 +51,8 @@ theorem kaehlerEquivFieldRangeFrobenius_D
     kaehlerEquivFieldRangeFrobenius p R k hR (D R k x) = D (frobenius k p).fieldRange k x := by
   let := (frobenius k p).fieldRange.restrictAlgebra hR
   have := (frobenius k p).fieldRange.isScalarTower_restrictAlgebra hR
-  rw [kaehlerEquivFieldRangeFrobenius, LinearEquiv.coe_ofLinearMap, KaehlerDifferential.map_D,
-    Algebra.algebraMap_self, RingHom.id_apply]
+  rw [kaehlerEquivFieldRangeFrobenius, equivOfForallDAlgebraMapEqZero_apply,
+    KaehlerDifferential.map_D, Algebra.algebraMap_self, RingHom.id_apply]
 
 /-- The inverse of `kaehlerEquivFieldRangeFrobenius` sends `D (frobenius k p).fieldRange k x` to
 `D R k x`. -/
@@ -72,8 +63,7 @@ theorem kaehlerEquivFieldRangeFrobenius_symm_D
       D R k x := by
   let := (frobenius k p).fieldRange.restrictAlgebra hR
   have := (frobenius k p).fieldRange.isScalarTower_restrictAlgebra hR
-  rw [kaehlerEquivFieldRangeFrobenius, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
-    Derivation.liftKaehlerDifferential_comp_D, Derivation.coe_ofMapAlgebraMap]
+  rw [kaehlerEquivFieldRangeFrobenius, equivOfForallDAlgebraMapEqZero_symm_D]
 
 end TauCeti
 

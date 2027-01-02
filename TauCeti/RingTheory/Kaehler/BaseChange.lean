@@ -40,8 +40,9 @@ For a formally unramified algebra `B` over `S`, the images of algebra generators
 over `A` give differentials spanning `Ω[B⁄A]`. For `S = A ⊗[R] C` one can use `1 ⊗ c`.
 
 The theorem `TauCeti.KaehlerDifferential.formallyUnramified_of_span_eq_top` adapts the criterion
-in the GromovWitten contributors' [`GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean` at pinned
-revision `f27f369076556f42df6f09bb02cdd802fc0bfa2f`](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean)
+in the GromovWitten contributors' `GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean`
+at pinned revision
+<https://github.com/Paul-Lez/GromovWitten/commit/f27f369076556f42df6f09bb02cdd802fc0bfa2f>
 (Apache 2.0). Its proof uses the existing Kähler base-change map,
 `Submodule.span_image_eq_top_of_surjective` and `Submodule.subsingleton_iff` to reduce the spanning
 family of killed differentials to vanishing of the target module, yielding
@@ -60,6 +61,8 @@ family of killed differentials to vanishing of the target module, yielding
 * `TauCeti.injective_mapBaseChange_of_subsingleton_h1Cotangent`
 * `TauCeti.injective_kaehlerDifferential_map_of_subsingleton_h1Cotangent`
 * `TauCeti.map_comp_mapBaseChange_eq_tensorKaehlerEquiv`
+* `KaehlerDifferential.D_algebraMap_eq_zero_of_formallyUnramified`: base differentials vanish
+  on the image of a formally unramified intermediate algebra.
 * `KaehlerDifferential.mapBaseChange_surjective_of_formallyUnramified`: if `B` is formally
   unramified over `A`, then `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is surjective.
 * `TauCeti.KaehlerDifferential.formallyUnramified_of_span_eq_top`: if `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]`
@@ -174,6 +177,14 @@ theorem map_comp_mapBaseChange_eq_tensorKaehlerEquiv (S : Type*) [CommRing S] [A
 end TauCeti
 
 namespace KaehlerDifferential
+
+/-- In a tower `R → S → A`, the `R`-differential vanishes on the image of a formally
+unramified `R`-algebra `S`. -/
+@[simp]
+theorem D_algebraMap_eq_zero_of_formallyUnramified (R S A : Type*) [CommRing R] [CommRing S]
+    [CommRing A] [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
+    [Algebra.FormallyUnramified R S] (s : S) : D R A (algebraMap S A s) = 0 := by
+  rw [← map_D R R S A, Subsingleton.elim (D R S s) 0, map_zero]
 
 /-- If `A` is formally unramified over `S`, then `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]` is surjective. This
 generalizes `KaehlerDifferential.mapBaseChange_surjective`, for `S → A` surjective. -/
@@ -326,7 +337,9 @@ theorem span_image_D_algebraMap_eq_top_of_adjoin_eq_top {A S B : Type*}
 /-- If `B` is formally unramified over `S`, the differentials over `A` of the images of `S`
 span `Ω[B⁄A]`. The maps from `A` and `S` to `B` need not form a tower.
 
-Adapted from Claude's [EtaleSliceGeneration.lean at f27f369](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/EtaleSliceGeneration.lean) (Apache 2.0). -/
+Adapted from Claude's `GromovWitten/AlgebraicGeometry/Stacks/EtaleSliceGeneration.lean` at
+<https://github.com/Paul-Lez/GromovWitten/commit/f27f369076556f42df6f09bb02cdd802fc0bfa2f>
+(Apache 2.0). -/
 theorem span_range_D_algebraMap_eq_top_of_formallyUnramified (A S B : Type*)
     [CommRing A] [CommRing S] [CommRing B] [Algebra A B] [Algebra S B]
     [Algebra.FormallyUnramified S B] :
@@ -354,7 +367,9 @@ theorem formallyUnramified_of_span_range_D_algebraMap_eq_top {A S B : Type*}
 /-- If `B` is formally unramified over `A ⊗[R] C`, the differentials over `A` of the images
 in `B` of the second factor `C` span `Ω[B⁄A]`.
 
-Adapted from Claude's [EtaleSliceGeneration.lean at f27f369](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/EtaleSliceGeneration.lean) (Apache 2.0). -/
+Adapted from Claude's `GromovWitten/AlgebraicGeometry/Stacks/EtaleSliceGeneration.lean` at
+<https://github.com/Paul-Lez/GromovWitten/commit/f27f369076556f42df6f09bb02cdd802fc0bfa2f>
+(Apache 2.0). -/
 theorem span_range_D_algebraMap_one_tmul_eq_top_of_formallyUnramified (R A C B : Type*)
     [CommSemiring R] [CommRing A] [CommSemiring C] [CommRing B]
     [Algebra R A] [Algebra R C] [Algebra A B] [Algebra (A ⊗[R] C) B]
