@@ -483,8 +483,12 @@ def universal : LogDGStructure β T
     simp [LogKaehlerDifferential.D_apply_eq_smul_dlog, Algebra.smul_def]
   d_dlog n := by simp
   dlog_of_mem ht := by simp [LogKaehlerDifferential.dlog_of_mem R β T ht]
-  commute_d s t := Algebra.commutes s _
-  commute_dlog s n := Algebra.commutes s _
+  commute_d s t := by
+    rw [IsScalarTower.toAlgHom_apply]
+    exact Algebra.commute_algebraMap_left s _
+  commute_dlog s n := by
+    rw [IsScalarTower.toAlgHom_apply]
+    exact Algebra.commute_algebraMap_left s _
   d_mul_self s := by simp
   dlog_mul_self n := by simp
 
@@ -577,7 +581,7 @@ end Apply
 
 /-- The identity of `(S, N)` induces the identity. -/
 @[simp]
-theorem map_id : map (AlgHom.id R S) (.id N) (fun _ ↦ rfl) T.comap_id.ge =
+theorem map_id : map (AlgHom.id R S) (.id N) (fun _ ↦ by simp) T.comap_id.ge =
     DGAlgHom.id (isDGAlgebra R β T) :=
   dgAlgHom_ext (fun s ↦ (map_algebraMap ..).trans (by simp)) fun n ↦
     (map_ι_dlog ..).trans (by simp)

@@ -651,11 +651,11 @@ theorem mapSemilinear_toAlgHom_apply [Algebra S S'] [IsScalarTower R S S'] (φ :
 /-- The identity of `(S, N)` induces the identity. -/
 @[simp]
 theorem mapSemilinear_id_apply (ω : LogKaehlerDifferential R β T) :
-    mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ rfl) T.comap_id.ge ω = ω := by
+    mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ by simp) T.comap_id.ge ω = ω := by
   induction ω using inductionOn with
-  | D s => exact mapSemilinear_D ..
-  | dlog n => exact mapSemilinear_dlog ..
-  | smul s ω h => exact (mapSemilinear_smul ..).trans (by rw [h, AlgHom.id_apply])
+  | D s => rw [mapSemilinear_D, AlgHom.id_apply]
+  | dlog n => rw [mapSemilinear_dlog, MonoidHom.id_apply]
+  | smul s ω h => rw [mapSemilinear_smul, h, AlgHom.id_apply]
   | add _ _ h₁ h₂ => rw [map_add, h₁, h₂]
 
 /-- The semilinear map induced by a composite of maps of prelog rings is the composite of the
