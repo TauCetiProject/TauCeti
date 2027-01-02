@@ -58,7 +58,8 @@ products of the increments of two right-continuous real functions is right-conti
 (`IsRightContinuous.of_sq_dist_le`).
 
 Stopping a right-continuous path at a deterministic horizon preserves right continuity
-(`IsRightContinuous.comp_min_const`).
+(`IsRightContinuous.comp_min_const`). Any function stopped at a time is right-continuous from that
+time on (`TauCeti.continuousWithinAt_Ici_comp_min_const`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
@@ -361,6 +362,14 @@ theorem IsRightContinuous.comp_min_const {X Y : Type*} [LinearOrder X] [Topologi
     IsRightContinuous fun t ↦ f (min t u) :=
   hf.comp_monotone (monotone_id.min monotone_const)
     (continuous_id.min continuous_const).isRightContinuous
+
+/-- A function stopped at `t` is right-continuous at every `x ≥ t`, whatever the function: it is
+constant on `[x, ∞)`. -/
+theorem TauCeti.continuousWithinAt_Ici_comp_min_const {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [TopologicalSpace Y] (f : X → Y) {t x : X} (h : t ≤ x) :
+    ContinuousWithinAt (fun s ↦ f (min s t)) (Ici x) x :=
+  (continuousWithinAt_const (b := f t)).congr
+    (fun y hy ↦ by rw [min_eq_right (h.trans hy)]) (by rw [min_eq_right h])
 
 /-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
 sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/

@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.Stieltjes.VectorMeasure
+import TauCeti.Probability.Process.Stieltjes.Pathwise
 import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 import TauCeti.MeasureTheory.VectorMeasure.Random
 import TauCeti.Probability.Martingale.Basic
@@ -319,7 +320,10 @@ theorem _root_.ProbabilityTheory.Locally.locally_martingale_setIntegral_stieltje
         ∂[B; ((hv ω).boundedVariationOn_comp_min t).stieltjesMeasure]) P := by
   obtain ⟨τ, hτ, hAτ⟩ := locally_iff_stopIndicator.1 hA
   refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
-  rw [stopIndicator_setIntegral_stieltjesMeasure hv hc (τ n)]
+  -- these integrals are Stieltjes integral processes, for which stopping is stopping the integrator
+  rw [← TauCeti.stieltjesIntegralProcess_eq_setIntegral hv,
+    TauCeti.stopIndicator_stieltjesIntegralProcess,
+    TauCeti.stieltjesIntegralProcess_eq_setIntegral fun ω ↦ (hv ω).stopIndicator]
   exact (hAτ n).1.martingale_setIntegral_stieltjesMeasure (fun ω ↦ (hv ω).stopIndicator)
     (fun ω ↦ (hc ω).stopIndicator) (hAτ n).2 hK hKC B
 

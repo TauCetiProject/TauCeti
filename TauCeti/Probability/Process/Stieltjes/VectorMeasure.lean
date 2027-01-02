@@ -7,14 +7,12 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
-public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Variation
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.Random
-import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -51,9 +49,7 @@ is measurable at time `t`, and so are the integrals over `(a, t]` of strongly pr
 the integral process is strongly adapted
 (`MeasureTheory.IsStronglyProgressive.stronglyAdapted_setIntegral_stieltjesMeasure`). The integrals
 of a bounded process are integrable if the variation of the path on `[a, t]` is
-(`MeasureTheory.StronglyAdapted.integrable_setIntegral_stieltjesMeasure`). Stopping the integral
-process at a random time amounts to stopping the integrator
-(`MeasureTheory.stopIndicator_setIntegral_stieltjesMeasure`).
+(`MeasureTheory.StronglyAdapted.integrable_setIntegral_stieltjesMeasure`).
 
 ## Provenance
 
@@ -270,39 +266,6 @@ theorem StronglyAdapted.integrable_setIntegral_stieltjesMeasure {P : Measure Ω}
         ((hv ω).variation_real_restrict_Ioc_stieltjesMeasure_univ (hc ω) hat).le)
       (fun p ↦ hKC p.1 p.2) B
   · simp [Ioc_eq_empty_of_le hta]
-
-/-- **Stopping a Stieltjes integral.** Stopping the integral process `t ↦ ∫_{(⊥, t]} B(K, dX)` at
-`τ`, and restricting it to the event `{τ > ⊥}`, amounts to doing so with the integrator `X`. The
-paths of the stopped integrator have bounded variation once stopped at any time by
-`LocallyBoundedVariationOn.stopIndicator`. -/
-theorem stopIndicator_setIntegral_stieltjesMeasure [OrderBot ι]
-    (hv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) (hc : ∀ ω, IsRightContinuous (X · ω))
-    (τ : Ω → WithTop ι) (K : ι → Ω → E) (B : E →L[ℝ] F →L[ℝ] G) :
-    stopIndicator τ (fun t ω ↦
-        ∫ᵛ s in Ioc ⊥ t, K s ω ∂[B; ((hv ω).boundedVariationOn_comp_min t).stieltjesMeasure]) =
-      fun t ω ↦ ∫ᵛ s in Ioc ⊥ t, K s ω
-        ∂[B; ((hv ω).stopIndicator (τ := τ).boundedVariationOn_comp_min t).stieltjesMeasure] := by
-  ext t ω
-  have hvτ := (hv ω).stopIndicator (τ := τ).boundedVariationOn_comp_min t
-  rcases eq_bot_or_bot_lt (τ ω) with hbot | hbot
-  · -- the stopped path is `0`
-    rw [stopIndicator_apply_of_eq_bot hbot, hvτ.restrict_Ioc_stieltjesMeasure_of_eq_comp_min hvτ
-      ((hc ω).stopIndicator.comp_min_const t) (c := ⊥)
-      fun x ↦ by simp only [stopIndicator_apply_of_eq_bot hbot]]
-    simp
-  -- otherwise the integrator is the path of `X` stopped at `u = min t (τ ω)`
-  rw [stopIndicator_apply, ite_eq_left hbot]
-  obtain ⟨u, hu, hut⟩ : ∃ u : ι, min (t : WithTop ι) (τ ω) = u ∧ u ≤ t := by
-    obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1
-      (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left (t : WithTop ι) (τ ω)))
-    exact ⟨u, hu.symm, WithTop.coe_le_coe.1 (hu ▸ min_le_left _ _)⟩
-  have hcoe (y : ι) : (y : WithTop ι).untopA = y := by simp
-  have h (x : ι) : stopIndicator τ X (min x t) ω = X (min (min x u) u) ω := by
-    rw [stopIndicator_apply, ite_eq_left hbot, WithTop.coe_min, min_assoc, hu, ← WithTop.coe_min,
-      hcoe, min_assoc, min_self]
-  rw [hu, hcoe, ((hv ω).boundedVariationOn_comp_min u)
-    |>.restrict_Ioc_stieltjesMeasure_of_eq_comp_min hvτ ((hc ω).comp_min_const u) h,
-    min_eq_right hut]
 
 end MeasureTheory
 

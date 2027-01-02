@@ -97,6 +97,11 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   `LocallyBoundedVariationOn.boundedVariationOn_comp_min`: a function of locally bounded variation
   stopped at a point has locally bounded variation, and bounded variation if the order has a bottom
   element.
+* `BoundedVariationOn.comp_min_const_of_Iic`: a function of bounded variation up to a point has
+  bounded variation once stopped at that point.
+* `LocallyBoundedVariationOn.boundedVariationOn_comp_min_of_Iic`: if the order has a bottom
+  element, a function of locally bounded variation up to a point has bounded variation once stopped
+  at that point.
 * `LipschitzOnWith.eVariationOn_Icc_le`: a `C`-Lipschitz map on `[a, b]` has total variation at
   most `C * (b - a)` there.
 * `eVariationOn.Icc_add_Icc_add_Icc`: for `a ≤ s ≤ t ≤ b`, the variation on `[a, b]` splits at `s`
@@ -534,14 +539,29 @@ theorem LocallyBoundedVariationOn.comp_min_const (hf : LocallyBoundedVariationOn
     eVariationOn.comp_le_of_monotoneOn f (min · t) ((monotone_id.min monotone_const).monotoneOn _)
       fun _ hs ↦ ⟨mem_univ _, min_le_min_right t hs.2.1, min_le_min_right t hs.2.2⟩
 
+/-- A function of bounded variation on `Iic t` has bounded variation once stopped at `t`. -/
+theorem BoundedVariationOn.comp_min_const_of_Iic {t : α} (hf : BoundedVariationOn f (Iic t)) :
+    BoundedVariationOn (fun s ↦ f (min s t)) univ :=
+  ne_top_of_le_ne_top hf <|
+    eVariationOn.comp_le_of_monotoneOn f (min · t) ((monotone_id.min monotone_const).monotoneOn _)
+      fun _ _ ↦ min_le_right _ _
+
+/-- A function of locally bounded variation on `Iic t`, in an order with a bottom element, has
+bounded variation once stopped at `t`. -/
+theorem LocallyBoundedVariationOn.boundedVariationOn_comp_min_of_Iic [OrderBot α] {t : α}
+    (hf : LocallyBoundedVariationOn f (Iic t)) :
+    BoundedVariationOn (fun s ↦ f (min s t)) univ :=
+  BoundedVariationOn.comp_min_const_of_Iic <| by
+    simpa only [Icc_bot, inter_self] using hf ⊥ t (mem_Iic.2 bot_le) self_mem_Iic
+
 /-- A function of locally bounded variation on an order with a bottom element has bounded variation
 once stopped at `t`. -/
 theorem LocallyBoundedVariationOn.boundedVariationOn_comp_min [OrderBot α]
     (hf : LocallyBoundedVariationOn f univ) (t : α) :
     BoundedVariationOn (fun s ↦ f (min s t)) univ :=
-  ne_top_of_le_ne_top (hf ⊥ t (mem_univ _) (mem_univ _)) <|
-    eVariationOn.comp_le_of_monotoneOn f (min · t) ((monotone_id.min monotone_const).monotoneOn _)
-      fun _ _ ↦ ⟨mem_univ _, bot_le, min_le_right _ _⟩
+  LocallyBoundedVariationOn.boundedVariationOn_comp_min_of_Iic
+    fun a b _ _ ↦ (hf a b (mem_univ _) (mem_univ _)).mono
+      (inter_subset_inter_left _ (subset_univ _))
 
 end Stopping
 

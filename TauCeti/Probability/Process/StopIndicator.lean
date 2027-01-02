@@ -129,6 +129,12 @@ theorem stopIndicator_apply (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : 
   rw [stopIndicator_eq_indicator]
   simp only [Set.indicator_apply, Set.mem_ofPred_eq, stoppedProcess]
 
+/-- On the paths where `⊥ < τ`, the process `stopIndicator τ X` is the stopped process `X^τ`. -/
+theorem stopIndicator_apply_of_bot_lt (h : ⊥ < τ ω) (X : ι → Ω → E) (t : ι) :
+    stopIndicator τ X t ω = stoppedProcess X τ t ω := by
+  rw [stopIndicator_eq_indicator]
+  exact Set.indicator_of_mem (by rwa [Set.mem_ofPred_eq]) _
+
 /-- The value at `(t, ω)` of the process `stopIndicator τ X` stopped at `σ`: the value of `X` at the
 smallest of `t`, `σ ω` and `τ ω` if `⊥ < τ ω`, and `0` otherwise. -/
 theorem stoppedProcess_stopIndicator_apply (σ τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
@@ -261,8 +267,7 @@ theorem stopIndicator_eq_of_covBy {a b : ι} (hab : a ⋖ b) (h : X a ω = X b �
 theorem stopIndicator_eq_stoppedProcess (hτ : ∀ ω, ⊥ < τ ω) :
     stopIndicator τ X = stoppedProcess X τ := by
   ext t ω
-  rw [stopIndicator_eq_indicator]
-  exact Set.indicator_of_mem (hτ ω) _
+  exact stopIndicator_apply_of_bot_lt (hτ ω) X t
 
 /-- At the initial time, `stopIndicator τ X` is `X ⊥` restricted to the event `{⊥ < τ}`. -/
 @[simp]
