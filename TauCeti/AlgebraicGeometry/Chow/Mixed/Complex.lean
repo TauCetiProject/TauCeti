@@ -164,6 +164,22 @@ lemma mixedCycleModule_obj (m : ℕ) :
     (mixedCycleModule k X j) _⦋m⦌ = mixedCubicalCycleModule k X j m :=
   (rfl)
 
+variable {k} in
+/-- Morphisms out of the simplicial cubical abelian group of mixed cycles agree if they agree on the
+mixed cycles of every cube degree `n` and simplex degree `m`. -/
+lemma mixedCycleModule_hom_ext {M : SimplicialObject (CubicalModule.{u} ℤ)}
+    {φ ψ : mixedCycleModule k X j ⟶ M}
+    (h : ∀ (n m : ℕ) (α : mixedCycles X j n m),
+      (φ.app (.op ⦋m⦌)).f n α = (ψ.app (.op ⦋m⦌)).f n α) : φ = ψ := by
+  ext l : 1
+  obtain ⟨l⟩ := l
+  induction l using SimplexCategory.rec with
+  | _ m =>
+    refine CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ ?_
+    -- The cubes are the mixed cycles by definition (`mixedCycleModule_obj` and
+    -- `mixedCubicalCycleModule_X`), which `rw` and `simp` do not see in the type of `α`.
+    exact h n m α
+
 /-- The term of bidegree `(n, m)` consists of the normalized mixed cycles. -/
 @[simp]
 lemma mixedCycleBicomplex_X_X (n m : ℕ) : ((mixedCycleBicomplex k X j).X n).X m =
