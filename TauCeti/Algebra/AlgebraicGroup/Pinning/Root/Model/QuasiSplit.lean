@@ -57,6 +57,9 @@ characters.
 * `TauCeti.HopfIdeal.IsBorel.exists_comapOfSurjective_eq_iff`: reductive groups over `k` with a
   Borel subgroup and a torus in it, which becomes split maximal over `L`, are classified by their
   based root data with the action of the automorphisms of `L`.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_iso_comapOfIso_eq_reindex_formCocycle_eq`: the cocycle
+  of a group with a stable pinning as a form of a group with a fixed pinning, for an isomorphism
+  which matches the pinnings.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_iso_formCocycle_eq` and
   `TauCeti.HopfIdeal.IsBorel.exists_iso_formCocycle_eq`: the cocycle of a group with a stable torus
   and Borel subgroup, and in particular of a quasi-split group, as a form of a group with a fixed

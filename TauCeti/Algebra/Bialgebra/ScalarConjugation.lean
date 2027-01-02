@@ -110,21 +110,15 @@ theorem scalarConj_baseChange (σ : K ≃ₐ[k] K) (f : A →ₐc[k] B) :
     Bialgebra.TensorProduct.map_toAlgHom, id_toAlgHom]
   exact (congrArg (σ • ·) (baseChangeMap_smul f.toAlgHom σ⁻¹ x)).trans (smul_inv_smul σ _)
 
-end BialgHom
-
-namespace BialgEquiv
-
-variable {k L H H' : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [Semiring H]
-  [Semiring H'] [Bialgebra k H] [Bialgebra k H'] (e : L ⊗[k] H ≃ₐc[L] L ⊗[k] H')
-
-/-- The condition `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))` says that the scalar conjugate of `e⁻¹` by `σ`
-is the composite of `e⁻¹` with the scalar extension of `γ`. -/
-theorem symm_one_tmul_eq_smul_iff {σ : L ≃ₐ[k] L} {γ : H' ≃ₐc[k] H'} :
-    (∀ h, e.symm (1 ⊗ₜ γ h) = σ • e.symm (1 ⊗ₜ h)) ↔
-      e.symm.toBialgHom.scalarConj σ =
-        e.symm.toBialgHom.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) γ.toBialgHom) := by
-  rw [← BialgHom.coe_toAlgHom_injective.eq_iff, ← (AlgHom.liftEquiv k L H' _).symm.injective.eq_iff,
+/-- The scalar conjugate of a morphism `f` by `σ` is the composite of `f` with the scalar extension
+of an endomorphism `γ` over the base ring exactly when, through `f`, the action of `σ` on the scalar
+factor is `γ` on the elements of the original algebra. -/
+theorem scalarConj_eq_comp_map_iff {σ : K ≃ₐ[k] K} {f : K ⊗[k] A →ₐc[K] K ⊗[k] B}
+    {γ : A →ₐc[k] A} :
+    f.scalarConj σ = f.comp (Bialgebra.TensorProduct.map (BialgHom.id K K) γ) ↔
+      ∀ a, f (1 ⊗ₜ γ a) = σ • f (1 ⊗ₜ a) := by
+  rw [← coe_toAlgHom_injective.eq_iff, ← (AlgHom.liftEquiv k K A _).symm.injective.eq_iff,
     AlgHom.ext_iff]
-  exact forall_congr' fun h ↦ by simp [eq_comm]
+  exact forall_congr' fun a ↦ by simp [eq_comm]
 
-end BialgEquiv
+end BialgHom

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # The action of the automorphisms of the base on a based root datum
@@ -85,13 +86,13 @@ theorem scalarConj_weylGroupEquiv (M : T.RootModel B b) (σ : L ≃ₐ[k] L) :
 
 section ScalarAction
 
-variable [Nontrivial L] (M : T.RootModel B b)
+variable (M : T.RootModel B b)
   (hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, T.scalarConj σ = T.reindex φ)
   (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B)
 
 /-- The action of the automorphisms of the base on the weight lattice, through their action on the
 characters of the torus. -/
-private noncomputable def weightAction : (L ≃ₐ[k] L) →* (X ≃ₗ[ℤ] X) where
+private noncomputable def weightAction [Nontrivial L] : (L ≃ₐ[k] L) →* (X ≃ₗ[ℤ] X) where
   toFun σ := M.characterEquiv.trans
     ((T.scalarAction hT σ).toAdd.toIntLinearEquiv.trans M.characterEquiv.symm)
   map_one' := by ext; simp
@@ -100,7 +101,7 @@ private noncomputable def weightAction : (L ≃ₐ[k] L) →* (X ≃ₗ[ℤ] X) 
 include hB in
 /-- The action of an automorphism of the base on the weight lattice comes from a based
 automorphism. -/
-private theorem exists_basedAut (σ : L ≃ₐ[k] L) :
+private theorem exists_basedAut [Nontrivial L] (σ : L ≃ₐ[k] L) :
     ∃ e ∈ b.basedAut, RootPairing.Equiv.weightHom P e = M.weightAction hT σ := by
   -- The identity of the group matches `T` with its conjugate by `σ⁻¹`, and acts as `σ`.
   have h : T.scalarConj σ⁻¹ = T.reindex (T.scalarAction hT σ).toAdd := by
@@ -120,6 +121,7 @@ be realized on a split maximal torus `T` and a closed subgroup `B` of `G_L`, bot
 automorphisms of `L` over `k`. These then act on the based root datum, through their action on the
 characters of `T`. -/
 noncomputable def scalarAction : (L ≃ₐ[k] L) →* b.basedAut :=
+  have : Nontrivial L := nontrivial_of_connectedSpace_primeSpectrum
   (RootPairing.autOfWeightAction (M.weightAction hT) fun σ ↦ MonoidHom.mem_range.mpr <|
     (M.exists_basedAut hT hB σ).imp fun _ h ↦ h.2).codRestrict b.basedAut fun σ ↦ by
       obtain ⟨e, he, h⟩ := M.exists_basedAut hT hB σ
@@ -128,7 +130,7 @@ noncomputable def scalarAction : (L ≃ₐ[k] L) →* b.basedAut :=
 
 /-- The action on the weight lattice is the action on the characters of the torus. -/
 @[simp]
-theorem characterEquiv_scalarAction_smul (σ : L ≃ₐ[k] L) (x : X) :
+theorem characterEquiv_scalarAction_smul [Nontrivial L] (σ : L ≃ₐ[k] L) (x : X) :
     M.characterEquiv ((M.scalarAction hT hB σ : P.Aut) • x) =
       (T.scalarAction hT σ).toAdd (M.characterEquiv x) := by
   rw [scalarAction, MonoidHom.codRestrict_apply, RootPairing.autOfWeightAction_smul]
@@ -137,7 +139,7 @@ theorem characterEquiv_scalarAction_smul (σ : L ≃ₐ[k] L) (x : X) :
 variable {M hT hB} in
 /-- The based automorphism by which an automorphism of the base acts is determined by the action on
 the characters of the torus. -/
-theorem scalarAction_eq_iff {σ : L ≃ₐ[k] L} {a : b.basedAut} :
+theorem scalarAction_eq_iff [Nontrivial L] {σ : L ≃ₐ[k] L} {a : b.basedAut} :
     M.scalarAction hT hB σ = a ↔
       ∀ x, (T.scalarAction hT σ).toAdd (M.characterEquiv x) =
         M.characterEquiv ((a : P.Aut) • x) := by
@@ -173,7 +175,7 @@ theorem symm_scalarAction_trans_eq_iff [Nontrivial L] {ι' X' Y' : Type*} [AddCo
 /-- **An isomorphism over `k` is equivariant on characters.** Let an isomorphism of groups over `k`
 match the stable tori `T` and `T'` over `L`, and let it act on the characters as the isomorphism `ε`
 of root data. Then `ε` intertwines the actions of the automorphisms of `L` over `k`. -/
-theorem weightEquiv_scalarAction_smul [Nontrivial L] {ι' X' Y' : Type*} [AddCommGroup X']
+theorem weightEquiv_scalarAction_smul {ι' X' Y' : Type*} [AddCommGroup X']
     [AddCommGroup Y'] {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
     [Module.Projective k (Bialgebra.CotangentSpace k H')] {P' : RootDatum ι' X' Y'} {b' : P'.Base}
     {T' : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H') r}
@@ -184,6 +186,7 @@ theorem weightEquiv_scalarAction_smul [Nontrivial L] {ι' X' Y' : Type*} [AddCom
     (σ : L ≃ₐ[k] L) (x : X) :
     ε.weightEquiv ((M.scalarAction hT hB σ : P.Aut) • x) =
       (M'.scalarAction hT' hB' σ : P'.Aut) • ε.weightEquiv x := by
+  have : Nontrivial L := nontrivial_of_connectedSpace_primeSpectrum
   refine (M.symm_scalarAction_trans_eq_iff M' ε σ).mp ?_ x
   have h := comapOfIso_scalarConjIso_eq_reindex hf (T.scalarConj_eq_reindex_scalarAction hT σ)
     (T'.scalarConj_eq_reindex_scalarAction hT' σ)

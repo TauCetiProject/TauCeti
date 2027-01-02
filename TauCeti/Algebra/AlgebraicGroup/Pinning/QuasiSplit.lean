@@ -35,8 +35,9 @@ An isomorphism of `G_L` with a split group which matches this pinning with one d
 exhibits `G` as a form of the split group whose cocycle takes values in the pinned automorphisms;
 see `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`. If the split group has the
 same based root datum, there is such an isomorphism; see
-`TauCeti.HopfIdeal.IsBorel.exists_isPinnedTwist` in the file
-`TauCeti/Algebra/AlgebraicGroup/Pinning/Root/Model/QuasiSplit.lean`.
+`TauCeti.SplitMaximalTorus.RootModel.exists_iso_comapOfIso_eq_reindex_formCocycle_eq` in the file
+`TauCeti/Algebra/AlgebraicGroup/Pinning/Root/Model/QuasiSplit.lean`. So `G` is a pinned twist of the
+split group (`TauCeti.HopfIdeal.IsBorel.exists_isPinnedTwist` in the same file).
 
 ## Main declarations
 
