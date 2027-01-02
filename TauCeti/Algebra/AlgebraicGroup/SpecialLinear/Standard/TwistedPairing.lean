@@ -52,8 +52,11 @@ local notation "V₂" => FGComoduleCat.of (R := R) (C := coordinateHopfAlgebra R
 local notation "V₂ᶻ" => Functor.obj (toTwisted (centralTwist R)) V₂
 
 /-- **The self-duality of the standard representation in the twist**: the coevaluation of
-`standardPairing` and the negative of its evaluation. -/
-@[implicit_reducible]
+`standardPairing` and the negative of its evaluation.
+
+Marked `@[expose]` so that the results on `AssociatorTwist.ofInvolutionExactPairing`, such as its
+Kauffman crossing and its image under a functor, apply to it in other modules. -/
+@[expose, implicit_reducible]
 noncomputable def twistedStandardPairing : ExactPairing V₂ᶻ V₂ᶻ :=
   ofInvolutionExactPairing R (centralInvolution_hom_comp_hom R) V₂ V₂
 
