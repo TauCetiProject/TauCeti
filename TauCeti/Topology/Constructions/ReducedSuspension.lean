@@ -117,10 +117,11 @@ theorem map_fst_mem_reducedSuspensionLocus {Y : Type v} {y₀ : Y} {f : X → Y}
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr h)
 
-/-- The collapsed locus `X × ∂I ∪ {x₀} × I` of the cylinder is closed. -/
-theorem isClosed_reducedSuspensionLocus [T1Space X] : IsClosed (reducedSuspensionLocus X x₀) := by
+/-- The collapsed locus `X × ∂I ∪ {x₀} × I` of the cylinder is closed when the basepoint is. -/
+theorem isClosed_reducedSuspensionLocus (hx₀ : IsClosed ({x₀} : Set X)) :
+    IsClosed (reducedSuspensionLocus X x₀) := by
   simp only [reducedSuspensionLocus, Set.ofPred_or]
-  exact (isClosed_singleton.preimage continuous_fst).union
+  exact (hx₀.preimage continuous_fst).union
     ((isClosed_eq continuous_snd continuous_const).union
       (isClosed_eq continuous_snd continuous_const))
 

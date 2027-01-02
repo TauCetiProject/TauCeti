@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homotopy
 public import TauCeti.AlgebraicTopology.Singular.CompactApproximation
+public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.Topology.Category.TopCat.Limits.Basic
 public import TauCeti.Topology.Homotopy.Extension.NeighborhoodDeformation
 public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
@@ -56,10 +58,13 @@ colimit of the groups `Hₙ(J_r X; M)`
 * `TauCeti.JamesReducedProduct.exists_homotopyGroupMap_subtypeVal_filtration_eq`,
   `TauCeti.JamesReducedProduct.exists_homotopyGroupMap_inclusion_filtration_eq`: for `X` a `T₁`
   space, `π_N(J X, q)` is the colimit of the groups `π_N(J_s X, q)`.
+* `TauCeti.JamesReducedProduct.oneNeighborhoodDeformation`: a neighbourhood of the empty word
+  deforms into it when a neighbourhood of the basepoint deforms into the basepoint.
 * `TauCeti.JamesReducedProduct.isColimitSingularHomologyFiltration`: if a neighbourhood of the
   basepoint deforms into it, `Hₙ(J X; M)` is the colimit of the groups `Hₙ(J_r X; M)`.
-* `TauCeti.JamesReducedProduct.exists_singularHomologyMap_subtypeVal_filtration_eq`: in that case
-  every homology class of `J X` comes from a stage.
+* `TauCeti.JamesReducedProduct.exists_singularHomologyMap_subtypeVal_filtration_eq`,
+  `TauCeti.JamesReducedProduct.exists_reducedSingularHomologyFunctor_map_subtypeVal_filtration_eq`:
+  in that case every homology class and every reduced homology class of `J X` comes from a stage.
 
 ## References
 
@@ -76,7 +81,7 @@ noncomputable section
 open CategoryTheory Limits Set Topology
 open scoped Topology.Homotopy
 
-universe u
+universe u v
 
 namespace TauCeti.JamesReducedProduct
 
@@ -106,9 +111,10 @@ variable (N : NeighborhoodDeformation ({x₀} : Set X))
 
 /-- Every word has a neighbourhood that the endpoint of a neighbourhood deformation of the
 basepoint, applied to every letter, sends into a single stage: the words with at most as many
-letters away from the basepoint. -/
-private theorem iUnion_interior_preimage_filtration :
-    ⋃ r, interior (map N.endpoint N.endpoint_self ⁻¹' filtration X x₀ r) = univ := by
+letters away from the basepoint. The number of these letters is additive in the word. -/
+private theorem exists_mem_interior_preimage_filtration :
+    ∃ c : JamesReducedProduct X x₀ →* Multiplicative ℕ,
+      ∀ w, w ∈ interior (map N.endpoint N.endpoint_self ⁻¹' filtration X x₀ (c w).toAdd) := by
   classical
   let U : Set X := interior (N.endpoint ⁻¹' {x₀})
   have hx₀ : x₀ ∈ U := subset_interior_iff_mem_nhdsSet.2 N.preimage_endpoint_mem_nhdsSet rfl
@@ -117,7 +123,7 @@ private theorem iUnion_interior_preimage_filtration :
     liftMonoidHom (fun x ↦ .ofAdd (Uᶜ.indicator 1 x)) (by simp [hx₀])
   have hc {n : ℕ} (v : Fin n → X) : (c (mk v)).toAdd = ∑ i, Uᶜ.indicator (1 : X → ℕ) (v i) := by
     simp [c, List.sum_ofFn]
-  refine eq_univ_of_forall fun w ↦ mem_iUnion.2 ⟨(c w).toAdd, mem_interior.2
+  refine ⟨c, fun w ↦ mem_interior.2
     ⟨{w' | (c w').toAdd < (c w).toAdd + 1}, fun w' hw' ↦ ?_, ?_, Nat.lt_succ_self _⟩⟩
   · obtain ⟨n, v, rfl⟩ := exists_mk_eq w'
     rw [mem_preimage, map_mk, mem_filtration_iff, length_mk, Finset.card_filter]
@@ -134,6 +140,42 @@ private theorem iUnion_interior_preimage_filtration :
           ((continuous_apply i).comp g.continuous)
     exact hs.isOpen_preimage _
 
+private theorem iUnion_interior_preimage_filtration :
+    ⋃ r, interior (map N.endpoint N.endpoint_self ⁻¹' filtration X x₀ r) = univ :=
+  have ⟨_, hc⟩ := exists_mem_interior_preimage_filtration N
+  eq_univ_of_forall fun w ↦ mem_iUnion.2 ⟨_, hc w⟩
+
+/-- **A neighbourhood of the empty word deforms into it**: a deformation of a neighbourhood of the
+basepoint, applied to every letter, sends a word with all letters near the basepoint to the empty
+word. -/
+def oneNeighborhoodDeformation :
+    NeighborhoodDeformation ({1} : Set (JamesReducedProduct X x₀)) where
+  deformation := (mapHomotopy (ContinuousMap.id_apply x₀) N.homotopyRel).toContinuousMap
+  deformation_zero w := by
+    refine ((mapHomotopy _ N.homotopyRel).apply_zero w).trans ?_
+    rw [map_id]
+    -- The continuous map underlying the identity homomorphism is the identity by definition.
+    rfl
+  mapsTo_deformation t w hw := by
+    rw [mem_singleton_iff.1 hw]
+    exact (mapHomotopy_apply _ _ _).trans (map_one _)
+  preimage_deformation_one_mem_nhdsSet := by
+    obtain ⟨c, hc⟩ := exists_mem_interior_preimage_filtration N
+    have h := hc 1
+    rw [map_one, toAdd_one, filtration_zero] at h
+    rw [nhdsSet_singleton]
+    refine Filter.mem_of_superset (mem_interior_iff_mem_nhds.1 h) fun w hw ↦ ?_
+    exact ((mapHomotopy _ N.homotopyRel).apply_one w).trans hw
+
+/-- The deformation of a neighbourhood of the empty word applies the deformation of `X` to every
+letter. -/
+@[simp]
+theorem oneNeighborhoodDeformation_deformation (p : unitInterval × JamesReducedProduct X x₀) :
+    (oneNeighborhoodDeformation N).deformation p =
+      map (N.homotopyRel.toHomotopy.curry p.1)
+        (N.homotopyRel.curry_apply_eq (ContinuousMap.id_apply x₀) p.1) p.2 :=
+  mapHomotopy_apply _ _ _
+
 include N in
 /-- A compact set of words is deformed into a single stage. -/
 private theorem exists_mapsTo_filtration {K : Set (JamesReducedProduct X x₀)} (hK : IsCompact K)
@@ -149,7 +191,7 @@ variable (X x₀) in
 /-- **The homology of the James reduced product is the colimit of the homology of its stages**, when
 the basepoint has a neighbourhood that deforms into it. The space `X` need not be `T₁`. -/
 def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
-    {k : Type u} [Ring k] (M : ModuleCat.{u} k) (n : ℕ) :
+    {k : Type v} [Ring k] (M : ModuleCat.{u} k) (n : ℕ) :
     IsColimit (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj M).mapCocone
       (TopCat.subspaceCocone (filtration_monotone (X := X) (x₀ := x₀)))) := by
   refine isColimitMapCoconeSingularHomologyOfCompactApprox M n _ (fun K hK ↦ ?_)
@@ -193,6 +235,24 @@ theorem exists_singularHomologyMap_subtypeVal_filtration_eq (k : Type u) [Ring k
   -- The legs of the cocone are by definition the maps induced by `ContinuousMap.subtypeVal`.
   exact Concrete.isColimit_exists_rep _
     (isColimitSingularHomologyFiltration X x₀ hN (ModuleCat.of k k) n) c
+
+/-- **Every reduced homology class of `J X` comes from a stage `J_r X` of the word-length
+filtration**, with coefficients in any module, when a neighbourhood of the basepoint deforms into
+it. -/
+theorem exists_reducedSingularHomologyFunctor_map_subtypeVal_filtration_eq {k : Type v} [Ring k]
+    (M : ModuleCat.{u} k) (hN : Nonempty (NeighborhoodDeformation ({x₀} : Set X))) (n : ℕ)
+    (c : (reducedSingularHomologyFunctor M n).obj (TopCat.of (JamesReducedProduct X x₀))) :
+    ∃ r y, (reducedSingularHomologyFunctor M n).map
+      (TopCat.ofHom (.subtypeVal (filtration X x₀ r))) y = c := by
+  have : PreservesFilteredColimitsOfSize.{0, 0} (forget (ModuleCat.{u} k)) :=
+    preservesSmallestFilteredColimits_of_preservesFilteredColimits _
+  -- The legs of the cocone are by definition the maps induced by `ContinuousMap.subtypeVal`.
+  obtain ⟨r, y, hy⟩ := Concrete.isColimit_exists_rep _
+    (isColimitSingularHomologyFiltration X x₀ hN M n) ((reducedSingularHomologyι M n).app _ c)
+  -- Reduced homology is the pullback of homology.
+  obtain ⟨z, hz, -⟩ := Types.exists_of_isPullback ((isPullback_reducedSingularHomologyι M
+    (TopCat.ofHom (.subtypeVal (filtration X x₀ r))) n).map (forget _)) c y hy.symm
+  exact ⟨r, z, hz⟩
 
 end Homology
 

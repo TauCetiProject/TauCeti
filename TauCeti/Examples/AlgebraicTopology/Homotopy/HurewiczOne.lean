@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Cubical
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.Circle
 public import TauCeti.AlgebraicTopology.Singular.Contractible
-public import TauCeti.AlgebraicTopology.Singular.WedgeCircles
+public import TauCeti.AlgebraicTopology.Singular.WedgeSum.Circles
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.Topology.Connected.Sigma
