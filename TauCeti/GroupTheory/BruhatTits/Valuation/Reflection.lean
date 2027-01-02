@@ -47,6 +47,8 @@ the roots at a vector.
   by `U (a, k)` and `U (-a, -k)`, and `m ∈ M (a, k)` determines `k`.
 * `TauCeti.BruhatTits.Valuation.smul_eq_shift_of_mem_reflectionSet`: `m • φ = φ - k a^∨` for
   `m ∈ M (a, k)`.
+* `TauCeti.BruhatTits.Valuation.conjAct_smul_filtration_of_mem_reflectionSet`: `m ∈ M (a, k)`
+  conjugates `U (b, l)` onto `U (s_a b, l - k ⟨b, a^∨⟩)`.
 * `TauCeti.BruhatTits.Valuation.equipollent_iff_forall_exists_add`: two valuations are equipollent
   if and only if they differ by a constant on each root subgroup.
 * `TauCeti.BruhatTits.Valuation.equipollent_smul`: `n • φ` is equipollent to `φ` for `n ∈ N`.
@@ -399,6 +401,31 @@ theorem smul_eq_shift_of_mem_reflectionSet {m : D.weylNormalizer}
     D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset m hme.1, P.weylGroupToPerm_ofIdx_apply,
     filtration_shift]
   simp
+
+/-- An element of `M (a, k)` conjugates `U (b, l)` onto `U (s_a b, l - k ⟨b, a^∨⟩)`. -/
+theorem conjAct_smul_filtration_of_mem_reflectionSet (hm : m ∈ φ.reflectionSet i k) (j : ι)
+    (l : ℝ) : ConjAct.toConjAct m • φ.filtration j l =
+      φ.filtration (P.reflectionPerm i j) (l - k * P.pairing j i) := by
+  have h := conjAct_smul_filtration ⟨m, mem_weylNormalizer_of_mem_reflectionSet hm⟩ φ j l
+  rw [smul_eq_shift_of_mem_reflectionSet hm,
+    D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset _ hm.1, P.weylGroupToPerm_ofIdx_apply,
+    filtration_shift] at h
+  simpa using h
+
+/-- An element of `M (a, k)` conjugates `U (b, l+)` onto `U (s_a b, (l - k ⟨b, a^∨⟩)+)`. -/
+theorem conjAct_smul_filtrationGT_of_mem_reflectionSet (hm : m ∈ φ.reflectionSet i k) (j : ι)
+    (l : ℝ) : ConjAct.toConjAct m • φ.filtrationGT j l =
+      φ.filtrationGT (P.reflectionPerm i j) (l - k * P.pairing j i) := by
+  have h := conjAct_smul_filtrationGT ⟨m, mem_weylNormalizer_of_mem_reflectionSet hm⟩ φ j l
+  rw [smul_eq_shift_of_mem_reflectionSet hm,
+    D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset _ hm.1, P.weylGroupToPerm_ofIdx_apply,
+    filtrationGT_shift] at h
+  simpa using h
+
+/-- The elements of `M (a, 0)` fix `φ`. -/
+theorem smul_eq_self_of_mem_reflectionSet {m : D.weylNormalizer}
+    (hm : (m : G) ∈ φ.reflectionSet i 0) : m • φ = φ := by
+  rw [smul_eq_shift_of_mem_reflectionSet hm, zero_smul, neg_zero, shift_zero]
 
 /-! ### Equipollence -/
 
