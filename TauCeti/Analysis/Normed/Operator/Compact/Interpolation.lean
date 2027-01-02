@@ -38,6 +38,8 @@ Rellich–Kondrachov compactness from `Lᵖ` to every subcritical target exponen
   compact.
 * `IsCompactOperator.of_adjoint_comp_self`: a bounded operator between Hilbert spaces is compact
   when `T† T` is, by the interpolation inequality `‖T x‖ ≤ ‖T† T x‖ ^ (1 / 2) ‖x‖ ^ (1 / 2)`.
+* `IsCompactOperator.comp_one_sub_of_adjoint_comp_self_sub`: if `T† T - p` is compact and `p`
+  is idempotent, then `T (1 - p)` is compact.
 * `IsCompactOperator.of_forall_ae_eq_of_interpolation`: compactness into `L^{p₀}` and boundedness
   into `L^{p₁}` give compactness into the intermediate `Lᵖ`.
 * `IsCompactOperator.of_forall_ae_eq_of_le`: on a finite measure space, compactness into `L^{p₀}`
@@ -131,6 +133,21 @@ theorem of_adjoint_comp_self {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGrou
     rw [← Real.mul_rpow (norm_nonneg _) (norm_nonneg _), ← Real.sqrt_eq_rpow]
     exact Real.le_sqrt_of_sq_le hsq
   norm_num [hle]
+
+open ContinuousLinearMap in
+/-- If `T⋆ T - p` is compact for an idempotent `p`, then `T` is compact on the complementary
+summand. -/
+theorem comp_one_sub_of_adjoint_comp_self_sub {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    {p : E →L[𝕜] E} {T : E →L[𝕜] F} (hK : IsCompactOperator (T.adjoint ∘L T - p))
+    (hp : IsIdempotentElem p) : IsCompactOperator (T ∘L (1 - p)) := by
+  apply IsCompactOperator.of_adjoint_comp_self
+  have hp' : p ∘L (1 - p) = 0 := by rw [← mul_def, mul_sub, mul_one, hp.eq, sub_self]
+  have h : IsCompactOperator ((T.adjoint ∘L T - p) ∘L (1 - p)) := hK.comp_clm _
+  rw [sub_comp, hp', sub_zero, comp_assoc] at h
+  rw [adjoint_comp, comp_assoc]
+  exact h.clm_comp _
 
 section Lp
 

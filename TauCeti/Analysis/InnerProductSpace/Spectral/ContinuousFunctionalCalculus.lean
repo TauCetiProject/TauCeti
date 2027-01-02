@@ -14,6 +14,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 import Mathlib.Analysis.InnerProductSpace.Positive
 import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Analysis.CStarAlgebra.Spectrum
+import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.Topology.Algebra.Indicator
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -301,6 +302,24 @@ theorem eventually_rank_range_cfc_indicator_eq (hT : IsSelfAdjoint T) {Ω : Set 
   exact Metric.mem_ball.1 hS
 
 end IsSelfAdjoint
+
+/-- Let `A` be continuous at `t₀` and self-adjoint in a neighborhood of `t₀`. If the frontier
+of `Ω` misses the spectrum at `t₀`, its indicator remains continuous on nearby spectra and
+`Module.finrank` of the spectral projection range is constant near `t₀`. -/
+theorem ContinuousAt.eventually_continuousOn_indicator_and_finrank_range_cfc_indicator_eq
+    {X : Type*} [TopologicalSpace X] {t₀ : X} {A : X → H →L[𝕜] H}
+    (hA : ContinuousAt A t₀) (hsa : ∀ᶠ t in 𝓝 t₀, IsSelfAdjoint (A t)) {Ω : Set ℝ}
+    (hΩ : Disjoint (frontier Ω) (spectrum ℝ (A t₀))) :
+    ∀ᶠ t in 𝓝 t₀, ContinuousOn (Ω.indicator (1 : ℝ → ℝ)) (spectrum ℝ (A t)) ∧
+      Module.finrank 𝕜 (cfc (Ω.indicator (1 : ℝ → ℝ)) (A t)).range =
+        Module.finrank 𝕜 (cfc (Ω.indicator (1 : ℝ → ℝ)) (A t₀)).range := by
+  have ht : Tendsto A (𝓝 t₀) (𝓝[{S | IsSelfAdjoint S}] (A t₀)) :=
+    tendsto_nhdsWithin_iff.mpr ⟨hA, hsa⟩
+  filter_upwards [hA.eventually
+    (spectrum.eventually_disjoint_of_isClosed isClosed_frontier hΩ),
+    ht.eventually (hsa.self_of_nhds.eventually_rank_range_cfc_indicator_eq hΩ)] with t hdisj heq
+  exact ⟨continuousOn_const.continuousOn_indicator_of_disjoint_frontier hdisj,
+    congrArg Cardinal.toNat heq⟩
 
 /-- The rank of the spectral projection for a set `Ω` is constant along a continuous path of
 self-adjoint operators over a preconnected parameter set, as long as no spectrum along the path
