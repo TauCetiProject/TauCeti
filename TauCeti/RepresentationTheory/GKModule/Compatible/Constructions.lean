@@ -199,25 +199,12 @@ theorem IsCompatible.submodule (hM : M.IsCompatible ι) (P : GKSubmodule M) :
     (M.submodule P).IsCompatible ι :=
   hM.of_injective P.incl P.incl_injective
 
-omit [NormedAlgebra ℝ k] [Module ℝ 𝔤] [TopologicalSpace K] in
-variable (M) in
-/-- Every vector lies in a `K`-stable subspace with a finite basis whose coordinates are
-restrictions of linear forms on `V`. -/
-private theorem exists_basis_forall_dual_apply_eq (v : V) :
-    ∃ (P : Subrepresentation M.ρ) (n : ℕ) (b : Module.Basis (Fin n) k P.toSubmodule)
-      (c : Fin n → Module.Dual k V), v ∈ P ∧ ∀ i (w : P.toSubmodule), c i w = b.repr w i := by
-  obtain ⟨P, hP, hv⟩ := (M.ρ.isGFinite_iff_exists_subrepresentation v).1 (M.isGFinite v)
-  let b := Module.finBasis k P.toSubmodule
-  choose c hc using fun i ↦ (b.coord i).exists_extend
-  refine ⟨P, _, b, c, hv, fun i w ↦ ?_⟩
-  rw [← b.coord_apply, ← hc, LinearMap.comp_apply, Submodule.subtype_apply]
-
 /-- The matrix coefficients of a compatible `(𝔤, K)`-module composed with inversion are smooth. The
 inversion of `K` need not be smooth. -/
 private theorem IsCompatible.contMDiff_inv (hM : M.IsCompatible ι) (f : Module.Dual k V) (v : V) :
     ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ f (M.ρ g⁻¹ v) := by
   -- On a finite-dimensional `K`-stable subspace, `g⁻¹` acts by the inverse matrix.
-  obtain ⟨P, n, b, c, hv, hc⟩ := exists_basis_forall_dual_apply_eq M v
+  obtain ⟨P, n, b, c, hv, hc⟩ := (M.isGFinite v).exists_basis_forall_dual_apply_eq
   let A (g : K) := LinearMap.toMatrix b b (P.toRepresentation g)
   have hA (i j) : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ A g i j := by
     have h (g : K) : c i (M.ρ g (b j)) = A g i j := by
@@ -253,7 +240,7 @@ private theorem IsCompatible.contMDiff_inv (hM : M.IsCompatible ι) (f : Module.
 differential at `1` changes its sign. -/
 private theorem IsCompatible.hasDifferential_inv (hM : M.IsCompatible ι) (f : Module.Dual k V)
     (v : V) : HasDifferential (I := I) (fun g ↦ f (M.ρ g⁻¹ v)) fun X ↦ -f ⁅ι X, v⁆ := by
-  obtain ⟨P, n, b, c, hv, hc⟩ := exists_basis_forall_dual_apply_eq M v
+  obtain ⟨P, n, b, c, hv, hc⟩ := (M.isGFinite v).exists_basis_forall_dual_apply_eq
   have hsum (w : P.toSubmodule) : ∑ i, c i w • (b i : V) = w := by
     simpa only [hc, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul] using
       congrArg Subtype.val (b.sum_repr w)

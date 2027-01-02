@@ -68,7 +68,8 @@ private theorem markedTileCellBounds {δ ω : ℝ} (hδ : 0 < δ)
   have hcapδ : ((u / 2 : ℕ) : ℝ) * δ ≤ 1 := by
     linarith [mul_le_mul_of_nonneg_right hcap hδ.le]
   have hpow : (1 / 4 : ℝ) ≤ (1 - δ) ^ u := by
-    have hh := neg_log_one_sub_le_add_two_mul_sq (x := δ) (by linarith)
+    have hh := sub_sq_le_log_one_add (x := -δ) (by linarith)
+    rw [← sub_eq_add_neg, neg_sq] at hh
     have hlog : (33 / 25 : ℝ) ≤ log (2 * 2) := by
       rw [log_mul (by norm_num) (by norm_num)]
       linarith [log_two_gt_d9]

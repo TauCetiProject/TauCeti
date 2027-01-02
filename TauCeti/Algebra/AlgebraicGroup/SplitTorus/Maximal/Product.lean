@@ -11,10 +11,11 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Product
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.LinearAlgebra.RootSystem.Pi
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
-import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Homomorphism
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Product
 
 /-!
 # Products of split maximal tori
@@ -27,9 +28,8 @@ lattice is the standard lattice. The product of the character lattices of the `T
 as this lattice by an isomorphism `φ`, which is an argument of the construction.
 `SplitTorus.piLatticeEquiv` gives such an isomorphism for a bijection of the coordinates.
 
-Maximality on a geometric fibre follows from `HopfIdeal.isMaximalTorus_of_comap_le_of_le_iSup_map`
-for the projections to the factors: the image in `G k` of a torus containing the product torus is a
-torus containing `T k`, so it is `T k`.
+Maximality on a geometric fibre is `HopfIdeal.isMaximalTorus_kerOfSurjective_of_forall_factor`: a
+product of maximal tori over a field is a maximal torus.
 
 ## Main definitions
 
@@ -152,31 +152,36 @@ private theorem isMaximalTorus_piCoordinateMap (F : Type u) [Field F] [Algebra R
       (CommHopfAlgCat.baseChangeHopfIdeal (K := F)
         (HopfIdeal.kerOfSurjective (piCoordinateMap T φ).hom
           (piCoordinateMap_surjective T φ))) := by
-  set I := HopfIdeal.kerOfSurjective (piCoordinateMap T φ).hom (piCoordinateMap_surjective T φ)
-    with hI
-  refine HopfIdeal.isMaximalTorus_of_comap_le_of_le_iSup_map
-    (fun k ↦ CommHopfAlgCat.baseChangeMap (K := F) (CommHopfAlgCat.includeFactor.{u, u} R H k))
-    (fun k ↦ (T k).isMaximalTorus_geometricFiber F) ?_ (fun k x hx ↦ ?_) ?_
-  · have hsplit : splitTorusCommHopfAlgProperty R (FiniteTypeCommHopfAlgCat.quotient
-        (FiniteTypeCommHopfAlgCat.of R (CommHopfAlgCat.iteratedTensorProduct.{u, u} R H)) I) :=
-      (splitTorusCommHopfAlgProperty_iff _ _).2 ⟨n, ⟨(ObjectProperty.isoMk _
-        (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso (piCoordinateMap T φ)
-          (piCoordinateMap_surjective T φ))).symm⟩⟩
-    exact splitTorusCommHopfAlgProperty.torus _ _ <|
-      (splitTorusCommHopfAlgProperty F).prop_of_iso
-        (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := F) I).symm)
-        (hsplit.baseChange F)
-  · have hle := congrArg (CommHopfAlgCat.baseChangeHopfIdeal (K := F))
-      (HopfIdeal.map_projectFactor_pi.{u, u} (fun k ↦ (T k).definingIdeal) k)
-    rw [CommHopfAlgCat.baseChangeHopfIdeal_map, ← kerOfSurjective_piCoordinateMap T φ, ← hI] at hle
-    have hid := CommHopfAlgCat.baseChangeMap_comp (K := F)
-      (CommHopfAlgCat.includeFactor.{u, u} R H k) (CommHopfAlgCat.projectFactor.{u, u} R H k)
-    rw [CommHopfAlgCat.includeFactor_projectFactor_self, CommHopfAlgCat.baseChangeMap_id] at hid
-    have := HopfIdeal.map_le_iff.1 hle.le (HopfIdeal.mem_comap.1 hx)
-    rwa [← CommHopfAlgCat.comp_apply, ← hid, CommHopfAlgCat.id_apply] at this
-  · rw [hI, kerOfSurjective_piCoordinateMap, HopfIdeal.pi_def,
-      CommHopfAlgCat.baseChangeHopfIdeal_iSup]
-    exact (iSup_congr fun k ↦ CommHopfAlgCat.baseChangeHopfIdeal_map _ _).le
+  have hp : Function.Surjective (CommHopfAlgCat.iteratedTensorProductDesc F _ fun k ↦
+      CommHopfAlgCat.baseChangeMap (K := F) (CommHopfAlgCat.includeFactor.{u, u} R H k)).hom := by
+    rw [← CommHopfAlgCat.baseChangeIteratedTensorProductIso_inv]
+    exact (ConcreteCategory.bijective_of_isIso _).2
+  have hq : Function.Injective (CommHopfAlgCat.iteratedTensorProductDesc F _ fun k ↦
+      CommHopfAlgCat.baseChangeMap (K := F)
+        (DiagonalizableGroup.coordinateMap R (SplitTorus.piInclusion φ k)).hom).hom := by
+    have h : (CommHopfAlgCat.iteratedTensorProductDesc F _ fun k ↦
+        CommHopfAlgCat.baseChangeMap (K := F)
+          (DiagonalizableGroup.coordinateMap R (SplitTorus.piInclusion φ k)).hom) =
+        (CommHopfAlgCat.baseChangeIteratedTensorProductIso F _).inv ≫
+          ((CommHopfAlgCat.baseChangeFunctor (K := F)).mapIso
+            (DiagonalizableGroup.piCoordinateRingIso R (characterEquiv φ))).hom :=
+      CommHopfAlgCat.iteratedTensorProduct_hom_ext F _ fun k ↦ by
+        rw [CommHopfAlgCat.includeFactor_iteratedTensorProductDesc,
+          CommHopfAlgCat.includeFactor_comp_baseChangeIteratedTensorProductIso_inv_assoc,
+          Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
+          ← CommHopfAlgCat.baseChangeMap_comp,
+          DiagonalizableGroup.includeFactor_piCoordinateRingIso_hom, piInclusion_eq_ofHom]
+    rw [h]
+    exact (ConcreteCategory.bijective_of_isIso _).1
+  simp only [CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective]
+  exact HopfIdeal.isMaximalTorus_kerOfSurjective_of_forall_factor hp hq
+    (fun k ↦ CommHopfAlgCat.baseChangeMap_surjective _ (T k).surjective)
+    (CommHopfAlgCat.baseChangeMap_surjective _ (piCoordinateMap_surjective T φ))
+    (fun k ↦ by rw [← CommHopfAlgCat.baseChangeMap_comp, includeFactor_comp_piCoordinateMap,
+      CommHopfAlgCat.baseChangeMap_comp])
+    fun k ↦ by simpa only [definingIdeal_eq_kerOfSurjective,
+      CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective, CommHopfAlgCat.hom_baseChangeMap] using
+        (T k).isMaximalTorus_geometricFiber F
 
 /-- **The product of split maximal tori.** Let `T k` be a split maximal torus of rank `r k` of the
 affine group `G k`, for `k` in a finite type. The product of the tori is a split maximal torus of

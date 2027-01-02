@@ -78,7 +78,8 @@ time.
 * `Module.Basis.symmetricAlgebra_funext_set`: two elements of `S(M)` agreeing at every linear
   form whose values on a basis lie in given infinite sets are equal.
 * `TauCeti.SymmetricAlgebra.eq_of_forall_lift_apply_eq`: two elements of `S(M)` on which every
-  evaluation `SymmetricAlgebra.lift f` agrees are equal.
+  evaluation `SymmetricAlgebra.lift f` agrees are equal, and
+  `TauCeti.SymmetricAlgebra.matrix_eq_of_forall_map_lift_eq` is the same for matrices over `S(M)`.
 * `TauCeti.SymmetricAlgebra.map_eq_zero_of_forall_dual_comp_eq`: if every linear form on `N`,
   pulled back along `g : M → N`, factors through one of the maps `f i : M → Q i`, then an element
   of `S(M)` killed by every `S(f i)` is killed by `S(g)`.
@@ -266,6 +267,14 @@ theorem eq_of_forall_lift_apply_eq [Infinite R] [Module.Free R M] {p q : Symmetr
     p = q :=
   (Module.Free.chooseBasis R M).symmetricAlgebra_funext_set (s := fun _ ↦ Set.univ)
     (fun _ ↦ Set.infinite_univ) fun f _ ↦ h f
+
+/-- **Matrices over the symmetric algebra of a free module over an infinite domain are determined by
+their values at all linear forms**, where a matrix is evaluated entry by entry. -/
+theorem matrix_eq_of_forall_map_lift_eq [Infinite R] [Module.Free R M] {m n : Type*}
+    {P Q : Matrix m n (SymmetricAlgebra R M)}
+    (h : ∀ f : Module.Dual R M,
+      P.map (SymmetricAlgebra.lift f) = Q.map (SymmetricAlgebra.lift f)) : P = Q :=
+  Matrix.ext fun i j ↦ eq_of_forall_lift_apply_eq fun f ↦ congr_fun₂ (h f) i j
 
 /-- **A polynomial function on a vector space over an infinite field is determined by its values**:
 if `p, q ∈ S(M*)` take the same value at every point of `M`, then `p = q`. The space `M` may be

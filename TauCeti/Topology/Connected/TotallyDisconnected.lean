@@ -9,13 +9,18 @@ public import Mathlib.Algebra.Group.Action.Faithful
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
+public import Mathlib.Topology.Separation.Basic
+import Mathlib.Topology.Separation.Connected
+import Mathlib.Topology.Separation.Regular
 
 /-!
 # Total disconnectedness of discrete sets and of a universe lift
 
 A discrete set is totally disconnected, since a preconnected discrete set has at most one point.
 So is the image of a compact totally disconnected set under a map to a Hausdorff space that is
-continuous and injective on it (`IsTotallyDisconnected.image_of_injOn`).
+continuous and injective on it (`IsTotallyDisconnected.image_of_injOn`). A compact totally
+disconnected set can be split into a part close to a given point and the rest
+(`IsTotallyDisconnected.exists_isCompact_isClosed_disjoint`).
 In a `T₁` space every finite set is discrete (`Set.Finite.isDiscrete`), which is how a finite
 ω-limit set is shown to be a single point. Likewise a continuous map from a preconnected space to a
 discrete space is constant, so it is the constant map at its limit along any nontrivial filter
@@ -67,6 +72,36 @@ theorem IsTotallyDisconnected.image_of_injOn {X Y : Type*} [TopologicalSpace X]
   rw [← range_domRestrict, (((continuousOn_iff_continuous_domRestrict.1 hf).isClosedEmbedding
     hinj.injective).isEmbedding).isTotallyDisconnected_range]
   infer_instance
+
+open Topology in
+/-- **Splitting a compact totally disconnected set.** In an `R₁` space, for example in a topological
+group, a compact totally disconnected set `K` is covered by two disjoint closed compact sets, one of
+which is contained in a given neighbourhood of a given point of `K`. -/
+theorem IsTotallyDisconnected.exists_isCompact_isClosed_disjoint {X : Type*} [TopologicalSpace X]
+    [R1Space X] {K : Set X} (hKd : IsTotallyDisconnected K) (hK : IsCompact K) {x : X} (hx : x ∈ K)
+    {A : Set X} (hA : A ∈ 𝓝 x) :
+    ∃ B B' : Set X, (IsCompact B ∧ IsClosed B) ∧ (IsCompact B' ∧ IsClosed B') ∧ Disjoint B B' ∧
+      K ⊆ B ∪ B' ∧ x ∈ B ∧ B ⊆ A := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : TotallyDisconnectedSpace K := totallyDisconnectedSpace_subtype_iff.2 hKd
+  obtain ⟨S, hS, hxS, hSA⟩ := exists_isClopen_mem_of_isOpen
+    (isOpen_interior.preimage continuous_subtypeVal) (x := (⟨x, hx⟩ : K))
+    (mem_interior_iff_mem_nhds.2 hA)
+  have hS₁ := hS.isClosed.isCompact.image continuous_subtypeVal
+  have hS₂ := hS.compl.isClosed.isCompact.image continuous_subtypeVal
+  refine ⟨_, _, ⟨hS₁.closure, isClosed_closure⟩, ⟨hS₂.closure, isClosed_closure⟩,
+    Set.disjoint_left.2 fun y hy hy' ↦ ?_, fun y hy ↦ ?_, subset_closure ⟨_, hxS, rfl⟩,
+    fun y hy ↦ ?_⟩
+  · simp only [hS₁.closure_eq_biUnion_inseparable, hS₂.closure_eq_biUnion_inseparable,
+      Set.mem_iUnion₂] at hy hy'
+    obtain ⟨_, ⟨a, ha, rfl⟩, h⟩ := hy
+    obtain ⟨_, ⟨b, hb, rfl⟩, h'⟩ := hy'
+    exact hb (Topology.IsInducing.subtypeVal.inseparable_iff.1 (h.trans h'.symm) |>.eq ▸ ha)
+  · by_cases h : ⟨y, hy⟩ ∈ S
+    exacts [.inl (subset_closure ⟨_, h, rfl⟩), .inr (subset_closure ⟨_, h, rfl⟩)]
+  · simp only [hS₁.closure_eq_biUnion_inseparable, Set.mem_iUnion₂] at hy
+    obtain ⟨_, ⟨a, ha, rfl⟩, h⟩ := hy
+    exact interior_subset ((h.mem_open_iff isOpen_interior).1 (hSA ha))
 
 open Filter Topology in
 /-- **A continuous map from a preconnected space to a discrete space is constant at its limit.** If

@@ -92,6 +92,8 @@ points of conjugation in complex ones, are studied in
   `TauCeti.IsSectionElliptic.surjective_sobolevDifferentialOperatorCLM_iff`,
   `TauCeti.IsSectionElliptic.bijective_sobolevDifferentialOperatorCLM_iff`: an elliptic operator is
   injective, surjective or bijective on Sobolev spaces exactly when it is on smooth sections.
+* `TauCeti.IsSectionElliptic.exists_antilipschitzWith_sobolevDifferentialOperatorCLM`: an elliptic
+  operator which is injective on smooth sections is bounded below on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.sobolevDifferentialOperatorCLM_mem_range_of_range_le`: an inclusion
   of ranges on smooth sections, into the range of an elliptic operator, persists on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM_map`: a complement of
@@ -348,6 +350,16 @@ theorem injective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic �
     hDe.ker_sobolevDifferentialOperatorCLM A B h]
   exact (Submodule.map_injective_of_injective (A.ofContMDiffSection_injective s)).eq_iff'
     (Submodule.map_bot _)
+
+/-- **Injective elliptic operators are bounded below.** An elliptic operator `D` of order at most
+`m` which is injective on smooth sections is bounded below as an operator `H^(t + m) → H^t`: it is
+injective on Sobolev spaces, and its range is closed. -/
+theorem exists_antilipschitzWith_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m = s) (hinj : Function.Injective D) :
+    ∃ K, AntilipschitzWith K (A.sobolevDifferentialOperatorCLM B hD h.le) :=
+  ContinuousLinearMap.antilipschitz_of_injective_of_isClosed_range _
+    ((hDe.injective_sobolevDifferentialOperatorCLM_iff A B h.le).2 hinj)
+    (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h)
 
 /-- **Ranges contained in an elliptic range.** Let `D` be elliptic of order at most `m` and let `R`
 be a differential operator of order at most `k` into the same bundle. If the range of `R` on smooth
