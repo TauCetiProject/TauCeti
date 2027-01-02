@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Evaluation
-public import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # The evaluation cup product with an additional tensor factor

@@ -316,7 +316,9 @@ theorem tensorEv_hom_tmul (M X A : Rep.{u} k G) (m : M) (x : X) (ℓ : (ihom X).
     (tensorEv M X A).hom ((m ⊗ₜ[k] x) ⊗ₜ[k] ℓ) =
       m ⊗ₜ[k] DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x := by
   have h : ((ihom.ev X).app A).hom (x ⊗ₜ[k] ℓ) = DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x :=
-    LinearMap.congr_fun (Rep.ihom_ev_app_hom X A) (x ⊗ₜ[k] ℓ)
+    (LinearMap.congr_fun (Rep.ihom_ev_app_hom X A) (x ⊗ₜ[k] ℓ)).trans
+      ((TensorProduct.uncurry_apply (LinearMap.id (R := k) (M := X.V →ₗ[k] A.V)).flip x ℓ).trans
+        ((LinearMap.flip_apply _ _ _).trans (LinearMap.congr_fun (LinearMap.id_apply ℓ) x)))
   rw [tensorEv_def, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
     Rep.hom_hom_associator, Rep.hom_whiskerLeft]
   refine (congrArg (Representation.IntertwiningMap.lTensor M.ρ ((ihom.ev X).app A).hom)
