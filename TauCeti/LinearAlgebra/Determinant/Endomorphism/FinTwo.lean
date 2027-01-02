@@ -33,13 +33,9 @@ theorem sub_one_sq_eq_zero_of_det_eq_one_of_det_sub_one_eq_zero
   nontriviality T
   have := Module.nontrivial O T
   classical
-  -- In the absence of a finite basis the determinant is one.
-  have hb : ∃ s : Finset T, Nonempty (Basis s O T) := by
-    by_contra hb
-    simp [LinearMap.det_def, hb] at hd
-  obtain ⟨_, ⟨b'⟩⟩ := hb
-  have : Module.Free O T := Module.Free.of_basis b'
-  have : Module.Finite O T := Module.Finite.of_basis b'
+  have hne : LinearMap.det (u - 1) ≠ 1 := hd ▸ zero_ne_one
+  have : Module.Free O T := LinearMap.free_of_det_ne_one hne
+  have : Module.Finite O T := LinearMap.finite_of_det_ne_one hne
   let b := Module.finBasisOfFinrankEq O T hrank
   let A := LinearMap.toMatrixAlgEquiv b u
   have hA : A.det = 1 := by
