@@ -9,11 +9,9 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.NumberTheory.LSeries.Basic
 import Mathlib.Analysis.Calculus.Deriv.ZPow
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Linearity
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecificLimits.WeightedGeometric
 import TauCeti.NumberTheory.EulerProduct.Logarithm
 import TauCeti.NumberTheory.LSeries.WienerIkehara.Smoothed
