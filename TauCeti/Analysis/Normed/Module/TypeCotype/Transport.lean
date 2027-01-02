@@ -21,9 +21,9 @@ The coefficient law need not be symmetric, bounded, or have a finite moment.
 In particular, isometric embeddings preserve upper bounds on these constants.
 
 Type constants also pass to quotients: if a linear map is bounded by `M` and every vector of
-its codomain has lifts of norm arbitrarily close to `K` times its own, the fixed-length type
-constant of the codomain is at most `M * K` times that of the domain. The lifts need not
-depend linearly on the vector.
+its codomain has lifts of norm arbitrarily close to `K` times its own, the fixed-length and
+uniform type constants of the codomain are at most `M * K` times those of the domain. The
+lifts need not depend linearly on the vector.
 
 The cotype estimates use the defining ratios rather than admissibility of the optimal
 multiplier: for unbounded laws at infinite moment the optimal constant may vanish
@@ -100,6 +100,17 @@ theorem tau_le [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
     tau E ν p s ≤ K * tau F ν p s * M := by
   rw [tau_def]
   exact iSup_le fun n ↦ (typeAt_le f hK hM).trans
+    (by gcongr; exact typeAt_le_tau n)
+
+/-- Uniform type passes to quotients. If `f` is bounded by `M` and every vector `y` has
+lifts of norm at most `d * K * ‖y‖` for each `d > 1`, then the type constant of the codomain is
+at most `M * K` times that of the domain. -/
+theorem tau_le_of_forall_exists_lift [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
+    (hM : ∀ v, ‖f v‖ ≤ M * ‖v‖)
+    (hK : ∀ d : ℝ, 1 < d → ∀ y, ∃ v, f v = y ∧ ‖v‖ ≤ d * K * ‖y‖) :
+    tau F ν p s ≤ M * tau E ν p s * K := by
+  rw [tau_def]
+  exact iSup_le fun n ↦ (typeAt_le_of_forall_exists_lift f hM hK).trans
     (by gcongr; exact typeAt_le_tau n)
 
 /-- A linear embedding transports fixed-length cotype with loss at most the product
