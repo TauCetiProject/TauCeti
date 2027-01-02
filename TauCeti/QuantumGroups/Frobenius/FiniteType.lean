@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Symmetrizable
 public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
 
@@ -22,7 +23,8 @@ parameter order `L ≥ 1` remains of finite type:
   (`TauCeti.SymmetrizableDatum.posDef_mul_modifiedDatum_cartan_iff`,
   `TauCeti.SymmetrizableDatum.posDef_symmetrizedMatrix_modifiedDatum_iff`,
   `TauCeti.SymmetrizableDatum.isFiniteCartan_modifiedDatum`,
-  `TauCeti.SymmetrizableDatum.isFiniteType_modifiedDatum_iff`);
+  `TauCeti.SymmetrizableDatum.isFiniteType_modifiedDatum_iff`), and so is
+  `TauCeti.CartanDatum.IsFiniteType` (`TauCeti.CartanDatum.isFiniteType_modifiedDatum_iff`);
 * the diagram of any finite-type Cartan matrix is acyclic and hence bipartite, so the odd-cycle
   clause of `TauCeti.SymmetrizableDatum.LusztigConditions` holds automatically in finite type
   (`TauCeti.SymmetrizableDatum.lusztigConditions_iff_of_isFiniteType`), and the conditions hold at
@@ -410,6 +412,15 @@ theorem modifiedDatum_cartan_eq_self_or_transpose
     exact Or.inr ⟨hall, A.modifiedDatum_cartan_eq_transpose_of_frobeniusOrder_ne hft hA hL hall⟩
 
 end TauCeti.SymmetrizableDatum
+
+/-- The modified datum `D*` of a Cartan datum `D` is of finite type if and only if `D` is. -/
+@[simp]
+theorem TauCeti.CartanDatum.isFiniteType_modifiedDatum_iff {ι X Y : Type*} [Fintype ι]
+    [DecidableEq ι] [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y) {L : ℕ} (hL : 0 < L) :
+    (D.modifiedDatum L hL).IsFiniteType ↔ D.IsFiniteType := by
+  rw [isFiniteType_iff_isFiniteType_cartan, isFiniteType_iff_isFiniteType_cartan,
+    cartan_modifiedDatum, SymmetrizableDatum.isFiniteType_modifiedDatum_iff,
+    toSymmetrizableDatum_cartan]
 
 /-! ### Explicit rank-1 and rank-2 checks -/
 

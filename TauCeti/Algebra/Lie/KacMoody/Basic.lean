@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Basic
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.Presentation.Serre.Noetherian
 
 /-!
 # The Kac–Moody algebra of a realization, by generators and relations
@@ -339,22 +339,10 @@ theorem SatisfiesRelations.of_isNoetherian [CharZero K] [IsNoetherian K L]
     (hE : ∀ x j, ⁅φ x, E j⁆ = R.root j x • E j) (hF : ∀ x j, ⁅φ x, F j⁆ = -(R.root j x • F j))
     (hEF : ∀ i, ⁅E i, F i⁆ = φ (R.coroot i)) (hEF' : ∀ i j, i ≠ j → ⁅E i, F j⁆ = 0) :
     SatisfiesRelations R φ E F := by
-  have := HasUniqueDiv.of_isTorsionFree K L
-  have hsl (i : I) : IsSl2TripleOrZero (φ (R.coroot i)) (E i) (F i) :=
-    ⟨hEF i, by simp [hE, hdiag, two_smul], by simp [hF, hdiag, two_smul]⟩
-  refine ⟨hφ, hE, hF, hEF, hEF', fun i j ↦ ?_, fun i j ↦ ?_⟩ <;>
-    rcases eq_or_ne i j with rfl | hij
-  · simp
-  · rcases isSl2TripleOrZero_iff.1 (hsl i) with ⟨-, h0, -⟩ | ht
-    · simp [h0]
-    · refine ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero ht
-        (by simp [hE]) ?_
-      rw [← lie_skew, hEF' j i hij.symm, neg_zero]
-  · simp
-  · rcases isSl2TripleOrZero_iff.1 (hsl i) with ⟨-, -, h0⟩ | ht
-    · simp [h0]
-    · exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero ht.symm
-        (by simp [hF]) (hEF' i j hij)
+  have h : IsSerreSystem K A (fun i => φ (R.coroot i)) E F :=
+    .of_isNoetherian hdiag hEF hEF' (fun i j => by simp [hE, Int.cast_smul_eq_zsmul])
+      fun i j => by simp [hF, Int.cast_smul_eq_zsmul]
+  exact ⟨hφ, hE, hF, hEF, hEF', h.ad_pow_lie_E_E, h.ad_pow_lie_F_F⟩
 
 /-- The values on the free generators of the homomorphism induced by relation-satisfying data. -/
 private def generatorMap (φ : H →ₗ[K] L) (E F : I → L) : Generator I H → L
