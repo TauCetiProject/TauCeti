@@ -39,6 +39,8 @@ particular, over any commutative principal ideal domain), this upgrades to a rin
 * `TauCeti.FiniteProjectiveModules.splitK0_of_tensorProduct`: `[M ⊗[R] N] = [M] * [N]`.
 * `TauCeti.FiniteProjectiveModules.splitK0_of_eq_classOf_add`: `[M] = ([M] - n[R]) + n`.
 * `TauCeti.SplitK0.map_extendScalars_one`: extension of scalars sends `1 = [R]` to `1 = [S]`.
+* `TauCeti.SplitK0.map_extendScalars_algebraMap_of`: extension of scalars to an `R`-algebra `S`
+  sends `[M]` to `[S ⊗[R] M]`.
 
 ## References
 
@@ -155,6 +157,16 @@ theorem map_extendScalars_one {R S : Type u} [CommRing R] [CommRing S] (f : R �
     SplitK0.map.{u, u} f.finiteProjectiveModulesExtendScalars 1 = 1 := by
   rw [← splitK0_of_finiteProjectiveModulesRegular, SplitK0.map_of,
     of_extendScalars_obj_finiteProjectiveModulesRegular, splitK0_of_finiteProjectiveModulesRegular]
+
+/-- Extension of scalars along the structure map of an `R`-algebra `S` sends the class of `M` in
+projective `K₀(R)` to the class of `S ⊗[R] M` in projective `K₀(S)`. -/
+theorem map_extendScalars_algebraMap_of {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+    (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
+    SplitK0.map.{u, u} (algebraMap R S).finiteProjectiveModulesExtendScalars
+        (SplitK0.of.{u} (FiniteProjectiveModules.of R M)) =
+      SplitK0.of.{u} (FiniteProjectiveModules.of S (S ⊗[R] M)) :=
+  (SplitK0.map_of _ _).trans
+    (SplitK0.of_extendScalars_obj (BalancedExtension.tensorProductEquiv R S M))
 
 end SplitK0
 
