@@ -125,8 +125,6 @@ series of a profinite group.
   subgroup containing the commutators of a topological generating set contains the closure of
   the commutator subgroup.
 * `Subgroup.instCompactSpace_of_isClosed`: a closed subgroup of a compact group is compact.
-* `Subgroup.instCompactSpaceTopologicalClosure`: the topological closure of a compact subgroup is
-  compact.
 * `Subgroup.topContinuousMulEquiv`: the top subgroup is isomorphic to the group as a topological
   group.
 * `IsOpenQuotientMap.comp_subgroupSubtype_top`: an open quotient map on a group is an open quotient
@@ -414,13 +412,6 @@ theorem continuous_inclusion {H K : Subgroup G} (h : H ≤ K) : Continuous (incl
 instance instIsClosedTopologicalClosure (s : Subgroup G) :
     IsClosed (s.topologicalClosure : Set G) :=
   s.isClosed_topologicalClosure
-
-/-- The topological closure of a compact subgroup is compact. The group need not be Hausdorff. -/
-@[to_additive /-- The topological closure of a compact additive subgroup is compact. The group need
-not be Hausdorff. -/]
-instance instCompactSpaceTopologicalClosure (s : Subgroup G) [CompactSpace s] :
-    CompactSpace s.topologicalClosure :=
-  isCompact_iff_compactSpace.mp (isCompact_iff_compactSpace.mpr ‹CompactSpace s›).closure
 
 open scoped Pointwise Topology in
 /-- If the kernels form a basis at one, their maps detect membership in the closure. -/
