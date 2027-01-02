@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.RepresentationTheory.Crystal.Basis.Basic
+public import TauCeti.RepresentationTheory.Crystal.IsotypicLattice
 
 /-!
 # Strings in a crystal basis
@@ -31,6 +32,8 @@ its weight with the coroot.
   member of a string into `𝔪 L`.
 * `Module.Basis.isCrystalBasis_of_isOperatorString`: a basis over the field that is a string is a
   crystal basis.
+* `Module.Basis.isRaisingBasis_of_isOperatorString`: it is also a raising basis, with the first
+  member as distinguished member.
 
 ## References
 
@@ -45,6 +48,8 @@ public section
 open Module IsLocalRing
 
 namespace TauCeti
+
+section Field
 
 variable {κ X K O V : Type*} [Field K] [AddCommGroup V] [Module K V]
   [CommRing O] [IsLocalRing O] [Algebra O K] [Module O V] [IsScalarTower O K V]
@@ -184,5 +189,52 @@ theorem _root_.Module.Basis.isCrystalBasis_of_isOperatorString [IsFractionRing O
     | succ n =>
       obtain rfl := hinj (hE k n ▸ h)
       simp [hF k n]
+
+end Field
+
+section CommRing
+
+variable {κ X K O V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
+  [CommRing O] [IsLocalRing O] [Algebra O K] [Module O V] {F E : κ → End K V}
+
+/-- **A string is a raising basis.** Let `b` be a `K`-basis of `V` that is a string of length `l`
+for every pair `(Fₖ, Eₖ)`, where there is at least one `k`. Let its members have weights such that
+`Eₖ` changes the weights by `shift k` along the string, and such that `b 0` is the only member of
+its weight. Then `b` is a raising basis with distinguished member `b 0`. -/
+theorem _root_.Module.Basis.isRaisingBasis_of_isOperatorString [Nonempty κ] {l : ℕ}
+    {v : ℕ → V} (hv : ∀ k, IsOperatorString (F k) (E k) v l) (b : Basis (Fin (l + 1)) K V)
+    (hb : ∀ n, b n = v n) {shift : κ → X → X} {wt : Fin (l + 1) → X}
+    (hwt : ∀ k (n : Fin l), wt n.castSucc = shift k (wt n.succ)) (h0 : ∀ n, wt n = wt 0 → n = 0) :
+    IsRaisingBasis O F E shift b wt 0 := by
+  have hE0 (k : κ) : E k (b 0) = 0 := by
+    rw [hb]
+    exact (hv k).right_apply_zero
+  have hE (k : κ) (n : Fin l) : E k (b n.succ) = b n.castSucc := by
+    rw [hb, hb]
+    exact (hv k).right_apply_succ n n.isLt
+  have hker (n : Fin (l + 1)) : b n ∈ End.wordKer E (n + 1) := by
+    induction n using Fin.induction with
+    | zero => exact (End.mem_wordKer_succ _).mpr fun k => hE0 k ▸ zero_mem _
+    | succ n ih => exact (End.mem_wordKer_succ _).mpr fun k => hE k n ▸ ih
+  obtain ⟨k₀⟩ := ‹Nonempty κ›
+  refine ⟨h0, fun k j m hm => ?_, eq_top_iff.mpr ?_, fun j => Submodule.subset_span
+    ⟨List.replicate j k₀, ?_⟩, fun j hj => ?_⟩
+  · induction j using Fin.cases with
+    | zero => simp [hE0] at hm
+    | succ j =>
+      rw [hE, Basis.repr_self, Finsupp.single_apply_ne_zero] at hm
+      rw [hm.left, hwt k]
+  · rw [← b.span_eq, Submodule.span_le]
+    rintro _ ⟨n, rfl⟩
+    exact Submodule.mem_iSup_of_mem _ (hker n)
+  · simp only [List.map_replicate, List.prod_replicate, hb]
+    exact (hv k₀).pow_left_apply_zero j
+  · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hj
+    refine ⟨k₀, j.castSucc, fun m _ => ⟨0, zero_mem _, ?_⟩⟩
+    induction m using Fin.cases with
+    | zero => simp [hE0]
+    | succ m => simp [hE, Finsupp.single_apply, eq_comm]
+
+end CommRing
 
 end TauCeti

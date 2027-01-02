@@ -55,6 +55,12 @@ killed by every `Eᵢ`.
   for finitely many simple roots.
 * `TauCeti.QuantizedEnvelopingAlgebra.InOint.exists_directSum_linearEquiv`: a basis of the
   highest-weight vectors gives a decomposition of a semisimple module in `O_int`.
+* `TauCeti.QuantizedEnvelopingAlgebra.InOint.exists_directSum_linearEquiv_of_basis`: bases of the
+  spaces `Hom_U(V(λ), M)` give a decomposition of a semisimple module in `O_int`. It uses
+  `linearIndependent_apply_highestVector` and
+  `IsIntegrable.highestWeightSpace_le_span_range_apply_highestVector`, in the same namespace: the
+  values at the highest vectors of bases of these spaces are linearly independent and span all
+  highest-weight vectors.
 * `TauCeti.QuantizedEnvelopingAlgebra.InOint.exists_linearEquiv_directSum`: for finitely many simple
   roots, a module in `O_int` is a direct sum of modules `V(λ)` with `λ` dominant. For any number of
   simple roots, `InOint.exists_linearEquiv_directSum_of_isSemisimpleModule` is the statement for
@@ -234,6 +240,105 @@ theorem InOint.exists_linearEquiv_directSum [Finite ι] (hM : InOint D q M)
       Nonempty (M ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ k, IrreducibleIntegrable D q (wt k)) :=
   have := hM.isSemisimpleModule hq
   hM.exists_linearEquiv_directSum_of_isSemisimpleModule hq
+
+/-! ### Decompositions from bases of the multiplicity spaces
+
+The spaces `Hom_U(V(λ), M)` are the multiplicity spaces of `M`. By evaluation at the highest vectors
+`u_λ`, families in them give highest-weight vectors of `M`. -/
+
+/-- For generic `q` and different weights `λ_j`, linearly independent families in the spaces
+`Hom_U(V(λ_j), M)` give a linearly independent family of highest-weight vectors of `M`, by
+evaluation at the highest vectors `u_(λ_j)`. -/
+theorem linearIndependent_apply_highestVector (hq : IsGenericQuantumParameter q) {η : Type*}
+    {lam : η → X} (hlam : Function.Injective lam) {α : η → Type*}
+    {t : ∀ j, α j → IrreducibleIntegrable D q (lam j) →ₗ[QuantizedEnvelopingAlgebra D q] M}
+    (ht : ∀ j, LinearIndependent K (t j)) :
+    LinearIndependent K fun p : Σ j, α j => t p.1 p.2 (highestVector D q (lam p.1)) := by
+  have hle (j : η) : Submodule.span K (Set.range fun a => t j a (highestVector D q (lam j))) ≤
+      weightSpace D q M (lam j) :=
+    Submodule.span_le.mpr <| Set.range_subset_iff.mpr fun a =>
+      map_mem_weightSpace (t j a) highestVector_mem_weightSpace
+  refine linearIndependent_iUnion_finite (f := fun j a => t j a (highestVector D q (lam j)))
+    (fun j => ?_) fun j s _ hj =>
+      (((iSupIndep_weightSpace hq).comp hlam).disjoint_biSup hj).mono (hle j)
+        (iSup₂_mono fun k _ => hle k)
+  simpa only [Function.comp_def, LinearMap.applyₗ'_apply_apply] using
+    (ht j).map' (LinearMap.applyₗ' K (highestVector D q (lam j))) <|
+      LinearMap.ker_eq_bot.mpr fun g g' h => IrreducibleIntegrable.hom_ext <| by
+        simpa only [LinearMap.applyₗ'_apply_apply] using h
+
+/-- For `M` integrable and generic `qᵢ`, the values at `u_λ` of a family that spans `Hom_U(V(λ), M)`
+span the space of highest-weight vectors of weight `λ`. -/
+theorem IsIntegrable.span_range_apply_highestVector (hM : IsIntegrable D q M)
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {lam : X} {α : Type*}
+    {t : α → IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M}
+    (ht : Submodule.span K (Set.range t) = ⊤) :
+    Submodule.span K (Set.range fun a => t a (highestVector D q lam)) =
+      highestWeightSpace D q M lam := by
+  let φ := (highestWeightSpace D q M lam).subtype ∘ₗ
+    (hM.homEquivHighestWeightSpace hgen lam).toLinearMap
+  have hφ (g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M) :
+      φ g = g (highestVector D q lam) := by
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
+      coe_homEquivHighestWeightSpace]
+  have hr : LinearMap.range φ = highestWeightSpace D q M lam := by
+    rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
+  rw [← hr, LinearMap.range_eq_map, ← ht, Submodule.map_span, ← Set.range_comp]
+  simp only [Function.comp_def, hφ]
+
+/-- For `M` integrable and generic `qᵢ`, families that span the spaces `Hom_U(V(λ), M)`, `λ`
+dominant, give highest-weight vectors whose span contains all highest-weight vectors of `M`. -/
+theorem IsIntegrable.highestWeightSpace_le_span_range_apply_highestVector
+    (hM : IsIntegrable D q M) (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {α : {lam : X // D.IsDominant lam} → Type*}
+    {t : ∀ lam, α lam → IrreducibleIntegrable D q lam.val →ₗ[QuantizedEnvelopingAlgebra D q] M}
+    (ht : ∀ lam, Submodule.span K (Set.range (t lam)) = ⊤) (mu : X) :
+    highestWeightSpace D q M mu ≤
+      Submodule.span K (Set.range fun p : Σ lam, α lam =>
+        t p.1 p.2 (highestVector D q p.1.val)) := by
+  intro m hm
+  rcases eq_or_ne m 0 with rfl | hm0
+  · exact zero_mem _
+  obtain ⟨hmw, he⟩ := mem_highestWeightSpace.mp hm
+  have hmu := hM.isDominant hgen hmw he hm0
+  rw [← hM.span_range_apply_highestVector hgen (ht ⟨mu, hmu⟩)] at hm
+  refine Submodule.span_mono ?_ hm
+  rintro _ ⟨a, rfl⟩
+  exact ⟨⟨⟨mu, hmu⟩, a⟩, rfl⟩
+
+/-- **A decomposition from bases of the multiplicity spaces.** Let `q` be generic and `M` a
+semisimple module in `O_int`, and let `t_λ` be a basis of `Hom_U(V(λ), M)` for every dominant `λ`.
+Then the members of the `t_λ` are the components of an isomorphism of a direct sum of modules `V(λ)`
+with `M`. The summands can be indexed by any type `κ` with a bijection `σ` to the pairs of a
+dominant `λ` and a member of `t_λ`. -/
+theorem InOint.exists_directSum_linearEquiv_of_basis
+    [IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) M] (hM : InOint D q M)
+    (hq : IsGenericQuantumParameter q) {α : {lam : X // D.IsDominant lam} → Type*}
+    (t : ∀ lam, _root_.Module.Basis (α lam) K
+      (IrreducibleIntegrable D q lam.val →ₗ[QuantizedEnvelopingAlgebra D q] M))
+    {κ : Type*} [DecidableEq κ] (σ : κ ≃ Σ lam, α lam) :
+    ∃ Φ : (⨁ k, IrreducibleIntegrable D q (σ k).1.val) ≃ₗ[QuantizedEnvelopingAlgebra D q] M,
+      ∀ k x, Φ (DirectSum.lof (QuantizedEnvelopingAlgebra D q) κ
+        (fun k => IrreducibleIntegrable D q (σ k).1.val) k x) = t (σ k).1 (σ k).2 x := by
+  have hli := linearIndependent_apply_highestVector hq Subtype.val_injective
+    fun lam => (t lam).linearIndependent
+  have hspan := hM.isIntegrable.highestWeightSpace_le_span_range_apply_highestVector
+    (fun i => hq.pow (D.symmetrizer_pos i)) fun lam => (t lam).span_eq
+  obtain ⟨Φ, hΦ⟩ := hM.exists_directSum_linearEquiv hq
+    (v := fun k => t (σ k).1 (σ k).2 (highestVector D q (σ k).1.val))
+    (wt := fun k => (σ k).1.val)
+    (fun k => map_mem_weightSpace _ highestVector_mem_weightSpace)
+    (fun k i => by rw [← map_smul, e_smul_highestVector, map_zero]) (hli.comp σ σ.injective)
+    fun mu m hm he => by
+      have h := hspan mu (mem_highestWeightSpace.mpr ⟨hm, he⟩)
+      rwa [← σ.surjective.range_comp] at h
+  refine ⟨Φ, fun k x => ?_⟩
+  have h : Φ.toLinearMap ∘ₗ DirectSum.lof (QuantizedEnvelopingAlgebra D q) κ
+      (fun k => IrreducibleIntegrable D q (σ k).1.val) k = t (σ k).1 (σ k).2 :=
+    IrreducibleIntegrable.hom_ext <| by rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hΦ]
+  rw [← h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+/-! ### Semisimplicity of direct sums -/
 
 /-- **Direct sums of modules `V(λ)` are semisimple**, for generic `q`. The sets of simple roots and
 of summands can be infinite, and the weights need not be dominant. -/

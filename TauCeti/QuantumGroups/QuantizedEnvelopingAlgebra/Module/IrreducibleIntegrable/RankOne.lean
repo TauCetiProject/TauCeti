@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 
 /-!
 # The modules `V(λ)` in rank one
@@ -36,6 +37,8 @@ integrable module is a type-1 weight module.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.dividedPowerBasisOfSubsingleton`: the
   basis `Fᵢ^(k) u_λ`, `0 ≤ k ≤ ⟨λ, hᵢ⟩`, of `V(λ)`.
+* `IrreducibleIntegrable.normalizedDividedPowerBasisOfSubsingleton`: the basis `fᵢ^(k) u_λ`,
+  `0 ≤ k ≤ ⟨λ, hᵢ⟩`, of `V(λ)`, where `fᵢ = Fᵢ Kᵢ`.
 
 ## References
 
@@ -70,6 +73,26 @@ theorem dividedPowerBasisOfSubsingleton_apply (hq : IsGenericQuantumParameter q)
     dividedPowerBasisOfSubsingleton hq i hn k =
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k • highestVector D q lam := by
   simp [dividedPowerBasisOfSubsingleton, Basis.isUnitSMul_apply, quantumDividedPower_def]
+
+/-- In rank one, for generic `q` and `⟨λ, hᵢ⟩ = n ≥ 0`, the divided powers `fᵢ^(k) u_λ`,
+`0 ≤ k ≤ n`, of `fᵢ = Fᵢ Kᵢ` form a basis of `V(λ)`. They are nonzero multiples of the
+`Fᵢ^(k) u_λ`. -/
+noncomputable def normalizedDividedPowerBasisOfSubsingleton (hq : IsGenericQuantumParameter q)
+    (i : ι) {n : ℕ} (hn : D.coweight lam i = n) :
+    Basis (Fin (n + 1)) K (IrreducibleIntegrable D q lam) :=
+  (dividedPowerBasisOfSubsingleton hq i hn).isUnitSMul fun k =>
+    (stringScalar_ne_zero (lam := lam - (k : ℕ) • D.root i) i
+      (hq.pow (D.symmetrizer_pos i)).ne_zero k).isUnit
+
+@[simp]
+theorem normalizedDividedPowerBasisOfSubsingleton_apply (hq : IsGenericQuantumParameter q) (i : ι)
+    {n : ℕ} (hn : D.coweight lam i = n) (k : Fin (n + 1)) :
+    normalizedDividedPowerBasisOfSubsingleton hq i hn k =
+      quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) k • highestVector D q lam := by
+  rw [normalizedDividedPowerBasisOfSubsingleton, Basis.isUnitSMul_apply,
+    dividedPowerBasisOfSubsingleton_apply,
+    quantumDividedPower_normalizedF_smul_eq_stringScalar i
+      (by rw [sub_add_cancel]; exact highestVector_mem_weightSpace)]
 
 end IrreducibleIntegrable
 
