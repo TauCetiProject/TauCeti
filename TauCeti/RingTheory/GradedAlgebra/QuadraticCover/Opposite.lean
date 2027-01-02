@@ -41,22 +41,24 @@ local notation "S₀" => G.piece 0
 local notation "V" => G.piece 1
 local notation "O" => OppositeBimodule k S₀
 
-local notation "C" => congrAlong G.opGradeZeroRingEquiv.toEquiv (G.oppositePiece 1)
-  (G.oppositePiece 1) (G.oppositePiece_op_smul 1) (G.oppositePiece_smul 1)
+local notation "C" => congrAlong G.opGradeZeroRingEquiv.toEquiv (G.oppositePieceEquiv 1)
+  (G.oppositePieceEquiv 1) (G.oppositePieceEquiv_op_smul 1) (G.oppositePieceEquiv_smul 1)
 
 /-- Reversal identifies the relation kernels on arbitrary sums of words. -/
-@[simp↓] theorem oppositePair_mem_degreeTwoRelations_iff (z : G.firstLetterStrand 1) :
-    G.oppositePair z ∈ G.opposite.degreeTwoRelations ↔ z ∈ G.degreeTwoRelations := by
+@[simp↓] theorem firstLetterStrandOppositeEquiv_mem_degreeTwoRelations_iff
+    (z : G.firstLetterStrand 1) :
+    G.firstLetterStrandOppositeEquiv z ∈ G.opposite.degreeTwoRelations ↔
+      z ∈ G.degreeTwoRelations := by
   rw [mem_degreeTwoRelations_iff, mem_degreeTwoRelations_iff,
-    ← Submodule.coe_eq_zero, firstLetterMul_oppositePair]
+    ← Submodule.coe_eq_zero, firstLetterMul_firstLetterStrandOppositeEquiv]
   simp
 
 /-- The quadratic relations of the opposite grading are the transported opposite relations. -/
-@[simp↓] theorem mem_degreeTwoRelations_opposite_iff
+@[simp↓] theorem congrAlong_mem_opposite_degreeTwoRelations_iff
     (z : BalancedTensorProduct k S₀ᵐᵒᵖ (O V) (O V)) :
     C z ∈ G.opposite.degreeTwoRelations ↔ z ∈ oppositeRelations G.degreeTwoRelations := by
   obtain ⟨r, rfl⟩ := (OppositeBimodule.tensorEquiv k S₀ V V).surjective z
-  rw [tensorEquiv_mem_oppositeRelations_iff, ← oppositePair_apply,
-    oppositePair_mem_degreeTwoRelations_iff]
+  rw [tensorEquiv_mem_oppositeRelations_iff, ← firstLetterStrandOppositeEquiv_apply,
+    firstLetterStrandOppositeEquiv_mem_degreeTwoRelations_iff]
 
 end TauCeti.InternalGrading

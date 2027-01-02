@@ -145,20 +145,21 @@ local notation "V" => G.piece p
 local notation "O" => OppositeBimodule k S₀
 
 /-- Identify each opposite bimodule with the corresponding piece of the opposite grading. -/
-def oppositePiece : O V ≃ₗ[k] G.opposite.piece p :=
+def oppositePieceEquiv : O V ≃ₗ[k] G.opposite.piece p :=
   (OppositeBimodule.of k S₀ V).symm.trans (G.isHomogeneous_op.pieceEquiv p)
 
 /-- The component comparison takes the opposite of the underlying algebra element. -/
-@[simp] theorem coe_oppositePiece (x : O V) :
-    (G.oppositePiece p x).val = op (OppositeBimodule.carrierAddEquiv k S₀ V x).val := by
-  simp only [oppositePiece, LinearEquiv.trans_apply, LinearMap.IsHomogeneous.coe_pieceEquiv_apply,
-    OppositeBimodule.of_symm_apply, coe_opLinearEquiv]
+@[simp] theorem coe_oppositePieceEquiv (x : O V) :
+    (G.oppositePieceEquiv p x).val = op (OppositeBimodule.carrierAddEquiv k S₀ V x).val := by
+  simp only [oppositePieceEquiv, LinearEquiv.trans_apply,
+    LinearMap.IsHomogeneous.coe_pieceEquiv_apply, OppositeBimodule.of_symm_apply, coe_opLinearEquiv]
 
 /-- The inverse comparison forgets the opposite on the underlying algebra element. -/
-@[simp] theorem coe_oppositePiece_symm (x : G.opposite.piece p) :
-    (OppositeBimodule.carrierAddEquiv k S₀ V ((G.oppositePiece p).symm x)).val = x.val.unop := by
+@[simp] theorem coe_oppositePieceEquiv_symm (x : G.opposite.piece p) :
+    (OppositeBimodule.carrierAddEquiv k S₀ V ((G.oppositePieceEquiv p).symm x)).val =
+      x.val.unop := by
   rw [← unop_op (OppositeBimodule.carrierAddEquiv k S₀ V _).val,
-    ← coe_oppositePiece, LinearEquiv.apply_symm_apply]
+    ← coe_oppositePieceEquiv, LinearEquiv.apply_symm_apply]
 
 end Letters
 
@@ -176,19 +177,20 @@ local notation "V" => G.piece p
 local notation "O" => OppositeBimodule k S₀
 
 /-- Compatibility with the left action of the opposite base. -/
-theorem oppositePiece_smul (s : S₀ᵐᵒᵖ) (x : O V) :
-    G.oppositePiece p (s • x) = G.opGradeZeroRingEquiv s • G.oppositePiece p x := by
+theorem oppositePieceEquiv_smul (s : S₀ᵐᵒᵖ) (x : O V) :
+    G.oppositePieceEquiv p (s • x) = G.opGradeZeroRingEquiv s • G.oppositePieceEquiv p x := by
   obtain ⟨a, rfl⟩ := op_surjective s
   apply Subtype.ext
-  simp only [coe_oppositePiece, OppositeBimodule.carrierAddEquiv_op_smul,
+  simp only [coe_oppositePieceEquiv, OppositeBimodule.carrierAddEquiv_op_smul,
     coe_pieceRightModule_smul, coe_pieceLeftModule_smul, opGradeZeroRingEquiv_apply,
     unop_op, op_mul]
 
 /-- Compatibility with the right action of the opposite base. -/
-theorem oppositePiece_op_smul (s : S₀ᵐᵒᵖ) (x : O V) :
-    G.oppositePiece p (op s • x) = op (G.opGradeZeroRingEquiv s) • G.oppositePiece p x := by
+theorem oppositePieceEquiv_op_smul (s : S₀ᵐᵒᵖ) (x : O V) :
+    G.oppositePieceEquiv p (op s • x) =
+      op (G.opGradeZeroRingEquiv s) • G.oppositePieceEquiv p x := by
   apply Subtype.ext
-  simp only [coe_oppositePiece, OppositeBimodule.carrierAddEquiv_opOp_smul,
+  simp only [coe_oppositePieceEquiv, OppositeBimodule.carrierAddEquiv_opOp_smul,
     coe_pieceRightModule_smul, coe_pieceLeftModule_smul, opGradeZeroRingEquiv_apply,
     unop_op, op_mul]
 
