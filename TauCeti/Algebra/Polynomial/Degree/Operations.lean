@@ -25,8 +25,9 @@ coefficient window of prescribed length needs when it is read off polynomials th
 
 `Polynomial.degree_mul_add_mul_lt_of_degree_lt_of_natDegree_le` combines two such product bounds
 into the coefficient window used for polynomial relations with formal degree bounds `m` and `n`;
-`Polynomial.mul_add_mul_eq_zero_of_coeff_window` uses it to show that a relation `A * q + B * p = 0`
-is forced by the vanishing of a window of coefficients.
+`Polynomial.mul_add_mul_eq_zero_of_coeff_window` uses it to show that, over a commutative semiring
+without zero divisors, a relation `A * q + B * p = 0` is forced by the vanishing of a window of
+coefficients.
 `Polynomial.Monic.degree_lt_of_mul_lt` cancels a monic factor `e` from such a strict bound,
 lowering it by the degree of `e`.
 `Polynomial.natDegree_multiset_prod_X_sub_C_le` bounds the degree of a product of `card s` monic
@@ -35,9 +36,10 @@ linear factors by `card s` over any commutative ring, without the nontriviality 
 The monicity and degree lemmas for `X ^ n + C a * X ^ k + C b` with `k < n` are adapted from
 B. Braams, `lean-POLY`, `POLY/Resultant/Trinomial.lean` (<https://github.com/bjbraams/lean-POLY>);
 they use the general bound `Polynomial.degree_C_mul_X_pow_add_C_le` on `C a * X ^ k + C b`.
-`Polynomial.natDegree_X_pow_add_C_mul_X_add_C` reads off the degree of the trinomial
-`X ^ n + C a * X + C b` for `2 ≤ n`, and `Polynomial.natDegree_comp_C_mul_X_add_C` shows
-that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, while
+Like the general degree lemma, `Polynomial.natDegree_X_pow_add_C_mul_X_add_C` assumes a nontrivial
+semiring; it reads off the degree of the trinomial `X ^ n + C a * X + C b` for `2 ≤ n`.
+Over a semiring without zero divisors, `Polynomial.natDegree_comp_C_mul_X_add_C` shows that an
+affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, while over any semiring
 `Polynomial.natDegree_comp_C_mul_X_le` shows that a rescaling `X ↦ a X` never increases it.
 `Polynomial.natDegree_comp_C_sub_C_mul_X_le` shows the same for the affine substitution
 `X ↦ a - b X` over a ring. Both follow from `Polynomial.natDegree_comp_le_of_natDegree_le_one`:
@@ -51,8 +53,9 @@ polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
 most one.
 `Polynomial.natDegree_one_sub_X_pow_pow_le` bounds the degree of `(1 - X ^ N) ^ k` by `N * k`.
-`Polynomial.degree_sub_smul_lt` lowers the degree of `p` below `q.natDegree` by subtracting a
-scalar multiple of `q` matching the coefficient of `X ^ q.natDegree`;
+`Polynomial.degree_sub_smul_lt` lowers the degree of a polynomial `p` of degree at most that of `q`
+below `q.natDegree` by subtracting a scalar multiple of `q` matching the coefficient of
+`X ^ q.natDegree`;
 `Polynomial.Monic.degree_sub_C_coeff_mul_lt` and `Polynomial.natDegree_sub_smul_le` are its
 specializations to a monic polynomial over any ring and to a polynomial of degree `n + 1` over a
 division ring.
@@ -108,9 +111,9 @@ theorem Monic.degree_lt_of_mul_lt {e q : R[X]} {n : ℕ} (he : e.Monic)
   rw [degree_eq_natDegree hq, Nat.cast_lt]
   omega
 
-/-- A relation with multipliers of degrees below `m - j` and `n - j` has degree below
-`(m - j) + (n - j) + j`, provided the input degrees are bounded by `m` and `n`. Either input or
-multiplier may be zero. -/
+/-- If `p` and `q` have degrees at most `m` and `n`, and the multipliers `A` and `B` have degrees
+below `m - j` and `n - j`, then `A * q + B * p` has degree below `(m - j) + (n - j) + j`. Each of
+the four polynomials may be zero. -/
 theorem degree_mul_add_mul_lt_of_degree_lt_of_natDegree_le {p q A B : R[X]} {m n j : ℕ}
     (hm : p.natDegree ≤ m) (hn : q.natDegree ≤ n)
     (hA : A.degree < (m - j : ℕ)) (hB : B.degree < (n - j : ℕ)) :
@@ -142,12 +145,13 @@ theorem monic_X_pow_add_C_mul_X_pow_add_C {n k : ℕ} (hkn : k < n)
   rw [add_assoc]
   exact monic_X_pow_add ((degree_C_mul_X_pow_add_C_le k a b).trans_lt (Nat.cast_lt.mpr hkn))
 
-/-- For `2 ≤ n`, the trinomial `X ^ n + C a * X + C b` has degree `n`. -/
+/-- For `2 ≤ n`, the trinomial `X ^ n + C a * X + C b` over a nontrivial semiring has degree `n`. -/
 theorem natDegree_X_pow_add_C_mul_X_add_C [Nontrivial R] (a b : R) {n : ℕ}
     (hn : 2 ≤ n) : (X ^ n + C a * X + C b).natDegree = n := by
   simpa only [pow_one] using natDegree_X_pow_add_C_mul_X_pow_add_C (k := 1) hn a b
 
-/-- An affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree. -/
+/-- Over a semiring without zero divisors, an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps
+the degree. -/
 @[simp]
 theorem natDegree_comp_C_mul_X_add_C [NoZeroDivisors R] {a : R} (ha : a ≠ 0)
     (b : R) (p : R[X]) : (p.comp (C a * X + C b)).natDegree = p.natDegree := by
@@ -188,7 +192,9 @@ theorem natDegree_X_mul_mul_le [IsReduced R] (A B : R[X]) :
   · rw [natDegree_add_eq_left_of_natDegree_lt (by omega)]
     omega
 
-/-- Nonnegative leading coefficients cannot cancel in a sum of polynomials. -/
+/-- Over a partially ordered semiring in which addition is monotone, the leading terms of two
+polynomials with nonnegative leading coefficients cannot cancel, so the degree of the sum is the
+larger of the two degrees. -/
 theorem degree_add_eq_of_leadingCoeff_nonneg [PartialOrder R] [AddLeftMono R]
     {p q : R[X]} (hp : 0 ≤ p.leadingCoeff) (hq : 0 ≤ q.leadingCoeff) :
     (p + q).degree = max p.degree q.degree := by
@@ -232,9 +238,10 @@ section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
 
-/-- A relation `A * q + B * p = 0` is forced by the vanishing of a window of coefficients. Let `d`
-be the degree of a common divisor `g` of `p` and `q`, and let `A`, `B` have degrees below `m - d`
-and `n - d`. If the `(m - d) + (n - d)` coefficients of `A * q + B * p` in degrees
+/-- A relation `A * q + B * p = 0` is forced by the vanishing of a window of coefficients. Over a
+commutative semiring without zero divisors, let `p` and `q` have degrees at most `m` and `n`, let
+`d` be the degree of a common divisor `g` of `p` and `q`, and let `A` and `B` have degrees below
+`m - d` and `n - d`. If the `(m - d) + (n - d)` coefficients of `A * q + B * p` in degrees
 `d, …, (m - d) + (n - d) + d - 1` vanish, then `A * q + B * p = 0`. -/
 theorem mul_add_mul_eq_zero_of_coeff_window [NoZeroDivisors R] {p q A B g : R[X]} {m n : ℕ}
     (hm : p.natDegree ≤ m) (hn : q.natDegree ≤ n) (hgp : g ∣ p) (hgq : g ∣ q)
