@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 
 /-!
 # Mapping cones and distinguished triangles in the derived category
@@ -15,6 +16,8 @@ homotopy, induces a quasi-isomorphism of mapping cones
 (`CochainComplex.mappingCone.quasiIso_mapOfHomotopy`); in particular so does a commutative square
 (`CochainComplex.mappingCone.quasiIso_map`). This is the five lemma for the morphism of
 distinguished triangles in the derived category induced by the square.
+
+The corresponding instance for mapping cocones follows by shifting the cone by `-1`.
 
 A functor from a derived category to a pretriangulated category that commutes with shifts is
 triangulated if it sends mapping cone triangles to distinguished triangles
@@ -98,3 +101,18 @@ theorem isTriangulated_of_mapTriangle_mappingCone_triangle
         (mapTriangleCompIso F Q).app _ ≪≫ Q.mapTriangle.mapIso (cone f))
 
 end CategoryTheory.Functor
+
+namespace CochainComplex.mappingCocone
+
+variable {C : Type*} [Category* C] [Abelian C]
+
+/-- The map of mapping cocones induced by a commutative square with quasi-isomorphisms
+on its vertical sides is a quasi-isomorphism. -/
+instance quasiIso_map {K L K' L' : CochainComplex C ℤ}
+    (f : K ⟶ L) (g : K' ⟶ L') (a : K ⟶ K') (b : L ⟶ L')
+    (w : f ≫ b = a ≫ g) [QuasiIso a] [QuasiIso b] :
+    QuasiIso (map f g a b w) := by
+  rw [map_def]
+  exact (quasiIso_shift_iff _ _).2 (mappingCone.quasiIso_map f g a b w)
+
+end CochainComplex.mappingCocone

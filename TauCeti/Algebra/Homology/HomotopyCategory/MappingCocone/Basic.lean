@@ -65,6 +65,8 @@ degree `n` is `z.f n` followed by the shift identification.
   to cocycles (`CochainComplex.mappingCocone.comp_inr_v_d_eq_zero`).
 * `CochainComplex.mappingCocone.triangle_mor₃_f_shiftFunctorObjXIso_hom`: the connecting morphism
   of `CochainComplex.mappingCocone.triangle` is, in components, `CochainComplex.mappingCocone.inr`.
+* `CochainComplex.mappingCocone.triangle_mor₃_naturality`: the connecting morphism is natural
+  in commutative squares.
 * `CochainComplex.mappingCocone.isStrictlyGE`: the mapping cocone of a morphism of complexes
   strictly concentrated in degrees at least `n` is strictly concentrated in degrees at least `n`.
 * `CochainComplex.mappingCocone.acyclic_mappingCocone_iff_quasiIso`: the mapping cocone of a
@@ -495,6 +497,26 @@ lemma triangle_mor₃_f_shiftFunctorObjXIso_hom {K L : CochainComplex C ℤ} (φ
   simp [shiftFunctorCompIsoId, shiftFunctorAdd'_hom_app_f', shiftFunctorZero_inv_app_f,
     shiftFunctorObjXIso]
   rfl
+
+/-- The connecting morphism of the mapping cocone triangle is natural in commutative squares. -/
+@[reassoc]
+lemma triangle_mor₃_naturality {K L K' L' : CochainComplex C ℤ}
+    (f : K ⟶ L) (g : K' ⟶ L') (a : K ⟶ K') (b : L ⟶ L')
+    (w : f ≫ b = a ≫ g) :
+    (triangle f).mor₃ ≫ (map f g a b w)⟦(1 : ℤ)⟧' = b ≫ (triangle g).mor₃ := by
+  let e := shiftFunctorCompIsoId (CochainComplex C ℤ) (-1 : ℤ) 1 (by omega)
+  let α := mappingCone.triangleMap f g a b w
+  let S : ℤ → _ := CategoryTheory.shiftFunctor (CochainComplex C ℤ)
+  -- The third cocone arrow is the cone inclusion followed by the inverse shift comparison.
+  change ((mappingCone.triangle f).mor₂ ≫ e.inv.app _) ≫
+    (S (-1) ⋙ S 1).map α.hom₃ = b ≫ (mappingCone.triangle g).mor₂ ≫ e.inv.app _
+  rw [Category.assoc]
+  calc
+    _ = _ ≫ (α.hom₃ ≫ e.inv.app _) :=
+      congrArg (_ ≫ ·) (e.inv.naturality α.hom₃).symm
+    _ = (_ ≫ α.hom₃) ≫ _ := (Category.assoc _ _ _).symm
+    _ = (α.hom₂ ≫ _) ≫ _ := congrArg (· ≫ _) α.comm₂
+    _ = _ := Category.assoc _ _ _
 
 /-- The mapping cocone of a morphism of cochain complexes which are both strictly concentrated
 in degrees at least `n` is strictly concentrated in degrees at least `n`. -/

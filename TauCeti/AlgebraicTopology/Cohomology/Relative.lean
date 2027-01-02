@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.ShortExact
 
 public import TauCeti.Algebra.Homology.HomologicalComplex.Projective.LinearYoneda
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
@@ -30,6 +32,10 @@ whose long exact cohomology sequence is the long exact sequence of the pair
 
 A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and cohomology of
 `(Y, B)` to those of `(X, A)`, and the connecting morphism is natural for these maps.
+
+The integer-graded relative cochain complex maps naturally and quasi-isomorphically to the
+mapping cocone of restriction. The resulting cohomology isomorphism identifies the boundary
+with the connecting map of the cocone triangle.
 
 ## Main declarations
 
@@ -908,3 +914,206 @@ lemma isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap {S T : Set X} {
   exact IsIso.of_isIso_comp_right _ (TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hgA) n)
 
 end TopCat
+
+section relativeComparison
+
+noncomputable section
+
+open CategoryTheory CategoryTheory.Limits Opposite HomologicalComplex CochainComplex
+open CochainComplex.mappingCocone
+
+namespace TopPair
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (P : TopPair.{w}) (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
+
+/-- The cochain short complex of a pair extended to integer degrees. -/
+abbrev singularCochainComplexShortComplexInt : ShortComplex (CochainComplex (ModuleCat.{v} k) ℤ) :=
+  (P.singularCochainComplexShortComplex R k M).map
+    (ComplexShape.embeddingUpNat.extendFunctor _)
+
+/-- The extended cochain short complex of a pair is short exact. -/
+lemma shortExact_singularCochainComplexShortComplexInt :
+    (P.singularCochainComplexShortComplexInt R k M).ShortExact :=
+  (P.shortExact_singularCochainComplexShortComplex R k M).extend _
+
+/-- The inclusion of relative cochains into the mapping cocone of restriction. -/
+def singularCochainToMappingCocone :
+    (P.singularCochainComplexShortComplexInt R k M).X₁ ⟶
+      mappingCocone (P.singularCochainComplexShortComplexInt R k M).g :=
+  lift _ (P.singularCochainComplexShortComplexInt R k M).f 0 (by
+    rw [(P.singularCochainComplexShortComplexInt R k M).zero]
+    simp)
+
+/-- Relative cochains and the mapping cocone of restriction have the same cohomology. -/
+instance quasiIso_singularCochainToMappingCocone :
+    QuasiIso (P.singularCochainToMappingCocone R k M) :=
+  quasiIso_lift_of_shortExact (P.shortExact_singularCochainComplexShortComplexInt R k M)
+
+/-- The first projection is the inclusion into ambient cochains. -/
+@[reassoc (attr := simp)]
+lemma singularCochainToMappingCocone_fst :
+    P.singularCochainToMappingCocone R k M ≫
+      mappingCocone.fst (extendMap (TopCat.singularCochainComplexMap P.map)
+        ComplexShape.embeddingUpNat) =
+      (P.singularCochainComplexShortComplexInt R k M).f :=
+  lift_fst _ _ _ _
+
+/-- The second projection of the relative comparison vanishes. -/
+@[simp]
+lemma singularCochainToMappingCocone_f_snd_v (p q : ℤ) (hpq : p + -1 = q) :
+    (P.singularCochainToMappingCocone R k M).f p ≫
+      (mappingCocone.snd (extendMap (TopCat.singularCochainComplexMap P.map)
+        ComplexShape.embeddingUpNat)).v p q hpq = 0 := by
+  erw [singularCochainToMappingCocone, lift_f_snd_v]
+  rfl
+
+/-- The comparison carries the connecting map of the pair to the mapping-cocone boundary. -/
+@[reassoc]
+lemma δ_comp_homologyMap_singularCochainToMappingCocone (n m : ℤ) (h : n + 1 = m) :
+    (P.shortExact_singularCochainComplexShortComplexInt R k M).δ n m h ≫
+        homologyMap (P.singularCochainToMappingCocone R k M) m =
+      (homologyFunctor (ModuleCat.{v} k) (ComplexShape.up ℤ) 0).shiftMap
+        (triangle (P.singularCochainComplexShortComplexInt R k M).g).mor₃ n m (by omega) :=
+  δ_comp_homologyMap_lift (P.shortExact_singularCochainComplexShortComplexInt R k M) n m h
+
+variable {P} {Q : TopPair.{w}}
+
+/-- A map of pairs induces a map of the extended cochain short complexes. -/
+def singularCochainComplexShortComplexIntMap (f : P ⟶ Q) :
+    Q.singularCochainComplexShortComplexInt R k M ⟶
+      P.singularCochainComplexShortComplexInt R k M :=
+  (ComplexShape.embeddingUpNat.extendFunctor _).mapShortComplex.map
+    (singularCochainComplexShortComplexMap (R := R) (k := k) (M := M) f)
+
+@[simp]
+lemma singularCochainComplexShortComplexIntMap_τ₁ (f : P ⟶ Q) :
+    (singularCochainComplexShortComplexIntMap R k M f).τ₁ =
+      extendMap (singularCochainComplexMap f) ComplexShape.embeddingUpNat := (rfl)
+
+@[simp]
+lemma singularCochainComplexShortComplexIntMap_τ₂ (f : P ⟶ Q) :
+    (singularCochainComplexShortComplexIntMap R k M f).τ₂ =
+      extendMap (TopCat.singularCochainComplexMap (Hom.fst f)) ComplexShape.embeddingUpNat := (rfl)
+
+@[simp]
+lemma singularCochainComplexShortComplexIntMap_τ₃ (f : P ⟶ Q) :
+    (singularCochainComplexShortComplexIntMap R k M f).τ₃ =
+      extendMap (TopCat.singularCochainComplexMap (Hom.snd f)) ComplexShape.embeddingUpNat := (rfl)
+
+/-- The comparison to the mapping cocone is natural in maps of pairs. -/
+@[reassoc]
+lemma singularCochainToMappingCocone_naturality (f : P ⟶ Q) :
+    Q.singularCochainToMappingCocone R k M ≫
+        mappingCocone.map (Q.singularCochainComplexShortComplexInt R k M).g
+          (P.singularCochainComplexShortComplexInt R k M).g
+          (singularCochainComplexShortComplexIntMap R k M f).τ₂
+          (singularCochainComplexShortComplexIntMap R k M f).τ₃
+          (singularCochainComplexShortComplexIntMap R k M f).comm₂₃.symm =
+      (singularCochainComplexShortComplexIntMap R k M f).τ₁ ≫
+        P.singularCochainToMappingCocone R k M := by
+  let a := singularCochainComplexShortComplexIntMap R k M f
+  exact lift_comp_map (Q.singularCochainComplexShortComplexInt R k M).g
+    (P.singularCochainComplexShortComplexInt R k M).g a.τ₂ a.τ₃ a.comm₂₃.symm
+    (Q.singularCochainComplexShortComplexInt R k M).f
+    (P.singularCochainComplexShortComplexInt R k M).f
+    a.τ₁ a.comm₁₂.symm 0 0 (by simp) _ _
+
+variable (P)
+
+/-- Singular cohomology of a pair is the homology of the mapping cocone of restriction. -/
+def singularCohomologyIsoMappingCoconeHomology (n : ℕ) :
+    P.singularCohomology R k M n ≅
+      (mappingCocone (P.singularCochainComplexShortComplexInt R k M).g).homology (n : ℤ) := by
+  exact ((P.singularCochainComplex R k M).extendHomologyIso
+    ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)).symm ≪≫
+      asIso (homologyMap (P.singularCochainToMappingCocone R k M) (n : ℤ))
+
+/-- The cohomology comparison is induced by the relative cochain comparison. -/
+lemma singularCohomologyIsoMappingCoconeHomology_hom (n : ℕ) :
+    (P.singularCohomologyIsoMappingCoconeHomology R k M n).hom =
+      ((P.singularCochainComplex R k M).extendHomologyIso
+        ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)).inv ≫
+        homologyMap (P.singularCochainToMappingCocone R k M) (n : ℤ) := (rfl)
+
+/-- Projection to ambient cochains agrees with the forgetful map on cohomology. -/
+@[reassoc]
+lemma singularCohomologyIsoMappingCoconeHomology_hom_comp_homologyMap_fst (n : ℕ) :
+    (P.singularCohomologyIsoMappingCoconeHomology R k M n).hom ≫
+        homologyMap (mappingCocone.fst (P.singularCochainComplexShortComplexInt R k M).g) (n : ℤ) =
+      P.singularCohomologyπ R k M n ≫
+        ((P.fst.singularCochainComplex R k M).extendHomologyIso
+          ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)).inv := by
+  erw [singularCohomologyIsoMappingCoconeHomology_hom, Category.assoc, ← homologyMap_comp,
+    singularCochainToMappingCocone_fst]
+  let e := (P.fst.singularCochainComplex R k M).extendHomologyIso
+    ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)
+  apply (cancel_mono e.hom).1
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id, e]
+  -- The map of the extended short complex is the extension of its first arrow.
+  change _ ≫ homologyMap (extendMap (P.singularCochainComplexShortComplex R k M).f
+    ComplexShape.embeddingUpNat) (n : ℤ) ≫ _ = _
+  rw [extendHomologyIso_hom_naturality, ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
+
+/-- The cohomology comparison is natural in maps of pairs. -/
+@[reassoc]
+lemma singularCohomologyIsoMappingCoconeHomology_naturality (f : P ⟶ Q) (n : ℕ) :
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M) f n ≫
+        (P.singularCohomologyIsoMappingCoconeHomology R k M n).hom =
+      (Q.singularCohomologyIsoMappingCoconeHomology R k M n).hom ≫
+        homologyMap (mappingCocone.map _ _
+          (singularCochainComplexShortComplexIntMap R k M f).τ₂
+          (singularCochainComplexShortComplexIntMap R k M f).τ₃
+          (singularCochainComplexShortComplexIntMap R k M f).comm₂₃.symm) (n : ℤ) := by
+  let eP := (P.singularCochainComplex R k M).extendHomologyIso
+    ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)
+  let eQ := (Q.singularCochainComplex R k M).extendHomologyIso
+    ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)
+  have he : TopPair.singularCohomologyMap (R := R) (k := k) (M := M) f n ≫ eP.inv =
+      eQ.inv ≫ homologyMap
+        (singularCochainComplexShortComplexIntMap R k M f).τ₁ (n : ℤ) := by
+    apply (Iso.eq_inv_comp eQ).2
+    rw [← Category.assoc, ← extendHomologyIso_hom_naturality, Category.assoc,
+      Iso.hom_inv_id, Category.comp_id]
+    rfl
+  have h := congrArg (fun t ↦ homologyMap t (n : ℤ))
+    (singularCochainToMappingCocone_naturality R k M f)
+  simp only [homologyMap_comp] at h
+  rw [singularCohomologyIsoMappingCoconeHomology_hom,
+    singularCohomologyIsoMappingCoconeHomology_hom, ← Category.assoc, he]
+  simp only [Category.assoc]
+  exact congrArg (eQ.inv ≫ ·) h.symm
+
+/-- The cohomology isomorphism carries the singular connecting map to the triangle boundary. -/
+@[reassoc]
+lemma singularCohomologyδ_comp_singularCohomologyIsoMappingCoconeHomology_hom
+    (n m : ℕ) (h : n + 1 = m) :
+    P.singularCohomologyδ R k M n m h ≫
+        (P.singularCohomologyIsoMappingCoconeHomology R k M m).hom =
+      ((P.snd.singularCochainComplex R k M).extendHomologyIso
+        ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)).inv ≫
+        (homologyFunctor (ModuleCat.{v} k) (ComplexShape.up ℤ) 0).shiftMap
+          (triangle (P.singularCochainComplexShortComplexInt R k M).g).mor₃
+          (n : ℤ) (m : ℤ) (by omega) := by
+  subst m
+  let hS := P.shortExact_singularCochainComplexShortComplex R k M
+  have hd := hS.extend_δ_comp_extendHomologyIso_hom ComplexShape.embeddingUpNat
+    (show (ComplexShape.up ℕ).Rel n (n + 1) from rfl)
+    (show _ = (n : ℤ) from rfl) (show _ = ((n + 1 : ℕ) : ℤ) from rfl) (by simp)
+  let e₁ := (P.singularCochainComplex R k M).extendHomologyIso
+    ComplexShape.embeddingUpNat (show _ = ((n + 1 : ℕ) : ℤ) from rfl)
+  let e₃ := (P.snd.singularCochainComplex R k M).extendHomologyIso
+    ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)
+  have hd' : P.singularCohomologyδ R k M n (n + 1) ≫ e₁.inv =
+      e₃.inv ≫ (hS.extend ComplexShape.embeddingUpNat).δ (n : ℤ) ((n + 1 : ℕ) : ℤ) (by simp) := by
+    apply (Iso.eq_inv_comp e₃).2
+    -- The extended short-complex components reduce to the extended cochain complexes.
+    rw [← Category.assoc, ← hd, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [singularCohomologyIsoMappingCoconeHomology_hom, ← Category.assoc, hd', Category.assoc,
+    P.δ_comp_homologyMap_singularCochainToMappingCocone]
+
+end TopPair
+
+end
+
+end relativeComparison
