@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LevyProcesses.DiffuseTime
+public import TauCeti.Probability.LevyProcesses.DiffuseTime.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.SupremumTime
 import TauCeti.MeasureTheory.Measure.Prod.AESection
 import TauCeti.Probability.Independence.Fubini
