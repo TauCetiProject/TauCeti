@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.MulLeftRight
 import TauCeti.RingTheory.Idempotents.Semiperfect
-import TauCeti.RingTheory.Jacobson.BaseChange
+import TauCeti.RingTheory.TensorProduct.LocalRing
 
 /-!
 # Scalar extension of idempotent corners
@@ -236,7 +236,7 @@ theorem exists_units_mul_one_tmul_mul_eq {k A L : Type*} [Field k] [IsAlgClosed 
   have hf' := hf.map (Algebra.TensorProduct.includeRight (R := k) (A := L) (B := A)).toRingHom
   obtain ⟨t, v, rfl⟩ := hf'.exists_units_mul_mul_eq_sum_of_isLocalRing_corner (fun i ↦ by
     have := hloc i
-    have := TauCeti.isLocalRing_tensorProduct_of_isAlgClosed (k := k) (A := (hf.idem i).Corner) L
+    have := Algebra.TensorProduct.isLocalRing_of_isAlgClosed (k := k) (A := (hf.idem i).Corner) L
     exact RingEquiv.isLocalRing (A := L ⊗[k] (hf.idem i).Corner)
       ((hf.idem i).baseChangeCornerAlgEquiv L).toRingEquiv) hx
   exact ⟨∑ i ∈ t, f i, v, hf.isIdempotentElem_sum, by simp [TensorProduct.tmul_sum]⟩

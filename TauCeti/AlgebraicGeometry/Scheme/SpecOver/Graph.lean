@@ -5,24 +5,21 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Group.Affine
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
-# Graphs and pairs of affine points
+# Graphs of affine points
 
 In tensor-product coordinates the graph of an affine point is the spectrum of its
-evaluation map. In the same way a pair of morphisms `Spec C ⟶ Spec A` and `Spec C ⟶ Spec B` is the
-spectrum of `A ⊗[R] B → C`, so it is a closed immersion if the images of `A` and `B` generate `C`.
+evaluation map.
 -/
 
 public section
 
-open AlgebraicGeometry CategoryTheory Limits Opposite
+open AlgebraicGeometry CategoryTheory Limits
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -56,28 +53,5 @@ theorem graphSection_specOverMap_comp_pullbackSpecIso_hom
       (Algebra.TensorProduct.productMap_right (AlgHom.id R B) φ)
     simp only [AlgHom.comp_toRingHom] at h
     exact h.symm
-
-/-- The morphism `Spec C ⟶ Spec A × Spec B` of two algebra homomorphisms `f : A → C` and
-`g : B → C` is a closed immersion if `a ⊗ b ↦ f a * g b` is surjective. -/
-theorem isClosedImmersion_lift_algSpec_map {R A B C : Type u} [CommRing R] [CommRing A]
-    [CommRing B] [CommRing C] [Algebra R A] [Algebra R B] [Algebra R C] (f : A →ₐ[R] C)
-    (g : B →ₐ[R] C) (h : Function.Surjective (Algebra.TensorProduct.productMap f g)) :
-    IsClosedImmersion (CartesianMonoidalCategory.lift
-      ((algSpec (.of R)).map (CommAlgCat.ofHom f).op)
-      ((algSpec (.of R)).map (CommAlgCat.ofHom g).op)).left := by
-  let : (algSpec (.of R)).Braided := braidedAlgSpec
-  have hL := Functor.Monoidal.lift_μ (algSpec (.of R)) (CommAlgCat.ofHom f).op
-    (CommAlgCat.ofHom g).op
-  -- The product in `(CommAlgCat R)ᵒᵖ` is the tensor product, so the pair is `productMap f g`.
-  have hp : CartesianMonoidalCategory.lift (CommAlgCat.ofHom f).op (CommAlgCat.ofHom g).op =
-      (CommAlgCat.ofHom (Algebra.TensorProduct.productMap f g)).op :=
-    Quiver.Hom.unop_inj <| CommAlgCat.hom_ext <|
-      (CommAlgCat.lift_unop_hom _ _).trans (Algebra.TensorProduct.ext' fun a b ↦ by simp)
-  have : IsClosedImmersion ((algSpec (.of R)).map (CommAlgCat.ofHom
-      (Algebra.TensorProduct.productMap f g)).op).left := by
-    rw [algSpec_map_left_ofAlgHom]
-    exact .spec_of_surjective _ h
-  rw [← hp, ← hL, Over.comp_left] at this
-  exact (MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion _ _).1 this
 
 end TauCeti.AlgebraicGeometry

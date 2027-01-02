@@ -12,8 +12,8 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.TwistedInertia
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Graph
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
@@ -55,9 +55,9 @@ variable {k H B : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [CommRing B] 
 -- The underlying scheme of `𝐆[k, H]` has three names in this file, which agree by definition,
 -- together with the group structure (`hopfSpec_obj_eq_asOver`): `(hopfSpec _).obj _`, for which the
 -- action `specModObj` is an instance, `(Spec H).asOver (Spec k)`, the target of `Spec.mapMulEquiv`,
--- and `𝐗[k, H]`, which is used in `specModObj_smul_map_eq_pointAct` and
--- `isClosedImmersion_lift_algSpec_map`. No rewriting lemma applies between them, because they occur
--- in the types of morphisms. The steps that change the name have a comment.
+-- and `𝐗[k, H]`, which is used in `specModObj_smul_map_eq_pointAct`. No rewriting lemma applies
+-- between them, because they occur in the types of morphisms. The steps that change the name have a
+-- comment.
 /-- The affine group scheme `G = Spec H` over `Spec k`. -/
 local notation "𝐆[" k ", " H "]" =>
   Grp.X (Functor.obj (hopfSpec (CommRingCat.of k)) (op (CommHopfAlgCat.of k H)))
@@ -116,7 +116,13 @@ private theorem isInducing_lift (f : B →ₐ[k] B) {C : Type u} [CommRing C] [A
   have hi : Topology.IsInducing (c ≫ twistedInertia.incl 𝐆[k, H] _).left := by
     rw [hc, CommHopfAlgCat.mapMulEquiv_eq_algSpec_map]
     -- The pair is now a morphism to the product of `𝐗[k, H]`, which is `𝐆[k, H]`, and `𝐗[k, B]`.
-    exact (isClosedImmersion_lift_algSpec_map u.ofConv r hs).isClosedEmbedding.isInducing
+    have : IsClosedImmersion (lift ((algSpec (.of k)).map (CommAlgCat.ofHom u.ofConv).op)
+        ((algSpec (.of k)).map (CommAlgCat.ofHom r).op)).left := by
+      rw [Over.lift_left]
+      simp only [algSpec_map_left_ofAlgHom]
+      -- `productMap` is by definition the map `Algebra.TensorProduct.lift` in the criterion.
+      exact .pullbackLift_specMap u.ofConv r hs _
+    exact this.isClosedEmbedding.isInducing
   rw [Over.comp_left, Scheme.Hom.comp_base, TopCat.coe_comp] at hi
   exact .of_comp c.left.continuous (twistedInertia.incl 𝐆[k, H] _).left.continuous hi
 

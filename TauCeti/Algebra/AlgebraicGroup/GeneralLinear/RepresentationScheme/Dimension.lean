@@ -11,9 +11,8 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Dimension
-import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RepresentationScheme.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Dimension
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.Index.Basic
@@ -110,20 +109,6 @@ private theorem ringKrullDim_le_of_isAlgClosed (k : Type u) [Field k] [IsAlgClos
       (pointsMulEquiv n).injective ?_⟩
     simpa [pointsMulEquiv_mapValue] using hP i
 
-omit [N.Normal] hq h hgen in
-/-- For a field `K` over `R`, the representation scheme over `R` has a base change to `K` of
-dimension at most that of the representation scheme over `K`. -/
-private theorem ringKrullDim_tensorProduct_le (R : Type u) [CommRing R] (K : Type v) [Field K]
-    [Algebra R K] :
-    ringKrullDim (K ⊗[R] RepresentationAlgebra R (coordinateHopfAlgebra R n) s) ≤
-      ringKrullDim (RepresentationAlgebra K (coordinateHopfAlgebra K n) s) := by
-  cases nonempty_fintype S
-  rw [ringKrullDim_eq_of_ringEquiv (baseChangeEquiv K hs).toRingEquiv]
-  let e := coordinateHopfAlgebraBaseChangeBialgEquiv R K n
-  let ψ : coordinateHopfAlgebra K n →ₐc[K] K ⊗[R] coordinateHopfAlgebra R n := e.symm.toBialgHom
-  exact ringKrullDim_le_of_surjective (map hs s (MonoidHom.id _) ψ).toRingHom
-    (map_surjective hs hs Function.surjective_id e.symm.surjective)
-
 /-- **The dimension of the scheme of representations in `GLₙ` over a field.** Let `Γ` be generated
 by a normal subgroup `N` and elements `σ` and `τ`, such that `σ * τ * σ⁻¹` and `τ ^ q` agree modulo
 `N`, for some `q ≠ 1`. Let `k` be a field in which the order of `N` is not zero; in particular `N`
@@ -131,10 +116,11 @@ is finite. Then the scheme of representations of `Γ` in `GLₙ` over `k` has di
 `n ^ 2`. -/
 theorem ringKrullDim_representationAlgebra_le (k : Type u) [Field k] (hN : (Nat.card N : k) ≠ 0) :
     ringKrullDim (RepresentationAlgebra k (coordinateHopfAlgebra k n) s) ≤ (n ^ 2 : ℕ) := by
+  cases nonempty_fintype S
   let K := AlgebraicClosure k
-  rw [← ringKrullDim_tensorProduct_field_of_finiteType (k := k) K]
-  refine (ringKrullDim_tensorProduct_le hs n k K).trans
-    (ringKrullDim_le_of_isAlgClosed hq h hgen hs n K ?_)
+  rw [← ringKrullDim_tensorProduct_field_of_finiteType (k := k) K,
+    ringKrullDim_eq_of_ringEquiv (representationAlgebraBaseChangeEquiv k K n hs).toRingEquiv]
+  refine ringKrullDim_le_of_isAlgClosed hq h hgen hs n K ?_
   rwa [← map_natCast (algebraMap k K), Ne, map_eq_zero]
 
 /-- **The dimension of the base change to a field of the scheme of representations in `GLₙ`**, for
@@ -143,9 +129,10 @@ the groups of `ringKrullDim_representationAlgebra_le`: it is at most `n ^ 2` for
 fiber. -/
 theorem ringKrullDim_tensorProduct_representationAlgebra_le (R : Type u) [CommRing R] (K : Type v)
     [Field K] [Algebra R K] (hN : (Nat.card N : K) ≠ 0) :
-    ringKrullDim (K ⊗[R] RepresentationAlgebra R (coordinateHopfAlgebra R n) s) ≤ (n ^ 2 : ℕ) :=
-  (ringKrullDim_tensorProduct_le hs n R K).trans
-    (ringKrullDim_representationAlgebra_le hq h hgen hs n K hN)
+    ringKrullDim (K ⊗[R] RepresentationAlgebra R (coordinateHopfAlgebra R n) s) ≤ (n ^ 2 : ℕ) := by
+  cases nonempty_fintype S
+  rw [ringKrullDim_eq_of_ringEquiv (representationAlgebraBaseChangeEquiv R K n hs).toRingEquiv]
+  exact ringKrullDim_representationAlgebra_le hq h hgen hs n K hN
 
 /-- **The dimension of the fibers of the scheme of representations in `GLₙ`**, for the groups of
 `ringKrullDim_representationAlgebra_le`: it is at most `n ^ 2` at each prime ideal whose residue
