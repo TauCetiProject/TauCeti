@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.LaurentSeries.Ramified
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
-import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 import TauCeti.RingTheory.LaurentSeries.AutomaticContinuity
 
 /-!
@@ -254,7 +254,7 @@ theorem exists_mk_eq_tateCuspParameter [IsDomain L] {N : ℕ} [NeZero N] {ζ : L
   obtain rfl : u = tateCuspParameter ζ i a := by
     rw [tateCuspParameter_def, ha]
     simp [← hi]
-  obtain ⟨γ, hγ₀, hγ₁⟩ := EisensteinSeries.exists_SL2_row_intCast_eq_iff.mpr
+  obtain ⟨γ, hγ₀, hγ₁⟩ := (Matrix.SpecialLinearGroup.exists_SL2_row_intCast_eq_iff 1).mpr
     ((orderOf_mk_tateCuspParameter_eq_iff (NeZero.ne N) hζ rfl).mp hu)
   exact ⟨γ, mk_tateCuspParameter_eq_of_intCast_eq hζ.pow_eq_one hγ₁.symm hγ₀.symm⟩
 

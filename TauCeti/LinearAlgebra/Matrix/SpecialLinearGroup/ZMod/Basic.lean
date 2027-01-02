@@ -7,14 +7,17 @@ module
 
 public import Mathlib.Data.ZMod.QuotientRing
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Data.ZMod.Units
 
 /-!
 # Prime-power decomposition and reduction of `SL(n, ℤ/Nℤ)`
 
 This file develops the prime-power decomposition
-`SL(n, ℤ/Nℤ) ≃* ∀ p : N.primeFactors, SL(n, ℤ/p^{v_p(N)}ℤ)` for `N ≠ 0` and surjectivity of
+`SL(n, ℤ/Nℤ) ≃* ∀ p : N.primeFactors, SL(n, ℤ/p^{v_p(N)}ℤ)` for `N ≠ 0`, surjectivity of
 the reduction map `SL(n, ℤ/Nℤ) →* SL(n, ℤ/Mℤ)` whenever `M ∣ N` (exact cardinalities live in
-`TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card`).
+`TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card`), and the characterization of rows
+modulo `N` of matrices in `SL(2, ℤ)` (`exists_SL2_row_intCast_eq_iff_isCoprime`,
+`exists_SL2_row_intCast_eq_iff`).
 
 The `p`-group/solvability structure of congruence kernels is in
 `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.CongruenceKernel`, signed-quotient orders
@@ -73,5 +76,25 @@ theorem map_zmod_castHom_surjective {n : Type*} [Fintype n] [DecidableEq n] {M N
   rw [← MonoidHom.comp_apply, map_comp_map,
     RingHom.ext_int ((ZMod.castHom h (ZMod M)).comp (Int.castRingHom (ZMod N)))
       (Int.castRingHom (ZMod M))]
+
+/-- A pair of residues modulo `N` is the `i`-th row modulo `N` of a matrix in `SL(2, ℤ)` exactly
+when the two residues are coprime in `ZMod N`. -/
+theorem exists_SL2_row_intCast_eq_iff_isCoprime {N : ℕ} (i : Fin 2) {a b : ZMod N} :
+    (∃ γ : SL(2, ℤ), ((γ i 0 : ℤ) : ZMod N) = a ∧ ((γ i 1 : ℤ) : ZMod N) = b) ↔
+      IsCoprime a b := by
+  constructor
+  · rintro ⟨γ, rfl, rfl⟩
+    exact (γ.isCoprime_row i).map (Int.castRingHom (ZMod N))
+  · intro hab
+    obtain ⟨A, h0, h1⟩ := hab.exists_SL2_row i
+    obtain ⟨γ, rfl⟩ := map_intCast_zmod_surjective (n := Fin 2) (d := N) A
+    exact ⟨γ, by simpa using h0, by simpa using h1⟩
+
+/-- An integer pair is congruent modulo `N` to the `i`-th row of a matrix in `SL(2, ℤ)` exactly
+when the gcd of its entries is prime to `N`. -/
+theorem exists_SL2_row_intCast_eq_iff {N : ℕ} (i : Fin 2) {m n : ℤ} :
+    (∃ γ : SL(2, ℤ), ((γ i 0 : ℤ) : ZMod N) = m ∧ ((γ i 1 : ℤ) : ZMod N) = n) ↔
+      Nat.Coprime (m.gcd n) N :=
+  (exists_SL2_row_intCast_eq_iff_isCoprime i).trans ZMod.isCoprime_intCast_iff_coprime_gcd
 
 end Matrix.SpecialLinearGroup

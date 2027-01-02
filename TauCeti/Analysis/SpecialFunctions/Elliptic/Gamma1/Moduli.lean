@@ -11,7 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ExactOrder
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
-import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Basic
 
 /-!
 # The complex moduli of elliptic curves with a point of order `N`
@@ -35,7 +35,7 @@ input that identifies `Γ₁(N) \ ℍ` with the complex points of the modular cu
   (`WeierstrassCurve.exists_variableChange_smul_weierstrassCurve_periodPair_eq`), and its point
   of order `N` is then the image of `(m τ + n) / N` with `gcd(m, n)` prime to `N`. Such a pair is
   congruent modulo `N` to the bottom row of some `γ ∈ SL(2, ℤ)`
-  (`TauCeti.EisensteinSeries.exists_SL2_row_intCast_eq_iff`), and rescaling the lattice by
+  (`Matrix.SpecialLinearGroup.exists_SL2_row_intCast_eq_iff`), and rescaling the lattice by
   `(c τ + d)⁻¹` carries `(E_τ, (m τ + n) / N)` to `(E_{γ τ}, 1 / N)`.
 * **Injectivity.** A change of variables from `E_z` to `E_{z'}` is the rescaling by `(c z + d)⁻¹`
   for some `γ ∈ SL(2, ℤ)` with bottom row `(c, d)` and `γ z = z'`
@@ -172,7 +172,7 @@ theorem exists_smul_mk_weierstrassPoint_div_eq {τ : ℍ} {m n : ℤ}
   have hcop : Nat.Coprime (Int.gcd m n) N :=
     τ.periodPair.coprime_gcd_of_addOrderOf_weierstrassPoint_div N <| by
       rwa [periodPair_ω₁, periodPair_ω₂, mul_one]
-  obtain ⟨γ, hγ₀, hγ₁⟩ := EisensteinSeries.exists_SL2_row_intCast_eq_iff.mpr hcop
+  obtain ⟨γ, hγ₀, hγ₁⟩ := (Matrix.SpecialLinearGroup.exists_SL2_row_intCast_eq_iff 1).mpr hcop
   refine ⟨γ, hγ₀, hγ₁, ?_⟩
   rw [weierstrassPoint_div_eq_weierstrassPoint_denom_div hγ₀ hγ₁,
     smul_mk_weierstrassPoint_denom_div]

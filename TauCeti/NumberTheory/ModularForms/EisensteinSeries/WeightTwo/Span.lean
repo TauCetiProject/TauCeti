@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Primitive
+import TauCeti.Algebra.Exact.Pi
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
@@ -134,15 +135,14 @@ private lemma weightedG2_sub_mem_g2Span {p : ℕ} (hp : p.Prime) (hNM : N = M * 
   have h : M ∣ N := ⟨p, hNM⟩
   let π : (Fin 2 → ZMod N) → (Fin 2 → ZMod M) := fun c ↦ ZMod.castHom h (ZMod M) ∘ c
   -- the residues `p e` modulo `N`
-  let ι : (Fin 2 → ZMod M) → (Fin 2 → ZMod N) := fun e i ↦ ((p * (e i).val : ℕ) : ZMod N)
+  let ι : (Fin 2 → ZMod M) → (Fin 2 → ZMod N) := fun e ↦ ZMod.mulCastHom p hNM.symm ∘ e
   have hval (e : Fin 2 → ZMod M) (i : Fin 2) : (ι e i).val = p * (e i).val :=
-    ZMod.val_natCast_mul_val hNM (e i)
+    ZMod.val_mulCastHom p hNM.symm (e i)
   have hπι (e : Fin 2 → ZMod M) : π (ι e) = (p : ZMod M) • e := by
     ext i
-    simp only [π, ι, Function.comp_apply, Nat.cast_mul, map_mul, map_natCast,
-      ZMod.natCast_zmod_val, Pi.smul_apply, smul_eq_mul]
-  have hinj : Function.Injective ι := fun e e' hee' ↦ funext fun i ↦ ZMod.val_injective M
-    (Nat.eq_of_mul_eq_mul_left hp.pos (by rw [← hval, ← hval, hee']))
+    simp [π, ι, mul_comm]
+  have hinj : Function.Injective ι :=
+    (ZMod.mulCastHom_injective p hNM.symm hp.ne_zero).comp_left
   let Wp : (Fin 2 → ZMod N) → ℂ := ∑ e, W ((p : ZMod M) • e) • Pi.single (ι e) 1
   have hWp_apply (e : Fin 2 → ZMod M) : Wp (ι e) = W ((p : ZMod M) • e) := by
     simp only [Wp, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, hinj.eq_iff,
@@ -166,7 +166,11 @@ private lemma weightedG2_sub_mem_g2Span {p : ℕ} (hp : p.Prime) (hNM : N = M * 
       exact (hc (by rw [hWp_apply, hπι, sub_self])).elim
     push Not at hι
     rw [hWp_apply' hι, sub_zero] at hc
-    exact nonempty_gammaSet_of_forall_ne_mul_prime hp hNM (hW _ hc) hι
+    refine (nonempty_gammaSet_iff_of_dvd_mul h (Dvd.intro_left M hNM.symm) hNM.dvd c).mpr
+      ⟨hW _ hc, (nonempty_gammaSet_iff_ne_zero hp _).mpr fun h0 ↦ ?_⟩
+    obtain ⟨e, he⟩ :=
+      (Function.Exact.piMap (fun _ : Fin 2 ↦ ZMod.exact_mulCastHom_castHom p hNM.symm) c).mp h0
+    exact hι e he
   have hmem := (weightedG2_mem_g2Span_iff _).mpr
     (weightedG2MF_mem_primitiveG2Subspace_of_support hsupp)
   have hlift : weightedG2 Wπ = weightedG2 W := weightedG2_comp_castHom h W
@@ -182,17 +186,16 @@ private lemma weightedG2_mem_g2Span_of_eq_mul_prime {p : ℕ} (hp : p.Prime) (hN
     weightedG2 W ∈ g2Span N := by
   by_cases hpM : p ∣ M
   · have h0 : (fun e ↦ W ((p : ZMod M) • e)) = 0 := funext fun e ↦ by_contra fun hne ↦ by
-      have hcop := (nonempty_gammaSet_natCast_smul_iff p e).mp (hW _ hne)
-      exact hp.one_lt.ne' (Nat.Coprime.eq_one_of_dvd (Nat.Coprime.coprime_mul_right hcop) hpM)
+      have hcop := (ZMod.isUnit_iff_coprime p M).mp
+        ((nonempty_gammaSet_smul_iff (p : ZMod M) e).mp (hW _ hne)).1
+      exact hp.one_lt.ne' (Nat.Coprime.eq_one_of_dvd hcop hpM)
     simpa [h0, weightedG2_zero] using weightedG2_sub_mem_g2Span hp hNM hW
   have hcop : Nat.Coprime p M := (Nat.Prime.coprime_iff_not_dvd hp).mpr hpM
   let u : (ZMod M)ˣ := ZMod.unitOfCoprime p hcop
   -- the weights `e ↦ W (p ^ j e)`
   let V (j : ℕ) : (Fin 2 → ZMod M) → ℂ := fun e ↦ W ((u ^ j : (ZMod M)ˣ) • e)
-  have hV (j : ℕ) (e : Fin 2 → ZMod M) (he : V j e ≠ 0) : Nonempty (gammaSet M 1 e) := by
-    have hcop' := (nonempty_gammaSet_natCast_smul_iff (p ^ j) e).mp (by
-      simpa [u, Units.smul_def] using hW _ he)
-    exact (nonempty_gammaSet_iff_coprime_val e).mpr (Nat.Coprime.coprime_mul_left hcop')
+  have hV (j : ℕ) (e : Fin 2 → ZMod M) (he : V j e ≠ 0) : Nonempty (gammaSet M 1 e) :=
+    ((nonempty_gammaSet_smul_iff _ e).mp (by simpa [Units.smul_def] using hW _ he)).2
   have hVsucc (j : ℕ) : (fun e ↦ V j ((p : ZMod M) • e)) = V (j + 1) := by
     ext e
     simp [V, u, Units.smul_def, smul_smul, pow_succ]
