@@ -26,9 +26,9 @@ The cochains of degree `k` on `T*M` are the multivector fields of degree `k`. On
 
 When `π` is nondegenerate, so that every `π♯` is invertible, the anchor
 `TauCeti.LieAlgebroid.anchorHom` is an isomorphism to the tangent algebroid, with inverse
-`TauCeti.LieAlgebroid.Hom.inverse`. When `π = 0`, the anchor, the bracket and the differential vanish
-(`TauCeti.MultivectorField.zero_sharpBundleMap`, `TauCeti.MultivectorField.zero_koszulBracket`,
-`TauCeti.LieAlgebroid.cotangent_zero_extDeriv`).
+`TauCeti.LieAlgebroid.Hom.inverse`. When `π = 0`, the anchor, the bracket and the differential
+vanish (`TauCeti.MultivectorField.zero_sharpBundleMap`,
+`TauCeti.MultivectorField.zero_koszulBracket`, `TauCeti.LieAlgebroid.cotangent_zero_extDeriv`).
 
 ## References
 
