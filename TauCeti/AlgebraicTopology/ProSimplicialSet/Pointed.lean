@@ -52,18 +52,23 @@ abbrev PointedProSSet := Under (Pro.const.obj (Δ[0] : SSet.{u}))
 
 namespace ProSSet
 
-variable {I J : Type u} [SmallCategory I] [IsCofiltered I]
-  [SmallCategory J] [IsCofiltered J]
+section
 
-/-- Compatible actual vertices of a cofiltered simplicial diagram. -/
+variable {I : Type*} [Category* I]
+
+/-- Compatible actual vertices of a simplicial diagram. -/
 abbrev Vertices (F : I ⥤ SSet.{u}) := (F ⋙ SSet.evaluation.obj (op ⦋0⦌)).sections
 
-omit [IsCofiltered I] in
 /-- Transition maps carry a compatible vertex to the vertex at the target stage. -/
 @[simp]
 theorem Vertices.map_val {F : I ⥤ SSet.{u}} (x : Vertices F) {i j : I} (f : i ⟶ j) :
     (F.map f).app (op ⦋0⦌) (x.val i) = x.val j :=
   x.property f
+
+end
+
+variable {I J : Type u} [SmallCategory I] [IsCofiltered I]
+  [SmallCategory J] [IsCofiltered J]
 
 /-- The compatible vertices determined by a point of a presented pro-simplicial set. -/
 def verticesOfPoint (F : I ⥤ SSet.{u})

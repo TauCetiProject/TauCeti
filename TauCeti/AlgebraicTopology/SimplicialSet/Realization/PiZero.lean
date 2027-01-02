@@ -230,6 +230,11 @@ lemma π₀EquivZerothHomotopy_mk (x : X _⦋0⦌) :
     X.π₀EquivZerothHomotopy (π₀.mk x) = .mk (toTopPoint x) :=
   (rfl)
 
+/-- Any two points in the realization of a preconnected simplicial set are joined by a path. -/
+lemma joined_toTop [X.IsPreconnected] (p q : |X|) : Joined p q := by
+  have : Subsingleton (ZerothHomotopy |X|) := X.π₀EquivZerothHomotopy.symm.subsingleton
+  exact Quotient.exact (Subsingleton.elim (ZerothHomotopy.mk p) (ZerothHomotopy.mk q))
+
 section
 
 variable {X}
