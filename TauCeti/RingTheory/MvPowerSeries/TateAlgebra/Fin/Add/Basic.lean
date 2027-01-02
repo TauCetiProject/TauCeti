@@ -33,8 +33,9 @@ construction that reindexes `Fin (k + m)` to `Fin m ⊕ Fin k` via
 
 It also shows that the products `f(X₁, …, Xₖ) · g(X_{k+1}, …, X_{k+m})` of a series in the first
 block of variables and a series in the last block determine continuous additive maps out of
-`R{X/r}`: they include the monomials, whose additive span is dense. This is the sense in which
-`R{X/r}` is the completed tensor product of the restricted series in the two blocks.
+`R{X/r}`: they include the monomials, whose additive span is dense. This density statement is
+all that is proved here; it does not by itself identify `R{X/r}` with a completed tensor product
+of the restricted series in the two blocks.
 
 ## Main results
 

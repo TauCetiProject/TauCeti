@@ -21,14 +21,15 @@ weights at two places `v ≠ v'`, with `M` and `N` the monoids `Σ₀(ϖ_vᵗ)` 
 coefficient module at both places is the completed tensor product `R⟨z⟩ ⊗̂_R R⟨w⟩` with the
 product monoid `M × N` acting factorwise.
 
-The completed tensor product of unit Tate algebras is the unit Tate algebra in the union of the
-variables: here `R⟨z₁, …, zₖ, w₁, …, wₘ⟩`, with `f ⊗ g` the product
-`f(z) · g(w)` of a series in the first `k` variables and a series in the last `m`
+This file works throughout in the `c₀` model of that completed tensor product: the unit Tate
+algebra `R⟨z₁, …, zₖ, w₁, …, wₘ⟩` in the union of the variables, with `f ⊗ g` represented by the
+product `f(z) · g(w)` of a series in the first `k` variables and a series in the last `m`
 (`TauCeti.MvPowerSeries.restrictedFinAddFirstBlockAlgHom`,
-`TauCeti.MvPowerSeries.restrictedFinAddLastBlockAlgHom`). These products determine continuous
-additive maps (`TauCeti.MvPowerSeries.restrictedFinAdd_ext_of_continuous`), and the Gauss norm of
-a restricted series is the supremum norm of its coefficients, so this is the `c₀` model of the
-completed tensor product.
+`TauCeti.MvPowerSeries.restrictedFinAddLastBlockAlgHom`). What is proved here about this model is
+that these products determine continuous additive maps out of it
+(`TauCeti.MvPowerSeries.restrictedFinAdd_ext_of_continuous`). No comparison with the abstract
+completed tensor product `TauCeti.Huber.BanachModule.CompletedTensor` is proved in this file, so
+every statement below is about `R⟨z, w⟩` and the products `f(z) · g(w)` only.
 
 The **tensor product** `A.tprod B` is the automorphy factor for `M × N` on `R⟨z, w⟩` with
 substitution `(w_{A,γ}(z), w_{B,δ}(w))` and factor `j_A(γ)(z) · j_B(δ)(w)` at `(γ, δ)`
@@ -39,8 +40,8 @@ pure tensors,
 
 (`TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.tprod_slash_mul`), and they are the only
 continuous additive operators doing so
-(`TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.eq_tprod_slash`): the slash action of `M × N`
-is the completed tensor product of the two slash actions. Reordering the tensor factors
+(`TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.eq_tprod_slash`), so in the `c₀` model the
+slash action of `M × N` is determined by the two slash actions. Reordering the tensor factors
 intertwines the actions: renaming the variables along `finAddFlip` carries the slash action of
 `A.tprod B` at `(γ, δ)` to that of `B.tprod A` at `(δ, γ)`
 (`TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finAddFlip_tprod_slash`).
@@ -168,8 +169,8 @@ private theorem tprodFactor_mul (γ δ : M × N) :
 /-- The **tensor product** of restricted automorphy factors `A` for `M` in `k` variables and `B`
 for `N` in `m` variables: the automorphy factor for `M × N` in `k + m` variables whose
 substitution at `(γ, δ)` is that of `A` at `γ` in the first `k` variables and that of `B` at `δ`
-in the last `m`, and whose factor is `j_A(γ)(z) · j_B(δ)(w)`. It acts on the completed tensor
-product `R⟨z⟩ ⊗̂_R R⟨w⟩ = R⟨z, w⟩` factorwise. -/
+in the last `m`, and whose factor is `j_A(γ)(z) · j_B(δ)(w)`. It acts factorwise on the products
+`f(z) · g(w)` in `R⟨z, w⟩`, which this file uses as the `c₀` model of `R⟨z⟩ ⊗̂_R R⟨w⟩`. -/
 noncomputable def tprod : RestrictedAutomorphyFactor (M × N) R (k + m) where
   subst := tprodSubst A B
   norm_subst_le := norm_tprodSubst_le A B
@@ -219,8 +220,8 @@ theorem tprod_slash_mul (γ : M × N) (f : IsRestricted.subring (R := R) fun _ :
     restrictedAnalyticSubst_tprodSubst_first, restrictedAnalyticSubst_tprodSubst_last]
   ring
 
-/-- **The slash action of a tensor product is the completed tensor product of the two slash
-actions**: a continuous additive operator on `R⟨z, w⟩` acting on every pure tensor as
+/-- **The slash action of a tensor product is determined by the two slash actions**: a continuous
+additive operator on `R⟨z, w⟩` acting on every product of the two blocks as
 `f(z) · g(w) ↦ (f |_A γ)(z) · (g |_B δ)(w)` is the slash operator of `A.tprod B` at `(γ, δ)`. -/
 theorem eq_tprod_slash {F : Type*}
     [FunLike F (IsRestricted.subring (R := R) fun _ : Fin (k + m) ↦ (1 : ℝ))
