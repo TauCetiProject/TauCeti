@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Basis
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.JordanHolder
 
 /-!
@@ -87,11 +88,9 @@ theorem jordanHolderCoordinate_eq_zero_of_not_simple {S : A} (hS : ¬ Simple S) 
       Nat.cast_zero, zero_apply]
 
 /-- A simple object has Jordan–Hölder coordinate one on its own class. -/
-@[simp high]
 theorem jordanHolderCoordinate_of_self (S : A) [Simple S] :
     jordanHolderCoordinate.{w} S (of S) = 1 := by
-  rw [jordanHolderCoordinate_of, jordanHolderMultiplicity_eq_one_of_simple_of_iso (Iso.refl S),
-    Nat.cast_one]
+  rw [jordanHolderCoordinate_of, jordanHolderMultiplicity_self, Nat.cast_one]
 
 /-- The Jordan–Hölder coordinate of `S` vanishes on the class of a simple object that is not
 isomorphic to `S`. -/
@@ -114,24 +113,23 @@ theorem linearIndependent_of_simple [∀ i, Simple (Θ i)]
     (fun _ _ hij ↦ jordanHolderCoordinate_of_eq_zero (hnoniso hij.symm))
     fun i ↦ jordanHolderCoordinate_of_self (Θ i)
 
+omit [EssentiallySmall.{w} A] in
+/-- If every simple object is isomorphic to some `Θ i`, then every object has a finite flag whose
+factors are isomorphic to members of the family: the factors of a composition series. -/
+private theorem hasFiniteFlag_isoClosure_ofObj
+    (hexhaustive : ∀ X : A, Simple X → ∃ i, Nonempty (X ≅ Θ i)) (X : A) :
+    (ExactStructure.abelian A).hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X :=
+  ExactStructure.hasFiniteFlag_of_isNoetherianObject_of_isArtinianObject X fun Y hY ↦
+    (hexhaustive Y hY).elim fun i ⟨e⟩ ↦ ⟨Θ i, ⟨i⟩, ⟨e⟩⟩
+
 /-- **The classes of representatives of the simple objects span `AbelianK0 A`**: every object has a
-composition series, whose factors are simple, so its class is a sum of classes `[Θ i]`. -/
+composition series, whose factors are simple, so its class is a sum of classes `[Θ i]`. This is
+`TauCeti.ExactK0.span_eq_top_of_hasFiniteFlag`, transported along `AbelianK0.toExactK0`. -/
 theorem span_range_of_eq_top (hexhaustive : ∀ X : A, Simple X → ∃ i, Nonempty (X ≅ Θ i)) :
     Submodule.span ℤ (Set.range fun i ↦ (of (Θ i) : AbelianK0.{w} A)) = ⊤ := by
-  refine top_unique fun x hx ↦ ?_
-  clear hx
-  induction x using AbelianK0.induction_on with
-  | zero => exact Submodule.zero_mem _
-  | add _ _ ha hb => exact Submodule.add_mem _ ha hb
-  | neg _ ha => exact Submodule.neg_mem _ ha
-  | of X =>
-    refine (ExactStructure.hasFiniteFlag_of_isNoetherianObject_of_isArtinianObject X
-      (P := fun Y ↦ Simple Y) fun _ h ↦ h).induction_on
-      (motive := fun Y ↦ (of Y : AbelianK0.{w} A) ∈ Submodule.span ℤ _)
-      (fun hZ ↦ by simp [of_eq_zero_of_isZero hZ]) fun {S} hS h₁ h₃ ↦ ?_
-    obtain ⟨i, ⟨e⟩⟩ := hexhaustive _ h₃
-    rw [of_shortExact ((ExactStructure.abelian_conflation S).mp hS), of_congr e]
-    exact Submodule.add_mem _ h₁ (Submodule.subset_span ⟨i, rfl⟩)
+  have h := congrArg (Submodule.map (toExactK0 A).symm.toIntLinearEquiv.toLinearMap)
+    (ExactK0.span_eq_top_of_hasFiniteFlag (hasFiniteFlag_isoClosure_ofObj Θ hexhaustive))
+  simpa [Submodule.map_span, ← Set.range_comp, Function.comp_def] using h
 
 variable [∀ i, Simple (Θ i)] (hnoniso : Pairwise fun i j ↦ IsEmpty (Θ i ≅ Θ j))
   (hexhaustive : ∀ X : A, Simple X → ∃ i, Nonempty (X ≅ Θ i))

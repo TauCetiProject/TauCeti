@@ -415,6 +415,12 @@ theorem jordanHolderMultiplicity_eq_one_of_simple_of_iso (e : X ≅ S) :
   (compositionMultiplicity_eq_jordanHolderMultiplicity s hb ht S).symm.trans
     (compositionMultiplicity_eq_one_of_simple_of_iso hb ht e)
 
+variable (X) in
+/-- A simple object is a composition factor of itself exactly once: `[X : X] = 1`. -/
+@[simp]
+theorem jordanHolderMultiplicity_self : jordanHolderMultiplicity X X = 1 :=
+  jordanHolderMultiplicity_eq_one_of_simple_of_iso (Iso.refl X)
+
 /-- **A simple object contains no other object**: `[X : S] = 0` for `X` simple and `S` not
 isomorphic to `X`. -/
 theorem jordanHolderMultiplicity_eq_zero_of_simple_of_isEmpty_iso (he : IsEmpty (X ≅ S)) :

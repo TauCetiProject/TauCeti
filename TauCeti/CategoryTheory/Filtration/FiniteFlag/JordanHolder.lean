@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.AdditiveFunction
 import TauCeti.Data.Fin.PartialProd
@@ -33,6 +34,9 @@ additive extension `u`, and adding up `u` along a composition series shows that 
   starting at `⊥` have finite flags with simple factors.
 * `TauCeti.ExactStructure.hasFiniteFlag_of_isNoetherianObject_of_isArtinianObject`: a Noetherian and
   Artinian object has a finite flag with factors in any class containing the simple objects.
+* `CategoryTheory.ObjectProperty.IsAdditiveOn.eq_sum_of_compositionSeries`: a function additive on
+  the objects with finite flags with simple factors is the sum of its values on the factors of a
+  composition series.
 * `CategoryTheory.jordanHolderMultiplicity_eq_add_of_shortExact`: **additivity of Jordan–Hölder
   multiplicities** on short exact sequences.
 
@@ -84,6 +88,31 @@ namespace CategoryTheory
 open TauCeti TauCeti.ExactStructure Subobject
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
+
+/-- **An additive function is the sum of its values on the factors of a composition series.** If
+`u` is additive on the short exact sequences of objects with a finite flag with factors in `P`, and
+`P` contains the simple objects, then `u X` is the sum of the values of `u` on the factors of any
+composition series of `X` from `⊥` to `⊤`. -/
+theorem ObjectProperty.IsAdditiveOn.eq_sum_of_compositionSeries {G : Type*} [AddCommGroup G]
+    {P : ObjectProperty C} {u : C → G} (hu : ((abelian C).hasFiniteFlag P).IsAdditiveOn u)
+    (hP : ∀ Y : C, Simple Y → P Y) {X : C} (s : CompositionSeries (Subobject X)) (hb : s.head = ⊥)
+    (ht : s.last = ⊤) :
+    u X = ∑ i : Fin s.length, u (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le)) := by
+  have hs := hasFiniteFlag_of_compositionSeries hP s hb
+  -- Along `s`, the values of `u` are the partial sums of its values on the factors.
+  have hsum : (fun k ↦ u (s k : C)) = Fin.partialSum fun i : Fin s.length ↦
+      u (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le)) := by
+    refine Fin.eq_partialSum_iff.2 ⟨?_, fun i ↦ ?_⟩
+    · refine hu.eq_zero_of_isZero ?_
+      rw [RelSeries.apply_zero, hb]
+      exact (isZero_zero C).of_iso botCoeIsoZero
+    · exact hu.map_shortExact (cokernelSequence_shortExact (ofLE _ _ (s.step i).le)) (hs _) (hs _)
+        (le_hasFiniteFlag (abelian C) _ _ (hP _ (simple_cokernel_step s i)))
+  have hlast : (abelian C).hasFiniteFlag P ((⊤ : Subobject X) : C) := by
+    rw [← ht]
+    exact hs (Fin.last _)
+  rw [← hu.eq_of_iso (asIso (⊤ : Subobject X).arrow) hlast, ← ht, ← RelSeries.apply_last,
+    congrFun hsum, Fin.partialSum_last]
 
 /-- The objects that are zero or simple: a class closed under subobjects and quotients on which
 counting the objects isomorphic to a simple object is additive. -/
@@ -153,27 +182,12 @@ theorem jordanHolderMultiplicity_eq_add_of_shortExact {S : ShortComplex C} (hS :
   have key (Y : C) [IsNoetherianObject Y] [IsArtinianObject Y] :
       u Y = jordanHolderMultiplicity Y T := by
     obtain ⟨s, hb, ht⟩ := exists_compositionSeries_of_isNoetherianObject_isArtinianObject Y
-    have hs := hasFiniteFlag_of_compositionSeries hP s hb
-    -- Along `s`, the values of `u` count the factors isomorphic to `T` so far.
-    have hsum : (fun k ↦ u (s k : C)) = Fin.partialSum fun i : Fin s.length ↦ if Nonempty
-        (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le) ≅ T) then 1 else 0 := by
-      refine Fin.eq_partialSum_iff.2 ⟨?_, fun i ↦ ?_⟩
-      · refine hu.eq_zero_of_isZero ?_
-        rw [RelSeries.apply_zero, hb]
-        exact (isZero_zero C).of_iso botCoeIsoZero
-      · have hS' := cokernelSequence_shortExact (ofLE (s i.castSucc) (s i.succ) (s.step i).le)
-        have hi := hP _ (simple_cokernel_step s i)
-        rw [← huv _ hi]
-        exact hu.map_shortExact hS' (hs _) (hs _) (le_hasFiniteFlag (abelian C) _ _ hi)
-    have hlast : (abelian C).hasFiniteFlag isZeroOrSimple ((⊤ : Subobject Y) : C) := by
-      rw [← ht]
-      exact hs (Fin.last _)
-    rw [← hu.eq_of_iso (asIso (⊤ : Subobject Y).arrow) hlast, ← ht, ← RelSeries.apply_last,
-      congrFun hsum, Fin.partialSum_last,
+    rw [hu.eq_sum_of_compositionSeries hP s hb ht,
       ← compositionMultiplicity_eq_jordanHolderMultiplicity s hb ht,
       compositionMultiplicity_eq_sum_ite]
     push_cast
-    exact Finset.sum_congr rfl fun i _ ↦ if_congr isCompositionFactorAt_iff.symm rfl rfl
+    exact Finset.sum_congr rfl fun i _ ↦ (huv _ (hP _ (simple_cokernel_step s i))).trans
+      (if_congr isCompositionFactorAt_iff.symm rfl rfl)
   have h₁ := hasFiniteFlag_of_isNoetherianObject_of_isArtinianObject S.X₁ hP
   have h₂ := hasFiniteFlag_of_isNoetherianObject_of_isArtinianObject S.X₂ hP
   have h₃ := hasFiniteFlag_of_isNoetherianObject_of_isArtinianObject S.X₃ hP
