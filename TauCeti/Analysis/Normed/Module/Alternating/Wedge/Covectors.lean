@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Order.Hom.PowersetCard
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
 /-!
@@ -24,7 +25,9 @@ The coordinate expansion `eq_sum_wedgeCovectors` expresses a continuous alternat
 a finite product `I → 𝕜` as the sum over subsets of size `n`, ordered increasingly, of its
 values on the corresponding standard basis vectors times the wedges of the matching
 coordinate projections. It holds in every characteristic and supplies the coordinate
-description of differential forms.
+description of differential forms. For three-forms, `sum_wedgeCovectors_smulRight_apply` evaluates
+the sums `∑ j k l, c j k l dxʲ ∧ dxᵏ ∧ dxˡ` over all triples of indices that are common in
+differential geometry and physics.
 
 The determinant argument is adapted from HodgeConjecture's
 `HodgeConjecture/Mathlib/Analysis/NormedSpace/WedgeCovectors.lean`
@@ -116,5 +119,45 @@ theorem eq_sum_wedgeCovectors (ω : (I → 𝕜) [⋀^Fin n]→L[𝕜] 𝕜) :
     simp [X]
   rw [hm]
 
+section ThreeForms
+
+variable {𝕜 E F W ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W]
+  [Fintype ι]
+
+/-- **A three-form given by a sum over all triples of indices.** Let `xʲ` be the coordinates of a
+basis `b`. The three-form `∑ j k l, T(b_j, b_k, b_l) dxʲ ∧ dxᵏ ∧ dxˡ`, for a trilinear
+`T(u, v, w) = a(u)(C(v, w))`, takes on `(u, v, w)` the signed sum of the values of `T` over the six
+orderings of `u, v, w`. -/
+theorem sum_wedgeCovectors_smulRight_apply (b : Module.Basis ι 𝕜 E) (a : E →L[𝕜] F →L[𝕜] W)
+    (C : E →L[𝕜] E →L[𝕜] F) (u v w : E) :
+    (∑ j, ∑ k, ∑ l, (wedgeCovectors ![LinearMap.toContinuousLinearMap (b.coord j),
+        LinearMap.toContinuousLinearMap (b.coord k),
+        LinearMap.toContinuousLinearMap (b.coord l)]).smulRight (a (b j) (C (b k) (b l))))
+        ![u, v, w] =
+      a u (C v w - C w v) - a v (C u w - C w u) + a w (C u v - C v u) := by
+  -- The expansion of `a(u)(C(v, w))` in the basis.
+  have hsum (u v w : E) : a u (C v w) = ∑ j, ∑ k, ∑ l,
+      (b.repr u j * b.repr v k * b.repr w l) • a (b j) (C (b k) (b l)) := by
+    conv_lhs => rw [← b.sum_repr u]
+    simp only [_root_.map_sum, _root_.map_smul, _root_.sum_apply, _root_.smul_apply]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    conv_lhs => rw [← b.sum_repr v]
+    simp only [_root_.map_sum, _root_.map_smul, _root_.sum_apply, _root_.smul_apply,
+      Finset.smul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    conv_lhs => rw [← b.sum_repr w]
+    simp only [_root_.map_sum, _root_.map_smul, Finset.smul_sum, smul_smul, mul_assoc]
+  simp only [_root_.map_sub, _root_.sum_apply, smulRight_apply, wedgeCovectors_apply]
+  rw [hsum u v w, hsum u w v, hsum v u w, hsum v w u, hsum w u v, hsum w v u]
+  simp only [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦
+    Finset.sum_congr rfl fun l _ ↦ ?_
+  simp only [Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val,
+    LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
+  module
+
+end ThreeForms
 
 end ContinuousAlternatingMap
