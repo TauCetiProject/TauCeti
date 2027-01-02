@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.IntegralBasis.Basic
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.FiniteDescent
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Constants form integral bases in a constant field extension
@@ -42,6 +44,8 @@ when `[F' : F] = [k' : k]` its elements are those whose coordinates in a basis o
 * `TauCeti.Place.mem_constantSpanIntegers_iff`: `𝒪_P · k'` in the coordinates of a basis of
   constants.
 * `TauCeti.Place.constantSpanIntegers_le_integralClosureSubmodule`: `𝒪_P · k' ⊆ 𝒪'_P`.
+* `TauCeti.Place.integralClosureSubmodule_le_constantSpanIntegers`: `𝒪'_P ⊆ 𝒪_P · k'` when `k' / k`
+  is separable algebraic, finite or not.
 
 ## Reference
 
@@ -217,6 +221,78 @@ theorem constantSpanIntegers_le_integralClosureSubmodule :
     isIntegral_algebraMap (x := (⟨f, hf⟩ : P.integers))
 
 end IntegralClosure
+
+/-- The case of an exact constant field `k` of
+`TauCeti.Place.integralClosureSubmodule_le_constantSpanIntegers`. -/
+private theorem integralClosureSubmodule_le_constantSpanIntegers_of_isIntegrallyClosedIn
+    [Algebra.IsSeparable k k'] (P : Place k F) (hex : IsIntegrallyClosedIn k F)
+    (h : constantCompositum F k' F' = ⊤) :
+    integralClosureSubmodule k' F' P ≤ constantSpanIntegers k' F' P := fun g hg ↦ by
+  rw [mem_integralClosureSubmodule_iff] at hg
+  -- The function lies in `F · L` for a finite subextension `L` of `k' / k`.
+  obtain ⟨L, hL, hgL⟩ := exists_finiteDimensional_constantSubfield_of_mem_constantCompositum
+    (k := k) (F := F) (by rw [h]; exact IntermediateField.mem_top (x := g))
+  let E := constantCompositum F L F'
+  let : Algebra L E := constantCompositumAlgebra F L F'
+  have : IsScalarTower L E F' := isScalarTower_constantCompositum F L F'
+  have : IsScalarTower k L E := isScalarTower_base_constantCompositum k F L F'
+  have hE : constantCompositum F L E = ⊤ := (constantCompositum_eq_top_iff F L F' E).mpr rfl
+  have := Algebra.isSeparable_tower_bot_of_isSeparable k L k'
+  -- There a basis of `L / k` is an integral basis.
+  let b := Module.finBasis k L
+  have hint : IsIntegral P.integers (⟨g, hgL⟩ : E) := isIntegral_algebraMap_iff.1 hg
+  have hrepr := (isIntegralBasis_constantBasis hex hE b P).isIntegral_iff_repr_mem.1 hint
+  have hsum : ∑ i, algebraMap E F' ((constantBasis hex hE b).repr ⟨g, hgL⟩ i •
+      constantBasis hex hE b i) = g := by
+    rw [← map_sum, Basis.sum_repr, IntermediateField.algebraMap_apply]
+  rw [← hsum]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [constantBasis_apply, Algebra.smul_def, map_mul, mul_comm,
+    ← IsScalarTower.algebraMap_apply F E F', ← IsScalarTower.algebraMap_apply L E F',
+    IsScalarTower.algebraMap_apply L k' F', ← Algebra.smul_def]
+  exact Submodule.smul_mem _ _ (algebraMap_mem_constantSpanIntegers k' F' (hrepr i))
+
+variable (k' F') in
+/-- **`𝒪'_P` is `𝒪_P · k'` for separable constants**: a function of `F' = F · k'` integral over
+`𝒪_P` is a combination of functions in `𝒪_P` with coefficients in `k'`, for a separable algebraic
+extension `k' / k`, finite or not. The field `k` need not be exact in `F`. -/
+theorem integralClosureSubmodule_le_constantSpanIntegers [Algebra.IsSeparable k k'] (P : Place k F)
+    (h : constantCompositum F k' F' = ⊤) :
+    integralClosureSubmodule k' F' P ≤ constantSpanIntegers k' F' P := fun g hg ↦ by
+  -- Replace `k` by the exact constant field `k₀` of `F` and `k'` by `k₁ = k₀ · k'`.
+  let k₀ := algebraicClosure k F
+  let k₁ := constantCompositum k₀ k' F'
+  let : Algebra k' k₁ := constantCompositumAlgebra k₀ k' F'
+  have : IsScalarTower k' k₁ F' := isScalarTower_constantCompositum k₀ k' F'
+  have : IsScalarTower k k' k₁ := isScalarTower_base_constantCompositum k k₀ k' F'
+  have hk₁ : constantCompositum k₀ k' k₁ = ⊤ := (constantCompositum_eq_top_iff k₀ k' F' k₁).2 rfl
+  have : Algebra.IsSeparable k₀ k₁ := isSeparable_of_constantCompositum_eq_top (k := k) hk₁
+  have h₁ : constantCompositum F k₁ F' = ⊤ := constantCompositum_eq_top_of_isScalarTower h
+  let P₀ : Place k₀ F := constantsEquiv k k₀ F P
+  have hP₀ : P₀.integers = P.integers := integers_constantsEquiv P
+  have hg₀ : g ∈ constantSpanIntegers k₁ F' P₀ :=
+    integralClosureSubmodule_le_constantSpanIntegers_of_isIntegrallyClosedIn P₀
+      (isIntegrallyClosedIn_algebraicClosure (k := k) (F := F)) h₁ <| by
+        rw [mem_integralClosureSubmodule_iff] at hg ⊢
+        exact hP₀ ▸ hg
+  -- `k₁` is spanned over `k'` by `k₀ ⊆ 𝒪_P`, so `𝒪_P · k₁` is spanned by products in `𝒪_P`.
+  have : Algebra.IsAlgebraic k k₁ := .trans k k₀ k₁
+  have : Algebra.IsAlgebraic k' k₁ := .tower_top (K := k) k'
+  have hspan : Submodule.span k' (Set.range (algebraMap k₀ k₁)) = ⊤ :=
+    IntermediateField.span_range_eq_top_of_adjoin_range_eq_top <|
+      (constantCompositum_eq_top_iff_adjoin_range_eq_top k₀ k' k₁).1 hk₁
+  rw [constantSpanIntegers_def, ← Submodule.restrictScalars_mem k',
+    ← Submodule.span_smul_of_span_eq_top hspan] at hg₀
+  refine Submodule.span_le.2 ?_ hg₀
+  rintro _ ⟨_, ⟨c, rfl⟩, _, ⟨f, hf, rfl⟩, rfl⟩
+  have hcf :
+      algebraMap k₀ k₁ c • algebraMap F F' f = algebraMap F F' (algebraMap k₀ F c * f) := by
+    rw [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply k₀ k₁ F',
+      ← IsScalarTower.algebraMap_apply k₀ F F']
+  rw [SetLike.mem_coe]
+  simp only [hcf]
+  exact algebraMap_mem_constantSpanIntegers k' F'
+    (hP₀ ▸ mul_mem (P₀.algebraMap_mem_integers c) hf)
 
 end Place
 

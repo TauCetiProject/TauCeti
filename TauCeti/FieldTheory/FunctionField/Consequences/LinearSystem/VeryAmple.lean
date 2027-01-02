@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Conorm
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.RiemannRoch
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Degree
-import TauCeti.FieldTheory.FunctionField.ConstantExtension.ResidueField
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.RingTheory.IntegralClosure.Transfer
 import Mathlib.Algebra.Algebra.Shrink

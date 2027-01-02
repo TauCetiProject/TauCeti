@@ -7,13 +7,14 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Degree
-public import TauCeti.FieldTheory.FunctionField.ConstantExtension.ResidueField
+public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Residue.Field
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.FiniteDescent
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
 import TauCeti.FieldTheory.FunctionField.Place.Approximation
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
@@ -41,8 +42,8 @@ These functions already lie in `F · L` for a finite subextension `L / k`
 (`TauCeti.exists_finiteDimensional_constantSubfield_of_finset_subset_constantCompositum`), so
 the places stay distinct after restriction to `F · L`, where the finite bound applies.
 
-When `k' / k` is separable and `k` is the exact constant field of `F`, the degrees of the places
-over `P` add up to the degree of `P`:
+When `k' / k` is separable and `k'` and `F` are linearly disjoint over `k`, for instance when `k` is
+the exact constant field of `F`, the degrees of the places over `P` add up to the degree of `P`:
 
 `∑_{P' ∣ P} deg P' = deg P`.
 
@@ -70,7 +71,8 @@ algebraic extension of constants, such as an algebraic closure of `k`.
   `P` has at most `deg P` elements.
 * `TauCeti.Place.existsUnique_restrict_eq_of_degree_eq_one_of_constantCompositum_eq_top`:
   exactly one place lies over a rational place.
-* `TauCeti.Place.finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top`: **the degrees of
+* `TauCeti.Place.finsum_degree_restrict_eq_degree_of_linearDisjoint` and
+  `TauCeti.Place.finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top`: **the degrees of
   the places over `P` add up to `deg P`** in a separable algebraic constant field extension.
 * `TauCeti.Place.ncard_setOf_restrict_eq_eq_degree_of_constantCompositum_eq_top`: there are exactly
   `deg P` places over `P` when `k' / k` is normal and the residue field of `P` embeds into `k'`.
@@ -234,16 +236,18 @@ end Integral
 
 variable [Algebra.IsSeparable k k']
 
-/-- **The degrees of the places over a place add up to its degree** (Stichtenoth,
-Theorem 3.6.3(c), for a single place): if `k` is the exact constant field of `F` and
-`F' = F · k'` for a separable algebraic extension `k' / k`, finite or not, then for every place
-`P` of `F / k`,
+/-- **The degrees of the places over a place add up to its degree** in a separable algebraic
+extension `k' / k` of the constants, finite or not, for which `k'` and `F` are linearly disjoint
+over `k` in `F' = F · k'`: for every place `P` of `F / k`,
 
 `∑_{P' ∣ P} deg P' = deg P`,
 
-where `deg P'` is the degree of `P'` over `k'`. -/
-theorem finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top
-    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
+where `deg P'` is the degree of `P'` over `k'`. The field `k` need not be the exact constant field
+of `F`; if it is, the two fields are linearly disjoint
+(`TauCeti.Place.finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top`). -/
+theorem finsum_degree_restrict_eq_degree_of_linearDisjoint
+    (hF : IsFunctionField k F)
+    (H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F)
     (h : constantCompositum F k' F' = ⊤) (P : Place k F) :
     letI := isAlgebraic_of_constantCompositum_eq_top (k := k) (k' := k') h
     ∑ᶠ P' ∈ {P' : Place k' F' | P'.restrict k F = P}, P'.degree = P.degree := by
@@ -279,12 +283,28 @@ theorem finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top
   -- The degree of the pole divisor of `z` is `[F' : k'(z)] = [F : k(z)] = n deg P`.
   have hdeg := Divisor.degree_poles hF' (Units.mk0 _ hz) (by simpa using hzk')
   rw [hpoles', Divisor.degree_zsmul, AlgebraicGeometry.WeilDivisor.ofFinset_eq_sum, map_sum,
-    Units.val_mk0, finrank_over_adjoin_simple_eq_of_constantCompositum_eq_top hex h z,
+    Units.val_mk0, finrank_over_adjoin_simple_eq_of_linearDisjoint H h z,
     finrank_adjoin_eq_mul_degree_of_ord_eq_neg hF hn hQ] at hdeg
   simp only [Divisor.degree_ofPoint] at hdeg
   rw [finsum_mem_eq_finite_toFinset_sum _ hfin]
   push_cast at hdeg
   exact_mod_cast mul_left_cancel₀ (by exact_mod_cast hn0 : (n : ℤ) ≠ 0) hdeg
+
+/-- **The degrees of the places over a place add up to its degree** (Stichtenoth,
+Theorem 3.6.3(c), for a single place): if `k` is the exact constant field of `F` and
+`F' = F · k'` for a separable algebraic extension `k' / k`, finite or not, then for every place
+`P` of `F / k`,
+
+`∑_{P' ∣ P} deg P' = deg P`,
+
+where `deg P'` is the degree of `P'` over `k'`. -/
+theorem finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
+    (h : constantCompositum F k' F' = ⊤) (P : Place k F) :
+    letI := isAlgebraic_of_constantCompositum_eq_top (k := k) (k' := k') h
+    ∑ᶠ P' ∈ {P' : Place k' F' | P'.restrict k F = P}, P'.degree = P.degree :=
+  finsum_degree_restrict_eq_degree_of_linearDisjoint hF
+    (linearDisjoint_fieldRange_of_isIntegrallyClosedIn hex) h P
 
 /-- **A place splits into `deg P` rational places once its residue field embeds into the
 constants**: if `k` is the exact constant field of `F`, `F' = F · k'` for a separable normal

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
+import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -45,6 +46,7 @@ torsion and the image of `K₂ᴹ` of the constants, the action if `k' / k` is n
 
 ## Main results
 
+* `TauCeti.Place.tameHom_degreeMap_algebraMap`: the ramification formula for tame symbols.
 * `TauCeti.tameKernel_eq_of_isIntegral`: `tameKernel k F' = tameKernel k' F'` for `k' / k` integral.
 * `TauCeti.degreeMap_mem_tameKernel_iff_of_isIntegral`: an automorphism of `F' / k` preserves the
   tame kernel of `F' / k'` for `k' / k` integral, although it can move `k'`.
@@ -104,6 +106,26 @@ theorem degreeMap_mem_tameKernel_iff_of_isIntegral [Algebra.IsIntegral k k'] (σ
 section Integral
 
 variable [Algebra.IsIntegral F F']
+
+/-- **The ramification formula for the tame symbol**: at a place `P'` of `F'`, the tame symbol of
+the restriction to `F'` of a class `x` of `K₂ᴹ(F)` is the `e(P' ∣ P)`-th power of the image of the
+tame symbol of `x` at the place `P` below `P'`. -/
+theorem Place.tameHom_degreeMap_algebraMap (P' : Place k' F') (x : MilnorK.degree F 2) :
+    P'.tameHom (MilnorK.degreeMap (algebraMap F F') 2 x) =
+      P'.ramificationIdx F •
+        (Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
+          (P'.restrict k F).ResidueField →* P'.ResidueField)).toAdditive
+            ((P'.restrict k F).tameHom x) := by
+  obtain ⟨α, rfl⟩ := toK2_surjective x
+  induction α using Finsupp.induction_linear with
+  | zero => simp
+  | add α β hα hβ => simp only [map_add, hα, hβ, nsmul_add]
+  | single fg n =>
+    obtain ⟨f, g⟩ := fg
+    have hzpow (a : P'.ResidueFieldˣ) :
+        (a ^ P'.ramificationIdx F) ^ n = (a ^ n) ^ P'.ramificationIdx F := by
+      simpa only [zpow_natCast] using zpow_comm a (P'.ramificationIdx F : ℤ) n
+    simp [P'.tameValue_map_algebraMap_restrict (k := k), hzpow]
 
 /-- **Restriction preserves tame kernels.** -/
 theorem degreeMap_algebraMap_mem_tameKernel_of_mem {x : MilnorK.degree F 2}
