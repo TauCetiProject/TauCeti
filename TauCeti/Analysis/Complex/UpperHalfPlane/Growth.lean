@@ -38,10 +38,10 @@ So a polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a fun
 
 Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so it carries `i∞` to `i∞`
 (`TauCeti.UpperHalfPlane.tendsto_coe_T_zpow_smul`): growth conditions at `i∞` may be checked after
-such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`. Likewise,
-for an `h`-periodic function an exponential bound on one vertical half-strip `0 ≤ Re τ ≤ h` is a
-bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`), since every point
-is the translate of a point of the strip by an integer multiple of `h`. Conversely, a continuous
+such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`. For a
+periodic function, an exponential bound on one period strip is a bound at `i∞`; those statements
+live in `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip`, because they use the canonical
+strip representatives defined there. Conversely, a continuous
 function that is `O(exp (B · Im τ))` at `i∞` has an exponential bound on every half-strip
 `a ≤ Re τ ≤ b`, `Im τ ≥ C > 0` (`TauCeti.UpperHalfPlane.exists_strip_bound_of_isBigO_exp`): above
 some height the bound at `i∞` applies, and below it the strip is a compact rectangle.
@@ -231,29 +231,6 @@ theorem tendsto_coe_T_zpow_smul (m : ℤ) :
     funext fun τ ↦ by rw [UpperHalfPlane.coe_im, ModularGroup.im_T_zpow_smul]
   simp only [Function.comp_def, h]
   exact tendsto_comap
-
-/-- **From a strip bound to a bound at `i∞`.** Let `f` be `h`-periodic with `h > 0`. If
-`‖f τ‖ ≤ A exp (B · Im τ)` on the half-strip `0 ≤ Re τ ≤ h`, `Im τ ≥ C`, then
-`f = O(exp (B · Im τ))` at `i∞`. -/
-theorem isBigO_exp_of_periodic_of_strip_bound {E : Type*} [Norm E] {h : ℝ} {f : ℍ → E}
-    (hh : 0 < h) (hper : Function.Periodic (f ∘ ofComplex) h) {A B C : ℝ}
-    (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ h → C ≤ τ.im → ‖f τ‖ ≤ A * Real.exp (B * τ.im)) :
-    f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
-  refine Asymptotics.IsBigO.of_bound A ?_
-  filter_upwards [(atImInfty_mem {τ : ℍ | C ≤ τ.im}).mpr ⟨C, fun τ hτ ↦ hτ⟩] with τ hτ
-  -- Along the horizontal line through `τ`, periodicity moves `Re τ` into `[0, h)`.
-  have hline : Function.Periodic (fun x : ℝ ↦ (f ∘ ofComplex) (x + τ.im * Complex.I)) h :=
-    fun x ↦ by simpa only [Complex.ofReal_add, add_right_comm] using hper (x + τ.im * Complex.I)
-  obtain ⟨y, hy, hfy⟩ := hline.exists_mem_Ico₀ hh τ.re
-  set τ₀ : ℍ := ⟨y + τ.im * Complex.I, by simpa using τ.im_pos⟩
-  have hre : τ₀.re = y := by simp [τ₀, ← coe_re]
-  have him : τ₀.im = τ.im := by simp [τ₀, ← coe_im]
-  have hfτ : f τ = f τ₀ := by
-    have hτ : (τ.re : ℂ) + τ.im * Complex.I = τ := Complex.re_add_im (τ : ℂ)
-    have hτ₀ : (y : ℂ) + τ.im * Complex.I = τ₀ := rfl
-    simpa only [Function.comp_apply, hτ, hτ₀, ofComplex_apply] using hfy
-  rw [hfτ, Real.norm_of_nonneg (Real.exp_pos _).le, ← him]
-  exact hbound τ₀ (hre ▸ hy.1) (hre ▸ hy.2.le) (him ▸ hτ)
 
 /-- For a matrix `σ = [a, b; c, d]` with `c ≠ 0`, the size of the automorphy factor `c τ + d` is
 comparable to `Im τ` on the half-strip `0 ≤ Re τ ≤ h`, `1 ≤ Im τ`. -/

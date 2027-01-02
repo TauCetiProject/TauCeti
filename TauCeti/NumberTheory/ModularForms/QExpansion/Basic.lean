@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
@@ -26,6 +28,10 @@ Alongside it, `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`, the state
 function `f : ℍ → ℂ` that the `q`-expansion is the power series of an analytic cusp function at
 `0`. `qExpansionFormalMultilinearSeries` needs `[FunLike F ℍ ℂ]`, so the series is spelled out as
 `FormalMultilinearSeries.ofScalars`.
+
+An eventual natural-power `q`-series representation near `i∞` reconstructs the power series
+of the raw cusp function at zero
+(`TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_eventually`).
 
 Alongside them, the `n`-th coefficient bundled as a `ℂ`-linear functional on *cusp* forms,
 `CuspForm.qExpansionCoeffₗ` — the linear map above, composed with the inclusion of cusp forms
@@ -262,6 +268,27 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt {ψ : ℂ 
   rw [Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
   exact ((hψ.tendsto.mono_left nhdsWithin_le_nhds).congr' hf.symm).limUnder_eq
 
+open Function in
+/-- For a positive width, if the natural-power series with coefficients `c` sums to `f τ`
+at sufficiently large heights, that same series is the power series of `cuspFunction h f` at zero.
+This is the germ-level version of Mathlib's `UpperHalfPlane.hasFPowerSeriesOnBall_cuspFunction`
+and its private helper `hasFPowerSeriesOnBall_update` in
+`Mathlib/NumberTheory/ModularForms/QExpansion.lean`. -/
+theorem UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_eventually {c : ℕ → ℂ}
+    (hh : 0 < h)
+    (hf : ∀ᶠ τ : ℍ in atImInfty,
+      HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) :
+    HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
+  have hsumm : ∀ᶠ q : ℂ in 𝓝[≠] 0, Summable fun m ↦ c m * q ^ m := by
+    rw [← map_qParam_atImInfty hh, eventually_map]
+    exact hf.mono fun _ hτ ↦ by simpa only [smul_eq_mul] using hτ.summable
+  have hs := TauCeti.hasFPowerSeriesAt_tsum_mul_pow hsumm
+  refine hs.congr (cuspFunction_eventuallyEq_nhds_of_continuousAt ?_ hs.continuousAt).symm
+  exact (cuspFunction_eventuallyEq_of_eventuallyEq_atImInfty hh
+      (g := fun τ ↦ ∑' m, c m * Function.Periodic.qParam h τ ^ m)
+      (hf.mono fun _ hτ ↦ by simpa only [smul_eq_mul] using hτ.tsum_eq.symm)).trans
+    (cuspFunction_comp_qParam_eventuallyEq_nhdsNE hh (ψ := fun q ↦ ∑' m, c m * q ^ m))
+
 /-- Pulling a function continuous at zero back along the local parameter recovers its germ
 as the cusp function. -/
 theorem UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (hh : 0 < h) {ψ : ℂ → ℂ}
@@ -287,7 +314,7 @@ theorem UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
     simpa [← PowerSeries.coeff_zero_eq_constantCoeff, qExpansion_coeff, iteratedDeriv_zero]
       using hcoeff)
 
-open Filter Complex Topology in
+open Filter _root_.Complex Topology in
 /-- A modular form with nondiscrete strict periods is constant on the upper half-plane. -/
 theorem _root_.ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods
     {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
@@ -650,7 +677,7 @@ theorem smul_qParam_pow_shift_eq {d : ℕ} {c : ℕ → ℂ}
 
 namespace UpperHalfPlane
 
-open Complex Filter Function Real
+open _root_.Complex Filter Function Real
 open scoped Topology
 
 /-- A positive-width cusp germ detects holomorphy on a neighbourhood in the upper half plane. -/

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
 /-!

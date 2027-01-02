@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Order.LeadingCoefficient
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip
 import TauCeti.Analysis.Complex.UpperHalfPlane.ResToImagAxis
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.ModularForms.Cusps.ModularGroup

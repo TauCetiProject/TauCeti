@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
@@ -472,30 +473,15 @@ real `B`. -/
 theorem exists_isBigO_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η)
     (j : ι) : ∃ B : ℝ, gaugeComponent η F j =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
   obtain ⟨A, B, hAB⟩ := hF.exists_bound j 0 1 1 one_pos
-  refine ⟨B + 2 * π * (η j).re, isBigO_exp_of_periodic_of_strip_bound one_pos
-    (hF.periodic_gaugeComponent hη j) (A := |A| * Real.exp (2 * π * |(η j).im|)) (C := 1)
-    fun τ h0 h1 hC ↦ ?_⟩
-  have hexp : ‖cexp (-(2 * π * I * η j * τ))‖ ≤
-      Real.exp (2 * π * |(η j).im|) * Real.exp (2 * π * (η j).re * τ.im) := by
-    rw [Complex.norm_exp, ← Real.exp_add, Real.exp_le_exp]
-    have hre : (-(2 * π * I * η j * (τ : ℂ))).re =
-        2 * π * ((η j).re * τ.im + (η j).im * τ.re) := by
-      simp only [neg_re, mul_re, mul_im, ofReal_re, ofReal_im, Complex.I_re, Complex.I_im, coe_re,
-        coe_im, re_ofNat, im_ofNat]
-      ring
-    rw [hre]
-    have : (η j).im * τ.re ≤ |(η j).im| := (le_abs_self _).trans <| by
-      rw [abs_mul, abs_of_nonneg h0]
-      exact mul_le_of_le_one_right (abs_nonneg _) h1
-    nlinarith [Real.pi_pos]
-  rw [gaugeComponent_apply, norm_mul]
-  calc ‖cexp (-(2 * π * I * η j * τ))‖ * ‖F τ j‖
-      ≤ (Real.exp (2 * π * |(η j).im|) * Real.exp (2 * π * (η j).re * τ.im)) *
-          (|A| * Real.exp (B * τ.im)) :=
-        by grw [hexp, hAB τ h0 h1 hC, le_abs_self A]
-    _ = |A| * Real.exp (2 * π * |(η j).im|) * Real.exp ((B + 2 * π * (η j).re) * τ.im) := by
-      rw [add_mul, Real.exp_add]
-      ring
+  have hstrip : (fun τ ↦ F τ j) =O[atImInfty ⊓
+      𝓟 {τ : ℍ | τ.re ∈ Set.Ico 0 1}] fun τ ↦ Real.exp (B * τ.im) := by
+    refine Asymptotics.IsBigO.of_bound A (eventually_inf_principal.mpr ?_)
+    exact (atImInfty_mem _).mpr ⟨1, fun τ hτ hstrip ↦ by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact hAB τ hstrip.1 hstrip.2.le hτ⟩
+  refine ⟨B + 2 * π * (η j).re, isBigO_exp_of_isBigO_exp_strip one_pos
+    (hF.periodic_gaugeComponent hη j) ?_⟩
+  simpa only [gaugeComponent_def, div_one] using isBigO_exponentGauge_strip (η j) hstrip
 
 /-- In the gauge of an exponent, every gauged component of a weak form is meromorphic at the
 cusp. -/
