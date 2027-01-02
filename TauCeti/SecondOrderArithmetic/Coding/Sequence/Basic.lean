@@ -230,6 +230,16 @@ theorem IsSeqCode.unique_length {s l₁ l₂ : N} (h₁ : IsSeqCode s l₁) (h�
   · obtain ⟨j, hj, -⟩ := h₁.existsUnique_seqAt hB hI hgt
     exact absurd (h₂.lt_of_seqAt hB hI hj) (lt_irrefl hB hI l₂)
 
+/-- If `s` is a canonical sequence code of length `k` and satisfies an entry predicate `P l i v`
+at some code length `l`, then every decoded entry `(i, v)` of `s` satisfies `P k i v`. -/
+theorem IsSeqCode.entry_of_exists {P : N → N → N → Prop} {s k i v : N}
+    (hsk : IsSeqCode s k)
+    (h : ∃ l : N, IsSeqCode s l ∧ ∀ i v : N, lt i l → SeqAt s i v → P l i v)
+    (hat : SeqAt s i v) : P k i v := by
+  obtain ⟨l, hl, he⟩ := h
+  obtain rfl := hl.unique_length hB hI hsk
+  exact he i v (hsk.lt_of_seqAt hB hI hat) hat
+
 /-- Extensionality for canonical sequence codes of the same length. -/
 theorem IsSeqCode.ext {s₁ s₂ l : N} (h₁ : IsSeqCode s₁ l) (h₂ : IsSeqCode s₂ l)
     (hagree : ∀ i j : N, lt i l → (SeqAt s₁ i j ↔ SeqAt s₂ i j)) : s₁ = s₂ := by

@@ -47,33 +47,33 @@ private theorem exists_separatingTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
     (hCA : M ⊨ sigma0kCA 0) (A B : CodedSet M) :
     ∃ T : CodedSet M, T.IsBinaryTree ∧ ∀ s : N, s ∈ T ↔
       ∃ k : N, L2.IsBinarySeqCode s k ∧ SeparatesBelow A B s k := by
-  let φ : BareFormula L2 1 2 :=
-    L2.exLtN (&0 + 1) (L2.isBinarySeqCodeFormula (&0) (&1) ⊓
-      L2.allLtN (&1) (L2.allLtN (&1)
-        ((.bdMem (L2.pairTerm (&2) (&3)) 0 ⟹ L2.seqAtFormula (&0) (&2) 1) ⊓
-         (.bdMem (L2.pairTerm (&2) (&3)) 1 ⟹ ∼(L2.seqAtFormula (&0) (&2) 1)))))
-  obtain ⟨T, hT⟩ := (M.satisfies_caInstance φ).mp
-    (models_sigma0kCA_iff.mp hCA 0 2 φ (.of_isSigma00 (by simp [φ]))) Fin.elim0 ![A, B]
-  have hmem : ∀ s : N, s ∈ T ↔ ∃ k : N, L2.IsBinarySeqCode s k ∧ SeparatesBelow A B s k := by
-    intro s
-    have hreal : φ.Realize M (Fin.snoc Fin.elim0 s) ![A, B] ↔
-        ∃ k : N, L2.lt k (L2.add s L2.one) ∧ L2.IsBinarySeqCode s k ∧
-          SeparatesBelow A B s k := by
-      simp [φ, SeparatesBelow, Fin.snoc, L2.realize_isBinarySeqCodeFormula hB hI,
-        L2.realize_seqAtFormula hB hI]
-    rw [hT, hreal]
-    exact ⟨fun ⟨k, _, hk⟩ => ⟨k, hk⟩, fun ⟨k, hk, hp⟩ =>
-      ⟨k, hk.isSeqCode.lt_add_one hB hI, hk, hp⟩⟩
-  refine ⟨T, (CodedSet.isBinaryTree_def T).mpr ⟨fun s hs => ?_, fun s t ht hp => ?_⟩, hmem⟩
-  · obtain ⟨k, hk, -⟩ := (hmem s).mp hs
-    exact ⟨k, hk⟩
-  · obtain ⟨l, hl, hsep⟩ := (hmem t).mp ht
-    obtain ⟨k, hkl, hk⟩ := hp.isBinarySeqCode hB hI hl
-    obtain ⟨_, _, hs, -, -, hagree⟩ := (L2.isSeqPrefix_def s t).mp hp
-    obtain rfl := hk.isSeqCode.unique_length hB hI hs
-    refine (hmem s).mpr ⟨k, hk, fun i hi u hu => ?_⟩
-    rw [hagree i L2.one hi]
-    exact hsep i (L2.lt_of_lt_of_le hB hI hi hkl) u (L2.lt_of_lt_of_le hB hI hu hkl)
+  let φ : BareFormula L2 3 2 :=
+    ((&2 =' 0) ⊔ (&2 =' 1)) ⊓ L2.allLtN (&0)
+      ((.bdMem (L2.pairTerm (&1) (&3)) 0 ⟹ (&2 =' 1)) ⊓
+       (.bdMem (L2.pairTerm (&1) (&3)) 1 ⟹ ∼(&2 =' 1)))
+  let P (k i v : N) : Prop :=
+    (v = L2.zero ∨ v = L2.one) ∧ ∀ u : N, L2.lt u k →
+      (L2.pair i u ∈ A → v = L2.one) ∧ (L2.pair i u ∈ B → v ≠ L2.one)
+  obtain ⟨T, hT, htree⟩ := CodedSet.exists_natTree_of_isSigma00 hB hI hCA φ (by simp [φ])
+    Fin.elim0 ![A, B] (P := P) (fun _ _ _ _ => by simp [φ, P, BareFormula.Realize, Fin.snoc])
+    (fun _ _ _ _ hle _ h => ⟨h.1, fun u hu => h.2 u (L2.lt_of_lt_of_le hB hI hu hle)⟩)
+  have hmem : ∀ s : N, s ∈ T ↔ ∃ k : N, L2.IsBinarySeqCode s k ∧ SeparatesBelow A B s k :=
+    fun s => (hT s).trans <| exists_congr fun k =>
+      ⟨fun ⟨hk, he⟩ =>
+        ⟨(L2.isBinarySeqCode_def s k).mpr ⟨hk, fun i v hi hat => (he i v hi hat).1⟩,
+          fun i hi u hu => ⟨fun ha => by
+            obtain ⟨v, hv, -⟩ := hk.existsUnique_seqAt hB hI hi
+            rwa [((he i v hi hv).2 u hu).1 ha] at hv,
+            fun hb h1 => ((he i L2.one hi h1).2 u hu).2 hb rfl⟩⟩,
+        fun ⟨hbin, hsep⟩ => by
+          obtain ⟨hk, hbv⟩ := (L2.isBinarySeqCode_def s k).mp hbin
+          refine ⟨hk, fun i v hi hat => ⟨hbv i v hi hat, fun u hu =>
+            ⟨fun ha => hk.eq_of_seqAt hB hI hat ((hsep i hi u hu).1 ha),
+             fun hb hv => (hsep i hi u hu).2 hb (hv ▸ hat)⟩⟩⟩⟩
+  refine ⟨T, (CodedSet.isBinaryTree_def T).mpr ⟨fun s hs => ?_,
+    fun _ _ ht hp => htree.mem_of_isSeqPrefix ht hp⟩, hmem⟩
+  obtain ⟨k, hk, -⟩ := (hmem s).mp hs
+  exact ⟨k, hk⟩
 
 -- At level k set a bit precisely when the first relation has a witness below k.
 private theorem exists_separatorNode (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
