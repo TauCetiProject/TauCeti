@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalars.Comp
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion.Basic
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ExtendScalars
 

@@ -61,6 +61,8 @@ notions of completeness agree, as they do for `I = (f)` and `S` the powers of `f
   unit `M ⟶ Λ_I M`.
 * `TauCeti.isIso_derivedCompletionUnit_app_iff`: the unit is an isomorphism exactly on derived
   `I`-complete objects.
+* `TauCeti.isLocalization_derivedCompletionReflector`: the reflection is a localization at the maps
+  inducing bijections into all derived `I`-complete objects.
 * `TauCeti.derivedCompletionUnit_app_derivedCompletion_obj`: idempotence, `Λ_I Λ_I M ≅ Λ_I M`
   through either unit, and the two units agree.
 * `TauCeti.exists_derivedCompletion_iso_adicCompletion_of_iso`: if the derived completion of a
@@ -127,6 +129,12 @@ def derivedCompletionReflector :
 def derivedCompletionAdjunction : derivedCompletionReflector I hI ⊣ (derivedComplete I).ι :=
   have := isRightAdjoint_ι_derivedComplete hI
   Adjunction.ofIsRightAdjoint _
+
+/-- The reflection onto the derived `I`-complete objects is a localization at the maps inducing
+bijections into all derived `I`-complete objects. -/
+instance isLocalization_derivedCompletionReflector :
+    (derivedCompletionReflector I hI).IsLocalization (derivedComplete.{w} I).isLocal :=
+  (derivedCompletionAdjunction I hI).isLocalization_isLocal_of_ι
 
 /-- The **derived completion** `Λ_I` along a finitely generated ideal `I`, an endofunctor of
 `D(A)`: the reflection onto the derived `I`-complete objects, followed by their inclusion. It is
