@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
-import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
-import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Borel
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Chevalley
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.Lie.Chevalley.Existence
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import Mathlib.LinearAlgebra.FreeModule.PID
@@ -74,30 +71,8 @@ private theorem exists_pinning_rootModel_aux (b : P.Base) :
   obtain ⟨H, _, T, -, hH, -, -, hroots, hrefl⟩ :=
     exists_splitMaximalTorus_lieEquiv k b.chevalleyConstants
   have : Algebra.Smooth k H := hH.smooth
-  have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
-  let ψ := P.twoWeylCocharacter b
-  let B := Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)
-  have hB : B.IsBorel k H := T.isBorel_parabolicDefiningHopfIdeal_cocharacter hH <| by
-    rw [hroots]
-    rintro _ ⟨i, rfl⟩
-    exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
-  have hBT : B ≤ T.definingIdeal :=
-    (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
-      (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ)
-  have hψ (i : ι) : 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ↔ b.IsPos i :=
-    (P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff b i).trans (mem_posRoots P b i)
-  have hpos (α : ULift.{u} (Fin r) →₀ ℤ) :
-      T.IsPositiveRoot B α ↔ ∃ i, b.IsPos i ∧ P.root i = α := by
-    rw [T.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff ψ, hroots]
-    constructor
-    · rintro ⟨⟨i, hi⟩, hα⟩
-      obtain rfl := Multiplicative.ofAdd.injective hi
-      exact ⟨i, (hψ i).mp hα, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨⟨i, rfl⟩, (hψ i).mpr hi⟩
-  obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB.isBorelOver hBT
-  have M : T.RootModel B b := .ofWeylGroupEq hroots (isSimpleRoot_root_iff_mem_support hpos)
-    (BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) hroots hrefl)
+  obtain ⟨B, hB, hBT, M, -⟩ := T.exists_isBorelOver_rootModel hH b hroots hrefl
+  obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB hBT
   exact ⟨H, inferInstance, inferInstance, p, ⟨M.copy hpT hpB⟩⟩
 
 end TauCeti.SplitMaximalTorus.RootModel

@@ -334,6 +334,22 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
   simp only [map_mul, map_inv, BialgEquiv.scalarActionOnPoints_mapValue _ _ _ _ hσ,
     ← AlgHom.toConv_scalarConj, BialgHom.scalarConj_toAlgHom]
 
+/-- Scalar conjugation carries the inner automorphism defined by a point to the inner
+automorphism defined by its image under the same scalar automorphism. -/
+@[simp]
+theorem scalarConjIso_innerConjugationIso (σ : K ≃ₐ[k] K)
+    (g : WithConv (baseChange (K := K) H →ₐ[K] K)) :
+    scalarConjIso σ ((baseChange (K := K) H).innerConjugationIso g) =
+      (baseChange (K := K) H).innerConjugationIso ((SemilinearAut.standard H σ).toPointsAut g) := by
+  apply Iso.ext
+  rw [scalarConjIso_hom, _root_.CommHopfAlgCat.hom_ext_iff,
+    _root_.CommHopfAlgCat.hom_ofHom]
+  simpa only [Category.comp_id, hom_id_eq_bialgHom_id,
+    AlgEquiv.scalarConj_bialgHom_id, _root_.CommHopfAlgCat.hom_comp,
+    _root_.CommHopfAlgCat.hom_ofHom,
+    BialgHom.id_comp] using
+    scalarConj_innerConjugation σ g (𝟙 (baseChange (K := K) H))
+
 section GaloisDescent
 
 variable {k : Type u} {K : Type w} [Field k] [Field K] [Algebra k K]

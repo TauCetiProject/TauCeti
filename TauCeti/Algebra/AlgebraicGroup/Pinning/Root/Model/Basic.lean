@@ -249,6 +249,20 @@ of the inverse automorphism. -/
       .ofAdd (M.characterEquiv (g⁻¹ • M.characterEquiv.symm x)) := by
   rw [← MulAut.inv_apply, ← map_inv, characterAut_apply]
 
+/-- The character action of the Weyl element corresponding to a normalizer action
+is the original automorphism of the character group. -/
+@[simp]
+theorem characterAut_weylGroupEquiv
+    (n : BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
+    M.characterAut (M.weylGroupEquiv n).val = n.val := by
+  apply MulEquiv.ext
+  intro x
+  obtain ⟨y, rfl⟩ := Multiplicative.ofAdd.surjective x
+  obtain ⟨z, rfl⟩ := M.characterEquiv.surjective y
+  rw [M.characterAut_apply, LinearEquiv.symm_apply_apply]
+  apply Multiplicative.toAdd.injective
+  exact M.weylGroupEquiv_apply n z
+
 section TorusHom
 
 variable {ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X'] [AddCommGroup Y'] [AddCommGroup X'']

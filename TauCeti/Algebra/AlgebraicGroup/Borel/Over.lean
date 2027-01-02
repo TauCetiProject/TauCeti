@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
@@ -41,6 +43,9 @@ to every commutative ring.
 * `TauCeti.HopfIdeal.IsBorelOver.comapOfIso` and `TauCeti.HopfIdeal.IsBorelOver.comapOfIso_iff`:
   invariance under isomorphisms of the ambient coordinate Hopf algebra.
 * `TauCeti.HopfIdeal.IsBorelOver.baseChange`: stability under base change along `R → S`.
+* `TauCeti.HopfIdeal.IsBorelOver.mapBaseChangeHopfIdeal` and
+  `TauCeti.HopfIdeal.isBorelOver_mapBaseChangeHopfIdeal_iff` transport Borel subgroups along
+  equivalences of scalar algebras.
 
 ## References
 
@@ -176,5 +181,36 @@ theorem baseChange (hI : IsBorelOver R H I) :
 end BaseChange
 
 end IsBorelOver
+
+section Transport
+
+open TauCeti.CommHopfAlgCat
+
+variable {k K L : Type u} [CommRing k] [CommRing K] [CommRing L] [Algebra k K] [Algebra k L]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {B : HopfIdeal K (TauCeti.CommHopfAlgCat.baseChange (K := K) H)}
+
+/-- An equivalence of scalar algebras transports Borel subgroups over the base. -/
+theorem IsBorelOver.mapBaseChangeHopfIdeal
+    (hB : IsBorelOver K (CommHopfAlgCat.baseChange (K := K) H) B)
+    (e : K ≃ₐ[k] L) :
+    IsBorelOver L (CommHopfAlgCat.baseChange (K := L) H)
+      (CommHopfAlgCat.mapBaseChangeHopfIdeal e B) := by
+  let _ : Algebra K L := (e : K →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (e : K →ₐ[k] L)
+  rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e
+    (e : K →ₐ[k] L).algebraMap_toAlgebra_apply]
+  exact (hB.baseChange L).comapOfIso (baseChangeTowerIso k L H).symm
+
+/-- Changing the scalar algebra by an equivalence preserves and reflects being a Borel. -/
+@[simp↓]
+theorem isBorelOver_mapBaseChangeHopfIdeal_iff (e : K ≃ₐ[k] L) :
+    (mapBaseChangeHopfIdeal e B).IsBorelOver L (baseChange (K := L) H) ↔
+      B.IsBorelOver K (baseChange (K := K) H) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mapBaseChangeHopfIdeal e⟩
+  simpa only [mapBaseChangeHopfIdeal_symm_mapBaseChangeHopfIdeal] using
+    h.mapBaseChangeHopfIdeal e.symm
+
+end Transport
 
 end TauCeti.HopfIdeal

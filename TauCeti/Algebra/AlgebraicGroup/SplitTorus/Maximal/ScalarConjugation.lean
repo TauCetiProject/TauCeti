@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
@@ -208,6 +209,23 @@ theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k 
   rw [scalarConj_eq_comapOfIso_baseChange, scalarConj_eq_comapOfIso_baseChange,
     baseChange_comapOfIso, comapOfIso_comapOfIso, comapOfIso_comapOfIso,
     CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso]
+
+/-- Suppose `π (σ • x)` is obtained from `π x` by applying `σ` to the coefficients
+and `a` to the characters. If conjugation identifies the characters via `u` from `π`
+to `T`, then it does so via `a.symm.trans u` from `π` to the scalar conjugate of `T`. -/
+theorem isConjugationEquiv_scalarConj
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
+    {X : Type*} [CommMonoid X] {π : CommHopfAlgCat.baseChange (K := L) H →ₐc[L] MonoidAlgebra L X}
+    {u : X ≃* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
+    (h : π.IsConjugationEquiv T.coordinateMap.hom u)
+    (σ : L ≃ₐ[k] L) (a : X ≃* X)
+    (ha : ∀ x, π (σ • x) =
+      MonoidAlgebra.domCongr L L a (MonoidAlgebra.mapAlgHom _ (σ : L →ₐ[k] L) (π x))) :
+    π.IsConjugationEquiv (T.scalarConj σ).coordinateMap.hom (a.symm.trans u) := by
+  refine h.map_of_semilinear σ a (.refl _) ha ?_
+  intro x
+  rw [hom_scalarConj_coordinateMap_smul, MonoidAlgebra.domCongr_refl, AlgEquiv.coe_refl,
+    id_eq]
 
 /-- **The root spaces of the conjugate torus** are the conjugates of the root spaces: the action of
 `σ` on the first factor of `L ⊗[k] Lie G` carries the vectors of weight `α` for `T` to those of

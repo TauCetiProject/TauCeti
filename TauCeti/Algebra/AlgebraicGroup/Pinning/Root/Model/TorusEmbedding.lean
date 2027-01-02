@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
@@ -511,6 +512,15 @@ theorem mapDomain_torusPoints {p : X →ₗ[ℤ] X'} {φ : H ⟶ H'}
     ← CommHopfAlgCat.comp_apply, hφ]
 
 end TorusHom
+
+/-- A point of the torus belongs to each closed subgroup containing the torus.
+The inclusion of the defining ideals is reversed. -/
+theorem torusPoints_mem_quotientPointsSubgroup {A : Type*} [CommRing A] [Algebra k A]
+    {I : HopfIdeal k H} (h : I ≤ T.definingIdeal) (t : Multiplicative X →* Aˣ) :
+    M.torusPoints t ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k A) := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  intro f hf
+  rw [torusPoints_apply, (T.mem_definingIdeal f).mp (h hf), map_zero]
 
 end SplitMaximalTorus.RootModel
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.RingTheory.TensorProduct.AlgEquiv
 import TauCeti.Algebra.Group.End
 
@@ -126,6 +127,27 @@ theorem scalarActionOnPoints_mapValue {S : Type*} [CommSemiring S] [Algebra K S]
       r • σ (x.ofConv (e (1 ⊗ₜ[k] a))) := by
   rw [TensorProduct.tmul_eq_smul_one_tmul r a, map_smul, map_smul,
     scalarActionOnPoints_apply_one_tmul]
+
+/-- Semilinear evaluation of a transported point when the action on the value
+algebra restricts to the given action on the scalar extension. -/
+theorem scalarActionOnPoints_apply_smul_of_commutes (σ : K ≃ₐ[k] K) (τ : R ≃ₐ[k] R)
+    (h : ∀ r, τ (algebraMap K R r) = algebraMap K R (σ r))
+    (x : WithConv (B →ₐ[K] R)) (a : K ⊗[k] A) :
+    (e.scalarActionOnPoints R τ x).ofConv (e (σ • a)) = τ (x.ofConv (e a)) := by
+  induction a using TensorProduct.inductionOn with
+  | add a b ha hb => simp only [TauCeti.ScalarAut.smul_add_tensor, map_add, ha, hb]
+  | tmul r a =>
+    rw [TauCeti.ScalarAut.smul_tmul, scalarActionOnPoints_apply_tmul,
+      TensorProduct.tmul_eq_smul_one_tmul r a, map_smul, map_smul,
+      Algebra.smul_def, Algebra.smul_def, map_mul, h]
+
+/-- Acting on a point with values in the extension and on a function of the scalar
+extension by the same automorphism acts on the value by that automorphism. -/
+@[simp↓]
+theorem scalarActionOnPoints_apply_smul (σ : K ≃ₐ[k] K)
+    (x : WithConv (B →ₐ[K] K)) (a : K ⊗[k] A) :
+    (e.scalarActionOnPoints K σ x).ofConv (e (σ • a)) = σ (x.ofConv (e a)) := by
+  exact e.scalarActionOnPoints_apply_smul_of_commutes σ σ (fun _ ↦ rfl) x a
 
 /-- Evaluation on pure tensors in the scalar extension itself. -/
 @[simp] theorem scalarActionOnPoints_refl_apply_tmul (σ : R ≃ₐ[k] R)
