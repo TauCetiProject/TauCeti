@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 
 /-!
@@ -37,8 +35,6 @@ proportional.
 * `TauCeti.exists_eventuallyEq_const_mul_of_isBigO_pow`: if `‖g n‖ ≥ γ` for large `n`, a solution
   that is `O(rⁿ)` with `r ^ 2 < γ` is, for large `n`, a constant multiple of any eventually nonzero
   solution of the same size.
-* `TauCeti.not_tendsto_pow_mul_norm_sq_of_recurrence`: if `‖q‖ ≥ 1` and `‖c‖ ≥ 1`, a solution of
-  `q * b (m + 2) + c * b m = (q + 1) * (b 1 * b (m + 1))` with `b 0 = 1` is not `o(‖q‖^(-m/2))`.
 -/
 
 public section
@@ -172,59 +168,5 @@ theorem exists_eventuallyEq_const_mul_of_isBigO_pow {𝕜 : Type*} [NormedField 
   exact exists_eventuallyEq_const_mul_of_casoratian hw₁0 <| eventually_atTop.2 ⟨n₁, fun n hn ↦
     casoratian_eq_zero_of_isLittleO_pow hγ0 (fun n hn ↦ (hn₁ n hn).2.2) (fun n hn ↦ (hn₁ n hn).1)
       (fun n hn ↦ (hn₁ n hn).2.1) hCo hn⟩
-
-/-- **A recurrence without small solutions.** Let `‖q‖ ≥ 1` and `‖c‖ ≥ 1`, and let `b` be a
-sequence with `b 0 = 1` and `q * b (m + 2) + c * b m = (q + 1) * (b 1 * b (m + 1))`. Then
-`‖q‖ ^ m * ‖b m‖ ^ 2` does not tend to zero. -/
-theorem not_tendsto_pow_mul_norm_sq_of_recurrence {𝕜 : Type*} [NormedField 𝕜] {q c : 𝕜}
-    {b : ℕ → 𝕜} (hq : 1 ≤ ‖q‖) (hc : 1 ≤ ‖c‖) (h0 : b 0 = 1)
-    (hb : ∀ m, q * b (m + 2) + c * b m = (q + 1) * (b 1 * b (m + 1))) :
-    ¬ Tendsto (fun m ↦ ‖q‖ ^ m * ‖b m‖ ^ 2) atTop (𝓝 0) := by
-  intro hlim
-  have hq0 : 0 < ‖q‖ := zero_lt_one.trans_le hq
-  have hqC : q ≠ 0 := norm_pos_iff.1 hq0
-  -- `w m = q ^ m * b m` solves `w (m + 2) - (q + 1) b₁ w (m + 1) + c q w m = 0`
-  let w : ℕ → 𝕜 := fun m ↦ q ^ m * b m
-  have hw (m : ℕ) : w (m + 2) + -((q + 1) * b 1) * w (m + 1) + c * q * w m = 0 := by
-    simp only [w]
-    linear_combination q ^ (m + 1) * hb m
-  -- and it is `o(√‖q‖ ^ m)`
-  have hwo : w =o[atTop] fun m ↦ √‖q‖ ^ m := by
-    have h : (fun m ↦ w m ^ 2) =o[atTop] fun m ↦ (√‖q‖ ^ m) ^ 2 := by
-      refine .of_norm_left <| (isLittleO_iff_tendsto' (.of_forall fun m h ↦
-        absurd h (by positivity))).2 (hlim.congr fun m ↦ ?_)
-      rw [← pow_mul, mul_comm m, pow_mul, Real.sq_sqrt hq0.le, eq_div_iff (by positivity)]
-      simp only [w, norm_pow, norm_mul]
-      ring
-    exact h.of_pow two_ne_zero
-  have hshift {v : ℕ → 𝕜} (hv : v =o[atTop] fun m ↦ √‖q‖ ^ m) :
-      (fun m ↦ v (m + 1)) =o[atTop] fun m ↦ √‖q‖ ^ m :=
-    (hv.comp_tendsto (tendsto_add_atTop_nat 1)).trans_isBigO
-      ((isBigO_const_mul_self √‖q‖ _ _).congr_left fun m ↦ by simp [pow_succ, mul_comm])
-  -- so its Casoratian with its shift vanishes
-  have hC := casoratian_eq_zero_of_isLittleO_pow (n₁ := 0) (f := fun _ ↦ -((q + 1) * b 1))
-    (g := fun _ ↦ c * q) (w := w) (v := fun m ↦ w (m + 1)) hq0
-    (fun _ _ ↦ by simpa using le_mul_of_one_le_left hq0.le hc) (fun m _ ↦ hw m)
-    (fun m _ ↦ hw (m + 1))
-    (((hwo.mul (hshift (hshift hwo))).sub ((hshift hwo).mul (hshift hwo))).congr_right fun m ↦ by
-      rw [← mul_pow, Real.mul_self_sqrt hq0.le]) le_rfl
-  -- which says that `b 1 ^ 2 = c`, and then `b m = b 1 ^ m` has absolute value at least `1`
-  have hb1 : b 1 ^ 2 = c := by
-    have h := hb 0
-    simp only [w, h0] at hC h
-    refine mul_left_cancel₀ hqC ?_
-    linear_combination hC - q * h
-  have hpow (m : ℕ) : b m = b 1 ^ m := by
-    induction m using Nat.twoStepInduction with
-    | zero => simpa using h0
-    | one => simp
-    | more m ih ih' =>
-      refine mul_left_cancel₀ hqC ?_
-      linear_combination hb m + (q + 1) * b 1 * ih' - c * ih + b 1 ^ m * hb1
-  have hnorm : 1 ≤ ‖b 1‖ := by
-    rwa [← one_le_sq_iff₀ (norm_nonneg _), ← norm_pow, hb1]
-  refine (zero_lt_one.trans_le (ge_of_tendsto' hlim fun m ↦ ?_)).false
-  rw [hpow m, norm_pow]
-  exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ hq) (one_le_pow₀ (one_le_pow₀ hnorm))
 
 end TauCeti
