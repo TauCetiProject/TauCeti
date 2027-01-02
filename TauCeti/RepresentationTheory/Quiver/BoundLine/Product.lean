@@ -41,14 +41,14 @@ local notation "F" => GradedModuleCat.shiftFunctor
 
 /-- The extension from the middle to the shifted first vertex augmentation module. -/
 abbrev firstArrowExtClass :
-    Ext.{w} (rightVertexAugmentation k 2 middle)
-      ((rightVertexAugmentation k 2 first).shiftObj 1) 1 :=
+    Ext.{w} (rightVertexAugmentationModule k 2 middle)
+      ((rightVertexAugmentationModule k 2 first).shiftObj 1) 1 :=
   Two.arrowExtClass k firstArrow
 
 /-- The extension from the last to the shifted middle vertex augmentation module. -/
 abbrev lastArrowExtClass :
-    Ext.{w} (rightVertexAugmentation k 2 last)
-      ((rightVertexAugmentation k 2 middle).shiftObj 1) 1 :=
+    Ext.{w} (rightVertexAugmentationModule k 2 last)
+      ((rightVertexAugmentationModule k 2 middle).shiftObj 1) 1 :=
   Two.arrowExtClass k lastArrow
 
 /-- After shifting the first arrow class, its composition after the last is nonzero
@@ -61,7 +61,8 @@ theorem lastArrowExtClass_comp_mapExactFunctor_ne_zero [Nontrivial k] :
 /-- Combining the internal shifts gives a nonzero degree-two extension from the last
 vertex augmentation module to the first vertex augmentation module shifted by two. -/
 theorem lastArrowExtClass_comp_mapExactFunctor_comp_mk₀_ne_zero [Nontrivial k] :
-    let e := (shiftFunctorAddIso (G).opposite.piece 1 1).app (rightVertexAugmentation k 2 first)
+    let e := (shiftFunctorAddIso (G).opposite.piece 1 1).app
+      (rightVertexAugmentationModule k 2 first)
     ((lastArrowExtClass k).comp ((firstArrowExtClass k).mapExactFunctor (F))
       (rfl : 1 + 1 = 2)).comp (Ext.mk₀ e.hom) (add_zero 2) ≠ 0 :=
   Two.arrowExtClass_comp_mapExactFunctor_comp_mk₀_ne_zero k firstArrow lastArrow

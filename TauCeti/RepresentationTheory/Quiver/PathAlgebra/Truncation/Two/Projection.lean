@@ -27,7 +27,7 @@ variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
   {j l : Q} (b : j ⟶ l)
 
 local notation "R" => algebra k Q 2
-local notation "K" => kernelObj (rightVertexAugmentationπ k 2 l)
+local notation "K" => kernelObj (rightVertexAugmentation k 2 l)
 local notation "C" => Module.Basis.repr (arrowIdealQuotientBasis k Q 2)
 local notation "idx" => arrowIndex (Nat.lt_succ_self 1)
 local notation "vtx" => vertexIndex (Nat.zero_lt_succ 1)
@@ -56,12 +56,12 @@ theorem unop_mem_span_arrowClass (x : K) :
       intro r
       rw [smul_eq_mul, unop_mul, mul_assoc]
       exact hz _
-  have hx := (rightVertexAugmentationπ_hom_apply_eq_zero_iff k 2 l x.val).mp
+  have hx := (rightVertexAugmentation_hom_apply_eq_zero_iff k 2 l x.val).mp
     (LinearMap.mem_ker.mp x.property)
   simpa only [mul_one] using he x.val.val hx 1
 
 /-- Only the degree-one piece of the augmentation kernel can be nonzero. -/
-theorem mem_kernelObj_rightVertexAugmentationπ_piece_one (x : K) :
+theorem mem_kernelObj_rightVertexAugmentation_piece_one (x : K) :
     x ∈ (K).grading.piece 1 := by
   apply (InternalGrading.mem_ker_piece _ _).mpr
   apply (mem_ofIdeal_piece_iff (isHomogeneous_span_op_vertexClass k 2 l)).mpr
@@ -126,7 +126,7 @@ def arrowImageπ : K ⟶ I := by
     exact Submodule.smul_mem _ (C x.val.val.unop (idx b)) hy
   · have hx₀ : x = 0 := by
       rw [← DirectSum.decompose_of_mem_same (K).grading.piece hx,
-        DirectSum.decompose_of_mem_ne _ (mem_kernelObj_rightVertexAugmentationπ_piece_one k x)
+        DirectSum.decompose_of_mem_ne _ (mem_kernelObj_rightVertexAugmentation_piece_one k x)
           (Ne.symm hp)]
     rw [hx₀, map_zero]
     exact zero_mem _

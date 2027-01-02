@@ -45,8 +45,8 @@ variable (k : Type uk) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 local notation "G" => arrowIdealQuotientGrading k Q 2
 
 local notation "P" => rightProjective k 2
-local notation "S" => rightVertexAugmentation k 2
-local notation "π" => rightVertexAugmentationπ k 2
+local notation "S" => rightVertexAugmentationModule k 2
+local notation "π" => rightVertexAugmentation k 2
 local notation "b₁" => arrowMap k 2 b
 local notation "q" => Limits.factorThruImage (arrowMap k 2 b)
 local notation "ι" => Limits.image.ι (arrowMap k 2 b)

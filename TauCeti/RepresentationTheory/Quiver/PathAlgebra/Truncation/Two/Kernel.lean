@@ -72,8 +72,8 @@ private theorem op_vertexClass_mul_mem_span (j : Q) (z : algebra k Q 2)
 
 /-- An outgoing arrow kills exactly the kernel of the vertex augmentation at its source. -/
 theorem arrowMap_hom_apply_eq_zero_iff {j l : Q} (b : j ⟶ l) (x : P j) :
-    (arrowMap k 2 b).hom x = 0 ↔ (rightVertexAugmentationπ k 2 j).hom x = 0 := by
-  rw [rightVertexAugmentationπ_hom_apply_eq_zero_iff]
+    (arrowMap k 2 b).hom x = 0 ↔ (rightVertexAugmentation k 2 j).hom x = 0 := by
+  rw [rightVertexAugmentation_hom_apply_eq_zero_iff]
   constructor
   · intro hx
     have hz := (Truncation.arrowMap_hom_apply_eq_zero_iff k 2 b x).mp hx (idx j)
@@ -102,6 +102,6 @@ theorem exact_arrowMap_arrowMap {i j l : Q} (a : i ⟶ j) (b : j ⟶ l)
   rw [hom_shiftFunctor_map]
   intro x
   rw [arrowMap_hom_apply_eq_zero_iff]
-  exact exact_arrowMap_rightVertexAugmentationπ k 2 a x
+  exact exact_arrowMap_rightVertexAugmentation k 2 a x
 
 end TauCeti.PathAlgebra.Truncation.Two
