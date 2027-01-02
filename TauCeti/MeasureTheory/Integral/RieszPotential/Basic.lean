@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
@@ -101,9 +102,19 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
 * `TauCeti.setLIntegral_enorm_sub_rpow_le`: the kernel bound.
 * `TauCeti.setLIntegral_enorm_sub_rpow_le_finrank`: the same bound for the kernel of exponent
   `1 - n`, in terms of the dimension `n`.
+* `TauCeti.setLAverage_ball_enorm_sub_rpow_le_ofReal_mul`: for `0 < α ≤ n`, the mean of the kernel
+  of exponent `α - n` over a ball is at most `n 4ⁿ / α` times its value at the centre.
 * `TauCeti.eLpNorm_setLIntegral_enorm_sub_rpow_mul_le`: the `Lᵖ`-`L^q` bound for the potential on
   a set of finite measure.
 * `TauCeti.rieszPotential`: the Riesz potential `I_α f` of order `α` on the whole space.
+* `MeasureTheory.Measure.rieszPotential_eq_rieszPotential_withDensity`: if `‖f‖ₑ` is
+  a.e.-measurable, `I_α f` is the potential of the measure with density `‖f‖ₑ`.
+* `MeasureTheory.Measure.lowerSemicontinuous_rieszPotential`: if `‖f‖ₑ` is a.e.-measurable, `I_α f`
+  is lower semicontinuous, hence measurable (`TauCeti.measurable_rieszPotential`).
+* `TauCeti.lintegral_rieszPotential_comm`: for s-finite `μ` and `ν`, the integral against `μ` of the
+  potential of `ν` is the integral against `ν` of the potential of `μ`.
+* `MeasureTheory.Measure.setLAverage_rieszPotential`: if `‖f‖ₑ` is a.e.-measurable and the measure
+  with density `‖f‖ₑ` is s-finite, a mean of `I_α f` is the integral of the means of its kernel.
 * `TauCeti.rieszPotential_zero`, `TauCeti.rieszPotential_add_le`,
   `TauCeti.rieszPotential_const_smul`: `I_α` is sublinear.
 * `TauCeti.exists_rieszPotential_le_mul_maximalFunction_rpow_mul_eLpNorm_rpow`: Hedberg's
@@ -124,6 +135,8 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
 * E. M. Stein, *Singular Integrals and Differentiability Properties of Functions*, Chapter V,
   §1.2, Theorem 1.
 * L. Grafakos, *Modern Fourier Analysis*, 3rd ed., Theorem 1.2.3.
+* N. S. Landkof, *Foundations of Modern Potential Theory*, Chapter I, §3, (1.3.7), p. 59, and
+  Theorem 1.11 and (1.3.13), pp. 72–73.
 -/
 
 public section
@@ -380,6 +393,26 @@ theorem setLIntegral_enorm_sub_rpow_le_finrank {A : Set E} (hA : MeasurableSet A
     (inv_le_one_of_one_le₀ (Nat.one_le_cast.2 finrank_pos)) hA y
   rwa [inv_inv, mul_sub, mul_inv_cancel₀ hn.ne', mul_one] at h
 
+omit [FiniteDimensional ℝ E] in
+/-- **Uniform mean bound for the Riesz kernel.** For `0 < α ≤ n`, where `n = finrank ℝ E`, the
+mean of `y ↦ ‖y - z‖ₑ ^ (α - n)` over a ball centred at `x` is at most `n 4ⁿ / α` times the value
+at `x`, for every pole `z`. This is the kernel estimate behind Frostman's theorem on spatial means
+of potentials (Landkof, Theorem 1.11 and (1.3.13), pp. 72–73). -/
+theorem setLAverage_ball_enorm_sub_rpow_le_ofReal_mul {α : ℝ} (hα : 0 < α)
+    (hαn : α ≤ finrank ℝ E) (x z : E) (r : ℝ) :
+    ⨍⁻ y in ball x r, ‖y - z‖ₑ ^ (α - finrank ℝ E) ∂μ ≤
+      ENNReal.ofReal (finrank ℝ E * 4 ^ finrank ℝ E / α) * ‖x - z‖ₑ ^ (α - finrank ℝ E) := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  have h := setLAverage_ball_enorm_sub_rpow_le (mu := μ) (s := α - finrank ℝ E) (by linarith)
+    (sub_nonpos.2 hαn) z x r
+  rw [add_sub_cancel, ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_rpow_of_pos (by positivity)] at h
+  simp only [eNorm_sub_rev z] at h
+  refine h.trans (mul_le_mul_right (ENNReal.rpow_le_rpow_of_nonpos ?_ (sub_nonpos.2 hαn)) _)
+  rw [← ofReal_norm, norm_sub_rev x z]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
+
 end FiniteMeasure
 
 section WholeSpace
@@ -436,6 +469,82 @@ theorem rieszPotential_eq_zero_of_subsingleton [Subsingleton E] (μ : Measure E)
   simp [rieszPotential_def, Subsingleton.elim (x - _) 0, finrank_zero_of_subsingleton,
     ENNReal.zero_rpow_of_pos hα]
 
+/-- If `‖f‖ₑ` is a.e.-measurable with respect to `μ`, the Riesz potential of `f` with respect to `μ`
+is the potential of the constant function `1` with respect to the measure `‖f‖ₑ μ` with density
+`‖f‖ₑ`. -/
+theorem _root_.MeasureTheory.Measure.rieszPotential_eq_rieszPotential_withDensity
+    [OpensMeasurableSpace E] (μ : Measure E) (α : ℝ) {f : E → F}
+    (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) :
+    rieszPotential μ α f =
+      rieszPotential (μ.withDensity fun y ↦ ‖f y‖ₑ) α (fun _ : E ↦ (1 : ℝ)) := by
+  funext x
+  simp only [rieszPotential_def, eNorm_one, mul_one]
+  have hk : Continuous fun y : E ↦ ‖x - y‖ₑ ^ (α - finrank ℝ E) :=
+    ENNReal.continuous_rpow_const.comp (continuous_const.sub continuous_id).eNorm
+  rw [lintegral_withDensity_eq_lintegral_mul₀ hf hk.measurable.aemeasurable]
+  exact lintegral_congr fun y ↦ mul_comm _ _
+
+section Semicontinuity
+
+variable [OpensMeasurableSpace E]
+
+/-- **Lower semicontinuity of Riesz potentials.** For every measure `μ`, every order `α` and every
+`f` whose extended norm is almost everywhere measurable, the Riesz potential `I_α f` is a lower
+semicontinuous function, with values in `ℝ≥0∞`. With `f = 1` this is the lower semicontinuity of
+the potential of the measure `μ` (Landkof, (1.3.7), p. 59). -/
+theorem _root_.MeasureTheory.Measure.lowerSemicontinuous_rieszPotential (μ : Measure E) (α : ℝ)
+    {f : E → F} (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) :
+    LowerSemicontinuous (rieszPotential μ α f) := by
+  have h : rieszPotential (μ.withDensity fun y ↦ ‖f y‖ₑ) α (fun _ : E ↦ (1 : ℝ)) =
+      fun x ↦ ∫⁻ y, edist x y ^ (-(finrank ℝ E - α)) ∂(μ.withDensity fun y ↦ ‖f y‖ₑ) :=
+    funext fun x ↦ by
+      simp only [rieszPotential_def, eNorm_one, mul_one, eDist_eq_eNorm_sub, neg_sub]
+  rw [μ.rieszPotential_eq_rieszPotential_withDensity α hf, h]
+  exact lowerSemicontinuous_lintegral_edist_rpow_neg
+
+/-- The Riesz potential of a function whose norm is almost everywhere measurable is measurable,
+for every measure. -/
+theorem measurable_rieszPotential (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) :
+    Measurable (rieszPotential μ α f) :=
+  (μ.lowerSemicontinuous_rieszPotential α hf).measurable
+
+/-- The Riesz potential of a function whose norm is almost everywhere measurable is almost
+everywhere measurable. -/
+theorem aemeasurable_rieszPotential (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) :
+    AEMeasurable (rieszPotential μ α f) μ :=
+  (measurable_rieszPotential hf).aemeasurable
+
+end Semicontinuity
+
+section Reciprocity
+
+variable [SecondCountableTopology E] [OpensMeasurableSpace E]
+
+/-- **Reciprocity for Riesz potentials.** For s-finite measures `μ` and `ν`, the integral against
+`μ` of the potential of `ν` is the integral against `ν` of the potential of `μ`. -/
+theorem lintegral_rieszPotential_comm (α : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
+    ∫⁻ x, rieszPotential ν α (fun _ : E ↦ (1 : ℝ)) x ∂μ =
+      ∫⁻ y, rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) y ∂ν := by
+  simp only [rieszPotential_def, eNorm_one, mul_one]
+  exact (lintegral_lintegral_swap (measurable_enorm_sub_rpow _).aemeasurable).trans
+    (by simp only [eNorm_sub_rev])
+
+/-- **Means of a Riesz potential.** Let `‖f‖ₑ` be a.e.-measurable with respect to `μ`, and let the
+measure `‖f‖ₑ μ` with density `‖f‖ₑ` be s-finite. Then the mean over any set `s`, with respect to
+any measure `ν`, of the Riesz potential of `f` with respect to `μ` is the integral against `‖f‖ₑ μ`
+of the means of its kernel. -/
+theorem _root_.MeasureTheory.Measure.setLAverage_rieszPotential {ν : Measure E} (μ : Measure E)
+    (α : ℝ) {f : E → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ)
+    [SFinite (μ.withDensity fun y ↦ ‖f y‖ₑ)] (s : Set E) :
+    ⨍⁻ y in s, rieszPotential μ α f y ∂ν =
+      ∫⁻ z, ⨍⁻ y in s, ‖y - z‖ₑ ^ (α - finrank ℝ E) ∂ν ∂(μ.withDensity fun y ↦ ‖f y‖ₑ) := by
+  rw [μ.rieszPotential_eq_rieszPotential_withDensity α hf]
+  simp only [laverage]
+  rw [lintegral_rieszPotential_comm]
+  simp only [rieszPotential_def, eNorm_one, mul_one, eNorm_sub_rev]
+
+end Reciprocity
+
 end Definition
 
 section Sublinear
@@ -490,22 +599,6 @@ private theorem setLIntegral_shell_le (hα : α ≤ finrank ℝ E) {r : ℝ} (hr
     _ ≤ _ := by
         gcongr
         exact sdiff_subset
-
-/-- The Riesz potential of a function whose norm is almost everywhere measurable is almost
-everywhere measurable. -/
-theorem aemeasurable_rieszPotential [FiniteDimensional ℝ E] [SFinite μ]
-    (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) : AEMeasurable (rieszPotential μ α f) μ := by
-  have hk : Measurable fun z : E × E => ‖z.1 - z.2‖ₑ ^ (α - finrank ℝ E) := by fun_prop
-  rw [funext (rieszPotential_def μ α f)]
-  exact (hk.aemeasurable.mul hf.comp_snd).lintegral_prod_right'
-
-/-- The Riesz potential of a function with measurable norm with respect to an s-finite measure is
-measurable. -/
-theorem measurable_rieszPotential [FiniteDimensional ℝ E] [SFinite μ]
-    (hf : Measurable fun y => ‖f y‖ₑ) : Measurable (rieszPotential μ α f) := by
-  have hk : Measurable fun z : E × E => ‖z.1 - z.2‖ₑ ^ (α - finrank ℝ E) := by fun_prop
-  rw [funext (rieszPotential_def μ α f)]
-  exact (hk.mul (hf.comp measurable_snd)).lintegral_prod_right'
 
 /-- **The dyadic shell decomposition** of the Riesz potential: for every radius `R > 0`,
 `I_α f (x)` is at most the sum over `k ∈ ℤ` of `(R 2ᵏ) ^ (α - n)` times the integral of `‖f‖`

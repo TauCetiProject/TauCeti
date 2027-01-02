@@ -180,7 +180,6 @@ theorem eLpNorm_fwdDiff_iter_nsmul_rpow_min_le (hp : p ≠ 0) (f : G → F) (h :
       _ = m ^ (r + 1) * eLpNorm (Δ_[h]^[r + 1] f) p μ ^ (min 1 p).toReal := by
           rw [pow_succ', mul_assoc]
 
-open Finset in
 /-- **The step bound for differences with few distinct shifts**: for a translation-invariant
 measure,
 `‖Δ_{m h}^r f‖_p ≤ (r (m - 1) + 1) ^ (1/p - 1)₊ m ^ r ‖Δ_h^r f‖_p`. The difference `Δ_{m h}^r f` is
@@ -192,28 +191,31 @@ theorem eLpNorm_fwdDiff_iter_nsmul_le (f : G → F) (h : G) (m r : ℕ) :
     eLpNorm (Δ_[m • h]^[r] f) p μ ≤
       ((r * (m - 1) + 1 : ℕ) : ℝ≥0∞) ^ (p⁻¹ - 1).toReal * m ^ r *
         eLpNorm (Δ_[h]^[r] f) p μ := by
-  classical
   have hsum : Δ_[m • h]^[r] f =
       ∑ i : Fin r → Fin m, fun x ↦ Δ_[h]^[r] f (x + (∑ j, (i j : ℕ)) • h) := by
     ext x
     simp only [fwdDiff_iter_nsmul_eq_sum, Finset.sum_apply]
-  -- The shifts are the multiples `k • h` with `k ≤ r (m - 1)`.
-  have hcard : #((univ : Finset (Fin r → Fin m)).image
-      fun i ↦ (∑ j, (i j : ℕ)) • h) ≤ r * (m - 1) + 1 := by
-    have hsub : (univ : Finset (Fin r → Fin m)).image (fun i ↦ (∑ j, (i j : ℕ)) • h) ⊆
-        (range (r * (m - 1) + 1)).image fun k ↦ k • h := by
-      intro w hw
-      obtain ⟨i, -, rfl⟩ := mem_image.1 hw
-      refine mem_image_of_mem (· • h) (mem_range.2 (Nat.lt_succ_of_le ?_))
-      calc ∑ j, (i j : ℕ) ≤ ∑ _j : Fin r, (m - 1) :=
-            sum_le_sum fun j _ ↦ Nat.le_sub_one_of_lt (i j).isLt
-        _ = r * (m - 1) := by simp
-    exact (card_le_card hsub).trans (card_image_le.trans (card_range _).le)
   rw [hsum]
-  refine (eLpNorm_sum_comp_add_le _ _ _).trans ?_
-  rw [card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, Nat.cast_pow]
-  -- the number of distinct shifts is compared by `hcard`, which `gcongr` uses as an assumption
-  gcongr
+  exact eLpNorm_sum_comp_add_sum_nsmul_le _ h m r
+
+/-- Every nonnegative real dilation admits a positive integer majorant whose subdivision
+factor is at most `r ^ e * (1 + a) ^ (r + e)` for positive order `r` and `e ≥ 0`. -/
+theorem exists_nat_ge_and_rpow_mul_pow_le {r : ℕ} (hr : r ≠ 0) {e : ℝ} (he : 0 ≤ e)
+    (a : ℝ≥0) :
+    ∃ m : ℕ, m ≠ 0 ∧ (a : ℝ) ≤ m ∧
+      ((r * (m - 1) + 1 : ℕ) : ℝ≥0∞) ^ e * m ^ r ≤
+        (r : ℝ≥0∞) ^ e * (1 + (a : ℝ≥0∞)) ^ ((r : ℝ) + e) := by
+  refine ⟨⌊a⌋₊ + 1, Nat.succ_ne_zero _, by exact_mod_cast (Nat.lt_succ_floor a).le, ?_⟩
+  have ha : (⌊a⌋₊ : ℝ≥0∞) ≤ a := by exact_mod_cast Nat.floor_le a.coe_nonneg
+  have hr' : (1 : ℝ≥0∞) ≤ r := Nat.one_le_cast.mpr (Nat.pos_of_ne_zero hr)
+  simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_one]
+  calc
+    _ ≤ (r * (1 + (a : ℝ≥0∞))) ^ e * (1 + (a : ℝ≥0∞)) ^ r := by
+      rw [mul_add, mul_one, add_comm (r : ℝ≥0∞), add_comm 1 (a : ℝ≥0∞)]
+      gcongr
+    _ = _ := by
+      rw [ENNReal.mul_rpow_of_nonneg _ _ he, add_comm (r : ℝ),
+        ENNReal.rpow_add _ _ (by positivity) (by simp), ENNReal.rpow_natCast, mul_assoc]
 
 end TauCeti
 
@@ -464,39 +466,15 @@ theorem modulusOfSmoothness_mul_le_of_forall_exists_nsmul_eq {r : ℕ} (hr : r �
     μ.modulusOfSmoothness p r f (a * t) ≤
       (r : ℝ≥0∞) ^ (p⁻¹ - 1).toReal * (1 + (a : ℝ≥0∞)) ^ ((r : ℝ) + (p⁻¹ - 1).toReal) *
         μ.modulusOfSmoothness p r f t := by
-  set e := (p⁻¹ - 1).toReal
-  rcases lt_or_ge t 0 with ht | ht
-  · rw [modulusOfSmoothness_of_nonpos hr (mul_nonpos_of_nonneg_of_nonpos a.coe_nonneg ht.le)]
+  rcases le_total t 0 with ht | ht
+  · rw [modulusOfSmoothness_of_nonpos hr (mul_nonpos_of_nonneg_of_nonpos a.coe_nonneg ht)]
     exact bot_le
-  -- Round the factor up to the integer `m = ⌈a⌉₊ ≤ 1 + a`.
-  set m := ⌈a⌉₊
-  rcases eq_or_ne m 0 with hm | hm
-  · rw [Nat.ceil_eq_zero, nonpos_iff_eq_zero] at hm
-    rw [hm, NNReal.coe_zero, zero_mul, modulusOfSmoothness_of_nonpos hr le_rfl]
-    exact bot_le
-  have ham : (a : ℝ) ≤ m := by exact_mod_cast Nat.le_ceil a
-  have hma : (m : ℝ≥0∞) ≤ 1 + a := by
-    rw [add_comm]
-    exact_mod_cast (Nat.ceil_lt_add_one (by positivity)).le
-  have hcard : ((r * (m - 1) + 1 : ℕ) : ℝ≥0∞) ≤ r * (1 + a) := by
-    calc ((r * (m - 1) + 1 : ℕ) : ℝ≥0∞) ≤ ((r * m : ℕ) : ℝ≥0∞) := by
-          gcongr
-          calc r * (m - 1) + 1 ≤ r * (m - 1) + r := by omega
-            _ = r * m := by rw [← Nat.mul_add_one, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hm)]
-      _ ≤ r * (1 + a) := by
-          rw [Nat.cast_mul]
-          gcongr
-  calc μ.modulusOfSmoothness p r f (a * t) ≤ μ.modulusOfSmoothness p r f (m * t) :=
-        modulusOfSmoothness_mono (mul_le_mul_of_nonneg_right ham ht)
-    _ ≤ ((r * (m - 1) + 1 : ℕ) : ℝ≥0∞) ^ e * m ^ r * μ.modulusOfSmoothness p r f t :=
-        modulusOfSmoothness_mul_le_of_exists_nsmul_eq f r m t fun _ ↦
-          exists_nsmul_eq_of_norm_le_mul hm (hdiv m hm)
-    _ ≤ (r * (1 + (a : ℝ≥0∞))) ^ e * (1 + (a : ℝ≥0∞)) ^ r * μ.modulusOfSmoothness p r f t := by
-        gcongr
-    _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, add_comm (r : ℝ),
-          ENNReal.rpow_add _ _ (by positivity) (by simp), ENNReal.rpow_natCast]
-        ring
+  obtain ⟨m, hm, ham, hbound⟩ :=
+    TauCeti.exists_nat_ge_and_rpow_mul_pow_le hr (ENNReal.toReal_nonneg (a := p⁻¹ - 1)) a
+  refine (modulusOfSmoothness_mono (mul_le_mul_of_nonneg_right ham ht)).trans ?_
+  refine (modulusOfSmoothness_mul_le_of_exists_nsmul_eq f r m t fun _ ↦
+    exists_nsmul_eq_of_norm_le_mul hm (hdiv m hm)).trans ?_
+  exact mul_le_mul_left hbound _
 
 variable (f) in
 /-- **The dilation bound on a real normed space**

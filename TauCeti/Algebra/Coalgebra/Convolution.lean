@@ -80,6 +80,8 @@ injective.
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
+* `AlgHom.toConv_comp_map_comp_comulAlgHom`: the corresponding formula for an algebra map out of
+  `B ⊗[R] C`, composed with `(f ⊗ g) ∘ Δ`.
 * `AlgHom.toConv_mul_toConv`: the convolution product of two algebra-map points `f` and `g` is
   the point `μ ∘ (f ⊗ g) ∘ Δ`.
 * `AlgHom.toConv_comp_convMul_toConv_comp_apply`: the value of the product `(a ∘ f) * (b ∘ f')` of
@@ -378,6 +380,18 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
   rw [← ofConv_toConv Coalgebra.comul, Coalgebra.comul_eq_convMul_includeLeft_includeRight,
     LinearMap.algHom_comp_convMul_distrib, toConv_ofConv]
   simp only [AlgHom.comp_toLinearMap]
+
+/-- Composing a point `phi` of `B ⊗[R] C` with `(f ⊗ g) ∘ Δ` multiplies the points `phi ∘ f` and
+`phi ∘ g` given by its two factors. -/
+theorem _root_.AlgHom.toConv_comp_map_comp_comulAlgHom {A B C : Type*} [CommSemiring A]
+    [Algebra R A] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] (phi : B ⊗[R] C →ₐ[R] A)
+    (f : H →ₐ[R] B) (g : H →ₐ[R] C) :
+    toConv (phi.comp ((Algebra.TensorProduct.map f g).comp (Bialgebra.comulAlgHom R H))) =
+      toConv ((phi.comp Algebra.TensorProduct.includeLeft).comp f) *
+        toConv ((phi.comp Algebra.TensorProduct.includeRight).comp g) := by
+  rw [← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
+  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight]
 
 /-- **The convolution product of two points** `f g : H →ₐ[R] A` with values in a commutative
 algebra is `μ ∘ (f ⊗ g) ∘ Δ`, written as the point of `H ⊗[R] H` that `f` and `g` induce composed

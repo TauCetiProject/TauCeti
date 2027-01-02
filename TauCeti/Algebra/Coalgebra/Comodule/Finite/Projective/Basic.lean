@@ -128,8 +128,8 @@ instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C :
     let F := forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)
     have (j : J) : Module.Projective R (F.obj (M j)) :=
       (isProjective_iff_projective_forget₂_obj (M j)).mp (hM j)
-    exact (isProjective_iff_projective_forget₂_obj _).mpr <| .of_equiv
-      ((F.mapBiproduct M).toLinearEquiv ≪≫ₗ biproductDirectSumEquiv fun j ↦ F.obj (M j)).symm
+    exact (isProjective_iff_projective_forget₂_obj _).mpr <|
+      .of_equiv (F.mapBiproductDirectSumEquiv M).symm
 
 /-- Over a semisimple commutative ring, for example a field, the underlying module of each finitely
 generated comodule is projective. -/
