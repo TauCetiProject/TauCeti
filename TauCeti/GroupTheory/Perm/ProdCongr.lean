@@ -32,6 +32,13 @@ discriminant of a matrix algebra uses it.
 
 ## Main results
 
+* `Equiv.Perm.prodCongrLeftHom_injective`, `Equiv.Perm.prodCongrRightHom_injective`: a family
+  of coordinate permutations is determined by its action on the product, without restrictions.
+* `Equiv.Perm.prodCongrReflHom_injective`: `σ ↦ σ × id` is injective when the second factor
+  is nonempty.
+* `Equiv.Perm.prodCongr_refl_inv_mul_prodCongrRight_mul`: conjugating the controlled action
+  by a first-coordinate permutation reindexes its family, allowing mixed products to be
+  rearranged.
 * `Equiv.Perm.prodCongrLeft_zpow`, `Equiv.Perm.prodCongrRight_zpow`: powers are taken on the
   permuted factor.
 * `Equiv.Perm.sameCycle_prodCongrLeft_iff`, `Equiv.Perm.sameCycle_prodCongrRight_iff`: two points
@@ -65,6 +72,17 @@ def prodCongrLeftHom (α β : Type*) : (β → Perm α) →* Perm (α × β) whe
 theorem prodCongrLeftHom_apply (σ : β → Perm α) :
     prodCongrLeftHom α β σ = Equiv.prodCongrLeft σ := (rfl)
 
+/-- The family of permutations of the first factor can be recovered from its action on
+the product. -/
+theorem prodCongrLeftHom_injective (α β : Type*) :
+    Function.Injective (prodCongrLeftHom α β) := by
+  intro q r h
+  funext b
+  apply Equiv.ext
+  intro a
+  have hh := congrArg (fun p : Perm (α × β) => (p (a, b)).1) h
+  simpa only [prodCongrLeftHom_apply, Equiv.prodCongrLeft_apply] using hh
+
 /-- `Equiv.prodCongrRight` as a monoid homomorphism: a family of permutations of the second factor
 of a product, indexed by the first factor, acts on that factor. -/
 def prodCongrRightHom (α β : Type*) : (α → Perm β) →* Perm (α × β) where
@@ -76,6 +94,17 @@ def prodCongrRightHom (α β : Type*) : (α → Perm β) →* Perm (α × β) wh
 theorem prodCongrRightHom_apply (τ : α → Perm β) :
     prodCongrRightHom α β τ = Equiv.prodCongrRight τ := (rfl)
 
+/-- The family of permutations of the second factor can be recovered from its action on
+the product. -/
+theorem prodCongrRightHom_injective (α β : Type*) :
+    Function.Injective (prodCongrRightHom α β) := by
+  intro q r h
+  funext a
+  apply Equiv.ext
+  intro b
+  have hh := congrArg (fun p : Perm (α × β) => (p (a, b)).2) h
+  simpa only [prodCongrRightHom_apply, Equiv.prodCongrRight_apply] using hh
+
 /-- The permutations of the first factor of a product, acting on the product with the second factor
 fixed, as a monoid homomorphism `σ ↦ σ × id`. -/
 def prodCongrReflHom (α β : Type*) : Perm α →* Perm (α × β) :=
@@ -84,6 +113,25 @@ def prodCongrReflHom (α β : Type*) : Perm α →* Perm (α × β) :=
 @[simp]
 theorem prodCongrReflHom_apply (σ : Perm α) :
     prodCongrReflHom α β σ = σ.prodCongr (Equiv.refl β) := (rfl)
+
+/-- The action of a permutation of the first factor on the product with a nonempty second
+factor is faithful. -/
+theorem prodCongrReflHom_injective (α β : Type*) [Nonempty β] :
+    Function.Injective (prodCongrReflHom α β) := by
+  rw [prodCongrReflHom, MonoidHom.coe_comp]
+  exact (prodCongrLeftHom_injective α β).comp fun σ τ h => by
+    apply Function.const_injective (α := β)
+    funext b
+    simpa only [Pi.constMonoidHom_apply, Function.const_apply] using congrFun h b
+
+/-- Moving the first coordinate by `g`, applying a family of permutations of the second
+coordinate, and restoring the first coordinate reindexes the family by `g`. -/
+theorem prodCongr_refl_inv_mul_prodCongrRight_mul (g : Perm α) (q : α → Perm β) :
+    (g.prodCongr (Equiv.refl β))⁻¹ * Equiv.prodCongrRight q *
+      g.prodCongr (Equiv.refl β) = Equiv.prodCongrRight (q ∘ g) := by
+  apply Equiv.ext
+  rintro ⟨a, b⟩
+  simp
 
 /-- The powers of a family of permutations of the first factor of a product act on that factor. -/
 theorem prodCongrLeft_zpow (σ : β → Perm α) (k : ℤ) :
