@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
@@ -32,8 +33,10 @@ subdomains this is the colouring estimate of domain decomposition methods.
 
 If a coefficient matrix field `A` is the constant matrix `D_i` on each open cell `K_i`, the energy
 form `a(w, v) = ∫_Ω ⟪A ∇w, ∇v⟫` is the sum over the cells of `∫_{K_i} ⟪D_i ∇w, ∇v⟫`
-(`TauCeti.SimplicialMesh.energyFormH1_zero_zero_eq_sum_setIntegral`), and it is then subtractive
-in its left argument (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_sub_left`).
+(`TauCeti.SimplicialMesh.energyFormH1_zero_zero_eq_sum_setIntegral`). The energy integrand of such
+a field is essentially bounded (`TauCeti.SimplicialMesh.memLp_energyIntegrand_zero_zero`), so the
+energy form is bounded and bilinear; in particular it is subtractive in its left argument
+(`TauCeti.SimplicialMesh.energyFormH1_zero_zero_sub_left`).
 
 ## References
 
@@ -159,23 +162,28 @@ theorem energyFormH1_zero_zero_eq_sum_setIntegral
     M.setIntegral_domainOpens_eq_sum (hint.mono_set M.domainOpens_subset_domain)]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae (hae i)
 
+/-- The energy integrand of a coefficient field that is constant on each open cell of a mesh is
+essentially bounded on the open mesh domain. No ellipticity is assumed. -/
+theorem memLp_energyIntegrand_zero_zero (hAD : ∀ i, ∀ x ∈ (M.cell i).cellOpen, A x = D i) :
+    MemLp (fun x ↦ energyIntegrand (A x)
+      ((0 : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) x)
+      ((0 : EuclideanSpace ℝ (Fin d) → ℝ) x)) ⊤ (volume.restrict M.domainOpens) := by
+  let : NormedAddCommGroup ((ℝ × EuclideanSpace ℝ (Fin d)) →L[ℝ]
+    (ℝ × EuclideanSpace ℝ (Fin d)) →L[ℝ] ℝ) := inferInstance
+  refine MemLp.restrict_of_subset_iUnion
+    (M.domainOpens_subset_domain.trans M.domain_eq_iUnion.subset) fun i ↦
+      (memLp_top_const (energyIntegrand (D i) 0 0)).ae_eq ?_
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen]
+  filter_upwards [ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx
+  rw [hAD i x hx, Pi.zero_apply, Pi.zero_apply]
+
 /-- The energy form of a cellwise constant coefficient field is subtractive in its left
 argument. -/
 theorem energyFormH1_zero_zero_sub_left
     (hAD : ∀ i, ∀ x ∈ (M.cell i).cellOpen, A x = D i) (u w v : W1p volume M.domainOpens 2) :
-    energyFormH1 A 0 0 (u - w) v = energyFormH1 A 0 0 u v - energyFormH1 A 0 0 w v := by
-  simp only [M.energyFormH1_zero_zero_eq_sum_setIntegral hAD, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← integral_sub (M.integrable_inner_toEuclideanCLM_gradient i (D i) u v)
-    (M.integrable_inner_toEuclideanCLM_gradient i (D i) w v)]
-  refine integral_congr_ae ?_
-  have hsub := Lp.coeFn_sub (W1p.gradient u) (W1p.gradient w)
-  rw [← map_sub] at hsub
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← Affine.Simplex.coe_cellOpen]
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset
-    (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) hsub] with x hx
-  rw [hx, Pi.sub_apply, map_sub, inner_sub_left]
+    energyFormH1 A 0 0 (u - w) v = energyFormH1 A 0 0 u v - energyFormH1 A 0 0 w v :=
+  energyFormH1_sub_left (M.memLp_energyIntegrand_zero_zero hAD) u v w
 
 end ConstantCoefficients
 

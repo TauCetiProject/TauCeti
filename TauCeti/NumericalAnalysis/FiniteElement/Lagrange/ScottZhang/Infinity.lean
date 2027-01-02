@@ -416,7 +416,7 @@ theorem exists_scottZhang_top (hp : p ≠ ⊤) (hk : 0 < k) (σ : ℝ) :
     exists_norm_value_sub_le_and_norm_gradient_sub_le_top (n := n) hp hk σ
   obtain ⟨C', -, hstab⟩ := exists_norm_value_le_and_norm_gradient_le_top (n := n) hp hk σ
   refine ⟨max C C', hC.trans (le_max_left _ _), fun M hσ hM ↦ ?_⟩
-  obtain ⟨I, L, hL, hIL, hproj, -, hzero⟩ := M.exists_scottZhangProjection (p := p) hk hp
+  obtain ⟨I, L, hL, hIL, hproj, -, hzero, -⟩ := M.exists_scottZhangProjection (p := p) hk hp ∅
   let R := (M.lagrangeEquivW1p k p).symm.trans (M.lagrangeEquivW1p k ∞)
   let J : W1p volume M.domainOpens ∞ →L[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens ∞ :=
     ((LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := M.lagrangeSubmoduleW1p k M.domainOpens p)

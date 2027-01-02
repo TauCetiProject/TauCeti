@@ -149,7 +149,7 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
         (√(volume.real (M.cell j).closedInterior) *
           √(∫ x in (M.cell j).closedInterior, ‖W1p.gradient (u - uh) x‖ ^ 2)) := by
   obtain ⟨w, hw, -⟩ := M.exists_W1p0_of_mem_lagrangeSpace (p := 2) (by simp) hv hv0
-  have hrep := M.energyFormH1_sub_eq_sum_sub_of_continuousOn H.coeff H.weak H.value
+  have hrep := M.energyFormH1_sub_eq_sum_sub_of_continuousOn H.coeff (H.weak w) H.value
     (M.continuousOn_of_mem_lagrangeSpace m hv) hw
   have hvg (j) := M.eqOn_cellPolynomial m ⟨v, hv⟩ j
   have hgw (j) := M.gradient_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ hw j

@@ -271,7 +271,7 @@ theorem exists_mini_fortin_norm_gradient_le (hp : p ≠ ∞) (σ : ℝ) :
   set K : ℝ := D ^ p.toReal * (N ^ (p.toReal - 1) * N)
   refine ⟨K ^ p.toReal⁻¹, by positivity, fun M hσ hM u ↦ ?_⟩
   -- The piecewise affine approximation is Scott–Zhang interpolation of degree one.
-  obtain ⟨I, L, hL, hIL, -, -, hzero⟩ := M.exists_scottZhangProjection (p := p) one_pos hp
+  obtain ⟨I, L, hL, hIL, -, -, hzero, -⟩ := M.exists_scottZhangProjection (p := p) one_pos hp ∅
   let u₁ (l : Fin (n + 1)) : W1p0 volume M.domainOpens p :=
     ⟨I (u l), (hzero _ (u l).property).2⟩
   obtain ⟨v, hv, hdiv, hloc⟩ :=

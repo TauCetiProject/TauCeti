@@ -30,6 +30,16 @@ into a bounded linear projection onto the discrete Sobolev space. Its restrictio
 to a cell depends only on the input on the closed-cell patch of that cell. It
 preserves the zero-boundary Sobolev subspace.
 
+The facet or cell of a node off the frontier can be taken in a prescribed set `U` of cells whenever
+a cell of `U` contains the node
+(`TauCeti.SimplicialMesh.exists_scottZhangNodeFunctional_apply_eq`). The projection onto the
+Lagrange space of degree `k` then reproduces, on every cell of `U`, each function of `W^{1,p}_0(Ω)`
+with a representative that vanishes on the frontier of the mesh region and is a polynomial of
+degree at most `k` on every cell of `U`, whatever it is on the other cells
+(`TauCeti.SimplicialMesh.exists_scottZhangProjection`). For a Lagrange function of degree at most
+`k` on a refinement of the mesh that vanishes on the frontier, and `U` the unrefined cells, the
+interpolation error is thus supported on the refined cells.
+
 ## References
 
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*,
@@ -79,37 +89,56 @@ inductive IsScottZhangNodeFunctional (hp : p ≠ ⊤) (a : M.globalNodes k) :
       IsScottZhangNodeFunctional hp a
         ((T.comp W1p.value).comp (W1p.restrictL (M.cellOpen_le_domainOpens i)))
 
-/-- At positive degree and finite Sobolev exponent, each global node admits a
-Scott–Zhang moment functional. -/
-theorem exists_scottZhangNodeFunctional (hk : 0 < k) (hp : p ≠ ⊤)
-    (a : M.globalNodes k) :
-    ∃ L : StrongDual ℝ (W1p volume M.domainOpens p), M.IsScottZhangNodeFunctional hp a L := by
-  classical
-  by_cases hface : ∃ i : Fin M.numCells, ∃ j : Fin (n + 2),
-    a.val ∈ ((M.cell i).faceOpposite j).closedInterior
-  · have hchoose : ∃ i : Fin M.numCells, ∃ j : Fin (n + 2),
-        a.val ∈ ((M.cell i).faceOpposite j).closedInterior ∧
-        ((∃ i' : Fin M.numCells, ∃ j' : Fin (n + 2),
-          a.val ∈ ((M.cell i').faceOpposite j').closedInterior ∧
-          ((M.cell i').faceOpposite j').closedInterior ⊆ frontier M.domain) →
-          ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain) := by
-      by_cases hb : ∃ i : Fin M.numCells, ∃ j : Fin (n + 2),
-        a.val ∈ ((M.cell i).faceOpposite j).closedInterior ∧
-        ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain
-      · obtain ⟨i, j, ha, hj⟩ := hb
-        exact ⟨i, j, ha, fun _ ↦ hj⟩
-      · obtain ⟨i, j, ha⟩ := hface
-        exact ⟨i, j, ha, fun h ↦ (hb h).elim⟩
-    obtain ⟨i, j, ha, hj⟩ := hchoose
-    obtain ⟨g, hg, T, hT, hrep, -⟩ := (M.cell i).exists_polynomial_facet_moment_functional
-      (μ := volume) finrank_euclideanSpace_fin hp j k ha
-    exact ⟨_, .facet i j ha hj ⟨g, hg⟩ T hT fun f u hu ↦ hrep f.val f.property u hu⟩
-  · obtain ⟨i, α, hα⟩ := (M.mem_globalNodes k).mp a.property
-    have ha : a.val ∈ (M.cell i).closedInterior := hα ▸ (M.cell i).node_mem_closedInterior hk α
-    obtain ⟨g, hg, T, hT, hrep⟩ :=
+/-- **Scott–Zhang functionals preferring a set of cells.** Let `U` be a set of cells. At positive
+degree every global node `a` admits a Scott–Zhang functional such that, if `a` lies in some cell of
+`U` but not on the frontier of the mesh region, there is a cell `i ∈ U` containing `a` on which the
+functional reproduces polynomials: it evaluates at `a` every Sobolev function that is a polynomial
+of degree at most `k` on the cell `i`. For `U = ∅` this is the existence of a Scott–Zhang
+functional at `a`. -/
+theorem exists_scottZhangNodeFunctional_apply_eq (hk : 0 < k) (hp : p ≠ ⊤)
+    (a : M.globalNodes k) (U : Set (Fin M.numCells)) :
+    ∃ L : StrongDual ℝ (W1p volume M.domainOpens p), M.IsScottZhangNodeFunctional hp a L ∧
+      (a.val ∈ frontier M.domain ∨ ((∃ i ∈ U, a.val ∈ (M.cell i).closedInterior) →
+        ∃ i ∈ U, a.val ∈ (M.cell i).closedInterior ∧
+          ∀ (u : W1p volume M.domainOpens p) (q : polynomialsDegLE (Fin (n + 1)) k),
+            W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u) =ᵐ[
+              volume.restrict ((M.cell i).cellOpen : Set _)] q → L u = q.val a)) := by
+  -- Choose a cell containing `a`, in `U` if possible.
+  obtain ⟨i, ha, hiU⟩ : ∃ i, a.val ∈ (M.cell i).closedInterior ∧
+      ((∃ i ∈ U, a.val ∈ (M.cell i).closedInterior) → i ∈ U) := by
+    by_cases hU : ∃ i ∈ U, a.val ∈ (M.cell i).closedInterior
+    · obtain ⟨i, hi, ha⟩ := hU
+      exact ⟨i, ha, fun _ ↦ hi⟩
+    · obtain ⟨i, α, hα⟩ := (M.mem_globalNodes k).mp a.property
+      exact ⟨i, hα ▸ (M.cell i).node_mem_closedInterior hk α, fun h ↦ (hU h).elim⟩
+  by_cases hface : ∃ i' : Fin M.numCells, ∃ j : Fin (n + 2),
+      a.val ∈ ((M.cell i').faceOpposite j).closedInterior
+  · -- Choose a facet containing `a`, in the frontier if `a` is, and otherwise of the cell `i`.
+    obtain ⟨i', j, ha', hb, hi'⟩ : ∃ i' j, a.val ∈ ((M.cell i').faceOpposite j).closedInterior ∧
+        (a.val ∈ frontier M.domain →
+          ((M.cell i').faceOpposite j).closedInterior ⊆ frontier M.domain) ∧
+        (a.val ∈ frontier M.domain ∨ i' = i) := by
+      by_cases hfr : a.val ∈ frontier M.domain
+      · obtain ⟨i', j, ha', hj⟩ := M.mem_frontier_domain_iff.mp hfr
+        exact ⟨i', j, ha', fun _ ↦ hj, .inl hfr⟩
+      obtain ⟨i', j, ha'⟩ := hface
+      rcases eq_or_ne i i' with rfl | hii'
+      · exact ⟨i, j, ha', fun h ↦ (hfr h).elim, .inr rfl⟩
+      · -- The intersection of the distinct cells `i` and `i'` lies in a facet of `i`.
+        obtain ⟨l, hl⟩ := M.exists_closedInterior_inter_subset_faceOpposite hii'
+        exact ⟨i, l, hl ⟨ha, (M.cell i').closedInterior_faceOpposite_subset_closedInterior j ha'⟩,
+          fun h ↦ (hfr h).elim, .inr rfl⟩
+    obtain ⟨g, hg, T, hT, hrep, -⟩ := (M.cell i').exists_polynomial_facet_moment_functional
+      (μ := volume) finrank_euclideanSpace_fin hp j k ha'
+    exact ⟨_, .facet i' j ha' (fun ⟨_, _, h, hsub⟩ ↦ hb (hsub h)) ⟨g, hg⟩ T hT
+      fun f u hu ↦ hrep f.val f.property u hu,
+      hi'.imp_right fun (h : i' = i) hex ↦
+        ⟨i', h ▸ hiU hex, h ▸ ha, fun _ q hq ↦ hrep q.val q.property _ hq⟩⟩
+  · obtain ⟨g, hg, T, hT, hrep⟩ :=
       (M.cell i).exists_polynomial_cell_moment_functional finrank_euclideanSpace_fin k ha p
     exact ⟨_, .cell i ha (fun i' j hj ↦ hface ⟨i', j, hj⟩) ⟨g, hg⟩ T hT
-      fun f u hu ↦ hrep f.val f.property u hu⟩
+      fun f u hu ↦ hrep f.val f.property u hu,
+      .inr fun hex ↦ ⟨i, hiU hex, ha, fun _ q hq ↦ hrep q.val q.property _ hq⟩⟩
 
 variable {M} {hp : p ≠ ⊤} {a : M.globalNodes k}
   {L : StrongDual ℝ (W1p volume M.domainOpens p)}
@@ -281,8 +310,15 @@ Lagrange subspace. The nodal values of the output are Scott–Zhang moment funct
 of the input. The output on each cell depends only on the input restrictions to cells
 meeting it. For zero-boundary input, the continuous Lagrange representative of the
 output vanishes on the full frontier of the mesh region, and the output belongs to
-the zero-boundary Sobolev subspace. -/
-theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
+the zero-boundary Sobolev subspace.
+
+The projection can moreover be chosen to reproduce, on the cells of a prescribed set `U`, every
+zero-boundary input represented by a function `f` that vanishes on the frontier and is a
+polynomial of degree at most `k` on each cell of `U`: the output is `f` on those cells. This is
+the case for a Lagrange function of degree at most `k` on a refined mesh that vanishes on the
+frontier, when `U` consists of the cells left unrefined, even though the input need not lie in the
+Lagrange space of `M`. -/
+theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) (U : Set (Fin M.numCells)) :
     ∃ (I : W1p volume M.domainOpens p →L[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p)
       (L : M.globalNodes k → StrongDual ℝ (W1p volume M.domainOpens p)),
       (∀ a, M.IsScottZhangNodeFunctional hp a (L a)) ∧
@@ -294,13 +330,17 @@ theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
             W1p.restrictL (M.cellOpen_le_domainOpens j) v) →
         EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val
           ((M.lagrangeEquivW1p k p).symm (I v)).val (M.cell i).closedInterior) ∧
-      ∀ u ∈ w1p0Submodule volume M.domainOpens p,
+      (∀ u ∈ w1p0Submodule volume M.domainOpens p,
         EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val 0 (frontier M.domain) ∧
-        (I u : W1p volume M.domainOpens p) ∈ w1p0Submodule volume M.domainOpens p := by
-  choose L hL using M.exists_scottZhangNodeFunctional hk hp
+        (I u : W1p volume M.domainOpens p) ∈ w1p0Submodule volume M.domainOpens p) ∧
+      ∀ u ∈ w1p0Submodule volume M.domainOpens p, ∀ f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
+        W1p.value u =ᵐ[volume.restrict M.domainOpens] f → EqOn f 0 (frontier M.domain) →
+        (∀ i ∈ U, ∃ q ∈ polynomialsDegLE (Fin (n + 1)) k, EqOn f q (M.cell i).closedInterior) →
+        ∀ i ∈ U, EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val f (M.cell i).closedInterior := by
+  choose L hL hLU using fun a ↦ M.exists_scottZhangNodeFunctional_apply_eq hk hp a U
   obtain ⟨I, hI, hfix⟩ := M.exists_lagrangeProjection_of_nodalFunctionals (p := p) hk id L
     fun a v ↦ (hL a).apply_eq_of_value_ae_eq v (M.value_lagrangeEquivW1p_ae v)
-  refine ⟨I, L, hL, hI, hfix, ?_, ?_⟩
+  refine ⟨I, L, hL, hI, hfix, ?_, ?_, ?_⟩
   · intro u v i heq
     rw [← Affine.Simplex.convexHull_eq_closedInterior]
     refine M.eqOn_convexHull_of_eqOn_globalNodes hk
@@ -320,5 +360,28 @@ theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
         ((hL ⟨x, hx.1⟩).apply_eq_zero_of_mem_w1p0Submodule hu hx.2)
     exact ⟨hzero, by simpa only [LinearEquiv.apply_symm_apply] using
       M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp ((M.lagrangeEquivW1p k p).symm (I u)) hzero⟩
+  · intro u hu f hf hf0 hpoly i hi
+    set v := (M.lagrangeEquivW1p k p).symm (I u)
+    obtain ⟨q, hq, hfq⟩ := hpoly i hi
+    -- On the cell `i` both sides are polynomials, so it suffices to compare them at the nodes.
+    refine ((M.eqOn_cellPolynomial k v i).trans ?_).trans hfq.symm
+    rw [← Affine.Simplex.convexHull_eq_closedInterior]
+    refine (M.cell i).eqOn_convexHull_of_eqOn_nodes (M.affineSpan_cell_eq_top i) hk
+      (M.cellPolynomial k i v).property hq subset_rfl ?_
+    rintro _ ⟨⟨α, rfl⟩, hx⟩
+    rw [Affine.Simplex.convexHull_eq_closedInterior] at hx
+    have hxg := M.range_node_subset_globalNodes k i ⟨α, rfl⟩
+    rw [← M.eqOn_cellPolynomial k v i hx, ← hfq hx, hI u ⟨_, hxg⟩]
+    rcases hLU ⟨_, hxg⟩ with hfr | hrep
+    · rw [(hL ⟨_, hxg⟩).apply_eq_zero_of_mem_w1p0Submodule hu hfr, hf0 hfr, Pi.zero_apply]
+    · obtain ⟨i', hi', hxi', hrep⟩ := hrep ⟨i, hi, hx⟩
+      obtain ⟨q', hq', hfq'⟩ := hpoly i' hi'
+      refine (hrep u ⟨q', hq'⟩ ?_).trans (hfq' hxi').symm
+      filter_upwards [W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i') u,
+        ae_restrict_of_ae_restrict_of_subset
+          (SetLike.coe_subset_coe.mpr (M.cellOpen_le_domainOpens i')) hf,
+        ae_restrict_mem (M.cell i').cellOpen.isOpen.measurableSet] with x h₁ h₂ hx'
+      rw [Simplex.coe_cellOpen] at hx'
+      rw [h₁, h₂, hfq' (interior_subset hx')]
 
 end TauCeti.SimplicialMesh

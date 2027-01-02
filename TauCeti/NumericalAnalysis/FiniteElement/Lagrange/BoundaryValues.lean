@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
+import TauCeti.NumericalAnalysis.FiniteElement.VanishingBoundary
 
 /-!
 # Zero boundary values of Lagrange functions
@@ -14,12 +14,9 @@ import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 For `1 ≤ p < ∞`, the Sobolev version of a Lagrange function `v` of a simplicial mesh lies in
 `W^{1,p}_0` of the open mesh domain exactly when `v` vanishes on the frontier of the mesh region.
 One direction is `TauCeti.SimplicialMesh.coe_lagrangeEquivW1p_mem_w1p0Submodule`. The converse
-also holds for `p = ∞`. Since the domain has finite measure, we can lower the exponent to `1`
-by `TauCeti.W1p.ofExponentLE_mem_w1p0Submodule` and use the averaged Lagrange projection
-`TauCeti.SimplicialMesh.exists_scottZhangProjection`. This projection is
-the identity on Lagrange functions, and it sends zero-boundary Sobolev functions to Lagrange
-functions vanishing on the frontier. Degree `0` reduces to degree `1`, and in dimension `0` the
-frontier is empty.
+also holds for `p = ∞`. It is the case of Lagrange functions of
+`TauCeti.SimplicialMesh.eqOn_zero_frontier_of_continuousOn_of_value_ae_eq`: every continuous
+representative of a function in `W^{1,p}_0` vanishes on the frontier.
 
 ## Main results
 
@@ -55,19 +52,9 @@ lies in `W^{1,p}_0` of the open mesh domain vanishes on the frontier of the mesh
 theorem eqOn_zero_frontier_of_mem_w1p0Submodule (v : M.lagrangeSpace k)
     (hv : (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) ∈
       w1p0Submodule volume M.domainOpens p) :
-    EqOn (v : EuclideanSpace ℝ (Fin d) → ℝ) 0 (frontier M.domain) := by
-  cases d with
-  | zero =>
-    -- in dimension `0` the ambient space is a point, so every set is clopen
-    rw [(isClopen_discrete M.domain).frontier_eq]
-    exact eqOn_empty _ _
-  | succ n =>
-    have h₁ := W1p.ofExponentLE_mem_w1p0Submodule (Fact.out : 1 ≤ p) hv
-    rw [← W1p.ofExponentLEL_apply, M.ofExponentLEL_lagrangeEquivW1p] at h₁
-    obtain ⟨I, -, -, -, hI, -, h0⟩ :=
-      M.exists_scottZhangProjection (k := k + 1) (p := 1) k.succ_pos ENNReal.one_ne_top
-    have h := (h0 _ ((M.coe_lagrangeEquivW1p_of_le (p := 1) k.le_succ v).symm ▸ h₁)).1
-    rwa [hI, LinearEquiv.symm_apply_apply] at h
+    EqOn (v : EuclideanSpace ℝ (Fin d) → ℝ) 0 (frontier M.domain) :=
+  M.eqOn_zero_frontier_of_continuousOn_of_value_ae_eq hv
+    (M.continuousOn_of_mem_lagrangeSpace k v.property) (M.value_lagrangeEquivW1p_ae v)
 
 /-- For `1 ≤ p < ∞`, the Sobolev version of a Lagrange function lies in `W^{1,p}_0` of the open
 mesh domain if and only if the function vanishes on the frontier of the mesh region. -/
