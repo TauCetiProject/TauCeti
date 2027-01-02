@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
 
@@ -36,6 +35,9 @@ The rule is proved by induction on `ℓ(y)`. If `y` has length zero, then `m_y` 
   a condition on the nonzero entries of an element of `I` for its conjugate by `m_w` to lie in `I`.
 * `iwahoriWeylLift_inv_mul_mul_mem_map_upperTriangularCongruenceSubgroup_of_length_eq_zero`:
   `m_w` normalizes `I` if `w` has length zero.
+* `iwahoriWeylLift_mul_affineSimpleTransvection_mul_inv_mem_map_upperTriangularCongruenceSubgroup`:
+  `m_w` conjugates the root subgroup of a simple affine root into `I` if the simple reflection
+  lengthens `w` from the right.
 * `TauCeti.iwahoriWeylLift_mul_mul_mem_doubleCoset_of_iwahoriWeylLength_mul_eq`: `m_x g m_y` lies in
   `I m_(x y) I` for every `g ∈ I`, if `ℓ(x y) = ℓ(x) + ℓ(y)`.
 * `TauCeti.doubleCoset_mul_doubleCoset_iwahoriWeylLift_of_iwahoriWeylLength_mul_eq`: the
@@ -88,12 +90,8 @@ theorem
     fun i j h ↦ ?_
   obtain rfl | hij := eq_or_ne i j
   · simp
-  have h := hw ⟨(.up i, .up j), by simpa using hij⟩ h
-  rw [← map_inv, alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv] at h
-  have hinv (m : Fin (n + 1)) : (w⁻¹.left m).toAdd = -(w.left (w.right m)).toAdd := by simp
-  simp only [SemidirectProduct.inv_right, ← Perm.inv_def, inv_inv, hinv] at h
-  have := w.right.injective.ne hij
-  split_ifs at h ⊢ <;> first | order | omega
+  exact (alcoveShift_inv_diagonalExtendedAffineWeylGroupMulEquiv_nonneg_iff w _).1
+    (hw ⟨(.up i, .up j), by simpa using hij⟩ h)
 
 variable [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
 
@@ -112,6 +110,33 @@ theorem iwahoriWeylLift_inv_mul_mul_mem_map_upperTriangularCongruenceSubgroup_of
       hϖ hu hg (w := w⁻¹) fun (p : DiagonalRootIndex.{v} (n + 1)) _ ↦ by
         rw [map_inv, inv_inv, (RootPairing.Base.iwahoriWeylLength_eq_zero_iff_alcoveShift _).1 hw]
   rwa [map_inv, inv_inv] at h
+
+omit hϖ in
+/-- **Conjugation of the root subgroup of a simple affine root.** Let `u` be the image of `ϖ ∈ O` in
+the `O`-algebra `L`. If the simple reflection of the node `t` lengthens `w` from the right, then the
+lift of `w` conjugates the root subgroup of the affine root of `t` into the image of the matrices in
+`GL_(n+1)(O)` that are upper triangular modulo `ϖ`. -/
+theorem
+    iwahoriWeylLift_mul_affineSimpleTransvection_mul_inv_mem_map_upperTriangularCongruenceSubgroup
+    {t : Option (Fin n)}
+    (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (w * affineSimpleReflection n t)))
+    (c : O) :
+    iwahoriWeylLift u w * affineSimpleTransvection t (algebraMap O L ϖ) (algebraMap O L c) *
+        (iwahoriWeylLift u w)⁻¹ ∈
+      (upperTriangularCongruenceSubgroup (Fin (n + 1)) (Ideal.span {ϖ})).map
+        (GeneralLinearGroup.map (algebraMap O L)) := by
+  have hn : n ≠ 0 := by rintro rfl; simp at hw
+  rw [← map_affineSimpleTransvection]
+  refine
+    iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup_of_alcoveShift_nonneg
+      rfl hu (affineSimpleTransvection_mem_upperTriangularCongruenceSubgroup t ϖ c) fun p hp ↦
+        alcoveShift_inv_nonneg_of_iwahoriWeylLength_lt hw ?_
+  rw [affineSimpleTransvection_of_ne_zero _ _ _ hn, coe_transvectionUnit_apply_of_ne _
+    (ULift.down_injective.ne p.property), ite_ne_right_iff] at hp
+  exact Prod.ext hp.1.1.symm hp.1.2.symm
 
 /-- **Products of double cosets when lengths add up.** Let `u` be the image of `ϖ ∈ O` in the
 `O`-algebra `L`, and let `I` be the image in `GL_(n+1)(L)` of the matrices in `GL_(n+1)(O)` that are

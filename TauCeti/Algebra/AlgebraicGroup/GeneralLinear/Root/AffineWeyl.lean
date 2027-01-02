@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.DemazureProduct
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.HighestRoot
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -39,6 +40,7 @@ reflection is conjugate to an adjacent transposition by an element of length zer
 * `TauCeti.GeneralLinear.affineSimpleReflection`: the simple reflections in coordinates.
 * `TauCeti.GeneralLinear.affineSimpleRootIndex`: the matrix position of the corresponding affine
   root.
+* `TauCeti.GeneralLinear.affineSimpleTransvection`: the root subgroup of a simple affine root.
 * `TauCeti.GeneralLinear.alcoveRotation`: the rotation of the fundamental alcove, an element of
   length zero.
 
@@ -46,6 +48,8 @@ reflection is conjugate to an adjacent transposition by an element of length zer
 
 * `TauCeti.GeneralLinear.coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff`: the
   affine Weyl group consists of the pairs `(a, w)` with `∑ i, a i = 0`.
+* `TauCeti.GeneralLinear.iwahoriWeylLift_mul_affineSimpleTransvection_mul_apply_snd`: one row of a
+  matrix after multiplication by an element of this root subgroup and by the lift of the reflection.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection`: for `n ≠ 0` the simple
   reflections have length one.
 * `TauCeti.GeneralLinear.mem_range_componentAffineWeylCoxeterSystem_simple_iff`: these are the
@@ -59,6 +63,8 @@ reflection is conjugate to an adjacent transposition by an element of length zer
 * `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection_mul_of_lt` and
   `TauCeti.GeneralLinear.iwahoriWeylLength_mul_affineSimpleReflection_of_lt`: the lengths add up if
   the simple reflection increases the length.
+* `TauCeti.GeneralLinear.alcoveShift_inv_nonneg_of_iwahoriWeylLength_lt`: the sign of a shift of the
+  alcove if the simple reflection increases the length.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_lt_or_lt_or_affineSimpleReflection_mul_eq_mul`: the
   exchange property.
 * `TauCeti.GeneralLinear.exists_mul_affineSimpleReflection_eq_mul`: for `n ≠ 0` every simple
@@ -153,6 +159,29 @@ theorem affineSimpleRootIndex_fst_ne_snd (hn : n ≠ 0) (s : Option (Fin n)) :
     (affineSimpleRootIndex n s).1 ≠ (affineSimpleRootIndex n s).2 := by
   cases s <;> simp [Fin.ext_iff, hn]
 
+/-- The position of a simple affine root is `(k, k + 1)` for some `k`, or `(n, 0)`. -/
+theorem affineSimpleRootIndex_fst_add_one_eq_snd_or (n : ℕ) (s : Option (Fin n)) :
+    ((affineSimpleRootIndex n s).1 : ℕ) + 1 = (affineSimpleRootIndex n s).2 ∨
+      ((affineSimpleRootIndex n s).1 : ℕ) = n ∧ ((affineSimpleRootIndex n s).2 : ℕ) = 0 := by
+  cases s <;> simp
+
+/-- Let `(a, b)` be the position of a simple affine root. The difference of the indicators of
+`a < k` and `a < l` is at most the one for some index `i ≠ a` in place of `a`, unless
+`(l, k) = (a, b)`. -/
+theorem exists_ne_affineSimpleRootIndex_fst_ite_lt_sub_ite_lt_le {t : Option (Fin n)}
+    {k l : Fin (n + 1)}
+    (h : ¬(l = (affineSimpleRootIndex n t).1 ∧ k = (affineSimpleRootIndex n t).2)) :
+    ∃ i ≠ (affineSimpleRootIndex n t).1,
+      (if (affineSimpleRootIndex n t).1 < k then 1 else 0 : ℤ) -
+          (if (affineSimpleRootIndex n t).1 < l then 1 else 0) ≤
+        (if i < k then 1 else 0) - if i < l then 1 else 0 := by
+  have hn : n ≠ 0 := by rintro rfl; exact h ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
+  have hab := affineSimpleRootIndex_fst_ne_snd hn t
+  have := affineSimpleRootIndex_fst_add_one_eq_snd_or n t
+  refine ⟨if l = (affineSimpleRootIndex n t).1 then (affineSimpleRootIndex n t).2 else l,
+    by split_ifs with h; exacts [hab.symm, h], ?_⟩
+  split_ifs <;> omega
+
 /-- The permutation of a simple reflection exchanges the two indices of its affine root. -/
 theorem affineSimpleReflection_right (s : Option (Fin n)) :
     (affineSimpleReflection n s).right =
@@ -241,6 +270,114 @@ theorem alcoveShift_affineSimpleReflection (s : Option (Fin n))
         if (p.val.1.down, p.val.2.down) = affineSimpleRootIndex n s then 1 else 0 := by
   rw [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, toAdd_affineSimpleReflection_left_sub]
   ring
+
+/-- **The root subgroup of a simple affine root.** This is the matrix `1 + c E_(k,k+1)` for the node
+`some k` and the matrix `1 + ϖ c E_(n,0)` for the affine node. For `n = 0` there are no roots, and
+it is `1`. -/
+def affineSimpleTransvection {O : Type*} [Ring O] (s : Option (Fin n)) (ϖ c : O) :
+    Matrix.GeneralLinearGroup (Fin (n + 1)) O :=
+  if h : (affineSimpleRootIndex n s).1 ≠ (affineSimpleRootIndex n s).2 then
+    transvectionUnit h
+      (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c)
+  else 1
+
+section AffineSimpleTransvection
+
+section Ring
+
+variable {O : Type*} [Ring O] (s : Option (Fin n)) (ϖ c d : O)
+
+/-- For `n ≠ 0`, the elements of the root subgroup of a simple affine root are transvections. -/
+theorem affineSimpleTransvection_of_ne_zero (hn : n ≠ 0) :
+    affineSimpleTransvection s ϖ c =
+      transvectionUnit (affineSimpleRootIndex_fst_ne_snd hn s)
+        (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c) :=
+  dite_eq_left (affineSimpleRootIndex_fst_ne_snd hn s)
+
+/-- The root subgroup of the node `some k` consists of the matrices `1 + c E_(k,k+1)`. This is not
+a `simp` lemma, because it would rewrite the left side of
+`TauCeti.ProjectiveLattice.affineSimpleTransvection_smul_standardChain`. -/
+theorem affineSimpleTransvection_some (k : Fin n) :
+    affineSimpleTransvection (some k) ϖ c = transvectionUnit k.castSucc_lt_succ.ne c := by
+  simp [affineSimpleTransvection, k.castSucc_lt_succ.ne, k.castSucc_lt_succ]
+
+/-- For `n ≠ 0`, the root subgroup of the affine node consists of the matrices `1 + ϖ c E_(n,0)`.
+This is not a `simp` lemma, as for `TauCeti.GeneralLinear.affineSimpleTransvection_some`. -/
+theorem affineSimpleTransvection_none (hn : n ≠ 0) :
+    affineSimpleTransvection none ϖ c =
+      transvectionUnit (mt Fin.last_eq_zero_iff.1 hn) (ϖ * c) := by
+  simp [affineSimpleTransvection, hn]
+
+/-- For `GL_1` there are no roots, and the root subgroup of the only node is trivial. -/
+@[simp]
+theorem affineSimpleTransvection_fin_zero (s : Option (Fin 0)) :
+    affineSimpleTransvection s ϖ c = 1 :=
+  dite_eq_right (not_not_intro (Subsingleton.elim (α := Fin 1) _ _))
+
+@[simp]
+theorem affineSimpleTransvection_zero : affineSimpleTransvection s ϖ 0 = 1 := by
+  simp [affineSimpleTransvection]
+
+/-- The root subgroup of a simple affine root is a one-parameter subgroup. -/
+@[simp]
+theorem affineSimpleTransvection_add :
+    affineSimpleTransvection s ϖ (c + d) =
+      affineSimpleTransvection s ϖ c * affineSimpleTransvection s ϖ d := by
+  simp only [affineSimpleTransvection, mul_add]
+  split_ifs <;> simp
+
+@[simp]
+theorem affineSimpleTransvection_inv :
+    (affineSimpleTransvection s ϖ c)⁻¹ = affineSimpleTransvection s ϖ (-c) := by
+  rw [inv_eq_iff_mul_eq_one, ← affineSimpleTransvection_add, add_neg_cancel,
+    affineSimpleTransvection_zero]
+
+end Ring
+
+variable {O O' : Type*} [CommRing O] [CommRing O'] (s : Option (Fin n)) (ϖ c : O)
+
+@[simp]
+theorem map_affineSimpleTransvection (f : O →+* O') :
+    Matrix.GeneralLinearGroup.map f (affineSimpleTransvection s ϖ c) =
+      affineSimpleTransvection s (f ϖ) (f c) := by
+  simp only [affineSimpleTransvection]
+  split_ifs <;> simp
+
+/-- The root subgroup of a simple affine root consists of matrices that are upper triangular modulo
+`ϖ`. -/
+theorem affineSimpleTransvection_mem_upperTriangularCongruenceSubgroup :
+    affineSimpleTransvection s ϖ c ∈
+      upperTriangularCongruenceSubgroup (Fin (n + 1)) (Ideal.span {ϖ}) := by
+  rw [affineSimpleTransvection]
+  split_ifs with h h'
+  · exact (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 (.inl h')
+  · exact (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2
+      (.inr (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)))
+  · exact one_mem _
+
+/-- Let `(a, b)` be the position of the affine root of the node `s`, let `m` be the lift of its
+simple reflection for the unit `u`, and let `y` be the element of its root subgroup with parameter
+`c`. Then the row `b` of `m y x` is the row `a` of `y x`, multiplied by `u⁻¹` for the affine node.
+-/
+theorem iwahoriWeylLift_mul_affineSimpleTransvection_mul_apply_snd {κ : Type*} (hn : n ≠ 0)
+    (u : Oˣ) (x : Matrix (Fin (n + 1)) κ O) (j : κ) :
+    ((iwahoriWeylLift u (affineSimpleReflection n s)).val *
+        ((affineSimpleTransvection s ϖ c).val * x)) (affineSimpleRootIndex n s).2 j =
+      (u ^ (if (affineSimpleRootIndex n s).2 < (affineSimpleRootIndex n s).1
+          then -1 else 0 : ℤ) : Oˣ) *
+        (x (affineSimpleRootIndex n s).1 j +
+          (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c) *
+            x (affineSimpleRootIndex n s).2 j) := by
+  have hab := affineSimpleRootIndex_fst_ne_snd hn s
+  rw [← Matrix.col_apply (_ * _)]
+  simp only [Matrix.col_mul_eq_mulVec_col, iwahoriWeylLift_mulVec_apply,
+    affineSimpleTransvection_of_ne_zero _ _ _ hn, transvectionUnit_mulVec]
+  -- The simple reflection moves the row `a` to the row `b`.
+  simp only [affineSimpleReflection_right, swap_inv, swap_apply_right, Function.update_self,
+    toAdd_affineSimpleReflection_left, Matrix.col_apply]
+  obtain hlt | hlt := hab.lt_or_gt <;> simp [hlt, hlt.not_gt, hab.symm]
+
+end AffineSimpleTransvection
 
 /-! ### The rotation of the fundamental alcove -/
 
@@ -458,6 +595,46 @@ theorem iwahoriWeylLength_mul_affineSimpleReflection_of_lt {t : Option (Fin n)}
   have := iwahoriWeylLength_mul_affineSimpleReflection_eq_or.{u} hn t w
   rw [iwahoriWeylLength_affineSimpleReflection hn]
   omega
+
+/-- If the simple reflection of the node `t` lengthens `w` from the right, then `w⁻¹` does not shift
+the alcove in the negative direction along the affine root of `t`. -/
+theorem alcoveShift_inv_nonneg_of_iwahoriWeylLength_lt {t : Option (Fin n)}
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hw : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) <
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (w * affineSimpleReflection n t)))
+    {p : DiagonalRootIndex.{u} (n + 1)}
+    (hp : (p.val.1.down, p.val.2.down) = affineSimpleRootIndex n t) :
+    0 ≤ (diagonalRootBase n).alcoveShift (diagonalExtendedAffineWeylGroupMulEquiv _ w)⁻¹ p := by
+  have h := iwahoriWeylLength_mul_affineSimpleReflection_of_lt hw
+  rw [map_mul] at h
+  refine ((diagonalRootBase n).iwahoriWeylLength_mul_eq_add_iff.1 h p).resolve_right ?_
+  have hne : (p.val.1.down, p.val.2.down) ≠ (affineSimpleRootIndex n t).swap := by
+    rw [← hp]
+    exact fun h ↦ p.property (ULift.down_injective (Prod.ext_iff.1 h).1)
+  rw [alcoveShift_affineSimpleReflection, ite_eq_left hp, ite_eq_right hne]
+  decide
+
+/-- If the transposition of the indices `k` and `k + 1` lengthens `w = (x, r)` from the left, then
+`x k ≥ x (k + 1)`, and the inequality is strict if `r⁻¹` reverses the order of `k` and `k + 1`. -/
+theorem ite_le_toAdd_left_sub_of_iwahoriWeylLength_lt
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
+    (hw : (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (.inr (swap k.castSucc k.succ) * w))) :
+    (if w.right⁻¹ k.castSucc < w.right⁻¹ k.succ then 0 else 1) ≤
+      (w.left k.castSucc).toAdd - (w.left k.succ).toAdd := by
+  have hs : w⁻¹ * affineSimpleReflection n (some k) = (.inr (swap k.castSucc k.succ) * w)⁻¹ := by
+    rw [mul_inv_rev, ← affineSimpleReflection_some, inv_affineSimpleReflection]
+  have h := alcoveShift_inv_nonneg_of_iwahoriWeylLength_lt.{u} (t := some k) (w := w⁻¹)
+    (by rwa [hs, map_inv, map_inv, RootPairing.Base.iwahoriWeylLength_inv,
+      RootPairing.Base.iwahoriWeylLength_inv])
+    (p := diagonalSimpleRootIndex n k) (by simp)
+  rw [map_inv, inv_inv] at h
+  simp only [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, diagonalSimpleRootIndex_fst,
+    diagonalSimpleRootIndex_snd, k.castSucc_lt_succ, ite_true, ← Perm.inv_def] at h
+  split_ifs at h ⊢ <;> omega
 
 /-- **The exchange property.** Let `s` and `t` be simple reflections of the affine Weyl group. If
 `ℓ(s w t) ≤ ℓ(w)`, then `ℓ(s w) < ℓ(w)`, or `ℓ(w t) < ℓ(w)`, or `s w = w t`. -/

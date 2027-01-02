@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
@@ -44,9 +43,6 @@ contained in `I ∪ I m_s I` if `u` is the image of a generator of `J`.
 * `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt` and
   `TauCeti.iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt`: the rules for `s w`
   and `w s`, with the condition on lengths.
-* `TauCeti.mem_of_iwahoriWeylLift_mul_transvectionUnit_mem_doubleCoset`: if `O → L` is injective
-  and `ℓ(w s) > ℓ(w)`, then a transvection `x` over `O` for the negative of the simple root of `s`
-  lies in `I` if `m_w x` lies in `I m_w I`.
 * `TauCeti.exists_mem_upperTriangularCongruenceSubgroup_permutationGL_swap_mul_mul_mem_doubleCoset`:
   `s I s` meets `I s I`.
 * `TauCeti.exists_mem_iwahori_affineSimpleReflection_mul_mul_mem_doubleCoset`: `m_s I m_s` meets
@@ -229,54 +225,6 @@ theorem iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt
   rw [hinv, map_inv, map_inv] at h
   refine inv_mem_doubleCoset_inv_iff.1 ?_
   rwa [_root_.mul_inv_rev, _root_.mul_inv_rev, permutationGL_swap_inv, ← mul_assoc]
-
-/-- Let `O → L` be injective, and let `c ∈ O`. If multiplication by the transposition `s` of the
-indices `k` and `k + 1` on the right lengthens `w`, and `m_w (1 + c E)` lies in the double coset of
-`m_w`, where the only nonzero entry of the matrix `E` is `1` at the position `(k + 1, k)`, then `c`
-lies in `J`. Here the double coset is for the matrices that are upper triangular modulo an ideal `J`
-containing the element `ϖ` used for the lift `m_w`. -/
-theorem mem_of_iwahoriWeylLift_mul_transvectionUnit_mem_doubleCoset [FaithfulSMul O L]
-    (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
-      (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (w * inr (swap k.castSucc k.succ))))
-    {c : O} (h : iwahoriWeylLift u w *
-        transvectionUnit k.castSucc_lt_succ.ne' (algebraMap O L c) ∈
-      doubleCoset (iwahoriWeylLift u w) (I : Set (GL (Fin (n + 1)) L)) I) : c ∈ J := by
-  obtain ⟨_, ⟨x, hx, rfl⟩, _, ⟨y, hy, rfl⟩, h⟩ := mem_doubleCoset.1 h
-  -- Compare the entries of `m_w⁻¹ x m_w = (1 + c E) y⁻¹` at the position of `c`.
-  have h : iwahoriWeylLift u w⁻¹ * GeneralLinearGroup.map (algebraMap O L) x *
-      (iwahoriWeylLift u w⁻¹)⁻¹ = GeneralLinearGroup.map (algebraMap O L)
-        (transvectionUnit k.castSucc_lt_succ.ne' c * y⁻¹) := by
-    simp only [map_mul, map_inv, map_transvectionUnit, inv_inv]
-    rw [eq_mul_inv_iff_mul_eq, mul_assoc, mul_assoc, ← mul_assoc _ _ (GeneralLinearGroup.map _ y),
-      ← h, inv_mul_cancel_left]
-  have h := congrArg (fun g : GL (Fin (n + 1)) L ↦ g.val k.succ k.castSucc) h
-  simp only [GeneralLinearGroup.map_apply] at h
-  rw [Units.val_mul, Units.val_mul, coe_iwahoriWeylLift_mul_mul_inv_apply,
-    GeneralLinearGroup.map_apply] at h
-  have hinv : inr (swap k.castSucc k.succ) * w⁻¹ = (w * inr (swap k.castSucc k.succ))⁻¹ := by
-    rw [_root_.mul_inv_rev, ← map_inv, swap_inv]
-  have hle := ite_le_toAdd_left_sub_of_iwahoriWeylLength_lt.{v} (w := w⁻¹) (k := k)
-    (by simpa only [hinv, map_inv, RootPairing.Base.iwahoriWeylLength_inv] using hw)
-  simp only [SemidirectProduct.inv_right, inv_inv] at h hle
-  -- The left side lies in `J`.
-  rw [← map_pow_toNat_eq_val_zpow (algebraMap O L) hu.symm
-    (le_trans (by split_ifs <;> decide) hle), ← map_mul] at h
-  have hJ : ϖ ^ ((w⁻¹.left k.castSucc).toAdd - (w⁻¹.left k.succ).toAdd).toNat *
-      x (w.right k.succ) (w.right k.castSucc) ∈ J := by
-    split_ifs at hle with hlt
-    · exact Ideal.mul_mem_left _ _ (mem_upperTriangularCongruenceSubgroup_iff.1 hx hlt)
-    · exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hϖ _ (by omega))
-  -- The right side is the sum of an element of `J` and the product of `c` and a unit modulo `J`.
-  have hy := inv_mem hy
-  rw [FaithfulSMul.algebraMap_injective O L h, Units.val_mul,
-    coe_transvectionUnit_eq_one_add_single, add_mul, one_mul, Matrix.add_apply,
-    single_mul_apply_same, Ideal.add_mem_iff_right _
-      (mem_upperTriangularCongruenceSubgroup_iff.1 hy k.castSucc_lt_succ)] at hJ
-  rw [← Ideal.Quotient.eq_zero_iff_mem] at hJ ⊢
-  rwa [map_mul, ← UpperTriangularCongruenceSubgroup.diag_apply_val ⟨_, hy⟩, Units.mul_left_eq_zero]
-    at hJ
 
 end Length
 

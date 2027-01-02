@@ -54,6 +54,8 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
   preserves the standard chain exactly when its entries below the diagonal are divisible by `ξ`;
   `TauCeti.ProjectiveLattice.forall_map_smul_standardChain_eq_iff_mem` is the version with the
   subgroup of these matrices.
+* `TauCeti.ProjectiveLattice.map_smul_diagonal_eq_of_monotone`: these matrices also preserve other
+  diagonal lattices.
 * `TauCeti.ProjectiveLattice.HasChainPosition.exists_of_mul`: factoring a relative position `v u`.
 * `TauCeti.ProjectiveLattice.isStandardChain_awayNatCastBaseChange_iff`: whether a chain is a
   translate of the standard chain can be tested after a base change.
@@ -65,6 +67,8 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
   `Λ j` and which carries the standard chain to `Λ` after base change to a given local ring.
 * `TauCeti.ProjectiveLattice.HasChainPosition.mul_of_length_mul_eq`: relative positions compose if
   their lengths add up.
+* `TauCeti.ProjectiveLattice.HasChainPosition.eq_of_length_eq_zero`: at most one chain is in a given
+  relative position of length zero to a given chain.
 * `TauCeti.ProjectiveLattice.HasChainPosition.abs_toAdd_left_le_of_isBoundedBy`: a bound for the
   relative position of two bounded chains, if `ξ` is not a unit in `B`.
 * `TauCeti.ProjectiveLattice.IsStandardChain.exists_hasChainPosition` and
@@ -397,23 +401,43 @@ theorem HasChainPosition.awayNatCastBaseChange (h : HasChainPosition hB w Λ Λ'
 
 end BaseChange
 
+/-- The `i`-th member of the translate of the standard chain by the lift of `w`, in terms of its
+position relative to the `i`-th member of the standard chain. -/
+theorem iwahoriWeylLift_smul_standardChain
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) (i : ι) :
+    iwahoriWeylLift hξ.unit w • standardChain hξ i =
+      diagonal (fun k ↦ chainPosition w i i k + if i < k then 1 else 0) hξ := by
+  rw [standardChain_def, iwahoriWeylLift_smul_diagonal]
+  simp only [chainPosition_apply, sub_add_cancel]
+
+/-- An invertible integral matrix, that is, an element of `GL_ι(B)`, which is upper triangular
+modulo `ξ` stabilizes the diagonal lattices whose exponents increase, by at most `1` in total. -/
+theorem map_smul_diagonal_eq_of_monotone {k : ι → ℤ}
+    (hk : Monotone k) (hk' : ∀ i j, k i ≤ k j + 1) {x : GL ι B}
+    (hx : x ∈ upperTriangularCongruenceSubgroup ι (Ideal.span {ξ})) :
+    GeneralLinearGroup.map (algebraMap B K) x • diagonal k hξ = diagonal k hξ := by
+  rw [map_smul_diagonal_eq_iff, mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra]
+  refine fun i j ↦ pow_toNat_dvd_apply_of_mem_upperTriangularCongruenceSubgroup hx ?_
+  split_ifs with hij
+  · exact sub_le_iff_le_add'.2 (hk' i j)
+  · exact sub_nonpos.2 (hk (not_lt.1 hij))
+
 /-- An integral invertible matrix preserves the standard chain exactly when its entries below the
 diagonal are divisible by `ξ`. -/
 theorem forall_map_smul_standardChain_eq_iff {x : GL ι B} :
     (∀ i : ι, GeneralLinearGroup.map (algebraMap B K) x • standardChain hξ i =
       standardChain hξ i) ↔ ∀ k l, l < k → ξ ∣ x k l := by
-  simp only [standardChain_def, map_smul_diagonal_eq_iff, mem_diagonalLatticeStabilizer,
-    mem_diagonalLatticeSubalgebra_iff_forall_lt]
+  simp only [standardChain_def]
   constructor
-  · intro h k l hlk
+  · simp only [map_smul_diagonal_eq_iff, mem_diagonalLatticeStabilizer,
+      mem_diagonalLatticeSubalgebra_iff_forall_lt]
+    intro h k l hlk
     simpa [hlk] using h l k l (by simp [hlk])
-  · intro h i k l hlk
-    have hk : i < k := by
-      by_contra hk
-      rw [ite_eq_right hk] at hlk
-      split_ifs at hlk <;> omega
-    have hl : ¬ i < l := fun hl ↦ by simp [hk, hl] at hlk
-    simpa [hk, hl] using h k l ((not_lt.mp hl).trans_lt hk)
+  · refine fun h i ↦ map_smul_diagonal_eq_of_monotone (fun k l hkl ↦ ?_)
+      (fun k l ↦ by split_ifs <;> omega) <| mem_upperTriangularCongruenceSubgroup_iff.2
+        fun k l hlk ↦ Ideal.mem_span_singleton.2 (h k l hlk)
+    split_ifs with hk hl
+    exacts [le_rfl, absurd (hk.trans_le hkl) hl, zero_le_one, le_rfl]
 
 /-- An integral invertible matrix preserves the standard chain exactly when it is upper triangular
 modulo `ξ`. -/
@@ -521,6 +545,25 @@ theorem HasChainPosition.mul_of_length_mul_eq {n : ℕ}
   rw [hasChainPosition_smul_standardChain_iff]
   convert this using 1
   group
+
+/-- **At most one chain is in a given relative position of length zero to `Λ`.** -/
+theorem HasChainPosition.eq_of_length_eq_zero {n : ℕ}
+    [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
+    {x : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    {hξ : IsUnit (algebraMap B K ξ)}
+    {Λ Λ' Λ'' : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
+    (h : HasChainPosition hξ x Λ Λ') (h' : HasChainPosition hξ x Λ Λ'')
+    (hx : (diagonalRootBase.{v} n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) = 0) : Λ' = Λ'' := by
+  obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
+  obtain ⟨g₁, hg₁, hg₁'⟩ := hasChainPosition_iff.1 h'
+  -- The matrices `g` and `g₁` differ by a matrix that is upper triangular modulo `ξ`.
+  have hz := iwahoriWeylLift_inv_mul_mul_mem_map_upperTriangularCongruenceSubgroup_of_length_eq_zero
+    rfl hξ.unit_spec hx <| forall_smul_standardChain_eq_iff.1 fun i ↦ (hg i).trans (hg₁ i).symm
+  rw [mul_assoc, mul_assoc, ← mul_assoc, ← _root_.mul_inv_rev] at hz
+  ext1 i
+  simpa only [mul_smul, hg', hg₁'] using
+    (forall_smul_standardChain_eq_iff (hξ := hξ)).2 hz i
 
 section IsLocalRing
 
