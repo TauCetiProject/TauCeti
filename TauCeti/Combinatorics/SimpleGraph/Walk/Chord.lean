@@ -39,6 +39,8 @@ in the theory of chordal graphs.
 * `SimpleGraph.Walk.exists_isPath_isChordless_of_forall_mem_support`: the same inside a vertex set.
 * `SimpleGraph.Walk.IsChordless.of_isSubwalk`: a contiguous subwalk of a chordless path is
   chordless.
+* `SimpleGraph.Walk.isChordless_rotate_iff`: a change of starting vertex preserves and reflects
+  chordlessness of a closed walk.
 * `SimpleGraph.Walk.IsChordless.append_of_forall_mem_support`: two chordless walks with no edges
   between their private parts append to a chordless walk.
 * `SimpleGraph.Walk.IsChordless.adj_getVert_iff`: the vertices of a chordless cycle of length `n`
@@ -117,6 +119,13 @@ theorem IsChordless.reverse {p : G.Walk u v} (hp : p.IsChordless) : p.reverse.Is
 @[simp]
 theorem isChordless_reverse {p : G.Walk u v} : p.reverse.IsChordless ↔ p.IsChordless :=
   ⟨fun h ↦ by simpa using h.reverse, IsChordless.reverse⟩
+
+/-- A closed walk is chordless exactly when the same walk started at another of its vertices is
+chordless. -/
+@[simp]
+theorem isChordless_rotate_iff [DecidableEq V] {c : G.Walk u u} (h : v ∈ c.support) :
+    (c.rotate v h).IsChordless ↔ c.IsChordless := by
+  simp [isChordless_iff_forall_mem_edges, (c.rotate_edges v h).perm.mem_iff]
 
 /-- If `p` followed by `q` is a chordless path, then `p` is chordless. -/
 theorem IsChordless.of_append_left {w : V} {p : G.Walk u v} {q : G.Walk v w}

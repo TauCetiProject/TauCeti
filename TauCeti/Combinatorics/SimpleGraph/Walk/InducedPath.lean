@@ -42,15 +42,15 @@ induced paths is `SimpleGraph.Reachable.exists_isPath_isChordless`, and, inside 
 * `SimpleGraph.Walk.IsInducedPath.concat`: extending an induced path by an edge to a new vertex
   with no other neighbour on the path gives an induced path.
 * `SimpleGraph.Walk.IsInducedPath.mem_support_of_adj_of_mem_interior`,
-  `SimpleGraph.Walk.IsHole.mem_support_of_adj_of_mem_interior`: on an induced path or a hole, the
-  neighbours of an interior vertex of a segment lie on the segment.
+  `SimpleGraph.Walk.IsChordless.mem_support_of_adj_of_mem_interior`: on an induced path or a
+  chordless cycle, the neighbours of an interior vertex of a segment lie on the segment.
 * `SimpleGraph.Walk.IsInducedPath.isHole_append_reverse`: the closing-up lemma.
 * `SimpleGraph.Walk.IsInducedPath.isHole_concat_concat`: a vertex adjacent to both ends of an
   induced path of length at least two and to no interior vertex closes it up into a hole.
-* `SimpleGraph.Walk.IsHole.isInducedPath_of_append_left`: an arc of a hole between nonadjacent
-  vertices is an induced path.
-* `SimpleGraph.Walk.IsChordless.isInducedPath_toDeleteEdge`: deleting an edge of a chordless
-  cycle, in particular of a hole, leaves an induced path.
+* `SimpleGraph.Walk.IsChordless.isInducedPath_of_append_left`: an arc of a chordless cycle, in
+  particular of a hole, between nonadjacent vertices is an induced path.
+* `SimpleGraph.Walk.IsPath.isInducedPath_transfer`: deleting an edge of a chordless cycle, in
+  particular of a hole, leaves an induced path.
 * `SimpleGraph.Walk.IsHole.not_adj_of_adj_of_adj`: a hole contains no triangle.
 * `SimpleGraph.Walk.IsHole.reverse`, `SimpleGraph.Walk.isHole_rotate_iff`,
   `SimpleGraph.Walk.isHole_map_iff`, `SimpleGraph.Walk.isHole_induce_iff`: holes are preserved by
@@ -295,7 +295,7 @@ theorem isHole_reverse_iff {c : G.Walk u u} : c.reverse.IsHole ↔ c.IsHole :=
 @[simp]
 theorem isHole_rotate_iff [DecidableEq V] {c : G.Walk u u} (h : v ∈ c.support) :
     (c.rotate v h).IsHole ↔ c.IsHole := by
-  simp [isHole_iff, isChordless_iff_forall_mem_edges, (c.rotate_edges v h).perm.mem_iff]
+  simp [isHole_iff]
 
 theorem IsHole.rotate [DecidableEq V] {c : G.Walk u u} (hc : c.IsHole) (h : v ∈ c.support) :
     (c.rotate v h).IsHole :=
@@ -336,29 +336,30 @@ theorem IsHole.not_adj_of_adj_of_adj {c : G.Walk u u} (hc : c.IsHole) {x y z : V
   exact fun h ↦ TauCeti.cliqueFree_three_cycleGraph hc.four_le_length {i, j, k}
     (is3Clique_triple_iff.mpr ⟨hxy, hxz, h⟩)
 
-/-- On a hole written as the concatenation of two arcs, the neighbours of an interior vertex of
-an arc lie on that arc. -/
-theorem IsHole.mem_support_of_adj_of_mem_interior {s t : V} {p : G.Walk s t} {q : G.Walk t s}
-    (hc : (p.append q).IsHole) (hw : w ∈ p.interior) (hx : x ∈ (p.append q).support)
-    (h : G.Adj w x) : x ∈ p.support := by
+/-- On a chordless cycle written as the concatenation of two arcs, the neighbours of an interior
+vertex of an arc lie on that arc. -/
+theorem IsChordless.mem_support_of_adj_of_mem_interior {s t : V} {p : G.Walk s t} {q : G.Walk t s}
+    (hc : (p.append q).IsChordless) (hp : (p.append q).IsCycle) (hw : w ∈ p.interior)
+    (hx : x ∈ (p.append q).support) (h : G.Adj w x) : x ∈ p.support := by
   obtain ⟨hwp, hws, hwt⟩ := mem_interior.mp hw
-  have hm := hc.isChordless.mem_edges (support_subset_support_append_left _ _ hwp) hx h
+  have hm := hc.mem_edges (support_subset_support_append_left _ _ hwp) hx h
   rw [edges_append, List.mem_append] at hm
   refine hm.elim p.snd_mem_support_of_mem_edges fun he ↦ ?_
-  have hd := internallyDisjoint_def.mp hc.isCycle.internallyDisjoint_reverse_of_append w hwp
+  have hd := internallyDisjoint_def.mp hp.internallyDisjoint_reverse_of_append w hwp
     (by simpa using q.fst_mem_support_of_mem_edges he)
   exact (hd.elim hws hwt).elim
 
-/-- An arc of a hole between two distinct nonadjacent vertices is an induced path. -/
-theorem IsHole.isInducedPath_of_append_left {s t : V} {p : G.Walk s t} {q : G.Walk t s}
-    (hc : (p.append q).IsHole) (hst : s ≠ t) (hn : ¬G.Adj s t) : p.IsInducedPath := by
-  refine ⟨hc.isCycle.isPath_of_append_left (not_nil_of_ne hst.symm),
+/-- An arc of a chordless cycle between two distinct nonadjacent vertices is an induced path. -/
+theorem IsChordless.isInducedPath_of_append_left {s t : V} {p : G.Walk s t} {q : G.Walk t s}
+    (hc : (p.append q).IsChordless) (hp : (p.append q).IsCycle) (hst : s ≠ t)
+    (hn : ¬G.Adj s t) : p.IsInducedPath := by
+  refine ⟨hp.isPath_of_append_left (not_nil_of_ne hst.symm),
     isChordless_iff_forall_mem_edges.mpr fun y z hy hz h ↦ ?_⟩
-  have hm := hc.isChordless.mem_edges (support_subset_support_append_left _ _ hy)
+  have hm := hc.mem_edges (support_subset_support_append_left _ _ hy)
     (support_subset_support_append_left _ _ hz) h
   rw [edges_append, List.mem_append] at hm
   refine hm.resolve_right fun he ↦ ?_
-  have hd := internallyDisjoint_def.mp hc.isCycle.internallyDisjoint_reverse_of_append
+  have hd := internallyDisjoint_def.mp hp.internallyDisjoint_reverse_of_append
   have hy' := hd y hy (by simpa using q.fst_mem_support_of_mem_edges he)
   have hz' := hd z hz (by simpa using q.snd_mem_support_of_mem_edges he)
   grind [G.adj_symm h, h.ne]
@@ -378,14 +379,6 @@ theorem IsPath.isInducedPath_transfer {K : SimpleGraph V} {p : G.Walk u v} {h : 
   refine hm.resolve_left fun hyz' ↦ huv ?_
   rcases Sym2.eq_iff.mp hyz' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   exacts [hyz.symm, hyz]
-
-/-- **Opening a chordless cycle.** Deleting the edge `vu` of a chordless cycle leaves an induced
-path from `u` to `v`. -/
-theorem IsChordless.isInducedPath_toDeleteEdge {p : G.Walk u v} {h : G.Adj v u}
-    (hc : (cons h p).IsChordless) (hp : (cons h p).IsCycle) :
-    (p.toDeleteEdge s(v, u) ((cons_isCycle_iff p h).mp hp).2).IsInducedPath :=
-  ((cons_isCycle_iff p h).mp hp).1.isInducedPath_transfer hc _
-    (fun _ _ _ _ h ↦ (deleteEdges_adj.mp h).1) (by simp [Sym2.eq_swap])
 
 /-- **Closing up two induced paths.** Let `p` and `q` be internally disjoint induced paths between
 two distinct nonadjacent vertices `u` and `v`, with no edge between the interior of `p` and the

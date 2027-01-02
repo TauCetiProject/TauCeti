@@ -110,12 +110,8 @@ private theorem not_exception_append_left {s : V} {l : G.Walk u s} {r : G.Walk s
     h r.end_mem_support rfl
   obtain ⟨-, w, hw, h⟩ := hG.notMem_interior_and_exists_adj_of_leap_or_antipath
     (hp.of_isSubwalk (isSubwalk_of_append_left rfl)) he hv
-  obtain ⟨hm, _, hws⟩ := mem_interior.mp hw
-  have hm' := hp.isChordless.mem_edges (support_subset_support_append_left _ _ hm)
-    (l.append r).end_mem_support h
-  rw [edges_append, List.mem_append] at hm'
-  exact hm'.elim (fun e ↦ hn (l.snd_mem_support_of_mem_edges e)) fun e ↦
-    hp.isPath.ne_of_mem_support_of_append hws hm (r.fst_mem_support_of_mem_edges e) rfl
+  exact hn (hp.mem_support_of_adj_of_mem_interior (isSubwalk_of_append_left rfl) hw
+    (l.append r).end_mem_support h)
 
 /-! ### Antipaths between vertices missing different ends -/
 

@@ -162,10 +162,11 @@ private theorem even_card_completeEdges_iff_or_of_not_adj (hG : G.IsBerge)
     (hs : ∀ x ∈ X, G.Adj s x) (ht : ∀ x ∈ X, G.Adj t x) :
     (Even (p.completeEdges X).card ↔ Even p.length) ∨
       ∀ w ∈ (p.append q).support, (∀ x ∈ X, G.Adj w x) → w = s ∨ w = t := by
-  refine (hG.even_card_completeEdges_iff_or_forall_exists_adj hc
-    (hpq.isInducedPath_of_append_left hst hn) hs ht).imp_right fun h w hw hwX ↦ ?_
+  have hp := hpq.isChordless.isInducedPath_of_append_left hpq.isCycle hst hn
+  refine (hG.even_card_completeEdges_iff_or_forall_exists_adj hc hp hs ht).imp_right
+    fun h w hw hwX ↦ ?_
   obtain ⟨hn, y, hy, hyw⟩ := h w hwX
-  have := hpq.mem_support_of_adj_of_mem_interior hy hw hyw
+  have := hpq.isChordless.mem_support_of_adj_of_mem_interior hpq.isCycle hy hw hyw
   rw [mem_support_iff_eq_or_mem_interior] at this
   tauto
 

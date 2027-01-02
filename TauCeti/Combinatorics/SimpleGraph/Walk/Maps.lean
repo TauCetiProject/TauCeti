@@ -32,12 +32,7 @@ theorem map_concat (f : G →g H) {u v w : V} (p : G.Walk u v) (h : G.Adj v w) :
 @[simp]
 theorem getVert_transfer {K : SimpleGraph V} {u v : V} (p : G.Walk u v)
     (h : ∀ e ∈ p.edges, e ∈ K.edgeSet) (n : ℕ) : (p.transfer K h).getVert n = p.getVert n := by
-  induction p generalizing n with
-  | nil => rfl
-  | cons _ _ ih =>
-    cases n with
-    | zero => simp
-    | succ n => exact (getVert_cons_succ _ _).trans (ih _ n)
+  rw [getVert_eq_getD_support, getVert_eq_getD_support, support_transfer]
 
 /-- All vertices of an induced walk mapped to the ambient graph lie in the inducing set. -/
 theorem forall_mem_support_map_induce {s : Set V} {u v : s} (p : (G.induce s).Walk u v) :

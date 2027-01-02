@@ -21,6 +21,8 @@ existence of paths that cannot be extended inside a subgraph of a finite graph.
 * `SimpleGraph.Walk.IsPath.exists_ne_toSubgraph_adj`: a vertex of a path other than its ends has
   two distinct neighbours along the path, and
   `SimpleGraph.Walk.IsPath.exists_toSubgraph_adj_ne`: it has one other than any given vertex.
+* `SimpleGraph.Walk.IsPath.notMem_support_of_forall_adj_eq`: a vertex other than the ends of a path
+  that is adjacent to at most one vertex of the path does not lie on the path.
 * `SimpleGraph.Walk.IsPath.penultimate_of_toSubgraph_adj`: the only neighbour of the final vertex
   along a path is its penultimate vertex.
 * `SimpleGraph.Subgraph.exists_isPath_forall_adj_mem_support`: in a finite graph, every vertex is
@@ -86,6 +88,14 @@ theorem IsPath.exists_toSubgraph_adj_ne (hp : p.IsPath) (hx : x ∈ p.support) (
   by_cases haw : a = w
   · exact ⟨b, hb, fun h ↦ hab (haw.trans h.symm)⟩
   · exact ⟨a, ha, haw⟩
+
+/-- A vertex `x` other than the two ends of a path does not lie on the path if every vertex of the
+path adjacent to `x` is equal to `c`. -/
+theorem IsPath.notMem_support_of_forall_adj_eq {c : V} (hp : p.IsPath) (hxu : x ≠ u) (hxv : x ≠ v)
+    (h : ∀ w ∈ p.support, G.Adj w x → w = c) : x ∉ p.support := by
+  intro hx
+  obtain ⟨w, hw, hne⟩ := hp.exists_toSubgraph_adj_ne hx hxu hxv c
+  exact hne (h w (mem_support_of_adj_toSubgraph hw.symm) hw.symm.adj_sub)
 
 /-- The only neighbour of the final vertex of a path along the path is its penultimate vertex; this
 is the counterpart of Mathlib's `SimpleGraph.Walk.IsPath.snd_of_toSubgraph_adj` at the other end. -/

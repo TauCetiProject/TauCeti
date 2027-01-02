@@ -173,8 +173,7 @@ theorem IsBerge.odd_length_of_adj (hG : G.IsBerge) {u v x y : V} {p : G.Walk u v
       (htz : G.Adj t z) (h : ∀ w ∈ q.support, G.Adj w z → w = t) : q.length = 1 := by
     by_cases hzs : z = s
     · exact hq.adj_iff_length_eq_one.mp (hzs ▸ htz.symm)
-    · obtain ⟨w, hw, hne⟩ := hq.isPath.exists_toSubgraph_adj_ne hz hzs htz.ne.symm t
-      exact (hne (h w (Walk.mem_support_of_adj_toSubgraph hw.symm) hw.symm.adj_sub)).elim
+    · exact (hq.isPath.notMem_support_of_forall_adj_eq hzs htz.ne.symm h hz).elim
   by_cases hxp : x ∈ p.support
   · simp [single hp hxp hvx fun w hw ↦ (hx w hw).mp]
   by_cases hyp : y ∈ p.support
@@ -198,16 +197,10 @@ theorem IsBerge.exists_mem_support_adj_of_odd_interval (hG : G.IsBerge)
     z ∉ q.support ∧ ∃ w ∈ q.support, G.Adj w z := by
   have hst := hq.isPath.nil_iff_eq.not.mp (Walk.not_nil_iff_lt_length.mpr ho.pos)
   have hz : z ∉ q.support := fun h ↦ hst ((hna z h hza).symm.trans (hnb z h hzb))
-  have exclude {u v x : V} {p : G.Walk u v} (hp : p.IsPath) (hxu : x ≠ u) (hx : x ≠ v)
-      (h : ∀ w ∈ p.support, G.Adj w x → w = u) : x ∉ p.support := by
-    intro hm
-    obtain ⟨w, hw, hne⟩ := hp.exists_toSubgraph_adj_ne hm hxu hx u
-    exact hne (h w (Walk.mem_support_of_adj_toSubgraph hw.symm) hw.symm.adj_sub)
-  have ha := exclude hq.isPath hsa.ne.symm
+  have ha := hq.isPath.notMem_support_of_forall_adj_eq (x := a) hsa.ne.symm
     (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ htb)) hna
-  have hb := exclude hq.reverse.isPath htb.ne.symm
-    (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ hsa.symm)) (by simpa using hnb)
-  rw [Walk.support_reverse, List.mem_reverse] at hb
+  have hb := hq.isPath.notMem_support_of_forall_adj_eq (x := b)
+    (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ hsa.symm)) htb.ne.symm hnb
   have hpath := hq.cons_concat hsa.symm htb hab ha hb hna hnb
   obtain ⟨w, hw, hadj⟩ := hG.exists_mem_interior_adj hpath
     (by simpa [Nat.odd_add_one] using ho)
