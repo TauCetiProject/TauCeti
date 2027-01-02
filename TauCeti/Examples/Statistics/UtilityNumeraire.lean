@@ -34,7 +34,7 @@ namespace TauCeti.Examples.UtilityNumeraire
 
 /-- The numeraire e-variable for the null `{Ber (1/4)}` and the alternative `Ber (1/2)` is the
 likelihood ratio, with value `2` at `true` and `2/3` at `false`. -/
-theorem isNumeraire_bernoulliMeasure_quarter :
+theorem isNumeraire_bernoulliLikelihoodRatio_half_quarter :
     IsNumeraire (bernoulliLikelihoodRatio half quarter) {Ber(true, false, quarter)}
       Ber(true, false, half) :=
   isNumeraire_iff.2 ⟨isEVar_bernoulliLikelihoodRatio half quarter, fun _ hY ↦
