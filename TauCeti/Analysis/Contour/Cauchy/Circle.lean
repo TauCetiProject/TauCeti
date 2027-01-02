@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Contour.Curve.IntegralBound
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
+import TauCeti.MeasureTheory.Integral.Circle.Integral
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.MetricSpace.EBall
 
 /-!
@@ -28,6 +31,8 @@ rectangles:
   (`TauCeti.Contour.differentiableAt_circleIntegral_sub_inv_smul_left`), and of finite sums of
   such integrals off the circles `sphere ρ |r|`
   (`TauCeti.Contour.differentiableAt_sum_exteriorCauchy`);
+* analyticity of `b ↦ ∮ w in C(c, r), (∏ i, (w - b i))⁻¹ • f w` in a finite family of poles `b i`
+  off the circle (`TauCeti.Contour.analyticOnNhd_circleIntegral_prod_sub_inv_smul`);
 * the decay of `s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w` at infinity
   (`TauCeti.Contour.tendsto_circleIntegral_sub_inv_smul_left_cobounded`);
 * the annulus subtraction formula
@@ -42,6 +47,7 @@ rectangles:
 * `TauCeti.Contour.circleIntegral_sub_inv_smul_eq_neg`
 * `TauCeti.Contour.circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable`
 * `TauCeti.Contour.differentiableAt_circleIntegral_sub_inv_smul_left`
+* `TauCeti.Contour.analyticOnNhd_circleIntegral_prod_sub_inv_smul`
 * `TauCeti.Contour.differentiableAt_sum_exteriorCauchy`
 * `TauCeti.Contour.tendsto_circleIntegral_sub_inv_smul_left_cobounded`
 * `TauCeti.Contour.sub_two_pi_I_inv_smul_circleIntegral_sub_inv_smul_eq`
@@ -176,6 +182,50 @@ theorem differentiableAt_circleIntegral_sub_inv_smul_left {f : ℂ → E} {c z :
     exact (hasDerivAt_circleIntegral_sub_inv_smul hf hz).differentiableAt.neg
   simp only [circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable hf]
   exact differentiableAt_const 0
+
+omit [CompleteSpace E] in
+/-- The Cauchy-type integral `b ↦ ∮ w in C(c, r), (∏ i, (w - b i))⁻¹ • f w` with finitely many poles
+is an analytic function of the poles `b i`, as long as none of them lies on the circle. The poles
+may coincide. Nothing is assumed of `f`: if it is not circle integrable, then all these integrals
+are `0`. -/
+theorem analyticOnNhd_circleIntegral_prod_sub_inv_smul {ι : Type*} [Fintype ι] (f : ℂ → E) (c : ℂ)
+    (r : ℝ) :
+    AnalyticOnNhd ℂ (fun b : ι → ℂ ↦ ∮ w in C(c, r), (∏ i, (w - b i))⁻¹ • f w)
+      {b | ∀ i, b i ∉ sphere c |r|} := by
+  have hU : IsOpen {b : ι → ℂ | ∀ i, b i ∉ sphere c |r|} := by
+    have h : {b : ι → ℂ | ∀ i, b i ∉ sphere c |r|} = Set.univ.pi fun _ ↦ (sphere c |r|)ᶜ := by
+      ext b
+      simp
+    exact h ▸ isOpen_set_pi Set.finite_univ fun _ _ ↦ isClosed_sphere.isOpen_compl
+  have hne {b : ι → ℂ} (hb : ∀ i, b i ∉ sphere c |r|) {w : ℂ} (hw : w ∈ sphere c |r|) :
+      ∏ i, (w - b i) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun i _ ↦ sub_ne_zero.2 (ne_of_mem_of_not_mem hw (hb i))
+  have hcontw {b : ι → ℂ} (hb : ∀ i, b i ∉ sphere c |r|) :
+      ContinuousOn (fun w ↦ (∏ i, (w - b i))⁻¹) (sphere c |r|) :=
+    ContinuousOn.inv₀ (by fun_prop) fun w hw ↦ hne hb hw
+  by_cases hf : CircleIntegrable f c r
+  swap
+  · -- The kernel has no zeros on the circle, so its product with `f` is not integrable either.
+    refine (analyticOnNhd_const (v := (0 : E))).congr hU fun b hb ↦ ?_
+    exact (circleIntegral.integral_undef fun h ↦ hf ((circleIntegrable_continuousOn_smul_iff
+      (hcontw hb) fun w hw ↦ inv_ne_zero (hne hb hw)).1 h)).symm
+  have hcirc (θ : ℝ) : circleMap c r θ ∈ sphere c |r| := circleMap_mem_sphere' c r θ
+  have hg := (intervalIntegrable_iff_integrableOn_Ioc_of_le Real.two_pi_pos.le).1 hf.out
+  simp only [circleIntegral, smul_comm (deriv (circleMap c r) _),
+    intervalIntegral.integral_of_le Real.two_pi_pos.le]
+  refine analyticOnNhd_integral_of_dominated hU (fun b hb ↦ ?_) (fun b hb ↦ ?_)
+    (.of_forall fun θ b hb ↦ ?_)
+  · exact ((hcontw hb).comp_continuous (continuous_circleMap c r) hcirc).aestronglyMeasurable.smul
+      hg.aestronglyMeasurable
+  · -- On the compact circle the kernel is bounded, uniformly for poles near `b`.
+    obtain ⟨M, hM⟩ := (isCompact_sphere c |r|).exists_eventually_norm_le
+      (F := fun p : (ι → ℂ) × ℂ ↦ (∏ i, (p.2 - p.1 i))⁻¹) (x₀ := b) isOpen_univ
+      (fun w hw ↦ ContinuousAt.inv₀ (by fun_prop) (hne hb hw)) fun _ _ ↦ Set.mem_univ _
+    refine ⟨_, hM, _, hg.norm.const_mul M, .of_forall fun θ d hd ↦ ?_⟩
+    rw [norm_smul]
+    exact mul_le_mul_of_nonneg_right (hd _ (hcirc θ)).2 (norm_nonneg _)
+  · have hd : Differentiable ℂ fun d : ι → ℂ ↦ ∏ i, (circleMap c r θ - d i) := by fun_prop
+    exact ((hd.differentiableAt.inv (hne hb (hcirc θ))).smul_const _).differentiableWithinAt
 
 omit [CompleteSpace E] in
 /-- The exterior Cauchy integral `s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w` tends to `0` as `s → ∞`.

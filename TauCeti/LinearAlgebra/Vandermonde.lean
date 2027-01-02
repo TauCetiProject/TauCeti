@@ -17,6 +17,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Fin.Basic
 import TauCeti.Dynamics.PeriodicPts.FinRotate
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -315,6 +316,24 @@ theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : 
   rw [det_vandermonde_comp_perm]
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
+/-- The Vandermonde determinant of `v₀, …, vₙ`, with the factors containing the node `vⱼ` collected:
+`(-1)ʲ Δ(v) = ∏_{i ≠ j} (vᵢ - vⱼ) · Δ(v^(j))`, where `v^(j)` lists the other nodes in order. -/
+theorem _root_.Matrix.neg_one_pow_mul_det_vandermonde {R : Type*} [CommRing R] {n : ℕ}
+    (v : Fin (n + 1) → R) (j : Fin (n + 1)) :
+    (-1) ^ (j : ℕ) * (vandermonde v).det =
+      (∏ i, (v (j.succAbove i) - v j)) * (vandermonde (v ∘ j.succAbove)).det := by
+  -- Move the node `vⱼ` to the front; for the first node the identity is a regrouping of factors.
+  have h := det_vandermonde_comp_perm v j.cycleRange.symm
+  have hs : ((Equiv.Perm.sign j.cycleRange.symm : ℤ) : R) = (-1) ^ (j : ℕ) := by
+    simp [Equiv.Perm.sign_symm, Fin.sign_cycleRange]
+  have h₀ (w : Fin (n + 1) → R) : (vandermonde w).det =
+      (∏ i : Fin n, (w i.succ - w 0)) * (vandermonde (w ∘ Fin.succ)).det := by
+    simp only [det_vandermonde, Fin.prod_univ_succ (n := n), Fin.prod_Ioi_zero, Fin.prod_Ioi_succ,
+      Function.comp_apply]
+  rw [hs] at h
+  rw [← h, h₀]
+  simp [Function.comp_def]
+
 /-- The absolute Vandermonde determinants of `n + 1` nodes and of the nodes other than the first
 multiply to the product of the absolute gaps from each node other than the first to all the others:
 a gap between two such nodes occurs twice, and a gap to the first node once. -/
@@ -331,8 +350,8 @@ theorem abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ {R : Type*} [CommR
     simp only [ne_eq, Fin.succ_inj]
   have hdet : |(vandermonde v).det| =
       (∏ i : Fin n, |v i.succ - v 0|) * |(vandermonde (v ∘ Fin.succ)).det| := by
-    simp only [det_vandermonde, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ, abs_mul,
-      abs_prod, Function.comp_apply]
+    simpa [abs_mul, abs_prod, Function.comp_def] using
+      congrArg abs (Matrix.neg_one_pow_mul_det_vandermonde v 0)
   rw [prod_congr rfl fun i _ ↦ hrow i, prod_mul_distrib, hdet, mul_assoc,
     ← prod_prod_Ioi_mul_eq_prod_prod_off_diag fun j i : Fin n ↦ |v i.succ - v j.succ|]
   simp only [det_vandermonde, abs_prod, Function.comp_apply, prod_mul_distrib,
@@ -973,24 +992,6 @@ theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
   simp only [det_vandermonde]
   exact TauCeti.prod_prod_Ioi_append (fun a b ↦ b - a) u v
 
-/-- The Vandermonde determinant of `v₀, …, vₙ`, with the factors containing the node `vⱼ` collected:
-`(-1)ʲ Δ(v) = ∏_{i ≠ j} (vᵢ - vⱼ) · Δ(v^(j))`, where `v^(j)` lists the other nodes in order. -/
-theorem neg_one_pow_mul_det_vandermonde {R : Type*} [CommRing R] {n : ℕ} (v : Fin (n + 1) → R)
-    (j : Fin (n + 1)) :
-    (-1) ^ (j : ℕ) * (vandermonde v).det =
-      (∏ i, (v (j.succAbove i) - v j)) * (vandermonde (v ∘ j.succAbove)).det := by
-  -- Move the node `vⱼ` to the front; for the first node the identity is a regrouping of factors.
-  have h := TauCeti.det_vandermonde_comp_perm v j.cycleRange.symm
-  have hs : ((Equiv.Perm.sign j.cycleRange.symm : ℤ) : R) = (-1) ^ (j : ℕ) := by
-    simp [Equiv.Perm.sign_symm, Fin.sign_cycleRange]
-  have h₀ (w : Fin (n + 1) → R) : (vandermonde w).det =
-      (∏ i : Fin n, (w i.succ - w 0)) * (vandermonde (w ∘ Fin.succ)).det := by
-    simp only [det_vandermonde, Fin.prod_univ_succ (n := n), Fin.prod_Ioi_zero, Fin.prod_Ioi_succ,
-      Function.comp_apply]
-  rw [hs] at h
-  rw [← h, h₀]
-  simp [Function.comp_def]
-
 /-- If the node `vⱼ` differs from all the other nodes, its nodal weight `wⱼ = ∏_{i ≠ j} (vⱼ - vᵢ)⁻¹`
 satisfies `wⱼ Δ(v) = (-1)^(n + j) Δ(v^(j))`, where `v^(j)` lists the nodes other than `vⱼ` in order.
 If all the nodes are distinct, then `Δ(v) ≠ 0` and `wⱼ` is up to sign the quotient
@@ -1000,11 +1001,15 @@ theorem nodalWeight_mul_det_vandermonde {F : Type*} [Field F] {n : ℕ} {v : Fin
     Lagrange.nodalWeight Finset.univ v j * (vandermonde v).det =
       (-1) ^ (n + j : ℕ) * (vandermonde (v ∘ j.succAbove)).det := by
   have hw : Lagrange.nodalWeight Finset.univ v j * ∏ i, (v (j.succAbove i) - v j) = (-1) ^ n := by
-    have hi (i : Fin n) : (v j - v (j.succAbove i))⁻¹ * (v (j.succAbove i) - v j) = -1 := by
-      rw [← neg_sub (v j), mul_neg, inv_mul_cancel₀ (sub_ne_zero.2 (hv _ (j.succAbove_ne i)).symm)]
-    rw [Lagrange.nodalWeight, ← Fin.prod_univ_succAbove_eq_erase, ← Finset.prod_mul_distrib]
-    simp [hi]
-  have hj : ((-1 : F) ^ (j : ℕ)) * (-1) ^ (j : ℕ) = 1 := by simp [← mul_pow]
+    have h₀ : ∏ i, (v j - v (j.succAbove i)) ≠ 0 :=
+      Finset.prod_ne_zero_iff.2 fun i _ ↦ sub_ne_zero.2 (hv _ (j.succAbove_ne i)).symm
+    have hneg : ∏ i, (v (j.succAbove i) - v j) = (-1) ^ n * ∏ i, (v j - v (j.succAbove i)) := by
+      simpa only [neg_sub, Finset.card_univ, Fintype.card_fin] using
+        Finset.prod_neg (s := Finset.univ) fun i : Fin n ↦ v j - v (j.succAbove i)
+    rw [Lagrange.nodalWeight_eq_eval_derivative_nodal (Finset.mem_univ j),
+      Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove, hneg, mul_left_comm,
+      inv_mul_cancel₀ h₀, mul_one]
+  have hj := TauCeti.neg_one_pow_mul_neg_one_pow (α := F) j
   rw [pow_add, ← hw]
   linear_combination Lagrange.nodalWeight Finset.univ v j * (-1) ^ (j : ℕ) *
     neg_one_pow_mul_det_vandermonde v j -
