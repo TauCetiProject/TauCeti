@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 
 /-!
 # The double of a skew-Hopf pairing
@@ -38,6 +42,8 @@ the smash product.
 
 * `TauCeti.SkewHopfPairing.Double φ`: the double, an `R`-algebra.
 * `Double.linearEquivTensor`: its underlying module is `A ⊗ B`.
+* `Double.finrank_eq`: if `A` and `B` are free, the `finrank` of the double is the product of their
+  `finrank`s.
 * `Double.toSmashProduct`: its embedding in `A # (B ⊗ Bᶜᵒᵖ)`, `a ⊗ b ↦ a # Δ b`
   (`Double.toSmashProduct_pure`).
 * `Double.pure a b`, `Double.includeA` and `Double.includeB`, with
@@ -51,6 +57,9 @@ the smash product.
 * `SkewHopfPairing.isCompatible_iff_crossLeft_eq_crossRight`,
   `SkewHopfPairing.isCompatible_iff_cross` and `Double.cross_rule`: the exchange rule is
   equivalent to the cross rule, through the convolution inverse `SkewHopfPairing.convPairingInv`.
+* `SkewHopfPairing.isCompatible_counitAlgHom` and `SkewHopfPairing.IsCompatible.map_comp_comul`: the
+  counits are compatible, and compatible pairs can be multiplied along the coproducts of `A` and
+  `B`.
 
 ## References
 
@@ -222,6 +231,24 @@ noncomputable def linearEquivTensor : Double φ ≃ₗ[R] A ⊗[R] B :=
   φ.doubleSubalgebra.toSubmoduleEquiv.symm ≪≫ₗ
     LinearEquiv.ofEq _ _ (Submodule.toSubalgebra_toSubmodule _ _ _) ≪≫ₗ
       (LinearEquiv.ofInjective φ.toSmash φ.toSmash_injective).symm
+
+instance [Module.Finite R A] [Module.Finite R B] : Module.Finite R (Double φ) :=
+  .equiv (linearEquivTensor φ).symm
+
+instance [Module.Projective R A] [Module.Projective R B] : Module.Projective R (Double φ) :=
+  .of_equiv (linearEquivTensor φ).symm
+
+instance [Module.Free R A] [Module.Free R B] : Module.Free R (Double φ) :=
+  .of_equiv (linearEquivTensor φ).symm
+
+/-- If `A` and `B` are free, the `finrank` of the double is the product of their `finrank`s. As for
+any `finrank`, this is an equality of natural numbers, in which an infinite rank counts as `0`. -/
+@[simp]
+theorem finrank_eq [Module.Free R A] [Module.Free R B] :
+    Module.finrank R (Double φ) = Module.finrank R A * Module.finrank R B := by
+  cases subsingleton_or_nontrivial R
+  · simp only [Module.finrank_subsingleton, mul_one]
+  rw [(linearEquivTensor φ).finrank_eq, Module.finrank_tensorProduct]
 
 variable {φ}
 
@@ -510,16 +537,20 @@ private theorem isCompatible_iff_conv {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
   · rw [compatRHS_eq (ℛ R b) (fun _ ↦ ℛ R _), ← convBA_apply_tmul, ← conv_apply_tmul,
       h]
 
+/-- The cross rule in the convolution algebra of linear maps `A ⊗ B → C`. -/
+private theorem isCompatible_iff_convPairing_mul {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
+    φ.IsCompatible f g ↔ φ.convPairing C * convBA f g = convAB f g * φ.convPairing C := by
+  rw [isCompatible_iff_conv]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [h, ← mul_assoc, convPairing_mul_convPairingInv, one_mul]
+  · rw [← one_mul (convBA f g), ← convPairingInv_mul_convPairing, mul_assoc, h]
+
 /-- A pair of algebra maps is compatible with `φ` exactly when the two sides of the cross rule
 agree. The two forms are related by the convolution inverse `(a, b) ↦ φ(a, S b)`. -/
 theorem isCompatible_iff_crossLeft_eq_crossRight {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
     φ.IsCompatible f g ↔ φ.crossLeft f g = φ.crossRight f g := by
-  have hconv : convBA f g = φ.convPairingInv C * (convAB f g * φ.convPairing C) ↔
-      φ.convPairing C * convBA f g = convAB f g * φ.convPairing C := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rw [h, ← mul_assoc, convPairing_mul_convPairingInv, one_mul]
-    · rw [← one_mul (convBA f g), ← convPairingInv_mul_convPairing, mul_assoc, h]
-  rw [isCompatible_iff_conv, hconv, crossLeft, crossRight, TensorProduct.curry_injective.eq_iff]
+  rw [isCompatible_iff_convPairing_mul, crossLeft, crossRight,
+    TensorProduct.curry_injective.eq_iff]
   exact WithConv.ofConv_injective.eq_iff.symm
 
 /-- A pair of algebra maps is compatible with `φ` exactly when it satisfies the cross rule
@@ -543,6 +574,44 @@ theorem IsCompatible.cross {f : A →ₐ[R] C} {g : B →ₐ[R] C} (hc : φ.IsCo
       ∑ i ∈ ra.index, ∑ j ∈ rb.index,
         φ (ra.right i) (rb.right j) • (f (ra.left i) * g (rb.left j)) := by
   rw [← crossLeft_apply, ← crossRight_apply, isCompatible_iff_crossLeft_eq_crossRight.mp hc]
+
+/-- The counits of `A` and `B` form a compatible pair. -/
+theorem isCompatible_counitAlgHom :
+    φ.IsCompatible (Bialgebra.counitAlgHom R A) (Bialgebra.counitAlgHom R B) := by
+  have hBA : convBA (Bialgebra.counitAlgHom R A) (Bialgebra.counitAlgHom R B) = 1 :=
+    WithConv.ext <| TensorProduct.ext' fun a b ↦ by
+      simp [convBA_apply_tmul]
+  have hAB : convAB (Bialgebra.counitAlgHom R A) (Bialgebra.counitAlgHom R B) = 1 :=
+    WithConv.ext <| TensorProduct.ext' fun a b ↦ by
+      simp [convAB, mul_comm]
+  rw [isCompatible_iff_convPairing_mul, hBA, hAB, mul_one, one_mul]
+
+/-- The tensor product of compatible pairs `(f, g)` and `(f', g')`, formed along the coproducts of
+`A` and `B`, is compatible: this is the pair `a ↦ Σ f(a₁) ⊗ f'(a₂)`, `b ↦ Σ g(b₁) ⊗ g'(b₂)`. -/
+theorem IsCompatible.map_comp_comul {C' : Type*} [Semiring C'] [Algebra R C']
+    {f : A →ₐ[R] C} {g : B →ₐ[R] C} {f' : A →ₐ[R] C'} {g' : B →ₐ[R] C'}
+    (h : φ.IsCompatible f g) (h' : φ.IsCompatible f' g') :
+    φ.IsCompatible ((Algebra.TensorProduct.map f f').comp (Bialgebra.comulAlgHom R A))
+      ((Algebra.TensorProduct.map g g').comp (Bialgebra.comulAlgHom R B)) := by
+  let i : C →ₐ[R] C ⊗[R] C' := Algebra.TensorProduct.includeLeft
+  let j : C' →ₐ[R] C ⊗[R] C' := Algebra.TensorProduct.includeRight
+  -- Both products factor in the convolution algebra through the two tensor legs.
+  have hBA : convBA ((Algebra.TensorProduct.map f f').comp (Bialgebra.comulAlgHom R A))
+      ((Algebra.TensorProduct.map g g').comp (Bialgebra.comulAlgHom R B)) =
+        convBA (i.comp f) (i.comp g) * convBA (j.comp f') (j.comp g') :=
+    WithConv.ext <| TensorProduct.ext' fun a b ↦ by
+      rw [convMul_apply_tmul _ _ (ℛ R a) (ℛ R b), Finset.sum_comm]
+      simp [convBA_apply_tmul, i, j, ← (ℛ R a).eq, ← (ℛ R b).eq, map_sum, Finset.sum_mul_sum]
+  have hAB : convAB ((Algebra.TensorProduct.map f f').comp (Bialgebra.comulAlgHom R A))
+      ((Algebra.TensorProduct.map g g').comp (Bialgebra.comulAlgHom R B)) =
+        convAB (i.comp f) (i.comp g) * convAB (j.comp f') (j.comp g') :=
+    WithConv.ext <| TensorProduct.ext' fun a b ↦ by
+      rw [convMul_apply_tmul _ _ (ℛ R a) (ℛ R b)]
+      simp [convAB, i, j, ← (ℛ R a).eq, ← (ℛ R b).eq, map_sum, Finset.sum_mul_sum]
+  rw [isCompatible_iff_convPairing_mul, hBA, hAB]
+  -- Both cross rules say that `φ` semiconjugates one product into the other.
+  exact (SemiconjBy.mul_right (isCompatible_iff_convPairing_mul.mp (h.comp i))
+    (isCompatible_iff_convPairing_mul.mp (h'.comp j))).eq
 
 end CrossRule
 

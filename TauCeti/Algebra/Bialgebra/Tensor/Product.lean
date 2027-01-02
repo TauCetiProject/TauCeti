@@ -20,8 +20,8 @@ projections are natural in the two factors.
 
 For a tensor `θ : B ⊗[k] A`, multiplicativity of `θ` in one variable for the comultiplication
 passes to the image of `θ` under tensor products of morphisms (`comul_left_map`,
-`comul_right_map`), and the exchange of the factors turns one side into the other
-(`comul_left_comm_iff`).
+`comul_right_map`, and `comul_right_map_reverse` for the legs in the reversed order), and the
+exchange of the factors turns one side into the other (`comul_left_comm_iff`).
 
 Tensor products of bialgebra maps compose factorwise. They commute with the inclusions, and compose
 to the identity exactly when both factors do, which is the input for transporting isomorphisms along
@@ -528,6 +528,37 @@ theorem comul_right_map [Bialgebra k A] [Bialgebra k A'] [Algebra k B] [Algebra 
   have hθ := comul_left_map (comul_left_comm_iff.mpr h) g f
   rw [← Algebra.TensorProduct.comm_comp_map_apply f (g : A →ₐ[k] A') θ] at hθ
   exact comul_left_comm_iff.mp hθ
+
+/-- The identity `(id ⊗ Δ) θ = θ₁₃ θ₁₂`, for `θ` in `B ⊗[k] A`, passes to the image of `θ` under an
+algebra morphism of the left factor and a bialgebra morphism of the right factor. This is the order
+of the legs in the axioms of an R-matrix; the version with the other order is
+`TauCeti.Bialgebra.TensorProduct.comul_right_map`. It generalizes a lemma formerly private to
+`TauCeti.Algebra.Bialgebra.RMatrix`, on the image of an R-matrix under a morphism of bialgebras. -/
+theorem comul_right_map_reverse [Bialgebra k A] [Bialgebra k A'] [Algebra k B] [Algebra k B']
+    {θ : B ⊗[k] A}
+    (h : Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
+      Algebra.TensorProduct.map (AlgHom.id k B)
+          (Algebra.TensorProduct.includeRight : A →ₐ[k] A ⊗[k] A) θ *
+        Algebra.TensorProduct.map (AlgHom.id k B)
+          (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] A) θ)
+    (f : B →ₐ[k] B') (g : A →ₐc[k] A') :
+    Algebra.TensorProduct.map (AlgHom.id k B') (Bialgebra.comulAlgHom k A')
+        (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) =
+      Algebra.TensorProduct.map (AlgHom.id k B')
+          (Algebra.TensorProduct.includeRight : A' →ₐ[k] A' ⊗[k] A')
+          (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) *
+        Algebra.TensorProduct.map (AlgHom.id k B')
+          (Algebra.TensorProduct.includeLeft : A' →ₐ[k] A' ⊗[k] A')
+          (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) := by
+  -- `g ⊗ g` commutes with the comultiplication and with both inclusions of the factors.
+  have hΔ := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_right
+    f (BialgHom.map_comp_comulAlgHom g)) θ
+  have hl := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_right
+    f (Algebra.TensorProduct.map_comp_includeLeft (g : A →ₐ[k] A') (g : A →ₐ[k] A'))) θ
+  have hr := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_right
+    f (Algebra.TensorProduct.map_comp_includeRight (g : A →ₐ[k] A') (g : A →ₐ[k] A'))) θ
+  simp only [AlgHom.comp_apply] at hΔ hl hr
+  rw [hΔ, h, map_mul, hl, hr]
 
 end Legs
 

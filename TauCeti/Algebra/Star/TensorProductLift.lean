@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Prod
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.RingTheory.TensorProduct.NonUnital
 
 /-!
 # Lifting commuting star homomorphisms to a tensor product
@@ -268,17 +269,6 @@ section Comm
 variable {R A B : Type*} [CommSemiring R] [NonUnitalSemiring A] [Module R A]
   [NonUnitalSemiring B] [Module R B]
 
-private theorem comm_mul [SMulCommClass R A A] [IsScalarTower R A A] [SMulCommClass R B B]
-    [IsScalarTower R B B] (x y : A ⊗[R] B) :
-    TensorProduct.comm R A B (x * y) =
-      TensorProduct.comm R A B x * TensorProduct.comm R A B y := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx']
-  | tmul a b =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
-    | tmul a' b' => simp [tmul_mul_tmul]
-
 private theorem comm_star [StarRing R] [StarRing A] [StarRing B] [StarModule R A]
     [StarModule R B] (x : A ⊗[R] B) :
     TensorProduct.comm R A B (star x) = star (TensorProduct.comm R A B x) := by
@@ -295,7 +285,7 @@ is the non-unital star version of Mathlib's `Algebra.TensorProduct.comm`. -/
 noncomputable def commNonUnitalStarAlgHom : A ⊗[R] B →⋆ₙₐ[R] B ⊗[R] A where
   __ := TensorProduct.comm R A B
   map_zero' := map_zero _
-  map_mul' := comm_mul
+  map_mul' := TensorProduct.comm_mul
   map_star' := comm_star
 
 @[simp]
