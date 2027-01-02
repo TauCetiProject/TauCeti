@@ -135,7 +135,9 @@ theorem preimage_warsawCircleClosingArc_subset_range (hp : (p : ℝ × ℝ) ∈ 
 
 /-- **The Warsaw circle is not locally arcwise connected** at any point of the limit segment: the
 conclusion of `LocallyPathConnectedSpace.exists_isOpen_forall_exists_injective_path` fails there,
-although the space is compact, Hausdorff and path-connected. -/
+although the space is compact, Hausdorff and path-connected. More
+generally, no neighbourhood of such a point inside `oscillationOpen`, open or not, is path-connected
+(`TauCeti.WarsawCircle.not_isPathConnected_of_mem_nhds`). -/
 theorem not_forall_exists_isOpen_forall_exists_injective_path
     (hp : (p : ℝ × ℝ) ∈ warsawCircleLimitSegment) :
     ¬ ∀ U ∈ 𝓝 p, ∃ V : Set WarsawCircle, IsOpen V ∧ p ∈ V ∧ V ⊆ U ∧ ∀ y ∈ V, ∀ z ∈ V, y ≠ z →
@@ -145,11 +147,11 @@ theorem not_forall_exists_isOpen_forall_exists_injective_path
   obtain ⟨V, hV, hpV, hVU, harc⟩ := h oscillationOpen
     (isOpen_oscillationOpen.mem_nhds (mem_oscillationOpen_of_mem_warsawCircleSineCurve
       (warsawCircleLimitSegment_subset_warsawCircleSineCurve hp) hp1))
-  obtain ⟨q, hqV, hq⟩ := exists_mem_warsawCircleSineGraph_of_mem_nhds hp (hV.mem_nhds hpV)
-  have hq0 := (mem_warsawCircleSineGraph_iff.1 hq).1.1
-  have hp0 := (mem_warsawCircleLimitSegment_iff.1 hp).1
-  obtain ⟨γ, -, hγ⟩ := harc p hpV q hqV (by rintro rfl; exact hq0.ne' hp0)
-  exact not_joinedIn_oscillationOpen hp0 hq0 ⟨γ, range_subset_iff.1 (hγ.trans hVU)⟩
+  refine not_isPathConnected_of_mem_nhds hp (hV.mem_nhds hpV) hVU ⟨p, hpV, fun {q} hqV ↦ ?_⟩
+  rcases eq_or_ne p q with rfl | hpq
+  · exact JoinedIn.refl hpV
+  · obtain ⟨γ, -, hγ⟩ := harc p hpV q hqV hpq
+    exact ⟨γ, range_subset_iff.1 hγ⟩
 
 end WarsawCircle
 
