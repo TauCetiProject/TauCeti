@@ -23,7 +23,6 @@ import TauCeti.Probability.Independence.CharacteristicFunction
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
-import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Tails
 import TauCeti.Probability.Moments.Fractional
 import TauCeti.Topology.Compactness.Compact
 
@@ -46,9 +45,8 @@ pairwise independence is enough. So the index of a stable limit is at least `1`,
 sums `S n / a n` converge without centering have mean `0`.
 
 The condition `α > 1` cannot be dropped: a Cauchy law has index `1` and no mean. The norming
-constants `a n` are arbitrary real numbers in the statements about random variables, except that
-they are positive for large `n` in the statement on infinite moments; convergence to a
-nondegenerate limit forces them to be nonzero for large `n`.
+constants `a n` are arbitrary real numbers in the statements about random variables; convergence to
+a nondegenerate limit forces them to be nonzero for large `n`.
 
 ## Proof
 
@@ -64,19 +62,19 @@ independent of `n`. By
 origin and the tightness of the normalized sums bound their moments of order `q < p`. The argument
 does not use truncated moments.
 
-For the infinite moments, let `a n > 0`. The limit is a stable law `S₀(α, β, s, m)` with `s > 0`,
-and for `α < 2` the tails of `X 0` at the scale of the norming satisfy
-`n P(|X 0| > a n) → 2 C s ^ α > 0`, where `C` is `TauCeti.Probability.stableTailConstant α`
-(`ProbabilityTheory.iIndepFun.tendsto_natCast_mul_measureReal_mul_norming_lt`). If `E |X 0| ^ q`
-were finite for some `q > α`, Markov's inequality and the bound `a n ≥ n ^ (1 / α - ε)` would give
-`n P(|X 0| > a n) ≤ n a n ^ (-q) E |X 0| ^ q → 0`.
+For the infinite moments, suppose that `M = E |X 0| ^ p` is finite for `p = min q 2 > α`. Since
+`1 - cos y ≤ 2 |y| ^ p`, the characteristic function `φ` of `X 0` satisfies
+`1 - ‖φ(u)‖ ≤ 2 M |u| ^ p`. With the bound `|a n| ≥ n ^ (1 / α - ε)`
+(`ProbabilityTheory.iIndepFun.eventually_rpow_le_and_le_rpow_abs_norming`) and Bernoulli's
+inequality, `1 - ‖φ(t / a n)‖ ^ n ≤ 2 M |t| ^ p n |a n| ^ (-p) → 0`. So the characteristic function
+of the limit has modulus one everywhere, and the limit is a point mass, which a stable law is not.
 
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.memLp_of_tendstoInDistribution`: `X i` has a finite moment of every
   order `q < α`.
-* `ProbabilityTheory.iIndepFun.not_memLp_of_tendstoInDistribution`: for `α < 2` and norming
-  constants `a n > 0`, `X i` has an infinite moment of every order `q > α`.
+* `ProbabilityTheory.iIndepFun.not_memLp_of_tendstoInDistribution`: for `α < 2`, `X i` has an
+  infinite moment of every order `q > α`.
 * `ProbabilityTheory.iIndepFun.exists_eLpNorm_le_of_tendstoInDistribution`: the moments of order
   `q < α` of `(S n - b n) / a n` are bounded in `n`.
 * `ProbabilityTheory.iIndepFun.tendsto_mul_integral_sub_div_of_tendstoInDistribution`: for `α > 1`,
@@ -468,77 +466,91 @@ theorem one_le_index_of_integrable (hindep : iIndepFun X P)
       hint hν.not_isDegenerate hconv).abs.congr fun n ↦ ?_)
   simp [Real.rpow_neg_one, div_eq_mul_inv]
 
-/-- Markov's inequality at the scale `n`: if `n ^ (1 + δ) ≤ c ^ q`, then `n` times the probability
-of a set on which `|f| ≥ c` is at most `n ^ (-δ) E |f| ^ q`. -/
-private theorem natCast_mul_measureReal_le_of_subset {f : Ω → ℝ}
-    (hint : Integrable (fun ω ↦ ‖f ω‖ ^ q) P) {n : ℕ} (hn : 0 < n) {c δ : ℝ} (hc : 0 < c)
-    (hq : 0 < q) (hpow : (n : ℝ) ^ (1 + δ) ≤ c ^ q) {S : Set Ω} (hS : S ⊆ {ω | c ≤ |f ω|}) :
-    n * P.real S ≤ (∫ ω, ‖f ω‖ ^ q ∂P) * (n : ℝ) ^ (-δ) := by
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hmarkov : (n : ℝ) ^ (1 + δ) * P.real S ≤ ∫ ω, ‖f ω‖ ^ q ∂P :=
-    (mul_le_mul hpow (measureReal_mono fun ω hω ↦ Real.rpow_le_rpow hc.le (hS hω) hq.le)
-      measureReal_nonneg (by positivity)).trans
-      (mul_meas_ge_le_integral_of_nonneg (.of_forall fun ω ↦ by positivity) hint (c ^ q))
-  rw [Real.rpow_add hn', Real.rpow_one] at hmarkov
-  rw [Real.rpow_neg hn'.le, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
-  linarith [mul_right_comm (n : ℝ) (P.real S) ((n : ℝ) ^ δ)]
+/-- A lower bound on the powers of the modulus of the characteristic function `φ` of a probability
+law `μ`: for `0 ≤ p ≤ 2`, every `u` and every `n`, `1 - 2 n |u| ^ p ∫ |x| ^ p dμ ≤ ‖φ(u)‖ ^ n`. This
+follows from `1 - cos y ≤ 2 |y| ^ p` and Bernoulli's inequality. -/
+private theorem one_sub_le_norm_charFun_pow {μ : Measure ℝ} [IsProbabilityMeasure μ] {p : ℝ}
+    (hp : 0 ≤ p) (hp2 : p ≤ 2) (hint : Integrable (fun x ↦ |x| ^ p) μ) (u : ℝ) (n : ℕ) :
+    1 - 2 * n * |u| ^ p * ∫ x, |x| ^ p ∂μ ≤ ‖charFun μ u‖ ^ n := by
+  have hcos (y : ℝ) : 1 - cos y ≤ 2 * |y| ^ p := by
+    rcases le_total |y| 1 with hy | hy
+    · have h2 : y ^ 2 ≤ |y| ^ p := by
+        simpa [rpow_two] using rpow_le_rpow_of_exponent_ge' (abs_nonneg y) hy hp hp2
+      linarith [one_sub_sq_div_two_le_cos (x := y), sq_nonneg y]
+    · linarith [neg_one_le_cos y, one_le_rpow hy hp]
+  have hre := measureReal_univ_sub_re_charFun (μ := μ) u
+  rw [probReal_univ] at hre
+  have hw : 1 - ‖charFun μ u‖ ≤ 2 * |u| ^ p * ∫ x, |x| ^ p ∂μ := calc
+    _ ≤ 1 - (charFun μ u).re := by linarith [Complex.re_le_norm (charFun μ u)]
+    _ ≤ ∫ x, 2 * |u| ^ p * |x| ^ p ∂μ := by
+      rw [hre]
+      refine integral_mono_of_nonneg (.of_forall fun x ↦ sub_nonneg.2 (cos_le_one _))
+        (hint.const_mul _) (.of_forall fun x ↦ ?_)
+      simpa [abs_mul, mul_rpow (abs_nonneg u) (abs_nonneg x), mul_assoc] using hcos (u * x)
+    _ = _ := integral_const_mul _ _
+  have hber := one_add_mul_le_pow (a := ‖charFun μ u‖ - 1)
+    (by linarith [norm_nonneg (charFun μ u)]) n
+  rw [add_sub_cancel] at hber
+  nlinarith [mul_le_mul_of_nonneg_left hw (Nat.cast_nonneg (α := ℝ) n)]
 
 /-- **Infinite moments above the index.** Let `X 0, X 1, …` be independent identically distributed
-real random variables with sums `S n`, and let `a n > 0` for large `n`. If `(S n - b n) / a n`
-converges in distribution to a stable law with index `α < 2`, then `X i` has an infinite absolute
-moment of every order `q > α`. The condition `α < 2` cannot be dropped: normal summands have a
-normal limit, of index `2`, and finite moments of every order. -/
+real random variables with sums `S n`. If `(S n - b n) / a n` converges in distribution to a stable
+law with index `α < 2`, then `X i` has an infinite absolute moment of every order `q > α`. There is
+no condition on the norming constants `a n`. The condition `α < 2` cannot be dropped: normal
+summands have a normal limit, of index `2`, and finite moments of every order. -/
 theorem not_memLp_of_tendstoInDistribution (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n)
-    (hν : IsStableLawWithIndex α ν) (hα : α < 2)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : IsStableLawWithIndex α ν) (hα : α < 2)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) (hq : α < q) (i : ℕ) : ¬ MemLp (X i) (.ofReal q) P := by
   intro hXi
-  obtain ⟨α', -, hα', β, -, s, hs, m, rfl⟩ :=
-    hindep.exists_eq_stableMeasure_of_tendstoInDistribution hident ha hν.not_isDegenerate hconv
-  obtain rfl := hν.index_unique hα'
   have hα0 := hν.index_pos
-  have hq0 : 0 < q := hα0.trans hq
-  -- The moment `M = E |X 0| ^ q` is finite.
-  have hint : Integrable (fun ω ↦ ‖X 0 ω‖ ^ q) P := by
-    simpa [ENNReal.toReal_ofReal hq0.le] using
-      ((hident i).memLp_snd hXi).integrable_norm_rpow (by simpa using hq0) ENNReal.ofReal_ne_top
-  set M := ∫ ω, ‖X 0 ω‖ ^ q ∂P
-  -- The tails of `X 0` at the scale `a n` are of order `1 / n`.
-  have hlim := (hindep.tendsto_natCast_mul_measureReal_mul_norming_lt hident ha hs.ne' hconv
-    one_pos).add (hindep.tendsto_natCast_mul_measureReal_lt_neg_mul_norming hident ha hs.ne' hconv
-    one_pos)
-  -- Markov's inequality bounds them by `M / a n ^ q`, and `a n ≥ n ^ (1 / α - ε)` with
-  -- `(1 / α - ε) q = 1 + δ`, so `n` times the tails is at most `2 M n ^ (-δ)`.
-  set ε := (α⁻¹ - q⁻¹) / 2
-  have hε : 0 < ε := half_pos (sub_pos.2 (inv_strictAnti₀ hα0 hq))
-  set δ := (α⁻¹ - ε) * q - 1
+  set p := min q 2
+  have hαp : α < p := lt_min hq hα
+  have hp0 : 0 < p := hα0.trans hαp
+  -- The moment `M = E |X 0| ^ p` of order `p = min q 2` is finite.
+  have hint : Integrable (fun x ↦ |x| ^ p) (P.map (X 0)) := by
+    have hX0 : MemLp id (.ofReal p) (P.map (X 0)) := by
+      rw [memLp_map_measure_iff aestronglyMeasurable_id (hident 0).aemeasurable_fst]
+      exact ((hident i).memLp_snd hXi).mono_exponent (ENNReal.ofReal_le_ofReal (min_le_left _ _))
+    simpa [ENNReal.toReal_ofReal hp0.le] using
+      hX0.integrable_norm_rpow (by simpa using hp0) ENNReal.ofReal_ne_top
+  set M := ∫ x, |x| ^ p ∂(P.map (X 0))
+  -- `|a n| ≥ n ^ (1 / α - ε)` with `(1 / α - ε) p = 1 + δ`.
+  set ε := (α⁻¹ - p⁻¹) / 2
+  have hε : 0 < ε := half_pos (sub_pos.2 (inv_strictAnti₀ hα0 hαp))
+  set δ := (α⁻¹ - ε) * p - 1
   have hδ : 0 < δ := by
-    have : q⁻¹ * q = 1 := inv_mul_cancel₀ hq0.ne'
-    have : q⁻¹ < α⁻¹ - ε := by simp only [ε]; linarith [inv_strictAnti₀ hα0 hq]
+    have : p⁻¹ * p = 1 := inv_mul_cancel₀ hp0.ne'
+    have : p⁻¹ < α⁻¹ - ε := by simp only [ε]; linarith [inv_strictAnti₀ hα0 hαp]
     simp only [δ]
     nlinarith
-  have hbound : ∀ᶠ n : ℕ in atTop, n * P.real {ω | 1 * a n < X 0 ω} +
-      n * P.real {ω | X 0 ω < -(1 * a n)} ≤ 2 * M * (n : ℝ) ^ (-δ) := by
-    filter_upwards [ha, hindep.eventually_rpow_le_and_le_rpow_abs_norming hident hν hconv hε,
-      eventually_gt_atTop 0] with n han hn hn0
+  -- So `1 - ‖φ(t / a n)‖ ^ n ≤ 2 M |t| ^ p n ^ (-δ) → 0`: the limit law would be degenerate.
+  refine hν.not_isDegenerate (isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦
+    le_antisymm (norm_charFun_le_one t) ?_)
+  have hlow : ∀ᶠ n : ℕ in atTop,
+      1 - 2 * M * |t| ^ p * (n : ℝ) ^ (-δ) ≤ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n := by
+    filter_upwards [hindep.eventually_rpow_le_and_le_rpow_abs_norming hident hν hconv hε,
+      eventually_gt_atTop 0] with n hn hn0
     have hn0' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
-    have hpow : (n : ℝ) ^ (1 + δ) ≤ a n ^ q := by
-      rw [show 1 + δ = (α⁻¹ - ε) * q by simp only [δ]; ring, Real.rpow_mul hn0'.le]
-      exact Real.rpow_le_rpow (by positivity) (hn.1.trans_eq (abs_of_pos han)) hq0.le
-    have hright := natCast_mul_measureReal_le_of_subset (S := {ω | 1 * a n < X 0 ω}) hint hn0 han
-      hq0 hpow fun ω (hω : 1 * a n < X 0 ω) ↦ (one_mul (a n) ▸ hω).le.trans (le_abs_self _)
-    have hleft := natCast_mul_measureReal_le_of_subset (S := {ω | X 0 ω < -(1 * a n)}) hint hn0
-      han hq0 hpow fun ω (hω : X 0 ω < -(1 * a n)) ↦
-        (lt_neg.1 (one_mul (a n) ▸ hω)).le.trans (neg_le_abs _)
-    linarith
-  have hup : Tendsto (fun n : ℕ ↦ 2 * M * (n : ℝ) ^ (-δ)) atTop (𝓝 0) := by
-    simpa using ((tendsto_rpow_neg_atTop hδ).comp tendsto_natCast_atTop_atTop).const_mul (2 * M)
-  -- The limit of `n` times the tails is positive for `α < 2`, which is a contradiction.
-  have hle := le_of_tendsto_of_tendsto hlim hup hbound
-  have hC := TauCeti.Probability.stableTailConstant_pos ⟨hα0, hα⟩
-  have hsα : (0 : ℝ) < ((s : ℝ) / 1) ^ α := by positivity
-  linarith [mul_pos hC hsα]
+    have hpow : (n : ℝ) * (n : ℝ) ^ δ ≤ |a n| ^ p := by
+      rw [← rpow_one_add' hn0'.le (by linarith : (0 : ℝ) < 1 + δ).ne',
+        show 1 + δ = (α⁻¹ - ε) * p by simp only [δ]; ring, rpow_mul hn0'.le]
+      exact rpow_le_rpow (by positivity) hn.1 hp0.le
+    have hfreq : (n : ℝ) * |t / a n| ^ p ≤ |t| ^ p * (n : ℝ) ^ (-δ) := calc
+      _ = |t| ^ p * (n / |a n| ^ p) := by
+        rw [abs_div, div_rpow (abs_nonneg _) (abs_nonneg _)]
+        ring
+      _ ≤ |t| ^ p * (n / (n * (n : ℝ) ^ δ)) := by gcongr
+      _ = _ := by
+        rw [rpow_neg hn0'.le]
+        field_simp
+    nlinarith [one_sub_le_norm_charFun_pow hp0.le (min_le_right _ _) hint (t / a n) n,
+      mul_le_mul_of_nonneg_left hfreq (by positivity : (0 : ℝ) ≤ 2 * M)]
+  have hlim : Tendsto (fun n : ℕ ↦ 1 - 2 * M * |t| ^ p * (n : ℝ) ^ (-δ)) atTop (𝓝 1) := by
+    simpa using (((tendsto_rpow_neg_atTop hδ).comp tendsto_natCast_atTop_atTop).const_mul
+      (2 * M * |t| ^ p)).const_sub 1
+  exact le_of_tendsto_of_tendsto hlim
+    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv t) hlow
 
 end ProbabilityTheory.iIndepFun
 
@@ -565,13 +577,12 @@ orders of the finite moments. For `α = 2` the statement fails, as a normal law 
 domain of attraction. -/
 theorem IsInDomainOfAttraction.not_memLp_id (h : IsInDomainOfAttraction μ ν)
     (hν : IsStableLawWithIndex α ν) (hα : α < 2) (hq : α < q) : ¬ MemLp id (.ofReal q) μ := by
-  obtain ⟨a, b, ha, hconv⟩ := isInDomainOfAttraction_iff.1 h
+  obtain ⟨a, b, -, hconv⟩ := isInDomainOfAttraction_iff.1 h
   have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
   rw [← hiid.map_eq 0, memLp_map_measure_iff aestronglyMeasurable_id
     (hiid.measurable 0).aemeasurable]
-  exact hiid.iIndepFun.not_memLp_of_tendstoInDistribution (fun i ↦ hiid.identDistrib i 0)
-    (.of_forall ha) hν hα ((hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff
-      hiid.hasLaw).1 hconv) hq 0
+  exact hiid.iIndepFun.not_memLp_of_tendstoInDistribution (fun i ↦ hiid.identDistrib i 0) hν
+    hα ((hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv) hq 0
 
 /-- **Centering at the mean, for laws.** If `μ` lies in the domain of attraction of a stable law `ν`
 with index `α > 1`, then there are norming constants `a n > 0` such that `(S n - n m) / a n`
