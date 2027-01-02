@@ -22,10 +22,10 @@ with this measure.
   measure with density `X⁻¹` has mass at most `c`. This holds for every function `X` and every `c`
   in `[0, ∞]`. For a numeraire, `c = P {X ≠ 0 ∧ X ≠ ∞}`, so the mass of the projection is at most
   the mass of `P`.
-* `TauCeti.IsEVar.absolutelyContinuous_withDensity_inv`: if `X` is an e-variable and `P` is
-  absolutely continuous with respect to a measure of `S`, then `P` is absolutely continuous with
-  respect to the measure with density `X⁻¹`. This does not use the bound on ratios. In general the
-  absolute continuity holds if and only if `X` is finite `P`-almost everywhere
+* `TauCeti.IsEVar.absolutelyContinuous_withDensity_inv`: if `X` is an e-variable and `P` vanishes
+  on the measurable sets which are null for all the measures of `S`, then `P` is absolutely
+  continuous with respect to the measure with density `X⁻¹`. This does not use the bound on ratios.
+  In general the absolute continuity holds if and only if `X` is finite `P`-almost everywhere
   (`MeasureTheory.absolutelyContinuous_self_withDensity_inv_iff`).
 
 The Lebesgue decomposition of `P` with respect to the projection does not depend on `S`. It is given
@@ -63,15 +63,21 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {𝓧 : Type*} [MeasurableSpace 𝓧] {X : 𝓧 → ℝ≥0∞} {S : Set (Measure 𝓧)} {P μ : Measure 𝓧}
+variable {𝓧 : Type*} [MeasurableSpace 𝓧] {X : 𝓧 → ℝ≥0∞} {S : Set (Measure 𝓧)} {P : Measure 𝓧}
   {c : ℝ≥0∞}
 
-/-- If `X` is an e-variable for `S` and `P` is absolutely continuous with respect to a measure of
-`S`, then `P` is absolutely continuous with respect to the measure with density `X⁻¹`. -/
-theorem IsEVar.absolutelyContinuous_withDensity_inv (hX : IsEVar X S) (hμ : μ ∈ S) (hP : P ≪ μ) :
-    P ≪ P.withDensity (fun ω ↦ (X ω)⁻¹) :=
-  (absolutelyContinuous_self_withDensity_inv_iff hX.measurable.aemeasurable).2
-    (hP.ae_le ((hX.ae_lt_top hμ).mono fun _ hω ↦ hω.ne))
+/-- If `X` is an e-variable for `S` and `P` vanishes on the measurable sets which are null for all
+the measures of `S`, then `P` is absolutely continuous with respect to the measure with density
+`X⁻¹`. The condition on `P` holds if `P` is absolutely continuous with respect to a measure of
+`S`. -/
+theorem IsEVar.absolutelyContinuous_withDensity_inv (hX : IsEVar X S)
+    (hP : ∀ N, MeasurableSet N → (∀ μ ∈ S, μ N = 0) → P N = 0) :
+    P ≪ P.withDensity (fun ω ↦ (X ω)⁻¹) := by
+  refine (absolutelyContinuous_self_withDensity_inv_iff hX.measurable.aemeasurable).2
+    (ae_iff.2 ?_)
+  simp only [ne_eq, not_not]
+  exact hP _ (hX.measurable (measurableSet_singleton ∞)) fun μ hμ ↦ by
+    simpa [ae_iff] using hX.ae_lt_top hμ
 
 /-- Let `S` be a set of measures of mass at most `1`. If `∫⁻ Y / X ∂P ≤ c` for every e-variable `Y`
 for `S`, then the measure with density `X⁻¹` with respect to `P` has mass at most `c`. -/
