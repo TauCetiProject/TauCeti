@@ -193,4 +193,53 @@ theorem vertexComponentToQuotientSquare_radicalLayerCornerEquiv_symm (hf : e (q 
 
 end Product
 
+/-- Two presentations of the same quotient that agree up to coordinate isomorphisms
+give semilinearly equivalent components of the conormal bimodule. The equivalence fixes
+their common image in `B/I²`, which determines it uniquely. -/
+theorem exists_vertexComponentEquiv {ι κ : Type*} {D : ι → Type*} {E : κ → Type*}
+    [∀ i, Semiring (D i)] [∀ k, Semiring (E k)]
+    (e : B ⧸ I ≃+* ∀ i, D i) (f : B ⧸ I ≃+* ∀ k, E k)
+    {σ : ι ≃ κ} {d : ∀ i, D i ≃+* E (σ i)}
+    (h : ∀ i x, f x (σ i) = d i (e x i)) (i j : ι) :
+    ∃ t : PiBimodule.vertexComponent D ℕ e.CotangentBimodule j i ≃+
+        PiBimodule.vertexComponent E ℕ f.CotangentBimodule (σ j) (σ i),
+      (∀ x, f.vertexComponentToQuotientSquare (σ i) (σ j) (t x) =
+        e.vertexComponentToQuotientSquare i j x) ∧
+      (∀ (a : D j) x, t (a • x) = d j a • t x) ∧
+      ∀ (b : D i) x, t (MulOpposite.op b • x) = MulOpposite.op (d i b) • t x := by
+  classical
+  have lift (k : ι) : ∃ b : B, e (Ideal.Quotient.mk I b) = Pi.single k (1 : D k) ∧
+      f (Ideal.Quotient.mk I b) = Pi.single (σ k) (1 : E (σ k)) := by
+    obtain ⟨b, hb⟩ := (e.surjective.comp (Ideal.Quotient.mk_surjective (I := I)))
+      (Pi.single k (1 : D k))
+    rw [Function.comp_apply] at hb
+    refine ⟨b, hb, ?_⟩
+    funext l
+    obtain ⟨l, rfl⟩ := σ.surjective l
+    rw [h, hb]
+    by_cases hl : l = k
+    · subst l
+      simp
+    · simp [Pi.single_eq_of_ne hl, Pi.single_eq_of_ne (σ.injective.ne hl)]
+  obtain ⟨g, hi, hi'⟩ := lift i
+  obtain ⟨p, hj, hj'⟩ := lift j
+  let t := (e.radicalLayerCornerEquiv ℕ hj hi).trans (f.radicalLayerCornerEquiv ℕ hj' hi').symm
+  have ht : ∀ x, f.vertexComponentToQuotientSquare (σ i) (σ j) (t x) =
+      e.vertexComponentToQuotientSquare i j x := by
+    intro x
+    simp [t]
+  have surj (k : ι) : Function.Surjective fun b ↦ e (Ideal.Quotient.mk I b) k :=
+    (Function.surjective_eval k).comp (e.surjective.comp Ideal.Quotient.mk_surjective)
+  refine ⟨t, ht, ?_, ?_⟩
+  · intro a x
+    obtain ⟨b, rfl⟩ := surj j a
+    apply f.vertexComponentToQuotientSquare_injective
+    rw [← h]
+    simp only [ht, vertexComponentToQuotientSquare_smul]
+  · intro a x
+    obtain ⟨b, rfl⟩ := surj i a
+    apply f.vertexComponentToQuotientSquare_injective
+    rw [← h]
+    simp only [ht, vertexComponentToQuotientSquare_op_smul]
+
 end RingEquiv
