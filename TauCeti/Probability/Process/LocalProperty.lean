@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.StoppedValue.Basic
+import TauCeti.Probability.Process.Version
 import TauCeti.Topology.Order.WithTop
 
 /-!
@@ -845,28 +846,12 @@ theorem aestronglyMeasurable_stopIndicator {E : Type*} [TopologicalSpace E]
     (hX : ∀ t, AEStronglyMeasurable (X t) P)
     (hX_rc : ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
     AEStronglyMeasurable (stopIndicator τ X t) P := by
-  -- Every time is a limit from the right, in the wide sense, of times in the countable set `D`.
-  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (Set.univ : Set ι)
-  -- Replace by `0` the paths outside a measurable event `S` of full measure.
-  obtain ⟨S, hS, hS_meas, hS_prop⟩ :=
-    (hX_rc.and ((ae_ball_iff hDc).2 fun s _ ↦ (hX s).ae_eq_mk)).exists_measurable_mem
-  let Y : ι → Ω → E := fun s ↦ S.indicator (X s)
-  have hY_rc (ω : Ω) : _root_.IsRightContinuous (Y · ω) := by
-    by_cases hω : ω ∈ S
-    · simpa [Y, hω] using (hS_prop ω hω).1
-    · simp [Y, hω, continuous_const.isRightContinuous]
-  have hY (s : ι) : StronglyMeasurable (Y s) := by
-    obtain ⟨u, hu, hu_lim⟩ := mem_closure_iff_seq_limit.1 (hD s (Set.mem_univ s))
-    refine stronglyMeasurable_of_tendsto atTop (f := fun n ↦ Y (u n)) (fun n ↦ ?_)
-      (tendsto_pi_nhds.2 fun ω ↦ ?_)
-    · have h_eq : Y (u n) = S.indicator ((hX (u n)).mk (X (u n))) :=
-        Set.indicator_congr fun ω hω ↦ (hS_prop ω hω).2 _ (hu n).1
-      exact h_eq ▸ (hX (u n)).stronglyMeasurable_mk.indicator hS_meas
-    · exact (continuousWithinAt_Ioi_iff_Ici.1 (hY_rc ω s)).tendsto.comp
-        (tendsto_nhdsWithin_iff.2 ⟨hu_lim, .of_forall fun n ↦ (hu n).2⟩)
+  obtain ⟨Y, hY, hY_rc, hXY⟩ := TauCeti.Probability.exists_stronglyMeasurable_indist_forall_of_ae
+    (p := _root_.IsRightContinuous) ⟨fun _ ↦ 0, continuous_const.isRightContinuous⟩ (fun _ h ↦ h)
+    hX hX_rc
   refine ⟨_, stronglyMeasurable_stopIndicator hY hY_rc hτ t, ?_⟩
-  filter_upwards [hS] with ω hω
-  exact stopIndicator_apply_congr rfl fun s _ ↦ (Set.indicator_of_mem hω (X s)).symm
+  filter_upwards [hXY] with ω hω
+  exact stopIndicator_apply_congr rfl fun s _ ↦ hω s
 
 /-- Stopping an adapted process with nondecreasing right-continuous paths which is integrable at
 every time gives a process which is integrable at every time. -/
