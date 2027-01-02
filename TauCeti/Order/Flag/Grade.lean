@@ -34,6 +34,9 @@ flag containing it gives such a chain in which the grade increases by one at eac
   is a flag.
 * `OrderEmbedding.exists_grade_eq_add`: an order with an infinite ascending chain has one whose
   grades are `m, m + 1, m + 2, …`, for every `m` from the grade of the first element on.
+* `natCard_flag_Icc_eq_sum_of_existsUnique`: the number of flags of `[a, b]` is the sum, over the
+  elements of a set meeting every flag exactly once, of the products of the flag counts below and
+  above them.
 * `LE.le.natCard_flag_Icc_eq_sum`: the number of flags of `[a, b]` is the sum, over the elements `u`
   of a given intermediate grade, of the number of flags of `[a, u]` times that of `[u, b]`.
 * `LT.lt.natCard_flag_Icc_eq_sum_covBy`: the number of flags of `[a, b]` is the sum, over the
@@ -48,8 +51,9 @@ flag containing it gives such a chain in which the grade increases by one at eac
   `IsBinomialPoset.existsUnique_intervalLength_eq` in
   `EnumerativeCombinatorics/IncidenceAlgebra/BinomialPoset.lean` of
   `AxiomMath/EnumerativeCombinatorics` (Colin Defant, Apache-2.0), commit
-  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The double count in `LE.le.natCard_flag_Icc_eq_sum` is
-  adapted from `IsBinomialPoset.card_filter_intervalLength_mul` in the same file.
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The double count in
+  `natCard_flag_Icc_eq_sum_of_existsUnique` is adapted from
+  `IsBinomialPoset.card_filter_intervalLength_mul` in the same file.
 -/
 
 public section
@@ -65,6 +69,44 @@ namespace Flag
 theorem injOn_grade {𝕆 : Type*} [Preorder 𝕆] [GradeOrder 𝕆 α] (F : Flag α) :
     (F : Set α).InjOn (grade 𝕆) :=
   F.chain_le.injOn_of_strictMonoOn (grade_strictMono.strictMonoOn _)
+
+/-- A chain of an interval `[a, b]` of a graded partial order that has an element of every
+intermediate grade between `a` and `b` is a flag of `[a, b]`. -/
+def ofIsChainOfGrade {𝕆 : Type*} [Preorder 𝕆] [GradeOrder 𝕆 α] {a b : α}
+    (C : Set (Icc a b)) (hC : IsChain (· ≤ ·) C)
+    (hgrade : ∀ k, grade 𝕆 a ≤ k → k ≤ grade 𝕆 b → ∃ x ∈ C, grade 𝕆 (x : α) = k) :
+    Flag (Icc a b) :=
+  Flag.ofIsChain C hC fun x hx => by
+    obtain ⟨y, hyC, hy⟩ := hgrade (grade 𝕆 (x : α)) (grade_mono x.property.1)
+      (grade_mono x.property.2)
+    rcases hx y hyC with hxy | hyx
+    · have hval : (x : α) = (y : α) := by
+        by_contra hne
+        exact (grade_strictMono
+          (lt_of_le_of_ne (show (x : α) ≤ (y : α) from hxy) hne)).ne hy.symm
+      rw [Subtype.ext hval]
+      exact hyC
+    · have hval : (y : α) = (x : α) := by
+        by_contra hne
+        exact (grade_strictMono
+          (lt_of_le_of_ne (show (y : α) ≤ (x : α) from hyx) hne)).ne hy
+      rw [← Subtype.ext hval]
+      exact hyC
+
+@[simp, norm_cast]
+theorem coe_ofIsChainOfGrade {𝕆 : Type*} [Preorder 𝕆] [GradeOrder 𝕆 α] {a b : α}
+    (C : Set (Icc a b)) (hC : IsChain (· ≤ ·) C)
+    (hgrade : ∀ k, grade 𝕆 a ≤ k → k ≤ grade 𝕆 b → ∃ x ∈ C, grade 𝕆 (x : α) = k) :
+    (ofIsChainOfGrade C hC hgrade : Set (Icc a b)) = C := by
+  rw [ofIsChainOfGrade, Flag.coe_ofIsChain]
+
+@[simp]
+theorem mem_ofIsChainOfGrade {𝕆 : Type*} [Preorder 𝕆] [GradeOrder 𝕆 α] {a b : α}
+    (C : Set (Icc a b)) (hC : IsChain (· ≤ ·) C)
+    (hgrade : ∀ k, grade 𝕆 a ≤ k → k ≤ grade 𝕆 b → ∃ x ∈ C, grade 𝕆 (x : α) = k)
+    {x : Icc a b} : x ∈ ofIsChainOfGrade C hC hgrade ↔ x ∈ C := by
+  unfold ofIsChainOfGrade
+  rw [Flag.mem_ofIsChain]
 
 variable [GradeOrder ℕ α]
 
@@ -94,31 +136,6 @@ theorem existsUnique_mem_Icc_grade_eq {a b : α} (F : Flag (Icc a b)) (hab : a �
   simp only [hgrade]
   exact ⟨u, ⟨hu, huk⟩, fun v hv ↦ F.injOn_grade hv.1 hu (hv.2.trans huk.symm)⟩
 
-/-- A chain of an interval `[a, b]` of an `ℕ`-graded partial order that has an element of every
-intermediate grade between `a` and `b` is a flag of `[a, b]`. -/
-def ofIsChainOfGrade {a b : α} (C : Set (Icc a b)) (hC : IsChain (· ≤ ·) C)
-    (hgrade : ∀ k, grade ℕ a ≤ k → k ≤ grade ℕ b → ∃ x ∈ C, grade ℕ (x : α) = k) :
-    Flag (Icc a b) :=
-  Flag.ofIsChain C hC fun x hx => by
-    obtain ⟨y, hyC, hy⟩ := hgrade (grade ℕ (x : α)) (grade_mono x.property.1)
-      (grade_mono x.property.2)
-    rcases hx y hyC with hxy | hyx
-    · have hval : (x : α) = (y : α) :=
-        (show (x : α) ≤ (y : α) from hxy).grade_sub_grade_eq_zero_iff.1 (by omega)
-      rw [Subtype.ext hval]
-      exact hyC
-    · have hval : (y : α) = (x : α) :=
-        (show (y : α) ≤ (x : α) from hyx).grade_sub_grade_eq_zero_iff.1 (by omega)
-      rw [← Subtype.ext hval]
-      exact hyC
-
-@[simp]
-theorem mem_ofIsChainOfGrade {a b : α} (C : Set (Icc a b)) (hC : IsChain (· ≤ ·) C)
-    (hgrade : ∀ k, grade ℕ a ≤ k → k ≤ grade ℕ b → ∃ x ∈ C, grade ℕ (x : α) = k)
-    {x : Icc a b} : x ∈ ofIsChainOfGrade C hC hgrade ↔ x ∈ C := by
-  unfold ofIsChainOfGrade
-  rw [Flag.mem_ofIsChain]
-
 /-- The image of a flag of `[s, t]` under a monotone map to `[a, b]` that preserves grades and
 whose endpoint grades are compatible with those of `s` and `t` is a flag of `[a, b]`. -/
 def imageOfGrade {β : Type*} [PartialOrder β] [GradeOrder ℕ β] {s t : α} {a b : β}
@@ -131,6 +148,17 @@ def imageOfGrade {β : Type*} [PartialOrder β] [GradeOrder ℕ β] {s t : α} {
       obtain ⟨x, ⟨hxF, hxgrade⟩, -⟩ :=
         F.existsUnique_mem_Icc_grade_eq hst (hsa.trans hak) (hkb.trans hbt)
       exact ⟨f x, ⟨x, hxF, rfl⟩, by rw [hf x, hxgrade]⟩
+
+@[simp, norm_cast]
+theorem coe_imageOfGrade {β : Type*} [PartialOrder β] [GradeOrder ℕ β] {s t : α} {a b : β}
+    (f : Set.Icc s t →o Set.Icc a b)
+    (hf : ∀ x, grade ℕ (f x : β) = grade ℕ (x : α))
+    (hsa : grade ℕ s ≤ grade ℕ a) (hbt : grade ℕ b ≤ grade ℕ t)
+    (hst : s ≤ t) (F : Flag (Set.Icc s t)) :
+    (imageOfGrade f hf hsa hbt hst F : Set (Set.Icc a b)) =
+      f '' (F : Set (Set.Icc s t)) := by
+  rw [imageOfGrade]
+  exact coe_ofIsChainOfGrade _ _ _
 
 @[simp]
 theorem mem_imageOfGrade {β : Type*} [PartialOrder β] [GradeOrder ℕ β] {s t : α} {a b : β}
@@ -158,6 +186,41 @@ theorem OrderEmbedding.exists_grade_eq_add [GradeOrder ℕ α] (f : ℕ ↪o α)
   exact ⟨.ofMapLEIff e fun i j ↦ (F.chain_le.le_iff_le_of_strictMonoOn
     ((grade_strictMono (𝕆 := ℕ)).strictMonoOn _) (heF i) (heF j)).trans (by simp [he]), he⟩
 
+/-- If a set of elements of `[a, b]` meets every flag of `[a, b]` in exactly one element `u`, then
+the number of flags of `[a, b]` is the sum over `u` of the number of flags of `[a, u]` times the
+number of flags of `[u, b]`. -/
+theorem natCard_flag_Icc_eq_sum_of_existsUnique {α : Type*} [Preorder α] [LocallyFiniteOrder α]
+    {a b : α} (p : α → Prop) [DecidablePred p]
+    (hp : ∀ F : Flag (Icc a b), ∃! u : Icc a b, u ∈ F ∧ p (u : α)) :
+    Nat.card (Flag (Icc a b)) =
+      ∑ u ∈ (Finset.Icc a b).filter p,
+        Nat.card (Flag (Icc a (u : α))) * Nat.card (Flag (Icc (u : α) b)) := by
+  classical
+  have : Fintype (Flag (Icc a b)) := .ofFinite _
+  let S : Finset α := (Finset.Icc a b).filter p
+  let r (u : α) (F : Flag (Icc a b)) : Prop := ∃ hu : u ∈ Icc a b, ⟨u, hu⟩ ∈ F
+  calc Nat.card (Flag (Icc a b))
+    _ = ∑ F : Flag (Icc a b), #(S.bipartiteBelow r F) := by
+      rw [Nat.card_eq_fintype_card, ← Finset.card_univ, Finset.card_eq_sum_ones]
+      refine Finset.sum_congr rfl fun F _ ↦ (Finset.card_eq_one_iff_existsUnique.2 ?_).symm
+      obtain ⟨u, ⟨huF, hpu⟩, huniq⟩ := hp F
+      refine ⟨(u : α), ?_, fun v hv ↦ ?_⟩
+      · exact Finset.mem_filter.2
+          ⟨Finset.mem_filter.2 ⟨Finset.mem_Icc.2 u.property, hpu⟩, u.property, huF⟩
+      · obtain ⟨hvS, hvIcc, hvF⟩ := Finset.mem_filter.1 hv
+        obtain ⟨_, hpv⟩ := Finset.mem_filter.1 hvS
+        exact congrArg Subtype.val
+          (huniq (⟨v, hvIcc⟩ : Icc a b) ⟨by simpa using hvF, hpv⟩)
+    _ = ∑ u ∈ S, #(Finset.univ.bipartiteAbove r u) :=
+      (Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow r).symm
+    _ = ∑ u ∈ S,
+        Nat.card (Flag (Icc a (u : α))) * Nat.card (Flag (Icc (u : α) b)) := by
+      refine Finset.sum_congr rfl fun u hu ↦ ?_
+      have hu' : a ≤ u ∧ u ≤ b := Finset.mem_Icc.1 (Finset.mem_filter.1 hu).1
+      rw [← Flag.natCard_subtype_mem_Icc (⟨u, hu'⟩ : Icc a b), Nat.card_eq_fintype_card,
+        Fintype.card_subtype]
+      simp [Finset.bipartiteAbove, r, hu']
+
 /-- For `a ≤ b` in a locally finite order graded by `ℕ` and `k` between the grades of `a` and `b`,
 the number of flags of `[a, b]` is the sum, over the elements `u` of `[a, b]` of grade `k`, of the
 number of flags of `[a, u]` times the number of flags of `[u, b]`. -/
@@ -165,49 +228,9 @@ theorem LE.le.natCard_flag_Icc_eq_sum [LocallyFiniteOrder α] [GradeOrder ℕ α
     (hab : a ≤ b) {k : ℕ} (hak : grade ℕ a ≤ k) (hkb : k ≤ grade ℕ b) :
     Nat.card (Flag (Icc a b)) =
       ∑ u ∈ Finset.Icc a b with grade ℕ u = k,
-        Nat.card (Flag (Icc a u)) * Nat.card (Flag (Icc u b)) := by
-  classical
-  have : Fintype (Flag (Icc a b)) := .ofFinite _
-  let r (u : α) (F : Flag (Icc a b)) : Prop := ∃ hu : u ∈ Icc a b, ⟨u, hu⟩ ∈ F
-  -- Count the pairs of a flag of `[a, b]` and an element of grade `k` of it.
-  calc Nat.card (Flag (Icc a b))
-    _ = ∑ F : Flag (Icc a b), #({u ∈ Finset.Icc a b | grade ℕ u = k}.bipartiteBelow r F) := by
-      rw [Nat.card_eq_fintype_card, ← Finset.card_univ, Finset.card_eq_sum_ones]
-      refine Finset.sum_congr rfl fun F _ ↦ (Finset.card_eq_one_iff_existsUnique.2 ?_).symm
-      obtain ⟨u, ⟨huF, hu⟩, huniq⟩ := F.existsUnique_mem_Icc_grade_eq hab hak hkb
-      refine ⟨u, ?_, fun v hv ↦ ?_⟩
-      · exact Finset.mem_filter.2
-          ⟨Finset.mem_filter.2 ⟨Finset.mem_Icc.2 u.property, hu⟩, u.property, huF⟩
-      · obtain ⟨hv, hv', hvF⟩ := Finset.mem_filter.1 hv
-        exact congrArg Subtype.val (huniq ⟨v, hv'⟩ ⟨hvF, (Finset.mem_filter.1 hv).2⟩)
-    _ = ∑ u ∈ Finset.Icc a b with grade ℕ u = k, #(Finset.univ.bipartiteAbove r u) :=
-      (Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow r).symm
-    _ = _ := Finset.sum_congr rfl fun u hu ↦ by
-      have hu' : a ≤ u ∧ u ≤ b := Finset.mem_Icc.1 (Finset.mem_filter.1 hu).1
-      rw [← Flag.natCard_subtype_mem_Icc ⟨u, hu'⟩, Nat.card_eq_fintype_card, Fintype.card_subtype]
-      simp [Finset.bipartiteAbove, r, hu']
-
-private lemma existsUnique_covBy_of_flag {α : Type*} [PartialOrder α] [LocallyFiniteOrder α]
-    {a b : α} (hab : a < b) (F : Flag (Icc a b)) :
-    ∃! x : Icc a b, x ∈ F ∧ a ⋖ (x : α) := by
-  have haF : (⟨a, le_rfl, hab.le⟩ : Icc a b) ∈ F :=
-    F.mem_iff_forall_le_or_ge.2 fun y _ => Or.inl y.property.1
-  obtain hmax | ⟨x, hxF, hax⟩ :=
-    IsMaxChain.isMax_or_exists_covBy F.maxChain (Set.toFinite (F : Set (Icc a b))) haF
-  · have hba : (⟨b, hab.le, le_rfl⟩ : Icc a b) ≤ ⟨a, le_rfl, hab.le⟩ :=
-      hmax (show (⟨a, le_rfl, hab.le⟩ : Icc a b) ≤ ⟨b, hab.le, le_rfl⟩ from hab.le)
-    exact ((not_le_of_gt hab) hba).elim
-  · have hcov : a ⋖ (x : α) := by
-      simpa using (OrdConnected.coe_covBy_coe (s := Set.Icc a b)).2 hax
-    refine ⟨x, ⟨hxF, hcov⟩, fun y hy => ?_⟩
-    have hval : a ⋖ (y : α) := hy.2
-    rcases F.le_or_le hy.1 hxF with hxy | hyx
-    · rcases hcov.eq_or_eq hval.le (show (y : α) ≤ (x : α) from hxy) with hya | hyx'
-      · exact (hval.lt.ne' hya).elim
-      · exact Subtype.ext hyx'
-    · rcases hval.eq_or_eq hcov.le (show (x : α) ≤ (y : α) from hyx) with hxa | hxy'
-      · exact (hcov.lt.ne' hxa).elim
-      · exact Subtype.ext hxy'.symm
+        Nat.card (Flag (Icc a u)) * Nat.card (Flag (Icc u b)) :=
+  natCard_flag_Icc_eq_sum_of_existsUnique (fun u => grade ℕ u = k)
+    fun F => F.existsUnique_mem_Icc_grade_eq hab hak hkb
 
 /-- For `a < b` in a locally finite order, the number of flags of `[a, b]` is the sum, over the
 elements `u` covering `a`, of the number of flags of `[u, b]`. -/
@@ -216,43 +239,11 @@ theorem LT.lt.natCard_flag_Icc_eq_sum_covBy {α : Type*} [PartialOrder α]
     Nat.card (Flag (Icc a b)) =
       ∑ u ∈ Finset.Icc a b with a ⋖ u, Nat.card (Flag (Icc u b)) := by
   classical
-  have : Fintype (Flag (Icc a b)) := .ofFinite _
-  let S : Finset α := (Finset.Icc a b).filter (fun u => a ⋖ u)
-  let r (u : α) (F : Flag (Icc a b)) : Prop := ∃ hu : u ∈ Icc a b, ⟨u, hu⟩ ∈ F
-  -- Each flag of `[a, b]` contains exactly one element covering `a`.
-  have hatom (F : Flag (Icc a b)) : #(S.bipartiteBelow r F) = 1 := by
-    obtain ⟨x, ⟨hxF, hcov⟩, huniq⟩ := existsUnique_covBy_of_flag hab F
-    refine Finset.card_eq_one.2 ⟨(x : α), ?_⟩
-    ext u
-    simp only [Finset.mem_bipartiteBelow, Finset.mem_singleton, S, Finset.mem_filter, r]
-    constructor
-    · rintro ⟨⟨huIcc, hcovu⟩, ⟨_, huF⟩⟩
-      have huSet : u ∈ Set.Icc a b := Finset.mem_Icc.1 huIcc
-      exact congrArg Subtype.val (huniq ⟨u, huSet⟩ ⟨by simpa using huF, hcovu⟩)
-    · rintro rfl
-      exact ⟨⟨Finset.mem_Icc.2 ⟨x.property.1, x.property.2⟩, hcov⟩, x.property,
-        by simpa using hxF⟩
-  calc Nat.card (Flag (Icc a b))
-    _ = ∑ F : Flag (Icc a b), #(S.bipartiteBelow r F) := by
-      rw [Nat.card_eq_fintype_card, ← Finset.card_univ, Finset.card_eq_sum_ones]
-      exact Finset.sum_congr rfl fun F _ => (hatom F).symm
-    _ = ∑ u ∈ S, #(Finset.univ.bipartiteAbove r u) :=
-      (Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow r).symm
-    _ = ∑ u ∈ S, Nat.card (Flag (Icc u b)) := by
-      refine Finset.sum_congr rfl fun u hu => ?_
-      obtain ⟨huIccFinset, hcov⟩ := Finset.mem_filter.1 hu
-      have hu' : u ∈ Set.Icc a b := Finset.mem_Icc.1 huIccFinset
-      have hset : Finset.univ.bipartiteAbove r u =
-          Finset.univ.filter (fun F : Flag (Icc a b) => (⟨u, hu'⟩ : Icc a b) ∈ F) := by
-        ext F
-        simp only [Finset.mem_bipartiteAbove, Finset.mem_univ, true_and, Finset.mem_filter, r]
-        exact ⟨fun ⟨_, hF⟩ => by simpa using hF, fun hF => ⟨hu', hF⟩⟩
-      rw [hset]
-      have hcard : #(Finset.univ.filter (fun F : Flag (Icc a b) =>
-          (⟨u, hu'⟩ : Icc a b) ∈ F)) = Nat.card (Flag (Icc u b)) := by
-        rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-          Flag.natCard_subtype_mem_Icc ⟨u, hu'⟩, hcov.wcovBy.natCard_flag_Icc, one_mul]
-      exact hcard
+  rw [natCard_flag_Icc_eq_sum_of_existsUnique (fun u => a ⋖ u)
+    fun F => F.existsUnique_mem_Icc_covBy hab]
+  refine Finset.sum_congr rfl fun u hu => ?_
+  have hcov : a ⋖ u := (Finset.mem_filter.1 hu).2
+  rw [hcov.wcovBy.natCard_flag_Icc, one_mul]
 
 /-- For an interval `[a, b]` of length two in an order graded by `ℕ`, the flags are determined by
 their unique element of the middle grade, so there are as many flags as elements of that grade. -/

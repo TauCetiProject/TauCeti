@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.Cardinal.Finite
+public import Mathlib.Order.Interval.Finset.Defs
 public import TauCeti.Order.Interval.Set.OrderIso
 import Mathlib.Order.LatticeIntervals
+import TauCeti.Order.Chain.Maximal
 import TauCeti.Order.Hom.Set
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Flags through a given element
@@ -29,6 +32,8 @@ pairs of a flag of `[a, u]` and a flag of `[u, b]`.
 
 * `Flag.natCard_subtype_mem_Icc`: the number of flags of `[a, b]` through `u` is the product of the
   numbers of flags of `[a, u]` and of `[u, b]`.
+* `Flag.existsUnique_mem_Icc_covBy`: every flag of `[a, b]` for `a < b` in a locally finite partial
+  order contains a unique element covering `a`.
 * `WCovBy.natCard_flag_Icc`: if `a ⩿ b`, then `[a, b]` has exactly one flag.
 * `OrderIso.natCard_flag_Icc`: an order isomorphism preserves the number of flags of an interval.
 
@@ -188,6 +193,35 @@ theorem natCard_subtype_mem_Icc {a b : α} (u : Icc a b) :
   rw [Nat.card_congr (memIccEquiv u), Nat.card_prod]
 
 end Preorder
+
+section LocallyFinite
+
+variable {α : Type*} [PartialOrder α] [LocallyFiniteOrder α]
+
+/-- In a locally finite partial order, every flag of `[a, b]` for `a < b` contains a unique element
+covering `a`. -/
+theorem existsUnique_mem_Icc_covBy {a b : α} (F : Flag (Icc a b)) (hab : a < b) :
+    ∃! x : Icc a b, x ∈ F ∧ a ⋖ (x : α) := by
+  have haF : (⟨a, le_rfl, hab.le⟩ : Icc a b) ∈ F :=
+    F.mem_iff_forall_le_or_ge.2 fun y _ => Or.inl y.property.1
+  obtain hmax | ⟨x, hxF, hax⟩ :=
+    IsMaxChain.isMax_or_exists_covBy F.maxChain (Set.toFinite (F : Set (Icc a b))) haF
+  · have hba : (⟨b, hab.le, le_rfl⟩ : Icc a b) ≤ ⟨a, le_rfl, hab.le⟩ :=
+      hmax (show (⟨a, le_rfl, hab.le⟩ : Icc a b) ≤ ⟨b, hab.le, le_rfl⟩ from hab.le)
+    exact ((not_le_of_gt hab) hba).elim
+  · have hcov : a ⋖ (x : α) := by
+      simpa using (OrdConnected.coe_covBy_coe (s := Set.Icc a b)).2 hax
+    refine ⟨x, ⟨hxF, hcov⟩, fun y hy => ?_⟩
+    have hval : a ⋖ (y : α) := hy.2
+    rcases F.le_or_le hy.1 hxF with hxy | hyx
+    · rcases hcov.eq_or_eq hval.le (show (y : α) ≤ (x : α) from hxy) with hya | hyx'
+      · exact (hval.lt.ne' hya).elim
+      · exact Subtype.ext hyx'
+    · rcases hval.eq_or_eq hcov.le (show (x : α) ≤ (y : α) from hyx) with hxa | hxy'
+      · exact (hcov.lt.ne' hxa).elim
+      · exact Subtype.ext hxy'.symm
+
+end LocallyFinite
 
 end Flag
 

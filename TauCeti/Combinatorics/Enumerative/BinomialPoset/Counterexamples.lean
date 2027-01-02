@@ -128,32 +128,42 @@ theorem exists_grade_eq (k : ℕ) : ∃ x : DisjointChainsPoset, grade ℕ x = k
 /-- Every interval of `DisjointChainsPoset` is a chain. -/
 theorem isChain_Icc (a b : DisjointChainsPoset) :
     IsChain (· ≤ ·) (Set.Icc a b) := by
-  rintro x ⟨hax, hxb⟩ y ⟨hay, hyb⟩ _
+  refine IsChain.mono Set.Icc_subset_Iic_self ?_
   cases b using WithBot.recBotCoe with
   | bot =>
-    have hx : x = ⊥ := le_antisymm hxb bot_le
-    have hy : y = ⊥ := le_antisymm hyb bot_le
-    rw [hx, hy]
-    exact Or.inl le_rfl
-  | coe b =>
-    rcases b with ⟨n, j⟩
-    cases x using WithBot.recBotCoe with
-    | bot =>
-      cases y using WithBot.recBotCoe with
-      | bot => exact Or.inl le_rfl
-      | coe c => exact Or.inl bot_le
-    | coe c =>
-      cases y using WithBot.recBotCoe with
-      | bot => exact Or.inr bot_le
-      | coe d =>
-        rcases c with ⟨m, i⟩
-        rcases d with ⟨l, k⟩
-        rw [WithBot.coe_le_coe, Sigma.le_def] at hxb hyb
-        simp only at hxb hyb
-        obtain ⟨rfl, -⟩ := hxb
-        obtain ⟨rfl, -⟩ := hyb
-        simp only [WithBot.coe_le_coe, Sigma.mk_le_mk_iff]
-        exact le_total i k
+    rw [Set.Iic_bot]
+    exact IsChain.singleton
+  | coe c =>
+    rw [WithBot.Iic_coe]
+    obtain ⟨n, j⟩ := c
+    let e := Function.Embedding.sigmaMk (β := fun m : ℕ => Fin (m + 1)) n
+    have hfin : IsChain (· ≤ ·) (Set.Iic j : Set (Fin (n + 1))) :=
+      isChain_of_trichotomous _
+    have himg : IsChain (· ≤ ·) (e '' (Set.Iic j : Set (Fin (n + 1)))) := by
+      refine IsChain.image_of_map_rel (· ≤ ·) (· ≤ ·) e ?_ hfin
+      intro x y hxy
+      change (⟨n, x⟩ : Σ m : ℕ, Fin (m + 1)) ≤ ⟨n, y⟩
+      rw [Sigma.mk_le_mk_iff]
+      exact hxy
+    have hset : Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1)) =
+        e '' (Set.Iic j : Set (Fin (n + 1))) := by
+      rw [← Finset.coe_Iic, Sigma.Iic_mk, Finset.coe_map, Finset.coe_Iic]
+    rw [← hset] at himg
+    have hsome : IsChain (· ≤ ·)
+        (WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1))) := by
+      refine IsChain.image_of_map_rel (· ≤ ·) (· ≤ ·) WithBot.some ?_ himg
+      intro x y hxy
+      exact WithBot.coe_le_coe.2 hxy
+    have hins : IsChain (· ≤ ·)
+        (insert (⊥ : DisjointChainsPoset)
+          (WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1)))) :=
+      hsome.insert fun _ _ _ => Or.inl bot_le
+    have hgoal : insert (⊥ : DisjointChainsPoset)
+        (WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1))) =
+        WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1)) ∪ {⊥} := by
+      rw [Set.insert_eq, Set.union_comm]
+    rw [hgoal] at hins
+    exact hins
 
 /-- There is no order embedding of `ℕ` into `DisjointChainsPoset`: there is no infinite chain. -/
 theorem not_nonempty_nat_orderEmbedding : ¬ Nonempty (ℕ ↪o DisjointChainsPoset) :=
@@ -231,12 +241,10 @@ theorem zeta_sq_prod_nat_axis (K : Type*) [Semiring K] :
   rw [h]
   norm_num
 
-/-- Over any nontrivial semiring `K` with left-cancellative addition, on `ℕ × ℕ` with the product
-order, `ζ ^ 2` is not a reduced incidence function. Since `ζ` is reduced
-(`IncidenceAlgebra.isReducedFun_zeta`), the reduced incidence functions of `ℕ × ℕ` are not closed
-under multiplication. -/
-theorem not_isReducedFun_zeta_sq_prod_nat (K : Type*) [Semiring K] [IsLeftCancelAdd K]
-    [Nontrivial K] :
+/-- Over any semiring `K` in which `4 ≠ 3`, on `ℕ × ℕ` with the product order, `ζ ^ 2` is not a
+reduced incidence function. Since `ζ` is reduced (`IncidenceAlgebra.isReducedFun_zeta`), the
+reduced incidence functions of `ℕ × ℕ` are not closed under multiplication. -/
+theorem not_isReducedFun_zeta_sq_prod_nat (K : Type*) [Semiring K] (h43 : (4 : K) ≠ 3) :
     ¬ (zeta K ^ 2 : IncidenceAlgebra K (ℕ × ℕ)).IsReducedFun := by
   intro h
   rw [IncidenceAlgebra.isReducedFun_def] at h
@@ -246,11 +254,7 @@ theorem not_isReducedFun_zeta_sq_prod_nat (K : Type*) [Semiring K] [IsLeftCancel
   have heq := h (s := ((0, 0) : ℕ × ℕ)) (t := (1, 1)) (s' := ((0, 0) : ℕ × ℕ))
     (t' := (2, 0)) (by simp) (by simp) hgr
   rw [zeta_sq_prod_nat_diag, zeta_sq_prod_nat_axis] at heq
-  have h1 : (1 : K) = 0 := by
-    apply add_left_cancel (a := (3 : K))
-    rw [← (by norm_num : (4 : K) = (3 : K) + 1), heq]
-    norm_num
-  exact one_ne_zero h1
+  exact h43 heq
 
 /-! ### Products and Segre products of finite subsets -/
 

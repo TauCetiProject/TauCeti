@@ -14,6 +14,8 @@ public import TauCeti.Order.Grade.Veronese
 public import TauCeti.Order.Hom.Set
 import Mathlib.Data.Finset.Sum
 import Mathlib.Data.SetLike.Fintype
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MaximalChains
 import TauCeti.Data.Finset.Powerset
 
 /-!
@@ -310,24 +312,13 @@ namespace Finset
 theorem natCard_flag_Icc {α : Type*} {s t : Finset α} (hst : s ≤ t) :
     Nat.card (Flag (Set.Icc s t)) = (#t - #s).factorial := by
   classical
-  have hB : ∀ s t : Finset α, s < t →
-      #{u ∈ Finset.Icc s t | s ⋖ u} * (grade ℕ t - grade ℕ s - 1).factorial =
-        (grade ℕ t - grade ℕ s).factorial := by
-    intro s t hst
-    have hcard_lt : #s < #t := Finset.card_lt_card hst
-    have hpos : 0 < #t - #s := Nat.sub_pos_of_lt hcard_lt
-    have hgrade : grade ℕ t - grade ℕ s = #t - #s := by simp only [Finset.grade_eq]
-    have hcard : #{u ∈ Finset.Icc s t | s ⋖ u} = #t - #s := by
-      have hisfilter : {u ∈ Finset.Icc s t | s ⋖ u} =
-          {u ∈ Finset.Icc s t | #u = #s + 1} := by
-        refine Finset.filter_congr fun u hu => ?_
-        rw [(Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one, Finset.grade_eq, Finset.grade_eq]
-      rw [hisfilter, Finset.card_filter_Icc_card_eq hst.le (n := #s + 1) (Nat.le_succ _),
-        Nat.add_sub_cancel_left, Nat.choose_one_right]
-    rw [hgrade, hcard, Nat.mul_factorial_pred hpos.ne']
-  rw [TauCeti.natCard_flag_Icc_eq_of_card_atoms_mul (B := fun n => n.factorial)
-    Nat.factorial_zero hB hst]
-  simp only [Finset.grade_eq]
+  have hgrade : grade ℕ t = grade ℕ s + (#t - #s) := by
+    rw [Finset.grade_eq, Finset.grade_eq]
+    have := Finset.card_le_card hst
+    omega
+  rw [TauCeti.natCard_flag_Icc_eq_numChains hst hgrade,
+    Finset.numChains_eq_factorial_mul_stirlingSecond_card_sdiff hst,
+    Finset.card_sdiff_of_subset hst, Nat.stirlingSecond_self, mul_one]
 
 end Finset
 
