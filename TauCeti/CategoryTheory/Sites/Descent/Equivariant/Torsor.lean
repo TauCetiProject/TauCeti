@@ -33,16 +33,17 @@ datum along `p`. Over a pseudo-torsor the translations never depend on `h`. For 
 this is a condition on `A`.
 
 For a finite type `ι` and commuting automorphisms `φ_i` of `X`, let the abstract group `∏_i ℤ` act
-on `X` such that the `i`-th generator acts by `φ_i`. An equivariant object for this action is an
-object with commuting isomorphisms `φ_i^* A ≅ A`. This is the analogue, for a pseudofunctor with
-values in ordinary categories, of a system of partial Frobenii in the sense of Fargues and Scholze.
-If a morphism `p : X ⟶ Y` is a torsor for this action, that is, if it satisfies
-`CategoryTheory.GrothendieckTopology.IsDiscreteTorsor`, then the theorem identifies these with
-objects over `Y`. That the automorphisms commute does not make a quotient map a torsor. Fargues and
-Scholze use such an identification for a product of copies of the diamond of the completed maximal
-unramified extension of a local field, with the Frobenius maps of the factors, whose quotient is a
-product of copies of `Div¹`, and for derived categories of solid sheaves. The higher coherences of
-that setting are not treated here.
+on `X` such that the `i`-th generator acts by `φ_i`. An equivariant object for this action has an
+isomorphism `h^* A ≅ A` for every element `h`, compatible with products. This is the analogue, for a
+pseudofunctor with values in ordinary categories, of a system of partial Frobenii in the sense of
+Fargues and Scholze. If a morphism `p : X ⟶ Y` is a torsor for this action, that is, if it satisfies
+`CategoryTheory.GrothendieckTopology.IsDiscreteTorsor`, then the theorem identifies
+`∏_i ℤ`-equivariant objects with objects over `Y`. That the automorphisms commute does not make a
+quotient map a torsor. Fargues and Scholze use such an identification for a product of copies of the
+diamond of the completed maximal unramified extension of a local field, with the Frobenius maps of
+the factors, whose quotient is a product of copies of `Div¹`, and for derived categories of solid
+sheaves. Neither the description of these equivariant objects by commuting isomorphisms
+`φ_i^* A ≅ A` for the generators nor the higher coherences of that setting are treated here.
 
 ## Main definitions and results
 
@@ -319,12 +320,14 @@ lemma fiberHom_toEquivariantObjectDescentDataIso_inv :
 
 end TauCeti.EquivariantObject
 
+namespace CategoryTheory.Pseudofunctor.DescentData
+
 open TauCeti in
 /-- **Descent data are equivariant objects.** Let `F` be a prestack, and let `p : X ⟶ Y` be an
 invariant morphism such that two points of `X` with the same image in `Y` differ locally by an
 element of `H`. If the translations of every equivariant object over `X` depend only on the two
 points, then the functor from descent data along `p` to equivariant objects is an equivalence. -/
-theorem CategoryTheory.Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_congr
+theorem isEquivalence_toEquivariantObject_of_translate_congr
     [F.IsPrestack J] (hp : ∀ h, (ρ h).asHom.unop ≫ p = p)
     (htrans : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
     (hA : ∀ (A : EquivariantObject H (F.ActionFiber ρ)) {T : C} {a b : T ⟶ X} {h h' : H}
@@ -333,6 +336,8 @@ theorem CategoryTheory.Pseudofunctor.DescentData.isEquivalence_toEquivariantObje
     (toEquivariantObject (F := F) hp).IsEquivalence where
   full := full_toEquivariantObject hp htrans
   essSurj := ⟨fun A ↦ ⟨_, ⟨A.toEquivariantObjectDescentDataIso (hA A) htrans hp⟩⟩⟩
+
+end CategoryTheory.Pseudofunctor.DescentData
 
 namespace CategoryTheory.GrothendieckTopology
 

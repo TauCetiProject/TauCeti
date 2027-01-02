@@ -109,10 +109,9 @@ structure IsDiscreteTorsor (J : GrothendieckTopology C) (ρ : H →* End (op X))
   /-- The morphism `p` is a covering. -/
   ofArrows_mem : Sieve.ofArrows (fun _ : PUnit.{1} ↦ X) (fun _ ↦ p) ∈ J Y
 
-/-- For the uniqueness in `IsDiscretePseudoTorsor` it suffices that an element `h ≠ 1` fixes no point
-`T ⟶ X`, unless `T` is covered by the empty family. If `a h = a h'`, then locally `a = (a h) k` for
-an element `k`, since `a h` and `a` have the same image in `Y`. So `h' k` fixes `a` and `k h` fixes
-`a h`, and `h = h'` if both products are `1`. -/
+/-- **A criterion for pseudo-torsors.** Let `p : X ⟶ Y` be an invariant morphism such that two points
+of `X` with the same image in `Y` differ locally by an element of `H`. If an element `h ≠ 1` fixes
+no point `T ⟶ X`, unless `T` is covered by the empty family, then `p` is a pseudo-torsor. -/
 lemma IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one {ρ : H →* End (op X)} {p : X ⟶ Y}
     {J : GrothendieckTopology C} (comp_eq : ∀ h, (ρ h).asHom.unop ≫ p = p)
     (translateSieve_mem : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
@@ -121,6 +120,8 @@ lemma IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one {ρ : H →* End (op 
   comp_eq := comp_eq
   translateSieve_mem := translateSieve_mem
   bot_mem_of_ne_of_translate_eq {T} a h h' hne e := by
+    -- Since `a h` and `a` have the same image in `Y`, locally `a = (a h) k` for an element `k`. So
+    -- `h' k` fixes `a` and `k h` fixes `a h`, and `h = h'` if both products are `1`.
     refine J.transitive (translateSieve_mem (a := a ≫ (ρ h).asHom.unop) (b := a)
       (by rw [Category.assoc, comp_eq])) ⊥ fun S g hg ↦ ?_
     obtain ⟨k, hk⟩ := (ρ.translateSieve_apply _ _ _).1 hg
