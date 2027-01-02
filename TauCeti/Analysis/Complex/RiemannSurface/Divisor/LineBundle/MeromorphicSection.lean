@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Nega
 import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.MeromorphicSection
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Functor
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Section.Meromorphic
 import TauCeti.Topology.Sheaves.GlobalSections
 
@@ -292,27 +291,14 @@ theorem lineBundleDegree_pointTwist (p : X) :
   linarith
 
 variable (L) in
-/-- The cancellation `L(-p)(p) ≅ L` of opposite point twists, on sheaves of holomorphic sections:
-its fibre maps are `TauCeti.signedPointTwistCancelEquiv`, whose total-space maps are holomorphic in
-both directions (`TauCeti.signedPointTwistCancelDiffeomorph`). -/
-private def pointTwistNegPointTwistSheafIso (p : X) :
-    holomorphicSectionSheaf 𝓘(ℂ) ℂ (pointTwistCore ℂ (negPointTwistCore ℂ L p).Fiber p).Fiber ≅
-      holomorphicSectionSheaf 𝓘(ℂ) ℂ L :=
-  isoOfLinearEquiv (fun z ↦ (signedPointTwistCancelEquiv ℂ L p false z).toLinearEquiv)
-    ((signedPointTwistCancelDiffeomorph (n := ω) ℂ L 𝓘(ℂ) p false).contMDiff.congr fun _ ↦
-      (signedPointTwistCancelDiffeomorph_apply ..).symm)
-    ((signedPointTwistCancelDiffeomorph (n := ω) ℂ L 𝓘(ℂ) p false).symm.contMDiff.congr fun _ ↦
-      (signedPointTwistCancelDiffeomorph_symm_apply ..).symm)
-
-variable (L) in
 /-- **A negative point twist lowers the degree by one**: `deg L(-p) = deg L - 1`, where `L(-p)`
 is the line bundle whose holomorphic sections are the holomorphic sections of `L` vanishing at
 `p`. -/
 @[simp]
 theorem lineBundleDegree_negPointTwist (p : X) :
     lineBundleDegree (negPointTwistCore ℂ L p).Fiber = lineBundleDegree L - 1 := by
-  have h := lineBundleDegree_pointTwist (negPointTwistCore ℂ L p).Fiber p
-  rw [lineBundleDegree_congr (pointTwistNegPointTwistSheafIso L p)] at h
+  have h := (lineBundleDegree_congr (signedPointTwistCancelIso ℂ L p false)).symm.trans
+    (lineBundleDegree_pointTwist (negPointTwistCore ℂ L p).Fiber p)
   omega
 
 variable (L) in

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Evaluation
+public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Functor
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Sections
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Geometry.Manifold.ChartedSpace
@@ -26,6 +27,9 @@ so this is a short exact sequence of sheaves, even when evaluation on global sec
 not surjective. For a line bundle, the quotient has dimension one. This sequence is the
 point-twist step in the Riemann–Roch staircase for arbitrary holomorphic line bundles.
 
+Opposite point twists cancel: the bundle isomorphisms `V(p)(-p) ≅ V` and `V(-p)(p) ≅ V` of
+`TauCeti.signedPointTwistCancelDiffeomorph` induce isomorphisms of sheaves of holomorphic sections.
+
 The sequence API and the short-exactness proof follow
 `TauCeti.holomorphicStructureSheaf.pointEvaluationSequence` and
 `TauCeti.holomorphicStructureSheaf.isLimitPointEvaluationKernel` in
@@ -38,6 +42,8 @@ The sequence API and the short-exactness proof follow
   exactness on sections over every open set.
 * `TauCeti.holomorphicSectionSheaf.pointTwistSequence_shortExact`: the short exact sequence
   of sheaves, whose maps are multiplication by the canonical section and fibre evaluation.
+* `TauCeti.holomorphicSectionSheaf.signedPointTwistCancelIso`: the cancellation of opposite point
+  twists on sheaves of holomorphic sections.
 
 ## References
 
@@ -132,6 +138,41 @@ instance pointTwistInclusion_mono (p : X) : Mono (pointTwistInclusion F V p) := 
     NatTrans.mono_of_mono_app (pointTwistInclusion F V p).hom
   exact Sheaf.Hom.mono_of_presheaf_mono (Opens.grothendieckTopology (TopCat.of X))
     (ModuleCat ℂ) (pointTwistInclusion F V p)
+
+/-- **Cancellation of opposite point twists on sheaves of holomorphic sections.** The twist of
+`V(±p)` at `p` with the opposite sign has the same sheaf of holomorphic sections as `V`: this is
+`𝒪(V(p)(-p)) ≅ 𝒪(V)` for `s = true` and `𝒪(V(-p)(p)) ≅ 𝒪(V)` for `s = false`. It applies the fibre
+isomorphisms `TauCeti.signedPointTwistCancelEquiv` to section values. -/
+def signedPointTwistCancelIso (p : X) (s : Bool) :
+    holomorphicSectionSheaf 𝓘(ℂ) F
+        (signedPointTwistCore F (signedPointTwistCore F V p s).Fiber p (!s)).Fiber ≅
+      holomorphicSectionSheaf 𝓘(ℂ) F V :=
+  isoOfLinearEquiv (fun z ↦ (signedPointTwistCancelEquiv F V p s z).toLinearEquiv)
+    ((signedPointTwistCancelDiffeomorph (n := ω) F V 𝓘(ℂ) p s).contMDiff.congr fun _ ↦
+      (signedPointTwistCancelDiffeomorph_apply ..).symm)
+    ((signedPointTwistCancelDiffeomorph (n := ω) F V 𝓘(ℂ) p s).symm.contMDiff.congr fun _ ↦
+      (signedPointTwistCancelDiffeomorph_symm_apply ..).symm)
+
+omit [IsManifold 𝓘(ℂ) 1 X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)] in
+/-- The cancellation isomorphism applies `TauCeti.signedPointTwistCancelEquiv` to each value. -/
+@[simp]
+theorem signedPointTwistCancelIso_hom_app_apply (p : X) (s : Bool) {U : (Opens X)ᵒᵖ}
+    (t : (holomorphicSectionSheaf 𝓘(ℂ) F
+      (signedPointTwistCore F (signedPointTwistCore F V p s).Fiber p (!s)).Fiber).obj.obj U)
+    (y : U.unop) :
+    (signedPointTwistCancelIso F V p s).hom.hom.app U t y =
+      signedPointTwistCancelEquiv F V p s y (t y) :=
+  isoOfLinearEquiv_hom_app_apply _ _ _ t y
+
+omit [IsManifold 𝓘(ℂ) 1 X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)] in
+/-- The inverse of the cancellation isomorphism applies the inverse of
+`TauCeti.signedPointTwistCancelEquiv` to each value. -/
+@[simp]
+theorem signedPointTwistCancelIso_inv_app_apply (p : X) (s : Bool) {U : (Opens X)ᵒᵖ}
+    (t : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj U) (y : U.unop) :
+    (signedPointTwistCancelIso F V p s).inv.hom.app U t y =
+      (signedPointTwistCancelEquiv F V p s y).symm (t y) :=
+  isoOfLinearEquiv_inv_app_apply _ _ _ t y
 
 variable [CompleteSpace F]
 

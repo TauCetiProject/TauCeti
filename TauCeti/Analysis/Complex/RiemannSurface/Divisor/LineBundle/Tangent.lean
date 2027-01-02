@@ -57,10 +57,10 @@ All in the namespace `TauCeti.RiemannSurface`:
 * `lineBundleDegree_iteratedNegPointTwist_tangentSpace`: `deg TX(-D) = 2 - 2g - |D|`.
 * `finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_euler_characteristic`:
   `h⁰(TX(-D)) - h¹(TX(-D)) = 3 - 3g - |D|`.
-* `finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_zero` and
-  `finrank_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one`: if
+* `finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_zero_of_pos` and
+  `finrank_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one_of_pos`: if
   `2g - 2 + |D| > 0`, then `h⁰(TX(-D)) = 0` and `h¹(TX(-D)) = 3g - 3 + |D|`.
-* `subsingleton_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one`: if
+* `subsingleton_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one_of_lt`: if
   `4g + |D| < 4`, that is, in genus zero with `|D| ≤ 3`, then `h¹(TX(-D)) = 0`.
 * `finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_of_genus_eq_zero`: for
   `g = 0`, `h⁰(TX(-D)) = 3 - |D|` when `|D| ≤ 3`, and `h⁰(TX(-D)) = 0` otherwise.
@@ -237,7 +237,7 @@ theorem finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_euler
 Hausdorff Riemann surface of genus `g` with points `p, l₀, l₁, …`, repetitions allowed, and
 `|D| = l.length + 1`, if `2g - 2 + |D| > 0` then no nonzero holomorphic vector field vanishes on
 `D`: `h⁰(TX(-D)) = 0`. -/
-theorem finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_zero
+theorem finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_zero_of_pos
     {p : X} {l : List X} (hD : 0 < 2 * (genus X : ℤ) - 2 + (l.length + 1)) :
     finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) ℂ
       (iteratedNegPointTwistCore ℂ (TangentSpace 𝓘(ℂ) : X → Type) p l).Fiber).obj.obj
@@ -250,21 +250,21 @@ theorem finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_ze
 Riemann surface of genus `g` with points `p, l₀, l₁, …`, repetitions allowed, and
 `|D| = l.length + 1`, if `2g - 2 + |D| > 0` then the first cohomology of the tangent bundle
 twisted down on `D` has dimension `3g - 3 + |D|`. -/
-theorem finrank_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one
+theorem finrank_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one_of_pos
     {p : X} {l : List X} (hD : 0 < 2 * (genus X : ℤ) - 2 + (l.length + 1)) :
     (finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) ℂ
         (iteratedNegPointTwistCore ℂ (TangentSpace 𝓘(ℂ) : X → Type) p l).Fiber 1) : ℤ) =
       3 * genus X - 3 + (l.length + 1) := by
   have h := finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_euler_characteristic
     p l
-  rw [finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_zero hD] at h
+  rw [finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_zero_of_pos hD] at h
   omega
 
 /-- **Vanishing of the first cohomology of the twisted tangent bundle.** On a compact connected
 Hausdorff Riemann surface of genus `g` with points `p, l₀, l₁, …`, repetitions allowed, and
 `|D| = l.length + 1`, if `4g + |D| < 4` then `H¹(X, TX(-D)) = 0`. The hypothesis says
 `deg TX(-D) = 2 - 2g - |D| > 2g - 2`; it holds exactly in genus zero with at most three points. -/
-theorem subsingleton_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one
+theorem subsingleton_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one_of_lt
     {p : X} {l : List X} (hD : 4 * (genus X : ℤ) + (l.length + 1) < 4) :
     Subsingleton (holomorphicSectionCechCohomology 𝓘(ℂ) ℂ
       (iteratedNegPointTwistCore ℂ (TangentSpace 𝓘(ℂ) : X → Type) p l).Fiber 1) :=
@@ -284,12 +284,13 @@ theorem finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_of_ge
         (op ⊤)) = 2 - l.length := by
   rcases le_or_gt 2 l.length with hl | hl
   · -- at least three points: the degree `2 - |D|` is negative
-    rw [finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_zero
+    rw [finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_eq_zero_of_pos
       (by rw [hg]; omega)]
     omega
   · -- at most two points: `H¹` vanishes and Riemann–Roch gives `h⁰ = 3 - |D|`
-    have := subsingleton_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one
-      (p := p) (l := l) (by rw [hg]; omega)
+    have :=
+      subsingleton_holomorphicSectionCechCohomology_iteratedNegPointTwist_tangentSpace_one_of_lt
+        (p := p) (l := l) (by rw [hg]; omega)
     have h :=
       finrank_holomorphicSectionSheaf_iteratedNegPointTwist_tangentSpace_euler_characteristic p l
     rw [finrank_zero_of_subsingleton (M := holomorphicSectionCechCohomology 𝓘(ℂ) ℂ
