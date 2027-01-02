@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.Units
+import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.Algebra.Group.Subgroup.SplitKernel
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The relative determinant and `SK₁` of an ideal
@@ -61,6 +64,11 @@ relative determinant is an isomorphism `K₁(R, I) ≃* U(R, I)`, and `K₁(R, I
 * `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_specialIdealAlgebraicK1_eq_bot`,
   `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_le_jacobson`: `K₁(R, I) → K₁(R)` is
   injective when `SK₁(R, I)` is trivial, in particular when `I` lies in the Jacobson radical.
+* `TauCeti.AlgebraicK1.ofUnits_det_of_map_mk'_eq_one`: when `I` lies in the Jacobson radical, a
+  class of `K₁(R)` which becomes trivial in `K₁(R ⧸ I)` is the class of its determinant.
+* `TauCeti.AlgebraicK1.mkOfFintype_eq_ofUnits_of_coe_eq_map_aeval`: if `M` is a polynomial matrix
+  with `M(0) = 1` and `N` is a nilpotent element of an algebra, `M(N)` has the class of
+  `(det M)(N)`.
 
 ## Implementation notes
 
@@ -332,5 +340,68 @@ theorem idealAlgebraicK1.toAlgebraicK1_injective_of_le_jacobson
     (hI : I.asIdeal ≤ Ring.jacobson R) : Function.Injective (toAlgebraicK1 I) :=
   toAlgebraicK1_injective_of_specialIdealAlgebraicK1_eq_bot
     (specialIdealAlgebraicK1_eq_bot_of_le_jacobson hI)
+
+/-- For an ideal `I` in the Jacobson radical of a commutative ring `R`, a class of `K₁(R)` which
+becomes trivial in `K₁(R ⧸ I)` is the class of its determinant. -/
+theorem AlgebraicK1.ofUnits_det_of_map_mk'_eq_one (hI : I.asIdeal ≤ Ring.jacobson R)
+    {x : AlgebraicK1 R} (hx : AlgebraicK1.map I.ringCon.mk' x = 1) :
+    AlgebraicK1.ofUnits R (AlgebraicK1.det R x) = x := by
+  obtain ⟨y, rfl⟩ := (mulExact_toAlgebraicK1_map_mk' (I := I) x).1 hx
+  obtain ⟨u, rfl⟩ := ofUnits_surjective_of_le_jacobson hI y
+  rw [toAlgebraicK1_ofUnits, AlgebraicK1.det_ofUnits]
+
+open Polynomial Matrix in
+/-- **Polynomial matrices at a nilpotent element**. Let `N` be a nilpotent element of a possibly
+noncommutative `R`-algebra `S`, and `M` a square matrix over `R[X]` which is the identity at
+`X = 0`. Then the invertible matrix `M(N)` over `S` has the same class in `K₁(S)` as the unit
+`(det M)(N)` of `S`. -/
+theorem AlgebraicK1.mkOfFintype_eq_ofUnits_of_coe_eq_map_aeval {κ S : Type*} [Fintype κ]
+    [DecidableEq κ] [Ring S] [Algebra R S] {N : S} (hN : IsNilpotent N) {M : Matrix κ κ R[X]}
+    (hM : M.map constantCoeff = 1) {u : GL κ S} {v : Sˣ}
+    (hu : (u : Matrix κ κ S) = M.map (aeval N)) (hv : (v : S) = aeval N M.det) :
+    mkOfFintype S κ u = ofUnits S v := by
+  -- Work over the commutative ring `T = R[X] ⧸ ker (X ↦ N)`, which embeds in `S`. There `X` is
+  -- nilpotent, and `M ≡ 1` modulo `X`.
+  let φ : R[X] →+* S := (aeval N : R[X] →ₐ[R] S)
+  let T := R[X] ⧸ RingHom.ker φ
+  let q : R[X] →+* T := Ideal.Quotient.mk _
+  let ψ : T →+* S := RingHom.kerLift φ
+  have hψ (p : R[X]) : ψ (q p) = aeval N p := RingHom.kerLift_mk φ p
+  have hX : IsNilpotent (q X) := by
+    refine (IsNilpotent.map_iff (RingHom.kerLift_injective φ)).1 ?_
+    rw [show RingHom.kerLift φ (q X) = N by simpa using hψ X]
+    exact hN
+  have hdet : M.det.coeff 0 = 1 := by
+    rw [← constantCoeff_apply, RingHom.map_det, RingHom.mapMatrix_apply, hM, Matrix.det_one]
+  have hunit : IsUnit (q M.det) := by
+    have h := isUnit_aeval_of_isNilpotent hX (hdet ▸ isUnit_one)
+    rwa [show q X = Ideal.Quotient.mkₐ R (RingHom.ker φ) X from rfl, aeval_algHom_apply,
+      aeval_X_left_apply] at h
+  let I : TwoSidedIdeal T := (Ideal.span {q X}).toTwoSided
+  have hI : I.asIdeal ≤ Ring.jacobson T := by
+    rw [Ideal.asIdeal_toTwoSided, Ideal.span_singleton_le_iff_mem]
+    exact nilradical_le_jacobson T (mem_nilradical.2 hX)
+  let m : GL κ T := GeneralLinearGroup.mk'' (M.map q) (by
+    rwa [← RingHom.mapMatrix_apply, ← RingHom.map_det])
+  have hm : map I.ringCon.mk' (mkOfFintype T κ m) = 1 := by
+    have hXI : I.ringCon.mk' (q X) = 0 := by
+      rw [← TwoSidedIdeal.mem_ker, TwoSidedIdeal.ker_ringCon_mk']
+      exact Ideal.mem_toTwoSided.2 (Ideal.mem_span_singleton_self _)
+    rw [map_mkOfFintype]
+    convert map_one (mkOfFintype I.ringCon.Quotient κ)
+    ext i j
+    have hij : (M i j).coeff 0 = (1 : Matrix κ κ R) i j := congrFun₂ hM i j
+    have h : I.ringCon.mk' (q (M i j)) = (1 : Matrix κ κ I.ringCon.Quotient) i j := by
+      conv_lhs => rw [← X_mul_divX_add (M i j), hij]
+      rw [map_add, map_add, map_mul, map_mul, hXI, zero_mul, zero_add]
+      obtain rfl | hne := eq_or_ne i j <;> simp [*]
+    exact h
+  have key := congrArg (map ψ) (ofUnits_det_of_map_mk'_eq_one hI hm)
+  rw [det_mkOfFintype, map_ofUnits, map_mkOfFintype] at key
+  convert key.symm using 2
+  · ext i j
+    simp [hu, m, hψ]
+  · ext
+    simp [hv, m, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hψ]
 
 end TauCeti
