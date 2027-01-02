@@ -406,7 +406,8 @@ theorem eq_of_heart_le_of_Z_eq {σ τ : WeakPreStabilityCondition v}
     (h : (σ.slicing.tStructure 0).heart ≤ (τ.slicing.tStructure 0).heart) (hZ : σ.Z = τ.Z) :
     σ = τ :=
   (equivWeakHeartPair v).injective <| WeakHeartPair.ext
-    (TStructure.eq_of_heart_le _ (σ.slicing.bounded_tStructure 0) h) hZ
+    (by simpa using TStructure.eq_of_heart_le _ (σ.slicing.bounded_tStructure 0) h)
+    (by simpa using hZ)
 
 /-! ### Semistable objects and the zero-charge part of the heart -/
 

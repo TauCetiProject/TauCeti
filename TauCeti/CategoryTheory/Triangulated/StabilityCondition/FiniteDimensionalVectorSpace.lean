@@ -69,9 +69,9 @@ variable
 `n ↦ n z`. -/
 private lemma phase_stabilityFunction_finrank (hX : ¬ IsZero X) :
     (TStructure.stabilityFunction _ _ h).phase X = z.arg / Real.pi := by
+  rw [← (ObjectProperty.ι _).isZero_obj_iff, ObjectProperty.ι_obj] at hX
   rw [StabilityFunction.phase_apply, TStructure.stabilityFunction_centralCharge_of,
-    AddMonoidHom.comp_apply, arg_zmultiplesHom_finrank k z X.property
-      (mt (ObjectProperty.ι _).isZero_of_isZero_obj hX)]
+    AddMonoidHom.comp_apply, arg_zmultiplesHom_finrank k z X.property hX]
 
 /-- All nonzero objects of the standard heart are semistable for the central charge `n ↦ n z`, since
 they have the same phase. -/
@@ -131,8 +131,8 @@ theorem finrankMul_slicing_P_iff_mem_heart {E : DerivedCategory.Bounded (FGModul
   refine ⟨?_, fun hE ↦ or_iff_not_imp_left.2 fun hE' ↦ ?_⟩
   · rintro (hE | ⟨hE, -⟩)
     exacts [ObjectProperty.prop_of_isZero _ hE, hE]
-  · have hX : ¬ IsZero (⟨E, hE⟩ : (finrankMul.{w} k z hz).t.heart.FullSubcategory) :=
-      fun h ↦ hE' ((ObjectProperty.ι _).map_isZero h)
+  · have hX : ¬ IsZero (⟨E, hE⟩ : (finrankMul.{w} k z hz).t.heart.FullSubcategory) := by
+      rwa [← (ObjectProperty.ι _).isZero_obj_iff, ObjectProperty.ι_obj]
     exact ⟨hE, isSemistable_finrankMul hX, phase_finrankMul hX⟩
 
 /-- In the pre-stability condition of the pair, a vector space placed in degree zero lies in the

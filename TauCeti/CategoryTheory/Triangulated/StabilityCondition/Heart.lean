@@ -353,7 +353,7 @@ lemma HeartPair.toPreStabilityCondition_toHeartPair (p : HeartPair v) :
 /-- The pair of the pre-stability condition of a pair `p`, as a weak pre-stability condition, is `p`
 as a pair with a weak stability function. -/
 @[simp]
-lemma HeartPair.toWeakHeartPair_toWeakPreStabilityCondition_toPreStabilityCondition
+lemma HeartPair.toPreStabilityCondition_toWeakPreStabilityCondition_toWeakHeartPair
     (p : HeartPair v) :
     p.toPreStabilityCondition.toWeakPreStabilityCondition.toWeakHeartPair = p.toWeakHeartPair := by
   ext1 <;> simp

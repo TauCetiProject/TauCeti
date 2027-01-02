@@ -79,7 +79,7 @@ lemma stabilityFunction_centralCharge_of (X : t.heart.FullSubcategory) :
 
 /-- The stability function on the heart given by `W`, as a weak stability function, is the weak
 stability function on the heart given by `W`. This is not a `simp` lemma: it would hide
-`W.toWeakStabilityFunction` from the `simp` lemmas about it. -/
+`(t.stabilityFunction W hW).toWeakStabilityFunction` from the `simp` lemmas about it. -/
 lemma toWeakStabilityFunction_stabilityFunction :
     (t.stabilityFunction W hW).toWeakStabilityFunction =
       t.weakStabilityFunction W fun X hX h ↦ hW X hX fun h₀ ↦
