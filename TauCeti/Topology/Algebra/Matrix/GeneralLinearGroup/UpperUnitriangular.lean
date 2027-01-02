@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.Topology.Algebra.Group.Conjugacy
@@ -44,7 +45,9 @@ columns of length `n`.
 * `TauCeti.isClosed_upperUnitriangularGroup`: the closedness instance.
 * `TauCeti.continuous_upperUnitriangularOfEntries`: over a topological ring, an upper-unitriangular
   matrix depends continuously on its entries above the diagonal.
-* `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
+* `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`,
+  `TauCeti.UpperUnitriangularGroup.isSmoothCharacter_adjacentChar`: continuity and smoothness of
+  adjacent characters.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
 * `TauCeti.UpperUnitriangularGroup.finTwoContinuousMulEquiv`: the upper-unitriangular subgroup
   of `GL₂` is the additive group of the ring, as a topological group.
@@ -186,6 +189,15 @@ theorem continuous_adjacentChar {M : Type*} [Monoid M] [TopologicalSpace M] {ψ 
   exact (hψ.comp (continuous_finsetSum _ fun i _ ↦
     continuous_const.mul (hc.matrix_elem i.castSucc i.succ))).congr
       fun u ↦ (adjacentChar_apply ψ a u).symm
+
+/-- The adjacent character `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` attached to a smooth additive character `ψ` is
+smooth. -/
+theorem isSmoothCharacter_adjacentChar {A : Type*} [Monoid A] {ψ : AddChar R Aˣ}
+    (hψ : IsSmoothCharacter ψ.toMonoidHom) (a : Fin n → R) :
+    IsSmoothCharacter (adjacentChar ψ a) := by
+  let _ : TopologicalSpace Aˣ := ⊥
+  have hψ' : Continuous ψ := (isSmoothCharacter_iff_continuous.1 hψ).comp continuous_ofAdd
+  exact isSmoothCharacter_iff_continuous.2 (continuous_adjacentChar hψ' a)
 
 /-- **Splitting off the last column** is a homeomorphism: `(v, y) ↦ L(v, y) = [[v, y], [0, 1]]`
 identifies `Uₙ(R) × Rⁿ` with `Uₙ₊₁(R)` as topological spaces. -/

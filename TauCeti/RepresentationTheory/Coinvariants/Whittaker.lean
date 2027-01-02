@@ -78,6 +78,11 @@ theorem mk_self_apply (u : U) (v : V) : mk ρ ψ (ρ u v) = (ψ u : k) • mk ρ
   rw [← map_smul, ← sub_eq_zero, ← map_sub, Coinvariants.mk_eq_zero]
   exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv u v
 
+/-- The class of `ρ u v - v` in `V_{U,ψ}` is `ψ u - 1` times the class of `v`. -/
+theorem mk_self_apply_sub (u : U) (v : V) :
+    mk ρ ψ (ρ u v - v) = ((ψ u : k) - 1) • mk ρ ψ v := by
+  rw [map_sub, mk_self_apply, sub_smul, one_smul]
+
 /-- The class of `v` in `V_{U,ψ}` is zero exactly when `v` lies in the span of the vectors
 `ρ u w - ψ u • w`. -/
 theorem mk_eq_zero_iff {v : V} :
@@ -86,6 +91,13 @@ theorem mk_eq_zero_iff {v : V} :
   rw [Coinvariants.mk_eq_zero, coinvariantsKer_charTwist_inv_eq_span]
 
 variable {ρ ψ}
+
+/-- For the trivial character, two vectors have the same class in the Whittaker coinvariants exactly
+when they have the same class in the coinvariants. -/
+theorem mk_one_eq_mk_one_iff {v v' : V} :
+    mk ρ 1 v = mk ρ 1 v' ↔ Coinvariants.mk ρ v = Coinvariants.mk ρ v' := by
+  have h : (1 : U →* kˣ)⁻¹ = 1 := by ext; simp
+  rw [Coinvariants.mk_eq_iff, Coinvariants.mk_eq_iff, h, charTwist_one]
 
 /-- **The universal property of the Whittaker coinvariants**: a linear map `f` with
 `f (ρ u v) = ψ u • f v` factors through `V_{U,ψ}`. -/
