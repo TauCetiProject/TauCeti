@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.LimitingNormalCone
 public import TauCeti.Topology.MetricSpace.MetricRegularity
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 
 /-!
 # The coderivative of a set-valued map and the Mordukhovich criterion
@@ -39,6 +40,8 @@ limiting normal `(0, -w)` at `(x₀, y₀)` with `w ≠ 0`.
 * `TauCeti.neg_mem_coderivative_inverse_iff`: the coderivative of the inverse map.
 * `TauCeti.MetricallyRegularAt.norm_le_mul_norm_of_mem_coderivative`: `‖w‖ ≤ κ ‖v‖` for
   `v ∈ coderivative F x₀ y₀ w`, if `F` is metrically regular at `x₀` for `y₀` with modulus `κ`.
+* `TauCeti.HasAubinPropertyAt.norm_le_mul_norm_of_mem_coderivative`: the dual bound
+  `‖v‖ ≤ κ ‖w‖` under the Aubin property.
 * `TauCeti.exists_metricallyRegularAt_iff_coderivative`: the Mordukhovich criterion.
 * `TauCeti.exists_hasAubinPropertyAt_iff_coderivative`: the criterion for the Aubin property.
 
@@ -92,7 +95,7 @@ theorem zero_mem_coderivative_zero (h : y ∈ F x) : 0 ∈ coderivative F x y 0 
   ext <;> simp
 
 /-- The coderivative is positively homogeneous. -/
-theorem smul_mem_coderivative {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ coderivative F x y w) :
+theorem smul_mem_coderivative_smul {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ coderivative F x y w) :
     t • v ∈ coderivative F x y (t • w) := by
   rw [mem_coderivative_iff] at hv ⊢
   convert smul_mem_limitingNormalCone ht hv using 1
@@ -101,7 +104,6 @@ theorem smul_mem_coderivative {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ coderivative 
 /-- The values of the coderivative are closed. -/
 theorem isClosed_coderivative : IsClosed (coderivative F x y w) := by
   have h : Continuous fun v : StrongDual ℝ E ↦ v.coprod (-w) := by
-    simp only [← ContinuousLinearMap.comp_fst_add_comp_snd]
     fun_prop
   exact isClosed_limitingNormalCone.preimage h
 
@@ -109,13 +111,10 @@ theorem isClosed_coderivative : IsClosed (coderivative F x y w) := by
 `v ∈ coderivative F x y w`. -/
 theorem neg_mem_coderivative_inverse_iff :
     -w ∈ coderivative (fun y ↦ {x | y ∈ F x}) y x (-v) ↔ v ∈ coderivative F x y w := by
-  have key := comp_mem_limitingNormalCone_preimage_iff (ContinuousLinearEquiv.prodComm ℝ E E')
+  have key := (ContinuousLinearEquiv.prodComm ℝ E E').comp_mem_limitingNormalCone_preimage_iff
     (D := {p : E' × E | p.2 ∈ {x | p.1 ∈ F x}}) (x := (x, y))
     (w := ContinuousLinearMap.coprod (-w) (- -v))
-  have h : (ContinuousLinearMap.coprod (-w) (- -v)).comp
-      (ContinuousLinearEquiv.prodComm ℝ E E' : E × E' →L[ℝ] E' × E) = v.coprod (-w) := by
-    ext <;> simp
-  rw [h] at key
+  rw [ContinuousLinearMap.coprod_comp_prodComm, neg_neg] at key
   simpa [mem_coderivative_iff] using key.symm
 
 /-! ### Metric regularity bounds the coderivative -/
@@ -199,23 +198,23 @@ theorem MetricallyRegularAt.norm_le_mul_norm_of_mem_coderivative {κ : ℝ≥0}
   exact ge_of_tendsto (((by fun_prop : Continuous fun k : ℝ ↦ k * ‖v‖).tendsto κ).mono_left
     nhdsWithin_le_nhds) (eventually_nhdsWithin_of_forall (s := Ioi (κ : ℝ)) hk)
 
+/-- If `F` has the Aubin property with modulus `κ`, then `‖v‖ ≤ κ ‖w‖` for every
+`v ∈ coderivative F x₀ y₀ w`. -/
+theorem HasAubinPropertyAt.norm_le_mul_norm_of_mem_coderivative {κ : ℝ≥0}
+    (hF : HasAubinPropertyAt F x₀ y₀ κ) (hv : v ∈ coderivative F x₀ y₀ w) : ‖v‖ ≤ κ * ‖w‖ := by
+  -- Apply metric regularity of the inverse at larger moduli to include the case κ = 0.
+  refine ge_of_tendsto (((by fun_prop : Continuous fun k : ℝ≥0 ↦ (k : ℝ) * ‖w‖).tendsto κ).mono_left
+    nhdsWithin_le_nhds) (eventually_nhdsWithin_of_forall (s := Ioi κ) fun k hk ↦ ?_)
+  have hreg : MetricallyRegularAt (fun y ↦ {x | y ∈ F x}) y₀ x₀ k :=
+    (hF.mono (le_of_lt hk)).metricallyRegularAt (lt_of_le_of_lt zero_le hk)
+  simpa using hreg.norm_le_mul_norm_of_mem_coderivative (neg_mem_coderivative_inverse_iff.2 hv)
+
 /-! ### The Mordukhovich criterion -/
 
 section Euclidean
 
 variable {H H' : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [NormedAddCommGroup H']
   [InnerProductSpace ℝ H']
-
-/-- Fermat's rule on a set: at a local minimum on `C`, the negative of the derivative is a regular
-normal to `C`. -/
-private theorem neg_mem_regularNormalCone_of_isLocalMinOn {C : Set E} {f : E → ℝ}
-    {f' : StrongDual ℝ E} (h : IsLocalMinOn f C x) (hf : HasFDerivAt f f' x) (hx : x ∈ C) :
-    -f' ∈ regularNormalCone C x := by
-  refine mem_regularNormalCone_iff.2 ⟨hx, fun ε hε ↦ ?_⟩
-  filter_upwards [h, nhdsWithin_le_nhds (hf.isLittleO.bound hε)] with y hy hbound
-  rw [Real.norm_eq_abs, abs_le] at hbound
-  rw [neg_apply]
-  linarith [hbound.2]
 
 /-- The derivative of the function minimized on the graph. -/
 private theorem hasFDerivAt_norm_add_mul_norm_sq (T : E →L[ℝ] H) (T' : E' →L[ℝ] H') (μ : ℝ)
@@ -227,10 +226,9 @@ private theorem hasFDerivAt_norm_add_mul_norm_sq (T : E →L[ℝ] H) (T' : E' �
     T'.hasFDerivAt.comp p (hasFDerivAt_snd.sub_const z)
   have h₂ : HasFDerivAt (fun p : E × E' ↦ T (p.1 - x)) (T.comp (.fst ℝ E E')) p :=
     T.hasFDerivAt.comp p (hasFDerivAt_fst.sub_const x)
-  have h₃ := h₁.norm_sq.sqrt (by simpa using h)
-  simp only [Real.sqrt_sq (norm_nonneg _)] at h₃
-  refine (h₃.add (h₂.norm_sq.const_mul μ)).congr_fderiv ?_
-  ext u <;> simp <;> ring
+  refine ((h₁.norm h).add (h₂.norm_sq.const_mul μ)).congr_fderiv ?_
+  ext u <;> simp
+  ring
 
 /-- **The variational step.** If all solutions `x'` of `z ∈ F x'` are farther than `κ ‖y - z‖` from
 `x`, where `y ∈ F x`, then there is a regular normal to the graph near `(x, y)` whose first
@@ -240,7 +238,7 @@ private theorem exists_mem_regularNormalCone_of_forall_lt (T : E →L[ℝ] H) (T
     (hT'M : ∀ u, ‖T' u‖ ≤ M * ‖u‖) {B : Set (E × E')}
     (hK : IsCompact ({p : E × E' | p.2 ∈ F p.1} ∩ B)) (hxy : y ∈ F x) (hB : (x, y) ∈ B) {z : E'}
     (hz : ∀ x', z ∈ F x' → κ * dist y z < dist x x') :
-    ∃ p : E × E', ∃ a : H, ∃ e : H', ‖e‖ = 1 ∧ ‖a‖ ≤ 2 * M ^ 2 / κ ∧
+    ∃ p ∈ B, ∃ a : H, ∃ e : H', ‖e‖ = 1 ∧ ‖a‖ ≤ 2 * M ^ 2 / κ ∧
       dist x p.1 ≤ κ * dist y z ∧ dist p.2 z ≤ M ^ 2 * dist y z ∧
       (B ∈ 𝓝 p → (-(innerSL ℝ a).comp T).coprod (-(innerSL ℝ e).comp T') ∈
         regularNormalCone {p : E × E' | p.2 ∈ F p.1} p) := by
@@ -253,7 +251,7 @@ private theorem exists_mem_regularNormalCone_of_forall_lt (T : E →L[ℝ] H) (T
   have hε : 0 < ‖T' (y - z)‖ := pos_of_mul_pos_right hMε hM.le
   set ε := ‖T' (y - z)‖
   set μ := M ^ 4 / (κ ^ 2 * ε) with hμ
-  obtain ⟨p, ⟨hpG, -⟩, hmin⟩ := hK.exists_isMinOn ⟨(x, y), hxy, hB⟩
+  obtain ⟨p, ⟨hpG, hpB⟩, hmin⟩ := hK.exists_isMinOn ⟨(x, y), hxy, hB⟩
     (f := fun p ↦ ‖T' (p.2 - z)‖ + μ * ‖T (p.1 - x)‖ ^ 2) (by fun_prop)
   have hval : ‖T' (p.2 - z)‖ + μ * ‖T (p.1 - x)‖ ^ 2 ≤ ε := by
     simpa [ε] using isMinOn_iff.1 hmin (x, y) ⟨hxy, hB⟩
@@ -274,8 +272,8 @@ private theorem exists_mem_regularNormalCone_of_forall_lt (T : E →L[ℝ] H) (T
   have hne : T' (p.2 - z) ≠ 0 := fun h ↦ by
     have h1 : p.2 = z := by simpa [h, sub_eq_zero] using hT' (p.2 - z)
     exact (hz p.1 (h1 ▸ hpG)).not_ge hp1
-  refine ⟨p, (2 * μ) • T (p.1 - x), ‖T' (p.2 - z)‖⁻¹ • T' (p.2 - z), norm_smul_inv_norm hne, ?_,
-    hp1, hp2, fun hBp ↦ ?_⟩
+  refine ⟨p, hpB, (2 * μ) • T (p.1 - x), ‖T' (p.2 - z)‖⁻¹ • T' (p.2 - z),
+    norm_smul_inv_norm hne, ?_, hp1, hp2, fun hBp ↦ ?_⟩
   · rw [norm_smul, Real.norm_of_nonneg (by positivity), hμ, le_div_iff₀ hκ]
     have h1 := mul_le_mul_of_nonneg_left ht (by positivity : 0 ≤ 2 * M ^ 2 / (κ * ε))
     calc _ = 2 * M ^ 2 / (κ * ε) * (M ^ 2 * ‖T (p.1 - x)‖) := by field_simp
@@ -285,8 +283,8 @@ private theorem exists_mem_regularNormalCone_of_forall_lt (T : E →L[ℝ] H) (T
         {p : E × E' | p.2 ∈ F p.1} p := by
       filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hBp] with q hq hqB
       exact isMinOn_iff.1 hmin q ⟨hq, hqB⟩
-    convert neg_mem_regularNormalCone_of_isLocalMinOn hloc
-      (hasFDerivAt_norm_add_mul_norm_sq T T' μ hne) hpG using 1
+    convert hloc.neg_mem_regularNormalCone
+      (hasFDerivAt_norm_add_mul_norm_sq T T' μ hne).hasFDerivWithinAt hpG using 1
     ext <;> simp
 
 /-- One constant for the bounds between two pairs of norms. -/
@@ -329,7 +327,7 @@ private theorem exists_mem_regularNormalCone_of_forall_not [FiniteDimensional �
   have hK : IsCompact ({p : E × E' | p.2 ∈ F p.1} ∩ closedBall (x₀, y₀) r) := by
     have := FiniteDimensional.proper_real (E × E')
     exact (isCompact_closedBall (x₀, y₀) r).of_isClosed_subset hcl inter_subset_right
-  obtain ⟨p, a, e, he, ha, hp1, hp2, hn⟩ := exists_mem_regularNormalCone_of_forall_lt
+  obtain ⟨p, -, a, e, he, ha, hp1, hp2, hn⟩ := exists_mem_regularNormalCone_of_forall_lt
     (T : E →L[ℝ] H) (T' : E' →L[ℝ] H') hκ0 hTM hTM' hTM'' hK hxy
     (mem_closedBall.2 (max_le (hx.le.trans hρr) (hy.le.trans hρr))) hfar
   have hp : dist p (x₀, y₀) ≤ min δ (r / 2) := by
@@ -342,12 +340,6 @@ private theorem exists_mem_regularNormalCone_of_forall_not [FiniteDimensional �
   refine ⟨p, a, e, he, ha.trans_eq (by rw [hκ]; field_simp), hp.trans (min_le_left _ _), hn ?_⟩
   exact closedBall_mem_nhds_of_mem (mem_ball.2 (hp.trans_lt ((min_le_right _ _).trans_lt
     (half_lt_self hr))))
-
-private theorem continuous_coprod_neg_innerSL (T : E →L[ℝ] H) (T' : E' →L[ℝ] H') :
-    Continuous fun q : H × H' ↦
-      (-(innerSL ℝ q.1).comp T).coprod (-(innerSL ℝ q.2).comp T') := by
-  simp only [← ContinuousLinearMap.comp_fst_add_comp_snd]
-  fun_prop
 
 end Euclidean
 
@@ -375,7 +367,10 @@ theorem exists_metricallyRegularAt_iff_coderivative (hy₀ : y₀ ∈ F x₀)
   obtain ⟨e₀, he₀, φ, hφ, hlim⟩ := (isCompact_sphere (0 : EuclideanSpace ℝ _) 1).tendsto_subseq
     fun n ↦ mem_sphere_zero_iff_norm.2 (he n)
   set w : StrongDual ℝ E' := (innerSL ℝ e₀).comp (T' : E' →L[ℝ] _) with hw
-  have hcont := continuous_coprod_neg_innerSL T.toContinuousLinearMap T'.toContinuousLinearMap
+  have hcont : Continuous fun q : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ×
+      EuclideanSpace ℝ (Fin (Module.finrank ℝ E')) ↦
+      (-(innerSL ℝ q.1).comp T.toContinuousLinearMap).coprod
+        (-(innerSL ℝ q.2).comp T'.toContinuousLinearMap) := by fun_prop
   have hmem : (0 : StrongDual ℝ E) ∈ coderivative F x₀ y₀ w := by
     refine mem_coderivative_iff.2 (mem_limitingNormalCone_iff_mem_closure.2 ⟨hy₀, ?_⟩)
     have h1 := (hp'.comp hφ.tendsto_atTop).prodMk_nhds
@@ -393,24 +388,19 @@ radius about `(x₀, y₀)`. Then `F` has the Aubin property at `x₀` for
 theorem exists_hasAubinPropertyAt_iff_coderivative
     (hcl : ∃ r > 0, IsClosed ({p : E × E' | p.2 ∈ F p.1} ∩ closedBall (x₀, y₀) r)) :
     (∃ κ : ℝ≥0, HasAubinPropertyAt F x₀ y₀ κ) ↔ coderivative F x₀ y₀ 0 = {0} := by
-  by_cases hy₀ : y₀ ∈ F x₀
-  swap
-  · exact iff_of_false (fun ⟨_, h⟩ ↦ hy₀ h.mem) (by simp [hy₀])
+  rw [eq_singleton_iff_unique_mem]
+  refine ⟨fun ⟨κ, hκ⟩ ↦ ⟨zero_mem_coderivative_zero hκ.mem, fun v hv ↦ by
+    simpa using hκ.norm_le_mul_norm_of_mem_coderivative hv⟩, fun ⟨hzero, h⟩ ↦ ?_⟩
+  have hy₀ := mem_of_mem_coderivative hzero
   obtain ⟨r, hr, hcl⟩ := hcl
   have hcl' : IsClosed ({p : E' × E | p.2 ∈ {x | p.1 ∈ F x}} ∩ closedBall (y₀, x₀) r) := by
     convert hcl.preimage continuous_swap using 1
     ext p
     simp [Prod.dist_eq, max_comm]
-  have h1 : (∃ κ : ℝ≥0, HasAubinPropertyAt F x₀ y₀ κ) ↔
-      ∃ κ : ℝ≥0, MetricallyRegularAt (fun y ↦ {x | y ∈ F x}) y₀ x₀ κ :=
-    ⟨fun ⟨κ, h⟩ ↦ ⟨κ + 1, (h.mono le_self_add).metricallyRegularAt (by positivity)⟩,
-      fun ⟨κ, h⟩ ↦ ⟨κ, h.hasAubinPropertyAt⟩⟩
-  rw [h1, exists_metricallyRegularAt_iff_coderivative (F := fun y ↦ {x | y ∈ F x}) hy₀
-    ⟨r, hr, hcl'⟩, eq_singleton_iff_unique_mem, and_iff_right (zero_mem_coderivative_zero hy₀)]
-  refine ⟨fun h v hv ↦ ?_, fun h v hv ↦ ?_⟩
-  · refine neg_eq_zero.1 (h (-v) ?_)
-    simpa using neg_mem_coderivative_inverse_iff.2 hv
-  · refine neg_eq_zero.1 (h (-v) (neg_mem_coderivative_inverse_iff.1 ?_))
-    simpa using hv
+  obtain ⟨κ, hκ⟩ := (exists_metricallyRegularAt_iff_coderivative
+    (F := fun y ↦ {x | y ∈ F x}) hy₀ ⟨r, hr, hcl'⟩).2 fun v hv ↦ by
+      refine neg_eq_zero.1 (h (-v) (neg_mem_coderivative_inverse_iff.1 ?_))
+      simpa using hv
+  exact ⟨κ, hκ.hasAubinPropertyAt⟩
 
 end TauCeti

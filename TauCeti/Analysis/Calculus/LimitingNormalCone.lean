@@ -50,9 +50,11 @@ limits of ε-normals as ε decreases to zero.
 * `TauCeti.regularNormalCone_eq_polar_and_isClosed_limitingNormalCone`: in a proper space,
   the conjunction of `regularNormalCone_eq_polar`, `isClosed_limitingNormalCone` and
   `regularNormalCone_subset_limitingNormalCone`.
-* `TauCeti.comp_mem_regularNormalCone_preimage_iff`,
-  `TauCeti.comp_mem_limitingNormalCone_preimage_iff`: the normals to the preimage of a set under a
-  continuous linear equivalence.
+* `ContinuousLinearMap.comp_mem_regularNormalCone_preimage` pulls regular normals back along
+  continuous linear maps.
+* `ContinuousLinearEquiv.comp_mem_regularNormalCone_preimage_iff`,
+  `ContinuousLinearEquiv.comp_mem_limitingNormalCone_preimage_iff`: the normals to the preimage
+  of a set under a continuous linear equivalence.
 * `Convex.regularNormalCone_eq_normalCone`, `Convex.limitingNormalCone_eq_normalCone`: for a convex
   set both cones are the normal cone of convex analysis, `TauCeti.normalCone C x`.
 
@@ -284,26 +286,31 @@ section Equiv
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (e : E ≃L[ℝ] F) {D : Set F}
   {w : StrongDual ℝ F}
 
-private theorem comp_mem_regularNormalCone_preimage (h : w ∈ regularNormalCone D (e x)) :
-    w.comp (e : E →L[ℝ] F) ∈ regularNormalCone (e ⁻¹' D) x := by
+/-- A continuous linear map pulls regular normals back to regular normals of the preimage. -/
+theorem _root_.ContinuousLinearMap.comp_mem_regularNormalCone_preimage
+    (A : E →L[ℝ] F) {w : StrongDual ℝ F}
+    (h : w ∈ regularNormalCone D (A x)) :
+    w.comp A ∈ regularNormalCone (A ⁻¹' D) x := by
   refine ⟨h.1, fun ε hε ↦ ?_⟩
-  have hc : 0 < ‖(e : E →L[ℝ] F)‖ + 1 := by positivity
-  have ht : Tendsto e (𝓝[e ⁻¹' D] x) (𝓝[D] (e x)) :=
-    e.continuous.continuousWithinAt.tendsto_nhdsWithin (mapsTo_preimage e D)
+  have hc : 0 < ‖A‖ + 1 := by positivity
+  have ht : Tendsto A (𝓝[A ⁻¹' D] x) (𝓝[D] (A x)) :=
+    A.continuous.continuousWithinAt.tendsto_nhdsWithin (mapsTo_preimage A D)
   filter_upwards [ht.eventually (h.2 _ (div_pos hε hc))] with y hy
   rw [← map_sub] at hy
   refine hy.trans ?_
   rw [div_mul_eq_mul_div, div_le_iff₀ hc, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ hε.le
   rw [mul_comm]
-  exact (e : E →L[ℝ] F).le_of_opNorm_le (by linarith) _
+  exact A.le_of_opNorm_le (by linarith) _
 
 /-- Regular normals to the preimage of a set under a continuous linear equivalence `e` are the
 regular normals to the set, composed with `e`. -/
-theorem comp_mem_regularNormalCone_preimage_iff :
+@[simp]
+theorem _root_.ContinuousLinearEquiv.comp_mem_regularNormalCone_preimage_iff :
     w.comp (e : E →L[ℝ] F) ∈ regularNormalCone (e ⁻¹' D) x ↔ w ∈ regularNormalCone D (e x) := by
-  refine ⟨fun h ↦ ?_, comp_mem_regularNormalCone_preimage e⟩
-  have h' := comp_mem_regularNormalCone_preimage e.symm (D := e ⁻¹' D) (x := e x)
+  refine ⟨fun h ↦ ?_, e.toContinuousLinearMap.comp_mem_regularNormalCone_preimage⟩
+  have h' := e.symm.toContinuousLinearMap.comp_mem_regularNormalCone_preimage
+    (D := e ⁻¹' D) (x := e x)
     (w := w.comp (e : E →L[ℝ] F)) (by simpa using h)
   rw [← preimage_comp] at h'
   simpa [ContinuousLinearMap.comp_assoc] using h'
@@ -312,14 +319,15 @@ private theorem comp_mem_limitingNormalCone_preimage (h : w ∈ limitingNormalCo
     w.comp (e : E →L[ℝ] F) ∈ limitingNormalCone (e ⁻¹' D) x := by
   obtain ⟨hx, u, v, huv, hu, hv⟩ := h
   refine ⟨hx, e.symm ∘ u, fun n ↦ (v n).comp (e : E →L[ℝ] F), fun n ↦
-    ⟨by simpa using (huv n).1, (comp_mem_regularNormalCone_preimage_iff e).2
+    ⟨by simpa using (huv n).1, e.comp_mem_regularNormalCone_preimage_iff.2
       (by simpa using (huv n).2)⟩, ?_, ?_⟩
   · simpa using (e.symm.continuous.tendsto _).comp hu
   · exact (((ContinuousLinearMap.compL ℝ E F ℝ).flip (e : E →L[ℝ] F)).continuous.tendsto w).comp hv
 
 /-- Limiting normals to the preimage of a set under a continuous linear equivalence `e` are the
 limiting normals to the set, composed with `e`. -/
-theorem comp_mem_limitingNormalCone_preimage_iff :
+@[simp]
+theorem _root_.ContinuousLinearEquiv.comp_mem_limitingNormalCone_preimage_iff :
     w.comp (e : E →L[ℝ] F) ∈ limitingNormalCone (e ⁻¹' D) x ↔ w ∈ limitingNormalCone D (e x) := by
   refine ⟨fun h ↦ ?_, comp_mem_limitingNormalCone_preimage e⟩
   have h' := comp_mem_limitingNormalCone_preimage e.symm (D := e ⁻¹' D) (x := e x)
