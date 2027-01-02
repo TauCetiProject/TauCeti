@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Integral.Pi
@@ -100,8 +101,7 @@ theorem hasSum_integral_integral_pi_tilted {y : S → Ω → ℝ}
       ∂Measure.pi (fun _ ↦ μ.tilted (y · ω))‖ ≤ |M| * (|ξ s ω| * (μ.tilted (y · ω)).real {s}) := by
     rw [norm_smul, norm_eq_abs, mul_left_comm]
     exact mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans
-      (TauCeti.integral_norm_indicator_eval_mem_le (.of_forall hφ) r₀
-        (measurableSet_singleton s))) (abs_nonneg _)
+      (TauCeti.integral_norm_indicator_eval_mem_le (.of_forall hφ) r₀ {s})) (abs_nonneg _)
   have hF (s : S) : Integrable (fun ω ↦ ξ s ω • ∫ σ, {σ | σ r₀ = s}.indicator φ σ
       ∂Measure.pi (fun _ ↦ μ.tilted (y · ω))) P :=
     ((hi s).const_mul |M|).mono' ((hξ s).smul ((stronglyMeasurable_integral_pi_tilted _
@@ -117,8 +117,11 @@ theorem hasSum_integral_integral_pi_tilted {y : S → Ω → ℝ}
     with ω hω
   have hφm : AEStronglyMeasurable φ (Measure.pi fun _ ↦ μ.tilted (y · ω)) :=
     StronglyMeasurable.of_discrete.aestronglyMeasurable
-  exact (hφm.hasSum_integral_pi_smul_indicator_eval (.of_forall hφ) r₀
-    (ξ := fun s ↦ ξ s ω) hω).tsum_eq.symm
+  have hξω : Integrable (fun s ↦ ξ s ω) (μ.tilted (y · ω)) := by
+    rw [← Measure.sum_smul_dirac (μ.tilted (y · ω))]
+    exact integrable_sum_dirac (fun s ↦ measure_ne_top _ _)
+      (by simpa only [measureReal_def, norm_eq_abs, mul_comm] using hω)
+  exact (hφm.hasSum_integral_pi_smul_indicator_eval (.of_forall hφ) r₀ hξω).tsum_eq.symm
 
 /-- The expected mean of a bounded function of the replicas is the sum over the values `s` of the
 replica `σ r₀`. -/

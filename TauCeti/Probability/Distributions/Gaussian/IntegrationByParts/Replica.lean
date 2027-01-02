@@ -26,9 +26,9 @@ import TauCeti.Probability.RandomField.IntegrableExp
 # Gaussian integration by parts for replicas
 
 Let `S` be a countable set with a measure `μ`, and let `(x, y)` be a pair of jointly Gaussian fields
-on `S`, whose variances are uniformly bounded. The field `y` tilts `μ`: let `⟨·⟩` be the mean under independent samples ("replicas")
-`σ r`, `r : R`, of the random law `μ.tilted y`, which is proportional to `exp (y s) dμ(s)`. For a
-bounded function `φ` of `n` replicas, this file proves
+on `S`, whose variances are uniformly bounded. The field `y` tilts `μ`: let `⟨·⟩` be the mean under
+independent samples ("replicas") `σ r`, `r : R`, of the random law `μ.tilted y`, which is
+proportional to `exp (y s) dμ(s)`. For a bounded function `φ` of `n` replicas, this file proves
 
 `E ⟨(x (σ r₀) - E x (σ r₀)) φ(σ)⟩ = E ⟨(∑ r, C(σ r₀, σ r) - n C(σ r₀, τ)) φ(σ)⟩`,
 
@@ -54,8 +54,8 @@ the limit for countable `S`. We argue directly. Write `y = Z + a W` with `Z` ind
 (`ProbabilityTheory.IsGaussianProcess.map_sub_mul_prodMk`).
 Given `Z`, the mean `⟨φ⟩` is a differentiable function of the real variable `W`, whose derivative is
 `MeasureTheory.AEStronglyMeasurable.hasDerivAt_integral_pi_tilted_add_mul`, so the integration by
-parts formula for one Gaussian variable suffices. The formula for `x (σ r₀)` is the sum over `s` of the formulas for
-`W = x s` and the function `φ` restricted to `σ r₀ = s`.
+parts formula for one Gaussian variable suffices. The formula for `x (σ r₀)` is the sum over `s` of
+the formulas for `W = x s` and the function `φ` restricted to `σ r₀ = s`.
 
 The means of `x` and `y` are arbitrary, and nothing is assumed about `μ`. If `exp (y s)` is not
 `μ`-integrable, then `μ.tilted y = 0`. If `∫ exp (E y s) dμ(s) = ∞`, this happens almost surely
@@ -119,10 +119,7 @@ private theorem hasDerivAt_integral_pi_tilted_add_mul_div (V : ℝ)
     StronglyMeasurable.of_discrete.aestronglyMeasurable
   refine (hm.hasDerivAt_integral_pi_tilted_add_mul (f := z) (t₀ := w) (.of_forall haK)
     hi).congr_deriv ?_
-  have hsum (σ : R → S) : ‖∑ r, c (σ r) / V‖ ≤ Fintype.card R * (K / |V|) :=
-    (norm_sum_le_of_le _ fun r _ ↦ haK (σ r)).trans_eq (by simp)
-  rw [← hci.integral_pi_option_sub_smul hi (hi.bdd_smul _
-    StronglyMeasurable.of_discrete.aestronglyMeasurable (.of_forall hsum)), ← integral_smul]
+  rw [← hci.integral_pi_option_sub_smul hi, ← integral_smul]
   refine integral_congr_ae (.of_forall fun τ ↦ ?_)
   simp only [smul_smul, div_eq_inv_mul, mul_sub, Finset.mul_sum, mul_left_comm]
 

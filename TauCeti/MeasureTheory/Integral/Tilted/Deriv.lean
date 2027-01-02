@@ -20,9 +20,11 @@ import TauCeti.MeasureTheory.Measure.Tilted
 
 Let `g` be `μ`-almost everywhere strongly measurable and essentially bounded, and let `φ` be
 integrable for the tilted measure `μ.tilted (f + t₀ g)`. Then the mean of `φ` under
-`μ.tilted (f + t g)` is differentiable in `t` at `t₀`, and its derivative is the covariance of `g` and `φ` under this measure:
-`d/dt ⟨φ⟩ = ⟨g φ⟩ - ⟨g⟩ ⟨φ⟩`. For `n` independent samples ("replicas") of the tilted measure and a
-function `φ` of all of them that is integrable for their joint law at `t₀`, this becomes `d/dt ⟨φ⟩ = ⟨(∑ r, g (σ r) - n ⟨g⟩) φ⟩`.
+`μ.tilted (f + t g)` is differentiable in `t` at `t₀`, and its derivative is the covariance of `g`
+and `φ` under this measure: `d/dt ⟨φ⟩ = ⟨g φ⟩ - ⟨g⟩ ⟨φ⟩`. For `n` independent samples ("replicas")
+of the tilted measure and a function `φ` of all of them that is integrable for their joint law at
+`t₀`, this becomes
+`d/dt ⟨φ⟩ = ⟨(∑ r, g (σ r) - n ⟨g⟩) φ⟩`.
 
 If `exp ∘ f` is not integrable, all the tilted measures are zero, and the formulas are still true.
 
@@ -62,8 +64,8 @@ private theorem hasDerivAt_integral_tilted_mul [IsProbabilityMeasure μ]
 /-- **The derivative of a mean under a tilted measure.** Let `g` be `μ`-almost everywhere
 strongly measurable and essentially bounded, and let `φ` be integrable for `μ.tilted (f + t₀ g)`.
 The mean of `φ` under `μ.tilted (f + t g)` has the derivative `⟨g φ⟩ - ⟨g⟩ ⟨φ⟩` at `t = t₀`, where
-`⟨·⟩` is the mean under `μ.tilted (f + t₀ g)`. Nothing is assumed on `f`: if `exp ∘ f` is not integrable, all these
-measures are zero. -/
+`⟨·⟩` is the mean under `μ.tilted (f + t₀ g)`. Nothing is assumed on `f`: if `exp ∘ f`
+is not integrable, all these measures are zero. -/
 theorem AEStronglyMeasurable.hasDerivAt_integral_tilted_add_mul (hg : AEStronglyMeasurable g μ)
     (hgK : ∀ᵐ x ∂μ, |g x| ≤ K) {φ : α → F} {t₀ : ℝ}
     (hφ : Integrable φ (μ.tilted fun x ↦ f x + t₀ * g x)) :
@@ -100,9 +102,8 @@ variable {R : Type*} [Fintype R]
 /-- **The derivative of a mean over replicas.** Let `⟨·⟩` be the mean over independent samples
 `σ r`, `r : R`, of the tilted measure `μ.tilted (f + t g)`, where `g` is `μ`-almost everywhere
 strongly measurable and essentially bounded. Let `φ` be integrable for the joint law of the samples
-at `t = t₀`. The derivative of `⟨φ⟩` at `t₀` is `⟨(∑ r, g (σ r) - n ⟨g⟩) φ⟩`, where `n` is the number
-of samples. Nothing is assumed
-on `f`. -/
+at `t = t₀`. The derivative of `⟨φ⟩` at `t₀` is `⟨(∑ r, g (σ r) - n ⟨g⟩) φ⟩`, where `n` is the
+number of samples. Nothing is assumed on `f`. -/
 theorem AEStronglyMeasurable.hasDerivAt_integral_pi_tilted_add_mul (hg : AEStronglyMeasurable g μ)
     (hgK : ∀ᵐ x ∂μ, |g x| ≤ K) {φ : (R → α) → F} {t₀ : ℝ}
     (hφ : Integrable φ (Measure.pi fun _ ↦ μ.tilted fun x ↦ f x + t₀ * g x)) :

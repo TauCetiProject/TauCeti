@@ -35,8 +35,9 @@ weighted exponential integrand is integrable at every parameter
 (`TauCeti.integrable_exp_inner_smul`; for a finite measure and the weight `1`,
 `TauCeti.integrable_exp_inner`), and the integral may be differentiated under the integral sign
 (`TauCeti.hasFDerivAt_integral_exp_inner_smul`). For a real parameter and a real statistic, the
-derivative is `MeasureTheory.AEStronglyMeasurable.hasDerivAt_integral_exp_mul_smul`. Both are cases of the statements for an a.e.
-bounded family of continuous linear functionals over `ℝ` or `ℂ`
+derivative is `MeasureTheory.AEStronglyMeasurable.hasDerivAt_integral_exp_mul_smul`. The first two
+are cases of the statements for an a.e. bounded family of continuous linear functionals over `ℝ` or
+`ℂ`
 (`TauCeti.integrable_exp_apply_smul`, `TauCeti.hasFDerivAt_integral_exp_apply_smul`). For a
 measure that is not finite the exponential is bounded below by a positive constant, so its integral
 is the junk value `0` (`TauCeti.integral_exp_inner_eq_zero_of_not_isFiniteMeasure`); in particular
