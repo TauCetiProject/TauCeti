@@ -158,9 +158,7 @@ private theorem exists_schwartzMap_fourierMultiplierCLM_eq (hψ : IsDyadicFamily
     ∃ σ : 𝓢(E, ℂ), (⇑σ = fun ξ ↦ ψ j ξ • g ξ) ∧ ∀ u : 𝓢'(E, F),
       fourierMultiplierCLM F g (fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) =
         fourierMultiplierCLM F σ u := by
-  obtain ⟨σ, hσ⟩ : ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ ψ j ξ • g ξ :=
-    ⟨((hψ.hasCompactSupport j).smul_right (f' := g)).toSchwartzMap ((hψ.contDiff j).smul hg.1),
-      funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
+  obtain ⟨σ, hσ⟩ := hψ.exists_schwartzMap_coe_eq_smul hg.1 j
   have hmul : (fun ξ ↦ (ψ j ξ : ℂ)) * g = fun ξ ↦ ψ j ξ • g ξ :=
     funext fun ξ ↦ by rw [Pi.mul_apply, Complex.real_smul]
   refine ⟨σ, hσ, fun u ↦ ?_⟩
@@ -261,10 +259,7 @@ theorem exists_eLpNorm_fourierMultiplierCLM_smul_sub_smul_le [CompleteSpace F]
   refine (hC (g := fun _ ↦ 1) (.const 1)
     (fun i _ ↦ norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow (1 : ℂ) i) j hf h fh u w hfh
     (by simpa using hu) (by simpa using hw)).trans_eq ?_
-  have h2 : (2 : ℝ) ^ (((0 : ℝ) - 1) * j) = (2 ^ j)⁻¹ := by
-    rw [zero_sub, neg_one_mul, Real.rpow_neg zero_le_two, Real.rpow_natCast]
-  rw [norm_one, mul_one, h2, ENNReal.ofReal_mul' (by positivity),
-    ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
+  simp [ENNReal.ofReal_mul', Real.rpow_neg, ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_pow,
     ENNReal.ofNNReal_toNNReal]
 
 variable (F) in

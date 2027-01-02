@@ -24,8 +24,9 @@ radius tends to infinity with `t`.
 * `TauCeti.IsDyadicFamily.hasTemperateGrowth` and
   `TauCeti.IsDyadicFamily.hasTemperateGrowth_ofReal`: the pieces of a dyadic family have temperate
   growth, as real-valued and as complex-valued functions.
-* `TauCeti.IsDyadicFamily.exists_schwartzMap_coe_eq`: the pieces of a dyadic family are Schwartz
-  functions.
+* `TauCeti.IsDyadicFamily.exists_schwartzMap_coe_eq` and
+  `TauCeti.IsDyadicFamily.exists_schwartzMap_coe_eq_smul`: the pieces of a dyadic family, and their
+  products with smooth functions, are Schwartz functions.
 * `TauCeti.IsDyadicPartition.hasSum_smulLeftCLM`: `∑ⱼ ψⱼ f = f` in `𝓢(E, F)`.
 * `TauCeti.IsDyadicTelescope.toSchwartzMap`: the cutoff function of a dyadic partition, as a complex
   Schwartz function supported in the ball of radius `R`.
@@ -38,7 +39,7 @@ radius tends to infinity with `t`.
 public section
 
 open Metric
-open scoped SchwartzMap
+open scoped ContDiff SchwartzMap
 
 namespace TauCeti
 
@@ -59,12 +60,16 @@ theorem IsDyadicFamily.hasTemperateGrowth_ofReal (hψ : IsDyadicFamily ψ) (j : 
     (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth :=
   Complex.hasTemperateGrowth_ofReal.comp (hψ.hasTemperateGrowth j)
 
+/-- The product of a piece of a dyadic family with any smooth function is a Schwartz function. -/
+theorem IsDyadicFamily.exists_schwartzMap_coe_eq_smul [ProperSpace E] (hψ : IsDyadicFamily ψ)
+    {g : E → F} (hg : ContDiff ℝ ∞ g) (j : ℕ) : ∃ σ : 𝓢(E, F), ⇑σ = fun ξ ↦ ψ j ξ • g ξ :=
+  ⟨((hψ.hasCompactSupport j).smul_right (f' := g)).toSchwartzMap ((hψ.contDiff j).smul hg),
+    funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
+
 /-- Each piece of a dyadic family is a Schwartz function. -/
 theorem IsDyadicFamily.exists_schwartzMap_coe_eq [ProperSpace E] (hψ : IsDyadicFamily ψ)
-    (j : ℕ) : ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ (ψ j ξ : ℂ) :=
-  ⟨((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j)),
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
+    (j : ℕ) : ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ (ψ j ξ : ℂ) := by
+  simpa using hψ.exists_schwartzMap_coe_eq_smul (contDiff_const (c := (1 : ℂ))) j
 
 /-- **A dyadic partition of unity converges in Schwartz space:** for every Schwartz function `f`,
 the series `∑ⱼ ψⱼ f` converges unconditionally to `f` in `𝓢(E, F)`. -/
