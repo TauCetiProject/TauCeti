@@ -86,6 +86,10 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
   Press, 1992, Chapter V, §2.
 * J. Jacod, A. N. Shiryaev, *Limit theorems for stochastic processes*, second edition, Springer,
   2003, Chapter I, §3b.
+
+`IsPredictableCompensator.finsetSum` is adapted from `IsCompensator.finsetSum` of the same commit,
+Copyright (c) 2026 Rémy Degenne: file `BrownianMotion/HilbertSemimartingale/Decomposition.lean` by
+Rémy Degenne.
 -/
 
 public section
