@@ -36,9 +36,11 @@ A map `z ↦ (φ i (z i))ᵢ` which acts on each coordinate has derivative `v �
 
 ## Main declarations
 
-* `DifferentiableWithinAt.comp_update`: the slice of a function differentiable within a set, within
-  any set of coordinates which `update y i` maps into it.
-* `DifferentiableAt.comp_update`: the slice of a function differentiable at a point.
+* `HasFDerivWithinAt.comp_update`, `DifferentiableWithinAt.comp_update`: the derivative of the slice
+  of a function differentiable within a set, within any set of coordinates which `update y i` maps
+  into it.
+* `HasFDerivAt.comp_update`, `DifferentiableAt.comp_update`: the derivative of the slice of a
+  function differentiable at a point.
 * `HasDerivAt.hasFDerivAt_comp_eval`: the derivative of a function `z ↦ χ (z i)` of one coordinate.
 * `TauCeti.hasFDerivAt_piMap`: the derivative of `Pi.map φ` is `ContinuousLinearMap.piMap` of those
   of the `φ i`.
@@ -84,14 +86,14 @@ variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [DecidableEq ι] {E : 
   {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
   {f : (∀ i, E i) → F} {y : ∀ i, E i}
 
-/-- A function differentiable within `s` at `y` is differentiable in its `i`-th variable: the slice
-`x ↦ f (update y i x)` is differentiable at `y i` within any set `t` that `update y i` maps into
-`s`. -/
-theorem _root_.DifferentiableWithinAt.comp_update {s : Set (∀ i, E i)}
-    (h : DifferentiableWithinAt 𝕜 f s y) (i : ι) {t : Set (E i)}
+/-- **The derivative of a slice.** If `f` has derivative `f'` within `s` at `y`, then the slice
+`x ↦ f (update y i x)` has derivative `v ↦ f' (Pi.single i v)` at `y i` within any set `t` that
+`update y i` maps into `s`. -/
+theorem _root_.HasFDerivWithinAt.comp_update {f' : (∀ i, E i) →L[𝕜] F} {s : Set (∀ i, E i)}
+    (h : HasFDerivWithinAt f f' s y) (i : ι) {t : Set (E i)}
     (hst : Set.MapsTo (update y i) t s) :
-    DifferentiableWithinAt 𝕜 (fun x => f (update y i x)) t (y i) := by
-  obtain ⟨f', hf'⟩ := h
+    HasFDerivWithinAt (fun x ↦ f (update y i x)) (f' ∘L ContinuousLinearMap.single 𝕜 E i) t
+      (y i) := by
   have hsub (x : E i) : update y i x - y = ContinuousLinearMap.single 𝕜 E i (x - y i) := by
     rw [ContinuousLinearMap.single_apply, Pi.update_eq_sub_add_single i y x, Pi.single_sub]
     abel
@@ -100,19 +102,32 @@ theorem _root_.DifferentiableWithinAt.comp_update {s : Set (∀ i, E i)}
       (continuous_const.update i continuous_id :
         Continuous (update y i)).continuousWithinAt (x := y i)
         |>.tendsto_nhdsWithin hst
-  refine (?_ : HasFDerivWithinAt (fun x => f (update y i x))
-    (f'.comp (ContinuousLinearMap.single 𝕜 E i)) t (y i)).differentiableWithinAt
   rw [hasFDerivWithinAt_iff_isLittleOTVS]
-  refine (((hf'.isLittleOTVS.comp_tendsto hlim).congr_left fun x ↦ ?_).congr_right hsub)
+  refine (((h.isLittleOTVS.comp_tendsto hlim).congr_left fun x ↦ ?_).congr_right hsub)
     |>.trans_isBigOTVS (ContinuousLinearMap.single 𝕜 E i).isBigOTVS_comp
   rw [Function.comp_apply, hsub, update_eq_self, ContinuousLinearMap.comp_apply]
+
+/-- **The derivative of a slice at a point.** If `f` has derivative `f'` at `y`, then the slice
+`x ↦ f (update y i x)` has derivative `v ↦ f' (Pi.single i v)` at `y i`. -/
+theorem _root_.HasFDerivAt.comp_update {f' : (∀ i, E i) →L[𝕜] F} (h : HasFDerivAt f f' y) (i : ι) :
+    HasFDerivAt (fun x ↦ f (update y i x)) (f' ∘L ContinuousLinearMap.single 𝕜 E i) (y i) := by
+  simpa only [hasFDerivWithinAt_univ] using
+    h.hasFDerivWithinAt.comp_update i (Set.mapsTo_univ _ Set.univ)
+
+/-- A function differentiable within `s` at `y` is differentiable in its `i`-th variable: the slice
+`x ↦ f (update y i x)` is differentiable at `y i` within any set `t` that `update y i` maps into
+`s`. -/
+theorem _root_.DifferentiableWithinAt.comp_update {s : Set (∀ i, E i)}
+    (h : DifferentiableWithinAt 𝕜 f s y) (i : ι) {t : Set (E i)}
+    (hst : Set.MapsTo (update y i) t s) :
+    DifferentiableWithinAt 𝕜 (fun x => f (update y i x)) t (y i) :=
+  (h.hasFDerivWithinAt.comp_update i hst).differentiableWithinAt
 
 /-- A function differentiable at `y` is differentiable in its `i`-th variable: the slice
 `x ↦ f (update y i x)` is differentiable at `y i`. -/
 theorem _root_.DifferentiableAt.comp_update (h : DifferentiableAt 𝕜 f y) (i : ι) :
-    DifferentiableAt 𝕜 (fun x => f (update y i x)) (y i) := by
-  simpa only [differentiableWithinAt_univ] using
-    h.differentiableWithinAt.comp_update i (Set.mapsTo_univ _ Set.univ)
+    DifferentiableAt 𝕜 (fun x => f (update y i x)) (y i) :=
+  (h.hasFDerivAt.comp_update i).differentiableAt
 
 end Update
 

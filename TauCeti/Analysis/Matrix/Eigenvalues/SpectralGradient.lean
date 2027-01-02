@@ -37,10 +37,11 @@ homogeneous of degree one (Euler's identity).
 
 For `f` symmetric near `λ(A)` the gradient does not depend on the eigenbasis: the weights
 `∂ᵢ f(λ(A))` agree on each eigenvalue cluster, so `∇F_f(A)` acts on every eigenvector for `λₖ(A)` as
-multiplication by `∂ₖ f(λ(A))`, and `∇F_f(A) = V diag(∂ f(λ(A))) V*` for every unitary `V`
-diagonalizing `A` with the eigenvalues in any order. Consequently `∇F_f(U A U*) = U ∇F_f(A) U*` for
-unitary `U`. The gradient of the trace is the identity, that of `tr(A²)` is `2A`, and that of the
-determinant is the adjugate `adj A`, which is `det(A) A⁻¹` at an invertible `A`.
+multiplication by `∂ₖ f(λ(A))`. If the columns of a unitary `V` are eigenvectors of `A` in any
+order, the `i`-th one for the eigenvalue `λ_{σ i}(A)`, then `∇F_f(A) = V diag(∂_{σ i} f(λ(A))) V*`.
+Consequently `∇F_f(U A U*) = U ∇F_f(A) U*` for unitary `U`. The gradient of the trace is the
+identity, that of `tr(A²)` is `2A`, and that of the determinant is the adjugate `adj A`, which is
+`det(A) A⁻¹` at an invertible `A`.
 
 ## Main definitions
 

@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.Deriv.Comp.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
@@ -65,8 +66,7 @@ theorem hasDerivAt_comp_update {f : (ι → ℂ) → E} {z : ι → ℂ} {i : ι
     (hf : DifferentiableAt ℂ f (update z i s)) :
     HasDerivAt (fun s ↦ f (update z i s)) (partialDeriv i f (update z i s)) s := by
   rw [partialDeriv_apply]
-  simpa [comp_def] using
-    (hf.hasFDerivAt.comp s (hasDerivAt_update z i s).hasFDerivAt).hasDerivAt
+  exact hf.hasFDerivAt.comp_hasDerivAt_of_tvs s (hasDerivAt_update z i s)
 
 /-- If `f` is differentiable within the line through `z` parallel to the `i`-th coordinate axis,
 then its restriction to that line is entire. -/
@@ -116,14 +116,6 @@ theorem partialDeriv_const_smul {R : Type*} [DivisionSemiring R] [Module R E]
     partialDeriv i (c • f) = c • partialDeriv i f := by
   ext z
   simp [partialDeriv_apply, fderiv_const_smul_field]
-
-/-- `∂ᵢ` commutes with multiplication by a constant. -/
-@[simp]
-theorem partialDeriv_const_mul {R : Type*} [NormedDivisionRing R] [NormedAlgebra ℂ R]
-    {f : (ι → ℂ) → R} (c : R) (i : ι) :
-    partialDeriv i (fun z ↦ c * f z) = fun z ↦ c * partialDeriv i f z := by
-  simp_rw [← smul_eq_mul]
-  rw [← Pi.smul_def, partialDeriv_const_smul, Pi.smul_def]
 
 /-- `∂ᵢ^k` commutes with scalar multiplication by a constant. -/
 @[simp]
