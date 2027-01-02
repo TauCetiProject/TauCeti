@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Ray
-import Mathlib.Algebra.Ring.Int.Units
+import TauCeti.GroupTheory.GroupAction.Orbit.IntUnits
 
 /-!
 # The antipodal action of `ℤˣ` on rays
@@ -37,11 +37,6 @@ theorem neg_one_intUnits_smul (x : Module.Ray R M) : (-1 : ℤˣ) • x = -x := 
 /-- The orbit of a ray under the integer units is the ray and its opposite. -/
 theorem mem_orbit_intUnits_iff {x y : Module.Ray R M} :
     x ∈ MulAction.orbit ℤˣ y ↔ x = y ∨ x = -y := by
-  rw [MulAction.mem_orbit_iff]
-  constructor
-  · rintro ⟨u, rfl⟩
-    obtain rfl | rfl := Int.units_eq_one_or u <;> simp
-  · rintro (rfl | rfl)
-    exacts [⟨1, one_smul _ _⟩, ⟨-1, neg_one_intUnits_smul _⟩]
+  rw [MulAction.mem_orbit_intUnits_iff, neg_one_intUnits_smul]
 
 end Module.Ray
