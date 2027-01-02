@@ -23,8 +23,10 @@ setting: for some `ε > 0` the map `(x, v) ↦ f x + v` is an open embedding of 
 `V`. Its image is therefore an open neighbourhood of `f '' M` which the normal tube identifies
 with a neighbourhood of the zero section of the normal bundle. Packaged with the subspace
 topology on the total space of the normal bundle, this is the data
-`TauCeti.IsTubularNeighborhood` asks for. Only compact `M` is treated, with a constant radius;
-for noncompact submanifolds the radius has to be a positive continuous function on `M`.
+`TauCeti.IsTubularNeighborhood` asks for. Only compact `M` is treated, with a constant radius. For a
+noncompact submanifold there need not be a constant radius, but one can choose a positive continuous
+radius that depends on the base point; see
+`TauCeti.Geometry.Manifold.TubularNeighborhood.Noncompact`.
 
 ## Main definitions
 
