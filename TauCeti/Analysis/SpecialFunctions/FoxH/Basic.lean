@@ -45,6 +45,7 @@ separating-contour integral defining the Fox `H`-function.
   `TauCeti.FoxHParams.Separated` (they are disjoint) and `TauCeti.FoxHParams.LineAvoidsPoles`
   (a vertical line meets neither).
 * `TauCeti.FoxHParams.append`: the concatenation of two sets of parameters, group by group.
+* `TauCeti.FoxHParams.shift`: the weighted parameter shift giving the kernel `K(s + σ)`.
 
 ## Main results
 
@@ -565,6 +566,121 @@ theorem separated_append :
   simp only [separated_iff_disjoint, leftPoles_append, rightPoles_append, disjoint_union_left,
     disjoint_union_right]
   tauto
+
+/-! ### Shift of the parameters -/
+
+variable (σ : ℂ)
+
+/-- The argument of a Gamma factor `Γ(a + α s)` after the shift. -/
+private theorem add_mul_shift (x : ℂ × ℝ) (s : ℂ) :
+    x.1 + x.2 * σ + x.2 * s = x.1 + x.2 * (s + σ) := by ring
+
+/-- The argument of a Gamma factor `Γ(1 - a - α s)` after the shift. -/
+private theorem one_sub_sub_mul_shift (x : ℂ × ℝ) (s : ℂ) :
+    1 - (x.1 + x.2 * σ) - x.2 * s = 1 - x.1 - x.2 * (s + σ) := by ring
+
+/-- The shifted parameters: every pair `(a, α)` is replaced by `(a + α σ, α)`. The kernel of
+`P.shift σ` is `s ↦ K(s + σ)` (`TauCeti.FoxHParams.foxHKernel_shift`). For unit weights all
+parameters are increased by `σ`. -/
+def shift : FoxHParams where
+  aTop := P.aTop.map fun x => (x.1 + x.2 * σ, x.2)
+  aBot := P.aBot.map fun x => (x.1 + x.2 * σ, x.2)
+  bTop := P.bTop.map fun x => (x.1 + x.2 * σ, x.2)
+  bBot := P.bBot.map fun x => (x.1 + x.2 * σ, x.2)
+  pos x hx := by
+    simp only [List.mem_append, List.mem_map] at hx
+    obtain ((⟨y, hy, rfl⟩ | ⟨y, hy, rfl⟩) | ⟨y, hy, rfl⟩) | ⟨y, hy, rfl⟩ := hx
+    exacts [P.aTop_pos (x := y) hy, P.aBot_pos (x := y) hy, P.bTop_pos (x := y) hy,
+      P.bBot_pos (x := y) hy]
+
+@[simp]
+theorem aTop_shift : (P.shift σ).aTop = P.aTop.map fun x => (x.1 + x.2 * σ, x.2) := (rfl)
+
+@[simp]
+theorem aBot_shift : (P.shift σ).aBot = P.aBot.map fun x => (x.1 + x.2 * σ, x.2) := (rfl)
+
+@[simp]
+theorem bTop_shift : (P.shift σ).bTop = P.bTop.map fun x => (x.1 + x.2 * σ, x.2) := (rfl)
+
+@[simp]
+theorem bBot_shift : (P.shift σ).bBot = P.bBot.map fun x => (x.1 + x.2 * σ, x.2) := (rfl)
+
+/-- The shift by `0` changes nothing. -/
+@[simp]
+theorem shift_zero : P.shift 0 = P := by
+  ext1 <;> simp
+
+/-- Shifts compose additively. -/
+@[simp]
+theorem shift_shift (τ : ℂ) : (P.shift σ).shift τ = P.shift (σ + τ) := by
+  ext1 <;> simp [Function.comp_def, mul_add, add_assoc]
+
+/-- The shift commutes with concatenation of parameters. -/
+@[simp]
+theorem shift_append (Q : FoxHParams) :
+    (P.append Q).shift σ = (P.shift σ).append (Q.shift σ) := by
+  ext1 <;> simp
+
+/-- The kernel of the shifted parameters is `s ↦ K(s + σ)`. -/
+@[simp]
+theorem foxHKernel_shift (s : ℂ) : (P.shift σ).foxHKernel s = P.foxHKernel (s + σ) := by
+  simp only [foxHKernel_def, aTop_shift, aBot_shift, bTop_shift, bBot_shift, List.map_map,
+    Function.comp_def, add_mul_shift, one_sub_sub_mul_shift]
+
+/-- The integrand of the shifted parameters at `s` is `e^{σ w}` times that of `P` at `s + σ`. -/
+theorem foxHIntegrand_shift (w s : ℂ) :
+    (P.shift σ).foxHIntegrand w s = cexp (σ * w) * P.foxHIntegrand w (s + σ) := by
+  rw [foxHIntegrand_def, foxHIntegrand_def, foxHKernel_shift, mul_left_comm, ← Complex.exp_add]
+  congr 2
+  ring
+
+/-- The shift does not change the constant `Δ`. -/
+@[simp]
+theorem delta_shift : (P.shift σ).delta = P.delta := by
+  simp only [delta_def, aTop_shift, aBot_shift, bTop_shift, bBot_shift, List.map_map,
+    Function.comp_def]
+
+/-- The shift does not change the constant `κ`. -/
+@[simp]
+theorem kappa_shift : (P.shift σ).kappa = P.kappa := by
+  simp only [kappa_def, aTop_shift, aBot_shift, bTop_shift, bBot_shift, List.map_append,
+    List.map_map, Function.comp_def]
+
+/-- The shift does not change the constant `ρ`. -/
+@[simp]
+theorem radius_shift : (P.shift σ).radius = P.radius := by
+  simp only [radius_def, aTop_shift, aBot_shift, bTop_shift, bBot_shift, List.map_append,
+    List.map_map, Function.comp_def]
+
+/-- The left poles of the shifted parameters are the left poles translated by `-σ`. -/
+@[simp]
+theorem leftPoles_shift : (P.shift σ).leftPoles = (· + σ) ⁻¹' P.leftPoles := by
+  ext s
+  simp only [mem_preimage, mem_leftPoles_iff_exists_eq_neg_natCast, bTop_shift, List.mem_map,
+    exists_exists_and_eq_and, add_mul_shift]
+
+/-- The right poles of the shifted parameters are the right poles translated by `-σ`. -/
+@[simp]
+theorem rightPoles_shift : (P.shift σ).rightPoles = (· + σ) ⁻¹' P.rightPoles := by
+  ext s
+  simp only [mem_preimage, mem_rightPoles_iff_exists_eq_neg_natCast, aTop_shift, List.mem_map,
+    exists_exists_and_eq_and, one_sub_sub_mul_shift]
+
+/-- The line `Re s = c` meets no pole of the shifted parameters exactly when the line
+`Re s = c + Re σ` meets no pole of the original ones. -/
+@[simp]
+theorem lineAvoidsPoles_shift {c : ℝ} :
+    (P.shift σ).LineAvoidsPoles c ↔ P.LineAvoidsPoles (c + σ.re) := by
+  rw [lineAvoidsPoles_iff, lineAvoidsPoles_iff, leftPoles_shift, rightPoles_shift,
+    ← preimage_union]
+  refine (Equiv.addRight σ).forall_congr fun s => ?_
+  simp only [mem_preimage, Equiv.coe_addRight, add_re, ne_eq, add_left_inj]
+
+/-- The shift preserves separation of the two families of poles. -/
+@[simp]
+theorem separated_shift : (P.shift σ).Separated ↔ P.Separated := by
+  rw [separated_iff_disjoint, separated_iff_disjoint, leftPoles_shift, rightPoles_shift,
+    disjoint_preimage_iff (add_right_surjective σ)]
 
 end FoxHParams
 
