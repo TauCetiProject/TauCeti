@@ -85,7 +85,7 @@ theorem cotypeAt_complexMethodSpace_le {n : ℕ} {β : Fin n → (Fin n → ℂ)
   exact C.eLpNorm_sum_smul_complexMethodSpace_le h₀ h₁ (t := Finset.univ)
     (ν := (Measure.count : Measure (Fin n))) (γ := fun i j : Fin n ↦ if j = i then (1 : ℂ) else 0)
     (r₀ := q₀) (r₁ := q₁) (M₀ := cotypeAt X₀ ν q₀ p₀ n) (M₁ := cotypeAt X₁ ν q₁ p₁ n)
-    (fun _ _ ↦ .of_discrete) (fun _ _ ↦ .of_discrete)
+    (fun _ _ ↦ .of_discrete) (fun _ _ ↦ .of_discrete) le_rfl le_rfl
     ((cotypeAt_le_iff_eLpNorm_sum_ite_smul_le h₀).1 le_rfl)
     ((cotypeAt_le_iff_eLpNorm_sum_ite_smul_le h₁).1 le_rfl) hθ hp hp_top hq hq_top y
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Diagonal
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
@@ -25,6 +25,14 @@ Let `a` be a family of scalar coordinates in `Lᵖ(μ)` with biorthogonal tests 
 projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`), and it has
 the same norm (`TauCeti.BiorthogonalAt.norm_truncation`). It keeps the terms `a i ⊗ x` with `i ∈ t`
 and deletes the others.
+
+Let `T i : E → G` be bounded operators and let `γ i` be scalar functions in `Lʳ(ν)`. If the sums
+`∑ i ∈ t, γ i • T i (x i)` are bounded by `M` times the coefficient sums `∑ i ∈ t, a i • x i`, then
+the diagonal coordinate operator with these coefficients is an operator on the whole space
+`Lᵖ(μ; E)` with norm at most `M` times the norm of the truncation
+(`TauCeti.BiorthogonalAt.eNorm_diagonalCoordinateOperator_le_eNorm_truncation_mul`). In this form
+estimates between coefficient sums can be interpolated
+(`TauCeti.BiorthogonalAt.eLpNorm_sum_smul_le_of_norm_diagonalCoordinateOperator_le`).
 
 Truncations commute with bounded operators between the coefficient spaces
 (`TauCeti.BiorthogonalAt.compLp_truncation`). Hence their norms on `Lᵖ(μ; E)` are controlled by
@@ -65,6 +73,18 @@ open scoped ENNReal NNReal ComplexConjugate
 
 namespace TauCeti
 
+/-- A diagonal coordinate operator takes its values in the closed span of the coefficient sums of
+its coordinates. -/
+theorem diagonalCoordinateOperator_mem_firstChaos {Ω Ω' ι 𝕜 E G : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [Fintype ι] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
+    [CompleteSpace G] {μ : Measure Ω} {ν : Measure Ω'} {p q r : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ r)] [ENNReal.HolderConjugate q p] (a : ι → Lp 𝕜 r ν) (b : ι → Lp 𝕜 q μ)
+    (T : ι → E →L[𝕜] G) (F : Lp E p μ) :
+    diagonalCoordinateOperator a b T F ∈ firstChaos a G := by
+  rw [diagonalCoordinateOperator_apply]
+  exact Submodule.sum_mem _ fun i _ ↦ compLp_toSpanSingleton_mem_firstChaos a i _
+
 section Truncation
 
 variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -103,57 +123,67 @@ theorem norm_truncation :
   rw [← h.subtypeL_comp_truncation t]
   exact ((firstChaos h.coord E).subtypeₗᵢ.norm_toContinuousLinearMap_comp).symm
 
-/-- An estimate between coefficient sums extends to the whole Bochner space through the projection
-onto the coordinates. -/
-theorem enorm_finiteCoordinateOperator_le_enorm_truncation_mul {Ω' : Type*}
-    [MeasurableSpace Ω'] {ν : Measure Ω'} {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    {γ : ι → Ω' → 𝕜} {t : Finset ι} (hγ : ∀ i : t, MemLp (γ i) r ν) {M : ℝ≥0∞}
-    (hM : ∀ x : ι → E, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r ν ≤
+/-- An estimate for a diagonal action on coefficient sums extends to the whole Bochner space through
+the projection onto the coordinates: if `‖∑ i ∈ t, γ i • T i (x i)‖ ≤ M * ‖∑ i ∈ t, a i • x i‖` for
+all `x`, then the diagonal coordinate operator with coordinates `γ i`, tests `b i` and coefficients
+`T i` has norm at most `M` times the norm of the truncation. -/
+theorem eNorm_diagonalCoordinateOperator_le_eNorm_truncation_mul {Ω' G : Type*}
+    [MeasurableSpace Ω'] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
+    [CompleteSpace G] {ν : Measure Ω'} {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    {γ : ι → Ω' → 𝕜} {t : Finset ι} (hγ : ∀ i : t, MemLp (γ i) r ν) {T : ι → E →L[𝕜] G} {M : ℝ≥0∞}
+    (hM : ∀ x : ι → E, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • T i (x i)) r ν ≤
       M * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p μ) :
-    ‖(finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
-        (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E r ν)‖ₑ ≤
-      ‖h.truncation E t‖ₑ * M := by
+    ‖(diagonalCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
+        (fun i : t ↦ (h.memLp_right i).toLp (b i)) (fun i : t ↦ T i) :
+          Lp E p μ →L[𝕜] Lp G r ν)‖ₑ ≤ ‖h.truncation E t‖ₑ * M := by
   rw [mul_comm, ← ofReal_norm (h.truncation E t), h.norm_truncation, ofReal_norm]
-  refine enorm_finiteCoordinateOperator_le_mul_of_forall_sum_le fun x ↦ ?_
+  refine eNorm_diagonalCoordinateOperator_le_mul_of_forall_sum_le fun x ↦ ?_
   obtain ⟨x, rfl⟩ := Subtype.val_injective.surjective_comp_right x
   simp only [BiorthogonalAt.coord_def, Function.comp_apply]
-  rw [enorm_sum_toSpanSingleton_compLp_toLp hγ x,
+  rw [enorm_sum_toSpanSingleton_compLp_toLp hγ fun i ↦ T i (x i),
     enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) x]
   exact hM x
 
-/-- A geometric mean bound for the coordinate operator replacing `a` by `γ` transfers
-endpoint estimates between coefficient sums to the target space `E`. At each endpoint
-the norm bound `Kᵢ` for the truncation accounts for extending the estimate from sums to
-the entire Bochner space. The input and output exponents may differ. -/
-theorem eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le
-    {Ω' X₀ X₁ : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'}
+/-- A geometric mean bound for a diagonal coordinate operator transfers endpoint estimates
+`‖∑ i, γ i • Tₖ i (x i)‖ ≤ Mₖ * ‖∑ i, a i • x i‖` between coefficient sums to the spaces `E` and
+`G`. At each endpoint the norm bound `Kₖ` for the truncation accounts for extending the estimate
+from sums to the entire Bochner space. The input and output exponents may differ. -/
+theorem eLpNorm_sum_smul_le_of_norm_diagonalCoordinateOperator_le
+    {Ω' G X₀ Y₀ X₁ Y₁ : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G] [CompleteSpace G]
     [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] [NormedSpace 𝕜 X₀] [CompleteSpace X₀]
+    [NormedAddCommGroup Y₀] [NormedSpace ℝ Y₀] [NormedSpace 𝕜 Y₀] [CompleteSpace Y₀]
     [NormedAddCommGroup X₁] [NormedSpace ℝ X₁] [NormedSpace 𝕜 X₁] [CompleteSpace X₁]
+    [NormedAddCommGroup Y₁] [NormedSpace ℝ Y₁] [NormedSpace 𝕜 Y₁] [CompleteSpace Y₁]
     {p₀ p₁ r₀ r₁ r : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
     [Fact (1 ≤ r₀)] [Fact (1 ≤ r₁)] [Fact (1 ≤ r)]
     (h₀ : BiorthogonalAt a b p₀ μ) (h₁ : BiorthogonalAt a b p₁ μ)
     {γ : ι → Ω' → 𝕜} {t : Finset ι} (hγ : ∀ i : t, MemLp (γ i) r ν)
     (hγ₀ : ∀ i : t, MemLp (γ i) r₀ ν) (hγ₁ : ∀ i : t, MemLp (γ i) r₁ ν)
+    {T : ι → E →L[𝕜] G} {T₀ : ι → X₀ →L[𝕜] Y₀} {T₁ : ι → X₁ →L[𝕜] Y₁}
     {K₀ K₁ M₀ M₁ : ℝ≥0∞} (hK₀ : ‖h₀.truncation X₀ t‖ₑ ≤ K₀) (hK₁ : ‖h₁.truncation X₁ t‖ₑ ≤ K₁)
-    (hM₀ : ∀ x : ι → X₀, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₀ ν ≤
+    (hM₀ : ∀ x : ι → X₀, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • T₀ i (x i)) r₀ ν ≤
       M₀ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p₀ μ)
-    (hM₁ : ∀ x : ι → X₁, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₁ ν ≤
+    (hM₁ : ∀ x : ι → X₁, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • T₁ i (x i)) r₁ ν ≤
       M₁ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p₁ μ)
     {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
-    (hT : ‖(finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
-        (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E r ν)‖ ≤
-      ‖(finiteCoordinateOperator (fun i : t ↦ (hγ₀ i).toLp (γ i))
-        (fun i : t ↦ (h₀.memLp_right i).toLp (b i)) : Lp X₀ p₀ μ →L[𝕜] Lp X₀ r₀ ν)‖ ^ (1 - θ) *
-      ‖(finiteCoordinateOperator (fun i : t ↦ (hγ₁ i).toLp (γ i))
-        (fun i : t ↦ (h₁.memLp_right i).toLp (b i)) : Lp X₁ p₁ μ →L[𝕜] Lp X₁ r₁ ν)‖ ^ θ)
+    (hT : ‖(diagonalCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
+        (fun i : t ↦ (h.memLp_right i).toLp (b i)) (fun i : t ↦ T i) :
+          Lp E p μ →L[𝕜] Lp G r ν)‖ ≤
+      ‖(diagonalCoordinateOperator (fun i : t ↦ (hγ₀ i).toLp (γ i))
+        (fun i : t ↦ (h₀.memLp_right i).toLp (b i)) (fun i : t ↦ T₀ i) :
+          Lp X₀ p₀ μ →L[𝕜] Lp Y₀ r₀ ν)‖ ^ (1 - θ) *
+      ‖(diagonalCoordinateOperator (fun i : t ↦ (hγ₁ i).toLp (γ i))
+        (fun i : t ↦ (h₁.memLp_right i).toLp (b i)) (fun i : t ↦ T₁ i) :
+          Lp X₁ p₁ μ →L[𝕜] Lp Y₁ r₁ ν)‖ ^ θ)
     (y : ι → E) :
-    eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • y i) r ν ≤
+    eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • T i (y i)) r ν ≤
       (K₀ * M₀) ^ (1 - θ) * (K₁ * M₁) ^ θ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • y i) p μ := by
   classical
-  have heq := finiteCoordinateOperator_sum_toSpanSingleton_compLp _ _
-    (fun i : t ↦ (hγ i).toLp (γ i)) (fun i j : t ↦ by
+  have heq := diagonalCoordinateOperator_sum_toSpanSingleton_compLp
+    (fun i : t ↦ (hγ i).toLp (γ i)) _ (fun i : t ↦ T i) (fun i j : t ↦ by
       simpa only [Subtype.ext_iff] using h.integral_toLp_mul_conj (i : ι) j) fun i : t ↦ y i
-  rw [← enorm_sum_toSpanSingleton_compLp_toLp hγ y,
+  rw [← enorm_sum_toSpanSingleton_compLp_toLp hγ fun i ↦ T i (y i),
     ← enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) y, ← heq]
   refine ContinuousLinearMap.le_of_opENorm_le _ ?_ _
   refine ((enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
@@ -161,10 +191,10 @@ theorem eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le
   rw [ENNReal.ofReal_one, one_mul]
   have hθ₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
   gcongr
-  · exact (h₀.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₀ hM₀).trans
+  · exact (h₀.eNorm_diagonalCoordinateOperator_le_eNorm_truncation_mul hγ₀ hM₀).trans
       (mul_le_mul_left hK₀ _)
   · exact hθ.1
-  · exact (h₁.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₁ hM₁).trans
+  · exact (h₁.eNorm_diagonalCoordinateOperator_le_eNorm_truncation_mul hγ₁ hM₁).trans
       (mul_le_mul_left hK₁ _)
 
 /-- The truncation is the sum of the terms `a i ⊗ ∫ conj (b i) f` for `i ∈ t`. -/
@@ -224,6 +254,23 @@ theorem coe_truncation_toSpanSingleton_compLp (φ : Lp 𝕜 p μ) (x : E) :
   rw [h.truncation_apply, Submodule.coe_sum, map_sum]
   simp only [coe_chaosTerm, Lp.integral_smul_toSpanSingleton_compLp, map_smul,
     SetLike.val_smul, compLpL_apply]
+
+/-- A truncation to a set containing an index fixes the terms with this index, so its norm is at
+least one if `E` is nontrivial. -/
+theorem one_le_eNorm_truncation [Nontrivial E] {i : ι} (hi : i ∈ t) :
+    1 ≤ ‖h.truncation E t‖ₑ := by
+  classical
+  obtain ⟨x, hx⟩ := exists_ne (0 : E)
+  have hle := (h.truncation E t).le_opNorm ((toSpanSingleton 𝕜 x).compLp (h.coord i))
+  rw [h.truncation_toSpanSingleton_compLp, ite_eq_left hi, ← Submodule.norm_coe,
+    coe_chaosTerm] at hle
+  rw [← ofReal_norm, ENNReal.one_le_ofReal]
+  refine le_of_mul_le_mul_right ((one_mul _).trans_le hle) (norm_pos_iff.2 fun h0 ↦ hx ?_)
+  have hx' := h.integral_conj_smul_toSpanSingleton_compLp i i x
+  rw [h0, ite_eq_left rfl] at hx'
+  rw [← hx']
+  exact integral_eq_zero_of_ae ((Lp.coeFn_zero E p μ).mono fun ω hω ↦ by
+    simp only [hω, Pi.zero_apply, smul_zero])
 
 /-- Sufficiently large truncations fix a given finite coefficient sum. -/
 theorem eventually_truncation_synthesis_eq (c : ι →₀ E) :

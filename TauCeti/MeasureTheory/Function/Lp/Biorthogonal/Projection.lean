@@ -24,15 +24,12 @@ not be finite dimensional. The operator norm is at most `∑ᵢ ‖aᵢ‖_p ‖
 
 The operator is defined more generally for output coordinates `cᵢ ∈ L^r(ν)` on another measure
 space and at another exponent. If `a` and `b` are biorthogonal, it sends `∑ᵢ aᵢ xᵢ` to `∑ᵢ cᵢ xᵢ`
-(`finiteCoordinateOperator_sum_toSpanSingleton_compLp`). When these sums satisfy
-`‖∑ᵢ cᵢ xᵢ‖ ≤ M ‖∑ᵢ aᵢ xᵢ‖`, its norm is at most `M` times the norm of the projection
-(`enorm_finiteCoordinateOperator_le_mul_of_forall_sum_le`). Thus an estimate between
-coefficient sums becomes a bound for an operator on the whole Bochner space, which can be
-interpolated. The operators of two families that agree almost everywhere are compatible with
-continuous linear maps of the targets (`ae_map_finiteCoordinateOperator_eq`). In particular the
-operator commutes with bounded operators applied to the values (`compLp_finiteCoordinateOperator`),
-so its norm on `Lᵖ(μ; E)` is controlled by its norm on `Lᵖ(μ; G)` if `E` embeds isomorphically into
-`G` (`norm_finiteCoordinateOperator_le_of_antilipschitzWith`).
+(`finiteCoordinateOperator_sum_toSpanSingleton_compLp`). The operators of two families that agree
+almost everywhere are compatible with continuous linear maps of the targets
+(`ae_map_finiteCoordinateOperator_eq`). In particular the operator commutes with bounded operators
+applied to the values (`compLp_finiteCoordinateOperator`), so its norm on `Lᵖ(μ; E)` is controlled
+by its norm on `Lᵖ(μ; G)` if `E` embeds isomorphically into `G`
+(`norm_finiteCoordinateOperator_le_of_antilipschitzWith`).
 
 The measure and the laws of the coordinates are arbitrary. Both endpoint pairs `(1, ∞)`
 and `(∞, 1)` are included. No representation theorem for the dual of the Banach target is
@@ -162,23 +159,6 @@ theorem ae_map_finiteCoordinateOperator_eq {E' G : Type*} [NormedAddCommGroup E'
   filter_upwards [coeFn_finiteCoordinateOperator a b F,
     coeFn_finiteCoordinateOperator a' b' F', ae_all_iff.2 ha] with ω h₁ h₂ h₃
   simp only [h₁, h₂, h₃, map_sum, map_smul, hm]
-
-/-- If coefficient sums in the coordinates `c` are bounded by `M` times the same sums in the
-coordinates `a`, then the coordinate operator into the `c` coordinates is bounded by `M` times the
-one into the `a` coordinates, for any tests. -/
-theorem enorm_finiteCoordinateOperator_le_mul_of_forall_sum_le {Ω'' : Type*}
-    [MeasurableSpace Ω''] {ρ : Measure Ω''} {s : ℝ≥0∞} [Fact (1 ≤ s)] {c : ι → Lp 𝕜 s ρ}
-    {M : ℝ≥0∞} (h : ∀ x : ι → E,
-      ‖∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (c i)‖ₑ ≤
-        M * ‖∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)‖ₑ) :
-    ‖(finiteCoordinateOperator c b : Lp E p μ →L[𝕜] Lp E s ρ)‖ₑ ≤
-      M * ‖(finiteCoordinateOperator a b : Lp E p μ →L[𝕜] Lp E r ν)‖ₑ := by
-  refine ContinuousLinearMap.opENorm_le_bound _ fun F ↦ ?_
-  rw [mul_assoc, finiteCoordinateOperator_apply]
-  refine (h _).trans ?_
-  rw [← finiteCoordinateOperator_apply]
-  gcongr
-  exact ContinuousLinearMap.le_opENorm _ F
 
 section Naturality
 
