@@ -23,12 +23,12 @@ of the two representations with the conjugate-dual of the other. A pairing of a 
 vector space with another one is perfect exactly when it is nondegenerate.
 
 This file proves Schur's lemma for these pairings. A `τ`-invariant pairing of irreducible
-representations is zero or nondegenerate. If a pairing identifies the space of an irreducible
-representation `σ'` with the dual of that of `σ`, every other irreducible representation is paired
-with `σ` only by zero. If it does so for a representation `σ'` whose equivariant endomorphisms are
-scalars, every `τ`-invariant pairing of `σ` with `σ'` is a multiple of it. In particular, two
-absolutely irreducible representations, which are finite-dimensional, have at most one `τ`-invariant
-pairing, up to scalars.
+representations is zero or nondegenerate. If a `τ`-invariant pairing identifies the space of an
+irreducible representation `σ'` with the dual of that of `σ`, every irreducible representation not
+equivalent to `σ'` is paired with `σ` only by zero. If it does so for a representation `σ'` whose
+equivariant endomorphisms are scalars, every `τ`-invariant pairing of `σ` with `σ'` is a multiple of
+it. In particular, two absolutely irreducible representations, which are finite-dimensional, have at
+most one `τ`-invariant pairing, up to scalars.
 
 ## Main results
 
@@ -37,23 +37,28 @@ pairing, up to scalars.
 * `Representation.eq_zero_of_bijective_flip_of_isEmpty_equiv`: if such a pairing identifies the
   space of an irreducible representation with the dual of that of `σ`, then `σ` is paired
   nontrivially with no other irreducible representation.
-* `Representation.exists_eq_smul_of_bijective_flip`: uniqueness of `τ`-invariant pairings up to
-  scalars, for a representation whose equivariant endomorphisms are scalars, and
-  `Representation.IsAbsolutelyIrreducible.exists_eq_smul_of_nondegenerate`, its case of an
-  absolutely irreducible representation.
+* `Representation.exists_eq_smul_of_bijective_flip`: if a `τ`-invariant pairing of `σ` with `σ'`
+  identifies the space of `σ'` with the dual of that of `σ`, and the equivariant endomorphisms of
+  `σ'` are scalars, every `τ`-invariant pairing of `σ` with `σ'` is a multiple of it.
+  `Representation.IsAbsolutelyIrreducible.exists_eq_smul_of_nondegenerate` is the case of a
+  nondegenerate pairing with an absolutely irreducible `σ'`.
 * `Representation.IsIrreducible.nondegenerate_of_ne_zero`: a nonzero `τ`-invariant pairing of
   irreducible representations is nondegenerate.
-* `Representation.IsIrreducible.of_nondegenerate`: a representation paired nondegenerately with a
-  finite-dimensional irreducible one is irreducible.
+* `Representation.IsIrreducible.of_nondegenerate`: a representation with a nondegenerate
+  `τ`-invariant pairing with a finite-dimensional irreducible one is irreducible.
 * `Representation.apply_apply_eq_zero_of_isEmpty_equiv_right` and
-  `Representation.apply_apply_eq_zero_of_isEmpty_equiv_left`: for a `τ`-invariant pairing of two
-  representations, the images of irreducible representations that are not paired with each other
-  are orthogonal, when one of them is identified with the dual of its partner.
-* `Representation.exists_nondegenerate_of_apply_ne_zero`: if they are not orthogonal, the two
-  irreducible representations have a nondegenerate `τ`-invariant pairing.
-* `Representation.exists_forall_apply_apply_eq_of_ne_zero`: in a nondegenerately paired semisimple
-  representation, a nonzero equivariant map has a partner through which the pairing restricts to a
-  given one.
+  `Representation.apply_apply_eq_zero_of_isEmpty_equiv_left`: let a `τ`-invariant pairing of `σ`
+  with an irreducible `σ'` identify the space of `σ'` with the dual of that of `σ`. For a
+  `τ`-invariant pairing of `ρ` with `ρ'`, the images of `σ` in `ρ` are orthogonal to the images in
+  `ρ'` of every irreducible representation not equivalent to `σ'`. The second lemma is the
+  counterpart in the other argument.
+* `Representation.exists_nondegenerate_of_apply_ne_zero`: if the images of two irreducible
+  representations are not orthogonal for a `τ`-invariant pairing of `ρ` with `ρ'`, the two have a
+  nondegenerate `τ`-invariant pairing.
+* `Representation.exists_forall_apply_apply_eq_of_ne_zero`: let a `τ`-invariant pairing of `ρ` with
+  a semisimple `ρ'` be left-separating, and let `β` be a `τ`-invariant pairing of `σ` with an
+  irreducible `σ'` that identifies the space of `σ'` with the dual of that of `σ`. Then every
+  nonzero equivariant map `σ → ρ` has a partner `σ' → ρ'` along which the pairing restricts to `β`.
 -/
 
 public section

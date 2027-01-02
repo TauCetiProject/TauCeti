@@ -28,10 +28,12 @@ between `ρ` and `ρ'` factors through `β`: there is a pairing `h` of the multi
 
 `Φ (f w) (f' w') = h f f' * β w w'`
 
-(`Representation.multiplicityPairing_mul_apply`). This is `Representation.multiplicityPairing`. If
-moreover `ρ` and `ρ'` are semisimple, it is nondegenerate when `Φ` is
-(`Representation.multiplicityPairing_nondegenerate`). When `Φ` is a form on a single
-representation satisfying the sign condition `Φ v u = b * Φ u (ρ t v)`, for a scalar `b` and an
+(`Representation.multiplicityPairing_mul_apply`). This is `Representation.multiplicityPairing`.
+
+If `ρ` and `ρ'` are semisimple, `σ'` is irreducible and finite-dimensional, and `β` is a
+nondegenerate `τ`-invariant pairing, then `h` is nondegenerate when the `τ`-invariant pairing `Φ` is
+(`Representation.multiplicityPairing_nondegenerate`). When `Φ` is a `τ`-invariant form on a single
+representation `ρ` satisfying the sign condition `Φ v u = b * Φ u (ρ t v)`, for a scalar `b` and an
 element `t` of `G`, the form on the multiplicity space of an absolutely irreducible `σ` is symmetric
 or alternating (`Representation.multiplicityPairing_isSymm_or_isAlt`). For `t = 1` and `b = 1` the
 sign condition says that `Φ` is symmetric; for `t = 1` and `b = -1` it says that `Φ` is
@@ -43,22 +45,31 @@ skew-symmetric, which in characteristic different from two means alternating.
 
 ## Main results
 
+In these statements `Φ` and `β` are `τ`-invariant, except where the invariance is said not to be
+needed.
+
 * `Representation.exists_forall_multiplicityPairing_apply` and
   `Representation.multiplicityPairing_eq_zero`: the two cases of the definition, which depend on
-  whether `β` takes the value one.
+  whether `β` takes the value one. No invariance is needed.
 * `Representation.multiplicityPairing_mul_apply`: the factorization of `Φ` on the images of
-  equivariant maps, and `Representation.eq_multiplicityPairing_iff`: it characterizes the pairing.
-* `Representation.multiplicityPairing_comm_of_sign`: the symmetry of the pairing of multiplicity
-  spaces, from the signs of `Φ` and of the pairing of `σ` with `σ'`. In particular
-  the form on the multiplicity space of a self-paired `σ` is symmetric if the two signs agree
+  equivariant maps, if `β` identifies the space of `σ'` with the dual of that of `σ` and the
+  equivariant endomorphisms of `σ'` are scalars, and `Representation.eq_multiplicityPairing_iff`:
+  under the same hypotheses, it characterizes the pairing.
+* `Representation.multiplicityPairing_comm_of_sign`: under these hypotheses on `β` and `σ'`, the
+  symmetry of the pairing of multiplicity spaces, from the signs of a form `Φ` on a single
+  representation and of the pairing of `σ` with `σ'`. In particular the form on the multiplicity
+  space of a self-paired `σ` is symmetric if the two signs agree
   (`Representation.multiplicityPairing_isSymm_of_sign`) and, in characteristic different from two,
   alternating if they are opposite (`Representation.multiplicityPairing_isAlt_of_sign`).
-* `Representation.multiplicityPairing_isSymm_or_isAlt`: the form on the multiplicity space of an
-  absolutely irreducible representation is symmetric or alternating. The same holds for a
-  representation whose equivariant endomorphisms are scalars, if `β` identifies its space with its
-  dual (`Representation.multiplicityPairing_isSymm_or_isAlt_of_bijective_flip`).
+* `Representation.multiplicityPairing_isSymm_or_isAlt`: if a form `Φ` on a single representation
+  satisfies the sign condition, the form on the multiplicity space of an absolutely irreducible
+  representation is symmetric or alternating, for any form `β`; its invariance is not needed. The
+  same holds for a representation whose equivariant endomorphisms are scalars, if `β` is
+  `τ`-invariant and identifies its space with its dual
+  (`Representation.multiplicityPairing_isSymm_or_isAlt_of_bijective_flip`).
 * `Representation.multiplicityPairing_nondegenerate`: a nondegenerate `Φ` between semisimple
-  representations induces nondegenerate pairings of multiplicity spaces.
+  representations induces a nondegenerate pairing of multiplicity spaces, if `σ'` is irreducible and
+  finite-dimensional and `β` is nondegenerate.
 
 ## References
 
@@ -303,9 +314,10 @@ theorem multiplicityPairing_isSymm_or_isAlt {Φ : LinearMap.BilinForm k V}
   · rw [hfac, H.self_eq_zero, zero_mul]
 
 /-- **The form on the multiplicity space of a self-dual representation of the same sign is
-symmetric**: `Φ` has sign `b` and the self-pairing `β` of `σ`, which identifies its space with its
-dual, satisfies the same sign condition as `Φ`. The equivariant endomorphisms of `σ` are assumed to
-be scalars, as they are if `σ` is absolutely irreducible. -/
+symmetric**: the `τ`-invariant form `Φ` on `ρ` has sign `b`, that is `Φ v u = b * Φ u (ρ t v)`, and
+the `τ`-invariant self-pairing `β` of `σ`, which identifies its space with its dual, satisfies the
+same sign condition. The equivariant endomorphisms of `σ` are assumed to be scalars, as they are if
+`σ` is absolutely irreducible. -/
 theorem multiplicityPairing_isSymm_of_sign {Φ : LinearMap.BilinForm k V}
     {β : LinearMap.BilinForm k W} (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v')
     {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v))
@@ -319,10 +331,10 @@ theorem multiplicityPairing_isSymm_of_sign {Φ : LinearMap.BilinForm k V}
       (fun w w' ↦ by rw [one_mul, hε w w']) f' f⟩
 
 /-- **The form on the multiplicity space of a self-dual representation of the opposite sign is
-alternating**, in characteristic different from two: `Φ` has sign `b` and the self-pairing `β` of
-`σ`, which identifies its space with its dual, satisfies the sign condition for `-b`. The
-equivariant endomorphisms of `σ` are assumed to be scalars, as they are if `σ` is absolutely
-irreducible. -/
+alternating**, in characteristic different from two: the `τ`-invariant form `Φ` on `ρ` has sign `b`,
+that is `Φ v u = b * Φ u (ρ t v)`, and the `τ`-invariant self-pairing `β` of `σ`, which identifies
+its space with its dual, satisfies the sign condition for `-b`. The equivariant endomorphisms of `σ`
+are assumed to be scalars, as they are if `σ` is absolutely irreducible. -/
 theorem multiplicityPairing_isAlt_of_sign [NeZero (2 : k)] {Φ : LinearMap.BilinForm k V}
     {β : LinearMap.BilinForm k W} (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v')
     {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v))

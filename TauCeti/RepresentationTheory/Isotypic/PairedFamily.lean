@@ -39,14 +39,17 @@ for instance if it is finite-dimensional (`Representation.IsPairedFamily.finite`
 ## Main results
 
 * `Representation.IsPairedFamily.multiplicityPairing_self_nondegenerate` and
-  `Representation.IsPairedFamily.multiplicityPairing_swap_nondegenerate`: for a semisimple `ρ`, the
-  pairings of multiplicity spaces induced by a nondegenerate form are nondegenerate.
+  `Representation.IsPairedFamily.multiplicityPairing_swap_nondegenerate`: for a paired family of a
+  semisimple `ρ`, the pairings of multiplicity spaces induced by a nondegenerate `τ`-invariant form
+  are nondegenerate.
 * `Representation.IsPairedFamily.bijective_flip_multiplicityPairing_swap`: for finite multiplicity,
   such a pairing identifies the second multiplicity space of an exchanged pair with the dual of the
   first.
 * `Representation.IsPairedFamily.finite`: a paired family for a representation with finitely many
   isotypic components is finite.
-* `Representation.exists_isPairedFamily`: the existence of paired families.
+* `Representation.exists_isPairedFamily`: the existence of paired families, for a semisimple `ρ`
+  whose irreducible subrepresentations are absolutely irreducible and a nondegenerate `τ`-invariant
+  form with the sign condition.
 
 ## References
 

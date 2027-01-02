@@ -44,11 +44,11 @@ inequivalent constituents paired with each other. Then the group is
 where `hᵢ` is the form that `Φ` induces on the multiplicity space
 (`Representation.IsPairedFamily.isometryCentralizerEquiv`). This decomposition needs neither finite
 multiplicities nor the nondegeneracy of `Φ`, only that for each `l` the pairing induced by `Φ`
-identifies `Hom_G(Qₗ, ρ)` with the dual of `Hom_G(Pₗ, ρ)`. Each `hᵢ` is symmetric or alternating, so
-over an algebraically closed field the group is a product of orthogonal groups `O(m)`, symplectic
-groups `Sp(2n)` and general linear groups `GL(p)`, where `m`, `2n` and `p` are the multiplicities.
-This product is finite if `V` is finite-dimensional
-(`Representation.IsPairedFamily.nonempty_isometryCentralizer_mulEquiv`,
+identifies `Hom_G(Qₗ, ρ)` with the dual of `Hom_G(Pₗ, ρ)`. Each `hᵢ` is symmetric or alternating. So
+if `Φ` is nondegenerate, the multiplicities are finite and the field is algebraically closed, the
+group is a product of orthogonal groups `O(m)`, symplectic groups `Sp(2n)` and general linear groups
+`GL(p)`, where `m`, `2n` and `p` are the multiplicities. This product is finite if `V` is
+finite-dimensional (`Representation.IsPairedFamily.nonempty_isometryCentralizer_mulEquiv`,
 `Representation.exists_isometryCentralizer_mulEquiv`). In characteristic different from two, `hᵢ` is
 symmetric or alternating according to whether the sign of `Mᵢ` agrees with that of `Φ` or is
 opposite.
@@ -71,10 +71,11 @@ these units.
 ## Main results
 
 * `Representation.IsPairedFamily.nonempty_isometryCentralizer_mulEquiv`: the matrix groups
-  occurring in this product, for a given paired family.
+  occurring in this product, for a given paired family, finite multiplicities and a nondegenerate
+  `Φ`, over a field in which every element is a square.
 * `Representation.exists_isometryCentralizer_mulEquiv`: over an algebraically closed field, for a
-  finite-dimensional `ρ`, the group is a finite product of orthogonal, symplectic and general linear
-  groups.
+  finite-dimensional semisimple `ρ` and a nondegenerate `Φ`, the group is a finite product of
+  orthogonal, symplectic and general linear groups.
 
 ## References
 
@@ -379,13 +380,14 @@ theorem isometryCentralizerEquiv_symm_apply_inr_inr (hs : ∀ u v, Φ v u = b * 
 include hF hΦ in
 /-- **The centralizer as a product of orthogonal, symplectic and general linear groups.** In the
 situation of `Representation.IsPairedFamily.isometryCentralizerEquiv`, let every element of the base
-field be a square, for instance let the field be algebraically closed. The form on the multiplicity
-space `Hom_G(σ i, ρ)` of a self-paired constituent `σ i` is symmetric or alternating. The `σ i`
-for which it is not alternating contribute the orthogonal groups `O(m)`, with `m` the
-multiplicity; those for which it is alternating contribute the symplectic groups `Sp(m)`, with `m`
-even; and each pair of exchanged constituents contributes the general linear group `GL(m)`. In
-characteristic different from two, the first case occurs when the sign of `β i` agrees with that of
-`Φ`, the second when it is opposite (`Representation.multiplicityPairing_isSymm_of_sign`,
+field be a square, for instance let the field be algebraically closed. Let `Φ` be nondegenerate and
+`ρ` have finite multiplicities. The form on the multiplicity space `Hom_G(σ i, ρ)` of a self-paired
+constituent `σ i` is symmetric or alternating. The `σ i` for which it is not alternating contribute
+the orthogonal groups `O(m)`, with `m` the multiplicity; those for which it is alternating
+contribute the symplectic groups `Sp(m)`, with `m` even; and each pair of exchanged constituents
+contributes the general linear group `GL(m)`. In characteristic different from two, the first case
+occurs when the sign of `β i` agrees with that of `Φ`, the second when it is opposite
+(`Representation.multiplicityPairing_isSymm_of_sign`,
 `Representation.multiplicityPairing_isAlt_of_sign`). -/
 theorem nonempty_isometryCentralizer_mulEquiv (hsq : ∀ a : k, IsSquare a)
     (hfin : ρ.HasFiniteMultiplicities) (hΦnd : Φ.Nondegenerate)
