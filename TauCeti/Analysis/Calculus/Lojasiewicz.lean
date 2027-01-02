@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Real.MonotoneOfDini
+import TauCeti.Analysis.Calculus.Deriv.RightDeriv
 
 /-!
 # The scalar Łojasiewicz differential inequality
@@ -31,12 +31,13 @@ specialization lives in `TauCeti.Analysis.Calculus.Morse.Lojasiewicz`.
 
 ## The argument
 
-The **Łojasiewicz potential** `Φ(t) = -e(t) ^ (1 - θ) / K` has right derivative
-`e ^ (-θ) g² / c`, which is at least `g`: where `e > 0` this is the chain rule together with the
-inequality `c e ^ θ ≤ g`, and once `e` vanishes it stays zero, since `e` is antitone and
-`0 ≤ e b`, so that both `Φ` and `g` vanish from then on. A function whose right derivative
-dominates `g` grows at least by the integral of `g`, and dominates the displacement of any curve
-with speed at most `g`.
+The **Łojasiewicz potential** `Φ(t) = -e(t) ^ (1 - θ) / K` has at every time in `(a, b)` the right
+derivative `e ^ (-θ) g² / c`, which is at least `g`. Where `e > 0` this is the chain rule together
+with the inequality `c e ^ θ ≤ g`. Once `e` vanishes it stays zero up to `b`, since `e` is antitone
+and `0 ≤ e b`. From then on `Φ` vanishes up to `b`, and `g` vanishes at the times in `(a, b)`;
+nothing is known about `g` at the endpoints. A function that is continuous on `[a, b]` and whose
+right derivative dominates `g` on `(a, b)` grows at least by the integral of `g`, and dominates the
+displacement of any curve with speed at most `g`.
 
 ## Main results
 
@@ -65,27 +66,6 @@ namespace TauCeti
 
 variable {e g : ℝ → ℝ} {a b c θ : ℝ}
 
-/-- A continuous function on `[a, b]` with right derivative `-g²` on `(a, b)` is antitone. -/
-private theorem antitoneOn_of_rightDeriv_neg_sq (hec : ContinuousOn e (Icc a b))
-    (he : ∀ t ∈ Ioo a b, HasDerivWithinAt e (-g t ^ 2) (Ici t) t) : AntitoneOn e (Icc a b) :=
-  Real.antitoneOn_of_lowerRightDini_nonpos ordConnected_Icc countable_empty hec fun t ht _ ↦ by
-    rw [interior_Icc] at ht
-    rw [(Real.hasDerivWithinAt_Ioi_iff_dini.mp ((he t ht).mono Ioi_subset_Ici_self)).2]
-    exact_mod_cast neg_nonpos.mpr (sq_nonneg _)
-
-/-- If an antitone function on `[a, b]` with `0 ≤ e b` vanishes at a time `t < b`, then it stays
-zero from then on, and its right derivative at `t` is zero. -/
-private theorem rightDeriv_eq_zero_and_eventuallyEq_zero (hanti : AntitoneOn e (Icc a b))
-    (hb : 0 ≤ e b) {t e' : ℝ} (ht : t ∈ Ico a b) (hd : HasDerivWithinAt e e' (Ici t) t)
-    (hzero : e t = 0) : e' = 0 ∧ e =ᶠ[𝓝[≥] t] fun _ ↦ 0 := by
-  have heq : e =ᶠ[𝓝[≥] t] fun _ ↦ 0 := by
-    filter_upwards [Ico_mem_nhdsGE ht.2] with u hu
-    have hu' : u ∈ Icc a b := ⟨ht.1.trans hu.1, hu.2.le⟩
-    exact le_antisymm (hzero ▸ hanti (Ico_subset_Icc_self ht) hu' hu.1)
-      (hb.trans (hanti hu' (right_mem_Icc.mpr (ht.1.trans ht.2.le)) hu.2.le))
-  exact ⟨(uniqueDiffWithinAt_Ici t).eq_deriv _ hd
-    ((hasDerivWithinAt_const t (Ici t) (0 : ℝ)).congr_of_eventuallyEq heq hzero), heq⟩
-
 /-- The right derivative of the **Łojasiewicz potential** `-e ^ (1 - θ) / (c (1 - θ))`. -/
 private theorem hasDerivWithinAt_lojasiewiczPotential (hθ : θ < 1)
     (hanti : AntitoneOn e (Icc a b)) (hb : 0 ≤ e b) {t v : ℝ} (ht : t ∈ Ico a b)
@@ -99,11 +79,12 @@ private theorem hasDerivWithinAt_lojasiewiczPotential (hθ : θ < 1)
       using 1
     rw [sub_sub_cancel_left]
     field_simp
-  · obtain ⟨hv, heq⟩ := rightDeriv_eq_zero_and_eventuallyEq_zero hanti hb ht hd hzero.symm
-    rw [neg_eq_zero.mp hv, mul_zero, zero_div]
+  · obtain ⟨heq, hd₀⟩ := (hanti.mono (Icc_subset_Icc_left ht.1))
+      |>.eqOn_and_hasDerivWithinAt_Ici_zero_of_le ht.2 (hzero ▸ hb)
+    rw [neg_eq_zero.mp ((uniqueDiffWithinAt_Ici t).eq_deriv _ hd hd₀), mul_zero, zero_div]
     refine (hasDerivWithinAt_const t (Ici t) (0 : ℝ)).congr_of_eventuallyEq ?_ ?_
-    · filter_upwards [heq] with u hu
-      simp [hu, Real.zero_rpow hp]
+    · filter_upwards [Icc_mem_nhdsGE ht.2] with u hu
+      simp [heq hu, ← hzero, Real.zero_rpow hp]
     · simp [← hzero, Real.zero_rpow hp]
 
 /-- The right derivative of the Łojasiewicz potential dominates the speed. -/
@@ -117,8 +98,9 @@ private theorem le_lojasiewiczPotential_deriv (hc : 0 < c)
     have hv : 0 < v := (mul_pos hc hpow).trans_le (hL hpos)
     rw [Real.rpow_neg hpos.le, le_div_iff₀ hc, inv_mul_eq_div, le_div_iff₀ hpow]
     nlinarith [mul_le_mul_of_nonneg_left (hL hpos) hv.le]
-  · have hv := neg_eq_zero.mp
-      (rightDeriv_eq_zero_and_eventuallyEq_zero hanti hb ht hd hzero.symm).1
+  · have hv := neg_eq_zero.mp ((uniqueDiffWithinAt_Ici t).eq_deriv _ hd
+      ((hanti.mono (Icc_subset_Icc_left ht.1)).eqOn_and_hasDerivWithinAt_Ici_zero_of_le ht.2
+        (hzero ▸ hb)).2)
     rw [hv, pow_eq_zero_iff two_ne_zero |>.mp hv]
     simp
 
@@ -140,7 +122,8 @@ theorem integral_le_rpow_sub_rpow_of_lojasiewicz (hab : a ≤ b) (hc : 0 < c) (h
     (he : ∀ t ∈ Ioo a b, HasDerivWithinAt e (-g t ^ 2) (Ici t) t) (hb : 0 ≤ e b)
     (hL : ∀ t ∈ Ioo a b, 0 < e t → c * e t ^ θ ≤ g t) :
     ∫ t in a..b, g t ≤ (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by
-  have hanti := antitoneOn_of_rightDeriv_neg_sq hec he
+  have hanti : AntitoneOn e (Icc a b) := antitoneOn_of_hasDerivWithinAt_Ici_nonpos ordConnected_Icc
+    hec (by rwa [interior_Icc]) fun _ _ ↦ neg_nonpos.mpr (sq_nonneg _)
   by_cases hint : IntegrableOn g (Icc a b)
   · calc ∫ t in a..b, g t
         ≤ -e b ^ (1 - θ) / (c * (1 - θ)) - -e a ^ (1 - θ) / (c * (1 - θ)) :=
@@ -172,7 +155,8 @@ theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [NormedAddCommGroup
     ‖x b - x a‖ ≤ (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by
   rcases hab.eq_or_lt with rfl | hlt
   · simp
-  have hanti := antitoneOn_of_rightDeriv_neg_sq hec he
+  have hanti : AntitoneOn e (Icc a b) := antitoneOn_of_hasDerivWithinAt_Ici_nonpos ordConnected_Icc
+    hec (by rwa [interior_Icc]) fun _ _ ↦ neg_nonpos.mpr (sq_nonneg _)
   set Φ : ℝ → ℝ := fun u ↦ -e u ^ (1 - θ) / (c * (1 - θ)) with hΦ
   have hΦc : ContinuousOn Φ (Icc a b) := continuousOn_lojasiewiczPotential hθ hec
   -- Compare the displacement after a time `s > a` with the increase of the potential.
