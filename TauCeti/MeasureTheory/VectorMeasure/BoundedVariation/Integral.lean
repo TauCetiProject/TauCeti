@@ -45,7 +45,7 @@ densely ordered: on `ℕ` the integral is the sum `∑ k ∈ (0, n], B (v k) (f 
 * `TauCeti.eNorm_stieltjesIntegral_le_mul_eVariationOn`: for a bounded integrand, the norm of the
   integral up to `t` is controlled by the variation of `f` on `Iic t`.
 * `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn` and
-  `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn`: for a
+  `TauCeti.eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn`: for a
   bounded integrable integrand, the variation of the integral, on an interval or in total, is
   controlled by that of `f`.
 * `TauCeti.tendsto_stieltjesIntegral_of_dominated_convergence` and
@@ -520,21 +520,36 @@ theorem eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn
         gcongr
         exact variation_stieltjesMeasureIic_Ioc_le_eVariationOn f a b
 
-/-- Let `f` be right-continuous and of locally bounded variation. If `v` is integrable against `df`
-up to every point and bounded by `C` after `⊥`, the Stieltjes integral of `v`, as a function of its
-upper bound, has total variation at most `‖B‖ * C` times the total variation of `f`. -/
-theorem eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn
-    (hf : LocallyBoundedVariationOn f univ) (hf_rc : IsRightContinuous f)
-    (hv : ∀ t, (stieltjesMeasureIic f t).Integrable v) {C : ℝ} (hC : ∀ s, ⊥ < s → ‖v s‖ ≤ C) :
+/-- Let `f` be right-continuous. If `v` is integrable against `df` up to every point and bounded by
+`C` after `⊥`, the Stieltjes integral of `v`, as a function of its upper bound, has total variation
+at most `‖B‖ * C` times the total variation of `f`. -/
+theorem _root_.TauCeti.eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn
+    (hf_rc : IsRightContinuous f) (hv : ∀ t, (stieltjesMeasureIic f t).Integrable v) {C : ℝ}
+    (hC : ∀ s, ⊥ < s → ‖v s‖ ≤ C) :
     eVariationOn (stieltjesIntegral B v f) univ ≤
       ‖B‖ₑ * ENNReal.ofReal C * eVariationOn f univ := by
-  rw [eVariationOn.eq_biSup_inter_Icc]
-  refine iSup₂_le fun p _ ↦ ?_
-  rw [univ_inter]
-  refine (hf.eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn hf_rc (hv p.2)
-    fun s hs ↦ hC s (bot_le.trans_lt hs.1)).trans ?_
-  gcongr
-  exact eVariationOn.mono f (subset_univ _)
+  by_cases hf : LocallyBoundedVariationOn f univ
+  · rw [eVariationOn.eq_biSup_inter_Icc]
+    refine iSup₂_le fun p _ ↦ ?_
+    rw [univ_inter]
+    refine (hf.eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn hf_rc (hv p.2)
+      fun s hs ↦ hC s (bot_le.trans_lt hs.1)).trans ?_
+    gcongr
+    exact eVariationOn.mono f (subset_univ _)
+  rcases eq_or_ne (‖B‖ₑ * ENNReal.ofReal C) 0 with h0 | h0
+  · -- the integral vanishes identically
+    have h : stieltjesIntegral B v f = fun _ ↦ 0 := funext fun t ↦ by
+      have ht := eNorm_stieltjesIntegral_le_mul_eVariationOn (B := B) (f := f) (t := t)
+        fun s hs ↦ hC s hs.1
+      rwa [h0, zero_mul, nonpos_iff_eq_zero, eNorm_eq_zero] at ht
+    rw [h, eVariationOn.constant_on
+      (subsingleton_singleton.anti (image_subset_iff.2 fun _ _ ↦ rfl))]
+    exact zero_le
+  · -- the total variation of `f` is infinite
+    have htop : eVariationOn f univ = ∞ :=
+      not_ne_iff.1 fun h ↦ hf (BoundedVariationOn.locallyBoundedVariationOn h)
+    rw [htop, ENNReal.mul_top h0]
+    exact le_top
 
 /-- Auxiliary version of `stieltjesMeasureIic_stieltjesIntegral`, for a function `v` which is
 integrable up to every point. -/

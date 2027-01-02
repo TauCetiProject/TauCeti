@@ -654,10 +654,8 @@ theorem HasIntegrableVariation.hasIntegrableVariation_stieltjesIntegralProcess
         ‖B‖ₑ * ENNReal.ofReal c * eVariationOn (A · ω) univ := by
       filter_upwards [hc] with ω hω
       rw [stieltjesIntegralProcess_path]
-      have hA_fv := hA.hasFiniteVariation
-      have hv := hA_fv.locallyBoundedVariationOn ω
-      exact hv.eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn
-        (hA_fv.isRightContinuous ω) (hVA ω) hω
+      exact eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn
+        (hA.hasFiniteVariation.isRightContinuous ω) (hVA ω) hω
     have htop : ‖B‖ₑ * ENNReal.ofReal c ≠ ∞ := ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top
     refine (lintegral_mono_ae h).trans_lt ?_
     rw [lintegral_const_mul' _ _ htop]
