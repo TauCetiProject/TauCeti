@@ -30,6 +30,8 @@ the circle are not.
 
 * `TauCeti.dendriteSpace_iff_forall_not_isJordanCurve`: a compact, connected, locally connected,
   metrizable space is a dendrite if and only if it contains no simple closed curve.
+* `TauCeti.dendriteSpace_iff_forall_isArcBetween_eq`: a compact, connected, locally connected,
+  metrizable space is a dendrite if and only if any two arcs with the same ends are equal.
 * `Homeomorph.dendriteSpace_iff`: being a dendrite is invariant under homeomorphisms.
 * `TauCeti.DendriteSpace.of_subsingleton`, `TauCeti.dendriteSpace_unitInterval`: a one-point space
   and the unit interval are dendrites.
@@ -50,6 +52,9 @@ for them apply to a dendrite. A dendrite carries no chosen metric.
   thesis, Université de Paris, 1923, Part C.
 * K. Kuratowski, *Topology*, Volume II, Academic Press, 1968, §51, VI.
 * S. B. Nadler, *Continuum Theory: An Introduction*, Dekker, 1992, Chapter X.
+* G. T. Whyburn, *Analytic Topology*, AMS Colloquium Publications 28, 1942, Chapter V, (1.2), for
+  the characterisation by arcs.
+* K. Menger, *Kurventheorie*, Teubner, 1932, p. 306, for the characterisation by arcs.
 
 ## Tags
 
@@ -89,6 +94,14 @@ theorem dendriteSpace_iff_forall_not_isJordanCurve [CompactSpace X] [ConnectedSp
     [LocallyConnectedSpace X] [MetrizableSpace X] :
     DendriteSpace X ↔ ∀ C : Set X, ¬ IsJordanCurve C :=
   ⟨fun _ ↦ DendriteSpace.not_isJordanCurve, fun h ↦ { not_isJordanCurve := h }⟩
+
+/-- **Dendrites and arcs.** A compact, connected, locally connected, metrizable space is a dendrite
+if and only if any two arcs in it with the same ends are equal as sets. -/
+theorem dendriteSpace_iff_forall_isArcBetween_eq [CompactSpace X] [ConnectedSpace X]
+    [LocallyConnectedSpace X] [MetrizableSpace X] : DendriteSpace X ↔
+      ∀ ⦃x y : X⦄ ⦃σ τ : Set X⦄, IsArcBetween x y σ → IsArcBetween x y τ → σ = τ :=
+  dendriteSpace_iff_forall_not_isJordanCurve.trans
+    forall_not_isJordanCurve_iff_forall_isArcBetween_eq
 
 /-- A space homeomorphic to a dendrite is a dendrite. -/
 protected theorem _root_.Homeomorph.dendriteSpace [DendriteSpace X] (e : X ≃ₜ Y) :

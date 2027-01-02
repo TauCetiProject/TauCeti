@@ -56,9 +56,11 @@ namespace TauCeti.DendriteSpace
 /-- **Intersections of connected sets in dendrites.** In a dendrite, the intersection of any family
 of preconnected sets is preconnected. -/
 theorem isPreconnected_sInter {S : Set (Set X)} (hS : ∀ s ∈ S, IsPreconnected s) :
-    IsPreconnected (⋂₀ S) :=
-  isPreconnected_sInter_of_existsUnique_isArcBetween hS fun _ _ _ _ ↦
-    existsUnique_isArcBetween_iff.2
+    IsPreconnected (⋂₀ S) := by
+  obtain rfl | hne := S.eq_empty_or_nonempty
+  · rw [sInter_empty]
+    exact isPreconnected_univ
+  · exact isPreconnected_sInter_of_forall_not_isJordanCurve hS hne not_isJordanCurve
 
 /-- A dendrite is unicoherent. -/
 instance (priority := 100) unicoherentSpace : UnicoherentSpace X :=
