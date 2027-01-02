@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.CuspForm
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
 import TauCeti.Geometry.Lie.RealReductive.MaximalCompact
 import TauCeti.Geometry.Lie.RealReductive.Pi
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.RealReductive
 
 /-!
 # Cartan data at infinity for automorphic forms
@@ -32,10 +30,8 @@ maximal compact subgroup `K_w` of each `G(K_w)`, chosen in `TauCeti.AdelicPoints
 
 The hypothesis on the groups `G(K_w)` holds for every linearly reductive group `G`
 (`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints`), in particular for every connected
-reductive group (`TauCeti.reductiveCommHopfAlgProperty.linearlyReductive`). For these groups the
-Cartan datum with fixed subgroup `K_∞` therefore exists without further hypotheses, see
-`exists_reductiveCartanDatum_fixedSubgroup_eq_of_isLinearlyReductive` in the namespace
-`TauCeti.AdelicPoints.AutomorphicData`.
+reductive group (`TauCeti.reductiveCommHopfAlgProperty.linearlyReductive`). So these results
+apply to all such groups.
 
 ## References
 
@@ -72,15 +68,6 @@ theorem exists_reductiveCartanDatum_fixedSubgroup_eq (d : AutomorphicData K H)
       D.fixedSubgroup = d.compactSubgroupAtInfinity :=
   (IsRealReductive.pi hG).maximal_isCompact_iff_exists_reductiveCartanDatum.1
     d.maximal_isCompact_compactSubgroupAtInfinity
-
-/-- **The chosen maximal compact subgroup at infinity of a linearly reductive group is the fixed
-subgroup of a Cartan datum.** This applies to every connected reductive group over a number field,
-by `TauCeti.reductiveCommHopfAlgProperty.linearlyReductive`. -/
-theorem exists_reductiveCartanDatum_fixedSubgroup_eq_of_isLinearlyReductive
-    (d : AutomorphicData K H) (hH : Coalgebra.IsLinearlyReductive.{u, u, u} K H) :
-    ∃ D : ReductiveCartanDatum (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w),
-      D.fixedSubgroup = d.compactSubgroupAtInfinity :=
-  d.exists_reductiveCartanDatum_fixedSubgroup_eq fun w ↦ isRealReductive_infiniteLocalPoints hH w
 
 /-- Any two choices of maximal compact subgroups at infinity are conjugate, if the groups `G(K_w)`
 at the infinite places are real reductive. -/

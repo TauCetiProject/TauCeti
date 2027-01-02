@@ -19,12 +19,12 @@ subgroup of `∏_w G(K_w)` in an `AutomorphicData`, and let `𝔤` be the comple
 
 The existence of such a datum is a hypothesis here. It expresses that `∏_w G(K_w)` is a real
 reductive Lie group with `K_∞` as the fixed subgroup of a Cartan involution. For reductive `G` the
-datum exists, by
-`AutomorphicData.exists_reductiveCartanDatum_fixedSubgroup_eq_of_isLinearlyReductive` in the
-namespace `TauCeti.AdelicPoints`. The hypothesis does not imply that `G` is reductive: for the
-additive group over `ℚ` it holds with the involution `x ↦ -x` of `ℝ`. For reductive `G`, the
-irreducible admissible subquotients of the resulting `(𝔤, K_∞)`-module with its commuting action of
-`G(𝔸_{K,f})` are the automorphic representations of `G`.
+datum exists, by `AutomorphicData.exists_reductiveCartanDatum_fixedSubgroup_eq` and
+`isRealReductive_infiniteLocalPoints` in the namespace `TauCeti.AdelicPoints`. The hypothesis does
+not imply that `G` is reductive: for the additive group over `ℚ` it holds with the involution
+`x ↦ -x` of `ℝ`. For reductive `G`, the irreducible admissible subquotients of the resulting
+`(𝔤, K_∞)`-module with its commuting action of `G(𝔸_{K,f})` are the automorphic representations of
+`G`.
 
 Multiplication by a Hecke character composed with a character of `G` over `K` permutes the
 automorphic forms, so twisting by it preserves the irreducible admissible subquotients. Its
