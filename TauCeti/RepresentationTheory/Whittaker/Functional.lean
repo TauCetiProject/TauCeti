@@ -20,7 +20,8 @@ notion of a *generic* representation.
 
 Over an archimedean field `E` is meant to be a globalization with its topology. Over a
 nonarchimedean field the functionals on a smooth representation carry no continuity condition,
-which is the case of the discrete topology on `E`.
+which is the case of the discrete topology on `E`. For representations of `GLₙ` these functionals
+without a continuity condition are `Representation.whittakerFunctionals`.
 
 ## Main declarations
 

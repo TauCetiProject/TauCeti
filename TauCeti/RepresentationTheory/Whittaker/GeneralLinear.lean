@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Whittaker.UpperUnitriangular
 import TauCeti.Analysis.Fourier.Archimedean.PontryaginDual
 import TauCeti.NumberTheory.LocalField.AddChar.PontryaginDual
+import TauCeti.Topology.Algebra.PontryaginDual.Profinite
 
 /-!
 # The Whittaker datum of the general linear group
@@ -51,9 +51,9 @@ theorem natCard_generalLinearGroup {F : Type*} [Field F] [TopologicalSpace F]
   let φ := ContinuousMonoidHom.id (GL (Fin (n + 1)) F)
   have hφ : (φ : GL (Fin (n + 1)) F →* _).range = ⊤ :=
     MonoidHom.range_eq_top.2 fun g ↦ ⟨g, rfl⟩
-  have htop : simpleRootValues (φ : GL (Fin (n + 1)) F →* GL (Fin (n + 1)) F).range = ⊤ := by
-    rw [hφ, simpleRootValues_top]
-  have h := Nat.card_congr (equivOfIsEmbedding (φ := φ) hψ h1 hsurj .id (hφ ▸ le_top))
+  have htop : (φ : GL (Fin (n + 1)) F →* GL (Fin (n + 1)) F).range.simpleRootValues = ⊤ := by
+    rw [hφ, Subgroup.simpleRootValues_top]
+  have h := Nat.card_congr (equivOfIsInducing (φ := φ) hψ h1 hsurj .id (hφ ▸ le_top))
   exact h.symm.trans (Subgroup.index_eq_one.2 htop)
 
 /-- **`GLₙ₊₁(K)` has exactly one Whittaker datum** for a nonarchimedean local field `K`. -/
@@ -61,7 +61,7 @@ theorem natCard_generalLinearGroup_localField (K : Type*) [Field K] [ValuativeRe
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] (n : ℕ) :
     Nat.card (WhittakerDatum (upperUnitriangularGroup (Fin (n + 1)) K) (simpleRootSubgroup K)) =
       1 :=
-  let ⟨_, hψ, h1⟩ := AddChar.exists_continuous_ne_one K
+  let ⟨_, hψ, h1⟩ := AddChar.exists_continuous_ne_one_of_nonarchimedean K
   natCard_generalLinearGroup n hψ h1 fun _ ↦ AddChar.exists_eq_mulShift_of_continuous hψ h1
 
 /-- `GLₙ₊₁(ℝ)` has exactly one Whittaker datum. -/

@@ -22,6 +22,8 @@ splits off the transvection at a pair of indices `i < j` from an upper-unitriang
 
 * `TauCeti.UpperUnitriangularGroup.transvection`: the transvection `e_ij(c)`, `i < j`, as an
   element of `Uₘ(R)`.
+* `TauCeti.UpperUnitriangularGroup.simpleRootSubgroup`: the root subgroup `{1 + c Eᵢ,ᵢ₊₁}` of
+  `GLₙ₊₁(R)` for a simple root.
 * `TauCeti.UpperUnitriangularGroup.upperUnitriangularEntries_transvection`: the entries of
   `e_ij(c)` above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.commutatorElement_transvection`: the Chevalley commutator
@@ -169,5 +171,15 @@ theorem exists_eq_transvectionUnit_mul (hij : i < j) {u : GL m R}
       Matrix.add_apply, Matrix.single_mul_apply_same, (mem_iff.1 hu).apply_diag, mul_one,
       add_neg_cancel]
   · rw [← mul_assoc, ← transvectionUnit_add, add_neg_cancel, transvectionUnit_zero, one_mul]
+
+variable (R) in
+/-- The root subgroup `{1 + c Eᵢ,ᵢ₊₁}` of `GLₙ₊₁(R)` for the `i`-th simple root. -/
+def simpleRootSubgroup {n : ℕ} (i : Fin n) : Subgroup (GL (Fin (n + 1)) R) :=
+  (transvectionHom i.castSucc_lt_succ.ne).range
+
+@[simp]
+theorem mem_simpleRootSubgroup_iff {n : ℕ} {i : Fin n} {g : GL (Fin (n + 1)) R} :
+    g ∈ simpleRootSubgroup R i ↔ ∃ c, transvectionUnit i.castSucc_lt_succ.ne c = g := by
+  simp [simpleRootSubgroup, Multiplicative.exists]
 
 end TauCeti.UpperUnitriangularGroup

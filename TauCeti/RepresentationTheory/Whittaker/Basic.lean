@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import Mathlib.GroupTheory.GroupAction.SubMulAction
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
@@ -34,6 +32,8 @@ and proves that they are the generic characters of `U` up to conjugation by the 
 * `TauCeti.genericCharacters`: the `G`-stable set of conjugates of the pairs `(U, ϑ)` with `ϑ`
   generic.
 * `TauCeti.WhittakerDatum`: the conjugacy classes in it.
+* `TauCeti.WhittakerDatum.lift`: functions on the pairs that are invariant under conjugation
+  descend to the Whittaker data.
 * `TauCeti.WhittakerDatum.exists_eq_mk`, `TauCeti.WhittakerDatum.mk_eq_mk_iff`: a Whittaker datum
   is a generic character of `U` up to conjugation by the normalizer of `U`.
 
@@ -122,14 +122,11 @@ instance : MulAction G (SubgroupCharacter G) where
 theorem smul_mk_eq_mk_iff {V : Subgroup G} {ϑ η : V →ₜ* Circle} {g : G} :
     g • mk V ϑ = mk V η ↔ ∃ hg : g ∈ Subgroup.normalizer (V : Set G),
       ∀ x : V, η ⟨g * x * g⁻¹, (Subgroup.mem_normalizer_iff.1 hg x).1 x.property⟩ = ϑ x := by
+  have hmap : g ∈ Subgroup.normalizer (V : Set G) ↔ (g • mk V ϑ).toSubgroup = V := by
+    rw [Subgroup.mem_normalizer_iff_map_conj_eq, smul_toSubgroup, ← map_conj_eq_conj_smul]
   constructor
   · intro h
-    have hV (x : G) : x ∈ V ↔ g⁻¹ * x * g ∈ V := by
-      rw [← mem_smul_toSubgroup_iff (p := ⟨V, ϑ⟩), h]
-    have hg : g ∈ Subgroup.normalizer (V : Set G) :=
-      Subgroup.mem_normalizer_iff.2 fun x ↦ by
-        rw [hV (g * x * g⁻¹)]
-        simp [mul_assoc]
+    have hg := hmap.2 (congrArg toSubgroup h)
     refine ⟨hg, fun x ↦ ?_⟩
     have hx := (Subgroup.mem_normalizer_iff.1 hg x).1 x.property
     have key (p : SubgroupCharacter G) (hp : p = mk V η) (hx' : g * x * g⁻¹ ∈ p.toSubgroup) :
@@ -139,13 +136,10 @@ theorem smul_mk_eq_mk_iff {V : Subgroup G} {ϑ η : V →ₜ* Circle} {g : G} :
     rw [← key _ h (h ▸ hx), smul_char_apply]
     exact congrArg ϑ (Subtype.ext (by simp [mul_assoc]))
   · rintro ⟨hg, h⟩
-    refine ext (Subgroup.ext fun x ↦ ?_) fun x hp hq ↦ ?_
-    · rw [mem_smul_toSubgroup_iff]
-      rw [Subgroup.mem_normalizer_iff.1 hg (g⁻¹ * x * g)]
-      simp [mul_assoc]
-    · rw [smul_char_apply]
-      exact (h ⟨g⁻¹ * x * g, mem_smul_toSubgroup_iff.1 hp⟩).symm.trans
-        (congrArg η (a₂ := ⟨x, hq⟩) (Subtype.ext (by simp [mul_assoc])))
+    refine ext (hmap.1 hg) fun x hp hq ↦ ?_
+    rw [smul_char_apply]
+    exact (h ⟨g⁻¹ * x * g, mem_smul_toSubgroup_iff.1 hp⟩).symm.trans
+      (congrArg η (a₂ := ⟨x, hq⟩) (Subtype.ext (by simp [mul_assoc])))
 
 end Action
 
@@ -234,6 +228,19 @@ theorem ofPair_eq_ofPair_iff {p q : genericCharacters U S} :
 @[simp]
 theorem ofPair_smul (g : G) (p : genericCharacters U S) : ofPair (g • p) = ofPair p :=
   (ofPair_eq_ofPair_iff.2 ⟨g, rfl⟩).symm
+
+/-- A function on the pairs `(V, ϑ)` that is invariant under conjugation descends to the Whittaker
+data. -/
+def lift {α : Sort*} (f : genericCharacters U S → α) (hf : ∀ (g : G) p, f (g • p) = f p) :
+    WhittakerDatum U S → α :=
+  Quotient.lift f fun p q h ↦ by
+    obtain ⟨g, rfl⟩ := MulAction.orbitRel_apply.1 h
+    exact hf g q
+
+@[simp]
+theorem lift_ofPair {α : Sort*} (f : genericCharacters U S → α) (hf : ∀ (g : G) p, f (g • p) = f p)
+    (p : genericCharacters U S) : lift f hf (ofPair p) = f p :=
+  (rfl)
 
 /-- The Whittaker datum of a generic character of `U`. -/
 def mk (ϑ : U →ₜ* Circle) (hϑ : (SubgroupCharacter.mk U ϑ).IsGeneric S) : WhittakerDatum U S :=
