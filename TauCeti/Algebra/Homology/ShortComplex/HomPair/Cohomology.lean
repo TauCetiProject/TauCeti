@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.ShortComplex.HomPair.Rep
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Biproduct
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # Cohomology classes of compatible triples
