@@ -146,6 +146,23 @@ theorem ellipticOrder_eq_finsum_mem_periodParallelogram (L : PeriodPair) {f : �
   rw [ellipticOrder_def]
   exact L.finsum_mem_periodParallelogram_eq (fun l hl z ↦ by rw [(hf l hl).divisor z]) 0 a
 
+/-- A meromorphic function on `ℂ` that is analytic off the lattice and has a pole of order `n` at
+`0` has order `n`: the only lattice point in the period parallelogram with corner `0` is `0`. -/
+theorem ellipticOrder_eq_of_analyticOnNhd_compl_lattice (L : PeriodPair) {f : ℂ → ℂ}
+    (hf : Meromorphic f) (ha : AnalyticOnNhd ℂ f L.latticeᶜ) {n : ℕ}
+    (h0 : meromorphicOrderAt f 0 = ((-n : ℤ) : WithTop ℤ)) : L.ellipticOrder f = n := by
+  have hmo : MeromorphicOn f univ := meromorphicOn_univ.2 hf
+  rw [ellipticOrder_def, finsum_mem_def, finsum_eq_single _ 0 fun z hz ↦ ?_]
+  · rw [indicator_of_mem (L.self_mem_periodParallelogram 0), divisor_apply hmo (mem_univ 0), h0,
+      WithTop.untop₀_coe]
+    omega
+  by_cases hzP : z ∈ L.periodParallelogram 0
+  · rw [indicator_of_mem hzP, Int.toNat_eq_zero, neg_nonpos, divisor_apply hmo (mem_univ z)]
+    have hzl : z ∉ L.lattice := fun h ↦ hz <| L.eq_of_mem_periodParallelogram_of_sub_mem_lattice
+      hzP (L.self_mem_periodParallelogram 0) (by rwa [sub_zero])
+    exact WithTop.untop₀_nonneg.2 (ha z hzl).meromorphicOrderAt_nonneg
+  · rw [indicator_of_notMem hzP]
+
 namespace IsEllipticFunction
 
 variable {L : PeriodPair} {f : ℂ → ℂ}
