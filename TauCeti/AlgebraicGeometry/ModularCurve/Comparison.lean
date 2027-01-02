@@ -496,9 +496,8 @@ theorem finrank_gammaOne_rep_hom (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
     ((D.hasProperty_congr _ _).mpr (hasProperty_etale_gammaOneRelRepData B N hN))
     (fun {K} _ _ b E ↦ ?_) X s
   obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
-  rw [Nat.card_congr (gammaOneEquiv _)]
-  exact E.natCard_isOfExactOrder <| (Spec.natCast_residueField_ne_zero_iff p).mp
-    (b.natCast_residueField_ne_zero_iff.mpr (hN _))
+  exact natCard_gammaOne_obj ((Spec.natCast_residueField_ne_zero_iff p).mp
+    (b.natCast_residueField_ne_zero_iff.mpr (hN _))) b E
 
 end ModuliProblem
 

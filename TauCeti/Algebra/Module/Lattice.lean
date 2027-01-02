@@ -147,7 +147,7 @@ of `L`.
 * `Submodule.maximalIdeal_pow_smul_eq_units_pow_smul`: the same for the powers of the maximal
   ideal and of a uniformizer.
 * `Submodule.exists_units_maximalIdeal_smul_eq`: over a discrete valuation ring, some uniformizer,
-  viewed as a nonzero scalar of the fraction field, multiplies every submodule as `𝔪` does.
+  viewed as a nonzero scalar of a faithful extension field, multiplies every submodule as `𝔪` does.
 * `Submodule.exists_smul_eq_zpow_smul`: over a discrete valuation ring, every nonzero scalar of
   the fraction field translates submodules as a power of a uniformizer does.
 * `Submodule.zpow_smul_eq_zpow_smul_of_irreducible`: over a discrete valuation ring, the integral
@@ -1328,14 +1328,14 @@ theorem _root_.Submodule.maximalIdeal_pow_smul_eq_units_pow_smul {ϖ : R} (hϖ :
     Submodule.units_smul_eq_smul_of_val_eq (by rw [Units.val_pow_eq_pow_val, hπ, map_pow])]
 
 variable (R K V') in
+omit [IsFractionRing R K] in
 /-- Over a discrete valuation ring, the maximal ideal multiplies every submodule as a uniformizer,
-viewed as a nonzero scalar of the fraction field, does. -/
-theorem _root_.Submodule.exists_units_maximalIdeal_smul_eq :
+viewed as a nonzero scalar of a field that is a faithful algebra over the ring, does. -/
+theorem _root_.Submodule.exists_units_maximalIdeal_smul_eq [FaithfulSMul R K] :
     ∃ (ϖ : R) (π : Kˣ), Irreducible ϖ ∧ (π : K) = algebraMap R K ϖ ∧
       ∀ N : Submodule R V', IsLocalRing.maximalIdeal R • N = π • N := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have hϖ0 : algebraMap R K ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hϖ.ne_zero
+  have hϖ0 := (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective R K)).2 hϖ.ne_zero
   exact ⟨ϖ, Units.mk0 _ hϖ0, hϖ, rfl,
     Submodule.maximalIdeal_smul_eq_units_smul hϖ (Units.val_mk0 hϖ0)⟩
 

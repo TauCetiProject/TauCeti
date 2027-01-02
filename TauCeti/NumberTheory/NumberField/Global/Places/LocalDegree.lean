@@ -24,7 +24,9 @@ Restriction commutes with the Galois action
 and the weight is positive (`localDegree_pos`) and constant on orbits,
 including at the infinite places.
 The fibres of restriction are finite and the local degrees above each place sum to the
-extension degree (`mapDomain_localDegree`).
+extension degree (`mapDomain_localDegree`). In a Galois extension, the number of places above a
+place times the local degree at one of them is the extension degree
+(`ncard_preimage_mul_localDegree`).
 
 In a tower of fields, restriction is transitive (`under_under`). For number fields at the
 top and middle, local degrees multiply (`localDegree_tower`). At an infinite place,
@@ -224,5 +226,33 @@ variable (K) in
   | inr w =>
     rw [Sum.smul_inr, localDegree_inr, localDegree_inr, ← AlgEquiv.restrictNormal_smul_comap,
       AlgEquiv.infinitePlace_inertiaDeg_smul]
+
+section Galois
+
+open Filter.TendstoCofinite Module
+
+/-- In a Galois extension, the number of places over `v` times the local degree at one of them is
+the global degree. -/
+theorem ncard_preimage_mul_localDegree [IsGalois K L] (w : Place L) :
+    (under K ⁻¹' {under K w} : Set (Place L)).ncard * localDegree K w = finrank K L := by
+  classical
+  rw [← mapDomain_localDegree K L (under K w), mapDomain_apply,
+    Set.ncard_eq_toFinset_card _ (finite_preimage_singleton (under K) (under K w)),
+    Finset.sum_const_nat]
+  intro v hv
+  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_under_eq (K := K) (v := w) (w := v)
+    (by simpa [eq_comm] using hv)
+  exact localDegree_smul K σ w
+
+/-- In a Galois extension, `[L : K] / [L_w : K_v]` is the number of places over `v`. -/
+theorem finrank_div_localDegree [IsGalois K L] (w : Place L) :
+    finrank K L / localDegree K w = (under K ⁻¹' {under K w} : Set (Place L)).ncard := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := .of_tower ℚ L K
+  have h := ncard_preimage_mul_localDegree (K := K) w
+  refine Nat.div_eq_of_eq_mul_left (Nat.pos_of_ne_zero fun h0 ↦ ?_) h.symm
+  exact (finrank_pos (R := K) (M := L)).ne (by rw [← h, h0, mul_zero])
+
+end Galois
 
 end TauCeti.GlobalNumberFields.Place

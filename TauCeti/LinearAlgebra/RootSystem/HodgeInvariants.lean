@@ -104,6 +104,9 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.fundamentalGroupCoinvariantsRepresentation_hodgeSharp`: the integral invariant for a
   normal subgroup `I` of `Γ`, with values in `(π₁)_I`, is equivariant for `Γ`.
 * `RootPairing.Base.hodgeDiamond_neg`: `(-x)^◇ = -w₀ (x^◇)`.
+* `RootPairing.Base.rootConeLE_dominantRepresentative_smoothAverage_hodgeDiamond`: if `Γ` preserves
+  the base, the dominant representative of the `Γ`-average of a cocharacter `x` is at most `x^◇`.
+  This is a case of `RootPairing.rootConeLE_dominantRepresentative_smoothAverage`.
 
 ## References
 
@@ -600,6 +603,7 @@ the Levi subgroup which centralizes `x^◇`. -/
 theorem root'_dominantRepresentative_eq_zero_of_root'_hodgeDiamond_eq_zero {x : N} {j : ι}
     (h : (P.baseChange ℚ).root' j (b.hodgeDiamond μ x) = 0) :
     P.root' j (P.flip.dominantRepresentative b.flip x) = 0 := by
+  have := b.isReduced
   wlog hj : b.IsPos j generalizing j
   · simpa using this (j := P.reflectionPerm j j) (by simpa using h) (by simpa using hj)
   set y := P.flip.dominantRepresentative b.flip x
@@ -637,6 +641,31 @@ theorem hodgeDiamond_neg (x : N) :
     DistribSMul.toLinearMap_apply, ← dominantRepresentative_neg] at h
   rw [hodgeDiamond, hodgeDiamond]
   exact h.symm
+
+/-- **The average of a cocharacter and its rational Hodge invariant**, for an action preserving the
+base: the dominant representative of the `Γ`-average of `x` is at most the `Γ`-average `x^◇` of the
+dominant representative of `x`. -/
+theorem rootConeLE_dominantRepresentative_smoothAverage_hodgeDiamond [Module.Free ℤ M]
+    [Module.Finite ℤ M] (x : N) :
+    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ)
+      ((P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
+        (((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
+          (1 ⊗ₜ x))) (b.hodgeDiamond μ x) := by
+  -- The representation on `ℚ ⊗ N` is that of the action on the extended dual root pairing.
+  let ν : Γ →* (P.flip.baseChange ℚ).Aut :=
+    (Equiv.baseChangeHom P.flip ℚ).comp (dualGaloisAction μ)
+  have hρ : (P.flip.baseChange ℚ).weightRepresentation ν =
+      (P.dualGaloisRepresentation μ).baseChange ℚ :=
+    MonoidHom.ext fun γ ↦ LinearMap.ext fun v ↦ by
+      rw [weightRepresentation_apply, MonoidHom.comp_apply, baseChangeHom_dualGaloisAction_smul]
+  have : IsSmooth ((P.flip.baseChange ℚ).weightRepresentation ν) := by
+    rw [hρ]
+    infer_instance
+  have h := rootConeLE_dominantRepresentative_smoothAverage (b := b.flip.baseChange ℚ) (μ := ν)
+    (hasUnitProOrder_of_algebra ℚ) (fun γ ↦ (baseChangeHom_mem_basedAut_iff ℚ).mpr
+      (dualGaloisAction_preserves_dualBase hμ γ)) (1 ⊗ₜ x)
+  rw [hodgeDiamond, ← dominantRepresentative_baseChange_tmul _ _ zero_le_one]
+  simpa only [hρ] using h
 
 end Based
 

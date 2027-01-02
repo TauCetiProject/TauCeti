@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Adic
+public import TauCeti.RingTheory.Huber.Pair.Uniform
 public import TauCeti.RingTheory.WittVector.Complete
 
 /-!
@@ -34,6 +35,10 @@ has plus ring all of `W(R)`: this is the Huber pair `(A_inf, A_inf)`.
   Witt-vector ring is Huber.
 * `TauCeti.Huber.WittVector.isTateRing_adicTopology_span_p_teichmuller_iff`: if `R` has
   characteristic `p`, it is Tate exactly when `ϖ` is a unit of `R`.
+* `TauCeti.Huber.WittVector.continuous_iff_isTopologicallyNilpotent_teichmuller`: if `p` is
+  topologically nilpotent in a uniform nonarchimedean ring `B`, a ring homomorphism from `W(R)` to
+  a ring of integral elements of `B` is continuous exactly when it sends `[ϖ]` to a topologically
+  nilpotent element.
 
 ## References
 
@@ -66,5 +71,19 @@ theorem isTateRing_adicTopology_span_p_teichmuller_iff [CharP R p] (ϖ : R) :
     (Ideal.span {(p : _root_.WittVector p R), _root_.WittVector.teichmuller p ϖ}).adicTopology
   rw [isTateRing_iff_eq_top_of_isAdic rfl,
     _root_.WittVector.span_p_teichmuller_eq_top_iff]
+
+variable {p} in
+/-- **Continuity on Witt vectors.** Let `B` be a uniform nonarchimedean ring in which `p` is
+topologically nilpotent and `B⁺` a ring of integral elements. If `W(R)` carries its
+`(p, [ϖ])`-adic topology, a ring homomorphism `g : W(R) →+* B⁺` is continuous exactly when `g [ϖ]`
+is topologically nilpotent in `B`. -/
+theorem continuous_iff_isTopologicallyNilpotent_teichmuller {B : Type*} [CommRing B]
+    [TopologicalSpace B] [NonarchimedeanRing B] [IsUniform B]
+    [hpn : Fact (IsTopologicallyNilpotent (p : B))] {Bplus : Subring B}
+    (h : IsRingOfIntegralElements Bplus) [TopologicalSpace (_root_.WittVector p R)] {ϖ : R}
+    (hW : IsAdic (Ideal.span {(p : _root_.WittVector p R), _root_.WittVector.teichmuller p ϖ}))
+    (g : _root_.WittVector p R →+* Bplus) :
+    Continuous g ↔ IsTopologicallyNilpotent (g (_root_.WittVector.teichmuller p ϖ) : B) := by
+  simp [h.continuous_iff_forall_isTopologicallyNilpotent (Set.toFinite _) hW, hpn.out]
 
 end TauCeti.Huber.WittVector
