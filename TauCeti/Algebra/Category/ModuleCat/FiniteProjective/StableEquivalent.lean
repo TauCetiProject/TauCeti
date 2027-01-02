@@ -47,6 +47,7 @@ The file also records additivity on products of modules, `[P × Q] = [P] + [Q]` 
   exactly when `M` is stably free of rank `n`.
 * `TauCeti.FiniteProjectiveModules.classOf_eq_classOf_iff`: equality of classes in the same
   rank is stable equivalence.
+* `TauCeti.SplitK0.of_eq_of_linearEquiv`: linearly equivalent modules have the same class.
 * `TauCeti.SplitK0.of_eq_add_of_linearEquiv_prod`: the class of a module isomorphic to `P × Q` is
   the sum of the classes of `P` and `Q`.
 * `TauCeti.SplitK0.of_eq_nsmul_of_linearEquiv_fin`: the class of a module isomorphic to `Rⁿ` is
@@ -143,13 +144,17 @@ private theorem nonempty_biprod_iso_biprod_iff
 
 namespace SplitK0
 
+/-- Linearly equivalent finitely generated projective modules have the same class. -/
+theorem of_eq_of_linearEquiv {X Y : (finiteProjectiveModules R).FullSubcategory}
+    (e : X.obj ≃ₗ[R] Y.obj) : of.{u} X = of.{u} Y :=
+  of_congr ((finiteProjectiveModules R).fullyFaithfulι.preimageIso e.toModuleIso)
+
 /-- **Additivity on products.** The class of a finitely generated projective module isomorphic to
 a product `P × Q` is the sum of the classes of `P` and `Q`. -/
 theorem of_eq_add_of_linearEquiv_prod {X P Q : (finiteProjectiveModules R).FullSubcategory}
     (e : X.obj ≃ₗ[R] (P.obj × Q.obj)) : of.{u} X = of.{u} P + of.{u} Q := by
   rw [← of_biprod]
-  exact of_congr ((finiteProjectiveModules R).fullyFaithfulι.preimageIso
-    (e.trans (FiniteProjectiveModules.biprodLinearEquiv P Q).symm).toModuleIso)
+  exact of_eq_of_linearEquiv (e.trans (FiniteProjectiveModules.biprodLinearEquiv P Q).symm)
 
 /-- **Additivity on finite products.** The class of a finitely generated projective module
 isomorphic to a finite product is the sum of the classes of the factors. -/
