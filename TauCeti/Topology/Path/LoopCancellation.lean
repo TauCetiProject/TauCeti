@@ -16,7 +16,9 @@ import TauCeti.Topology.UnitInterval.Collapse
 A path between two points may cross itself, retrace its steps or fill a square. If its ends are
 distinct and the space is Hausdorff, there is nevertheless an *arc* between them inside the path,
 that is, an injective path with the same ends. This file proves the statement, and extends it to
-spaces, not necessarily Hausdorff, in which the range of every path is closed.
+spaces, not necessarily Hausdorff, in which the range of every path is closed. The one-point
+compactification of an infinite-dimensional real normed space is an example that is path-connected
+and not Hausdorff; see `TauCeti/Examples/Topology/Path/ClosedRange.lean`.
 
 The self-intersections are cut out as follows. By `TauCeti.exists_isClosed_forall_eq_iff` there is
 a closed set `A` of parameters, containing `0` and `1`, such that the path takes equal values at
