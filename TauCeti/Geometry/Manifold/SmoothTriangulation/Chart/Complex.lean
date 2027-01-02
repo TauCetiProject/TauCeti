@@ -43,6 +43,8 @@ over the chart, read in the chart. This file supplies that part.
 
 * `TauCeti.mem_map_chartComplex_iff`: a face of `K` comes from `chartComplex I f x₀` exactly when
   `f` maps its closed simplex into the chart source.
+* `TauCeti.mem_map_chartComplex_of_forall_mem_source`: the same membership stated through the
+  closed-simplex inclusion `faceInclusion K σ`.
 * `TauCeti.map_chartComplex_le`: `chartComplex I f x₀` is relabelled into `K` by the inclusion of
   vertices.
 * `TauCeti.apply_realizationMap_chartComplex_mem_extChartAt_source`: `f` maps the realization of
@@ -140,6 +142,16 @@ theorem mem_map_chartComplex_iff [DecidableEq ι] {e : chartVertices I f x₀ �
     PreAbstractSimplicialComplex.mem_map_restrict_iff, mem_chartFaces, and_iff_left_iff_imp]
   rintro ⟨-, hs⟩ v hv
   exact hs _ (by rw [support_vertex, Finset.singleton_subset_iff]; exact hv)
+
+/-- A face of `K` whose closed simplex `f` maps into the chart source comes from
+`chartComplex I f x₀`, relabelled along a map `e` of vertices which is the inclusion. -/
+theorem mem_map_chartComplex_of_forall_mem_source [DecidableEq ι]
+    {e : chartVertices I f x₀ → ι} (he : e = Subtype.val) (σ : SetLike.Face K)
+    (hσ : ∀ z : StandardSimplex σ.val, f (faceInclusion K σ z) ∈ (extChartAt I x₀).source) :
+    σ.val ∈ (chartComplex I f x₀).toPreAbstractSimplicialComplex.map e :=
+  (mem_map_chartComplex_iff he).mpr ⟨σ.property, fun x hx => by
+    obtain ⟨w, rfl⟩ := (mem_range_faceInclusion_iff K σ x).mpr hx
+    exact hσ w⟩
 
 /-- `chartComplex I f x₀` is relabelled into `K` by the inclusion of vertices, given as any map
 `e` of vertices which is the inclusion. -/

@@ -23,6 +23,8 @@ second is less than `r` (`Metric.infEDist_lt_ofReal_iff`). For any two sets `S` 
 pseudometric space, the real infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with
 `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
 (`Metric.sInf_image_infDist_eq_toReal_biInf`), including when `S` or `T` is empty.
+If `x` is at positive distance from every `f i`, the supremum of the `(dist x (f i))⁻¹` is
+`(infDist x (range f))⁻¹` (`Metric.iSup_inv_dist_eq_inv_infDist_range`).
 In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - y‖` over `y ∈ s`
 (`Metric.infDist_eq_iInf_norm_sub`); for a set containing `0`, such as a pointed cone, it is at
 most the norm, `infDist x s ≤ ‖x‖` (`Metric.infDist_le_norm_of_zero_mem`). A bound
@@ -169,6 +171,18 @@ theorem sInf_image_infDist_eq_toReal_biInf {X : Type*} [PseudoMetricSpace X] (S 
 theorem infDist_eq_iInf_norm_sub {E : Type*} [SeminormedAddCommGroup E] {s : Set E} {x : E} :
     infDist x s = ⨅ y : s, ‖x - y‖ := by
   simp [infDist_eq_iInf, dist_eq_norm]
+
+/-- If `x` is at positive distance from every point `f i`, the supremum of the inverse distances
+`(dist x (f i))⁻¹` is the inverse of the distance from `x` to the range of `f`. When `ι` is empty
+both sides are `0`; when the distances accumulate at `0`, the family is unbounded and both sides
+are again `0`, by the conventions for the real supremum and for `0⁻¹`. -/
+theorem iSup_inv_dist_eq_inv_infDist_range {X ι : Type*} [PseudoMetricSpace X] {x : X}
+    {f : ι → X} (h : ∀ i, dist x (f i) ≠ 0) :
+    ⨆ i, (dist x (f i))⁻¹ = (infDist x (range f))⁻¹ := by
+  rw [infDist, infEDist, iInf_range, ← ENNReal.toReal_inv, ENNReal.inv_iInf,
+    ENNReal.toReal_iSup fun i ↦ ENNReal.inv_ne_top.2 (by
+      rw [edist_dist]; exact (ENNReal.ofReal_pos.2 (dist_nonneg.lt_of_ne' (h i))).ne')]
+  simp only [ENNReal.toReal_inv, ← dist_edist]
 
 /-- **The distance to a set containing `0` is at most the norm**: `dist(x, s) ≤ ‖x‖`. This applies
 to pointed cones. -/

@@ -43,7 +43,8 @@ when `t.toLieSubalgebra K = ⊤`, which `TauCeti.toLieSubalgebra_isSl2Triple_sin
 verifies for the standard triple of `sl (Fin 2) K`.
 
 The lowest-weight calculus also allows zero vectors: `IsSl2Triple.lie_f_pow_succ_toEnd_e`
-gives the lowering coefficient on any raising string. The coefficient induction follows
+gives the lowering coefficient on any raising string, and `IsSl2Triple.lie_h_pow_toEnd_f` the
+weights of the lowering string of any weight vector. The coefficient induction follows
 Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`. The endpoint of the string
 of a lowest-weight vector is in `TauCeti/Algebra/Lie/Sl2/LowestWeightString.lean`.
 
@@ -119,6 +120,17 @@ lemma lie_f_pow_succ_toEnd_e (t : IsSl2Triple h e f)
     rw [pow_succ', mul_apply_eq_comp, LieModule.toEnd_apply_apply, leibniz_lie, ih]
     simp [← lie_skew f e, t.lie_e_f, t.lie_h_pow_toEnd_e hyh, lie_e_pow_toEnd_e]
     module
+
+/-- **Lowering shifts the weight**: if `y` has weight `μ`, then `fⁿ y` has weight `μ - 2n`. This is
+Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_h_pow_toEnd_f` without the assumption that `y` is
+primitive, and the counterpart of `IsSl2Triple.lie_h_pow_toEnd_e`. -/
+lemma lie_h_pow_toEnd_f (t : IsSl2Triple h e f) (hyh : ⁅h, y⁆ = μ • y) (n : ℕ) :
+    ⁅h, (LieModule.toEnd R L M f ^ n) y⁆ = (μ - 2 * n) • (LieModule.toEnd R L M f ^ n) y := by
+  have := t.symm.lie_h_pow_toEnd_e (R := R) (μ := -μ) (m := y) (by rw [neg_lie, hyh, neg_smul]) n
+  rw [neg_lie, neg_eq_iff_eq_neg, ← neg_smul] at this
+  rw [this]
+  congr 1
+  ring
 
 end StringCoefficients
 
