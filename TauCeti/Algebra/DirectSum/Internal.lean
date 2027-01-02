@@ -98,7 +98,9 @@ For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
 `DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
 summand `V i`, `DirectSum.IsInternal.induction` provides induction from summands, zero, and
 addition, and `DirectSum.isInternal_ne_bot_iff'` restricts an internal direct sum to its nonzero
-summands over any semiring and additive commutative monoid.
+summands over any semiring and additive commutative monoid. In the same generality,
+`DirectSum.IsInternal.comp_of_injective` reindexes an internal direct sum along an injective map
+whose range contains the indices of all nonzero summands.
 -/
 
 public section
@@ -1087,3 +1089,16 @@ theorem DirectSum.isInternal_ne_bot_iff' {R ι M : Type*} [Semiring R] [AddCommM
   rw [TauCeti.DirectSum.isInternal_iff_bijective_coeLinearMap,
     TauCeti.DirectSum.isInternal_iff_bijective_coeLinearMap, hcomp]
   exact Function.Bijective.of_comp_iff (DirectSum.coeLinearMap A) hf
+
+/-- An internal direct sum stays internal if one reindexes it along an injective map whose range
+contains the indices of all nonzero summands. -/
+theorem DirectSum.IsInternal.comp_of_injective {R M ι κ : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [DecidableEq ι] [DecidableEq κ] {A : ι → Submodule R M}
+    (h : DirectSum.IsInternal A) {f : κ → ι} (hf : Function.Injective f)
+    (hA : ∀ i, A i ≠ ⊥ → i ∈ Set.range f) : DirectSum.IsInternal fun j ↦ A (f j) := by
+  let e : {j // A (f j) ≠ ⊥} ≃ {i // A i ≠ ⊥} :=
+    Equiv.ofBijective (Subtype.map f fun _ hj ↦ hj) ⟨Subtype.map_injective _ hf, by
+      rintro ⟨i, hi⟩
+      obtain ⟨j, rfl⟩ := hA i hi
+      exact ⟨⟨j, hi⟩, rfl⟩⟩
+  exact DirectSum.isInternal_ne_bot_iff'.1 ((DirectSum.isInternal_ne_bot_iff'.2 h).comp_equiv e)
