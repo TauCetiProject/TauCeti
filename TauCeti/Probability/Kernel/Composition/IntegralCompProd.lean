@@ -88,10 +88,7 @@ theorem setAverage_preimage_fst {α β E : Type*} [MeasurableSpace α] [Measurab
     (hκ : ρ.fst ⊗ₘ κ = ρ) {s : Set α} (hs : MeasurableSet s) {f : α × β → E}
     (hf : IntegrableOn f (Prod.fst ⁻¹' s) ρ) :
     ⨍ p in Prod.fst ⁻¹' s, f p ∂ρ = ⨍ x in s, ∫ y, f (x, y) ∂κ x ∂ρ.fst := by
-  by_cases hρ : SFinite ρ.fst
-  swap
-  · rw [compProd_of_not_sfinite _ _ hρ] at hκ
-    simp [← hκ]
+  have := sFinite_fst_of_compProd_fst_eq hκ
   by_cases hκs : IsSFiniteKernel κ
   swap
   · rw [compProd_of_not_isSFiniteKernel _ _ hκs] at hκ

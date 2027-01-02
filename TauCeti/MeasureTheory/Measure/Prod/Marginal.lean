@@ -24,9 +24,10 @@ on compact sets or σ-finite.
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_fst`: the first marginal of a measure that is
   finite on compact sets need not be finite on compact sets, since the cylinder over a compact set
   need not be compact. It is when `β` is compact.
-* `MeasureTheory.Measure.sigmaFinite_fst_restrict`, `MeasureTheory.Measure.sigmaFinite_fst_smul`:
-  if the first marginal of a measure is σ-finite, then so are those of its restrictions and of its
-  finite multiples.
+* `MeasureTheory.Measure.sigmaFinite_fst_restrict`, `MeasureTheory.Measure.sigmaFinite_fst_smul`,
+  `MeasureTheory.Measure.sigmaFinite_fst_add`: if the first marginal of a measure is σ-finite, then
+  so are those of its restrictions and of its finite multiples; if those of two measures are
+  σ-finite, then so is that of their sum.
 -/
 
 public section
@@ -47,6 +48,7 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- The first marginal of the restriction of `ρ` to the pairs with first coordinate in a measurable
 set `s` is the restriction of the first marginal of `ρ` to `s`. -/
+@[simp]
 theorem fst_restrict_preimage_fst (ρ : Measure (α × β)) {s : Set α} (hs : MeasurableSet s) :
     (ρ.restrict (Prod.fst ⁻¹' s)).fst = ρ.fst.restrict s := by
   rw [fst, fst, restrict_map measurable_fst hs]
@@ -60,6 +62,12 @@ instance sigmaFinite_fst_restrict (ρ : Measure (α × β)) [SigmaFinite ρ.fst]
 instance sigmaFinite_fst_smul (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (c : ℝ≥0) :
     SigmaFinite (c • ρ).fst := by
   rw [fst_smul]
+  infer_instance
+
+/-- If the first marginals of `ρ` and `σ` are σ-finite, then so is that of `ρ + σ`. -/
+instance sigmaFinite_fst_add (ρ σ : Measure (α × β)) [SigmaFinite ρ.fst] [SigmaFinite σ.fst] :
+    SigmaFinite (ρ + σ).fst := by
+  rw [fst_add]
   infer_instance
 
 end MeasureTheory.Measure

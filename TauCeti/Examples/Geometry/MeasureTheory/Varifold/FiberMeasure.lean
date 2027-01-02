@@ -53,7 +53,7 @@ theorem ae_fiberMeasure_lineVarifold (P : grassmannian ℝ E k)
 /-- **A fibre measure that is not a Dirac mass.** At almost every point of a line carrying both `P`
 and `Q`, the fibre measure is `½ δ_P + ½ δ_Q`. -/
 theorem ae_fiberMeasure_lineVarifold_add (P Q : grassmannian ℝ E k)
-    [SigmaFinite (lineVarifold a u P + lineVarifold a u Q).fst] :
+    [SigmaFinite (lineVarifold a u P).fst] [SigmaFinite (lineVarifold a u Q).fst] :
     ∀ᵐ x ∂(lineVarifold a u P + lineVarifold a u Q).fst,
       fiberMeasure (lineVarifold a u P + lineVarifold a u Q) x =
         (2⁻¹ : ℝ≥0∞) • Measure.dirac P + (2⁻¹ : ℝ≥0∞) • Measure.dirac Q := by

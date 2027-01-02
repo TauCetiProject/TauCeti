@@ -46,6 +46,8 @@ in the kernel, and homogeneous in the base.
   composition-product to `s ×ˢ univ`.
 * `MeasurableEmbedding.comap_compProd` — pulling `μ ⊗ₘ κ` back along `Prod.map f id`, for a
   measurable embedding `f` of the base, pulls back `μ` and the input of `κ`.
+* `MeasureTheory.Measure.sFinite_fst_of_compProd_fst_eq` — if some kernel `κ` satisfies
+  `ρ.fst ⊗ₘ κ = ρ`, then `ρ.fst` is s-finite.
 * `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
   `μ {a}` times the row `κ a` on the fibre over `a`.
 * `MeasureTheory.Measure.compProd_apply_preimage_fst_singleton_inter`: the part of any set `T`
@@ -389,6 +391,14 @@ instance sigmaFinite_compProd (μ : Measure W) [SigmaFinite μ] (κ : Kernel W Z
   refine .of_map _ measurable_fst.aemeasurable ?_
   rw [← restrict_univ (μ := μ ⊗ₘ κ), map_fst_restrict_compProd_eq_withDensity μ κ .univ]
   exact .withDensity_of_ne_top' fun x ↦ measure_ne_top (κ x) _
+
+/-- The first marginal of a measure that is disintegrated over it by some kernel is s-finite. The
+kernel is not assumed to be s-finite. -/
+theorem sFinite_fst_of_compProd_fst_eq {ρ : Measure (W × Z)} {κ : Kernel W Z}
+    (hκ : ρ.fst ⊗ₘ κ = ρ) : SFinite ρ.fst := by
+  by_contra h
+  rw [compProd_of_not_sfinite _ _ h] at hκ
+  exact h (by rw [← hκ, fst_zero]; infer_instance)
 
 /-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
 theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)

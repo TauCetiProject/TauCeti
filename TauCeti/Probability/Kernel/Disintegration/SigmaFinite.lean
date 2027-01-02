@@ -186,13 +186,6 @@ theorem ae_eq_dirac_iff_of_compProd_fst_eq [MeasurableSpace.CountablyGenerated �
     exact eq_dirac_of_measure_singleton_eq_one
       ((mem_ae_iff_prob_eq_one (measurableSet_singleton _)).1 hx)
 
-/-- The first marginal of a measure that is disintegrated over it by some kernel is s-finite. -/
-private theorem sFinite_fst_of_compProd_fst_eq {ρ : Measure (α × β)} {κ : Kernel α β}
-    (hκ : ρ.fst ⊗ₘ κ = ρ) : SFinite ρ.fst := by
-  by_contra h
-  rw [compProd_of_not_sfinite _ _ h] at hκ
-  exact h (by rw [← hκ, fst_zero]; infer_instance)
-
 /-- A kernel that disintegrates `ρ` over its first marginal also disintegrates the restriction of
 `ρ` to the pairs with first coordinate in a measurable set. -/
 theorem compProd_fst_restrict_preimage_fst {ρ : Measure (α × β)} {κ : Kernel α β}
