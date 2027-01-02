@@ -14,8 +14,8 @@ public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Length
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveGenerator
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import Mathlib.RingTheory.HopkinsLevitzki
-import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import TauCeti.Algebra.Category.ModuleCat.Algebra
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.CategoryTheory.Preadditive.Radical.RepresentationFinite
@@ -34,8 +34,9 @@ finitely generated `A`-modules:
   sum of composites of irreducible morphisms between finitely generated indecomposable modules
   (`TauCeti.IsRepresentationFinite.mem_closure_isIrreducibleComposite`).
 
-Both are the case `C = FGModuleCat A` of the results for linear categories with finitely many
-indecomposable objects, `TauCeti.exists_jacobsonRadicalIdeal_pow_eq_bot_of_finite_indecomposables`
+The two results on radicals are the case `C = FGModuleCat A` of the results for linear categories
+with finitely many indecomposable objects,
+`TauCeti.exists_jacobsonRadicalIdeal_pow_eq_bot_of_finite_indecomposables`
 and `TauCeti.mem_closure_isIrreducibleComposite_of_finite_indecomposables`. The category
 `FGModuleCat A` is `R`-linear through `A` (`ModuleCat.Algebra.instLinear`), it is abelian and hence
 idempotent complete, and its morphism modules are finitely generated over `R`

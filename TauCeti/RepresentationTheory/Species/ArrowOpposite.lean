@@ -201,4 +201,21 @@ theorem hasFiniteDualization_op_iff : X.op.HasFiniteDualization ↔ X.HasFiniteD
   exact and_congr (forall_congr' fun k ↦ and_congr (X.opOpIso.leftDualIterate k).finiteLeft_iff
     (X.opOpIso.leftDualIterate k).finiteRight_iff) Iff.rfl
 
+/-- The opposite of the regular arrow is the regular arrow of the opposite division ring. -/
+def regularOpIso (D : Type u) [DivisionRing D] : (regular Dᵐᵒᵖ).Iso (regular D).op where
+  left := .refl _
+  right := .refl _
+  map := MulOpposite.opAddEquiv.symm
+  map_left _ _ := rfl
+  map_right _ _ := rfl
+
+@[simp] theorem regularOpIso_left (D : Type u) [DivisionRing D] :
+    (regularOpIso D).left = .refl _ := (rfl)
+
+@[simp] theorem regularOpIso_right (D : Type u) [DivisionRing D] :
+    (regularOpIso D).right = .refl _ := (rfl)
+
+@[simp] theorem regularOpIso_map_apply {D : Type u} [DivisionRing D] (x : Dᵐᵒᵖ) :
+    (regularOpIso D).map x = x.unop := (rfl)
+
 end TauCeti.Species.Arrow

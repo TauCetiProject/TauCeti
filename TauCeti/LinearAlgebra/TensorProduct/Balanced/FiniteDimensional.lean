@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -17,6 +18,8 @@ import Mathlib.RingTheory.TensorProduct.Finite
 # Dimensions of balanced tensor products
 
 A balanced tensor product of two finite modules over the ground ring is finite.
+If `M` is an `(S, D)`-bimodule, finitely generated over `S`, and `N` is a finitely
+generated `D`-module, then `M ⊗[D] N` is finitely generated over `S`.
 Over a division algebra, a right-module basis of the first factor identifies the
 balanced tensor product with a direct sum of copies of the second factor. Thus its
 ground-field dimension is the right dimension of the first factor times the
@@ -44,6 +47,45 @@ instance [Module.Finite k M] [Module.Finite k N] :
   Module.Finite.of_surjective (mkQ k D) (mkQ_surjective k D)
 
 end Finite
+
+section Bimodule
+
+open MulOpposite Submodule
+
+attribute [local instance 100] leftModule
+
+variable (k S A M N : Type*) [CommRing k] [Semiring S] [Semiring A]
+  [AddCommGroup M] [Module k M] [Module S M] [Module Aᵐᵒᵖ M] [SMulCommClass S k M]
+  [SMulCommClass S Aᵐᵒᵖ M] [AddCommGroup N] [Module k N] [Module A N]
+
+/-- The balanced tensor product of a bimodule, finitely generated on the left, and a finitely
+generated module is finitely generated on the left. -/
+theorem finite_left [Module.Finite S M] [Module.Finite A N] :
+    Module.Finite S (BalancedTensorProduct k A M N) := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := S) (M := M)
+  obtain ⟨t, ht⟩ := Module.Finite.fg_top (R := A) (M := N)
+  refine ⟨Submodule.fg_def.mpr ⟨_, s.finite_toSet.image2 (tmul k A) t.finite_toSet, ?_⟩⟩
+  let P := span S (Set.image2 (tmul k A) (s : Set M) (t : Set N))
+  have h₁ (n : N) (hn : n ∈ t) (m : M) : tmul k A m n ∈ P := by
+    have hm : m ∈ span S (s : Set M) := hs ▸ mem_top
+    induction hm using span_induction with
+    | mem m hm => exact subset_span ⟨m, hm, n, hn, rfl⟩
+    | zero => simp
+    | add m m' _ _ h h' => exact add_tmul k A m m' n ▸ P.add_mem h h'
+    | smul a m _ h => exact smul_tmul_left (k := k) (A := A) S a m n ▸ P.smul_mem a h
+  have h₂ (n : N) : ∀ m : M, tmul k A m n ∈ P := by
+    have hn : n ∈ span A (t : Set N) := ht ▸ mem_top
+    induction hn using span_induction with
+    | mem n hn => exact h₁ n hn
+    | zero => simp
+    | add n n' _ _ h h' => exact fun m ↦ tmul_add k A m n n' ▸ P.add_mem (h m) (h' m)
+    | smul a n _ h => exact fun m ↦ balance k A a m n ▸ h (op a • m)
+  refine eq_top_iff.mpr fun z _ ↦ ?_
+  induction z using induction_on with
+  | ht m n => exact h₂ n m
+  | ha z w hz hw => exact P.add_mem (hz mem_top) (hw mem_top)
+
+end Bimodule
 
 section DivisionRing
 
