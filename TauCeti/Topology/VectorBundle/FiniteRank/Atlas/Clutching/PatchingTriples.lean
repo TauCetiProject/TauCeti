@@ -46,12 +46,14 @@ of a fibre product of possibly noncommutative rings are formed with right module
 
 ## Main results
 
-* `TauCeti.FiniteRankAtlas.clutchingSectionFunctor_obj_iso_hom_hom_hom`: the gluing isomorphism of
-  the patching triple of `(E, F, φ)` is the gluing map on sections of `φ`.
-* `TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_inv_app_fst`,
-  `TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_inv_app_snd`: the inverse
-  of the comparison for a bundle over `X` is given over `A` and over `B` by the comparison maps
-  `c ⊗ s ↦ c • (s ∘ i)` and `c ⊗ s ↦ c • (s ∘ j)`.
+* `TauCeti.FiniteRankAtlas.clutchingSectionFunctor_obj_iso_hom_hom_hom`,
+  `TauCeti.FiniteRankAtlas.clutchingSectionFunctor_obj_iso_inv_hom_hom`: the gluing isomorphism of
+  the patching triple of `(E, F, φ)` is the gluing map on sections of `φ`, and its inverse is that
+  of the inverse of `φ`.
+* `TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_inv_app_fst_hom_hom`,
+  `TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_inv_app_snd_hom_hom`: the
+  inverse of the comparison for a bundle over `X` is given over `A` and over `B` by the comparison
+  maps `c ⊗ s ↦ c • (s ∘ i)` and `c ⊗ s ↦ c • (s ∘ j)`.
 
 ## References
 
@@ -150,6 +152,7 @@ theorem clutchingSectionFunctor_map_snd {P Q : (pullbackFunctor 𝕜 m) ⊡ (pul
 
 /-- On underlying linear maps, the isomorphism of the patching triple of a clutching datum
 `(E, F, φ)` is the gluing map on sections of `φ`. -/
+@[simp]
 theorem clutchingSectionFunctor_obj_iso_hom_hom_hom
     (P : (pullbackFunctor 𝕜 m) ⊡ (pullbackFunctor 𝕜 g)) :
     ((clutchingSectionFunctor 𝕜 m g).obj P).iso.hom.hom.hom = Section.gluing P.iso.hom := by
@@ -165,6 +168,18 @@ theorem clutchingSectionFunctor_obj_iso_hom_hom_hom
     (sectionCospanTransform 𝕜 m g) P).hom.hom z).trans <|
       (congrArg (fun y ↦ ((pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 g).hom.app P.snd).hom.hom
         (Section.map P.iso.hom y)) hl).trans <| hr.trans (Section.gluing_apply _ _).symm
+
+/-- On underlying linear maps, the inverse of the isomorphism of the patching triple of a clutching
+datum `(E, F, φ)` is the gluing map on sections of the inverse of `φ`. -/
+@[simp]
+theorem clutchingSectionFunctor_obj_iso_inv_hom_hom
+    (P : (pullbackFunctor 𝕜 m) ⊡ (pullbackFunctor 𝕜 g)) :
+    ((clutchingSectionFunctor 𝕜 m g).obj P).iso.inv.hom.hom = Section.gluing P.iso.inv := by
+  refine LinearMap.ext fun z ↦ ((LinearEquiv.eq_symm_apply _).2 ?_).trans
+    (Section.gluingEquiv_symm_apply P.iso z)
+  exact (Section.gluingEquiv_apply P.iso _).trans <|
+    (LinearMap.congr_fun (clutchingSectionFunctor_obj_iso_hom_hom_hom P) _).symm.trans
+      congr($(((clutchingSectionFunctor 𝕜 m g).obj P).iso.inv_hom_id).hom.hom z)
 
 section CommSq
 
@@ -212,35 +227,69 @@ section PatchingFunctorCompClutchingSectionFunctorIso
 
 variable (h : i.comp m = j.comp g) (D : FiniteRankAtlas 𝕜 X)
 
-/-- Over `A`, the comparison is that of the sections of the pullback `i* D`. -/
-@[simp]
+/-- Over `A`, the comparison is that of the sections of the pullback `i* D`. Not `@[simp]`:
+`simp` computes the underlying linear map, by
+`TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_hom_app_fst_hom_hom`. -/
 theorem patchingFunctorCompClutchingSectionFunctorIso_hom_app_fst :
     ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).hom.app D).fst =
       (pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 i).hom.app D :=
   CategoricalPullback.patchingFunctorCompMapIso_hom_app_fst _ D
 
-/-- Over `B`, the comparison is that of the sections of the pullback `j* D`. -/
+/-- Over `A`, the comparison is, on underlying linear maps, the inverse of `c ⊗ s ↦ c • (s ∘ i)`. -/
 @[simp]
+theorem patchingFunctorCompClutchingSectionFunctorIso_hom_app_fst_hom_hom :
+    ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).hom.app D).fst.hom.hom =
+      (Section.baseChangeEquiv D i).symm.toLinearMap :=
+  congr($(patchingFunctorCompClutchingSectionFunctorIso_hom_app_fst h D).hom.hom).trans
+    (pullbackCompFiniteProjectiveSectionFunctorIso_hom_app_hom_hom i D)
+
+/-- Over `B`, the comparison is that of the sections of the pullback `j* D`. Not `@[simp]`:
+`simp` computes the underlying linear map, by
+`TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_hom_app_snd_hom_hom`. -/
 theorem patchingFunctorCompClutchingSectionFunctorIso_hom_app_snd :
     ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).hom.app D).snd =
       (pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 j).hom.app D :=
   CategoricalPullback.patchingFunctorCompMapIso_hom_app_snd _ D
 
-/-- Over `A`, the inverse comparison is `c ⊗ s ↦ c • (s ∘ i)`, by
-`TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom`. -/
+/-- Over `B`, the comparison is, on underlying linear maps, the inverse of `c ⊗ s ↦ c • (s ∘ j)`. -/
 @[simp]
+theorem patchingFunctorCompClutchingSectionFunctorIso_hom_app_snd_hom_hom :
+    ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).hom.app D).snd.hom.hom =
+      (Section.baseChangeEquiv D j).symm.toLinearMap :=
+  congr($(patchingFunctorCompClutchingSectionFunctorIso_hom_app_snd h D).hom.hom).trans
+    (pullbackCompFiniteProjectiveSectionFunctorIso_hom_app_hom_hom j D)
+
+/-- Over `A`, the inverse comparison is that of the sections of the pullback `i* D`. Not `@[simp]`:
+`simp` computes the underlying linear map, by
+`TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_inv_app_fst_hom_hom`. -/
 theorem patchingFunctorCompClutchingSectionFunctorIso_inv_app_fst :
     ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).inv.app D).fst =
       (pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 i).inv.app D :=
   CategoricalPullback.patchingFunctorCompMapIso_inv_app_fst _ D
 
-/-- Over `B`, the inverse comparison is `c ⊗ s ↦ c • (s ∘ j)`, by
-`TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom`. -/
+/-- Over `A`, the inverse comparison is, on underlying linear maps, `c ⊗ s ↦ c • (s ∘ i)`. -/
 @[simp]
+theorem patchingFunctorCompClutchingSectionFunctorIso_inv_app_fst_hom_hom :
+    ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).inv.app D).fst.hom.hom =
+      Section.baseChange D i :=
+  congr($(patchingFunctorCompClutchingSectionFunctorIso_inv_app_fst h D).hom.hom).trans
+    (pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom i D)
+
+/-- Over `B`, the inverse comparison is that of the sections of the pullback `j* D`. Not `@[simp]`:
+`simp` computes the underlying linear map, by
+`TauCeti.FiniteRankAtlas.patchingFunctorCompClutchingSectionFunctorIso_inv_app_snd_hom_hom`. -/
 theorem patchingFunctorCompClutchingSectionFunctorIso_inv_app_snd :
     ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).inv.app D).snd =
       (pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 j).inv.app D :=
   CategoricalPullback.patchingFunctorCompMapIso_inv_app_snd _ D
+
+/-- Over `B`, the inverse comparison is, on underlying linear maps, `c ⊗ s ↦ c • (s ∘ j)`. -/
+@[simp]
+theorem patchingFunctorCompClutchingSectionFunctorIso_inv_app_snd_hom_hom :
+    ((patchingFunctorCompClutchingSectionFunctorIso 𝕜 h).inv.app D).snd.hom.hom =
+      Section.baseChange D j :=
+  congr($(patchingFunctorCompClutchingSectionFunctorIso_inv_app_snd h D).hom.hom).trans
+    (pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom j D)
 
 end PatchingFunctorCompClutchingSectionFunctorIso
 

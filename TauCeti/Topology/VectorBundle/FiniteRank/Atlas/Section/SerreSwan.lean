@@ -231,6 +231,7 @@ noncomputable def pullbackCompFiniteProjectiveSectionFunctorIso :
 /-- On underlying linear maps, the components of
 `TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso` are the inverses of the
 comparison isomorphisms. -/
+@[simp]
 theorem pullbackCompFiniteProjectiveSectionFunctorIso_hom_app_hom_hom (A : FiniteRankAtlas 𝕜 Y) :
     ((pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 f).hom.app A).hom.hom =
       (Section.baseChangeEquiv A f).symm.toLinearMap :=
@@ -239,6 +240,7 @@ theorem pullbackCompFiniteProjectiveSectionFunctorIso_hom_app_hom_hom (A : Finit
 /-- On underlying linear maps, the inverse components of
 `TauCeti.FiniteRankAtlas.pullbackCompFiniteProjectiveSectionFunctorIso` are the comparison maps
 `c ⊗ s ↦ c • (s ∘ f)`. -/
+@[simp]
 theorem pullbackCompFiniteProjectiveSectionFunctorIso_inv_app_hom_hom (A : FiniteRankAtlas 𝕜 Y) :
     ((pullbackCompFiniteProjectiveSectionFunctorIso 𝕜 f).inv.app A).hom.hom =
       Section.baseChange A f :=
