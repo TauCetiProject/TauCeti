@@ -39,11 +39,12 @@ restrict along continuous maps of bases and reindex along maps of polynomial lab
 every root function is still a root of some member.
 
 The main theorem `TauCeti.nonempty_delineation` constructs a delineation over a preconnected base
-from invariant algebraic data: if the coefficients of every member are continuous, every member is
-nullified everywhere or nowhere, and the degree of every member, its number of distinct complex
-roots and the degree of the gcd of every pair of distinct members are constant on the base, then
-the family has a delineation. Its root functions are the common ordered real roots given by the
-family matching lemma `Polynomial.exists_continuous_ordered_common_roots_of_preconnectedSpace`.
+from invariant algebraic data: if the family is finite, the coefficients of every member are
+continuous, every member is nullified everywhere or nowhere, and the degree of every member, its
+number of distinct complex roots and the degree of the gcd of every pair of distinct members are
+constant on the base, then the family has a delineation. Its root functions are the common ordered
+real roots given by the family matching lemma
+`Polynomial.exists_continuous_ordered_common_roots_of_preconnectedSpace`.
 
 When the derivative of every member is zero or a member, Thom's lemma shows that two points of
 one fiber at which all members have the same signs lie in the same section or sector. So the cells
@@ -65,12 +66,15 @@ For a family obtained from polynomials `f` in `n + 1` variables by singling out 
 * `TauCeti.Delineation.comp`: restriction of a delineation along a continuous map of bases.
 * `TauCeti.Delineation.reindex`: reindexing a delineation along a map of polynomial labels under
   which every root function is still a root of some member.
-* `TauCeti.Delineation.nonempty_of_forall_eq_zero_or_exists_eq`: a family whose members are zero or
-  agree pointwise with those of a delineated family, and conversely, has a delineation.
-* `TauCeti.nonempty_delineation`: existence of a delineation over a preconnected base from
-  constant degrees, numbers of distinct complex roots and pairwise gcd degrees.
-* `TauCeti.exists_delineation_of_isRoot_iff`: an ordered continuous enumeration of the real roots
-  of a single nowhere-zero family, with constant multiplicities, is a delineation.
+* `TauCeti.Delineation.nonempty_of_forall_eq_zero_or_exists_eq`: a family `Q` has a delineation if
+  each member of `Q` is zero on the whole base or equal on the whole base to one member of a
+  delineated family `P`, and each member of `P` is equal on the whole base to one member of `Q`.
+* `TauCeti.nonempty_delineation`: existence of a delineation over a preconnected base, for a finite
+  family with continuous coefficients whose members are zero everywhere or nowhere, from constant
+  degrees, numbers of distinct complex roots and pairwise gcd degrees.
+* `TauCeti.exists_delineation_of_isRoot_iff`: over a preconnected base, an ordered continuous
+  enumeration of the real roots of one polynomial of constant degree with continuous coefficients,
+  with constant multiplicities, is a delineation.
 * `TauCeti.exists_delineation_ball_of_isRoot_iff`: the local version on a ball in a real normed
   space, for families that are nonzero, of constant degree and with continuous coefficients near
   the center.
@@ -139,7 +143,8 @@ structure Delineation (P : ι → X → ℝ[X]) where
 namespace Delineation
 
 /-- Construct a delineation from continuous ordered roots with specified constant
-multiplicities. The roots must cover every nonzero member, and each section must have
+multiplicities. The members must have continuous coefficients and constant degree, and be zero
+everywhere or nowhere. The roots must cover every nonzero member, and each section must have
 positive multiplicity in some member. On a preconnected base these data imply
 sign-invariance on all sections and sectors. -/
 def ofRoots [PreconnectedSpace X] {n : ℕ} {θ : Fin n → X → ℝ} {m : ι → Fin n → ℕ}
@@ -367,9 +372,10 @@ theorem comp_multiplicity (f : Y → X) (hf : Continuous f) (k : ι) (i : Fin (D
     (D.comp f hf).multiplicity k i = D.multiplicity k (Fin.cast (D.comp_count f hf) i) := (rfl)
 
 include D in
-/-- **Transfer to a family with the same nonzero members.** If every member of a family `Q` is
-zero at every point or agrees at every point with some member of `P`, and every member of `P`
-agrees at every point with some member of `Q`, then `Q` has a delineation. -/
+/-- **Transfer to a family with the same nonzero members.** Given a delineation of `P`, suppose
+that every member of a family `Q` is zero on the whole base or equal on the whole base to one member
+of `P`, and that every member of `P` is equal on the whole base to one member of `Q`; the
+corresponding member may not depend on the point. Then `Q` has a delineation. -/
 theorem nonempty_of_forall_eq_zero_or_exists_eq {κ : Type*} {Q : κ → X → ℝ[X]}
     (hQP : ∀ l, (∀ x, Q l x = 0) ∨ ∃ k, ∀ x, Q l x = P k x) (hPQ : ∀ k, ∃ l, ∀ x, Q l x = P k x) :
     Nonempty (Delineation Q) := by
