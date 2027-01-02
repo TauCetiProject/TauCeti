@@ -16,15 +16,15 @@ import TauCeti.GroupTheory.Perm.Coxeter
 /-!
 # Recovering permutation operators from the Demazure–Lusztig action
 
-The Laurent span of the image of a monoid homomorphism containing the adjacent
-Demazure–Lusztig operators contains a regular Laurent multiple of every permutation
-operator. This gives a criterion for independence of a family indexed by the permutations.
+If the image of a monoid homomorphism contains the adjacent Demazure–Lusztig operators,
+its Laurent span contains a regular Laurent multiple of every permutation operator.
+This yields a criterion for independence used by the finite and affine Hecke Laurent
+representations.
 
 ## References
 
 * I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials*, Cambridge Tracts in
   Mathematics 157, 2003, §4.3, for recovering permutation operators from the polynomial action.
-* This argument is extracted from `TauCeti.Algebra.TypeAHeckeAlgebra.Faithful`.
 -/
 
 public section
@@ -53,7 +53,8 @@ theorem exists_isRegular_smul_rename_mem_span_range {A : Type*} [Monoid A]
     refine (Submodule.map_span_le (LinearMap.mulRight (LaurentRing R (Fin n)) (f b)) _ _).2
       ?_ (Submodule.mem_map_of_mem hB)
     rintro _ ⟨c, rfl⟩
-    exact Submodule.subset_span ⟨c * b, map_mul f c b⟩
+    refine Submodule.subset_span ⟨c * b, ?_⟩
+    rw [LinearMap.mulRight_apply, map_mul]
   induction w using (permCoxeterSystem n).simple_induction_right with
   | one =>
     have hId : (rename (R := R) (1 : Equiv.Perm (Fin n))).toLinearMap = 1 :=
@@ -87,8 +88,8 @@ theorem exists_isRegular_smul_rename_mem_span_range {A : Type*} [Monoid A]
     linear_combination -d * h
 
 /-- Over a commutative ring, a family `u` of Laurent operators indexed by the permutations is
-independent over the Laurent ring if its span contains a regular Laurent multiple of every
-renaming operator. -/
+independent over the Laurent ring if its span contains a regular Laurent multiple of the
+renaming operator for every permutation. -/
 theorem linearIndependent_of_exists_isRegular_smul_rename_mem_span_range
     (u : Equiv.Perm (Fin n) → Module.End R (LaurentRing R (Fin n)))
     (h : ∀ w : Equiv.Perm (Fin n), ∃ d : LaurentRing R (Fin n), IsRegular d ∧

@@ -98,8 +98,10 @@ private theorem span_one_T_mul_range_laurentMap_le (i : Fin (n - 1)) :
   have hTg : T i * g ∈ N * U[i] := by
     have exchange (a b : L) (h : T i * g = ℓ a * T i + ℓ b) : T i * g ∈ N * U[i] := by
       rw [h, ← mul_one (ℓ b)]
-      exact add_mem (Submodule.mul_mem_mul ⟨a, rfl⟩ hT)
-        (Submodule.mul_mem_mul ⟨b, rfl⟩ hOne)
+      have hmem (p : L) : ℓ p ∈ N := by
+        rw [Subalgebra.mem_toSubmodule]
+        exact (laurentMap k q n).mem_range_self p
+      exact add_mem (Submodule.mul_mem_mul (hmem a) hT) (Submodule.mul_mem_mul (hmem b) hOne)
     rcases hg with ⟨r, rfl⟩ | ⟨r, rfl⟩
     · obtain ⟨b, hb⟩ := exists_T_mul_X_eq (q := q) i r
       exact exchange (LaurentRing.X _) b (by simpa only [laurentMap_X] using hb)
@@ -110,17 +112,21 @@ private theorem span_one_T_mul_range_laurentMap_le (i : Fin (n - 1)) :
   exact add_mem (Submodule.smul_mem _ _ (by simpa using Submodule.mul_mem_mul hgN hOne))
     (Submodule.smul_mem _ _ hTg)
 
+private theorem existsUnique_reducedWordLift_T (q : kˣ) (n : ℕ) :
+    ∃! f : Equiv.Perm (Fin n) → AffineHeckeAlgebra k q n,
+      ∀ ω, (permCoxeterSystem n).IsReduced ω →
+        f ((permCoxeterSystem n).wordProd ω) = (ω.map (T (q := q))).prod :=
+  existsUnique_reducedWordLift (permCoxeterSystem n) (T (q := q))
+    (prod_map_braidWord_coxeterMatrixA (T (q := q))
+      (fun h ↦ (commute_T h).eq) T_braid)
+
 private noncomputable def Tw (q : kˣ) (n : ℕ) :
     Equiv.Perm (Fin n) → AffineHeckeAlgebra k q n :=
-  (existsUnique_reducedWordLift (permCoxeterSystem n) (T (q := q))
-    (prod_map_braidWord_coxeterMatrixA (T (q := q))
-      (fun h ↦ (commute_T h).eq) T_braid)).exists.choose
+  (existsUnique_reducedWordLift_T q n).exists.choose
 
 private theorem Tw_wordProd {ω : List (Fin (n - 1))} (hω : (permCoxeterSystem n).IsReduced ω) :
     Tw q n ((permCoxeterSystem n).wordProd ω) = (ω.map (T (q := q))).prod :=
-  (existsUnique_reducedWordLift (permCoxeterSystem n) (T (q := q))
-    (prod_map_braidWord_coxeterMatrixA (T (q := q))
-      (fun h ↦ (commute_T h).eq) T_braid)).exists.choose_spec ω hω
+  (existsUnique_reducedWordLift_T q n).exists.choose_spec ω hω
 
 private theorem Tw_one : Tw q n 1 = 1 := by
   simpa using Tw_wordProd (q := q) (ω := []) (by simp [CoxeterSystem.IsReduced])
@@ -189,15 +195,20 @@ private theorem range_laurentMap_mul_span_range_Tw_eq_top : N * H = ⊤ := by
       exact h (Submodule.mul_mem_mul (Submodule.subset_span (by simp)) hx)
     | X r =>
       intro x hx
-      have hr : (X r : A) ∈ N := ⟨LaurentRing.X r, laurentMap_X r⟩
+      have hr : (X r : A) ∈ N := by
+        rw [← laurentMap_X, Subalgebra.mem_toSubmodule]
+        exact (laurentMap k q n).mem_range_self _
       exact hN (Submodule.mul_mem_mul hr hx)
     | Xinv r =>
       intro x hx
-      have hr : (Xinv r : A) ∈ N := ⟨_, laurentMap_inv_unitX r⟩
+      have hr : (Xinv r : A) ∈ N := by
+        rw [← laurentMap_inv_unitX, Subalgebra.mem_toSubmodule]
+        exact (laurentMap k q n).mem_range_self _
       exact hN (Submodule.mul_mem_mul hr hx)
     | add a b ha hb => intro x hx; rw [add_mul]; exact add_mem (ha x hx) (hb x hx)
     | mul a b ha hb => intro x hx; rw [mul_assoc]; exact ha _ (hb x hx)
-  have hOneN : (1 : A) ∈ N := one_mem (laurentMap k q n).range
+  have hOneN : (1 : A) ∈ N := by
+    simpa only [Subalgebra.mem_toSubmodule] using (one_mem (laurentMap k q n).range)
   have hOneNH : (1 : A) ∈ N * H := by
     simpa only [one_mul] using Submodule.mul_mem_mul hOneN hOne
   exact eq_top_iff.2 fun a _ ↦ by simpa only [mul_one] using hStable a 1 hOneNH
@@ -216,13 +227,13 @@ private theorem sumLaurentMulTw_surjective : Function.Surjective (sumLaurentMulT
   apply LinearMap.range_eq_top.mp
   apply top_unique
   rw [← range_laurentMap_mul_span_range_Tw_eq_top]
-  have hN : N = Submodule.span k (Set.range ℓ) :=
-    (Submodule.span_eq N).symm
+  have hN : N = Submodule.span k (Set.range ℓ) := by
+    rw [← Submodule.span_eq N, Subalgebra.coe_toSubmodule, AlgHom.coe_range]
   rw [hN, Submodule.span_mul_span, Submodule.span_le]
   rintro _ ⟨_, ⟨p, rfl⟩, _, ⟨w, rfl⟩, rfl⟩
-  exact ⟨Pi.single w p, by
-    simp only [sumLaurentMulTw, LinearMap.lsum_piSingle, LinearMap.comp_apply,
-      LinearMap.mulRight_apply, AlgHom.toLinearMap_apply]⟩
+  refine LinearMap.mem_range.mpr ⟨Pi.single w p, ?_⟩
+  simp only [sumLaurentMulTw, LinearMap.lsum_piSingle, LinearMap.comp_apply,
+    LinearMap.mulRight_apply, AlgHom.toLinearMap_apply]
 
 local notation "ρ" => laurentRepresentation k q n
 
@@ -242,12 +253,17 @@ private theorem linearIndependent_laurentRepresentation_Tw :
     LinearIndependent L (ρ ∘ Tw q n) := by
   apply LaurentRing.linearIndependent_of_exists_isRegular_smul_rename_mem_span_range
   intro w
+  have hRange : Set.range (laurentRepresentation k q n).toMonoidHom = Set.range ρ :=
+    congrArg Set.range (AlgHom.coe_toMonoidHom (laurentRepresentation k q n))
   have hT (i : Fin (n - 1)) :
-      LaurentRing.demazureLusztig (q : k) (strand_ne_strandSucc i) ∈ Set.range ρ :=
-    ⟨T i, by simp [LaurentRing.adjDemazureLusztig_eq_demazureLusztig_strand]⟩
+      LaurentRing.demazureLusztig (q : k) (strand_ne_strandSucc i) ∈
+        Set.range (laurentRepresentation k q n).toMonoidHom := by
+    rw [hRange]
+    exact ⟨T i, by simp [LaurentRing.adjDemazureLusztig_eq_demazureLusztig_strand]⟩
   obtain ⟨d, hd, hmem⟩ :=
     LaurentRing.exists_isRegular_smul_rename_mem_span_range (q : k)
       (laurentRepresentation k q n).toMonoidHom hT w
+  rw [hRange] at hmem
   refine ⟨d, hd, (Submodule.span_le.mpr ?_) hmem⟩
   rintro _ ⟨a, rfl⟩
   obtain ⟨c, rfl⟩ := sumLaurentMulTw_surjective (q := q) a

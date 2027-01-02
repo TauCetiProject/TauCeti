@@ -21,14 +21,12 @@ family corresponding to the Bernstein basis for the affine Hecke algebra of GL�
 It also follows that the finite Hecke action is faithful on ordinary polynomials, since
 one can clear Laurent denominators by a symmetric monomial.
 
-We run the change of generators backwards. After clearing the factor `q² Xᵢ - Xⱼ`, the
-transposition of two adjacent variables is a Laurent combination of the identity and the
-Hecke generator. This factor is regular even over rings with zero divisors, by scaling a
-variable in `Xᵢ - Xⱼ`. Right composition therefore puts a regular multiple of every
-permutation operator in the Laurent span of the Hecke action. Dedekind independence of
-renamings gives the required lower bound on the rank of that span. As in
-`TauCeti.LaurentRing.linearIndependent_latticePermRep` at parameter one, the last step
-uses `linearIndependent_smul` with the monomial basis.
+At parameter `q²`, `TauCeti.LaurentRing.exists_isRegular_smul_rename_mem_span_range`
+puts a regular Laurent multiple of each permutation operator in the Laurent span of
+the Hecke action. Then
+`TauCeti.LaurentRing.linearIndependent_of_exists_isRegular_smul_rename_mem_span_range`
+uses Dedekind independence of renamings and the Laurent monomial basis to give the
+required lower bound on the rank of the Hecke action.
 
 ## References
 
@@ -48,7 +46,8 @@ variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ}
 variable (q) in
 /-- Over a commutative ring with unit parameter `q`, a regular Laurent multiple of each
 permutation operator belongs to the Laurent span of the finite Hecke action. Thus one
-recovers all permutation operators after extending to the total quotient ring. -/
+recovers all permutation operators after extending the Laurent coefficients of the
+operators to the total quotient ring. -/
 theorem exists_isRegular_smul_rename_mem_span_laurentRepresentation (w : Equiv.Perm (Fin n)) :
     ∃ d : LaurentRing R (Fin n), IsRegular d ∧
       d • (rename (R := R) w).toLinearMap ∈
@@ -57,9 +56,11 @@ theorem exists_isRegular_smul_rename_mem_span_laurentRepresentation (w : Equiv.P
     (laurentRepresentation R q n).toMonoidHom ?_ w
   intro i
   refine ⟨(q : R) • T q i, ?_⟩
-  -- The monoid homomorphism has the same underlying map as the algebra representation.
-  change laurentRepresentation R q n ((q : R) • T q i) = _
-  simp only [map_smul, laurentRepresentation_T, smul_smul, Units.mul_inv, one_smul]
+  calc
+    _ = laurentRepresentation R q n ((q : R) • T q i) :=
+      congrFun (AlgHom.coe_toMonoidHom (laurentRepresentation R q n)) _
+    _ = _ := by
+      simp only [map_smul, laurentRepresentation_T, smul_smul, Units.mul_inv, one_smul]
 
 variable (q n)
 
