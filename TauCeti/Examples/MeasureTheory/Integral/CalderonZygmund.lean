@@ -17,9 +17,10 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Multiplication
 A Calderón–Zygmund operator (`TauCeti.HasStandardKernel`) is a bounded operator on `L²` which, away
 from the support of its argument, is integration against a standard kernel. This file shows on the
 real line that the `L²` bound cannot be dropped from that definition: the kernel estimates alone
-admit an operator that is bounded on no `Lᵖ`.
+admit an operator that is bounded on no `Lᵖ` with `p ≠ 0`.
 
-The operator is multiplication by the coordinate, `T f (x) = x f(x)`.
+The operator is multiplication by the coordinate, `T f (x) = x f(x)`, on functions with values in a
+normed space `F`. That it is unbounded needs `F ≠ 0`.
 
 * **Its off-diagonal kernel is `0`.** If `f` vanishes outside a set `s`, then `T f` vanishes there
   too, so `T f (x) = ∫ 0 · f(y) dy` for `x ∉ s` (`ae_smul_eq_integral_zero_smul`). This is the
@@ -28,13 +29,13 @@ The operator is multiplication by the coordinate, `T f (x) = x f(x)`.
   (`TauCeti.hasStandardKernel_id`).
 * **It is unbounded.** For `f = c 1_{[R, R + 1]}` one has `‖f‖₂ = ‖c‖`, while
   `‖T f‖₂² = ∫_R^{R+1} x² ‖c‖² dx = (R² + R + 1/3) ‖c‖²`
-  (`integral_norm_smul_indicator_Icc_sq`), which tends to infinity with `R`. More generally a
-  function vanishing below `R > 0` has `R ‖f‖_p ≤ ‖T f‖_p`
-  (`MeasureTheory.ofReal_mul_eLpNorm_le_eLpNorm_smul` with the factor `x`), so
-  for no `p ≠ 0` is there a constant `C` with `‖T f‖_p ≤ C ‖f‖_p` for all compactly supported
-  `f ∈ Lᵖ` (`not_exists_eLpNorm_smul_le`), and no bounded linear operator on `Lᵖ`, `1 ≤ p ≤ ∞`,
-  agrees with `T` on the compactly supported elements
-  (`not_exists_continuousLinearMap_ae_eq_smul`). In particular no Calderón–Zygmund operator does.
+  (`integral_norm_smul_indicator_Icc_sq`), which tends to infinity with `R` if `c ≠ 0`. More
+  generally a function vanishing below `R > 0` has `R ‖f‖_p ≤ ‖T f‖_p`
+  (`MeasureTheory.ofReal_mul_eLpNorm_le_eLpNorm_smul` with the factor `x`), so if `F ≠ 0`, for no
+  `p ≠ 0` is there a constant `C` with `‖T f‖_p ≤ C ‖f‖_p` for all compactly supported `f ∈ Lᵖ`
+  (`not_exists_eLpNorm_smul_le`), and no bounded linear operator on `Lᵖ`, `1 ≤ p ≤ ∞`, agrees with
+  `T` on the compactly supported elements (`not_exists_continuousLinearMap_ae_eq_smul`). In
+  particular no Calderón–Zygmund operator does.
 
 A definition of Calderón–Zygmund operators by kernel bounds alone would therefore include `T` and
 claim for it the false `Lᵖ` bounds of the Calderón–Zygmund theorem.
@@ -90,9 +91,10 @@ theorem integral_norm_smul_indicator_Icc_sq (R : ℝ) (c : F) :
     integral_pow]
   ring
 
-/-- **Multiplication by `x` is bounded on no `Lᵖ`.** For every exponent `p ≠ 0` there is no
-constant `C` with `‖x f‖_p ≤ C ‖f‖_p` for all compactly supported `f ∈ Lᵖ(ℝ)`: the indicators of
-`[R, R + 1]` violate it once `R > C`. -/
+/-- **Multiplication by `x` is bounded on no `Lᵖ`, `p ≠ 0`.** Let `F` be a nonzero real normed
+space. For every exponent `p ≠ 0` there is no constant `C` with `‖x f‖_p ≤ C ‖f‖_p` for all
+compactly supported `f ∈ Lᵖ(ℝ, F)`: the functions `c 1_{[R, R + 1]}` with `c ≠ 0` violate it once
+`R > C`. -/
 theorem not_exists_eLpNorm_smul_le [Nontrivial F] {p : ℝ≥0∞} (hp : p ≠ 0) :
     ¬ ∃ C : ℝ≥0, ∀ f : ℝ → F, HasCompactSupport f → MemLp f p →
       eLpNorm (fun x ↦ x • f x) p ≤ C * eLpNorm f p := by
@@ -118,11 +120,12 @@ theorem not_exists_eLpNorm_smul_le [Nontrivial F] {p : ℝ≥0∞} (hp : p ≠ 0
   rw [ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top, ENNReal.coe_toReal] at hR
   linarith [hRC]
 
-/-- **No bounded operator on `Lᵖ` is multiplication by `x`.** For `1 ≤ p ≤ ∞` and any nontrivially
-normed field of scalars, no continuous linear map `T` on `Lᵖ(ℝ, F)` satisfies `T f = x f` for
-every `f` vanishing outside a compact set. In particular no Calderón–Zygmund operator
-(`TauCeti.HasStandardKernel`) acts on compactly supported functions as multiplication by `x`,
-although that multiplication has the off-diagonal kernel `0` (`ae_smul_eq_integral_zero_smul`). -/
+/-- **No bounded operator on `Lᵖ` is multiplication by `x`.** Let `F ≠ 0` and `1 ≤ p ≤ ∞`. For any
+nontrivially normed field of scalars, no continuous linear map `T` on `Lᵖ(ℝ, F)` satisfies
+`T f = x f` for every `f` vanishing outside a compact set. In particular no Calderón–Zygmund
+operator (`TauCeti.HasStandardKernel`) acts on compactly supported functions as multiplication by
+`x`, although that multiplication has the off-diagonal kernel `0`
+(`ae_smul_eq_integral_zero_smul`). -/
 theorem not_exists_continuousLinearMap_ae_eq_smul [Nontrivial F] {𝕜 : Type*}
     [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     ¬ ∃ T : Lp F p (volume : Measure ℝ) →L[𝕜] Lp F p (volume : Measure ℝ),
