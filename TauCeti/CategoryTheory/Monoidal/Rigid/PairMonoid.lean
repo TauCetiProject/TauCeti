@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.End
+public import TauCeti.CategoryTheory.Monoidal.Mon.Rescale
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Rescale
 import Mathlib.Tactic.CategoryTheory.Monoidal.PureCoherence
 
 /-!
@@ -23,6 +24,9 @@ endomorphism object of `X`: its unit is the coevaluation, and its multiplication
   `CategoryTheory.ExactPairing.internalHomEval_actionAdjunction`.
 * `CategoryTheory.ExactPairing.monObj`: the monoid structure on `X ⊗ Y`, equal to the internal
   endomorphism algebra by `CategoryTheory.ExactPairing.monObj_eq_internalEndMonObj`.
+* `CategoryTheory.ExactPairing.mon`: the monoid object `X ⊗ Y`, bundled.
+* `CategoryTheory.ExactPairing.rescale_monObj`: in a linear category, rescaling the pairing by `c`
+  rescales the monoid object by `c`.
 -/
 
 public section
@@ -82,5 +86,20 @@ theorem monObj_mul (P : ExactPairing X Y) : P.monObj.mul =
   calc
     _ = 𝟙 _ ⊗≫ X ◁ ((Y ⊗ X) ◁ ε_ X Y ≫ ε_ X Y ▷ 𝟙_ C) ⊗≫ 𝟙 _ := by monoidal
     _ = _ := by rw [whisker_exchange]; monoidal
+
+/-- The monoid object `X ⊗ Y` of an exact pairing, `CategoryTheory.ExactPairing.monObj`, as an
+object of `Mon C`. -/
+@[expose, implicit_reducible, simps]
+noncomputable def mon (P : ExactPairing X Y) : Mon C where
+  X := X ⊗ Y
+  mon := P.monObj
+
+/-- The monoid object of an exact pairing rescaled by `c` is the rescaled monoid object. -/
+@[simp]
+theorem rescale_monObj [Preadditive C] [MonoidalPreadditive C] {R : Type*} [Semiring R]
+    [Linear R C] [MonoidalLinear R C] (P : ExactPairing X Y) (c : Rˣ) :
+    (P.rescale c).monObj = P.monObj.rescale c := by
+  ext
+  simp [monObj_mul]
 
 end CategoryTheory.ExactPairing

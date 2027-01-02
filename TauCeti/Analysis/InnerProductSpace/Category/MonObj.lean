@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Category.Rigid
-public import TauCeti.CategoryTheory.Monoidal.Mon.Rescale
-public import TauCeti.CategoryTheory.Monoidal.Rigid.PairMonoid
-import TauCeti.CategoryTheory.Linear.FullSubcategory
+public import TauCeti.CategoryTheory.Monoidal.Rigid.PairMonoid.Bimod
 
 /-!
 # Monoid objects in finite-dimensional Hilbert spaces
@@ -17,7 +15,7 @@ An associative and unital bilinear product on a finite-dimensional Hilbert space
 object of `TauCeti.FDHilbertCat 𝕜`. No compatibility of the product with the inner product is
 needed, since every linear map between finite-dimensional spaces is continuous. This file describes
 monoid objects by their products of vectors, also for the monoid object `X ⊗ X*` of the standard
-duality of `X` and for rescaled monoid objects.
+duality of `X` and for rescaled monoid objects, and the two actions of `X ⊗ X*` on `X` and `X*`.
 
 ## Main declarations
 
@@ -29,6 +27,9 @@ duality of `X` and for rescaled monoid objects.
   unit and the multiplication of a rescaled monoid object, on vectors.
 * `TauCeti.FDHilbertCat.exactPairing_monObj_mul_hom_tmul`: the product of `X ⊗ X*` is
   `(v ⊗ φ) (w ⊗ ψ) = φ w • v ⊗ ψ`.
+* `TauCeti.FDHilbertCat.exactPairing_leftBimod_actLeft_hom_tmul`,
+  `TauCeti.FDHilbertCat.exactPairing_rightBimod_actRight_hom_tmul`: the actions of `X ⊗ X*` on `X`
+  and on `X*`, and the same for the rescaled duality.
 -/
 
 public section
@@ -118,15 +119,13 @@ theorem isMonHom_iff [MonObj X] [MonObj Y] (f : X ⟶ Y) :
 /-- Rescaling a monoid object by `c` multiplies its unit vector by `c`. -/
 theorem rescale_one_hom_apply (h : MonObj X) (c : 𝕜ˣ) (r : 𝕜) :
     ((h.rescale c).one.hom : 𝕜 →L[𝕜] X) r = (c : 𝕜) • (h.one.hom : 𝕜 →L[𝕜] X) r := by
-  rw [MonObj.rescale_one, ObjectProperty.smul_hom]
-  exact smul_apply ..
+  rw [MonObj.rescale_one, smul_hom_apply]
 
 /-- Rescaling a monoid object by `c` multiplies its products by `c⁻¹`. -/
 theorem rescale_mul_hom_apply (h : MonObj X) (c : 𝕜ˣ) (x : X ⊗[𝕜] X) :
     ((h.rescale c).mul.hom : X ⊗[𝕜] X →L[𝕜] X) x =
       (↑c⁻¹ : 𝕜) • (h.mul.hom : X ⊗[𝕜] X →L[𝕜] X) x := by
-  rw [MonObj.rescale_mul, ObjectProperty.smul_hom]
-  exact smul_apply ..
+  rw [MonObj.rescale_mul, smul_hom_apply]
 
 /-- The product of `X ⊗ X*`, for the standard duality of `X`, evaluates the two inner factors:
 `(v ⊗ φ) (w ⊗ ψ) = φ w • v ⊗ ψ`. -/
@@ -143,5 +142,57 @@ theorem rescale_mul_hom_apply (h : MonObj X) (c : 𝕜ˣ) (x : X ⊗[𝕜] X) :
   refine Eq.trans (b := v ⊗ₜ[𝕜] (((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜)
     (φ ⊗ₜ w) • ψ)) rfl ?_
   rw [StrongDual.evaluation_hom_tmul, TensorProduct.tmul_smul]
+
+/-! ### The bimodules of the standard duality -/
+
+/-- The left action of `X ⊗ X*` on `X`, for the standard duality of `X`, sends `(v ⊗ φ) ⊗ w` to
+`φ w • v`. -/
+@[simp↓]
+theorem exactPairing_leftBimod_actLeft_hom_tmul (X : FDHilbertCat.{u, u} 𝕜) (v w : X)
+    (φ : StrongDual 𝕜 X) :
+    ((exactPairing X).leftBimod.actLeft.hom : (X ⊗[𝕜] StrongDual 𝕜 X) ⊗[𝕜] X →L[𝕜] X)
+      ((v ⊗ₜ φ) ⊗ₜ w) = φ w • v := by
+  rw [ExactPairing.leftBimod_actLeft]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerLeft_hom,
+    associator_hom_hom, rightUnitor_hom_hom]
+  -- By `assoc_tmul`, `lTensor_tmul` and `rid_tmul`, which hold by definition but do not rewrite
+  -- here: the goal applies the maps through `ConcreteCategory.hom`.
+  refine Eq.trans (b := ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (φ ⊗ₜ w) • v) rfl ?_
+  rw [StrongDual.evaluation_hom_tmul]
+
+/-- The right action of `X ⊗ X*` on `X*`, for the standard duality of `X`, sends `φ ⊗ (v ⊗ ψ)` to
+`φ v • ψ`. -/
+@[simp↓]
+theorem exactPairing_rightBimod_actRight_hom_tmul (X : FDHilbertCat.{u, u} 𝕜) (v : X)
+    (φ ψ : StrongDual 𝕜 X) :
+    ((exactPairing X).rightBimod.actRight.hom :
+      StrongDual 𝕜 X ⊗[𝕜] (X ⊗[𝕜] StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 X)
+      (φ ⊗ₜ (v ⊗ₜ ψ)) = φ v • ψ := by
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [hom_tmul_apply_of_whiskerRight_evaluation
+    (exactPairing X).rightBimod_actRight_whiskerRight_comp_evaluation,
+    exactPairing_leftBimod_actLeft_hom_tmul, map_smul, smul_apply, smul_eq_mul, smul_eq_mul,
+    mul_comm]
+
+/-- The left action on `X` for the standard duality of `X` rescaled by `c` sends `(v ⊗ φ) ⊗ w` to
+`(c⁻¹ * φ w) • v`. -/
+@[simp↓]
+theorem exactPairing_rescale_leftBimod_actLeft_hom_tmul (X : FDHilbertCat.{u, u} 𝕜) (c : 𝕜ˣ)
+    (v w : X) (φ : StrongDual 𝕜 X) :
+    (((exactPairing X).rescale c).leftBimod.actLeft.hom :
+      (X ⊗[𝕜] StrongDual 𝕜 X) ⊗[𝕜] X →L[𝕜] X) ((v ⊗ₜ φ) ⊗ₜ w) = ((↑c⁻¹ : 𝕜) * φ w) • v := by
+  rw [ExactPairing.rescale_leftBimod_actLeft, smul_hom_apply,
+    exactPairing_leftBimod_actLeft_hom_tmul, mul_smul]
+
+/-- The right action on `X*` for the standard duality of `X` rescaled by `c` sends `φ ⊗ (v ⊗ ψ)` to
+`(c⁻¹ * φ v) • ψ`. -/
+@[simp↓]
+theorem exactPairing_rescale_rightBimod_actRight_hom_tmul (X : FDHilbertCat.{u, u} 𝕜) (c : 𝕜ˣ)
+    (v : X) (φ ψ : StrongDual 𝕜 X) :
+    (((exactPairing X).rescale c).rightBimod.actRight.hom :
+      StrongDual 𝕜 X ⊗[𝕜] (X ⊗[𝕜] StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 X)
+      (φ ⊗ₜ (v ⊗ₜ ψ)) = ((↑c⁻¹ : 𝕜) * φ v) • ψ := by
+  rw [ExactPairing.rescale_rightBimod_actRight, smul_hom_apply,
+    exactPairing_rightBimod_actRight_hom_tmul, mul_smul]
 
 end TauCeti.FDHilbertCat

@@ -37,6 +37,16 @@ isomorphism of monoid objects from `X ⊗ X*`, rescaled by `(√N)⁻¹`, to `M_
   `TauCeti.FDHilbertCat.isQSystemEquiv_rescaledTensorDual_tensorDualIsoMatrix_hom`.
 * `TauCeti.FDHilbertCat.matrix_one_comp_dagger_one`,
   `TauCeti.FDHilbertCat.matrix_dagger_mul_comp_mul`: `i†i = 1` and `m m† = N ^ 2`.
+* `TauCeti.FDHilbertCat.matrixQSystem`: the Q-system `M_n(𝕜)`, bundled, with multiplication
+  `Matrix.matrixQSystem_mul_hom_tmul` and unit
+  `TauCeti.FDHilbertCat.matrixQSystem_one_hom_apply_one`.
+* `TauCeti.FDHilbertCat.euclideanEvaluation`: the evaluation of the duality of `𝕜ⁿ`.
+* `TauCeti.FDHilbertCat.normalizedEuclideanPairing`: the duality of `𝕜ⁿ`, rescaled by `√N`, with
+  `ev ev† = 1` by
+  `TauCeti.FDHilbertCat.normalizedEuclideanPairing_dagger_evaluation_comp_evaluation`, so that
+  `𝕜ⁿ ⊗ (𝕜ⁿ)*` is a Q-system.
+* `TauCeti.FDHilbertCat.isQSystemEquiv_tensorDualIsoMatrix_inv`: the splitting of `matrixQSystem`
+  by the normalized duality.
 * `TauCeti.FDHilbertCat.isQSystem_rescale_matrix`: the rescaled matrix algebra is a Q-system, with
   `TauCeti.FDHilbertCat.matrix_rescale_one_comp_dagger_rescale_one` and
   `TauCeti.FDHilbertCat.matrix_rescale_mul_comp_dagger_rescale_one`.
@@ -156,6 +166,13 @@ private theorem coordinates_apply (φ : StrongDual 𝕜 (EuclideanSpace 𝕜 n))
   -- By definition `coordinates φ` is the function underlying `strongDualBasis.repr φ`.
   rfl
 
+omit [DecidableEq n] in
+private theorem coordinates_dotProduct (φ : StrongDual 𝕜 (EuclideanSpace 𝕜 n))
+    (w : EuclideanSpace 𝕜 n) : coordinates φ ⬝ᵥ w.ofLp = φ w := by
+  classical
+  conv_rhs => rw [← (EuclideanSpace.basisFun n 𝕜).sum_repr w]
+  simp [dotProduct, coordinates_apply, mul_comm]
+
 /-- The matrix of the operator `w ↦ φ w • v`, bilinearly in `v` and `φ`. -/
 private def outer : EuclideanSpace 𝕜 n →ₗ[𝕜] StrongDual 𝕜 (EuclideanSpace 𝕜 n) →ₗ[𝕜]
     Matrix n n 𝕜 :=
@@ -172,12 +189,8 @@ omit [DecidableEq n] in
 private theorem outer_mul_outer (v w : EuclideanSpace 𝕜 n)
     (φ ψ : StrongDual 𝕜 (EuclideanSpace 𝕜 n)) :
     outer v φ * outer w ψ = φ w • outer v ψ := by
-  have h : coordinates φ ⬝ᵥ w.ofLp = φ w := by
-    classical
-    conv_rhs => rw [← (EuclideanSpace.basisFun n 𝕜).sum_repr w]
-    simp [dotProduct, coordinates_apply, mul_comm]
-  rw [outer_eq_vecMulVec, outer_eq_vecMulVec, Matrix.vecMulVec_mul_vecMulVec, h,
-    Matrix.vecMulVec_smul, outer_eq_vecMulVec]
+  rw [outer_eq_vecMulVec, outer_eq_vecMulVec, Matrix.vecMulVec_mul_vecMulVec,
+    coordinates_dotProduct, Matrix.vecMulVec_smul, outer_eq_vecMulVec]
 
 omit [DecidableEq n] in
 private theorem trace_outer (v w : EuclideanSpace 𝕜 n)
@@ -264,6 +277,17 @@ vector `v` with the row vector of the values `φ eⱼ`. -/
         Matrix.vecMulVec v.ofLp fun j ↦ φ (EuclideanSpace.single j 1)) := by
   rw [tensorDualIsoMatrix_hom_hom_apply, tensorDualToMatrix_tmul, outer_eq_vecMulVec,
     funext (coordinates_apply φ)]
+
+/-- The matrix of `v ⊗ φ` under the isomorphism `tensorDualIsoMatrix` acts on column vectors by
+`w ↦ (√N * φ w) • v`. -/
+theorem _root_.EuclideanSpace.tensorDualIsoMatrix_hom_hom_tmul_mulVec (v w : EuclideanSpace 𝕜 n)
+    (φ : StrongDual 𝕜 (EuclideanSpace 𝕜 n)) :
+    ofMatrix.symm (((tensorDualIsoMatrix 𝕜 n).hom.hom :
+      EuclideanSpace 𝕜 n ⊗[𝕜] StrongDual 𝕜 (EuclideanSpace 𝕜 n) →L[𝕜] matrix 𝕜 n) (v ⊗ₜ φ)) *ᵥ
+        w.ofLp = (((√(Fintype.card n : ℝ) : ℝ) : 𝕜) * φ w) • v.ofLp := by
+  rw [tensorDualIsoMatrix_hom_hom_tmul, LinearEquiv.symm_apply_apply, Matrix.smul_mulVec,
+    Matrix.vecMulVec_mulVec, ← funext (coordinates_apply φ), coordinates_dotProduct,
+    op_smul_eq_smul, smul_smul]
 
 variable (𝕜 n) in
 /-- The isomorphism `tensorDualIsoMatrix` is unitary. -/
@@ -409,6 +433,118 @@ theorem isQSystem_rescale_matrix :
   DaggerFrobeniusObj.isQSystem_rescale (matrix 𝕜 n) _ (by
     rw [matrix_dagger_mul_comp_mul]
     simp [sq])
+
+/-- The Q-system `M_n(𝕜)`: the matrix algebra with inner product `N⁻¹ Tr(a* b)`, its unit multiplied
+by `N` and its multiplication by `N⁻¹`. -/
+@[expose, implicit_reducible, simps]
+def matrixQSystem : Mon (FDHilbertCat.{u, u} 𝕜) where
+  X := matrix 𝕜 n
+  mon := matrixMonObj.rescale (Units.mk0 (Fintype.card n : 𝕜) (NeZero.ne _))
+
+/-- The rescaled matrix algebra `matrixQSystem` is a Q-system. -/
+instance isQSystem_matrixQSystem : IsQSystem (matrixQSystem 𝕜 n).X :=
+  -- The object and its structure are those of `matrixQSystem_X` and `matrixQSystem_mon`.
+  isQSystem_rescale_matrix 𝕜 n
+
+variable {𝕜 n} in
+-- Not `@[simp]`: `simp` proves it from `MonObj.rescale_mul` and `monObjOfBilin_mul_hom_tmul`.
+/-- The multiplication of the matrix Q-system is `N⁻¹` times the product of matrices. -/
+theorem _root_.Matrix.matrixQSystem_mul_hom_tmul (a b : Matrix n n 𝕜) :
+    (μ[(matrixQSystem 𝕜 n).X].hom : matrix 𝕜 n ⊗[𝕜] matrix 𝕜 n →L[𝕜] matrix 𝕜 n)
+      (ofMatrix a ⊗ₜ ofMatrix b) = (Fintype.card n : 𝕜)⁻¹ • ofMatrix (a * b) := by
+  rw [matrixQSystem_mon, rescale_mul_hom_apply, matrix_mul_hom_tmul, Units.val_inv_eq_inv_val,
+    Units.val_mk0]
+
+-- Not `@[simp]`: `simp` proves it from `MonObj.rescale_one` and `monObjOfBilin_one_hom_apply_one`.
+/-- The unit of the matrix Q-system is `N` times the identity matrix. -/
+theorem matrixQSystem_one_hom_apply_one :
+    (η[(matrixQSystem 𝕜 n).X].hom : 𝕜 →L[𝕜] matrix 𝕜 n) 1 = (Fintype.card n : 𝕜) • ofMatrix 1 := by
+  rw [matrixQSystem_mon, rescale_one_hom_apply, matrix_one_hom_apply_one, Units.val_mk0]
+
+/-- The duality of `𝕜ⁿ` with its dual, normalized so that the evaluation is a coisometry: the
+coevaluation is multiplied by `√N` and the evaluation by `(√N)⁻¹`. -/
+abbrev normalizedEuclideanPairing : ExactPairing (euclidean 𝕜 n) (dual (euclidean 𝕜 n)) :=
+  (exactPairing (euclidean 𝕜 n)).rescale
+    (RCLike.ofRealSqrtUnit 𝕜 (d := Fintype.card n) (Nat.cast_pos.2 Fintype.card_pos))
+
+/-- The evaluation `φ ⊗ v ↦ φ v` of a row vector, that is a functional on `𝕜ⁿ`, at a column vector:
+the evaluation of the standard duality `exactPairing` of `𝕜ⁿ`. -/
+abbrev euclideanEvaluation :
+    dual (euclidean 𝕜 n) ⊗ euclidean 𝕜 n ⟶ 𝟙_ (FDHilbertCat.{u, u} 𝕜) :=
+  @ExactPairing.evaluation _ _ _ _ _ (exactPairing (euclidean 𝕜 n))
+
+omit [DecidableEq n] in
+/-- The morphism `N⁻¹ ev†` is a section of the evaluation `ev : φ ⊗ v ↦ φ v`. -/
+theorem inv_card_smul_dagger_euclideanEvaluation_comp :
+    ((Fintype.card n : 𝕜)⁻¹ • dagger (euclideanEvaluation 𝕜 n)) ≫
+      euclideanEvaluation 𝕜 n = 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
+  rw [Linear.smul_comp, dagger_evaluation_comp_evaluation, smul_smul, finrank_euclideanSpace,
+    inv_mul_cancel₀ (NeZero.ne _), one_smul]
+
+omit [DecidableEq n] in
+/-- The evaluation of the normalized duality is a coisometry, `ev ev† = 1`. -/
+theorem normalizedEuclideanPairing_dagger_evaluation_comp_evaluation :
+    dagger (@ExactPairing.evaluation _ _ _ _ _ (normalizedEuclideanPairing 𝕜 n)) ≫
+      @ExactPairing.evaluation _ _ _ _ _ (normalizedEuclideanPairing 𝕜 n) =
+        𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
+  rw [ExactPairing.rescale_evaluation, dagger_smul, Linear.smul_comp, Linear.comp_smul,
+    dagger_evaluation_comp_evaluation, finrank_euclidean, smul_smul, smul_smul,
+    Units.val_inv_eq_inv_val, star_inv₀, ← mul_inv, star_sqrtCard_mul_self,
+    inv_mul_cancel₀ (NeZero.ne _), one_smul]
+
+omit [DecidableEq n] in
+/-- The coevaluation of the normalized duality satisfies `coev† coev = N ^ 2`. -/
+theorem normalizedEuclideanPairing_coevaluation_comp_dagger_coevaluation :
+    @ExactPairing.coevaluation _ _ _ _ _ (normalizedEuclideanPairing 𝕜 n) ≫
+      dagger (@ExactPairing.coevaluation _ _ _ _ _ (normalizedEuclideanPairing 𝕜 n)) =
+        (Fintype.card n : 𝕜) ^ 2 • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
+  rw [ExactPairing.rescale_coevaluation, dagger_smul, Linear.smul_comp, Linear.comp_smul,
+    coevaluation_comp_dagger_coevaluation, finrank_euclidean, smul_smul, smul_smul,
+    mul_comm _ (star _), star_sqrtCard_mul_self, sq]
+
+omit [DecidableEq n] in
+/-- The monoid object `𝕜ⁿ ⊗ (𝕜ⁿ)*` of the normalized duality is a Q-system. -/
+instance isQSystem_normalizedEuclideanPairing : IsQSystem (normalizedEuclideanPairing 𝕜 n).mon.X :=
+  -- The object and its structure are those of `ExactPairing.mon_X` and `ExactPairing.mon_mon`.
+  ExactPairing.isQSystem_monObj _ (normalizedEuclideanPairing_dagger_evaluation_comp_evaluation 𝕜 n)
+
+omit [DecidableEq n] in
+private theorem sqrtCard_mul_self :
+    sqrtCard 𝕜 n * sqrtCard 𝕜 n = Units.mk0 (Fintype.card n : 𝕜) (NeZero.ne _) := by
+  ext
+  rw [Units.val_mul, RCLike.ofRealSqrtUnit_mul_self, RCLike.ofReal_natCast, Units.val_mk0]
+
+omit [DecidableEq n] in
+/-- Rescaling the monoid object `rescaledTensorDual` by `N` gives that of the normalized duality:
+`(√N)⁻¹ N = √N`. -/
+private theorem rescaledTensorDual_monObj_rescale :
+    (rescaledTensorDual 𝕜 n).monObj.rescale (Units.mk0 (Fintype.card n : 𝕜) (NeZero.ne _)) =
+      (normalizedEuclideanPairing 𝕜 n).monObj := by
+  rw [ExactPairing.rescale_monObj, ← sqrtCard_mul_self, DaggerFrobenius.rescale_monObj,
+    ExactPairing.daggerFrobenius_monObj, MonObj.rescale_rescale, inv_mul_cancel_left]
+
+/-- The splitting `M_n(𝕜) ≅ 𝕜ⁿ ⊗ (𝕜ⁿ)*` of the matrix Q-system: the inverse of
+`tensorDualIsoMatrix` is a unitary isomorphism of monoid objects, for the normalized duality. -/
+instance isQSystemEquiv_tensorDualIsoMatrix_inv :
+    IsQSystemEquiv (P := (matrixQSystem 𝕜 n).X) (Q := (normalizedEuclideanPairing 𝕜 n).mon.X)
+      (tensorDualIsoMatrix 𝕜 n).inv := by
+  have h := @IsMonHom.rescale _ _ _ _ _ 𝕜 _ _ _ _ _ (rescaledTensorDual 𝕜 n).monObj
+    matrixMonObj (tensorDualIsoMatrix 𝕜 n).hom
+    (isQSystemEquiv_rescaledTensorDual_tensorDualIsoMatrix_hom 𝕜 n).toIsMonHom
+    (Units.mk0 (Fintype.card n : 𝕜) (NeZero.ne _)) (Units.mk0 (Fintype.card n : 𝕜) (NeZero.ne _))
+  rw [mul_inv_cancel, Units.val_one, one_smul, rescaledTensorDual_monObj_rescale] at h
+  have hu := isUnitary_tensorDualIsoMatrix_hom 𝕜 n
+  -- `h` is stated for the structures `monObj` and `matrixMonObj.rescale _`, which are those of the
+  -- two bundled objects by `ExactPairing.mon_mon` and `matrixQSystem_mon`.
+  have he : IsQSystemEquiv (P := (normalizedEuclideanPairing 𝕜 n).mon.X)
+      (Q := (matrixQSystem 𝕜 n).X) (tensorDualIsoMatrix 𝕜 n).hom :=
+    { toIsMonHom := h
+      isUnitary := hu }
+  rw [← Iso.dagger_hom_eq_inv_of_isUnitary _ hu]
+  -- The dagger of a unitary equivalence is one. The source and target are given because instance
+  -- search does not find their monoid structures from the objects `matrix 𝕜 n` and `𝕜ⁿ ⊗ (𝕜ⁿ)*`.
+  exact inferInstanceAs (IsQSystemEquiv (P := (matrixQSystem 𝕜 n).X)
+    (Q := (normalizedEuclideanPairing 𝕜 n).mon.X) (dagger (tensorDualIsoMatrix 𝕜 n).hom))
 
 /-- The unit `i' = N i` of the rescaled matrix algebra satisfies `i'†i' = N ^ 2`. -/
 theorem matrix_rescale_one_comp_dagger_rescale_one :

@@ -13,6 +13,7 @@ public import TauCeti.Analysis.CStarAlgebra.Category.Subcategory
 public import TauCeti.CategoryTheory.Dagger.Functor
 import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!
 # The dagger and C*-category of Hilbert spaces
@@ -514,6 +515,11 @@ theorem not_isZero_of_nontrivial (X : FDHilbertCat.{u, v} 𝕜) [Nontrivial X] :
     ¬ Limits.IsZero X := by
   rw [isZero_iff_subsingleton]
   exact not_subsingleton X
+
+/-- A scalar multiple of an arrow acts on vectors by the multiple of the value. -/
+theorem smul_hom_apply {X Y : FDHilbertCat.{u, v} 𝕜} (c : 𝕜) (f : X ⟶ Y) (x : X) :
+    ((c • f).hom : X →L[𝕜] Y) x = c • (f.hom : X →L[𝕜] Y) x := by
+  rw [ObjectProperty.smul_hom, HilbertCat.hom_smul, smul_apply]
 
 /-- Endomorphisms of `X : FDHilbertCat 𝕜` identify as a `⋆`-algebra with `X →L[𝕜] X`,
 composing `CategoryTheory.Functor.mapEndStarAlgEquiv` along the full subcategory inclusion

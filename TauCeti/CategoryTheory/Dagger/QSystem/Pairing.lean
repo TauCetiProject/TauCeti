@@ -23,7 +23,8 @@ its conjugate.
 
 ## Main declarations
 
-* `CategoryTheory.ExactPairing.daggerFrobeniusObj_monObj`: `X ⊗ Y` is a dagger Frobenius object.
+* `CategoryTheory.ExactPairing.daggerFrobeniusObj_monObj`: `X ⊗ Y` is a dagger Frobenius object,
+  with `CategoryTheory.ExactPairing.daggerFrobeniusObj_mon` for the bundled monoid object.
 * `CategoryTheory.ExactPairing.daggerFrobenius`: the bundled dagger Frobenius object `X ⊗ Y`.
 * `CategoryTheory.ExactPairing.isQSystem_monObj`: it is a Q-system when `ev ev† = 1`.
 * `CategoryTheory.ExactPairing.dagger_monObj_mul_comp_monObj_mul_of_eq_smul`: `m m† = r` when
@@ -69,6 +70,12 @@ theorem daggerFrobeniusObj_monObj : @DaggerFrobeniusObj _ _ _ _ (X ⊗ Y) P.monO
   calc
     _ = 𝟙 _ ⊗≫ X ◁ (ε_ X Y ▷ 𝟙_ C ≫ 𝟙_ C ◁ e) ▷ Y ⊗≫ 𝟙 _ := by monoidal
     _ = _ := by rw [← whisker_exchange]; monoidal
+
+/-- The bundled monoid object `CategoryTheory.ExactPairing.mon` of an exact pairing in a dagger
+monoidal category is a dagger Frobenius object. -/
+instance daggerFrobeniusObj_mon : DaggerFrobeniusObj P.mon.X :=
+  -- The object and its structure are those of `mon_X` and `mon_mon`.
+  P.daggerFrobeniusObj_monObj
 
 /-- The dagger Frobenius object `X ⊗ Y` of an exact pairing of `X` with `Y`, with unit the
 coevaluation and multiplication the evaluation of the two inner factors. It is exposed because the

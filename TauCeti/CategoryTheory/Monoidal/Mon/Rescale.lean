@@ -29,9 +29,12 @@ open scoped MonObj
 namespace CategoryTheory
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C] [MonoidalPreadditive C]
-  {R : Type*} [CommSemiring R] [Linear R C] [MonoidalLinear R C]
 
 namespace MonObj
+
+section Semiring
+
+variable {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
 
 /-- Rescale the unit of a monoid object by an invertible scalar and the multiplication by its
 inverse. -/
@@ -55,11 +58,17 @@ variable {M : C} (h : MonObj M)
 @[simp] theorem rescale_one_right : h.rescale (1 : Rˣ) = h := by
   ext; simp
 
+end Semiring
+
+variable {R : Type*} [CommSemiring R] [Linear R C] [MonoidalLinear R C] {M : C} (h : MonObj M)
+
 /-- Rescaling twice is rescaling by the product. -/
 @[simp] theorem rescale_rescale (c d : Rˣ) : (h.rescale c).rescale d = h.rescale (c * d) := by
   ext; simp [smul_smul]
 
 end MonObj
+
+variable {R : Type*} [CommSemiring R] [Linear R C] [MonoidalLinear R C]
 
 /-- A morphism of monoid objects, multiplied by `d * c⁻¹`, is a morphism from the source rescaled by
 `c` to the target rescaled by `d`. -/

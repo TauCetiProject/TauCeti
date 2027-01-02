@@ -17,6 +17,7 @@ Over `ℂ` it agrees with the principal square root of `d`, by `Complex.sqrtUnit
 ## Main declarations
 
 * `RCLike.ofRealSqrtUnit`: the unit `√d` of `𝕜`, for `d > 0`.
+* `RCLike.val_inv_ofRealSqrtUnit`: the inverse of `√d` is `√d / d`.
 * `RCLike.ofRealSqrtUnit_mul_self`, `RCLike.star_ofRealSqrtUnit`,
   `RCLike.star_ofRealSqrtUnit_mul_self`: for `s = √d`, `s s = d`, `s* = s` and `s* s = d`.
 -/
@@ -36,6 +37,12 @@ noncomputable def ofRealSqrtUnit : 𝕜ˣ :=
 @[simp]
 theorem val_ofRealSqrtUnit : (ofRealSqrtUnit 𝕜 hd : 𝕜) = (√d : ℝ) := by
   simp [ofRealSqrtUnit]
+
+/-- The inverse of the unit `√d` is `√d / d`. -/
+theorem val_inv_ofRealSqrtUnit :
+    (↑(ofRealSqrtUnit 𝕜 hd)⁻¹ : 𝕜) = (d : 𝕜)⁻¹ * (√d : ℝ) := by
+  rw [Units.val_inv_eq_inv_val, val_ofRealSqrtUnit, ← ofReal_inv, ← ofReal_inv, ← ofReal_mul,
+    ← Real.sqrt_div_self, div_eq_mul_inv, mul_comm]
 
 /-- The unit `√d` squares to `d`. -/
 theorem ofRealSqrtUnit_mul_self : (ofRealSqrtUnit 𝕜 hd : 𝕜) * ofRealSqrtUnit 𝕜 hd = d := by
