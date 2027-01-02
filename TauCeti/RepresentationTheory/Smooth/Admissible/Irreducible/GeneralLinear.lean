@@ -23,9 +23,9 @@ import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
+import TauCeti.RepresentationTheory.Smooth.Jacquet.Embedding
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.RepresentationTheory.Smooth.UOperator.LocallyFinite
-import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.Units
@@ -53,8 +53,9 @@ representation `V` of `P_c` that is trivial on `N_c`; for constant `c` this is a
 vectors `n v - v` with `n ∈ N_b`. Choose a monotone `b` with `P_b ≤ P_c`, `V ≠ V(N_b)` and `N_b` as
 large as possible (`Representation.exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top`).
 As `P_c ⧸ P_b` is compact, `V` is finitely generated over `P_b`, so `V ⧸ V(N_b)` has an irreducible
-quotient `σ` over `P_b`. By `Representation.IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero`
-it suffices that `σ` is admissible. Now write `c` for `b`.
+quotient `σ`, inflated from `M_b` (`TauCeti.SmoothRep.exists_surjective_intertwiningMap_charTwist`).
+By `Representation.IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero` it suffices that `σ` is
+admissible. Now write `c` for `b`.
 
 Let `C` be the trace on `P_c` of a small principal congruence subgroup, and for a diagonal matrix
 `t` with entries `ϖ ^ a i`, where `a` is antitone, let `U_t = e_C ∘ σ(t)` on `σ^C`. These operators
@@ -94,8 +95,11 @@ open Filter Matrix OrderDual Topology ValuativeRel TauCeti
 
 namespace Representation
 
-variable {I F k V : Type*} [Fintype I] [LinearOrder I] [DecidableEq I] [Field F] [ValuativeRel F]
-  [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Field k] [AddCommGroup V] [Module k V]
+universe w
+
+variable {I F k : Type*} {V : Type w} [Fintype I] [LinearOrder I] [DecidableEq I] [Field F]
+  [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Field k] [AddCommGroup V]
+  [Module k V]
 
 /-! ### Irreducible representations of a standard parabolic trivial on its unipotent radical -/
 
@@ -394,6 +398,52 @@ private theorem exists_minimal_coinvariantsKer_ne_top [Nontrivial V] (hc : Monot
     (coinvariantsKer_eq_bot.trans_ne bot_ne_top)
   exact ⟨c', hc', fun i j h ↦ hcc' i j (Int.ofNat_lt.2 (strictRank_lt_strictRank_of_lt h)), h⟩
 
+omit [LinearOrder I] in
+/-- Let `σ` be a finitely generated smooth representation of `P_c`, and let `P_{c'} ≤ P_c` be a
+standard parabolic subgroup with `σ ≠ σ(N_{c'})`. Then the restriction of `σ` to `P_{c'}` has an
+irreducible smooth quotient that is inflated from `M_{c'}`. -/
+private theorem exists_surjective_intertwiningMap_comp_leviProjection {β : Type*}
+    [LinearOrder β] [Module.Finite (MonoidAlgebra k (blockTriangularGroup F c)) σ.asModule]
+    [IsSmooth σ] {c' : I → β} (hle : blockTriangularGroup F c' ≤ blockTriangularGroup F c)
+    (hσ : Coinvariants.ker (σ.comp ((unitriangularSubgroup c' F).subgroupOf
+      (blockTriangularGroup F c)).subtype) ≠ ⊤) :
+    ∃ (σ' : SmoothRep.{w} k (leviSubgroup c' F)) (_ : σ'.obj.ρ.IsIrreducible)
+      (f : IntertwiningMap (σ.comp ((blockTriangularGroup F c').subgroupOf
+          (blockTriangularGroup F c)).subtype)
+        ((σ'.obj.ρ.comp (leviProjection c' F)).comp
+          (Subgroup.subgroupOfEquivOfLe hle).toMonoidHom)), Function.Surjective f := by
+  have := compactSpace_quotient_blockTriangularGroup_subgroupOf hle
+  let P := (blockTriangularGroup F c').subgroupOf (blockTriangularGroup F c)
+  let τ : Representation k P V := σ.comp P.subtype
+  -- The Levi projection of `P_{c'}`, as a quotient map from `P` with kernel `N_{c'}`.
+  let e : P ≃ₜ* blockTriangularGroup F c' := Subgroup.subgroupOfContinuousMulEquivOfLe hle
+  let ψ : P →ₜ* leviSubgroup c' F :=
+    (continuousLeviProjection c' F).comp e.toContinuousMonoidHom
+  have hψ : (ψ : P →* leviSubgroup c' F) =
+      (leviProjection c' F).comp (Subgroup.subgroupOfEquivOfLe hle).toMonoidHom := by
+    rw [ContinuousMonoidHom.toMonoidHom_comp, toMonoidHom_continuousLeviProjection]
+    -- `e` is defined as `Subgroup.subgroupOfEquivOfLe hle` with its topology.
+    rfl
+  have hker : (ψ : P →* leviSubgroup c' F).ker = ((unitriangularSubgroup c' F).subgroupOf
+      (blockTriangularGroup F c')).map (Subgroup.subgroupOfEquivOfLe hle).symm.toMonoidHom := by
+    rw [hψ, ← ker_leviProjection]
+    exact (leviProjection c' F).ker_comp_mulEquiv (Subgroup.subgroupOfEquivOfLe hle)
+  -- `V ⧸ V(N_{c'})` is finitely generated over `P` and nonzero.
+  have : Module.Finite (MonoidAlgebra k P) τ.asModule :=
+    finite_asModule_comp_subtype_of_compactSpace_quotient (ρ := σ) P
+  have : Module.Finite (MonoidAlgebra k P)
+      (τ.toCoinvariants (ψ : P →* leviSubgroup c' F).ker).asModule :=
+    finite_asModule_of_surjective (toCoinvariantsMkQ _ _) (Coinvariants.mk_surjective _)
+  have : Nontrivial (Coinvariants (τ.comp (ψ : P →* leviSubgroup c' F).ker.subtype)) :=
+    Submodule.Quotient.nontrivial_iff.2 <| by
+      rwa [hker, coinvariantsKer_comp_subtype_map_subgroupOf σ
+        (unitriangularSubgroup_le_blockTriangularGroup c') hle]
+  obtain ⟨σ', hσ', h⟩ := SmoothRep.exists_surjective_intertwiningMap_charTwist
+    (isOpenQuotientMap_continuousLeviProjection.isQuotientMap.comp e.toHomeomorph.isQuotientMap)
+    (φ := ψ) isSmoothCharacter_one (fun _ _ ↦ one_apply _) (.of τ)
+  rw [charTwist_one, hψ, ← MonoidHom.comp_assoc] at h
+  exact ⟨σ', hσ', h⟩
+
 /-- The case of a monotone ranking of a linearly ordered index type. -/
 private theorem isAdmissible_of_monotone [IsAlgClosed k] [Uncountable k] [σ.IsIrreducible]
     [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
@@ -403,51 +453,41 @@ private theorem isAdmissible_of_monotone [IsAlgClosed k] [Uncountable k] [σ.IsI
   obtain ⟨c', hc', hcc', hctop, hmax⟩ := exists_minimal_coinvariantsKer_ne_top hc hN
   have hle := blockTriangularGroup_le_of_lt_imp_lt (R := F) hcc'
   have := compactSpace_quotient_blockTriangularGroup_subgroupOf hle
-  -- We regard `P_{c'}` as a subgroup `P` of `P_c`, and `N_b` as a subgroup of `P`.
-  let P := (blockTriangularGroup F c').subgroupOf (blockTriangularGroup F c)
-  let e : blockTriangularGroup F c' ≃ₜ* P := (Subgroup.subgroupOfContinuousMulEquivOfLe hle).symm
-  let φ : blockTriangularGroup F c' →* P := (e : blockTriangularGroup F c' ≃* P)
-  let τ : Representation k P V := σ.comp P.subtype
-  let N (b : I → ℤ) := ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F c')).map φ
-  have hker {b : I → ℤ} (hb : unitriangularSubgroup b F ≤ blockTriangularGroup F c') :
-      Coinvariants.ker (τ.comp (N b).subtype) = Coinvariants.ker (σ.comp
-        ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F c)).subtype) :=
-    coinvariantsKer_comp_subtype_map_subgroupOf σ hb hle
-  -- The `P`-stable subspace `V(N_{c'})` lies in a maximal one, `T`.
-  have : Module.Finite (MonoidAlgebra k P) τ.asModule :=
-    finite_asModule_comp_subtype_of_compactSpace_quotient (ρ := σ) P
-  have : (N c').Normal := Subgroup.Normal.map inferInstance φ e.surjective
-  let W : Subrepresentation τ :=
-    { toSubmodule := Coinvariants.ker (τ.comp (N c').subtype)
-      apply_mem_toSubmodule := fun g _ hv ↦ Coinvariants.le_comap_ker τ (N c') g hv }
-  obtain ⟨T, hT, hWT⟩ := (eq_top_or_exists_le_coatom W).resolve_left fun h ↦
-    hctop ((hker (unitriangularSubgroup_le_blockTriangularGroup c')).symm.trans
-      (congrArg Subrepresentation.toSubmodule h))
-  have hmk (v : V) : T.mkQ v = 0 ↔ v ∈ T := by simp [Submodule.Quotient.mk_eq_zero]
-  have : T.quotient.IsIrreducible := Subrepresentation.isSimpleOrder_quotient_iff_isCoatom.2 hT
-  have : IsIrreducible (T.quotient.comp φ) :=
-    (MonoidHom.isIrreducible_comp_surjective_iff φ e.surjective _).2 this
-  have : IsSmooth (T.quotient.comp φ) := IsSmooth.comp e.continuous
-  have : IsAdmissible (T.quotient.comp φ) := by
+  let q := Subgroup.subgroupOfEquivOfLe hle
+  obtain ⟨σ', hσ', f, hf⟩ := exists_surjective_intertwiningMap_comp_leviProjection hle hctop
+  have hl := isOpenQuotientMap_continuousLeviProjection (b := c') (R := F)
+  rw [coe_continuousLeviProjection] at hl
+  -- The inflation of `σ'` to `P_{c'}` is admissible, since `V = V(N_{c''})` for every
+  -- `P_{c''}` strictly contained in `P_{c'}`, and this passes to the quotient.
+  have : IsIrreducible (σ'.obj.ρ.comp (leviProjection c' F)) :=
+    (MonoidHom.isIrreducible_comp_surjective_iff _ hl.surjective _).2 hσ'
+  have : IsSmooth (σ'.obj.ρ.comp (leviProjection c' F)) := IsSmooth.comp hl.continuous
+  have : IsAdmissible (σ'.obj.ρ.comp (leviProjection c' F)) := by
     refine isAdmissible_of_forall_coinvariantsKer_eq_top hq hc' (fun u hu ↦ ?_)
       fun c'' hc'' hcc'' hij ↦ ?_
-    · refine LinearMap.ext fun w ↦ ?_
-      obtain ⟨v, rfl⟩ := T.mkQ_surjective w
-      rw [MonoidHom.comp_apply, ← T.mkQ.isIntertwining, one_apply_eq_self, ← sub_eq_zero,
-        ← map_sub, hmk]
-      exact hWT <| Coinvariants.sub_mem_ker (ρ := τ.comp (N c').subtype)
-        ⟨φ u, Subgroup.mem_map_of_mem φ hu⟩ v
-    · -- `V = V(N_{c''})` by the choice of `c'`, and this passes to the quotient.
+    · rw [MonoidHom.comp_apply, (leviProjection_eq_one_iff u).2 hu, map_one]
+    · have hN' := (unitriangularSubgroup_le_blockTriangularGroup (R := F) c'').trans
+        (blockTriangularGroup_le_of_lt_imp_lt hcc'')
       have htop := hmax c'' hc'' hcc'' hij
-      rw [← hker ((unitriangularSubgroup_le_blockTriangularGroup c'').trans
-        (blockTriangularGroup_le_of_lt_imp_lt hcc''))] at htop
-      rw [coinvariantsKer_comp_comp_subtype, ← IntertwiningMap.map_coinvariantsKer_of_surjective
-        (T.mkQ.res (N c'').subtype) (by simpa using T.mkQ_surjective), htop, Submodule.map_top]
-      exact LinearMap.range_eq_top.2 (by simpa using T.mkQ_surjective)
-  have : IsAdmissible T.quotient := (isAdmissible_comp_continuousMulEquiv_iff e).1 this
+      rw [← coinvariantsKer_comp_subtype_map_subgroupOf σ hN' hle] at htop
+      let N' := (unitriangularSubgroup c'' F).subgroupOf (blockTriangularGroup F c')
+      have h := (f.res (N'.map q.symm.toMonoidHom).subtype).map_coinvariantsKer_of_surjective
+        (by rwa [IntertwiningMap.coe_res])
+      rw [htop, Submodule.map_top, IntertwiningMap.toLinearMap_res, LinearMap.range_eq_top.2 hf,
+        coinvariantsKer_comp_comp_subtype, Subgroup.map_map] at h
+      have hq' : q.toMonoidHom.comp q.symm.toMonoidHom = MonoidHom.id _ :=
+        q.toMonoidHom_comp_toMonoidHom_symm
+      rw [hq', Subgroup.map_id] at h
+      exact h.symm
+  have : IsAdmissible ((σ'.obj.ρ.comp (leviProjection c' F)).comp q.toMonoidHom) :=
+    (isAdmissible_comp_continuousMulEquiv_iff (Subgroup.subgroupOfContinuousMulEquivOfLe hle)).2
+      this
+  have := hσ'.nontrivial
+  obtain ⟨w, hw⟩ := exists_ne (0 : σ'.obj)
+  obtain ⟨v, rfl⟩ := hf w
   exact IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero
     (isClosed_blockTriangularGroup.preimage continuous_subtypeVal)
-    (f := T.mkQ) fun h ↦ hT.1 <| eq_top_iff.2 fun v _ ↦ (hmk v).1 (DFunLike.congr_fun h v)
+    (f := f) fun h ↦ hw (DFunLike.congr_fun h v)
 
 end Parabolic
 
