@@ -32,6 +32,12 @@ lattice is the product of those of the factors, and `q i` extends a character by
 the root spaces and the roots of a product. At the trivial character all factors contribute: the
 weight space there is the product of those of the factors, and need not come from one factor.
 
+The nontrivial weights are also determined for a group `G` that is a product through given
+projections, with coordinate maps `p i : H i → A` which need not be the standard ones. This applies
+to groups that become products only after an extension of the base ring, such as Weil restrictions.
+The Weyl groups are compared in
+`TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Product`.
+
 ## Main definitions
 
 * `TauCeti.SplitMaximalTorus.adjointWeightSpacePiSingleEquiv`: the root space of a factor is a root
@@ -46,13 +52,15 @@ weight space there is the product of those of the factors, and need not come fro
 * `TauCeti.adjointWeightSpace_eq_map_dualCotangentMap_projectFactor` and
   `TauCeti.mem_nontrivialAdjointWeights_iff_exists_factor`: the weight space of a product at a
   weight of one factor, and the nontrivial weights, for a diagonalizable group mapping to it.
+* `TauCeti.CommHopfAlgCat.mem_nontrivialAdjointWeights_iff_exists_factor`: the nontrivial weights of
+  a product given by arbitrary projections, if every `q i` is injective.
 * `TauCeti.SplitMaximalTorus.adjointWeightSpace_pi_single` and
   `TauCeti.SplitMaximalTorus.mem_nontrivialAdjointWeights_pi_iff`: the root spaces and the roots for
   a product of split maximal tori.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), §21.1.
+* J. S. Milne, *Algebraic Groups* (2017), §21.
 * M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XIX, §3.
 -/
 
@@ -179,6 +187,62 @@ theorem mem_nontrivialAdjointWeights_iff_exists_factor
   exact hχ (h.symm.trans (map_one _))
 
 end Weight
+
+/-! ### Products given by arbitrary projections -/
+
+namespace CommHopfAlgCat
+
+variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι] {H : ι → _root_.CommHopfAlgCat.{u} R}
+  {G : _root_.CommHopfAlgCat.{u} R} (p : ∀ i, H i ⟶ G) [IsIso (iteratedTensorProductDesc R H p)]
+  {X : Type*} {Y : ι → Type*} [CommGroup X] [∀ i, CommGroup (Y i)]
+  {π : G →ₐc[R] MonoidAlgebra R X} {ρ : ∀ i, H i →ₐc[R] MonoidAlgebra R (Y i)}
+  {q : ∀ i, Y i →* X}
+  [Module.Finite R (Bialgebra.CotangentSpace R G)]
+  [Module.Projective R (Bialgebra.CotangentSpace R G)]
+  [∀ i, Module.Finite R (Bialgebra.CotangentSpace R (H i))]
+  [∀ i, Module.Projective R (Bialgebra.CotangentSpace R (H i))]
+
+/-- **The nontrivial adjoint weights of a product are those of the factors**, mapped to `X` by the
+homomorphisms `q i : Y i →* X`, if every `q i` is injective. Here `G` is the product of the groups
+`G i` through projections with coordinate maps `p i`, and `q i` is the character map of the
+projection of `D(X)` to `D(Y i)`. -/
+theorem mem_nontrivialAdjointWeights_iff_exists_factor
+    (h : ∀ i, π.comp (p i).hom = (MonoidAlgebra.mapDomainBialgHom R (q i)).comp (ρ i))
+    (hq : ∀ i, Function.Injective (q i)) {χ : X} :
+    χ ∈ Derivation.nontrivialAdjointWeights π ↔
+      ∃ i, ∃ α ∈ Derivation.nontrivialAdjointWeights (ρ i), q i α = χ := by
+  have hb := _root_.CommHopfAlgCat.bijective_dualCotangentMap_pi p
+  simp only [Derivation.mem_nontrivialAdjointWeights]
+  constructor
+  · rintro ⟨hχ, hv⟩
+    obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp hv
+    obtain ⟨i, hi⟩ : ∃ i, Derivation.dualCotangentMap (p i).hom v ≠ 0 := by
+      by_contra! hc
+      exact hv0 (hb.injective (funext fun i ↦ by simpa using hc i))
+    have hw := (p i).hom.dualCotangentMap_mem_adjointWeightSpace π χ hv
+    rw [h, Derivation.adjointWeightSpace_mapDomainBialgHom_comp] at hw
+    obtain ⟨m, hm, hm0⟩ : ∃ m ∈ q i ⁻¹' {χ}, Derivation.adjointWeightSpace (ρ i) m ≠ ⊥ := by
+      by_contra! hc
+      have h0 : ⨆ m ∈ q i ⁻¹' {χ}, Derivation.adjointWeightSpace (ρ i) m = ⊥ :=
+        iSup₂_eq_bot.mpr hc
+      exact hi (by rwa [h0, Submodule.mem_bot] at hw)
+    exact ⟨i, m, ⟨fun h1 ↦ hχ (by rw [← hm, h1, map_one]), hm0⟩, hm⟩
+  · rintro ⟨i, α, ⟨hα, hv⟩, rfl⟩
+    refine ⟨(map_ne_one_iff _ (hq i)).mpr hα, fun h0 ↦ ?_⟩
+    obtain ⟨y, hy, hy0⟩ := (Submodule.ne_bot_iff _).mp hv
+    classical
+    obtain ⟨v, hv⟩ := hb.surjective (Pi.single i y)
+    have hv' : Derivation.dualCotangentMap (p i).hom v = y := by simpa using congrFun hv i
+    have hy' : y ∈ Derivation.adjointWeightSpace (π.comp (p i).hom) (q i α) := by
+      rw [h, Derivation.adjointWeightSpace_mapDomainBialgHom_comp]
+      exact Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem rfl hy)
+    have hz := (p i).hom.projection_dualCotangentMap π (q i α) v
+    rw [hv', Submodule.projection_apply_of_mem_left _ hy'] at hz
+    refine hy0 (hz.trans ?_)
+    have h1 := Submodule.projection_apply_mem (π.isCompl_adjointWeightSpace (q i α)) v
+    exact (congrArg _ ((Submodule.mem_bot R).mp (h0.le h1))).trans (map_zero _)
+
+end CommHopfAlgCat
 
 namespace SplitMaximalTorus
 
