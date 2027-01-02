@@ -50,6 +50,8 @@ constants and variables, and commutes with bounded coefficient maps by
 * `TauCeti.MvPowerSeries.denseRange_polynomialToRestricted`: the polynomials are dense.
 * `TauCeti.MvPowerSeries.isRestricted_subring_ringHom_ext_of_continuous`: continuous ring
   homomorphisms out of `R{X/c}` are determined by the constants and the variables.
+* `TauCeti.MvPowerSeries.isRestricted_subring_algHom_ext_of_continuous`: continuous `R`-algebra
+  homomorphisms out of `R{X/c}` are determined by the variables.
 * `TauCeti.MvPowerSeries.hasBasis_polynomialGaussUniformSpace`: the entourages of the Gauss
   uniform structure on polynomials are given by the Gauss norm of differences.
 
@@ -139,6 +141,15 @@ theorem isRestricted_subring_ringHom_ext_of_continuous {T : Type*} [Semiring T]
       simpa using hX i
   exact DFunLike.coe_injective (denseRange_polynomialToRestricted.equalizer h₁ h₂
     (funext (DFunLike.congr_fun hp)))
+
+/-- **Continuous `R`-algebra homomorphisms out of `R{X/c}` are determined by the variables**, at
+arbitrary positive polyradii `c`, since the polynomials are dense. -/
+theorem isRestricted_subring_algHom_ext_of_continuous {T : Type*} [Semiring T] [Algebra R T]
+    [TopologicalSpace T] [T2Space T] {ψ₁ ψ₂ : IsRestricted.subring (R := R) c →ₐ[R] T}
+    (h₁ : Continuous ψ₁) (h₂ : Continuous ψ₂)
+    (hX : ∀ i, ψ₁ ⟨X i, isRestricted_X c i⟩ = ψ₂ ⟨X i, isRestricted_X c i⟩) : ψ₁ = ψ₂ :=
+  AlgHom.toRingHom_injective <| isRestricted_subring_ringHom_ext_of_continuous h₁ h₂
+    (fun r ↦ by simp) hX
 
 variable (c) in
 /-- The uniform structure of the Gauss norm at the polyradii `c` on polynomials: the structure

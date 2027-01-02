@@ -67,6 +67,10 @@ here allows radii that are not norms of elements of `R`, which no weight family 
   coefficient maps.
 * `TauCeti.MvPowerSeries.coe_restrictedAnalyticSubst_eq_subst`: agreement with Mathlib's formal
   substitution whenever the latter is defined.
+* `TauCeti.MvPowerSeries.map_restrictedAnalyticSubst`: continuous algebra homomorphisms commute
+  with substitution.
+* `TauCeti.MvPowerSeries.restrictedAnalyticSubst_rename`: substituting into a series renamed along
+  an embedding only reads the substituted series at the renamed variables.
 * `TauCeti.MvPowerSeries.restrictedAnalyticSubst_restrictedFinAddFirstBlockAlgHom`,
   `TauCeti.MvPowerSeries.restrictedFinAddFirstBlockAlgHom_restrictedAnalyticSubst` and their
   analogues for the last block: including one block of the variables of `Fin (k + m)` commutes
@@ -199,6 +203,41 @@ theorem restrictedAnalyticSubst_zero_apply
   rw [coe_restrictedAnalyticSubst_eq_subst _ _ HasSubst.zero, coe_algebraMap_isRestrictedSubring]
   exact subst_zero_eq_C_constantCoeff.trans (by simp)
 
+/-- **Continuous algebra homomorphisms commute with analytic substitution**: for a continuous
+`R`-algebra homomorphism `ψ` such that the series `ψ(gᵢ)` still satisfy `‖ψ(gᵢ)‖ ≤ rᵢ`, applying
+`ψ` to `f(g)` gives `f(ψ(g))`. -/
+theorem map_restrictedAnalyticSubst {τ' : Type*} {s' : τ' → ℝ} [∀ j, Fact (0 < s' j)]
+    (ψ : IsRestricted.subring (R := R) s →ₐ[R] IsRestricted.subring (R := R) s')
+    (hψ : Continuous ψ) (hψg : ∀ i, ‖ψ (g i)‖ ≤ r i) (f : IsRestricted.subring (R := R) r) :
+    ψ (restrictedAnalyticSubst g hg f) = restrictedAnalyticSubst (fun i ↦ ψ (g i)) hψg f := by
+  refine ((hasSum_restrictedAnalyticSubst g hg f).map ψ hψ).unique ?_
+  convert hasSum_restrictedAnalyticSubst (fun i ↦ ψ (g i)) hψg f using 1
+  funext t
+  simp [map_prod]
+
+/-- **Substituting into a renamed series** only reads the substituted series at the renamed
+variables: for an embedding `e`, substituting `g` into `f(X_{e 1}, …, X_{e a})` gives
+`f(g_{e 1}, …, g_{e a})`. -/
+theorem restrictedAnalyticSubst_rename {a : ℕ} (e : Fin a ↪ Fin k)
+    (f : IsRestricted.subring (R := R) (r ∘ e)) :
+    restrictedAnalyticSubst g hg ⟨rename e f, f.property.rename_of_injective e⟩ =
+      restrictedAnalyticSubst (fun i ↦ g (e i)) (fun i ↦ hg (e i)) f := by
+  -- the monomials of `f(X_{e 1}, …, X_{e a})` are those of `f`, reindexed along `e`
+  have hrange : ∀ u ∉ Set.range (Finsupp.embDomain e),
+      algebraMap R (IsRestricted.subring (R := R) s)
+          (coeff u (rename e (f : MvPowerSeries (Fin a) R))) * ∏ l, g l ^ u l = 0 := by
+    intro u hu
+    rw [coeff_rename_eq_zero _ _
+      fun ⟨v, hv⟩ ↦ hu ⟨v, (Finsupp.embDomain_eq_mapDomain _ _).trans hv⟩, map_zero, zero_mul]
+  refine (hasSum_restrictedAnalyticSubst g hg _).unique
+    (((Finsupp.embDomain_injective e).hasSum_iff hrange).mp ?_)
+  convert hasSum_restrictedAnalyticSubst (fun i ↦ g (e i)) (fun i ↦ hg (e i)) f using 1
+  funext t
+  have hprod : ∏ l, g l ^ Finsupp.embDomain e t l = ∏ i, g (e i) ^ t i := by
+    rw [← Finsupp.prod_fintype _ (g · ^ ·) fun _ ↦ pow_zero _, Finsupp.prod_embDomain,
+      Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+  simp only [Function.comp_apply, coeff_embDomain_rename, hprod]
+
 variable [∀ i, Fact (0 < r i)]
 
 /-- **Analytic substitution does not increase the Gauss norm**: `‖f(g)‖_s ≤ ‖f‖_r`. -/
@@ -330,34 +369,9 @@ theorem restrictedAnalyticSubst_restrictedFinAddFirstBlockAlgHom
     (g : Fin (k + m) → IsRestricted.subring (R := R) s) (hg : ∀ l, ‖g l‖ ≤ ρ l)
     (f : IsRestricted.subring (R := R) (ρ ∘ Fin.castAdd m)) :
     restrictedAnalyticSubst g hg (restrictedFinAddFirstBlockAlgHom f) =
-      restrictedAnalyticSubst (fun i ↦ g (Fin.castAdd m i)) (fun i ↦ hg (Fin.castAdd m i)) f := by
-  -- the monomials of `f(X₁, …, Xₖ)` are those of `f`, reindexed along `Fin.castAdd m`
-  have hrange : ∀ u ∉ Set.range (Finsupp.embDomain (Fin.castAddEmb m)),
-      weightedEvalTerm (algebraMap R (IsRestricted.subring (R := R) s)) g
-        (restrictedFinAddFirstBlockAlgHom (m := m) f : MvPowerSeries (Fin (k + m)) R) u = 0 := by
-    intro u hu
-    have hu' : u ∉ Set.range (Finsupp.mapDomain (Fin.castAddEmb m)) := by
-      rintro ⟨v, rfl⟩
-      exact hu ⟨v, Finsupp.embDomain_eq_mapDomain _ _⟩
-    rw [weightedEvalTerm_def, coe_restrictedFinAddFirstBlockAlgHom, coeff_rename_eq_zero _ _ hu',
-      map_zero, zero_mul]
-  refine (hasSum_restrictedEval₂ _ g (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le) hg
-    _).unique (((Finsupp.embDomain_injective (Fin.castAddEmb m)).hasSum_iff hrange).mp ?_)
-  convert hasSum_restrictedEval₂ _ _ (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le)
-    (fun i ↦ hg (Fin.castAdd m i)) f using 1
-  · funext t
-    have h : ∏ j : Fin m, g (Fin.natAdd k j) ^
-        (Finsupp.embDomain (Fin.castAddEmb m) t) (Fin.natAdd k j) = 1 :=
-      Finset.prod_eq_one fun j _ ↦ by
-        rw [Finsupp.embDomain_of_notMem_range _ _ _ fun ⟨i, hi⟩ ↦ by
-          have := i.isLt
-          simp [Fin.ext_iff] at hi
-          omega, pow_zero]
-    simp only [Function.comp_apply, weightedEvalTerm_def, coe_restrictedFinAddFirstBlockAlgHom,
-      coeff_embDomain_rename, Fin.prod_univ_add, h, mul_one]
-    exact congrArg _
-      (Finset.prod_congr rfl fun i _ ↦ congrArg _ (Finsupp.embDomain_apply_self _ _ _))
-  · rfl
+      restrictedAnalyticSubst (fun i ↦ g (Fin.castAdd m i)) (fun i ↦ hg (Fin.castAdd m i)) f :=
+  (congrArg _ (Subtype.ext (coe_restrictedFinAddFirstBlockAlgHom f))).trans
+    (restrictedAnalyticSubst_rename g hg (Fin.castAddEmb m) f)
 
 /-- **Substituting into the last block of variables** only reads the substituted series of
 that block: substituting `g` into `f(X_{k+1}, …, X_{k+m})` gives `f(g_{k+1}, …, g_{k+m})`. -/
@@ -365,34 +379,9 @@ theorem restrictedAnalyticSubst_restrictedFinAddLastBlockAlgHom
     (g : Fin (k + m) → IsRestricted.subring (R := R) s) (hg : ∀ l, ‖g l‖ ≤ ρ l)
     (f : IsRestricted.subring (R := R) (ρ ∘ Fin.natAdd k)) :
     restrictedAnalyticSubst g hg (restrictedFinAddLastBlockAlgHom f) =
-      restrictedAnalyticSubst (fun j ↦ g (Fin.natAdd k j)) (fun j ↦ hg (Fin.natAdd k j)) f := by
-  -- the monomials of `f(X_{k+1}, …, X_{k+m})` are those of `f`, reindexed along `Fin.natAdd k`
-  have hrange : ∀ u ∉ Set.range (Finsupp.embDomain (Fin.natAddEmb k)),
-      weightedEvalTerm (algebraMap R (IsRestricted.subring (R := R) s)) g
-        (restrictedFinAddLastBlockAlgHom (k := k) f : MvPowerSeries (Fin (k + m)) R) u = 0 := by
-    intro u hu
-    have hu' : u ∉ Set.range (Finsupp.mapDomain (Fin.natAddEmb k)) := by
-      rintro ⟨v, rfl⟩
-      exact hu ⟨v, Finsupp.embDomain_eq_mapDomain _ _⟩
-    rw [weightedEvalTerm_def, coe_restrictedFinAddLastBlockAlgHom, coeff_rename_eq_zero _ _ hu',
-      map_zero, zero_mul]
-  refine (hasSum_restrictedEval₂ _ g (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le) hg
-    _).unique (((Finsupp.embDomain_injective (Fin.natAddEmb k)).hasSum_iff hrange).mp ?_)
-  convert hasSum_restrictedEval₂ _ _ (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le)
-    (fun j ↦ hg (Fin.natAdd k j)) f using 1
-  · funext t
-    have h : ∏ i : Fin k, g (Fin.castAdd m i) ^
-        (Finsupp.embDomain (Fin.natAddEmb k) t) (Fin.castAdd m i) = 1 :=
-      Finset.prod_eq_one fun i _ ↦ by
-        rw [Finsupp.embDomain_of_notMem_range _ _ _ fun ⟨j, hj⟩ ↦ by
-          have := i.isLt
-          simp [Fin.ext_iff] at hj
-          omega, pow_zero]
-    simp only [Function.comp_apply, weightedEvalTerm_def, coe_restrictedFinAddLastBlockAlgHom,
-      coeff_embDomain_rename, Fin.prod_univ_add, h, one_mul]
-    exact congrArg _
-      (Finset.prod_congr rfl fun j _ ↦ congrArg _ (Finsupp.embDomain_apply_self _ _ _))
-  · rfl
+      restrictedAnalyticSubst (fun j ↦ g (Fin.natAdd k j)) (fun j ↦ hg (Fin.natAdd k j)) f :=
+  (congrArg _ (Subtype.ext (coe_restrictedFinAddLastBlockAlgHom f))).trans
+    (restrictedAnalyticSubst_rename g hg (Fin.natAddEmb k) f)
 
 variable [∀ l, Fact (0 < ρ l)]
 
@@ -403,15 +392,8 @@ theorem restrictedFinAddFirstBlockAlgHom_restrictedAnalyticSubst {n : ℕ} {r' :
     (hg : ∀ i, ‖g i‖ ≤ r' i) (f : IsRestricted.subring (R := R) r') :
     restrictedFinAddFirstBlockAlgHom (restrictedAnalyticSubst g hg f) =
       restrictedAnalyticSubst (fun i ↦ restrictedFinAddFirstBlockAlgHom (g i))
-        (fun i ↦ (norm_restrictedFinAddFirstBlockAlgHom (g i)).trans_le (hg i)) f := by
-  refine (((hasSum_restrictedEval₂ _ g (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le) hg
-    f).map (restrictedFinAddFirstBlockAlgHom (r := ρ) (m := m))
-    (isometry_restrictedFinAddFirstBlockAlgHom (R := R) (r := ρ) (m := m)).continuous)).unique ?_
-  convert hasSum_restrictedEval₂ _ _ (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le)
-    (fun i ↦ (norm_restrictedFinAddFirstBlockAlgHom (g i)).trans_le (hg i)) f using 1
-  · funext t
-    simp [weightedEvalTerm_def, map_prod]
-  · rfl
+        (fun i ↦ (norm_restrictedFinAddFirstBlockAlgHom (g i)).trans_le (hg i)) f :=
+  map_restrictedAnalyticSubst g hg _ isometry_restrictedFinAddFirstBlockAlgHom.continuous _ f
 
 /-- **Including the last block of variables commutes with analytic substitution**: including
 `f(g)` is substituting the included series `g` into `f`. -/
@@ -420,15 +402,8 @@ theorem restrictedFinAddLastBlockAlgHom_restrictedAnalyticSubst {n : ℕ} {r' : 
     (hg : ∀ i, ‖g i‖ ≤ r' i) (f : IsRestricted.subring (R := R) r') :
     restrictedFinAddLastBlockAlgHom (restrictedAnalyticSubst g hg f) =
       restrictedAnalyticSubst (fun i ↦ restrictedFinAddLastBlockAlgHom (g i))
-        (fun i ↦ (norm_restrictedFinAddLastBlockAlgHom (g i)).trans_le (hg i)) f := by
-  refine (((hasSum_restrictedEval₂ _ g (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le) hg
-    f).map (restrictedFinAddLastBlockAlgHom (r := ρ) (k := k))
-    (isometry_restrictedFinAddLastBlockAlgHom (R := R) (r := ρ) (k := k)).continuous)).unique ?_
-  convert hasSum_restrictedEval₂ _ _ (fun a ↦ (norm_algebraMap_isRestrictedSubring a).le)
-    (fun i ↦ (norm_restrictedFinAddLastBlockAlgHom (g i)).trans_le (hg i)) f using 1
-  · funext t
-    simp [weightedEvalTerm_def, map_prod]
-  · rfl
+        (fun i ↦ (norm_restrictedFinAddLastBlockAlgHom (g i)).trans_le (hg i)) f :=
+  map_restrictedAnalyticSubst g hg _ isometry_restrictedFinAddLastBlockAlgHom.continuous _ f
 
 end FinAddBlocks
 

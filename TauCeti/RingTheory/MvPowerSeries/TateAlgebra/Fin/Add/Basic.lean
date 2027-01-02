@@ -50,6 +50,10 @@ of the restricted series in the two blocks.
   coefficient maps.
 * `TauCeti.MvPowerSeries.restrictedFinAdd_ext_of_continuous`: continuous additive maps agreeing
   on the products of a series in the first block and a series in the last block are equal.
+* `TauCeti.MvPowerSeries.renameAlgEquiv_finAddFlip_mul` and
+  `TauCeti.MvPowerSeries.renameAlgEquiv_finCongr_add_assoc_mul`: at unit radii, exchanging the two
+  blocks of variables swaps the factors of such a product, and reassociating three blocks
+  reassociates a product of three factors.
 
 ## References
 
@@ -287,5 +291,104 @@ theorem restrictedFinAdd_ext_of_continuous {E : Type*} [AddMonoid E] [Topologica
       _ = ψ (-x) := by rw [neg_add_cancel, map_zero, zero_add]
 
 end Ext
+
+section Rename
+
+/-! ### Reordering the blocks of variables at unit radii -/
+
+variable {k m n : ℕ} {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
+
+/-- The inclusion of the first `a` of `a + b` variables at unit radii. -/
+local notation "ι₁[" a ", " b "]" =>
+  restrictedFinAddFirstBlockAlgHom (R := R) (r := fun _ : Fin (a + b) ↦ (1 : ℝ)) (m := b)
+
+/-- The inclusion of the last `b` of `a + b` variables at unit radii. -/
+local notation "ι₂[" a ", " b "]" =>
+  restrictedFinAddLastBlockAlgHom (R := R) (r := fun _ : Fin (a + b) ↦ (1 : ℝ)) (k := a)
+
+/-- Renaming the variables along `finAddFlip`, which exchanges the first `k` variables with the last
+`m`, as an isometric algebra isomorphism of unit Tate algebras. -/
+local notation "flip" => IsRestricted.renameAlgEquiv (R := R) (finAddFlip (m := k) (n := m))
+  fun _ ↦ (1 : ℝ)
+
+/-- Reassociating the variables, `Fin (k + m + n) ≃ Fin (k + (m + n))`, as an isometric algebra
+isomorphism of unit Tate algebras. -/
+local notation "assoc" =>
+  IsRestricted.renameAlgEquiv (R := R) (finCongr (Nat.add_assoc k m n)) fun _ ↦ (1 : ℝ)
+
+/-- **Exchanging the two blocks of variables swaps the factors of a product**: at unit radii,
+renaming along `finAddFlip` sends `f(X₁, …, Xₖ) · g(X_{k+1}, …, X_{k+m})` to
+`g(X₁, …, Xₘ) · f(X_{m+1}, …, X_{m+k})`. -/
+theorem renameAlgEquiv_finAddFlip_mul (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ))
+    (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ)) :
+    flip (ι₁[k, m] f * ι₂[k, m] g) = ι₁[m, k] g * ι₂[m, k] f := by
+  have hflip : Continuous (flip) := (IsRestricted.isometry_renameAlgEquiv _ _).continuous
+  -- both sides are continuous algebra homomorphisms determined by the images of the variables
+  have h₁ : (flip).toAlgHom.comp ι₁[k, m] = ι₂[m, k] := by
+    refine isRestricted_subring_algHom_ext_of_continuous
+      (hflip.comp isometry_restrictedFinAddFirstBlockAlgHom.continuous)
+      isometry_restrictedFinAddLastBlockAlgHom.continuous fun i ↦ ?_
+    rw [AlgHom.comp_apply, restrictedFinAddFirstBlockAlgHom_X, AlgEquiv.toAlgHom_apply,
+      IsRestricted.renameAlgEquiv_X, restrictedFinAddLastBlockAlgHom_X]
+    congr 2
+    simp
+  have h₂ : (flip).toAlgHom.comp ι₂[k, m] = ι₁[m, k] := by
+    refine isRestricted_subring_algHom_ext_of_continuous
+      (hflip.comp isometry_restrictedFinAddLastBlockAlgHom.continuous)
+      isometry_restrictedFinAddFirstBlockAlgHom.continuous fun j ↦ ?_
+    rw [AlgHom.comp_apply, restrictedFinAddLastBlockAlgHom_X, AlgEquiv.toAlgHom_apply,
+      IsRestricted.renameAlgEquiv_X, restrictedFinAddFirstBlockAlgHom_X]
+    congr 2
+    simp
+  rw [map_mul, mul_comm, ← DFunLike.congr_fun h₁ f, ← DFunLike.congr_fun h₂ g, AlgHom.comp_apply,
+    AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply]
+
+/-- **Reassociating the variables reassociates a product of three blocks**: at unit radii,
+renaming along `finCongr (Nat.add_assoc k m n)` sends `(f(x) · g(y)) · h(z)` to
+`f(x) · (g(y) · h(z))`. -/
+theorem renameAlgEquiv_finCongr_add_assoc_mul
+    (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ))
+    (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ))
+    (h : IsRestricted.subring (R := R) fun _ : Fin n ↦ (1 : ℝ)) :
+    assoc (ι₁[k + m, n] (ι₁[k, m] f * ι₂[k, m] g) * ι₂[k + m, n] h) =
+      ι₁[k, m + n] f * ι₂[k, m + n] (ι₁[m, n] g * ι₂[m, n] h) := by
+  -- each side is a continuous algebra homomorphism determined by the images of the variables
+  have hassoc : Continuous (assoc) := (IsRestricted.isometry_renameAlgEquiv _ _).continuous
+  have c₁ : Continuous (ι₁[k + m, n]) := isometry_restrictedFinAddFirstBlockAlgHom.continuous
+  have c₂ : Continuous (ι₂[k + m, n]) := isometry_restrictedFinAddLastBlockAlgHom.continuous
+  have c₃ : Continuous (ι₁[k, m]) := isometry_restrictedFinAddFirstBlockAlgHom.continuous
+  have c₄ : Continuous (ι₂[k, m]) := isometry_restrictedFinAddLastBlockAlgHom.continuous
+  have c₅ : Continuous (ι₁[m, n]) := isometry_restrictedFinAddFirstBlockAlgHom.continuous
+  have c₆ : Continuous (ι₂[m, n]) := isometry_restrictedFinAddLastBlockAlgHom.continuous
+  have c₇ : Continuous (ι₁[k, m + n]) := isometry_restrictedFinAddFirstBlockAlgHom.continuous
+  have c₈ : Continuous (ι₂[k, m + n]) := isometry_restrictedFinAddLastBlockAlgHom.continuous
+  have e₁ : (assoc).toAlgHom.comp (ι₁[k + m, n].comp ι₁[k, m]) = ι₁[k, m + n] := by
+    refine isRestricted_subring_algHom_ext_of_continuous (hassoc.comp (c₁.comp c₃)) c₇
+      fun i ↦ ?_
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, restrictedFinAddFirstBlockAlgHom_X,
+      restrictedFinAddFirstBlockAlgHom_X, restrictedFinAddFirstBlockAlgHom_X,
+      AlgEquiv.toAlgHom_apply, IsRestricted.renameAlgEquiv_X]
+    exact Subtype.ext (congrArg X (Fin.ext (by simp)))
+  have e₂ : (assoc).toAlgHom.comp (ι₁[k + m, n].comp ι₂[k, m]) = ι₂[k, m + n].comp ι₁[m, n] := by
+    refine isRestricted_subring_algHom_ext_of_continuous (hassoc.comp (c₁.comp c₄)) (c₈.comp c₅)
+      fun j ↦ ?_
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, restrictedFinAddLastBlockAlgHom_X,
+      restrictedFinAddFirstBlockAlgHom_X, restrictedFinAddFirstBlockAlgHom_X,
+      restrictedFinAddLastBlockAlgHom_X, AlgEquiv.toAlgHom_apply, IsRestricted.renameAlgEquiv_X]
+    exact Subtype.ext (congrArg X (Fin.ext (by simp)))
+  have e₃ : (assoc).toAlgHom.comp ι₂[k + m, n] = ι₂[k, m + n].comp ι₂[m, n] := by
+    refine isRestricted_subring_algHom_ext_of_continuous (hassoc.comp c₂) (c₈.comp c₆)
+      fun j ↦ ?_
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, restrictedFinAddLastBlockAlgHom_X,
+      restrictedFinAddLastBlockAlgHom_X, restrictedFinAddLastBlockAlgHom_X,
+      AlgEquiv.toAlgHom_apply, IsRestricted.renameAlgEquiv_X]
+    exact Subtype.ext (congrArg X (Fin.ext (by simp [Nat.add_assoc])))
+  have e₁' : assoc (ι₁[k + m, n] (ι₁[k, m] f)) = ι₁[k, m + n] f := DFunLike.congr_fun e₁ f
+  have e₂' : assoc (ι₁[k + m, n] (ι₂[k, m] g)) = ι₂[k, m + n] (ι₁[m, n] g) :=
+    DFunLike.congr_fun e₂ g
+  have e₃' : assoc (ι₂[k + m, n] h) = ι₂[k, m + n] (ι₂[m, n] h) := DFunLike.congr_fun e₃ h
+  rw [map_mul, map_mul, map_mul, map_mul (ι₂[k, m + n]), e₁', e₂', e₃', mul_assoc]
+
+end Rename
 
 end TauCeti.MvPowerSeries

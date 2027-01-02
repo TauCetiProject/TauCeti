@@ -297,18 +297,16 @@ theorem continuous_restrictedRename (f : Fin m → Fin k) :
 @[simp]
 theorem restrictedRename_id :
     restrictedRename (R := R) (id : Fin k → Fin k) = AlgHom.id R _ :=
-  AlgHom.toRingHom_injective <| isRestricted_subring_ringHom_ext_of_continuous
-    (continuous_restrictedRename id) continuous_id (fun r ↦ by simp)
+  isRestricted_subring_algHom_ext_of_continuous (continuous_restrictedRename id) continuous_id
     (fun i ↦ restrictedRename_X id i)
 
 /-- Successive renamings compose: renaming along `f` and then `g` is renaming along `g ∘ f`. -/
 @[simp]
 theorem restrictedRename_comp {n : ℕ} (g : Fin k → Fin n) (f : Fin m → Fin k) :
     (restrictedRename (R := R) g).comp (restrictedRename f) = restrictedRename (g ∘ f) :=
-  AlgHom.toRingHom_injective <| isRestricted_subring_ringHom_ext_of_continuous
+  isRestricted_subring_algHom_ext_of_continuous
     ((continuous_restrictedRename g).comp (continuous_restrictedRename f))
-    (continuous_restrictedRename (g ∘ f)) (fun r ↦ by simp)
-    (fun i ↦ by simp)
+    (continuous_restrictedRename (g ∘ f)) (fun i ↦ by simp)
 
 /-- Applying `restrictedRename f` and then `restrictedRename g` is renaming along `g ∘ f`. -/
 @[simp]

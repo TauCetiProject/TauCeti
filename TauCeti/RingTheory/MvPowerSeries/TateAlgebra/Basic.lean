@@ -83,6 +83,9 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
   reindexes the polyradii, and `MvPowerSeries.IsRestricted.renameAlgEquiv` is the resulting
   algebra isomorphism of restricted-series subrings; `MvPowerSeries.IsRestricted.renameAlgEquivOfEq`
   takes source polyradii only propositionally equal to the reindexed ones.
+* `MvPowerSeries.IsRestricted.isometry_renameAlgEquiv`: renaming along an equivalence is an
+  isometry, and `MvPowerSeries.IsRestricted.norm_rename_of_injective`: renaming along an embedding
+  preserves the Gauss norm.
 * `MvPowerSeries.IsRestricted.coeff_renameAlgEquiv`: renaming moves each coefficient along `e`;
   `MvPowerSeries.IsRestricted.renameAlgEquiv_X`: it sends `X i` to `X (e i)`; and
   `TauCeti.MvPowerSeries.renameAlgEquiv_polynomialToRestricted`: it extends the renaming of
@@ -838,6 +841,29 @@ theorem IsRestricted.norm_renameAlgEquiv (e : σ ≃ τ) (c : τ → ℝ) [∀ i
   rw [norm_eq_gaussNorm, norm_eq_gaussNorm,
     gaussNorm, gaussNorm, coe_renameAlgEquiv, ← (Finsupp.equivCongrLeft e).iSup_comp]
   exact congrArg iSup (weightedCoeff_renameEquiv e c (f : MvPowerSeries σ R)).symm
+
+/-- Renaming the variables of restricted series is an isometry for the Gauss norms. -/
+theorem IsRestricted.isometry_renameAlgEquiv (e : σ ≃ τ) (c : τ → ℝ) [∀ i, Fact (0 < c i)] :
+    Isometry (renameAlgEquiv (R := R) e c) :=
+  AddMonoidHomClass.isometry_iff_norm _ |>.mpr (norm_renameAlgEquiv e c)
+
+/-- **Renaming along an embedding preserves the Gauss norm**: the restricted series
+`f(X_{e i})` at the polyradii `c` has the Gauss norm of `f` at the reindexed polyradii `c ∘ e`. -/
+theorem IsRestricted.norm_rename_of_injective (e : σ ↪ τ) (c : τ → ℝ) [∀ i, Fact (0 < c i)]
+    (f : IsRestricted.subring (R := R) (c ∘ e)) :
+    ‖(⟨rename e f, f.property.rename_of_injective e⟩ : IsRestricted.subring (R := R) c)‖ =
+      ‖f‖ := by
+  refine le_antisymm (norm_le_iff.mpr fun t ↦ ?_) (norm_le_iff.mpr fun u ↦ ?_)
+  · by_cases ht : t ∈ Set.range (Finsupp.mapDomain e)
+    · obtain ⟨u, rfl⟩ := ht
+      rw [← Finsupp.embDomain_eq_mapDomain, coeff_embDomain_rename, Finsupp.prod_embDomain]
+      exact norm_coeff_mul_prod_le f u
+    · rw [coeff_rename_eq_zero _ _ ht, norm_zero, zero_mul]
+      exact norm_nonneg f
+  · have h := norm_coeff_mul_prod_le
+      (⟨rename e f, f.property.rename_of_injective e⟩ : IsRestricted.subring (R := R) c)
+      (Finsupp.embDomain e u)
+    rwa [coeff_embDomain_rename, Finsupp.prod_embDomain] at h
 
 /-- `IsRestricted.renameAlgEquiv` with source polyradii `a` given by an equation `c ∘ e = a`, for
 radii that are only propositionally equal to `c ∘ e`. -/

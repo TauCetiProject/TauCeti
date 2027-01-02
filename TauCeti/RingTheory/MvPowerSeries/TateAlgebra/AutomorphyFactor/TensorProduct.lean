@@ -45,11 +45,10 @@ slash action of `M × N` is determined by the two slash actions. Reordering the 
 intertwines the actions: renaming the variables along `finAddFlip` carries the slash action of
 `A.tprod B` at `(γ, δ)` to that of `B.tprod A` at `(δ, γ)`
 (`TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finAddFlip_tprod_slash`).
-Iterating the construction gives the action of a product of monoids indexed by a finite set of
-places, one block of variables for each place; reassociating the variables intertwines the two
-ways of bracketing three factors
-(`TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finCongr_add_assoc_tprod_slash`),
-so the result does not depend on the bracketing.
+Reassociating the variables intertwines the two ways of bracketing three factors
+(`TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finCongr_add_assoc_tprod_slash`);
+this is the associativity step needed to iterate the construction over several places. No
+iterated construction over a finite set of places is made in this file.
 
 ## Main definitions
 
@@ -65,14 +64,15 @@ so the result does not depend on the bracketing.
   additive operators doing so.
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.norm_tprod_slash_apply_le`: the slash by
   `(γ, δ)` is bounded by the product of the norms of the two factors.
-* `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finAddFlip_mul`,
-  `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finAddFlip_tprod_slash`:
-  exchanging the blocks of variables swaps the factors of a pure tensor and intertwines the slash
-  actions of `A.tprod B` and `B.tprod A`.
-* `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finCongr_add_assoc_mul`,
-  `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finCongr_add_assoc_tprod_slash`:
-  reassociating the variables reassociates pure tensors and intertwines the slash actions of
-  `(A.tprod B).tprod C` and `A.tprod (B.tprod C)`.
+* `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finAddFlip_tprod_slash`:
+  exchanging the blocks of variables intertwines the slash actions of `A.tprod B` and `B.tprod A`.
+* `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finCongr_add_assoc_tprod_slash`:
+  reassociating the variables intertwines the slash actions of `(A.tprod B).tprod C` and
+  `A.tprod (B.tprod C)`.
+
+The action of these renamings on pure tensors is
+`TauCeti.MvPowerSeries.renameAlgEquiv_finAddFlip_mul` and
+`TauCeti.MvPowerSeries.renameAlgEquiv_finCongr_add_assoc_mul`.
 
 ## References
 
@@ -101,17 +101,6 @@ local notation "ι₁" =>
 /-- The inclusion of the last block of variables at unit radii. -/
 local notation "ι₂" =>
   restrictedFinAddLastBlockAlgHom (R := R) (r := fun _ : Fin (k + m) ↦ (1 : ℝ)) (k := k)
-
-omit [CompleteSpace R] in
-/-- Continuous algebra homomorphisms between unit Tate algebras agreeing on the variables are
-equal. -/
-private theorem unitAlgHom_ext {a b : ℕ}
-    {ψ₁ ψ₂ : (IsRestricted.subring (R := R) fun _ : Fin a ↦ (1 : ℝ)) →ₐ[R]
-      IsRestricted.subring (R := R) fun _ : Fin b ↦ (1 : ℝ)}
-    (h₁ : Continuous ψ₁) (h₂ : Continuous ψ₂)
-    (hX : ∀ i, ψ₁ ⟨X i, isRestricted_X _ i⟩ = ψ₂ ⟨X i, isRestricted_X _ i⟩) : ψ₁ = ψ₂ :=
-  AlgHom.toRingHom_injective <| isRestricted_subring_ringHom_ext_of_continuous h₁ h₂
-    (fun a ↦ by simp) hX
 
 /-- The substitution of the tensor product at `γ`: the substitution of `A` at `γ.1` in the first
 block of variables and that of `B` at `γ.2` in the last block. -/
@@ -263,45 +252,13 @@ theorem norm_tprod_slash_apply_le (γ : M × N)
 local notation "flip" => IsRestricted.renameAlgEquiv (R := R) (finAddFlip (m := k) (n := m))
   fun _ ↦ (1 : ℝ)
 
-omit [NormOneClass R] [CompleteSpace R] in
-/-- **Exchanging the two blocks of variables swaps the factors of a pure tensor**:
-`f(z) · g(w) ↦ g(w) · f(z)`. -/
-theorem renameAlgEquiv_finAddFlip_mul (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ))
-    (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ)) :
-    flip (ι₁ f * ι₂ g) =
-      restrictedFinAddFirstBlockAlgHom (R := R) (r := fun _ : Fin (m + k) ↦ (1 : ℝ)) (m := k) g *
-        restrictedFinAddLastBlockAlgHom (R := R) (r := fun _ : Fin (m + k) ↦ (1 : ℝ)) (k := m)
-          f := by
-  have hflip : Continuous (flip) :=
-    (AddMonoidHomClass.isometry_iff_norm _ |>.mpr (IsRestricted.norm_renameAlgEquiv _ _)).continuous
-  -- both sides are continuous algebra homomorphisms determined by the images of the variables
-  have h₁ : (flip).toAlgHom.comp ι₁ = restrictedFinAddLastBlockAlgHom (R := R)
-      (r := fun _ : Fin (m + k) ↦ (1 : ℝ)) (k := m) := by
-    refine unitAlgHom_ext (hflip.comp isometry_restrictedFinAddFirstBlockAlgHom.continuous)
-      isometry_restrictedFinAddLastBlockAlgHom.continuous fun i ↦ ?_
-    rw [AlgHom.comp_apply, restrictedFinAddFirstBlockAlgHom_X, AlgEquiv.toAlgHom_apply,
-      IsRestricted.renameAlgEquiv_X, restrictedFinAddLastBlockAlgHom_X]
-    congr 2
-    simp
-  have h₂ : (flip).toAlgHom.comp ι₂ = restrictedFinAddFirstBlockAlgHom (R := R)
-      (r := fun _ : Fin (m + k) ↦ (1 : ℝ)) (m := k) := by
-    refine unitAlgHom_ext (hflip.comp isometry_restrictedFinAddLastBlockAlgHom.continuous)
-      isometry_restrictedFinAddFirstBlockAlgHom.continuous fun j ↦ ?_
-    rw [AlgHom.comp_apply, restrictedFinAddLastBlockAlgHom_X, AlgEquiv.toAlgHom_apply,
-      IsRestricted.renameAlgEquiv_X, restrictedFinAddFirstBlockAlgHom_X]
-    congr 2
-    simp
-  rw [map_mul, mul_comm, ← DFunLike.congr_fun h₁ f, ← DFunLike.congr_fun h₂ g]
-  rfl
-
 /-- **Reordering the tensor factors intertwines the slash actions**: renaming the variables along
 `finAddFlip` carries the slash operator of `A.tprod B` at `(γ, δ)` to that of `B.tprod A` at
 `(δ, γ)`. -/
 theorem renameAlgEquiv_finAddFlip_tprod_slash (γ : M × N)
     (x : IsRestricted.subring (R := R) fun _ : Fin (k + m) ↦ (1 : ℝ)) :
     flip ((A.tprod B).slash (op γ) x) = (B.tprod A).slash (op γ.swap) (flip x) := by
-  have hflip : Continuous (flip) :=
-    (AddMonoidHomClass.isometry_iff_norm _ |>.mpr (IsRestricted.norm_renameAlgEquiv _ _)).continuous
+  have hflip : Continuous (flip) := (IsRestricted.isometry_renameAlgEquiv _ _).continuous
   let φ : (IsRestricted.subring (R := R) fun _ : Fin (k + m) ↦ (1 : ℝ)) →+
       IsRestricted.subring (R := R) fun _ : Fin (m + k) ↦ (1 : ℝ) :=
     (AddMonoidHom.ofClass flip).comp
@@ -316,8 +273,7 @@ theorem renameAlgEquiv_finAddFlip_tprod_slash (γ : M × N)
   simp only [φ, ψ, AddMonoidHom.coe_comp, AddMonoidHom.coe_ofClass, LinearMap.toAddMonoidHom_coe,
     ContinuousLinearMap.coe_coe, Function.comp_apply]
   rw [tprod_slash_mul, renameAlgEquiv_finAddFlip_mul, renameAlgEquiv_finAddFlip_mul,
-    tprod_slash_mul]
-  rfl
+    tprod_slash_mul, Prod.fst_swap, Prod.snd_swap]
 
 /-! ### Associativity -/
 
@@ -338,53 +294,6 @@ isomorphism of unit Tate algebras. -/
 local notation "assoc" =>
   IsRestricted.renameAlgEquiv (R := R) (finCongr (Nat.add_assoc k m n)) fun _ ↦ (1 : ℝ)
 
-omit [NormOneClass R] [CompleteSpace R] in
-private theorem continuous_assoc : Continuous (assoc) :=
-  (AddMonoidHomClass.isometry_iff_norm _ |>.mpr (IsRestricted.norm_renameAlgEquiv _ _)).continuous
-
-omit [NormOneClass R] [CompleteSpace R] in
-/-- **Reassociating the variables reassociates a pure tensor**:
-`(f(x) · g(y)) · h(z) ↦ f(x) · (g(y) · h(z))`. -/
-theorem renameAlgEquiv_finCongr_add_assoc_mul
-    (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ))
-    (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ))
-    (h : IsRestricted.subring (R := R) fun _ : Fin n ↦ (1 : ℝ)) :
-    assoc (ι₁[k + m, n] (ι₁[k, m] f * ι₂[k, m] g) * ι₂[k + m, n] h) =
-      ι₁[k, m + n] f * ι₂[k, m + n] (ι₁[m, n] g * ι₂[m, n] h) := by
-  -- each side is a continuous algebra homomorphism determined by the images of the variables
-  have c₁ : Continuous (ι₁[k + m, n]) := isometry_restrictedFinAddFirstBlockAlgHom.continuous
-  have c₂ : Continuous (ι₂[k + m, n]) := isometry_restrictedFinAddLastBlockAlgHom.continuous
-  have c₃ : Continuous (ι₁[k, m]) := isometry_restrictedFinAddFirstBlockAlgHom.continuous
-  have c₄ : Continuous (ι₂[k, m]) := isometry_restrictedFinAddLastBlockAlgHom.continuous
-  have c₅ : Continuous (ι₁[m, n]) := isometry_restrictedFinAddFirstBlockAlgHom.continuous
-  have c₆ : Continuous (ι₂[m, n]) := isometry_restrictedFinAddLastBlockAlgHom.continuous
-  have c₇ : Continuous (ι₁[k, m + n]) := isometry_restrictedFinAddFirstBlockAlgHom.continuous
-  have c₈ : Continuous (ι₂[k, m + n]) := isometry_restrictedFinAddLastBlockAlgHom.continuous
-  have e₁ : (assoc).toAlgHom.comp (ι₁[k + m, n].comp ι₁[k, m]) = ι₁[k, m + n] := by
-    refine unitAlgHom_ext (continuous_assoc.comp (c₁.comp c₃)) c₇ fun i ↦ ?_
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, restrictedFinAddFirstBlockAlgHom_X,
-      restrictedFinAddFirstBlockAlgHom_X, restrictedFinAddFirstBlockAlgHom_X,
-      AlgEquiv.toAlgHom_apply, IsRestricted.renameAlgEquiv_X]
-    congr 2
-  have e₂ : (assoc).toAlgHom.comp (ι₁[k + m, n].comp ι₂[k, m]) = ι₂[k, m + n].comp ι₁[m, n] := by
-    refine unitAlgHom_ext (continuous_assoc.comp (c₁.comp c₄)) (c₈.comp c₅) fun j ↦ ?_
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, restrictedFinAddLastBlockAlgHom_X,
-      restrictedFinAddFirstBlockAlgHom_X, restrictedFinAddFirstBlockAlgHom_X,
-      restrictedFinAddLastBlockAlgHom_X, AlgEquiv.toAlgHom_apply, IsRestricted.renameAlgEquiv_X]
-    congr 2
-  have e₃ : (assoc).toAlgHom.comp ι₂[k + m, n] = ι₂[k, m + n].comp ι₂[m, n] := by
-    refine unitAlgHom_ext (continuous_assoc.comp c₂) (c₈.comp c₆) fun j ↦ ?_
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, restrictedFinAddLastBlockAlgHom_X,
-      restrictedFinAddLastBlockAlgHom_X, restrictedFinAddLastBlockAlgHom_X,
-      AlgEquiv.toAlgHom_apply, IsRestricted.renameAlgEquiv_X]
-    congr 2
-    exact Fin.ext (by simp [Nat.add_assoc])
-  have e₁' : assoc (ι₁[k + m, n] (ι₁[k, m] f)) = ι₁[k, m + n] f := DFunLike.congr_fun e₁ f
-  have e₂' : assoc (ι₁[k + m, n] (ι₂[k, m] g)) = ι₂[k, m + n] (ι₁[m, n] g) :=
-    DFunLike.congr_fun e₂ g
-  have e₃' : assoc (ι₂[k + m, n] h) = ι₂[k, m + n] (ι₂[m, n] h) := DFunLike.congr_fun e₃ h
-  rw [map_mul, map_mul, map_mul, map_mul (ι₂[k, m + n]), e₁', e₂', e₃', mul_assoc]
-
 /-- **Reassociating the tensor factors intertwines the slash actions**: reassociating the
 variables carries the slash operator of `(A.tprod B).tprod C` at `((γ, δ), ε)` to that of
 `A.tprod (B.tprod C)` at `(γ, (δ, ε))`. -/
@@ -400,10 +309,11 @@ theorem renameAlgEquiv_finCongr_add_assoc_tprod_slash (γ : (M × N) × P)
       IsRestricted.subring (R := R) fun _ : Fin (k + (m + n)) ↦ (1 : ℝ) :=
     ((A.tprod (B.tprod C)).slash (op (MulEquiv.prodAssoc γ))).toLinearMap.toAddMonoidHom.comp
       (AddMonoidHom.ofClass assoc)
+  have hassoc : Continuous (assoc) := (IsRestricted.isometry_renameAlgEquiv _ _).continuous
   have hφ : Continuous φ :=
-    continuous_assoc.comp (((A.tprod B).tprod C).slash (op γ)).continuous
+    hassoc.comp (((A.tprod B).tprod C).slash (op γ)).continuous
   have hψ : Continuous ψ :=
-    ((A.tprod (B.tprod C)).slash (op (MulEquiv.prodAssoc γ))).continuous.comp continuous_assoc
+    ((A.tprod (B.tprod C)).slash (op (MulEquiv.prodAssoc γ))).continuous.comp hassoc
   -- split off the last factor, then split the first `k + m` variables
   refine DFunLike.congr_fun (restrictedFinAdd_ext_of_continuous hφ hψ fun y h ↦ ?_) x
   let μ : (IsRestricted.subring (R := R) fun _ : Fin (k + m) ↦ (1 : ℝ)) →+
@@ -417,7 +327,7 @@ theorem renameAlgEquiv_finCongr_add_assoc_tprod_slash (γ : (M × N) × P)
     LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe, Function.comp_apply]
   rw [tprod_slash_mul, tprod_slash_mul, renameAlgEquiv_finCongr_add_assoc_mul,
     renameAlgEquiv_finCongr_add_assoc_mul, tprod_slash_mul, tprod_slash_mul]
-  rfl
+  simp only [MulEquiv.coe_prodAssoc, Equiv.prodAssoc_apply]
 
 end Assoc
 

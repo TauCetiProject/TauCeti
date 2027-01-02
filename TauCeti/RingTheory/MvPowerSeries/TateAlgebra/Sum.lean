@@ -607,18 +607,8 @@ theorem isometry_restrictedFinAddFirstBlockAlgHom :
 @[simp]
 theorem norm_restrictedFinAddLastBlockAlgHom
     (f : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) :
-    ‖restrictedFinAddLastBlockAlgHom (k := k) f‖ = ‖f‖ := by
-  refine le_antisymm (norm_le_iff.mpr fun t ↦ ?_) (norm_le_iff.mpr fun u ↦ ?_)
-  · rw [coe_restrictedFinAddLastBlockAlgHom]
-    by_cases ht : t ∈ Set.range (Finsupp.mapDomain (Fin.natAddEmb k))
-    · obtain ⟨u, rfl⟩ := ht
-      rw [← Finsupp.embDomain_eq_mapDomain, coeff_embDomain_rename, Finsupp.prod_embDomain]
-      exact norm_coeff_mul_prod_le f u
-    · rw [coeff_rename_eq_zero _ _ ht, norm_zero, zero_mul]
-      exact norm_nonneg f
-  · have h := norm_coeff_mul_prod_le (restrictedFinAddLastBlockAlgHom (k := k) f)
-      (Finsupp.embDomain (Fin.natAddEmb k) u)
-    rwa [coe_restrictedFinAddLastBlockAlgHom, coeff_embDomain_rename, Finsupp.prod_embDomain] at h
+    ‖restrictedFinAddLastBlockAlgHom (k := k) f‖ = ‖f‖ :=
+  IsRestricted.norm_rename_of_injective (Fin.natAddEmb k) r f
 
 /-- Including the last block of variables is an isometry for the Gauss norms. -/
 theorem isometry_restrictedFinAddLastBlockAlgHom :
