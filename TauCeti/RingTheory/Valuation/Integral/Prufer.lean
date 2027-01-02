@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Localization.Integral
+import TauCeti.RingTheory.IntegralClosure.Transfer
+import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
@@ -48,6 +50,9 @@ The bound on the number of maximal ideals is the bound `[L : K]` on the number o
   `O`-algebra with fraction field algebraic over `K` are valuation rings.
 * `ValuationSubring.extensionEquivMaximalSpectrum`: the extensions of `O` to `L` correspond to
   the maximal ideals of the integral closure of `O` in `L`.
+* `ValuationSubring.finite_integralClosure_of_comap_eq`: if the integral closure of `O` in an
+  extension `M` of `L` is finite over `O`, then that of each extension `W` of `O` to `L` is finite
+  over `W`.
 * `ValuationSubring.finite_maximalSpectrum_integralClosure`,
   `ValuationSubring.card_maximalSpectrum_integralClosure_le_finrank`: for `L / K` finite, the
   integral closure has finitely many, indeed at most `[L : K]`, maximal ideals.
@@ -200,6 +205,27 @@ theorem coe_extensionEquivMaximalSpectrum_symm_apply (𝔪 : MaximalSpectrum (in
     ((extensionEquivMaximalSpectrum O).symm 𝔪 : ValuationSubring L) =
       𝔪.asIdeal.valuationSubringAtPrime L :=
   (rfl)
+
+/-- **Finiteness of the integral closure passes to the extensions in an intermediate field.** In a
+tower `M / L / K` with `L / K` algebraic, let `W` be a valuation subring of `L` restricting to `O`.
+If the integral closure of `O` in `M` is a finite `O`-module, then the integral closure of `W` in
+`M` is a finite `W`-module. -/
+theorem finite_integralClosure_of_comap_eq {M : Type*} [Field M] [Algebra L M] [Algebra K M]
+    [IsScalarTower K L M] {W : ValuationSubring L} (hW : W.comap (algebraMap K L) = O)
+    [Module.Finite O (integralClosure O M)] : Module.Finite W (integralClosure W M) := by
+  let B := integralClosure O L
+  -- `W` is the localization of `B` at its centre, and the integral closure of `B` in `M` is that
+  -- of `O`.
+  have h := isCenteredAt_extensionEquivMaximalSpectrum ⟨W, hW⟩
+  have := (extensionEquivMaximalSpectrum O ⟨W, hW⟩).isMaximal
+  generalize (extensionEquivMaximalSpectrum O ⟨W, hW⟩).asIdeal = P at h this
+  obtain rfl := h.eq_valuationSubringAtPrime
+  have : IsScalarTower B (P.valuationSubringAtPrime L) M := .of_algebraMap_eq fun _ ↦ rfl
+  have : Module.Finite B (integralClosure B M) :=
+    have : Module.Finite O (integralClosure B M) :=
+      (TauCeti.finite_integralClosure_iff_of_isIntegral O B M).2 inferInstance
+    .of_restrictScalars_finite O B _
+  exact TauCeti.finite_integralClosure_of_isLocalization P.primeCompl _ M
 
 end Extension
 

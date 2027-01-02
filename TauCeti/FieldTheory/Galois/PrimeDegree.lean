@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.Normal.Closure
+import Mathlib.GroupTheory.Nilpotent
 import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
@@ -24,7 +26,9 @@ splitting-field facts for a normal simple extension in `TauCeti.FieldTheory.Norm
 
 In the other direction, extensions of prime degree are the first steps of solvable ones: a
 nontrivial finite Galois extension with solvable Galois group contains a Galois subextension of
-prime degree, `TauCeti.exists_isGalois_finrank_prime_of_isSolvable`.
+prime degree, `TauCeti.exists_isGalois_finrank_prime_of_isSolvable`. If the Galois group is a
+`p`-group, then every nontrivial subextension, normal or not, contains a Galois extension of the
+base of degree `p`, `TauCeti.exists_isGalois_finrank_eq_of_isPGroup`.
 -/
 
 public section
@@ -71,6 +75,53 @@ theorem exists_isGalois_finrank_prime_of_isSolvable
   obtain ⟨N, hN, hp⟩ := Group.IsSolvable.exists_normal_index_prime Gal(E/F)
   refine ⟨fixedField N, IsGalois.of_fixedField_normal_subgroup N, ?_⟩
   rwa [finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField]
+
+/-- The case of a finite extension `N / F` of
+`TauCeti.exists_isGalois_finrank_eq_of_isPGroup`: take the fixed field of a maximal subgroup of
+`Gal(N/F)` containing `Gal(N/E)`. -/
+private theorem exists_isGalois_finrank_eq_of_isPGroup_of_finiteDimensional {F E N : Type*}
+    [Field F] [Field E] [Field N] [Algebra F E] [Algebra F N] [FiniteDimensional F N] [IsGalois F N]
+    {p : ℕ} [Fact p.Prime]
+    (hG : IsPGroup p Gal(N/F)) (φ : E →ₐ[F] N) (h : Module.finrank F E ≠ 1) :
+    ∃ M : IntermediateField F E, IsGalois F M ∧ Module.finrank F M = p := by
+  have hne : φ.fieldRange.fixingSubgroup ≠ ⊤ := fun htop ↦ h <| by
+    rw [φ.equivFieldRange.toLinearEquiv.finrank_eq, IntermediateField.finrank_eq_one_iff,
+      ← IsGalois.fixedField_fixingSubgroup φ.fieldRange, htop, IsGalois.fixedField_top]
+  obtain ⟨H, hH, hle⟩ := (eq_top_or_exists_le_coatom _).resolve_left hne
+  have : Group.IsNilpotent Gal(N/F) := hG.isNilpotent
+  have hidx : H.index = p := hG.isCoatom_iff_index_eq_prime.1 hH
+  have : H.Normal := Subgroup.NormalizerCondition.normal_of_coatom H
+    Group.normalizerCondition_of_isNilpotent hH
+  have hM : fixedField H ≤ φ.fieldRange := by
+    rw [← IsGalois.fixedField_fixingSubgroup φ.fieldRange]
+    exact fixedField_antitone hle
+  let e := (((fixedField H).comap φ).equivMap φ).trans (equivOfEq (map_comap_eq_self hM))
+  refine ⟨(fixedField H).comap φ, .of_algEquiv e.symm, ?_⟩
+  rw [e.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField, hidx]
+
+/-- Let `N / F` be a Galois extension whose Galois group is a `p`-group. Then every extension
+`E ≠ F` of `F` that embeds into `N` contains a Galois extension of `F` of degree `p`. -/
+theorem exists_isGalois_finrank_eq_of_isPGroup {F E N : Type*} [Field F] [Field E] [Field N]
+    [Algebra F E] [Algebra F N] [IsGalois F N] {p : ℕ} [Fact p.Prime]
+    (hG : IsPGroup p Gal(N/F)) (φ : E →ₐ[F] N) (h : Module.finrank F E ≠ 1) :
+    ∃ M : IntermediateField F E, IsGalois F M ∧ Module.finrank F M = p := by
+  -- Replace `E` by a simple subextension, and `N` by its normal closure in `N`.
+  obtain ⟨x, hx⟩ : ∃ x : E, x ∉ (⊥ : IntermediateField F E) := by
+    by_contra! hE
+    exact h (IntermediateField.bot_eq_top_iff_finrank_eq_one.1 (top_le_iff.1 fun x _ ↦ hE x))
+  have : Algebra.IsAlgebraic F E := .of_injective φ φ.injective
+  have : FiniteDimensional F F⟮x⟯ :=
+    adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)
+  let ψ : F⟮x⟯ →ₐ[F] N := φ.comp F⟮x⟯.val
+  let N' := normalClosure F F⟮x⟯ N
+  have : Normal F N' := normalClosure.normal F F⟮x⟯ N
+  have : IsGalois F N' := ⟨⟩
+  obtain ⟨M, _, hM⟩ := exists_isGalois_finrank_eq_of_isPGroup_of_finiteDimensional
+    (hG.of_surjective (AlgEquiv.restrictNormalHom N') (AlgEquiv.restrictNormalHom_surjective N))
+    (ψ.codRestrict N'.toSubalgebra fun y ↦ ψ.fieldRange_le_normalClosure ⟨y, rfl⟩)
+    (fun h1 ↦ hx (finrank_adjoin_simple_eq_one_iff.1 h1))
+  exact ⟨lift M, .of_algEquiv (liftAlgEquiv M),
+    (liftAlgEquiv M).toLinearEquiv.finrank_eq.symm.trans hM⟩
 
 /-- A simple root field of a prime-degree polynomial is Galois as soon as it has a nonidentity
 automorphism. -/

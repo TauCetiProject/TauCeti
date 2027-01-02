@@ -11,9 +11,9 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.PExtension.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.FieldTheory.PurelyInseparable.Basic
-import Mathlib.GroupTheory.Nilpotent
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.PurelyInseparable.Exponent
 
@@ -355,33 +355,6 @@ theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
   rw [hqp] at hq
   simpa [hq.eq_one_of_pow] using hq
 
-/-- The separable case: the Galois group of the normal closure `N` of `E / F` is a `p`-group, and
-the fixed field of a maximal subgroup containing `Gal(N/E)` is normal of degree `p`. -/
-private theorem exists_isGalois_finrank_eq_of_isSeparable [FiniteDimensional F E]
-    [Algebra.IsSeparable F E]
-    (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
-    (h : finrank F E ≠ 1) : ∃ M : IntermediateField F E, IsGalois F M ∧ finrank F M = p := by
-  have := Fact.mk (prime_of_forall_finrank_eq_pow hF h)
-  let N := normalClosure F E (AlgebraicClosure E)
-  have : IsGalois F N := inferInstance
-  obtain ⟨k, hk⟩ := hF N
-  have hG : IsPGroup p Gal(N/F) := .of_card (by rw [IsGalois.card_aut_eq_finrank, hk])
-  let φ : E →ₐ[F] N := IsScalarTower.toAlgHom F E N
-  have hne : φ.fieldRange.fixingSubgroup ≠ ⊤ := fun htop ↦ h <| by
-    rw [φ.equivFieldRange.toLinearEquiv.finrank_eq, IntermediateField.finrank_eq_one_iff,
-      ← IsGalois.fixedField_fixingSubgroup φ.fieldRange, htop, IsGalois.fixedField_top]
-  obtain ⟨H, hH, hle⟩ := (eq_top_or_exists_le_coatom _).resolve_left hne
-  have : Group.IsNilpotent Gal(N/F) := hG.isNilpotent
-  have hidx : H.index = p := hG.isCoatom_iff_index_eq_prime.1 hH
-  have : H.Normal := Subgroup.NormalizerCondition.normal_of_coatom H
-    Group.normalizerCondition_of_isNilpotent hH
-  have hM : fixedField H ≤ φ.fieldRange := by
-    rw [← IsGalois.fixedField_fixingSubgroup φ.fieldRange]
-    exact fixedField_antitone hle
-  let e := (((fixedField H).comap φ).equivMap φ).trans (equivOfEq (map_comap_eq_self hM))
-  refine ⟨(fixedField H).comap φ, .of_algEquiv e.symm, ?_⟩
-  rw [e.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField, hidx]
-
 /-- **Normal subextensions of degree `p`.** Suppose that every finite extension of `F` has degree a
 power of `p`, as over a prime-to-`p` closure in an algebraic closure
 (`TauCeti.exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure`). Then every finite
@@ -396,7 +369,14 @@ theorem exists_normal_finrank_eq_of_forall_finrank_eq_pow [FiniteDimensional F E
     obtain ⟨k, hk⟩ := hF M
     rw [hk] at hM
     exact ⟨M, inferInstance, by rw [hk, hM.eq_one_of_pow, pow_one]⟩
-  · obtain ⟨M, _, hM⟩ := exists_isGalois_finrank_eq_of_isSeparable (E := separableClosure F E) hF
+  · -- The Galois group of the normal closure `N` of the separable part is a `p`-group.
+    have := Fact.mk (prime_of_forall_finrank_eq_pow hF h)
+    let S := separableClosure F E
+    let N := normalClosure F S (AlgebraicClosure S)
+    have : IsGalois F N := inferInstance
+    obtain ⟨k, hk⟩ := hF N
+    obtain ⟨M, _, hM⟩ := exists_isGalois_finrank_eq_of_isPGroup
+      (.of_card (by rw [IsGalois.card_aut_eq_finrank, hk])) (IsScalarTower.toAlgHom F S N)
       (mt IntermediateField.finrank_eq_one_iff.1 hs)
     exact ⟨lift M, .of_algEquiv (liftAlgEquiv M),
       (liftAlgEquiv M).toLinearEquiv.finrank_eq.symm.trans hM⟩

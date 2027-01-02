@@ -8,9 +8,15 @@ module
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 public import TauCeti.RingTheory.Valuation.Ramification.ResidueDegree
 public import TauCeti.RingTheory.Valuation.ValuationIndependent
+import Mathlib.RingTheory.RamificationInertia.Basic
+import TauCeti.RingTheory.RamificationInertia.Bijective
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
+import TauCeti.RingTheory.Valuation.Integral.Prufer
+import TauCeti.RingTheory.Valuation.Ramification.InitialIndex
 import TauCeti.RingTheory.Valuation.Ramification.Prolongations
 import TauCeti.RingTheory.Valuation.Ramification.ValuationBasis
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -27,6 +33,12 @@ When `V` has a unique prolongation `W` to `L`, defectlessness is the equality
 independent for `W`. In a tower `M / L / K` of finite extensions, `V` is defectless in `M` exactly
 when it is defectless in `L` and each of its prolongations to `L` is defectless in `M`.
 
+If the integral closure `B` of `V` in `L` is a finite `V`-module, then `V` is defectless in `L`:
+`B` is free over `V` of rank `[L : K]`, and this rank is the sum over the maximal ideals `P` of `B`
+of the lengths of `B_P / 𝔪_V B_P` times the residue degrees of `P`. Here `B_P` is the prolongation
+with centre `P`, and the length is its initial index, which is at most `e(B_P/V)`. The value group
+of `V` is arbitrary and `L / K` may be inseparable.
+
 ## Main definitions
 
 * `ValuationSubring.IsDefectlessIn`: `V` is defectless in `L`.
@@ -39,6 +51,10 @@ when it is defectless in `L` and each of its prolongations to `L` is defectless 
   extension, separable or not.
 * `ValuationSubring.isDefectlessIn_congr`: invariance under isomorphisms over `K`.
 * `ValuationSubring.isDefectlessIn_tower_iff`: defectlessness in a tower.
+* `ValuationSubring.isDefectlessIn_iff_sum_eq_finrank`: defectlessness in terms of a finite family
+  of valuations that represents each prolongation once.
+* `ValuationSubring.isDefectlessIn_of_finite_integralClosure`: `V` is defectless in `L` if the
+  integral closure of `V` in `L` is a finite `V`-module.
 
 ## References
 
@@ -70,6 +86,27 @@ theorem isDefectlessIn_iff :
     V.IsDefectlessIn L ↔ ∑ᶠ W : {W : ValuationSubring L // W.comap (algebraMap K L) = V},
       W.val.valuation.ramificationIdx K * W.val.valuation.residueDegree K = finrank K L :=
   Iff.rfl
+
+/-- **Defectlessness in terms of a family of valuations.** Let `w i` be finitely many extensions to
+`L` of a valuation `v` on `K`, such that every valuation subring of `L` over that of `v` is the
+valuation subring of exactly one `w i`. The valuation subring of `v` is defectless in `L` exactly
+when `∑ e(w i) · f(w i) = [L : K]`. -/
+theorem isDefectlessIn_iff_sum_eq_finrank {Γ Δ : Type*} [LinearOrderedCommGroupWithZero Γ]
+    [LinearOrderedCommGroupWithZero Δ] (v : Valuation K Γ) {ι : Type*} [Fintype ι]
+    (w : ι → Valuation L Δ) [∀ i, v.HasExtension (w i)]
+    (hw : ∀ A : ValuationSubring L, A.comap (algebraMap K L) = v.valuationSubring →
+      ∃! i, (w i).valuationSubring = A) :
+    v.valuationSubring.IsDefectlessIn L ↔
+      ∑ i, (w i).ramificationIdx K * (w i).residueDegree K = finrank K L := by
+  have hcomap (i : ι) := Valuation.HasExtension.comap_valuationSubring_eq v (w i)
+  let e : ι ≃ {W : ValuationSubring L // W.comap (algebraMap K L) = v.valuationSubring} :=
+    .ofBijective (fun i ↦ ⟨(w i).valuationSubring, hcomap i⟩)
+      ⟨fun i j hij ↦ (hw _ (hcomap j)).unique (congrArg Subtype.val hij) rfl,
+        fun W ↦ (hw W W.property).exists.imp fun _ hi ↦ Subtype.ext hi⟩
+  rw [isDefectlessIn_iff, ← finsum_comp_equiv e, finsum_eq_sum_of_fintype]
+  refine Eq.congr_left (Finset.sum_congr rfl fun i _ ↦ ?_)
+  have h : (e i).val.valuation.IsEquiv (w i) := (w i).isEquiv_valuation_valuationSubring.symm
+  rw [h.ramificationIdx_eq, h.residueDegree_eq]
 
 /-- By the fundamental inequality, `V` is defectless in a finite extension `L` as soon as
 `[L : K] ≤ ∑ e(W/V) · f(W/V)`. -/
@@ -192,5 +229,69 @@ theorem isDefectlessIn_tower_iff (L : Type*) {M : Type*} [Field L] [Field M] [Al
   rw [isDefectlessIn_iff, finsum_ramificationIdx_mul_residueDegree_tower V L,
     finsum_eq_sum_of_fintype, hV, hW]
   exact ⟨fun h ↦ ⟨h2.antisymm (h.ge.trans h1), h1.antisymm (h2.trans h.ge)⟩, fun h ↦ h.2.trans h.1⟩
+
+section IntegralClosure
+
+/-- Let `w` extend `v`, with valuation subrings `W` and `V`, and let `W` be centred at the prime `P`
+of the integral closure `B` of `V`. The initial index and the residue degree of `w` over `v` are the
+ramification index and the residue degree of `P` over `V`, since `W = B_P`. -/
+private theorem initialIndex_eq_and_residueDegree_eq_of_isCenteredAt [Algebra.IsAlgebraic K L]
+    {Γ Δ : Type*} [LinearOrderedCommGroupWithZero Γ] [LinearOrderedCommGroupWithZero Δ]
+    (v : Valuation K Γ) (w : Valuation L Δ) [v.HasExtension w] {W : ValuationSubring L}
+    (hv : v.valuationSubring = V) (hw : w.valuationSubring = W)
+    {P : Ideal (integralClosure V L)} [P.IsPrime] (h : W.IsCenteredAt P) :
+    w.initialIndex K = P.ramificationIdx V ∧ w.residueDegree K = P.inertiaDeg V := by
+  subst hv hw
+  obtain ⟨_, _, _⟩ : ∃ _ : Algebra (integralClosure v.valuationSubring L) w.valuationSubring,
+      IsScalarTower (integralClosure v.valuationSubring L) w.valuationSubring L ∧
+        IsLocalization.AtPrime w.valuationSubring P :=
+    h.eq_valuationSubringAtPrime ▸ ⟨inferInstance, inferInstance, inferInstance⟩
+  have : IsScalarTower v.valuationSubring (integralClosure v.valuationSubring L)
+      w.valuationSubring := .of_algebraMap_eq fun x ↦ Subtype.ext <| by
+    rw [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq]
+    exact IsScalarTower.algebraMap_apply (integralClosure v.valuationSubring L)
+      w.valuationSubring L (algebraMap _ _ x)
+  rw [← IsLocalization.AtPrime.under_maximalIdeal w.valuationSubring P,
+    Ideal.ramificationIdx_under_of_isLocalization _ P.primeCompl,
+    Ideal.inertiaDeg_under_of_isLocalization _ P.primeCompl,
+    Valuation.initialIndex_eq_ideal_ramificationIdx v w,
+    ← Valuation.HasExtension.finrank_residueField_eq_residueDegree v w,
+    TauCeti.IsLocalRing.inertiaDeg_maximalIdeal]
+  exact ⟨rfl, rfl⟩
+
+/-- **A valuation ring with finite integral closure is defectless.** If the integral closure of `V`
+in an algebraic extension `L` of `K` is a finite `V`-module, so that `L / K` is finite, then `V` is
+defectless in `L`, that is, `∑ e(W/V) · f(W/V) = [L : K]`. The value group of `V` is arbitrary, and
+`L / K` and the extensions of residue fields may be inseparable. -/
+theorem isDefectlessIn_of_finite_integralClosure [Algebra.IsAlgebraic K L]
+    [Module.Finite V (integralClosure V L)] : V.IsDefectlessIn L := by
+  have := IsIntegralClosure.isLocalization V K L (integralClosure V L)
+  have : FiniteDimensional K L :=
+    .of_isLocalization V (integralClosure V L) (nonZeroDivisors V)
+  rw [isDefectlessIn_iff_finrank_le]
+  let _ := Fintype.ofFinite (MaximalSpectrum (integralClosure V L))
+  let p := IsLocalRing.maximalIdeal V
+  let e : MaximalSpectrum (integralClosure V L) ≃ p.primesOver (integralClosure V L) :=
+    { toFun m := ⟨m.asIdeal, m.isMaximal.isPrime, ⟨(IsLocalRing.eq_maximalIdeal <|
+        Ideal.isMaximal_under_of_isIntegral_of_isMaximal m.asIdeal).symm⟩⟩
+      invFun q := ⟨q.val, .of_liesOver_isMaximal q.val p⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  let _ := Fintype.ofEquiv _ e
+  rw [IsFractionRing.finrank_eq V K (integralClosure V L) L,
+    ← Ideal.sum_ramification_inertia_eq_finrank p,
+    ← finsum_comp_equiv (extensionEquivMaximalSpectrum V).symm, finsum_eq_sum_of_fintype,
+    ← e.sum_comp]
+  refine Finset.sum_le_sum fun m _ ↦ ?_
+  obtain ⟨W, rfl⟩ := (extensionEquivMaximalSpectrum V).surjective m
+  rw [Equiv.symm_apply_apply]
+  have := hasExtension_valuation_of_comap_eq W.property
+  have := (extensionEquivMaximalSpectrum V W).isMaximal
+  obtain ⟨he, hf⟩ := initialIndex_eq_and_residueDegree_eq_of_isCenteredAt V.valuation
+    W.val.valuation V.valuationSubring_valuation W.val.valuationSubring_valuation
+    (isCenteredAt_extensionEquivMaximalSpectrum W)
+  exact Nat.mul_le_mul (he.symm.trans_le (W.val.valuation.initialIndex_le_ramificationIdx K)) hf.ge
+
+end IntegralClosure
 
 end ValuationSubring
