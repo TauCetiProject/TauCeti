@@ -55,7 +55,9 @@ are the special case `T z = 1 - K z`; only they use `IsRCLikeNormedField`, to kn
 is Fredholm.
 
 For maps between different spaces, `AnalyticAt.meromorphicAt_inverse_of_isFredholm` gives
-local meromorphy without an invertible point. At a limit of invertible parameters,
+local meromorphy and `AnalyticAt.exists_inverse_eq_add_sum_hasFiniteRange_of_isFredholm`
+gives the finite-rank principal part, both without assuming an invertible point.
+At a limit of invertible parameters,
 `AnalyticAt.eventually_nhdsNE_isInvertible_of_isFredholm` gives punctured invertibility.
 `AnalyticOnNhd.meromorphicOn_inverse_of_isFredholm` identifies the poles and gives finite-rank
 principal parts on a preconnected set containing an invertible parameter. An invertible value
@@ -362,20 +364,6 @@ theorem eventually_nhdsNE_isUnit_one_sub {U : Set 𝕜} (hconn : IsPreconnected 
   (forall_not_isUnit_one_sub_or_forall_eventually_isUnit hconn hK hc).resolve_left
     fun h ↦ h z₀ hz₀ hinv
 
-open ContinuousLinearMap in
-/-- For an analytic family of compact operators on a preconnected set with one invertible
-value of `1 - K`, the poles of its inverse are exactly the parameters where `1 - K` is singular. -/
-theorem _root_.AnalyticOnNhd.meromorphicOrderAt_ringInverse_one_sub_neg_iff
-    {U : Set 𝕜} {z : 𝕜} (hK : AnalyticOnNhd 𝕜 K U) (hc : IsPreconnected U)
-    (hcompact : ∀ w ∈ U, IsCompactOperator (K w)) (hz : z ∈ U) (hu : IsUnit (1 - K z))
-    {w : 𝕜} (hw : w ∈ U) :
-    meromorphicOrderAt (fun t ↦ Ring.inverse (1 - K t)) w < 0 ↔ ¬ IsUnit (1 - K w) := by
-  have hm := meromorphicAt_ringInverse_one_sub (hK w hw) (hcompact w hw)
-  have he := eventually_nhdsNE_isUnit_one_sub hc hK hcompact hz hu w hw
-  rw [ringInverse_eq_inverse] at hm ⊢
-  simp only [← isInvertible_iff_isUnit] at he ⊢
-  exact hm.meromorphicOrderAt_inverse_neg_iff (continuousAt_const.sub (hK w hw).continuousAt) he
-
 end Compact
 
 end TauCeti
@@ -383,6 +371,8 @@ end TauCeti
 /-! ### Continuation between different spaces -/
 
 open TauCeti ContinuousLinearMap
+
+section
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -403,6 +393,32 @@ theorem AnalyticAt.meromorphicAt_inverse_of_isFredholm (ha : AnalyticAt 𝕜 A z
   · push Not at h
     simp_rw [inverse_of_not_isInvertible (h _)]
     exact .const _ _
+
+/-- Near a point where an operator family is analytic and Fredholm, its inverse has
+a Laurent expansion with a finite principal part whose coefficients have finite rank. -/
+theorem AnalyticAt.exists_inverse_eq_add_sum_hasFiniteRange_of_isFredholm
+    (ha : AnalyticAt 𝕜 A z) (hF : (A z).IsFredholm) :
+    ∃ (n : ℕ) (P : Fin n → F →L[𝕜] E), (∀ j, (P j).toLinearMap.HasFiniteRange) ∧
+      ∃ g : 𝕜 → F →L[𝕜] E, AnalyticAt 𝕜 g z ∧
+        ∀ᶠ t in 𝓝[≠] z, (A t).inverse = g t + ∑ j, ((t - z) ^ (j.val + 1))⁻¹ • P j := by
+  by_cases h : ∀ w, ¬ (A w).IsInvertible
+  · refine ⟨0, Fin.elim0, fun j ↦ j.elim0, fun _ ↦ 0, analyticAt_const, ?_⟩
+    simp [h]
+  push Not at h
+  obtain ⟨w, hw⟩ := h
+  let e := hw.toContinuousLinearEquiv
+  have hT : AnalyticAt 𝕜 (fun t ↦ (e.symm : F →L[𝕜] E).comp (A t)) z :=
+    analyticAt_const.clm_comp ha
+  obtain ⟨g, hg, n, P, hP, h⟩ :=
+    exists_ringInverse_eq_add_sum_hasFiniteRange_of_isFredholm hT (isFredholm_equiv_comp.mpr hF)
+  refine ⟨n, fun j ↦ (P j).comp (e.symm : F →L[𝕜] E), fun j ↦ ?_,
+    fun t ↦ (g t).comp (e.symm : F →L[𝕜] E),
+    hg.clm_comp analyticAt_const, ?_⟩
+  · rw [toLinearMap_comp]
+    exact (hP j).comp_right _
+  · filter_upwards [h] with t ht
+    rw [inverse_eq_ringInverse e, ht, add_comp, finsetSum_comp, ← Fin.sum_univ_eq_sum_range]
+    simp only [smul_comp]
 
 /-- If an analytic family is Fredholm at a limit of invertible parameters, it is invertible
 throughout a punctured neighbourhood of that point. -/
@@ -442,16 +458,25 @@ theorem AnalyticOnNhd.meromorphicOn_inverse_of_isFredholm
         (isInvertible_iff_isUnit.mp (isInvertible_equiv_comp.mpr hu))
   have hm : MeromorphicOn (fun w ↦ (A w).inverse) U := fun w hw ↦
     (ha w hw).meromorphicAt_inverse_of_isFredholm (hF w hw)
-  refine ⟨hm, fun w hw ↦ (ha w hw.1).clm_inverse hw.2, he, fun w hw ↦
-    (hm w hw).meromorphicOrderAt_inverse_neg_iff (ha w hw).continuousAt (he w hw), ?_⟩
-  intro w hw
-  obtain ⟨g, hg, n, P, hP, h⟩ :=
-    exists_ringInverse_eq_add_sum_hasFiniteRange_of_isFredholm (hT w hw) (hFT w hw)
-  refine ⟨n, fun j ↦ (P j).comp (e.symm : F →L[𝕜] E), fun j ↦ ?_,
-    fun t ↦ (g t).comp (e.symm : F →L[𝕜] E),
-    hg.clm_comp analyticAt_const, ?_⟩
-  · rw [toLinearMap_comp]
-    exact (hP j).comp_right _
-  · filter_upwards [h] with t ht
-    rw [inverse_eq_ringInverse e, ht, add_comp, finsetSum_comp, ← Fin.sum_univ_eq_sum_range]
-    simp only [smul_comp]
+  exact ⟨hm, fun w hw ↦ (ha w hw.1).clm_inverse hw.2, he, fun w hw ↦
+    (hm w hw).meromorphicOrderAt_inverse_neg_iff (ha w hw).continuousAt (he w hw),
+    fun w hw ↦ (ha w hw).exists_inverse_eq_add_sum_hasFiniteRange_of_isFredholm (hF w hw)⟩
+
+end
+
+variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [CompleteSpace V] {K : 𝕜 → V →L[𝕜] V} [IsRCLikeNormedField 𝕜]
+
+/-- For an analytic family of compact operators on a preconnected set with one invertible
+value of `1 - K`, the poles of its inverse are exactly the parameters where `1 - K` is singular. -/
+theorem AnalyticOnNhd.meromorphicOrderAt_ringInverse_one_sub_neg_iff
+    {U : Set 𝕜} {z : 𝕜} (hK : AnalyticOnNhd 𝕜 K U) (hc : IsPreconnected U)
+    (hcompact : ∀ w ∈ U, IsCompactOperator (K w)) (hz : z ∈ U) (hu : IsUnit (1 - K z))
+    {w : 𝕜} (hw : w ∈ U) :
+    meromorphicOrderAt (fun t ↦ Ring.inverse (1 - K t)) w < 0 ↔ ¬ IsUnit (1 - K w) := by
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  obtain ⟨-, -, -, hpole, -⟩ := AnalyticOnNhd.meromorphicOn_inverse_of_isFredholm
+    (A := fun t ↦ 1 - K t)
+    (analyticOnNhd_const.sub hK) hc (fun t ht ↦ isFredholm_one_sub (hcompact t ht)) hz
+    (isInvertible_iff_isUnit.mpr hu)
+  simpa only [ringInverse_eq_inverse, isInvertible_iff_isUnit] using hpole w hw
