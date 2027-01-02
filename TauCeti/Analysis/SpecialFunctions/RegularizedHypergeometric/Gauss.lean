@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
@@ -69,6 +70,8 @@ statements needs a pole-avoidance hypothesis on the lower parameter.
   on `‖z‖ < 1`.
 * `Complex.regularizedGaussHGFun_ode` — Gauss's hypergeometric equation
   `z (1 - z) w'' + (c - (a + b + 1) z) w' - a b w = 0` for `w = 𝐅(a, b; c; ·)` on `‖z‖ < 1`.
+* `Complex.regularizedHGFunCoeff_pair_eq_sum_antidiagonal`: Euler's transformation of the Gauss
+  series, in terms of coefficients.
 * `Complex.choose_mul_coeff_regularizedGaussHGFunSeries` — the coefficient shift
   `C(m + i, m) 𝐅ₘ₊ᵢ = (a)ₘ (b)ₘ / m! · 𝐅(a + m, b + m; c + m)ᵢ`.
 * `Complex.norm_regularizedGaussHGFun_le_tsum` — the majorant bound
@@ -340,6 +343,32 @@ theorem regularizedGaussHGFun_neg_natCast_succ_eq_add (b c z : ℂ) (n : ℕ) :
   rw [hshift] at h
   push_cast at h ⊢
   linear_combination h
+
+open Finset Polynomial in
+/-- **Euler's transformation of the Gauss series, in terms of coefficients.** The coefficients
+`Cₙ(a, b; c) = (a)ₙ (b)ₙ / (n! Γ(c + n))` of `𝐅(a, b; c; ·)` satisfy
+`Cₙ(a, b; c) = ∑_{j + m = n} Cⱼ(c - a, c - b; c) (a + b - c)ₘ / m!`, for all complex parameters. -/
+theorem regularizedHGFunCoeff_pair_eq_sum_antidiagonal (a b c : ℂ) (n : ℕ) :
+    regularizedHGFunCoeff {a, b} {c} n = ∑ p ∈ antidiagonal n,
+      regularizedHGFunCoeff {c - a, c - b} {c} p.1 * regularizedHGFunCoeff {a + b - c} 0 p.2 := by
+  have h := TauCeti.sum_choose_mul_ascPochhammer_saalschutz n (a + b - c) (c - a) (c - b)
+  rw [show a + b - c + (c - a) = b by ring, show a + b - c + (c - b) = a by ring,
+    show b + (c - b) = c by ring] at h
+  have hC : regularizedHGFunCoeff {a, b} {c} n = (n ! * Gamma (c + n))⁻¹ *
+      ((ascPochhammer ℂ n).eval b * (ascPochhammer ℂ n).eval a) := by
+    simp only [regularizedHGFunCoeff, Multiset.insert_eq_cons, Multiset.map_cons,
+      Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton]
+    ring
+  rw [hC, ← h, mul_sum, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine sum_congr rfl fun m hm ↦ ?_
+  have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
+  rw [regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add _ _ hmn]
+  simp only [regularizedHGFunCoeff, Multiset.insert_eq_cons, Multiset.map_cons,
+    Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, Multiset.map_zero,
+    Multiset.prod_zero, mul_inv, ← mul_assoc]
+  rw [mul_right_comm _ (Gamma (c + n))⁻¹ (n.choose m : ℂ),
+    Nat.inv_factorial_mul_choose (K := ℂ) n m (n - m) (Nat.add_sub_cancel' hmn)]
+  ring
 
 /-- The coefficients `C(m + i, m) 𝐅ₘ₊ᵢ` of `regularizedGaussHGFunSeries a b c` are
 `(a)ₘ (b)ₘ / m!` times the coefficients of `regularizedGaussHGFunSeries (a + m) (b + m) (c + m)`,
