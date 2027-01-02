@@ -62,10 +62,10 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
   cube `ι → ℤˣ` to averages over sign vectors `ι → Bool`.
 * `TauCeti.classificationLoss_mem_Icc`, `Measurable.classificationLoss`,
   `MeasureTheory.Measure.integrable_classificationLoss`: the `0`–`1` loss of a classifier takes
-  values in `[0, 1]`, and that of a measurable classifier is measurable, and integrable under a
-  finite measure.
-* `TauCeti.classificationError_eq_integral`: the error mass of a measurable classifier as the
-  integral of the `0`–`1` loss.
+  values in `[0, 1]`, that of a measurable classifier is measurable, and that of a classifier which
+  is almost everywhere measurable under the feature marginal is integrable under a finite measure.
+* `TauCeti.classificationError_eq_integral`: the error mass of a classifier which is almost
+  everywhere measurable under the feature marginal as the integral of the `0`–`1` loss.
 * `TauCeti.measurable_classificationError`: under an s-finite measure, the error mass of a
   classifier `H s` depending jointly measurably on a parameter `s` (such as the training sample)
   is measurable in `s`.
@@ -260,6 +260,12 @@ theorem classificationError_eq_zero_iff (P : Measure (X × Bool)) [IsFiniteMeasu
   rw [classificationError_def, measureReal_eq_zero_iff, measure_eq_zero_iff_ae_notMem]
   simp
 
+/-- The error set of a classifier which is almost everywhere measurable under the feature marginal
+is null measurable. -/
+private theorem nullMeasurableSet_errorSet {P : Measure (X × Bool)} {h : X → Bool}
+    (hh : AEMeasurable h (P.map Prod.fst)) : NullMeasurableSet {z : X × Bool | h z.1 ≠ z.2} P :=
+  (nullMeasurableSet_eq_fun (hh.comp_measurable measurable_fst) measurable_snd.aemeasurable).compl
+
 /-- The error set of a measurable classifier is measurable. -/
 private theorem measurableSet_errorSet {h : X → Bool} (hh : Measurable h) :
     MeasurableSet {z : X × Bool | h z.1 ≠ z.2} :=
@@ -286,19 +292,22 @@ theorem _root_.Measurable.classificationLoss {h : X → Bool} (hh : Measurable h
   rw [classificationLoss_eq_indicator]
   exact measurable_const.indicator (measurableSet_errorSet hh)
 
-/-- The `0`–`1` loss of a measurable classifier is integrable under a finite measure. -/
+/-- The `0`–`1` loss of a classifier which is almost everywhere measurable under the feature
+marginal is integrable under a finite measure. -/
 theorem _root_.MeasureTheory.Measure.integrable_classificationLoss (P : Measure (X × Bool))
-    [IsFiniteMeasure P] {h : X → Bool} (hh : Measurable h) :
+    [IsFiniteMeasure P] {h : X → Bool} (hh : AEMeasurable h (P.map Prod.fst)) :
     Integrable (fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1) P := by
   rw [classificationLoss_eq_indicator]
-  exact (integrable_const (1 : ℝ)).indicator (measurableSet_errorSet hh)
+  exact (integrable_const (1 : ℝ)).indicator₀ (nullMeasurableSet_errorSet hh)
 
-/-- The error mass of a measurable classifier is the integral of the `0`–`1` loss. -/
+/-- The error mass of a classifier which is almost everywhere measurable under the feature marginal
+is the integral of the `0`–`1` loss. -/
 theorem classificationError_eq_integral (P : Measure (X × Bool)) {h : X → Bool}
-    (hh : Measurable h) :
+    (hh : AEMeasurable h (P.map Prod.fst)) :
     classificationError P h = ∫ z, (if h z.1 = z.2 then 0 else 1) ∂P := by
   rw [classificationError_def, classificationLoss_eq_indicator,
-    integral_indicator_one (measurableSet_errorSet hh)]
+    integral_indicator₀ (nullMeasurableSet_errorSet hh)]
+  simp
 
 /-- Under an s-finite measure `P`, if the classifier `H s` depends jointly measurably on a
 parameter `s`, such as the training sample of a learning rule, then its error mass is a
@@ -449,7 +458,7 @@ theorem integrable_empiricalError (P : Measure (X × Bool)) [IsFiniteMeasure P] 
     (hh : Measurable h) :
     Integrable (fun z : Fin n → X × Bool ↦ empiricalError h z) (Measure.pi fun _ ↦ P) := by
   simp only [empiricalError_eq_empiricalMean]
-  exact integrable_empiricalMean P (P.integrable_classificationLoss hh)
+  exact integrable_empiricalMean P (P.integrable_classificationLoss hh.aemeasurable)
 
 /-- The empirical error is unbiased: under an i.i.d. sample of size `n ≠ 0` from a probability
 measure `P`, the mean empirical error of a measurable classifier is its misclassification
@@ -459,8 +468,8 @@ theorem integral_empiricalError [NeZero n] (P : Measure (X × Bool))
     [IsZeroOrProbabilityMeasure P] {h : X → Bool} (hh : Measurable h) :
     ∫ z, empiricalError h z ∂(Measure.pi fun _ : Fin n ↦ P) = classificationError P h := by
   simp only [empiricalError_eq_empiricalMean]
-  rw [integral_empiricalMean P (P.integrable_classificationLoss hh),
-    classificationError_eq_integral P hh]
+  rw [integral_empiricalMean P (P.integrable_classificationLoss hh.aemeasurable),
+    classificationError_eq_integral P hh.aemeasurable]
 
 end EmpiricalError
 

@@ -88,6 +88,8 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
   measures, the weighted geometric mean `(dμ/dκ)^a (dν/dκ)^(1-a)` in terms of the one relative to
   `μ + ν`, `κ`-almost everywhere, and, if `a < 1` or `μ ≪ ν`, the one relative to `μ + ν` in terms
   of `dμ/dν`, `(μ + ν)`-almost everywhere.
+* `MeasureTheory.Measure.withDensity_const_mul_rnDeriv_eq`: `(c dμ/dν) ν = c • μ` for any weight
+  `c` in `ℝ≥0∞`, if `c • μ ≪ ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
 * `TauCeti.MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul`: if `ν ≤ Λ • μ` and the
   field `η` has norm at most one `ν`-almost everywhere, then `|-(dν/dμ) η| ≤ Λ` holds `μ`-almost
@@ -212,6 +214,15 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite (μ.measurable_rnDeriv ν) fun s _ _ ↦ ?_
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
+
+/-- The weighted density `c * dμ/dν` gives back the measure `c • μ` from `ν`, if `c • μ ≪ ν`. The
+weight `c` may be `0` or `∞`. -/
+theorem withDensity_const_mul_rnDeriv_eq (μ ν : Measure α) [HaveLebesgueDecomposition μ ν]
+    {c : ℝ≥0∞} (h : c • μ ≪ ν) : ν.withDensity (fun x ↦ c * μ.rnDeriv ν x) = c • μ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  refine (withDensity_smul c (μ.measurable_rnDeriv ν)).trans ?_
+  rw [withDensity_rnDeriv_eq μ ν ((absolutelyContinuous_smul hc).trans h)]
 
 /-- If `μ` is σ-finite, `ν ≤ Λ μ` and the field `η` has norm at most one `ν`-almost everywhere, then
 `h = -(dν/dμ) η` has norm at most `Λ` at `μ`-almost every point. -/

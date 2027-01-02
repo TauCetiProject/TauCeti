@@ -98,7 +98,7 @@ theorem measureReal_exists_abs_empiricalError_sub_classificationError_ge_le [Fin
     (Measure.pi fun _ : Fin n ↦ P).real
         {z | ∃ j, ε ≤ |empiricalError (φ j) z - classificationError P (φ j)|} ≤
       2 * Fintype.card ι * Real.exp (-(2 * n * ε ^ 2)) := by
-  have herr j := classificationError_eq_integral P (hφ j)
+  have herr j := classificationError_eq_integral P (hφ j).aemeasurable
   simpa only [empiricalError_eq_empiricalMean, herr] using
     measureReal_exists_abs_empiricalMean_sub_integral_ge_le (P := P)
       (fun j ↦ (hφ j).classificationLoss.aemeasurable)
@@ -118,7 +118,7 @@ theorem measureReal_exists_classificationError_add_sqrt_lt_classificationError_l
       classificationError P (φ j) + √(2 * Real.log (2 * Fintype.card ι / δ) / l) <
         classificationError P (φ (sel z))} ≤ δ := by
   simp only [empiricalError_eq_empiricalMean] at hsel
-  have herr j := classificationError_eq_integral P (hφ j)
+  have herr j := classificationError_eq_integral P (hφ j).aemeasurable
   simpa only [herr] using
     measureReal_exists_integral_add_sqrt_lt_integral_le (P := P) hl
       (fun j ↦ (hφ j).classificationLoss.aemeasurable)

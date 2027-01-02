@@ -47,13 +47,9 @@ theorem mutuallySingular_sub_inf (μ ν : Measure X) [SigmaFinite (μ ⊓ ν)] :
       refine (add_le_add_left (restrict_mono subset_rfl hξ) _).trans_eq ?_
       rw [restrict_sub_eq_restrict_sub_restrict hs,
         sub_add_cancel_of_le (restrict_mono subset_rfl hτ)]
-    -- the infimum of the restrictions is carried by `s` and lies below `μ ⊓ ν`
     have h_inf : μ.restrict s ⊓ ν.restrict s ≤ (μ ⊓ ν).restrict s := by
-      have h_eq : (μ.restrict s ⊓ ν.restrict s).restrict s = μ.restrict s ⊓ ν.restrict s :=
-        restrict_eq_self_of_ae_mem
-          (absolutelyContinuous_of_le inf_le_left (ae_restrict_mem hs))
-      exact h_eq.symm.trans_le
-        (restrict_mono subset_rfl (inf_le_inf restrict_le_self restrict_le_self))
+      simpa only [sInf_pair, image_pair] using
+        (restrict_sInf_eq_sInf_restrict (insert_nonempty μ {ν}) hs).ge
     have h := (le_inf (h_le μ inf_le_left hξμ) (h_le ν inf_le_right hξν)).trans h_inf
     have h_zero : ξ.restrict s ≤ 0 :=
       Measure.le_of_add_le_add_left (μ := (μ ⊓ ν).restrict s) (ν₂ := 0)
