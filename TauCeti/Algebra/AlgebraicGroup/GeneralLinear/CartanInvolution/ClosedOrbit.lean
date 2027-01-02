@@ -59,6 +59,8 @@ reduced and defined over `ℝ`, it is stable under transpose.
 
 * `TauCeti.GeneralLinear.exists_forall_matrixHom_star_mulVec_eq`: a vector of `ℝᵐ` with closed orbit
   under `GLₙ(ℝ)` has a translate whose stabilizer in `GLₙ(ℂ)` is stable under conjugate transpose.
+* `TauCeti.GeneralLinear.exists_forall_star_mem_map_conj`: the stabilizer in `GLₙ(ℝ)` of such a
+  vector is conjugate to a group which is stable under transposition.
 * `TauCeti.GeneralLinear.exists_comapOfSurjective_conjugate_stabilizerHopfIdeal_eq`: a real
   conjugate of the stabilizer is stable under transpose.
 * `TauCeti.GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal`: the stabilizer has
@@ -199,6 +201,36 @@ theorem exists_forall_matrixHom_star_mulVec_eq [Algebra k ℝ] [Algebra k ℂ] [
   exact (hfix _).1 (Representation.apply_star_eq_self_of_forall_norm_le hT hmin
     (exists_star_mul_self_mul_self_eq g) ((hfix g).2 hg))
 
+/-- **The stabilizer of a real vector with closed orbit is conjugate to a transpose-stable group.**
+Let `φ` be a representation of `GLₙ` on `kᵐ`, for a commutative ring `k` with a homomorphism to `ℝ`,
+and let the subgroup `S` of `GLₙ(ℝ)` be the stabilizer of a real vector `w` whose orbit under
+`GLₙ(ℝ)` is closed. Then for some `a` in `GLₙ(ℝ)` the group `a S a⁻¹` is stable under
+transposition. -/
+theorem exists_forall_star_mem_map_conj [Algebra k ℝ] {w : Fin m → ℝ}
+    {S : Subgroup (GL (Fin n) ℝ)}
+    (hS : ∀ g, g ∈ S ↔ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w = w)
+    (h : IsClosed (Set.range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w)) :
+    ∃ a : GL (Fin n) ℝ, ∀ g ∈ S.map (MulAut.conj a).toMonoidHom,
+      star g ∈ S.map (MulAut.conj a).toMonoidHom := by
+  let _ : Algebra k ℂ := ((algebraMap ℝ ℂ).comp (algebraMap k ℝ)).toAlgebra
+  have : IsScalarTower k ℝ ℂ := .of_algebraMap_eq fun _ ↦ rfl
+  obtain ⟨a, ha⟩ := exists_forall_matrixHom_star_mulVec_eq φ h
+  -- The group `a S a⁻¹` consists of the real matrices whose image in `GLₙ(ℂ)` fixes `a • w`.
+  have hmem (g : GL (Fin n) ℝ) : g ∈ S.map (MulAut.conj a).toMonoidHom ↔
+      (matrixHom φ ℂ (map (algebraMap ℝ ℂ) g)).val *ᵥ
+          (Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ w)) =
+        Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ w) := by
+    have h := comp_matrixHom_mulVec φ (IsScalarTower.toAlgHom k ℝ ℂ) g
+      ((matrixHom φ ℝ a).val *ᵥ w)
+    rw [IsScalarTower.coe_toAlgHom, IsScalarTower.coe_toAlgHom', Complex.coe_algebraMap] at h
+    rw [← h, Complex.ofReal_injective.comp_left.eq_iff]
+    exact (matrixHom φ ℝ).mem_map_conj_iff_mulVec_eq hS a g
+  refine ⟨a, fun g hg ↦ (hmem _).2 ?_⟩
+  have hstar : map (algebraMap ℝ ℂ) (star g) = star (map (algebraMap ℝ ℂ) g) := by
+    ext; simp
+  rw [hstar]
+  exact ha _ ((hmem g).1 hg)
+
 end MatrixHom
 
 section Stabilizer
@@ -284,26 +316,8 @@ theorem ClosedImmersion.exists_forall_star_mem_map_conj_range_onPoints {k : Type
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
     ∃ a : GL (Fin e.dim) ℝ, ∀ g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom,
       star g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom := by
-  let _ : Algebra k ℂ := ((algebraMap ℝ ℂ).comp (algebraMap k ℝ)).toAlgebra
-  have : IsScalarTower k ℝ ℂ := .of_algebraMap_eq fun _ ↦ rfl
   obtain ⟨m, φ, w, hG, hw⟩ := e.exists_mem_range_onPoints_iff_and_isClosed_range hH
-  obtain ⟨a, ha⟩ := exists_forall_matrixHom_star_mulVec_eq φ hw
-  -- The real points of `a G a⁻¹` are the real matrices whose image in `GLₙ(ℂ)` fixes `a • w`.
-  have hmem (g : GL (Fin e.dim) ℝ) :
-      g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom ↔
-        (matrixHom φ ℂ (map (algebraMap ℝ ℂ) g)).val *ᵥ
-            (Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w))) =
-          Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w)) := by
-    have h := comp_matrixHom_mulVec φ (IsScalarTower.toAlgHom k ℝ ℂ) g
-      ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w))
-    rw [IsScalarTower.coe_toAlgHom, IsScalarTower.coe_toAlgHom', Complex.coe_algebraMap] at h
-    rw [← h, Complex.ofReal_injective.comp_left.eq_iff]
-    exact (matrixHom φ ℝ).mem_map_conj_iff_mulVec_eq
-      (fun g ↦ by rw [← SetLike.mem_coe, MonoidHom.coe_range, hG]) a g
-  refine ⟨a, fun g hg ↦ (hmem _).2 ?_⟩
-  have hstar : map (algebraMap ℝ ℂ) (star g) = star (map (algebraMap ℝ ℂ) g) := by
-    ext; simp
-  rw [hstar]
-  exact ha _ ((hmem g).1 hg)
+  exact exists_forall_star_mem_map_conj φ
+    (fun g ↦ by rw [← SetLike.mem_coe, MonoidHom.coe_range, hG]) hw
 
 end TauCeti.GeneralLinear

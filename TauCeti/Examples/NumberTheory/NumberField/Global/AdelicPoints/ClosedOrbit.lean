@@ -127,6 +127,6 @@ theorem finite_classSet
     Finite (ClassSet U) :=
   finite_classSet_of_isClosed_orbit (e := closedImmersion ℚ n)
     (mem_range_onPoints_closedImmersion_iff_mulVec_eq n) (isClosed_range_matrixHom_detRep_mulVec n)
-    (star_mem_map_conj_one_range_onPoints_closedImmersion n) hU
+    hU
 
 end TauCeti.ClosedOrbitExample

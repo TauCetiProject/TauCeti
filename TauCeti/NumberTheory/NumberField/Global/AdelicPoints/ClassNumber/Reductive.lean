@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.GeneralLinear
 import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Height
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.RealPoints
 
 /-!
 # Reduction theory and class number for reductive subgroups of `GLₙ`
@@ -110,18 +111,6 @@ end RealForm
 
 /-! ### Reduction with a bound for the height -/
 
-/-- The real component of the matrix of an adelic point depends only on the infinite component of
-the point, and not on the ring of integers. -/
-private theorem map_ratRealComponent_onPoints_congr {R R' : Type*} [CommRing R] [IsDedekindDomain R]
-    [Algebra R ℚ] [IsFractionRing R ℚ] [CommRing R'] [IsDedekindDomain R'] [Algebra R' ℚ]
-    [IsFractionRing R' ℚ] (e : GeneralLinear.ClosedImmersion ℚ H) {x : AdelicPoints R ℚ H}
-    {y : AdelicPoints R' ℚ H} (h : infiniteProjection R ℚ H x = infiniteProjection R' ℚ H y) :
-    GeneralLinearGroup.map AdeleRing.ratRealComponent (e.onPoints (AdeleRing R ℚ) x) =
-      GeneralLinearGroup.map AdeleRing.ratRealComponent (e.onPoints (AdeleRing R' ℚ) y) := by
-  ext i j
-  simp only [GeneralLinearGroup.map_apply, e.onPoints_apply, AdeleRing.ratRealComponent_apply,
-    ← infiniteProjection_apply_apply, h]
-
 /-- **Reduction theory for reductive groups over `ℚ`, with a bound for the height.** Let `G` be a
 linearly reductive group over `ℚ`, for instance a connected reductive group, with a closed immersion
 into `GLₙ`. There are a compact set `S` in `G(𝔸_f)` and a constant `C` such that every `x` in `G(𝔸)`
@@ -158,10 +147,11 @@ theorem exists_isCompact_forall_exists_height_diagonal_mul_le
       finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal, hy₂,
       ContinuousMulEquiv.apply_symm_apply]
   refine ⟨δ⁻¹, hfin, ?_⟩
-  have hreal := map_ratRealComponent_onPoints_congr e
-    (x := diagonal (𝓞 ℚ) ℚ H δ⁻¹ * x) (y := diagonal ℤ ℚ H δ⁻¹ * y) (by
-      rw [map_mul, map_mul, infiniteProjection_diagonal, infiniteProjection_diagonal,
-        hy₁])
+  have hreal : GeneralLinearGroup.map AdeleRing.ratRealComponent
+        (e.onPoints _ (diagonal (𝓞 ℚ) ℚ H δ⁻¹ * x)) =
+      GeneralLinearGroup.map AdeleRing.ratRealComponent
+        (e.onPoints _ (diagonal ℤ ℚ H δ⁻¹ * y)) := by
+    simp only [map_ratRealComponent_onPoints, map_mul, infiniteProjection_diagonal, hy₁]
   obtain ⟨c, hc, hz⟩ := mem_iUnion₂.1 hz
   rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, ← map_inv,
     map_algebraMap_mul_mem_adelicDomain_iff, ← hreal, map_inv] at hz
@@ -193,8 +183,7 @@ theorem exists_isCompact_range_finiteDiagonal_mul_eq_univ_of_isLinearlyReductive
       ((finiteDiagonal R ℚ H).range : Set (FiniteAdelicPoints R ℚ H)) * K = univ := by
   obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion ℚ H))
   obtain ⟨m, φ, w, hG, hw⟩ := e.exists_mem_range_onPoints_iff_and_isClosed_range hH
-  obtain ⟨a, ha⟩ := e.exists_forall_star_mem_map_conj_range_onPoints hH
-  exact exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw ha R
+  exact exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw R
 
 variable {R}
 
@@ -206,8 +195,7 @@ theorem finite_classSet_of_isLinearlyReductive {U : Subgroup (FiniteAdelicPoints
     (hU : IsOpen (U : Set (FiniteAdelicPoints R ℚ H))) : Finite (ClassSet U) := by
   obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion ℚ H))
   obtain ⟨m, φ, w, hG, hw⟩ := e.exists_mem_range_onPoints_iff_and_isClosed_range hH
-  obtain ⟨a, ha⟩ := e.exists_forall_star_mem_map_conj_range_onPoints hH
-  exact finite_classSet_of_isClosed_orbit hG hw ha hU
+  exact finite_classSet_of_isClosed_orbit hG hw hU
 
 end ClassNumber
 

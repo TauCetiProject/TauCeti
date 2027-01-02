@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Stabilizer
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SiegelProperty
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.ClosedOrbit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Translate
 import TauCeti.Topology.Algebra.Group.FiniteType
@@ -16,26 +17,24 @@ import TauCeti.Topology.Algebra.GroupAction.Quotient
 # Reduction theory and class number for the stabilizer of a vector with closed orbit
 
 Write `𝔸` for the adeles of `ℚ` and `𝔸_f` for the finite adeles. Let `G` be an affine group over `ℚ`
-with a closed immersion into `GLₙ`. Suppose that
+with a closed immersion into `GLₙ`. Suppose that `G` is the scheme-theoretic stabilizer of a vector
+`w` in a representation of `GLₙ` on `ℚᵐ`, and that the orbit of `w` under `GLₙ(ℝ)` is closed. Then
+`a G(ℝ) a⁻¹` is stable under transposition for some `a` in `GLₙ(ℝ)`, see
+`TauCeti.GeneralLinear.exists_forall_star_mem_map_conj`.
 
-* `G` is the scheme-theoretic stabilizer of a vector `w` in a representation of `GLₙ` on `ℚᵐ`, and
-  the orbit of `w` under `GLₙ(ℝ)` is closed;
-* `a G(ℝ) a⁻¹` is stable under transposition for some `a` in `GLₙ(ℝ)`.
-
-This file proves that `G(𝔸) = G(ℚ) Ω`, where `Ω` is the intersection of `G(𝔸)` with finitely many
-translates `c (Σₙ(u, t) a × GLₙ(ℤ̂))`, `c ∈ GLₙ(ℚ)`, of an adelic Siegel domain of `GLₙ`, for
-`u ≥ 1 / 2` and `t ≤ 1 / √2`. For every closed subgroup `G` of `GLₙ` the finite components of the
-elements of `Ω` lie in a compact set
+For every such `a` this file proves that `G(𝔸) = G(ℚ) Ω`, where `Ω` is the intersection of `G(𝔸)`
+with finitely many translates `c (Σₙ(u, t) a × GLₙ(ℤ̂))`, `c ∈ GLₙ(ℚ)`, of an adelic Siegel domain of
+`GLₙ`, for `u ≥ 1 / 2` and `t ≤ 1 / √2`. For every closed subgroup `G` of `GLₙ` the finite
+components of the elements of `Ω` lie in a compact set
 (`TauCeti.AdelicPoints.isCompact_closure_finiteProjection_image_preimage_adelicDomain`), and if
 `t > 0` then `γ Ω` meets `Ω` for only finitely many `γ` in `G(ℚ)`
 (`TauCeti.AdelicPoints.finite_setOf_diagonal_smul_preimage_adelicDomain_inter_nonempty`). It follows
 that `G(𝔸_f) = G(ℚ) K` for a compact set `K`, and that `G(ℚ)\G(𝔸_f)/U` is finite for every open
 subgroup `U`.
 
-Every reductive subgroup `G` of `GLₙ` satisfies the first condition, by a theorem of Borel and
-Harish-Chandra; see `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Reductive`. By
-a theorem of Mostow it satisfies the second one. Both are hypotheses here, and `G` is not assumed to
-be reductive.
+Every reductive subgroup `G` of `GLₙ` is such a stabilizer, by a theorem of Borel and
+Harish-Chandra; see `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Reductive`.
+This is a hypothesis here, and `G` is not assumed to be reductive.
 
 ## Main results
 
@@ -64,7 +63,7 @@ open GeneralLinear (matrixHom)
 
 variable {H : Type*} [Semiring H] [HopfAlgebra ℚ H] {e : GeneralLinear.ClosedImmersion ℚ H} {m : ℕ}
   {φ : GeneralLinear.coordinateHopfAlgebra ℚ m →ₐc[ℚ] GeneralLinear.coordinateHopfAlgebra ℚ e.dim}
-  {w : Fin m → ℚ} {a : GL (Fin e.dim) ℝ}
+  {w : Fin m → ℚ}
   -- `G` is the stabilizer of `w`: its points in every `ℚ`-algebra are the matrices that fix `w`.
   (hG : ∀ (A : Type) [CommRing A] [Algebra ℚ A] (g : GL (Fin e.dim) A),
     g ∈ range (e.onPoints A) ↔
@@ -72,11 +71,8 @@ variable {H : Type*} [Semiring H] [HopfAlgebra ℚ H] {e : GeneralLinear.ClosedI
   -- The orbit of `w` under `GLₙ(ℝ)` is closed.
   (hw : IsClosed (range fun g ↦
     (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w)))
-  -- The group `a G(ℝ) a⁻¹` is stable under transposition.
-  (ha : ∀ g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom,
-    star g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom)
 
-include hG hw ha
+include hG hw
 
 /-- **Reduction theory for the stabilizer of a vector with closed orbit.** Let `G = Spec H` be an
 affine group over `ℚ` with a closed immersion into `GLₙ`. Suppose that `G` is the scheme-theoretic
@@ -85,8 +81,10 @@ stabilizer of a vector `w` in a representation of `GLₙ` on `ℚᵐ`, that the 
 For `1 / 2 ≤ u` and `t ≤ 1 / √2` there is a finite subset `C` of `GLₙ(ℚ)` such that
 `G(𝔸) = G(ℚ) Ω`, where `Ω` consists of the points of `G(𝔸)` in the union of the sets
 `c (Σₙ(u, t) a × GLₙ(ℤ̂))` for `c` in `C`. -/
-theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ {u t : ℝ} (hu : 1 / 2 ≤ u)
-    (ht : t ≤ (√2)⁻¹) :
+theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ {a : GL (Fin e.dim) ℝ}
+    (ha : ∀ g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom,
+      star g ∈ (e.onPoints ℝ).range.map (MulAut.conj a).toMonoidHom)
+    {u t : ℝ} (hu : 1 / 2 ≤ u) (ht : t ≤ (√2)⁻¹) :
     ∃ C : Set (GL (Fin e.dim) ℚ), C.Finite ∧
       ((diagonal ℤ ℚ H).range : Set (AdelicPoints ℤ ℚ H)) *
         e.onPoints (AdeleRing ℤ ℚ) ⁻¹' (⋃ c ∈ C,
@@ -116,12 +114,13 @@ variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFracti
 
 /-- **A compact set of representatives for the finite adelic points.** Let `G` be an affine group
 over `ℚ` with a closed immersion into `GLₙ`. Suppose that `G` is the stabilizer of a vector with
-closed orbit in a representation of `GLₙ`, and that `a G(ℝ) a⁻¹` is stable under transposition for
-some `a` in `GLₙ(ℝ)`. Then `G(𝔸_f) = G(ℚ) K` for a compact set `K`. The finite adeles are formed
-with a ring of integers `R` of `ℚ`, which is `ℤ` or the ring `𝓞 ℚ`. -/
+closed orbit in a representation of `GLₙ`. Then `G(𝔸_f) = G(ℚ) K` for a compact set `K`. The finite
+adeles are formed with a ring of integers `R` of `ℚ`, which is `ℤ` or the ring `𝓞 ℚ`. -/
 theorem exists_isCompact_range_finiteDiagonal_mul_eq_univ :
     ∃ K : Set (FiniteAdelicPoints R ℚ H), IsCompact K ∧
       ((finiteDiagonal R ℚ H).range : Set (FiniteAdelicPoints R ℚ H)) * K = univ := by
+  obtain ⟨a, ha⟩ := GeneralLinear.exists_forall_star_mem_map_conj φ (S := (e.onPoints ℝ).range)
+    (fun g ↦ by rw [← SetLike.mem_coe, MonoidHom.coe_range, hG]) hw
   obtain ⟨C, hC, h⟩ := exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ hG hw ha
     le_rfl le_rfl
   let E := finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ H R
@@ -139,13 +138,12 @@ variable {R}
 
 /-- **Finiteness of the class number for the stabilizer of a vector with closed orbit.** Let `G` be
 an affine group over `ℚ` with a closed immersion into `GLₙ`. Suppose that `G` is the stabilizer of a
-vector with closed orbit in a representation of `GLₙ`, and that `a G(ℝ) a⁻¹` is stable under
-transposition for some `a` in `GLₙ(ℝ)`. Then `G(ℚ)\G(𝔸_f)/U` is finite for every open subgroup `U`
-of `G(𝔸_f)`. The finite adeles are formed with a ring of integers `R` of `ℚ`, which is `ℤ` or the
-ring `𝓞 ℚ`. -/
+vector with closed orbit in a representation of `GLₙ`. Then `G(ℚ)\G(𝔸_f)/U` is finite for every
+open subgroup `U` of `G(𝔸_f)`. The finite adeles are formed with a ring of integers `R` of `ℚ`,
+which is `ℤ` or the ring `𝓞 ℚ`. -/
 theorem finite_classSet_of_isClosed_orbit {U : Subgroup (FiniteAdelicPoints R ℚ H)}
     (hU : IsOpen (U : Set (FiniteAdelicPoints R ℚ H))) : Finite (ClassSet U) := by
-  obtain ⟨K, hK, h⟩ := exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw ha R
+  obtain ⟨K, hK, h⟩ := exists_isCompact_range_finiteDiagonal_mul_eq_univ hG hw R
   have := QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hK h
   exact Subgroup.finite_doubleCoset_of_compactSpace_quotient _ U hU
 

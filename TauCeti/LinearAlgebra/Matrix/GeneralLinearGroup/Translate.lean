@@ -19,8 +19,8 @@ indexed by the cosets of its stabiliser.
 
 * `MonoidHom.vecMul_inv_eq_vecMul_inv_iff`: `x π(a)⁻¹ = x π(b)⁻¹ ↔ x π(a⁻¹ b) = x`.
 * `MonoidHom.mulVec_eq_mulVec_iff`: `π(a) z = π(b) z ↔ π(a⁻¹ b) z = z`.
-* `MonoidHom.mem_map_conj_iff_mulVec_eq`: if `S` is the stabiliser of `z`, then `a S a⁻¹` is the
-  stabiliser of `π(a) z`.
+* `MonoidHom.mem_map_conj_iff_vecMul_eq`, `MonoidHom.mem_map_conj_iff_mulVec_eq`: if `S` is the
+  stabiliser of a vector, then `a S a⁻¹` is the stabiliser of its translate by `a`.
 
 ## Provenance
 
@@ -62,6 +62,16 @@ theorem mulVec_eq_mulVec_iff (π : G →* GL n k) (z : n → k) (a b : G) :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa [hmv] using (congrArg ((π a⁻¹ : Matrix n n k) *ᵥ ·) h).symm
   · simpa [hmv, h] using (congrArg ((π a : Matrix n n k) *ᵥ ·) h).symm
+
+/-- If the subgroup `S` is the stabiliser of a row `x`, then the conjugate `a S a⁻¹` is the
+stabiliser of its translate `x π(a)⁻¹`. -/
+theorem mem_map_conj_iff_vecMul_eq (π : G →* GL n k) {S : Subgroup G} {x : n → k}
+    (hS : ∀ g, g ∈ S ↔ x ᵥ* (π g : Matrix n n k) = x) (a g : G) :
+    g ∈ S.map (MulAut.conj a).toMonoidHom ↔
+      x ᵥ* (π a⁻¹ : Matrix n n k) ᵥ* (π g : Matrix n n k) = x ᵥ* (π a⁻¹ : Matrix n n k) := by
+  have h := vecMul_inv_eq_vecMul_inv_iff π x (g⁻¹ * a) a
+  rw [_root_.mul_inv_rev, inv_inv, map_mul, Units.val_mul, ← vecMul_vecMul] at h
+  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, hS, h]
 
 /-- If the subgroup `S` is the stabiliser of a column `z`, then the conjugate `a S a⁻¹` is the
 stabiliser of its translate `π(a) z`. -/
