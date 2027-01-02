@@ -63,7 +63,7 @@ theorem parabolicDefiningHopfIdeal_cocharacter_prod_le
     parabolicDefiningHopfIdeal (π.cocharacter (∏ i ∈ s, ψ i)) ≤ I := by
   rw [parabolicDefiningHopfIdeal_le_iff]
   intro x n hn
-  induction x using induction_conjugation_weight π with
+  induction x using conjugation_weight_induction_on π with
   | zero => simp
   | add x y hx hy => simpa using add_mem hx hy
   | weight x χ hx =>
@@ -88,7 +88,7 @@ theorem unipotentDefiningHopfIdeal_cocharacter_prod_le (hs : s.Nonempty)
     (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal _).trans (h i hi)
   rw [unipotentDefiningHopfIdeal_le_iff]
   refine ⟨parabolicDefiningHopfIdeal_cocharacter_prod_le hP, fun x ↦ ?_⟩
-  induction x using induction_conjugation_weight π with
+  induction x using conjugation_weight_induction_on π with
   | zero => simp
   | add x y hx hy => simpa [add_sub_add_comm] using add_mem hx hy
   | weight x χ hx =>

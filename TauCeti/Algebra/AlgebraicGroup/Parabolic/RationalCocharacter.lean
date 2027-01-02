@@ -78,10 +78,10 @@ conjugates of the cocharacter is defined over `k` and has the same dynamic subgr
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsLeviDecomposition.exists_cocharacter_dynamic_eq`: the cocharacter of a split
-  maximal torus of `G` contained in `M`.
-* `TauCeti.HopfIdeal.IsLeviDecomposition.exists_dynamic_eq`: the cocharacter over `k` for a Levi
-  decomposition over `k`.
+* `TauCeti.HopfIdeal.IsLeviDecomposition.exists_parabolicDefiningHopfIdeal_cocharacter_eq`: the
+  cocharacter of a split maximal torus of `G` contained in `M`.
+* `TauCeti.HopfIdeal.IsLeviDecomposition.exists_parabolicDefiningHopfIdeal_eq`: the cocharacter over
+  `k` for a Levi decomposition over `k`.
 * `TauCeti.HopfIdeal.IsParabolic.exists_parabolicDefiningHopfIdeal_eq`: every parabolic subgroup
   over `k` is `P(λ)` for a cocharacter `λ` over `k`.
 * `TauCeti.HopfIdeal.IsParabolic.eq_bot_of_isAnisotropicModCenter`: a reductive group which is
@@ -129,8 +129,8 @@ private theorem unipotentDefiningHopfIdeal_cocharacter_le_unipotentRadical [Char
   exact hP.le_unipotentRadical_of_le hPψ
 
 /-- The case of an algebraically closed field of
-`IsLeviDecomposition.exists_cocharacter_dynamic_eq`. -/
-private theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq_of_isAlgClosed [CharZero k]
+`IsLeviDecomposition.exists_parabolicDefiningHopfIdeal_cocharacter_eq`. -/
+private theorem IsLeviDecomposition.exists_cocharacter_eq_of_isAlgClosed [CharZero k]
     (hG : reductiveCommHopfAlgProperty k G) (hP : IsParabolicOverAlgClosed k G P)
     (h : P.IsLeviDecomposition N M) {r : ℕ} (T : SplitMaximalTorus k G.obj r)
     (hMT : M ≤ T.definingIdeal) :
@@ -169,7 +169,7 @@ private theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq_of_isAlgClosed
     exact ⟨_, CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj h.le_right _
       (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ _ g),
       hg.conjCocharacter_cocharacter ψ⟩
-  refine ⟨μ, h.dynamic_eq_of_le ?_ ?_ ?_⟩
+  refine ⟨μ, h.parabolicDefiningHopfIdeal_eq_of_le ?_ ?_ ?_⟩
   · have : Algebra.Smooth k (G ⧸ P.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hP.smooth
     refine BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_prod
       Finset.univ_nonempty fun w _ ↦ ?_
@@ -188,11 +188,11 @@ private theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq_of_isAlgClosed
       fun _ ↦ DiagonalizableGroup.prod_comp_toMonoidHom_comp_eq_self _ ψ
     exact T.kerOfSurjective_coordinateMapOfLe hMT ▸ T.isMaximalTorus_definingIdeal.map_of_le hMT
 
-/-- **Parabolic subgroups containing a split maximal torus are dynamic.** Let `P = N ⋊ M` be a Levi
-decomposition of a parabolic subgroup of a reductive group `G` over a field of characteristic zero,
-and let `T` be a split maximal torus of `G` contained in `M`. Then there is a cocharacter `μ` of `T`
-with `P(μ) = P`, `Z(μ) = M` and `U(μ) = N`. -/
-theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq [CharZero k]
+/-- **Levi decompositions whose Levi factor contains a split maximal torus are dynamic.** Let
+`P = N ⋊ M` be a Levi decomposition of a parabolic subgroup of a reductive group `G` over a field of
+characteristic zero, and let `T` be a split maximal torus of `G` contained in `M`. Then there is a
+cocharacter `μ` of `T` with `P(μ) = P`, `Z(μ) = M` and `U(μ) = N`. -/
+theorem IsLeviDecomposition.exists_parabolicDefiningHopfIdeal_cocharacter_eq [CharZero k]
     (hG : reductiveCommHopfAlgProperty k G) (hP : IsParabolic k G.obj P)
     (h : P.IsLeviDecomposition N M) {r : ℕ} (T : SplitMaximalTorus k G.obj r)
     (hMT : M ≤ T.definingIdeal) :
@@ -205,7 +205,7 @@ theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq [CharZero k]
   have hTK : CommHopfAlgCat.baseChangeHopfIdeal (K := K) M ≤ (T.baseChange K).definingIdeal := by
     rw [T.definingIdeal_baseChange K]
     exact CommHopfAlgCat.baseChangeHopfIdeal_mono hMT
-  obtain ⟨μ, hμP, hμM, hμN⟩ := (h.baseChange K).exists_cocharacter_dynamic_eq_of_isAlgClosed
+  obtain ⟨μ, hμP, hμM, hμN⟩ := (h.baseChange K).exists_cocharacter_eq_of_isAlgClosed
     hG.baseChange ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k G.obj P).mp hP)
     (T.baseChange K) hTK
   -- The cocharacter `μ` of `T_K` is the base change of the cocharacter `μ` of `T`.
@@ -220,7 +220,7 @@ of a reductive group `G` over a field `k` of characteristic zero, and let `P = N
 decomposition over `k`. Then there is a cocharacter `l` of `G` over `k` with `P(l) = P`, `Z(l) = M`
 and `U(l) = N`. The group `G` need not contain a split maximal torus or a Borel subgroup
 over `k`. -/
-theorem IsLeviDecomposition.exists_dynamic_eq [CharZero k]
+theorem IsLeviDecomposition.exists_parabolicDefiningHopfIdeal_eq [CharZero k]
     (hG : reductiveCommHopfAlgProperty k G) (hP : IsParabolic k G.obj P)
     (h : P.IsLeviDecomposition N M) :
     ∃ l : G →ₐc[k] LaurentPolynomial k, parabolicDefiningHopfIdeal l = P ∧
@@ -235,7 +235,7 @@ theorem IsLeviDecomposition.exists_dynamic_eq [CharZero k]
   obtain ⟨S, hBS, hS⟩ := hB.exists_isMaximalTorus_ge
   obtain ⟨T', hMT, hT'⟩ := hK.exists_isMaximalTorus_ge_right hS (hPB.trans hBS)
   obtain ⟨T, hT⟩ := hT'.exists_splitMaximalTorus
-  obtain ⟨μ, hμP, hμM, -⟩ := hK.exists_cocharacter_dynamic_eq_of_isAlgClosed hG.baseChange hPK T
+  obtain ⟨μ, hμP, hμM, -⟩ := hK.exists_cocharacter_eq_of_isAlgClosed hG.baseChange hPK T
     (hMT.trans hT.ge)
   obtain ⟨g, hg⟩ := BialgHom.exists_comp_map_mkQuotient_centerDefiningIdeal_eq _
     ((toIdeal_le_toIdeal.mpr hμM.ge).trans (BialgHom.leviDefiningHopfIdeal_le_ker _)) hμM.le
@@ -259,7 +259,7 @@ theorem IsParabolic.exists_parabolicDefiningHopfIdeal_eq [CharZero k]
   have := hG.smooth
   obtain ⟨M, h⟩ := exists_isLeviDecomposition_unipotentRadical
     (hP.geometricallyConnected hG.geometricallyConnected)
-  obtain ⟨l, h1, -, h2⟩ := h.exists_dynamic_eq hG hP
+  obtain ⟨l, h1, -, h2⟩ := h.exists_parabolicDefiningHopfIdeal_eq hG hP
   exact ⟨l, h1, h2⟩
 
 /-- **A reductive group that is anisotropic modulo its center has no proper parabolic subgroup.**

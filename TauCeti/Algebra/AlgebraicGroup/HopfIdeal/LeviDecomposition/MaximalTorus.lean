@@ -13,9 +13,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
-import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.MultiplicativeType
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
@@ -83,13 +82,15 @@ private theorem IsLeviDecomposition.mkQuotient_projection_eq (h : P.IsLeviDecomp
     (x := toConv j.hom.toAlgHom) (y := toConv ((q ≫ r) ≫ j).hom.toAlgHom)).mpr
       (CommHopfAlgCat.mapDomain_eq_of_comp_eq ι (by rw [← Category.assoc, hιq]))
   rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι] at hjN
+  have hpj (y) : ((q ≫ r) ≫ j).hom y = j.hom (r.hom (q.hom y)) := by
+    rw [CommHopfAlgCat.comp_apply, CommHopfAlgCat.comp_apply]
   -- Both are points of `S`.
   have hjJ := mul_mem
     ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ J (.of k _) (toConv j.hom.toAlgHom)).mpr
       fun x hx ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx)
     (inv_mem ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ J (.of k _)
       (toConv ((q ≫ r) ≫ j).hom.toAlgHom)).mpr
-        fun x hx ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr (hJp x hx)))
+        fun x hx ↦ (hpj x).trans ((CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr (hJp x hx))))
   have hN' : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient
       (FiniteTypeCommHopfAlgCat.quotient G P).obj N') :=
     (unipotentCommHopfAlgProperty k).prop_of_iso
@@ -99,7 +100,9 @@ private theorem IsLeviDecomposition.mkQuotient_projection_eq (h : P.IsLeviDecomp
     (FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_multiplicativeType_of_unipotent
       (G := FiniteTypeCommHopfAlgCat.quotient G P) hJ hN' ▸
       (CommHopfAlgCat.quotientPointsSubgroup_sup _ J N' _).ge ⟨hjJ, hjN⟩)
-  exact (congr(($(mul_inv_eq_one.mp hj)).ofConv x)).symm
+  have hjx := congr(($(mul_inv_eq_one.mp hj)).ofConv x)
+  rw [ofConv_toConv, ofConv_toConv, BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, hpj] at hjx
+  exact hjx.symm
 
 /-- **A maximal torus of the reductive part of a Levi decomposition `P = N ⋊ M` is a maximal torus
 of `P`**, over any field. Here `T` is a closed subgroup of `G` contained in `M`, and its images in
@@ -128,18 +131,14 @@ theorem IsLeviDecomposition.isMaximalTorus_map_mkQuotient (h : P.IsLeviDecomposi
       (((CommHopfAlgCat.mkQuotient G.obj M).quotientIsoQuotientQuotient rfl hMT).symm ≪≫
         (CommHopfAlgCat.mkQuotient G.obj P).quotientIsoQuotientQuotient rfl
           (h.le_right.trans hMT))) hT.torus
-  -- The image in `M` of the larger torus `J` is a torus containing `T`.
-  have hTJ : T.map (CommHopfAlgCat.mkQuotient G.obj M).hom ≤ J.comap r.hom := by
-    refine ((isMaximalTorus_iff _ _ _).mp hT).2 _ ?_ fun x hx ↦ ?_
-    · rw [← CommHopfAlgCat.ker_comp_mkQuotient]
-      exact hJ.of_injective
-        (ObjectProperty.homMk (CommHopfAlgCat.imageι (r ≫ CommHopfAlgCat.mkQuotient _ J)))
-        (CommHopfAlgCat.imageι_injective _)
-    · have h1 := hqT _ (hJT (mem_comap.mp hx))
-      rwa [← CommHopfAlgCat.comp_apply, hrq] at h1
+  -- The image in `M` of the larger torus `J` contains `T`, so it is `T`.
+  have hTJ : J.comap r.hom = T.map (CommHopfAlgCat.mkQuotient G.obj M).hom := by
+    refine hT.comap_eq_of_comap_le r hJ fun x hx ↦ ?_
+    have h1 := hqT _ (hJT (mem_comap.mp hx))
+    rwa [← CommHopfAlgCat.comp_apply, hrq, CommHopfAlgCat.id_apply] at h1
   -- So `J` contains its projection to `M`, hence `J` lies in `M` and in `T`.
   have hjT (x) (hx : x ∈ T.map (CommHopfAlgCat.mkQuotient G.obj P).hom) : r.hom (q.hom x) ∈ J :=
-    mem_comap.mp (hTJ (hqT x hx))
+    mem_comap.mp (hTJ.ge (hqT x hx))
   refine fun x hx ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mp ?_
   rw [← h.mkQuotient_projection_eq hJ.multiplicativeType (fun y hy ↦ hjT y (hJT hy)) x]
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr (hjT x hx)

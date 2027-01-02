@@ -52,7 +52,7 @@ weight `χ`, then it has weight `⟨χ, ψ⟩` for the action of `𝔾ₘ` by co
   coaction of `D(X)`, evaluated at the generic point of `ψ`.
 * `BialgHom.conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq`: conjugation by `λ` on a
   function of weight `χ` for `D(X)`.
-* `BialgHom.induction_conjugation_weight`: induction on functions as sums of weight vectors.
+* `BialgHom.conjugation_weight_induction_on`: induction on functions as sums of weight vectors.
 * `BialgHom.adjointWeightSpace_cocharacter` and `BialgHom.iSup_adjointWeightSpace_cocharacter`:
   the `λ`-weight spaces and their sums in terms of the `D(X)`-weight spaces.
 * `BialgHom.adjointWeightSpace_cocharacter_eq_bot_iff`: a nonzero integer `n` is not a `λ`-weight
@@ -144,7 +144,7 @@ theorem conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq {h : H} {χ :
 an induction principle: a property of functions holds for all of them if it is additive and holds
 for the weight vectors. -/
 @[elab_as_elim]
-theorem induction_conjugation_weight {p : H → Prop} (h : H) (zero : p 0)
+theorem conjugation_weight_induction_on {p : H → Prop} (h : H) (zero : p 0)
     (add : ∀ x y, p x → p y → p (x + y))
     (weight : ∀ x χ, conjugationCoactAlgHom π x = x ⊗ₜ MonoidAlgebra.single χ 1 → p x) : p h := by
   let := conjugationComoduleAlgebra π

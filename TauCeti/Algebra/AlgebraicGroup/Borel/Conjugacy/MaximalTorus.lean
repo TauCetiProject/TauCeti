@@ -69,8 +69,9 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
 * `TauCeti.HopfIdeal.IsMaximalTorus.le_of_isNormal`: a maximal torus contains every normal torus.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq`: two maximal
   tori of `G` inside a closed subgroup are conjugate by one of its rational points.
-* `TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelOverAlgClosed_le_of_le`: in a closed subgroup that
-  contains a Borel subgroup of `G`, every maximal torus lies in a Borel subgroup of `G`.
+* `TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelOverAlgClosed_le_of_le`: if a closed subgroup `P`
+  contains a Borel subgroup of `G`, then every maximal torus of `G` contained in `P` lies in a Borel
+  subgroup of `G` contained in `P`.
 * `TauCeti.HopfIdeal.IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate`: the maximal tori are
   exactly the conjugates of any one of them.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a

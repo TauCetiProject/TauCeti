@@ -21,7 +21,7 @@ product, `P(λ) = U(λ) ⋊ Z(λ)`. This file compares the two: if `P(λ) ⊆ P`
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsLeviDecomposition.dynamic_eq_of_le`: the comparison.
+* `TauCeti.HopfIdeal.IsLeviDecomposition.parabolicDefiningHopfIdeal_eq_of_le`: the comparison.
 
 ## References
 
@@ -42,7 +42,7 @@ variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} {P N M :
 and let `l` be a cocharacter with `P(l) ⊆ P`, `N ⊆ U(l)` and `M ⊆ Z(l)`. Then `P(l) = P`,
 `Z(l) = M` and `U(l) = N`. The hypotheses are stated for Hopf ideals, which reverse the
 inclusions. -/
-theorem IsLeviDecomposition.dynamic_eq_of_le (h : P.IsLeviDecomposition N M)
+theorem IsLeviDecomposition.parabolicDefiningHopfIdeal_eq_of_le (h : P.IsLeviDecomposition N M)
     {l : G →ₐc[k] LaurentPolynomial k} (hP : P ≤ parabolicDefiningHopfIdeal l)
     (hN : l.unipotentDefiningHopfIdeal ≤ N) (hM : leviDefiningHopfIdeal l ≤ M) :
     parabolicDefiningHopfIdeal l = P ∧ leviDefiningHopfIdeal l = M ∧
@@ -64,21 +64,18 @@ theorem IsLeviDecomposition.dynamic_eq_of_le (h : P.IsLeviDecomposition N M)
         l.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal A (hNA A hn))
       (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj
         (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) A (hMA A hm))
-  have hdisj (A : CommAlgCat.{u} k) {g : HopfAlgebra.points (R := k) (H := G) A}
-      (h1 : g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj l.unipotentDefiningHopfIdeal A)
-      (h2 : g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (leviDefiningHopfIdeal l) A) :
-      g = 1 :=
-    Subgroup.mem_bot.mp ((unipotent_inf_levi (A := A) (l := l)).le ⟨(hU A).le h1, (hZ A).le h2⟩)
   refine ⟨hPl, le_antisymm hM (hle fun A z hz ↦ ?_), le_antisymm hN (hle fun A u hu ↦ ?_)⟩
   · obtain ⟨⟨n, m⟩, ⟨hn, hm, rfl⟩, -⟩ := h.existsUnique_mul_eq A z
       (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj
         (hPl.ge.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)) A hz)
-    have hn1 : n = 1 := hdisj A (hNA A hn) ((Subgroup.mul_mem_cancel_right _ (hMA A hm)).mp hz)
+    have hn1 : n = 1 := eq_one_of_mem_unipotent_of_mem_levi ((hU A).le (hNA A hn))
+      ((hZ A).le ((Subgroup.mul_mem_cancel_right _ (hMA A hm)).mp hz))
     simpa [hn1] using hm
   · obtain ⟨⟨n, m⟩, ⟨hn, hm, rfl⟩, -⟩ := h.existsUnique_mul_eq A u
       (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj
         (hPl.ge.trans l.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal) A hu)
-    have hm1 : m = 1 := hdisj A ((Subgroup.mul_mem_cancel_left _ (hNA A hn)).mp hu) (hMA A hm)
+    have hm1 : m = 1 := eq_one_of_mem_unipotent_of_mem_levi
+      ((hU A).le ((Subgroup.mul_mem_cancel_left _ (hNA A hn)).mp hu)) ((hZ A).le (hMA A hm))
     simpa [hm1] using hn
 
 end TauCeti.HopfIdeal
