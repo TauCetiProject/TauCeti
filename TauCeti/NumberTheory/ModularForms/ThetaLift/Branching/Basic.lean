@@ -33,6 +33,8 @@ shift of the last lift.
 * `TauCeti.ThetaLift.definiteTopDiagram`, `TauCeti.ThetaLift.definiteBottomDiagram`: the Young
   diagrams of the definite weights.
 * `TauCeti.ThetaLift.definiteShift`: the determinant shift of the last lift.
+* `TauCeti.ThetaLift.branchingCellBound`: an explicit bound for the cells counted in the norm
+  bound of a branching map.
 
 ## Main results
 
@@ -43,8 +45,12 @@ shift of the last lift.
   `0 < k`, `0 < step`, `step ≤ g` and `k / 2 + g ≤ κ₁`.
 * `TauCeti.ThetaLift.definiteTopWeight_eq_rowLen_definiteTopDiagram` (and the bottom analogue):
   the definite weights are their diagrams twisted by the shift.
+* `TauCeti.ThetaLift.rowLen_definiteBottomDiagram_eq_dropRows`: the rows of the bottom diagram
+  split into the shifted rows of the shortened columns and the rows of the kept columns.
 * `TauCeti.ThetaLift.definiteColumnCount_zero_of_lt`,
   `TauCeti.ThetaLift.branchColumnCount_definite_le`: vanishing and bounds of the column counts.
+* `TauCeti.ThetaLift.sum_card_filter_cells_definiteBottomDiagram_le`: the cells of the bottom
+  diagrams in columns of height `k ≤ h < N` are at most `TauCeti.ThetaLift.branchingCellBound`.
 
 ## Provenance
 
@@ -440,19 +446,13 @@ theorem branchColumnCount_definite_le {k step m a g κ₁ h : ℕ} (hk : k ≤ h
   simp only [definiteColumnCount_def, h1, ↓reduceIte, ite_self, zero_add]
   have hsum (t B : ℕ) (f : ℕ → ℕ) (hf : ∀ j ∈ range (m + 1), t = k + j * (2 * step) → f j ≤ B) :
       ∑ j ∈ range (m + 1), (if t = k + j * (2 * step) then f j else 0) ≤ B := by
-    by_cases hex : ∃ j ∈ range (m + 1), t = k + j * (2 * step)
-    · obtain ⟨j₀, hj₀, ht⟩ := hex
-      rw [sum_eq_single j₀]
-      · simp only [ht, ↓reduceIte]
-        exact hf j₀ hj₀ ht
-      · intro j _ hne
-        refine ite_eq_right_iff.mpr fun htj ↦ absurd ?_ hne
-        have : j * (2 * step) = j₀ * (2 * step) := by omega
-        exact Nat.eq_of_mul_eq_mul_right (by omega) this
-      · intro hnot
-        exact absurd hj₀ hnot
-    · rw [sum_eq_zero fun j hj ↦ ite_eq_right_iff.mpr fun htj ↦ absurd ⟨j, hj, htj⟩ hex]
-      exact Nat.zero_le B
+    calc ∑ j ∈ range (m + 1), (if t = k + j * (2 * step) then f j else 0)
+        ≤ ∑ j ∈ range (m + 1), (if t = k + j * (2 * step) then B else 0) :=
+          sum_le_sum fun j hj ↦ by split_ifs with htj <;> [exact hf j hj htj; exact le_rfl]
+      _ ≤ B := by
+          rw [sum_ite_zero _ _ fun i _ j _ hi hj ↦
+            Nat.eq_of_mul_eq_mul_right (m := 2 * step) (by omega) (by omega)]
+          split_ifs <;> simp
   calc _ ≤ (g - step) + 2 * (g - step) :=
         add_le_add (hsum h (g - step) _ fun _ _ _ ↦ le_rfl)
           (hsum (h + 1) (2 * (g - step)) _ fun j _ hj ↦ by
@@ -460,5 +460,59 @@ theorem branchColumnCount_definite_le {k step m a g κ₁ h : ℕ} (hk : k ≤ h
             · subst hj0; rw [zero_mul] at hj; omega
             · exact le_rfl)
     _ = 3 * (g - step) := by ring
+
+/-- The row `i` of the bottom diagram is the row `i + 1` of the diagram of the shortened columns
+plus the row `i` of the diagram of the kept columns. -/
+theorem rowLen_definiteBottomDiagram_eq_dropRows (k step m a g κ₁ i : ℕ) :
+    (definiteBottomDiagram k step m a g κ₁).rowLen i =
+      ((YoungDiagram.ofColCounts (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
+        definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h -
+          definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h).dropRows 1).rowLen i +
+      (YoungDiagram.ofColCounts (k + (m + 1) * (2 * step) - 1 + 1)
+        (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))).rowLen i := by
+  rw [rowLen_definiteBottomDiagram, YoungDiagram.rowLen_dropRows, YoungDiagram.rowLen_ofColCounts,
+    YoungDiagram.rowLen_ofColCounts, add_comm 1 i]
+  simp only [branchColumnCount_def, sum_add_distrib]
+  rw [add_comm]
+  congr 1
+  · simpa only [Ico_add_one_left_eq_Ioo] using sum_Ico_add' (fun h ↦
+      definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h -
+        definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h) (i + 1)
+          (k + (m + 1) * (2 * step) - 1) 1
+  · refine sum_subset (Ioo_subset_Ioo_right (Nat.le_succ _)) fun h hh hout ↦ ?_
+    -- the extra height is the bottom rank, which lies above `i`, so the final rank is positive
+    simp only [mem_Ioo] at hh hout
+    obtain rfl : h = k + (m + 1) * (2 * step) - 1 := by omega
+    exact definiteColumnCount_pred_finalRank (by omega) _ _
+
+/-- The explicit bound `c * (N * (N * B))` for the cells counted in the norm bound of a branching
+map, with `c` the number of places, `N = k + (m + 1) * (2 * step) - 1` the bottom rank and
+`B = 3 * (g - step)` the bound for the bottom column counts at the positive heights
+`k ≤ h < N`. -/
+def branchingCellBound (c k step m g : ℕ) : ℕ :=
+  c * ((k + (m + 1) * (2 * step) - 1) *
+    ((k + (m + 1) * (2 * step) - 1) * (3 * (g - step))))
+
+/-- The cell bound is `c * (N * (N * B))`, `N` the bottom rank and `B = 3 * (g - step)` the
+column bound. -/
+theorem branchingCellBound_def (c k step m g : ℕ) :
+    branchingCellBound c k step m g = c * ((k + (m + 1) * (2 * step) - 1) *
+      ((k + (m + 1) * (2 * step) - 1) * (3 * (g - step)))) := (rfl)
+
+/-- **Explicit bound for the norm count.** Summed over the places, at most
+`branchingCellBound |Φ| k step m g` cells of the bottom diagrams lie in columns of height
+`k ≤ h < N`, `N = k + (m + 1) * (2 * step) - 1` the bottom rank. -/
+theorem sum_card_filter_cells_definiteBottomDiagram_le {Φ : Type*} [Fintype Φ]
+    (k step m g : ℕ) (a κ₁ : Φ → ℕ) :
+    ∑ τ, ((definiteBottomDiagram k step m (a τ) g (κ₁ τ)).cells.filter fun x ↦
+        k ≤ (definiteBottomDiagram k step m (a τ) g (κ₁ τ)).colLen x.2 ∧
+          (definiteBottomDiagram k step m (a τ) g (κ₁ τ)).colLen x.2 <
+            k + (m + 1) * (2 * step) - 1).card ≤
+      branchingCellBound (Fintype.card Φ) k step m g := by
+  rw [branchingCellBound_def, ← smul_eq_mul, ← card_univ]
+  refine sum_le_card_nsmul _ _ _ fun τ _ ↦ ?_
+  rw [definiteBottomDiagram_def]
+  exact YoungDiagram.card_filter_cells_ofColCounts_le fun h hk hh hlt ↦
+    branchColumnCount_definite_le hk hh hlt
 
 end TauCeti.ThetaLift

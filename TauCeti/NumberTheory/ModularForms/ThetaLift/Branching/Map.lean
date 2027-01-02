@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.OfColCounts
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.Branching
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Branching.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Product
 
 /-!
@@ -24,8 +24,6 @@ exponent, with bounded Gram norm, whose complex multiples are all the maps equiv
 
 ## Main definitions
 
-* `TauCeti.ThetaLift.branchingCellBound`: an explicit bound for the cells counted in the norm
-  bound.
 * `TauCeti.ThetaLift.IsBranchingMap`: an integer matrix is a branching map.
 * `TauCeti.ThetaLift.branching`: the branching map.
 
@@ -37,10 +35,9 @@ exponent, with bounded Gram norm, whose complex multiples are all the maps equiv
 * `TauCeti.ThetaLift.IsBranchingMap.mul_prodSchurRep_diagonal_glBlockSucc`,
   `TauCeti.ThetaLift.IsBranchingMap.mul_prodSchurRep_glBlockSucc`: a branching map is
   equivariant for `diag(g, z)` and for `g ↦ diag(g, 1)` over commutative rings in any universe.
-* `TauCeti.ThetaLift.sum_card_filter_cells_definiteBottomDiagram_le`: the cells counted in the
-  norm bound are at most `TauCeti.ThetaLift.branchingCellBound`.
-* `TauCeti.ThetaLift.pow_branchingCellBound_le_exp`: the resulting constant is at most
-  `exp (x ^ 70)` under explicit size conditions on the parameters.
+* `TauCeti.ThetaLift.pow_branchingCellBound_le_exp`: the constant from
+  `TauCeti.ThetaLift.branchingCellBound` is at most `exp (x ^ 70)` under explicit size conditions
+  on the parameters.
 * `TauCeti.ThetaLift.IsBranchingMap.gram_le_of_pow_le`: the Gram bound with any constant
   `C ≥ ((L ^ L) ^ 3) ^ 2`, `L = branchingCellBound |Φ| k step m g`.
 * `TauCeti.ThetaLift.IsBranchingMap.gram_le_exp`: the `exp (x ^ 70)` Gram bound under explicit
@@ -68,20 +65,6 @@ public section
 open Finset Matrix YoungDiagram TauCeti.DualWeylModule
 
 namespace TauCeti.ThetaLift
-
-/-- The explicit bound `c * (N * (N * B))` for the cells counted in the norm bound of a branching
-map, with `c` the number of places, `N = k + (m + 1) * (2 * step) - 1` the bottom rank and
-`B = 3 * (g - step)` the bound for the bottom column counts at the positive heights
-`k ≤ h < N`. -/
-def branchingCellBound (c k step m g : ℕ) : ℕ :=
-  c * ((k + (m + 1) * (2 * step) - 1) *
-    ((k + (m + 1) * (2 * step) - 1) * (3 * (g - step))))
-
-/-- The cell bound is `c * (N * (N * B))`, `N` the bottom rank and `B = 3 * (g - step)` the
-column bound. -/
-theorem branchingCellBound_def (c k step m g : ℕ) :
-    branchingCellBound c k step m g = c * ((k + (m + 1) * (2 * step) - 1) *
-      ((k + (m + 1) * (2 * step) - 1) * (3 * (g - step)))) := (rfl)
 
 /-- **The cell bound is small.** If `16 ≤ x`, `c ≤ x ^ 12`, the bottom rank
 `N = k + (m + 1) * (2 * step) - 1` is at most `x ^ 6` and `g ≤ x ^ 41`, then
@@ -120,46 +103,7 @@ theorem pow_branchingCellBound_le_exp {c k step m g : ℕ} {x : ℝ} (hx : 16 �
     _ ≤ x ^ 4 * x ^ 66 := by gcongr; linarith
     _ = x ^ 70 := by ring
 
-/-- The row `i` of the bottom diagram is the row `i + 1` of the diagram of the shortened columns
-plus the row `i` of the diagram of the kept columns. -/
-private theorem rowLen_definiteBottomDiagram_eq_dropRows (k step m a g κ₁ i : ℕ) :
-    (definiteBottomDiagram k step m a g κ₁).rowLen i =
-      ((ofColCounts (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
-        definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h -
-          definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h).dropRows 1).rowLen i +
-      (ofColCounts (k + (m + 1) * (2 * step) - 1 + 1)
-        (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))).rowLen i := by
-  rw [rowLen_definiteBottomDiagram, rowLen_dropRows, rowLen_ofColCounts, rowLen_ofColCounts,
-    add_comm 1 i]
-  simp only [branchColumnCount_def, sum_add_distrib]
-  rw [add_comm]
-  congr 1
-  · simpa only [Ico_add_one_left_eq_Ioo] using sum_Ico_add' (fun h ↦
-      definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h -
-        definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h) (i + 1)
-          (k + (m + 1) * (2 * step) - 1) 1
-  · refine sum_subset (Ioo_subset_Ioo_right (Nat.le_succ _)) fun h hh hout ↦ ?_
-    -- the extra height is the bottom rank, which lies above `i`, so the final rank is positive
-    simp only [mem_Ioo] at hh hout
-    obtain rfl : h = k + (m + 1) * (2 * step) - 1 := by omega
-    exact definiteColumnCount_pred_finalRank (by omega) _ _
-
 variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] (k step m g : ℕ) (a κ₁ : Φ → ℕ)
-
-omit [DecidableEq Φ] in
-/-- **Explicit bound for the norm count.** Summed over the places, at most
-`branchingCellBound |Φ| k step m g` cells of the bottom diagrams lie in columns of height
-`k ≤ h < N`, `N = k + (m + 1) * (2 * step) - 1` the bottom rank. -/
-theorem sum_card_filter_cells_definiteBottomDiagram_le :
-    ∑ τ, ((definiteBottomDiagram k step m (a τ) g (κ₁ τ)).cells.filter fun x ↦
-        k ≤ (definiteBottomDiagram k step m (a τ) g (κ₁ τ)).colLen x.2 ∧
-          (definiteBottomDiagram k step m (a τ) g (κ₁ τ)).colLen x.2 <
-            k + (m + 1) * (2 * step) - 1).card ≤
-      branchingCellBound (Fintype.card Φ) k step m g := by
-  rw [branchingCellBound_def, ← smul_eq_mul, ← card_univ]
-  refine sum_le_card_nsmul _ _ _ fun τ _ ↦ ?_
-  rw [definiteBottomDiagram_def]
-  exact card_filter_cells_ofColCounts_le fun h hk hh hlt ↦ branchColumnCount_definite_le hk hh hlt
 
 variable [∀ τ, DecidableEq (BoundedSSYT (k + (m + 1) * (2 * step) - 1 + 1)
     (definiteTopDiagram k step m (a τ) g (κ₁ τ)))]

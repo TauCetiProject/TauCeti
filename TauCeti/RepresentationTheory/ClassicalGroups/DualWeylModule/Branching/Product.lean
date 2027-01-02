@@ -326,7 +326,7 @@ theorem exists_int_prodBranchingMatrix.{u} [DecidableEq Φ] {N : Φ → ℕ} {γ
 `prodSchurRep` at `diag(g, z)` with character `∏ τ, z τ ^ n τ` over every commutative ring in
 `Type`, then it satisfies the same equivariance over every commutative ring `T` in any universe. -/
 theorem mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type [DecidableEq Φ] {N : Φ → ℕ}
-    {ν κ₀ : Φ → YoungDiagram} {e n : Φ → ℤ}
+    {ν κ₀ : Φ → YoungDiagram} {e e₀ n : Φ → ℤ}
     [∀ τ, DecidableEq (BoundedSSYT (N τ + 1) (ν τ))]
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (κ₀ τ))]
     {br : Matrix (∀ τ, BoundedSSYT (N τ) (κ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (ν τ)) ℤ}
@@ -336,7 +336,7 @@ theorem mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type [DecidableEq Φ] {N
             (fun τ ↦ Matrix.GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) *
               glBlockSucc R (N τ) (x τ)) : Matrix _ _ R) =
         (∏ τ, ((z τ ^ n τ : Rˣ) : R)) •
-          ((prodSchurRep (R := R) (N := N) κ₀ e x : Matrix _ _ R) *
+          ((prodSchurRep (R := R) (N := N) κ₀ e₀ x : Matrix _ _ R) *
             br.map (Int.castRingHom R)))
     (T : Type*) [CommRing T] (x : ∀ τ, GL (Fin (N τ)) T) (z : Φ → Tˣ) :
     br.map (Int.castRingHom T) *
@@ -344,7 +344,7 @@ theorem mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type [DecidableEq Φ] {N
           (fun τ ↦ Matrix.GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) *
             glBlockSucc T (N τ) (x τ)) : Matrix _ _ T) =
       (∏ τ, ((z τ ^ n τ : Tˣ) : T)) •
-        ((prodSchurRep (R := T) (N := N) κ₀ e x : Matrix _ _ T) *
+        ((prodSchurRep (R := T) (N := N) κ₀ e₀ x : Matrix _ _ T) *
           br.map (Int.castRingHom T)) := by
   let eqv := Fintype.equivFin Φ
   let dims : Fin (Fintype.card Φ) ⊕ Fin (Fintype.card Φ) → ℕ :=
@@ -361,8 +361,7 @@ theorem mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type [DecidableEq Φ] {N
   choose y hy using hlift
   let w (τ : Φ) : Rˣ := Matrix.GeneralLinearGroup.det (lifts (.inr (eqv τ)))
   have hw (τ : Φ) : Units.map (φ.toRingHom : R →* T) (w τ) = z τ := by
-    change Units.map (φ.toRingHom : R →* T) (Matrix.GeneralLinearGroup.det (lifts (.inr (eqv τ))))
-      = z τ
+    dsimp only [w]
     rw [← Matrix.GeneralLinearGroup.map_det, hlifts (.inr (eqv τ))]
     exact (det_diagGL (fun _ : Fin 1 ↦ z (eqv.symm (eqv τ)))).trans (by simp)
   obtain rfl : x = fun τ ↦ Matrix.GeneralLinearGroup.map φ.toRingHom (y τ) :=
@@ -390,7 +389,7 @@ theorem mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type [DecidableEq Φ] {N
 `diag(g, z)` over every commutative ring in `Type`, then it intertwines `g ↦ prodSchurRep (diag(g,
 1))` with `prodSchurRep` over every commutative ring `T` in any universe. -/
 theorem mul_prodSchurRep_glBlockSucc_of_forall_type [DecidableEq Φ] {N : Φ → ℕ}
-    {ν κ₀ : Φ → YoungDiagram} {e n : Φ → ℤ}
+    {ν κ₀ : Φ → YoungDiagram} {e e₀ n : Φ → ℤ}
     [∀ τ, DecidableEq (BoundedSSYT (N τ + 1) (ν τ))]
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (κ₀ τ))]
     {br : Matrix (∀ τ, BoundedSSYT (N τ) (κ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (ν τ)) ℤ}
@@ -400,13 +399,13 @@ theorem mul_prodSchurRep_glBlockSucc_of_forall_type [DecidableEq Φ] {N : Φ →
             (fun τ ↦ Matrix.GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) *
               glBlockSucc R (N τ) (x τ)) : Matrix _ _ R) =
         (∏ τ, ((z τ ^ n τ : Rˣ) : R)) •
-          ((prodSchurRep (R := R) (N := N) κ₀ e x : Matrix _ _ R) *
+          ((prodSchurRep (R := R) (N := N) κ₀ e₀ x : Matrix _ _ R) *
             br.map (Int.castRingHom R)))
     (T : Type*) [CommRing T] (x : ∀ τ, GL (Fin (N τ)) T) :
     br.map (Int.castRingHom T) *
         (prodSchurRep (R := T) (N := fun τ ↦ N τ + 1) ν e
           (fun τ ↦ glBlockSucc T (N τ) (x τ)) : Matrix _ _ T) =
-      (prodSchurRep (R := T) (N := N) κ₀ e x : Matrix _ _ T) *
+      (prodSchurRep (R := T) (N := N) κ₀ e₀ x : Matrix _ _ T) *
         br.map (Int.castRingHom T) := by
   have h1 (τ : Φ) : (Fin.snoc (1 : Fin (N τ) → Tˣ) 1 : Fin (N τ + 1) → Tˣ) = 1 :=
     Fin.snoc_init_self 1
