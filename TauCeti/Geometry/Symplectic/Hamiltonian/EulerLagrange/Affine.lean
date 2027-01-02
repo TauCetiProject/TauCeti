@@ -87,6 +87,7 @@ theorem factorsThrough_linearLagrangianEnergy_affineLagrangian :
   exact congrArg U (by simpa using congrArg Prod.fst h)
 
 /-- The Hamiltonian on the graph of the one-form is the potential. -/
+@[simp]
 theorem legendreImageHamiltonian_affineLagrangian
     (z : range (linearLegendreMap (affineLagrangian α U))) :
     legendreImageHamiltonian (factorsThrough_linearLagrangianEnergy_affineLagrangian α U) z =
@@ -117,8 +118,9 @@ theorem diracMomentum_apply (ψ v : S) :
 /-- Complex extension recovers the full temporal covector from the real momentum. -/
 @[simp]
 theorem extendRCLike_diracMomentum (ψ : S) :
-    (diracMomentum ψ).extendRCLike = I • innerSL ℂ ψ :=
-  (StrongDual.extendRCLikeₗ (𝕜 := ℂ)).apply_symm_apply _
+    (diracMomentum ψ).extendRCLike = I • innerSL ℂ ψ := by
+  simpa only [diracMomentum, StrongDual.extendRCLikeₗ_apply] using
+    (StrongDual.extendRCLikeₗ (𝕜 := ℂ)).apply_symm_apply (I • innerSL ℂ ψ)
 
 /-- Real density for an ordinary commuting spinor, with fixed spatial and mass terms. -/
 def diracLagrangian (U : S → ℝ) : S × S → ℝ :=
@@ -134,6 +136,13 @@ theorem linearLegendreMap_diracLagrangian (U : S → ℝ) (x : S × S) :
     linearLegendreMap (diracLagrangian U) x = (x.1, diracMomentum x.1) :=
   linearLegendreMap_affineLagrangian diracMomentum U x
 
+/-- A phase point satisfies the commuting Dirac primary constraint precisely when its
+momentum is the real Dirac covector of the spinor. -/
+@[simp↓]
+theorem mem_range_linearLegendreMap_diracLagrangian (U : S → ℝ) {z : S × StrongDual ℝ S} :
+    z ∈ range (linearLegendreMap (diracLagrangian U)) ↔ z.2 = diracMomentum z.1 := by
+  rw [diracLagrangian, range_linearLegendreMap_affineLagrangian, mem_ofPred_eq]
+
 /-- The real Dirac energy is independent of the time velocity on each momentum fibre. -/
 theorem factorsThrough_linearLagrangianEnergy_diracLagrangian (U : S → ℝ) :
     Function.FactorsThrough (linearLagrangianEnergy (diracLagrangian U))
@@ -141,6 +150,7 @@ theorem factorsThrough_linearLagrangianEnergy_diracLagrangian (U : S → ℝ) :
   factorsThrough_linearLagrangianEnergy_affineLagrangian diracMomentum U
 
 /-- On the primary constraint set only the velocity-independent potential remains. -/
+@[simp]
 theorem legendreImageHamiltonian_diracLagrangian (U : S → ℝ)
     (z : range (linearLegendreMap (diracLagrangian U))) :
     legendreImageHamiltonian (factorsThrough_linearLagrangianEnergy_diracLagrangian U) z =

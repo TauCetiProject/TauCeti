@@ -56,16 +56,25 @@ theorem linearLegendreMap_quadraticInteractionLagrangian (g : ℝ) (x : E × E) 
   rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential,
     linearLegendreMap_kinetic_sub_potential]
 
+/-- At zero effective mass the primary constraint consists exactly of zero momenta. -/
+theorem mem_range_linearLegendreMap_quadraticInteractionLagrangian_of_eq_zero
+    {g : ℝ} (hg : 1 + 2 * g = 0) {z : E × StrongDual ℝ E} :
+    z ∈ range (linearLegendreMap (quadraticInteractionLagrangian g)) ↔ z.2 = 0 := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    rw [linearLegendreMap_quadraticInteractionLagrangian, hg, zero_smul]
+  · intro hz
+    refine ⟨(z.1, 0), ?_⟩
+    rw [linearLegendreMap_quadraticInteractionLagrangian, hg, zero_smul]
+    exact Prod.ext rfl hz.symm
+
 /-- The energy is half the momentum-velocity pairing. -/
 theorem linearLagrangianEnergy_quadraticInteractionLagrangian (g : ℝ) (x : E × E) :
     linearLagrangianEnergy (quadraticInteractionLagrangian g) x =
       (linearLegendreMap (quadraticInteractionLagrangian g) x).2 x.2 / 2 := by
-  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential,
-    linearLagrangianEnergy_kinetic_sub_potential,
-    linearLegendreMap_kinetic_sub_potential]
-  simp only [Pi.zero_apply, add_zero, smul_apply, innerSL_apply_apply, smul_eq_mul,
-    real_inner_self_eq_norm_sq]
-  ring
+  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential]
+  simpa only [Pi.zero_apply, sub_zero] using
+    linearLagrangianEnergy_sub_eq_half_pairing_kinetic_sub_potential (1 + 2 * g) 0 x
 
 /-- The energy descends for every coupling, even at vanishing effective mass. -/
 theorem factorsThrough_linearLagrangianEnergy_quadraticInteractionLagrangian (g : ℝ) :
@@ -83,30 +92,29 @@ theorem norm_sq_eq_mul_legendreImageHamiltonian_quadraticInteractionLagrangian
       2 * (1 + 2 * g) *
         legendreImageHamiltonian
           (factorsThrough_linearLagrangianEnergy_quadraticInteractionLagrangian g) z := by
-  obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-  rw [legendreImageHamiltonian_rangeFactorization, subtypeVal_rangeFactorization,
-    quadraticInteractionLagrangian_eq_kinetic_sub_potential,
-    norm_sq_linearLegendreMap_kinetic_sub_potential,
-    Pi.zero_apply, sub_zero]
+  revert z
+  generalize factorsThrough_linearLagrangianEnergy_quadraticInteractionLagrangian (E := E) g = h
+  revert h
+  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential]
+  intro h z
+  simpa only [Pi.zero_apply, sub_zero] using
+    norm_sq_snd_eq_mul_sub_of_kinetic_sub_potential (1 + 2 * g) 0 z
 
 /-- On the Legendre image the Hamiltonian vanishes exactly at zero momentum, for every
 coupling `g`, including `g = -1/2`. -/
-@[simp]
+@[simp↓]
 theorem legendreImageHamiltonian_quadraticInteractionLagrangian_eq_zero_iff
     (z : range (linearLegendreMap (quadraticInteractionLagrangian (E := E) g))) :
     legendreImageHamiltonian
         (factorsThrough_linearLagrangianEnergy_quadraticInteractionLagrangian g) z = 0 ↔
       z.val.2 = 0 := by
-  constructor
-  · intro hz
-    have he := norm_sq_eq_mul_legendreImageHamiltonian_quadraticInteractionLagrangian g z
-    rw [hz, mul_zero] at he
-    simpa using he
-  · obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-    rw [subtypeVal_rangeFactorization, legendreImageHamiltonian_rangeFactorization,
-      linearLagrangianEnergy_quadraticInteractionLagrangian]
-    intro hz
-    rw [hz, zero_apply, zero_div]
+  revert z
+  generalize factorsThrough_linearLagrangianEnergy_quadraticInteractionLagrangian (E := E) g = h
+  revert h
+  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential]
+  intro h z
+  simpa only [Pi.zero_apply] using
+    legendreImageHamiltonian_kinetic_sub_potential_eq_potential_iff (1 + 2 * g) 0 z
 
 /-- Exact error in evaluating the interaction at the free velocity. At a free momentum p the
 squared norm of that velocity is `‖p‖²`. -/
@@ -122,7 +130,7 @@ theorem legendreImageHamiltonian_quadraticInteractionLagrangian_sub_eq_mul
 
 /-- At a nonzero admissible momentum the free substitution is correct only for zero
 coupling. -/
-@[simp]
+@[simp↓]
 theorem legendreImageHamiltonian_quadraticInteractionLagrangian_eq_sub_iff
     (z : range (linearLegendreMap (quadraticInteractionLagrangian (E := E) g))) :
     legendreImageHamiltonian

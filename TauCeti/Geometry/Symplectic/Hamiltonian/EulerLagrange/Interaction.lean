@@ -40,6 +40,11 @@ theorem linearLegendreMap_add_comp_fst (L : E × E → ℝ) (U : E → ℝ) :
   rw [linearLegendreMap_snd, linearLegendreMap_snd]
   exact fderiv_add_const (f := fun v ↦ L (x.1, v)) (U x.1)
 
+/-- A velocity-independent interaction preserves the primary constraint set. -/
+theorem range_linearLegendreMap_add_comp_fst (L : E × E → ℝ) (U : E → ℝ) :
+    range (linearLegendreMap (fun x ↦ L x + U x.1)) = range (linearLegendreMap L) := by
+  rw [linearLegendreMap_add_comp_fst]
+
 /-- For densities differentiable in the time velocity, equality of momenta characterizes
 velocity-independent interactions. No regularity in the configuration is needed. -/
 theorem linearLegendreMap_eq_iff_exists_add_comp_fst
@@ -91,24 +96,33 @@ theorem factorsThrough_linearLagrangianEnergy_add_comp_fst_iff (L : E × E → �
   have he : x.1 = y.1 := by simpa using congrArg Prod.fst h
   rw [he, sub_left_inj]
 
-/-- At the same admissible phase point the Hamiltonian interaction is the negative of the
-Lagrangian interaction. This also holds for a singular kinetic term. -/
+/-- For two points of the respective Legendre images with the same underlying phase
+coordinates, the Hamiltonian changes by the negative of the interaction. -/
+theorem legendreImageHamiltonian_add_comp_fst_of_eq
+    (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
+    (U : E → ℝ) (z : range (linearLegendreMap L))
+    (z' : range (linearLegendreMap (fun x ↦ L x + U x.1))) (he : z'.val = z.val) :
+    legendreImageHamiltonian ((factorsThrough_linearLagrangianEnergy_add_comp_fst_iff L U).mpr h)
+      z' = legendreImageHamiltonian h z - U z.val.1 := by
+  obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
+  rw [subtypeVal_rangeFactorization] at he
+  have hz : rangeFactorization (linearLegendreMap (fun y ↦ L y + U y.1)) x = z' :=
+    (rangeFactorization_eq_iff x z').mpr ((congrFun (linearLegendreMap_add_comp_fst L U) x).trans
+      he.symm)
+  rw [← hz, legendreImageHamiltonian_rangeFactorization,
+    legendreImageHamiltonian_rangeFactorization, subtypeVal_rangeFactorization,
+    linearLegendreMap_fst, linearLagrangianEnergy_add_comp_fst]
+
+/-- Transporting a point along the equality of primary constraint sets subtracts the
+interaction from its Hamiltonian. This also holds for a singular kinetic term. -/
 theorem legendreImageHamiltonian_add_comp_fst
     (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
     (U : E → ℝ) (z : range (linearLegendreMap L)) :
     legendreImageHamiltonian ((factorsThrough_linearLagrangianEnergy_add_comp_fst_iff L U).mpr h)
-      ⟨z.val, by rw [linearLegendreMap_add_comp_fst]; exact z.property⟩ =
+      (equivOfEq (range_linearLegendreMap_add_comp_fst L U).symm z) =
       legendreImageHamiltonian h z - U z.val.1 := by
-  obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-  simp only [subtypeVal_rangeFactorization]
-  let K := fun x ↦ L x + U x.1
-  have he : linearLegendreMap K x = linearLegendreMap L x :=
-    congrFun (linearLegendreMap_add_comp_fst L U) x
-  have hz : (⟨linearLegendreMap L x, he ▸ mem_range_self x⟩ : range (linearLegendreMap K)) =
-      rangeFactorization (linearLegendreMap K) x := Subtype.ext he.symm
-  rw [hz, legendreImageHamiltonian_rangeFactorization, legendreImageHamiltonian_rangeFactorization,
-    linearLegendreMap_fst]
-  exact linearLagrangianEnergy_add_comp_fst L U x
+  apply legendreImageHamiltonian_add_comp_fst_of_eq h U z
+  rw [equivOfEq_apply]
 
 section Integral
 
@@ -124,7 +138,7 @@ theorem integrable_legendreImageHamiltonian_add_comp_fst
     (hU : Integrable (fun x ↦ U x (z x).val.1) μ) :
     Integrable (fun x ↦ legendreImageHamiltonian
       ((factorsThrough_linearLagrangianEnergy_add_comp_fst_iff (L x) (U x)).mpr (h x))
-      ⟨(z x).val, by rw [linearLegendreMap_add_comp_fst]; exact (z x).property⟩) μ := by
+      (equivOfEq (range_linearLegendreMap_add_comp_fst (L x) (U x)).symm (z x))) μ := by
   refine (h₀.sub hU).congr (.of_forall fun x ↦ ?_)
   exact (legendreImageHamiltonian_add_comp_fst (h x) (U x) (z x)).symm
 
@@ -135,7 +149,7 @@ theorem integral_legendreImageHamiltonian_add_comp_fst
     (hU : Integrable (fun x ↦ U x (z x).val.1) μ) :
     (∫ x, legendreImageHamiltonian
       ((factorsThrough_linearLagrangianEnergy_add_comp_fst_iff (L x) (U x)).mpr (h x))
-      ⟨(z x).val, by rw [linearLegendreMap_add_comp_fst]; exact (z x).property⟩ ∂μ) =
+      (equivOfEq (range_linearLegendreMap_add_comp_fst (L x) (U x)).symm (z x)) ∂μ) =
       (∫ x, legendreImageHamiltonian (h x) (z x) ∂μ) - ∫ x, U x (z x).val.1 ∂μ := by
   refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans (integral_sub h₀ hU)
   exact legendreImageHamiltonian_add_comp_fst (h x) (U x) (z x)

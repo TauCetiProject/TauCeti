@@ -22,18 +22,20 @@ open Set
 namespace Function
 
 /-- Factoring through the range is equivalent to constancy on the fibres. -/
-theorem existsUnique_rangeFactorization_iff_factorsThrough {α β γ : Type*}
+theorem existsUnique_comp_rangeFactorization_eq_iff_factorsThrough {α γ : Sort*} {β : Type*}
     (f : α → β) (g : α → γ) :
-    (∃! H : range f → γ, ∀ x, H (rangeFactorization f x) = g x) ↔ g.FactorsThrough f := by
+    (∃! H : range f → γ, H ∘ rangeFactorization f = g) ↔ g.FactorsThrough f := by
   constructor
-  · rintro ⟨H, hH, -⟩ x y h
-    rw [← hH x, ← hH y, (rangeFactorization_eq_rangeFactorization_iff x y).mpr h]
+  · rintro ⟨H, rfl, -⟩ x y h
+    exact congrArg H ((rangeFactorization_eq_rangeFactorization_iff x y).mpr h)
   · intro h
-    let H := g ∘ rangeSplitting f
-    have hH (x) : H (rangeFactorization f x) = g x := h (apply_rangeSplitting _ _)
-    refine ⟨H, hH, fun K hK ↦ ?_⟩
-    funext z
-    obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-    exact (hK x).trans (hH x).symm
+    let s : range f → α := surjInv rangeFactorization_surjective
+    have hs (z : range f) : rangeFactorization f (s z) = z :=
+      surjInv_eq rangeFactorization_surjective z
+    refine ⟨g ∘ s, ?_, fun K hK ↦ ?_⟩
+    · funext x
+      exact h ((rangeFactorization_eq_rangeFactorization_iff _ x).mp (hs _))
+    · funext z
+      simpa only [comp_apply, hs] using congrFun hK (s z)
 
 end Function
