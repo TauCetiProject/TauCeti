@@ -10,7 +10,10 @@ public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.TensorProduct.Quotient
 import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.LinearAlgebra.TensorProduct.Torsion.Regular
 import TauCeti.RingTheory.Ideal.GoingDown
+import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Minimal primes of tensor products
@@ -25,6 +28,11 @@ The extension of `P` is then prime and lies between the extension of `I` and `Q`
 forces equality. This applies to components of arbitrary closed subsets as well as to minimal
 primes of the whole tensor product.
 
+Without flatness, contractions can still be compared over the base. Let `A` and `B` be commutative
+algebras over a commutative ring `R`, and let `p` be a prime ideal of `A`. A minimal prime `Q` over
+the extension of `p` to `A ⊗[R] B` contracts to `p` if the contraction of `Q` to `R` is contained in
+the contraction of `p`.
+
 ## Main results
 
 * `Ideal.eq_map_comap_includeRight_of_isDomain`: a minimal prime over an extended ideal is
@@ -33,6 +41,9 @@ primes of the whole tensor product.
   extension also preserves minimal primes under contraction.
 * `Ideal.comap_includeRight_mem_minimalPrimes`: under flat scalar extension, minimal primes of
   a tensor product contract to minimal primes of the right factor.
+* `Ideal.under_eq_of_mem_minimalPrimes_map_of_under_le`: a minimal prime over the extension of a
+  prime ideal `p` of `A` to `A ⊗[R] B` contracts to `p`, if its contraction to `R` is contained in
+  the contraction of `p`. No flatness is assumed.
 -/
 
 public section
@@ -100,5 +111,41 @@ theorem comap_tensorProduct_map_mem_minimalPrimes
     Module.Flat.isBaseChange E (E ⊗[K] A) L _ hpush.symm.out
   -- The algebra structure was defined by `f`, so contraction is along that tensor map.
   exact Ideal.under_mem_minimalPrimes hQ
+
+/-- Let `A` and `B` be commutative algebras over a commutative ring `R`, let `p` be a prime ideal of
+`A`, and let `Q` be a minimal prime over the extension of `p` to `A ⊗[R] B`. If the contraction of
+`Q` to `R` is contained in the contraction of `p`, then `Q` contracts to `p`. Neither algebra needs
+to be flat over `R`. -/
+theorem under_eq_of_mem_minimalPrimes_map_of_under_le {R A B : Type*} [CommRing R] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra R B] {p : Ideal A} [p.IsPrime] {Q : Ideal (A ⊗[R] B)}
+    (hQ : Q ∈ (p.map (algebraMap A (A ⊗[R] B))).minimalPrimes) (hR : Q.under R ≤ p.under R) :
+    Q.under A = p := by
+  have := hQ.isPrime
+  refine le_antisymm (fun a ha ↦ ?_) (le_comap_of_map_le hQ.le)
+  by_contra hap
+  -- Some `s ∉ Q` satisfies `s * a ^ n ∈ p (A ⊗ B)`. So `a ^ n` annihilates the image of `s` in
+  -- `(A ⧸ p) ⊗ B`, and so does an element `r` of `R` whose image in `A` is outside `p`.
+  obtain ⟨s, hs, n, hsn⟩ := exists_mul_pow_mem_of_mem_minimalPrimes hQ ha
+  let π : A ⊗[R] B →ₐ[A] (A ⧸ p) ⊗[R] B :=
+    Algebra.TensorProduct.map (Quotient.mkₐ A p) (AlgHom.id R B)
+  have hπ : RingHom.ker (π : A ⊗[R] B →+* (A ⧸ p) ⊗[R] B) =
+      p.map (algebraMap A (A ⊗[R] B)) := by
+    rw [Algebra.TensorProduct.rTensor_ker _ (Quotient.mkₐ_surjective A p), Quotient.mkₐ_ker,
+      TauCeti.Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom]
+  have hπs : π (a ^ n • s) = 0 := RingHom.mem_ker.mp (hπ.ge (by
+    simpa [Algebra.smul_def, mul_comm] using hsn))
+  have han : algebraMap A (A ⧸ p) (a ^ n) ≠ 0 := by
+    rw [Quotient.algebraMap_eq, Ne, Quotient.eq_zero_iff_mem]
+    exact fun h ↦ hap (IsPrime.mem_of_pow_mem ‹_› n h)
+  obtain ⟨r, hr, hrs⟩ := TensorProduct.exists_algebraMap_ne_zero_and_smul_eq_zero_of_smul_eq_zero
+    (IsRegular.of_ne_zero han).left.isSMulRegular (x := π s)
+    (by rw [algebraMap_smul, ← map_smul, hπs])
+  -- Then `r s ∈ p (A ⊗ B) ≤ Q`, although neither factor lies in `Q`.
+  have hrsQ : algebraMap R (A ⊗[R] B) r * s ∈ Q := hQ.le (by
+    rw [← hπ, RingHom.mem_ker, ← Algebra.smul_def]
+    exact (π.map_smul_of_tower r s).trans hrs)
+  refine (IsPrime.mem_or_mem ‹_› hrsQ).elim (fun h ↦ hr ?_) hs
+  rw [← Quotient.mk_algebraMap, Quotient.eq_zero_iff_mem, ← mem_under]
+  exact hR ((mem_under ..).mpr h)
 
 end Ideal
