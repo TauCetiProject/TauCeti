@@ -155,8 +155,8 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.eNorm_le_eMartingaleHardyNorm 
     ((hσ.mono_measurableSpace (le_iSup ℱ k)).isRelativeCondExp_self hf) p
 
 /-- On a countable filtration with σ-finite levels, the martingale Hardy norm of an `L^∞` class is
-at most its `L^∞` norm: every relative conditional expectation is bounded by the essential supremum
-of the class. -/
+at most its `L^∞` norm: the norm of every relative conditional expectation is bounded almost
+everywhere by the essential supremum of the norm of the class. -/
 theorem _root_.MeasureTheory.Lp.eMartingaleHardyNorm_top_le (u : Lp E ∞ μ) :
     eMartingaleHardyNorm ℱ u ≤ ‖u‖ₑ := by
   rw [eMartingaleHardyNorm_def, Lp.eNorm_def]
