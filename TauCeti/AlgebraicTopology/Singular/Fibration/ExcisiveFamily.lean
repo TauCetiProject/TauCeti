@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Fibration.Excision
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive.Family
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Relative
 public import TauCeti.AlgebraicTopology.Singular.Fibration.TwistedExcisiveFamily
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
+import TauCeti.AlgebraicTopology.Singular.Twisted.Small.Constant
 import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 
 /-!
@@ -44,53 +42,6 @@ public section
 open CategoryTheory Limits
 
 universe v u
-
-namespace TauCeti.LocalCoefficientSystem
-
-open Simplicial
-
-/-- For constant coefficients, the small twisted chains include by a quasi-isomorphism exactly
-when the ordinary small chains do. -/
-lemma quasiIso_smallTwistedChainComplexι_constant_iff {k : Type v} [Ring k]
-    {X : TopCat.{u}} (M : ModuleCat.{u} k) {ι : Type*} (U : ι → Set X) :
-    QuasiIso (smallTwistedChainComplexι ((constantFunctor X).obj M) U) ↔
-      QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplex U).ι M) := by
-  let L := (constantFunctor X).obj M
-  let g := SSet.chainComplexMap (X.smallSingularSubcomplex U).ι M ≫
-    (twistedChainComplexConstantIso X M).inv
-  have summand (n : ℕ) (σ : (X.smallSingularSubcomplex U : SSet) _⦋n⦌) :
-      SSet.ιChainComplex (X.smallSingularSubcomplex U) (R := M) σ ≫ g.f n =
-        ιTwistedChainComplex L n σ.val := by
-    -- The ordinary singular complex unfolds to the chains on the singular simplicial set.
-    unfold g
-    erw [HomologicalComplex.comp_f, SSet.ι_chainComplexMap_f_assoc]
-    exact ι_twistedChainComplexConstantIso_inv_f X M n σ.val
-  have hg (n : ℕ) : LinearMap.range (g.f n).hom ≤ smallTwistedChains L U n := by
-    let quotient := ModuleCat.ofHom (smallTwistedChains L U n).mkQ
-    have zero : g.f n ≫ quotient = 0 := by
-      refine SSet.chainComplex_hom_ext fun σ ↦ ?_
-      rw [← Category.assoc, summand, comp_zero]
-      ext x
-      exact (Submodule.Quotient.mk_eq_zero _).2
-        (ιTwistedChainComplex_mem_smallTwistedChains L U σ.property x)
-    rintro _ ⟨x, rfl⟩
-    exact (Submodule.Quotient.mk_eq_zero _).1 (ConcreteCategory.congr_hom zero x)
-  have iso : IsIso (smallTwistedChainComplexLift g hg) := by
-    refine isIso_smallTwistedChainComplexLift g hg (fun n ↦ ?_) fun n ↦ ?_
-    · unfold g
-      erw [HomologicalComplex.comp_f]
-      refine @mono_comp _ _ _ _ _ _ inferInstance _ ?_
-      exact inferInstanceAs (Mono ((HomologicalComplex.eval _ _ n).map
-        (twistedChainComplexConstantIso X M).inv))
-    · simpa only [Submodule.comap_id] using smallTwistedChains_le_comap L U LinearMap.id
-        (LinearMap.range (g.f n).hom) fun σ hσ x ↦ by
-          rw [← summand n ⟨σ, hσ⟩]
-          exact ⟨_, rfl⟩
-  rw [← quasiIso_iff_comp_left (smallTwistedChainComplexLift g hg),
-    smallTwistedChainComplexLift_ι]
-  exact quasiIso_iff_comp_right _ (twistedChainComplexConstantIso X M).inv
-
-end TauCeti.LocalCoefficientSystem
 
 namespace TauCeti.TopCat
 

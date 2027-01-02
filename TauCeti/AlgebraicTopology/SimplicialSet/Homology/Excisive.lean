@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MayerVietoris
+public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Basic
+public import Mathlib.Algebra.Homology.QuasiIso
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
 /-!
