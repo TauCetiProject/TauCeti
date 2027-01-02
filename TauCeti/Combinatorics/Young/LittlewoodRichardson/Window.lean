@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.LittlewoodRichardson.Rectification
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Combinatorics.Young.SkewTableau.Slide.Antidiagonal
 import TauCeti.Combinatorics.Young.StandardTableau.Skew.Blocks
+import TauCeti.Data.List.Map
 
 /-!
 # The Littlewood--Richardson condition on windows of labels
@@ -59,8 +60,12 @@ not the standardization of a tableau with two entries `0`.
   `EnumerativeCombinatorics.exists_isLRTableau_standardization_iff_jdtEquiv_restrictEntries` in
   `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/LRTableauCount.lean`. The proof of
   the second follows the source. The proof of the first is different: the source compares the two
-  words of a window by explicit Knuth moves and by their longest increasing subsequences, while here
-  both are words with the same letters whose reverses are lattice words.
+  words of a window by explicit Knuth moves and by their longest increasing subsequences. Here the
+  labels of a window are first replaced by the letters `i` and `i + 1` of the semistandard tableaux
+  from which they arise, and these letters by `0` and `1`. For `P_ν` the reverse of the resulting
+  word is a lattice word. For `L` this holds exactly when the condition on the prefixes does, and
+  then the two words have the same letters and reverses that are lattice words, so they are Knuth
+  equivalent.
 -/
 
 public section
@@ -104,11 +109,10 @@ theorem Perm.knuthEquiv_filter_Ico_iff {u v : List ℕ} {i : ℕ}
     omega
   · intro hu
     have hmap (w : List ℕ) : ((w.filter (· ∈ Set.Ico i (i + 2))).map (· - i)).map (· + i) =
-        w.filter (· ∈ Set.Ico i (i + 2)) := by
-      rw [map_map]
-      refine (map_congr_left (g := id) fun a ha => ?_).trans (map_id _)
-      simp only [mem_filter, Set.mem_Ico, decide_eq_true_eq] at ha
-      simp [ha.2.1]
+        w.filter (· ∈ Set.Ico i (i + 2)) :=
+      map_add_map_tsub fun a ha => by
+        simp only [mem_filter, Set.mem_Ico, decide_eq_true_eq] at ha
+        exact ha.2.1
     simpa only [hmap] using
       ((h.map _).knuthEquiv_of_isLatticeWord_reverse hu hv).map
         (f := (· + i)) fun a b hab => Nat.add_lt_add_right hab i
