@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants.Whittaker
 public import TauCeti.Topology.Algebra.Group.BigCell
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
+import TauCeti.Algebra.Group.Subgroup.SubgroupOf
 import TauCeti.Logic.Function.Extend
 import TauCeti.Data.Nat.Cast.Field
 import TauCeti.RepresentationTheory.EquivariantExtension
@@ -455,29 +456,51 @@ variable {κ : Type*} {K : κ → Subgroup G} (hK : Directed (· ≤ ·) K) (hN 
   (hKo : ∀ i, IsOpen ((K i).subgroupOf N : Set N)) (hKc : ∀ i, IsCompact (K i : Set G))
   (hKA : ∀ i, HasUnitProOrder A (K i)) [Nonempty κ]
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-include hK hN in
-/-- As subgroups of `N`, the subgroups `K i` form a directed family with union `N`. -/
-private theorem directed_subgroupOf_and_iSup_eq_top :
-    Directed (· ≤ ·) (fun i ↦ (K i).subgroupOf N) ∧ ⨆ i, (K i).subgroupOf N = ⊤ := by
-  have hd : Directed (· ≤ ·) fun i ↦ (K i).subgroupOf N :=
-    hK.mono_comp _ fun _ _ hij ↦ Subgroup.comap_mono hij
-  refine ⟨hd, eq_top_iff.2 fun n _ ↦ (Subgroup.mem_iSup_of_directed hd).2 ?_⟩
-  exact (Subgroup.mem_iSup_of_directed hK).1 (hN ▸ n.property)
+omit [IsTopologicalGroup G] [Nonempty κ] in
+include hK hN hKc hKA in
+/-- The exhaustion of `N` by the subgroups `K i` of `G`, as an exhaustion by subgroups of `N`. -/
+private theorem exhaustion_subgroupOf :
+    (∀ i, CompactSpace ((K i).subgroupOf N)) ∧ Directed (· ≤ ·) (fun i ↦ (K i).subgroupOf N) ∧
+      ⨆ i, (K i).subgroupOf N = ⊤ ∧ ∀ i, HasUnitProOrder A ((K i).subgroupOf N) := by
+  have hKN (i : κ) : K i ≤ N := hN ▸ le_iSup K i
+  refine ⟨fun i ↦ isCompact_iff_compactSpace.1 <|
+      IsInducing.subtypeVal.isCompact_preimage' (hKc i) (by simpa using hKN i),
+    hK.mono_comp _ fun _ _ ↦ Subgroup.subgroupOf_mono N, ?_,
+    fun i ↦ (Subgroup.hasUnitProOrder_subgroupOf_iff (hKN i)).2 (hKA i)⟩
+  rw [← Subgroup.subgroupOf_iSup hKN, ← hN, Subgroup.subgroupOf_self]
 
+private theorem indEval_weyl_ρ_apply (f : ((indFunctor.{u, v, w'} A P).obj X).obj) (n : N) :
+    indEval P X w ((((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) n f) =
+      f.val.val (w * n) := by
+  rw [indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val, Subgroup.subtype_apply]
+
+/-- Evaluation at `w` and the cell sections for `U` satisfy the hypotheses on `e` and `s` in
+`WhittakerCoinvariants.mk_section_eq_zero_iff`. -/
+private theorem indEval_weyl_cellSection (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N))
+    (hc : IsCompact (U : Set G)) :
+    (∀ x : X.obj, U.subgroupOf N ≤ stabilizer
+      (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) (cellSection h hUN ho hc x)) ∧
+    (∀ x : X.obj, indEval P X w (cellSection h hUN ho hc x) = x) ∧
+    ∀ x : X.obj, ∀ n ∉ U.subgroupOf N, indEval P X w
+      ((((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) n
+        (cellSection h hUN ho hc x)) = 0 := by
+  refine ⟨fun x ↦ ?_, fun x ↦ ?_, fun x n hn ↦ ?_⟩
+  · rw [stabilizer_comp]
+    exact Subgroup.subgroupOf_mono N (le_stabilizer_cellSection h hUN ho hc x)
+  · rw [indEval_apply, cellSection_apply_weyl]
+  · rw [indEval_weyl_ρ_apply, cellSection_apply_weyl_mul_of_notMem h hUN ho hc x n.property hn]
+
+omit [IsTopologicalGroup G] in
 include h in
-/-- The vectors `f` of `Ind_P^G X` with `f 1 = 0` form a subrepresentation for `N`. -/
-private noncomputable def bigCellSubrepresentation (X : SmoothRep.{max v w'} A P) :
-    Subrepresentation (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) where
-  toSubmodule := LinearMap.ker (indEval P X 1)
-  apply_mem_toSubmodule n f hf := by
-    rw [LinearMap.mem_ker, indEval_apply] at hf ⊢
-    rw [MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val, one_mul]
-    exact indFunctor_obj_apply_eq_zero_of_mem hf (h.le n.property)
-
-private theorem mem_bigCellSubrepresentation {f : ((indFunctor.{u, v, w'} A P).obj X).obj} :
-    f ∈ bigCellSubrepresentation h X ↔ f.val.val 1 = 0 :=
-  LinearMap.mem_ker.trans (by rw [indEval_apply])
+/-- If `N` acts trivially on `X`, then evaluation at `1` on `Ind_P^G X` is invariant under `N`. -/
+private theorem ρ_apply_val_val_one [SeparatelyContinuousMul G]
+    (hX : ∀ p : P, (p : G) ∈ N → X.obj.ρ p = 1) (n : N)
+    (f : ((indFunctor.{u, v, w'} A P).obj X).obj) :
+    ((((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) n f).val.val 1 = f.val.val 1 := by
+  have h1 := indFunctor_obj_apply_mul X f ⟨n, h.le n.property⟩ 1
+  rw [mul_one, hX _ n.property, one_apply_eq_self] at h1
+  rw [MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val, one_mul]
+  exact h1
 
 variable {ψ : N →* Aˣ} (hψ : IsSmoothCharacter ψ)
 
@@ -491,20 +514,9 @@ theorem whittakerCoinvariantsMk_cellSection_eq_zero_iff (hUN : U ≤ N)
     (hUψ : U.subgroupOf N ≤ ψ.ker) {x : X.obj} :
     WhittakerCoinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ψ
       (cellSection h hUN ho hc x) = 0 ↔ x = 0 := by
-  have hKN (i : κ) : K i ≤ N := hN ▸ le_iSup K i
-  have (i : κ) : CompactSpace ((K i).subgroupOf N) := isCompact_iff_compactSpace.1 <|
-    IsInducing.subtypeVal.isCompact_preimage' (hKc i) (by simpa using hKN i)
-  have := ((indFunctor.{u, v, w'} A P).obj X).property
-  have hev (f : ((indFunctor.{u, v, w'} A P).obj X).obj) (n : N) : indEval P X w
-      ((((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) n f) = f.val.val (w * n) := by
-    rw [indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val, Subgroup.subtype_apply]
-  obtain ⟨hd, htop⟩ := directed_subgroupOf_and_iSup_eq_top hK hN
-  refine WhittakerCoinvariants.mk_section_eq_zero_iff hψ ho hUψ (e := indEval P X w)
-    (fun x n hn ↦ ?_) (fun x ↦ ?_) (fun x n hn ↦ ?_) hd htop
-    fun i ↦ (Subgroup.hasUnitProOrder_subgroupOf_iff (hKN i)).2 (hKA i)
-  · exact mem_stabilizer.2 (mem_stabilizer.1 (le_stabilizer_cellSection h hUN ho hc x hn))
-  · rw [indEval_apply, cellSection_apply_weyl]
-  · rw [hev, cellSection_apply_weyl_mul_of_notMem h hUN ho hc x n.property hn]
+  obtain ⟨_, hd, htop, hA⟩ := exhaustion_subgroupOf hK hN hKc hKA
+  obtain ⟨hsU, hs, hs0⟩ := indEval_weyl_cellSection (X := X) h hUN ho hc
+  exact WhittakerCoinvariants.mk_section_eq_zero_iff hψ ho hUψ hsU hs hs0 hd htop hA
 
 include hK hN hKo hKc hKA hψ in
 /-- **The Whittaker classes of cell sections exhaust the big cell**: if `N` is a directed union of
@@ -518,32 +530,22 @@ theorem exists_whittakerCoinvariantsMk_cellSection_eq (hUN : U ≤ N)
       WhittakerCoinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ψ
         (cellSection h hUN ho hc x) =
       WhittakerCoinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ψ f := by
-  have hKN (i : κ) : K i ≤ N := hN ▸ le_iSup K i
-  have (i : κ) : CompactSpace ((K i).subgroupOf N) := isCompact_iff_compactSpace.1 <|
-    IsInducing.subtypeVal.isCompact_preimage' (hKc i) (by simpa using hKN i)
-  have := ((indFunctor.{u, v, w'} A P).obj X).property
-  have hev (f : ((indFunctor.{u, v, w'} A P).obj X).obj) (n : N) : indEval P X w
-      ((((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) n f) = f.val.val (w * n) := by
-    rw [indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val, Subgroup.subtype_apply]
-  obtain ⟨hd, htop⟩ := directed_subgroupOf_and_iSup_eq_top hK hN
+  obtain ⟨_, hd, htop, hA⟩ := exhaustion_subgroupOf hK hN hKc hKA
+  obtain ⟨hsU, hs, hs0⟩ := indEval_weyl_cellSection (X := X) h hUN ho hc
+  -- The vectors `f` with `f 1 = 0` are the kernel of the `P`-map `f ↦ f 1`.
+  let D := (indEvalOne P X).hom.ker.res (Subgroup.inclusion h.le)
+  have hD {f : ((indFunctor.{u, v, w'} A P).obj X).obj} : f ∈ D ↔ f.val.val 1 = 0 := by
+    rw [Subrepresentation.mem_res, IntertwiningMap.mem_ker, indEvalOne_hom_apply]
   obtain ⟨i, hi⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo hc hUN
   obtain ⟨j, hj⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo
     ((isCompact_setOf_apply_weyl_mul_ne_zero_of_hasOpenBigCell h hfc hf).image
       continuous_subtypeVal) (Subtype.coe_image_subset _ _)
-  refine WhittakerCoinvariants.exists_mk_section_eq
-    (ρ := ((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) hψ ho hUψ
-    (e := indEval P X w) (s := cellSection h hUN ho hc)
-    (fun x n hn ↦ ?_) (fun x ↦ ?_) (fun x n hn ↦ ?_) hd htop
-    (fun i ↦ (Subgroup.hasUnitProOrder_subgroupOf_iff (hKN i)).2 (hKA i))
-    (bigCellSubrepresentation h X) (fun x ↦ ?_) (fun f hf hfw ↦ ?_)
-    ⟨i, Subgroup.comap_mono hi⟩ ((mem_bigCellSubrepresentation h).2 hf)
-    ⟨j, fun n hn ↦ (hev f n).trans (of_not_not fun hne ↦ hn (hj ⟨n, hne, rfl⟩))⟩
-  · exact mem_stabilizer.2 (mem_stabilizer.1 (le_stabilizer_cellSection h hUN ho hc x hn))
-  · rw [indEval_apply, cellSection_apply_weyl]
-  · rw [hev, cellSection_apply_weyl_mul_of_notMem h hUN ho hc x n.property hn]
-  · exact (mem_bigCellSubrepresentation h).2 (cellSection_apply_one h hUN ho hc x)
-  · exact indFunctor_obj_ext_of_hasOpenBigCell h ((mem_bigCellSubrepresentation h).1 hf)
-      fun n hn ↦ (hev f ⟨n, hn⟩).symm.trans (hfw ⟨n, hn⟩)
+  exact WhittakerCoinvariants.exists_mk_section_eq hψ ho hUψ hsU hs hs0 hd htop hA D
+    (fun x ↦ hD.2 (cellSection_apply_one h hUN ho hc x))
+    (fun f hf hfw ↦ indFunctor_obj_ext_of_hasOpenBigCell h (hD.1 hf) fun n hn ↦
+      (indEval_weyl_ρ_apply f ⟨n, hn⟩).symm.trans (hfw ⟨n, hn⟩))
+    ⟨i, Subgroup.subgroupOf_mono N hi⟩ (hD.2 hf) ⟨j, fun n hn ↦
+      (indEval_weyl_ρ_apply f n).trans (of_not_not fun hne ↦ hn (hj ⟨n, hne, rfl⟩))⟩
 
 include hK hN hKc hKA in
 /-- **The class of a cell section determines the vector**: if `N` is a directed union of compact
@@ -594,11 +596,7 @@ theorem bijective_whittakerCoinvariantsMk_cellSection [CompactSpace (G ⧸ P)]
   -- The class of `f` is a multiple of the one of `n f - f`, and this function vanishes at `1`.
   refine fun y ↦ ?_
   obtain ⟨f, rfl⟩ := Coinvariants.mk_surjective _ y
-  have hf : (ρ n f - f).val.val 1 = 0 := by
-    have h1 := indFunctor_obj_apply_mul X f ⟨n, h.le n.property⟩ 1
-    rw [mul_one, hX _ n.property, one_apply_eq_self] at h1
-    refine sub_eq_zero.2 (Eq.trans ?_ h1)
-    rw [MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val, one_mul, Subgroup.subtype_apply]
+  have hf : (ρ n f - f).val.val 1 = 0 := sub_eq_zero.2 (ρ_apply_val_val_one h hX n f)
   obtain ⟨x, hx⟩ := exists_whittakerCoinvariantsMk_cellSection_eq h hK hN hKo hKc hKA hψ hUN ho hc
     hUψ (isClosed_coindSupport_of_mem_smoothVectors (ρ n f - f).property).isCompact hf
   refine ⟨Ring.inverse ((ψ n : A) - 1) • x, ?_⟩
@@ -654,11 +652,8 @@ theorem nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell [Com
   -- Evaluation at `1` is invariant under `N`, so it descends to the coinvariants.
   have hinv (n : N) : indEval P X 1 ∘ₗ (ρ.comp N.subtype) n = indEval P X 1 := by
     ext k
-    have hk := indFunctor_obj_apply_mul X k ⟨n, h.le n.property⟩ 1
-    rw [mul_one, hX _ n.property, one_apply_eq_self] at hk
-    rw [LinearMap.comp_apply, indEval_apply, indEval_apply, MonoidHom.comp_apply,
-      indFunctor_obj_ρ_apply_val_val, one_mul]
-    exact hk
+    rw [LinearMap.comp_apply, indEval_apply, indEval_apply]
+    exact ρ_apply_val_val_one h hX n k
   let g := Coinvariants.lift (ρ.comp N.subtype) (indEval P X 1) hinv
   have hf : Injective f := (injective_iff_map_eq_zero f).2 fun x ↦
     (coinvariantsMk_cellSection_eq_zero_iff h hK hN hKc hKA hUN (hKo i) (hKc i)).1

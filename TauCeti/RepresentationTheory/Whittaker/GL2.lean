@@ -115,12 +115,6 @@ section LocalField
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
 
--- `AddSubgroup.toSubgroup` keeps the underlying set, and `Multiplicative F` has the topology of
--- `F`, so the compactness of the balls in `F` is by definition the statement below.
-private theorem isCompact_toSubgroup_leAddSubgroup (γ : ValueGroupWithZero F) :
-    IsCompact (AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ) : Set (Multiplicative F)) :=
-  isCompact_leAddSubgroup F γ
-
 omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 private theorem iSup_toSubgroup_leAddSubgroup :
     ⨆ γ, AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ) = ⊤ :=
@@ -131,8 +125,11 @@ continuous character with values in the unit circle. -/
 theorem exists_continuous_circleToUnits_compAddChar_eq {φ : AddChar F ℂˣ}
     (hφ : IsSmoothCharacter φ.toMonoidHom) :
     ∃ ψ : AddChar F Circle, Continuous ψ ∧ Circle.toUnits.compAddChar ψ = φ := by
+  -- `AddSubgroup.toSubgroup` keeps the underlying set, and `Multiplicative F` has the topology of
+  -- `F`, so the balls are compact in `Multiplicative F` by definition.
   obtain ⟨φ', hφ', he⟩ := hφ.exists_continuous_toUnits_comp_eq
-    isCompact_toSubgroup_leAddSubgroup iSup_toSubgroup_leAddSubgroup
+    (K := fun γ ↦ AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ))
+    (isCompact_leAddSubgroup F) iSup_toSubgroup_leAddSubgroup
   refine ⟨AddChar.toMonoidHomEquiv.symm φ', ?_, DFunLike.ext _ _ fun x ↦ ?_⟩
   · simpa only [AddChar.coe_toMonoidHomEquiv_symm] using hφ'.comp continuous_ofAdd
   · simpa using DFunLike.congr_fun he (.ofAdd x)
@@ -146,7 +143,7 @@ theorem exists_isWhittakerGeneric_of_det_eq_one_of_apply_ne_one {g : GL (Fin 2) 
     (hρ : ρ g ≠ 1) : ∃ φ : AddChar F ℂˣ, IsSmoothCharacter φ.toMonoidHom ∧ φ ≠ 1 ∧
       ρ.IsWhittakerGeneric (n := 1) φ := by
   have hcs (γ) : CompactSpace (AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ)) :=
-    isCompact_iff_compactSpace.1 (isCompact_toSubgroup_leAddSubgroup γ)
+    isCompact_iff_compactSpace.1 (isCompact_leAddSubgroup F γ)
   rw [← MonoidHom.mem_ker, ← elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum] at hg
   refine ρ.exists_isWhittakerGeneric_of_mem_elementarySubgroup_of_apply_ne_one
     iSup_toSubgroup_leAddSubgroup (fun _ ↦ hasUnitProOrder_of_algebra ℂ) (fun γ T ↦ ?_) hg hρ

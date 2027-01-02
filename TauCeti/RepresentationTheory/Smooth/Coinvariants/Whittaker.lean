@@ -203,8 +203,12 @@ theorem WhittakerCoinvariants.exists_mk_section_eq (D : Subrepresentation ρ)
   have he : e (smoothAverage τ (hk l) v') = 0 := by
     rw [map_sub, map_sub, apply_smoothAverage_charTwist_section hUo hUψ hsU hs hs0, smul_smul,
       Ring.inverse_mul_cancel _ hu, one_smul, sub_self]
-  have hmem : smoothAverage τ (hk l) v' ∈ D := smoothAverage_apply_mem τ (hk l)
-    ⟨D.toSubmodule, fun g ↦ charTwist_apply_mem_of_apply_mem D.apply_mem_toSubmodule g⟩ hv'
+  let D' := ((subrepresentationCharTwistOrderIso ψ⁻¹ ρ).symm D).res (K l).subtype
+  have hD' {u : V} : u ∈ D' ↔ u ∈ D := by
+    rw [Subrepresentation.mem_res, ← Subrepresentation.mem_toSubmodule,
+      toSubmodule_subrepresentationCharTwistOrderIso_symm, Subrepresentation.mem_toSubmodule]
+  have hmem : smoothAverage τ (hk l) v' ∈ D :=
+    hD'.1 (smoothAverage_apply_mem τ (hk l) D' (hD'.2 hv'))
   have hzero (g : G) (hg : g ∉ K l) : e (ρ g v') = 0 := by
     rw [map_sub, map_sub, hs0 _ _ fun hgU ↦ hg (hil (hi hgU)), hj _ fun hgj ↦ hg (hjl hgj),
       sub_self]

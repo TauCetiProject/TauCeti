@@ -7,6 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized.GL2
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GL2.Whittaker
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+import Mathlib.CategoryTheory.Adjunction.Additive
+import TauCeti.Algebra.Group.Subgroup.SubgroupOf
 import TauCeti.CategoryTheory.Simple.Extension
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
@@ -14,9 +17,11 @@ import TauCeti.NumberTheory.LocalField.UpperUnitriangular
 import TauCeti.RepresentationTheory.Coinvariants.Quotient
 import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
+import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.RepresentationTheory.Whittaker.GL2
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.Topology.Algebra.AddChar
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The constituents of a principal series of `GL₂`
@@ -71,6 +76,7 @@ public section
 
 open CategoryTheory Limits Matrix Module Representation TauCeti TauCeti.UpperUnitriangularGroup
   ValuativeRel
+open TauCeti.ContinuousMonoidHom (subgroupInclusion)
 open scoped Pointwise
 
 namespace Representation
@@ -415,27 +421,26 @@ theorem nontrivial_normalizedJacquetFunctorGL_fin_two_of_mono_of_epi
       (by rwa [IntertwiningMap.coe_res])
     rw [IntertwiningMap.toLinearMap_res] at hsup
     exact hsup.le ((Coinvariants.mk_eq_zero _).2 (hker ▸ Submodule.mem_top))
-  let S' : Subrepresentation ((normalizedParabolicIndGL.{0, v, 0, w} ℂ (id : Fin 2 → Fin 2) r).obj
-    W).obj.ρ :=
-    { toSubmodule := (LinearMap.ker e.hom.hom.toLinearMap).map j.hom.hom.toLinearMap
-      apply_mem_toSubmodule := by
-        rintro g _ ⟨z, hz, rfl⟩
-        exact ⟨T.obj.ρ g z, e.hom.hom.ker.apply_mem_toSubmodule g hz,
-          Rep.hom_comm_apply j.hom g z⟩ }
+  let S' := (j.hom.hom.comp e.hom.hom.ker.subtype).range
+  have hS' {v} : v ∈ S' ↔ ∃ z, e.hom.hom z = 0 ∧ j.hom.hom z = v := by
+    rw [IntertwiningMap.mem_range]
+    simp only [IntertwiningMap.comp_apply, Subrepresentation.coe_subtype, Subtype.exists,
+      Subrepresentation.mem_toSubmodule, IntertwiningMap.mem_ker, exists_prop]
   obtain ⟨y, hy⟩ := exists_ne (0 : π.obj)
   obtain ⟨x, rfl⟩ := he y
   have hlt : S' < j.hom.hom.range := by
     refine lt_of_le_of_ne ?_ fun heq ↦ hy ?_
-    · rintro _ ⟨z, -, rfl⟩
+    · intro v hv
+      obtain ⟨z, -, rfl⟩ := hS'.1 hv
       exact ⟨z, rfl⟩
-    · obtain ⟨z, hz, hzx⟩ : j.hom.hom x ∈ S' := heq ▸ ⟨x, rfl⟩
+    · obtain ⟨z, hz, hzx⟩ := hS'.1 (heq ▸ ⟨x, rfl⟩ : j.hom.hom x ∈ S')
       exact hj hzx ▸ hz
   refine (strictMono_map_coinvariantsMk_normalizedParabolicIndGL_fin_two hr hW hlt).not_ge ?_
   rw [Submodule.map_le_iff_le_comap, Submodule.comap_map_eq, Coinvariants.ker_mk]
   rintro _ ⟨x, rfl⟩
   obtain ⟨z, hz, n, hn, rfl⟩ := Submodule.mem_sup.1 (hT x)
   rw [map_add]
-  exact Submodule.add_mem_sup ⟨z, hz, rfl⟩ <|
+  exact Submodule.add_mem_sup (hS'.2 ⟨z, hz, rfl⟩) <|
     (Representation.coinvariantsKer_map_le (T.obj.ρ.comp N.subtype)
       (ρ' := ((normalizedParabolicIndGL.{0, v, 0, w} ℂ id r).obj W).obj.ρ.comp N.subtype)
         _root_.id j.hom.hom.toLinearMap fun n ↦ Rep.hom_comm_apply j.hom (n : GL (Fin 2) F))
@@ -452,16 +457,24 @@ private theorem mono_normalizedJacquetFunctorGL_fin_two_map (r : ℂˣ)
     exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F)
       (id : Fin 2 → Fin 2) (FiniteField.isUnit_natCast_natCard_iff.1 hq.isUnit)
   have (i : ℕ) : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hKi i).2.1
-  have hP := unitriangularSubgroup_le_blockTriangularGroup (R := F) (id : Fin 2 → Fin 2)
-  refine (mono_iff_injective _).2 <| (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
-  obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ y
-  have hv := (Coinvariants.mk_eq_zero _).1 <|
-    (normalizedJacquetFunctor_map_hom_hom_apply_mk _ _ _ r _ ((resBlockTriangular ℂ id).map j)
-      v).symm.trans hy
-  refine (Coinvariants.mk_eq_zero _).2 <|
-    (coinvariantsKer_comp_subtype_subgroupOf T.obj.ρ hP).ge ?_
-  exact (j.hom.hom.apply_mem_coinvariantsKer_iff_of_injective ((mono_iff_injective j).1 ‹_›)
-    hK.directed_le hNK fun i ↦ (hKi i).2.2).1 ((coinvariantsKer_comp_subtype_subgroupOf _ hP).le hv)
+  have hKP (i : ℕ) : K i ≤ blockTriangularGroup F (id : Fin 2 → Fin 2) :=
+    (le_iSup K i).trans (hNK ▸ unitriangularSubgroup_le_blockTriangularGroup id)
+  have (i : ℕ) : CompactSpace ((K i).subgroupOf (blockTriangularGroup F id)) :=
+    (Subgroup.subgroupOfContinuousMulEquivOfLe (hKP i)).symm.toHomeomorph.compactSpace
+  let J := normalizedJacquetFunctor.{0, v, v, w} ℂ
+    (subgroupInclusion leviSubgroup_le_blockTriangularGroup :
+      leviSubgroup (id : Fin 2 → Fin 2) F →ₜ* blockTriangularGroup F id)
+    (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
+    (one_lt_natCard_residueField (K := F) (R := ℕ))
+    (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r
+  have : J.PreservesHomology :=
+    preservesHomology_normalizedJacquetFunctor_of_hasUnitProOrder _ _ _ _ _
+      (K := fun i ↦ (K i).subgroupOf (blockTriangularGroup F id))
+      (Monotone.directed_le fun _ _ hij ↦ Subgroup.subgroupOf_mono _ (hK hij))
+      ((congrArg (Subgroup.subgroupOf · _) hNK).trans (Subgroup.subgroupOf_iSup hKP))
+      fun i ↦ (Subgroup.hasUnitProOrder_subgroupOf_iff (hKP i)).2 (hKi i).2.2
+  have := J.preservesFiniteLimits_of_preservesHomology
+  exact inferInstanceAs (Mono (J.map ((resBlockTriangular ℂ id).map j)))
 
 /-- **The constituents of a principal series of `GL₂(F)` embed in the principal series of the Weyl
 conjugates**: for a one-dimensional `W`, every irreducible quotient `π` of a subrepresentation `T`
@@ -486,11 +499,8 @@ theorem exists_injective_hom_normalizedParabolicIndGL_fin_two_of_mono_of_epi
         Function.Injective f.hom.hom := by
     obtain ⟨f, hf⟩ := h
     refine ⟨adj.homEquiv π X f, (IsIrreducible.injective_or_eq_zero _).resolve_right fun h0 ↦ hf ?_⟩
-    refine hom_ext_apply fun y ↦ ?_
-    obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ y
-    rw [← adj.homEquiv π X |>.symm_apply_apply f]
-    refine (normalizedJacquetAdjunctionGL_homEquiv_symm_apply_hom_hom_apply_mk r _ v).trans ?_
-    exact congrArg (fun g : IntertwiningMap _ _ ↦ (g v).val.val 1) h0
+    have h0' : adj.homEquiv π X f = 0 := ObjectProperty.hom_ext _ (Rep.hom_ext h0)
+    exact (adj.homEquiv π X).injective (h0'.trans (adj.homAddEquiv_zero π X).symm)
   have := mono_normalizedJacquetFunctorGL_fin_two_map r j
   have := Functor.preservesEpimorphisms_of_adjunction adj
   -- The lines `W` and `W^w` are simple objects.
