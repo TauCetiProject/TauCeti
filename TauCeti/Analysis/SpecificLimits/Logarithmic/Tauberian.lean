@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import TauCeti.Analysis.SpecialFunctions.Log.NatCastAdd
-public import TauCeti.Analysis.SpecificLimits.LogarithmicMeans
+public import TauCeti.Analysis.SpecificLimits.Logarithmic.Means
 import TauCeti.Analysis.Polynomial.EvalRpow
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.Polynomial.OneSidedApproximation
@@ -34,7 +34,7 @@ Dixmier trace of a positive operator in the logarithmic ideal `L^(1,∞)` with t
 zeta function. Convergence of `ζ` holds in particular when `μ` is nonnegative and the logarithmic
 means are bounded, which is the membership condition for `L^(1,∞)`. Convergence of `ζ`, or of the
 logarithmic means, forces `μⱼ ≥ 0`; for the logarithmic means this is
-`Antitone.nonneg_of_tendsto_sum_div_log` in `TauCeti.Analysis.SpecificLimits.LogarithmicMeans`.
+`Antitone.nonneg_of_tendsto_sum_div_log` in `TauCeti.Analysis.SpecificLimits.Logarithmic.Means`.
 
 ## Main declarations
 

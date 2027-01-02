@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Order.GeneralizedLimit
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Modulus
 public import TauCeti.Analysis.OperatorIdeal.Family.Logarithmic
-public import TauCeti.Analysis.SpecificLimits.LogarithmicTauberian
+public import TauCeti.Analysis.SpecificLimits.Logarithmic.Tauberian
 import Mathlib.NumberTheory.Harmonic.Bounds
 
 /-!
