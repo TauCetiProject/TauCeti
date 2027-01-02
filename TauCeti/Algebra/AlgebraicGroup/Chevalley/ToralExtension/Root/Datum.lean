@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
 import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # The root datum of a toral extension
@@ -34,6 +35,8 @@ standard split torus.
   morphism to the root datum of `D`.
 * `ToralExtension.rootDatumBase`: the simple roots of `t`, as a
   base of the root datum of `E`.
+* `ToralExtension.rootDatumEquivMap`: a change of coordinates on the larger torus, as an
+  equivalence of root data.
 * `ToralExtension.coordinateRootDatum` and
   `ToralExtension.coordinateRootDatumBase`: the root datum and the
   base on the character lattice of the standard split torus.
@@ -215,6 +218,50 @@ theorem isPos_rootDatumBase_iff {γ : Fin t.numRoots} :
 theorem hasCartanType_rootDatum : HasCartanType E.rootDatum E.rootDatumBase t :=
   (hasCartanType_simplyConnectedRootDatum t ht).ofPairingEq E.rootDatum_pairing
 
+/-! ### Change of coordinates on the torus -/
+
+variable {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ))
+
+/-- **A change of coordinates `f` on the larger torus does not change the root datum**: `f` is an
+equivalence from the root datum of `E` to that of `E.map f`. For `κ' = Fin r`, composition with
+`(E.map f).rootDatumEquivCoordinate` identifies the root datum of `E` with the root datum in
+coordinates of `E.map f`. -/
+noncomputable def rootDatumEquivMap : E.rootDatum.Equiv (E.map f).rootDatum :=
+  .ofWeightEquiv _ _ f (.refl _) (fun γ ↦ by simp) fun γ μ ↦ by simp [RootPairing.coroot']
+
+@[simp]
+theorem rootDatumEquivMap_weightEquiv : (E.rootDatumEquivMap f).weightEquiv = f :=
+  RootPairing.Equiv.weightEquiv_ofWeightEquiv ..
+
+@[simp]
+theorem rootDatumEquivMap_weightMap : (E.rootDatumEquivMap f).weightMap = f.toLinearMap :=
+  RootPairing.Equiv.weightMap_ofWeightEquiv ..
+
+/-- On coweights, a change of coordinates acts by restriction of linear forms along `f`. -/
+@[simp]
+theorem rootDatumEquivMap_coweightMap :
+    (E.rootDatumEquivMap f).coweightMap = f.toLinearMap.dualMap := by
+  rw [RootPairing.Hom.coweightMap_eq_dualMap E.rootDatum_toLinearMap
+    (E.map f).rootDatum_toLinearMap, rootDatumEquivMap_weightMap]
+
+@[simp]
+theorem rootDatumEquivMap_indexEquiv : (E.rootDatumEquivMap f).indexEquiv = .refl _ :=
+  RootPairing.Equiv.indexEquiv_ofWeightEquiv ..
+
+/-- A change of coordinates is compatible with restriction of characters to the torus of `D`. -/
+@[simp]
+theorem rootDatumHom_comp_rootDatumEquivMap :
+    (E.map f).rootDatumHom.comp (E.rootDatumEquivMap f).toHom = E.rootDatumHom :=
+  RootPairing.Hom.weightMap_injective <| LinearMap.ext fun μ ↦ by simp
+
+/-- A change of coordinates preserves the base of simple roots. -/
+@[simp]
+theorem map_rootDatumBase_rootDatumEquivMap :
+    E.rootDatumBase.map (E.rootDatumEquivMap f) = (E.map f).rootDatumBase :=
+  RootPairing.Base.ext <| by
+    rw [RootPairing.Base.support_map_eq, rootDatumEquivMap_indexEquiv, Equiv.coe_refl,
+      Finset.image_id, rootDatumBase_support, rootDatumBase_support]
+
 end RootDatum
 
 section Coordinates
@@ -265,8 +312,9 @@ theorem coordinateRootDatum_toLinearMap :
 /-- On coweights, the coordinates act by restriction of linear forms along the coordinate map. -/
 @[simp]
 theorem rootDatumEquivCoordinate_coweightMap : E.rootDatumEquivCoordinate.coweightMap =
-    ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr.toLinearMap.dualMap :=
-  RootPairing.equivMapDual_coweightMap_of_toLinearMap_eq _ _ E.rootDatum_toLinearMap
+    ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr.toLinearMap.dualMap := by
+  rw [RootPairing.Hom.coweightMap_eq_dualMap E.rootDatum_toLinearMap
+    E.coordinateRootDatum_toLinearMap, rootDatumEquivCoordinate_weightMap]
 
 /-- The coordinates of a coroot are its values at the coordinate characters of the torus. -/
 @[simp]

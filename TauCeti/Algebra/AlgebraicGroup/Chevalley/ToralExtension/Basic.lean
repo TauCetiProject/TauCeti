@@ -63,7 +63,8 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
   formula of the root datum of `t`.
 * `ToralExtension.definingIdeal_map`, `ToralExtension.groupScheme_map` and
   `ToralExtension.torus_map`: the group scheme and the subgroup given by the larger torus do not
-  depend on the coordinates.
+  depend on the coordinates. `ToralExtension.points_map` and `ToralExtension.coe_torusPoints_map`
+  are the same statements for matrix-valued points.
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
 * `ToralExtension.restrict_surjective`: every character of the torus of `D` extends to the larger
   torus.
@@ -467,6 +468,14 @@ theorem groupScheme_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] 
     (E.map f).groupScheme = E.groupScheme :=
   kostantToralGroupScheme_linearMap (f := f.toLinearMap) _ _ _ _ _ _ _ E.weight f.injective
 
+/-- The identification of the group schemes of `E.map f` and `E` is compatible with the inclusions
+into `GLₙ`. -/
+@[reassoc (attr := simp)]
+theorem eqToHom_comp_groupSchemeι {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    eqToHom (E.groupScheme_map f) ≫ E.groupSchemeι = (E.map f).groupSchemeι :=
+  eqToHom_comp_kostantToralGroupSchemeι_linearMap (f := f.toLinearMap) _ _ _ _ _ _ _ E.weight
+    f.injective
+
 /-- The torus of `E.map f` is the torus of `E`, composed with the isomorphism of split tori dual to
 `f`. -/
 theorem torus_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
@@ -486,6 +495,12 @@ noncomputable def points (A : Type v) [CommRing A] :
 theorem points_def (A : Type v) [CommRing A] :
     E.points A = GeneralLinear.hopfIdealPointsSubgroup D.dim E.definingIdeal A :=
   kostantToralPointsSubgroup_def _ _ _ _ _ _ _ _ A
+
+/-- The points of a toral extension do not depend on the coordinates of the torus. -/
+@[simp]
+theorem points_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) (A : Type v) [CommRing A] :
+    (E.map f).points A = E.points A := by
+  rw [points_def, points_def, definingIdeal_map]
 
 /-- Membership in the points of a toral extension is vanishing on its defining ideal. -/
 @[simp]
@@ -668,6 +683,14 @@ theorem coe_torusPoints (A : Type v) [CommRing A] (s : κ → Aˣ) :
     (E.torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) =
       Matrix.GeneralLinearGroup.diagonal fun j => torusCharacter s (E.weight j) := by
   rw [coe_torusPoints_eq_kostantTorusMatrix, kostantTorusMatrix_apply]
+
+/-- The matrix of the torus point `s` of `E.map f` is that of a torus point of `E`, the image of `s`
+under the isomorphism of split tori dual to `f`. -/
+theorem coe_torusPoints_map {κ' : Type} [Fintype κ'] [DecidableEq κ]
+    (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) (A : Type v) [CommRing A] (s : κ' → Aˣ) :
+    ((E.map f).torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) =
+      E.torusPoints A (torusPointMap f.toLinearMap s) := by
+  simp
 
 /-- Ring homomorphisms act on the torus coordinatewise. -/
 @[simp]

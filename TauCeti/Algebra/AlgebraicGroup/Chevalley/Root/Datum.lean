@@ -251,8 +251,9 @@ theorem coordinateRootDatum_toLinearMap :
 /-- On coweights, the chosen basis of `Λ(D)` acts by restriction along its coordinate map. -/
 @[simp]
 theorem rootDatumEquivCoordinate_coweightMap : D.rootDatumEquivCoordinate.coweightMap =
-    (D.weightLatticeBasis.reindex Equiv.ulift.symm).repr.toLinearMap.dualMap :=
-  RootPairing.equivMapDual_coweightMap_of_toLinearMap_eq _ _ D.rootDatum_toLinearMap
+    (D.weightLatticeBasis.reindex Equiv.ulift.symm).repr.toLinearMap.dualMap := by
+  rw [RootPairing.Hom.coweightMap_eq_dualMap D.rootDatum_toLinearMap
+    D.coordinateRootDatum_toLinearMap, rootDatumEquivCoordinate_weightMap]
 
 /-- On coweights, the equivalence with the simply connected root datum sends `y` to the functional
 which pairs `y` with the weight of given coordinates. -/
