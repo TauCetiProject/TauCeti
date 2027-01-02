@@ -189,9 +189,9 @@ variable {F' : Type*} [TopologicalSpace F'] {V' : M → Type*} [TopologicalSpace
   (hsymm : ∀ i, ContMDiffOn 𝓘(ℝ, E) I ∞ (chartData i).chart.symm (chartData i).chart.target)
   (hsrc : ∀ i, B.dom i ⊆ (chartData i).chart.source)
 
-/-- The square chart partition with the given chart data whose cutoffs are the normalized square
-roots `SmoothPartitionOfUnity.sqrtNormalized` of a smooth partition of unity subordinate to
-the chart domains of a finite bundle atlas, when each chart domain lies in the corresponding chart
+/-- The square chart partition with the given chart data and cutoffs `χᵢ = ρᵢ / √(∑ⱼ ρⱼ²)`
+(`SmoothPartitionOfUnity.sqrtNormalized`). Here `ρ` is a smooth partition of unity subordinate to
+the chart domains of a finite bundle atlas, and each chart domain lies in the corresponding chart
 source. -/
 def SquareChartPartition.ofIsSubordinate : SquareChartPartition (Fin B.n) I F V where
   chartData := chartData
