@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.Algebra.Polynomial.Reverse
@@ -45,10 +46,17 @@ coefficients `map f` acts on the constant coefficient.
   most one solution `D`.
 * `PowerSeries.constantCoeffAlgHom_comp_toAlgHom`: evaluation at `X = 0` is a retraction of the
   inclusion of constants.
+* `PowerSeries.coeff_eq_apply_single`, `PowerSeries.map_apply` and `PowerSeries.mk_apply_single`:
+  coefficients written as function values, the form shared with series whose coefficients lie in a
+  module.
+* `PowerSeries.eq_of_forall_map_eq`: series are determined by their coefficient extensions along a
+  jointly injective family of homomorphisms.
 * `PowerSeries.map_map_intCastRingHom`: mapping an integral power series to `R` and then along
   `R →+* S` is mapping it to `S`.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
+* `PowerSeries.pi_map_injective`: a family of coefficient maps that is jointly injective on `R` is
+  jointly injective on `R⟦X⟧`.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
 * `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
   algebra homomorphisms respects identities and composition.
@@ -249,6 +257,29 @@ theorem map_eq_mvPowerSeries_map (f : R →+* S) :
   exact (PowerSeries.coeff_map f n φ).trans
     (MvPowerSeries.coeff_map f (Finsupp.single () n) φ).symm
 
+/-- The coefficient of `X ^ n` in a one-variable series is its value at the exponent `n`, the
+coefficient access shared with series whose coefficients lie in a module. -/
+theorem coeff_eq_apply_single {A : Type*} [Semiring A] (P : PowerSeries A) (n : ℕ) :
+    coeff n P = P (Finsupp.single () n) :=
+  (rfl)
+
+/-- `PowerSeries.coeff_map` stated with function application at an exponent, as for series whose
+coefficients lie in a module. -/
+protected theorem map_apply {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B)
+    (P : PowerSeries A) (n : Unit →₀ ℕ) : map f P n = f (P n) :=
+  MvPowerSeries.coeff_map f n P
+
+/-- One-variable series over `A` are determined by their coefficient extensions along a jointly
+injective family of maps. -/
+theorem eq_of_forall_map_eq {ι A : Type*} [Semiring A] {B : ι → Type*} [∀ i, Semiring (B i)]
+    {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f)) {P Q : PowerSeries A}
+    (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q :=
+  MvPowerSeries.eq_of_forall_map_eq hf h
+
+/-- The value of `PowerSeries.mk f` at the exponent `n` is `f n`, for coefficients in any type. -/
+theorem mk_apply_single {A : Type*} (f : ℕ → A) (n : ℕ) : mk f (Finsupp.single () n) = f n :=
+  congrArg f Finsupp.single_eq_same
+
 /-- An integral power series mapped to `R` and then along `f : R →+* S` is the same series mapped
 directly to `S`. -/
 @[simp]
@@ -261,6 +292,15 @@ theorem map_map_intCastRingHom {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (
 theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
     constantCoeff (map f φ) = f (constantCoeff φ) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply]
+
+/-- A power series is determined by its images under a family of coefficient maps if the
+coefficients are determined by theirs. For one map this is `PowerSeries.map_injective`. -/
+theorem pi_map_injective {ι : Type*} {S : ι → Type*} [∀ i, Semiring (S i)] {f : ∀ i, R →+* S i}
+    (hf : Function.Injective (RingHom.pi f)) :
+    Function.Injective (RingHom.pi fun i ↦ map (f i)) := fun φ ψ h ↦ by
+  ext n
+  refine hf (funext fun i ↦ ?_)
+  simpa using congr(coeff n ($h i))
 
 /-- Changing coefficients sends multiplication by a scalar to multiplication by its image. -/
 @[simp]

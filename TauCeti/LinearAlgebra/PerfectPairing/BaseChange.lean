@@ -47,6 +47,8 @@ after extension of scalars.
 ## Main definitions
 
 * `LinearMap.baseChangePairing`: the extension of scalars of a pairing along an `R`-algebra `S`.
+* `LinearMap.baseChangeRightEquiv`: for a perfect pairing of `M` with a finite projective
+  module `N`, the identification of `S ⊗[R] N` with the linear maps `M →ₗ[R] S`.
 
 ## Main results
 
@@ -204,6 +206,32 @@ instance isPerfPair_baseChangePairing [p.IsPerfPair] [Projective R N] [Module.Fi
   refine ⟨p.bijective_baseChangePairing S (IsPerfPair.bijective_left p), ?_⟩
   rw [flip_baseChangePairing]
   exact p.flip.bijective_baseChangePairing S (IsPerfPair.bijective_right p)
+
+/-- **The scalar extension of one side of a perfect pairing consists of the linear maps from the
+other side to the new scalars.** For a perfect pairing `p` of `M` with a finite projective module
+`N`, an element `t` of `S ⊗[R] N` corresponds to the map `x ↦ ⟨1 ⊗ x, t⟩`. -/
+noncomputable def baseChangeRightEquiv [p.IsPerfPair] [Projective R N] [Module.Finite R N] :
+    S ⊗[R] N ≃ₗ[S] (M →ₗ[R] S) :=
+  have : Projective R M := .of_equiv p.toPerfPair.symm
+  have : Module.Finite R M := .equiv p.toPerfPair.symm
+  (p.flip.toPerfPair.baseChange R S _ _).trans baseChangeLinearMapEquiv
+
+/-- The linear map given by `t` sends `x` to the extended pairing of `1 ⊗ x` with `t`. -/
+@[simp]
+theorem baseChangeRightEquiv_apply [p.IsPerfPair] [Projective R N] [Module.Finite R N]
+    (t : S ⊗[R] N) (x : M) :
+    p.baseChangeRightEquiv S t x = p.baseChangePairing S (1 ⊗ₜ x) t := by
+  induction t with
+  | tmul a y => simp [baseChangeRightEquiv]
+  | add t t' ht ht' => rw [map_add, LinearMap.add_apply, ht, ht', map_add]
+
+/-- The element of `S ⊗[R] N` that represents a linear map `f : M →ₗ[R] S` pairs with `1 ⊗ x` to
+`f x`. -/
+@[simp]
+theorem baseChangePairing_baseChangeRightEquiv_symm_apply [p.IsPerfPair] [Projective R N]
+    [Module.Finite R N] (f : M →ₗ[R] S) (x : M) :
+    p.baseChangePairing S (1 ⊗ₜ x) ((p.baseChangeRightEquiv S).symm f) = f x := by
+  rw [← baseChangeRightEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- For a bilinear form, the extended pairing is the base change of the form. -/
 theorem BilinForm.baseChange_eq_baseChangePairing (B : LinearMap.BilinForm R M) :

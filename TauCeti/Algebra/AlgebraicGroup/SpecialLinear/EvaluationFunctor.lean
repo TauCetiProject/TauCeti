@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Involution
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.FiberFunctor
-public import TauCeti.Algebra.TemperleyLieb.Category.Lift
-public import TauCeti.Algebra.TemperleyLieb.Category.TensorPow
+public import TauCeti.Algebra.TemperleyLieb.Category.Evaluation
 
 /-!
 # The evaluation functor from the Temperley–Lieb category to the representations of `SL₂`
@@ -28,8 +27,9 @@ matrix `!![0, 1; -1, 0]`.
 
 * `TauCeti.SpecialLinear.evaluationFunctor`: the evaluation functor.
 * `TauCeti.SpecialLinear.evaluationFunctorObjIso`: its value at one boundary point is `V`.
-* `TauCeti.SpecialLinear.evaluationFunctorObjOfIso`: its value at `n` boundary points is the `n`-th
-  tensor power of `V`.
+
+Its value at `n` boundary points is identified with the `n`-th tensor power of `V` by
+`CategoryTheory.Functor.temperleyLiebObjIso`.
 
 ## Main results
 
@@ -40,7 +40,7 @@ matrix `!![0, 1; -1, 0]`.
 * `TauCeti.SpecialLinear.evaluationFunctor_map_parity_app`: the parity goes to the central
   involution.
 * `TauCeti.SpecialLinear.exists_evaluationFunctor_comp_moduleFiberFunctor_iso`: the composite with
-  the forgetful functor to `R`-modules.
+  the forgetful functor to `R`-modules is `Module.Basis.temperleyLiebFunctorNeg` at `A = 1`.
 
 ## References
 
@@ -68,6 +68,9 @@ standard representation. -/
 noncomputable def evaluationFunctor :
     TLCat R (-2 : R) ⥤ FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) :=
   TLCat.lift R (-2) V₂ (standardPairing_circle R)
+
+-- `evaluationFunctor R` is `TLCat.lift _ _ _ _` by definition. The instances, the value at one
+-- boundary point, the self-duality and the uniqueness below are those of `TLCat.lift`.
 
 noncomputable instance : (evaluationFunctor R).Monoidal :=
   inferInstanceAs (TLCat.lift R (-2) V₂ (standardPairing_circle R)).Monoidal
@@ -101,58 +104,38 @@ theorem evaluationFunctor_unique
       i.hom.app (TLCat.of 1) = e.hom ≫ (evaluationFunctorObjIso R).inv :=
   TLCat.lift_unique R (-2) V₂ (standardPairing_circle R) G e he
 
-/-- **The value of the evaluation functor at `n` boundary points** is the `n`-th tensor power of the
-standard representation. -/
-noncomputable def evaluationFunctorObjOfIso (n : ℕ) :
-    (evaluationFunctor R).obj (TLCat.of n) ≅ tensorPow V₂ n :=
-  TLCat.mapObjIso (evaluationFunctor R) n ≪≫ tensorPowMapIso (evaluationFunctorObjIso R) n
-
-theorem evaluationFunctorObjOfIso_hom (n : ℕ) :
-    (evaluationFunctorObjOfIso R n).hom =
-      (TLCat.mapObjIso (evaluationFunctor R) n).hom ≫
-        tensorPowMap (evaluationFunctorObjIso R).hom n := by
-  rw [evaluationFunctorObjOfIso, Iso.trans_hom, tensorPowMapIso_hom]
-
-theorem evaluationFunctorObjOfIso_inv (n : ℕ) :
-    (evaluationFunctorObjOfIso R n).inv =
-      tensorPowMap (evaluationFunctorObjIso R).inv n ≫
-        (TLCat.mapObjIso (evaluationFunctor R) n).inv := by
-  rw [evaluationFunctorObjOfIso, Iso.trans_inv, tensorPowMapIso_inv]
-
 /-- **The evaluation functor sends the parity to the central involution**, the action of the element
 `-1` of `SL₂`. -/
 theorem evaluationFunctor_map_parity_app (X : TLCat R (-2 : R)) :
     (evaluationFunctor R).map ((TLCat.parity R (-2)).app X) =
       (centralInvolution R).hom.app ((evaluationFunctor R).obj X) := by
   obtain ⟨n⟩ := X
-  have h := (centralInvolution R).hom.naturality (evaluationFunctorObjOfIso R n).hom
+  let e := (evaluationFunctor R).temperleyLiebObjIso (evaluationFunctorObjIso R) n
+  have h := (centralInvolution R).hom.naturality e.hom
   rw [centralInvolution_hom_app_tensorPow] at h
-  rw [TLCat.map_parity_app, ← cancel_mono (evaluationFunctorObjOfIso R n).hom]
+  rw [TLCat.map_parity_app, ← cancel_mono e.hom]
   simpa using h
 
 /-! ### The underlying modules -/
 
-/-- The self-duality of the module `R²` with matrix `!![0, 1; -1, 0]`. -/
-local notation "M₂" => Module.Basis.finTwoPairingNeg (Pi.basisFun R (Fin 2)) 1
-
 /-- **The underlying modules of the evaluation functor**: its composite with the forgetful functor
-to `R`-modules is monoidally isomorphic to the functor determined by the self-duality of `R²` with
-matrix `!![0, 1; -1, 0]`, compatibly with the identifications of the images of one boundary point
-with `R²`. -/
+to `R`-modules is monoidally isomorphic to the functor `Module.Basis.temperleyLiebFunctorNeg` for
+the standard basis of `R²` and `A = 1`, compatibly with the identifications of the images of one
+boundary point with `R²`. The latter is determined by the self-duality of `R²` with matrix
+`!![0, 1; -1, 0]`. -/
 theorem exists_evaluationFunctor_comp_moduleFiberFunctor_iso :
-    letI := M₂
     ∃ i : evaluationFunctor R ⋙ FGComoduleCat.moduleFiberFunctor R (coordinateHopfAlgebra R 2) ≅
-        TLCat.lift R (-2) (ModuleCat.of R (Fin 2 → R))
-          (Module.Basis.finTwoPairingNeg_one_circle (Pi.basisFun R (Fin 2))),
+        (Pi.basisFun R (Fin 2)).temperleyLiebFunctorNeg 1 (by
+          rw [inv_one, Units.val_one, one_pow, ← neg_add', one_add_one_eq_two]),
       NatTrans.IsMonoidal i.hom ∧
         i.hom.app (TLCat.of 1) =
           ((FGComoduleCat.moduleFiberFunctor R (coordinateHopfAlgebra R 2)).map
               (evaluationFunctorObjIso R).hom ≫ (standardModuleIso R).hom) ≫
-            (TLCat.liftObjIso R (-2) (ModuleCat.of R (Fin 2 → R))
-              (Module.Basis.finTwoPairingNeg_one_circle (Pi.basisFun R (Fin 2)))).inv :=
-  letI := M₂
-  TLCat.lift_unique R (-2) (ModuleCat.of R (Fin 2 → R))
-    (Module.Basis.finTwoPairingNeg_one_circle (Pi.basisFun R (Fin 2))) _ _
+            ((Pi.basisFun R (Fin 2)).temperleyLiebFunctorNegObjIso 1 _).inv :=
+  -- `SendsSelfDuality.comp` is stated for the isomorphism `G.mapIso i ≪≫ j`, whose `hom` is
+  -- `G.map i.hom ≫ j.hom` by definition.
+  letI := (Pi.basisFun R (Fin 2)).finTwoPairingNeg 1
+  (Pi.basisFun R (Fin 2)).temperleyLiebFunctorNeg_unique 1 _ _ _
     ((evaluationFunctor_sendsSelfDuality R).comp (moduleFiberFunctor_sendsSelfDuality R))
 
 end TauCeti.SpecialLinear

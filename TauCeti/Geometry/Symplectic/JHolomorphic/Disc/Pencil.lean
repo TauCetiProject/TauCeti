@@ -161,7 +161,7 @@ private theorem norm_sub_smul_sub_sub_smul_le (hu : IsNearLinearDiscFamily u ε 
     (fun w hw ↦ hu.differentiableAt hξ hw) (hu.norm_fderiv_sub_le ξ hξ) (convex_ball _ _) hz' hz
 
 /-- `u_ξ(z) - u_{ξ'}(z)` is within `‖ξ - ξ'‖ ‖z‖ / 8` of `z (ξ - ξ')` on the disc of radius `ε`. -/
-private theorem norm_sub_sub_smul_sub_le (hu : IsNearLinearDiscFamily u ε κ) {ξ ξ' : F}
+theorem norm_sub_sub_smul_sub_le (hu : IsNearLinearDiscFamily u ε κ) {ξ ξ' : F}
     (hξ : ‖ξ‖ ≤ 1) (hξ' : ‖ξ'‖ ≤ 1) {z : ℂ} (hz : z ∈ ball (0 : ℂ) ε) :
     ‖u ξ z - u ξ' z - z • (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖ * ‖z‖ := by
   have h := Convex.norm_image_sub_le_of_norm_fderiv_le' (f := fun w ↦ u ξ w - u ξ' w)

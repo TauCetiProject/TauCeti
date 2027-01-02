@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Coordinate
 public import TauCeti.Algebra.Lie.Oper.Slice
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
 
 /-!
 # Changes of coordinate for opers
@@ -82,9 +84,11 @@ and does not derive the factor `(φ')^ρ` from an algebraic group.
   along `X + ε a`, `ε² = 0`.
 * `IsSl2Triple.normalFormCoordinates_connectionCoordChange`: the Drinfeld–Sokolov coordinates of the
   pullback of a connection with coordinates `q` are `q^φ`.
-* `IsSl2Triple.sliceConnection_operCoordinatesChange` and
+* `IsSl2Triple.sliceConnection_operCoordinatesChange`,
+  `IsSl2Triple.sum_operCoordinatesChange_tmul` and
   `IsSl2Triple.operCoordinatesChange_apply_of_mem_eigenspace`: comparison of the action on tuples
   with `IsSl2Triple.operCoordChange`, and the formula in homogeneous coordinates.
+* `IsSl2Triple.operCoordinatesChange_add_C_mul`: `q ↦ q^φ` is an affine map on tuples.
 * `IsSl2Triple.operCoordinatesChange_mul` and `IsSl2Triple.map_operCoordinatesChange`: the
   composition law and naturality for the action on tuples.
 
@@ -471,6 +475,33 @@ theorem sliceConnection_operCoordinatesChange [Invertible (2 : R)] (φ : FormalC
       (t.connectionCoordChange_sliceConnection_sub_mem hρ p φ _),
     sliceConnection_def, t.normalForm_connectionCoordChange_eq_one_tmul_f_add_operCoordChange hρ φ
       (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)]
+
+/-- **Comparison with the action on canonical representatives**: the element with coordinates `q^φ`
+is `IsSl2Triple.operCoordChange` of the element with coordinates `q`. -/
+theorem sum_operCoordinatesChange_tmul [Invertible (2 : R)] (φ : FormalCoordinate R)
+    (q : ν → R⸨X⸩) : ∑ j, t.operCoordinatesChange hρ p φ q j ⊗ₜ[K] (p j : 𝔤) =
+      t.operCoordChange hρ φ (∑ j, q j ⊗ₜ[K] (p j : 𝔤)) := by
+  simpa only [sliceConnection_def, add_right_inj] using
+    t.sliceConnection_operCoordinatesChange hρ p φ q
+
+/-- **The change of coordinate `q ↦ q^φ` is an affine map**, with linear part `w ↦ w^φ - 0^φ`, over
+the constants. -/
+theorem operCoordinatesChange_add_C_mul (φ : FormalCoordinate R) (q w : ν → R⸨X⸩) (c : R) :
+    t.operCoordinatesChange hρ p φ (fun j ↦ q j + HahnSeries.C c * w j) = fun j ↦
+      t.operCoordinatesChange hρ p φ q j + HahnSeries.C c *
+        (t.operCoordinatesChange hρ p φ w j - t.operCoordinatesChange hρ p φ 0 j) := by
+  let _ : Invertible (2 : R) :=
+    invertibleTwoOfRingHom (algebraMap K R)
+  have hc : (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom (HahnSeries.C c) =
+      HahnSeries.C c := by
+    simp
+  refine p.sum_tmul_coe_injective (A := R⸨X⸩) ?_
+  simp only [TensorProduct.add_tmul, Finset.sum_add_distrib, ← smul_eq_mul (_ : R⸨X⸩),
+    ← TensorProduct.smul_tmul' (_ : R⸨X⸩), ← Finset.smul_sum, TensorProduct.sub_tmul,
+    Finset.sum_sub_distrib, sum_operCoordinatesChange_tmul, operCoordChange_eq_sub, map_add,
+    gradedPullback_smul, hc, map_zero, TensorProduct.zero_tmul, Pi.zero_apply,
+    Finset.sum_const_zero]
+  module
 
 /-- **The action in homogeneous coordinates.** Suppose that `p j` is an eigenvector of `ad ρ` with
 eigenvalue `d j`. Then `q j` transforms as a differential of degree `d j + 1`, up to the subtraction

@@ -10,9 +10,9 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Lifting
 import TauCeti.LinearAlgebra.LinearMap.Comp
-import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Rep.DirectSum.Decomposition
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RingTheory.Semisimple.Criteria
 
 /-!
@@ -92,7 +92,7 @@ theorem HasCompactMatrixCoefficients.isSemisimpleRepresentation [HasCompactMatri
     .of_injective hG U.subtype U.subtype_injective
   have : HasCompactMatrixCoefficients N.quotient := .of_surjective N.mkQ N.mkQ_surjective
   have : N.quotient.IsIrreducible :=
-    Subrepresentation.isIrreducible_quotient_iff_isCoatom.2 ((e.isCoatom_iff N).1 hN')
+    Subrepresentation.isSimpleOrder_quotient_iff_isCoatom.2 ((e.isCoatom_iff N).1 hN')
   obtain ⟨s, hs⟩ := exists_comp_eq_of_surjective_of_isIrreducible hG N.mkQ N.mkQ_surjective (.id _)
   have hsq (x) : N.toSubmodule.mkQ (s x) = x := by simpa using congr($hs x)
   refine ⟨s.range, Subrepresentation.isCompl_toSubmodule.1 ?_⟩

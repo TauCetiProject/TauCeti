@@ -9,10 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.RepresentationTheory.AsGroupHom
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # The matrix of the action of a point
@@ -46,14 +45,13 @@ variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommMon
 action of the point. -/
 theorem mapDomain_coordinateBialgHom (c : Module.Basis (Fin m) R M) (g : WithConv (H →ₐ[R] R)) :
     BialgHom.mapDomain (coordinateBialgHom (H := H) c) g =
-      generalLinearToPoint m (Units.map (LinearMap.toMatrixAlgEquiv c : Module.End R M →* _)
-        ((basePointsRepresentation (H := H) M).toHomUnits g)) := by
+      generalLinearToPoint m
+        (Representation.matrixHom (basePointsRepresentation (H := H) M) c g) := by
   apply (pointsMulEquiv (R := R) m).injective
   ext i j
   rw [BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
     ← pointsMulEquiv_symm_apply (R := R) m, MulEquiv.apply_symm_apply, Matrix.map_apply,
-    coefficientMatrix_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv, LinearMap.toMatrix_apply,
-    MonoidHom.coe_toHomUnits]
+    coefficientMatrix_apply, Representation.coe_matrixHom, LinearMap.toMatrix_apply]
   exact apply_matrixCoefficient g (c.coord i) (c j)
 
 /-- **Cocharacters are diagonal in a basis of weight vectors.** If the basis vector `c i` has weight

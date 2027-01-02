@@ -30,7 +30,7 @@ open TauCeti TauCeti.AbelianK0
 there is a quotient of the ambient object by one term of the chain with a strictly increasing
 chain of subobjects of invariant zero. -/
 theorem AddMonoidHom.exists_strictMono_subobject_map_eq_zero {C : Type u} [Category.{v} C]
-    [Abelian C] [EssentiallySmall.{w} C] {G : Type*} [AddGroup G] (φ : AbelianK0 C →+ G)
+    [Abelian C] [EssentiallySmall.{w} C] {G : Type*} [AddZero G] (φ : AbelianK0 C →+ G)
     {X : C} {f : ℕ → Subobject X} (hf : StrictMono f)
     (hφ : (Set.range fun n ↦ φ (of (f n : C))).Finite) :
     ∃ k : ℕ, ∃ g : ℕ → Subobject (cokernel (f k).arrow),
@@ -51,9 +51,10 @@ theorem AddMonoidHom.exists_strictMono_subobject_map_eq_zero {C : Type u} [Categ
   have htop (n : ℕ) : f (u n).val ≤ P.Z := by simp [P]
   refine ⟨(u 0).val, fun n ↦ P.image (f (u n).val),
     fun i j hij ↦ P.image_lt_image (hle i) (htop j) (hf (hu hij)), fun n ↦ ?_⟩
-  rw [of_eq_sub_of_subquotientPresentation
-    (P.trans (SubquotientPresentation.ofMono (P.image (f (u n).val)).arrow))]
-  simp only [SubquotientPresentation.trans_Z, SubquotientPresentation.trans_B,
-    SubquotientPresentation.ofMono_Z, SubquotientPresentation.ofMono_B, Subobject.mk_arrow,
-    P.preimage_image (hle n) (htop n), P.preimage_bot, hB, map_sub, sub_eq_zero]
-  exact (ha n).trans (ha 0).symm
+  -- The class of `f (u n)`, the preimage of its image in the quotient by `f (u 0)`, is the sum of
+  -- the classes of `f (u 0)` and of this image.
+  have h := of_preimage P (P.image (f (u n).val))
+  rw [P.preimage_image (hle n) (htop n), hB, ← neg_add_eq_iff_eq_add] at h
+  have hn : φ (of (f (u n).val : C)) = φ (of (f (u 0).val : C)) := (ha n).trans (ha 0).symm
+  rw [← h, map_add, hn]
+  exact map_add_eq_zero φ (neg_add_cancel _)

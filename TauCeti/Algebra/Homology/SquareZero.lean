@@ -544,29 +544,7 @@ end Idempotent
 
 section Homotopy
 
-variable {N P : Type*} [AddCommGroup N] [Module S N] [AddCommGroup P] [Module S P] {d}
-  {e : N →ₗ[S] N}
-
-/-- **Composites of chain homotopy equivalences.** If `g ∘ f - 1 = d ∘ h + h ∘ d` and
-`g' ∘ f' - 1 = e ∘ k + k ∘ e` for chain maps `f` and `g`, then
-`(g ∘ g') ∘ (f' ∘ f) - 1 = d ∘ l + l ∘ d` for `l = h + g ∘ k ∘ f`. Neither `d` nor `e` needs to
-square to zero. -/
-theorem comp_comp_sub_id_eq_of_sub_id_eq {f : M →ₗ[S] N} {g : N →ₗ[S] M} {f' : N →ₗ[S] P}
-    {g' : P →ₗ[S] N} {h : M →ₗ[S] M} {k : N →ₗ[S] N} (hf : f ∘ₗ d = e ∘ₗ f)
-    (hg : g ∘ₗ e = d ∘ₗ g) (hgf : g ∘ₗ f - LinearMap.id = d ∘ₗ h + h ∘ₗ d)
-    (hgf' : g' ∘ₗ f' - LinearMap.id = e ∘ₗ k + k ∘ₗ e) :
-    (g ∘ₗ g') ∘ₗ (f' ∘ₗ f) - LinearMap.id =
-      d ∘ₗ (h + g ∘ₗ k ∘ₗ f) + (h + g ∘ₗ k ∘ₗ f) ∘ₗ d := by
-  ext x
-  have h₃ (y : N) : g (e y) = d (g y) := congr($hg y)
-  have h₄ : e (f x) = f (d x) := congr($hf x).symm
-  have h₁ : g (g' (f' (f x))) - g (f x) = d (g (k (f x))) + g (k (f (d x))) := by
-    simpa [h₃, h₄] using congr(g ($hgf' (f x)))
-  have h₂ : g (f x) - x = d (h x) + h (d x) := by simpa using congr($hgf x)
-  simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
-    map_add]
-  rw [← sub_add_sub_cancel _ (g (f x)), h₁, h₂]
-  abel
+variable {N : Type*} [AddCommGroup N] [Module S N] {d} {e : N →ₗ[S] N}
 
 /-- **A chain homotopy equivalence induces an isomorphism on homology.** If chain maps
 `f : (M, d) → (N, e)` and `g : (N, e) → (M, d)` between square-zero endomorphisms have
@@ -736,6 +714,34 @@ end Pi
 end Product
 
 end Ring
+
+section CompositeHomotopy
+
+variable {S M N P : Type*} [Semiring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
+  [AddCommGroup P] [Module S P] {d : M →ₗ[S] M} {e : N →ₗ[S] N}
+
+/-- **Composites of chain homotopy equivalences.** If `g ∘ f - 1 = d ∘ h + h ∘ d` and
+`g' ∘ f' - 1 = e ∘ k + k ∘ e` for chain maps `f` and `g`, then
+`(g ∘ g') ∘ (f' ∘ f) - 1 = d ∘ l + l ∘ d` for `l = h + g ∘ k ∘ f`. Neither `d` nor `e` needs to
+square to zero. -/
+theorem comp_comp_sub_id_eq_of_sub_id_eq {f : M →ₗ[S] N} {g : N →ₗ[S] M} {f' : N →ₗ[S] P}
+    {g' : P →ₗ[S] N} {h : M →ₗ[S] M} {k : N →ₗ[S] N} (hf : f ∘ₗ d = e ∘ₗ f)
+    (hg : g ∘ₗ e = d ∘ₗ g) (hgf : g ∘ₗ f - LinearMap.id = d ∘ₗ h + h ∘ₗ d)
+    (hgf' : g' ∘ₗ f' - LinearMap.id = e ∘ₗ k + k ∘ₗ e) :
+    (g ∘ₗ g') ∘ₗ (f' ∘ₗ f) - LinearMap.id =
+      d ∘ₗ (h + g ∘ₗ k ∘ₗ f) + (h + g ∘ₗ k ∘ₗ f) ∘ₗ d := by
+  ext x
+  have h₃ (y : N) : g (e y) = d (g y) := congr($hg y)
+  have h₄ : e (f x) = f (d x) := congr($hf x).symm
+  have h₁ : g (g' (f' (f x))) - g (f x) = d (g (k (f x))) + g (k (f (d x))) := by
+    simpa [h₃, h₄] using congr(g ($hgf' (f x)))
+  have h₂ : g (f x) - x = d (h x) + h (d x) := by simpa using congr($hgf x)
+  simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    map_add]
+  rw [← sub_add_sub_cancel _ (g (f x)), h₁, h₂]
+  abel
+
+end CompositeHomotopy
 
 section MappingCone
 

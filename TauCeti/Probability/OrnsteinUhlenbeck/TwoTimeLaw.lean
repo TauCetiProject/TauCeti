@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.OrnsteinUhlenbeck.Mehler
+import TauCeti.Analysis.Matrix.PosSemidef.Block
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 
@@ -42,12 +43,7 @@ theorem stdGaussian_compProd_ouKernel {t : ℝ} (ht : 0 ≤ t) :
   have hSchur : 1 - B * B = (1 - Real.exp (-2 * t)) • (1 : Matrix ι ι ℝ) := by
     rw [← sq, sub_smul, one_smul]
     simp only [B, smul_pow, one_pow, Real.exp_neg_sq]
-  have hS : S.PosSemidef := by
-    have hB : Bᴴ = B := by simp [B]
-    let : Invertible (1 : Matrix ι ι ℝ) := invertibleOne
-    have h := PosDef.fromBlocks₂₂ 1 B (PosDef.one (n := ι) (R := ℝ))
-    rw [hB, inv_one, Matrix.mul_one, hSchur] at h
-    exact h.mpr (PosSemidef.one.smul (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith))))
+  have hS : S.PosSemidef := posSemidef_fromBlocks_one_smul_one (by simpa using ht)
   have h₂₂ : (S.submatrix Sum.inr Sum.inr).PosDef := by
     simp [S, ← toBlocks₂₂_eq_submatrix, PosDef.one]
   have hk : EuclideanSpace.gaussianCondKernel 0 S = ouKernel t := by

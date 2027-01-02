@@ -534,7 +534,7 @@ theorem vacuumPBWEquiv_ι_negativeMode_mul (n : ℕ) (x : L)
         (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) •
           vacuumPBWEquiv Φ hΦ hΦs a u := by
   rw [vacuumPBWEquiv_mul]
-  simp only [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
+  rw [negativeEnvelopingHom_ι_negativeMode]
 
 end
 

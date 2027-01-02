@@ -280,14 +280,13 @@ private theorem isRittSolution_of_map_X_pow {l₁ l₂ μ ν : L[X]} (hl₁ : l�
   obtain ⟨u', v', hu', hv', hH''⟩ := exists_eq_comp_X_pow_comp_of_map_eq hl₁ hν hnF hH
   exact isRittSolution_of_comp_eq_of_eq_comp_X_pow hu hv hu' hv' hnF hA' hH'' h
 
-/-- If `G' ≠ 0` and `G` is a Dickson polynomial `D_m(X, a)` with `m ≥ 1` up to outer and inner
-polynomials over `L`, then `m` is nonzero in `F`, since `D_m(X, a)' = m E_{m - 1}(X, a)`. -/
-private theorem natCast_ne_zero_of_map_eq_comp_dickson_comp {l μ : L[X]} {a : L} (hm : m ≠ 0)
+/-- If `G' ≠ 0` and `G` is a Dickson polynomial `D_m(X, a)` up to outer and inner polynomials over
+`L`, then `m` is nonzero in `F`, as otherwise `D_m(X, a)' = 0`. -/
+private theorem natCast_ne_zero_of_map_eq_comp_dickson_comp {l μ : L[X]} {a : L}
     (hG' : derivative G ≠ 0) (hG : G.map φ = l.comp ((dickson 1 a m).comp μ)) : (m : F) ≠ 0 := by
   refine fun h0 ↦ hG' <| map_injective φ φ.injective ?_
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  have h0' : (m + 1 : L[X]) = 0 := by simpa using congrArg (C.comp φ) h0
-  rw [← derivative_map, hG, derivative_comp, derivative_comp, derivative_dickson_one_add_one, h0']
+  have h0' : (m : L) = 0 := by simpa using congrArg φ h0
+  rw [← derivative_map, hG, derivative_comp, derivative_comp, derivative_dickson_one_eq_zero a h0']
   simp
 
 /-- If `μ ∘ A = D_n(X, k ^ 2 x) ∘ k (X + β)` and `μ'` is a left inverse of `μ`, then
@@ -308,7 +307,7 @@ private theorem isRittSolution_of_map_dickson {l₁ l₂ μ ν : L[X]} {a : L} (
     (hA : μ.comp (A.map φ) = (dickson 1 a n).comp l₂)
     (hH : H.map φ = l₁.comp ((dickson 1 (a ^ m) n).comp ν))
     (hB : ν.comp (B.map φ) = (dickson 1 a m).comp l₂) : IsRittSolution m n G A H B := by
-  have hmF := natCast_ne_zero_of_map_eq_comp_dickson_comp (by omega) hG' hG
+  have hmF := natCast_ne_zero_of_map_eq_comp_dickson_comp hG' hG
   -- write `l₂ = k (X + β)` and `a = k ^ 2 x`, and move the scaling by `k` to the outside
   obtain ⟨k, hk, β, rfl⟩ := exists_eq_C_mul_X_add_C_of_natDegree_eq_one hl₂
   obtain ⟨x, rfl⟩ : ∃ x, a = k ^ 2 * x := ⟨a / k ^ 2, by field_simp⟩

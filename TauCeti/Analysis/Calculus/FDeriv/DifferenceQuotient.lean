@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Normed.Operator.Holder
 
 /-!
 # Difference quotients
@@ -25,7 +27,9 @@ At a point of differentiability they converge to `Df(x) v`: this is Mathlib's
 
 Inequalities between functions that vanish at `x` pass to their derivatives at `x` through the
 one-sided quotients `t⁻¹ • (f (x + t • v) - f x)`, `t ↓ 0`. This file records the quadratic case of
-a pairing: `κ ‖G y‖² ≤ G y (U y)` near a common zero of `G` and `U`.
+a pairing: `κ ‖G y‖² ≤ G y (U y)` near a common zero of `G` and `U`. The same quotients carry
+Hölder bounds: if the differences `f (· + h) - f` are `α`-Hölder with constant proportional to
+`‖h‖`, then the derivative is `α`-Hölder where it exists.
 
 ## Main results
 
@@ -33,6 +37,8 @@ a pairing: `κ ‖G y‖² ≤ G y (U y)` near a common zero of `G` and `U`.
   quotients along `v` of a function `L`-Lipschitz near `x` has norm at most `L ‖v‖`.
 * `HasFDerivAt.mul_norm_sq_apply_le_apply_apply`: an inequality `κ ‖G y‖² ≤ G y (U y)` near a common
   zero of `G` and `U` holds for their derivatives there.
+* `TauCeti.holderOnWith_fderiv_of_norm_diffQuot_sub_le`: uniform Hölder bounds on the difference
+  quotients pass to the derivative, at the points where it exists.
 -/
 
 public section
@@ -83,3 +89,27 @@ theorem HasFDerivAt.mul_norm_sq_apply_le_apply_apply {G : E → F →L[ℝ] ℝ}
   simp only [Function.comp_apply, norm_smul, map_smul, smul_apply, smul_eq_mul, norm_inv,
     Real.norm_of_nonneg ht0.le]
   linarith
+
+/-- **Uniform Hölder bounds on difference quotients pass to the derivative.** If for every step `h`
+with `‖h‖ < r` the difference `f (· + h) - f` is `α`-Hölder on `U` with constant `H ‖h‖`, then the
+derivative of `f` is `α`-Hölder with constant `H` on the set of points of `U` where `f` is
+differentiable. -/
+theorem TauCeti.holderOnWith_fderiv_of_norm_diffQuot_sub_le {U : Set E} {r : ℝ} {H α : ℝ≥0}
+    (hr : 0 < r)
+    (h : ∀ h : E, ‖h‖ < r → ∀ z ∈ U, ∀ w ∈ U,
+      ‖(f (z + h) - f z) - (f (w + h) - f w)‖ ≤ H * ‖h‖ * ‖z - w‖ ^ (α : ℝ)) :
+    HolderOnWith H α (fderiv ℝ f) {z | z ∈ U ∧ DifferentiableAt ℝ f z} := by
+  refine .of_dist_clm_apply_le fun z hz w hw v ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm]
+  have hlim {y : E} (hy : DifferentiableAt ℝ f y) :
+      Tendsto (fun t : ℝ ↦ t⁻¹ • (f (y + t • v) - f y)) (𝓝[>] 0) (𝓝 (fderiv ℝ f y v)) :=
+    (hy.hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero_right
+  refine le_of_tendsto ((hlim hz.2).sub (hlim hw.2)).norm ?_
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, ‖t • v‖ < r :=
+    nhdsWithin_le_nhds <| ((continuous_id.smul continuous_const).norm.tendsto _).eventually_lt_const
+      (by simpa)
+  filter_upwards [hsmall, self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
+  rw [← smul_sub, norm_smul, norm_inv, Real.norm_of_nonneg ht0.le, inv_mul_le_iff₀ ht0]
+  refine (h _ ht z hz.1 w hw.1).trans_eq ?_
+  rw [norm_smul, Real.norm_of_nonneg ht0.le]
+  ring

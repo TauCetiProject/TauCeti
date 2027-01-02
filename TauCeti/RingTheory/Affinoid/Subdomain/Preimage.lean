@@ -8,7 +8,9 @@ module
 public import TauCeti.RingTheory.Affinoid.ContractiveRenorming
 public import TauCeti.RingTheory.Affinoid.Pushout.Basic
 public import TauCeti.RingTheory.Affinoid.Subdomain.Basic
+public import TauCeti.RingTheory.TensorProduct.AlgHomPushout
 
+import TauCeti.RingTheory.Affinoid.Integral.Basic
 import TauCeti.RingTheory.Affinoid.QuotientNorm
 
 /-!
@@ -24,6 +26,11 @@ inverse images along morphisms of affinoid spectra and under finite intersection
   map from `C` into the affinoid pushout of `B` and `C` over `A`.
 * **Intersections.** If `φ' : A → C` represents `V`, then `U ∩ V` is an affinoid subdomain of
   `Sp A`, represented by the composite of `φ'` with that map.
+* **Inverse images along finite maps.** If `ψ : A → C` is finite, the inverse image of `U` in
+  `Sp C` is represented by the map from `C` into the algebraic tensor product `B ⊗[A] C`, the
+  pushout `AlgHom.Pushout φ ψ`: no completion is needed. That `B ⊗[A] C` is finite over `B` is
+  `AlgHom.Pushout.finite_inl`, and the restriction of a finite morphism over an affinoid subdomain
+  is `TauCeti.AffinoidSubdomain.comapSections_finite`.
 
 The inverse-image statement only uses the universal property of the pushout among affinoid
 algebras: for any commutative square `χ ∘ φ = θ ∘ ψ` whose corner `D` is a pushout of `B` and
@@ -45,6 +52,9 @@ algebra `A` with no chosen norm.
   under a morphism of affinoid spectra is an affinoid subdomain.
 * `TauCeti.IsAffinoidSubdomainMap.exists_inter`: the intersection of two affinoid subdomains is
   an affinoid subdomain.
+* `TauCeti.IsAffinoidSubdomainMap.preimage_inr_of_finite`: along a finite map `ψ : A → C`, the
+  inverse image of an affinoid subdomain represented by `φ : A → B` is represented by
+  `C → B ⊗[A] C`.
 
 ## References
 
@@ -192,6 +202,33 @@ theorem exists_inter (h : IsAffinoidSubdomainMap φ U) (hA : IsAffinoidAlgebra K
   have := h'.comp hA hθ
   rw [Set.image_preimage_eq_inter_range, h'.range_maximalSpectrumComap hA] at this
   exact ⟨D, _, _, _, this⟩
+
+section Finite
+
+open AlgHom (Pushout)
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  {A B C : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
+  [CommRing C] [Algebra K C]
+
+/-- **Inverse images of affinoid subdomains along finite maps.** Let `φ : A → B` represent
+`U ⊆ Sp A` as an affinoid subdomain, and let `ψ : A → C` be a finite map into an affinoid algebra.
+Then the inverse image of `U` under `Sp C → Sp A` is represented by the map `C → B ⊗[A] C`,
+`c ↦ 1 ⊗ c`, into the algebraic tensor product, with no completion. That `B ⊗[A] C` is finite
+over `B` is `AlgHom.Pushout.finite_inl`; that a finite morphism restricts over an affinoid
+subdomain to a finite morphism is `TauCeti.AffinoidSubdomain.comapSections_finite`. -/
+theorem preimage_inr_of_finite {φ : A →ₐ[K] B} {U : Set (MaximalSpectrum A)}
+    (h : IsAffinoidSubdomainMap φ U) (hC : IsAffinoidAlgebra K C) {ψ : A →ₐ[K] C}
+    (hψ : ψ.Finite) :
+    IsAffinoidSubdomainMap (Pushout.inr φ ψ) (hC.maximalSpectrumComap ψ ⁻¹' U) :=
+  -- `B ⊗[A] C` is affinoid, being finite over `B`, and it is a pushout for maps into every ring.
+  h.preimage hC (h.isAffinoidAlgebra.of_algHom_finite _ (Pushout.finite_inl hψ))
+    (Pushout.inl_comp φ ψ) fun _ β γ hβγ ↦
+      ⟨Pushout.lift β γ hβγ, ⟨Pushout.lift_comp_inl .., Pushout.lift_comp_inr ..⟩,
+        fun _ ⟨hl, hr⟩ ↦ Pushout.hom_ext (by rw [hl, Pushout.lift_comp_inl])
+          (by rw [hr, Pushout.lift_comp_inr])⟩
+
+end Finite
 
 end IsAffinoidSubdomainMap
 

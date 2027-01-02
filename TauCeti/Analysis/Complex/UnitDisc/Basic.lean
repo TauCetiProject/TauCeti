@@ -90,6 +90,13 @@ theorem mul_coe_mem_ball {w : ℂ} {R : ℝ} (hw : ‖w‖ < R) (z : 𝔻) : w *
   rw [mem_ball_zero_iff, norm_mul]
   exact (mul_le_of_le_one_right (norm_nonneg w) z.norm_lt_one.le).trans_lt hw
 
+/-- Multiplying a unit-disc point by `w` with `‖w‖ ≤ R` lands in the closed ball of radius `R`
+about `0`. -/
+theorem mul_coe_mem_closedBall {w : ℂ} {R : ℝ} (hw : ‖w‖ ≤ R) (z : 𝔻) :
+    w * z ∈ closedBall (0 : ℂ) R := by
+  rw [mem_closedBall_zero_iff, norm_mul]
+  exact (mul_le_of_le_one_right (norm_nonneg w) z.norm_lt_one.le).trans hw
+
 /-- Scaling the open unit disc by a real `ε > 0` lands in the open ball of radius `ε` itself. -/
 theorem ofReal_mul_coe_mem_ball {ε : ℝ} (hε : 0 < ε) (w : 𝔻) :
     (ε * w : ℂ) ∈ ball (0 : ℂ) ε := by

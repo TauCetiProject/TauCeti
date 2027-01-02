@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.RealAddValuation
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.NumberTheory.LocalField.Padic
+import TauCeti.NumberTheory.LocalField.UnitFiltration.RealAddValuation
 
 /-!
 # The `p`-adic norm of a finite extension of `ℚ_[p]`
@@ -53,6 +54,12 @@ always local; they are meant to be used as `letI := padicNormedField K p`.
 * `TauCeti.padicNormedField_norm_eq_rpow`: `‖x‖ = p ^ (-v_K(x) / e)` for `x ≠ 0`.
 * `TauCeti.padicNormedField_norm_le_rpow_iff`, `TauCeti.padicNormedField_norm_lt_rpow_iff`:
   `‖x‖ ≤ p ^ (-r / e) ↔ r ≤ v_K(x)`, and the strict form.
+* `TauCeti.mem_maximalIdeal_pow_iff_padicNormedField_norm_le`,
+  `TauCeti.mem_maximalIdeal_pow_succ_iff_padicNormedField_norm_lt`: `𝓂[K] ^ n` is the closed ball
+  of radius `p ^ (-n / e)` in `𝒪[K]`, and `𝓂[K] ^ (n + 1)` is the open one.
+* `TauCeti.mem_unitFiltration_iff_padicNormedField_norm_sub_one_le`,
+  `TauCeti.mem_unitFiltration_succ_iff_padicNormedField_norm_sub_one_lt`: the same description of
+  the unit filtration `U(K,i)` by the distance from one.
 
 ## References
 
@@ -109,18 +116,6 @@ theorem padicNormedField_norm_le_norm_iff (x y : K) :
     ‖x‖ ≤ ‖y‖ ↔ valuation K x ≤ valuation K y := by
   rw [padicNormedField_norm_def, padicNormedField_norm_def,
     ← vle_iff_algebraicExtensionNormedField_norm_le ℚ_[p] x y, (valuation K).vle_iff_le]
-
-variable {K} in
-/-- A unit belongs to the principal unit group exactly when its distance from one in the
-spectral norm is strictly less than one. -/
-theorem mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one (u : Kˣ) :
-    letI := padicNormedField K p
-    u ∈ unitFiltration K 1 ↔ ‖(u : K) - 1‖ < 1 := by
-  let _ := padicNormedField K p
-  rw [unitFiltration_one, ValuationSubring.mem_principalUnitGroup_iff,
-    ← (Valuation.isEquiv_valuation_valuationSubring (valuation K)).lt_one_iff_lt_one]
-  simpa only [norm_one, map_one] using
-    (lt_iff_lt_of_le_iff_le (padicNormedField_norm_le_norm_iff p 1 ((u : K) - 1))).symm
 
 variable {K} in
 /-- The `p`-adic norm of a finite extension `K` of `ℚ_[p]` extends the norm of `ℚ_[p]`. -/
@@ -211,6 +206,67 @@ theorem padicNormedField_norm_lt_rpow_iff (x : K) (r : ℝ) :
     WithTop.coe_lt_coe,
     Real.rpow_lt_rpow_left_iff (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt),
     div_lt_div_iff_of_pos_right he, neg_lt_neg_iff]
+
+variable {K} in
+/-- **Integral elements in the `p`-adic norm.** An element of a finite extension `K` of `ℚ_[p]`
+lies in `𝒪[K]` exactly when its `p`-adic norm is at most one. -/
+theorem mem_integer_iff_padicNormedField_norm_le_one (x : K) :
+    letI := padicNormedField K p
+    x ∈ 𝒪[K] ↔ ‖x‖ ≤ 1 := by
+  have h := padicNormedField_norm_le_rpow_iff p x 0
+  rw [neg_zero, zero_div, Real.rpow_zero, WithTop.coe_zero] at h
+  rw [h, mem_integer_iff_normalizedRealAddVal_valuation_nonneg]
+
+variable {K} in
+/-- **Powers of the maximal ideal are closed balls.** In a finite extension `K` of `ℚ_[p]` with
+absolute ramification index `e`, an element `x` of `𝒪[K]` lies in `𝓂[K] ^ n` exactly when
+`‖x‖ ≤ p ^ (-n / e)`. -/
+theorem mem_maximalIdeal_pow_iff_padicNormedField_norm_le (x : 𝒪[K]) (n : ℕ) :
+    letI := padicNormedField K p
+    x ∈ 𝓂[K] ^ n ↔ ‖(x : K)‖ ≤ (p : ℝ) ^ (-(n : ℝ) / absoluteRamificationIndex K p) := by
+  rw [padicNormedField_norm_le_rpow_iff, mem_maximalIdeal_pow_iff_le_normalizedRealAddVal_valuation]
+
+variable {K} in
+/-- **Powers of the maximal ideal are open balls.** In a finite extension `K` of `ℚ_[p]` with
+absolute ramification index `e`, an element `x` of `𝒪[K]` lies in `𝓂[K] ^ (n + 1)` exactly when
+`‖x‖ < p ^ (-n / e)`: no element of `𝒪[K]` has a norm strictly between `p ^ (-(n + 1) / e)` and
+`p ^ (-n / e)`. -/
+theorem mem_maximalIdeal_pow_succ_iff_padicNormedField_norm_lt (x : 𝒪[K]) (n : ℕ) :
+    letI := padicNormedField K p
+    x ∈ 𝓂[K] ^ (n + 1) ↔ ‖(x : K)‖ < (p : ℝ) ^ (-(n : ℝ) / absoluteRamificationIndex K p) := by
+  rw [padicNormedField_norm_lt_rpow_iff,
+    mem_maximalIdeal_pow_succ_iff_lt_normalizedRealAddVal_valuation]
+
+variable {K} in
+/-- **The unit filtration in the `p`-adic norm.** In a finite extension `K` of `ℚ_[p]` with
+absolute ramification index `e`, for `i ≠ 0` a unit `u` lies in `U(K,i)` exactly when
+`‖u - 1‖ ≤ p ^ (-i / e)`. The condition `i ≠ 0` is needed: a uniformizer `π` has
+`‖π - 1‖ = 1`, but it does not lie in `U(K,0) = 𝒪[K]ˣ`. -/
+theorem mem_unitFiltration_iff_padicNormedField_norm_sub_one_le {i : ℕ} (hi : i ≠ 0) (u : Kˣ) :
+    letI := padicNormedField K p
+    u ∈ unitFiltration K i ↔
+      ‖(u : K) - 1‖ ≤ (p : ℝ) ^ (-(i : ℝ) / absoluteRamificationIndex K p) := by
+  rw [padicNormedField_norm_le_rpow_iff,
+    mem_unitFiltration_iff_le_normalizedRealAddVal_valuation_sub_one hi]
+
+variable {K} in
+/-- **The unit filtration as open balls about one.** In a finite extension `K` of `ℚ_[p]` with
+absolute ramification index `e`, a unit `u` lies in `U(K,n + 1)` exactly when
+`‖u - 1‖ < p ^ (-n / e)`. -/
+theorem mem_unitFiltration_succ_iff_padicNormedField_norm_sub_one_lt (n : ℕ) (u : Kˣ) :
+    letI := padicNormedField K p
+    u ∈ unitFiltration K (n + 1) ↔
+      ‖(u : K) - 1‖ < (p : ℝ) ^ (-(n : ℝ) / absoluteRamificationIndex K p) := by
+  rw [padicNormedField_norm_lt_rpow_iff,
+    mem_unitFiltration_succ_iff_lt_normalizedRealAddVal_valuation_sub_one]
+
+variable {K} in
+/-- A unit belongs to the principal unit group exactly when its distance from one in the
+spectral norm is strictly less than one. -/
+theorem mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one (u : Kˣ) :
+    letI := padicNormedField K p
+    u ∈ unitFiltration K 1 ↔ ‖(u : K) - 1‖ < 1 := by
+  simpa using mem_unitFiltration_succ_iff_padicNormedField_norm_sub_one_lt p 0 u
 
 /-- The normed `ℚ_[p]`-algebra structure on a finite extension `K` of `ℚ_[p]` given by the
 `p`-adic norm `padicNormedField K p` and the algebra structure of `FinitePadicExtension K p`. Its

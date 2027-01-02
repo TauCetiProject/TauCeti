@@ -14,14 +14,14 @@ import TauCeti.FieldTheory.Separable.AlgHom
 # Separability of quotients of base-changed separable algebras
 
 If `L` is a separable algebra over a field `K₀` and `K / K₀` is a field extension, then every
-commutative domain `E` receiving a surjective `K`-algebra homomorphism from `K ⊗[K₀] L` is
+commutative ring `E` receiving a surjective `K`-algebra homomorphism from `K ⊗[K₀] L` is
 separable over `K`. Every generator `φ (1 ⊗ l)` is annihilated by `minpoly K₀ l` and is therefore
 separable over `K₀`, hence over `K`, and these generators generate `E` as a `K`-algebra. No
-finiteness hypothesis on `L / K₀` is needed.
+finiteness hypothesis on `L / K₀` is needed, and `E` may have zero divisors.
 
 ## Main results
 
-* `AlgHom.isSeparable_of_surjective_of_isSeparable`: a commutative domain receiving a surjective
+* `AlgHom.isSeparable_of_surjective_of_isSeparable`: a commutative ring receiving a surjective
   `K`-algebra homomorphism from `K ⊗[K₀] L`, where `L` is a separable `K₀`-algebra, is separable
   over `K`.
 -/
@@ -33,11 +33,11 @@ open scoped TensorProduct
 namespace AlgHom
 
 /-- If `L` is a separable algebra over a field `K₀` and `K` is a field extension of `K₀`, then
-every commutative domain `E` receiving a surjective `K`-algebra homomorphism from `K ⊗[K₀] L` is
+every commutative ring `E` receiving a surjective `K`-algebra homomorphism from `K ⊗[K₀] L` is
 separable over `K`. No finiteness hypothesis on `L / K₀` is needed. -/
 theorem isSeparable_of_surjective_of_isSeparable {K₀ L K E : Type*}
     [Field K₀] [Ring L] [Algebra K₀ L] [Algebra.IsSeparable K₀ L]
-    [Field K] [Algebra K₀ K] [CommRing E] [IsDomain E] [Algebra K E]
+    [Field K] [Algebra K₀ K] [CommRing E] [Algebra K E]
     (φ : K ⊗[K₀] L →ₐ[K] E) (hφ : Function.Surjective φ) :
     Algebra.IsSeparable K E := by
   let : Algebra K₀ E := ((algebraMap K E).comp (algebraMap K₀ K)).toAlgebra

@@ -27,6 +27,10 @@ right representations and the conjugations. It is the only unitary with these va
   `TauCeti.PositiveTracialFunctional.gnsTraceEquiv_gnsRightNonUnitalStarAlgHom`: it intertwines
   the left and the right representations.
 * `TauCeti.PositiveTracialFunctional.gnsTraceEquiv_gnsConj`: it intertwines the conjugations.
+* `TauCeti.PositiveTracialFunctional.gnsTraceEquiv_symm_toGNS` and the three lemmas
+  `TauCeti.PositiveTracialFunctional.gnsTraceEquiv_symm_gnsNonUnitalStarAlgHom`,
+  `TauCeti.PositiveTracialFunctional.gnsTraceEquiv_symm_gnsRightNonUnitalStarAlgHom`,
+  `TauCeti.PositiveTracialFunctional.gnsTraceEquiv_symm_gnsConj`: the same for its inverse.
 -/
 
 public section
@@ -84,6 +88,13 @@ theorem gnsTraceEquiv_coe_toPreGNS (b : B) :
       hτ.toGNS ⟨b, ω.mem_sqIntegrableSubmodule_of_toTrace_eq hτ hω b⟩ := by
   rw [← PositiveLinearMap.toGNS_apply, gnsTraceEquiv_toGNS]
 
+/-- The inverse of `ω.gnsTraceEquiv hτ hω` sends the class of `x` to the class of `x`. -/
+@[simp]
+theorem gnsTraceEquiv_symm_toGNS (x : hτ.sqIntegrableSubmodule) :
+    (ω.gnsTraceEquiv hτ hω).symm (hτ.toGNS x) =
+      (ω.toPositiveLinearMap.toPreGNS (x : B) : ω.toPositiveLinearMap.GNS) :=
+  (LinearIsometryEquiv.symm_apply_eq _).2 (ω.gnsTraceEquiv_coe_toPreGNS hτ hω x).symm
+
 /-- `ω.gnsTraceEquiv hτ hω` is the only unitary that sends the class of `b` to the class of `b`. -/
 theorem gnsTraceEquiv_unique {U : ω.toPositiveLinearMap.GNS ≃ₗᵢ[ℂ] hτ.GNS}
     (hU : ∀ b, U (ω.toPositiveLinearMap.toGNS b) =
@@ -104,6 +115,14 @@ theorem gnsTraceEquiv_gnsNonUnitalStarAlgHom (a : B) (ξ : ω.toPositiveLinearMa
     rw [PositiveLinearMap.gnsNonUnitalStarAlgHom_apply_toGNS, gnsTraceEquiv_toGNS,
       gnsTraceEquiv_toGNS, IsTrace.gnsNonUnitalStarAlgHom_apply_toGNS]
 
+/-- The inverse of `ω.gnsTraceEquiv hτ hω` intertwines the left representations. -/
+@[simp]
+theorem gnsTraceEquiv_symm_gnsNonUnitalStarAlgHom (a : B) (ξ : hτ.GNS) :
+    (ω.gnsTraceEquiv hτ hω).symm (hτ.gnsNonUnitalStarAlgHom a ξ) =
+      ω.toPositiveLinearMap.gnsNonUnitalStarAlgHom a ((ω.gnsTraceEquiv hτ hω).symm ξ) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, gnsTraceEquiv_gnsNonUnitalStarAlgHom,
+    LinearIsometryEquiv.apply_symm_apply]
+
 /-- `ω.gnsTraceEquiv hτ hω` intertwines the right representations. -/
 @[simp]
 theorem gnsTraceEquiv_gnsRightNonUnitalStarAlgHom (b : Bᵐᵒᵖ) (ξ : ω.toPositiveLinearMap.GNS) :
@@ -117,6 +136,15 @@ theorem gnsTraceEquiv_gnsRightNonUnitalStarAlgHom (b : Bᵐᵒᵖ) (ξ : ω.toPo
       gnsTraceEquiv_toGNS, gnsTraceEquiv_toGNS, IsTrace.gnsRightNonUnitalStarAlgHom_apply_toGNS,
       MulOpposite.unop_op]
 
+/-- The inverse of `ω.gnsTraceEquiv hτ hω` intertwines the right representations. -/
+@[simp]
+theorem gnsTraceEquiv_symm_gnsRightNonUnitalStarAlgHom (b : Bᵐᵒᵖ) (ξ : hτ.GNS) :
+    (ω.gnsTraceEquiv hτ hω).symm (hτ.gnsRightNonUnitalStarAlgHom b ξ) =
+      ω.toPositiveLinearMap.gnsRightNonUnitalStarAlgHom ω.map_mul_comm' b
+        ((ω.gnsTraceEquiv hτ hω).symm ξ) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, gnsTraceEquiv_gnsRightNonUnitalStarAlgHom,
+    LinearIsometryEquiv.apply_symm_apply]
+
 /-- `ω.gnsTraceEquiv hτ hω` intertwines the conjugations. -/
 @[simp]
 theorem gnsTraceEquiv_gnsConj (ξ : ω.toPositiveLinearMap.GNS) :
@@ -127,5 +155,13 @@ theorem gnsTraceEquiv_gnsConj (ξ : ω.toPositiveLinearMap.GNS) :
   | ih b =>
     rw [PositiveLinearMap.gnsConj_apply_toGNS, gnsTraceEquiv_toGNS, gnsTraceEquiv_toGNS,
       IsTrace.gnsConj_apply_toGNS]
+
+/-- The inverse of `ω.gnsTraceEquiv hτ hω` intertwines the conjugations. -/
+@[simp]
+theorem gnsTraceEquiv_symm_gnsConj (ξ : hτ.GNS) :
+    (ω.gnsTraceEquiv hτ hω).symm (hτ.gnsConj ξ) =
+      ω.toPositiveLinearMap.gnsConj ω.map_mul_comm' ((ω.gnsTraceEquiv hτ hω).symm ξ) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, gnsTraceEquiv_gnsConj,
+    LinearIsometryEquiv.apply_symm_apply]
 
 end TauCeti.PositiveTracialFunctional

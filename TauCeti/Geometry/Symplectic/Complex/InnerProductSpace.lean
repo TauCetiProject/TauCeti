@@ -22,7 +22,9 @@ When the map in `TauCeti.AlmostComplexStructure.ofLinearMap` is a linear isometr
 almost complex structure is orthogonal even on a seminormed space
 (`TauCeti.AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap`). Orthogonality also
 passes along complex-linear isometric equivalences
-(`TauCeti.AlmostComplexStructure.inner_apply_apply_of_isComplexLinearMap`).
+(`TauCeti.AlmostComplexStructure.inner_apply_apply_of_isComplexLinearMap`), and an almost complex
+structure with a unitary frame, an orthonormal basis `(e_j, J e_j)_j`, is orthogonal
+(`TauCeti.AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis_sum`).
 
 `TauCeti.AlmostComplexStructure.norm_apply` supplies norm preservation from preservation of the
 real inner product, and `TauCeti.AlmostComplexStructure.inner_apply_apply_of_norm_apply` the
@@ -102,6 +104,20 @@ theorem inner_apply_apply_of_isComplexLinearMap {V' : Type*} [SeminormedAddCommG
 end Orthogonality
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+
+/-- An almost complex structure with a **unitary frame**, an orthonormal basis of the form
+`(e_j, J e_j)_j`, is orthogonal. -/
+theorem inner_apply_apply_of_orthonormalBasis_sum {κ : Type*} [Fintype κ]
+    {J : AlmostComplexStructure V} {e : OrthonormalBasis (κ ⊕ κ) ℝ V}
+    (he : ∀ j, e (.inr j) = J (e (.inl j))) (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ := by
+  classical
+  have hon := orthonormal_iff_ite.1 e.orthonormal
+  have hr (j : κ) : J (e (.inr j)) = -e (.inl j) := by rw [he, J.apply_apply]
+  -- `J` permutes the unitary frame up to sign, so it is an isometry.
+  have hf : Orthonormal ℝ (J.toLinearMap ∘ e.toBasis) := by
+    rw [orthonormal_iff_ite]
+    rintro (j | j) (j' | j') <;> simp [← he, hr, hon]
+  exact (J.toLinearMap.isometryOfOrthonormal (by simp) hf).inner_map_map v w
 
 /-- A map `C` commuting with an almost complex structure `J` and preserving the form `⟪J ·, ·⟫`
 is an isometry. -/

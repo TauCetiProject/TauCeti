@@ -8,7 +8,7 @@ module
 public import TauCeti.KnotTheory.BraidWord.SeifertMatrix.Basic
 public import TauCeti.KnotTheory.SeifertMatrix.Conway
 
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # The Conway skein relation for the Seifert determinant of a closed braid

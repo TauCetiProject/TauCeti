@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.JInvariant
 public import TauCeti.AlgebraicGeometry.Limits.Affine.Product
 public import Mathlib.CategoryTheory.FiberedCategory.Fibered
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GeometricJ
 
 /-!
 # The category `Ell/B` of elliptic curves over `B`-schemes
@@ -87,6 +89,8 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
   target complete to a commutative square whose square of bases is cartesian.
 * `TauCeti.AlgebraicGeometry.EllObj.exists_isPullback_total`: two arrows of `Ell/B` with the same
   target complete to a commutative square whose square of total spaces is cartesian.
+* `TauCeti.AlgebraicGeometry.EllObj.hom_eq_id_or_eq_negIso_hom`: over a field, an elliptic curve
+  with `j ≠ 0, 1728` has no endomorphisms in `Ell/B` over the identity of the base besides `±1`.
 
 ## References
 
@@ -497,6 +501,25 @@ theorem negIso_inv (X : EllObj B) : X.negIso.inv = X.negIso.hom :=
 @[simp]
 theorem negIso_symm (X : EllObj B) : X.negIso.symm = X.negIso :=
   Iso.ext X.negIso_inv
+
+/-- **The automorphisms of an elliptic curve with `j ≠ 0, 1728` are `±1`**: an arrow in `Ell/B`,
+over the identity of the base, from an elliptic curve with `j ≠ 0, 1728` over a field to itself is
+the identity or the negation automorphism. Such an arrow is an automorphism, by
+`EllObj.isIso_iff_isIso_base`. -/
+theorem hom_eq_id_or_eq_negIso_hom {K : Type u} [Field K] {s : Spec (.of K) ⟶ B}
+    {E : EllipticCurveGeom (Spec (.of K))} (h0 : E.j ≠ 0) (h1 : E.j ≠ 1728)
+    (e : (⟨_, s, E⟩ : EllObj B) ⟶ ⟨_, s, E⟩) (he : e.base = 𝟙 _) :
+    e = 𝟙 _ ∨ e = (negIso ⟨_, s, E⟩).hom := by
+  let X : EllObj B := ⟨_, s, E⟩
+  have : IsIso e := (isIso_iff_isIso_base _ e).mpr (he ▸ inferInstance)
+  let e' : E.carrier ≅ E.carrier := ⟨e.total, (inv e).total,
+    by rw [← comp_total, IsIso.hom_inv_id, id_total],
+    by rw [← comp_total, IsIso.inv_hom_id, id_total]⟩
+  exact (EllipticCurveGeom.hom_eq_id_or_eq_neg h0 h1 e'
+    (e.total_structureMap.trans (by rw [he, Category.comp_id]))
+    (e.zero_total.trans (by rw [he, Category.id_comp]))).imp
+      (fun h ↦ hom_ext (h.trans X.id_total.symm))
+      fun h ↦ hom_ext (h.trans X.negIso_hom_total.symm)
 
 /-! ### Base change along an arrow of `Ell/B` -/
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Height.Affine
 public import TauCeti.NumberTheory.Height.Local.Tuple
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
@@ -60,6 +61,8 @@ points.
   elements of `K` at the finite places, and their product, in terms of `NumberField.FinitePlace`.
 * `TauCeti.GlobalNumberFields.exists_nat_le_adelicTupleHeight`: a tuple of adeles has a common
   denominator at the finite places which is a natural number at most its height.
+* `TauCeti.GlobalNumberFields.exists_adelicTupleHeight_algebraMap_le`: on tuples of elements of `K`
+  the height is at most a constant times the affine height `Height.mulHeightAff`.
 * `TauCeti.GlobalNumberFields.exists_adelicTupleHeight_aeval_le`: the polynomial bound.
 
 ## References
@@ -70,7 +73,7 @@ points.
 
 public section
 
-open Filter Function IsDedekindDomain MvPolynomial NumberField
+open Filter Function Height IsDedekindDomain MvPolynomial NumberField
 open scoped NumberField.AdeleRing NNReal
 
 namespace TauCeti.GlobalNumberFields
@@ -327,6 +330,42 @@ theorem isCompact_setOf_adelicTupleHeight_le (t : ℝ) :
 theorem finite_setOf_adelicTupleHeight_le (t : ℝ) :
     {x : ι → K | adelicTupleHeight (algebraMap K 𝔸[K] ∘ x) ≤ t}.Finite :=
   finite_setOf_comp_mem_of_isCompact (isCompact_setOf_adelicTupleHeight_le t)
+
+/-! ### Comparison with the affine height -/
+
+variable (K ι) in
+/-- The height of a tuple of elements of `K`, seen in the adeles, is at most a constant times its
+affine height. -/
+theorem exists_adelicTupleHeight_algebraMap_le :
+    ∃ C : ℝ, 1 ≤ C ∧
+      ∀ x : ι → K, adelicTupleHeight (algebraMap K 𝔸[K] ∘ x) ≤ C * mulHeightAff x := by
+  let c : ℝ := 1 + Fintype.card ι
+  have hc : 1 ≤ c := le_add_of_nonneg_right (Nat.cast_nonneg _)
+  refine ⟨∏ w : InfinitePlace K, c ^ w.mult, Finset.one_le_prod₀ fun _ _ ↦ one_le_pow₀ hc,
+    fun x ↦ ?_⟩
+  rw [mulHeightAff_eq, prod_nonarchAbsVal_eq fun v ↦ max (⨆ i, v (x i)) 1,
+    prod_archAbsVal_eq fun v ↦ max (⨆ i, v (x i)) 1, adelicTupleHeight_def, ← mul_assoc,
+    ← Finset.prod_mul_distrib]
+  refine mul_le_mul (Finset.prod_le_prod₀ (fun w _ ↦ pow_nonneg (euclideanLocalHeight_pos _).le _)
+    fun w _ ↦ ?_) (finprod_supLocalHeight_algebraMap x).le
+    (finprod_nonneg fun _ ↦ (supLocalHeight_pos _).le) (Finset.prod_nonneg fun _ _ ↦ by positivity)
+  rw [← mul_pow]
+  refine pow_le_pow_left₀ (euclideanLocalHeight_pos _).le ?_ _
+  set M := max (⨆ i, w.val (x i)) 1
+  have hM : 1 ≤ M := le_max_right _ _
+  have hb (i : ι) : ‖(algebraMap K 𝔸[K] (x i)).1 w‖ ≤ M := by
+    rw [AdeleRing.algebraMap_fst_def, InfiniteAdeleRing.norm_algebraMap_apply]
+    exact (le_ciSup (f := fun i ↦ w.val (x i)) (Set.finite_range _).bddAbove i).trans
+      (le_max_left _ _)
+  refine (euclideanLocalHeight_le_iff (one_le_mul_of_one_le_of_one_le hc hM)).2 ?_
+  calc ∑ i, ‖(algebraMap K 𝔸[K] (x i)).1 w‖ ^ 2 ≤ ∑ _i : ι, M ^ 2 :=
+        Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hb i) 2
+    _ = Fintype.card ι * M ^ 2 := by simp
+    _ ≤ (c * M) ^ 2 := by
+        rw [mul_pow]
+        gcongr
+        simp only [c]
+        nlinarith [(Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ _)]
 
 /-! ### Polynomial maps -/
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.BasePointTranslation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Translate
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Dimension

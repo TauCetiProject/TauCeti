@@ -5,20 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Module.GradedModule.Internal
 import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Algebra.DirectSum.Component
 
 /-!
-# Ranks of the pieces of a finitely generated graded module
+# Ranks and projectivity of graded pieces
 
 The pieces of a finitely generated module with an internal grading are finitely generated. Over a
 nontrivial semiring, only finitely many of them have nonzero `Module.finrank`.
+The pieces also inherit projectivity from the ambient module without any finiteness assumption.
 
 ## Main results
 
 * `TauCeti.InternalGrading.moduleFinite_piece`: the pieces are finitely generated.
+* `TauCeti.InternalGrading.projective_piece`: the pieces of a projective module are projective.
 * `TauCeti.InternalGrading.finite_support_finrank_piece`: only finitely many have nonzero rank.
 * `TauCeti.InternalGrading.moduleFinite_of_piece_eq_bot`: conversely, a module whose pieces are
   finitely generated and vanish outside a finite set of degrees is finitely generated.
@@ -36,6 +39,13 @@ theorem moduleFinite_piece (G : InternalGrading R M ι) [Module.Finite R M] (p :
     Module.Finite R (G.piece p) :=
   Module.Finite.of_surjective (homogeneousProj G.piece p) fun x ↦
     ⟨x, homogeneousProj_apply_of_mem G.piece x.property⟩
+
+/-- Each piece of an internally graded projective module is projective, since the
+homogeneous projection splits its inclusion. -/
+theorem projective_piece (G : InternalGrading R M ι) [Module.Projective R M] (p : ι) :
+    Module.Projective R (G.piece p) :=
+  Module.Projective.of_split (G.piece p).subtype (homogeneousProj G.piece p)
+    (homogeneousProj_comp_subtype G.piece p)
 
 /-- Only finitely many pieces of a finitely generated internally graded module over a nontrivial
 semiring have nonzero `Module.finrank`. (Over the zero ring, `Module.finrank` is `1`.) -/

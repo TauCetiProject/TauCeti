@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.HochschildCohomology.HKR
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Kaehler.Polynomial
 
 /-!
@@ -16,6 +17,11 @@ For `A = k[x, y]`, the Hochschild–Kostant–Rosenberg map sends `∂/∂x ∧ 
 cocycle, whose values at `(x, y)` and `(y, x)` are `1` and `-1`. The cup product
 `∂/∂x ∪ ∂/∂y` takes the values `1` and `0` there, and it is not alternating in the derivations:
 `∂/∂x ∪ ∂/∂x` is nonzero when `k` is nontrivial.
+
+The class of `∂/∂x ∪ ∂/∂y` evaluates to `1` on the class of `1 ⊗ x ⊗ y - 1 ⊗ y ⊗ x`, the
+antisymmetrization of `dx ∧ dy`, so it is nonzero when `k` is nontrivial. The class of the
+determinant cocycle evaluates to `2` there. The evaluation needs no flatness: it gives the same
+values for `𝔽₂[x, y]` as an algebra over `ℤ`.
 
 In characteristic two the determinant cocycle of two derivations is a coboundary, so for
 `k = 𝔽₂` the cocycle of `∂/∂x ∧ ∂/∂y` is nonzero but its class is zero.
@@ -79,7 +85,83 @@ theorem hkrMap_pderiv_ne_zero [Nontrivial k] :
   intro h
   simpa [h] using hkrMap_pderiv_x_y k
 
+/-- The antisymmetrization of `dx ∧ dy`, a class in the second Hochschild homology of the plane. -/
+noncomputable abbrev antisymmetrizedDXWedgeDY :
+    hochschildCommHomology k (MvPolynomial (Fin 2) k) (MvPolynomial (Fin 2) k) 2 :=
+  formsToHochschildCommHomology k _ 2
+    (exteriorPower.ιMulti _ 2 fun i ↦ KaehlerDifferential.D k _ (![X 0, X 1] i))
+
+/-- The class of the cup product `∂/∂x ∪ ∂/∂y`. -/
+noncomputable abbrev cupClass :
+    hochschildCommBimoduleCohomology k (MvPolynomial (Fin 2) k) (MvPolynomial (Fin 2) k) 2 :=
+  hochschildCommBimoduleCohomology.mk k _ _ 2 ⟨cupDerivations ![pderiv 0, pderiv 1],
+    mem_hochschildCommBimoduleCocycles_iff.2 (cupDerivations_mem_cocycles _)⟩
+
+/-- The class of `∂/∂x ∪ ∂/∂y` evaluates to `1` on the antisymmetrization of `dx ∧ dy`. -/
+theorem hochschildEvaluationPairing_cupClass :
+    hochschildEvaluationPairing k _ _ 2 (cupClass k) (antisymmetrizedDXWedgeDY k) = 1 := by
+  rw [hochschildEvaluationPairing_mk_cupDerivations_eq_polyvectorPairing,
+    KaehlerDifferential.polyvectorPairing_ιMulti_ιMulti_D, Matrix.det_fin_two]
+  simp [pderiv_X]
+
+/-- The class of `∂/∂x ∪ ∂/∂y` is nonzero over every nontrivial ring. -/
+theorem cupClass_ne_zero [Nontrivial k] : cupClass k ≠ 0 := by
+  intro h
+  simpa [h] using hochschildEvaluationPairing_cupClass k
+
+/-- The class of the determinant cocycle of `∂/∂x` and `∂/∂y` evaluates to `2` on the
+antisymmetrization of `dx ∧ dy`. -/
+theorem hochschildEvaluationPairing_hkrMap_pderiv :
+    hochschildEvaluationPairing k _ _ 2 (hochschildCommBimoduleCohomology.mk k _ _ 2
+        ⟨hkrMap k _ 2 (pderivXWedgeY k),
+          mem_hochschildCommBimoduleCocycles_iff.2 (hkrMap_mem_cocycles _)⟩)
+      (antisymmetrizedDXWedgeDY k) = 2 := by
+  rw [hochschildEvaluationPairing_mk_hkrMap,
+    KaehlerDifferential.polyvectorPairing_ιMulti_ιMulti_D, Matrix.det_fin_two]
+  simp [pderiv_X]
+
 end Plane
+
+section NotFlat
+
+/-- The derivations `∂/∂x` and `∂/∂y` of `𝔽₂[x, y]`, as derivations over `ℤ`. -/
+noncomputable abbrev intPderiv :
+    Fin 2 → Derivation ℤ (MvPolynomial (Fin 2) (ZMod 2)) (MvPolynomial (Fin 2) (ZMod 2)) :=
+  fun i ↦ (pderiv i).restrictScalars ℤ
+
+/-- The `ℤ`-algebra `𝔽₂[x, y]` is not flat. -/
+theorem not_flat_int : ¬ Module.Flat ℤ (MvPolynomial (Fin 2) (ZMod 2)) := by
+  intro h
+  have := Module.Flat.isSMulRegular_of_isRegular (M := MvPolynomial (Fin 2) (ZMod 2))
+    (.of_ne_zero (two_ne_zero (α := ℤ)))
+  exact one_ne_zero (this (show (2 : ℤ) • (1 : MvPolynomial (Fin 2) (ZMod 2)) = (2 : ℤ) • 0 by
+    simp [CharTwo.two_eq_zero]))
+
+/-- Over `ℤ`, the class of `∂/∂x ∪ ∂/∂y` on `𝔽₂[x, y]` evaluates to `1` on the antisymmetrization
+of `dx ∧ dy`. -/
+example :
+    hochschildEvaluationPairing ℤ _ _ 2 (hochschildCommBimoduleCohomology.mk ℤ _ _ 2
+        ⟨cupDerivations intPderiv,
+          mem_hochschildCommBimoduleCocycles_iff.2 (cupDerivations_mem_cocycles _)⟩)
+      (formsToHochschildCommHomology ℤ _ 2
+        ((1 : MvPolynomial (Fin 2) (ZMod 2)) • exteriorPower.ιMulti _ 2 fun i ↦
+          KaehlerDifferential.D ℤ _ (X i))) = 1 := by
+  rw [hochschildEvaluationPairing_mk_cupDerivations, Matrix.det_fin_two]
+  simp [pderiv_X]
+
+/-- Over `ℤ`, the class of the determinant cocycle of `∂/∂x` and `∂/∂y` on `𝔽₂[x, y]` evaluates to
+`2 = 0` on the antisymmetrization of `dx ∧ dy`. -/
+example :
+    hochschildEvaluationPairing ℤ _ _ 2 (hochschildCommBimoduleCohomology.mk ℤ _ _ 2
+        ⟨detCochain intPderiv,
+          mem_hochschildCommBimoduleCocycles_iff.2 (detCochain_mem_cocycles _)⟩)
+      (formsToHochschildCommHomology ℤ _ 2
+        ((1 : MvPolynomial (Fin 2) (ZMod 2)) • exteriorPower.ιMulti _ 2 fun i ↦
+          KaehlerDifferential.D ℤ _ (X i))) = 0 := by
+  rw [hochschildEvaluationPairing_mk_detCochain, Matrix.det_fin_two]
+  simp [CharTwo.two_eq_zero]
+
+end NotFlat
 
 /-- In characteristic two the determinant cocycle of two derivations is a coboundary: it is
 cohomologous to `2 · (D₁ ∪ D₂) = 0`. -/

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Coefficients
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 
 /-!
@@ -31,6 +32,10 @@ finite projective, the image is also identified with the zero adjoint weight spa
 On a representation of `G`, the tangent vectors to `P(λ)` preserve the weight filtration of `λ`
 (`BialgHom.differential_mem_weightFiltration`), and they act on its graded pieces through the
 differential of the limit (`BialgHom.cocharacterWeightProj_differential`).
+
+The differential of a homomorphism into `P(λ)` is congruent to the differential of its limit
+`BialgHom.limitBialgHom` modulo `Lie U(λ)`
+(`BialgHom.derivationComp_sub_derivationComp_limitBialgHom_mem`).
 
 The construction uses `BialgHom.parabolicLimitCoordinateMap` and
 `BialgHom.leviDecompositionTangentEquiv`. The kernel computation uses
@@ -220,5 +225,25 @@ theorem cocharacterWeightProj_differential (l : H →ₐc[R] LaurentPolynomial R
     conjugationCoeff_apply]
 
 end WeightFiltration
+
+/-- **The differential of the limit of a homomorphism.** Let `f` be a homomorphism with values in
+`P(l)` and let `f'` be its limit along `l`. Then the differentials of `f` and `f'` are congruent
+modulo the tangent space of `U(l)`. -/
+theorem derivationComp_sub_derivationComp_limitBialgHom_mem {K : Type*} [CommRing K]
+    [Bialgebra R K] (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom)
+    (d : Derivation R K (Bialgebra.CounitAlgebra R K B)) :
+    derivationComp (B := B) f d - derivationComp (B := B) (l.limitBialgHom f hf) d ∈
+      l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) := by
+  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff]
+  intro h n hn
+  rw [_root_.sub_apply, sub_eq_zero, derivationComp_apply, derivationComp_apply,
+    BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, limitBialgHom_apply,
+    coeff_conjugationAlgHom_coeff]
+  obtain rfl | hn := hn.eq_or_lt
+  · rw [ite_eq_left rfl]
+  · have h0 : f ((conjugationAlgHom l h).coeff n) = 0 :=
+      hf (coeff_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l h hn)
+    rw [ite_eq_right hn.ne', h0, map_zero f]
 
 end BialgHom

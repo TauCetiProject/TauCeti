@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Convex.Cone.Dual
 public import TauCeti.Algebra.Jordan.AssociativeForm
 public import TauCeti.Algebra.Jordan.Euclidean
+public import TauCeti.Algebra.Jordan.FunctionalCalculus
 public import TauCeti.Algebra.Jordan.Quadratic
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.Order.Invertible
@@ -32,6 +33,8 @@ trace form `traceForm K`, with no normalization by the rank.
   give dual and operator tests without a choice of topology.
 * `squareConvexCone` and `squareConePartialOrder` bundle the cone and its order. Use
   `letI := squareConePartialOrder K J` to work with inequalities locally.
+* `squareConeLe_spectralMap_iff` compares two functions of one element on its eigenvalues. With
+  one of them constant, comparison with `r • 1` is a bound on the eigenvalues.
 * `IsCompleteSystem.isLeast_sum_filter_ne_zero` identifies the support in that order.
   The formula also applies to signed expansions and the empty expansion of the zero algebra.
 
@@ -432,6 +435,43 @@ theorem _root_.IsIdempotentElem.add_squareConeLe_one_iff {p q : J}
     hq.squareConeLe_iff_mul_eq_right K hp.one_sub, sub_mul, one_mul, sub_eq_self]
 
 end Cone
+
+section Eigenvalues
+
+variable {K J : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K]
+  [NonAssocCommRing J] [Module K J] [SMulCommClass K J J] [IsCommJordan J] [Module.Finite K J]
+  [IsFormallyReal J] {x : J} {r : K}
+
+/-- Two functions of `x` compare in the square-cone order exactly as they compare on the
+eigenvalues of `x`. -/
+theorem squareConeLe_spectralMap_iff {f g : K → K} :
+    squareConeLe (spectralMap K f x) (spectralMap K g x) ↔
+      ∀ μ ∈ spectralEigenvalues K x, f μ ≤ g μ := by
+  rw [squareConeLe_iff, mem_squareCone, ← spectralMap_sub,
+    isSquare_iff_forall_mem_spectralEigenvalues_nonneg (K := K)]
+  simp
+
+/-- An element lies below `r • 1` exactly when none of its eigenvalues exceeds `r`. -/
+theorem squareConeLe_smul_one_iff :
+    squareConeLe x (r • (1 : J)) ↔ ∀ μ ∈ spectralEigenvalues K x, μ ≤ r := by
+  simpa only [spectralMap_id, spectralMap_const, id_eq] using
+    squareConeLe_spectralMap_iff (x := x) (f := id) (g := fun _ ↦ r)
+
+/-- An element lies above `r • 1` exactly when all its eigenvalues are at least `r`. -/
+theorem smul_one_squareConeLe_iff :
+    squareConeLe (r • (1 : J)) x ↔ ∀ μ ∈ spectralEigenvalues K x, r ≤ μ := by
+  simpa only [spectralMap_id, spectralMap_const, id_eq] using
+    squareConeLe_spectralMap_iff (x := x) (f := fun _ ↦ r) (g := id)
+
+/-- An element lies between `-(r • 1)` and `r • 1` exactly when all its eigenvalues have absolute
+value at most `r`. -/
+theorem neg_smul_one_squareConeLe_and_squareConeLe_smul_one_iff :
+    squareConeLe (-(r • (1 : J))) x ∧ squareConeLe x (r • (1 : J)) ↔
+      ∀ μ ∈ spectralEigenvalues K x, |μ| ≤ r := by
+  rw [← neg_smul, smul_one_squareConeLe_iff, squareConeLe_smul_one_iff]
+  simp only [abs_le, forall₂_and]
+
+end Eigenvalues
 
 /-! ## Orthogonality and support -/
 

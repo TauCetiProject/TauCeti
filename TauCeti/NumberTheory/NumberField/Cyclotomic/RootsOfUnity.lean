@@ -43,3 +43,16 @@ instance hasEnoughRootsOfUnity {n : ℕ} [NeZero n] {K : Type*} [Field K]
   cyc := rootsOfUnity.isCyclic _ _
 
 end NumberField.RingOfIntegers
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- A trace `ζ + ζ⁻¹` of a root of unity which descends to the base field already belongs
+to its ring of integers. -/
+theorem IsOfFinOrder.exists_integer_of_algebraMap_eq_add_inv {ζ : L} (hζ : IsOfFinOrder ζ)
+    {t : K} (ht : algebraMap K L t = ζ + ζ⁻¹) : ∃ u : 𝓞 K, (u : K) = t := by
+  have hi : IsIntegral ℤ t := by
+    apply (isIntegral_algebraMap_iff (B := L)).mp
+    rw [ht]
+    have hz := IsPrimitiveRoot.orderOf ζ
+    exact (hz.isIntegral hζ.orderOf_pos).add (hz.inv.isIntegral hζ.orderOf_pos)
+  exact ⟨⟨t, hi⟩, RingOfIntegers.coe_mk hi⟩

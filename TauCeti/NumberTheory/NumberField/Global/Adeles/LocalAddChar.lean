@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.HasSum
 
 /-!
 # The standard additive characters of the completions of a number field at finite places
@@ -108,54 +109,38 @@ adeles supported at `v`. It is trivial on `𝒪_v`, the annihilator of `𝒪_v` 
 (`forall_adicCompletionAddChar_mul_eq_one_iff`), and `ψ_f` is the product of the `ψ_v`
 (`finiteAdeleAddChar_eq_prod`). -/
 def adicCompletionAddChar : AddChar (v.adicCompletion K) Circle :=
-  (finiteAdeleAddChar K).compAddMonoidHom (single K v).toLinearMap.toAddMonoidHom
+  localAddChar (finiteAdeleAddChar K) v
+
+/-- The local component at `v` of the standard character `ψ_f` is `ψ_v`. -/
+@[simp]
+theorem localAddChar_finiteAdeleAddChar :
+    localAddChar (finiteAdeleAddChar K) v = adicCompletionAddChar K v :=
+  (rfl)
 
 variable {K v}
 
 /-- `ψ_v (x)` is `ψ_f` of the finite adele supported at `v` with `v`-component `x`. -/
 theorem adicCompletionAddChar_apply (x : v.adicCompletion K) :
     adicCompletionAddChar K v x = finiteAdeleAddChar K (single K v x) :=
-  (rfl)
+  localAddChar_apply _ v x
 
 /-- `ψ_v` is trivial on the local integers `𝒪_v`. -/
 @[simp]
 theorem adicCompletionAddChar_apply_of_mem {x : v.adicCompletion K}
     (hx : x ∈ v.adicCompletionIntegers K) : adicCompletionAddChar K v x = 1 :=
-  finiteAdeleAddChar_apply_of_mem_integralAdeles <|
+  (adicCompletionAddChar_apply x).trans <| finiteAdeleAddChar_apply_of_mem_integralAdeles <|
     mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx)
 
 /-- `ψ_v` is locally constant, being trivial on the open subgroup `𝒪_v`. -/
 theorem isLocallyConstant_adicCompletionAddChar :
-    IsLocallyConstant (adicCompletionAddChar K v) :=
-  isLocallyConstant_finiteAdeleAddChar.comp_continuous (single K v).continuous
+    IsLocallyConstant (adicCompletionAddChar K v) := by
+  rw [adicCompletionAddChar, coe_localAddChar]
+  exact isLocallyConstant_finiteAdeleAddChar.comp_continuous (single K v).continuous
 
 /-- `ψ_v` is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_adicCompletionAddChar : Continuous (adicCompletionAddChar K v) :=
   isLocallyConstant_adicCompletionAddChar.continuous
-
-/-- **`ψ_f` is the product of the local characters `ψ_v`.** If the finite adele `a` is integral at
-every place outside the finite set `S`, then `ψ_f (a) = ∏_{v ∈ S} ψ_v (a_v)`. -/
-theorem finiteAdeleAddChar_eq_prod (a : FiniteAdeleRing (𝓞 K) K)
-    (S : Finset (HeightOneSpectrum (𝓞 K)))
-    (hS : ∀ w ∉ S, a w ∈ w.adicCompletionIntegers K) :
-    finiteAdeleAddChar K a = ∏ u ∈ S, adicCompletionAddChar K u (a u) := by
-  classical
-  -- `a` differs from the sum of its components at `S` by an integral finite adele
-  have hint : a - ∑ u ∈ S, single K u (a u) ∈ integralAdeles (𝓞 K) K := by
-    refine mem_integralAdeles.2 fun w ↦ ?_
-    rw [FiniteAdeleRing.sub_apply, sum_single_apply]
-    split_ifs with hw
-    · rw [sub_self]
-      exact zero_mem _
-    · rw [sub_zero]
-      exact hS w hw
-  calc finiteAdeleAddChar K a
-      = finiteAdeleAddChar K (∑ u ∈ S, single K u (a u) + (a - ∑ u ∈ S, single K u (a u))) := by
-        rw [add_sub_cancel]
-    _ = ∏ u ∈ S, adicCompletionAddChar K u (a u) := by
-        rw [finiteAdeleAddChar_add_of_mem_integralAdeles hint, AddChar.map_sum_eq_prod]
-        simp only [adicCompletionAddChar_apply]
 
 /-- For every finite adele `a`, `ψ_v (a_v) = 1` for all but finitely many places `v`. -/
 theorem hasFiniteMulSupport_adicCompletionAddChar (a : FiniteAdeleRing (𝓞 K) K) :
@@ -166,13 +151,18 @@ theorem hasFiniteMulSupport_adicCompletionAddChar (a : FiniteAdeleRing (𝓞 K) 
 /-- **`ψ_f` is the product of the local characters**, as a `finprod`: `ψ_f (a) = ∏ᶠ v, ψ_v (a_v)`
 for every finite adele `a`. -/
 theorem finiteAdeleAddChar_eq_finprod (a : FiniteAdeleRing (𝓞 K) K) :
-    finiteAdeleAddChar K a = ∏ᶠ v, adicCompletionAddChar K v (a v) := by
-  set S := (Filter.eventually_cofinite.mp a.cofinite_mem_adicCompletionIntegers).toFinset
-  have hS (w : HeightOneSpectrum (𝓞 K)) (hw : w ∉ S) : a w ∈ w.adicCompletionIntegers K :=
-    by_contra fun h ↦ hw ((Set.Finite.mem_toFinset _).mpr h)
-  rw [finiteAdeleAddChar_eq_prod a S hS]
-  exact (finprod_eq_prod_of_mulSupport_subset _ fun w hw ↦
-    by_contra fun hwS ↦ hw (adicCompletionAddChar_apply_of_mem (hS w hwS))).symm
+    finiteAdeleAddChar K a = ∏ᶠ v, adicCompletionAddChar K v (a v) :=
+  eq_finprod_localAddChar continuous_finiteAdeleAddChar
+    (hasFiniteMulSupport_adicCompletionAddChar a)
+
+/-- **`ψ_f` is the product of the local characters `ψ_v`.** If the finite adele `a` is integral at
+every place outside the finite set `S`, then `ψ_f (a) = ∏_{v ∈ S} ψ_v (a_v)`. -/
+theorem finiteAdeleAddChar_eq_prod (a : FiniteAdeleRing (𝓞 K) K)
+    (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (hS : ∀ w ∉ S, a w ∈ w.adicCompletionIntegers K) :
+    finiteAdeleAddChar K a = ∏ u ∈ S, adicCompletionAddChar K u (a u) :=
+  (finiteAdeleAddChar_eq_finprod a).trans <| finprod_eq_prod_of_mulSupport_subset _ fun w hw ↦
+    by_contra fun h ↦ hw (adicCompletionAddChar_apply_of_mem (hS w h))
 
 /-- In `𝔸ᶠ`, the products of the finite adele supported at `v` with `y` by integral finite adeles
 are the finite adeles supported at `v` with component in `y 𝒪_v`. -/
@@ -180,10 +170,10 @@ private theorem forall_single_mul_iff (y : v.adicCompletion K) :
     (∀ x ∈ v.adicCompletionIntegers K, adicCompletionAddChar K v (x * y) = 1) ↔
       ∀ u ∈ integralAdeles (𝓞 K) K, finiteAdeleAddChar K (single K v y * u) = 1 := by
   refine ⟨fun h u hu ↦ ?_, fun h x hx ↦ ?_⟩
-  · rw [← single_mul, mul_comm]
+  · rw [← single_mul, mul_comm, ← adicCompletionAddChar_apply]
     exact h _ (mem_integralAdeles.1 hu v)
   · have hu := h (single K v x) (mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx))
-    rwa [← single_mul, single_apply_self, mul_comm] at hu
+    rwa [← single_mul, single_apply_self, mul_comm, ← adicCompletionAddChar_apply] at hu
 
 /-- **The annihilator of `𝒪_v` is the local inverse different.** For `y ∈ K_v`, `ψ_v (x y) = 1`
 for every `x ∈ 𝒪_v` exactly when `y ∈ 𝔇_v⁻¹`, that is, `Valued.v y ≤ exp d_v` where `d_v` is the
