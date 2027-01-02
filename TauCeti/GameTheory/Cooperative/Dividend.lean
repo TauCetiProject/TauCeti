@@ -128,6 +128,25 @@ theorem unanimity_inter (S A B : Finset ι) :
     unanimity S (A ∩ B) = unanimity S A * unanimity S B := by
   by_cases hA : S ⊆ A <;> by_cases hB : S ⊆ B <;> simp [hA, hB]
 
+/-- Players outside `S` are null in `unanimity S`: inserting `i ∉ S` into a coalition does not
+change its worth. -/
+@[simp]
+theorem unanimity_insert_of_notMem {S T : Finset ι} {i : ι} (hi : i ∉ S) :
+    unanimity S (insert i T) = unanimity S T := by
+  simp only [unanimity_apply, subset_insert_iff_of_notMem hi]
+
+/-- Any two members of `S` are symmetric in `unanimity S`: adding either one to a coalition
+containing neither yields the same worth. -/
+theorem unanimity_insert_symm {S T : Finset ι} {i j : ι} (hiS : i ∈ S) (hjS : j ∈ S)
+    (hiT : i ∉ T) (hjT : j ∉ T) :
+    unanimity S (insert i T) = unanimity S (insert j T) := by
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
+  have hnot {a b : ι} (hbS : b ∈ S) (hbT : b ∉ T) (hba : b ≠ a) :
+      unanimity S (insert a T) = 0 :=
+    unanimity_of_not_subset fun h ↦ hbT ((mem_insert.mp (h hbS)).resolve_left hba)
+  rw [hnot hjS hjT hij.symm, hnot hiS hiT hij]
+
 end Unanimity
 
 section Dividend
