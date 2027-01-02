@@ -48,6 +48,9 @@ the constant `1`, for which `M + V = 1`.
   Eratosthenes sieve.
 * `AbsolutelyContinuousOnInterval.sum_filter_coprime_le_integral_div_add`: the weighted Selberg
   sieve.
+* `AbsolutelyContinuousOnInterval.sum_filter_prime_modEq_le_integral_div_mul_prod_add` and
+  `AbsolutelyContinuousOnInterval.sum_filter_prime_modEq_le_integral_div_add`: the two sieves as
+  upper bounds for the sum of `f` over the primes `p ≡ ℓ (mod k)` of `[a, b]`.
 
 ## References
 
@@ -203,5 +206,62 @@ theorem sum_filter_coprime_le_integral_div_add
     Nat.sum_filter_le_divisors_prod_primesLE_filter, ← div_eq_mul_inv,
     mul_div_assoc'] at h
   exact h.trans_eq (by ring)
+
+/-! ### Sums over the primes of a progression -/
+
+/-- The primes of the progression `ℓ mod k` in `[a, b]` either survive the sieve by the primes
+`p ≤ z` not dividing `k` or are at most `z`; the latter number at most `π(z)` and have weight at
+most `M`. -/
+private theorem sum_filter_prime_modEq_le_sum_filter_coprime_add (ha : 0 ≤ a) (hab : a ≤ b)
+    (hf0 : ∀ t ∈ Set.Icc a b, 0 ≤ f t) (hM : ∀ t ∈ Set.Icc a b, |f t| ≤ M) :
+    ∑ p ∈ Icc ⌈a⌉₊ ⌊b⌋₊ with p.Prime ∧ p ≡ ℓ [MOD k], f p ≤
+      ∑ n ∈ Icc ⌈a⌉₊ ⌊b⌋₊ with
+          n ≡ ℓ [MOD k] ∧ (∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p).Coprime n, f n +
+        M * Nat.primeCounting ⌊z⌋₊ := by
+  have hmem (n : ℕ) (hn : n ∈ (Icc ⌈a⌉₊ ⌊b⌋₊).filter (· ≡ ℓ [MOD k])) : (n : ℝ) ∈ Set.Icc a b :=
+    (Nat.cast_mem_Icc_iff (ha.trans hab)).2 (mem_filter.1 hn).1
+  rw [← filter_filter, filter_comm, ← filter_filter]
+  refine ((Icc ⌈a⌉₊ ⌊b⌋₊).filter (· ≡ ℓ [MOD k])).sum_filter_prime_le_sum_filter_coprime_add
+    (fun p hp hdvd ↦ ?_) (fun n hn ↦ hf0 _ (hmem n hn))
+    (fun n hn ↦ (le_abs_self _).trans (hM _ (hmem n hn)))
+    ((abs_nonneg _).trans (hM a (Set.left_mem_Icc.2 hab)))
+  rw [Nat.Prime.dvd_prod_iff_mem (fun q hq ↦ (Nat.mem_primesLE.1 (mem_filter.1 hq).1).2) hp]
+    at hdvd
+  exact (Nat.mem_primesLE.1 (mem_filter.1 hdvd).1).1
+
+/-- **The weighted Selberg sieve for primes in a progression.** Let `f ≥ 0` be absolutely
+continuous on `[a, b] ⊂ [0, ∞)` with `|f| ≤ M` there, and let `z ≥ 1`. Then the sum of `f` over
+the primes `p ≡ ℓ (mod k)` of `[a, b]` is at most
+`(∫_a^b f) / (k S_k(z)) + (M + ∫_a^b |f'|) H_k(z)² / S_k(z)² + M π(z)`, where
+`S_k(z) = ∑_{n ≤ z, (n, k) = 1} μ(n)² / φ(n)` and
+`H_k(z) = ∑_{n ≤ z, (n, k) = 1} μ(n)² σ(n) / φ(n)`. -/
+theorem sum_filter_prime_modEq_le_integral_div_add (hf : AbsolutelyContinuousOnInterval f a b)
+    (ha : 0 ≤ a) (hab : a ≤ b) (hf0 : ∀ t ∈ Set.Icc a b, 0 ≤ f t)
+    (hM : ∀ t ∈ Set.Icc a b, |f t| ≤ M) {z : ℝ} (hz : 1 ≤ z) :
+    ∑ p ∈ Icc ⌈a⌉₊ ⌊b⌋₊ with p.Prime ∧ p ≡ ℓ [MOD k], f p ≤
+      (∫ t in a..b, f t) /
+          (k * ∑ n ∈ Icc 1 ⌊z⌋₊ with n.Coprime k, (μ n : ℝ) ^ 2 / φ n) +
+        (M + ∫ t in a..b, |deriv f t|) *
+            (∑ n ∈ Icc 1 ⌊z⌋₊ with n.Coprime k, (μ n : ℝ) ^ 2 * σ 1 n / φ n) ^ 2 /
+          (∑ n ∈ Icc 1 ⌊z⌋₊ with n.Coprime k, (μ n : ℝ) ^ 2 / φ n) ^ 2 +
+        M * Nat.primeCounting ⌊z⌋₊ :=
+  (sum_filter_prime_modEq_le_sum_filter_coprime_add k ℓ z ha hab hf0 hM).trans
+    (add_le_add_left (hf.sum_filter_coprime_le_integral_div_add k ℓ ha hab hf0 hM hz) _)
+
+/-- **The weighted Eratosthenes sieve for primes in a progression.** Let `f ≥ 0` be absolutely
+continuous on `[a, b] ⊂ [0, ∞)` with `|f| ≤ M` there. Then the sum of `f` over the primes
+`p ≡ ℓ (mod k)` of `[a, b]` is at most
+`k⁻¹ (∫_a^b f) ∏_{p ≤ z, p ∤ k} (1 - 1 / p) + (M + ∫_a^b |f'|) 2^{π(z)} + M π(z)`. -/
+theorem sum_filter_prime_modEq_le_integral_div_mul_prod_add
+    (hf : AbsolutelyContinuousOnInterval f a b) (ha : 0 ≤ a) (hab : a ≤ b)
+    (hf0 : ∀ t ∈ Set.Icc a b, 0 ≤ f t) (hM : ∀ t ∈ Set.Icc a b, |f t| ≤ M) :
+    ∑ p ∈ Icc ⌈a⌉₊ ⌊b⌋₊ with p.Prime ∧ p ≡ ℓ [MOD k], f p ≤
+      (∫ t in a..b, f t) / k * ∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, (1 - (p : ℝ)⁻¹) +
+        (M + ∫ t in a..b, |deriv f t|) * 2 ^ Nat.primeCounting ⌊z⌋₊ +
+      M * Nat.primeCounting ⌊z⌋₊ := by
+  have h := (abs_le.1 (hf.abs_sum_filter_coprime_sub_integral_div_mul_prod_le k ℓ z ha hab hf0
+    hM)).2
+  have h' := sum_filter_prime_modEq_le_sum_filter_coprime_add k ℓ z ha hab hf0 hM
+  linarith
 
 end AbsolutelyContinuousOnInterval
