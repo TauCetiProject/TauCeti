@@ -372,10 +372,10 @@ theorem comp_multiplicity (f : Y → X) (hf : Continuous f) (k : ι) (i : Fin (D
     (D.comp f hf).multiplicity k i = D.multiplicity k (Fin.cast (D.comp_count f hf) i) := (rfl)
 
 include D in
-/-- **Transfer to a family with the same nonzero members.** Suppose that every member of a family
-`Q` is zero on the whole base or equal on the whole base to one member of `P`, and that every member
-of `P` is equal on the whole base to one member of `Q`; the corresponding member may not depend on
-the point. Then `Q` has a delineation. -/
+/-- **Transfer to a family with the same nonzero members.** Given a delineation of `P`, suppose
+that every member of a family `Q` is zero on the whole base or equal on the whole base to one member
+of `P`, and that every member of `P` is equal on the whole base to one member of `Q`; the
+corresponding member may not depend on the point. Then `Q` has a delineation. -/
 theorem nonempty_of_forall_eq_zero_or_exists_eq {κ : Type*} {Q : κ → X → ℝ[X]}
     (hQP : ∀ l, (∀ x, Q l x = 0) ∨ ∃ k, ∀ x, Q l x = P k x) (hPQ : ∀ k, ∃ l, ∀ x, Q l x = P k x) :
     Nonempty (Delineation Q) := by
