@@ -130,13 +130,8 @@ variable {μ : YoungDiagram} (T : StandardYoungTableau μ)
 @[simp]
 theorem labelContent_mk_zero (h : 0 < μ.card) :
     YoungTableau.labelContent T.toTableau ⟨0, h⟩ = 0 := by
-  obtain ⟨⟨⟨i, j⟩, hc⟩, hcT⟩ := T.surjective ⟨0, h⟩
-  have h₀ : (0, 0) ∈ μ := μ.up_left_mem (Nat.zero_le i) (Nat.zero_le j) hc
-  rw [← hcT, ← toTableau_apply, YoungTableau.labelContent_apply, YoungDiagram.cellContent_mk]
-  by_contra hne
-  have hlt := T.apply_lt_apply_of_mem h₀ hc (Nat.zero_le i) (Nat.zero_le j) (by omega)
-  rw [hcT, Fin.lt_def] at hlt
-  exact Nat.not_lt_zero _ hlt
+  rw [YoungTableau.labelContent_def, T.coe_toTableau_symm_mk_zero h, YoungDiagram.cellContent_mk]
+  simp
 
 /-- The label `0` of a standard Young tableau has content `0`. -/
 @[simp]

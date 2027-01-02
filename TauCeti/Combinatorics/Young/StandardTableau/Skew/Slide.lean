@@ -107,6 +107,14 @@ theorem toSemistandard_rectify (T : SkewStandardYoungTableau inner outer) :
       Σ μ, SkewSemistandardYoungTableau ⊥ μ) = T.toSemistandard.rectify := by
   rw [rectify, Equiv.symm_apply_apply, toSemistandard_toSemistandardEquiv_symm_apply]
 
+/-- The reading word of the rectification of a standard skew tableau, as a word of natural numbers,
+is Knuth equivalent to the Knuth reading word of the tableau. -/
+theorem knuthEquiv_rowsKnuthReadingWord_toRows_rectify (T : SkewStandardYoungTableau inner outer) :
+    KnuthEquiv (T.rectify.2.toRows.rowsKnuthReadingWord.map Fin.val)
+      T.toSemistandard.knuthReadingWord := by
+  have h := T.toSemistandard.knuthEquiv_knuthReadingWord_rectify
+  rwa [← toSemistandard_rectify, knuthReadingWord_toSemistandard_botEquiv_symm] at h
+
 /-- The shape of the rectification is that of the rectification of the underlying semistandard
 tableau. -/
 theorem rectify_fst (T : SkewStandardYoungTableau inner outer) :
@@ -151,6 +159,14 @@ theorem rectify_slide (T : SkewStandardYoungTableau inner outer) {b : ℕ × ℕ
 theorem rectify_bot {μ : YoungDiagram} (T : SkewStandardYoungTableau ⊥ μ) :
     T.rectify = ⟨μ, botEquiv μ T⟩ := by
   rw [rectify_eq_iff, SkewSemistandardYoungTableau.rectify_bot, Equiv.symm_apply_apply]
+
+/-- A standard skew tableau whose inner diagram is empty is its own rectification, as an equality of
+standard skew tableaux of any shape. -/
+theorem sigma_rectify_eq_self (T : SkewStandardYoungTableau inner outer) (h : inner = ⊥) :
+    (⟨⊥, T.rectify.1, (botEquiv _).symm T.rectify.2⟩ :
+      Σ inner outer, SkewStandardYoungTableau inner outer) = ⟨inner, outer, T⟩ := by
+  subst h
+  rw [rectify_bot, Equiv.symm_apply_apply]
 
 /-! ### Descents -/
 
