@@ -13,6 +13,7 @@ import TauCeti.Probability.Approximation.Poisson.Limit
 import TauCeti.Probability.Distributions.Bernoulli.Support
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.InfinitelyDivisible.IidArray
+import TauCeti.Probability.ProductMeasure.AlmostEverywhere
 
 /-!
 # Checks: random walks on the unit interval
@@ -116,10 +117,9 @@ example {α : ℝ≥0} (hα : α ≠ 0) (Z : Ω → C(I, ℝ)) :
     refine tendstoInProbability_iff_dist.2 fun ε hε ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le
       tendsto_const_nhds (tendstoInProbability_iff_dist.1 hinc 1 one_pos) (fun _ ↦ zero_le)
       fun n ↦ measure_mono_ae ?_
-    have hstep : ∀ᵐ x ∂Q n, ∀ j, x j = 1 ∨ x j = 0 := ae_all_iff.2 fun j ↦
-      (measurePreserving_eval_infinitePi (fun _ : ℕ ↦
-        Ber((1 : ℝ), 0, Set.projIcc (0 : ℝ) 1 zero_le_one (α / n))) j).hasLaw
-          |>.ae_eq_or_eq_of_bernoulliMeasure
+    have hstep : ∀ᵐ x ∂Q n, ∀ j, x j = 1 ∨ x j = 0 :=
+      TauCeti.MeasureTheory.Measure.ae_forall_eval_infinitePi fun _ ↦
+        HasLaw.id.ae_eq_or_eq_of_bernoulliMeasure
     filter_upwards [hstep] with x hx hxε
     by_contra hlt
     refine hxε.not_gt ?_

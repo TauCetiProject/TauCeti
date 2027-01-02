@@ -68,6 +68,8 @@ smooth forms.
   vanishes at a point exactly when `df ∘ J = i df` (respectively `-i df`).
 * `TauCeti.SmoothAlmostComplexStructure.mextDerivₗ_eq_del_add_delBar_of_nijenhuis_eq_zero`:
   `d = ∂ + ∂bar` when `N_J = 0`.
+* `TauCeti.SmoothForm.IsOfType.exists_delBar_eq_of_leftInverse`: exactness for `∂bar` transfers to
+  pseudoholomorphic retracts.
 * `TauCeti.SmoothAlmostComplexStructure.delBarType_mpullbackTypeEquiv`,
   `TauCeti.SmoothAlmostComplexStructure.kerDelBarTypeQuotientRangePullbackEquiv`: pullback along
   a pseudoholomorphic diffeomorphism commutes with `∂bar` on type forms and identifies the
@@ -311,6 +313,27 @@ theorem mpullback_delBar (hu : ContMDiff I I' ∞ u) (hJ : IsPseudoholomorphic J
     SmoothForm.mpullback u hu (J'.delBar φ) = J.delBar (SmoothForm.mpullback u hu φ) := by
   simp only [delBar_apply, map_sum, mpullback_typeProjection hu hJ,
     ← SmoothForm.mextDerivₗ_mpullback]
+
+variable {J} in
+/-- **Exactness for `∂bar` transfers to pseudoholomorphic retracts.** Let `f : M → M'` and
+`g : M' → M` be smooth pseudoholomorphic maps with `g ∘ f = id`, for instance the two directions of
+a pseudoholomorphic diffeomorphism. If every smooth `∂bar`-closed form of type `(p,q+1)` on `M'` is
+`∂bar` of a smooth form of type `(p,q)`, then so is every such form on `M`. -/
+theorem _root_.TauCeti.SmoothForm.IsOfType.exists_delBar_eq_of_leftInverse {f : M → M'} {g : M' → M}
+    (hf : ContMDiff I I' ∞ f) (hfJ : IsPseudoholomorphic J J' f)
+    (hg : ContMDiff I' I ∞ g) (hgJ : IsPseudoholomorphic J' J g)
+    (hgf : Function.LeftInverse g f) {p q : ℕ}
+    (h : ∀ η : SmoothForm I' M' F (k + 1), η.IsOfType J' p (q + 1) → J'.delBar η = 0 →
+      ∃ ξ : SmoothForm I' M' F k, ξ.IsOfType J' p q ∧ J'.delBar ξ = η)
+    {η : SmoothForm I M F (k + 1)} (hη : η.IsOfType J p (q + 1)) (hclosed : J.delBar η = 0) :
+    ∃ ξ : SmoothForm I M F k, ξ.IsOfType J p q ∧ J.delBar ξ = η := by
+  -- pull the form back along `g`, and a primitive back along `f`
+  obtain ⟨ξ, hξ, hξη⟩ := h _ (hη.mpullback hg hgJ) (by
+    rw [← mpullback_delBar _ hg hgJ, hclosed, map_zero])
+  refine ⟨SmoothForm.mpullback f hf ξ, hξ.mpullback hf hfJ, ?_⟩
+  rw [← mpullback_delBar _ hf hfJ, hξη, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ contMDiff_id hgf.comp_eq_id, SmoothForm.mpullback_id,
+    LinearMap.id_apply]
 
 /-- Pullback of type forms along a smooth pseudoholomorphic map commutes with `∂bar`. -/
 theorem delBarType_mpullbackType (hu : ContMDiff I I' ∞ u) (hJ : IsPseudoholomorphic J J' u)

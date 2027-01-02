@@ -66,6 +66,9 @@ along relative spectrum.
 * `TauCeti.CommHopfAlgCat.mapMulEquivOfPresentation_symm_trans_mapValue`: covariance in the
   value algebra of a points equivalence read through a named presentation, from its covariance
   on algebra points.
+* `TauCeti.AlgebraicGeometry.Spec.pow_eq_one_of_toConv_id_pow_eq_one`: if the `n`-th convolution
+  power of the identity of a commutative bialgebra is trivial, then every point of its spectrum is
+  killed by `n`.
 * `TauCeti.CommHopfAlgCat.mapMulEquiv_mapDomain`: a coordinate bialgebra morphism
   becomes postcomposition by the induced relative spectrum morphism `Spec K ⟶ Spec H`.
 * `TauCeti.CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain`: contravariance for arbitrary
@@ -102,6 +105,25 @@ lemma mapMulEquiv_left
   -- `rfl` then closes Mathlib's `Spec.mapMulEquiv` wrapper, as it did before the coercion
   -- step was named.
   rfl
+
+/-- If the identity of a commutative bialgebra `H` over `R` is killed by `n` for convolution,
+then so is every point of its spectrum: for every scheme `X` over `Spec R` and every
+`x : X ⟶ Spec H` over `Spec R`, the `n`-th power of `x` in the monoid of `X`-valued points is the
+unit. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Spec.pow_eq_one_of_toConv_id_pow_eq_one {H : Type u}
+    [CommRing H] [Bialgebra R H] {n : ℕ} (hn : toConv (AlgHom.id R H) ^ n = 1)
+    {X : Over (Spec (CommRingCat.of R))}
+    (x : X ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) : x ^ n = 1 := by
+  -- It suffices to treat the universal point, the identity of `Spec H`.
+  suffices hid : (𝟙 ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))) ^ n = 1 by
+    rw [← Category.comp_id x, ← MonObj.comp_pow, hid, MonObj.comp_one]
+  have h : AlgebraicGeometry.Spec.mapMulEquiv (toConv (AlgHom.id R H)) = 𝟙 _ := by
+    apply Over.OverMorphism.ext
+    rw [mapMulEquiv_left, Over.id_left]
+    -- `CommRingCat.ofHom (AlgHom.id R H)` is the identity of `CommRingCat.of H`, and the
+    -- underlying scheme of `(Spec H).asOver _` is `Spec H`.
+    exact Spec.map_id _
+  rw [← h, ← map_pow, hn, map_one]
 
 /-- Mathlib's spectrum-points equivalence is contravariantly natural in the coordinate
 bialgebra. Precomposing a `K`-point by `f : H →ₐc[R] K` corresponds on spectra to

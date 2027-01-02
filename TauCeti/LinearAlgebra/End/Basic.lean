@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -162,12 +163,8 @@ end RestrictScalars
 `z ^ l.length`. -/
 theorem list_prod_apply_eq_pow_smul {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     {l : List (Module.End R M)} {z : R} {s : M} (h : ∀ a ∈ l, a s = z • s) :
-    l.prod s = z ^ l.length • s := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.prod_cons, _root_.mul_apply_eq_comp, ih fun a ha ↦ h a (List.mem_cons_of_mem _ ha),
-      map_smul, h a List.mem_cons_self, smul_smul, List.length_cons, pow_succ]
+    l.prod s = z ^ l.length • s :=
+  l.prod_smul_eq_pow_smul h
 
 /-- `μ • g` squares to `1` for an involution `g` and `μ * μ = 1`. -/
 theorem smul_mul_smul_self_eq_one {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]

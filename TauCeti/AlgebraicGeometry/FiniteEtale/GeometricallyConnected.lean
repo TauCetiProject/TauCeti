@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Exactness
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
+import TauCeti.AlgebraicGeometry.FiniteEtale.Clopen
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
+import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Functor.FullOfGraph
 import TauCeti.Topology.Connected.Clopen
@@ -39,6 +43,13 @@ descends too.
   full. It is faithful because `f` is surjective (`TauCeti.FiniteEtaleScheme.faithful_pullback`).
 * `TauCeti.FiniteEtaleScheme.fullyFaithfulPullbackOfGeometricallyConnected`: the resulting
   bijection on morphisms.
+* `TauCeti.FiniteEtaleScheme.fullyFaithfulPullbackOfIsSepClosed`: the case of the projection
+  `X ×_k T ⟶ X` for a connected scheme `T` over a separably closed field `k`.
+* `TauCeti.FiniteEtaleScheme.connectedSpace_of_essSurj_pullback`: if base change along
+  `X ×_k T ⟶ X` is essentially surjective and `X ×_k T` is nonempty, then `T` is connected.
+* `TauCeti.FiniteEtaleScheme.isEquivalence_pullback_of_isSepClosed_of_essSurj`: for a connected
+  scheme `T` over a separably closed field `k`, base change along `X ×_k T ⟶ X` is an equivalence as
+  soon as it is essentially surjective.
 
 ## References
 
@@ -65,29 +76,15 @@ theorem exists_mono_pullback_iso_of_geometricallyConnected (f : T ⟶ S) [Geomet
     (j : W ⟶ (pullback f).obj Y) [Mono j] :
     ∃ (V : FiniteEtaleScheme S) (i : V ⟶ Y) (e : (pullback f).obj V ≅ W),
       Mono i ∧ e.hom ≫ j = (pullback f).map i := by
-  -- The scheme `((pullback f).obj Y).obj.left` is by definition `Limits.pullback Y.obj.hom f`. The
-  -- projection `g` is stated on the former, because `j` maps into it, and the instances for the
-  -- projection are found on the latter.
-  let g : ((pullback f).obj Y).obj.left ⟶ Y.obj.left := Limits.pullback.fst Y.obj.hom f
+  let g := pullbackFst f Y
   have : GeometricallyConnected g :=
-    inferInstanceAs (GeometricallyConnected (Limits.pullback.fst Y.obj.hom f))
-  have hg : Topology.IsQuotientMap g :=
-    (Limits.pullback.fst Y.obj.hom f).isOpenMap.isQuotientMap g.continuous g.surjective
+    MorphismProperty.of_isPullback (isPullback_pullbackFst f Y).flip inferInstance
+  have : UniversallyOpen g :=
+    MorphismProperty.of_isPullback (isPullback_pullbackFst f Y).flip inferInstance
+  have hg : Topology.IsQuotientMap g := g.isOpenMap.isQuotientMap g.continuous g.surjective
   obtain ⟨U, hU, hUj⟩ := hg.isCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
     (fun y ↦ (g.isConnected_preimage_singleton y).isPreconnected) (isClopen_range_hom_left j)
-  let i := clopenSubschemeι (Y := Y) ⟨U, hU.isOpen⟩ hU.isClosed
-  -- The base change of `i` is an open immersion with image `g ⁻¹' U`, the image of `j`.
-  have hrange : Set.range ((pullback f).map i).hom.left = Set.range j.hom.left := by
-    have h := Scheme.Pullback.range_fst_of_isPullback (Over.isPullback_pullback_map_left f i.hom)
-    rw [range_clopenSubschemeι_hom_left] at h
-    rw [pullback_map_hom, ← hUj]
-    exact h
-  let e := IsOpenImmersion.isoOfRangeEq ((pullback f).map i).hom.left j.hom.left hrange
-  have he : e.hom ≫ j.hom.left = ((pullback f).map i).hom.left :=
-    IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange
-  refine ⟨_, i, ObjectProperty.isoMk _ (Over.isoMk e ?_), inferInstance, ?_⟩
-  · rw [← Over.w j.hom, reassoc_of% he, Over.w]
-  · exact ObjectProperty.hom_ext _ (Over.OverMorphism.ext he)
+  exact exists_mono_pullback_iso_of_isClopen f Y j hU hUj
 
 /-- **Base change along a geometrically connected morphism is full.** If `f : T ⟶ S` is
 universally open and geometrically connected, every morphism `Y ×_S T ⟶ Y' ×_S T` over `T` between
@@ -106,5 +103,65 @@ morphisms `Y ⟶ Y'` of finite étale `S`-schemes to the morphisms `Y ×_S T ⟶
 noncomputable def fullyFaithfulPullbackOfGeometricallyConnected (f : T ⟶ S)
     [GeometricallyConnected f] [UniversallyOpen f] : (pullback f).FullyFaithful :=
   .ofFullyFaithful _
+
+/-- **Extension of a separably closed base field is fully faithful on finite étale covers.** Let
+`X'` be the product of a scheme `X` over a separably closed field `k` with a connected `k`-scheme,
+for instance the base change of `X` to a field extension of `k`. Then base change along `X' ⟶ X` is
+a bijection from the morphisms between two finite étale `X`-schemes to the morphisms between their
+base changes to `X'`. -/
+noncomputable def fullyFaithfulPullbackOfIsSepClosed {k : Type u} [Field k] [IsSepClosed k]
+    {T X X' : Scheme.{u}} {t : T ⟶ Spec (.of k)} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X}
+    [ConnectedSpace T] (H : IsPullback g p' p t) : (pullback g).FullyFaithful :=
+  have : GeometricallyConnected g :=
+    MorphismProperty.of_isPullback H.flip (geometricallyConnected_of_isSepClosed t)
+  have : UniversallyOpen g := MorphismProperty.of_isPullback H.flip inferInstance
+  fullyFaithfulPullbackOfGeometricallyConnected g
+
+/-- **Connectedness from descent of finite étale covers.** Let `X'` be a nonempty product of two
+schemes `X` and `T` over a field. If every finite étale `X'`-scheme is the base change of a finite
+étale `X`-scheme, then `T` is connected. -/
+theorem connectedSpace_of_essSurj_pullback {k : Type u} [Field k] {T X X' : Scheme.{u}}
+    {t : T ⟶ Spec (.of k)} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X}
+    (H : IsPullback g p' p t) [(pullback g).EssSurj] [Nonempty X'] : ConnectedSpace T := by
+  obtain ⟨x⟩ := ‹Nonempty X'›
+  have : Nonempty T := ⟨p' x⟩
+  suffices h : PreconnectedSpace T from { h with toNonempty := inferInstance }
+  refine preconnectedSpace_iff_clopen.mpr fun D hD ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_
+  -- The inverse image of an open and closed subset `D` of `T` is a finite étale `X'`-scheme. As it
+  -- is a base change along `g`, it is the inverse image of a subset `C` of `X`.
+  obtain ⟨C, hC⟩ : ∃ C : Set X, p' ⁻¹' D = g ⁻¹' C := by
+    let U : X'.Opens := ⟨p' ⁻¹' D, hD.isOpen.preimage p'.continuous⟩
+    have : IsClosedImmersion U.ι :=
+      U.isClosedImmersion_ι_iff.mpr (hD.isClosed.preimage p'.continuous)
+    let Y := (pullback g).objPreimage (ofHom U.ι)
+    let e : (pullback g).obj Y ≅ ofHom U.ι := (pullback g).objObjPreimageIso _
+    refine ⟨Set.range Y.obj.hom, ?_⟩
+    rw [← Scheme.Pullback.range_snd_of_isPullback (isPullback_pullbackFst g Y),
+      range_hom_eq_of_iso e, ofHom_obj]
+    -- The structure morphism of `Over.mk U.ι` is `U.ι` by definition.
+    exact (Scheme.Opens.range_ι U).symm
+  -- Over the point `g x` of `X` there is a point of `X'` over every point of `T`.
+  have key (τ : T) : ∃ z : X', g z = g x ∧ p' z = τ :=
+    Scheme.exists_preimage_of_isPullback H (g x) τ (Subsingleton.elim _ _)
+  obtain ⟨τ, hτ⟩ := Set.ne_empty_iff_nonempty.mp hne
+  obtain ⟨z, hz, rfl⟩ := key τ
+  have hx : g x ∈ C := hz ▸ hC.le hτ
+  refine Set.eq_univ_of_forall fun τ' ↦ ?_
+  obtain ⟨z', hz', rfl⟩ := key τ'
+  exact hC.ge (Set.mem_preimage.mpr (hz'.symm ▸ hx))
+
+/-- **Base change is an equivalence once finite étale covers descend.** Let `X'` be the product of a
+scheme `X` over a separably closed field `k` with a connected `k`-scheme, for instance the base
+change of `X` to a field extension of `k`. If every finite étale `X'`-scheme is the base change of a
+finite étale `X`-scheme, then base change along `X' ⟶ X` is an equivalence on finite étale schemes.
+If `X'` is nonempty, the second factor is automatically connected
+(`connectedSpace_of_essSurj_pullback`). -/
+theorem isEquivalence_pullback_of_isSepClosed_of_essSurj {k : Type u} [Field k] [IsSepClosed k]
+    {T X X' : Scheme.{u}} {t : T ⟶ Spec (.of k)} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X}
+    [ConnectedSpace T] (H : IsPullback g p' p t) [(pullback g).EssSurj] :
+    (pullback g).IsEquivalence :=
+  have := (fullyFaithfulPullbackOfIsSepClosed H).faithful
+  have := (fullyFaithfulPullbackOfIsSepClosed H).full
+  { }
 
 end TauCeti.FiniteEtaleScheme
