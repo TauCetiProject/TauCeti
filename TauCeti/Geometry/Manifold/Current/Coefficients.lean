@@ -161,8 +161,7 @@ private theorem enorm_signedInChartAt_wedge_le (L : OrientationLift I M (Fin (j 
   by_cases hz : TestForm.formEquiv ζ ((extChartAt I y).symm v) = 0
   · have hZ0 : Z = 0 := by
       ext w
-      rw [hZ, RoughForm.inChartAt_apply, hz]
-      rfl
+      rw [hZ, RoughForm.inChartAt_apply, hz, zero_apply, zero_apply]
     rw [hZ0, norm_zero, mul_zero, zero_mul] at hW
     rw [← ofReal_norm, ENNReal.ofReal_eq_zero.2 hW]
     exact zero_le

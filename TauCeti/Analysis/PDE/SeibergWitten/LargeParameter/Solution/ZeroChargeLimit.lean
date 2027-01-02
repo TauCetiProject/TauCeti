@@ -23,6 +23,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.SupportLimit
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.WeakLimit
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
+import TauCeti.Geometry.Manifold.Current.Boundary
 import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
@@ -54,12 +55,13 @@ set `Z₀` in the Hausdorff distance.
 
 * **Positivity.** In the same situation, `Z₀` is the support of `T`. The cone defects of `Θ` tend to
   zero in `L¹`, so near a `j`-holomorphic disc through a point of `Z₀` there are `j`-holomorphic
-  discs on which `Θ` has positive integral. Therefore the limit zero charge of a `j`-holomorphic
-  disc whose preimage of `Z₀` is nonempty, compact and countable is positive.
+  discs on which `Θ` has positive integral. Therefore the limit zero charge of a `C¹`
+  `j`-holomorphic disc whose preimage of `Z₀` is nonempty, compact and countable is positive.
 
 Here `Z₀` is a closed set of finite two-dimensional Hausdorff measure. It is not shown to be a
 `j`-holomorphic curve, and the limit charges are not shown to be positive on `j`-holomorphic discs
-whose preimage of `Z₀` is uncountable.
+whose preimage of `Z₀` is uncountable, or on discs that are only assumed to be differentiable and
+not `C¹`.
 
 ## Main results
 
@@ -389,8 +391,8 @@ theorem isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution {Λ : �
 bounded by `Λ` along a filter with `r → ∞`, and let `α` be the sections of the Hermitian line `L`
 with `ν α = P χ`. Suppose that the currents `ζ ↦ ∫ (i F_a / 2π) ∧ ζ` converge on every test form,
 and that the zero sets `Z n` of `α n` converge to `Z₀` in the Hausdorff distance. Let `σ` be a
-`j`-holomorphic disc whose preimage of `Z₀` is compact, countable and nonempty. Then the limit zero
-charge of `σ` is positive. -/
+`C¹` `j`-holomorphic disc whose preimage of `Z₀` is compact, countable and nonempty. Then the limit
+zero charge of `σ` is positive. -/
 theorem limitSectionZeroCharge_pos_of_tendsto_of_isLargeParameterSolution {Λ : ℝ} (hΛ : 0 ≤ Λ)
     {ι : Type*} {l : Filter ι} [l.NeBot] {r : ι → ℝ} (hr : Tendsto r l atTop)
     {θ : ι → SmoothForm I M ℝ 1} {η : ι → SmoothForm I M ℝ 2} {χ : ι → Π y : M, V y}
@@ -431,9 +433,7 @@ theorem limitSectionZeroCharge_pos_of_tendsto_of_isLargeParameterSolution {Λ : 
       hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hr h hα hαχ
       (by simpa only [← hZ] using hlim.isKuratowskiLimit) (tendsto_pi_nhds.2 hT).mapClusterPt
   refine CovariantDerivative.IsHermitianLine.limitSectionZeroCharge_pos_of_countable
-    (fun n ↦ hL.addOneForm_smulRightOneForm (θ n)) hJL hα hψ hψ₀ Z₀.isClosed (fun K hK hKZ ↦ ?_)
-    (isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
-      hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hJL hν hΛ hr h hα hαχ hZ' hlim hT) hjo
+    (fun n ↦ hL.addOneForm_smulRightOneForm (θ n)) hJL hα hψ hψ₀ Z₀.isClosed (fun K hK hKZ ↦ ?_) hjo
     (fun K _ ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hdef
       (fun _ ↦ zero_le) fun n ↦ setLIntegral_le_lintegral _ _)
     (T := (2 * π) • T) (tendsto_formCurrent_cutoffCurrent o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc
@@ -442,15 +442,8 @@ theorem limitSectionZeroCharge_pos_of_tendsto_of_isLargeParameterSolution {Λ : 
   · filter_upwards [hvac hr (.of_forall h) (.of_forall hαχ) hZ' hlim K hK hKZ] with n hn y hy
     have hδy : min (δ ^ 2) 1 < ‖α n y‖ ^ 2 :=
       (min_le_left _ _).trans_lt (pow_lt_pow_left₀ (hn y hy) hδ.le two_ne_zero)
-    exact ⟨norm_pos_iff.1 (hδ.trans (hn y hy)),
-      (lt_mem_nhds hδy).mono fun s hs ↦ hψδ s hs.le⟩
-  · -- The current `2π T` has the same support as `T`.
-    rw [← hsupp]
-    refine BundleTest.dsupport_subset_dsupport fun U _ hU ↦ BundleTest.isVanishingOn_iff.2
-      fun ζ hζ ↦ ?_
-    have h1 := BundleTest.isVanishingOn_iff.1 hU ζ hζ
-    rw [_root_.smul_apply, smul_eq_mul] at h1
-    exact (mul_eq_zero.1 h1).resolve_left (by positivity)
+    exact (lt_mem_nhds hδy).mono fun s hs ↦ hψδ s hs.le
+  · rw [Current.dsupport_smul_of_ne_zero (by positivity), hsupp]
 
 /-- **Limits of large-parameter solutions with their zero charges.** On a closed symplectic
 four-manifold `(M, ω)` with a compatible almost complex structure `j`, take a sequence of solutions

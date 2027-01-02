@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Complex.UnitDisc.Retraction
 public import TauCeti.Analysis.Complex.UnitDisc.Subdisc
 public import TauCeti.Geometry.Symplectic.Manifold.SectionZeroCharge
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
-import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
-import TauCeti.MeasureTheory.Covering.Besicovitch
+import TauCeti.Topology.MetricSpace.CountableCompactCover
 import TauCeti.Topology.UnitInterval.Contractible
 
 /-!

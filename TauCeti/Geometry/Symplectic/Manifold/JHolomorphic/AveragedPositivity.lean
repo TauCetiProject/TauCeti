@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.Current.Positive.ConeDefect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Analysis.InnerProductSpace.Comass
-import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone.Pullback
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
@@ -39,9 +39,10 @@ disc `z ↦ u(ρ z)` with `∫_{|z| < R} w^* Θ_k > 0`
 (`TauCeti.exists_forall_eventually_exists_isPseudoholomorphicOn_integral_pos`).
 
 In the construction of pseudoholomorphic curves from solutions of the Seiberg–Witten equations,
-`Θ_k` is a multiple of the curvature of a connection, and the integral is, up to a small error, `2π`
-times the number of zeros of the framing on the disc. A small change of the disc does not change
-this number.
+`Θ_k` is the cutoff current of a connection and a section of a line bundle: a closed form that
+differs by an exact form from `i` times the curvature, and vanishes in the vacuum. Its integral over
+a disc whose boundary annulus lies in the vacuum is exactly `2π` times the number of zeros of the
+section on the disc, counted with sign. A small change of the disc does not change this number.
 
 The proof reads everything in real linear coordinates of the chart at `u(0)` in which `J` is
 standard at the origin, where it is the theorem
@@ -62,52 +63,6 @@ open scoped ContDiff ENNReal NNReal Manifold RealInnerProductSpace
 
 namespace TauCeti
 
-/-- The pullback of a two-form `Θ` by a complex linear map `L` is as close to a positive
-`(1,1)`-form as `Θ` is to the cone of positive forms, up to the factor `‖L‖ ^ 2`: pull back the
-nearest positive form. -/
-private theorem exists_positive_norm_compContinuousLinearMap_sub_le
-    {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {j : AlmostComplexStructure V}
-    (hj : ∀ v w, ⟪j v, j w⟫ = ⟪v, w⟫) {j' : F →L[ℝ] F} (hj' : ∀ v, j' (j' v) = -v)
-    {L : F →L[ℝ] V} (hL : ∀ v, L (j' v) = j (L v)) {C : ℝ} (hC : ‖L‖ ≤ C)
-    (Θ : V [⋀^Fin 2]→L[ℝ] ℝ) :
-    ∃ p : F [⋀^Fin 2]→L[ℝ] ℝ, (∀ v w, p ![j' v, w] = -p ![v, j' w]) ∧ (∀ v, 0 ≤ p ![v, j' v]) ∧
-      ‖Θ.compContinuousLinearMap L - p‖ ≤ C ^ 2 * infDist ((alternatingFormEquiv V 2).symm Θ)
-        (j.positiveCone : Set (⋀[ℝ]^2 V)) := by
-  have : 0 ≤ C := (norm_nonneg _).trans hC
-  obtain ⟨η, hη, hd⟩ := (j.isClosed_positiveCone).exists_infDist_eq_dist ⟨0, zero_mem _⟩
-    ((alternatingFormEquiv V 2).symm Θ)
-  obtain ⟨h1, h2⟩ := AlmostComplexStructure.mem_positiveCone.1 hη
-  set q := alternatingFormEquiv V 2 η
-  have hq (v w : V) : q ![v, w] = ⟪η, ιMulti ℝ 2 ![v, w]⟫ := alternatingFormEquiv_apply _ _
-  have hinv (v w : V) : q ![j v, j w] = q ![v, w] := by
-    rw [hq, hq]
-    exact (AlmostComplexStructure.lieMap_eq_zero_iff_forall_inner_ιMulti_apply hj _).1 h1 v w
-  have hcomp (A : V [⋀^Fin 2]→L[ℝ] ℝ) (v w : F) :
-      A.compContinuousLinearMap L ![v, w] = A ![L v, L w] := by
-    rw [ContinuousAlternatingMap.compContinuousLinearMap_apply]
-    congr 1
-    ext i
-    fin_cases i <;> rfl
-  refine ⟨q.compContinuousLinearMap L, fun v w ↦ ?_, fun v ↦ ?_, ?_⟩
-  · have h3 := hinv (j (L v)) (L w)
-    have h4 := q.map_vecCons_smul (n := 1) ![j (L w)] (-1) (L v)
-    have h5 : j (j (L v)) = (-1 : ℝ) • L v := by rw [← hL, ← hL, hj', map_neg, neg_one_smul]
-    rw [hcomp, hcomp, hL, hL, ← h3, h5]
-    exact h4.trans (by simp)
-  · rw [hcomp, hL, hq]
-    exact h2 _
-  · have e1 : Θ.compContinuousLinearMap L - q.compContinuousLinearMap L =
-        (Θ - q).compContinuousLinearMap L := by ext; rfl
-    have e2 : ‖Θ - q‖ ≤ infDist ((alternatingFormEquiv V 2).symm Θ)
-        (j.positiveCone : Set (⋀[ℝ]^2 V)) := by
-      rw [hd, dist_eq_norm]
-      refine le_trans (le_of_eq ?_) (norm_alternatingFormEquiv_le _)
-      rw [map_sub, LinearEquiv.apply_symm_apply]
-    rw [e1]
-    refine ((Θ - q).norm_compContinuousLinearMap_le L).trans ?_
-    rw [Fintype.card_fin, mul_comm]
-    gcongr
 /-- Small rescalings of a `C¹` map vanishing at `0` are `C¹`-small on the unit disc. -/
 private theorem exists_pos_forall_rescale {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {V : ℂ → F} {r' : ℝ} (hr' : 0 < r') (hV : ContDiffOn ℝ 1 V (ball 0 r')) (hV0 : V 0 = 0)
@@ -202,6 +157,8 @@ private theorem readForm_eq (Θ : RoughForm I M ℝ 2) (x : EuclideanSpace ℂ (
   ext v
   simp only [readForm, ptDeriv, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     RoughForm.inChartAt_apply, I.range_eq_univ, mfderivWithin_univ]
+  -- Both sides evaluate `Θ` on the vectors `D (Φ (v i))`, where `D` is the derivative of the
+  -- inverse chart; they differ only in unfolding the composition and the tangent spaces of `E`.
   rfl
 
 omit [I.Boundaryless] in
@@ -299,10 +256,11 @@ private theorem isPseudoholomorphicOn_symm_comp [FiniteDimensional ℝ E]
   have h3 : mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ (extChartAt I y).symm (A.pt (w z))) z =
       A.ptDeriv (w z) ∘L fderiv ℝ w z :=
     (hsymm.hasMFDerivAt.comp z (hasMFDerivAt_iff_hasFDerivAt.2 (hd z hz))).mfderiv
-  rw [readForm_eq, h3, ContinuousAlternatingMap.compContinuousLinearMap_apply]
-  congr 1
-  ext i
-  fin_cases i <;> rfl
+  rw [readForm_eq, h3, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two]
+  -- This is `ContinuousLinearMap.comp_apply`, which `rw` cannot use since the derivative of `w` has
+  -- domain `ℂ` on one side and the tangent space `TangentSpace 𝓘(ℝ, ℂ) z`, equal to `ℂ`, on the
+  -- other.
+  rfl
 
 /-- A disc in the coordinates, close to `V`, as a disc in `M`. -/
 private theorem exists_isPseudoholomorphicOn_integral_pos [FiniteDimensional ℝ E]
@@ -345,25 +303,26 @@ private theorem exists_positive_enorm_sub_le (hjo : J.IsCompatibleOrientation o)
     (Θ : RoughForm I M ℝ 2) {x : EuclideanSpace ℂ (Fin n)} {C : ℝ}
     (hx : A.pt x ∈ (extChartAt I y).target) (hC : ‖A.ptDeriv x‖ ≤ C) :
     ∃ p : EuclideanSpace ℂ (Fin n) [⋀^Fin 2]→L[ℝ] ℝ,
-      (∀ v w, p ![A.J' x v, w] = -p ![v, A.J' x w]) ∧ (∀ v, 0 ≤ p ![v, A.J' x v]) ∧
+      p.IsPositiveOneOne (A.J' x) ∧
         ‖A.readForm Θ x - p‖ₑ ≤ ENNReal.ofReal (C ^ 2) *
           ENNReal.ofReal (RoughForm.coneDefect J o Θ ((extChartAt I y).symm (A.pt x))) := by
   obtain ⟨e, he, h₀, h₂⟩ := hjo.exists_frame ((extChartAt I y).symm (A.pt x))
-  obtain ⟨p, hp₁, hp₂, hp⟩ := exists_positive_norm_compContinuousLinearMap_sub_le
+  obtain ⟨p, hp₁, hp⟩ :=
+    AlmostComplexStructure.exists_isPositiveOneOne_norm_compContinuousLinearMap_sub_le
     (j := J.almostComplexStructureAt ((extChartAt I y).symm (A.pt x)))
     (fun v w ↦ by
       simp only [J.almostComplexStructureAt_apply]
-      exact hjo.inner_apply_apply _ v w) (A.J'_J' hx) (L := A.ptDeriv x)
+      exact hjo.inner_apply_apply _ v w) (L := A.ptDeriv x)
     (fun v ↦ by
       simp only [ptDeriv, J.almostComplexStructureAt_apply]
       exact (congrArg _ (A.apply_J' x v)).trans (J.mfderiv_extChartAt_symm_inChart_apply y hx _))
-    hC (Θ ((extChartAt I y).symm (A.pt x)))
-  refine ⟨p, hp₁, hp₂, ?_⟩
+    (Θ ((extChartAt I y).symm (A.pt x)))
+  refine ⟨p, hp₁, ?_⟩
   rw [RoughForm.coneDefect_eq_infDist_positiveCone
     ((J.almostComplexStructureAt_apply _ _).symm.trans h₀)
     ((J.almostComplexStructureAt_apply _ _).symm.trans h₂) he,
     ← ENNReal.ofReal_mul (sq_nonneg C), readForm_eq, ← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal hp
+  exact ENNReal.ofReal_le_ofReal (hp.trans (by gcongr; exact infDist_nonneg))
 
 /-- On a small ball the coordinates stay in the chart and in a given neighbourhood `K` of `y`, the
 volume density is bounded below, and the derivative of the parametrization is bounded. -/

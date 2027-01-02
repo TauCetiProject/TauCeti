@@ -10,8 +10,6 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
-import Mathlib.MeasureTheory.Measure.Dirac.Basic
-import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
@@ -41,11 +39,6 @@ set `s`, finitely many countable families of points of `s` with disjoint closed 
 balls cover `s` (`Besicovitch.exists_countable_disjoint_covering_families`). Summing over these
 families compares a measure with a set function that is superadditive on disjoint balls, as in
 maximal inequalities.
-
-A countable compact set is covered by finitely many open balls, centred at its points and as small
-as desired, whose closed balls are disjoint
-(`Set.Countable.exists_finset_pairwiseDisjoint_closedBall_covering`). This is the covering theorem
-for the sum of the Dirac measures of the points, with radii whose spheres miss the set.
 
 The Besicovitch covering property passes to subspaces (`Isometry.hasBesicovitchCovering`), so
 an open subset of a finite-dimensional real normed space has it too. This lets differentiation
@@ -297,43 +290,5 @@ theorem measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff {E : Type*
     disjoint_left.2 fun z hz hzy => (hy hzy).2 hz.1
   rw [← measure_union hdisj measurableSet_ball]
   exact measure_mono (union_subset inter_subset_right (hy.trans sdiff_subset))
-
-/-- **Countable compact sets are covered by finitely many small disjoint balls.** Let `K` be a
-countable compact set in a metric space with the Besicovitch covering property, and let `R x > 0`
-for `x ∈ K`. Then there are finitely many points `x` of `K` and radii `r x < R x` such that the
-closed balls `closedBall x (r x)` are disjoint and the open balls `ball x (r x)` cover `K`. -/
-theorem _root_.Set.Countable.exists_finset_pairwiseDisjoint_closedBall_covering
-    {X : Type*} [MetricSpace X] [SecondCountableTopology X] [HasBesicovitchCovering X] {K : Set X}
-    (hK : K.Countable) (hKc : IsCompact K) {R : X → ℝ} (hR : ∀ x ∈ K, 0 < R x) :
-    ∃ (t : Finset X) (r : X → ℝ), ↑t ⊆ K ∧ (∀ x ∈ t, 0 < r x ∧ r x < R x) ∧
-      ((t : Set X).PairwiseDisjoint fun x ↦ closedBall x (r x)) ∧ K ⊆ ⋃ x ∈ t, ball x (r x) := by
-  borelize X
-  have : Countable K := hK.to_subtype
-  let μ : Measure X := Measure.sum fun x : K ↦ Measure.dirac (x : X)
-  -- All but countably many radii give spheres which miss `K`.
-  have hrad (x : X) (δ : ℝ) (hδ : 0 < δ) : ({r | Disjoint (sphere x r) K} ∩ Ioo 0 δ).Nonempty := by
-    obtain ⟨r, hr, hrK⟩ := ((hK.image fun y ↦ dist y x).dense_compl ℝ).exists_mem_open isOpen_Ioo
-      (nonempty_Ioo.2 hδ)
-    exact ⟨r, disjoint_left.2 fun y hy hyK ↦ hr ⟨y, hyK, mem_sphere.1 hy⟩, hrK⟩
-  obtain ⟨t, r, -, htK, hr, hμ, hdisj⟩ := Besicovitch.exists_disjoint_closedBall_covering_ae μ
-    (fun x ↦ {r | Disjoint (sphere x r) K}) K (fun x _ ↦ hrad x) R hR
-  -- The measure sees every point of `K`, so the balls cover all of `K`.
-  have hcov : K ⊆ ⋃ x ∈ t, ball x (r x) := by
-    intro y hy
-    have h1 : y ∈ ⋃ x ∈ t, closedBall x (r x) := by
-      by_contra hyn
-      refine one_ne_zero (nonpos_iff_eq_zero.1 (hμ ▸ ?_ : (1 : ℝ≥0∞) ≤ 0))
-      calc (1 : ℝ≥0∞) = Measure.dirac y {y} := by simp
-        _ ≤ μ {y} := Measure.le_iff'.1
-          (Measure.le_sum (fun x : K ↦ Measure.dirac (x : X)) ⟨y, hy⟩) _
-        _ ≤ μ (K \ ⋃ x ∈ t, closedBall x (r x)) := measure_mono (singleton_subset_iff.2 ⟨hy, hyn⟩)
-    obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 h1
-    refine mem_iUnion₂.2 ⟨x, hx, (mem_closedBall.1 hyx).lt_of_ne fun h ↦ ?_⟩
-    exact disjoint_left.1 (hr x hx).1 (mem_sphere.2 h) hy
-  obtain ⟨b, hbt, hb⟩ := hKc.elim_finite_subcover_image (b := t) (fun x _ ↦ isOpen_ball) hcov
-  refine ⟨hb.1.toFinset, r, by simpa using hbt.trans htK, fun x hx ↦ ?_, ?_, ?_⟩
-  · exact (hr x (hbt (by simpa using hx))).2
-  · simpa using hdisj.subset hbt
-  · simpa using hb.2
 
 end TauCeti

@@ -12,15 +12,20 @@ public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import TauCeti.Analysis.Normed.Module.Alternating.PositiveOneOne
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Normed.Module.Alternating.TwoForm
+import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.PrescribedPoints
+import TauCeti.MeasureTheory.Function.Jacobian.NearIdentity
+import TauCeti.MeasureTheory.Integral.Bochner.PositivePart
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
@@ -30,15 +35,15 @@ Let `J` be a `C¹` almost complex structure near `0` in a finite-dimensional com
 space `F`, with `J(0) = i`. A two-form `p` is a positive `(1,1)`-form at `y` if
 `p(J v, w) = -p(v, J w)` and `p(v, J v) ≥ 0`; its integral over every `J`-holomorphic disc is then
 nonnegative. Let `f` be a continuous two-form that is only close to the positive `(1,1)`-forms in
-`L¹`, and let `V` be a small `J`-holomorphic disc. The integral of `f` over `V` itself is not
+`L¹`, and let `V` be a small `C¹` `J`-holomorphic disc. The integral of `f` over `V` itself is not
 controlled, since `V` is a set of measure zero. This file shows that `f` has positive integral over
 some `J`-holomorphic disc arbitrarily close to `V`, as soon as the mass of `f` near one point `V a`
 is large compared with the distance of `f` to the positive forms.
 
 In Taubes's construction of pseudoholomorphic curves from solutions of the Seiberg–Witten equations
-at large parameter `r`, `f` is a form representing `2π c₁` of a line bundle in the vacuum region,
-its distance to the positive forms in `L¹` is `O(r^(-1/2))`, and its mass near a point of the
-support of the limit current stays bounded below.
+at large parameter `r`, `f` is a form representing `2π c₁` of a line bundle that vanishes in the
+vacuum region, its distance to the positive forms in `L¹` is `O(r^(-1/2))`, and its mass near a
+point of the support of the limit current stays bounded below.
 
 **The argument.** Suppose that `f` has integral at most `0` over all discs near `V`.
 
@@ -79,225 +84,6 @@ open Metric Set Filter MeasureTheory Module
 open scoped ENNReal NNReal Topology Polynomial
 
 namespace TauCeti
-
-/-! ### Maps close to the identity distort measure little -/
-section Measure
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-
-/-- Maps whose difference from the identity is `κ`-Lipschitz change integrals of nonnegative
-functions by a factor at most `2`. -/
-private def DistortsLeTwo (μ : Measure E) (κ : ℝ) : Prop :=
-  ∀ (s : Set E) (h : E → E), MeasurableSet s →
-    (∀ x ∈ s, ∀ y ∈ s, ‖h x - h y - (x - y)‖ ≤ κ * ‖x - y‖) →
-    ∀ g : E → ℝ≥0∞, Measurable g → ∫⁻ x in s, g (h x) ∂μ ≤ 2 * ∫⁻ x, g x ∂μ ∧
-      ∫⁻ x in h '' s, g x ∂μ ≤ 2 * ∫⁻ x in s, g (h x) ∂μ
-
-/-- A map close to the identity changes integrals of nonnegative functions by a factor at most
-`2`. -/
-private theorem exists_pos_distortsLeTwo (μ : Measure E) [μ.IsAddHaarMeasure] :
-    ∃ κ : ℝ, 0 < κ ∧ κ ≤ 2⁻¹ ∧ DistortsLeTwo μ κ := by
-  have h1 := addHaar_image_le_mul_of_det_lt μ (ContinuousLinearMap.id ℝ E) (m := 2) (by
-    simp [ContinuousLinearMap.det])
-  have h2 := mul_le_addHaar_image_of_lt_det μ (ContinuousLinearMap.id ℝ E) (m := 2⁻¹) (by
-    simp [ContinuousLinearMap.det])
-  obtain ⟨κ, ⟨⟨h1, h2⟩, hκ2⟩, hκ⟩ := ((h1.and h2).and
-    (nhdsWithin_le_nhds (Iic_mem_nhds (by positivity : (0 : ℝ≥0) < 2⁻¹)))).and
-      self_mem_nhdsWithin |>.exists
-  refine ⟨κ, hκ, by exact_mod_cast hκ2, fun s h hs hh g hg ↦ ?_⟩
-  have hA : ApproximatesLinearOn h (ContinuousLinearMap.id ℝ E) s κ := fun x hx y hy ↦ hh x hx y hy
-  have hm : AEMeasurable h (μ.restrict s) := hA.continuousOn.aemeasurable hs
-  have hT (A : Set E) : h '' (s ∩ h ⁻¹' A) = A ∩ h '' s := by
-    rw [image_inter_preimage, inter_comm]
-  have hmap {A : Set E} (hAm : MeasurableSet A) : (μ.restrict s).map h A = μ (s ∩ h ⁻¹' A) := by
-    rw [Measure.map_apply_of_aemeasurable hm hAm, Measure.restrict_apply₀' hs.nullMeasurableSet,
-      inter_comm]
-  have key (A : Set E) := And.intro (h1 (s ∩ h ⁻¹' A) h (hA.mono_set inter_subset_left))
-    (h2 (s ∩ h ⁻¹' A) h (hA.mono_set inter_subset_left))
-  simp only [hT] at key
-  rw [← lintegral_map' hg.aemeasurable hm]
-  constructor
-  · rw [← lintegral_const_mul _ hg, lintegral_const_mul _ hg, ← smul_eq_mul,
-      ← lintegral_smul_measure]
-    refine lintegral_mono' (Measure.le_iff.2 fun A hAm ↦ ?_) le_rfl
-    rw [hmap hAm, smul_apply, smul_eq_mul]
-    have := (key A).2
-    rw [ENNReal.coe_inv two_ne_zero, ENNReal.inv_mul_le_iff (by simp) (by simp)] at this
-    exact this.trans (by gcongr; exacts [le_rfl, inter_subset_left])
-  · rw [← smul_eq_mul, ← lintegral_smul_measure]
-    refine lintegral_mono' (Measure.le_iff.2 fun A hAm ↦ ?_) le_rfl
-    rw [Measure.restrict_apply hAm, smul_apply, hmap hAm]
-    exact (key A).1
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A map close to the identity on a closed ball covers the closed ball of half the radius. -/
-private theorem closedBall_subset_image {κ ρ : ℝ} (hκ : 0 ≤ κ) (hκ2 : κ ≤ 2⁻¹) (hρ : 0 ≤ ρ)
-    {h : E → E} (hh : ∀ x ∈ closedBall (0 : E) ρ, ∀ y ∈ closedBall (0 : E) ρ,
-      ‖h x - h y - (x - y)‖ ≤ κ * ‖x - y‖) :
-    closedBall (h 0) (ρ / 2) ⊆ h '' closedBall 0 ρ := by
-  have hA : ApproximatesLinearOn h (ContinuousLinearMap.id ℝ E) (closedBall 0 ρ) ⟨κ, hκ⟩ :=
-    fun x hx y hy ↦ hh x hx y hy
-  refine (closedBall_subset_closedBall ?_).trans (hA.surjOn_closedBall_of_nonlinearRightInverse
-    ⟨id, 1, fun y ↦ by simp, fun y ↦ rfl⟩ hρ subset_rfl)
-  have : (((1 : ℝ≥0) : ℝ)⁻¹ - κ) * ρ = (1 - κ) * ρ := by simp
-  exact (by nlinarith : ρ / 2 ≤ (1 - κ) * ρ).trans_eq this.symm
-end Measure
-
-/-! ### Positive `(1,1)`-forms are controlled by spanning complex lines -/
-section Linear
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- A two-form `p` of type `(1,1)` for `j`, nonnegative on the complex lines of `j`. -/
-private structure IsPositiveOneOne (j : F →L[ℝ] F) (p : F [⋀^Fin 2]→L[ℝ] ℝ) : Prop where
-  apply_left : ∀ v w, p ![j v, w] = -p ![v, j w]
-  nonneg : ∀ v, 0 ≤ p ![v, j v]
-
-private theorem map_add_left (p : F [⋀^Fin 2]→L[ℝ] ℝ) (x y z : F) :
-    p ![x + y, z] = p ![x, z] + p ![y, z] :=
-  p.map_vecCons_add (n := 1) ![z] x y
-
-private theorem map_smul_left (p : F [⋀^Fin 2]→L[ℝ] ℝ) (c : ℝ) (x z : F) :
-    p ![c • x, z] = c * p ![x, z] :=
-  p.map_vecCons_smul (n := 1) ![z] c x
-
-private theorem abs_apply_le (p : F [⋀^Fin 2]→L[ℝ] ℝ) (v w : F) :
-    |p ![v, w]| ≤ ‖p‖ * ‖v‖ * ‖w‖ := by
-  simpa [Fin.prod_univ_two, mul_assoc] using p.le_opNorm ![v, w]
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The real linear map sending coefficients `(a, b)` to `∑ i, (a i • ξ i + b i • j (ξ i))`. -/
-private def lineSum (ξ : ι → F) (j : F →L[ℝ] F) : (ι → ℝ × ℝ) →L[ℝ] F :=
-  ∑ i, ((ContinuousLinearMap.fst ℝ ℝ ℝ ∘L ContinuousLinearMap.proj i).smulRight (ξ i) +
-    (ContinuousLinearMap.snd ℝ ℝ ℝ ∘L ContinuousLinearMap.proj i).smulRight (j (ξ i)))
-
-private theorem lineSum_apply (ξ : ι → F) (j : F →L[ℝ] F) (w : ι → ℝ × ℝ) :
-    lineSum ξ j w = ∑ i, ((w i).1 • ξ i + (w i).2 • j (ξ i)) := by
-  simp [lineSum]
-
-private theorem continuous_lineSum :
-    Continuous fun q : (ι → F) × (F →L[ℝ] F) ↦ lineSum q.1 q.2 := by
-  refine continuous_clm_apply.2 fun w ↦ ?_
-  simp only [lineSum_apply]
-  fun_prop
-
-/-- Linear maps near a surjective one have right inverses with a common bound. -/
-private theorem exists_eventually_forall_exists_apply_eq {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [FiniteDimensional ℝ F] {T₀ : W →L[ℝ] F} (hT : Function.Surjective T₀) :
-    ∃ A, 0 ≤ A ∧ ∀ᶠ T in 𝓝 T₀, ∀ x, ∃ w, T w = x ∧ ‖w‖ ≤ A * ‖x‖ := by
-  obtain ⟨R, hR⟩ := (T₀ : W →ₗ[ℝ] F).exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.2 hT)
-  let R₀ : F →L[ℝ] W := R.toContinuousLinearMap
-  have hR₀ : T₀ ∘L R₀ = ContinuousLinearMap.id ℝ F := by
-    ext x; exact LinearMap.congr_fun hR x
-  refine ⟨‖R₀‖ * 2, by positivity, ?_⟩
-  have hc : Continuous fun T : W →L[ℝ] F ↦ ‖T ∘L R₀ - ContinuousLinearMap.id ℝ F‖ := by fun_prop
-  have h0 := hc.tendsto T₀
-  rw [hR₀, sub_self, norm_zero] at h0
-  filter_upwards [h0.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 2⁻¹))] with T hTn x
-  obtain ⟨y, hy, hyx⟩ := closedBall_subset_image (by norm_num) le_rfl
-    (by positivity : 0 ≤ 2 * ‖x‖) (h := T ∘L R₀) (fun a _ b _ ↦ by
-      have := (T ∘L R₀ - ContinuousLinearMap.id ℝ F).le_of_opNorm_le hTn (a - b)
-      convert this using 2
-      simp) (show x ∈ _ by simp)
-  refine ⟨R₀ y, hyx, (R₀.le_opNorm y).trans ?_⟩
-  rw [mul_assoc]
-  gcongr
-  simpa using hy
-
-namespace IsPositiveOneOne
-variable {j : F →L[ℝ] F} {p : F [⋀^Fin 2]→L[ℝ] ℝ}
-
-private theorem abs_apply_map_le (hp : IsPositiveOneOne j p) (v w : F) :
-    |p ![v, j w]| ≤ (p ![v, j v] + p ![w, j w]) / 2 := by
-  have h1 := hp.nonneg (v + w)
-  have h2 := hp.nonneg (v + (-1 : ℝ) • w)
-  have h3 : p ![w, j v] = p ![v, j w] := by
-    rw [p.apply_vecCons_swap (j v) w, hp.apply_left, neg_neg]
-  simp only [map_add, map_smul, map_add_left, map_smul_left, p.apply_vecCons_add_right,
-    p.apply_vecCons_smul_right, smul_eq_mul] at h1 h2
-  rw [abs_le]
-  constructor <;> linarith
-
-/-- On vectors `ξ i`, `j (ξ i)`, a positive `(1,1)`-form is bounded by the sum of its values on the
-complex lines. -/
-private theorem abs_apply_lineSum_le (hp : IsPositiveOneOne j p) (hj : ∀ v, j (j v) = -v)
-    (ξ : ι → F) (w w' : ι → ℝ × ℝ) :
-    |p ![lineSum ξ j w, lineSum ξ j w']| ≤
-      4 * Fintype.card ι ^ 2 * ‖w‖ * ‖w'‖ * ∑ i, p ![ξ i, j (ξ i)] := by
-  set Q := ∑ i, p ![ξ i, j (ξ i)]
-  have hq (i) : p ![ξ i, j (ξ i)] ≤ Q :=
-    Finset.single_le_sum (f := fun i ↦ p ![ξ i, j (ξ i)]) (fun i _ ↦ hp.nonneg _)
-      (Finset.mem_univ i)
-  have hjq (v) : p ![j v, j (j v)] = p ![v, j v] := by
-    rw [hp.apply_left, hj, p.apply_vecCons_neg_right, neg_neg]
-  have hQ0 : 0 ≤ Q := Finset.sum_nonneg fun i _ ↦ hp.nonneg _
-  have b1 (i k) : |p ![ξ i, j (ξ k)]| ≤ Q :=
-    (hp.abs_apply_map_le _ _).trans (by linarith [hq i, hq k])
-  have b2 (i k) : |p ![ξ i, ξ k]| ≤ Q := by
-    have h := hp.abs_apply_map_le (ξ i) (j (ξ k))
-    rw [hjq, hj, p.apply_vecCons_neg_right, abs_neg] at h
-    exact h.trans (by linarith [hq i, hq k])
-  have b3 (i k) : |p ![j (ξ i), ξ k]| ≤ Q := by rw [hp.apply_left, abs_neg]; exact b1 i k
-  have b4 (i k) : |p ![j (ξ i), j (ξ k)]| ≤ Q := by
-    have h := hp.abs_apply_map_le (j (ξ i)) (ξ k)
-    rw [hjq] at h
-    exact h.trans (by linarith [hq i, hq k])
-  let L (y : F) : F →ₗ[ℝ] ℝ :=
-    { toFun := fun x ↦ p ![x, y], map_add' := fun a b ↦ map_add_left p a b y,
-      map_smul' := fun c a ↦ map_smul_left p c a y }
-  have hw (u : ι → ℝ × ℝ) (i) : |(u i).1| ≤ ‖u‖ ∧ |(u i).2| ≤ ‖u‖ :=
-    ⟨(norm_fst_le (u i)).trans (norm_le_pi_norm u i),
-      (norm_snd_le (u i)).trans (norm_le_pi_norm u i)⟩
-  have gen {y : F} {M : ℝ} (_ : 0 ≤ M) (h1 : ∀ i, |p ![ξ i, y]| ≤ M)
-      (h2 : ∀ i, |p ![j (ξ i), y]| ≤ M) (u : ι → ℝ × ℝ) :
-      |p ![lineSum ξ j u, y]| ≤ 2 * Fintype.card ι * ‖u‖ * M := by
-    have : p ![lineSum ξ j u, y] = ∑ i, ((u i).1 * p ![ξ i, y] + (u i).2 * p ![j (ξ i), y]) := by
-      change L y _ = _
-      rw [lineSum_apply, map_sum]
-      simp [L, map_add_left, map_smul_left]
-    rw [this]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc _ ≤ ∑ _i : ι, 2 * (‖u‖ * M) := Finset.sum_le_sum fun i _ ↦ by
-          refine (abs_add_le _ _).trans ?_
-          rw [abs_mul, abs_mul, two_mul]
-          exact add_le_add (mul_le_mul (hw u i).1 (h1 i) (abs_nonneg _) (norm_nonneg _))
-            (mul_le_mul (hw u i).2 (h2 i) (abs_nonneg _) (norm_nonneg _))
-      _ = _ := by simp; ring
-  refine (gen (M := 2 * Fintype.card ι * ‖w'‖ * Q) (by positivity) (fun i ↦ ?_) (fun i ↦ ?_)
-    w).trans_eq (by ring)
-  · rw [p.apply_vecCons_swap, abs_neg]
-    exact gen hQ0 (fun k ↦ by rw [p.apply_vecCons_swap, abs_neg]; exact b2 i k)
-      (fun k ↦ by rw [p.apply_vecCons_swap, abs_neg]; exact b1 i k) w'
-  · rw [p.apply_vecCons_swap, abs_neg]
-    exact gen hQ0 (fun k ↦ by rw [p.apply_vecCons_swap, abs_neg]; exact b3 i k)
-      (fun k ↦ by rw [p.apply_vecCons_swap, abs_neg]; exact b4 i k) w'
-
-end IsPositiveOneOne
-
-/-- **Positive forms are controlled by spanning complex lines.** If the complex lines through the
-vectors `ξ i` span `F`, then a positive `(1,1)`-form is bounded by the sum of its values on these
-lines, uniformly in the complex structure. -/
-private theorem exists_eventually_forall_norm_le_sum [FiniteDimensional ℝ F] {ξ : ι → F}
-    {j₀ : F →L[ℝ] F} (hξ : Function.Surjective (lineSum ξ j₀)) :
-    ∃ C, 0 ≤ C ∧ ∀ᶠ j in 𝓝 j₀, (∀ v, j (j v) = -v) → ∀ p, IsPositiveOneOne j p →
-      ‖p‖ ≤ C * ∑ i, p ![ξ i, j (ξ i)] := by
-  obtain ⟨A, hA, h⟩ := exists_eventually_forall_exists_apply_eq hξ
-  have hc : Continuous fun j : F →L[ℝ] F ↦ lineSum ξ j :=
-    continuous_lineSum.comp (by fun_prop : Continuous fun j : F →L[ℝ] F ↦ (ξ, j))
-  refine ⟨4 * Fintype.card ι ^ 2 * A ^ 2, by positivity, ?_⟩
-  filter_upwards [(hc.tendsto j₀).eventually h] with j hT hj p hp
-  have hQ0 : 0 ≤ ∑ i, p ![ξ i, j (ξ i)] := Finset.sum_nonneg fun i _ ↦ hp.nonneg _
-  refine p.opNorm_le_bound (by positivity) fun v ↦ ?_
-  obtain ⟨w, hw, hwn⟩ := hT (v 0)
-  obtain ⟨w', hw', hwn'⟩ := hT (v 1)
-  have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
-  rw [Fin.prod_univ_two]
-  conv_lhs => rw [hv, ← hw, ← hw']
-  refine (hp.abs_apply_lineSum_le hj ξ w w').trans ?_
-  calc _ ≤ 4 * Fintype.card ι ^ 2 * (A * ‖v 0‖) * (A * ‖v 1‖) * ∑ i, p ![ξ i, j (ξ i)] := by gcongr
-    _ = _ := by ring
-end Linear
 
 /-! ### Families of discs -/
 section Discs
@@ -396,15 +182,15 @@ private theorem exists_pos_forall_exists_translates
 
 omit [FiniteDimensional ℂ F] in
 /-- If the lines through the vectors `v i` span, so do those through `D` and `D + t v i`. -/
-private theorem surjective_lineSum_option {ι : Type*} [Fintype ι] {ξ : Option ι → F}
+private theorem surjective_complexLineSum_option {ι : Type*} [Fintype ι] {ξ : Option ι → F}
     {j : F →L[ℝ] F} {t : ℝ}
-    (h : Function.Surjective (lineSum (fun i ↦ t⁻¹ • (ξ (some i) - ξ none)) j)) :
-    Function.Surjective (lineSum ξ j) := by
+    (h : Function.Surjective (complexLineSum (fun i ↦ t⁻¹ • (ξ (some i) - ξ none)) j)) :
+    Function.Surjective (complexLineSum ξ j) := by
   intro x
   obtain ⟨w, rfl⟩ := h x
   refine ⟨fun o ↦ o.elim (-∑ i, t⁻¹ * (w i).1, -∑ i, t⁻¹ * (w i).2)
     fun i ↦ (t⁻¹ * (w i).1, t⁻¹ * (w i).2), ?_⟩
-  simp only [lineSum_apply, Fintype.sum_option, Option.elim_none, Option.elim_some, neg_smul,
+  simp only [complexLineSum_apply, Fintype.sum_option, Option.elim_none, Option.elim_some, neg_smul,
     Finset.sum_smul, map_smul, map_sub, smul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
     smul_smul, mul_comm t⁻¹]
   abel
@@ -444,31 +230,30 @@ private theorem norm_inv_smul_sub_le {x e : F} {t ε : ℝ} (ht : 0 < t) (h : �
 
 /-- The complex lines of `j` through the vectors `ξ i` span if `j` is close to multiplication by
 `i`, and the `ξ i` are close to an orthonormal basis. -/
-private theorem exists_pos_forall_surjective_lineSum {j₀ : F →L[ℝ] F}
+private theorem exists_pos_forall_surjective_complexLineSum {j₀ : F →L[ℝ] F}
     (hj₀ : ∀ v, j₀ v = Complex.I • v) :
     ∃ ε > 0, ∀ ξ : Fin (finrank ℂ F) → F, ∀ j : F →L[ℝ] F,
       (∀ i, ‖ξ i - stdOrthonormalBasis ℂ F i‖ ≤ ε) → dist j j₀ < ε →
-        Function.Surjective (lineSum ξ j) := by
+        Function.Surjective (complexLineSum ξ j) := by
   let e := stdOrthonormalBasis ℂ F
-  have he : Function.Surjective (lineSum e j₀) := fun x ↦
+  have he : Function.Surjective (complexLineSum e j₀) := fun x ↦
     ⟨fun i ↦ ((e.repr x i).re, (e.repr x i).im), by
-      rw [lineSum_apply]
+      rw [complexLineSum_apply]
       conv_rhs => rw [← e.sum_repr x]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       conv_rhs => rw [← Complex.re_add_im (e.repr x i)]
       rw [hj₀, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]⟩
-  obtain ⟨A, -, hA⟩ := exists_eventually_forall_exists_apply_eq he
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1
-    ((continuous_lineSum.tendsto (⇑e, j₀)).eventually hA)
-  refine ⟨ε / 2, half_pos hε, fun ξ j hξ hj x ↦ ?_⟩
-  refine (hball (y := (ξ, j)) ?_ x).imp fun w hw ↦ hw.1
+    ((continuous_complexLineSum.tendsto (⇑e, j₀)).eventually
+      ((isOpen_setOf_surjective (𝕜 := ℝ)).mem_nhds he))
+  refine ⟨ε / 2, half_pos hε, fun ξ j hξ hj ↦ hball (y := (ξ, j)) ?_⟩
   rw [Prod.dist_eq, max_lt_iff]
   exact ⟨((dist_pi_le_iff (half_pos hε).le).2 fun i ↦ (dist_eq_norm _ _).trans_le
     (hξ i)).trans_lt (half_lt_self hε), hj.trans (half_lt_self hε)⟩
 
 /-- Through each point of a small pseudoholomorphic disc pass nearby discs whose tangent lines at
 that point span the space. -/
-private theorem exists_pos_forall_exists_surjective_lineSum
+private theorem exists_pos_forall_exists_surjective_complexLineSum
     (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v, J 0 v = Complex.I • v)
     (hJsq : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) :
     ∃ r > 0, ∀ V : ℂ → F, IsCRDisc J (ball 0 1) V →
@@ -477,9 +262,9 @@ private theorem exists_pos_forall_exists_surjective_lineSum
       ∃ u : Option (Fin (finrank ℂ F)) → ℂ → F, (∀ i, IsCRDisc J (ball 0 1) (u i)) ∧
         (∀ i, ∀ z ∈ ball (0 : ℂ) s, ‖u i z - V z‖ ≤ δ ∧ ‖fderiv ℝ (u i) z - fderiv ℝ V z‖ ≤ δ) ∧
         (∀ i, u i a = V a) ∧
-        Function.Surjective (lineSum (fun i ↦ fderiv ℝ (u i) a 1) (J (V a))) := by
+        Function.Surjective (complexLineSum (fun i ↦ fderiv ℝ (u i) a 1) (J (V a))) := by
   let e := stdOrthonormalBasis ℂ F
-  obtain ⟨ε, hε, hspan⟩ := exists_pos_forall_surjective_lineSum hJ0
+  obtain ⟨ε, hε, hspan⟩ := exists_pos_forall_surjective_complexLineSum hJ0
   obtain ⟨r₀, hr₀, hr₀J⟩ := Metric.eventually_nhds_iff.1
     (hJ.continuousAt.eventually (Metric.ball_mem_nhds _ hε))
   obtain ⟨r, hr, H⟩ := hJ.exists_pos_forall_exists_forall_eq_of_eval_eq_zero hJ0 hJsq hε
@@ -516,7 +301,7 @@ private theorem exists_pos_forall_exists_surjective_lineSum
   have hnone : fderiv ℝ (u (c none)) a = fderiv ℝ V a :=
     Filter.EventuallyEq.fderiv_eq (h5.eventuallyEq_of_mem hball')
   refine ⟨fun i ↦ u (c i), fun i ↦ ⟨h1 _, h2 _⟩, fun i z hz ↦ ⟨?_, ?_⟩, haV,
-    surjective_lineSum_option (t := t) (hspan _ _ (fun i ↦ ?_)
+    surjective_complexLineSum_option (t := t) (hspan _ _ (fun i ↦ ?_)
       (hr₀J (by simpa using (hVr a ha).trans_le (min_le_right _ _))))⟩
   · have hz1 : z ∈ ball (0 : ℂ) 1 := ball_subset_ball hs.le hz
     refine norm_le_of_norm_sub_smul_le hε.le (hu0 hz1 i) ?_ (hc i)
@@ -533,6 +318,23 @@ end Discs
 section Average
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+/-- The value of a continuous two-form on continuous vector fields is continuous. -/
+private theorem continuousOn_apply_vecCons {X : Type*} [TopologicalSpace X] {S : Set X}
+    {f : X → F [⋀^Fin 2]→L[ℝ] ℝ} {v w : X → F} (hf : ContinuousOn f S) (hv : ContinuousOn v S)
+    (hw : ContinuousOn w S) : ContinuousOn (fun x ↦ f x ![v x, w x]) S :=
+  hf.eval (hv.matrixVecCons (hw.matrixVecCons continuousOn_const))
+
+/-- Close two-forms have close values on complex lines. -/
+private theorem apply_map_le_add_norm_sub {j : F →L[ℝ] F} (hj : ‖j‖ ≤ 2)
+    (f p : F [⋀^Fin 2]→L[ℝ] ℝ) (v : F) :
+    p ![v, j v] ≤ f ![v, j v] + 2 * ‖v‖ ^ 2 * ‖f - p‖ := by
+  have h1 := (neg_le_abs _).trans ((f - p).norm_apply_vecCons_two_le v (j v))
+  have h2 : ‖f - p‖ * ‖v‖ * ‖j v‖ ≤ ‖f - p‖ * ‖v‖ * (2 * ‖v‖) := by
+    gcongr
+    exact j.le_of_opNorm_le hj v
+  rw [sub_apply] at h1
+  linarith
+
 /-- The value of a two-form `p` on the complex line of `ξ` changes little when `ξ` is replaced by a
 nearby vector `v`. -/
 private theorem apply_map_le_add {j : F →L[ℝ] F} (hj : ‖j‖ ≤ 2) (p : F [⋀^Fin 2]→L[ℝ] ℝ) {ξ v : F}
@@ -541,13 +343,13 @@ private theorem apply_map_le_add {j : F →L[ℝ] F} (hj : ‖j‖ ≤ 2) (p : F
   have hM : 0 ≤ M := (norm_nonneg _).trans hξ
   have hτ0 : 0 ≤ τ := (norm_nonneg _).trans hτ
   have e1 : p ![ξ, j ξ] = p ![v, j v] + p ![ξ - v, j ξ] + p ![v, j (ξ - v)] := by
-    have h1 := map_add_left p (ξ - v) v (j ξ)
+    have h1 := p.vecCons_add ![j ξ] (ξ - v) v
     have h2 := p.apply_vecCons_add_right v (j (ξ - v)) (j v)
     rw [sub_add_cancel] at h1
     rw [← map_add, sub_add_cancel] at h2
     linarith
-  have b1 := (le_abs_self _).trans (abs_apply_le p (ξ - v) (j ξ))
-  have b2 := (le_abs_self _).trans (abs_apply_le p v (j (ξ - v)))
+  have b1 := (le_abs_self _).trans (p.norm_apply_vecCons_two_le (ξ - v) (j ξ))
+  have b2 := (le_abs_self _).trans (p.norm_apply_vecCons_two_le v (j (ξ - v)))
   have c1 : ‖p‖ * ‖ξ - v‖ * ‖j ξ‖ ≤ ‖p‖ * τ * (2 * M) := by
     gcongr
     exact j.le_of_opNorm_le_of_le hj hξ
@@ -563,17 +365,8 @@ private theorem IsCRDisc.continuousOn_apply {J : F → F →L[ℝ] F} {U : Set �
     {f : F → F [⋀^Fin 2]→L[ℝ] ℝ} (hf : ContinuousOn f S) :
     ContinuousOn (fun z ↦ f (u z) ![fderiv ℝ u z 1, fderiv ℝ u z Complex.I]) U := by
   have hDu : ContinuousOn (fderiv ℝ u) U := hu.contDiffOn.continuousOn_fderiv_of_isOpen hU le_rfl
-  refine (hf.comp hu.contDiffOn.continuousOn huS).eval (continuousOn_pi.2 fun i ↦ ?_)
-  fin_cases i <;> exact hDu.clm_apply continuousOn_const
-
-/-- A function with nonpositive integral has a positive part of integral at most that of its
-negative part. -/
-private theorem setLIntegral_ofReal_le_of_setIntegral_nonpos {g : ℂ → ℝ} {S : Set ℂ}
-    (hg : IntegrableOn g S) (h : ∫ z in S, g z ≤ 0) :
-    ∫⁻ z in S, ENNReal.ofReal (g z) ≤ ∫⁻ z in S, ENNReal.ofReal (-g z) := by
-  rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hg, sub_nonpos] at h
-  exact (ENNReal.toReal_le_toReal (Integrable.lintegral_lt_top hg).ne
-    (Integrable.lintegral_lt_top hg.neg).ne).1 h
+  exact continuousOn_apply_vecCons (hf.comp hu.contDiffOn.continuousOn huS)
+    (hDu.clm_apply continuousOn_const) (hDu.clm_apply continuousOn_const)
 
 /-- The measurable function `N` bounds the negative part of the two-form `f` on the complex lines of
 `J`, on the ball of radius `r`. -/
@@ -639,15 +432,31 @@ private theorem setLIntegral_indicator_comp_le {J : F → F →L[ℝ] F} {r s R 
   rw [lintegral_add_left' hgm, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   gcongr
   exact (lintegral_mono_set hW).trans
-    ((setLIntegral_ofReal_le_of_setIntegral_nonpos hgi hint).trans hneg)
+    ((hgi.integral_nonpos_iff_lintegral_ofReal_le.1 hint).trans hneg)
 
-variable [FiniteDimensional ℝ F] [BorelSpace F]
+variable [BorelSpace F]
+
+/-- Maps that approximate the identity with constant `κ` change integrals of nonnegative functions
+by a factor at most `2`. -/
+private def DistortsLeTwo (μ : Measure F) (κ : ℝ≥0) : Prop :=
+  ∀ (s : Set F) (h : F → F), MeasurableSet s →
+    ApproximatesLinearOn h (ContinuousLinearMap.id ℝ F) s κ →
+    ∀ g : F → ℝ≥0∞, Measurable g → ∫⁻ x in s, g (h x) ∂μ ≤ 2 * ∫⁻ x, g x ∂μ ∧
+      ∫⁻ x in h '' s, g x ∂μ ≤ 2 * ∫⁻ x in s, g (h x) ∂μ
+
+variable [FiniteDimensional ℝ F]
+
+private theorem exists_pos_distortsLeTwo (μ : Measure F) [μ.IsAddHaarMeasure] :
+    ∃ κ : ℝ≥0, 0 < κ ∧ κ ≤ 2⁻¹ ∧ DistortsLeTwo μ κ := by
+  obtain ⟨κ, ⟨h, hκ2⟩, hκ⟩ := ((eventually_forall_approximatesLinearOn_id_lintegral_le μ
+    one_lt_two).and (nhdsWithin_le_nhds (Iic_mem_nhds (by positivity : (0 : ℝ≥0) < 2⁻¹)))).and
+      self_mem_nhdsWithin |>.exists
+  exact ⟨κ, hκ, hκ2, h⟩
 
 /-- Averages over a family of discs close to the translates of one disc compare with integrals
 over the ambient space. -/
-private theorem lintegral_lintegral_comp_le_and_le {μ : Measure F} [μ.IsAddHaarMeasure] {κ : ℝ}
-    (hμ : DistortsLeTwo μ κ)
-    (hκ : 0 ≤ κ) (hκ2 : κ ≤ 2⁻¹) {ρ : ℝ} (hρ : 0 ≤ ρ) {u : F → ℂ → F} {W : Set ℂ}
+private theorem lintegral_lintegral_comp_le_and_le {μ : Measure F} [μ.IsAddHaarMeasure] {κ : ℝ≥0}
+    (hμ : DistortsLeTwo μ κ) (hκ2 : κ ≤ 2⁻¹) {ρ : ℝ} (hρ : 0 ≤ ρ) {u : F → ℂ → F} {W : Set ℂ}
     (hWm : MeasurableSet W) (hc : ∀ c, ContinuousOn (u c) W)
     (hκu : ∀ c ∈ closedBall (0 : F) ρ, ∀ c' ∈ closedBall (0 : F) ρ, ∀ z ∈ W,
       ‖u c z - u c' z - (c - c')‖ ≤ κ * ‖c - c'‖) {H : F → ℝ≥0∞} (hH : Measurable H) :
@@ -657,13 +466,13 @@ private theorem lintegral_lintegral_comp_le_and_le {μ : Measure F} [μ.IsAddHaa
       volume W * ∫⁻ y in A, H y ∂μ ≤
         2 * ∫⁻ c in closedBall (0 : F) ρ, (∫⁻ z in W, H (u c z)) ∂μ := by
   have hcont : ContinuousOn (Function.uncurry u) (closedBall (0 : F) ρ ×ˢ W) := by
-    refine continuousOn_prod_of_continuousOn_lipschitzOnWith _ ⟨κ + 1, by positivity⟩
+    refine continuousOn_prod_of_continuousOn_lipschitzOnWith _ (κ + 1)
       (fun c _ ↦ hc c) fun z hz ↦ LipschitzOnWith.of_dist_le_mul fun c hc' c' hc'' ↦ ?_
     rw [dist_eq_norm, dist_eq_norm]
     have h1 := hκu c hc' c' hc'' z hz
     have h2 := norm_add_le (u c z - u c' z - (c - c')) (c - c')
     rw [sub_add_cancel] at h2
-    change ‖u c z - u c' z‖ ≤ (κ + 1) * _
+    rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, NNReal.coe_add, NNReal.coe_one]
     linarith
   have hmeas : AEMeasurable (fun q : F × ℂ ↦ H (u q.1 q.2))
       ((μ.restrict (closedBall 0 ρ)).prod (volume.restrict W)) := by
@@ -680,13 +489,15 @@ private theorem lintegral_lintegral_comp_le_and_le {μ : Measure F} [μ.IsAddHaa
   · rw [setLIntegral_const]; ring
   · rw [mul_comm, ← setLIntegral_const, ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
     refine setLIntegral_mono' hWm fun z hzW ↦ (lintegral_mono_set ?_).trans (hz z hzW).2
-    exact (hA z hzW).trans (closedBall_subset_image hκ hκ2 hρ
-      fun c hc c' hc' ↦ hκu c hc c' hc' z hzW)
+    have hκ2' : (κ : ℝ) ≤ 2⁻¹ := by exact_mod_cast hκ2
+    refine (hA z hzW).trans ((closedBall_subset_closedBall (by nlinarith)).trans
+      (ApproximatesLinearOn.closedBall_subset_image_closedBall (𝕜 := ℝ) (κ := κ)
+        (fun c hc c' hc' ↦ hκu c hc c' hc' z hzW) hρ))
 
 /-- If `G` is controlled by `N` and `Φ` on each disc of a family close to translates, then it is
 controlled by them on the ambient space. -/
-private theorem volume_mul_setLIntegral_le {μ : Measure F} [μ.IsAddHaarMeasure] {κ : ℝ}
-    (hμ : DistortsLeTwo μ κ) (hκ : 0 ≤ κ) (hκ2 : κ ≤ 2⁻¹) {J : F → F →L[ℝ] F} {s ρ ρ' : ℝ}
+private theorem volume_mul_setLIntegral_le {μ : Measure F} [μ.IsAddHaarMeasure] {κ : ℝ≥0}
+    (hμ : DistortsLeTwo μ κ) (hκ2 : κ ≤ 2⁻¹) {J : F → F →L[ℝ] F} {s ρ ρ' : ℝ}
     {V : ℂ → F} {u : F → ℂ → F} (hu : IsTranslateFamily J s κ ρ V u) (hρ' : 0 ≤ ρ') (hρ'ρ : ρ' ≤ ρ)
     {W W' : Set ℂ} (hWm : MeasurableSet W) (hWm' : MeasurableSet W') (hW : W ⊆ ball 0 s)
     (hW' : W' ⊆ ball 0 s) {A : Set F} (hA : ∀ z ∈ W, A ⊆ closedBall (V z) (ρ' / 2))
@@ -702,11 +513,11 @@ private theorem volume_mul_setLIntegral_le {μ : Measure F} [μ.IsAddHaarMeasure
       ((mem_closedBall_zero_iff.1 hc').trans hρ'ρ) z (hS hz)
   have hc {S : Set ℂ} (hS : S ⊆ ball 0 s) (c) : ContinuousOn (u c) S :=
     (hu.isCRDisc c).contDiffOn.continuousOn.mono hS
-  have h1 := (lintegral_lintegral_comp_le_and_le hμ hκ hκ2 hρ' hWm (hc hW) (hκ' hW) hG).2.2 A
+  have h1 := (lintegral_lintegral_comp_le_and_le hμ hκ2 hρ' hWm (hc hW) (hκ' hW) hG).2.2 A
     fun z hz ↦ by rw [hu.eqOn (hW hz)]; exact hA z hz
   obtain ⟨h2m, h2, -⟩ :=
-    lintegral_lintegral_comp_le_and_le hμ hκ hκ2 hρ' hWm' (hc hW') (hκ' hW') hN
-  obtain ⟨-, h3, -⟩ := lintegral_lintegral_comp_le_and_le hμ hκ hκ2 hρ' hWm (hc hW) (hκ' hW) hΦ
+    lintegral_lintegral_comp_le_and_le hμ hκ2 hρ' hWm' (hc hW') (hκ' hW') hN
+  obtain ⟨-, h3, -⟩ := lintegral_lintegral_comp_le_and_le hμ hκ2 hρ' hWm (hc hW) (hκ' hW) hΦ
   have h4 := lintegral_mono_ae (μ := μ.restrict (closedBall 0 ρ'))
     ((ae_restrict_iff' measurableSet_closedBall).2 (ae_of_all _ h))
   rw [lintegral_add_left' (h2m.const_mul _), lintegral_const_mul' _ _ hY,
@@ -777,19 +588,17 @@ private theorem measurable_indicator_apply {J : F → F →L[ℝ] F} {f : F → 
     Measurable (A.indicator fun y ↦ ENNReal.ofReal (f y ![ξ, J y ξ])) := by
   classical
   rw [← piecewise_eq_indicator]
-  refine ContinuousOn.measurable_piecewise (ENNReal.continuous_ofReal.comp_continuousOn
-    (hf.eval (continuousOn_pi.2 fun i ↦ ?_))) continuousOn_const hA.measurableSet
-  fin_cases i
-  · exact continuousOn_const
-  · exact hJ.clm_apply continuousOn_const
+  exact ContinuousOn.measurable_piecewise (ENNReal.continuous_ofReal.comp_continuousOn
+    (continuousOn_apply_vecCons hf continuousOn_const (hJ.clm_apply continuousOn_const)))
+    continuousOn_const hA.measurableSet
 
 variable [FiniteDimensional ℝ F]
 
 /-- **Averaging over the translates of a disc.** Suppose that `f` has integral at most zero on all
 pseudoholomorphic discs near `V`. Then near `V a` the positive part of `f` on the complex line
 tangent to `V` at `a` is small in `L¹`, up to an error that is a small multiple of `f`. -/
-private theorem exists_setLIntegral_ball_le {μ : Measure F} [μ.IsAddHaarMeasure] {κ : ℝ}
-    (hμ : DistortsLeTwo μ κ) (hκ : 0 ≤ κ) (hκ2 : κ ≤ 2⁻¹) {J : F → F →L[ℝ] F} {r s R δ B ρ : ℝ}
+private theorem exists_setLIntegral_ball_le {μ : Measure F} [μ.IsAddHaarMeasure] {κ : ℝ≥0}
+    (hμ : DistortsLeTwo μ κ) (hκ2 : κ ≤ 2⁻¹) {J : F → F →L[ℝ] F} {r s R δ B ρ : ℝ}
     {V : ℂ → F} (hJsq : ∀ x ∈ ball (0 : F) r, ∀ v, J x (J x v) = -v)
     (hJ2 : ∀ x ∈ ball (0 : F) r, ‖J x‖ ≤ 2) (hJc : ContinuousOn J (ball 0 r))
     (hV : IsCRDisc J (ball 0 s) V) (hδ : 0 < δ) (hVr : ∀ z ∈ ball (0 : ℂ) s, ‖V z‖ + δ < r)
@@ -809,7 +618,7 @@ private theorem exists_setLIntegral_ball_le {μ : Measure F} [μ.IsAddHaarMeasur
     exists_averaging_radii hV hu hρ hR ha hδ (by positivity : 0 < τ)
   have hv0 : volume (ball a r') ≠ 0 := (measure_ball_pos volume a hr').ne'
   have hnear {c : F} (hc : ‖c‖ ≤ ρ') {z} (hz : z ∈ ball (0 : ℂ) s) : ‖u c z - V z‖ ≤ δ :=
-    (hu.norm_sub_le hκ2 (hc.trans hρ'ρ) hz).trans (by linarith)
+    (hu.norm_sub_le (by exact_mod_cast hκ2) (hc.trans hρ'ρ) hz).trans (by linarith)
   refine ⟨ρ' / 4, by positivity, (volume (ball a r'))⁻¹ * (2 * (ENNReal.ofReal (M ^ 2) *
     (2 * volume (ball (0 : ℂ) R)))), ?_, fun f hf N hfN hint t ht ↦ ?_⟩
   · exact ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hv0) (ENNReal.mul_ne_top (by simp)
@@ -817,7 +626,7 @@ private theorem exists_setLIntegral_ball_le {μ : Measure F} [μ.IsAddHaarMeasur
   have hA : ball (V a) t ⊆ ball 0 r := ball_subset_ball' (by
     rw [dist_zero_right]
     linarith [hVr a (hRs ha)])
-  have hmain := volume_mul_setLIntegral_le (W := ball a r') (W' := ball 0 R) hμ hκ hκ2 hu hρ'.le
+  have hmain := volume_mul_setLIntegral_le (W := ball a r') (W' := ball 0 R) hμ hκ2 hu hρ'.le
     hρ'ρ measurableSet_ball measurableSet_ball (hWR.trans hRs) hRs (A := ball (V a) t)
     (fun z hz ↦ (ball_subset_ball' (by linarith [hVa z hz, dist_comm (V z) (V a)])).trans
       ball_subset_closedBall)
@@ -858,19 +667,16 @@ by the distance to the positive forms. -/
 private theorem exists_measurable_ofReal_neg_le {J : F → F →L[ℝ] F} {r : ℝ}
     (hJ2 : ∀ x ∈ ball (0 : F) r, ‖J x‖ ≤ 2) (hJc : ContinuousOn J (ball 0 r))
     {f : F → F [⋀^Fin 2]→L[ℝ] ℝ} (hf : ContinuousOn f (ball 0 r)) {D : F → ℝ≥0∞}
-    (hD : ∀ y ∈ ball (0 : F) r, ∃ p, IsPositiveOneOne (J y) p ∧ ‖f y - p‖ₑ ≤ D y) :
+    (hD : ∀ y ∈ ball (0 : F) r, ∃ p, p.IsPositiveOneOne (J y) ∧ ‖f y - p‖ₑ ≤ D y) :
     ∃ N : F → ℝ≥0∞, IsNegBound J r f N ∧
       ∀ y, N y ≤ (ball 0 r).indicator (fun y ↦ 2 * D y) y := by
   let g (v : F) : F → ℝ≥0∞ :=
     (ball 0 r).indicator fun y ↦ ENNReal.ofReal ((‖v‖ ^ 2)⁻¹ * -f y ![v, J y v])
   have hg (v) : LowerSemicontinuous (g v) := by
     have hc : ContinuousOn (fun y ↦ ENNReal.ofReal ((‖v‖ ^ 2)⁻¹ * -f y ![v, J y v]))
-        (ball 0 r) := by
-      refine ENNReal.continuous_ofReal.comp_continuousOn (continuousOn_const.mul
-        (hf.eval (continuousOn_pi.2 fun i ↦ ?_)).neg)
-      fin_cases i
-      · exact continuousOn_const
-      · exact hJc.clm_apply continuousOn_const
+        (ball 0 r) :=
+      ENNReal.continuous_ofReal.comp_continuousOn (continuousOn_const.mul
+        (continuousOn_apply_vecCons hf continuousOn_const (hJc.clm_apply continuousOn_const)).neg)
     intro y c hc'
     by_cases hy : y ∈ ball (0 : F) r
     · simp only [g, indicator_of_mem hy] at hc'
@@ -895,12 +701,8 @@ private theorem exists_measurable_ofReal_neg_le {J : F → F →L[ℝ] F} {r : �
         _ = 2 * ‖f y - p‖ₑ := by
           rw [ENNReal.ofReal_mul (by norm_num), ofReal_norm]; simp
         _ ≤ 2 * D y := by gcongr
-      have h1 := (neg_abs_le _).trans' (neg_le_neg (abs_apply_le (f y - p) v (J y v)))
-      have h2 : ‖f y - p‖ * ‖v‖ * ‖J y v‖ ≤ ‖f y - p‖ * ‖v‖ * (2 * ‖v‖) := by
-        gcongr
-        exact (J y).le_of_opNorm_le (hJ2 y hy) v
-      have h3 : (f y - p) ![v, J y v] = f y ![v, J y v] - p ![v, J y v] := rfl
-      have h4 := hp.nonneg v
+      have h1 := apply_map_le_add_norm_sub (hJ2 y hy) (f y) p v
+      have h2 := hp.nonneg v
       rcases eq_or_ne v 0 with rfl | hv
       · simp
       · have := norm_pos_iff.2 hv
@@ -928,14 +730,6 @@ private theorem exists_constants (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v, J 0 v
   exact ⟨r, hr, fun x hx ↦ (h x hx).1.1.continuousWithinAt, fun x hx ↦ (h x hx).1.2,
     fun x hx ↦ (h x hx).2⟩
 
-private theorem le_two_mul_of_le_mul_add {m X Y : ℝ≥0∞} (hm : m ≠ ∞) (hX : X ≤ 2⁻¹)
-    (h : m ≤ X * m + Y) : m ≤ 2 * Y := by
-  have h1 : 2⁻¹ * m + 2⁻¹ * m ≤ 2⁻¹ * m + Y := by
-    rw [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
-    exact h.trans (by gcongr)
-  have h2 := (ENNReal.add_le_add_iff_left (ENNReal.mul_ne_top (by simp) hm)).1 h1
-  exact (ENNReal.inv_mul_le_iff (by simp) (by simp)).1 h2
-
 /-- A form near a positive form `p` is bounded by its values on lines that control `p`, up to its
 distance to `p`. -/
 private theorem enorm_le_sum_add {F ι : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Fintype ι]
@@ -943,13 +737,8 @@ private theorem enorm_le_sum_add {F ι : Type*} [NormedAddCommGroup F] [NormedSp
     {f p : F [⋀^Fin 2]→L[ℝ] ℝ} (hp : ‖p‖ ≤ C * ∑ i, p ![ξ i, j (ξ i)]) :
     ‖f‖ₑ ≤ (ENNReal.ofReal C * ∑ i, ENNReal.ofReal (f ![ξ i, j (ξ i)])) +
       ENNReal.ofReal (1 + C * ∑ i, 2 * ‖ξ i‖ ^ 2) * ‖f - p‖ₑ := by
-  have h1 (i) : p ![ξ i, j (ξ i)] ≤ max (f ![ξ i, j (ξ i)]) 0 + 2 * ‖ξ i‖ ^ 2 * ‖f - p‖ := by
-    have h2 := (neg_abs_le _).trans' (neg_le_neg (abs_apply_le (f - p) (ξ i) (j (ξ i))))
-    have h3 : ‖f - p‖ * ‖ξ i‖ * ‖j (ξ i)‖ ≤ ‖f - p‖ * ‖ξ i‖ * (2 * ‖ξ i‖) := by
-      gcongr
-      exact j.le_of_opNorm_le hj _
-    have h4 : (f - p) ![ξ i, j (ξ i)] = f ![ξ i, j (ξ i)] - p ![ξ i, j (ξ i)] := rfl
-    linarith [le_max_left (f ![ξ i, j (ξ i)]) 0]
+  have h1 (i) : p ![ξ i, j (ξ i)] ≤ max (f ![ξ i, j (ξ i)]) 0 + 2 * ‖ξ i‖ ^ 2 * ‖f - p‖ :=
+    (apply_map_le_add_norm_sub hj f p (ξ i)).trans (by gcongr; exact le_max_left _ _)
   have h5 : ‖f‖ ≤ C * ∑ i, max (f ![ξ i, j (ξ i)]) 0 +
       (1 + C * ∑ i, 2 * ‖ξ i‖ ^ 2) * ‖f - p‖ := by
     have h6 := norm_add_le (f - p) p
@@ -980,16 +769,16 @@ private theorem setLIntegral_enorm_le_of_forall_line {F ι : Type*} [NormedAddCo
     ∫⁻ y in S, ‖f y‖ₑ ∂μ ≤ 2 * ((ENNReal.ofReal C₀ * ∑ i, C i * 2) +
       ENNReal.ofReal (1 + C₀ * ∑ i, 2 * ‖ξ i‖ ^ 2)) * Z := by
   set K := ENNReal.ofReal (1 + C₀ * ∑ i, 2 * ‖ξ i‖ ^ 2)
-  have hJm (i) : AEMeasurable (fun y ↦ ENNReal.ofReal (f y ![ξ i, J y (ξ i)])) (μ.restrict S) := by
-    refine ((ENNReal.continuous_ofReal.comp_continuousOn (hf.eval
-      (continuousOn_pi.2 fun k ↦ ?_))).aemeasurable hS)
-    fin_cases k
-    · exact continuousOn_const
-    · exact hJ.clm_apply continuousOn_const
-  refine (le_two_mul_of_le_mul_add (X := ENNReal.ofReal C₀ * (Fintype.card ι * ENNReal.ofReal η))
-    (Y := ((ENNReal.ofReal C₀ * ∑ i, C i * 2) + K) * Z) hm ?_ ?_).trans_eq (mul_assoc _ _ _).symm
-  · rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hC₀]
+  have hJm (i) : AEMeasurable (fun y ↦ ENNReal.ofReal (f y ![ξ i, J y (ξ i)])) (μ.restrict S) :=
+    (ENNReal.continuous_ofReal.comp_continuousOn (continuousOn_apply_vecCons hf continuousOn_const
+      (hJ.clm_apply continuousOn_const))).aemeasurable hS
+  -- The multiple of the mass on the right of the estimate below is at most half of the mass.
+  have hX : ENNReal.ofReal C₀ * (Fintype.card ι * ENNReal.ofReal η) ≤ 2⁻¹ := by
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hC₀]
     exact (ENNReal.ofReal_le_ofReal hη).trans_eq (by rw [ENNReal.ofReal_inv_of_pos two_pos]; simp)
+  refine (ENNReal.le_mul_two_of_le_add_div_two
+    (b := ((ENNReal.ofReal C₀ * ∑ i, C i * 2) + K) * Z) hm (le_trans ?_ (add_le_add_right
+      ((mul_le_mul_left hX _).trans_eq ENNReal.div_eq_inv_mul.symm) _))).trans_eq (by ring)
   calc ∫⁻ y in S, ‖f y‖ₑ ∂μ
       ≤ ∫⁻ y in S, ((ENNReal.ofReal C₀ * ∑ i, ENNReal.ofReal (f y ![ξ i, J y (ξ i)])) +
           K * D y) ∂μ := by
@@ -1020,7 +809,7 @@ private theorem exists_forall_setLIntegral_enorm_le {ι : Type*} [Fintype ι] {�
     [IsLocallyFiniteMeasure μ] {r : ℝ} (hJc : ContinuousOn J (ball 0 r))
     (hJ2 : ∀ x ∈ ball (0 : F) r, ‖J x‖ ≤ 2) {V : ℂ → F} {u : ι → ℂ → F} {a : ℂ} {t R s δ δ' C₀ : ℝ}
     (ht : closedBall (V a) t ⊆ ball 0 r) (hua : ∀ i, u i a = V a) (hC₀ : 0 ≤ C₀)
-    (hCp : ∀ y ∈ ball (V a) t, ∀ p, IsPositiveOneOne (J y) p →
+    (hCp : ∀ y ∈ ball (V a) t, ∀ p : F [⋀^Fin 2]→L[ℝ] ℝ, p.IsPositiveOneOne (J y) →
       ‖p‖ ≤ C₀ * ∑ i, p ![fderiv ℝ (u i) a 1, J y (fderiv ℝ (u i) a 1)])
     (huV : ∀ i, ∀ z ∈ ball (0 : ℂ) s, ‖u i z - V z‖ ≤ δ') (hδ : δ' + δ' ≤ δ) {C : ι → ℝ≥0∞}
     (hC : ∀ i, C i ≠ ∞)
@@ -1032,7 +821,7 @@ private theorem exists_forall_setLIntegral_enorm_le {ι : Type*} [Fintype ι] {�
             C i * ∫⁻ y, N y ∂μ) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ (f : F → F [⋀^Fin 2]→L[ℝ] ℝ) (D : F → ℝ≥0∞),
       ContinuousOn f (ball 0 r) →
-      (∀ y ∈ ball (0 : F) r, ∃ p, IsPositiveOneOne (J y) p ∧ ‖f y - p‖ₑ ≤ D y) →
+      (∀ y ∈ ball (0 : F) r, ∃ p, p.IsPositiveOneOne (J y) ∧ ‖f y - p‖ₑ ≤ D y) →
       IntegralNonposNear J s R δ V f →
       ∫⁻ y in ball (V a) t, ‖f y‖ₑ ∂μ ≤ C * ∫⁻ y in ball (0 : F) r, D y ∂μ := by
   have hbr : ball (V a) t ⊆ ball 0 r := ball_subset_closedBall.trans ht
@@ -1081,7 +870,7 @@ private theorem exists_pos_forall_exists_setLIntegral_line_le (μ : Measure F) [
   have hr0 : 0 < r := by linarith [norm_nonneg (V 0), hVr 0 (by simpa using hs)]
   obtain ⟨ρ, hρ, u, hu⟩ := HF s hs hs1 V hV (fun z hz ↦ by linarith [hVr z hz])
     fun z hz ↦ (hDV z hz).trans hr.1
-  exact exists_setLIntegral_ball_le hμ hκ.le hκ2 (fun x hx ↦ hJsq' x (hrJ' hx))
+  exact exists_setLIntegral_ball_le hμ hκ2 (fun x hx ↦ hJsq' x (hrJ' hx))
     (fun x hx ↦ hJ2 x (hrJ' hx)) (hJc.mono hrJ') hV hδ hVr hr0.le hDV hρ hu hR ha hη
 
 /-- **The mass of a nearly positive form is seen by discs.** If `f` is close to the positive forms
@@ -1095,11 +884,11 @@ private theorem exists_pos_forall_exists_setLIntegral_enorm_le (μ : Measure F) 
       ∀ a : ℂ, ∀ R s : ℝ, ‖a‖ < R → R < s → s < 1 → ∀ δ > 0,
       ∃ t > 0, ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ (f : F → F [⋀^Fin 2]→L[ℝ] ℝ) (D : F → ℝ≥0∞),
         ContinuousOn f (ball 0 r) →
-        (∀ y ∈ ball (0 : F) r, ∃ p, IsPositiveOneOne (J y) p ∧ ‖f y - p‖ₑ ≤ D y) →
+        (∀ y ∈ ball (0 : F) r, ∃ p, p.IsPositiveOneOne (J y) ∧ ‖f y - p‖ₑ ≤ D y) →
         IntegralNonposNear J s R δ V f →
         ∫⁻ y in ball (V a) t, ‖f y‖ₑ ∂μ ≤ C * ∫⁻ y in ball (0 : F) r, D y ∂μ := by
   obtain ⟨rF, hrF, HF⟩ := exists_pos_forall_exists_setLIntegral_line_le μ hJ hJ0 hJsq
-  obtain ⟨rT, hrT, HT⟩ := exists_pos_forall_exists_surjective_lineSum hJ hJ0 hJsq
+  obtain ⟨rT, hrT, HT⟩ := exists_pos_forall_exists_surjective_complexLineSum hJ hJ0 hJsq
   obtain ⟨rJ, hrJ, hJc, hJsq', hJ2⟩ := exists_constants hJ hJ0 hJsq
   refine ⟨min rF (min rT rJ), by positivity, fun r hr V hV hVr hDV a R s ha hR hs δ hδ ↦ ?_⟩
   simp only [le_min_iff] at hr
@@ -1111,7 +900,8 @@ private theorem exists_pos_forall_exists_setLIntegral_enorm_le (μ : Measure F) 
   simp only [lt_min_iff] at hδ'δ
   obtain ⟨u, hu, huV, hua, hsurj⟩ := HT V hV (fun z hz ↦ by linarith [hVr z hz])
     (fun z hz ↦ by linarith [hDV z hz]) a ha1 s hs δ' hδ'
-  obtain ⟨C₀, hC₀, hC₀J⟩ := exists_eventually_forall_norm_le_sum hsurj
+  obtain ⟨C₀, hC₀, hC₀J⟩ :=
+    exists_eventually_forall_norm_le_mul_sum_of_surjective_complexLineSum hsurj
   have hVa : V a ∈ ball (0 : F) r := by rw [mem_ball_zero_iff]; linarith [hVr a ha1]
   set n := Fintype.card (Option (Fin (finrank ℂ F)))
   choose s₀ hs₀ C hCtop hC using fun i ↦ HF r hr.1 s ((norm_nonneg a).trans_lt (ha.trans hR)) hs.le
@@ -1138,9 +928,9 @@ private theorem exists_pos_forall_exists_setLIntegral_enorm_le (μ : Measure F) 
 /-- **Nearly positive two-forms are positive on some pseudoholomorphic disc.** Let `J` be a `C¹`
 almost complex structure near `0` in a finite-dimensional complex inner product space `F`, with
 `J(0) = i`, and let `r > 0` be at most a constant depending only on `J` and on the Haar measure
-`μ`. Let `V` be a `J`-holomorphic disc on the unit disc, with values and derivative smaller than
-`r / 2`, let `‖a‖ < R < s < 1`, and let `δ > 0`. Then there are `t > 0` and a constant `C` with the
-following property. Let `f` be a continuous two-form on the ball of radius `r` whose distance to
+`μ`. Let `V` be a `C¹` `J`-holomorphic disc on the unit disc, with values and derivative smaller
+than `r / 2`, let `‖a‖ < R < s < 1`, and let `δ > 0`. Then there are `t > 0` and a constant `C` with
+the following property. Let `f` be a continuous two-form on the ball of radius `r` whose distance to
 the positive `(1,1)`-forms of `J y` is at most `D y` at each point `y`. If
 
 `C ∫_{|y| < r} D dμ < ∫_{|y - V a| < t} ‖f‖ dμ`,
@@ -1157,8 +947,7 @@ theorem _root_.ContDiffAt.exists_pos_forall_exists_forall_integral_pos (μ : Mea
       ∃ t > 0, ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ (f : F → F [⋀^Fin 2]→L[ℝ] ℝ) (D : F → ℝ≥0∞),
         ContinuousOn f (ball 0 r) →
         (∀ y ∈ ball (0 : F) r, ∃ p : F [⋀^Fin 2]→L[ℝ] ℝ,
-          (∀ v w, p ![J y v, w] = -p ![v, J y w]) ∧ (∀ v, 0 ≤ p ![v, J y v]) ∧
-            ‖f y - p‖ₑ ≤ D y) →
+          p.IsPositiveOneOne (J y) ∧ ‖f y - p‖ₑ ≤ D y) →
         C * ∫⁻ y in ball (0 : F) r, D y ∂μ < ∫⁻ y in ball (V a) t, ‖f y‖ₑ ∂μ →
         ∃ w : ℂ → F, ContDiffOn ℝ 1 w (ball 0 s) ∧
           (∀ z ∈ ball (0 : ℂ) s, fderiv ℝ w z 1 + J (w z) (fderiv ℝ w z Complex.I) = 0) ∧
@@ -1169,9 +958,7 @@ theorem _root_.ContDiffAt.exists_pos_forall_exists_forall_integral_pos (μ : Mea
   obtain ⟨t, ht, C, hC, h⟩ := H r hr V ⟨hV, hcr⟩ hVr hDV a R s ha hR hs δ hδ
   refine ⟨t, ht, C, hC, fun f D hf hp hlt ↦ ?_⟩
   by_contra! hcon
-  refine hlt.not_ge (h f D hf (fun y hy ↦ ?_) fun w hw hwV ↦ hcon w hw.contDiffOn hw.eq_zero hwV)
-  obtain ⟨p, h₁, h₂, h₃⟩ := hp y hy
-  exact ⟨p, ⟨h₁, h₂⟩, h₃⟩
+  exact hlt.not_ge (h f D hf hp fun w hw hwV ↦ hcon w hw.contDiffOn hw.eq_zero hwV)
 
 end Conclusion
 
