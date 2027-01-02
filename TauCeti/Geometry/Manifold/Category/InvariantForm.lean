@@ -8,16 +8,17 @@ module
 public import Mathlib.CategoryTheory.Functor.Category
 public import TauCeti.CategoryTheory.Category.QuiverTotal
 public import TauCeti.Combinatorics.Quiver.Prefunctor
-public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
+public import TauCeti.Geometry.Manifold.DeRham.Subcomplex.EqLocus
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 /-!
 # Invariant forms on smooth presentations
 
 For a quiver with smooth source and target on its total arrow manifold, invariant forms are the
-forms on objects satisfying `s*ω = t*ω`. They are closed under exterior differentiation and wedge
-products; the real ones form a subcomplex of the de Rham complex of the objects
-(`TauCeti.Quiver.invariantSubcomplex`). The object and arrow manifolds may have
+forms on objects satisfying `s*ω = t*ω`: the forms with equal pullbacks along the source and
+target maps (`TauCeti.SmoothForm.mpullbackEqLocus`). So they are closed under exterior
+differentiation and wedge products, and the real ones form a subcomplex of the de Rham complex of
+the objects (`TauCeti.Quiver.invariantSubcomplex`). The object and arrow manifolds may have
 different models; neither properness nor étaleness is needed for these operations.
 
 A prefunctor smooth on objects and total arrows pulls invariant forms back to invariant forms;
@@ -56,7 +57,7 @@ variable {E H A K C : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The smooth forms on objects whose source and target pullbacks agree on total arrows. -/
 def invariantForms : Submodule ℝ (SmoothForm I C V k) :=
-  LinearMap.eqLocus (SmoothForm.mpullback _ hs) (SmoothForm.mpullback _ ht)
+  SmoothForm.mpullbackEqLocus hs ht V k
 
 variable {I J hs ht V k}
 
@@ -65,14 +66,13 @@ variable {I J hs ht V k}
 theorem mem_invariantForms_iff {φ : SmoothForm I C V k} :
     φ ∈ invariantForms I J hs ht V k ↔
       SmoothForm.mpullback _ hs φ = SmoothForm.mpullback _ ht φ :=
-  LinearMap.mem_eqLocus
+  SmoothForm.mem_mpullbackEqLocus_iff
 
 /-- The exterior derivative of an invariant form is invariant. -/
 theorem mextDerivₗ_mem_invariantForms {φ : SmoothForm I C V k}
     (hφ : φ ∈ invariantForms I J hs ht V k) :
-    mextDerivₗ I k φ ∈ invariantForms I J hs ht V (k + 1) := by
-  rw [mem_invariantForms_iff] at hφ ⊢
-  rw [← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback, hφ]
+    mextDerivₗ I k φ ∈ invariantForms I J hs ht V (k + 1) :=
+  SmoothForm.mextDerivₗ_mem_mpullbackEqLocus hφ
 
 variable (I J hs ht V k) in
 /-- Exterior differentiation restricted to invariant forms. -/
@@ -99,15 +99,20 @@ variable (I J hs ht) in
 /-- The invariant real forms of a smooth presentation, as a subcomplex of the de Rham complex of the
 manifold of objects. For a proper étale groupoid presenting an orbifold, its cohomology
 `TauCeti.DeRhamSubcomplex.cohomology` is the de Rham cohomology of the orbifold. -/
-def invariantSubcomplex : DeRhamSubcomplex I C where
-  forms := invariantForms I J hs ht ℝ
-  mextDerivₗ_mem := mextDerivₗ_mem_invariantForms
+def invariantSubcomplex : DeRhamSubcomplex I C :=
+  SmoothForm.mpullbackEqLocusSubcomplex hs ht
 
 /-- The forms of the invariant subcomplex are the invariant forms. -/
 @[simp]
 theorem invariantSubcomplex_forms :
     (invariantSubcomplex I J hs ht).forms k = invariantForms I J hs ht ℝ k :=
-  (rfl)
+  SmoothForm.mpullbackEqLocusSubcomplex_forms
+
+/-- A continuous linear map of the coefficients preserves invariance. -/
+theorem mapCoeff_mem_invariantForms {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (L : V →L[ℝ] W) {φ : SmoothForm I C V k} (hφ : φ ∈ invariantForms I J hs ht V k) :
+    SmoothForm.mapCoeff L φ ∈ invariantForms I J hs ht W k :=
+  SmoothForm.mapCoeff_mem_mpullbackEqLocus L hφ
 
 /-- Wedge products, with any continuous bilinear coefficient pairing, preserve invariance. -/
 theorem wedgeWith_mem_invariantForms {V₁ V₂ V₃ : Type*} [NormedAddCommGroup V₁]
@@ -116,17 +121,15 @@ theorem wedgeWith_mem_invariantForms {V₁ V₂ V₃ : Type*} [NormedAddCommGrou
     {φ : SmoothForm I C V₁ k} {η : SmoothForm I C V₂ l}
     (hφ : φ ∈ invariantForms I J hs ht V₁ k)
     (hη : η ∈ invariantForms I J hs ht V₂ l) :
-    SmoothForm.wedgeWith μ φ η ∈ invariantForms I J hs ht V₃ (k + l) := by
-  rw [mem_invariantForms_iff] at hφ hη ⊢
-  rw [SmoothForm.mpullback_wedgeWith, SmoothForm.mpullback_wedgeWith, hφ, hη]
+    SmoothForm.wedgeWith μ φ η ∈ invariantForms I J hs ht V₃ (k + l) :=
+  SmoothForm.wedgeWith_mem_mpullbackEqLocus μ hφ hη
 
 /-- Wedge products of invariant real-valued forms are invariant. -/
 theorem wedge_mem_invariantForms {l : ℕ} {φ : SmoothForm I C ℝ k}
     {η : SmoothForm I C ℝ l} (hφ : φ ∈ invariantForms I J hs ht ℝ k)
     (hη : η ∈ invariantForms I J hs ht ℝ l) :
-    SmoothForm.wedge φ η ∈ invariantForms I J hs ht ℝ (k + l) := by
-  rw [SmoothForm.wedge_def]
-  exact wedgeWith_mem_invariantForms _ hφ hη
+    SmoothForm.wedge φ η ∈ invariantForms I J hs ht ℝ (k + l) :=
+  SmoothForm.wedge_mem_mpullbackEqLocus hφ hη
 
 end TauCeti.Quiver
 
