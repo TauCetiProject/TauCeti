@@ -99,7 +99,7 @@ theorem integral_exp_mul_trace_eq_sum {A B : Matrix (Fin (n + 1)) (Fin (n + 1)) 
     prod_ne_zero_iff.2 fun j hj ↦ sub_ne_zero.2 (ha'.ne (ne_of_mem_erase hj).symm)
   have htbn : (t * b) ^ n ≠ 0 := pow_ne_zero n htb
   refine mul_left_cancel₀ (mul_ne_zero htbn hΔ) ?_
-  rw [h, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+  simp only [h, Finset.mul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [show a i * (t * b) = t * (a i * b) by ring]
   field_simp [hprod i]

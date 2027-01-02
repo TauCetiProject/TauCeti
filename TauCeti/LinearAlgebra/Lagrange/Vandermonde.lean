@@ -52,7 +52,7 @@ theorem det_updateCol_vandermonde_last {a : Fin (n + 1) → K} (ha : Function.In
   have hP : P.degree < #(univ : Finset (Fin (n + 1))) := Lagrange.degree_interpolate_lt _ ha.injOn
   have heval (i : Fin (n + 1)) : P.eval (a i) = f i :=
     Lagrange.eval_interpolate_at_node f ha.injOn (mem_univ i)
-  have hf : f = vandermonde a *ᵥ fun k ↦ P.coeff k := by
+  have hf : vandermonde a *ᵥ (fun k ↦ P.coeff k) = f := by
     funext i
     have hdeg : P.natDegree < n + 1 := by
       rw [card_univ, Fintype.card_fin] at hP
@@ -61,12 +61,17 @@ theorem det_updateCol_vandermonde_last {a : Fin (n + 1) → K} (ha : Function.In
       · exact (natDegree_lt_iff_degree_lt h).2 hP
     rw [← heval, eval_eq_sum_range' hdeg, ← Fin.sum_univ_eq_sum_range]
     simp [mulVec, dotProduct, vandermonde_apply, mul_comm]
-  -- By Cramer's rule only the coefficient of `X ^ n` survives.
+  have hcramer (c : Fin (n + 1) → K) :
+      cramer (vandermonde a) (vandermonde a *ᵥ c) = (vandermonde a).det • c := by
+    simp [cramer_eq_adjugate_mulVec, mulVec_mulVec, adjugate_mul, smul_mulVec]
   have hcoeff := Lagrange.coeff_eq_sum ha.injOn hP
   rw [card_univ, Fintype.card_fin, add_tsub_cancel_right] at hcoeff
   simp only [heval] at hcoeff
-  rw [← cramer_apply, hf, cramer_eq_adjugate_mulVec, mulVec_mulVec, adjugate_mul, smul_mulVec,
-    one_mulVec, Pi.smul_apply, smul_eq_mul, ← hf, ← hcoeff]
-  rw [Fin.val_last]
+  -- By Cramer's rule only the coefficient of `X ^ n` survives.
+  calc ((vandermonde a).updateCol (Fin.last n) f).det
+      = cramer (vandermonde a) f (Fin.last n) := (cramer_apply _ _ _).symm
+    _ = (vandermonde a).det * P.coeff n := by
+        simpa [hf] using congrFun (hcramer fun k ↦ P.coeff k) (Fin.last n)
+    _ = _ := by rw [hcoeff]
 
 end Matrix

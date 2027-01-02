@@ -144,7 +144,7 @@ private theorem charpolyCompanion_pow_apply_zero_of_lt {Z : Matrix (Fin (n + 1))
     cases l using Fin.cases with
     | zero => simp
     | succ m =>
-      have hm : (m : ℕ) < n := by simp at hl; omega
+      have hm : (m : ℕ) < n := by rw [Fin.val_succ] at hl; omega
       rw [Finset.sum_eq_single m.castSucc]
       · simp [ih (l := m.castSucc) (by simp [hm])]
       · intro j _ hj
