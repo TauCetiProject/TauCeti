@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Descent
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.GroupExtension
 public import TauCeti.GroupTheory.GroupExtension.Restriction
 public import TauCeti.RepresentationTheory.GaloisGerb.Weight.Stabilizer
-public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 
@@ -22,6 +21,10 @@ Let `G` be the stabilizer of a weight `i`, and let `s` be a normalized section o
 space of a gerb representation at `i` is a left module over the crossed product: `K` acts by
 scalars and the basis element at `g` acts by `s g`. The factor set enters without an inverse and
 the opposite algebra does not occur. Morphisms of gerb representations give linear maps.
+
+The functor, its restriction of morphisms and its evaluation lemmas are adapted from
+`GroupExtension.GerbRep.pieceFunctor`, which gives the weight space with the action of the
+restricted gerb (`TauCeti.RepresentationTheory.GaloisGerb.Weight.Stabilizer`).
 
 The hypothesis `hact` is the one of `TauCeti.RepresentationTheory.GaloisGerb.Weight.Transport`.
 
@@ -46,21 +49,32 @@ namespace GroupExtension.GerbRep
 
 universe f k x e v
 
+section Evaluation
+
+variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
+    [CommSemiring F] [CommSemiring K] [Algebra F K] [AddCommGroup X] [Group E]
+    {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
+    {rho : Representation ℤ (K ≃ₐ[F] K) X}
+    (hact : ∀ e d, S.conjAct e d = rho.diagonalizablePointsAction (S.rightHom e) d)
+    (i : X)
+
+include hact in
+/-- Above the stabilizer of `i`, evaluation at `i` intertwines conjugation on the band with the
+Galois action on the coefficients. -/
+theorem conjAct_apply_ofAdd_of_mem_stabilizer {a : E} (ha : S.rightHom a ∈ rho.stabilizer i)
+    (d : Multiplicative X →* Kˣ) :
+    (S.conjAct a d (.ofAdd i) : K) = S.rightHom a (d (.ofAdd i) : K) := by
+  rw [hact, Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd,
+    Representation.mem_stabilizer.mp (inv_mem ha)]
+
+end Evaluation
+
 variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
     [Field F] [Field K] [Algebra F K] [AddCommGroup X] [Group E]
     {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
     {rho : Representation ℤ (K ≃ₐ[F] K) X}
     (hact : ∀ e d, S.conjAct e d = rho.diagonalizablePointsAction (S.rightHom e) d)
     (i : X) (s : (S.restrict (rho.stabilizer i)).Section) (hs : s 1 = 1)
-
-include hact in
-/-- Above the stabilizer of `i`, evaluation at `i` intertwines conjugation on the band with the
-Galois action on the coefficient field. -/
-theorem conjAct_apply_ofAdd_of_mem_stabilizer {a : E} (ha : S.rightHom a ∈ rho.stabilizer i)
-    (d : Multiplicative X →* Kˣ) :
-    (S.conjAct a d (.ofAdd i) : K) = S.rightHom a (d (.ofAdd i) : K) := by
-  rw [hact, Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd,
-    Representation.mem_stabilizer.mp (inv_mem ha)]
 
 /-- The crossed system on `K` over the fixed field of the stabilizer of `i`: the stabilizer acts
 by its Galois action, and the factors are the values at `i` of the factor set of `s`. -/
@@ -160,6 +174,16 @@ theorem coe_pieceCrossedProductMap_apply {V W : GerbRep.{f, k, x, e, v} S rho} (
     exact (coe_pieceCrossedProductMap_apply hact i s hs (f ≫ g) w).trans <| .symm <|
       (coe_pieceCrossedProductMap_apply hact i s hs g _).trans <|
         congrArg g.hom.hom (coe_pieceCrossedProductMap_apply hact i s hs f w)
+
+/-- The functor sends a gerb representation to its weight space, with the module structure of
+`pieceSemilinearAction`. -/
+@[simp]
+theorem pieceCrossedProductFunctor_obj (V : GerbRep.{f, k, x, e, v} S rho) :
+    letI := (pieceSemilinearAction hact i s hs V).module
+    (pieceCrossedProductFunctor hact i s hs).obj V =
+      ModuleCat.of (CrossedSystem.Algebra (weightCrossedSystem hact i s hs))
+        (V.grading.piece i) :=
+  (rfl)
 
 /-- A coefficient in `K` acts on the weight space by its scalar action. -/
 @[simp]
