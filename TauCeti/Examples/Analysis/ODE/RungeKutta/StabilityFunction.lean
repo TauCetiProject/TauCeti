@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.ClassicalRK4
 public import TauCeti.Analysis.ODE.RungeKutta.LinearStability
 public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
 public import TauCeti.Examples.Analysis.ODE.RungeKutta.AlgebraicStability
+import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # Checks for the stability function
@@ -78,9 +79,8 @@ example {lam y : ℂ} {t h : ℝ} (hhl : (h : ℂ) * lam ≠ 1) :
 /-- For the two-stage Gauss tableau, `det (1 - z A) = 1 - z / 2 + z ^ 2 / 12`. -/
 theorem det_one_sub_smul_gaussLegendre (z : ℂ) :
     (1 - z • gaussLegendre.A.map ((↑) : ℝ → ℂ)).det = 1 - z / 2 + z ^ 2 / 12 := by
-  have h3 : ((√3 : ℝ) : ℂ) ^ 2 = 3 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
   simp [det_fin_two]
-  linear_combination z ^ 2 / 36 * h3
+  linear_combination z ^ 2 / 36 * Complex.sq_ofReal_sqrt_three
 
 /-- The two-stage Gauss method has the stability function
 `R z = (1 + z / 2 + z ^ 2 / 12) / (1 - z / 2 + z ^ 2 / 12)` where the denominator does not
@@ -88,12 +88,11 @@ vanish. -/
 theorem stabilityFunction_gaussLegendre {z : ℂ} (hz : 1 - z / 2 + z ^ 2 / 12 ≠ 0) :
     gaussLegendre.stabilityFunction z =
       (1 + z / 2 + z ^ 2 / 12) / (1 - z / 2 + z ^ 2 / 12) := by
-  have h3 : ((√3 : ℝ) : ℂ) ^ 2 = 3 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
   rw [stabilityFunction_eq_det_div (by rwa [det_one_sub_smul_gaussLegendre]),
     det_one_sub_smul_gaussLegendre]
   congr 1
   simp [det_fin_two, vecMulVec_apply]
-  linear_combination z ^ 2 / 36 * h3
+  linear_combination z ^ 2 / 36 * Complex.sq_ofReal_sqrt_three
 
 /-! ### The harmonic oscillator -/
 

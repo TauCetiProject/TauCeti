@@ -196,9 +196,7 @@ theorem HasAutonomousOrder.isBigO {p : ℕ} (hT : T.HasAutonomousOrder p) {F : T
       rw [ContinuousLinearEquiv.symm_apply_apply]
       exact e.hasFDerivAt.comp_hasDerivAt t ht)
     (continuousAt_pi.2 fun i ↦ e.continuous.continuousAt.comp (continuousAt_pi.1 hk i))
-    (hstage.mono fun h hh ↦ isStage_iff.2 fun i ↦ by
-      rw [isStage_iff.1 hh i]
-      simp only [← map_smul, ← map_sum, ← map_add, ContinuousLinearEquiv.symm_apply_apply])
+    (hstage.mono fun h hh ↦ hh.map e.toLinearEquiv.toLinearMap fun _ _ ↦ by simp)
   refine (((e.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ F)) →L[ℝ] F).isBigO_comp _ _).trans
     H).congr_left fun h ↦ ?_
   simp only [ContinuousLinearEquiv.coe_coe, map_sub, map_add, map_smul, map_sum,
